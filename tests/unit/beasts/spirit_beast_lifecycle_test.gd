@@ -7,6 +7,8 @@ extends DaoTestSuite
 ## Spec: design/gdd/spirit-beasts.md (AC-SB-01, AC-SB-02, AC-SB-04, AC-SB-05, AC-SB-06,
 ## AC-SB-11b, AC-SB-16, AC-SB-18, AC-SB-23).
 
+const _QueryCompanions := preload("res://src/gameplay/session/query_companions.gd")
+
 
 func _make_owner(gd: GameData, db: WorldDB, realm_idx: int = 1, than_hon: int = 60, purities: Dictionary = {"hoa": 50.0}) -> Character:
 	var c := TestFixtures.character(purities, 50, realm_idx, 1)
@@ -764,4 +766,222 @@ func test_ac1_ac2_ac4_keyed_rng_cap17_autobench_cross_realm_mount_and_breakdowns
 		var ar := keeper.advance_beast(mat_owner, sh_m, bid_m, [{"id": c_mat, "qty": 2}], {"game_seed": 99, "season_index": 1, "roll_override": 0.0})
 		assert_true(bool(ar.ok) and bool(ar.success) and bool(ar.mount_unlocked), "FE %s unlocks mount on realm 1" % fam_id)
 		assert_eq(Array(b_rec.tags).count("mount"), 1, "%s has mount exactly once" % fam_id)
+
+
+# --- QueryCompanions Edge Cases (beasts_mount_view, _beasts_pen_view, _beasts_cache_key) ---
+
+func test_query_companions_beasts_mount_view_priority_tie_breaking_and_exclusions() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var keeper := BeastKeeper.new(gd, db)
+	var c: Character = _make_owner(gd, db, 2, 120, {"hoa": 50.0})
+	c.grant_capability(16)
+
+	# Empty mounts -> zeroed DTO.
+	var mv_empty: Dictionary = _QueryCompanions.beasts_mount_view(gd, db, c)
+	assert_eq(str(mv_empty.active_id), "", "no mounts -> empty active_id")
+	assert_eq(int(mv_empty.bonus_pct), 0, "no mounts -> bonus_pct == 0")
+	assert_eq(str(mv_empty.fallback_id), "", "no mounts -> empty fallback_id")
+
+	# Seed eligible & excluded beasts on owner (realm 2).
+	var b_high_inj: String = _add_wild_beast(db, "Thương Hạc", 3, "crane_raptor", ["crane", "mount"], "phong", {}, 2)
+	var b_high_dis: String = _add_wild_beast(db, "Ngạo Hạc", 3, "crane_raptor", ["crane", "mount"], "phong", {}, 2)
+	var b_no_tag: String = _add_wild_beast(db, "Thiết Hổ", 2, "lynx_tiger", ["tiger"], "kim", {}, 3)
+	var b_dead: String = _add_wild_beast(db, "Vong Mã", 2, "spirit_steed", ["horse", "mount"], "tho", {}, 3)
+	var b_stage2: String = _add_wild_beast(db, "Thanh Mã", 1, "spirit_steed", ["horse", "mount"], "tho", {}, 2)
+	var b_stage1_a: String = _add_wild_beast(db, "Bạch Mã Giáp", 1, "spirit_steed", ["horse", "mount"], "tho", {}, 1)
+	var b_stage1_b: String = _add_wild_beast(db, "Bạch Mã Ất", 1, "spirit_steed", ["horse", "mount"], "tho", {}, 1)
+
+	for bid in [b_high_inj, b_high_dis, b_no_tag, b_dead, b_stage2, b_stage1_a, b_stage1_b]:
+		var rec: Dictionary = db.get_record("people", bid)
+		rec["owner_id"] = c.id
+		rec["loyalty"] = 80
+		c.beasts.append(bid)
+
+	db.get_record("people", b_high_inj)["injured_seasons"] = 1
+	db.get_record("people", b_high_dis)["loyalty"] = 55   # +1 cross-realm requires loyalty >= 60
+	db.get_record("people", b_dead)["alive"] = false
+	db.get_record("people", b_stage2)["nickname"] = "Phong Tốc"
+
+	var id_lo: String = b_stage1_a if b_stage1_a < b_stage1_b else b_stage1_b
+	var id_hi: String = b_stage1_b if b_stage1_a < b_stage1_b else b_stage1_a
+
+	# Stage-2 realm-1 mount beats stage-1 ties; injured, disloyal (+1 < 60), dead, and non-mount all excluded.
+	var mv1: Dictionary = _QueryCompanions.beasts_mount_view(gd, db, c)
+	assert_eq(str(mv1.active_id), b_stage2, "stage 2 wins realm-1 tiebreak over stage 1")
+	assert_eq(str(mv1.active_name), "Phong Tốc", "active_name prefers nickname")
+	assert_eq(int(mv1.bonus_pct), 25, "realm 1 mount grants +25%")
+	assert_eq(str(mv1.fallback_id), id_lo, "same realm & stage tiebreak picks ascending id")
+	assert_eq(int(mv1.fallback_pct), 25, "fallback grants +25%")
+
+	# Raising +1 cross-realm mount loyalty 55 -> 60 promotes it to active (+45%), pushing b_stage2 to fallback.
+	db.get_record("people", b_high_dis)["loyalty"] = 60
+	var mv2: Dictionary = _QueryCompanions.beasts_mount_view(gd, db, c)
+	assert_eq(str(mv2.active_id), b_high_dis, "+1 mount at loyalty 60 takes active priority")
+	assert_eq(int(mv2.bonus_pct), 45, "realm 3 mount grants +45%")
+	assert_eq(str(mv2.fallback_id), b_stage2, "previous active becomes fallback")
+	assert_eq(int(mv2.fallback_pct), 25)
+
+	# Disloyal same-realm (< 30) excluded; remaining identical realm/stage mounts tie-break strictly by ascending id.
+	db.get_record("people", b_high_dis)["injured_seasons"] = 2
+	db.get_record("people", b_stage2)["loyalty"] = 29
+	var mv3: Dictionary = _QueryCompanions.beasts_mount_view(gd, db, c)
+	assert_eq(str(mv3.active_id), id_lo, "pure id-ascending tiebreak picks lower id as active")
+	assert_eq(str(mv3.fallback_id), id_hi, "pure id-ascending tiebreak picks higher id as fallback")
+	assert_eq(int(mv3.bonus_pct), 25)
+	assert_true(keeper != null, "keeper reference valid")
+
+
+func test_query_companions_beasts_pen_view_dormant_fading_home_and_away_active_states() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var c: Character = _make_owner(gd, db, 1, 60, {"moc": 50.0})
+
+	# 1. No home / no pen -> "none".
+	c.home_id = ""
+	var pv_none: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_none.state), "none", "no home -> state == 'none'")
+	assert_eq(int(pv_none.level), 0)
+	assert_false(bool(pv_none.has_active_pen))
+
+	# 2. Active grade-2 abode & pen at home -> "home".
+	c.home_id = "l_home"
+	c.location_id = "l_home"
+	_setup_abode_pen(db, c.id, "l_home", 3)
+	var pv_home: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_home.state), "home", "at home with paid pen -> state == 'home'")
+	assert_eq(int(pv_home.level), 3)
+	assert_eq(int(pv_home.pen_eff_here), 3)
+	assert_true(bool(pv_home.has_active_pen))
+	assert_eq(int(pv_home.unpaid), 0)
+
+	# 3. Travel away from home -> "away_active" (pen_eff_here == 0, has_active_pen == true).
+	c.location_id = "l_away"
+	var pv_away: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_away.state), "away_active", "away from home with active pen -> state == 'away_active'")
+	assert_eq(int(pv_away.pen_eff_here), 0, "away pen_eff_here == 0")
+	assert_true(bool(pv_away.has_active_pen), "away has_active_pen stays true")
+
+	# 4. Pen unpaid > 0 -> "fading".
+	c.location_id = "l_home"
+	var home_rec: Dictionary = db.get_record("places", "l_home")
+	var pen_entry: Dictionary = home_rec.qi.layer1[c.id][BeastKeeper.PEN_WORK_ID]
+	pen_entry["unpaid"] = 2
+	var pv_fade_pen: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_fade_pen.state), "fading", "pen unpaid > 0 -> state == 'fading'")
+	assert_eq(int(pv_fade_pen.unpaid), 2)
+
+	# 5. Pen paid (unpaid == 0) but grade-2 abode unpaid > 0 -> "fading"; grade-1 abode unpaid > 0 stays "home".
+	pen_entry["unpaid"] = 0
+	home_rec.qi.abode["unpaid"] = 1
+	home_rec.qi.abode["grade"] = 2
+	var pv_fade_abode: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_fade_abode.state), "fading", "grade-2 abode unpaid > 0 -> state == 'fading'")
+	home_rec.qi.abode["grade"] = 1
+	var pv_g1_ok: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_g1_ok.state), "home", "grade-1 abode unpaid does not mark pen fading")
+
+	# 6. Pen key listed in abode.dormant -> "dormant".
+	home_rec.qi.abode["grade"] = 2
+	home_rec.qi.abode["unpaid"] = 0
+	home_rec.qi.abode["dormant"] = [BeastKeeper.PEN_KEY]
+	var pv_dorm_key: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_dorm_key.state), "dormant", "PEN_KEY in dormant -> state == 'dormant'")
+	assert_eq(int(pv_dorm_key.pen_eff_here), 0)
+	assert_false(bool(pv_dorm_key.has_active_pen))
+
+	# 7. Missing/abandoned home_rec with intact layer1 pen -> "dormant"; left == true -> "none".
+	home_rec.qi.erase("abode")
+	var pv_dorm_nohome: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_dorm_nohome.state), "dormant", "empty home_rec with layer1 pen -> state == 'dormant'")
+	pen_entry["left"] = true
+	var pv_left: Dictionary = _QueryCompanions._beasts_pen_view(gd, db, c)
+	assert_eq(str(pv_left.state), "none", "left pen -> state == 'none'")
+
+
+func test_query_companions_beasts_cache_key_invalidation_on_beast_state_changes() -> void:
+	var s: GameSession = TestFixtures.minimal_session(7401)
+	var c: Character = s.player
+	c.realm_index = 1
+	c.thien_phu["than_hon"] = 60
+	var bid: String = _add_wild_beast(s.db, "Huyền Ưng", 1, "crane_raptor", ["crane", "bird", "mount"], "phong")
+	assert_true(bool(s.beasts.tame(c, bid).ok), "tamed beast on minimal_session")
+	s.sync_player()
+
+	var before_digest: String = TestFixtures.state_digest(s)
+	var before_rng: int = s.rng.state
+	var snap0: Dictionary = GameQuery.beasts(s)
+	assert_eq(TestFixtures.state_digest(s), before_digest, "GameQuery.beasts leaves state bit-identical")
+	assert_eq(s.rng.state, before_rng, "GameQuery.beasts draws 0 RNG")
+	var k0: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_eq(_QueryCompanions._beasts_cache_key(s), k0, "cache key is deterministic when unchanged")
+
+	var rec: Dictionary = s.db.get_record("people", bid)
+	var rev_fixed: int = s.state_revision
+
+	# Mutate beast fields WITHOUT bumping s.state_revision and assert cache key + live query invalidate.
+	rec["loyalty"] = 62
+	var k_loy: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_loy != k0, "loyalty mutation invalidates _beasts_cache_key")
+	assert_eq(int((Array(GameQuery.beasts(s).beasts)[0] as Dictionary).loyalty), 62, "beasts cache refreshes on loyalty change")
+
+	rec["injured_seasons"] = 2
+	var k_inj: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_inj != k_loy, "injured_seasons mutation invalidates _beasts_cache_key")
+	assert_eq(int((Array(GameQuery.beasts(s).beasts)[0] as Dictionary).injured_seasons), 2, "beasts cache refreshes on injury")
+
+	rec["active_in_combat"] = false
+	var k_act: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_act != k_inj, "active_in_combat toggle invalidates _beasts_cache_key")
+	assert_false(bool((Array(GameQuery.beasts(s).beasts)[0] as Dictionary).active_in_combat), "beasts cache refreshes on active_in_combat toggle")
+
+	rec["nickname"] = "Lôi Ưng"
+	var k_nick: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_nick != k_act, "nickname edit invalidates _beasts_cache_key")
+	assert_eq(str((Array(GameQuery.beasts(s).beasts)[0] as Dictionary).nickname), "Lôi Ưng", "beasts cache refreshes on nickname change")
+
+	rec["tu_vi"] = 42.5
+	var k_tv: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_tv != k_nick, "tu_vi change invalidates _beasts_cache_key")
+
+	rec["advance_insight_pp"] = 15.0
+	var k_ins: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_ins != k_tv, "advance_insight_pp change invalidates _beasts_cache_key")
+
+	rec["is_natal"] = true
+	rec["bond_years"] = 4.0
+	var k_nat: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_nat != k_ins, "is_natal / bond_years change invalidates _beasts_cache_key")
+
+	# Colony state mutations also invalidate _beasts_cache_key.
+	c.insect_colonies.append({
+		"id": "col_test_1",
+		"species_id": "thiet_khai",
+		"tier": 1,
+		"count": 10,
+		"mode": "maintain",
+		"deploy_count": 5,
+		"breed_target": 10,
+		"diet_credit": 0.0,
+		"stone_substitute": false,
+		"sovereign": false,
+		"dormant_seasons": 0,
+		"prepaid_feed_lt": 0,
+		"hatched_this_season": false,
+		"evolved_this_season": false,
+		"heirloom_locked": false,
+		"evolve_insight_pp": 0.0,
+	})
+	var k_col1: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_col1 != k_nat, "adding insect colony invalidates _beasts_cache_key")
+	(c.insect_colonies[0] as Dictionary)["mode"] = "breed"
+	var k_col2: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_col2 != k_col1, "colony mode change invalidates _beasts_cache_key")
+	(c.insect_colonies[0] as Dictionary)["dormant_seasons"] = 3
+	var k_col3: Array = _QueryCompanions._beasts_cache_key(s)
+	assert_true(k_col3 != k_col2, "colony dormant_seasons change invalidates _beasts_cache_key")
+
+	assert_eq(s.state_revision, rev_fixed, "invalidation worked without bumping state_revision")
+	assert_true(snap0.has("beasts"), "initial snapshot populated")
+	s.shutdown()
 

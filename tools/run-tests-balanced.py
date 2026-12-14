@@ -486,6 +486,131 @@ def get_git_changed_files(root: Path, ref: str = "") -> list[str]:
     return changed
 
 
+# Explicit dependency manifest for `--changed` so non-src runtime/framework/native/data
+# edits never silently map to 0 GdUnit4 suites.
+CHANGED_FRAMEWORK_SMOKE_TARGETS: tuple[str, ...] = (
+    "tests/unit/core/game_data_test.gd",
+    "tests/unit/core/rng_utils_test.gd",
+    "tests/unit/session/game_session_flow_test.gd",
+    "tests/unit/ui/ui_hud_readouts_test.gd",
+)
+
+CHANGED_NATIVE_TARGETS: dict[str, tuple[str, ...]] = {
+    "native/fight_core/": (
+        "tests/parity",
+        "tests/unit/combat/fight_native_parity_test.gd",
+        "tests/unit/ranking/rating_native_batch_test.gd",
+        "tests/unit/build/dao_do_allocator_native_parity_test.gd",
+    ),
+    "native/world_core/": (
+        "tests/unit/world/world_core_native_parity_test.gd",
+        "tests/unit/world/world_core_bounds_and_safety_test.gd",
+        "tests/integration/world/world_core_s2_parity_test.gd",
+        "tests/unit/world/native_dao_do_tree_parity_test.gd",
+    ),
+}
+
+CHANGED_DATA_FILE_TARGETS: dict[str, tuple[str, ...]] = {
+    "ui_hud.json": ("tests/unit/ui", "tests/integration/ui"),
+    "ui_windows.json": ("tests/unit/ui", "tests/integration/ui"),
+    "ui_symbols.json": ("tests/unit/ui",),
+    "ui_terms.json": ("tests/unit/ui", "tests/unit/l10n"),
+    "combat_effects.json": ("tests/unit/combat", "tests/parity"),
+    "combat_engine.json": ("tests/unit/combat", "tests/parity"),
+    "combat_library.json": ("tests/unit/combat", "tests/unit/build", "tests/parity"),
+    "combat_rankings.json": ("tests/unit/ranking",),
+    "combat_rating_workers.json": ("tests/unit/ranking",),
+    "combat_reference_fighters.json": ("tests/unit/combat", "tests/unit/ranking"),
+    "combat_rules.json": ("tests/unit/combat",),
+    "vfx_recipes.json": (
+        "tests/unit/ui/ui_non_combat_vfx_test.gd",
+        "tests/unit/ui/ui_map_atmosphere_vfx_test.gd",
+        "tests/unit/ui/ui_dao_do_poe_vfx_test.gd",
+        "tests/unit/ui/ui_fight_hud_telegraphs_test.gd",
+    ),
+    "sfx_recipes.json": (
+        "tests/unit/ui/ui_audio_controller_test.gd",
+        "tests/unit/ui/ui_audio_music_and_foley_test.gd",
+    ),
+    "audio_config.json": (
+        "tests/unit/ui/ui_audio_controller_test.gd",
+        "tests/unit/ui/ui_audio_music_and_foley_test.gd",
+        "tests/integration/ui/ui_audio_dropin_and_settings_test.gd",
+    ),
+    "world_history.json": ("tests/unit/world", "tests/integration/world"),
+    "cast_ratings.json": ("tests/unit/ranking", "tests/unit/world/cast_builds_test.gd"),
+    "cast_life_events.json": ("tests/unit/world/cast_life_engine_test.gd", "tests/integration/world"),
+    "talismans.json": (
+        "tests/unit/crafting",
+        "tests/integration/crafting",
+        "tests/unit/ui/ui_talisman_screen_test.gd",
+        "tests/unit/ui/ui_talisman_touchpoints_test.gd",
+    ),
+    "crafting_talismans.json": (
+        "tests/unit/crafting",
+        "tests/integration/crafting",
+        "tests/unit/ui/ui_talisman_screen_test.gd",
+        "tests/unit/ui/ui_talisman_touchpoints_test.gd",
+    ),
+    "great_projects.json": (
+        "tests/unit/world/great_projects_perks_and_bounds_test.gd",
+        "tests/unit/world/great_projects_schema_and_save_test.gd",
+        "tests/unit/world/great_projects_sim_and_economy_test.gd",
+        "tests/unit/world/gp_patronage_cumulative_test.gd",
+        "tests/unit/ui/great_projects_query_and_l10n_test.gd",
+        "tests/integration/ui/ui_great_projects_map_test.gd",
+        "tests/integration/ui/ui_great_projects_windows_test.gd",
+    ),
+    "economy.json": ("tests/unit/economy", "tests/integration/economy"),
+    "cave_abode.json": ("tests/unit/world", "tests/unit/ui/ui_abode_screen_test.gd"),
+    "dao.json": ("tests/unit/dao", "tests/integration/dao"),
+    "l10n_config.json": ("tests/unit/l10n", "tests/integration/l10n"),
+    "glossary.json": ("tests/unit/l10n", "tests/unit/codex"),
+    "provinces.json": ("tests/unit/world",),
+    "province_buildings.json": ("tests/unit/world", "tests/unit/economy"),
+    "traits.json": ("tests/unit/character",),
+    "travel_rules.json": ("tests/unit/world",),
+    "tile_biome_art.json": (
+        "tests/unit/ui/ui_map_alive_test.gd",
+        "tests/unit/ui/ui_map_atmosphere_vfx_test.gd",
+    ),
+}
+
+CHANGED_DATA_PREFIX_TARGETS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("combat_", ("tests/unit/combat", "tests/parity")),
+    ("crafting_", ("tests/unit/crafting", "tests/integration/crafting")),
+    ("creatures_", ("tests/unit/beasts", "tests/integration/beasts")),
+    ("character_", ("tests/unit/character",)),
+    ("cultivation_", ("tests/unit/cultivation", "tests/integration/cultivation")),
+    ("dao_do_", ("tests/unit/dao_do", "tests/integration/dao_do")),
+    ("events_", ("tests/unit/events", "tests/integration/events")),
+    ("items_", ("tests/unit/items", "tests/unit/economy")),
+    ("map_", ("tests/unit/world",)),
+    ("meta_", ("tests/unit/meta", "tests/integration/meta", "tests/unit/codex", "tests/integration/codex")),
+    ("npc_", ("tests/unit/interaction", "tests/unit/relationships", "tests/integration/interaction")),
+    ("quest_", ("tests/unit/quests", "tests/integration/quests")),
+    ("sects_", ("tests/unit/sects", "tests/integration/sects")),
+    ("session_", ("tests/unit/session", "tests/integration/session")),
+    ("tribulation_", ("tests/unit/tribulation", "tests/integration/tribulation")),
+    ("ui_", ("tests/unit/ui", "tests/integration/ui")),
+    ("world_", ("tests/unit/world", "tests/integration/world")),
+)
+
+RUNTIME_OR_DATA_PREFIXES: tuple[str, ...] = (
+    "src/",
+    "native/",
+    "assets/data/",
+    "tests/framework/",
+)
+
+
+def is_runtime_or_data_path(rel: str) -> bool:
+    """Return True when ``rel`` is a runtime code, native extension, data, or test-framework path."""
+    if not rel:
+        return False
+    return rel == "project.godot" or any(rel.startswith(pfx) for pfx in RUNTIME_OR_DATA_PREFIXES)
+
+
 def map_changed_files_to_tests(root: Path, changed_paths: Iterable[str]) -> list[str]:
     matched: list[str] = []
     seen: set[str] = set()
@@ -502,23 +627,61 @@ def map_changed_files_to_tests(root: Path, changed_paths: Iterable[str]) -> list
                 if f.is_file():
                     _add_file(f.relative_to(root).as_posix())
 
+    def _add_target(rel_target: str) -> None:
+        full = root / rel_target
+        if full.is_file() and rel_target.endswith("_test.gd"):
+            _add_file(rel_target)
+        elif full.is_dir():
+            _add_dir(rel_target)
+
     for raw in changed_paths:
         rel = normalize_rel_path(raw, root)
         if not rel:
             continue
         if rel.startswith("tests/") and rel.endswith("_test.gd"):
-            if (root / rel).is_file():
-                _add_file(rel)
+            _add_target(rel)
+            continue
+        if rel.startswith("tests/framework/"):
+            for target in CHANGED_FRAMEWORK_SMOKE_TARGETS:
+                _add_target(target)
+            continue
+        native_hit = False
+        for pfx, targets in CHANGED_NATIVE_TARGETS.items():
+            if rel.startswith(pfx):
+                for target in targets:
+                    _add_target(target)
+                native_hit = True
+                break
+        if native_hit:
+            continue
+        if rel.startswith("assets/data/") and rel.endswith(".json"):
+            fname = rel.rsplit("/", 1)[-1]
+            exact_targets = CHANGED_DATA_FILE_TARGETS.get(fname)
+            if exact_targets is not None:
+                for target in exact_targets:
+                    _add_target(target)
+            else:
+                for pfx, targets in CHANGED_DATA_PREFIX_TARGETS:
+                    if fname.startswith(pfx):
+                        for target in targets:
+                            _add_target(target)
+                        break
             continue
         parts = rel.split("/")
         if len(parts) >= 3 and parts[0] == "src" and parts[1] == "gameplay":
             domain = parts[2]
             _add_dir(f"tests/unit/{domain}")
+            _add_dir(f"tests/integration/{domain}")
+            if len(parts) >= 4 and domain == "combat" and parts[3] == "ranking":
+                _add_dir("tests/unit/ranking")
+                _add_dir("tests/integration/ranking")
         elif len(parts) >= 2 and parts[0] == "src":
             top = parts[1]
             _add_dir(f"tests/unit/{top}")
+            _add_dir(f"tests/integration/{top}")
             if top == "ui" and len(parts) >= 3 and parts[2] == "l10n":
                 _add_dir("tests/unit/l10n")
+                _add_dir("tests/integration/l10n")
     return matched
 
 
@@ -2034,7 +2197,22 @@ def main(argv: Optional[list[str]] = None, root: Optional[Path] = None) -> int:
             _extend_files(discover_test_files(root, args.paths, run_all=False))
         if args.changed is not None:
             changed_paths = get_git_changed_files(root, args.changed)
-            _extend_files(map_changed_files_to_tests(root, changed_paths))
+            changed_mapped = map_changed_files_to_tests(root, changed_paths)
+            _extend_files(changed_mapped)
+            if not changed_mapped:
+                unmapped_runtime = [
+                    rel
+                    for raw in changed_paths
+                    if (rel := normalize_rel_path(raw, root)) and is_runtime_or_data_path(rel)
+                ]
+                if unmapped_runtime:
+                    sample = ", ".join(unmapped_runtime[:5])
+                    if len(unmapped_runtime) > 5:
+                        sample += f", +{len(unmapped_runtime) - 5} more"
+                    print(
+                        f"[WARN] --changed: runtime/data changes mapped to 0 GdUnit4 suites ({sample})",
+                        file=sys.stderr,
+                    )
     except (FileNotFoundError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

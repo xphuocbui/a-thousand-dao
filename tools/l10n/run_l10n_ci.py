@@ -185,6 +185,17 @@ def _expected_p1_record_ids(data_dir: pathlib.Path) -> dict[str, set[str]]:
     return expected
 
 
+def _has_nonempty_text(value: Any) -> bool:
+    """Return True if *value* recursively contains at least one non-empty, non-whitespace string."""
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, dict):
+        return any(_has_nonempty_text(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_has_nonempty_text(item) for item in value)
+    return False
+
+
 def check_p1_overlays(data_dir: pathlib.Path) -> dict[str, Any]:
     expected = _expected_p1_record_ids(data_dir)
     violations: list[dict[str, Any]] = []
@@ -239,8 +250,24 @@ def check_p1_overlays(data_dir: pathlib.Path) -> dict[str, Any]:
             for pv in printf_v:
                 violations.append({"rule": pv["rule"], "location": pv["file"], "message": pv["message"]})
 
-            missing = sorted(req_ids - set(records.keys()))
-            covered[loc_code] += len(req_ids) - len(missing)
+            missing: list[str] = []
+            invalid_records: list[str] = []
+            empty_records: list[str] = []
+            valid_count = 0
+            for rid in sorted(req_ids):
+                if rid not in records:
+                    missing.append(rid)
+                    continue
+                rec = records[rid]
+                if not isinstance(rec, dict):
+                    invalid_records.append(rid)
+                    continue
+                if not rec or not _has_nonempty_text(rec):
+                    empty_records.append(rid)
+                    continue
+                valid_count += 1
+
+            covered[loc_code] += valid_count
             for mid in missing[:20]:
                 violations.append({
                     "rule": "P1_OVERLAY_MISSING_RECORD",
@@ -252,6 +279,36 @@ def check_p1_overlays(data_dir: pathlib.Path) -> dict[str, Any]:
                     "rule": "P1_OVERLAY_MISSING_RECORD",
                     "location": fpath.as_posix(),
                     "message": f"... and {len(missing) - 20} more missing records in {loc_code}/{domain}.json.",
+                })
+            for iid in invalid_records[:20]:
+                violations.append({
+                    "rule": "P1_OVERLAY_INVALID_RECORD",
+                    "location": fpath.as_posix(),
+                    "message": (
+                        f"P1 record {iid!r} in {loc_code}/{domain}.json must be a JSON object "
+                        f"(got {type(records[iid]).__name__})."
+                    ),
+                })
+            if len(invalid_records) > 20:
+                violations.append({
+                    "rule": "P1_OVERLAY_INVALID_RECORD",
+                    "location": fpath.as_posix(),
+                    "message": f"... and {len(invalid_records) - 20} more invalid records in {loc_code}/{domain}.json.",
+                })
+            for eid in empty_records[:20]:
+                violations.append({
+                    "rule": "P1_OVERLAY_EMPTY_RECORD",
+                    "location": fpath.as_posix(),
+                    "message": (
+                        f"Empty or whitespace-only P1 record {eid!r} in {loc_code}/{domain}.json "
+                        "(must contain at least one non-empty string)."
+                    ),
+                })
+            if len(empty_records) > 20:
+                violations.append({
+                    "rule": "P1_OVERLAY_EMPTY_RECORD",
+                    "location": fpath.as_posix(),
+                    "message": f"... and {len(empty_records) - 20} more empty records in {loc_code}/{domain}.json.",
                 })
 
     denom = max(1, total_req)

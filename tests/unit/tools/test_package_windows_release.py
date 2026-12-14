@@ -6,11 +6,15 @@ Run: ``python -I tests/unit/tools/test_package_windows_release.py -v``
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -108,6 +112,121 @@ class PackageWindowsReleaseTest(unittest.TestCase):
             )
             self.assertEqual(rc, 0)
             self.assertFalse(out_dir.exists())
+
+    def test_run_verify_export_fails_closed_on_invalid_outputs(self) -> None:
+        cases = [
+            ("empty_stdout", 0, "", ""),
+            ("whitespace_stdout", 0, "   \n\t  ", ""),
+            ("malformed_json", 0, "not json", ""),
+            ("json_list", 0, "[]", ""),
+            ("json_null", 0, "null", ""),
+            ("json_number", 0, "123", ""),
+            ("missing_ok_key", 0, "{}", ""),
+            ("ok_false", 0, '{"ok": false, "failures": [{"check": "pck", "message": "bad"}]}', ""),
+            ("ok_truthy_non_bool", 0, '{"ok": 1}', ""),
+            ("ok_string_true", 0, '{"ok": "true"}', ""),
+            ("nonzero_exit_with_ok_true", 1, '{"ok": true}', "verifier crashed"),
+            ("nonzero_exit_with_ok_false", 1, '{"ok": false}', ""),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            exp = self._make_fake_export(root)
+            bin_dir = root / "bin"
+            for label, returncode, stdout, stderr in cases:
+                with self.subTest(case=label):
+                    fake_proc = subprocess.CompletedProcess(
+                        args=["python", "-I", "verify_export_pck.py"],
+                        returncode=returncode,
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
+                    with mock.patch.object(pkg.subprocess, "run", return_value=fake_proc):
+                        ok, report, err_text = pkg.run_verify_export(exp, bin_dir, expected_version="1.0.0")
+                    self.assertFalse(ok, f"expected fail-closed for {label}")
+                    self.assertTrue(err_text.strip(), f"expected non-empty error message for {label}")
+                    if label in ("empty_stdout", "whitespace_stdout", "malformed_json", "json_list", "json_null", "json_number"):
+                        self.assertIsNone(report)
+                    else:
+                        self.assertIsInstance(report, dict)
+
+    def test_main_never_writes_zip_when_verify_fails_closed(self) -> None:
+        bad_cases = [
+            ("empty_stdout", 0, "", ""),
+            ("malformed_json", 0, "not json", ""),
+            ("json_list", 0, "[]", ""),
+            ("missing_ok_key", 0, "{}", ""),
+            ("ok_false", 0, '{"ok": false, "failures": [{"check": "dll_parity", "message": "mismatch"}]}', ""),
+            ("nonzero_exit", 1, '{"ok": true}', "boom"),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            exp = self._make_fake_export(root)
+            bin_dir = root / "bin"
+            out_dir = root / "out"
+            for label, returncode, stdout, stderr in bad_cases:
+                with self.subTest(case=label):
+                    fake_proc = subprocess.CompletedProcess(
+                        args=["python", "-I", "verify_export_pck.py"],
+                        returncode=returncode,
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
+                    err_buf = io.StringIO()
+                    with (
+                        mock.patch.object(pkg.subprocess, "run", return_value=fake_proc),
+                        mock.patch.object(pkg, "write_retail_zip") as mock_write_zip,
+                        contextlib.redirect_stderr(err_buf),
+                    ):
+                        rc = pkg.main(
+                            [
+                                "--package-only",
+                                "--export-dir",
+                                str(exp),
+                                "--bin-dir",
+                                str(bin_dir),
+                                "--output-dir",
+                                str(out_dir),
+                                "--version",
+                                "1.0.0",
+                            ]
+                        )
+                    self.assertEqual(rc, 1, f"expected rc=1 for {label}: {err_buf.getvalue()}")
+                    mock_write_zip.assert_not_called()
+                    self.assertFalse(out_dir.exists(), f"output dir should not be created on failure ({label})")
+
+    def test_main_succeeds_and_writes_zip_when_verify_returns_ok_true(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            exp = self._make_fake_export(root)
+            bin_dir = root / "bin"
+            out_dir = root / "out"
+            fake_proc = subprocess.CompletedProcess(
+                args=["python", "-I", "verify_export_pck.py"],
+                returncode=0,
+                stdout=json.dumps({"ok": True, "failures": []}),
+                stderr="",
+            )
+            out_buf = io.StringIO()
+            with (
+                mock.patch.object(pkg.subprocess, "run", return_value=fake_proc),
+                contextlib.redirect_stdout(out_buf),
+            ):
+                rc = pkg.main(
+                    [
+                        "--package-only",
+                        "--export-dir",
+                        str(exp),
+                        "--bin-dir",
+                        str(bin_dir),
+                        "--output-dir",
+                        str(out_dir),
+                        "--version",
+                        "1.0.0",
+                    ]
+                )
+            self.assertEqual(rc, 0, out_buf.getvalue())
+            self.assertTrue((out_dir / "TenThousandDaos-1.0.0-windows-x86_64.zip").is_file())
+            self.assertTrue((out_dir / "TenThousandDaos-1.0.0-windows-x86_64.zip.sha256").is_file())
 
 
 if __name__ == "__main__":

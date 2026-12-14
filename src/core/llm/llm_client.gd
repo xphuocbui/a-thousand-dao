@@ -169,6 +169,7 @@ func _do_chat(messages: Array, json_mode: bool) -> Dictionary:
 
 
 ## Parses an HTTP status code and UTF-8 JSON body from an OpenAI-compatible chat-completion
+## response, requiring a Dictionary `choices[0].message` with a String `content` field.
 static func parse_chat_response(code: int, text: String) -> Dictionary:
 	if code != 200:
 		return {"ok": false, "content": "", "error": "HTTP %d: %s" % [code, text.substr(0, 300)]}
@@ -182,9 +183,13 @@ static func parse_chat_response(code: int, text: String) -> Dictionary:
 	var first_choice: Variant = (choices as Array)[0]
 	if typeof(first_choice) != TYPE_DICTIONARY:
 		return {"ok": false, "content": "", "error": "malformed choice"}
-	var message: Variant = (first_choice as Dictionary).get("message", {})
-	var content: String = str(message.get("content", "")) if typeof(message) == TYPE_DICTIONARY else ""
-	return {"ok": true, "content": content, "error": ""}
+	var choice_dict: Dictionary = first_choice as Dictionary
+	if not choice_dict.has("message") or typeof(choice_dict["message"]) != TYPE_DICTIONARY:
+		return {"ok": false, "content": "", "error": "malformed choice message"}
+	var msg: Dictionary = choice_dict["message"] as Dictionary
+	if not msg.has("content") or typeof(msg["content"]) != TYPE_STRING:
+		return {"ok": false, "content": "", "error": "malformed message content"}
+	return {"ok": true, "content": msg["content"] as String, "error": ""}
 
 
 func _fail(message: String) -> Dictionary:

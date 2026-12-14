@@ -60,6 +60,7 @@ var _bidder_rows: Array[PanelContainer] = []
 var _starred_lots: Dictionary = {}  # lot_id -> true (FP-75 Star / Watch lots)
 var _skipping_to_starred: bool = false
 var _skip_step_queued: bool = false
+var _skip_gen: int = 0
 var _lot_search_text: String = ""
 var _lot_filter: String = "all"  # "all" | "starred"
 var _lot_search_input: LineEdit = null
@@ -79,15 +80,13 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
-	_skipping_to_starred = false
-	_skip_step_queued = false
+	_cancel_skip_to_starred()
 	NonCombatVfxFx.cleanup_vfx_in(self)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		NonCombatVfxFx.cleanup_vfx_in(self)
 
 
@@ -218,8 +217,7 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 	_leave_confirm_open = false
 	_leaving_pending = false
 	if not bool(result.get("ok", false)):
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		var err_s: String = str(result.get("message", _t("ui.auction.bid_refused")))
 		_banner_text = err_s
 		_banner_is_alert = true
@@ -260,7 +258,8 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 			play_auction_win_vfx()
 		title_changed.emit()
 		if _skipping_to_starred:
-			advance_after_lot_settled.call_deferred()
+			_skip_gen += 1
+			_deferred_advance_after_lot_settled.call_deferred(_skip_gen)
 		return
 	var npc_resp: Variant = result.get("npc_response", null)
 	if npc_resp is Dictionary and not (npc_resp as Dictionary).is_empty():
@@ -304,6 +303,12 @@ func advance_after_lot_settled() -> void:
 	_maybe_step_skip_to_starred()
 
 
+func _deferred_advance_after_lot_settled(gen: int) -> void:
+	if gen != _skip_gen or not _skipping_to_starred or _phase != "lot_settled":
+		return
+	advance_after_lot_settled()
+
+
 ## True when lot [param lot_id] is starred/watched by the player (FP-75).
 func is_lot_starred(lot_id: String) -> bool:
 	return lot_id != "" and bool(_starred_lots.get(lot_id, false))
@@ -332,6 +337,7 @@ func is_current_lot_starred(v: Dictionary = view) -> bool:
 
 
 func _cancel_skip_to_starred() -> void:
+	_skip_gen += 1
 	_skipping_to_starred = false
 	_skip_step_queued = false
 
@@ -371,8 +377,7 @@ func start_skip_to_starred() -> void:
 func stop_skip_to_starred() -> void:
 	if not _skipping_to_starred and not _skip_step_queued:
 		return
-	_skipping_to_starred = false
-	_skip_step_queued = false
+	_cancel_skip_to_starred()
 	_rebuild()
 
 
@@ -388,37 +393,44 @@ func _maybe_step_skip_to_starred() -> void:
 	if not _skipping_to_starred or _skip_step_queued:
 		return
 	if locked or _leave_confirm_open or _phase != "bidding" or str(view.get("status", "")) != "open":
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		return
 	var cur_idx: int = int(Dictionary(view.get("live_state", {})).get("lot_idx", 0))
 	var cur_lot: Dictionary = _active_lot(view)
 	if cur_lot.is_empty():
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		return
 	if is_lot_starred(_lot_key(cur_lot, cur_idx)):
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		_rebuild()
 		return
 	if not has_upcoming_starred_lot(view):
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		_rebuild()
 		return
+	_skip_gen += 1
 	_skip_step_queued = true
-	_emit_skip_pass.call_deferred()
+	_emit_skip_pass.call_deferred(_skip_gen)
 
 
-func _emit_skip_pass() -> void:
-	if not _skipping_to_starred or not _skip_step_queued:
-		_skip_step_queued = false
+func _emit_skip_pass(gen: int = -1) -> void:
+	if (gen >= 0 and gen != _skip_gen) or not _skipping_to_starred or not _skip_step_queued:
+		if gen < 0 or gen == _skip_gen:
+			_skip_step_queued = false
 		return
-	if locked or _leave_confirm_open or _phase != "bidding" or str(view.get("status", "")) != "open":
-		_skipping_to_starred = false
-		_skip_step_queued = false
+	if (
+		locked
+		or _leave_confirm_open
+		or _phase != "bidding"
+		or str(view.get("status", "")) != "open"
+		or _active_lot(view).is_empty()
+		or is_current_lot_starred(view)
+		or not has_upcoming_starred_lot(view)
+	):
+		_cancel_skip_to_starred()
+		_rebuild()
 		return
+	_skip_gen += 1
 	action_requested.emit("auction_pass", [_auction_id])
 
 
@@ -428,8 +440,7 @@ func _emit_skip_pass() -> void:
 func ask_leave() -> bool:
 	if _phase == "concluded" or str(view.get("status", "")) != "open":
 		return false
-	_skipping_to_starred = false
-	_skip_step_queued = false
+	_cancel_skip_to_starred()
 	_leave_confirm_open = true
 	_announce_assertive(_t("ui.auction.confirm_leaving_the_auction_early_remaining"))
 	_rebuild()
@@ -470,8 +481,7 @@ func reset_session() -> void:
 	_first_inspect_ctl = null
 	_bidder_rows.clear()
 	_starred_lots.clear()
-	_skipping_to_starred = false
-	_skip_step_queued = false
+	_cancel_skip_to_starred()
 	_lot_search_text = ""
 	_lot_filter = "all"
 	_lot_search_input = null
@@ -486,8 +496,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		NonCombatVfxFx.cleanup_vfx_in(self)
 		_auction_id = next_id
 		_starred_lots.clear()
-		_skipping_to_starred = false
-		_skip_step_queued = false
+		_cancel_skip_to_starred()
 		_lot_search_text = ""
 		_lot_filter = "all"
 		_leave_confirm_open = false

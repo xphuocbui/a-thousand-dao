@@ -34,6 +34,14 @@ const EMERGENT_SPLINTER_CRISIS_SEASONS := 1
 const EMERGENT_SPLINTER_PROLONGED_SEASONS := 6
 const EMERGENT_SPLINTER_SEASONS := 6
 
+## Fallback fallen-sect loyalist drift tuning (overridden by `sects_members.json:politics.fallen_loyalist_drift`).
+const FALLEN_DRIFT_BASE_CHANCE := 0.12
+const FALLEN_DRIFT_PER_SEASON_STEP := 0.02
+const FALLEN_DRIFT_MAX_CHANCE := 0.45
+const FALLEN_DRIFT_TRANSFER_SHARE := 0.55
+const FALLEN_DRIFT_LEADER_MULT := 0.65
+const FALLEN_DRIFT_ELDER_MULT := 0.80
+
 ## Player-initiated sect diplomacy action identifiers (FP-72b) and Elder/Head strategic levers.
 const DIPLOMACY_ACTION_TRUCE := "propose_truce"
 const DIPLOMACY_ACTION_RALLY := "rally_war_banner"
@@ -812,6 +820,7 @@ static func season(
 			_emergent_minor_politics(gd, db, money, year, season_i, active, greats, sect_realm_counts)
 		)
 	news.append_array(_found_sects(gd, db, money, year, season_i, game_seed, active, greats))
+	tick_fallen_loyalist_drift(gd, db, year, season_i, game_seed, null, _active(db))
 	_in_season_db = 0
 	_season_pulls = {}
 	return news
@@ -2283,12 +2292,12 @@ static func _conclude(
 		else:
 			match gkind:
 				"site":
-					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng")
+					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng", gd)
 					var p: Dictionary = db.get_record("places", str(w.goal.id))
 					if p.has("site"):
 						p.site["spoils"] = int(c.spoils_seasons)
 				"region":
-					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng")
+					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng", gd)
 					_begin(gd, db)
 					news.append_array(_check_fall(gd, db, money, d, a, year, season_i))
 				"vassal":
@@ -2425,15 +2434,37 @@ static func _end_war(_db: WorldDB, _w: Dictionary, a: Dictionary, d: Dictionary,
 
 
 static func _check_fall(
-	_gd: GameData, db: WorldDB, money: MoneyLedger, d: Dictionary, victor: Dictionary, year: int, season_i: int
+	gd: GameData, db: WorldDB, money: MoneyLedger, d: Dictionary, victor: Dictionary, year: int, season_i: int
 ) -> Array:
-	if db.find("regions", func(r): return str(r.get("holder", "")) == str(d.id)).size() > 0:
+	var did: String = str(d.get("id", ""))
+	if db.find("regions", func(r): return str(r.get("holder", "")) == did).size() > 0:
 		return []
-	money.transfer("sect:%s" % d.id, "sect:%s" % victor.id, 0.5 * money.balance("sect:%s" % d.id), "spoils")
-	money.transfer("sect:%s" % d.id, "stash:%s" % victor.id, money.balance("sect:%s" % d.id), "spoils")
+	var vid: String = str(victor.get("id", ""))
+	# Transfer any residual places still held/claimed by the conquered sect so province & GP hooks fire cleanly.
+	for raw_pl in db.all("places"):
+		if not (raw_pl is Dictionary):
+			continue
+		var pl: Dictionary = raw_pl as Dictionary
+		var pl_id: String = str(pl.get("id", ""))
+		if str(pl.get("holder", "")) == did:
+			MapChange.transfer(db, pl_id, vid, year, season_i, MapChange.CAUSE_CONQUEST, gd)
+		elif str(pl.get("territory", "")) == did:
+			pl["territory"] = vid
+			db.put("places", pl)
+	if money != null:
+		money.transfer("sect:%s" % did, "sect:%s" % vid, 0.5 * money.balance("sect:%s" % did), "spoils")
+		money.transfer("sect:%s" % did, "stash:%s" % vid, money.balance("sect:%s" % did), "spoils")
 	for v in SectEconomy.vassals(db, d):
-		v["lord_id"] = str(victor.id)
+		v["lord_id"] = vid
+	# User ruling: keep surviving loyalist NPCs attached on conquest fall; they drift over subsequent seasons.
 	d["status"] = "fallen"
+	d["state"] = "fallen"
+	d["fell_year"] = year
+	d["fell_season"] = season_i
+	d["fell_abs_season"] = MapChange.abs_season(year, season_i, gd)
+	d["conquered_by"] = vid
+	_sanitize_fallen_sect_roster(db, d)
+	db.put("sects", d)
 	ProvinceBuildings.invalidate_bills(db)
 	return [
 		db.log_event(
@@ -2441,18 +2472,277 @@ static func _check_fall(
 			season_i,
 			"sect_fallen",
 			"%s diệt vong." % d.name,
-			[str(d.id), str(victor.id)],
+			[did, vid],
 			[],
 			[],
 			{
 				"newsworthy": true,
 				"category": "sects",
-				"sect_id": str(d.id),
+				"sect_id": did,
 				"text_key": "history.sect_fallen",
 				"text_params": {"s1": str(d.name)},
 			}
 		)
 	]
+
+
+static func _fallen_drift_cfg(gd: GameData) -> Dictionary:
+	if gd == null or (gd.registry != null and not gd.registry.has_file("sects_members")):
+		return {}
+	var raw: Variant = _cfg(gd).get("fallen_loyalist_drift", null)
+	return raw as Dictionary if raw is Dictionary else {}
+
+
+static func _sanitize_fallen_sect_roster(db: WorldDB, s: Dictionary) -> void:
+	var sid: String = str(s.get("id", ""))
+	if sid == "":
+		return
+	var clean_members: Array = []
+	var seen := {}
+	if s.get("members") is Array:
+		for raw_pid in s.members as Array:
+			var pid: String = str(raw_pid)
+			if pid == "" or seen.has(pid):
+				continue
+			var p: Dictionary = db.peek_record("people", pid)
+			if p.is_empty() or not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid:
+				continue
+			seen[pid] = true
+			clean_members.append(pid)
+	s["members"] = clean_members
+	var lid: String = str(s.get("leader_id", ""))
+	if lid != "":
+		var head: Dictionary = db.peek_record("people", lid)
+		if head.is_empty() or not bool(head.get("alive", false)) or str(head.get("sect_id", "")) != sid:
+			s["leader_id"] = ""
+
+
+static func _pick_loyalist_destination_sect(
+	gd: GameData,
+	db: WorldDB,
+	p: Dictionary,
+	fallen_s: Dictionary,
+	active_sects: Array,
+	place_region: Dictionary,
+	rng: RandomNumberGenerator
+) -> Dictionary:
+	var fallen_sid: String = str(fallen_s.get("id", ""))
+	var fallen_align: String = str(fallen_s.get("alignment", "trung"))
+	var conquered_by: String = str(fallen_s.get("conquered_by", ""))
+	var pid: String = str(p.get("id", ""))
+	var p_rid: String = str(place_region.get(str(p.get("location_id", "")), str(fallen_s.get("region_id", ""))))
+	var has_lc: bool = p.get("linh_can") is Dictionary and not (p.get("linh_can") as Dictionary).is_empty()
+	var lc: LinhCan = LinhCan.from_dict(p.get("linh_can") as Dictionary) if has_lc else null
+	var hostile_line: float = (
+		float(gd.file("sects_members").get("hostile_threshold", -30.0))
+		if (gd != null and (gd.registry == null or gd.registry.has_file("sects_members")))
+		else -30.0
+	)
+	var cands: Array = []
+	var weights: PackedFloat64Array = PackedFloat64Array()
+	var total_w: float = 0.0
+	for raw_cand in active_sects:
+		if not (raw_cand is Dictionary):
+			continue
+		var cand: Dictionary = raw_cand as Dictionary
+		var cid: String = str(cand.get("id", ""))
+		if cid == "" or cid == fallen_sid or str(cand.get("status", "")) != "active":
+			continue
+		var st_rec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [cid, pid])
+		if not st_rec.is_empty():
+			if bool(st_rec.get("expelled_from_sect", false)):
+				continue
+			if float(st_rec.get("standing", 0.0)) <= hostile_line:
+				continue
+		if has_lc and gd != null and not SectAdmission.is_no_lean(gd, cand):
+			if not SectAdmission.admits_outer(gd, cand, lc):
+				continue
+		var calign: String = str(cand.get("alignment", "trung"))
+		var opp: bool = (fallen_align == "chinh" and calign == "ma") or (fallen_align == "ma" and calign == "chinh")
+		var w: float = 3.0 if calign == fallen_align else (0.3 if opp else 1.5)
+		if p_rid != "" and str(cand.get("region_id", "")) == p_rid:
+			w += 2.0
+		if conquered_by != "" and cid != conquered_by:
+			w += 1.0
+		cands.append(cand)
+		weights.append(w)
+		total_w += w
+	if cands.is_empty() or total_w <= 0.0:
+		return {}
+	var roll: float = rng.randf() * total_w
+	var acc: float = 0.0
+	for i in cands.size():
+		acc += weights[i]
+		if roll <= acc:
+			return cands[i] as Dictionary
+	return cands[cands.size() - 1] as Dictionary
+
+
+## Deterministic seasonal drift for surviving loyalist NPCs attached to conquered/fallen sects (0 holdings).
+## Over subsequent seasons after a sect falls, loyalists grow more willing to transfer to a compatible living
+## sect or leave to become tán tu (`sect_id = ""`, `sect_rank = ""`), while keeping `members` deduplicated
+## and `leader_id` free of dangling pointers.
+static func tick_fallen_loyalist_drift(
+	gd: GameData,
+	db: WorldDB,
+	year: int,
+	season_i: int,
+	game_seed: String = "",
+	rng: RandomNumberGenerator = null,
+	active_opt: Variant = null
+) -> Dictionary:
+	var stats := {"checked": 0, "transferred": 0, "became_loose": 0, "stayed": 0}
+	if db == null:
+		return stats
+	var fallen_sects: Array = []
+	for raw_s in db.all("sects"):
+		if raw_s is Dictionary and str((raw_s as Dictionary).get("status", "")) == "fallen":
+			fallen_sects.append(raw_s)
+	if fallen_sects.is_empty():
+		return stats
+	fallen_sects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+
+	var dcfg: Dictionary = _fallen_drift_cfg(gd)
+	var base_chance: float = clampf(float(dcfg.get("base_chance", FALLEN_DRIFT_BASE_CHANCE)), 0.0, 1.0)
+	var step_per_season: float = maxf(0.0, float(dcfg.get("per_season_step", FALLEN_DRIFT_PER_SEASON_STEP)))
+	var max_chance: float = clampf(float(dcfg.get("max_chance", FALLEN_DRIFT_MAX_CHANCE)), base_chance, 1.0)
+	var transfer_share: float = clampf(float(dcfg.get("transfer_share", FALLEN_DRIFT_TRANSFER_SHARE)), 0.0, 1.0)
+	var leader_mult: float = clampf(float(dcfg.get("leader_mult", FALLEN_DRIFT_LEADER_MULT)), 0.0, 1.0)
+	var elder_mult: float = clampf(float(dcfg.get("elder_mult", FALLEN_DRIFT_ELDER_MULT)), 0.0, 1.0)
+	var join_rank: String = (
+		str(gd.session().get("sect", {}).get("join_rank", "ngoai_mon"))
+		if (gd != null and gd.registry != null and gd.registry.has_file("session_actions"))
+		else "ngoai_mon"
+	)
+
+	var cur_abs_s: int = MapChange.abs_season(year, season_i, gd)
+	var drift_rng: RandomNumberGenerator = rng
+	if drift_rng == null:
+		drift_rng = RandomNumberGenerator.new()
+		drift_rng.seed = RngUtils.stable_hash("%s:fallen_drift:%d" % [game_seed, cur_abs_s])
+
+	var held_regions := {}
+	for raw_r in db.all("regions"):
+		if raw_r is Dictionary:
+			var rh: String = str((raw_r as Dictionary).get("holder", ""))
+			if rh != "":
+				held_regions[rh] = true
+
+	var eligible_fallen := {}
+	for raw_fs in fallen_sects:
+		var fs: Dictionary = raw_fs as Dictionary
+		var fsid: String = str(fs.get("id", ""))
+		if fsid == "":
+			continue
+		_sanitize_fallen_sect_roster(db, fs)
+		if held_regions.has(fsid):
+			continue
+		var fell_abs: int = int(fs.get("fell_abs_season", -1))
+		if fell_abs >= 0 and cur_abs_s <= fell_abs:
+			db.put("sects", fs)
+			continue
+		eligible_fallen[fsid] = fs
+	if eligible_fallen.is_empty():
+		return stats
+
+	var loyalists_by_sect := {}
+	for raw_p in db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if (
+			not bool(p.get("alive", false))
+			or bool(p.get("is_player", false))
+			or bool(p.get("is_beast", false))
+			or p.has("cast_key")
+		):
+			continue
+		var psid: String = str(p.get("sect_id", ""))
+		if not eligible_fallen.has(psid):
+			continue
+		if not loyalists_by_sect.has(psid):
+			loyalists_by_sect[psid] = [p]
+		else:
+			(loyalists_by_sect[psid] as Array).append(p)
+
+	if loyalists_by_sect.is_empty():
+		for fsid in eligible_fallen:
+			db.put("sects", eligible_fallen[fsid] as Dictionary)
+		return stats
+
+	var active_sects: Array = active_opt as Array if active_opt is Array else _active(db)
+	var place_region := {}
+	for raw_pl in db.all("places"):
+		if raw_pl is Dictionary:
+			place_region[str((raw_pl as Dictionary).get("id", ""))] = str((raw_pl as Dictionary).get("region_id", ""))
+
+	for raw_fs in fallen_sects:
+		var fs: Dictionary = raw_fs as Dictionary
+		var fsid: String = str(fs.get("id", ""))
+		if not eligible_fallen.has(fsid):
+			continue
+		var loyalists: Array = loyalists_by_sect.get(fsid, []) as Array
+		if loyalists.is_empty():
+			db.put("sects", fs)
+			continue
+		loyalists.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+		var fell_abs: int = int(fs.get("fell_abs_season", -1))
+		var elapsed: int = maxi(1, cur_abs_s - fell_abs) if fell_abs >= 0 else 1
+		var season_p: float = minf(max_chance, base_chance + step_per_season * float(elapsed - 1))
+		var fs_members: Array = fs.get("members", []) as Array
+
+		for raw_p in loyalists:
+			var p: Dictionary = raw_p as Dictionary
+			var pid: String = str(p.get("id", ""))
+			stats["checked"] = int(stats["checked"]) + 1
+			var rk: String = str(p.get("sect_rank", ""))
+			var mult: float = 1.0
+			if pid == str(fs.get("leader_id", "")) or rk == "tong_chu":
+				mult = leader_mult
+			elif rk in ["truong_lao", "thai_thuong", "retired_head", "khach_khanh"]:
+				mult = elder_mult
+			var drift_p: float = clampf(season_p * mult, 0.0, 1.0)
+			if drift_rng.randf() >= drift_p:
+				stats["stayed"] = int(stats["stayed"]) + 1
+				continue
+
+			var dest: Dictionary = {}
+			if not active_sects.is_empty() and drift_rng.randf() < transfer_share:
+				dest = _pick_loyalist_destination_sect(gd, db, p, fs, active_sects, place_region, drift_rng)
+
+			fs_members.erase(pid)
+			if str(fs.get("leader_id", "")) == pid:
+				fs["leader_id"] = ""
+			p["former_sect_id"] = fsid
+
+			if not dest.is_empty():
+				var dest_id: String = str(dest.get("id", ""))
+				SectMembers.sync_rank_transition(p, dest_id, join_rank, "")
+				var dest_hq: String = str(dest.get("hq_place_id", ""))
+				if dest_hq != "":
+					p["home_id"] = dest_hq
+				if not (dest.get("members") is Array):
+					dest["members"] = []
+				var dest_mems: Array = dest["members"] as Array
+				if not dest_mems.has(pid):
+					dest_mems.append(pid)
+				db.put("sects", dest)
+				db.put("people", p)
+				db.mark_s2_dirty(pid)
+				db.note_inh_sect(p)
+				stats["transferred"] = int(stats["transferred"]) + 1
+			else:
+				SectMembers.sync_rank_transition(p, "", "", "")
+				db.put("people", p)
+				db.mark_s2_dirty(pid)
+				db.note_inh_sect(p)
+				stats["became_loose"] = int(stats["became_loose"]) + 1
+
+		fs["members"] = fs_members
+		_sanitize_fallen_sect_roster(db, fs)
+		db.put("sects", fs)
+
+	return stats
 
 
 static func _loyalty(

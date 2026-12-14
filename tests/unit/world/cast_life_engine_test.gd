@@ -1337,3 +1337,192 @@ func test_swe_cr_1345_golden_tide_does_not_promote_departed_van_thanh_le_to_elde
 	assert_eq(fired_c.size(), 1, "control: harmonized_tide fires when Văn Thanh Lê stayed in Lê Hoa Am")
 	assert_true(_EventStore.has_flag(db_c, "world", "ov_cr_1345_nascent_awakening", 1345 * 4 + 1))
 	assert_eq(str(db_c.get_record("people", str(fx_c.p_vtl)).get("sect_rank", "")), "truong_lao")
+
+
+func _make_compact_marriage_market_fixture() -> Dictionary:
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": "compact_cl_seed_42"})
+	var s_open: String = db.add("sects", {
+		"name": "Thanh Vân Tông",
+		"key": "thanh_van",
+		"kind": "great",
+		"status": "active",
+		"marriage_policy": "open",
+		"members": [],
+	})
+	var s_cel: String = db.add("sects", {
+		"name": "Tịnh Tâm Am",
+		"key": "tinh_tam",
+		"kind": "great",
+		"status": "active",
+		"marriage_policy": "celibate_strict",
+		"members": [],
+	})
+	var mk_id: String = WorldEconomy.market_id(s_open)
+	db.put(WorldEconomy.TABLE, {
+		"id": mk_id,
+		"sect_id": s_open,
+		"classes": {
+			"herb1": {"kind": "herb", "p": 1.5},
+			"ore1": {"kind": "ore", "p": 1.0},
+		},
+		"crafted": {
+			"pill1": {"kind": "pill", "p": 1.5},
+			"art1": {"kind": "artifact", "p": 1.0},
+		},
+		"event_shocks": [],
+	})
+	var p1: String = db.add("people", {"name": "NPC1", "alive": true, "age": 24.0, "sect_id": s_open, "sect_rank": "noi_mon", "marital_status": "single"})
+	var p2: String = db.add("people", {"name": "NPC2", "alive": true, "age": 25.0, "sect_id": s_open, "sect_rank": "noi_mon", "marital_status": "single"})
+	var p3: String = db.add("people", {"name": "NPC3", "alive": true, "age": 27.0, "sect_id": s_open, "sect_rank": "noi_mon", "marital_status": "single"})
+	var p4: String = db.add("people", {"name": "NPC4", "alive": true, "age": 28.0, "sect_id": s_cel, "sect_rank": "noi_mon", "marital_status": "single"})
+	return {"db": db, "s_open": s_open, "s_cel": s_cel, "mk_id": mk_id, "p1": p1, "p2": p2, "p3": p3, "p4": p4}
+
+
+func test_can_pair_marry_enforces_every_veto_reason_and_allow_vow_break() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_compact_marriage_market_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var p1: String = str(fx.p1)
+	var p2: String = str(fx.p2)
+	var p3: String = str(fx.p3)
+	var p4: String = str(fx.p4)
+	var s_cel: String = str(fx.s_cel)
+
+	# Baseline eligible pair
+	var ok_res: Dictionary = CastLifeEngine.can_pair_marry(db, p1, p2)
+	assert_true(bool(ok_res.ok), "clean adult unrelated pair can marry")
+	assert_eq(str(ok_res.reason), "")
+
+	# 1. invalid_pair (null db, empty id, self-pair)
+	assert_eq(str(CastLifeEngine.can_pair_marry(null, p1, p2).reason), "invalid_pair")
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, "", p2).reason), "invalid_pair")
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p1).reason), "invalid_pair")
+
+	# 2. not_alive (missing record and dead NPC)
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, "p_nonexistent").reason), "not_alive")
+	db.get_record("people", p2)["alive"] = false
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2).reason), "not_alive")
+	db.get_record("people", p2)["alive"] = true
+
+	# 3. underage
+	db.get_record("people", p2)["age"] = InteractionRules.ROMANCE_MIN_AGE - 1.0
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2).reason), "underage")
+	db.get_record("people", p2)["age"] = 25.0
+
+	# 4. kin
+	db.get_record("people", p2)["parent_id"] = p1
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2).reason), "kin")
+	db.get_record("people", p2)["parent_id"] = ""
+
+	# 5. su_do
+	db.get_record("people", p2)["master_id"] = p1
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2).reason), "su_do")
+	db.get_record("people", p2)["master_id"] = ""
+
+	# 6. has_living_spouse
+	Ties.add_pinned(gd, db, p1, p3, "dao_lu", 1200 * 4, true)
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2).reason), "has_living_spouse")
+	# Once p3 is no longer alive, has_living_spouse clears (leaving only marital_status="married"
+	# until widow transition runs and updates p1 to widowed_open).
+	db.get_record("people", p3)["alive"] = false
+	assert_eq(
+		str(CastLifeEngine.can_pair_marry(db, p1, p2).reason),
+		"already_married",
+		"deceased dao_lu clears has_living_spouse gate before widow transition"
+	)
+	Families.apply_widow_transition(gd, db, db.get_record("people", p3))
+	assert_true(bool(CastLifeEngine.can_pair_marry(db, p1, p2).ok), "deceased dao_lu + widow transition clears marriage block")
+	db.get_record("people", p1)["marital_status"] = "single"
+
+	# 7. already_married (blocks even when allow_vow_break = true)
+	db.get_record("people", p2)["marital_status"] = "married"
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2, false).reason), "already_married")
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p2, true).reason), "already_married")
+	db.get_record("people", p2)["marital_status"] = "single"
+
+	# 8. vowed_status:* (vowed, vowed_widow, solitary) + allow_vow_break = true override
+	for vs in InteractionRules.DUAL_CULT_MARITAL_BLOCKS:
+		var vs_s: String = str(vs)
+		db.get_record("people", p2)["marital_status"] = vs_s
+		var v_blk: Dictionary = CastLifeEngine.can_pair_marry(db, p1, p2, false)
+		assert_false(bool(v_blk.ok), "vowed_status:%s blocks by default" % vs_s)
+		assert_eq(str(v_blk.reason), "vowed_status:" + vs_s)
+		var v_ovr: Dictionary = CastLifeEngine.can_pair_marry(db, p1, p2, true)
+		assert_true(bool(v_ovr.ok), "allow_vow_break = true overrides vowed_status:%s" % vs_s)
+	db.get_record("people", p2)["marital_status"] = "single"
+
+	# 9. celibate_strict + allow_vow_break = true override
+	var cs_blk: Dictionary = CastLifeEngine.can_pair_marry(db, p1, p4, false)
+	assert_false(bool(cs_blk.ok), "celibate_strict blocks by default")
+	assert_eq(str(cs_blk.reason), "celibate_strict")
+	assert_true(bool(CastLifeEngine.can_pair_marry(db, p1, p4, true).ok), "allow_vow_break = true overrides celibate_strict")
+
+	# 10. celibate_elders (non-elder allowed; sect_rank & authored_rank elder blocked unless allow_vow_break = true)
+	db.get_record("sects", s_cel)["marriage_policy"] = "celibate_elders"
+	assert_true(bool(CastLifeEngine.can_pair_marry(db, p1, p4, false).ok), "non-elder in celibate_elders sect may marry")
+	db.get_record("people", p4)["sect_rank"] = "truong_lao"
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p4, false).reason), "celibate_elders")
+	assert_true(bool(CastLifeEngine.can_pair_marry(db, p1, p4, true).ok), "allow_vow_break = true overrides celibate_elders sect_rank")
+	db.get_record("people", p4)["sect_rank"] = "noi_mon"
+	db.get_record("people", p4)["authored_rank"] = "khach_khanh"
+	assert_eq(str(CastLifeEngine.can_pair_marry(db, p1, p4, false).reason), "celibate_elders")
+	assert_true(bool(CastLifeEngine.can_pair_marry(db, p1, p4, true).ok), "allow_vow_break = true overrides celibate_elders authored_rank")
+
+
+func test_apply_market_shocks_clamps_delta_duration_and_prices_across_classes_and_crafted() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_compact_marriage_market_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var s_open: String = str(fx.s_open)
+	var s_cel: String = str(fx.s_cel)
+	var mk_id: String = str(fx.mk_id)
+	var eco_classes: Dictionary = Dictionary(gd.file(WorldEconomy.FILE).get("classes", {}))
+	var p_min_map: Dictionary = Dictionary(eco_classes.get("p_min", {}))
+	var p_max_map: Dictionary = Dictionary(eco_classes.get("p_max", {}))
+	var abs_s: int = 1210 * 4 + 2
+
+	var sect_by_key := {"thanh_van": s_open, "tinh_tam": s_cel}
+	var picked := [{"sect_id": s_open}, {"sect_id": s_cel}]
+	var entries: Array = [
+		# Extreme positive delta + duration on classes.herb1 (kind "herb")
+		{"sect": "thanh_van", "good_kind": "herb", "delta": 99.0, "duration_seasons": 999},
+		# Extreme negative delta + duration on classes.ore1 (kind "ore")
+		{"actor_idx": 0, "good_kind": "ore", "delta": -99.0, "duration_seasons": -5},
+		# Extreme positive delta + duration on crafted.pill1 (kind "pill")
+		{"sect": "{sect_a}", "good_kind": "pill", "delta": 50.0, "duration_seasons": 100},
+		# Extreme negative delta + duration on crafted.art1 (kind "artifact")
+		{"sect": "thanh_van", "good_kind": "artifact", "delta": -10.0, "duration_seasons": 0},
+		# Missing market for s_cel -> ignored cleanly
+		{"sect": "tinh_tam", "good_kind": "herb", "delta": 0.5, "duration_seasons": 4},
+	]
+
+	var applied: int = CastLifeEngine._apply_market_shocks(db, gd, sect_by_key, picked, entries, abs_s)
+	assert_eq(applied, 4, "4 valid market shocks applied and missing-market entry skipped")
+
+	var mk: Dictionary = db.get_record(WorldEconomy.TABLE, mk_id)
+	var p_herb: float = float(mk.classes.herb1.p)
+	var p_ore: float = float(mk.classes.ore1.p)
+	var p_pill: float = float(mk.crafted.pill1.p)
+	var p_art: float = float(mk.crafted.art1.p)
+
+	assert_near(p_herb, float(p_max_map.get("herb", 3.0)), 1e-6, "classes herb1 clamped to p_max[herb]")
+	assert_near(p_ore, float(p_min_map.get("ore", 0.5)), 1e-6, "classes ore1 clamped to p_min[ore]")
+	assert_near(p_pill, float(p_max_map.get("pill", 3.0)), 1e-6, "crafted pill1 clamped to p_max[pill]")
+	assert_near(p_art, float(p_min_map.get("artifact", 0.5)), 1e-6, "crafted art1 clamped to p_min[artifact]")
+
+	assert_true(p_herb >= float(p_min_map.get("herb", 0.5)) and p_herb <= float(p_max_map.get("herb", 3.0)))
+	assert_true(p_ore >= float(p_min_map.get("ore", 0.5)) and p_ore <= float(p_max_map.get("ore", 3.0)))
+	assert_true(p_pill >= float(p_min_map.get("pill", 0.5)) and p_pill <= float(p_max_map.get("pill", 3.0)))
+	assert_true(p_art >= float(p_min_map.get("artifact", 0.5)) and p_art <= float(p_max_map.get("artifact", 3.0)))
+
+	var shocks: Array = Array(mk.get("event_shocks", []))
+	assert_eq(shocks.size(), 4, "4 clamped event_shocks appended")
+	assert_near(float((shocks[0] as Dictionary).delta), 1.0, 1e-6, "extreme positive delta clamped to +1.0")
+	assert_eq(int((shocks[0] as Dictionary).expires_season), abs_s + 24, "extreme positive duration clamped to 24")
+	assert_near(float((shocks[1] as Dictionary).delta), -0.6, 1e-6, "extreme negative delta clamped to -0.6")
+	assert_eq(int((shocks[1] as Dictionary).expires_season), abs_s + 1, "negative duration clamped to 1")
+	assert_near(float((shocks[2] as Dictionary).delta), 1.0, 1e-6, "crafted positive delta clamped to +1.0")
+	assert_eq(int((shocks[2] as Dictionary).expires_season), abs_s + 24, "crafted positive duration clamped to 24")
+	assert_near(float((shocks[3] as Dictionary).delta), -0.6, 1e-6, "crafted negative delta clamped to -0.6")
+	assert_eq(int((shocks[3] as Dictionary).expires_season), abs_s + 1, "zero duration clamped to 1")

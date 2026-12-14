@@ -750,6 +750,7 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 	heir_rec = s.db.get_record("people", heir_id)
 	var new_p := Character.from_dict(heir_rec.duplicate(true))
 	new_p.is_player = true
+	_promote_heir_purse(s, new_p, heir_id)
 	new_p.birth_mode = birth_mode
 	new_p.ever_joined_sect = new_p.sect_id != ""
 	new_p.breakthrough_ages = {}
@@ -1122,6 +1123,33 @@ static func _settle_player_purse(s: Object, estate_heir: String) -> void:
 			MoneyLedger.player_pay(s.db, s.player, ("stash:%s" % ms) if ms != "" else "", left_amt, "heirless")
 	else:
 		s.player.linh_thach = 0
+
+
+## Transfers an NPC heir's WorldDB linh thạch balance out of the world money supply M into the promoted
+## player's whole-stone purse through [MoneyLedger], routing any sub-stone fractional dust to the local
+## market commons pool (or burning it when no market exists) so Formula H conservation (`gap == 0`) holds
+## when `is_player` flips to `true`.
+static func _promote_heir_purse(s: Object, new_p: Character, heir_id: String) -> void:
+	if s == null or s.db == null or new_p == null or heir_id == "":
+		return
+	if s.db.count(WorldEconomy.TABLE) <= 0:
+		return
+	s.db.sync_purse(heir_id)
+	new_p.linh_thach = 0
+	var ledger := MoneyLedger.new(s.db, new_p)
+	var npc_holder: String = "npc:%s" % heir_id
+	var npc_bal: float = ledger.balance(npc_holder)
+	if not is_finite(npc_bal) or npc_bal <= 0.0:
+		return
+	ledger.transfer(npc_holder, MoneyLedger.PLAYER, npc_bal, "succession")
+	var frac_rem: float = ledger.balance(npc_holder)
+	if is_finite(frac_rem) and frac_rem > 0.0:
+		var ms: String = MoneyLedger.market_sect_of(s.db, new_p.location_id)
+		if ms != "":
+			ledger.transfer(npc_holder, "pool:%s" % ms, frac_rem, "succession_rounding")
+		var still_rem: float = ledger.balance(npc_holder)
+		if is_finite(still_rem) and still_rem > 0.0:
+			ledger.burn(npc_holder, still_rem, "succession_rounding")
 
 
 static func _snapshot_and_clear_natal_beast(s: Object, owner_id: String) -> String:

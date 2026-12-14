@@ -1411,15 +1411,17 @@ static func lever_breakdowns_for(gd: GameData, db: WorldDB, place: Dictionary, r
 				s_eff,
 				r_eff
 			)
-			var div: float = maxf(1.0, float(ps.get("seat_craft_divider", 4.0)))
-			var seat_b: float = e_arg / div
-			var bd_sc := Breakdown.new("Seat Craft Bonus")
-			bd_sc.base("Effective stage scale", e_arg)
-			bd_sc.mul("Seat craft divider", 1.0 / div)
-			out.append(
-				_lever_entry(
-					"seat_craft_divider", "gp.lever.seat_craft_divider", seat_b, "+%.2f" % seat_b, "place", bd_sc
-				)
+			_push_leff_lever(
+				out,
+				ps,
+				"seat_craft_divider",
+				"seat_craft_divider",
+				4.0,
+				"+%.2f",
+				"place",
+				"Seat Craft Bonus",
+				s_eff,
+				r_eff
 			)
 		"tinh_that":
 			_push_hred_lever(

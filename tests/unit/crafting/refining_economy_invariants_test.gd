@@ -348,6 +348,266 @@ func _scan_formula_j_fine_grid(gd: GameData) -> Dictionary:
 	return {"max_60": max_60, "max_792": max_792, "samples": samples}
 
 
+func _make_kiln_world() -> Dictionary:
+	var gd := game_data()
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": "20261214"})
+	db.put("sects", {
+		"id": "s1",
+		"name": "Thiên Xu Tông",
+		"kind": "great",
+		"status": "active",
+		"hq_place_id": "l1",
+		"region_id": "r1",
+		"treasury": 100000.0,
+		"dials": {"openness": 3},
+		"levels": {"holdings": 4, "institutions": 4, "military": 4, "trade": 4},
+		"invested": {"holdings": 40000.0, "institutions": 40000.0, "military": 40000.0, "trade": 40000.0},
+		"wars": [],
+	})
+	db.put("regions", {"id": "r1", "name": "Đông Vực", "holder": "s1", "places": ["l1"], "halls": {}, "price_index": {}})
+	db.put(Provinces.TABLE, {
+		"id": "v1",
+		"name": "Đông Thành Phủ",
+		"kind": "settlement",
+		"region_id": "r1",
+		"seat_place": "l1",
+		"seat_kind": "great_seat",
+		"places": ["l1"],
+		"buildings": [],
+		"modifiers": [],
+		"own_value": {},
+		"production_value": {},
+		"production_class": {},
+		"population": 10.0,
+		"infra_old": 0.0,
+		"road_tiles": 2,
+		"river_tiles": 2,
+		"goods_fixed": false,
+	})
+	db.put("places", {
+		"id": "l1",
+		"continent_id": 5,
+		"name": "Thiên Xu Tông",
+		"kind": "great_seat",
+		"region_id": "r1",
+		"province_id": "v1",
+		"holder": "s1",
+		"sect_id": "s1",
+		"market": true,
+		"density": 1.4,
+		"qi": {
+			"settled": true,
+			"shares": {"moc": 20.0, "hoa": 20.0, "tho": 20.0, "kim": 20.0, "thuy": 20.0},
+			"natural": {"moc": 20.0, "hoa": 20.0, "tho": 20.0, "kim": 20.0, "thuy": 20.0},
+			"variants": {},
+			"temp": 20.0,
+			"rain": 50.0,
+			"land_density": 1.2,
+		},
+	})
+	db.put(WorldEconomy.TABLE, {
+		"id": "mk_s1",
+		"sect_id": "s1",
+		"pool": 500000.0,
+		"regions": {"r1": {"d": 10.0, "p_loc": {}, "d_r": {}}},
+		"classes": {},
+		"crafted": {},
+		"player": {"sold_at": {}, "bought_at": {}},
+	})
+	db.put(
+		GreatProjects.TABLE,
+		GreatProjects.make_record("l1", 5, "v1", "dan_lo", 3, {"refinement": 5, "standing_state": GreatProjects.STANDING_INTACT})
+	)
+	var items := ItemFactory.new(gd)
+	var ref := Refinery.new(gd, db, items)
+	var c := _make_char("p_kiln", 3, 7)
+	c.is_player = true
+	c.sect_id = ""
+	c.location_id = "l1"
+	c.home_id = ""
+	c.learn_blueprint_id("blade-whetted-ring")
+	var sh := StatSheet.build(c, gd, db, null)
+	return {"gd": gd, "db": db, "items": items, "ref": ref, "c": c, "sh": sh}
+
+
+func _assert_kiln_fee_gates_for_op(
+	w: Dictionary, op_label: String, check_fn: Callable, exec_fn: Callable, seed_base: int
+) -> void:
+	var db: WorldDB = w.db
+	var c: Character = w.c
+	c.season_time_used = 0.0
+	c.linh_thach = 10000000
+	var ck_rich: Dictionary = check_fn.call(false)
+	var ck_nogp: Dictionary = check_fn.call(true)
+	assert_true(bool(ck_rich.ok), "[%s] wealthy pre-check ok" % op_label)
+	assert_true(bool(ck_nogp.ok), "[%s] non-kiln pre-check ok" % op_label)
+	var fuel_gp: int = int(ck_rich.fuel)
+	var fee: int = int(ck_rich.get("gp_fee", 0))
+	var fuel_no_gp: int = int(ck_nogp.fuel)
+	assert_true(bool(ck_rich.get("use_gp_kiln", false)), "[%s] wealthy outsider uses dan_lo kiln" % op_label)
+	assert_true(fee > 0, "[%s] outsider kiln fee > 0 (got %d)" % [op_label, fee])
+	assert_true(fuel_gp < fuel_no_gp, "[%s] kiln discount lowers fuel (%d < %d)" % [op_label, fuel_gp, fuel_no_gp])
+
+	var cases := [
+		["exact_kiln", fuel_gp + fee],
+		["short_by_one", fuel_gp + fee - 1],
+		["below_fee", maxi(0, fee - 1)],
+	]
+	for idx in cases.size():
+		var tag: String = str(cases[idx][0])
+		var purse_before: int = int(cases[idx][1])
+		c.season_time_used = 0.0
+		c.skills["luyen_khi"] = {"level": 7, "xp": 0.0}
+		c.linh_thach = purse_before
+		var s1_before: float = float(db.get_record("sects", "s1").treasury)
+		var money := MoneyLedger.new(db, c)
+		money.open_season()
+
+		var ck: Dictionary = check_fn.call(false)
+		if tag == "exact_kiln":
+			assert_true(bool(ck.ok), "[%s/%s] pre-check ok at exact fuel+fee" % [op_label, tag])
+			assert_true(bool(ck.get("use_gp_kiln", false)), "[%s/%s] kiln active at exact fuel+fee" % [op_label, tag])
+			assert_eq(int(ck.fuel), fuel_gp, "[%s/%s] preview fuel == discounted fuel" % [op_label, tag])
+			assert_eq(int(ck.get("gp_fee", 0)), fee, "[%s/%s] preview gp_fee == fee" % [op_label, tag])
+		else:
+			assert_false(bool(ck.get("use_gp_kiln", false)), "[%s/%s] kiln disabled when purse < fuel+fee" % [op_label, tag])
+			assert_eq(int(ck.get("gp_fee", 0)), 0, "[%s/%s] preview gp_fee == 0 without kiln" % [op_label, tag])
+			if purse_before >= fuel_no_gp:
+				assert_true(bool(ck.ok), "[%s/%s] fallback without kiln affordable" % [op_label, tag])
+				assert_eq(int(ck.fuel), fuel_no_gp, "[%s/%s] fallback uses undiscounted fuel" % [op_label, tag])
+				if ck.has("grade_heat") and ck_nogp.has("grade_heat"):
+					assert_near(float(ck.grade_heat), float(ck_nogp.grade_heat), 1e-6, "[%s/%s] no kiln grade_heat bonus" % [op_label, tag])
+				if ck.has("chance") and ck_nogp.has("chance"):
+					assert_near(float(ck.chance), float(ck_nogp.chance), 1e-6, "[%s/%s] no kiln divider bonus" % [op_label, tag])
+			else:
+				assert_false(bool(ck.ok), "[%s/%s] refused when unaffordable without kiln" % [op_label, tag])
+				assert_eq(str(ck.get("code", "")), "insufficient_fuel", "[%s/%s] refusal code == insufficient_fuel" % [op_label, tag])
+
+		var res: Dictionary = exec_fn.call(_rng(seed_base + idx))
+		assert_eq(bool(res.ok), bool(ck.ok), "[%s/%s] action ok matches pre-check ok" % [op_label, tag])
+		var s1_after: float = float(db.get_record("sects", "s1").treasury)
+		if not bool(res.ok):
+			assert_eq(c.linh_thach, purse_before, "[%s/%s] refusal spends 0 linh thach" % [op_label, tag])
+			assert_near(s1_after - s1_before, 0.0, 1e-6, "[%s/%s] refusal transfers 0 fee to sect" % [op_label, tag])
+		else:
+			var paid_fuel: int = int(res.get("fuel", 0))
+			var paid_fee: int = int(res.get("gp_fee", 0))
+			assert_eq(paid_fuel, int(ck.fuel), "[%s/%s] paid fuel matches preview" % [op_label, tag])
+			assert_eq(paid_fee, int(ck.get("gp_fee", 0)), "[%s/%s] paid gp_fee matches preview" % [op_label, tag])
+			assert_eq(purse_before - c.linh_thach, paid_fuel + paid_fee, "[%s/%s] purse delta == exact fuel + fee paid" % [op_label, tag])
+			assert_near(s1_after - s1_before, float(paid_fee), 1e-6, "[%s/%s] sect treasury delta == exact gp_fee" % [op_label, tag])
+			if tag == "exact_kiln":
+				assert_eq(paid_fee, fee, "[%s/%s] paid full kiln fee" % [op_label, tag])
+				assert_eq(c.linh_thach, 0, "[%s/%s] exact fuel+fee leaves 0 purse" % [op_label, tag])
+			else:
+				assert_eq(paid_fee, 0, "[%s/%s] fallback pays 0 kiln fee" % [op_label, tag])
+				assert_eq(paid_fuel, fuel_no_gp, "[%s/%s] fallback pays undiscounted fuel" % [op_label, tag])
+		assert_near(float(money.season_check().gap), 0.0, 1e-6, "[%s/%s] MoneyLedger gap == 0" % [op_label, tag])
+
+
+func test_great_project_kiln_fee_precheck_and_accounting_all_five_ops() -> void:
+	var w := _make_kiln_world()
+	var db: WorldDB = w.db
+	var items: ItemFactory = w.items
+	var ref: Refinery = w.ref
+	var c: Character = w.c
+	var sh: StatSheet = w.sh
+	var m_ht: String = db.add("items", items.material("han_thiet", 500))
+	db.set_owner(db.get_record("items", m_ht), c.id)
+
+	# 1) refine (bound Custom Forge)
+	_assert_kiln_fee_gates_for_op(
+		w,
+		"refine",
+		func(ignore_gp: bool) -> Dictionary:
+			var o := {"bound": true, "materials": [{"id": m_ht, "take": 8}]}
+			if ignore_gp:
+				o["ignore_great_project"] = true
+			return ref.check(c, "phi_kiem", 2, sh, o),
+		func(r: RandomNumberGenerator) -> Dictionary:
+			return ref.refine(c, sh, r, "phi_kiem", 2, {"bound": true, "materials": [{"id": m_ht, "take": 8}]}),
+		4101
+	)
+
+	# 2) named_forge
+	_assert_kiln_fee_gates_for_op(
+		w,
+		"named_forge",
+		func(ignore_gp: bool) -> Dictionary:
+			var o := {"materials": [{"id": m_ht, "take": 9}]}
+			if ignore_gp:
+				o["ignore_great_project"] = true
+			return ref.check_named(c, "blade-whetted-ring", 2, sh, o),
+		func(r: RandomNumberGenerator) -> Dictionary:
+			return ref.named_forge(c, sh, r, "blade-whetted-ring", 2, {"materials": [{"id": m_ht, "take": 9}]}),
+		4201
+	)
+
+	# 3) tier_raise (fresh T1 G2 sword per sub-case so prior success cannot alter tier)
+	var tr_holder := {"id": ""}
+	var make_tr := func() -> String:
+		var sw: Dictionary = items.artifact(_rng(4300), 1, 2, "kim", "phi_kiem")
+		sw["owner_id"] = c.id
+		tr_holder["id"] = db.add("items", sw)
+		return str(tr_holder["id"])
+	make_tr.call()
+	_assert_kiln_fee_gates_for_op(
+		w,
+		"tier_raise",
+		func(ignore_gp: bool) -> Dictionary:
+			var o := {"materials": [{"id": m_ht, "take": 8}]}
+			if ignore_gp:
+				o["ignore_great_project"] = true
+			return ref.check_tier_raise(c, str(tr_holder["id"]), sh, o),
+		func(r: RandomNumberGenerator) -> Dictionary:
+			var res: Dictionary = ref.tier_raise(c, sh, r, str(tr_holder["id"]), {"materials": [{"id": m_ht, "take": 8}]})
+			make_tr.call()
+			return res,
+		4301
+	)
+
+	# 4) temper_reroll (Mode A)
+	var ta_sw: Dictionary = items.artifact(_rng(4400), 2, 2, "kim", "phi_kiem")
+	ta_sw["owner_id"] = c.id
+	var ta_id: String = db.add("items", ta_sw)
+	_assert_kiln_fee_gates_for_op(
+		w,
+		"temper_reroll",
+		func(ignore_gp: bool) -> Dictionary:
+			var o := {"materials": [{"id": m_ht, "take": 4}]}
+			if ignore_gp:
+				o["ignore_great_project"] = true
+			return ref.check_temper(c, ta_id, Refinery.OP_TEMPER_A, sh, o),
+		func(r: RandomNumberGenerator) -> Dictionary:
+			return ref.temper_reroll(c, sh, r, ta_id, {"materials": [{"id": m_ht, "take": 4}]}),
+		4401
+	)
+
+	# 5) temper_elevate (Mode B, fresh T2 G2 sword per sub-case so prior success cannot raise grade)
+	var tb_holder := {"id": ""}
+	var make_tb := func() -> String:
+		var sw: Dictionary = items.artifact(_rng(4500), 2, 2, "kim", "phi_kiem")
+		sw["owner_id"] = c.id
+		tb_holder["id"] = db.add("items", sw)
+		return str(tb_holder["id"])
+	make_tb.call()
+	_assert_kiln_fee_gates_for_op(
+		w,
+		"temper_elevate",
+		func(ignore_gp: bool) -> Dictionary:
+			var o := {"materials": [{"id": m_ht, "take": 8}]}
+			if ignore_gp:
+				o["ignore_great_project"] = true
+			return ref.check_temper(c, str(tb_holder["id"]), Refinery.OP_TEMPER_B, sh, o),
+		func(r: RandomNumberGenerator) -> Dictionary:
+			var res: Dictionary = ref.temper_elevate(c, sh, r, str(tb_holder["id"]), {"materials": [{"id": m_ht, "take": 8}]})
+			make_tb.call()
+			return res,
+		4501
+	)
+
+
 func _rng(seed_val: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_val

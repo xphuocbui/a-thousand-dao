@@ -610,3 +610,83 @@ func test_realm_milestone_fifo_queue_dedup_and_empty_drain_safety() -> void:
 
 	var d3: Dictionary = eng.drain_next_realm_milestone(w.c, w.sheet, w.rng, 1200, 1, {"chance_override": 1.0})
 	assert_true(d3.is_empty(), "subsequent drain on empty queue returns {} safely")
+
+
+# --- Dead-NPC bound follow-up guard --------------------------------------------------------------
+
+func test_dead_npc_followup_dropped_when_bound_other_dies() -> void:
+	var w: Dictionary = _mini_world(2345)
+	var eng: _EventEngine = w.eng
+	var y: int = 1202
+	var s: int = 0
+	var now_s: int = y * 4 + s
+
+	# 1) Follow-up bound to an `other` NPC who dies before due_season -> dropped at on_season_start.
+	var npc_a: String = w.builds.create_person(w.rng, {"realm_index": 0, "location_id": w.p1})
+	var fid_a: String = _EventStore.add_followup(w.db, {
+		"event_id": "ev_fu_debt_collector_arrives",
+		"root_id": w.c.id,
+		"scheduled_at": now_s,
+		"due_season": now_s + 2,
+		"wait_seasons": 4,
+		"hook": "",
+		"scopes": {"other": npc_a},
+	})
+	var rec_a: Dictionary = w.db.get_record("people", npc_a)
+	rec_a["alive"] = false
+	w.db.mark_dead(npc_a)
+	w.db.put("people", rec_a)
+
+	var due_s: int = now_s + 2
+	var due_y: int = due_s / 4
+	var due_q: int = due_s % 4
+	eng.on_season_start(w.c, w.sheet, w.rng, due_y, due_q)
+	var ev_a: Dictionary = eng.drain_queue(w.c, w.sheet, w.rng, due_y, due_q)
+	assert_true(ev_a.is_empty(), "dead-NPC due follow-up must not materialize an event")
+	assert_true(_EventStore.get_followup(w.db, fid_a).is_empty(), "dead-NPC due follow-up removed from store")
+	assert_eq(_EventStore.get_queue(w.db), [], "queue cleanly drained with no stale follow-up entries")
+
+	# 2) Follow-up enqueued while NPC is alive, then NPC dies before drain_queue -> dropped on drain.
+	var npc_b: String = w.builds.create_person(w.rng, {"realm_index": 0, "location_id": w.p1})
+	var fid_b: String = _EventStore.add_followup(w.db, {
+		"event_id": "ev_fu_debt_collector_arrives",
+		"root_id": w.c.id,
+		"scheduled_at": due_s,
+		"due_season": due_s + 1,
+		"wait_seasons": 4,
+		"hook": "",
+		"scopes": {"other": npc_b},
+	})
+	var s2: int = due_s + 1
+	eng.on_season_start(w.c, w.sheet, w.rng, s2 / 4, s2 % 4)
+	assert_eq(_EventStore.get_queue(w.db).size(), 1, "living bound-NPC follow-up queued on due season")
+	var rec_b: Dictionary = w.db.get_record("people", npc_b)
+	rec_b["alive"] = false
+	w.db.mark_dead(npc_b)
+	w.db.put("people", rec_b)
+
+	var ev_b: Dictionary = eng.drain_queue(w.c, w.sheet, w.rng, s2 / 4, s2 % 4)
+	assert_true(ev_b.is_empty(), "follow-up whose bound NPC died after enqueue must not materialize")
+	assert_true(_EventStore.get_followup(w.db, fid_b).is_empty(), "follow-up removed after dead-NPC drain guard")
+	assert_eq(_EventStore.get_queue(w.db), [], "queue empty after dropping dead-NPC follow-up")
+
+	# 3) Hook-triggered follow-up bound to a dead NPC -> dropped cleanly without firing.
+	var npc_c: String = w.builds.create_person(w.rng, {"realm_index": 0, "location_id": w.p1})
+	var fid_c: String = _EventStore.add_followup(w.db, {
+		"event_id": "ev_fu_debt_collector_arrives",
+		"root_id": w.c.id,
+		"scheduled_at": s2,
+		"due_season": s2,
+		"wait_seasons": 4,
+		"hook": "on_arrive",
+		"hook_place_id": w.p2,
+		"scopes": {"other": npc_c},
+	})
+	var rec_c: Dictionary = w.db.get_record("people", npc_c)
+	rec_c["alive"] = false
+	w.db.mark_dead(npc_c)
+	w.db.put("people", rec_c)
+	w.c.location_id = w.p2
+	var h_res: Dictionary = eng.raise_hook("on_arrive", w.c, w.sheet, w.rng, {"year": s2 / 4, "season": s2 % 4, "chance_override": 0.0})
+	assert_false(bool(h_res.get("followup", false)), "dead-NPC hook follow-up does not fire")
+	assert_true(_EventStore.get_followup(w.db, fid_c).is_empty(), "dead-NPC hook follow-up removed from store")

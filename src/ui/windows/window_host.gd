@@ -63,6 +63,7 @@ const EXIT_FADE_SEC: float = 0.10
 const META_KEEP_SCROLL_POLICY := &"window_host_keep_scroll_policy"
 
 var _windows: Dictionary = {}  # kind -> GameWindow
+var _shown_subject: Dictionary = {}  # kind -> subject currently rendered in _windows[kind]
 var _history: Array = []  # [{kind, subject, section}]
 var _history_titles: Array[String] = []  # parallel localized titles for dynamic Back/Forward tips
 var _at: int = -1
@@ -419,6 +420,7 @@ func open_view(kind: String, v: Dictionary, section: String = "", opener: Contro
 	var w: GameWindow = _windows[kind]
 	_sync_holder_layout(w)
 	w.show_view(v, section, bool(is_locked.call()))
+	_shown_subject[kind] = ""
 	_sync_holder_layout(w)
 	_apply_window_width(w)
 	_sync_header_visuals(w, w.window_title(v))
@@ -451,6 +453,15 @@ func refresh() -> void:
 	var y: int = w.scroll.scroll_vertical
 	if _show(str(e.kind), str(e.subject), "", true):
 		_restore_scroll.call_deferred(w, y)
+	elif not bool(is_busy.call()):
+		for k in _windows:
+			(_windows[k] as Control).visible = k == str(e.kind)
+		_shown_subject.erase(str(e.kind))
+		_sync_holder_layout(w)
+		w.show_view({"gone": true}, "", true)
+		_sync_holder_layout(w)
+		_apply_window_width(w)
+		_sync_header_visuals(w, w.window_title(w.view))
 
 
 ## Steps back in the history.
@@ -518,6 +529,7 @@ func reset_session() -> void:
 	_opener = null
 	_history.clear()
 	_history_titles.clear()
+	_shown_subject.clear()
 	_at = -1
 	_win_icon.texture = null
 	_win_icon_frame.visible = false
@@ -593,7 +605,14 @@ func _step() -> void:
 		var w: GameWindow = _windows[e.kind]
 		for k in _windows:
 			(_windows[k] as Control).visible = k == str(e.kind)
-		if not bool(is_busy.call()):
+		var keep_cached: bool = (
+			bool(is_busy.call())
+			and _shown_subject.has(str(e.kind))
+			and str(_shown_subject.get(str(e.kind), "")) == str(e.subject)
+			and not w.view.is_empty()
+		)
+		if not keep_cached:
+			_shown_subject.erase(str(e.kind))
 			_sync_holder_layout(w)
 			w.show_view({"gone": true}, "", true)
 		_sync_holder_layout(w)
@@ -617,6 +636,7 @@ func _show(kind: String, subject: String, section: String, is_refresh: bool = fa
 		w.call("set_pending_focus", subject, section)
 	_sync_holder_layout(w)
 	w.show_view(v, section, bool(is_locked.call()))
+	_shown_subject[kind] = subject
 	_sync_holder_layout(w)
 	_apply_window_width(w)
 	_sync_header_visuals(w, w.window_title(v))

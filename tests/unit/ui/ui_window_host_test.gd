@@ -294,3 +294,117 @@ func test_close_button_has_accessibility_name_and_rosewood_checkbutton_off_contr
 		"unchecked left bone knob has strong contrast against dark track")
 	assert_eq(on_img.get_pixel(28, 9), RosewoodTheme.CHECK_ON_KNOB, "checked pill moves ivory knob to the right")
 
+
+func test_idle_back_on_vanished_subject_shows_gone_fallback_without_stale_view() -> void:
+	var h := _host()
+	var missing: Dictionary = {}
+	h.reader = func(k: String, sub: String) -> Dictionary:
+		return {} if missing.has(k + "/" + sub) else {"who": k + "/" + sub}
+	assert_true(h.open("one", "a"), "open first subject")
+	assert_true(h.open("two", "b"), "open second subject")
+	missing["one/a"] = true
+
+	h.back()
+	assert_eq(h.history().at, 0, "history index steps back to vanished entry")
+	assert_eq(h.current_kind(), "one", "current kind follows vanished entry")
+	assert_true(h.window("one").visible, "target window becomes visible for gone fallback")
+	assert_false(h.window("two").visible, "previous window hides cleanly")
+	assert_eq(h.window("one").view, {"gone": true}, "vanished subject renders gone fallback instead of stale data")
+	assert_true(h.window("one").locked, "gone fallback locks window actions")
+	assert_eq(h._title.text, "T:", "header title reflects gone fallback instead of stale subject")
+	assert_true(h._back.disabled and not h._fwd.disabled, "history arrow state stays accurate at index 0")
+
+
+func test_idle_forward_on_vanished_subject_shows_gone_fallback_without_stale_view() -> void:
+	var h := _host()
+	var missing: Dictionary = {}
+	h.reader = func(k: String, sub: String) -> Dictionary:
+		return {} if missing.has(k + "/" + sub) else {"who": k + "/" + sub}
+	assert_true(h.open("one", "a"), "open first subject")
+	assert_true(h.open("two", "b"), "open second subject")
+	h.back()
+	assert_eq(h.history().at, 0)
+	missing["two/b"] = true
+
+	h.forward()
+	assert_eq(h.history().at, 1, "history index steps forward to vanished entry")
+	assert_eq(h.current_kind(), "two", "current kind follows vanished forward entry")
+	assert_true(h.window("two").visible, "forward window becomes visible for gone fallback")
+	assert_false(h.window("one").visible, "previous window hides cleanly")
+	assert_eq(h.window("two").view, {"gone": true}, "vanished forward subject renders gone fallback instead of stale data")
+	assert_true(h.window("two").locked, "gone fallback locks window actions")
+	assert_eq(h._title.text, "T:", "header title reflects gone fallback on forward")
+	assert_true(not h._back.disabled and h._fwd.disabled, "history arrow state stays accurate at final index")
+
+
+func test_busy_back_and_forward_preserve_matching_cache_and_never_show_stale_sibling_subject() -> void:
+	# Same window kind, two different subjects: busy Back must NOT leave sibling "one/b" visible while history points to "one/a".
+	var h_same := _host()
+	var busy_flag: Array[bool] = [false]
+	h_same.is_busy = func() -> bool: return busy_flag[0]
+	h_same.reader = func(k: String, sub: String) -> Dictionary:
+		return {} if busy_flag[0] else {"who": k + "/" + sub}
+	assert_true(h_same.open("one", "a"), "open one/a")
+	assert_true(h_same.open("one", "b"), "open one/b in same window kind")
+	busy_flag[0] = true
+
+	h_same.back()
+	assert_eq(h_same.history().at, 0, "busy Back updates history index to one/a")
+	assert_eq(h_same.current_kind(), "one", "busy Back keeps kind one")
+	assert_true(h_same.window("one").visible, "window one remains visible")
+	assert_eq(h_same.window("one").view, {"gone": true}, "stale sibling subject one/b is cleared when history points to one/a")
+	assert_eq(h_same._title.text, "T:", "title does not stay stuck on stale sibling T:one/b")
+	assert_true(h_same._back.disabled and not h_same._fwd.disabled, "arrows match index 0")
+
+	# Distinct window kinds whose cached views match each history entry: busy Back/Forward preserves matching cache.
+	var h_diff := _host()
+	var busy_diff: Array[bool] = [false]
+	h_diff.is_busy = func() -> bool: return busy_diff[0]
+	h_diff.reader = func(k: String, sub: String) -> Dictionary:
+		return {} if busy_diff[0] else {"who": k + "/" + sub}
+	assert_true(h_diff.open("one", "x"), "open one/x")
+	assert_true(h_diff.open("two", "y"), "open two/y")
+	busy_diff[0] = true
+
+	h_diff.back()
+	assert_eq(h_diff.history().at, 0, "busy Back steps to index 0")
+	assert_true(h_diff.window("one").visible and not h_diff.window("two").visible, "visibility switches to matching cached window one")
+	assert_eq(h_diff.window("one").view, {"who": "one/x"}, "matching cached view one/x is preserved while busy")
+	assert_eq(h_diff._title.text, "T:one/x", "title matches preserved cached view one/x")
+
+	h_diff.forward()
+	assert_eq(h_diff.history().at, 1, "busy Forward steps back to index 1")
+	assert_true(h_diff.window("two").visible and not h_diff.window("one").visible, "visibility switches to matching cached window two")
+	assert_eq(h_diff.window("two").view, {"who": "two/y"}, "matching cached view two/y is preserved while busy")
+	assert_eq(h_diff._title.text, "T:two/y", "title matches preserved cached view two/y")
+
+
+func test_refresh_on_vanished_subject_shows_gone_when_idle_and_keeps_cache_when_busy() -> void:
+	var h := _host()
+	var busy_flag: Array[bool] = [false]
+	var missing: Dictionary = {}
+	h.is_busy = func() -> bool: return busy_flag[0]
+	h.reader = func(k: String, sub: String) -> Dictionary:
+		return {} if (busy_flag[0] or missing.has(k + "/" + sub)) else {"who": k + "/" + sub}
+	assert_true(h.open("one", "a"), "open first subject")
+	assert_true(h.open("two", "b"), "open second subject")
+	missing["two/b"] = true
+
+	# Busy refresh preserves current cached view without clobbering it mid-job.
+	busy_flag[0] = true
+	h.refresh()
+	assert_eq(h.window("two").view, {"who": "two/b"}, "busy refresh keeps current cached view intact")
+	assert_eq(h._title.text, "T:two/b", "busy refresh keeps current title")
+	assert_eq(h.history().at, 1, "history index unchanged during busy refresh")
+
+	# Idle refresh on vanished subject replaces stale view with gone fallback cleanly.
+	busy_flag[0] = false
+	h.refresh()
+	assert_eq(h.history().at, 1, "history index remains on current entry after idle refresh")
+	assert_eq(h.current_kind(), "two", "current kind remains two")
+	assert_true(h.window("two").visible and not h.window("one").visible, "window visibility stays accurate")
+	assert_eq(h.window("two").view, {"gone": true}, "idle refresh replaces vanished subject with gone fallback")
+	assert_true(h.window("two").locked, "idle refresh gone fallback locks window")
+	assert_eq(h._title.text, "T:", "header title updates to gone fallback after idle refresh")
+
+

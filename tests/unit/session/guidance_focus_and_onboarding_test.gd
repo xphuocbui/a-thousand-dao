@@ -6,6 +6,7 @@ extends DaoTestSuite
 
 const _WikiData := preload("res://src/ui/windows/wiki_data.gd")
 const _PlayerSettings := preload("res://src/ui/settings/player_settings.gd")
+const _AdvisorFocus := preload("res://src/gameplay/session/advisor_focus.gd")
 
 static func _light_gd() -> GameData:
 	return TestFixtures.small_game_data(false)
@@ -322,4 +323,184 @@ func test_ac4_q3b_onboarding_hints_lifecycle_rate_limit_locale_immunity_and_wiki
 	assert_eq(s_fresh.rng.state, b_rng, "onboarding consumes 0 session.rng draws")
 	assert_true(s_fresh.pending_event.is_empty() and s_fresh.player.linh_can.elements.size() >= 1, "new_game rolls normal unrigged spiritual roots with zero forced tutorial")
 	s_fresh.shutdown()
+	s.shutdown()
+
+
+func test_mission_payment_confidence_sect_treasury_vs_market_pool_branches() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	Ties.set_now(db, 1200 * 4)
+	db.put("sects", {
+		"id": "s_hq",
+		"name": "Thanh Phong Tông",
+		"kind": "great",
+		"status": "active",
+		"hq_place_id": "l_hq",
+		"treasury": 120.0,
+	})
+	db.put("regions", {"id": "r_hq", "name": "Thanh Phong Vực", "holder": "s_hq", "places": ["l_hq", "l_town"]})
+	db.put("regions", {"id": "r_wild", "name": "Hoang Vực", "holder": "", "places": ["l_wild"]})
+	db.put("places", {
+		"id": "l_hq", "name": "Sơn Môn", "kind": "great_seat", "region_id": "r_hq",
+		"sect_id": "s_hq", "bounties": true, "market": true, "density": 1.0, "danger": 0, "links": [],
+	})
+	db.put("places", {
+		"id": "l_town", "name": "Thanh Phong Trấn", "kind": "town", "region_id": "r_hq",
+		"sect_id": "", "bounties": true, "market": true, "density": 1.0, "danger": 1, "links": [],
+	})
+	db.put("places", {
+		"id": "l_wild", "name": "Hoang Thôn", "kind": "village", "region_id": "r_wild",
+		"sect_id": "", "bounties": true, "market": false, "density": 1.0, "danger": 1, "links": [],
+	})
+
+	var s: GameSession = TestFixtures.minimal_session(4502, db, gd)
+	var c: Character = s.player
+	c.sect_id = "s_hq"
+	c.location_id = "l_hq"
+	c.home_id = "l_hq"
+	s.sync_player()
+
+	# 1. Pre-economy early exit (0 markets in WorldDB) -> always full with client_balance = -1.0.
+	var sect_rec: Dictionary = db.peek_record("sects", "s_hq")
+	var pre_econ: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, sect_rec, true, 100)
+	assert_eq(str(pre_econ.confidence), "full", "no markets table -> full confidence")
+	assert_near(float(pre_econ.client_balance), -1.0, 1e-6, "no markets -> client_balance == -1.0")
+	assert_eq(int(pre_econ.min_pay), 100, "no markets -> min_pay == pay_est")
+
+	# Seed market for s_hq so live solvency checks activate.
+	var mid_hq: String = WorldEconomy.market_id("s_hq")
+	db.put(WorldEconomy.TABLE, {"id": mid_hq, "sect_id": "s_hq", "regions": {"r_hq": {}}, "classes": {}})
+	db.put(MoneyLedger.TABLE, {"id": "pool:s_hq", "balance": 500.0})
+
+	# 2. Sect HQ treasury branches: full (120 >= 100), partial (45.9 -> 45), depleted (0.5 -> 0).
+	var f_hq: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, sect_rec, true, 100)
+	assert_eq(str(f_hq.confidence), "full", "sect treasury 120 >= 100 -> full")
+	assert_eq(int(f_hq.min_pay), 100, "full min_pay == pay_est")
+	assert_near(float(f_hq.client_balance), 120.0, 1e-6)
+
+	db.get_record("sects", "s_hq")["treasury"] = 45.9
+	var p_hq: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, db.peek_record("sects", "s_hq"), true, 100)
+	assert_eq(str(p_hq.confidence), "partial", "sect treasury 45.9 < 100 -> partial")
+	assert_eq(int(p_hq.min_pay), 45, "partial min_pay floors balance to 45")
+
+	db.get_record("sects", "s_hq")["treasury"] = 0.5
+	var d_hq: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, db.peek_record("sects", "s_hq"), true, 100)
+	assert_eq(str(d_hq.confidence), "depleted", "sect treasury 0.5 (<1) -> depleted")
+	assert_eq(int(d_hq.min_pay), 0, "depleted min_pay == 0")
+
+	# Verify live Advisor.focus_preview(s, "Mission") surfaces sect HQ treasury confidence cleanly.
+	var before_digest: String = TestFixtures.state_digest(s)
+	var before_rng: int = s.rng.state
+	var fp_hq_dep: Dictionary = Advisor.focus_preview(s, "Mission")
+	assert_eq(TestFixtures.state_digest(s), before_digest, "Mission focus_preview leaves state bit-identical")
+	assert_eq(s.rng.state, before_rng, "Mission focus_preview draws 0 RNG")
+	assert_true(bool(fp_hq_dep.expected_gain.sect_mission), "at sect HQ -> sect_mission == true")
+	assert_eq(str(fp_hq_dep.expected_gain.payment_confidence), "depleted", "focus_preview surfaces depleted sect treasury")
+	assert_eq(int(fp_hq_dep.expected_gain.linh_thach_min), 0, "depleted sect mission quotes linh_thach_min == 0")
+
+	# 3. Market pool branches (non-HQ town in s_hq's region): full / partial / depleted.
+	c.location_id = "l_town"
+	s.sync_player()
+	var f_pool: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, sect_rec, false, 100)
+	assert_eq(str(f_pool.confidence), "full", "market pool 500 >= 100 -> full")
+	assert_eq(int(f_pool.min_pay), 100)
+
+	db.get_record(MoneyLedger.TABLE, "pool:s_hq")["balance"] = 37.8
+	var p_pool: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, sect_rec, false, 100)
+	assert_eq(str(p_pool.confidence), "partial", "market pool 37.8 < 100 -> partial")
+	assert_eq(int(p_pool.min_pay), 37, "market pool partial floors to 37")
+
+	var fp_town_full: Dictionary = Advisor.focus_preview(s, "Mission")
+	assert_false(bool(fp_town_full.expected_gain.sect_mission), "at town -> sect_mission == false")
+	var town_quoted: int = int(fp_town_full.expected_gain.quoted_pay)
+	assert_true(town_quoted >= 2, "town mission quotes positive pay")
+	db.get_record(MoneyLedger.TABLE, "pool:s_hq")["balance"] = float(town_quoted - 1) + 0.7
+	s.sync_player()
+	var fp_town_part: Dictionary = Advisor.focus_preview(s, "Mission")
+	assert_eq(str(fp_town_part.expected_gain.payment_confidence), "partial", "town focus_preview surfaces partial market pool solvency")
+	assert_eq(int(fp_town_part.expected_gain.linh_thach_min), town_quoted - 1, "town focus_preview floors partial pool min_pay")
+
+	db.get_record(MoneyLedger.TABLE, "pool:s_hq")["balance"] = 0.4
+	var d_pool: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, sect_rec, false, 100)
+	assert_eq(str(d_pool.confidence), "depleted", "market pool 0.4 -> depleted")
+	assert_eq(int(d_pool.min_pay), 0)
+
+	# 4. No-client branch (unaligned region without market sect): pay_est > 0 -> depleted, pay_est == 0 -> full.
+	c.location_id = "l_wild"
+	s.sync_player()
+	var no_cli_pos: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, {}, false, 50)
+	assert_eq(str(no_cli_pos.confidence), "depleted", "no client with pay_est > 0 -> depleted")
+	assert_eq(int(no_cli_pos.min_pay), 0)
+	var no_cli_zero: Dictionary = _AdvisorFocus._mission_payment_confidence(db, c, {}, false, 0)
+	assert_eq(str(no_cli_zero.confidence), "full", "no client with pay_est == 0 -> full")
+	s.shutdown()
+
+
+func test_talisman_focus_preview_auto_tier_downgrade_and_all_failed_fallback_quote() -> void:
+	var s: GameSession = TestFixtures.minimal_session(4503)
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+
+	# Clear any existing items on player for deterministic material state.
+	for it in db.items_of(c.id):
+		db.remove("items", str(it.id))
+
+	# 1. Auto-tier downgrade loop: realm_index=2, phu_luc level=2 (fits tier 1 min_level=2, fails tier 2 min_level=4).
+	c.realm_index = 2
+	c.skills["phu_luc"] = {"level": 2, "xp": 0.0}
+	c.linh_thach = 5000
+	var mat_t1: Dictionary = s.items.material("xich_dong", 2)
+	mat_t1["owner_id"] = c.id
+	var mat_t1_id: String = db.add("items", mat_t1)
+	s.sync_player()
+
+	var before_d1: String = TestFixtures.state_digest(s)
+	var before_r1: int = s.rng.state
+	var pv_down1: Dictionary = _AdvisorFocus._talisman_focus_preview(s, c, gd, s.sheet(), {})
+	var fp_down1: Dictionary = Advisor.focus_preview(s, "Talisman", {})
+	assert_eq(TestFixtures.state_digest(s), before_d1, "talisman preview leaves state bit-identical")
+	assert_eq(s.rng.state, before_r1, "talisman preview draws 0 RNG")
+	assert_true(bool(pv_down1.ok), "auto-downgrade from tier 2 to tier 1 succeeds")
+	assert_eq(int(pv_down1.exp_gain.tier), 1, "downgraded cand_tier from realm 2 to tier 1")
+	assert_eq(str(pv_down1.exp_gain.template_id), "hoa_cau", "selects first unlocked drawable template")
+	assert_true(int(pv_down1.ink) > 0, "quotes positive ink cost")
+	assert_true(bool(fp_down1.can_do.ok) and int(fp_down1.expected_gain.tier) == 1, "Advisor.focus_preview matches tier 1 downgrade")
+
+	# Drop phu_luc level to 0 with realm_index=2 and Tier-0 material -> auto-downgrades 2 -> 1 -> 0.
+	c.skills["phu_luc"] = {"level": 0, "xp": 0.0}
+	db.remove("items", mat_t1_id)
+	var mat_t0: Dictionary = s.items.material("tinh_thiet", 1)
+	mat_t0["owner_id"] = c.id
+	var mat_t0_id: String = db.add("items", mat_t0)
+	s.sync_player()
+	var pv_down0: Dictionary = _AdvisorFocus._talisman_focus_preview(s, c, gd, s.sheet(), {})
+	assert_true(bool(pv_down0.ok), "auto-downgrade from tier 2 all the way to tier 0 succeeds")
+	assert_eq(int(pv_down0.exp_gain.tier), 0, "downgraded cand_tier to tier 0")
+
+	# 2. All-failed skill/realm fallback quote: explicit tier=2 at realm=0, level=0 forces every
+	# unlocked scaled template to fail realm_too_low and every unlocked fixed template to fail skill_too_low.
+	c.realm_index = 0
+	c.skills["phu_luc"] = {"level": 0, "xp": 0.0}
+	s.sync_player()
+	var sh_low: StatSheet = s.sheet()
+	var expected_quote: Dictionary = s.talismans.preview_draw(c, sh_low, "hoa_cau", 2, {"season_time_used": s.season_time_used})
+	var pv_all_fail: Dictionary = _AdvisorFocus._talisman_focus_preview(s, c, gd, sh_low, {"tier": 2})
+	assert_false(bool(pv_all_fail.ok), "all-failed fallback reports ok=false")
+	assert_eq(str(pv_all_fail.reason_key), "focus.reason.realm_too_low", "quotes first unlocked template real refusal code")
+	assert_eq(str(pv_all_fail.exp_gain.template_id), "hoa_cau", "fallback selects first unlocked template")
+	assert_eq(int(pv_all_fail.exp_gain.tier), 2, "fallback quotes requested tier 2")
+	assert_eq(int(pv_all_fail.ink), int(expected_quote.ink), "fallback quotes real Tier-2 ink cost")
+	assert_true(int(pv_all_fail.ink) > 0, "fallback ink quote is positive")
+
+	# 3. Non-skill/realm fallback branch: realm=2, level=4, 0 materials, 0 stones -> insufficient_materials quote.
+	db.remove("items", mat_t0_id)
+	c.realm_index = 2
+	c.skills["phu_luc"] = {"level": 4, "xp": 0.0}
+	c.linh_thach = 0
+	s.sync_player()
+	var pv_no_mat: Dictionary = _AdvisorFocus._talisman_focus_preview(s, c, gd, s.sheet(), {"tier": 2})
+	assert_false(bool(pv_no_mat.ok), "missing materials reports ok=false")
+	assert_eq(str(pv_no_mat.reason_key), "focus.reason.insufficient_materials", "non-skill/realm fallback preserves insufficient_materials")
+	assert_true(int(pv_no_mat.ink) > 0, "non-skill/realm fallback still reports positive ink")
 	s.shutdown()

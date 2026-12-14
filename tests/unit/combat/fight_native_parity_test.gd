@@ -14,6 +14,7 @@ const MATH_TOL := 1e-9
 
 func after_test() -> void:
 	FightBackend.reset_for_tests()
+	super()
 
 
 static func _constants() -> CombatConstants:
@@ -414,3 +415,305 @@ func test_probe_move_own_debuffs() -> void:
 	assert_true(nat_b_sts.has("withering"), "withering transferred onto B")
 	assert_near(float((nat_b_sts["withering"] as Dictionary)["stacks"]), 1.0, MATH_TOL,
 			"transferred withering stacks == 1")
+
+
+# ==============================================================================
+# 4. NativeFightUnpack direct 28-kind contract and edge payloads (pure static)
+# ==============================================================================
+
+func test_native_fight_unpack_all_28_kinds_and_edge_payloads() -> void:
+	# --- 4a. Bijective 1:1 contract between NativeFightUnpack.LOG_KIND_BY_NAME and FightLogRow.Kind ---
+	var enum_keys: Array = FightLogRow.Kind.keys()
+	assert_eq(enum_keys.size(), 28, "FightLogRow.Kind has 28 enum entries")
+	assert_eq(NativeFightUnpack.LOG_KIND_BY_NAME.size(), enum_keys.size(),
+			"LOG_KIND_BY_NAME size matches FightLogRow.Kind")
+
+	var seen_enum_vals: Dictionary = {}
+	for kind_name in NativeFightUnpack.LOG_KIND_BY_NAME:
+		var kname: String = str(kind_name)
+		var kval: int = int(NativeFightUnpack.LOG_KIND_BY_NAME[kind_name])
+		var expected_enum_key: String = kname.to_upper()
+		assert_true(FightLogRow.Kind.has(expected_enum_key),
+				"LOG_KIND_BY_NAME key '%s' maps to FightLogRow.Kind.%s" % [kname, expected_enum_key])
+		assert_eq(kval, int(FightLogRow.Kind[expected_enum_key]),
+				"LOG_KIND_BY_NAME['%s'] enum value exact" % kname)
+		assert_false(seen_enum_vals.has(kval), "no duplicate enum target for '%s'" % kname)
+		seen_enum_vals[kval] = kname
+
+	for ek in enum_keys:
+		var expected_name: String = str(ek).to_lower()
+		assert_true(NativeFightUnpack.LOG_KIND_BY_NAME.has(expected_name),
+				"FightLogRow.Kind.%s has LOG_KIND_BY_NAME entry '%s'" % [str(ek), expected_name])
+		assert_eq(int(NativeFightUnpack.LOG_KIND_BY_NAME[expected_name]), int(FightLogRow.Kind[ek]),
+				"FightLogRow.Kind.%s round-trip value exact" % str(ek))
+
+	# --- 4b. to_log_row across all 28 kinds + 15-col HIT autopsy fields + invalid rows ---
+	var hit_like: Array[String] = ["hit", "evade", "miss"]
+	var target_like: Array[String] = ["stacks", "status"]
+	var art_like: Array[String] = [
+		"art", "tick", "qi_tick", "soul", "effect", "bank", "down", "step", "empower",
+		"feed", "escape", "movement", "meter", "tal_ward", "pb_start", "pb_interrupt", "rhythm",
+	]
+	var plain_like: Array[String] = ["pulse", "cleanse", "cull", "reflect", "return", "fatigue"]
+	var tested_kinds: Dictionary = {}
+
+	for idx in hit_like.size():
+		var kn: String = hit_like[idx]
+		var raw_row: Array = [kn, 1000 + idx * 10, "A", "art", "art_" + kn, 100.0, 80.0, 420.0, 90.0, 500.0, 85.0]
+		var row: FightLogRow = NativeFightUnpack.to_log_row(raw_row)
+		assert_true(row != null, "to_log_row('%s') non-null" % kn)
+		assert_eq(int(row.kind), int(NativeFightUnpack.LOG_KIND_BY_NAME[kn]), "kind '%s'" % kn)
+		assert_eq(row.t_ms, 1000 + idx * 10, "t_ms '%s'" % kn)
+		assert_eq(row.side, "A", "side '%s'" % kn)
+		assert_eq(row.hit_kind, &"art", "hit_kind '%s'" % kn)
+		assert_eq(row.art_id, StringName("art_" + kn), "art_id '%s'" % kn)
+		assert_eq(row.values.size(), 6, "values size '%s'" % kn)
+		assert_eq(row.to_array(), raw_row, "to_array round-trip '%s'" % kn)
+		tested_kinds[kn] = true
+
+	# Extended 15-col HIT autopsy payload (5 prefix + 6 hit values + is_crit, ward_sh, body_sh, ward_drain).
+	var raw_hit_crit: Array = [
+		"hit", 1500, "B", "art", "thunder_palm",
+		200.0, 140.0, 300.0, 70.0, 480.0, 60.0,
+		1.0, 35.5, 14.5, 10.25,
+	]
+	var hit_crit: FightLogRow = NativeFightUnpack.to_log_row(raw_hit_crit)
+	assert_true(hit_crit != null, "15-col crit HIT non-null")
+	assert_eq(hit_crit.values.size(), 6, "15-col HIT keeps 6 core values")
+	assert_near(hit_crit.values[0], 200.0, MATH_TOL, "15-col HIT d_in")
+	assert_near(hit_crit.values[5], 60.0, MATH_TOL, "15-col HIT att_qi")
+	assert_true(hit_crit.is_crit, "15-col HIT is_crit == true")
+	assert_near(hit_crit.ward_sh, 35.5, MATH_TOL, "15-col HIT ward_sh")
+	assert_near(hit_crit.body_sh, 14.5, MATH_TOL, "15-col HIT body_sh")
+	assert_near(hit_crit.ward_drain, 10.25, MATH_TOL, "15-col HIT ward_drain")
+
+	var raw_hit_nocrit: Array = raw_hit_crit.duplicate()
+	raw_hit_nocrit[11] = 0.0
+	var hit_nocrit: FightLogRow = NativeFightUnpack.to_log_row(raw_hit_nocrit)
+	assert_false(hit_nocrit.is_crit, "15-col HIT is_crit == false when col[11] <= 0.5")
+
+	for idx in target_like.size():
+		var kn: String = target_like[idx]
+		var raw_row: Array = [kn, 2000 + idx * 10, "A", "B", "id_" + kn, 3.0, 8000.0]
+		var row: FightLogRow = NativeFightUnpack.to_log_row(raw_row)
+		assert_true(row != null, "to_log_row('%s') non-null" % kn)
+		assert_eq(int(row.kind), int(NativeFightUnpack.LOG_KIND_BY_NAME[kn]), "kind '%s'" % kn)
+		assert_eq(row.other, "B", "other '%s'" % kn)
+		assert_eq(row.art_id, StringName("id_" + kn), "art_id '%s'" % kn)
+		assert_eq(row.to_array(), raw_row, "to_array round-trip '%s'" % kn)
+		tested_kinds[kn] = true
+
+	for idx in art_like.size():
+		var kn: String = art_like[idx]
+		var raw_row: Array = [kn, 3000 + idx * 10, "A", "id_" + kn, 1.5, 2.5]
+		var row: FightLogRow = NativeFightUnpack.to_log_row(raw_row)
+		assert_true(row != null, "to_log_row('%s') non-null" % kn)
+		assert_eq(int(row.kind), int(NativeFightUnpack.LOG_KIND_BY_NAME[kn]), "kind '%s'" % kn)
+		assert_eq(row.art_id, StringName("id_" + kn), "art_id '%s'" % kn)
+		assert_eq(row.to_array(), raw_row, "to_array round-trip '%s'" % kn)
+		tested_kinds[kn] = true
+
+	for idx in plain_like.size():
+		var kn: String = plain_like[idx]
+		var raw_row: Array = [kn, 4000 + idx * 10, "B", 12.5, 34.5]
+		var row: FightLogRow = NativeFightUnpack.to_log_row(raw_row)
+		assert_true(row != null, "to_log_row('%s') non-null" % kn)
+		assert_eq(int(row.kind), int(NativeFightUnpack.LOG_KIND_BY_NAME[kn]), "kind '%s'" % kn)
+		assert_eq(row.art_id, &"", "plain kind '%s' art_id empty" % kn)
+		assert_eq(row.to_array(), raw_row, "to_array round-trip '%s'" % kn)
+		tested_kinds[kn] = true
+
+	assert_eq(tested_kinds.size(), 28, "all 28 log row kinds exercised")
+	assert_eq(NativeFightUnpack.to_log_row(["pulse", 0]), null, "short row (<3) returns null")
+	assert_eq(NativeFightUnpack.to_log_row(["no_such_kind", 0, "A"]), null, "unknown kind returns null")
+	var filtered_rows: Array[FightLogRow] = NativeFightUnpack.to_log_rows([
+		"not_an_array",
+		["pulse", 0],
+		["unknown_row", 10, "A"],
+		["pulse", 500, "A", 100.0, 50.0],
+	])
+	assert_eq(filtered_rows.size(), 1, "to_log_rows filters invalid/non-Array entries")
+	assert_eq(filtered_rows[0].kind, FightLogRow.Kind.PULSE, "to_log_rows keeps valid PULSE row")
+
+	# --- 4c. _unpack_end via to_fight_result: PackedFloat64Array (11 & 12 elems) and Dictionary ---
+	var end_11 := PackedFloat64Array([120.5, 45.25, 500.0, 200.0, 380.0, 155.0, 22.5, 40.0, 18.0, 1.0, 1.0])
+	var end_12 := PackedFloat64Array([250.0, 12.0, 600.0, 220.0, 410.0, 190.0, 5.5, 10.0, 8.0, 0.0, 0.0, 9500.0])
+	var raw_packed: Dictionary = {
+		"winner": 0,
+		"ending": 0,
+		"timed_out": false,
+		"fled_side": 0,
+		"t_ms": 12500,
+		"deciding_layer": 3,
+		"a_end": end_11,
+		"b_end": end_12,
+		"a_fired": PackedInt32Array([2, 1]),
+		"b_fired": [3, 0, 1],
+		"a_meters": {"brk": 0.75},
+		"b_meters": {"brk": 0.25},
+		"a_wound": 1,
+		"b_wound": 2,
+		"log": [["pulse", 1000, "A", 500.0, 200.0]],
+		"notes": ["ignored_tag"],
+		"talisman_usages": {"A": [{"slot": 0, "art_id": "tal_fire", "template": "", "tier": 1, "free_slot": true, "fired": 2, "stock_start": 3, "stock_left": 1}], "B": []},
+		"phu_bao_charges_used": {"A": 2, "B": 1},
+		"blood_essence_hp_paid": {"A": 15.5, "B": 0.0},
+		"talisman_non_fire_reasons": {"A": PackedStringArray(["cooldown"]), "B": ["stock_empty"]},
+		"life_costs": {"A": 3.5, "B": 0.25},
+		"last_seen_foe_art_id": {"A": "foe_cut", "B": "my_slash"},
+		"art_miss_summary": {
+			"A": {"heavy_cut": {"first_t_ms": 2000, "first_reason": "qi_low", "by_reason": {"qi_low": 3, "silenced": 1}}},
+			"B": {},
+		},
+	}
+	var res_packed: FightResult = NativeFightUnpack.to_fight_result(raw_packed, null, null)
+	assert_true(res_packed != null, "packed to_fight_result non-null")
+	assert_eq(res_packed.winner, FightResult.Winner.A, "packed winner A")
+	assert_eq(res_packed.ending, FightResult.Ending.KNOCKOUT, "packed ending KNOCKOUT")
+	assert_eq(res_packed.t_ms, 12500, "packed t_ms")
+	assert_near(res_packed.seconds, 12.5, MATH_TOL, "packed seconds")
+	assert_eq(res_packed.deciding_layer, 3, "packed deciding_layer")
+	assert_near(res_packed.a_end.health, 120.5, MATH_TOL, "11-elem health")
+	assert_near(res_packed.a_end.linh_luc, 45.25, MATH_TOL, "11-elem linh_luc")
+	assert_near(res_packed.a_end.health_max, 500.0, MATH_TOL, "11-elem health_max")
+	assert_near(res_packed.a_end.linh_luc_base, 200.0, MATH_TOL, "11-elem linh_luc_base")
+	assert_near(res_packed.a_end.dealt, 380.0, MATH_TOL, "11-elem dealt")
+	assert_near(res_packed.a_end.spent, 155.0, MATH_TOL, "11-elem spent")
+	assert_near(res_packed.a_end.fatigue, 22.5, MATH_TOL, "11-elem fatigue")
+	assert_near(res_packed.a_end.healed, 40.0, MATH_TOL, "11-elem healed")
+	assert_near(res_packed.a_end.ward_paid, 18.0, MATH_TOL, "11-elem ward_paid")
+	assert_true(res_packed.a_end.down, "11-elem down == true")
+	assert_true(res_packed.a_end.crossed, "11-elem crossed == true")
+	assert_eq(res_packed.a_end.dry_at_ms, -1, "11-elem leaves dry_at_ms == -1")
+	assert_eq(res_packed.a_end.wound, FighterEnd.Wound.GRAVE, "int wound 1 -> GRAVE")
+	assert_eq(Array(res_packed.a_end.fired), [2, 1], "a_fired from PackedInt32Array")
+	assert_near(float(res_packed.a_end.meters.get("brk", -1.0)), 0.75, MATH_TOL, "a_meters unpacked")
+
+	assert_near(res_packed.b_end.health, 250.0, MATH_TOL, "12-elem health")
+	assert_false(res_packed.b_end.down, "12-elem down == false")
+	assert_false(res_packed.b_end.crossed, "12-elem crossed == false")
+	assert_eq(res_packed.b_end.dry_at_ms, 9500, "12-elem unpacks dry_at_ms == 9500")
+	assert_eq(res_packed.b_end.wound, FighterEnd.Wound.MORTAL, "int wound 2 -> MORTAL")
+	assert_eq(Array(res_packed.b_end.fired), [3, 0, 1], "b_fired from Array")
+	assert_eq(res_packed.log_rows.size(), 1, "log_rows unpacked")
+	assert_eq(Array(res_packed.notes), ["ignored_tag"], "notes unpacked from Array")
+	var tal_a: Array = res_packed.talisman_usages["A"] as Array
+	assert_eq(tal_a.size(), 1, "talisman_usages A count")
+	assert_eq(str((tal_a[0] as Dictionary)["template"]), "tal_fire", "empty template falls back to art_id")
+	assert_eq(int(res_packed.phu_bao_charges_used["A"]), 2, "phu_bao_charges_used A")
+	assert_near(float(res_packed.blood_essence_hp_paid["A"]), 15.5, MATH_TOL, "blood_essence_hp_paid A")
+	assert_eq(res_packed.talisman_non_fire_reasons["A"], ["cooldown"], "non_fire_reasons PackedStringArray")
+	assert_eq(res_packed.talisman_non_fire_reasons["B"], ["stock_empty"], "non_fire_reasons Array")
+	assert_near(float(res_packed.life_costs["A"]), 3.5, MATH_TOL, "life_costs A")
+	assert_eq(str(res_packed.last_seen_foe_art_id["A"]), "foe_cut", "last_seen_foe_art_id A")
+	var ams_a: Dictionary = res_packed.art_miss_summary["A"] as Dictionary
+	assert_true(ams_a.has("heavy_cut"), "art_miss_summary has A.heavy_cut")
+	var hc: Dictionary = ams_a["heavy_cut"] as Dictionary
+	assert_eq(int(hc["first_t_ms"]), 2000, "art_miss_summary first_t_ms")
+	assert_eq(str(hc["first_reason"]), "qi_low", "art_miss_summary first_reason")
+	assert_eq(int((hc["by_reason"] as Dictionary)["qi_low"]), 3, "art_miss_summary by_reason.qi_low")
+	assert_eq(int((hc["by_reason"] as Dictionary)["silenced"]), 1, "art_miss_summary by_reason.silenced")
+
+	# Dictionary end variants (short keys + long alias keys + string wounds + null art_miss_summary).
+	var raw_dict_ends: Dictionary = {
+		"winner": "B",
+		"ending": "knockout",
+		"timed_out": false,
+		"fled_side": "none",
+		"t_ms": 6000,
+		"a_end": {
+			"hp": 0.0, "qi": 15.0, "hp_max": 400.0, "qi_base": 100.0,
+			"dealt": 210.0, "spent": 85.0, "fat": 9.0, "healed": 5.0, "ward_paid": 3.0,
+			"dry_at_ms": 4800, "down": true, "crossed": true,
+			"fired": [1, 2], "meters": {"m1": 0.4}, "wound": "GRAVE",
+		},
+		"b_end": {
+			"health": 180.0, "linh_luc": 60.0, "health_max": 420.0, "linh_luc_base": 110.0,
+			"dealt": 400.0, "spent": 50.0, "fatigue": 4.0, "healed": 12.0, "ward_paid": 6.0,
+			"dry_at_ms": -1, "down": false, "crossed": false,
+			"wound": "mortal",
+		},
+		"notes": PackedStringArray(["n1"]),
+		"art_miss_summary": null,
+	}
+	var res_dict: FightResult = NativeFightUnpack.to_fight_result(raw_dict_ends, null, null)
+	assert_true(res_dict != null, "dict-end to_fight_result non-null")
+	assert_eq(res_dict.winner, FightResult.Winner.B, "string winner 'B'")
+	assert_near(res_dict.a_end.health, 0.0, MATH_TOL, "dict short-key hp")
+	assert_eq(res_dict.a_end.dry_at_ms, 4800, "dict dry_at_ms")
+	assert_eq(res_dict.a_end.wound, FighterEnd.Wound.GRAVE, "string wound 'GRAVE' -> GRAVE")
+	assert_eq(Array(res_dict.a_end.fired), [1, 2], "nested dict fired unpacked")
+	assert_near(float(res_dict.a_end.meters["m1"]), 0.4, MATH_TOL, "nested dict meters unpacked")
+	assert_near(res_dict.b_end.health, 180.0, MATH_TOL, "dict alias-key health")
+	assert_near(res_dict.b_end.linh_luc, 60.0, MATH_TOL, "dict alias-key linh_luc")
+	assert_near(res_dict.b_end.fatigue, 4.0, MATH_TOL, "dict alias-key fatigue")
+	assert_eq(res_dict.b_end.wound, FighterEnd.Wound.MORTAL, "string wound 'mortal' -> MORTAL")
+	assert_eq(res_dict.art_miss_summary, {"A": {}, "B": {}}, "null art_miss_summary defaults cleanly")
+
+	# Verify remaining wound inputs: 0, "none", null.
+	for w_in in [0, "none", "unknown_wound", null]:
+		var w_raw: Dictionary = {"winner": 2, "ending": 1, "a_end": {}, "b_end": {}, "a_wound": w_in}
+		var w_res: FightResult = NativeFightUnpack.to_fight_result(w_raw, null, null)
+		assert_eq(w_res.a_end.wound, FighterEnd.Wound.NONE, "wound %s -> NONE" % str(w_in))
+
+	# --- 4d. to_parity_dict win codes (A, B, draw, time, flight) & fled_side int/string ---
+	var win_cases: Array = [
+		[0, 0, false, "A"],
+		["A", "knockout", false, "A"],
+		[1, 0, false, "B"],
+		["B", "knockout", false, "B"],
+		[2, 1, false, "draw"],
+		["draw", "draw", false, "draw"],
+		[2, 1, true, "time"],
+		[0, 0, true, "time"],
+		[2, 2, false, "flight"],
+		["draw", "flight", false, "flight"],
+	]
+	for wc in win_cases:
+		var pd: Dictionary = NativeFightUnpack.to_parity_dict({
+			"winner": wc[0],
+			"ending": wc[1],
+			"timed_out": wc[2],
+			"t_ms": 3000,
+			"a_end": end_11,
+			"b_end": raw_dict_ends["b_end"],
+			"a_fired": PackedInt32Array([1]),
+			"a_meters": {"x": 0.5},
+			"talisman_usages": {"A": [], "B": []},
+			"phu_bao_charges_used": {"A": 1, "B": 0},
+			"blood_essence_hp_paid": {"A": 2.0, "B": 0.0},
+			"talisman_non_fire_reasons": {"A": [], "B": []},
+			"life_costs": {"A": 0.5, "B": 0.0},
+		})
+		assert_false(pd.has("error"), "to_parity_dict valid case has no error")
+		var pres: Dictionary = pd["result"] as Dictionary
+		assert_eq(str(pres["win"]), str(wc[3]),
+				"to_parity_dict win_code(%s,%s,%s) == '%s'" % [str(wc[0]), str(wc[1]), str(wc[2]), str(wc[3])])
+		assert_near(float((pres["A"] as Dictionary)["hp"]), 120.5, MATH_TOL, "parity A packed hp")
+		assert_near(float((pres["B"] as Dictionary)["hp"]), 180.0, MATH_TOL, "parity B dict hp")
+
+	var fled_cases: Array = [
+		[0, "none"], [1, "a"], [2, "b"], [3, "both"], [99, "none"],
+		["none", "none"], ["a", "a"], ["b", "b"], ["both", "both"], ["bogus", "none"],
+	]
+	for fc_case in fled_cases:
+		var pd: Dictionary = NativeFightUnpack.to_parity_dict({
+			"winner": 2, "ending": 2, "fled_side": fc_case[0], "a_end": {}, "b_end": {},
+		})
+		assert_eq(str((pd["result"] as Dictionary)["fled_side"]), str(fc_case[1]),
+				"fled_side(%s) -> '%s'" % [str(fc_case[0]), str(fc_case[1])])
+
+	# --- 4e. Empty and error raw dicts return null / {"error": ...} ---
+	assert_eq(NativeFightUnpack.to_fight_result({}, null, null), null, "to_fight_result({}) -> null")
+	assert_eq(NativeFightUnpack.to_fight_result({"error": "handle broken"}, null, null), null,
+			"to_fight_result({error}) -> null")
+
+	var pd_empty: Dictionary = NativeFightUnpack.to_parity_dict({})
+	assert_true(str(pd_empty.get("error", "")) != "", "to_parity_dict({}) reports error")
+	assert_eq(pd_empty.get("result"), {}, "to_parity_dict({}) empty result")
+	assert_eq(pd_empty.get("rows"), [], "to_parity_dict({}) empty rows")
+
+	var pd_err: Dictionary = NativeFightUnpack.to_parity_dict({"error": "broken profile"})
+	assert_eq(str(pd_err.get("error", "")), "broken profile", "to_parity_dict({error}) preserves message")
+	assert_eq(pd_err.get("result"), {}, "to_parity_dict({error}) empty result")
+	assert_eq(pd_err.get("rows"), [], "to_parity_dict({error}) empty rows")

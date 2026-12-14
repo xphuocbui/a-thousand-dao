@@ -117,7 +117,10 @@
           reject(new Error("fight_core.js loaded but createFightCoreWasm factory was not found."));
         }
       };
-      s.onerror = () => reject(new Error(`Failed to load ${url}`));
+      s.onerror = () => {
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error(`Failed to load ${url}`));
+      };
       document.head.appendChild(s);
     });
   }
@@ -128,7 +131,12 @@
     if (!ptr) {
       throw new Error(`fc_wasm_alloc returned null for ${bytes} bytes`);
     }
-    mod.stringToUTF8(str, ptr, bytes);
+    try {
+      mod.stringToUTF8(str, ptr, bytes);
+    } catch (err) {
+      mod._fc_wasm_free(ptr);
+      throw err;
+    }
     return ptr;
   }
 
@@ -194,14 +202,16 @@
 
       const constJson = JSON.stringify(wasmLib.combat_engine);
       const libJson = JSON.stringify(wasmLib.library);
-      const pConst = allocUtf8(mod, constJson);
-      const pLib = allocUtf8(mod, libJson);
+      let pConst = 0;
+      let pLib = 0;
       let initRc = -1;
       try {
+        pConst = allocUtf8(mod, constJson);
+        pLib = allocUtf8(mod, libJson);
         initRc = mod._fc_wasm_init(pConst, pLib);
       } finally {
-        mod._fc_wasm_free(pConst);
-        mod._fc_wasm_free(pLib);
+        if (pLib) mod._fc_wasm_free(pLib);
+        if (pConst) mod._fc_wasm_free(pConst);
       }
       if (initRc !== 0) {
         const errPtr = mod._fc_wasm_last_error();
@@ -311,94 +321,132 @@
     let targetIsProfile = 1;
     let targetName = `typical-r${targetRealm}`;
     let resolvedTargetRealm = targetRealm;
+    let resolvedTargetKind = targetKind;
+    let fallback = false;
+    let requestedTargetKind = "";
+    let requestedTargetCastId = "";
 
-    if (targetKind === "cast" && targetCastId && catalog && catalog.castById && catalog.castById.has(targetCastId)) {
-      const rivalBuild = PE.fromCast(targetCastId, catalog);
+    const rivalBuild =
+      targetKind === "cast" && targetCastId && catalog && catalog.castById && catalog.castById.has(targetCastId)
+        ? PE.fromCast(targetCastId, catalog)
+        : null;
+
+    if (rivalBuild) {
       const rivalFile = PE.toBuildFile(rivalBuild, catalog);
       targetJson = JSON.stringify(rivalFile);
       targetIsProfile = 0;
       targetName = rivalBuild.name || targetCastId;
       resolvedTargetRealm = rivalBuild.realm;
+      resolvedTargetKind = "cast";
     } else {
+      if (targetKind === "cast") {
+        resolvedTargetKind = "typical";
+        fallback = true;
+        requestedTargetKind = "cast";
+        requestedTargetCastId = targetCastId;
+      }
       const refMap = wasmLib.reference_fighters || {};
       const refArr =
-        (targetKind === "top_end" && Array.isArray(refMap.top_end) && refMap.top_end) ||
-        (targetKind === "top_end_the_tu" && Array.isArray(refMap.top_end_the_tu) && refMap.top_end_the_tu) ||
+        (resolvedTargetKind === "top_end" && Array.isArray(refMap.top_end) && refMap.top_end) ||
+        (resolvedTargetKind === "top_end_the_tu" && Array.isArray(refMap.top_end_the_tu) && refMap.top_end_the_tu) ||
         wasmLib.typical ||
         [];
-      const prof = refArr[targetRealm] || (wasmLib.typical && wasmLib.typical[0]);
+      let prof = refArr[targetRealm];
+      if (!prof && wasmLib.typical && wasmLib.typical[0]) {
+        prof = wasmLib.typical[0];
+        if (resolvedTargetKind !== "typical") {
+          requestedTargetKind = requestedTargetKind || resolvedTargetKind;
+          resolvedTargetKind = "typical";
+          fallback = true;
+        }
+      }
       if (!prof) {
         return {
           ok: false,
           errorCode: "missing_profile",
           error: GENERIC_FAIL_EN,
           error_vi: GENERIC_FAIL_VI,
-          errorDetail: `Missing opponent profile for ${targetKind} realm ${targetRealm}.`
+          errorDetail: `Missing opponent profile for ${resolvedTargetKind} realm ${targetRealm}.`
         };
       }
       targetJson = JSON.stringify(prof);
       targetIsProfile = 1;
-      targetName = prof.name || `${targetKind}-r${targetRealm}`;
+      targetName = prof.name || `${resolvedTargetKind}-r${targetRealm}`;
       resolvedTargetRealm = prof.realm != null ? Number(prof.realm) : targetRealm;
     }
 
     const buildJson = JSON.stringify(buildFile);
-    const pBuild = allocUtf8(mod, buildJson);
-    const pTarget = allocUtf8(mod, targetJson);
-    let benchRes;
-    try {
-      benchRes = callJsonStr(mod, () =>
-        mod._fc_wasm_benchmark_build(pBuild, pTarget, targetIsProfile, realm, nFights, seed)
-      );
-    } catch (err) {
-      mod._fc_wasm_free(pBuild);
-      mod._fc_wasm_free(pTarget);
-      return {
-        ok: false,
-        errorCode: "sim_failed",
-        error: GENERIC_FAIL_EN,
-        error_vi: GENERIC_FAIL_VI,
-        errorDetail: err && err.message ? err.message : String(err)
-      };
-    }
-    mod._fc_wasm_free(pTarget);
-
-    if (!benchRes || !benchRes.ok) {
-      mod._fc_wasm_free(pBuild);
-      return {
-        ok: false,
-        errorCode: "sim_failed",
-        error: GENERIC_FAIL_EN,
-        error_vi: GENERIC_FAIL_VI,
-        errorDetail: (benchRes && benchRes.error) || "fc_wasm_benchmark_build returned no result."
-      };
-    }
-
+    let pBuild = 0;
+    let pTarget = 0;
+    let benchRes = null;
     let rateRes = null;
-    if (includeRating) {
-      const pLadder = allocUtf8(mod, ladderJson);
+
+    try {
       try {
-        rateRes = callJsonStr(mod, () =>
-          mod._fc_wasm_rate_build(pBuild, pLadder, realm, nProbe, ratingSeed)
+        pBuild = allocUtf8(mod, buildJson);
+        pTarget = allocUtf8(mod, targetJson);
+        benchRes = callJsonStr(mod, () =>
+          mod._fc_wasm_benchmark_build(pBuild, pTarget, targetIsProfile, realm, nFights, seed)
         );
       } catch (err) {
-        rateRes = { ok: false, error: err && err.message ? err.message : String(err) };
+        return {
+          ok: false,
+          errorCode: "sim_failed",
+          error: GENERIC_FAIL_EN,
+          error_vi: GENERIC_FAIL_VI,
+          errorDetail: err && err.message ? err.message : String(err)
+        };
       } finally {
-        mod._fc_wasm_free(pLadder);
+        if (pTarget) {
+          mod._fc_wasm_free(pTarget);
+          pTarget = 0;
+        }
+      }
+
+      if (!benchRes || !benchRes.ok) {
+        return {
+          ok: false,
+          errorCode: "sim_failed",
+          error: GENERIC_FAIL_EN,
+          error_vi: GENERIC_FAIL_VI,
+          errorDetail: (benchRes && benchRes.error) || "fc_wasm_benchmark_build returned no result."
+        };
+      }
+
+      if (includeRating) {
+        let pLadder = 0;
+        try {
+          pLadder = allocUtf8(mod, ladderJson);
+          rateRes = callJsonStr(mod, () =>
+            mod._fc_wasm_rate_build(pBuild, pLadder, realm, nProbe, ratingSeed)
+          );
+        } catch (err) {
+          rateRes = { ok: false, error: err && err.message ? err.message : String(err) };
+        } finally {
+          if (pLadder) {
+            mod._fc_wasm_free(pLadder);
+            pLadder = 0;
+          }
+        }
+      }
+    } finally {
+      if (pBuild) {
+        mod._fc_wasm_free(pBuild);
+        pBuild = 0;
       }
     }
-    mod._fc_wasm_free(pBuild);
 
     const benchMs = Number(benchRes.elapsed_ms || 0);
     const rateMs = rateRes && rateRes.ok ? Number(rateRes.elapsed_ms || 0) : 0;
 
-    return {
+    const result = {
       ok: true,
       error: "",
-      targetKind: targetIsProfile === 0 ? "cast" : targetKind,
+      targetKind: targetIsProfile === 0 ? "cast" : resolvedTargetKind,
       targetCastId: targetIsProfile === 0 ? targetCastId : "",
       targetName,
       targetRealm: resolvedTargetRealm,
+      fallback,
       n_fights: Number(benchRes.n_fights || nFights),
       wins: Number(benchRes.wins || 0),
       losses: Number(benchRes.losses || 0),
@@ -422,6 +470,13 @@
       rating_ms: rateMs,
       elapsed_ms: benchMs + rateMs
     };
+    if (fallback) {
+      result.requestedTargetKind = requestedTargetKind;
+      if (requestedTargetKind === "cast") {
+        result.requestedTargetCastId = requestedTargetCastId;
+      }
+    }
+    return result;
   }
 
   return {

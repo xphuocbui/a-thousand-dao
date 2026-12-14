@@ -5,8 +5,10 @@ extends RefCounted
 ## Evaluates any live [Character] or synthetic build fixture [Dictionary] against [GameData]
 ## with zero side effects and zero mutations, mirroring [FighterCompiler], [CongPhap],
 ## [BuildFileCompiler], and [code]tools/design/world/lint_compiled_builds.py[/code]:
-##   - E7: Keystone stat overrides / taxes & [code]only_tag[/code] compile-time art stripping.
-##   - E8: Variant-root purity padlocks ([code]requires.root_has[/code] <= 0 unless [code]adapted_copy[/code],
+##   - E7: Keystone stat overrides / taxes, compile-time [code]art_tag_grant[/code] tag/element
+##         propagation, and [code]only_tag[/code] compile-time art stripping.
+##   - E8: Variant/element root padlocks ([code]requires.root_has[/code] <= 0 or
+##         [code]requires.root_lacks[/code] > 0 unless [code]adapted_copy[/code],
 ##         matching [BuildFileCompiler._root_gate]) & zero-offense win-condition bar check.
 ##   - E9: Live per-scoped-mod / per-notable / per-item [code]matched_art_count[/code] plus phantom
 ##         companion notables (0 effective combat companions: active+loyal beasts or deployed insect swarms)
@@ -58,6 +60,32 @@ const _TAG_CANON := {
 }
 
 const _VARIANT_KEY_BY_CANON := {
+	"thunder": "loi",
+	"loi": "loi",
+	"lightning": "loi",
+	"light": "quang",
+	"quang": "quang",
+	"ice": "bang",
+	"bang": "bang",
+	"cold": "bang",
+	"frost": "bang",
+	"dark": "am",
+	"am": "am",
+	"wind": "phong",
+	"phong": "phong",
+}
+
+const _ROOT_KEY_BY_CANON := {
+	"metal": "kim",
+	"kim": "kim",
+	"wood": "moc",
+	"moc": "moc",
+	"water": "thuy",
+	"thuy": "thuy",
+	"fire": "hoa",
+	"hoa": "hoa",
+	"earth": "tho",
+	"tho": "tho",
 	"thunder": "loi",
 	"loi": "loi",
 	"lightning": "loi",
@@ -178,10 +206,11 @@ static func analyze(
 	var effects_lib: Dictionary = Dictionary(fx_file.get("effects", {}))
 
 	# -------------------------------------------------------------------------
-	# E7: Keystone Stat Overrides & `only_tag` Card Stripping
+	# E7: Keystone Stat Overrides, `art_tag_grant`, & `only_tag` Card Stripping
 	# -------------------------------------------------------------------------
 	var stat_overrides: Dictionary = {}
 	var only_tags: Array = []  # [{tag, source_name}]
+	var art_tag_grants: Array = []  # [{if_tag, add_tags, also_element}]
 	var held_effects: Array = Array(ctx.get("held_effects", []))
 	var base_stats: Dictionary = Dictionary(ctx.get("base_stats", {}))
 
@@ -191,8 +220,12 @@ static func analyze(
 			continue
 		var edef: Dictionary = Dictionary(effects_lib.get(ef_short, {}))
 		_collect_effect_overrides(ef_short, edef, base_stats, stat_overrides, only_tags)
+		if not bool(edef.get("not_run", false)) and edef.get("art_tag_grant") is Array:
+			for raw_rule in edef.get("art_tag_grant") as Array:
+				if raw_rule is Dictionary:
+					art_tag_grants.append(raw_rule)
 
-	var candidate_arts: Array = Array(ctx.get("candidate_arts", []))
+	var candidate_arts: Array = _apply_art_tag_grants(Array(ctx.get("candidate_arts", [])), art_tag_grants)
 	var total_art_count: int = candidate_arts.size()
 	var stripped_art_ids := PackedStringArray()
 	var stripped_art_reasons: Dictionary = {}
@@ -222,7 +255,7 @@ static func analyze(
 			post_only_tag_arts.append(a)
 
 	# -------------------------------------------------------------------------
-	# E8: Variant-Root Padlocks & 0-Damage Bar Check
+	# E8: Variant/Element Root Padlocks (`root_has` & `root_lacks`) & 0-Damage Bar Check
 	# -------------------------------------------------------------------------
 	var root_purity: Dictionary = Dictionary(ctx.get("root_purity", {}))
 	var root_locked_arts: Array = []
@@ -237,15 +270,53 @@ static func analyze(
 		var req_v: Variant = a.get("requires", null)
 		var locked_entry: Dictionary = {}
 		if req_v is Dictionary:
-			var root_reqs: Variant = (req_v as Dictionary).get("root_has", null)
-			if root_reqs is Array:
-				for raw_req in root_reqs as Array:
-					var req_el: String = str(raw_req).strip_edges().to_lower()
-					if req_el == "":
+			var req_d: Dictionary = req_v as Dictionary
+			var root_has_raw: Variant = req_d.get("root_has", null)
+			var root_has_list: Array = (
+				[root_has_raw]
+				if (root_has_raw is String or root_has_raw is StringName)
+				else (root_has_raw as Array if root_has_raw is Array else [])
+			)
+			for raw_req in root_has_list:
+				var req_el: String = str(raw_req).strip_edges().to_lower()
+				if req_el == "":
+					continue
+				var req_canon: String = canon_tag(req_el)
+				var vk: String = str(_ROOT_KEY_BY_CANON.get(req_el, _ROOT_KEY_BY_CANON.get(req_canon, req_el)))
+				var cur_p: float = float(root_purity.get(vk, root_purity.get(req_el, root_purity.get(req_canon, 0.0))))
+				if cur_p <= _VARIANT_ROOT_MIN_PURITY:
+					if is_adapted:
+						if not adapted_art_ids.has(aid):
+							adapted_art_ids.append(aid)
+					else:
+						locked_entry = {
+							"art_id": aid,
+							"art_name": str(a.get("name", aid)),
+							"elem": req_el,
+							"elem_key": vk,
+							"gate": "root_has",
+							"required": 1,
+							"current": cur_p,
+							"adapted_copy": false,
+						}
+						break
+			if locked_entry.is_empty():
+				var root_lacks_raw: Variant = req_d.get("root_lacks", null)
+				var root_lacks_list: Array = (
+					[root_lacks_raw]
+					if (root_lacks_raw is String or root_lacks_raw is StringName)
+					else (root_lacks_raw as Array if root_lacks_raw is Array else [])
+				)
+				for raw_lack in root_lacks_list:
+					var lack_el: String = str(raw_lack).strip_edges().to_lower()
+					if lack_el == "":
 						continue
-					var vk: String = str(_VARIANT_KEY_BY_CANON.get(req_el, req_el))
-					var cur_p: float = float(root_purity.get(vk, root_purity.get(req_el, 0.0)))
-					if cur_p <= _VARIANT_ROOT_MIN_PURITY:
+					var lack_canon: String = canon_tag(lack_el)
+					var vk: String = str(_ROOT_KEY_BY_CANON.get(lack_el, _ROOT_KEY_BY_CANON.get(lack_canon, lack_el)))
+					var cur_p: float = float(
+						root_purity.get(vk, root_purity.get(lack_el, root_purity.get(lack_canon, 0.0)))
+					)
+					if cur_p > _VARIANT_ROOT_MIN_PURITY:
 						if is_adapted:
 							if not adapted_art_ids.has(aid):
 								adapted_art_ids.append(aid)
@@ -253,9 +324,10 @@ static func analyze(
 							locked_entry = {
 								"art_id": aid,
 								"art_name": str(a.get("name", aid)),
-								"elem": req_el,
+								"elem": lack_el,
 								"elem_key": vk,
-								"required": 1,
+								"gate": "root_lacks",
+								"required": 0,
 								"current": cur_p,
 								"adapted_copy": false,
 							}
@@ -1040,6 +1112,67 @@ static func _resolve_art_record(
 	if is_rolled:
 		base["is_common_rolled"] = true
 	return base
+
+
+static func _apply_art_tag_grants(candidate_arts: Array, art_tag_grants: Array) -> Array:
+	if art_tag_grants.is_empty():
+		return candidate_arts
+	var out: Array = []
+	for raw_a in candidate_arts:
+		var a: Dictionary = (raw_a as Dictionary).duplicate(true)
+		var el_raw: String = str(a.get("element", "")).strip_edges().to_lower()
+		var el_canon: String = canon_tag(el_raw)
+		var tags: Array = Array(a.get("tags", [])).duplicate()
+		var lower_tags: Dictionary = {}
+		for t in tags:
+			var tl: String = str(t).strip_edges().to_lower()
+			if tl != "":
+				lower_tags[tl] = true
+		var extra_els: Array = Array(a.get("extra_elements", [])).duplicate()
+		var lower_extra: Dictionary = {}
+		for ex in extra_els:
+			var exl: String = canon_tag(str(ex))
+			if exl != "":
+				lower_extra[exl] = true
+		var changed: bool = false
+		for raw_rule in art_tag_grants:
+			if not (raw_rule is Dictionary):
+				continue
+			var rule: Dictionary = raw_rule as Dictionary
+			var if_tag: String = str(rule.get("if_tag", "")).strip_edges()
+			if if_tag == "":
+				continue
+			var if_low: String = if_tag.to_lower()
+			var if_canon: String = canon_tag(if_low)
+			var matched: bool = (
+				(el_raw != "" and (el_raw == if_low or (el_canon != "" and el_canon == if_canon)))
+				or lower_tags.has(if_low)
+			)
+			if not matched:
+				continue
+			for t_v in Array(rule.get("add_tags", [])):
+				var ts: String = str(t_v).strip_edges()
+				var ts_low: String = ts.to_lower()
+				if ts == "" or lower_tags.has(ts_low):
+					continue
+				if tags.size() >= BuildFileCompiler.MAX_CTX_TAGS:
+					break
+				tags.append(ts)
+				lower_tags[ts_low] = true
+				changed = true
+			var also_el: String = str(rule.get("also_element", "")).strip_edges().to_lower()
+			var also_canon: String = canon_tag(also_el)
+			if also_canon != "" and CombatConstants.ELEMENT_SET.has(also_canon):
+				if not lower_extra.has(also_canon):
+					extra_els.append(also_canon)
+					lower_extra[also_canon] = true
+					changed = true
+		if changed:
+			a["tags"] = tags
+			if not extra_els.is_empty():
+				a["extra_elements"] = extra_els
+		out.append(a)
+	return out
 
 
 static func _collect_effect_overrides(

@@ -741,3 +741,164 @@ func test_multi_project_aggregation_and_f8_defense_seat_vs_non_seat() -> void:
 	_put_gp(db, "l2", "v1", "thuong_hoi_quan", 4, 0)
 	_put_gp(db, "l3", "v1", "hai_de", 4, 0)
 	assert_float(GreatProjects.province_infra_bonus(gd, db, "v1")).is_equal_approx(300.0 * 4.0 + 350.0 * 4.0 + 400.0 * 4.0, 1e-6)
+
+
+# --- Breakdown Parity & Conquest Holder-Changed Handler ---------------------------------------
+
+func test_all_ten_kinds_breakdown_parity_across_stage1_max_refined_and_damaged() -> void:
+	var w := _make_base_world()
+	var gd: GameData = w.gd
+	var db: WorldDB = w.db
+	var place_l1: Dictionary = db.get_record("places", "l1")
+	place_l1["element"] = "moc"
+	var prov_v1: Dictionary = db.get_record(Provinces.TABLE, "v1")
+	prov_v1["buildings"] = [ProvinceBuildings.make(prov_v1, "warding_wall", 2)]
+	var member := _make_player("p_mem_bd", "s1", "l1", 2)
+	var outsider := _make_player("p_out_bd", "", "l1", 2)
+	db.put(SectMembers.TABLE, {"id": "s1:p_out_bd", "standing": 20.0, "contribution": 0})
+
+	var kinds: Array[String] = GreatProjects.kind_order(gd)
+	assert_eq(kinds.size(), 10, "all 10 Great Project kinds covered")
+
+	for kind in kinds:
+		var n_k: int = GreatProjects.stage_count(gd, kind)
+		var states: Array = [
+			{"label": "stage1", "stage": 1, "refinement": 0, "standing": GreatProjects.STANDING_INTACT},
+			{"label": "max_stage", "stage": n_k, "refinement": 0, "standing": GreatProjects.STANDING_INTACT},
+			{"label": "refined", "stage": n_k, "refinement": 3, "standing": GreatProjects.STANDING_INTACT},
+			{"label": "damaged", "stage": n_k, "refinement": 3, "standing": GreatProjects.STANDING_DAMAGED},
+		]
+		for cfg_s in states:
+			var tag: String = "%s[%s]" % [kind, str(cfg_s.label)]
+			var st: int = int(cfg_s.stage)
+			var rf: int = int(cfg_s.refinement)
+			var ss: String = str(cfg_s.standing)
+			db.remove(GreatProjects.TABLE, "l1")
+			var rec: Dictionary = _put_gp(db, "l1", "v1", kind, st, rf, ss)
+
+			# 1. lever_breakdowns_for parity against live perk getters
+			var levers: Array[Dictionary] = GreatProjects.lever_breakdowns_for(gd, db, place_l1, rec)
+			assert_false(levers.is_empty(), "%s returns non-empty lever breakdowns" % tag)
+			var by_id := {}
+			for lv in levers:
+				by_id[str(lv.id)] = float(lv.value)
+				assert_float(float(Dictionary(lv.breakdown).get("total", -999.0))).is_equal_approx(float(lv.value), 1e-6)
+			match kind:
+				"tu_linh_dai_tran":
+					assert_float(float(by_id["density_d2u"])).is_equal_approx(float(GreatProjects.place_density_bonus(gd, db, "l1").d2u), 1e-6)
+				"linh_mach_cu":
+					assert_float(float(by_id["density_d2p"])).is_equal_approx(float(GreatProjects.place_density_bonus(gd, db, "l1").d2p), 1e-6)
+					assert_float(float(by_id["vein_element_push"])).is_equal_approx(float(GreatProjects.place_element_push(gd, db, "l1").push), 1e-6)
+				"linh_dien":
+					var ph: Dictionary = GreatProjects.province_herb_out_and_cap(gd, db, "v1")
+					assert_float(float(by_id["herb_out"])).is_equal_approx(float(ph.herb_out), 1e-6)
+					assert_float(float(by_id["cap_b"])).is_equal_approx(float(ph.cap_b), 1e-6)
+				"thien_the":
+					assert_float(float(by_id["infra"])).is_equal_approx(GreatProjects.province_infra_bonus(gd, db, "v1"), 1e-6)
+					assert_float(float(by_id["terrain_cost"])).is_equal_approx(GreatProjects.travel_terrain_mult(gd, db, "v1", "high_mountain"), 1e-6)
+				"thuong_hoi_quan":
+					assert_float(float(by_id["infra"])).is_equal_approx(GreatProjects.province_infra_bonus(gd, db, "v1"), 1e-6)
+					assert_float(float(by_id["trade_equiv"])).is_equal_approx(GreatProjects.region_trade_equiv(gd, db, "r1"), 1e-6)
+				"hai_de":
+					assert_float(float(by_id["infra"])).is_equal_approx(GreatProjects.province_infra_bonus(gd, db, "v1"), 1e-6)
+					assert_float(float(by_id["port_speed"])).is_equal_approx(float(GreatProjects.port_route_mult(gd, db, "v1").time_mult), 1e-6)
+				"ho_thanh_dai_tran":
+					assert_float(float(by_id["shock_reduction"])).is_equal_approx(GreatProjects.province_shock_mult(gd, db, "v1", "raid"), 1e-6)
+					assert_float(float(by_id["military_equiv"])).is_equal_approx(GreatProjects.province_military_safe_equiv(gd, db, "v1"), 1e-6)
+				"tang_kinh_cac":
+					var sb: Dictionary = GreatProjects.sect_scripture_bonus(gd, db, "s1")
+					assert_float(float(by_id["intake_tier_roll"])).is_equal_approx(float(sb.intake_tier_bonus), 1e-6)
+					assert_float(float(by_id["institutions_equiv"])).is_equal_approx(float(sb.institutions_equiv), 1e-6)
+				"dan_lo":
+					assert_float(float(by_id["craft_ps_hall_equiv"])).is_equal_approx(GreatProjects.region_craft_ps_equiv(gd, db, "r1"), 1e-6)
+					var cb_dl: Dictionary = GreatProjects.seat_craft_bonus(gd, db, member, "l1")
+					assert_true(bool(cb_dl.active), "%s seat_craft_bonus active for member" % tag)
+					assert_float(float(by_id["seat_craft_divider"])).is_equal_approx(float(cb_dl.craft_divider_pts), 1e-6)
+				"tinh_that":
+					assert_float(float(by_id["scar_reduction"])).is_equal_approx(GreatProjects.scar_mult(gd, db, "l1"), 1e-6)
+					assert_float(float(by_id["max_grade_lift"])).is_equal_approx(float(GreatProjects.max_grade_lift(gd, db, "l1").lift), 1e-6)
+
+			# 2. repair_cost_breakdown parity against GreatProjects.repair_cost
+			var rc_bd: Dictionary = GreatProjects.repair_cost_breakdown(gd, kind, st, 2)
+			assert_float(float(rc_bd.total)).is_equal_approx(float(GreatProjects.repair_cost(gd, kind, st, 2)), 1e-6)
+
+			# 3. fee_breakdown_for parity against GreatProjects.access_check (outsider + member)
+			var chk_out: Dictionary = GreatProjects.access_check(gd, db, outsider, "l1")
+			var fb_out: Dictionary = GreatProjects.fee_breakdown_for(gd, outsider, kind, chk_out)
+			assert_float(float(fb_out.total)).is_equal_approx(float(chk_out.fee), 1e-6)
+			var chk_mem: Dictionary = GreatProjects.access_check(gd, db, member, "l1")
+			var fb_mem: Dictionary = GreatProjects.fee_breakdown_for(gd, member, kind, chk_mem)
+			assert_float(float(fb_mem.total)).is_equal_approx(float(chk_mem.fee), 1e-6)
+
+			# 4. setback_breakdown_for parity against GreatProjects.setback_prob across causes
+			var wall_lv: int = GreatProjects.wall_level_in_province(gd, prov_v1)
+			var ward_f: float = GreatProjects.ward_factor_in_province(gd, db, "v1")
+			for cause in ["beast_tide", "war_raid", "conquest"]:
+				var exp_p: float = GreatProjects.setback_prob(gd, cause, wall_lv, ward_f)
+				var sb_bd: Dictionary = GreatProjects.setback_breakdown_for(gd, db, "v1", cause)
+				assert_float(float(sb_bd.total)).is_equal_approx(exp_p, 1e-6)
+
+
+func test_on_holder_changed_conquest_preserves_player_pledge_clears_npc_work_dedups_shocks_and_invalidates_bills() -> void:
+	var w := _make_base_world()
+	var gd: GameData = w.gd
+	var db: WorldDB = w.db
+
+	# Two funding Great Projects in the same province v1 (region r1): l1 player-pledged, l2 NPC-only.
+	var rec_pledged: Dictionary = GreatProjects.make_record("l1", 5, "v1", "tu_linh_dai_tran", 1, {
+		"standing_state": GreatProjects.STANDING_INTACT,
+		"work_phase": GreatProjects.PHASE_FUNDING,
+		"work_mode": GreatProjects.MODE_STAGE,
+		"pool_lt": 6000,
+		"target_cost": 20000,
+		"player_pledged_stage": 2,
+	})
+	rec_pledged["pending_npc_alloc"] = 1500
+	var rec_npc_only: Dictionary = GreatProjects.make_record("l2", 39, "v1", "thuong_hoi_quan", 1, {
+		"standing_state": GreatProjects.STANDING_INTACT,
+		"work_phase": GreatProjects.PHASE_FUNDING,
+		"work_mode": GreatProjects.MODE_STAGE,
+		"pool_lt": 4500,
+		"target_cost": 15000,
+		"player_pledged_stage": 0,
+	})
+	rec_npc_only["pending_npc_alloc"] = 1200
+	db.put(GreatProjects.TABLE, rec_pledged)
+	db.put(GreatProjects.TABLE, rec_npc_only)
+
+	GreatProjects._pending_shocks.erase(db.get_instance_id())
+	ProvinceBuildings._bills_cache[db.get_instance_id()] = {"warm": true}
+	ProvinceBuildings.proj_done_map(db)["v1"] = "warm_proj"
+	var bver_before: int = ProvinceBuildings.bstats_version(db)
+
+	var affected: Array = GreatProjects.on_holder_changed(gd, db, "r1", "s1", "s2", true, 1212, 1)
+	assert_eq(affected.size(), 2, "both funding projects in r1 reported as affected")
+	assert_true(affected.has("l1") and affected.has("l2"))
+
+	# Player-pledged work order is preserved (with pending_npc_alloc cleared).
+	var p1: Dictionary = db.get_record(GreatProjects.TABLE, "l1")
+	assert_eq(str(p1.get("work_phase", "")), GreatProjects.PHASE_FUNDING, "player-pledged work_phase preserved")
+	assert_eq(str(p1.get("work_mode", "")), GreatProjects.MODE_STAGE, "player-pledged work_mode preserved")
+	assert_eq(int(p1.get("pool_lt", 0)), 6000, "player-pledged pool_lt preserved")
+	assert_eq(int(p1.get("target_cost", 0)), 20000, "player-pledged target_cost preserved")
+	assert_eq(int(p1.get("player_pledged_stage", 0)), 2, "player_pledged_stage preserved")
+	assert_false(p1.has("pending_npc_alloc"), "pending_npc_alloc cleared on holder change")
+
+	# NPC-only work order is cleared cleanly.
+	var p2: Dictionary = db.get_record(GreatProjects.TABLE, "l2")
+	assert_eq(str(p2.get("work_phase", "")), GreatProjects.PHASE_IDLE, "NPC-only work_phase reset to idle")
+	assert_eq(str(p2.get("work_mode", "")), GreatProjects.MODE_NONE, "NPC-only work_mode cleared")
+	assert_eq(int(p2.get("pool_lt", 0)), 0, "NPC-only pool_lt cleared")
+	assert_eq(int(p2.get("target_cost", 0)), 0, "NPC-only target_cost cleared")
+	assert_false(p2.has("pending_npc_alloc"), "NPC-only pending_npc_alloc cleared")
+
+	# Deduplicated 1 conquest shock per province despite 2 affected projects in v1.
+	var shocks: Array = Array(GreatProjects._pending_shocks.get(db.get_instance_id(), []))
+	assert_eq(shocks.size(), 1, "exactly 1 conquest shock enqueued for province v1")
+	assert_eq(str((shocks[0] as Dictionary).get("province_id", "")), "v1")
+	assert_eq(str((shocks[0] as Dictionary).get("cause", "")), "conquest")
+
+	# Province projections and bills invalidated.
+	assert_false(ProvinceBuildings._bills_cache.has(db.get_instance_id()), "ProvinceBuildings bills cache invalidated")
+	assert_false(ProvinceBuildings.proj_done_map(db).has("v1"), "ProvinceBuildings projection cache invalidated for v1")
+	assert_true(ProvinceBuildings.bstats_version(db) > bver_before, "ProvinceBuildings bstats version bumped")

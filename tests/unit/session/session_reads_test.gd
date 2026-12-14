@@ -5,6 +5,12 @@ extends DaoTestSuite
 
 var _ro_session: GameSession = null
 
+## Explicit non-query public hooks on GameQuery (config / cache eviction only; never state readers).
+const _NON_QUERY_GAME_QUERY_ALLOWLIST: Array[String] = [
+	"register_l10n_provider",
+	"flush_pending_cache_evictions",
+]
+
 
 static func _gd_on() -> GameData:
 	return TestFixtures.small_game_data(true, 240, 120)
@@ -54,6 +60,10 @@ func test_reading_the_power_of_a_stale_player_changes_nothing() -> void:
 
 func _build_reads(s: GameSession) -> Dictionary:
 	var here: String = str(s.player.location_id)
+	var here_rec: Dictionary = s.db.peek_record("places", here)
+	var here_tile: Array = Array(here_rec.get("tile", [0, 0]))
+	var here_tx: int = int(here_tile[0]) if here_tile.size() >= 1 else 0
+	var here_ty: int = int(here_tile[1]) if here_tile.size() >= 2 else 0
 	var other: String = ""
 	for p in s.db.all("places"):
 		if str(p.id) != here and p.has("tile"):
@@ -64,6 +74,10 @@ func _build_reads(s: GameSession) -> Dictionary:
 		if not bool(p.get("is_player", false)) and bool(p.get("alive", true)):
 			npc = str(p.id)
 			break
+	var provs_cfg: Array = Array(s.gd.file("world_provinces").get("provinces", []))
+	var prov_id: int = int((provs_cfg[0] as Dictionary).get("id", 1)) if not provs_cfg.is_empty() else 1
+	var first_sect: String = str(s.db.all("sects")[0].id) if not s.db.all("sects").is_empty() else ""
+	var starter_diag: Dictionary = Diagrams.record_of(s.gd, str(Diagrams.cfg(s.gd).starter))
 	return {
 		"clock_label": func(): return s.clock_label(),
 		"season_index": func(): return s.season_index(),
@@ -103,6 +117,7 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.retreat_until_ripe_preview": func(): return GameQuery.retreat_until_ripe_preview(s),
 		"GameQuery.can_do": func(): return GameQuery.can_do(s, "retreat_until_ripe"),
 		"GameQuery.preview": func(): return GameQuery.preview(s, "retreat_until_ripe"),
+		"GameQuery.focus_previews": func(): return GameQuery.focus_previews(s),
 		"GameQuery.clock": func(): return GameQuery.clock(s),
 		"GameQuery.player": func(): return GameQuery.player(s),
 		"GameQuery.here": func(): return GameQuery.here(s),
@@ -111,15 +126,37 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.people_met_at": func(): return GameQuery.people_met_at(s, here),
 		"GameQuery.route_seasons": func(): return GameQuery.route_seasons(s, other),
 		"GameQuery.has_clues": func(): return GameQuery.has_clues(s),
+		"GameQuery.has_clues_in_current_region": func(): return GameQuery.has_clues_in_current_region(s),
 		"GameQuery.pending_event": func(): return GameQuery.pending_event(s),
+		"GameQuery.choice_vitality_loss_pct": func(): return GameQuery.choice_vitality_loss_pct({}),
+		"GameQuery.format_effect_tag": func(): return GameQuery.format_effect_tag({"type": "linh_thach", "amount": 10}),
+		"GameQuery.summarize_choice_outcomes": func(): return GameQuery.summarize_choice_outcomes({}),
 		"GameQuery.market_lines": func(): return GameQuery.market_lines(s, here),
+		"GameQuery.market_items": func(): return GameQuery.market_items(s, here),
+		"GameQuery.market_view": func(): return GameQuery.market_view(s, here),
+		"GameQuery.auction_view": func(): return GameQuery.auction_view(s, ""),
+		"GameQuery.continental_auctions_view": func(): return GameQuery.continental_auctions_view(s),
+		"GameQuery.net_arbitrage_view": func(): return GameQuery.net_arbitrage_view(s),
+		"GameQuery.claim_box": func(): return GameQuery.claim_box(s, here),
+		"GameQuery.barter_view": func(): return GameQuery.barter_view(s, npc),
+		"GameQuery.appraise_barter": func(): return GameQuery.appraise_barter(s, npc, [], []),
 		"GameQuery.breakdown rate": func(): return GameQuery.breakdown(s, "rate"),
 		"GameQuery.breakdown lifespan": func(): return GameQuery.breakdown(s, "lifespan"),
 		"GameQuery.level_requirement": func(): return GameQuery.level_requirement(s),
 		"GameQuery.travel_factor": func(): return GameQuery.travel_factor(s),
 		"GameQuery.place_lines": func(): return GameQuery.place_lines(s, here),
+		"GameQuery.place_land_details": func(): return GameQuery.place_land_details(s, here),
+		"GameQuery.tile_land_details": func(): return GameQuery.tile_land_details(s, here_tx, here_ty),
 		"GameQuery.place_lore": func(): return GameQuery.place_lore(s, here),
+		"GameQuery.black_market_for_place": func(): return GameQuery.black_market_for_place(s, here),
+		"GameQuery.continent_features": func(): return GameQuery.continent_features(s),
+		"GameQuery.named_routes": func(): return GameQuery.named_routes(s),
+		"GameQuery.named_route_between": func(): return GameQuery.named_route_between(s, 0, 1),
 		"GameQuery.regions": func(): return GameQuery.regions(s),
+		"GameQuery.provinces": func(): return GameQuery.provinces(s),
+		"GameQuery.province": func(): return GameQuery.province(s, prov_id),
+		"GameQuery.economy_view": func(): return GameQuery.economy_view(s),
+		"GameQuery.province_orders": func(): return GameQuery.province_orders(s, prov_id),
 		"GameQuery.resources": func(): return GameQuery.resources(s),
 		"GameQuery.sheet_lines": func(): return GameQuery.sheet_lines(s),
 		"GameQuery.person": func(): return GameQuery.person(s, npc),
@@ -130,9 +167,15 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.event_stories": func(): return GameQuery.event_stories(s),
 		"GameQuery.event_news": func(): return GameQuery.event_news(s),
 		"GameQuery.quests_journal": func(): return GameQuery.quests_journal(s),
+		"GameQuery.board_rumor_leads": func(): return GameQuery.board_rumor_leads(s),
 		"GameQuery.quest_offer_view": func(): return GameQuery.quest_offer_view(s, ""),
 		"GameQuery.people_at": func(): return GameQuery.people_at(s, here),
 		"GameQuery.practice_fight": func(): return GameQuery.practice_fight(s, npc),
+		"GameQuery.serialize_fight_view": func(): return GameQuery.serialize_fight_view(s, null, null, null, null, null, null, null),
+		"GameQuery.fight_view_from_snapshot": func(): return GameQuery.fight_view_from_snapshot(s, {}),
+		"GameQuery.inspect_event_combat_choice": func(): return GameQuery.inspect_event_combat_choice(s, 0),
+		"GameQuery.fight_prep_context": func(): return GameQuery.fight_prep_context(s),
+		"GameQuery.diagram_view": func(): return GameQuery.diagram_view(s.gd, s.player, starter_diag, 1, [], {}),
 		"GameQuery.character": func(): return GameQuery.character(s),
 		"GameQuery.character (another person)": func(): return GameQuery.character(s, npc),
 		"GameQuery.world_seed": func(): return GameQuery.world_seed(s),
@@ -140,18 +183,50 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.relationships": func(): return GameQuery.relationships(s),
 		"GameQuery.rankings": func(): return GameQuery.rankings(s, s.player.realm_index),
 		"GameQuery.rankings top": func(): return GameQuery.rankings(s, "top"),
+		"GameQuery.in_calamity": func(): return GameQuery.in_calamity(s),
 		"GameQuery.sect": func(): return GameQuery.sect(s, ""),
+		"GameQuery.sect other": func(): return GameQuery.sect(s, first_sect),
+		"GameQuery.sect_pavilion_and_treasury": func(): return GameQuery.sect_pavilion_and_treasury(s),
+		"GameQuery.sect_politics_detail": func(): return GameQuery.sect_politics_detail(s),
+		"GameQuery.sect_enforcement_view": func(): return GameQuery.sect_enforcement_view(s),
 		"GameQuery.abode": func(): return GameQuery.abode(s),
+		"GameQuery.field_plots": func(): return GameQuery.field_plots(s),
+		"GameQuery.alchemy_view": func(): return GameQuery.alchemy_view(s),
+		"GameQuery.blink_status": func(): return GameQuery.blink_status(s, other),
+		"GameQuery.open_abode_preview": func(): return GameQuery.open_abode_preview(s, here_tx, here_ty),
 		"GameQuery.formations": func(): return GameQuery.formations(s),
 		"GameQuery.formation_catalogue": func(): return GameQuery.formation_catalogue(s),
 		"GameSession.diagram_raise_check": func(): return s.diagram_raise_check(str(Diagrams.cfg(s.gd).starter)),
 		"GameQuery.outliner": func(): return GameQuery.outliner(s, [npc]),
 		"GameQuery.dao_do": func(): return GameQuery.dao_do(s),
+		"GameQuery.dao_do_cluster_mastery": func(): return GameQuery.dao_do_cluster_mastery(s, 0),
+		"GameQuery.dao_do_plan_summary": func(): return GameQuery.dao_do_plan_summary(s, []),
+		"GameQuery.side_trees": func(): return GameQuery.side_trees(s),
+		"GameQuery.side_tree": func(): return GameQuery.side_tree(s, ""),
+		"GameQuery.dao_ways": func(): return GameQuery.dao_ways(s),
+		"GameQuery.prep_choices": func(): return GameQuery.prep_choices(s),
+		"GameQuery.next_points_line": func(): return GameQuery.next_points_line(s.gd, s.player),
 		"GameQuery.dao_do_node": func(): return GameQuery.dao_do_node(s, int(s.tree.frontier(s.player, s.gd)[0]) if not s.tree.frontier(s.player, s.gd).is_empty() else 0, []),
-		"GameQuery.sect other": func(): return GameQuery.sect(s, str(s.db.all("sects")[0].id)),
+		"GameQuery.attitude_band": func(): return GameQuery.attitude_band(s.gd, 0),
+		"GameQuery.combat_engine_rules": func(): return GameQuery.combat_engine_rules(s.gd),
+		"GameQuery.default_combat_engine_rules": func(): return GameQuery.default_combat_engine_rules(),
+		"GameQuery.art_icon": func(): return GameQuery.art_icon(""),
+		"GameQuery.effect_of": func(): return GameQuery.effect_of(s.gd, "eff:Layered Earth"),
+		"GameQuery.tech_icon": func(): return GameQuery.tech_icon({}),
+		"GameQuery.item_icon": func(): return GameQuery.item_icon({}),
+		"GameQuery.beast_portrait_path": func(): return GameQuery.beast_portrait_path({}),
+		"GameQuery.format_talent_grade": func(): return GameQuery.format_talent_grade("B", "B", []),
+		"GameQuery.traits_view": func(): return GameQuery.traits_view(s.gd, {}),
+		"GameQuery.traits_data": func(): return GameQuery.traits_data(s),
+		"GameQuery.talent_tier_map": func(): return GameQuery.talent_tier_map(s),
+		"GameQuery.talent_tier_map_from_data": func(): return GameQuery.talent_tier_map_from_data(s.gd),
+		"GameQuery.portrait_of": func(): return GameQuery.portrait_of(s, s.db.peek_record("people", npc)),
+		"GameQuery.portrait_fields": func(): return GameQuery.portrait_fields(s.gd, s.db.peek_record("people", npc), {}),
 		"GameSession.tribulation_preview": func(): return s.tribulation_preview(),
 		"GameSession.succession_options": func(): return s.succession_options(),
 		"GameQuery.tribulation_preview": func(): return GameQuery.tribulation_preview(s),
+		"GameQuery.ascension_preview": func(): return GameQuery.ascension_preview(s),
+		"GameQuery.tribulation_loadout_warnings": func(): return GameQuery.tribulation_loadout_warnings(s),
 		"GameQuery.tribulation_result": func(): return GameQuery.tribulation_result(s),
 		"GameQuery.codex_overview": func(): return GameQuery.codex_overview(s),
 		"GameQuery.codex_book": func(): return GameQuery.codex_book(s, Codex.BOOK_RECIPES),
@@ -160,7 +235,135 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.succession_view": func(): return GameQuery.succession_view(s),
 		"GameQuery.recipes_view": func(): return GameQuery.recipes_view(s),
 		"GameQuery.playthrough_meta": func(): return GameQuery.playthrough_meta(s),
+		"GameQuery.refining_view": func(): return GameQuery.refining_view(s),
+		"GameQuery.refining_preview": func(): return GameQuery.refining_preview(s, {}),
+		"GameQuery.refining_autofill": func(): return GameQuery.refining_autofill(s, {}),
+		"GameQuery.beasts": func(): return GameQuery.beasts(s),
+		"GameQuery.beast_subject": func(): return GameQuery.beast_subject(s, ""),
+		"GameQuery.companion_materials": func(): return GameQuery.companion_materials(s, "beast", ""),
+		"GameQuery.talismans": func(): return GameQuery.talismans(s),
+		"GameQuery.talisman_preview": func(): return GameQuery.talisman_preview(s, {}),
+		"GameQuery.phu_bao_seal_preview": func(): return GameQuery.phu_bao_seal_preview(s, {}),
+		"GameQuery.sealing_job": func(): return GameQuery.sealing_job(s),
+		"GameQuery.talisman_material_hints": func(): return GameQuery.talisman_material_hints(s),
+		"GameQuery.talisman_pouch": func(): return GameQuery.talisman_pouch(s),
+		"GameQuery.province_great_projects": func(): return GameQuery.province_great_projects(s, prov_id),
+		"GameQuery.great_project_access": func(): return GameQuery.great_project_access(s, here),
+		"GameQuery.abode_great_project": func(): return GameQuery.abode_great_project(s),
+		"GameQuery.map_great_projects": func(): return GameQuery.map_great_projects(s),
+		"GameQuery.great_wonders_ledger": func(): return GameQuery.great_wonders_ledger(s),
+		"GameQuery.resolve_wonder_identity": func(): return GameQuery.resolve_wonder_identity(s.gd, {"kind": "tu_linh_dai_tran"}),
+		"GameQuery.last_event_resolve_meta": func(): return GameQuery.last_event_resolve_meta(s),
+		"GameQuery.realm_count": func(): return GameQuery.realm_count(s),
+		"GameQuery.person_last_event": func(): return GameQuery.person_last_event(s, npc),
+		"GameQuery.combat_sustain_telemetry": func(): return GameQuery.combat_sustain_telemetry(s),
+		"GameQuery.build_delta": func(): return GameQuery.build_delta(s, {}),
+		"GameQuery.benchmark_vs_reference": func(): return GameQuery.benchmark_vs_reference(s, 1),
+		"GameQuery.active_evergreen_cycles": func(): return GameQuery.active_evergreen_cycles(s),
+		"GameQuery.preview_heir_estate": func(): return GameQuery.preview_heir_estate(s, npc),
+		"GameQuery.modal_action_preflight": func(): return GameQuery.modal_action_preflight(s, "cultivate"),
+		"GameQuery.diplo_war_lens": func(): return GameQuery.diplo_war_lens(s),
+		"GameQuery.qi_danger_lens": func(): return GameQuery.qi_danger_lens(s),
+		"GameQuery.discovery_clues_view": func(): return GameQuery.discovery_clues_view(s),
+		"GameQuery.places_travel_comparison": func(): return GameQuery.places_travel_comparison(s, other),
+		"GameQuery.retreat_wake_prefs": func(): return GameQuery.retreat_wake_prefs(s),
+		"GameQuery.way_effect_not_run_map": func(): return GameQuery.way_effect_not_run_map(s),
+		"GameQuery.preview_respec_subtree": func(): return GameQuery.preview_respec_subtree(s, 0),
+		"GameQuery.is_pinnacle_ascension_ready": func(): return GameQuery.is_pinnacle_ascension_ready(s),
 	}
+
+
+func test_all_public_game_query_methods_are_covered_by_purity_suite() -> void:
+	var reads: Dictionary = _build_reads(_ro_session)
+	var covered: Dictionary = {}
+	for raw_k in reads.keys():
+		var k: String = str(raw_k)
+		if k.begins_with("GameQuery."):
+			var rest: String = k.substr(10)
+			var mname: String = rest.split(" ", false, 1)[0]
+			covered[mname] = true
+	var gq_script: Script = load("res://src/gameplay/session/game_query.gd")
+	var methods: Array = gq_script.get_script_method_list()
+	assert_true(methods.size() > 50, "GameQuery.get_script_method_list() exposes public static methods")
+	var missing: Array[String] = []
+	for raw_m in methods:
+		if not (raw_m is Dictionary):
+			continue
+		var mname: String = str((raw_m as Dictionary).get("name", ""))
+		if mname == "" or mname.begins_with("_") or mname.begins_with("@"):
+			continue
+		if _NON_QUERY_GAME_QUERY_ALLOWLIST.has(mname):
+			continue
+		if not covered.has(mname):
+			missing.append(mname)
+	missing.sort()
+	assert_eq(missing, [], "every public GameQuery static func must appear in _build_reads() (ADR-0006)")
+
+
+func test_cached_game_query_reads_resist_deep_copy_mutation_probes() -> void:
+	var s := _ro_session
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+
+	# 1. GameQuery.beasts (cached in s._read_cache["beasts"])
+	var b1: Dictionary = GameQuery.beasts(s)
+	var orig_pen_state: String = str(Dictionary(b1.get("pen", {})).get("state", ""))
+	var orig_mount_pct: int = int(Dictionary(b1.get("mount", {})).get("bonus_pct", 0))
+	var orig_beasts_n: int = Array(b1.get("beasts", [])).size()
+	(b1["pen"] as Dictionary)["state"] = "__CORRUPT__"
+	(b1["mount"] as Dictionary)["bonus_pct"] = -999
+	(b1["beasts"] as Array).append({"id": "__ghost_beast__"})
+	var b2: Dictionary = GameQuery.beasts(s)
+	assert_eq(str(Dictionary(b2.get("pen", {})).get("state", "")), orig_pen_state, "beasts cached pen dict is deep-copied")
+	assert_eq(int(Dictionary(b2.get("mount", {})).get("bonus_pct", 0)), orig_mount_pct, "beasts cached mount dict is deep-copied")
+	assert_eq(Array(b2.get("beasts", [])).size(), orig_beasts_n, "beasts cached array is deep-copied")
+
+	# 2. GameQuery.refining_view (cached in s._read_cache["refining_view"])
+	var r1: Dictionary = GameQuery.refining_view(s)
+	var orig_bases_n: int = Array(r1.get("bases", [])).size()
+	var orig_base0_id: String = str((Array(r1.get("bases", []))[0] as Dictionary).get("id", "")) if orig_bases_n > 0 else ""
+	var orig_natal_seasons: int = int(Dictionary(r1.get("natal", {})).get("natal_seasons", 0))
+	(r1["natal"] as Dictionary)["natal_seasons"] = -777
+	if orig_bases_n > 0:
+		(Array(r1["bases"])[0] as Dictionary)["id"] = "__CORRUPT__"
+	(r1["bases"] as Array).clear()
+	var r2: Dictionary = GameQuery.refining_view(s)
+	assert_eq(int(Dictionary(r2.get("natal", {})).get("natal_seasons", 0)), orig_natal_seasons, "refining_view cached natal dict is deep-copied")
+	assert_eq(Array(r2.get("bases", [])).size(), orig_bases_n, "refining_view cached bases array is deep-copied")
+	if orig_bases_n > 0:
+		assert_eq(str((Array(r2.get("bases", []))[0] as Dictionary).get("id", "")), orig_base0_id, "refining_view cached base element is deep-copied")
+
+	# 3. GameQuery.talisman_pouch (cached in s._read_cache["talisman_pouch"])
+	var tp1: Dictionary = GameQuery.talisman_pouch(s)
+	var orig_slot_cap: int = int(tp1.get("slot_cap", 0))
+	var orig_slotted_n: int = Array(tp1.get("slotted_combat", [])).size()
+	var orig_bt_ov: Variant = Dictionary(tp1.get("utility_toggles", {})).get("breakthrough_override", null)
+	tp1["slot_cap"] = -999
+	(tp1["slotted_combat"] as Array).append({"template": "__ghost__"})
+	(tp1["utility_toggles"] as Dictionary)["breakthrough_override"] = "__CORRUPT__"
+	var tp2: Dictionary = GameQuery.talisman_pouch(s)
+	assert_eq(int(tp2.get("slot_cap", 0)), orig_slot_cap, "talisman_pouch cached slot_cap is isolated")
+	assert_eq(Array(tp2.get("slotted_combat", [])).size(), orig_slotted_n, "talisman_pouch cached slotted_combat is deep-copied")
+	assert_eq(Dictionary(tp2.get("utility_toggles", {})).get("breakthrough_override", null), orig_bt_ov, "talisman_pouch cached utility_toggles is deep-copied")
+
+	# 4. GameQuery.economy_view (uses cached world specialties & deep-copied view)
+	var ev1: Dictionary = GameQuery.economy_view(s)
+	var orig_total_goods: int = int(Dictionary(ev1.get("summary", {})).get("total_goods", 0))
+	var orig_goods_n: int = Array(ev1.get("goods", [])).size()
+	var orig_good0_id: String = str((Array(ev1.get("goods", []))[0] as Dictionary).get("id", "")) if orig_goods_n > 0 else ""
+	(ev1["summary"] as Dictionary)["total_goods"] = -999
+	if orig_goods_n > 0:
+		(Array(ev1["goods"])[0] as Dictionary)["id"] = "__CORRUPT__"
+	(ev1["goods"] as Array).clear()
+	(ev1["classes"] as Array).clear()
+	var ev2: Dictionary = GameQuery.economy_view(s)
+	assert_eq(int(Dictionary(ev2.get("summary", {})).get("total_goods", 0)), orig_total_goods, "economy_view summary is isolated")
+	assert_eq(Array(ev2.get("goods", [])).size(), orig_goods_n, "economy_view goods array is deep-copied")
+	if orig_goods_n > 0:
+		assert_eq(str((Array(ev2.get("goods", []))[0] as Dictionary).get("id", "")), orig_good0_id, "economy_view goods element is deep-copied")
+
+	assert_eq(_state(s), before, "deep-copy mutation probes left WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "deep-copy mutation probes drew 0 RNG")
 
 
 func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> void:

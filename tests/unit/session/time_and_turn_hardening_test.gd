@@ -637,3 +637,237 @@ func test_retreat_entry_guards_sealing_death_cancel_and_emergence_threshold() ->
 			emitted_cancel = true
 	assert_true(emitted_cancel, "sealing_cancelled event emitted with reason='death', restored_ink=250, and restored_items")
 	s.shutdown()
+
+
+# --- 10. SessionMultiRunner 7-stream upkeep parity & opt-in wake triggers (minimal_session) ---------------------------
+
+func test_estimate_next_season_upkeep_all_seven_streams_1_and_4_seasons_parity() -> void:
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var pc: Character = TestFixtures.character({"tho": 50}, 50, 2, 0)
+	pc.id = "p_upk"
+	pc.is_player = true
+	pc.home_id = "l_home"
+	pc.location_id = "l_home"
+	pc.formations = {"tu_linh": 1}
+
+	var p_home := {
+		"id": "l_home",
+		"name": "Động Phủ Thử",
+		"type": "son",
+		"kind": "wild",
+		"density": 2.0,
+		"owner_id": "p_upk",
+		"qi": {
+			"abode": {
+				"owner": "p_upk",
+				"state": "claimed",
+				"grade": 3,
+				"claim_season": true,
+				"order": ["w:earth_fire_furnace", "f:tu_linh"],
+				"dormant": [],
+			},
+			"layer1": {
+				"p_upk": {
+					"earth_fire_furnace": {"level": 2, "unpaid": 0},
+					"talisman_altar": {"level": 2, "unpaid": 0, "left": true},
+				},
+			},
+			"layer2": {
+				"sect_array": {"level": 1, "unpaid": 0},
+			},
+		},
+	}
+	var p_city := {
+		"id": "l_city",
+		"name": "Thành Thử",
+		"type": "thanh",
+		"kind": "city",
+		"density": 1.0,
+		"qi": {
+			"residences": {
+				"p_upk": {"grade": 2, "own": false, "rent": 60, "rent_paid_season": 1200 * 4 + 2},
+			},
+		},
+	}
+	var db: WorldDB = TestFixtures.minimal_world([p_home, p_city], [pc.to_dict()])
+	var s: GameSession = track_session(TestFixtures.minimal_session(4410, db, gd))
+	s.year = 1200
+	s.season = 2   # spy = 4 -> n=1 hits (2+1)/4 = 0 yearly ticks; n=4 hits (2+4)/4 = 1 yearly tick!
+
+	# Stream 6 (GP): own-ground upkept Great Project at home_id.
+	var gp_rec: Dictionary = GreatProjects.make_record(
+		"l_home", 9001, "", "tu_linh_dai_tran", 2,
+		{"owner_player_id": "p_upk", "refinement": 1, "standing_state": GreatProjects.STANDING_INTACT}
+	)
+	s.db.put(GreatProjects.TABLE, gp_rec)
+
+	# Stream 5a (Beasts): 1 normal beast + 1 hatched_this_season beast (exempt on season 1, billed 3x on season 4).
+	var b_norm_id: String = s.db.add("people", {
+		"name": "Thú Thường", "is_beast": true, "alive": true, "owner_id": "p_upk",
+		"realm_index": 1, "location_id": "l_home", "hatched_this_season": false,
+	})
+	var b_hatch_id: String = s.db.add("people", {
+		"name": "Thú Mới Nở", "is_beast": true, "alive": true, "owner_id": "p_upk",
+		"realm_index": 1, "location_id": "l_home", "hatched_this_season": true,
+	})
+	s.player.beasts = [b_norm_id, b_hatch_id]
+
+	# Stream 5b (Colony): maintain-mode colony with prepaid_feed_lt > 1 season and < 4 seasons.
+	var col := {"id": "col_upk", "species": "kim_giap", "tier": 1, "count": 120, "mode": "maintain", "prepaid_feed_lt": 0}
+	var col_per_s: int = maxi(0, int(s.colonies.maintain_feed(s.player, col)))
+	assert_true(col_per_s > 0, "precondition: colony maintain_feed > 0")
+	var prepaid_lt: int = col_per_s + 3
+	col["prepaid_feed_lt"] = prepaid_lt
+	s.player.insect_colonies = [col]
+	s.sync_player()
+
+	# Compute exact analytical expectations per stream.
+	var tho_p: float = s.player.linh_can.purity("tho")
+	assert_near(tho_p, 50.0, 1e-6, "precondition: tho_purity == 50.0")
+	var work_cut: float = clampf(tho_p * float(MapWorks.cfg(gd).get("tho_upkeep_cut_per_purity", 0.004)), 0.0, 0.9)
+	var l1_expected: int = maxi(1, int(ceil(snappedf(15.0 * 2.0 * (1.0 - work_cut), 0.000001))))   # earth_fire_furnace lv2, left talisman_altar excluded
+	var l2_expected: int = maxi(1, int(ceil(snappedf(125.0 * 1.0, 0.000001))))                    # sect_array lv1, no tho cut on layer 2
+	var works_per_s: int = l1_expected + l2_expected
+	var abode_per_s: int = CaveAbode.grade_upkeep(gd, 3, s.player.realm_index, tho_p)
+	var gp_per_s: int = maxi(0, int(roundf(float(GreatProjects.upkeep_breakdown(gd, "tu_linh_dai_tran", 2, 1, true, tho_p).get("total", 0.0)))))
+	var form_year: int = maxi(0, int(s.formations.upkeep(s.player)))
+	var b_norm_s: int = maxi(0, int(s.beasts.beast_feed_season(s.player, s.db.peek_record("people", b_norm_id))))
+	var b_hatch_s: int = maxi(0, int(s.beasts.beast_feed_season(s.player, s.db.peek_record("people", b_hatch_id))))
+	assert_true(abode_per_s > 0 and gp_per_s > 0 and form_year > 0 and b_norm_s > 0, "all streams have positive base rates")
+
+	# 1-season projection: rent_paid_season exempt, claim_season exempt, yearly formations = 0, hatched beast exempt, prepaid covers colony!
+	var u1: Dictionary = _SessionMultiRunner.estimate_next_season_upkeep(s, 1)
+	assert_eq(int(u1.residence_lt), 0, "1s residence exempt when rent_paid_season == now_s")
+	assert_eq(int(u1.abode_lt), 0, "1s abode exempt when claim_season == true")
+	assert_eq(int(u1.works_lt), works_per_s, "1s works == Layer 1 (tho cut, left excluded) + Layer 2")
+	assert_eq(int(u1.gp_lt), gp_per_s, "1s own-ground GP upkeep matches upkeep_breakdown")
+	assert_eq(int(u1.formations_lt), 0, "1s formations == 0 before yearly boundary (season=2, spy=4)")
+	assert_eq(int(u1.beasts_lt), b_norm_s, "1s beasts bills normal beast only (hatched_this_season exempt)")
+	assert_eq(int(u1.colonies_lt), 0, "1s colony covered by prepaid_feed_lt")
+	var exp_total_1: int = works_per_s + gp_per_s + b_norm_s
+	assert_eq(int(u1.total_lt), exp_total_1, "1s total_lt equals exact sum of all 7 streams")
+	assert_eq(int(u1.streams.works), works_per_s, "1s streams.works matches works_lt")
+	assert_eq(int(u1.streams.gp), gp_per_s, "1s streams.gp matches gp_lt")
+
+	# 4-season projection: exemptions only skip season 1 -> remaining 3 seasons billed; yearly formation ticks once; prepaid subtracted once!
+	var u4: Dictionary = _SessionMultiRunner.estimate_next_season_upkeep(s, 4)
+	assert_eq(int(u4.residence_lt), 60 * 3, "4s residence bills 3 remaining seasons")
+	assert_eq(int(u4.abode_lt), abode_per_s * 3, "4s abode bills 3 remaining seasons after claim_season")
+	assert_eq(int(u4.works_lt), works_per_s * 4, "4s works bills 4 seasons")
+	assert_eq(int(u4.gp_lt), gp_per_s * 4, "4s own-ground GP bills 4 seasons")
+	assert_eq(int(u4.formations_lt), form_year, "4s formations bills 1 yearly tick across boundary")
+	assert_eq(int(u4.beasts_lt), b_norm_s * 4 + b_hatch_s * 3, "4s beasts bills 4x normal + 3x hatched_this_season")
+	var exp_col_4: int = maxi(0, col_per_s * 4 - prepaid_lt)
+	assert_eq(int(u4.colonies_lt), exp_col_4, "4s colony bills 4*maintain - prepaid_feed_lt")
+	var exp_total_4: int = (60 * 3) + (abode_per_s * 3) + (works_per_s * 4) + (gp_per_s * 4) + form_year + (b_norm_s * 4 + b_hatch_s * 3) + exp_col_4
+	assert_eq(int(u4.total_lt), exp_total_4, "4s total_lt equals exact sum of all 7 streams")
+
+	# Clearing claim_season + advancing to season=3 flips both abode (1s) and yearly formations (1s) to active immediately!
+	s.db.get_record("places", "l_home").qi.abode["claim_season"] = false
+	s.season = 3
+	var u1_y: Dictionary = _SessionMultiRunner.estimate_next_season_upkeep(s, 1)
+	assert_eq(int(u1_y.residence_lt), 60, "1s residence bills 60 once rent_paid_season != now_s")
+	assert_eq(int(u1_y.abode_lt), abode_per_s, "1s abode bills abode_per_s when claim_season == false")
+	assert_eq(int(u1_y.formations_lt), form_year, "1s formations bills 1 yearly tick on season=3 boundary ((3+1)/4 == 1)")
+
+
+func test_check_opt_in_wake_stops_heart_demon_secret_realm_and_ripe_herb() -> void:
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var db: WorldDB = TestFixtures.minimal_world([
+		{"id": "l_safe", "name": "An Trấn", "type": "thanh", "kind": "town", "density": 1.0, "qi": {}},
+		{"id": "l_sr_hidden", "name": "Ẩn Bí Cảnh", "type": "bi_canh", "kind": "secret_realm", "density": 2.0, "cycle": {"period": 40}, "open": true, "hidden": true, "qi": {}},
+	])
+	var s: GameSession = track_session(TestFixtures.minimal_session(4411, db, gd))
+	s.knowledge = MapKnowledge.new()
+	s.knowledge.places["l_safe"] = true
+	s.player.linh_thach = 10000
+	s._multi_run = {"kind": "closed_door"}
+	var base_prefs := {
+		"heart_demon": true,
+		"quest_deadline": false,
+		"watched_auction": false,
+		"upkeep_shortfall": false,
+		"open_secret_realm": false,
+		"ripe_herb": false,
+	}
+
+	# (a) heart_demon: edge-triggered at >= threshold, stays disarmed while >= threshold, re-arms after healing below threshold.
+	var hd_thr: float = _SessionMultiRunner.heart_demon_wake_threshold(gd)
+	s.player.tam_ma = hd_thr - 10.0
+	var r_arm: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": base_prefs})
+	assert_eq(str(r_arm.stop_reason), "", "below heart_demon threshold does not fire")
+	assert_true(bool(s._multi_run.get("wake_heart_demon_armed", false)), "below threshold arms wake_heart_demon_armed")
+
+	s.player.tam_ma = hd_thr
+	var r_hd1: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": base_prefs})
+	assert_eq(str(r_hd1.stop_reason), "heart_demon", "crossing >= threshold fires heart_demon wake stop")
+	assert_false(bool(s._multi_run.get("wake_heart_demon_armed", true)), "heart_demon wake disarms after firing")
+
+	s.player.tam_ma = hd_thr + 5.0
+	var r_hd_edge: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": base_prefs})
+	assert_eq(str(r_hd_edge.stop_reason), "", "staying >= threshold does not re-fire (edge-triggered)")
+
+	s.player.tam_ma = hd_thr - 2.0
+	var r_rearm: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": base_prefs})
+	assert_eq(str(r_rearm.stop_reason), "", "healing below threshold returns no stop")
+	assert_true(bool(s._multi_run.get("wake_heart_demon_armed", false)), "healing below threshold re-arms heart_demon wake")
+
+	s.player.tam_ma = hd_thr + 1.0
+	var r_hd2: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": base_prefs})
+	assert_eq(str(r_hd2.stop_reason), "heart_demon", "re-crossing threshold after healing fires heart_demon again")
+	s.player.tam_ma = 0.0
+
+	# (b) open_secret_realm: hidden + unknown cyclic place suppressed -> known fires once -> EvergreenWorldCycles fires!
+	var sr_prefs: Dictionary = base_prefs.duplicate()
+	sr_prefs["heart_demon"] = false
+	sr_prefs["open_secret_realm"] = true
+
+	var r_sr_hid: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": sr_prefs})
+	assert_eq(str(r_sr_hid.stop_reason), "", "hidden + unknown cyclic secret realm is suppressed")
+
+	s.knowledge.places["l_sr_hidden"] = true
+	var r_sr_known: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": sr_prefs})
+	assert_eq(str(r_sr_known.stop_reason), "open_secret_realm", "known open cyclic secret realm fires open_secret_realm")
+	assert_eq(str(Dictionary(r_sr_known.wake_detail).get("place_id", "")), "l_sr_hidden", "wake_detail names cyclic place_id")
+
+	var r_sr_dup: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": sr_prefs})
+	assert_eq(str(r_sr_dup.stop_reason), "", "already-fired cyclic secret realm does not refire")
+
+	# Seed active EvergreenWorldCycles secret_realm cycle -> fires open_secret_realm once!
+	s.db.put("world", {
+		"id": EvergreenWorldCycles.WORLD_STATE_ID,
+		"active_cycles": [{
+			"cycle_id": EvergreenWorldCycles.CYCLE_SECRET_REALM,
+			"kind": EvergreenWorldCycles.CYCLE_SECRET_REALM,
+			"place_id": "l_eg_phu_tang",
+			"place_name": "Phù Tang Cảnh",
+			"expires_season": s.season_index() + 4,
+			"status": "active",
+		}],
+	})
+	var r_sr_eg: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": sr_prefs})
+	assert_eq(str(r_sr_eg.stop_reason), "open_secret_realm", "active EvergreenWorldCycles secret_realm fires open_secret_realm")
+	assert_eq(str(Dictionary(r_sr_eg.wake_detail).get("place_id", "")), "l_eg_phu_tang", "Evergreen cycle place_id reported")
+	assert_eq(str(Dictionary(r_sr_eg.wake_detail).get("place_name", "")), "Phù Tang Cảnh", "Evergreen cycle place_name reported")
+	var r_sr_eg_dup: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": sr_prefs})
+	assert_eq(str(r_sr_eg_dup.stop_reason), "", "already-fired Evergreen secret realm does not refire")
+
+	# (c) ripe_herb: suppressed in retreat_until_ripe, fires in closed_door (edge-triggered).
+	var rh_prefs: Dictionary = base_prefs.duplicate()
+	rh_prefs["heart_demon"] = false
+	rh_prefs["ripe_herb"] = true
+	var mat_y: float = maxf(1.0, float(gd.herb("thanh_thao").get("mature_years", 1.0)))
+	var herb_id: String = s.db.add("items", {
+		"kind": "herb", "template": "thanh_thao", "name": "Thanh Thảo",
+		"owner_id": s.player.id, "plot": 0, "age": mat_y + 1.0,
+	})
+	s._multi_run["kind"] = "retreat_until_ripe"
+	var r_rh_sup: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": rh_prefs})
+	assert_eq(str(r_rh_sup.stop_reason), "", "ripe_herb suppressed during retreat_until_ripe")
+
+	s._multi_run["kind"] = "closed_door"
+	var r_rh_fire: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": rh_prefs})
+	assert_eq(str(r_rh_fire.stop_reason), "ripe_herb", "ripe_herb fires during closed_door retreat")
+	assert_eq(str(Dictionary(r_rh_fire.wake_detail).get("item_id", "")), herb_id, "wake_detail reports ripe herb item_id")
+	var r_rh_dup: Dictionary = _SessionMultiRunner._check_opt_in_wake_stops(s, {"retreat_wake_prefs": rh_prefs})
+	assert_eq(str(r_rh_dup.stop_reason), "", "ripe_herb is edge-triggered and does not refire for same herb")

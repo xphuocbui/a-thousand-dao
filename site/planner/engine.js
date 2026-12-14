@@ -1340,7 +1340,8 @@
       arts: Array.isArray(raw.arts)
         ? raw.arts.filter((a) => a && a.id).map((a) => {
           const entry = { id: String(a.id), enabled: a.enabled !== false };
-          if (a.free_slot_kind) entry.free_slot_kind = String(a.free_slot_kind);
+          const fk = a.free_slot_kind != null ? String(a.free_slot_kind).trim() : "";
+          if (fk) entry.free_slot_kind = fk;
           return entry;
         })
         : [],
@@ -1682,7 +1683,14 @@
       st: build.secondTech && build.secondTech.id ? [build.secondTech.id, build.secondTech.layer] : undefined,
       ax: build.auxTechs && build.auxTechs.length ? build.auxTechs.map((a) => [a.id, a.layer]) : undefined,
       gr: build.gear,
-      ar: build.arts.map((a) => (a.enabled ? a.id : [a.id, 0])),
+      ar: (Array.isArray(build.arts) ? build.arts : [])
+        .filter((a) => a && a.id)
+        .map((a) => {
+          const fk = a.free_slot_kind != null ? String(a.free_slot_kind).trim() : "";
+          const en = a.enabled !== false;
+          if (fk) return [String(a.id), en ? 1 : 0, fk];
+          return en ? String(a.id) : [String(a.id), 0];
+        }),
       pa: build.primaryArtId || undefined,
       dg: build.diagram && build.diagram.id ? build.diagram : undefined,
       tl: build.talismans && build.talismans.length ? build.talismans : undefined,
@@ -1702,13 +1710,32 @@
     const raw = code.startsWith("b1.") ? code.slice(3) : code;
     try {
       const obj = JSON.parse(base64UrlDecode(raw));
-      if (!obj || typeof obj !== "object") return null;
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
       const tp = {};
       if (Array.isArray(obj.tp)) {
         for (let i = 0; i < THIEN_PHU_IDS.length; i++) tp[THIEN_PHU_IDS[i]] = Number(obj.tp[i]) || 45;
       }
       const arts = Array.isArray(obj.ar)
-        ? obj.ar.map((a) => (Array.isArray(a) ? { id: String(a[0]), enabled: Boolean(a[1]) } : { id: String(a), enabled: true }))
+        ? obj.ar
+            .map((a) => {
+              if (Array.isArray(a)) {
+                if (a[0] == null || a[0] === "") return null;
+                const entry = { id: String(a[0]), enabled: Boolean(a[1]) };
+                const fk = a.length >= 3 && a[2] != null ? String(a[2]).trim() : "";
+                if (fk) entry.free_slot_kind = fk;
+                return entry;
+              }
+              if (a && typeof a === "object") {
+                if (!a.id) return null;
+                const entry = { id: String(a.id), enabled: a.enabled !== false };
+                const fk = a.free_slot_kind != null ? String(a.free_slot_kind).trim() : "";
+                if (fk) entry.free_slot_kind = fk;
+                return entry;
+              }
+              if (a == null || a === "") return null;
+              return { id: String(a), enabled: true };
+            })
+            .filter(Boolean)
         : [];
       return normalizeBuild(
         {

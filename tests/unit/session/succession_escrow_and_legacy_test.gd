@@ -910,3 +910,178 @@ func test_estate_settlement_zero_items_overflow_reattune_fee_and_player_successo
 	assert_true(heir_o_ids.has(prio_ids[0]) and heir_o_ids.has(prio_ids[1]) and heir_o_ids.has(prio_ids[2]), "first 3 priority items inherited in order")
 	assert_false(heir_o_ids.has(prio_ids[3]) or heir_o_ids.has(prio_ids[4]), "4th and 5th overflow priority items excluded")
 	s_ov.shutdown()
+
+
+func _make_minimal_continue_econ_session(seed_v: int) -> GameSession:
+	var gd: GameData = _small_gd()
+	var db: WorldDB = TestFixtures.minimal_world([
+		{
+			"id": "l_mkt",
+			"name": "Linh Thị",
+			"type": "thanh",
+			"kind": "city",
+			"region_id": "r1",
+			"density": 1.5,
+			"market": true,
+			"holder": "s_mkt",
+			"sect_id": "s_mkt",
+		},
+	])
+	db.put("sects", {
+		"id": "s_mkt",
+		"name": "Thị Tông",
+		"kind": "great",
+		"status": "active",
+		"state": "steady",
+		"treasury": 100000.0,
+		"hq_place_id": "l_mkt",
+		"dials": {"openness": 3, "tax": 2},
+		"levels": {"holdings": 2, "trade": 2, "military": 2},
+		"members": [],
+		"regions": ["r1"],
+	})
+	db.get_record("regions", "r1")["holder"] = "s_mkt"
+	db.put(WorldEconomy.TABLE, {
+		"id": WorldEconomy.market_id("s_mkt"),
+		"sect_id": "s_mkt",
+		"hub_place_id": "l_mkt",
+		"primary_market_place_id": "l_mkt",
+		"regions": {"r1": {"acc": 1.0}},
+		"classes": {},
+		"crafted": {},
+		"pool_start_of_season": 50000.0,
+		"turnover_player": 0.0,
+		"player": {},
+	})
+	db.put(MoneyLedger.TABLE, {"id": "pool:s_mkt", "balance": 50000.0})
+	db.put(MoneyLedger.TABLE, {"id": "stash:s_mkt", "balance": 5000.0})
+	db.put(MoneyLedger.TABLE, {"id": "m_stipends", "by_sect": {}})
+	var s: GameSession = track_session(TestFixtures.minimal_session(seed_v, db, gd))
+	s.playthrough_mode = KarmicRules.MODE_CONTINUE
+	s.player.realm_index = 2
+	s.player.location_id = "l_mkt"
+	s.player.home_id = "l_mkt"
+	s.sync_player()
+	return s
+
+
+func test_minimal_session_settle_continue_heir_exact_purse_items_and_dead_heir_fallback() -> void:
+	# 1. Exact purse parity + exact item-set equality + MoneyLedger gap == 0.
+	var s: GameSession = _make_minimal_continue_econ_session(8420)
+	var dead_id: String = s.player.id
+	s.player.linh_thach = 3000
+
+	var heir_c: Character = TestFixtures.character({"kim": 60}, 50, 1, 0)
+	heir_c.name = "Hậu Duệ Chính Xác"
+	heir_c.is_player = false
+	heir_c.location_id = "l_mkt"
+	heir_c.home_id = "l_mkt"
+	heir_c.linh_thach = 250
+	var heir_id: String = s.db.add("people", heir_c.to_dict())
+	Ties.set_master(s.gd, s.db, heir_id, dead_id, s.season_index())
+
+	# Seed 1 starter item on heir, plus 4 heirloom artifacts, 6 misc herbs, and 1 bound artifact on predecessor.
+	var r_gen: RandomNumberGenerator = rng(8420)
+	var heir_orig: Dictionary = s.items.herb("thanh_thao", 5.0)
+	heir_orig["owner_id"] = heir_id
+	var heir_orig_id: String = s.db.add("items", heir_orig)
+
+	for i in range(4):
+		var art: Dictionary = s.items.artifact(r_gen, 2, 3, "kim", "phi_kiem", "Kế Thừa Kiếm %d" % i)
+		art["owner_id"] = dead_id
+		art["tier"] = 2
+		art["named"] = "min_named_%d" % i
+		s.db.add("items", art)
+	for j in range(6):
+		var hb: Dictionary = s.items.herb("thanh_thao", 10.0 + float(j))
+		hb["owner_id"] = dead_id
+		s.db.add("items", hb)
+	var bnd: Dictionary = s.items.artifact(r_gen, 2, 4, "hoa", "phi_kiem", "Khóa Hồn Kiếm")
+	bnd["owner_id"] = dead_id
+	bnd["bound"] = true
+	var bound_id: String = s.db.add("items", bnd)
+	s.sync_player()
+
+	var ledger := MoneyLedger.new(s.db, s.player)
+	ledger.open_season()
+	s._end_life("Tọa hóa", "", "old_age")
+
+	var prev: Dictionary = _SessionSuccession.preview_heir_estate(s, heir_id, [])
+	assert_true(bool(prev.get("ok", false)), "preview_heir_estate succeeded on minimal_session")
+	var expected_inherited: int = int(prev.get("purse_inherited", -1))
+	assert_true(expected_inherited > 0, "preview reports positive purse_inherited")
+	var heir_lt_before: int = int(floor(s.db.peek_purse(heir_id)))
+	assert_eq(heir_lt_before, 250, "precondition: heir starts with 250 LT")
+
+	var expected_items: Array = [heir_orig_id]
+	for iid in Array(prev.get("selected_heirloom_ids", [])):
+		expected_items.append(str(iid))
+	for mid in Array(prev.get("misc_item_ids", [])):
+		expected_items.append(str(mid))
+	expected_items.sort()
+
+	_SessionSuccession.settle_continue_heir_estate(s, dead_id, heir_id, [])
+	s.db.sync_purse(heir_id)
+	var heir_lt_after: int = int(s.db.peek_record("people", heir_id).get("linh_thach", -1))
+	assert_eq(heir_lt_after, heir_lt_before + expected_inherited, "heir purse rises by EXACT preview.purse_inherited")
+	assert_eq(s.player.linh_thach, 0, "predecessor purse fully settled (tax + remainder)")
+
+	var actual_items: Array = s.db.items_of(heir_id).map(func(it): return str(it.id))
+	actual_items.sort()
+	assert_eq(actual_items, expected_items, "heir items EXACTLY equal starter + previewed heirlooms + previewed misc")
+	assert_false(actual_items.has(bound_id), "bound artifact excluded from heir items")
+	assert_true(s.db.items_of(dead_id).is_empty(), "zero items remain owned by dead predecessor")
+	assert_near(float(ledger.season_check().gap), 0.0, 1e-6, "MoneyLedger conservation gap == 0 after heir estate settlement")
+
+	# 2. Dead-heir fallback: kill designated heir before settle_continue_heir_estate -> clean fallback, 0 leak, 0 orphans.
+	var s_fb: GameSession = _make_minimal_continue_econ_session(8421)
+	var dead_fb: String = s_fb.player.id
+	s_fb.player.linh_thach = 2400
+
+	var heir_fb_c: Character = TestFixtures.character({"moc": 60}, 50, 1, 0)
+	heir_fb_c.name = "Hậu Duệ Tử Nạn"
+	heir_fb_c.is_player = false
+	heir_fb_c.location_id = "l_mkt"
+	heir_fb_c.home_id = "l_mkt"
+	heir_fb_c.linh_thach = 100
+	var heir_fb_id: String = s_fb.db.add("people", heir_fb_c.to_dict())
+	Ties.set_master(s_fb.gd, s_fb.db, heir_fb_id, dead_fb, s_fb.season_index())
+
+	var r_fb: RandomNumberGenerator = rng(8421)
+	var tracked_ids: Array = []
+	for i in range(2):
+		var a_fb: Dictionary = s_fb.items.artifact(r_fb, 1, 2, "kim", "phi_kiem", "Di Vật %d" % i)
+		a_fb["owner_id"] = dead_fb
+		tracked_ids.append(s_fb.db.add("items", a_fb))
+	var h_fb: Dictionary = s_fb.items.herb("thanh_thao", 20.0)
+	h_fb["owner_id"] = dead_fb
+	tracked_ids.append(s_fb.db.add("items", h_fb))
+	s_fb.sync_player()
+
+	s_fb._end_life("Tọa hóa", "", "old_age")
+	assert_true(s_fb._last_death_estate_held, "precondition: Continue estate held before settlement")
+
+	# Kill the designated heir before settle_continue_heir_estate runs!
+	var h_fb_rec: Dictionary = s_fb.db.get_record("people", heir_fb_id)
+	h_fb_rec["alive"] = false
+	s_fb.db.put("people", h_fb_rec)
+	s_fb.db.mark_dead(heir_fb_id)
+
+	var ledger_fb := MoneyLedger.new(s_fb.db, s_fb.player)
+	ledger_fb.open_season()
+	var stash_before: float = ledger_fb.balance("stash:s_mkt")
+
+	_SessionSuccession.settle_continue_heir_estate(s_fb, dead_fb, heir_fb_id, [])
+
+	assert_false(s_fb._last_death_estate_held, "dead-heir fallback cleared _last_death_estate_held")
+	assert_eq(s_fb.player.linh_thach, 0, "dead-heir fallback drained predecessor purse cleanly")
+	assert_eq(int(s_fb.db.peek_record("people", heir_fb_id).get("linh_thach", -1)), 100, "dead heir purse untouched")
+	assert_true(ledger_fb.balance("stash:s_mkt") > stash_before, "heirless non-burned purse share routed into market stash")
+	assert_near(float(ledger_fb.season_check().gap), 0.0, 1e-6, "MoneyLedger conservation gap == 0 on dead-heir fallback (zero money leak)")
+	assert_true(s_fb.db.items_of(dead_fb).is_empty(), "dead predecessor owns 0 remaining items")
+	assert_true(s_fb.db.items_of(heir_fb_id).is_empty(), "dead heir owns 0 inherited items")
+	for tid in tracked_ids:
+		var it_after: Dictionary = s_fb.db.peek_record("items", str(tid))
+		if not it_after.is_empty():
+			var own_after: String = str(it_after.get("owner_id", ""))
+			assert_true(own_after != "" and own_after != dead_fb and own_after != heir_fb_id, "item %s cleanly settled with non-orphaned owner '%s'" % [str(tid), own_after])

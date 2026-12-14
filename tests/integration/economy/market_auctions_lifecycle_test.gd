@@ -29,6 +29,7 @@ const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.g
 const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
+const _MarketAuctionsBidding := preload("res://src/gameplay/economy/market_auctions_bidding.gd")
 
 const _BASE_SPEC: Dictionary = {
 	"mode": "roll",
@@ -988,7 +989,21 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 	var lt_before_resolve: int = sess.player.linh_thach
 	sess._pass_season("")
 	assert_eq(str(auc_at_t.status), "settled", "End-of-T auto-resolve settled open auction")
-	_assert_gt(sess.player.linh_thach, lt_before_resolve, "Absent player's live player.linh_thach credited directly on sold lot")
+	var resolved_at_t: Array = Array(auc_at_t.get("resolved_lots", []))
+	assert_eq(resolved_at_t.size(), 2, "End-of-T auto-resolve recorded 2 settled lots")
+	var sold_lot_res: Dictionary = resolved_at_t[0] as Dictionary
+	var unsold_lot_res: Dictionary = resolved_at_t[1] as Dictionary
+	assert_eq(str(sold_lot_res.status), "sold", "Sold lot resolved with status == 'sold'")
+	assert_eq(str(unsold_lot_res.status), "unsold", "High-reserve lot resolved with status == 'unsold'")
+	assert_eq(int(sold_lot_res.seller_net), int(sold_lot_res.hammer) - int(sold_lot_res.fee_eff), "Sold lot seller_net == hammer - fee_eff")
+	assert_true(int(sold_lot_res.seller_net) > 0, "Sold lot seller_net > 0")
+	assert_eq(int(unsold_lot_res.fee_eff), int(r_c2.listing_fee), "Unsold lot charged exact listing_fee")
+	assert_eq(
+		sess.player.linh_thach,
+		lt_before_resolve + int(r_c1.listing_fee) + int(sold_lot_res.seller_net),
+		"Absent player's live player.linh_thach credited exact restored deposit + seller_net"
+	)
+	_assert_near(float(MoneyLedger.new(db, sess.player).season_check().gap), 0.0, 1e-6, "MoneyLedger conservation gap == 0 after end-of-T auto-resolve")
 	assert_eq(str(db.get_record("items", it_unsold_id).get("owner_id", "")), _MarketAuctions.claim_owner(gs_id, sess.player.id), "Unsold absent lot routed to Place Claim Box")
 
 	# 5) Verify Claim Box does NOT decay under ItemRarity.decay_lost AND collects even when market is Embargoed!
@@ -1065,24 +1080,29 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 	_assert_ne(str(db.get_record("items", n_cb_id).get("owner_id", "")), _MarketAuctions.claim_owner(gs_id, "p_dying_npc"), "NPC Claim Box item handed to items_on_death")
 
 	# 7) Fallen (Closed) holding sect cancels auction & refunds player
+	MoneyLedger.new(db, sess.player).open_season()
 	var fall_a: String = db.add(_MarketAuctions.TABLE, {
 		"place_id": gs_id, "place_name": str(gs_place.name), "status": "announced",
 		"fire_season": sess.season_index() + 3, "lots": [],
 	})
 	var fall_it: Dictionary = _make_t2_g4_unique_phi_kiem(gd, db, sess.player.id)
+	var expected_fall_fee: int = _MarketAuctions.listing_fee_of(gd, _MarketAppraisal.v_appraised(gd, fall_it))
 	var lt_pre_fall: int = sess.player.linh_thach
 	var r_fc: Dictionary = sess.consign_auction_item(fall_a, str(fall_it.id), 4000)
 	assert_true(bool(r_fc.ok), "Consigned to auction before sect fell")
-	_assert_lt(sess.player.linh_thach, lt_pre_fall, "Deposit deducted")
+	assert_eq(int(r_fc.listing_fee), expected_fall_fee, "Consign returned exact listing_fee")
+	assert_eq(sess.player.linh_thach, lt_pre_fall - expected_fall_fee, "Exact listing_fee deposit deducted")
 	var hold_sid: String = str(gs_place.get("holder", gs_msect))
 	var prev_st: String = str(db.get_record("sects", hold_sid).get("status", "active"))
 	db.get_record("sects", hold_sid)["status"] = "fallen"
 	_MarketAuctions.cancel_auction(db, fall_a, sess.player, "sect_fallen")
 	assert_eq(str(db.get_record(_MarketAuctions.TABLE, fall_a).get("status", "")), "cancelled", "Fallen sect auction cancelled")
 	assert_eq(sess.player.linh_thach, lt_pre_fall, "Fallen sect refund credited live player.linh_thach")
+	_assert_near(float(MoneyLedger.new(db, sess.player).season_check().gap), 0.0, 1e-6, "MoneyLedger conservation gap == 0 after fallen-sect consign + cancel")
 	db.get_record("sects", hold_sid)["status"] = prev_st
 
 	# 4b) Verify 0-season auction_enter + auction_leave clears remaining lots immediately via MoneyLedger.new(db, player)
+	MoneyLedger.new(db, sess.player).open_season()
 	var leave_a: String = db.add(_MarketAuctions.TABLE, {
 		"place_id": gs_id, "place_name": str(gs_place.name), "place_kind": "great_seat", "is_great_seat": true,
 		"region_id": gs_reg, "market_sect_id": gs_msect, "holder_sect_id": str(gs_place.get("holder", gs_msect)),
@@ -1103,7 +1123,18 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 	assert_true(bool(lv_res.ok), "auction_leave succeeded in 0 seasons")
 	assert_eq(sess.season_index(), s_before_enter, "auction_leave takes 0 seasons")
 	assert_eq(str(db.get_record(_MarketAuctions.TABLE, leave_a).get("status", "")), "settled", "auction_leave cleared remaining lots immediately")
-	_assert_gt(float(sess.player.linh_thach), float(lt_before_leave), "auction_leave credited live player.linh_thach via MoneyLedger.new(db, player)")
+	var lv_settled: Array = Array(lv_res.get("settled_lots", []))
+	assert_eq(lv_settled.size(), 1, "auction_leave returned 1 settled lot")
+	var lv_lot: Dictionary = lv_settled[0] as Dictionary
+	assert_eq(str(lv_lot.status), "sold", "auction_leave sold consigned lot")
+	assert_eq(int(lv_lot.seller_net), int(lv_lot.hammer) - int(lv_lot.fee_eff), "auction_leave seller_net == hammer - fee_eff")
+	assert_true(int(lv_lot.seller_net) > 0, "auction_leave seller_net > 0")
+	assert_eq(
+		sess.player.linh_thach,
+		lt_before_leave + 139 + int(lv_lot.seller_net),
+		"auction_leave credited exact restored deposit (139) + seller_net via MoneyLedger.new(db, player)"
+	)
+	_assert_near(float(MoneyLedger.new(db, sess.player).season_check().gap), 0.0, 1e-6, "MoneyLedger conservation gap == 0 after auction_leave")
 
 	# 8) WorldTicker & S7/S10 timing check (1 warmup + 4 timed seasons; under GdUnit -d debugger,
 	# S7_money including MarketAuctions.tick_world_season stays <= 15 ms and S10 stays <= 10 ms)
@@ -1211,3 +1242,130 @@ func test_house_category_weights_drive_deterministic_draws_and_uniform_fallback(
 			var c_val: int = int(leg_counts.get(cat, 0))
 			_assert_gt(float(c_val), 85.0, "Legacy (%s) uniform count for '%s' >= 85" % [mode, cat])
 			_assert_lt(float(c_val), 165.0, "Legacy (%s) uniform count for '%s' <= 165" % [mode, cat])
+
+
+# ==================================================================================
+# MarketAuctionsBidding T-2 Mirror Wave: plan_batch_mirrors -> run -> apply_batch_mirrors
+# ==================================================================================
+
+func test_plan_and_apply_batch_mirrors_alternating_sides_cache_skip_direct_parity_and_status_filter() -> void:
+	var gd: GameData = _make_gd(true)
+	var env: Dictionary = _make_minimal_market_world(gd, "s_hold", "s_hold", true)
+	var db: WorldDB = env.db
+	var n_mirror: int = maxi(1, int(_MarketAppraisal.config(gd).get("N_mirror", 6)))
+
+	# Two eligible Core Formation sword finalists with weak starter weapons.
+	for i in range(2):
+		var nid: String = "p_fin_%d" % i
+		var npc: Dictionary = _make_sword_npc(gd, db, nid, "l_gs", 2, 35000.0, "s_hold", "truong_lao", false)
+		var wk: Dictionary = ItemFactory.new(gd).artifact(rng(5500 + i), 0, 0, "kim", "phi_kiem")
+		wk["owner_id"] = nid
+		var wk_id: String = db.add("items", wk)
+		npc["equipped"] = [wk_id]
+		npc["equip_slots"] = {wk_id: "weapon"}
+
+	var make_auc := func(status_s: String, fire_s: int) -> Dictionary:
+		var aid: String = db.add(_MarketAuctions.TABLE, {
+			"place_id": "l_gs",
+			"place_name": "Great Seat",
+			"place_kind": "great_seat",
+			"is_great_seat": true,
+			"region_id": "r1",
+			"market_sect_id": "s_hold",
+			"holder_sect_id": "s_hold",
+			"status": status_s,
+			"announce_season": fire_s - 4,
+			"fire_season": fire_s,
+			"lots": [],
+			"eval_cache": {},
+			"resolved_lots": [],
+			"live_state": {},
+		})
+		var arec: Dictionary = db.get_record(_MarketAuctions.TABLE, aid)
+		var sw: Dictionary = _make_t2_g4_unique_phi_kiem(gd, db, _MarketAuctions.auction_owner(aid))
+		var va: int = _MarketAppraisal.v_appraised(gd, sw)
+		arec["lots"] = [{
+			"lot_id": "lot_%s" % aid,
+			"item_id": str(sw.id),
+			"consignor_id": "",
+			"consignor_sect_id": "",
+			"source": "house",
+			"v_appraised": va,
+			"reserve": _MarketAuctions.house_reserve_of(gd, va),
+			"listing_fee": 0,
+			"reserved_listing_fee": 0,
+			"status": "pending",
+		}]
+		return {"id": aid, "rec": arec, "item_id": str(sw.id)}
+
+	var auc_live: Dictionary = make_auc.call("announced", 104)
+	var auc_cancel_pre: Dictionary = make_auc.call("cancelled", 104)
+	var auc_settled_pre: Dictionary = make_auc.call("settled", 104)
+	var auc_cancel_post: Dictionary = make_auc.call("announced", 104)
+
+	# Pre-seed eval_cache for p_fin_0 on auc_live -> plan_batch_mirrors MUST skip it!
+	var cached_key: String = "p_fin_0|%s" % str(auc_live.item_id)
+	var sentinel_eval := {"g_eval": 0.42, "wins_b": 4, "wins_a": 2, "draws": 0, "mean_hp_margin": 0.1, "n_mirror": n_mirror}
+	(auc_live.rec as Dictionary)["eval_cache"][cached_key] = sentinel_eval.duplicate(true)
+
+	var rs := RatingService.new(gd, db)
+	var batch := SeasonBatch.new(rs)
+	batch.game_seed = 424299
+	batch.season = 102   # T-2 for fire_season == 104
+	batch.pool = null
+
+	var added: int = _MarketAuctionsBidding.plan_batch_mirrors(gd, db, batch)
+	# Expected enqueued: auc_live x [p_fin_1] (1) + auc_cancel_post x [p_fin_0, p_fin_1] (2) = 3 finalist-lots x N_mirror!
+	assert_eq(added, 3 * n_mirror, "plan_batch_mirrors enqueued exact N_mirror duels per uncached finalist on announced T-2 auctions")
+	assert_eq(batch.mirrors.size(), 3 * n_mirror, "batch.mirrors size matches added count")
+
+	# Verify alternating swap_sides, cache-skip, and cancelled/settled exclusion.
+	var by_group: Dictionary = {}
+	for m in batch.mirrors:
+		_assert_ne(m.auction_id, str(auc_cancel_pre.id), "cancelled auction ignored at plan time")
+		_assert_ne(m.auction_id, str(auc_settled_pre.id), "settled/closed auction ignored at plan time")
+		assert_false(m.auction_id == str(auc_live.id) and m.npc_id == "p_fin_0", "already-cached eval_cache key skipped")
+		assert_eq(m.swap_sides, (m.duel_idx % 2 == 1), "mirror duel_idx %d uses alternating swap_sides" % m.duel_idx)
+		var gk: String = "%s|%s|%s" % [m.auction_id, m.npc_id, m.item_id]
+		if not by_group.has(gk):
+			by_group[gk] = []
+		(by_group[gk] as Array).append(m)
+	assert_eq(by_group.size(), 3, "exactly 3 finalist-lot groups enqueued")
+	for gk in by_group.keys():
+		var grp: Array = by_group[gk] as Array
+		assert_eq(grp.size(), n_mirror, "group %s has N_mirror=%d duels" % [str(gk), n_mirror])
+
+	# Run mirrors synchronously (single/threaded without worker pool).
+	batch.run(true)
+	assert_eq(batch.mirror_fights, 3 * n_mirror, "batch.run(true) executed all planned mirror duels")
+
+	# Cancel auc_cancel_post BEFORE apply_batch_mirrors -> apply MUST ignore cancelled/closed auctions!
+	(auc_cancel_post.rec as Dictionary)["status"] = "cancelled"
+	var written: int = _MarketAuctionsBidding.apply_batch_mirrors(db, batch)
+	assert_eq(written, 1, "apply_batch_mirrors wrote only live announced auction (ignored cancelled auc_cancel_post)")
+	assert_true(Dictionary((auc_cancel_post.rec as Dictionary).get("eval_cache", {})).is_empty(), "cancelled auction eval_cache remains untouched")
+	assert_eq(
+		Dictionary((auc_live.rec as Dictionary)["eval_cache"][cached_key]),
+		sentinel_eval,
+		"pre-cached eval_cache sentinel preserved intact"
+	)
+
+	# Verify auc_live.eval_cache["p_fin_1|item_id"] matches direct run_mirror_duel + aggregate_mirror_results bit-identically!
+	var live_key: String = "p_fin_1|%s" % str(auc_live.item_id)
+	assert_true(Dictionary((auc_live.rec as Dictionary)["eval_cache"]).has(live_key), "apply_batch_mirrors populated eval_cache for p_fin_1")
+	var batch_agg: Dictionary = Dictionary((auc_live.rec as Dictionary)["eval_cache"][live_key])
+	var k_const: CombatConstants = CombatConstants.from_game_data(gd)
+	var live_grp: Array = by_group["%s|%s" % [str(auc_live.id), live_key]] as Array
+	live_grp.sort_custom(func(a, b) -> bool: return int(a.duel_idx) < int(b.duel_idx))
+	var direct_duels: Array = []
+	for m in live_grp:
+		direct_duels.append(
+			_MarketAuctionsBidding.run_mirror_duel(batch.profiles[m.id_a], batch.profiles[m.id_b], k_const, m.seed, m.swap_sides)
+		)
+	var direct_agg: Dictionary = _MarketAuctionsBidding.aggregate_mirror_results(direct_duels)
+	_assert_near(float(batch_agg.g_eval), float(direct_agg.g_eval), 1e-9, "eval_cache.g_eval matches direct run_mirror_duel + aggregate_mirror_results")
+	assert_eq(int(batch_agg.wins_b), int(direct_agg.wins_b), "wins_b parity")
+	assert_eq(int(batch_agg.wins_a), int(direct_agg.wins_a), "wins_a parity")
+	assert_eq(int(batch_agg.draws), int(direct_agg.draws), "draws parity")
+	_assert_near(float(batch_agg.mean_hp_margin), float(direct_agg.mean_hp_margin), 1e-9, "mean_hp_margin parity")
+	assert_eq(int(batch_agg.n_mirror), n_mirror, "n_mirror parity")

@@ -6864,10 +6864,11 @@ func _window_for_key(key: Key) -> String:
 
 
 ## Opens window [param kind] (scrolled to [param section]) in the host; [param opener] gets focus back on close.
-func _open_window(kind: String, subject: String = "", section: String = "", opener: Control = null) -> void:
+## Returns true when [member _win] opened [param kind], false when blocked by a busy job, opener guard, or reader failure.
+func _open_window(kind: String, subject: String = "", section: String = "", opener: Control = null) -> bool:
 	var sessionless_ok: bool = session == null and kind in ["codex", "wiki"]
 	if (_job_busy() if sessionless_ok else _busy()) or (_full.visible and opener is ResourceBox):
-		return
+		return false
 	_close_context_menu()
 	for qk in [
 		"inventory", "relationships", "rankings", "codex", "quests", "news", "beasts", "market", "barter", "economy"
@@ -6876,7 +6877,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 		if qnw != null and "cfg" in qnw:
 			qnw.set("cfg", _wcfg)
 	var rk: RankingsWindow = _win.window("rankings") as RankingsWindow
-	if rk != null:
+	if rk != null and gd != null:
 		rk.realm_names = gd.realms().map(func(r): return str(r.get("name", "")))
 	_sync_compact_windows(false)
 	var w: CharacterWindow = _win.window("character") as CharacterWindow
@@ -6888,10 +6889,12 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 		_close_full()
 	if kind == "market":
 		_mark_first_step_done("market")
-	_win.open(kind, subject, section, opener)
+	if not _win.open(kind, subject, section, opener):
+		return false
 	_update_hint_banner_visibility()
 	_refresh_onboarding_hint()
 	_sync_music_context()
+	return true
 
 
 ## Syncs compact mode (< compact_width, e.g. 1280x720) to all Z6 windows (including ProvinceWindow) and PlacesPanel;
@@ -9122,8 +9125,25 @@ func _on_save_requested(name: String, slot: String) -> void:
 	_dispatch_save_job(name, slot, false)
 
 
+## Pure decision helper for Save & Quit / Autosave & Quit completion:
+## fails closed so quitting proceeds ONLY when quit was armed and the primary save succeeded (`ok == true` and `err == OK`).
+static func _should_quit_after_save(res: Dictionary, is_quit_armed: bool) -> bool:
+	if not is_quit_armed:
+		return false
+	var has_ok: bool = res.has("ok")
+	var has_err: bool = res.has("err")
+	if not has_ok and not has_err:
+		return false
+	if has_ok and not bool(res.get("ok", false)):
+		return false
+	if has_err and int(res.get("err", ERR_INVALID_DATA)) != OK:
+		return false
+	return true
+
+
 func _on_save_done(out: Dictionary) -> void:
 	var err: int = int(out.get("err", ERR_INVALID_DATA))
+	var save_ok: bool = _should_quit_after_save(out, true)
 	var meta_err: int = int(out.get("meta_err", OK))
 	var slot: String = str(out.get("slot", _save_target.get("slot", "save")))
 	var display_name: String = str(out.get("name", _save_target.get("name", slot)))
@@ -9134,32 +9154,51 @@ func _on_save_done(out: Dictionary) -> void:
 		if (out.has("rows") and out.get("rows") is Array)
 		else _save_rows()
 	)
+	var err_code: int = err if err != OK else ERR_INVALID_DATA
 	var msg: String = (
 		_t(
 			"ui.map.saved_as_file_json_but_save_details_could_no" if meta_err != OK else "ui.map.saved_as_file_json",
 			{"p0": display_name, "p1": slot}
 		)
-		if err == OK
-		else _t("ui.map.the_save_failed_error_is_the_disk_full", {"p0": err})
+		if save_ok
+		else (
+			_t("ui.map.autosave_failed_error", {"p0": err_code})
+			if is_autosave
+			else _t("ui.map.the_save_failed_error_is_the_disk_full", {"p0": err_code})
+		)
 	)
-	_audio.play_ui("save_ok" if err == OK else "refusal")
+	_audio.play_ui("save_ok" if save_ok else "refusal")
 	_save_target = {}
 	if is_quicksave and not _menu.visible:
-		if err == OK:
+		_menu.set_busy(false, "" if (save_ok and meta_err == OK) else msg)
+		if save_ok and meta_err == OK:
 			_toast_or_note(_t("ui.map.quicksave_ok", {"p0": display_name}))
 		else:
 			_toast_or_note(msg)
+			if _toast_stack != null:
+				_toast_stack.push_toast({"text": msg, "kind": "warning"})
 	elif is_autosave and not _menu.visible:
-		if err != OK:
-			_toast_or_note(_t("ui.map.autosave_failed_error", {"p0": err}))
+		_menu.set_busy(false, "" if (save_ok and meta_err == OK) else msg)
+		if not save_ok or meta_err != OK:
+			_toast_or_note(msg)
+			if _toast_stack != null:
+				_toast_stack.push_toast({"text": msg, "kind": "warning"})
 	else:
 		_menu.set_busy(false, msg)
+		if not save_ok and not _menu.visible:
+			_toast_or_note(msg)
+			if _toast_stack != null:
+				_toast_stack.push_toast({"text": msg, "kind": "warning"})
 	if _quit_after_save:
-		var qm: String = _quit_mode
+		var was_quit_armed: bool = _quit_after_save
 		_quit_after_save = false
 		_quit_mode = ""
-		if qm == "autosave_and_quit" or err == OK:
-			get_tree().quit()
+		if _should_quit_after_save(out, was_quit_armed):
+			var tree: SceneTree = get_tree()
+			if tree != null:
+				tree.quit()
+		else:
+			_quitting_in_progress = false
 
 
 func _shutdown_session_async(old: GameSession) -> void:
@@ -9547,14 +9586,20 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 func _on_load_done(out: Dictionary) -> void:
 	if not bool(out.get("ok", false)) or out.get("session") == null:
 		var err_key: String = str(out.get("error_key", ""))
-		_menu.set_busy(
-			false,
-			(
-				_t(err_key)
-				if err_key != ""
-				else " ".join(Array(out.get("lines", [_t("ui.map.the_save_could_not_be_loaded")])))
-			)
+		var raw_lines: Array = Array(out.get("lines", [])) if out.get("lines") is Array else []
+		var joined: String = " ".join(raw_lines).strip_edges()
+		var err_msg: String = (
+			_t(err_key)
+			if err_key != ""
+			else (joined if joined != "" else _t("ui.map.the_save_could_not_be_loaded"))
 		)
+		_menu.set_busy(false, err_msg)
+		if not _menu.visible:
+			_toast_or_note(err_msg)
+			if _toast_stack != null:
+				_toast_stack.push_toast({"text": err_msg, "kind": "warning"})
+		else:
+			_audio.play_ui("refusal")
 		return
 	_swap_session(out, true)
 	consume_newly_earned_achievements(out)
@@ -9944,6 +9989,30 @@ static func route_full_screen_key(
 	return ""
 
 
+## Routes F1/F5/F9 shortcuts while FullScreenHost is visible (FP-18 / FP-34).
+## Returns "wiki", "quicksave", "quickload", "blocked_locked" (locked full screens consume F1/F5/F9 without firing),
+## or "" when modifiers, focused text inputs, or other keys should ignore the shortcut.
+static func route_full_screen_shortcut(
+	ke: InputEventKey,
+	owner_ctl: Control,
+	in_locked_full: bool
+) -> String:
+	if ke == null or ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed:
+		return ""
+	if InputGuards.is_control_text_input(owner_ctl):
+		return ""
+	var fk: Key = ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
+	if fk != KEY_F1 and fk != KEY_F5 and fk != KEY_F9:
+		return ""
+	if in_locked_full:
+		return "blocked_locked"
+	if fk == KEY_F1:
+		return "wiki"
+	if fk == KEY_F5:
+		return "quicksave"
+	return "quickload"
+
+
 func _is_map_clear_for_hotkeys() -> bool:
 	return not (
 		(_debug_console != null and _debug_console.is_open())
@@ -10021,20 +10090,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				return
 		# FP-18 / FP-34: allow F1 Wiki and F5/F9 Quicksave/Quickload inside safe _full views;
 		# block inside locked full screens (Auction, Tribulation, Succession; F9 also respects Ironman guard).
-		var in_locked_full: bool = _is_in_locked_full_screen()
-		if key == KEY_F1 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
-			if not in_locked_full:
-				_handle_f1_wiki()
-			get_viewport().set_input_as_handled()
-			return
-		if key == KEY_F5 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
-			if not in_locked_full:
-				_try_quicksave(true)
-			get_viewport().set_input_as_handled()
-			return
-		if key == KEY_F9 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
-			if not in_locked_full:
-				_try_quickload(true)
+		var full_fn_action: String = route_full_screen_shortcut(ke, owner_full, _is_in_locked_full_screen())
+		if full_fn_action != "":
+			match full_fn_action:
+				"wiki":
+					_handle_f1_wiki()
+				"quicksave":
+					_try_quicksave(true)
+				"quickload":
+					_try_quickload(true)
 			get_viewport().set_input_as_handled()
 			return
 		match route_full_screen_key(
@@ -10068,9 +10132,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_open_menu("save" if key == KEY_S else "load", _menu_button)
 		get_viewport().set_input_as_handled()
 		return
-	if key == KEY_F1:
-		_handle_f1_wiki()
-		get_viewport().set_input_as_handled()
+	if key == KEY_F1 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+		if not InputGuards.is_text_input_active(get_viewport()):
+			_handle_f1_wiki()
+			get_viewport().set_input_as_handled()
 		return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner()
 	if (
@@ -10391,15 +10456,22 @@ func _handle_f1_wiki() -> void:
 
 
 ## Opens the wiki (design/ux/wiki.md) at [param key] ("" the index; a bare term id from a tooltip is a term entry).
-## The tooltip chain closes first; an open wiki takes the entry as a new history step.
-## FP-18: when opened from inside a `_full` workshop, suspends `_full` in place without closing it so workshop state
-## (DaoDo plan, Refining materials, Abode scroll/tab, Talisman selections) restores cleanly when Wiki closes.
-func _open_wiki(key: String) -> void:
-	_tips.close_all()
-	if _full != null and _full.visible and not _full.is_exiting():
+## The tooltip chain closes first once Wiki opens; an open wiki takes the entry as a new history step.
+## FP-18: when opened from inside a `_full` workshop, suspends `_full` in place ONLY after Wiki actually opens so a
+## blocked job or failed reader can never strand an invisible full-screen workshop.
+func _open_wiki(key: String) -> bool:
+	var should_suspend_full: bool = _full != null and _full.visible and not _full.is_exiting()
+	if not _open_window("wiki", key, "", _end_turn):
+		return false
+	if _tips != null:
+		_tips.close_all()
+	if should_suspend_full and _full != null and _full.visible and not _full.is_exiting():
 		_wiki_suspended_full = true
 		_full.visible = false
-	_open_window("wiki", key, "", _end_turn)
+		_update_hint_banner_visibility()
+		_refresh_onboarding_hint()
+		_sync_music_context()
+	return true
 
 
 ## The player's place id (GameQuery; the screen reads no session member itself, ADR-0006 decision 4).

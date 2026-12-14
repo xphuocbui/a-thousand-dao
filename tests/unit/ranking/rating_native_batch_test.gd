@@ -18,6 +18,7 @@ const EXPECTED_DIR := "res://tests/parity/expected/"
 
 func after_test() -> void:
 	FightBackend.reset_for_tests()
+	super()
 
 
 func _rs() -> RatingService:
@@ -500,3 +501,145 @@ func test_empty_single_preseeded_counts_cancellation_and_invalid_handles() -> vo
 	var bad_mirrors: Dictionary = core.call(&"run_mirrors_batch", null, [], PackedInt32Array([0]),
 			PackedInt32Array([0]), PackedInt64Array([1]), PackedByteArray([0]), 2, null)
 	assert_true(bad_mirrors.is_empty(), "run_mirrors_batch(null k) returns empty")
+
+
+# ==============================================================================
+# 7. Adversarial bounds & invalid knobs safety (FightCore C++ contract)
+# ==============================================================================
+
+func test_fight_core_adversarial_bounds_and_invalid_knobs_fail_safely() -> void:
+	var rs := _rs()
+	var core: Object = FightBackend.get_core()
+	assert_true(core != null, "FightCore loaded")
+	var nk: RefCounted = NativeFightPack.pack_constants_cached(core, rs._k)
+	assert_true(nk != null, "constants packed")
+
+	var p0_pack: Dictionary = NativeFightPack.pack_profile_cached(core, nk, rs._k, rs.ladder.rung_profile(0, 0))
+	assert_true(bool(p0_pack.get("ok", false)), "base profile packed")
+	var p0: RefCounted = p0_pack["handle"]
+	var bad_prof: RefCounted = core.call(&"scale_profile_rung", null, 1.0)
+	assert_true(str(bad_prof.call(&"get_error")) != "", "broken profile handle has non-empty error")
+
+	# Compact valid 1-realm ladder (k_min = -2, k_max = 2, rung_div = 1) for panel probes.
+	var lad_row := PackedFloat64Array([900.0, 950.0, 1000.0, 1050.0, 1100.0])
+	var lad: RefCounted = core.call(&"pack_ladder", nk, [p0], [lad_row], 2, 1, -2)
+	assert_eq(str(lad.call(&"get_error")), "", "compact valid ladder packs cleanly")
+	assert_eq(int(lad.call(&"get_realm_count")), 1, "compact ladder realm_count == 1")
+	assert_eq(int(lad.call(&"get_k_min")), -2, "compact ladder k_min == -2")
+	assert_eq(int(lad.call(&"get_k_max")), 2, "compact ladder k_max == 2")
+
+	# --- 7a. scale_profile_rung with g = 0.0 / -1.0 / NAN / INF / -INF and broken profile ---
+	for bad_g in [0.0, -1.0, NAN, INF, -INF]:
+		var scaled: RefCounted = core.call(&"scale_profile_rung", p0, bad_g)
+		assert_true(scaled != null, "scale_profile_rung(g=%s) returns handle" % str(bad_g))
+		assert_true(str(scaled.call(&"get_error")) != "",
+				"scale_profile_rung(g=%s) reports error" % str(bad_g))
+	var scaled_broken: RefCounted = core.call(&"scale_profile_rung", bad_prof, 1.5)
+	assert_true(str(scaled_broken.call(&"get_error")) != "",
+			"scale_profile_rung(broken profile) reports error")
+
+	# --- 7b. pack_ladder with k_min > k_max, rung_div <= 0, and malformed arrays ---
+	var lad_k_inv: RefCounted = core.call(&"pack_ladder", nk, [p0], [PackedFloat64Array([1000.0])], 1, 1, 5)
+	assert_true(str(lad_k_inv.call(&"get_error")) != "", "pack_ladder(k_min=5 > k_max=1) reports error")
+
+	var lad_neg_kmax: RefCounted = core.call(&"pack_ladder", nk, [p0], [PackedFloat64Array([1000.0])], -2, 1)
+	assert_true(str(lad_neg_kmax.call(&"get_error")) != "",
+			"pack_ladder(default k_min=-k_max > k_max) reports error")
+
+	for bad_div in [0, 0.0, -2]:
+		var lad_div: RefCounted = core.call(&"pack_ladder", nk, [p0], [PackedFloat64Array([1000.0])], 0, bad_div, 0)
+		assert_true(str(lad_div.call(&"get_error")) != "",
+				"pack_ladder(rung_div=%s) reports error" % str(bad_div))
+
+	var lad_row_len: RefCounted = core.call(&"pack_ladder", nk, [p0], [PackedFloat64Array([950.0, 1000.0])], 2, 1, -2)
+	assert_true(str(lad_row_len.call(&"get_error")) != "", "pack_ladder(row size mismatch) reports error")
+
+	var lad_bad_row: RefCounted = core.call(&"pack_ladder", nk, [p0], ["not_an_array"], 0, 1, 0)
+	assert_true(str(lad_bad_row.call(&"get_error")) != "", "pack_ladder(non-array ladder row) reports error")
+
+	var lad_bad_prof: RefCounted = core.call(&"pack_ladder", nk, [bad_prof], [PackedFloat64Array([1000.0])], 0, 1, 0)
+	assert_true(str(lad_bad_prof.call(&"get_error")) != "", "pack_ladder(broken typical profile) reports error")
+
+	var lad_mismatch: RefCounted = core.call(&"pack_ladder", nk, [p0], [lad_row, lad_row], 2, 1, -2)
+	assert_true(str(lad_mismatch.call(&"get_error")) != "", "pack_ladder(realm count mismatch) reports error")
+
+	# --- 7c. run_pairs_batch negative & >= n_prof indices and invalid profile entries ---
+	var one_seed := PackedInt64Array([101])
+	var one_flag := PackedByteArray([1])
+	var oob_pairs: Array = [
+		[[p0], PackedInt32Array([-1]), PackedInt32Array([0]), "a_idx=-1"],
+		[[p0], PackedInt32Array([0]), PackedInt32Array([-1]), "b_idx=-1"],
+		[[p0], PackedInt32Array([1]), PackedInt32Array([0]), "a_idx==n_prof"],
+		[[p0], PackedInt32Array([0]), PackedInt32Array([99]), "b_idx>=n_prof"],
+		[[], PackedInt32Array([0]), PackedInt32Array([0]), "empty profiles with idx=0"],
+		[[bad_prof], PackedInt32Array([0]), PackedInt32Array([0]), "broken profile entry"],
+		[["not_a_profile"], PackedInt32Array([0]), PackedInt32Array([0]), "non-object profile entry"],
+	]
+	for spec in oob_pairs:
+		var got_p: PackedFloat64Array = core.call(
+				&"run_pairs_batch", nk, spec[0], spec[1], spec[2], one_seed, one_flag, 2, null)
+		assert_eq(got_p.size(), 0, "run_pairs_batch(%s) returns empty" % str(spec[3]))
+
+	# --- 7d. run_mirrors_batch negative & >= n_prof indices, length mismatch, invalid profile ---
+	for spec in oob_pairs:
+		var got_m: Dictionary = core.call(
+				&"run_mirrors_batch", nk, spec[0], spec[1], spec[2], one_seed, one_flag, 2, null)
+		assert_true(got_m.is_empty(), "run_mirrors_batch(%s) returns empty dict" % str(spec[3]))
+
+	var mis_m: Dictionary = core.call(
+			&"run_mirrors_batch", nk, [p0], PackedInt32Array([0, 0]), PackedInt32Array([0]), one_seed, one_flag, 2, null)
+	assert_true(mis_m.is_empty(), "run_mirrors_batch(length mismatch) returns empty dict")
+
+	# --- 7e. run_panels_batch out-of-range realm/start_k, invalid knobs, non-Dict jobs ---
+	var base_knobs: Dictionary = {
+		"warm_step": 1,
+		"cold_step": 1,
+		"probe_fights": 2,
+		"coarse_probe_fights": 2,
+		"coarse_bracket": 1,
+		"prior_games": 1.0,
+	}
+	var valid_job: Dictionary = {
+		"profile": p0,
+		"id": "adv_ok",
+		"realm": 0,
+		"warm": false,
+		"start_k": 0,
+		"coarse": true,
+		"counts": {},
+	}
+	var baseline: Array = core.call(&"run_panels_batch", nk, lad, [valid_job], base_knobs, 11, 1, 1, null)
+	assert_eq(baseline.size(), 1, "baseline valid panel job succeeds")
+	assert_false((baseline[0] as Dictionary).is_empty(), "baseline panel entry populated")
+
+	for bad_realm in [-1, 1, 99]:
+		var j: Dictionary = valid_job.duplicate()
+		j["realm"] = bad_realm
+		var res: Array = core.call(&"run_panels_batch", nk, lad, [j], base_knobs, 11, 1, 1, null)
+		assert_eq(res.size(), 0, "run_panels_batch(realm=%d) returns empty" % bad_realm)
+
+	for bad_k in [-3, -99, 3, 99]:
+		var j: Dictionary = valid_job.duplicate()
+		j["start_k"] = bad_k
+		var res: Array = core.call(&"run_panels_batch", nk, lad, [j], base_knobs, 11, 1, 1, null)
+		assert_eq(res.size(), 0, "run_panels_batch(start_k=%d) returns empty" % bad_k)
+
+	for bad_knob_key in ["warm_step", "cold_step", "probe_fights", "coarse_probe_fights", "coarse_bracket"]:
+		var kb: Dictionary = base_knobs.duplicate()
+		kb[bad_knob_key] = 0
+		var res: Array = core.call(&"run_panels_batch", nk, lad, [valid_job], kb, 11, 1, 1, null)
+		assert_eq(res.size(), 0, "run_panels_batch(%s=0) returns empty" % bad_knob_key)
+		kb[bad_knob_key] = -1
+		var res_neg: Array = core.call(&"run_panels_batch", nk, lad, [valid_job], kb, 11, 1, 1, null)
+		assert_eq(res_neg.size(), 0, "run_panels_batch(%s=-1) returns empty" % bad_knob_key)
+
+	for bad_entry in ["not_a_dict", 42, null, []]:
+		var res: Array = core.call(&"run_panels_batch", nk, lad, [bad_entry], base_knobs, 11, 1, 1, null)
+		assert_eq(res.size(), 0, "run_panels_batch(non-Dict job %s) returns empty" % str(bad_entry))
+
+	var bad_prof_job: Dictionary = valid_job.duplicate()
+	bad_prof_job["profile"] = bad_prof
+	assert_eq((core.call(&"run_panels_batch", nk, lad, [bad_prof_job], base_knobs, 11, 1, 1, null) as Array).size(),
+			0, "run_panels_batch(broken profile in job) returns empty")
+	assert_eq((core.call(&"run_panels_batch", nk, lad_k_inv, [valid_job], base_knobs, 11, 1, 1, null) as Array).size(),
+			0, "run_panels_batch(broken ladder handle) returns empty")

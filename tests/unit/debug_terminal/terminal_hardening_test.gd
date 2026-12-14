@@ -273,6 +273,51 @@ func test_session_shutdown_on_new_load_quit_and_eof() -> void:
 	assert_true(b4._cancelled and p4._cancelled, "EOF exit cancelled active batches")
 
 
+func test_load_failure_retains_prior_session_identity_and_state() -> void:
+	var app := _make_app()
+	var orig := _start_session(app, 205)
+
+	# Mutate live session state so digest reflects non-default state, then craft an invalid saved dict.
+	orig.player.linh_thach += 1234
+	orig.sync_player()
+	var bad_state_dict: Dictionary = orig.to_dict(true)
+	bad_state_dict["playthrough_mode"] = "corrupt_mode_xyz"
+	assert_eq(app.store.write("bad_state_slot", bad_state_dict), OK, "wrote invalid-state save fixture")
+	assert_eq(app.store.write("bad_version_slot", {"version": 999}), OK, "wrote bad-version save fixture")
+
+	# Write unparseable raw JSON directly to disk for the corrupt-JSON case.
+	var corrupt_path: String = app.store.describe_path("corrupt_json_slot")
+	var cf := FileAccess.open(corrupt_path, FileAccess.WRITE)
+	assert_true(cf != null, "created corrupt JSON save fixture")
+	cf.store_string("{not valid json")
+	cf.close()
+
+	# Attach an uncancelled sentinel batch so we also prove failed _load() never shuts down the prior session.
+	var active_batch := SeasonBatch.new(orig.ratings)
+	active_batch.ran = true
+	orig._rating_batch = active_batch
+	var before_digest: String = TestFixtures.state_digest(orig)
+
+	var failure_cases: Array = [
+		["missing_slot", "missing_slot_xyz", "No save"],
+		["corrupt_json", "corrupt_json_slot", "No save"],
+		["bad_version", "bad_version_slot", "not supported"],
+		["invalid_state", "bad_state_slot", "unrecognized playthrough_mode"],
+	]
+	for entry in failure_cases:
+		var lbl: String = str(entry[0])
+		var slot: String = str(entry[1])
+		var expected_msg: String = str(entry[2])
+		app.io.captured.clear()
+		app.execute("load " + slot)
+		var out: String = "\n".join(app.io.captured)
+		assert_true(out.contains(expected_msg), "%s printed expected error '%s': %s" % [lbl, expected_msg, out])
+		assert_true(is_same(app.session, orig), "%s retained prior app.session object identity" % lbl)
+		assert_eq(TestFixtures.state_digest(app.session), before_digest, "%s preserved prior session state_digest" % lbl)
+		assert_true(is_same(orig._rating_batch, active_batch), "%s did not clear prior _rating_batch" % lbl)
+		assert_false(active_batch._cancelled, "%s did not cancel prior _rating_batch" % lbl)
+
+
 # --- 3. Read-only purity: power_lines, rankings, _market, _pick_market (AC-DBG-T03a/b) -----------
 
 func test_readonly_purity_views_and_market() -> void:

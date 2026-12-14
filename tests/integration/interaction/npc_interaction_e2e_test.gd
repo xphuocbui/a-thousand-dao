@@ -526,3 +526,150 @@ func test_save_load_preserves_loans_flags_cooldowns_focus_tax_and_buffs_and_load
 	s.shutdown()
 	s2.shutdown()
 	s3.shutdown()
+
+
+# --- 9. Loan death write-off for open & overdue loans (User Ruling #3) ------------------------------------------------
+
+func _pending_collection_followups(db: WorldDB, loan_id: String = "") -> Array:
+	var rec: Dictionary = db.get_record("world", InteractionService.FOLLOWUPS_REC)
+	if rec.is_empty():
+		return []
+	var out: Array = []
+	for raw_fu in Array(rec.get("items", [])):
+		if not (raw_fu is Dictionary):
+			continue
+		var fu: Dictionary = raw_fu as Dictionary
+		if str(fu.get("template_id", "")) != "loan_collection":
+			continue
+		if loan_id == "" or str(fu.get("loan_id", "")) == loan_id:
+			out.append(fu)
+	return out
+
+
+func test_loan_death_write_off_open_and_overdue_borrower_and_lender_zero_collection() -> void:
+	# (a) Borrower dies while loan is OPEN (pre-due-date seasonal tick AND direct death hook):
+	#     transitions to written_off, zero money moved, zero collection follow-up scheduled/fired.
+	var s_bo := _session(4042)
+	s_bo.player.linh_thach = 500
+	s_bo.sync_player()
+	var lender_a: Dictionary = _spawn_here(s_bo, {"realm_index": 1, "attitude": 80, "met_player": true, "linh_thach": 800})
+	var r_la: Dictionary = s_bo.interact(str(lender_a.id), "help", {"sub": "loan", "amount": 150})
+	assert_true(bool(r_la.ok) and bool(r_la.accepted), "open loan A created")
+	var loan_a_id: String = str(Dictionary(r_la.get("loan", {})).get("id", ""))
+	var ledger_a := MoneyLedger.new(s_bo.db, s_bo.player)
+	ledger_a.open_season()
+	var lender_a_lt0: int = int(lender_a.linh_thach)
+	var player_a_lt0: int = s_bo.player.linh_thach
+	# Mark borrower dead in DB directly without calling on_player_death first -> seasonal tick must write off before due_season!
+	var prec_a: Dictionary = s_bo.db.get_record("people", s_bo.player.id)
+	prec_a["alive"] = false
+	s_bo.db.put("people", prec_a)
+	InteractionService.tick_world_season(s_bo.gd, s_bo.db, s_bo.season_index() + 1, s_bo.year, (s_bo.season + 1) % 4, s_bo.player.id)
+	var loans_a: Array = InteractionService.loans_of(s_bo.db, s_bo.player.id, str(lender_a.id))
+	assert_eq(loans_a.size(), 1, "loan A exists")
+	assert_eq(str(loans_a[0].status), "written_off", "borrower death writes off open loan before due date")
+	assert_eq(str(loans_a[0].get("written_off_reason", "")), "borrower_died", "written_off_reason == borrower_died")
+	assert_eq(int(lender_a.linh_thach), lender_a_lt0, "lender purse untouched on open borrower death")
+	assert_eq(s_bo.player.linh_thach, player_a_lt0, "borrower purse untouched on open borrower death")
+	assert_near(float(ledger_a.season_check().gap), 0.0, 1e-6, "MoneyLedger gap == 0 on open borrower write-off")
+	assert_false(InteractionRules.npc_flags(lender_a).has("owes_loan"), "owes_loan flag cleared on open borrower death")
+	assert_true(_pending_collection_followups(s_bo.db, loan_a_id).is_empty(), "zero loan_collection scheduled for dead borrower")
+	assert_true(InteractionService.pop_due_followup(s_bo.db, s_bo.season_index() + 100).is_empty(), "no follow-up fires")
+	s_bo.shutdown()
+
+	# (b) Lender dies while loan is OPEN (before due date via tick_world_season AND via ticker.old_age_death):
+	var s_lo := _session(4043)
+	s_lo.player.linh_thach = 500
+	s_lo.sync_player()
+	var lender_b1: Dictionary = _spawn_here(s_lo, {"realm_index": 1, "attitude": 80, "met_player": true, "linh_thach": 800})
+	var lender_b2: Dictionary = _spawn_here(s_lo, {"realm_index": 1, "attitude": 80, "met_player": true, "linh_thach": 800})
+	var r_lb1: Dictionary = s_lo.interact(str(lender_b1.id), "help", {"sub": "loan", "amount": 120})
+	var r_lb2: Dictionary = s_lo.interact(str(lender_b2.id), "help", {"sub": "loan", "amount": 140})
+	assert_true(bool(r_lb1.accepted) and bool(r_lb2.accepted), "open loans B1/B2 created")
+	var loan_b1_id: String = str(Dictionary(r_lb1.get("loan", {})).get("id", ""))
+	var loan_b2_id: String = str(Dictionary(r_lb2.get("loan", {})).get("id", ""))
+	var p_b_lt0: int = s_lo.player.linh_thach
+	var lb1_lt0: int = int(lender_b1.linh_thach)
+	# B1: mark lender dead directly and run seasonal tick before due_season.
+	lender_b1["alive"] = false
+	s_lo.db.put("people", lender_b1)
+	InteractionService.tick_world_season(s_lo.gd, s_lo.db, s_lo.season_index() + 1, s_lo.year, (s_lo.season + 1) % 4, s_lo.player.id)
+	var loan_b1: Dictionary = InteractionService.loans_of(s_lo.db, s_lo.player.id, str(lender_b1.id))[0]
+	assert_eq(str(loan_b1.status), "written_off", "lender death writes off open loan before due date on tick")
+	assert_eq(str(loan_b1.get("written_off_reason", "")), "lender_died", "written_off_reason == lender_died (tick)")
+	assert_eq(s_lo.player.linh_thach, p_b_lt0, "player purse untouched when lender B1 dies")
+	assert_eq(int(lender_b1.linh_thach), lb1_lt0, "lender B1 purse untouched on tick write-off")
+	assert_true(_pending_collection_followups(s_lo.db, loan_b1_id).is_empty(), "zero collection scheduled for B1")
+	# B2: kill lender via on_npc_death directly (zero money moved).
+	var lb2_lt0: int = int(lender_b2.linh_thach)
+	lender_b2["alive"] = false
+	s_lo.db.put("people", lender_b2)
+	InteractionService.on_npc_death(s_lo.db, str(lender_b2.id), s_lo.year, s_lo.season)
+	var loan_b2: Dictionary = InteractionService.loans_of(s_lo.db, s_lo.player.id, str(lender_b2.id))[0]
+	assert_eq(str(loan_b2.status), "written_off", "on_npc_death writes off open loan B2")
+	assert_eq(str(loan_b2.get("written_off_reason", "")), "lender_died", "written_off_reason == lender_died (hook)")
+	assert_eq(s_lo.player.linh_thach, p_b_lt0, "player purse untouched when lender B2 dies")
+	assert_eq(int(lender_b2.linh_thach), lb2_lt0, "lender B2 purse untouched on hook write-off")
+	assert_true(_pending_collection_followups(s_lo.db, loan_b2_id).is_empty(), "zero collection scheduled for B2")
+	assert_true(InteractionService.pop_due_followup(s_lo.db, s_lo.season_index() + 100).is_empty(), "no follow-up fires for B1/B2")
+	s_lo.shutdown()
+
+	# (c) OVERDUE loans: both lender death AND borrower death write off overdue loans cleanly
+	#     and cancel/suppress already-scheduled loan_collection follow-ups with zero money moved.
+	var s_ov := _session(4044)
+	s_ov.player.linh_thach = 600
+	s_ov.sync_player()
+	var lender_c1: Dictionary = _spawn_here(s_ov, {"realm_index": 1, "attitude": 80, "met_player": true, "linh_thach": 900})
+	var lender_c2: Dictionary = _spawn_here(s_ov, {"realm_index": 1, "attitude": 80, "met_player": true, "linh_thach": 900})
+	var r_lc1: Dictionary = s_ov.interact(str(lender_c1.id), "help", {"sub": "loan", "amount": 180})
+	var r_lc2: Dictionary = s_ov.interact(str(lender_c2.id), "help", {"sub": "loan", "amount": 190})
+	assert_true(bool(r_lc1.accepted) and bool(r_lc2.accepted), "overdue test loans C1/C2 created")
+	var loan_c1_id: String = str(Dictionary(r_lc1.get("loan", {})).get("id", ""))
+	var loan_c2_id: String = str(Dictionary(r_lc2.get("loan", {})).get("id", ""))
+	var due_s: int = int(Dictionary(r_lc1.get("loan", {})).get("due_season", s_ov.season_index() + 8))
+
+	# Tick at due_season so BOTH loans transition to overdue and schedule loan_collection follow-ups.
+	InteractionService.tick_world_season(s_ov.gd, s_ov.db, due_s, s_ov.year + 2, s_ov.season, s_ov.player.id)
+	assert_eq(str(InteractionService.loans_of(s_ov.db, s_ov.player.id, str(lender_c1.id))[0].status), "overdue", "C1 is overdue")
+	assert_eq(str(InteractionService.loans_of(s_ov.db, s_ov.player.id, str(lender_c2.id))[0].status), "overdue", "C2 is overdue")
+	assert_eq(_pending_collection_followups(s_ov.db, loan_c1_id).size(), 1, "C1 collection follow-up scheduled")
+	assert_eq(_pending_collection_followups(s_ov.db, loan_c2_id).size(), 1, "C2 collection follow-up scheduled")
+
+	var p_c_lt0: int = s_ov.player.linh_thach
+	var lc1_lt0: int = int(lender_c1.linh_thach)
+	var lc2_lt0: int = int(lender_c2.linh_thach)
+
+	# (c1) Lender C1 dies while loan C1 is overdue (via tick_world_season path):
+	lender_c1["alive"] = false
+	s_ov.db.put("people", lender_c1)
+	InteractionService.tick_world_season(s_ov.gd, s_ov.db, due_s + 1, s_ov.year + 2, (s_ov.season + 1) % 4, s_ov.player.id)
+	var loan_c1_after: Dictionary = InteractionService.loans_of(s_ov.db, s_ov.player.id, str(lender_c1.id))[0]
+	assert_eq(str(loan_c1_after.status), "written_off", "overdue loan C1 written off when lender dies")
+	assert_eq(str(loan_c1_after.get("written_off_reason", "")), "lender_died", "C1 written_off_reason == lender_died")
+	assert_eq(s_ov.player.linh_thach, p_c_lt0, "player purse untouched on overdue lender death")
+	assert_eq(int(lender_c1.linh_thach), lc1_lt0, "lender C1 purse untouched on overdue lender death")
+	assert_true(_pending_collection_followups(s_ov.db, loan_c1_id).is_empty(), "C1 collection follow-up purged on lender death")
+
+	# (c2) Borrower (player) dies while loan C2 is overdue (lender C2 is STILL ALIVE!):
+	var prec_c: Dictionary = s_ov.db.get_record("people", s_ov.player.id)
+	prec_c["alive"] = false
+	s_ov.db.put("people", prec_c)
+	InteractionService.on_player_death(s_ov.db, s_ov.player.id, s_ov.year + 2, (s_ov.season + 1) % 4)
+	var loan_c2_after: Dictionary = InteractionService.loans_of(s_ov.db, s_ov.player.id, str(lender_c2.id))[0]
+	assert_eq(str(loan_c2_after.status), "written_off", "overdue loan C2 written off when borrower dies")
+	assert_eq(str(loan_c2_after.get("written_off_reason", "")), "borrower_died", "C2 written_off_reason == borrower_died")
+	assert_eq(s_ov.player.linh_thach, p_c_lt0, "borrower purse untouched on overdue borrower death")
+	assert_eq(int(lender_c2.linh_thach), lc2_lt0, "living lender C2 purse untouched on overdue borrower death")
+	assert_false(InteractionRules.npc_flags(lender_c2).has("owes_loan"), "owes_loan cleared on living lender C2")
+	assert_false(InteractionRules.npc_flags(lender_c2).has("owes_loan_overdue"), "owes_loan_overdue cleared on living lender C2")
+	assert_true(_pending_collection_followups(s_ov.db, loan_c2_id).is_empty(), "C2 collection follow-up purged on borrower death")
+	# Even if a stale follow-up were still queued for a written-off loan, pop_due_followup must NEVER fire it!
+	InteractionService.schedule_followup(s_ov.db, {
+		"template_id": "loan_collection",
+		"npc_id": str(lender_c2.id),
+		"due_season": due_s,
+		"loan_id": loan_c2_id,
+		"meta": {"amount": 190},
+	})
+	assert_true(InteractionService.pop_due_followup(s_ov.db, due_s + 2).is_empty(), "pop_due_followup suppresses collection for written-off loan even with living lender")
+	s_ov.shutdown()

@@ -32,6 +32,7 @@ import check_event_hooks  # noqa: E402
 import check_player_prose_tokens  # noqa: E402
 import check_world_flags  # noqa: E402
 import lint_strings  # noqa: E402
+import run_l10n_ci  # noqa: E402
 
 
 def _write_json(path: pathlib.Path, data: object) -> None:
@@ -338,6 +339,120 @@ class LintStringsL10nGateTest(unittest.TestCase):
             self.assertIn("PO_BROKEN_WIKI_LINK", rules)
             self.assertIn("PO_UNCOVERED_KEY", rules)
             self.assertIn("OVERLAY_RAW_ENGINE_TOKEN", rules)
+
+
+class RunL10nCiP1OverlayGuardTest(unittest.TestCase):
+    def _write_overlay(self, data_dir: pathlib.Path, locale: str, domain: str, doc: object) -> None:
+        _write_json(data_dir / "l10n" / locale / f"{domain}.json", doc)
+
+    def test_valid_flat_and_nested_p1_records_pass(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="l10n_p1_ok_") as td:
+            data_dir = pathlib.Path(td)
+            expected = {"lore_sample": {"rec_flat", "rec_nested"}}
+            for loc, text in (("vi", "Kiếm ý"), ("en", "Sword Intent")):
+                self._write_overlay(
+                    data_dir,
+                    loc,
+                    "lore_sample",
+                    {
+                        "schema_version": 1,
+                        "locale": loc,
+                        "domain": "lore_sample",
+                        "records": {
+                            "rec_flat": {"name": text},
+                            "rec_nested": {"meta": {"count": 2}, "stages": [{"title": "", "body": text}]},
+                        },
+                    },
+                )
+            with mock.patch.object(run_l10n_ci, "_expected_p1_record_ids", return_value=expected):
+                rep = run_l10n_ci.check_p1_overlays(data_dir)
+            self.assertEqual(rep["violations"], [])
+            self.assertEqual(rep["C_data_vi_p1"], 1.0)
+            self.assertEqual(rep["C_data_en_p1"], 1.0)
+
+    def test_empty_whitespace_missing_and_non_dict_p1_records_fail(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="l10n_p1_bad_") as td:
+            data_dir = pathlib.Path(td)
+            expected = {
+                "lore_sample": {"rec_ok", "rec_empty", "rec_ws", "rec_missing", "rec_nondict"},
+            }
+            self._write_overlay(
+                data_dir,
+                "vi",
+                "lore_sample",
+                {
+                    "schema_version": 1,
+                    "locale": "vi",
+                    "domain": "lore_sample",
+                    "records": {
+                        "rec_ok": {"name": "Hợp lệ"},
+                        "rec_empty": {},
+                        "rec_ws": {"name": "   \t\n ", "nested": {"lines": ["", "   "]}},
+                        "rec_nondict": "not a dict",
+                    },
+                },
+            )
+            self._write_overlay(
+                data_dir,
+                "en",
+                "lore_sample",
+                {
+                    "schema_version": 1,
+                    "locale": "en",
+                    "domain": "lore_sample",
+                    "records": {
+                        "rec_ok": {"name": "Valid"},
+                        "rec_empty": {"count": 7, "flag": True},
+                        "rec_ws": {"desc": "   "},
+                        "rec_nondict": ["list", "not", "dict"],
+                    },
+                },
+            )
+            with mock.patch.object(run_l10n_ci, "_expected_p1_record_ids", return_value=expected):
+                rep = run_l10n_ci.check_p1_overlays(data_dir)
+
+            # Only 1 of 5 required records is validly translated in each locale.
+            self.assertAlmostEqual(rep["C_data_vi_p1"], 1.0 / 5.0)
+            self.assertAlmostEqual(rep["C_data_en_p1"], 1.0 / 5.0)
+            rules = {v["rule"] for v in rep["violations"]}
+            self.assertIn("P1_OVERLAY_MISSING_RECORD", rules)
+            self.assertIn("P1_OVERLAY_EMPTY_RECORD", rules)
+            self.assertIn("P1_OVERLAY_INVALID_RECORD", rules)
+
+    def test_invalid_overlay_schema_and_records_type_fail(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="l10n_p1_schema_") as td:
+            data_dir = pathlib.Path(td)
+            expected = {"dom_schema": {"r1"}, "dom_records": {"r2"}}
+            # vi: bool schema_version (invalid) and non-dict records (invalid)
+            self._write_overlay(
+                data_dir,
+                "vi",
+                "dom_schema",
+                {"schema_version": True, "locale": "vi", "domain": "dom_schema", "records": {"r1": {"name": "A"}}},
+            )
+            self._write_overlay(
+                data_dir,
+                "vi",
+                "dom_records",
+                {"schema_version": 1, "locale": "vi", "domain": "dom_records", "records": ["not-a-dict"]},
+            )
+            # en: locale/domain mismatch + valid record, plus missing overlay file for dom_records
+            self._write_overlay(
+                data_dir,
+                "en",
+                "dom_schema",
+                {"schema_version": 1, "locale": "fr", "domain": "wrong", "records": {"r1": {"name": "A"}}},
+            )
+            with mock.patch.object(run_l10n_ci, "_expected_p1_record_ids", return_value=expected):
+                rep = run_l10n_ci.check_p1_overlays(data_dir)
+
+            self.assertEqual(rep["C_data_vi_p1"], 0.0)
+            self.assertAlmostEqual(rep["C_data_en_p1"], 0.5)
+            rules = {v["rule"] for v in rep["violations"]}
+            self.assertIn("P1_OVERLAY_SCHEMA", rules)
+            self.assertIn("P1_OVERLAY_RECORDS", rules)
+            self.assertIn("P1_OVERLAY_META", rules)
+            self.assertIn("P1_OVERLAY_MISSING", rules)
 
 
 if __name__ == "__main__":

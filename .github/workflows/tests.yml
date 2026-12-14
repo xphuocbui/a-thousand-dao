@@ -33,6 +33,12 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Ensure Pillow for Export Guard Tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -c "import PIL" 2>/dev/null || python3 -I -m pip install --no-user pillow
+
       - name: Validate Studio Registries
         shell: bash
         run: |
@@ -124,6 +130,24 @@ jobs:
           set -euo pipefail
           FC_NO_AUTOBUILD=1 node native/fight_core/wasm/verify_wasm.cjs
 
+      - name: Run Compendium JS Unit Tests (node:test + coverage)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --experimental-test-coverage tests/unit/site/*.test.cjs
+
+      - name: Run On-Demand GDScript Test Density Audit (Informational)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f tools/qa/audit_test_density.py ]; then
+            python3 -I tools/qa/audit_test_density.py
+          else
+            echo "tools/qa/audit_test_density.py not present; skipping density audit."
+          fi
+
   compendium-site-verify:
     name: Verify Compendium Site (PR site/ changes)
     if: github.event_name == 'pull_request'
@@ -181,6 +205,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I -m pip install --upgrade --no-user pillow
+
+      - name: Run Compendium JS Unit Tests (node:test + coverage)
+        if: steps.changes.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --experimental-test-coverage tests/unit/site/*.test.cjs
 
       - name: Run Full Site Verification Suite
         if: steps.changes.outputs.run == 'true'
@@ -752,3 +783,38 @@ jobs:
           ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1" \
           UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
             "${wc_dir}/world_core_smoke"
+
+      # On-demand non-ASan gcov line coverage summary (zero impact on PR CI flags/runtime).
+      - name: Native FightCore & WorldCore gcov Coverage Summary (Informational)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cov_dir="${RUNNER_TEMP}/native_cov"
+          mkdir -p "${cov_dir}/wc" "${cov_dir}/fc"
+
+          g++ -std=c++17 -fno-exceptions -ffp-contract=off -O0 -g --coverage \
+            -Inative/world_core/src \
+            -c native/world_core/test_smoke.cpp -o "${cov_dir}/wc/test_smoke.o"
+          g++ --coverage "${cov_dir}/wc/test_smoke.o" -o "${cov_dir}/wc/world_core_cov"
+          "${cov_dir}/wc/world_core_cov" >/dev/null
+          echo "=== WorldCore gcov line coverage (native/world_core/src/) ==="
+          (cd "${cov_dir}/wc" && gcov -n test_smoke.gcno 2>/dev/null) \
+            | awk '/^File .*native\/world_core\/src\//{f=$0; getline; print f " -> " $0}'
+
+          cxx_cov=(
+            -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -ffp-contract=off -O0 -g --coverage
+            -DDEBUG_ENABLED -DFC_PROBE_ENABLED -DFC_BUILDING_DLL
+            -Inative/fight_core/src -Inative/fight_core/c_api
+          )
+          g++ -c "${cxx_cov[@]}" native/fight_core/c_api/fight_c_api.cpp -o "${cov_dir}/fc/fight_c_api.o"
+          g++ -c "${cxx_cov[@]}" native/fight_core/c_api/fight_c_probe.cpp -o "${cov_dir}/fc/fight_c_probe.o"
+          g++ -shared -fPIC --coverage -o "${cov_dir}/fc/libfight_core_cov.so" \
+            "${cov_dir}/fc/fight_c_api.o" "${cov_dir}/fc/fight_c_probe.o"
+          cp "${cov_dir}/fc/libfight_core_cov.so" bin/linux/libfight_core_py.so
+          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py >/dev/null
+          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick >/dev/null
+          echo "=== FightCore gcov line coverage (native/fight_core/) ==="
+          (cd "${cov_dir}/fc" && gcov -n fight_c_api.gcno fight_c_probe.gcno 2>/dev/null) \
+            | awk '/^File .*native\/fight_core\//{f=$0; getline; print f " -> " $0}'

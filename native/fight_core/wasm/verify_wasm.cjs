@@ -12,6 +12,7 @@ const WASM_JS = path.join(REPO_ROOT, "site", "assets", "wasm", "fight_core.js");
 const WASM_BIN = path.join(REPO_ROOT, "site", "assets", "wasm", "fight_core.wasm");
 const DATA_DIR = path.join(REPO_ROOT, "assets", "data");
 const PARITY_DIR = path.join(REPO_ROOT, "tests", "parity");
+const POWER_BASE = [100.0, 1000.0, 10000.0, 100000.0, 1000000.0];
 
 function readJson(p) {
   return JSON.parse(fs.readFileSync(p, "utf8"));
@@ -42,6 +43,30 @@ function approxEq(a, b, tol = 1e-11) {
   const d = Math.abs(a - b);
   const scale = Math.max(1.0, Math.abs(a), Math.abs(b));
   return d <= tol * scale;
+}
+
+function round3sf(x) {
+  if (x <= 0 || !Number.isFinite(x)) return 0;
+  const e = Math.floor(Math.log10(x));
+  const scale = Math.pow(10, e - 2);
+  return Math.round(x / scale) * scale;
+}
+
+function formulaEPowerNumber(rating, anchors, powerBase = POWER_BASE) {
+  const n = anchors.length;
+  if (n < 2 || powerBase.length < n) return 1;
+  let rs = 0;
+  for (let r = n - 2; r >= 0; r--) {
+    if (anchors[r] <= rating) {
+      rs = r;
+      break;
+    }
+  }
+  const denom = anchors[rs + 1] - anchors[rs];
+  if (Math.abs(denom) < 1e-12) return 1;
+  const raw = powerBase[rs] * Math.pow(10.0, (rating - anchors[rs]) / denom);
+  const rounded = Math.round(round3sf(raw));
+  return rounded < 1 ? 1 : rounded;
 }
 
 function diffLog(got, want, label, tol = 1e-11) {
@@ -81,18 +106,76 @@ function diffLog(got, want, label, tol = 1e-11) {
   return "";
 }
 
+function extractFixtureSetup(doc) {
+  const setup = doc.setup && typeof doc.setup === "object" ? { ...doc.setup } : {};
+  if ("no_heal" in doc && !("no_heal" in setup)) setup.no_heal = Boolean(doc.no_heal);
+  if ("tags" in doc && !("tags" in setup)) setup.tags = doc.tags;
+  if ("start_health_share" in doc && !("start_health_share" in setup)) {
+    setup.start_health_share = Number(doc.start_health_share);
+  }
+  if ("start_qi_share" in doc && !("start_qi_share" in setup)) {
+    setup.start_qi_share = Number(doc.start_qi_share);
+  }
+  return setup;
+}
+
+function assertExactFightMatch(res, exp, fname, tol = 1e-12) {
+  const expRes = exp.result;
+  assert.equal(res.ok, true, `${fname}: run_fight failed: ${res.error}`);
+  assert.equal(res.win, expRes.win, `${fname}: win mismatch (${res.win} vs ${expRes.win})`);
+  assert.equal(res.t_ms, expRes.t_ms, `${fname}: t_ms mismatch (${res.t_ms} vs ${expRes.t_ms})`);
+  for (const [sideKey, gotEnd] of [["A", res.a_end], ["B", res.b_end]]) {
+    const wantEnd = expRes[sideKey];
+    for (const field of ["hp", "qi", "hp_max", "qi_base", "dealt", "spent", "fat", "healed", "ward_paid"]) {
+      assert.ok(
+        approxEq(gotEnd[field], wantEnd[field], tol),
+        `${fname}: ${sideKey}.${field} ${gotEnd[field]} vs ${wantEnd[field]}`
+      );
+    }
+    assert.deepEqual(gotEnd.fired, wantEnd.fired, `${fname}: ${sideKey}.fired mismatch`);
+    assert.equal(gotEnd.down, Boolean(wantEnd.down), `${fname}: ${sideKey}.down mismatch`);
+  }
+  const logErr = diffLog(res.plog, exp.rows, fname, tol);
+  assert.equal(logErr, "", logErr);
+}
+
 async function main() {
+  const tTotal0 = performance.now();
   const jsSize = fs.statSync(WASM_JS).size;
   const wasmSize = fs.statSync(WASM_BIN).size;
   console.log(`Artifacts: fight_core.js = ${jsSize.toLocaleString()} B, fight_core.wasm = ${wasmSize.toLocaleString()} B (${(wasmSize / 1024).toFixed(1)} KiB)`);
   assert.ok(wasmSize < 1024 * 1024, `fight_core.wasm (${wasmSize}) should be < 1 MiB`);
 
-  const tLoad0 = performance.now();
   const createFightCoreWasm = require(WASM_JS);
+
+  // 0. Uninitialized-engine negative-path checks on a fresh WASM instance (no trap!)
+  {
+    const modUninit = await createFightCoreWasm();
+    assert.equal(modUninit._fc_wasm_version(), 1, "uninit fc_wasm_version should be 1");
+    const pObj = allocUtf8(modUninit, "{}");
+    const rUninitFight = callJsonStr(modUninit, () => modUninit._fc_wasm_run_fight(pObj, 1, pObj, 1, 1, 1, 0, 0));
+    const rUninitBench = callJsonStr(modUninit, () => modUninit._fc_wasm_benchmark_build(pObj, pObj, 1, 0, 1, 1));
+    const rUninitRate = callJsonStr(modUninit, () => modUninit._fc_wasm_rate_build(pObj, pObj, 0, 2, 1));
+    modUninit._fc_wasm_free(pObj);
+    assert.equal(rUninitFight.ok, false, "uninit run_fight must return ok=false");
+    assert.match(rUninitFight.error, /not initialized/i);
+    assert.equal(rUninitBench.ok, false, "uninit benchmark_build must return ok=false");
+    assert.match(rUninitBench.error, /not initialized/i);
+    assert.equal(rUninitRate.ok, false, "uninit rate_build must return ok=false");
+    assert.match(rUninitRate.error, /not initialized/i);
+
+    const pBadConst = allocUtf8(modUninit, "{not valid json");
+    const badInitRc = modUninit._fc_wasm_init(pBadConst, 0);
+    modUninit._fc_wasm_free(pBadConst);
+    assert.notEqual(badInitRc, 0, "fc_wasm_init must fail on malformed constants JSON");
+    assert.ok(modUninit.UTF8ToString(modUninit._fc_wasm_last_error()).length > 0, "last_error populated on init fail");
+    console.log("Uninitialized & bad-init error-path PASS (4/4 clean errors, 0 traps)");
+  }
+
+  const tLoad0 = performance.now();
   const mod = await createFightCoreWasm();
   const tLoadMs = performance.now() - tLoad0;
   console.log(`WASM instantiate: ${tLoadMs.toFixed(2)} ms`);
-
   assert.equal(mod._fc_wasm_version(), 1, "fc_wasm_version should be 1");
 
   // 1. Initialize with full real game data (combat_engine + combat_library + combat_effects + items_sets)
@@ -117,63 +200,41 @@ async function main() {
   assert.equal(initRc, 0, `fc_wasm_init failed: ${initErr}`);
   console.log(`fc_wasm_init (2,188 effects + 615 arts + 661 items + sets): ${tInitMs.toFixed(2)} ms`);
 
-  // 2. Bit-exact / 1e-12 parity against tests/parity/expected/t1_*.json
-  const t1Files = ["t1_mirror_qr.json", "t1_realm_gap.json", "t1_stall.json", "t1_hazards.json"];
-  for (const fname of t1Files) {
-    const exp = readJson(path.join(PARITY_DIR, "expected", fname));
-    const pA = allocUtf8(mod, JSON.stringify(exp.a));
-    const pB = allocUtf8(mod, JSON.stringify(exp.b));
-    const pSetup = allocUtf8(mod, JSON.stringify(exp.setup || {}));
-    const res = callJsonStr(mod, () =>
-      mod._fc_wasm_run_fight(pA, 1, pB, 1, exp.seed, 1, pSetup, 1)
-    );
-    mod._fc_wasm_free(pA);
-    mod._fc_wasm_free(pB);
-    mod._fc_wasm_free(pSetup);
+  // Single Python helper batch: pack all tests/parity/expected/*.json via _native_pack AND compute compile_cases refs
+  const expectedDir = path.join(PARITY_DIR, "expected");
+  const expectedFiles = fs.readdirSync(expectedDir).filter((f) => f.endsWith(".json")).sort();
+  assert.ok(expectedFiles.length >= 62, `expected >= 62 parity fixtures, found ${expectedFiles.length}`);
+  const sampleIndices = [0, 1, 2, 10, 25, 50, 100, 158];
 
-    const expRes = exp.result;
-    assert.equal(res.ok, true, `${fname}: run_fight failed: ${res.error}`);
-    assert.equal(res.win, expRes.win, `${fname}: win mismatch`);
-    assert.equal(res.t_ms, expRes.t_ms, `${fname}: t_ms mismatch`);
-    assert.ok(approxEq(res.a_end.hp, expRes.A.hp, 1e-12), `${fname}: a_end.hp ${res.a_end.hp} vs ${expRes.A.hp}`);
-    assert.ok(approxEq(res.b_end.hp, expRes.B.hp, 1e-12), `${fname}: b_end.hp ${res.b_end.hp} vs ${expRes.B.hp}`);
-    assert.ok(approxEq(res.a_end.dealt, expRes.A.dealt, 1e-12), `${fname}: a_end.dealt mismatch`);
-    assert.ok(approxEq(res.b_end.dealt, expRes.B.dealt, 1e-12), `${fname}: b_end.dealt mismatch`);
-    assert.ok(approxEq(res.a_end.ward_paid, expRes.A.ward_paid, 1e-12), `${fname}: a_end.ward_paid mismatch`);
-    assert.ok(approxEq(res.b_end.ward_paid, expRes.B.ward_paid, 1e-12), `${fname}: b_end.ward_paid mismatch`);
-    const logErr = diffLog(res.plog, exp.rows, fname, 1e-12);
-    assert.equal(logErr, "", logErr);
-    console.log(`Parity PASS [${fname}]: win=${res.win}, t_ms=${res.t_ms}, log_rows=${res.plog.length}, max_tol=1e-12`);
-  }
-
-  // 3. Build-file compiler parity against native Windows/Linux fight_core_py.dll via combat_sim
-  const compileCases = readJson(path.join(PARITY_DIR, "compile", "compile_cases.json")).cases;
-  const refFighters = readJson(path.join(DATA_DIR, "combat_reference_fighters.json")).fighters;
-  const typicals = refFighters.typical;
-
-  const sampleIndices = [0, 1, 2, 10, 25, 158];
+  const tPy0 = performance.now();
   const pyScript = `
-import sys, json
+import sys, json, glob, os
 sys.path.insert(0, r'${path.join(REPO_ROOT, "tools", "design", "combat_sim")}')
-import engine as E
-cases = json.load(open(r'${path.join(PARITY_DIR, "compile", "compile_cases.json")}', encoding='utf-8'))['cases']
-typ = json.load(open(r'${path.join(DATA_DIR, "combat_reference_fighters.json")}', encoding='utf-8'))['fighters']['typical']
+import engine as E, _native_pack as NP
+
 EXTRA_BUILD_ATTRS = (
     'diagram_always', 'formation_standing', 'base_lifespan', 'max_art_slots',
     'weapon_count', 'sword_count', 'incomplete_sets', 'qi_max_bonus_pct', 'untaught_variant_elem',
 )
 EXTRA_ART_ATTRS = ('is_common_rolled', 'has_user_guard', 'adapted_copy', 'extra_elements')
+
 def dict_to_art(a):
     ea = E.Art(**{k: v for k, v in a.items() if k in E.Art.__dataclass_fields__})
     for k in EXTRA_ART_ATTRS:
         if k in a:
             setattr(ea, k, tuple(a[k]) if k == 'extra_elements' else a[k])
     return ea
+
+def dict_to_shield(s):
+    return E.Shield(**{k: v for k, v in s.items() if k in E.Shield.__dataclass_fields__})
+
 def dict_to_build(d):
     arts = [dict_to_art(a) for a in d.get('arts', [])]
     alt_arts = [dict_to_art(a) for a in d.get('alt_arts', [])]
+    shields = [dict_to_shield(s) for s in d.get('shields', [])]
     d2 = {k: v for k, v in d.items() if k in E.Build.__dataclass_fields__}
     d2['arts'] = arts
+    d2['shields'] = shields
     if 'alt_arts' in d:
         d2['alt_arts'] = alt_arts
     b = E.Build(**d2)
@@ -181,13 +242,24 @@ def dict_to_build(d):
         if k in d:
             setattr(b, k, d[k])
     return b
-out = {}
+
+packed_expected = {}
+for p in sorted(glob.glob(os.path.join(r'${expectedDir}', '*.json'))):
+    d = json.load(open(p, encoding='utf-8'))
+    packed_expected[os.path.basename(p)] = {
+        'a': NP.profile_to_dict(dict_to_build(d['a']), E),
+        'b': NP.profile_to_dict(dict_to_build(d['b']), E),
+    }
+
+cases = json.load(open(r'${path.join(PARITY_DIR, "compile", "compile_cases.json")}', encoding='utf-8'))['cases']
+typ = json.load(open(r'${path.join(DATA_DIR, "combat_reference_fighters.json")}', encoding='utf-8'))['fighters']['typical']
+compile_refs = {}
 for idx in ${JSON.stringify(sampleIndices)}:
     c = cases[idx]
     b_a = dict_to_build(c['build'])
     b_b = dict_to_build(typ[c['input'].get('realm', 0)])
     res = E.fight(b_a, b_b, seed=101+idx, order='fixed')
-    out[str(idx)] = {
+    compile_refs[str(idx)] = {
         'win': res['win'],
         't_ms': res['t_ms'],
         'a_hp': res['A'].hp,
@@ -196,10 +268,94 @@ for idx in ${JSON.stringify(sampleIndices)}:
         'b_dealt': res['B'].dealt,
         'a_ward_paid': res['A'].ward_paid,
     }
-print(json.dumps(out))
-`;
-  const nativeRefs = JSON.parse(execFileSync("python", ["-I", "-c", pyScript], { encoding: "utf8" }));
 
+print(json.dumps({'packed_expected': packed_expected, 'compile_refs': compile_refs}))
+`;
+  const pyData = JSON.parse(
+    execFileSync("python", ["-I", "-c", pyScript], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  );
+  const tPyMs = performance.now() - tPy0;
+  const packedExpected = pyData.packed_expected;
+  const nativeRefs = pyData.compile_refs;
+  console.log(`Python pack (62 expected) + compile_sim refs (${sampleIndices.length} cases): ${tPyMs.toFixed(1)} ms`);
+
+  // 2a. Direct unpacked resolved-build normalizer parity (t1_* + t3_stacks_exact pipe-key stack_eff/stack_dur)
+  const directNormalizerFiles = [
+    "t1_mirror_qr.json",
+    "t1_realm_gap.json",
+    "t1_stall.json",
+    "t1_hazards.json",
+    "t3_stacks_exact.json",
+  ];
+  const tNorm0 = performance.now();
+  for (const fname of directNormalizerFiles) {
+    const exp = readJson(path.join(expectedDir, fname));
+    const pA = allocUtf8(mod, JSON.stringify(exp.a));
+    const pB = allocUtf8(mod, JSON.stringify(exp.b));
+    const pSetup = allocUtf8(mod, JSON.stringify(extractFixtureSetup(exp)));
+    const res = callJsonStr(mod, () =>
+      mod._fc_wasm_run_fight(pA, 1, pB, 1, exp.seed, 1, pSetup, 1)
+    );
+    mod._fc_wasm_free(pA);
+    mod._fc_wasm_free(pB);
+    mod._fc_wasm_free(pSetup);
+    assertExactFightMatch(res, exp, `direct:${fname}`, 1e-12);
+  }
+  console.log(`Direct resolved-build normalizer parity PASS (${directNormalizerFiles.length}/${directNormalizerFiles.length}, tol=1e-12): ${(performance.now() - tNorm0).toFixed(1)} ms`);
+
+  // 2b. Full ALL chance-free tests/parity/expected/*.json bit-exact parity sweep + chancy deterministic smoke
+  const tParity0 = performance.now();
+  let chanceFreeCount = 0;
+  let chancyCount = 0;
+  let totalLogRows = 0;
+  for (const fname of expectedFiles) {
+    const exp = readJson(path.join(expectedDir, fname));
+    const pk = packedExpected[fname];
+    assert.ok(pk, `missing packed fixture for ${fname}`);
+    const pA = allocUtf8(mod, JSON.stringify(pk.a));
+    const pB = allocUtf8(mod, JSON.stringify(pk.b));
+    const pSetup = allocUtf8(mod, JSON.stringify(extractFixtureSetup(exp)));
+
+    if (exp.chance_free) {
+      const res = callJsonStr(mod, () =>
+        mod._fc_wasm_run_fight(pA, 1, pB, 1, exp.seed, 1, pSetup, 1)
+      );
+      mod._fc_wasm_free(pA);
+      mod._fc_wasm_free(pB);
+      mod._fc_wasm_free(pSetup);
+      assertExactFightMatch(res, exp, fname, 1e-12);
+      chanceFreeCount++;
+      totalLogRows += res.plog.length;
+    } else {
+      // RNG-chance statistical fixtures (1000-seed statistical parity lives in combat_parity_test.gd):
+      // verify clean execution + exact repeat determinism in WASM.
+      const r1 = callJsonStr(mod, () => mod._fc_wasm_run_fight(pA, 1, pB, 1, 1001, 0, pSetup, 0));
+      const r2 = callJsonStr(mod, () => mod._fc_wasm_run_fight(pA, 1, pB, 1, 1001, 0, pSetup, 0));
+      mod._fc_wasm_free(pA);
+      mod._fc_wasm_free(pB);
+      mod._fc_wasm_free(pSetup);
+      assert.equal(r1.ok, true, `${fname} (chancy smoke): run_fight failed: ${r1.error}`);
+      assert.equal(r2.ok, true, `${fname} (chancy smoke repeat): run_fight failed: ${r2.error}`);
+      assert.ok(r1.t_ms > 0 && Number.isFinite(r1.a_end.hp) && Number.isFinite(r1.b_end.hp), `${fname}: invalid end state`);
+      assert.equal(r1.win, r2.win, `${fname}: chancy determinism win`);
+      assert.equal(r1.t_ms, r2.t_ms, `${fname}: chancy determinism t_ms`);
+      assert.equal(r1.a_end.hp, r2.a_end.hp, `${fname}: chancy determinism a_end.hp`);
+      assert.equal(r1.b_end.hp, r2.b_end.hp, `${fname}: chancy determinism b_end.hp`);
+      chancyCount++;
+    }
+  }
+  const tParityMs = performance.now() - tParity0;
+  assert.ok(chanceFreeCount >= 49, `expected >= 49 chance-free fixtures, tested ${chanceFreeCount}`);
+  console.log(
+    `Full parity sweep PASS: ${chanceFreeCount}/${chanceFreeCount} chance-free exact (tol=1e-12, ${totalLogRows.toLocaleString()} log rows) + ${chancyCount}/${chancyCount} chancy deterministic smoke (${expectedFiles.length}/${expectedFiles.length} total) in ${tParityMs.toFixed(1)} ms`
+  );
+
+  // 3. Build-file compiler parity against native Windows/Linux fight_core_py.dll via combat_sim
+  const compileCases = readJson(path.join(PARITY_DIR, "compile", "compile_cases.json")).cases;
+  const refFighters = readJson(path.join(DATA_DIR, "combat_reference_fighters.json")).fighters;
+  const typicals = refFighters.typical;
+
+  const tComp0 = performance.now();
   for (const idx of sampleIndices) {
     const c = compileCases[idx];
     const opp = typicals[c.input.realm || 0];
@@ -218,8 +374,8 @@ print(json.dumps(out))
     assert.ok(approxEq(rCompile.a_end.dealt, nref.a_dealt, 1e-12), `${c.name}: a_end.dealt ${rCompile.a_end.dealt} vs ${nref.a_dealt}`);
     assert.ok(approxEq(rCompile.b_end.dealt, nref.b_dealt, 1e-12), `${c.name}: b_end.dealt ${rCompile.b_end.dealt} vs ${nref.b_dealt}`);
     assert.ok(approxEq(rCompile.a_end.ward_paid, nref.a_ward_paid, 1e-12), `${c.name}: a_end.ward_paid mismatch`);
-    console.log(`Compile+DLL parity PASS [${c.name}]: win=${rCompile.win}, t_ms=${rCompile.t_ms}, a_hp=${rCompile.a_end.hp.toFixed(6)}, diff<=1e-12`);
   }
+  console.log(`Compile+DLL parity PASS (${sampleIndices.length}/${sampleIndices.length} cases, diff<=1e-12): ${(performance.now() - tComp0).toFixed(1)} ms`);
 
   // 3b. Resolved sim-build normalizer parity (guards, movements, steps, empower, null stack dur -> -1.0, counters array)
   const resolvedFeatureBuild = JSON.parse(JSON.stringify(typicals[0]));
@@ -252,7 +408,6 @@ print(json.dumps(out))
   const pOpp0 = allocUtf8(mod, JSON.stringify(typicals[0]));
   const rFeat = callJsonStr(mod, () => mod._fc_wasm_run_fight(pFeat, 1, pOpp0, 1, 303, 1, 0, 1));
   mod._fc_wasm_free(pFeat);
-  mod._fc_wasm_free(pOpp0);
   assert.equal(rFeat.ok, true, `resolvedFeatureBuild failed: ${rFeat.error}`);
   const permStackRow = rFeat.plog.find((row) => row[0] === "stacks" && row[2] === "A" && row[3] === "A" && row[4] === "fire");
   assert.ok(permStackRow, "expected permanent fire stack row from buff=[2.0, null]");
@@ -264,6 +419,69 @@ print(json.dumps(out))
   assert.ok(rFeat.plog.some((row) => row[0] === "empower" && row[3] === "norm_feature_art"), "expected empower row");
   assert.ok(rFeat.plog.some((row) => row[0] === "movement" && row[3] === "norm_feature_art"), "expected movement row");
   console.log("WASM resolved-build normalizer PASS: guards, movements, steps, empower, null->-1.0, counters array");
+
+  // 3c. Resolved-art extra_elements forwarding test (normalize_resolved_art -> unpack_art_base)
+  {
+    const makeExtraElemBuild = (extraEls) => {
+      const b = JSON.parse(JSON.stringify(typicals[0]));
+      b.crit = 0.0;
+      b.evade = 0.0;
+      b.effects = [
+        {
+          id: "extra_fire_trigger",
+          on: "art_fired",
+          filter: { element: "fire" },
+          actions: [{ verb: "mod", arg: { L5: 0.75, for: 10.0 } }],
+        },
+      ];
+      b.arts = [
+        {
+          name: "dual_metal_fire_slash",
+          c: 1.5,
+          cost: 0.0,
+          cd: 2.0,
+          element: "metal",
+          dtype: "phys",
+          extra_elements: extraEls,
+        },
+      ];
+      return b;
+    };
+    const oppCtrl = JSON.parse(JSON.stringify(typicals[0]));
+    oppCtrl.crit = 0.0;
+    oppCtrl.evade = 0.0;
+
+    const pWith = allocUtf8(mod, JSON.stringify(makeExtraElemBuild(["fire"])));
+    const pWithout = allocUtf8(mod, JSON.stringify(makeExtraElemBuild([])));
+    const pBadEl = allocUtf8(mod, JSON.stringify(makeExtraElemBuild(["nonexistent_elem"])));
+    const pOppCtrl = allocUtf8(mod, JSON.stringify(oppCtrl));
+
+    const rWith = callJsonStr(mod, () => mod._fc_wasm_run_fight(pWith, 1, pOppCtrl, 1, 707, 1, 0, 1));
+    const rWithout = callJsonStr(mod, () => mod._fc_wasm_run_fight(pWithout, 1, pOppCtrl, 1, 707, 1, 0, 1));
+    const rBadEl = callJsonStr(mod, () => mod._fc_wasm_run_fight(pBadEl, 1, pOppCtrl, 1, 707, 1, 0, 0));
+
+    mod._fc_wasm_free(pWith);
+    mod._fc_wasm_free(pWithout);
+    mod._fc_wasm_free(pBadEl);
+    mod._fc_wasm_free(pOppCtrl);
+
+    assert.equal(rWith.ok, true, `extra_elements=["fire"] failed: ${rWith.error}`);
+    assert.equal(rWithout.ok, true, `extra_elements=[] failed: ${rWithout.error}`);
+    const firedWith = rWith.plog.some((row) => row[0] === "effect" && row[2] === "A" && row[3] === "extra_fire_trigger");
+    const firedWithout = rWithout.plog.some((row) => row[0] === "effect" && row[2] === "A" && row[3] === "extra_fire_trigger");
+    assert.equal(firedWith, true, "extra_elements=['fire'] must trigger fire-filtered art_fired effect");
+    assert.equal(firedWithout, false, "control art without extra_elements must not trigger fire-filtered effect");
+    assert.ok(
+      rWith.a_end.dealt > rWithout.a_end.dealt,
+      `extra_elements=['fire'] L5 buff should increase A dealt damage (with=${rWith.a_end.dealt} vs without=${rWithout.a_end.dealt})`
+    );
+    assert.equal(rBadEl.ok, false, "invalid extra_elements entry must be rejected by unpack_art_base");
+    assert.match(rBadEl.error, /extra_element/i, `expected extra_element error, got: ${rBadEl.error}`);
+    console.log(
+      `Resolved-art extra_elements PASS: fire-filtered trigger fired=true (dealt=${rWith.a_end.dealt.toFixed(1)} vs ctrl ${rWithout.a_end.dealt.toFixed(1)}), invalid rejected cleanly`
+    );
+  }
+  mod._fc_wasm_free(pOpp0);
 
   // 4. Real 16-fight headless benchmark of a rich Core Formation (Realm 2) build vs Realm 2 Typical Dummy
   const r2BuildFile = {
@@ -294,13 +512,11 @@ print(json.dumps(out))
   const r2BuildJson = JSON.stringify(r2BuildFile);
   const r2TypicalJson = JSON.stringify(typicals[2]);
 
-  // Single-fight latency measurement
   const pBld = allocUtf8(mod, r2BuildJson);
   const pTyp2 = allocUtf8(mod, r2TypicalJson);
   const bench1 = callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBld, pTyp2, 1, 2, 1, 42));
   assert.equal(bench1.ok, true, `1-fight benchmark failed: ${bench1.error}`);
 
-  // 16-fight benchmark + determinism check
   const bench16a = callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBld, pTyp2, 1, 2, 16, 42));
   const bench16b = callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBld, pTyp2, 1, 2, 16, 42));
   mod._fc_wasm_free(pBld);
@@ -312,22 +528,7 @@ print(json.dumps(out))
   assert.equal(bench16a.wins, bench16b.wins, "determinism wins");
   assert.equal(bench16a.avg_dps, bench16b.avg_dps, "determinism avg_dps");
   assert.equal(bench16a.avg_t_sec, bench16b.avg_t_sec, "determinism avg_t_sec");
-
-  console.log(`1-fight benchmark latency: ${bench1.elapsed_ms.toFixed(2)} ms`);
-  console.log(`16-fight benchmark (R2 build vs typical-r2):`, JSON.stringify({
-    wins: bench16a.wins,
-    losses: bench16a.losses,
-    win_rate: Number(bench16a.win_rate.toFixed(4)),
-    avg_dps: Number(bench16a.avg_dps.toFixed(2)),
-    avg_taken_dps: Number(bench16a.avg_taken_dps.toFixed(2)),
-    avg_t_sec: Number(bench16a.avg_t_sec.toFixed(2)),
-    avg_hp_left_pct: Number(bench16a.avg_hp_left_pct.toFixed(2)),
-    avg_dry_at_sec: bench16a.avg_dry_at_sec == null ? null : Number(bench16a.avg_dry_at_sec.toFixed(2)),
-    dry_rate: Number(bench16a.dry_rate.toFixed(3)),
-    avg_healed_ps: Number(bench16a.avg_healed_ps.toFixed(2)),
-    avg_ward_paid_ps: Number(bench16a.avg_ward_paid_ps.toFixed(2)),
-    elapsed_ms: Number(bench16a.elapsed_ms.toFixed(2)),
-  }));
+  console.log(`1-fight benchmark latency: ${bench1.elapsed_ms.toFixed(2)} ms | 16-fight R2 benchmark: ${bench16a.elapsed_ms.toFixed(2)} ms (win_rate=${bench16a.win_rate.toFixed(3)})`);
 
   // 4b. Strong winning R2 build with real set pieces & realistic stats vs typical-r2
   const r2StrongBuild = {
@@ -364,20 +565,9 @@ print(json.dumps(out))
   assert.equal(benchStrong.ok, true, `strong R2 benchmark failed: ${benchStrong.error}`);
   assert.ok(benchStrong.wins > 0, `expected strong R2 build to win at least 1 fight, got wins=${benchStrong.wins}`);
   assert.ok(benchStrong.avg_hp_left_pct > 0, "expected positive avg_hp_left_pct for winning build");
-  console.log(`16-fight benchmark (Strong R2 vs typical-r2):`, JSON.stringify({
-    wins: benchStrong.wins,
-    losses: benchStrong.losses,
-    win_rate: Number(benchStrong.win_rate.toFixed(4)),
-    avg_dps: Number(benchStrong.avg_dps.toFixed(2)),
-    avg_taken_dps: Number(benchStrong.avg_taken_dps.toFixed(2)),
-    avg_t_sec: Number(benchStrong.avg_t_sec.toFixed(2)),
-    avg_hp_left_pct: Number(benchStrong.avg_hp_left_pct.toFixed(2)),
-    avg_dry_at_sec: benchStrong.avg_dry_at_sec == null ? null : Number(benchStrong.avg_dry_at_sec.toFixed(2)),
-    dry_rate: Number(benchStrong.dry_rate.toFixed(3)),
-    elapsed_ms: Number(benchStrong.elapsed_ms.toFixed(2)),
-  }));
+  console.log(`16-fight Strong R2 benchmark PASS: wins=${benchStrong.wins}/16, hp_left=${benchStrong.avg_hp_left_pct.toFixed(1)}%, elapsed=${benchStrong.elapsed_ms.toFixed(2)} ms`);
 
-  // 5. Elo + Formula E Power Rating check against real combat_rankings.json ladder
+  // 5. Elo + Formula E Power Rating parity & edge checks across R0, R2, R4 + weak negative-rung build + repeat determinism
   const rankings = readJson(path.join(DATA_DIR, "combat_rankings.json"));
   const ladderPayload = JSON.stringify({
     anchors: rankings.anchors,
@@ -391,30 +581,124 @@ print(json.dumps(out))
   });
 
   const pLad = allocUtf8(mod, ladderPayload);
-  const pTyp2Self = allocUtf8(mod, r2TypicalJson);
-  const rateSelf = callJsonStr(mod, () => mod._fc_wasm_rate_build(pTyp2Self, pLad, 2, 8, 12345));
-  mod._fc_wasm_free(pTyp2Self);
-  assert.equal(rateSelf.ok, true, `rate_build(typical-r2) failed: ${rateSelf.error}`);
-  console.log(`Rate self-check [typical-r2]: Elo=${rateSelf.rating.toFixed(1)} (anchor=${rankings.anchors[2]}), Power=${rateSelf.power_number} (expected ~10000), fights=${rateSelf.fights}, elapsed=${rateSelf.elapsed_ms.toFixed(2)} ms`);
-  assert.ok(Math.abs(rateSelf.rating - rankings.anchors[2]) < 500, `typical-r2 Elo too far from anchor: ${rateSelf.rating}`);
-  assert.ok(rateSelf.power_number >= 9000 && rateSelf.power_number <= 11500, `typical-r2 power_number out of band: ${rateSelf.power_number}`);
+  const realmChecks = [
+    { realm: 0, nProbe: 4, minPow: 75, maxPow: 140 },
+    { realm: 2, nProbe: 8, minPow: 9000, maxPow: 11500 },
+    { realm: 4, nProbe: 4, minPow: 750000, maxPow: 1350000 },
+  ];
+  for (const rc of realmChecks) {
+    const pTyp = allocUtf8(mod, JSON.stringify(typicals[rc.realm]));
+    const rateA = callJsonStr(mod, () => mod._fc_wasm_rate_build(pTyp, pLad, rc.realm, rc.nProbe, 12345));
+    const rateB = callJsonStr(mod, () => mod._fc_wasm_rate_build(pTyp, pLad, rc.realm, rc.nProbe, 12345));
+    mod._fc_wasm_free(pTyp);
 
+    assert.equal(rateA.ok, true, `rate_build(typical-r${rc.realm}) failed: ${rateA.error}`);
+    assert.equal(rateA.realm, rc.realm, `typical-r${rc.realm}: realm mismatch`);
+    assert.ok(Number.isFinite(rateA.rating), `typical-r${rc.realm}: non-finite rating`);
+    assert.ok(Number.isFinite(rateA.power_number) && rateA.power_number >= 1, `typical-r${rc.realm}: invalid power_number`);
+    const expPow = formulaEPowerNumber(rateA.rating, rankings.anchors, POWER_BASE);
+    assert.equal(rateA.power_number, expPow, `typical-r${rc.realm}: Formula E power_number ${rateA.power_number} vs ${expPow}`);
+    assert.ok(
+      Math.abs(rateA.rating - rankings.anchors[rc.realm]) < 500,
+      `typical-r${rc.realm} Elo ${rateA.rating} too far from anchor ${rankings.anchors[rc.realm]}`
+    );
+    assert.ok(
+      rateA.power_number >= rc.minPow && rateA.power_number <= rc.maxPow,
+      `typical-r${rc.realm} power_number ${rateA.power_number} outside [${rc.minPow}, ${rc.maxPow}]`
+    );
+    // Exact deterministic repeat consistency
+    assert.equal(rateA.rating, rateB.rating, `typical-r${rc.realm}: repeat rating determinism`);
+    assert.equal(rateA.power_number, rateB.power_number, `typical-r${rc.realm}: repeat power_number determinism`);
+    assert.equal(rateA.fights, rateB.fights, `typical-r${rc.realm}: repeat fights determinism`);
+    assert.deepEqual(rateA.probes, rateB.probes, `typical-r${rc.realm}: repeat probes determinism`);
+    console.log(
+      `Rate self-check [typical-r${rc.realm}]: Elo=${rateA.rating.toFixed(1)} (anchor=${rankings.anchors[rc.realm]}), Power=${rateA.power_number} (Formula E exact), fights=${rateA.fights}, elapsed=${rateA.elapsed_ms.toFixed(2)} ms`
+    );
+  }
+
+  // Rich R2 build rating + repeat consistency
   const pBldRate = allocUtf8(mod, r2BuildJson);
-  const rateBuild = callJsonStr(mod, () => mod._fc_wasm_rate_build(pBldRate, pLad, 2, 4, 12345));
+  const rateBuildA = callJsonStr(mod, () => mod._fc_wasm_rate_build(pBldRate, pLad, 2, 4, 12345));
+  const rateBuildB = callJsonStr(mod, () => mod._fc_wasm_rate_build(pBldRate, pLad, 2, 4, 12345));
   mod._fc_wasm_free(pBldRate);
+  assert.equal(rateBuildA.ok, true, `rate_build(R2 build) failed: ${rateBuildA.error}`);
+  assert.equal(rateBuildA.power_number, formulaEPowerNumber(rateBuildA.rating, rankings.anchors, POWER_BASE), "R2 build Formula E exact");
+  assert.equal(rateBuildA.rating, rateBuildB.rating, "R2 build repeat rating determinism");
+  assert.deepEqual(rateBuildA.probes, rateBuildB.probes, "R2 build repeat probes determinism");
+  console.log(`Rate R2 build (n_probe=4): Elo=${rateBuildA.rating.toFixed(1)}, Power=${rateBuildA.power_number}, fights=${rateBuildA.fights}, elapsed=${rateBuildA.elapsed_ms.toFixed(2)} ms`);
+
+  // Weak negative-rung R2 build edge check
+  const weakNegRungBuild = {
+    name: "Weak Core Formation Novice",
+    realm: 2,
+    layers: [10.0, 5.0, 5.0, 0.0, 0.0],
+    n_body: 0.4,
+    n_qi: 0.4,
+    ward: { ws_base: 8.0 },
+    arts: [{ lib: "flying-sword" }],
+  };
+  const pWeak = allocUtf8(mod, JSON.stringify(weakNegRungBuild));
+  const rateWeakA = callJsonStr(mod, () => mod._fc_wasm_rate_build(pWeak, pLad, 2, 4, 12345));
+  const rateWeakB = callJsonStr(mod, () => mod._fc_wasm_rate_build(pWeak, pLad, 2, 4, 12345));
+  mod._fc_wasm_free(pWeak);
+  assert.equal(rateWeakA.ok, true, `rate_build(weak R2) failed: ${rateWeakA.error}`);
+  assert.ok(Number.isFinite(rateWeakA.rating), "weak R2 rating must be finite");
+  assert.ok(rateWeakA.probes.some((pr) => pr[0] < 0), `weak R2 expected negative-rung probe, got ${JSON.stringify(rateWeakA.probes)}`);
+  assert.ok(rateWeakA.rating < rankings.anchors[2], `weak R2 Elo ${rateWeakA.rating} should be below R2 anchor ${rankings.anchors[2]}`);
+  assert.ok(rateWeakA.power_number >= 1 && rateWeakA.power_number < 10000, `weak R2 power_number ${rateWeakA.power_number} should be < 10000`);
+  assert.equal(rateWeakA.power_number, formulaEPowerNumber(rateWeakA.rating, rankings.anchors, POWER_BASE), "weak R2 Formula E exact");
+  assert.equal(rateWeakA.rating, rateWeakB.rating, "weak R2 repeat rating determinism");
+  assert.deepEqual(rateWeakA.probes, rateWeakB.probes, "weak R2 repeat probes determinism");
+  console.log(
+    `Rate weak negative-rung R2 build PASS: Elo=${rateWeakA.rating.toFixed(1)}, Power=${rateWeakA.power_number} (Formula E exact), min_k=${Math.min(...rateWeakA.probes.map((p) => p[0]))}, fights=${rateWeakA.fights}`
+  );
+
+  // 6. Comprehensive negative-path / error-JSON checks (must return clean {ok: false}, zero WASM traps!)
+  {
+    const pBad = allocUtf8(mod, "{not valid json");
+    const pEmptyObj = allocUtf8(mod, "{}");
+    const pBlank = allocUtf8(mod, "");
+    const pTyp0 = allocUtf8(mod, JSON.stringify(typicals[0]));
+    const pBadRealmBuild = allocUtf8(mod, JSON.stringify({ realm: 99, layers: [10, 10, 10, 10, 10] }));
+    const pNegRealmProf = allocUtf8(mod, JSON.stringify({ ...typicals[0], realm: -1 }));
+    const pHiRealmProf = allocUtf8(mod, JSON.stringify({ ...typicals[0], realm: 99 }));
+
+    const negCases = [
+      ["malformed json (benchmark)", callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBad, pTyp0, 1, 0, 4, 1)), /json|parse/i],
+      ["malformed json (rate_build)", callJsonStr(mod, () => mod._fc_wasm_rate_build(pBad, pLad, 0, 2, 1)), /json|parse/i],
+      ["malformed json (run_fight)", callJsonStr(mod, () => mod._fc_wasm_run_fight(pBad, 1, pTyp0, 1, 1, 1, 0, 0)), /json|parse/i],
+      ["malformed setup_json", callJsonStr(mod, () => mod._fc_wasm_run_fight(pTyp0, 1, pTyp0, 1, 1, 1, pBad, 0)), /setup_json/i],
+      ["invalid realm=99 (benchmark)", callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBadRealmBuild, pTyp0, 1, 99, 2, 1)), /realm/i],
+      ["invalid realm=99 (rate_build)", callJsonStr(mod, () => mod._fc_wasm_rate_build(pBadRealmBuild, pLad, 99, 2, 1)), /realm/i],
+      ["invalid realm=-1 (run_fight)", callJsonStr(mod, () => mod._fc_wasm_run_fight(pNegRealmProf, 1, pTyp0, 1, 1, 1, 0, 0)), /realm/i],
+      ["invalid realm=99 (run_fight)", callJsonStr(mod, () => mod._fc_wasm_run_fight(pHiRealmProf, 1, pTyp0, 1, 1, 1, 0, 0)), /realm/i],
+      ["zero n_fights (benchmark)", callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pTyp0, pTyp0, 1, 0, 0, 1)), /n_fights/i],
+      ["negative n_fights (benchmark)", callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pTyp0, pTyp0, 1, 0, -3, 1)), /n_fights/i],
+      ["empty build '{}' (benchmark)", callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pEmptyObj, pTyp0, 1, 0, 1, 1)), /layers|required|compile/i],
+      ["empty build '{}' (rate_build)", callJsonStr(mod, () => mod._fc_wasm_rate_build(pEmptyObj, pLad, 0, 2, 1)), /layers|required|compile/i],
+      ["empty string '' (benchmark)", callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBlank, pTyp0, 1, 0, 1, 1)), /json|parse/i],
+      ["empty ladder '{}' (rate_build)", callJsonStr(mod, () => mod._fc_wasm_rate_build(pTyp0, pEmptyObj, 0, 2, 1)), /anchors|ladder/i],
+    ];
+
+    mod._fc_wasm_free(pBad);
+    mod._fc_wasm_free(pEmptyObj);
+    mod._fc_wasm_free(pBlank);
+    mod._fc_wasm_free(pTyp0);
+    mod._fc_wasm_free(pBadRealmBuild);
+    mod._fc_wasm_free(pNegRealmProf);
+    mod._fc_wasm_free(pHiRealmProf);
+
+    for (const [label, res, pat] of negCases) {
+      assert.equal(res.ok, false, `${label}: expected ok=false, got ${JSON.stringify(res)}`);
+      assert.ok(typeof res.error === "string" && res.error.length > 0, `${label}: expected non-empty error`);
+      assert.match(res.error, pat, `${label}: unexpected error "${res.error}"`);
+    }
+    console.log(`Negative-path error-JSON PASS (${negCases.length}/${negCases.length} clean {ok:false} responses, 0 traps)`);
+  }
+
   mod._fc_wasm_free(pLad);
-  assert.equal(rateBuild.ok, true, `rate_build(R2 build) failed: ${rateBuild.error}`);
-  console.log(`Rate R2 build (n_probe=4): Elo=${rateBuild.rating.toFixed(1)}, Power=${rateBuild.power_number}, fights=${rateBuild.fights}, elapsed=${rateBuild.elapsed_ms.toFixed(2)} ms`);
-
-  // 6. Malformed input graceful error check (no WASM trap!)
-  const pBad = allocUtf8(mod, "{not valid json");
-  const badRes = callJsonStr(mod, () => mod._fc_wasm_benchmark_build(pBad, pBad, 1, 0, 4, 1));
-  mod._fc_wasm_free(pBad);
-  assert.equal(badRes.ok, false);
-  assert.ok(badRes.error.length > 0);
-  console.log(`Error handling PASS: "${badRes.error}"`);
-
-  console.log("\nALL WASM VERIFICATION CHECKS PASSED!");
+  const totalMs = performance.now() - tTotal0;
+  console.log(`\nALL WASM VERIFICATION CHECKS PASSED! (total=${totalMs.toFixed(1)} ms)`);
 }
 
 main().catch((err) => {

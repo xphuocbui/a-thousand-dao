@@ -1039,3 +1039,178 @@ func test_side_tree_view_leaf_respec_non_leaf_hint_and_dao_do_forwarding() -> vo
 	assert_eq(fwd.size(), 1, "DaoDoScreen forwards SideTreeView refund action")
 	assert_eq(fwd[0], ["side_tree_unallocate", ["tech:dia_kim", "edge_cap", true]])
 	_assert_no_builtin_tooltips(self, stv, "SideTreeView")
+
+
+static func _multi_tab_side_dto() -> Dictionary:
+	return {
+		"points": 5,
+		"open_dao_marks": 1,
+		"side_tree_points_spent": 2,
+		"way_points_spent": 0,
+		"points_total": 8,
+		"realm": 1,
+		"respec_pills": 0,
+		"event_waiting": false,
+		"trees": [
+			{
+				"tree_id": "tech:dia_kim",
+				"kind": "technique",
+				"source_id": "dia_kim",
+				"name": "Canh Kim Kiếm Quyết",
+				"badge": "Main Technique",
+				"template_id": "tech_kim",
+				"template_title": "Metal Edge Meridian",
+				"subtitle": "Metal & Sword Mastery",
+				"element": "kim",
+				"active": true,
+				"points_spent": 2,
+				"max_points": 5,
+				"free_allowance": 0,
+				"free_remaining": 0,
+				"nodes": [
+					{
+						"id": "root",
+						"name": "Sword Breath Opening",
+						"kind": "root",
+						"x": 0.5,
+						"y": 0.8,
+						"rank": 1,
+						"max_rank": 1,
+						"parents": [],
+						"mod_lines_per_rank": ["+3% Attack"],
+						"mod_lines_active": ["+3% Attack"],
+						"desc": "Root meridian.",
+					},
+					{
+						"id": "edge_1",
+						"name": "Honed Intent",
+						"kind": "minor",
+						"x": 0.4,
+						"y": 0.45,
+						"rank": 1,
+						"max_rank": 2,
+						"parents": ["root"],
+						"mod_lines_per_rank": ["+4% Attack"],
+						"mod_lines_active": ["+4% Attack"],
+						"desc": "Branch node.",
+					},
+				],
+			}
+		],
+	}
+
+
+func _screen_with_two_tab_plans() -> DaoDoScreen:
+	var s: DaoDoScreen = _screen(5)
+	var side_dto: Dictionary = _multi_tab_side_dto()
+	s.side_trees_reader = func() -> Dictionary: return side_dto
+	s._on_click(11)
+	assert_eq(s.plan(), [10, 11], "main Dao Do tab holds seeded plan")
+	assert_true(s.switch_tab(DaoDoScreen.TAB_SIDE_TREES, true), "switch to Side-Trees tab")
+	assert_true(s.side_tree_view().plan_add_rank("edge_1"), "Side-Trees tab plans +1 rank on edge_1")
+	assert_eq(s.side_tree_plan(), ["edge_1"], "Side-Trees tab holds seeded plan")
+	assert_true(s.has_uncommitted(), "has_uncommitted reports true with two tab plans")
+	return s
+
+
+func test_multi_tab_switch_discard_clears_only_active_tab_and_preserves_other_tab() -> void:
+	var s: DaoDoScreen = _screen_with_two_tab_plans()
+	var actions: Array = []
+	s.action_requested.connect(func(action: String, args: Array): actions.append([action, args]))
+
+	# Active tab is Side-Trees: switch-discard clears Side-Trees while retaining main Dao Do plan.
+	assert_false(s.switch_tab(DaoDoScreen.TAB_DAO_DO), "dirty Side-Trees tab arms switch guard")
+	var disc_side: Button = _find_child_node(s, "Switch_discard") as Button
+	assert_true(disc_side != null, "Switch_discard button rendered for Side-Trees")
+	disc_side.pressed.emit()
+	assert_eq(s.active_tab(), DaoDoScreen.TAB_DAO_DO, "switched to main Dao Do tab")
+	assert_eq(s.side_tree_plan(), [], "Side-Trees plan cleared by Switch_discard")
+	assert_eq(s.plan(), [10, 11], "main Dao Do plan preserved across Side-Trees Switch_discard")
+	assert_true(s.has_uncommitted(), "has_uncommitted stays true while main plan remains")
+
+	# Re-seed Side-Trees plan, switch back to main tab, and exercise Switch_discard from main tab.
+	assert_true(s.switch_tab(DaoDoScreen.TAB_SIDE_TREES, true), "re-enter Side-Trees tab")
+	assert_true(s.side_tree_view().plan_add_rank("edge_1"), "re-seed Side-Trees plan")
+	assert_true(s.switch_tab(DaoDoScreen.TAB_DAO_DO, true), "return to main tab keeping both plans")
+	assert_false(s.switch_tab(DaoDoScreen.TAB_SIDE_TREES), "dirty main tab arms switch guard")
+	var disc_main: Button = _find_child_node(s, "Switch_discard") as Button
+	assert_true(disc_main != null, "Switch_discard button rendered for main tab")
+	disc_main.pressed.emit()
+	assert_eq(s.active_tab(), DaoDoScreen.TAB_SIDE_TREES, "switched to Side-Trees tab")
+	assert_eq(s.plan(), [], "main Dao Do plan cleared by Switch_discard")
+	assert_eq(s.side_tree_plan(), ["edge_1"], "Side-Trees plan preserved across main-tab Switch_discard")
+	assert_true(s.has_uncommitted(), "has_uncommitted stays true while Side-Trees plan remains")
+	assert_eq(actions, [], "switch-discard never emits gameplay actions")
+
+
+func test_multi_tab_switch_keep_and_cancel_preserve_both_plans() -> void:
+	var s: DaoDoScreen = _screen_with_two_tab_plans()
+	var actions: Array = []
+	s.action_requested.connect(func(action: String, args: Array): actions.append([action, args]))
+
+	# Switch-cancel stays on Side-Trees with both plans intact.
+	assert_false(s.switch_tab(DaoDoScreen.TAB_DAO_DO), "dirty Side-Trees tab arms switch guard")
+	(_find_child_node(s, "Switch_cancel") as Button).pressed.emit()
+	assert_eq(s.active_tab(), DaoDoScreen.TAB_SIDE_TREES, "Switch_cancel stays on Side-Trees")
+	assert_eq(s.plan(), [10, 11], "main plan retained after Switch_cancel")
+	assert_eq(s.side_tree_plan(), ["edge_1"], "Side-Trees plan retained after Switch_cancel")
+
+	# Switch-keep moves to main tab with both plans intact.
+	assert_false(s.switch_tab(DaoDoScreen.TAB_DAO_DO), "re-arm switch guard")
+	(_find_child_node(s, "Switch_keep") as Button).pressed.emit()
+	assert_eq(s.active_tab(), DaoDoScreen.TAB_DAO_DO, "Switch_keep moves to Dao Do tab")
+	assert_eq(s.plan(), [10, 11], "main plan retained after Switch_keep")
+	assert_eq(s.side_tree_plan(), ["edge_1"], "Side-Trees plan retained after Switch_keep")
+	assert_true(s.has_uncommitted(), "has_uncommitted remains true")
+	assert_eq(actions, [], "switch-keep and switch-cancel emit zero gameplay actions")
+
+
+func test_multi_tab_leave_keep_preserves_both_plans_and_emits_leave_decided_true() -> void:
+	var s: DaoDoScreen = _screen_with_two_tab_plans()
+	var decisions: Array = []
+	var actions: Array = []
+	s.leave_decided.connect(func(go: bool): decisions.append(go))
+	s.action_requested.connect(func(action: String, args: Array): actions.append([action, args]))
+
+	assert_true(s.ask_leave(), "ask_leave arms leave prompt when multi-tab plans exist")
+	(_find_child_node(s, "Leave_keep") as Button).pressed.emit()
+	assert_eq(decisions, [true], "Leave_keep emits leave_decided(true) exactly once")
+	assert_eq(s.plan(), [10, 11], "Leave_keep preserves main Dao Do plan")
+	assert_eq(s.side_tree_plan(), ["edge_1"], "Leave_keep preserves Side-Trees plan")
+	assert_true(s.has_uncommitted(), "has_uncommitted stays true after Leave_keep")
+	assert_eq(actions, [], "Leave_keep emits zero gameplay actions")
+
+
+func test_multi_tab_leave_stay_preserves_both_plans_and_emits_leave_decided_false() -> void:
+	var s: DaoDoScreen = _screen_with_two_tab_plans()
+	var decisions: Array = []
+	var actions: Array = []
+	s.leave_decided.connect(func(go: bool): decisions.append(go))
+	s.action_requested.connect(func(action: String, args: Array): actions.append([action, args]))
+
+	assert_true(s.ask_leave(), "ask_leave arms leave prompt")
+	(_find_child_node(s, "Leave_stay") as Button).pressed.emit()
+	assert_eq(decisions, [false], "Leave_stay emits leave_decided(false) exactly once")
+	assert_eq(s.plan(), [10, 11], "Leave_stay preserves main Dao Do plan")
+	assert_eq(s.side_tree_plan(), ["edge_1"], "Leave_stay preserves Side-Trees plan")
+	assert_true(s.has_uncommitted(), "has_uncommitted stays true after Leave_stay")
+	assert_eq(actions, [], "Leave_stay emits zero gameplay actions")
+
+
+func test_multi_tab_leave_discard_clears_all_tab_plans_and_emits_leave_decided_true() -> void:
+	var s: DaoDoScreen = _screen_with_two_tab_plans()
+	var decisions: Array = []
+	var actions: Array = []
+	s.leave_decided.connect(func(go: bool): decisions.append(go))
+	s.action_requested.connect(func(action: String, args: Array): actions.append([action, args]))
+
+	assert_true(s.ask_leave(), "ask_leave arms leave prompt")
+	(_find_child_node(s, "Leave_discard") as Button).pressed.emit()
+	assert_eq(decisions, [true], "Leave_discard emits leave_decided(true) exactly once")
+	assert_eq(s.plan(), [], "Leave_discard clears main Dao Do plan")
+	assert_eq(s.side_tree_plan(), [], "Leave_discard clears Side-Trees plan")
+	assert_eq(s.way_plan(), [], "Leave_discard keeps Way plan empty")
+	assert_false(s.has_uncommitted(), "has_uncommitted becomes false after Leave_discard")
+	assert_false(s.ask_leave(), "subsequent ask_leave returns false once all plans are cleared")
+	assert_eq(actions, [], "Leave_discard emits zero gameplay actions")
+

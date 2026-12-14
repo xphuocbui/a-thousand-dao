@@ -10,12 +10,14 @@ const _SessionPersistence := preload("res://src/gameplay/session/session_persist
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 
 static var _valid_off_dict_cache: Dictionary = {}
+static var _valid_off_dict_load_check: Dictionary = {}
 
 
 static func _valid_off_dict() -> Dictionary:
 	if _valid_off_dict_cache.is_empty():
 		var s := _base_off_session()
 		_valid_off_dict_cache = JSON.parse_string(JSON.stringify(s.to_dict(false), "", false, true)) as Dictionary
+		_valid_off_dict_load_check = s.load_dict(_valid_off_dict_cache)
 		s.shutdown()
 	return _valid_off_dict_cache
 
@@ -113,56 +115,73 @@ func _assert_unmutated(s: GameSession, before: Dictionary, label: String) -> voi
 	assert_eq(s.playthrough_status, str(before.playthrough_status), "%s: playthrough_status unmutated" % label)
 
 
+func _assert_valid_base_save() -> Dictionary:
+	var valid: Dictionary = _valid_off_dict()
+	assert_true(
+		bool(_valid_off_dict_load_check.get("ok", false)),
+		"base valid save loads cleanly before mutation: %s" % str(_valid_off_dict_load_check.get("lines", []))
+	)
+	return valid
+
+
+func _assert_rejected(r: Dictionary, expected_substr: String, label: String) -> void:
+	assert_false(bool(r.get("ok", true)), "%s: refused" % label)
+	var lines: Array = Array(r.get("lines", []))
+	assert_false(lines.is_empty(), "%s: rejection includes error lines" % label)
+	var msg: String = str(lines[0]) if not lines.is_empty() else ""
+	assert_false(msg.is_empty(), "%s: rejection error message non-empty" % label)
+	assert_true(
+		msg.contains(expected_substr),
+		"%s: expected error containing '%s', got '%s'" % [label, expected_substr, msg]
+	)
+
+
 func test_pre_mutation_version_and_envelope_gates_leave_session_untouched() -> void:
 	var s := _base_on_session()
-	var valid: Dictionary = _valid_off_dict()
+	var valid: Dictionary = _assert_valid_base_save()
 	var before: Dictionary = _snapshot_session(s)
 
 	# Non-Dictionary root
-	assert_false(bool(s.load_dict(null).ok), "null root rejected")
+	_assert_rejected(s.load_dict(null), "must be a Dictionary", "null root")
 	_assert_unmutated(s, before, "null root")
-	assert_false(bool(s.load_dict([]).ok), "Array root rejected")
+	_assert_rejected(s.load_dict([]), "must be a Dictionary", "Array root")
 	_assert_unmutated(s, before, "Array root")
 
-	# Exact-int version checks: null, float 1.5, string "3", bool true, retired v1, retired v2, future v99
+	# Exact-int version checks: null, float 1.5, string "3", bool true, retired v1, future v99
 	for bad_ver in [null, 1.5, "3", true, 1, 99]:
 		var d: Dictionary = valid.duplicate(false)
 		d["version"] = bad_ver
-		var r: Dictionary = s.load_dict(d)
-		assert_false(bool(r.ok), "bad version %s refused" % str(bad_ver))
-		assert_true(str(r.lines[0]).contains("not supported"), "version %s error wording: %s" % [str(bad_ver), str(r.lines)])
+		_assert_rejected(s.load_dict(d), "not supported", "version=%s" % str(bad_ver))
 		_assert_unmutated(s, before, "version=%s" % str(bad_ver))
 
 	# Retired version 2 dedicated 300-level ladder message
 	var d_v2: Dictionary = valid.duplicate(false)
 	d_v2["version"] = 2
-	var r_v2: Dictionary = s.load_dict(d_v2)
-	assert_false(bool(r_v2.ok), "version 2 refused")
-	assert_true(str(r_v2.lines[0]).contains("300-level"), "version 2 dedicated refusal: %s" % str(r_v2.lines))
+	_assert_rejected(s.load_dict(d_v2), "300-level", "version=2")
 	_assert_unmutated(s, before, "version=2")
 
 	# Missing version key
 	var d_nover: Dictionary = valid.duplicate(false)
 	d_nover.erase("version")
-	assert_false(bool(s.load_dict(d_nover).ok), "missing version refused")
+	_assert_rejected(s.load_dict(d_nover), "not supported", "missing version")
 	_assert_unmutated(s, before, "missing version")
 
 	# Invalid 64-bit integer strings / overflow / non-int
 	for bad_int in ["abc", "3.5", " 42 ", "", "99999999999999999999999999", null, 1.5]:
 		var d_seed: Dictionary = valid.duplicate(false)
 		d_seed["seed"] = bad_int
-		assert_false(bool(s.load_dict(d_seed).ok), "bad seed %s refused" % str(bad_int))
+		_assert_rejected(s.load_dict(d_seed), "invalid 'seed'", "bad seed=%s" % str(bad_int))
 		_assert_unmutated(s, before, "bad seed=%s" % str(bad_int))
 
 		var d_rng: Dictionary = valid.duplicate(false)
 		d_rng["rng_state"] = bad_int
-		assert_false(bool(s.load_dict(d_rng).ok), "bad rng_state %s refused" % str(bad_int))
+		_assert_rejected(s.load_dict(d_rng), "invalid 'rng_state'", "bad rng_state=%s" % str(bad_int))
 		_assert_unmutated(s, before, "bad rng_state=%s" % str(bad_int))
 
 	# Missing required envelope key
 	var d_no_pid: Dictionary = valid.duplicate(false)
 	d_no_pid.erase("player_id")
-	assert_false(bool(s.load_dict(d_no_pid).ok), "missing player_id refused")
+	_assert_rejected(s.load_dict(d_no_pid), "missing required field 'player_id'", "missing player_id")
 	_assert_unmutated(s, before, "missing player_id")
 
 	s.shutdown()
@@ -170,54 +189,44 @@ func test_pre_mutation_version_and_envelope_gates_leave_session_untouched() -> v
 
 func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	var s := _base_off_session()
-	var valid: Dictionary = _valid_off_dict()
+	var valid: Dictionary = _assert_valid_base_save()
 	var before: Dictionary = _snapshot_session(s)
 
 	# Missing w_meta MUST be refused (fail-closed, no if-not-empty bypass!)
 	var d_nometa: Dictionary = _shallow_world_copy(valid)
 	d_nometa["db"]["tables"]["world"].erase("w_meta")
-	var r_nometa: Dictionary = s.load_dict(d_nometa)
-	assert_false(bool(r_nometa.ok), "missing w_meta refused fail-closed")
-	assert_true(str(r_nometa.lines[0]).contains("w_meta"), "missing w_meta error explains why")
+	_assert_rejected(s.load_dict(d_nometa), "missing world metadata (w_meta)", "missing w_meta")
 	_assert_unmutated(s, before, "missing w_meta")
 
 	# Empty w_meta {} MUST be refused
 	var d_empty: Dictionary = _shallow_world_copy(valid)
 	d_empty["db"]["tables"]["world"]["w_meta"] = {}
-	assert_false(bool(s.load_dict(d_empty).ok), "empty w_meta refused fail-closed")
+	_assert_rejected(s.load_dict(d_empty), "missing world metadata (w_meta)", "empty w_meta")
 	_assert_unmutated(s, before, "empty w_meta")
 
 	# Bad map_version refused
 	var d_map: Dictionary = _shallow_world_copy(valid)
 	d_map["db"]["tables"]["world"]["w_meta"]["map_version"] = "bad_map_hash"
-	var r_map: Dictionary = s.load_dict(d_map)
-	assert_false(bool(r_map.ok), "wrong map_version refused")
-	assert_true(str(r_map.lines[0]).contains("bad_map_hash"), "map_version named")
+	_assert_rejected(s.load_dict(d_map), "map version bad_map_hash", "wrong map_version")
 	_assert_unmutated(s, before, "wrong map_version")
 
 	# Bad provinces_version refused (non-int and wrong int)
 	var d_prov: Dictionary = _shallow_world_copy(valid)
 	d_prov["db"]["tables"]["world"]["w_meta"]["provinces_version"] = 999
-	var r_prov: Dictionary = s.load_dict(d_prov)
-	assert_false(bool(r_prov.ok), "wrong provinces_version refused")
-	assert_true(str(r_prov.lines[0]).contains("provinces"), "provinces_version named")
+	_assert_rejected(s.load_dict(d_prov), "provinces version 999", "wrong provinces_version")
 	_assert_unmutated(s, before, "wrong provinces_version")
 
 	# Bad world_data_version refused
 	var d_wdv: Dictionary = _shallow_world_copy(valid)
 	d_wdv["db"]["tables"]["world"]["w_meta"]["world_data_version"] = 999
-	var r_wdv: Dictionary = s.load_dict(d_wdv)
-	assert_false(bool(r_wdv.ok), "wrong world_data_version refused")
-	assert_true(str(r_wdv.lines[0]).contains("world data version"), "world_data_version named")
+	_assert_rejected(s.load_dict(d_wdv), "world data version 999", "wrong world_data_version")
 	_assert_unmutated(s, before, "wrong world_data_version")
 
 	# Fast-path w_meta check must refuse BEFORE WorldDB.from_dict() even if another table is corrupt
 	var d_fast: Dictionary = _shallow_world_copy(valid)
 	d_fast["db"]["tables"]["world"]["w_meta"]["world_data_version"] = 999
 	d_fast["db"]["tables"]["events"] = "corrupt_non_dict"
-	var r_fast: Dictionary = s.load_dict(d_fast)
-	assert_false(bool(r_fast.ok), "fast-path w_meta fails before table scan")
-	assert_true(str(r_fast.lines[0]).contains("world data version"), "returns friendly w_meta version error first")
+	_assert_rejected(s.load_dict(d_fast), "world data version 999", "fast-path w_meta")
 	_assert_unmutated(s, before, "fast-path w_meta")
 
 	# Observational data_version MUST NEVER cause refusal (ADR-0009 Alternative 3)
@@ -234,7 +243,7 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 
 func test_map_knowledge_hardening_base64_and_bounds() -> void:
 	var s := _base_off_session()
-	var valid: Dictionary = _valid_off_dict()
+	var valid: Dictionary = _assert_valid_base_save()
 	var before: Dictionary = _snapshot_session(s)
 
 	# Corrupt base64 charset and bad length rejected WITHOUT calling Marshalls.base64_to_raw()
@@ -243,27 +252,26 @@ func test_map_knowledge_hardening_base64_and_bounds() -> void:
 		var d: Dictionary = valid.duplicate(false)
 		d["knowledge"] = (valid["knowledge"] as Dictionary).duplicate(false)
 		d["knowledge"]["known"] = bad_b64
-		var r: Dictionary = s.load_dict(d)
-		assert_false(bool(r.ok), "corrupt MapKnowledge base64 '%s' refused" % bad_b64)
+		_assert_rejected(s.load_dict(d), "not valid base64", "corrupt base64 '%s'" % bad_b64)
 		_assert_unmutated(s, before, "corrupt base64")
 
 	# Truncated bitset (valid base64 "AAAA" = 3 bytes, far smaller than 540*360/8 = 24300 bytes)
 	var d_trunc: Dictionary = valid.duplicate(false)
 	d_trunc["knowledge"] = (valid["knowledge"] as Dictionary).duplicate(false)
 	d_trunc["knowledge"]["known"] = "AAAA"
-	assert_false(bool(s.load_dict(d_trunc).ok), "truncated MapKnowledge bitset refused")
+	_assert_rejected(s.load_dict(d_trunc), "byte length", "truncated bitset")
 	_assert_unmutated(s, before, "truncated bitset")
 
 	# Mismatched zero dimension (w > 0, h == 0)
 	var d_dim: Dictionary = valid.duplicate(false)
 	d_dim["knowledge"] = {"w": 10, "h": 0, "known": "", "crossed": "", "places": [], "clues": [], "found": {}}
-	assert_false(bool(s.load_dict(d_dim).ok), "(w == 0) != (h == 0) refused")
+	_assert_rejected(s.load_dict(d_dim), "both be zero or both positive", "mismatched zero dim")
 	_assert_unmutated(s, before, "mismatched zero dim")
 
 	# Out-of-bounds dimensions (exceeds continent grid)
 	var d_big: Dictionary = valid.duplicate(false)
 	d_big["knowledge"] = {"w": 99999, "h": 99999, "known": "", "crossed": "", "places": [], "clues": [], "found": {}}
-	assert_false(bool(s.load_dict(d_big).ok), "oversized MapKnowledge dimensions refused")
+	_assert_rejected(s.load_dict(d_big), "out of bounds", "oversized dim")
 	_assert_unmutated(s, before, "oversized dim")
 
 	# Direct MapKnowledge.from_dict() returns null on malformed dict and bounds-guards _bit_get/_bit_set
@@ -434,26 +442,26 @@ func test_os_entropy_playthrough_id_zero_rng_draws_and_death_reloaded_latching()
 
 func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 	var s := _base_off_session()
-	var valid: Dictionary = _valid_off_dict()
+	var valid: Dictionary = _assert_valid_base_save()
 	var before: Dictionary = _snapshot_session(s)
 
 	# Unrecognized playthrough_mode refused
 	var d_mode: Dictionary = valid.duplicate(false)
 	d_mode["playthrough_mode"] = "hardcore"
-	assert_false(bool(s.load_dict(d_mode).ok), "unrecognized playthrough_mode refused")
+	_assert_rejected(s.load_dict(d_mode), "unrecognized playthrough_mode 'hardcore'", "bad mode")
 	_assert_unmutated(s, before, "bad mode")
 
 	# Unrecognized playthrough_status ("awaiting_succession") refused
 	var d_st: Dictionary = valid.duplicate(false)
 	d_st["playthrough_status"] = "awaiting_succession"
-	assert_false(bool(s.load_dict(d_st).ok), "legacy awaiting_succession status refused")
+	_assert_rejected(s.load_dict(d_st), "unrecognized playthrough_status 'awaiting_succession'", "awaiting_succession")
 	_assert_unmutated(s, before, "awaiting_succession")
 
 	# Contradictory tuples refused
 	var d_act_dead: Dictionary = valid.duplicate(false)
 	d_act_dead["life_over"] = true
 	d_act_dead["playthrough_status"] = "active"
-	assert_false(bool(s.load_dict(d_act_dead).ok), "active + life_over=true refused")
+	_assert_rejected(s.load_dict(d_act_dead), "inconsistent active playthrough state", "active+life_over")
 	_assert_unmutated(s, before, "active+life_over")
 
 	var d_suc_ol: Dictionary = _shallow_player_copy(valid)
@@ -461,14 +469,14 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 	d_suc_ol["playthrough_mode"] = "one_life"
 	d_suc_ol["playthrough_status"] = "succession"
 	d_suc_ol["db"]["tables"]["people"][d_suc_ol["player_id"]]["alive"] = false
-	assert_false(bool(s.load_dict(d_suc_ol).ok), "succession + one_life refused")
+	_assert_rejected(s.load_dict(d_suc_ol), "inconsistent succession playthrough state", "succession+one_life")
 	_assert_unmutated(s, before, "succession+one_life")
 
 	var d_end_alive: Dictionary = _shallow_player_copy(valid)
 	d_end_alive["life_over"] = true
 	d_end_alive["playthrough_status"] = "ended"
 	d_end_alive["db"]["tables"]["people"][d_end_alive["player_id"]]["alive"] = true
-	assert_false(bool(s.load_dict(d_end_alive).ok), "ended + player.alive=true refused")
+	_assert_rejected(s.load_dict(d_end_alive), "inconsistent ended playthrough state", "ended+alive")
 	_assert_unmutated(s, before, "ended+alive")
 
 	# Non-empty pending_perk_offer on non-active save or unknown perk id refused
@@ -478,17 +486,17 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 	d_perk_dead["playthrough_status"] = "ended"
 	d_perk_dead["db"]["tables"]["people"][d_perk_dead["player_id"]]["alive"] = false
 	d_perk_dead["pending_perk_offer"] = [first_perk_id]
-	assert_false(bool(s.load_dict(d_perk_dead).ok), "non-empty pending_perk_offer on ended save refused")
+	_assert_rejected(s.load_dict(d_perk_dead), "non-empty 'pending_perk_offer'", "perk_offer on ended")
 	_assert_unmutated(s, before, "perk_offer on ended")
 
 	var d_perk_bad: Dictionary = valid.duplicate(false)
 	d_perk_bad["pending_perk_offer"] = ["nonexistent_perk_xyz"]
-	assert_false(bool(s.load_dict(d_perk_bad).ok), "unknown perk id refused")
+	_assert_rejected(s.load_dict(d_perk_bad), "unknown perk 'nonexistent_perk_xyz'", "unknown perk id")
 	_assert_unmutated(s, before, "unknown perk id")
 
 	var d_pctx_bad: Dictionary = valid.duplicate(false)
 	d_pctx_bad["pending_perk_context"] = "invalid_ctx"
-	assert_false(bool(s.load_dict(d_pctx_bad).ok), "invalid pending_perk_context refused")
+	_assert_rejected(s.load_dict(d_pctx_bad), "unrecognized 'pending_perk_context' 'invalid_ctx'", "invalid perk context")
 	_assert_unmutated(s, before, "invalid perk context")
 
 	# Valid ended save loads into read-only mode blocking all mutating/time-passing actions
@@ -691,7 +699,7 @@ class _PersistStub extends RefCounted:
 
 func test_pending_way_glimpse_fail_closed_validation_rejects_corrupt_shapes() -> void:
 	var s := _base_off_session()
-	var valid: Dictionary = _valid_off_dict()
+	var valid: Dictionary = _assert_valid_base_save()
 	var before: Dictionary = _snapshot_session(s)
 	var way_ids: PackedStringArray = DaoWay.way_ids(s.gd)
 	assert_true(way_ids.size() > 0, "dao.json provides at least one Way id")
@@ -699,26 +707,26 @@ func test_pending_way_glimpse_fail_closed_validation_rejects_corrupt_shapes() ->
 
 	# Corrupt pending_way_glimpse shapes must fail closed with zero session mutation.
 	var bad_cases: Array = [
-		["non_dict", ["bad"]],
-		["unknown_way_id", {"realm": 1, "offer": ["nonexistent_way_xyz"]}],
-		["empty_offer", {"realm": 1, "offer": []}],
-		["blank_way_id", {"realm": 1, "offer": ["   "]}],
-		["non_string_way_id", {"realm": 1, "offer": [123]}],
-		["negative_realm", {"realm": -1, "offer": [valid_way]}],
-		["float_realm", {"realm": 1.5, "offer": [valid_way]}],
-		["negative_rerolls", {"realm": 1, "offer": [valid_way], "rerolls_used": -1}],
-		["float_rerolls", {"realm": 1, "offer": [valid_way], "rerolls_used": 0.5}],
-		["bad_slot_key_str", {"realm": 1, "offer": [valid_way], "slot_key": "bad_slot"}],
-		["bad_slot_key_neg", {"realm": 1, "offer": [valid_way], "slot_key": "-2"}],
-		["bad_slot_key_int", {"realm": 1, "offer": [valid_way], "slot_key": 42}],
-		["bad_source_event", {"realm": 1, "offer": [valid_way], "source_event": 99}],
+		["non_dict", ["bad"], "'pending_way_glimpse' must be a Dictionary"],
+		["unknown_way_id", {"realm": 1, "offer": ["nonexistent_way_xyz"]}, "unknown Way 'nonexistent_way_xyz'"],
+		["empty_offer", {"realm": 1, "offer": []}, "'pending_way_glimpse.offer' must be a non-empty Array"],
+		["blank_way_id", {"realm": 1, "offer": ["   "]}, "invalid Way id"],
+		["non_string_way_id", {"realm": 1, "offer": [123]}, "invalid Way id"],
+		["negative_realm", {"realm": -1, "offer": [valid_way]}, "'pending_way_glimpse.realm' must be a non-negative integer"],
+		["float_realm", {"realm": 1.5, "offer": [valid_way]}, "'pending_way_glimpse.realm' must be a non-negative integer"],
+		["negative_rerolls", {"realm": 1, "offer": [valid_way], "rerolls_used": -1}, "'pending_way_glimpse.rerolls_used' must be a non-negative integer"],
+		["float_rerolls", {"realm": 1, "offer": [valid_way], "rerolls_used": 0.5}, "'pending_way_glimpse.rerolls_used' must be a non-negative integer"],
+		["bad_slot_key_str", {"realm": 1, "offer": [valid_way], "slot_key": "bad_slot"}, "'pending_way_glimpse.slot_key' is invalid"],
+		["bad_slot_key_neg", {"realm": 1, "offer": [valid_way], "slot_key": "-2"}, "'pending_way_glimpse.slot_key' is invalid"],
+		["bad_slot_key_int", {"realm": 1, "offer": [valid_way], "slot_key": 42}, "'pending_way_glimpse.slot_key' must be a String"],
+		["bad_source_event", {"realm": 1, "offer": [valid_way], "source_event": 99}, "'pending_way_glimpse.source_event' must be a String"],
 	]
 	for entry in bad_cases:
 		var lbl: String = str(entry[0])
+		var expected_err: String = str(entry[2])
 		var d: Dictionary = valid.duplicate(false)
 		d["pending_way_glimpse"] = entry[1]
-		var r: Dictionary = s.load_dict(d)
-		assert_false(bool(r.ok), "corrupt pending_way_glimpse '%s' rejected" % lbl)
+		_assert_rejected(s.load_dict(d), expected_err, "way_glimpse:%s" % lbl)
 		_assert_unmutated(s, before, "way_glimpse:%s" % lbl)
 
 	# Non-active playthrough with a syntactically valid pending_way_glimpse must be rejected.
@@ -727,8 +735,7 @@ func test_pending_way_glimpse_fail_closed_validation_rejects_corrupt_shapes() ->
 	d_ended["playthrough_status"] = KarmicRules.STATUS_ENDED
 	d_ended["db"]["tables"]["people"][d_ended["player_id"]]["alive"] = false
 	d_ended["pending_way_glimpse"] = {"realm": 1, "offer": [valid_way], "source_event": "ev_test"}
-	var r_ended: Dictionary = s.load_dict(d_ended)
-	assert_false(bool(r_ended.ok), "non-empty pending_way_glimpse on ended playthrough rejected")
+	_assert_rejected(s.load_dict(d_ended), "non-empty 'pending_way_glimpse' on a non-active playthrough", "way_glimpse:ended")
 	_assert_unmutated(s, before, "way_glimpse:ended")
 
 	# Valid pending_way_glimpse (avatar and numeric slot_key) loads cleanly and preserves fields.

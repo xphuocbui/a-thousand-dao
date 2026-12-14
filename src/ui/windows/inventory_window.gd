@@ -99,6 +99,7 @@ func set_sort_mode(mode: String) -> void:
 	if _sort_mode == normalized:
 		return
 	_sort_mode = normalized
+	_armed = {}
 	_sync_sort_option()
 	if not view.is_empty():
 		_rebuild()
@@ -180,6 +181,7 @@ func refresh_locale() -> void:
 		_search.placeholder_text = _t("ui.inv.search_items_ctrl_f")
 		_search.accessibility_name = _t("ui.inv.search_items")
 	_sync_sort_option()
+	_armed = {}
 	if not view.is_empty():
 		var y: int = scroll.scroll_vertical
 		var keep_q: String = _search.text if is_instance_valid(_search) else ""
@@ -201,6 +203,8 @@ func _open_slots() -> void:
 
 
 func _confirm(verb: String, args: Array) -> void:
+	if _armed.is_empty() or str(_armed.get("verb", "")) != verb or Array(_armed.get("args", [])) != args:
+		return
 	_armed = {}
 	action_requested.emit(verb, args)
 
@@ -425,11 +429,18 @@ func _build() -> void:
 			sel_rule.custom_minimum_size.y = 4.0
 	var picked: Dictionary = {}
 	if _expanded != "":
-		for it in items:
-			if str(it.id) == _expanded:
-				picked = it
+		for sec_info in visible_sections:
+			for it in Array(sec_info.items):
+				if str(it.id) == _expanded:
+					picked = it
+					break
+			if not picked.is_empty():
 				break
-	elif not _user_deselected and not first_visible_item.is_empty():
+		if picked.is_empty():
+			_expanded = ""
+			_armed = {}
+			_chooser = ""
+	if picked.is_empty() and not _user_deselected and not first_visible_item.is_empty():
 		picked = first_visible_item
 	_displayed_id = str(picked.get("id", ""))
 	if picked.is_empty():
@@ -1960,7 +1971,7 @@ func _verbs(it: Dictionary) -> void:
 		_slot_chooser(it, box)
 	elif _chooser == "element":
 		_element_chooser(it, box)
-	if not _armed.is_empty():
+	if not _armed.is_empty() and str(_armed.get("item_id", str(it.id))) == str(it.id):
 		_UI.wlbl(box, "    " + str(_armed.text))
 		var cr := _UI.hflow(box, 6, 4)
 		var ok := _UI.btn(
@@ -2002,7 +2013,9 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 func _arm(verb: String, args: Array, text: String, confirm_label: String = "") -> void:
 	if _expanded == "" and _displayed_id != "":
 		_expanded = _displayed_id
+	var target_id: String = _expanded if _expanded != "" else (str(args[0]) if not args.is_empty() else "")
 	_armed = {
+		"item_id": target_id,
 		"verb": verb,
 		"args": args,
 		"text": text,
@@ -2067,12 +2080,20 @@ func _on_chip(on: bool, k: String) -> void:
 		_chips_off.erase(k)
 	else:
 		_chips_off[k] = true
+	_armed = {}
+	_chooser = ""
 	_rebuild()
 
 
 ## Search (Searchable list): matches stay full, the rest are dimmed; diacritics fold ("thanh phong" finds "Thanh Phong").
 func _on_search(text: String) -> void:
 	var q: String = TextNorm.fold(text.strip_edges())
+	if not _armed.is_empty() and q != "":
+		var armed_id: String = str(_armed.get("item_id", ""))
+		var ab: Button = _rows.get(armed_id, null) as Button
+		if ab == null or not str(ab.get_meta(&"search", "")).contains(q):
+			_armed = {}
+			_rebuild()
 	var shown: int = 0
 	var hit: int = 0
 	for iid in _rows:
@@ -2105,6 +2126,8 @@ func _notification(what: int) -> void:
 
 func _show_all() -> void:
 	_chips_off.clear()
+	_armed = {}
+	_chooser = ""
 	_rebuild()
 
 

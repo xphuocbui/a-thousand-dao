@@ -607,3 +607,287 @@ func test_map_save_coordinator_disambiguate_utf8_byte_cap_and_missing_db_save_jo
 	assert_true(job_res.get("rows") is Array, "result returns save rows array")
 	assert_false(FileAccess.file_exists(SaveStore.new(dir).describe_path("missing_db_slot")), "no save json written on missing db")
 	assert_false(FileAccess.file_exists(SaveStore.new(dir.path_join("meta")).describe_path("missing_db_slot")), "no meta sidecar written on missing db")
+
+
+# --- 11. Save-and-Quit / Autosave Failure Recovery & Quick-Load Failure Safety (2026-12-14 C1-E) ----
+
+func test_save_and_quit_primary_failure_cancels_quit_releases_busy_and_surfaces_error() -> void:
+	var ms: Control = _make_map_screen()
+	ms._menu.visible = true
+	ms._menu.set_busy(true, "Saving...")
+	ms._quit_after_save = true
+	ms._quit_mode = "save_and_quit"
+	ms._quitting_in_progress = true
+	ms._save_target = {"name": "Hero Save", "slot": "hero_save", "autosave": false, "quicksave": false}
+
+	ms._on_save_done({
+		"ok": false,
+		"err": ERR_FILE_CANT_WRITE,
+		"meta_err": OK,
+		"slot": "hero_save",
+		"name": "Hero Save",
+		"autosave": false,
+		"rows": [],
+	})
+
+	assert_false(ms._quit_after_save, "primary save failure clears armed _quit_after_save flag")
+	assert_eq(ms._quit_mode, "", "primary save failure clears _quit_mode")
+	assert_false(ms._quitting_in_progress, "primary save failure cancels _quitting_in_progress")
+	assert_false(ms._menu._busy, "primary save failure releases GameMenu busy state")
+	assert_true(ms._save_target.is_empty(), "primary save failure clears _save_target")
+	assert_true(ms._menu.status_text().contains(str(ERR_FILE_CANT_WRITE)),
+		"visible menu status surfaces primary save error code")
+	assert_true(ms._menu._status.visible, "menu status label is visible on primary save failure")
+
+	# Even when menu is closed, a manual save-and-quit failure must still surface visible HUD feedback
+	ms._menu.visible = false
+	ms._menu.set_busy(true, "Saving...")
+	ms._quit_after_save = true
+	ms._quit_mode = "save_and_quit"
+	ms._quitting_in_progress = true
+	ms._toast_stack.clear_all()
+	ms._on_save_done({
+		"ok": false,
+		"err": ERR_CANT_CREATE,
+		"meta_err": OK,
+		"slot": "hero_save",
+		"name": "Hero Save",
+		"autosave": false,
+		"rows": [],
+	})
+	assert_false(ms._quit_after_save, "closed-menu save failure cancels quit")
+	assert_false(ms._menu._busy, "closed-menu save failure releases busy state")
+	assert_true(ms._turn_note.visible and ms._turn_note.text.contains(str(ERR_CANT_CREATE)),
+		"closed-menu save failure surfaces visible turn note")
+	assert_eq(ms._toast_stack.visible_count(), 1, "closed-menu save failure pushes visible warning toast")
+	await get_tree().process_frame
+
+
+func test_autosave_on_quit_failure_cancels_quit_and_surfaces_visible_error() -> void:
+	var ms: Control = _make_map_screen()
+
+	# 1. WM-close / menu-closed autosave-on-quit failure: must NOT exit, must surface toast & turn note
+	ms._menu.visible = false
+	ms._menu.set_busy(true, "Autosaving...")
+	ms._quit_after_save = true
+	ms._quit_mode = "autosave_and_quit"
+	ms._quitting_in_progress = true
+	ms._save_target = {"name": "Autosave 1", "slot": "autosave_1", "autosave": true, "quicksave": false}
+
+	ms._on_save_done({
+		"ok": false,
+		"err": ERR_CANT_CREATE,
+		"meta_err": OK,
+		"slot": "autosave_1",
+		"name": "Autosave 1",
+		"autosave": true,
+		"rows": [],
+	})
+
+	assert_false(ms._quit_after_save, "failed autosave on quit cancels armed quit flag")
+	assert_eq(ms._quit_mode, "", "failed autosave on quit clears _quit_mode")
+	assert_false(ms._quitting_in_progress, "failed autosave on quit resets _quitting_in_progress")
+	assert_false(ms._menu._busy, "failed autosave on quit releases GameMenu busy state")
+	assert_true(ms._turn_note.visible and ms._turn_note.text.contains(str(ERR_CANT_CREATE)),
+		"failed autosave on quit surfaces visible HUD error note")
+	assert_eq(ms._toast_stack.visible_count(), 1, "failed autosave on quit pushes visible warning toast")
+	assert_eq(str(ms._toast_stack.visible_records()[0].get("kind", "")), "warning",
+		"failed autosave toast uses warning kind")
+
+	# 2. Menu-open autosave-on-quit failure: cancels quit, releases busy, surfaces error in GameMenu
+	ms._toast_stack.clear_all()
+	ms._menu.visible = true
+	ms._menu.set_busy(true, "Autosaving...")
+	ms._quit_after_save = true
+	ms._quit_mode = "autosave_and_quit"
+	ms._quitting_in_progress = true
+	ms._save_target = {"name": "Autosave 2", "slot": "autosave_2", "autosave": true, "quicksave": false}
+
+	ms._on_save_done({
+		"ok": false,
+		"err": ERR_FILE_CANT_WRITE,
+		"meta_err": OK,
+		"slot": "autosave_2",
+		"name": "Autosave 2",
+		"autosave": true,
+		"rows": [],
+	})
+
+	assert_false(ms._quit_after_save, "menu-open autosave failure cancels quit")
+	assert_eq(ms._quit_mode, "", "menu-open autosave failure clears _quit_mode")
+	assert_false(ms._quitting_in_progress, "menu-open autosave failure clears _quitting_in_progress")
+	assert_false(ms._menu._busy, "menu-open autosave failure releases GameMenu busy state")
+	assert_true(ms._menu.status_text().contains(str(ERR_FILE_CANT_WRITE)),
+		"menu-open autosave failure displays error code in GameMenu status")
+	await get_tree().process_frame
+
+
+func test_save_done_metadata_only_partial_failure_surfaces_warning_and_releases_busy() -> void:
+	var ms: Control = _make_map_screen()
+
+	# 1. Menu-open save: primary save OK, sidecar metadata write failed -> releases busy & shows partial warning
+	ms._menu.visible = true
+	ms._menu.set_busy(true, "Saving...")
+	ms._quit_after_save = false
+	ms._save_target = {"name": "Hero Slot", "slot": "hero_slot", "autosave": false, "quicksave": false}
+	ms._on_save_done({
+		"ok": true,
+		"err": OK,
+		"meta_err": ERR_CANT_CREATE,
+		"slot": "hero_slot",
+		"name": "Hero Slot",
+		"autosave": false,
+		"rows": [],
+	})
+	var expected_warn: String = ms._t(
+		"ui.map.saved_as_file_json_but_save_details_could_no",
+		{"p0": "Hero Slot", "p1": "hero_slot"}
+	)
+	assert_false(ms._menu._busy, "metadata-only warning still releases GameMenu busy state")
+	assert_eq(ms._menu.status_text(), expected_warn,
+		"metadata-only sidecar failure displays partial-save warning in GameMenu")
+
+	# 2. Quicksave with menu closed: primary save OK, sidecar failed -> surfaces warning toast (not plain ok)
+	ms._menu.visible = false
+	ms._toast_stack.clear_all()
+	ms._save_target = {"name": "Quicksave", "slot": "quicksave", "autosave": false, "quicksave": true}
+	ms._on_save_done({
+		"ok": true,
+		"err": OK,
+		"meta_err": ERR_FILE_CANT_WRITE,
+		"slot": "quicksave",
+		"name": "Quicksave",
+		"autosave": false,
+		"rows": [],
+	})
+	var qs_warn: String = ms._t(
+		"ui.map.saved_as_file_json_but_save_details_could_no",
+		{"p0": "Quicksave", "p1": "quicksave"}
+	)
+	assert_eq(ms._turn_note.text, qs_warn, "quicksave partial metadata failure surfaces warning note")
+	assert_eq(ms._toast_stack.visible_count(), 1, "quicksave partial metadata failure pushes warning toast")
+
+	# 3. Inconsistent payload (ok == false despite err == OK) fails closed and cancels quit
+	ms._menu.visible = true
+	ms._menu.set_busy(true, "Saving...")
+	ms._quit_after_save = true
+	ms._quit_mode = "save_and_quit"
+	ms._on_save_done({
+		"ok": false,
+		"err": OK,
+		"meta_err": OK,
+		"slot": "hero_slot",
+		"name": "Hero Slot",
+		"autosave": false,
+		"rows": [],
+	})
+	assert_false(ms._quit_after_save, "ok == false fails closed and cancels quit even if err == OK")
+	assert_false(ms._menu._busy, "ok == false releases busy state")
+	assert_false(ms._menu.status_text() == expected_warn, "ok == false does not report save success")
+	await get_tree().process_frame
+
+
+func test_quickload_corrupt_save_with_menu_closed_retains_session_and_shows_toast() -> void:
+	var dir: String = _make_tmp_dir("quickload_corrupt")
+	var active_session: GameSession = track_session(TestFixtures.minimal_session(4242))
+	var ms: Control = _make_map_screen()
+	ms.gd = TestFixtures.game_data()
+	ms.session = active_session
+	ms._wcfg = {"saves": {"dir": dir}}
+	ms._args = PackedStringArray([])
+	ms._menu.visible = false
+
+	# 1. Malformed JSON syntax in quicksave.json
+	_write_raw(dir.path_join("quicksave.json"), "{corrupt json without closing brace")
+	ms._menu.set_busy(true, "Loading...")
+	var bad_json_out: Dictionary = ms._load_game("quicksave", "en")
+	assert_false(bool(bad_json_out.get("ok", true)), "corrupt JSON fails _load_game")
+	assert_true(bad_json_out.get("session") == null, "failed _load_game returns null session")
+	ms._on_load_done(bad_json_out)
+
+	assert_eq(ms.session, active_session, "quick-load failure retains exact active session identity")
+	assert_false(ms._menu._busy, "quick-load failure releases GameMenu busy state")
+	assert_true(ms._turn_note.visible and ms._turn_note.text != "",
+		"quick-load failure with menu closed surfaces visible turn note")
+	assert_eq(ms._toast_stack.visible_count(), 1,
+		"quick-load failure with menu closed pushes visible warning toast")
+	assert_eq(str(ms._toast_stack.visible_records()[0].get("kind", "")), "warning",
+		"quick-load failure toast has warning kind")
+
+	# 2. Valid JSON dictionary with corrupt/incompatible save schema
+	_write_raw(dir.path_join("quicksave.json"), '{"version": 999, "db": "not_a_world"}')
+	ms._toast_stack.clear_all()
+	ms._set_turn_note("")
+	ms._menu.set_busy(true, "Loading...")
+	var bad_schema_out: Dictionary = ms._load_game("quicksave", "en")
+	assert_false(bool(bad_schema_out.get("ok", true)), "corrupt save schema fails _load_game")
+	ms._on_load_done(bad_schema_out)
+
+	assert_eq(ms.session, active_session, "schema-corrupt quick-load retains exact active session identity")
+	assert_false(ms._menu._busy, "schema-corrupt quick-load releases GameMenu busy state")
+	assert_true(ms._turn_note.visible and ms._turn_note.text != "",
+		"schema-corrupt quick-load surfaces visible error note when menu is closed")
+	assert_eq(ms._toast_stack.visible_count(), 1,
+		"schema-corrupt quick-load pushes visible warning toast when menu is closed")
+	await get_tree().process_frame
+
+
+func test_load_done_missing_file_and_null_session_fails_cleanly_without_crash() -> void:
+	var dir: String = _make_tmp_dir("load_missing")
+	var ms: Control = _make_map_screen()
+	ms.gd = TestFixtures.game_data()
+	ms.session = null
+	ms._wcfg = {"saves": {"dir": dir}}
+	ms._args = PackedStringArray([])
+	ms._menu.visible = false
+
+	# 1. Missing / unreadable slot with session == null
+	ms._menu.set_busy(true, "Loading...")
+	var missing_out: Dictionary = ms._load_game("does_not_exist", "en")
+	assert_false(bool(missing_out.get("ok", true)), "missing file returns ok == false")
+	assert_eq(str(missing_out.get("error_key", "")), "ui.map.cannot_read_this_file",
+		"missing file reports cannot_read_this_file key")
+	ms._on_load_done(missing_out)
+	assert_true(ms.session == null, "session remains null after missing-file load failure")
+	assert_false(ms._menu._busy, "busy state released after missing-file load failure")
+	assert_true(ms._turn_note.visible and ms._turn_note.text != "", "missing-file error shown visibly")
+	assert_eq(ms._toast_stack.visible_count(), 1, "missing-file error pushed to toast stack")
+
+	# 2. Empty lines array and no error_key -> falls back to non-empty localized generic failure message
+	ms._toast_stack.clear_all()
+	ms._menu.set_busy(true, "Loading...")
+	ms._on_load_done({"ok": false, "lines": [], "session": null})
+	var fallback_msg: String = ms._t("ui.map.the_save_could_not_be_loaded")
+	assert_false(ms._menu._busy, "empty-lines load failure releases busy state")
+	assert_eq(ms._menu.status_text(), fallback_msg, "empty lines falls back to localized load error text")
+	assert_eq(ms._turn_note.text, fallback_msg, "closed-menu turn note receives non-empty fallback text")
+
+	# 3. ok == true with null session -> fails closed without crashing or swapping
+	ms._toast_stack.clear_all()
+	ms._menu.set_busy(true, "Loading...")
+	ms._on_load_done({"ok": true, "lines": [], "session": null})
+	assert_true(ms.session == null, "ok == true with null session fails closed")
+	assert_false(ms._menu._busy, "null-session payload releases busy state")
+	assert_eq(ms._menu.status_text(), fallback_msg, "null-session payload surfaces fallback load error")
+	await get_tree().process_frame
+
+
+func test_should_quit_after_save_decision_helper_only_allows_ok_true_when_armed() -> void:
+	assert_true(_MapScreenScript._should_quit_after_save({"ok": true, "err": OK}, true),
+		"armed quit proceeds when ok == true and err == OK")
+	assert_true(_MapScreenScript._should_quit_after_save({"ok": true}, true),
+		"armed quit proceeds when ok == true without error code")
+	assert_true(_MapScreenScript._should_quit_after_save({"ok": true, "err": OK, "meta_err": ERR_CANT_CREATE}, true),
+		"armed quit proceeds when primary save succeeded even if sidecar meta_err != OK")
+	assert_false(_MapScreenScript._should_quit_after_save({"ok": true, "err": OK}, false),
+		"unarmed quit never exits even on successful save")
+	assert_false(_MapScreenScript._should_quit_after_save({"ok": false, "err": ERR_FILE_CANT_WRITE}, true),
+		"failed primary save cancels armed quit")
+	assert_false(_MapScreenScript._should_quit_after_save({"ok": false, "err": OK}, true),
+		"explicit ok == false cancels armed quit even if err == OK")
+	assert_false(_MapScreenScript._should_quit_after_save({"ok": true, "err": ERR_CANT_CREATE}, true),
+		"non-OK err cancels armed quit even if ok == true")
+	assert_false(_MapScreenScript._should_quit_after_save({"ok": false, "err": ERR_CANT_CREATE, "autosave": true}, true),
+		"failed autosave cancels armed quit")
+	assert_false(_MapScreenScript._should_quit_after_save({}, true),
+		"empty save result dictionary fails closed")

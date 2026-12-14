@@ -247,15 +247,29 @@ static func _talisman_cache_key(s: Object, extra: Array = []) -> Array:
 	if sj is Dictionary:
 		var sjd: Dictionary = sj as Dictionary
 		sj_sig = (
-			"%d:%s:%d/%d:%d"
+			"%d:%s:%d:%d:%d/%d:%d:%d"
 			% [
 				int(sjd.get("tier", 0)),
 				str(sjd.get("sealed_art_id", "")),
+				int(sjd.get("seasons_remaining", -1)),
+				1 if bool(sjd.get("pending_resolution", false)) else 0,
 				int(sjd.get("seasons_done", 0)),
 				int(sjd.get("seasons_total", 0)),
-				int(sjd.get("reserved_ink", 0))
+				int(sjd.get("reserved_ink", 0)),
+				Array(sjd.get("reserved_items", [])).size(),
 			]
 		)
+	var pb_id: String = (
+		str(c.slotted_phu_bao.get("item_id", "")) if (c != null and c.slotted_phu_bao is Dictionary) else ""
+	)
+	var pb_charges: int = -1
+	var pb_auto_arm: int = -1
+	if pb_id != "" and s.db != null:
+		var pb_rec: Dictionary = s.db.get_record("items", pb_id)
+		if not pb_rec.is_empty():
+			pb_charges = int(pb_rec.get("charges", 0))
+			pb_auto_arm = 1 if bool(pb_rec.get("blind_auto_arm", true)) else 0
+	var multi_run: Dictionary = s._multi_run if s._multi_run is Dictionary else {}
 	var key: Array = [
 		_loc_code(_loc_provider()),
 		s.state_revision,
@@ -268,12 +282,19 @@ static func _talisman_cache_key(s: Object, extra: Array = []) -> Array:
 		c.skill_level("phu_luc") if c != null else 0,
 		c.known_talisman_patterns.size() if c != null else 0,
 		c.slotted_talismans.size() if c != null else 0,
-		str(c.slotted_phu_bao.get("item_id", "")) if (c != null and c.slotted_phu_bao is Dictionary) else "",
+		c.slotted_talismans.hash() if c != null else 0,
+		pb_id,
+		c.slotted_phu_bao.hash() if (c != null and c.slotted_phu_bao is Dictionary) else 0,
+		pb_charges,
+		pb_auto_arm,
 		c.linh_thach if c != null else 0,
 		c.sealing_exhaustion_seasons if c != null else 0,
 		sj_sig,
-		not s._multi_run.is_empty(),
+		not multi_run.is_empty(),
+		bool(multi_run.get("paused", false)),
+		str(multi_run.get("stop_reason", "")),
 		s._multi_stop_latched,
+		bool(s._fight_prep_talismans.get("phu_bao_armed", false)),
 		s._fight_prep_talismans.hash(),
 		s._fight_prep_choices.hash(),
 		c.prep_choice_presets.hash() if c != null else 0,
@@ -1328,8 +1349,37 @@ static func sealing_job(s: Object) -> Variant:
 	var raw: Dictionary = (s.player.sealing_job as Dictionary).duplicate(true)
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
-	var total_s: int = maxi(1, int(raw.get("seasons_total", 2)))
-	var done_s: int = clampi(int(raw.get("seasons_done", 0)), 0, total_s)
+	var tier: int = int(raw.get("tier", 2))
+	var cfg_total: int = 0
+	if s.get("talismans") != null and s.talismans.has_method(&"phu_bao_seasons_for"):
+		cfg_total = int(s.talismans.phu_bao_seasons_for(tier))
+	elif gd != null and gd.registry != null and gd.registry.has_file(Talismans.CONFIG_FILE):
+		var pb_cfg: Dictionary = Dictionary(gd.file(Talismans.CONFIG_FILE).get("phu_bao", {}))
+		var s_arr: Array = Array(pb_cfg.get("seasons", [2, 3, 4]))
+		if not s_arr.is_empty():
+			var min_r: int = int(pb_cfg.get("min_realm", 2))
+			cfg_total = maxi(1, int(s_arr[clampi(tier - min_r, 0, s_arr.size() - 1)]))
+	var has_rem: bool = raw.has("seasons_remaining")
+	var raw_rem: int = maxi(0, int(raw.get("seasons_remaining", 0))) if has_rem else 0
+	var total_s: int = 0
+	if cfg_total > 0:
+		if has_rem:
+			total_s = maxi(cfg_total, raw_rem)
+		elif raw.has("seasons_total"):
+			total_s = maxi(1, int(raw.get("seasons_total", cfg_total)))
+		else:
+			total_s = cfg_total
+	else:
+		total_s = maxi(1, int(raw.get("seasons_total", maxi(2, raw_rem if has_rem else 2))))
+	var pending_res: bool = bool(raw.get("pending_resolution", false))
+	var rem_s: int = 0
+	var done_s: int = 0
+	if has_rem:
+		rem_s = clampi(raw_rem, 0, total_s)
+		done_s = maxi(0, total_s - rem_s)
+	else:
+		done_s = clampi(int(raw.get("seasons_done", 0)), 0, total_s)
+		rem_s = maxi(0, total_s - done_s)
 	var art_id: String = str(raw.get("sealed_art_id", ""))
 	var art_name: String = art_id
 	if gd != null and gd.registry != null and gd.registry.has_file("combat_library"):
@@ -1359,7 +1409,8 @@ static func sealing_job(s: Object) -> Variant:
 				"total_seasons": total_s,
 				"elapsed_seasons": done_s,
 				"current_season_num": mini(total_s, done_s + 1),
-				"remaining_seasons": maxi(0, total_s - done_s),
+				"remaining_seasons": rem_s,
+				"pending_resolution": pending_res,
 				"sealed_art_name": art_name,
 				"sealed_element_name": _element_display_name(gd, sealed_el, _loc_provider()),
 				"reserved_item_details": item_details,
@@ -1367,7 +1418,7 @@ static func sealing_job(s: Object) -> Variant:
 				"paused": (not multi_attached) or bool(multi_run.get("paused", false)),
 				"stop_latched": s._multi_stop_latched,
 				"stop_reason": str(multi_run.get("stop_reason", "")),
-				"can_continue": unblocked and done_s < total_s,
+				"can_continue": unblocked and (not pending_res) and rem_s > 0,
 				"can_cancel": unblocked,
 			},
 			true

@@ -236,23 +236,51 @@
     const S = shell();
     const src = (S && typeof S.pageUrl === "function") ? S.pageUrl(spec.file) : spec.file;
 
+    const removeScript = (el) => {
+      if (!el) return;
+      if (typeof el.setAttribute === "function") {
+        el.setAttribute("data-et-load-state", "failed");
+      }
+      if (el.parentNode && typeof el.parentNode.removeChild === "function") {
+        el.parentNode.removeChild(el);
+      } else if (typeof el.remove === "function") {
+        el.remove();
+      }
+    };
+
+    let settled = false;
     const promise = new Promise((resolve) => {
-      const existing = typeof document.querySelector === "function"
+      const finish = (ok, elToRemove) => {
+        if (settled) return;
+        settled = true;
+        if (!ok && elToRemove) removeScript(elToRemove);
+        _bundlePromises.delete(bundleKey);
+        resolve(ok);
+      };
+
+      let existing = typeof document.querySelector === "function"
         ? document.querySelector(`script[src*="${spec.file}"]`)
         : null;
+      if (
+        existing &&
+        typeof existing.getAttribute === "function" &&
+        existing.getAttribute("data-et-load-state") === "failed"
+      ) {
+        removeScript(existing);
+        existing = null;
+      }
       if (existing) {
         if (global[spec.globalKey]) {
           refreshIndexes();
-          resolve(true);
+          finish(true, null);
           return;
         }
         existing.addEventListener("load", () => {
           refreshIndexes();
-          resolve(Boolean(global[spec.globalKey]));
+          finish(Boolean(global[spec.globalKey]), existing);
         }, { once: true });
         existing.addEventListener("error", () => {
-          _bundlePromises.delete(bundleKey);
-          resolve(false);
+          finish(false, existing);
         }, { once: true });
         return;
       }
@@ -262,16 +290,17 @@
       script.async = true;
       script.onload = () => {
         refreshIndexes();
-        resolve(Boolean(global[spec.globalKey]));
+        finish(Boolean(global[spec.globalKey]), script);
       };
       script.onerror = () => {
-        _bundlePromises.delete(bundleKey);
-        resolve(false);
+        finish(false, script);
       };
       target.appendChild(script);
     });
 
-    _bundlePromises.set(bundleKey, promise);
+    if (!settled) {
+      _bundlePromises.set(bundleKey, promise);
+    }
     return promise;
   }
 

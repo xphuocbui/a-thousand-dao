@@ -17,6 +17,7 @@ func after_test() -> void:
 	for d in _tmp_dirs:
 		_rm_tree(d)
 	_tmp_dirs.clear()
+	super.after_test()
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -412,3 +413,134 @@ func test_ac2_resolve_data_six_step_chain_strict_toggle_and_fast_locale_swap() -
 	var gd := TestFixtures.game_data()
 	for k in gd.registry.files().keys():
 		assert_false(str(k).contains("l10n/"), "DataRegistry._files never touched by Tier-2 overlays: %s" % str(k))
+
+
+func test_overlay_cache_eviction_across_five_plus_locales_and_merged_dialogue_invalidation() -> void:
+	var po_dir: String = _make_tmp_dir("evict_po")
+	var ov_dir: String = _make_tmp_dir("evict_ov")
+
+	# Author fallback EN overlay with exclusive fallback entries + shared keys.
+	var en_dialogue: Dictionary = {
+		"schema_version": 1,
+		"locale": "en",
+		"domain": "npc_dialogue_lines",
+		"records": {
+			"shared_rec": {"text": "EN shared record"},
+			"en_only_rec": {"text": "EN fallback record"},
+		},
+		"person_lines": {
+			"elder_shared": ["EN shared greeting"],
+			"elder_en_only": ["EN cast voice fallback"],
+		},
+		"world_flag_lines": [
+			{"id": "wf_shared", "text": "EN shared flag"},
+			{"id": "wf_en_only", "text": "EN fallback flag"},
+		],
+		"fallback_empty": "EN default silence",
+	}
+	_write_text(ov_dir.path_join("en/items.json"), JSON.stringify({
+		"schema_version": 1,
+		"locale": "en",
+		"domain": "items",
+		"records": {"herb_01": {"name": "Herb EN"}},
+	}))
+	_write_text(ov_dir.path_join("en/npc_dialogue_lines.json"), JSON.stringify(en_dialogue))
+
+	# Author 5 additional non-fallback locales (6 total > Loc._MAX_CACHED_OVERLAY_LOCALES == 4).
+	var extra_locales: Array[String] = ["vi", "zh_CN", "zh_TW", "ja", "ko"]
+	for code in extra_locales:
+		var tag: String = code.to_upper()
+		_write_text(ov_dir.path_join("%s/items.json" % code), JSON.stringify({
+			"schema_version": 1,
+			"locale": code,
+			"domain": "items",
+			"records": {"herb_01": {"name": "Herb %s" % tag}},
+		}))
+		_write_text(ov_dir.path_join("%s/npc_dialogue_lines.json" % code), JSON.stringify({
+			"schema_version": 1,
+			"locale": code,
+			"domain": "npc_dialogue_lines",
+			"records": {"shared_rec": {"text": "%s shared record" % tag}},
+			"person_lines": {"elder_shared": ["%s shared greeting" % tag]},
+			"world_flag_lines": [{"id": "wf_shared", "text": "%s shared flag" % tag}],
+		}))
+
+	var cfg: Dictionary = _load_l10n_cfg()
+	cfg["default_fallback_locale"] = "en"
+	cfg["enabled_locales"] = ["en", "vi", "zh_CN", "zh_TW", "ja", "ko"]
+	var domain := TranslationDomain.new()
+	var loc := Loc.new(cfg, domain, po_dir, ov_dir)
+
+	var base_rec: Dictionary = {"name": "Base Herb"}
+
+	# 1. Populate fallback EN + first 3 non-fallback locales up to the 4-locale cap.
+	loc.set_locale("en")
+	assert_eq(loc.resolve_data("items", "herb_01", "name", base_rec, "vi"), "Herb EN", "EN overlay loaded")
+	var en_doc: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((en_doc.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["EN shared greeting"], "EN dialogue loaded")
+
+	for code in ["vi", "zh_CN", "zh_TW"]:
+		var tag: String = code.to_upper()
+		loc.set_locale(code)
+		assert_eq(loc.resolve_data("items", "herb_01", "name", base_rec, "vi"), "Herb %s" % tag, "%s item overlay resolved" % code)
+		var doc: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+		var pl: Dictionary = doc.get("person_lines", {}) as Dictionary
+		assert_eq(pl.get("elder_shared", []), ["%s shared greeting" % tag], "%s merged dialogue has active locale line" % code)
+		assert_eq(pl.get("elder_en_only", []), ["EN cast voice fallback"], "%s merged dialogue retains EN fallback voice" % code)
+		assert_eq(str(doc.get("fallback_empty", "")), "EN default silence", "%s merged dialogue retains EN fallback_empty" % code)
+		var recs: Dictionary = doc.get("records", {}) as Dictionary
+		assert_eq(str((recs.get("shared_rec", {}) as Dictionary).get("text", "")), "%s shared record" % tag, "%s merged records override shared key" % code)
+		assert_eq(str((recs.get("en_only_rec", {}) as Dictionary).get("text", "")), "EN fallback record", "%s merged records retain EN-only key" % code)
+
+	assert_eq(loc._overlay_doc_cache.size(), Loc._MAX_CACHED_OVERLAY_LOCALES, "overlay doc cache reached cap of 4 locales")
+	assert_eq(loc._merged_doc_cache.size(), 3, "merged dialogue cache holds 3 non-fallback locales before eviction")
+
+	# 2. Loading the 5th locale ('ja') must trigger eviction across _overlay_doc_cache, _overlay_cache, and _merged_doc_cache.
+	loc.set_locale("ja")
+	assert_eq(loc.resolve_data("items", "herb_01", "name", base_rec, "vi"), "Herb JA", "5th locale JA item overlay resolved")
+	var ja_doc: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((ja_doc.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["JA shared greeting"], "JA merged dialogue has zero stale prior-locale strings")
+	assert_eq((ja_doc.get("person_lines", {}) as Dictionary).get("elder_en_only", []), ["EN cast voice fallback"], "JA merged dialogue keeps EN fallback")
+	assert_true(loc._overlay_doc_cache.size() <= Loc._MAX_CACHED_OVERLAY_LOCALES, "overlay doc cache bounded after 5th locale eviction")
+	assert_true(loc._overlay_doc_cache.has("en"), "fallback locale 'en' retained across eviction")
+	assert_true(loc._overlay_doc_cache.has("ja"), "active locale 'ja' cached after eviction")
+	for evicted in ["vi", "zh_CN", "zh_TW"]:
+		assert_false(loc._overlay_doc_cache.has(evicted), "evicted '%s' removed from _overlay_doc_cache" % evicted)
+		assert_false(loc._overlay_cache.has(evicted), "evicted '%s' removed from _overlay_cache" % evicted)
+		assert_false(loc._merged_doc_cache.has(evicted), "evicted '%s' removed from _merged_doc_cache" % evicted)
+
+	# 3. Loading the 6th locale ('ko') and switching back/forth across cached & evicted locales returns zero stale strings.
+	loc.set_locale("ko")
+	assert_eq(loc.resolve_data("items", "herb_01", "name", base_rec, "vi"), "Herb KO", "6th locale KO item overlay resolved")
+	var ko_doc: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((ko_doc.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["KO shared greeting"], "KO merged dialogue has active greeting")
+	assert_true(loc._overlay_doc_cache.size() <= Loc._MAX_CACHED_OVERLAY_LOCALES, "overlay doc cache remains bounded after 6th locale")
+
+	# Re-switching to evicted 'vi' reloads cleanly; switching to 'ja' and 'en' returns each locale's exact strings.
+	loc.set_locale("vi")
+	var vi_reloaded: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((vi_reloaded.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["VI shared greeting"], "evicted VI reloads cleanly without KO leakage")
+	loc.set_locale("ja")
+	var ja_again: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((ja_again.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["JA shared greeting"], "cached JA returns JA greeting after VI")
+	loc.set_locale("en")
+	var en_again: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((en_again.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["EN shared greeting"], "EN returns raw EN doc after non-EN switches")
+
+	# 4. Explicit clear_overlay_cache() invalidates _merged_doc_cache so updated overlay files are observed immediately.
+	_write_text(ov_dir.path_join("vi/npc_dialogue_lines.json"), JSON.stringify({
+		"schema_version": 1,
+		"locale": "vi",
+		"domain": "npc_dialogue_lines",
+		"records": {"shared_rec": {"text": "VI updated record"}},
+		"person_lines": {"elder_shared": ["VI updated greeting"]},
+		"world_flag_lines": [{"id": "wf_shared", "text": "VI updated flag"}],
+	}))
+	loc.clear_overlay_cache()
+	assert_true(loc._overlay_doc_cache.is_empty(), "clear_overlay_cache empties _overlay_doc_cache")
+	assert_true(loc._overlay_cache.is_empty(), "clear_overlay_cache empties _overlay_cache")
+	assert_true(loc._merged_doc_cache.is_empty(), "clear_overlay_cache empties _merged_doc_cache")
+	loc.set_locale("vi")
+	var vi_fresh: Dictionary = loc.load_overlay_document("npc_dialogue_lines")
+	assert_eq((vi_fresh.get("person_lines", {}) as Dictionary).get("elder_shared", []), ["VI updated greeting"], "merged dialogue cache invalidated cleanly after clear_overlay_cache()")
+	assert_eq((vi_fresh.get("person_lines", {}) as Dictionary).get("elder_en_only", []), ["EN cast voice fallback"], "re-merged VI still includes EN fallback")

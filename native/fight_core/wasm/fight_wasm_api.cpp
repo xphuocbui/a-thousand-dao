@@ -390,6 +390,10 @@ inline double eval_stack_pct_map(const fc::json::JsonVal *tbl, const std::string
 		return 0.0;
 	}
 	auto read_pair = [&](const std::string &e_key, const char *k_key) -> double {
+		std::string pipe_key = e_key + "|" + k_key;
+		if (const fc::json::JsonVal *pv = tbl->find(pipe_key); pv != nullptr) {
+			return WasmJsonValAdapter::as_double(*pv);
+		}
 		const fc::json::JsonVal *sub = tbl->find(e_key);
 		if (sub == nullptr) {
 			return 0.0;
@@ -449,6 +453,11 @@ inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a) {
 	out.obj_set("cd", JsonVal::make_double(jnum(a, "cd", 1.0)));
 	out.obj_set("element", JsonVal::make_string(jstr(a, "element", "")));
 	out.obj_set("dtype", JsonVal::make_string(jstr(a, "dtype", "phys")));
+	if (const JsonVal *ee = a.find("extra_elements"); ee && ee->type == JsonVal::Type::ARRAY) {
+		out.obj_set("extra_elements", *ee);
+	} else {
+		out.obj_set("extra_elements", JsonVal::make_array());
+	}
 	out.obj_set("m_mult", JsonVal::make_double(jnum(a, "m_mult", 1.0)));
 	if (const JsonVal *sp = a.find("split"); sp && sp->type == JsonVal::Type::ARRAY) {
 		out.obj_set("split", *sp);
@@ -558,6 +567,9 @@ inline bool normalize_resolved_build_json(const fc::Constants &k, const fc::json
 		return false;
 	}
 	out = JsonVal::make_object();
+	if (const JsonVal *rf = d.find("refused")) {
+		out.obj_set("refused", *rf);
+	}
 	auto set_d = [&](const char *key, double v) { out.obj_set(key, JsonVal::make_double(v)); };
 	auto set_i = [&](const char *key, int64_t v) { out.obj_set(key, JsonVal::make_int(v)); };
 	auto set_b = [&](const char *key, bool v) { out.obj_set(key, JsonVal::make_bool(v)); };

@@ -319,7 +319,96 @@ class RunTestsBalancedTest(unittest.TestCase):
             self.assertIn("tests/unit/combat/fast_test.gd", mapped)
             self.assertIn("tests/unit/ui/hud_test.gd", mapped)
             self.assertIn("tests/unit/core/rng_test.gd", mapped)
-            self.assertNotIn("tests/integration/combat/soak_test.gd", mapped)
+            self.assertIn("tests/integration/combat/soak_test.gd", mapped)
+
+    def test_changed_dependency_manifest_and_blind_spot_warning(self) -> None:
+        # 1. Every explicit manifest target in the runner must exist in the real repository.
+        all_manifest_targets: list[str] = list(rtb.CHANGED_FRAMEWORK_SMOKE_TARGETS)
+        for targets in rtb.CHANGED_NATIVE_TARGETS.values():
+            all_manifest_targets.extend(targets)
+        for targets in rtb.CHANGED_DATA_FILE_TARGETS.values():
+            all_manifest_targets.extend(targets)
+        missing = [t for t in sorted(set(all_manifest_targets)) if not (REPO_ROOT / t).exists()]
+        self.assertEqual(missing, [], f"Dead paths in --changed dependency manifest: {missing}")
+
+        # 2. Verify manifest mappings against the real repository tree.
+        fw_mapped = rtb.map_changed_files_to_tests(REPO_ROOT, ["tests/framework/dao_test_suite.gd"])
+        self.assertGreaterEqual(len(fw_mapped), 3, fw_mapped)
+        self.assertIn("tests/unit/core/game_data_test.gd", fw_mapped)
+        self.assertIn("tests/unit/session/game_session_flow_test.gd", fw_mapped)
+        self.assertIn("tests/unit/ui/ui_hud_readouts_test.gd", fw_mapped)
+
+        fc_mapped = rtb.map_changed_files_to_tests(REPO_ROOT, ["native/fight_core/src/fight_engine.hpp"])
+        self.assertTrue(any(p.startswith("tests/parity/") for p in fc_mapped), fc_mapped)
+        self.assertIn("tests/unit/combat/fight_native_parity_test.gd", fc_mapped)
+        self.assertIn("tests/unit/ranking/rating_native_batch_test.gd", fc_mapped)
+        self.assertIn("tests/unit/build/dao_do_allocator_native_parity_test.gd", fc_mapped)
+
+        wc_mapped = rtb.map_changed_files_to_tests(REPO_ROOT, ["native/world_core/src/world_sim.cpp"])
+        self.assertIn("tests/unit/world/world_core_native_parity_test.gd", wc_mapped)
+        self.assertIn("tests/unit/world/world_core_bounds_and_safety_test.gd", wc_mapped)
+        self.assertIn("tests/integration/world/world_core_s2_parity_test.gd", wc_mapped)
+
+        hud_mapped = rtb.map_changed_files_to_tests(REPO_ROOT, ["assets/data/ui_hud.json"])
+        self.assertIn("tests/unit/ui/ui_hud_readouts_test.gd", hud_mapped)
+        self.assertTrue(any(p.startswith("tests/integration/ui/") for p in hud_mapped), hud_mapped)
+
+        for data_file in (
+            "assets/data/combat_effects.json",
+            "assets/data/vfx_recipes.json",
+            "assets/data/world_history.json",
+            "assets/data/cast_ratings.json",
+            "assets/data/talismans.json",
+            "assets/data/crafting_talismans.json",
+            "assets/data/great_projects.json",
+            "assets/data/economy.json",
+        ):
+            dm = rtb.map_changed_files_to_tests(REPO_ROOT, [data_file])
+            self.assertTrue(dm, f"{data_file} unexpectedly mapped to 0 suites")
+
+        ah_mapped = rtb.map_changed_files_to_tests(REPO_ROOT, ["src/ui/windows/auction_house.gd"])
+        self.assertTrue(any(p.startswith("tests/unit/ui/") for p in ah_mapped), ah_mapped)
+        self.assertIn("tests/integration/ui/ui_barter_and_auction_house_test.gd", ah_mapped)
+
+        l10n_mapped = rtb.map_changed_files_to_tests(REPO_ROOT, ["src/ui/l10n/l10n.gd"])
+        self.assertTrue(any(p.startswith("tests/unit/l10n/") for p in l10n_mapped), l10n_mapped)
+        self.assertTrue(any(p.startswith("tests/integration/l10n/") for p in l10n_mapped), l10n_mapped)
+
+        # 3. Verify [WARN] fires for unmapped runtime/data changes, and stays silent for doc-only diffs.
+        with tempfile.TemporaryDirectory(prefix="rtb_changed_warn_") as td:
+            root = pathlib.Path(td)
+            (root / "tests/unit/core").mkdir(parents=True)
+
+            out_rt = io.StringIO()
+            err_rt = io.StringIO()
+            with (
+                mock.patch.object(
+                    rtb,
+                    "get_git_changed_files",
+                    return_value=["src/unmapped_domain/foo.gd", "assets/data/unmapped_mystery.json"],
+                ),
+                contextlib.redirect_stdout(out_rt),
+                contextlib.redirect_stderr(err_rt),
+            ):
+                rc_rt = rtb.main(["--changed", "HEAD", "--dry-run"], root=root)
+            self.assertEqual(rc_rt, 0)
+            self.assertIn("[WARN] --changed: runtime/data changes mapped to 0 GdUnit4 suites", err_rt.getvalue())
+            self.assertIn("src/unmapped_domain/foo.gd", err_rt.getvalue())
+
+            out_doc = io.StringIO()
+            err_doc = io.StringIO()
+            with (
+                mock.patch.object(
+                    rtb,
+                    "get_git_changed_files",
+                    return_value=["README.md", "design/gdd/combat.md"],
+                ),
+                contextlib.redirect_stdout(out_doc),
+                contextlib.redirect_stderr(err_doc),
+            ):
+                rc_doc = rtb.main(["--changed", "HEAD", "--dry-run"], root=root)
+            self.assertEqual(rc_doc, 0)
+            self.assertEqual(err_doc.getvalue(), "", f"Doc-only diff should not emit WARN: {err_doc.getvalue()}")
 
     def test_failed_only_write_read_and_clear_cycle(self) -> None:
         with tempfile.TemporaryDirectory(prefix="rtb_failonly_") as td:

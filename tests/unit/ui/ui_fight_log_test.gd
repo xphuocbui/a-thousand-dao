@@ -1389,3 +1389,135 @@ func test_bodyshield_bar_contrast_meets_wcag_aa() -> void:
 	var ink: Color = body_a.get_theme_color(&"text")
 	var ratio: float = FightStatBar.contrast_ratio(ink, body_a.fill)
 	assert_true(ratio >= 4.5, "Bodyshield text vs fill meets WCAG AA >= 4.5:1 (got %.2f:1, fill=#%s)" % [ratio, body_a.fill.to_html(false)])
+
+
+static func _log_entries(ids: Array[String]) -> Array:
+	var out: Array = []
+	for id in ids:
+		out.append({"id": id, "text": "Line %s" % id, "color": Color("#2B2118")})
+	return out
+
+
+func _standalone_log_view(ids: Array[String]) -> FightLogView:
+	var lv: FightLogView = FightLogView.new()
+	mount_control(lv)
+	lv.set_lines(_log_entries(ids))
+	return lv
+
+
+static func _action_ev(action_name: String) -> InputEventAction:
+	var ev := InputEventAction.new()
+	ev.action = action_name
+	ev.pressed = true
+	return ev
+
+
+static func _left_click_ev() -> InputEventMouseButton:
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	mb.pressed = true
+	return mb
+
+
+func test_fight_log_view_filtering_out_selected_id_blocks_stale_enter_activation() -> void:
+	var lv: FightLogView = _standalone_log_view(["A", "B", "C"])
+	var activated: Array[String] = []
+	lv.line_activated.connect(func(id: String): activated.append(id))
+
+	lv.select_id("B")
+	assert_eq(lv.selected_id(), "B", "B selected before filter replacement")
+	lv.set_lines(_log_entries(["C", "A"]))
+	assert_eq(lv.line_ids(), PackedStringArray(["C", "A"]), "filtered line ids updated")
+	assert_eq(lv.selected_id(), "", "removed id B clears selection cleanly")
+
+	lv._gui_input(_action_ev("ui_accept"))
+	assert_eq(activated, [], "Enter after selected id B disappears never activates stale id B")
+
+
+func test_fight_log_view_up_and_down_recover_valid_selection_after_filter_removal() -> void:
+	var lv: FightLogView = _standalone_log_view(["A", "B", "C"])
+	var activated: Array[String] = []
+	lv.line_activated.connect(func(id: String): activated.append(id))
+
+	lv.select_id("B")
+	lv.set_lines(_log_entries(["C", "A"]))
+	assert_eq(lv.selected_id(), "", "selection cleared when B removed")
+
+	lv._gui_input(_action_ev("ui_down"))
+	assert_eq(lv.selected_id(), "C", "Down from cleared selection lands on first visible line C")
+	lv._gui_input(_action_ev("ui_down"))
+	assert_eq(lv.selected_id(), "A", "Down advances to second visible line A")
+	lv._gui_input(_action_ev("ui_down"))
+	assert_eq(lv.selected_id(), "A", "Down clamps cleanly at last line A")
+	lv._gui_input(_action_ev("ui_up"))
+	assert_eq(lv.selected_id(), "C", "Up steps back to C")
+	lv._gui_input(_action_ev("ui_accept"))
+	assert_eq(activated, ["C"], "Enter activates current valid selection C once")
+
+	# Up immediately from a freshly cleared selection also recovers cleanly onto index 0.
+	lv.select_id("missing")
+	assert_eq(lv.selected_id(), "", "selecting unknown id clears selection")
+	lv._gui_input(_action_ev("ui_up"))
+	assert_eq(lv.selected_id(), "C", "Up from cleared selection lands cleanly on C")
+
+
+func test_fight_log_view_reorder_preserves_selection_by_id_and_updates_navigation_index() -> void:
+	var lv: FightLogView = _standalone_log_view(["A", "B", "C"])
+	var activated: Array[String] = []
+	lv.line_activated.connect(func(id: String): activated.append(id))
+
+	lv.set_lines(_log_entries(["C", "A"]))
+	lv.select_id("C")
+	assert_eq(lv.selected_id(), "C")
+
+	# Reorder C from index 0 to index 1: selection sticks to C and Up now reaches A.
+	lv.set_lines(_log_entries(["A", "C"]))
+	assert_eq(lv.selected_id(), "C", "selection follows id C across reorder")
+	lv._gui_input(_action_ev("ui_accept"))
+	assert_eq(activated, ["C"], "Enter activates preserved id C")
+	lv._gui_input(_action_ev("ui_up"))
+	assert_eq(lv.selected_id(), "A", "Up from reordered index 1 moves to index 0 (A)")
+	lv._gui_input(_action_ev("ui_accept"))
+	assert_eq(activated, ["C", "A"], "Enter activates newly selected id A")
+
+	# Empty list clears selection and ignores keys safely.
+	lv.set_lines([])
+	assert_eq(lv.selected_id(), "", "empty line set clears selection")
+	lv._gui_input(_action_ev("ui_down"))
+	lv._gui_input(_action_ev("ui_up"))
+	lv._gui_input(_action_ev("ui_accept"))
+	assert_eq(activated, ["C", "A"], "empty list emits no activations")
+
+
+func test_fight_log_view_clicking_reused_row_activates_exact_current_id_once() -> void:
+	var lv: FightLogView = _standalone_log_view(["A", "B", "C"])
+	var activated: Array[String] = []
+	lv.line_activated.connect(func(id: String): activated.append(id))
+
+	lv.select_id("B")
+	# Row 0 reused for C, Row 1 (previously B) reused for A, Row 2 hidden.
+	lv.set_lines(_log_entries(["C", "A"]))
+	(lv._rows[1].rtl as Control).gui_input.emit(_left_click_ev())
+	assert_eq(lv.selected_id(), "A", "clicking reused row 1 selects current id A (not stale B)")
+	assert_eq(activated, ["A"], "clicking reused row 1 activates exact current id A once")
+
+	# Reorder again so Row 1 now holds C; clicking Row 1 emits C once.
+	lv.set_lines(_log_entries(["A", "C"]))
+	(lv._rows[1].wrap as Control).gui_input.emit(_left_click_ev())
+	assert_eq(lv.selected_id(), "C", "clicking reused row 1 after reorder selects C")
+	assert_eq(activated, ["A", "C"], "clicking reused row 1 after reorder activates C once")
+
+
+func test_fight_log_view_hidden_stale_row_slot_ignores_clicks_after_shrinking() -> void:
+	var lv: FightLogView = _standalone_log_view(["A", "B", "C"])
+	var activated: Array[String] = []
+	lv.line_activated.connect(func(id: String): activated.append(id))
+
+	lv.select_id("B")
+	lv.set_lines(_log_entries(["C", "A"]))
+	assert_false((lv._rows[2].wrap as Control).visible, "shrinking hides excess row widget at index 2")
+	(lv._rows[2].rtl as Control).gui_input.emit(_left_click_ev())
+	(lv._rows[2].wrap as Control).gui_input.emit(_left_click_ev())
+	assert_eq(activated, [], "clicking hidden stale row index 2 emits zero activations")
+	assert_eq(lv.selected_id(), "", "clicking hidden stale row index 2 leaves selection empty")
+

@@ -1249,8 +1249,37 @@ static func _settle_lot(
 		("pool:" + market_sect_id) if market_sect_id != "" else (("sect:" + holder_id) if holder_id != "" else "")
 	)
 	var winner_id: String = str(winner_info.get("npc_id", ""))
+	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
+	var is_player_winner: bool = false
+	var winner_holder: String = ""
+	var winner_sect_id: String = ""
+	var winner_sect_holder: String = ""
+	var p_part: int = 0
+	var s_part: int = 0
 
-	if winner_id == "" or hammer <= 0:
+	if winner_id != "" and hammer > 0:
+		is_player_winner = player != null and winner_id == player.id
+		winner_holder = MoneyLedger.PLAYER if is_player_winner else ("npc:" + winner_id)
+		winner_sect_id = "" if is_player_winner else str(winner_info.get("sect_id", ""))
+		var avail_winner_cash: int = maxi(0, int(floor(money.balance(winner_holder))))
+		var declared_cash: int = (
+			hammer if is_player_winner else mini(hammer, maxi(0, int(winner_info.get("cash_max", avail_winner_cash))))
+		)
+		p_part = mini(hammer, mini(declared_cash, avail_winner_cash))
+		s_part = hammer - p_part
+		winner_sect_holder = ("sect:" + winner_sect_id) if (s_part > 0 and winner_sect_id != "") else ""
+
+		if s_part > 0:
+			var sect_avail: int = (
+				maxi(0, int(floor(money.balance(winner_sect_holder)))) if winner_sect_holder != "" else 0
+			)
+			if winner_sect_id != "" and sect_budgets_rem.has(winner_sect_id):
+				sect_avail = mini(sect_avail, maxi(0, int(sect_budgets_rem.get(winner_sect_id, 0))))
+			if sect_avail < s_part:
+				s_part = sect_avail
+				hammer = p_part + s_part
+
+	if winner_id == "" or hammer <= 0 or hammer < reserve:
 		if is_player_consignor and listing_fee > 0:
 			_credit_sect_fee(
 				db,
@@ -1310,22 +1339,6 @@ static func _settle_lot(
 		return res_u
 
 	# Sold lot settlement (Exact 4-leg integer conservation, Formula F8).
-	var is_player_winner: bool = player != null and winner_id == player.id
-	var winner_holder: String = MoneyLedger.PLAYER if is_player_winner else ("npc:" + winner_id)
-	var winner_sect_id: String = "" if is_player_winner else str(winner_info.get("sect_id", ""))
-	var avail_winner_cash: int = maxi(0, int(floor(money.balance(winner_holder))))
-	var declared_cash: int = (
-		hammer if is_player_winner else mini(hammer, maxi(0, int(winner_info.get("cash_max", avail_winner_cash))))
-	)
-	var p_part: int = mini(hammer, mini(declared_cash, avail_winner_cash))
-	var s_part: int = hammer - p_part
-	var winner_sect_holder: String = ("sect:" + winner_sect_id) if (s_part > 0 and winner_sect_id != "") else ""
-
-	if s_part > 0:
-		var sect_avail: int = maxi(0, int(floor(money.balance(winner_sect_holder)))) if winner_sect_holder != "" else 0
-		if sect_avail < s_part:
-			s_part = sect_avail
-			hammer = p_part + s_part
 
 	var fee_eff: int = 0
 	var seller_net: int = 0

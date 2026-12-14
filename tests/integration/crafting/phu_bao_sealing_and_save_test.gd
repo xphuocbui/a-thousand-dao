@@ -833,3 +833,215 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 	assert_eq(int(m_pc.qty), 1, "(d) pha_canh preserves owned_qty == 1")
 	assert_true(bool(m_pb.get("blind_auto_arm", false)), "(d) migrated/looted Phù Bảo defaults blind_auto_arm == true")
 	assert_eq(int(m_pb.get("rarity", 0)), 4, "(d) migrated Phù Bảo sets rarity == tier + 2 (4)")
+
+
+# --- AC-5: GameQuery.sealing_job() Live Schema Parity & GameQuery.talisman_pouch() Cache Invalidation
+
+func _minimal_sealer_session(seed_val: int, tier: int) -> Dictionary:
+	var s: GameSession = track_session(TestFixtures.minimal_session(seed_val, null, _gd_fast()))
+	var c: Character = s.player
+	c.realm_index = maxi(2, tier)
+	c.stage = 0
+	c.level = 41 if tier <= 2 else 61
+	c.level_peak = c.level
+	c.age = 40.0
+	c.vitality = 1.0
+	c.linh_thach = 10000 if tier <= 2 else 60000
+	c.thien_phu["than_hon"] = 80
+	c.thien_phu["khi_van"] = 0
+	c.linh_can = LinhCan.new()
+	c.linh_can.elements = {"hoa": 70.0, "thuy": 50.0}
+	c.skills["phu_luc"] = {"level": 6 if tier <= 2 else 8, "xp": 0.0}
+	c.sealing_job = null
+	c.sealing_exhaustion_seasons = 0
+	c.known_talisman_patterns = ["phu_bao_t2", "phu_bao_t3", "phu_bao_t4"]
+	var home_p: Dictionary = s.db.get_record("places", c.home_id)
+	if not home_p.is_empty():
+		home_p["qi"] = {"abode": {}, "layer1": {}}
+	for it in s.db.items_of(c.id):
+		if str(it.get("kind", "")) in ["material", "herb", "talisman"]:
+			s.db.remove("items", str(it.id))
+	if tier <= 2:
+		var mat2: Dictionary = s.items.material("huyen_hoang_thach", 30)
+		mat2["owner_id"] = c.id
+		s.db.add("items", mat2)
+		var cat2: Dictionary = s.items.material("xich_dong", 1)
+		cat2["owner_id"] = c.id
+		s.db.add("items", cat2)
+	else:
+		var mat3: Dictionary = s.items.material("tu_kim_sa", 40)
+		mat3["owner_id"] = c.id
+		s.db.add("items", mat3)
+		var cat3: Dictionary = s.items.material("thien_hoa_tinh", 10)
+		cat3["owner_id"] = c.id
+		s.db.add("items", cat3)
+	s.sync_player()
+	return {"session": s, "art_def": _fire_sword_art()}
+
+
+func _step_and_unblock(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	var r: Dictionary = s.multi_step(opts)
+	if bool(r.get("paused", false)) and opts.is_empty():
+		if s.has_pending_event():
+			s.choose(0)
+		if s.player.sealing_job is Dictionary and not bool((s.player.sealing_job as Dictionary).get("pending_resolution", false)):
+			s.multi_continue()
+	return r
+
+
+func test_query_sealing_job_live_schema_t2_and_t3_progression_and_pending_resolution() -> void:
+	# 1. Tier 2 (2 seasons): tick 0 -> tick 1 -> final tick pending_resolution == true
+	var fx2: Dictionary = _minimal_sealer_session(18501, 2)
+	var s2: GameSession = fx2.session
+	assert_eq(GameQuery.sealing_job(s2), null, "T2: sealing_job query is null when idle")
+	var b2: Dictionary = s2.multi_begin("seal_phu_bao", {
+		"tier": 2,
+		"sealed_art_id": "fire_sword_direct",
+		"pattern_id": "phu_bao_t2",
+		"art_def": fx2.art_def,
+	})
+	assert_ok(b2, "T2: multi_begin seal_phu_bao")
+
+	var q2_0: Variant = GameQuery.sealing_job(s2)
+	assert_true(q2_0 is Dictionary, "T2 tick 0: sealing_job snapshot is Dictionary")
+	var j2_0: Dictionary = q2_0 as Dictionary
+	assert_eq(int(j2_0.get("total_seasons", -1)), 2, "T2 tick 0: total_seasons == 2")
+	assert_eq(int(j2_0.get("elapsed_seasons", -1)), 0, "T2 tick 0: elapsed_seasons == 0")
+	assert_eq(int(j2_0.get("remaining_seasons", -1)), 2, "T2 tick 0: remaining_seasons == 2")
+	assert_eq(int(j2_0.get("current_season_num", -1)), 1, "T2 tick 0: current_season_num == 1")
+	assert_true(bool(j2_0.get("can_continue", false)), "T2 tick 0: can_continue == true")
+	assert_false(bool(j2_0.get("pending_resolution", true)), "T2 tick 0: pending_resolution == false")
+	var det2_0: Array = Array(j2_0.get("reserved_item_details", []))
+	assert_true(det2_0.size() >= 1, "T2 tick 0: reserved_item_details populated")
+	assert_true(str((det2_0[0] as Dictionary).get("id", "")) != "", "T2 tick 0: reserved_item_details[0].id non-empty")
+	assert_true(int((det2_0[0] as Dictionary).get("qty", 0)) >= 1, "T2 tick 0: reserved_item_details[0].qty >= 1")
+	# Warm GameQuery.talismans cache at tick 0
+	var root2_0: Dictionary = GameQuery.talismans(s2)
+	assert_eq(int(Dictionary(root2_0.get("sealing_job", {})).get("elapsed_seasons", -1)), 0, "T2 tick 0: talismans() cached elapsed == 0")
+
+	var st2_1: Dictionary = _step_and_unblock(s2)
+	assert_ok(st2_1, "T2 tick 1: multi_step")
+	assert_false(bool(st2_1.get("done", true)), "T2 tick 1: not done yet")
+	var j2_1: Dictionary = GameQuery.sealing_job(s2) as Dictionary
+	assert_eq(int(j2_1.get("total_seasons", -1)), 2, "T2 tick 1: total_seasons == 2")
+	assert_eq(int(j2_1.get("elapsed_seasons", -1)), 1, "T2 tick 1: elapsed_seasons == 1")
+	assert_eq(int(j2_1.get("remaining_seasons", -1)), 1, "T2 tick 1: remaining_seasons == 1")
+	assert_eq(int(j2_1.get("current_season_num", -1)), 2, "T2 tick 1: current_season_num == 2")
+	assert_true(bool(j2_1.get("can_continue", false)), "T2 tick 1: can_continue == true")
+	assert_false(bool(j2_1.get("pending_resolution", true)), "T2 tick 1: pending_resolution == false")
+	assert_true(Array(j2_1.get("reserved_item_details", [])).size() >= 1, "T2 tick 1: reserved_item_details intact")
+	var root2_1: Dictionary = GameQuery.talismans(s2)
+	assert_eq(int(Dictionary(root2_1.get("sealing_job", {})).get("elapsed_seasons", -1)), 1, "T2 tick 1: talismans() cache refreshed elapsed == 1")
+
+	var st2_2: Dictionary = s2.multi_step({"boundary_event": _non_fatal_event(s2.player.location_id)})
+	assert_ok(st2_2, "T2 tick 2: paused at final boundary")
+	assert_true(bool(st2_2.get("paused", false)), "T2 tick 2: paused before Drawn")
+	assert_ok(s2.choose(0), "T2 tick 2: resolve boundary event so pending_blocker == none")
+	var j2_2: Dictionary = GameQuery.sealing_job(s2) as Dictionary
+	assert_eq(int(j2_2.get("total_seasons", -1)), 2, "T2 pending_resolution: total_seasons == 2")
+	assert_eq(int(j2_2.get("elapsed_seasons", -1)), 2, "T2 pending_resolution: elapsed_seasons == 2")
+	assert_eq(int(j2_2.get("remaining_seasons", -1)), 0, "T2 pending_resolution: remaining_seasons == 0")
+	assert_eq(int(j2_2.get("current_season_num", -1)), 2, "T2 pending_resolution: current_season_num == 2")
+	assert_true(bool(j2_2.get("pending_resolution", false)), "T2 pending_resolution: pending_resolution == true")
+	assert_false(bool(j2_2.get("can_continue", true)), "T2 pending_resolution: can_continue == false even when unblocked")
+	assert_true(Array(j2_2.get("reserved_item_details", [])).size() >= 1, "T2 pending_resolution: reserved_item_details intact")
+
+	# 2. Tier 3 (3 seasons): tick 0 -> tick 1 -> tick 2 -> final tick pending_resolution == true
+	var fx3: Dictionary = _minimal_sealer_session(18502, 3)
+	var s3: GameSession = fx3.session
+	var b3: Dictionary = s3.multi_begin("seal_phu_bao", {
+		"tier": 3,
+		"sealed_art_id": "fire_sword_direct",
+		"pattern_id": "phu_bao_t3",
+		"art_def": fx3.art_def,
+	})
+	assert_ok(b3, "T3: multi_begin seal_phu_bao")
+
+	var j3_0: Dictionary = GameQuery.sealing_job(s3) as Dictionary
+	assert_eq(int(j3_0.get("total_seasons", -1)), 3, "T3 tick 0: total_seasons == 3")
+	assert_eq(int(j3_0.get("elapsed_seasons", -1)), 0, "T3 tick 0: elapsed_seasons == 0")
+	assert_eq(int(j3_0.get("remaining_seasons", -1)), 3, "T3 tick 0: remaining_seasons == 3")
+	assert_eq(int(j3_0.get("current_season_num", -1)), 1, "T3 tick 0: current_season_num == 1")
+	assert_true(bool(j3_0.get("can_continue", false)), "T3 tick 0: can_continue == true")
+	assert_false(bool(j3_0.get("pending_resolution", true)), "T3 tick 0: pending_resolution == false")
+	assert_true(Array(j3_0.get("reserved_item_details", [])).size() >= 1, "T3 tick 0: reserved_item_details populated")
+
+	assert_ok(_step_and_unblock(s3), "T3 tick 1: multi_step")
+	var j3_1: Dictionary = GameQuery.sealing_job(s3) as Dictionary
+	assert_eq(int(j3_1.get("total_seasons", -1)), 3, "T3 tick 1: total_seasons == 3")
+	assert_eq(int(j3_1.get("elapsed_seasons", -1)), 1, "T3 tick 1: elapsed_seasons == 1")
+	assert_eq(int(j3_1.get("remaining_seasons", -1)), 2, "T3 tick 1: remaining_seasons == 2")
+	assert_eq(int(j3_1.get("current_season_num", -1)), 2, "T3 tick 1: current_season_num == 2")
+	assert_true(bool(j3_1.get("can_continue", false)), "T3 tick 1: can_continue == true")
+	assert_false(bool(j3_1.get("pending_resolution", true)), "T3 tick 1: pending_resolution == false")
+	assert_true(Array(j3_1.get("reserved_item_details", [])).size() >= 1, "T3 tick 1: reserved_item_details intact")
+
+	assert_ok(_step_and_unblock(s3), "T3 tick 2: multi_step")
+	var j3_2: Dictionary = GameQuery.sealing_job(s3) as Dictionary
+	assert_eq(int(j3_2.get("total_seasons", -1)), 3, "T3 tick 2: total_seasons == 3")
+	assert_eq(int(j3_2.get("elapsed_seasons", -1)), 2, "T3 tick 2: elapsed_seasons == 2")
+	assert_eq(int(j3_2.get("remaining_seasons", -1)), 1, "T3 tick 2: remaining_seasons == 1")
+	assert_eq(int(j3_2.get("current_season_num", -1)), 3, "T3 tick 2: current_season_num == 3")
+	assert_true(bool(j3_2.get("can_continue", false)), "T3 tick 2: can_continue == true")
+	assert_false(bool(j3_2.get("pending_resolution", true)), "T3 tick 2: pending_resolution == false")
+
+	var st3_3: Dictionary = s3.multi_step({"boundary_event": _non_fatal_event(s3.player.location_id)})
+	assert_ok(st3_3, "T3 tick 3: paused at final boundary")
+	assert_ok(s3.choose(0), "T3 tick 3: resolve boundary event so pending_blocker == none")
+	var j3_3: Dictionary = GameQuery.sealing_job(s3) as Dictionary
+	assert_eq(int(j3_3.get("total_seasons", -1)), 3, "T3 pending_resolution: total_seasons == 3")
+	assert_eq(int(j3_3.get("elapsed_seasons", -1)), 3, "T3 pending_resolution: elapsed_seasons == 3")
+	assert_eq(int(j3_3.get("remaining_seasons", -1)), 0, "T3 pending_resolution: remaining_seasons == 0")
+	assert_eq(int(j3_3.get("current_season_num", -1)), 3, "T3 pending_resolution: current_season_num == 3")
+	assert_true(bool(j3_3.get("pending_resolution", false)), "T3 pending_resolution: pending_resolution == true")
+	assert_false(bool(j3_3.get("can_continue", true)), "T3 pending_resolution: can_continue == false")
+	assert_true(Array(j3_3.get("reserved_item_details", [])).size() >= 1, "T3 pending_resolution: reserved_item_details intact")
+
+	# Direct mutation of sealing_job without state_revision bump still invalidates talismans() cache.
+	var cached_before: Dictionary = GameQuery.talismans(s3)
+	assert_eq(int(Dictionary(cached_before.get("sealing_job", {})).get("remaining_seasons", -1)), 0, "cache primed at remaining == 0")
+	(s3.player.sealing_job as Dictionary)["seasons_remaining"] = 1
+	(s3.player.sealing_job as Dictionary)["pending_resolution"] = false
+	var cached_after: Dictionary = GameQuery.talismans(s3)
+	assert_eq(int(Dictionary(cached_after.get("sealing_job", {})).get("remaining_seasons", -1)), 1, "_talisman_cache_key invalidates on seasons_remaining/pending_resolution change")
+
+
+func test_query_talisman_pouch_slotted_phu_bao_and_armed_cache_invalidation() -> void:
+	var s: GameSession = track_session(TestFixtures.minimal_session(18503, null, _gd_fast()))
+	s.player.realm_index = 2
+	s.player.skills["phu_luc"] = {"level": 6, "xp": 0.0}
+	var pb_rec: Dictionary = s.items.phu_bao(2, "fire_sword_direct", "hoa", 15, s.player.id, {
+		"charges": 3, "owner_id": s.player.id, "blind_auto_arm": true,
+	})
+	var pb_id: String = s.db.add("items", pb_rec)
+	s.sync_player()
+
+	assert_ok(s.slot_talisman({"is_phu_bao": true, "item_id": pb_id}), "slot Phù Bảo succeeds")
+
+	var p0: Dictionary = GameQuery.talisman_pouch(s)
+	var sp0: Dictionary = Dictionary(p0.get("slotted_phu_bao", {}))
+	assert_eq(str(sp0.get("item_id", "")), pb_id, "pouch reports slotted Phù Bảo item_id")
+	assert_eq(int(sp0.get("charges", 0)), 3, "pouch reports slotted Phù Bảo charges == 3")
+	assert_eq(int(p0.get("run_pb_charges", 0)), 3, "pouch reports run_pb_charges == 3")
+	assert_false(bool(sp0.get("safety_latch_armed", true)), "pouch starts with safety_latch_armed == false")
+	assert_false(bool(Dictionary(p0.get("fight_prep", {})).get("phu_bao_armed", true)), "fight_prep.phu_bao_armed == false initially")
+
+	# Toggle via public session API
+	assert_ok(s.set_phu_bao_safety_latch(true), "arm Phù Bảo safety latch")
+	var p1: Dictionary = GameQuery.talisman_pouch(s)
+	var sp1: Dictionary = Dictionary(p1.get("slotted_phu_bao", {}))
+	assert_true(bool(sp1.get("safety_latch_armed", false)), "pouch reflects safety_latch_armed == true after arming")
+	assert_true(bool(Dictionary(p1.get("fight_prep", {})).get("phu_bao_armed", false)), "fight_prep.phu_bao_armed == true after arming")
+
+	# Direct toggle without bumping state_revision must still invalidate _talisman_cache_key
+	var rev_before: int = s.state_revision
+	s._fight_prep_talismans["phu_bao_armed"] = false
+	assert_eq(s.state_revision, rev_before, "state_revision unchanged on direct toggle")
+	var p2: Dictionary = GameQuery.talisman_pouch(s)
+	assert_false(bool(Dictionary(p2.get("slotted_phu_bao", {})).get("safety_latch_armed", true)), "cache invalidated on direct phu_bao_armed -> false")
+	assert_false(bool(Dictionary(p2.get("fight_prep", {})).get("phu_bao_armed", true)), "fight_prep.phu_bao_armed updated to false")
+
+	s._fight_prep_talismans["phu_bao_armed"] = true
+	var p3: Dictionary = GameQuery.talisman_pouch(s)
+	assert_true(bool(Dictionary(p3.get("slotted_phu_bao", {})).get("safety_latch_armed", false)), "cache invalidated on direct phu_bao_armed -> true")
+	assert_true(bool(Dictionary(p3.get("fight_prep", {})).get("phu_bao_armed", false)), "fight_prep.phu_bao_armed updated to true")

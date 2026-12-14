@@ -631,7 +631,11 @@ func on_season_start(
 		if t.is_empty():
 			_EventStore.remove_followup(_db, str(fu.id))
 			continue
-		var other_id: String = str(Dictionary(fu.get("scopes", {})).get("other", ""))
+		if _is_followup_other_dead(fu, t):
+			_EventStore.remove_followup(_db, str(fu.id))
+			lines.append("Follow-up '%s' cancelled because the bound character died." % str(fu.get("event_id", "")))
+			continue
+		var other_id: String = _followup_other_id(fu)
 		var other_rec: Dictionary = _db.peek_record("people", other_id) if other_id != "" else {}
 		var env: Dictionary = _templates.env_from_ctx(ctx, other_rec)
 		var cond: Dictionary = Dictionary(t.get("conditions", {}))
@@ -775,8 +779,9 @@ func drain_queue(
 					_EventStore.remove_followup(_db, fid)
 					return ev
 				# Drop deferred Dao Companion oath follow-ups that became ineligible while waiting (P0-1)
+				# or follow-ups whose bound `other` NPC is no longer alive.
 				var fu_t: Dictionary = _templates.get_template(str(fu.get("event_id", "")))
-				if _EventTemplateSource.template_offers_dao_lu(fu_t):
+				if _EventTemplateSource.template_offers_dao_lu(fu_t) or _is_followup_other_dead(fu, fu_t):
 					_EventStore.remove_followup(_db, fid)
 			"story":
 				var sinst: String = str(entry.get("story_instance_id", ""))
@@ -1939,6 +1944,26 @@ func _ordered_hook_story_candidates(
 	return ordered
 
 
+func _followup_other_id(fu: Dictionary) -> String:
+	var scopes: Dictionary = Dictionary(fu.get("scopes", {}))
+	var oid: String = str(scopes.get("other", ""))
+	if oid == "":
+		oid = str(fu.get("other_id", ""))
+	if oid == "" and fu.get("bound_ids", null) is Dictionary:
+		oid = str((fu.get("bound_ids") as Dictionary).get("other", ""))
+	return oid
+
+
+func _is_followup_other_dead(fu: Dictionary, t: Dictionary) -> bool:
+	if bool(t.get("allow_dead_other", false)) or bool(fu.get("allow_dead_other", false)):
+		return false
+	var other_id: String = _followup_other_id(fu)
+	if other_id == "":
+		return false
+	var other_rec: Dictionary = _db.peek_record("people", other_id)
+	return other_rec.is_empty() or not bool(other_rec.get("alive", false))
+
+
 func _check_hook_followups(
 	hook_id: String, root: Character, _ctx: Dictionary, env: Dictionary, now_season: int, year: int, season: int
 ) -> Dictionary:
@@ -1951,6 +1976,10 @@ func _check_hook_followups(
 			continue
 		var t: Dictionary = _templates.get_template(str(fu.get("event_id", "")))
 		if t.is_empty():
+			_EventStore.remove_followup(_db, str(fu.id))
+			continue
+		if _is_followup_other_dead(fu, t):
+			_EventStore.remove_followup(_db, str(fu.id))
 			continue
 		var cond: Dictionary = Dictionary(t.get("conditions", {}))
 		if not cond.is_empty() and not _EventConditions.evaluate(cond, env, _gd, _db):
@@ -1983,10 +2012,12 @@ func _materialize_followup(
 	var t: Dictionary = _templates.get_template(str(fu.get("event_id", "")))
 	if t.is_empty():
 		return {}
+	if _is_followup_other_dead(fu, t):
+		return {}
 	var ex: Dictionary = extras.duplicate(true)
 	ex["chain_id"] = str(fu.get("chain_id", ""))
 	ex["followup_of"] = str(fu.get("followup_of", ""))
-	var other_id: String = str(Dictionary(fu.get("scopes", {})).get("other", ""))
+	var other_id: String = _followup_other_id(fu)
 	var ctx: Dictionary = _build_ctx(player, sheet, year, season, ex)
 	ctx["chain_id"] = str(fu.get("chain_id", ""))
 	ctx["followup_of"] = str(fu.get("followup_of", ""))

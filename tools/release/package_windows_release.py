@@ -234,15 +234,49 @@ def run_verify_export(
     if allow_unbranded:
         cmd.append("--allow-unbranded")
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    raw_stdout = (proc.stdout or "").strip()
+    raw_stderr = (proc.stderr or "").strip()
     report: dict[str, Any] | None = None
-    if proc.stdout.strip():
+    parse_error = ""
+
+    if not raw_stdout:
+        parse_error = (
+            f"verify_export_pck.py produced empty stdout (exit code {proc.returncode}); "
+            "expected JSON report object with ok=true."
+        )
+    else:
         try:
-            report = json.loads(proc.stdout)
-        except json.JSONDecodeError:
-            report = None
-    ok = proc.returncode == 0 and (report is None or bool(report.get("ok", False)))
-    err_text = proc.stderr.strip() or ("" if ok else proc.stdout.strip())
-    return ok, report, err_text
+            parsed = json.loads(raw_stdout)
+        except json.JSONDecodeError as exc:
+            parse_error = f"verify_export_pck.py produced malformed JSON (exit code {proc.returncode}): {exc}"
+        else:
+            if not isinstance(parsed, dict):
+                parse_error = (
+                    f"verify_export_pck.py returned JSON {type(parsed).__name__} instead of object "
+                    f"(exit code {proc.returncode})."
+                )
+            else:
+                report = parsed
+
+    ok = proc.returncode == 0 and report is not None and report.get("ok") is True
+    if ok:
+        return True, report, ""
+
+    err_parts: list[str] = []
+    if raw_stderr:
+        err_parts.append(raw_stderr)
+    if parse_error:
+        err_parts.append(parse_error)
+        if raw_stdout:
+            err_parts.append(raw_stdout)
+    elif report is not None and report.get("ok") is not True:
+        err_parts.append(
+            f"verify_export_pck.py report did not pass (exit code {proc.returncode}, ok={report.get('ok')!r})."
+        )
+    elif proc.returncode != 0:
+        err_parts.append(f"verify_export_pck.py exited with non-zero code {proc.returncode}.")
+    err_text = "\n".join(err_parts) if err_parts else raw_stdout
+    return False, report, err_text
 
 
 def run_godot_export(

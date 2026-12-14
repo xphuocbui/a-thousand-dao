@@ -472,3 +472,123 @@ func test_character_window_compact_720p_thien_phu_tightening() -> void:
 		var tile: Control = win.find_child("Talent_" + tid, true, false) as Control
 		assert_object(tile).is_not_null()
 		assert_true(tile.custom_minimum_size.y <= 40.0, "compact Thiên Phú tile %s fits <= 40 px min height" % tid)
+
+
+func _arm_pill_p1(w: InventoryWindow) -> Button:
+	w.row_of("p1").pressed.emit()
+	(_find(w, "Verb_use_item") as Button).pressed.emit()
+	var confirm_btn: Button = _find(w, "Confirm") as Button
+	assert_true(confirm_btn != null, "Confirm button appears after arming use_item on p1")
+	assert_false(w._armed.is_empty(), "armed state populated for p1")
+	return confirm_btn
+
+
+func test_inline_confirm_clears_when_category_chip_hides_armed_item() -> void:
+	var w := _window()
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	var stale_confirm: Button = _arm_pill_p1(w)
+
+	w._on_chip(false, "pill")
+	assert_true(w._armed.is_empty(), "hiding pill category clears armed inline confirm")
+	assert_true(_find(w, "Confirm") == null, "Confirm button removed once p1 is filtered out by chip")
+	assert_true(w.row_of("p1") == null, "p1 tile hidden by pill chip")
+	if is_instance_valid(stale_confirm):
+		stale_confirm.pressed.emit()
+	assert_eq(got, [], "stale Confirm button emits zero actions for hidden p1")
+
+	# Deliberate confirmation on a still-visible item emits its exact item ID.
+	w.row_of("t1").pressed.emit()
+	(_find(w, "Verb_use_item") as Button).pressed.emit()
+	(_find(w, "Confirm") as Button).pressed.emit()
+	assert_eq(got, [["use_item", ["t1", ""]]], "confirming visible t1 emits exact expected item ID")
+
+
+func test_inline_confirm_clears_when_search_hides_armed_item() -> void:
+	var w := _window()
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	var stale_confirm: Button = _arm_pill_p1(w)
+
+	w._search.text = "thanh phong"
+	w._on_search(w._search.text)
+	assert_true(w._armed.is_empty(), "search dimming p1 clears armed inline confirm")
+	assert_true(_find(w, "Confirm") == null, "Confirm button removed when search excludes p1")
+	assert_true(w.row_of("p1").modulate.a < 1.0, "p1 remains dimmed by non-matching search")
+	assert_eq(w.row_of("a2").modulate.a, 1.0, "matching item a2 stays full opacity")
+	if is_instance_valid(stale_confirm):
+		stale_confirm.pressed.emit()
+	assert_eq(got, [], "stale Confirm emits zero actions after search hides p1")
+
+	# Clearing search and deliberately confirming still-expanded p1 emits exact expected ID.
+	w._search.text = ""
+	w._on_search("")
+	assert_eq(w.expanded(), "p1", "p1 remains selected after clearing search")
+	(_find(w, "Verb_use_item") as Button).pressed.emit()
+	(_find(w, "Confirm") as Button).pressed.emit()
+	assert_eq(got, [["use_item", ["p1", ""]]], "deliberate confirm on visible p1 emits p1")
+
+
+func test_inline_confirm_clears_on_sort_reorder_and_rearm_emits_exact_id() -> void:
+	var w := _window()
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	var stale_confirm: Button = _arm_pill_p1(w)
+
+	w.set_sort_mode("rarity")
+	assert_eq(w.sort_mode(), "rarity", "sort mode updated to rarity")
+	assert_true(w._armed.is_empty(), "sort reorder clears armed inline confirm")
+	assert_true(_find(w, "Confirm") == null, "Confirm button removed after sort reorder")
+	if is_instance_valid(stale_confirm):
+		stale_confirm.pressed.emit()
+	assert_eq(got, [], "stale Confirm emits zero actions after sort reorder")
+
+	# Deliberate re-arm and confirm on still-visible p1 emits exact ID.
+	(_find(w, "Verb_use_item") as Button).pressed.emit()
+	(_find(w, "Confirm") as Button).pressed.emit()
+	assert_eq(got, [["use_item", ["p1", ""]]], "re-armed confirm on visible p1 emits p1")
+
+
+func test_inline_confirm_clears_on_locale_refresh_without_stale_emission() -> void:
+	var w := _window()
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	var stale_confirm: Button = _arm_pill_p1(w)
+
+	w.loc = TestFixtures.test_loc("vi", game_data())
+	w.refresh_locale()
+	assert_true(w._armed.is_empty(), "refresh_locale clears armed inline confirm")
+	assert_true(_find(w, "Confirm") == null, "Confirm button removed across locale refresh")
+	if is_instance_valid(stale_confirm):
+		stale_confirm.pressed.emit()
+	assert_eq(got, [], "stale Confirm emits zero actions after refresh_locale")
+
+	# Deliberate re-arm after locale refresh emits exact item ID.
+	(_find(w, "Verb_use_item") as Button).pressed.emit()
+	(_find(w, "Confirm") as Button).pressed.emit()
+	assert_eq(got, [["use_item", ["p1", ""]]], "deliberate confirm after locale refresh emits p1")
+
+
+func test_inline_confirm_clears_when_view_replaced_without_armed_item() -> void:
+	var w := _window()
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	var stale_confirm: Button = _arm_pill_p1(w)
+
+	var v_without_p1: Dictionary = _view()
+	v_without_p1["items"] = Array(v_without_p1["items"]).filter(func(it): return str(it.id) != "p1")
+	w.show_view(v_without_p1, "", false)
+	assert_true(w._armed.is_empty(), "replacing view without p1 clears armed inline confirm")
+	assert_true(_find(w, "Confirm") == null, "Confirm button absent after p1 removed from view")
+	assert_true(w.row_of("p1") == null, "p1 tile absent in replacement view")
+	assert_eq(w.expanded(), "", "stale expanded id p1 clears cleanly when removed from view")
+	if is_instance_valid(stale_confirm):
+		stale_confirm.pressed.emit()
+	assert_eq(got, [], "stale Confirm emits zero actions for removed p1")
+
+	# Deliberate confirmation on still-present item t1 emits t1.
+	w.row_of("t1").pressed.emit()
+	(_find(w, "Verb_use_item") as Button).pressed.emit()
+	(_find(w, "Confirm") as Button).pressed.emit()
+	assert_eq(got, [["use_item", ["t1", ""]]], "deliberate confirm on remaining item t1 emits t1")
+

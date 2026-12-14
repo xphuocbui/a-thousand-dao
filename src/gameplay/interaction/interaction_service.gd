@@ -1851,6 +1851,7 @@ func _exec_repay(
 				}
 			MoneyLedger.new(_db, player).transfer("player", "npc:" + npc_id, float(amt), "loan_repay")
 			loan["status"] = "repaid"
+			_cancel_loan_followups(_db, str(loan.get("id", "")))
 			if season_now < int(loan.due_season):
 				_apply_attitude(
 					npc,
@@ -2449,27 +2450,53 @@ static func tick_world_season(
 	if not rec.is_empty():
 		var items: Array = Array(rec.get("items", []))
 		if not items.is_empty():
-			var open_loans: Array = _get_cached_loans(_open_loans_seeded, _open_loans_cache, db_id, items, false)
-			if not open_loans.is_empty():
+			var active_loans: Array = _get_cached_loans(_active_loans_seeded, _active_loans_cache, db_id, items, true)
+			if not active_loans.is_empty():
+				var next_active: Array = []
 				var next_open: Array = []
-				for raw_loan in open_loans:
+				for raw_loan in active_loans:
 					var loan: Dictionary = raw_loan as Dictionary
-					if str(loan.get("status", "")) != "open":
-						continue
-					if abs_season < int(loan.get("due_season", 0)):
-						next_open.append(loan)
+					var st: String = str(loan.get("status", ""))
+					if st != "open" and st != "overdue":
 						continue
 					var lender_id: String = str(loan.get("lender_id", ""))
 					var borrower_id: String = str(loan.get("borrower_id", ""))
 					var lender: Dictionary = db.get_record("people", lender_id)
 					var borrower: Dictionary = db.get_record("people", borrower_id)
-					if (
-						lender.is_empty()
-						or not bool(lender.get("alive", false))
-						or borrower.is_empty()
-						or not bool(borrower.get("alive", false))
-					):
+					var lender_dead: bool = lender.is_empty() or not bool(lender.get("alive", false))
+					var borrower_dead: bool = borrower.is_empty() or not bool(borrower.get("alive", false))
+					if lender_dead or borrower_dead:
 						loan["status"] = "written_off"
+						loan["written_off_reason"] = "lender_died" if lender_dead else "borrower_died"
+						_refresh_loan_flags(db, borrower_id, lender_id)
+						_cancel_loan_followups(db, str(loan.get("id", "")))
+						var wo_amt: int = int(loan.get("amount", 0))
+						var wo_bname: String = str(borrower.get("name", borrower_id))
+						var wo_lname: String = str(lender.get("name", lender_id))
+						news.append(
+							db.log_event(
+								year_now,
+								season_in_year,
+								"loan_written_off",
+								"Khoản vay %d linh thạch được xóa sổ do có người tử nạn." % wo_amt,
+								[lender_id, borrower_id],
+								[],
+								[],
+								{
+									"loan_id": str(loan.get("id", "")),
+									"amount": wo_amt,
+									"text_key": "history.loan_written_off",
+									"text_params": {"amount": wo_amt, "borrower": wo_bname, "lender": wo_lname},
+								}
+							)
+						)
+						continue
+					if st == "overdue":
+						next_active.append(loan)
+						continue
+					if abs_season < int(loan.get("due_season", 0)):
+						next_open.append(loan)
+						next_active.append(loan)
 						continue
 					loan["status"] = "overdue"
 					lender["attitude"] = clampi(int(lender.get("attitude", 0)) - overdue_pen, lo, hi)
@@ -2508,7 +2535,11 @@ static func tick_world_season(
 							}
 						)
 					)
+					next_active.append(loan)
+				_active_loans_cache[db_id] = next_active
+				_active_loans_seeded[db_id] = items.size()
 				_open_loans_cache[db_id] = next_open
+				_open_loans_seeded[db_id] = items.size()
 
 	# Expire temporary interaction buffs on stored records (O(k) at world scale; full scan for small test DBs).
 	if db.count("people") <= 250 or not _dirty_interaction_seeded.has(db_id):
@@ -2570,6 +2601,7 @@ static func on_npc_death(db: WorldDB, dead_id: String, year_now: int, season_in_
 			loan["status"] = "written_off"
 			loan["written_off_reason"] = "lender_died" if lid == dead_id else "borrower_died"
 			_refresh_loan_flags(db, bid, lid)
+			_cancel_loan_followups(db, str(loan.get("id", "")))
 			var wo_amt: int = int(loan.get("amount", 0))
 			var wo_bname: String = str(db.peek_record("people", bid).get("name", bid))
 			var wo_lname: String = str(db.peek_record("people", lid).get("name", lid))
@@ -2591,6 +2623,12 @@ static func on_npc_death(db: WorldDB, dead_id: String, year_now: int, season_in_
 		else:
 			next_active.append(loan)
 	_active_loans_cache[db_id] = next_active
+	if _open_loans_cache.has(db_id):
+		var next_open_death: Array = []
+		for raw_ol in next_active:
+			if str((raw_ol as Dictionary).get("status", "")) == "open":
+				next_open_death.append(raw_ol)
+		_open_loans_cache[db_id] = next_open_death
 
 
 ## Writes off the player's open loans on death without touching lenders' purses (GDD Edge Cases).
@@ -2638,8 +2676,27 @@ static func schedule_followup(db: WorldDB, entry: Dictionary) -> void:
 	(rec.items as Array).append(entry.duplicate(true))
 
 
-## Pops and returns the first due follow-up event ([code]due_season <= season_now[/code]) whose NPC is alive,
-## or {} if none is due.
+## Cancels any pending follow-up entries tied to [param loan_id] (e.g. written-off or repaid loans).
+static func _cancel_loan_followups(db: WorldDB, loan_id: String) -> void:
+	if db == null or loan_id == "":
+		return
+	var rec: Dictionary = db.get_record("world", FOLLOWUPS_REC)
+	if rec.is_empty():
+		return
+	var items: Array = Array(rec.get("items", []))
+	if items.is_empty():
+		return
+	var kept: Array = []
+	for raw_fu in items:
+		if raw_fu is Dictionary and str((raw_fu as Dictionary).get("loan_id", "")) == loan_id:
+			continue
+		kept.append(raw_fu)
+	if kept.size() != items.size():
+		rec["items"] = kept
+
+
+## Pops and returns the first due follow-up event ([code]due_season <= season_now[/code]) whose NPC is alive
+## (and, for [code]loan_collection[/code], whose loan is still active with both parties living), or {} if none is due.
 static func pop_due_followup(db: WorldDB, season_now: int) -> Dictionary:
 	var rec: Dictionary = db.get_record("world", FOLLOWUPS_REC) if db != null else {}
 	if rec.is_empty():
@@ -2651,7 +2708,28 @@ static func pop_due_followup(db: WorldDB, season_now: int) -> Dictionary:
 			items.remove_at(i)
 			rec["items"] = items
 			var npc: Dictionary = db.get_record("people", str(fu.get("npc_id", "")))
-			return fu if not npc.is_empty() and bool(npc.get("alive", false)) else pop_due_followup(db, season_now)
+			if npc.is_empty() or not bool(npc.get("alive", false)):
+				return pop_due_followup(db, season_now)
+			if str(fu.get("template_id", "")) == "loan_collection" or str(fu.get("loan_id", "")) != "":
+				var fid: String = str(fu.get("loan_id", ""))
+				if fid != "":
+					var loan_valid: bool = false
+					for loan in loans_of(db):
+						if str(loan.get("id", "")) == fid:
+							var lst: String = str(loan.get("status", ""))
+							if lst == "open" or lst == "overdue":
+								var br: Dictionary = db.get_record("people", str(loan.get("borrower_id", "")))
+								var lr: Dictionary = db.get_record("people", str(loan.get("lender_id", "")))
+								loan_valid = (
+									not br.is_empty()
+									and bool(br.get("alive", false))
+									and not lr.is_empty()
+									and bool(lr.get("alive", false))
+								)
+							break
+					if not loan_valid:
+						return pop_due_followup(db, season_now)
+			return fu
 	return {}
 
 
@@ -2661,6 +2739,7 @@ static func mark_loans_repaid(db: WorldDB, borrower_id: String, lender_id: Strin
 	for loan in loans_of(db, borrower_id, lender_id):
 		if str(loan.get("status", "")) in ["open", "overdue"]:
 			loan["status"] = "repaid"
+			_cancel_loan_followups(db, str(loan.get("id", "")))
 	_refresh_loan_flags(db, borrower_id, lender_id)
 
 

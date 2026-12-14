@@ -644,6 +644,44 @@ def _source_input_paths(map_dir, route_names_path, route_overrides_path, repo_ro
     return paths
 
 
+EXPORTER_PLACE_KEYS = frozenset({
+    "array",
+    "biome",
+    "coast",
+    "danger",
+    "density",
+    "elevation_km",
+    "former",
+    "former_name",
+    "founded",
+    "gloss",
+    "hall_of",
+    "holder",
+    "id",
+    "key",
+    "kind",
+    "livability",
+    "lived",
+    "name",
+    "name_han",
+    "no_site",
+    "note",
+    "on_road",
+    "port",
+    "province",
+    "qi",
+    "region",
+    "resource",
+    "river",
+    "seat_moved",
+    "site_grade",
+    "site_kind",
+    "territory",
+    "tile",
+    "v2_slot",
+})
+
+
 def check_target_preserves_hand_edits(out_path, out_doc):
     """Refuses to overwrite out_path when the existing JSON carries live Phase A-D keys outside the exporter's
     inputs (e.g. 'features', place 'black_market*' fields, or sect seat_region/alignment edits) unless --force."""
@@ -652,18 +690,29 @@ def check_target_preserves_hand_edits(out_path, out_doc):
     cur = load(out_path)
     missing_top = sorted(k for k in cur.keys() if k not in out_doc and k != "map_version")
     dropped_place_keys = set()
+    removed_places_with_hand_edits = []
     cur_places = {p["id"]: p for p in cur.get("places", [])}
-    for p in out_doc.get("places", []):
-        cp = cur_places.get(p["id"])
+    out_places = {p["id"]: p for p in out_doc.get("places", [])}
+    for pid, p in out_places.items():
+        cp = cur_places.get(pid)
         if cp:
             for k in cp:
                 if k not in p:
                     dropped_place_keys.add(k)
-    if missing_top or dropped_place_keys:
+    for pid, cp in sorted(cur_places.items()):
+        if pid not in out_places:
+            extra_keys = [k for k in cp if k not in EXPORTER_PLACE_KEYS]
+            if extra_keys:
+                dropped_place_keys.update(extra_keys)
+                removed_places_with_hand_edits.append(pid)
+    if missing_top or dropped_place_keys or removed_places_with_hand_edits:
+        details = "top-level: %s; place keys: %s" % (missing_top, sorted(dropped_place_keys))
+        if removed_places_with_hand_edits:
+            details += "; removed places with hand-authored keys: %s" % removed_places_with_hand_edits
         msg = (
             "REFUSED: target '%s' contains hand-authored keys not produced by current design inputs "
-            "(top-level: %s; place keys: %s). Pass --grid-only to regenerate only the binary grid, or --force to overwrite."
-            % (out_path, missing_top, sorted(dropped_place_keys))
+            "(%s). Pass --grid-only to regenerate only the binary grid, or --force to overwrite."
+            % (out_path, details)
         )
         return False, msg
     return True, ""

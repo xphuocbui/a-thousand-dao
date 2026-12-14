@@ -233,7 +233,12 @@ func success_chance(c: Character, sheet: StatSheet, tier: int, opts: Dictionary 
 					"craft_divider_pts", 0.0
 				)
 			)
-			if (_db != null and c != null and _db.count(GreatProjects.TABLE) > 0)
+			if (
+				_db != null
+				and c != null
+				and _db.count(GreatProjects.TABLE) > 0
+				and not bool(opts.get("ignore_great_project", false))
+			)
 			else 0.0
 		)
 		rs_total = (
@@ -577,6 +582,25 @@ func _gp_kiln_terms(c: Character, is_unbound: bool, opts: Dictionary = {}) -> Di
 			"holder_id": ""
 		}
 	return GreatProjects.seat_craft_bonus(_gd, _db, c, str(opts.get("place_id", c.location_id)), is_unbound)
+
+
+## Quotes Great Project `dan_lo` Master Kiln usage against `c.linh_thach`, mirroring [method Alchemy.quote_attempt]:
+## if `gp_fee > 0` and `purse < fuel_with_gp + gp_fee`, falls back cleanly to non-kiln crafting (`use_gp_kiln = false`,
+## `gp_fee = 0`, undiscounted `fuel_no_gp`, zero kiln bonuses) so pre-check and action stay 100% consistent.
+func _quote_gp_kiln(c: Character, gp_terms: Dictionary, fuel_with_gp: int, fuel_no_gp: int) -> Dictionary:
+	var gp_active: bool = bool(gp_terms.get("active", false))
+	var gp_fee: int = int(gp_terms.get("fee", 0)) if gp_active else 0
+	var purse: int = c.linh_thach if c != null else 0
+	var use_gp_kiln: bool = gp_active and (gp_fee <= 0 or purse >= fuel_with_gp + gp_fee)
+	var eff_fuel: int = fuel_with_gp if use_gp_kiln else fuel_no_gp
+	var eff_fee: int = gp_fee if use_gp_kiln else 0
+	return {
+		"use_gp_kiln": use_gp_kiln,
+		"fuel": eff_fuel,
+		"gp_fee": eff_fee,
+		"total_lt": eff_fuel + eff_fee,
+		"grade_heat_bonus": float(gp_terms.get("grade_heat_bonus", 0.0)) if use_gp_kiln else 0.0,
+	}
 
 
 ## Computes F2/F5/F6 linh thạch fuel for one refining attempt.
@@ -1475,8 +1499,18 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 	fuel_opts["grade"] = grade
 	fuel_opts["rho"] = float(mat_check.rho)
 	fuel_opts["avg_rarity"] = float(mat_check.avg_rarity)
-	var fuel: int = fuel_cost(base_id, tier, c, sheet, fuel_opts)
-	var f_fail: Dictionary = _check_fuel(c, fuel)
+	var gp_k_chk: Dictionary = _gp_kiln_terms(c, not bound, opts)
+	var fuel_gp: int = fuel_cost(base_id, tier, c, sheet, fuel_opts)
+	var fuel_no_gp: int = fuel_gp
+	if bool(gp_k_chk.active) and int(gp_k_chk.fee) > 0:
+		var no_gp_opts: Dictionary = fuel_opts.duplicate()
+		no_gp_opts["ignore_great_project"] = true
+		fuel_no_gp = fuel_cost(base_id, tier, c, sheet, no_gp_opts)
+	var gp_q: Dictionary = _quote_gp_kiln(c, gp_k_chk, fuel_gp, fuel_no_gp)
+	var fuel: int = int(gp_q.fuel)
+	var f_fail: Dictionary = _check_fuel(
+		c, int(gp_q.total_lt), {"gp_fee": int(gp_q.gp_fee), "use_gp_kiln": bool(gp_q.use_gp_kiln)}
+	)
 	if not f_fail.is_empty():
 		return f_fail
 
@@ -1494,16 +1528,16 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 		if opts.has("grade_cap_override")
 		else grade_cap(tier, c.skill_level(skill()), float(mat_check.avg_rarity), rgc)
 	)
-	var gp_k_chk: Dictionary = _gp_kiln_terms(c, not bound, opts)
 	var heat_s: float = grade_heat(
-		tier, float(mat_check.rho), float(mat_check.avg_rarity), rgc, furn_lv, float(gp_k_chk.grade_heat_bonus)
+		tier, float(mat_check.rho), float(mat_check.avg_rarity), rgc, furn_lv, float(gp_q.grade_heat_bonus)
 	)
 	return {
 		"ok": true,
 		"code": "",
 		"reason": "",
 		"fuel": fuel,
-		"gp_fee": int(gp_k_chk.fee) if bool(gp_k_chk.active) else 0,
+		"gp_fee": int(gp_q.gp_fee),
+		"use_gp_kiln": bool(gp_q.use_gp_kiln),
 		"materials": mat_check.units,
 		"v_struct": int(mat_check.v_struct),
 		"v_cat": int(mat_check.v_cat),
@@ -1588,7 +1622,8 @@ func refine(
 	if not bool(ck.ok):
 		return _refuse_ck(ck, "Cannot refine")
 	var fuel: int = int(ck.fuel)
-	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
+	var use_gp_kiln: bool = bool(ck.get("use_gp_kiln", false))
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts) if (use_gp_kiln and int(ck.get("gp_fee", 0)) > 0) else 0
 	_pay_fuel(c, fuel)
 	var origin_mkt: String = str(ck.origin_market)
 	_consume_materials(ck.materials)
@@ -1596,6 +1631,8 @@ func refine(
 	var sc_opts: Dictionary = opts.duplicate()
 	sc_opts["op"] = op
 	sc_opts["rho"] = float(ck.rho)
+	if not use_gp_kiln:
+		sc_opts["ignore_great_project"] = true
 	var chance: float = success_chance(c, sheet, tier, sc_opts).total
 	var roll: float = rng.randf() * 100.0
 	var out := {
@@ -1775,8 +1812,18 @@ func check_named(
 	fuel_opts["op"] = OP_NAMED
 	fuel_opts["bound"] = true
 	fuel_opts["grade"] = grade
-	var fuel: int = fuel_cost(base_id, tier, c, sheet, fuel_opts)
-	var f_fail: Dictionary = _check_fuel(c, fuel)
+	var gp_k_chk: Dictionary = _gp_kiln_terms(c, false, opts)
+	var fuel_gp: int = fuel_cost(base_id, tier, c, sheet, fuel_opts)
+	var fuel_no_gp: int = fuel_gp
+	if bool(gp_k_chk.active) and int(gp_k_chk.fee) > 0:
+		var no_gp_opts: Dictionary = fuel_opts.duplicate()
+		no_gp_opts["ignore_great_project"] = true
+		fuel_no_gp = fuel_cost(base_id, tier, c, sheet, no_gp_opts)
+	var gp_q: Dictionary = _quote_gp_kiln(c, gp_k_chk, fuel_gp, fuel_no_gp)
+	var fuel: int = int(gp_q.fuel)
+	var f_fail: Dictionary = _check_fuel(
+		c, int(gp_q.total_lt), {"gp_fee": int(gp_q.gp_fee), "use_gp_kiln": bool(gp_q.use_gp_kiln)}
+	)
 	if not f_fail.is_empty():
 		return f_fail
 	return {
@@ -1788,6 +1835,8 @@ func check_named(
 		"grade": grade,
 		"element": target_elem,
 		"fuel": fuel,
+		"gp_fee": int(gp_q.gp_fee),
+		"use_gp_kiln": bool(gp_q.use_gp_kiln),
 		"materials": mat_check.units,
 		"v_struct": int(mat_check.v_struct),
 		"v_cat": int(mat_check.v_cat),
@@ -1849,13 +1898,16 @@ func named_forge(
 		return _refuse_ck(ck, "Cannot forge named artifact")
 	var fuel: int = int(ck.fuel)
 	var origin_mkt: String = str(ck.origin_market)
-	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
+	var use_gp_kiln: bool = bool(ck.get("use_gp_kiln", false))
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts) if (use_gp_kiln and int(ck.get("gp_fee", 0)) > 0) else 0
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 	var sc_opts: Dictionary = opts.duplicate()
 	sc_opts["op"] = OP_NAMED
 	sc_opts["grade"] = int(ck.grade)
 	sc_opts["rho"] = float(ck.rho)
+	if not use_gp_kiln:
+		sc_opts["ignore_great_project"] = true
 	var chance: float = success_chance(c, sheet, tier, sc_opts).total
 	var roll: float = rng.randf() * 100.0
 	var out := {
@@ -1980,22 +2032,36 @@ func check_tier_raise(c: Character, item_id: String, sheet: StatSheet = null, op
 		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
 	)
 	var fuel_base: int = tier_raise_fuel_base(base_id, from_tier, grade)
-	var fuel: int = tier_raise_fuel_from_inputs(
+	var gp_k_chk: Dictionary = _gp_kiln_terms(c, false, opts)
+	var fuel_gp: int = tier_raise_fuel_from_inputs(
 		base_id,
 		from_tier,
 		grade,
 		c.linh_can.purity("hoa"),
 		furn_lv,
 		float(mat_check.rho),
-		float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+		float(gp_k_chk.fuel_mult_gp)
 	)
-	var f_fail: Dictionary = _check_fuel(c, fuel)
+	var fuel_no_gp: int = (
+		tier_raise_fuel_from_inputs(
+			base_id, from_tier, grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), 1.0
+		)
+		if (bool(gp_k_chk.active) and int(gp_k_chk.fee) > 0)
+		else fuel_gp
+	)
+	var gp_q: Dictionary = _quote_gp_kiln(c, gp_k_chk, fuel_gp, fuel_no_gp)
+	var fuel: int = int(gp_q.fuel)
+	var f_fail: Dictionary = _check_fuel(
+		c, int(gp_q.total_lt), {"gp_fee": int(gp_q.gp_fee), "use_gp_kiln": bool(gp_q.use_gp_kiln)}
+	)
 	if not f_fail.is_empty():
 		return f_fail
 	var sc_opts: Dictionary = opts.duplicate()
 	sc_opts["op"] = OP_TIER_RAISE
 	sc_opts["rho"] = float(mat_check.rho)
 	sc_opts["furnace_level_eff"] = furn_lv
+	if not bool(gp_q.use_gp_kiln):
+		sc_opts["ignore_great_project"] = true
 	var chance_bd: Breakdown = success_chance(c, sheet, target_tier, sc_opts)
 	return {
 		"ok": true,
@@ -2008,6 +2074,8 @@ func check_tier_raise(c: Character, item_id: String, sheet: StatSheet = null, op
 		"grade": grade,
 		"element": target_elem,
 		"fuel": fuel,
+		"gp_fee": int(gp_q.gp_fee),
+		"use_gp_kiln": bool(gp_q.use_gp_kiln),
 		"fuel_base": fuel_base,
 		"chance": chance_bd.total,
 		"chance_breakdown": chance_bd,
@@ -2035,7 +2103,8 @@ func tier_raise(
 	var fuel: int = int(ck.fuel)
 	var from_tier: int = int(ck.from_tier)
 	var target_tier: int = int(ck.to_tier)
-	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
+	var use_gp_kiln: bool = bool(ck.get("use_gp_kiln", false))
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts) if (use_gp_kiln and int(ck.get("gp_fee", 0)) > 0) else 0
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 	var chance: float = float(ck.chance)
@@ -2548,8 +2617,9 @@ func check_temper(
 		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
 	)
 	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else has_forge_scarred(c)
-	var gp_mult: float = float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
-	var fuel: int = (
+	var gp_k_chk: Dictionary = _gp_kiln_terms(c, false, opts)
+	var gp_mult: float = float(gp_k_chk.fuel_mult_gp)
+	var fuel_gp: int = (
 		temper_a_fuel_from_inputs(
 			base_id, tier, cur_grade, lock_index >= 0, scarred, c.linh_can.purity("hoa"), furn_lv, gp_mult
 		)
@@ -2558,7 +2628,22 @@ func check_temper(
 			base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), gp_mult
 		)
 	)
-	var f_fail: Dictionary = _check_fuel(c, fuel)
+	var fuel_no_gp: int = fuel_gp
+	if bool(gp_k_chk.active) and int(gp_k_chk.fee) > 0:
+		fuel_no_gp = (
+			temper_a_fuel_from_inputs(
+				base_id, tier, cur_grade, lock_index >= 0, scarred, c.linh_can.purity("hoa"), furn_lv, 1.0
+			)
+			if op == OP_TEMPER_A
+			else temper_b_fuel_from_inputs(
+				base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), 1.0
+			)
+		)
+	var gp_q: Dictionary = _quote_gp_kiln(c, gp_k_chk, fuel_gp, fuel_no_gp)
+	var fuel: int = int(gp_q.fuel)
+	var f_fail: Dictionary = _check_fuel(
+		c, int(gp_q.total_lt), {"gp_fee": int(gp_q.gp_fee), "use_gp_kiln": bool(gp_q.use_gp_kiln)}
+	)
 	if not f_fail.is_empty():
 		return f_fail
 
@@ -2578,6 +2663,8 @@ func check_temper(
 	sc_opts["grade"] = cur_grade
 	sc_opts["rho"] = float(mat_check.rho)
 	sc_opts["furnace_level_eff"] = furn_lv
+	if not bool(gp_q.use_gp_kiln):
+		sc_opts["ignore_great_project"] = true
 	var chance_bd: Breakdown = success_chance(c, sheet, tier, sc_opts)
 	return {
 		"ok": true,
@@ -2594,6 +2681,8 @@ func check_temper(
 		"lock_index": lock_index,
 		"lock_affix_id": lock_affix_id,
 		"fuel": fuel,
+		"gp_fee": int(gp_q.gp_fee),
+		"use_gp_kiln": bool(gp_q.use_gp_kiln),
 		"chance": chance_bd.total,
 		"chance_breakdown": chance_bd,
 		"affix_weights": compute_affix_weights(base_id, elem_id, mat_check.units, min_r, excluded_ids),
@@ -2621,7 +2710,8 @@ func temper_reroll(
 	var fuel: int = int(ck.fuel)
 	var tier: int = int(ck.tier)
 	var lock_index: int = int(ck.lock_index)
-	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
+	var use_gp_kiln: bool = bool(ck.get("use_gp_kiln", false))
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts) if (use_gp_kiln and int(ck.get("gp_fee", 0)) > 0) else 0
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 	var chance: float = float(ck.chance)
@@ -2695,7 +2785,8 @@ func temper_elevate(
 	var tier: int = int(ck.tier)
 	var from_grade: int = int(ck.grade)
 	var target_grade: int = int(ck.target_grade)
-	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
+	var use_gp_kiln: bool = bool(ck.get("use_gp_kiln", false))
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts) if (use_gp_kiln and int(ck.get("gp_fee", 0)) > 0) else 0
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 	var chance: float = float(ck.chance)

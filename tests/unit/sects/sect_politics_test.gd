@@ -248,3 +248,186 @@ func test_even_rivals_hold_cold_feud_below_war_odds() -> void:
 	var news_over := SectPolitics._declare_wars(gd, db, {"s1": 10000.0 * (float(c.war_odds) + 0.01), "s2": 10000.0}, 1200, 2)
 	assert_false(news_over.is_empty(), "war declared once strength ratio crosses war_odds")
 	assert_eq(Array(db.get_record("world", SectPolitics.WARS).wars).size(), 1, "one war active")
+
+
+func _make_conquest_fall_fixture() -> Dictionary:
+	var db := _db_two("chinh", "ma")
+	db.put("world", {"id": "w_meta", "seed": "conquest_fall_2026"})
+	var s1: Dictionary = db.get_record("sects", "s1")
+	var s2: Dictionary = db.get_record("sects", "s2")
+	s1["treasury"] = 50000.0
+	s2["treasury"] = 10000.0
+	s1["hq_place_id"] = "pl_s1_hq"
+	s2["hq_place_id"] = "pl_1"
+	s1["region_id"] = "r_s1"
+	s2["region_id"] = "r1"
+	s1["wars"] = ["s2"]
+	s2["wars"] = ["s1"]
+	s1["relation"] = {"s2": "war"}
+	s2["relation"] = {"s1": "war"}
+	db.put("regions", {"id": "r_s1", "name": "R_S1", "continent_id": 1, "holder": "s1", "places": ["pl_s1_hq"]})
+	db.put("regions", {"id": "r1", "name": "R1", "continent_id": 2, "holder": "s2", "places": ["pl_1", "pl_2"]})
+	db.put(Provinces.TABLE, {
+		"id": "v1", "name": "V1", "kind": "settlement", "region_id": "r1",
+		"seat_place": "pl_1", "seat_kind": "city", "places": ["pl_1", "pl_2"],
+		"buildings": [], "modifiers": [], "population": 10.0,
+	})
+	db.put("places", {"id": "pl_s1_hq", "name": "S1 HQ", "kind": "great_seat", "region_id": "r_s1", "holder": "s1", "territory": "s1"})
+	db.put("places", {"id": "pl_1", "continent_id": 10, "name": "S2 Seat", "kind": "city", "region_id": "r1", "province_id": "v1", "holder": "s2", "territory": "s2"})
+	db.put("places", {"id": "pl_2", "continent_id": 11, "name": "S2 Outpost", "kind": "town", "region_id": "r1", "province_id": "v1", "holder": "s2", "territory": "s2"})
+	db.put(GreatProjects.TABLE, GreatProjects.make_record("pl_1", 10, "v1", "ho_thanh_dai_tran", 3, {
+		"standing_state": GreatProjects.STANDING_INTACT,
+		"work_phase": GreatProjects.PHASE_FUNDING,
+		"work_mode": GreatProjects.MODE_STAGE,
+		"work_target": 4,
+		"funding_pool": 4000,
+		"funding_target": 20000,
+		"player_pledged_stage": 0,
+	}))
+	db.put(MoneyLedger.TABLE, {"id": "m_stipends", "by_sect": {"s1": 0.0, "s2": 0.0}})
+	db.put("markets", {"id": "mk_s1", "sect_id": "s1", "pool": 10000.0, "stash": 1000.0})
+	db.put("markets", {"id": "mk_s2", "sect_id": "s2", "pool": 10000.0, "stash": 1000.0})
+	var s1_mems: Array = []
+	var s2_mems: Array = []
+	for i in 20:
+		var aid: String = "pa_%02d" % i
+		var did: String = "pd_%02d" % i
+		var arank: String = "tong_chu" if i == 0 else ("truong_lao" if i <= 3 else "ngoai_mon")
+		var drank: String = "tong_chu" if i == 0 else ("truong_lao" if i <= 3 else "ngoai_mon")
+		db.put("people", {"id": aid, "name": aid, "alive": true, "realm_index": 2 if i == 0 else 0, "sect_id": "s1", "sect_rank": arank, "location_id": "pl_s1_hq"})
+		db.put("people", {"id": did, "name": did, "alive": true, "realm_index": 2 if i == 0 else 0, "sect_id": "s2", "sect_rank": drank, "location_id": "pl_1"})
+		s1_mems.append(aid)
+		s2_mems.append(did)
+	s1["leader_id"] = "pa_00"
+	s2["leader_id"] = "pd_00"
+	s1["members"] = s1_mems
+	s2["members"] = s2_mems
+	db.put("sects", s1)
+	db.put("sects", s2)
+	db.put("world", {
+		"id": SectPolitics.WARS,
+		"wars": [{
+			"id": "war_conq",
+			"a": "s1",
+			"d": "s2",
+			"goal": {"kind": "region", "id": "r1", "name": "R1", "threshold": 75},
+			"ws": 80,
+			"w_a": 0.0,
+			"w_d": 0.0,
+			"seasons": 1,
+			"began": [1210, 0],
+		}],
+		"next": 2,
+	})
+	return {"db": db, "s1": s1, "s2": s2}
+
+
+func _assert_sect_roster_invariants(db: WorldDB, sid: String, ctx_label: String) -> void:
+	var s: Dictionary = db.get_record("sects", sid)
+	var mems: Array = Array(s.get("members", []))
+	var seen := {}
+	for raw_pid in mems:
+		var pid: String = str(raw_pid)
+		assert_false(seen.has(pid), "%s: no duplicate member %s in %s" % [ctx_label, pid, sid])
+		seen[pid] = true
+		var p: Dictionary = db.peek_record("people", pid)
+		assert_false(p.is_empty(), "%s: member %s exists" % [ctx_label, pid])
+		assert_true(bool(p.get("alive", false)), "%s: member %s is alive" % [ctx_label, pid])
+		assert_eq(str(p.get("sect_id", "")), sid, "%s: member %s sect_id matches %s" % [ctx_label, pid, sid])
+	var lid: String = str(s.get("leader_id", ""))
+	if lid != "":
+		var head: Dictionary = db.peek_record("people", lid)
+		assert_false(head.is_empty(), "%s: leader_id %s exists" % [ctx_label, lid])
+		assert_true(bool(head.get("alive", false)), "%s: leader_id %s is alive" % [ctx_label, lid])
+		assert_eq(str(head.get("sect_id", "")), sid, "%s: leader_id %s belongs to %s" % [ctx_label, lid, sid])
+
+
+func test_conquest_fall_transfers_places_notifies_gp_and_drifts_loyalists_over_time() -> void:
+	var gd := game_data()
+	var fx := _make_conquest_fall_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var money := MoneyLedger.new(db)
+	var bver_before: int = ProvinceBuildings.bstats_version(db)
+	ProvinceBuildings.proj_done_map(db)["v1"] = "warm_sig"
+	GreatProjects._pending_shocks.erase(db.get_instance_id())
+	SectPolitics._begin(gd, db)
+
+	# 1. Resolve conquest war -> MapChange.transfer(..., gd) -> _check_fall
+	var news: Array = SectPolitics._resolve_wars(gd, db, money, {"s1": 10000.0, "s2": 1000.0}, 1210, 0, "fall_seed")
+	assert_false(news.is_empty(), "conquest fall logs news events")
+	assert_eq(str(db.get_record("regions", "r1").get("holder", "")), "s1", "region r1 transferred to victor s1")
+	assert_eq(str(db.get_record("places", "pl_1").get("holder", "")), "s1", "place pl_1 transferred to s1")
+	assert_eq(str(db.get_record("places", "pl_1").get("territory", "")), "s1", "place pl_1 territory transferred to s1")
+	assert_eq(str(db.get_record("places", "pl_2").get("holder", "")), "s1", "place pl_2 transferred to s1")
+	assert_eq(str(db.get_record("places", "pl_2").get("territory", "")), "s1", "place pl_2 territory transferred to s1")
+
+	# Verify gd was passed to MapChange.transfer -> GreatProjects.on_holder_changed + _notify_province_changed ran
+	var gp_after: Dictionary = db.get_record(GreatProjects.TABLE, "pl_1")
+	assert_eq(str(gp_after.get("work_phase", "")), GreatProjects.PHASE_IDLE, "NPC-only GP work order cleared on conquest")
+	assert_false(ProvinceBuildings.proj_done_map(db).has("v1"), "gd propagated to MapChange.transfer -> _notify_province_changed invalidated v1 proj")
+	assert_true(ProvinceBuildings.bstats_version(db) > bver_before, "province/building stats invalidated via gd hook")
+	var shocks: Array = Array(GreatProjects._pending_shocks.get(db.get_instance_id(), []))
+	assert_eq(shocks.size(), 1, "one conquest shock enqueued for v1")
+	assert_eq(str((shocks[0] as Dictionary).get("province_id", "")), "v1")
+	assert_eq(str((shocks[0] as Dictionary).get("cause", "")), "conquest")
+
+	# 2. Surviving loyalist NPCs remain attached to fallen s2 immediately after conquest fall
+	var s2: Dictionary = db.get_record("sects", "s2")
+	assert_eq(str(s2.get("status", "")), "fallen", "conquered sect marked fallen")
+	assert_eq(str(s2.get("state", "")), "fallen", "conquered sect state marked fallen")
+	var surviving_s2_init: Array = db.find("people", func(p): return str(p.id).begins_with("pd_") and bool(p.get("alive", false)))
+	assert_true(surviving_s2_init.size() >= 15, "most s2 loyalists survive the final battle")
+	for p in surviving_s2_init:
+		assert_eq(str(p.get("sect_id", "")), "s2", "surviving loyalist %s remains attached immediately on fall" % str(p.id))
+	var same_season_drift: Dictionary = SectPolitics.tick_fallen_loyalist_drift(gd, db, 1210, 0, "fall_seed", rng(20261214))
+	assert_eq(int(same_season_drift.transferred), 0, "no immediate drift on the exact fall season")
+	assert_eq(int(same_season_drift.became_loose), 0, "no immediate tán tu exit on the exact fall season")
+
+	# 3. Over subsequent seasons, fallen-sect loyalists visibly drift into living sects or tán tu at higher rate than intact s1
+	var drift_rng := rng(20261214)
+	var tot_transferred: int = 0
+	var tot_loose: int = 0
+	for step in range(1, 13):
+		var yr: int = 1210 + step / 4
+		var sn: int = step % 4
+		var dstat: Dictionary = SectPolitics.tick_fallen_loyalist_drift(gd, db, yr, sn, "fall_seed", drift_rng)
+		tot_transferred += int(dstat.transferred)
+		tot_loose += int(dstat.became_loose)
+		_assert_sect_roster_invariants(db, "s1", "season %d" % step)
+		_assert_sect_roster_invariants(db, "s2", "season %d" % step)
+
+	var intact_s1_left: int = 0
+	for p in db.find("people", func(x): return str(x.id).begins_with("pa_") and bool(x.get("alive", false))):
+		if str(p.get("sect_id", "")) != "s1":
+			intact_s1_left += 1
+	assert_eq(intact_s1_left, 0, "intact sect s1 members do not drift")
+	assert_true(tot_transferred > 0, "fallen-sect loyalists transfer into living sect over time (%d)" % tot_transferred)
+	assert_true(tot_loose > 0, "fallen-sect loyalists leave to become tán tu over time (%d)" % tot_loose)
+	assert_true(
+		tot_transferred + tot_loose > surviving_s2_init.size() / 2,
+		"majority of fallen-sect loyalists drifted over 12 seasons (%d / %d)" % [tot_transferred + tot_loose, surviving_s2_init.size()]
+	)
+	for p in surviving_s2_init:
+		var cur_sid: String = str(p.get("sect_id", ""))
+		if cur_sid == "":
+			assert_eq(str(p.get("sect_rank", "")), "", "tán tu cleared sect_rank")
+			assert_eq(str(p.get("authored_rank", "")), "", "tán tu cleared authored_rank")
+			assert_eq(str(p.get("former_sect_id", "")), "s2", "tán tu recorded former_sect_id")
+		elif cur_sid == "s1":
+			assert_eq(str(p.get("former_sect_id", "")), "s2", "transferred loyalist recorded former_sect_id")
+
+	# 4. Deterministic replay parity with identical seeded RNG
+	var fx2 := _make_conquest_fall_fixture()
+	var db2: WorldDB = fx2.db as WorldDB
+	var money2 := MoneyLedger.new(db2)
+	SectPolitics._begin(gd, db2)
+	SectPolitics._resolve_wars(gd, db2, money2, {"s1": 10000.0, "s2": 1000.0}, 1210, 0, "fall_seed")
+	var drift_rng2 := rng(20261214)
+	var tot_tr2: int = 0
+	var tot_lo2: int = 0
+	for step in range(1, 13):
+		var dstat2: Dictionary = SectPolitics.tick_fallen_loyalist_drift(gd, db2, 1210 + step / 4, step % 4, "fall_seed", drift_rng2)
+		tot_tr2 += int(dstat2.transferred)
+		tot_lo2 += int(dstat2.became_loose)
+	assert_eq(tot_tr2, tot_transferred, "deterministic transfer count with same seeded RNG")
+	assert_eq(tot_lo2, tot_loose, "deterministic tán tu count with same seeded RNG")

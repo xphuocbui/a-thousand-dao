@@ -11,6 +11,7 @@ var _seq: int = 0
 
 
 func before_test() -> void:
+	super.before_test()
 	_WorldSimBackend.force_gdscript = false
 	_seq += 1
 	_tmp_dir = "user://core_bugfix_unit_tmp_%d_%d" % [OS.get_process_id(), _seq]
@@ -26,6 +27,7 @@ func after_test() -> void:
 	if _tmp_dir != "":
 		_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
 	_tmp_dir = ""
+	super.after_test()
 
 
 static func _remove_tree(abs_dir: String) -> void:
@@ -544,3 +546,43 @@ func test_bug_0033_llm_client_ipv6_parse_url_and_choices_validation() -> void:
 	var parsed_ok: Dictionary = _LlmClient.parse_chat_response(200, "{\"choices\":[{\"message\":{\"content\":\"hi\"}}]}")
 	assert_true(bool(parsed_ok.get("ok", false)), "valid choices[0] succeeds")
 	assert_eq(str(parsed_ok.get("content", "")), "hi", "valid content extracted")
+
+
+func test_llm_client_parse_chat_response_rejects_malformed_message_and_content() -> void:
+	# Table-driven malformed choices / message / content schemas must fail closed (never coerce or return ok=true).
+	var bad_cases: Array = [
+		["empty_choices", "{\"choices\":[]}", "no choices"],
+		["missing_choices", "{}", "no choices"],
+		["non_array_choices", "{\"choices\":{}}", "no choices"],
+		["missing_message", "{\"choices\":[{}]}", "malformed choice message"],
+		["null_message", "{\"choices\":[{\"message\":null}]}", "malformed choice message"],
+		["array_message", "{\"choices\":[{\"message\":[]}]}", "malformed choice message"],
+		["string_message", "{\"choices\":[{\"message\":\"hi\"}]}", "malformed choice message"],
+		["int_message", "{\"choices\":[{\"message\":42}]}", "malformed choice message"],
+		["missing_content", "{\"choices\":[{\"message\":{}}]}", "malformed message content"],
+		["null_content", "{\"choices\":[{\"message\":{\"content\":null}}]}", "malformed message content"],
+		["int_content", "{\"choices\":[{\"message\":{\"content\":123}}]}", "malformed message content"],
+		["bool_content", "{\"choices\":[{\"message\":{\"content\":true}}]}", "malformed message content"],
+		["dict_content", "{\"choices\":[{\"message\":{\"content\":{\"text\":\"hi\"}}}]}", "malformed message content"],
+		["array_content", "{\"choices\":[{\"message\":{\"content\":[\"hi\"]}}]}", "malformed message content"],
+	]
+	for entry in bad_cases:
+		var lbl: String = str(entry[0])
+		var body: String = str(entry[1])
+		var expected_err: String = str(entry[2])
+		var res: Dictionary = _LlmClient.parse_chat_response(200, body)
+		assert_false(bool(res.get("ok", true)), "%s rejected" % lbl)
+		assert_eq(str(res.get("content", "nonempty")), "", "%s returns empty content" % lbl)
+		var err: String = str(res.get("error", ""))
+		assert_true(err.contains(expected_err), "%s error '%s' contains '%s'" % [lbl, err, expected_err])
+
+	# Valid String content (including empty string) continues to succeed cleanly.
+	var empty_ok: Dictionary = _LlmClient.parse_chat_response(200, "{\"choices\":[{\"message\":{\"content\":\"\"}}]}")
+	assert_true(bool(empty_ok.get("ok", false)), "valid empty string content succeeds")
+	assert_eq(str(empty_ok.get("content", "x")), "", "valid empty string content preserved")
+	assert_eq(str(empty_ok.get("error", "x")), "", "valid empty string content has empty error")
+
+	var text_ok: Dictionary = _LlmClient.parse_chat_response(200, "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"Daoist greeting\"}}]}")
+	assert_true(bool(text_ok.get("ok", false)), "valid assistant message succeeds")
+	assert_eq(str(text_ok.get("content", "")), "Daoist greeting", "valid assistant content extracted")
+	assert_eq(str(text_ok.get("error", "x")), "", "valid assistant message has empty error")
