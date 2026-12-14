@@ -47,6 +47,40 @@ signal way_chosen(way_id: String)
 signal menu_requested
 ## Emitted when the player requests the 1x realm glimpse reroll (`session.way_reroll_glimpse()`).
 signal reroll_requested
+## Emitted alongside [signal reroll_requested] carrying the selected Dao category focus (`""` = Balanced).
+signal reroll_with_focus_requested(focus_category: String)
+## Emitted when the player requests a focused Dao Way glimpse with [param focus_category] (`""` = Balanced).
+signal glimpse_requested(focus_category: String)
+## Emitted when the player changes the Dao Category Focus / Sect-Stele Attunement selector.
+signal focus_category_changed(focus_category: String)
+
+const FOCUS_CATEGORIES: Array[String] = [
+	"",
+	"arms",
+	"arts",
+	"companion",
+	"craft",
+	"defense",
+	"element",
+	"heaven",
+	"life",
+	"rules",
+	"soul",
+]
+
+const FOCUS_CATEGORY_FALLBACKS := {
+	"": "Balanced (All Categories)",
+	"arms": "Arms (Weapons & Blades)",
+	"arts": "Arts (Combat Styles)",
+	"companion": "Companion (Beasts & Swarms)",
+	"craft": "Craft (Alchemy, Forge & Wards)",
+	"defense": "Defense (Body & Wards)",
+	"element": "Element (Five Elements & Variants)",
+	"heaven": "Heaven (Fate, Time & Sky)",
+	"life": "Life (Vitality & Longevity)",
+	"rules": "Rules (Formations & Laws)",
+	"soul": "Soul (Spirit & Mind)",
+}
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const COMPACT_H := 760.0
@@ -105,6 +139,7 @@ var effect_not_run: Dictionary = {}
 var _view: Dictionary = {}
 var _selected_id: String = ""
 var _armed_action: String = ""  # "" | "choose" | "decline"
+var _focus_category: String = ""  # "" = Balanced, or one of FOCUS_CATEGORIES (dao.json)
 var _opener: Control = null
 var _cards: Dictionary = {}  # way_id -> PanelContainer
 var _card_order: Array[String] = []
@@ -118,6 +153,9 @@ var _badge_icon := TextureRect.new()
 var _badge_lbl := Label.new()
 var _context_plate := PanelContainer.new()
 var _context_lbl := Label.new()
+var _focus_bar := PanelContainer.new()
+var _focus_lbl := Label.new()
+var _focus_picker := OptionButton.new()
 var _resume_banner := PanelContainer.new()
 var _resume_lbl := Label.new()
 var _scroll := ScrollContainer.new()
@@ -205,6 +243,43 @@ func rerolls_remaining() -> int:
 ## Returns the Reroll Glimpse footer button (for tests & focus wiring).
 func reroll_button() -> Button:
 	return _reroll_btn
+
+
+## Returns the currently selected Dao Category Focus / Sect-Stele Attunement (`""` = Balanced).
+func selected_focus_category() -> String:
+	return _focus_category
+
+
+## Returns the Dao Category Focus [OptionButton] control (for tests & focus wiring).
+func focus_category_picker() -> OptionButton:
+	return _focus_picker
+
+
+## Sets the active Dao Category Focus (`""` for Balanced, or a valid `dao.json` category) and emits [signal focus_category_changed].
+func set_focus_category(category: String) -> bool:
+	var norm: String = category.strip_edges().to_lower()
+	var idx: int = FOCUS_CATEGORIES.find(norm)
+	if idx < 0:
+		return false
+	_focus_category = norm
+	if _focus_picker.item_count > idx:
+		_focus_picker.select(idx)
+	_populate_focus_picker()
+	_sync_controls()
+	focus_category_changed.emit(_focus_category)
+	return true
+
+
+## Emits [signal glimpse_requested] with the active [method selected_focus_category].
+func request_glimpse() -> void:
+	if busy:
+		return
+	glimpse_requested.emit(_focus_category)
+
+
+## Returns the argument list `[focus_category]` for `glimpse_dao_way` / `way_reroll_glimpse`.
+func focus_action_args() -> Array:
+	return [_focus_category]
 
 
 static func _is_effect_genuinely_not_run(eff_name: String, not_run_map: Dictionary) -> bool:
@@ -310,6 +385,7 @@ static func build_view(
 		"source_event": str(pending.get("source_event", "")),
 		"rerolls_used": maxi(0, int(pending.get("rerolls_used", 0))),
 		"max_rerolls": maxi(1, int(pending.get("max_rerolls", 1))),
+		"focus_category": str(pending.get("focus_category", "")).strip_edges().to_lower(),
 		"unspent_points": int(ways_data.get("points", player_info.get("unspent_points", 0))),
 		"node_cost": maxi(1, int(ways_data.get("node_cost", 2))),
 		"player_name": str(player_info.get("name", "")),
@@ -410,6 +486,9 @@ func open_modal(view_data: Dictionary, opener: Control = null) -> void:
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_refresh_chrome_locale()
 	_view = view_data.duplicate(true)
+	var init_cat: String = str(_view.get("focus_category", "")).strip_edges().to_lower()
+	_focus_category = init_cat if FOCUS_CATEGORIES.has(init_cat) else ""
+	_populate_focus_picker()
 	_selected_id = ""
 	_armed_action = ""
 	_opener = opener
@@ -433,6 +512,9 @@ func refresh_view(view_data: Dictionary) -> void:
 	_refresh_chrome_locale()
 	_sync_chrome_icons()
 	_view = view_data.duplicate(true)
+	var next_cat: String = str(_view.get("focus_category", _focus_category)).strip_edges().to_lower()
+	_focus_category = next_cat if FOCUS_CATEGORIES.has(next_cat) else ""
+	_populate_focus_picker()
 	_selected_id = ""
 	_armed_action = ""
 	busy = false
@@ -663,10 +745,55 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	_grid.add_theme_constant_override("v_separation", 6 if is_compact else 10)
 
 	var max_modal_h: float = maxf(420.0, vh - (140.0 if is_compact else 220.0))
-	var chrome_est: float = (196.0 if is_compact else 238.0) + (44.0 if _resume_banner.visible else 0.0)
-	var max_scroll_h: float = maxf(290.0, max_modal_h - chrome_est)
-	var target_scroll_h: float = minf(max_scroll_h, 378.0 if is_compact else 430.0)
+	var chrome_est: float = (232.0 if is_compact else 274.0) + (44.0 if _resume_banner.visible else 0.0)
+	var max_scroll_h: float = maxf(260.0, max_modal_h - chrome_est)
+	var target_scroll_h: float = minf(max_scroll_h, 356.0 if is_compact else 410.0)
 	_scroll.custom_minimum_size = Vector2(target_w - 28.0, target_scroll_h)
+
+
+func _focus_category_display(cat: String) -> String:
+	var c: String = cat.strip_edges().to_lower()
+	if c == "":
+		return _tf("ui.way.glimpse.focus_balanced", "Balanced (All Categories)")
+	var lbl: String = _category_label(c)
+	var fb: String = str(FOCUS_CATEGORY_FALLBACKS.get(c, c.capitalize()))
+	if lbl == "" or lbl.to_lower() == c:
+		return fb
+	return lbl
+
+
+func _populate_focus_picker() -> void:
+	_focus_picker.clear()
+	for i in FOCUS_CATEGORIES.size():
+		var cat: String = FOCUS_CATEGORIES[i]
+		_focus_picker.add_item(_focus_category_display(cat), i)
+		_focus_picker.set_item_metadata(i, cat)
+	var sel_idx: int = maxi(0, FOCUS_CATEGORIES.find(_focus_category))
+	_focus_picker.select(sel_idx)
+	_focus_lbl.text = _tf("ui.way.glimpse.focus_attunement_label", "Sect-Stele Attunement (Dao Focus):")
+	TooltipLayer.set_tip(
+		_focus_picker,
+		{
+			"title": _tf("ui.way.glimpse.focus_attunement_title", "Dao Category Focus / Sect-Stele Attunement"),
+			"fact": _focus_category_display(_focus_category),
+			"summary": _tf(
+				"ui.way.glimpse.focus_attunement_tip",
+				"Biases glimpse and reroll offers toward the chosen Dao Way category from dao.json (Balanced applies no category bias)."
+			),
+		}
+	)
+
+
+func _on_focus_picker_selected(idx: int) -> void:
+	if idx < 0 or idx >= FOCUS_CATEGORIES.size():
+		return
+	var next_cat: String = FOCUS_CATEGORIES[idx]
+	if next_cat == _focus_category:
+		return
+	_focus_category = next_cat
+	_populate_focus_picker()
+	_sync_controls()
+	focus_category_changed.emit(_focus_category)
 
 
 func _refresh_chrome_locale() -> void:
@@ -693,6 +820,7 @@ func _refresh_chrome_locale() -> void:
 			}
 		)
 	)
+	_populate_focus_picker()
 
 
 ## Refreshes localized chrome labels cleanly without mutating gameplay state.
@@ -858,6 +986,7 @@ func _on_reroll_pressed() -> void:
 	_armed_action = ""
 	_error_lbl.text = ""
 	_error_lbl.visible = false
+	reroll_with_focus_requested.emit(_focus_category)
 	reroll_requested.emit()
 
 
@@ -922,6 +1051,26 @@ func _build_shell() -> void:
 	_W.ctl(_context_lbl, {"fc": Color("#F3E1BA"), "fs": 14})
 	_context_plate.add_child(_context_lbl)
 	_root_box.add_child(_context_plate)
+
+	_focus_bar.name = "FocusCategoryBar"
+	var focus_sb := Illustrated.box(CONTEXT_BG, Color(Illustrated.BRASS, 0.72), 1, 6.0, 3)
+	focus_sb.content_margin_top = 4.0
+	focus_sb.content_margin_bottom = 4.0
+	_focus_bar.add_theme_stylebox_override(&"panel", focus_sb)
+	var focus_row := _W.hbox(_focus_bar, 8, "FocusCategoryRow")
+	focus_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_focus_lbl.name = "FocusCategoryLabel"
+	_focus_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_W.ctl(_focus_lbl, {"fc": Color("#E8D3A4"), "fs": 13})
+	focus_row.add_child(_focus_lbl)
+	_focus_picker.name = "FocusCategoryPicker"
+	_focus_picker.custom_minimum_size = Vector2(240.0, 30.0)
+	_focus_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_focus_picker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_focus_picker.item_selected.connect(_on_focus_picker_selected)
+	focus_row.add_child(_focus_picker)
+	_root_box.add_child(_focus_bar)
+	_populate_focus_picker()
 
 	_resume_banner.name = "GlimpseResumeBanner"
 	_W.ctl(_resume_banner, {"sb": Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 7.0, 3), "vis": false})
@@ -1503,18 +1652,22 @@ func _sync_controls() -> void:
 	)
 
 	_menu_btn.disabled = busy
+	_focus_picker.disabled = busy
 	var r_left: int = rerolls_remaining()
 	_reroll_btn.visible = r_left > 0
 	_reroll_btn.disabled = busy or r_left <= 0
 	_reroll_btn.text = (
 		_t("ui.way.glimpse.reroll_btn", {"left": r_left}) if r_left > 0 else _t("ui.way.glimpse.reroll_used_btn")
 	)
+	var rr_focus_note: String = (
+		" (%s)" % _focus_category_display(_focus_category) if _focus_category != "" else ""
+	)
 	(
 		TooltipLayer
 		. set_tip(
 			_reroll_btn,
 			{
-				"title": _reroll_btn.text,
+				"title": _reroll_btn.text + rr_focus_note,
 				"summary": _t("ui.way.glimpse.reroll_tip" if r_left > 0 else "ui.way.glimpse.reroll_used_tip"),
 			}
 		)

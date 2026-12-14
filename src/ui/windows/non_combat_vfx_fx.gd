@@ -44,6 +44,10 @@ const NAME_DESTINY_PERK := "NonCombatVfxDestinyPerk"
 const NAME_DAO_DO_ALLOCATE := "NonCombatVfxDaoDoAllocate"
 const NAME_FIELD_HARVEST := "NonCombatVfxFieldHarvest"
 const NAME_BEAST_HATCH := "NonCombatVfxBeastHatch"
+const NAME_MINOR_STAGE_UP := "NonCombatVfxMinorStageUp"
+const NAME_SECT_HEAD_ACCESSION := "NonCombatVfxSectHeadAccession"
+const NAME_FORMAL_ADOPTION := "NonCombatVfxFormalAdoption"
+const NAME_SUBTREE_RESPEC := "NonCombatVfxSubtreeRespec"
 
 static var _shader_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
@@ -953,4 +957,80 @@ static func play_beast_hatch_vfx(
 	)
 	if burst != null:
 		burst.set_meta(META_VFX_KIND, "milestone_beast_hatch")
+	return burst
+
+
+## Jade-and-gold radial pulse over [param host] when advancing a cultivation minor stage
+## (e.g. Sơ Kỳ -> Trung Kỳ -> Hậu Kỳ -> Đại Viên Mãn). Honors [param reduced_motion].
+static func play_minor_stage_up_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.36)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.54, 0.88, 0.62, 1.0),
+		TEX_JADE_RAIN,
+		reduced_motion,
+		NAME_MINOR_STAGE_UP,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_minor_stage_up")
+	return burst
+
+
+## Imperial cinnabar-gold seal burst + rising aura column over [param host] on Sect Head (Tông Chủ)
+## succession or ascension. Honors [param reduced_motion].
+static func play_sect_head_accession_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.32)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.95, 0.66, 0.24, 1.0),
+		TEX_CINNABAR_SEAL,
+		reduced_motion,
+		NAME_SECT_HEAD_ACCESSION,
+		true
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_sect_head_accession")
+	return burst
+
+
+## Warm peach-gold lotus bloom over [param host] on formally adopting a disciple as lineage heir/child.
+## Honors [param reduced_motion].
+static func play_formal_adoption_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.36)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.94, 0.74, 0.56, 1.0),
+		TEX_LOTUS_BLOOM,
+		reduced_motion,
+		NAME_FORMAL_ADOPTION,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_formal_adoption")
+	return burst
+
+
+## Cool meridian-cyan clearing pulse over [param host] on Đạo Đồ subtree or node respec.
+## Honors [param reduced_motion].
+static func play_subtree_respec_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.50)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.42, 0.84, 0.92, 1.0),
+		TEX_JADE_RAIN,
+		reduced_motion,
+		NAME_SUBTREE_RESPEC,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_subtree_respec")
 	return burst

@@ -58,6 +58,8 @@ signal speed_changed(speed: float)
 ## [param won] is true when side A (the player) won. Emitted exactly once per [method open_fight]; listeners play the
 ## win / loss sting on this beat rather than on [signal closed].
 signal fight_verdict_shown(won: bool)
+## Player clicked the Autopsy Missed-Cast action to edit a specific art's guard or priority in CharacterWindow.
+signal loadout_edit_requested(art_id: String)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader")
@@ -223,10 +225,12 @@ var _prep_belt_pill: Dictionary = {}
 var _prep_belt_pills: Array = []
 var _prep_busy: bool = false
 var _prep_odds_busy: bool = false
+var _prep_pending_edits: bool = false
 var _prep_choices_state: Dictionary = {}
 var _prep_beast_active: Dictionary = {}
 var _prep_colony_deploy: Dictionary = {}
 var _prep_formation_preset_id: String = ""
+var _prep_saved_scroll_v: int = 0
 var _filter_buttons: Dictionary = {}
 var _overlay := Control.new()
 var _float_overlay := Control.new()
@@ -289,13 +293,15 @@ var _log_show_lbl: Label = null
 var _prev_btn: Button = null
 var _next_btn: Button = null
 var _skip_btn: Button = null
+var _autopsy_back_btn: Button = null
 var _play := Button.new()
 var _speed_buttons: Array[Button] = []
-var _auto_pace: bool = false
+var _auto_pace: bool = true
 var _auto_pace_effective_speed: float = 1.0
 var _auto_pace_btn := Button.new()
 var _time := Label.new()
 var _scrub := HSlider.new()
+var _scrub_markers_bar := Control.new()
 var _result := Label.new()
 var _back := Button.new()
 var _syncing: bool = false
@@ -787,7 +793,7 @@ func _init() -> void:
 		{
 			"toggle": true,
 			"pressed": _auto_pace,
-			"min": Vector2(0, 32),
+			"min": Vector2(168, 32),
 			"sfv": Control.SIZE_SHRINK_CENTER,
 			"tip": _tr_or(
 				"ui.fight.auto_pace_tip",
@@ -800,6 +806,21 @@ func _init() -> void:
 	bar.add_child(_auto_pace_btn)
 	_skip_btn = _button(bar, _tr("ui.fight.skip_to_result"), _tr("ui.fight.skip_to_the_end_s"), _skip)
 	_style_playback_btn(_skip_btn, false, 8.0)
+	_autopsy_back_btn = _button(
+		bar,
+		_tr_or("ui.fight.return_to_autopsy", "Autopsy"),
+		_tr_or("ui.fight.return_to_autopsy_tip", "Return to the Post-Fight Autopsy Scorecard (S)."),
+		_skip
+	)
+	_autopsy_back_btn.name = "ReturnToAutopsyBtn"
+	_style_playback_btn(_autopsy_back_btn, false, 8.0)
+	_autopsy_back_btn.visible = false
+	var scrub_box := VBoxContainer.new()
+	scrub_box.name = "ScrubTimelineBox"
+	scrub_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scrub_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	scrub_box.add_theme_constant_override(&"separation", 1)
+	bar.add_child(scrub_box)
 	_W.ctl(
 		_scrub,
 		{
@@ -815,7 +836,14 @@ func _init() -> void:
 			if not _syncing:
 				_seek(val)
 	)
-	bar.add_child(_scrub)
+	scrub_box.add_child(_scrub)
+	_scrub_markers_bar.name = "ScrubTurningPointsBar"
+	_scrub_markers_bar.custom_minimum_size = Vector2(0, 8)
+	_scrub_markers_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scrub_markers_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_scrub_markers_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	_scrub_markers_bar.draw.connect(_draw_scrub_turning_points)
+	scrub_box.add_child(_scrub_markers_bar)
 	_time.theme_type_variation = &"WoodLabel"
 	var time_box := _W.panel(bar, _W.sb(Color(0.1, 0.06, 0.04, 0.9), Color(0.79, 0.64, 0.35, 0.8), 1, 3, 10, 2))
 	time_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1413,7 +1441,22 @@ func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null)
 	var er_v: Variant = fight.get("engine_rules", null)
 	if er_v is Dictionary and not (er_v as Dictionary).is_empty():
 		_engine_rules = (er_v as Dictionary).duplicate(true)
-	_pb = FightPlayback.from_fight(fight)
+	var art_tiers_map: Dictionary = {}
+	var vfx_arts_tbl: Dictionary = _vfx_recipes.get("arts", {}) as Dictionary if _vfx_recipes.get("arts", {}) is Dictionary else {}
+	for side_k in ["a", "b"]:
+		var s_info_v: Variant = fight.get(side_k, {})
+		if s_info_v is Dictionary:
+			for raw_art in Array((s_info_v as Dictionary).get("arts", [])):
+				if raw_art is Dictionary:
+					var ad_t: Dictionary = raw_art as Dictionary
+					var aid_t: String = str(ad_t.get("id", "")).strip_edges()
+					if aid_t == "":
+						continue
+					if ad_t.has("tier") or ad_t.has("vfx_tier"):
+						art_tiers_map[aid_t] = int(ad_t.get("tier", ad_t.get("vfx_tier", 1)))
+					elif vfx_arts_tbl.has(aid_t) and vfx_arts_tbl[aid_t] is Dictionary:
+						art_tiers_map[aid_t] = int((vfx_arts_tbl[aid_t] as Dictionary).get("tier", 1))
+	_pb = FightPlayback.from_fight(fight, art_tiers_map)
 	_scrub.max_value = float(_pb.end_ms)
 	_situation.text = situation
 	_foe_realm.visible = false
@@ -1429,6 +1472,7 @@ func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null)
 	_prep_open = false
 	_prep_busy = false
 	_prep_odds_busy = false
+	_prep_pending_edits = false
 	_prep_overlay.visible = false
 	_art_filter = {}
 	_art_filter_banner.visible = false
@@ -1445,7 +1489,9 @@ func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null)
 	_act_ribbon_timer = 0.0
 	if _act_ribbon != null and is_instance_valid(_act_ribbon):
 		_act_ribbon.visible = false
-	_auto_pace_effective_speed = _pb.recommended_pace(0.0) if _auto_pace else _speed
+	_auto_pace_effective_speed = _recommended_auto_pace_at(0.0) if _auto_pace else _speed
+	_sync_auto_pace_ui()
+	_refresh_scrub_turning_points()
 	_update_duel_backdrop()
 	for side in ["A", "B"]:
 		_build_column(side, fight.a if side == "A" else fight.b)
@@ -1532,15 +1578,20 @@ static func _prep_talisman_key(tmpl: String, tier: int) -> String:
 ## Automatically skipped in Blind encounters (emits `fight_prep_confirmed` immediately).
 ## Explicitly allowed in-context during blocking events (not disabled by Look-only lock).
 func open_fight_prep(prep_ctx: Dictionary) -> void:
+	var was_open: bool = _prep_open
 	_prep_ctx = prep_ctx.duplicate(true)
 	var sit: String = str(prep_ctx.get("situation", "foreseen")).strip_edges().to_lower()
 	if sit == "blind":
 		_prep_open = false
 		_prep_busy = false
 		_prep_odds_busy = false
+		_prep_pending_edits = false
 		_prep_overlay.visible = false
 		fight_prep_confirmed.emit()
 		return
+	if not was_open:
+		_prep_pending_edits = false
+		_prep_saved_scroll_v = 0
 	var fp: Dictionary = Dictionary(prep_ctx.get("fight_prep", {}))
 	var off_d: Dictionary = Dictionary(fp.get("offense_prep", {}))
 	var def_d: Dictionary = Dictionary(fp.get("defense_prep", {}))
@@ -1574,6 +1625,13 @@ func open_fight_prep(prep_ctx: Dictionary) -> void:
 			if ch_id != "" and not _prep_choices_state.has(ch_id):
 				var cur_v: Variant = chd.get("current_value", chd.get("default"))
 				_prep_choices_state[ch_id] = cur_v.duplicate(true) if cur_v is Array else cur_v
+	if _is_prep_pure_arena():
+		_prep_offense_on = ""
+		_prep_defense_on = ""
+		_prep_pb_armed = false
+		_prep_belt_pills.clear()
+		_prep_belt_pill = {}
+		_prep_choices_state.clear()
 	_prep_beast_active.clear()
 	_prep_colony_deploy.clear()
 	var comp_ctx: Dictionary = Dictionary(prep_ctx.get("companions", {}))
@@ -1635,6 +1693,7 @@ func close_fight_prep() -> void:
 	_prep_open = false
 	_prep_busy = false
 	_prep_odds_busy = false
+	_prep_pending_edits = false
 	_prep_overlay.visible = false
 
 
@@ -1646,6 +1705,38 @@ func set_fight_prep_busy(busy: bool) -> void:
 	_prep_busy = busy
 	if _prep_open:
 		_rebuild_fight_prep_overlay()
+
+
+## Marks queued rapid War Room prep edits as still draining (Codex NEW-P1-01): flags odds as recalculating/stale
+## and disables Begin Fight / Enter confirmation until MapScreen finishes draining its prep edit queue.
+func set_prep_pending_edits(pending: bool) -> void:
+	if _prep_pending_edits == pending:
+		return
+	_prep_pending_edits = pending
+	if _prep_open:
+		_rebuild_fight_prep_overlay()
+
+
+## True while queued rapid War Room prep mutations are still draining before fight confirmation.
+func is_prep_pending_edits() -> bool:
+	return _prep_pending_edits
+
+
+## True when the current Fight Preparation overlay is running under Pure-Duel Arena rules
+## (`pure_arena == true` or `exclude_consumables == true`), hiding consumables while keeping
+## Scouting, Formation Diagram Presets, Art Guards, and Companions live.
+func is_fight_prep_pure_arena() -> bool:
+	return _is_prep_pure_arena()
+
+
+func _is_prep_pure_arena() -> bool:
+	var fp: Dictionary = Dictionary(_prep_ctx.get("fight_prep", {}))
+	return (
+		bool(_prep_ctx.get("pure_arena", false))
+		or bool(_prep_ctx.get("exclude_consumables", false))
+		or bool(fp.get("pure_arena", false))
+		or bool(fp.get("exclude_consumables", false))
+	)
 
 
 ## Updates the Fight Preparation odds/band preview block asynchronously (e.g. after an off-thread
@@ -1695,13 +1786,27 @@ func is_inspect_mode() -> bool:
 	return _inspect_mode
 
 
+func _prep_overlay_body_width(vp: Vector2) -> float:
+	if vp.x >= 960.0:
+		return minf(980.0, maxf(760.0, vp.x - 80.0))
+	return minf(560.0, maxf(340.0, vp.x - 48.0))
+
+
+func _restore_prep_scroll(target_v: int) -> void:
+	if not is_instance_valid(_prep_overlay):
+		return
+	var sc: ScrollContainer = _prep_overlay.find_child("FightPrepScroll", true, false) as ScrollContainer
+	if sc != null:
+		sc.scroll_vertical = maxi(0, target_v)
+
+
 func _center_fight_prep_overlay() -> void:
 	if not is_instance_valid(_prep_overlay):
 		return
 	var vp: Vector2 = size if (size.x > 64.0 and size.y > 64.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0))
 	if vp.x <= 64.0 or vp.y <= 64.0:
 		vp = Vector2(1280.0, 720.0)
-	var body_w: float = minf(560.0, maxf(340.0, vp.x - 80.0))
+	var body_w: float = _prep_overlay_body_width(vp)
 	var sc: ScrollContainer = _prep_overlay.find_child("FightPrepScroll", true, false) as ScrollContainer
 	var sec: Control = _prep_overlay.find_child("FightPrepSections", true, false) as Control
 	if sc != null and sec != null:
@@ -1721,11 +1826,20 @@ func _center_fight_prep_overlay() -> void:
 
 
 func _rebuild_fight_prep_overlay() -> void:
+	if _prep_open:
+		var old_sc: ScrollContainer = _prep_overlay.find_child("FightPrepScroll", true, false) as ScrollContainer
+		if old_sc != null:
+			_prep_saved_scroll_v = maxi(0, old_sc.scroll_vertical)
+	else:
+		_prep_saved_scroll_v = 0
+	var prev_scroll_v: int = _prep_saved_scroll_v
+	var is_pure_arena: bool = _is_prep_pure_arena()
 	_W.clear(_prep_overlay)
 	var vp: Vector2 = size if (size.x > 64.0 and size.y > 64.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0))
 	if vp.x <= 64.0 or vp.y <= 64.0:
 		vp = Vector2(1280.0, 720.0)
-	var body_w: float = minf(560.0, maxf(340.0, vp.x - 80.0))
+	var is_two_col: bool = vp.x >= 960.0
+	var body_w: float = _prep_overlay_body_width(vp)
 	var outer := _W.vbox(_prep_overlay, 8, "FightPrepBody")
 	outer.custom_minimum_size = Vector2(body_w, 0)
 	var prep_title_row := _W.hbox(outer, 8, "FightPrepTitleRow")
@@ -1745,7 +1859,22 @@ func _rebuild_fight_prep_overlay() -> void:
 		"FightPrepTitle",
 		true
 	)
-	_W.wlbl(outer, _tr("ui.fight.all_preparation_talismans_default_off_phu_ba"), 12, Color("#D8CFC0"), &"", "", true)
+	_W.wlbl(
+		outer,
+		(
+			_tr_or(
+				"ui.fight.pure_arena_subtitle",
+				"Pure-Duel Arena Rules: consumables, talismans, Phù Bảo, Dao prep, and paid formation laying are disabled. Scouting, Formation Presets, Art Guards, and Companions remain live."
+			)
+			if is_pure_arena
+			else _tr("ui.fight.all_preparation_talismans_default_off_phu_ba")
+		),
+		12,
+		Color("#E8C882") if is_pure_arena else Color("#D8CFC0"),
+		&"",
+		"FightPrepSubtitle",
+		true
+	)
 	_W.filigree_rule(outer, 8.0, "FightPrepHeaderDivider")
 	var scroll := ScrollContainer.new()
 	scroll.name = "FightPrepScroll"
@@ -1753,126 +1882,155 @@ func _rebuild_fight_prep_overlay() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(scroll)
-	var col := _W.vbox(scroll, 8, "FightPrepSections")
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.custom_minimum_size = Vector2(body_w - 8.0, 0)
-	_build_fight_prep_enemy_intel_panel(col)
-	_build_fight_prep_odds_panel(col)
-	_build_fight_prep_formation_section(col)
-	_build_fight_prep_companions_section(col)
-	var held_prep: Array = Array(_prep_ctx.get("held_prep", []))
-	var has_shield: bool = bool(_prep_ctx.get("has_slotted_shield_ward", false))
-	_add_prep_group(
-		col,
-		_tr("ui.fight.offense_preparation_max_1_default_off"),
-		"OffensePrepRow",
-		"prep_offense",
-		false,
-		held_prep,
-		has_shield
-	)
-	_add_prep_group(
-		col,
-		_tr("ui.fight.defense_preparation_max_1_default_off"),
-		"DefensePrepRow",
-		"prep_defense",
-		true,
-		held_prep,
-		has_shield
-	)
-	# Phù Bảo Safety Latch (`SAFE` default <-> `ARMED`)
-	_W.lbl(col, _tr("ui.fight.phu_bao_safety_latch_default_safe"), 11, Color("#C9A25A"))
-	var spb: Dictionary = Dictionary(_prep_ctx.get("slotted_phu_bao", {}))
-	var pb_ok: bool = not spb.is_empty() and int(spb.get("charges", 0)) > 0
-	var prep_busy_now: bool = is_fight_prep_busy()
-	var latch_row := _W.hbox(col, 10)
-	var latch := Button.new()
-	latch.name = "PhuBaoSafetyLatchBtn"
-	latch.toggle_mode = true
-	latch.disabled = (not pb_ok) or prep_busy_now
-	latch.button_pressed = pb_ok and _prep_pb_armed
-	latch.text = (
-		(_tr("ui.fight.armed") if latch.button_pressed else _tr("ui.fight.safe"))
-		if pb_ok
-		else _tr("ui.fight.safe_no_phu_bao")
-	)
-	var latch_tex: Texture2D = UiSymbols.tex("badge_combat_jian" if (pb_ok and latch.button_pressed) else "status_shield")
-	if latch_tex != null:
-		latch.icon = latch_tex
-		latch.expand_icon = true
-	var lsb := _W.sb(
-		Color("#5C1E1A") if latch.button_pressed else Color("#1D2227"),
-		Color("#E88A78") if latch.button_pressed else Color("#9E9689"),
-		2,
-		4,
-		12,
-		6
-	)
-	_W.apply_btn_styles(
-		latch, lsb, lsb, lsb, lsb, false, {"c": Color("#F4E5C0") if latch.button_pressed else Color("#D8CFC0")}, 14, lsb
-	)
-	var pb_gap: int = maxi(0, int(spb.get("tier", 0)) - int(_prep_ctx.get("realm_index", 0))) if pb_ok else 0
-	var pb_risk: String = (
-		_tr("ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos", {"p0": pb_gap})
-		if pb_gap >= 1
-		else _tr("ui.fight.safe_prevents_spending_a_phu_bao_charge_in_t")
-	)
-	TooltipLayer.set_tip(
-		latch,
-		{
-			"title":
+	var sections_root: Control = null
+	var left_col: Control = null
+	var right_col: Control = null
+	if is_two_col:
+		var two_col := _W.hbox(scroll, 14, "FightPrepSections")
+		two_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		two_col.custom_minimum_size = Vector2(body_w - 8.0, 0)
+		var l_col := _W.vbox(two_col, 8, "FightPrepLeftCol")
+		l_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var vdiv := ColorRect.new()
+		vdiv.name = "FightPrepColDivider"
+		vdiv.color = Color("#7A6136", 0.50)
+		vdiv.custom_minimum_size = Vector2(1.0, 120.0)
+		vdiv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		two_col.add_child(vdiv)
+		var r_col := _W.vbox(two_col, 8, "FightPrepRightCol")
+		r_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sections_root = two_col
+		left_col = l_col
+		right_col = r_col
+	else:
+		var col := _W.vbox(scroll, 8, "FightPrepSections")
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.custom_minimum_size = Vector2(body_w - 8.0, 0)
+		sections_root = col
+		left_col = col
+		right_col = col
+	_build_fight_prep_enemy_intel_panel(left_col)
+	_build_fight_prep_odds_panel(left_col)
+	_build_fight_prep_formation_section(left_col)
+	_build_fight_prep_companions_section(left_col)
+	if is_pure_arena:
+		_build_fight_prep_pure_arena_banner(right_col)
+	else:
+		var held_prep: Array = Array(_prep_ctx.get("held_prep", []))
+		var has_shield: bool = bool(_prep_ctx.get("has_slotted_shield_ward", false))
+		_add_prep_group(
+			right_col,
+			_tr("ui.fight.offense_preparation_max_1_default_off"),
+			"OffensePrepRow",
+			"prep_offense",
+			false,
+			held_prep,
+			has_shield
+		)
+		_add_prep_group(
+			right_col,
+			_tr("ui.fight.defense_preparation_max_1_default_off"),
+			"DefensePrepRow",
+			"prep_defense",
+			true,
+			held_prep,
+			has_shield
+		)
+		# Phù Bảo Safety Latch (`SAFE` default <-> `ARMED`)
+		_W.lbl(right_col, _tr("ui.fight.phu_bao_safety_latch_default_safe"), 11, Color("#C9A25A"))
+		var spb: Dictionary = Dictionary(_prep_ctx.get("slotted_phu_bao", {}))
+		var pb_ok: bool = not spb.is_empty() and int(spb.get("charges", 0)) > 0
+		var prep_busy_now: bool = is_fight_prep_busy()
+		var latch_row := _W.hbox(right_col, 10)
+		var latch := Button.new()
+		latch.name = "PhuBaoSafetyLatchBtn"
+		latch.toggle_mode = true
+		latch.disabled = (not pb_ok) or prep_busy_now
+		latch.button_pressed = pb_ok and _prep_pb_armed
+		latch.text = (
+			(_tr("ui.fight.armed") if latch.button_pressed else _tr("ui.fight.safe"))
+			if pb_ok
+			else _tr("ui.fight.safe_no_phu_bao")
+		)
+		var latch_tex: Texture2D = UiSymbols.tex("badge_combat_jian" if (pb_ok and latch.button_pressed) else "status_shield")
+		if latch_tex != null:
+			latch.icon = latch_tex
+			latch.expand_icon = true
+		var lsb := _W.sb(
+			Color("#5C1E1A") if latch.button_pressed else Color("#1D2227"),
+			Color("#E88A78") if latch.button_pressed else Color("#9E9689"),
+			2,
+			4,
+			12,
+			6
+		)
+		_W.apply_btn_styles(
+			latch, lsb, lsb, lsb, lsb, false, {"c": Color("#F4E5C0") if latch.button_pressed else Color("#D8CFC0")}, 14, lsb
+		)
+		var pb_gap: int = maxi(0, int(spb.get("tier", 0)) - int(_prep_ctx.get("realm_index", 0))) if pb_ok else 0
+		var pb_risk: String = (
+			_tr("ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos", {"p0": pb_gap})
+			if pb_gap >= 1
+			else _tr("ui.fight.safe_prevents_spending_a_phu_bao_charge_in_t")
+		)
+		TooltipLayer.set_tip(
+			latch,
+			{
+				"title":
+				(
+					(
+						"%s (%d/%d)"
+						% [
+							str(spb.get("name", "Phù Bảo")),
+							int(spb.get("charges", 0)),
+							maxi(1, int(spb.get("max_charges", 3)))
+						]
+					)
+					if pb_ok
+					else _tr("ui.fight.phu_bao_safety_latch")
+				),
+				"fact":
+				_tr("ui.fight.state", {"p0": _tr("ui.fight.armed") if latch.button_pressed else _tr("ui.fight.safe")}),
+				"summary": pb_risk
+			}
+		)
+		latch.toggled.connect(
+			func(on: bool):
+				if is_fight_prep_busy():
+					return
+				_prep_pb_armed = on
+				fight_prep_changed.emit("set_phu_bao_safety_latch", on)
+				_rebuild_fight_prep_overlay()
+		)
+		latch_row.add_child(latch)
+		_W.wlbl(
+			latch_row,
 			(
 				(
-					"%s (%d/%d)"
+					"%s · %d/%d · %s"
 					% [
 						str(spb.get("name", "Phù Bảo")),
 						int(spb.get("charges", 0)),
-						maxi(1, int(spb.get("max_charges", 3)))
+						maxi(1, int(spb.get("max_charges", 3))),
+						pb_risk
 					]
 				)
 				if pb_ok
-				else _tr("ui.fight.phu_bao_safety_latch")
+				else _tr("ui.fight.no_charged_phu_bao_slotted")
 			),
-			"fact":
-			_tr("ui.fight.state", {"p0": _tr("ui.fight.armed") if latch.button_pressed else _tr("ui.fight.safe")}),
-			"summary": pb_risk
-		}
-	)
-	latch.toggled.connect(
-		func(on: bool):
-			if is_fight_prep_busy():
-				return
-			_prep_pb_armed = on
-			fight_prep_changed.emit("set_phu_bao_safety_latch", on)
-			_rebuild_fight_prep_overlay()
-	)
-	latch_row.add_child(latch)
-	_W.wlbl(
-		latch_row,
-		(
-			(
-				"%s · %d/%d · %s"
-				% [
-					str(spb.get("name", "Phù Bảo")),
-					int(spb.get("charges", 0)),
-					maxi(1, int(spb.get("max_charges", 3))),
-					pb_risk
-				]
-			)
-			if pb_ok
-			else _tr("ui.fight.no_charged_phu_bao_slotted")
-		),
-		12,
-		Color("#E88A78") if pb_gap >= 1 else Color("#D8CFC0"),
-		&"",
-		"PhuBaoLatchSummary",
-		true
-	)
-	_build_combat_belt_pill_section(col)
-	_build_dao_prep_choices_section(col)
+			12,
+			Color("#E88A78") if pb_gap >= 1 else Color("#D8CFC0"),
+			&"",
+			"PhuBaoLatchSummary",
+			true
+		)
+		_build_combat_belt_pill_section(right_col)
+		_build_dao_prep_choices_section(right_col)
 	var max_scroll_h: float = maxf(180.0, vp.y - 190.0)
-	var inner_h: float = col.get_combined_minimum_size().y
+	var inner_h: float = sections_root.get_combined_minimum_size().y
 	scroll.custom_minimum_size = Vector2(body_w, minf(inner_h, max_scroll_h))
+	scroll.scroll_vertical = prev_scroll_v
 	_W.filigree_rule(outer, 8.0, "FightPrepFooterDivider")
 	var footer := _W.hbox(outer, 8)
 	footer.alignment = BoxContainer.ALIGNMENT_END
@@ -1884,11 +2042,12 @@ func _rebuild_fight_prep_overlay() -> void:
 		"CancelFightPrepBtn"
 	)
 	_style_playback_btn(cancel_prep_btn, false, 12.0)
+	var confirm_blocked: bool = is_fight_prep_busy() or _prep_pending_edits
 	var begin_btn: Button = _W.btn(
 		footer,
 		_tr("ui.fight.begin_fight"),
 		func():
-			if is_fight_prep_busy():
+			if is_fight_prep_busy() or _prep_pending_edits:
 				return
 			close_fight_prep()
 			fight_prep_confirmed.emit(),
@@ -1900,10 +2059,61 @@ func _rebuild_fight_prep_overlay() -> void:
 		begin_btn.icon = begin_ic
 		begin_btn.expand_icon = true
 		begin_btn.add_theme_constant_override(&"icon_max_width", 16)
-	begin_btn.disabled = is_fight_prep_busy()
+	begin_btn.disabled = confirm_blocked
 	_prep_overlay.reset_size()
 	_center_fight_prep_overlay()
 	_center_fight_prep_overlay.call_deferred()
+	_restore_prep_scroll.call_deferred(prev_scroll_v)
+
+
+func _build_fight_prep_pure_arena_banner(parent: Control) -> void:
+	var panel := _W.panel(
+		parent,
+		_W.sb(Color("#1A140C"), Color("#C9A25A"), 2, 5, 12, 10),
+		"FightPrepPureArenaBanner"
+	)
+	var vbox := _W.vbox(panel, 6, "FightPrepPureArenaVBox")
+	var hrow := _W.hbox(vbox, 8, "FightPrepPureArenaHeader")
+	var ic_tex: Texture2D = UiSymbols.tex("status_shield")
+	if ic_tex != null:
+		var ic := _W.tex_rect(
+			hrow, ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FightPrepPureArenaIcon"
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.wlbl(
+		hrow,
+		_tr_or("ui.fight.pure_arena_rules_title", "Pure-Duel Arena Rules"),
+		14,
+		Color("#F4E5C0"),
+		&"WoodHeading",
+		"FightPrepPureArenaTitle",
+		true
+	)
+	_W.wlbl(
+		vbox,
+		_tr_or(
+			"ui.fight.pure_arena_rules_body",
+			"Consumables (Combat Belt Pills, Preparation Talismans, Phù Bảo Safety Latch, Dao Prep) and paid Formation Laying are excluded under tournament rules."
+		),
+		12,
+		Color("#D8CFC0"),
+		&"",
+		"FightPrepPureArenaBody",
+		true
+	)
+	_W.wlbl(
+		vbox,
+		_tr_or(
+			"ui.fight.pure_arena_rules_live",
+			"Active in this match: Opponent Scouting, Formation Diagram Preset swap, Art Guards, and Companions."
+		),
+		11,
+		Color("#9EE2B8"),
+		&"",
+		"FightPrepPureArenaLiveNote",
+		true
+	)
 
 
 func _add_prep_group(
@@ -2390,7 +2600,8 @@ func _add_prep_badge(
 
 func _build_fight_prep_odds_panel(parent: Control) -> void:
 	var odds: Dictionary = Dictionary(_prep_ctx.get("odds_preview", {}))
-	if odds.is_empty() and not _prep_odds_busy:
+	var odds_stale: bool = _prep_odds_busy or _prep_pending_edits
+	if odds.is_empty() and not odds_stale:
 		return
 	var panel := _W.panel(parent, _W.sb(Color("#140E0B"), Color("#9E7F45"), 1, 4, 10, 6), "FightPrepOddsPanel")
 	var row := _W.hflow(panel, 8, 4, "FightPrepOddsRow")
@@ -2428,7 +2639,7 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 				"%s%s"
 				% [
 					str(fmt.get("pill_text", pct_txt)),
-					(" · " + _tr("ui.fight.recalculating")) if _prep_odds_busy else ""
+					(" · " + _tr("ui.fight.recalculating")) if odds_stale else ""
 				]
 			),
 			Color("#2C2014"),
@@ -2453,7 +2664,13 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 			row,
 			"FightPrepOddsBadge",
 			"FightPrepOddsLabel",
-			str(qfmt.get("pill_text", "Even · Ambush")),
+			(
+				"%s%s"
+				% [
+					str(qfmt.get("pill_text", "Even · Ambush")),
+					(" · " + _tr("ui.fight.recalculating")) if odds_stale else ""
+				]
+			),
 			Color("#241912"),
 			Color("#D8A657"),
 			Color("#F4EEDB"),
@@ -3294,12 +3511,13 @@ func _process(delta: float) -> void:
 	var was_ended: bool = ended()
 	var eff_speed: float = _speed
 	if _auto_pace:
-		var target_sp: float = _pb.recommended_pace(_t)
+		var target_sp: float = _recommended_auto_pace_at(_t)
 		var blend: float = 1.0 if delta >= 0.25 else clampf(delta * 8.0, 0.0, 1.0)
 		_auto_pace_effective_speed = lerpf(_auto_pace_effective_speed, target_sp, blend)
 		eff_speed = _auto_pace_effective_speed
 		_vfx_layer.set_speed(eff_speed)
 		_sfx_mixer.set_speed(eff_speed)
+		_update_auto_pace_btn_text()
 	var play_dt: float = hit_stop_dilated_delta(delta)
 	_t = minf(float(_pb.end_ms), _t + play_dt * 1000.0 * eff_speed)
 	if ended():
@@ -3324,7 +3542,7 @@ func _process(delta: float) -> void:
 ## [param delta] covered by [method FightVfxLayer.current_hit_stop_remaining] advances at `hit_stop_time_scale`
 ## (0.08) so heavy impacts freeze for real. Unscaled at >= 3.5x speed, under reduced motion or with the log open.
 func hit_stop_dilated_delta(delta: float) -> float:
-	if delta <= 0.0 or _speed >= 3.5 or _log_open or _effective_reduced_motion():
+	if delta <= 0.0 or effective_playback_speed() >= 3.5 or _log_open or _effective_reduced_motion():
 		return delta
 	var hs: float = _vfx_layer.current_hit_stop_remaining() if _vfx_layer != null else 0.0
 	if hs <= 0.0:
@@ -3383,6 +3601,7 @@ func set_colourblind(on: bool) -> void:
 	_apply_colourblind_styles()
 	if _pb != null:
 		_log_key = ""
+		_refresh_scrub_turning_points()
 		_render()
 
 
@@ -3455,7 +3674,7 @@ func _sync_diagram_toggle_ui() -> void:
 	)
 
 
-## Binds [PlayerSettings] to persist `fight_speed` across fights and sessions (W2-08).
+## Binds [PlayerSettings] to persist `fight_speed` and `fight_auto_pace` across fights and sessions (W2-08 / T1-02e).
 func set_settings(ps: PlayerSettings) -> void:
 	_settings = ps
 	if _settings != null:
@@ -3464,6 +3683,9 @@ func set_settings(ps: PlayerSettings) -> void:
 			var saved_sp: float = float(raw_sp)
 			if saved_sp > 0.0:
 				_set_speed(nearest_speed(saved_sp), false)
+		var raw_ap: Variant = _settings.value("fight_auto_pace")
+		if raw_ap is bool:
+			set_auto_pace(bool(raw_ap), false)
 
 
 ## Snaps [param sp] onto the shared [constant SPEEDS] list (FP-07), so a legacy saved 1.5x / 3x lands on a real button.
@@ -3488,17 +3710,49 @@ func speed() -> float:
 	return _speed
 
 
-## Enables or disables Auto-Pace mode (`2.5x` during quiet intervals, easing smoothly to `1.0x` on major casts / act transitions).
-func set_auto_pace(on: bool) -> void:
+func _auto_pace_params() -> Dictionary:
+	var ap_raw: Variant = _cfg.get("auto_pace", {})
+	var ap: Dictionary = ap_raw as Dictionary if ap_raw is Dictionary else {}
+	var cfg_quiet: float = maxf(1.0, float(ap.get("quiet_speed", 2.5)))
+	return {
+		"quiet_speed": maxf(cfg_quiet, _speed),
+		"action_speed": clampf(float(ap.get("action_speed", 1.0)), 0.5, cfg_quiet),
+		"lead_ms": maxf(0.0, float(ap.get("lead_ms", 350.0))),
+		"trail_ms": maxf(0.0, float(ap.get("trail_ms", 650.0))),
+		"ramp_ms": maxf(0.0, float(ap.get("ramp_ms", 400.0))),
+	}
+
+
+func _recommended_auto_pace_at(t_ms: float) -> float:
+	if _pb == null:
+		return 1.0
+	var p: Dictionary = _auto_pace_params()
+	return _pb.recommended_pace(
+		t_ms,
+		float(p["quiet_speed"]),
+		float(p["action_speed"]),
+		float(p["lead_ms"]),
+		float(p["trail_ms"]),
+		float(p["ramp_ms"])
+	)
+
+
+## Enables or disables Auto-Pace mode (`max(quiet_speed, _speed)` during quiet stretches, easing smoothly to
+## `action_speed` on Tier 3-4 arts, crits, ward breaks, death refusal, and act transitions), persisting when requested.
+func set_auto_pace(on: bool, persist: bool = true) -> void:
 	_auto_pace = on
 	if _auto_pace:
-		_auto_pace_effective_speed = _pb.recommended_pace(_t) if _pb != null else 1.0
+		_auto_pace_effective_speed = _recommended_auto_pace_at(_t) if _pb != null else 1.0
 		_vfx_layer.set_speed(_auto_pace_effective_speed)
 		_sfx_mixer.set_speed(_auto_pace_effective_speed)
 	else:
 		_auto_pace_effective_speed = _speed
 		_vfx_layer.set_speed(_speed)
 		_sfx_mixer.set_speed(_speed)
+	if persist and _settings != null:
+		var cur_ap: Variant = _settings.value("fight_auto_pace")
+		if not (cur_ap is bool) or bool(cur_ap) != _auto_pace:
+			_settings.set_value("fight_auto_pace", _auto_pace)
 	_sync_auto_pace_ui()
 
 
@@ -3519,19 +3773,133 @@ func auto_pace_button() -> Button:
 	return _auto_pace_btn
 
 
+## Returns the timeline turning-point tick bar rendered beneath the scrub slider.
+func scrub_turning_points_bar() -> Control:
+	return _scrub_markers_bar
+
+
+## Returns deterministic sorted timeline turning-point tick markers for the current fight
+## (`qi_exhausted`, `ward_broken`, `fatigue_onset`, `combat_belt`, `first_missed_art`).
+func turning_point_markers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _pb == null or _pb.end_ms <= 0:
+		return out
+	for ev in _act_transitions:
+		var k: String = str(ev.get("kind", ""))
+		var t_v: float = float(ev.get("t_ms", -1.0))
+		var s_v: String = str(ev.get("side", "A"))
+		if t_v < 0.0:
+			continue
+		match k:
+			"qi_exhausted":
+				out.append({
+					"t_ms": t_v,
+					"kind": k,
+					"side": s_v,
+					"label": _tr_or("ui.fight.marker_qi_dry", "Qi Exhausted ({side})", {"side": _who(s_v)}),
+					"color": CB_WARD if _colourblind else Color("#5AA8F5"),
+				})
+			"ward_broken":
+				out.append({
+					"t_ms": t_v,
+					"kind": k,
+					"side": s_v,
+					"label": _tr_or("ui.fight.marker_ward_break", "Ward Broken ({side})", {"side": _who(s_v)}),
+					"color": Color("#E69F00") if _colourblind else Color("#F0C050"),
+				})
+			"fatigue_onset":
+				out.append({
+					"t_ms": t_v,
+					"kind": k,
+					"side": s_v,
+					"label": _tr_or("ui.fight.marker_fatigue", "Fatigue Onset"),
+					"color": CB_DEBUFF if _colourblind else Color("#E05248"),
+				})
+	for raw_r in _pb.rows:
+		if raw_r is Dictionary and str((raw_r as Dictionary).get("kind", "")).to_lower() == "effect":
+			var eff_aid: String = str((raw_r as Dictionary).get("art", ""))
+			if eff_aid.begins_with("combat_belt:"):
+				var b_side: String = str((raw_r as Dictionary).get("side", "A"))
+				out.append({
+					"t_ms": float((raw_r as Dictionary).get("t_ms", 0.0)),
+					"kind": "combat_belt",
+					"side": b_side,
+					"label": _tr_or("ui.fight.marker_belt_pill", "Belt Pill ({pill})", {"pill": _combat_belt_pill_name(b_side, eff_aid)}),
+					"color": Color("#009E73") if _colourblind else Color("#5EE37B"),
+				})
+	var missed_a: Array[Dictionary] = FightPlayback.collect_missed_casts(_fight, "A")
+	if not missed_a.is_empty():
+		var fm: Dictionary = missed_a[0]
+		out.append({
+			"t_ms": float(fm.get("first_t_ms", 0)),
+			"kind": "first_missed_art",
+			"side": "A",
+			"label": _tr_or("ui.fight.marker_first_miss", "First Held Art ({art})", {"art": str(fm.get("art_name", ""))}),
+			"color": Color("#CC79A7") if _colourblind else Color("#E0A040"),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("t_ms", 0.0)) < float(b.get("t_ms", 0.0)))
+	return out
+
+
+func _refresh_scrub_turning_points() -> void:
+	if _scrub_markers_bar == null or not is_instance_valid(_scrub_markers_bar):
+		return
+	var marks: Array[Dictionary] = turning_point_markers()
+	if marks.is_empty():
+		TooltipLayer.set_tip(_scrub_markers_bar, null)
+	else:
+		var lines: PackedStringArray = PackedStringArray()
+		for m in marks:
+			lines.append("%.1f s · %s" % [float(m.get("t_ms", 0.0)) / 1000.0, str(m.get("label", ""))])
+		TooltipLayer.set_tip(
+			_scrub_markers_bar,
+			{
+				"title": _tr_or("ui.fight.turning_points_tip_title", "Timeline Turning Points"),
+				"summary": "\n".join(lines),
+			}
+		)
+	_scrub_markers_bar.queue_redraw()
+
+
+func _draw_scrub_turning_points() -> void:
+	if _pb == null or _pb.end_ms <= 0:
+		return
+	var w: float = _scrub_markers_bar.size.x
+	var h: float = _scrub_markers_bar.size.y
+	if w <= 8.0 or h <= 2.0:
+		return
+	var end_f: float = maxf(1.0, float(_pb.end_ms))
+	var pad_x: float = 6.0
+	var span: float = maxf(1.0, w - pad_x * 2.0)
+	_scrub_markers_bar.draw_rect(Rect2(pad_x, floorf(h * 0.5) - 0.5, span, 1.0), Color("#7A6136", 0.35), true)
+	for m in turning_point_markers():
+		var frac: float = clampf(float(m.get("t_ms", 0.0)) / end_f, 0.0, 1.0)
+		var x: float = pad_x + frac * span
+		var col: Color = m.get("color", Color("#E0A040")) as Color
+		_scrub_markers_bar.draw_rect(Rect2(x - 1.5, 0.5, 3.0, maxf(4.0, h - 1.0)), col, true)
+
+
+func _update_auto_pace_btn_text() -> void:
+	if _auto_pace_btn == null or not is_instance_valid(_auto_pace_btn):
+		return
+	var base_lbl: String = _tr_or("ui.fight.auto_pace", "Auto-Pace")
+	var next_txt: String = (
+		("%s · %.1f×" % [base_lbl, _auto_pace_effective_speed])
+		if (_auto_pace and _pb != null)
+		else base_lbl
+	)
+	if _auto_pace_btn.text != next_txt:
+		_auto_pace_btn.text = next_txt
+		_auto_pace_btn.accessibility_name = next_txt
+
+
 func _sync_auto_pace_ui() -> void:
 	if _auto_pace_btn == null or not is_instance_valid(_auto_pace_btn):
 		return
 	_auto_pace_btn.set_pressed_no_signal(_auto_pace)
-	_auto_pace_btn.text = _tr_or("ui.fight.auto_pace", "Auto-Pace")
-	_auto_pace_btn.accessibility_name = _auto_pace_btn.text
-	TooltipLayer.set_tip(
-		_auto_pace_btn,
-		_tr_or(
-			"ui.fight.auto_pace_tip",
-			"Automatically cruises at 2.5x during quiet intervals and eases to 1.0x for major casts and act transitions."
-		)
-	)
+	_auto_pace_btn.custom_minimum_size = Vector2(maxf(168.0, _auto_pace_btn.custom_minimum_size.x), 32.0)
+	_update_auto_pace_btn_text()
+	TooltipLayer.set_tip(_auto_pace_btn, _tr("ui.fight.auto_pace_tip"))
 	_W.style_active_tab(_auto_pace_btn, _auto_pace, true)
 
 
@@ -3547,12 +3915,12 @@ func active_act_ribbon() -> Dictionary:
 
 func _set_speed(sp: float, persist: bool = true) -> void:
 	if persist and _auto_pace:
-		_auto_pace = false
-		_sync_auto_pace_ui()
+		set_auto_pace(false, true)
 	_speed = sp
-	_auto_pace_effective_speed = sp
-	_vfx_layer.set_speed(_speed)
-	_sfx_mixer.set_speed(_speed)
+	if not _auto_pace:
+		_auto_pace_effective_speed = sp
+		_vfx_layer.set_speed(_speed)
+		_sfx_mixer.set_speed(_speed)
 	for i in mini(_speed_buttons.size(), SPEEDS.size()):
 		var is_on: bool = is_equal_approx(_speed, SPEEDS[i])
 		_speed_buttons[i].set_pressed_no_signal(is_on)
@@ -3587,7 +3955,7 @@ func _input(event: InputEvent) -> void:
 					vp_p.set_input_as_handled()
 				return
 			if pk_p in [KEY_ENTER, KEY_KP_ENTER]:
-				if not is_fight_prep_busy() and (vp_p == null or not InputGuards.is_text_input_active(vp_p)):
+				if not is_fight_prep_busy() and not _prep_pending_edits and (vp_p == null or not InputGuards.is_text_input_active(vp_p)):
 					close_fight_prep()
 					fight_prep_confirmed.emit()
 				if vp_p != null:
@@ -3606,6 +3974,7 @@ func _input(event: InputEvent) -> void:
 					return
 				if (
 					not is_fight_prep_busy()
+					and not _prep_pending_edits
 					and fo_p != null
 					and fo_p.name == "BeginFightBtn"
 					and (vp_p == null or not InputGuards.is_text_input_active(vp_p))
@@ -3702,6 +4071,10 @@ func _input(event: InputEvent) -> void:
 			if _log_open:
 				return
 			_set_speed(SPEEDS[3])
+		KEY_A:
+			if _log_open or _breakdown_open or kev.ctrl_pressed or kev.alt_pressed or kev.meta_pressed:
+				return
+			set_auto_pace(not _auto_pace)
 		KEY_S:
 			if _log_open:
 				return
@@ -4526,174 +4899,33 @@ func _compute_ward_state(side: String) -> Dictionary:
 	if _pb == null or _state.is_empty() or _fight.is_empty():
 		return {"ward_id": "", "ratio": 0.0, "active": false, "ward_max": 0.0, "ward_cur": 0.0, "wards": []}
 	var info: Dictionary = _fight.get("a" if side == "A" else "b", {}) as Dictionary
+	var end_s: Dictionary = Dictionary(_fight.get("a_end" if side == "A" else "b_end", {}))
+	var qi_base: float = float(end_s.get("linh_luc_base", end_s.get("qi_base", 0.0)))
+	if qi_base <= 0.0:
+		qi_base = float(_pb.max_qi.get(side, 0.0))
 	var st: Dictionary = _state.get("sides", {}).get(side, {}) as Dictionary
 	var fallback_ward_id: String = _active_ward_id(side)
-	var stack: Array[Dictionary] = []
-	var seen_ids: Dictionary = {}
+	var tracker: Dictionary = FightHudTelegraphs.new_ward_layer_tracker(info, qi_base, fallback_ward_id)
+	var log_rows: Array = Array(_state.get("log", []))
+	var defend_ts: Dictionary = {}
+	for raw_d in log_rows:
+		if (
+			raw_d is Dictionary
+			and str((raw_d as Dictionary).get("kind", "")).to_lower() == "defend"
+			and str((raw_d as Dictionary).get("side", "")).to_upper() == side
+		):
+			defend_ts[int(round(float((raw_d as Dictionary).get("t_ms", 0.0))))] = true
 
-	# 1. Seed standing / initial wards from info["wards"], preserving distinct inner->outer order.
-	var ward_shield_sum: float = 0.0
-	for raw_w in Array(info.get("wards", [])):
-		if not (raw_w is Dictionary):
-			continue
-		var wd: Dictionary = raw_w as Dictionary
-		var wid: String = str(wd.get("id", "")).strip_edges()
-		if wid == "" or seen_ids.has(wid):
-			continue
-		seen_ids[wid] = true
-		var sh_sz: float = maxf(0.0, float(wd.get("shield", 0.0)))
-		var w_model: String = str(wd.get("model", "")).strip_edges().to_lower()
-		var is_sh: bool = sh_sz > 0.0 or w_model == "shield"
-		ward_shield_sum += sh_sz
-		stack.append({
-			"ward_id": wid,
-			"model": w_model,
-			"max": sh_sz,
-			"cur": sh_sz,
-			"is_shield": is_sh,
-			"is_talisman": false,
-			"active": true,
-		})
+	# Replay deterministic combat log up to current scrub timestamp via shared layer-aware shield tracker.
+	for raw_r in log_rows:
+		if raw_r is Dictionary:
+			FightHudTelegraphs.ward_tracker_apply_row(tracker, raw_r as Dictionary, side, defend_ts)
 
-	# 2. Seed initial non-body shields from info["shields"] when not already accounted for by wards.
-	var info_shield_sum: float = 0.0
-	var extra_shields: Array[Dictionary] = []
-	for raw_sh in Array(info.get("shields", [])):
-		if raw_sh is Dictionary and not bool((raw_sh as Dictionary).get("body", false)):
-			var shd: Dictionary = raw_sh as Dictionary
-			var sz: float = maxf(0.0, float(shd.get("size", 0.0)))
-			if sz > 0.0:
-				info_shield_sum += sz
-				extra_shields.append(shd)
-	if info_shield_sum > ward_shield_sum + 0.01:
-		var delta_sh: float = info_shield_sum - ward_shield_sum
-		var assigned_existing: bool = false
-		if ward_shield_sum <= 0.0:
-			for entry in stack:
-				if bool(entry["is_shield"]) and float(entry["max"]) <= 0.0:
-					entry["max"] = delta_sh
-					entry["cur"] = delta_sh
-					assigned_existing = true
-					break
-		if not assigned_existing:
-			var sh_id: String = str(extra_shields[0].get("id", extra_shields[0].get("ward_id", fallback_ward_id))).strip_edges() if not extra_shields.is_empty() else fallback_ward_id
-			stack.append({
-				"ward_id": sh_id,
-				"model": "shield",
-				"max": delta_sh,
-				"cur": delta_sh,
-				"is_shield": true,
-				"is_talisman": false,
-				"active": true,
-			})
-
-	var total_ward_max: float = maxf(ward_shield_sum, info_shield_sum)
-	var ward_broken_all: bool = false
-	var last_ward_id: String = fallback_ward_id
-
-	var drain_stack := func(soak_amt: float) -> void:
-		var rem: float = soak_amt
-		for idx in range(stack.size() - 1, -1, -1):
-			if rem <= 0.0001:
-				break
-			var layer: Dictionary = stack[idx]
-			if not bool(layer.get("active", false)):
-				continue
-			if float(layer.get("max", 0.0)) > 0.0 and float(layer.get("cur", 0.0)) > 0.0:
-				var cur_v: float = float(layer["cur"])
-				var taken: float = minf(cur_v, rem)
-				layer["cur"] = maxf(0.0, cur_v - taken)
-				rem -= taken
-				if float(layer["cur"]) <= 0.0001:
-					layer["cur"] = 0.0
-					layer["active"] = false
-
-	# 3. Replay deterministic combat log up to current scrub timestamp.
-	for raw_r in Array(_state.get("log", [])):
-		if not (raw_r is Dictionary):
-			continue
-		var r: Dictionary = raw_r as Dictionary
-		var kind: String = str(r.get("kind", "")).to_lower()
-		var r_side: String = str(r.get("side", ""))
-		var vals: Array = Array(r.get("values", []))
-		if kind in ["tal_ward", "ward_raise"] and r_side == side:
-			var r_art: String = str(r.get("art", "")).strip_edges()
-			if r_art == "" and kind == "tal_ward":
-				r_art = "kim_cuong"
-			if r_art != "":
-				last_ward_id = r_art
-			var add_sz: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
-			var is_tal: bool = (kind == "tal_ward") or r_art.begins_with("tal:") or r_art.to_lower().contains("kim_cuong")
-			if add_sz > 0.0:
-				total_ward_max += add_sz
-			var found_idx: int = -1
-			for idx in stack.size():
-				if str(stack[idx].get("ward_id", "")) == r_art and r_art != "":
-					found_idx = idx
-					break
-			if found_idx >= 0:
-				var existing: Dictionary = stack[found_idx]
-				stack.remove_at(found_idx)
-				if add_sz > 0.0:
-					existing["max"] = maxf(float(existing.get("max", 0.0)), float(existing.get("cur", 0.0)) + add_sz)
-					existing["cur"] = float(existing.get("cur", 0.0)) + add_sz
-					existing["is_shield"] = true
-				elif float(existing.get("max", 0.0)) > 0.0:
-					existing["cur"] = float(existing["max"])
-				existing["active"] = true
-				existing["is_talisman"] = bool(existing.get("is_talisman", false)) or is_tal
-				stack.append(existing)
-			else:
-				stack.append({
-					"ward_id": r_art,
-					"model": "shield" if add_sz > 0.0 else "resist",
-					"max": add_sz,
-					"cur": add_sz,
-					"is_shield": add_sz > 0.0,
-					"is_talisman": is_tal,
-					"active": true,
-				})
-			ward_broken_all = false
-		elif kind in ["ward_break", "ward_shatter"] and r_side == side:
-			var b_art: String = str(r.get("art", "")).strip_edges()
-			var broke_idx: int = -1
-			if b_art != "":
-				for idx in range(stack.size() - 1, -1, -1):
-					if bool(stack[idx].get("active", false)) and str(stack[idx].get("ward_id", "")) == b_art:
-						broke_idx = idx
-						break
-			if broke_idx < 0:
-				for idx in range(stack.size() - 1, -1, -1):
-					if bool(stack[idx].get("active", false)):
-						broke_idx = idx
-						break
-			if broke_idx >= 0:
-				stack[broke_idx]["cur"] = 0.0
-				stack[broke_idx]["active"] = false
-			else:
-				ward_broken_all = true
-		elif kind == "ward_absorb" and r_side == side:
-			var soak_a: float = float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0))
-			if soak_a > 0.0:
-				drain_stack.call(soak_a)
-		elif kind == "defend" and r_side == side:
-			var soak_d: float = float(r.get("ward_sh", 0.0))
-			if soak_d > 0.0:
-				drain_stack.call(soak_d)
-		elif kind == "hit":
-			var target: String = (
-				str(r.get("other", "")) if str(r.get("other", "")) in ["A", "B"] else FightPlayback.foe_of(r_side)
-			)
-			if target == side:
-				if r.has("ward_sh"):
-					var sh_soak: float = maxf(0.0, float(r.get("ward_sh", 0.0)))
-					if sh_soak > 0.0:
-						drain_stack.call(sh_soak)
-				elif vals.size() >= 2:
-					var absorbed: float = maxf(0.0, float(vals[0]) - float(vals[1]))
-					if absorbed > 0.0:
-						drain_stack.call(absorbed)
-
+	FightHudTelegraphs.ward_tracker_expire(tracker, _t)
+	var stack: Array = tracker.get("stack", [])
+	var total_ward_max: float = float(tracker.get("total_ward_max", 0.0))
+	var ward_broken_all: bool = bool(tracker.get("ward_broken_all", false))
+	var last_ward_id: String = str(tracker.get("last_ward_id", fallback_ward_id))
 	if bool(st.get("down", false)):
 		return {
 			"ward_id": last_ward_id,
@@ -4875,6 +5107,13 @@ func _build_art_vfx_meta(caster_side: String, art_id: String, row: Dictionary = 
 		"caster_name": str(info.get("name", "")),
 		"element": element,
 	}
+	var row_vals: Array = Array(row.get("values", []))
+	if (
+		bool(row.get("is_crit", false))
+		or bool(row.get("crit", false))
+		or (row_vals.size() >= 7 and float(row_vals[6]) >= 0.5)
+	):
+		meta["is_crit"] = true
 	if not fb_override.is_empty():
 		meta["flipbook_override"] = fb_override
 	var art_icon: Texture2D = null
@@ -5102,7 +5341,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				var t_tgt: String = other if other in ["A", "B"] else ("A" if side == "B" else target_side)
 				var tm_direct: Dictionary = _tribulation_meta(r)
 				_vfx_layer.play_tribulation_strike(t_tgt, tm_direct)
-				_sfx_mixer.play_tribulation_strike(str(tm_direct.get("boss_id", "")))
+				_sfx_mixer.play_tribulation_strike(_tribulation_sfx_boss_id(str(tm_direct.get("boss_id", ""))))
 				dispatched_tribs["%s|%d" % [t_tgt, tm_key]] = true
 			"pb_start":
 				var pb_meta_s: Dictionary = _build_phu_bao_vfx_meta(side, art_id, r)
@@ -5116,6 +5355,8 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				var t_meta: Dictionary = _build_art_vfx_meta(side, art_id, r)
 				if _art_absorbed_by_ward_at(_pb.rows, i, tm_key, side, art_id, target_side, cur_wards[target_side] as Dictionary):
 					t_meta["absorbed_by_ward"] = true
+				if _art_is_crit_at(_pb.rows, i, tm_key, side, art_id):
+					t_meta["is_crit"] = true
 				_vfx_layer.play_art(art_id, side, target_side, t_meta)
 				_sfx_mixer.play_art(art_id, t_meta)
 				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
@@ -5123,21 +5364,29 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				if _is_tribulation_strike_row(r):
 					var tm_art: Dictionary = _tribulation_meta(r)
 					_vfx_layer.play_tribulation_strike(target_side, tm_art)
-					_sfx_mixer.play_tribulation_strike(str(tm_art.get("boss_id", "")))
+					_sfx_mixer.play_tribulation_strike(_tribulation_sfx_boss_id(str(tm_art.get("boss_id", ""))))
 					dispatched_tribs["%s|%d" % [target_side, tm_key]] = true
 				else:
 					var meta: Dictionary = _build_art_vfx_meta(side, art_id, r)
 					if _art_absorbed_by_ward_at(_pb.rows, i, tm_key, side, art_id, target_side, cur_wards[target_side] as Dictionary):
 						meta["absorbed_by_ward"] = true
+					if _art_is_crit_at(_pb.rows, i, tm_key, side, art_id):
+						meta["is_crit"] = true
 					var art_res: Dictionary = _vfx_layer.play_art(art_id, side, target_side, meta)
 					_sfx_mixer.play_art(art_id, meta)
 					var boss_caster: String = _tribulation_boss_id_for_side(side)
 					if boss_caster != "" and int(art_res.get("tier", 0)) >= 2:
-						_sfx_mixer.play_tribulation_boss_cue(boss_caster)
+						_sfx_mixer.play_tribulation_boss_cue(_tribulation_sfx_boss_id(boss_caster))
 				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
 			"hit":
 				var hit_kind: String = str(r.get("hit_kind", "")).to_lower()
 				var hit_absorbed: bool = _hit_absorbed_by_ward(r, target_side, cur_wards[target_side] as Dictionary)
+				var h_vals: Array = Array(r.get("values", []))
+				var hit_is_crit: bool = (
+					bool(r.get("is_crit", false))
+					or bool(r.get("crit", false))
+					or (h_vals.size() >= 7 and float(h_vals[6]) >= 0.5)
+				)
 				if hit_kind == "companion":
 					var cinfo: Dictionary = _companion_vfx_info(side, art_id)
 					var c_arch: String = str(cinfo["archetype"])
@@ -5145,6 +5394,8 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					var c_payload: Dictionary = cinfo.duplicate(true)
 					if hit_absorbed:
 						c_payload["absorbed_by_ward"] = true
+					if hit_is_crit:
+						c_payload["is_crit"] = true
 					_vfx_layer.play_companion_strike(side, art_id, c_payload)
 					_sfx_mixer.play_companion_strike(art_id, c_is_swarm, cinfo)
 				elif hit_kind == "phu_bao":
@@ -5153,6 +5404,8 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 						var meta_pb: Dictionary = _build_phu_bao_vfx_meta(side, art_id, r)
 						if hit_absorbed:
 							meta_pb["absorbed_by_ward"] = true
+						if hit_is_crit:
+							meta_pb["is_crit"] = true
 						var pb_key: String = art_id if art_id != "" else "phu_bao"
 						_vfx_layer.play_art(pb_key, side, target_side, meta_pb)
 						_sfx_mixer.play_art(pb_key, meta_pb)
@@ -5162,7 +5415,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					if not dispatched_tribs.has(tk):
 						var tm_hit: Dictionary = _tribulation_meta(r)
 						_vfx_layer.play_tribulation_strike(target_side, tm_hit)
-						_sfx_mixer.play_tribulation_strike(str(tm_hit.get("boss_id", "")))
+						_sfx_mixer.play_tribulation_strike(_tribulation_sfx_boss_id(str(tm_hit.get("boss_id", ""))))
 						dispatched_tribs[tk] = true
 				else:
 					var ak: String = "%s|%s|%d" % [side, art_id, tm_key]
@@ -5171,11 +5424,13 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 							var meta_h: Dictionary = _build_art_vfx_meta(side, art_id, r)
 							if hit_absorbed:
 								meta_h["absorbed_by_ward"] = true
+							if hit_is_crit:
+								meta_h["is_crit"] = true
 							var hit_res: Dictionary = _vfx_layer.play_art(art_id, side, target_side, meta_h)
 							_sfx_mixer.play_art(art_id, meta_h)
 							var hit_boss: String = _tribulation_boss_id_for_side(side)
 							if hit_boss != "" and int(hit_res.get("tier", 0)) >= 2:
-								_sfx_mixer.play_tribulation_boss_cue(hit_boss)
+								_sfx_mixer.play_tribulation_boss_cue(_tribulation_sfx_boss_id(hit_boss))
 						else:
 							var basic_meta := {
 								"art_name": "Basic Attack",
@@ -5184,6 +5439,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 								"tier_override": 0,
 								"tier": 0,
 								"absorbed_by_ward": hit_absorbed,
+								"is_crit": hit_is_crit,
 							}
 							var side_w_cls: String = _infer_side_weapon_class(side)
 							if side_w_cls != "":
@@ -5260,9 +5516,64 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				_vfx_layer.play_combo_step(side, step_n)
 				_sfx_mixer.play_mechanic_cue("combo_step")
 			"escape":
-				_vfx_layer.play_escape_vanish(side)
-				_sfx_mixer.play_mechanic_cue("escape")
-				emit_state_callout(side, "ESCAPE", Color("#B4D4DC"), false)
+				var esc_sub: String = art_id.strip_edges().to_lower()
+				if esc_sub == "failed":
+					_vfx_layer.play_status_pulse(side, "escape_failed", "escape_failed", false, side)
+					_sfx_mixer.play_mechanic_cue("reflect")
+					emit_state_callout(
+						side,
+						_tr_or("ui.fight.callout_escape_failed", "ESCAPE BLOCKED!"),
+						Color("#E86A58"),
+						true
+					)
+				else:
+					_vfx_layer.play_escape_vanish(side)
+					_sfx_mixer.play_mechanic_cue("escape")
+					emit_state_callout(
+						side,
+						_tr_or("ui.fight.callout_escape_fled", "ESCAPED"),
+						Color("#B4D4DC"),
+						false
+					)
+			"down":
+				var down_sub: String = art_id.strip_edges().to_lower()
+				if down_sub == "refused" and side in ["A", "B"]:
+					_vfx_layer.play_empower_glow(side, Color("#F2C45A"))
+					_sfx_mixer.play_mechanic_cue("death_refusal_trigger")
+					emit_state_callout(
+						side,
+						_tr_or("ui.fight.callout_death_refused", "DEATH REFUSED!"),
+						Color("#F7D272"),
+						true
+					)
+				elif down_sub == "window" and side in ["A", "B"]:
+					_vfx_layer.play_empower_glow(side, Color("#E87A48"))
+					_sfx_mixer.play_mechanic_cue("death_refusal_trigger")
+					emit_state_callout(
+						side,
+						_tr_or("ui.fight.callout_last_stand", "LAST STAND!"),
+						Color("#F29B4B"),
+						true
+					)
+			"evade":
+				var ev_side: String = other if other in ["A", "B"] else side
+				if ev_side in ["A", "B"]:
+					var ev_hk: String = str(r.get("hit_kind", "evade")).strip_edges().to_lower()
+					if ev_hk == "":
+						ev_hk = "evade"
+					_vfx_layer.play_evade_step(ev_side, ev_hk)
+					_sfx_mixer.play_mechanic_cue("escape")
+					var ev_lbl: String = (
+						_tr_or("ui.fight.callout_decoy", "DECOY")
+						if ev_hk == "decoy"
+						else (
+							_tr_or("ui.fight.callout_untargetable", "PHASED")
+							if ev_hk == "untargetable"
+							else _tr_or("ui.fight.callout_evade", "EVADE")
+						)
+					)
+					var ev_col: Color = Color("#9BE0D8") if ev_hk == "decoy" else (Color("#C5B4F0") if ev_hk == "untargetable" else Color("#B4E2F0"))
+					emit_state_callout(ev_side, ev_lbl, ev_col, false)
 			"movement":
 				var v_mv: Array = Array(r.get("values", []))
 				var mv_stance: String = str(r.get("stance", r.get("art", str(v_mv[0]) if v_mv.size() > 0 else "composed")))
@@ -5293,7 +5604,31 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				_sfx_mixer.play_mechanic_cue("reflect")
 				emit_state_callout(side, "REFLECT!", Color("#F0E6CC"), false)
 			"effect":
-				if art_id.begins_with("combat_belt:") and side in ["A", "B"]:
+				var eff_low: String = art_id.strip_edges().to_lower()
+				if (eff_low == "ward_raise" or eff_low.begins_with("ward_raise:")) and side in ["A", "B"]:
+					var eff_vals: Array = Array(r.get("values", []))
+					var is_fresh_raise: bool = eff_vals.size() < 5 or float(eff_vals[4]) >= 0.5
+					if is_fresh_raise:
+						var tag_eff: String = (
+							art_id.substr(11).strip_edges()
+							if eff_low.begins_with("ward_raise:")
+							else ""
+						)
+						var tag_eff_l: String = tag_eff.to_lower()
+						var wid_eff: String = (
+							_active_ward_id(side)
+							if (
+								tag_eff == ""
+								or tag_eff_l == "standing"
+								or tag_eff_l.begins_with("standing:")
+								or tag_eff_l.begins_with("sh:")
+							)
+							else tag_eff
+						)
+						_vfx_layer.trigger_ward_raise(side, wid_eff)
+						_sfx_mixer.play_ward_event(wid_eff, "raise")
+					_ward_prev_active[side] = true
+				elif art_id.begins_with("combat_belt:") and side in ["A", "B"]:
 					var pill_nm: String = _combat_belt_pill_name(side, art_id)
 					_vfx_layer.play_elixir_shimmer(side, art_id)
 					# FP-47: through the mixer (voice cap, cooldown, speed, scrub silence); "heal" if the cue is missing.
@@ -5306,6 +5641,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					emit_state_callout(side, belt_callout, Color("#6FE6A6"), false)
 			"fatigue":
 				if _pb != null and side in ["A", "B"]:
+					_vfx_layer.play_status_pulse(side, "fatigue", "fatigue", false, side)
 					var f_start: int = int(_pb.fatigue_start_ms.get(side, -1))
 					if f_start >= 0 and absf(tm - float(f_start)) < 1.0:
 						_trigger_act_ribbon("fatigue_onset", side, tm)
@@ -5337,6 +5673,42 @@ func _hit_absorbed_by_ward(r: Dictionary, target_side: String, ws_now: Dictionar
 		var vals: Array = Array(r.get("values", []))
 		if vals.size() >= 2 and float(vals[0]) - float(vals[1]) > 0.0:
 			return true
+	return false
+
+
+func _tribulation_sfx_boss_id(boss_id: String) -> String:
+	var clean_id: String = boss_id.strip_edges()
+	if clean_id == "" or _vfx_layer == null:
+		return clean_id
+	var theme: Dictionary = _vfx_layer.tribulation_boss_theme(clean_id)
+	var mapped: String = str(theme.get("sfx_boss_id", "")).strip_edges()
+	return mapped if mapped != "" else clean_id
+
+
+func _art_is_crit_at(
+	rows: Array,
+	art_idx: int,
+	tm_key: int,
+	caster_side: String,
+	art_id: String
+) -> bool:
+	var limit: int = mini(rows.size(), art_idx + 8)
+	for j in range(art_idx + 1, limit):
+		var raw_next: Variant = rows[j]
+		if not (raw_next is Dictionary):
+			continue
+		var nr: Dictionary = raw_next as Dictionary
+		if int(round(float(nr.get("t_ms", 0.0)))) != tm_key:
+			break
+		var nkind: String = str(nr.get("kind", "")).to_lower()
+		if nkind == "hit" and str(nr.get("side", "")) == caster_side and str(nr.get("art", "")) == art_id:
+			var nvals: Array = Array(nr.get("values", []))
+			if (
+				bool(nr.get("is_crit", false))
+				or bool(nr.get("crit", false))
+				or (nvals.size() >= 7 and float(nvals[6]) >= 0.5)
+			):
+				return true
 	return false
 
 
@@ -5419,6 +5791,8 @@ func _render() -> void:
 	_syncing = true
 	_scrub.value = _t
 	_syncing = false
+	if _autopsy_back_btn != null and is_instance_valid(_autopsy_back_btn):
+		_autopsy_back_btn.visible = _verdict_emitted and not ended()
 	_time.text = "%.1f / %.1f\u00a0s" % [_t / 1000.0, float(_pb.end_ms) / 1000.0]
 	_play.text = _tr("ui.fight.pause") if _playing else _tr("ui.fight.play")
 	_playback_state.text = (
@@ -5720,23 +6094,35 @@ func _render_column(side: String) -> void:
 		_set_hud_status_chips(col.status_row as Control, hud_items)
 	_render_talisman_tiles(side, col, info)
 	var is_defeated: bool = _is_side_defeated(side, st)
-	col.down.text = _tr("ui.fight.down") if is_defeated else ""
+	var is_last_stand: bool = (not is_defeated) and bool(st.get("last_act_window", false))
+	col.down.text = (
+		_tr("ui.fight.down")
+		if is_defeated
+		else (_tr_or("ui.fight.last_stand", "LAST STAND") if is_last_stand else "")
+	)
 	if col.get("defeated_seal") is Label:
 		(col.defeated_seal as Label).text = (
-			FightHudTelegraphs.tr_hud(_loc(), "ui.fight.defeated_seal", "DEFEATED") if is_defeated else ""
+			FightHudTelegraphs.tr_hud(_loc(), "ui.fight.defeated_seal", "DEFEATED")
+			if is_defeated
+			else (_tr_or("ui.fight.last_stand", "LAST STAND") if is_last_stand else "")
 		)
 	if col.has("down_pill"):
-		(col.down_pill as Control).visible = is_defeated
+		(col.down_pill as Control).visible = is_defeated or is_last_stand
 	if col.get("portrait") is Control:
 		(col.portrait as Control).modulate = Color(0.55, 0.48, 0.46, 1.0) if is_defeated else Color.WHITE
 		if col.portrait is PanelContainer:
 			var p_sb: StyleBoxFlat = (col.portrait as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
 			if p_sb != null:
-				p_sb.border_color = DEFEATED_BORDER if is_defeated else DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
+				p_sb.border_color = (
+					DEFEATED_BORDER
+					if is_defeated
+					else (Color("#E6A23C") if is_last_stand else DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25))
+				)
 	if col.get("portrait_wrap") is Control:
 		var pw: Control = col.portrait_wrap as Control
 		var was_def: bool = bool(pw.get_meta(&"defeated_active", false))
 		pw.set_meta(&"defeated_active", is_defeated)
+		pw.set_meta(&"last_stand_active", is_last_stand)
 		if is_defeated:
 			pw.set_meta(&"composed_active", false)
 		if was_def != is_defeated and col.get("ring_overlay") is Control:
@@ -5744,10 +6130,12 @@ func _render_column(side: String) -> void:
 	_render_companion_strip(side, col, info, flash_ms)
 
 
-## True when [param side] is down, has reached 0 HP, or lost the fight at the current playback timestamp.
+## True when [param side] is genuinely down, has reached 0 HP outside Last Stand, or lost at fight end.
 func _is_side_defeated(side: String, st: Dictionary) -> bool:
 	if bool(st.get("down", false)):
 		return true
+	if bool(st.get("last_act_window", false)):
+		return false
 	if _pb != null and float(_pb.max_hp.get(side, 0.0)) > 0.0 and float(st.get("hp", 1.0)) <= 0.0:
 		return true
 	if ended():
@@ -6871,7 +7259,6 @@ const _SIMPLE_LINE_TPLS := {
 	"status": "ui.fight.on_3",
 	"cleanse": "ui.fight.cleanses_stacks",
 	"cull": "ui.fight.culls",
-	"down": "ui.fight.is_down",
 	"talisman": "ui.fight.triggers",
 	"pulse": "ui.fight.pulse_2",
 }
@@ -6912,8 +7299,34 @@ func _line(r: Dictionary) -> String:
 			slots.kind = _tr("ui.fight.buff_2") if v.size() > 2 and float(v[2]) > 0.5 else _tr("ui.fight.debuff_2")
 			return _tr("ui.fight.on_2").format(slots)
 		"effect":
+			var eff_raw: String = str(r.art).strip_edges().to_lower()
+			if eff_raw == "ward_raise" or eff_raw.begins_with("ward_raise:"):
+				var w_amt: String = _amount(float(v[0]) if v.size() > 0 else 0.0)
+				var is_recharge_tick: bool = v.size() >= 5 and float(v[4]) < 0.5
+				return "%s  %s %s (%s)" % [
+					slots.t,
+					slots.who,
+					(
+						_tr_or("ui.fight.log_ward_recharged", "recharges shield ward")
+						if is_recharge_tick
+						else _tr_or("ui.fight.log_ward_raised", "raises shield ward")
+					),
+					w_amt,
+				]
 			slots.id = str(_effect_info(str(r.side), str(r.art)).name)
 			return _tr("ui.fight.fires").format(slots)
+		"down":
+			var dn_sub: String = str(r.get("art", "")).strip_edges().to_lower()
+			if dn_sub == "refused":
+				return "%s  %s %s" % [slots.t, slots.who, _tr_or("ui.fight.log_down_refused", "refuses defeat!")]
+			if dn_sub == "window":
+				return "%s  %s %s" % [slots.t, slots.who, _tr_or("ui.fight.log_down_window", "enters Last Stand!")]
+			return _tr("ui.fight.is_down").format(slots)
+		"escape":
+			var es_sub: String = str(r.get("art", "")).strip_edges().to_lower()
+			if es_sub == "failed":
+				return "%s  %s %s" % [slots.t, slots.who, _tr_or("ui.fight.log_escape_failed", "fails to escape!")]
+			return "%s  %s %s" % [slots.t, slots.who, _tr_or("ui.fight.log_escape_fled", "escapes the fight")]
 		"bank":
 			slots.id = str(_effect_info(str(r.side), str(r.art)).name)
 			slots.n = HudReadouts.stones_text(float(v[0]) if v.size() > 0 else 0.0)
@@ -7446,15 +7859,33 @@ func _build_autopsy_verdict_tab(parent: Control, parts: Dictionary, short: bool,
 			if anm_m == "" or anm_m == aid_m:
 				anm_m = str(mc.get("art_name", FightLog.humanize_id(aid_m)))
 			var t_m: int = int(mc.get("first_t_ms", 0))
-			var rsn_m: String = str(mc.get("first_reason", ""))
-			var cnt_m: int = maxi(1, int(mc.get("total_count", 1)))
-			var h_cls: Dictionary = FightHudTelegraphs.classify_hold_reason(rsn_m, _loc(), _colourblind)
-			var tag_m: String = str(h_cls.get("tag", rsn_m))
+			var dom_rsn: String = str(mc.get("dominant_reason", mc.get("first_reason", "")))
+			var dom_cnt: int = maxi(1, int(mc.get("dominant_count", mc.get("total_count", 1))))
+			var tot_cnt: int = maxi(dom_cnt, int(mc.get("total_count", dom_cnt)))
+			var by_rsn: Dictionary = Dictionary(mc.get("by_reason", {}))
+			var distinct_rsns: int = maxi(int(mc.get("reason_count", by_rsn.size())), 1)
+			var h_cls: Dictionary = FightHudTelegraphs.classify_hold_reason(dom_rsn, _loc(), _colourblind)
+			var tag_m: String = str(h_cls.get("tag", dom_rsn))
 			var col_m: Color = h_cls.get("color", FightHudTelegraphs.COL_BRASS) as Color
+			var breakdown_parts: PackedStringArray = PackedStringArray()
+			var br_keys: Array = by_rsn.keys()
+			br_keys.sort_custom(func(a, b): return int(by_rsn[a]) > int(by_rsn[b]))
+			for rk in br_keys:
+				var r_cnt: int = int(by_rsn[rk])
+				if r_cnt <= 0:
+					continue
+				var rc_cls: Dictionary = FightHudTelegraphs.classify_hold_reason(str(rk), _loc(), _colourblind)
+				breakdown_parts.append("%s ×%d" % [str(rc_cls.get("label", rk)), r_cnt])
+			var miss_summary_txt: String = _tr_or("ui.fight.autopsy_miss_jump_tip", "Jump playback directly to the first time this art was held.")
+			if not breakdown_parts.is_empty():
+				miss_summary_txt = "%s\n%s" % [
+					_tr_or("ui.fight.autopsy_hold_breakdown", "Hold reasons ({total} total): {list}", {"total": tot_cnt, "list": " · ".join(breakdown_parts)}),
+					miss_summary_txt,
+				]
 			var miss_tip := {
 				"title": anm_m,
-				"fact": "%s · %.1f s" % [str(h_cls.get("label", tag_m)), float(t_m) / 1000.0],
-				"summary": _tr_or("ui.fight.autopsy_miss_jump_tip", "Jump playback directly to the first time this art was held."),
+				"fact": "%s ×%d · %.1f s" % [str(h_cls.get("label", tag_m)), dom_cnt, float(t_m) / 1000.0],
+				"summary": miss_summary_txt,
 			}
 			var mrow_panel := _W.panel(
 				mbox,
@@ -7463,7 +7894,7 @@ func _build_autopsy_verdict_tab(parent: Control, parts: Dictionary, short: bool,
 			)
 			mrow_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			TooltipLayer.set_tip(mrow_panel, miss_tip)
-			var mrow := _W.hbox(mrow_panel, 6, "AutopsyMissHBox_" + aid_m, true)
+			var mrow := _W.hbox(mrow_panel, 5, "AutopsyMissHBox_" + aid_m, true)
 			_W.lbl(mrow, "%.1f s" % (float(t_m) / 1000.0), 11, Color("#C9B99C"), false, &"", "AutopsyMissTime_" + aid_m)
 			_W.lbl(mrow, anm_m, 11, Color("#F4E5C0"), false, &"RowLabel", "AutopsyMissArt_" + aid_m, true)
 			var pill_bg: Color = Color(col_m.r * 0.28, col_m.g * 0.28, col_m.b * 0.28, 0.96)
@@ -7473,21 +7904,38 @@ func _build_autopsy_verdict_tab(parent: Control, parts: Dictionary, short: bool,
 				"AutopsyMissReasonPill_" + aid_m
 			)
 			pill_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var pill_txt: String = tag_m + ((" ×%d" % cnt_m) if cnt_m > 1 else "")
+			var pill_txt: String = tag_m + ((" ×%d" % dom_cnt) if dom_cnt > 1 else "")
 			_W.lbl(pill_p, pill_txt, 10, col_m.lightened(0.45), false, &"RowLabel", "AutopsyMissReasonLbl_" + aid_m)
+			if distinct_rsns > 1:
+				var mix_p := _W.panel(
+					mrow,
+					_W.sb(Color("#261B12"), Color("#C9A25A", 0.78), 1, 3, 5, 1),
+					"AutopsyMissMixedBadge_" + aid_m
+				)
+				mix_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				TooltipLayer.set_tip(mix_p, miss_tip)
+				_W.lbl(
+					mix_p,
+					_tr_or("ui.fight.autopsy_mixed_reasons_badge", "+{n}", {"n": distinct_rsns - 1}),
+					10,
+					Color("#E8D2A0"),
+					false,
+					&"RowLabel",
+					"AutopsyMissMixedLbl_" + aid_m
+				)
 			var jbtn := _W.btn(
 				mrow,
 				_tr_or("ui.fight.autopsy_seek", "Seek"),
 				func(): seek_to_ms(float(t_m)),
 				"AutopsyMissJump_" + aid_m,
 				&"",
-				Vector2(48, 22),
+				Vector2(44, 22),
 				miss_tip,
 				false,
 				11
 			)
 			jbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var jsb := _W.sb(Color("#24170E"), col_m, 1, 3, 8, 1)
+			var jsb := _W.sb(Color("#24170E"), col_m, 1, 3, 7, 1)
 			_W.apply_btn_styles(
 				jbtn,
 				jsb,
@@ -7497,6 +7945,37 @@ func _build_autopsy_verdict_tab(parent: Control, parts: Dictionary, short: bool,
 				false,
 				{"all": Color("#F4E5C0")},
 				11
+			)
+			var edit_tip := {
+				"title": _tr_or("ui.fight.autopsy_edit_loadout", "Set guard / reorder"),
+				"summary": _tr_or(
+					"ui.fight.autopsy_edit_loadout_tip",
+					"Open your Combat Loadout focused on {art} to adjust its guard or firing priority.",
+					{"art": anm_m}
+				),
+			}
+			var ebtn := _W.btn(
+				mrow,
+				_tr_or("ui.fight.autopsy_edit_loadout", "Set guard / reorder"),
+				func(): loadout_edit_requested.emit(aid_m),
+				"AutopsyMissEdit_" + aid_m,
+				&"",
+				Vector2(0, 22),
+				edit_tip,
+				false,
+				10
+			)
+			ebtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var esb := _W.sb(Color("#2A1B11"), Color("#C9A25A", 0.85), 1, 3, 6, 1)
+			_W.apply_btn_styles(
+				ebtn,
+				esb,
+				_W.sb_dup(esb, Color("#3D2818"), Color("#E8C882")),
+				_W.sb_dup(esb, Color("#1A100A"), Color("#C9A25A")),
+				null,
+				false,
+				{"all": Color("#F4E5C0")},
+				10
 			)
 
 
@@ -7535,6 +8014,7 @@ func _build_autopsy_breakdown_tab(parent: Control, short: bool, inner_w: float) 
 	var dealt_col: Color = CB_SIDE_A_WOOD if _colourblind else Color("#C9A25A")
 	var inc_col: Color = CB_DEBUFF if _colourblind else Color("#C9524C")
 	var qi_col: Color = CB_WARD if _colourblind else Color("#4A8CE6")
+	var sustain_col: Color = Color("#009E73") if _colourblind else Color("#4EC88A")
 	_build_autopsy_bar_group(
 		tab,
 		"AutopsyBreakdownDealt",
@@ -7560,6 +8040,15 @@ func _build_autopsy_breakdown_tab(parent: Control, short: bool, inner_w: float) 
 		Array(bd.get("qi_spent", [])),
 		float(totals.get("qi_spent", 0.0)),
 		qi_col,
+		inner_w
+	)
+	_build_autopsy_bar_group(
+		tab,
+		"AutopsyBreakdownSustain",
+		_tr_or("ui.fight.autopsy_mitigation_sustain", "Mitigation & Sustain"),
+		Array(bd.get("mitigation_sustain", [])),
+		float(totals.get("mitigation_sustain", 0.0)),
+		sustain_col,
 		inner_w
 	)
 
@@ -7779,6 +8268,19 @@ func _line_bbcode(r: Dictionary) -> String:
 				]
 			)
 		"effect":
+			var eff_bb_raw: String = str(r.art).strip_edges().to_lower()
+			if eff_bb_raw == "ward_raise" or eff_bb_raw.begins_with("ward_raise:"):
+				var wr_amt: String = _amount(float(v[0]) if v.size() > 0 else 0.0)
+				var is_bb_recharge: bool = v.size() >= 5 and float(v[4]) < 0.5
+				return "%s %s [b][color=#245C8C](%s)[/color][/b]" % [
+					who_bb,
+					_bb_muted(
+						_tr_or("ui.fight.log_ward_recharged", "recharges shield ward")
+						if is_bb_recharge
+						else _tr_or("ui.fight.log_ward_raised", "raises shield ward")
+					),
+					_bb_esc(wr_amt),
+				]
 			var en: String = str(_effect_info(side, str(r.art)).name)
 			return "%s: %s %s" % [who_bb, _bb_name(en), _bb_muted(_tr("ui.fight.fires_2"))]
 		"bank":
@@ -7792,8 +8294,19 @@ func _line_bbcode(r: Dictionary) -> String:
 			var cu_hex: String = "8F3500" if _colourblind else "84191B"
 			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, cu_hex, _bb_esc(_tr("ui.fight.culls_2"))]
 		"down":
+			var dn_sub_bb: String = str(r.get("art", "")).strip_edges().to_lower()
+			if dn_sub_bb == "refused":
+				return "%s [b][color=#8A6010]%s[/color][/b]" % [who_bb, _bb_esc(_tr_or("ui.fight.log_down_refused", "refuses defeat!"))]
+			if dn_sub_bb == "window":
+				return "%s [b][color=#B34700]%s[/color][/b]" % [who_bb, _bb_esc(_tr_or("ui.fight.log_down_window", "enters Last Stand!"))]
 			var dn_hex: String = "8F3500" if _colourblind else "84191B"
 			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, dn_hex, _bb_esc(_tr("ui.fight.is_down_2"))]
+		"escape":
+			var es_sub_bb: String = str(r.get("art", "")).strip_edges().to_lower()
+			if es_sub_bb == "failed":
+				var ef_hex: String = "A34000" if _colourblind else "8C2318"
+				return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, ef_hex, _bb_esc(_tr_or("ui.fight.log_escape_failed", "fails to escape!"))]
+			return "%s [b][color=#245C8C]%s[/color][/b]" % [who_bb, _bb_esc(_tr_or("ui.fight.log_escape_fled", "escapes the fight"))]
 		"overload":
 			var ovc: String = (CB_OVERLOAD_PAPER if _colourblind else Color("#84191B")).to_html(false)
 			return (
@@ -8843,6 +9356,8 @@ func _row_dtype(r: Dictionary) -> String:
 	if explicit != "":
 		return explicit
 	var kind: String = str(r.get("kind", ""))
+	if kind == "fatigue":
+		return "fatigue"
 	if kind == "soul":
 		return "soul"
 	if kind == "tick":
@@ -8893,8 +9408,11 @@ func _float_color(dtype: String, is_heal: bool) -> Color:
 			"force": Color("#9AD0EC"),
 			"chaos": Color("#F27AD0"),
 			"soul": Color("#DDD0FF"),
+			"fatigue": Color("#E67A45"),
 		}
 		return cb_map.get(dt, Color("#F2E6D0"))
+	if dt == "fatigue":
+		return Color("#E07868")
 	var cols: Dictionary = _cfg.get("dtype_colors", {})
 	var raw_hex: String = str(cols.get(dt, _cfg.get("element_colors", {}).get(dt, "#E8DEC8")))
 	var c: Color = Color.from_string(raw_hex, Color("#E8DEC8"))
@@ -8931,7 +9449,7 @@ func compute_float_numbers() -> Array[Dictionary]:
 			break
 		var kind: String = str(r.get("kind", r.get("ev", "")))
 		var v: Array = Array(r.get("values", []))
-		if kind in ["hit", "tick", "soul", "reflect", "return", "defend"]:
+		if kind in ["hit", "tick", "soul", "reflect", "return", "defend", "fatigue"]:
 			var dmg: float = (
 				(float(r.get("hp", 0.0)) + float(r.get("body", 0.0)) + float(r.get("ward_sh", 0.0)))
 				if kind == "defend"
@@ -8939,7 +9457,7 @@ func compute_float_numbers() -> Array[Dictionary]:
 			)
 			var target: String = (
 				str(r.get("side", ""))
-				if kind == "defend"
+				if kind in ["defend", "fatigue"]
 				else (
 					str(r.get("other", ""))
 					if (kind in ["tick", "soul"] and str(r.get("other", "")) in ["A", "B"])
@@ -8949,7 +9467,11 @@ func compute_float_numbers() -> Array[Dictionary]:
 			if dmg < 0.5 or not (target in ["A", "B"]):
 				continue
 			var dtype: String = _row_dtype(r)
-			var is_crit_r: bool = bool(r.get("crit", false)) or bool(r.get("is_crit", false))
+			var is_crit_r: bool = (
+				bool(r.get("crit", false))
+				or bool(r.get("is_crit", false))
+				or (kind == "hit" and v.size() >= 7 and float(v[6]) >= 0.5)
+			)
 			var art_id_r: String = str(r.get("art", "")).strip_edges()
 			var rec_tier_r: int = int(_vfx_layer.recipe_for(art_id_r).get("tier", 0)) if art_id_r != "" else 0
 			var target_max_hp: float = maxf(1.0, float(_pb.max_hp.get(target, 1.0)))
@@ -9074,11 +9596,12 @@ func compute_float_numbers() -> Array[Dictionary]:
 		out.append(
 			{
 				"side": side_s,
-				"text": ("+%d" % int(round(amt_val))) if is_h else ("−" + HudReadouts.stones_text(amt_val)),
+				"text": ("+%d" % int(round(amt_val))) if is_h else ("−" + HudReadouts.stones_text(amt_val) + ("!" if is_crit_v else "")),
 				"color": base_col,
 				"dtype": dt_s,
 				"is_heal": is_h,
 				"is_heavy": is_heavy_v,
+				"is_crit": is_crit_v,
 				"scale": pop_scale,
 				"outline_size": 5 if is_heavy_v else 4,
 				"dx": scatter_dx,
@@ -10449,24 +10972,24 @@ func _build_column(side: String, info: Dictionary) -> void:
 		TooltipLayer.set_tip(
 			ws,
 			{
-				"title": _pretty(str(w.id)),
-				"fact": "%s · %s · %s" % [_tr("ui.fight.ward"), _pretty(str(w.model)), str(wi_cls.get("label", ""))],
+				"title": _pretty(str(w.get("id", ""))),
+				"fact": "%s · %s · %s" % [_tr("ui.fight.ward"), _pretty(str(w.get("model", ""))), str(wi_cls.get("label", ""))],
 				"summary": str(wi_cls.get("summary", "")),
 				"lines":
 				[
-					"%s %s" % [_tr("ui.fight.cost"), HudReadouts.stones_text(float(w.cost))],
-					"%s %s" % [_tr("ui.fight.drain"), HudReadouts.stones_text(float(w.drain))],
+					"%s %s" % [_tr("ui.fight.cost"), HudReadouts.stones_text(float(w.get("cost", 0.0)))],
+					"%s %s" % [_tr("ui.fight.drain"), HudReadouts.stones_text(float(w.get("drain", 0.0)))],
 					(
 						"%s %.1f\u00a0s · %s %.1f\u00a0s"
-						% [_tr("ui.fight.cooldown"), float(w.cooldown), _tr("ui.fight.up"), float(w.up)]
+						% [_tr("ui.fight.cooldown"), float(w.get("cooldown", 0.0)), _tr("ui.fight.up"), float(w.get("up", 0.0))]
 					),
 					(
 						"%s %s · %s %s"
 						% [
 							_tr("ui.fight.shield"),
-							HudReadouts.stones_text(float(w.shield)),
+							HudReadouts.stones_text(float(w.get("shield", 0.0))),
 							_tr("ui.fight.block"),
-							HudReadouts.stones_text(float(w.block))
+							HudReadouts.stones_text(float(w.get("block", 0.0)))
 						]
 					)
 				]
@@ -11993,10 +12516,34 @@ func _render_talisman_tiles(side: String, col: Dictionary, info: Dictionary) -> 
 	if not tslots.is_empty():
 		var run_rem: Dictionary = Dictionary(info.get("run_remaining", {}))
 		var fired_counts: Dictionary = {}
+		var seen_tal_instants: Dictionary = {}
 		for r in Array(_state.get("log", [])):
-			if str(r.get("side", "")) == side and str(r.get("kind", "")) == "talisman":
-				var aid: String = str(r.get("art", ""))
-				fired_counts[aid] = int(fired_counts.get(aid, 0)) + 1
+			if str(r.get("side", "")) != side:
+				continue
+			var r_kind: String = str(r.get("kind", "")).to_lower()
+			var raw_aid: String = str(r.get("art", "")).strip_edges()
+			var is_tal_row: bool = (
+				r_kind == "talisman"
+				or r_kind == "tal_ward"
+				or (r_kind == "art" and (raw_aid.begins_with("tal:") or raw_aid == "tal_ward"))
+			)
+			if not is_tal_row:
+				continue
+			var norm_tmpl: String = raw_aid
+			if raw_aid.begins_with("tal:"):
+				var tparts: PackedStringArray = raw_aid.split(":")
+				if tparts.size() >= 2 and tparts[1].strip_edges() != "":
+					norm_tmpl = tparts[1].strip_edges()
+			elif raw_aid == "" and r_kind == "tal_ward":
+				norm_tmpl = "kim_cuong"
+			# Avoid double-counting when FightCore logs both LK_TAL_WARD and LK_ART for the same talisman cast.
+			var inst_key: String = "%d|%s" % [int(r.get("t_ms", 0)), norm_tmpl]
+			if seen_tal_instants.has(inst_key):
+				continue
+			seen_tal_instants[inst_key] = true
+			fired_counts[norm_tmpl] = int(fired_counts.get(norm_tmpl, 0)) + 1
+			if raw_aid != "" and raw_aid != norm_tmpl:
+				fired_counts[raw_aid] = int(fired_counts.get(raw_aid, 0)) + 1
 		for raw_t in _side_talismans(info):
 			if not (raw_t is Dictionary):
 				continue
@@ -12006,7 +12553,12 @@ func _render_talisman_tiles(side: String, col: Dictionary, info: Dictionary) -> 
 			if slot == null:
 				continue
 			var base_rem: int = int(run_rem.get(tmpl, td.get("remaining", td.get("uses", td.get("qty", 1)))))
-			var live_rem: int = maxi(0, base_rem - int(fired_counts.get(tmpl, 0)))
+			var fired_n: int = int(fired_counts.get(tmpl, 0))
+			if fired_n == 0:
+				var explicit_aid: String = str(td.get("art_id", "")).strip_edges()
+				if explicit_aid != "":
+					fired_n = int(fired_counts.get(explicit_aid, 0))
+			var live_rem: int = maxi(0, base_rem - fired_n)
 			slot.corner_numeral = "×%d" % live_rem
 			slot.exhausted = live_rem <= 0
 			slot.queue_redraw()

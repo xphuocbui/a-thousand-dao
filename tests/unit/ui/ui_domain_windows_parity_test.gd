@@ -195,7 +195,7 @@ func test_sect_window_pavilion_treasury_levers_succession_enforcement_and_stipen
 		"ok": true,
 		"is_member": true,
 		"is_elder_or_head": true,
-		"dials": {"aggression": 62, "orthodoxy": 78, "expansion": 44},
+		"dials": {"aggression": 0, "orthodoxy": 1, "expansion": -1},
 		"vassals": [{"key": "sect_luc_truc", "name": "Lục Trúc Môn", "loyalty": 68, "tribute_lt": 240}],
 		"lord": {},
 		"weariness": 22.5,

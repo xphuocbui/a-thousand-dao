@@ -888,7 +888,7 @@ static func _fire_beast_tide(
 	# Apply timed regional & province hazard modifiers + defense-quest trigger tag + gentle vassal pressure (zero money delta).
 	var bt_cfg: Dictionary = _cycles_cfg(gd).get(CYCLE_BEAST_TIDE, {}) as Dictionary if _cycles_cfg(gd).get(CYCLE_BEAST_TIDE) is Dictionary else {}
 	var crisis_dur: int = maxi(1, int(bt_cfg.get("crisis_duration_seasons", 8)))
-	var loy_pen: float = maxf(0.0, float(bt_cfg.get("vassal_loyalty_penalty", 4.0)))
+	var loy_pen: float = absf(float(bt_cfg.get("vassal_loyalty_penalty", 4.0)))
 	var hazard_mult: float = float(
 		bt_cfg.get(
 			"hazard_mult",
@@ -1256,7 +1256,7 @@ static func _schedule_live_grand_auction(
 		var guard: int = 0
 		while added < 2 and guard < 8:
 			guard += 1
-			var hit: Dictionary = _MarketAuctionsPool.spawn_house_lot_item(gd, items, arng, true, house_pools)
+			var hit: Dictionary = MarketAuctions.spawn_house_lot_item_for_place(gd, items, arng, true, market, house_pools)
 			if hit.is_empty():
 				continue
 			hit["owner_id"] = auc_owner_id
@@ -1924,28 +1924,112 @@ static func resolve_player_tournament_challenge(
 		else inc_label
 	)
 
-	# Strictly nonlethal: neither fighter dies; victor earns durable host sect standing, player renown
-	# (persisted across sync_player via interaction_flags + player_milestones), and chronicle record.
+	# Strictly nonlethal: neither fighter dies; victor earns durable host sect standing, contribution,
+	# conserved treasury prize purse, commemorative champion relic, player renown/reputation, and chronicle record.
 	var renown_gained: int = 0
 	var host_standing_delta: float = 0.0
+	var host_contrib_gained: int = 0
+	var prize_lt_gained: int = 0
+	var prize_relic_id: String = ""
+	var champion_title: String = ""
+	var champion_title_key: String = ""
+	var champion_title_params: Dictionary = {}
 	if player_won:
 		renown_gained = 35
+		var wins_now: int = int(player.interaction_flags.get("tournament_wins", 0)) + 1
+		champion_title_key = "ui.evergreen.tournament_champion_title"
+		champion_title_params = {"host": host_name}
+		champion_title = "Grand Tournament Champion (%s)" % host_name
 		player.interaction_flags["tournament_renown"] = int(player.interaction_flags.get("tournament_renown", 0)) + renown_gained
+		player.interaction_flags["tournament_wins"] = wins_now
+		player.interaction_flags["tournament_champion"] = true
+		player.interaction_flags["tournament_champion_title"] = champion_title
+		player.interaction_flags["tournament_champion_title_key"] = champion_title_key
+		player.interaction_flags["tournament_champion_title_params"] = champion_title_params.duplicate(true)
+		player.interaction_flags["last_tournament_year"] = year
+		player.interaction_flags["last_tournament_host_sect_id"] = host_id
 		player.player_milestones["evergreen_tournament_champion"] = true
 		player.player_milestones["evergreen_tournament_win_%d" % cycle_idx] = true
 		var prec: Dictionary = db.get_record("people", player.id)
 		if not prec.is_empty():
+			prec["reputation"] = float(prec.get("reputation", 0.0)) + float(renown_gained)
+			prec["tournament_renown"] = int(player.interaction_flags["tournament_renown"])
+			prec["tournament_wins"] = wins_now
+			prec["tournament_champion"] = true
+			prec["tournament_champion_title"] = champion_title
+			prec["tournament_champion_title_key"] = champion_title_key
+			prec["tournament_champion_title_params"] = champion_title_params.duplicate(true)
 			var p_flags: Dictionary = Dictionary(prec.get("interaction_flags", {})).duplicate(true)
 			p_flags["tournament_renown"] = int(player.interaction_flags["tournament_renown"])
+			p_flags["tournament_wins"] = wins_now
+			p_flags["tournament_champion"] = true
+			p_flags["tournament_champion_title"] = champion_title
+			p_flags["tournament_champion_title_key"] = champion_title_key
+			p_flags["tournament_champion_title_params"] = champion_title_params.duplicate(true)
+			p_flags["last_tournament_year"] = year
+			p_flags["last_tournament_host_sect_id"] = host_id
 			prec["interaction_flags"] = p_flags
 			var p_miles: Dictionary = Dictionary(prec.get("player_milestones", {})).duplicate(true)
 			p_miles["evergreen_tournament_champion"] = true
 			p_miles["evergreen_tournament_win_%d" % cycle_idx] = true
+			db.sync_purse(str(prec.get("id", "")))
 			prec["player_milestones"] = p_miles
 			db.put("people", prec)
 		if host_id != "" and db.has_record("sects", host_id):
 			var sm := SectMembers.new(gd, db)
-			host_standing_delta = sm.change_standing(host_id, player.id, 6.0)
+			var is_host_member: bool = player.sect_id == host_id
+			host_standing_delta = sm.change_standing(host_id, player.id, 12.0 if is_host_member else 10.0)
+			host_contrib_gained = 80
+			var mrec: Dictionary = sm.record(host_id, player.id)
+			mrec["contribution"] = int(mrec.get("contribution", 0)) + host_contrib_gained
+			db.put(SectMembers.TABLE, mrec)
+			# Conserved treasury prize purse (strictly MoneyLedger-conserved, <= 5% of host treasury).
+			var hsect: Dictionary = db.get_record("sects", host_id)
+			var h_treasury: float = maxf(0.0, float(hsect.get("treasury", 0.0)))
+			var prize_caps := [40.0, 160.0, 600.0, 2400.0, 9000.0]
+			var cap_v: float = float(prize_caps[clampi(player.realm_index, 0, prize_caps.size() - 1)])
+			var want_prize: float = floorf(minf(cap_v, h_treasury * 0.05))
+			if want_prize >= 1.0:
+				prize_lt_gained = int(
+					MoneyLedger.new(db, player).transfer("sect:%s" % host_id, "player", want_prize, "tournament_prize")
+				)
+		# Commemorative Champion Relic / Medallion (zero MoneyLedger minting; value 0 trophy or realm artifact).
+		var trophy_name: String = "Champion Medallion — %s" % host_name
+		var relic: Dictionary = {}
+		if gd != null:
+			var trng := RngUtils.keyed_rng("eg_trn_relic:%s:%d:%d" % [player.id, cycle_idx, year])
+			var item_f := ItemFactory.new(gd)
+			relic = item_f.artifact(trng, clampi(player.realm_index, 0, 4), mini(2, 1 + int(player.realm_index / 2)), "", "", trophy_name)
+		else:
+			relic = {"kind": "artifact", "name": trophy_name, "tier": clampi(player.realm_index, 0, 4), "grade": 1}
+		relic["tournament_relic"] = true
+		relic["tournament_cycle_index"] = cycle_idx
+		relic["tournament_year"] = year
+		relic["tournament_host_sect_id"] = host_id
+		relic["name_key"] = "ui.evergreen.tournament_relic_name"
+		relic["name_params"] = {"host": host_name}
+		relic["provenance"] = "Awarded to %s as Champion of the %s Great Sect Tournament (Year %d)." % [player.name, host_name, year]
+		relic["provenance_key"] = "ui.evergreen.tournament_relic_provenance"
+		relic["provenance_params"] = {"actor": player.name, "host": host_name, "year": year}
+		relic["text_key"] = "ui.evergreen.tournament_relic_provenance"
+		relic["text_params"] = {"actor": player.name, "host": host_name, "year": year}
+		relic["owner_id"] = player.id
+		prize_relic_id = db.add("items", relic)
+		player.interaction_flags["last_tournament_relic_id"] = prize_relic_id
+		var prec2: Dictionary = db.get_record("people", player.id)
+		if not prec2.is_empty():
+			var pf2: Dictionary = Dictionary(prec2.get("interaction_flags", {})).duplicate(true)
+			pf2["last_tournament_relic_id"] = prize_relic_id
+			db.sync_purse(str(prec2.get("id", "")))
+			prec2["interaction_flags"] = pf2
+			db.put("people", prec2)
+		_EventStore.set_flag(
+			db,
+			"world",
+			"evergreen_tournament_champion_player",
+			-1,
+			{"player_id": player.id, "year": year, "host_sect_id": host_id, "title": champion_title}
+		)
 
 	trn["status"] = "settled"
 	trn["player_challenged"] = true
@@ -2005,12 +2089,122 @@ static func resolve_player_tournament_challenge(
 		"player_won": player_won,
 		"renown_gained": renown_gained,
 		"host_standing_delta": host_standing_delta,
+		"host_contrib_gained": host_contrib_gained,
+		"prize_lt_gained": prize_lt_gained,
+		"prize_relic_id": prize_relic_id,
+		"champion_title": champion_title,
 		"winner_id": winner_id,
 		"winner_name": winner_label,
 		"incumbent_id": inc_id,
 		"incumbent_name": inc_name,
 		"event_id": eid,
 		"tournament": trn,
+	}
+
+
+## Pure read helper for Rankings/Dialogue/GameQuery: returns durable Tournament Champion summary for [param person_id].
+static func tournament_champion_summary(db: WorldDB, person_id: String) -> Dictionary:
+	var out := {
+		"is_champion": false,
+		"renown": 0,
+		"wins": 0,
+		"title": "",
+		"last_year": 0,
+		"host_sect_id": "",
+		"relic_id": "",
+	}
+	if db == null or person_id == "":
+		return out
+	var prec: Dictionary = db.peek_record("people", person_id)
+	if prec.is_empty():
+		return out
+	var flags: Dictionary = Dictionary(prec.get("interaction_flags", {}))
+	var miles: Dictionary = Dictionary(prec.get("player_milestones", {}))
+	var renown: int = maxi(int(prec.get("tournament_renown", 0)), int(flags.get("tournament_renown", 0)))
+	var wins: int = maxi(int(prec.get("tournament_wins", 0)), int(flags.get("tournament_wins", 0)))
+	var is_champ: bool = (
+		bool(prec.get("tournament_champion", false))
+		or bool(flags.get("tournament_champion", false))
+		or bool(miles.get("evergreen_tournament_champion", false))
+		or wins > 0
+	)
+	out["is_champion"] = is_champ
+	out["renown"] = renown
+	out["wins"] = wins
+	out["title"] = str(prec.get("tournament_champion_title", flags.get("tournament_champion_title", "")))
+	out["last_year"] = int(flags.get("last_tournament_year", 0))
+	out["host_sect_id"] = str(flags.get("last_tournament_host_sect_id", ""))
+	out["relic_id"] = str(flags.get("last_tournament_relic_id", ""))
+	return out
+
+
+## Records completion of a Beast Tide / Demonic Incursion Defense Bounty in [param region_id],
+## trimming the active crisis's remaining duration by 1 season (floor `current_abs_season + 1`)
+## and updating regional/province hazard expiry and world defense flags.
+static func record_defense_bounty_completed(
+	db: WorldDB, _gd: GameData, region_id: String, current_abs_season: int
+) -> Dictionary:
+	if db == null or region_id == "" or current_abs_season < 0:
+		return {"ok": false, "reason": "missing_context"}
+	var reg: Dictionary = db.get_record("regions", region_id)
+	if reg.is_empty():
+		return {"ok": false, "reason": "unknown_region"}
+	var cp_v: Variant = reg.get("crisis_pressure", null)
+	if not (cp_v is Dictionary):
+		return {"ok": false, "reason": "no_active_crisis"}
+	var cp: Dictionary = (cp_v as Dictionary).duplicate(true)
+	var old_exp: int = int(cp.get("expires_season", -1))
+	if old_exp <= current_abs_season:
+		return {"ok": false, "reason": "crisis_expired"}
+	var new_exp: int = maxi(current_abs_season + 1, old_exp - 1)
+	cp["expires_season"] = new_exp
+	cp["defense_bounties_completed"] = int(cp.get("defense_bounties_completed", 0)) + 1
+	reg["crisis_pressure"] = cp
+	db.put("regions", reg)
+	if WorldDB.TABLES.has("provinces"):
+		for raw_prov in db.all("provinces"):
+			if raw_prov is Dictionary and str((raw_prov as Dictionary).get("region_id", "")) == region_id:
+				var prov: Dictionary = raw_prov as Dictionary
+				var h_v: Variant = prov.get("beast_tide_hazard", null)
+				if h_v is Dictionary:
+					var h: Dictionary = (h_v as Dictionary).duplicate(true)
+					h["expires_season"] = new_exp
+					prov["beast_tide_hazard"] = h
+					db.put("provinces", prov)
+	var def_flag_key: String = "evergreen_defense_quest_region_%s" % region_id
+	var cur_flag: Variant = _EventStore.get_flag(db, "world", def_flag_key, current_abs_season, null)
+	if cur_flag is Dictionary:
+		var fd: Dictionary = (cur_flag as Dictionary).duplicate(true)
+		fd["defense_bounties_completed"] = int(cp["defense_bounties_completed"])
+		_EventStore.set_flag(db, "world", def_flag_key, new_exp, fd)
+	var bt_mode: String = str(cp.get("kind", "beast_tide"))
+	_EventStore.set_flag(db, "world", "evergreen_beast_tide_region_%s" % region_id, new_exp, bt_mode)
+	var st: Dictionary = _load_state(db)
+	var cmap: Dictionary = Dictionary(st.get("cycles", {}))
+	var cycles_arr: Array = Array(st.get("active_cycles", []))
+	var changed_cycle: bool = false
+	for i in cycles_arr.size():
+		if not (cycles_arr[i] is Dictionary):
+			continue
+		var entry: Dictionary = (cycles_arr[i] as Dictionary).duplicate(true)
+		if (
+			str(entry.get("cycle_id", "")) == CYCLE_BEAST_TIDE
+			and str(entry.get("region_id", "")) == region_id
+			and int(entry.get("expires_season", -1)) > current_abs_season
+		):
+			entry["expires_season"] = new_exp
+			entry["defense_bounties_completed"] = int(cp["defense_bounties_completed"])
+			cycles_arr[i] = entry
+			changed_cycle = true
+	if changed_cycle:
+		st["active_cycles"] = cycles_arr
+		_persist_state(db, st, cmap)
+	return {
+		"ok": true,
+		"region_id": region_id,
+		"old_expires_season": old_exp,
+		"new_expires_season": new_exp,
+		"defense_bounties_completed": int(cp["defense_bounties_completed"]),
 	}
 
 

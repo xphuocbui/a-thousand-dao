@@ -353,7 +353,7 @@
     },
     "Carefree Immortal": {
       "name": "Tiêu Dao Tiên",
-      "summary": "Tiêu Dao Tự Tại giúp tâm ma tiêu tán 1 điểm mỗi ngày khi du hành. Đánh đổi: Tốc độ tu luyện bế quan chậm đi 30%."
+      "summary": "Tăng +8% né tránh và +20% kháng trạng thái; mỗi lần né đòn hồi 7% linh lực, 5% khí huyết và thanh trừ 1 bất lợi (hồi 4 giây). Đánh đổi: Tốc độ bế quan chậm hơn."
     },
     "Carried Array": {
       "name": "Trận Pháp Nối Tiếp",
@@ -749,11 +749,11 @@
     },
     "Every Pill Is Perfect": {
       "name": "Đan Vô Phế",
-      "summary": "Luyện đan không bao giờ thất bại. Đánh đổi: Số lượng đan thu được mỗi lò luôn là 1."
+      "summary": "Viên đan chiến đấu đầu tiên phát huy gấp đôi công hiệu, hiệu lực hồi phục +15%, và mỗi 12 giây khi khí huyết <= 70% hồi 8% khí huyết và 8% linh lực. Đánh đổi: Linh lực tiêu hao của pháp thuật tăng 10%."
     },
     "Everything Carried Is Self-Made": {
       "name": "Vạn Vật Tự Chế",
-      "summary": "Mọi vật phẩm do chính tay ngươi luyện chế nhận +30% uy lực pháp bảo (cộng dồn với Tự Tay Rèn lên +50%). Đánh đổi: Vật phẩm không do ngươi chế tác chịu -20% uy lực pháp bảo."
+      "summary": "25% uy lực pháp bảo cộng thêm vào công kích, và mỗi binh khí trang bị tăng +6 lực tầng L3 và +4% xuyên giáp (tối đa 5 món). Đánh đổi: Pháp thuật tiêu hao thêm 10% linh lực."
     },
     "Everything at Once": {
       "name": "Nhất Cử Lưỡng Đắc",
@@ -1089,7 +1089,7 @@
     },
     "Hands Stained with Ink": {
       "name": "Mực Nhuộm Tay",
-      "summary": "Mỗi lần vẽ phù cho thêm +2 bản phụ và chắc chắn nhận nâng bậc phẩm chất từ Tay Mực Thầy. Đánh đổi: Mỗi lần vẽ phù tiêu hao gấp đôi chu sa."
+      "summary": "Phù lục xuất chiêu tức thì, phù thuật gây thêm 18% sát thương cuối và ấn quyết gây thêm 12% sát thương cuối. Đánh đổi: Pháp thuật tiêu hao thêm 12% linh lực."
     },
     "Harvest the Ash": {
       "name": "Thu Hoạch Tro Tàn",
@@ -1161,7 +1161,7 @@
     },
     "Heaven's Craftsmanship": {
       "name": "Thiên Công Khai Vật",
-      "summary": "Mỗi lần chế tác thành công tự động tăng +1 bậc phẩm chất. Đánh đổi: Thời gian chế tác kéo dài gấp đôi."
+      "summary": "Luyện chế pháp bảo tự động nâng thêm +1 phẩm cấp (tối đa Cực phẩm); trong chiến đấu tăng +12 lực tầng L3 và +12% hiệu lực hộ trận. Đánh đổi: Tốc độ xuất chiêu -10%."
     },
     "Heaven's Eye": {
       "name": "Thiên Nhãn",
@@ -1489,7 +1489,7 @@
     },
     "Living Arsenal": {
       "name": "Vũ Khố Sống",
-      "summary": "+1 pháp bảo trang bị vượt quá giới hạn ô pháp bảo thông thường. Đóng: Pháp bảo của bạn đòi hỏi thêm 30% thần thức."
+      "summary": "+1 ô pháp bảo trang bị; mỗi binh khí đang trang bị tăng 6% sát thương cuối và 4% tốc độ xuất chiêu (tối đa 6 món). Đánh đổi: Thần thức giảm 15%."
     },
     "Living Forge": {
       "name": "Lò Rèn Sống",
@@ -2121,7 +2121,7 @@
     },
     "Rewrite Fate": {
       "name": "Viết Lại Số Mệnh",
-      "summary": "Đổi Mệnh có thể gieo lại đột phá thất bại hai lần mỗi cảnh giới. Đóng: Mỗi lần thử đột phá, thành công hay không, đều cộng thêm 10 tâm ma."
+      "summary": "Mỗi trận một lần nghịch thiên thoát tử với 25% khí huyết, hồi 25% linh lực và tăng 25% sát thương cuối trong 8 giây. Đánh đổi: Hiệu lực trị liệu nhận vào -15%."
     },
     "Ride Out the Storm": {
       "name": "Vượt Qua Bão Tố",
@@ -3441,7 +3441,7 @@
     },
     "Wanderer of Heaven and Earth": {
       "name": "Du Thiên Địa",
-      "summary": "Kỳ Ngộ Trên Đường đảm bảo gặp một kỳ ngộ ở mỗi vùng đất mới thứ 2. Đánh đổi: Không thể sở hữu động phủ hay linh điền."
+      "summary": "Mở trận tăng +20 tiên cơ xuất chiêu, +12% né tránh và +25% tỉ lệ độn đào. Đánh đổi: Chỉ số đỡ đòn -15."
     },
     "Wandering Feet": {
       "name": "Chân Lang Thang",
@@ -3837,7 +3837,7 @@
     },
     "Ask and Be Answered": {
       "name": "Hữu Vấn Tất Đáp",
-      "summary": "Vấn Tâm kích hoạt mỗi tháng một lần thay vì mỗi mùa. Đánh đổi: Thời gian bế quan mỗi mùa giảm 20%."
+      "summary": "Tăng +25% kháng trạng thái và +25 kháng thần hồn; khi trúng đòn hồi 6% linh lực và thanh trừ 1 bất lợi (hồi 6 giây). Đánh đổi: Tốc độ bế quan giảm nhẹ."
     },
     "Asura": {
       "name": "A Tu La",
@@ -4029,7 +4029,7 @@
     },
     "Bloodline Sovereign": {
       "name": "Huyết Mạch Chí Tôn",
-      "summary": "Độ Thuần Huyết cũng cộng tỉ lệ 1:1 vào độ thuần tầng của nguyên tố cao nhất (tối đa +60). Đánh đổi: Tâm ma nhận vào tăng +25%."
+      "summary": "Tăng 4% hút khí huyết và +20% thời gian duy trì tầng nguyên tố; khi khí huyết >= 50% đánh trúng sẽ tăng 18% sát thương cuối trong 3 giây (hồi 5 giây). Đánh đổi: Hiệu lực trị liệu nhận vào -15%."
     },
     "Bloom at Night": {
       "name": "Dạ Hoa Khai",
@@ -4493,7 +4493,7 @@
     },
     "Cultivated among Mortals": {
       "name": "Đại Ẩn Ẩn Ư Thị",
-      "summary": "Sống tại trấn phàm nhân được tính như bế quan tu luyện ở mức 80% hiệu suất. Đánh đổi: Không thể cư trú tại tông môn hay động phủ."
+      "summary": "Khi giữ tâm cảnh Trầm Tĩnh, hồi thêm 0.8% linh lực mỗi nhịp và giảm 12% linh lực tiêu hao pháp thuật. Đánh đổi: Hiệu lực hộ trận -15%."
     },
     "Curse on the Killer": {
       "name": "Nguyền Kẻ Sát Nhân",
@@ -4933,7 +4933,7 @@
     },
     "Every Bond a Root": {
       "name": "Mỗi Duyên Một Rễ",
-      "summary": "Duyên Trần không còn giới hạn số mối duyên phàm nhân được tính. Đánh đổi: Mất một mối duyên gây gấp đôi tâm ma."
+      "summary": "Mỗi 8 giây nhân duyên thanh trừ 1 trạng thái bất lợi và hồi 5% khí huyết. Đánh đổi: Kháng thần hồn -15."
     },
     "Every Calamity Makes You Stronger": {
       "name": "Mỗi Kiếp Một Mạnh",
@@ -5541,7 +5541,7 @@
     },
     "Heaven's Gambler": {
       "name": "Đánh Cược Với Trời",
-      "summary": "Được Ăn Cả Ngã Về Không thưởng 5 điểm kỹ năng tự do khi đột phá thành công. Đánh đổi: Đánh cược thất bại mất 10% số Ấn Kiếp."
+      "summary": "Khi bạo kích hồi 8% linh lực và tăng 22% sát thương cuối trong 3 giây (hồi 4 giây). Đánh đổi: Khi trúng đòn chịu thêm 8% sát thương trong 3 giây (hồi 8 giây)."
     },
     "Heaven's Mirror": {
       "name": "Thiên Kính",
@@ -5557,7 +5557,7 @@
     },
     "Heaven's Secret": {
       "name": "Thiên Cơ",
-      "summary": "Xem Quẻ có thể thi triển mỗi tháng một lần thay vì mỗi quý. Đánh đổi: Mỗi lần xem quẻ gây thêm 3 tâm ma."
+      "summary": "Mở trận tăng +25 tiên cơ xuất chiêu, +15 chính xác và +8% né tránh. Đánh đổi: Kháng thần hồn -15."
     },
     "Heaven-Bound Contract": {
       "name": "Thiên Ước",
@@ -5981,7 +5981,7 @@
     },
     "Lineage Blessing": {
       "name": "Phúc Ấm Tổ Tông",
-      "summary": "Tổ Ấm có thể cầu khẩn hàng tháng và ban +8%. Đánh đổi: Không thể đổi tông môn, và rời tông môn sẽ mất phúc vĩnh viễn."
+      "summary": "Mỗi 10 giây tổ tiên gia hộ hồi 6% khí huyết và tạo 6% hộ thể chân khí. Đánh đổi: Tỉ lệ độn đào -25%."
     },
     "Lineage of Arts": {
       "name": "Đạo Mạch Tương Thừa",
@@ -7909,7 +7909,7 @@
     },
     "The Avatar Walks": {
       "name": "Hóa Thân Hành Thế",
-      "summary": "Hóa Thân của ngươi nắm giữ một Đạo thứ năm riêng biệt. Đánh đổi: Đạo của Hóa Thân chỉ tính 50% cho các dòng chỉ số."
+      "summary": "Hóa thân nắm giữ một Đạo thứ năm riêng biệt và mỗi 10 giây cộng hưởng hồi 5% linh lực. Đánh đổi: Đạo của hóa thân chỉ tính 50% chỉ số."
     },
     "The Burning Gourd": {
       "name": "Hỏa Hồ Lô",
@@ -7949,7 +7949,7 @@
     },
     "The Faith Never Fades": {
       "name": "Tín Bất Diệt",
-      "summary": "Hương Hỏa không bao giờ suy giảm và miếu sản sinh thêm 50%. Đánh đổi: Ngươi không thể rời khỏi các vùng có miếu của mình quá một năm mỗi lần."
+      "summary": "Hiệu lực hộ trận +20% và hộ thể chân khí không hao mòn trong trận chiến. Đánh đổi: Tỉ lệ độn đào -20%."
     },
     "The Far-Shore Flower Blooms": {
       "name": "Bỉ Ngạn Hoa Khai",
@@ -8141,7 +8141,7 @@
     },
     "The Student Surpasses You": {
       "name": "Thanh Xuất Vu Lam",
-      "summary": "Số đệ tử tối đa tăng lên 6, và mỗi đệ tử ban +3% ngộ tính. Đánh đổi: Tiến độ bế quan giảm 20%."
+      "summary": "Linh thú và đồng bạn tăng +25% uy lực và +15% tốc độ, bản thân nhận +10 lực tầng L2. Đánh đổi: Pháp thuật tiêu hao thêm 8% linh lực."
     },
     "The Sun Within": {
       "name": "Nội Nhật",
@@ -8721,7 +8721,7 @@
     },
     "Wondrous Hand": {
       "name": "Thần Thủ",
-      "summary": "Tầm Bảo Thủ cho thêm 2 lượt rơi vật phẩm. Đánh đổi: Mọi vụ trộm ngoài thế giới đều có xác suất bị phát hiện."
+      "summary": "Tăng +10% né tránh và +8% tốc độ xuất chiêu; khi đánh trúng đoạt 5% linh lực đối thủ cho bản thân (hồi 5 giây). Đánh đổi: Hiệu lực hộ trận -15%."
     },
     "Words Bind Heaven": {
       "name": "Ngôn Xuất Pháp Tùy",

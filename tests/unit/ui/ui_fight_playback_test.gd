@@ -465,8 +465,14 @@ func test_w2_05_and_w2_08_fight_screen_combat_belt_prep_enter_and_speed_persiste
 	assert_true(saw_belt_callout, "combat_belt effect triggers floating elixir callout containing '%s'" % ename)
 
 	# EventResolver localized belt pill outcome: zero mixed EN/VI "đan độc" and zero double "++" in EN locale,
-	# plus VI locale and dan_doc == 0.0 coverage (TW-06)
+	# plus VI locale and dan_doc == 0.0 coverage (TW-06). Sync &"game_ui" domain override alongside
+	# TranslationServer so bucket-order state left by earlier MapScreen tests cannot leak across suites.
+	var ui_dom: TranslationDomain = TranslationServer.get_or_add_domain(&"game_ui")
+	var prev_dom_ov: String = ui_dom.get_locale_override() if ui_dom != null else ""
+	var prev_ts_loc: String = TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
+	if ui_dom != null:
+		ui_dom.set_locale_override("en")
 	var en_outcome: String = EventResolver.format_belt_pill_outcome("Hồi Xuân Đan", 3.5)
 	assert_false(en_outcome.contains("đan độc"), "EN belt pill outcome does not leak Vietnamese 'đan độc': %s" % en_outcome)
 	assert_false(en_outcome.contains("++"), "EN belt pill outcome does not double '+' sign: %s" % en_outcome)
@@ -479,6 +485,8 @@ func test_w2_05_and_w2_08_fight_screen_combat_belt_prep_enter_and_speed_persiste
 	)
 
 	TranslationServer.set_locale("vi")
+	if ui_dom != null:
+		ui_dom.set_locale_override("vi")
 	var vi_outcome: String = EventResolver.format_belt_pill_outcome("Hồi Xuân Đan", 3.5)
 	assert_true(
 		vi_outcome.contains("Hồi Xuân Đan") and vi_outcome.contains("+3.5") and vi_outcome.contains("đan độc"),
@@ -497,7 +505,9 @@ func test_w2_05_and_w2_08_fight_screen_combat_belt_prep_enter_and_speed_persiste
 		vi_zero.contains("+") or vi_zero.contains("đan độc") or vi_zero.contains("toxicity"),
 		"VI zero-toxicity belt pill outcome omits toxicity clause: %s" % vi_zero
 	)
-	TranslationServer.set_locale("en")
+	TranslationServer.set_locale(prev_ts_loc if prev_ts_loc != "" else "en")
+	if ui_dom != null:
+		ui_dom.set_locale_override(prev_dom_ov)
 
 
 func test_w2_06_w2_08_w2_15_w2_17_map_screen_ambience_enter_ironman_f9_and_space_stepper() -> void:

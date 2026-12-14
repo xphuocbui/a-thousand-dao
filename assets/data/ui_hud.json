@@ -392,6 +392,14 @@
     "float_rise_px": 34,
     "hp_lag_hold_ms": 150,
     "hp_lag_drain_ms": 600,
+    "auto_pace": {
+      "_doc": "Auto-Pace dynamic playback speed curve (fight_playback.gd / fight_screen.gd): cruises at max(quiet_speed, manual_speed) during quiet stretches and eases to action_speed on Tier 3-4 arts, crits, ward breaks, death refusal, and act transitions.",
+      "quiet_speed": 2.5,
+      "action_speed": 1.0,
+      "lead_ms": 350.0,
+      "trail_ms": 650.0,
+      "ramp_ms": 400.0
+    },
     "slot_px": 48,
     "ward_px": 40,
     "chip_px": 32,

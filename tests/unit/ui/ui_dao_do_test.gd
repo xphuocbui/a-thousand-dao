@@ -104,7 +104,7 @@ func test_apply_arms_a_confirm_and_emits_the_plan_in_order() -> void:
 	s._apply.pressed.emit()
 	assert_eq(got, [], "armed first")
 	(s.find_child("ConfirmApply", true, false) as Button).pressed.emit()
-	assert_eq(got, [["tree_apply", [[10, 11]]]])
+	assert_eq(got, [["allocate_dao_do_plan", [[10, 11], {}]]])
 
 
 func test_leaving_with_a_plan_asks_first() -> void:

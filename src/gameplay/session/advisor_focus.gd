@@ -82,6 +82,58 @@ const ONBOARDING_HINTS := [
 	},
 ]
 
+## Extended 6 Wave A-C contextual onboarding hints (Gameplay Polish R2 `T2-07`, `P2-3`).
+const WAVE_AC_ONBOARDING_HINTS := [
+	{
+		"id": "hint_war_room_scouting_guards",
+		"title_key": "hint.war_room_scouting_guards.title",
+		"body_key": "hint.war_room_scouting_guards.body",
+		"text": "Use War Room scouting to inspect your foe's arts and configure Art Guards so finishers and heals fire only when needed.",
+		"wiki_target": "wiki:combat_formations",
+		"context": "war_room_open"
+	},
+	{
+		"id": "hint_post_fight_autopsy",
+		"title_key": "hint.post_fight_autopsy.title",
+		"body_key": "hint.post_fight_autopsy.body",
+		"text": "After any fight, open the Post-Fight Autopsy tab to inspect Qi dry-out timing, ward drain, fatigue, and missed arts.",
+		"wiki_target": "wiki:combat_stances_wards",
+		"context": "post_fight_autopsy"
+	},
+	{
+		"id": "hint_strategic_map_lenses",
+		"title_key": "hint.strategic_map_lenses.title",
+		"body_key": "hint.strategic_map_lenses.body",
+		"text": "Toggle Strategic Map Lenses to view sect diplomacy and active wars, regional Qi density vs danger, and trade links at a glance.",
+		"wiki_target": "wiki:seasons",
+		"context": "map_lenses"
+	},
+	{
+		"id": "hint_seclusion_wake_toggles",
+		"title_key": "hint.seclusion_wake_toggles.title",
+		"body_key": "hint.seclusion_wake_toggles.body",
+		"text": "Configure Seclusion Wake Toggles before long retreats so multi-season seclusion pauses automatically on auctions, heart demons, or low stones.",
+		"wiki_target": "wiki:closed_door_stepper",
+		"context": "seclusion_setup"
+	},
+	{
+		"id": "hint_partial_season_time",
+		"title_key": "hint.partial_season_time.title",
+		"body_key": "hint.partial_season_time.body",
+		"text": "Timed free actions spend part of the current season and scale your Season Focus yield proportionally—check remaining season time before ending your turn.",
+		"wiki_target": "wiki:seasons",
+		"context": "partial_season_used"
+	},
+	{
+		"id": "hint_abode_herb_fit",
+		"title_key": "hint.abode_herb_fit.title",
+		"body_key": "hint.abode_herb_fit.body",
+		"text": "Check soil element fit when planting in your Cave Abode: matching each herb's element to your land Qi dramatically speeds maturation for breakthrough brews.",
+		"wiki_target": "wiki:herbs_alchemy",
+		"context": "abode_herb_fit"
+	},
+]
+
 # --- Focus Previews & 5-Tier Risk Bands (Rule 7, Formula F4, AC-GL-22, AC-GL-23) -------
 
 
@@ -524,32 +576,37 @@ static func focus_preview_impl(
 				can_ok = false
 				reason_key = "focus.reason.no_bare_attempts"
 			# Formula F4 Breakthrough lethality: failure adds tam_ma FIRST; lethal iff tam_ma_after_fail >= 90.0.
-			var btr: Dictionary = gd.breakthrough_rules()
-			var safe_m: float = (
-				maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5)))
-				if sh.has_flag("safe_failure")
-				else 1.0
-			)
-			var tm_after_fail: float = minf(
-				float(gd.attributes().derived.get("tam_ma_max", 100.0)),
-				(
-					c.tam_ma
-					+ (
-						float(btr.failure_tam_ma_gain)
-						* safe_m
-						* CharacterRules.resist_factor(gd, sh.total("tam_ma_resist_pct"))
+			var tm_after_fail: float = 0.0
+			if bt_odds.has("projected_fail_tam_ma"):
+				tm_after_fail = float(bt_odds.get("projected_fail_tam_ma", c.tam_ma))
+				p_death = float(bt_odds.get("lethal_chance", 0.0))
+			else:
+				var btr: Dictionary = gd.breakthrough_rules()
+				var safe_m: float = (
+					maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5)))
+					if sh.has_flag("safe_failure")
+					else 1.0
+				)
+				tm_after_fail = minf(
+					float(gd.attributes().derived.get("tam_ma_max", 100.0)),
+					(
+						c.tam_ma
+						+ (
+							float(btr.failure_tam_ma_gain)
+							* safe_m
+							* CharacterRules.resist_factor(gd, sh.total("tam_ma_resist_pct"))
+						)
 					)
 				)
-			)
-			if tm_after_fail >= float(btr.backlash_death_tam_ma_threshold) - 1e-9:
-				var bl_base: float = clampf(
-					tm_after_fail - sh.effective("dao_tam", c) / float(btr.tam_ma_backlash_divisor), 0.0, 100.0
-				)
-				p_death = (
-					(1.0 - p_bt)
-					* clampf(bl_base * maxf(0.0, 1.0 + sh.total("qi_deviation_pct") / 100.0), 0.0, 100.0)
-					/ 100.0
-				)
+				if tm_after_fail >= float(btr.backlash_death_tam_ma_threshold) - 1e-9:
+					var bl_base: float = clampf(
+						tm_after_fail - sh.effective("dao_tam", c) / float(btr.tam_ma_backlash_divisor), 0.0, 100.0
+					)
+					p_death = (
+						(1.0 - p_bt)
+						* clampf(bl_base * maxf(0.0, 1.0 + sh.total("qi_deviation_pct") / 100.0), 0.0, 100.0)
+						/ 100.0
+					)
 			if TribulationRules.should_trigger(gd, c.realm_index, s.tribulation_enabled) and p_bt > 0.0:
 				p_death = maxf(p_death, p_bt * 0.10)
 			danger_eff = 0
@@ -754,13 +811,23 @@ static func _known_route_seasons(
 # --- Q3b Contextual Onboarding Hints (Rule 10, Formula F7, AC-GL-24) -------------------
 
 
-## Returns deep-copied metadata for all 8 canonical Q3b contextual onboarding hints.
-static func onboarding_hint_defs() -> Array:
-	return ONBOARDING_HINTS.duplicate(true)
+## Returns deep-copied metadata for the 8 canonical Q3b contextual onboarding hints, or all 14 hints
+## (including the 6 Wave A-C polish hints) when [param include_extended] is true.
+static func onboarding_hint_defs(include_extended: bool = false) -> Array:
+	if not include_extended:
+		return ONBOARDING_HINTS.duplicate(true)
+	var out: Array = ONBOARDING_HINTS.duplicate(true)
+	out.append_array(WAVE_AC_ONBOARDING_HINTS.duplicate(true))
+	return out
+
+
+## Returns deep-copied metadata for all 14 contextual onboarding hints (8 canonical Q3b + 6 Wave A-C).
+static func all_onboarding_hint_defs() -> Array:
+	return onboarding_hint_defs(true)
 
 
 ## Evaluates whether the first-use trigger for contextual hint [param hint_id] is active right now
-## (guidance-layer.md Rule 10, AC-GL-24). Pure read-only (0 DB writes, 0 RNG draws, 0 UI imports).
+## (guidance-layer.md Rule 10, AC-GL-24; plus 6 Wave A-C polish hints). Pure read-only (0 DB writes, 0 RNG draws, 0 UI imports).
 static func onboarding_trigger_active(
 	s: Object, hint_id: String, ui_context: Dictionary = {}, deps: Dictionary = {}
 ) -> bool:
@@ -798,6 +865,45 @@ static func onboarding_trigger_active(
 			)
 		"hint_first_abode":
 			return open_screen == "abode" or bool(ui_context.get("abode_open", false))
+		"hint_war_room_scouting_guards":
+			return (
+				open_screen in ["fight_prep", "war_room"]
+				or bool(ui_context.get("war_room_open", false))
+				or bool(ui_context.get("fight_prep_open", false))
+			)
+		"hint_post_fight_autopsy":
+			return (
+				open_screen in ["fight_result", "fight_autopsy", "fight"]
+				or bool(ui_context.get("autopsy_open", false))
+				or bool(ui_context.get("post_fight_open", false))
+				or bool(ui_context.get("has_recent_fight", false))
+			)
+		"hint_strategic_map_lenses":
+			return (
+				open_screen == "map_lenses"
+				or bool(ui_context.get("map_lenses_available", false))
+				or bool(ui_context.get("map_lens_bar_visible", false))
+				or (bool(ui_context.get("on_map_screen", false)) and str(ui_context.get("map_lens", "")) != "")
+			)
+		"hint_seclusion_wake_toggles":
+			return (
+				open_screen in ["closed_door", "seclusion", "retreat_setup"]
+				or bool(ui_context.get("seclusion_panel_open", false))
+				or bool(ui_context.get("seclusion_setup_open", false))
+				or bool(ui_context.get("retreat_wake_visible", false))
+			)
+		"hint_partial_season_time":
+			return (
+				(s != null and float(s.season_time_used) > 1e-6 and float(s.season_time_used) < 1.0)
+				or bool(ui_context.get("partial_season_used", false))
+			)
+		"hint_abode_herb_fit":
+			return (
+				open_screen in ["field", "abode_field", "spirit_field"]
+				or bool(ui_context.get("abode_herb_fit_low", false))
+				or bool(ui_context.get("herb_fit_visible", false))
+				or bool(ui_context.get("abode_planting_open", false))
+			)
 	return false
 
 
@@ -807,6 +913,9 @@ static func active_onboarding_hints(s: Object, ui_context: Dictionary = {}, deps
 	for h in ONBOARDING_HINTS:
 		if onboarding_trigger_active(s, str(h.id), ui_context, deps):
 			out.append((h as Dictionary).duplicate(true))
+	for h2 in WAVE_AC_ONBOARDING_HINTS:
+		if onboarding_trigger_active(s, str(h2.id), ui_context, deps):
+			out.append((h2 as Dictionary).duplicate(true))
 	return out
 
 

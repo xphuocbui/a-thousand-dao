@@ -505,6 +505,8 @@
     "war_odds": 1.15,
     "war_odds_step": 0.1,
     "war_odds_min": 0.9,
+    "war_exhaustion_mult": 0.12,
+    "cold_peace_attitude_drift": 8.0,
     "bold_abs_sum": 3,
     "bold_extra_step": 1,
     "fortune": [
@@ -590,7 +592,12 @@
         "ngoai_mon": 1.0,
         "noi_mon": 1.0,
         "truong_lao": 1.25,
-        "tong_chu": 1.5
+        "tong_chu": 1.0
+      },
+      "sovereign_steering": {
+        "treasury_copay_share": 0.5,
+        "treasury_solvency_floor": 0.25,
+        "treasury_copay_cooldown_seasons": 4
       },
       "truce": {
         "cooldown_seasons": 4,
@@ -659,5 +666,13 @@
     "splinter_loyalty_threshold": 15.0,
     "splinter_crisis_seasons": 1,
     "splinter_prolonged_seasons": 6
+  },
+  "disciple_errand": {
+    "_doc": "Data-driven defaults for su_do disciple errands (Ties.dispatch_disciple_errand).",
+    "errand_cooldown_seasons": 2,
+    "errand_herb_chance": 0.6,
+    "errand_herb_age_min": 10,
+    "errand_herb_age_max": 40,
+    "errand_tu_vi_budget_mult": 0.25
   }
 }

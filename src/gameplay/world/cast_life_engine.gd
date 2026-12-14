@@ -1686,7 +1686,8 @@ static func _execute_scenario_outcome(
 				var single_t: String = _str(trd, "trait")
 				if single_t != "":
 					t_list = [single_t]
-			if not t_list.is_empty() and _apply_grant_traits(db, gd, prec, t_list, abs_season):
+			var is_permanent: bool = bool(trd.get("permanent", false)) or bool(outcome.get("permanent", false))
+			if not t_list.is_empty() and _apply_grant_traits(db, gd, prec, t_list, abs_season, is_permanent):
 				db.put("people", prec)
 				db.mark_s2_dirty(pid)
 				db.mark_hook_dirty(pid)
@@ -1985,7 +1986,7 @@ static func _apply_tie_mutation(
 
 
 static func _apply_grant_traits(
-	db: WorldDB, gd: GameData, prec: Dictionary, traits_arr: Array, abs_season: int
+	db: WorldDB, gd: GameData, prec: Dictionary, traits_arr: Array, abs_season: int, permanent: bool = false
 ) -> bool:
 	var cat: Dictionary = NpcTraits.catalogue(gd)
 	var changed: bool = false
@@ -1998,13 +1999,19 @@ static func _apply_grant_traits(
 			continue
 		var kind: String = str(cat.kind.get(tid, ""))
 		if kind == "gained":
-			var already: bool = false
-			for ge in _arr(_dict(prec, "npc_traits"), "gained"):
-				if ge is Dictionary and str((ge as Dictionary).get("id", "")) == tid:
-					already = true
-					break
-			if not already and NpcTraits.grant(gd, prec, tid, abs_season, "", db) != "refused":
-				changed = true
+			if permanent:
+				var already: bool = false
+				for ge in _arr(_dict(prec, "npc_traits"), "gained"):
+					if ge is Dictionary and str((ge as Dictionary).get("id", "")) == tid:
+						already = true
+						break
+				if not already:
+					NpcTraits.grant_authored(gd, prec, [tid], abs_season)
+					changed = true
+			else:
+				var gr_res: String = NpcTraits.grant(gd, prec, tid, abs_season, "", db)
+				if gr_res != "refused":
+					changed = true
 		elif (
 			kind in ["path", "lifestyle", "health", "coping"]
 			and NpcTraits.grant_v2(gd, prec, tid, abs_season, db) != "refused"

@@ -158,6 +158,48 @@
     },
     "sao_do": {
       "name": "Ferry Pole"
+    },
+    "affix.cuong_cong": {
+      "word": "Furious"
+    },
+    "affix.chi_mang": {
+      "word": "Keen"
+    },
+    "affix.pha_sat": {
+      "word": "Rending"
+    },
+    "affix.tat_phat": {
+      "word": "Swift"
+    },
+    "affix.xuyen_giap": {
+      "word": "Piercing"
+    },
+    "affix.pha_khang": {
+      "word": "Shattering"
+    },
+    "affix.hoi_linh": {
+      "word": "Flowing"
+    },
+    "affix.hoi_huyet": {
+      "word": "Mending"
+    },
+    "affix.ho_the": {
+      "word": "Aegis"
+    },
+    "affix.kim_than": {
+      "word": "Iron-Body"
+    },
+    "affix.tich_the": {
+      "word": "Potent"
+    },
+    "affix.truong_ton": {
+      "word": "Lingering"
+    },
+    "affix.ngu_thu": {
+      "word": "Beast-Tamer"
+    },
+    "affix.an_hon": {
+      "word": "Soul-Ward"
     }
   }
 }

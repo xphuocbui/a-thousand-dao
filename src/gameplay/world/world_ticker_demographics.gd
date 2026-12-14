@@ -230,7 +230,7 @@ func npc_death(
 		release_npc_beasts(p)
 		BuildGenerator.clear_natal_bond(p)
 	_db.put("people", p)
-	_bereave(p, year, season)
+	_bereave(p, year, season, cause_key, killer)
 	InteractionService.on_npc_death(_db, pid_s, year, season)
 	news.append(log_event(year, season, text_id, texts, args))
 	TieTick.enqueue(
@@ -265,19 +265,26 @@ static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) 
 	return Families.apply_widow_transition(gd, db, dead)
 
 
-func _bereave(dead: Dictionary, year: int, season: int) -> void:
+func _bereave(dead: Dictionary, year: int, season: int, cause_key: String = "", killer: String = "") -> void:
 	apply_widow_transition(_gd, _db, dead)
+	var is_violent_kill: bool = killer != "" and (cause_key == "duel" or cause_key == "murder" or cause_key == "combat")
 	for pid in TieTick.close_ties(_db, str(dead.id)).all:
-		var p: Dictionary = _db.get_record("people", str(pid))
+		var spid: String = str(pid)
+		var p: Dictionary = _db.get_record("people", spid)
 		if bool(p.get("alive", false)):
+			if is_violent_kill and spid != killer:
+				grant(p, "grudge", year, season, killer)
 			grant(p, "grieving", year, season)
 
 
 ## Demographics helper `grant` for [WorldTicker].
-func grant(p: Dictionary, id: String, year: int, season: int) -> void:
+func grant(p: Dictionary, id: String, year: int, season: int, target: String = "") -> void:
 	if _gd.registry.has_file(NpcTraits.FILE) and not bool(p.get("is_player", false)):
-		NpcTraits.grant(_gd, p, id, MapChange.abs_season(year, season), "", _db)
-		_db.mark_s2_dirty(str(p.get("id", "")))
+		var pid: String = str(p.get("id", ""))
+		_db.sync_purse(pid)
+		NpcTraits.grant(_gd, p, id, MapChange.abs_season(year, season), target, _db)
+		_db.put("people", p)
+		_db.mark_s2_dirty(pid)
 
 
 ## Public entry for sect leader succession when a player or NPC sect leader dies (Tick rule 9).

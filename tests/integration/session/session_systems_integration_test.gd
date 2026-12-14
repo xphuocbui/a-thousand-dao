@@ -776,6 +776,7 @@ func test_discovery_guard_clues_closed_door_bottleneck_and_dual_furnace_quote() 
 				"location_id": s.player.location_id,
 			}
 		)
+		Ties.add_pinned(s.gd, s.db, s.player.id, npc_id, "ket_nghia", Ties.now(s.db))
 		var cr: Dictionary = s.corroborate_discovery_clue(cid, npc_id)
 		assert_true(bool(cr.get("ok", false)), "corroborate_discovery_clue succeeded: %s" % str(cr))
 		assert_true(bool(cr.get("debunked", false)), "false clue debunked on corroboration")
@@ -1961,20 +1962,31 @@ func test_r2_discovery_clue_localized_toasts_and_no_raw_ids() -> void:
 		"shown_conditional": true, "debunked": false, "corroborated": "", "corroborated_by_ids": [],
 	})
 
-	var hostile_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": s.player.location_id})
+	var place_true: String = s.player.location_id
+	var place_false: String = s.player.location_id
+	for prec in s.db.all("places"):
+		var pr_reg: String = str((prec as Dictionary).get("region_id", ""))
+		var pr_id: String = str((prec as Dictionary).get("id", ""))
+		if pr_reg == reg_true and place_true == s.player.location_id:
+			place_true = pr_id
+		if pr_reg == reg_false and place_false == s.player.location_id:
+			place_false = pr_id
+
+	var hostile_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": place_true})
 	var hrec: Dictionary = s.db.get_record("people", hostile_id)
 	hrec["attitude"] = -50
 	s.db.put("people", hrec)
 
-	var neutral_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": s.player.location_id})
+	var neutral_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": place_true})
 	var nrec: Dictionary = s.db.get_record("people", neutral_id)
 	nrec["attitude"] = 0
 	s.db.put("people", nrec)
 
-	var friendly_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": s.player.location_id})
+	var friendly_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": place_true})
 	var frec: Dictionary = s.db.get_record("people", friendly_id)
 	frec["attitude"] = 50
 	s.db.put("people", frec)
+	Ties.add_pinned(s.gd, s.db, s.player.id, friendly_id, "ket_nghia", Ties.now(s.db))
 
 	var assert_no_raw := func(res: Dictionary, raw_id: String, raw_rsn: String, label: String) -> void:
 		assert_true(str(res.get("text_key", "")).begins_with("ui.discovery."), "%s has ui.discovery.* text_key" % label)
@@ -1998,7 +2010,7 @@ func test_r2_discovery_clue_localized_toasts_and_no_raw_ids() -> void:
 	assert_eq(int(Dictionary(r_poor.get("params", {})).get("required_lt", 0)), 5)
 	assert_no_raw.call(r_poor, cid_true, "insufficient_linh_thach", "insufficient_lt")
 
-	# True corroboration (friendly favor)
+	# True corroboration (friendly local pinned witness -> certain)
 	var r_true: Dictionary = s.corroborate_discovery_clue(cid_true, friendly_id)
 	assert_true(bool(r_true.get("ok", false)))
 	assert_eq(str(r_true.get("text_key", "")), "ui.discovery.corroborated_true")
@@ -2010,7 +2022,10 @@ func test_r2_discovery_clue_localized_toasts_and_no_raw_ids() -> void:
 	assert_eq(str(r_ver.get("text_key", "")), "ui.discovery.err_already_verified")
 	assert_no_raw.call(r_ver, cid_true, "already_verified", "already_verified")
 
-	# False corroboration
+	# False corroboration (move local pinned witness to reg_false)
+	frec = s.db.get_record("people", friendly_id)
+	frec["location_id"] = place_false
+	s.db.put("people", frec)
 	var r_false: Dictionary = s.corroborate_discovery_clue(cid_false, friendly_id)
 	assert_true(bool(r_false.get("ok", false)))
 	assert_eq(str(r_false.get("text_key", "")), "ui.discovery.corroborated_false")

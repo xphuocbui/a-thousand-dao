@@ -2,11 +2,41 @@
   "schema_version": 2,
   "_doc": "Artifact Refining (Luyện Chế Pháp Bảo / Khí Đạo). Spec: design/gdd/artifact-refining.md (Rules 4-11, Formulas F1-F8, Migration Table). All F1 success keys are in percentage points (0-100); arrays indexed by tier 0..4 (Pháp khí..Tiên khí phỏng chế) or grade 0..3 (Phàm..Thượng).",
   "skill": "luyen_khi",
-  "difficulty": [40, 60, 75, 85, 90],
-  "min_level": [0, 2, 4, 6, 8],
-  "min_rarity": [1, 2, 3, 4, 4],
-  "v_mat": [30, 120, 450, 1200, 2400],
-  "xp_base": [40, 80, 140, 220, 320],
+  "difficulty": [
+    40,
+    60,
+    75,
+    85,
+    90
+  ],
+  "min_level": [
+    0,
+    2,
+    4,
+    6,
+    8
+  ],
+  "min_rarity": [
+    1,
+    2,
+    3,
+    4,
+    4
+  ],
+  "v_mat": [
+    30,
+    120,
+    450,
+    1200,
+    2400
+  ],
+  "xp_base": [
+    40,
+    80,
+    140,
+    220,
+    320
+  ],
   "fail_xp_fraction": 0.5,
   "xp_per_level": 100.0,
   "max_level": 9,
@@ -17,14 +47,34 @@
   "ngo_tinh_per_point": 0.1,
   "min_success": 5.0,
   "max_success": 95.0,
-  "named_diff_offset": [0, 5, 10, 15],
+  "named_diff_offset": [
+    0,
+    5,
+    10,
+    15
+  ],
   "temper_diff_relief": 10,
   "elevate_diff_step": 5,
   "rho_bonus_k": 8.0,
   "rho_bonus_cap": 15.0,
-  "blueprint_min_tier": [0, 0, 1, 2],
-  "blueprint_min_level": [0, 1, 3, 5],
-  "named_mat_mult": [1.0, 1.2, 1.5, 2.0],
+  "blueprint_min_tier": [
+    0,
+    0,
+    1,
+    2
+  ],
+  "blueprint_min_level": [
+    0,
+    1,
+    3,
+    5
+  ],
+  "named_mat_mult": [
+    1.0,
+    1.2,
+    1.5,
+    2.0
+  ],
   "blueprint_value_mult": 1.5,
   "base_fuel_rate": 0.85,
   "personal_fuel_rate": 1.0,
@@ -58,15 +108,63 @@
   "master_hoa_purity": 20.0,
   "master_comprehension": 40.0,
   "f4_element_affixes": {
-    "kim": ["liet", "thiet_bich"],
-    "hoa": ["liet", "linh"],
-    "thuy": ["kien", "linh", "tinh_tam"],
-    "moc": ["ho_than", "tu_khi", "duong_sinh"],
-    "tho": ["kien", "thiet_bich", "ho_than"]
+    "kim": [
+      "liet",
+      "thiet_bich",
+      "chi_mang",
+      "pha_sat",
+      "xuyen_giap",
+      "kim_than"
+    ],
+    "hoa": [
+      "liet",
+      "linh",
+      "cuong_cong",
+      "pha_khang",
+      "tich_the"
+    ],
+    "thuy": [
+      "kien",
+      "linh",
+      "tinh_tam",
+      "hoi_linh",
+      "ho_the",
+      "an_hon"
+    ],
+    "moc": [
+      "ho_than",
+      "tu_khi",
+      "duong_sinh",
+      "hoi_huyet",
+      "truong_ton",
+      "tat_phat"
+    ],
+    "tho": [
+      "kien",
+      "thiet_bich",
+      "ho_than",
+      "kim_than",
+      "ho_the"
+    ]
   },
   "f4_kind_affixes": {
-    "beast": ["ho_than", "liet", "kien"],
-    "special": ["linh", "tu_khi", "phuc_duyen"]
+    "beast": [
+      "ho_than",
+      "liet",
+      "kien",
+      "ngu_thu",
+      "cuong_cong",
+      "hoi_huyet"
+    ],
+    "special": [
+      "linh",
+      "tu_khi",
+      "phuc_duyen",
+      "tat_phat",
+      "hoi_linh",
+      "an_hon",
+      "chi_mang"
+    ]
   },
   "op_xp_mult": {
     "custom": 1.0,
@@ -74,6 +172,17 @@
     "tier_raise": 1.0,
     "temper_a": 0.5,
     "temper_b": 0.75,
-    "commission": 0.0
-  }
+    "commission": 0.0,
+    "reattune_art": 0.5
+  },
+  "base_fuel_rate_by_tier": [
+    0.58,
+    0.58,
+    0.58,
+    0.85,
+    0.85
+  ],
+  "reattune_art_mat_frac": 0.5,
+  "reattune_art_fuel_mult": 0.5,
+  "reattune_art_diff_relief": 10
 }

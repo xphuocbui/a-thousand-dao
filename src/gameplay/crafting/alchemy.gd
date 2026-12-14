@@ -237,15 +237,28 @@ static func is_breakthrough(recipe: Dictionary) -> bool:
 	return Array(recipe.get("ingredients", [])).any(func(ing): return is_herb_entry(ing))
 
 
-## Brew fuel (Alchemy F2): ceil(fuel_frac x price) linh thạch, burned on success or failure; a breakthrough pill burns
+## Tier-scaled alchemy furnace fuel fraction from `items_recipes.json` (`alchemy.fuel_frac_by_tier`,
+## falling back to scalar `alchemy.fuel_frac`: `0.05` T0-T1 -> `0.10` T2 -> `0.15` T3 -> `0.20` T4-T5).
+static func fuel_frac_for_recipe(gd: GameData, recipe: Dictionary) -> float:
+	if gd == null:
+		return 0.0
+	var alch_cfg: Dictionary = gd.file("items_recipes").get("alchemy", {}) as Dictionary
+	var by_tier_v: Variant = alch_cfg.get("fuel_frac_by_tier", null)
+	if by_tier_v is Array and not (by_tier_v as Array).is_empty():
+		var arr: Array = by_tier_v as Array
+		var tier_idx: int = clampi(CraftEconomy.tier_of(gd, float(recipe.get("price", 0))) - 1, 0, arr.size() - 1)
+		return maxf(0.0, float(arr[tier_idx]))
+	return maxf(0.0, float(alch_cfg.get("fuel_frac", 0.0)))
+
+
+## Brew fuel (Alchemy F2): ceil(fuel_frac_for_recipe x price) linh thạch, burned on success or failure; a breakthrough pill burns
 ## none (rule 6, user decision 2026-11-22: fuel cost a poor Qi Refining life its Foundation pill).
 ## Pass [param c] to apply active `dan_lo` Master Kiln `fuel_mult_gp` (`>= 0.70`, min `1` LT).
 func fuel(recipe: Dictionary, c: Character = null) -> int:
 	if is_breakthrough(recipe):
 		return 0
-	var base_f: int = int(
-		ceil(float(_gd.file("items_recipes").alchemy.get("fuel_frac", 0.0)) * float(recipe.get("price", 0)) - 1e-6)
-	)
+	var frac: float = fuel_frac_for_recipe(_gd, recipe)
+	var base_f: int = int(ceil(frac * float(recipe.get("price", 0)) - 1e-6))
 	if base_f <= 0 or c == null or _db == null or _db.count(GreatProjects.TABLE) == 0:
 		return base_f
 	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false)

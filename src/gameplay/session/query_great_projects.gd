@@ -534,6 +534,9 @@ static func map_great_projects(s: Object) -> Array[Dictionary]:
 		var sp_key: String = str(sp_info.get("stage_sprite_key", ""))
 		var has_art: bool = bool(sp_info.get("has_custom_stage_art", false))
 		var far_emblem: bool = GreatProjects.is_complete_active(gd, rec)
+		var wp_m: String = str(rec.get("work_phase", GreatProjects.PHASE_IDLE))
+		var eta_m: Dictionary = _gp_funding_eta(gd, db, rec, holder_id, wp_m)
+		var is_pinned_m: bool = _is_wonder_pinned(db, holder_id, hkind, pid, rec)
 		(
 			out
 			. append(
@@ -560,9 +563,12 @@ static func map_great_projects(s: Object) -> Array[Dictionary]:
 						"refinement": int(rec.get("refinement", 0)),
 						"effective_stage": GreatProjects.effective_stage(rec),
 						"standing_state": str(rec.get("standing_state", GreatProjects.STANDING_UNBUILT)),
-						"work_phase": str(rec.get("work_phase", GreatProjects.PHASE_IDLE)),
+						"work_phase": wp_m,
 						"work_mode": str(rec.get("work_mode", GreatProjects.MODE_NONE)),
 						"seasons_left": int(rec.get("seasons_left", 0)),
+						"funding_eta_seasons": int(eta_m.funding_eta_seasons),
+						"projected_annual_investment": int(eta_m.projected_annual_investment),
+						"is_pinned_priority": is_pinned_m,
 						"unpaid_seasons": int(rec.get("unpaid_seasons", 0)),
 						"holder_id": holder_id,
 						"holder_kind": hkind,
@@ -639,9 +645,13 @@ static func _gp_project_record(
 
 	var target_cost: int = int(rec.get("target_cost", 0))
 	var pool_lt: int = int(rec.get("pool_lt", 0))
-	var rem_lt: int = maxi(0, target_cost - pool_lt) if wp == GreatProjects.PHASE_FUNDING else 0
-	var npc_alloc: int = GreatProjects.estimate_npc_allocation(gd, db, rec, holder_id)
-	var est_seas_left: int = int(ceil(float(rem_lt) / float(npc_alloc))) if (npc_alloc > 0 and rem_lt > 0) else -1
+	var eta_info: Dictionary = _gp_funding_eta(gd, db, rec, holder_id, wp)
+	var rem_lt: int = int(eta_info.rem_lt)
+	var npc_alloc: int = int(eta_info.npc_alloc)
+	var est_seas_left: int = int(eta_info.est_seasons_left)
+	var funding_eta: int = int(eta_info.funding_eta_seasons)
+	var proj_annual_inv: int = int(eta_info.projected_annual_investment)
+	var is_pinned: bool = _is_wonder_pinned(db, holder_id, hkind, pid, rec)
 
 	var pledged_total: int = int(Dictionary(rec.get("pledges_total", {})).get(c.id, 0)) if c != null else 0
 	var pledged_stage: int = int(rec.get("player_pledged_stage", 0))
@@ -880,6 +890,9 @@ static func _gp_project_record(
 			"rem_lt": rem_lt,
 			"npc_alloc": npc_alloc,
 			"est_seasons_left": est_seas_left,
+			"funding_eta_seasons": funding_eta,
+			"projected_annual_investment": proj_annual_inv,
+			"is_pinned_priority": is_pinned,
 			"player_pledged_total": pledged_total,
 			"player_pledged_stage": pledged_stage,
 			"is_patron": is_patron,
@@ -1020,13 +1033,64 @@ static func _gp_holder_name(db: WorldDB, holder_id: String, hkind: String) -> St
 	return str(db.peek_record("sects", holder_id).get("name", holder_id))
 
 
-## Pure-peek continent-wide Great Wonders Ledger (`Council P1-8`, ADR-0006, ADR-0014):
+## Pure read-only check whether [param pid] / [param rec] matches its holding sect's `pinned_wonder_id`
+## (`T2-05`, `P2-4`, Council D5b, ADR-0006).
+static func _is_wonder_pinned(db: WorldDB, holder_id: String, hkind: String, pid: String, rec: Dictionary) -> bool:
+	if db == null or hkind != "sect" or holder_id == "":
+		return false
+	var sect: Dictionary = db.peek_record("sects", holder_id)
+	if sect.is_empty():
+		return false
+	var pinned_id: String = str(sect.get("pinned_wonder_id", "")).strip_edges()
+	if pinned_id == "":
+		return false
+	return pid == pinned_id or str(rec.get("id", "")) == pinned_id
+
+
+## Pure read-only Funding ETA projection from current pool and projected sect investment (`T2-05`, `P2-4`).
+## Returns `{rem_lt, npc_alloc, projected_annual_investment, est_seasons_left, funding_eta_seasons}`.
+## - When `work_phase == PHASE_BUILDING` (or `PHASE_FUNDING` with `rem_lt == 0`), `funding_eta_seasons == 0`.
+## - When `work_phase == PHASE_FUNDING` with `rem_lt > 0` and `npc_alloc > 0`, `funding_eta_seasons == ceil(rem_lt / npc_alloc)`.
+## - Otherwise (idle, player-ground awaiting pledges, broke/contested sect), `funding_eta_seasons == -1`.
+static func _gp_funding_eta(
+	gd: GameData, db: WorldDB, rec: Dictionary, holder_id: String, work_phase: String
+) -> Dictionary:
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	var target_cost: int = int(rec.get("target_cost", 0))
+	var pool_lt: int = int(rec.get("pool_lt", 0))
+	var rem_lt: int = maxi(0, target_cost - pool_lt) if work_phase == GreatProjects.PHASE_FUNDING else 0
+	var npc_alloc: int = GreatProjects.estimate_npc_allocation(gd, db, rec, holder_id)
+	var est_seas: int = int(ceil(float(rem_lt) / float(npc_alloc))) if (npc_alloc > 0 and rem_lt > 0) else -1
+	var funding_eta: int = -1
+	if work_phase == GreatProjects.PHASE_BUILDING:
+		funding_eta = 0
+	elif work_phase == GreatProjects.PHASE_FUNDING:
+		funding_eta = 0 if rem_lt <= 0 else est_seas
+	return {
+		"rem_lt": rem_lt,
+		"npc_alloc": npc_alloc,
+		"projected_annual_investment": npc_alloc * spy,
+		"est_seasons_left": est_seas,
+		"funding_eta_seasons": funding_eta,
+	}
+
+
+## Pure-peek continent-wide Great Wonders Ledger (`Council P1-8`, `T2-05`, `P2-4`, ADR-0006, ADR-0014):
 ## sparsely iterates `db.table("great_projects")` via [method GreatProjects.sorted_records],
 ## surfacing built and in-progress Wonders with identity, stage/refinement/work telemetry,
-## patron status, live F5 perk access, and travel ETA. Zero mutation to WorldDB, Character, or RNG.
+## funding ETA, pinned sovereign priority, patron status, live F5 perk access, and travel ETA.
+## Zero mutation to WorldDB, Character, or RNG.
 static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:
 	if s == null or s.gd == null or s.db == null:
-		return {"ok": false, "total": 0, "completed_count": 0, "active_work_count": 0, "patron_count": 0, "wonders": []}
+		return {
+			"ok": false,
+			"total": 0,
+			"completed_count": 0,
+			"active_work_count": 0,
+			"patron_count": 0,
+			"pinned_wonder_id": "",
+			"wonders": [],
+		}
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var c: Character = s.player
@@ -1037,6 +1101,9 @@ static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:
 	var here_p: Dictionary = (
 		db.peek_record("places", c.location_id) if (c != null and c.location_id != "") else {}
 	)
+	var player_pinned_id: String = ""
+	if c != null and c.sect_id != "":
+		player_pinned_id = str(db.peek_record("sects", c.sect_id).get("pinned_wonder_id", "")).strip_edges()
 	var wonders: Array[Dictionary] = []
 	var comp_n: int = 0
 	var work_n: int = 0
@@ -1080,6 +1147,8 @@ static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:
 			pat_n += 1
 		var target_cost: int = int(rec.get("target_cost", 0))
 		var pool_lt: int = int(rec.get("pool_lt", 0))
+		var eta_info: Dictionary = _gp_funding_eta(gd, db, rec, holder_id, wp)
+		var is_pinned: bool = _is_wonder_pinned(db, holder_id, hkind, pid, rec)
 		var progress_pct: float = (
 			100.0
 			if (not is_work and max_st > 0 and stage >= max_st)
@@ -1131,6 +1200,11 @@ static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:
 				"seasons_left": int(rec.get("seasons_left", 0)),
 				"pool_lt": pool_lt,
 				"target_cost": target_cost,
+				"rem_lt": int(eta_info.rem_lt),
+				"npc_alloc": int(eta_info.npc_alloc),
+				"projected_annual_investment": int(eta_info.projected_annual_investment),
+				"funding_eta_seasons": int(eta_info.funding_eta_seasons),
+				"is_pinned_priority": is_pinned,
 				"progress_pct": snappedf(progress_pct, 0.1),
 				"holder_id": holder_id,
 				"holder_kind": hkind,
@@ -1155,6 +1229,7 @@ static func great_wonders_ledger(s: Object, loc: Variant = null) -> Dictionary:
 			"completed_count": comp_n,
 			"active_work_count": work_n,
 			"patron_count": pat_n,
+			"pinned_wonder_id": player_pinned_id,
 			"wonders": wonders,
 		}
 		. duplicate(true)

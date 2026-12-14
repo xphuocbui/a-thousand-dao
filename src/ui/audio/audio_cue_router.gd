@@ -392,12 +392,31 @@ func set_ambience(pool_id: String) -> bool:
 	return true
 
 
+const _UI_CUE_IDS: Dictionary = {
+	"alert_warn": true,
+	"button_click": true,
+	"refusal": true,
+	"save_ok": true,
+	"slider_tick": true,
+	"tab_switch": true,
+	"toast_notify": true,
+	"window_close": true,
+	"window_open": true,
+}
+
 const _ACTION_STYLE_OVERRIDES: Dictionary = {
-	"equip": {"pitch": 1.15, "vol_db": -3.0},
-	"unequip": {"pitch": 0.86, "vol_db": -4.0},
+	"equip": {"pitch": 1.15, "vol_db": -2.5},
+	"unequip": {"pitch": 0.86, "vol_db": -3.5},
+	"learn": {"pitch": 1.04, "vol_db": -2.0},
+	"learn_blueprint": {"pitch": 1.06, "vol_db": -2.5},
+	"learn_sect_diagram": {"pitch": 1.02, "vol_db": -1.5},
+	"learn_sect_cong_phap": {"pitch": 1.00, "vol_db": -1.0},
+	"formation_build": {"pitch": 0.96, "vol_db": -2.0},
 	"buy_bulk": {"pitch": 1.03, "vol_db": 0.0},
 	"sell_bulk": {"pitch": 0.97, "vol_db": 0.0},
 	"pawn_item": {"pitch": 0.95, "vol_db": -0.5},
+	"fence_shadow_item": {"pitch": 0.92, "vol_db": -1.0},
+	"buy_shadow_lot": {"pitch": 0.96, "vol_db": 0.0},
 	"abode_sleep": {"pitch": 0.94, "vol_db": -2.0},
 	"toggle_great_project_access": {"pitch": 1.06, "vol_db": -3.5},
 	"place_diagram_art": {"pitch": 1.12, "vol_db": -4.0},
@@ -405,11 +424,29 @@ const _ACTION_STYLE_OVERRIDES: Dictionary = {
 	"set_diagram": {"pitch": 1.05, "vol_db": -3.0},
 	"set_diagram_lay": {"pitch": 1.02, "vol_db": -3.0},
 	"set_diagram_preset": {"pitch": 1.08, "vol_db": -3.5},
+	"set_diagram_preset_lay": {"pitch": 1.02, "vol_db": -3.5},
 	"set_slot": {"pitch": 1.15, "vol_db": -4.0},
 	"set_talisman_guard": {"pitch": 1.08, "vol_db": -3.5},
+	"set_art_guard": {"pitch": 1.08, "vol_db": -3.5},
+	"reorder_plain_art": {"pitch": 1.14, "vol_db": -4.5},
+	"set_fight_prep_talisman": {"pitch": 1.10, "vol_db": -3.5},
+	"set_fight_prep_choice": {"pitch": 1.06, "vol_db": -2.5},
+	"set_prep_choice_preset": {"pitch": 1.10, "vol_db": -2.5},
+	"apply_advisor_prep_preset": {"pitch": 1.12, "vol_db": -3.0},
+	"set_combat_belt_pill": {"pitch": 1.14, "vol_db": -4.5},
 	"set_phu_bao_blind_auto_arm": {"pitch": 1.10, "vol_db": -4.0},
+	"set_phu_bao_safety_latch": {"pitch": 1.08, "vol_db": -1.0},
+	"set_retreat_wake_prefs": {"pitch": 1.04, "vol_db": -1.5},
+	"set_si_chosen_tag": {"pitch": 1.05, "vol_db": -3.0},
 	"toggle_utility_talisman": {"pitch": 1.10, "vol_db": -4.0},
 	"toggle_beast_active": {"pitch": 1.06, "vol_db": -4.0},
+	"set_beast_active": {"pitch": 1.06, "vol_db": -4.0},
+	"bind_natal_beast": {"pitch": 1.06, "vol_db": 0.5},
+	"unbind_natal_beast": {"pitch": 0.94, "vol_db": -2.5},
+	"tend_beast": {"pitch": 1.12, "vol_db": -3.5},
+	"release_beast": {"pitch": 0.92, "vol_db": -3.0},
+	"cull_colony": {"pitch": 0.92, "vol_db": -4.0},
+	"disband_colony": {"pitch": 0.90, "vol_db": -3.5},
 	"set_colony_deploy": {"pitch": 1.08, "vol_db": -4.0},
 	"set_colony_mode": {"pitch": 1.02, "vol_db": -4.5},
 	"set_colony_breed_target": {"pitch": 1.10, "vol_db": -4.5},
@@ -422,9 +459,53 @@ const _ACTION_STYLE_OVERRIDES: Dictionary = {
 	"blink": {"pitch": 1.20, "vol_db": -2.5},
 	"search": {"pitch": 1.06, "vol_db": -3.5},
 	"cancel_sealing_job": {"pitch": 0.92, "vol_db": -4.0},
+	"multi_end": {"pitch": 0.92, "vol_db": -3.5},
 	"cancel_auction_consignment": {"pitch": 0.90, "vol_db": -3.5},
+	"auction_enter": {"pitch": 1.02, "vol_db": -2.0},
+	"watch_auction": {"pitch": 1.16, "vol_db": -5.0},
 	"appraise_barter": {"pitch": 1.12, "vol_db": -4.0},
 	"choose": {"pitch": 1.04, "vol_db": -4.0},
+	"claim_sect_head_succession": {"pitch": 1.05, "vol_db": 1.0},
+	"enter_evergreen_tournament": {"pitch": 1.04, "vol_db": -0.5},
+	"use_sect_lever_dial": {"pitch": 1.06, "vol_db": -3.5},
+	"use_sect_lever_vassal": {"pitch": 0.96, "vol_db": -2.0},
+	"use_sect_lever_petition_thien_xu": {"pitch": 1.02, "vol_db": -1.5},
+	"atone_sect_expulsion": {"pitch": 0.98, "vol_db": -1.5},
+	"unallocate_mastery": {"pitch": 1.04, "vol_db": -1.5},
+	"unallocate_way_node": {"pitch": 1.02, "vol_db": -1.5},
+	"way_reroll_glimpse": {"pitch": 1.12, "vol_db": -3.0},
+	"corroborate_discovery_clue": {"pitch": 1.08, "vol_db": -1.5},
+	"discard_discovery_clue": {"pitch": 0.90, "vol_db": -4.5},
+	"nurture": {"pitch": 1.12, "vol_db": -3.0},
+	"discard_bound_artifact": {"pitch": 0.90, "vol_db": -3.5},
+	"reattune_masterwork_art": {"pitch": 1.10, "vol_db": -1.5},
+	"open_abode": {"pitch": 1.02, "vol_db": -1.0},
+	"take_residence": {"pitch": 1.04, "vol_db": -2.0},
+	"commission_own_great_project": {"pitch": 1.06, "vol_db": 0.5},
+	"start_great_project_work": {"pitch": 1.08, "vol_db": -1.0},
+	"set_wonder_priority": {"pitch": 1.08, "vol_db": -3.0},
+	"quest_decline": {"pitch": 0.96, "vol_db": -1.5},
+	"quest_abandon": {"pitch": 0.92, "vol_db": -4.0},
+	"quest_drop": {"pitch": 0.92, "vol_db": -4.0},
+	"quest_mission": {"pitch": 1.04, "vol_db": -1.5},
+	"quest_start_stage": {"pitch": 1.08, "vol_db": -1.0},
+	"quest_ask_work": {"pitch": 1.02, "vol_db": -2.5},
+	"retire_peacefully": {"pitch": 0.94, "vol_db": -1.5},
+	"end_playthrough": {"pitch": 0.88, "vol_db": -2.0},
+	"meditate_heart_demon": {"pitch": 0.95, "vol_db": -2.0},
+	"co_reside_dao_lu": {"pitch": 1.04, "vol_db": -1.0},
+	"call_sworn_sibling_help": {"pitch": 1.06, "vol_db": -1.0},
+	"dispatch_disciple_errand": {"pitch": 1.06, "vol_db": -2.0},
+	"scavenge_ruin": {"pitch": 1.02, "vol_db": -2.5},
+	"feed_beast_core": {"pitch": 1.10, "vol_db": -2.0},
+	"pin_sovereign_priority": {"pitch": 1.08, "vol_db": -2.5},
+	"use_sovereign_treasury_copay": {"pitch": 1.02, "vol_db": -0.5},
+	"auction_jump_bid": {"pitch": 1.08, "vol_db": 0.5},
+	"auction_proxy_bid": {"pitch": 1.04, "vol_db": -1.0},
+	"glimpse_dao_way": {"pitch": 1.04, "vol_db": -1.5},
+	"reroll_dao_way": {"pitch": 1.12, "vol_db": -3.0},
+	"track_set_rumor": {"pitch": 1.10, "vol_db": -2.0},
+	"harvest_and_replant": {"pitch": 1.05, "vol_db": 0.0},
 }
 
 const _REFINING_ACTIONS: Dictionary = {
@@ -436,6 +517,22 @@ const _REFINING_ACTIONS: Dictionary = {
 	"temper_affixes": true,
 	"elevate_grade": true,
 	"attune_natal": true,
+	"reattune_masterwork_art": true,
+}
+
+const _ALCHEMY_ACTIONS: Dictionary = {
+	"craft": true,
+	"craft_pill": true,
+	"brew": true,
+	"brew_pill": true,
+	"alchemy": true,
+}
+
+const _SEALING_STEP_ACTIONS: Dictionary = {
+	"seal_phu_bao": true,
+	"multi_begin": true,
+	"multi_step": true,
+	"multi_continue": true,
 }
 
 const _REFINING_FAIL_OUTCOMES: Dictionary = {
@@ -444,6 +541,14 @@ const _REFINING_FAIL_OUTCOMES: Dictionary = {
 	"fail": true,
 	"failed": true,
 	"ruined": true,
+}
+
+const _ALCHEMY_FAIL_OUTCOMES: Dictionary = {
+	"fail": true,
+	"failed": true,
+	"ruined": true,
+	"dud": true,
+	"charred": true,
 }
 
 const _WINTER_WORD_TOKENS: Dictionary = {
@@ -568,7 +673,74 @@ static func _resolve_daodo_cue(res: Dictionary) -> String:
 	return "sfx_daodo_mark_allocate"
 
 
-## Maps a pure-dict `ADR-0006` action name + result payload to canonical SFX cues and plays them.
+## Plays the seclusion wake-pause alert UI cue (`alert_warn`) when a retreat halts early.
+func play_seclusion_pause() -> bool:
+	return play_ui("alert_warn")
+
+
+## Plays the seclusion completion settle SFX cue (`turn_settle`) when a multi-season retreat finishes cleanly.
+func play_seclusion_complete() -> bool:
+	return play_sfx("turn_settle", 1.02, -0.5)
+
+
+## Plays the minor-stage advancement celebratory chime (`sfx_daodo_notable_unlock`, `-2.0 dB`).
+func play_minor_stage_up() -> bool:
+	return play_sfx("sfx_daodo_notable_unlock", 1.04, -2.0)
+
+
+## Resolves subtle ascending pitch modulation (`0.96 -> 1.12`) across multi-season `seal_phu_bao` steps.
+static func resolve_seal_step_pitch(res: Dictionary) -> float:
+	var planned: int = int(res.get("planned_seasons", res.get("total_steps", 0)))
+	var elapsed: int = int(res.get("elapsed_seasons", res.get("step", 0)))
+	if planned <= 0 and not res.has("elapsed_seasons") and not res.has("step"):
+		return 1.0
+	if planned <= 1:
+		return 1.08 if elapsed >= 1 else 0.96
+	var frac: float = clampf(float(elapsed) / float(planned), 0.0, 1.0)
+	return lerpf(0.96, 1.12, frac)
+
+
+static func _alchemy_quality_tier(res: Dictionary) -> int:
+	if res.has("quality"):
+		return clampi(int(res.get("quality", 0)), 0, 5)
+	if res.has("tier"):
+		return clampi(int(res.get("tier", 0)), 0, 5)
+	var events_raw: Variant = res.get("events", [])
+	if events_raw is Array:
+		for raw_ev in events_raw as Array:
+			if raw_ev is Dictionary and str((raw_ev as Dictionary).get("kind", "")).strip_edges().to_lower() == "pill_brewed":
+				var ev: Dictionary = raw_ev as Dictionary
+				if ev.has("quality"):
+					return clampi(int(ev.get("quality", 0)), 0, 5)
+				if ev.has("tier"):
+					return clampi(int(ev.get("tier", 0)), 0, 5)
+	return 0
+
+
+static func _is_alchemy_failed(res: Dictionary) -> bool:
+	var outcome_kind: String = str(res.get("outcome_kind", "")).strip_edges().to_lower()
+	if _ALCHEMY_FAIL_OUTCOMES.has(outcome_kind):
+		return true
+	if res.has("success") and not bool(res.get("success", true)):
+		return true
+	return false
+
+
+static func _is_alchemy_crit(res: Dictionary) -> bool:
+	if bool(res.get("crit", false)) or bool(res.get("alchemy_brew_crit", false)):
+		return true
+	if str(res.get("outcome_kind", "")).strip_edges().to_lower() == "crit":
+		return true
+	var events_raw: Variant = res.get("events", [])
+	if events_raw is Array:
+		for raw_ev in events_raw as Array:
+			if raw_ev is Dictionary and str((raw_ev as Dictionary).get("kind", "")).strip_edges().to_lower() == "pill_brewed":
+				if bool((raw_ev as Dictionary).get("crit", false)):
+					return true
+	return false
+
+
+## Maps a pure-dict `ADR-0006` action name + result payload to canonical SFX/UI cues and plays them.
 ## Returns the ordered list of resolved cue IDs (even when audio files are absent, for unit testing).
 func on_action_result(action: String, res: Dictionary) -> Array[String]:
 	var cues: Array[String] = resolve_action_cues(action, res)
@@ -577,10 +749,25 @@ func on_action_result(action: String, res: Dictionary) -> Array[String]:
 	var style: Dictionary = _ACTION_STYLE_OVERRIDES.get(act, {}) as Dictionary
 	var pitch_mult: float = float(style.get("pitch", 1.0))
 	var vol_db: float = float(style.get("vol_db", 0.0))
+	var ach_pitch_mult: float = 1.0
 	if _REFINING_ACTIONS.has(act) and outcome_kind == "crit":
 		pitch_mult = 1.08
+	elif _ALCHEMY_ACTIONS.has(act) and not _is_alchemy_failed(res):
+		var q_tier: int = _alchemy_quality_tier(res)
+		if _is_alchemy_crit(res):
+			pitch_mult = clampf(1.06 + 0.02 * float(q_tier), 1.06, 1.18)
+			ach_pitch_mult = clampf(0.98 + 0.03 * float(q_tier), 0.96, 1.15)
+		elif q_tier > 0:
+			pitch_mult = clampf(1.0 + 0.015 * float(maxi(0, q_tier - 1)), 1.0, 1.08)
+	elif _SEALING_STEP_ACTIONS.has(act):
+		pitch_mult = resolve_seal_step_pitch(res)
 	for cid in cues:
-		play_sfx(cid, pitch_mult if cid != "achievement_unlock" else 1.0, vol_db if cid != "achievement_unlock" else 0.0)
+		var c_pitch: float = pitch_mult if cid != "achievement_unlock" else ach_pitch_mult
+		var c_vol: float = vol_db if cid != "achievement_unlock" else 0.0
+		if _UI_CUE_IDS.has(cid):
+			play_ui(cid, c_pitch, c_vol)
+		else:
+			play_sfx(cid, c_pitch, c_vol)
 	return cues
 
 
@@ -588,7 +775,10 @@ func on_action_result(action: String, res: Dictionary) -> Array[String]:
 func on_session_events(events: Array) -> Array[String]:
 	var cues: Array[String] = resolve_event_cues(events)
 	for cid in cues:
-		play_sfx(cid)
+		if _UI_CUE_IDS.has(cid):
+			play_ui(cid)
+		else:
+			play_sfx(cid)
 	return cues
 
 
@@ -596,6 +786,10 @@ const _OK_ACTION_CUES: Dictionary = {
 	"end_season": "turn_settle",
 	"advance_season": "turn_settle",
 	"end_turn": "turn_settle",
+	"end_playthrough": "turn_settle",
+	"retire_peacefully": "sfx_gp_stage_complete",
+	"attempt_ascension": "tribulation_start",
+	"choose_tribulation_reward": "sfx_daodo_keystone_awaken",
 	"refine": "craft_forge",
 	"custom_forge": "craft_forge",
 	"named_forge": "craft_forge",
@@ -604,12 +798,16 @@ const _OK_ACTION_CUES: Dictionary = {
 	"temper_affixes": "craft_forge",
 	"elevate_grade": "craft_forge",
 	"attune_natal": "craft_forge",
+	"nurture": "craft_forge",
+	"reattune_masterwork_art": "craft_forge",
+	"discard_bound_artifact": "sfx_refine_crack_fail",
 	"craft": "craft_pill",
 	"craft_pill": "craft_pill",
 	"brew": "craft_pill",
 	"brew_pill": "craft_pill",
 	"alchemy": "craft_pill",
 	"use_item": "craft_pill",
+	"set_combat_belt_pill": "craft_pill",
 	"craft_talisman": "craft_talisman",
 	"draw_talisman": "craft_talisman",
 	"seal_phu_bao": "sfx_talisman_brush_seal",
@@ -617,23 +815,33 @@ const _OK_ACTION_CUES: Dictionary = {
 	"multi_begin": "sfx_talisman_brush_seal",
 	"multi_step": "sfx_talisman_brush_seal",
 	"multi_continue": "sfx_talisman_brush_seal",
+	"multi_end": "sfx_respec_meridian_clear",
 	"slot_talisman": "sfx_talisman_brush_seal",
-	"learn": "craft_talisman",
-	"learn_blueprint": "craft_talisman",
+	"learn": "sfx_way_unlock_guqin",
+	"learn_blueprint": "sfx_way_unlock_guqin",
 	"learn_talisman_pattern": "sfx_talisman_brush_seal",
-	"learn_sect_diagram": "craft_talisman",
+	"learn_sect_diagram": "sfx_way_unlock_guqin",
+	"learn_sect_cong_phap": "sfx_way_unlock_guqin",
 	"raise_diagram": "craft_talisman",
-	"formation_build": "craft_talisman",
+	"formation_build": "sfx_way_unlock_guqin",
 	"auction": "auction_bid",
 	"auction_bid": "auction_bid",
+	"auction_jump_bid": "auction_bid",
+	"auction_proxy_bid": "auction_bid",
+	"auction_enter": "event_open",
+	"auction_leave": "window_close",
+	"watch_auction": "auction_bid",
 	"buy_bulk": "sfx_trade_spirit_stones",
 	"sell_bulk": "sfx_trade_spirit_stones",
 	"pawn_item": "sfx_trade_spirit_stones",
+	"fence_shadow_item": "sfx_trade_spirit_stones",
+	"buy_shadow_lot": "sfx_trade_spirit_stones",
 	"sell_phu_bao_collector": "sfx_trade_spirit_stones",
 	"barter_tier1": "sfx_trade_spirit_stones",
 	"consign_auction_item": "sfx_trade_spirit_stones",
 	"buy_showcase": "sfx_trade_spirit_stones",
 	"buy_sect_starter_companion": "sfx_trade_spirit_stones",
+	"buy_sect_treasury_item": "sfx_trade_spirit_stones",
 	"commit_barter": "sfx_trade_spirit_stones",
 	"collect_claim_box": "sfx_trade_spirit_stones",
 	"tame": "beast_tame",
@@ -644,25 +852,48 @@ const _OK_ACTION_CUES: Dictionary = {
 	"hatch_insect": "beast_tame",
 	"advance_beast": "beast_tame",
 	"evolve_swarm": "beast_tame",
-	"equip": "craft_forge",
-	"unequip": "craft_forge",
+	"bind_natal_beast": "beast_tame",
+	"unbind_natal_beast": "sfx_respec_meridian_clear",
+	"tend_beast": "beast_tame",
+	"feed_beast_core": "beast_tame",
+	"release_beast": "sfx_respec_meridian_clear",
+	"cull_colony": "sfx_gp_setback",
+	"disband_colony": "sfx_respec_meridian_clear",
+	"equip": "tab_switch",
+	"unequip": "tab_switch",
 	"plant": "sfx_field_plant",
 	"apply_plant_plan": "sfx_field_plant",
 	"harvest": "sfx_field_harvest",
+	"harvest_and_replant": "sfx_field_harvest",
 	"mercy_spare": "sfx_mercy_spare",
 	"mercy_execute": "sfx_mercy_execute",
 	"abode_sleep": "turn_settle",
 	"toggle_great_project_access": "sfx_gp_pledge",
+	"pledge_great_project": "sfx_gp_pledge",
+	"commission_own_great_project": "sfx_gp_pledge",
+	"start_great_project_work": "sfx_gp_pledge",
+	"set_wonder_priority": "sfx_gp_pledge",
 	"place_diagram_art": "sfx_talisman_brush_seal",
 	"place_diagram_preset_art": "sfx_talisman_brush_seal",
 	"set_diagram": "sfx_talisman_brush_seal",
 	"set_diagram_lay": "sfx_talisman_brush_seal",
 	"set_diagram_preset": "sfx_talisman_brush_seal",
+	"set_diagram_preset_lay": "sfx_talisman_brush_seal",
 	"set_slot": "sfx_talisman_brush_seal",
 	"set_talisman_guard": "sfx_talisman_brush_seal",
+	"set_art_guard": "sfx_talisman_brush_seal",
+	"reorder_plain_art": "sfx_talisman_brush_seal",
+	"set_fight_prep_talisman": "sfx_talisman_brush_seal",
+	"set_fight_prep_choice": "tab_switch",
+	"set_prep_choice_preset": "tab_switch",
+	"apply_advisor_prep_preset": "sfx_talisman_brush_seal",
 	"set_phu_bao_blind_auto_arm": "sfx_talisman_brush_seal",
+	"set_phu_bao_safety_latch": "slider_tick",
+	"set_retreat_wake_prefs": "slider_tick",
+	"set_si_chosen_tag": "tab_switch",
 	"toggle_utility_talisman": "sfx_talisman_brush_seal",
 	"toggle_beast_active": "beast_tame",
+	"set_beast_active": "beast_tame",
 	"set_colony_deploy": "beast_tame",
 	"set_colony_mode": "beast_tame",
 	"set_colony_breed_target": "beast_tame",
@@ -674,12 +905,18 @@ const _OK_ACTION_CUES: Dictionary = {
 	"teleport": "sfx_talisman_brush_seal",
 	"blink": "sfx_talisman_brush_seal",
 	"search": "event_open",
+	"scavenge_ruin": "event_open",
+	"dispatch_disciple_errand": "event_open",
+	"corroborate_discovery_clue": "event_open",
+	"discard_discovery_clue": "sfx_respec_meridian_clear",
+	"track_set_rumor": "event_open",
 	"cancel_sealing_job": "sfx_respec_meridian_clear",
 	"cancel_auction_consignment": "sfx_trade_spirit_stones",
 	"appraise_barter": "sfx_trade_spirit_stones",
 	"choose": "event_open",
 	"tree_step": "sfx_daodo_mark_allocate",
 	"tree_apply": "sfx_daodo_mark_allocate",
+	"allocate_dao_do_plan": "sfx_daodo_mark_allocate",
 	"side_tree_apply": "sfx_daodo_mark_allocate",
 	"tree_mastery_apply": "sfx_daodo_notable_unlock",
 	"tree_choose_start": "sfx_daodo_keystone_awaken",
@@ -687,20 +924,47 @@ const _OK_ACTION_CUES: Dictionary = {
 	"way_apply": "sfx_way_unlock_guqin",
 	"way_unlock": "sfx_way_unlock_guqin",
 	"way_pick_glimpse": "sfx_way_unlock_guqin",
+	"glimpse_dao_way": "sfx_way_unlock_guqin",
+	"way_reroll_glimpse": "sfx_respec_meridian_clear",
+	"reroll_dao_way": "sfx_respec_meridian_clear",
 	"tree_unallocate": "sfx_respec_meridian_clear",
 	"side_tree_unallocate": "sfx_respec_meridian_clear",
+	"unallocate_mastery": "sfx_respec_meridian_clear",
+	"unallocate_way_node": "sfx_respec_meridian_clear",
 	"respec": "sfx_respec_meridian_clear",
+	"respec_subtree": "sfx_respec_meridian_clear",
 	"dao_do_respec": "sfx_respec_meridian_clear",
+	"meditate_heart_demon": "sfx_respec_meridian_clear",
 	"promote": "sfx_sect_rank_bell",
+	"claim_sect_head_succession": "sfx_sect_rank_bell",
+	"challenge_for_sect_head": "combat_start",
+	"enter_evergreen_tournament": "combat_start",
 	"sect_diplomacy_action": "sfx_sect_rank_bell",
+	"use_sect_lever_dial": "sfx_sect_rank_bell",
+	"use_sect_lever_vassal": "sfx_sect_rank_bell",
+	"use_sect_lever_petition_thien_xu": "sfx_sect_rank_bell",
+	"pin_sovereign_priority": "sfx_sect_rank_bell",
+	"use_sovereign_treasury_copay": "sfx_trade_spirit_stones",
+	"atone_sect_expulsion": "sfx_mercy_spare",
 	"join_sect": "sfx_gp_pledge",
 	"leave_sect": "sfx_gp_setback",
 	"dao_companion": "sfx_dao_companion_guzheng",
 	"dao_lu": "sfx_dao_companion_guzheng",
 	"bond_dao_lu": "sfx_dao_companion_guzheng",
 	"form_dao_companion": "sfx_dao_companion_guzheng",
+	"co_reside_dao_lu": "sfx_dao_companion_guzheng",
+	"call_sworn_sibling_help": "sfx_dao_companion_guzheng",
+	"adopt_disciple_as_child": "sfx_dao_companion_guzheng",
 	"quest_accept": "event_open",
+	"quest_decline": "window_close",
+	"quest_abandon": "sfx_gp_setback",
+	"quest_drop": "sfx_gp_setback",
+	"quest_mission": "event_open",
+	"quest_start_stage": "event_open",
+	"quest_ask_work": "event_open",
 	"quest_deliver": "sfx_gp_stage_complete",
+	"open_abode": "sfx_gp_stage_complete",
+	"take_residence": "sfx_gp_pledge",
 	"raise_abode": "sfx_gp_stage_complete",
 	"claim_abode": "sfx_gp_pledge",
 	"build_work": "sfx_gp_pledge",
@@ -712,6 +976,7 @@ const _SIMPLE_EVENT_CUES: Dictionary = {
 	"tribulation_wave": "tribulation_wave",
 	"tribulation_pass": "tribulation_pass",
 	"tribulation_fail": "tribulation_fail",
+	"minor_stage_up": "sfx_daodo_notable_unlock",
 	"combat_hit": "combat_hit",
 	"combat_crit": "combat_crit",
 	"refine": "craft_forge",
@@ -758,19 +1023,34 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 	if events_raw is Array:
 		for ec in resolve_event_cues(events_raw as Array):
 			_append_unique(out, seen, ec)
-	if act == "breakthrough":
+	if act in ["breakthrough", "attempt_breakthrough"]:
 		if (
 			not seen.has("breakthrough_success")
 			and not seen.has("breakthrough_fail")
 			and not seen.has("tribulation_start")
 		):
 			_append_unique(out, seen, "breakthrough_success" if ok else "breakthrough_fail")
+	elif act == "attempt_ascension":
+		if (
+			ok
+			and not seen.has("breakthrough_success")
+			and not seen.has("breakthrough_fail")
+			and not seen.has("tribulation_start")
+			and not seen.has("tribulation_pass")
+			and not seen.has("tribulation_fail")
+		):
+			if bool(res.get("ascended", false)) or bool(res.get("survived", false)):
+				_append_unique(out, seen, "breakthrough_success")
+			elif res.has("survived") and not bool(res.get("survived", true)):
+				_append_unique(out, seen, "tribulation_fail")
+			else:
+				_append_unique(out, seen, "tribulation_start")
 	elif act in ["tribulation", "start_tribulation"]:
 		_append_unique(out, seen, "tribulation_start")
 	elif act in ["combat", "fight", "spar", "practice_fight", "person_fight"]:
 		if not seen.has("combat_win") and not seen.has("combat_loss"):
 			_append_unique(out, seen, "combat_start")
-	elif ok and act in ["tree_step", "tree_apply", "side_tree_apply"]:
+	elif ok and act in ["tree_step", "tree_apply", "allocate_dao_do_plan", "side_tree_apply"]:
 		_append_unique(out, seen, _resolve_daodo_cue(res))
 	elif ok and act == "tree_mastery_apply":
 		var mastery_cue: String = _resolve_daodo_cue(res)
@@ -810,7 +1090,27 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 			_append_unique(out, seen, "craft_forge")
 			if outcome_kind == "crit":
 				_append_unique(out, seen, "achievement_unlock")
-	elif ok and act in ["auction", "auction_bid", "auction_pass"]:
+	elif ok and _ALCHEMY_ACTIONS.has(act):
+		if _is_alchemy_failed(res):
+			out.erase("craft_pill")
+			seen.erase("craft_pill")
+			_append_unique(out, seen, "sfx_refine_crack_fail")
+		else:
+			_append_unique(out, seen, "craft_pill")
+			if _is_alchemy_crit(res):
+				_append_unique(out, seen, "achievement_unlock")
+	elif ok and _SEALING_STEP_ACTIONS.has(act):
+		var is_done: bool = bool(res.get("done", false))
+		if is_done and res.has("success"):
+			if bool(res.get("success", false)):
+				_append_unique(out, seen, "craft_talisman")
+			else:
+				out.erase("sfx_talisman_brush_seal")
+				seen.erase("sfx_talisman_brush_seal")
+				_append_unique(out, seen, "sfx_refine_crack_fail")
+		else:
+			_append_unique(out, seen, "sfx_talisman_brush_seal")
+	elif ok and act in ["auction", "auction_bid", "auction_jump_bid", "auction_proxy_bid", "auction_pass"]:
 		var won_lot: bool = bool(res.get("player_won", false))
 		var st_raw: Variant = res.get("settlement", null)
 		if not won_lot and st_raw is Dictionary:

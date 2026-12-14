@@ -26,6 +26,8 @@ const OP_TIER_RAISE := "tier_raise"
 const OP_COMMISSION := "commission"
 const OP_TEMPER_A := "temper_a"
 const OP_TEMPER_B := "temper_b"
+const OP_REATTUNE_ART := "reattune_art"
+const EFFECT_HEAVENS_CRAFTSMANSHIP := "Heaven's Craftsmanship"
 const FORBIDDEN_MATERIAL_ID := "linh_thach_khoang"
 const FURNACE_WORK_ID := "earth_fire_furnace"
 const FURNACE_KEY := "w:earth_fire_furnace"
@@ -167,6 +169,8 @@ func effective_difficulty(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> 
 			return base_d + float(offsets[clampi(grade, 0, offsets.size() - 1)])
 		OP_TEMPER_A:
 			return base_d - float(cfg.temper_diff_relief)
+		OP_REATTUNE_ART:
+			return base_d - float(cfg.get("reattune_art_diff_relief", cfg.temper_diff_relief))
 		OP_TEMPER_B:
 			return base_d + float(cfg.elevate_diff_step) * float(maxi(0, grade) + 1)
 		_:
@@ -362,6 +366,16 @@ func expected_grade_mults(cap: int, heat_s: float, forge_scarred: bool = false) 
 	return {"e_mult_pre_crit": e_val, "e_power_pre_crit": e_pow, "probs": probs}
 
 
+## Returns the Unbound Custom Forging base fuel rate for [param tier] (`0.58` for T0–T2, `0.85` for T3–T4;
+## Council D2 smoothing via `base_fuel_rate_by_tier`, falling back to `base_fuel_rate`).
+func unbound_fuel_rate(tier: int) -> float:
+	var cfg: Dictionary = config()
+	var by_t: Array = Array(cfg.get("base_fuel_rate_by_tier", []))
+	if not by_t.is_empty():
+		return float(by_t[clampi(tier, 0, by_t.size() - 1)])
+	return float(cfg.base_fuel_rate)
+
+
 ## Pure F2 Custom Forging fuel evaluator from explicit inputs (Unbound Tradeable vs. Personal Soul-Imprint).
 ## For Unbound Custom Forging (`bound == false`), `dan_lo` adds ONLY [param gp_unbound_raw_bonus] inside `fuel_cut_asym = 0.40`
 ## (never applying [param gp_fuel_mult]); for Personal Bound Forging (`bound == true`), multiplies by [param gp_fuel_mult] (`>= 0.70`, `AC-GP-10`).
@@ -404,7 +418,7 @@ func custom_fuel_from_inputs(
 			base_val
 			* t_scale
 			* float(ex.e_mult_pre_crit)
-			* float(cfg.base_fuel_rate)
+			* unbound_fuel_rate(tier)
 			* (1.0 - fuel_cut(hoa_purity, furn_lv, gp_unbound_raw_bonus))
 		)
 	)
@@ -508,6 +522,28 @@ func temper_a_fuel_from_inputs(
 			* float(_gd.artifact_tier(tier).get("value_scale", 1.0))
 			* float(_gd.artifact_grade(grade).get("power_mult", 1.0))
 			* lock_mult
+			* (1.0 - fuel_cut(hoa_purity, furn_lv))
+			* gp_fuel_mult
+		)
+	)
+
+
+## Pure Mode-A Masterwork Art Re-Attunement fuel evaluator (`T1-06`).
+func reattune_art_fuel_from_inputs(
+	base_id: String,
+	tier: int,
+	grade: int,
+	hoa_purity: float,
+	furn_lv: int,
+	gp_fuel_mult: float = 1.0
+) -> int:
+	var cfg: Dictionary = config()
+	return ceil_pos(
+		(
+			float(cfg.get("reattune_art_fuel_mult", cfg.temper_fuel_mult))
+			* float(_gd.artifact_base(base_id).get("base_value", 0))
+			* float(_gd.artifact_tier(tier).get("value_scale", 1.0))
+			* float(_gd.artifact_grade(grade).get("power_mult", 1.0))
 			* (1.0 - fuel_cut(hoa_purity, furn_lv))
 			* gp_fuel_mult
 		)
@@ -667,6 +703,15 @@ func fuel_cost(base_id: String, tier: int, c: Character = null, sheet: StatSheet
 				rho,
 				float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
 			)
+		OP_REATTUNE_ART:
+			return reattune_art_fuel_from_inputs(
+				base_id,
+				t,
+				int(opts.get("grade", 3)),
+				hoa,
+				furn_lv,
+				float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+			)
 	var bound: bool = bool(opts.get("bound", false))
 	var skill_lv: int = c.skill_level(skill()) if c != null else int(cfg.min_level[t])
 	var rgc: float = (
@@ -712,6 +757,8 @@ func required_v_struct(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> int
 			return ceil_pos(base_v * float(cfg.raise_mat_mult))
 		OP_TEMPER_A:
 			return ceil_pos(base_v * float(cfg.temper_mat_frac))
+		OP_REATTUNE_ART:
+			return ceil_pos(base_v * float(cfg.get("reattune_art_mat_frac", cfg.temper_mat_frac)))
 		OP_TEMPER_B:
 			return ceil_pos(base_v * float(cfg.elevate_mat_mult))
 		_:
@@ -1415,7 +1462,7 @@ func validate_operation_materials(
 func _resolve_submitted_units(
 	c: Character, tier: int, v_req: int, min_r: int, opts: Dictionary, target_elem: String = ""
 ) -> Dictionary:
-	var submitted_opt: Variant = opts.get("materials", null)
+	var submitted_opt: Variant = opts.get("materials", opts.get("mats", null))
 	if submitted_opt == null:
 		var picked: Dictionary = pick_materials(c, tier, v_req, min_r)
 		if not bool(picked.ok):
@@ -1428,7 +1475,16 @@ func _resolve_submitted_units(
 		return {"ok": true, "units": units, "auto": true}
 	if not (submitted_opt is Array):
 		return _fail("invalid_material", "materials must be an Array")
-	return {"ok": true, "units": submitted_opt as Array, "auto": false}
+	var norm_units: Array = []
+	for raw_u in submitted_opt as Array:
+		if raw_u is Dictionary:
+			var ud: Dictionary = raw_u as Dictionary
+			var uid: String = str(ud.get("id", ud.get("item_id", "")))
+			var utake: int = int(ud.get("take", ud.get("qty", 0)))
+			norm_units.append({"id": uid, "take": utake})
+		else:
+			norm_units.append(raw_u)
+	return {"ok": true, "units": norm_units, "auto": false}
 
 
 ## Pure pre-flight gate evaluator covering all decoupled gates (4a)-(4g) in precedence order.
@@ -1656,13 +1712,17 @@ func refine(
 		var g_res: Dictionary = roll_custom_grade(
 			rng, int(ck.grade_cap), float(ck.grade_heat), float(ck.crit_chance), scarred
 		)
+		var final_grade: int = int(g_res.grade)
+		if sheet != null and sheet.has_held_effect(EFFECT_HEAVENS_CRAFTSMANSHIP):
+			var grades_max: int = maxi(0, _gd.artifacts_file().get("grades", []).size() - 1)
+			final_grade = mini(grades_max, final_grade + 1)
 		out["grade_pre_crit"] = int(g_res.grade_pre_crit)
-		out["grade"] = int(g_res.grade)
+		out["grade"] = final_grade
 		out["crit"] = bool(g_res.crit)
 		var art: Dictionary = _items.artifact(
 			rng,
 			tier,
-			int(g_res.grade),
+			final_grade,
 			str(ck.element) if str(ck.element) != "" else "none",
 			base_id,
 			str(opts.get("flavor_name", "")),
@@ -2723,7 +2783,7 @@ func temper_reroll(
 		var old_affixes: Array = Array(item.get("affixes", []))
 		var slot_count: int = old_affixes.size()
 		var rolled: Array = _items.roll_weighted_affixes(
-			rng, str(ck.base_id), str(ck.element), slot_count - (1 if lock_index >= 0 else 0), ck.affix_weights
+			rng, str(ck.base_id), str(ck.element), slot_count - (1 if lock_index >= 0 else 0), ck.affix_weights, tier
 		)
 		var next_affixes: Array = []
 		var r_idx: int = 0
@@ -2794,17 +2854,49 @@ func temper_elevate(
 	var succeeded: bool = roll < chance
 	var item: Dictionary = _db.get_record("items", item_id)
 	var added_affix: Dictionary = {}
+	var masterwork_art: String = ""
 	var msg: String
 	if succeeded:
 		item["grade"] = target_grade
 		item["bound"] = true
-		var added: Array = _items.roll_weighted_affixes(rng, str(ck.base_id), str(ck.element), 1, ck.affix_weights)
+		var added: Array = _items.roll_weighted_affixes(
+			rng, str(ck.base_id), str(ck.element), 1, ck.affix_weights, tier
+		)
 		if not added.is_empty():
 			added_affix = added[0]
 			var next_affixes: Array = Array(item.get("affixes", [])).duplicate(true)
 			next_affixes.append(added_affix)
 			item["affixes"] = next_affixes
 		_items.recompute_artifact_stats(item)
+		# T1-06: Maintain fresh Grade 3/4 Masterwork Art parity on elevation (0 draws on caller rng).
+		if target_grade >= 3 and (float(item.get("attack", 0.0)) > 0.0 or float(item.get("defense", 0.0)) > 0.0):
+			var cur_arts: Array = Array(item.get("arts", [])).duplicate()
+			if cur_arts.is_empty():
+				var rolled_mw: String = _items.masterwork_authored_art(
+					str(ck.base_id), str(ck.element), tier, target_grade, ItemFactory.masterwork_art_tag(item)
+				)
+				if rolled_mw != "":
+					item["arts"] = [rolled_mw]
+					masterwork_art = rolled_mw
+			elif target_grade >= 4:
+				var upgraded_arts: Array = []
+				for ai in cur_arts.size():
+					var aid: String = str(cur_arts[ai])
+					if _items.art_source(aid) == "part_common":
+						var up_mw: String = _items.masterwork_authored_art(
+							str(ck.base_id),
+							str(ck.element),
+							tier,
+							4,
+							"%s:elev4:%d" % [ItemFactory.masterwork_art_tag(item), ai]
+						)
+						upgraded_arts.append(up_mw if up_mw != "" else aid)
+					else:
+						upgraded_arts.append(aid)
+				item["arts"] = upgraded_arts
+				masterwork_art = str(upgraded_arts[0]) if not upgraded_arts.is_empty() else ""
+			else:
+				masterwork_art = str(cur_arts[0])
 		msg = (
 			"Success (%.0f%% vs roll %.0f): %s elevated to %s."
 			% [chance, roll, str(item.get("name", item_id)), _gd.artifact_grade(target_grade).name]
@@ -2825,6 +2917,7 @@ func temper_elevate(
 		"grade": int(item.get("grade", from_grade)),
 		"bound": bool(item.get("bound", false)),
 		"added_affix": added_affix,
+		"masterwork_art": masterwork_art,
 		"chance": chance,
 		"roll": roll,
 		"levels": int(fin.levels),
@@ -2841,6 +2934,221 @@ func elevate_grade(
 	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
 ) -> Dictionary:
 	return temper_elevate(c, sheet, rng, item_id, opts)
+
+
+## Pure pre-flight gate evaluator for Mode-A Masterwork Art Re-Attunement (`T1-06`).
+## Validates an owned, non-named, combat-statted Grade 3–4 artifact (bound or unbound),
+## checks materials & fuel, and resolves the base-archetype-matched candidate art pool.
+## Never mutates WorldDB, character state, or RNG.
+## Single authoritative eligibility predicate for Masterwork Art Re-Attunement (`R5-P3-02`):
+## qualifying owned non-named, non-unique combat-statted artifacts at Grade 3-4 carrying a Masterwork Art
+## (both bound and unbound owned artifacts qualify consistently across Refinery, QueryRefining, and RefiningWindow).
+static func is_reattune_art_eligible(gd: GameData, item: Dictionary, realm_index: int = -1) -> bool:
+	if item.is_empty():
+		return false
+	if str(item.get("kind", "artifact")) != "artifact":
+		return false
+	if str(item.get("named", "")) != "" or bool(item.get("unique", false)):
+		return false
+	var g: int = int(item.get("grade", 0))
+	if g < 3 or g > 4:
+		return false
+	var tier_v: int = int(item.get("tier", 0))
+	if realm_index >= 0 and tier_v > realm_index:
+		return false
+	var raw_base: Variant = item.get("base", item.get("base_id", null))
+	var base_id: String = str(raw_base) if raw_base != null else ""
+	if gd != null and base_id != "":
+		var b_def: Dictionary = gd.artifact_base(base_id)
+		if b_def.is_empty():
+			return false
+		if float(b_def.get("attack", 0.0)) <= 0.0 and float(b_def.get("defense", 0.0)) <= 0.0:
+			return false
+	else:
+		if bool(item.get("is_zero_stat", false)):
+			return false
+	var arts_v: Array = Array(item.get("arts", []))
+	var has_mw: bool = (
+		(not arts_v.is_empty() and str(arts_v[0]).strip_edges() != "")
+		or str(item.get("masterwork_art", "")).strip_edges() != ""
+		or bool(item.get("has_masterwork_art", false))
+	)
+	return has_mw
+
+
+func check_reattune_art(
+	c: Character, item_id: String, sheet: StatSheet = null, opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var ef_fail: Dictionary = _check_event_focus(c, opts)
+	if not ef_fail.is_empty():
+		return ef_fail
+	if c == null or item_id == "":
+		return _fail("invalid_item", "invalid artifact id")
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty() or str(item.get("owner_id", "")) != c.id or str(item.get("kind", "")) != "artifact":
+		return _fail("invalid_item", "artifact '%s' is not owned" % item_id)
+	if str(item.get("named", "")) != "" or bool(item.get("unique", false)):
+		return _fail("named_item", "named artifacts cannot re-attune their masterwork art")
+	var raw_base: Variant = item.get("base", null)
+	var base_id: String = str(raw_base) if raw_base != null else ""
+	var base_def: Dictionary = _gd.artifact_base(base_id) if base_id != "" else {}
+	if base_def.is_empty():
+		return _fail("invalid_base", "artifact '%s' has no valid base" % item_id)
+	if float(base_def.get("attack", 0.0)) <= 0.0 and float(base_def.get("defense", 0.0)) <= 0.0:
+		return _fail("zero_stat_jewellery", "only combat-statted masterwork artifacts carry a masterwork art")
+	var cur_grade: int = int(item.get("grade", 0))
+	if cur_grade < 3:
+		return _fail("grade_too_low", "masterwork art re-attunement requires Grade 3 (Thượng phẩm) or higher")
+	var tier: int = int(item.get("tier", 0))
+	var max_tier: int = cfg.difficulty.size() - 1
+	if tier < 0 or tier > max_tier:
+		return _fail("invalid_tier", "tier must be 0..%d" % max_tier)
+	if tier > c.realm_index:
+		return _fail(
+			"realm_too_low", "re-attuning a %s needs a %s refiner" % [_gd.artifact_tier(tier).name, _gd.realm(tier).name]
+		)
+	var req_lv: int = required_min_level(tier, OP_REATTUNE_ART, cur_grade)
+	var min_allowed: int = maxi(0, req_lv - 1)
+	if c.skill_level(skill()) < min_allowed:
+		return _fail(
+			"skill_too_low",
+			(
+				"re-attuning %s needs Khí Đạo level %d (stretch min %d; you have %d)"
+				% [_gd.artifact_tier(tier).name, req_lv, min_allowed, c.skill_level(skill())]
+			)
+		)
+	var raw_elem: Variant = item.get("element", null)
+	var elem_id: String = str(raw_elem) if raw_elem != null else ""
+	var pool: Array = _items.masterwork_art_pool(base_id, elem_id, cur_grade)
+	if pool.is_empty():
+		return _fail("no_masterwork_arts", "no eligible masterwork arts for this base and element")
+	var min_r: int = int(opts["min_rarity"]) if opts.has("min_rarity") else int(cfg.min_rarity[tier])
+	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else required_v_struct(tier, OP_REATTUNE_ART, cur_grade)
+	var sub: Dictionary = _resolve_submitted_units(c, tier, v_req, min_r, opts)
+	if not bool(sub.ok):
+		return sub
+	var val_opts: Dictionary = opts.duplicate()
+	val_opts["min_rarity"] = min_r
+	val_opts["v_req"] = v_req
+	var mat_check: Dictionary = validate_operation_materials(c, OP_REATTUNE_ART, tier, sub.units, "", val_opts)
+	if not bool(mat_check.ok):
+		return _fail(str(mat_check.get("code", "invalid_material")), str(mat_check.reason))
+	var furn_lv: int = (
+		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	)
+	var gp_k_chk: Dictionary = _gp_kiln_terms(c, false, opts)
+	var gp_mult: float = float(gp_k_chk.fuel_mult_gp)
+	var fuel_gp: int = reattune_art_fuel_from_inputs(
+		base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, gp_mult
+	)
+	var fuel_no_gp: int = fuel_gp
+	if bool(gp_k_chk.active) and int(gp_k_chk.fee) > 0:
+		fuel_no_gp = reattune_art_fuel_from_inputs(
+			base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, 1.0
+		)
+	var gp_q: Dictionary = _quote_gp_kiln(c, gp_k_chk, fuel_gp, fuel_no_gp)
+	var fuel: int = int(gp_q.fuel)
+	var f_fail: Dictionary = _check_fuel(
+		c, int(gp_q.total_lt), {"gp_fee": int(gp_q.gp_fee), "use_gp_kiln": bool(gp_q.use_gp_kiln)}
+	)
+	if not f_fail.is_empty():
+		return f_fail
+	var sc_opts: Dictionary = opts.duplicate()
+	sc_opts["op"] = OP_REATTUNE_ART
+	sc_opts["grade"] = cur_grade
+	sc_opts["rho"] = float(mat_check.rho)
+	sc_opts["furnace_level_eff"] = furn_lv
+	if not bool(gp_q.use_gp_kiln):
+		sc_opts["ignore_great_project"] = true
+	var chance_bd: Breakdown = success_chance(c, sheet, tier, sc_opts)
+	var cur_arts: Array = Array(item.get("arts", []))
+	var cur_art: String = str(cur_arts[0]) if not cur_arts.is_empty() else ""
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"mode": OP_REATTUNE_ART,
+		"item_id": item_id,
+		"base_id": base_id,
+		"tier": tier,
+		"grade": cur_grade,
+		"element": elem_id,
+		"current_art": cur_art,
+		"candidate_arts": pool,
+		"fuel": fuel,
+		"gp_fee": int(gp_q.gp_fee),
+		"use_gp_kiln": bool(gp_q.use_gp_kiln),
+		"chance": chance_bd.total,
+		"chance_breakdown": chance_bd,
+		"materials": mat_check.units,
+		"v_struct": int(mat_check.v_struct),
+		"v_cat": int(mat_check.v_cat),
+		"v_req": int(mat_check.v_req),
+		"rho": float(mat_check.rho),
+		"avg_rarity": float(mat_check.avg_rarity),
+	}
+
+
+## Executes one Mode-A Masterwork Art Re-Attunement attempt on a Grade 3–4 custom artifact (`T1-06`).
+## Re-rolls `item["arts"]` from the base-archetype-matched pool (excluding the current art whenever
+## >= 2 candidates exist), preserving `affixes`, `value`, `grade`, `tier`, `bound`, `origin_market`,
+## and `maker_id`. Safe-fails cleanly on failure.
+func reattune_masterwork_art(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var ck: Dictionary = check_reattune_art(c, item_id, sheet, opts)
+	if not bool(ck.ok):
+		return _refuse_ck(ck, "Cannot re-attune masterwork art")
+	var fuel: int = int(ck.fuel)
+	var tier: int = int(ck.tier)
+	var use_gp_kiln: bool = bool(ck.get("use_gp_kiln", false))
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts) if (use_gp_kiln and int(ck.get("gp_fee", 0)) > 0) else 0
+	_pay_fuel(c, fuel)
+	_consume_materials(ck.materials)
+	var chance: float = float(ck.chance)
+	var roll: float = rng.randf() * 100.0
+	var succeeded: bool = roll < chance
+	var item: Dictionary = _db.get_record("items", item_id)
+	var old_art: String = str(ck.get("current_art", ""))
+	var new_art: String = old_art
+	var msg: String
+	if succeeded:
+		var pool: Array = Array(ck.get("candidate_arts", [])).duplicate()
+		if pool.size() > 1 and old_art != "":
+			pool.erase(old_art)
+		if not pool.is_empty():
+			new_art = str(pool[rng.randi_range(0, pool.size() - 1)])
+			item["arts"] = [new_art]
+		msg = (
+			"Success (%.0f%% vs roll %.0f): masterwork art re-attuned on %s."
+			% [chance, roll, str(item.get("name", item_id))]
+		)
+	else:
+		msg = "Failed (%.0f%% vs roll %.0f): materials cracked; original masterwork art unharmed." % [chance, roll]
+	var fin: Dictionary = _finish_xp(
+		c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_REATTUNE_ART, 0.5)), succeeded
+	)
+	return {
+		"ok": true,
+		"success": succeeded,
+		"message": str(fin.message),
+		"item_id": item_id,
+		"tier": tier,
+		"grade": int(item.get("grade", 0)),
+		"bound": bool(item.get("bound", false)),
+		"old_art": old_art,
+		"new_art": new_art,
+		"chance": chance,
+		"roll": roll,
+		"levels": int(fin.levels),
+		"xp_gained": float(fin.xp),
+		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
+		"v_struct": int(ck.v_struct),
+		"rho": float(ck.rho),
+	}
 
 
 # --- Rule 9 & Formula F7: Natal Treasure Nourishing (Ôn Dưỡng Bản Mệnh Pháp Bảo) ---------------

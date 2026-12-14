@@ -518,20 +518,44 @@ func _build_journal_tab(parent: Control, active_list: Array, completed_list: Arr
 				var cic := _UI.tex_rect(c_row, c_tex, Vector2(14, 14))
 				cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var cq_loc: Dictionary = _localize_quest_fields(cq)
 			var c_txt: String = (
 				"[%s] %s — %s (%s)"
 				% [
-					_tier_label(str(cq.get("tier", ""))),
-					str(cq.get("name", "")),
+					_tier_label(str(cq_loc.get("tier", ""))),
+					str(cq_loc.get("name", "")),
 					_state_label(c_state),
-					str(cq.get("offerer_name", ""))
+					str(cq_loc.get("offerer_name", ""))
 				]
 			)
 			_UI.wlbl(c_row, c_txt, 13, Illustrated.INK, &"", "", true)
 
 
+func _localize_quest_fields(raw_q: Dictionary) -> Dictionary:
+	var l: Loc = _loc()
+	var q: Dictionary = l.render_quest(raw_q) if l != null else raw_q.duplicate(true)
+	if l == null:
+		return q
+	var shared_p: Dictionary = Dictionary(q.get("params", {})) if q.get("params") is Dictionary else {}
+	var nk: String = str(q.get("name_key", "")).strip_edges()
+	if not nk.is_empty() and l.has_key(nk):
+		var np: Dictionary = Dictionary(q.get("name_params", {})) if q.get("name_params") is Dictionary else {}
+		q["name"] = l.t(nk, np if not np.is_empty() else shared_p)
+	var sk: String = str(q.get("stake_text_key", "")).strip_edges()
+	if not sk.is_empty() and l.has_key(sk):
+		var sp: Dictionary = Dictionary(q.get("stake_text_params", {})) if q.get("stake_text_params") is Dictionary else {}
+		q["stake_text"] = l.t(sk, sp if not sp.is_empty() else shared_p)
+	var ok_k: String = str(q.get("offer_text_key", q.get("text_key", ""))).strip_edges()
+	if not ok_k.is_empty() and l.has_key(ok_k):
+		var op: Dictionary = Dictionary(q.get("offer_text_params", {})) if q.get("offer_text_params") is Dictionary else {}
+		if op.is_empty() and q.get("text_params") is Dictionary:
+			op = Dictionary(q.get("text_params", {}))
+		q["offer_text"] = [l.t(ok_k, op if not op.is_empty() else shared_p)]
+	return q
+
+
 func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
-	var q: Dictionary = _loc().render_quest(raw_q) if _loc() != null else raw_q
+	var q: Dictionary = _localize_quest_fields(raw_q)
 	var qid: String = str(q.get("id", ""))
 	var state_s: String = str(q.get("state", "active"))
 	var is_orphaned: bool = state_s == "orphaned"
@@ -886,7 +910,7 @@ func _add_offer_card(
 	is_board: bool,
 	pin_in_footer: bool = false
 ) -> void:
-	var q: Dictionary = _loc().render_quest(raw_q) if _loc() != null else raw_q
+	var q: Dictionary = _localize_quest_fields(raw_q)
 	var qid: String = str(q.get("id", ""))
 	var tier: String = str(q.get("tier", "ordinary"))
 	var offer_kind: String = str(q.get("offer_kind", "board" if is_board else "person"))

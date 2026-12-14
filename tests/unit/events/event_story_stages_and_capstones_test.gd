@@ -1176,29 +1176,28 @@ func test_restored_19_out_of_fight_capstones_and_live_heavens_rule_parity() -> v
 				not_run_k.append(eff_name)
 	assert_true(total_k >= 900, "dao.json has full set of K capstones (%d)" % total_k)
 
-	# Exactly the 19 restored out-of-fight capstones remain not_run: true, with 0 Closes desync vs dao.json.
-	var expected_19: Array[String] = _RESTORED_19_OUT_OF_FIGHT_CAPSTONES.duplicate()
-	expected_19.sort()
-	not_run_k.sort()
-	assert_eq(not_run_k, expected_19, "exactly the 19 restored out-of-fight K capstones remain not_run: true")
+	# Wave 2 T2-06 wired all 19 previously out-of-fight K capstones into live FightCore records:
+	# 0 K capstones remain not_run: true, and all 19 compile cleanly with EffectCompiler.
+	assert_eq(not_run_k, [], "all K capstones (including the 19 Wave 2 T2-06 wired capstones) are live (0 not_run)")
+	var k_const: CombatConstants = CombatConstants.from_game_data(gd)
+	var ec_cap := EffectCompiler.new(k_const)
 	for cap_name in _RESTORED_19_OUT_OF_FIGHT_CAPSTONES:
 		var ed: Dictionary = Dictionary(effects[cap_name])
-		assert_true(bool(ed.get("not_run", false)), "'%s' is restored to not_run: true" % cap_name)
-		assert_eq(Array(ed.get("records", [])), [], "'%s' has no fabricated combat records" % cap_name)
-		var dao_cl: String = str(dao_closes_by_eff.get(cap_name, ""))
-		assert_true(dao_cl != "", "'%s' has Closes text in dao.json" % cap_name)
-		var rule_txt: String = str(ed.get("rule", ""))
-		assert_true(
-			rule_txt.contains(dao_cl),
-			"'%s' combat_effects.json rule matches dao.json Closes ('%s')" % [cap_name, dao_cl]
-		)
+		assert_false(bool(ed.get("not_run", false)), "'%s' is wired live (not not_run)" % cap_name)
+		var cap_recs: Array = Array(ed.get("records", []))
+		assert_true(not cap_recs.is_empty(), "'%s' has live FightCore records" % cap_name)
+		for r0 in cap_recs:
+			ec_cap.errors.clear()
+			var r_cap: Dictionary = (r0 as Dictionary).duplicate(true)
+			r_cap.erase("fixed")
+			var compiled_cap: EffectDef = ec_cap.compile(r_cap, "capstone:%s" % cap_name, {})
+			assert_true(compiled_cap != null and ec_cap.errors.is_empty(), "'%s' record compiles cleanly: %s" % [cap_name, str(ec_cap.errors)])
 
 	# Heaven's Rule & You Are the Law in This Fight preserve live .first. / .second. parity and compile cleanly.
 	var law_pairs := {
 		"Heaven's Rule": "own.life.prep.thien_dao_rule.first.",
 		"You Are the Law in This Fight": "own.life.prep.thien_dao_rule.second.",
 	}
-	var k_const: CombatConstants = CombatConstants.from_game_data(gd)
 	var bfc := BuildFileCompiler.new(gd)
 	for law_name in law_pairs:
 		var expected_prefix: String = str(law_pairs[law_name])

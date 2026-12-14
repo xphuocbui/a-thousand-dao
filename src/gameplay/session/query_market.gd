@@ -60,10 +60,13 @@ static func _equip_ctx(s: Object) -> Dictionary:
 	var holders: Dictionary = {}
 	for slot in EquipSlots.base_slot_names(gd):
 		holders[str(slot)] = []
+	holders[EquipSlots.EXTRA] = []
 	for iid in placed.slot_of:
 		var sl: String = str(placed.slot_of[iid])
-		if holders.has(sl):
+		if sl != EquipSlots.EXTRA and holders.has(sl):
 			holders[sl].append(str(iid))
+	for extra_id in Array(placed.get("extra", [])):
+		holders[EquipSlots.EXTRA].append(str(extra_id))
 	var icon_cache: Dictionary = _QCommon.icon_cache(s)
 	return {
 		"sh": sh,
@@ -79,6 +82,167 @@ static func _equip_ctx(s: Object) -> Dictionary:
 		"owned_counts": _owned_counts(s.db, s.player),
 		"art_icon_fn": func(aid: String) -> String: return _QCommon.art_icon(aid, icon_cache),
 	}
+
+
+## Computes compact 2-tier inline comparison summary fields (`delta_power_pct`, `set_progress`,
+## `matched_arts_count`) purely from [param card] and [param ectx] (T1-04, ADR-0006).
+static func _inline_item_summary(
+	gd: GameData, db: WorldDB, c: Character, it: Dictionary, card: Dictionary, ectx: Dictionary
+) -> Dictionary:
+	var delta_pwr_pct: float = 0.0
+	var cmp: Dictionary = card.get("compare", {}) as Dictionary if card.get("compare", null) is Dictionary else {}
+	if not cmp.is_empty() and cmp.has("delta_power"):
+		var bp: float = float(cmp.get("before_power", 0.0))
+		var dp: float = float(cmp.get("delta_power", 0.0))
+		if bp > 1e-6:
+			delta_pwr_pct = snappedf((dp / bp) * 100.0, 0.1)
+	elif str(it.get("kind", "")) == "artifact" and c != null and gd != null and db != null:
+		var iid: String = str(it.get("id", ""))
+		if iid != "" and not c.equipped.has(iid) and db.has_record("items", iid):
+			var target_sl: String = EquipSlots.EXTRA
+			for bslot in EquipSlots.base_slot_names(gd):
+				if EquipSlots.fits(gd, it, str(bslot)):
+					target_sl = str(bslot)
+					break
+			var sh_opt: StatSheet = ectx.get("sheet", ectx.get("sh", null)) as StatSheet
+			var tree_opt: DaoDoTree = ectx.get("tree", null) as DaoDoTree
+			var pwr: Dictionary = ItemCard._compare_power_delta(
+				gd, it, {}, target_sl, c, db, tree_opt, sh_opt, {}
+			)
+			var bp2: float = float(pwr.get("before_power", 0.0))
+			var dp2: float = float(pwr.get("delta_power", 0.0))
+			if bp2 > 1e-6:
+				delta_pwr_pct = snappedf((dp2 / bp2) * 100.0, 0.1)
+
+	var set_prog: String = ""
+	var set_d: Dictionary = card.get("set", {}) as Dictionary if card.get("set", null) is Dictionary else {}
+	var set_tot: int = int(set_d.get("total", 0))
+	if set_tot > 0:
+		set_prog = "%d/%d" % [int(set_d.get("worn", 0)), set_tot]
+
+	var matched_arts: int = 0
+	if not cmp.is_empty() and cmp.has("matched_art_count"):
+		matched_arts = int(cmp.get("matched_art_count", 0))
+	elif str(it.get("kind", "")) == "artifact" and gd != null and ectx.get("active_art_tags", null) is Array:
+		var match_d: Dictionary = ItemCard._count_matching_mods(gd, it, ectx["active_art_tags"] as Array)
+		matched_arts = int(match_d.get("matched_art_count", 0))
+
+	return {
+		"delta_power_pct": delta_pwr_pct,
+		"set_progress": set_prog,
+		"matched_arts_count": matched_arts,
+	}
+
+
+## Pure O(1) Stage-1 fit classification (`"usable_fit"` / `"collector"` / `"fodder"`) and canonical
+## `wtp_mult` for Auction lots and Barter entries before clicking Appraise (T1-04, ADR-0006).
+static func _stage1_fit_and_wtp(
+	gd: GameData,
+	db: WorldDB,
+	evaluator_rec: Dictionary,
+	it: Dictionary,
+	channel: String,
+	s_abs: int,
+	consignor_id: String,
+	v_app: int,
+	builds: BuildGenerator,
+	tags_cache: Dictionary,
+	combat_cache: Dictionary,
+	cached_eval: Dictionary = {}
+) -> Dictionary:
+	if gd == null or db == null or evaluator_rec.is_empty() or it.is_empty():
+		return {"stage1_fit": "fodder", "wtp_mult": 0.55}
+	var s1: Dictionary = _MarketEval.stage1_usability_and_fit(
+		gd, db, evaluator_rec, it, builds, null, false, tags_cache, combat_cache
+	)
+	var eligible: bool = bool(s1.get("eligible", false))
+	var fit_raw: float = float(s1.get("fit_raw", 0.0))
+	var is_coll: bool = false
+	if not eligible:
+		is_coll = _MarketEval.is_collector_or_heir_fit(
+			gd, db, evaluator_rec, it, null, tags_cache, combat_cache, builds
+		)
+	var stage1_fit: String = "usable_fit" if eligible else ("collector" if is_coll else "fodder")
+	var wtp_mult: float = 0.55
+	if not cached_eval.is_empty() and cached_eval.has("wtp_mult"):
+		wtp_mult = float(cached_eval.get("wtp_mult", 0.55))
+	else:
+		var proxy_g: float = clampf(fit_raw * 0.50, 0.0, 0.70) if (eligible and fit_raw >= 0.0) else 0.0
+		var wtp_res: Dictionary = _MarketEval.compute_wtp(
+			gd,
+			db,
+			evaluator_rec,
+			it,
+			channel,
+			s_abs,
+			proxy_g,
+			fit_raw,
+			consignor_id,
+			false,
+			v_app,
+			null,
+			tags_cache,
+			combat_cache,
+			builds
+		)
+		wtp_mult = float(wtp_res.get("wtp_mult", 0.55))
+	return {
+		"stage1_fit": stage1_fit,
+		"wtp_mult": snappedf(wtp_mult, 0.001),
+	}
+
+
+static func _auction_specialty_and_screen(gd: GameData, auc: Dictionary, place: Dictionary) -> Dictionary:
+	var specs: Array[String] = []
+	for raw_c in Array(auc.get("specialty_categories", [])):
+		var cs: String = str(raw_c).strip_edges()
+		if cs != "" and not specs.has(cs):
+			specs.append(cs)
+	if specs.is_empty() and not place.is_empty():
+		specs = _MarketAuctions.venue_specialty_categories(gd, place)
+	var sealed_scr: bool = bool(auc.get("sealed_screen", false))
+	if not auc.has("sealed_screen") and not place.is_empty():
+		var gv: Dictionary = _MarketAuctions.grand_venue_for_place(gd, place)
+		sealed_scr = (
+			not gv.is_empty()
+			and (bool(gv.get("flagship", false)) or str(gv.get("co_host_sect", "")) == "thien_bao")
+		)
+	return {"specialty_categories": specs, "sealed_screen": sealed_scr}
+
+
+static func _returning_reserve_note(gd: GameData, returning_unsold: bool, unsold_count: int) -> String:
+	if not returning_unsold:
+		return ""
+	var ret_mult_pct: int = roundi(float(_MarketAuctions.config(gd).get("returning_lot_reserve_mult", 0.80)) * 100.0)
+	if unsold_count > 1:
+		return "Returning unsold lot x%d (reduced %d%% reserve)" % [unsold_count, ret_mult_pct]
+	return "Returning unsold lot (reduced %d%% reserve)" % ret_mult_pct
+
+
+static func _check_host_sect_admission(
+	db: WorldDB, c: Character, host_sect_id: String, min_standing: float = -1000.0
+) -> Dictionary:
+	if db == null or c == null or host_sect_id == "":
+		return {"ok": true, "blocker": ""}
+	var h_sect: Dictionary = db.peek_record("sects", host_sect_id)
+	if not h_sect.is_empty() and str(h_sect.get("status", "active")) != "active":
+		return {"ok": false, "blocker": "host_sect_fallen"}
+	var st_rec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [host_sect_id, c.id])
+	if bool(st_rec.get("expelled_from_sect", false)):
+		return {"ok": false, "blocker": "expelled"}
+	if c.sect_id != "" and c.sect_id != host_sect_id:
+		var p_sect: Dictionary = db.peek_record("sects", c.sect_id)
+		if (
+			Array(h_sect.get("wars", [])).has(c.sect_id)
+			or Array(p_sect.get("wars", [])).has(host_sect_id)
+		):
+			return {"ok": false, "blocker": "host_hostile"}
+	var st_val: float = float(st_rec.get("standing", 0.0))
+	if st_val <= -30.0:
+		return {"ok": false, "blocker": "host_hostile"}
+	if min_standing > -999.0 and st_val < min_standing:
+		return {"ok": false, "blocker": "insufficient_standing"}
+	return {"ok": true, "blocker": ""}
 
 
 ## Canonical signature used to aggregate player-owned bag quantities across market and auction rows.
@@ -304,6 +468,8 @@ static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_
 		gd, s.db, s.items, s.player, it, ectx.equipped_named_ids, ectx.holders, icon_path, ectx.art_icon_fn, ectx
 	)
 	card_ctx["known"] = already_learned
+	var card: Dictionary = ItemCard.build(gd, it, card_ctx)
+	var inline_sum: Dictionary = _inline_item_summary(gd, s.db, s.player, it, card, ectx)
 	var row := {
 		"id": str(it.get("id", "")),
 		"name": str(it.get("name", "")),
@@ -316,7 +482,10 @@ static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_
 		"detail": str(gd_info.detail),
 		"text": text,
 		"icon": icon_path,
-		"card": ItemCard.build(gd, it, card_ctx),
+		"delta_power_pct": float(inline_sum.delta_power_pct),
+		"set_progress": str(inline_sum.set_progress),
+		"matched_arts_count": int(inline_sum.matched_arts_count),
+		"card": card,
 	}
 	if include_meta:
 		row["tier"] = _market_item_tier(gd, it)
@@ -522,6 +691,7 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		if str(a.get("place_id", "")) != eff_pid or (ast != "announced" and ast != "open"):
 			continue
 		var fire_s: int = int(a.get("fire_season", 0))
+		var rev_meta: Dictionary = _auction_specialty_and_screen(gd, a, place)
 		(
 			auc_rows
 			. append(
@@ -530,6 +700,8 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 					"place_id": eff_pid,
 					"place_name": str(a.get("place_name", eff_pid)),
 					"is_great_seat": bool(a.get("is_great_seat", false)),
+					"specialty_categories": rev_meta.specialty_categories,
+					"sealed_screen": bool(rev_meta.sealed_screen),
 					"status": ast,
 					"announce_season": int(a.get("announce_season", 0)),
 					"fire_season": fire_s,
@@ -598,6 +770,277 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 			},
 			"auctions": auc_rows,
 			"claim_box": claim_box(s, eff_pid),
+			"shadow_desk": shadow_desk_view(s, eff_pid),
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek read-only *Hắc Thị* Shadow Desk view for [param place_id] (defaults to `s.player.location_id`;
+## T2-07, ADR-0006). Calls Wave 1 [Market] readers (`black_market_hub_for`, `black_market_access_check`,
+## `fence_quote`, and `shadow_showcase_lots`) while guaranteeing zero `WorldDB` or `rng` mutations
+## (uses an ephemeral scratch `WorldDB` when seasonal shadow lots have not yet been materialized on `s.db`).
+static func shadow_desk_view(s: Object, place_id: String = "") -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {
+			"ok": false,
+			"has_shadow_desk": false,
+			"reason": "invalid_session",
+			"message": "",
+			"place_id": place_id,
+			"showcase_lots": [],
+			"fence_candidates": [],
+		}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var eff_pid: String = place_id if place_id != "" else c.location_id
+	var place: Dictionary = db.peek_record("places", eff_pid)
+	var items_fac: ItemFactory = s.items if s.items != null else ItemFactory.new(gd)
+	var mkt: Market = s.market if s.market != null else Market.new(gd, db, items_fac)
+	var hub: Dictionary = Market.black_market_hub_for(gd, place)
+	var acc: Dictionary = mkt.black_market_access_check(eff_pid)
+	var access_ok: bool = bool(acc.get("ok", false))
+	var has_desk: bool = not hub.is_empty()
+	var reg_acc: Dictionary = mkt.market_access_check(eff_pid, c.sect_id) if not place.is_empty() else {"ok": false}
+	var embargo_bypassed: bool = (
+		access_ok
+		and not bool(reg_acc.get("ok", true))
+		and str(reg_acc.get("reason", "")) == "market_embargoed"
+	)
+
+	var provider: Object = active_l10n_provider(null)
+	var p_cid: int = int(place.get("continent_id", -1))
+	var bm_loc: Dictionary = black_market_by_continent_id(gd, p_cid, provider) if p_cid >= 0 else {}
+	var hub_id: String = str(hub.get("id", bm_loc.get("id", "")))
+	var hub_name_en: String = str(hub.get("name_en", bm_loc.get("name_en", "")))
+	var hub_name_vi: String = str(hub.get("name_vi", bm_loc.get("name_vi", "")))
+	var hub_name: String = str(bm_loc.get("name", ""))
+	if hub_name == "":
+		hub_name = (
+			"%s (%s)" % [hub_name_en, hub_name_vi]
+			if (hub_name_en != "" and hub_name_vi != "")
+			else (hub_name_en if hub_name_en != "" else hub_name_vi)
+		)
+	var hub_lore: String = str(bm_loc.get("lore", hub.get("lore_en", hub.get("lore_vi", ""))))
+	var hub_open: String = str(
+		bm_loc.get("opening_condition", hub.get("opening_condition_en", hub.get("opening_condition_vi", "")))
+	)
+	var bm_cfg: Dictionary = (
+		gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+		if (gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
+		else {}
+	)
+	var markup_mult: float = float(hub.get("markup_mult", bm_cfg.get("default_markup_mult", 1.35)))
+	var fence_mult: float = float(hub.get("fence_buyback_mult", bm_cfg.get("default_fence_buyback_mult", 0.72)))
+	var base_scandal_risk: float = float(hub.get("scandal_risk", bm_cfg.get("scandal_risk_base", 0.15)))
+	var scandal_risk: float = mkt.effective_black_market_scandal_risk(c, hub, int(s.year))
+	var cargo_w: int = Market.cargo_weight(gd, db, c.id)
+	var cargo_cap: int = Market.cargo_capacity(gd, db, c.id)
+	var p_rec: Dictionary = db.peek_record("people", c.id)
+	var heat: int = Market.effective_thien_xu_heat(gd, db, c.id, int(s.year))
+
+	if not has_desk:
+		return (
+			{
+				"ok": false,
+				"has_shadow_desk": false,
+				"access_ok": false,
+				"reason": str(acc.get("reason", "not_black_market")),
+				"message": str(acc.get("message", "No Hắc Thị shadow desk operates here.")),
+				"place_id": eff_pid,
+				"place_name": str(place.get("name", eff_pid)),
+				"continent_id": p_cid,
+				"is_here": eff_pid == c.location_id,
+				"look_only": s.has_pending_event() or s.has_pending_mercy(),
+				"embargo_bypassed": false,
+				"hub_id": "",
+				"hub_name": "",
+				"hub_name_vi": "",
+				"hub_name_en": "",
+				"hub_name_han": "",
+				"hub_lore": "",
+				"opening_condition": "",
+				"patron_sect": "",
+				"sovereign_sect": "",
+				"markup_mult": markup_mult,
+				"fence_buyback_mult": fence_mult,
+				"base_scandal_risk": base_scandal_risk,
+				"scandal_risk": scandal_risk,
+				"contraband_tags": [],
+				"player_stones": c.linh_thach,
+				"player_thien_xu_heat": heat,
+				"cargo_weight": cargo_w,
+				"cargo_capacity": cargo_cap,
+				"pool_id": "",
+				"pool_avail": 0,
+				"showcase_lots": [],
+				"fence_candidates": [],
+			}
+			. duplicate(true)
+		)
+
+	var ectx: Dictionary = _equip_ctx(s)
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var s_abs: int = int(s.year) * spy + int(s.season)
+	var game_seed: Variant = s.get("seed_value")
+
+	var raw_lots: Array = []
+	if access_ok:
+		if int(place.get("shadow_season", -1)) == s_abs:
+			raw_lots = mkt.shadow_showcase_lots(eff_pid, int(s.year), int(s.season), game_seed, c)
+		else:
+			# Pure ADR-0006 peek: materialize seasonal shadow showcase into an ephemeral scratch WorldDB
+			# so live s.db and s.rng remain bit-identical until an action actually mutates state.
+			var scratch_db := WorldDB.new()
+			scratch_db.put("places", place.duplicate(true))
+			var wm: Dictionary = db.peek_record("world", "w_meta")
+			if not wm.is_empty():
+				scratch_db.put("world", wm.duplicate(true))
+			var scratch_mkt := Market.new(gd, scratch_db, items_fac)
+			raw_lots = scratch_mkt.shadow_showcase_lots(eff_pid, int(s.year), int(s.season), game_seed)
+
+	var showcase_rows: Array = []
+	for raw_l in raw_lots:
+		if not (raw_l is Dictionary):
+			continue
+		var ld: Dictionary = raw_l as Dictionary
+		var it: Dictionary = ld.get("item", {}) as Dictionary if ld.get("item", null) is Dictionary else {}
+		if it.is_empty():
+			continue
+		var row: Dictionary = _base_item_row(s, it, ectx)
+		var price_i: int = int(ld.get("price", 0))
+		var w_unit: int = Market.item_weight_unit(gd, it)
+		row.merge(
+			{
+				"lot_id": str(ld.get("lot_id", "")),
+				"item_id": str(ld.get("item_id", it.get("id", ""))),
+				"hub_id": str(ld.get("hub_id", hub_id)),
+				"hub_name": str(ld.get("hub_name", hub_name)),
+				"contraband_tag": str(ld.get("contraband_tag", "")),
+				"contraband_tags": Array(ld.get("contraband_tags", [])).duplicate(),
+				"v_appraised": int(ld.get("v_appraised", 0)),
+				"markup_mult": float(ld.get("markup_mult", markup_mult)),
+				"price": price_i,
+				"base_scandal_risk": base_scandal_risk,
+				"scandal_risk": scandal_risk,
+				"weight_unit": w_unit,
+				"can_afford": c.linh_thach >= price_i,
+				"fits_cargo": cargo_w + w_unit <= cargo_cap,
+			},
+			true
+		)
+		showcase_rows.append(row)
+
+	var fence_rows: Array = []
+	var pool_id_out: String = ""
+	var pool_avail_out: int = 0
+	if access_ok:
+		var fence_mkt: Market = mkt
+		if not db.has_record(MoneyLedger.TABLE, "m_books"):
+			# Pure ADR-0006 guard: MoneyLedger.new(db, c) inside Market.fence_quote() auto-inserts
+			# "m_books" when absent. Isolate fence_quote onto an ephemeral scratch WorldDB.
+			var f_db := WorldDB.new()
+			f_db.put("places", place.duplicate(true))
+			if not p_rec.is_empty():
+				f_db.put("people", p_rec.duplicate(true))
+			var wm_f: Dictionary = db.peek_record("world", "w_meta")
+			if not wm_f.is_empty():
+				f_db.put("world", wm_f.duplicate(true))
+			for raw_sec in db.all("sects"):
+				if raw_sec is Dictionary:
+					f_db.put("sects", (raw_sec as Dictionary).duplicate(true))
+			for raw_reg in db.all("regions"):
+				if raw_reg is Dictionary:
+					f_db.put("regions", (raw_reg as Dictionary).duplicate(true))
+			for raw_mk in db.all(WorldEconomy.TABLE):
+				if raw_mk is Dictionary:
+					f_db.put(WorldEconomy.TABLE, (raw_mk as Dictionary).duplicate(true))
+			for raw_mon in db.all(MoneyLedger.TABLE):
+				if raw_mon is Dictionary:
+					f_db.put(MoneyLedger.TABLE, (raw_mon as Dictionary).duplicate(true))
+			for raw_it in db.items_of(c.id):
+				if raw_it is Dictionary:
+					f_db.put("items", (raw_it as Dictionary).duplicate(true))
+			fence_mkt = Market.new(gd, f_db, items_fac)
+		for it in db.items_of(c.id):
+			if it.has("destroyed_year") and it.get("destroyed_year", null) != null:
+				continue
+			var iid: String = str(it.get("id", ""))
+			if iid == "":
+				continue
+			var fq: Dictionary = fence_mkt.fence_quote(c, eff_pid, iid)
+			var fq_ok: bool = bool(fq.get("ok", false))
+			var fq_reason: String = str(fq.get("reason", ""))
+			if not fq_ok and fq_reason != "pool_empty" and fq_reason != "fence_season_cap":
+				continue
+			if pool_id_out == "" and str(fq.get("pool_id", "")) != "":
+				pool_id_out = str(fq.get("pool_id", ""))
+				pool_avail_out = int(fq.get("pool_avail", 0))
+			var frow: Dictionary = _base_item_row(s, it, ectx)
+			var is_forb: bool = str(it.get("sect_owner_id", "")) != ""
+			var is_prov_cap: bool = (
+				bool(it.get("shelf_origin", false))
+				or (str(it.get("kind", "")) == "cong_phap" and bool(it.get("market_bought", false)))
+			)
+			frow.merge(
+				{
+					"ok": fq_ok,
+					"reason": fq_reason,
+					"message": str(fq.get("message", "")),
+					"will_split": int(it.get("qty", 1)) > 1,
+					"v_appraised": int(fq.get("v_appraised", _MarketAppraisal.v_appraised(gd, it))),
+					"fence_buyback_mult": float(fq.get("fence_buyback_mult", fence_mult)),
+					"offer_raw": int(fq.get("offer_raw", 0)),
+					"capped_offer": int(fq.get("capped_offer", 0)),
+					"is_capped": bool(fq.get("is_capped", false)),
+					"shortfall": int(fq.get("shortfall", 0)),
+					"pool_avail": int(fq.get("pool_avail", 0)),
+					"scandal_risk": float(fq.get("scandal_risk", scandal_risk)),
+					"is_natal": bool(fq.get("is_natal", false)),
+					"is_forbidden": is_forb,
+					"is_provenance_capped": is_prov_cap,
+					"weight_unit": Market.item_weight_unit(gd, it),
+				},
+				true
+			)
+			fence_rows.append(frow)
+
+	return (
+		{
+			"ok": access_ok,
+			"has_shadow_desk": true,
+			"access_ok": access_ok,
+			"reason": str(acc.get("reason", "")),
+			"message": str(acc.get("message", "")),
+			"place_id": eff_pid,
+			"place_name": str(place.get("name", eff_pid)),
+			"continent_id": p_cid,
+			"is_here": eff_pid == c.location_id,
+			"look_only": s.has_pending_event() or s.has_pending_mercy(),
+			"embargo_bypassed": embargo_bypassed,
+			"hub_id": hub_id,
+			"hub_name": hub_name,
+			"hub_name_vi": hub_name_vi,
+			"hub_name_en": hub_name_en,
+			"hub_name_han": str(hub.get("name_han", bm_loc.get("name_han", ""))),
+			"hub_lore": hub_lore,
+			"opening_condition": hub_open,
+			"patron_sect": str(hub.get("patron_sect", "")),
+			"sovereign_sect": str(hub.get("sovereign_sect", "")),
+			"markup_mult": markup_mult,
+			"fence_buyback_mult": fence_mult,
+			"base_scandal_risk": base_scandal_risk,
+			"scandal_risk": scandal_risk,
+			"contraband_tags": Array(hub.get("contraband_tags", [])).duplicate(),
+			"player_stones": c.linh_thach,
+			"player_thien_xu_heat": heat,
+			"cargo_weight": cargo_w,
+			"cargo_capacity": cargo_cap,
+			"pool_id": pool_id_out,
+			"pool_avail": pool_avail_out,
+			"showcase_lots": showcase_rows,
+			"fence_candidates": fence_rows,
 		}
 		. duplicate(true)
 	)
@@ -813,6 +1256,9 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 	if auc.is_empty():
 		return {}
 	var pid: String = str(auc.get("place_id", ""))
+	var place: Dictionary = db.peek_record("places", pid) if pid != "" else {}
+	var rev_meta: Dictionary = _auction_specialty_and_screen(gd, auc, place)
+	var sealed_scr: bool = bool(rev_meta.sealed_screen)
 	var st: String = str(auc.get("status", ""))
 	var fire_s: int = int(auc.get("fire_season", 0))
 	var s_now: int = s.season_index()
@@ -824,6 +1270,10 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 	var icon_cache: Dictionary = ectx.icon_cache
 	var owned_counts: Dictionary = ectx.owned_counts
 	var items_fac: ItemFactory = s.items if s.items != null else ItemFactory.new(gd)
+	var player_rec: Dictionary = c.to_dict()
+	var p_tags_cache: Dictionary = {}
+	var p_combat_cache: Dictionary = {}
+	var builds_opt: BuildGenerator = s.get("builds") as BuildGenerator
 	var lot_rows: Array = []
 	var player_consigned: int = 0
 	for raw_l in Array(auc.get("lots", [])):
@@ -845,6 +1295,16 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			)
 			lctx["known"] = lot_learned
 			lot_card = ItemCard.build(gd, it, lctx)
+		var v_app_i: int = int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0))
+		var inline_sum: Dictionary = _inline_item_summary(gd, db, c, it, lot_card, ectx) if not it.is_empty() else {
+			"delta_power_pct": 0.0, "set_progress": "", "matched_arts_count": 0
+		}
+		var s1_info: Dictionary = _stage1_fit_and_wtp(
+			gd, db, player_rec, it, "auction", s_now, cid, v_app_i, builds_opt, p_tags_cache, p_combat_cache
+		) if not it.is_empty() else {"stage1_fit": "fodder", "wtp_mult": 0.55}
+		var unsold_cnt: int = int(lot.get("unsold_count", it.get("auction_unsold_count", 0)))
+		var ret_unsold: bool = bool(lot.get("returning_unsold", false)) or unsold_cnt >= 1
+		var ret_note: String = _returning_reserve_note(gd, ret_unsold, unsold_cnt)
 		(
 			lot_rows
 			. append(
@@ -862,13 +1322,20 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 					"already_learned": lot_learned,
 					"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
 					"icon": lot_icon,
+					"delta_power_pct": float(inline_sum.delta_power_pct),
+					"set_progress": str(inline_sum.set_progress),
+					"matched_arts_count": int(inline_sum.matched_arts_count),
+					"stage1_fit": str(s1_info.stage1_fit),
+					"wtp_mult": float(s1_info.wtp_mult),
 					"card": lot_card,
 					"consignor_id": cid,
 					"is_player_consignor": cid == c.id,
 					"source": str(lot.get("source", "")),
-					"v_appraised":
-					int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0)),
+					"v_appraised": v_app_i,
 					"reserve": int(lot.get("reserve", 0)),
+					"returning_unsold": ret_unsold,
+					"unsold_count": unsold_cnt,
+					"returning_reserve_note": ret_note,
 					"listing_fee": int(lot.get("listing_fee", 0)),
 					"reserved_listing_fee": int(lot.get("reserved_listing_fee", 0)),
 					"hammer": int(lot.get("hammer", 0)),
@@ -880,6 +1347,27 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 		)
 	var ls_v: Variant = auc.get("live_state", {})
 	var ls_out: Dictionary = (ls_v as Dictionary).duplicate(true) if ls_v is Dictionary else {}
+	var spite_bidders: Dictionary = {}
+	var spite_count: int = 0
+	var last_is_spite: bool = false
+	if ls_out.get("log", null) is Array:
+		var log_out: Array = []
+		for raw_le in Array(ls_out["log"]):
+			if raw_le is Dictionary:
+				var le: Dictionary = (raw_le as Dictionary).duplicate(true)
+				var is_sp: bool = bool(le.get("spite_bid", false))
+				le["spite_bid"] = is_sp
+				last_is_spite = is_sp
+				if is_sp:
+					spite_count += 1
+					var bid_id: String = str(le.get("bidder_id", ""))
+					if bid_id != "":
+						spite_bidders[bid_id] = true
+				log_out.append(le)
+			else:
+				log_out.append(raw_le)
+		ls_out["log"] = log_out
+	var has_feud_rival: bool = false
 	if ls_out.get("bidders", null) is Array:
 		var bidders_out: Array = []
 		for raw_b in Array(ls_out["bidders"]):
@@ -898,10 +1386,74 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 							bd["realm_label"] = gd.realm_label(
 								int(bnpc.get("realm_index", 0)), int(bnpc.get("stage", 0))
 							)
+				var has_feud: bool = bool(bd.get("has_player_feud", false))
+				if has_feud:
+					has_feud_rival = true
+				bd["has_player_feud"] = has_feud
+				bd["spite_bid"] = bool(bd.get("spite_bid", false)) or spite_bidders.has(bnid)
 				bidders_out.append(bd)
 			else:
 				bidders_out.append(raw_b)
 		ls_out["bidders"] = bidders_out
+
+	var any_spite: bool = last_is_spite or spite_count > 0
+	ls_out["sealed_screen"] = sealed_scr
+	ls_out["spite_bid"] = any_spite
+	ls_out["last_bid_is_spite"] = last_is_spite
+	ls_out["spite_bid_count"] = spite_count
+	ls_out["has_feud_rival"] = has_feud_rival
+
+	# Jump (+15% / +30%) & Proxy Max pure bid quotes for the active pending lot.
+	var bid_quotes := {
+		"min_next_bid": 0,
+		"jump_bid_15": 0,
+		"jump_bid_30": 0,
+		"can_jump_15": false,
+		"can_jump_30": false,
+		"proxy_max_bid": int(ls_out.get("proxy_max_bid", 0)),
+		"proxy_min_bid": 0,
+		"proxy_max_affordable": maxi(0, c.linh_thach),
+		"proxy_active": false,
+		"can_set_proxy": false,
+	}
+	var raw_lots_arr: Array = Array(auc.get("lots", []))
+	var active_lot_idx: int = int(ls_out.get("lot_idx", -1))
+	if (
+		st == "open"
+		and bool(ls_out.get("active", false))
+		and active_lot_idx >= 0
+		and active_lot_idx < raw_lots_arr.size()
+		and raw_lots_arr[active_lot_idx] is Dictionary
+	):
+		var act_lot: Dictionary = raw_lots_arr[active_lot_idx] as Dictionary
+		if str(act_lot.get("status", "pending")) == "pending":
+			var cur_bid: int = int(ls_out.get("current_bid", 0))
+			var leader_id: String = str(ls_out.get("leader_id", ""))
+			var res_amt: int = maxi(1, int(act_lot.get("reserve", 1)))
+			var min_next: int = res_amt if leader_id == "" else cur_bid + _MarketAuctions.bid_step(gd, cur_bid)
+			var j15: int = _MarketAuctions.compute_jump_bid(gd, cur_bid, res_amt, leader_id, 0.15)
+			var j30: int = _MarketAuctions.compute_jump_bid(gd, cur_bid, res_amt, leader_id, 0.30)
+			var pmax_cur: int = int(ls_out.get("proxy_max_bid", 0))
+			var pmax_aff: int = maxi(0, c.linh_thach)
+			var can_bid_now: bool = (
+				not bool(ls_out.get("is_consignor_spectator", false))
+				and not bool(ls_out.get("player_passed", false))
+				and leader_id != c.id
+			)
+			bid_quotes = {
+				"min_next_bid": min_next,
+				"jump_bid_15": j15,
+				"jump_bid_30": j30,
+				"can_jump_15": can_bid_now and pmax_aff >= j15,
+				"can_jump_30": can_bid_now and pmax_aff >= j30,
+				"proxy_max_bid": pmax_cur,
+				"proxy_min_bid": min_next,
+				"proxy_max_affordable": pmax_aff,
+				"proxy_active": pmax_cur > 0 and leader_id == c.id,
+				"can_set_proxy": can_bid_now and pmax_aff >= min_next,
+			}
+	ls_out.merge(bid_quotes, true)
+
 	return (
 		{
 			"id": auction_id,
@@ -909,6 +1461,10 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			"place_name": str(auc.get("place_name", pid)),
 			"place_kind": str(auc.get("place_kind", "")),
 			"is_great_seat": bool(auc.get("is_great_seat", false)),
+			"specialty_categories": rev_meta.specialty_categories,
+			"sealed_screen": sealed_scr,
+			"spite_bid": any_spite,
+			"bid_quotes": bid_quotes,
 			"status": st,
 			"announce_season": int(auc.get("announce_season", 0)),
 			"fire_season": fire_s,
@@ -1008,6 +1564,22 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 	var mkt: Market = s.market if s.market != null else Market.new(gd, db, items_fac)
 	var ectx: Dictionary = _equip_ctx(s)
 	var icon_cache: Dictionary = ectx.icon_cache
+	var builds_opt: BuildGenerator = s.get("builds") as BuildGenerator
+	var npc_build_sig_s: String = _MarketEval.npc_build_sig(gd, db, npc)
+	var npc_tags_cache: Dictionary = {}
+	var npc_combat_cache: Dictionary = {}
+	var player_rec: Dictionary = c.to_dict()
+	var p_tags_cache: Dictionary = {}
+	var p_combat_cache: Dictionary = {}
+	var cached_barter_items: Dictionary = {}
+	var cache_prefix: String = "%d|%s|%s" % [int(s.get("state_revision")), npc_id, npc_build_sig_s]
+	var rc_v: Variant = s.get("_read_cache")
+	if rc_v is Dictionary:
+		var be_v: Variant = (rc_v as Dictionary).get("barter_eval", null)
+		if be_v is Dictionary and int((be_v as Dictionary).get("rev", -1)) == int(s.get("state_revision")):
+			var it_c: Variant = (be_v as Dictionary).get("items", null)
+			if it_c is Dictionary:
+				cached_barter_items = it_c as Dictionary
 
 	var player_rows: Array = []
 	for it in db.items_of(c.id):
@@ -1035,6 +1607,17 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 			p_card_ctx["equipped"] = true
 			p_card_ctx.erase("compare_against")
 			p_card_ctx.erase("compare_slot")
+		var p_card: Dictionary = ItemCard.build(gd, it, p_card_ctx)
+		var p_inline: Dictionary = _inline_item_summary(gd, db, c, it, p_card, ectx)
+		var v_app_p: int = _MarketAppraisal.v_appraised(gd, it)
+		var cached_ev: Dictionary = (
+			cached_barter_items.get("%s|%s" % [cache_prefix, iid], {}) as Dictionary
+			if cached_barter_items.get("%s|%s" % [cache_prefix, iid], null) is Dictionary
+			else {}
+		)
+		var p_s1: Dictionary = _stage1_fit_and_wtp(
+			gd, db, npc, it, "barter", s_abs, c.id, v_app_p, builds_opt, npc_tags_cache, npc_combat_cache, cached_ev
+		)
 		(
 			player_rows
 			. append(
@@ -1047,7 +1630,12 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 					"grade_rank": int(it.get("grade", 0)),
 					"qty": maxi(1, int(it.get("qty", 1))),
 					"will_split": int(it.get("qty", 1)) > 1,
-					"v_appraised": _MarketAppraisal.v_appraised(gd, it),
+					"v_appraised": v_app_p,
+					"delta_power_pct": float(p_inline.delta_power_pct),
+					"set_progress": str(p_inline.set_progress),
+					"matched_arts_count": int(p_inline.matched_arts_count),
+					"stage1_fit": str(p_s1.stage1_fit),
+					"wtp_mult": float(p_s1.wtp_mult),
 					"outbound_ok": bool(vchk.get("ok", false)) and not banned and not is_forb_here,
 					"outbound_reason": out_reason,
 					"outbound_message": str(vchk.get("message", "")),
@@ -1060,7 +1648,7 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 					"auction_lock_remaining": lock_rem,
 					"weight_unit": Market.item_weight_unit(gd, it),
 					"icon": p_icon,
-					"card": ItemCard.build(gd, it, p_card_ctx),
+					"card": p_card,
 					"item": it.duplicate(true),
 				}
 			)
@@ -1087,7 +1675,33 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 					gd, db, items_fac, c, it_dict, ectx.equipped_named_ids, ectx.holders, e_icon, ectx.art_icon_fn, ectx
 				)
 				n_ctx["known"] = _is_item_already_learned(c, it_dict)
-				entry["card"] = ItemCard.build(gd, it_dict, n_ctx)
+				var n_card: Dictionary = ItemCard.build(gd, it_dict, n_ctx)
+				var n_inline: Dictionary = _inline_item_summary(gd, db, c, it_dict, n_card, ectx)
+				var n_s1: Dictionary = _stage1_fit_and_wtp(
+					gd,
+					db,
+					player_rec,
+					it_dict,
+					"barter",
+					s_abs,
+					npc_id,
+					int(entry.get("v_appraised", _MarketAppraisal.v_appraised(gd, it_dict))),
+					builds_opt,
+					p_tags_cache,
+					p_combat_cache
+				)
+				entry["delta_power_pct"] = float(n_inline.delta_power_pct)
+				entry["set_progress"] = str(n_inline.set_progress)
+				entry["matched_arts_count"] = int(n_inline.matched_arts_count)
+				entry["stage1_fit"] = str(n_s1.stage1_fit)
+				entry["wtp_mult"] = snappedf(float(entry.get("ask_mult", 1.25)), 0.001)
+				entry["card"] = n_card
+			else:
+				entry["delta_power_pct"] = 0.0
+				entry["set_progress"] = ""
+				entry["matched_arts_count"] = 0
+				entry["stage1_fit"] = "fodder"
+				entry["wtp_mult"] = snappedf(float(entry.get("ask_mult", 1.25)), 0.001)
 			out_list.append(entry)
 		return out_list
 
@@ -1108,7 +1722,7 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 			"cash_max": int(offer.get("cash_max", 0)),
 			"is_collector": held_traits.has("collector"),
 			"is_refiner": held_traits.has("refiner"),
-			"npc_build_sig": _MarketEval.npc_build_sig(gd, db, npc),
+			"npc_build_sig": npc_build_sig_s,
 			"look_only": s.has_pending_event() or s.has_pending_mercy(),
 			"player_stones": c.linh_thach,
 			"cargo_weight": Market.cargo_weight(gd, db, c.id),
@@ -1236,10 +1850,21 @@ static func _market_card_ctx(
 	if ectx.get("active_art_tags", null) is Array:
 		card_ctx["active_art_tags"] = ectx["active_art_tags"]
 	if str(it.get("kind", "")) == "artifact":
-		for slot in EquipSlots.base_slot_names(gd):
+		var check_slots: Array = EquipSlots.base_slot_names(gd).duplicate()
+		check_slots.append(EquipSlots.EXTRA)
+		var it_id: String = str(it.get("id", ""))
+		for slot in check_slots:
 			var sl_s: String = str(slot)
 			if EquipSlots.fits(gd, it, sl_s) and holders.has(sl_s) and not Array(holders[sl_s]).is_empty():
-				var cmp_rec: Dictionary = db.peek_record("items", str(holders[sl_s][0]))
+				var cmp_id: String = ""
+				for raw_hid in Array(holders[sl_s]):
+					var hid_s: String = str(raw_hid)
+					if hid_s != "" and hid_s != it_id:
+						cmp_id = hid_s
+						break
+				if cmp_id == "":
+					continue
+				var cmp_rec: Dictionary = db.peek_record("items", cmp_id)
 				if not cmp_rec.is_empty():
 					card_ctx["compare_against"] = cmp_rec
 					card_ctx["compare_slot"] = sl_s
@@ -1250,8 +1875,6 @@ static func _market_card_ctx(
 					var sh_v: Variant = ectx.get("sheet", ectx.get("sh", null))
 					if sh_v != null:
 						card_ctx["sheet"] = sh_v
-					if ectx.has("session") and ectx["session"] != null:
-						card_ctx["session"] = ectx["session"]
 				break
 	return card_ctx
 
@@ -1462,15 +2085,35 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 			0
 			if is_here
 			else (
-				(0 if travel_s <= 1e-9 else maxi(1, int(ceil(used_t + travel_s - 1e-9))))
+				int(Travel.split(used_t + maxf(0.0, travel_s)).seasons)
 				if reachable
 				else -1
 			)
 		)
 		var can_arrive: bool = is_here or (reachable and ast == "announced" and arrival_seasons <= until_open)
+		var travel_feasible: bool = is_here or reachable
+		var seasons_remaining: int = (1 if s_now <= fire_s else 0) if ast == "open" else until_open
+		var window_ok: bool = (
+			((s_now <= fire_s) and (is_here or (reachable and (s_now + arrival_seasons) <= fire_s)))
+			if ast == "open"
+			else (is_here or (reachable and arrival_seasons <= until_open))
+		)
 		var acc: Dictionary = (
 			s.market.market_access_check(pid, c.sect_id) if (s.market != null and pid != "") else {"ok": true}
 		)
+		var admission_ok: bool = true
+		var admission_blocker: String = ""
+		if not bool(acc.get("ok", true)):
+			admission_ok = false
+			admission_blocker = str(acc.get("reason", "market_closed"))
+		else:
+			var host_sid: String = str(a.get("holder_sect_id", place.get("holder", place.get("sect_id", ""))))
+			var min_st: float = float(a.get("min_standing", -1000.0)) if a.has("min_standing") else -1000.0
+			var host_chk: Dictionary = _check_host_sect_admission(db, c, host_sid, min_st)
+			if not bool(host_chk.ok):
+				admission_ok = false
+				admission_blocker = str(host_chk.blocker)
+		var rev_meta: Dictionary = _auction_specialty_and_screen(gd, a, place)
 		var raw_lots: Array = Array(a.get("lots", []))
 		var lot_entries: Array = []
 		for raw_l in raw_lots:
@@ -1481,6 +2124,8 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 			var it: Dictionary = db.peek_record("items", iid) if iid != "" else {}
 			var lname: String = str(it.get("name", ld.get("name", iid)))
 			var v_app: int = int(ld.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0))
+			var unsold_cnt: int = int(ld.get("unsold_count", it.get("auction_unsold_count", 0)))
+			var ret_unsold: bool = bool(ld.get("returning_unsold", false)) or unsold_cnt >= 1
 			lot_entries.append(
 				{
 					"lot_id": str(ld.get("lot_id", "")),
@@ -1490,6 +2135,8 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
 					"v_appraised": v_app,
 					"reserve": int(ld.get("reserve", 0)),
+					"returning_unsold": ret_unsold,
+					"returning_reserve_note": _returning_reserve_note(gd, ret_unsold, unsold_cnt),
 				}
 			)
 		lot_entries.sort_custom(
@@ -1516,14 +2163,21 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 				"region_name": str(reg.get("name", rid)),
 				"is_great_seat": bool(a.get("is_great_seat", false)),
 				"is_grand_auction": bool(a.get("evergreen_grand_auction", false)) or ga_venues_by_cid.has(pcid),
+				"specialty_categories": rev_meta.specialty_categories,
+				"sealed_screen": bool(rev_meta.sealed_screen),
 				"status": ast,
 				"announce_season": int(a.get("announce_season", 0)),
 				"fire_season": fire_s,
 				"seasons_until_open": until_open,
 				"seasons_until_fire": until_open,
+				"seasons_remaining": seasons_remaining,
 				"travel_seasons": snappedf(travel_s, 0.01) if reachable else -1.0,
 				"arrival_seasons": arrival_seasons,
 				"travel_reachable": reachable,
+				"travel_feasible": travel_feasible,
+				"admission_ok": admission_ok,
+				"admission_blocker": admission_blocker,
+				"window_ok": window_ok,
 				"can_arrive_in_time": can_arrive,
 				"is_here": is_here,
 				"access": acc,
@@ -1531,8 +2185,8 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 				"lot_count": raw_lots.size(),
 				"featured_lot_names": featured_names,
 				"featured_lots": featured_lots,
-				"can_consign": ast == "announced" and s_now < fire_s and is_here and bool(acc.get("ok", false)),
-				"can_attend": ast == "open" and is_here and bool(acc.get("ok", false)),
+				"can_consign": ast == "announced" and s_now < fire_s and is_here and bool(acc.get("ok", false)) and admission_ok,
+				"can_attend": ast == "open" and is_here and bool(acc.get("ok", false)) and admission_ok,
 			}
 		)
 	rows.sort_custom(
@@ -1559,6 +2213,109 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 			"open_count": open_n,
 			"announced_count": ann_n,
 			"auctions": rows,
+			"evergreen_tournament": evergreen_tournament_view(s),
+		}
+		. duplicate(true)
+	)
+
+
+## Pure-peek 3-indicator feasibility projection for the active Evergreen Great Sect Tournament
+## (`Codex P2-09`, ADR-0006): independently evaluates `travel_feasible` + `travel_seasons`,
+## `admission_ok` + `admission_blocker` (host hostility, expelled, fallen host, standing), and
+## `window_ok` + `seasons_remaining` (whether the challenge window expires before arrival).
+static func evergreen_tournament_view(s: Object) -> Dictionary:
+	var empty := {
+		"ok": false,
+		"has_tournament": false,
+		"place_id": "",
+		"place_name": "",
+		"host_sect_id": "",
+		"host_sect_name": "",
+		"incumbent_id": "",
+		"incumbent_name": "",
+		"is_here": false,
+		"travel_feasible": false,
+		"travel_seasons": -1.0,
+		"arrival_seasons": -1,
+		"admission_ok": false,
+		"admission_blocker": "no_open_tournament",
+		"window_ok": false,
+		"seasons_remaining": 0,
+		"can_enter": false,
+		"reason": "no_open_tournament",
+		"tournament": {},
+	}
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return empty
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var s_now: int = s.season_index()
+	var chk: Dictionary = EvergreenWorldCycles.can_enter_tournament(db, c, s_now)
+	var trn: Dictionary = chk.get("tournament", {}) as Dictionary if chk.get("tournament", null) is Dictionary else {}
+	if trn.is_empty():
+		return empty
+	var pid: String = str(chk.get("place_id", trn.get("place_id", "")))
+	var host_sid: String = str(chk.get("host_sect_id", trn.get("host_sect_id", "")))
+	var place: Dictionary = db.peek_record("places", pid) if pid != "" else {}
+	var host_sect: Dictionary = db.peek_record("sects", host_sid) if host_sid != "" else {}
+	var is_here: bool = pid == "" or c.location_id == pid
+	var sh: StatSheet = _session_sheet(s)
+	var eta_cache: Dictionary = {}
+	var travel_s: float = 0.0 if is_here else _pure_travel_seasons(gd, db, c, sh, c.location_id, pid, eta_cache)
+	var travel_feasible: bool = is_here or travel_s >= 0.0
+	var used_t: float = clampf(float(s.season_time_used), 0.0, 1.0)
+	var arrival_seasons: int = (
+		0
+		if is_here
+		else (
+			int(Travel.split(used_t + maxf(0.0, travel_s)).seasons)
+			if travel_feasible
+			else -1
+		)
+	)
+	var seasons_remaining: int = maxi(0, int(chk.get("seasons_left", 0)))
+	var trn_open: bool = str(trn.get("status", "")) == "announced" and not bool(trn.get("player_challenged", false))
+	var window_ok: bool = (
+		trn_open
+		and seasons_remaining > 0
+		and (is_here or (travel_feasible and arrival_seasons < seasons_remaining))
+	)
+	var admission_ok: bool = true
+	var admission_blocker: String = ""
+	if not c.alive:
+		admission_ok = false
+		admission_blocker = "player_unavailable"
+	elif str(chk.get("incumbent_id", "")) == "":
+		admission_ok = false
+		admission_blocker = "no_incumbent"
+	elif host_sid != "":
+		var min_st: float = float(trn.get("min_standing", -1000.0)) if trn.has("min_standing") else -1000.0
+		var host_chk: Dictionary = _check_host_sect_admission(db, c, host_sid, min_st)
+		if not bool(host_chk.ok):
+			admission_ok = false
+			admission_blocker = str(host_chk.blocker)
+	return (
+		{
+			"ok": true,
+			"has_tournament": true,
+			"place_id": pid,
+			"place_name": str(place.get("name", pid)),
+			"host_sect_id": host_sid,
+			"host_sect_name": str(host_sect.get("name", host_sid)),
+			"incumbent_id": str(chk.get("incumbent_id", "")),
+			"incumbent_name": str(chk.get("incumbent_name", "")),
+			"is_here": is_here,
+			"travel_feasible": travel_feasible,
+			"travel_seasons": snappedf(travel_s, 0.01) if travel_feasible else -1.0,
+			"arrival_seasons": arrival_seasons,
+			"admission_ok": admission_ok,
+			"admission_blocker": admission_blocker,
+			"window_ok": window_ok,
+			"seasons_remaining": seasons_remaining,
+			"can_enter": bool(chk.get("ok", false)),
+			"reason": str(chk.get("reason", "")),
+			"tournament": trn,
 		}
 		. duplicate(true)
 	)

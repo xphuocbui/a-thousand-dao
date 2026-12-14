@@ -12,10 +12,10 @@ extends RefCounted
 ## the rows, so scrubbing to a time gives the same log as playing to it.
 
 ## Each row kind's filter group ("pulse" rows are never shown on their own).
-const GROUPS := {"art": "arts", "step": "arts", "empower": "arts", "miss": "arts", "hit": "damage", "tick": "damage",
+const GROUPS := {"art": "arts", "step": "arts", "empower": "arts", "miss": "arts", "tal_ward": "arts", "hit": "damage", "tick": "damage",
 	"soul": "damage", "reflect": "damage", "return": "damage", "fatigue": "damage", "qi_tick": "qi", "stacks": "stacks",
 	"cleanse": "stacks", "status": "status", "effect": "status", "bank": "status", "cull": "status", "down": "status",
-	"evade": "status", "rhythm": "status", "feed": "feeds", "overload": "companions", "pulse": "pulse"}
+	"escape": "status", "evade": "status", "rhythm": "status", "feed": "feeds", "overload": "companions", "pulse": "pulse"}
 ## The filter chips' groups, in display order.
 const FILTER_GROUPS := ["damage", "arts", "companions", "stacks", "status", "feeds", "qi"]
 ## Row kinds whose recorded amount is damage dealt, and where it sits in the row's values.
@@ -293,7 +293,7 @@ static func result(fight: Dictionary, type_of: Callable, top: int = 3, qi_low_sh
 			var src: String = "%s|%s" % [str(r.side), str(r.art) if str(r.kind) == "hit" else str(r.kind) + ":" + str(r.art)]
 			sources[src] = float(sources.get(src, 0.0)) + d
 			source_label[src] = label
-		elif target == foe:
+		elif target == foe and str(r.kind) != "fatigue":
 			dealt_total += d
 	if low:
 		low_ms += last_t - low_since

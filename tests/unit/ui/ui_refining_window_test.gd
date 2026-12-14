@@ -215,11 +215,16 @@ func test_ac1_tab1_custom_forging_roles_unbound_default_autofill_steppers_and_pu
 	assert_false(w.selected_mats.is_empty(), "Auto-Fill populated structural materials")
 	var prev_u: Dictionary = w.current_preview()
 	assert_true(int(prev_u.get("v_struct", 0)) >= int(prev_u.get("v_req", 1)), "Auto-Fill satisfies V_req")
-	# Add R4 surplus heat so grade distribution climbs into Trung/Thượng+ where Unbound costs more than Personal
+	# Add R4 surplus heat; under smoothed Council D2 T0-T2 Unbound fuel rate (0.58 vs 1.00 personal),
+	# T0-T2 Unbound stays cheaper than Personal (while T3-T4 climbs back to 0.85 via Refinery.unbound_fuel_rate)
 	w.step_material(fx.m4_id, 5)
 	var prev_heat: Dictionary = w.current_preview()
-	assert_true(int(prev_heat.get("unbound_fuel", 0)) > int(prev_heat.get("personal_fuel", 0)),
-		"Unbound costs more than Personal at higher grade heat (u=%d p=%d)" % [int(prev_heat.get("unbound_fuel", 0)), int(prev_heat.get("personal_fuel", 0))])
+	assert_near(s.refinery.unbound_fuel_rate(w.tier), 0.58, 0.001, "T0-T2 Unbound fuel rate is smoothed to 0.58")
+	assert_near(s.refinery.unbound_fuel_rate(3), 0.85, 0.001, "T3-T4 Unbound fuel rate remains 0.85")
+	assert_true(
+		int(prev_heat.get("unbound_fuel", 0)) > 0 and int(prev_heat.get("unbound_fuel", 0)) <= int(prev_heat.get("personal_fuel", 0)),
+		"T0-T2 smoothed 0.58 Unbound fuel stays <= Personal fuel (u=%d p=%d)" % [int(prev_heat.get("unbound_fuel", 0)), int(prev_heat.get("personal_fuel", 0))]
+	)
 	assert_true(_find(w, "OriginMarketPreview") != null, "Formula I origin_market preview shown")
 
 	# Stepper adjusts selected quantity and updates preview in place
@@ -230,11 +235,12 @@ func test_ac1_tab1_custom_forging_roles_unbound_default_autofill_steppers_and_pu
 	w.step_material(first_mat_id, -1)
 	assert_eq(int(w.selected_mats.get(first_mat_id, 0)), before_q, "-1 stepper decremented material qty")
 
-	# Personal toggle shows savings & arms Confirm in place
+	# Personal toggle shows savings/note & arms Confirm in place
 	(_find(w, "ModePersonal") as Button).pressed.emit()
 	assert_true(w.forge_bound_mode, "Personal Soul-Imprint toggled on")
 	var sav_lbl: Label = _find(w, "PersonalSavingsLabel") as Label
-	assert_true(sav_lbl != null and sav_lbl.text.contains("Saves "), "Personal toggle prints exact LT savings")
+	assert_true(sav_lbl != null and sav_lbl.text.strip_edges() != "", "Personal toggle renders fuel savings/T0-T2 note")
+	assert_true(_RefiningWindow._personal_savings_text(500).contains("Saves "), "Positive Personal savings prints exact LT savings")
 
 	# 0/0 jewellery at Tier 3 shows pre-commit advisory
 	s.player.realm_index = 3

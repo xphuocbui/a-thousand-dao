@@ -353,7 +353,7 @@
     },
     "Carefree Immortal": {
       "name": "Carefree Immortal",
-      "summary": "Carefree decays heart demon by 1 per day while travelling. Closes: Seclusion cultivation is 30% slower."
+      "summary": "Gain +8% evade and +20% status resistance; evading an attack restores 7% Spiritual Power, heals 5% HP, and cleanses 1 ailment (4 s cd). Closes: Seclusion cultivation is slower."
     },
     "Carried Array": {
       "name": "Carried Array",
@@ -749,11 +749,11 @@
     },
     "Every Pill Is Perfect": {
       "name": "Every Pill Is Perfect",
-      "summary": "Your pill brewing never fails. Closes: Your pill yield per brew is always 1."
+      "summary": "Your first combat pill fires at double strength, healing is +15%, and every 12 s while at <= 70% HP you recover 8% HP and 8% Spiritual Power. Closes: Your arts cost 10% more Spiritual Power."
     },
     "Everything Carried Is Self-Made": {
       "name": "Everything Carried Is Self-Made",
-      "summary": "Every item you crafted yourself gains +30% artifact power (stacks with Made by My Hand to +50%). Closes: Items you did not craft suffer -20% artifact power."
+      "summary": "25% of your artifact power also counts as attack, and each equipped weapon grants +6 L3 power and +4% pierce (up to 5 weapons). Closes: Arts cost 10% more Spiritual Power."
     },
     "Everything at Once": {
       "name": "Everything at Once",
@@ -1089,7 +1089,7 @@
     },
     "Hands Stained with Ink": {
       "name": "Hands Stained with Ink",
-      "summary": "Every talisman draw yields +2 extra copies and Master Inkmaker's quality upgrade is guaranteed. Closes: Each talisman draw consumes double ink."
+      "summary": "Talismans cast without delay, Talisman arts deal +18% more damage, and Seal arts deal +12% more damage. Closes: Arts cost 12% more Spiritual Power."
     },
     "Harvest the Ash": {
       "name": "Harvest the Ash",
@@ -1161,7 +1161,7 @@
     },
     "Heaven's Craftsmanship": {
       "name": "Heaven's Craftsmanship",
-      "summary": "Every successful craft automatically gains +1 quality step. Closes: Crafting takes twice as long."
+      "summary": "Custom Refining automatically elevates output quality by +1 grade (up to Cực phẩm); in combat gain +12 L3 power and +12% ward strength. Closes: Art speed -10%."
     },
     "Heaven's Eye": {
       "name": "Heaven's Eye",
@@ -1489,7 +1489,7 @@
     },
     "Living Arsenal": {
       "name": "Living Arsenal",
-      "summary": "+1 artifact equipped beyond the normal artifact slot limit. Closes: Your artifacts demand 30% more thần thức."
+      "summary": "+1 artifact equipped beyond normal slot cap; each equipped weapon grants +6% more damage and +4% art speed (up to 6 weapons). Closes: Your divine sense is reduced by 15%."
     },
     "Living Forge": {
       "name": "Living Forge",
@@ -2121,7 +2121,7 @@
     },
     "Rewrite Fate": {
       "name": "Rewrite Fate",
-      "summary": "Change Fate may reroll failed breakthroughs twice per realm. Closes: Every breakthrough attempt, success or not, adds 10 heart demon."
+      "summary": "Once per fight, defy a fatal blow at 25% HP, recover 25% Spiritual Power, and deal +25% more damage for 8 s. Closes: Healing received -15%."
     },
     "Ride Out the Storm": {
       "name": "Ride Out the Storm",
@@ -3441,7 +3441,7 @@
     },
     "Wanderer of Heaven and Earth": {
       "name": "Wanderer of Heaven and Earth",
-      "summary": "Fortune on the Road guarantees an encounter every 2nd new region. Closes: You cannot own a cave abode or spirit fields."
+      "summary": "Gain +20 opening haste at fight start, +12% evade, and +25% escape chance. Closes: Block rating -15."
     },
     "Wandering Feet": {
       "name": "Wandering Feet",
@@ -3837,7 +3837,7 @@
     },
     "Ask and Be Answered": {
       "name": "Ask and Be Answered",
-      "summary": "Question the Heart triggers once per month instead of once per season. Closes: Your seclusion time per season is reduced by 20%."
+      "summary": "Gain +25% status resistance and +25 soul resistance; taking a hit restores 6% Spiritual Power and cleanses 1 ailment (6 s cd). Closes: Seclusion cultivation is slightly slower."
     },
     "Asura": {
       "name": "Asura",
@@ -4029,7 +4029,7 @@
     },
     "Bloodline Sovereign": {
       "name": "Bloodline Sovereign",
-      "summary": "Blood Purity also adds 1:1 to your highest element's stack purity (cap +60). Closes: Your heart demon gain is +25%."
+      "summary": "Gain +4% health leech and +20% stack duration; landing a hit at >= 50% HP surges damage by +18% more for 3 s (5 s cd). Closes: Healing received -15%."
     },
     "Bloom at Night": {
       "name": "Bloom at Night",
@@ -4493,7 +4493,7 @@
     },
     "Cultivated among Mortals": {
       "name": "Cultivated among Mortals",
-      "summary": "Living in a mortal town counts as seclusion cultivation at 80% rate. Closes: You cannot live in a sect or a cave dwelling."
+      "summary": "While Composed, you regenerate +0.8% Spiritual Power per pulse and arts cost 12% less Spiritual Power. Closes: Ward strength -15%."
     },
     "Curse on the Killer": {
       "name": "Curse on the Killer",
@@ -4933,7 +4933,7 @@
     },
     "Every Bond a Root": {
       "name": "Every Bond a Root",
-      "summary": "Bonds of the World has no cap on counted mortal bonds. Closes: Losing a bond inflicts double heart demon."
+      "summary": "Every 8 s your mortal ties cleanse 1 ailment and restore 5% HP. Closes: Soul resistance -15."
     },
     "Every Calamity Makes You Stronger": {
       "name": "Every Calamity Makes You Stronger",
@@ -5541,7 +5541,7 @@
     },
     "Heaven's Gambler": {
       "name": "Heaven's Gambler",
-      "summary": "All or Nothing rewards 5 free skill points on breakthrough success. Closes: A failed Gamble costs 10% of your Calamity Marks."
+      "summary": "Landing a critical hit restores 8% Spiritual Power and grants +22% more damage for 3 s (4 s cd). Closes: Taking a hit increases damage taken by 8% for 3 s (8 s cd)."
     },
     "Heaven's Mirror": {
       "name": "Heaven's Mirror",
@@ -5557,7 +5557,7 @@
     },
     "Heaven's Secret": {
       "name": "Heaven's Secret",
-      "summary": "Read the Omens may be cast once per month instead of once per season. Closes: Each omen read inflicts 3 heart demon."
+      "summary": "Gain +25 opening haste at fight start, +15 accuracy, and +8% evade. Closes: Soul resistance -15."
     },
     "Heaven-Bound Contract": {
       "name": "Heaven-Bound Contract",
@@ -5981,7 +5981,7 @@
     },
     "Lineage Blessing": {
       "name": "Lineage Blessing",
-      "summary": "Ancestors' Blessing may be invoked monthly and grants +8%. Closes: You cannot change your sect, and leaving it forfeits the blessing permanently."
+      "summary": "Every 10 s ancestral protection restores 6% HP and grants a 6% max-HP body shield. Closes: Escape chance -25%."
     },
     "Lineage of Arts": {
       "name": "Lineage of Arts",
@@ -7909,7 +7909,7 @@
     },
     "The Avatar Walks": {
       "name": "The Avatar Walks",
-      "summary": "Your Avatar holds a fifth Dao glimpse of its own. Closes: Your Avatar's Dao counts at 50% for stat lines."
+      "summary": "Your Avatar holds a fifth Dao glimpse of its own and resonates every 10 s to restore 5% Spiritual Power. Closes: Your Avatar's Dao counts at 50% for stat lines."
     },
     "The Burning Gourd": {
       "name": "The Burning Gourd",
@@ -7949,7 +7949,7 @@
     },
     "The Faith Never Fades": {
       "name": "The Faith Never Fades",
-      "summary": "Incense never decays and shrines produce 50% more. Closes: You cannot leave regions containing your shrines for more than a year at a time."
+      "summary": "Ward strength +20% and body shield never wears down during battle. Closes: Escape chance -20%."
     },
     "The Far-Shore Flower Blooms": {
       "name": "The Far-Shore Flower Blooms",
@@ -8141,7 +8141,7 @@
     },
     "The Student Surpasses You": {
       "name": "The Student Surpasses You",
-      "summary": "Pupils cap at 6, and each gives +3% comprehension. Closes: Seclusion progress is -20%."
+      "summary": "Companions gain +25% power and +15% speed, and you gain +10 L2 attack power. Closes: Arts cost 8% more Spiritual Power."
     },
     "The Sun Within": {
       "name": "The Sun Within",
@@ -8721,7 +8721,7 @@
     },
     "Wondrous Hand": {
       "name": "Wondrous Hand",
-      "summary": "Pick the Treasure grants 2 extra item rolls. Closes: Every world theft has a counted chance to be discovered."
+      "summary": "Gain +10% evade and +8% art speed; landing a hit siphons 5% foe Spiritual Power to yourself (5 s cd). Closes: Ward strength -15%."
     },
     "Words Bind Heaven": {
       "name": "Words Bind Heaven",

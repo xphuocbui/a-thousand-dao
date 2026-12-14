@@ -1796,11 +1796,14 @@ static func grant(
 	var rank := func(x: String) -> int: return 1 if str(cat.by_id.get(x, {}).get("grade", "small")) == "notable" else 0
 	for e in g:
 		if str(e.id) == id:
-			e["expires"] = now + fade_s
+			if int(e.get("expires", 0)) >= 0 and not bool(e.get("authored", false)):
+				e["expires"] = now + fade_s
 			return "refreshed"
 	for i in g.size():
 		var e: Dictionary = g[i]
 		if str(e.id) == str(t.get("opposed", "")) or str(cat.by_id.get(str(e.id), {}).get("opposed", "")) == id:
+			if int(e.get("expires", 0)) < 0 or bool(e.get("authored", false)):
+				return "refused"
 			if int(rank.call(id)) >= int(rank.call(str(e.id))):
 				var old_id: String = str(e.id)
 				g[i] = {"id": id, "expires": now + fade_s, "target": target}
@@ -1814,13 +1817,32 @@ static func grant(
 		_maybe_sync_natal(gd, db, person, [id], now)
 		return "granted"
 	var oldest: int = -1
+	var is_grieving: bool = id == "grieving"
 	for i in g.size():
+		var slot_e: Dictionary = g[i] as Dictionary
+		var slot_id: String = str(slot_e.get("id", ""))
+		var slot_exp: int = int(slot_e.get("expires", 0))
+		var slot_perm: bool = slot_exp < 0 or bool(slot_e.get("authored", false))
+		var slot_live: bool = slot_perm or slot_exp > now
+		# Stop `grieving` from evicting still-live non-grieving notable/colorful traits.
+		if is_grieving and slot_id != "grieving" and slot_live:
+			continue
+		if slot_perm:
+			continue
 		if (
-			int(rank.call(str(g[i].id))) <= int(rank.call(id))
-			and (oldest < 0 or int(g[i].expires) < int(g[oldest].expires))
+			int(rank.call(slot_id)) <= int(rank.call(id))
+			and (oldest < 0 or slot_exp < int((g[oldest] as Dictionary).get("expires", 0)))
 		):
 			oldest = i
 	if oldest < 0:
+		if is_grieving:
+			# Fall back to a coping trait when slots hold active colorful traits.
+			var cur_cop: Variant = nt.get("coping", {})
+			var cop_empty: bool = (cur_cop is Dictionary and (cur_cop as Dictionary).is_empty()) or str(cur_cop) == ""
+			if cop_empty and cat.by_id.has("buried_in_seclusion"):
+				var cres: String = grant_v2(gd, person, "buried_in_seclusion", now, db)
+				if cres != "refused":
+					return "coping_fallback"
 		return "refused"
 	var evicted_id: String = str(g[oldest].id)
 	g[oldest] = {"id": id, "expires": now + fade_s, "target": target}
@@ -1973,16 +1995,32 @@ static func remove_v2(gd: GameData, person: Dictionary, id: String, now: int = 0
 	return removed
 
 
-## The cast's authored gained traits (world-depth; names from the catalogue), granted at season [param now] as rule 12
+## The cast's authored gained traits (world-depth; names or ids from the catalogue), granted at season [param now].
+## Uses `seed_fade_mult` from `traits.json` (`< 0` -> permanent `expires = -1`, else `fade_seasons * seed_fade_mult`)
+## so famous cast members retain signature seed traits like *Renowned* across decades.
 static func grant_authored(gd: GameData, person: Dictionary, names: Array, now: int) -> void:
 	var cat := catalogue(gd)
+	var fade_s: int = int(cat.file.get("fade_seasons", 40))
+	var seed_mult: float = float(cat.file.get("seed_fade_mult", -1.0))
+	var seed_exp: int = -1 if seed_mult < 0.0 else now + maxi(1, int(roundf(float(fade_s) * seed_mult)))
 	for n in names:
-		var id: String = str(cat.by_name.get(str(n).to_lower(), ""))
+		var raw_s: String = str(n).strip_edges()
+		var id: String = str(cat.by_name.get(raw_s.to_lower(), ""))
+		if id == "" and cat.by_id.has(raw_s) and str(cat.kind.get(raw_s, "")) == "gained":
+			id = raw_s
 		if id != "":
-			grant(gd, person, id, now)
+			var res: String = grant(gd, person, id, now)
+			if res in ["granted", "replaced", "refreshed"]:
+				var nt: Dictionary = _ensure_record(person)
+				var g: Array = nt.get("gained", [])
+				for e in g:
+					if e is Dictionary and str((e as Dictionary).get("id", "")) == id:
+						(e as Dictionary)["expires"] = seed_exp
+						(e as Dictionary)["authored"] = true
+						break
 
 
-## Rule 12 & F6b: removes gained traits and unhardened coping traits of [param person] whose expiry <= [param now].
+## Rule 12 & F6b: removes gained traits and unhardened coping traits of [param person] whose expiry >= 0 and <= [param now].
 static func fade(person: Dictionary, now: int, gd: GameData = null, db: WorldDB = null) -> void:
 	var nt_v: Variant = person.get("npc_traits")
 	if not (nt_v is Dictionary):
@@ -1994,13 +2032,15 @@ static func fade(person: Dictionary, now: int, gd: GameData = null, db: WorldDB 
 		var g: Array = gv as Array
 		var any_exp: bool = false
 		for e in g:
-			if int((e as Dictionary).get("expires", 0)) <= now:
+			var exp_v: int = int((e as Dictionary).get("expires", 0))
+			if exp_v >= 0 and exp_v <= now:
 				any_exp = true
 				break
 		if any_exp:
 			var kept: Array = []
 			for e in g:
-				if int((e as Dictionary).get("expires", 0)) > now:
+				var exp_v: int = int((e as Dictionary).get("expires", 0))
+				if exp_v < 0 or exp_v > now:
 					kept.append(e)
 				else:
 					var eid: String = str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)

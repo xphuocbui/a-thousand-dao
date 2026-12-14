@@ -651,6 +651,24 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			continue
 		var p_realm: int = int(p.get("realm_index", 0))
 		var p_loc: String = str(p.get("location_id", ""))
+		# Keep co-residing `dao_lu` anchored to their partner's abode unless dead/abducted/at war.
+		var co_with: String = str(p.get("co_residing_with", ""))
+		if co_with != "" and bool(p.get("alive", false)):
+			var partner: Dictionary = db.peek_record("people", co_with)
+			var partner_home: String = str(partner.get("home_id", ""))
+			if (
+				not partner.is_empty()
+				and bool(partner.get("alive", false))
+				and partner_home != ""
+				and Ties.has_pin(db, spid, co_with, "dao_lu")
+				and p_loc != partner_home
+				and db.has_record("places", partner_home)
+			):
+				var p_mut: Dictionary = db.get_record("people", spid)
+				p_mut["home_id"] = partner_home
+				p_mut["location_id"] = partner_home
+				db.put("people", p_mut)
+				p_loc = partner_home
 		var d_all := PackedStringArray()
 		var m_all := PackedStringArray()
 		for rec in p_hooks:

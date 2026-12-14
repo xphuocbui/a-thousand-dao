@@ -20,6 +20,15 @@ func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _t_fallback(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params)
+	return fallback
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -137,6 +146,7 @@ const SETTING_ICONS := {
 	"borders": "win_provinces",
 	"fight_formation_diagram": "sym_formation",
 	"fight_speed": "sym_speed",
+	"fight_auto_pace": "sym_speed",
 	"outliner_open": "win_places",
 	"spirit_stone_format": "lt",
 	"new_player_hints": "status_star",
@@ -166,6 +176,7 @@ const SETTING_GROUPS := {
 	"borders": "map_interface",
 	"fight_formation_diagram": "map_interface",
 	"fight_speed": "map_interface",
+	"fight_auto_pace": "map_interface",
 	"outliner_open": "map_interface",
 	"spirit_stone_format": "map_interface",
 	"new_player_hints": "map_interface",
@@ -260,7 +271,7 @@ var _layout_h: float = 1080.0
 var _new_mode: String = KarmicRules.MODE_CONTINUE  # the "Recommended" card (FP-04); One Life is an opt-in
 var _new_birth_mode: String = "thien_dinh"
 var _new_tribulation: bool = true
-var _new_origin: String = "tan_tu"
+var _new_origin: String = "tong_mon"  # Council D6a (6-0): guided default for first-timers; tan_tu stays 1 click away.
 var _new_gender: String = "male"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
@@ -687,6 +698,21 @@ func set_tribulation_enabled(on: bool) -> void:
 	_new_tribulation = on
 	if visible and _page == "new_game":
 		_build()
+
+
+## Currently selected origin on the New Game page (defaults to `"tong_mon"`).
+func selected_origin() -> String:
+	return _new_origin
+
+
+## Sets the selected origin on the New Game page (`"tan_tu"`, `"tong_mon"`, or `"gia_toc"`) and refreshes if open.
+func set_origin(origin_id: String) -> void:
+	for o in NEW_GAME_ORIGINS:
+		if str(o.id) == origin_id:
+			_new_origin = origin_id
+			if visible and _page == "new_game":
+				_build()
+			return
 
 
 ## Currently selected gender on the New Game page (`"male"` or `"female"`).
@@ -2045,6 +2071,7 @@ func _build_settings() -> void:
 		"borders": _t("ui.menu.region_and_province_borders_on_the_map"),
 		"fight_formation_diagram": _t("ui.menu.show_formation_diagram_in_fights"),
 		"fight_speed": _t("ui.settings.fight_speed"),
+		"fight_auto_pace": _t_fallback("ui.settings.fight_auto_pace", "Fight auto-pace"),
 		"outliner_open": _t("ui.menu.outliner_shown"),
 		"spirit_stone_format": _t("ui.menu.spirit_stone_display"),
 		"new_player_hints": _t("ui.menu.new_player_hints"),

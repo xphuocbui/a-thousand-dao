@@ -243,6 +243,11 @@ public:
 	std::vector<int32_t> tags;
 	int last_dmg_layer[2] = { -1, -1 };
 	uint32_t loadout_gen[2] = { 0u, 0u };
+	struct ArtMissTrack {
+		std::string last_reason;
+		int emitted = 0;
+	};
+	std::unordered_map<std::string, ArtMissTrack> art_miss_track[2];
 	std::vector<LogRow> log;
 
 	explicit Fight(const Constants &kk) : k(kk) {}
@@ -268,6 +273,8 @@ public:
 		last_dmg_layer[1] = -1;
 		loadout_gen[0] = 0u;
 		loadout_gen[1] = 0u;
+		art_miss_track[0].clear();
+		art_miss_track[1].clear();
 		tags.clear();
 		log.clear();
 #ifdef FC_PROBE_ENABLED
@@ -292,6 +299,8 @@ public:
 		last_dmg_layer[1] = -1;
 		loadout_gen[0] = 0u;
 		loadout_gen[1] = 0u;
+		art_miss_track[0].clear();
+		art_miss_track[1].clear();
 		log.clear();
 
 		rng.seed(static_cast<uint64_t>(seed));
@@ -2006,9 +2015,15 @@ public:
 		for (ShieldState &w : s.wshields) {
 			double cap = w.def.size * s.qi_base;
 			if (w.def.standing && t - w.quiet_since >= k.recharge_delay_ms && w.left < cap) {
+				double prev_left = w.left;
 				w.left = fmin_(cap, w.left + k.shield_recharge * cap);
 				if (w.def.pieces > 1) {
 					w.pieces_left = std::min(w.def.pieces, w.pieces_left + 1);
+				}
+				if (log_enabled && w.left > prev_left + 1e-9) {
+					log_row(LK_EFFECT, s, nullptr,
+							"ward_raise:standing:" + std::to_string(w.bar_id),
+							{ w.left, -1.0, static_cast<double>(w.bar_id), cap, prev_left <= 1e-9 ? 1.0 : 0.0 });
 				}
 			}
 		}
@@ -3121,6 +3136,10 @@ public:
 				s.qi = fmin_(qi_use(s), s.qi + art.qi_restore * qi_max(s));
 			}
 			if (log_enabled) {
+				auto it_tr = art_miss_track[s.idx].find(art.id);
+				if (it_tr != art_miss_track[s.idx].end()) {
+					it_tr->second.last_reason.clear();
+				}
 				log_row(LK_ART, s, nullptr, art.id, { s.last_cost, s.hp, s.qi });
 			}
 			Context ev;
@@ -4847,6 +4866,11 @@ public:
 					bar.bar_id = s.next_bar_id++;
 					xw.bar_id = bar.bar_id;
 					s.wshields.push_back(bar);
+					if (log_enabled) {
+						log_row(LK_EFFECT, s, nullptr,
+								"ward_raise:sh:" + std::to_string(bar.bar_id),
+								{ bar.left, static_cast<double>(xw.until), static_cast<double>(bar.bar_id), bar.left, 1.0 });
+					}
 				}
 			}
 		}
@@ -6033,11 +6057,16 @@ private:
 		}
 		int &cnt = entry.by_reason[reason];
 		cnt += 1;
-		if (cnt == 1) {
-			if (entry.first_t_ms < 0) {
-				entry.first_t_ms = t;
-				entry.first_reason = reason;
-			}
+		if (entry.first_t_ms < 0) {
+			entry.first_t_ms = t;
+			entry.first_reason = reason;
+		}
+		ArtMissTrack &tr = art_miss_track[s.idx][art.id];
+		static constexpr int MAX_MISS_ROWS_PER_ART = 6;
+		const bool reason_changed = (tr.last_reason != reason);
+		if (cnt == 1 || (reason_changed && tr.emitted < MAX_MISS_ROWS_PER_ART)) {
+			tr.last_reason = reason;
+			tr.emitted += 1;
 			log_row(LK_MISS, s, reason, art.id, { static_cast<double>(cnt) });
 		}
 	}

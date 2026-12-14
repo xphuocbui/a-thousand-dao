@@ -5402,7 +5402,7 @@
       "records": []
     },
     "Carefree Immortal": {
-      "rule": "Carefree decays heart demon by 1 per day while travelling. Closes: Seclusion cultivation is 30% slower.",
+      "rule": "Gain +8% evade and +20% status resistance; evading an attack restores 7% Spiritual Power, heals 5% HP, and cleanses 1 ailment (4 s cd). Closes: Seclusion cultivation is slower.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -5410,9 +5410,44 @@
       "host_dao": [
         "tieu_dao"
       ],
-      "not_run": true,
-      "host": "tam_ma",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Carefree Immortal",
+          "on": "evaded",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.07
+              }
+            },
+            {
+              "heal": {
+                "share": 0.05
+              }
+            },
+            {
+              "cleanse": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Carefree Immortal poise",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "evade": 8,
+                "status_resist": 20
+              }
+            }
+          ]
+        }
+      ]
     },
     "Carried Array": {
       "rule": "Loom of Letters Seal (Văn Cơ Ấn): a formation you have laid before in the same fight is laid again in half the time; once a fight, your array Field's duration is refreshed.",
@@ -10019,7 +10054,7 @@
       ]
     },
     "Every Pill Is Perfect": {
-      "rule": "Your pill brewing never fails. Closes: Your pill yield per brew is always 1.",
+      "rule": "Your first combat pill fires at double strength, healing is +15%, and every 12 s while at <= 70% HP you recover 8% HP and 8% Spiritual Power. Closes: Your arts cost 10% more Spiritual Power.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -10027,12 +10062,61 @@
       "host_dao": [
         "dan"
       ],
-      "not_run": true,
-      "host": "alchemy",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Every Pill Is Perfect",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "pill_double": 1,
+                "healing": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Every Pill Is Perfect aura",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 12.0
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.7
+            }
+          ],
+          "do": [
+            {
+              "heal": {
+                "share": 0.08
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.08
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Every Pill Is Perfect closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.1
+              }
+            }
+          ]
+        }
+      ]
     },
     "Everything Carried Is Self-Made": {
-      "rule": "Every item you crafted yourself gains +30% artifact power (stacks with Made by My Hand to +50%). Closes: Items you did not craft suffer -20% artifact power.",
+      "rule": "25% of your artifact power also counts as attack, and each equipped weapon grants +6 L3 power and +4% pierce (up to 5 weapons). Closes: Arts cost 10% more Spiritual Power.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -10040,9 +10124,44 @@
       "host_dao": [
         "ky_craft"
       ],
-      "not_run": true,
-      "host": "refining",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Everything Carried Is Self-Made",
+          "on": "always",
+          "scale": {
+            "read": "own.weapon_count",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "L3": 6,
+                "pierce": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Everything Carried Is Self-Made closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.1
+              }
+            }
+          ]
+        }
+      ],
+      "sheet_from": [
+        {
+          "key": "attack_pct",
+          "from": "artifact_power_pct",
+          "factor": 0.25
+        }
+      ]
     },
     "Everything at Once": {
       "rule": "Far Ambition (2 pieces): when you use a pill, your next needle art casts at once and puts double Wood stacks, and your heals are 20 % stronger for 3 s.",
@@ -13612,7 +13731,7 @@
       ]
     },
     "Hands Stained with Ink": {
-      "rule": "Every talisman draw yields +2 extra copies and Master Inkmaker's quality upgrade is guaranteed. Closes: Each talisman draw consumes double ink.",
+      "rule": "Talismans cast without delay, Talisman arts deal +18% more damage, and Seal arts deal +12% more damage. Closes: Arts cost 12% more Spiritual Power.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -13620,9 +13739,49 @@
       "host_dao": [
         "ky_craft"
       ],
-      "not_run": true,
-      "host": "talisman_craft",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Hands Stained with Ink",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "talisman_fast": 1,
+                "dmg_more": 0.18,
+                "tags": [
+                  "talisman"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Hands Stained with Ink seal",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "tags": [
+                  "seal"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Hands Stained with Ink closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.12
+              }
+            }
+          ]
+        }
+      ]
     },
     "Harvest the Ash": {
       "rule": "Every 8 s your next Fire hit consumes up to 40 Burn stacks for L5 +1.5 each (cap +60).",
@@ -14841,7 +15000,7 @@
       }
     },
     "Heaven's Craftsmanship": {
-      "rule": "Every successful craft automatically gains +1 quality step. Closes: Crafting takes twice as long.",
+      "rule": "Custom Refining automatically elevates output quality by +1 grade (up to Cực phẩm); in combat gain +12 L3 power and +12% ward strength. Closes: Art speed -10%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -14849,9 +15008,32 @@
       "host_dao": [
         "ky_craft"
       ],
-      "not_run": true,
-      "host": "refining",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Heavens Craftsmanship",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L3": 12,
+                "ward_pct": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heavens Craftsmanship closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "art_speed": -10
+              }
+            }
+          ]
+        }
+      ]
     },
     "Heaven's Eye": {
       "rule": "Your crits against an Exposed foe deal L5 +20 on that hit. Closes: your ward strength is 30 % lower.",
@@ -19007,7 +19189,7 @@
       ]
     },
     "Living Arsenal": {
-      "rule": "+1 artifact equipped beyond equip.max_slots. Closes: Your artifacts demand 30% more thần thức.",
+      "rule": "+1 artifact equipped beyond normal slot cap; each equipped weapon grants +6% more damage and +4% art speed (up to 6 weapons). Closes: Your divine sense is reduced by 15%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -19015,9 +19197,25 @@
       "host_dao": [
         "kim"
       ],
-      "not_run": true,
-      "host": "equip",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Living Arsenal",
+          "on": "always",
+          "scale": {
+            "read": "own.weapon_count",
+            "per": 1,
+            "cap": 6
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.06,
+                "art_speed": 4
+              }
+            }
+          ]
+        }
+      ]
     },
     "Living Forge": {
       "rule": "Each weapon artifact active fired grants that weapon +2% artifact attack for the fight (cap +40%).",
@@ -28458,7 +28656,7 @@
       ]
     },
     "Rewrite Fate": {
-      "rule": "Change Fate may reroll failed breakthroughs twice per realm. Closes: Every breakthrough attempt, success or not, adds 10 heart demon.",
+      "rule": "Once per fight, defy a fatal blow at 25% HP, recover 25% Spiritual Power, and deal +25% more damage for 8 s. Closes: Healing received -15%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -28466,9 +28664,45 @@
       "host_dao": [
         "nghich"
       ],
-      "not_run": true,
-      "host": "breakthrough",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Rewrite Fate",
+          "on": "down",
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "refuse_down": {
+                "hp_share": 0.25
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.25
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.25,
+                "for": 8.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite Fate closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "heal_taken": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Ride Out the Storm": {
       "rule": "The Bào Hull (Bào Gia Thuyền Cụ), 3 pieces: while you are Composed, each second you regain 2 % of your linh lực and gain one Water buff stack; each stack makes you take 1 % less damage, and the stacks fall away one a second once you are Pressing.",
@@ -48248,7 +48482,7 @@
       ]
     },
     "Wanderer of Heaven and Earth": {
-      "rule": "Fortune on the Road guarantees an encounter every 2nd new region. Closes: You cannot own a cave abode or spirit fields.",
+      "rule": "Gain +20 opening haste at fight start, +12% evade, and +25% escape chance. Closes: Block rating -15.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -48256,9 +48490,43 @@
       "host_dao": [
         "tieu_dao"
       ],
-      "not_run": true,
-      "host": "travel",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Wanderer of Heaven and Earth open",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "opening_haste": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Wanderer of Heaven and Earth",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "evade": 12,
+                "escape": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Wanderer of Heaven and Earth closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "block": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Wandering Feet": {
       "rule": "+5% travel speed per region visited this year (cap +25%).",
@@ -52903,7 +53171,7 @@
       ]
     },
     "Ask and Be Answered": {
-      "rule": "Question the Heart triggers once per month instead of once per season. Closes: Your seclusion time per season is reduced by 20%.",
+      "rule": "Gain +25% status resistance and +25 soul resistance; taking a hit restores 6% Spiritual Power and cleanses 1 ailment (6 s cd). Closes: Seclusion cultivation is slightly slower.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -52911,9 +53179,39 @@
       "host_dao": [
         "tam"
       ],
-      "not_run": true,
-      "host": "events",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Ask and Be Answered",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_resist": 25,
+                "soul_res": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ask and Be Answered reply",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 6.0
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.06
+              }
+            },
+            {
+              "cleanse": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      ]
     },
     "Asura": {
       "rule": "Mutual Ruin scales at L5 +1 per 5% lost (cap +60). Closes: Your max health is 20% lower and your regeneration is dampened by 100.",
@@ -54460,7 +54758,7 @@
       ]
     },
     "Bloodline Sovereign": {
-      "rule": "Blood Purity also adds 1:1 to your highest element's stack purity (cap +60). Closes: Your heart demon gain is +25%.",
+      "rule": "Gain +4% health leech and +20% stack duration; landing a hit at >= 50% HP surges damage by +18% more for 3 s (5 s cd). Closes: Healing received -15%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -54468,9 +54766,54 @@
       "host_dao": [
         "huyet"
       ],
-      "not_run": true,
-      "host": "cultivation",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Bloodline Sovereign",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "leech_hp": 4,
+                "stack_dur": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Bloodline Sovereign surge",
+          "on": "hit_landed",
+          "limit": {
+            "cooldown": 5.0
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.18,
+                "for": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Bloodline Sovereign closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "heal_taken": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Bloom at Night": {
       "rule": "Each Full phase lived through adds L5 +15 (cap +45) and +10% regeneration (cap +30%).",
@@ -58691,7 +59034,7 @@
       ]
     },
     "Cultivated among Mortals": {
-      "rule": "Living in a mortal town counts as seclusion cultivation at 80% rate. Closes: You cannot live in a sect or a cave dwelling.",
+      "rule": "While Composed, you regenerate +0.8% Spiritual Power per pulse and arts cost 12% less Spiritual Power. Closes: Ward strength -15%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -58699,9 +59042,39 @@
       "host_dao": [
         "hong_tran"
       ],
-      "not_run": true,
-      "host": "cultivation",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Cultivated among Mortals",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.composed",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "regen": 0.008,
+                "cost_red": 0.12
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Cultivated among Mortals closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "ward_pct": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Curse on the Killer": {
       "rule": "Curses you apply resist cleansing (curse_fast).",
@@ -62792,7 +63165,7 @@
       "records": []
     },
     "Every Bond a Root": {
-      "rule": "Bonds of the World has no cap on counted mortal bonds. Closes: Losing a bond inflicts double heart demon.",
+      "rule": "Every 8 s your mortal ties cleanse 1 ailment and restore 5% HP. Closes: Soul resistance -15.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -62800,9 +63173,39 @@
       "host_dao": [
         "hong_tran"
       ],
-      "not_run": true,
-      "host": "npc_ties",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Every Bond a Root",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "cleanse": {
+                "n": 1
+              }
+            },
+            {
+              "heal": {
+                "share": 0.05
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Every Bond a Root closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "soul_res": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Every Calamity Makes You Stronger": {
       "rule": "Calamity Marks grant +0.5% damage each (modeled as L2 +15 when battle-scarred). Closes: You lose 6 Calamity Marks for each fight you lose.",
@@ -67979,7 +68382,7 @@
       "records": []
     },
     "Heaven's Gambler": {
-      "rule": "All or Nothing rewards 5 free skill points on breakthrough success. Closes: A failed Gamble costs 10% of your Calamity Marks.",
+      "rule": "Landing a critical hit restores 8% Spiritual Power and grants +22% more damage for 3 s (4 s cd). Closes: Taking a hit increases damage taken by 8% for 3 s (8 s cd).",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -67987,9 +68390,44 @@
       "host_dao": [
         "kiep"
       ],
-      "not_run": true,
-      "host": "breakthrough",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Heavens Gambler",
+          "on": "crit",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.08
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.22,
+                "for": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heavens Gambler closes",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 8.0
+          },
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": -8,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
     },
     "Heaven's Mirror": {
       "rule": "Each curse a foe places on you is also placed on it. Closes: You cannot place curses other than Exposed.",
@@ -68309,7 +68747,7 @@
       ]
     },
     "Heaven's Secret": {
-      "rule": "Read the Omens may be cast once per month instead of once per season. Closes: Each omen read inflicts 3 heart demon.",
+      "rule": "Gain +25 opening haste at fight start, +15 accuracy, and +8% evade. Closes: Soul resistance -15.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -68317,9 +68755,43 @@
       "host_dao": [
         "menh"
       ],
-      "not_run": true,
-      "host": "events",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Heavens Secret open",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "opening_haste": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heavens Secret",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "acc": 15,
+                "evade": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heavens Secret closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "soul_res": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Heaven-Bound Contract": {
       "rule": "NPC contracts are enforced by heaven: breakers suffer a year-long curse while you gain a fortunate encounter.",
@@ -71491,7 +71963,7 @@
       ]
     },
     "Lineage Blessing": {
-      "rule": "Ancestors' Blessing may be invoked monthly and grants +8%. Closes: You cannot change your sect, and leaving it forfeits the blessing permanently.",
+      "rule": "Every 10 s ancestral protection restores 6% HP and grants a 6% max-HP body shield. Closes: Escape chance -25%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -71499,9 +71971,39 @@
       "host_dao": [
         "hieu"
       ],
-      "not_run": true,
-      "host": "season_buff",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Lineage Blessing",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 10.0
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.06
+              }
+            },
+            {
+              "shield": {
+                "body": 0.06
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Lineage Blessing closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "escape": -25
+              }
+            }
+          ]
+        }
+      ]
     },
     "Lineage of Arts": {
       "rule": "Each technique taught to a pupil grants its arts +8% damage in your hands (cap +24%).",
@@ -87911,7 +88413,7 @@
       ]
     },
     "The Avatar Walks": {
-      "rule": "Your Avatar holds a fifth Dao glimpse of its own. Closes: Your Avatar's Dao counts at 50% for stat lines.",
+      "rule": "Your Avatar holds a fifth Dao glimpse of its own and resonates every 10 s to restore 5% Spiritual Power. Closes: Your Avatar's Dao counts at 50% for stat lines.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -87919,9 +88421,22 @@
       "host_dao": [
         "phan_than"
       ],
-      "not_run": true,
-      "host": "dao_glimpse",
-      "records": []
+      "records": [
+        {
+          "id": "eff:The Avatar Walks",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 10.0
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.05
+              }
+            }
+          ]
+        }
+      ]
     },
     "The Burning Gourd": {
       "rule": "Breathe Fire converts 2% per Tipsiness (cap 50%). Closes: Your heals are halved.",
@@ -88354,7 +88869,7 @@
       ]
     },
     "The Faith Never Fades": {
-      "rule": "Incense never decays and shrines produce 50% more. Closes: You cannot leave regions containing your shrines for more than a year at a time.",
+      "rule": "Ward strength +20% and body shield never wears down during battle. Closes: Escape chance -20%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -88362,9 +88877,32 @@
       "host_dao": [
         "than"
       ],
-      "not_run": true,
-      "host": "world_shrine",
-      "records": []
+      "records": [
+        {
+          "id": "eff:The Faith Never Fades",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 20,
+                "shield_no_wear": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Faith Never Fades closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "escape": -20
+              }
+            }
+          ]
+        }
+      ]
     },
     "The Far-Shore Flower Blooms": {
       "rule": "Red Petals grow twice as fast (per 5% max health lost) and hit harder. Closes: Your max health is 30% lower.",
@@ -90234,7 +90772,7 @@
       ]
     },
     "The Student Surpasses You": {
-      "rule": "Pupils cap at 6, and each gives +3% comprehension. Closes: Seclusion progress is -20%.",
+      "rule": "Companions gain +25% power and +15% speed, and you gain +10 L2 attack power. Closes: Arts cost 8% more Spiritual Power.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -90242,9 +90780,33 @@
       "host_dao": [
         "su"
       ],
-      "not_run": true,
-      "host": "npc_ties",
-      "records": []
+      "records": [
+        {
+          "id": "eff:The Student Surpasses You",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 25,
+                "companion_speed": 15,
+                "L2": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Student Surpasses You closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.08
+              }
+            }
+          ]
+        }
+      ]
     },
     "The Sun Within": {
       "rule": "Your Halo stops Chaos at 50% and Soul at 30% (the caps). Closes: Your hits deal 25% less (L2 -25).",
@@ -95634,7 +96196,7 @@
       ]
     },
     "Wondrous Hand": {
-      "rule": "Pick the Treasure grants 2 extra item rolls. Closes: Every world theft has a counted chance to be discovered.",
+      "rule": "Gain +10% evade and +8% art speed; landing a hit siphons 5% foe Spiritual Power to yourself (5 s cd). Closes: Ward strength -15%.",
       "source": "The Way",
       "hosts": [
         "dao"
@@ -95642,9 +96204,48 @@
       "host_dao": [
         "thau"
       ],
-      "not_run": true,
-      "host": "loot",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Wondrous Hand",
+          "on": "hit_landed",
+          "limit": {
+            "cooldown": 5.0
+          },
+          "do": [
+            {
+              "burn_qi": {
+                "of": "qi_max",
+                "share": 0.05,
+                "to_self": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Wondrous Hand step",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "evade": 10,
+                "art_speed": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Wondrous Hand closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "ward_pct": -15
+              }
+            }
+          ]
+        }
+      ]
     },
     "Words Bind Heaven": {
       "rule": "Command triggers every 8 s instead of 12 s. Closes: Your hits deal 25% less (L2 -25).",

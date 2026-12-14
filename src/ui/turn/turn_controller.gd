@@ -108,10 +108,35 @@ static func is_quiet_season_result(
 		return false
 	if bool(result.get("bottleneck", false)) or bool(result.get("died", false)):
 		return false
+	if int(result.get("stages_gained", 0)) > 0:
+		return false
+	const NOTABLE_META_KINDS := [
+		"warning",
+		"wound",
+		"lifespan",
+		"breakthrough",
+		"minor_stage_up",
+		"death",
+		"bottleneck",
+		"failure",
+		"milestone",
+		"event",
+		"notice",
+	]
+	for raw_m in Array(result.get("line_meta", [])):
+		var m_kind: String = ""
+		if raw_m is Dictionary:
+			m_kind = str((raw_m as Dictionary).get("kind", "")).strip_edges().to_lower()
+		else:
+			m_kind = str(raw_m).strip_edges().to_lower()
+		if m_kind in NOTABLE_META_KINDS:
+			return false
 	const NOTABLE_EVENT_KINDS := [
 		"breakthrough",
+		"minor_stage_up",
 		"realm_up",
 		"life_ended",
+		"death",
 		"tribulation",
 		"achievement",
 		"milestone",
@@ -119,14 +144,16 @@ static func is_quiet_season_result(
 		"pill_brewed",
 		"phu_bao_sealed",
 		"combat",
+		"wound",
+		"lifespan",
+		"warning",
 	]
 	for raw_ev in Array(result.get("events", [])):
-		if raw_ev is Dictionary and str((raw_ev as Dictionary).get("kind", "")) in NOTABLE_EVENT_KINDS:
-			return false
-	const NOTABLE_META_KINDS := ["bottleneck", "warning", "failure", "milestone", "event", "notice"]
-	for raw_m in Array(result.get("line_meta", [])):
-		if raw_m is Dictionary and str((raw_m as Dictionary).get("kind", "")) in NOTABLE_META_KINDS:
-			return false
+		if raw_ev is Dictionary:
+			var ev_kind: String = str((raw_ev as Dictionary).get("kind", "")).strip_edges().to_lower()
+			if ev_kind in NOTABLE_EVENT_KINDS:
+				return false
+	# Legacy English/Vietnamese substring safety net for callers without structured line_meta/events
 	for raw_ln in Array(result.get("lines", [])):
 		var low: String = str(raw_ln).to_lower()
 		if (

@@ -54,6 +54,8 @@ var step_mode: bool = false
 var reduced_motion: bool = false
 ## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
 var os_reduce_animation_probe: Callable = Callable()
+## Optional read-only breakthrough attempt quote reader: func(opts: Dictionary) -> Dictionary (GameQuery.breakthrough_attempt_quote).
+var breakthrough_quote_reader: Callable = Callable()
 
 var _last_tk_id: int = -1
 var _revealed_count: int = 0
@@ -66,6 +68,10 @@ var _outcome_signal_key: String = ""
 var _storm_sky: ColorRect = null
 var _armed_retire: bool = false
 var _armed_retire_cancel_btn: Control = null
+var _use_talisman: bool = true
+var _use_talisman_synced: bool = false
+var _burn_life: bool = false
+var _burn_life_synced: bool = false
 
 
 ## Enriches a tribulation preview snapshot with Wave B pre-flight `no_heal` loadout warnings
@@ -267,6 +273,10 @@ func reset_session() -> void:
 	_outcome_signal_key = ""
 	_armed_retire = false
 	_armed_retire_cancel_btn = null
+	_use_talisman = true
+	_use_talisman_synced = false
+	_burn_life = false
+	_burn_life_synced = false
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_storm_sky = null
 	super.reset_session()
@@ -293,6 +303,10 @@ func _rebuild_inplace() -> void:
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if v != view:
 		_armed_retire = false
+		_use_talisman = bool(v.get("use_talisman", true))
+		_use_talisman_synced = true
+		_burn_life = bool(v.get("burn_life", false))
+		_burn_life_synced = true
 	var mode: String = _detect_mode(v)
 	var play_initial_wave: bool = false
 	var waves: Array = Array(v.get("waves", [])) if mode == MODE_RESULT else []
@@ -416,7 +430,31 @@ func _maybe_play_outcome_sfx(v: Dictionary) -> void:
 	)
 
 
+## True when Đạo Đồ Capability #23 (*Thiêu Thọ Phá Cảnh*) burn-lifespan retry is currently toggled ON.
+func burn_life_enabled() -> bool:
+	return _burn_life
+
+
+## True when Breakthrough Talisman usage is currently toggled ON for confirmation.
+func use_talisman_enabled() -> bool:
+	return _use_talisman
+
+
+## True when wave [param w] is an Ascension Wave 4 Heavenly Gate / Realm Barrier climax wave (`tk_asc_*` or `realm_barrier`).
+static func is_ascension_climax_wave(w: Dictionary) -> bool:
+	var bid: String = str(w.get("boss_id", "")).strip_edges().to_lower()
+	var mk: String = str(w.get("main_kind", "")).strip_edges().to_lower()
+	var dom: String = str(w.get("domain", "")).strip_edges().to_lower()
+	if mk == "realm_barrier" or mk == "ascension" or dom == "realm_barrier" or dom == "ascension":
+		return true
+	if bid.begins_with("tk_asc_"):
+		return true
+	return int(w.get("wave", 0)) >= 4 and bool(w.get("is_ascension", false))
+
+
 static func _tribulation_accent_for_wave(w: Dictionary) -> Color:
+	if is_ascension_climax_wave(w):
+		return Color(0.96, 0.80, 0.36, 1.0)
 	var bid: String = str(w.get("boss_id", "")).to_lower()
 	var mk: String = str(w.get("main_kind", "")).to_lower()
 	if bid.contains("ice") or bid.contains("frost") or bid.contains("glacial") or bid.contains("han") or bid.contains("bang"):
@@ -450,7 +488,8 @@ func _sync_storm_sky(v: Dictionary) -> void:
 		var idx: int = clampi(_revealed_count - 1, 0, maxi(0, waves.size() - 1))
 		var w_dict: Dictionary = waves[idx] as Dictionary if (idx < waves.size() and waves[idx] is Dictionary) else {}
 		var acc: Color = _tribulation_accent_for_wave(w_dict)
-		NonCombatVfxFx.set_storm_sky_palette(_storm_sky, acc, acc.darkened(0.82), rm)
+		var sky_bg: Color = Color(0.06, 0.05, 0.16, 1.0) if is_ascension_climax_wave(w_dict) else acc.darkened(0.82)
+		NonCombatVfxFx.set_storm_sky_palette(_storm_sky, acc, sky_bg, rm)
 	else:
 		NonCombatVfxFx.set_storm_sky_palette(
 			_storm_sky, Color(0.64, 0.46, 0.94, 1.0), Color(0.07, 0.05, 0.15, 1.0), rm
@@ -575,17 +614,22 @@ static func format_wave_header(w: Dictionary, wave_count: int, loc: Loc = null) 
 	return "Wave %d / %d — %s | Start HP %s · Qi %s" % [k, n, bname, hp_s, qi_s]
 
 
-## Human-readable main threat kind name ("body", "qi", "soul").
+## Human-readable main threat kind name ("body", "qi", "soul", "realm_barrier").
 static func threat_label(mk: String, loc: Loc = null) -> String:
+	var low: String = mk.strip_edges().to_lower()
 	if loc != null:
-		match mk:
+		match low:
 			"body":
 				return loc.t("ui.trib.threat_body")
 			"qi":
 				return loc.t("ui.trib.threat_qi")
 			"soul":
 				return loc.t("ui.trib.threat_soul")
-	return str(THREAT_LABELS.get(mk, mk.capitalize()))
+			"realm_barrier", "ascension":
+				return loc.t("ui.trib.domain_realm_barrier")
+	if low == "realm_barrier" or low == "ascension":
+		return "Realm Barrier (Heavenly Gate)"
+	return str(THREAT_LABELS.get(low, mk.capitalize()))
 
 
 ## Human-readable deciding layer name for [member FightResult.deciding_layer].
@@ -1447,8 +1491,16 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	bar_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(bar_spacer)
 	var confirm_bare: bool = bool(v.get("confirm_bare", false))
-	var use_talisman: bool = bool(v.get("use_talisman", true))
-	var burn_life: bool = bool(v.get("burn_life", false))
+	var use_talisman: bool = _use_talisman if _use_talisman_synced else bool(v.get("use_talisman", true))
+	var bt_q_confirm: Dictionary = _resolve_breakthrough_quote(v, prev)
+	var burn_avail_confirm: bool = (
+		not bt_q_confirm.is_empty() and bool(bt_q_confirm.get("burn_life_available", false))
+	)
+	var burn_life: bool = (
+		(_burn_life if _burn_life_synced else bool(v.get("burn_life", false)))
+		if (burn_avail_confirm or bt_q_confirm.is_empty())
+		else false
+	)
 	var confirm_btn: Button = action_button(
 		_t("ui.trib.confirm_attempt"), "breakthrough", [confirm_bare, use_talisman, burn_life], bar
 	)
@@ -2122,29 +2174,77 @@ func _build_ascension_ritual_panel(asc: Dictionary, parent: Control, is_primary_
 		_UI.style_wood_btn(a_btn, not retire_armed_emb)
 
 
+func _resolve_breakthrough_quote(v: Dictionary, prev: Dictionary) -> Dictionary:
+	var confirm_bare: bool = bool(v.get("confirm_bare", false))
+	var use_tal: bool = _use_talisman if _use_talisman_synced else bool(v.get("use_talisman", true))
+	var want_burn: bool = _burn_life if _burn_life_synced else bool(v.get("burn_life", false))
+	if breakthrough_quote_reader.is_valid():
+		var raw_q: Variant = breakthrough_quote_reader.call(
+			{
+				"use_talisman": use_tal,
+				"burn_life": want_burn,
+				"force_bare": confirm_bare,
+			}
+		)
+		if raw_q is Dictionary and not (raw_q as Dictionary).is_empty():
+			return raw_q as Dictionary
+	if v.get("breakthrough_quote", null) is Dictionary and not (v["breakthrough_quote"] as Dictionary).is_empty():
+		return v["breakthrough_quote"] as Dictionary
+	if v.get("quote", null) is Dictionary and not (v["quote"] as Dictionary).is_empty():
+		return v["quote"] as Dictionary
+	if prev.get("quote", null) is Dictionary and not (prev["quote"] as Dictionary).is_empty():
+		return prev["quote"] as Dictionary
+	return {}
+
+
 func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "odds", _t("ui.trib.attempt_odds"), true, "sym_odds")
 	box.name = "OddsSummary"
 	box.add_theme_constant_override(&"separation", 3)
-	var chance: float = float(v.get("chance", prev.get("chance", -1.0)))
+	var bt_q: Dictionary = _resolve_breakthrough_quote(v, prev)
+	var has_q: bool = not bt_q.is_empty() and bool(bt_q.get("ok", true))
+	var chance: float = (
+		float(bt_q.get("chance", v.get("chance", prev.get("chance", -1.0))))
+		if has_q
+		else float(v.get("chance", prev.get("chance", -1.0)))
+	)
+	var burn_avail: bool = has_q and bool(bt_q.get("burn_life_available", false))
+	var burn_on: bool = burn_avail and (_burn_life if _burn_life_synced else bool(v.get("burn_life", false)))
+	var combined_c: float = float(bt_q.get("combined_chance", chance)) if has_q else chance
 	if chance >= 0.0:
 		var pct: float = chance * 100.0 if chance <= 1.0 else chance
+		var comb_pct: float = combined_c * 100.0 if combined_c <= 1.0 else combined_c
 		var pct_col: Color = (
 			RosewoodTheme.semantic_good_paper()
 			if pct >= 60.0
 			else (Illustrated.GILT if pct >= 30.0 else RosewoodTheme.semantic_bad_paper())
 		)
-		var pct_bar: ProgressBar = Illustrated.gauge(clampf(pct / 100.0, 0.0, 1.0), pct_col, 10.0)
+		var pct_bar: ProgressBar = Illustrated.gauge(clampf((comb_pct if burn_on else pct) / 100.0, 0.0, 1.0), pct_col, 10.0)
 		pct_bar.name = "PillRollChanceGauge"
 		pct_bar.custom_minimum_size = Vector2(96.0, 10.0)
 		pct_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var chance_txt: String = (
+			_t_or(
+				"ui.char.bt_attempt_combined",
+				"{base}% (→ {combined}% w/ burn-life retry)",
+				"{base}% (→ {combined}% khi Thiêu Thọ thử lại)",
+				{"base": "%.1f" % pct, "combined": "%.1f" % comb_pct}
+			)
+			if (burn_on and comb_pct > pct + 0.05)
+			else ("%.1f%%" % pct)
+		)
+		var bd_src: Variant = (
+			bt_q.get("breakdown_dict", v.get("breakthrough_breakdown", {}))
+			if (has_q and bt_q.get("breakdown_dict", null) is Dictionary and not (bt_q["breakdown_dict"] as Dictionary).is_empty())
+			else v.get("breakthrough_breakdown", {})
+		)
 		_icon_kv_row(
 			box,
 			"sym_odds",
 			_t("ui.trib.pill_roll_chance"),
-			"%.1f%%" % pct,
+			chance_txt,
 			pct_col,
-			breakdown_tip(_t("ui.char.breakthrough_chance"), v.get("breakthrough_breakdown", {})),
+			breakdown_tip(_t("ui.char.breakthrough_chance"), bd_src),
 			pct_bar
 		)
 		var pct_meta := _UI.lbl(box, "%.1f %%" % pct, 0, null, false, &"", "PillRollChanceMeta")
@@ -2152,18 +2252,112 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 		pct_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	else:
 		_icon_kv_row(box, "sym_odds", _t("ui.trib.pill_roll_chance"), _t("ui.trib.see_bottleneck_sheet"))
-	if v.has("backlash"):
-		var bl_val: float = float(v.get("backlash", 0.0))
-		_icon_kv_row(
+	if has_q and bool(bt_q.get("gp_pavilion_available", false)):
+		var gp_lbl: String = str(bt_q.get("gp_pavilion_label", "Tĩnh Thất"))
+		var gp_fee: int = int(bt_q.get("gp_fee", 0))
+		var gp_aff: bool = bool(bt_q.get("gp_pavilion_affordable", true))
+		var gp_bl_pct: int = int(roundf((1.0 - float(bt_q.get("gp_backlash_mult", 1.0))) * 100.0))
+		var gp_txt: String = (
+			_t_or(
+				"ui.char.bt_pavilion_active",
+				"{label} · {fee} Spirit Stones{bl}",
+				"{label} · {fee} linh thạch{bl}",
+				{
+					"label": gp_lbl,
+					"fee": HudReadouts.stones_text(float(gp_fee)),
+					"bl": (" · −%d%% Heart Demon" % gp_bl_pct) if gp_bl_pct > 0 else "",
+				}
+			)
+			if gp_aff
+			else _t_or(
+				"ui.char.bt_pavilion_unaffordable",
+				"{label} · needs {fee} Spirit Stones (unaffordable)",
+				"{label} · cần {fee} linh thạch (không đủ)",
+				{"label": gp_lbl, "fee": HudReadouts.stones_text(float(gp_fee))}
+			)
+		)
+		var gp_row := _icon_kv_row(
+			box,
+			"win_abode",
+			_t_or("ui.char.bt_pavilion_label", "Tĩnh Thất Pavilion", "Tĩnh Thất"),
+			gp_txt,
+			RosewoodTheme.semantic_good_paper() if gp_aff else RosewoodTheme.semantic_bad_paper()
+		)
+		gp_row.name = "TribPavilionRow"
+	if has_q and bt_q.get("protector", null) is Dictionary and bool((bt_q["protector"] as Dictionary).get("active", false)):
+		var prot: Dictionary = bt_q["protector"] as Dictionary
+		var p_name: String = str(prot.get("protector_name", "Hộ Pháp"))
+		var tv_save_pct: int = int(roundf((1.0 - float(prot.get("tu_vi_loss_mult", 1.0))) * 100.0))
+		var tm_save_pct: int = int(roundf((1.0 - float(prot.get("tam_ma_gain_mult", 1.0))) * 100.0))
+		var prot_row := _icon_kv_row(
+			box,
+			"win_relationships",
+			_t_or("ui.char.bt_protector_label", "Hộ Pháp Protector", "Hộ Pháp"),
+			_t_or(
+				"ui.char.bt_protector_shield",
+				"{name} (−{tv}% Tu Vi loss · −{tm}% Heart Demon · 0% odds Δ)",
+				"{name} (−{tv}% tổn thất Tu Vi · −{tm}% Tâm Ma · 0% tỉ lệ đột phá)",
+				{"name": p_name, "tv": tv_save_pct, "tm": tm_save_pct}
+			),
+			RosewoodTheme.semantic_good_paper()
+		)
+		prot_row.name = "TribProtectorRow"
+	if has_q or v.has("backlash"):
+		var bl_val: float = float(bt_q.get("backlash_after_fail", v.get("backlash", 0.0))) if has_q else float(v.get("backlash", 0.0))
+		var bl_txt: String = "%.0f%%" % bl_val
+		if has_q and (float(bt_q.get("projected_fail_tam_ma", 0.0)) > 0.0 or float(bt_q.get("projected_fail_tam_ma_gain", 0.0)) > 0.0):
+			bl_txt = _t_or(
+				"ui.char.bt_post_fail_risk",
+				"{risk}% after failure (Heart Demon +{gain} → {tm})",
+				"{risk}% sau thất bại (Tâm Ma +{gain} → {tm})",
+				{
+					"risk": "%.0f" % bl_val,
+					"gain": "%.0f" % float(bt_q.get("projected_fail_tam_ma_gain", 0.0)),
+					"tm": "%.0f" % float(bt_q.get("projected_fail_tam_ma", 0.0)),
+				}
+			)
+		var bl_row := _icon_kv_row(
 			box,
 			"sym_heart_demon",
 			_t("ui.trib.qi_deviation_if_roll_fails"),
-			"%.0f%%" % bl_val,
-			RosewoodTheme.semantic_bad_paper() if bl_val > 0.0 else Illustrated.INK
+			bl_txt,
+			RosewoodTheme.semantic_bad_paper() if bl_val > 0.0 else Illustrated.INK,
+			breakdown_tip(_t("ui.char.qi_deviation_chance"), bt_q.get("backlash_after_fail_breakdown", {})) if has_q else null
+		)
+		bl_row.name = "TribPostFailRow"
+	if has_q and bool(bt_q.get("failure_is_lethal", false)):
+		var lethal_thresh: float = float(bt_q.get("backlash_death_threshold", 90.0))
+		var fail_tm_l: float = float(bt_q.get("projected_fail_tam_ma", 0.0))
+		var lethal_pct: float = float(bt_q.get("lethal_chance", 0.0)) * 100.0
+		var lbox := _UI.panel(
+			box, Illustrated.box(Color("#4A1416"), Color("#E6A94C"), 2, 6.0, 3), "TribLethalWarning", true
+		)
+		var lrow := _UI.hbox(lbox, 6, "", true)
+		var ltex: Texture2D = UiSymbols.tex("status_warn")
+		if ltex != null:
+			var lic := _UI.tex_rect(lrow, ltex, Vector2(16, 16))
+			lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ltxt: String = _t_or(
+			"ui.char.bt_lethal_warning",
+			"LETHAL THRESHOLD: Projected failure reaches {tm} Heart Demon (≥ {thresh}) — {pct}% fatal Qi deviation risk!",
+			"NGƯỠNG TỬ VONG: Nếu thất bại Tâm Ma đạt {tm} (≥ {thresh}) — nguy cơ tẩu hỏa tử vong {pct}%!",
+			{"tm": "%.0f" % fail_tm_l, "thresh": "%.0f" % lethal_thresh, "pct": "%.1f" % lethal_pct}
+		)
+		_UI.wlbl(lrow, ltxt, 12, Color("#FFD98A"), &"", "TribLethalWarningLabel", true)
+		TooltipLayer.set_tip(
+			lbox,
+			{
+				"title": _t_or("ui.char.bt_lethal_title", "Fatal Qi Deviation Threshold", "Ngưỡng Tẩu Hỏa Tử Vong"),
+				"fact": "%.0f / %.0f Heart Demon" % [fail_tm_l, lethal_thresh],
+				"summary": ltxt,
+			}
 		)
 	var pill_name: String = str(v.get("pill", ""))
+	if pill_name == "" and has_q and bt_q.get("pill", null) is Dictionary:
+		pill_name = str((bt_q["pill"] as Dictionary).get("name", ""))
 	if pill_name != "":
-		var pq: int = int(v.get("pill_quality", -1))
+		var pq: int = int(v.get("pill_quality", (bt_q.get("pill", {}) as Dictionary).get("quality", -1) if has_q else -1))
 		_icon_kv_row(
 			box,
 			"sym_pill",
@@ -2179,7 +2373,34 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 			_t("ui.trib.none_held_bare_attempt"),
 			Color(Illustrated.INK, 0.72)
 		)
-	if v.has("talisman"):
+	var can_toggle_tal: bool = (
+		(has_q and bool(bt_q.get("talisman_available", false)) and bool(bt_q.get("is_pill", true)))
+		or (breakthrough_quote_reader.is_valid() and str(v.get("talisman", "")) == "held")
+	)
+	if can_toggle_tal:
+		var tal_cb := CheckBox.new()
+		tal_cb.name = "TribTalismanToggle"
+		tal_cb.text = _t("ui.char.use_breakthrough_talisman_pha_canh_phu")
+		tal_cb.button_pressed = _use_talisman if _use_talisman_synced else bool(v.get("use_talisman", true))
+		tal_cb.disabled = locked
+		tal_cb.add_theme_color_override("font_color", Illustrated.INK)
+		tal_cb.add_theme_color_override("font_pressed_color", Illustrated.INK)
+		tal_cb.add_theme_color_override("font_hover_color", Illustrated.GILT)
+		TooltipLayer.set_tip(
+			tal_cb,
+			{
+				"title": _t("ui.char.breakthrough_talisman_pha_canh_phu"),
+				"summary": _t("ui.char.burns_on_a_pill_breakthrough_attempt_to_add"),
+			}
+		)
+		tal_cb.toggled.connect(
+			func(on: bool):
+				_use_talisman = on
+				_use_talisman_synced = true
+				_rebuild_inplace()
+		)
+		box.add_child(tal_cb)
+	elif v.has("talisman"):
 		var tal_raw: String = str(v.get("talisman", "none"))
 		var tal_disp: String = tal_raw
 		var tal_bg: Color = Illustrated.PAPER_TILE
@@ -2203,6 +2424,60 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 				tal_fg = Color(Illustrated.INK, 0.72)
 		var tal_flow: HFlowContainer = _icon_flow_row(box, "sym_talisman", _t("ui.trib.breakthrough_talisman"))
 		_UI.icon_pill(tal_flow, "sym_talisman", tal_disp, tal_bg, tal_bd, tal_fg, 13, 15, "BreakthroughTalismanPill")
+	if burn_avail:
+		var age_cost: float = float(bt_q.get("burn_life_age_cost", bt_q.get("age_cost_years", 0.0)))
+		var life_before: float = float(bt_q.get("lifespan_remaining_before", 0.0))
+		var life_after: float = float(bt_q.get("lifespan_remaining_after", 0.0))
+		var retry_pct: float = float(bt_q.get("retry_chance", 0.0)) * 100.0
+		var burn_comb_pct: float = float(bt_q.get("burn_life_combined_chance", bt_q.get("combined_chance", 0.0))) * 100.0
+		var burn_panel := _UI.panel(
+			box,
+			Illustrated.box(Color("#EFE2BE") if burn_on else Illustrated.PAPER_TILE, Illustrated.BRASS if burn_on else Illustrated.BRASS_DIM, 1, 6.0, 3),
+			"TribBurnLifeBox",
+			true
+		)
+		var burn_col := _UI.vbox(burn_panel, 2, "", true)
+		var burn_cb := CheckBox.new()
+		burn_cb.name = "TribBurnLifeToggle"
+		burn_cb.text = _t_or(
+			"ui.char.bt_burn_life_label",
+			"Thiêu Thọ Phá Cảnh (Burn {cost}y lifespan on failure for immediate retry)",
+			"Thiêu Thọ Phá Cảnh (Đốt {cost} năm thọ nguyên khi thất bại để thử lại ngay)",
+			{"cost": "%.1f" % age_cost}
+		)
+		burn_cb.button_pressed = burn_on
+		burn_cb.disabled = locked
+		burn_cb.add_theme_color_override("font_color", Illustrated.INK)
+		burn_cb.add_theme_color_override("font_pressed_color", Illustrated.INK)
+		burn_cb.add_theme_color_override("font_hover_color", Illustrated.GILT)
+		var burn_detail: String = _t_or(
+			"ui.char.bt_burn_life_detail",
+			"Age cost: −{cost}y · Lifespan left: {before}y → {after}y · Retry: {retry}% · Combined: {combined}%",
+			"Tốn thọ: −{cost} năm · Thọ nguyên còn: {before} → {after} năm · Thử lại: {retry}% · Tổng: {combined}%",
+			{
+				"cost": "%.1f" % age_cost,
+				"before": "%.1f" % life_before,
+				"after": "%.1f" % life_after,
+				"retry": "%.1f" % retry_pct,
+				"combined": "%.1f" % burn_comb_pct,
+			}
+		)
+		TooltipLayer.set_tip(
+			burn_cb,
+			{
+				"title": _t_or("ui.char.bt_burn_life_tip_title", "Đạo Đồ Cap #23 — Thiêu Thọ Phá Cảnh", "Đạo Đồ Năng Lực #23 — Thiêu Thọ Phá Cảnh"),
+				"fact": "%.1f%% → %.1f%%" % [chance * 100.0 if chance <= 1.0 else chance, burn_comb_pct],
+				"summary": burn_detail,
+			}
+		)
+		burn_cb.toggled.connect(
+			func(on: bool):
+				_burn_life = on
+				_burn_life_synced = true
+				_rebuild_inplace()
+		)
+		burn_col.add_child(burn_cb)
+		_UI.wlbl(burn_col, burn_detail, 12, Color(Illustrated.INK, 0.85), &"", "TribBurnLifeDetail", true)
 	_icon_kv_row(
 		box,
 		"sym_tribulation",
@@ -2702,9 +2977,13 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	var w_disp: Dictionary = w.duplicate()
 	w_disp["boss_name"] = bname
 	var header_text: String = format_wave_header(w_disp, wave_count, l_wave)
+	var is_climax: bool = is_ascension_climax_wave(w)
 	var card := _UI.panel(null, null, "WaveCard_%d" % k)
-	var edge: Color = RosewoodTheme.polarity_color(cleared, "paper")
-	_UI.ctl(card, {"sb": Illustrated.box(Illustrated.PAPER_TILE, edge, 2, 7.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
+	var edge: Color = Color("#F5CC5C") if is_climax else RosewoodTheme.polarity_color(cleared, "paper")
+	var card_bg: Color = Color("#181326") if is_climax else Illustrated.PAPER_TILE
+	var card_ink: Color = Color("#FFF4D6") if is_climax else Illustrated.INK
+	var card_sub_ink: Color = Color("#E5D1A4") if is_climax else Color(Illustrated.INK, 0.78)
+	_UI.ctl(card, {"sb": Illustrated.box(card_bg, edge, 3 if is_climax else 2, 7.0, 4 if is_climax else 3), "sfh": Control.SIZE_EXPAND_FILL})
 	var boss_tex: Texture2D = PortraitPicker.tribulation_texture(bid, wave_portrait_phase(w, 1))
 	var col: VBoxContainer
 	if boss_tex != null:
@@ -2716,8 +2995,34 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		col = _UI.vbox(outer, 3, "", true)
 	else:
 		col = _UI.vbox(card, 3)
+	if is_climax:
+		var gate_bar := _UI.panel(
+			col,
+			_UI.sb(Color("#271B3B"), Color("#F5CC5C"), 1, 3, 8.0, 3.0),
+			"HeavenlyGateBanner_%d" % k,
+			true
+		)
+		var gate_row := _UI.hbox(gate_bar, 6, "", true)
+		var gate_tex: Texture2D = UiSymbols.tex("medal_rank_1_gold")
+		if gate_tex != null:
+			var gic := _UI.tex_rect(gate_row, gate_tex, Vector2(16, 16))
+			gic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			gic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(
+			gate_row,
+			_t_or(
+				"ui.trib.heavenly_gate_banner",
+				"HEAVENLY GATE CLIMAX — REALM BARRIER (THIÊN MÔN)",
+				"CAO TRÀO THIÊN MÔN — CỬU THIÊN GIỚI BÍCH"
+			),
+			12,
+			Color("#F8DC88"),
+			&"HeadingLabel",
+			"HeavenlyGateLabel_%d" % k,
+			true
+		)
 	var top := _UI.hbox(col, 8)
-	_UI.wlbl(top, header_text, 0, null, &"HeadingLabel", "WaveHeader_%d" % k, true)
+	_UI.wlbl(top, header_text, 0, card_ink if is_climax else null, &"HeadingLabel", "WaveHeader_%d" % k, true)
 	var st_box := _UI.hbox(top, 4)
 	st_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var st_tex: Texture2D = UiSymbols.tex("sym_check_ok" if cleared else "sym_cross_no")
@@ -2729,7 +3034,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		st_box,
 		("✓ " + _t("ui.trib.cleared")) if cleared else ("✗ " + _t("ui.trib.failed")),
 		0,
-		RosewoodTheme.polarity_color(cleared, "paper"),
+		(Color("#8DE8B0") if cleared else Color("#FF8A80")) if is_climax else RosewoodTheme.polarity_color(cleared, "paper"),
 		false,
 		&"RowLabel",
 		"WaveStatus_%d" % k
@@ -2757,7 +3062,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 			}
 		),
 		0,
-		null,
+		card_ink if is_climax else null,
 		&"",
 		"WaveSummary_%d" % k
 	)
@@ -2815,7 +3120,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	var mk_txt: String = threat_label(mk, l_wave) if mk != "" else _t("ui.text_panel.unknown")
 	var cap_txt: String = (" " + _t("ui.trib.capped_tag")) if m_capped else ""
 	meta_lbl.text = _t("ui.trib.threat_pool_mult", {"p0": mk_txt, "p1": "%.2f" % (m_eff), "p2": cap_txt})
-	_UI.ctl(meta_lbl, {"fc": Color(Illustrated.INK, 0.78), "sfh": Control.SIZE_EXPAND_FILL})
+	_UI.ctl(meta_lbl, {"fc": card_sub_ink, "sfh": Control.SIZE_EXPAND_FILL})
 	meta_row.add_child(meta_lbl)
 	var watch := _UI.btn(meta_row, _t("ui.trib.watch_fight"), Callable(), "WatchFight_%d" % k)
 	var combat_tex: Texture2D = UiSymbols.tex("status_combat")
@@ -2899,8 +3204,8 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	var headline_txt: String = (
 		_t_or(
 			"ui.trib.ascension_victory_headline",
-			"✦ Nine Heavens Cleared! You Ascend to the Upper Realm.",
-			"✦ Cửu Thiên Khai Mở! Bạn chính thức Phi Thăng Thượng Giới."
+			"Nine Heavens Cleared! You Ascend to the Upper Realm.",
+			"Cửu Thiên Khai Mở! Bạn chính thức Phi Thăng Thượng Giới."
 		)
 		if is_asc_result
 		else _t(

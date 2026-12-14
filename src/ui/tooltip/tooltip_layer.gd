@@ -47,6 +47,8 @@ const CLICKABLE_META := &"tip_clickable"
 var chain := TooltipChain.new()
 ## Red-green colourblind mode for inline symbols and semantic polarity colours (set by host or per-tooltip metadata).
 var colourblind: bool = false
+## Reduced motion flag propagated from PlayerSettings (replaces animated lock-progress ring sweep with static stepped cue).
+var reduced_motion: bool = false
 ## Returns the Control that gets focus when a closing tooltip held focus and where it came from is gone (End turn).
 var fallback_focus: Callable = func() -> Control: return null
 ## Returns true while the game state must not be read (the session's background job runs). While it does, the layer
@@ -409,6 +411,7 @@ func _process(delta: float) -> void:
 		_return_focus = [null]
 		_last_place_chain_ver = -1
 	_sync()
+	update_lock_progress()
 	_place_all_if_dirty()
 
 
@@ -537,6 +540,7 @@ func _sync() -> void:
 		tooltip_locked.emit(n)
 	_was_open = now_open
 	_was_locked = now_locked
+	update_lock_progress()
 	_place_all()
 	if rebuilt and not _views.is_empty() and is_inside_tree():
 		call_deferred(&"_place_all_if_dirty")
@@ -827,6 +831,9 @@ func _build_view(i: int) -> Control:
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.custom_minimum_size = Vector2(40.0, 0.0)
+	var lock_ring: Control = _make_lock_progress_ring()
+	head.add_child(lock_ring)
+	panel.set_meta(&"lock_progress_ring", lock_ring)
 	var lock_pill: PanelContainer = _make_lock_pill()
 	head.add_child(lock_pill)
 	panel.set_meta(&"lock_mark", lock_pill)
@@ -1007,6 +1014,104 @@ func _make_lock_pill() -> PanelContainer:
 	return lock_pill
 
 
+## True when Reduced Motion is active via settings or OS accessibility preference.
+func is_reduced_motion() -> bool:
+	return _W.is_reduced_motion(reduced_motion)
+
+
+## Returns normalized CK3-style hover lock progress (`0.0..1.0`) for tooltip level [param i].
+## Returns `0.0` when locked, timer lock is disabled, or `lock_delay <= 0`.
+func lock_progress_for(i: int) -> float:
+	if i < 0 or i >= chain.levels.size():
+		return 0.0
+	if not chain.lock_timer or chain.lock_delay <= 0.0:
+		return 0.0
+	var lv: Dictionary = chain.levels[i]
+	if bool(lv.get("locked", false)):
+		return 0.0
+	var rest_t: float = float(lv.get("rest", 0.0))
+	if rest_t <= 0.0:
+		return 0.0
+	return clampf(rest_t / chain.lock_delay, 0.0, 1.0)
+
+
+## Refreshes every open tooltip view's CK3-style Lock-Progress Ring (`P2-4`), honoring `reduced_motion`.
+func update_lock_progress() -> void:
+	var rm: bool = is_reduced_motion()
+	var n: int = mini(_views.size(), chain.levels.size())
+	for i in n:
+		var v: Control = _views[i]
+		if v == null or not is_instance_valid(v) or not v.has_meta(&"lock_progress_ring"):
+			continue
+		var ring: Control = v.get_meta(&"lock_progress_ring") as Control
+		if ring == null or not is_instance_valid(ring):
+			continue
+		var raw_p: float = lock_progress_for(i)
+		var show_ring: bool = raw_p > 0.0 and not bool(chain.levels[i].get("locked", false))
+		var disp_p: float = raw_p
+		if rm and show_ring:
+			# Honor reduced_motion: no continuous per-frame sweep — snap to discrete static state (0.5 while hovering).
+			disp_p = 1.0 if raw_p >= 0.999 else 0.5
+		var prev_vis: bool = ring.visible
+		var prev_p: float = float(ring.get_meta(&"progress", -1.0))
+		var prev_rm: bool = bool(ring.get_meta(&"reduced_motion", false))
+		ring.visible = show_ring
+		if show_ring and (not prev_vis or prev_rm != rm or absf(disp_p - prev_p) > 0.005):
+			ring.set_meta(&"progress", disp_p)
+			ring.set_meta(&"raw_progress", raw_p)
+			ring.set_meta(&"reduced_motion", rm)
+			ring.queue_redraw()
+		elif not show_ring and prev_vis:
+			ring.set_meta(&"progress", 0.0)
+			ring.set_meta(&"raw_progress", 0.0)
+			ring.set_meta(&"reduced_motion", rm)
+
+
+func _make_lock_progress_ring() -> Control:
+	var ring := Control.new()
+	ring.name = "LockProgressRing"
+	ring.custom_minimum_size = Vector2(16.0, 16.0)
+	ring.size_flags_horizontal = Control.SIZE_SHRINK_END
+	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.visible = false
+	ring.set_meta(&"progress", 0.0)
+	ring.set_meta(&"raw_progress", 0.0)
+	ring.set_meta(&"reduced_motion", false)
+	ring.draw.connect(
+		func():
+			var p: float = clampf(float(ring.get_meta(&"progress", 0.0)), 0.0, 1.0)
+			if p <= 0.0:
+				return
+			var rm: bool = bool(ring.get_meta(&"reduced_motion", false))
+			var sz: Vector2 = ring.size
+			var ctr: Vector2 = sz * 0.5
+			var rad: float = maxf(3.0, minf(sz.x, sz.y) * 0.5 - 2.0)
+			# Subtle recessed dark-wood track behind the brass progress ring
+			ring.draw_arc(ctr, rad, 0.0, TAU, 24, Color("#4D3A24", 0.72), 2.0, true)
+			if rm:
+				# Static non-sweeping stepped lock-ready indicator under reduced_motion
+				ring.draw_arc(ctr, rad, -PI * 0.5, -PI * 0.5 + TAU * p, 16, LOCKED_BORDER_COLOR, 2.2, true)
+				ring.draw_circle(ctr, 2.2, LOCKED_BORDER_COLOR)
+			else:
+				var end_ang: float = -PI * 0.5 + TAU * p
+				ring.draw_arc(ctr, rad, -PI * 0.5, end_ang, 28, LOCKED_BORDER_COLOR, 2.4, true)
+				ring.draw_circle(ctr, 1.6, Color(LOCKED_BORDER_COLOR, 0.85))
+	)
+	return ring
+
+
+func _attach_lock_ring_beside(panel: PanelContainer, lock_pill: PanelContainer) -> void:
+	var ring: Control = _make_lock_progress_ring()
+	panel.set_meta(&"lock_progress_ring", ring)
+	var parent_n: Node = lock_pill.get_parent()
+	if parent_n != null:
+		parent_n.add_child(ring)
+		parent_n.move_child(ring, lock_pill.get_index())
+	else:
+		panel.add_child(ring)
+
+
 func _build_item_card_view(
 	c: Dictionary, item_card: Dictionary, depth: int = 0, locked_state: bool = false
 ) -> Control:
@@ -1035,6 +1140,7 @@ func _build_item_card_view(
 			item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon"), cb
 		)
 	)
+	_attach_lock_ring_beside(panel, lock_pill)
 	var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5, true)
 	ItemCardView.populate_body(body_box, item_card, inner_w, false, true, cb, _loc())
 	if body_box.get_child_count() == 0 and panel.has_meta(&"body_scroll"):
@@ -1075,6 +1181,7 @@ func _build_fighter_card_view(
 	var lock_pill: PanelContainer = _make_lock_pill()
 	panel.set_meta(&"lock_mark", lock_pill)
 	box.add_child(FighterCardView.build_header(fighter_card, content_w, portrait_tex, lock_pill, _loc()))
+	_attach_lock_ring_beside(panel, lock_pill)
 	var body_box := _make_body_scroll(panel, box, content_w, content_w, 6, true)
 	FighterCardView.populate_body(body_box, fighter_card, content_w, _loc())
 	var footer: Control = FighterCardView.build_footer(fighter_card, content_w, _loc())

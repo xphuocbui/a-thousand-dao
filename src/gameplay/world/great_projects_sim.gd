@@ -380,6 +380,7 @@ static func plan_sect_allocation(
 			)
 			if _Catalog.gp_holder(db, place, prov, rec) == sid:
 				held_recs.append([rec, place, prov])
+	var pinned_id: String = str(sect.get("pinned_wonder_id", "")).strip_edges()
 	var funding_rec: Dictionary = {}
 	var has_active_work: bool = false
 	for row_v in held_recs:
@@ -389,11 +390,15 @@ static func plan_sect_allocation(
 			has_active_work = true
 			if (
 				wp == _Catalog.PHASE_FUNDING
-				and funding_rec.is_empty()
 				and str(rec.get("standing_state", _Catalog.STANDING_UNBUILT)) != _Catalog.STANDING_UNPAID
 			):
+				var is_pinned_match: bool = (
+					pinned_id != ""
+					and (str(rec.get("place_id", "")) == pinned_id or str(rec.get("id", "")) == pinned_id)
+				)
 				if (
-					maxi(
+					(funding_rec.is_empty() or is_pinned_match)
+					and maxi(
 						0,
 						(
 							int(rec.get("target_cost", 0))
@@ -447,6 +452,47 @@ static func _npc_pick_and_open_project(
 ) -> Dictionary:
 	var sid: String = str(sect.get("id", ""))
 	var free_lvl: int = _Catalog.free_level_from_institutions(_Catalog.institutions_level(gd, db, sect))
+	var gp_consts: Dictionary = _Catalog.constants(gd)
+	var max_ref_cost: int = int(gp_consts.get("gp_npc_refine_max_seasons", 40)) * budget_cap
+	var max_found_cost: int = int(gp_consts.get("gp_npc_found_max_seasons", 24)) * budget_cap
+	var max_unbuilt_per_sect: int = maxi(1, int(gp_consts.get("gp_npc_max_unbuilt_per_sect", 1)))
+
+	# Priority (0): optional sect-level `pinned_wonder_id` channels investment straight into the chosen Wonder.
+	var pinned_id: String = str(sect.get("pinned_wonder_id", "")).strip_edges()
+	if pinned_id != "":
+		for row_v in held_recs:
+			var row: Array = row_v as Array
+			var rec: Dictionary = row[0] as Dictionary
+			var pid: String = str(rec.get("place_id", rec.get("id", "")))
+			if pid != pinned_id and str(rec.get("id", "")) != pinned_id:
+				continue
+			var vid: String = str(rec.get("province_id", ""))
+			if vid != "" and _ctx_province_busy(db, gp_ctx, vid, pid):
+				break
+			var k: String = str(rec.get("kind", ""))
+			var stg: int = int(rec.get("stage", 0))
+			var n_k: int = _Catalog.stage_count(gd, k)
+			var ss: String = str(rec.get("standing_state", _Catalog.STANDING_UNBUILT))
+			if ss == _Catalog.STANDING_DAMAGED and int(rec.get("damaged_stage", 0)) >= 1:
+				var rc_p: int = repair_cost(gd, k, int(rec.get("damaged_stage", 0)), free_lvl)
+				if rc_p > 0:
+					_open_funding(rec, _Catalog.MODE_REPAIR, rc_p)
+					_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
+					return rec
+			elif ss != _Catalog.STANDING_UNPAID and stg < n_k:
+				var tc_p: int = _Catalog.stage_cost(gd, k, stg + 1, free_lvl)
+				if tc_p > 0:
+					_open_funding(rec, _Catalog.MODE_STAGE, tc_p)
+					_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
+					return rec
+			elif ss == _Catalog.STANDING_INTACT and stg >= n_k:
+				var r_cost_p: int = _Catalog.stage_cost(gd, k, n_k + int(rec.get("refinement", 0)) + 1, free_lvl)
+				if r_cost_p > 0 and r_cost_p <= max_ref_cost:
+					_open_funding(rec, _Catalog.MODE_REFINEMENT, r_cost_p)
+					_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
+					return rec
+			break
+
 	# Priority (1): repair a damaged monument.
 	for row_v in held_recs:
 		var row: Array = row_v as Array
@@ -461,8 +507,14 @@ static func _npc_pick_and_open_project(
 				_open_funding(rec, _Catalog.MODE_REPAIR, rc)
 				_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
 				return rec
-	# Priority (2): continue a partially built intact monument.
+	# Priority (2): finish partially built intact monuments (highest stage first) OR stalled unbuilt (stage == 0) foundations.
 	var any_incomplete_or_damaged: bool = false
+	var unbuilt_count: int = 0
+	var completed_count: int = 0
+	var has_unrefined_completed: bool = false
+	var best_p2_row: Array = []
+	var best_p2_stage: int = -1
+	var best_p2_cost: int = 0
 	for row_v in held_recs:
 		var row: Array = row_v as Array
 		var rec: Dictionary = row[0] as Dictionary
@@ -470,100 +522,34 @@ static func _npc_pick_and_open_project(
 		var stg: int = int(rec.get("stage", 0))
 		var n_k: int = _Catalog.stage_count(gd, k)
 		var ss: String = str(rec.get("standing_state", _Catalog.STANDING_UNBUILT))
-		if ss == _Catalog.STANDING_DAMAGED or (stg >= 1 and stg < n_k):
+		if stg == 0:
+			unbuilt_count += 1
+		if ss == _Catalog.STANDING_DAMAGED or stg < n_k:
 			any_incomplete_or_damaged = true
-		if ss == _Catalog.STANDING_INTACT and stg >= 1 and stg < n_k:
+		elif ss == _Catalog.STANDING_INTACT and stg >= n_k:
+			completed_count += 1
+			if int(rec.get("refinement", 0)) == 0:
+				has_unrefined_completed = true
+		if (ss == _Catalog.STANDING_INTACT and stg >= 1 and stg < n_k) or (ss == _Catalog.STANDING_UNBUILT and stg == 0):
 			var vid: String = str(rec.get("province_id", ""))
 			var pid: String = str(rec.get("place_id", rec.get("id", "")))
 			if vid != "" and _ctx_province_busy(db, gp_ctx, vid, pid):
 				continue
 			var tc: int = _Catalog.stage_cost(gd, k, stg + 1, free_lvl)
-			if tc > 0:
-				_open_funding(rec, _Catalog.MODE_STAGE, tc)
-				_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
-				return rec
-	# Priority (3): found Stage 1 of a monument matching the sect's specialty/primary track.
-	var plist: Array = (
-		(provs_by_payer as Dictionary).get(sid, [])
-		if provs_by_payer is Dictionary
-		else ProvinceBuildings.cached_provs_by_payer(db).get(sid, [])
-	)
-	var sect_spec: String = str(sect.get("specialty", ""))
-	var best_score: int = -1
-	var best_cid: int = 2147483647
-	var best_pid: String = ""
-	var best_place: Dictionary = {}
-	var best_prov: Dictionary = {}
-	var best_kind: String = ""
-	for v_v in plist:
-		if not (v_v is Dictionary):
-			continue
-		var v: Dictionary = v_v as Dictionary
-		var vid: String = str(v.get("id", ""))
-		if vid == "" or _ctx_province_busy(db, gp_ctx, vid):
-			continue
-		for raw_pid in Array(v.get("places", [])):
-			var pid: String = str(raw_pid)
-			if _ctx_place_occupied(db, gp_ctx, pid):
-				continue
-			var place: Dictionary = db.peek_record("places", pid)
-			if place.is_empty() or _Catalog.gp_holder(db, place, v) != sid:
-				continue
-			var elig: Array[String] = eligible_kinds_cached(gd, db, place, v)
-			if elig.is_empty():
-				continue
-			var cid: int = int(place.get("continent_id", -1))
-			var cid_key: int = cid if cid >= 0 else 2147483646
-			for k in elig:
-				var sc: int = _npc_kind_affinity_score(sect_spec, str(place.get("kind", "")), k)
-				if (
-					sc > best_score
-					or (sc == best_score and (cid_key < best_cid or (cid_key == best_cid and pid < best_pid)))
-				):
-					best_score = sc
-					best_cid = cid_key
-					best_pid = pid
-					best_place = place
-					best_prov = v
-					best_kind = k
-	if best_kind != "" and not best_place.is_empty():
-		var tc1: int = _Catalog.stage_cost(gd, best_kind, 1, free_lvl)
-		if tc1 > 0:
-			var best_vid: String = str(best_prov.get("id", ""))
-			var existing: Dictionary = _Catalog.place_record(db, best_pid)
-			var rec: Dictionary
-			if existing.is_empty():
-				rec = (
-					_Catalog
-					. make_record(
-						best_pid,
-						int(best_place.get("continent_id", -1)),
-						best_vid,
-						best_kind,
-						0,
-						{
-							"standing_state": _Catalog.STANDING_UNBUILT,
-							"work_phase": _Catalog.PHASE_FUNDING,
-							"work_mode": _Catalog.MODE_STAGE,
-							"target_cost": tc1,
-							"founder_sect_id": sid,
-						}
-					)
-				)
-			else:
-				rec = existing
-				rec["kind"] = best_kind
-				rec["standing_state"] = _Catalog.STANDING_UNBUILT
-				_open_funding(rec, _Catalog.MODE_STAGE, tc1)
-				if str(rec.get("founder_sect_id", "")) == "":
-					rec["founder_sect_id"] = sid
-			db.put(_Catalog.TABLE, rec)
-			_ctx_mark_active(gp_ctx, best_vid, best_pid, sid, rec, best_place, best_prov, existing.is_empty())
-			_emit_chronicle_event(gd, db, rec, "great_project_founded", year, season_i, true)
-			return rec
-	# Priority (4): Refinement Tier.
-	if not any_incomplete_or_damaged:
-		var max_ref_cost: int = int(_Catalog.constants(gd).get("gp_npc_refine_max_seasons", 40)) * budget_cap
+			if tc > 0 and (best_p2_row.is_empty() or stg > best_p2_stage):
+				best_p2_row = row
+				best_p2_stage = stg
+				best_p2_cost = tc
+	if not best_p2_row.is_empty():
+		var rec_p2: Dictionary = best_p2_row[0] as Dictionary
+		var vid_p2: String = str(rec_p2.get("province_id", ""))
+		var pid_p2: String = str(rec_p2.get("place_id", rec_p2.get("id", "")))
+		_open_funding(rec_p2, _Catalog.MODE_STAGE, best_p2_cost)
+		_ctx_mark_active(gp_ctx, vid_p2, pid_p2, sid, rec_p2, best_p2_row[1] as Dictionary, best_p2_row[2] as Dictionary, false)
+		return rec_p2
+
+	# Helper for Priority (4) Refinement Tier.
+	var try_open_refinement := func() -> Dictionary:
 		for row_v in held_recs:
 			var row: Array = row_v as Array
 			var rec: Dictionary = row[0] as Dictionary
@@ -580,6 +566,102 @@ static func _npc_pick_and_open_project(
 				_open_funding(rec, _Catalog.MODE_REFINEMENT, r_cost)
 				_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
 				return rec
+		return {}
+
+	# When all held monuments are completed and the sect has an unrefined flagship (or >= 2 completed wonders),
+	# refine an existing completed Wonder before spawning new Stage-1 foundations across minor settlements.
+	if not any_incomplete_or_damaged and (has_unrefined_completed or completed_count >= 2):
+		var ref_early: Dictionary = try_open_refinement.call()
+		if not ref_early.is_empty():
+			return ref_early
+
+	# Priority (3): found Stage 1 of a monument matching the sect's specialty/primary track,
+	# strictly gated by <= max_unbuilt_per_sect (1) unbuilt monument AND completion horizon (tc1 <= 24 * budget_cap).
+	if unbuilt_count < max_unbuilt_per_sect and max_found_cost > 0:
+		var plist: Array = (
+			(provs_by_payer as Dictionary).get(sid, [])
+			if provs_by_payer is Dictionary
+			else ProvinceBuildings.cached_provs_by_payer(db).get(sid, [])
+		)
+		var sect_spec: String = str(sect.get("specialty", ""))
+		var best_score: int = -1
+		var best_cid: int = 2147483647
+		var best_pid: String = ""
+		var best_place: Dictionary = {}
+		var best_prov: Dictionary = {}
+		var best_kind: String = ""
+		for v_v in plist:
+			if not (v_v is Dictionary):
+				continue
+			var v: Dictionary = v_v as Dictionary
+			var vid: String = str(v.get("id", ""))
+			if vid == "" or _ctx_province_busy(db, gp_ctx, vid):
+				continue
+			for raw_pid in Array(v.get("places", [])):
+				var pid: String = str(raw_pid)
+				if _ctx_place_occupied(db, gp_ctx, pid):
+					continue
+				var place: Dictionary = db.peek_record("places", pid)
+				if place.is_empty() or _Catalog.gp_holder(db, place, v) != sid:
+					continue
+				var elig: Array[String] = eligible_kinds_cached(gd, db, place, v)
+				if elig.is_empty():
+					continue
+				var cid: int = int(place.get("continent_id", -1))
+				var cid_key: int = cid if cid >= 0 else 2147483646
+				for k in elig:
+					var tc_cand: int = _Catalog.stage_cost(gd, k, 1, free_lvl)
+					if tc_cand <= 0 or tc_cand > max_found_cost:
+						continue
+					var sc: int = _npc_kind_affinity_score(sect_spec, str(place.get("kind", "")), k)
+					if (
+						sc > best_score
+						or (sc == best_score and (cid_key < best_cid or (cid_key == best_cid and pid < best_pid)))
+					):
+						best_score = sc
+						best_cid = cid_key
+						best_pid = pid
+						best_place = place
+						best_prov = v
+						best_kind = k
+		if best_kind != "" and not best_place.is_empty():
+			var tc1: int = _Catalog.stage_cost(gd, best_kind, 1, free_lvl)
+			if tc1 > 0 and tc1 <= max_found_cost:
+				var best_vid: String = str(best_prov.get("id", ""))
+				var existing: Dictionary = _Catalog.place_record(db, best_pid)
+				var rec: Dictionary
+				if existing.is_empty():
+					rec = (
+						_Catalog
+						. make_record(
+							best_pid,
+							int(best_place.get("continent_id", -1)),
+							best_vid,
+							best_kind,
+							0,
+							{
+								"standing_state": _Catalog.STANDING_UNBUILT,
+								"work_phase": _Catalog.PHASE_FUNDING,
+								"work_mode": _Catalog.MODE_STAGE,
+								"target_cost": tc1,
+								"founder_sect_id": sid,
+							}
+						)
+					)
+				else:
+					rec = existing
+					rec["kind"] = best_kind
+					rec["standing_state"] = _Catalog.STANDING_UNBUILT
+					_open_funding(rec, _Catalog.MODE_STAGE, tc1)
+					if str(rec.get("founder_sect_id", "")) == "":
+						rec["founder_sect_id"] = sid
+				db.put(_Catalog.TABLE, rec)
+				_ctx_mark_active(gp_ctx, best_vid, best_pid, sid, rec, best_place, best_prov, existing.is_empty())
+				_emit_chronicle_event(gd, db, rec, "great_project_founded", year, season_i, true)
+				return rec
+	# Priority (4): Refinement Tier fallback.
+	if not any_incomplete_or_damaged:
+		return try_open_refinement.call()
 	return {}
 
 

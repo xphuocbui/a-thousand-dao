@@ -43,9 +43,9 @@ func test_all_1569_live_ids_resolve_clean_vi_and_en_provenance_lore() -> void:
 	var cp_ids: Array[String] = by_domain["items_cong_phap"]
 	var art_ids: Array[String] = by_domain["combat_library"]
 	assert_eq(named_ids.size(), 754, "live items_named count == 754")
-	assert_eq(cp_ids.size(), 269, "live items_cong_phap template count == 269")
+	assert_eq(cp_ids.size(), 272, "live items_cong_phap template count == 272")
 	assert_eq(art_ids.size(), 668, "live combat_library art count == 668")
-	assert_eq(named_ids.size() + cp_ids.size() + art_ids.size(), 1691, "total live lore IDs == 1,691")
+	assert_eq(named_ids.size() + cp_ids.size() + art_ids.size(), 1694, "total live lore IDs == 1,694")
 
 	var loc_vi: Loc = _make_live_loc()
 	loc_vi.set_locale("vi")
@@ -74,7 +74,7 @@ func test_all_1569_live_ids_resolve_clean_vi_and_en_provenance_lore() -> void:
 			if l_vi.to_lower().contains("chân truyền") or l_en.to_lower().contains("chân truyền"):
 				failures.append("%s:%s contains bare chân truyền" % [domain, eid])
 
-	assert_eq(checked, 1691, "checked all 1,691 live IDs")
+	assert_eq(checked, 1694, "checked all 1,694 live IDs")
 	assert_true(
 		failures.is_empty(),
 		"Expected 0 live provenance lore failures, got %d (first 10: %s)"

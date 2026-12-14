@@ -1017,6 +1017,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var loser: Dictionary = b if duel.win else a
 			if duel_is_underdog(winner, loser):
 				_demographics.grant(loser, "humbled", year, season)
+				_demographics.grant(winner, "renowned", year, season)
 			var place: String = (
 				str(a.location_id) if str(a.location_id) != "" else str(RngUtils.pick(rng, _db.all("places")).id)
 			)

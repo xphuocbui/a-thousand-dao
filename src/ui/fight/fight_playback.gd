@@ -39,14 +39,20 @@ var major_event_times_ms: PackedFloat64Array = PackedFloat64Array()
 
 
 ## Builds the model from [param fight] (a practice_fight result).
-static func from_fight(fight: Dictionary) -> FightPlayback:
+## Optional [param art_tiers] maps art IDs -> VFX/power tier (0..4) so Auto-Pace slows for Tier 3-4 arts
+## rather than every routine basic/Tier-1 cast.
+static func from_fight(fight: Dictionary, art_tiers: Dictionary = {}) -> FightPlayback:
 	var p := FightPlayback.new()
 	p.rows = Array(fight.get("rows", []))
 	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
+	var side_art_tiers := {"A": {}, "B": {}}
 	for side in ["A", "B"]:
 		var side_l: String = side.to_lower()
 		var info: Dictionary = fight.get(side_l, {})
 		var end_d: Dictionary = Dictionary(fight.get(side_l + "_end", {}))
+		var init_hp_max: float = float(end_d.get("hp_max", info.get("hp_max", 0.0)))
+		if init_hp_max > 0.0:
+			p.max_hp[side] = maxf(float(p.max_hp[side]), init_hp_max)
 		var aut_side: Dictionary = Dictionary(autopsy.get(side_l, {}))
 		var dry_v: int = int(aut_side.get("dry_at_ms", end_d.get("dry_at_ms", -1)))
 		if side == "A" and dry_v < 0 and autopsy.has("dry_at_ms"):
@@ -57,7 +63,13 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 		for art in Array(info.get("arts", [])):
 			if art is Dictionary:
 				var ad: Dictionary = art as Dictionary
-				p.cooldowns[side][str(ad.id)] = float(ad.get("cd", 3.0))
+				var aid_s: String = str(ad.id)
+				p.cooldowns[side][aid_s] = float(ad.get("cd", 3.0))
+				var explicit_tier: int = int(ad.get("tier", ad.get("vfx_tier", -1)))
+				if explicit_tier < 0 and art_tiers.has(aid_s):
+					explicit_tier = int(art_tiers[aid_s])
+				if explicit_tier >= 0:
+					(side_art_tiers[side] as Dictionary)[aid_s] = explicit_tier
 				if (
 					str(ad.get("dtype", "")).to_lower() == "soul"
 					or str(ad.get("element", "")).to_lower() == "soul"
@@ -70,6 +82,7 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 				if cid != "":
 					p.cooldowns[side][cid] = float((comp as Dictionary).get("cd", 1.0))
 	var major_set: Dictionary = {}
+	var pending_heavy_crits: Array[Dictionary] = []
 	var seen_fatigue := {"A": false, "B": false}
 	for r in p.rows:
 		var tm_i: int = int(r.t_ms)
@@ -80,30 +93,71 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 			p.max_hp[reading[0]] = maxf(float(p.max_hp[reading[0]]), float(reading[1]))
 			p.max_qi[reading[0]] = maxf(float(p.max_qi[reading[0]]), float(reading[2]))
 		if kind_s == "art":
-			var list: Array = p.fires[side_s].get(str(r.art), [])
+			var aid_f: String = str(r.art)
+			var list: Array = p.fires[side_s].get(aid_f, [])
 			list.append(tm_i)
-			p.fires[side_s][str(r.art)] = list
-			major_set[tm_i] = true
-		elif kind_s == "hit" and str(r.get("hit_kind", "")) == "companion":
-			var ckey: String = str(r.art) if str(r.art) != "" else "companion"
-			var clist: Array = p.fires[side_s].get(ckey, [])
-			clist.append(tm_i)
-			p.fires[side_s][ckey] = clist
+			p.fires[side_s][aid_f] = list
+			if _is_major_art_beat(aid_f, side_s, side_art_tiers, art_tiers, p.cooldowns):
+				major_set[tm_i] = true
+		elif kind_s == "hit":
+			var hk_l: String = str(r.get("hit_kind", "")).strip_edges().to_lower()
+			if hk_l == "companion":
+				var ckey: String = str(r.art) if str(r.art) != "" else "companion"
+				var clist: Array = p.fires[side_s].get(ckey, [])
+				clist.append(tm_i)
+				p.fires[side_s][ckey] = clist
+			var hvals: Array = Array(r.get("values", []))
+			var hit_crit: bool = (
+				bool(r.get("is_crit", false))
+				or bool(r.get("crit", false))
+				or (hvals.size() >= 7 and float(hvals[6]) >= 0.5)
+			)
+			if hit_crit:
+				var hit_art_l: String = str(r.get("art", "")).strip_edges().to_lower()
+				var is_cast_crit: bool = (
+					hk_l in ["art", "talisman", "phu_bao"]
+					or hit_art_l.begins_with("tal:")
+					or hit_art_l.begins_with("pb:")
+					or hit_art_l.begins_with("phu_bao")
+					or (
+						hk_l == ""
+						and hit_art_l != ""
+						and not (hit_art_l in ["basic", "basic_attack", "companion"])
+					)
+				)
+				if is_cast_crit:
+					major_set[tm_i] = true
+				else:
+					var dealt_v: float = (
+						float(hvals[1])
+						if hvals.size() >= 2
+						else (float(hvals[0]) if hvals.size() >= 1 else 0.0)
+					)
+					var tgt_s: String = str(r.get("other", "")).strip_edges().to_upper()
+					if not (tgt_s in ["A", "B"]):
+						tgt_s = foe_of(side_s)
+					pending_heavy_crits.append({"t_ms": tm_i, "target": tgt_s, "dealt": dealt_v})
 		elif kind_s == "rhythm":
 			if side_s in ["A", "B"]:
 				p.has_rhythm_rows[side_s] = true
 			p.any_rhythm_rows = true
-			major_set[tm_i] = true
 		elif kind_s == "fatigue":
 			if side_s in ["A", "B"] and not bool(seen_fatigue[side_s]):
 				seen_fatigue[side_s] = true
 				p.fatigue_start_ms[side_s] = tm_i
 				major_set[tm_i] = true
 		elif kind_s in [
-			"pb_start", "pb_interrupt", "talisman", "ward_break", "ward_shatter",
-			"cull", "down", "escape", "empower", "tribulation", "tribulation_strike"
+			"pb_start", "pb_interrupt", "ward_break", "ward_shatter",
+			"cull", "down", "tribulation", "tribulation_strike"
 		]:
 			major_set[tm_i] = true
+		elif kind_s == "escape":
+			if str(r.get("art", "")).strip_edges().to_lower() != "failed":
+				major_set[tm_i] = true
+	for hc in pending_heavy_crits:
+		var tgt_hp_max: float = maxf(1.0, float(p.max_hp.get(str(hc["target"]), 1.0)))
+		if float(hc["dealt"]) >= 0.08 * tgt_hp_max:
+			major_set[int(hc["t_ms"])] = true
 	for side in ["A", "B"]:
 		var d_ms: int = int(p.dry_at_ms.get(side, -1))
 		if d_ms >= 0:
@@ -118,6 +172,27 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 	for mk in m_keys:
 		p.major_event_times_ms.append(float(mk))
 	return p
+
+
+static func _is_major_art_beat(
+	aid: String, side_s: String, side_art_tiers: Dictionary, art_tiers: Dictionary, cds: Dictionary
+) -> bool:
+	var low_a: String = aid.strip_edges().to_lower()
+	if low_a == "" or low_a == "basic" or low_a == "basic_attack":
+		return false
+	if low_a.begins_with("pb:") or low_a.begins_with("phu_bao"):
+		return true
+	var tier: int = -1
+	if side_s in ["A", "B"] and (side_art_tiers[side_s] as Dictionary).has(aid):
+		tier = int((side_art_tiers[side_s] as Dictionary)[aid])
+	elif art_tiers.has(aid):
+		tier = int(art_tiers[aid])
+	if tier >= 0:
+		return tier >= 3
+	# Fallback when no tier metadata is provided: treat long-cooldown signature arts (>= 6.0 s) as major beats.
+	if side_s in ["A", "B"] and (cds[side_s] as Dictionary).has(aid):
+		return float((cds[side_s] as Dictionary)[aid]) >= 6.0
+	return false
 
 
 ## The other side's label.
@@ -218,6 +293,8 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			"held_rest_until_ms": -1.0,
 			"held_rest": false,
 			"refuse_down_spent": false,
+			"refuse_down_count": 0,
+			"last_act_window": false,
 			"down": false,
 			"arts": {},
 			"buffs": [],
@@ -412,7 +489,20 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 				if side in ["A", "B"] and str(r.art) != "" and v.size() > 0:
 					sides[side].counters[str(r.art)] = float(v[0])
 			"down":
-				sides[side].down = true
+				var down_sub: String = str(r.get("art", "")).strip_edges().to_lower()
+				if down_sub == "refused":
+					sides[side].down = false
+					sides[side].last_act_window = false
+					sides[side].refuse_down_spent = true
+					sides[side].refuse_down_count = int(sides[side].get("refuse_down_count", 0)) + 1
+					if float(sides[side].hp) <= 0.0:
+						sides[side].hp = maxf(1.0, float(v[0]) if v.size() > 0 else 1.0)
+				elif down_sub == "window":
+					sides[side].down = false
+					sides[side].last_act_window = true
+				else:
+					sides[side].down = true
+					sides[side].last_act_window = false
 		log_rows.append(r)
 		if t - tm <= recent_ms and kind in ["hit", "tick", "feed", "art", "heal", "heal_restored"]:
 			if bool(row_heal_recorded.get("A", false)) or bool(row_heal_recorded.get("B", false)):
@@ -469,10 +559,14 @@ static func compute_autopsy_breakdowns(fight: Dictionary, loc_override: Loc = nu
 	var dealt_map: Dictionary = {}
 	var incoming_map: Dictionary = {}
 	var qi_map: Dictionary = {}
+	var sustain_map: Dictionary = {}
 	var names_a: Dictionary = _art_name_map(Dictionary(fight.get("a", {})))
 	var names_b: Dictionary = _art_name_map(Dictionary(fight.get("b", {})))
 	var pools_a: Dictionary = _art_pool_map(Dictionary(fight.get("a", {})))
 	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
+	var ward_abs_rows: float = 0.0
+	var body_abs_rows: float = 0.0
+	var healed_rows_a: float = 0.0
 
 	for raw_r in Array(fight.get("rows", [])):
 		if not (raw_r is Dictionary):
@@ -491,12 +585,34 @@ static func compute_autopsy_breakdowns(fight: Dictionary, loc_override: Loc = nu
 			if cost > 0.0 and pool_s == "qi":
 				var qkey: String = aid if aid != "" else "art"
 				_accum_breakdown(qi_map, qkey, str(names_a.get(aid, FightLog.humanize_id(qkey))), cost)
-		elif kind == "fatigue" and side == "A":
-			var fdmg: float = float(vals[0]) if vals.size() > 0 else 0.0
-			if fdmg > 0.0:
-				var fat_lbl: String = FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_fatigue", "Fatigue")
-				_accum_breakdown(incoming_map, "fatigue", fat_lbl, fdmg)
+		elif kind == "fatigue":
+			# Fatigue is ALWAYS self-targeted for both side A and side B (never incoming damage to the foe).
+			if side == "A":
+				var fdmg: float = float(vals[0]) if vals.size() > 0 else 0.0
+				if fdmg > 0.0:
+					var fat_lbl: String = FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_fatigue", "Fatigue")
+					_accum_breakdown(incoming_map, "fatigue", fat_lbl, fdmg)
+		elif kind in ["heal", "heal_restored"]:
+			var h_tgt: String = other if other in ["A", "B"] else side
+			if h_tgt == "A":
+				var h_amt: float = float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0))
+				if h_amt > 0.0:
+					healed_rows_a += h_amt
+		elif kind == "ward_absorb" and side == "A":
+			var wa_amt: float = float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0))
+			if wa_amt > 0.0:
+				ward_abs_rows += wa_amt
+		elif kind == "defend" and side == "A":
+			ward_abs_rows += maxf(0.0, float(r.get("ward_sh", 0.0)))
+			body_abs_rows += maxf(0.0, float(r.get("body_sh", r.get("body", 0.0))))
 		else:
+			if kind == "hit":
+				var hit_tgt: String = other if other in ["A", "B"] else foe_of(side)
+				if hit_tgt == "A":
+					var ws_h: float = maxf(0.0, float(r.get("ward_sh", float(vals[7]) if vals.size() >= 8 else 0.0)))
+					var bs_h: float = maxf(0.0, float(r.get("body_sh", float(vals[8]) if vals.size() >= 9 else 0.0)))
+					ward_abs_rows += ws_h
+					body_abs_rows += bs_h
 			var d_amt: float = FightLog.dealt(r)
 			if d_amt <= 0.0:
 				continue
@@ -521,6 +637,49 @@ static func compute_autopsy_breakdowns(fight: Dictionary, loc_override: Loc = nu
 		var ward_lbl: String = FightHudTelegraphs.tr_hud(loc_override, "ui.fight.ward", "Ward")
 		_accum_breakdown(qi_map, "__ward__", ward_lbl, ward_qi)
 
+	var ward_abs_total: float = (
+		ward_abs_rows
+		if ward_abs_rows > 0.01
+		else float(aut_a.get("ward_qi_absorbed", autopsy.get("ward_qi_absorbed", 0.0)))
+	)
+	var body_abs_total: float = (
+		body_abs_rows
+		if body_abs_rows > 0.01
+		else float(aut_a.get("body_sh_absorbed", autopsy.get("body_sh_absorbed", 0.0)))
+	)
+	var healed_total: float = maxf(
+		healed_rows_a, float(a_end.get("healed", aut_a.get("healed", autopsy.get("healed", 0.0))))
+	)
+	var qi_restored_total: float = float(aut_a.get("qi_restored", autopsy.get("qi_restored", 0.0)))
+	if ward_abs_total > 0.01:
+		_accum_breakdown(
+			sustain_map,
+			"ward_absorbed",
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_ward_absorbed", "Ward Absorbed"),
+			ward_abs_total
+		)
+	if body_abs_total > 0.01:
+		_accum_breakdown(
+			sustain_map,
+			"body_absorbed",
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_body_absorbed", "Body Shield Absorbed"),
+			body_abs_total
+		)
+	if healed_total > 0.01:
+		_accum_breakdown(
+			sustain_map,
+			"healed",
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_healed", "Health Restored"),
+			healed_total
+		)
+	if qi_restored_total > 0.01:
+		_accum_breakdown(
+			sustain_map,
+			"qi_restored",
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight.autopsy_qi_restored", "Qi Restored"),
+			qi_restored_total
+		)
+
 	var dealt_list: Array[Dictionary] = _finalize_breakdown(
 		dealt_map, Array(autopsy.get("per_art_damage", []))
 	)
@@ -530,14 +689,19 @@ static func compute_autopsy_breakdowns(fight: Dictionary, loc_override: Loc = nu
 	var qi_list: Array[Dictionary] = _finalize_breakdown(
 		qi_map, Array(autopsy.get("per_art_qi", []))
 	)
+	var sustain_list: Array[Dictionary] = _finalize_breakdown(
+		sustain_map, Array(autopsy.get("per_sustain", []))
+	)
 	return {
 		"dealt": dealt_list,
 		"incoming": incoming_list,
 		"qi_spent": qi_list,
+		"mitigation_sustain": sustain_list,
 		"totals": {
 			"dealt": _sum_rows(dealt_list),
 			"incoming": _sum_rows(incoming_list),
 			"qi_spent": _sum_rows(qi_list),
+			"mitigation_sustain": _sum_rows(sustain_list),
 		},
 	}
 
@@ -577,11 +741,15 @@ static func collect_missed_casts(fight: Dictionary, side: String = "A") -> Array
 		var rsn: String = str(ent.get("first_reason", ent.get("reason", "")))
 		if rsn == "" and not br.is_empty():
 			rsn = str(br.keys()[0])
+		var dom: Dictionary = _dominant_reason_info(br, rsn, maxi(1, tot))
 		by_art[aid] = {
 			"art_id": aid,
 			"art_name": str(names.get(aid, FightLog.humanize_id(aid))),
 			"first_t_ms": ft,
 			"first_reason": rsn,
+			"dominant_reason": str(dom["reason"]),
+			"dominant_count": int(dom["count"]),
+			"reason_count": int(dom["distinct"]),
 			"total_count": maxi(1, tot),
 			"by_reason": br,
 		}
@@ -595,16 +763,22 @@ static func collect_missed_casts(fight: Dictionary, side: String = "A") -> Array
 		if fm_aid != "" and fm_t >= 0:
 			var fm_rsn: String = str(first_m.get("reason", first_m.get("first_reason", "")))
 			var fm_cnt: int = maxi(1, int(first_m.get("count", 1)))
+			var fm_br: Dictionary = {fm_rsn: fm_cnt} if fm_rsn != "" else {}
+			var fm_dom: Dictionary = _dominant_reason_info(fm_br, fm_rsn, fm_cnt)
 			by_art[fm_aid] = {
 				"art_id": fm_aid,
 				"art_name": str(first_m.get("art_name", names.get(fm_aid, FightLog.humanize_id(fm_aid)))),
 				"first_t_ms": fm_t,
 				"first_reason": fm_rsn,
+				"dominant_reason": str(fm_dom["reason"]),
+				"dominant_count": int(fm_dom["count"]),
+				"reason_count": int(fm_dom["distinct"]),
 				"total_count": fm_cnt,
-				"by_reason": {fm_rsn: fm_cnt} if fm_rsn != "" else {},
+				"by_reason": fm_br,
 			}
 
 	# Supplement with raw LK_MISS rows if any art wasn't already listed
+	var from_rows: Dictionary = {}
 	for raw_r in Array(fight.get("rows", [])):
 		if not (raw_r is Dictionary):
 			continue
@@ -612,21 +786,41 @@ static func collect_missed_casts(fight: Dictionary, side: String = "A") -> Array
 		if str(r.get("kind", "")).to_lower() != "miss" or str(r.get("side", "")).to_upper() != side_u:
 			continue
 		var aid_r: String = str(r.get("art", ""))
-		if aid_r == "":
+		if aid_r == "" or by_art.has(aid_r):
 			continue
 		var t_r: int = int(r.get("t_ms", 0))
 		var rsn_r: String = str(r.get("hit_kind", "")).strip_edges().to_lower()
 		var vals_r: Array = Array(r.get("values", []))
 		var cnt_r: int = maxi(1, int(vals_r[0])) if not vals_r.is_empty() else 1
-		if not by_art.has(aid_r):
-			by_art[aid_r] = {
+		if not from_rows.has(aid_r):
+			from_rows[aid_r] = {
 				"art_id": aid_r,
 				"art_name": str(names.get(aid_r, FightLog.humanize_id(aid_r))),
 				"first_t_ms": t_r,
 				"first_reason": rsn_r,
-				"total_count": cnt_r,
 				"by_reason": {rsn_r: cnt_r} if rsn_r != "" else {},
 			}
+		else:
+			var cur_m: Dictionary = from_rows[aid_r] as Dictionary
+			if t_r < int(cur_m["first_t_ms"]):
+				cur_m["first_t_ms"] = t_r
+				cur_m["first_reason"] = rsn_r
+			if rsn_r != "":
+				var cbr: Dictionary = cur_m["by_reason"] as Dictionary
+				cbr[rsn_r] = maxi(int(cbr.get(rsn_r, 0)), cnt_r)
+	for aid_fr in from_rows.keys():
+		var ent_fr: Dictionary = from_rows[aid_fr] as Dictionary
+		var br_fr: Dictionary = ent_fr["by_reason"] as Dictionary
+		var tot_fr: int = 0
+		for rk_fr in br_fr.keys():
+			tot_fr += int(br_fr[rk_fr])
+		tot_fr = maxi(1, tot_fr)
+		var dom_fr: Dictionary = _dominant_reason_info(br_fr, str(ent_fr["first_reason"]), tot_fr)
+		ent_fr["dominant_reason"] = str(dom_fr["reason"])
+		ent_fr["dominant_count"] = int(dom_fr["count"])
+		ent_fr["reason_count"] = int(dom_fr["distinct"])
+		ent_fr["total_count"] = tot_fr
+		by_art[aid_fr] = ent_fr
 
 	var out: Array[Dictionary] = []
 	for k in by_art.keys():
@@ -638,6 +832,27 @@ static func collect_missed_casts(fight: Dictionary, side: String = "A") -> Array
 			return ta < tb if ta != tb else str(a.get("art_id", "")) < str(b.get("art_id", ""))
 	)
 	return out
+
+
+static func _dominant_reason_info(by_reason: Dictionary, fallback_reason: String, fallback_total: int) -> Dictionary:
+	var best_r: String = fallback_reason
+	var best_c: int = -1
+	var distinct: int = 0
+	var keys: Array = by_reason.keys()
+	keys.sort()
+	for rk in keys:
+		var r_str: String = str(rk).strip_edges()
+		var c_val: int = int(by_reason[rk])
+		if r_str == "" or c_val <= 0:
+			continue
+		distinct += 1
+		if c_val > best_c or (c_val == best_c and r_str == fallback_reason):
+			best_c = c_val
+			best_r = r_str
+	if best_c <= 0:
+		best_c = maxi(1, fallback_total)
+		distinct = maxi(distinct, 1 if best_r != "" else 0)
+	return {"reason": best_r, "count": best_c, "distinct": distinct}
 
 
 static func _art_name_map(side_info: Dictionary) -> Dictionary:

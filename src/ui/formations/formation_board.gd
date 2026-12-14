@@ -52,12 +52,12 @@ signal plain_row_reordered(art_id: String, delta: int)
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 ## Curated pre-committed Guard / Gambit predicates for regular arts (FightCore EffectDef.CondDef vocabulary;
-## defaults to "always" / empty guard_spec so unconfigured arts preserve exact default behaviour).
+## defaults to "always" / empty guard_spec ("Automatic" policy) so unconfigured arts preserve smart automatic timing).
 const REGULAR_ART_GUARDS := [
 	{
 		"id": "always",
-		"key": "ui.formation.guard.always",
-		"fallback": "Always (default)",
+		"key": "ui.formation.guard.automatic",
+		"fallback": "Automatic",
 		"guard_spec": [],
 	},
 	{
@@ -73,10 +73,22 @@ const REGULAR_ART_GUARDS := [
 		"guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.30}],
 	},
 	{
+		"id": "qi_ge_25",
+		"key": "ui.formation.guard.qi_ge_25",
+		"fallback": "Own Qi >= 25% (Ward Reserve)",
+		"guard_spec": [{"read": "own.qi_share", "op": ">=", "value": 0.25}],
+	},
+	{
 		"id": "qi_ge_40",
 		"key": "ui.formation.guard.qi_ge_40",
 		"fallback": "Own Qi >= 40%",
 		"guard_spec": [{"read": "own.qi_share", "op": ">=", "value": 0.40}],
+	},
+	{
+		"id": "qi_ge_65",
+		"key": "ui.formation.guard.qi_ge_65",
+		"fallback": "Own Qi >= 65%",
+		"guard_spec": [{"read": "own.qi_share", "op": ">=", "value": 0.65}],
 	},
 	{
 		"id": "foe_hp_le_35",
@@ -404,6 +416,84 @@ static func guard_preset_for_spec(guard_spec: Array) -> String:
 	return "always"
 
 
+## Summarizes the active guard policy layers for [param art] (`innate`, `automatic`, `diagram`, `user`)
+## so players clearly see whether built-in automatic timing, an innate art rule, a formation node gate,
+## or an explicit user gambit override governs casting.
+static func describe_guard_layers(
+	art: Dictionary, active_pid: String = "always", loc_ref: Loc = null
+) -> Dictionary:
+	var pid: String = active_pid.strip_edges().to_lower()
+	if pid == "":
+		var raw_g: Variant = art.get("guard_spec", art.get("guards", []))
+		pid = guard_preset_for_spec(raw_g as Array) if raw_g is Array else "always"
+	var has_user: bool = pid != "always"
+	var innate_arr: Array = Array(art.get("innate_guards", art.get("art_guards", [])))
+	var has_innate: bool = bool(art.get("has_innate_guard", false)) or not innate_arr.is_empty()
+	var diag_gate: String = str(art.get("diagram_guard", art.get("node_gate", ""))).strip_edges()
+	var has_diagram: bool = bool(art.get("has_diagram_gate", false)) or diag_gate != ""
+	var layers: Array[String] = []
+	var lines: PackedStringArray = PackedStringArray()
+	if has_innate:
+		layers.append("innate")
+		lines.append(
+			_trf_with_loc(
+				loc_ref,
+				"ui.formation.guard_layer.innate",
+				"Innate Guard: Art's built-in condition always applies."
+			)
+		)
+	if has_diagram:
+		layers.append("diagram")
+		lines.append(
+			_trf_with_loc(
+				loc_ref,
+				"ui.formation.guard_layer.diagram",
+				"Diagram Gate: Formation node condition ({gate}) also applies.",
+				{"gate": diag_gate if diag_gate != "" else "node"}
+			)
+		)
+	if has_user:
+		layers.append("user")
+		var gp: Dictionary = guard_preset_by_id(pid)
+		var g_lbl: String = _trf_with_loc(loc_ref, str(gp.get("key", "")), str(gp.get("fallback", pid)))
+		lines.append(
+			_trf_with_loc(
+				loc_ref,
+				"ui.formation.guard_layer.user",
+				"User Gambit: {guard} (overrides Automatic smart timing).",
+				{"guard": g_lbl}
+			)
+		)
+	else:
+		layers.append("automatic")
+		lines.append(
+			_trf_with_loc(
+				loc_ref,
+				"ui.formation.guard_layer.automatic",
+				"Automatic: Uses built-in smart timing when ready and affordable."
+			)
+		)
+	var badge_parts: PackedStringArray = PackedStringArray()
+	if has_user:
+		badge_parts.append(_trf_with_loc(loc_ref, "ui.formation.guard_badge.user", "User"))
+	else:
+		badge_parts.append(_trf_with_loc(loc_ref, "ui.formation.guard_badge.auto", "Auto"))
+	if has_innate:
+		badge_parts.append(_trf_with_loc(loc_ref, "ui.formation.guard_badge.innate", "Innate"))
+	if has_diagram:
+		badge_parts.append(_trf_with_loc(loc_ref, "ui.formation.guard_badge.diagram", "Gate"))
+	return {
+		"active_layer": "user" if has_user else "automatic",
+		"layers": layers,
+		"has_user": has_user,
+		"has_innate": has_innate,
+		"has_diagram": has_diagram,
+		"badge_text": " · ".join(badge_parts),
+		"lines": lines,
+		"summary": "\n".join(lines),
+	}
+
+
 ## Builds a compact per-art control row providing a curated Pre-Committed Guard / Gambit selector
 ## (1 optional guard per regular art) and optional Plain-Row priority Up/Down reorder buttons.
 static func build_art_controls_row(
@@ -439,21 +529,50 @@ static func build_art_controls_row(
 		if str(gp.get("id", "")) == active_pid:
 			sel_idx = gi
 	guard_opt.select(sel_idx)
+	var layer_info: Dictionary = describe_guard_layers(art, active_pid, loc_ref)
 	TooltipLayer.set_tip(
 		guard_opt,
 		{
 			"title": _trf_with_loc(loc_ref, "ui.formation.guard_tip_title", "Pre-Committed Guard / Gambit"),
-			"summary": _trf_with_loc(
-				loc_ref,
-				"ui.formation.guard_tip_summary",
-				"Optional condition required before this art fires in combat. Defaults to Always."
-			),
+			"fact": str(layer_info["badge_text"]),
+			"summary": str(layer_info["summary"]),
+		}
+	)
+	var badge_lbl := Label.new()
+	badge_lbl.name = "ArtGuardLayerBadge_" + aid
+	badge_lbl.text = str(layer_info["badge_text"])
+	badge_lbl.add_theme_font_size_override(&"font_size", 10)
+	badge_lbl.add_theme_color_override(
+		&"font_color",
+		Color("#E6C068") if bool(layer_info["has_user"]) else Color("#B8A583")
+	)
+	badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	TooltipLayer.set_tip(
+		badge_lbl,
+		{
+			"title": _trf_with_loc(loc_ref, "ui.formation.guard_layers_title", "Active Guard Layers"),
+			"summary": str(layer_info["summary"]),
 		}
 	)
 	guard_opt.item_selected.connect(
 		func(selected_i: int):
 			var pid: String = str(guard_opt.get_item_metadata(selected_i))
 			var preset: Dictionary = guard_preset_by_id(pid)
+			var upd: Dictionary = describe_guard_layers(art, pid, loc_ref)
+			badge_lbl.text = str(upd["badge_text"])
+			badge_lbl.add_theme_color_override(
+				&"font_color",
+				Color("#E6C068") if bool(upd["has_user"]) else Color("#B8A583")
+			)
+			TooltipLayer.set_tip(
+				guard_opt,
+				{
+					"title": _trf_with_loc(loc_ref, "ui.formation.guard_tip_title", "Pre-Committed Guard / Gambit"),
+					"fact": str(upd["badge_text"]),
+					"summary": str(upd["summary"]),
+				}
+			)
 			if on_guard.is_valid():
 				on_guard.call(aid, pid, Array(preset.get("guard_spec", [])).duplicate(true))
 	)
@@ -461,6 +580,7 @@ static func build_art_controls_row(
 	for tr_child in guard_opt.find_children("*", "TextureRect", true, false):
 		(tr_child as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	row.add_child(guard_opt)
+	row.add_child(badge_lbl)
 	if show_reorder:
 		var up_btn := _UI.btn(
 			row,

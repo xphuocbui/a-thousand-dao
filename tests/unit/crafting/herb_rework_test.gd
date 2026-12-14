@@ -33,10 +33,10 @@ func test_plots_floor_at_one() -> void:
 func test_ink_is_a_share_of_batch_value() -> void:
 	var gd := game_data()
 	var t := Talismans.new(gd, WorldDB.new(), ItemFactory.new(gd))
-	assert_eq(t.ink("hoa_cau"), 15, "ceil(0.625 x 12 x 2)")
-	assert_eq(t.ink("kim_cuong"), 15, "ceil(0.625 x 12 x 2)")
-	assert_eq(t.ink("than_hanh"), 75, "ceil(0.625 x 40 x 3); #18 Talismans T1 world_utility")
-	assert_eq(t.ink("pha_canh"), 188, "ceil(0.625 x 300 x 1); was 150")
+	assert_eq(t.ink("hoa_cau"), 11, "ceil(0.44 x 4 x 6)")
+	assert_eq(t.ink("kim_cuong"), 11, "ceil(0.44 x 4 x 6)")
+	assert_eq(t.ink("than_hanh"), 53, "ceil(0.44 x 40 x 3); #18 Talismans T1 world_utility")
+	assert_eq(t.ink("pha_canh"), 132, "ceil(0.44 x 300 x 1)")
 
 
 # --- Step 3: Formula B's effective knee and doubling (Item Database, 2026-11-21) ---

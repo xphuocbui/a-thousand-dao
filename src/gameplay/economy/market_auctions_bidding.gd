@@ -191,6 +191,43 @@ static func compile_mirror_pair(
 	)
 
 
+## Great-Seat extended visitor pool: living Core Formation+ (`realm_index >= 2`) cultivators across
+## the auction's entire host Great-Sect market (all regions of `mk:<market_sect_id>`) plus continent-wide
+## `realm_index >= 4` masters and `realm_index >= min_realm` Sect Elders (`T2-04` revival).
+static func _great_seat_visitor_pool(
+	db: WorldDB, auc: Dictionary, exclude_id: String, min_realm: int = 3
+) -> Array:
+	var out: Array = []
+	if db == null:
+		return out
+	var seat_rid: String = str(auc.get("region_id", ""))
+	var mkt_regions: Dictionary = {}
+	var msid: String = str(auc.get("market_sect_id", ""))
+	if msid != "":
+		var m_rec: Dictionary = db.peek_record(WorldEconomy.TABLE, WorldEconomy.market_id(msid))
+		var mr_v: Variant = m_rec.get("regions", null)
+		if mr_v is Dictionary:
+			for rid_k in mr_v as Dictionary:
+				mkt_regions[str(rid_k)] = true
+	var place_reg: Dictionary = WorldEconomy.place_region_map(db) if not mkt_regions.is_empty() else {}
+	for p in db.living_raw():
+		if not _Pool._is_living_npc(p):
+			continue
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or (exclude_id != "" and pid == exclude_id):
+			continue
+		var r: int = int(p.get("realm_index", 0))
+		if r >= 4 or (r >= min_realm and _Pool._is_elder_rank(p.get("sect_rank", ""))):
+			out.append(p)
+			continue
+		if r >= 2 and not mkt_regions.is_empty():
+			var pr: String = str(place_reg.get(str(p.get("location_id", "")), ""))
+			if pr != "" and pr != seat_rid and mkt_regions.has(pr):
+				out.append(p)
+	_Pool.sort_npcs_by_id(out)
+	return out
+
+
 ## Continent-wide living high-realm bidding pool (`realm_index >= 4` cultivators plus `realm_index >= min_realm`
 ## Sect Elders) for Great-Seat supreme lots (`T4` artifacts, rare `beast_egg`, high-tier `cong_phap`),
 ## deterministically sorted by `id` (`MP-29` / `SB-10`).
@@ -314,8 +351,8 @@ static func select_stage2a_finalists(
 				if cash_max + s_est >= afford_floor:
 					seen_art_ids[nid] = true
 					push_art.call(npc, nid, cash_max, s_est)
-		if is_gs and item_tier >= 4:
-			for npc in _continent_high_tier_pool(db, consignor_id, 4):
+		if is_gs and item_tier >= 3:
+			for npc in _great_seat_visitor_pool(db, auc, consignor_id, 3):
 				var nid_c: String = str(npc.id)
 				if seen_art_ids.has(nid_c) or item_tier > int(npc.get("realm_index", 0)):
 					continue
@@ -598,6 +635,82 @@ static func precompute_late_lot_mirrors(
 # --- Fire-Time Sequential Finalist Evaluation (Stage-2A Re-Gate + Stage-2B) -------
 
 
+## True iff [param npc_id] holds an active personal `feud` tie against [param target_id] in [param db].
+static func npc_has_feud_with(db: WorldDB, npc_id: String, target_id: String) -> bool:
+	if db == null or npc_id == "" or target_id == "" or npc_id == target_id:
+		return false
+	var rec: Dictionary = db.tie_between(npc_id, target_id)
+	return not rec.is_empty() and Dictionary(rec.get("feud", {})).has(npc_id)
+
+
+## Computes the hard-capped personal `feud` spite-bid WTP ceiling (`feud_spite_bid_cap * V_appraised`,
+## default `1.45x`, strictly bounded by real liquid `cash_max` with zero minting or sect-support draw)
+## when [param bidder] holds a blood feud against the leading player [param leader_id].
+static func compute_feud_spite_wtp(
+	gd: GameData, db: WorldDB, bidder: Dictionary, lot: Dictionary, leader_id: String
+) -> int:
+	var normal_wtp: int = int(bidder.get("wtp_eff", 0))
+	if gd == null or db == null or bidder.is_empty() or lot.is_empty() or leader_id == "":
+		return normal_wtp
+	var npc_id: String = str(bidder.get("npc_id", ""))
+	if npc_id == "" or npc_id == leader_id:
+		return normal_wtp
+	var leader_rec: Dictionary = db.peek_record("people", leader_id)
+	if not bool(leader_rec.get("is_player", false)):
+		return normal_wtp
+	if not npc_has_feud_with(db, npc_id, leader_id):
+		return normal_wtp
+	var spite_cap: float = float(_Pool.config(gd).get("feud_spite_bid_cap", 1.45))
+	var v_app: int = maxi(1, int(lot.get("v_appraised", 0)))
+	var spite_val: int = maxi(1, int(floor(float(v_app) * spite_cap)))
+	var cash_max: int = maxi(0, int(bidder.get("cash_max", 0)))
+	return maxi(normal_wtp, mini(spite_val, cash_max))
+
+
+## Tags any existing finalist who holds a personal `feud` against [param player], and appends up to 2
+## regional feud rivals with liquid purse `cash_max >= reserve` so they can trigger telegraphed spite-bids
+## if [param player] takes the lead on [param lot].
+static func append_feud_rivals(
+	gd: GameData, db: WorldDB, auc: Dictionary, lot: Dictionary, player: Character, bidders: Array
+) -> Array:
+	if gd == null or db == null or player == null or auc.is_empty() or lot.is_empty():
+		return bidders
+	var seen: Dictionary = {}
+	for b_v in bidders:
+		if b_v is Dictionary:
+			var bd: Dictionary = b_v as Dictionary
+			var nid: String = str(bd.get("npc_id", ""))
+			if nid != "":
+				seen[nid] = true
+				bd["has_player_feud"] = npc_has_feud_with(db, nid, player.id)
+	var consignor_id: String = str(lot.get("consignor_id", ""))
+	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
+	var spite_cap: float = float(_Pool.config(gd).get("feud_spite_bid_cap", 1.45))
+	var v_app: int = maxi(1, int(lot.get("v_appraised", 0)))
+	var spite_max: int = maxi(1, int(floor(float(v_app) * spite_cap)))
+	if spite_max < reserve:
+		return bidders
+	var reserve_arr: Array = _MarketEval.reserve_by_realm(gd)
+	var added: int = 0
+	for npc in _Pool.regional_bidder_pool(db, auc, consignor_id):
+		if added >= 2:
+			break
+		var nid: String = str(npc.get("id", ""))
+		if nid == "" or seen.has(nid) or nid == player.id:
+			continue
+		if not npc_has_feud_with(db, nid, player.id):
+			continue
+		var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+		if mini(spite_max, cash_max) < reserve:
+			continue
+		var entry: Dictionary = _make_finalist(npc, nid, 0, 0, cash_max, 0, 0.0, 0.0, false, "", "")
+		entry["has_player_feud"] = true
+		bidders.append(entry)
+		seen[nid] = true
+		added += 1
+	return bidders
+
+
 static func _make_finalist(
 	npc: Dictionary,
 	nid: String,
@@ -826,12 +939,12 @@ static func select_lot_finalists(
 					str(fin.displaced_id),
 					-1.0
 				)
-		# Great-Seat T4+ supreme artifacts draw continent-wide Hoa Than wielders and Nguyen Anh Sect Elders
-		# (sect-treasury heirloom acquisition, strictly zero-sum via conserved cash_max + sect_budgets_rem).
-		if is_gs and art_tier >= 4 and not is_prov_clamped:
+		# Great-Seat T2+ artifacts draw visitors from across the host Great Sect's market and continental elites
+		# (strictly zero-sum via conserved cash_max + sect_budgets_rem).
+		if is_gs and art_tier >= 2 and not is_prov_clamped:
 			var item_named_t4: String = str(item.get("named", ""))
 			var item_set_t4: String = _MarketEval._ItemSets.set_of(gd, item_named_t4) if item_named_t4 != "" else ""
-			for npc in _continent_high_tier_pool(db, consignor_id, 3):
+			for npc in _great_seat_visitor_pool(db, auc, consignor_id, 3):
 				var nid_t4: String = str(npc.id)
 				if seen_art_fins.has(nid_t4):
 					continue
@@ -868,7 +981,7 @@ static func select_lot_finalists(
 						str(s1_t4.get("displaced_id", "")),
 						-1.0
 					)
-				else:
+				elif art_tier >= 4:
 					var fit_gift: float = _MarketEval.stage1_artifact_fit_raw(
 						gd, db, npc, item, item_tags, item_named_t4, item_set_t4, item_id, npc_tags_cache
 					)
@@ -995,18 +1108,11 @@ static func select_lot_finalists(
 				var se_a: int = _Pool.sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, sect_budgets_rem)
 				if cm_a + se_a >= reserve:
 					affordable.append([npc, nid_a, cm_a, se_a, int(npc.get("realm_index", 0))])
-		if (
-			is_gs
-			and not is_prov_clamped
-			and (
-				(kind == "beast_egg" and int(item.get("rarity", 1)) >= 3)
-				or (kind == "cong_phap" and int(item.get("tier", 0)) >= 2)
-			)
-		):
+		if is_gs and not is_prov_clamped:
 			var seen_aff: Dictionary = {}
 			for row_a in affordable:
 				seen_aff[str(row_a[1])] = true
-			for npc_ht in _continent_high_tier_pool(db, consignor_id, 3):
+			for npc_ht in _great_seat_visitor_pool(db, auc, consignor_id, 3):
 				var nid_ht: String = str(npc_ht.id)
 				if seen_aff.has(nid_ht):
 					continue
@@ -1260,6 +1366,12 @@ static func create_announced_auction(
 	var place_id: String = str(place.get("id", ""))
 	var pkind: String = str(place.get("kind", ""))
 	var is_gs: bool = pkind == "great_seat"
+	var gv: Dictionary = MarketAuctions.grand_venue_for_place(gd, place)
+	var gv_specs: Array[String] = MarketAuctions.venue_specialty_categories(gd, place)
+	var sealed_scr: bool = (
+		not gv.is_empty()
+		and (bool(gv.get("flagship", false)) or str(gv.get("co_host_sect", "")) == "thien_bao")
+	)
 	var auc_id: String = (
 		db
 		. add(
@@ -1272,6 +1384,9 @@ static func create_announced_auction(
 				"region_id": str(place.get("region_id", "")),
 				"market_sect_id": MoneyLedger.market_sect_of(db, place_id),
 				"holder_sect_id": _Pool.active_holder_sect_id(db, place_id),
+				"grand_venue_id": int(gv.get("place_id", -1)) if not gv.is_empty() else -1,
+				"specialty_categories": gv_specs,
+				"sealed_screen": sealed_scr,
 				"status": "announced",
 				"announce_season": announce_s,
 				"fire_season": fire_s,
@@ -1295,10 +1410,10 @@ static func create_announced_auction(
 	var lots: Array = []
 	var lot_seq: int = 0
 	var auc_owner_id: String = _Pool.auction_owner(auc_id)
-	var house_res_mult: float = float(cfg.get("house_reserve_mult", 1.15))
+	var house_res_mult: float = float(cfg.get("house_reserve_mult", 0.90))
 	var npc_res_mult: float = float(cfg.get("npc_reserve_mult", 0.90))
 
-	# (a) Vault carryover (up to 2).
+	# (a) Vault carryover (up to 2; returning unsold lots receive a lower retry reserve).
 	for vit in _MarketPavilion.vault_items_fifo(db, place_id):
 		if lots.size() >= mini(2, target_lots):
 			break
@@ -1309,14 +1424,22 @@ static func create_announced_auction(
 		):
 			continue
 		var v_app: int = _MarketAppraisal.v_appraised(gd, vit)
+		var unsold_cnt: int = int(vit.get("auction_unsold_count", 0))
+		var v_res: int = (
+			MarketAuctions.returning_lot_reserve_of(gd, v_app, unsold_cnt)
+			if unsold_cnt >= 1
+			else _Pool.house_reserve_of(gd, v_app)
+		)
 		db.set_owner(vit, auc_owner_id)
 		vit["consigned"] = true
 		vit["consignor_id"] = ""
 		vit["consigned_auction_id"] = auc_id
 		lot_seq += 1
-		lots.append(
-			_make_lot_rec(lot_seq, str(vit.id), "", "", "vault_carryover", v_app, _Pool.house_reserve_of(gd, v_app))
-		)
+		var v_lot: Dictionary = _make_lot_rec(lot_seq, str(vit.id), "", "", "vault_carryover", v_app, v_res)
+		if unsold_cnt >= 1:
+			v_lot["returning_unsold"] = true
+			v_lot["unsold_count"] = unsold_cnt
+		lots.append(v_lot)
 
 	# (b) Regional NPC surplus consignments (up to 2).
 	var items: ItemFactory = (
@@ -1418,7 +1541,7 @@ static func create_announced_auction(
 	var guard: int = 0
 	while lots.size() < target_lots and guard < 32:
 		guard += 1
-		var hit: Dictionary = _Pool.spawn_house_lot_item(gd, items, arng, is_gs, house_pools)
+		var hit: Dictionary = MarketAuctions.spawn_house_lot_item_for_place(gd, items, arng, is_gs, place, house_pools)
 		if not hit.is_empty():
 			add_house_lot.call(hit)
 

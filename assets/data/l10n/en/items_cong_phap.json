@@ -1151,6 +1151,21 @@
     "yoke-and-axle-breath": {
       "name": "Yoke and Axle Breathing (Ách Trục Thổ Nạp Pháp)",
       "lore": "Water-carriers at Lễ Tuyền Phái test this breath by hauling two brimming spirit-wine tubs up the rocky lake-spring grade. Reaching the top without a drop slopping over the wooden rim passes the trial."
+    },
+    "thien_the_bat_diet": {
+      "name": "Immortal Vajra Body Canon (Bất Diệt Kim Cương Kinh)",
+      "lore": "A heaven-tier body-tempering canon etched onto nine adamantine steles before the founding of the Seven Great Sects. It refines bone marrow, sinew, and blood-qi until the mortal shell endures blade, tribulation lightning, and centuries of decay alike.",
+      "provenance": "Ancient Heaven-Tier Body Canon · Unbroken Lineage"
+    },
+    "thien_the_pha_thien": {
+      "name": "Sky-Shattering Marrow Scripture (Phá Thiên Tủy Kinh)",
+      "lore": "A ferocious heaven-tier physique scripture passed down by mountain-cleaving body sovereigns who disdained elemental talismans. Every pulse drives compressed marrow-force through fist and heavy edge, cracking spirit wards and drinking vitality from the clash.",
+      "provenance": "Ancient Heaven-Tier Body Canon · Mountain-Cleaver Lineage"
+    },
+    "thien_the_vo_cuc": {
+      "name": "Limitless Palm-Pulse Canon (Vô Cực Chưởng Mạch Kinh)",
+      "lore": "A sublime heaven-tier martial scripture that turns the entire body into an echoing drum of kinetic force. Pure physical impact shifts seamlessly into shockwave palm-force, chaining rapid counters without a trace of elemental dependence.",
+      "provenance": "Ancient Heaven-Tier Body Canon · Limitless Palm Lineage"
     }
   }
 }

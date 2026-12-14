@@ -161,6 +161,8 @@ static func _init_multi_run(
 		"discarded_tu_vi": 0.0,
 		"total_stages": 0,
 		"digest_event_ids": [],
+		"digest_emitted_ids": {},
+		"digest_all_unique_ids": {},
 	}
 	run.merge(extra, true)
 	s._multi_run = run
@@ -259,6 +261,16 @@ static func _retreat_step_result(
 		"events": s._events.slice(ev_start).duplicate(true) if ev_start >= 0 else [],
 		"lines": lines,
 	}
+	if done:
+		var uniq_ev: int = int(
+			bchk.get("unique_world_events", Dictionary(s._multi_run.get("digest_all_unique_ids", {})).size())
+		)
+		var stg_gained: int = int(
+			bchk.get("total_stages", int(s._multi_run.get("total_stages", 0)))
+		)
+		out["completion_summary"] = _build_completion_summary(
+			retained_tv, discarded_tv, stg_gained, uniq_ev, elapsed
+		)
 	if include_ls:
 		out["lifespan_warn_triggered"] = bool(bchk.get("lifespan_warn_triggered", false))
 		out["lifespan_warn_reset"] = bool(bchk.get("lifespan_warn_reset", false))
@@ -423,9 +435,7 @@ static func multi_step(s: Object, opts: Dictionary = {}) -> Dictionary:
 	var rem_before: int = int(job.get("seasons_remaining", 1))
 	var p: Dictionary = s._pass_season("")
 	s._multi_run["elapsed_seasons"] = int(s._multi_run.get("elapsed_seasons", 0)) + 1
-	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
-	digest_ids.append_array(Array(p.get("news", [])))
-	s._multi_run["digest_event_ids"] = digest_ids
+	_record_digest_events(s, Array(p.get("news", [])))
 	var lines: Array = s._news_lines(Array(p.get("news", [])))
 
 	if bool(p.get("died", false)) or s.life_over or not s.player.alive:
@@ -755,7 +765,9 @@ static func estimate_next_season_upkeep(s: Object, seasons_n: int = 1) -> Dictio
 		var b: Dictionary = raw_b as Dictionary
 		var b_per_s: int = maxi(0, int(bk.beast_feed_season(c, b)))
 		var b_count: int = maxi(0, n_s - 1) if bool(b.get("hatched_this_season", false)) else n_s
-		beasts_lt += b_per_s * b_count
+		var prepaid_s: int = maxi(0, int(b.get("prepaid_feed_seasons", 0)))
+		var billed_s: int = maxi(0, b_count - prepaid_s)
+		beasts_lt += b_per_s * billed_s
 
 	var ck: _InsectColonyKeeper = s.colonies if s.colonies != null else _InsectColonyKeeper.new(gd, db)
 	for raw_col in c.insect_colonies:
@@ -816,11 +828,14 @@ static func _check_pre_bill_upkeep_shortfall(s: Object, opts: Dictionary) -> Dic
 		return {"stop_reason": "", "wake_detail": {}}
 	if bool(s._multi_run.get("wake_upkeep_armed", true)):
 		s._multi_run["wake_upkeep_armed"] = false
+		var sf_pre: int = maxi(0, next_due - int(s.player.linh_thach))
 		return {
 			"stop_reason": "upkeep_shortfall",
 			"wake_detail": {
 				"due_lt": next_due,
 				"have_lt": s.player.linh_thach,
+				"projected_lt": next_due,
+				"shortfall_lt": sf_pre,
 				"streams": Dictionary(upk.get("streams", {})).duplicate(true),
 			},
 		}
@@ -841,7 +856,19 @@ static func _check_opt_in_wake_stops(s: Object, opts: Dictionary) -> Dictionary:
 	if bool(prefs.get("heart_demon", true)):
 		if bool(s._multi_run.get("wake_heart_demon_armed", false)) and s.player.tam_ma >= hd_thr:
 			s._multi_run["wake_heart_demon_armed"] = false
-			return {"stop_reason": "heart_demon", "wake_detail": {"tam_ma": s.player.tam_ma, "threshold": hd_thr}}
+			return {
+				"stop_reason": "heart_demon",
+				"wake_detail": {
+					"tam_ma": float(s.player.tam_ma),
+					"threshold": hd_thr,
+					"recommended_action": "meditate_heart_demon",
+					"text_key": "ui.seclusion.wake_heart_demon",
+					"params": {
+						"tam_ma": int(roundf(float(s.player.tam_ma))),
+						"threshold": int(roundf(hd_thr)),
+					},
+				},
+			}
 
 	# 2. Quest deadline (edge-triggered when seasons_until_deadline <= remaining_seasons_with_travel)
 	if bool(prefs.get("quest_deadline", true)) and s.quests != null:
@@ -879,11 +906,14 @@ static func _check_opt_in_wake_stops(s: Object, opts: Dictionary) -> Dictionary:
 			if until_dl <= rem_with_travel:
 				q_fired[qid] = true
 				s._multi_run["wake_quest_fired"] = q_fired
+				var q_title: String = str(q.get("title", q.get("name", qid)))
 				return {
 					"stop_reason": "quest_deadline",
 					"wake_detail": {
 						"quest_id": qid,
+						"quest_name": q_title,
 						"seasons_until_deadline": until_dl,
+						"seasons_left": until_dl,
 						"remaining_seasons": rem_with_travel,
 					},
 				}
@@ -935,11 +965,18 @@ static func _check_opt_in_wake_stops(s: Object, opts: Dictionary) -> Dictionary:
 			if until_open <= lead and (until_open >= 0 or ast == "open"):
 				a_fired[aid] = true
 				s._multi_run["wake_auction_fired"] = a_fired
+				var venue_name: String = (
+					str(s.db.peek_record("places", venue_id).get("name", venue_id))
+					if (s.db != null and venue_id != "")
+					else ""
+				)
 				return {
 					"stop_reason": "watched_auction",
 					"wake_detail": {
 						"auction_id": aid,
 						"place_id": venue_id,
+						"place_name": venue_name,
+						"venue": venue_name,
 						"seasons_until_open": until_open,
 						"lead_seasons": lead,
 					},
@@ -953,11 +990,14 @@ static func _check_opt_in_wake_stops(s: Object, opts: Dictionary) -> Dictionary:
 			s._multi_run["wake_upkeep_armed"] = true
 		elif bool(s._multi_run.get("wake_upkeep_armed", true)):
 			s._multi_run["wake_upkeep_armed"] = false
+			var sf_opt: int = maxi(0, next_due - int(s.player.linh_thach))
 			return {
 				"stop_reason": "upkeep_shortfall",
 				"wake_detail": {
 					"due_lt": next_due,
 					"have_lt": s.player.linh_thach,
+					"projected_lt": next_due,
+					"shortfall_lt": sf_opt,
 					"streams": Dictionary(upk.get("streams", {})).duplicate(true),
 				},
 			}
@@ -1016,7 +1056,12 @@ static func _check_opt_in_wake_stops(s: Object, opts: Dictionary) -> Dictionary:
 				s._multi_run["wake_ripe_herb_fired"] = rh_fired
 				return {
 					"stop_reason": "ripe_herb",
-					"wake_detail": {"item_id": iid, "template": str(it.get("template", "")), "age": float(it.get("age", 0.0))},
+					"wake_detail": {
+						"item_id": iid,
+						"template": str(it.get("template", "")),
+						"herb_name": str(hdef.get("name", it.get("name", it.get("template", "")))),
+						"age": float(it.get("age", 0.0)),
+					},
 				}
 
 	return {"stop_reason": "", "wake_detail": {}}
@@ -1186,10 +1231,18 @@ static func _closed_door_step_result(
 		"retained_tu_vi": eff_retained,
 		"discarded_tu_vi": eff_discarded,
 		"total_stages": total_stages,
+		"stages_gained": total_stages,
 		"digest": digest,
 		"events": s._events.slice(ev_start).duplicate(true) if ev_start >= 0 else [],
 		"lines": lines,
 	}
+	if done:
+		var uniq_ev: int = int(
+			bchk.get("unique_world_events", Dictionary(s._multi_run.get("digest_all_unique_ids", {})).size())
+		)
+		out["completion_summary"] = _build_completion_summary(
+			eff_retained, eff_discarded, total_stages, uniq_ev, elapsed
+		)
 	if include_ls:
 		out["lifespan_warn_triggered"] = bool(bchk.get("lifespan_warn_triggered", false))
 		out["lifespan_warn_reset"] = bool(bchk.get("lifespan_warn_reset", false))
@@ -1319,13 +1372,12 @@ static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
 	s._multi_run["retained_tu_vi"] = retained_tu_vi
 	s._multi_run["discarded_tu_vi"] = discarded_tu_vi
 	s._multi_run["total_stages"] = total_stages
-	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
-	digest_ids.append_array(Array(p.get("news", [])))
-	s._multi_run["digest_event_ids"] = digest_ids
+	_record_digest_events(s, Array(p.get("news", [])))
 	var lines: Array = s._news_lines(Array(p.get("news", [])))
 
 	if bool(p.get("died", false)) or s.life_over or not s.player.alive:
-		var digest_d: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		var digest_d: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
+		var uniq_d: int = _unique_digest_event_count(s)
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		s._bulk_end()
@@ -1333,7 +1385,7 @@ static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
 		lines.append_array(s.death_lines())
 		return _closed_door_step_result(
 			s, ev_start, true, false, "death", "death", elapsed_now, planned_now, start_age,
-			total_tu_vi, total_stages, 1, digest_d, lines, {}, true, retained_tu_vi, discarded_tu_vi
+			total_tu_vi, total_stages, 1, digest_d, lines, {"unique_world_events": uniq_d}, true, retained_tu_vi, discarded_tu_vi
 		)
 
 	lines.append_array(_drain_seclusion_wakeups(s, opts))
@@ -1345,7 +1397,9 @@ static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
 	if stop_reason != "" and elapsed_now < planned_now:
 		s._multi_run["paused"] = true
 		s._multi_run["stop_reason"] = stop_reason
-		var digest_p: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		if stop_reason == "heart_demon":
+			_maybe_fire_heart_demon_intrusion(s, bchk, lines)
+		var digest_p: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
 		lines.append("Seclusion paused (%s) after %d season(s)." % [stop_reason, elapsed_now])
 		if not digest_p.is_empty():
 			lines.append_array(Array(digest_p.get("lines", [])))
@@ -1357,7 +1411,9 @@ static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
 		)
 
 	if elapsed_now >= planned_now:
-		var digest_done: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		var digest_done: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
+		var uniq_done: int = _unique_digest_event_count(s)
+		bchk["unique_world_events"] = uniq_done
 		maybe_trigger_post_seclusion_emergence(s, elapsed_now, lines)
 		s._multi_run = {}
 		s._multi_stop_latched = false
@@ -1392,9 +1448,8 @@ static func _multi_continue_closed_door(s: Object) -> Dictionary:
 	var discarded_tu_vi: float = float(s._multi_run.get("discarded_tu_vi", 0.0))
 	var total_stages: int = int(s._multi_run.get("total_stages", 0))
 	if elapsed_now >= planned_now:
-		var digest_done: Dictionary = (
-			_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
-		)
+		var digest_done: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
+		var uniq_done_c: int = _unique_digest_event_count(s)
 		var done_lines: Array = [_closed_door_summary_line(s, elapsed_now, retained_tu_vi, total_stages)]
 		maybe_trigger_post_seclusion_emergence(s, elapsed_now, done_lines)
 		s._multi_run = {}
@@ -1405,7 +1460,7 @@ static func _multi_continue_closed_door(s: Object) -> Dictionary:
 			done_lines.append_array(Array(digest_done.get("lines", [])))
 		return _closed_door_step_result(
 			s, -1, true, false, "done", "completed", elapsed_now, planned_now, start_age,
-			total_tu_vi, total_stages, 0, digest_done, done_lines, {}, false, retained_tu_vi, discarded_tu_vi
+			total_tu_vi, total_stages, 0, digest_done, done_lines, {"unique_world_events": uniq_done_c}, false, retained_tu_vi, discarded_tu_vi
 		)
 	s._multi_run["paused"] = false
 	s._multi_run["stop_reason"] = ""
@@ -1987,15 +2042,14 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 	s._multi_run["retained_tu_vi"] = retained_tu_vi
 	s._multi_run["discarded_tu_vi"] = discarded_tu_vi
 	s._multi_run["total_stages"] = total_stages
-	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
-	digest_ids.append_array(Array(p.get("news", [])))
-	s._multi_run["digest_event_ids"] = digest_ids
+	_record_digest_events(s, Array(p.get("news", [])))
 	var lines: Array = s._news_lines(Array(p.get("news", [])))
 	planned_now = int(s._multi_run.get("planned_seasons", elapsed_now))
-	var tv_snap := {"total_tu_vi": total_tu_vi, "retained_tu_vi": retained_tu_vi, "discarded_tu_vi": discarded_tu_vi}
+	var tv_snap := {"total_tu_vi": total_tu_vi, "retained_tu_vi": retained_tu_vi, "discarded_tu_vi": discarded_tu_vi, "total_stages": total_stages}
 
 	if bool(p.get("died", false)) or s.life_over or not s.player.alive:
-		var digest_d: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		var digest_d: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
+		tv_snap["unique_world_events"] = _unique_digest_event_count(s)
 		s._multi_run = {}
 		s._multi_stop_latched = false
 		s._bulk_end()
@@ -2028,7 +2082,9 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 	if stop_reason != "":
 		s._multi_run["paused"] = true
 		s._multi_run["stop_reason"] = stop_reason
-		var digest_p: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		if stop_reason == "heart_demon":
+			_maybe_fire_heart_demon_intrusion(s, bchk, lines)
+		var digest_p: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
 		lines.append("Retreat paused (%s) after %d season(s)." % [stop_reason, elapsed_now])
 		if not digest_p.is_empty():
 			lines.append_array(Array(digest_p.get("lines", [])))
@@ -2055,7 +2111,8 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 	var ripe_chk: Dictionary = _check_retreat_ripe_status(s)
 	var done_reason: String = str(ripe_chk.done_reason)
 	if done_reason != "":
-		var digest_done: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		var digest_done: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
+		bchk["unique_world_events"] = _unique_digest_event_count(s)
 		maybe_trigger_post_seclusion_emergence(s, elapsed_now, lines)
 		s._multi_run = {}
 		s._multi_stop_latched = false
@@ -2088,7 +2145,7 @@ static func _multi_step_retreat_until_ripe(s: Object, opts: Dictionary) -> Dicti
 		)
 
 	if chunk_elapsed_now >= cap_seasons:
-		var digest_cap: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		var digest_cap: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
 		s._multi_run["paused"] = true
 		s._multi_run["stop_reason"] = "done"
 		s._multi_run["done_reason"] = "cap_reached"
@@ -2129,12 +2186,16 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0))
 	var retained_tu_vi: float = float(s._multi_run.get("retained_tu_vi", total_tu_vi))
 	var discarded_tu_vi: float = float(s._multi_run.get("discarded_tu_vi", 0.0))
-	var tv_snap := {"total_tu_vi": total_tu_vi, "retained_tu_vi": retained_tu_vi, "discarded_tu_vi": discarded_tu_vi}
+	var tv_snap := {
+		"total_tu_vi": total_tu_vi,
+		"retained_tu_vi": retained_tu_vi,
+		"discarded_tu_vi": discarded_tu_vi,
+		"total_stages": int(s._multi_run.get("total_stages", 0)),
+	}
 	var ripe_chk: Dictionary = _check_retreat_ripe_status(s)
 	if str(ripe_chk.done_reason) != "":
-		var digest_done: Dictionary = (
-			_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
-		)
+		var digest_done: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
+		tv_snap["unique_world_events"] = _unique_digest_event_count(s)
 		var done_lines_r: Array = ["Herbs are already ripe (%s)." % str(ripe_chk.done_reason)]
 		maybe_trigger_post_seclusion_emergence(s, elapsed_now, done_lines_r)
 		s._multi_run = {}
@@ -2176,9 +2237,7 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 		s._multi_run["planned_seasons"] = elapsed_now + next_chunk
 		s._multi_run["digest_event_ids"] = []
 	elif int(s._multi_run.get("chunk_elapsed", 0)) >= cap_seasons:
-		var digest_cap: Dictionary = (
-			_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
-		)
+		var digest_cap: Dictionary = _compile_unemitted_seclusion_digest(s) if elapsed_now >= 2 else {}
 		s._multi_run["paused"] = true
 		s._multi_run["stop_reason"] = "done"
 		s._multi_run["done_reason"] = "cap_reached"
@@ -2229,13 +2288,118 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 	}
 
 
+static func _record_digest_events(s: Object, new_ids: Array) -> void:
+	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
+	var all_unique: Dictionary = Dictionary(s._multi_run.get("digest_all_unique_ids", {}))
+	for raw_eid in new_ids:
+		var eid: String = str(raw_eid)
+		if eid == "":
+			continue
+		digest_ids.append(eid)
+		all_unique[eid] = true
+	s._multi_run["digest_event_ids"] = digest_ids
+	s._multi_run["digest_all_unique_ids"] = all_unique
+
+
+static func _unique_digest_event_count(s: Object) -> int:
+	if s._multi_run.is_empty():
+		return 0
+	var all_unique: Dictionary = Dictionary(s._multi_run.get("digest_all_unique_ids", {}))
+	for raw_eid in Array(s._multi_run.get("digest_event_ids", [])):
+		var eid: String = str(raw_eid)
+		if eid != "":
+			all_unique[eid] = true
+	return all_unique.size()
+
+
+static func _build_completion_summary(
+	tu_vi_gained: float,
+	tu_vi_overflow: float,
+	stages_gained: int,
+	unique_world_events: int,
+	elapsed_seasons: int = 0
+) -> Dictionary:
+	return {
+		"tu_vi_gained": tu_vi_gained,
+		"tu_vi_overflow": tu_vi_overflow,
+		"stages_gained": stages_gained,
+		"unique_world_events": unique_world_events,
+		"elapsed_seasons": elapsed_seasons,
+	}
+
+
+static func _maybe_fire_heart_demon_intrusion(s: Object, bchk: Dictionary, lines: Array) -> void:
+	var hd_thr: float = heart_demon_wake_threshold(s.gd)
+	var detail: Dictionary = Dictionary(bchk.get("wake_detail", {})).duplicate(true)
+	detail["tam_ma"] = float(s.player.tam_ma)
+	detail["threshold"] = float(detail.get("threshold", hd_thr))
+	detail["recommended_action"] = "meditate_heart_demon"
+	detail["text_key"] = "ui.seclusion.wake_heart_demon"
+	detail["params"] = {
+		"tam_ma": int(roundf(float(s.player.tam_ma))),
+		"threshold": int(roundf(float(detail["threshold"]))),
+	}
+	var intr_line: String = (
+		"A whisper of Heart Demon (Tâm Ma %.0f) fractures your stillness; pause to settle your mind (Tĩnh Tâm Điều Tức)."
+		% float(s.player.tam_ma)
+	)
+	lines.append(intr_line)
+	s._events.append(
+		{
+			"kind": "heart_demon_intrusion",
+			"tam_ma": float(s.player.tam_ma),
+			"threshold": float(detail["threshold"]),
+			"recommended_action": "meditate_heart_demon",
+			"text_key": "ui.seclusion.wake_heart_demon",
+			"params": Dictionary(detail["params"]).duplicate(true),
+		}
+	)
+	detail["desc"] = intr_line
+	detail["intrusion_fired"] = true
+	detail["hook_fired"] = false
+	bchk["wake_detail"] = detail
+
+
+## Compiles only WorldDB event IDs not yet emitted in an earlier pause digest during this retreat
+## (`T1-05`, `T2-07`, `Codex P2-06`), marking emitted IDs so pause/resume never duplicates chronicle lines.
+static func _compile_unemitted_seclusion_digest(s: Object, max_lines: int = 12) -> Dictionary:
+	var emitted: Dictionary = Dictionary(s._multi_run.get("digest_emitted_ids", {}))
+	var all_unique: Dictionary = Dictionary(s._multi_run.get("digest_all_unique_ids", {}))
+	var raw_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
+	var fresh_ids: Array = []
+	var seen_fresh: Dictionary = {}
+	for raw_eid in raw_ids:
+		var eid: String = str(raw_eid)
+		if eid == "":
+			continue
+		all_unique[eid] = true
+		if emitted.has(eid) or seen_fresh.has(eid):
+			continue
+		seen_fresh[eid] = true
+		fresh_ids.append(eid)
+	s._multi_run["digest_all_unique_ids"] = all_unique
+	if fresh_ids.is_empty():
+		return {
+			"totals": {"deaths": 0, "breakthroughs": 0, "successions": 0, "wars": 0, "territory_transfers": 0},
+			"lines": [],
+			"total_events": 0,
+			"truncated_count": 0,
+			"emitted_event_ids": [],
+		}
+	var out: Dictionary = _compile_seclusion_digest(s, fresh_ids, max_lines)
+	for eid in fresh_ids:
+		emitted[str(eid)] = true
+	s._multi_run["digest_emitted_ids"] = emitted
+	return out
+
+
 ## Compiles a read-only grouped seclusion digest from logged WorldDB event IDs (living-world-tick.md Rule 17,
 ## time-and-turn.md Rule 7): totals by category, then lines grouped by known person (newest first),
 ## capped at `digest_lines_max = 12` with `"and N more in the log"`. Adds 0 events.
 static func _compile_seclusion_digest(s: Object, event_ids: Array, max_lines: int = 12) -> Dictionary:
 	var totals := {"deaths": 0, "breakthroughs": 0, "successions": 0, "wars": 0, "territory_transfers": 0}
 	if s.db == null or s.player == null:
-		return {"totals": totals, "lines": [], "total_events": 0, "truncated_count": 0}
+		return {"totals": totals, "lines": [], "total_events": 0, "truncated_count": 0, "emitted_event_ids": []}
 	var known_ids: Dictionary = {s.player.id: true}
 	for t in s.db.ties_of(s.player.id):
 		var other: String = str(t.b) if str(t.a) == s.player.id else str(t.a)
@@ -2329,12 +2493,20 @@ static func _compile_seclusion_digest(s: Object, event_ids: Array, max_lines: in
 		)
 	]
 	var shown: int = mini(relevant.size(), maxi(1, max_lines - 1))
+	var emitted_ids: Array = []
 	for i in shown:
 		lines.append("  [Y%d] %s" % [int(relevant[i].year), str(relevant[i].text)])
+		emitted_ids.append(str(relevant[i].id))
 	var truncated: int = maxi(0, relevant.size() - shown)
 	if truncated > 0:
 		lines.append("  and %d more in the log" % truncated)
-	return {"totals": totals, "lines": lines, "total_events": relevant.size(), "truncated_count": truncated}
+	return {
+		"totals": totals,
+		"lines": lines,
+		"total_events": relevant.size(),
+		"truncated_count": truncated,
+		"emitted_event_ids": emitted_ids,
+	}
 
 
 ## Resolves a completed Phù Bảo sealing job when `pending_resolution` is true.
@@ -2503,11 +2675,13 @@ static func multi_end(s: Object, opts: Dictionary = {}) -> Dictionary:
 	var run_total_tv: float = float(s._multi_run.get("total_tu_vi", 0.0)) if not s._multi_run.is_empty() else 0.0
 	var run_ret_tv: float = float(s._multi_run.get("retained_tu_vi", run_total_tv)) if not s._multi_run.is_empty() else 0.0
 	var run_disc_tv: float = float(s._multi_run.get("discarded_tu_vi", 0.0)) if not s._multi_run.is_empty() else 0.0
+	var run_stages: int = int(s._multi_run.get("total_stages", 0)) if not s._multi_run.is_empty() else 0
 	var digest: Dictionary = (
-		_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", [])))
+		_compile_unemitted_seclusion_digest(s)
 		if (not s._multi_run.is_empty() and run_elapsed >= 2)
 		else {}
 	)
+	var run_uniq_ev: int = _unique_digest_event_count(s)
 	var out: Dictionary = {
 		"ok": true,
 		"code": "",
@@ -2516,6 +2690,10 @@ static func multi_end(s: Object, opts: Dictionary = {}) -> Dictionary:
 		"total_tu_vi": run_total_tv,
 		"retained_tu_vi": run_ret_tv,
 		"discarded_tu_vi": run_disc_tv,
+		"stages_gained": run_stages,
+		"completion_summary": _build_completion_summary(
+			run_ret_tv, run_disc_tv, run_stages, run_uniq_ev, run_elapsed
+		),
 		"events": [],
 		"lines": [],
 		"digest": digest,

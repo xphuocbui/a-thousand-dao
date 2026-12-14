@@ -116,12 +116,12 @@ func test_ac1_pha_canh_draw_fixed_t2_exact_one_slip_with_calligrapher() -> void:
 
 	var sh: StatSheet = s.sheet()
 	sh.add_mod("Test Power", "talisman_power_pct", 100.0)
-	# Pure preview checks fixed Tier 2 (exempt from realm_index = 1 < 2), V_struct = 300, ink_base = 188
+	# Pure preview checks fixed Tier 2 (exempt from realm_index = 1 < 2), V_struct = 300, ink_base = ceil(0.44 * 300) = 132
 	var pv_base: Dictionary = s.talismans.preview_draw(c, sh, "pha_canh", -1, {"thuy": 0.0, "altar_level_eff": 0})
 	assert_true(bool(pv_base.ok), "FE scribe (realm 1, L=4) draws fixed T2 pha_canh without realm refusal: %s" % str(pv_base.reason))
 	assert_eq(int(pv_base.tier), 2, "pha_canh uses fixed Tier 2")
 	assert_eq(int(pv_base.v_req), 300, "pha_canh requires V_struct = 300")
-	assert_eq(int(pv_base.ink), 188, "pha_canh base ink = ceil(0.625 * 300 * 1) = 188")
+	assert_eq(int(pv_base.ink), 132, "pha_canh base ink = ceil(0.44 * 300 * 1) = 132")
 	assert_false(bool(pv_base.allow_bonus_yield), "pha_canh disables bonus yield")
 	assert_near(float(pv_base.expected_yield), 1.0, 1e-6, "expected_yield == 1.0 even with calligrapher + crit")
 

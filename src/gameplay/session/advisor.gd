@@ -77,6 +77,8 @@ const _ALERT_WINDOW_BY_KIND := {
 
 ## Canonical 8 Q3b contextual onboarding hints (guidance-layer.md Rule 10, Formula F7, AC-GL-24).
 const ONBOARDING_HINTS := _Focus.ONBOARDING_HINTS
+## Extended 6 Wave A-C contextual onboarding hints (Gameplay Polish R2 `T2-07`, `P2-3`).
+const WAVE_AC_ONBOARDING_HINTS := _Focus.WAVE_AC_ONBOARDING_HINTS
 
 
 ## Formula F1 Z1a slot capacity from available width [param w_z1a], [param compact], and `ui_hud.json` knobs.
@@ -2004,38 +2006,288 @@ static func progress(s: GameSession) -> Dictionary:
 	return {"rate": rate, "seasons_to_stage": seasons, "bottleneck": bottleneck, "requirement": req}
 
 
-## Breakthrough odds now (best pill held, optional `{use_talisman, burn_life}` opts for Progression Edges #11,
-## Cap #22 desperate lift, and Cap #23 lifespan-burn retry preview; AC-GL-19a):
-## `{chance, pill, used, breakdown, condition, use_talisman, talisman_applied, burn_life, burn_life_available,
-## age_cost_years, retry_chance, combined_chance, cap22_active, cap22_bonus}`. Strictly read-only.
-static func breakthrough_odds(s: GameSession, opts: Dictionary = {}) -> Dictionary:
-	var c: Character = s.player
-	if c == null or c.realm_index >= s.gd.realms().size() - 1:
+## Unified pure read-only Breakthrough Attempt Quote (`T1-07`, `Codex P1-04`, `P1-06`, ADR-0006):
+## single source of truth shared by Advisor, CharacterWindow, TribulationScreen, and Focus Previews.
+## Accepts `opts := {pill_id, use_talisman, burn_life, force_bare, protector_id}` and computes:
+## - Selected pill + toggled `use_talisman` (honoring explicit `false` and session override; never hardcoded `true`)
+## - Affordable `Tĩnh Thất` Great Project location bonus & fee (passing read-only `s.db`)
+## - Co-located `su_do`/`dao_lu` *Hộ Pháp* backlash mitigation (`Ties.breakthrough_protector_bonus`, 0% odds drift)
+## - Effective success chance after all modifiers + C^1 soft-knee overflow mitigation
+## - Projected post-failure `tam_ma`, `tu_vi` loss, vitality, conditional Qi deviation AFTER failure, and `failure_is_lethal`
+## - Cap #23 (*Thiêu Thọ Phá Cảnh*) `burn_life_available`, `burn_life_age_cost`, `lifespan_remaining_after`,
+##   `retry_chance`, and `combined_chance`. Strictly read-only (0 DB writes, 0 RNG draws).
+## Pure helper computing the projected post-failure breakthrough state on a detached clone of [param c]
+## (Codex P1-04 + Opus P3-4). Shared between [method breakthrough_attempt_quote] and execution (Lane R4) so
+## protector timing, projected tâm ma, backlash lethality, and Cap #23 `burn_life` retry state match 100%.
+## Never mutates [param c] or [param db].
+static func project_breakthrough_failure_state(
+	c: Character, gd: GameData, db: WorldDB, opts: Dictionary = {}
+) -> Dictionary:
+	var empty := {
+		"sim_character": null,
+		"protector": {
+			"active": false,
+			"protector_id": "",
+			"protector_name": "",
+			"bond_kind": "",
+			"tu_vi_loss": 0.0,
+			"tam_ma_gain": 0.0,
+			"tu_vi_saved": 0.0,
+			"tam_ma_saved": 0.0,
+			"breakthrough_chance_delta": 0.0,
+		},
+		"raw_tu_vi_loss": 0.0,
+		"raw_tam_ma_input": 0.0,
+		"tu_vi_loss": 0.0,
+		"tam_ma_input": 0.0,
+		"tam_ma_gained": 0.0,
+		"tu_vi_saved": 0.0,
+		"tam_ma_saved": 0.0,
+		"projected_tu_vi": 0.0,
+		"projected_tam_ma": 0.0,
+		"projected_vitality": 0.0,
+		"vitality_floor": 0.2,
+		"backlash_after_fail": null,
+		"backlash_after_fail_total": 0.0,
+		"backlash_death_threshold": 90.0,
+		"lethal_chance_given_fail": 0.0,
+		"failure_is_lethal": false,
+	}
+	if c == null or gd == null:
+		return empty
+	var sh_v: Variant = opts.get("sheet", null)
+	var sh: StatSheet = sh_v as StatSheet if sh_v is StatSheet else StatSheet.build(c, gd, db, opts.get("tree", null))
+	var place_id: String = str(opts.get("place_id", c.location_id))
+	var is_pill: bool = bool(opts.get("is_pill", true))
+	var rank: int = int(opts.get("pill_rank", 0))
+	var bt_db: WorldDB = opts.get("bt_db", db) as WorldDB if opts.has("bt_db") else db
+	var rules: Dictionary = gd.breakthrough_rules()
+
+	var ov_mit: float = 0.0
+	if opts.has("backlash_mitigation_frac"):
+		ov_mit = float(opts.get("backlash_mitigation_frac", 0.0)) if is_pill else 0.0
+	elif is_pill:
+		var ov_pp: float = float(opts.get("overflow_pp", -1.0))
+		if ov_pp >= 0.0:
+			var mit_k: float = float(rules.get("overflow_mitigation_k", CultivationRules.OVERFLOW_MITIGATION_K))
+			ov_mit = CultivationRules.overflow_backlash_mitigation(ov_pp, mit_k)
+		else:
+			var eb_f: Dictionary = CultivationRules.breakthrough_extras_breakdown(
+				c, gd, sh, maxi(0, rank), bt_db, place_id
+			)
+			ov_mit = float(eb_f.get("backlash_mitigation_frac", 0.0))
+	var ov_mult: float = 1.0 - ov_mit
+
+	var gp_bl_mult: float = 1.0
+	if opts.has("gp_backlash_mult"):
+		gp_bl_mult = float(opts.get("gp_backlash_mult", 1.0))
+	elif bt_db != null and bt_db.count(GreatProjects.TABLE) > 0:
+		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, bt_db, c, place_id)
+		if bool(gp_bt.get("active", false)):
+			gp_bl_mult = float(gp_bt.get("backlash_mult", 1.0))
+
+	var safe: bool = sh.has_flag("safe_failure")
+	var raw_tv_loss: float = 0.0 if safe else c.tu_vi * float(rules.failure_tu_vi_loss_pct) * ov_mult
+	var safe_mult: float = (
+		maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5)))
+		if safe
+		else 1.0
+	)
+	var raw_tm_input: float = float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult * ov_mult
+	var prot_id_opt: String = str(opts.get("protector_id", "")).strip_edges()
+	var apply_prot: bool = bool(opts.get("apply_protector", true))
+	var mit_res: Dictionary = (
+		Ties.apply_protector_backlash_mitigation(db, c, raw_tv_loss, raw_tm_input, prot_id_opt)
+		if (apply_prot and db != null)
+		else {
+			"active": false,
+			"protector_id": "",
+			"protector_name": "",
+			"bond_kind": "",
+			"tu_vi_loss": raw_tv_loss,
+			"tam_ma_gain": raw_tm_input,
+			"tu_vi_saved": 0.0,
+			"tam_ma_saved": 0.0,
+			"breakthrough_chance_delta": 0.0,
+		}
+	)
+	var proj_tv_loss: float = float(mit_res.get("tu_vi_loss", raw_tv_loss))
+	var mit_tm_input: float = float(mit_res.get("tam_ma_gain", raw_tm_input))
+
+	var sim_c: Character = Character.from_dict(c.to_dict())
+	sim_c.is_player = c.is_player
+	sim_c.tu_vi = maxf(0.0, sim_c.tu_vi - proj_tv_loss)
+	var proj_tm_gained: float = CharacterRules.add_tam_ma(sim_c, gd, sh, mit_tm_input)
+	var floor_v: float = float(rules.vitality_floor)
+	sim_c.vitality = maxf(sim_c.vitality - float(rules.failure_khi_huyet_loss_frac), floor_v)
+	if is_pill:
+		var first_q: float = (
+			float(opts.get("first_chance", 0.0))
+			if opts.has("first_chance")
+			else CultivationRules.breakthrough_chance(
+				c, gd, sh, rank, bool(opts.get("talisman", false)), bt_db, place_id
+			).total
+		)
+		sim_c.attempt_log.append(first_q)
+		sim_c.failed_pills += 1
+	else:
+		sim_c.bare_attempts += 1
+
+	var bl_after: Breakdown = CultivationRules.backlash_chance(sim_c, gd, sh, bt_db, place_id)
+	var death_thresh: float = float(rules.backlash_death_tam_ma_threshold)
+	var lethal_given_fail: float = (
+		clampf(bl_after.total, 0.0, 100.0) / 100.0
+		if sim_c.tam_ma >= death_thresh - 1e-9
+		else 0.0
+	)
+	var failure_is_lethal: bool = lethal_given_fail > 0.0
+	return {
+		"sim_character": sim_c,
+		"protector": mit_res,
+		"raw_tu_vi_loss": raw_tv_loss,
+		"raw_tam_ma_input": raw_tm_input,
+		"tu_vi_loss": proj_tv_loss,
+		"tam_ma_input": mit_tm_input,
+		"tam_ma_gained": proj_tm_gained,
+		"tu_vi_saved": float(mit_res.get("tu_vi_saved", 0.0)),
+		"tam_ma_saved": float(mit_res.get("tam_ma_saved", 0.0)),
+		"projected_tu_vi": sim_c.tu_vi,
+		"projected_tam_ma": sim_c.tam_ma,
+		"projected_vitality": sim_c.vitality,
+		"vitality_floor": floor_v,
+		"backlash_after_fail": bl_after,
+		"backlash_after_fail_total": bl_after.total,
+		"backlash_death_threshold": death_thresh,
+		"lethal_chance_given_fail": lethal_given_fail,
+		"failure_is_lethal": failure_is_lethal,
+	}
+
+
+static func breakthrough_attempt_quote(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	var c: Character = s.player if s != null else null
+	if s == null or c == null or s.gd == null or c.realm_index >= s.gd.realms().size() - 1:
 		return {
+			"ok": false,
+			"at_bottleneck": false,
+			"is_pill": false,
+			"is_bare": false,
 			"chance": 0.0,
 			"pill": {},
+			"pill_id": "",
 			"used": [],
 			"breakdown": null,
-			"condition": {"met": false},
+			"breakdown_dict": {},
+			"condition": {"met": false, "text": ""},
 			"use_talisman": false,
+			"talisman_available": false,
 			"talisman_applied": false,
+			"talisman_tau": 0.0,
+			"gp_pavilion_active": false,
+			"gp_pavilion_available": false,
+			"gp_pavilion_affordable": false,
+			"gp_pavilion_label": "",
+			"gp_fee": 0,
+			"gp_backlash_mult": 1.0,
+			"protector": {
+				"active": false,
+				"protector_id": "",
+				"protector_name": "",
+				"bond_kind": "",
+				"tu_vi_loss_mult": 1.0,
+				"tam_ma_gain_mult": 1.0,
+				"breakthrough_chance_delta": 0.0,
+			},
+			"overflow_pp": 0.0,
+			"soft_knee_pp": 0.0,
+			"raw_extras_pp": 0.0,
+			"effective_extras_pp": 0.0,
+			"backlash_mitigation_frac": 0.0,
+			"backlash_pre_fail": 0.0,
+			"backlash_after_fail": 0.0,
+			"backlash_after_fail_breakdown": {},
+			"projected_fail_tam_ma": 0.0,
+			"projected_fail_tam_ma_gain": 0.0,
+			"projected_fail_tu_vi_loss": 0.0,
+			"projected_fail_tu_vi": 0.0,
+			"projected_fail_vitality": 0.0,
+			"backlash_death_threshold": 90.0,
+			"failure_is_lethal": false,
+			"lethal_chance": 0.0,
 			"burn_life": false,
 			"burn_life_available": false,
+			"burn_life_age_cost": 0.0,
 			"age_cost_years": 0.0,
+			"lifespan_remaining_before": 0.0,
+			"lifespan_remaining_after": 0.0,
 			"retry_chance": 0.0,
+			"burn_life_combined_chance": 0.0,
 			"combined_chance": 0.0,
 			"cap22_active": false,
 			"cap22_bonus": 0.0,
 		}
 	var gd: GameData = s.gd
-	var pill: Dictionary = best_pill(s, str(gd.realm(c.realm_index + 1).entry_requirement.item_tag))
+	var db: WorldDB = s.db
+	var next_realm: Dictionary = gd.realm(c.realm_index + 1)
+	var item_tag: String = str(Dictionary(next_realm.get("entry_requirement", {})).get("item_tag", ""))
+	var force_bare: bool = bool(opts.get("force_bare", false))
+	var req_pill_id: String = str(opts.get("pill_id", "")).strip_edges()
+	var pill: Dictionary = {}
+	if not force_bare:
+		if req_pill_id != "" and db != null:
+			var cand_p: Dictionary = db.peek_record("items", req_pill_id)
+			if (
+				not cand_p.is_empty()
+				and str(cand_p.get("owner_id", "")) == c.id
+				and str(cand_p.get("kind", "")) == "pill"
+				and int(cand_p.get("qty", 1)) > 0
+				and not bool(cand_p.get("reserved", false))
+				and not bool(cand_p.get("consigned", false))
+				and cand_p.get("destroyed_year", null) == null
+			):
+				var rec_p: Dictionary = gd.recipe(str(cand_p.get("template", "")))
+				var eff_p: Dictionary = Dictionary(rec_p.get("effect", {}))
+				if item_tag == "" or str(eff_p.get("tag", "")) == item_tag or str(cand_p.get("template", "")) == item_tag:
+					pill = cand_p.duplicate(true)
+		if pill.is_empty() and req_pill_id == "":
+			pill = best_pill(s, item_tag).duplicate(true)
+
 	var sh: StatSheet = s.sheet()
 	var cond: Dictionary = CultivationRules.breakthrough_condition(c, gd, s.local_density(sh))
-	var is_pill: bool = not pill.is_empty() and bool(cond.met)
-	var rank: int = int(pill.quality) if is_pill else -1
-	var want_talisman: bool = true if not opts.has("use_talisman") else bool(opts.get("use_talisman", true))
-	var talisman: bool = rank >= 0 and want_talisman and s.talisman_available()
-	var b: Breakdown = CultivationRules.breakthrough_chance(c, gd, sh, rank, talisman)
+	var is_pill: bool = (not force_bare) and (not pill.is_empty()) and bool(cond.get("met", false))
+	var rank: int = int(pill.get("quality", 0)) if is_pill else -1
+	var tal_avail: bool = s.talisman_available()
+	var want_talisman: bool = (
+		bool(opts.get("use_talisman", false))
+		if opts.has("use_talisman")
+		else (true if s._breakthrough_pha_canh_override == null else bool(s._breakthrough_pha_canh_override))
+	)
+	var talisman: bool = is_pill and want_talisman and tal_avail
+
+	# Affordable Tĩnh Thất Great Project location bonus & fee (read-only s.db pass).
+	var gp_bt: Dictionary = (
+		GreatProjects.breakthrough_pavilion_bonus(gd, db, c, c.location_id)
+		if db != null
+		else {"active": false, "fee": 0, "backlash_mult": 1.0, "label": ""}
+	)
+	var gp_available: bool = bool(gp_bt.get("active", false))
+	var gp_fee: int = int(gp_bt.get("fee", 0)) if gp_available else 0
+	var gp_affordable: bool = gp_available and (gp_fee <= 0 or c.linh_thach >= gp_fee)
+	var use_gp_bt: bool = gp_affordable
+	var bt_db: WorldDB = db if use_gp_bt else null
+	var gp_backlash_mult: float = float(gp_bt.get("backlash_mult", 1.0)) if use_gp_bt else 1.0
+
+	var b: Breakdown = CultivationRules.breakthrough_chance(c, gd, sh, rank, talisman, bt_db, c.location_id)
+	var eb: Dictionary = (
+		CultivationRules.breakthrough_extras_breakdown(c, gd, sh, rank, bt_db, c.location_id)
+		if is_pill
+		else {
+			"raw_extras_pp": 0.0,
+			"soft_knee_pp": 0.0,
+			"effective_extras_pp": 0.0,
+			"overflow_pp": 0.0,
+			"backlash_mitigation_frac": 0.0,
+		}
+	)
 	var odds: float = b.total
 	var step_used: bool = c.cap_used.has("22") or c.cap_used.has("23")
 	var life_left: float = maxf(0.0, CultivationRules.lifespan(c, gd, sh).total - c.age)
@@ -2052,40 +2304,150 @@ static func breakthrough_odds(s: GameSession, opts: Dictionary = {}) -> Dictiona
 		cap22_bonus = maxf(0.0, lifted - odds)
 		odds = lifted
 		cap22_active = true
+
+	# Co-located su_do / dao_lu Hộ Pháp protector backlash mitigation (strictly 0% breakthrough_chance_delta).
+	var prot_id_opt: String = str(opts.get("protector_id", "")).strip_edges()
+	var prot_info: Dictionary = (
+		Ties.breakthrough_protector_bonus(db, c, prot_id_opt)
+		if db != null
+		else {
+			"active": false,
+			"protector_id": "",
+			"protector_name": "",
+			"bond_kind": "",
+			"tu_vi_loss_mult": 1.0,
+			"tam_ma_gain_mult": 1.0,
+			"breakthrough_chance_delta": 0.0,
+		}
+	)
+
+	# Projected post-failure consequences & conditional Qi deviation via unified helper (Codex P1-04 + Opus P3-4).
+	var ov_mit: float = float(eb.get("backlash_mitigation_frac", 0.0)) if is_pill else 0.0
+	var proj: Dictionary = project_breakthrough_failure_state(
+		c,
+		gd,
+		db,
+		{
+			"sheet": sh,
+			"tree": s.tree,
+			"is_pill": is_pill,
+			"pill_rank": rank,
+			"first_chance": odds,
+			"talisman": talisman,
+			"backlash_mitigation_frac": ov_mit,
+			"gp_backlash_mult": gp_backlash_mult,
+			"bt_db": bt_db,
+			"place_id": c.location_id,
+			"protector_id": prot_id_opt,
+			"apply_protector": true,
+		}
+	)
+	var sim_c: Character = proj.get("sim_character") as Character
+	var proj_tv_loss: float = float(proj.get("tu_vi_loss", 0.0))
+	var proj_tm_gained: float = float(proj.get("tam_ma_gained", 0.0))
+	var bl_pre: Breakdown = CultivationRules.backlash_chance(c, gd, sh, bt_db, c.location_id)
+	var bl_after: Breakdown = proj.get("backlash_after_fail") as Breakdown
+	var death_thresh: float = float(proj.get("backlash_death_threshold", 90.0))
+	var lethal_given_fail: float = float(proj.get("lethal_chance_given_fail", 0.0))
+	var failure_is_lethal: bool = bool(proj.get("failure_is_lethal", false))
+	var lethal_chance: float = (1.0 - odds) * lethal_given_fail
+
+	# Cap #23 (Thiêu Thọ Phá Cảnh): compute retry probability on projected post-failure + post-age-burn state,
+	# and never credit lethal failures with a retry (Codex P1-04 + Opus P3-4).
 	var want_burn: bool = bool(opts.get("burn_life", false))
-	var age_cost_years: float = 0.0
+	var burn_age_cost: float = 0.0
 	var burn_avail: bool = false
 	var retry_chance: float = 0.0
-	var combined_chance: float = odds
-	if want_burn and is_pill and c.has_capability(23) and not step_used and not cap22_active:
-		age_cost_years = CultivationRules.burn_cost(c, gd)
-		if life_left > age_cost_years:
+	var burn_combined_chance: float = odds
+	var life_after_burn: float = life_left
+	if is_pill and c.has_capability(23) and not step_used and not cap22_active:
+		burn_age_cost = CultivationRules.burn_cost(c, gd)
+		life_after_burn = maxf(0.0, life_left - burn_age_cost)
+		if life_left > burn_age_cost:
 			burn_avail = true
-			var q_no_tal: float = CultivationRules.breakthrough_chance(c, gd, sh, rank, false).total
+			var retry_c: Character = Character.from_dict(sim_c.to_dict()) if sim_c != null else Character.from_dict(c.to_dict())
+			retry_c.is_player = c.is_player
+			retry_c.age += burn_age_cost
+			var retry_sh: StatSheet = StatSheet.build(retry_c, gd, db, s.tree)
+			if not retry_c.aged_old and retry_c.age >= 0.92 * maxf(1.0, CultivationRules.lifespan(retry_c, gd, retry_sh).total):
+				retry_c.aged_old = true
+				retry_sh = StatSheet.build(retry_c, gd, db, s.tree)
+			var q_no_tal: float = (
+				CultivationRules.breakthrough_chance(retry_c, gd, retry_sh, rank, false, bt_db, c.location_id).total
+			)
 			retry_chance = CultivationRules.q_retry(
 				gd,
 				q_no_tal,
-				CultivationRules.failure_insight(gd, c.failed_pills + 1),
-				CultivationRules.guard_success(c, gd, maxi(held - 1, 0), q_no_tal),
-				gate_f
+				CultivationRules.failure_insight(gd, retry_c.failed_pills),
+				CultivationRules.guard_success(retry_c, gd, maxi(held - 1, 0), q_no_tal),
+				CultivationRules.gate_factor(retry_c, gd)
 			)
-			combined_chance = clampf(odds + (1.0 - odds) * retry_chance, 0.0, 1.0)
+			burn_combined_chance = clampf(
+				odds + maxf(0.0, (1.0 - odds) * (1.0 - lethal_given_fail)) * retry_chance,
+				0.0,
+				1.0
+			)
+	var eff_combined: float = burn_combined_chance if (want_burn and burn_avail) else odds
+
 	return {
+		"ok": true,
+		"at_bottleneck": CultivationRules.at_bottleneck(c, gd),
+		"is_pill": is_pill,
+		"is_bare": not is_pill,
 		"chance": odds,
 		"pill": pill,
+		"pill_id": str(pill.get("id", "")),
 		"used": ["Phá Cảnh Phù"] if talisman else [],
 		"breakdown": b,
-		"condition": cond,
+		"breakdown_dict": b.to_dict(),
+		"condition": cond.duplicate(true),
 		"use_talisman": want_talisman,
+		"talisman_available": tal_avail,
 		"talisman_applied": talisman,
+		"talisman_tau": tau,
+		"gp_pavilion_active": use_gp_bt,
+		"gp_pavilion_available": gp_available,
+		"gp_pavilion_affordable": gp_affordable,
+		"gp_pavilion_label": str(gp_bt.get("label", "")) if gp_available else "",
+		"gp_fee": gp_fee if use_gp_bt else 0,
+		"gp_backlash_mult": gp_backlash_mult,
+		"protector": prot_info.duplicate(true),
+		"overflow_pp": float(eb.get("overflow_pp", 0.0)),
+		"soft_knee_pp": float(eb.get("soft_knee_pp", 0.0)),
+		"raw_extras_pp": float(eb.get("raw_extras_pp", 0.0)),
+		"effective_extras_pp": float(eb.get("effective_extras_pp", 0.0)),
+		"backlash_mitigation_frac": ov_mit,
+		"backlash_pre_fail": bl_pre.total,
+		"backlash_after_fail": bl_after.total,
+		"backlash_after_fail_breakdown": bl_after.to_dict(),
+		"projected_fail_tam_ma": sim_c.tam_ma,
+		"projected_fail_tam_ma_gain": proj_tm_gained,
+		"projected_fail_tu_vi_loss": proj_tv_loss,
+		"projected_fail_tu_vi": sim_c.tu_vi,
+		"projected_fail_vitality": sim_c.vitality,
+		"backlash_death_threshold": death_thresh,
+		"failure_is_lethal": failure_is_lethal,
+		"lethal_chance": lethal_chance,
 		"burn_life": want_burn,
 		"burn_life_available": burn_avail,
-		"age_cost_years": age_cost_years,
+		"burn_life_age_cost": burn_age_cost,
+		"age_cost_years": burn_age_cost if (want_burn or burn_avail) else 0.0,
+		"lifespan_remaining_before": life_left,
+		"lifespan_remaining_after": life_after_burn,
 		"retry_chance": retry_chance,
-		"combined_chance": combined_chance,
+		"burn_life_combined_chance": burn_combined_chance,
+		"combined_chance": eff_combined,
 		"cap22_active": cap22_active,
 		"cap22_bonus": cap22_bonus,
 	}
+
+
+## Breakthrough odds now (best pill held, optional `{pill_id, use_talisman, burn_life}` opts for Progression Edges #11,
+## Cap #22 desperate lift, and Cap #23 lifespan-burn retry preview; AC-GL-19a). Delegates to unified
+## [method breakthrough_attempt_quote] for 0% drift across Advisor, CharacterWindow, and TribulationScreen.
+## Strictly read-only.
+static func breakthrough_odds(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	return breakthrough_attempt_quote(s, opts)
 
 
 ## Backward-compatible thin wrapper over [method plant_plan] preserving `#33`/`#36` fields
@@ -4358,9 +4720,15 @@ static func _focus_params_hash(params: Dictionary) -> String:
 # --- Q3b Contextual Onboarding Hints (Rule 10, Formula F7, AC-GL-24) -------------------
 
 
-## Returns deep-copied metadata for all 8 canonical Q3b contextual onboarding hints.
-static func onboarding_hint_defs() -> Array:
-	return _Focus.onboarding_hint_defs()
+## Returns deep-copied metadata for the 8 canonical Q3b contextual onboarding hints, or all 14 hints
+## (including the 6 Wave A-C polish hints) when [param include_extended] is true.
+static func onboarding_hint_defs(include_extended: bool = false) -> Array:
+	return _Focus.onboarding_hint_defs(include_extended)
+
+
+## Returns deep-copied metadata for all 14 contextual onboarding hints (8 canonical Q3b + 6 Wave A-C).
+static func all_onboarding_hint_defs() -> Array:
+	return _Focus.all_onboarding_hint_defs()
 
 
 ## Evaluates whether the first-use trigger for contextual hint [param hint_id] is active right now

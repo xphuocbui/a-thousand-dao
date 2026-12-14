@@ -238,3 +238,158 @@ func test_sect_founded_icon_is_wired_and_founded_year_binds_with_nbsp() -> void:
 		assert_true(t.contains("Yr\u00a0400"), "founded year uses NBSP so year never orphan-wraps: %s" % t)
 		assert_false(t.contains("Yr 400"), "no breakable space between Yr and year")
 
+
+func test_r1_dial_bounds_0_to_4_compact_keeper_cap_inline_copay_and_l10n() -> void:
+	var v := _member(false)
+	v.you["rank"] = "tong_chu"
+	v.sect["key"] = "thien_xu"
+	v["politics_detail"] = {
+		"is_member": true,
+		"is_elder_or_head": true,
+		"is_compact_keeper": true,
+		"compact_keeper_expansion_max": 1,
+		"dials": {"tax": 2, "expansion": 1, "openness": 0, "war_readiness": 4, "recruitment": 2},
+		"vassals": [{"key": "v1", "id": "v1", "name": "Hàn Sơn Phái", "loyalty": 40.0, "loyalty_state": "restless"}],
+		"weariness": 5.0,
+		"compact_breach": 0.0,
+		"compact_intervene_threshold": 2.0,
+		"works_candidates": [],
+		"pending_head_succession": {},
+		"levers": {
+			SectPolitics.LEVER_VASSAL_DECREE: {
+				"available": true,
+				"contrib_cost": 120,
+				"stone_cost": 200,
+				"mode_details": {
+					"press": {"available": true, "reason": ""},
+					"soothe": {"available": true, "contrib_cost": 120, "stone_cost": 200, "reason": ""},
+				},
+			},
+			SectPolitics.LEVER_NUDGE_DIAL: {
+				"available": true,
+				"contrib_cost": 75,
+				"stone_cost": 150,
+				"allowed_dials": ["tax", "expansion", "openness", "war_readiness", "recruitment"],
+			},
+			SectPolitics.LEVER_PETITION_THIEN_XU: {
+				"available": true,
+				"contrib_cost": 200,
+				"stone_cost": 300,
+				"eligible_targets": [{"id": "s_agg", "key": "thinh_vu", "name": "Thính Vũ Lâu", "compact_breach": 1.8}],
+			},
+		},
+	}
+	v["tong_chu_steering"] = {
+		"is_tong_chu": true,
+		"sovereign_priority": {"pinned_wonder_id": "", "pinned_work_key": ""},
+		"treasury_copay": {
+			"eligible": true,
+			"reason": "",
+			"copay_lt": 150,
+			"player_lt": 150,
+			"total_lt": 300,
+			"treasury": 12000.0,
+			"solvency_floor": 3000.0,
+			"next_eligible_season": 0,
+		},
+		"thien_xu_readiness": {
+			"outmatched": false,
+			"warning_flag": true,
+			"warning_reason": "keeper_strained",
+			"strength_ratio": 1.3,
+			"intervene_odds": 1.15,
+		},
+		"thien_xu_by_rival": {},
+	}
+	v["diplomacy"] = {
+		"actions": [{
+			"id": "send_pact_envoy",
+			"target_sect_id": "s_ally",
+			"target_sect_name": "Lạc Hà Các",
+			"ok": true,
+			"contribution_cost": 150,
+			"stone_cost": 200,
+			"extra": {"attitude_gain": 12, "attitude": 20, "pact_line": 40},
+		}],
+	}
+	var w := _window(v)
+
+	# 1. Engine 0..4 dial bounds: neutral 2 allows +1 and -1; 0 blocks -1; 4 blocks +1; Compact Keeper expansion caps at 1!
+	assert_false((_find(w, "LeverDialUp_tax") as Button).disabled, "tax at neutral 2 enables +1 (0..4 scale)")
+	assert_false((_find(w, "LeverDialDown_tax") as Button).disabled, "tax at neutral 2 enables -1")
+	assert_true((_find(w, "LeverDialDown_openness") as Button).disabled, "openness at 0 disables -1")
+	assert_false((_find(w, "LeverDialUp_openness") as Button).disabled, "openness at 0 enables +1")
+	assert_true((_find(w, "LeverDialUp_war_readiness") as Button).disabled, "war_readiness at 4 disables +1")
+	assert_true((_find(w, "LeverDialUp_expansion") as Button).disabled, "Compact Keeper expansion at 1 disables +1 (cap_hi = 1)")
+	var body_t: String = _texts(w.body)
+	assert_false(body_t.contains("(+2)") or body_t.contains(": +2"), "no signed %+d formatting on 0..4 dials: %s" % body_t)
+
+	# 2. Standalone SovereignTreasuryCopayBtn deleted; inline SovereignCopayToggle passes use_treasury_copay: true!
+	assert_true(_find(w, "SovereignTreasuryCopayBtn") == null, "standalone SovereignTreasuryCopayBtn removed")
+	var toggle: CheckBox = _find(w, "SovereignCopayToggle") as CheckBox
+	assert_true(toggle != null and not toggle.disabled, "inline SovereignCopayToggle checkbox rendered and enabled")
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	toggle.button_pressed = true
+	(_find(w, "LeverDialUp_tax") as Button).pressed.emit()
+	(_find(w, "LeverVassalSoothe_v1") as Button).pressed.emit()
+	(_find(w, "LeverPetition_thinh_vu") as Button).pressed.emit()
+	assert_eq(got[0], ["use_sect_lever_dial", ["tax", 1, {"use_treasury_copay": true}]], "dial lever forwards use_treasury_copay")
+	assert_eq(got[1], ["use_sect_lever_vassal", ["v1", "soothe", {"use_treasury_copay": true}]], "vassal soothe forwards use_treasury_copay")
+	assert_eq(got[2], ["use_sect_lever_petition_thien_xu", ["thinh_vu", {"use_treasury_copay": true}]], "petition lever forwards use_treasury_copay")
+
+	# 3. Raw warning_reason ('keeper_strained') is localized; inline LT/CP abbreviations scrubbed from co-pay quote!
+	var warn_lbl: Label = _find(w, "ThienXuOutmatchedLabel") as Label
+	assert_true(warn_lbl != null, "Thiên Xu strained banner rendered")
+	assert_false(warn_lbl.text.contains("keeper_strained"), "warning_reason localized cleanly: %s" % warn_lbl.text)
+	var copay_lbl: Label = _find(w, "SovereignCopayQuoteLabel") as Label
+	assert_true(copay_lbl != null and not copay_lbl.text.contains(" LT"), "no raw LT abbreviation in co-pay quote: %s" % copay_lbl.text)
+
+	# 4. F-P1-2: SovereignCopayToggle live ON/OFF re-evaluates disabled state (ok_with_copay vs ok)
+	# and displayed personal Spirit Stone cost (player_share_with_copay vs full stone_cost).
+	var v_cp: Dictionary = v.duplicate(true)
+	var pol_cp: Dictionary = Dictionary(v_cp["politics_detail"])
+	var levs_cp: Dictionary = Dictionary(pol_cp["levers"])
+	var dl_cp: Dictionary = Dictionary(levs_cp[SectPolitics.LEVER_NUDGE_DIAL])
+	dl_cp["available"] = false
+	dl_cp["reason"] = "insufficient_stones"
+	dl_cp["stone_cost"] = 200
+	dl_cp["ok_with_copay"] = true
+	dl_cp["available_with_copay"] = true
+	dl_cp["reason_with_copay"] = ""
+	dl_cp["player_share_with_copay"] = 100
+	dl_cp["treasury_share_with_copay"] = 100
+	levs_cp[SectPolitics.LEVER_NUDGE_DIAL] = dl_cp
+	pol_cp["levers"] = levs_cp
+	v_cp["politics_detail"] = pol_cp
+	var dip_cp: Dictionary = Dictionary(v_cp["diplomacy"])
+	var acts_cp: Array = Array(dip_cp["actions"])
+	var env_cp: Dictionary = Dictionary(acts_cp[0])
+	env_cp["ok"] = false
+	env_cp["reason"] = "insufficient_stones"
+	env_cp["reason_params"] = {"need": 200, "have": 100}
+	env_cp["stone_cost"] = 200
+	env_cp["ok_with_copay"] = true
+	env_cp["reason_with_copay"] = ""
+	env_cp["player_share_with_copay"] = 100
+	env_cp["treasury_share_with_copay"] = 100
+	acts_cp[0] = env_cp
+	dip_cp["actions"] = acts_cp
+	v_cp["diplomacy"] = dip_cp
+	var w_cp := _window(v_cp)
+	# Toggle OFF: buttons disabled because player only has 50% (100 of 200 LT).
+	assert_true((_find(w_cp, "LeverDialUp_tax") as Button).disabled, "Dial lever disabled when co-pay OFF at 50% stones")
+	assert_true((_find(w_cp, "DiploAction_send_pact_envoy_s_ally") as Button).disabled, "Diplomacy envoy disabled when co-pay OFF at 50% stones")
+	# Toggle ON: rebuilds live, enabling both buttons and showing 100 personal cost!
+	var tog_cp: CheckBox = _find(w_cp, "SovereignCopayToggle") as CheckBox
+	assert_true(tog_cp != null and not tog_cp.disabled, "SovereignCopayToggle rendered and enabled")
+	tog_cp.button_pressed = true
+	assert_false((_find(w_cp, "LeverDialUp_tax") as Button).disabled, "Dial lever ENABLED when co-pay toggled ON (ok_with_copay == true)")
+	assert_false((_find(w_cp, "DiploAction_send_pact_envoy_s_ally") as Button).disabled, "Diplomacy envoy ENABLED when co-pay toggled ON")
+	var dl_hdr: Label = _find(w_cp, "LeverDialHeader") as Label
+	assert_true(dl_hdr != null and dl_hdr.text.contains("100"), "Dial header updates displayed personal cost to 100 when co-pay ON: %s" % (dl_hdr.text if dl_hdr != null else ""))
+	# Toggle back OFF: buttons disable again cleanly!
+	var tog_cp2: CheckBox = _find(w_cp, "SovereignCopayToggle") as CheckBox
+	tog_cp2.button_pressed = false
+	assert_true((_find(w_cp, "LeverDialUp_tax") as Button).disabled, "Dial lever re-disables when co-pay toggled OFF")
+

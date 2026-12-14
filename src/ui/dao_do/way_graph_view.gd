@@ -97,6 +97,8 @@ const OUT_OF_FIGHT_LIVE_EFFECTS: PackedStringArray = [
 ## Optional read-only Effect `not_run` lookup (`effect_name -> {not_run, out_of_fight_live}` or bool)
 ## injected from [method GameQuery.way_effect_not_run_map].
 var effect_not_run: Dictionary = {}
+## Optional read-only pre-commit build delta reader: func(change: Dictionary) -> Dictionary (GameQuery.build_delta).
+var build_delta_reader: Callable = Callable()
 var compact: bool = false
 var reduced_motion: bool = false
 var colourblind: bool = false
@@ -116,6 +118,8 @@ var _respec_pills_override: int = 0
 ## Pending ordered node allocations for one Way at a time (UI-session memory only).
 var _plan_way_id: String = ""
 var _plan: Array = []  # Array[int]
+var _delta_cache_key: String = ""
+var _delta_cache_val: Dictionary = {}
 var _matches: Array = []  # Array[int]
 var _match_at: int = -1
 var _search_query: String = ""
@@ -483,6 +487,8 @@ func refresh_locale() -> void:
 func set_view(ways_data: Dictionary, is_locked: bool) -> void:
 	refresh_chrome_locale()
 	_data = ways_data
+	_delta_cache_key = ""
+	_delta_cache_val.clear()
 	locked = is_locked or bool(_data.get("event_waiting", false))
 	_node_cost = maxi(1, int(_data.get("node_cost", 2)))
 	_ways = Array(_data.get("ways", []))
@@ -684,6 +690,8 @@ func has_uncommitted() -> bool:
 func reset_plan() -> void:
 	_plan.clear()
 	_plan_way_id = ""
+	_delta_cache_key = ""
+	_delta_cache_val.clear()
 	_hide_card()
 	_rebuild_switcher()
 	_sync_header_and_empty()
@@ -1893,6 +1901,44 @@ func _sync_header_and_empty() -> void:
 	_sync_capstones_btn_icon()
 
 
+## Returns the pending Way allocation map (`{way_id: [node_ids]}`) for [method GameQuery.build_delta], or `{}` when none.
+func pending_way_nodes_change() -> Dictionary:
+	if _plan_way_id == "" or _plan.is_empty():
+		return {}
+	return {_plan_way_id: _plan.duplicate()}
+
+
+## Queries [member build_delta_reader] for the pending Way plan plus hovering/planning [param node_id].
+func build_delta_preview_for(node_id: int, route_ids: Array = []) -> Dictionary:
+	if not build_delta_reader.is_valid() or _active_way_id == "":
+		return {}
+	var combined: Array = []
+	if _plan_way_id == _active_way_id:
+		for pid in _plan:
+			var pi: int = int(pid)
+			if not combined.has(pi):
+				combined.append(pi)
+	if not route_ids.is_empty():
+		for rid in route_ids:
+			var ri: int = int(rid)
+			if not combined.has(ri):
+				combined.append(ri)
+	elif node_id >= 0:
+		var nd: Dictionary = _node_map_cache.get(node_id, {}) as Dictionary
+		if not nd.is_empty() and not bool(nd.get("open", false)) and not combined.has(node_id):
+			combined.append(node_id)
+	if combined.is_empty():
+		return {}
+	var key_s: String = "%s|%s" % [_active_way_id, str(combined)]
+	if _delta_cache_key == key_s and not _delta_cache_val.is_empty():
+		return _delta_cache_val
+	var raw: Variant = build_delta_reader.call({"pending_way_nodes": {_active_way_id: combined}})
+	var out: Dictionary = (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+	_delta_cache_key = key_s
+	_delta_cache_val = out
+	return out
+
+
 func _on_canvas_hover(node_id: int, at: Vector2) -> void:
 	if _card_pinned:
 		return
@@ -2048,6 +2094,28 @@ func _show_card(node_id: int, at: Vector2) -> void:
 				)
 				for rs in rstats.slice(0, 4):
 					_add_card_label("  " + DaoDoScreen.format_stat_line(str(rs), _loc()), STAT_COLOUR, 14)
+		if not is_open and build_delta_reader.is_valid():
+			var bd_prev: Dictionary = build_delta_preview_for(node_id, route_ids)
+			var ribbon_s: String = DaoDoScreen.format_build_delta_ribbon(bd_prev, _loc())
+			if ribbon_s != "":
+				var dp_w: float = float(bd_prev.get("delta_power", 0.0))
+				var r_bg: Color = Color("#173623") if dp_w > 0.5 else (Color("#3D1619") if dp_w < -0.5 else Color("#241911"))
+				var r_bd: Color = Color("#55C280") if dp_w > 0.5 else (Color("#E06668") if dp_w < -0.5 else BORDER_BRASS)
+				var r_fg: Color = Color("#DCFAEA") if dp_w > 0.5 else (Color("#FFE5E5") if dp_w < -0.5 else STAT_COLOUR)
+				if colourblind:
+					if dp_w > 0.5:
+						r_bg = Color("#122B42")
+						r_bd = Color("#5AB4E8")
+						r_fg = Color("#E2F4FF")
+					elif dp_w < -0.5:
+						r_bg = Color("#42200C")
+						r_bd = Color("#F08A38")
+						r_fg = Color("#FFEAD6")
+				var r_pill: PanelContainer = _W.icon_pill(
+					_node_card_box, "rating", ribbon_s, r_bg, r_bd, r_fg, 12, 14, "WayBuildDeltaRibbon"
+				)
+				r_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				spoken.append(ribbon_s)
 		_node_card_box.add_child(HSeparator.new())
 		if is_open:
 			add_line.call(_t("ui.way.start_node_free" if k == "start" else "ui.dao_do.allocated"), STAT_COLOUR, 15)

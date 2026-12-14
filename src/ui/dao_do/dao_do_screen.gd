@@ -35,8 +35,11 @@ var way_effect_rules: Dictionary = {}
 ## Read-only Effect `not_run` lookup (`effect_name -> bool`) injected from frozen GameData for WayGraphView.
 var way_effect_not_run: Dictionary = {}
 ## Optional read-only pre-commit build delta reader:
-## func(pending_nodes: Array, pending_masteries: Dictionary) -> Dictionary (GameQuery.build_delta).
+## func(pending_nodes: Array, pending_masteries: Dictionary) -> Dictionary OR func(change: Dictionary) -> Dictionary (GameQuery.build_delta).
 var build_delta_reader: Callable = Callable()
+## Optional read-only unified change-dict build delta reader:
+## func(change: Dictionary) -> Dictionary (GameQuery.build_delta supporting pending_nodes, pending_masteries, pending_way_nodes, pending_side_ranks).
+var build_delta_change_reader: Callable = Callable()
 ## Optional read-only on-demand 24-fight benchmark reader:
 ## func(samples: int) -> Dictionary (GameQuery.benchmark_vs_reference).
 var benchmark_reader: Callable = Callable()
@@ -213,6 +216,7 @@ var _benchmark_busy: bool = false
 var _seeds_open: bool = false
 var _cached_plan_delta: Dictionary = {}
 var _cached_plan_delta_key: String = ""
+var _plan_error_text: String = ""
 var _armed_mastery_unalloc_cid: int = -1
 var _mastery_badge := Button.new()
 var _mastery_mode: bool = false
@@ -265,22 +269,123 @@ func _invalidate_plan_delta_cache() -> void:
 	_cached_plan_delta_key = ""
 
 
+## Queries pre-commit build delta (`GameQuery.build_delta`) for any supported [param change] dictionary
+## (`pending_nodes`, `pending_masteries`, `pending_way_nodes`, `pending_side_ranks`).
+func query_build_delta(change: Dictionary) -> Dictionary:
+	if change.is_empty():
+		return {}
+	if build_delta_change_reader.is_valid():
+		var raw_c: Variant = build_delta_change_reader.call(change)
+		if raw_c is Dictionary:
+			return (raw_c as Dictionary).duplicate(true)
+	if build_delta_reader.is_valid():
+		if build_delta_reader.get_argument_count() == 1:
+			var raw_1: Variant = build_delta_reader.call(change)
+			if raw_1 is Dictionary:
+				return (raw_1 as Dictionary).duplicate(true)
+		elif change.has("pending_nodes") or change.has("pending_masteries"):
+			var raw_2: Variant = build_delta_reader.call(
+				Array(change.get("pending_nodes", [])),
+				Dictionary(change.get("pending_masteries", {}))
+			)
+			if raw_2 is Dictionary:
+				return (raw_2 as Dictionary).duplicate(true)
+	return {}
+
+
 func _current_plan_delta() -> Dictionary:
+	if _active_tab == TAB_THE_WAY:
+		var way_ch: Dictionary = _way_graph_view.pending_way_nodes_change()
+		if way_ch.is_empty():
+			return {}
+		var wkey: String = "way|%s" % str(way_ch)
+		if _cached_plan_delta_key == wkey and not _cached_plan_delta.is_empty():
+			return _cached_plan_delta
+		var wd: Dictionary = query_build_delta({"pending_way_nodes": way_ch})
+		_cached_plan_delta_key = wkey
+		_cached_plan_delta = wd
+		return wd
+	if _active_tab == TAB_SIDE_TREES:
+		var side_ch: Dictionary = _side_tree_view.pending_side_ranks_change()
+		if side_ch.is_empty():
+			return {}
+		var skey: String = "side|%s" % str(side_ch)
+		if _cached_plan_delta_key == skey and not _cached_plan_delta.is_empty():
+			return _cached_plan_delta
+		var sd: Dictionary = query_build_delta({"pending_side_ranks": side_ch})
+		_cached_plan_delta_key = skey
+		_cached_plan_delta = sd
+		return sd
 	if _plan.is_empty() and _mastery_plan.is_empty():
 		return {}
 	var key_s: String = "%s|%s" % [str(_plan), str(_mastery_plan)]
 	if _cached_plan_delta_key == key_s and not _cached_plan_delta.is_empty():
 		return _cached_plan_delta
-	var d: Dictionary = {}
-	if build_delta_reader.is_valid():
-		var raw_v: Variant = build_delta_reader.call(_plan.duplicate(), _mastery_plan.duplicate())
-		if raw_v is Dictionary:
-			d = (raw_v as Dictionary).duplicate(true)
-	elif view.get("plan_delta", null) is Dictionary:
+	var d: Dictionary = query_build_delta(
+		{"pending_nodes": _plan.duplicate(), "pending_masteries": _mastery_plan.duplicate()}
+	)
+	if d.is_empty() and view.get("plan_delta", null) is Dictionary:
 		d = Dictionary(view.get("plan_delta", {})).duplicate(true)
 	_cached_plan_delta_key = key_s
 	_cached_plan_delta = d
 	return d
+
+
+## Formats a crisp 1-line `Δ Power · matched arts · Δ Qi OOM` preview ribbon from a [method GameQuery.build_delta] DTO.
+static func format_build_delta_ribbon(delta: Dictionary, loc_override: Loc = null) -> String:
+	if delta.is_empty() or not bool(delta.get("ok", true)):
+		return ""
+	var dp: float = float(delta.get("delta_power", 0.0))
+	var sign_s: String = ("+%d" % roundi(dp)) if dp > 0.5 else (("%d" % roundi(dp)) if dp < -0.5 else "±0")
+	var arts_n: int = _plan_delta_matched_arts(delta)
+	var sd: Dictionary = Dictionary(delta.get("sustain_delta", {}))
+	var oom_str: String = ""
+	if not sd.is_empty() and (sd.has("est_oom_s_before") or sd.has("est_oom_s_after")):
+		var ob: float = float(sd.get("est_oom_s_before", -1.0))
+		var oa: float = float(sd.get("est_oom_s_after", -1.0))
+		if ob < 0.0 and oa < 0.0:
+			oom_str = _tf_static(loc_override, "ui.dao_do.delta_oom_sustainable", "Qi OOM: Sustainable")
+		elif ob >= 0.0 and oa < 0.0:
+			oom_str = _tf_static(
+				loc_override,
+				"ui.dao_do.delta_oom_to_sust",
+				"Δ Qi OOM: {before}s → Sustainable",
+				{"before": "%.0f" % ob}
+			)
+		elif ob < 0.0 and oa >= 0.0:
+			oom_str = _tf_static(
+				loc_override,
+				"ui.dao_do.delta_oom_from_sust",
+				"Δ Qi OOM: Sustainable → {after}s",
+				{"after": "%.0f" % oa}
+			)
+		else:
+			var diff: float = oa - ob
+			var diff_s: String = ("%+.0fs" % diff) if absf(diff) >= 0.5 else "±0s"
+			oom_str = _tf_static(
+				loc_override,
+				"ui.dao_do.delta_oom_shift",
+				"Δ Qi OOM: {diff} ({after}s)",
+				{"diff": diff_s, "after": "%.0f" % oa}
+			)
+	var head: String = _tf_static(
+		loc_override,
+		"ui.dao_do.delta_ribbon_core",
+		"Δ Power {delta} · {arts} matched arts",
+		{"delta": sign_s, "arts": arts_n}
+	)
+	return ("%s · %s" % [head, oom_str]) if oom_str != "" else head
+
+
+static func _tf_static(l: Loc, key: String, fallback: String, params: Dictionary = {}) -> String:
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
 
 
 static func _plan_delta_matched_arts(delta: Dictionary) -> int:
@@ -678,6 +783,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if _armed.begins_with("refund:") or _armed.begins_with("respec_subtree:"):
 		_armed = ""
 	_armed_mastery_unalloc_cid = -1
+	_plan_error_text = ""
 	_invalidate_plan_delta_cache()
 	var open: Array = Array(v.get("open", []))
 	_plan = _plan.filter(func(n): return not open.has(int(n)))
@@ -732,6 +838,8 @@ func _set_up_layout() -> void:
 		holder.add_child(tv)
 	_side_tree_view.action_requested.connect(func(action: String, args: Array): action_requested.emit(action, args))
 	_way_graph_view.action_requested.connect(func(action: String, args: Array): action_requested.emit(action, args))
+	_way_graph_view.build_delta_reader = query_build_delta
+	_side_tree_view.build_delta_reader = query_build_delta
 	_way_graph_view.effect_rules = way_effect_rules
 	_way_graph_view.effect_not_run = way_effect_not_run
 	if _way_graph_view.graph_canvas() != null:
@@ -1343,10 +1451,12 @@ func _rebuild_build_seeds_panel() -> void:
 
 
 func _on_side_tree_plan_changed() -> void:
+	_invalidate_plan_delta_cache()
 	_build_bar()
 
 
 func _on_way_plan_changed() -> void:
+	_invalidate_plan_delta_cache()
 	_build_bar()
 
 
@@ -1883,7 +1993,41 @@ func _build_bar() -> void:
 			],
 			strip_col
 		)
+	if _plan_error_text != "":
+		var err_banner := _W.panel(
+			strip_col,
+			_W.sb(Color("#3D1619"), Color("#E67A6E"), 2, 4, 8.0, 4.0),
+			"PlanApplyErrorBanner",
+			true
+		)
+		var err_row := _W.hbox(err_banner, 6, "", true)
+		var err_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
+		if err_tex != null:
+			var eic := _W.tex_rect(err_row, err_tex, Vector2(15, 15))
+			eic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			eic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var err_lbl := _W.wlbl(err_row, _plan_error_text, 12, Color("#FFE5E5"), &"", "PlanApplyErrorLabel", true)
+		err_lbl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_filter_btns.clear()
+	if not is_main and ((_active_tab == TAB_THE_WAY and _way_graph_view.has_uncommitted()) or (_active_tab == TAB_SIDE_TREES and _side_tree_view.has_uncommitted())):
+		var sub_delta: Dictionary = _current_plan_delta()
+		var sub_delta_line: String = format_build_delta_ribbon(sub_delta, _loc())
+		if sub_delta_line != "":
+			var sub_row := _W.hbox(strip_col, 6, "SubTabPlanDeltaRow")
+			var sdp_v: float = float(sub_delta.get("delta_power", 0.0))
+			var sdp_bg: Color = Color("#173623") if sdp_v > 0.5 else (Color("#3D1619") if sdp_v < -0.5 else Color("#2A1A12"))
+			var sdp_bd: Color = Color("#55C280") if sdp_v > 0.5 else (Color("#E06668") if sdp_v < -0.5 else Illustrated.BRASS_DIM)
+			var sdp_fg: Color = Color("#DCFAEA") if sdp_v > 0.5 else (Color("#FFE5E5") if sdp_v < -0.5 else Color("#F4E5C0"))
+			if colourblind:
+				if sdp_v > 0.5:
+					sdp_bg = Color("#122B42")
+					sdp_bd = Color("#5AB4E8")
+					sdp_fg = Color("#E2F4FF")
+				elif sdp_v < -0.5:
+					sdp_bg = Color("#42200C")
+					sdp_bd = Color("#F08A38")
+					sdp_fg = Color("#FFEAD6")
+			_W.icon_pill(sub_row, "rating", sub_delta_line, sdp_bg, sdp_bd, sdp_fg, 11, 14, "PlanDeltaBadge")
 	if is_main:
 		var frow: Container = (
 			_W.hflow(strip_col, 4, 3, "SearchFilterRow") if use_flow else _W.hbox(strip_col, 4, "SearchFilterRow")
@@ -2140,13 +2284,42 @@ func _apply_plan() -> void:
 	var ids: Array = _plan.duplicate()
 	var picks: Dictionary = _mastery_plan.duplicate()
 	close_mastery_popover()
+	_plan_error_text = ""
 	_build_bar()
-	if ids.is_empty() and not picks.is_empty():
-		action_requested.emit("tree_mastery_apply", [picks])
-	elif not ids.is_empty() and not picks.is_empty():
-		action_requested.emit("tree_apply", [ids, picks])
-	elif not ids.is_empty():
-		action_requested.emit("tree_apply", [ids])
+	if not ids.is_empty() or not picks.is_empty():
+		action_requested.emit("allocate_dao_do_plan", [ids, picks])
+
+
+## Handles the result of an atomic `"allocate_dao_do_plan"` commit: on validation failure, preserves
+## the uncommitted plan (`_plan` and `_mastery_plan`) untouched and renders an inline error notice.
+func show_plan_apply_result(result: Dictionary) -> void:
+	if bool(result.get("ok", false)):
+		_plan_error_text = ""
+		_build_bar()
+		return
+	var reason_s: String = str(result.get("reason", "")).strip_edges()
+	if reason_s == "":
+		var raw_lines: Array = Array(result.get("lines", []))
+		if not raw_lines.is_empty():
+			var parts: PackedStringArray = []
+			for ln in raw_lines:
+				var s: String = str(ln).strip_edges()
+				if s != "":
+					parts.append(s)
+			reason_s = " ".join(parts)
+	if reason_s == "":
+		reason_s = _tf(
+			"ui.dao_do.plan_apply_failed_preserved",
+			"Plan could not be applied; your uncommitted plan has been preserved."
+		)
+	_plan_error_text = reason_s
+	show_reply([_plan_error_text])
+	_build_bar()
+
+
+## Returns the active inline plan-apply error notice text (`""` when none).
+func plan_error_text() -> String:
+	return _plan_error_text
 
 
 ## Selects a Đạo Đồ node [param id] programmatically (pins the inspector card for allocated nodes, or plans unallocated ones).

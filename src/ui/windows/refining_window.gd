@@ -76,6 +76,20 @@ const _AFFIX_FALLBACK_NAMES := {
 	"phuc_duyen": "Fortunate",
 	"nguyen_to": "Elemental",
 	"thiet_bich": "Iron-Wall",
+	"cuong_cong": "Furious",
+	"chi_mang": "Keen",
+	"pha_sat": "Rending",
+	"tat_phat": "Swift",
+	"xuyen_giap": "Piercing",
+	"pha_khang": "Shattering",
+	"hoi_linh": "Flowing",
+	"hoi_huyet": "Mending",
+	"ho_the": "Aegis",
+	"kim_than": "Iron-Body",
+	"tich_the": "Potent",
+	"truong_ton": "Lingering",
+	"ngu_thu": "Beast-Tamer",
+	"an_hon": "Soul-Ward",
 }
 
 ## Canonical Art Bible §7.5 element hues — ALWAYS rendered on near-black #0B0D10 backing with near-white emblem core.
@@ -117,6 +131,10 @@ const MOTION_BANNER_OUT_SEC := 0.12
 var preview_reader: Callable = Callable()
 ## Pure-peek auto-fill callback: func(cfg: Dictionary) -> Dictionary (wired to GameQuery.refining_autofill).
 var autofill_reader: Callable = Callable()
+## Optional pure-peek build delta callback: func(req: Dictionary) -> Dictionary (wired to GameQuery.build_delta; T1-04).
+var build_delta_reader: Callable = Callable()
+## Optional pure-peek Mode-A Masterwork Art Re-Attunement quote callback: func(item_id: String, opts: Dictionary) -> Dictionary (T1-06).
+var reattune_quote_reader: Callable = Callable()
 ## Optional layout width override (<= 0 reads viewport width); used by tests and layout checks.
 var layout_w: float = 0.0
 ## Reduced motion flag (also checks DisplayServer.accessibility_should_reduce_animation() == 1).
@@ -2029,6 +2047,19 @@ func _build_r3_blueprints() -> void:
 	var sel_bp: Dictionary = _find_blueprint(selected_blueprint_id)
 	var bp_min_t: int = int(sel_bp.get("min_tier", 0))
 	_add_tier_selector(sec_bp, bp_min_t, int(Dictionary(view.get("crafter", {})).get("realm_index", 0)))
+	if not sel_bp.is_empty():
+		_build_build_delta_ribbon(
+			sec_bp,
+			{
+				"tab": TAB_BLUEPRINTS,
+				"op": "named_forge",
+				"named_id": selected_blueprint_id,
+				"tier": tier,
+				"blueprint": sel_bp,
+			},
+			sel_bp,
+			selected_blueprint_id
+		)
 
 	# Structural + Catalyst split (Tab 2 allows Element Catalyst)
 	_build_material_sections(true)
@@ -2146,6 +2177,22 @@ func _build_r3_upgrade() -> void:
 			"NoEligibleArtifactsLabel"
 		)
 		_UI.apply_surface_ink(no_el, &"paper", true)
+
+	var sel_art_bd: Dictionary = _find_artifact(selected_artifact_id)
+	if not sel_art_bd.is_empty() and sub_mode != SUB_TEMPER_A:
+		_build_build_delta_ribbon(
+			sec_up,
+			{
+				"tab": TAB_UPGRADE,
+				"op": sub_mode,
+				"sub_mode": sub_mode,
+				"item_id": selected_artifact_id,
+				"equip": selected_artifact_id,
+				"artifact": sel_art_bd,
+			},
+			sel_art_bd,
+			selected_artifact_id
+		)
 
 	# Tier Raise ONLY: always-visible Self vs Master Refiner Commission toggle (W4 gates)
 	if sub_mode == SUB_TIER_RAISE:
@@ -2986,6 +3033,313 @@ func _build_upgrade_diff_and_locks(parent: Control) -> void:
 						locked_affix_id = aid
 						_update_preview_only()
 				)
+
+	# Mode-A Masterwork Art Re-Attunement card for Grade 3-4 bound items with a masterwork art (T1-06).
+	var sel_art_re: Dictionary = _find_artifact(selected_artifact_id)
+	if _can_show_reattune_art_card(sel_art_re):
+		_build_reattune_masterwork_art_card(parent, sel_art_re)
+
+
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _selected_mats_payload() -> Array:
+	var mats_arr: Array = []
+	var keys: Array = selected_mats.keys()
+	keys.sort()
+	for iid in keys:
+		var q: int = int(selected_mats[iid])
+		if q > 0:
+			mats_arr.append({"item_id": str(iid), "qty": q})
+	return mats_arr
+
+
+static func _build_delta_matched_arts(delta: Dictionary) -> int:
+	if delta.has("matched_art_count"):
+		return int(delta.get("matched_art_count", 0))
+	var max_hits: int = 0
+	for raw_m in Array(delta.get("matched_mods", [])):
+		if raw_m is Dictionary:
+			max_hits = maxi(max_hits, int((raw_m as Dictionary).get("matched_art_count", 0)))
+	if max_hits > 0:
+		return max_hits
+	return int(delta.get("matched_mod_count", 0))
+
+
+func _resolve_build_delta(req: Dictionary, fallback_src: Dictionary, entity_key: String) -> Dictionary:
+	if build_delta_reader.is_valid():
+		var raw_v: Variant = build_delta_reader.call(req)
+		if raw_v is Dictionary and not (raw_v as Dictionary).is_empty():
+			return raw_v as Dictionary
+	if _preview.get("build_delta", null) is Dictionary and not (_preview["build_delta"] as Dictionary).is_empty():
+		return _preview["build_delta"] as Dictionary
+	if fallback_src.get("build_delta", null) is Dictionary and not (fallback_src["build_delta"] as Dictionary).is_empty():
+		return fallback_src["build_delta"] as Dictionary
+	var card_v: Variant = fallback_src.get("card", null)
+	if card_v is Dictionary:
+		var cd: Dictionary = card_v as Dictionary
+		if cd.get("build_delta", null) is Dictionary and not (cd["build_delta"] as Dictionary).is_empty():
+			return cd["build_delta"] as Dictionary
+		if cd.get("compare", null) is Dictionary and not (cd["compare"] as Dictionary).is_empty():
+			var cmp: Dictionary = cd["compare"] as Dictionary
+			if cmp.has("delta_power") or cmp.has("matched_art_count"):
+				return cmp
+	var map_v: Variant = view.get("build_deltas", null)
+	if map_v is Dictionary and entity_key != "" and (map_v as Dictionary).get(entity_key, null) is Dictionary:
+		return (map_v as Dictionary)[entity_key] as Dictionary
+	return {}
+
+
+func _build_build_delta_ribbon(
+	parent: Control, req: Dictionary, fallback_src: Dictionary, entity_key: String
+) -> PanelContainer:
+	var bd: Dictionary = _resolve_build_delta(req, fallback_src, entity_key)
+	if bd.is_empty() or bool(bd.get("suppressed", false)) or not bool(bd.get("ok", true)):
+		return null
+	if not (bd.has("delta_power") or bd.has("matched_art_count") or bd.has("matched_mods") or bd.has("matched_mod_count")):
+		return null
+	var dp: float = float(bd.get("delta_power", 0.0))
+	var bp: float = float(bd.get("before_power", 0.0))
+	var ap: float = float(bd.get("after_power", 0.0))
+	var sign_s: String = ("+%d" % roundi(dp)) if dp > 0.5 else (("%d" % roundi(dp)) if dp < -0.5 else "±0")
+	var arts_n: int = _build_delta_matched_arts(bd)
+	var inact_n: int = int(bd.get("inactive_mod_count", 0))
+	var has_ba: bool = bp > 0.01 or ap > 0.01
+	var txt: String = (
+		_tf(
+			"ui.refining.build_delta.ribbon",
+			"Δ Power: {delta} ({before} → {after}) · {arts} matched arts",
+			{"delta": sign_s, "before": "%d" % roundi(bp), "after": "%d" % roundi(ap), "arts": arts_n}
+		)
+		if has_ba
+		else _tf(
+			"ui.refining.build_delta.ribbon_short",
+			"Δ Power: {delta} · {arts} matched arts",
+			{"delta": sign_s, "arts": arts_n}
+		)
+	)
+	if inact_n > 0:
+		txt += " · " + _tf("ui.refining.build_delta.unmatched", "{n} unmatched", {"n": inact_n})
+	var req_sub: String = str(req.get("sub_mode", req.get("op", ""))).strip_edges().to_lower()
+	if bool(bd.get("base_stat_projection_only", false)) or req_sub in [SUB_TEMPER_B, "elevate"]:
+		txt += " · " + _tf(
+			"ui.refining.build_delta.base_projection_note",
+			"Base-stat projection (+ random affix / masterwork art rolled separately)"
+		)
+	var ink_col: Color = _good_ink() if dp > 0.5 else (_bad_ink() if dp < -0.5 else Illustrated.INK)
+	var bg_col: Color = _good_bg() if dp > 0.5 else Illustrated.PAPER_TILE
+	var border_col: Color = _good_ink() if dp > 0.5 else (_bad_ink() if dp < -0.5 else Illustrated.BRASS_DIM)
+	var ribbon := _UI.panel(parent, Illustrated.recess(bg_col, border_col, 1, 5.0, 2), "BuildDeltaRibbon")
+	var hrow := _UI.hbox(ribbon, 6, "BuildDeltaRibbonRow", true)
+	_add_sym_icon(hrow, "sym_check_ok" if dp >= 0.0 and arts_n > 0 else "rating", 15, colourblind)
+	var rlbl := _UI.lbl(hrow, txt, 13, ink_col, false, &"RowLabel", "BuildDeltaRibbonLabel", true)
+	_UI.ctl(rlbl, {"sfv": Control.SIZE_SHRINK_CENTER, "clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS})
+	ribbon.accessibility_name = txt
+	var tip_lines: Array = []
+	if bd.has("delta_offense") or bd.has("delta_defense"):
+		tip_lines.append("Δ ATK %+.1f · Δ DEF %+.1f" % [float(bd.get("delta_offense", 0.0)), float(bd.get("delta_defense", 0.0))])
+	TooltipLayer.set_tip(
+		ribbon,
+		{
+			"title": _tf("ui.refining.build_delta.tip_title", "Build Impact Preview"),
+			"fact": txt,
+			"summary": _tf(
+				"ui.refining.build_delta.tip_summary",
+				"Projected combat power and active art synergy before committing a season."
+			),
+			"lines": tip_lines,
+		}
+	)
+	return ribbon
+
+
+static func _artifact_masterwork_art(art: Dictionary) -> String:
+	var direct: String = str(art.get("masterwork_art", "")).strip_edges()
+	if direct != "":
+		return direct
+	var arts_arr: Array = Array(art.get("arts", []))
+	if not arts_arr.is_empty():
+		var first_v: Variant = arts_arr[0]
+		if first_v is Dictionary:
+			return str((first_v as Dictionary).get("name", (first_v as Dictionary).get("id", ""))).strip_edges()
+		return str(first_v).strip_edges()
+	var qd: Variant = art.get("reattune_quote", null)
+	if qd is Dictionary:
+		return str((qd as Dictionary).get("current_art", "")).strip_edges()
+	return ""
+
+
+func _can_show_reattune_art_card(art: Dictionary) -> bool:
+	if art.is_empty():
+		return false
+	if bool(art.get("can_reattune_art", false)):
+		return true
+	var g: int = int(art.get("grade", 0))
+	if g < 3 or g > 4:
+		return false
+	if str(art.get("named", "")) != "" or bool(art.get("unique", false)):
+		return false
+	if bool(art.get("is_zero_stat", false)):
+		return false
+	return (
+		_artifact_masterwork_art(art) != ""
+		or bool(art.get("has_masterwork_art", false))
+	)
+
+
+func _selected_mats_for_refinery() -> Array:
+	var out: Array = []
+	var keys: Array = selected_mats.keys()
+	keys.sort()
+	for iid in keys:
+		var q: int = int(selected_mats[iid])
+		if q > 0:
+			out.append({"id": str(iid), "take": q})
+	return out
+
+
+func _resolve_reattune_quote(art: Dictionary) -> Dictionary:
+	if reattune_quote_reader.is_valid():
+		var mats_payload: Array = _selected_mats_payload()
+		var q_opts: Dictionary = (
+			{"mats": mats_payload, "materials": _selected_mats_for_refinery()}
+			if not mats_payload.is_empty()
+			else {}
+		)
+		var raw_q: Variant = reattune_quote_reader.call(selected_artifact_id, q_opts)
+		if raw_q is Dictionary and not (raw_q as Dictionary).is_empty():
+			return raw_q as Dictionary
+	if art.get("reattune_quote", null) is Dictionary and not (art["reattune_quote"] as Dictionary).is_empty():
+		return art["reattune_quote"] as Dictionary
+	var base_chance: float = float(_preview.get("p_refine", 0.0)) * 100.0
+	if art.has("reattune_fuel"):
+		return {
+			"ok": bool(art.get("can_reattune_art", true)),
+			"fuel": int(art.get("reattune_fuel", 0)),
+			"gp_fee": int(art.get("reattune_gp_fee", 0)),
+			"chance": float(art.get("reattune_chance", base_chance)),
+			"current_art": _artifact_masterwork_art(art),
+			"reason": str(art.get("reattune_reason", "")),
+		}
+	return {
+		"ok": true,
+		"fuel": int(_preview.get("fuel_total", 0)),
+		"gp_fee": 0,
+		"chance": base_chance,
+		"current_art": _artifact_masterwork_art(art),
+		"reason": "",
+	}
+
+
+func _build_reattune_masterwork_art_card(parent: Control, art: Dictionary) -> PanelContainer:
+	var quote: Dictionary = _resolve_reattune_quote(art)
+	var cur_art: String = str(quote.get("current_art", _artifact_masterwork_art(art)))
+	var cur_art_disp: String = _t_dyn(cur_art) if cur_art != "" else _t("ui.fight.none")
+	var fuel_lt: int = maxi(0, int(quote.get("fuel", 0)))
+	var gp_fee: int = maxi(0, int(quote.get("gp_fee", 0)))
+	var total_cost: int = fuel_lt + gp_fee
+	var odds_pct: float = float(quote.get("chance", float(_preview.get("p_refine", 0.0)) * 100.0))
+	var card_col := _UI.panel_vbox(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 3),
+		4,
+		"ReattuneMasterworkArtCard"
+	)
+	var hrow := _UI.hbox(card_col, 6)
+	_add_sym_icon(hrow, "badge_star_dao", 16, colourblind)
+	var head_lbl := _UI.lbl(
+		hrow,
+		_tf("ui.refining.reattune.heading", "Re-Attune Masterwork Art (Mode A)"),
+		14,
+		Illustrated.GILT,
+		false,
+		&"RowLabel"
+	)
+	_UI.apply_surface_ink(head_lbl, &"paper", true)
+	var art_lbl := _UI.wlbl(
+		card_col,
+		_tf("ui.refining.reattune.current_art", "Current Masterwork Art: {art}", {"art": cur_art_disp}),
+		13,
+		Illustrated.INK,
+		&"",
+		"ReattuneCurrentArtLabel",
+		true
+	)
+	_UI.apply_surface_ink(art_lbl, &"paper", false)
+	var cost_txt: String = (
+		_tf(
+			"ui.refining.reattune.cost_line_gp",
+			"Cost: {fuel} + {gp_fee} Kiln Fee · Odds: {pct}% · Safe-fail preserves affixes, grade & tier.",
+			{
+				"fuel": HudReadouts.stones_text(float(fuel_lt)),
+				"gp_fee": HudReadouts.stones_text(float(gp_fee)),
+				"pct": "%.0f" % odds_pct,
+			}
+		)
+		if gp_fee > 0
+		else _tf(
+			"ui.refining.reattune.cost_line",
+			"Cost: {fuel} · Odds: {pct}% · Safe-fail preserves affixes, grade & tier.",
+			{"fuel": HudReadouts.stones_text(float(fuel_lt)), "pct": "%.0f" % odds_pct}
+		)
+	)
+	var cost_lbl := _UI.wlbl(card_col, cost_txt, 13, Illustrated.INK, &"", "ReattuneCostLabel", true)
+	_UI.apply_surface_ink(cost_lbl, &"paper", true)
+	var locks_d: Dictionary = Dictionary(view.get("locks", {}))
+	var is_locked: bool = locked or _busy_job or bool(locks_d.get("event_waiting", false))
+	var q_ok: bool = bool(quote.get("ok", true))
+	var why_dis: String = ""
+	if is_locked:
+		why_dis = _t("ui.window.locked_event_waits")
+	elif not q_ok:
+		why_dis = str(quote.get("reason", _t("ui.refining.commit.cannot_proceed")))
+	var btn_lbl: String = (
+		_tf(
+			"ui.refining.reattune.btn",
+			"Re-Attune Masterwork Art ({cost})",
+			{"cost": HudReadouts.stones_text(float(total_cost))}
+		)
+		if total_cost > 0
+		else _tf("ui.refining.reattune.btn_plain", "Re-Attune Masterwork Art")
+	)
+	var iid_to_emit: String = str(art.get("item_id", selected_artifact_id))
+	var rbtn := _UI.btn(
+		card_col,
+		btn_lbl,
+		func():
+			var sel_ref_mats: Array = _selected_mats_for_refinery()
+			if not sel_ref_mats.is_empty():
+				_dispatch_commit("reattune_masterwork_art", [iid_to_emit, {"materials": sel_ref_mats}])
+			else:
+				_dispatch_commit("reattune_masterwork_art", [iid_to_emit]),
+		"ReattuneMasterworkArtBtn",
+		&"CommitButton" if why_dis == "" else &"",
+		Vector2(0, 34),
+		{
+			"title": _tf("ui.refining.reattune.heading", "Re-Attune Masterwork Art (Mode A)"),
+			"summary": why_dis if why_dis != "" else _tf(
+				"ui.refining.reattune.tip_summary",
+				"Re-rolls this Grade 3–4 bound artifact's masterwork art from its archetype pool (1 season, safe-fail)."
+			),
+		},
+		why_dis != ""
+	)
+	rbtn.accessibility_name = btn_lbl if why_dis == "" else "%s — %s" % [btn_lbl, why_dis]
+	if why_dis != "":
+		_style_disabled_button(rbtn)
+		_set_btn_icon(rbtn, "badge_lock_brass", 15, colourblind, 5)
+	else:
+		_set_btn_icon(rbtn, "badge_star_dao", 15, colourblind, 5)
+	return card_col.get_parent() as PanelContainer
 
 
 func _build_affix_bias_section() -> void:

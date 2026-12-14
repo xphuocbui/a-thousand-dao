@@ -221,6 +221,96 @@ func feed_cut(c: Character) -> float:
 	return CompanionRules.character_feed_cut(_gd, _db, c)
 
 
+## Feeds surplus monster cores (*Yêu Đan*) or matching-element Spirit Herbs directly to an owned living
+## Spirit Beast, crediting `1..4` seasons of prepaid feed per unit and granting `+5` loyalty (zero LT minting).
+func feed_beast_core(c: Character, beast_id: String, item_id: String, qty: int = 1) -> Dictionary:
+	if c == null or _db == null or _gd == null or beast_id == "" or item_id == "" or qty <= 0:
+		return {"ok": false, "reason": "missing_context", "lines": ["Missing beast or core details."]}
+	var rec: Dictionary = _db.get_record("people", beast_id)
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != c.id
+	):
+		return {"ok": false, "reason": "invalid_beast", "lines": ["Target is not your living Spirit Beast."]}
+	var it: Dictionary = _db.get_record("items", item_id)
+	if it.is_empty() or str(it.get("owner_id", "")) != c.id:
+		return {"ok": false, "reason": "not_owned", "lines": ["Item is not in your inventory."]}
+	var unavail_r: String = CompanionRules.item_unavailable_reason(it)
+	if unavail_r != "":
+		return {"ok": false, "reason": unavail_r, "lines": ["Bound, reserved, or consigned items cannot be fed."]}
+	var stack_qty: int = maxi(1, int(it.get("qty", 1)))
+	var take: int = mini(qty, stack_qty)
+	var kind: String = str(it.get("kind", ""))
+	var tpl: String = str(it.get("template", ""))
+	var allowed_els: Dictionary = allowed_advance_elements(_gd, rec)
+	var unit_val: int = 1
+	if kind == "material":
+		if tpl == FORBIDDEN_MATERIAL_ID:
+			return {"ok": false, "reason": "forbidden_material", "lines": ["Raw spirit stone ore cannot be fed directly."]}
+		var mdef: Dictionary = _gd.material(tpl)
+		var rk: String = str(mdef.get("resource_kind", ""))
+		var is_core: bool = rk == "beast" or tpl.begins_with("yeu_dan") or tpl.begins_with("yeu_hon") or tpl.begins_with("yeu_cot")
+		if not is_core:
+			return {
+				"ok": false,
+				"reason": "not_monster_core",
+				"lines": ["Only monster cores (Yêu Đan) or matching elemental herbs may be fed to a Spirit Beast."],
+			}
+		unit_val = maxi(1, int(mdef.get("base_value", it.get("value", 1))))
+	elif kind == "herb":
+		if int(it.get("plot", -1)) >= 0:
+			return {"ok": false, "reason": "planted_herb", "lines": ["Harvest a herb before feeding it to your beast."]}
+		var hdef: Dictionary = _gd.herb(tpl)
+		var h_els: Array = ItemFactory.herb_elements(hdef)
+		var el_ok: bool = allowed_els.is_empty()
+		for he in h_els:
+			if allowed_els.has(str(he)):
+				el_ok = true
+				break
+		if not el_ok:
+			return {"ok": false, "reason": "element_mismatch", "lines": ["Herb does not match your beast's elemental affinity."]}
+		unit_val = maxi(1, herb_credit(_gd, it))
+	else:
+		return {
+			"ok": false,
+			"reason": "invalid_kind",
+			"lines": ["Only monster cores (Yêu Đan) or matching elemental herbs may be fed to a Spirit Beast."],
+		}
+	var season_cost: int = maxi(1, beast_feed_season(c, rec))
+	var seasons_per_unit: int = clampi(int(roundf(float(unit_val) / float(season_cost))), 1, 4)
+	var credited: int = seasons_per_unit * take
+	if take >= stack_qty:
+		_db.remove("items", item_id)
+	else:
+		it["qty"] = stack_qty - take
+		_db.put("items", it)
+	var cfg: Dictionary = config()
+	var max_loy: int = int(Dictionary(cfg.get("loyalty", {})).get("max", 100))
+	var old_loy: int = int(rec.get("loyalty", 0))
+	var new_loy: int = mini(max_loy, old_loy + 5)
+	rec["loyalty"] = new_loy
+	rec["prepaid_feed_seasons"] = int(rec.get("prepaid_feed_seasons", 0)) + credited
+	_db.put("people", rec)
+	var bname: String = str(rec.get("name", beast_id))
+	var iname: String = str(it.get("name", tpl))
+	return {
+		"ok": true,
+		"beast_id": beast_id,
+		"item_id": item_id,
+		"qty_consumed": take,
+		"seasons_credited": credited,
+		"prepaid_feed_seasons": int(rec["prepaid_feed_seasons"]),
+		"loyalty_gain": new_loy - old_loy,
+		"loyalty": new_loy,
+		"lines": [
+			"Fed %dx %s to %s (+%d prepaid feed seasons, loyalty %d -> %d)."
+			% [take, iname, bname, credited, old_loy, new_loy]
+		],
+	}
+
+
 ## Seasonal spirit-stone feed cost `beast_feed_season` for one beast record (F4).
 func beast_feed_season(c: Character, beast_rec: Dictionary) -> int:
 	var cfg: Dictionary = config()
@@ -1342,6 +1432,12 @@ func feed(c: Character) -> Array:
 			lines.append("Your linh thú %s has died." % str(b.get("name", id)))
 			continue
 		var cost: int = beast_feed_season(c, b)
+		if int(b.get("prepaid_feed_seasons", 0)) > 0:
+			b["prepaid_feed_seasons"] = int(b.get("prepaid_feed_seasons", 0)) - 1
+			b["loyalty"] = mini(int(b.get("loyalty", 0)) + int(cfg.loyalty.fed_gain), int(cfg.loyalty.max))
+			c.add_skill_xp(str(cfg.skill), xp_fed, float(cfg.xp_per_level), int(cfg.max_level))
+			_db.put("people", b)
+			continue
 		if c.linh_thach >= cost:
 			MoneyLedger.player_pay(_db, c, "", cost, "craft_fuel")
 			b["loyalty"] = mini(int(b.get("loyalty", 0)) + int(cfg.loyalty.fed_gain), int(cfg.loyalty.max))
@@ -1462,7 +1558,8 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 			)
 			continue
 		var inj_this_season: bool = bool(rec.get("injured_this_season", false))
-		var cost: int = beast_feed_season(c, rec)
+		var used_prepaid: bool = int(rec.get("prepaid_feed_seasons", 0)) > 0
+		var cost: int = 0 if used_prepaid else beast_feed_season(c, rec)
 		var paid: bool = false
 		var abandoned: bool = false
 		var died: bool = false
@@ -1470,8 +1567,11 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 		var curr_stage: int = prev_stage
 		var mount_unlocked: bool = false
 		# Upfront purse pre-check prevents MoneyLedger.player_pay's silent partial clamp on short purse.
-		if c.linh_thach >= cost:
-			MoneyLedger.player_pay(_db, c, "", cost, "craft_fuel")
+		if used_prepaid or c.linh_thach >= cost:
+			if used_prepaid:
+				rec["prepaid_feed_seasons"] = int(rec.get("prepaid_feed_seasons", 0)) - 1
+			else:
+				MoneyLedger.player_pay(_db, c, "", cost, "craft_fuel")
 			paid = true
 			rec["loyalty"] = mini(max_loy, int(rec.get("loyalty", 0)) + fed_gain)
 			if not inj_this_season and int(rec.get("injured_seasons", 0)) > 0:

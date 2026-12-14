@@ -238,6 +238,13 @@ var _prov_goods_order: Array[int] = []  # pre-sorted province_ids (settlements, 
 var _prov_goods_rev: int = 0  # incremented whenever _prov_goods changes to invalidate _pg_plan_cache
 var _lens_markers: Array = []  # strategic lens overlay markers [{tile, kind, label, badge, color, ring_color}]
 var _lens_meta_by_prov: Dictionary = {}  # province_id (int) -> {title, fact, lines} for strategic lens hover tooltips
+var _lens_trade_links: Array = []  # strategic lens trade/severed links [{from_tile, to_tile, severed, label, color}]
+var _lens_prov_borders: Dictionary = {}  # province_id (int) -> Color (accent/danger border tint under strategic lenses)
+var _travel_preview_dest_id: String = ""
+var _travel_fastest_waypoints: Array = []  # Array[Vector2] (tile centers)
+var _travel_safest_waypoints: Array = []  # Array[Vector2] (tile centers)
+var _travel_hazard_waypoints: Array = []  # Array[{tile: Vector2, danger: int, hazard: float}]
+var _travel_safe_roads_active: bool = false
 var _pg_pid := PackedInt32Array()
 var _pg_tile := PackedVector2Array()
 var _pg_span := PackedFloat32Array()
@@ -523,6 +530,13 @@ func set_region_zoom(on: bool, at_tile: Vector2 = Vector2(-1, -1)) -> void:
 ## Centres the view on [param tile] at region zoom (the Places panel's selected row).
 func centre_on(tile: Vector2i) -> void:
 	set_region_zoom(true, Vector2(tile) + Vector2(0.5, 0.5))
+
+
+## Smoothly glides the camera center to [param tile] while preserving the current zoom level (`T1-05`).
+func pan_to_tile(tile: Vector2i) -> void:
+	if tile.x < 0 or tile.y < 0:
+		return
+	_glide_to(tile_scale(), Vector2(tile) + Vector2(0.5, 0.5))
 
 
 ## Glides (or snaps in 1 frame under Reduced Motion) camera to [param place_id] at [param target_zoom_px]
@@ -1139,7 +1153,10 @@ func _draw_map() -> void:
 		var t_g: int = Time.get_ticks_usec()
 		_draw_province_goods()
 		draw_parts["goods_icons"] = Time.get_ticks_usec() - t_g
-	if is_strategic_lens(_province_mode) and not _lens_markers.is_empty():
+	if (
+		is_strategic_lens(_province_mode)
+		and (not _lens_markers.is_empty() or not _lens_trade_links.is_empty() or not _lens_prov_borders.is_empty())
+	):
 		var t_l: int = Time.get_ticks_usec()
 		_draw_lens_overlays()
 		draw_parts["lens_overlays"] = Time.get_ticks_usec() - t_l
@@ -1425,8 +1442,80 @@ func _draw_map() -> void:
 		draw_parts["province_names"] = Time.get_ticks_usec() - t_n
 
 
-## True when an active travel destination differs from the player's current position and resolves to a known place.
+## Configures real multi-waypoint `Fastest` vs `Safest Roads` travel preview paths and hazard highlights (`T2-05`).
+## Pass empty arrays to revert to the default quadratic-Bezier destination arc.
+func set_travel_route_preview(
+	dest_id: String,
+	fastest_waypoints: Array,
+	safest_waypoints: Array = [],
+	hazard_waypoints: Array = [],
+	safe_roads_active: bool = false
+) -> void:
+	_travel_preview_dest_id = dest_id
+	_travel_fastest_waypoints = _normalize_tile_waypoints(fastest_waypoints)
+	_travel_safest_waypoints = _normalize_tile_waypoints(safest_waypoints)
+	_travel_hazard_waypoints = []
+	for raw_h in hazard_waypoints:
+		if raw_h is Dictionary:
+			var hd: Dictionary = raw_h as Dictionary
+			var tv: Vector2 = _coerce_tile_vec2(hd.get("tile", null))
+			if tv.x >= 0.0 and tv.y >= 0.0:
+				_travel_hazard_waypoints.append(
+					{
+						"tile": tv,
+						"danger": int(hd.get("danger", 3)),
+						"hazard": float(hd.get("hazard", 0.7)),
+					}
+				)
+	_travel_safe_roads_active = safe_roads_active
+	queue_redraw()
+
+
+## Clears any multi-waypoint travel route preview.
+func clear_travel_route_preview() -> void:
+	_travel_preview_dest_id = ""
+	_travel_fastest_waypoints.clear()
+	_travel_safest_waypoints.clear()
+	_travel_hazard_waypoints.clear()
+	_travel_safe_roads_active = false
+	queue_redraw()
+
+
+## Returns the currently configured multi-waypoint travel route preview state for deterministic tests.
+func travel_route_preview() -> Dictionary:
+	return {
+		"dest_id": _travel_preview_dest_id,
+		"fastest": _travel_fastest_waypoints.duplicate(),
+		"safest": _travel_safest_waypoints.duplicate(),
+		"hazards": _travel_hazard_waypoints.duplicate(true),
+		"safe_roads_active": _travel_safe_roads_active,
+	}
+
+
+static func _coerce_tile_vec2(raw: Variant) -> Vector2:
+	if raw is Vector2i:
+		var vi: Vector2i = raw as Vector2i
+		return Vector2(float(vi.x) + 0.5, float(vi.y) + 0.5)
+	if raw is Vector2:
+		return raw as Vector2
+	if raw is Array and (raw as Array).size() >= 2:
+		return Vector2(float((raw as Array)[0]) + 0.5, float((raw as Array)[1]) + 0.5)
+	return Vector2(-1.0, -1.0)
+
+
+static func _normalize_tile_waypoints(raw_pts: Array) -> Array:
+	var out: Array = []
+	for raw in raw_pts:
+		var tv: Vector2 = _coerce_tile_vec2(raw)
+		if tv.x >= 0.0 and tv.y >= 0.0:
+			out.append(tv)
+	return out
+
+
+## True when an active travel destination or waypoint preview differs from the player's current position.
 func has_active_travel_route() -> bool:
+	if _travel_fastest_waypoints.size() >= 2 or _travel_safest_waypoints.size() >= 2:
+		return true
 	if _destination_id == "" or _destination_id == _player_place or _player_tile.x < 0 or _player_tile.y < 0:
 		return false
 	if not _place_by_id.has(_destination_id):
@@ -1439,10 +1528,121 @@ func has_active_travel_route() -> bool:
 	return src_tile.distance_to(dst_tile) >= 0.5
 
 
-## Draws a cartographic quadratic-Bezier dashed gold voyage arc with a dark ink under-stroke and destination chevron
-## from the player's current tile to the active travel destination (drawn behind place symbols and nameplates).
+func _draw_waypoint_polyline(
+	waypoints: Array, stroke_col: Color, under_col: Color, width_px: float, dash_pattern: Array, draw_chevron: bool
+) -> void:
+	if waypoints.size() < 2:
+		return
+	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
+	var raw_pts := PackedVector2Array()
+	var total_len: float = 0.0
+	for i in waypoints.size():
+		var pt: Vector2 = org + (waypoints[i] as Vector2) * sc
+		if raw_pts.is_empty() or raw_pts[raw_pts.size() - 1].distance_to(pt) >= 1.0 or i == waypoints.size() - 1:
+			if not raw_pts.is_empty():
+				total_len += raw_pts[raw_pts.size() - 1].distance_to(pt)
+			raw_pts.append(pt)
+	if raw_pts.size() < 2 or total_len < 6.0:
+		return
+	var pts: PackedVector2Array = raw_pts
+	var tip_pt: Vector2 = raw_pts[raw_pts.size() - 1]
+	var tip_dir: Vector2 = (raw_pts[raw_pts.size() - 1] - raw_pts[raw_pts.size() - 2]).normalized()
+	if draw_chevron:
+		var trim_px: float = minf(14.0, total_len * 0.30)
+		var acc: float = 0.0
+		var cut_idx: int = raw_pts.size() - 1
+		for i in range(raw_pts.size() - 1, 0, -1):
+			var seg_len: float = raw_pts[i].distance_to(raw_pts[i - 1])
+			if acc + seg_len >= trim_px:
+				var frac: float = (trim_px - acc) / maxf(seg_len, 1e-4)
+				tip_pt = raw_pts[i].lerp(raw_pts[i - 1], frac)
+				var tan_v: Vector2 = raw_pts[i] - raw_pts[i - 1]
+				if tan_v.length_squared() > 1e-6:
+					tip_dir = tan_v.normalized()
+				cut_idx = i - 1
+				break
+			acc += seg_len
+		pts = PackedVector2Array()
+		for i in range(cut_idx + 1):
+			pts.append(raw_pts[i])
+		if pts.is_empty() or pts[pts.size() - 1].distance_to(tip_pt) > 0.5:
+			pts.append(tip_pt)
+	if pts.size() < 2:
+		return
+	if under_col.a > 0.01:
+		draw_polyline(pts, under_col, width_px + 2.0, true)
+	var dashes := PackedVector2Array()
+	_pattern_segments(pts, dash_pattern, dashes)
+	if dashes.size() >= 2:
+		draw_multiline(dashes, stroke_col, width_px, true)
+	if draw_chevron:
+		var side_v := Vector2(-tip_dir.y, tip_dir.x)
+		var chev := PackedVector2Array(
+			[
+				tip_pt - tip_dir * 9.0 + side_v * 5.5,
+				tip_pt,
+				tip_pt - tip_dir * 9.0 - side_v * 5.5,
+			]
+		)
+		draw_polyline(chev, Color(0.14, 0.08, 0.04, 0.72), 4.6, true)
+		draw_polyline(chev, stroke_col, 2.4, true)
+
+
+## Draws real multi-waypoint `Fastest` vs `Safest Roads` paths with hazard waypoint highlights when provided,
+## or falls back to a cartographic quadratic-Bezier dashed gold voyage arc from the player's current tile.
 func _draw_travel_route() -> void:
 	if not has_active_travel_route():
+		return
+	var has_fast: bool = _travel_fastest_waypoints.size() >= 2
+	var has_safe: bool = _travel_safest_waypoints.size() >= 2
+	if has_fast or has_safe:
+		var cb_on: bool = is_colourblind()
+		var fast_col: Color = Color("#E69F00", 0.94) if cb_on else Color(0.98, 0.84, 0.42, 0.94)
+		var safe_col: Color = Color("#009E73", 0.94) if cb_on else Color(0.42, 0.88, 0.68, 0.94)
+		var primary: Array = (
+			_travel_safest_waypoints
+			if (_travel_safe_roads_active and has_safe)
+			else (_travel_fastest_waypoints if has_fast else _travel_safest_waypoints)
+		)
+		var secondary: Array = (
+			_travel_fastest_waypoints
+			if (_travel_safe_roads_active and has_safe and has_fast)
+			else (_travel_safest_waypoints if (not _travel_safe_roads_active and has_fast and has_safe) else [])
+		)
+		var pri_col: Color = safe_col if (_travel_safe_roads_active and has_safe) else fast_col
+		var sec_col: Color = fast_col if (_travel_safe_roads_active and has_safe) else safe_col
+		if secondary.size() >= 2:
+			_draw_waypoint_polyline(
+				secondary,
+				Color(sec_col.r, sec_col.g, sec_col.b, 0.45),
+				Color(0.10, 0.06, 0.03, 0.28),
+				1.8,
+				[6.0, 6.0],
+				false
+			)
+		_draw_waypoint_polyline(
+			primary,
+			pri_col,
+			Color(0.14, 0.08, 0.04, 0.58),
+			2.6,
+			[10.0, 5.0],
+			true
+		)
+		if not _travel_hazard_waypoints.is_empty():
+			var sc: float = tile_scale()
+			var org: Vector2 = _origin()
+			var hz_col: Color = Color("#D55E00", 0.92) if cb_on else Color(0.86, 0.22, 0.16, 0.92)
+			var hz_fill: Color = Color(hz_col.r, hz_col.g, hz_col.b, 0.32)
+			for raw_h in _travel_hazard_waypoints:
+				if not (raw_h is Dictionary):
+					continue
+				var hd: Dictionary = raw_h as Dictionary
+				var pt: Vector2 = org + (hd.get("tile", Vector2.ZERO) as Vector2) * sc
+				var rad: float = 5.5 if int(hd.get("danger", 3)) >= 4 else 4.2
+				draw_circle(pt, rad + 1.4, Color(0.12, 0.05, 0.03, 0.65))
+				draw_circle(pt, rad, hz_fill)
+				draw_arc(pt, rad, 0.0, TAU, 16, hz_col, 1.8, true)
 		return
 	var dst_rec: Dictionary = _place_by_id[_destination_id]
 	var src_tile := Vector2(_player_tile) + Vector2(0.5, 0.5)
@@ -3897,6 +4097,8 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 	if not is_strategic_lens(mode):
 		_lens_markers.clear()
 		_lens_meta_by_prov.clear()
+		_lens_trade_links.clear()
+		_lens_prov_borders.clear()
 	if colours.is_empty() or _prov_ids.is_empty():
 		_prov_tint = null
 		_province_mode = mode if is_strategic_lens(mode) else MODE_TERRAIN
@@ -3926,19 +4128,50 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 
 ## Switches the map to a strategic lens ([constant MODE_DIPLO_WAR], [constant MODE_MARKET_AUCTIONS],
 ## [constant MODE_QI_DANGER], or [constant MODE_TERRAIN] to clear) with subtle province tint [param colours],
-## ring/callout [param markers], and per-province hover [param meta_by_province]. Safe even before province
-## tile indices are loaded.
+## ring/callout [param markers], per-province hover [param meta_by_province], optional dashed trade/severed
+## [param trade_links], and optional per-province accent/danger [param prov_borders].
 func set_strategic_lens(
-	mode: String, colours: Dictionary = {}, markers: Array = [], meta_by_province: Dictionary = {}
+	mode: String,
+	colours: Dictionary = {},
+	markers: Array = [],
+	meta_by_province: Dictionary = {},
+	trade_links: Array = [],
+	prov_borders: Dictionary = {}
 ) -> void:
 	if mode == MODE_TERRAIN or not is_strategic_lens(mode):
 		_lens_markers.clear()
 		_lens_meta_by_prov.clear()
+		_lens_trade_links.clear()
+		_lens_prov_borders.clear()
 		set_province_colours(colours, mode)
 		return
 	_lens_markers = markers.duplicate(true)
 	_lens_meta_by_prov = meta_by_province.duplicate(true)
+	_lens_trade_links = trade_links.duplicate(true)
+	_lens_prov_borders = prov_borders.duplicate(true)
 	set_province_colours(colours, mode)
+
+
+## Sets optional dashed trade / war-severed links for the active strategic lens (`T2-05`).
+func set_lens_trade_links(links: Array) -> void:
+	_lens_trade_links = links.duplicate(true)
+	queue_redraw()
+
+
+## Returns a copy of the active strategic lens trade / war-severed links.
+func lens_trade_links() -> Array:
+	return _lens_trade_links.duplicate(true)
+
+
+## Sets optional per-province accent/danger border colors for the active strategic lens (`T2-05`).
+func set_lens_province_borders(borders: Dictionary) -> void:
+	_lens_prov_borders = borders.duplicate(true)
+	queue_redraw()
+
+
+## Returns a copy of the active strategic lens per-province border overrides.
+func lens_province_borders() -> Dictionary:
+	return _lens_prov_borders.duplicate(true)
 
 
 ## Returns a copy of the active strategic lens overlay markers (`[{tile, kind, label, badge, color, ring_color}]`).
@@ -3967,7 +4200,49 @@ func lens_hover_tooltip(prov: int) -> Dictionary:
 func _draw_lens_overlays() -> void:
 	var font: Font = get_theme_default_font()
 	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
 	var view := Rect2(Vector2(-120.0, -60.0), size + Vector2(240.0, 120.0))
+	if not _lens_prov_borders.is_empty() and not _prov_ids.is_empty():
+		for pid_k in _lens_prov_borders.keys():
+			var pid_i: int = int(pid_k)
+			var bcol: Variant = _lens_prov_borders[pid_k]
+			if pid_i > 0 and bcol is Color:
+				var bc: Color = bcol as Color
+				_draw_province_outline(
+					pid_i,
+					[
+						[3.6, Color(0.10, 0.05, 0.03, bc.a * 0.55)],
+						[2.0, bc],
+					]
+				)
+	if not _lens_trade_links.is_empty():
+		var cb_on: bool = is_colourblind()
+		var default_sev: Color = Color("#D55E00", 0.90) if cb_on else Color("#C93A2B", 0.90)
+		for raw_lk in _lens_trade_links:
+			if not (raw_lk is Dictionary):
+				continue
+			var lk: Dictionary = raw_lk as Dictionary
+			var t_a: Vector2 = _coerce_tile_vec2(lk.get("from_tile", null))
+			var t_b: Vector2 = _coerce_tile_vec2(lk.get("to_tile", null))
+			if t_a.x < 0.0 or t_b.x < 0.0:
+				continue
+			var p_a: Vector2 = org + t_a * sc
+			var p_b: Vector2 = org + t_b * sc
+			if p_a.distance_to(p_b) < 4.0:
+				continue
+			var lk_col: Color = lk.get("color", default_sev) as Color
+			var seg_pts := PackedVector2Array([p_a, p_b])
+			draw_polyline(seg_pts, Color(0.14, 0.05, 0.04, 0.45), 3.6, true)
+			var dashes := PackedVector2Array()
+			_pattern_segments(seg_pts, [7.0, 5.0], dashes)
+			if dashes.size() >= 2:
+				draw_multiline(dashes, lk_col, 2.0, true)
+			if bool(lk.get("severed", true)):
+				var mid: Vector2 = (p_a + p_b) * 0.5
+				if view.has_point(mid):
+					draw_circle(mid, 6.0, Color(0.14, 0.06, 0.04, 0.86))
+					draw_line(mid + Vector2(-3.5, -3.5), mid + Vector2(3.5, 3.5), lk_col, 1.8, true)
+					draw_line(mid + Vector2(-3.5, 3.5), mid + Vector2(3.5, -3.5), lk_col, 1.8, true)
 	for raw_m in _lens_markers:
 		if not (raw_m is Dictionary):
 			continue

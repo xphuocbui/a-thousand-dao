@@ -47,6 +47,7 @@ static var _icon_cache: Dictionary = {}  # res:// path -> Texture2D or null
 var _tab: String = "goods"
 var _kind_filter: String = "all"
 var _specialties_only: bool = false
+var _needed_crafts_only: bool = false
 var _sort_by: String = "output"
 var _search_text: String = ""
 var _selected_good_id: String = ""
@@ -61,6 +62,7 @@ var _count_label := Label.new()
 var _tab_buttons: Dictionary = {}
 var _filter_buttons: Dictionary = {}
 var _spec_toggle: Button = null
+var _crafts_toggle: Button = null
 var _good_rows: Dictionary = {}  # good_id -> Button
 var _market_cards: Dictionary = {}  # market_id -> PanelContainer
 var _visible_good_ids: Array[String] = []
@@ -129,6 +131,7 @@ func reset_session() -> void:
 	_tab = "goods"
 	_kind_filter = "all"
 	_specialties_only = false
+	_needed_crafts_only = false
 	_sort_by = "output"
 	_search_text = ""
 	_detach_keepers()
@@ -296,6 +299,11 @@ func is_specialties_only() -> bool:
 	return _specialties_only
 
 
+## True when the "Needed for My Crafts" filter chip is active.
+func is_needed_for_crafts_only() -> bool:
+	return _needed_crafts_only
+
+
 ## Active sort key ("output", "local_price", "rarity", "name").
 func active_sort() -> String:
 	return _sort_by
@@ -343,6 +351,14 @@ func set_specialties_only(enabled: bool) -> void:
 	if enabled == _specialties_only:
 		return
 	_specialties_only = enabled
+	_rebuild()
+
+
+## Toggles the "Needed for My Crafts" filter chip and rebuilds.
+func set_needed_for_crafts_only(enabled: bool) -> void:
+	if enabled == _needed_crafts_only:
+		return
+	_needed_crafts_only = enabled
 	_rebuild()
 
 
@@ -539,6 +555,9 @@ func _ensure_good_not_filtered_out(gid: String, v: Dictionary) -> bool:
 		changed = true
 	if _specialties_only and not bool(g_dict.get("is_specialty", false)):
 		_specialties_only = false
+		changed = true
+	if _needed_crafts_only and not bool(g_dict.get("needed_for_player_crafts", false)):
+		_needed_crafts_only = false
 		changed = true
 	var q_folded: String = TextNorm.fold(_search_text.strip_edges())
 	if q_folded != "" and not _matches_search(g_dict, q_folded):
@@ -972,6 +991,31 @@ func _build_goods_toolbar() -> void:
 	_UI.style_active_tab(sp, _specialties_only, true)
 	sp.add_theme_font_size_override(&"font_size", chip_fs)
 	_spec_toggle = sp
+	var crafts_label: String = _t_or("ui.economy.filter.needed_crafts", "Needed for My Crafts", "Cần cho chế tác")
+	var ct := _UI.btn(
+		pill_row,
+		crafts_label,
+		func(): set_needed_for_crafts_only(not _needed_crafts_only),
+		"NeededCraftsToggle",
+		&"",
+		Vector2(132 if compact else 148, chip_h),
+		{
+			"title": crafts_label,
+			"summary": _t_or(
+				"ui.economy.filter.needed_crafts_tip",
+				"Show only goods required by your unlocked Alchemy recipes, Plant Plan, Talisman patterns, or Refining blueprints.",
+				"Chỉ hiển thị vật liệu dùng cho đan phương, kế hoạch trồng thảo dược, phù mẫu hoặc đồ phổ luyện khí bạn đã mở."
+			),
+		}
+	)
+	var craft_ic: Texture2D = UiSymbols.tex("win_alchemy")
+	if craft_ic != null:
+		ct.icon = craft_ic
+		ct.add_theme_constant_override(&"icon_max_width", chip_ic_px)
+	_UI.ctl(ct, {"toggle": true, "pressed": _needed_crafts_only, "a11y": crafts_label})
+	_UI.style_active_tab(ct, _needed_crafts_only, true)
+	ct.add_theme_font_size_override(&"font_size", chip_fs)
+	_crafts_toggle = ct
 	var ctrl_row := _UI.hbox(wrap, 5 if compact else 6, "SearchSortRow")
 	_search.custom_minimum_size = Vector2(150, 28 if compact else 32)
 	_search.placeholder_text = _t("ui.economy.search_placeholder")
@@ -1082,6 +1126,8 @@ func _populate_goods_content(v: Dictionary) -> void:
 		if _kind_filter != "all" and str(g.get("kind", "")) != _kind_filter:
 			continue
 		if _specialties_only and not bool(g.get("is_specialty", false)):
+			continue
+		if _needed_crafts_only and not bool(g.get("needed_for_player_crafts", false)):
 			continue
 		if q_folded != "" and not _matches_search(g, q_folded):
 			continue
@@ -1439,21 +1485,67 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	)
 	var arb_val: String = "—"
 	var arb_note: String = _t("ui.economy.dossier.no_spread")
+	var arb_col: Color = AMBER_PAPER
 	var min_reg: String = str(min_m.get("region_name", ""))
 	var max_reg: String = str(max_m.get("region_name", ""))
-	var arb_spread_pct: int = 0
-	if min_reg != "" and max_reg != "":
+	var has_realized: bool = g.has("realized_net_margin") or g.has("realized_net_margin_pct")
+	if has_realized:
+		var r_margin: float = float(g.get("realized_net_margin_pct", g.get("realized_net_margin", 0.0)))
+		var r_prof: bool = bool(g.get("realized_net_profitable", r_margin > 0.0))
+		var r_exec: bool = bool(g.get("realized_executable", false))
+		var r_profit: int = int(g.get("realized_net_profit", 0))
+		if r_prof and r_margin > 0.0:
+			arb_val = _t_or(
+				"ui.economy.dossier.realized_net_margin_val",
+				"+{pct}% Net",
+				"+{pct}% Ròng",
+				{"pct": "%.1f" % r_margin}
+			)
+			arb_col = RosewoodTheme.semantic_good_paper() if r_exec else AMBER_PAPER
+			if r_profit > 0:
+				arb_note = _t_or(
+					"ui.economy.dossier.realized_net_route_profit",
+					"{profit} net · {status}",
+					"Lãi ròng {profit} · {status}",
+					{
+						"profit": HudReadouts.stones_text(float(r_profit)),
+						"status": (
+							_t_or("ui.economy.dossier.route_executable", "Executable", "Khả thi")
+							if r_exec
+							else _t_or("ui.economy.dossier.route_hypothetical", "Blocked / Hypothetical", "Bị chặn / Giả định")
+						),
+					}
+				)
+			elif min_reg != "" and max_reg != "":
+				arb_note = "%s → %s" % [min_reg, max_reg]
+		else:
+			arb_val = _t_or("ui.economy.dossier.realized_net_zero", "0% Net", "0% Ròng")
+			arb_col = Color("#5A4329")
+			arb_note = _t_or(
+				"ui.economy.dossier.realized_net_none",
+				"No profitable realized net route after spreads & tariffs",
+				"Không còn lãi ròng sau chênh lệch mua/bán & thuế"
+			)
+	elif min_reg != "" and max_reg != "":
 		var lo_m: float = float(min_m.get("price_mult", 1.0))
 		var hi_m: float = float(max_m.get("price_mult", 1.0))
-		arb_spread_pct = maxi(0, int(round(((hi_m / maxf(0.01, lo_m)) - 1.0) * 100.0)))
+		var arb_spread_pct: int = maxi(0, int(round(((hi_m / maxf(0.01, lo_m)) - 1.0) * 100.0)))
 		arb_val = _t("ui.economy.dossier.spread_pct", {"pct": _fmt_int(arb_spread_pct)})
 		arb_note = _t(
 			"ui.economy.dossier.spread_range",
 			{"lo_reg": min_reg, "lo_mult": _fmt_mult(lo_m), "hi_reg": max_reg, "hi_mult": _fmt_mult(hi_m)}
 		)
-	metrics.add_child(
-		_make_metric_well(_t("ui.economy.dossier.arbitrage"), arb_val, arb_note, AMBER_PAPER, "bubble_market", 0, compact)
+	var arb_well: PanelContainer = _make_metric_well(
+		_t_or("ui.economy.dossier.realized_net_arbitrage", "Realized Net Margin", "Biên Lãi Ròng"),
+		arb_val,
+		arb_note,
+		arb_col,
+		"bubble_market",
+		0,
+		compact
 	)
+	arb_well.name = "DossierNetArbitrageWell"
+	metrics.add_child(arb_well)
 
 	# Top Producing Provinces
 	_add_sub_heading(dossier, _t("ui.economy.dossier.top_provinces"), "win_places")
@@ -1744,6 +1836,56 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 		12,
 		14
 	)
+	var m_chronic: Array = Array(m.get("chronic_shortages", []))
+	if not m_chronic.is_empty():
+		var mc_names: PackedStringArray = PackedStringArray()
+		for mcid in m_chronic:
+			mc_names.append(ProvinceWindow.good_name(str(mcid), _loc()))
+		var ch_badge: PanelContainer = _UI.icon_pill(
+			stats_row,
+			"status_warn",
+			_t_or("ui.economy.markets.chronic_shortage_pill", "Chronic shortage ({n})", "Thiếu hụt kéo dài ({n})", {"n": m_chronic.size()}),
+			Color("#F0DED6"),
+			Illustrated.CINNABAR,
+			Illustrated.CINNABAR,
+			12,
+			14,
+			"MarketChronicShortagesBadge_" + mid_s.replace(":", "_")
+		)
+		TooltipLayer.set_tip(
+			ch_badge,
+			{
+				"title": _t_or("ui.market.chronic_shortage_badge", "Chronic shortage", "Thiếu hụt kéo dài"),
+				"summary": ", ".join(mc_names),
+			}
+		)
+	var m_war_sev: Array = Array(m.get("war_severed_links", []))
+	var m_war_n: int = maxi(m_war_sev.size(), int(m.get("war_severed_count", 0)))
+	if m_war_n > 0:
+		var wp_names: PackedStringArray = PackedStringArray()
+		for raw_ws in m_war_sev:
+			if raw_ws is Dictionary:
+				var wsn: String = str((raw_ws as Dictionary).get("other_region_name", (raw_ws as Dictionary).get("other_market_id", "")))
+				if wsn != "":
+					wp_names.append(wsn)
+		var ws_badge: PanelContainer = _UI.icon_pill(
+			stats_row,
+			"status_warn",
+			_t_or("ui.economy.markets.war_severed_pill", "War-severed ({n})", "Bị cắt do chiến tranh ({n})", {"n": m_war_n}),
+			Color("#F0DED6"),
+			Illustrated.CINNABAR,
+			Illustrated.CINNABAR,
+			12,
+			14,
+			"MarketWarSeveredBadge_" + mid_s.replace(":", "_")
+		)
+		TooltipLayer.set_tip(
+			ws_badge,
+			{
+				"title": _t_or("ui.market.war_severed_title", "War-Severed Trade Links", "Tuyến thương mại bị cắt"),
+				"summary": ", ".join(wp_names) if not wp_names.is_empty() else _t_or("ui.economy.markets.war_severed_summary", "Cross-border trade links suspended by active war.", "Các tuyến giao thương xuyên vùng tạm ngừng vì chiến tranh."),
+			}
+		)
 
 	# Top Produced Goods strip (clicking any jumps to that good in Trade Goods tab!)
 	var top_goods: Array = Array(m.get("top_goods", []))
@@ -1791,8 +1933,9 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 				)
 			)
 
-	# Class Price Indices compact pill row
+	# Class Price Indices compact pill row (enriched with Wave 2 class_details tooltips)
 	var cls_prices: Dictionary = Dictionary(m.get("class_prices", {}))
+	var cls_details: Dictionary = Dictionary(m.get("class_details", {}))
 	if not cls_prices.is_empty():
 		_add_sub_heading(col, _t("ui.economy.markets.class_prices"), "lt")
 		var cp_flow := _UI.hflow(col, 5, 4)
@@ -1800,16 +1943,17 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 			if not cls_prices.has(cid):
 				continue
 			var mult: float = float(cls_prices[cid])
-			cp_flow.add_child(_make_class_price_pill(cid, mult))
+			var c_det: Dictionary = Dictionary(cls_details.get(cid, {})) if cls_details.get(cid) is Dictionary else {}
+			cp_flow.add_child(_make_class_price_pill(cid, mult, c_det))
 
-	# Active Trade Links list
+	# Active Trade Links list (Codex P3-03: honor market_initialized so Year 2+ Season 0 never reverts to Turn-0 message)
 	var links: Array = Array(m.get("links", []))
 	_add_sub_heading(col, _t("ui.economy.markets.active_links", {"n": _fmt_int(links.size())}), "prov_access")
 	if links.is_empty():
 		col.add_child(_paper_label(_t("ui.economy.markets.no_links"), 13, Color("#5A4329")))
 	else:
 		var lk_flow := _UI.hflow(col, 6, 4)
-		var is_season0: bool = int(view.get("season", 0)) == 0
+		var market_init: bool = bool(view.get("market_initialized", int(view.get("season", 0)) > 0))
 		for l_v in links:
 			if not (l_v is Dictionary):
 				continue
@@ -1823,11 +1967,15 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 				if dir_s == "export"
 				else (_t("ui.economy.markets.import") if dir_s == "import" else _t("ui.economy.markets.balanced"))
 			)
-			var link_state: String = (
-				_t("ui.economy.link_idle_turn0")
-				if (flow_lt <= 0.0 and is_season0)
-				else _t("ui.economy.markets.link_flow", {"dir": dir_badge, "flow": _fmt_lt(flow_lt)})
-			)
+			var link_state: String = ""
+			if flow_lt <= 0.0:
+				link_state = (
+					_t_or("ui.economy.link_no_trade_season", "No trade this season", "Không có giao thương mùa này")
+					if market_init
+					else _t("ui.economy.link_idle_turn0")
+				)
+			else:
+				link_state = _t("ui.economy.markets.link_flow", {"dir": dir_badge, "flow": _fmt_lt(flow_lt)})
 			var lb := _UI.btn(
 				lk_flow,
 				"%s · %s" % [other_name, link_state],
@@ -1877,10 +2025,14 @@ func _make_good_chip_button(
 	return btn
 
 
-func _make_class_price_pill(cid: String, mult: float) -> PanelContainer:
+func _make_class_price_pill(cid: String, mult: float, detail: Dictionary = {}) -> PanelContainer:
 	var cls_name: String = ProvinceWindow.good_name(cid, _loc())
+	var is_chronic: bool = bool(detail.get("chronic_shortage", false))
+	var war_sev_n: int = int(detail.get("war_severed_links", 0))
+	var border_col: Color = Illustrated.CINNABAR if is_chronic else Color(Illustrated.SEPIA, 0.7)
+	var bg_col: Color = Color("#F0DED6") if is_chronic else PARCHMENT_LIGHT
 	var p := _UI.panel(
-		null, Illustrated.recess(PARCHMENT_LIGHT, Color(Illustrated.SEPIA, 0.7), 1, 4.0, 3), "ClassPrice_" + cid
+		null, Illustrated.recess(bg_col, border_col, 2 if is_chronic else 1, 4.0, 3), "ClassPrice_" + cid
 	)
 	p.focus_mode = Control.FOCUS_ALL
 	var hb := _UI.hbox(p, 4)
@@ -1891,18 +2043,111 @@ func _make_class_price_pill(cid: String, mult: float) -> PanelContainer:
 			_UI.tex_rect(hb, tex, Vector2(20, 20)),
 			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 		)
-	var l := _UI.lbl(hb, _fmt_mult(mult), 12, _price_mult_color(mult))
+	var l_txt: String = ("%s !" % _fmt_mult(mult)) if is_chronic else _fmt_mult(mult)
+	var l := _UI.lbl(hb, l_txt, 12, _price_mult_color(mult))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tip_lines: Array[String] = []
+	if not detail.is_empty():
+		var p_min: float = float(detail.get("p_min", 0.5))
+		var p_max: float = float(detail.get("p_max", 1.8))
+		var p_max_eff: float = float(detail.get("p_max_effective", p_max))
+		var short_ceil_active: bool = bool(detail.get("shortage_ceiling_active", false))
+		if short_ceil_active and p_max_eff > p_max + 1e-6:
+			tip_lines.append(
+				_t_or(
+					"ui.economy.markets.class_tip_band_shortage",
+					"Price band: {lo} – {hi} (Shortage ceiling: {eff})",
+					"Biên độ giá: {lo} – {hi} (Trần thiếu hụt: {eff})",
+					{"lo": _fmt_mult(p_min), "hi": _fmt_mult(p_max), "eff": _fmt_mult(p_max_eff)}
+				)
+			)
+		else:
+			tip_lines.append(
+				_t_or(
+					"ui.economy.markets.class_tip_band",
+					"Price band: {lo} – {hi}",
+					"Biên độ giá: {lo} – {hi}",
+					{"lo": _fmt_mult(p_min), "hi": _fmt_mult(p_max)}
+				)
+			)
+		var cov_v: float = float(detail.get("cover", 0.0))
+		tip_lines.append(
+			_t_or(
+				"ui.economy.markets.class_tip_cover",
+				"Stock cover: {cov} seasons",
+				"Dự trữ kho: {cov} mùa",
+				{"cov": "%.2f" % cov_v}
+			)
+		)
+		var dem_v: float = float(detail.get("demand", 0.0))
+		var sup_v: float = float(detail.get("supply", 0.0))
+		tip_lines.append(
+			_t_or(
+				"ui.economy.markets.class_tip_dem_sup",
+				"Demand: {d} · Supply: {s}",
+				"Cầu: {d} · Cung: {s}",
+				{"d": _fmt_lt(dem_v), "s": _fmt_lt(sup_v)}
+			)
+		)
+		var sh_v: float = float(detail.get("shortage", 0.0))
+		tip_lines.append(
+			_t_or(
+				"ui.economy.markets.class_tip_shortage",
+				"Shortage: {sh}",
+				"Thiếu hụt: {sh}",
+				{"sh": _fmt_lt(sh_v)}
+			)
+		)
+		var nt_v: float = float(detail.get("net_trade", 0.0))
+		var nt_sign: String = "+" if nt_v > 0.0 else ""
+		var nt_dir: String = (
+			_t_or("ui.economy.markets.net_import_tag", "Net Import", "Nhập ròng")
+			if nt_v > 0.05
+			else (
+				_t_or("ui.economy.markets.net_export_tag", "Net Export", "Xuất ròng")
+				if nt_v < -0.05
+				else _t("ui.economy.markets.balanced")
+			)
+		)
+		tip_lines.append(
+			_t_or(
+				"ui.economy.markets.class_tip_net_trade",
+				"Net trade: {sign}{v} ({dir})",
+				"Thương mại ròng: {sign}{v} ({dir})",
+				{"sign": nt_sign, "v": _fmt_lt(nt_v), "dir": nt_dir}
+			)
+		)
+		if is_chronic:
+			var streak_n: int = int(detail.get("shortage_streak", 0))
+			tip_lines.append(
+				_t_or(
+					"ui.economy.markets.class_tip_chronic",
+					"Chronic shortage active ({n} season streak)",
+					"Thiếu hụt kéo dài ({n} mùa liên tiếp)",
+					{"n": maxi(1, streak_n)}
+				)
+			)
+		if war_sev_n > 0:
+			tip_lines.append(
+				_t_or(
+					"ui.economy.markets.class_tip_war_severed",
+					"War-severed trade links: {n}",
+					"Tuyến thương mại bị cắt do chiến tranh: {n}",
+					{"n": war_sev_n}
+				)
+			)
+	var tip_d: Dictionary = {
+		"title": cls_name,
+		"fact": "%s (%s)" % [_fmt_mult(mult), _fmt_pct_int(mult * 100.0)],
+		"summary": _t("ui.economy.markets.class_price_summary", {"cls": cls_name}),
+	}
+	if not tip_lines.is_empty():
+		tip_d["lines"] = tip_lines
 	_UI.ctl(
 		p,
 		{
 			"a11y": _t("ui.economy.markets.class_price_a11y", {"cls": cls_name, "mult": _fmt_mult(mult)}),
-			"tip":
-			{
-				"title": cls_name,
-				"fact": "%s (%s)" % [_fmt_mult(mult), _fmt_pct_int(mult * 100.0)],
-				"summary": _t("ui.economy.markets.class_price_summary", {"cls": cls_name})
-			}
+			"tip": tip_d,
 		}
 	)
 	return p
@@ -2917,9 +3162,14 @@ func _build_continental_auctions_tab(v: Dictionary) -> void:
 		var ast: String = str(a.get("status", "announced"))
 		var until_open: int = int(a.get("seasons_until_open", a.get("seasons_until_fire", 0)))
 		var arrival_s: int = int(a.get("arrival_seasons", -1))
-		var reachable: bool = bool(a.get("travel_reachable", arrival_s >= 0))
+		var reachable: bool = bool(a.get("travel_feasible", a.get("travel_reachable", arrival_s >= 0)))
+		var travel_s_f: float = float(a.get("travel_seasons", -1.0))
 		var can_arrive: bool = bool(a.get("can_arrive_in_time", false))
 		var is_here: bool = bool(a.get("is_here", false))
+		var admission_ok: bool = bool(a.get("admission_ok", true))
+		var admission_blocker: String = str(a.get("admission_blocker", ""))
+		var window_ok: bool = bool(a.get("window_ok", can_arrive or is_here))
+		var seasons_rem: int = int(a.get("seasons_remaining", until_open))
 		var watched: bool = bool(a.get("watched", false))
 		var lot_cnt: int = int(a.get("lot_count", 0))
 		var feat: Array = Array(a.get("featured_lot_names", []))
@@ -2949,31 +3199,33 @@ func _build_continental_auctions_tab(v: Dictionary) -> void:
 			11,
 			13
 		)
-		var eta_s: String = ""
-		var eta_col: Color = Illustrated.INK
-		if is_here:
-			eta_s = _t_or("ui.economy.auctions.eta_here", "At venue (0s)", "Tại điểm đấu giá (0 mùa)")
-			eta_col = RosewoodTheme.semantic_good_paper()
-		elif not reachable or arrival_s < 0:
-			eta_s = _t_or("ui.economy.auctions.eta_unreachable", "Unreachable", "Không thể di chuyển tới")
-			eta_col = Illustrated.CINNABAR
-		elif can_arrive:
-			eta_s = _t_or("ui.economy.auctions.eta_can_arrive", "Arrival: {p0}s (In time)", "Di chuyển: {p0} mùa (Kịp giờ)", {"p0": arrival_s})
-			eta_col = RosewoodTheme.semantic_good_paper()
-		else:
-			eta_s = _t_or("ui.economy.auctions.eta_too_far", "Arrival: {p0}s (Too late)", "Di chuyển: {p0} mùa (Không kịp)", {"p0": arrival_s})
-			eta_col = Illustrated.CINNABAR
-		_UI.icon_pill(
+		# Codex P2-09: 3 independent feasibility indicators (Travel ETA, Admission, Window)
+		_add_three_feasibility_pills(
 			top,
-			"win_places",
-			eta_s,
-			Illustrated.PAPER,
-			eta_col,
-			eta_col,
-			11,
-			13,
-			"AuctionEtaPill_" + aid
+			"AuctionEtaPill_" + aid,
+			"AuctionAdmissionPill_" + aid,
+			"AuctionWindowPill_" + aid,
+			reachable,
+			travel_s_f,
+			arrival_s,
+			is_here,
+			admission_ok,
+			admission_blocker,
+			window_ok,
+			seasons_rem
 		)
+		if bool(a.get("sealed_screen", false)):
+			_UI.icon_pill(
+				top,
+				"elem_am",
+				_t_or("ui.auction.sealed_screen_badge", "Silk Screen · Anonymous", "Màn Lụa · Ẩn Danh"),
+				Color("#2E1D38"),
+				Illustrated.BRASS,
+				Color("#F5E6FF"),
+				11,
+				13,
+				"AuctionSealedPill_" + aid
+			)
 		if not feat.is_empty():
 			var feat_strs: PackedStringArray = PackedStringArray()
 			for fn in feat:
@@ -3022,6 +3274,32 @@ func _build_continental_auctions_tab(v: Dictionary) -> void:
 			)
 			att_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		elif not is_here and reachable and pid != "":
+			var tr_warn_lines: Array[String] = []
+			if not admission_ok:
+				tr_warn_lines.append(
+					_t_or(
+						"ui.economy.feasibility.travel_warn_admission",
+						"Warning — Admission blocked: {blocker}",
+						"Cảnh báo — Không được phép vào: {blocker}",
+						{"blocker": _admission_blocker_label(admission_blocker)}
+					)
+				)
+			if not window_ok:
+				tr_warn_lines.append(
+					_t_or(
+						"ui.economy.feasibility.travel_warn_window",
+						"Warning — Event window expires before arrival ({n}s left).",
+						"Cảnh báo — Thời hạn sự kiện kết thúc trước khi bạn tới (còn {n} mùa).",
+						{"n": seasons_rem}
+					)
+				)
+			var tr_tip: Variant = null
+			if not tr_warn_lines.is_empty():
+				tr_tip = {
+					"title": _t_or("ui.economy.auctions.travel_btn", "Travel to Venue", "Đến nơi đấu giá"),
+					"summary": _t_or("ui.economy.feasibility.travel_anyway_tip", "You may still travel to visit this settlement, though entry or timing is restricted.", "Bạn vẫn có thể di chuyển tới địa điểm này dù không đủ điều kiện vào hoặc trễ thời hạn."),
+					"lines": tr_warn_lines,
+				}
 			var tr_b := _UI.btn(
 				act_row,
 				_t_or("ui.economy.auctions.travel_btn", "Travel to Venue", "Đến nơi đấu giá"),
@@ -3029,7 +3307,7 @@ func _build_continental_auctions_tab(v: Dictionary) -> void:
 				"TravelAuction_" + aid,
 				&"",
 				Vector2(0, 28),
-				null,
+				tr_tip,
 				locked,
 				12
 			)
@@ -3038,7 +3316,23 @@ func _build_continental_auctions_tab(v: Dictionary) -> void:
 
 func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 	var ground: VBoxContainer = Illustrated.ground(body, 6)
-	var cycles: Array = Array(v.get("evergreen_cycles", []))
+	var cycles: Array = Array(v.get("evergreen_cycles", [])).duplicate()
+	var trn_dto: Dictionary = Dictionary(
+		v.get("evergreen_tournament", Dictionary(v.get("continental_auctions", {})).get("evergreen_tournament", {}))
+	)
+	if bool(trn_dto.get("has_tournament", false)):
+		var has_trn_in_cycles: bool = false
+		for raw_c in cycles:
+			if raw_c is Dictionary and str((raw_c as Dictionary).get("kind", (raw_c as Dictionary).get("cycle_id", ""))) in ["sect_tournament", "tournament"]:
+				has_trn_in_cycles = true
+				break
+		if not has_trn_in_cycles:
+			var synth: Dictionary = trn_dto.duplicate(true)
+			synth["kind"] = "sect_tournament"
+			synth["status"] = str(Dictionary(trn_dto.get("tournament", {})).get("status", "announced"))
+			synth["seasons_left"] = int(trn_dto.get("seasons_remaining", 0))
+			synth["player_challenged"] = bool(Dictionary(trn_dto.get("tournament", {})).get("player_challenged", false))
+			cycles.insert(0, synth)
 	var wonders_d: Dictionary = Dictionary(v.get("great_wonders", {}))
 	var wonders: Array = Array(wonders_d.get("wonders", []))
 
@@ -3077,8 +3371,48 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 			var c_top := _UI.hflow(c_card, 6, 3)
 			_UI.icon_pill(c_top, "badge_combat_jian" if is_tournament else "win_news", c_badge, Color("#24150E"), Illustrated.BRASS, Color("#F5E2AC"), 11, 13)
 			_UI.lbl(c_top, c_title, 14, Illustrated.INK, false, &"HeadingLabel")
-			var sl: int = int(cy.get("seasons_left", -1))
-			if sl >= 0:
+			var sl: int = int(cy.get("seasons_left", cy.get("seasons_remaining", -1)))
+			var tr_s: float = float(cy.get("travel_seasons", -1.0))
+			var t_feas: bool = bool(cy.get("travel_feasible", tr_s >= 0.0))
+			var t_here: bool = bool(cy.get("is_here", is_zero_approx(tr_s) and tr_s >= 0.0))
+			var t_arr: int = int(cy.get("arrival_seasons", 0 if t_here else (int(ceil(tr_s)) if tr_s >= 0.0 else -1)))
+			var t_adm_ok: bool = bool(cy.get("admission_ok", true))
+			var t_adm_blk: String = str(cy.get("admission_blocker", ""))
+			var t_win_ok: bool = bool(cy.get("window_ok", sl != 0 and t_feas))
+			var t_seas_rem: int = int(cy.get("seasons_remaining", maxi(0, sl)))
+			if is_tournament and bool(trn_dto.get("has_tournament", false)):
+				if not cy.has("travel_feasible"):
+					t_feas = bool(trn_dto.get("travel_feasible", t_feas))
+				if not cy.has("travel_seasons") or tr_s < 0.0:
+					tr_s = float(trn_dto.get("travel_seasons", tr_s))
+				if not cy.has("is_here"):
+					t_here = bool(trn_dto.get("is_here", t_here))
+				if not cy.has("arrival_seasons"):
+					t_arr = int(trn_dto.get("arrival_seasons", t_arr))
+				if not cy.has("admission_ok"):
+					t_adm_ok = bool(trn_dto.get("admission_ok", t_adm_ok))
+				if not cy.has("admission_blocker"):
+					t_adm_blk = str(trn_dto.get("admission_blocker", t_adm_blk))
+				if not cy.has("window_ok"):
+					t_win_ok = bool(trn_dto.get("window_ok", t_win_ok))
+				if not cy.has("seasons_remaining"):
+					t_seas_rem = int(trn_dto.get("seasons_remaining", t_seas_rem))
+			if is_tournament:
+				_add_three_feasibility_pills(
+					c_top,
+					"TournamentTravelPill_%d" % ci,
+					"TournamentAdmissionPill_%d" % ci,
+					"TournamentWindowPill_%d" % ci,
+					t_feas,
+					tr_s,
+					t_arr,
+					t_here,
+					t_adm_ok,
+					t_adm_blk,
+					t_win_ok,
+					t_seas_rem
+				)
+			elif sl >= 0:
 				_UI.icon_pill(
 					c_top,
 					"lifespan",
@@ -3090,28 +3424,38 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 					13
 				)
 			var meta_bits: PackedStringArray = PackedStringArray()
-			var pname: String = str(cy.get("place_name", ""))
+			var pname: String = str(cy.get("place_name", trn_dto.get("place_name", "")))
 			var rname: String = str(cy.get("region_name", ""))
 			if pname != "":
 				meta_bits.append(pname)
 			if rname != "":
 				meta_bits.append(rname)
-			var tr_s: float = float(cy.get("travel_seasons", -1.0))
-			if tr_s >= 0.0:
+			if not is_tournament and tr_s >= 0.0:
 				meta_bits.append(_t_or("ui.economy.cycles.travel_eta", "Travel: {p0}s", "Đi: {p0} mùa", {"p0": "%.1f" % tr_s}))
-			var inc_name: String = str(cy.get("incumbent_name", cy.get("incumbent_label", "")))
+			var inc_name: String = str(cy.get("incumbent_name", cy.get("incumbent_label", trn_dto.get("incumbent_name", ""))))
 			if is_tournament and inc_name != "":
 				meta_bits.append(_t_or("ui.economy.cycles.incumbent", "Champion: {p0}", "Đương kim quán quân: {p0}", {"p0": inc_name}))
 			if not meta_bits.is_empty():
 				_UI.wlbl(c_card, " · ".join(meta_bits), 12, Color(Illustrated.INK, 0.85), &"", "", true)
 			if is_tournament and c_st != "settled" and not bool(cy.get("player_challenged", false)):
 				var t_act := _UI.hflow(c_card, 6, 3)
-				var unreachable_venue: bool = tr_s < 0.0
-				var needs_travel: bool = tr_s > 0.0
-				var blocked_travel: bool = not is_zero_approx(tr_s)
+				var unreachable_venue: bool = not t_feas or tr_s < 0.0
+				var needs_travel: bool = not t_here and tr_s > 0.0
+				var blocked_enter: bool = (not t_here) or (not t_adm_ok) or (not t_win_ok)
 				var venue_name: String = pname if pname != "" else _t_or("ui.economy.cycles.venue_fallback", "the venue", "hội trường")
 				var enter_tip: Dictionary = {}
-				if unreachable_venue:
+				if not t_adm_ok:
+					enter_tip = {
+						"title": _t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
+						"fact": _admission_blocker_label(t_adm_blk),
+						"summary": _t_or(
+							"ui.economy.cycles.enter_tournament_admission_blocked_tip",
+							"Admission blocked ({blocker}) at {p0}.",
+							"Không đủ điều kiện tham dự ({blocker}) tại {p0}.",
+							{"blocker": _admission_blocker_label(t_adm_blk), "p0": venue_name}
+						),
+					}
+				elif unreachable_venue:
 					enter_tip = {
 						"title": _t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
 						"fact": _t("ui.economy.auctions.eta_unreachable"),
@@ -3119,6 +3463,17 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 							"ui.economy.cycles.enter_tournament_unreachable_tip",
 							"Cannot reach {p0} from your current location to enter this tournament.",
 							"Không thể di chuyển tới {p0} từ vị trí hiện tại để tham dự đại hội này.",
+							{"p0": venue_name}
+						),
+					}
+				elif not t_win_ok:
+					enter_tip = {
+						"title": _t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
+						"fact": _t_or("ui.economy.feasibility.window_expired", "Window closed ({n}s left)", "Quá hạn ({n} mùa)", {"n": t_seas_rem}),
+						"summary": _t_or(
+							"ui.economy.cycles.enter_tournament_window_tip",
+							"Challenge deadline expires before you can enter at {p0}.",
+							"Thời hạn khiêu chiến đã hoặc sẽ hết trước khi tham dự tại {p0}.",
 							{"p0": venue_name}
 						),
 					}
@@ -3148,15 +3503,41 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 					_t_or("ui.economy.cycles.enter_tournament_btn", "Enter Tournament (1v1 Nonlethal)", "Tham dự Đại Hội Tông Môn"),
 					func(): action_requested.emit("enter_evergreen_tournament", []),
 					"EnterEvergreenTournamentBtn",
-					&"CommitButton" if not blocked_travel else &"",
+					&"CommitButton" if not blocked_enter else &"",
 					Vector2(0, 30),
 					enter_tip,
-					locked or blocked_travel,
+					locked or blocked_enter,
 					12
 				)
 				enter_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				var c_pid: String = str(cy.get("place_id", ""))
-				if c_pid != "" and tr_s > 0.0:
+				var c_pid: String = str(cy.get("place_id", trn_dto.get("place_id", "")))
+				if c_pid != "" and t_feas and not t_here:
+					var t_warn: Array[String] = []
+					if not t_adm_ok:
+						t_warn.append(
+							_t_or(
+								"ui.economy.feasibility.travel_warn_admission",
+								"Warning — Admission blocked: {blocker}",
+								"Cảnh báo — Không được phép vào: {blocker}",
+								{"blocker": _admission_blocker_label(t_adm_blk)}
+							)
+						)
+					if not t_win_ok:
+						t_warn.append(
+							_t_or(
+								"ui.economy.feasibility.travel_warn_window",
+								"Warning — Event window expires before arrival ({n}s left).",
+								"Cảnh báo — Thời hạn sự kiện kết thúc trước khi bạn tới (còn {n} mùa).",
+								{"n": t_seas_rem}
+							)
+						)
+					var t_tr_tip: Variant = null
+					if not t_warn.is_empty():
+						t_tr_tip = {
+							"title": _t_or("ui.economy.cycles.travel_venue", "Travel to Venue", "Đến hội trường"),
+							"summary": _t_or("ui.economy.feasibility.travel_anyway_tip", "You may still travel to visit this settlement, though entry or timing is restricted.", "Bạn vẫn có thể di chuyển tới địa điểm này dù không đủ điều kiện vào hoặc trễ thời hạn."),
+							"lines": t_warn,
+						}
 					var tr_b := _UI.btn(
 						t_act,
 						_t_or("ui.economy.cycles.travel_venue", "Travel to Venue", "Đến hội trường"),
@@ -3164,7 +3545,7 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 						"TravelCycleVenue_%d" % ci,
 						&"",
 						Vector2(0, 30),
-						null,
+						t_tr_tip,
 						locked,
 						12
 					)
@@ -3209,13 +3590,25 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 		var ref_i: int = int(w.get("refinement", 0))
 		var prog: float = float(w.get("progress_pct", 0.0))
 		var is_pat: bool = bool(w.get("is_patron", false))
+		var is_pinned: bool = bool(w.get("is_pinned_priority", false))
 		var perk_on: bool = bool(w.get("perk_active", false))
 		var perk_nm: String = str(w.get("perk_name", ""))
 		var tr_w: float = float(w.get("travel_seasons", -1.0))
+		var w_phase: String = str(w.get("work_phase", "idle"))
+		var f_eta: int = int(w.get("funding_eta_seasons", -1))
+		var proj_yr: int = int(w.get("projected_annual_investment", 0))
+		var rem_lt: int = int(w.get("rem_lt", 0))
+		var seas_left: int = int(w.get("seasons_left", 0))
 
 		var wcard := _UI.panel_vbox(
 			w_box,
-			Illustrated.box(ROW_PAPER_SEL if is_pat else ROW_PAPER, Illustrated.BRASS if (is_pat or perk_on) else Illustrated.BRASS_DIM, 1, 6.0, 2),
+			Illustrated.box(
+				ROW_PAPER_SEL if (is_pinned or is_pat) else ROW_PAPER,
+				Color("#D9A84E") if is_pinned else (Illustrated.BRASS if (is_pat or perk_on) else Illustrated.BRASS_DIM),
+				2 if is_pinned else 1,
+				6.0,
+				2
+			),
 			3,
 			"WonderRow_" + wpid
 		)
@@ -3223,6 +3616,25 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 		_UI.lbl(wtop, wname, 14, Illustrated.INK, false, &"HeadingLabel")
 		var stg_s: String = "%d/%d%s" % [stg, max_stg, (" +%d" % ref_i) if ref_i > 0 else ""]
 		_UI.icon_pill(wtop, "prov_dev", stg_s, Illustrated.PAPER, Illustrated.BRASS, Illustrated.INK, 11, 13)
+		if is_pinned:
+			var pin_pill: PanelContainer = _UI.icon_pill(
+				wtop,
+				"badge_star_dao",
+				_t_or("ui.economy.wonders.pinned_priority", "Pinned Priority", "Ưu Tiên Hàng Đầu"),
+				Color("#2C1909"),
+				Color("#E8C166"),
+				Color("#FFE9A6"),
+				11,
+				13,
+				"WonderPinnedBadge_" + wpid
+			)
+			TooltipLayer.set_tip(
+				pin_pill,
+				{
+					"title": _t_or("ui.economy.wonders.pinned_priority", "Pinned Priority", "Ưu Tiên Hàng Đầu"),
+					"summary": _t_or("ui.economy.wonders.pinned_priority_tip", "This Wonder is pinned as its holding sect's sovereign construction priority.", "Kỳ quan này được tông môn chủ quản ghim làm công trình ưu tiên hàng đầu."),
+				}
+			)
 		if is_pat:
 			_UI.icon_pill(
 				wtop,
@@ -3246,6 +3658,51 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 				11,
 				13
 			)
+		if w_phase != "idle":
+			var eta_txt: String = ""
+			var eta_col_w: Color = AMBER_PAPER
+			if w_phase == "building":
+				eta_txt = _t_or("ui.economy.wonders.building_eta", "Building · {n}s left", "Đang xây · còn {n} mùa", {"n": maxi(0, seas_left)})
+				eta_col_w = RosewoodTheme.semantic_good_paper()
+			elif f_eta > 0:
+				eta_txt = _t_or("ui.economy.wonders.funding_eta", "Funding ETA: ~{n}s", "Dự kiến đủ vốn: ~{n} mùa", {"n": f_eta})
+				eta_col_w = AMBER_PAPER
+			elif f_eta == 0:
+				eta_txt = _t_or("ui.economy.wonders.funding_complete", "Funded · Ready to build", "Đã đủ vốn · Sắp khởi công")
+				eta_col_w = RosewoodTheme.semantic_good_paper()
+			else:
+				eta_txt = _t_or("ui.economy.wonders.funding_stalled", "Funding stalled", "Thiếu nguồn vốn")
+				eta_col_w = Illustrated.CINNABAR
+			var eta_p: PanelContainer = _UI.icon_pill(
+				wtop, "lt", eta_txt, Illustrated.PAPER, eta_col_w, eta_col_w, 11, 13, "WonderFundingEta_" + wpid
+			)
+			var eta_lines: Array[String] = []
+			if rem_lt > 0:
+				eta_lines.append(
+					_t_or(
+						"ui.economy.wonders.rem_lt_line",
+						"Remaining funding: {v}",
+						"Vốn còn thiếu: {v}",
+						{"v": HudReadouts.stones_text(float(rem_lt))}
+					)
+				)
+			if proj_yr > 0:
+				eta_lines.append(
+					_t_or(
+						"ui.economy.wonders.proj_annual_line",
+						"Projected sect allocation: {v}/yr",
+						"Dự kiến tông môn rót vốn: {v}/năm",
+						{"v": HudReadouts.stones_text(float(proj_yr))}
+					)
+				)
+			TooltipLayer.set_tip(
+				eta_p,
+				{
+					"title": eta_txt,
+					"summary": _t_or("ui.economy.wonders.funding_eta_tip", "Forecast based on current construction pool and holding sect's projected seasonal allocation.", "Dự báo dựa trên quỹ xây dựng hiện có và mức rót vốn dự kiến mỗi mùa của tông môn chủ quản."),
+					"lines": eta_lines,
+				}
+			)
 		var wmeta: PackedStringArray = PackedStringArray()
 		if wplace != "":
 			wmeta.append(wplace)
@@ -3257,30 +3714,185 @@ func _build_wonders_and_cycles_tab(v: Dictionary) -> void:
 			wmeta.append(_t_or("ui.economy.cycles.travel_eta", "Travel: {p0}s", "Đi: {p0} mùa", {"p0": "%.1f" % tr_w}))
 		if not wmeta.is_empty():
 			_UI.wlbl(wcard, " · ".join(wmeta), 12, Color(Illustrated.INK, 0.85), &"", "", true)
-		if str(w.get("work_phase", "idle")) != "idle":
+		if w_phase != "idle":
 			wcard.add_child(Illustrated.gauge(clampf(prog / 100.0, 0.0, 1.0), Illustrated.BRASS, 6.0))
-		if wpid != "" and tr_w > 0.0:
+		if wpid != "":
 			var wact := _UI.hflow(wcard, 6, 3)
-			var wtr_b := _UI.btn(
+			var loc_b := _UI.btn(
 				wact,
-				_t_or("ui.economy.wonders.travel_btn", "Travel", "Di chuyển"),
-				func(): action_requested.emit("travel_place", [wpid]),
-				"TravelWonder_" + wpid,
+				_t_or("ui.economy.wonders.locate_inspect_btn", "Locate on Map / Inspect", "Định vị / Xem chi tiết"),
+				func(): open_requested.emit("place", wpid, ""),
+				"LocateWonder_" + wpid,
 				&"",
 				Vector2(0, 28),
 				{
-					"title": _t_or("ui.economy.wonders.travel_btn", "Travel", "Di chuyển"),
+					"title": _t_or("ui.economy.wonders.locate_inspect_btn", "Locate on Map / Inspect", "Định vị / Xem chi tiết"),
 					"summary": _t_or(
-						"ui.economy.wonders.travel_tip",
-						"Travel to {p0} to inspect or patronize this Great Wonder.",
-						"Di chuyển tới {p0} để tham quan hoặc bảo trợ kỳ quan này.",
+						"ui.economy.wonders.locate_inspect_tip",
+						"Center on {p0} and open its Settlement & Great Wonder dossier.",
+						"Định vị tới {p0} và mở bảng chi tiết Kỳ Quan Đại Lục.",
 						{"p0": wplace}
 					),
 				},
-				locked,
+				false,
 				12
 			)
-			_UI.style_wood_btn(wtr_b, false)
+			var loc_ic: Texture2D = UiSymbols.tex("win_places")
+			if loc_ic != null:
+				loc_b.icon = loc_ic
+				loc_b.add_theme_constant_override(&"icon_max_width", 14)
+			_UI.style_wood_btn(loc_b, false)
+			if tr_w > 0.0:
+				var wtr_b := _UI.btn(
+					wact,
+					_t_or("ui.economy.wonders.travel_btn", "Travel", "Di chuyển"),
+					func(): action_requested.emit("travel_place", [wpid]),
+					"TravelWonder_" + wpid,
+					&"",
+					Vector2(0, 28),
+					{
+						"title": _t_or("ui.economy.wonders.travel_btn", "Travel", "Di chuyển"),
+						"summary": _t_or(
+							"ui.economy.wonders.travel_tip",
+							"Travel to {p0} to inspect or patronize this Great Wonder.",
+							"Di chuyển tới {p0} để tham quan hoặc bảo trợ kỳ quan này.",
+							{"p0": wplace}
+						),
+					},
+					locked,
+					12
+				)
+				_UI.style_wood_btn(wtr_b, false)
+
+
+func _admission_blocker_label(blocker: String) -> String:
+	match blocker:
+		"market_embargoed":
+			return _t_or("ui.economy.feasibility.blocker_embargoed", "Embargoed", "Bị cấm vận")
+		"market_closed":
+			return _t_or("ui.economy.feasibility.blocker_closed", "Market Closed", "Chợ đóng cửa")
+		"expelled":
+			return _t_or("ui.economy.feasibility.blocker_expelled", "Expelled from Host Sect", "Bị trục xuất khỏi tông chủ")
+		"host_sect_fallen":
+			return _t_or("ui.economy.feasibility.blocker_fallen", "Host Sect Fallen", "Tông môn chủ quản đã diệt vong")
+		"hostile_sect", "hostile":
+			return _t_or("ui.economy.feasibility.blocker_hostile", "Hostile Sect", "Tông môn thù địch")
+		"standing_too_low":
+			return _t_or("ui.economy.feasibility.blocker_standing", "Standing Too Low", "Danh vọng không đủ")
+		"player_unavailable":
+			return _t_or("ui.economy.feasibility.blocker_unavailable", "Unavailable", "Không khả dụng")
+		"no_incumbent":
+			return _t_or("ui.economy.feasibility.blocker_no_incumbent", "No Champion", "Chưa có quán quân")
+		"":
+			return _t_or("ui.economy.feasibility.blocker_restricted", "Restricted", "Bị hạn chế")
+		_:
+			return blocker.replace("_", " ").capitalize()
+
+
+func _add_three_feasibility_pills(
+	parent: Control,
+	travel_name: String,
+	admission_name: String,
+	window_name: String,
+	travel_feasible: bool,
+	travel_seasons: float,
+	arrival_seasons: int,
+	is_here: bool,
+	admission_ok: bool,
+	admission_blocker: String,
+	window_ok: bool,
+	seasons_remaining: int
+) -> void:
+	# 1. Travel ETA indicator
+	var tr_txt: String = ""
+	var tr_col: Color = RosewoodTheme.semantic_good_paper()
+	if is_here:
+		tr_txt = _t_or("ui.economy.auctions.eta_here", "At venue (0s)", "Tại điểm tổ chức (0 mùa)")
+	elif not travel_feasible or (travel_seasons < 0.0 and arrival_seasons < 0):
+		tr_txt = _t_or("ui.economy.auctions.eta_unreachable", "Unreachable", "Không thể di chuyển tới")
+		tr_col = Illustrated.CINNABAR
+	elif travel_seasons >= 0.0:
+		tr_txt = _t_or("ui.economy.feasibility.travel_eta_s", "Travel: {s}s", "Di chuyển: {s} mùa", {"s": "%.1f" % travel_seasons})
+	else:
+		tr_txt = _t_or("ui.economy.feasibility.travel_eta_int", "Travel: {s}s", "Di chuyển: {s} mùa", {"s": arrival_seasons})
+	var tr_pill: PanelContainer = _UI.icon_pill(
+		parent, "win_places", tr_txt, Illustrated.PAPER, tr_col, tr_col, 11, 13, travel_name
+	)
+	TooltipLayer.set_tip(
+		tr_pill,
+		{
+			"title": _t_or("ui.economy.feasibility.travel_title", "Travel ETA", "Thời gian di chuyển"),
+			"fact": tr_txt,
+			"summary": _t_or("ui.economy.feasibility.travel_tip", "Pure pathfinding reachability from your current location, independent of admission or deadline.", "Độ khả thi di chuyển từ vị trí hiện tại, độc lập với điều kiện vào cửa và thời hạn."),
+		}
+	)
+
+	# 2. Admission indicator
+	var adm_txt: String = (
+		_t_or("ui.economy.feasibility.admitted", "Admitted", "Được phép vào")
+		if admission_ok
+		else _t_or(
+			"ui.economy.feasibility.blocked",
+			"Blocked: {reason}",
+			"Chặn vào: {reason}",
+			{"reason": _admission_blocker_label(admission_blocker)}
+		)
+	)
+	var adm_col: Color = RosewoodTheme.semantic_good_paper() if admission_ok else Illustrated.CINNABAR
+	var adm_pill: PanelContainer = _UI.icon_pill(
+		parent,
+		"sym_check_ok" if admission_ok else "badge_lock_brass",
+		adm_txt,
+		Illustrated.PAPER if admission_ok else Color("#F0DED6"),
+		adm_col,
+		adm_col,
+		11,
+		13,
+		admission_name
+	)
+	TooltipLayer.set_tip(
+		adm_pill,
+		{
+			"title": _t_or("ui.economy.feasibility.admission_title", "Venue Admission", "Điều kiện vào cửa"),
+			"fact": adm_txt,
+			"summary": (
+				_t_or("ui.economy.feasibility.admission_ok_tip", "No embargo, expulsion, or standing barrier blocks your entry.", "Không có lệnh cấm vận, trục xuất hay rào cản danh vọng.")
+				if admission_ok
+				else _t_or("ui.economy.feasibility.admission_blocked_tip", "Entry is currently restricted ({reason}). You may still travel to the settlement if desired.", "Hiện bị hạn chế vào cửa ({reason}). Bạn vẫn có thể di chuyển tới địa điểm nếu muốn.", {"reason": _admission_blocker_label(admission_blocker)})
+			),
+		}
+	)
+
+	# 3. Window indicator
+	var win_txt: String = (
+		_t_or("ui.economy.feasibility.window_ok", "Window OK ({n}s left)", "Kịp hạn (còn {n} mùa)", {"n": seasons_remaining})
+		if window_ok
+		else _t_or("ui.economy.feasibility.window_late", "Expires before arrival ({n}s left)", "Trễ hạn (còn {n} mùa)", {"n": seasons_remaining})
+	)
+	var win_col: Color = RosewoodTheme.semantic_good_paper() if window_ok else Illustrated.CINNABAR
+	var win_pill: PanelContainer = _UI.icon_pill(
+		parent,
+		"lifespan",
+		win_txt,
+		Illustrated.PAPER if window_ok else Color("#F0DED6"),
+		win_col,
+		win_col,
+		11,
+		13,
+		window_name
+	)
+	TooltipLayer.set_tip(
+		win_pill,
+		{
+			"title": _t_or("ui.economy.feasibility.window_title", "Event Window", "Thời hạn sự kiện"),
+			"fact": win_txt,
+			"summary": (
+				_t_or("ui.economy.feasibility.window_ok_tip", "You can arrive before the event deadline closes.", "Bạn có thể tới trước khi hết thời hạn sự kiện.")
+				if window_ok
+				else _t_or("ui.economy.feasibility.window_late_tip", "The event window will close before your estimated arrival.", "Sự kiện sẽ đóng trước khi bạn kịp di chuyển tới nơi.")
+			),
+		}
+	)
 
 
 func _cycle_kind_label(ck: String) -> String:

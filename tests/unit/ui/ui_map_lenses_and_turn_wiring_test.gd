@@ -660,10 +660,13 @@ func test_f_round2_war_room_concurrency_preflight_cancel_lay_scope_and_async_pre
 	ms._pending_prep_choice_index = 0
 	ms._fight.open_fight_prep(GameQuery.fight_prep_context(s, 0, "foreseen", {}, target_npc_id))
 	# Simulate completing a prep window action (set_phu_bao_safety_latch) while FightPrepOverlay is open:
-	# MUST start event_preview job and return immediately WITHOUT falling through to _show_event()!
+	# MUST arm the 250ms debounced event_preview recompute and return immediately WITHOUT falling through to _show_event()!
 	ms._win_action = "set_phu_bao_safety_latch"
 	ms._on_window_action_done({"ok": true, "lines": ["Armed."]})
 	assert_false(ms._centre.visible, "Codex R03: _on_window_action_done returns early and does NOT show Event Card over FightPrepOverlay")
+	if str(ms._job_kind) == "" and ms._prep_odds_debounce_timer != null and not ms._prep_odds_debounce_timer.is_stopped():
+		ms._prep_odds_debounce_timer.stop()
+		ms.call("_on_prep_odds_debounce_timeout")
 	assert_eq(str(ms._job_kind), "event_preview", "Codex R03: async event_preview started cleanly")
 	while ms._job.is_running() or ms._job_kind != "":
 		await get_tree().process_frame

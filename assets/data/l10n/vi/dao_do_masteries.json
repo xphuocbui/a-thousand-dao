@@ -21,7 +21,7 @@
     },
     "fire_haste_ignition": {
       "name": "Hỏa Thế Tật Phát",
-      "desc": "+14% tốc độ xuất chiêu hệ Hỏa; +25% thời gian duy trì tầng bất lợi hệ Hỏa."
+      "desc": "Chuyển hóa 25% sát thương Vật lý sang Hỏa (kích hoạt thuộc tính Hỏa cho chiêu vật lý); +12% tốc độ xuất chiêu hệ Hỏa; +20% thời gian tầng bất lợi Hỏa."
     },
     "group:fire_offense": {
       "name": "Hỏa Đạo Tinh Thông"
@@ -44,7 +44,7 @@
     },
     "water_tide_flow": {
       "name": "Thủy Triều Lưu Chuyển",
-      "desc": "+30% hiệu lực tầng lợi ích hệ Thủy; giảm 10% tiêu hao linh lực chiêu thức hệ Thủy."
+      "desc": "Chuyển hóa 25% sát thương Vật lý sang Hàn Băng (kích hoạt thuộc tính Thủy/Băng cho chiêu vật lý); +24% hiệu lực tầng lợi ích Thủy; -10% linh lực chiêu hệ Thủy."
     },
     "group:water_ice": {
       "name": "Thủy Băng Tinh Thông"
@@ -63,7 +63,7 @@
     },
     "wood_gale_stride": {
       "name": "Thanh Phong Tật Bộ",
-      "desc": "+14% tốc độ xuất chiêu hệ Phong; +28% hiệu lực tầng lợi ích hệ Phong."
+      "desc": "Chuyển hóa 25% sát thương Vật lý sang Kình/Phong (kích hoạt thuộc tính Phong cho chiêu vật lý); +14% tốc độ xuất chiêu hệ Phong; +24% hiệu lực tầng lợi ích Phong."
     },
     "wood_living_bough": {
       "name": "Sinh Cơ Bất Tức",
@@ -86,7 +86,7 @@
     },
     "earth_crushing_weight": {
       "name": "Trọng Nhạc Đè Trận",
-      "desc": "+16% công kích chiêu thức hệ Thổ; +15% tiêu hao linh lực hộ thuẫn của địch khi trúng đòn."
+      "desc": "Chuyển hóa 25% sát thương Vật lý sang Kình lực trọng áp; +14% công kích chiêu hệ Thổ; +22% hao tổn hộ trận đối thủ khi trúng đòn."
     },
     "earth_slow_grasp": {
       "name": "Trầm Thổ Trói Chân",
@@ -113,7 +113,7 @@
     },
     "metal_forge_craft": {
       "name": "Bách Luyện Bảo Khí",
-      "desc": "+5% tỉ lệ luyện bảo thành công; +8 tỉ lệ nâng phẩm luyện bảo."
+      "desc": "+12% công kích pháp bảo Kiếm; +6% tỉ lệ luyện bảo thành công; +10 điểm nâng phẩm cấp khi luyện bảo."
     },
     "group:metal_blade": {
       "name": "Kim Khí Tinh Thông"
@@ -136,7 +136,7 @@
     },
     "variant_dark_chaos": {
       "name": "Ám Hồn Hỗn Độn",
-      "desc": "+32% hiệu lực tầng bất lợi hệ Ám; +60 điểm xuyên kháng sát thương Hỗn Độn."
+      "desc": "Chuyển hóa 25% sát thương Vật lý sang Lôi và 25% sang Hỗn Độn; +60 xuyên kháng Hỗn Độn."
     },
     "group:variant_chaos": {
       "name": "Dị Nguyên Tinh Thông"
@@ -155,7 +155,7 @@
     },
     "crit_spirit_return": {
       "name": "Chí Mạng Hồi Linh",
-      "desc": "+1.25% hồi phục linh lực mỗi khi đánh chí mạng."
+      "desc": "Hồi 6% linh lực khi bạo kích; +6% tỉ lệ bạo kích Kiếm thuật; +25% sát thương bạo kích pháp thuật."
     },
     "crit_weakpoint_pierce": {
       "name": "Phá Giáp Xuyên Khích",
@@ -182,7 +182,7 @@
     },
     "tempo_basic_flow": {
       "name": "Cơ Bản Lưu Chuyển",
-      "desc": "+26% tốc độ đánh thường; +0.30% hồi phục linh lực khi trúng đòn."
+      "desc": "+1 ô pháp thuật tự do; +15% tốc độ đánh thường; hồi +2% linh lực khi đánh trúng."
     },
     "group:art_tempo": {
       "name": "Thi Pháp Tinh Thông"
@@ -205,7 +205,7 @@
     },
     "pen_ward_crusher": {
       "name": "Khắc Phá Hộ Thuẫn",
-      "desc": "+22% tiêu hao linh lực hộ thuẫn của địch khi trúng đòn; +5% xuyên phá."
+      "desc": "+25% hao tổn hộ trận đối thủ; +12% xuyên giáp; +50 xuyên kháng Vật lý."
     },
     "group:penetration": {
       "name": "Phá Phòng Tinh Thông"
@@ -228,7 +228,7 @@
     },
     "ailment_curse_tempo": {
       "name": "Tốc Chú Tiết Linh",
-      "desc": "Giảm 12% tiêu hao linh lực chú thuật; +14% tốc độ xuất chiêu chú thuật."
+      "desc": "+1 tầng bất lợi Nguyền Rủa mỗi lần thi triển; -15% linh lực chiêu Chú Thuật; +15% tốc độ xuất chiêu Chú Thuật."
     },
     "group:ailment_curse": {
       "name": "Trạng Thái Chú Pháp Tinh Thông"
@@ -251,7 +251,7 @@
     },
     "vitality_blood_leech": {
       "name": "Hấp Huyết Dưỡng Nguyên",
-      "desc": "+3.0% hút khí huyết; +10% hiệu quả hồi phục."
+      "desc": "Chuyển 15% tiêu hao pháp thuật sang Khí Huyết thay cho Linh Lực; +6% hút khí huyết; +18% hiệu lực trị liệu."
     },
     "group:vitality_regen": {
       "name": "Khí Huyết Sinh Cơ Tinh Thông"
@@ -274,7 +274,7 @@
     },
     "linhluc_siphon": {
       "name": "Hấp Linh Bổ Nguyên",
-      "desc": "+4.5% hút linh lực; +0.20% hồi phục linh lực khi trúng đòn."
+      "desc": "+6% hút linh lực; +2.5% hồi linh lực khi đánh trúng; +12% hiệu suất bảo lưu linh lực."
     },
     "group:linh_luc_flow": {
       "name": "Linh Lực Lưu Chuyển Tinh Thông"
@@ -289,7 +289,7 @@
     },
     "guard_ward_mastery": {
       "name": "Hộ Thuẫn Tinh Luyện",
-      "desc": "+10% hiệu suất hộ thuẫn; +20% thời gian duy trì hộ thuẫn chủ động."
+      "desc": "+15% hiệu suất bảo lưu hộ trận; +14% hiệu suất hộ trận; +25% thời gian hộ trận chủ động; +8% hộ thể chân khí."
     },
     "guard_all_resist": {
       "name": "Ngũ Hành Kháng Ngự",
@@ -312,7 +312,7 @@
     },
     "evasion_shadow_veil": {
       "name": "Ẩn Tức Tàng Hình",
-      "desc": "+6.5 ẩn thân; +6% khả năng thoát thân."
+      "desc": "+8% né tránh; +12 ẩn nấp; +18% tỉ lệ độn đào; +12% tốc độ xuất chiêu hệ Ám."
     },
     "evasion_wind_escape": {
       "name": "Độn Pháp Thoát Thân",
@@ -339,7 +339,7 @@
     },
     "soul_spirit_lance": {
       "name": "Thần Niệm Trảm Hồn",
-      "desc": "+12 bội số sát thương thần hồn."
+      "desc": "+0.20 bội số sát thương Thần Hồn; +60 xuyên kháng Thần Hồn; -12% linh lực chiêu Thần Hồn."
     },
     "soul_clear_mind": {
       "name": "Thanh Minh Trấn Tà",
@@ -366,7 +366,7 @@
     },
     "companion_swarm_command": {
       "name": "Trùng Đàn Đồng Bộ",
-      "desc": "+25% hạn mức khống chế trùng đàn; +18% tốc độ linh thú."
+      "desc": "+1 ô Linh Thú; +20% hạn mức điều khiển Linh Trùng; +15% tốc độ công kích của đồng bạn."
     },
     "group:companion": {
       "name": "Linh Thú Trùng Đàn Tinh Thông"
@@ -389,7 +389,7 @@
     },
     "craft_talisman_arsenal": {
       "name": "Phù Lục Sung Túc",
-      "desc": "+2 lá phù dự trữ chiến đấu; +15% uy lực phù lục; +8 bảo toàn phù lục."
+      "desc": "+2 phù lục mang theo chiến đấu; +18% uy lực phù lục; +15% tỉ lệ giữ lại phù lục sau khi dùng."
     },
     "group:formation_alchemy": {
       "name": "Trận Đan Bách Nghệ Tinh Thông"
@@ -412,7 +412,7 @@
     },
     "cult_spirit_garden": {
       "name": "Linh Điền Phồn Thịnh",
-      "desc": "+2 thửa linh điền; +12% tốc độ sinh trưởng linh thảo."
+      "desc": "+2 mảnh Linh Điền; +25% tốc độ sinh trưởng linh thảo; +1 viên đan mỗi lò luyện đan."
     },
     "group:cult_breakthrough": {
       "name": "Tu Hành Cơ Duyên Tinh Thông"
@@ -423,7 +423,7 @@
     },
     "talent_five_harmony": {
       "name": "Ngũ Tài Điều Hòa",
-      "desc": "+2.0 cho cả năm thiên phú Thần hồn, Căn cốt, Ngộ tính, Đạo tâm và Khí vận."
+      "desc": "+4 Thần Hồn, Căn Cốt, Ngộ Tính, Đạo Tâm và Khí Vận; +10% thưởng tương hợp nguyên tố."
     },
     "talent_body_soul": {
       "name": "Thân Hồn Song Tu",

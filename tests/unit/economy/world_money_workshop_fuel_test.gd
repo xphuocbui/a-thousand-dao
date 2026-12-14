@@ -76,14 +76,14 @@ func _make_w3_fixture(pool_init: float, demands_60_50_40: bool = true) -> Dictio
 		})
 	var crafted: Dictionary = {}
 	if demands_60_50_40:
-		# Exact demands using shipped rates:
-		# - alchemy: 0.05 * (960.0 / 0.80) = 60.0
-		# - artifact: 0.85 * (50.0 / 0.85) = 50.0
-		# - talisman: 0.625 * (51.2 / 0.80) = 40.0
+		# Exact demands (60.0 / 50.0 / 40.0) scaled to live shipped rates in JSON:
+		var alch_r: float = float(gd.file("items_recipes").get("alchemy", {}).get("fuel_frac", 0.05))
+		var art_r: float = float(gd.file("crafting_refining").get("base_fuel_rate", 0.85))
+		var tal_r: float = float(gd.file("crafting_talismans").get("ink_frac", 0.44))
 		crafted = {
-			"pill1": {"kind": "pill", "tier": 1, "p": 1.0, "out": 960.0, "ps_at": 0.80},
-			"artifact2": {"kind": "artifact", "tier": 2, "p": 1.0, "out": 50.0, "ps_at": 0.85},
-			"talisman1": {"kind": "talisman", "tier": 1, "p": 1.0, "out": 51.2, "ps_at": 0.80},
+			"pill1": {"kind": "pill", "tier": 1, "p": 1.0, "out": 60.0 * 0.80 / maxf(alch_r, 1e-6), "ps_at": 0.80},
+			"artifact2": {"kind": "artifact", "tier": 2, "p": 1.0, "out": 50.0 * 0.85 / maxf(art_r, 1e-6), "ps_at": 0.85},
+			"talisman1": {"kind": "talisman", "tier": 1, "p": 1.0, "out": 40.0 * 0.80 / maxf(tal_r, 1e-6), "ps_at": 0.80},
 		}
 	db.put(WorldEconomy.TABLE, {
 		"id": "mk:s1",

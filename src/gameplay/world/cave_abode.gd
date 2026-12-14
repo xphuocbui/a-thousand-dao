@@ -887,6 +887,7 @@ static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_
 				and str(x.get("qi", {}).get("abode", {}).get("state", "")) == "ruin"
 			)
 	)
+	var ruin_cache: Dictionary = _build_npc_ruin_cache(gd, p, grade, q, abs_season)
 	var rec := {
 		"name": "Phế động phủ của %s" % str(p.get("name", "?")),
 		"type": "dong_phu",
@@ -919,7 +920,8 @@ static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_
 		},
 		"owner_id": str(p.get("id", "")),
 		"npc_ruin": true,
-		"ruin_season": abs_season
+		"ruin_season": abs_season,
+		"ruin_cache": ruin_cache,
 	}
 	WorldBuilder._climate(rec, grid)
 	if ruins.size() >= int(cfg(gd).get("ruin_cap", 40)):
@@ -961,6 +963,237 @@ static func npc_pay(gd: GameData, p: Dictionary, u: float, fade: int) -> float:
 		g += 1
 	p["abode_grade"] = g
 	return pay
+
+
+## Deterministic ancient-abode cache seeded when an NPC's cave abode falls into ruin (`_npc_ruin` — P2-1).
+static func _build_npc_ruin_cache(
+	gd: GameData, p: Dictionary, grade: int, q: Dictionary, abs_season: int
+) -> Dictionary:
+	var pid: String = str(p.get("id", "npc"))
+	var pname: String = str(p.get("name", "Cổ Tu"))
+	var realm_idx: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+	var rng := RngUtils.keyed_rng("npc_ruin_cache:%s:%d:%d" % [pid, grade, abs_season])
+	var dom_el: String = "moc"
+	var best_sh: float = -1.0
+	var shares: Dictionary = Dictionary(q.get("shares", {}))
+	for el_k in shares.keys():
+		var sh_v: float = float(shares[el_k])
+		if sh_v > best_sh:
+			best_sh = sh_v
+			dom_el = str(el_k)
+	var herb_count: int = 2 if (realm_idx >= 2 or grade >= 2) else 1
+	var aged_herbs: Array = []
+	var herbs_all: Array = gd.herbs() if gd != null else []
+	var matching_herbs: Array = []
+	for h in herbs_all:
+		if h is Dictionary:
+			var h_els: Array = ItemFactory.herb_elements(h as Dictionary)
+			if h_els.has(dom_el):
+				matching_herbs.append(str((h as Dictionary).get("id", "")))
+	if matching_herbs.is_empty():
+		for h in herbs_all:
+			if h is Dictionary and str((h as Dictionary).get("id", "")) != "":
+				matching_herbs.append(str((h as Dictionary).get("id", "")))
+	matching_herbs.sort()
+	for i in herb_count:
+		var hid: String = (
+			str(matching_herbs[rng.randi_range(0, matching_herbs.size() - 1)])
+			if not matching_herbs.is_empty()
+			else "linh_thao"
+		)
+		var base_age: float = snappedf(rng.randf_range(20.0 + float(realm_idx) * 10.0, 55.0 + float(realm_idx) * 20.0), 0.5)
+		aged_herbs.append({"herb_id": hid, "base_age": base_age, "element": dom_el})
+	var array_remnant: Dictionary = {}
+	if grade >= 2 or realm_idx >= 1:
+		var arr_id: String = "tu_linh_tran" if (rng.randf() < 0.65) else "canh_gioi_tran"
+		array_remnant = {
+			"array_id": arr_id,
+			"level": mini(2, maxi(1, grade - 1)),
+			"damaged": true,
+			"restore_cost_mult": 0.5,
+		}
+	var relic_note: Dictionary = {}
+	if realm_idx >= 2:
+		relic_note = {
+			"title": "Ngọc Giản Di Lưu của %s" % pname,
+			"author_name": pname,
+			"author_realm": realm_idx,
+			"tu_vi_bonus": float(20 + realm_idx * 35),
+			"has_material_relic": true,
+			"text": "Ghi chép tu hành còn sót lại trong động phủ cũ của %s." % pname,
+		}
+	return {
+		"scavenged": false,
+		"scavenged_by": "",
+		"original_owner_id": pid,
+		"original_owner_name": pname,
+		"original_realm_index": realm_idx,
+		"dominant_element": dom_el,
+		"aged_herbs": aged_herbs,
+		"array_remnant": array_remnant,
+		"relic_note": relic_note,
+	}
+
+
+## Scavenges an ancient `_npc_ruin` abode's `ruin_cache` (overgrown aged herbs, damaged array remnant,
+## and Kết Đan+ Fallen Senior's Jade Slip / material relic) with zero MoneyLedger minting.
+static func scavenge_ruin(
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	place_id: String,
+	now_season: int,
+	rng: RandomNumberGenerator = null
+) -> Dictionary:
+	if gd == null or db == null or player == null or place_id == "":
+		return {"ok": false, "reason": "missing_context", "lines": ["Missing ruin details."]}
+	var pl: Dictionary = db.get_record("places", place_id)
+	if pl.is_empty() or not bool(pl.get("npc_ruin", false)):
+		return {"ok": false, "reason": "not_npc_ruin", "lines": ["This location is not an ancient cultivator ruin."]}
+	var cache_v: Variant = pl.get("ruin_cache", null)
+	if not (cache_v is Dictionary) or (cache_v as Dictionary).is_empty():
+		return {"ok": false, "reason": "empty_ruin", "lines": ["Nothing of value remains in this ruin."]}
+	var cache: Dictionary = (cache_v as Dictionary).duplicate(true)
+	if bool(cache.get("scavenged", false)):
+		return {"ok": false, "reason": "already_scavenged", "lines": ["This ancient abode has already been scavenged."]}
+	var ruin_s: int = int(pl.get("ruin_season", now_season))
+	var elapsed_years: float = maxf(0.0, float(now_season - ruin_s) * 0.25)
+	var item_f := ItemFactory.new(gd)
+	var r: RandomNumberGenerator = rng if rng != null else RngUtils.keyed_rng("scavenge_ruin:%s:%s:%d" % [place_id, player.id, now_season])
+	var items_found: Array = []
+	var lines: Array = []
+	for raw_h in Array(cache.get("aged_herbs", [])):
+		if not (raw_h is Dictionary):
+			continue
+		var hd: Dictionary = raw_h as Dictionary
+		var hid: String = str(hd.get("herb_id", ""))
+		var age_y: float = minf(300.0, float(hd.get("base_age", 25.0)) + elapsed_years)
+		var herb_it: Dictionary = item_f.herb(hid, age_y) if (hid != "" and not gd.herb(hid).is_empty()) else item_f.random_herb(r, 3, [age_y, age_y])
+		herb_it["owner_id"] = player.id
+		herb_it["source"] = "ancient_ruin"
+		var iid: String = db.add("items", herb_it)
+		herb_it["id"] = iid
+		items_found.append(herb_it)
+		lines.append("Recovered overgrown herb: %s (%.0f years old)." % [str(herb_it.get("name", hid)), age_y])
+	var tu_vi_gained: float = 0.0
+	var tu_vi_res: Dictionary = {}
+	var note: Dictionary = Dictionary(cache.get("relic_note", {}))
+	if not note.is_empty():
+		tu_vi_gained = float(note.get("tu_vi_bonus", 0.0))
+		if tu_vi_gained > 0.0:
+			tu_vi_res = CultivationRules.add_tu_vi(player, gd, tu_vi_gained)
+		lines.append("Found %s (+%.0f tu vi)." % [str(note.get("title", "Fallen Senior's Jade Slip")), tu_vi_gained])
+		if bool(note.get("has_material_relic", false)):
+			var rel_r: int = clampi(int(cache.get("original_realm_index", 2)) + 1, 2, 5)
+			var mat_it: Dictionary = item_f.random_material(r, rel_r, str(cache.get("dominant_element", "")))
+			mat_it["owner_id"] = player.id
+			mat_it["source"] = "ancient_ruin"
+			var mid: String = db.add("items", mat_it)
+			mat_it["id"] = mid
+			items_found.append(mat_it)
+			lines.append("Uncovered ancient relic material: %s." % str(mat_it.get("name", mid)))
+	var arr_rem: Dictionary = Dictionary(cache.get("array_remnant", {}))
+	if not arr_rem.is_empty():
+		lines.append("Discovered damaged array remnant (%s, 50%% restoration cost if claimed)." % str(arr_rem.get("array_id", "array")))
+	cache["scavenged"] = true
+	cache["scavenged_by"] = player.id
+	cache["scavenged_season"] = now_season
+	pl["ruin_cache"] = cache
+	db.put("places", pl)
+	return {
+		"ok": true,
+		"place_id": place_id,
+		"items_found": items_found,
+		"array_remnant": arr_rem,
+		"tu_vi_gained": tu_vi_gained,
+		"tu_vi_result": tu_vi_res,
+		"note": note,
+		"lines": lines,
+	}
+
+
+static func _is_alarm_array_key(k: String) -> bool:
+	var ks: String = k.to_lower()
+	return ks.find("canh") >= 0 or ks.find("alarm") >= 0 or ks.find("ho_") >= 0 or ks.find("guard") >= 0
+
+
+static func _alarm_entry_active(v: Variant) -> bool:
+	if v is Dictionary:
+		var vd: Dictionary = v as Dictionary
+		return bool(vd.get("active", true)) and int(vd.get("level", 1)) > 0
+	if typeof(v) == TYPE_BOOL:
+		return bool(v)
+	if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
+		return float(v) > 0.0
+	return v != null and str(v) != ""
+
+
+## Returns true if [param place_id] has an active Alarm / Protective Array installed in
+## [member Character.formations] or nested `qi.layer1[pid]` (skipping dormant entries).
+static func has_alarm_array(db: WorldDB, place_id: String, player: Character = null) -> bool:
+	if db == null or place_id == "":
+		return false
+	var pl: Dictionary = db.peek_record("places", place_id)
+	if pl.is_empty():
+		return false
+	var qi: Dictionary = Dictionary(pl.get("qi", {}))
+	var l1: Dictionary = Dictionary(qi.get("layer1", {}))
+
+	# 1. Inspect the explicit player's standing formations (when at their home) and nested layer1[player.id].
+	if player != null and player.id != "":
+		var prec: Dictionary = home_rec(qi, player.id)
+		var pdorm: Array = Array(prec.get("dormant", []))
+		if player.home_id == place_id or not prec.is_empty():
+			for fk in player.formations:
+				var fks: String = str(fk)
+				if _is_alarm_array_key(fks) and int(player.formations[fk]) > 0 and not pdorm.has("f:%s" % fks):
+					return true
+		var p_l1_v: Variant = l1.get(player.id, null)
+		if p_l1_v is Dictionary:
+			for wk in (p_l1_v as Dictionary).keys():
+				var wks: String = str(wk)
+				if _is_alarm_array_key(wks) and not pdorm.has("w:%s" % wks) and _alarm_entry_active((p_l1_v as Dictionary)[wk]):
+					return true
+
+	# 2. Inspect nested `qi.layer1[owner_id][work_id]` (and flat work keys for legacy fixtures).
+	for k in l1.keys():
+		var ks: String = str(k)
+		var v: Variant = l1[k]
+		if _is_alarm_array_key(ks) and _alarm_entry_active(v):
+			return true
+		if v is Dictionary:
+			var sub: Dictionary = v as Dictionary
+			var rec_k: Dictionary = home_rec(qi, ks)
+			var dorm_k: Array = Array(rec_k.get("dormant", []))
+			for wk in sub.keys():
+				var wks: String = str(wk)
+				if _is_alarm_array_key(wks) and not dorm_k.has("w:%s" % wks) and _alarm_entry_active(sub[wk]):
+					return true
+
+	# 3. Inspect abode owner's persisted formations when no explicit Character was passed.
+	var owner_id: String = str(Dictionary(qi.get("abode", {})).get("owner", pl.get("owner_id", "")))
+	if owner_id != "" and (player == null or player.id != owner_id):
+		var o_rec: Dictionary = db.peek_record("people", owner_id)
+		var o_forms: Variant = o_rec.get("formations", null)
+		if o_forms is Dictionary:
+			var odorm: Array = Array(home_rec(qi, owner_id).get("dormant", []))
+			for fk in (o_forms as Dictionary).keys():
+				var fks: String = str(fk)
+				if _is_alarm_array_key(fks) and int((o_forms as Dictionary)[fk]) > 0 and not odorm.has("f:%s" % fks):
+					return true
+	return false
+
+
+## Convenience wrapper syncing a co-residing `dao_lu` spouse into [param abode_place_id].
+static func sync_co_residing_dao_lu(
+	gd: GameData, db: WorldDB, player: Character, abode_place_id: String
+) -> Dictionary:
+	if gd == null or db == null or player == null or abode_place_id == "":
+		return {"ok": false, "reason": "missing_context"}
+	var sp_id: String = Ties.dao_lu_of(db, player.id)
+	if sp_id == "":
+		return {"ok": false, "reason": "no_dao_lu"}
+	return Ties.co_reside_dao_lu(gd, db, player, sp_id, abode_place_id)
 
 
 static func _npc_tho(p: Dictionary) -> float:

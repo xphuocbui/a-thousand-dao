@@ -1147,6 +1147,387 @@ static func classify_hold_reason(
 
 ## Extracts deterministic Act-Transition Ribbon events (`qi_exhausted`, `ward_broken`, `fatigue_onset`)
 ## sorted by timestamp (ms) from a fight DTO and its rows.
+## Creates a layer-aware ward/shield tracker seeded from a fighter's serialized [param info] and [param qi_base].
+## Shared by [method derive_act_transitions] and [method FightScreen._compute_ward_state] so stacked cast wards
+## (`sh:<bar_id>`), standing shield recharges (`standing:<bar_id>`), and talisman wards never overwrite each other
+## or produce contradictory HUD totals vs timeline `ward_broken` markers (Codex NEW-P2-01).
+static func new_ward_layer_tracker(
+	info: Dictionary, qi_base: float, fallback_ward_id: String = ""
+) -> Dictionary:
+	var stack: Array[Dictionary] = []
+	var seen_ids: Dictionary = {}
+	var standing_seq: int = 1
+
+	# 1. Seed standing / initial wards from info["wards"], preserving distinct inner->outer order.
+	var ward_shield_sum: float = 0.0
+	for raw_w in Array(info.get("wards", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		var wid: String = str(wd.get("id", "")).strip_edges()
+		var sh_sz: float = maxf(0.0, float(wd.get("shield", 0.0)))
+		if sh_sz > 0.0 and sh_sz <= 5.0 and qi_base > 0.0:
+			sh_sz *= qi_base
+		if wid == "" and sh_sz <= 0.0:
+			continue
+		if wid != "" and seen_ids.has(wid):
+			continue
+		if wid != "":
+			seen_ids[wid] = true
+		var w_model: String = str(wd.get("model", "")).strip_edges().to_lower()
+		var is_sh: bool = sh_sz > 0.0 or w_model == "shield"
+		var is_cast_ward: bool = w_model == "cast"
+		var bar_key: String = "ward:" + (wid if wid != "" else fallback_ward_id)
+		if is_sh and not is_cast_ward:
+			bar_key = "standing:%d" % standing_seq
+			standing_seq += 1
+		if not is_cast_ward:
+			ward_shield_sum += sh_sz
+		stack.append({
+			"bar_key": bar_key,
+			"ward_id": wid if wid != "" else fallback_ward_id,
+			"model": w_model,
+			"max": 0.0 if is_cast_ward else sh_sz,
+			"cur": 0.0 if is_cast_ward else sh_sz,
+			"until": -1.0,
+			"is_shield": is_sh,
+			"is_standing": is_sh and not is_cast_ward,
+			"is_talisman": false,
+			"active": not is_cast_ward,
+		})
+
+	# 2. Seed initial non-body shields from info["shields"] when not already accounted for by wards.
+	var info_shield_sum: float = 0.0
+	var extra_shields: Array[Dictionary] = []
+	for raw_sh in Array(info.get("shields", [])):
+		if raw_sh is Dictionary and not bool((raw_sh as Dictionary).get("body", false)):
+			var shd: Dictionary = raw_sh as Dictionary
+			var sz: float = maxf(0.0, float(shd.get("size", 0.0)))
+			if sz > 0.0 and sz <= 5.0 and qi_base > 0.0:
+				sz *= qi_base
+			if sz > 0.0:
+				info_shield_sum += sz
+				extra_shields.append({"def": shd, "size": sz})
+	if info_shield_sum > ward_shield_sum + 0.01:
+		var delta_sh: float = info_shield_sum - ward_shield_sum
+		var assigned_existing: bool = false
+		if ward_shield_sum <= 0.0:
+			for entry in stack:
+				if bool(entry["is_shield"]) and float(entry["max"]) <= 0.0 and bool(entry["active"]):
+					entry["max"] = delta_sh
+					entry["cur"] = delta_sh
+					entry["is_standing"] = true
+					if not str(entry.get("bar_key", "")).begins_with("standing:"):
+						entry["bar_key"] = "standing:%d" % standing_seq
+						standing_seq += 1
+					assigned_existing = true
+					break
+		if not assigned_existing:
+			if ward_shield_sum <= 0.0 and extra_shields.size() > 1:
+				for ex in extra_shields:
+					var shd_e: Dictionary = ex["def"] as Dictionary
+					var sz_e: float = float(ex["size"])
+					var sh_id_e: String = str(shd_e.get("id", shd_e.get("ward_id", fallback_ward_id))).strip_edges()
+					stack.append({
+						"bar_key": "standing:%d" % standing_seq,
+						"ward_id": sh_id_e if sh_id_e != "" else fallback_ward_id,
+						"model": "shield",
+						"max": sz_e,
+						"cur": sz_e,
+						"until": -1.0,
+						"is_shield": true,
+						"is_standing": true,
+						"is_talisman": false,
+						"active": true,
+					})
+					standing_seq += 1
+			else:
+				var first_def: Dictionary = (extra_shields[0]["def"] as Dictionary) if not extra_shields.is_empty() else {}
+				var sh_id: String = str(first_def.get("id", first_def.get("ward_id", fallback_ward_id))).strip_edges()
+				stack.append({
+					"bar_key": "standing:%d" % standing_seq,
+					"ward_id": sh_id if sh_id != "" else fallback_ward_id,
+					"model": "shield",
+					"max": delta_sh,
+					"cur": delta_sh,
+					"until": -1.0,
+					"is_shield": true,
+					"is_standing": true,
+					"is_talisman": false,
+					"active": true,
+				})
+				standing_seq += 1
+
+	return {
+		"stack": stack,
+		"total_ward_max": maxf(ward_shield_sum, info_shield_sum),
+		"ward_broken_all": false,
+		"last_ward_id": fallback_ward_id,
+		"fallback_ward_id": fallback_ward_id,
+	}
+
+
+## Expires any timed shield layers (`until >= 0.0`) whose deadline has passed at [param now_ms].
+static func ward_tracker_expire(tracker: Dictionary, now_ms: float) -> void:
+	var stack: Array = tracker.get("stack", [])
+	for raw_l in stack:
+		var layer: Dictionary = raw_l as Dictionary
+		if not bool(layer.get("active", false)):
+			continue
+		var u_ms: float = float(layer.get("until", -1.0))
+		if u_ms >= 0.0 and now_ms >= u_ms:
+			layer["cur"] = 0.0
+			layer["active"] = false
+
+
+## Returns total currently active shield HP across all tracked layers.
+static func ward_tracker_total_shield(tracker: Dictionary) -> float:
+	var total: float = 0.0
+	for raw_l in tracker.get("stack", []):
+		var layer: Dictionary = raw_l as Dictionary
+		if bool(layer.get("active", false)) and float(layer.get("max", 0.0)) > 0.0:
+			total += maxf(0.0, float(layer.get("cur", 0.0)))
+	return total
+
+
+## Drains [param soak_amt] from active shield layers in FIFO insertion order
+## (matching C++ `defence_path.hpp`: standing shields initialized first drain before cast shields).
+## Returns `true` when total active shield drops from `> 0.0001` to `<= 0.0001` (shield break).
+static func ward_tracker_drain(tracker: Dictionary, soak_amt: float) -> bool:
+	if soak_amt <= 0.0:
+		return false
+	var before_tot: float = ward_tracker_total_shield(tracker)
+	if before_tot <= 0.0001:
+		return false
+	var stack: Array = tracker.get("stack", [])
+	var rem: float = soak_amt
+	for idx in stack.size():
+		if rem <= 0.0001:
+			break
+		var layer: Dictionary = stack[idx] as Dictionary
+		if not bool(layer.get("active", false)):
+			continue
+		if float(layer.get("max", 0.0)) > 0.0 and float(layer.get("cur", 0.0)) > 0.0:
+			var cur_v: float = float(layer["cur"])
+			var taken: float = minf(cur_v, rem)
+			layer["cur"] = maxf(0.0, cur_v - taken)
+			rem -= taken
+			if float(layer["cur"]) <= 0.0001:
+				layer["cur"] = 0.0
+				layer["active"] = false
+	var after_tot: float = ward_tracker_total_shield(tracker)
+	return after_tot <= 0.0001
+
+
+## Applies a single combat log [param r] to [param tracker] for [param side] (`"A"` or `"B"`).
+## Returns `true` when this row caused a ward/shield break on [param side].
+static func ward_tracker_apply_row(
+	tracker: Dictionary, r: Dictionary, side: String, skip_hit_if_defend_ts: Dictionary = {}
+) -> bool:
+	var row_t: float = float(r.get("t_ms", 0.0))
+	ward_tracker_expire(tracker, row_t)
+	var kind: String = str(r.get("kind", "")).to_lower()
+	var r_side: String = str(r.get("side", "")).to_upper()
+	var vals: Array = Array(r.get("values", []))
+	var raw_art_s: String = str(r.get("art", "")).strip_edges()
+	var raw_art_low: String = raw_art_s.to_lower()
+	var stack: Array = tracker.get("stack", [])
+	var fallback_ward_id: String = str(tracker.get("fallback_ward_id", ""))
+	var is_effect_ward_raise: bool = (
+		kind == "effect" and (raw_art_low == "ward_raise" or raw_art_low.begins_with("ward_raise:"))
+	)
+
+	if (kind in ["tal_ward", "ward_raise"] or is_effect_ward_raise) and r_side == side:
+		var tag: String = raw_art_s
+		if is_effect_ward_raise:
+			tag = raw_art_s.substr(11).strip_edges() if raw_art_low.begins_with("ward_raise:") else ""
+		var tag_low: String = tag.to_lower()
+		var add_sz: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
+		var until_w: float = float(vals[1]) if vals.size() >= 2 and float(vals[1]) > 0.0 else -1.0
+		var bar_id_v: int = int(round(float(vals[2]))) if vals.size() >= 3 and float(vals[2]) > 0.0 else -1
+		var cap_v: float = maxf(0.0, float(vals[3])) if vals.size() >= 4 and float(vals[3]) > 0.0 else 0.0
+
+		var is_standing_row: bool = is_effect_ward_raise and (
+			tag_low == "standing" or tag_low.begins_with("standing:")
+		)
+		var is_sh_bar_row: bool = is_effect_ward_raise and tag_low.begins_with("sh:")
+		var is_tal: bool = (
+			(not is_effect_ward_raise)
+			and ((kind == "tal_ward") or tag_low.begins_with("tal:") or tag_low.contains("kim_cuong"))
+		)
+
+		var bar_key: String = ""
+		var display_wid: String = fallback_ward_id
+		var found_idx: int = -1
+
+		if is_standing_row:
+			bar_key = (
+				tag_low
+				if tag_low.begins_with("standing:")
+				else ("standing:%d" % bar_id_v if bar_id_v > 0 else "standing:1")
+			)
+			for idx in stack.size():
+				if str((stack[idx] as Dictionary).get("bar_key", "")) == bar_key:
+					found_idx = idx
+					break
+			if found_idx < 0 and bar_id_v <= 1:
+				for idx in stack.size():
+					var cand: Dictionary = stack[idx] as Dictionary
+					if bool(cand.get("is_standing", false)) and bool(cand.get("is_shield", false)):
+						found_idx = idx
+						break
+		elif is_sh_bar_row:
+			bar_key = tag_low
+			for idx in stack.size():
+				if str((stack[idx] as Dictionary).get("bar_key", "")) == bar_key:
+					found_idx = idx
+					break
+		else:
+			if tag == "" and kind == "tal_ward":
+				tag = "kim_cuong"
+				tag_low = "kim_cuong"
+			if tag != "":
+				display_wid = tag
+				tracker["last_ward_id"] = tag
+				bar_key = ("tal:" + tag) if is_tal else ("named:" + tag)
+				for idx in stack.size():
+					var cand_n: Dictionary = stack[idx] as Dictionary
+					if str(cand_n.get("bar_key", "")) == bar_key or str(cand_n.get("ward_id", "")) == tag:
+						found_idx = idx
+						break
+			elif until_w >= 0.0:
+				# Legacy untagged cast ward_raise: never overwrite an active standing shield.
+				bar_key = "sh:legacy_cast"
+				for idx in range(stack.size() - 1, -1, -1):
+					var cand_c: Dictionary = stack[idx] as Dictionary
+					if str(cand_c.get("bar_key", "")) == bar_key:
+						found_idx = idx
+						break
+				if found_idx < 0:
+					for idx in range(stack.size() - 1, -1, -1):
+						var cand_i: Dictionary = stack[idx] as Dictionary
+						if (
+							bool(cand_i.get("is_shield", false))
+							and not bool(cand_i.get("is_talisman", false))
+							and not bool(cand_i.get("active", false))
+						):
+							found_idx = idx
+							break
+			else:
+				# Legacy untagged standing recharge.
+				bar_key = "standing:1"
+				for idx in stack.size():
+					var cand_s: Dictionary = stack[idx] as Dictionary
+					if bool(cand_s.get("is_standing", false)) and bool(cand_s.get("is_shield", false)):
+						found_idx = idx
+						break
+				if found_idx < 0:
+					for idx in range(stack.size() - 1, -1, -1):
+						var cand_g: Dictionary = stack[idx] as Dictionary
+						if bool(cand_g.get("is_shield", false)) and not bool(cand_g.get("is_talisman", false)):
+							found_idx = idx
+							break
+
+		if found_idx >= 0:
+			var existing: Dictionary = stack[found_idx] as Dictionary
+			if is_standing_row:
+				var cap_s: float = maxf(float(existing.get("max", 0.0)), maxf(cap_v, add_sz))
+				existing["max"] = cap_s
+				existing["cur"] = minf(cap_s, add_sz) if cap_s > 0.0 else add_sz
+				existing["until"] = -1.0
+				existing["is_shield"] = true
+				existing["is_standing"] = true
+				existing["active"] = float(existing["cur"]) > 0.0001
+			else:
+				stack.remove_at(found_idx)
+				if add_sz > 0.0:
+					if is_tal or is_sh_bar_row or until_w >= 0.0:
+						var cap_r: float = maxf(float(existing.get("max", 0.0)), maxf(cap_v, add_sz))
+						existing["max"] = cap_r
+						existing["cur"] = add_sz
+					else:
+						var cap_e: float = maxf(float(existing.get("max", 0.0)), maxf(cap_v, add_sz))
+						existing["max"] = cap_e
+						existing["cur"] = minf(cap_e, float(existing.get("cur", 0.0)) + add_sz)
+					existing["is_shield"] = true
+				elif float(existing.get("max", 0.0)) > 0.0:
+					existing["cur"] = float(existing["max"])
+				existing["until"] = until_w
+				existing["active"] = true
+				existing["is_talisman"] = bool(existing.get("is_talisman", false)) or is_tal
+				stack.append(existing)
+		else:
+			var init_max: float = maxf(add_sz, cap_v)
+			stack.append({
+				"bar_key": bar_key if bar_key != "" else ("ward:" + display_wid),
+				"ward_id": display_wid if display_wid != "" else fallback_ward_id,
+				"model": "shield" if init_max > 0.0 else "resist",
+				"max": init_max,
+				"cur": add_sz,
+				"until": -1.0 if is_standing_row else until_w,
+				"is_shield": init_max > 0.0,
+				"is_standing": is_standing_row,
+				"is_talisman": is_tal,
+				"active": init_max <= 0.0 or add_sz > 0.0001,
+			})
+
+		var active_max_sum: float = 0.0
+		for raw_l in stack:
+			var lyr: Dictionary = raw_l as Dictionary
+			if bool(lyr.get("active", false)) and float(lyr.get("max", 0.0)) > 0.0:
+				active_max_sum += float(lyr["max"])
+		tracker["total_ward_max"] = maxf(float(tracker.get("total_ward_max", 0.0)), active_max_sum)
+		tracker["ward_broken_all"] = false
+		return false
+
+	if kind in ["ward_break", "ward_shatter"] and r_side == side:
+		var b_art: String = raw_art_s
+		var broke_idx: int = -1
+		if b_art != "":
+			for idx in range(stack.size() - 1, -1, -1):
+				var cl: Dictionary = stack[idx] as Dictionary
+				if bool(cl.get("active", false)) and (
+					str(cl.get("ward_id", "")) == b_art or str(cl.get("bar_key", "")) == b_art
+				):
+					broke_idx = idx
+					break
+		if broke_idx < 0:
+			for idx in range(stack.size() - 1, -1, -1):
+				if bool((stack[idx] as Dictionary).get("active", false)):
+					broke_idx = idx
+					break
+		if broke_idx >= 0:
+			(stack[broke_idx] as Dictionary)["cur"] = 0.0
+			(stack[broke_idx] as Dictionary)["active"] = false
+		else:
+			tracker["ward_broken_all"] = true
+		return true
+
+	if kind == "ward_absorb" and r_side == side:
+		var soak_a: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
+		return ward_tracker_drain(tracker, soak_a)
+
+	if kind == "defend" and r_side == side:
+		var soak_d: float = maxf(0.0, float(r.get("ward_sh", 0.0)))
+		return ward_tracker_drain(tracker, soak_d)
+
+	if kind == "hit":
+		var other_s: String = str(r.get("other", "")).to_upper()
+		var tgt: String = other_s if other_s in ["A", "B"] else ("B" if r_side == "A" else "A")
+		if tgt == side:
+			var tm_k: int = int(round(row_t))
+			if skip_hit_if_defend_ts.is_empty() or not skip_hit_if_defend_ts.has(tm_k):
+				var sh_soak: float = 0.0
+				if r.has("ward_sh"):
+					sh_soak = maxf(0.0, float(r.get("ward_sh", 0.0)))
+				elif vals.size() >= 2:
+					sh_soak = maxf(0.0, float(vals[0]) - float(vals[1]))
+				return ward_tracker_drain(tracker, sh_soak)
+
+	return false
+
+
+## Derives narrative act transitions (`qi_exhausted`, `ward_break`, `fatigue`, etc.) from a fight result and log rows.
 static func derive_act_transitions(fight: Dictionary, rows: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var autopsy: Dictionary = Dictionary(fight.get("autopsy_summary", fight.get("autopsy", {})))
@@ -1172,29 +1553,15 @@ static func derive_act_transitions(fight: Dictionary, rows: Array) -> Array[Dict
 			var pvals: Array = Array((raw_p as Dictionary).get("values", []))
 			if ps in ["A", "B"] and pvals.size() >= 2:
 				max_pulse_qi[ps] = maxf(float(max_pulse_qi[ps]), maxf(0.0, float(pvals[1])))
-	var shield_cur := {"A": 0.0, "B": 0.0}
+	var trackers := {}
 	for side_s in ["A", "B"]:
 		var side_sl: String = side_s.to_lower()
 		var info_s: Dictionary = Dictionary(fight.get(side_sl, {}))
 		var end_s: Dictionary = Dictionary(fight.get(side_sl + "_end", {}))
-		var qi_base: float = float(end_s.get("linh_luc_base", 0.0))
+		var qi_base: float = float(end_s.get("linh_luc_base", end_s.get("qi_base", 0.0)))
 		if qi_base <= 0.0:
 			qi_base = float(max_pulse_qi[side_s])
-		var ward_sum: float = 0.0
-		for raw_w in Array(info_s.get("wards", [])):
-			if raw_w is Dictionary:
-				var raw_w_sh: float = maxf(0.0, float((raw_w as Dictionary).get("shield", 0.0)))
-				if raw_w_sh > 0.0 and raw_w_sh <= 5.0 and qi_base > 0.0:
-					raw_w_sh *= qi_base
-				ward_sum += raw_w_sh
-		var sh_sum: float = 0.0
-		for raw_sh in Array(info_s.get("shields", [])):
-			if raw_sh is Dictionary and not bool((raw_sh as Dictionary).get("body", false)):
-				var raw_s_sz: float = maxf(0.0, float((raw_sh as Dictionary).get("size", 0.0)))
-				if raw_s_sz > 0.0 and raw_s_sz <= 5.0 and qi_base > 0.0:
-					raw_s_sz *= qi_base
-				sh_sum += raw_s_sz
-		shield_cur[side_s] = maxf(ward_sum, sh_sum)
+		trackers[side_s] = new_ward_layer_tracker(info_s, qi_base)
 	var defend_ts := {"A": {}, "B": {}}
 	for raw_d in rows:
 		if raw_d is Dictionary and str((raw_d as Dictionary).get("kind", "")).to_lower() == "defend":
@@ -1211,17 +1578,6 @@ static func derive_act_transitions(fight: Dictionary, rows: Array) -> Array[Dict
 				"side": w_side,
 				"t_ms": w_tm,
 			})
-	var drain_shield := func(d_side: String, soak: float, d_tm: float) -> void:
-		if not (d_side in ["A", "B"]) or soak <= 0.0:
-			return
-		var prev_sh: float = float(shield_cur[d_side])
-		if prev_sh <= 0.0001:
-			return
-		var next_sh: float = maxf(0.0, prev_sh - soak)
-		shield_cur[d_side] = next_sh
-		if next_sh <= 0.0001:
-			shield_cur[d_side] = 0.0
-			record_ward_break.call(d_side, d_tm)
 	for raw_r in rows:
 		if not (raw_r is Dictionary):
 			continue
@@ -1229,33 +1585,10 @@ static func derive_act_transitions(fight: Dictionary, rows: Array) -> Array[Dict
 		var kind: String = str(r.get("kind", "")).to_lower()
 		var side: String = str(r.get("side", "A")).to_upper()
 		var tm: float = float(r.get("t_ms", 0.0))
-		var vals: Array = Array(r.get("values", []))
-		if kind in ["tal_ward", "ward_raise"] and side in ["A", "B"]:
-			var add_sz: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
-			if add_sz > 0.0:
-				shield_cur[side] = float(shield_cur[side]) + add_sz
-		elif kind in ["ward_break", "ward_shatter"] and side in ["A", "B"]:
-			shield_cur[side] = 0.0
-			record_ward_break.call(side, tm)
-		elif kind == "ward_absorb" and side in ["A", "B"]:
-			var soak_a: float = maxf(0.0, float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0)))
-			drain_shield.call(side, soak_a, tm)
-		elif kind == "defend" and side in ["A", "B"]:
-			var soak_d: float = maxf(0.0, float(r.get("ward_sh", 0.0)))
-			drain_shield.call(side, soak_d, tm)
-		elif kind == "hit":
-			var other_s: String = str(r.get("other", "")).to_upper()
-			var tgt: String = other_s if other_s in ["A", "B"] else ("B" if side == "A" else "A")
-			if tgt in ["A", "B"] and float(shield_cur[tgt]) > 0.0001:
-				var tm_k: int = int(round(tm))
-				if not (defend_ts[tgt] as Dictionary).has(tm_k):
-					var sh_soak: float = 0.0
-					if r.has("ward_sh"):
-						sh_soak = maxf(0.0, float(r.get("ward_sh", 0.0)))
-					elif vals.size() >= 2:
-						sh_soak = maxf(0.0, float(vals[0]) - float(vals[1]))
-					drain_shield.call(tgt, sh_soak, tm)
-		elif kind == "fatigue" and not fatigue_seen:
+		for s_chk in ["A", "B"]:
+			if ward_tracker_apply_row(trackers[s_chk] as Dictionary, r, s_chk, defend_ts[s_chk] as Dictionary):
+				record_ward_break.call(s_chk, tm)
+		if kind == "fatigue" and not fatigue_seen:
 			fatigue_seen = true
 			out.append({
 				"kind": "fatigue_onset",

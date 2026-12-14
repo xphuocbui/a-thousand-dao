@@ -21,7 +21,7 @@
     },
     "fire_haste_ignition": {
       "name": "Blazing Tempo (Hỏa Thế Tật Phát)",
-      "desc": "+14% Fire art cast speed; +25% Fire debuff stack duration."
+      "desc": "Convert 25% Physical damage to Fire (enabling Fire tags on physical arts); +12% Fire art cast speed; +20% Fire debuff stack duration."
     },
     "group:fire_offense": {
       "name": "Fire Mastery (Hỏa Đạo Tinh Thông)"
@@ -44,7 +44,7 @@
     },
     "water_tide_flow": {
       "name": "Ebb and Tide Flow (Thủy Triều Lưu Chuyển)",
-      "desc": "+30% Water buff stack effect; -10% Water art Spiritual Power cost."
+      "desc": "Convert 25% Physical damage to Cold (enabling Water/Cold tags on physical arts); +24% Water buff stack effect; -10% Water art Spiritual Power cost."
     },
     "group:water_ice": {
       "name": "Water & Ice Mastery (Thủy Băng Tinh Thông)"
@@ -63,7 +63,7 @@
     },
     "wood_gale_stride": {
       "name": "Gale Cadence (Thanh Phong Tật Bộ)",
-      "desc": "+14% Wind art cast speed; +28% Wind buff stack effect."
+      "desc": "Convert 25% Physical damage to Force/Wind (enabling Wind tags on physical arts); +14% Wind art cast speed; +24% Wind buff stack effect."
     },
     "wood_living_bough": {
       "name": "Evergreen Sap (Sinh Cơ Bất Tức)",
@@ -86,7 +86,7 @@
     },
     "earth_crushing_weight": {
       "name": "Crushing Mass (Trọng Nhạc Đè Trận)",
-      "desc": "+16% Earth art attack; +15% foe ward drain bill on hit."
+      "desc": "Convert 25% Physical damage to crushing Force; +14% Earth art attack; +22% foe ward drain bill on hit."
     },
     "earth_slow_grasp": {
       "name": "Mire Snare (Trầm Thổ Trói Chân)",
@@ -113,7 +113,7 @@
     },
     "metal_forge_craft": {
       "name": "Hundred-Fold Tempering (Bách Luyện Bảo Khí)",
-      "desc": "+5% Artifact Refining success; +8 artifact grade upgrade chance."
+      "desc": "+12% Sword artifact attack; +6% Artifact Refining success; +10 artifact grade upgrade chance."
     },
     "group:metal_blade": {
       "name": "Metal & Artifact Mastery (Kim Khí Tinh Thông)"
@@ -136,7 +136,7 @@
     },
     "variant_dark_chaos": {
       "name": "Abyssal Erosion (Ám Hồn Hỗn Độn)",
-      "desc": "+32% Darkness debuff stack effect; +60 Chaos resistance penetration."
+      "desc": "Convert 25% Physical damage to Lightning and 25% to Chaos; +60 Chaos resistance penetration."
     },
     "group:variant_chaos": {
       "name": "Variant & Chaos Mastery (Dị Nguyên Tinh Thông)"
@@ -155,7 +155,7 @@
     },
     "crit_spirit_return": {
       "name": "Returning Spark (Chí Mạng Hồi Linh)",
-      "desc": "+1.25% Spiritual Power recovered on critical strike."
+      "desc": "Restore 6% Spiritual Power on critical strikes; +6% Sword crit chance; +25% Art critical strike damage."
     },
     "crit_weakpoint_pierce": {
       "name": "Seam Splitter (Phá Giáp Xuyên Khích)",
@@ -182,7 +182,7 @@
     },
     "tempo_basic_flow": {
       "name": "Relentless Strike (Cơ Bản Lưu Chuyển)",
-      "desc": "+26% basic strike speed; +0.30% Spiritual Power recovered on hit."
+      "desc": "+1 Free Combat Art slot; +15% basic attack speed; restore +2% Spiritual Power on hit."
     },
     "group:art_tempo": {
       "name": "Art Tempo Mastery (Thi Pháp Tinh Thông)"
@@ -205,7 +205,7 @@
     },
     "pen_ward_crusher": {
       "name": "Ward Drainer (Khắc Phá Hộ Thuẫn)",
-      "desc": "+22% foe ward drain bill on hit; +5% pierce."
+      "desc": "+25% foe ward drain bill; +12% armor pierce; +50 Physical resistance penetration."
     },
     "group:penetration": {
       "name": "Penetration Mastery (Phá Phòng Tinh Thông)"
@@ -228,7 +228,7 @@
     },
     "ailment_curse_tempo": {
       "name": "Rapid Hexing (Tốc Chú Tiết Linh)",
-      "desc": "-12% Curse art Spiritual Power cost; +14% Curse art cast speed."
+      "desc": "+1 Curse debuff stack granted whenever you inflict Curse stacks; -15% Curse art cost; +15% Curse art cast speed."
     },
     "group:ailment_curse": {
       "name": "Ailment & Curse Mastery (Trạng Thái Chú Pháp Tinh Thông)"
@@ -251,7 +251,7 @@
     },
     "vitality_blood_leech": {
       "name": "Sanguine Drain (Hấp Huyết Dưỡng Nguyên)",
-      "desc": "+3.0% Vitality leech; +10% healing power."
+      "desc": "Pay 15% of art cost as Health instead of Spiritual Power; +6% health leech; +18% healing power."
     },
     "group:vitality_regen": {
       "name": "Vitality & Regen Mastery (Khí Huyết Sinh Cơ Tinh Thông)"
@@ -274,7 +274,7 @@
     },
     "linhluc_siphon": {
       "name": "Spirit Siphon (Hấp Linh Bổ Nguyên)",
-      "desc": "+4.5% Spiritual Power leech; +0.20% Spiritual Power recovered on hit."
+      "desc": "+6% Spiritual Power leech; +2.5% Spiritual Power on hit; +12% Spiritual Power reservation efficiency."
     },
     "group:linh_luc_flow": {
       "name": "Spiritual Power Mastery (Linh Lực Lưu Chuyển Tinh Thông)"
@@ -289,7 +289,7 @@
     },
     "guard_ward_mastery": {
       "name": "Refined Ward Efficiency (Hộ Thuẫn Tinh Luyện)",
-      "desc": "+10% ward efficiency; +20% cast ward duration."
+      "desc": "+15% ward reservation efficiency; +14% ward efficiency; +25% cast ward duration; +8% body shield."
     },
     "guard_all_resist": {
       "name": "Five-Element Bulwark (Ngũ Hành Kháng Ngự)",
@@ -312,7 +312,7 @@
     },
     "evasion_shadow_veil": {
       "name": "Concealing Veil (Ẩn Tức Tàng Hình)",
-      "desc": "+6.5 stealth; +6% escape chance."
+      "desc": "+8% evade; +12 stealth; +18% escape chance; +12% Darkness art cast speed."
     },
     "evasion_wind_escape": {
       "name": "Fleeting Escape (Độn Pháp Thoát Thân)",
@@ -339,7 +339,7 @@
     },
     "soul_spirit_lance": {
       "name": "Soul-Piercing Edge (Thần Niệm Trảm Hồn)",
-      "desc": "+12 soul damage multiplier."
+      "desc": "+0.20 Soul damage multiplier; +60 Soul resistance penetration; -12% Soul art Spiritual Power cost."
     },
     "soul_clear_mind": {
       "name": "Lucid Resistance (Thanh Minh Trấn Tà)",
@@ -366,7 +366,7 @@
     },
     "companion_swarm_command": {
       "name": "Swarm Coordination (Trùng Đàn Đồng Bộ)",
-      "desc": "+25% swarm control budget; +18% companion speed."
+      "desc": "+1 Spirit Beast slot; +20% spirit insect swarm control budget; +15% companion attack speed."
     },
     "group:companion": {
       "name": "Spirit Beast Mastery (Linh Thú Trùng Đàn Tinh Thông)"
@@ -389,7 +389,7 @@
     },
     "craft_talisman_arsenal": {
       "name": "Endless Talisman Stock (Phù Lục Sung Túc)",
-      "desc": "+2 talisman fight stock; +15% talisman power; +8 talisman preservation."
+      "desc": "+2 combat talisman stock; +18% talisman power; +15% talisman preservation chance."
     },
     "group:formation_alchemy": {
       "name": "Formation & Pill Mastery (Trận Đan Bách Nghệ Tinh Thông)"
@@ -412,7 +412,7 @@
     },
     "cult_spirit_garden": {
       "name": "Flourishing Spirit Field (Linh Điền Phồn Thịnh)",
-      "desc": "+2 Spirit Field plots; +12% herb growth speed."
+      "desc": "+2 Spirit Field plots; +25% herb growth speed; +1 pill yield per Alchemy brew."
     },
     "group:cult_breakthrough": {
       "name": "Cultivation & Destiny Mastery (Tu Hành Cơ Duyên Tinh Thông)"
@@ -423,7 +423,7 @@
     },
     "talent_five_harmony": {
       "name": "Five-Talent Harmony (Ngũ Tài Điều Hòa)",
-      "desc": "+2.0 to Soul Strength, Physique, Comprehension, Dao Heart, and Fortune."
+      "desc": "+4 to Soul, Physique, Comprehension, Dao Heart, and Fortune; +10% element match bonus."
     },
     "talent_body_soul": {
       "name": "Tempered Body and Soul (Thân Hồn Song Tu)",

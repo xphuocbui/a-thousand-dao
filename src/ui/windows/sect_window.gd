@@ -17,6 +17,8 @@ const _QueryGreatProjects := preload("res://src/gameplay/session/query_great_pro
 
 ## Reduced motion flag propagated from PlayerSettings.
 var reduced_motion: bool = false
+## Optional read-only callback returning [method GameQuery.tong_chu_steering_view] when not embedded in `view`.
+var tong_chu_steering_reader: Callable = Callable()
 
 var _armed: String = ""  # "promote", "join", "leave", "desert": the confirm row shown
 var _g: VBoxContainer = null  # the wood ground of this build
@@ -28,16 +30,19 @@ var _roster_sort: String = "realm"  # "realm", "rank", "attitude"
 var _roster_search: LineEdit = null
 var _roster_grid: GridContainer = null
 var _roster_data: Array = []
+var _use_treasury_copay: bool = false
 
 
 ## Enriches a [method GameQuery.sect] view snapshot with Wave B Scripture Pavilion & Treasury
 ## ([method GameQuery.sect_pavilion_and_treasury]), Sect Politics Detail ([method GameQuery.sect_politics_detail]),
-## and Enforcement Hall warning/atonement status without mutating the source dictionary.
+## Enforcement Hall warning/atonement status, and optional Wave 2 `tong_chu` Sovereign Steering view
+## ([method GameQuery.tong_chu_steering_view]) without mutating the source dictionary.
 static func enrich_from_wave_b(
 	sect_view: Dictionary,
 	pavilion_treasury: Dictionary = {},
 	politics_detail: Dictionary = {},
-	enforcement: Dictionary = {}
+	enforcement: Dictionary = {},
+	tong_chu_steering: Dictionary = {}
 ) -> Dictionary:
 	var out: Dictionary = sect_view.duplicate(true)
 	if not pavilion_treasury.is_empty():
@@ -52,7 +57,41 @@ static func enrich_from_wave_b(
 		out["politics_detail"] = politics_detail.duplicate(true)
 	if not enforcement.is_empty():
 		out["enforcement"] = enforcement.duplicate(true)
+	if not tong_chu_steering.is_empty():
+		out["tong_chu_steering"] = tong_chu_steering.duplicate(true)
 	return out
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _resolve_tong_chu_steering(v: Dictionary) -> Dictionary:
+	var raw_v: Variant = v.get("tong_chu_steering", v.get("tong_chu_steering_view", null))
+	if raw_v is Dictionary and not (raw_v as Dictionary).is_empty():
+		return raw_v as Dictionary
+	if tong_chu_steering_reader.is_valid():
+		var argc: int = tong_chu_steering_reader.get_argument_count()
+		var res: Variant = (
+			tong_chu_steering_reader.call()
+			if argc == 0
+			else tong_chu_steering_reader.call(400, "")
+		)
+		if res is Dictionary:
+			return res as Dictionary
+	return {}
 
 
 func _exit_tree() -> void:
@@ -126,6 +165,14 @@ func armed() -> String:
 	return _armed
 
 
+func _copay_active(v: Dictionary = view) -> bool:
+	if not _use_treasury_copay:
+		return false
+	var steering: Dictionary = _resolve_tong_chu_steering(v)
+	var copay: Dictionary = Dictionary(steering.get("treasury_copay", {}))
+	return bool(copay.get("eligible", false))
+
+
 ## Clears any armed confirmation and resets base window state when switching sessions.
 func reset_session() -> void:
 	NonCombatVfxFx.cleanup_vfx_in(self)
@@ -137,6 +184,7 @@ func reset_session() -> void:
 	_roster_data.clear()
 	_roster_search = null
 	_roster_grid = null
+	_use_treasury_copay = false
 	super.reset_session()
 
 
@@ -1885,12 +1933,25 @@ func _build_diplomacy_actions(actions: Array) -> void:
 		var tname: String = str(act.get("target_sect_name", tid))
 		var extra: Dictionary = Dictionary(act.get("extra", {}))
 		var contrib_cost: int = int(act.get("contribution_cost", 0))
-		var stone_cost: int = int(act.get("stone_cost", 0))
-		var stones_s: String = HudReadouts.stones_text(float(stone_cost))
-		var act_ok: bool = bool(act.get("ok", false))
-		var why: String = (
-			"" if act_ok else _diplomacy_reason_text(str(act.get("reason", "")), Dictionary(act.get("reason_params", {})))
+		var use_cp: bool = _copay_active() and act.has("ok_with_copay")
+		var stone_cost: int = (
+			int(act.get("player_share_with_copay", act.get("stone_cost", 0)))
+			if use_cp
+			else int(act.get("stone_cost", 0))
 		)
+		var stones_s: String = HudReadouts.stones_text(float(stone_cost))
+		var act_ok: bool = bool(act.get("ok_with_copay", false)) if use_cp else bool(act.get("ok", false))
+		var act_reason: String = (
+			str(act.get("reason_with_copay", act.get("reason", "")))
+			if use_cp
+			else str(act.get("reason", ""))
+		)
+		var act_rparams: Dictionary = (
+			Dictionary(act.get("reason_params_with_copay", act.get("reason_params", {})))
+			if use_cp
+			else Dictionary(act.get("reason_params", {}))
+		)
+		var why: String = "" if act_ok else _diplomacy_reason_text(act_reason, act_rparams)
 		var icon_id: String = "sym_scroll"
 		var title_s: String = ""
 		var desc_s: String = ""
@@ -1981,7 +2042,11 @@ func _build_diplomacy_actions(actions: Array) -> void:
 			var ok_b := _UI.btn(
 				crow,
 				_t("ui.dao_do.confirm"),
-				_confirm.bind("sect_diplomacy_action", [{"action": aid, "target_sect_id": tid}]),
+				func():
+					var diplo_payload: Dictionary = {"action": aid, "target_sect_id": tid}
+					if _use_treasury_copay:
+						diplo_payload["use_treasury_copay"] = true
+					_confirm("sect_diplomacy_action", [diplo_payload]),
 				"ConfirmDiploBtn_%s_%s" % [aid, tid],
 				&"CommitButton"
 			)
@@ -3026,12 +3091,425 @@ func _build_pavilion_and_treasury(v: Dictionary, sc: Dictionary) -> void:
 					_UI.wlbl(card, reason_disp, 11 if compact else 12, RosewoodTheme.semantic_bad_paper(), &"", "TreasuryReason_%d" % s_idx, true)
 
 
+func _dial_effect_description(dial_key: String) -> String:
+	match dial_key:
+		"tax":
+			return _t_or(
+				"ui.sect.dial_tip.tax",
+				"Scale 0..4 (neutral 2). Higher Tax (3..4) swells sect treasury faster but lowers vassal loyalty; lower Tax (0..1) eases burden.",
+				"Thang 0..4 (trung tính 2). Thuế cao (3..4) tăng ngân khố nhanh hơn nhưng giảm trung thành chư hầu; thuế thấp (0..1) giúp an dân."
+			)
+		"expansion":
+			return _t_or(
+				"ui.sect.dial_tip.expansion",
+				"Scale 0..4 (neutral 2; Compact Keeper max 1). Higher Expansion (3..4) pushes border claims and aggressive works; lower (0..1) consolidates inward.",
+				"Thang 0..4 (trung tính 2; Thiên Xu tối đa 1). Mở rộng cao (3..4) đẩy mạnh tranh đoạt lãnh thổ; thấp (0..1) ưu tiên củng cố nội trị."
+			)
+		"openness":
+			return _t_or(
+				"ui.sect.dial_tip.openness",
+				"Scale 0..4 (neutral 2). Higher Openness (3..4) encourages trade, envoys, and outside recruits; lower Openness (0..1) keeps secrets insular.",
+				"Thang 0..4 (trung tính 2). Cởi mở cao (3..4) thúc đẩy giao thương, sứ giả và thu nạp ngoại nhân; thấp (0..1) giữ kín bí truyền."
+			)
+		"war_readiness":
+			return _t_or(
+				"ui.sect.dial_tip.war_readiness",
+				"Scale 0..4 (neutral 2). Higher War Readiness (3..4) boosts military mobilization and deterrence at higher upkeep; lower (0..1) saves treasury.",
+				"Thang 0..4 (trung tính 2). Bị chiến cao (3..4) tăng sức huy động quân lực và răn đe nhưng tốn ngân khố; thấp (0..1) tiết kiệm tài lực."
+			)
+		"recruitment":
+			return _t_or(
+				"ui.sect.dial_tip.recruitment",
+				"Scale 0..4 (neutral 2). Higher Recruitment (3..4) widens disciple intake and lowers entry friction; lower (0..1) favors elite selectivity.",
+				"Thang 0..4 (trung tính 2). Chiêu mộ cao (3..4) mở rộng thu nạp đệ tử; thấp (0..1) tuyển chọn tinh anh khắt khe hơn."
+			)
+		_:
+			return _t_or(
+				"ui.sect.dial_tip.generic",
+				"Nudges this sect stance dial within bounds 0..4 (neutral 2).",
+				"Điều chỉnh chính sách tông môn trong giới hạn 0..4 (trung tính 2)."
+			)
+
+
+func _thien_xu_warning_reason_text(reason: String) -> String:
+	match reason.strip_edges():
+		"keeper_outmatched":
+			return _t_or("ui.sect.tx_warn.keeper_outmatched", "outmatched by rival pact", "yếu thế hơn liên minh đối thủ")
+		"keeper_strained":
+			return _t_or("ui.sect.tx_warn.keeper_strained", "treasury or forces strained", "tài lực và binh lực căng thẳng")
+		"keeper_at_war":
+			return _t_or("ui.sect.tx_warn.keeper_at_war", "currently engaged in war", "đang có chiến sự")
+		"no_compact_keeper":
+			return _t_or("ui.sect.tx_warn.no_compact_keeper", "Compact Keeper inactive", "Thiên Xu Tông không hoạt động")
+		_:
+			return _treasury_reason_text(reason) if reason.strip_edges() != "" else _t_or(
+				"ui.sect.tx_warn.generic", "overextended", "đang quá tải"
+			)
+
+
+func _copay_reason_text(reason: String, next_season: int = -1) -> String:
+	match reason:
+		"requires_tong_chu":
+			return _t_or(
+				"ui.sect.copay_reason.requires_tong_chu",
+				"Only the Sect Head (Tông Chủ) may authorize Treasury Co-Pay.",
+				"Chỉ Tông Chủ mới có thể phê duyệt Đồng Chi Ngân Khố."
+			)
+		"copay_on_cooldown":
+			if next_season > 0:
+				return _t_or(
+					"ui.sect.copay_reason.cooldown_season",
+					"Annual Treasury Co-Pay already used (<= 1/yr; next eligible season {p0}).",
+					"Đồng Chi Ngân Khố năm nay đã dùng (<= 1 lần/năm; mùa khả dụng tiếp theo: {p0}).",
+					{"p0": next_season}
+				)
+			return _t_or(
+				"ui.sect.copay_reason.cooldown",
+				"Annual Treasury Co-Pay already used (limit: once per year).",
+				"Đồng Chi Ngân Khố năm nay đã dùng (giới hạn 1 lần/năm)."
+			)
+		"treasury_below_solvency_floor":
+			return _t_or(
+				"ui.sect.copay_reason.solvency_floor",
+				"Sect treasury is at or below the 25% solvency floor.",
+				"Ngân khố tông môn đã chạm hoặc dưới mức sàn thanh khoản 25%."
+			)
+		"no_copay_available":
+			return _t_or(
+				"ui.sect.copay_reason.no_copay",
+				"Insufficient surplus above the 25% solvency floor for co-pay.",
+				"Không đủ thặng dư trên mức sàn 25% để đồng chi."
+			)
+		_:
+			return _treasury_reason_text(reason)
+
+
+func _resolve_succession_rival_preview(v: Dictionary, sc: Dictionary, pend_succ: Dictionary) -> Dictionary:
+	var head_d: Dictionary = Dictionary(sc.get("head", {}))
+	var cont_id: String = str(pend_succ.get("contender_id", "")).strip_edges()
+	var head_id: String = str(head_d.get("id", "")).strip_edges()
+	var target_id: String = cont_id if cont_id != "" else head_id
+	var notable_match: Dictionary = {}
+	if target_id != "":
+		for raw_n in Array(sc.get("notables", [])):
+			if raw_n is Dictionary and str((raw_n as Dictionary).get("id", "")) == target_id:
+				notable_match = raw_n as Dictionary
+				break
+	var r_name: String = str(pend_succ.get("contender_name", pend_succ.get("rival_name", ""))).strip_edges()
+	if r_name == "":
+		r_name = str(notable_match.get("name", head_d.get("name", target_id))).strip_edges()
+	var r_realm: String = str(
+		pend_succ.get(
+			"rival_realm_label",
+			pend_succ.get(
+				"contender_realm_label",
+				pend_succ.get("rival_realm", pend_succ.get("contender_realm", ""))
+			)
+		)
+	).strip_edges()
+	if r_realm == "":
+		r_realm = str(notable_match.get("realm_label", notable_match.get("realm", head_d.get("realm_label", "")))).strip_edges()
+	var r_ridx: int = int(
+		pend_succ.get(
+			"rival_realm_index",
+			pend_succ.get(
+				"contender_realm_index",
+				notable_match.get("realm_index", head_d.get("realm_index", -1))
+			)
+		)
+	)
+	var r_power: float = float(
+		pend_succ.get(
+			"rival_power",
+			pend_succ.get(
+				"contender_power",
+				pend_succ.get(
+					"rival_strength",
+					pend_succ.get("rival_rating", notable_match.get("power", head_d.get("power", 0.0)))
+				)
+			)
+		)
+	)
+	var p_power: float = float(Dictionary(v.get("you", {})).get("power", 0.0))
+	return {
+		"id": target_id,
+		"name": r_name,
+		"realm_label": r_realm,
+		"realm_index": r_ridx,
+		"power": r_power,
+		"player_power": p_power,
+	}
+
+
+func _build_sovereign_steering_panel(
+	parent: Control, v: Dictionary, sc: Dictionary, pol: Dictionary, steering: Dictionary
+) -> void:
+	if steering.is_empty():
+		return
+	var is_tong_chu: bool = bool(steering.get("is_tong_chu", false))
+	var prio: Dictionary = Dictionary(steering.get("sovereign_priority", {}))
+	var pinned_wid: String = str(prio.get("pinned_wonder_id", "")).strip_edges()
+	var pinned_wname: String = str(prio.get("pinned_wonder_name", pinned_wid)).strip_edges()
+	var pinned_wkey: String = str(prio.get("pinned_work_key", "")).strip_edges()
+	var copay: Dictionary = Dictionary(steering.get("treasury_copay", {}))
+	if not is_tong_chu and pinned_wid == "" and pinned_wkey == "":
+		return
+
+	var sov_box := _UI.panel_vbox(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 2 if is_tong_chu else 1, 6.0, 2),
+		5,
+		"SectSovereignSteeringPanel"
+	)
+	var hdr_row := _UI.hbox(sov_box, 6, "SovereignSteeringHeaderRow")
+	var star_t: Texture2D = UiSymbols.tex("badge_star_dao")
+	if star_t != null:
+		var sic := _UI.tex_rect(hdr_row, star_t, Vector2(16, 16))
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		hdr_row,
+		_t_or("ui.sect.sovereign_steering_heading", "Sovereign Steering (Tông Chủ)", "Điều Hành Tông Chủ"),
+		13 if compact else 14,
+		Illustrated.INK,
+		&"HeadingLabel",
+		"SovereignSteeringTitle",
+		true
+	)
+
+	var active_pin_txt: String = _t_or("ui.sect.sovereign_pin_none", "No priority pinned", "Chưa ghim ưu tiên")
+	if pinned_wid != "":
+		active_pin_txt = _t_or(
+			"ui.sect.sovereign_pin_active_wonder",
+			"Pinned Wonder: {p0}",
+			"Kỳ Quan đang ghim: {p0}",
+			{"p0": pinned_wname if pinned_wname != "" else pinned_wid}
+		)
+	elif pinned_wkey != "":
+		active_pin_txt = _t_or(
+			"ui.sect.sovereign_pin_active_work",
+			"Pinned Sect Work: {p0}",
+			"Công Trình đang ghim: {p0}",
+			{"p0": _localize_building_name(pinned_wkey)}
+		)
+	_UI.wlbl(
+		sov_box,
+		active_pin_txt,
+		12 if compact else 13,
+		RosewoodTheme.semantic_good_paper() if (pinned_wid != "" or pinned_wkey != "") else Color(Illustrated.INK, 0.78),
+		&"RowLabel",
+		"SovereignPriorityStatus",
+		true
+	)
+
+	if not is_tong_chu:
+		return
+
+	# Head-Only Wonder & SectWorks Priority Pin controls
+	var pin_flow := _UI.hflow(sov_box, 6, 4, "SovereignPriorityButtons")
+	var wonders_list: Array = _sect_wonders_list(sc)
+	var seen_wids: Dictionary = {}
+	for raw_w in wonders_list:
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		var wid: String = str(wd.get("id", wd.get("place_id", ""))).strip_edges()
+		if wid == "" or seen_wids.has(wid):
+			continue
+		seen_wids[wid] = true
+		var resolved_w: Dictionary = _resolve_wonder_name_and_lore(wd)
+		var wlabel: String = str(resolved_w.get("name", wd.get("name", wid)))
+		var is_pinned_w: bool = pinned_wid == wid
+		var pw_btn := _UI.btn(
+			pin_flow,
+			_t_or("ui.sect.pin_wonder_btn", "Pin Wonder: {p0}", "Ghim Kỳ Quan: {p0}", {"p0": wlabel}),
+			func(): action_requested.emit("pin_sovereign_priority", [wid, ""]),
+			"PinWonderBtn_" + wid,
+			&"",
+			Vector2.ZERO,
+			{
+				"title": _t_or("ui.sect.pin_priority_title", "Sovereign Priority Pin", "Ghim Ưu Tiên Tông Chủ"),
+				"fact": wlabel,
+				"summary": _t_or(
+					"ui.sect.pin_wonder_tip",
+					"Directs sect elders and treasury works to prioritize this Great Wonder.",
+					"Chỉ đạo trưởng lão và công trình tông môn ưu tiên Kỳ Quan này."
+				),
+			},
+			locked or is_pinned_w
+		)
+		_UI.style_wood_btn(pw_btn, is_pinned_w)
+		_set_btn_icon(pw_btn, "badge_star_dao", 14)
+
+	var works_cands: Array = Array(pol.get("works_candidates", []))
+	var seen_wkeys: Dictionary = {}
+	for raw_wk in works_cands:
+		if not (raw_wk is Dictionary):
+			continue
+		var wk: Dictionary = raw_wk as Dictionary
+		var wkey: String = str(wk.get("work", wk.get("kind", wk.get("id", "")))).strip_edges()
+		if wkey == "" or seen_wkeys.has(wkey):
+			continue
+		seen_wkeys[wkey] = true
+		var wname: String = str(wk.get("name", "")).strip_edges()
+		var wdisp: String = wname if wname != "" else _localize_building_name(wkey)
+		var is_pinned_wk: bool = pinned_wkey == wkey
+		var pwk_btn := _UI.btn(
+			pin_flow,
+			_t_or("ui.sect.pin_work_btn", "Pin Work: {p0}", "Ghim Công Trình: {p0}", {"p0": wdisp}),
+			func(): action_requested.emit("pin_sovereign_priority", ["", wkey]),
+			"PinWorkBtn_" + wkey,
+			&"",
+			Vector2.ZERO,
+			{
+				"title": _t_or("ui.sect.pin_priority_title", "Sovereign Priority Pin", "Ghim Ưu Tiên Tông Chủ"),
+				"fact": wdisp,
+				"summary": _t_or(
+					"ui.sect.pin_work_tip",
+					"Elevates this SectWorks candidate so the sect builds it next.",
+					"Đưa công trình tông môn này lên đầu danh sách ưu tiên xây dựng."
+				),
+			},
+			locked or is_pinned_wk
+		)
+		_UI.style_wood_btn(pwk_btn, is_pinned_wk)
+		_set_btn_icon(pwk_btn, "win_sect", 14)
+
+	if pinned_wid != "" or pinned_wkey != "":
+		var clear_btn := _UI.btn(
+			pin_flow,
+			_t_or("ui.sect.clear_priority_btn", "Clear Priority", "Bỏ Ghim Ưu Tiên"),
+			func(): action_requested.emit("pin_sovereign_priority", ["", ""]),
+			"ClearSovereignPinBtn",
+			&"",
+			Vector2.ZERO,
+			{
+				"title": _t_or("ui.sect.clear_priority_btn", "Clear Priority", "Bỏ Ghim Ưu Tiên"),
+				"summary": _t_or(
+					"ui.sect.clear_priority_tip",
+					"Return sect work selection to autonomous elder judgment.",
+					"Trả việc chọn công trình về cho trưởng lão tự quyết."
+				),
+			},
+			locked
+		)
+		_UI.style_wood_btn(clear_btn, false)
+
+	# Conserved Treasury Co-Pay opt-in (<= 1/yr, >= 25% solvency floor)
+	if not copay.is_empty():
+		var copay_box := _UI.panel_vbox(
+			sov_box,
+			Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2),
+			3,
+			"SovereignTreasuryCopayBox"
+		)
+		var eligible: bool = bool(copay.get("eligible", false))
+		var cp_reason: String = str(copay.get("reason", ""))
+		var copay_lt: int = maxi(0, int(copay.get("copay_lt", 0)))
+		var player_lt: int = maxi(0, int(copay.get("player_lt", 0)))
+		var tr_amt: float = float(copay.get("treasury", steering.get("treasury", 0.0)))
+		var floor_amt: float = float(copay.get("solvency_floor", 0.0))
+		var next_s: int = int(copay.get("next_eligible_season", -1))
+		var cp_reason_disp: String = _copay_reason_text(cp_reason, next_s) if not eligible and cp_reason != "" else ""
+		if not eligible:
+			_use_treasury_copay = false
+
+		_UI.wlbl(
+			copay_box,
+			_t_or(
+				"ui.sect.treasury_copay_heading",
+				"Conserved Treasury Co-Pay (<= 1/yr · >= 25% Solvency Floor)",
+				"Đồng Chi Ngân Khố (<= 1 lần/năm · Sàn Thanh Khoản >= 25%)"
+			),
+			12 if compact else 13,
+			Illustrated.INK,
+			&"HeadingLabel",
+			"SovereignCopayHeading",
+			true
+		)
+		_UI.wlbl(
+			copay_box,
+			_t_or(
+				"ui.sect.treasury_copay_quote_line",
+				"Treasury {tr} Spirit Stones (Floor {fl}) · Sample Split: {copay} Treasury + {player} Personal",
+				"Ngân khố {tr} Linh thạch (Sàn {fl}) · Chia mẫu: {copay} Ngân khố + {player} Cá nhân",
+				{
+					"tr": HudReadouts.stones_text(tr_amt),
+					"fl": HudReadouts.stones_text(floor_amt),
+					"copay": HudReadouts.stones_text(float(copay_lt)),
+					"player": HudReadouts.stones_text(float(player_lt)),
+				}
+			),
+			11 if compact else 12,
+			Color(Illustrated.INK, 0.86),
+			&"",
+			"SovereignCopayQuoteLabel",
+			true
+		)
+		var cp_toggle := CheckBox.new()
+		cp_toggle.name = "SovereignCopayToggle"
+		cp_toggle.text = _t_or(
+			"ui.sect.treasury_copay_toggle",
+			"Split 50% with Sect Treasury (<= 1/yr, >= 25% solvency floor)",
+			"Chia 50% với Ngân Khố Tông Môn (<= 1 lần/năm, sàn thanh khoản >= 25%)"
+		)
+		cp_toggle.disabled = locked or not eligible
+		cp_toggle.button_pressed = _use_treasury_copay and eligible
+		cp_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cp_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cp_toggle.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+		cp_toggle.add_theme_color_override(&"font_color", Illustrated.INK)
+		cp_toggle.add_theme_color_override(&"font_hover_color", Illustrated.INK)
+		cp_toggle.add_theme_color_override(&"font_pressed_color", Illustrated.INK)
+		cp_toggle.toggled.connect(
+			func(on: bool):
+				if _use_treasury_copay == on:
+					return
+				_use_treasury_copay = on
+				_rebuild()
+		)
+		TooltipLayer.set_tip(
+			cp_toggle,
+			{
+				"title": _t_or("ui.sect.treasury_copay_title", "Conserved Treasury Co-Pay", "Đồng Chi Ngân Khố"),
+				"fact": _t_or(
+					"ui.sect.treasury_copay_fact",
+					"{copay} Spirit Stones sect + {player} Spirit Stones personal (<= 1/yr)",
+					"{copay} Linh thạch tông môn + {player} Linh thạch cá nhân (<= 1 lần/năm)",
+					{
+						"copay": HudReadouts.stones_text(float(copay_lt)),
+						"player": HudReadouts.stones_text(float(player_lt)),
+					}
+				),
+				"summary": cp_reason_disp if cp_reason_disp != "" else _t_or(
+					"ui.sect.treasury_copay_tip",
+					"When checked, your next diplomacy action or strategic lever splits its Spirit Stone cost 50/50 with the sect treasury without breaching the 25% solvency floor.",
+					"Khi bật, hành động ngoại giao hoặc đòn bẩy chiến lược tiếp theo sẽ chia đôi 50/50 chi phí Linh thạch với ngân khố tông môn mà không chạm sàn thanh khoản 25%."
+				),
+			}
+		)
+		copay_box.add_child(cp_toggle)
+		if cp_reason_disp != "":
+			_UI.wlbl(
+				copay_box,
+				cp_reason_disp,
+				11 if compact else 12,
+				RosewoodTheme.semantic_bad_paper(),
+				&"",
+				"SovereignCopayReason",
+				true
+			)
+	else:
+		_use_treasury_copay = false
+
+
 func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 	var pol: Dictionary = Dictionary(v.get("politics_detail", {}))
-	if pol.is_empty():
+	var steering: Dictionary = _resolve_tong_chu_steering(v)
+	if pol.is_empty() and steering.is_empty():
 		return
 	var is_member: bool = bool(pol.get("is_member", str(v.get("mode", "")) == "member"))
-	var is_elder_or_head: bool = bool(pol.get("is_elder_or_head", false))
+	var is_elder_or_head: bool = bool(pol.get("is_elder_or_head", bool(steering.get("is_tong_chu", false))))
 	var dials: Dictionary = Dictionary(pol.get("dials", {}))
 	var vassals: Array = Array(pol.get("vassals", []))
 	var weariness: float = float(pol.get("weariness", 0.0))
@@ -3046,6 +3524,12 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 		_t("ui.sect.geopolitics_heading"),
 		"win_sect"
 	)
+
+	if not steering.is_empty():
+		_build_sovereign_steering_panel(_into, v, sc, pol, steering)
+
+	if pol.is_empty():
+		return
 
 	# 1. Rule 28 Sect Head Succession (claim uncontested vs challenge contested duel)
 	if is_member:
@@ -3151,6 +3635,76 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 				"SectHeadContestedDesc",
 				true
 			)
+			var rival_prev: Dictionary = _resolve_succession_rival_preview(v, sc, pend_succ)
+			var rp_realm: String = str(rival_prev.get("realm_label", "")).strip_edges()
+			var rp_ridx: int = int(rival_prev.get("realm_index", -1))
+			var rp_power: float = float(rival_prev.get("power", 0.0))
+			var rp_player_power: float = float(rival_prev.get("player_power", 0.0))
+			var preview_bits: PackedStringArray = PackedStringArray()
+			if rp_realm != "":
+				preview_bits.append(rp_realm)
+			if rp_power > 0.0:
+				preview_bits.append(
+					_t_or(
+						"ui.sect.rival_power_val",
+						"Strength {p0}",
+						"Chiến lực {p0}",
+						{"p0": HudReadouts.stones_text(rp_power)}
+					)
+				)
+			if rp_power > 0.0 and rp_player_power > 0.0:
+				preview_bits.append(
+					_t_or(
+						"ui.sect.rival_vs_you_power",
+						"You {p0}",
+						"Bản thân {p0}",
+						{"p0": HudReadouts.stones_text(rp_player_power)}
+					)
+				)
+			var rival_preview_box := _UI.panel_vbox(
+				succ_box,
+				Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2),
+				2,
+				"SectHeadRivalPreview"
+			)
+			var rp_row := _UI.hbox(rival_preview_box, 6, "SectHeadRivalPreviewRow")
+			if rp_ridx >= 0:
+				var rp_crest: Control = Illustrated.realm_crest(rp_ridx, 20.0 if compact else 24.0, true)
+				rp_crest.name = "RivalRealmCrest"
+				rp_row.add_child(rp_crest)
+			var rp_summary: String = (
+				"%s · %s" % [opp_disp, " · ".join(preview_bits)]
+				if not preview_bits.is_empty()
+				else _t_or(
+					"ui.sect.rival_preview_fallback",
+					"Rival: {p0} — Review opponent strength before entering the War Room.",
+					"Đối thủ: {p0} — Xem thực lực đối thủ trước khi vào Chiến Cục.",
+					{"p0": opp_disp}
+				)
+			)
+			_UI.wlbl(
+				rp_row,
+				rp_summary,
+				12 if compact else 13,
+				Illustrated.INK,
+				&"RowLabel",
+				"SectHeadRivalPreviewLabel",
+				true
+			)
+			_UI.wlbl(
+				rival_preview_box,
+				_t_or(
+					"ui.sect.rival_war_room_note",
+					"Challenging opens the War Room for pre-duel preparation.",
+					"Khiêu chiến sẽ mở Chiến Cục chuẩn bị trước trận đấu."
+				),
+				11,
+				Color(Illustrated.INK, 0.78),
+				&"",
+				"SectHeadWarRoomNote",
+				true
+			)
+			var chal_fact: String = "%s%s" % [opp_disp, (" · " + " · ".join(preview_bits)) if not preview_bits.is_empty() else ""]
 			var chal_btn := _UI.btn(
 				succ_box,
 				_t("ui.sect.challenge_head_btn"),
@@ -3160,7 +3714,7 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 				Vector2.ZERO,
 				{
 					"title": _t("ui.sect.challenge_head_btn"),
-					"fact": opp_disp,
+					"fact": chal_fact,
 					"summary": chal_why if chal_why != "" else _t("ui.sect.challenge_head_tip"),
 				},
 				locked or not can_challenge
@@ -3203,20 +3757,37 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 	)
 	br_col.add_child(Illustrated.gauge(clampf(breach / breach_thr, 0.0, 1.0), Illustrated.CINNABAR if breach >= breach_thr else Illustrated.BRASS, 8.0))
 
+	var is_compact_keeper: bool = bool(
+		pol.get(
+			"is_compact_keeper",
+			str(sc.get("key", "")) == "thien_xu" or bool(sc.get("compact_keeper", false))
+		)
+	)
+	var ck_exp_max: int = clampi(int(pol.get("compact_keeper_expansion_max", 1)), 0, 4)
 	if not dials.is_empty():
 		var dial_flow := _UI.hflow(geo_box, 6, 4, "SectDialsSummary")
 		for dk in ["tax", "expansion", "openness", "war_readiness", "recruitment"]:
 			if dials.has(dk):
-				_UI.icon_pill(
+				var dv_sum: int = int(dials[dk])
+				var cap_hi_sum: int = ck_exp_max if (is_compact_keeper and dk == "expansion") else 4
+				var dpill := _UI.icon_pill(
 					dial_flow,
 					"win_sect",
-					"%s: %d" % [_dial_display_name(dk), int(dials[dk])],
+					"%s: %d" % [_dial_display_name(dk), dv_sum],
 					Illustrated.PAPER,
 					Illustrated.BRASS_DIM,
 					Illustrated.INK,
 					12,
 					13,
 					"DialPill_" + dk
+				)
+				dpill.mouse_filter = Control.MOUSE_FILTER_STOP
+				TooltipLayer.set_tip(
+					dpill,
+					{
+						"title": "%s (%d / 0..%d)" % [_dial_display_name(dk), dv_sum, cap_hi_sum],
+						"summary": _dial_effect_description(dk),
+					}
 				)
 
 	if not vassals.is_empty():
@@ -3307,11 +3878,24 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 			var press_d: Dictionary = Dictionary(md.get("press", {}))
 			var soothe_d: Dictionary = Dictionary(md.get("soothe", {}))
 			var press_avail: bool = bool(press_d.get("available", false))
-			var soothe_avail: bool = bool(soothe_d.get("available", false))
+			var soothe_use_cp: bool = _copay_active() and soothe_d.has("ok_with_copay")
+			var soothe_avail: bool = (
+				bool(soothe_d.get("ok_with_copay", soothe_d.get("available_with_copay", false)))
+				if soothe_use_cp
+				else bool(soothe_d.get("available", false))
+			)
 			var soothe_cp: int = int(soothe_d.get("contrib_cost", vd_lev.get("contrib_cost", 0)))
-			var soothe_lt: int = int(soothe_d.get("stone_cost", vd_lev.get("stone_cost", 0)))
+			var soothe_lt: int = (
+				int(soothe_d.get("player_share_with_copay", soothe_d.get("stone_cost", vd_lev.get("stone_cost", 0))))
+				if soothe_use_cp
+				else int(soothe_d.get("stone_cost", vd_lev.get("stone_cost", 0)))
+			)
 			var press_reason: String = str(press_d.get("reason", ""))
-			var soothe_reason: String = str(soothe_d.get("reason", ""))
+			var soothe_reason: String = (
+				str(soothe_d.get("reason_with_copay", soothe_d.get("reason", "")))
+				if soothe_use_cp
+				else str(soothe_d.get("reason", ""))
+			)
 
 			var l1_box := _UI.vbox(lev_box, 3, "LeverVassalDecreeBox")
 			_UI.wlbl(
@@ -3353,7 +3937,10 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 					var soothe_btn := _UI.btn(
 						vrow,
 						_t("ui.sect.lever_vassal_soothe_stones_btn", {"cp": soothe_cp, "lt": HudReadouts.stones_text(float(soothe_lt))}),
-						func(): action_requested.emit("use_sect_lever_vassal", [vkey, "soothe"]),
+						func(): action_requested.emit(
+							"use_sect_lever_vassal",
+							[vkey, "soothe", {"use_treasury_copay": true}] if _use_treasury_copay else [vkey, "soothe"]
+						),
 						"LeverVassalSoothe_" + vkey,
 						&"",
 						Vector2.ZERO,
@@ -3368,10 +3955,23 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 		# Lever 2: Nudge Stance Dial
 		var dl_lev: Dictionary = Dictionary(levers.get(SectPolitics.LEVER_NUDGE_DIAL, {}))
 		if not dl_lev.is_empty():
-			var dl_avail: bool = bool(dl_lev.get("available", false))
+			var dl_use_cp: bool = _copay_active() and dl_lev.has("ok_with_copay")
+			var dl_avail: bool = (
+				bool(dl_lev.get("ok_with_copay", dl_lev.get("available_with_copay", false)))
+				if dl_use_cp
+				else bool(dl_lev.get("available", false))
+			)
 			var dl_cp: int = int(dl_lev.get("contrib_cost", 0))
-			var dl_lt: int = int(dl_lev.get("stone_cost", 0))
-			var dl_reason: String = str(dl_lev.get("reason", ""))
+			var dl_lt: int = (
+				int(dl_lev.get("player_share_with_copay", dl_lev.get("stone_cost", 0)))
+				if dl_use_cp
+				else int(dl_lev.get("stone_cost", 0))
+			)
+			var dl_reason: String = (
+				str(dl_lev.get("reason_with_copay", dl_lev.get("reason", "")))
+				if dl_use_cp
+				else str(dl_lev.get("reason", ""))
+			)
 			var l2_box := _UI.vbox(lev_box, 3, "LeverNudgeDialBox")
 			_UI.wlbl(
 				l2_box,
@@ -3385,44 +3985,99 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 			var dflow := _UI.hflow(l2_box, 6, 4, "LeverDialButtons")
 			for raw_dk in Array(dl_lev.get("allowed_dials", ["tax", "expansion", "openness", "war_readiness", "recruitment"])):
 				var dk: String = str(raw_dk)
+				var cur_dial: int = int(dials.get(dk, 2))
+				var cap_hi: int = ck_exp_max if (is_compact_keeper and dk == "expansion") else 4
+				var at_min_bound: bool = cur_dial <= 0
+				var at_max_bound: bool = cur_dial >= cap_hi
+				var dial_name: String = _dial_display_name(dk)
+				var dial_desc: String = _dial_effect_description(dk)
+				var cost_fact: String = _t_or(
+					"ui.sect.dial_cost_bounds_fact",
+					"Value {val} (Bounds 0..{max}) · Cost {cp} Contribution, {lt} Spirit Stones",
+					"Mức {val} (Giới hạn 0..{max}) · Chi phí {cp} Cống hiến, {lt} Linh thạch",
+					{"val": str(cur_dial), "max": cap_hi, "cp": dl_cp, "lt": HudReadouts.stones_text(float(dl_lt))}
+				)
 				var dpair := _UI.hbox(dflow, 3, "LeverDial_" + dk)
-				var dlbl := _UI.lbl(dpair, "%s (%d)" % [_dial_display_name(dk), int(dials.get(dk, 0))], 12, Illustrated.INK)
+				var dlbl := _UI.lbl(dpair, "%s (%d)" % [dial_name, cur_dial], 12, Illustrated.INK)
 				dlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				dlbl.mouse_filter = Control.MOUSE_FILTER_STOP
+				TooltipLayer.set_tip(dlbl, {"title": dial_name, "fact": cost_fact, "summary": dial_desc})
+				var dn_summary: String = dial_desc
+				if at_min_bound:
+					dn_summary = _t_or(
+						"ui.sect.dial_at_min_bound",
+						"Already at minimum bound (0). {desc}",
+						"Đã ở mức tối thiểu (0). {desc}",
+						{"desc": dial_desc}
+					)
+				elif not dl_avail and dl_reason != "":
+					dn_summary = "%s — %s" % [_treasury_reason_text(dl_reason), dial_desc]
 				var dn_b := _UI.btn(
 					dpair,
 					"-1",
-					func(): action_requested.emit("use_sect_lever_dial", [dk, -1]),
+					func(): action_requested.emit(
+						"use_sect_lever_dial",
+						[dk, -1, {"use_treasury_copay": true}] if _use_treasury_copay else [dk, -1]
+					),
 					"LeverDialDown_" + dk,
 					&"",
 					Vector2(30, 24),
-					_treasury_reason_text(dl_reason) if not dl_avail and dl_reason != "" else null,
-					locked or not dl_avail,
+					{"title": "%s (-1)" % dial_name, "fact": cost_fact, "summary": dn_summary},
+					locked or not dl_avail or at_min_bound,
 					12
 				)
 				_UI.style_wood_btn(dn_b, false)
+				var up_summary: String = dial_desc
+				if at_max_bound:
+					up_summary = _t_or(
+						"ui.sect.dial_at_max_bound",
+						"Already at maximum bound ({max}). {desc}",
+						"Đã ở mức tối đa ({max}). {desc}",
+						{"max": cap_hi, "desc": dial_desc}
+					)
+				elif not dl_avail and dl_reason != "":
+					up_summary = "%s — %s" % [_treasury_reason_text(dl_reason), dial_desc]
 				var up_b := _UI.btn(
 					dpair,
 					"+1",
-					func(): action_requested.emit("use_sect_lever_dial", [dk, 1]),
+					func(): action_requested.emit(
+						"use_sect_lever_dial",
+						[dk, 1, {"use_treasury_copay": true}] if _use_treasury_copay else [dk, 1]
+					),
 					"LeverDialUp_" + dk,
 					&"",
 					Vector2(30, 24),
-					_treasury_reason_text(dl_reason) if not dl_avail and dl_reason != "" else null,
-					locked or not dl_avail,
+					{"title": "%s (+1)" % dial_name, "fact": cost_fact, "summary": up_summary},
+					locked or not dl_avail or at_max_bound,
 					12
 				)
 				_UI.style_wood_btn(up_b, false)
 			if not dl_avail and dl_reason != "":
 				_UI.wlbl(l2_box, _treasury_reason_text(dl_reason), 11, RosewoodTheme.semantic_bad_paper(), &"", "", true)
 
-		# Lever 3: Petition Thiên Xu Tông (using filtered eligible_targets)
+		# Lever 3: Petition Thiên Xu Tông (using filtered eligible_targets + pre-flight outmatched warning)
 		var pt_lev: Dictionary = Dictionary(levers.get(SectPolitics.LEVER_PETITION_THIEN_XU, {}))
 		if not pt_lev.is_empty():
-			var pt_avail: bool = bool(pt_lev.get("available", false))
+			var pt_use_cp: bool = _copay_active() and pt_lev.has("ok_with_copay")
+			var pt_avail: bool = (
+				bool(pt_lev.get("ok_with_copay", pt_lev.get("available_with_copay", false)))
+				if pt_use_cp
+				else bool(pt_lev.get("available", false))
+			)
 			var pt_cp: int = int(pt_lev.get("contrib_cost", 0))
-			var pt_lt: int = int(pt_lev.get("stone_cost", 0))
-			var pt_reason: String = str(pt_lev.get("reason", ""))
+			var pt_lt: int = (
+				int(pt_lev.get("player_share_with_copay", pt_lev.get("stone_cost", 0)))
+				if pt_use_cp
+				else int(pt_lev.get("stone_cost", 0))
+			)
+			var pt_reason: String = (
+				str(pt_lev.get("reason_with_copay", pt_lev.get("reason", "")))
+				if pt_use_cp
+				else str(pt_lev.get("reason", ""))
+			)
 			var targets: Array = Array(pt_lev.get("eligible_targets", []))
+			var focused_tx: Dictionary = Dictionary(steering.get("thien_xu_readiness", {}))
+			var tx_by_rival: Dictionary = Dictionary(steering.get("thien_xu_by_rival", {}))
 			var l3_box := _UI.vbox(lev_box, 3, "LeverPetitionThienXuBox")
 			_UI.wlbl(
 				l3_box,
@@ -3433,6 +4088,58 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 				"LeverPetitionHeader",
 				true
 			)
+			# Pre-flight warning banner when Thiên Xu is outmatched (sk / so < 1.15) or strained
+			var warn_tx: Dictionary = {}
+			if bool(focused_tx.get("outmatched", false)) or bool(focused_tx.get("warning_flag", false)):
+				warn_tx = focused_tx
+			else:
+				for raw_t0 in targets:
+					if raw_t0 is Dictionary:
+						var tid0: String = str((raw_t0 as Dictionary).get("id", (raw_t0 as Dictionary).get("key", "")))
+						var tx0: Dictionary = Dictionary(tx_by_rival.get(tid0, {}))
+						if bool(tx0.get("outmatched", false)) or bool(tx0.get("warning_flag", false)):
+							warn_tx = tx0
+							break
+			if not warn_tx.is_empty():
+				var ratio_v: float = float(warn_tx.get("strength_ratio", 0.0))
+				var req_odds: float = float(warn_tx.get("intervene_odds", 1.15))
+				var is_outmatched: bool = bool(warn_tx.get("outmatched", false))
+				var warn_panel := _UI.panel_vbox(
+					l3_box,
+					Illustrated.box(Color("#F3DFD6"), Illustrated.CINNABAR, 2, 5.0, 2),
+					2,
+					"ThienXuOutmatchedBanner"
+				)
+				var warn_row := _UI.hbox(warn_panel, 5, "ThienXuOutmatchedRow")
+				var wt_ic: Texture2D = UiSymbols.tex("status_warn")
+				if wt_ic != null:
+					var wtr := _UI.tex_rect(warn_row, wt_ic, Vector2(15, 15))
+					wtr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					wtr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var warn_msg: String = (
+					_t_or(
+						"ui.sect.thien_xu_outmatched_banner",
+						"Warning: Thiên Xu is outmatched (strength ratio {ratio}x < {req}x) — petitioning will shift attitude only and is unlikely to trigger military intervention.",
+						"Cảnh báo: Thiên Xu Tông yếu thế hơn (tỉ lệ thực lực {ratio}x < {req}x) — thỉnh nguyện chỉ ảnh hưởng thái độ, khó kích hoạt can thiệp quân sự.",
+						{"ratio": "%.2f" % ratio_v, "req": "%.2f" % req_odds}
+					)
+					if is_outmatched
+					else _t_or(
+						"ui.sect.thien_xu_strained_banner",
+						"Caution: Thiên Xu is currently strained or at war ({reason}) and may hesitate to intervene militarily.",
+						"Thận trọng: Thiên Xu Tông đang căng thẳng hoặc có chiến sự ({reason}), khó điều binh can thiệp.",
+						{"reason": _thien_xu_warning_reason_text(str(warn_tx.get("warning_reason", "")))}
+					)
+				)
+				_UI.wlbl(
+					warn_row,
+					warn_msg,
+					11 if compact else 12,
+					Illustrated.CINNABAR,
+					&"RowLabel",
+					"ThienXuOutmatchedLabel",
+					true
+				)
 			if targets.is_empty():
 				_UI.wlbl(
 					l3_box,
@@ -3450,26 +4157,49 @@ func _build_politics_and_levers(v: Dictionary, sc: Dictionary) -> void:
 						continue
 					var td: Dictionary = raw_t as Dictionary
 					var tkey: String = str(td.get("key", td.get("id", "")))
+					var tid: String = str(td.get("id", tkey))
 					if tkey == "":
 						continue
 					var tname: String = str(td.get("name", tkey))
 					var tbr: float = float(td.get("compact_breach", 0.0))
+					var tx_t: Dictionary = Dictionary(tx_by_rival.get(tid, tx_by_rival.get(tkey, {})))
+					if tx_t.is_empty() and str(focused_tx.get("target_sect_id", "")) in [tid, tkey]:
+						tx_t = focused_tx
+					var t_outmatched: bool = bool(tx_t.get("outmatched", false))
+					var p_tip_summary: String = _treasury_reason_text(pt_reason) if not pt_avail and pt_reason != "" else _t("ui.sect.lever_petition_tip")
+					if t_outmatched:
+						p_tip_summary = _t_or(
+							"ui.sect.lever_petition_outmatched_tip",
+							"Outmatched ({ratio}x < {req}x): Thiên Xu lacks military edge over {p0}'s pact; petition shifts attitude only.",
+							"Yếu thế ({ratio}x < {req}x): Thiên Xu không đủ thực lực áp đảo liên minh {p0}; thỉnh nguyện chỉ đổi thái độ.",
+							{
+								"p0": tname,
+								"ratio": "%.2f" % float(tx_t.get("strength_ratio", 0.0)),
+								"req": "%.2f" % float(tx_t.get("intervene_odds", 1.15)),
+							}
+						)
+					var pb_txt: String = _t("ui.sect.lever_petition_btn", {"p0": tname, "p1": "%.2f" % tbr})
+					if t_outmatched:
+						pb_txt += " [!]"
 					var pb := _UI.btn(
 						tflow,
-						_t("ui.sect.lever_petition_btn", {"p0": tname, "p1": "%.2f" % tbr}),
-						func(): action_requested.emit("use_sect_lever_petition_thien_xu", [tkey]),
+						pb_txt,
+						func(): action_requested.emit(
+							"use_sect_lever_petition_thien_xu",
+							[tkey, {"use_treasury_copay": true}] if _use_treasury_copay else [tkey]
+						),
 						"LeverPetition_" + tkey,
 						&"",
 						Vector2.ZERO,
 						{
 							"title": tname,
 							"fact": "%.2f" % tbr,
-							"summary": _treasury_reason_text(pt_reason) if not pt_avail and pt_reason != "" else _t("ui.sect.lever_petition_tip"),
+							"summary": p_tip_summary,
 						},
 						locked or not pt_avail
 					)
 					_UI.style_wood_btn(pb, false)
-					_set_btn_icon(pb, "sym_scroll", 14)
+					_set_btn_icon(pb, "status_warn" if t_outmatched else "sym_scroll", 14)
 
 
 func _link_row(

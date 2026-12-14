@@ -236,12 +236,16 @@ static func refining_view(s: Object) -> Dictionary:
 			var is_uniq: bool = bool(it.get("unique", false))
 			var is_bound: bool = bool(it.get("bound", false))
 			var affixes_v: Array = Array(it.get("affixes", [])).duplicate(true)
+			var arts_v: Array = Array(it.get("arts", [])).duplicate(true)
+			var mw_art: String = str(arts_v[0]) if not arts_v.is_empty() else ""
+			var has_mw_art: bool = mw_art != ""
 			var can_tr: bool = (
 				(not is_zero) and (not b_def.is_empty()) and tier_v < max_tier and (tier_v + 1) <= c.realm_index
 			)
 			var is_rolled: bool = named_v == "" and not is_uniq and not b_def.is_empty() and tier_v <= c.realm_index
 			var can_ta: bool = is_rolled and not affixes_v.is_empty()
 			var can_tb: bool = is_rolled and grade_v < mini(grades_max, tier_v + 2)
+			var can_reattune: bool = Refinery.is_reattune_art_eligible(gd, it, c.realm_index)
 			var can_nat: bool = (
 				is_eq
 				and (not is_unslot)
@@ -278,6 +282,9 @@ static func refining_view(s: Object) -> Dictionary:
 						"unique": is_uniq,
 						"named": named_v,
 						"affixes": affixes_v,
+						"arts": arts_v,
+						"masterwork_art": mw_art,
+						"has_masterwork_art": has_mw_art,
 						"equipped": is_eq,
 						"active_slot": "" if (not is_eq or is_unslot) else str(slot_of.get(iid, "")),
 						"is_natal": is_natal,
@@ -286,9 +293,10 @@ static func refining_view(s: Object) -> Dictionary:
 						"can_tier_raise": can_tr,
 						"can_temper_a": can_ta,
 						"can_temper_b": can_tb,
+						"can_reattune_art": can_reattune,
 						"can_attune_natal": can_nat,
 						"can_discard": is_bound and (not is_qtoken) and (not req_quest),
-						"eligible": can_tr or can_ta or can_tb or can_nat,
+						"eligible": can_tr or can_ta or can_tb or can_reattune or can_nat,
 						"refusal_key":
 						(
 							"err.refining.active_quest_target"

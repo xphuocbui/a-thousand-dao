@@ -1792,8 +1792,21 @@ func cloud_wisp_tile_pos(index: int) -> Vector2:
 	return Vector2(u * float(_grid_size.x), v * float(_grid_size.y))
 
 
-## Sets live world-state landmark ring sites: each entry `{kind: "great_project"|"sect_war"|"calamity", tile: Vector2,
-## id: String, intensity: float}`. Pure display state pushed by MapView / MapScreen (zero WorldDB access).
+## Accepted world-state and Evergreen World Cycle landmark marker kinds (`T2-05`).
+const WORLD_MARKER_KINDS := [
+	"great_project",
+	"sect_war",
+	"calamity",
+	"grand_auction",
+	"beast_tide",
+	"secret_realm",
+	"sect_tournament",
+]
+
+
+## Sets live world-state landmark ring sites: each entry `{kind: "great_project"|"sect_war"|"calamity"|
+## "grand_auction"|"beast_tide"|"secret_realm"|"sect_tournament", tile: Vector2, id: String, intensity: float}`.
+## Pure display state pushed by MapView / MapScreen (zero WorldDB access).
 func set_world_state_markers(markers: Array) -> void:
 	var clean: Array = []
 	var seen: Dictionary = {}
@@ -1802,7 +1815,7 @@ func set_world_state_markers(markers: Array) -> void:
 			continue
 		var m: Dictionary = raw as Dictionary
 		var kind: String = str(m.get("kind", "")).strip_edges().to_lower()
-		if kind != "great_project" and kind != "sect_war" and kind != "calamity":
+		if not (kind in WORLD_MARKER_KINDS):
 			continue
 		var tile_v: Vector2 = _extract_tile_vec2(m)
 		if tile_v.x < 0.0 or tile_v.y < 0.0:
@@ -1825,7 +1838,7 @@ func set_world_state_markers(markers: Array) -> void:
 
 
 ## Returns the count of active world-state landmark ring sites, optionally filtered by [param kind]
-## (`""` for all, or `"great_project"`, `"sect_war"`, `"calamity"`).
+## (`""` for all, or any entry in [constant WORLD_MARKER_KINDS]).
 func world_state_marker_count(kind: String = "") -> int:
 	if kind == "":
 		return _world_markers.size()
@@ -2835,6 +2848,87 @@ func _draw_world_state_rings(running: bool) -> void:
 						draw_arc(at, r, 0.0, TAU, 32, Color(crimson, a), 1.9, true)
 				var beat: float = 0.50 + 0.50 * sin(_time * 4.2 + ph * TAU)
 				draw_arc(at, base_r * 0.48, 0.0, TAU, 24, Color(crimson, 0.34 + 0.24 * beat), 1.5, true)
+		elif kind == "grand_auction":
+			# Evergreen Grand Auction: imperial gilt-amber double lantern pulse.
+			var gilt := Color(0.95, 0.76, 0.24)
+			var warm := Color(1.0, 0.92, 0.62)
+			var rim := Color(0.28, 0.18, 0.05)
+			if not running:
+				draw_arc(at, base_r * 0.94, 0.0, TAU, 32, Color(rim, 0.56), 3.0, true)
+				draw_arc(at, base_r * 0.94, 0.0, TAU, 32, Color(gilt, 0.86), 1.8, true)
+				draw_arc(at, base_r * 0.62, 0.0, TAU, 24, Color(warm, 0.65), 1.2, true)
+			else:
+				for w in 2:
+					var f: float = fposmod(_time / 2.4 + ph + float(w) * 0.5, 1.0)
+					var e: float = 1.0 - pow(1.0 - f, 2.1)
+					var r: float = base_r * lerpf(0.50, 1.50, e) * inten
+					var a: float = sin(f * PI) * (1.0 - f * 0.28) * 0.78
+					if a > 0.02:
+						draw_arc(at, r, 0.0, TAU, 32, Color(rim, a * 0.55), 3.0, true)
+						draw_arc(at, r, 0.0, TAU, 32, Color(gilt, a), 1.9, true)
+				var coin_r: float = base_r * 0.34
+				draw_arc(at, coin_r, 0.0, TAU, 20, Color(warm, 0.74), 1.4, true)
+		elif kind == "beast_tide":
+			# Evergreen Beast Tide: fiery vermilion-crimson danger pulse with cardinal spikes.
+			var verm := Color(0.88, 0.22, 0.14)
+			var ember := Color(0.98, 0.52, 0.24)
+			var rim := Color(0.26, 0.06, 0.04)
+			if not running:
+				draw_arc(at, base_r * 1.02, 0.0, TAU, 32, Color(rim, 0.60), 3.4, true)
+				draw_arc(at, base_r * 1.02, 0.0, TAU, 32, Color(verm, 0.84), 2.0, true)
+				draw_arc(at, base_r * 0.72, 0.0, TAU, 24, Color(ember, 0.56), 1.2, true)
+			else:
+				for w in 2:
+					var f: float = fposmod(_time / 1.8 + ph + float(w) * 0.5, 1.0)
+					var e: float = 1.0 - pow(1.0 - f, 2.5)
+					var r: float = base_r * lerpf(0.46, 1.62, e) * inten
+					var a: float = sin(f * PI) * (1.0 - f * 0.25) * 0.78
+					if a > 0.02:
+						draw_arc(at, r, 0.0, TAU, 32, Color(rim, a * 0.62), 3.4, true)
+						draw_arc(at, r, 0.0, TAU, 32, Color(verm, a), 2.0, true)
+				for ti in 6:
+					var ang: float = _time * 0.65 + ph * TAU + float(ti) * (TAU / 6.0)
+					var dir := Vector2(cos(ang), sin(ang))
+					draw_line(at + dir * (base_r * 0.56), at + dir * (base_r * 0.88), Color(ember, 0.58), 1.5, true)
+		elif kind == "secret_realm":
+			# Evergreen Secret Realm Opening: mystical jade-cyan portal pulse.
+			var jade := Color(0.20, 0.80, 0.74)
+			var mist := Color(0.62, 0.96, 0.90)
+			var rim := Color(0.06, 0.22, 0.22)
+			if not running:
+				draw_arc(at, base_r * 0.98, 0.0, TAU, 32, Color(rim, 0.56), 3.2, true)
+				draw_arc(at, base_r * 0.98, 0.0, TAU, 32, Color(jade, 0.84), 1.8, true)
+				draw_arc(at, base_r * 0.68, 0.0, TAU, 28, Color(mist, 0.58), 1.2, true)
+			else:
+				for w in 2:
+					var f: float = fposmod(_time / 2.6 + ph + float(w) * 0.5, 1.0)
+					var e: float = 1.0 - pow(1.0 - f, 2.0)
+					var r: float = base_r * lerpf(0.50, 1.54, e) * inten
+					var a: float = sin(f * PI) * (1.0 - f * 0.30) * 0.76
+					if a > 0.02:
+						draw_arc(at, r, 0.0, TAU, 32, Color(rim, a * 0.56), 3.2, true)
+						draw_arc(at, r, 0.0, TAU, 32, Color(jade, a), 1.8, true)
+						draw_arc(at, r * 0.86, 0.0, TAU, 28, Color(mist, a * 0.55), 1.0, true)
+		elif kind == "sect_tournament":
+			# Evergreen Sect Tournament: cinnabar-gold martial arena banner pulse.
+			var amber := Color(0.94, 0.58, 0.18)
+			var crest := Color(0.98, 0.84, 0.44)
+			var rim := Color(0.28, 0.14, 0.04)
+			if not running:
+				draw_arc(at, base_r * 0.96, 0.0, TAU, 32, Color(rim, 0.56), 3.0, true)
+				draw_arc(at, base_r * 0.96, 0.0, TAU, 32, Color(amber, 0.84), 1.8, true)
+				draw_arc(at, base_r * 0.68, 0.0, TAU, 24, Color(crest, 0.62), 1.3, true)
+			else:
+				for w in 2:
+					var f: float = fposmod(_time / 2.2 + ph + float(w) * 0.5, 1.0)
+					var e: float = 1.0 - pow(1.0 - f, 2.3)
+					var r: float = base_r * lerpf(0.48, 1.50, e) * inten
+					var a: float = sin(f * PI) * (1.0 - f * 0.28) * 0.76
+					if a > 0.02:
+						draw_arc(at, r, 0.0, TAU, 32, Color(rim, a * 0.56), 3.0, true)
+						draw_arc(at, r, 0.0, TAU, 32, Color(amber, a), 1.9, true)
+				var beat_t: float = 0.50 + 0.50 * sin(_time * 3.4 + ph * TAU)
+				draw_arc(at, base_r * 0.44, 0.0, TAU, 24, Color(crest, 0.42 + 0.30 * beat_t), 1.5, true)
 		else:
 			# Calamity / Heavenly Tribulation site: eerie violet-indigo pulses with arcane ticks.
 			var indigo := Color(0.42, 0.24, 0.68)

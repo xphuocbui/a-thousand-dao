@@ -544,35 +544,35 @@ func test_ac3_world_money_npc_talisman_ink_burn_and_treasury_rule() -> void:
 	assert_near(float(res0.get("talisman_npc_ink", 0.0)), 0.0, 1e-6, "zero output burns 0 LT")
 	var base_sect_bal: float = money0.balance("sect:s1")
 
-	# Case 1: pool:s1 = 500, out[mk:s1, talisman1] = 320, ps_at = 0.80 -> raw = 0.625 * (320 / 0.80) = 250 LT
+	# Case 1: pool:s1 = 500, out[mk:s1, talisman1] = 320, ps_at = 0.80 -> raw = 0.44 * (320 / 0.80) = 176 LT
 	var f1: Dictionary = _make_ink_fixture(500.0, 320.0)
 	var money1: MoneyLedger = f1.money
 	var db1: WorldDB = f1.db
 	var res1: Dictionary = WorldMoney.season(f1.gd, db1, money1)
-	assert_near(float(res1.get("talisman_npc_ink", 0.0)), 250.0, 1e-6, "burns exact 250 LT from pool:s1")
-	assert_near(money1.balance("pool:s1"), 250.0, 1e-6, "pool:s1 drops 500 -> 250")
+	assert_near(float(res1.get("talisman_npc_ink", 0.0)), 176.0, 1e-6, "burns exact 176 LT from pool:s1")
+	assert_near(money1.balance("pool:s1"), 324.0, 1e-6, "pool:s1 drops 500 -> 324")
 	assert_near(money1.balance("sect:s1"), base_sect_bal, 1e-6, "AC-RE-60: sect:s1 treasury untouched by talisman ink burn")
 	var books1: Dictionary = db1.get_record(MoneyLedger.TABLE, MoneyLedger.BOOKS)
-	assert_near(float(books1.burned.get("burn_craft", 0.0)), 250.0, 1e-6, "booked under burn_craft")
+	assert_near(float(books1.burned.get("burn_craft", 0.0)), 176.0, 1e-6, "booked under burn_craft")
 	assert_near(money1.season_check().gap, 0.0, 1e-6, "Formula H gap == 0")
 
-	# Case 2: pool:s1 = 200 -> clamps cleanly to 200 LT leaving pool:s1 == 0, sect:s1 == base_sect_bal, gap == 0
-	var f2: Dictionary = _make_ink_fixture(200.0, 320.0)
+	# Case 2: pool:s1 = 150 -> clamps cleanly to 150 LT leaving pool:s1 == 0, sect:s1 == base_sect_bal, gap == 0
+	var f2: Dictionary = _make_ink_fixture(150.0, 320.0)
 	var money2: MoneyLedger = f2.money
 	var db2: WorldDB = f2.db
 	var res2: Dictionary = WorldMoney.season(f2.gd, db2, money2)
-	assert_near(float(res2.get("talisman_npc_ink", 0.0)), 200.0, 1e-6, "clamps cleanly to 200 LT")
+	assert_near(float(res2.get("talisman_npc_ink", 0.0)), 150.0, 1e-6, "clamps cleanly to 150 LT")
 	assert_near(money2.balance("pool:s1"), 0.0, 1e-6, "pool:s1 clamped at 0.0 (never negative)")
 	assert_near(money2.balance("sect:s1"), base_sect_bal, 1e-6, "AC-RE-60: sect:s1 treasury untouched under pool clamp")
 	assert_near(money2.season_check().gap, 0.0, 1e-6, "Formula H gap == 0 under clamp")
 
-	# Edge case: ps_at == 0.0 floors cleanly at max(0.05, 0.0) == 0.05 with zero div/0 (0.625 * 4 / 0.05 = 50 LT)
+	# Edge case: ps_at == 0.0 floors cleanly at max(0.05, 0.0) == 0.05 with zero div/0 (0.44 * 4 / 0.05 = 35.2 LT)
 	var f3: Dictionary = _make_ink_fixture(500.0, 4.0, 0.0)
 	var money3: MoneyLedger = f3.money
 	var db3: WorldDB = f3.db
 	var res3: Dictionary = WorldMoney.season(f3.gd, db3, money3)
-	assert_near(float(res3.get("talisman_npc_ink", 0.0)), 50.0, 1e-6, "ps_at == 0.0 floors at 0.05 -> 50 LT, zero div/0")
-	assert_near(money3.balance("pool:s1"), 450.0, 1e-6, "pool:s1 == 450")
+	assert_near(float(res3.get("talisman_npc_ink", 0.0)), 35.2, 1e-6, "ps_at == 0.0 floors at 0.05 -> 35.2 LT, zero div/0")
+	assert_near(money3.balance("pool:s1"), 464.8, 1e-6, "pool:s1 == 464.8")
 	assert_near(money3.balance("sect:s1"), base_sect_bal, 1e-6, "sect:s1 untouched")
 	assert_near(money3.season_check().gap, 0.0, 1e-6, "Formula H gap == 0 at ps_at == 0.0")
 

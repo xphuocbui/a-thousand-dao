@@ -1134,19 +1134,42 @@ func test_false_rumour_auto_debunks_and_corroborate_and_discard() -> void:
 		Discovery.search(s.gd, s.db, s.knowledge, r_fail, s.player, 5.0, 1.0, region_id, s.year, s.season)
 	assert_false(bool(s.knowledge.clues[0].get("debunked", false)), "true clue is never falsely debunked")
 
-	# 3. Corroborate false clue via neutral local contact (conserved MoneyLedger transfer) & true clue via friendly contact.
+	# 3. Corroborate false clue via neutral local contacts (conserved MoneyLedger transfer; 2nd witness reaches certainty)
+	#    & true clue via friendly contact.
 	var contact_id: String = ""
+	var contact_id_2: String = ""
 	for raw_p in s.db.living():
 		var p: Dictionary = raw_p as Dictionary
 		if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
 			var pl_reg: String = str(s.db.peek_record("places", str(p.get("location_id", ""))).get("region_id", ""))
 			if pl_reg == region_id:
-				contact_id = str(p.id)
-				break
+				if contact_id == "":
+					contact_id = str(p.id)
+				elif str(p.id) != contact_id:
+					contact_id_2 = str(p.id)
+					break
 	assert_true(contact_id != "", "found local regional contact")
 	var npc_rec: Dictionary = s.db.get_record("people", contact_id)
 	npc_rec["attitude"] = 5
 	s.db.put("people", npc_rec)
+	if contact_id_2 == "":
+		contact_id_2 = s.db.add(
+			"people",
+			{
+				"name": "Local Witness Two",
+				"alive": true,
+				"is_player": false,
+				"is_beast": false,
+				"attitude": 40,
+				"realm_index": 0,
+				"linh_thach": 0.0,
+				"location_id": str(npc_rec.get("location_id", "")),
+			}
+		)
+	else:
+		var npc_rec_2: Dictionary = s.db.get_record("people", contact_id_2)
+		npc_rec_2["attitude"] = 40
+		s.db.put("people", npc_rec_2)
 	s.player.linh_thach = 50
 	s.sync_player()
 	var ledger := MoneyLedger.new(s.db, s.player)
@@ -1156,18 +1179,25 @@ func test_false_rumour_auto_debunks_and_corroborate_and_discard() -> void:
 		{"id": "c_f", "slot": false_slot, "kind": "rumour", "region": region_id, "quality": 0.7, "false": true},
 		{"id": "c_t", "slot": true_slot, "kind": "rumour", "region": region_id, "quality": 0.7, "false": false},
 	]
-	var cor_f: Dictionary = Discovery.corroborate_clue(s.db, s, "c_f", contact_id)
+	var cor_f: Dictionary = Discovery.corroborate_clue(s.db, s, "c_f", contact_id, null, {"roll_override": 0.0})
 	assert_true(bool(cor_f.ok), "corroborate false clue ok: %s" % str(cor_f))
-	assert_eq(str(cor_f.verdict), "contradicted", "false clue contradicted")
-	assert_true(bool(cor_f.debunked), "false clue marked debunked")
+	assert_eq(str(cor_f.verdict), "contradicted", "false clue contradicted by first witness")
+	assert_false(bool(cor_f.certain), "single unpinned witness is tentative, not certain")
+	assert_false(bool(cor_f.debunked), "single unpinned witness does not hard-debunk")
 	assert_eq(int(cor_f.lt_spent), Discovery.CORROBORATE_LT_COST, "neutral contact charges small LT fee")
 	assert_near(float(ledger.reconcile().gap), 0.0, 0.01, "MoneyLedger conserved on corroboration")
+
+	var cor_f2: Dictionary = Discovery.corroborate_clue(s.db, s, "c_f", contact_id_2)
+	assert_true(bool(cor_f2.ok), "second local witness corroborate ok: %s" % str(cor_f2))
+	assert_true(bool(cor_f2.certain), "second distinct local witness reaches 100% certainty")
+	assert_eq(str(cor_f2.verdict), "contradicted", "false clue confirmed contradicted")
+	assert_true(bool(cor_f2.debunked), "false clue marked debunked once certain")
 
 	# Friendly contact corroborates true clue as a favor (0 LT), boosts quality clamped to <= 1.0, and rejects repeat/verified.
 	npc_rec["attitude"] = 45
 	s.db.put("people", npc_rec)
 	assert_true(Discovery.has_searchable_clues_in_region(s.db, s.knowledge, region_id), "active unfound clue is searchable")
-	var cor_t: Dictionary = Discovery.corroborate_clue(s.db, s, "c_t", contact_id)
+	var cor_t: Dictionary = Discovery.corroborate_clue(s.db, s, "c_t", contact_id, null, {"roll_override": 0.0})
 	assert_true(bool(cor_t.ok), "corroborate true clue ok")
 	assert_eq(str(cor_t.verdict), "verified", "true clue verified")
 	assert_true(bool(cor_t.favor_used), "friendly contact uses favor")

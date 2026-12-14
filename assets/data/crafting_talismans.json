@@ -13,7 +13,7 @@
   "tier_diff_step": 10,
   "min_success": 0.05,
   "max_success": 0.95,
-  "ink_frac": 0.625,
+  "ink_frac": 0.44,
   "phu_bao_ink_frac": 1.25,
   "max_ink_cut": 0.5,
   "min_ink_mult": 0.5,

@@ -448,7 +448,7 @@ class TestV31BuildScoring(unittest.TestCase):
             ("trinh_quang_chieu", "high", "HONEST", "COMBAT"),   # Rescued from P0 trap by A12, lifted to solid by D10, then high (craft=7.17, syn=9.8) after heavenly-pivot-true-canon fix
             ("huong_van_chu", "apex", "HOT", "COMBAT"),           # Rescued by B16 Lạc Hà Dual-Tag Kit; cooled OVERTUNED -> HOT as realm median normalized
             ("ha_pho_lan", "apex", "HOT", "COMBAT"),              # Wood sustain normalization cooled OVERTUNED -> HOT (still apex, craft=8.97)
-            ("van_nhan_huong", "high", "HONEST", "COMBAT"),          # Rescued from P0 trap by B5->B14 Aloud-Verse Chime, lifted to high/HONEST by sitting-cloud-canon fix
+            ("van_nhan_huong", "solid", "HONEST", "COMBAT"),         # Rescued from P0 trap by B5->B14 Aloud-Verse Chime; W1-D 19 K-capstone/Cluster-Mastery activation raised realm median, shifting craft 7.00 -> 6.98 (solid)
             ("giai_van_tieu", "high", "HONEST", "COMBAT"),        # Rescued by D3 bonded Post-Bird Flock; stage hierarchy alignment lifted solid -> high (craft=7.03)
             ("sam_van_nuong", "high", "HONEST", "COMBAT"),        # Rescued by 0.1 cung bow + Sprint 4 Lane 3 dead notable swap (solid -> high)
             ("co_ky_am", "partial", "UNDERSTATURED", "COMBAT"),   # Post-0.45x opening-CD Elo recalibration (9388f50ff) shifted eff_elo_pct 36.0% -> 31.7% (craft=7.78, syn=8.43, P0=0, P1=0)

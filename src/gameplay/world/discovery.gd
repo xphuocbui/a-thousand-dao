@@ -28,8 +28,14 @@ const MIN_COVERAGE_PER_SEARCH := 0.40
 const MAX_COVERAGE_PER_SEARCH := 0.54
 ## Default Spirit Stone fee for corroborating a rumour with a non-friendly local contact.
 const CORROBORATE_LT_COST := 5
+const CORROBORATE_SEASON_COST := 0.15
 const CORROBORATE_FRIENDLY_THRESHOLD := 30
 const CORROBORATE_HOSTILE_THRESHOLD := -30
+const CORROBORATE_ACCURACY_MIN := 0.62
+const CORROBORATE_ACCURACY_MAX := 0.85
+const CORROBORATE_CERTAIN_WITNESSES := 2
+const SET_RUMOR_LT_COST := 10
+const SET_RUMOR_SEASON_COST := 0.15
 
 
 static func _cfg(gd: GameData) -> Dictionary:
@@ -365,10 +371,57 @@ static func _find_clue_index(k: MapKnowledge, clue_id: String) -> int:
 	return -1
 
 
-## Corroborates a held rumour/clue with a local contact NPC (Council P1-8, Codex GP07).
-## Friendly contacts (`attitude >= 30`) corroborate as a favor (`0` Spirit Stones); neutral contacts
-## charge a small conserved fee (`CORROBORATE_LT_COST`, transferred via `MoneyLedger`).
-## Verified true clues gain a quality bonus; false clues are immediately marked `debunked = true`.
+## Computes local witness corroboration accuracy (`62-85%` scaled by contact attitude, tie, and player `ngo_tinh`)
+## and whether the contact counts as a 100%-certainty trusted tie (`friend` / `ket_nghia` / `dao_lu` / `su_do`).
+static func corroborate_accuracy(
+	db: WorldDB, player: Character, npc: Dictionary, scfg: Dictionary = {}
+) -> Dictionary:
+	var acc_min: float = clampf(float(scfg.get("corroborate_accuracy_min", CORROBORATE_ACCURACY_MIN)), 0.5, 0.99)
+	var acc_max: float = clampf(float(scfg.get("corroborate_accuracy_max", CORROBORATE_ACCURACY_MAX)), acc_min, 0.99)
+	var att: int = int(npc.get("attitude", 0))
+	var att_t: float = clampf(float(att + 20) / 100.0, 0.0, 1.0)
+	var att_bonus: float = att_t * 0.14
+	var tie_bonus: float = 0.0
+	var is_certain_tie: bool = false
+	var pin_kinds: Array = []
+	if db != null and player != null and not npc.is_empty():
+		var npc_id: String = str(npc.get("id", ""))
+		if npc_id != "":
+			var tie: Dictionary = db.tie_between(player.id, npc_id)
+			if not tie.is_empty():
+				var pin: Dictionary = Dictionary(tie.get("pin", {}))
+				var soft: Dictionary = Dictionary(tie.get("soft", {}))
+				var soft_kind: String = str(soft.get("kind", ""))
+				for pk in ["ket_nghia", "dao_lu", "su_do", "friend"]:
+					if pin.has(pk):
+						is_certain_tie = true
+						pin_kinds.append(pk)
+				if soft_kind == "friend":
+					is_certain_tie = true
+					pin_kinds.append("friend")
+				elif pin.has("companion") or pin.has("kin") or soft_kind in ["acquaintance", "ally"]:
+					tie_bonus = 0.04
+	var ngo_tinh: float = 50.0
+	if player != null and player.thien_phu is Dictionary:
+		ngo_tinh = float(player.thien_phu.get("ngo_tinh", 50.0))
+	var ngo_bonus: float = clampf((ngo_tinh - 30.0) / 70.0, 0.0, 1.0) * 0.05
+	var p_acc: float = clampf(acc_min + att_bonus + tie_bonus + ngo_bonus, acc_min, acc_max)
+	return {
+		"p_acc": snappedf(p_acc, 0.001),
+		"is_certain_tie": is_certain_tie,
+		"pin_kinds": pin_kinds,
+		"attitude_bonus": att_bonus,
+		"tie_bonus": tie_bonus,
+		"ngo_tinh_bonus": ngo_bonus,
+	}
+
+
+## Corroborates a held rumour/clue with a local contact NPC residing in the clue's region (Council D3a/D3b).
+## Requires `in_clue_reg` locality (no cross-continent starting-town verification), spends `corroborate_season_cost`
+## (`0.15` season), and uses probabilistic single-witness intelligence (`62-85%` scaled by attitude, tie, and `ngo_tinh`),
+## reaching `100%` certainty once corroborated by `2` distinct local witnesses OR `1` trusted tie
+## (`friend` / `ket_nghia` / `dao_lu` / `su_do`). Friendly contacts (`attitude >= 30`) corroborate as a favor (`0` LT);
+## neutral contacts charge a small conserved fee transferred via `MoneyLedger`.
 static func corroborate_clue(
 	db: WorldDB,
 	player_or_session: Variant,
@@ -388,6 +441,8 @@ static func corroborate_clue(
 	var hostile_thresh: int = int(scfg.get("corroborate_hostile_threshold", CORROBORATE_HOSTILE_THRESHOLD))
 	var friendly_thresh: int = int(scfg.get("corroborate_friendly_threshold", CORROBORATE_FRIENDLY_THRESHOLD))
 	var default_lt_cost: int = int(scfg.get("corroborate_lt_cost", CORROBORATE_LT_COST))
+	var season_cost: float = maxf(0.0, float(opts.get("season_cost", scfg.get("corroborate_season_cost", CORROBORATE_SEASON_COST))))
+	var certain_witnesses: int = maxi(1, int(scfg.get("corroborate_certain_witnesses", CORROBORATE_CERTAIN_WITNESSES)))
 	var ctx: Dictionary = _resolve_knowledge_and_player(player_or_session, knowledge)
 	var k: MapKnowledge = ctx.k as MapKnowledge
 	if k == null and opts.get("knowledge") is MapKnowledge:
@@ -403,7 +458,15 @@ static func corroborate_clue(
 	var clue: Dictionary = k.clues[idx] as Dictionary
 	var hparams: Dictionary = _clue_human_params(db, clue)
 	var clue_label: String = str(hparams.get("clue_label", "a hidden place"))
-	if bool(clue.get("debunked", false)):
+	var is_hard_debunked: bool = (
+		bool(clue.get("debunked", false))
+		and (
+			bool(clue.get("corroborated_certain", false))
+			or str(clue.get("debunked_reason", "")) == "search_exhausted"
+			or str(clue.get("debunked_reason", "")) == "corroborated_false"
+		)
+	)
+	if is_hard_debunked:
 		return _err_res(
 			"already_debunked",
 			"That rumour about %s has already been debunked." % clue_label,
@@ -428,7 +491,7 @@ static func corroborate_clue(
 		by_ids.append(legacy_by)
 	if not by_ids.is_empty():
 		clue["corroborated_by_ids"] = by_ids
-	if str(clue.get("corroborated", "")) == "verified":
+	if str(clue.get("corroborated", "")) == "verified" and bool(clue.get("corroborated_certain", false)):
 		return _err_res(
 			"already_verified",
 			"That rumour about %s has already been verified." % clue_label,
@@ -440,6 +503,13 @@ static func corroborate_clue(
 	var npc_params: Dictionary = hparams.duplicate(true)
 	npc_params["npc"] = npc_name
 	if by_ids.has(contact_npc_id):
+		if str(clue.get("corroborated", "")) == "verified":
+			return _err_res(
+				"already_verified",
+				"%s has already confirmed this rumour; seek a second local witness for full certainty." % npc_name,
+				npc_params,
+				{"clue": clue.duplicate(true)}
+			)
 		return _err_res(
 			"repeat_witness",
 			"%s has already weighed in on this rumour." % npc_name,
@@ -462,16 +532,33 @@ static func corroborate_clue(
 	var clue_reg: String = str(clue.get("region", ""))
 	var ignore_loc: bool = bool(opts.get("ignore_location", false))
 	if not ignore_loc:
-		var same_place: bool = player != null and player.location_id != "" and npc_loc == player.location_id
 		var in_clue_reg: bool = clue_reg != "" and npc_reg == clue_reg
-		if not same_place and not in_clue_reg:
+		var same_place_fallback: bool = (
+			clue_reg == "" and player != null and player.location_id != "" and npc_loc == player.location_id
+		)
+		if not in_clue_reg and not same_place_fallback:
 			var reg_disp: String = str(hparams.get("region", ""))
 			var loc_line: String = (
-				"%s is neither here nor familiar with %s." % [npc_name, reg_disp]
+				"%s does not reside in %s and cannot corroborate local rumours there." % [npc_name, reg_disp]
 				if reg_disp != ""
 				else "%s is not a local contact for this rumour." % npc_name
 			)
 			return _err_res("contact_not_local", loc_line, npc_params)
+
+	var apply_season_cost: bool = bool(opts.get("apply_season_cost", true))
+	if season_cost > 0.0 and bool(opts.get("enforce_season_cap", apply_season_cost)):
+		var cur_used: float = 0.0
+		if player_or_session is Object and player_or_session.get("season_time_used") != null:
+			cur_used = float(player_or_session.get("season_time_used"))
+		elif player != null:
+			cur_used = float(player.season_time_used)
+		if cur_used + season_cost > 1.0 + 1e-6:
+			return _err_res(
+				"insufficient_season_time",
+				"Not enough time left this season to corroborate this rumour.",
+				npc_params,
+				{"season_cost": season_cost}
+			)
 
 	var favor_used: bool = att >= friendly_thresh
 	var lt_cost: int = 0 if favor_used else maxi(0, int(opts.get("lt_cost", default_lt_cost)))
@@ -494,6 +581,13 @@ static func corroborate_clue(
 			)
 		lt_spent = int(MoneyLedger.player_pay(db, player, "npc:%s" % contact_npc_id, float(lt_cost), "corroborate_clue"))
 
+	if season_cost > 0.0 and bool(opts.get("apply_season_cost", true)):
+		if player_or_session is Object and not is_same(player_or_session, player) and player_or_session.get("season_time_used") != null:
+			var prev_s: float = float(player_or_session.get("season_time_used"))
+			player_or_session.set("season_time_used", minf(1.0, prev_s + season_cost))
+		if player != null:
+			player.season_time_used = minf(1.0, float(player.season_time_used) + season_cost)
+
 	var led: Dictionary = ledger(db)
 	var slot_id: String = str(clue.get("slot", ""))
 	var is_false: bool = bool(clue.get("false", false))
@@ -508,39 +602,420 @@ static func corroborate_clue(
 		by_ids.append(contact_npc_id)
 	clue["corroborated_by_ids"] = by_ids
 	clue["corroborated_by"] = contact_npc_id
+
+	var acc_info: Dictionary = corroborate_accuracy(db, player, npc, scfg)
+	var p_acc: float = float(acc_info.p_acc)
+	var is_certain: bool = bool(acc_info.is_certain_tie) or by_ids.size() >= certain_witnesses
+	var reported_false: bool = is_false
+	var roll_u: float = 0.0
+	if not is_certain:
+		if opts.get("rng") is RandomNumberGenerator:
+			roll_u = (opts["rng"] as RandomNumberGenerator).randf()
+		elif opts.has("roll_override"):
+			roll_u = clampf(float(opts["roll_override"]), 0.0, 0.999999)
+		else:
+			var h_key: String = "corroborate:%s:%s:%s" % [clue_id, contact_npc_id, slot_id]
+			roll_u = float(RngUtils.stable_hash(h_key) % 10000) / 10000.0
+		var accurate: bool = roll_u < p_acc
+		reported_false = is_false if accurate else (not is_false)
+
+	var confidence: float = 1.0 if is_certain else snappedf(p_acc, 0.01)
+	clue["corroborated_certain"] = is_certain
+	clue["corroborated_confidence"] = confidence
+
 	var ok_params: Dictionary = npc_params.duplicate(true)
 	ok_params["lt_spent"] = lt_spent
 	ok_params["favor_used"] = favor_used
-	if is_false:
-		clue["debunked"] = true
+	ok_params["season_cost"] = season_cost
+	ok_params["confidence"] = confidence
+	ok_params["accuracy_pct"] = int(roundf(confidence * 100.0))
+	ok_params["certain"] = is_certain
+	ok_params["witness_count"] = by_ids.size()
+	ok_params["witnesses_needed"] = maxi(0, certain_witnesses - by_ids.size())
+	if reported_false:
+		clue["debunked"] = is_certain
 		clue["corroborated"] = "contradicted"
-		clue["debunked_reason"] = "corroborated_false"
+		clue["debunked_reason"] = "corroborated_false" if is_certain else "corroborated_doubtful"
+		var false_line: String = (
+			"%s confirms local records contradict the rumour of %s; you mark it false." % [npc_name, clue_label]
+			if is_certain
+			else "%s doubts the rumour of %s (~%d%% confidence); a second local witness can confirm."
+			% [npc_name, clue_label, int(roundf(confidence * 100.0))]
+		)
 		return {
 			"ok": true,
 			"verdict": "contradicted",
 			"is_true": false,
-			"debunked": true,
+			"ground_truth_false": is_false,
+			"debunked": is_certain,
+			"certain": is_certain,
+			"confidence": confidence,
+			"accuracy": p_acc,
+			"witness_count": by_ids.size(),
+			"season_cost": season_cost,
 			"lt_spent": lt_spent,
 			"favor_used": favor_used,
 			"clue": clue.duplicate(true),
-			"text_key": "ui.discovery.corroborated_false",
+			"text_key": "ui.discovery.corroborated_false" if is_certain else "ui.discovery.corroborate_tentative_false",
 			"params": ok_params,
-			"line": "%s shakes their head—that rumour of %s does not match local records; you mark it false." % [npc_name, clue_label],
+			"line": false_line,
 		}
 
+	var prev_bonus: float = float(clue.get("_corroborate_q_bonus", 0.0))
+	var target_bonus: float = 0.15 if is_certain else 0.08
+	var delta_q: float = maxf(0.0, target_bonus - prev_bonus)
+	clue["debunked"] = false
+	clue.erase("debunked_reason")
 	clue["corroborated"] = "verified"
-	clue["quality"] = snappedf(clampf(float(clue.get("quality", 0.7)) + 0.15, 0.0, 1.0), 0.01)
+	clue["_corroborate_q_bonus"] = maxf(prev_bonus, target_bonus)
+	clue["quality"] = snappedf(clampf(float(clue.get("quality", 0.7)) + delta_q, 0.0, 1.0), 0.01)
+	var true_line: String = (
+		"%s confirms the rumour of %s beyond doubt and narrows your search area." % [npc_name, clue_label]
+		if is_certain
+		else "%s believes the rumour of %s is genuine (~%d%% confidence); a second local witness can make it certain."
+		% [npc_name, clue_label, int(roundf(confidence * 100.0))]
+	)
 	return {
 		"ok": true,
 		"verdict": "verified",
 		"is_true": true,
+		"ground_truth_false": is_false,
 		"debunked": false,
+		"certain": is_certain,
+		"confidence": confidence,
+		"accuracy": p_acc,
+		"witness_count": by_ids.size(),
+		"season_cost": season_cost,
 		"lt_spent": lt_spent,
 		"favor_used": favor_used,
 		"clue": clue.duplicate(true),
-		"text_key": "ui.discovery.corroborated_true",
+		"text_key": "ui.discovery.corroborated_true" if is_certain else "ui.discovery.corroborate_tentative_true",
 		"params": ok_params,
-		"line": "%s confirms the rumour of %s and narrows your search area." % [npc_name, clue_label],
+		"line": true_line,
+	}
+
+
+static func _item_named_id(it: Dictionary) -> String:
+	for k in ["named", "named_id", "template"]:
+		var v: String = str(it.get(k, "")).strip_edges()
+		if v != "":
+			return v
+	return ""
+
+
+## Lists all multi-piece authored item sets (`items_sets.json`) for which [param player_id] currently holds
+## at least 1 piece and still lacks at least 1 piece (Set Rumor Tracking — Council D3b).
+static func player_held_sets(gd: GameData, db: WorldDB, player_id: String) -> Array:
+	var out: Array = []
+	if gd == null or db == null or player_id == "":
+		return out
+	var held_by_set: Dictionary = {}
+	for raw_it in db.items_of(player_id):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var nid: String = _item_named_id(it)
+		if nid == "":
+			continue
+		var sid: String = ItemSets.set_of(gd, nid)
+		if sid == "":
+			continue
+		if not held_by_set.has(sid):
+			held_by_set[sid] = {}
+		(held_by_set[sid] as Dictionary)[nid] = true
+	var set_ids: Array = held_by_set.keys()
+	set_ids.sort()
+	for raw_sid in set_ids:
+		var sid: String = str(raw_sid)
+		var sdef: Dictionary = ItemSets.set_def(gd, sid)
+		var all_pieces: Array = ItemSets.pieces_of(gd, sid)
+		if all_pieces.size() < 2:
+			continue
+		var held_map: Dictionary = held_by_set[sid] as Dictionary
+		var held_list: Array = []
+		var missing_list: Array = []
+		for raw_p in all_pieces:
+			var pid: String = str(raw_p)
+			if held_map.has(pid):
+				held_list.append(pid)
+			else:
+				missing_list.append(pid)
+		if held_list.is_empty() or missing_list.is_empty():
+			continue
+		out.append({
+			"set_id": sid,
+			"set_name": str(sdef.get("name", sid)),
+			"held_pieces": held_list,
+			"missing_pieces": missing_list,
+			"total_pieces": all_pieces.size(),
+		})
+	return out
+
+
+## Inquires for a regional/venue/holder rumor lead on a missing piece of multi-piece set [param set_id]
+## (Council D3b — Set Rumor Tracking; requires holding >= 1 piece of the set; NO GPS teleport).
+static func inquire_set_rumor(
+	gd: GameData,
+	db: WorldDB,
+	player_or_session: Variant,
+	set_id: String,
+	knowledge: MapKnowledge = null,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if gd == null or db == null or set_id == "":
+		return _err_res("missing_context", "Missing set inquiry details.")
+	var ctx: Dictionary = _resolve_knowledge_and_player(player_or_session, knowledge)
+	var k: MapKnowledge = ctx.k as MapKnowledge
+	if k == null and opts.get("knowledge") is MapKnowledge:
+		k = opts["knowledge"] as MapKnowledge
+	var player: Character = ctx.player as Character
+	if player == null and opts.get("player") is Character:
+		player = opts["player"] as Character
+	if player == null:
+		return _err_res("missing_player", "No active cultivator to inquire about set rumours.")
+	var sdef: Dictionary = ItemSets.set_def(gd, set_id)
+	var all_pieces: Array = ItemSets.pieces_of(gd, set_id)
+	if sdef.is_empty() or all_pieces.size() < 2:
+		return _err_res("unknown_set", "That artifact set is not recognized in continental records.")
+	var held_map: Dictionary = {}
+	for raw_it in db.items_of(player.id):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var nid: String = _item_named_id(it)
+		if nid != "" and all_pieces.has(nid):
+			held_map[nid] = true
+	if held_map.is_empty():
+		return _err_res(
+			"no_set_piece_held",
+			"You must possess at least one piece of %s before tracing its companion relics." % str(sdef.get("name", set_id))
+		)
+	var missing: Array = []
+	for raw_p in all_pieces:
+		var pid: String = str(raw_p)
+		if not held_map.has(pid):
+			missing.append(pid)
+	if missing.is_empty():
+		return _err_res("set_already_complete", "You already possess every piece of %s." % str(sdef.get("name", set_id)))
+
+	var target_piece: String = str(opts.get("piece_id", ""))
+	if target_piece == "" or not missing.has(target_piece):
+		target_piece = str(missing[0])
+
+	var scfg: Dictionary = _session_disc_cfg(gd)
+	var lt_cost: int = 0 if bool(opts.get("free", false)) else maxi(0, int(opts.get("lt_cost", scfg.get("set_rumor_lt_cost", SET_RUMOR_LT_COST))))
+	var season_cost: float = maxf(0.0, float(opts.get("season_cost", scfg.get("set_rumor_season_cost", SET_RUMOR_SEASON_COST))))
+	var lt_spent: int = 0
+	if lt_cost > 0:
+		if player.linh_thach < lt_cost:
+			return _err_res(
+				"insufficient_linh_thach",
+				"Not enough Spirit Stones (%d required) to inquire about %s." % [lt_cost, str(sdef.get("name", set_id))],
+				{"required_lt": lt_cost},
+				{"required_lt": lt_cost}
+			)
+		var pool_sect: String = MoneyLedger.market_sect_of(db, str(player.location_id))
+		var dst_acct: String = "pool:%s" % pool_sect if pool_sect != "" else ""
+		lt_spent = int(MoneyLedger.player_pay(db, player, dst_acct, float(lt_cost), "set_rumor"))
+	if season_cost > 0.0 and bool(opts.get("apply_season_cost", true)):
+		if player_or_session is Object and not is_same(player_or_session, player) and player_or_session.get("season_time_used") != null:
+			var prev_s: float = float(player_or_session.get("season_time_used"))
+			player_or_session.set("season_time_used", minf(1.0, prev_s + season_cost))
+		player.season_time_used = minf(1.0, float(player.season_time_used) + season_cost)
+
+	var set_name: String = str(sdef.get("name", set_id))
+	var lead_kind: String = "black_market"
+	var region_id: String = ""
+	var region_name: String = ""
+	var venue_place_id: String = ""
+	var venue_name: String = ""
+	var auction_id: String = ""
+	var holder_kind: String = ""
+
+	# 1. Check upcoming / open Grand Auctions or regular auctions for the missing set piece.
+	if WorldDB.TABLES.has(MarketAuctions.TABLE):
+		for raw_auc in db.all(MarketAuctions.TABLE):
+			if not (raw_auc is Dictionary):
+				continue
+			var auc: Dictionary = raw_auc as Dictionary
+			if not (str(auc.get("status", "")) in ["announced", "open"]):
+				continue
+			for raw_lot in Array(auc.get("lots", [])):
+				if not (raw_lot is Dictionary):
+					continue
+				var lot: Dictionary = raw_lot as Dictionary
+				var lot_item_id: String = str(lot.get("item_id", "")).strip_edges()
+				var lot_it: Dictionary = (
+					db.peek_record("items", lot_item_id) if lot_item_id != "" else {}
+				)
+				if lot_it.is_empty() and lot.get("item") is Dictionary:
+					lot_it = lot.get("item") as Dictionary
+				var lot_nid: String = _item_named_id(lot_it)
+				if lot_nid == "":
+					lot_nid = str(lot.get("named", lot.get("named_id", "")))
+				if lot_nid == target_piece:
+					lead_kind = "grand_auction" if bool(auc.get("evergreen_grand_auction", false)) else "auction"
+					auction_id = str(auc.get("id", ""))
+					venue_place_id = str(auc.get("place_id", ""))
+					var vpl: Dictionary = db.peek_record("places", venue_place_id)
+					venue_name = str(vpl.get("name", venue_place_id))
+					region_id = str(vpl.get("region_id", ""))
+					region_name = str(db.peek_record("regions", region_id).get("name", region_id)) if region_id != "" else ""
+					break
+			if auction_id != "":
+				break
+
+	# 2. Check world items table for current holder's region or place (NO GPS teleport / exact tile!).
+	if auction_id == "":
+		for raw_it in db.all("items"):
+			if not (raw_it is Dictionary):
+				continue
+			var it: Dictionary = raw_it as Dictionary
+			var nid: String = _item_named_id(it)
+			if nid != target_piece or bool(it.get("destroyed", false)) or int(it.get("destroyed_year", 0)) > 0:
+				continue
+			var oid: String = str(it.get("owner_id", ""))
+			if oid == "" or oid == player.id:
+				continue
+			var tbl: String = db.table_of(oid)
+			if tbl == "people":
+				var holder: Dictionary = db.peek_record("people", oid)
+				if not holder.is_empty() and bool(holder.get("alive", false)):
+					var hloc: String = str(holder.get("location_id", ""))
+					var hpl: Dictionary = db.peek_record("places", hloc)
+					region_id = str(hpl.get("region_id", ""))
+					region_name = str(db.peek_record("regions", region_id).get("name", region_id)) if region_id != "" else ""
+					lead_kind = "holder_region"
+					holder_kind = "cultivator"
+					break
+			elif tbl == "places":
+				var ppl: Dictionary = db.peek_record("places", oid)
+				if not ppl.is_empty():
+					region_id = str(ppl.get("region_id", ""))
+					region_name = str(db.peek_record("regions", region_id).get("name", region_id)) if region_id != "" else ""
+					lead_kind = "region_rumor"
+					holder_kind = "site"
+					break
+			elif tbl == "sects":
+				var srec: Dictionary = db.peek_record("sects", oid)
+				if not srec.is_empty():
+					region_id = str(srec.get("region_id", ""))
+					region_name = str(db.peek_record("regions", region_id).get("name", region_id)) if region_id != "" else ""
+					lead_kind = "holder_region"
+					holder_kind = "sect_vault"
+					break
+
+	# 3. Fallback: point to a Hắc Thị / major market hub where set rumours & rare pieces surface.
+	if auction_id == "" and region_id == "":
+		var best_bm: Dictionary = {}
+		var best_mkt: Dictionary = {}
+		for raw_pl in db.all("places"):
+			if not (raw_pl is Dictionary) or bool((raw_pl as Dictionary).get("hidden", false)):
+				continue
+			var pl: Dictionary = raw_pl as Dictionary
+			var pk: String = str(pl.get("kind", pl.get("type", ""))).to_lower()
+			var pname: String = str(pl.get("name", ""))
+			if pk in ["black_market", "hac_thi"] or pname.find("Hắc Thị") >= 0:
+				if best_bm.is_empty() or str(pl.get("id", "")) < str(best_bm.get("id", "")):
+					best_bm = pl
+			elif pk in ["market", "city", "great_seat"] or bool(pl.get("market", false)):
+				if best_mkt.is_empty() or str(pl.get("id", "")) < str(best_mkt.get("id", "")):
+					best_mkt = pl
+		var chosen_venue: Dictionary = best_bm if not best_bm.is_empty() else best_mkt
+		if not chosen_venue.is_empty():
+			venue_place_id = str(chosen_venue.get("id", ""))
+			venue_name = str(chosen_venue.get("name", venue_place_id))
+			region_id = str(chosen_venue.get("region_id", ""))
+			region_name = str(db.peek_record("regions", region_id).get("name", region_id)) if region_id != "" else ""
+			lead_kind = "black_market" if not best_bm.is_empty() else "market_rumor"
+
+	var piece_def: Dictionary = gd.named_item(target_piece)
+	var piece_name: String = str(piece_def.get("name", "")).strip_edges()
+	if piece_name == "":
+		piece_name = target_piece
+	var line: String = ""
+	var text_key: String = "ui.discovery.set_rumor.black_market"
+	var text_params: Dictionary = {
+		"set": set_name,
+		"piece": piece_name,
+		"venue": venue_name if venue_name != "" else "Hắc Thị",
+		"region": region_name if region_name != "" else (venue_place_id if venue_place_id != "" else region_id),
+		"holder_kind": holder_kind.replace("_", " "),
+	}
+	match lead_kind:
+		"grand_auction", "auction":
+			text_key = "ui.discovery.set_rumor.auction"
+			line = "Rumour links a missing piece of %s (%s) to an upcoming auction at %s (%s)." % [
+				set_name, piece_name, venue_name, region_name if region_name != "" else venue_place_id
+			]
+		"holder_region":
+			text_key = "ui.discovery.set_rumor.holder_region"
+			line = "Word in the jianghu places a missing piece of %s (%s) in the hands of a %s within %s." % [
+				set_name, piece_name, holder_kind.replace("_", " "), region_name if region_name != "" else region_id
+			]
+		"region_rumor":
+			text_key = "ui.discovery.set_rumor.region_rumor"
+			line = "Travellers speak of a missing piece of %s (%s) resting somewhere in %s." % [
+				set_name, piece_name, region_name if region_name != "" else region_id
+			]
+		_:
+			text_key = "ui.discovery.set_rumor.black_market"
+			line = "No confirmed holder is known for %s (%s); brokers at %s (%s) are said to trade leads." % [
+				set_name,
+				piece_name,
+				venue_name if venue_name != "" else "Hắc Thị",
+				region_name if region_name != "" else "the regional market",
+			]
+
+	var lead_id: String = "set_rumor|%s|%s" % [set_id, target_piece]
+	var lead_rec := {
+		"id": lead_id,
+		"kind": "set_rumor",
+		"set_id": set_id,
+		"set_name": set_name,
+		"piece_id": target_piece,
+		"piece_name": piece_name,
+		"lead_kind": lead_kind,
+		"region": region_id,
+		"region_name": region_name,
+		"venue_place_id": venue_place_id,
+		"venue_name": venue_name,
+		"auction_id": auction_id,
+		"holder_kind": holder_kind,
+		"text_key": text_key,
+		"params": text_params,
+		"text_params": text_params,
+		"line": line,
+	}
+	if k != null:
+		var replaced: bool = false
+		for i in k.clues.size():
+			if k.clues[i] is Dictionary and str((k.clues[i] as Dictionary).get("id", "")) == lead_id:
+				k.clues[i] = lead_rec.duplicate(true)
+				replaced = true
+				break
+		if not replaced:
+			k.clues.append(lead_rec.duplicate(true))
+	return {
+		"ok": true,
+		"set_id": set_id,
+		"set_name": set_name,
+		"piece_id": target_piece,
+		"piece_name": piece_name,
+		"lead_kind": lead_kind,
+		"region_id": region_id,
+		"region_name": region_name,
+		"venue_place_id": venue_place_id,
+		"venue_name": venue_name,
+		"auction_id": auction_id,
+		"holder_kind": holder_kind,
+		"lt_spent": lt_spent,
+		"season_cost": season_cost,
+		"lead": lead_rec,
+		"text_key": text_key,
+		"params": text_params,
+		"text_params": text_params,
+		"line": line,
 	}
 
 

@@ -1127,10 +1127,29 @@ static func populate_body(
 			esec.custom_minimum_size = Vector2(width, 0.0)
 			esec.size.x = width
 		esec.add_child(_make_heading(_t("ui.item_card.unique_effects", {}, loc_override), EFFECT_TITLE, width))
+		var not_run_lookup: Dictionary = {}
+		var not_run_list: Array = Array(card.get("not_run_effects", []))
+		var has_not_run_flag: bool = bool(card.get("has_not_run_effects", not not_run_list.is_empty()))
+		for raw_nr in not_run_list:
+			var nr_s: String = str(raw_nr).strip_edges()
+			if nr_s != "":
+				not_run_lookup[nr_s] = true
+				var nr_base: String = nr_s.split(" (")[0].strip_edges()
+				if nr_base != "":
+					not_run_lookup[nr_base] = true
 		var e_inner_w: float = maxf(0.0, width - 14.0) if width > 0.0 else 0.0
 		for raw_e in effects:
 			if raw_e is Dictionary:
-				esec.add_child(_make_effect_card(raw_e as Dictionary, e_inner_w, compact, loc_override))
+				var ed: Dictionary = raw_e as Dictionary
+				var ename_s: String = str(ed.get("name", "")).strip_edges()
+				var ebase_s: String = ename_s.split(" (")[0].strip_edges()
+				var is_not_run: bool = (
+					bool(ed.get("not_run", false))
+					or not_run_lookup.has(ename_s)
+					or (ebase_s != "" and not_run_lookup.has(ebase_s))
+					or (has_not_run_flag and not_run_lookup.is_empty())
+				)
+				esec.add_child(_make_effect_card(ed, e_inner_w, compact, loc_override, is_not_run))
 		body_box.add_child(esec)
 		sections += 1
 
@@ -1503,7 +1522,7 @@ static func _make_granted_card(
 
 
 static func _make_effect_card(
-	ef: Dictionary, inner_w: float, compact: bool, loc_override: Loc = null
+	ef: Dictionary, inner_w: float, compact: bool, loc_override: Loc = null, is_not_run: bool = false
 ) -> PanelContainer:
 	var card := _UI.panel(
 		null,
@@ -1523,7 +1542,23 @@ static func _make_effect_card(
 		col.custom_minimum_size = Vector2(inner_w, 0.0)
 		col.size = Vector2(inner_w, 0.0)
 	var ename: String = str(ef.get("name", ""))
-	if ename != "":
+	if is_not_run:
+		var hdr_flow := _UI.hflow(col, 6, 2, "EffectTitleRow")
+		hdr_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hdr_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ename != "":
+			var name_lbl := _make_label(ename, EFFECT_TITLE, 13 if compact else 14, 0.0, true)
+			name_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			hdr_flow.add_child(name_lbl)
+		var nr_txt: String = _tf("ui.item_card.not_yet_active", "Not yet active", {}, loc_override)
+		var nr_pill: PanelContainer = _make_pill(
+			nr_txt, Color("#3D2B1F"), Color("#9B7A4A"), Color("#E8D6B3"), 10 if compact else 11
+		)
+		nr_pill.name = "NotRunEffectBadge"
+		nr_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nr_pill.accessibility_name = nr_txt
+		hdr_flow.add_child(nr_pill)
+	elif ename != "":
 		col.add_child(_make_label(ename, EFFECT_TITLE, 13 if compact else 14, inner_w, true))
 	var erule: String = str(ef.get("rule", ""))
 	if erule != "":

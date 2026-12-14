@@ -500,6 +500,52 @@ static func _treasury_min_rank_for_rarity(rarity: int) -> String:
 	return "ngoai_mon"
 
 
+static func _live_p_loc_for_item(
+	gd: GameData, sect: Dictionary, item: Dictionary, unit_val: int, db: WorldDB = null
+) -> float:
+	if gd == null or sect.is_empty():
+		return 1.0
+	var kind_s: String = str(item.get("kind", ""))
+	var tpl: String = str(item.get("template", ""))
+	var is_raw: bool = kind_s == "herb" or kind_s == "material"
+	var cid: String = ""
+	var fallback_k: String = kind_s
+	if is_raw and tpl != "":
+		cid = WorldEconomy.class_of(gd, tpl)
+		fallback_k = WorldEconomy.kind_of(gd, tpl)
+	elif not is_raw:
+		cid = CraftEconomy.class_of_item(gd, item, float(unit_val))
+		if cid != "":
+			fallback_k = CraftEconomy.kind_of_class(cid)
+	var p_loc: float = 1.0
+	if db != null and db.count(WorldEconomy.TABLE) > 0:
+		var hq_pid: String = str(sect.get("hq_place_id", ""))
+		var rid: String = ""
+		if hq_pid != "":
+			rid = str(db.peek_record("places", hq_pid).get("region_id", ""))
+		if rid == "":
+			var regs: Array = Array(sect.get("regions", []))
+			if not regs.is_empty():
+				rid = str(regs[0])
+		if rid != "":
+			var pi_v: Variant = db.peek_record("regions", rid).get("price_index", null)
+			if pi_v is Dictionary and not (pi_v as Dictionary).is_empty():
+				var pi: Dictionary = pi_v as Dictionary
+				if cid != "" and pi.has(cid):
+					p_loc = float(pi[cid])
+				elif fallback_k != "" and pi.has(fallback_k):
+					p_loc = float(pi[fallback_k])
+	else:
+		var lpi_v: Variant = sect.get("local_price_index", null)
+		if lpi_v is Dictionary and not (lpi_v as Dictionary).is_empty():
+			var lpi: Dictionary = lpi_v as Dictionary
+			if cid != "" and lpi.has(cid):
+				p_loc = float(lpi[cid])
+			elif fallback_k != "" and lpi.has(fallback_k):
+				p_loc = float(lpi[fallback_k])
+	return maxf(1.0, p_loc)
+
+
 static func _make_treasury_entry(
 	gd: GameData,
 	factory: ItemFactory,
@@ -509,7 +555,9 @@ static func _make_treasury_entry(
 	slot_idx: int,
 	category: String,
 	item: Dictionary,
-	rarity: int
+	rarity: int,
+	sect: Dictionary = {},
+	db: WorldDB = null
 ) -> Dictionary:
 	var qty: int = maxi(1, int(item.get("qty", 1)))
 	var unit_val: int = maxi(1, factory.value_of(item))
@@ -520,13 +568,14 @@ static func _make_treasury_entry(
 	var contrib_share: float = float(tcfg.get("contrib_share", 0.35))
 	var min_stone: int = maxi(1, int(tcfg.get("min_stone_cost", 10)))
 	var min_contrib: int = maxi(1, int(tcfg.get("min_contrib_cost", 15)))
+	var p_loc: float = _live_p_loc_for_item(gd, sect, item, unit_val, db)
 	var max_sell_total: int = 0
 	if gd != null and gd.registry != null and gd.registry.has_file(WorldEconomy.FILE):
 		var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
 		if is_raw:
-			max_sell_total = EconomyRules.sell_price(econ_cfg, float(unit_val), 1.0, true, "city") * qty
+			max_sell_total = EconomyRules.sell_price(econ_cfg, float(unit_val), p_loc, true, "city") * qty
 		else:
-			max_sell_total = EconomyRules.sell_price_ceil_universal(econ_cfg, float(unit_val), 1.0, "city") * qty
+			max_sell_total = EconomyRules.sell_price_ceil_universal(econ_cfg, float(unit_val), p_loc, "city") * qty
 	var stone_cost: int = maxi(maxi(min_stone, int(ceil(float(total_val) * stone_share))), max_sell_total)
 	return {
 		"slot_id": "%s:%d:%d" % [sid, season_idx, slot_idx],
@@ -539,6 +588,7 @@ static func _make_treasury_entry(
 		"contribution_cost": maxi(min_contrib, int(roundf(float(total_val) * contrib_share))),
 		"stone_cost": stone_cost,
 		"market_value": total_val,
+		"p_loc": p_loc,
 		"item": item,
 	}
 
@@ -622,7 +672,7 @@ static func _pick_refining_material(
 ## Deterministic seasonal Sect Treasury catalog for [param sect] at [param season_idx]:
 ## generates 3-6 rotating sect-specialty herbs, cleansing/respec pills, refining materials, and
 ## breakthrough sub-ingredients purchasable with Sect Contribution + Spirit Stones.
-static func treasury_stock_for(sect: Dictionary, season_idx: int, gd: GameData) -> Array:
+static func treasury_stock_for(sect: Dictionary, season_idx: int, gd: GameData, db: WorldDB = null) -> Array:
 	var out: Array = []
 	if gd == null or sect.is_empty():
 		return out
@@ -653,7 +703,7 @@ static func treasury_stock_for(sect: Dictionary, season_idx: int, gd: GameData) 
 	if not (herb_pick[0] as Dictionary).is_empty():
 		var h_item: Dictionary = herb_pick[0] as Dictionary
 		used_herbs[str(h_item.get("template", ""))] = true
-		out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "specialty_herb", h_item, int(herb_pick[1])))
+		out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "specialty_herb", h_item, int(herb_pick[1]), sect, db))
 
 	# Slot 2: Cleansing / respec pill
 	var pill_pool: Array = []
@@ -670,14 +720,14 @@ static func treasury_stock_for(sect: Dictionary, season_idx: int, gd: GameData) 
 			str(chosen_p.get("id", "")), int(chosen_p.get("quality", 1)), int(chosen_p.get("qty", 1))
 		)
 		var p_rar: int = clampi(1 + int(chosen_p.get("min_institutions", 0)), 1, 5)
-		out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "cleansing_pill", p_item, p_rar))
+		out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "cleansing_pill", p_item, p_rar, sect, db))
 
 	# Slot 3: Refining material
 	var mat_pick: Array = _pick_refining_material(gd, factory, rng, elems, arch, max_rarity, used_mats)
 	if not (mat_pick[0] as Dictionary).is_empty():
 		var m_item: Dictionary = mat_pick[0] as Dictionary
 		used_mats[str(m_item.get("template", ""))] = true
-		out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "refining_material", m_item, int(mat_pick[1])))
+		out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "refining_material", m_item, int(mat_pick[1]), sect, db))
 
 	# Slot 4: Breakthrough sub-ingredient (guaranteed whenever target_slots >= 4; never breakthrough main herbs)
 	if out.size() < target_slots:
@@ -703,7 +753,7 @@ static func treasury_stock_for(sect: Dictionary, season_idx: int, gd: GameData) 
 			var b_item: Dictionary = factory.herb(bhid, float(chosen_b.get("age", 10.0)))
 			used_herbs[bhid] = true
 			var b_rar: int = int(gd.herb(bhid).get("rarity", 2))
-			out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "breakthrough_ingredient", b_item, b_rar))
+			out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "breakthrough_ingredient", b_item, b_rar, sect, db))
 
 	# Slot 5 (high-institution / great sects): Element purity pill matching sect lineage, or second specialty herb
 	if out.size() < target_slots:
@@ -716,17 +766,17 @@ static func treasury_stock_for(sect: Dictionary, season_idx: int, gd: GameData) 
 		if not ep_cands.is_empty():
 			var epid: String = str(ep_cands[rng.randi() % ep_cands.size()])
 			var ep_item: Dictionary = factory.pill(epid, 1, 1)
-			out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "cleansing_pill", ep_item, 3))
+			out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "cleansing_pill", ep_item, 3, sect, db))
 		else:
 			var h2: Array = _pick_specialty_herb(gd, factory, rng, elems, max_rarity, used_herbs)
 			if not (h2[0] as Dictionary).is_empty():
 				used_herbs[str((h2[0] as Dictionary).get("template", ""))] = true
-				out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "specialty_herb", h2[0] as Dictionary, int(h2[1])))
+				out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "specialty_herb", h2[0] as Dictionary, int(h2[1]), sect, db))
 
 	# Slot 6 (top-tier great sects): Second refining material
 	if out.size() < target_slots:
 		var m2: Array = _pick_refining_material(gd, factory, rng, elems, arch, max_rarity, used_mats)
 		if not (m2[0] as Dictionary).is_empty():
-			out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "refining_material", m2[0] as Dictionary, int(m2[1])))
+			out.append(_make_treasury_entry(gd, factory, tcfg, sid, season_idx, out.size(), "refining_material", m2[0] as Dictionary, int(m2[1]), sect, db))
 
 	return out

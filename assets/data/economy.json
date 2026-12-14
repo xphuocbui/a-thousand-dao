@@ -75,7 +75,7 @@
       "talisman_mult": 1.0,
       "alchemy_fuel_frac_default": 0.05,
       "artifact_fuel_rate_default": 0.85,
-      "talisman_ink_frac_default": 0.625,
+      "talisman_ink_frac_default": 0.44,
       "alchemy_ps_floor": 0.1,
       "artifact_ps_floor": 0.1,
       "talisman_ps_floor": 0.05
@@ -219,9 +219,11 @@
       }
     },
     "wmix": {
-      "ore": 0.8,
-      "special": 0.2
+      "ore": 0.72,
+      "beast": 0.18,
+      "special": 0.1
     },
+    "wmix_special1_cap_share": 0.0,
     "d_scale_range": [
       0.5,
       3.0
@@ -231,7 +233,9 @@
   "price": {
     "_doc": "Formula E.",
     "alpha": 0.5,
-    "c_short": 0.5
+    "c_short": 0.5,
+    "shortage_streak_seasons": 4,
+    "shortage_event_cooldown_seasons": 8
   },
   "links": {
     "_doc": "Formula F. tariff by Openness 1-4 (0: no link). enabled: the flows between markets run (off only to isolate a market in a probe).",
@@ -247,7 +251,8 @@
     ],
     "beta": 0.5,
     "cap_base": 6000,
-    "enabled": true
+    "enabled": true,
+    "crafted_enabled": true
   },
   "shop": {
     "_doc": "Formula G. bm/sr raw = the bulk spread; finished keep the built retail spread. Margins by place kind.",
@@ -348,7 +353,9 @@
     "fill_tol": 0.95,
     "rho_ref": 0.05,
     "ps": 0.8,
-    "ink_ps_floor": 0.05
+    "ink_ps_floor": 0.05,
+    "macro_sub_eff": 0.85,
+    "shortage_plan_step_min": 0.15
   },
   "appraisal": {
     "_doc": "Market & Spirit Stone Economy (#20) Rules 9-10 and Formulas F6-F7 (Option A). tier2_class_mult indexes [0=rolled, 1=named, 2=unique]. diagram_manual_base_value indexes grade 0..4; storage_capacity_by_rarity and storage_base_value_by_rarity index rarity 1..6.",
@@ -485,8 +492,11 @@
     "consign_max_lots": 2,
     "house_fee": 0.1,
     "listing_fee_rate": 0.02,
-    "house_reserve_mult": 1.15,
+    "house_reserve_mult": 0.9,
+    "returning_lot_reserve_mult": 0.8,
     "npc_reserve_mult": 0.9,
+    "feud_spite_bid_cap": 1.45,
+    "grand_venue_specialty_bias": 0.6,
     "player_reserve_max_mult": 10.0,
     "bid_step_min": 10,
     "bid_step_rate": 0.05,
@@ -755,7 +765,13 @@
     "_doc": "Data-driven contraband and shadow-markup metadata for the 3 continental Black Markets (Hắc Thị) operating under sub-sect patronage beneath Great Sect suzerainty (no independent mortal kingdoms). Descriptive table only; does not alter existing shop margins, market links, or money conservation.",
     "default_markup_mult": 1.35,
     "default_fence_buyback_mult": 0.72,
+    "fence_pool_cap_frac": 0.25,
     "scandal_risk_base": 0.15,
+    "thien_xu_heat_risk_per_stack": 0.05,
+    "thien_xu_heat_risk_cap": 0.3,
+    "thien_xu_heat_decay_per_year": 1,
+    "black_market_scandal_standing_hit": -15.0,
+    "black_market_thien_xu_standing_hit": -10.0,
     "hubs": [
       {
         "id": "da_vu_hac_thi",

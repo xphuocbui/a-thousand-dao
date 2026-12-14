@@ -240,7 +240,7 @@ func test_ac2_f2_asymptotic_ink_mixed_penalty_and_p_altar() -> void:
 	var gd := game_data()
 	var t := Talismans.new(gd, WorldDB.new(), ItemFactory.new(gd))
 
-	# Fixture (a): T1 hoa_cau (uv=24, yield=6, base=90), Thuy=60, talisman_ink_pct=-10, altar_level_eff=2
+	# Fixture (a): T1 hoa_cau (uv=24, yield=6, ink_frac=0.44 -> base=63.36), Thuy=60, talisman_ink_pct=-10, altar_level_eff=2
 	var c1 := _scribe(2, 50, {"thuy": 60.0}, {}, 1)
 	var sh1 := StatSheet.new()
 	sh1.add_mod("Ink saver", "talisman_ink_pct", -10.0)
@@ -248,22 +248,22 @@ func test_ac2_f2_asymptotic_ink_mixed_penalty_and_p_altar() -> void:
 	assert_near(float(ic1.d_raw), 0.31, 1e-6, "d_raw == 0.31")
 	assert_near(float(ic1.discount), 0.1914, 0.0005, "discount == 0.1914")
 	assert_near(float(ic1.ink_mult), 0.8086, 0.0005, "ink_mult == 0.8086")
-	assert_eq(int(ic1.ink), 73, "T1 hoa_cau ink == 73 LT")
+	assert_eq(int(ic1.ink), 52, "T1 hoa_cau ink == 52 LT")
 
-	# Fixture (b): T0 hoa_cau with Thuy=80 AND talisman_ink_pct=+40 -> ink_mult=1.2000, ink=18 LT (21 LT at Thuy=0)
+	# Fixture (b): T0 hoa_cau with Thuy=80 AND talisman_ink_pct=+40 -> ink_mult=1.2000, ink=13 LT (15 LT at Thuy=0)
 	var c2 := _scribe(0, 50, {"thuy": 80.0}, {}, 0)
 	var sh2 := StatSheet.new()
 	sh2.add_mod("Ink tax", "talisman_ink_pct", 40.0)
 	var ic2: Dictionary = t.ink_cost(c2, sh2, "hoa_cau", 0)
 	assert_near(float(ic2.ink_mult), 1.2000, 0.0005, "mixed penalty + discount ink_mult == 1.2000")
-	assert_eq(int(ic2.ink), 18, "mixed penalty + discount ink == 18 LT")
+	assert_eq(int(ic2.ink), 13, "mixed penalty + discount ink == 13 LT")
 	var ic2_zero: Dictionary = t.ink_cost(_scribe(0, 50, {}, {}, 0), sh2, "hoa_cau", 0)
-	assert_eq(int(ic2_zero.ink), 21, "penalty at Thuy=0 ink == 21 LT")
+	assert_eq(int(ic2_zero.ink), 15, "penalty at Thuy=0 ink == 15 LT")
 
-	# Fixture (c): d_raw = 10,000 stays strictly ink_mult > 0.50 (ink = 8 LT on T0 hoa_cau)
+	# Fixture (c): d_raw = 10,000 stays strictly ink_mult > 0.50 (ink = 6 LT on T0 hoa_cau)
 	var ic3: Dictionary = t.ink_cost(_scribe(0, 50, {}, {}, 0), StatSheet.new(), "hoa_cau", 0, {"d_raw": 10000.0})
 	assert_true(float(ic3.ink_mult) > 0.50, "ink_mult strictly > 0.50 at d_raw=10,000 (got %.8f)" % float(ic3.ink_mult))
-	assert_eq(int(ic3.ink), 8, "T0 hoa_cau at d_raw=10,000 -> ink == 8 LT")
+	assert_eq(int(ic3.ink), 6, "T0 hoa_cau at d_raw=10,000 -> ink == 6 LT")
 
 	# Fixture (d): altar_level_eff = 10 -> p_altar == 0.50 (strictly < 1.0)
 	assert_near(t.altar_bonus_chance(10), 0.50, 1e-6, "p_altar(10) == 0.50")
@@ -367,27 +367,27 @@ func test_ac3_draw_execution_calligrapher_rng_order_and_pure_peek() -> void:
 		home.qi.layer1[s.player.id] = {}
 	home.qi.layer1[s.player.id][Talismans.ALTAR_WORK_ID] = {"level": 2, "unpaid": 0, "element": ""}
 	s.player.location_id = s.player.home_id
-	# Add -10% ink modifier via interaction buff so T1 hoa_cau ink == 73 LT
+	# Add -10% ink modifier via interaction buff so T1 hoa_cau ink == 52 LT (ink_frac=0.44)
 	s.player.interaction_buffs = [{"source": "Ink boon", "stat": "talisman_ink_pct", "value": -10.0, "expires_season": 99999}]
 	_give(s.db, s.player.id, s.items.material("xich_dong", 10))
-	assert_eq(s.talismans.ink("hoa_cau", 1, s.player, s.sheet()), 73, "fixture ink == 73 LT")
+	assert_eq(s.talismans.ink("hoa_cau", 1, s.player, s.sheet()), 52, "fixture ink == 52 LT")
 
 	# 1. Pure-peek preview leaves to_dict() and rng.state byte-identical
-	s.player.linh_thach = 72
+	s.player.linh_thach = 51
 	s.sync_player()
 	var before_json: String = TestFixtures.state_digest(s)
 	var rng_state_before: int = s.rng.state
 	var pv_short: Dictionary = s.talismans.preview_draw(s.player, s.sheet(), "hoa_cau", 1)
-	assert_false(bool(pv_short.ok), "72 LT vs 73 ink refused in preview")
+	assert_false(bool(pv_short.ok), "51 LT vs 52 ink refused in preview")
 	assert_eq(str(pv_short.code), "insufficient_ink", "refusal code == insufficient_ink")
 	assert_eq(s.rng.state, rng_state_before, "preview consumes 0 RNG draws")
 	assert_eq(TestFixtures.state_digest(s), before_json, "preview leaves to_dict() byte-identical")
 
-	# 2. Pre-flight short purse refusal (72 LT vs 73 ink even with calligrapher) -> 0 spend, 0 XP, 0 seasons
+	# 2. Pre-flight short purse refusal (51 LT vs 52 ink even with calligrapher) -> 0 spend, 0 XP, 0 seasons
 	var season0: int = s.season_index()
 	var r_short: Dictionary = s.draw_talisman({"template_id": "hoa_cau", "tier": 1})
 	assert_false(bool(r_short.ok), "short purse refused even with calligrapher")
-	assert_eq(s.player.linh_thach, 72, "0 LT spent")
+	assert_eq(s.player.linh_thach, 51, "0 LT spent")
 	assert_eq(s.season_index(), season0, "0 seasons elapsed")
 	assert_near(float(s.player.skills["phu_luc"].xp), 0.0, 1e-9, "0 XP awarded")
 	assert_eq(s.rng.state, rng_state_before, "0 RNG draws on refusal")
@@ -401,7 +401,7 @@ func test_ac3_draw_execution_calligrapher_rng_order_and_pure_peek() -> void:
 	assert_eq(s.season_index(), season0, "0 seasons on focus_low")
 	s.season_time_used = 0.0
 
-	# 4. Calligrapher forced failure (ink = 73 -> ink_fail_refund = 36, ink_net = 37 burned ONCE)
+	# 4. Calligrapher forced failure (ink = 52 -> ink_fail_refund = 26, ink_net = 26 burned ONCE)
 	var db_c := _make_on_continent_db(s.player)
 	var money := MoneyLedger.new(db_c, s.player)
 	money.open_season()
@@ -428,13 +428,13 @@ func test_ac3_draw_execution_calligrapher_rng_order_and_pure_peek() -> void:
 	rng_fail.seed = fail_seed
 	var r_fail: Dictionary = tc.draw(s.player, s.sheet(), rng_fail, "hoa_cau", 1)
 	assert_true(bool(r_fail.ok) and not bool(r_fail.success), "forced fail draw")
-	assert_eq(int(r_fail.ink), 73, "ink == 73")
-	assert_eq(int(r_fail.ink_fail_refund), 36, "calligrapher fail refund == 36")
-	assert_eq(int(r_fail.ink_net), 37, "ink_net == 37 burned once")
-	assert_eq(s.player.linh_thach, 200 - 37, "purse == 163")
+	assert_eq(int(r_fail.ink), 52, "ink == 52")
+	assert_eq(int(r_fail.ink_fail_refund), 26, "calligrapher fail refund == 26")
+	assert_eq(int(r_fail.ink_net), 26, "ink_net == 26 burned once")
+	assert_eq(s.player.linh_thach, 200 - 26, "purse == 174")
 	var chk_f: Dictionary = money.season_check()
 	assert_near(float(chk_f.gap), 0.0, 1e-6, "Formula H gap == 0 after calligrapher fail")
-	assert_near(float(money.books().burned.get("burn_craft", 0.0)), 37.0, 1e-6, "burn_craft == 37")
+	assert_near(float(money.books().burned.get("burn_craft", 0.0)), 26.0, 1e-6, "burn_craft == 26")
 
 	# 5. Calligrapher forced success (+1 yield -> >= 7) & zero-draw RNG check when p_altar == 0 and p_crit == 0
 	var rng_succ := RandomNumberGenerator.new()

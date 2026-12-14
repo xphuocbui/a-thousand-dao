@@ -290,6 +290,7 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	_build_links(gd, db, grid)
 	_calibrate(gd, db)
 	_world_shares(db)
+	_sync_sect_price_indices(db)
 	snapshot_pool_starts(db)
 
 
@@ -895,8 +896,8 @@ static func _calibrate(gd: GameData, db: WorldDB) -> void:
 	var sect_k := {}
 	for m in markets:
 		var sd := _sect_raw_demand(gd, db, m)
-		for k in sd:
-			sect_k[k] = float(sect_k.get(k, 0.0)) + float(sd[k])
+		for k in kinds:
+			sect_k[k] = float(sect_k.get(k, 0.0)) + float(sd.get(k, 0.0)) + float(sd.get("__works_" + k, 0.0))
 	var craft_kind := {}
 	var craft_cls := {}
 	for mid in craft_draw:
@@ -942,7 +943,8 @@ static func _calibrate(gd: GameData, db: WorldDB) -> void:
 			c.bs = float(bs.get(cid, 0.0))
 			var s: float = EconomyRules.supply(cfg, float(x.collect), float(x.reached[cid]))
 			var d: float = (
-				c.bs * (EconomyRules.demand(cfg, k, float(dscale[k]), float(x.need[k])) + float(sd_m.get(k, 0.0)))
+				c.bs * EconomyRules.demand(cfg, k, float(dscale[k]), float(x.need[k]))
+				+ _sect_class_demand(cfg, m.classes, cid, k, float(c.bs), sd_m)
 				+ float(craft_cls.get(str(m.id), {}).get(cid, 0.0))
 			)
 			c.d_min = maxf(1.0, float(cfg.demand.d_min_share) * d)
@@ -1065,11 +1067,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 			c["tariff_in"] = 0.0
 			var s: float = hf * float(x.reached[cid])
 			var d_pre: float = (
-				float(c.bs)
-				* (
-					maxf(0.0, float(c.d_scale) * float(bmix_map.get(k, 0.0)) * float(x.need[k]))
-					+ float(sd_m.get(k, 0.0))
-				)
+				float(c.bs) * maxf(0.0, float(c.d_scale) * float(bmix_map.get(k, 0.0)) * float(x.need[k]))
+				+ _sect_class_demand(cfg, m.classes, cid, k, float(c.bs), sd_m)
 			)
 			var p_eff: float = (
 				clampf(
@@ -1247,33 +1246,15 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 	CraftEconomy.settle(
 		gd, db, CraftEconomy.heads_by_market(db, heads_all, markets, gd.realms().size()), markets, mil_by_great
 	)
+	_write_crafted_price_indices(db, markets, ins)
 	for m in markets:
-		var crafted_pi := {}
-		var kw := {}
-		for cid in m.get("crafted", {}):
-			var cc: Dictionary = m.crafted[cid]
-			var cp: float = float(cc.p)
-			crafted_pi[cid] = cp
-			var kk: String = str(cc.kind)
-			var cd_w: float = maxf(float(cc.d), 1e-6)
-			if not kw.has(kk):
-				kw[kk] = [cd_w * cp, cd_w]
-			else:
-				kw[kk][0] = float(kw[kk][0]) + cd_w * cp
-				kw[kk][1] = float(kw[kk][1]) + cd_w
-		for kk in kw:
-			crafted_pi[kk] = snappedf(float(kw[kk][0]) / maxf(float(kw[kk][1]), 1e-12), 0.000001)
-		var x_reg_recs: Dictionary = (ins[str(m.id)] as Dictionary).get("reg_recs", {})
-		for rid in m.regions:
-			var r: Dictionary = x_reg_recs[rid] as Dictionary if x_reg_recs.has(rid) else db.get_record("regions", rid)
-			var pi: Dictionary = r.get("price_index", {})
-			for ck in crafted_pi:
-				pi[ck] = crafted_pi[ck]
-			r["price_index"] = pi
 		m["player_last"] = m.get("player", {})
 		m["player"] = {}
 		m.season = int(m.season) + 1
 	_world_shares(db, markets)
+	_sync_sect_price_indices(db)
+	_track_chronic_shortages(gd, db, cfg, markets)
+	_decay_black_market_heat(gd, db)
 
 
 ## Stores the outer `reg_val_by_class` summary map into [param shared_idx] when both arguments are Dictionaries.
@@ -1430,6 +1411,9 @@ static func _season_native_tail(
 
 	var m_has_crafted := PackedByteArray()
 	m_has_crafted.resize(n_markets)
+	m_has_crafted.fill(0)
+	# Crafted classes settle in GDScript after C++ raw-market updates so inter-market crafted flows
+	# and shortage-adaptive plan expansion stay 100% identical between native and GDScript paths.
 	var any_has_crafted: bool = false
 	var cc_list: Array = craft_meta.get("cc_list", [])
 	var n_cc: int = int(craft_meta.get("n_craft_classes", 0))
@@ -1452,23 +1436,6 @@ static func _season_native_tail(
 			):
 				return false
 		n_regions += ((ins[mid] as Dictionary).regions as Dictionary).size()
-		if m.has("crafted"):
-			if (
-				craft_meta.is_empty()
-				or n_cc <= 0
-				or not (m.crafted is Dictionary)
-				or (m.crafted as Dictionary).size() != n_cc
-			):
-				return false
-			var mc_crd: Dictionary = m.crafted as Dictionary
-			for cci in n_cc:
-				var ccid: String = str(cc_list[cci])
-				if not mc_crd.has(ccid) or str((mc_crd[ccid] as Dictionary).kind) != ck_names[cc_kind[cci]]:
-					return false
-			m_has_crafted[mi] = 1
-			any_has_crafted = true
-		else:
-			m_has_crafted[mi] = 0
 
 	var basket_arr: Array = cfg.demand.basket
 	var tp_arr: Array = cfg.crafted.tp_by_realm
@@ -1892,9 +1859,6 @@ static func _season_native_tail(
 				cc.plan = mcc_plan_new[idx]
 				cc.plan_ref = mcc_plan_ref_new[idx]
 				cc.fill = mcc_fill_new[idx]
-		m["player_last"] = m.get("player", {})
-		m["player"] = {}
-		m.season = int(m.season) + 1
 
 	for ri in n_regions:
 		var mi: int = _ne_reg_market[ri]
@@ -1939,8 +1903,215 @@ static func _season_native_tail(
 			if wv > 0.0:
 				sh[good_list[gi]] = wv
 		wsh_out[cls_list[ci]] = sh
+	if not any_has_crafted:
+		CraftEconomy.settle(
+			gd, db, CraftEconomy.heads_by_market(db, heads_all, markets, gd.realms().size()), markets, mil_by_great
+		)
+		_write_crafted_price_indices(db, markets, ins)
 	db.put(TABLE, wsh_out)
+	for m in markets:
+		m["player_last"] = m.get("player", {})
+		m["player"] = {}
+		m.season = int(m.season) + 1
+	_sync_sect_price_indices(db)
+	_track_chronic_shortages(gd, db, cfg, markets)
+	_decay_black_market_heat(gd, db)
 	return true
+
+
+static func _write_crafted_price_indices(db: WorldDB, markets: Array, ins: Dictionary) -> void:
+	for m in markets:
+		var crafted_pi := {}
+		var kw := {}
+		for cid in m.get("crafted", {}):
+			var cc: Dictionary = m.crafted[cid]
+			var cp: float = float(cc.p)
+			crafted_pi[cid] = cp
+			var kk: String = str(cc.kind)
+			var cd_w: float = maxf(float(cc.d), 1e-6)
+			if not kw.has(kk):
+				kw[kk] = [cd_w * cp, cd_w]
+			else:
+				kw[kk][0] = float(kw[kk][0]) + cd_w * cp
+				kw[kk][1] = float(kw[kk][1]) + cd_w
+		for kk in kw:
+			crafted_pi[kk] = snappedf(float(kw[kk][0]) / maxf(float(kw[kk][1]), 1e-12), 0.000001)
+		var x_reg_recs: Dictionary = (ins[str(m.id)] as Dictionary).get("reg_recs", {}) if ins.has(str(m.id)) else {}
+		for rid in m.regions:
+			var r: Dictionary = x_reg_recs[rid] as Dictionary if x_reg_recs.has(rid) else db.get_record("regions", rid)
+			var pi: Dictionary = r.get("price_index", {})
+			for ck in crafted_pi:
+				pi[ck] = crafted_pi[ck]
+			r["price_index"] = pi
+
+
+static func _sync_sect_price_indices(db: WorldDB) -> void:
+	if db == null:
+		return
+	for s_v in db.all("sects"):
+		if not (s_v is Dictionary):
+			continue
+		var s: Dictionary = s_v as Dictionary
+		if str(s.get("status", "")) != "active":
+			continue
+		var rid: String = ""
+		var hq_pid: String = str(s.get("hq_place_id", ""))
+		if hq_pid != "":
+			rid = str(db.peek_record("places", hq_pid).get("region_id", ""))
+		if rid == "":
+			var regs: Array = Array(s.get("regions", []))
+			if not regs.is_empty():
+				rid = str(regs[0])
+		if rid == "":
+			continue
+		var pi_v: Variant = db.peek_record("regions", rid).get("price_index", null)
+		if pi_v is Dictionary and not (pi_v as Dictionary).is_empty():
+			s["local_price_index"] = (pi_v as Dictionary).duplicate()
+
+
+## Tracks per-market chronic ceiling streaks (`P >= P_max * 0.98` for `shortage_streak_seasons` consecutive seasons)
+## and logs a `shortage` WorldDB event (with per-class cooldown) so quest shortage templates trigger cleanly.
+static func _shortage_class_label(cid: String, kind: String) -> String:
+	var kind_labels := {
+		"herb": "Spirit Herbs",
+		"ore": "Spirit Ores",
+		"beast": "Beast Materials",
+		"special": "Rare Curios",
+		"pill": "Pills",
+		"talisman": "Talismans",
+		"artifact": "Artifacts",
+	}
+	var base_lbl: String = str(kind_labels.get(kind, kind.capitalize()))
+	var suffix: String = cid.trim_prefix(kind)
+	if suffix.is_valid_int():
+		return "Tier %d %s" % [int(suffix), base_lbl]
+	return base_lbl
+
+
+static func _decay_black_market_heat(gd: GameData, db: WorldDB) -> void:
+	if db == null:
+		return
+	var w_meta: Dictionary = db.peek_record("world", "w_meta")
+	var w_year: int = int(w_meta.get("year", -1))
+	if w_year <= 0:
+		return
+	for raw_p in db.living_raw():
+		if raw_p is Dictionary and int((raw_p as Dictionary).get("thien_xu_heat", 0)) > 0:
+			Market.decay_thien_xu_heat_record(gd, raw_p as Dictionary, w_year)
+
+
+static func _track_chronic_shortages(gd: GameData, db: WorldDB, cfg: Dictionary, markets: Array) -> void:
+	if db == null or markets.is_empty():
+		return
+	var price_cfg: Dictionary = cfg.get("price", {}) as Dictionary
+	var streak_thr: int = maxi(1, int(price_cfg.get("shortage_streak_seasons", 4)))
+	var cooldown_s: int = maxi(1, int(price_cfg.get("shortage_event_cooldown_seasons", 8)))
+	var p_max_map: Dictionary = cfg.get("classes", {}).get("p_max", {}) as Dictionary
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	var w_meta: Dictionary = db.peek_record("world", "w_meta")
+	var has_wmeta: bool = not w_meta.is_empty() and w_meta.has("year")
+	var w_year: int = int(w_meta.get("year", 1200)) if has_wmeta else 1200
+	var w_season: int = int(w_meta.get("season", 0)) if has_wmeta else 0
+	for m_v in markets:
+		if not (m_v is Dictionary):
+			continue
+		var m: Dictionary = m_v as Dictionary
+		var m_season: int = int(m.get("season", 0))
+		var streaks: Dictionary = (
+			m.get("shortage_streaks", {}) as Dictionary if m.get("shortage_streaks", null) is Dictionary else {}
+		)
+		var logged: Dictionary = (
+			m.get("shortage_logged_season", {}) as Dictionary
+			if m.get("shortage_logged_season", null) is Dictionary
+			else {}
+		)
+		var active_shortages: Array = []
+		var place_id: String = str(m.get("primary_market_place_id", m.get("hub_place_id", "")))
+		var place_name: String = (
+			str(db.peek_record("places", place_id).get("name", place_id)) if place_id != "" else str(m.id)
+		)
+		var sid: String = str(m.get("sect_id", ""))
+		var ev_year: int = w_year if has_wmeta else (1200 + int(m_season / spy))
+		var ev_season: int = w_season if has_wmeta else posmod(m_season, spy)
+		for bucket_v in [m.get("classes", {}), m.get("crafted", {})]:
+			if not (bucket_v is Dictionary):
+				continue
+			var bucket: Dictionary = bucket_v as Dictionary
+			for cid_v in bucket:
+				var cid: String = str(cid_v)
+				var c: Dictionary = bucket[cid_v] as Dictionary
+				var kind: String = str(c.get("kind", kind_of_class(cid)))
+				var p_max_k: float = float(p_max_map.get(kind, 1.8))
+				var p_val: float = float(c.get("p", 1.0))
+				var d_val: float = float(c.get("d", 0.0))
+				if d_val > 1e-6 and p_val >= p_max_k * 0.98 - 1e-6:
+					var st_n: int = int(streaks.get(cid, 0)) + 1
+					streaks[cid] = st_n
+					if st_n >= streak_thr:
+						active_shortages.append(cid)
+						var last_s: int = int(logged.get(cid, -999999))
+						if m_season - last_s >= cooldown_s:
+							logged[cid] = m_season
+							var cls_label: String = _shortage_class_label(cid, kind)
+							var cls_key: String = "ui.economy.class." + cid
+							db.log_event(
+								ev_year,
+								ev_season,
+								"shortage",
+								"Chronic %s shortage grips %s (%.2fx price for %d seasons)."
+								% [cls_label, place_name, p_val, st_n],
+								[],
+								[place_id] if place_id != "" else [],
+								[],
+								{
+									"market_id": str(m.id),
+									"sect_id": sid,
+									"place_id": place_id,
+									"class_id": cid,
+									"class_key": cls_key,
+									"kind": kind,
+									"price": p_val,
+									"streak": st_n,
+									"text_key": "history.chronic_shortage",
+									"text_params": {
+										"class": cls_label,
+										"class_key": cls_key,
+										"class_id": cid,
+										"place": place_name,
+										"place_id": place_id,
+										"price": "%.2f" % p_val,
+										"streak": st_n,
+									},
+								}
+							)
+				else:
+					streaks[cid] = 0
+		m["shortage_streaks"] = streaks
+		m["shortage_logged_season"] = logged
+		m["active_shortages"] = active_shortages
+
+
+static func _sect_class_demand(
+	cfg: Dictionary, m_classes: Dictionary, cid: String, k: String, bs_val: float, sd_m: Dictionary
+) -> float:
+	var reg_d: float = bs_val * float(sd_m.get(k, 0.0))
+	var w_tot: float = float(sd_m.get("__works_" + k, 0.0))
+	if w_tot <= 0.0:
+		return reg_d
+	if k != "special":
+		return reg_d + bs_val * w_tot
+	var cap_s1: float = clampf(float(cfg.demand.get("wmix_special1_cap_share", 0.20)), 0.0, 1.0)
+	var s1_bs: float = float((m_classes.get("special1", {}) as Dictionary).get("bs", bs_val if cid == "special1" else 0.5))
+	var eff_s1: float = minf(s1_bs, cap_s1)
+	if cid == "special1":
+		return reg_d + eff_s1 * w_tot
+	var other_bs_sum: float = 0.0
+	for ocid in m_classes:
+		var oc: Dictionary = m_classes[ocid] as Dictionary
+		if str(oc.get("kind", kind_of_class(str(ocid)))) == "special" and str(ocid) != "special1":
+			other_bs_sum += float(oc.get("bs", 0.0))
+	var share_other: float = (bs_val / other_bs_sum) if other_bs_sum > 1e-9 else 1.0
+	return reg_d + (1.0 - eff_s1) * share_other * w_tot
 
 
 static func _accum_sect_demand(
@@ -1958,7 +2129,9 @@ static func _accum_sect_demand(
 	var wd: float = float(s.get("works_due", 0.0))
 	if wd != 0.0:
 		for k in wmix:
-			out[k] = float(out.get(k, 0.0)) + gf * wd * float(wmix[k])
+			if order_set.has(k):
+				var wk: String = "__works_" + str(k)
+				out[wk] = float(out.get(wk, 0.0)) + gf * wd * float(wmix[k])
 
 
 static func _all_sect_raw_demand(gd: GameData, db: WorldDB, out_mil_by_great: Variant = null) -> Dictionary:
@@ -2120,6 +2293,7 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 	var beta_f: float = float(l_cfg.beta)
 	var c_short_f: float = float(cfg.price.c_short)
 	var eps_map: Dictionary = cfg.classes.eps
+	var c_ref_map: Dictionary = cfg.classes.c_ref
 	var pool_slots := {}
 	var sect_slots := {}
 	var market_cache := {}
@@ -2216,67 +2390,159 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 			var chi: Dictionary = cb if a_is_lo else ca
 			var pre_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]
 			var d_min_hi: float = float(chi.d_min)
-			var eps_k: float = float(eps_map[str(clo.get("kind", kind_of_class(k)))])
+			var kind_k: String = str(clo.get("kind", kind_of_class(k)))
+			var eps_k: float = float(eps_map[kind_k])
+			var c_ref_k: float = float(c_ref_map.get(kind_k, c_short_f))
 			var den: float = (
 				eps_k
 				* (
 					p_lo / (maxf(float(clo.cover), c_short_f) * maxf(float(pre_lo_k.d), d_min_hi))
-					+ p_hi / (maxf(float(chi.cover), c_short_f) * maxf(float(pre_hi_k.d), d_min_hi))
+					+ p_hi / (maxf(float(chi.cover), c_ref_k) * maxf(float(pre_hi_k.d), d_min_hi))
 				)
 			)
 			var fq: float = minf(beta_f * (gap / den), av_lo)
 			if fq > 0.0:
 				flow_list.append([k, a_is_lo, fq])
 				total += fq
-		if total <= 0.0:
-			continue
-		var scale: float = 1.0 if total <= cap_left else cap_left / total
-		for fl in flow_list:
-			var q: float = float(fl[2]) * scale
-			if q <= 0.0:
-				continue
-			var k: Variant = fl[0]
-			var a_is_lo: bool = bool(fl[1])
-			var c_lo: Dictionary = ma_cls[k] if a_is_lo else mb_cls[k]
-			var c_hi: Dictionary = mb_cls[k] if a_is_lo else ma_cls[k]
-			var p_a: float = float(c_lo.p)
-			var p_b: float = float(c_hi.p)
-			var tar: float = tar_b if a_is_lo else tar_a
-			var sl_imp: Array = pool_slots[sb_id] if a_is_lo else pool_slots[sa_id]
-			var sl_exp: Array = pool_slots[sa_id] if a_is_lo else pool_slots[sb_id]
-			var sl_sect: Array = sect_slots[sb_id] if a_is_lo else sect_slots[sa_id]
-			var can: float = float(sl_imp[0].get(sl_imp[1], 0.0)) if not sl_imp.is_empty() else 0.0
-			var unit_cost: float = p_a + tar * p_b
-			if can < q * unit_cost:
-				q = can / maxf(unit_cost, 1e-9)
-			if q <= 0.0:
-				continue
-			var pay_g: float = minf(maxf(0.0, p_a * q), can)
-			if pay_g > 0.0 and not sl_imp.is_empty() and not sl_exp.is_empty():
-				can -= pay_g
-				sl_imp[0][sl_imp[1]] = can
-				sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g
-				tot_link_goods += pay_g
-			if pay_g > 0.0:
-				var fk: String = "flow_ab" if a_is_lo else "flow_ba"
-				l[fk] = float(l[fk]) + pay_g
-			var pay_t: float = minf(maxf(0.0, tar * p_b * q), can)
-			if pay_t > 0.0 and not sl_imp.is_empty() and not sl_sect.is_empty():
-				can -= pay_t
-				sl_imp[0][sl_imp[1]] = can
-				sl_sect[0][sl_sect[1]] = float(sl_sect[0].get(sl_sect[1], 0.0)) + pay_t
-				tot_tariff += pay_t
-			c_hi["tariff_in"] = float(c_hi.get("tariff_in", 0.0)) + tar * p_b * q
-			var p_lo_k: Dictionary = pre_a[k] if a_is_lo else pre_b[k]
-			var p_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]
-			p_lo_k["avail"] = maxf(0.0, float(p_lo_k.avail) - q)
-			p_lo_k["exp"] = float(p_lo_k.exp) + q
-			p_hi_k["imp"] = float(p_hi_k.imp) + q
-			var ig: Dictionary = p_hi_k.imp_g
-			for g in p_lo_k.ex:
-				var ex_v: float = float(p_lo_k.ex[g])
-				if ex_v > 0.0:
-					ig[g] = float(ig.get(g, 0.0)) + q * ex_v
+		var raw_moved: float = 0.0
+		if total > 0.0:
+			var scale: float = 1.0 if total <= cap_left else cap_left / total
+			for fl in flow_list:
+				var q: float = float(fl[2]) * scale
+				if q <= 0.0:
+					continue
+				var k: Variant = fl[0]
+				var a_is_lo: bool = bool(fl[1])
+				var c_lo: Dictionary = ma_cls[k] if a_is_lo else mb_cls[k]
+				var c_hi: Dictionary = mb_cls[k] if a_is_lo else ma_cls[k]
+				var p_a: float = float(c_lo.p)
+				var p_b: float = float(c_hi.p)
+				var tar: float = tar_b if a_is_lo else tar_a
+				var sl_imp: Array = pool_slots[sb_id] if a_is_lo else pool_slots[sa_id]
+				var sl_exp: Array = pool_slots[sa_id] if a_is_lo else pool_slots[sb_id]
+				var sl_sect: Array = sect_slots[sb_id] if a_is_lo else sect_slots[sa_id]
+				var can: float = float(sl_imp[0].get(sl_imp[1], 0.0)) if not sl_imp.is_empty() else 0.0
+				var unit_cost: float = p_a + tar * p_b
+				if can < q * unit_cost:
+					q = can / maxf(unit_cost, 1e-9)
+				if q <= 0.0:
+					continue
+				var pay_g: float = minf(maxf(0.0, p_a * q), can)
+				if pay_g > 0.0 and not sl_imp.is_empty() and not sl_exp.is_empty():
+					can -= pay_g
+					sl_imp[0][sl_imp[1]] = can
+					sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g
+					tot_link_goods += pay_g
+				if pay_g > 0.0:
+					var fk: String = "flow_ab" if a_is_lo else "flow_ba"
+					l[fk] = float(l[fk]) + pay_g
+				var pay_t: float = minf(maxf(0.0, tar * p_b * q), can)
+				if pay_t > 0.0 and not sl_imp.is_empty() and not sl_sect.is_empty():
+					can -= pay_t
+					sl_imp[0][sl_imp[1]] = can
+					sl_sect[0][sl_sect[1]] = float(sl_sect[0].get(sl_sect[1], 0.0)) + pay_t
+					tot_tariff += pay_t
+				c_hi["tariff_in"] = float(c_hi.get("tariff_in", 0.0)) + tar * p_b * q
+				var p_lo_k: Dictionary = pre_a[k] if a_is_lo else pre_b[k]
+				var p_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]
+				p_lo_k["avail"] = maxf(0.0, float(p_lo_k.avail) - q)
+				p_lo_k["exp"] = float(p_lo_k.exp) + q
+				p_hi_k["imp"] = float(p_hi_k.imp) + q
+				raw_moved += q
+				var ig: Dictionary = p_hi_k.imp_g
+				for g in p_lo_k.ex:
+					var ex_v: float = float(p_lo_k.ex[g])
+					if ex_v > 0.0:
+						ig[g] = float(ig.get(g, 0.0)) + q * ex_v
+
+		# Inter-market crafted-good flows (pills, talismans, artifacts) on open non-war trade links,
+		# strictly MoneyLedger-conserved via pool-to-pool payment + importer tariff to sect treasury.
+		if bool(l_cfg.get("crafted_enabled", true)) and ma.has("crafted") and mb.has("crafted"):
+			var ma_cr: Dictionary = ma.crafted
+			var mb_cr: Dictionary = mb.crafted
+			var cr_flow_list: Array = []
+			var cr_total: float = 0.0
+			for ck in ma_cr:
+				if not mb_cr.has(ck):
+					continue
+				var ca_c: Dictionary = ma_cr[ck]
+				var cb_c: Dictionary = mb_cr[ck]
+				var pa_c: float = float(ca_c.p)
+				var pb_c: float = float(cb_c.p)
+				var a_is_lo_c: bool = pb_c >= pa_c
+				var p_lo_c: float = pa_c if a_is_lo_c else pb_c
+				var p_hi_c: float = pb_c if a_is_lo_c else pa_c
+				var gap_c: float = p_hi_c * (one_m_tar_b if a_is_lo_c else one_m_tar_a) - p_lo_c * one_p_tau
+				if gap_c <= 0.0:
+					continue
+				var clo_c: Dictionary = ca_c if a_is_lo_c else cb_c
+				var chi_c: Dictionary = cb_c if a_is_lo_c else ca_c
+				var d_lo_c: float = maxf(float(clo_c.get("d", 0.0)), float(clo_c.get("d_min", 1.0)))
+				var av_lo_c: float = maxf(
+					0.0,
+					float(clo_c.get("stock", 0.0))
+					+ float(clo_c.get("out", 0.0))
+					- float(clo_c.get("exp_flow", 0.0))
+					- d_lo_c
+				)
+				if av_lo_c <= 0.0:
+					continue
+				var d_hi_c: float = maxf(float(chi_c.get("d", 0.0)), float(chi_c.get("d_min", 1.0)))
+				var kind_c: String = str(clo_c.get("kind", "pill"))
+				var eps_c: float = float(eps_map.get(kind_c, 0.7))
+				var c_ref_c: float = float(c_ref_map.get(kind_c, c_short_f))
+				var den_c: float = (
+					eps_c
+					* (
+						p_lo_c / (maxf(float(clo_c.get("cover", 1.0)), c_short_f) * d_lo_c)
+						+ p_hi_c / (maxf(float(chi_c.get("cover", 1.0)), c_ref_c) * d_hi_c)
+					)
+				)
+				if den_c <= 1e-12:
+					continue
+				var fq_c: float = minf(beta_f * (gap_c / den_c), av_lo_c)
+				if fq_c > 0.0:
+					cr_flow_list.append([ck, a_is_lo_c, fq_c])
+					cr_total += fq_c
+			var cap_cr: float = maxf(0.25 * cap_left, cap_left - raw_moved)
+			if cr_total > 0.0 and cap_cr > 0.0:
+				var sc_c: float = 1.0 if cr_total <= cap_cr else cap_cr / cr_total
+				for fl_c in cr_flow_list:
+					var q_c: float = float(fl_c[2]) * sc_c
+					if q_c <= 0.0:
+						continue
+					var ck: Variant = fl_c[0]
+					var a_is_lo_c: bool = bool(fl_c[1])
+					var c_lo_c: Dictionary = ma_cr[ck] if a_is_lo_c else mb_cr[ck]
+					var c_hi_c: Dictionary = mb_cr[ck] if a_is_lo_c else ma_cr[ck]
+					var p_a_c: float = float(c_lo_c.p)
+					var p_b_c: float = float(c_hi_c.p)
+					var tar_c: float = tar_b if a_is_lo_c else tar_a
+					var sl_imp_c: Array = pool_slots[sb_id] if a_is_lo_c else pool_slots[sa_id]
+					var sl_exp_c: Array = pool_slots[sa_id] if a_is_lo_c else pool_slots[sb_id]
+					var sl_sect_c: Array = sect_slots[sb_id] if a_is_lo_c else sect_slots[sa_id]
+					var can_c: float = float(sl_imp_c[0].get(sl_imp_c[1], 0.0)) if not sl_imp_c.is_empty() else 0.0
+					var unit_cost_c: float = p_a_c + tar_c * p_b_c
+					if can_c < q_c * unit_cost_c:
+						q_c = can_c / maxf(unit_cost_c, 1e-9)
+					if q_c <= 0.0:
+						continue
+					var pay_gc: float = minf(maxf(0.0, p_a_c * q_c), can_c)
+					if pay_gc > 0.0 and not sl_imp_c.is_empty() and not sl_exp_c.is_empty():
+						can_c -= pay_gc
+						sl_imp_c[0][sl_imp_c[1]] = can_c
+						sl_exp_c[0][sl_exp_c[1]] = float(sl_exp_c[0].get(sl_exp_c[1], 0.0)) + pay_gc
+						tot_link_goods += pay_gc
+						var fk_c: String = "flow_ab" if a_is_lo_c else "flow_ba"
+						l[fk_c] = float(l[fk_c]) + pay_gc
+					var pay_tc: float = minf(maxf(0.0, tar_c * p_b_c * q_c), can_c)
+					if pay_tc > 0.0 and not sl_imp_c.is_empty() and not sl_sect_c.is_empty():
+						can_c -= pay_tc
+						sl_imp_c[0][sl_imp_c[1]] = can_c
+						sl_sect_c[0][sl_sect_c[1]] = float(sl_sect_c[0].get(sl_sect_c[1], 0.0)) + pay_tc
+						tot_tariff += pay_tc
+					c_lo_c["exp_flow"] = float(c_lo_c.get("exp_flow", 0.0)) + q_c
+					c_hi_c["imp_flow"] = float(c_hi_c.get("imp_flow", 0.0)) + q_c
 	if tot_link_goods > 0.0:
 		money.book_moved("link_goods", tot_link_goods)
 	if tot_tariff > 0.0:

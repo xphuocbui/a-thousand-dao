@@ -729,9 +729,17 @@ func current_draw_params() -> Dictionary:
 	return params
 
 
-## Returns the sealing parameters dictionary for GameSession.multi_begin("seal_phu_bao", params).
+## Returns the sealing parameters dictionary for GameSession.multi_begin("seal_phu_bao", params),
+## including explicit `action_id` and `seasons` preflight metadata (`T1-05`) so MapScreen's
+## preflight guard always catches multi-season sealing with the true season horizon.
 func current_seal_params() -> Dictionary:
-	var params: Dictionary = {"tier": selected_seal_tier, "art_id": selected_art_id}
+	var seal_seasons: int = maxi(1, int(_seal_preview.get("seasons", maxi(2, selected_seal_tier))))
+	var params: Dictionary = {
+		"tier": selected_seal_tier,
+		"art_id": selected_art_id,
+		"action_id": "seal_phu_bao",
+		"seasons": seal_seasons,
+	}
 	if manual_picker_open and (not manual_materials.is_empty() or manual_catalyst_id != ""):
 		var mat_list: Array = []
 		for iid in manual_materials:
@@ -3016,7 +3024,14 @@ func _build_confirm_seal_modal() -> Control:
 		func():
 			confirm_seal_open = false
 			play_talisman_ritual_vfx(true)
-			action_requested.emit("multi_begin", ["seal_phu_bao", current_seal_params()])
+			var seal_params: Dictionary = current_seal_params()
+			var preflight_ctx: Dictionary = {
+				"action_id": "seal_phu_bao",
+				"seasons": int(seal_params.get("seasons", maxi(2, selected_seal_tier))),
+				"tier": int(seal_params.get("tier", selected_seal_tier)),
+				"art_id": str(seal_params.get("art_id", selected_art_id)),
+			}
+			action_requested.emit("multi_begin", ["seal_phu_bao", seal_params, preflight_ctx])
 	)
 	commit_btn.name = "ConfirmSealCommitBtn"
 	commit_btn.theme_type_variation = &"CommitButton"

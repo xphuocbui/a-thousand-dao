@@ -599,9 +599,16 @@ func test_formation_board_power_pct_warnings_and_art_controls() -> void:
 	add_child(ctrl_row)
 	var opt: OptionButton = ctrl_row.find_child("ArtGuardSelect_sword_slash", true, false) as OptionButton
 	assert_true(opt != null, "ArtGuardSelect OptionButton created")
-	assert_eq(str(opt.get_item_metadata(opt.selected)), "always", "guard defaults to Always (empty guard_spec)")
-	opt.select(4)
-	opt.item_selected.emit(4)
+	assert_eq(str(opt.get_item_metadata(opt.selected)), "always", "guard defaults to Automatic (empty guard_spec)")
+	var expected_guard_order: Array[String] = [
+		"always", "hp_le_50", "hp_le_30", "qi_ge_25", "qi_ge_40", "qi_ge_65", "foe_hp_le_35", "cleanse_any", "after_6s"
+	]
+	assert_eq(opt.item_count, expected_guard_order.size(), "OptionButton exposes all expanded REGULAR_ART_GUARDS")
+	for gi in expected_guard_order.size():
+		assert_eq(str(opt.get_item_metadata(gi)), expected_guard_order[gi], "guard preset order at index %d" % gi)
+	var finisher_idx: int = expected_guard_order.find("foe_hp_le_35")
+	opt.select(finisher_idx)
+	opt.item_selected.emit(finisher_idx)
 	assert_eq(guard_events.size(), 1)
 	assert_eq(str(guard_events[0][0]), "sword_slash")
 	assert_eq(str(guard_events[0][1]), "foe_hp_le_35")

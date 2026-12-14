@@ -521,7 +521,7 @@ func test_d_auto_pace_toggle_cruises_quiet_intervals_and_eases_on_major_casts() 
 	fs.open_fight(f, "Spar")
 	var ap_btn: Button = fs.auto_pace_button()
 	assert_true(ap_btn != null, "AutoPaceBtn exists in PlaybackStrip")
-	assert_false(fs.is_auto_pace(), "Auto-Pace defaults OFF")
+	assert_true(fs.is_auto_pace(), "Auto-Pace defaults ON")
 
 	# Pure pace curve check: quiet interval at 2500ms -> 2.5x; major cast at 6000ms -> 1.0x
 	assert_float(fs._pb.recommended_pace(2500.0)).is_equal_approx(2.5, 0.01)
@@ -529,9 +529,11 @@ func test_d_auto_pace_toggle_cruises_quiet_intervals_and_eases_on_major_casts() 
 	var ramp_sp: float = fs._pb.recommended_pace(5450.0)
 	assert_true(ramp_sp > 1.0 and ramp_sp < 2.5, "Auto-Pace eases smoothly between 2.5x and 1.0x approaching a cast (got %.2f)" % ramp_sp)
 
-	# Toggle Auto-Pace ON via button and verify _process advances at ~2.5x during quiet interval
+	# Toggle Auto-Pace OFF then ON via button and verify _process advances at ~2.5x during quiet interval
+	ap_btn.toggled.emit(false)
+	assert_false(fs.is_auto_pace(), "Toggling AutoPaceBtn disables Auto-Pace")
 	ap_btn.toggled.emit(true)
-	assert_true(fs.is_auto_pace(), "Toggling AutoPaceBtn enables Auto-Pace")
+	assert_true(fs.is_auto_pace(), "Toggling AutoPaceBtn re-enables Auto-Pace")
 	fs.seek_to_ms(2000.0)
 	fs._playing = true
 	fs._process(0.3)

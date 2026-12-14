@@ -1407,3 +1407,30 @@ static func pavilion_manuals_for(
 			}
 		)
 	return out
+
+
+## Returns true if [param c] is the Sovereign Head (`tong_chu`) of their active sect.
+func is_sect_head(c: Character) -> bool:
+	if c == null or c.sect_id == "" or _db == null:
+		return false
+	var srec: Dictionary = _db.peek_record("sects", c.sect_id)
+	if srec.is_empty() or str(srec.get("status", "active")) != "active":
+		return false
+	return canonical_ladder_rank(c.sect_rank) == "tong_chu" or str(srec.get("leader_id", "")) == c.id
+
+
+## Delegates to [method SectPolitics.pin_sovereign_priority] for Wave 2 UI/session convenience.
+func pin_sovereign_priority(
+	c: Character, pin_kind: String, target_id: String, year: int = 0, season_i: int = 0
+) -> Dictionary:
+	return SectPolitics.pin_sovereign_priority(_gd, _db, c, pin_kind, target_id, year, season_i)
+
+
+## Delegates to [method SectPolitics.sovereign_treasury_copay_quote] for Wave 2 UI/session convenience.
+func sovereign_treasury_copay_quote(c: Character, total_stone_cost: int, now_abs: int) -> Dictionary:
+	return SectPolitics.sovereign_treasury_copay_quote(_gd, _db, c, total_stone_cost, now_abs)
+
+
+## Delegates to [method SectPolitics.thien_xu_petition_readiness] for Wave 2 UI/session convenience.
+func thien_xu_petition_readiness(target_sect_id: String) -> Dictionary:
+	return SectPolitics.thien_xu_petition_readiness(_gd, _db, target_sect_id)

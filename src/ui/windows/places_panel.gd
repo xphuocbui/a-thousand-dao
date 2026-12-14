@@ -36,6 +36,29 @@ func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
 	return out
 
 
+func _fmt_dec(x: float, decimals: int = 2) -> String:
+	var l: Loc = _loc()
+	if l != null and l.fmt != null:
+		return l.fmt.format_decimal(x, decimals)
+	return ("%." + str(decimals) + "f") % x
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for k in params:
+		out = out.replace("{%s}" % str(k), str(params[k]))
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -49,6 +72,10 @@ signal travel_posture_changed(safe_roads: bool)
 signal clue_corroborate_requested(clue_id: String, contact_npc_id: String)
 ## Player clicked Discard Clue on [param clue_id].
 signal clue_discard_requested(clue_id: String)
+## Player clicked 1-click Set Rumor Inquiry on multi-piece artifact set [param set_id] (`T2-06`).
+signal set_rumor_requested(set_id: String)
+## Generic session action request with args (e.g. `"track_set_rumor"`, `[set_id]`).
+signal session_action_requested(action: String, args: Array)
 ## "Teleport" via array to [param place_id] (MP-18).
 signal teleport_requested(place_id: String)
 ## "Blink" via Capability #21 to visited [param place_id] (MP-18).
@@ -196,6 +223,7 @@ var _actions := HFlowContainer.new()
 var _clues_box := PanelContainer.new()
 var _clues := Label.new()
 var _clue_entries_box := VBoxContainer.new()
+var _set_rumor_box := VBoxContainer.new()
 var _search_wilds_hint := Label.new()
 var _search := LineEdit.new()
 var _sort_lbl := Label.new()
@@ -236,6 +264,8 @@ var _clue_entries: Array = []
 var _has_searchable_in_region: bool = true
 var _has_structured_clues: bool = false
 var _local_contacts: Array = []
+var _selected_clue_contact: Dictionary = {}  # clue_id -> chosen witness npc_id
+var _held_sets: Array = []  # Array[Dictionary] from GameQuery.player_held_sets_for_rumor()
 var _travel_safe_roads: bool = false
 var _route_comparisons: Dictionary = {}  # place_id -> {fastest: Dictionary, safest: Dictionary}
 var _scroll_reset_token: int = 0
@@ -339,6 +369,11 @@ func _init() -> void:
 	_clue_entries_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_clue_entries_box.visible = false
 	clues_col.add_child(_clue_entries_box)
+	_set_rumor_box.name = "SetRumorTrackingStrip"
+	_set_rumor_box.add_theme_constant_override(&"separation", 4)
+	_set_rumor_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_set_rumor_box.visible = false
+	clues_col.add_child(_set_rumor_box)
 	var search_wilds_row := _UI.hbox(clues_col, 6, "SearchWildsRow", true)
 	_search_wilds.name = "SearchWildsButton"
 	_search_wilds.text = _t("ui.places.search_wilds_btn")
@@ -712,30 +747,57 @@ func _sync_here_and_clues() -> void:
 	)
 	_clues.visible = (not _has_structured_clues) and (not _clue_lines.is_empty())
 	_clue_entries_box.visible = _has_structured_clues and not _clue_entries.is_empty()
+	_set_rumor_box.visible = not _held_sets.is_empty()
 	_search_wilds.disabled = _here_locked or (_has_structured_clues and not _has_searchable_in_region)
 	if _has_structured_clues:
 		_sync_search_wilds_hint()
 	else:
 		_search_wilds_hint.visible = false
-	_clues_box.visible = (not _clue_lines.is_empty()) or (not _clue_entries.is_empty())
+	_clues_box.visible = (not _clue_lines.is_empty()) or (not _clue_entries.is_empty()) or (not _held_sets.is_empty())
 
 
 ## Populates structured discovery clues with interactive Corroborate Clue and Discard Clue buttons,
 ## and updates Search the Wilds availability and guidance using [param has_searchable_in_region]
-## (`GameQuery.has_clues_in_current_region`).
+## (`GameQuery.has_clues_in_current_region`). Optionally accepts [param held_sets] from
+## [method GameQuery.player_held_sets_for_rumor].
 func set_discovery_clues(
-	clue_entries: Array, has_searchable_in_region: bool, local_contacts: Array = []
+	clue_entries: Array, has_searchable_in_region: bool, local_contacts: Array = [], held_sets: Array = []
 ) -> void:
 	_clue_entries = clue_entries.duplicate(true)
 	_has_searchable_in_region = has_searchable_in_region
 	_local_contacts = local_contacts.duplicate(true)
 	_has_structured_clues = true
+	if not held_sets.is_empty():
+		_held_sets = held_sets.duplicate(true)
 	_rebuild_clue_entries_ui()
+	_rebuild_set_rumor_ui()
 	_sync_search_wilds_hint()
 	_clues.visible = false
 	_clue_entries_box.visible = not _clue_entries.is_empty()
+	_set_rumor_box.visible = not _held_sets.is_empty()
 	_search_wilds.disabled = _here_locked or not _has_searchable_in_region
-	_clues_box.visible = not _clue_entries.is_empty() or not _clue_lines.is_empty()
+	_clues_box.visible = (not _clue_entries.is_empty()) or (not _clue_lines.is_empty()) or (not _held_sets.is_empty())
+
+
+## Populates the compact Set Rumor Tracking strip from [method GameQuery.player_held_sets_for_rumor].
+func set_held_sets_for_rumor(held_sets: Array) -> void:
+	_held_sets = held_sets.duplicate(true)
+	_rebuild_set_rumor_ui()
+	_set_rumor_box.visible = not _held_sets.is_empty()
+	_clues_box.visible = (not _clue_entries.is_empty()) or (not _clue_lines.is_empty()) or (not _held_sets.is_empty())
+
+
+## Convenience setter accepting a full [method GameQuery.discovery_clues_view] dictionary and optional
+## [method GameQuery.player_held_sets_for_rumor] array.
+func set_discovery_clues_view(view_d: Dictionary, held_sets: Array = []) -> void:
+	set_discovery_clues(
+		Array(view_d.get("clues", [])),
+		bool(view_d.get("has_searchable_clues_in_region", false)),
+		Array(view_d.get("contacts", [])),
+		held_sets
+	)
+	if held_sets.is_empty() and view_d.has("player_held_sets_for_rumor"):
+		set_held_sets_for_rumor(Array(view_d.get("player_held_sets_for_rumor", [])))
 
 
 ## Sets the active travel posture (`true` = Safest Roads, `false` = Fastest) without emitting [signal travel_posture_changed].
@@ -823,17 +885,36 @@ func _sync_search_wilds_hint() -> void:
 	_search_wilds_hint.visible = true
 
 
-func _pick_corroboration_contact(clue: Dictionary) -> Dictionary:
+func _clue_eligible_quotes(clue: Dictionary) -> Array:
+	var raw_quotes: Array = Array(clue.get("contact_quotes", []))
+	var elig_ids: Array = Array(clue.get("eligible_contact_ids", []))
+	if not raw_quotes.is_empty():
+		var out: Array = []
+		for raw_q in raw_quotes:
+			if not (raw_q is Dictionary):
+				continue
+			var qd: Dictionary = raw_q as Dictionary
+			var qid: String = str(qd.get("id", ""))
+			if qid == "":
+				continue
+			var is_elig: bool = bool(qd.get("eligible", elig_ids.has(qid) if not elig_ids.is_empty() else str(qd.get("unavailable_reason", "")) == ""))
+			if is_elig:
+				out.append(qd)
+		return out
+	# Legacy fallback when contact_quotes is not supplied on the clue DTO
+	if clue.has("in_current_region") and not bool(clue.get("in_current_region", true)):
+		return []
 	var by_ids: Array = Array(clue.get("corroborated_by_ids", []))
 	var clue_reg: String = str(clue.get("region_id", clue.get("region", "")))
-	var best_friendly: Dictionary = {}
-	var best_neutral: Dictionary = {}
+	var fallback_out: Array = []
 	for raw_n in _local_contacts:
 		if not (raw_n is Dictionary):
 			continue
 		var nd: Dictionary = raw_n as Dictionary
 		var nid: String = str(nd.get("id", ""))
 		if nid == "" or by_ids.has(nid):
+			continue
+		if not elig_ids.is_empty() and not elig_ids.has(nid):
 			continue
 		var nreg: String = str(nd.get("region_id", ""))
 		var is_local: bool = bool(nd.get("at_here", true)) or (clue_reg != "" and nreg == clue_reg)
@@ -842,13 +923,130 @@ func _pick_corroboration_contact(clue: Dictionary) -> Dictionary:
 		var att: int = int(nd.get("attitude", 0))
 		if att <= -30:
 			continue
-		if att >= 30:
-			if best_friendly.is_empty() or att > int(best_friendly.get("attitude", -999)):
-				best_friendly = nd
-		else:
-			if best_neutral.is_empty() or att > int(best_neutral.get("attitude", -999)):
-				best_neutral = nd
-	return best_friendly if not best_friendly.is_empty() else best_neutral
+		var fav_free: bool = bool(nd.get("favor_free", att >= 30))
+		fallback_out.append(
+			{
+				"id": nid,
+				"name": str(nd.get("name", nid)),
+				"attitude": att,
+				"favor_free": fav_free,
+				"quoted_cost_lt": int(nd.get("quoted_cost_lt", 0 if fav_free else 5)),
+				"season_cost": float(nd.get("season_cost", clue.get("season_cost", 0.15))),
+				"accuracy_pct": float(nd.get("accuracy_pct", clue.get("accuracy_pct", 62.0))),
+				"is_certain_tie": bool(nd.get("is_certain_tie", false)),
+				"certainty_reason": str(nd.get("certainty_reason", clue.get("certainty_reason", ""))),
+				"eligible": true,
+				"unavailable_reason": "",
+			}
+		)
+	fallback_out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if bool(a.get("is_certain_tie", false)) != bool(b.get("is_certain_tie", false)):
+				return bool(a.get("is_certain_tie", false))
+			if bool(a.get("favor_free", false)) != bool(b.get("favor_free", false)):
+				return bool(a.get("favor_free", false))
+			return int(a.get("attitude", 0)) > int(b.get("attitude", 0))
+	)
+	return fallback_out
+
+
+func _pick_corroboration_contact(clue: Dictionary) -> Dictionary:
+	var elig: Array = _clue_eligible_quotes(clue)
+	if elig.is_empty():
+		return {}
+	var cid: String = str(clue.get("id", "%s|%s" % [str(clue.get("slot", "")), str(clue.get("region_id", clue.get("region", "")))]))
+	var chosen_id: String = str(_selected_clue_contact.get(cid, ""))
+	if chosen_id != "":
+		for raw_q in elig:
+			if str((raw_q as Dictionary).get("id", "")) == chosen_id:
+				return raw_q as Dictionary
+	var best_id: String = str(clue.get("best_contact_id", ""))
+	if best_id != "":
+		for raw_q in elig:
+			if str((raw_q as Dictionary).get("id", "")) == best_id:
+				return raw_q as Dictionary
+	return elig[0] as Dictionary
+
+
+func _certainty_indicator_text(cert_reason: String, is_certain_tie: bool) -> String:
+	if is_certain_tie or cert_reason.begins_with("trusted_tie"):
+		return _t_or(
+			"ui.places.clue_certain_pinned_friend",
+			"100% Certain (Pinned Bond)",
+			"Chắc chắn 100% (Cố nhân tin cậy)"
+		)
+	if cert_reason == "second_local_witness":
+		return _t_or(
+			"ui.places.clue_certain_two_witnesses",
+			"100% Certain (2nd Local Witness)",
+			"Chắc chắn 100% (Nhân chứng thứ 2)"
+		)
+	return ""
+
+
+func _clue_unavailable_text(reason: String, reg_name: String, cost_lt: int) -> String:
+	match reason:
+		"not_in_clue_region":
+			return _t_or(
+				"ui.places.clue_unavail_not_in_region",
+				"Travel to {p0} to corroborate this clue with local witnesses.",
+				"Cần di chuyển tới {p0} để kiểm chứng manh mối với nhân chứng địa phương.",
+				{"p0": reg_name}
+			)
+		"no_contacts_here":
+			return _t_or(
+				"ui.places.clue_unavail_no_contacts",
+				"No living local contacts at this location to question.",
+				"Không có nhân sĩ địa phương tại đây để hỏi thăm."
+			)
+		"contact_hostile":
+			return _t_or(
+				"ui.places.clue_unavail_hostile",
+				"Local contacts here are hostile and refuse to corroborate.",
+				"Nhân sĩ tại đây đang thù địch, từ chối kiểm chứng."
+			)
+		"insufficient_stones":
+			return _t_or(
+				"ui.places.clue_unavail_stones",
+				"Need {p0} to pay a non-friendly witness.",
+				"Cần {p0} để trả phí hỏi thăm nhân chứng chưa thân thiết.",
+				{"p0": HudReadouts.stones_text(float(cost_lt))}
+			)
+		"insufficient_season_time":
+			return _t_or(
+				"ui.places.clue_unavail_season_time",
+				"Not enough remaining time this season to corroborate this clue.",
+				"Không đủ thời gian còn lại trong mùa này để kiểm chứng manh mối."
+			)
+		"repeat_witness":
+			return _t_or(
+				"ui.places.clue_unavail_repeat",
+				"All local witnesses here were already consulted on this clue.",
+				"Mọi nhân chứng tại đây đều đã được hỏi về manh mối này."
+			)
+		"already_verified":
+			return _t_or(
+				"ui.places.clue_verified_tip",
+				"Already corroborated with certainty.",
+				"Manh mối đã được kiểm chứng chắc chắn."
+			)
+		"already_debunked":
+			return _t_or(
+				"ui.places.clue_debunked_tip",
+				"This rumour has been debunked and can be discarded.",
+				"Tin đồn này đã bị bác bỏ và có thể xóa."
+			)
+		"already_found":
+			return _t_or(
+				"ui.places.clue_already_found_tip",
+				"This hidden site has already been found.",
+				"Bí cảnh này đã được phát hiện."
+			)
+		_:
+			return _tf(
+				"ui.places.clue_need_contact_tip",
+				"Requires a living non-hostile local contact in the clue's region."
+			)
 
 
 func _rebuild_clue_entries_ui() -> void:
@@ -874,6 +1072,7 @@ func _rebuild_clue_entries_ui() -> void:
 		var is_debunked: bool = bool(cl.get("debunked", false))
 		var is_found: bool = bool(cl.get("found", false))
 		var corr_st: String = str(cl.get("corroborated", ""))
+		var corr_certain: bool = bool(cl.get("corroborated_certain", corr_st == "verified" and not cl.has("can_corroborate")))
 		var row_panel := _UI.panel(
 			_clue_entries_box,
 			_UI.sb(
@@ -897,63 +1096,210 @@ func _rebuild_clue_entries_ui() -> void:
 			status_tag = _tf("ui.places.clue_status_found", "Found")
 		elif is_debunked:
 			status_tag = _tf("ui.places.clue_status_debunked", "Debunked")
-		elif corr_st == "verified":
+		elif corr_st == "verified" and corr_certain:
 			status_tag = _tf("ui.places.clue_status_verified", "Verified")
+		elif corr_st == "verified":
+			status_tag = _t_or("ui.places.clue_status_partial", "1 Witness", "1 Nhân chứng")
 		var line_txt: String = "%s: %s (%s) · Q %.2f" % [kind_s, target_s, reg_s, qual_v]
 		if cov_pct > 0:
 			line_txt += " · %s" % _tf("ui.places.clue_searched_pct", "{pct}% searched", {"pct": cov_pct})
 		if status_tag != "":
 			line_txt += " [%s]" % status_tag
 		_UI.wlbl(rcol, line_txt, 11 if c else 12, DANGER_HIGH_INK if is_debunked else Illustrated.INK, &"", "ClueEntryLabel", true)
-		var btn_row := _UI.hflow(rcol, 5, 3, "ClueActionsRow")
+
+		var elig_quotes: Array = _clue_eligible_quotes(cl)
 		var contact: Dictionary = _pick_corroboration_contact(cl)
 		var contact_id: String = str(contact.get("id", ""))
 		var contact_name: String = str(contact.get("name", ""))
-		var can_corroborate: bool = (
-			(not _here_locked)
-			and (not is_found)
-			and (not is_debunked)
-			and corr_st != "verified"
-			and contact_id != ""
+		var dto_can_corr: bool = (
+			bool(cl.get("can_corroborate", false))
+			if cl.has("can_corroborate")
+			else ((not is_found) and (not is_debunked) and not corr_certain)
 		)
-		var corr_tip: String = ""
-		if is_found:
-			corr_tip = _tf("ui.places.clue_already_found_tip", "This hidden site has already been found.")
-		elif is_debunked:
-			corr_tip = _tf("ui.places.clue_debunked_tip", "This rumour has been debunked and can be discarded.")
-		elif corr_st == "verified":
-			corr_tip = _tf("ui.places.clue_verified_tip", "Already corroborated as a true lead.")
-		elif contact_id == "":
-			corr_tip = _tf(
-				"ui.places.clue_need_contact_tip",
-				"Requires a living non-hostile local contact here or in the clue's region."
+		var can_corroborate: bool = (not _here_locked) and dto_can_corr and contact_id != ""
+		var unavail_code: String = str(cl.get("unavailable_reason", ""))
+		if unavail_code == "":
+			if is_found:
+				unavail_code = "already_found"
+			elif is_debunked:
+				unavail_code = "already_debunked"
+			elif corr_certain:
+				unavail_code = "already_verified"
+			elif cl.has("in_current_region") and not bool(cl.get("in_current_region", true)):
+				unavail_code = "not_in_clue_region"
+			elif contact_id == "":
+				unavail_code = "no_contacts_here"
+
+		var quoted_lt: int = int(contact.get("quoted_cost_lt", cl.get("quoted_cost_lt", 5)))
+		var season_cost: float = float(contact.get("season_cost", cl.get("season_cost", 0.15)))
+		var acc_pct: float = float(contact.get("accuracy_pct", cl.get("accuracy_pct", 0.0)))
+		var att_val: int = int(contact.get("attitude", 0))
+		var favor_free: bool = bool(contact.get("favor_free", quoted_lt <= 0))
+		var cert_reason: String = str(contact.get("certainty_reason", cl.get("certainty_reason", "")))
+		var is_cert_tie: bool = bool(contact.get("is_certain_tie", false))
+		var cert_txt: String = _certainty_indicator_text(cert_reason, is_cert_tie)
+
+		var w_pick: OptionButton = null
+		if elig_quotes.size() > 1 and dto_can_corr:
+			var pick_row := _UI.hbox(rcol, 4, "ClueWitnessPickerRow_" + safe_cid)
+			_UI.lbl(
+				pick_row,
+				_t_or("ui.places.clue_witness_label", "Witness:", "Nhân chứng:"),
+				11,
+				Color(Illustrated.INK, 0.85)
 			)
-		else:
-			var is_fav: bool = int(contact.get("attitude", 0)) >= 30
-			corr_tip = (
-				_tf(
-					"ui.places.clue_corroborate_favor_tip",
-					"Ask {name} to verify this lead (favor: 0 LT, instant).",
-					{"name": contact_name}
+			w_pick = OptionButton.new()
+			w_pick.name = "CorroborateContactPick_" + safe_cid
+			w_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			w_pick.clip_text = true
+			w_pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			for qi in elig_quotes.size():
+				var qd: Dictionary = elig_quotes[qi] as Dictionary
+				var q_lt: int = int(qd.get("quoted_cost_lt", 5))
+				var q_free: bool = bool(qd.get("favor_free", q_lt <= 0))
+				var q_cost_s: String = (
+					_t_or("ui.places.cost_free", "Free", "Miễn phí")
+					if q_free
+					else HudReadouts.stones_text(float(q_lt))
 				)
-				if is_fav
-				else _tf(
-					"ui.places.clue_corroborate_fee_tip",
-					"Ask {name} to verify this lead (5 LT, instant).",
-					{"name": contact_name}
+				var q_lbl: String = _t_or(
+					"ui.places.clue_witness_option",
+					"{name} (Attitude {att} · {cost} · {acc}%)",
+					"{name} (Thiện cảm {att} · {cost} · {acc}%)",
+					{
+						"name": str(qd.get("name", qd.get("id", ""))),
+						"att": "%+d" % int(qd.get("attitude", 0)),
+						"cost": q_cost_s,
+						"acc": "%.0f" % float(qd.get("accuracy_pct", 62.0)),
+					}
 				)
+				w_pick.add_item(q_lbl, qi)
+				w_pick.set_item_metadata(qi, str(qd.get("id", "")))
+				if str(qd.get("id", "")) == contact_id:
+					w_pick.select(qi)
+			pick_row.add_child(w_pick)
+
+		var meta_lbl: Label = null
+		if contact_id != "" and dto_can_corr:
+			meta_lbl = _UI.wlbl(
+				rcol,
+				"",
+				11,
+				RosewoodTheme.semantic_good_paper() if cert_txt != "" else Color(Illustrated.INK, 0.85),
+				&"",
+				"ClueWitnessMeta_" + safe_cid,
+				true
 			)
+		elif not can_corroborate and not is_found and not is_debunked and not corr_certain:
+			var unavail_msg: String = _clue_unavailable_text(unavail_code, reg_s, quoted_lt)
+			_UI.wlbl(
+				rcol,
+				unavail_msg,
+				11,
+				DANGER_MID_INK,
+				&"",
+				"ClueUnavailableReason_" + safe_cid,
+				true
+			)
+
+		var btn_row := _UI.hflow(rcol, 5, 3, "ClueActionsRow")
+		var active_contact: Dictionary = {"id": contact_id}
 		var corr_btn := _UI.btn(
 			btn_row,
 			_tf("ui.places.corroborate_clue", "Corroborate Clue"),
-			func(): clue_corroborate_requested.emit(cid, contact_id),
+			func(): clue_corroborate_requested.emit(cid, str(active_contact.get("id", ""))),
 			"CorroborateClueBtn_" + safe_cid,
 			&"",
 			Vector2.ZERO,
-			{"title": _tf("ui.places.corroborate_clue", "Corroborate Clue"), "summary": corr_tip}
+			null
 		)
 		corr_btn.disabled = not can_corroborate
 		_style_compact_wood_btn(corr_btn, true)
+
+		var sync_witness_ui := func(ct: Dictionary) -> void:
+			var ct_id: String = str(ct.get("id", ""))
+			active_contact["id"] = ct_id
+			var ct_name: String = str(ct.get("name", ""))
+			var ct_lt: int = int(ct.get("quoted_cost_lt", cl.get("quoted_cost_lt", 5)))
+			var ct_seasons: float = float(ct.get("season_cost", cl.get("season_cost", 0.15)))
+			var ct_acc: float = float(ct.get("accuracy_pct", cl.get("accuracy_pct", 0.0)))
+			var ct_att: int = int(ct.get("attitude", 0))
+			var ct_free: bool = bool(ct.get("favor_free", ct_lt <= 0))
+			var ct_cert_r: String = str(ct.get("certainty_reason", cl.get("certainty_reason", "")))
+			var ct_cert_tie: bool = bool(ct.get("is_certain_tie", false))
+			var ct_cert_txt: String = _certainty_indicator_text(ct_cert_r, ct_cert_tie)
+			var cost_disp: String = (
+				_t_or("ui.places.cost_free", "Free", "Miễn phí")
+				if ct_free
+				else HudReadouts.stones_text(float(ct_lt))
+			)
+			if meta_lbl != null and is_instance_valid(meta_lbl) and ct_id != "":
+				var mline: String = _t_or(
+					"ui.places.clue_witness_quote_line",
+					"Witness: {name} (Attitude {att}) · {cost} · {seasons} season · {acc}% accuracy",
+					"Nhân chứng: {name} (Thiện cảm {att}) · {cost} · {seasons} mùa · chính xác {acc}%",
+					{
+						"name": ct_name,
+						"att": "%+d" % ct_att,
+						"cost": cost_disp,
+						"seasons": _fmt_dec(ct_seasons, 2),
+						"acc": "%.0f" % ct_acc,
+					}
+				)
+				if ct_cert_txt != "":
+					mline += " · " + ct_cert_txt
+				meta_lbl.text = mline
+				meta_lbl.add_theme_color_override(
+					&"font_color",
+					RosewoodTheme.semantic_good_paper() if ct_cert_txt != "" else Color(Illustrated.INK, 0.85)
+				)
+			var c_tip: String = ""
+			if not can_corroborate or ct_id == "":
+				c_tip = (
+					_t("ui.map.locked_while_an_event_waits_look_only")
+					if _here_locked
+					else _clue_unavailable_text(unavail_code, reg_s, ct_lt)
+				)
+				corr_btn.text = _tf("ui.places.corroborate_clue", "Corroborate Clue")
+			else:
+				c_tip = _t_or(
+					"ui.places.clue_corroborate_quote_tip",
+					"Ask {name} (Attitude {att}) to corroborate ({cost}, {seasons} season, {acc}% accuracy){cert}.",
+					"Hỏi {name} (Thiện cảm {att}) kiểm chứng ({cost}, {seasons} mùa, chính xác {acc}%){cert}.",
+					{
+						"name": ct_name,
+						"att": "%+d" % ct_att,
+						"cost": cost_disp,
+						"seasons": _fmt_dec(ct_seasons, 2),
+						"acc": "%.0f" % ct_acc,
+						"cert": (" — " + ct_cert_txt) if ct_cert_txt != "" else "",
+					}
+				)
+				corr_btn.text = _t_or(
+					"ui.places.corroborate_clue_short",
+					"Corroborate ({cost} · {acc}%)",
+					"Kiểm chứng ({cost} · {acc}%)",
+					{
+						"cost": _t_or("ui.places.cost_free", "Free", "Miễn phí") if ct_free else HudReadouts.stones_text(float(ct_lt)),
+						"acc": "%.0f" % ct_acc,
+					}
+				)
+			TooltipLayer.set_tip(
+				corr_btn,
+				{"title": _tf("ui.places.corroborate_clue", "Corroborate Clue"), "summary": c_tip}
+			)
+
+		sync_witness_ui.call(contact)
+		if w_pick != null:
+			w_pick.item_selected.connect(
+				func(idx: int):
+					var picked_id: String = str(w_pick.get_item_metadata(idx))
+					_selected_clue_contact[cid] = picked_id
+					for raw_q in elig_quotes:
+						if raw_q is Dictionary and str((raw_q as Dictionary).get("id", "")) == picked_id:
+							sync_witness_ui.call(raw_q as Dictionary)
+							return
+			)
 		var disc_btn := _UI.btn(
 			btn_row,
 			_tf("ui.places.discard_clue", "Discard Clue"),
@@ -968,6 +1314,93 @@ func _rebuild_clue_entries_ui() -> void:
 		)
 		disc_btn.disabled = _here_locked
 		_style_compact_wood_btn(disc_btn, true)
+
+
+func _rebuild_set_rumor_ui() -> void:
+	_clear_children(_set_rumor_box)
+	if _held_sets.is_empty():
+		return
+	var c: bool = _effective_compact()
+	_UI.lbl(
+		_set_rumor_box,
+		_t_or("ui.places.set_rumor_heading", "Set Rumor Tracking", "Truy Tung Bộ Pháp Bảo"),
+		12,
+		Illustrated.GILT,
+		false,
+		&"RowLabel",
+		"SetRumorHeading"
+	)
+	for raw_st in _held_sets:
+		if not (raw_st is Dictionary):
+			continue
+		var st: Dictionary = raw_st as Dictionary
+		var sid: String = str(st.get("set_id", "")).strip_edges()
+		if sid == "":
+			continue
+		var sname: String = str(st.get("set_name", sid))
+		var held_n: int = Array(st.get("held_pieces", [])).size()
+		var total_n: int = maxi(held_n, int(st.get("total_pieces", held_n + Array(st.get("missing_pieces", [])).size())))
+		var cost_lt: int = maxi(0, int(st.get("inquire_cost_lt", 5)))
+		var season_c: float = maxf(0.0, float(st.get("inquire_season_cost", 0.15)))
+		var affordable: bool = bool(st.get("affordable", true))
+		var miss_names: Array = Array(st.get("missing_piece_names", st.get("missing_pieces", [])))
+		var miss_preview: String = ", ".join(miss_names.slice(0, 2).map(func(x): return str(x)))
+
+		var row_p := _UI.panel(
+			_set_rumor_box,
+			_UI.sb(ROW_BG, Color(Illustrated.BRASS_DIM, 0.65), 1, 3, 5.0, 3.0),
+			"SetRumorRow_" + sid
+		)
+		var rcol := _UI.vbox(row_p, 2, "", true)
+		var top_r := _UI.hbox(rcol, 6, "", true)
+		var lbl_txt: String = "%s (%d/%d)" % [sname, held_n, total_n]
+		_UI.wlbl(top_r, lbl_txt, 11 if c else 12, Illustrated.INK, &"RowLabel", "SetRumorName_" + sid, true)
+		var season_disp: String = _fmt_dec(season_c, 2)
+		var btn_txt: String = _t_or(
+			"ui.places.track_set_rumor_btn",
+			"Inquire ({lt} Spirit Stones · {seasons} season)",
+			"Hỏi tin ({lt} Linh thạch · {seasons} mùa)",
+			{"lt": cost_lt, "seasons": season_disp}
+		)
+		var tip_sum: String = (
+			_t_or(
+				"ui.places.track_set_rumor_tip",
+				"Spend {lt} Spirit Stones and {seasons} season to gather a regional or venue rumour lead for a missing piece of {name}.",
+				"Chi {lt} Linh thạch và {seasons} mùa để hỏi manh mối về mảnh còn thiếu của bộ {name}.",
+				{"lt": cost_lt, "seasons": season_disp, "name": sname}
+			)
+			if affordable
+			else _t_or(
+				"ui.places.track_set_rumor_unaffordable",
+				"Need {lt} Spirit Stones to inquire about rumours for {name}.",
+				"Cần {lt} Linh thạch để hỏi tin đồn về bộ {name}.",
+				{"lt": cost_lt, "name": sname}
+			)
+		)
+		var inq_btn := _UI.btn(
+			top_r,
+			btn_txt,
+			func():
+				set_rumor_requested.emit(sid)
+				session_action_requested.emit("track_set_rumor", [sid]),
+			"TrackSetRumorBtn_" + sid,
+			&"",
+			Vector2.ZERO,
+			{"title": sname, "fact": "%d/%d" % [held_n, total_n], "summary": tip_sum},
+			_here_locked or not affordable
+		)
+		inq_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_style_compact_wood_btn(inq_btn, true)
+		if miss_preview != "":
+			_UI.wlbl(
+				rcol,
+				_t_or("ui.places.set_rumor_missing", "Seeking: {p0}", "Đang tìm: {p0}", {"p0": miss_preview}),
+				10 if c else 11,
+				Color(Illustrated.INK, 0.78),
+				&"",
+				"SetRumorMissing_" + sid,
+				true
+			)
 
 
 ## Refreshes panel chrome, filter chips, footer buttons, and active rows in place on [signal Loc.locale_changed].
@@ -1008,7 +1441,9 @@ func refresh_locale() -> void:
 	if _has_structured_clues:
 		_rebuild_clue_entries_ui()
 		_sync_search_wilds_hint()
-	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty() or not _clue_entries.is_empty():
+	if not _held_sets.is_empty():
+		_rebuild_set_rumor_ui()
+	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty() or not _clue_entries.is_empty() or not _held_sets.is_empty():
 		_sync_here_and_clues()
 	if not _rows.is_empty():
 		_fill(false)

@@ -4,6 +4,8 @@ extends RefCounted
 
 const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
 const _QuestValidator := preload("res://src/gameplay/quests/quest_validator.gd")
+const _EventStore := preload("res://src/gameplay/events/event_store.gd")
+const BEAST_TIDE_DEFENSE_TEMPLATE_ID := "evergreen_beast_tide_defense"
 const _SETTLED_KIND_SET := {
 	"great_seat": true,
 	"minor_seat": true,
@@ -164,6 +166,23 @@ func generate_offer(
 					offerer_root_id = hid
 	else:
 		return {"ok": false, "quest": {}, "reason": "unknown_offer_kind", "tries": 0}
+	# Evergreen Beast Tide Defense Bounty injection on regional boards (T1-08 / T2-05).
+	if is_board and not opts.has("source_fact") and not opts.has("templates"):
+		var bt_exclude: Array = Array(opts.get("exclude_template_ids", []))
+		var bt_spent: Dictionary = Dictionary(opts.get("spent_board_pairs", {}))
+		if not bt_exclude.has(BEAST_TIDE_DEFENSE_TEMPLATE_ID):
+			var def_flag: Dictionary = active_beast_tide_defense_flag(place_id, season_idx)
+			var def_tag: String = str(def_flag.get("tag", ""))
+			if (
+				not def_flag.is_empty()
+				and def_tag != ""
+				and not bt_spent.has("%s|%s" % [BEAST_TIDE_DEFENSE_TEMPLATE_ID, def_tag])
+			):
+				var bt_offer: Dictionary = generate_beast_tide_defense_bounty(
+					player, sheet, place_id, seed_v, season_idx, offer_idx, opts
+				)
+				if bool(bt_offer.get("ok", false)):
+					return bt_offer
 	# Step 1: Choose source fact (Rule 2, Rule 15, AC-QS-03, AC-QS-102).
 	var fact: Dictionary = _choose_source_fact(
 		offer_kind, offerer_root_id, offerer_id, offerer_sect_id, place_id, season_idx, rng, opts
@@ -325,6 +344,222 @@ func generate_offer(
 			return {"ok": true, "quest": quest_rec, "reason": "", "tries": tries}
 		last_reason = "; ".join(PackedStringArray(vres.errors))
 	return {"ok": false, "quest": {}, "reason": last_reason, "tries": tries}
+
+
+## Returns the active Evergreen Beast Tide defense-quest flag payload for [param region_id] at [param season_idx],
+## or {} when no timed Beast Tide / Demonic Incursion defense bounty is currently open in that region.
+static func beast_tide_defense_flag_for_region(db: WorldDB, region_id: String, season_idx: int) -> Dictionary:
+	if db == null or region_id == "":
+		return {}
+	var flag_name: String = "evergreen_defense_quest_region_%s" % region_id
+	var val: Variant = _EventStore.get_flag(db, "world", flag_name, season_idx, null)
+	if val is Dictionary and not (val as Dictionary).is_empty():
+		var out: Dictionary = (val as Dictionary).duplicate(true)
+		var reg: Dictionary = db.peek_record("regions", region_id)
+		var cp_v: Variant = reg.get("crisis_pressure", null)
+		if cp_v is Dictionary and int((cp_v as Dictionary).get("expires_season", -1)) > season_idx:
+			out["expires_season"] = int((cp_v as Dictionary).get("expires_season", -1))
+		return out
+	return {}
+
+
+## Returns the active Evergreen Beast Tide defense-quest flag payload for [param place_id]'s region at [param season_idx].
+func active_beast_tide_defense_flag(place_id: String, season_idx: int) -> Dictionary:
+	if _db == null or place_id == "":
+		return {}
+	var place: Dictionary = _db.peek_record("places", place_id)
+	if place.is_empty():
+		return {}
+	var reg_id: String = str(place.get("region_id", ""))
+	if reg_id == "":
+		return {}
+	return beast_tide_defense_flag_for_region(_db, reg_id, season_idx)
+
+
+## Builds and validates a timed regional Beast Tide / Demonic Incursion Defense Bounty from the active
+## `evergreen_defense_quest_region_<rid>` flag (Evergreen Cycles T1-08 / T2-05).
+func generate_beast_tide_defense_bounty(
+	player: Character,
+	sheet: StatSheet,
+	place_id: String,
+	_seed_v: int,
+	season_idx: int,
+	offer_idx: int = 0,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if player == null or _gd == null or _db == null or place_id == "":
+		return {"ok": false, "quest": {}, "reason": "missing_context", "tries": 0}
+	var place: Dictionary = _db.get_record("places", place_id)
+	if place.is_empty():
+		return {"ok": false, "quest": {}, "reason": "unknown_place", "tries": 0}
+	var reg_id: String = str(place.get("region_id", ""))
+	var def_flag: Dictionary = beast_tide_defense_flag_for_region(_db, reg_id, season_idx)
+	if def_flag.is_empty():
+		return {"ok": false, "quest": {}, "reason": "no_active_beast_tide", "tries": 0}
+	var tag: String = str(def_flag.get("tag", "evergreen_defense_beast_tide"))
+	var crisis_kind: String = str(def_flag.get("kind", "beast_tide"))
+	var reg_name: String = str(_db.peek_record("regions", reg_id).get("name", reg_id))
+	var place_name: String = str(place.get("name", place_id))
+	var holder_sect_id: String = str(place.get("holder", ""))
+	var offerer_sect_id: String = ""
+	var offerer_root_id: String = ""
+	if holder_sect_id != "":
+		var hsect: Dictionary = _db.get_record("sects", holder_sect_id)
+		if not hsect.is_empty() and str(hsect.get("status", "active")) == "active":
+			offerer_sect_id = holder_sect_id
+			var hid: String = str(hsect.get("leader_id", ""))
+			if hid != "" and bool(_db.get_record("people", hid).get("alive", false)):
+				offerer_root_id = hid
+	var exp_s: int = int(def_flag.get("expires_season", season_idx + 4))
+	var rem_s: int = clampi(exp_s - season_idx, 2, 4)
+	var is_demonic: bool = crisis_kind == "demonic_incursion"
+	var q_name_key: String = (
+		"ui.quest.evergreen_defense.name_demonic" if is_demonic else "ui.quest.evergreen_defense.name_beast_tide"
+	)
+	var q_name_params: Dictionary = {"region": reg_name}
+	var q_name: String = (
+		"Defend the Frontier Against Demonic Incursion: %s" % reg_name
+		if is_demonic
+		else "Repel the Beast Tide: %s" % reg_name
+	)
+	var stage_title_key: String = (
+		"ui.quest.evergreen_defense.stage_demonic" if is_demonic else "ui.quest.evergreen_defense.stage_beast_tide"
+	)
+	var stage_title_params: Dictionary = {"place": place_name}
+	var stage_title: String = (
+		"Hold the Demonic Incursion defense line at %s" % place_name
+		if is_demonic
+		else "Drive back the Beast Tide around %s" % place_name
+	)
+	var stake_key: String = (
+		"ui.quest.evergreen_defense.stake_demonic" if is_demonic else "ui.quest.evergreen_defense.stake_beast_tide"
+	)
+	var stake_params: Dictionary = {"region": reg_name}
+	var stake_txt: String = (
+		"A Demonic Incursion is sweeping %s; local sects posted an urgent defense bounty." % reg_name
+		if is_demonic
+		else "A Beast Tide is surging across %s; the bounty board issued an urgent call to hold the border." % reg_name
+	)
+	var offer_key: String = (
+		"ui.quest.evergreen_defense.offer_demonic" if is_demonic else "ui.quest.evergreen_defense.offer_beast_tide"
+	)
+	var offer_params: Dictionary = {"place": place_name}
+	var offer_txt: String = (
+		"Fight on the defense line for one season at %s to weaken the Demonic Incursion (Spirit Stones, contribution, and renown reward)." % place_name
+		if is_demonic
+		else "Fight on the defense line for one season at %s to weaken the Beast Tide (Spirit Stones, contribution, and renown reward)." % place_name
+	)
+	var source_fact := {
+		"id": tag,
+		"type": "beast",
+		"places": [place_id],
+		"sects": [offerer_sect_id] if offerer_sect_id != "" else [],
+		"data": def_flag.duplicate(true),
+	}
+	var stage_visit := {
+		"kind": "visit",
+		"window": 2,
+		"place_id": place_id,
+		"title": "Report to the defense line at %s" % place_name,
+		"title_key": "ui.quest.evergreen_defense.visit_title",
+		"title_params": {"place": place_name},
+		"text": "Travel to %s to receive frontier defense orders." % place_name,
+		"text_key": "ui.quest.evergreen_defense.visit_text",
+		"text_params": {"place": place_name},
+	}
+	var stage_mission := {
+		"kind": "mission",
+		"seasons": 1,
+		"window": rem_s,
+		"place_id": place_id,
+		"title": stage_title,
+		"title_key": stage_title_key,
+		"title_params": stage_title_params,
+		"text": offer_txt,
+		"text_key": offer_key,
+		"text_params": offer_params,
+	}
+	var plan := {
+		"template_id": BEAST_TIDE_DEFENSE_TEMPLATE_ID,
+		"name": q_name,
+		"name_key": q_name_key,
+		"name_params": q_name_params,
+		"tier": "ordinary",
+		"offer_kind": "board",
+		"offerer_id": offerer_sect_id,
+		"offerer_root_id": offerer_root_id,
+		"offerer_sect_id": offerer_sect_id,
+		"adversary_id": "",
+		"adversary_root_id": "",
+		"place_id": place_id,
+		"realm_index": player.realm_index,
+		"travel_seasons": 0,
+		"cash_share": 0.4,
+		"stages": [stage_visit, stage_mission],
+		"outcomes": [],
+		"source_fact": source_fact,
+		"stake_text": stake_txt,
+		"stake_text_key": stake_key,
+		"stake_text_params": stake_params,
+		"offer_text": offer_txt,
+		"offer_text_key": offer_key,
+		"offer_text_params": offer_params,
+		"text_key": offer_key,
+		"text_params": offer_params,
+	}
+	var vres: Dictionary = _QuestValidator.validate_plan(_gd, _db, player, sheet, plan, opts)
+	if not bool(vres.get("ok", false)):
+		return {
+			"ok": false,
+			"quest": {},
+			"reason": "; ".join(PackedStringArray(vres.get("errors", ["validation_failed"]))),
+			"tries": 1,
+		}
+	var qid: String = "q_%s_%d_%d" % [BEAST_TIDE_DEFENSE_TEMPLATE_ID, season_idx, offer_idx]
+	var quest_rec := {
+		"id": qid,
+		"template_id": BEAST_TIDE_DEFENSE_TEMPLATE_ID,
+		"offer_variant_idx": 0,
+		"name": q_name,
+		"name_key": q_name_key,
+		"name_params": q_name_params,
+		"tier": "ordinary",
+		"offer_kind": "board",
+		"offerer_id": offerer_sect_id,
+		"offerer_root_id": offerer_root_id,
+		"offerer_sect_id": offerer_sect_id,
+		"adversary_id": "",
+		"adversary_root_id": "",
+		"place_id": place_id,
+		"source_fact_id": tag,
+		"source_fact": source_fact,
+		"stake_text": stake_txt,
+		"stake_text_key": stake_key,
+		"stake_text_params": stake_params,
+		"offer_text": offer_txt,
+		"offer_text_key": offer_key,
+		"offer_text_params": offer_params,
+		"text_key": offer_key,
+		"text_params": offer_params,
+		"slots": {"target_place": place_id},
+		"params": {"cash_share": 0.4},
+		"plan": plan.duplicate(true),
+		"budget": Dictionary(vres.budget).duplicate(true),
+		"deadline": int(vres.deadline.deadline),
+		"window_sum": int(vres.deadline.window_sum),
+		"outcomes": [],
+		"state": "offered",
+		"stage": 1,
+		"offered_season": season_idx,
+		"board_no_attitude": true,
+		"realm_index": player.realm_index,
+		"evergreen_defense_quest": true,
+		"defense_quest_tag": tag,
+		"crisis_region_id": reg_id,
+		"crisis_kind": crisis_kind,
+		"crisis_expires_season": exp_s,
+	}
+	return {"ok": true, "quest": quest_rec, "reason": "", "tries": 1}
 
 
 ## Maps a WorldDB event record's [code]type[/code] to a normalized source-fact kind for template matching.

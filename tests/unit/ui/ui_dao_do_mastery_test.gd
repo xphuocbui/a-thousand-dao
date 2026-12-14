@@ -307,8 +307,9 @@ func test_popover_staging_taken_elsewhere_dismissal_and_session_apply() -> void:
 	assert_true(confirm_btn != null, "ConfirmApply button present")
 	confirm_btn.pressed.emit()
 	assert_eq(emitted.size(), 1, "ConfirmApply emits once")
-	assert_eq(str(emitted[0][0]), "tree_mastery_apply", "emits tree_mastery_apply for mastery-only plan")
-	var picks: Dictionary = Dictionary(emitted[0][1][0])
+	assert_eq(str(emitted[0][0]), "allocate_dao_do_plan", "emits atomic allocate_dao_do_plan for mastery-only plan")
+	assert_eq(Array(emitted[0][1][0]), [], "node list empty for mastery-only plan")
+	var picks: Dictionary = Dictionary(emitted[0][1][1])
 	assert_eq(picks, {str(cid_a): opt0_id, str(cid_b): opt1_id})
 
 	# Commit via real GameSession.tree_mastery_apply and refresh DaoDoScreen

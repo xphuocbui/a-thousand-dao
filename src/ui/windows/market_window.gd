@@ -192,16 +192,33 @@ func refresh_chrome_locale() -> void:
 
 
 ## Enriches a [method GameQuery.market_view] snapshot with Wave B Continental Auctions
-## ([method GameQuery.continental_auctions_view]) and Realized Net Arbitrage ([method GameQuery.net_arbitrage_view])
+## ([method GameQuery.continental_auctions_view]), Realized Net Arbitrage ([method GameQuery.net_arbitrage_view]),
+## and optional World Economy market disruption context ([method GameQuery.economy_view])
 ## without mutating the source dictionary.
 static func enrich_from_wave_b(
-	mkt_view: Dictionary, cont_auctions: Dictionary = {}, net_arb: Dictionary = {}
+	mkt_view: Dictionary,
+	cont_auctions: Dictionary = {},
+	net_arb: Dictionary = {},
+	econ_view: Dictionary = {}
 ) -> Dictionary:
 	var out: Dictionary = mkt_view.duplicate(true)
 	if not cont_auctions.is_empty():
 		out["continental_auctions"] = cont_auctions.duplicate(true)
 	if not net_arb.is_empty():
 		out["net_arbitrage"] = net_arb.duplicate(true)
+	if not econ_view.is_empty():
+		var target_mid: String = str(out.get("market_id", ""))
+		for raw_m in Array(econ_view.get("markets", [])):
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			var matches_mid: bool = target_mid != "" and str(md.get("market_id", "")) == target_mid
+			if matches_mid or (target_mid == "" and bool(md.get("is_player_here", false))):
+				out["chronic_shortages"] = Array(md.get("chronic_shortages", [])).duplicate(true)
+				out["chronic_shortage"] = not Array(md.get("chronic_shortages", [])).is_empty()
+				out["war_severed_links"] = Array(md.get("war_severed_links", [])).duplicate(true)
+				out["class_details"] = Dictionary(md.get("class_details", {})).duplicate(true)
+				break
 	return out
 
 
@@ -379,9 +396,21 @@ func stone_format() -> String:
 	return _stone_fmt
 
 
+func _has_shadow_desk(v: Dictionary = view) -> bool:
+	var sd: Dictionary = Dictionary(v.get("shadow_desk", {}))
+	return bool(sd.get("has_shadow_desk", false))
+
+
+func _available_tabs(v: Dictionary = view) -> Array[String]:
+	var tabs: Array[String] = ["buy", "sell", "pavilion", "auctions"]
+	if _has_shadow_desk(v):
+		tabs.append("shadow")
+	return tabs
+
+
 ## Switches to [param tab_id] and rebuilds cleanly.
 func set_tab(tab_id: String) -> void:
-	if not TABS.has(tab_id) or _tab == tab_id:
+	if not _available_tabs().has(tab_id) or _tab == tab_id:
 		return
 	_clear_surplus_sell_queue()
 	_tab = tab_id
@@ -394,8 +423,30 @@ func set_tab(tab_id: String) -> void:
 		if first_id != "":
 			_selected_id = first_id
 			_selected_bucket = "buy"
+	elif _tab == "shadow" and not view.is_empty():
+		_select_default_shadow_item(view)
 	_rebuild(false)
 	tab_selected.emit(_tab)
+
+
+func _select_default_shadow_item(v: Dictionary) -> void:
+	var sd: Dictionary = Dictionary(v.get("shadow_desk", {}))
+	var lots: Array = Array(sd.get("showcase_lots", []))
+	for raw_l in lots:
+		if raw_l is Dictionary:
+			var lid: String = str((raw_l as Dictionary).get("lot_id", (raw_l as Dictionary).get("id", "")))
+			if lid != "":
+				_selected_id = lid
+				_selected_bucket = "shadow_buy"
+				return
+	var f_cands: Array = Array(sd.get("fence_candidates", []))
+	for raw_f in f_cands:
+		if raw_f is Dictionary:
+			var fid: String = str((raw_f as Dictionary).get("id", ""))
+			if fid != "":
+				_selected_id = fid
+				_selected_bucket = "shadow_fence"
+				return
 
 
 ## Sets the active category filter and rebuilds.
@@ -533,13 +584,39 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 				_clear_surplus_sell_queue()
 			_tab = section
 			_claim_open = false
+		"shadow":
+			if _has_shadow_desk(v):
+				if section != _tab:
+					_clear_surplus_sell_queue()
+				_tab = "shadow"
+				_claim_open = false
 		"claim_box":
 			_clear_surplus_sell_queue()
 			_claim_open = true
+	if _tab == "shadow" and not _has_shadow_desk(v):
+		_tab = "buy"
+		_selected_id = ""
+		_selected_bucket = ""
 	var cb: Dictionary = Dictionary(v.get("claim_box", {}))
 	if int(cb.get("count", Array(cb.get("items", [])).size())) <= 0:
 		_claim_open = false
-	if _tab == "buy":
+	if _tab == "shadow":
+		var sd_s: Dictionary = Dictionary(v.get("shadow_desk", {}))
+		var valid_sb: bool = false
+		if _selected_id != "":
+			if _selected_bucket == "shadow_buy":
+				for raw_l in Array(sd_s.get("showcase_lots", [])):
+					if raw_l is Dictionary and str((raw_l as Dictionary).get("lot_id", (raw_l as Dictionary).get("id", ""))) == _selected_id:
+						valid_sb = true
+						break
+			elif _selected_bucket == "shadow_fence":
+				for raw_f in Array(sd_s.get("fence_candidates", [])):
+					if raw_f is Dictionary and str((raw_f as Dictionary).get("id", "")) == _selected_id:
+						valid_sb = true
+						break
+		if not valid_sb:
+			_select_default_shadow_item(v)
+	elif _tab == "buy":
 		var buy_ids: Dictionary = {}
 		for raw_b in Array(v.get("buy", [])):
 			if raw_b is Dictionary:
@@ -762,7 +839,7 @@ func _build() -> void:
 		bm_panel.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 		var bm_lbl := _UI.wlbl(bm_panel, bm_line, 16, AMBER_PAPER, &"", "BlackMarketLabel")
 		bm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not has_mkt:
+	if not has_mkt and not _has_shadow_desk(v):
 		var empty_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.market.no_local_market"))
 		_UI.wlbl(
 			empty_in,
@@ -782,6 +859,9 @@ func _build() -> void:
 			_t("ui.market.market_closed") if r_code == "market_closed" else _t("ui.market.market_embargoed")
 		)
 		_add_notice_banner(ground_col, "EmbargoBanner", "%s — %s" % [title_tag, msg], AMBER_PAPER)
+
+	# T2-01: Chronic Shortage & War-Severed Trade Link warning banners (pure Wave 2 DTO read)
+	_build_disruption_banners(ground_col, v)
 
 	# Compact mode swaps M5 body cleanly when Claim Box is expanded so M5 is never squeezed!
 	if _claim_open and not cb_items.is_empty() and compact:
@@ -814,7 +894,7 @@ func _build() -> void:
 				"Chênh lệch thực: {exec} tuyến khả thi · {hyp} tuyến bị chặn",
 				{"exec": exec_n, "hyp": hyp_n}
 			),
-			14 if compact else 15,
+			16,
 			RosewoodTheme.semantic_good_paper() if exec_n > 0 else Illustrated.INK,
 			&"RowLabel",
 			"MarketArbitrageSummary",
@@ -842,6 +922,8 @@ func _build() -> void:
 			_build_pavilion_tab(v, ground_col, side_ground, stale_ro, access_ok)
 		"auctions":
 			_build_auctions_tab(v, ground_col, side_ground, stale_ro, access_ok)
+		"shadow":
+			_build_shadow_desk_tab(v, ground_col, side_ground, stale_ro)
 
 
 # --- M2 Status Row ---------------------------------------------------------------
@@ -1135,6 +1217,16 @@ func _build_tab_bar(v: Dictionary) -> void:
 			"badge_star_dao"
 		],
 	]
+	if _has_shadow_desk(v):
+		var sd: Dictionary = Dictionary(v.get("shadow_desk", {}))
+		var sd_lots_n: int = Array(sd.get("showcase_lots", [])).size()
+		var sd_lbl: String = (
+			_t_or("ui.market.shadow_tab_compact", "Shadow", "Ám Quầy")
+			if compact
+			else _t_or("ui.market.shadow_tab", "Shadow Desk ({n})", "Ám Quầy ({n})", {"n": sd_lots_n})
+		)
+		var sd_title: String = _t_or("ui.market.shadow_tab_title", "Hắc Thị Shadow Desk ({n} illicit lots)", "Ám Quầy Hắc Thị ({n} vật phẩm cấm)", {"n": sd_lots_n})
+		specs.append(["shadow", sd_lbl, sd_title, "elem_am"])
 	if compact:
 		# Single-row HBox keeps compact sticky_chrome_height() <= 110 px even before layout width settles.
 		var row := _UI.hbox(header, 4, "TabBar")
@@ -1524,6 +1616,8 @@ func _build_buy_tab(
 			var orig_m: String = str(it.get("origin_market", ""))
 			if orig_m != "":
 				badges.append(_t("ui.market.origin", {"p0": orig_m}))
+			if _is_item_chronic_shortage(v, it):
+				badges.append(_t_or("ui.market.chronic_shortage_badge", "Chronic shortage", "Thiếu hụt kéo dài"))
 			var btn: Button = _build_item_list_row(sec, it, "buy", int(it.get("price", 0)), badges, true)
 			if _first_row_btn == null:
 				_first_row_btn = btn
@@ -1821,6 +1915,8 @@ func _sell_item_badges(it: Dictionary) -> Array[String]:
 		badges.append("0.55×")
 	if str(it.get("kind", "")) == "pill" and int(inner.get("max_uses", 0)) > 0:
 		badges.append("0.79× Elixir")
+	if _is_item_chronic_shortage(view, it):
+		badges.append(_t_or("ui.market.chronic_shortage_badge", "Chronic shortage", "Thiếu hụt kéo dài"))
 	return badges
 
 
@@ -2498,6 +2594,528 @@ func _add_item_card_details(box: Control, it: Dictionary) -> void:
 	box.add_child(sc)
 	_UI.add_scroll_fade(sc)
 	_UI.sync_scroll_fade(sc)
+
+
+# --- Tab 5: Hắc Thị Shadow Desk (Ám Quầy) & Disruption Banners (T2-01, T2-07) ----
+
+
+func _resolve_market_disruptions(v: Dictionary) -> Dictionary:
+	var chronic_set: Dictionary = {}
+	var chronic_list: Array[String] = []
+	var has_chronic: bool = bool(v.get("chronic_shortage", false))
+	var sources: Array = [v]
+	for sk in ["market_economy", "economy_market"]:
+		if v.get(sk) is Dictionary:
+			sources.append(v[sk])
+	for raw_src in sources:
+		var src: Dictionary = raw_src as Dictionary
+		if bool(src.get("chronic_shortage", false)):
+			has_chronic = true
+		for raw_c in Array(src.get("chronic_shortages", [])):
+			var cs: String = str(raw_c).strip_edges()
+			if cs != "" and not chronic_set.has(cs):
+				chronic_set[cs] = true
+				chronic_list.append(cs)
+				has_chronic = true
+		var cdet: Dictionary = Dictionary(src.get("class_details", {}))
+		for cid_k in cdet:
+			if cdet[cid_k] is Dictionary and bool((cdet[cid_k] as Dictionary).get("chronic_shortage", false)):
+				var cs2: String = str(cid_k).strip_edges()
+				if cs2 != "" and not chronic_set.has(cs2):
+					chronic_set[cs2] = true
+					chronic_list.append(cs2)
+					has_chronic = true
+	for list_k in ["buy", "sell"]:
+		for raw_it in Array(v.get(list_k, [])):
+			if raw_it is Dictionary and bool((raw_it as Dictionary).get("chronic_shortage", false)):
+				has_chronic = true
+				var gc: String = str((raw_it as Dictionary).get("good_class", (raw_it as Dictionary).get("class_id", ""))).strip_edges()
+				if gc != "" and not chronic_set.has(gc):
+					chronic_set[gc] = true
+					chronic_list.append(gc)
+
+	var war_links: Array = []
+	var war_count: int = 0
+	for raw_src in sources:
+		var src: Dictionary = raw_src as Dictionary
+		var wv: Variant = src.get("war_severed_links", null)
+		if wv is Array:
+			for raw_w in wv as Array:
+				war_links.append(raw_w)
+			war_count = maxi(war_count, (wv as Array).size())
+		elif wv is int or wv is float:
+			war_count = maxi(war_count, int(wv))
+		if src.has("war_severed_count"):
+			war_count = maxi(war_count, int(src.get("war_severed_count", 0)))
+	return {
+		"has_chronic": has_chronic,
+		"chronic_set": chronic_set,
+		"chronic_list": chronic_list,
+		"war_severed_links": war_links,
+		"war_severed_count": war_count,
+	}
+
+
+func _is_item_chronic_shortage(v: Dictionary, it: Dictionary) -> bool:
+	if bool(it.get("chronic_shortage", false)):
+		return true
+	var gc: String = str(it.get("good_class", it.get("class_id", ""))).strip_edges()
+	if gc == "":
+		return false
+	var dis: Dictionary = _resolve_market_disruptions(v)
+	return Dictionary(dis.get("chronic_set", {})).has(gc)
+
+
+func _build_disruption_banners(ground_col: VBoxContainer, v: Dictionary) -> void:
+	var dis: Dictionary = _resolve_market_disruptions(v)
+	var has_chronic: bool = bool(dis.get("has_chronic", false))
+	var chronic_list: Array = Array(dis.get("chronic_list", []))
+	var war_links: Array = Array(dis.get("war_severed_links", []))
+	var war_count: int = int(dis.get("war_severed_count", 0))
+	if has_chronic:
+		var cls_names: PackedStringArray = PackedStringArray()
+		for cid in chronic_list:
+			cls_names.append(ProvinceWindow.good_name(str(cid), _loc()))
+		var ch_txt: String = (
+			_t_or(
+				"ui.market.chronic_shortage_banner_list",
+				"Chronic shortage: {classes} — persistent multi-season deficit elevating local prices.",
+				"Thiếu hụt kéo dài: {classes} — nguồn cung hụt liên tiếp nhiều mùa khiến giá địa phương tăng cao.",
+				{"classes": ", ".join(cls_names)}
+			)
+			if not cls_names.is_empty()
+			else _t_or(
+				"ui.market.chronic_shortage_banner",
+				"Chronic shortage active in this market — persistent multi-season deficit elevating prices.",
+				"Thiếu hụt kéo dài đang diễn ra tại chợ này — giá vật phẩm chịu áp lực tăng cao."
+			)
+		)
+		var ch_panel := _UI.panel(
+			ground_col, Illustrated.box(Color("#EFE2BE"), AMBER_PAPER, 1, 6.0, 3), "ChronicShortageBanner"
+		)
+		_UI.ctl(
+			ch_panel,
+			{
+				"fm": Control.FOCUS_ALL,
+				"mf": Control.MOUSE_FILTER_STOP,
+				"a11y": ch_txt,
+				"tip": {
+					"id": "market_chronic_shortage",
+					"title": _t_or("ui.market.chronic_shortage_badge", "Chronic shortage", "Thiếu hụt kéo dài"),
+					"summary": ch_txt,
+				},
+			}
+		)
+		var ch_lbl := _UI.wlbl(ch_panel, ch_txt, 16, AMBER_PAPER, &"", "ChronicShortageLabel")
+		ch_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if war_count > 0:
+		var partners: PackedStringArray = PackedStringArray()
+		for raw_w in war_links:
+			if raw_w is Dictionary:
+				var wd: Dictionary = raw_w as Dictionary
+				var pn: String = str(wd.get("other_region_name", wd.get("other_market_id", ""))).strip_edges()
+				if pn != "" and not partners.has(pn):
+					partners.append(pn)
+			elif raw_w is String and str(raw_w).strip_edges() != "":
+				var ps: String = str(raw_w).strip_edges()
+				if not partners.has(ps):
+					partners.append(ps)
+		var w_txt: String = (
+			_t_or(
+				"ui.market.war_severed_banner_list",
+				"War-severed trade links ({n}): {partners} — cross-border caravans halted by active war.",
+				"Tuyến thương mại bị cắt do chiến tranh ({n}): {partners} — thương đoàn xuyên vùng bị đình trệ.",
+				{"n": war_count, "partners": ", ".join(partners)}
+			)
+			if not partners.is_empty()
+			else _t_or(
+				"ui.market.war_severed_banner",
+				"War-severed trade links ({n}) — cross-border supply routes cut by active war.",
+				"Tuyến thương mại bị cắt do chiến tranh ({n}) — đường tiếp tế xuyên vùng bị gián đoạn.",
+				{"n": war_count}
+			)
+		)
+		var w_panel := _UI.panel(
+			ground_col, Illustrated.box(Color("#F0DED6"), Illustrated.CINNABAR, 1, 6.0, 3), "WarSeveredLinksBanner"
+		)
+		_UI.ctl(
+			w_panel,
+			{
+				"fm": Control.FOCUS_ALL,
+				"mf": Control.MOUSE_FILTER_STOP,
+				"a11y": w_txt,
+				"tip": {
+					"id": "market_war_severed",
+					"title": _t_or("ui.market.war_severed_title", "War-Severed Trade Links", "Tuyến thương mại bị cắt"),
+					"summary": w_txt,
+				},
+			}
+		)
+		var w_lbl := _UI.wlbl(w_panel, w_txt, 16, Illustrated.CINNABAR, &"", "WarSeveredLinksLabel")
+		w_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _humanize_contraband_tag(tag: String) -> String:
+	var clean: String = tag.strip_edges()
+	if clean == "":
+		return ""
+	return _t_or(
+		"ui.market.shadow_tag." + clean,
+		clean.replace("_", " ").capitalize(),
+		clean.replace("_", " ").capitalize()
+	)
+
+
+func _build_shadow_desk_tab(
+	v: Dictionary, body_col: VBoxContainer, side_col: VBoxContainer, stale_ro: bool
+) -> void:
+	var sd: Dictionary = Dictionary(v.get("shadow_desk", {}))
+	var sd_access_ok: bool = bool(sd.get("access_ok", sd.get("ok", true)))
+	var hub_name: String = str(sd.get("hub_name", _t_or("ui.market.shadow_desk_default_hub", "Hắc Thị Shadow Desk", "Ám Quầy Hắc Thị")))
+	var hub_lore: String = str(sd.get("hub_lore", "")).strip_edges()
+	var open_cond: String = str(sd.get("opening_condition", "")).strip_edges()
+	var markup_m: float = float(sd.get("markup_mult", 1.35))
+	var fence_m: float = float(sd.get("fence_buyback_mult", 0.72))
+	var scandal_pct: int = roundi(float(sd.get("scandal_risk", 0.15)) * 100.0)
+	var heat_i: int = int(sd.get("player_thien_xu_heat", 0))
+	var emb_bypass: bool = bool(sd.get("embargo_bypassed", false))
+	var c_tags: Array = Array(sd.get("contraband_tags", []))
+	var lots: Array = Array(sd.get("showcase_lots", []))
+	var fences: Array = Array(sd.get("fence_candidates", []))
+	body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	# Shadow Desk Header & Lore Inset
+	var hdr_in: VBoxContainer = Illustrated.inset(body_col, hub_name, true, "elem_am")
+	hdr_in.get_parent().name = "ShadowDeskHeader"
+	hdr_in.add_theme_constant_override(&"separation", 4)
+	if hub_lore != "":
+		var lore_l := _UI.wlbl(hdr_in, hub_lore, 16, Illustrated.INK, &"", "ShadowDeskLore", true)
+		lore_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if open_cond != "":
+		_UI.wlbl(hdr_in, open_cond, 16, AMBER_PAPER, &"", "ShadowDeskOpeningCond", true)
+	var pill_flow := _UI.hflow(hdr_in, 6, 4, "ShadowDeskTelemetryPills")
+	pill_flow.add_child(
+		_UI.pill(
+			_t_or("ui.market.shadow_markup_pill", "Markup ×{mult}", "Giá chợ đen ×{mult}", {"mult": "%.2f" % markup_m}),
+			ROSEWOOD_BG, Illustrated.BRASS, Illustrated.BONE, 16, 6.0, 1.0, &"", "ShadowMarkupPill"
+		)
+	)
+	pill_flow.add_child(
+		_UI.pill(
+			_t_or("ui.market.shadow_fence_pill", "Fence ×{mult}", "Tẩy đồ ×{mult}", {"mult": "%.2f" % fence_m}),
+			ROSEWOOD_BG, Illustrated.BRASS, Illustrated.BONE, 16, 6.0, 1.0, &"", "ShadowFenceRatePill"
+		)
+	)
+	pill_flow.add_child(
+		_UI.pill(
+			_t_or("ui.market.shadow_scandal_pill", "Scandal Risk {pct}%", "Nguy cơ tai tiếng {pct}%", {"pct": scandal_pct}),
+			Color("#4A1215"), Color("#E56B6F"), Color("#FFF0E5"), 16, 6.0, 1.0, &"", "ShadowScandalPill"
+		)
+	)
+	pill_flow.add_child(
+		_UI.pill(
+			_t_or("ui.market.shadow_heat_pill", "Thiên Xu Heat: {heat}", "Truy nã Thiên Xu: {heat}", {"heat": heat_i}),
+			Color("#3A240E") if heat_i > 0 else ROSEWOOD_BG,
+			Color("#E8C166") if heat_i > 0 else Illustrated.BRASS_DIM,
+			Color("#FFF0C4") if heat_i > 0 else Illustrated.BONE,
+			16, 6.0, 1.0, &"", "ShadowHeatPill"
+		)
+	)
+	if emb_bypass:
+		pill_flow.add_child(
+			_UI.pill(
+				_t_or("ui.market.shadow_embargo_bypass", "Embargo Bypassed", "Vượt Lệnh Cấm Vận"),
+				Color("#173623") if not colourblind else Color("#122B42"),
+				Color("#55C280") if not colourblind else Color("#5AB4E8"),
+				Color("#DCFAEA") if not colourblind else Color("#E2F4FF"),
+				16, 6.0, 1.0, &"", "ShadowEmbargoBypassPill"
+			)
+		)
+	if not c_tags.is_empty():
+		var tags_flow := _UI.hflow(hdr_in, 6, 3, "ShadowContrabandTagsRow")
+		for raw_t in c_tags:
+			var ts: String = str(raw_t).strip_edges()
+			if ts == "":
+				continue
+			tags_flow.add_child(
+				_UI.pill(
+					_humanize_contraband_tag(ts),
+					Color("#2E1D38"), Color("#C9A25A"), Color("#F5E6FF"), 16, 6.0, 1.0, &"", "ShadowTag_" + ts
+				)
+			)
+
+	var picked: Dictionary = {}
+	var picked_mode: String = ""
+
+	# Illicit Showcase Lots section
+	var sc_sec: VBoxContainer = section_in(
+		body_col,
+		"shadow_showcase",
+		_t_or("ui.market.shadow_showcase_heading", "Illicit Showcase Lots ({n})", "Bảo Vật Chợ Đen ({n})", {"n": lots.size()}),
+		true,
+		"elem_am"
+	)
+	sc_sec.name = "ShadowShowcaseSection"
+	sc_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if lots.is_empty():
+		_UI.wlbl(
+			sc_sec,
+			_t_or("ui.market.shadow_no_lots", "No illicit lots on offer at this shadow desk this season.", "Mùa này Ám Quầy chưa bày bán bảo vật cấm nào."),
+			16, Illustrated.INK, &"", "ShadowShowcaseEmpty", true
+		)
+	else:
+		for raw_l in lots:
+			if not (raw_l is Dictionary):
+				continue
+			var ld: Dictionary = raw_l as Dictionary
+			var lid: String = str(ld.get("lot_id", ld.get("id", "")))
+			var row_it: Dictionary = ld.duplicate(false)
+			row_it["id"] = lid
+			var badges: Array[String] = []
+			var ctag: String = str(ld.get("contraband_tag", "")).strip_edges()
+			if ctag != "":
+				badges.append(_humanize_contraband_tag(ctag))
+			var l_sc_pct: int = roundi(float(ld.get("scandal_risk", sd.get("scandal_risk", 0.15))) * 100.0)
+			badges.append(_t_or("ui.market.shadow_lot_scandal_badge", "Scandal {pct}%", "Tai tiếng {pct}%", {"pct": l_sc_pct}))
+			if bool(ld.get("already_learned", false)):
+				badges.append(_t("ui.market.already_learned"))
+			var owned_n: int = int(ld.get("owned_qty", 0))
+			if owned_n > 0:
+				badges.append(_t("ui.market.owned_n", {"p0": owned_n}))
+			var btn: Button = _build_item_list_row(sc_sec, row_it, "shadow_buy", int(ld.get("price", 0)), badges, true)
+			if _first_row_btn == null:
+				_first_row_btn = btn
+			if _selected_id == lid and _selected_bucket == "shadow_buy":
+				picked = ld
+				picked_mode = "shadow_buy"
+
+	# Fenceable Player Gear section
+	var fn_sec: VBoxContainer = section_in(
+		body_col,
+		"shadow_fence",
+		_t_or("ui.market.shadow_fence_heading", "Fence Gear — No Questions Asked ({n})", "Tẩy Đồ Chợ Đen ({n})", {"n": fences.size()}),
+		true,
+		"lt"
+	)
+	fn_sec.name = "ShadowFenceSection"
+	fn_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if fences.is_empty():
+		_UI.wlbl(
+			fn_sec,
+			_t_or("ui.market.shadow_no_fence", "You carry no gear eligible to fence at this shadow desk.", "Bạn không mang theo vật phẩm nào có thể tẩy tại Ám Quầy."),
+			16, Illustrated.INK, &"", "ShadowFenceEmpty", true
+		)
+	else:
+		for raw_f in fences:
+			if not (raw_f is Dictionary):
+				continue
+			var fd: Dictionary = raw_f as Dictionary
+			var fid: String = str(fd.get("id", ""))
+			var badges: Array[String] = []
+			if bool(fd.get("is_forbidden", false)):
+				badges.append(_t("ui.market.forbidden"))
+			if bool(fd.get("is_natal", false)):
+				badges.append(_t("ui.barter.natal"))
+			if bool(fd.get("is_capped", false)):
+				badges.append(_t("ui.market.capped"))
+			if bool(fd.get("is_provenance_capped", false)):
+				badges.append("0.55×")
+			if bool(fd.get("will_split", false)):
+				badges.append(_t("ui.market.qty_1_split"))
+			var f_offer: int = int(fd.get("capped_offer", fd.get("offer_raw", 0)))
+			var btn: Button = _build_item_list_row(fn_sec, fd, "shadow_fence", f_offer, badges, false)
+			if _first_row_btn == null:
+				_first_row_btn = btn
+			if _selected_id == fid and _selected_bucket == "shadow_fence":
+				picked = fd
+				picked_mode = "shadow_fence"
+
+	_build_shadow_selected_pane(v, sd, side_col, picked, picked_mode, stale_ro, sd_access_ok)
+
+
+func _build_shadow_selected_pane(
+	v: Dictionary,
+	sd: Dictionary,
+	side_col: VBoxContainer,
+	it: Dictionary,
+	mode: String,
+	stale_ro: bool,
+	sd_access_ok: bool
+) -> void:
+	var title: String = (
+		_t_or("ui.market.shadow_selected_lot", "Selected Illicit Lot", "Bảo vật chợ đen đang chọn")
+		if mode == "shadow_buy"
+		else (
+			_t_or("ui.market.shadow_selected_fence", "Selected Fence Offer", "Báo giá tẩy đồ đang chọn")
+			if mode == "shadow_fence"
+			else _t("ui.focus.selected")
+		)
+	)
+	var box: VBoxContainer = Illustrated.inset(side_col, title, true, "elem_am" if mode == "shadow_buy" else "lt")
+	box.name = "SelectedPane"
+	_tighten_selected_inset(box)
+	if it.is_empty():
+		box.add_child(
+			_paper_label(
+				_t_or("ui.market.shadow_select_prompt", "Select an illicit lot to buy or an item from your pack to fence.", "Chọn một bảo vật chợ đen để mua hoặc vật phẩm của bạn để tẩy."),
+				16, Illustrated.INK
+			)
+		)
+		return
+	var v_app: int = int(it.get("v_appraised", 0))
+	var heat_i: int = int(sd.get("player_thien_xu_heat", 0))
+	var scandal_pct: int = roundi(float(it.get("scandal_risk", sd.get("scandal_risk", 0.15))) * 100.0)
+	_add_selected_item_header(box, it, int(it.get("qty", 1)), int(it.get("weight_unit", 0)))
+	_add_lt_line(box, _t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK)
+	box.add_child(
+		_paper_label(
+			_t_or(
+				"ui.market.shadow_scandal_heat_line",
+				"Scandal Risk: {pct}% · Thiên Xu Heat: {heat}",
+				"Nguy cơ tai tiếng: {pct}% · Truy nã Thiên Xu: {heat}",
+				{"pct": scandal_pct, "heat": heat_i}
+			),
+			16,
+			AMBER_PAPER
+		)
+	)
+
+	if mode == "shadow_buy":
+		var lot_id: String = str(it.get("lot_id", it.get("id", "")))
+		var price: int = int(it.get("price", 0))
+		var m_mult: float = float(it.get("markup_mult", sd.get("markup_mult", 1.35)))
+		_add_lt_line(
+			box,
+			_t_or(
+				"ui.market.shadow_buy_price_line",
+				"Illicit Price (×{mult}): {price}",
+				"Giá chợ đen (×{mult}): {price}",
+				{"mult": "%.2f" % m_mult, "price": HudReadouts.format_stones(price, _stone_fmt)}
+			),
+			16, Illustrated.INK
+		)
+		var purse: int = int(sd.get("player_stones", v.get("player_stones", 0)))
+		var can_aff: bool = bool(it.get("can_afford", purse >= price))
+		var fits_c: bool = bool(it.get("fits_cargo", true))
+		var cw_s: int = int(sd.get("cargo_weight", v.get("cargo_weight", 0)))
+		var ccap_s: int = maxi(1, int(sd.get("cargo_capacity", v.get("cargo_capacity", 30))))
+		var wt_s: int = maxi(0, int(it.get("weight_unit", 0)))
+		var cargo_short_s: int = maxi(1, (cw_s + wt_s) - ccap_s)
+		var why: String = ""
+		if stale_ro:
+			why = _t("ui.market.not_at_this_settlement_read_only")
+		elif not sd_access_ok:
+			why = str(sd.get("message", _t("ui.market.market_access_restricted")))
+		elif locked:
+			why = _t("ui.window.locked_event_waits")
+		elif not can_aff:
+			why = _t("ui.market.need_more", {"p0": HudReadouts.format_stones(maxi(1, price - purse), _stone_fmt)})
+		elif not fits_c:
+			why = _t("ui.market.cargo_full_free_wt_first", {"p0": cargo_short_s})
+		var b: Button = _make_action_btn(
+			_t_or(
+				"ui.market.buy_shadow_lot_btn",
+				"Buy Illicit Lot ({price})",
+				"Mua Bảo Vật Cấm ({price})",
+				{"price": HudReadouts.format_stones(price, _stone_fmt)}
+			),
+			"BuyShadowLotBtn",
+			box,
+			why,
+			true
+		)
+		_set_btn_icon(b, "lt", 15)
+		b.pressed.connect(func(): action_requested.emit("buy_shadow_lot", [lot_id]))
+		_side_first_btn = b
+		_add_inline_refusal_note(box, why, not fits_c and not stale_ro and not locked and sd_access_ok)
+		_add_item_card_details(box, it)
+		return
+
+	# Fence mode
+	var fid: String = str(it.get("id", ""))
+	var f_mult: float = float(it.get("fence_buyback_mult", sd.get("fence_buyback_mult", 0.72)))
+	var offer_raw: int = int(it.get("offer_raw", 0))
+	var capped_offer: int = int(it.get("capped_offer", offer_raw))
+	var is_capped: bool = bool(it.get("is_capped", false))
+	var shortfall: int = int(it.get("shortfall", maxi(0, offer_raw - capped_offer)))
+	_add_lt_line(
+		box,
+		_t_or(
+			"ui.market.shadow_fence_offer_line",
+			"Fence Payout (×{mult}): {offer}",
+			"Tiền tẩy đồ (×{mult}): {offer}",
+			{"mult": "%.2f" % f_mult, "offer": HudReadouts.format_stones(capped_offer, _stone_fmt)}
+		),
+		16,
+		AMBER_PAPER if (is_capped and shortfall > 0) else Illustrated.INK
+	)
+	if is_capped and shortfall > 0:
+		_add_lt_line(
+			box,
+			_t(
+				"ui.market.payout_s_shortfall_s",
+				{
+					"p0": HudReadouts.format_stones(capped_offer, _stone_fmt),
+					"p1": HudReadouts.format_stones(shortfall, _stone_fmt)
+				}
+			),
+			16,
+			AMBER_PAPER
+		)
+	var why_f: String = ""
+	if stale_ro:
+		why_f = _t("ui.market.not_at_this_settlement_read_only")
+	elif not sd_access_ok:
+		why_f = str(sd.get("message", _t("ui.market.market_access_restricted")))
+	elif locked:
+		why_f = _t("ui.window.locked_event_waits")
+	elif not bool(it.get("ok", true)):
+		why_f = str(it.get("message", it.get("reason", _t("ui.market.cannot_pawn_this_item"))))
+	var triggers: Array[String] = []
+	if bool(it.get("is_natal", false)):
+		triggers.append(_t_or("ui.market.shadow_fence_natal_warn", "Fencing this item breaks its Natal bond.", "Tẩy vật phẩm này sẽ phá vỡ liên kết Bản Mệnh."))
+	if is_capped and shortfall > 0:
+		triggers.append(
+			_t(
+				"ui.market.pool_cap_pay_s_of_s_forfeit_s",
+				{
+					"p0": HudReadouts.format_stones(capped_offer, _stone_fmt),
+					"p1": HudReadouts.format_stones(offer_raw, _stone_fmt),
+					"p2": HudReadouts.format_stones(shortfall, _stone_fmt)
+				}
+			)
+		)
+	if not _armed.is_empty() and str(_armed.get("trigger_focus_name", "")) == "FenceShadowItemBtn":
+		_render_confirm_in_place(box)
+	else:
+		var fb: Button = _make_action_btn(
+			_t_or(
+				"ui.market.fence_shadow_item_btn",
+				"Fence Item ({offer})",
+				"Tẩy Vật Phẩm ({offer})",
+				{"offer": HudReadouts.format_stones(capped_offer, _stone_fmt)}
+			),
+			"FenceShadowItemBtn",
+			box,
+			why_f,
+			true
+		)
+		_set_btn_icon(fb, "lt", 15)
+		if triggers.is_empty():
+			fb.pressed.connect(func(): action_requested.emit("fence_shadow_item", [fid]))
+		else:
+			fb.pressed.connect(
+				_arm_confirm.bind(
+					"fence_shadow_item",
+					[fid, {"confirm_natal": true, "confirm_shortfall": true, "confirmed": true}],
+					triggers,
+					_t_or("ui.market.confirm_fence", "Confirm Fence", "Xác nhận tẩy đồ"),
+					"FenceShadowItemBtn"
+				)
+			)
+		_side_first_btn = fb
+		_add_inline_refusal_note(box, why_f, false)
+	_add_item_card_details(box, it)
 
 
 # --- Tab 4: Auctions (Đấu Giá Hội) ----------------------------------------------
@@ -3369,8 +3987,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if ke.ctrl_pressed and ke.physical_keycode == KEY_TAB:
 			var dir: int = -1 if ke.shift_pressed else 1
-			var idx: int = TABS.find(_tab)
-			set_tab(TABS[posmod(idx + dir, TABS.size())])
+			var avail: Array[String] = _available_tabs()
+			var idx: int = avail.find(_tab)
+			set_tab(avail[posmod(idx + dir, avail.size())])
 			get_viewport().set_input_as_handled()
 			return
 		if is_text_input_active(owner_ctl):
@@ -3379,8 +3998,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var jm := event as InputEventJoypadMotion
 		if jm.axis_value > 0.6 and (jm.axis == JOY_AXIS_TRIGGER_LEFT or jm.axis == JOY_AXIS_TRIGGER_RIGHT):
 			var dir: int = -1 if jm.axis == JOY_AXIS_TRIGGER_LEFT else 1
-			var idx: int = TABS.find(_tab)
-			set_tab(TABS[posmod(idx + dir, TABS.size())])
+			var avail2: Array[String] = _available_tabs()
+			var idx: int = avail2.find(_tab)
+			set_tab(avail2[posmod(idx + dir, avail2.size())])
 			get_viewport().set_input_as_handled()
 			return
 	super._unhandled_input(event)

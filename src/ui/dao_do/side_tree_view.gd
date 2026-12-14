@@ -90,6 +90,8 @@ var colourblind: bool = false
 var locked: bool = false
 var realm_index: int = 0
 var respec_cost_lt_override: int = -1
+## Optional read-only pre-commit build delta reader: func(change: Dictionary) -> Dictionary (GameQuery.build_delta).
+var build_delta_reader: Callable = Callable()
 
 var _has_respec_pills_override: bool = false
 var _respec_pills_override: int = 0
@@ -102,6 +104,8 @@ var _hovered_node_id: String = ""
 ## Pending ordered allocations for the active tree: Array[String] of node IDs (+1 rank per entry).
 var _plan_tree_id: String = ""
 var _plan: Array = []
+var _delta_cache_key: String = ""
+var _delta_cache_val: Dictionary = {}
 
 var _switcher_panel := PanelContainer.new()
 var _switcher_title := Label.new()
@@ -121,6 +125,7 @@ var _insp_title := Label.new()
 var _insp_meta := Label.new()
 var _insp_desc := Label.new()
 var _insp_mods := VBoxContainer.new()
+var _insp_delta_ribbon := Label.new()
 var _insp_status := Label.new()
 var _btn_add_rank := Button.new()
 var _btn_sub_rank := Button.new()
@@ -259,6 +264,10 @@ func _build_layout() -> void:
 	_insp_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_W.ctl(_insp_desc, {"fs": 15, "fc": NOTE_COLOUR})
 	col_info.add_child(_insp_desc)
+	_insp_delta_ribbon.name = "SideTreeBuildDeltaRibbon"
+	_insp_delta_ribbon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(_insp_delta_ribbon, {"fs": 13, "fc": STAT_COLOUR, "vis": false})
+	col_info.add_child(_insp_delta_ribbon)
 
 	insp_row.add_child(VSeparator.new())
 	_insp_mods.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -424,6 +433,8 @@ func can_unallocate_node(node_id: String, tree_id: String = "") -> Dictionary:
 func set_view(side_data: Dictionary, is_locked: bool) -> void:
 	refresh_chrome_locale()
 	_data = side_data.duplicate(true)
+	_delta_cache_key = ""
+	_delta_cache_val.clear()
 	_armed_refund_node = ""
 	if _data.has("realm"):
 		realm_index = int(_data.get("realm", realm_index))
@@ -483,11 +494,75 @@ func active_tree_id() -> String:
 	return _active_tree_id
 
 
+## Returns the pending Side-Tree rank map (`{tree_id: {node_id: target_rank}}`) for [method GameQuery.build_delta],
+## optionally including +1 rank on [param hover_node_id] when upgradeable.
+func pending_side_ranks_change(hover_node_id: String = "") -> Dictionary:
+	var tid: String = _plan_tree_id if (_plan_tree_id != "" and not _plan.is_empty()) else _active_tree_id
+	if tid == "":
+		return {}
+	var td: Dictionary = {}
+	for raw_t in _trees:
+		if raw_t is Dictionary and str((raw_t as Dictionary).get("tree_id", "")) == tid:
+			td = raw_t as Dictionary
+			break
+	if td.is_empty():
+		return {}
+	var has_plan_for_tid: bool = _plan_tree_id == tid and not _plan.is_empty()
+	var include_hover: bool = hover_node_id != "" and bool(_can_plan_node(td, hover_node_id).get("ok", false))
+	if not has_plan_for_tid and not include_hover:
+		return {}
+	var ranks: Dictionary = _effective_ranks(td)
+	if include_hover:
+		ranks[hover_node_id] = int(ranks.get(hover_node_id, 0)) + 1
+	return {tid: ranks}
+
+
+## Queries [member build_delta_reader] for the pending Side-Tree plan plus optional hovered [param hover_node_id].
+func build_delta_preview_for(hover_node_id: String = "") -> Dictionary:
+	if not build_delta_reader.is_valid():
+		return {}
+	var change_ranks: Dictionary = pending_side_ranks_change(hover_node_id)
+	if change_ranks.is_empty():
+		return {}
+	var key_s: String = str(change_ranks)
+	if _delta_cache_key == key_s and not _delta_cache_val.is_empty():
+		return _delta_cache_val
+	var raw: Variant = build_delta_reader.call({"pending_side_ranks": change_ranks})
+	var out: Dictionary = (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+	_delta_cache_key = key_s
+	_delta_cache_val = out
+	return out
+
+
+func _sync_build_delta_ribbon(td: Dictionary, inspect_nid: String, can_add: bool) -> void:
+	if not build_delta_reader.is_valid() or td.is_empty():
+		_insp_delta_ribbon.text = ""
+		_insp_delta_ribbon.visible = false
+		return
+	var delta: Dictionary = build_delta_preview_for(inspect_nid if can_add else "")
+	var ribbon_s: String = DaoDoScreen.format_build_delta_ribbon(delta, _loc())
+	if ribbon_s == "":
+		_insp_delta_ribbon.text = ""
+		_insp_delta_ribbon.visible = false
+		return
+	var dp_s: float = float(delta.get("delta_power", 0.0))
+	var col_r: Color = (
+		(Color("#5AB4E8") if colourblind else AFFINITY_COLOUR)
+		if dp_s > 0.5
+		else ((Color("#F08A38") if colourblind else ERR_COLOUR) if dp_s < -0.5 else STAT_COLOUR)
+	)
+	_insp_delta_ribbon.text = ribbon_s
+	_insp_delta_ribbon.add_theme_color_override("font_color", col_r)
+	_insp_delta_ribbon.visible = true
+
+
 ## Selects side tree [param tree_id] (clears pending plan only if user explicitly discarded).
 func select_tree(tree_id: String) -> void:
 	if tree_id == _active_tree_id:
 		return
 	_active_tree_id = tree_id
+	_delta_cache_key = ""
+	_delta_cache_val.clear()
 	var td: Dictionary = active_tree()
 	var nodes_a: Array = Array(td.get("nodes", []))
 	_selected_node_id = str((nodes_a[0] as Dictionary).get("id", "")) if not nodes_a.is_empty() else ""
@@ -528,6 +603,8 @@ func reset_plan() -> void:
 	_plan.clear()
 	_plan_tree_id = ""
 	_armed_refund_node = ""
+	_delta_cache_key = ""
+	_delta_cache_val.clear()
 	_rebuild_switcher()
 	_sync_header_and_inspector()
 	_graph.queue_redraw()
@@ -1038,6 +1115,7 @@ func _sync_header_and_inspector() -> void:
 	else:
 		_insp_status.text = "✗ " + str(check.get("reason", ""))
 	_insp_status.add_theme_color_override("font_color", st_col)
+	_sync_build_delta_ribbon(td, nid, can_add)
 	_sync_refund_controls(td, nd, base_r)
 	_inspector.accessibility_name = (
 		"%s. %s. %s. %s"

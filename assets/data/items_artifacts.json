@@ -562,6 +562,118 @@
       "min": 5.0,
       "max": 15.0,
       "weight": 10
+    },
+    {
+      "id": "cuong_cong",
+      "word": "Cuồng Công",
+      "stat": "attack_pct",
+      "min": 2.0,
+      "max": 6.0,
+      "weight": 10
+    },
+    {
+      "id": "chi_mang",
+      "word": "Chí Mạng",
+      "stat": "crit_chance_pct",
+      "min": 1.5,
+      "max": 4.5,
+      "weight": 9
+    },
+    {
+      "id": "pha_sat",
+      "word": "Phá Sát",
+      "stat": "crit_damage_pct",
+      "min": 5.0,
+      "max": 15.0,
+      "weight": 9
+    },
+    {
+      "id": "tat_phat",
+      "word": "Tật Phát",
+      "stat": "art_speed_pct",
+      "min": 2.0,
+      "max": 6.0,
+      "weight": 9
+    },
+    {
+      "id": "xuyen_giap",
+      "word": "Xuyên Giáp",
+      "stat": "pierce_pct",
+      "min": 2.0,
+      "max": 6.0,
+      "weight": 8
+    },
+    {
+      "id": "pha_khang",
+      "word": "Phá Kháng",
+      "stat": "resist_pen_pct",
+      "min": 8.0,
+      "max": 25.0,
+      "weight": 8
+    },
+    {
+      "id": "hoi_linh",
+      "word": "Hồi Linh",
+      "stat": "linh_luc_regen_inc_pct",
+      "min": 4.0,
+      "max": 12.0,
+      "weight": 10
+    },
+    {
+      "id": "hoi_huyet",
+      "word": "Hồi Huyết",
+      "stat": "health_regen_inc_pct",
+      "min": 4.0,
+      "max": 12.0,
+      "weight": 9
+    },
+    {
+      "id": "ho_the",
+      "word": "Hộ Thể",
+      "stat": "ward_efficiency_pct",
+      "min": 3.0,
+      "max": 8.0,
+      "weight": 9
+    },
+    {
+      "id": "kim_than",
+      "word": "Kim Thân",
+      "stat": "body_shield_pct",
+      "min": 2.0,
+      "max": 6.0,
+      "weight": 8
+    },
+    {
+      "id": "tich_the",
+      "word": "Tích Thế",
+      "stat": "stack_effect_pct",
+      "min": 4.0,
+      "max": 12.0,
+      "weight": 8
+    },
+    {
+      "id": "truong_ton",
+      "word": "Trường Tồn",
+      "stat": "stack_duration_pct",
+      "min": 4.0,
+      "max": 12.0,
+      "weight": 7
+    },
+    {
+      "id": "ngu_thu",
+      "word": "Ngự Thú",
+      "stat": "companion_power_pct",
+      "min": 3.0,
+      "max": 8.0,
+      "weight": 7
+    },
+    {
+      "id": "an_hon",
+      "word": "An Hồn",
+      "stat": "soul_res_pct",
+      "min": 4.0,
+      "max": 10.0,
+      "weight": 8
     }
   ],
   "element_chance": 0.6,
@@ -603,5 +715,12 @@
     "unique_return_years": 50,
     "rarity_offset": 1,
     "holder_realm_min": 2
-  }
+  },
+  "affix_tier_scale": [
+    1.0,
+    1.15,
+    1.35,
+    1.55,
+    1.8
+  ]
 }

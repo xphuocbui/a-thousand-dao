@@ -57,6 +57,9 @@ var colourblind: bool = false
 var os_reduce_animation_probe: Callable = Callable()
 ## Set of currently pinned companion IDs (`beast_id` or `"colony:" + colony_id`), injected by host.
 var pinned_ids: Dictionary = {}
+## Optional read-only Spirit Beast synergy & monster-core feed view reader:
+## func() -> Dictionary (GameQuery.beast_synergy_and_feed_view).
+var synergy_feed_reader: Callable = Callable()
 
 var _tab: String = TAB_BEASTS
 var _selected_beast_id: String = ""
@@ -86,6 +89,8 @@ var _art_catalogues_loaded: bool = false
 var _vfx_tracked: bool = false
 var _tracked_beast_stages: Dictionary = {}
 var _tracked_colony_tiers: Dictionary = {}
+var _sf_cache: Dictionary = {}
+var _selected_feed_item_by_beast: Dictionary = {}  # beast_id -> chosen item_id for Feed Monster Core
 
 
 func _init() -> void:
@@ -300,6 +305,8 @@ func reset_session() -> void:
 	_vfx_tracked = false
 	_tracked_beast_stages.clear()
 	_tracked_colony_tiers.clear()
+	_sf_cache.clear()
+	_selected_feed_item_by_beast.clear()
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
 
@@ -427,6 +434,7 @@ func _build() -> void:
 	_busy_banner = null
 	_refusal_banner = null
 	_search_input = null
+	_sf_cache = _resolve_synergy_feed_view(view)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	var v: Dictionary = view
@@ -1117,6 +1125,82 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 # --- Tab 1: Spirit Beasts --------------------------------------------------------------------------------------------
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _resolve_synergy_feed_view(v: Dictionary) -> Dictionary:
+	if synergy_feed_reader.is_valid():
+		var raw_sf: Variant = synergy_feed_reader.call()
+		if raw_sf is Dictionary and not (raw_sf as Dictionary).is_empty():
+			return raw_sf as Dictionary
+	if v.get("synergy_and_feed", null) is Dictionary and not (v["synergy_and_feed"] as Dictionary).is_empty():
+		return v["synergy_and_feed"] as Dictionary
+	if v.get("beast_synergy_and_feed", null) is Dictionary and not (v["beast_synergy_and_feed"] as Dictionary).is_empty():
+		return v["beast_synergy_and_feed"] as Dictionary
+	return {}
+
+
+func _sf_beast_entry(bid: String) -> Dictionary:
+	if _sf_cache.is_empty() or bid == "":
+		return {}
+	for raw_be in Array(_sf_cache.get("beasts", [])):
+		if raw_be is Dictionary and str((raw_be as Dictionary).get("id", "")) == bid:
+			return raw_be as Dictionary
+	return {}
+
+
+func _sf_excluded_beast_entry(bid: String) -> Dictionary:
+	if _sf_cache.is_empty() or bid == "":
+		return {}
+	for raw_ex in Array(_sf_cache.get("excluded_beasts", [])):
+		if raw_ex is Dictionary and str((raw_ex as Dictionary).get("id", "")) == bid:
+			return raw_ex as Dictionary
+	return {}
+
+
+func _sf_exclusion_label(reason: String) -> String:
+	match reason:
+		"benched":
+			return _tf("ui.beasts.excluded_benched", "Benched · 0%")
+		"low_loyalty":
+			return _tf("ui.beasts.excluded_low_loyalty", "Low Loyalty · 0%")
+		"cross_realm_cap":
+			return _tf("ui.beasts.excluded_cross_realm_cap", "+1 Realm Cap · 0%")
+		_:
+			return _tf("ui.beasts.excluded_inactive", "Excluded · 0%")
+
+
+func _sf_feedable_items_for(bid: String) -> Array:
+	var out: Array = []
+	if _sf_cache.is_empty() or bid == "":
+		return out
+	for raw_it in Array(_sf_cache.get("feedable_items", [])):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var match_ids: Array = Array(it.get("matching_beast_ids", []))
+		if bool(it.get("is_monster_core", false)) or match_ids.has(bid):
+			out.append(it)
+	return out
+
+
+static func _format_share_ladder(mults: Array) -> String:
+	var src: Array = mults if not mults.is_empty() else [1.0, 0.75, 0.55]
+	var parts: PackedStringArray = []
+	for m in src:
+		parts.append("%d%%" % int(roundf(float(m) * 100.0)))
+	return " / ".join(parts)
+
+
 func _build_tab_beasts(
 	v: Dictionary,
 	roster_parent: VBoxContainer,
@@ -1167,6 +1251,38 @@ func _build_tab_beasts(
 	Illustrated.brass_section_header(
 		roster_inset, _t("ui.beasts.spirit_beasts_roster", {"p0": beasts.size()}), UiSymbols.tex("win_beasts")
 	)
+	var show_multi_share: bool = (
+		bool(_sf_cache.get("multi_beast_penalty_active", false))
+		or (beasts.size() > 1 and not _sf_cache.is_empty())
+	)
+	if show_multi_share:
+		var ladder_s: String = _format_share_ladder(Array(_sf_cache.get("share_mults", [1.0, 0.75, 0.55])))
+		var floor_pct: int = int(roundf(float(_sf_cache.get("share_floor", 0.45)) * 100.0))
+		var share_banner := _UI.panel(
+			roster_inset,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 5.0, 3),
+			"MultiBeastShareBanner",
+			true
+		)
+		var share_txt: String = _tf(
+			"ui.beasts.multi_beast_share_banner",
+			"Multi-Beast Combat Share: {ladder} (floor {floor}%)",
+			{"ladder": ladder_s, "floor": floor_pct}
+		)
+		_UI.wlbl(share_banner, share_txt, 12, Illustrated.INK, &"", "MultiBeastShareLabel", true)
+		TooltipLayer.set_tip(
+			share_banner,
+			{
+				"id": "beasts_multi_share_curve",
+				"title": _tf("ui.beasts.multi_beast_share_title", "Multi-Beast Share Multipliers"),
+				"fact": ladder_s,
+				"summary": _tf(
+					"ui.beasts.multi_beast_share_tip",
+					"Active Spirit Beasts are ranked by Natal status and raw power. Slot #1 fights at 100%, Slot #2 at 75%, Slot #3 at 55%, with a {floor}% floor.",
+					{"floor": floor_pct}
+				),
+			}
+		)
 	_add_roster_search_bar(roster_inset)
 	for raw_b in beasts:
 		if raw_b is Dictionary:
@@ -1379,6 +1495,76 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool, focus_low:
 		pills.add_child(make_state_pill(_t("ui.beasts.waived"), "jade", "seal_jade"))
 	if not Array(b.get("pack_resonance_with", [])).is_empty():
 		pills.add_child(make_state_pill(_t("ui.beasts.pack_resonance"), "jade", "seal_jade"))
+	var sf_b: Dictionary = _sf_beast_entry(bid)
+	if not sf_b.is_empty():
+		var rslot: int = maxi(1, int(sf_b.get("rank_slot", 1)))
+		var smult_pct: int = int(roundf(float(sf_b.get("share_mult", 1.0)) * 100.0))
+		var spen_pct: int = maxi(0, int(sf_b.get("penalty_pct", 0)))
+		var sh_tone: String = "jade" if spen_pct == 0 else ("gilt" if spen_pct <= 25 else "cinnabar")
+		var sh_txt: String = (
+			_tf("ui.beasts.share_slot_full", "#{slot} · {pct}%", {"slot": rslot, "pct": smult_pct})
+			if spen_pct == 0
+			else _tf(
+				"ui.beasts.share_slot_penalty",
+				"#{slot} · {pct}% (−{pen}%)",
+				{"slot": rslot, "pct": smult_pct, "pen": spen_pct}
+			)
+		)
+		var sh_pill: PanelContainer = make_state_pill(sh_txt, sh_tone, "badge_combat_jian")
+		sh_pill.name = "BeastSharePill_" + bid
+		TooltipLayer.set_tip(
+			sh_pill,
+			{
+				"id": "beast_share:" + bid,
+				"title": _tf("ui.beasts.multi_beast_share_title", "Multi-Beast Share Multipliers"),
+				"fact": sh_txt,
+				"summary": _tf(
+					"ui.beasts.beast_share_slot_tip",
+					"Combat rank slot #{slot} applies a {pct}% multi-beast share multiplier.",
+					{"slot": rslot, "pct": smult_pct}
+				),
+			}
+		)
+		pills.add_child(sh_pill)
+		var syn_n: int = int(sf_b.get("synergy_count", 0))
+		if syn_n > 0:
+			var syn_names: Array = Array(sf_b.get("matched_art_names", []))
+			var syn_pill: PanelContainer = make_state_pill(
+				_tf("ui.beasts.art_synergy_badge", "Art Synergy ×{count}", {"count": syn_n}),
+				"lapis",
+				"badge_star_dao"
+			)
+			syn_pill.name = "BeastSynergyPill_" + bid
+			TooltipLayer.set_tip(
+				syn_pill,
+				{
+					"id": "beast_syn:" + bid,
+					"title": _tf("ui.beasts.art_synergy_title", "Art-Stack Synergy Matches"),
+					"fact": "%d" % syn_n,
+					"summary": ", ".join(PackedStringArray(syn_names.map(func(x): return str(x)))),
+				}
+			)
+			pills.add_child(syn_pill)
+	else:
+		var sf_ex: Dictionary = _sf_excluded_beast_entry(bid)
+		if not sf_ex.is_empty():
+			var ex_reason: String = str(sf_ex.get("exclusion_reason", ""))
+			var ex_txt: String = _sf_exclusion_label(ex_reason)
+			var ex_pill: PanelContainer = make_state_pill(ex_txt, "cinnabar", "seal_vermilion")
+			ex_pill.name = "BeastExcludedPill_" + bid
+			TooltipLayer.set_tip(
+				ex_pill,
+				{
+					"id": "beast_excl:" + bid,
+					"title": _tf("ui.beasts.excluded_slot_title", "Excluded from Combat Share Slots"),
+					"fact": ex_txt,
+					"summary": _tf(
+						"ui.beasts.excluded_slot_tip",
+						"This beast does not enter combat and does not occupy a 100%/75%/55% multi-beast share slot."
+					),
+				}
+			)
+			pills.add_child(ex_pill)
 
 	if is_comp:
 		var vdiv := ColorRect.new()
@@ -1835,10 +2021,105 @@ func _build_beast_detail(
 		pr_row.add_child(make_state_pill(_t("ui.beasts.pack_resonance"), "jade", "seal_jade"))
 		var pr_l := _UI.lbl(pr_row, _t("ui.beasts.resonating_with_colony_ies_10_load_10_payloa", {"p0": pres.size()}))
 		pr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sf_det: Dictionary = _sf_beast_entry(bid)
+	if not sf_det.is_empty():
+		var det_slot: int = maxi(1, int(sf_det.get("rank_slot", 1)))
+		var det_pct: int = int(roundf(float(sf_det.get("share_mult", 1.0)) * 100.0))
+		var det_pen: int = maxi(0, int(sf_det.get("penalty_pct", 0)))
+		var ladder_det: String = _format_share_ladder(Array(_sf_cache.get("share_mults", [1.0, 0.75, 0.55])))
+		var share_det_val: String = (
+			_tf(
+				"ui.beasts.detail_share_full",
+				"Slot #{slot} · {pct}% (Ladder: {ladder})",
+				{"slot": det_slot, "pct": det_pct, "ladder": ladder_det}
+			)
+			if det_pen == 0
+			else _tf(
+				"ui.beasts.detail_share_penalty",
+				"Slot #{slot} · {pct}% (−{pen}% multi-beast penalty · {ladder})",
+				{"slot": det_slot, "pct": det_pct, "pen": det_pen, "ladder": ladder_det}
+			)
+		)
+		var share_det_row := rich_row(
+			_tf("ui.beasts.multi_beast_share_row", "Multi-Beast Share"),
+			UiSymbols.escape_bbcode(share_det_val),
+			{
+				"id": "detail_beast_share:" + bid,
+				"title": _tf("ui.beasts.multi_beast_share_title", "Multi-Beast Share Multipliers"),
+				"fact": share_det_val,
+				"summary": _tf(
+					"ui.beasts.beast_share_slot_tip",
+					"Combat rank slot #{slot} applies a {pct}% multi-beast share multiplier.",
+					{"slot": det_slot, "pct": det_pct}
+				),
+			},
+			comb_sec,
+			"badge_combat_jian",
+			true,
+			colourblind
+		)
+		share_det_row.name = "BeastDetailShareRow"
+		var syn_cnt_d: int = int(sf_det.get("synergy_count", 0))
+		var syn_names_d: Array = Array(sf_det.get("matched_art_names", []))
+		var syn_reasons_d: Array = Array(sf_det.get("synergy_reasons", []))
+		var syn_box := _UI.hflow(comb_sec, 6, 4, "BeastSynergyMatchesRow")
+		if syn_cnt_d > 0:
+			var sp_hdr: PanelContainer = make_state_pill(
+				_tf("ui.beasts.art_synergy_badge", "Art Synergy ×{count}", {"count": syn_cnt_d}),
+				"lapis",
+				"badge_star_dao"
+			)
+			sp_hdr.name = "BeastDetailSynergyBadge"
+			TooltipLayer.set_tip(
+				sp_hdr,
+				{
+					"id": "detail_beast_syn:" + bid,
+					"title": _tf("ui.beasts.art_synergy_title", "Art-Stack Synergy Matches"),
+					"fact": "%d" % syn_cnt_d,
+					"lines": syn_reasons_d.map(func(r): return str(r)),
+				}
+			)
+			syn_box.add_child(sp_hdr)
+			for aname in syn_names_d:
+				var achip: PanelContainer = _UI.pill(
+					str(aname),
+					Illustrated.PAPER_TILE,
+					Illustrated.BRASS,
+					Illustrated.INK,
+					12,
+					7.0,
+					2.0,
+					&"",
+					"BeastSynergyArtChip"
+				)
+				achip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				syn_box.add_child(achip)
+		else:
+			var none_syn := _UI.pill(
+				_tf("ui.beasts.art_synergy_none", "Art Synergy: 0 active art matches"),
+				Illustrated.PAPER_TILE,
+				Illustrated.BRASS_DIM,
+				Color(Illustrated.INK, 0.72),
+				12,
+				7.0,
+				2.0,
+				&"",
+				"BeastSynergyNonePill"
+			)
+			none_syn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			syn_box.add_child(none_syn)
 
-	# Seasonal Upkeep (Breakdown #5)
+	# Seasonal Upkeep (Breakdown #5) + Prepaid Feed Seasons
+	var prepaid_sn: int = maxi(
+		int(b.get("prepaid_feed_seasons", 0)),
+		int(sf_det.get("prepaid_feed_seasons", 0))
+	)
 	var feed_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc())
 	feed_lines.append(_clean_beasts_text(_t("ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain")))
+	if prepaid_sn > 0:
+		feed_lines.append(
+			_tf("ui.beasts.prepaid_feed_seasons_line", "Prepaid feed buffer: {seasons} season(s)", {"seasons": prepaid_sn})
+		)
 	var feed_tip := {
 		"id": "bd_beast_feed:" + bid,
 		"title": _clean_beasts_text(_t("ui.beasts.seasonal_beast_upkeep_f4")),
@@ -1865,9 +2146,132 @@ func _build_beast_detail(
 			true,
 			colourblind
 		)
+	if prepaid_sn > 0:
+		var prep_row := _UI.hflow(comb_sec, 6, 3, "BeastPrepaidFeedRow")
+		var prep_pill: PanelContainer = make_state_pill(
+			_tf("ui.beasts.prepaid_feed_pill", "Prepaid Feed: {seasons} season(s)", {"seasons": prepaid_sn}),
+			"jade",
+			"seal_jade"
+		)
+		prep_pill.name = "BeastPrepaidFeedPill"
+		TooltipLayer.set_tip(
+			prep_pill,
+			{
+				"id": "beast_prepaid:" + bid,
+				"title": _tf("ui.beasts.prepaid_feed_title", "Prepaid Beast Feed"),
+				"fact": "%d season(s)" % prepaid_sn,
+				"summary": _tf(
+					"ui.beasts.prepaid_feed_tip",
+					"Covers seasonal Linh Thạch beast upkeep automatically while prepaid seasons remain."
+				),
+			}
+		)
+		prep_row.add_child(prep_pill)
 
 	# Section 4: Beast Actions
 	var act_sec: VBoxContainer = section_in(parent, "beast_actions", _t("ui.beasts.actions"), true, "badge_star_dao")
+	var feedable_items: Array = _sf_feedable_items_for(bid)
+	if not _sf_cache.is_empty():
+		var feed_panel := _UI.panel(
+			act_sec,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 3),
+			"BeastFeedCorePanel",
+			true
+		)
+		var frow := _UI.hflow(feed_panel, 8, 4, "FeedMonsterCoreRow")
+		if feedable_items.is_empty():
+			var no_core_btn := _UI.btn(
+				frow,
+				_tf("ui.beasts.feed_monster_core_btn", "Feed Monster Core (+5 Loyalty)"),
+				Callable(),
+				"FeedMonsterCoreBtn",
+				&"",
+				Vector2.ZERO,
+				{
+					"id": "feed_core_empty:" + bid,
+					"title": _tf("ui.beasts.feed_monster_core_title", "Feed Monster Core / Elemental Herb"),
+					"summary": _tf(
+						"ui.beasts.feed_monster_core_empty_tip",
+						"Carry a Monster Core (Yêu Đan / Yêu Hồn / Yêu Cốt) or matching elemental herb in your bag to prepay feed seasons and grant +5 Loyalty."
+					),
+				},
+				true
+			)
+			_set_btn_icon(no_core_btn, "sym_herb", 14, 5)
+		else:
+			var chosen_id: String = str(_selected_feed_item_by_beast.get(bid, ""))
+			var chosen_idx: int = 0
+			for fi in feedable_items.size():
+				if str((feedable_items[fi] as Dictionary).get("item_id", "")) == chosen_id:
+					chosen_idx = fi
+					break
+			var chosen_it: Dictionary = feedable_items[chosen_idx] as Dictionary
+			chosen_id = str(chosen_it.get("item_id", ""))
+			_selected_feed_item_by_beast[bid] = chosen_id
+			if feedable_items.size() > 1:
+				var picker := OptionButton.new()
+				picker.name = "FeedCoreItemPicker"
+				picker.disabled = look_only or _busy
+				for fi in feedable_items.size():
+					var fit: Dictionary = feedable_items[fi] as Dictionary
+					var est_m: Dictionary = Dictionary(fit.get("estimated_seasons_by_beast", {}))
+					var est_s: int = maxi(1, int(est_m.get(bid, 1)))
+					picker.add_item(
+						"%s ×%d (+%d sn)" % [str(fit.get("name", fit.get("template", ""))), int(fit.get("qty", 1)), est_s],
+						fi
+					)
+				picker.select(chosen_idx)
+				picker.item_selected.connect(
+					func(sel_i: int):
+						if sel_i >= 0 and sel_i < feedable_items.size():
+							_selected_feed_item_by_beast[bid] = str((feedable_items[sel_i] as Dictionary).get("item_id", ""))
+							_rebuild_in_place()
+				)
+				TooltipLayer.set_tip(
+					picker,
+					{
+						"id": "feed_core_picker:" + bid,
+						"title": _tf("ui.beasts.feed_monster_core_title", "Feed Monster Core / Elemental Herb"),
+						"summary": _tf("ui.beasts.feed_monster_core_picker_tip", "Select which Monster Core or matching herb to feed."),
+					}
+				)
+				frow.add_child(picker)
+			var est_map: Dictionary = Dictionary(chosen_it.get("estimated_seasons_by_beast", {}))
+			var est_seasons: int = maxi(1, int(est_map.get(bid, 1)))
+			var it_name: String = str(chosen_it.get("name", chosen_it.get("template", "")))
+			var feed_core_why: String = _lock_reason(look_only)
+			var feed_btn := _UI.btn(
+				frow,
+				_tf(
+					"ui.beasts.feed_monster_core_action",
+					"Feed {item} (+{seasons} sn · +5 Loyalty)",
+					{"item": it_name, "seasons": est_seasons}
+				),
+				func(): action_requested.emit("feed_beast_core", [bid, chosen_id, 1]),
+				"FeedMonsterCoreBtn",
+				&"CommitButton",
+				Vector2.ZERO,
+				{
+					"id": "feed_core_tip:" + bid,
+					"title": _tf("ui.beasts.feed_monster_core_title", "Feed Monster Core / Elemental Herb"),
+					"fact": _tf(
+						"ui.beasts.feed_monster_core_fact",
+						"+{seasons} prepaid season(s) · +5 Loyalty",
+						{"seasons": est_seasons}
+					),
+					"summary": (
+						feed_core_why
+						if feed_core_why != ""
+						else _tf(
+							"ui.beasts.feed_monster_core_tip",
+							"Consumes 1× {item} (0 seasons) to prepay {seasons} season(s) of upkeep (current prepaid: {prepaid}) and gain +5 Loyalty.",
+							{"item": it_name, "seasons": est_seasons, "prepaid": prepaid_sn}
+						)
+					),
+				},
+				feed_core_why != ""
+			)
+			_set_btn_icon(feed_btn, "sym_herb", 14, 5)
 	var act_flow := _UI.hflow(act_sec, 8, 6, "BeastActionsFlow")
 
 	# [Advance Realm…]

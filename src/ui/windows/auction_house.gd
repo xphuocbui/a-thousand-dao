@@ -52,8 +52,10 @@ var _leave_confirm_open: bool = false
 var _leaving_pending: bool = false
 var _inspect_mode: bool = false
 var _custom_bid_amt: int = 0
+var _proxy_bid_amt: int = 0
 var _announce := Label.new()
 var _custom_bid_spin: SpinBox = null
+var _proxy_bid_spin: SpinBox = null
 var _first_focus_ctl: Control = null
 var _first_inspect_ctl: Control = null
 var _bidder_rows: Array[PanelContainer] = []
@@ -264,7 +266,12 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 	var npc_resp: Variant = result.get("npc_response", null)
 	if npc_resp is Dictionary and not (npc_resp as Dictionary).is_empty():
 		var nd: Dictionary = npc_resp as Dictionary
-		var rname: String = str(nd.get("name", nd.get("npc_id", _t("ui.auction.rival"))))
+		var rnid: String = str(nd.get("npc_id", ""))
+		var rname: String = (
+			_resolve_bidder_name(rnid)
+			if (_is_sealed_screen() and rnid != "")
+			else str(nd.get("name", rnid if rnid != "" else _t("ui.auction.rival")))
+		)
 		var cbid: int = int(result.get("current_bid", 0))
 		var nstep: int = bid_step(cbid)
 		_banner_text = _t(
@@ -275,6 +282,11 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 				"p2": HudReadouts.format_stones(nstep, _stone_fmt)
 			}
 		)
+		if bool(nd.get("spite_bid", false)) or bool(result.get("spite_bid", false)):
+			_banner_text = "%s — %s" % [
+				_t_or("ui.auction.rival_spite_bid", "Rival Spite Bid!", "Đối thủ trả giá trả đũa!"),
+				_banner_text,
+			]
 		_banner_is_alert = true
 		_announce_assertive(_banner_text)
 	else:
@@ -474,9 +486,11 @@ func reset_session() -> void:
 	_leaving_pending = false
 	_inspect_mode = false
 	_custom_bid_amt = 0
+	_proxy_bid_amt = 0
 	if is_instance_valid(_announce):
 		_announce.text = ""
 	_custom_bid_spin = null
+	_proxy_bid_spin = null
 	_first_focus_ctl = null
 	_first_inspect_ctl = null
 	_bidder_rows.clear()
@@ -583,6 +597,7 @@ func _rebuild() -> void:
 func _build() -> void:
 	var v: Dictionary = view
 	_custom_bid_spin = null
+	_proxy_bid_spin = null
 	_first_focus_ctl = null
 	_first_inspect_ctl = null
 	_lot_search_input = null
@@ -668,6 +683,57 @@ func _build_header_meta(v: Dictionary) -> void:
 		_UI.apply_surface_ink(esc_lbl, &"paper", true)
 		esc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		esc_box.add_child(esc_lbl)
+	var specs: Array = Array(v.get("specialty_categories", []))
+	var is_sealed: bool = _is_sealed_screen(v)
+	if not specs.is_empty() or is_sealed:
+		var spec_flow := _UI.hflow(meta_bar, 6, 2, "AuctionVenueMetaPills")
+		spec_flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for raw_sc in specs:
+			var sc_k: String = str(raw_sc).strip_edges()
+			if sc_k == "":
+				continue
+			var sc_lbl: String = _specialty_category_label(sc_k)
+			var sp_pill: PanelContainer = _UI.pill(
+				sc_lbl,
+				ROSEWOOD_ACTIVE,
+				Color("#E8C166"),
+				Illustrated.BONE,
+				16,
+				6.0,
+				1.0,
+				&"",
+				"SpecialtyPill_" + sc_k
+			)
+			TooltipLayer.set_tip(
+				sp_pill,
+				{
+					"id": "auction_spec_" + sc_k,
+					"title": _t_or("ui.auction.venue_specialty_title", "Venue Specialty: {cat}", "Chuyên mục hội trường: {cat}", {"cat": sc_lbl}),
+					"summary": _t_or("ui.auction.venue_specialty_tip", "This auction house specializes in {cat}, attracting stronger lots and specialist bidders.", "Hội đấu giá này chuyên về {cat}, thu hút nhiều bảo vật và khách đấu giá chuyên môn hơn.", {"cat": sc_lbl}),
+				}
+			)
+			spec_flow.add_child(sp_pill)
+		if is_sealed:
+			var scr_pill: PanelContainer = _UI.pill(
+				_t_or("ui.auction.sealed_screen_badge", "Silk Screen · Anonymous", "Màn Lụa · Ẩn Danh"),
+				Color("#2E1D38"),
+				Color("#C9A25A"),
+				Color("#F5E6FF"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"SealedScreenHeaderBadge"
+			)
+			TooltipLayer.set_tip(
+				scr_pill,
+				{
+					"id": "auction_sealed_screen",
+					"title": _t_or("ui.auction.sealed_screen_title", "Silk Screen Bidding Hall", "Phòng Đấu Giá Màn Lụa"),
+					"summary": _t_or("ui.auction.sealed_screen_tip", "Rival bidder identities are veiled behind numbered silk screens. Your own bids and revealed blood feuds remain legible.", "Danh tính đối thủ được che sau màn lụa đánh số. Giá của bạn và thù oán đã lộ vẫn hiển thị rõ."),
+				}
+			)
+			spec_flow.add_child(scr_pill)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -922,6 +988,35 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			)
 		if lot_owned > 0:
 			own_flow.add_child(_UI.status_pill(_t("ui.market.owned_n", {"p0": lot_owned})))
+	# Tier-1 crisp inline pills (Power/Set + Stage-1 Fit) and Returning Unsold badge
+	var lot_ret: bool = bool(lot.get("returning_unsold", false))
+	var lot_inline_pills: Array[PanelContainer] = _build_lot_inline_pills(lot, "CurrentLot")
+	if lot_ret or not lot_inline_pills.is_empty():
+		var cur_pills := _UI.hflow(lot_meta, 6, 2, "CurrentLotInlinePills")
+		for lp in lot_inline_pills:
+			cur_pills.add_child(lp)
+		if lot_ret:
+			var ret_note: String = str(lot.get("returning_reserve_note", ""))
+			var ret_pill: PanelContainer = _UI.pill(
+				_t_or("ui.auction.returning_lower_reserve", "Returning · Lower Reserve", "Đấu lại · Giảm giá sàn"),
+				Color("#3A240E"),
+				Color("#E8C166"),
+				Color("#FFF0C4"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"LotReturningBadge"
+			)
+			TooltipLayer.set_tip(
+				ret_pill,
+				{
+					"id": "auction_lot_returning_" + str(lot.get("lot_id", "")),
+					"title": _t_or("ui.auction.returning_lower_reserve", "Returning · Lower Reserve", "Đấu lại · Giảm giá sàn"),
+					"summary": ret_note if ret_note != "" else _t_or("ui.auction.returning_lower_reserve_tip", "This lot went unsold at an earlier auction and returns with a reduced reserve.", "Vật phẩm từng chưa bán được ở phiên trước và quay lại với giá sàn ưu đãi hơn."),
+				}
+			)
+			cur_pills.add_child(ret_pill)
 	var src_s: String = str(lot.get("source", "house"))
 	var cons_text: String = (
 		_t("ui.auction.consignor_your_consigned_lot")
@@ -1006,12 +1101,26 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		"lines": lot_lines,
 		"footer_hint": _t_dyn(FIRST_USE_HINT),
 	}
+	var lot_card_v: Variant = lot.get("card", null)
+	if lot_card_v is Dictionary and not (lot_card_v as Dictionary).is_empty():
+		var cd_tip: Dictionary = (lot_card_v as Dictionary).duplicate(true)
+		if not lot_lines.is_empty():
+			var cnotes: Array = Array(cd_tip.get("notes", []))
+			for ll in lot_lines:
+				if not cnotes.has(ll):
+					cnotes.append(ll)
+			cd_tip["notes"] = cnotes
+		lot_tip["icon"] = str(lot.get("icon", ""))
+		lot_tip["item_card"] = cd_tip
 	var lot_lore: String = ItemCardView.resolve_item_lore(lot, _loc())
 	if lot_lore != "":
 		lot_tip["lore"] = lot_lore
 	TooltipLayer.set_tip(tip_stop, lot_tip)
 	lot_in.add_child(tip_stop)
 	_first_inspect_ctl = tip_stop
+	# Tier-2 Progressive Disclosure: full PoE2 ItemCardView.build_compare() + body in Current Lot inspector
+	if lot_card_v is Dictionary and not (lot_card_v as Dictionary).is_empty():
+		_add_lot_item_card_inspector(lot_in, lot_card_v as Dictionary)
 	if str(lot.get("kind", "")) == "cong_phap":
 		var warn_row := _UI.hbox(lot_in, 5, "ManualResaleWarnRow")
 		var w_tex: Texture2D = UiSymbols.tex("status_warn", colourblind)
@@ -1058,9 +1167,10 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	if bidders.is_empty():
 		b_list.add_child(_paper_label(_t("ui.auction.no_rival_finalists_entered_for_this_lot"), 16, Illustrated.INK))
 	else:
-		for raw_b in bidders:
+		for bi in bidders.size():
+			var raw_b: Variant = bidders[bi]
 			if raw_b is Dictionary:
-				var bb: PanelContainer = _build_rival_bidder_row(b_list, raw_b as Dictionary, leader_id, current_bid)
+				var bb: PanelContainer = _build_rival_bidder_row(b_list, raw_b as Dictionary, leader_id, current_bid, bi)
 				_bidder_rows.append(bb)
 
 	# --- A5 Bidding & Escrow Console (Zero Real-Time Timers) ---
@@ -1072,6 +1182,38 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		_t("ui.auction.bidding_escrow_console_turn_stepped_zero_tim"),
 		UiSymbols.tex("win_economy", colourblind)
 	)
+	var has_spite_bid: bool = (
+		bool(v.get("spite_bid", false))
+		or bool(ls.get("spite_bid", false))
+		or bool(ls.get("last_bid_is_spite", false))
+	)
+	if has_spite_bid:
+		var sp_row := _UI.hflow(con_in, 8, 2, "SpiteBidAlertRow")
+		var sp_pill: PanelContainer = _UI.pill(
+			_t_or("ui.auction.rival_spite_bid", "Rival Spite Bid!", "Đối thủ trả giá trả đũa!"),
+			Color("#4A1215"),
+			Color("#E56B6F"),
+			Color("#FFF0E5"),
+			16,
+			8.0,
+			2.0,
+			&"",
+			"SpiteBidAlertBanner"
+		)
+		sp_row.add_child(sp_pill)
+		var sp_cnt: int = int(ls.get("spite_bid_count", 1))
+		var sp_note := _paper_label(
+			_t_or(
+				"ui.auction.spite_bid_alert_note",
+				"A blood-feud rival is driving up the price beyond their normal appraisal ({n} spite bid(s)).",
+				"Một đối thủ có thù oán đang cố tình đẩy giá vượt định giá thường ({n} lượt trả đũa).",
+				{"n": maxi(1, sp_cnt)}
+			),
+			16,
+			Illustrated.CINNABAR
+		)
+		sp_note.name = "SpiteBidAlertNote"
+		sp_row.add_child(sp_note)
 	var leader_disp: String = (
 		_t("ui.auction.none_opening")
 		if leader_id == ""
@@ -1223,6 +1365,53 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		if not _leave_confirm_open and min_why == "":
 			_first_focus_ctl = mb
 
+	# Jump Bids (+15% / +30%) & Proxy Max Auto-Bid (Wave 2 bid_quotes, T2-04)
+	var bq: Dictionary = Dictionary(v.get("bid_quotes", {}))
+	if bq.is_empty():
+		bq = ls
+	var jump_15: int = int(bq.get("jump_bid_15", 0))
+	var jump_30: int = int(bq.get("jump_bid_30", 0))
+	var can_j15: bool = bool(bq.get("can_jump_15", false)) and jump_15 > 0
+	var can_j30: bool = bool(bq.get("can_jump_30", false)) and jump_30 > 0
+	var proxy_cur: int = int(bq.get("proxy_max_bid", ls.get("proxy_max_bid", 0)))
+	var proxy_min: int = maxi(1, int(bq.get("proxy_min_bid", next_min)))
+	var proxy_max_aff: int = maxi(0, int(bq.get("proxy_max_affordable", spendable)))
+	var proxy_active: bool = bool(bq.get("proxy_active", proxy_cur > 0 and leader_id == player_id))
+	var can_proxy: bool = bool(bq.get("can_set_proxy", false)) and proxy_max_aff >= proxy_min
+
+	if jump_15 > 0 or bq.has("jump_bid_15"):
+		var j15_why: String = _bid_disabled_reason(is_consignor, leader_id == player_id, spendable, maxi(1, jump_15), false)
+		if j15_why == "" and not can_j15:
+			j15_why = _t_or("ui.auction.jump_bid_unavailable", "Jump bid unavailable on this turn.", "Chưa thể nhảy giá ở lượt này.")
+		var j15_lbl: String = (
+			_t_or("ui.auction.jump_bid_15_amt", "+15% Jump ({p0})", "Nhảy +15% ({p0})", {"p0": HudReadouts.format_stones(jump_15, _stone_fmt)})
+			if jump_15 > 0
+			else _t_or("ui.auction.jump_bid_15", "+15% Jump", "Nhảy +15%")
+		)
+		var j15_btn: Button = _make_action_btn(j15_lbl, "JumpBid15Btn", btn_flow, j15_why, false)
+		_set_btn_icon(j15_btn, "lt", 16)
+		j15_btn.pressed.connect(
+			func():
+				_cancel_skip_to_starred()
+				action_requested.emit("auction_jump_bid", [_auction_id, 0.15])
+		)
+	if jump_30 > 0 or bq.has("jump_bid_30"):
+		var j30_why: String = _bid_disabled_reason(is_consignor, leader_id == player_id, spendable, maxi(1, jump_30), false)
+		if j30_why == "" and not can_j30:
+			j30_why = _t_or("ui.auction.jump_bid_unavailable", "Jump bid unavailable on this turn.", "Chưa thể nhảy giá ở lượt này.")
+		var j30_lbl: String = (
+			_t_or("ui.auction.jump_bid_30_amt", "+30% Jump ({p0})", "Nhảy +30% ({p0})", {"p0": HudReadouts.format_stones(jump_30, _stone_fmt)})
+			if jump_30 > 0
+			else _t_or("ui.auction.jump_bid_30", "+30% Jump", "Nhảy +30%")
+		)
+		var j30_btn: Button = _make_action_btn(j30_lbl, "JumpBid30Btn", btn_flow, j30_why, false)
+		_set_btn_icon(j30_btn, "lt", 16)
+		j30_btn.pressed.connect(
+			func():
+				_cancel_skip_to_starred()
+				action_requested.emit("auction_jump_bid", [_auction_id, 0.30])
+		)
+
 	# Custom Bid SpinBox + Place Custom Bid (secondary wood)
 	var c_lbl := _inline_label(_t("ui.auction.custom"), 16, Illustrated.INK)
 	c_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1257,6 +1446,94 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 			_cancel_skip_to_starred()
 			action_requested.emit("auction_bid", [_auction_id, maxi(next_min, int(roundf(cspin.value)))])
 	)
+
+	# Proxy Max Auto-Bid SpinBox + Set Proxy Max (secondary wood, T2-04)
+	if bq.has("proxy_max_bid") or bq.has("can_set_proxy") or proxy_cur > 0:
+		var proxy_row := _UI.hflow(con_in, 8, 4, "ProxyBidControlsRow")
+		var plbl := _inline_label(_t_or("ui.auction.proxy_max_label", "Proxy Max:", "Giá ủy thác tối đa:"), 16, Illustrated.INK)
+		plbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		proxy_row.add_child(plbl)
+		var pspin := SpinBox.new()
+		pspin.name = "ProxyBidSpin"
+		pspin.min_value = proxy_min
+		pspin.max_value = maxi(proxy_min, proxy_max_aff)
+		pspin.step = 1
+		pspin.rounded = true
+		pspin.custom_arrow_step = maxi(1, step_v if step_v > 0 else 10)
+		var default_proxy: int = proxy_cur if proxy_cur >= proxy_min else maxi(proxy_min, jump_15)
+		_proxy_bid_amt = clampi(
+			_proxy_bid_amt if _proxy_bid_amt >= proxy_min else default_proxy, proxy_min, maxi(proxy_min, proxy_max_aff)
+		)
+		pspin.value = _proxy_bid_amt
+		pspin.custom_minimum_size = Vector2(118, 34)
+		pspin.editable = not (is_consignor or locked or not can_proxy)
+		pspin.accessibility_name = _t_or("ui.auction.proxy_max_a11y", "Proxy max auto-bid ceiling", "Mức giá ủy thác tự động tối đa")
+		var ple: LineEdit = pspin.get_line_edit()
+		if ple != null:
+			ple.add_theme_font_size_override(&"font_size", 16)
+		pspin.value_changed.connect(
+			func(val: float):
+				_proxy_bid_amt = int(roundf(val))
+				if _skipping_to_starred:
+					_cancel_skip_to_starred()
+		)
+		proxy_row.add_child(pspin)
+		_proxy_bid_spin = pspin
+		var proxy_why: String = _bid_disabled_reason(is_consignor, leader_id == player_id, spendable, proxy_min, false)
+		if proxy_why == "" and not can_proxy:
+			proxy_why = _t_or("ui.auction.proxy_bid_unavailable", "Proxy auto-bid cannot be set right now.", "Hiện chưa thể đặt giá ủy thác tự động.")
+		var pbtn_lbl: String = _t_or("ui.auction.set_proxy_max_btn", "Auto-Bid Proxy Max", "Đặt giá ủy thác")
+		var pbtn: Button = _make_action_btn(pbtn_lbl, "ProxyBidBtn", proxy_row, proxy_why, false)
+		_set_btn_icon(pbtn, "lt", 16)
+		TooltipLayer.set_tip(
+			pbtn,
+			{
+				"id": "auction_proxy_bid",
+				"title": pbtn_lbl,
+				"summary": _t_or("ui.auction.proxy_max_tip", "Automatically counter-bids rivals by minimum steps up to your chosen ceiling.", "Tự động nâng giá tối thiểu trước đối thủ cho đến hạn mức bạn đặt."),
+			}
+		)
+		pbtn.pressed.connect(
+			func():
+				_cancel_skip_to_starred()
+				action_requested.emit("auction_proxy_bid", [_auction_id, maxi(proxy_min, int(roundf(pspin.value)))])
+		)
+		if proxy_active:
+			var pbadge: PanelContainer = _UI.pill(
+				_t_or(
+					"ui.auction.proxy_active_badge",
+					"Proxy Active: {p0}",
+					"Đang ủy thác: {p0}",
+					{"p0": HudReadouts.format_stones(proxy_cur, _stone_fmt)}
+				),
+				Color("#173623") if not colourblind else Color("#122B42"),
+				Color("#55C280") if not colourblind else Color("#5AB4E8"),
+				Color("#DCFAEA") if not colourblind else Color("#E2F4FF"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"ProxyActiveBadge"
+			)
+			proxy_row.add_child(pbadge)
+		elif proxy_cur > 0:
+			var pbadge_out: PanelContainer = _UI.pill(
+				_t_or(
+					"ui.auction.proxy_outbid_badge",
+					"Proxy Outbid: {p0}",
+					"Ủy thác đã bị vượt: {p0}",
+					{"p0": HudReadouts.format_stones(proxy_cur, _stone_fmt)}
+				),
+				Color("#3D2418"),
+				Color("#D68652"),
+				Color("#FCE8D8"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"ProxyOutbidBadge"
+			)
+			proxy_row.add_child(pbadge_out)
 
 	# All-In Bid (enabled STRICTLY when current_bid < spendable < current_bid + step)
 	var all_in_why: String = ""
@@ -1397,6 +1674,34 @@ func _build_lots_manifest(ground_col: VBoxContainer, v: Dictionary, active_idx: 
 			true
 		)
 		mlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var m_pills: Array[PanelContainer] = _build_lot_inline_pills(ld, "ManifestLot_%d" % (i + 1))
+		for mp in m_pills:
+			r.add_child(mp)
+		if bool(ld.get("returning_unsold", false)):
+			var mret: PanelContainer = _UI.pill(
+				_t_or("ui.auction.returning_lower_reserve", "Returning · Lower Reserve", "Đấu lại · Giảm giá sàn"),
+				Color("#3A240E"),
+				Color("#E8C166"),
+				Color("#FFF0C4"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"ManifestReturningBadge_%d" % (i + 1)
+			)
+			r.add_child(mret)
+		var m_card_v: Variant = ld.get("card", null)
+		if m_card_v is Dictionary and not (m_card_v as Dictionary).is_empty():
+			r.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(
+				r,
+				{
+					"id": "auction_manifest_lot_" + lkey,
+					"title": lname,
+					"icon": str(ld.get("icon", "")),
+					"item_card": (m_card_v as Dictionary).duplicate(true),
+				}
+			)
 		if is_cur:
 			_make_medallion_pill(
 				r,
@@ -1442,24 +1747,27 @@ func _apply_manifest_filter() -> void:
 
 
 func _build_rival_bidder_row(
-	parent: Control, b_info: Dictionary, leader_id: String, current_bid: int
+	parent: Control, b_info: Dictionary, leader_id: String, current_bid: int, slot_idx: int = -1
 ) -> PanelContainer:
 	var nid: String = str(b_info.get("npc_id", ""))
-	var bname: String = str(b_info.get("name", nid))
+	var is_sealed: bool = _is_sealed_screen()
+	var bname: String = _sealed_screen_label(nid, slot_idx) if is_sealed else str(b_info.get("name", nid))
 	var passed: bool = bool(b_info.get("passed", false))
 	var leading: bool = nid != "" and nid == leader_id
 	var sect_sup: int = int(b_info.get("sect_support", 0))
 	var att: int = int(b_info.get("attitude", 0))
 	var realm_s: String = str(b_info.get("realm_label", b_info.get("sect_rank", "")))
-	var sect_s: String = str(b_info.get("sect_name", ""))
+	var sect_s: String = "" if is_sealed else str(b_info.get("sect_name", ""))
+	var has_feud: bool = bool(b_info.get("has_player_feud", false))
+	var is_spite: bool = bool(b_info.get("spite_bid", false))
 
 	# Tooltip-only focusable PanelContainer (not a BaseButton -> left-click locks TooltipLayer directly, NEVER navigates to Z6!)
 	var row := _UI.panel(null, null, "RivalBidder_" + nid, true)
 	_UI.ctl(row, {"min": Vector2(0, 48), "fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	var sb := _UI.sb(
 		ROW_PAPER_SEL if leading else (ROW_PAPER_DIS if passed else ROW_PAPER),
-		Color("#B58932") if leading else Illustrated.BRASS_DIM,
-		2 if leading else 1,
+		Illustrated.CINNABAR if is_spite else (Color("#B58932") if leading else Illustrated.BRASS_DIM),
+		2 if (leading or is_spite) else 1,
 		3,
 		8.0,
 		3.0
@@ -1467,7 +1775,7 @@ func _build_rival_bidder_row(
 	row.add_theme_stylebox_override(&"panel", sb)
 	var hbox := _UI.hbox(row, 8)
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ptex: Texture2D = PortraitPicker.texture_for(b_info.get("portrait", {}))
+	var ptex: Texture2D = null if is_sealed else PortraitPicker.texture_for(b_info.get("portrait", {}))
 	var med: Control = Illustrated.medallion(ptex, 34.0)
 	_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	hbox.add_child(med)
@@ -1476,8 +1784,9 @@ func _build_rival_bidder_row(
 	var row1 := _UI.hflow(col, 6, 2)
 	row1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Bold relation-colored bidder name (distinguishing people from regular-weight items)
-	var nl := _inline_label(bname, 16, _relation_colour(att))
+	# Bold relation-colored bidder name (neutral ink when behind silk screen, feud badge stays legible)
+	var name_col: Color = Illustrated.CINNABAR if (has_feud or is_spite) else (Illustrated.INK if is_sealed else _relation_colour(att))
+	var nl := _inline_label(bname, 16, name_col)
 	nl.theme_type_variation = &"RowLabel"
 	_UI.ctl(nl, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	row1.add_child(nl)
@@ -1499,6 +1808,34 @@ func _build_rival_bidder_row(
 			16,
 			15
 		)
+	if is_spite:
+		row1.add_child(
+			_UI.pill(
+				_t_or("ui.auction.rival_spite_bid", "Rival Spite Bid!", "Đối thủ trả giá trả đũa!"),
+				Color("#4A1215"),
+				Color("#E56B6F"),
+				Color("#FFF0E5"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"RivalSpiteBidBadge_" + nid
+			)
+		)
+	if has_feud:
+		row1.add_child(
+			_UI.pill(
+				_t_or("ui.auction.feud_rival_badge", "Feud Rival", "Thù Oán"),
+				Color("#3D1619"),
+				Color("#E06668"),
+				Color("#FFE5E5"),
+				16,
+				6.0,
+				1.0,
+				&"",
+				"FeudRivalBadge_" + nid
+			)
+		)
 	if sect_sup > 0:
 		_UI.icon_pill(
 			row1,
@@ -1513,27 +1850,38 @@ func _build_rival_bidder_row(
 			colourblind
 		)
 	var meta_parts: Array[String] = []
-	if realm_s != "":
-		meta_parts.append(realm_s)
-	if sect_s != "":
-		meta_parts.append(sect_s)
-	elif str(b_info.get("sect_id", "")) == "":
-		meta_parts.append(_t("ui.auction.loose_cultivator"))
+	if is_sealed:
+		meta_parts.append(_t_or("ui.auction.veiled_behind_screen", "Veiled Behind Silk Screen", "Ẩn danh sau màn lụa"))
+	else:
+		if realm_s != "":
+			meta_parts.append(realm_s)
+		if sect_s != "":
+			meta_parts.append(sect_s)
+		elif str(b_info.get("sect_id", "")) == "":
+			meta_parts.append(_t("ui.auction.loose_cultivator"))
 	var meta_row := _UI.hbox(col, 5)
 	meta_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rival_realm_idx: int = _resolve_rival_realm_index(b_info, realm_s)
-	if rival_realm_idx >= 0:
-		var rc: Control = Illustrated.realm_crest(rival_realm_idx, 20.0, true)
-		rc.name = "RivalRealmCrest"
-		meta_row.add_child(rc)
+	if not is_sealed:
+		var rival_realm_idx: int = _resolve_rival_realm_index(b_info, realm_s)
+		if rival_realm_idx >= 0:
+			var rc: Control = Illustrated.realm_crest(rival_realm_idx, 20.0, true)
+			rc.name = "RivalRealmCrest"
+			meta_row.add_child(rc)
 	var sub_l := _UI.wlbl(meta_row, " · ".join(meta_parts), 16, Illustrated.GILT, &"", "", true)
 	sub_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tip_lines: Array[String] = []
-	if realm_s != "":
-		tip_lines.append(_t("ui.auction.standing", {"p0": realm_s}))
-	if sect_s != "":
-		tip_lines.append(_t("ui.auction.sect", {"p0": sect_s}))
+	if not is_sealed:
+		if realm_s != "":
+			tip_lines.append(_t("ui.auction.standing", {"p0": realm_s}))
+		if sect_s != "":
+			tip_lines.append(_t("ui.auction.sect", {"p0": sect_s}))
+	else:
+		tip_lines.append(_t_or("ui.auction.veiled_behind_screen", "Veiled Behind Silk Screen", "Ẩn danh sau màn lụa"))
+	if has_feud:
+		tip_lines.append(_t_or("ui.auction.feud_rival_tip", "Blood feud sensed — this bidder may spite-bid against you.", "Cảm nhận sát ý thù oán — đối thủ này có thể cố ý trả giá trả đũa."))
+	if is_spite:
+		tip_lines.append(_t_or("ui.auction.rival_spite_bid", "Rival Spite Bid!", "Đối thủ trả giá trả đũa!"))
 	if sect_sup > 0:
 		tip_lines.append(_t("ui.auction.backed_by_sect_treasury_surplus_at_this_grea"))
 	tip_lines.append(_t("ui.auction.status", {"p0": status_pill}))
@@ -1598,12 +1946,18 @@ func _build_bid_log(ground_col: VBoxContainer, raw_log: Array, player_id: String
 		var bid_id: String = str(ed.get("bidder_id", ""))
 		var who: String = _t("ui.fight.you") if bid_id == player_id else _resolve_bidder_name(bid_id)
 		var amt: int = int(ed.get("amount", 0))
+		var is_spite_log: bool = bool(ed.get("spite_bid", false))
 		var tag: String = (
 			_t("ui.auction.all_in") if bool(ed.get("all_in", false)) else (_t("ui.auction.opening") if i == 0 else "")
 		)
+		if is_spite_log:
+			var sp_tag: String = " [%s]" % _t_or("ui.auction.rival_spite_bid", "Rival Spite Bid!", "Đối thủ trả giá trả đũa!")
+			tag = tag + sp_tag
 		var amt_s: String = HudReadouts.format_stones(amt, _stone_fmt)
 		var log_plain: String = "• %s %s %s%s" % [who, _t("ui.auction.bid"), amt_s, tag]
-		_add_lt_rtxt(lv, log_plain, amt_s, 16, Illustrated.INK)
+		var log_rtl: RichTextLabel = _add_lt_rtxt(lv, log_plain, amt_s, 16, Illustrated.CINNABAR if is_spite_log else Illustrated.INK)
+		if is_spite_log:
+			log_rtl.name = "SpiteLogRow_%d" % i
 
 
 # --- Wireframe E2: Lot Settled Interstitial (A3s / A5s) --------------------------
@@ -2028,9 +2382,159 @@ func _compute_locked_escrow(v: Dictionary) -> int:
 	return total
 
 
+func _is_sealed_screen(v: Dictionary = view) -> bool:
+	if bool(v.get("sealed_screen", false)):
+		return true
+	var ls: Dictionary = Dictionary(v.get("live_state", {}))
+	return bool(ls.get("sealed_screen", false))
+
+
+func _sealed_screen_label(uid: String, slot_idx: int = -1) -> String:
+	var n: int = slot_idx + 1 if slot_idx >= 0 else 0
+	if n <= 0:
+		var ls: Dictionary = Dictionary(view.get("live_state", {}))
+		var bidders: Array = Array(ls.get("bidders", []))
+		for bi in bidders.size():
+			if bidders[bi] is Dictionary and str((bidders[bi] as Dictionary).get("npc_id", "")) == uid:
+				n = bi + 1
+				break
+	if n <= 0:
+		n = 1
+	return _t_or("ui.auction.silk_screen_moniker", "Silk Screen #{n}", "Màn Lụa #{n}", {"n": n})
+
+
+func _specialty_category_label(cat_id: String) -> String:
+	match cat_id:
+		"artifact":
+			return _t("ui.inv.tab_artifact")
+		"cong_phap":
+			return _t("ui.inv.tab_cong_phap")
+		"diagram_manual":
+			return _t("ui.inv.tab_diagram_manual")
+		"pill":
+			return _t("ui.inv.tab_pill")
+		"treasure":
+			return _t("ui.inv.tab_treasure")
+		"talisman":
+			return _t("ui.inv.tab_talisman")
+		"phu_bao":
+			return _t_or("ui.auction.specialty_phu_bao", "Talisman Treasure (Phù Bảo)", "Phù Bảo")
+		"beast_egg":
+			return _t("ui.inv.tab_beast_egg")
+		"insect_brood":
+			return _t("ui.inv.tab_insect_brood")
+		"herb":
+			return _t("ui.inv.tab_herb")
+		"material":
+			return _t("ui.inv.tab_material")
+		_:
+			return cat_id.replace("_", " ").capitalize()
+
+
+func _stage1_fit_label(fit_code: String) -> String:
+	match fit_code:
+		"usable_fit":
+			return _t_or("ui.item_card.fit_usable", "Usable Fit", "Hợp dùng")
+		"collector":
+			return _t_or("ui.item_card.fit_collector", "Collector", "Sưu tầm")
+		"fodder":
+			return _t_or("ui.item_card.fit_fodder", "Fodder", "Phụ liệu")
+		_:
+			return fit_code.replace("_", " ").capitalize()
+
+
+func _build_lot_inline_pills(lot: Dictionary, prefix: String) -> Array[PanelContainer]:
+	var pills: Array[PanelContainer] = []
+	var dp_pct: float = float(lot.get("delta_power_pct", 0.0))
+	var set_prog: String = str(lot.get("set_progress", "")).strip_edges()
+	var matched_arts: int = int(lot.get("matched_arts_count", 0))
+	var pwr_parts: PackedStringArray = PackedStringArray()
+	if absf(dp_pct) >= 0.05:
+		var arrow: String = "▲ +" if dp_pct > 0.0 else "▼ "
+		pwr_parts.append(
+			_t_or(
+				"ui.item_card.pill_power_delta",
+				"{arrow}{pct}% Power",
+				"{arrow}{pct}% Chiến lực",
+				{"arrow": arrow, "pct": "%.1f" % dp_pct}
+			)
+		)
+	if set_prog != "":
+		pwr_parts.append(_t_or("ui.item_card.pill_set_progress", "Set {prog}", "Bộ {prog}", {"prog": set_prog}))
+	if pwr_parts.is_empty() and matched_arts > 0:
+		pwr_parts.append(_t_or("ui.item_card.pill_matched_arts", "{n} Arts", "{n} Công pháp", {"n": matched_arts}))
+	if not pwr_parts.is_empty():
+		var is_pos: bool = dp_pct > 0.05 or (absf(dp_pct) < 0.05 and (set_prog != "" or matched_arts > 0))
+		var is_neg: bool = dp_pct < -0.05
+		var bg: Color = ROSEWOOD_BG
+		var bd: Color = Illustrated.BRASS
+		var fg: Color = Illustrated.BONE
+		if is_pos:
+			bg = Color("#122B42") if colourblind else Color("#173623")
+			bd = Color("#5AB4E8") if colourblind else Color("#55C280")
+			fg = Color("#E2F4FF") if colourblind else Color("#DCFAEA")
+		elif is_neg:
+			bg = Color("#42200C") if colourblind else Color("#3D1619")
+			bd = Color("#F08A38") if colourblind else Color("#E06668")
+			fg = Color("#FFEAD6") if colourblind else Color("#FFE5E5")
+		var p1: PanelContainer = _UI.pill(
+			" · ".join(pwr_parts), bg, bd, fg, 16, 6.0, 1.0, &"", prefix + "PowerPill"
+		)
+		p1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pills.append(p1)
+	var fit_code: String = str(lot.get("stage1_fit", "")).strip_edges()
+	if fit_code != "":
+		var f_bg: Color = ROSEWOOD_BG
+		var f_bd: Color = Illustrated.BRASS_DIM
+		var f_fg: Color = Illustrated.BONE
+		if fit_code == "usable_fit":
+			f_bg = Color("#122B42") if colourblind else Color("#173623")
+			f_bd = Color("#5AB4E8") if colourblind else Color("#55C280")
+			f_fg = Color("#E2F4FF") if colourblind else Color("#DCFAEA")
+		elif fit_code == "collector":
+			f_bg = Color("#342410")
+			f_bd = Color("#E8C166")
+			f_fg = Color("#FFF0C4")
+		var p2: PanelContainer = _UI.pill(
+			_stage1_fit_label(fit_code), f_bg, f_bd, f_fg, 16, 6.0, 1.0, &"", prefix + "FitPill"
+		)
+		p2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pills.append(p2)
+	return pills
+
+
+func _add_lot_item_card_inspector(lot_in: VBoxContainer, cd: Dictionary) -> void:
+	var card_col := _UI.vbox(null, 4, "AuctionLotItemCardBody", true)
+	var cmp_v: Variant = cd.get("compare", null)
+	if cmp_v is Dictionary and not (cmp_v as Dictionary).is_empty():
+		card_col.add_child(ItemCardView.build_compare(cmp_v as Dictionary, 0.0, compact, colourblind, _loc()))
+	ItemCardView.populate_body(card_col, cd, 0.0, compact, false, colourblind, _loc())
+	var footer: Control = ItemCardView.build_footer(cd, 0.0, compact, colourblind, _loc())
+	if footer != null:
+		card_col.add_child(footer)
+	if card_col.get_child_count() == 0:
+		card_col.free()
+		return
+	_UI.rule(lot_in, Color(Illustrated.BRASS_DIM, 0.65), 1.0, "LotItemCardDivider")
+	var sc := ScrollContainer.new()
+	sc.name = "CurrentLotItemCardScroll"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = true
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.custom_minimum_size = Vector2(0.0, 110.0 if compact else 170.0)
+	sc.add_child(card_col)
+	lot_in.add_child(sc)
+	_UI.add_scroll_fade(sc)
+	_UI.sync_scroll_fade(sc)
+
+
 func _resolve_bidder_name(uid: String) -> String:
 	if uid == "":
 		return _t("ui.auction.none")
+	var player_id: String = str(view.get("player_id", ""))
+	if _is_sealed_screen() and uid != player_id:
+		return _sealed_screen_label(uid)
 	var names: Dictionary = Dictionary(view.get("bidder_names", {}))
 	if names.has(uid):
 		return str(names[uid])

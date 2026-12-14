@@ -843,7 +843,7 @@ static func _s2_parse_traits(nt: Dictionary) -> Vector2i:
 			if ge is Dictionary:
 				var eg_v: Variant = (ge as Dictionary).get("expires")
 				var eg: int = 0 if eg_v == null else int(eg_v)
-				if eg < min_exp:
+				if eg >= 0 and eg < min_exp:
 					min_exp = eg
 	var cop_v: Variant = nt.get("coping")
 	if cop_v is Dictionary and not (cop_v as Dictionary).is_empty():

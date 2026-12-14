@@ -26,7 +26,10 @@ func _init(defs: Dictionary = {}, file_path: String = "user://settings.cfg") -> 
 	path = file_path
 	for k in defs:
 		if not str(k).begins_with("_") and defs[k] is Dictionary:
-			_defs[str(k)] = (defs[k] as Dictionary).duplicate(true)
+			var ks: String = str(k)
+			_defs[ks] = (defs[k] as Dictionary).duplicate(true)
+			if ks == "fight_speed" and not defs.has("fight_auto_pace"):
+				_defs["fight_auto_pace"] = {"default": true}
 	if path != "" and FileAccess.file_exists(path):
 		_file.load(path)
 
@@ -140,7 +143,7 @@ func hints_enabled(lives_completed: int = 0) -> bool:
 	if onboarding_user_override():
 		var raw: Variant = _file.get_value("player", "new_player_hints", def("new_player_hints").get("default", true))
 		return bool(raw)
-	return lives_completed == 0
+	return maxi(0, lives_completed) == 0
 
 
 ## True when contextual hint [param hint_id] has been permanently dismissed (taught action or [Got it]).

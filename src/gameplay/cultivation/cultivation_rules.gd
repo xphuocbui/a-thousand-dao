@@ -595,7 +595,8 @@ static func resolve_attempt(
 	db: WorldDB = null,
 	place_id: String = "",
 	pill_rank: int = -1,
-	overflow_pp: float = -1.0
+	overflow_pp: float = -1.0,
+	protector_mitigation: Dictionary = {}
 ) -> Dictionary:
 	var rules: Dictionary = gd.breakthrough_rules()
 	var roll: float = rng.randf()
@@ -611,6 +612,9 @@ static func resolve_attempt(
 		"points": 0,
 		"overflow_pp": 0.0,
 		"backlash_mitigation_frac": 0.0,
+		"protector_mitigation_applied": false,
+		"protector_tu_vi_saved": 0.0,
+		"protector_tam_ma_saved": 0.0,
 	}
 	if is_pill:
 		c.attempt_log.append(chance)
@@ -639,10 +643,24 @@ static func resolve_attempt(
 	var ov_mult: float = 1.0 - mitigation_frac
 	out.overflow_pp = eff_overflow_pp
 	out.backlash_mitigation_frac = mitigation_frac
+	var prot_active: bool = bool(protector_mitigation.get("active", false))
+	var prot_tv_mult: float = 1.0
+	var prot_tm_mult: float = 1.0
+	if prot_active:
+		if protector_mitigation.has("tu_vi_loss_reduction"):
+			prot_tv_mult = clampf(1.0 - float(protector_mitigation.get("tu_vi_loss_reduction", 0.0)), 0.0, 1.0)
+		elif protector_mitigation.has("tu_vi_loss_mult"):
+			prot_tv_mult = clampf(float(protector_mitigation.get("tu_vi_loss_mult", 1.0)), 0.0, 1.0)
+		if protector_mitigation.has("tam_ma_gain_reduction"):
+			prot_tm_mult = clampf(1.0 - float(protector_mitigation.get("tam_ma_gain_reduction", 0.0)), 0.0, 1.0)
+		elif protector_mitigation.has("tam_ma_gain_mult"):
+			prot_tm_mult = clampf(float(protector_mitigation.get("tam_ma_gain_mult", 1.0)), 0.0, 1.0)
 	var safe: bool = sheet.has_flag("safe_failure")
-	var lost: float = 0.0 if safe else c.tu_vi * float(rules.failure_tu_vi_loss_pct) * ov_mult
-	c.tu_vi -= lost
+	var full_lost: float = 0.0 if safe else c.tu_vi * float(rules.failure_tu_vi_loss_pct) * ov_mult
+	var lost: float = full_lost * prot_tv_mult
+	c.tu_vi = maxf(0.0, c.tu_vi - lost)
 	out.tu_vi_lost = lost
+	out["protector_tu_vi_saved"] = maxf(0.0, full_lost - lost) if prot_active else 0.0
 	var safe_mult: float = 1.0
 	if safe:
 		safe_mult = maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5)))
@@ -652,12 +670,21 @@ static func resolve_attempt(
 		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, c, gp_pid)
 		if bool(gp_bt.active):
 			gp_bl_mult = float(gp_bt.backlash_mult)
-	out.tam_ma_gained = CharacterRules.add_tam_ma(
-		c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult * ov_mult
-	)
+	var raw_tm_input: float = float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult * ov_mult
+	var mit_tm_input: float = raw_tm_input * prot_tm_mult
+	var tm_before: float = c.tam_ma
+	var actual_tm_gained: float = CharacterRules.add_tam_ma(c, gd, sheet, mit_tm_input)
+	out.tam_ma_gained = actual_tm_gained
+	if prot_active:
+		var unmit_c: Character = Character.from_dict(c.to_dict())
+		unmit_c.tam_ma = tm_before
+		var unmit_gained: float = CharacterRules.add_tam_ma(unmit_c, gd, sheet, raw_tm_input)
+		out["protector_tam_ma_saved"] = maxf(0.0, unmit_gained - actual_tm_gained)
+		out["protector_mitigation_applied"] = true
 	var floor_v: float = float(rules.vitality_floor)
 	c.vitality = maxf(c.vitality - float(rules.failure_khi_huyet_loss_frac), floor_v)
 	var p_back: float = backlash_chance(c, gd, sheet, db, place_id).total / 100.0
+	out["backlash_chance"] = p_back
 	var hit_back: bool = (
 		RngUtils.chance(rng as RandomNumberGenerator, p_back)
 		if rng is RandomNumberGenerator

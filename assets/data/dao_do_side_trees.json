@@ -2032,12 +2032,12 @@
               "scope": []
             },
             {
-              "stat": "than_thuc_cost_pct",
+              "stat": "art_cost_pct",
               "value": 5.0,
               "scope": []
             }
           ],
-          "desc": "Fully awakens the weapon spirit for devastating output at higher control demand."
+          "desc": "Fully awakens the weapon spirit for devastating output at slightly higher Spiritual Power cost."
         }
       ]
     },
@@ -2372,8 +2372,8 @@
           ],
           "mods": [
             {
-              "stat": "than_thuc_cost_pct",
-              "value": -4.0,
+              "stat": "than_thuc_pct",
+              "value": 5.0,
               "scope": []
             },
             {
@@ -2382,7 +2382,7 @@
               "scope": []
             }
           ],
-          "desc": "Reduces divine-sense burden of controlling treasures."
+          "desc": "Sharpens divine-sense resonance to control treasures and sustain wards more effortlessly."
         },
         {
           "id": "apex",

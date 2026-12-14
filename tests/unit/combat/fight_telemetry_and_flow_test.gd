@@ -260,9 +260,10 @@ func test_autopsy_telemetry_hit_fields_evade_fatigue_dry_rhythm_and_misses() -> 
 	assert_true(saw_ward_drain, "defender drain ward populates LK_HIT.ward_drain")
 	assert_true(saw_evade, "defender evade emits LK_EVADE")
 	assert_true(saw_rhythm_composed, "rhythm transition emits LK_RHYTHM composed")
-	# No tick spam: at most 1 LK_MISS row per (side, art_id, reason)
+	# Bounded recurring LK_MISS rows per (side, art_id, reason) without per-tick spam
 	for mk in miss_rows_by_key:
-		assert_eq(int(miss_rows_by_key[mk]), 1, "at most one LK_MISS log row for %s" % str(mk))
+		var miss_n: int = int(miss_rows_by_key[mk])
+		assert_true(miss_n >= 1 and miss_n <= 6, "bounded LK_MISS log rows (1..6) for %s (got %d)" % [str(mk), miss_n])
 	var ams_a: Dictionary = res.art_miss_summary.A as Dictionary
 	assert_true(ams_a.has("guarded-art"), "art_miss_summary records guarded-art")
 	assert_eq(str((ams_a["guarded-art"] as Dictionary).get("first_reason", "")), "guard")

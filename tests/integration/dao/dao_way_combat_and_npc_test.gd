@@ -173,10 +173,14 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 	assert_true(active_count >= 1400, "At least 1400 active combat Way Effects validated across 301 Ways (got %d)" % active_count)
 	assert_true(not_run_count >= 10, "Out-of-fight Way Effects explicitly flagged not_run: true (got %d)" % not_run_count)
 
-	# Verify out-of-fight domain hosts (herb ageing, breakthrough, travel) are marked not_run: true
-	for oof_key in ["Hasten the Years", "Change Fate", "Rewrite Fate", "Fold the Earth"]:
+	# Verify out-of-fight domain hosts (herb ageing, breakthrough, travel) are marked not_run: true,
+	# while K capstone "Rewrite Fate" (wired live in Wave 2 T2-06) runs active FightCore records.
+	for oof_key in ["Hasten the Years", "Change Fate", "Fold the Earth"]:
 		assert_true(ce_lib.has(oof_key), "%s present in combat_effects.json" % oof_key)
 		assert_true(bool((ce_lib[oof_key] as Dictionary).get("not_run", false)), "%s flagged not_run: true" % oof_key)
+	assert_true(ce_lib.has("Rewrite Fate"), "Rewrite Fate present in combat_effects.json")
+	assert_false(bool((ce_lib["Rewrite Fate"] as Dictionary).get("not_run", false)), "Rewrite Fate is wired live (not not_run)")
+	assert_true(not Array((ce_lib["Rewrite Fate"] as Dictionary).get("records", [])).is_empty(), "Rewrite Fate has live FightCore records")
 
 	# Verify NativeLibrary packs the entire expanded combat_effects.json cleanly with 0 refusals
 	var core: Object = FightBackend.get_core()

@@ -71,8 +71,16 @@ var os_reduce_animation_probe: Callable = Callable()
 ## Optional pure-peek callback `(plot_index: int, herb_or_item_id: String) -> Dictionary` wired by MapScreen
 ## to `Advisor.evaluate_manual_sow()` (ADR-0006: zero session coupling inside AbodeScreen).
 var manual_sow_evaluator: Callable = Callable()
+## Optional pure-peek callback `(recipe_id_1: String, recipe_id_2: String, batch_count: int) -> Dictionary`
+## wired by MapScreen to `GameQuery.quote_dual_furnace_alchemy()` (`T1-05`, `T2-06`, `Codex P2-07`).
+var dual_furnace_quote_reader: Callable = Callable()
+## Optional pure-peek callback `() -> Dictionary` wired by MapScreen to `GameQuery.cave_abode_extras_view()`
+## (`T2-07`, `P2-3`: `array_scopes`, `tinh_tam_meditation`, `scavengeable_ruins`).
+var abode_extras_reader: Callable = Callable()
 ## Optional retry callback invoked when pressing [Retry] on a failed Monument query.
 var monument_retry_callback: Callable = Callable()
+var _abode_extras: Dictionary = {}
+var _array_scope_by_id: Dictionary = {}
 var _armed: Dictionary = {}  # {action, args, text, key, return_key}
 var _element_for: String = ""  # the share work whose element chooser is open ("" when none)
 var _monument_picker_open: bool = true  # Inline chooser visibility for Unlocked Empty Monument slot
@@ -465,6 +473,14 @@ func _build() -> void:
 	_stat_tiles_min_w = 115.0
 	_spirit_array_layer = null
 	var v: Dictionary = view
+	_abode_extras = _resolve_abode_extras(v)
+	_array_scope_by_id.clear()
+	for raw_sc in Array(_abode_extras.get("array_scopes", [])):
+		if raw_sc is Dictionary:
+			var scd: Dictionary = raw_sc as Dictionary
+			var scid: String = str(scd.get("id", ""))
+			if scid != "":
+				_array_scope_by_id[scid] = scd
 	var compact_h: bool = is_compact_height()
 	add_theme_constant_override("separation", 3 if compact_h else 6)
 	header.add_theme_constant_override("separation", 2 if compact_h else 4)
@@ -627,6 +643,8 @@ func _build() -> void:
 	)
 	_UI.ctl(leave, {"a11y": _t("ui.abode.leave_this_home_not_in_the_game_yet"), "sfh": Control.SIZE_SHRINK_BEGIN})
 	_style_disabled_button(leave)
+	# Solo Tĩnh Tâm Điều Tức meditation card & Nearby Ancient Ruins scavenge action (T2-07)
+	_build_abode_extras_cards(_into)
 	# Works: sits in LeftCol when an Own-Ground Monument occupies RightCol so both columns stay richly balanced;
 	# otherwise sits in RightCol.
 	_col = two[0] if has_gp_section else two[1]
@@ -1295,10 +1313,240 @@ func _array_display_fields(rec: Dictionary) -> Dictionary:
 	}
 
 
+func _tf(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _resolve_abode_extras(v: Dictionary) -> Dictionary:
+	for k in ["cave_abode_extras_view", "cave_abode_extras", "extras"]:
+		var raw_ex: Variant = v.get(k, null)
+		if raw_ex is Dictionary and not (raw_ex as Dictionary).is_empty():
+			return raw_ex as Dictionary
+	if abode_extras_reader.is_valid():
+		var res_v: Variant = abode_extras_reader.call()
+		if res_v is Dictionary and not (res_v as Dictionary).is_empty():
+			return res_v as Dictionary
+	return {}
+
+
+func _is_array_global(rec: Dictionary) -> bool:
+	var aid: String = str(rec.get("id", ""))
+	if aid != "" and _array_scope_by_id.has(aid):
+		var sc: Dictionary = Dictionary(_array_scope_by_id[aid])
+		if sc.has("is_global"):
+			return bool(sc.get("is_global", false))
+		return str(sc.get("applies", "home")) == "always"
+	if rec.has("is_global"):
+		return bool(rec.get("is_global", false))
+	if str(rec.get("scope_tag", "")).strip_edges().to_lower() == "global":
+		return true
+	return str(rec.get("applies", "home")) == "always"
+
+
 func _array_scope_tag(rec: Dictionary) -> String:
-	if str(rec.get("applies", "home")) == "always":
-		return "[Always]"  # No standalone "Always" key in en.po/vi.po yet
-	return "[%s]" % _t("ui.refining.home_tag")
+	if _is_array_global(rec):
+		return _tf("ui.abode.scope_global", "Global")
+	return _tf("ui.abode.scope_home_only", "Home Only")
+
+
+func _make_array_scope_pill(parent: Control, rec: Dictionary, node_name: String) -> PanelContainer:
+	var is_glob: bool = _is_array_global(rec)
+	var lbl_txt: String = (
+		_tf("ui.abode.scope_global", "Global")
+		if is_glob
+		else _tf("ui.abode.scope_home_only", "Home Only")
+	)
+	var bg_col: Color = Color("#143A2A") if is_glob else Color("#3B2616")
+	var bd_col: Color = Color("#4EBA82") if is_glob else Illustrated.BRASS
+	var fg_col: Color = Color("#E6FBF0") if is_glob else Color("#F6E4BE")
+	if colourblind and is_glob:
+		bg_col = Color("#122B42")
+		bd_col = Color("#5AB4E8")
+		fg_col = Color("#E2F4FF")
+	var pill: PanelContainer = _UI.pill(lbl_txt, bg_col, bd_col, fg_col, 11, 6.0, 1.0)
+	pill.name = node_name
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.accessibility_name = lbl_txt
+	TooltipLayer.set_tip(
+		pill,
+		{
+			"title": lbl_txt,
+			"summary": (
+				_tf("ui.abode.scope_global_tip", "Active everywhere on the map while this array is awake.")
+				if is_glob
+				else _tf("ui.abode.scope_home_only_tip", "Only applies while you are at your Cave Abode.")
+			),
+		}
+	)
+	parent.add_child(pill)
+	return pill
+
+
+func _build_abode_extras_cards(parent: Control) -> void:
+	if _abode_extras.is_empty():
+		return
+	var tinh_tam: Dictionary = Dictionary(_abode_extras.get("tinh_tam_meditation", {}))
+	if not tinh_tam.is_empty():
+		_build_tinh_tam_card(parent, tinh_tam)
+	var ruins: Array = Array(_abode_extras.get("scavengeable_ruins", []))
+	if not ruins.is_empty():
+		_build_scavenge_ruins_card(parent, ruins)
+
+
+func _build_tinh_tam_card(parent: Control, tt: Dictionary) -> PanelContainer:
+	var card := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 6.0, 3),
+		"TinhTamMeditationCard"
+	)
+	var box := _UI.vbox(card, 3, "TinhTamBox", true)
+	var top := _UI.hflow(box, 6, 2, "TinhTamHeaderRow")
+	_add_sym_icon(top, "building:meditation_chamber", 16)
+	_UI.lbl(
+		top,
+		_tf("ui.abode.tinh_tam_title", "Tĩnh Tâm Điều Tức — Heart-Demon Meditation"),
+		13,
+		Illustrated.INK,
+		false,
+		&"RowLabel",
+		"TinhTamTitleLabel"
+	)
+	if bool(tt.get("recommended", false)):
+		var rec_pill: PanelContainer = _UI.pill(
+			_tf("ui.abode.tinh_tam_recommended", "Recommended"),
+			RosewoodTheme.semantic_bad_paper(colourblind),
+			Illustrated.BRASS,
+			Illustrated.BONE,
+			11,
+			5.0,
+			1.0
+		)
+		rec_pill.name = "TinhTamRecommendedPill"
+		top.add_child(rec_pill)
+	var sea_n: int = maxi(1, int(roundf(float(tt.get("season_cost", 1.0)))))
+	var before_tm: float = float(tt.get("tam_ma_before", 0.0))
+	var est_red: float = float(tt.get("estimated_reduction", 0.0))
+	var after_tm: float = float(tt.get("tam_ma_after_estimated", maxf(0.0, before_tm - est_red)))
+	var red_min_raw: float = float(tt.get("tam_ma_reduction_min", 6.0))
+	var red_max_raw: float = float(tt.get("tam_ma_reduction_max", 10.0))
+	var range_min_s: String = "%.0f" % (red_min_raw if red_min_raw >= 1.0 else 6.0)
+	var range_max_s: String = "%.0f" % (red_max_raw if red_max_raw >= 1.0 else 10.0)
+	var meta_txt: String = (
+		_tf(
+			"ui.abode.tinh_tam_meta",
+			"{seasons} season · 0 Tu Vi · -{min}..-{max} Tâm Ma (est. -{est} · {before} → {after})",
+			{
+				"seasons": sea_n,
+				"min": range_min_s,
+				"max": range_max_s,
+				"est": "%.1f" % est_red,
+				"before": "%.1f" % before_tm,
+				"after": "%.1f" % after_tm,
+			}
+		)
+		if before_tm > 0.05
+		else _tf(
+			"ui.abode.tinh_tam_meta_clear",
+			"{seasons} season · 0 Tu Vi · -{min}..-{max} Tâm Ma (Heart clear)",
+			{"seasons": sea_n, "min": range_min_s, "max": range_max_s}
+		)
+	)
+	_UI.wlbl(box, meta_txt, 12, Illustrated.GILT, &"", "TinhTamMetaLabel", true)
+	var can_med: bool = (not locked) and bool(tt.get("can_meditate", false))
+	var unavail: String = str(tt.get("unavailable_reason", ""))
+	var why_m: String = ""
+	if locked or unavail == "event_waiting":
+		why_m = _t("ui.window.locked_event_waits")
+	elif not can_med:
+		why_m = _tf("ui.abode.tinh_tam_clear_tip", "Your Heart Demon is already clear.")
+	var mbtn := _UI.btn(
+		box,
+		_tf("ui.abode.tinh_tam_btn", "Meditate (1 Season)"),
+		func(): action_requested.emit("meditate_heart_demon", []),
+		"MeditateHeartDemonBtn",
+		&"CommitButton" if why_m == "" else &"",
+		Vector2(0, 30),
+		{
+			"title": _tf("ui.abode.tinh_tam_title", "Tĩnh Tâm Điều Tức — Heart-Demon Meditation"),
+			"summary": why_m if why_m != "" else meta_txt,
+		},
+		why_m != ""
+	)
+	mbtn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if why_m != "":
+		_style_disabled_button(mbtn)
+	return card
+
+
+func _build_scavenge_ruins_card(parent: Control, ruins: Array) -> PanelContainer:
+	var card := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 3),
+		"ScavengeRuinsCard"
+	)
+	var box := _UI.vbox(card, 4, "ScavengeRuinsBox", true)
+	var top := _UI.hbox(box, 6)
+	_add_sym_icon(top, "badge_star_dao", 16)
+	_UI.lbl(
+		top,
+		_tf("ui.abode.scavenge_ruins_title", "Nearby Ancient Ruins"),
+		13,
+		Illustrated.GILT,
+		false,
+		&"RowLabel"
+	)
+	for raw_r in ruins:
+		if not (raw_r is Dictionary):
+			continue
+		var rd: Dictionary = raw_r as Dictionary
+		var pid: String = str(rd.get("id", ""))
+		if pid == "":
+			continue
+		var rname: String = str(rd.get("name", pid))
+		var rgrade: int = int(rd.get("grade", 1))
+		var is_here: bool = bool(rd.get("is_here", false))
+		var can_scav: bool = (not locked) and bool(rd.get("can_scavenge_here", is_here))
+		var dist_txt: String = (
+			_tf("ui.abode.scavenge_ruin_here", "Here")
+			if is_here
+			else _tf("ui.abode.scavenge_ruin_away", "~{seasons} seasons away", {"seasons": "%.1f" % float(rd.get("route_seasons", 1.0))})
+		)
+		var row := _UI.hbox(box, 8, "RuinRow_" + pid, true)
+		var info_s: String = "%s (G%d) · %s" % [rname, rgrade, dist_txt]
+		var info_lbl := _UI.wlbl(row, info_s, 12, Illustrated.INK, &"", "", true)
+		info_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var rwhy: String = ""
+		if locked:
+			rwhy = _t("ui.window.locked_event_waits")
+		elif not can_scav:
+			rwhy = _tf("ui.abode.scavenge_ruin_travel_first", "Travel to {p0} first to scavenge this ancient ruin.", {"p0": rname})
+		var sbtn := _UI.btn(
+			row,
+			_tf("ui.abode.scavenge_ruin_btn", "Scavenge Ancient Ruin"),
+			func(): action_requested.emit("scavenge_ruin", [pid]),
+			"ScavengeRuinBtn_" + pid,
+			&"CommitButton" if rwhy == "" else &"",
+			Vector2(0, 28),
+			{
+				"title": rname,
+				"summary": rwhy if rwhy != "" else info_s,
+			},
+			rwhy != ""
+		)
+		sbtn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		sbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if rwhy != "":
+			_style_disabled_button(sbtn)
+	return card
 
 
 func _upkeep_value(rec: Dictionary) -> Variant:
@@ -1347,6 +1595,8 @@ func _work_row(w: Dictionary) -> void:
 	_add_sym_icon(title_row, _work_icon_id(w), 18)
 	var l := _UI.wlbl(title_row, "  ·  ".join(parts), 0, null, &"", "", true)
 	l.accessibility_name = l.text.strip_edges()
+	if is_array:
+		_make_array_scope_pill(title_row, w, "ArrayScopePill_" + str(w.id))
 	var row2 := _UI.hbox(box, 6)
 	var why: String = _away_reason()
 	if int(w.max) == 0 or int(w.level) < int(w.max):  # max 0: no highest level (works scale without a cap, 2026-11-24)
@@ -1512,6 +1762,8 @@ func _catalogue_row(c: Dictionary) -> void:
 		+ up_suffix
 	).replace(" x2 ", " ×2 ")
 	_UI.rtxt(cat_row, _replace_lt_with_icon(cat_plain, 14), 14, Illustrated.INK, true, "", false, cat_plain)
+	if is_array:
+		_make_array_scope_pill(cat_row, c, "ArrayScopePill_" + str(c.id))
 	var a11y_lbl := Label.new()
 	a11y_lbl.name = "CatSummaryMeta"
 	a11y_lbl.text = cat_plain
@@ -1575,6 +1827,7 @@ func _build_no_home(v: Dictionary) -> void:
 	_sec("open", _t("ui.abode.open_a_cave_abode"))
 	_ln(_t("ui.abode.a_cave_abode_is_opened_on_a_wilderness_tile"))
 	_build_claim(v)
+	_build_abode_extras_cards(_into)
 	var alch: Dictionary = Dictionary(v.get("alchemy", {}))
 	if not alch.is_empty():
 		_build_alchemy_cauldron(v, alch)
@@ -2034,8 +2287,10 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 			if str(_armed.get("key", "")) == h_key:
 				_confirm_rows(_into)
 			elif ripe and h_why == "":
+				var harv_actions := _UI.hbox(prow, 4, "PlotRipeActions_%d" % pidx)
+				harv_actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				var hb := _UI.btn(
-					prow,
+					harv_actions,
 					_t("ui.abode.harvest_btn"),
 					func(): action_requested.emit("harvest", [pidx]),
 					"HarvestPlotBtn_%d" % pidx,
@@ -2044,6 +2299,24 @@ func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
 					{"title": _t("ui.abode.harvest_btn"), "summary": _t("ui.abode.harvest_ripe_plot_tip", {"p0": hname})}
 				)
 				hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				if _has_matching_owned_seed(fp, p, herb_slug):
+					var hrb := _UI.btn(
+						harv_actions,
+						_tf("ui.abode.harvest_and_replant_btn", "Harvest & Replant"),
+						func(): action_requested.emit("harvest_and_replant", [pidx]),
+						"HarvestReplantPlotBtn_%d" % pidx,
+						&"CommitButton",
+						Vector2(0, 28),
+						{
+							"title": _tf("ui.abode.harvest_and_replant_btn", "Harvest & Replant"),
+							"summary": _tf(
+								"ui.abode.harvest_and_replant_tip",
+								"Harvest ripe {p0} and immediately replant a matching seed from your bag.",
+								{"p0": hname}
+							),
+						}
+					)
+					hrb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			else:
 				var hb2: Button = _act(
 					_t("ui.abode.harvest_btn"),
@@ -2226,6 +2499,51 @@ static func _brew_progress_count(v: Dictionary) -> int:
 	return -1
 
 
+func _has_matching_owned_seed(fp: Dictionary, plot: Dictionary, herb_slug: String) -> bool:
+	if herb_slug == "":
+		return false
+	if (
+		bool(plot.get("has_matching_seed", false))
+		or bool(plot.get("can_harvest_and_replant", false))
+		or int(plot.get("owned_seed_qty", 0)) > 0
+	):
+		return true
+	for raw_owned in [fp.get("owned_seeds", null), view.get("owned_seeds", null)]:
+		if raw_owned is Dictionary and int((raw_owned as Dictionary).get(herb_slug, 0)) > 0:
+			return true
+		if raw_owned is Array:
+			for entry in raw_owned as Array:
+				if entry is Dictionary:
+					var ed: Dictionary = entry as Dictionary
+					if str(ed.get("template", ed.get("id", ""))) == herb_slug and int(ed.get("qty", 1)) > 0:
+						return true
+				elif str(entry) == herb_slug:
+					return true
+	for raw_bs in Array(fp.get("bag_seeds", [])):
+		if raw_bs is Dictionary:
+			var bsd: Dictionary = raw_bs as Dictionary
+			if str(bsd.get("template", bsd.get("id", ""))) == herb_slug and int(bsd.get("qty", 1)) > 0:
+				return true
+	for raw_sc in Array(fp.get("seed_catalog", [])):
+		if raw_sc is Dictionary:
+			var scd: Dictionary = raw_sc as Dictionary
+			if str(scd.get("id", "")) == herb_slug and (
+				int(scd.get("owned_qty", scd.get("owned", 0))) > 0 or bool(scd.get("owned_seed", false))
+			):
+				return true
+	return false
+
+
+## Cancels any active or queued multi-batch alchemy brew cleanly (e.g. when MapScreen preflight is cancelled).
+func cancel_brew_batch() -> void:
+	_clear_brew_batch()
+
+
+## Returns true while a multi-batch alchemy brew still has queued or in-flight steps.
+func is_brew_batch_active() -> bool:
+	return (not _brew_batch_queue.is_empty()) or _brew_batch_remaining > 0
+
+
 func _clear_brew_batch() -> void:
 	_brew_batch_queue.clear()
 	_brew_batch_prev_total = -1
@@ -2260,7 +2578,19 @@ func _emit_next_brew_batch() -> void:
 	var step: Dictionary = Dictionary(_brew_batch_queue.pop_front())
 	_brew_batch_remaining -= 1
 	_brew_batch_attempts += 1
-	action_requested.emit("craft", [str(step.get("rid", "")), str(step.get("extra_arg", ""))])
+	var step_rid: String = str(step.get("rid", ""))
+	var step_extra: String = str(step.get("extra_arg", ""))
+	if _brew_batch_max_attempts > 1:
+		var batch_meta: Dictionary = {
+			"batch_total": _brew_batch_max_attempts,
+			"batch_index": _brew_batch_attempts,
+			"seasons": _brew_batch_max_attempts if _brew_batch_attempts == 1 else 1,
+			"preflight_batch": true,
+			"preflight_bypass": _brew_batch_attempts > 1,
+		}
+		action_requested.emit("craft", [step_rid, step_extra, batch_meta])
+	else:
+		action_requested.emit("craft", [step_rid, step_extra])
 
 
 func _advance_brew_batch_after_view(v: Dictionary) -> void:
@@ -2289,7 +2619,10 @@ func _advance_brew_batch_after_view(v: Dictionary) -> void:
 			extra_rec = rd
 	var still_craftable: bool = bool(target_rec.get("can_craft", false))
 	if still_craftable and extra_arg != "":
-		if not dual_ok or not bool(extra_rec.get("can_craft", false)):
+		var dq_next: Dictionary = _resolve_dual_furnace_quote(alch, target_rid, extra_arg, 1)
+		if not dq_next.is_empty():
+			still_craftable = bool(dq_next.get("ok", false)) and int(dq_next.get("max_joint_batches", 0)) >= 1
+		elif not dual_ok or not bool(extra_rec.get("can_craft", false)):
 			still_craftable = false
 		elif extra_arg == target_rid and target_rec.has("max_craftable") and int(target_rec.get("max_craftable", 0)) < 2:
 			still_craftable = false
@@ -2303,6 +2636,45 @@ func _advance_brew_batch_after_view(v: Dictionary) -> void:
 	if cur_brews >= 0:
 		_brew_batch_prev_total = cur_brews
 	_emit_next_brew_batch.call_deferred()
+
+
+func _resolve_dual_furnace_quote(alch: Dictionary, rid: String, extra_arg: String, batch_count: int) -> Dictionary:
+	if rid == "" or extra_arg == "":
+		return {}
+	var req_n: int = maxi(1, batch_count)
+	if dual_furnace_quote_reader.is_valid():
+		var raw_q: Variant = dual_furnace_quote_reader.call(rid, extra_arg, req_n)
+		if raw_q is Dictionary and not (raw_q as Dictionary).is_empty():
+			return raw_q as Dictionary
+	var qmap_v: Variant = alch.get("dual_furnace_quotes", view.get("dual_furnace_quotes", null))
+	if qmap_v is Dictionary:
+		var qmap: Dictionary = qmap_v as Dictionary
+		var k_batch: String = "%s|%s|%d" % [rid, extra_arg, req_n]
+		if qmap.get(k_batch, null) is Dictionary:
+			return qmap[k_batch] as Dictionary
+		var k_pair: String = "%s|%s" % [rid, extra_arg]
+		if qmap.get(k_pair, null) is Dictionary:
+			return qmap[k_pair] as Dictionary
+	for raw_single in [alch.get("dual_furnace_quote", null), view.get("dual_furnace_quote", null)]:
+		if raw_single is Dictionary and not (raw_single as Dictionary).is_empty():
+			var qd: Dictionary = raw_single as Dictionary
+			var f1_id: String = str(Dictionary(qd.get("furnace_1", {})).get("id", ""))
+			var f2_id: String = str(Dictionary(qd.get("furnace_2", {})).get("id", ""))
+			if (f1_id == "" or f1_id == rid) and (f2_id == "" or f2_id == extra_arg):
+				return qd
+	return {}
+
+
+func _dual_quote_error_text(reason_code: String) -> String:
+	match reason_code:
+		"ingredient_competition":
+			return _tf("ui.abode.dual_quote.err_competition", "Not enough shared herbs to brew both furnaces together.")
+		"insufficient_stones":
+			return _tf("ui.abode.dual_quote.err_stones", "Not enough spirit stones for combined fuel and kiln fees.")
+		"dual_furnace_locked":
+			return _tf("ui.abode.dual_quote.err_locked", "Dual-Furnace Alchemy is not unlocked.")
+		_:
+			return _t("ui.abode.cannot_brew_now")
 
 
 ## Renders the Alchemy Cauldron (Luyện Đan) recipe browser & dual-furnace controls (MP-02, ADR-0006).
@@ -2467,19 +2839,107 @@ func _build_alchemy_cauldron(_v: Dictionary, alch: Dictionary) -> void:
 		elif not can_c:
 			why = str(r.get("reason", _t("ui.abode.cannot_brew_now")))
 		var brew_key: String = "craft:" + rid
+		var extra_arg: String = _alchemy_second_recipe if (dual_ok and _alchemy_second_recipe != "") else ""
+		var dual_quote_1: Dictionary = _resolve_dual_furnace_quote(alch, rid, extra_arg, 1) if extra_arg != "" else {}
+		var max_brews: int = clampi(int(r.get("max_craftable", r.get("max_brews", 1 if can_c else 0))), 1, 20)
+		if not dual_quote_1.is_empty():
+			var mj: int = int(dual_quote_1.get("max_joint_batches", 0))
+			max_brews = clampi(mj, 0, 20)
+		var sel_qty: int = int(_alchemy_batch_qty.get(rid, 1)) if not is_bt else 1
+		if sel_qty > 1 and sel_qty > maxi(1, max_brews):
+			sel_qty = 0 if max_brews > 1 else 1
+		var eff_count: int = (
+			maxi(1, max_brews)
+			if sel_qty == 0
+			else clampi(sel_qty, 1, maxi(1, max_brews))
+		)
+		var dual_quote: Dictionary = (
+			_resolve_dual_furnace_quote(alch, rid, extra_arg, eff_count)
+			if (extra_arg != "" and (eff_count != 1 or dual_quote_1.is_empty()))
+			else dual_quote_1
+		)
+		if not dual_quote.is_empty():
+			var dq_panel := _UI.panel(
+				cbox,
+				Illustrated.recess(Color("#D6C69F"), Illustrated.BRASS_DIM, 1, 5.0, 2),
+				"DualFurnaceQuote_" + rid
+			)
+			var dq_box := _UI.vbox(dq_panel, 2, "DualFurnaceQuoteBox_" + rid)
+			var f1d: Dictionary = Dictionary(dual_quote.get("furnace_1", {}))
+			var f2d: Dictionary = Dictionary(dual_quote.get("furnace_2", {}))
+			var f1_name: String = str(f1d.get("name", rname))
+			var f2_name: String = str(f2d.get("name", extra_arg))
+			var f1_pct: float = float(f1d.get("chance_pct", succ_pct))
+			var f2_pct: float = float(f2d.get("chance_pct", 0.0))
+			var dq_fuel: int = int(dual_quote.get("total_fuel_lt", fuel_lt))
+			var dq_gp: int = int(dual_quote.get("total_gp_fee_lt", 0))
+			var dq_total: int = int(dual_quote.get("total_lt", dq_fuel + dq_gp))
+			var dq_max_joint: int = int(dual_quote.get("max_joint_batches", max_brews))
+			var dq_use_kiln: bool = bool(dual_quote.get("use_gp_kiln", dq_gp > 0))
+			_UI.wlbl(
+				dq_box,
+				_tf(
+					"ui.abode.dual_quote.header",
+					"Dual-Furnace Quote: {r1} ({p1}%) + {r2} ({p2}%)",
+					{"r1": f1_name, "p1": "%.1f" % f1_pct, "r2": f2_name, "p2": "%.1f" % f2_pct}
+				),
+				12,
+				Illustrated.INK,
+				&"RowLabel",
+				"DualQuoteHeader_" + rid,
+				true
+			)
+			var cost_line: String = (
+				_tf(
+					"ui.abode.dual_quote.cost_line_gp",
+					"Combined Fuel: {fuel} + Master Kiln Fee: {gp} = {total} · Max joint batches: ×{max}",
+					{
+						"fuel": HudReadouts.stones_text(float(dq_fuel)),
+						"gp": HudReadouts.stones_text(float(dq_gp)),
+						"total": HudReadouts.stones_text(float(dq_total)),
+						"max": dq_max_joint,
+					}
+				)
+				if (dq_gp > 0 or dq_use_kiln)
+				else _tf(
+					"ui.abode.dual_quote.cost_line",
+					"Combined Fuel: {fuel} · Total: {total} · Max joint batches: ×{max}",
+					{
+						"fuel": HudReadouts.stones_text(float(dq_fuel)),
+						"total": HudReadouts.stones_text(float(dq_total)),
+						"max": dq_max_joint,
+					}
+				)
+			)
+			_UI.wlbl(dq_box, cost_line, 12, Illustrated.GILT, &"", "DualQuoteCost_" + rid, true)
+			if bool(dual_quote.get("ingredient_competition", false)):
+				_UI.wlbl(
+					dq_box,
+					_tf(
+						"ui.abode.dual_quote.competition",
+						"Shared herb competition: max ×{max} joint (solo ×{s1} / ×{s2})",
+						{
+							"max": dq_max_joint,
+							"s1": int(dual_quote.get("max_solo_1", 0)),
+							"s2": int(dual_quote.get("max_solo_2", 0)),
+						}
+					),
+					12,
+					RosewoodTheme.semantic_bad_paper(colourblind),
+					&"RowLabel",
+					"DualQuoteCompetition_" + rid,
+					true
+				)
+			if why == "" and not bool(dual_quote.get("ok", true)):
+				why = _dual_quote_error_text(str(dual_quote.get("reason", "")))
 		if str(_armed.get("key", "")) == brew_key:
 			_confirm_rows(cbox)
 		else:
 			var act_row := _UI.hflow(cbox, 6, 4)
-			var extra_arg: String = _alchemy_second_recipe if (dual_ok and _alchemy_second_recipe != "") else ""
-			var max_brews: int = clampi(int(r.get("max_craftable", r.get("max_brews", 1 if can_c else 0))), 1, 20)
-			var sel_qty: int = int(_alchemy_batch_qty.get(rid, 1)) if not is_bt else 1
-			if sel_qty > 1 and sel_qty > max_brews:
-				sel_qty = 0 if max_brews > 1 else 1
 			if not is_bt:
 				var qty_row := _UI.hbox(act_row, 4, "BrewQtyRow_" + rid)
 				for q_opt in [1, 3, 5, 0]:
-					var q_dis: bool = q_opt > 1 and max_brews < q_opt
+					var q_dis: bool = (q_opt > 1 and max_brews < q_opt) or (q_opt == 0 and max_brews <= 0)
 					var q_lbl: String = _t("ui.abode.brew_qty_max") if q_opt == 0 else ("×%d" % q_opt)
 					var q_sel: bool = (not q_dis) and sel_qty == q_opt
 					var qb := _UI.btn(
@@ -2500,27 +2960,64 @@ func _build_alchemy_cauldron(_v: Dictionary, alch: Dictionary) -> void:
 						_style_disabled_button(qb)
 					else:
 						_UI.style_active_tab(qb, q_sel, true)
-			var eff_count: int = max_brews if sel_qty == 0 else clampi(sel_qty, 1, max_brews)
 			var is_batch: bool = (not is_bt) and eff_count > 1
 			var btn_lbl: String = (
 				_t("ui.abode.brew_batch_btn", {"p0": eff_count}) if is_batch else _t("ui.abode.brew_btn")
 			)
-			var confirm_txt: String = (
-				_t(
-					"ui.abode.brew_batch_confirm",
+			var confirm_txt: String = ""
+			if not dual_quote.is_empty():
+				var cf1: Dictionary = Dictionary(dual_quote.get("furnace_1", {}))
+				var cf2: Dictionary = Dictionary(dual_quote.get("furnace_2", {}))
+				var cfuel: int = int(dual_quote.get("total_fuel_lt", fuel_lt))
+				var cgp: int = int(dual_quote.get("total_gp_fee_lt", 0))
+				var ctot: int = int(dual_quote.get("total_lt", cfuel + cgp))
+				var gp_part: String = (
+					_tf("ui.abode.dual_quote.gp_part", ", Master Kiln Fee {gp}", {"gp": HudReadouts.stones_text(float(cgp))})
+					if cgp > 0
+					else ""
+				)
+				confirm_txt = _tf(
+					"ui.abode.dual_quote.confirm",
+					"Dual-Furnace ×{n}: {r1} ({p1}%) + {r2} ({p2}%) · Total {total} (Fuel {fuel}{gp_part}) · Max joint ×{max}.",
 					{
-						"p0": rname,
-						"p1": eff_count,
-						"p2": "%.0f" % succ_pct,
-						"p3": HudReadouts.stones_text(float(fuel_lt))
+						"n": eff_count,
+						"r1": str(cf1.get("name", rname)),
+						"p1": "%.1f" % float(cf1.get("chance_pct", succ_pct)),
+						"r2": str(cf2.get("name", extra_arg)),
+						"p2": "%.1f" % float(cf2.get("chance_pct", 0.0)),
+						"total": HudReadouts.stones_text(float(ctot)),
+						"fuel": HudReadouts.stones_text(float(cfuel)),
+						"gp_part": gp_part,
+						"max": int(dual_quote.get("max_joint_batches", max_brews)),
 					}
 				)
-				if is_batch
-				else _t(
-					"ui.abode.brew_confirm_text",
-					{"p0": rname, "p1": "%.0f" % succ_pct, "p2": HudReadouts.stones_text(float(fuel_lt))}
+				if bool(dual_quote.get("ingredient_competition", false)):
+					confirm_txt += " " + _tf(
+						"ui.abode.dual_quote.competition",
+						"Shared herb competition: max ×{max} joint (solo ×{s1} / ×{s2})",
+						{
+							"max": int(dual_quote.get("max_joint_batches", max_brews)),
+							"s1": int(dual_quote.get("max_solo_1", 0)),
+							"s2": int(dual_quote.get("max_solo_2", 0)),
+						}
+					)
+			else:
+				confirm_txt = (
+					_t(
+						"ui.abode.brew_batch_confirm",
+						{
+							"p0": rname,
+							"p1": eff_count,
+							"p2": "%.0f" % succ_pct,
+							"p3": HudReadouts.stones_text(float(fuel_lt))
+						}
+					)
+					if is_batch
+					else _t(
+						"ui.abode.brew_confirm_text",
+						{"p0": rname, "p1": "%.0f" % succ_pct, "p2": HudReadouts.stones_text(float(fuel_lt))}
+					)
 				)
-			)
 			var b_btn: Button = _act(
 				btn_lbl,
 				act_row,

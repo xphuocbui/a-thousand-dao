@@ -11,7 +11,11 @@ extends GameWindow
 
 const SEARCH_PAGE_SIZE: int = 60
 const GAP_PAGE_SIZE: int = 60
+const TAB_SECT_HEGEMONY := "sects"
 const STALE_INK := Color("#5B4B3A")
+const CHAMPION_GOLD_BG := Color("#3B2608")
+const CHAMPION_GOLD_RIM := Color("#E8C166")
+const CHAMPION_GOLD_TEXT := Color("#FFF0B8")
 const SEPARATE_REALM_MIN_TABLE_W: float = 1048.0
 const _TABLE_INNER_CHROME_PX: float = 42.0
 const _HOST_DEFAULT_H_MARGIN_PX: float = 36.0
@@ -20,6 +24,8 @@ const _DESKTOP_FALLBACK_TABLE_W: float = 1110.0
 var cfg: Dictionary = {}
 ## The realm names for the tabs (gd realms, set by the map screen).
 var realm_names: Array = []
+## Optional read-only callback returning [method GameQuery.sect_hegemony_rankings] when not embedded in `view`.
+var sect_hegemony_reader: Callable = Callable()
 
 var _search := LineEdit.new()
 var _count := Label.new()
@@ -34,6 +40,15 @@ var _me_row: Control = null
 var _into: Control = null  # the table inset the rows go into
 var _built_separate_realm: bool = true
 var _unparented_auto_sized: bool = false
+var _active_subtab: String = ""
+
+
+## Enriches a [method GameQuery.rankings] view with [method GameQuery.sect_hegemony_rankings] without mutating source.
+static func enrich_with_sect_hegemony(rankings_view: Dictionary, hegemony: Dictionary) -> Dictionary:
+	var out: Dictionary = rankings_view.duplicate(true)
+	if not hegemony.is_empty():
+		out["sect_hegemony"] = hegemony.duplicate(true)
+	return out
 
 
 func _init() -> void:
@@ -93,6 +108,7 @@ func reset_session() -> void:
 	_search_more_btn = null
 	_rows_by_rank.clear()
 	_me_row = null
+	_active_subtab = ""
 	_detach_keepers()
 	if is_instance_valid(_search):
 		_search.text = ""
@@ -107,9 +123,14 @@ func row_of_rank(r: int) -> Control:
 ## Renders the rankings ladder from [param v], keeping scroll at y = 0 so the podium and top ranks show cleanly.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
-	if str(v.get("which", "")) != str(view.get("which", "-")):
+	var incoming_which: String = str(v.get("which", ""))
+	if incoming_which == TAB_SECT_HEGEMONY or incoming_which == "sect_hegemony":
+		_active_subtab = TAB_SECT_HEGEMONY
+	elif incoming_which != str(view.get("which", "-")):
 		_expanded_gaps.clear()
 		_search_limit = SEARCH_PAGE_SIZE
+		if incoming_which != "":
+			_active_subtab = ""
 	super.show_view(v, section, is_locked)
 
 
@@ -142,6 +163,128 @@ func _t_opt(key: String, fallback: String, params: Dictionary = {}) -> String:
 	if l != null and l.has_key(key):
 		return l.t(key, params)
 	return fallback
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _resolve_sect_hegemony(v: Dictionary) -> Dictionary:
+	var raw_h: Variant = v.get("sect_hegemony", v.get("sect_hegemony_rankings", null))
+	if raw_h is Dictionary and not (raw_h as Dictionary).is_empty():
+		return raw_h as Dictionary
+	var which_s: String = str(v.get("which", ""))
+	if (which_s == TAB_SECT_HEGEMONY or which_s == "sect_hegemony") and v.has("rows"):
+		return v
+	if sect_hegemony_reader.is_valid():
+		var res: Variant = sect_hegemony_reader.call()
+		if res is Dictionary:
+			return res as Dictionary
+	return {}
+
+
+func _is_sect_hegemony_mode(v: Dictionary) -> bool:
+	var which_s: String = str(v.get("which", ""))
+	return _active_subtab == TAB_SECT_HEGEMONY or which_s == TAB_SECT_HEGEMONY or which_s == "sect_hegemony"
+
+
+func _select_ranking_tab(tab_key: String) -> void:
+	if tab_key == TAB_SECT_HEGEMONY:
+		var heg: Dictionary = _resolve_sect_hegemony(view)
+		if not heg.is_empty():
+			_active_subtab = TAB_SECT_HEGEMONY
+			_rebuild(false)
+			return
+		open_requested.emit("rankings", TAB_SECT_HEGEMONY, "")
+		return
+	var was_heg: bool = _active_subtab == TAB_SECT_HEGEMONY
+	_active_subtab = ""
+	if was_heg and str(view.get("which", "")) == tab_key:
+		_rebuild(false)
+		return
+	open_requested.emit("rankings", tab_key, "")
+
+
+static func _hegemony_delta_text(delta_val: int, delta_available: bool = true) -> String:
+	if not delta_available:
+		return "—"
+	if delta_val > 0:
+		return "▲%d" % delta_val
+	if delta_val < 0:
+		return "▼%d" % absi(delta_val)
+	return "="
+
+
+func _sect_tier_label(kind_s: String, tier_rank: int) -> String:
+	if kind_s == "great" or tier_rank >= 2:
+		return _t_or("ui.rank.sect_tier_great", "Great", "Đại Tông")
+	if kind_s == "minor" or tier_rank == 1:
+		return _t_or("ui.rank.sect_tier_minor", "Minor", "Tiểu Tông")
+	return _t_or("ui.rank.sect_tier_clan", "Clan", "Gia Tộc")
+
+
+func _make_tournament_champion_badge(champ: Dictionary) -> PanelContainer:
+	var wins: int = maxi(1, int(champ.get("wins", 1)))
+	var renown: int = int(champ.get("renown", 0))
+	var ctitle: String = str(champ.get("title", "")).strip_edges()
+	var last_yr: int = int(champ.get("last_year", 0))
+	var badge_txt: String = (
+		_t_or("ui.rank.champion_badge_multi", "Champion ×{p0}", "Quán Quân ×{p0}", {"p0": wins})
+		if wins > 1
+		else _t_or("ui.rank.champion_badge", "Champion", "Quán Quân")
+	)
+	var badge := _UI.panel(
+		null,
+		_UI.sb(CHAMPION_GOLD_BG, CHAMPION_GOLD_RIM, 1, 3, 5.0, 1.0),
+		"TournamentChampionBadge"
+	)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_STOP
+	var brow := _UI.hbox(badge, 3, "ChampionBadgeRow")
+	brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stex: Texture2D = UiSymbols.tex("badge_star_dao")
+	if stex != null:
+		var sic: TextureRect = _UI.tex_rect(
+			brow, stex, Vector2(12, 12), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ChampionStarIcon"
+		)
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var blbl := _UI.lbl(brow, badge_txt, 11, CHAMPION_GOLD_TEXT, false, &"WoodLabel", "ChampionBadgeLabel")
+	blbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tip_fact_parts: PackedStringArray = PackedStringArray()
+	if ctitle != "":
+		tip_fact_parts.append(ctitle)
+	tip_fact_parts.append(_t_or("ui.rank.champion_wins_fact", "{p0} title(s)", "{p0} lần đoạt giải", {"p0": wins}))
+	if renown > 0:
+		tip_fact_parts.append(_t_or("ui.rank.champion_renown_fact", "Renown +{p0}", "Danh vọng +{p0}", {"p0": renown}))
+	if last_yr > 0:
+		tip_fact_parts.append(_t_or("ui.rank.champion_year_fact", "Year {p0}", "Năm {p0}", {"p0": last_yr}))
+	TooltipLayer.set_tip(
+		badge,
+		{
+			"title": _t_or("ui.rank.champion_badge_title", "Tournament Champion", "Quán Quân Đại Hội"),
+			"fact": " · ".join(tip_fact_parts),
+			"summary": _t_or(
+				"ui.rank.champion_badge_tip",
+				"Winner of a Continental Grand Tournament, honored across the realm.",
+				"Nhà vô địch Đại Hội Thiên Kiêu, danh chấn thiên hạ."
+			),
+		}
+	)
+	return badge
 
 
 static func _compact_power_text(power: float) -> String:
@@ -197,7 +340,10 @@ static func _draw_btn_underline(b: Button) -> void:
 	if font == null:
 		return
 	var fs: int = b.get_theme_font_size(&"font_size")
-	var tw: float = minf(font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, b.size.x)
+	var sb: StyleBox = b.get_theme_stylebox(&"normal")
+	var right_pad: float = sb.content_margin_right if sb != null else 0.0
+	var max_w: float = maxf(0.0, b.size.x - right_pad)
+	var tw: float = minf(font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, max_w)
 	var h: float = font.get_height(fs)
 	var top: float = (b.size.y - h) * 0.5
 	var y: float = minf(top + font.get_ascent(fs) + maxf(2.0, float(fs) * 0.12), maxf(1.0, b.size.y - 1.0))
@@ -218,7 +364,9 @@ func _build() -> void:
 	if bool(v.get("gone", false)):
 		line(_t("ui.char.this_window_s_subject_is_gone"))
 		return
-	if not bool(v.get("on", false)):
+	var heg_mode: bool = _is_sect_hegemony_mode(v)
+	var heg_data: Dictionary = _resolve_sect_hegemony(v)
+	if not bool(v.get("on", false)) and not (heg_mode and not heg_data.is_empty()):
 		var spacer_top := Control.new()
 		spacer_top.custom_minimum_size = Vector2(0, 12 if compact else 26)
 		body.add_child(spacer_top)
@@ -289,26 +437,49 @@ func _build() -> void:
 	header.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	header.add_theme_constant_override("separation", 2 if compact else 6)
 	var you := Label.new()
-	var rank: int = int(v.get("player_rank", 0))
-	var rows_all: Array = Array(v.get("rows", []))
+	var rank: int = int(heg_data.get("player_sect_rank", 0)) if heg_mode else int(v.get("player_rank", 0))
+	var rows_all: Array = Array(heg_data.get("rows", [])) if heg_mode else Array(v.get("rows", []))
 	var my: Dictionary = {}
 	for raw_r in rows_all:
-		if raw_r is Dictionary and bool((raw_r as Dictionary).get("you", false)):
+		if raw_r is Dictionary and bool((raw_r as Dictionary).get("is_player_sect" if heg_mode else "you", false)):
 			my = raw_r as Dictionary
-	var prov_n: int = (
-		rows_all
-		. filter(func(r): return r is Dictionary and str((r as Dictionary).get("state", "")) == "provisional")
-		. size()
-	)
-	_tint_prov = rows_all.any(
-		func(r):
-			return (
-				r is Dictionary
-				and str((r as Dictionary).get("state", "")) != "provisional"
-				and not bool((r as Dictionary).get("you", false))
+	var prov_n: int = 0
+	_tint_prov = false
+	if not heg_mode:
+		prov_n = (
+			rows_all
+			. filter(func(r): return r is Dictionary and str((r as Dictionary).get("state", "")) == "provisional")
+			. size()
+		)
+		_tint_prov = rows_all.any(
+			func(r):
+				return (
+					r is Dictionary
+					and str((r as Dictionary).get("state", "")) != "provisional"
+					and not bool((r as Dictionary).get("you", false))
+				)
+		)
+	if heg_mode:
+		if rank > 0:
+			you.text = _t_or(
+				"ui.rank.hegemony_your_sect_standing",
+				"Your sect ({p0}) ranks {p1} of {p2} active sects · Power {p3}",
+				"Tông môn của bạn ({p0}) xếp hạng {p1}/{p2} tông môn · Thực lực {p3}",
+				{
+					"p0": str(my.get("name", "")),
+					"p1": _ordinal(rank),
+					"p2": rows_all.size(),
+					"p3": HudReadouts.stones_text(float(my.get("power", 0.0))),
+				}
 			)
-	)
-	if rank > 0:
+		else:
+			you.text = _t_or(
+				"ui.rank.hegemony_no_sect_standing",
+				"Continental Sect Hegemony — {p0} active sects ranked by power, provinces, and treasury",
+				"Bảng Thế Lực Tông Môn — {p0} tông môn xếp theo thực lực, lãnh thổ và ngân khố",
+				{"p0": rows_all.size()}
+			)
+	elif rank > 0:
 		# rule 9 (user decision 2026-11-24): one order by rating, provisional people mixed in by their estimate (marked ~)
 		var my_state: String = str(my.get("state", ""))
 		var mine_prov: bool = my_state == "provisional"
@@ -354,11 +525,11 @@ func _build() -> void:
 	var you_row: HBoxContainer = _UI.header_meta_bar(header, &"paper")
 	you_row.name = "HeaderStandingRow"
 	you_row.add_theme_constant_override(&"separation", 6)
-	var which_s: String = str(v.get("which", ""))
+	var which_s: String = TAB_SECT_HEGEMONY if heg_mode else str(v.get("which", ""))
 	var hdr_tex: Texture2D = (
-		UiSymbols.realm_tex(int(which_s))
-		if which_s.is_valid_int()
-		else UiSymbols.tex("win_rankings")
+		UiSymbols.tex("win_sect")
+		if heg_mode
+		else (UiSymbols.realm_tex(int(which_s)) if which_s.is_valid_int() else UiSymbols.tex("win_rankings"))
 	)
 	if hdr_tex != null:
 		var hic: TextureRect = _UI.tex_rect(
@@ -427,8 +598,18 @@ func _build() -> void:
 					"a11y": t_lbl + (", " + _t("ui.dao_do.selected") if is_sel else ""),
 				}
 			)
+		var heg_lbl: String = _t_or("ui.rank.sect_hegemony_tab", "Sect Hegemony", "Thế Lực Tông Môn")
+		tab_specs.append(
+			{
+				"id": TAB_SECT_HEGEMONY,
+				"name": "Tab_" + TAB_SECT_HEGEMONY,
+				"label": heg_lbl,
+				"icon": UiSymbols.tex("win_sect"),
+				"a11y": heg_lbl + (", " + _t("ui.dao_do.selected") if which_s == TAB_SECT_HEGEMONY else ""),
+			}
+		)
 		var tabs: Control = _UI.tab_strip(
-			header, tab_specs, which_s, func(k: String): open_requested.emit("rankings", k, ""), false
+			header, tab_specs, which_s, _select_ranking_tab, false
 		)
 		tabs.name = "Tabs"
 		var btn_map: Dictionary = Dictionary(tabs.get_meta(&"tab_buttons", {}))
@@ -465,7 +646,16 @@ func _build() -> void:
 			pick.set_item_metadata(i, key0)
 			if which_s == key0:
 				pick.select(i)
-		pick.item_selected.connect(func(i: int): open_requested.emit("rankings", str(pick.get_item_metadata(i)), ""))
+		var heg_idx: int = realm_names.size() + 1
+		pick.add_item(_t_or("ui.rank.sect_hegemony_tab", "Sect Hegemony", "Thế Lực Tông Môn"), heg_idx)
+		var htex: Texture2D = UiSymbols.tex("win_sect")
+		if htex != null:
+			pick.set_item_icon(heg_idx, htex)
+			pick.get_popup().set_item_icon_max_width(heg_idx, 18)
+		pick.set_item_metadata(heg_idx, TAB_SECT_HEGEMONY)
+		if which_s == TAB_SECT_HEGEMONY:
+			pick.select(heg_idx)
+		pick.item_selected.connect(func(i: int): _select_ranking_tab(str(pick.get_item_metadata(i))))
 		tools.add_child(pick)
 	_search.placeholder_text = _t("ui.rank.search_names_ctrl_f")
 	_UI.ctl(
@@ -490,9 +680,13 @@ func _build() -> void:
 	_count.clip_text = true
 	_count.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.add_child(_count)
-	var rows: Array = Array(v.get("rows", []))
 	var q: String = TextNorm.fold(_search.text.strip_edges())
 	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
+	if heg_mode:
+		_build_sect_hegemony_board(g, heg_data, q)
+		_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+		return
+	var rows: Array = Array(v.get("rows", []))
 	if q == "" and rows.size() >= 3:
 		_podium(g, rows.slice(0, 3), compact)
 	_into = Illustrated.inset(g, "")
@@ -1071,6 +1265,22 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 	var name_btn: Button = _make_name_link(name_text, 0, func(): open_requested.emit("person", pid, ""), name_text)
 	name_btn.name = "NameLink"
 	name_btn.focus_mode = Control.FOCUS_NONE
+	var champ_d: Dictionary = Dictionary(r.get("tournament_champion", {}))
+	var is_champ: bool = bool(champ_d.get("is_champion", false))
+	if is_champ:
+		var cbadge: PanelContainer = _make_tournament_champion_badge(champ_d)
+		cbadge.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+		cbadge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		cbadge.grow_vertical = Control.GROW_DIRECTION_BOTH
+		name_btn.add_child(cbadge)
+		var reserve_w: float = maxf(86.0, cbadge.get_combined_minimum_size().x + 6.0)
+		var pad_sb := StyleBoxEmpty.new()
+		pad_sb.content_margin_right = reserve_w
+		name_btn.add_theme_stylebox_override(&"normal", pad_sb)
+		name_btn.add_theme_stylebox_override(&"hover", pad_sb)
+		name_btn.add_theme_stylebox_override(&"pressed", pad_sb)
+		name_btn.add_theme_stylebox_override(&"hover_pressed", pad_sb)
+		name_btn.add_theme_stylebox_override(&"disabled", pad_sb)
 	h.add_child(name_btn)
 	var prov: bool = rstate == "provisional"
 	var mv_key: String = move_text(r)
@@ -1213,6 +1423,19 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 		tip_stage = "%s · %s" % [tip_realm, tip_stage]
 	elif tip_stage == "":
 		tip_stage = tip_realm
+	var tip_summary: String = (
+		_t("ui.rank.provisional_from_realm_and_stage_until_a_pan")
+		if prov
+		else (_t("ui.rank.stale_the_build_changed_since_the_last_panel") if rstate == "stale" else "")
+	)
+	if is_champ:
+		var champ_note: String = _t_or(
+			"ui.rank.champion_row_tip_note",
+			"Tournament Champion ({p0} win(s), Renown +{p1})",
+			"Quán Quân Đại Hội ({p0} lần thắng, Danh vọng +{p1})",
+			{"p0": maxi(1, int(champ_d.get("wins", 1))), "p1": int(champ_d.get("renown", 0))}
+		)
+		tip_summary = champ_note if tip_summary == "" else (champ_note + " · " + tip_summary)
 	TooltipLayer.set_tip(
 		h,
 		{
@@ -1235,12 +1458,7 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 					)
 				]
 			),
-			"summary":
-			(
-				_t("ui.rank.provisional_from_realm_and_stage_until_a_pan")
-				if prov
-				else (_t("ui.rank.stale_the_build_changed_since_the_last_panel") if rstate == "stale" else "")
-			)
+			"summary": tip_summary
 		}
 	)
 	var added_node: Control = h
@@ -1262,6 +1480,226 @@ func _row(r: Dictionary, insert_idx: int = -1) -> Control:
 		_into.add_child(h)
 	if insert_idx >= 0 and insert_idx < _into.get_child_count() - 1:
 		_into.move_child(added_node, insert_idx)
+	_rows_by_rank[rk_val] = h
+	return h
+
+
+func _build_sect_hegemony_board(g: VBoxContainer, heg: Dictionary, q: String) -> void:
+	_into = Illustrated.inset(g, "")
+	_into.add_theme_constant_override("separation", 3 if compact else 5)
+	var rows: Array = Array(heg.get("rows", []))
+	var head := _UI.hbox(_into, 6 if compact else 8, "SectHegemonyColumnHead", true)
+	var cols: Array = [
+		["#", 44 if compact else 50, false],
+		["Δ", 42 if compact else 48, true],
+		[_t("ui.map.sect"), 0, false],
+		[_t_or("ui.rank.hegemony_col_tier", "Tier", "Cấp"), 64 if compact else 76, false],
+		[_t_or("ui.rank.hegemony_col_provinces", "Prov.", "Châu"), 46 if compact else 54, true],
+		[_t("ui.fight_card.power"), 76 if compact else 92, true],
+		[_t_or("ui.rank.hegemony_col_treasury", "Treasury", "Ngân khố"), 76 if compact else 92, true],
+		[_t_or("ui.rank.hegemony_col_champions", "Champs", "Quán Quân"), 56 if compact else 68, true],
+	]
+	if compact:
+		cols.remove_at(6)  # keep Treasury in tooltip on compact widths
+	for spec in cols:
+		var cl := _UI.lbl(null, str(spec[0]), 12 if compact else 0, null, false, &"RowLabel")
+		cl.clip_text = true
+		cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if bool(spec[2]):
+			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if int(spec[1]) > 0:
+			cl.custom_minimum_size = Vector2(int(spec[1]), 0)
+		else:
+			cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(cl)
+	_UI.rule(_into, Color(Illustrated.BRASS_DIM, 0.65), 1.0, "SectHegemonyColumnRule")
+
+	var filtered: Array = rows
+	if q != "":
+		filtered = rows.filter(
+			func(raw_s):
+				if not (raw_s is Dictionary):
+					return false
+				var sd: Dictionary = raw_s as Dictionary
+				var hay: String = TextNorm.fold(
+					"%s %s %s" % [str(sd.get("name", "")), str(sd.get("leader_name", "")), str(sd.get("doctrine", ""))]
+				)
+				return hay.contains(q)
+		)
+		_count.text = _t("ui.codex.matches", {"p0": filtered.size()})
+	else:
+		_count.text = ""
+	_count.visible = _count.text != ""
+	if filtered.is_empty():
+		line(_t_or("ui.rank.hegemony_empty", "No active sects ranked.", "Chưa có tông môn nào trên bảng."), _into)
+		return
+	for raw_s in filtered:
+		if raw_s is Dictionary:
+			_sect_hegemony_row(raw_s as Dictionary)
+
+
+func _sect_hegemony_row(srow: Dictionary) -> Control:
+	var sid: String = str(srow.get("id", ""))
+	var sname: String = str(srow.get("name", sid))
+	var rk_val: int = int(srow.get("rank", 0))
+	var delta_val: int = int(srow.get("rank_delta", 0))
+	var tier_lbl: String = _sect_tier_label(str(srow.get("kind", "minor")), int(srow.get("tier", 1)))
+	var prov_n: int = int(srow.get("provinces", 0))
+	var power_v: float = float(srow.get("power", 0.0))
+	var treas_v: float = float(srow.get("treasury", 0.0))
+	var at_war: bool = bool(srow.get("at_war", false))
+	var war_cnt: int = int(srow.get("war_count", Array(srow.get("active_wars", [])).size()))
+	var champ_cnt: int = int(srow.get("champion_count", 0))
+	var is_mine: bool = bool(srow.get("is_player_sect", false))
+
+	var h := HBoxContainer.new()
+	h.name = "SectHegemonyRow_" + (sid if sid != "" else str(rk_val))
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 6 if compact else 8)
+
+	if rk_val >= 1 and rk_val <= 3:
+		h.add_child(_make_rank_seal(rk_val, "#%d" % rk_val, 44 if compact else 50, 14 if compact else 16, 12 if compact else 13))
+	else:
+		_UI.ctl(
+			_UI.lbl(h, "%d" % rk_val),
+			{"min": Vector2(44 if compact else 50, 0), "sfv": Control.SIZE_SHRINK_CENTER}
+		)
+
+	var delta_avail: bool = bool(
+		srow.get("rank_delta_available", int(srow.get("prev_rank", 0)) > 0 or delta_val != 0)
+	)
+	var dtxt: String = _hegemony_delta_text(delta_val, delta_avail)
+	var dlbl := _UI.lbl(h, dtxt, 12 if compact else 0, null, false, &"RowLabel", "RankDeltaLabel")
+	dlbl.custom_minimum_size = Vector2(42 if compact else 48, 0)
+	dlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if delta_avail and delta_val > 0:
+		dlbl.add_theme_color_override(&"font_color", RosewoodTheme.SEMANTIC_GOOD_PAPER)
+	elif delta_avail and delta_val < 0:
+		dlbl.add_theme_color_override(&"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER)
+
+	var name_box := _UI.hbox(h, 5, "SectNameCell", true)
+	name_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sbtn: Button = _make_name_link(
+		sname + (" (" + _t("ui.rank.you") + ")" if is_mine else ""),
+		0,
+		func(): open_requested.emit("sect", sid, ""),
+		sname
+	)
+	sbtn.name = "SectNameLink"
+	sbtn.focus_mode = Control.FOCUS_NONE
+	name_box.add_child(sbtn)
+	if at_war:
+		var war_pill := _UI.panel(
+			name_box,
+			_UI.sb(Color("#6E1E16"), Color("#E07C5A"), 1, 3, 5.0, 1.0),
+			"SectWarBadge_" + sid
+		)
+		war_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		war_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var war_txt: String = (
+			_t_or("ui.rank.hegemony_war_badge_n", "War ×{p0}", "Chiến ×{p0}", {"p0": war_cnt})
+			if war_cnt > 1
+			else _t_or("ui.rank.hegemony_war_badge", "At War", "Đang Chiến")
+		)
+		var wlbl := _UI.lbl(war_pill, war_txt, 11, Illustrated.BONE, false, &"WoodLabel")
+		wlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var tier_l := _UI.lbl(h, tier_lbl, 12 if compact else 0)
+	tier_l.custom_minimum_size = Vector2(64 if compact else 76, 0)
+	tier_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tier_l.clip_text = true
+	tier_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+	var prov_l := _UI.lbl(h, str(prov_n), 12 if compact else 0)
+	prov_l.custom_minimum_size = Vector2(46 if compact else 54, 0)
+	prov_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	prov_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var pwr_l := _UI.lbl(h, _compact_power_text(power_v) if compact else HudReadouts.stones_text(power_v), 12 if compact else 0)
+	pwr_l.custom_minimum_size = Vector2(76 if compact else 92, 0)
+	pwr_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pwr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	if not compact:
+		var tr_l := _UI.lbl(h, HudReadouts.stones_text(treas_v), 0)
+		tr_l.custom_minimum_size = Vector2(92, 0)
+		tr_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		tr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var ch_box := _UI.hbox(h, 3, "SectChampionsCell")
+	ch_box.custom_minimum_size = Vector2(56 if compact else 68, 0)
+	ch_box.alignment = BoxContainer.ALIGNMENT_END
+	ch_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if champ_cnt > 0:
+		var cpill := _UI.panel(
+			ch_box,
+			_UI.sb(CHAMPION_GOLD_BG, CHAMPION_GOLD_RIM, 1, 3, 5.0, 1.0),
+			"SectChampionCountBadge_" + sid
+		)
+		cpill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var cprow := _UI.hbox(cpill, 2)
+		var ct: Texture2D = UiSymbols.tex("badge_star_dao")
+		if ct != null:
+			var cic := _UI.tex_rect(cprow, ct, Vector2(11, 11))
+			cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.lbl(cprow, str(champ_cnt), 11, CHAMPION_GOLD_TEXT, false, &"WoodLabel")
+	else:
+		_UI.lbl(ch_box, "0", 12 if compact else 0, Color(Illustrated.INK, 0.55))
+
+	var war_opps: PackedStringArray = PackedStringArray()
+	for raw_w in Array(srow.get("active_wars", [])):
+		if raw_w is Dictionary:
+			war_opps.append(str((raw_w as Dictionary).get("opponent_name", "")))
+	var champ_names: PackedStringArray = PackedStringArray()
+	for raw_ch in Array(srow.get("champions", [])):
+		if raw_ch is Dictionary:
+			champ_names.append(str((raw_ch as Dictionary).get("name", "")))
+	var sum_bits: PackedStringArray = PackedStringArray()
+	if str(srow.get("leader_name", "")) != "":
+		sum_bits.append("%s: %s" % [_t_or("ui.rank.hegemony_leader", "Head", "Tông Chủ"), str(srow.get("leader_name", ""))])
+	sum_bits.append("%s: %s" % [_t_or("ui.rank.hegemony_col_treasury", "Treasury", "Ngân khố"), HudReadouts.stones_text(treas_v)])
+	if not war_opps.is_empty():
+		sum_bits.append("%s: %s" % [_t_or("ui.rank.hegemony_at_war_with", "Wars", "Đang giao chiến"), ", ".join(war_opps)])
+	if not champ_names.is_empty():
+		sum_bits.append("%s: %s" % [_t_or("ui.rank.hegemony_champions_list", "Champions", "Quán Quân"), ", ".join(champ_names)])
+	TooltipLayer.set_tip(
+		h,
+		{
+			"id": "hegemony_" + sid,
+			"title": "#%d %s (%s)" % [rk_val, sname, tier_lbl],
+			"fact": "%s %s · %d %s · %s" % [
+				_t("ui.fight_card.power"),
+				HudReadouts.stones_text(power_v),
+				prov_n,
+				_t_or("ui.rank.hegemony_col_provinces", "Prov.", "Châu"),
+				dtxt,
+			],
+			"summary": " · ".join(sum_bits),
+		}
+	)
+
+	h.focus_mode = Control.FOCUS_ALL
+	h.gui_input.connect(
+		func(ev: InputEvent):
+			if ev.is_action_pressed(&"ui_accept") and h.has_focus():
+				open_requested.emit("sect", sid, "")
+				h.accept_event()
+	)
+	if is_mine:
+		var frame := PanelContainer.new()
+		var fsb := Illustrated.box(Color("#EFE2BE"), Illustrated.BRASS, 2, 0.0, 3)
+		fsb.content_margin_top = 3.0
+		fsb.content_margin_bottom = 3.0
+		frame.add_theme_stylebox_override("panel", fsb)
+		frame.name = h.name
+		h.name = "SectHegemonyYou"
+		frame.add_child(h)
+		_into.add_child(frame)
+		_me_row = h
+	else:
+		_into.add_child(h)
 	_rows_by_rank[rk_val] = h
 	return h
 

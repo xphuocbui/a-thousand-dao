@@ -755,7 +755,8 @@ func test_fight_support_showcase_and_autocomplete() -> void:
 		assert_false(matched_heal.is_empty(), "Heal popup at t=%.0f ms includes '%s'" % [float(hcheck[0]), str(hcheck[1])])
 		assert_eq((matched_heal.color as Color).to_html(false), Color("#5EE37B").to_html(false), "Heal popup uses #5EE37B jade-green")
 
-	# Forward playback steps through heals and stances cleanly
+	# Forward playback steps through heals and stances cleanly at 1.0x (disable default Auto-Pace)
+	fs.set_auto_pace(false)
 	fs._seek(0.0)
 	fs._toggle()
 	fs._process(1.2)  # crosses 900 ms apricot-second-spring (4x4 heal flipbook, 0 offensive projectiles!)

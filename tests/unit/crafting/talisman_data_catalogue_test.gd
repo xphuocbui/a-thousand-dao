@@ -151,7 +151,7 @@ func test_ac1_schema_12_templates_and_freeze_integrity() -> void:
 	assert_true(float(ct.min_success) > 0.0 and float(ct.min_success) < float(ct.max_success) and float(ct.max_success) < 1.0, "0 < min_success < max_success < 1")
 
 	# F2 keys
-	assert_near(float(ct.ink_frac), 0.625, 1e-9, "ink_frac")
+	assert_near(float(ct.ink_frac), 0.44, 1e-9, "ink_frac")
 	assert_near(float(ct.phu_bao_ink_frac), 1.25, 1e-9, "phu_bao_ink_frac")
 	assert_near(float(ct.max_ink_cut), 0.50, 1e-9, "max_ink_cut")
 	assert_near(float(ct.min_ink_mult), 0.50, 1e-9, "min_ink_mult")
@@ -319,11 +319,11 @@ func test_ac1_formula_j_bounds_quantized_buy_vs_draw_and_art_ward_lint() -> void
 			var m_asym792: float = (sr_city * uv * y_asym) / (bm_raw * vm + ink_asym)
 			assert_true(m_base < 1.0, "%s T%d baseline Formula J %.5f < 1.0" % [tid, tier, m_base])
 			if tid == "pha_canh":
-				assert_true(m_asym60 <= 0.425, "pha_canh asymptote@0.60 %.5f <= 0.425" % m_asym60)
-				assert_true(m_asym792 <= 0.561, "pha_canh asymptote@0.792 %.5f <= 0.561" % m_asym792)
+				assert_true(m_asym60 <= 0.46, "pha_canh asymptote@0.60 %.5f <= 0.46" % m_asym60)
+				assert_true(m_asym792 <= 0.601, "pha_canh asymptote@0.792 %.5f <= 0.601" % m_asym792)
 			else:
 				assert_true(m_asym60 < 2.0, "%s T%d asymptote@0.60 %.5f < 2.0" % [tid, tier, m_asym60])
-				assert_true(m_asym792 < 2.5, "%s T%d asymptote@0.792 %.5f < 2.5" % [tid, tier, m_asym792])
+				assert_true(m_asym792 < 2.65, "%s T%d asymptote@0.792 %.5f < 2.65" % [tid, tier, m_asym792])
 
 	# Formula J for Phu Bao T2..T4 (ink_cut-exempt, no bonus yields)
 	var pb: Dictionary = ct.phu_bao
@@ -344,9 +344,9 @@ func test_ac1_formula_j_bounds_quantized_buy_vs_draw_and_art_ward_lint() -> void
 	var han_ngoc_v: float = float(gd.material("han_ngoc").base_value)
 	var huyen_hoang_v: float = float(gd.material("huyen_hoang_thach").base_value)
 	var util_checks := [
-		{"id": "than_hanh", "q_mat": 2.0 * xich_dong_v, "exp_q": 58.75, "buy": 60.0},
-		{"id": "an_than", "q_mat": han_ngoc_v + xich_dong_v, "exp_q": 62.708333, "buy": 63.0},
-		{"id": "suc_dia", "q_mat": 5.0 * huyen_hoang_v, "exp_q": 305.833333, "buy": 322.5},
+		{"id": "than_hanh", "q_mat": 2.0 * xich_dong_v, "exp_q": 49.583333, "buy": 60.0},
+		{"id": "an_than", "q_mat": han_ngoc_v + xich_dong_v, "exp_q": 53.125, "buy": 63.0},
+		{"id": "suc_dia", "q_mat": 5.0 * huyen_hoang_v, "exp_q": 255.833333, "buy": 322.5},
 	]
 	for u in util_checks:
 		var t: Dictionary = by_id[str(u.id)]

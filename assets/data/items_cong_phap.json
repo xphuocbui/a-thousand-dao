@@ -16077,6 +16077,235 @@
       "seal_clusters": [],
       "origin": "authored",
       "source": "design"
+    },
+    {
+      "id": "thien_the_bat_diet",
+      "name": "Immortal Vajra Body Canon (Bất Diệt Kim Cương Kinh)",
+      "tier": 3,
+      "tech_kind": "body",
+      "names": [],
+      "layers": 15,
+      "bonuses": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 18
+        },
+        {
+          "stat": "defense_pct",
+          "value": 15
+        },
+        {
+          "stat": "lifespan_years",
+          "value": 15
+        }
+      ],
+      "passives": [
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 60,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "mountain-root-stance",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "bulwark-knuckle",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "body-flesh-seal-slam",
+          "unlock_layer": 8
+        },
+        {
+          "ability_id": "body-pledge-drop",
+          "unlock_layer": 12
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design",
+      "lore": "A heaven-tier body-tempering canon etched onto nine adamantine steles before the founding of the Seven Great Sects. It refines bone marrow, sinew, and blood-qi until the mortal shell endures blade, tribulation lightning, and centuries of decay alike."
+    },
+    {
+      "id": "thien_the_pha_thien",
+      "name": "Sky-Shattering Marrow Scripture (Phá Thiên Tủy Kinh)",
+      "tier": 3,
+      "tech_kind": "body",
+      "names": [],
+      "layers": 15,
+      "bonuses": [
+        {
+          "stat": "attack_pct",
+          "value": 18
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 15
+        },
+        {
+          "stat": "defense_pct",
+          "value": 10
+        }
+      ],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 30,
+          "scope": [
+            "body"
+          ]
+        },
+        {
+          "key": "resist_pen_pct",
+          "value": 60,
+          "scope": [
+            "physical"
+          ]
+        },
+        {
+          "key": "leech_health_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "iron-fist",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "body-bone-splitting-chop",
+          "unlock_layer": 5
+        },
+        {
+          "ability_id": "hollowing-strike",
+          "unlock_layer": 9
+        },
+        {
+          "ability_id": "body-splitting-the-mountain",
+          "unlock_layer": 13
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design",
+      "lore": "A ferocious heaven-tier physique scripture passed down by mountain-cleaving body sovereigns who disdained elemental talismans. Every pulse drives compressed marrow-force through fist and heavy edge, cracking spirit wards and drinking vitality from the clash."
+    },
+    {
+      "id": "thien_the_vo_cuc",
+      "name": "Limitless Palm-Pulse Canon (Vô Cực Chưởng Mạch Kinh)",
+      "tier": 3,
+      "tech_kind": "body",
+      "names": [],
+      "layers": 15,
+      "bonuses": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 15
+        },
+        {
+          "stat": "attack_pct",
+          "value": 15
+        },
+        {
+          "stat": "tam_ma_resist_pct",
+          "value": 15
+        }
+      ],
+      "passives": [
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": [
+            "palm"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": [
+            "palm"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "force"
+          ]
+        },
+        {
+          "key": "convert_pct",
+          "value": 20,
+          "scope": [
+            "physical>force"
+          ]
+        },
+        {
+          "key": "health_regen_pct",
+          "value": 2,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "answering-palm",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "hollow-palm-feint",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "bone-turning-palm",
+          "unlock_layer": 8
+        },
+        {
+          "ability_id": "last-breath-fist",
+          "unlock_layer": 12
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design",
+      "lore": "A sublime heaven-tier martial scripture that turns the entire body into an echoing drum of kinetic force. Pure physical impact shifts seamlessly into shockwave palm-force, chaining rapid counters without a trace of elemental dependence."
     }
   ]
 }

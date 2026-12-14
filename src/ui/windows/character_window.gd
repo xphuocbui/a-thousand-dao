@@ -177,6 +177,8 @@ var os_reduce_animation_probe: Callable = Callable()
 var sustain_reader: Callable = Callable()
 ## Optional read-only on-demand 24-fight benchmark reader: func(samples: int) -> Dictionary (GameQuery.benchmark_vs_reference).
 var benchmark_reader: Callable = Callable()
+## Optional read-only breakthrough attempt quote reader: func(opts: Dictionary) -> Dictionary (GameQuery.breakthrough_attempt_quote).
+var breakthrough_quote_reader: Callable = Callable()
 
 const BLIND_AUTO_ARM_HELPER := "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation."
 const GUARD_PRESETS := [
@@ -223,6 +225,7 @@ var _chooser_slot: Dictionary = {}  # the slot whose chooser is open ({slot, ind
 var _armed: bool = false  # the breakthrough confirm is armed
 var _bt_use_talisman: bool = true  # Breakthrough Preview pha_canh toggle (defaults ON on first pill attempt)
 var _bt_talisman_synced: bool = false
+var _bt_burn_life: bool = false  # Cap #23 (Thiêu Thọ Phá Cảnh) retry toggle — always defaults OFF
 var _tk_pool_open: bool = false  # the tribulation boss pool preview is expanded inside Bottleneck
 var _tab: String = "overview"  # the open tab (TABS)
 var _trigger_held: bool = false  # a trigger already stepped a tab and has not been released
@@ -239,6 +242,8 @@ var _art_guard_presets: Dictionary = {}  # regular art_id -> curated guard prese
 var _plain_row_order: Array[String] = []  # ordered regular art IDs for Plain-Row priority
 var _benchmark_result: Dictionary = {}
 var _benchmark_busy: bool = false
+var _sample_spar_include_consumables: bool = false  # false = Pure-Arena default; true = Zero-Consume Prep Sandbox
+var _focused_art_guard_id: String = ""  # art_id highlighted by focus_art_guard() from FightScreen Autopsy
 var _tracked_player_id: String = ""
 var _tracked_realm_index: int = -1
 var _tracked_stage: int = -1
@@ -871,6 +876,64 @@ func set_guard_inspector_open(open: bool, target_key: String = "") -> void:
 		_rebuild_keep("formation")
 
 
+## Opens the Combat tab, selects/scrolls to [param art_id], highlights its art slot or opens its guard inspector.
+## Wired for FightScreen Autopsy `"Set guard / reorder ▸"` one-click jumps.
+func focus_art_guard(art_id: String) -> void:
+	var target: String = art_id.strip_edges()
+	_focused_art_guard_id = target
+	_tab = "combat"
+	var pouch: Dictionary = view.get("talisman_pouch", {}) if view.get("talisman_pouch") is Dictionary else {}
+	var is_pouch_target: bool = target == "phu_bao"
+	if not is_pouch_target and target != "":
+		for raw_sc in Array(pouch.get("slotted_combat", [])):
+			if raw_sc is Dictionary and str((raw_sc as Dictionary).get("template", "")) == target:
+				is_pouch_target = true
+				break
+	if is_pouch_target:
+		_guard_inspector_open = true
+		_inspected_talisman_key = target
+	if not view.is_empty():
+		super.show_view(view, "", _event_locked)
+		var target_ctl: Control = null
+		if is_pouch_target:
+			target_ctl = find_child("GuardInspectorPanel", true, false) as Control
+		if target_ctl == null and target != "":
+			var slot_box: Control = find_child("ArtSlotBox_" + target, true, false) as Control
+			if slot_box != null:
+				target_ctl = slot_box.find_child("ArtGuardSelect_" + target, true, false) as Control
+				if target_ctl == null:
+					target_ctl = slot_box
+		if target_ctl != null:
+			_scroll_to_control_if_valid.call_deferred(target_ctl)
+			focus_later(target_ctl)
+
+
+func _scroll_to_control_if_valid(target_ctl: Control) -> void:
+	if (
+		target_ctl != null
+		and is_instance_valid(target_ctl)
+		and scroll != null
+		and is_instance_valid(scroll)
+		and scroll.is_ancestor_of(target_ctl)
+	):
+		scroll.ensure_control_visible(target_ctl)
+
+
+## Returns the art ID currently focused by [method focus_art_guard] (`""` when none).
+func focused_art_guard_id() -> String:
+	return _focused_art_guard_id
+
+
+## True when the Watch Sample Spar sandbox toggle includes combat belt & talismans (0 items consumed).
+func sample_spar_include_consumables() -> bool:
+	return _sample_spar_include_consumables
+
+
+## True when Đạo Đồ Capability #23 (*Thiêu Thọ Phá Cảnh*) burn-lifespan retry is currently toggled ON.
+func breakthrough_burn_life_enabled() -> bool:
+	return _bt_burn_life
+
+
 ## Active tab key on the character sheet (e.g. `"overview"`, `"formation"`, `"fate"`, or `"interact"`).
 func tab() -> String:
 	return _tab
@@ -881,9 +944,10 @@ func active_verb() -> String:
 	return _active_verb
 
 
-## Opens tab [param key] (a TABS key).
+## Opens tab [param key] (a TABS key or section/alias resolved via [method tab_of], e.g. `"fight"` -> `"combat"`).
 func open_tab(key: String) -> void:
-	if key == _tab:
+	key = tab_of(key)
+	if key == "" or key == _tab:
 		return
 	_tab = key
 	_chooser_slot = {}
@@ -901,6 +965,8 @@ static func tab_of(section_key: String) -> String:
 	var key: String = section_key.strip_edges().to_lower()
 	if key == "":
 		return ""
+	if key == "fight":
+		return "combat"
 	for t in TABS:
 		if str(t[0]) == key or Array(t[2]).has(key):
 			return str(t[0])
@@ -968,6 +1034,7 @@ func reset_session() -> void:
 	_armed = false
 	_bt_use_talisman = true
 	_bt_talisman_synced = false
+	_bt_burn_life = false
 	_tk_pool_open = false
 	_tab = "overview"
 	_trigger_held = false
@@ -984,6 +1051,8 @@ func reset_session() -> void:
 	_plain_row_order.clear()
 	_benchmark_result.clear()
 	_benchmark_busy = false
+	_sample_spar_include_consumables = false
+	_focused_art_guard_id = ""
 	_sel_node = 0
 	_active_board = null
 	_tracked_player_id = ""
@@ -1005,6 +1074,8 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_verb_params = {}
 		_armed_natal_outbound = {}
 		_bt_talisman_synced = false
+		_bt_burn_life = false
+		_focused_art_guard_id = ""
 		_guard_inspector_open = false
 		_inspected_talisman_key = ""
 		_art_guard_presets.clear()
@@ -2906,6 +2977,8 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 				action_requested.emit(
 					"toggle_utility_talisman", [{"context": "breakthrough", "template_id": "pha_canh", "on": on}]
 				)
+				if breakthrough_quote_reader.is_valid():
+					_rebuild_keep("cultivation")
 		)
 		bt_row.add_child(bt_toggle)
 		if locked:
@@ -2913,13 +2986,42 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			bt_row.add_child(lbadge)
 			bt_toggle.set_meta(&"lock_badge", lbadge)
 		block.add_child(bt_row)
-	var chance: float = float(bn.get("chance", 0.0)) * 100.0
-	var risk: float = float(bn.get("backlash", 0.0))
+	var use_tal_live: bool = has_pill and bt_held and not bt_used and _bt_use_talisman
+	var force_bare_live: bool = has_pill and not bool(bn.get("condition_met", true))
+	var bt_quote: Dictionary = _resolve_breakthrough_quote(bn, use_tal_live, force_bare_live)
+	var has_quote: bool = not bt_quote.is_empty() and bool(bt_quote.get("ok", true))
+	var chance: float = (
+		float(bt_quote.get("chance", bn.get("chance", 0.0))) * 100.0
+		if has_quote
+		else float(bn.get("chance", 0.0)) * 100.0
+	)
+	var burn_avail: bool = has_quote and bool(bt_quote.get("burn_life_available", false))
+	var burn_active: bool = burn_avail and _bt_burn_life
+	var combined_pct: float = (
+		float(bt_quote.get("combined_chance", bt_quote.get("chance", 0.0))) * 100.0 if has_quote else chance
+	)
+	var risk: float = (
+		float(bt_quote.get("backlash_after_fail", bn.get("backlash", 0.0)))
+		if has_quote
+		else float(bn.get("backlash", 0.0))
+	)
+	var attempt_val_txt: String = "%.1f%% " % chance + _t("ui.char.success")
+	if burn_active and combined_pct > chance + 0.05:
+		attempt_val_txt = _tf(
+			"ui.char.bt_attempt_combined",
+			"{base}% (→ {combined}% w/ burn-life retry)",
+			{"base": "%.1f" % chance, "combined": "%.1f" % combined_pct}
+		)
+	var bt_bd_src: Variant = (
+		bt_quote.get("breakdown_dict", bds.get("breakthrough", {}))
+		if (has_quote and bt_quote.get("breakdown_dict", null) is Dictionary and not (bt_quote["breakdown_dict"] as Dictionary).is_empty())
+		else bds.get("breakthrough", {})
+	)
 	var bt_attempt_row: HBoxContainer = _icon_row(
 		_t("ui.char.this_attempt"),
-		"%.1f%% " % chance + _t("ui.char.success"),
+		attempt_val_txt,
 		"sym_breakthrough",
-		breakthrough_breakdown_tip(_t("ui.char.breakthrough_chance"), bds.get("breakthrough", {}), "", _loc()),
+		breakthrough_breakdown_tip(_t("ui.char.breakthrough_chance"), bt_bd_src, "", _loc()),
 		block,
 		RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
 	)
@@ -2927,14 +3029,184 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	var bn_extras_v: Variant = bn.get("extras", null)
 	if bn_extras_v is Dictionary and not (bn_extras_v as Dictionary).is_empty():
 		_Preflight.build_breakthrough_soft_knee_badge(bn_extras_v as Dictionary, block, _loc(), compact)
-	_icon_row(
+	if has_quote and bool(bt_quote.get("gp_pavilion_available", false)):
+		var gp_lbl: String = str(bt_quote.get("gp_pavilion_label", "Tĩnh Thất"))
+		var gp_fee: int = int(bt_quote.get("gp_fee", 0))
+		var gp_aff: bool = bool(bt_quote.get("gp_pavilion_affordable", true))
+		var gp_bl_mult: float = float(bt_quote.get("gp_backlash_mult", 1.0))
+		var gp_bl_pct: int = int(roundf((1.0 - gp_bl_mult) * 100.0))
+		var gp_val: String = (
+			_tf(
+				"ui.char.bt_pavilion_active",
+				"{label} · {fee} Spirit Stones{bl}",
+				{
+					"label": gp_lbl,
+					"fee": HudReadouts.stones_text(float(gp_fee)),
+					"bl": (" · −%d%% Heart Demon" % gp_bl_pct) if gp_bl_pct > 0 else "",
+				}
+			)
+			if gp_aff
+			else _tf(
+				"ui.char.bt_pavilion_unaffordable",
+				"{label} · needs {fee} Spirit Stones (unaffordable)",
+				{"label": gp_lbl, "fee": HudReadouts.stones_text(float(gp_fee))}
+			)
+		)
+		var gp_row: HBoxContainer = _icon_row(
+			_tf("ui.char.bt_pavilion_label", "Tĩnh Thất Pavilion"),
+			gp_val,
+			"win_abode",
+			{
+				"title": gp_lbl,
+				"fact": _tf(
+					"ui.centre.cost.linh_thach",
+					"{p0} Spirit Stones",
+					{"p0": HudReadouts.stones_text(float(gp_fee))}
+				),
+				"summary": _tf(
+					"ui.char.bt_pavilion_tip",
+					"Great Project breakthrough sanctuary bonus and backlash damping when fee is affordable."
+				),
+			},
+			block,
+			(RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER)
+			if gp_aff
+			else (RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR)
+		)
+		gp_row.name = "BreakthroughPavilionRow"
+	if has_quote and bt_quote.get("protector", null) is Dictionary and bool((bt_quote["protector"] as Dictionary).get("active", false)):
+		var prot: Dictionary = bt_quote["protector"] as Dictionary
+		var p_name: String = str(prot.get("protector_name", "Hộ Pháp"))
+		var p_bond: String = str(prot.get("bond_kind", ""))
+		var tv_save_pct: int = int(roundf((1.0 - float(prot.get("tu_vi_loss_mult", 1.0))) * 100.0))
+		var tm_save_pct: int = int(roundf((1.0 - float(prot.get("tam_ma_gain_mult", 1.0))) * 100.0))
+		var prot_txt: String = _tf(
+			"ui.char.bt_protector_shield",
+			"{name} (−{tv}% Tu Vi loss · −{tm}% Heart Demon · 0% odds Δ)",
+			{"name": p_name, "tv": tv_save_pct, "tm": tm_save_pct}
+		)
+		var prot_row: HBoxContainer = _icon_row(
+			_tf("ui.char.bt_protector_label", "Hộ Pháp Protector"),
+			prot_txt,
+			"win_relationships",
+			{
+				"title": _tf("ui.char.bt_protector_title", "Hộ Pháp Backlash Shield"),
+				"fact": "%s (%s)" % [p_name, p_bond] if p_bond != "" else p_name,
+				"summary": _tf(
+					"ui.char.bt_protector_tip",
+					"Co-located Master/Dao Companion shields breakthrough failure backlash without changing breakthrough odds."
+				),
+			},
+			block,
+			RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+		)
+		prot_row.name = "BreakthroughProtectorRow"
+	var bl_bd_src: Variant = (
+		bt_quote.get("backlash_after_fail_breakdown", bds.get("backlash", {}))
+		if (has_quote and bt_quote.get("backlash_after_fail_breakdown", null) is Dictionary and not (bt_quote["backlash_after_fail_breakdown"] as Dictionary).is_empty())
+		else bds.get("backlash", {})
+	)
+	var risk_val_txt: String = "%.0f%% " % risk + _t("ui.char.if_it_fails")
+	if has_quote and (float(bt_quote.get("projected_fail_tam_ma", 0.0)) > 0.0 or float(bt_quote.get("projected_fail_tam_ma_gain", 0.0)) > 0.0):
+		var fail_tm: float = float(bt_quote.get("projected_fail_tam_ma", 0.0))
+		var fail_tm_gain: float = float(bt_quote.get("projected_fail_tam_ma_gain", 0.0))
+		risk_val_txt = _tf(
+			"ui.char.bt_post_fail_risk",
+			"{risk}% after failure (Heart Demon +{gain} → {tm})",
+			{"risk": "%.0f" % risk, "gain": "%.0f" % fail_tm_gain, "tm": "%.0f" % fail_tm}
+		)
+	var risk_row: HBoxContainer = _icon_row(
 		_t("ui.char.qi_deviation"),
-		"%.0f%% " % risk + _t("ui.char.if_it_fails"),
+		risk_val_txt,
 		"sym_heart_demon",
-		breakdown_tip(_t("ui.char.qi_deviation_chance"), bds.get("backlash", {}), "", _loc()),
+		breakdown_tip(_t("ui.char.qi_deviation_chance"), bl_bd_src, "", _loc()),
 		block,
 		(RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR) if risk > 0.0 else null
 	)
+	risk_row.name = "BreakthroughPostFailRow"
+	if has_quote and bool(bt_quote.get("failure_is_lethal", false)):
+		var lethal_thresh: float = float(bt_quote.get("backlash_death_threshold", 90.0))
+		var fail_tm_l: float = float(bt_quote.get("projected_fail_tam_ma", 0.0))
+		var lethal_pct: float = float(bt_quote.get("lethal_chance", 0.0)) * 100.0
+		var lethal_box := _UI.panel(
+			block,
+			Illustrated.box(Color("#4A1416"), Color("#E6A94C"), 2, 6.0, 3),
+			"BreakthroughLethalWarning",
+			true
+		)
+		var lethal_row := _UI.hbox(lethal_box, 6, "", true)
+		_add_sym_icon(lethal_row, "status_warn", 16, colourblind)
+		var lethal_txt: String = _tf(
+			"ui.char.bt_lethal_warning",
+			"LETHAL THRESHOLD: Projected failure reaches {tm} Heart Demon (≥ {thresh}) — {pct}% fatal Qi deviation risk!",
+			{"tm": "%.0f" % fail_tm_l, "thresh": "%.0f" % lethal_thresh, "pct": "%.1f" % lethal_pct}
+		)
+		var lethal_lbl := _UI.wlbl(lethal_row, lethal_txt, 12, Color("#FFD98A"), &"", "BreakthroughLethalLabel", true)
+		_UI.ctl(
+			lethal_box,
+			{
+				"a11y": lethal_lbl.text,
+				"tip": {
+					"title": _tf("ui.char.bt_lethal_title", "Fatal Qi Deviation Threshold"),
+					"fact": "%.0f / %.0f Heart Demon" % [fail_tm_l, lethal_thresh],
+					"summary": lethal_txt,
+				},
+			}
+		)
+	if burn_avail:
+		var age_cost: float = float(bt_quote.get("burn_life_age_cost", bt_quote.get("age_cost_years", 0.0)))
+		var life_before: float = float(bt_quote.get("lifespan_remaining_before", 0.0))
+		var life_after: float = float(bt_quote.get("lifespan_remaining_after", 0.0))
+		var retry_pct: float = float(bt_quote.get("retry_chance", 0.0)) * 100.0
+		var burn_comb_pct: float = float(bt_quote.get("burn_life_combined_chance", bt_quote.get("combined_chance", 0.0))) * 100.0
+		var burn_box := _UI.panel(
+			block,
+			Illustrated.box(Color("#2B1A12"), Color("#E6A94C") if _bt_burn_life else Illustrated.BRASS_DIM, 1, 6.0, 3),
+			"BreakthroughBurnLifeBox",
+			true
+		)
+		var burn_col := _UI.vbox(burn_box, 2, "", true)
+		var burn_cb := CheckBox.new()
+		burn_cb.name = "BreakthroughBurnLifeToggle"
+		burn_cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		burn_cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		burn_cb.text = _tf(
+			"ui.char.bt_burn_life_label",
+			"Thiêu Thọ Phá Cảnh (Burn {cost}y lifespan on failure for immediate retry)",
+			{"cost": "%.1f" % age_cost}
+		)
+		burn_cb.button_pressed = _bt_burn_life
+		burn_cb.disabled = locked
+		burn_cb.add_theme_color_override("font_color", Color("#F5E6C4"))
+		burn_cb.add_theme_color_override("font_pressed_color", Color("#FFD98A"))
+		burn_cb.add_theme_color_override("font_hover_color", Color("#FFE8B0"))
+		var burn_detail_txt: String = _tf(
+			"ui.char.bt_burn_life_detail",
+			"Age cost: −{cost}y · Lifespan left: {before}y → {after}y · Retry: {retry}% · Combined: {combined}%",
+			{
+				"cost": "%.1f" % age_cost,
+				"before": "%.1f" % life_before,
+				"after": "%.1f" % life_after,
+				"retry": "%.1f" % retry_pct,
+				"combined": "%.1f" % burn_comb_pct,
+			}
+		)
+		TooltipLayer.set_tip(
+			burn_cb,
+			{
+				"title": _tf("ui.char.bt_burn_life_tip_title", "Đạo Đồ Cap #23 — Thiêu Thọ Phá Cảnh"),
+				"fact": "%.1f%% → %.1f%%" % [chance, burn_comb_pct],
+				"summary": burn_detail_txt,
+			}
+		)
+		burn_cb.accessibility_name = "%s. %s" % [burn_cb.text, burn_detail_txt]
+		burn_cb.toggled.connect(
+			func(on: bool):
+				_bt_burn_life = on
+				_rebuild_keep("cultivation")
+		)
+		burn_col.add_child(burn_cb)
+		_UI.wlbl(burn_col, burn_detail_txt, 12, Color("#E5D1A4"), &"", "BreakthroughBurnLifeDetail", true)
 	row(_t("ui.char.bare_attempts"), "%d / %d" % [int(bn.bare_attempts), int(bn.bare_cap)], null, block)
 	var tk: Dictionary = bn.get("tribulation", {}) if bn.get("tribulation") is Dictionary else {}
 	var tk_active: bool = bool(tk.get("active", false))
@@ -2945,10 +3217,11 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		line(_t("ui.char.fill_the_bar_to_attempt"), block)
 		return
 	if _armed and not locked:
+		var disp_chance: float = combined_pct if burn_active else chance
 		var ask := _UI.wlbl(
 			block,
 			_t(
-				"ui.char.attempt_the_breakthrough_success_qi_deviatio", {"p0": "%.0f" % (chance), "p1": "%.0f" % (risk)}
+				"ui.char.attempt_the_breakthrough_success_qi_deviatio", {"p0": "%.0f" % (disp_chance), "p1": "%.0f" % (risk)}
 			),
 			0,
 			null,
@@ -2970,10 +3243,11 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			block.add_child(tk_warn)
 			block.move_child(tk_warn, actions.get_index())
 		var use_tal_on_confirm: bool = has_pill and bt_held and not bt_used and _bt_use_talisman
+		var use_burn_on_confirm: bool = burn_avail and _bt_burn_life
 		var confirm := action_button(
 			_t("ui.dao_do.confirm"),
 			"breakthrough",
-			[has_pill and not bool(bn.condition_met), use_tal_on_confirm],
+			[has_pill and not bool(bn.condition_met), use_tal_on_confirm, use_burn_on_confirm],
 			actions
 		)
 		confirm.name = "ConfirmBreakthrough"
@@ -3003,6 +3277,24 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			var badge: PanelContainer = lock_badge(attempt_tip)
 			actions.add_child(badge)
 			attempt.set_meta(&"lock_badge", badge)
+
+
+func _resolve_breakthrough_quote(bn: Dictionary, use_talisman: bool, force_bare: bool) -> Dictionary:
+	if breakthrough_quote_reader.is_valid():
+		var raw_q: Variant = breakthrough_quote_reader.call(
+			{
+				"use_talisman": use_talisman,
+				"burn_life": _bt_burn_life,
+				"force_bare": force_bare,
+			}
+		)
+		if raw_q is Dictionary and not (raw_q as Dictionary).is_empty():
+			return raw_q as Dictionary
+	if bn.get("quote", null) is Dictionary and not (bn["quote"] as Dictionary).is_empty():
+		return bn["quote"] as Dictionary
+	if view.get("breakthrough_quote", null) is Dictionary and not (view["breakthrough_quote"] as Dictionary).is_empty():
+		return view["breakthrough_quote"] as Dictionary
+	return {}
 
 
 func _build_tribulation_bottleneck(tk: Dictionary, block: Control) -> void:
@@ -3767,7 +4059,18 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 			var u: String = str(st.unit)
 			exact_text = ("%d%%" % int(roundf(val_f))) if u == "%" else ("%d %s" % [int(val_f), u])
 			shown_text = exact_text
+		var dd_immune: bool = key == "dan_doc" and bool(st.get("dan_doc_immune", false))
 		var clean_note: String = _clean_vital_note(key, str(st.get("note", "")), val_f)
+		if key == "dan_doc":
+			if dd_immune:
+				clean_note = _tf("ui.char.dan_doc_immune_note", "Immune (0% pill penalty)")
+			elif st.has("pill_penalty_pct"):
+				var pp_pct: int = maxi(0, int(st.get("pill_penalty_pct", 0)))
+				clean_note = (
+					_tf("ui.char.dan_doc_no_penalty_note", "0% pill penalty")
+					if pp_pct == 0
+					else _tf("ui.char.dan_doc_penalty_note", "pills −{pct}%", {"pct": pp_pct})
+				)
 		var sym_id: String = str(VITAL_SYM_IDS.get(key, ""))
 		var v_tex: Texture2D = UiSymbols.tex(sym_id, colourblind) if sym_id != "" else null
 		if v_tex == null and sym_id == "":
@@ -3793,7 +4096,11 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 				vl.clip_text = true
 				vl.custom_minimum_size.x = 0.0
 				vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			if key in ["dan_doc", "backlash"] and val_f > 0.0:
+			if dd_immune:
+				vl.add_theme_color_override(
+					"font_color", RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+				)
+			elif key in ["dan_doc", "backlash"] and val_f > 0.0:
 				vl.add_theme_color_override(
 					"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
 				)
@@ -3851,17 +4158,48 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 		var rec_hint: String = (
 			_t("ui.char.recovery_seasons_hint", {"p0": rec_s}) if rec_s > 0 else ""
 		)
+		var dd_tip_extra: String = ""
+		if key == "dan_doc":
+			var dd_parts: PackedStringArray = []
+			if dd_immune:
+				dd_parts.append(
+					_tf(
+						"ui.char.dan_doc_immune_tip",
+						"Pill toxicity immunity active: 0% pill potency penalty."
+					)
+				)
+			if st.has("cleanse_potency_floor"):
+				var cf_pct: int = int(roundf(float(st.get("cleanse_potency_floor", 0.3)) * 100.0))
+				var cm_pct: int = int(roundf(float(st.get("cleanse_potency_mult", 1.0)) * 100.0))
+				dd_parts.append(
+					_tf(
+						"ui.char.dan_doc_cleanse_floor_tip",
+						"Cleanse potency floor: ≥{floor}% (current: {cur}%).",
+						{"floor": cf_pct, "cur": cm_pct}
+					)
+				)
+			dd_tip_extra = " ".join(dd_parts)
 		if bds.has(key):
 			var tip_bd: Dictionary = breakdown_tip(full_label, bds.get(key, {}), exact_text)
+			var extra_lines: PackedStringArray = []
+			if dd_tip_extra != "":
+				extra_lines.append(dd_tip_extra)
 			if rec_hint != "":
+				extra_lines.append(rec_hint)
+			if not extra_lines.is_empty():
 				var prev_sum: String = str(tip_bd.get("summary", ""))
-				tip_bd["summary"] = (prev_sum + "\n" + rec_hint) if prev_sum != "" else rec_hint
+				var joined_ext: String = "\n".join(extra_lines)
+				tip_bd["summary"] = (prev_sum + "\n" + joined_ext) if prev_sum != "" else joined_ext
 			TooltipLayer.set_tip(tl, tip_bd)
 		else:
-			var sum_txt: String = clean_note
+			var sum_parts: PackedStringArray = []
+			if clean_note != "":
+				sum_parts.append(clean_note)
+			if dd_tip_extra != "":
+				sum_parts.append(dd_tip_extra)
 			if rec_hint != "":
-				sum_txt = (sum_txt + " · " + rec_hint) if sum_txt != "" else rec_hint
-			TooltipLayer.set_tip(tl, {"title": full_label, "fact": exact_text, "summary": sum_txt})
+				sum_parts.append(rec_hint)
+			TooltipLayer.set_tip(tl, {"title": full_label, "fact": exact_text, "summary": " · ".join(sum_parts)})
 		g.add_child(tl)
 	var q_pills: Array = Array(v.get("quick_heal_pills", []))
 	if not q_pills.is_empty() and not shows_other() and not locked:
@@ -4130,6 +4468,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			notices.append({"level": "info", "text": _t("ui.char.i_ambush_blind_preset_is_unset_plain_row_ass")})
 	if foreseen_id != "":
 		var fk: Dictionary = Dictionary(known_by_id.get(foreseen_id, {}))
+		var foreseen_placed: int = _effective_diagram_placed_count(foreseen_cur, fk)
 		if not fk.is_empty() and not bool(fk.get("can", true)):
 			notices.append(
 				{
@@ -4141,14 +4480,14 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 					)
 				}
 			)
-		elif slots_cap > 0 and int(foreseen_cur.get("open_nodes", 0)) > slots_cap:
+		elif slots_cap > 0 and foreseen_placed > slots_cap:
 			notices.append(
 				{
 					"level": "warn",
 					"text":
 					_t(
 						"ui.char.foreseen_preset_invalid_needs_slots_you_have",
-						{"p0": int(foreseen_cur.get("open_nodes", 0)), "p1": slots_cap}
+						{"p0": foreseen_placed, "p1": slots_cap}
 					)
 				}
 			)
@@ -4176,6 +4515,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			)
 	if ambush_id != "":
 		var ak: Dictionary = Dictionary(known_by_id.get(ambush_id, {}))
+		var ambush_placed: int = _effective_diagram_placed_count(ambush_cur, ak)
 		if not ak.is_empty() and not bool(ak.get("can", true)):
 			notices.append(
 				{
@@ -4187,14 +4527,14 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 					)
 				}
 			)
-		elif slots_cap > 0 and int(ambush_cur.get("open_nodes", 0)) > slots_cap:
+		elif slots_cap > 0 and ambush_placed > slots_cap:
 			notices.append(
 				{
 					"level": "warn",
 					"text":
 					_t(
 						"ui.char.ambush_blind_preset_invalid_needs_slots_you",
-						{"p0": int(ambush_cur.get("open_nodes", 0)), "p1": slots_cap}
+						{"p0": ambush_placed, "p1": slots_cap}
 					)
 				}
 			)
@@ -4551,10 +4891,30 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	for pi in reg_total:
 		var aid_s: String = _plain_row_order[pi]
 		var a_view: Dictionary = (regular_by_aid[aid_s] as Dictionary).duplicate()
+		var preset_key: String = "ambush" if is_ambush_slot else "foreseen"
 		if is_ambush_slot:
 			var at_idx: int = active_placement.find(aid_s)
 			a_view["node"] = at_idx + 1 if at_idx >= 0 else 0
-		var slot_box := _UI.vbox(alist, 3, "ArtSlotBox_" + aid_s, not compact)
+		var dg_map: Dictionary = Dictionary(a_view.get("diagram_guard_by_preset", {}))
+		var ng_map: Dictionary = Dictionary(a_view.get("node_gate_by_preset", {}))
+		if dg_map.has(preset_key):
+			a_view["diagram_guard"] = str(dg_map.get(preset_key, ""))
+		elif is_ambush_slot:
+			a_view["diagram_guard"] = ""
+		if ng_map.has(preset_key):
+			a_view["node_gate"] = str(ng_map.get(preset_key, ""))
+		elif is_ambush_slot:
+			a_view["node_gate"] = ""
+		var slot_parent: Control = alist
+		if _focused_art_guard_id != "" and _focused_art_guard_id == aid_s:
+			var hi_panel := _UI.panel(
+				alist,
+				Illustrated.box(Color("#362413"), Color("#F2C95C"), 2, 4.0, 3),
+				"FocusedArtGuardHighlight_" + aid_s,
+				not compact
+			)
+			slot_parent = hi_panel
+		var slot_box := _UI.vbox(slot_parent, 3, "ArtSlotBox_" + aid_s, not compact)
 		slot_box.add_child(_art_card(a_view, look_only or cur.is_empty(), _active_board))
 		var cur_preset_id: String = str(_art_guard_presets.get(aid_s, ""))
 		if cur_preset_id == "" and pool_guards.has(aid_s) and pool_guards[aid_s] is Array:
@@ -4589,9 +4949,20 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	for raw_sp in special_pool:
 		var sp_view: Dictionary = (raw_sp as Dictionary).duplicate()
 		var sp_id: String = str(sp_view.get("id", ""))
+		var sp_preset_key: String = "ambush" if is_ambush_slot else "foreseen"
 		if is_ambush_slot:
 			var sp_at_idx: int = active_placement.find(sp_id)
 			sp_view["node"] = sp_at_idx + 1 if sp_at_idx >= 0 else 0
+		var sp_dg_map: Dictionary = Dictionary(sp_view.get("diagram_guard_by_preset", {}))
+		var sp_ng_map: Dictionary = Dictionary(sp_view.get("node_gate_by_preset", {}))
+		if sp_dg_map.has(sp_preset_key):
+			sp_view["diagram_guard"] = str(sp_dg_map.get(sp_preset_key, ""))
+		elif is_ambush_slot:
+			sp_view["diagram_guard"] = ""
+		if sp_ng_map.has(sp_preset_key):
+			sp_view["node_gate"] = str(sp_ng_map.get(sp_preset_key, ""))
+		elif is_ambush_slot:
+			sp_view["node_gate"] = ""
 		alist.add_child(_art_card(sp_view, look_only or cur.is_empty(), _active_board))
 	if _sel_node > 0 and not cur.is_empty():
 		var held: String = ""
@@ -5634,6 +6005,28 @@ func _on_formation_node(n: int, look_only: bool) -> void:
 				focus_later(nb)
 
 
+static func _effective_diagram_placed_count(cur: Dictionary, known_entry: Dictionary) -> int:
+	if cur.has("placed_arts_count"):
+		return maxi(0, int(cur.get("placed_arts_count", 0)))
+	if known_entry.has("placed_arts_count"):
+		return maxi(0, int(known_entry.get("placed_arts_count", 0)))
+	var nodes_v: Variant = cur.get("nodes", null)
+	if nodes_v is Array and not (nodes_v as Array).is_empty():
+		var cnt: int = 0
+		for raw_nd in nodes_v as Array:
+			if raw_nd is Dictionary and str((raw_nd as Dictionary).get("art", "")).strip_edges() != "":
+				cnt += 1
+		return cnt
+	var saved_pl_v: Variant = known_entry.get("saved_placement", null)
+	if saved_pl_v is Array and not (saved_pl_v as Array).is_empty():
+		var scnt: int = 0
+		for raw_s in saved_pl_v as Array:
+			if str(raw_s).strip_edges() != "":
+				scnt += 1
+		return scnt
+	return maxi(0, int(cur.get("open_nodes", 0)))
+
+
 # A collection card: the formation's shape as a small gold drawing, its name, and what it is now.
 func _formation_card(k: Dictionary, look_only: bool, active_id: String = "") -> Button:
 	var b := _UI.btn(
@@ -5712,11 +6105,21 @@ func _formation_card(k: Dictionary, look_only: bool, active_id: String = "") -> 
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sub := Label.new()
 	var vv: Dictionary = k.view
-	sub.text = (
+	var open_n_card: int = int(vv.get("open_nodes", 0))
+	var placed_n_card: int = _effective_diagram_placed_count(vv, k)
+	var base_nodes_sub: String = (
 		str(k.get("name_vi", ""))
 		if str(k.id) == ""
-		else (_t("ui.char.nodes_l", {"p0": int(vv.get("open_nodes", 0)), "p1": int(vv.get("level_eff", 1))}))
+		else (_t("ui.char.nodes_l", {"p0": open_n_card, "p1": int(vv.get("level_eff", 1))}))
 	)
+	if str(k.id) != "" and k.has("placed_arts_count") and placed_n_card > 0 and placed_n_card < open_n_card:
+		sub.text = _tf(
+			"ui.char.nodes_partial_fill",
+			"{placed}/{open} arts · L{lv}",
+			{"placed": placed_n_card, "open": open_n_card, "lv": int(vv.get("level_eff", 1))}
+		)
+	else:
+		sub.text = base_nodes_sub
 	var sub_col: Color = Color("#E3D2AE") if is_set else (Color("#C8B89A") if can_use else Color("#8E816C"))
 	_UI.ctl(sub, {"fc": sub_col, "fs": 11 if compact else 12, "mf": Control.MOUSE_FILTER_IGNORE})
 	col.add_child(sub)
@@ -6202,17 +6605,28 @@ func _build_sustain_telemetry(v: Dictionary, parent: Control) -> void:
 		if raw_s is Dictionary:
 			sustain = raw_s as Dictionary
 	var has_sustain: bool = not sustain.is_empty() and bool(sustain.get("ok", true))
-	var show_bench: bool = bool(v.get("is_player", true)) and (benchmark_reader.is_valid() or has_sustain or not _benchmark_result.is_empty())
-	if not has_sustain and not show_bench:
+	var is_player_sheet: bool = bool(v.get("is_player", true))
+	var show_bench: bool = is_player_sheet and (benchmark_reader.is_valid() or has_sustain or not _benchmark_result.is_empty())
+	var show_spar: bool = is_player_sheet
+	if not has_sustain and not show_bench and not show_spar:
 		return
-	var sec_box: VBoxContainer = section_in(
-		parent,
-		"sustain",
-		_tf("ui.char.sustain_telemetry_title", "Combat Sustain & Cap Telemetry"),
-		true,
-		"sym_qi"
-	)
-	sec_box.name = "SustainTelemetrySection"
+	var sec_box: VBoxContainer
+	if has_sustain or show_bench:
+		sec_box = section_in(
+			parent,
+			"sustain",
+			_tf("ui.char.sustain_telemetry_title", "Combat Sustain & Cap Telemetry"),
+			true,
+			"sym_qi"
+		)
+		sec_box.name = "SustainTelemetrySection"
+	else:
+		sec_box = _UI.panel_vbox(
+			parent,
+			Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 8.0, 3),
+			6,
+			"SampleSparPanel"
+		)
 	if has_sustain:
 		var q_reg: float = float(sustain.get("qi_regen_per_s", 0.0))
 		var q_burn: float = float(sustain.get("qi_burn_per_s", 0.0))
@@ -6349,32 +6763,138 @@ func _build_sustain_telemetry(v: Dictionary, parent: Control) -> void:
 					11
 				)
 
-	# 4. On-Demand Benchmark (24 Fights) button + inline result card
-	if show_bench:
-		var bench_row := _UI.hbox(sec_box, 8, "CharBenchmarkRow")
-		var bench_btn := _UI.btn(
-			bench_row,
-			(
-				_tf("ui.dao_do.benchmark_running", "Running benchmark...")
-				if _benchmark_busy
-				else _tf("ui.char.benchmark_btn", "Benchmark (24 Fights)")
-			),
-			run_benchmark.bind(24),
-			"CharBenchmarkBtn",
-			&"",
-			Vector2(0, 32),
-			{
-				"title": _tf("ui.dao_do.benchmark_title", "Arena Benchmark (24 Fights)"),
-				"summary": _tf(
-					"ui.dao_do.benchmark_tip",
-					"Simulates 24 pure-arena fights each against Typical and Top-End realm references (excludes consumables)."
+	# 4. On-Demand Benchmark (24 Fights) + 1-Click Watch Sample Spar & Zero-Consume Prep Sandbox
+	if show_bench or show_spar:
+		var bench_row := _UI.hflow(sec_box, 8, 6, "CharBenchmarkRow")
+		bench_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if show_bench:
+			var bench_btn := _UI.btn(
+				bench_row,
+				(
+					_tf("ui.dao_do.benchmark_running", "Running benchmark...")
+					if _benchmark_busy
+					else _tf("ui.char.benchmark_btn", "Benchmark (24 Fights)")
 				),
-			},
-			locked or _benchmark_busy
-		)
-		_style_combat_button(bench_btn, 32.0, false, 12)
-		_set_btn_icon(bench_btn, "badge_combat_jian", 15, colourblind)
-		if not _benchmark_result.is_empty():
+				run_benchmark.bind(24),
+				"CharBenchmarkBtn",
+				&"",
+				Vector2(0, 32),
+				{
+					"title": _tf("ui.dao_do.benchmark_title", "Arena Benchmark (24 Fights)"),
+					"summary": _tf(
+						"ui.dao_do.benchmark_tip",
+						"Simulates 24 pure-arena fights each against Typical and Top-End realm references (excludes consumables)."
+					),
+				},
+				locked or _benchmark_busy
+			)
+			_style_combat_button(bench_btn, 32.0, false, 12)
+			_set_btn_icon(bench_btn, "badge_combat_jian", 15, colourblind)
+		if show_spar:
+			var est_burn_lt: int = _estimate_sample_spar_lt_burn(v, sustain)
+			var typ_btn := _UI.btn(
+				bench_row,
+				_tf("ui.char.watch_sample_spar_typical", "Watch Sample Spar (Typical)"),
+				func():
+					action_requested.emit(
+						"watch_sample_spar",
+						["typical", {"include_consumables": _sample_spar_include_consumables}]
+					),
+				"WatchSampleSparTypicalBtn",
+				&"",
+				Vector2(0, 32),
+				{
+					"title": _tf("ui.char.watch_sample_spar_typical", "Watch Sample Spar (Typical)"),
+					"summary": _tf(
+						"ui.char.watch_sample_spar_tip",
+						"Watches a practice replay against a realm benchmark opponent without spending items or changing state. Mode: {mode}.",
+						{
+							"mode": (
+								_tf("ui.char.spar_mode_prep", "With Belt & Talismans (0 consumed)")
+								if _sample_spar_include_consumables
+								else _tf("ui.char.spar_mode_arena", "Pure-duel (0 consumables)")
+							)
+						}
+					),
+				},
+				locked
+			)
+			_style_combat_button(typ_btn, 32.0, false, 12)
+			_set_btn_icon(typ_btn, "status_combat", 15, colourblind)
+			var top_btn := _UI.btn(
+				bench_row,
+				_tf("ui.char.watch_sample_spar_top_end", "Watch Sample Spar (Top-End)"),
+				func():
+					action_requested.emit(
+						"watch_sample_spar",
+						["top_end", {"include_consumables": _sample_spar_include_consumables}]
+					),
+				"WatchSampleSparTopEndBtn",
+				&"",
+				Vector2(0, 32),
+				{
+					"title": _tf("ui.char.watch_sample_spar_top_end", "Watch Sample Spar (Top-End)"),
+					"summary": _tf(
+						"ui.char.watch_sample_spar_tip",
+						"Watches a practice replay against a realm benchmark opponent without spending items or changing state. Mode: {mode}.",
+						{
+							"mode": (
+								_tf("ui.char.spar_mode_prep", "With Belt & Talismans (0 consumed)")
+								if _sample_spar_include_consumables
+								else _tf("ui.char.spar_mode_arena", "Pure-duel (0 consumables)")
+							)
+						}
+					),
+				},
+				locked
+			)
+			_style_combat_button(top_btn, 32.0, false, 12)
+			_set_btn_icon(top_btn, "badge_star_dao", 15, colourblind)
+			var sb_row := _UI.hbox(sec_box, 8, "SampleSparSandboxRow", true)
+			var sb_toggle := CheckButton.new()
+			sb_toggle.name = "SampleSparSandboxToggle"
+			sb_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sb_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sb_toggle.button_pressed = _sample_spar_include_consumables
+			sb_toggle.disabled = locked
+			sb_toggle.text = (
+				_tf(
+					"ui.char.spar_sandbox_with_prep",
+					"Practice Prep Mode: With Belt & Talismans (est. ~{lt} Spirit Stones burn, 0 consumed)",
+					{"lt": HudReadouts.stones_text(float(est_burn_lt))}
+				)
+				if _sample_spar_include_consumables
+				else _tf(
+					"ui.char.spar_sandbox_pure_arena",
+					"Sample Spar Mode: Pure-duel (excludes Belt & Talismans; toggle ON for Practice Prep)"
+				)
+			)
+			sb_toggle.add_theme_color_override("font_color", Illustrated.INK)
+			sb_toggle.add_theme_color_override("font_pressed_color", Illustrated.INK)
+			sb_toggle.add_theme_color_override("font_hover_color", Illustrated.GILT)
+			sb_toggle.add_theme_color_override("font_hover_pressed_color", Illustrated.GILT)
+			TooltipLayer.set_tip(
+				sb_toggle,
+				{
+					"title": _tf("ui.char.spar_sandbox_tip_title", "Practice Prep Mode"),
+					"fact": (
+						_tf("ui.char.spar_projected_burn_fact", "Projected real-fight burn: ~{lt} Spirit Stones", {"lt": HudReadouts.stones_text(float(est_burn_lt))})
+						if _sample_spar_include_consumables
+						else _tf("ui.char.spar_mode_arena", "Pure-duel (0 consumables)")
+					),
+					"summary": _tf(
+						"ui.char.spar_sandbox_tip_body",
+						"Pure-duel matches Power Rankings with 0 consumables. Turn ON to test your Combat Belt, Formation fuel, and slotted Talismans in a sample spar without consuming any items."
+					),
+				}
+			)
+			sb_toggle.toggled.connect(
+				func(on: bool):
+					_sample_spar_include_consumables = on
+					_rebuild_keep("combat")
+			)
+			sb_row.add_child(sb_toggle)
+		if show_bench and not _benchmark_result.is_empty():
 			var bres: Dictionary = _benchmark_result
 			var bcard := _UI.panel(
 				sec_box,
@@ -6429,6 +6949,29 @@ func _build_sustain_telemetry(v: Dictionary, parent: Control) -> void:
 				"CharBenchNote",
 				true
 			)
+
+
+static func _estimate_sample_spar_lt_burn(v: Dictionary, sustain: Dictionary) -> int:
+	if sustain.has("projected_consumable_lt_burn"):
+		return maxi(0, int(sustain.get("projected_consumable_lt_burn", 0)))
+	if v.has("projected_consumable_lt_burn"):
+		return maxi(0, int(v.get("projected_consumable_lt_burn", 0)))
+	var total: int = 0
+	var f: Dictionary = (
+		v.get("formations", {})
+		if v.get("formations", null) is Dictionary
+		else (v.get("formation", {}) if v.get("formation", null) is Dictionary else {})
+	)
+	if bool(f.get("lay", true)) and int(f.get("fuel", 0)) > 0:
+		total += int(f.get("fuel", 0))
+	var pouch: Dictionary = v.get("talisman_pouch", {}) if v.get("talisman_pouch") is Dictionary else {}
+	for raw_sc in Array(pouch.get("slotted_combat", [])):
+		if raw_sc is Dictionary:
+			var sc: Dictionary = raw_sc as Dictionary
+			var cap_n: int = maxi(1, int(sc.get("per_fight_cap", 1)))
+			var unit_lt: int = maxi(0, int(sc.get("unit_lt", sc.get("value", 0))))
+			total += unit_lt * cap_n
+	return total
 
 
 func _build_cong_phap(v: Dictionary, parent: Control) -> void:

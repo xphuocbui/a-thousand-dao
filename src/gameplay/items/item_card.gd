@@ -177,7 +177,11 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 			"effects": [],
 			"set": {},
 			"notes": [],
-			"footer": {}
+			"footer": {},
+			"effect_audit": {},
+			"not_run_effects": [],
+			"lore_only_effects": [],
+			"has_not_run_effects": false,
 		}
 
 	var kind: String = str(item.get("kind", ""))
@@ -674,6 +678,14 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 		"slot": slot,
 		"unslotted": unslotted,
 	}
+	var audit_src: Dictionary = (
+		named_tpl
+		if (Array(item.get("effects", [])).is_empty() and not named_tpl.is_empty() and not Array(named_tpl.get("effects", [])).is_empty())
+		else item
+	)
+	var effect_audit: Dictionary = ItemFactory.audit_item_effects(gd, audit_src)
+	var not_run_effects: Array = Array(effect_audit.get("not_run", [])).duplicate()
+	var lore_only_effects: Array = Array(effect_audit.get("lore_only", [])).duplicate()
 	return (
 		{
 			"kind": kind,
@@ -687,6 +699,10 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 			"set": set_info,
 			"notes": notes,
 			"footer": {"left": footer_left, "right": _format_stones(val)},
+			"effect_audit": effect_audit,
+			"not_run_effects": not_run_effects,
+			"lore_only_effects": lore_only_effects,
+			"has_not_run_effects": not not_run_effects.is_empty(),
 		}
 		. duplicate(true)
 	)

@@ -419,10 +419,10 @@ func test_scaled_mission_pay_480_lt_and_pattern_free_talisman_15_lt() -> void:
 		s.db.add("items", mat_item)
 	s._bump_state_revision()
 	var t_prev: Dictionary = Advisor.focus_preview(s, "Talisman", {"template_id": "hoa_cau", "tier": 0})
-	assert_eq(int(t_prev.cost.fuel), 15, "Fireball T0 ink cost is 15 LT via Talismans pricing (not 10 LT)")
+	assert_eq(int(t_prev.cost.fuel), 11, "Fireball T0 ink cost is 11 LT via Talismans pricing (ink_frac=0.44)")
 	var t_auto: Dictionary = Advisor.focus_preview(s, "Talisman")
 	assert_true(int(t_auto.expected_gain.get("unlocked_templates", 0)) >= 11, "11+ pattern-free templates available")
-	assert_eq(int(t_auto.cost.fuel), 15, "auto-selected pattern-free T0 talisman quotes 15 LT ink")
+	assert_eq(int(t_auto.cost.fuel), 11, "auto-selected pattern-free T0 talisman quotes 11 LT ink")
 	assert_true(str(t_auto.can_do.reason_key) != "focus.reason.no_talisman_pattern", "never blocked for empty known_talisman_patterns")
 	s.shutdown()
 

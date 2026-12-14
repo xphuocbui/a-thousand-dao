@@ -158,6 +158,48 @@
     },
     "sao_do": {
       "name": "Sào Đò"
+    },
+    "affix.cuong_cong": {
+      "word": "Cuồng Công"
+    },
+    "affix.chi_mang": {
+      "word": "Chí Mạng"
+    },
+    "affix.pha_sat": {
+      "word": "Phá Sát"
+    },
+    "affix.tat_phat": {
+      "word": "Tật Phát"
+    },
+    "affix.xuyen_giap": {
+      "word": "Xuyên Giáp"
+    },
+    "affix.pha_khang": {
+      "word": "Phá Kháng"
+    },
+    "affix.hoi_linh": {
+      "word": "Hồi Linh"
+    },
+    "affix.hoi_huyet": {
+      "word": "Hồi Huyết"
+    },
+    "affix.ho_the": {
+      "word": "Hộ Thể"
+    },
+    "affix.kim_than": {
+      "word": "Kim Thân"
+    },
+    "affix.tich_the": {
+      "word": "Tích Thế"
+    },
+    "affix.truong_ton": {
+      "word": "Trường Tồn"
+    },
+    "affix.ngu_thu": {
+      "word": "Ngự Thú"
+    },
+    "affix.an_hon": {
+      "word": "An Hồn"
     }
   }
 }

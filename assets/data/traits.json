@@ -4245,6 +4245,7 @@
   }
  ],
  "fade_seasons": 40,
+ "seed_fade_mult": -1.0,
  "row_premium": {
   "personality": 2.0,
   "callings": 1.0,

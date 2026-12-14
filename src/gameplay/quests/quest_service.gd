@@ -1794,6 +1794,21 @@ func _end_quest(
 	_record_source_fact_ending(quest, ending, season_idx, cfg)
 	# Rule 19: close linked Event Engine story silently (story writes NO WorldDB record; quest writes the ONE record).
 	_end_quest_story(quest, ending, year, season_idx)
+	# Evergreen Beast Tide Defense Bounty payoff: bonus regional sect standing/contribution + crisis duration trim.
+	if bool(quest.get("evergreen_defense_quest", false)) and ending in ["completed", "orphaned_completed"]:
+		var reg_id: String = str(quest.get("crisis_region_id", ""))
+		if reg_id != "":
+			var bt_res: Dictionary = EvergreenWorldCycles.record_defense_bounty_completed(_db, _gd, reg_id, season_idx)
+			quest["evergreen_defense_result"] = bt_res
+		var off_sid: String = str(quest.get("offerer_sect_id", ""))
+		if off_sid != "" and player != null and _db.has_record("sects", off_sid):
+			var sm := SectMembers.new(_gd, _db)
+			var st_d: float = sm.change_standing(off_sid, player.id, 6.0)
+			var mrec: Dictionary = sm.record(off_sid, player.id)
+			mrec["contribution"] = int(mrec.get("contribution", 0)) + 35
+			_db.put(SectMembers.TABLE, mrec)
+			quest["evergreen_defense_standing_delta"] = st_d
+			quest["evergreen_defense_contrib_gained"] = 35
 	# Rule 10, Rule 17, AC-QS-60, AC-QS-116: log ONE WorldDB event naming people involved, stages, seasons, rewards.
 	var log_event_id: String = _log_quest_ending(
 		player, quest, ending, year, season_idx, applied_outcomes, applied_reactions

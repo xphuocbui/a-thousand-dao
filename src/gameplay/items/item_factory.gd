@@ -16,6 +16,43 @@ extends RefCounted
 
 const _MAX_CACHE: int = 64
 
+## Base-ID -> preferred Combat Art tag set for Grade 3–4 Masterwork Art rolling (`T1-06`).
+## Covers all 32 artifact bases in `assets/data/items_artifacts.json`.
+const MASTERWORK_BASE_TAGS := {
+	"phi_kiem": ["sword"],
+	"thuong": ["spear", "pierce"],
+	"mao": ["spear", "pierce", "harpoon"],
+	"cung": ["bow", "pierce"],
+	"con": ["staff"],
+	"sao_do": ["staff", "pole", "wave"],
+	"phu": ["heavy", "saber", "sabre"],
+	"bua_ren": ["heavy", "hammer", "slam", "quench"],
+	"keo_cat": ["sword", "cut", "saber", "sabre"],
+	"cham": ["needle", "pierce", "quick"],
+	"tien_tieu": ["needle", "pierce", "quick"],
+	"lac_thiet": ["heavy", "strike", "fire"],
+	"an": ["seal", "heavy"],
+	"but_long": ["seal", "talisman"],
+	"ban_tinh": ["formation", "coin", "control"],
+	"ky": ["formation", "field"],
+	"co": ["formation", "song", "bell"],
+	"cam": ["song", "echo"],
+	"chuong_rong": ["bell", "song", "soul"],
+	"phien": ["fan", "wind", "quick"],
+	"quat_so": ["fan", "wind", "seal"],
+	"chuong": ["bell", "ward"],
+	"thuan": ["ward", "body", "stance"],
+	"giap": ["ward", "body", "mantle"],
+	"dao_bao": ["ward", "body", "mantle", "cleanse"],
+	"ho_lo": ["heal", "pill", "cleanse", "buff"],
+	"kinh": ["ward", "soul", "light", "quang"],
+	"huong_lo": ["soul", "smoke", "heal", "cleanse"],
+	"dang": ["soul", "fire", "light", "ward"],
+	"loi_truong": ["lightning", "thunder", "bolt"],
+	"nhan": ["buff", "ward", "quick"],
+	"ngoc_boi": ["ward", "cleanse", "heal", "buff"],
+}
+
 var _gd: GameData
 static var _gd_cache: Dictionary = {}  # gd_instance_id -> cached tables
 static var _cache_mutex: Mutex = Mutex.new()
@@ -48,9 +85,21 @@ static func _arr_float(arr: Array, idx: int, fallback: float) -> float:
 	return float(arr[clampi(idx, 0, arr.size() - 1)]) if not arr.is_empty() else fallback
 
 
-static func _roll_affix_entry(rng: RandomNumberGenerator, a: Dictionary) -> Dictionary:
+## Gentle rolled-affix tier multiplier (`1.0×` at T0 up to `1.8×` at T4; Council D2).
+func affix_tier_scale(realm_tier: int) -> float:
+	if _gd == null or _gd.registry == null or not _gd.registry.has_file("items_artifacts"):
+		return 1.0
+	var arr: Array = Array(_gd.artifacts_file().get("affix_tier_scale", []))
+	return _arr_float(arr, realm_tier, 1.0)
+
+
+static func _roll_affix_entry(rng: RandomNumberGenerator, a: Dictionary, tier_scale: float = 1.0) -> Dictionary:
+	var sc: float = maxf(0.1, tier_scale)
 	var affix := {
-		"id": a.id, "word": a.word, "stat": a.stat, "value": snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
+		"id": a.id,
+		"word": a.word,
+		"stat": a.stat,
+		"value": snappedf(rng.randf_range(float(a.min) * sc, float(a.max) * sc), 0.1)
 	}
 	if a.has("scope"):
 		affix["scope"] = Array(a.scope).duplicate()
@@ -120,28 +169,34 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 	var authored_by_elem: Dictionary = {}
 	var authored_staff: Array = []
 	var authored_all: Array = []
+	var art_tags: Dictionary = {}
+	var art_sources: Dictionary = {}
 	for id in arts:
 		var a: Dictionary = arts[id]
 		var src_s: String = str(a.get("source", ""))
 		var el: String = str(a.get("element", ""))
+		var aid_s: String = str(id)
+		art_sources[aid_s] = src_s
 		if src_s == "part_common":
-			var cid: String = str(id)
-			common_all.append(cid)
+			common_all.append(aid_s)
+			var t_arr: Array = Array(a.get("tags", []))
+			art_tags[aid_s] = t_arr
 			if not common_by_elem.has(el):
-				common_by_elem[el] = [cid]
+				common_by_elem[el] = [aid_s]
 			else:
-				(common_by_elem[el] as Array).append(cid)
-			if Array(a.get("tags", [])).has("staff"):
-				common_staff.append(cid)
+				(common_by_elem[el] as Array).append(aid_s)
+			if t_arr.has("staff"):
+				common_staff.append(aid_s)
 		elif src_s == "part_authored":
-			var sid: String = str(id)
-			authored_all.append(sid)
+			authored_all.append(aid_s)
+			var t_arr2: Array = Array(a.get("tags", []))
+			art_tags[aid_s] = t_arr2
 			if not authored_by_elem.has(el):
-				authored_by_elem[el] = [sid]
+				authored_by_elem[el] = [aid_s]
 			else:
-				(authored_by_elem[el] as Array).append(sid)
-			if Array(a.get("tags", [])).has("staff"):
-				authored_staff.append(sid)
+				(authored_by_elem[el] as Array).append(aid_s)
+			if t_arr2.has("staff"):
+				authored_staff.append(aid_s)
 	for el_k in common_by_elem:
 		(common_by_elem[el_k] as Array).sort()
 	common_staff.sort()
@@ -205,6 +260,8 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 		"authored_by_elem": authored_by_elem,
 		"authored_staff": authored_staff,
 		"authored_all": authored_all,
+		"art_tags": art_tags,
+		"art_sources": art_sources,
 		"to_engine": to_engine,
 		"affix_by_base": affix_by_base,
 		"grades_le": grades_le,
@@ -355,9 +412,10 @@ func artifact(
 	elif elem == "none":
 		elem = ""
 	var scale: float = float(g.power_mult) * float(tier.power_scale)
+	var aff_scale: float = affix_tier_scale(realm_tier)
 	var affixes: Array = []
 	if not affix_weights.is_empty():
-		affixes = roll_weighted_affixes(rng, str(base.id), elem, int(g.affixes), affix_weights)
+		affixes = roll_weighted_affixes(rng, str(base.id), elem, int(g.affixes), affix_weights, realm_tier)
 	else:
 		var n_aff: int = int(g.affixes)
 		if n_aff > 0:
@@ -378,7 +436,7 @@ func artifact(
 				pool.erase(a)
 				if bool(a.get("element_bound", false)) and elem == "":
 					continue
-				affixes.append(_roll_affix_entry(rng, a))
+				affixes.append(_roll_affix_entry(rng, a, aff_scale))
 	var item := {
 		"kind": "artifact",
 		"base": base.id,
@@ -392,10 +450,9 @@ func artifact(
 		"value": maxi(1, round_half_up(float(base.base_value) * float(g.value_mult) * float(tier.value_scale))),
 	}
 	if int(g.rank) >= 3 and (float(base.get("attack", 0.0)) > 0.0 or float(base.get("defense", 0.0)) > 0.0):
-		var mw_tag: String = "%s:%d:%d:%s:%d" % [str(base.id), realm_tier, int(g.rank), elem, affixes.size()]
-		if not affixes.is_empty() and affixes[0] is Dictionary:
-			mw_tag += ":%s:%.1f" % [str((affixes[0] as Dictionary).get("id", "")), float((affixes[0] as Dictionary).get("value", 0.0))]
-		var mw_art: String = masterwork_authored_art(str(base.id), elem, realm_tier, int(g.rank), mw_tag)
+		var mw_art: String = masterwork_authored_art(
+			str(base.id), elem, realm_tier, int(g.rank), masterwork_art_tag(item)
+		)
 		if mw_art != "":
 			item["arts"] = [mw_art]
 	item["name"] = flavor_name.substr(0, 40) if flavor_name != "" else _artifact_name(base, elem, affixes)
@@ -440,31 +497,95 @@ func part_common_pool(element: String = "") -> Array:
 	return pool
 
 
-## Deterministically rolls one Combat Art for a Grade-3+ masterwork artifact (`MP-17`, FP-52)
-## using a keyed sub-stream (`0` draws on caller `rng`). Grade-3 masterworks blend `part_authored`
-## and `part_common` pools; Grade-4 apex masterworks draw exclusively from `part_authored`.
-## Staff (`con`) bases draw preferentially from Staff-tagged arts (`B8`).
+## Returns the `source` classification (`"part_authored"`, `"part_common"`, etc.) of [param art_id]
+## in `combat_library.json`, or `""` if unknown.
+func art_source(art_id: String) -> String:
+	var caches: Dictionary = _caches()
+	var srcs: Dictionary = caches.get("art_sources", {}) as Dictionary
+	return str(srcs.get(art_id, ""))
+
+
+## Returns a duplicate of the `tags` array for [param art_id] in `combat_library.json`,
+## or an empty array if unknown.
+func art_tags(art_id: String) -> Array:
+	var caches: Dictionary = _caches()
+	var tags_map: Dictionary = caches.get("art_tags", {}) as Dictionary
+	return Array(tags_map.get(art_id, [])).duplicate()
+
+
+## Canonical deterministic seed tag for rolling a Masterwork Art on [param item].
+static func masterwork_art_tag(item: Dictionary) -> String:
+	var affixes: Array = Array(item.get("affixes", []))
+	var mw_tag: String = "%s:%d:%d:%s:%d" % [
+		str(item.get("base", "")),
+		int(item.get("tier", 0)),
+		int(item.get("grade", 0)),
+		str(item.get("element", "")),
+		affixes.size()
+	]
+	if not affixes.is_empty() and affixes[0] is Dictionary:
+		mw_tag += ":%s:%.1f" % [
+			str((affixes[0] as Dictionary).get("id", "")),
+			float((affixes[0] as Dictionary).get("value", 0.0))
+		]
+	return mw_tag
+
+
+static func _filter_arts_by_tags(candidates: Array, art_tags: Dictionary, want_tags: Array) -> Array:
+	if candidates.is_empty() or want_tags.is_empty():
+		return []
+	var out: Array = []
+	for raw_cid in candidates:
+		var cid: String = str(raw_cid)
+		var tags: Array = Array(art_tags.get(cid, []))
+		for wt in want_tags:
+			if tags.has(wt):
+				out.append(cid)
+				break
+	out.sort()
+	return out
+
+
+## Returns the sorted, base-archetype-matched Masterwork Combat Art pool for [param base_id],
+## [param element], and [param grade] (`T1-06`). Grade-3 masterworks blend `part_authored` and
+## `part_common`; Grade-4+ apex masterworks draw exclusively from `part_authored`. Prefers arts
+## matching both element and [constant MASTERWORK_BASE_TAGS], falling back to cross-element
+## base-tag matches and finally the full element pool if empty.
+func masterwork_art_pool(base_id: String, element: String, grade: int) -> Array:
+	if grade < 3:
+		return []
+	var caches: Dictionary = _caches()
+	var art_tags: Dictionary = caches.get("art_tags", {}) as Dictionary
+	var elem_pool: Array = part_authored_pool(element)
+	if grade == 3:
+		for cid in part_common_pool(element):
+			if not elem_pool.has(cid):
+				elem_pool.append(cid)
+		elem_pool.sort()
+	var want_tags: Array = Array(MASTERWORK_BASE_TAGS.get(base_id, []))
+	if not want_tags.is_empty():
+		var matched: Array = _filter_arts_by_tags(elem_pool, art_tags, want_tags)
+		if not matched.is_empty():
+			return matched
+		var all_pool: Array = Array(caches.get("authored_all", [])).duplicate()
+		if grade == 3:
+			for cid in Array(caches.get("common_all", [])):
+				if not all_pool.has(cid):
+					all_pool.append(cid)
+			all_pool.sort()
+		var cross_matched: Array = _filter_arts_by_tags(all_pool, art_tags, want_tags)
+		if not cross_matched.is_empty():
+			return cross_matched
+	return elem_pool
+
+
+## Deterministically rolls one Combat Art for a Grade-3+ masterwork artifact (`MP-17`, FP-52, `T1-06`)
+## using a keyed sub-stream (`0` draws on caller `rng`). Filters by base archetype across all 32
+## artifact bases via [method masterwork_art_pool] with safe element-pool fallback.
 func masterwork_authored_art(
 	base_id: String, element: String, realm_tier: int, grade: int, seed_tag: String = ""
 ) -> String:
-	if grade < 3:
-		return ""
-	var caches: Dictionary = _caches()
-	var pool: Array = []
-	if base_id == "con":
-		pool = Array(caches.get("authored_staff", [])).duplicate()
-		if grade == 3:
-			for cid in Array(caches.get("common_staff", [])):
-				if not pool.has(cid):
-					pool.append(cid)
-			pool.sort()
-	if pool.is_empty():
-		pool = part_authored_pool(element)
-		if grade == 3:
-			for cid in part_common_pool(element):
-				if not pool.has(cid):
-					pool.append(cid)
-			pool.sort()
+	var pool: Array = masterwork_art_pool(base_id, element, grade)
 	if pool.is_empty():
 		return ""
 	var r := RandomNumberGenerator.new()
@@ -472,17 +593,82 @@ func masterwork_authored_art(
 	return str(pool[r.randi_range(0, pool.size() - 1)])
 
 
+## Audits [param item]'s `effects` list against `combat_effects.json` (`T1-06`) so `ItemCardView`
+## and QA tooling can badge any remaining `not_run` or `lore_only` Named Item effects cleanly.
+## Returns `{live: Array[String], not_run: Array[String], lore_only: Array[String], unknown: Array[String]}`.
+static func audit_item_effects(gd: GameData, item: Dictionary) -> Dictionary:
+	var live: Array[String] = []
+	var not_run: Array[String] = []
+	var lore_only: Array[String] = []
+	var unknown: Array[String] = []
+	if gd == null or item.is_empty():
+		return {"live": live, "not_run": not_run, "lore_only": lore_only, "unknown": unknown}
+	var fx_lib: Dictionary = (
+		Dictionary(gd.file("combat_effects").get("effects", {}))
+		if (gd.registry != null and gd.registry.has_file("combat_effects"))
+		else {}
+	)
+	for raw_ef in Array(item.get("effects", [])):
+		var ef_name: String = str((raw_ef as Dictionary).get("name", "")) if raw_ef is Dictionary else str(raw_ef)
+		if ef_name == "":
+			continue
+		var base_key: String = ef_name.split(" (")[0]
+		if not fx_lib.has(base_key):
+			unknown.append(ef_name)
+			continue
+		var ed: Dictionary = fx_lib[base_key] as Dictionary
+		if bool(ed.get("lore_only", false)):
+			lore_only.append(ef_name)
+		elif bool(ed.get("not_run", false)):
+			not_run.append(ef_name)
+		else:
+			live.append(ef_name)
+	return {"live": live, "not_run": not_run, "lore_only": lore_only, "unknown": unknown}
+
+
+## Scans every template in `items_named.json` and returns all entries carrying any `not_run` or
+## `lore_only` effect (`[{id, name, not_run, lore_only}]`), sorted ascending by template id.
+static func audit_all_named_not_run(gd: GameData) -> Array:
+	var out: Array = []
+	if gd == null or gd.registry == null or not gd.registry.has_file("items_named"):
+		return out
+	var named_list: Array = Array(gd.file("items_named").get("named", []))
+	for raw_t in named_list:
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var res: Dictionary = audit_item_effects(gd, t)
+		var nr: Array = Array(res.get("not_run", []))
+		var lo: Array = Array(res.get("lore_only", []))
+		if not nr.is_empty() or not lo.is_empty():
+			out.append({
+				"id": str(t.get("id", "")),
+				"name": str(t.get("name", "")),
+				"not_run": nr,
+				"lore_only": lo,
+			})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	return out
+
+
 ## Rolls [param count] distinct affixes for [param base_id] / [param element] using F4 effective weights
 ## [param affix_weights] in strict ADR-0002 draw order: eligible affixes (honoring [code]exclude_roles[/code],
 ## [code]element_bound[/code] when elementless, and [code]weight > 0[/code]) are sorted by [code]id[/code]
 ## ascending and sampled without replacement (1 [method RngUtils.weighted_index] draw + 1 value draw per slot).
+## Applies gentle tier scaling from [method affix_tier_scale] for [param realm_tier].
 ## Returns fewer than [param count] entries without error if the eligible pool is exhausted.
 func roll_weighted_affixes(
-	rng: RandomNumberGenerator, base_id: String, element: String, count: int, affix_weights: Dictionary
+	rng: RandomNumberGenerator,
+	base_id: String,
+	element: String,
+	count: int,
+	affix_weights: Dictionary,
+	realm_tier: int = 0
 ) -> Array:
 	var affixes: Array = []
 	if count <= 0:
 		return affixes
+	var aff_scale: float = affix_tier_scale(realm_tier)
 	var base_roles: Array = _gd.artifact_base(base_id).get("roles", [])
 	var weighted_pool: Array = []
 	for raw_a in _gd.artifacts_file().get("affixes", []):
@@ -505,7 +691,7 @@ func roll_weighted_affixes(
 			break
 		var a: Dictionary = weighted_pool[pick_i]
 		weighted_pool.remove_at(pick_i)
-		affixes.append(_roll_affix_entry(rng, a))
+		affixes.append(_roll_affix_entry(rng, a, aff_scale))
 	return affixes
 
 

@@ -812,6 +812,21 @@ static func _eval_candidate(
 	_record_cand(d, sc, vid, k, price, out, filter_cost, max_cost, best_box)
 
 
+static func _matches_pinned_work(gd: GameData, cand: Dictionary, pinned_key: String) -> bool:
+	if pinned_key == "":
+		return false
+	var ck: String = str(cand.get("kind", ""))
+	if ck == pinned_key:
+		return true
+	var prov: String = str(cand.get("province", ""))
+	if prov != "" and ("%s:%s" % [prov, ck] == pinned_key or "%s|%s" % [prov, ck] == pinned_key):
+		return true
+	var kdef: Dictionary = ProvinceBuildings.kind(gd, ck)
+	if not kdef.is_empty() and str(kdef.get("track", "")) == pinned_key:
+		return true
+	return false
+
+
 ## Spends up to [param budget] of the Holdings investment on the best building levels (whole levels only; the budget not
 ## spent raises the Holdings level as before). A level is paid now and built over its build seasons. Returns what this
 ## season's budget paid.
@@ -833,21 +848,66 @@ static func build_best(
 	var saved: float = float(sect.get("works_saving", 0.0))
 	if budget + saved <= 0.0:
 		return 0.0
+	var pinned_key: String = str(sect.get("pinned_work_key", "")).strip_edges()
 	var best_arr: Array = []
-	var cands: Array = candidates(
-		gd, db, sect, members_opt, payer_provs, budget + saved, best_arr, max_builds, free_by_track_opt
-	)
-	if not best_arr.is_empty():
-		var best: Dictionary = best_arr[0]
-		var c0: float = float(best.cost)
-		if (
-			c0 > budget + saved
-			and c0 <= budget * float(sw_cfg.get("save_seasons_max", 0))
-			and c0 / maxf(float(best.value), 1e-9) <= float(sw_cfg.get("save_payback_max", 0))
-		):
-			sect["works_saving"] = saved + budget
-			sect["works_spent"] = float(sect.get("works_spent", 0.0)) + budget
-			return budget
+	var cands: Array = []
+	if pinned_key != "":
+		var all_cands: Array = candidates(
+			gd, db, sect, members_opt, payer_provs, INF, best_arr, -1, free_by_track_opt
+		)
+		var pinned_cands: Array = []
+		var other_cands: Array = []
+		for raw_c in all_cands:
+			var c_d: Dictionary = raw_c as Dictionary
+			if _matches_pinned_work(gd, c_d, pinned_key):
+				pinned_cands.append(c_d)
+			else:
+				other_cands.append(c_d)
+		if not pinned_cands.is_empty():
+			var top_pin: Dictionary = pinned_cands[0]
+			var pin_cost: float = float(top_pin.cost)
+			if pin_cost > budget + saved:
+				var save_seasons: float = maxf(1.0, float(sw_cfg.get("save_seasons_max", 4)))
+				if pin_cost <= budget * save_seasons:
+					sect["works_saving"] = saved + budget
+					sect["works_spent"] = float(sect.get("works_spent", 0.0)) + budget
+					return budget
+			for pc in pinned_cands:
+				if float(pc.cost) <= budget + saved:
+					cands.append(pc)
+			for oc in other_cands:
+				if float(oc.cost) <= budget + saved:
+					cands.append(oc)
+		else:
+			if not best_arr.is_empty():
+				var best_fb: Dictionary = best_arr[0]
+				var c0_fb: float = float(best_fb.cost)
+				if (
+					c0_fb > budget + saved
+					and c0_fb <= budget * float(sw_cfg.get("save_seasons_max", 0))
+					and c0_fb / maxf(float(best_fb.value), 1e-9) <= float(sw_cfg.get("save_payback_max", 0))
+				):
+					sect["works_saving"] = saved + budget
+					sect["works_spent"] = float(sect.get("works_spent", 0.0)) + budget
+					return budget
+			for oc in other_cands:
+				if float(oc.cost) <= budget + saved:
+					cands.append(oc)
+	else:
+		cands = candidates(
+			gd, db, sect, members_opt, payer_provs, budget + saved, best_arr, max_builds, free_by_track_opt
+		)
+		if not best_arr.is_empty():
+			var best: Dictionary = best_arr[0]
+			var c0: float = float(best.cost)
+			if (
+				c0 > budget + saved
+				and c0 <= budget * float(sw_cfg.get("save_seasons_max", 0))
+				and c0 / maxf(float(best.value), 1e-9) <= float(sw_cfg.get("save_payback_max", 0))
+			):
+				sect["works_saving"] = saved + budget
+				sect["works_spent"] = float(sect.get("works_spent", 0.0)) + budget
+				return budget
 	budget += saved
 	var spent: float = 0.0
 	var built: int = 0

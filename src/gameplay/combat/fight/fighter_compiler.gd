@@ -1341,15 +1341,23 @@ static func _compile_track_c_hooks(
 				fs_map[fkind] = fv
 	if not fs_map.is_empty():
 		d["free_slots"] = fs_map
-	# R8: pre-fight preparation choices (situation-gated inside BuildFileCompiler)
-	var raw_pc: Variant = fight_prep.get("prep_choices", null)
-	if not (raw_pc is Dictionary) or (raw_pc as Dictionary).is_empty():
-		raw_pc = c.get("prep_choice_presets")
-	if raw_pc is Dictionary and not (raw_pc as Dictionary).is_empty():
-		var pc_out: Dictionary = (raw_pc as Dictionary).duplicate(true)
-		if not pc_out.has("_situation"):
-			pc_out["_situation"] = str(fight_prep.get("situation", "foreseen"))
-		d["prep_choices"] = pc_out
+	# R8: pre-fight preparation choices (situation-gated inside BuildFileCompiler).
+	# Pure-arena bouts (tournaments, Head Trials) suppress Dao prep and skip persistent character preset fallback.
+	var suppress_dao_prep: bool = (
+		bool(fight_prep.get("exclude_dao_prep", false))
+		or bool(fight_prep.get("pure_arena", false))
+	)
+	if suppress_dao_prep:
+		d.erase("prep_choices")
+	else:
+		var raw_pc: Variant = fight_prep.get("prep_choices", null)
+		if not (raw_pc is Dictionary) or (raw_pc as Dictionary).is_empty():
+			raw_pc = c.get("prep_choice_presets")
+		if raw_pc is Dictionary and not (raw_pc as Dictionary).is_empty():
+			var pc_out: Dictionary = (raw_pc as Dictionary).duplicate(true)
+			if not pc_out.has("_situation"):
+				pc_out["_situation"] = str(fight_prep.get("situation", "foreseen"))
+			d["prep_choices"] = pc_out
 	# R9: carried_ground scaling by situation ([1.0, 0.7, 0.5] for foreseen/ambush/blind);
 	# FP-15: The Sky Is Your Array grants full 1.0 carried strength in every encounter situation.
 	var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {})

@@ -5,6 +5,8 @@ extends RefCounted
 ## (ADR-0006, AC-GL-30) and zero back-references to [GameQuery] or [GameSession].
 
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _QueryMarket := preload("res://src/gameplay/session/query_market.gd")
+const _PlantPlan := preload("res://src/gameplay/session/advisor_plant_plan.gd")
 
 
 ## The regions for the map's names and the political map (art bible 7.14; hud.md Map zoom and the political map):
@@ -554,6 +556,228 @@ static func _good_crafting_uses(
 	return uses
 
 
+static func _player_needed_craft_goods(s: Object, gd: GameData, c: Character) -> Dictionary:
+	var needed: Dictionary = {}
+	if gd == null or c == null:
+		return needed
+
+	# 1. Alchemy: known recipes (unlocked by dan_dao skill, explicit known_recipes, or active Plant Plan).
+	var dan_lv: int = c.skill_level(Alchemy.SKILL)
+	var explicit_recipes: Dictionary = {}
+	var kr: Variant = c.get("known_recipes")
+	if kr is Array:
+		for rid_v in kr as Array:
+			var rids: String = str(rid_v).strip_edges()
+			if rids != "":
+				explicit_recipes[rids] = true
+	elif kr is Dictionary:
+		for rid_k in kr as Dictionary:
+			if bool((kr as Dictionary)[rid_k]):
+				explicit_recipes[str(rid_k)] = true
+
+	var plant_plan_rid: String = ""
+	if s != null and s.get("field") != null and s.get("alchemy") != null:
+		var pp: Dictionary = _PlantPlan.plant_plan(s)
+		plant_plan_rid = str(pp.get("recipe_id", ""))
+		for raw_step in Array(pp.get("recommended_steps", [])):
+			if raw_step is Dictionary:
+				var sd: Dictionary = raw_step as Dictionary
+				for k in ["herb_id", "target_id"]:
+					var hv: String = str(sd.get(k, ""))
+					if hv != "" and not gd.herb(hv).is_empty():
+						needed[hv] = true
+		for raw_uh in Array(pp.get("unplantable_herbs", [])):
+			var uhs: String = str(raw_uh)
+			if uhs != "" and not gd.herb(uhs).is_empty():
+				needed[uhs] = true
+
+	var all_herbs: Array = Array(gd.herbs())
+	var max_herb_r: int = maxi(1, c.realm_index + 1)
+	for raw_r in gd.recipes():
+		if not (raw_r is Dictionary):
+			continue
+		var rec: Dictionary = raw_r as Dictionary
+		var rid: String = str(rec.get("id", ""))
+		if rid == "":
+			continue
+		var req_lv: int = int(rec.get("min_level", 0))
+		var is_known_rec: bool = (
+			(dan_lv > 0 and dan_lv >= req_lv)
+			or explicit_recipes.has(rid)
+			or (plant_plan_rid != "" and rid == plant_plan_rid)
+		)
+		if not is_known_rec:
+			continue
+		for raw_ing in Array(rec.get("ingredients", [])):
+			if not (raw_ing is Dictionary):
+				continue
+			var ing: Dictionary = raw_ing as Dictionary
+			for direct_k in ["herb", "usual"]:
+				var hid: String = str(ing.get(direct_k, ""))
+				if hid != "" and not gd.herb(hid).is_empty():
+					needed[hid] = true
+			var el_s: String = str(ing.get("element", ""))
+			if el_s != "":
+				var bh: String = Alchemy.basic_herb(gd, el_s)
+				if bh != "":
+					needed[bh] = true
+				for raw_h in all_herbs:
+					if raw_h is Dictionary:
+						var hd: Dictionary = raw_h as Dictionary
+						var hid_h: String = str(hd.get("id", ""))
+						if (
+							hid_h != ""
+							and int(hd.get("rarity", 1)) <= max_herb_r
+							and ItemFactory.herb_elements(hd).has(el_s)
+						):
+							needed[hid_h] = true
+
+	# 2. Talisman patterns & unlocked non-pattern talismans (when phu_luc > 0 or patterns known).
+	var all_mats: Array = Array(gd.materials())
+	var tal_cfg: Dictionary = (
+		gd.file(Talismans.CONFIG_FILE)
+		if (gd.registry != null and gd.registry.has_file(Talismans.CONFIG_FILE))
+		else {}
+	)
+	var tal_min_r_arr: Array = Array(tal_cfg.get("min_rarity", [1, 2, 3, 4, 4]))
+	var phu_lv: int = c.skill_level(str(tal_cfg.get("skill", "phu_luc")))
+	var tal_reqs: Array = []
+	for pat_v in c.known_talisman_patterns:
+		var pat_id: String = str(pat_v).strip_edges()
+		if pat_id == "":
+			continue
+		if pat_id.begins_with("phu_bao"):
+			var pb_t: int = int(pat_id.get_slice("_t", 1)) if pat_id.contains("_t") else 2
+			var pb_min_r: int = (
+				int(tal_min_r_arr[clampi(pb_t, 0, tal_min_r_arr.size() - 1)]) if not tal_min_r_arr.is_empty() else 3
+			)
+			tal_reqs.append(["", pb_min_r])
+		else:
+			var tdef: Dictionary = Talismans.def_of(gd, pat_id)
+			if not tdef.is_empty():
+				var ft_v: Variant = tdef.get("fixed_tier", null)
+				var t_idx: int = int(ft_v) if (ft_v is int or ft_v is float) else c.realm_index
+				var mr: int = (
+					int(tal_min_r_arr[clampi(t_idx, 0, tal_min_r_arr.size() - 1)])
+					if not tal_min_r_arr.is_empty()
+					else 1
+				)
+				tal_reqs.append([str(tdef.get("element", "")), mr])
+	if phu_lv > 0:
+		for raw_t in Array(tal_cfg.get("talismans", [])):
+			if not (raw_t is Dictionary):
+				continue
+			var td: Dictionary = raw_t as Dictionary
+			if bool(td.get("requires_pattern", false)) or int(td.get("min_level", 0)) > phu_lv:
+				continue
+			var ft_v: Variant = td.get("fixed_tier", null)
+			var t_idx: int = int(ft_v) if (ft_v is int or ft_v is float) else c.realm_index
+			var mr: int = (
+				int(tal_min_r_arr[clampi(t_idx, 0, tal_min_r_arr.size() - 1)]) if not tal_min_r_arr.is_empty() else 1
+			)
+			tal_reqs.append([str(td.get("element", "")), mr])
+
+	for req in tal_reqs:
+		var req_el: String = str((req as Array)[0])
+		var req_r: int = int((req as Array)[1])
+		for raw_m in all_mats:
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			var mid_m: String = str(md.get("id", ""))
+			if mid_m == "" or mid_m == Talismans.FORBIDDEN_MATERIAL_ID or int(md.get("rarity", 1)) < req_r:
+				continue
+			var mat_el: String = str(md.get("element", ""))
+			if req_el == "":
+				if int(md.get("rarity", 1)) <= req_r + 1:
+					needed[mid_m] = true
+			elif Talismans.input_matches_element(gd, [mat_el], req_el):
+				needed[mid_m] = true
+
+	# 3. Refining blueprints (known_blueprints + held blueprint items) & active refining skill.
+	var ref_cfg: Dictionary = (
+		gd.file("crafting_refining")
+		if (gd.registry != null and gd.registry.has_file("crafting_refining"))
+		else {}
+	)
+	var ref_min_r_arr: Array = Array(ref_cfg.get("min_rarity", [1, 2, 3, 4, 4]))
+	var bp_min_t_arr: Array = Array(ref_cfg.get("blueprint_min_tier", [0, 0, 1, 2]))
+	var bp_ids: Dictionary = {}
+	for bp_v in c.known_blueprints:
+		var bps: String = str(bp_v).strip_edges()
+		if bps != "":
+			bp_ids[bps] = true
+	if s != null and s.db != null:
+		for raw_it in s.db.items_of(c.id):
+			if not (raw_it is Dictionary):
+				continue
+			var it_d: Dictionary = raw_it as Dictionary
+			if it_d.has("destroyed_year") and it_d.get("destroyed_year", null) != null:
+				continue
+			var ik: String = str(it_d.get("kind", ""))
+			if ik == "artifact_blueprint" or ik == "blueprint":
+				var bpid: String = str(it_d.get("template", "")).strip_edges()
+				if bpid != "":
+					bp_ids[bpid] = true
+
+	for bp_id in bp_ids:
+		var nd: Dictionary = gd.named_item(str(bp_id))
+		var bp_el: String = str(nd.get("element", ""))
+		var bp_grade: int = int(nd.get("grade", 0))
+		var min_t: int = (
+			int(bp_min_t_arr[clampi(bp_grade, 0, bp_min_t_arr.size() - 1)]) if not bp_min_t_arr.is_empty() else 0
+		)
+		var min_r: int = (
+			int(ref_min_r_arr[clampi(min_t, 0, ref_min_r_arr.size() - 1)]) if not ref_min_r_arr.is_empty() else 1
+		)
+		for raw_m in all_mats:
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			var mid_m: String = str(md.get("id", ""))
+			if mid_m == "" or mid_m == Talismans.FORBIDDEN_MATERIAL_ID or int(md.get("rarity", 1)) < min_r:
+				continue
+			var mat_el: String = str(md.get("element", ""))
+			var mat_k: String = WorldEconomy.kind_of(gd, mid_m)
+			if bp_el == "":
+				if int(md.get("rarity", 1)) <= min_r + 1:
+					needed[mid_m] = true
+			elif Talismans.input_matches_element(gd, [mat_el], bp_el) or mat_k == "special":
+				needed[mid_m] = true
+
+	var lk_lv: int = c.skill_level(str(ref_cfg.get("skill", "luyen_khi")))
+	if lk_lv > 0:
+		var ref_min_lv: Array = Array(ref_cfg.get("min_level", [0, 2, 4, 6, 8]))
+		var best_t: int = 0
+		for ti in ref_min_lv.size():
+			if lk_lv >= int(ref_min_lv[ti]):
+				best_t = ti
+		var cur_t: int = mini(best_t, maxi(0, c.realm_index))
+		var cur_min_r: int = (
+			int(ref_min_r_arr[clampi(cur_t, 0, ref_min_r_arr.size() - 1)]) if not ref_min_r_arr.is_empty() else 1
+		)
+		var root_els: Array[String] = []
+		if c.linh_can != null:
+			for el_k in ["kim", "moc", "thuy", "hoa", "tho"]:
+				if c.linh_can.purity(el_k) > 0.0:
+					root_els.append(el_k)
+		for raw_m in all_mats:
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			var mid_m: String = str(md.get("id", ""))
+			if mid_m == "" or mid_m == Talismans.FORBIDDEN_MATERIAL_ID:
+				continue
+			var mr_m: int = int(md.get("rarity", 1))
+			if mr_m < cur_min_r or mr_m > cur_min_r + 1:
+				continue
+			var mat_el: String = str(md.get("element", ""))
+			if mat_el == "" or root_els.is_empty() or root_els.has(mat_el):
+				needed[mid_m] = true
+
+	return needed
+
+
 static func _empty_economy_view(
 	year_i: int, season_i: int, pm_id: String, pr_id: String, pr_name: String
 ) -> Dictionary:
@@ -563,6 +787,8 @@ static func _empty_economy_view(
 	return {
 		"season": season_i,
 		"year": year_i,
+		"elapsed_seasons": 0,
+		"market_initialized": false,
 		"player_market_id": pm_id,
 		"player_region_id": pr_id,
 		"player_region_name": pr_name,
@@ -823,6 +1049,45 @@ static func economy_view(s: Object) -> Dictionary:
 
 	# 4. Build the 36 goods rows.
 	var recipe_index: Dictionary = _build_recipe_herb_index(gd)
+	var needed_crafts_set: Dictionary = _player_needed_craft_goods(s, gd, s.player)
+	var realized_arb_by_good: Dictionary = {}
+	if s.player != null and db != null and not market_recs.is_empty():
+		var arb_v: Dictionary = _QueryMarket.net_arbitrage_view(s, 0)
+		for list_spec in [["routes", true], ["hypothetical_routes", false]]:
+			var is_exec_list: bool = bool(list_spec[1])
+			for raw_rt in Array(arb_v.get(str(list_spec[0]), [])):
+				if not (raw_rt is Dictionary):
+					continue
+				var rt: Dictionary = raw_rt as Dictionary
+				var rgid: String = str(rt.get("good_id", ""))
+				if rgid == "":
+					continue
+				var margin_v: float = (
+					float(rt.get("realized_net_margin_pct", 0.0))
+					if is_exec_list
+					else float(rt.get("hypothetical_net_margin_pct", 0.0))
+				)
+				if margin_v <= 0.0:
+					continue
+				var prev_v: Variant = realized_arb_by_good.get(rgid, null)
+				var take: bool = false
+				if not (prev_v is Dictionary):
+					take = true
+				else:
+					var pd: Dictionary = prev_v as Dictionary
+					var prev_exec: bool = bool(pd.get("executable", false))
+					if is_exec_list and not prev_exec:
+						take = true
+					elif is_exec_list == prev_exec and margin_v > float(pd.get("margin", 0.0)) + 1e-6:
+						take = true
+				if take:
+					realized_arb_by_good[rgid] = {
+						"margin": snappedf(margin_v, 0.1),
+						"executable": is_exec_list,
+						"net_profit": int(rt.get("realized_net_profit", 0)) if is_exec_list else 0,
+						"origin_market_id": str(rt.get("origin_market_id", "")),
+						"dest_market_id": str(rt.get("dest_market_id", "")),
+					}
 	var player_market: Dictionary = _QCommon.as_dict(market_by_id.get(player_market_id, null))
 	var player_market_cls: Dictionary = (
 		_QCommon.as_dict(player_market.get("classes", null)) if not player_market.is_empty() else {}
@@ -956,6 +1221,12 @@ static func economy_view(s: Object) -> Dictionary:
 					}
 				)
 
+		var arb_info: Dictionary = (
+			realized_arb_by_good.get(gid_s, {}) as Dictionary
+			if realized_arb_by_good.get(gid_s, null) is Dictionary
+			else {}
+		)
+		var r_margin: float = float(arb_info.get("margin", 0.0))
 		(
 			goods_out
 			. append(
@@ -995,6 +1266,14 @@ static func economy_view(s: Object) -> Dictionary:
 						if not m_prices.is_empty()
 						else def_end.duplicate()
 					),
+					"realized_net_margin": r_margin,
+					"realized_net_margin_pct": r_margin,
+					"realized_net_profitable": r_margin > 0.0,
+					"realized_executable": bool(arb_info.get("executable", false)),
+					"realized_net_profit": int(arb_info.get("net_profit", 0)),
+					"realized_origin_market": str(arb_info.get("origin_market_id", "")),
+					"realized_dest_market": str(arb_info.get("dest_market_id", "")),
+					"needed_for_player_crafts": needed_crafts_set.has(gid_s),
 					"top_provinces": top_p,
 					"market_prices": m_prices,
 					"used_in_crafts":
@@ -1003,11 +1282,53 @@ static func economy_view(s: Object) -> Dictionary:
 			)
 		)
 
-	# 5. Open trade links & directional flows.
+	# 5. Open trade links, directional flows, and war-severed links.
 	var open_links: Array = WorldEconomy.links(gd, db) if db != null else []
 	var links_by_market: Dictionary = {}
+	var war_severed_by_market: Dictionary = {}
 	for m_rec in market_recs:
 		links_by_market[str(m_rec.id)] = ([] as Array[Dictionary])
+		war_severed_by_market[str(m_rec.id)] = ([] as Array[Dictionary])
+	if db != null:
+		var mk_links_rec: Dictionary = db.peek_record(WorldEconomy.TABLE, "mk_links")
+		for raw_ml in Array(mk_links_rec.get("links", [])):
+			if not (raw_ml is Dictionary):
+				continue
+			var ml: Dictionary = raw_ml as Dictionary
+			var ml_a: String = str(ml.get("a", ""))
+			var ml_b: String = str(ml.get("b", ""))
+			if not market_by_id.has(ml_a) or not market_by_id.has(ml_b):
+				continue
+			var sa_id: String = str((market_by_id[ml_a] as Dictionary).get("sect_id", ""))
+			var sb_id: String = str((market_by_id[ml_b] as Dictionary).get("sect_id", ""))
+			var sa_rec: Dictionary = db.peek_record("sects", sa_id) if sa_id != "" else {}
+			var sb_rec: Dictionary = db.peek_record("sects", sb_id) if sb_id != "" else {}
+			if (
+				str(sa_rec.get("status", "")) == "active"
+				and str(sb_rec.get("status", "")) == "active"
+				and (Array(sa_rec.get("wars", [])).has(sb_id) or Array(sb_rec.get("wars", [])).has(sa_id))
+			):
+				var is_arr_w: bool = bool(ml.get("array", false))
+				(war_severed_by_market[ml_a] as Array).append(
+					{
+						"other_market_id": ml_b,
+						"other_region_name": str(market_reg_name.get(ml_b, "")),
+						"other_sect_id": sb_id,
+						"other_sect_name": str(sect_names.get(sb_id, sb_id)),
+						"is_array": is_arr_w,
+						"reason": "war",
+					}
+				)
+				(war_severed_by_market[ml_b] as Array).append(
+					{
+						"other_market_id": ml_a,
+						"other_region_name": str(market_reg_name.get(ml_a, "")),
+						"other_sect_id": sa_id,
+						"other_sect_name": str(sect_names.get(sa_id, sa_id)),
+						"is_array": is_arr_w,
+						"reason": "war",
+					}
+				)
 	for l_v in open_links:
 		if not (l_v is Dictionary):
 			continue
@@ -1046,17 +1367,74 @@ static func economy_view(s: Object) -> Dictionary:
 		)
 
 	# 6. Build markets array sorted by total_output descending.
+	var cls_cfg: Dictionary = _QCommon.as_dict(econ_cfg.get("classes", null))
+	var p_min_map: Dictionary = _QCommon.as_dict(cls_cfg.get("p_min", null))
+	var p_max_map: Dictionary = _QCommon.as_dict(cls_cfg.get("p_max", null))
+	var p_maxeff_map: Dictionary = _QCommon.as_dict(cls_cfg.get("p_maxeff", null))
+	var price_cfg: Dictionary = _QCommon.as_dict(econ_cfg.get("price", null))
+	var c_short_f: float = float(price_cfg.get("c_short", 0.35))
+	var streak_thr: int = maxi(1, int(price_cfg.get("shortage_streak_seasons", 4)))
+	var max_market_season: int = 0
 	var markets_out: Array[Dictionary] = []
+	var market_class_details: Dictionary = {}
+	var chronic_markets_by_class: Dictionary = {}
 	for m_rec in market_recs:
 		var mid_s: String = str(m_rec.id)
+		max_market_season = maxi(max_market_season, int(m_rec.get("season", 0)))
 		var m_regs: Dictionary = _QCommon.as_dict(m_rec.get("regions", null))
 		var m_cls: Dictionary = _QCommon.as_dict(m_rec.get("classes", null))
+		var m_streaks: Dictionary = _QCommon.as_dict(m_rec.get("shortage_streaks", null))
+		var m_active_short: Array = Array(m_rec.get("active_shortages", []))
+		var m_war_sev: Array[Dictionary] = war_severed_by_market.get(mid_s, [] as Array[Dictionary])
+		m_war_sev.sort_custom(
+			func(a: Dictionary, b: Dictionary) -> bool: return str(a.other_market_id) < str(b.other_market_id)
+		)
+		var war_sev_n: int = m_war_sev.size()
 		var cls_prices: Dictionary = {}
+		var cls_details: Dictionary = {}
+		var m_chronic_list: Array[String] = []
 		var p_sum: float = 0.0
 		for cid_k in m_cls:
-			var pv_c: float = float(_QCommon.as_dict(m_cls[cid_k]).get("p", 1.0))
-			cls_prices[str(cid_k)] = snappedf(pv_c, 0.001)
+			var cid_s: String = str(cid_k)
+			var c_rec: Dictionary = _QCommon.as_dict(m_cls[cid_k])
+			var c_kind: String = str(c_rec.get("kind", WorldEconomy.kind_of_class(cid_s)))
+			var pv_c: float = float(c_rec.get("p", 1.0))
+			var imp_c: float = float(c_rec.get("imp", 0.0))
+			var exp_c: float = float(c_rec.get("exp", 0.0))
+			var streak_n: int = int(m_streaks.get(cid_s, 0))
+			var is_chronic: bool = m_active_short.has(cid_s) or streak_n >= streak_thr
+			if is_chronic:
+				m_chronic_list.append(cid_s)
+				if not chronic_markets_by_class.has(cid_s):
+					chronic_markets_by_class[cid_s] = ([] as Array[String])
+				(chronic_markets_by_class[cid_s] as Array).append(mid_s)
+			cls_prices[cid_s] = snappedf(pv_c, 0.001)
+			var cov_c: float = float(c_rec.get("cover", 0.0))
+			var p_max_base: float = float(p_max_map.get(c_kind, 1.8))
+			var p_max_short: float = float(p_maxeff_map.get(c_kind, p_max_base))
+			var shortage_ceil_on: bool = cov_c < c_short_f and p_max_short > p_max_base + 1e-6
+			var p_max_eff: float = p_max_short if shortage_ceil_on else p_max_base
+			cls_details[cid_s] = {
+				"price_mult": snappedf(pv_c, 0.001),
+				"cover": snappedf(cov_c, 0.001),
+				"demand": snappedf(float(c_rec.get("d", 0.0)), 0.1),
+				"supply": snappedf(float(c_rec.get("s", 0.0)), 0.1),
+				"shortage": snappedf(float(c_rec.get("short", 0.0)), 0.1),
+				"net_trade": snappedf(imp_c - exp_c, 0.1),
+				"imports": snappedf(imp_c, 0.1),
+				"exports": snappedf(exp_c, 0.1),
+				"p_min": snappedf(float(p_min_map.get(c_kind, 0.5)), 0.001),
+				"p_max": snappedf(p_max_base, 0.001),
+				"p_max_shortage": snappedf(p_max_short, 0.001),
+				"p_max_effective": snappedf(p_max_eff, 0.001),
+				"shortage_ceiling_active": shortage_ceil_on,
+				"shortage_streak": streak_n,
+				"chronic_shortage": is_chronic,
+				"war_severed_links": war_sev_n,
+			}
 			p_sum += pv_c
+		m_chronic_list.sort()
+		market_class_details[mid_s] = cls_details
 		var avg_p: float = (p_sum / float(m_cls.size())) if not m_cls.is_empty() else 1.0
 
 		var acc_sum: float = 0.0
@@ -1135,7 +1513,11 @@ static func economy_view(s: Object) -> Dictionary:
 					"specialties": m_specs,
 					"top_goods": top_g,
 					"class_prices": cls_prices,
+					"class_details": cls_details,
+					"chronic_shortages": m_chronic_list,
 					"links": m_links,
+					"war_severed_links": m_war_sev,
+					"war_severed_count": war_sev_n,
 				}
 			)
 		)
@@ -1149,6 +1531,8 @@ static func economy_view(s: Object) -> Dictionary:
 	)
 
 	# 7. Build raw good class summaries (herb1..3, ore1..2, beast1..2, special1..2).
+	var player_cls_details: Dictionary = _QCommon.as_dict(market_class_details.get(player_market_id, null))
+	var player_war_sev_n: int = (war_severed_by_market.get(player_market_id, []) as Array).size()
 	var classes_out: Array[Dictionary] = []
 	for cid_v in class_list:
 		var cid_s: String = str(cid_v)
@@ -1166,6 +1550,14 @@ static func economy_view(s: Object) -> Dictionary:
 			if not player_market.is_empty()
 			else 1.0
 		)
+		var pcd: Dictionary = _QCommon.as_dict(player_cls_details.get(cid_s, null))
+		var c_pmin: float = snappedf(float(p_min_map.get(kind_s, 0.5)), 0.001)
+		var c_pmax: float = snappedf(float(p_max_map.get(kind_s, 1.8)), 0.001)
+		var chr_mkts: Array[String] = []
+		if chronic_markets_by_class.has(cid_s):
+			for cm in chronic_markets_by_class[cid_s] as Array:
+				chr_mkts.append(str(cm))
+			chr_mkts.sort()
 		(
 			classes_out
 			. append(
@@ -1178,13 +1570,37 @@ static func economy_view(s: Object) -> Dictionary:
 					"world_stock": snappedf(float(class_stock_sum.get(cid_s, 0.0)), 0.1),
 					"avg_price_mult": snappedf((cp_sum / float(cp_n)) if cp_n > 0 else 1.0, 0.001),
 					"local_price_mult": snappedf(loc_cp, 0.001),
+					"cover": float(pcd.get("cover", 0.0)),
+					"demand": float(pcd.get("demand", 0.0)),
+					"supply": float(pcd.get("supply", 0.0)),
+					"shortage": float(pcd.get("shortage", 0.0)),
+					"net_trade": float(pcd.get("net_trade", 0.0)),
+					"p_min": float(pcd.get("p_min", c_pmin)),
+					"p_max": float(pcd.get("p_max", c_pmax)),
+					"shortage_streak": int(pcd.get("shortage_streak", 0)),
+					"chronic_shortage": bool(pcd.get("chronic_shortage", false)),
+					"chronic_shortage_markets": chr_mkts,
+					"war_severed_links": int(pcd.get("war_severed_links", player_war_sev_n)),
 				}
 			)
 		)
 
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var start_year: int = (
+		int(gd.file(WorldBuilder.HISTORY_FILE).get("start_year", 1200))
+		if (gd.registry != null and gd.registry.has_file(WorldBuilder.HISTORY_FILE))
+		else 1200
+	)
+	var start_abs: int = start_year * spy
+	var cur_abs: int = int(s.season_index()) if s.has_method("season_index") else (int(s.year) * spy + int(s.season))
+	var elapsed_seasons: int = maxi(0, maxi(cur_abs - start_abs, max_market_season))
+	var market_initialized: bool = elapsed_seasons > 0 or max_market_season > 0
+
 	return {
 		"season": s.season,
 		"year": s.year,
+		"elapsed_seasons": elapsed_seasons,
+		"market_initialized": market_initialized,
 		"player_market_id": player_market_id,
 		"player_region_id": player_region_id,
 		"player_region_name": player_region_name,

@@ -16127,7 +16127,7 @@ msgid "history.sect_war_compact_enforce"
 msgstr "{s1} marched against {s2} to enforce the Great Compact."
 
 msgid "history.sect_war_declared"
-msgstr "{s1} declared war on {s2}, targeting {goal}."
+msgstr "{s1} declared war on {s2} (War #{war_ordinal}), targeting {goal}."
 
 msgid "history.sect_truce_forced"
 msgstr "{s1} compelled {s2} and {s3} to lay down arms in truce."
@@ -17659,7 +17659,7 @@ msgid "ui.fight.auto_pace"
 msgstr "Auto-Pace"
 
 msgid "ui.fight.auto_pace_tip"
-msgstr "Automatically cruises at 2.5× during quiet intervals and eases to 1.0× for major casts and act transitions."
+msgstr "Hotkey A: Cruises at 2.5×+ during quiet intervals and eases to 1.0× for high-tier casts, major crits, ward breaks, death refusal, and act transitions."
 
 msgid "ui.fight.autopsy_damage_dealt"
 msgstr "Damage Dealt"
@@ -19372,5 +19372,1841 @@ msgid "ui.trib.ascension_victory_escrow_note"
 msgstr "In Continue mode, your Ascension treasures are escrowed into the lineage heirloom pool for your next heir."
 
 msgid "ui.trib.ascension_victory_headline"
-msgstr "✦ Nine Heavens Cleared! You Ascend to the Upper Realm."
+msgstr "Nine Heavens Cleared! You Ascend to the Upper Realm."
 
+
+msgid "hint.abode_herb_fit.body"
+msgstr "Check Herb Fit when planting in your Cave Abode: matching each herb's element to your land Qi dramatically speeds maturation for breakthrough brews."
+
+msgid "hint.abode_herb_fit.title"
+msgstr "Cave Abode Herb Fit"
+
+msgid "hint.partial_season_time.body"
+msgstr "Timed free actions spend part of the current season and scale your Season Focus yield proportionally—check remaining season time before ending your turn."
+
+msgid "hint.partial_season_time.title"
+msgstr "Partial Season Time"
+
+msgid "hint.post_fight_autopsy.body"
+msgstr "After any fight, open the Post-Fight Autopsy tab to inspect Qi exhaustion timing, ward drain, fatigue, and missed arts."
+
+msgid "hint.post_fight_autopsy.title"
+msgstr "Post-Fight Autopsy"
+
+msgid "hint.seclusion_wake_toggles.body"
+msgstr "Configure Seclusion Wake Toggles before long retreats so multi-season seclusion pauses automatically on auctions, heart demons, or low spirit stones."
+
+msgid "hint.seclusion_wake_toggles.title"
+msgstr "Seclusion Wake Toggles"
+
+msgid "hint.strategic_map_lenses.body"
+msgstr "Toggle Strategic Map Lenses to view sect diplomacy and active wars, regional Qi density vs. danger, and trade links at a glance."
+
+msgid "hint.strategic_map_lenses.title"
+msgstr "Strategic Map Lenses"
+
+msgid "hint.war_room_scouting_guards.body"
+msgstr "Use War Room scouting to inspect your foe's arts and configure Art Guards so finishers and heals fire only when needed."
+
+msgid "hint.war_room_scouting_guards.title"
+msgstr "War Room Scouting & Art Guards"
+
+msgid "toast.milestone.eyebrow"
+msgstr "Milestone"
+
+msgid "toast.warning.eyebrow"
+msgstr "Warning"
+
+msgid "ui.settings.fight_auto_pace"
+msgstr "Fight auto-pace"
+
+msgid "ui.abode.dual_quote.competition"
+msgstr "Shared herb competition: max ×{max} joint (solo ×{s1} / ×{s2})"
+
+msgid "ui.abode.dual_quote.confirm"
+msgstr "Dual-Furnace ×{n}: {r1} ({p1}%) + {r2} ({p2}%) · Total {total} (Fuel {fuel}{gp_part}) · Max joint ×{max}."
+
+msgid "ui.abode.dual_quote.cost_line"
+msgstr "Combined Fuel: {fuel} · Total: {total} · Max joint batches: ×{max}"
+
+msgid "ui.abode.dual_quote.cost_line_gp"
+msgstr "Combined Fuel: {fuel} + Master Kiln Fee: {gp} = {total} · Max joint batches: ×{max}"
+
+msgid "ui.abode.dual_quote.err_competition"
+msgstr "Not enough shared herbs to brew both furnaces together."
+
+msgid "ui.abode.dual_quote.err_locked"
+msgstr "Dual-Furnace Alchemy is not unlocked."
+
+msgid "ui.abode.dual_quote.err_stones"
+msgstr "Not enough Spirit Stones for combined fuel and kiln fees."
+
+msgid "ui.abode.dual_quote.gp_part"
+msgstr ", Master Kiln Fee {gp}"
+
+msgid "ui.abode.dual_quote.header"
+msgstr "Dual-Furnace Quote: {r1} ({p1}%) + {r2} ({p2}%)"
+
+msgid "ui.abode.harvest_and_replant_btn"
+msgstr "Harvest & Replant"
+
+msgid "ui.abode.harvest_and_replant_tip"
+msgstr "Harvest ripe {p0} and immediately replant a matching seed from your bag."
+
+msgid "ui.abode.scavenge_ruin_away"
+msgstr "~{seasons} seasons away"
+
+msgid "ui.abode.scavenge_ruin_btn"
+msgstr "Scavenge Ancient Ruin"
+
+msgid "ui.abode.scavenge_ruin_here"
+msgstr "Here"
+
+msgid "ui.abode.scavenge_ruin_travel_first"
+msgstr "Travel to {p0} first to scavenge this ancient ruin."
+
+msgid "ui.abode.scavenge_ruins_title"
+msgstr "Nearby Ancient Ruins"
+
+msgid "ui.abode.scope_global"
+msgstr "Global"
+
+msgid "ui.abode.scope_global_tip"
+msgstr "Active everywhere on the map while this array is awake."
+
+msgid "ui.abode.scope_home_only"
+msgstr "Home Only"
+
+msgid "ui.abode.scope_home_only_tip"
+msgstr "Only applies while you are at your Cave Abode."
+
+msgid "ui.abode.tinh_tam_btn"
+msgstr "Meditate (1 Season)"
+
+msgid "ui.abode.tinh_tam_clear_tip"
+msgstr "Your Heart Demon is already clear."
+
+msgid "ui.abode.tinh_tam_meta"
+msgstr "{seasons} season · +0 tu vi · −{min}..−{max} Heart Demon (est. −{est} · {before} → {after})"
+
+msgid "ui.abode.tinh_tam_meta_clear"
+msgstr "{seasons} season · +0 tu vi · −{min}..−{max} Heart Demon (Heart clear)"
+
+msgid "ui.abode.tinh_tam_recommended"
+msgstr "Recommended"
+
+msgid "ui.abode.tinh_tam_title"
+msgstr "Heart-Demon Meditation (Tĩnh Tâm Điều Tức)"
+
+msgid "ui.auction.feud_rival_badge"
+msgstr "Feud Rival"
+
+msgid "ui.auction.feud_rival_tip"
+msgstr "Blood feud sensed — this bidder may spite-bid against you."
+
+msgid "ui.auction.jump_bid_15"
+msgstr "+15% Jump"
+
+msgid "ui.auction.jump_bid_15_amt"
+msgstr "+15% Jump ({p0})"
+
+msgid "ui.auction.jump_bid_30"
+msgstr "+30% Jump"
+
+msgid "ui.auction.jump_bid_30_amt"
+msgstr "+30% Jump ({p0})"
+
+msgid "ui.auction.jump_bid_unavailable"
+msgstr "Jump bid unavailable on this turn."
+
+msgid "ui.auction.proxy_active_badge"
+msgstr "Proxy Active: {p0}"
+
+msgid "ui.auction.proxy_bid_unavailable"
+msgstr "Proxy auto-bid cannot be set right now."
+
+msgid "ui.auction.proxy_max_a11y"
+msgstr "Proxy max auto-bid ceiling"
+
+msgid "ui.auction.proxy_max_label"
+msgstr "Proxy Max:"
+
+msgid "ui.auction.proxy_max_tip"
+msgstr "Automatically counter-bids rivals by minimum steps up to your chosen ceiling."
+
+msgid "ui.auction.returning_lower_reserve"
+msgstr "Returning · Lower Reserve"
+
+msgid "ui.auction.returning_lower_reserve_tip"
+msgstr "This lot went unsold at an earlier auction and returns with a reduced reserve."
+
+msgid "ui.auction.rival_spite_bid"
+msgstr "Rival Spite Bid!"
+
+msgid "ui.auction.sealed_screen_badge"
+msgstr "Silk Screen · Anonymous"
+
+msgid "ui.auction.sealed_screen_tip"
+msgstr "Rival bidder identities are veiled behind numbered silk screens. Your own bids and revealed blood feuds remain legible."
+
+msgid "ui.auction.sealed_screen_title"
+msgstr "Silk Screen Bidding Hall"
+
+msgid "ui.auction.set_proxy_max_btn"
+msgstr "Auto-Bid Proxy Max"
+
+msgid "ui.auction.silk_screen_moniker"
+msgstr "Silk Screen #{n}"
+
+msgid "ui.auction.specialty_phu_bao"
+msgstr "Talisman Treasure (Phù Bảo)"
+
+msgid "ui.auction.spite_bid_alert_note"
+msgstr "A blood-feud rival is driving up the price beyond their normal appraisal ({n} spite bid(s))."
+
+msgid "ui.auction.veiled_behind_screen"
+msgstr "Veiled Behind Silk Screen"
+
+msgid "ui.auction.venue_specialty_tip"
+msgstr "This auction house specializes in {cat}, attracting stronger lots and specialist bidders."
+
+msgid "ui.auction.venue_specialty_title"
+msgstr "Venue Specialty: {cat}"
+
+msgid "ui.barter.selected_inspector_heading"
+msgstr "Item Comparison & Dossier — {name}"
+
+msgid "ui.beasts.art_synergy_badge"
+msgstr "Art Synergy ×{count}"
+
+msgid "ui.beasts.art_synergy_none"
+msgstr "Art Synergy: 0 active art matches"
+
+msgid "ui.beasts.art_synergy_title"
+msgstr "Art-Stack Synergy Matches"
+
+msgid "ui.beasts.beast_share_slot_tip"
+msgstr "Combat rank slot #{slot} applies a {pct}% multi-beast share multiplier."
+
+msgid "ui.beasts.detail_share_full"
+msgstr "Slot #{slot} · {pct}% (Ladder: {ladder})"
+
+msgid "ui.beasts.detail_share_penalty"
+msgstr "Slot #{slot} · {pct}% (−{pen}% multi-beast penalty · {ladder})"
+
+msgid "ui.beasts.feed_monster_core_action"
+msgstr "Feed {item} (+{seasons} season(s) · +5 Loyalty)"
+
+msgid "ui.beasts.feed_monster_core_btn"
+msgstr "Feed Monster Core (+5 Loyalty)"
+
+msgid "ui.beasts.feed_monster_core_empty_tip"
+msgstr "Carry a Monster Core (Yêu Đan / Yêu Hồn / Yêu Cốt) or matching elemental herb in your bag to prepay feed seasons and grant +5 Loyalty."
+
+msgid "ui.beasts.feed_monster_core_fact"
+msgstr "+{seasons} prepaid season(s) · +5 Loyalty"
+
+msgid "ui.beasts.feed_monster_core_picker_tip"
+msgstr "Select which Monster Core or matching herb to feed."
+
+msgid "ui.beasts.feed_monster_core_tip"
+msgstr "Consumes 1× {item} (0 seasons) to prepay {seasons} season(s) of upkeep (current prepaid: {prepaid} season(s)) and gain +5 Loyalty."
+
+msgid "ui.beasts.feed_monster_core_title"
+msgstr "Feed Monster Core / Elemental Herb"
+
+msgid "ui.beasts.multi_beast_share_banner"
+msgstr "Multi-Beast Combat Share: {ladder} (floor {floor}%)"
+
+msgid "ui.beasts.multi_beast_share_row"
+msgstr "Multi-Beast Share"
+
+msgid "ui.beasts.multi_beast_share_tip"
+msgstr "Active Spirit Beasts are ranked by Natal status and raw power. Slot #1 fights at 100%, Slot #2 at 75%, Slot #3 at 55%, with a {floor}% floor."
+
+msgid "ui.beasts.multi_beast_share_title"
+msgstr "Multi-Beast Share Multipliers"
+
+msgid "ui.beasts.prepaid_feed_pill"
+msgstr "Prepaid Feed: {seasons} season(s)"
+
+msgid "ui.beasts.prepaid_feed_seasons_line"
+msgstr "Prepaid feed buffer: {seasons} season(s)"
+
+msgid "ui.beasts.prepaid_feed_tip"
+msgstr "Covers seasonal Spirit Stones beast upkeep automatically while prepaid seasons remain."
+
+msgid "ui.beasts.prepaid_feed_title"
+msgstr "Prepaid Beast Feed"
+
+msgid "ui.beasts.share_slot_full"
+msgstr "#{slot} · {pct}%"
+
+msgid "ui.beasts.share_slot_penalty"
+msgstr "#{slot} · {pct}% (−{pen}%)"
+
+msgid "ui.breakthrough.burn_life_retry"
+msgstr "Burn Lifespan (Thiêu Thọ Phá Cảnh): you ignite {years} year(s) of lifespan to force a second assault on {realm} ({chance_pct}% chance)."
+
+msgid "ui.breakthrough.failed"
+msgstr "Breakthrough failed: −{tu_vi_lost} tu vi, +{tam_ma_gained} Heart Demon, Vitality (khí huyết) now {vitality_pct}%."
+
+msgid "ui.breakthrough.protector_shield"
+msgstr "  Protector {protector} (Hộ Pháp) steadies your meridians, shielding {tu_vi_saved} tu vi and {tam_ma_saved} Heart Demon from backlash."
+
+msgid "ui.breakthrough.succeeded"
+msgstr "Breakthrough succeeded! You are now {realm_label}. +{points} Đạo Đồ points. Lifespan rises to {lifespan} years."
+
+msgid "ui.breakthrough.verdict_fail"
+msgstr "The heavens reject your assault on {realm}; turbulent qi rebounds through your meridians."
+
+msgid "ui.breakthrough.verdict_near_miss"
+msgstr "The {realm} barrier cracks by a hair's breadth, yet seals shut before your spirit can cross."
+
+msgid "ui.breakthrough.verdict_retry_success"
+msgstr "Your burning lifespan shatters the final gate into {realm}."
+
+msgid "ui.breakthrough.verdict_success"
+msgstr "Heaven and earth resonate as your Dao Source (Đạo Nguyên) pierces the barrier toward {realm}."
+
+msgid "ui.cultivation.meditate_heart_demon"
+msgstr "Heart-Demon Meditation (Tĩnh Tâm Điều Tức): you quiet your spirit for a season (Heart Demon −{reduced}, now {tam_ma}; +0 tu vi)."
+
+msgid "ui.cultivation.minor_stage_up"
+msgstr "Advanced +{stages} stage(s) to {realm_label} (+{points} Đạo Đồ points)."
+
+msgid "ui.mission.client_shortfall"
+msgstr "  The client could pay only {earned} of the {asked} Spirit Stones agreed."
+
+msgid "ui.mission.wounded"
+msgstr "  You were wounded: Vitality (khí huyết) −{loss_pct}%."
+
+msgid "ui.seclusion.wake_heart_demon"
+msgstr "A whisper of Heart Demon fractures your stillness; pause to settle your mind (Tĩnh Tâm Điều Tức)."
+
+msgid "ui.ties.feud_vendetta_ambush"
+msgstr "{avenger} intercepts you in a blood-feud ambush near {place}!"
+
+msgid "ui.char.bt_attempt_combined"
+msgstr "{base}% (→ {combined}% with burn-life retry)"
+
+msgid "ui.char.bt_burn_life_detail"
+msgstr "Age cost: −{cost} yr · Lifespan left: {before} yr → {after} yr · Retry: {retry}% · Combined: {combined}%"
+
+msgid "ui.char.bt_burn_life_label"
+msgstr "Burn Lifespan (Thiêu Thọ Phá Cảnh — burn {cost} yr on failure for immediate retry)"
+
+msgid "ui.char.bt_burn_life_tip_title"
+msgstr "Đạo Đồ — Burn Lifespan (Thiêu Thọ Phá Cảnh)"
+
+msgid "ui.char.bt_lethal_title"
+msgstr "Fatal Qi Deviation Threshold"
+
+msgid "ui.char.bt_lethal_warning"
+msgstr "LETHAL THRESHOLD: Projected failure reaches {tm} Heart Demon (≥ {thresh}) — {pct}% fatal Qi deviation risk!"
+
+msgid "ui.char.bt_pavilion_active"
+msgstr "{label} · {fee} Spirit Stones{bl}"
+
+msgid "ui.char.bt_pavilion_label"
+msgstr "Tĩnh Thất Pavilion"
+
+msgid "ui.char.bt_pavilion_tip"
+msgstr "Great Project breakthrough sanctuary bonus and backlash damping when fee is affordable."
+
+msgid "ui.char.bt_pavilion_unaffordable"
+msgstr "{label} · needs {fee} Spirit Stones (unaffordable)"
+
+msgid "ui.char.bt_post_fail_risk"
+msgstr "{risk}% after failure (Heart Demon +{gain} → {tm})"
+
+msgid "ui.char.bt_protector_label"
+msgstr "Protector (Hộ Pháp)"
+
+msgid "ui.char.bt_protector_shield"
+msgstr "{name} (−{tv}% tu vi loss · −{tm}% Heart Demon · 0% odds Δ)"
+
+msgid "ui.char.bt_protector_tip"
+msgstr "Co-located Master or Dao Companion shields breakthrough failure backlash without changing breakthrough odds."
+
+msgid "ui.char.bt_protector_title"
+msgstr "Protector Backlash Shield (Hộ Pháp)"
+
+msgid "ui.char.dan_doc_cleanse_floor_tip"
+msgstr "Cleanse potency floor: ≥{floor}% (current: {cur}%)."
+
+msgid "ui.char.dan_doc_immune_note"
+msgstr "Immune (0% pill penalty)"
+
+msgid "ui.char.dan_doc_immune_tip"
+msgstr "Pill toxicity immunity active: 0% pill potency penalty."
+
+msgid "ui.char.dan_doc_no_penalty_note"
+msgstr "0% pill penalty"
+
+msgid "ui.char.dan_doc_penalty_note"
+msgstr "pills −{pct}%"
+
+msgid "ui.char.nodes_partial_fill"
+msgstr "{placed}/{open} arts · Lv {lv}"
+
+msgid "ui.char.spar_mode_arena"
+msgstr "Pure-duel (0 consumables)"
+
+msgid "ui.char.spar_mode_prep"
+msgstr "With Belt & Talismans (0 consumed)"
+
+msgid "ui.char.spar_projected_burn_fact"
+msgstr "Projected real-fight burn: ~{lt} Spirit Stones"
+
+msgid "ui.char.spar_sandbox_pure_arena"
+msgstr "Sample Spar Mode: Pure-duel (excludes Belt & Talismans; toggle ON for Practice Prep)"
+
+msgid "ui.char.spar_sandbox_tip_body"
+msgstr "Pure-duel matches Power Rankings with 0 consumables. Turn ON to test your Combat Belt, Formation fuel, and slotted Talismans in a sample spar without consuming any items."
+
+msgid "ui.char.spar_sandbox_tip_title"
+msgstr "Practice Prep Mode"
+
+msgid "ui.char.spar_sandbox_with_prep"
+msgstr "Practice Prep Mode: With Belt & Talismans (est. ~{lt} Spirit Stones burn, 0 consumed)"
+
+msgid "ui.char.watch_sample_spar_tip"
+msgstr "Watches a practice replay against a realm benchmark opponent without spending items or changing state. Mode: {mode}."
+
+msgid "ui.char.watch_sample_spar_top_end"
+msgstr "Watch Sample Spar (Top-End)"
+
+msgid "ui.char.watch_sample_spar_typical"
+msgstr "Watch Sample Spar (Typical)"
+
+msgid "ui.dao_do.delta_oom_from_sust"
+msgstr "Δ Qi Ran Dry: Sustainable → {after}s"
+
+msgid "ui.dao_do.delta_oom_shift"
+msgstr "Δ Qi Ran Dry: {diff} ({after}s)"
+
+msgid "ui.dao_do.delta_oom_sustainable"
+msgstr "Qi Ran Dry: Sustainable"
+
+msgid "ui.dao_do.delta_oom_to_sust"
+msgstr "Δ Qi Ran Dry: {before}s → Sustainable"
+
+msgid "ui.dao_do.delta_ribbon_core"
+msgstr "Δ Power {delta} · {arts} matched arts"
+
+msgid "ui.dao_do.plan_apply_failed"
+msgstr "Plan apply aborted: {reason}"
+
+msgid "ui.dao_do.plan_apply_failed_node"
+msgstr "Plan apply aborted at mark #{id}: {reason}"
+
+msgid "ui.dao_do.plan_apply_failed_preserved"
+msgstr "Plan could not be applied; your uncommitted plan has been preserved."
+
+msgid "ui.way.glimpse.focus_attunement_label"
+msgstr "Sect-Stele Attunement (Dao Focus):"
+
+msgid "ui.way.glimpse.focus_attunement_tip"
+msgstr "Biases glimpse and reroll offers toward the chosen Dao Way category (Balanced applies no category bias)."
+
+msgid "ui.way.glimpse.focus_attunement_title"
+msgstr "Dao Category Focus / Sect-Stele Attunement"
+
+msgid "ui.way.glimpse.focus_balanced"
+msgstr "Balanced (All Categories)"
+
+msgid "ui.discovery.err_cannot_corroborate"
+msgstr "Cannot corroborate this rumour right now."
+
+msgid "ui.discovery.err_cannot_track_set"
+msgstr "Cannot trace rumours for that artifact set right now."
+
+msgid "ui.discovery.err_insufficient_season_time"
+msgstr "Not enough time left this season to investigate this rumour."
+
+msgid "ui.discovery.err_missing_player"
+msgstr "No active cultivator to inquire about set rumours."
+
+msgid "ui.discovery.err_no_set_piece_held"
+msgstr "You must possess at least one piece of this artifact set before tracing its companion relics."
+
+msgid "ui.discovery.err_set_already_complete"
+msgstr "You already possess every piece of this artifact set."
+
+msgid "ui.discovery.err_unknown_set"
+msgstr "That artifact set is not recognized in continental records."
+
+msgid "ui.discovery.set_rumor_auction"
+msgstr "Rumour links a missing piece of {set_name} ({piece_id}) to an upcoming auction at {venue} ({region})."
+
+msgid "ui.discovery.set_rumor_black_market"
+msgstr "No confirmed holder is known for {set_name} ({piece_id}); brokers at {venue} ({region}) are said to trade leads."
+
+msgid "ui.discovery.set_rumor_grand_auction"
+msgstr "Rumour links a missing piece of {set_name} ({piece_id}) to an upcoming Grand Auction at {venue} ({region})."
+
+msgid "ui.discovery.set_rumor_holder_region"
+msgstr "Word in the jianghu places a missing piece of {set_name} ({piece_id}) with a holder within {region}."
+
+msgid "ui.discovery.set_rumor_market_rumor"
+msgstr "Brokers at {venue} ({region}) speak of leads on a missing piece of {set_name} ({piece_id})."
+
+msgid "ui.discovery.set_rumor_region_rumor"
+msgstr "Travellers speak of a missing piece of {set_name} ({piece_id}) resting somewhere in {region}."
+
+msgid "ui.discovery.set_rumor_rumor"
+msgstr "Word in the jianghu points toward a missing piece of {set_name} ({piece_id}) near {region}."
+
+msgid "ui.economy.cycles.enter_tournament_admission_blocked_tip"
+msgstr "Admission blocked ({blocker}) at {p0}."
+
+msgid "ui.economy.cycles.enter_tournament_window_tip"
+msgstr "Challenge deadline expires before you can enter at {p0}."
+
+msgid "ui.economy.dossier.realized_net_arbitrage"
+msgstr "Realized Net Margin"
+
+msgid "ui.economy.dossier.realized_net_margin_val"
+msgstr "+{pct}% Net"
+
+msgid "ui.economy.dossier.realized_net_none"
+msgstr "No profitable realized net route after spreads & tariffs"
+
+msgid "ui.economy.dossier.realized_net_route_profit"
+msgstr "{profit} Spirit Stones net · {status}"
+
+msgid "ui.economy.dossier.realized_net_zero"
+msgstr "0% Net"
+
+msgid "ui.economy.dossier.route_executable"
+msgstr "Ready"
+
+msgid "ui.economy.dossier.route_hypothetical"
+msgstr "Blocked"
+
+msgid "ui.economy.feasibility.admission_blocked_tip"
+msgstr "Entry is currently restricted ({reason}). You may still travel to the settlement if desired."
+
+msgid "ui.economy.feasibility.admission_ok_tip"
+msgstr "No embargo, expulsion, or standing barrier blocks your entry."
+
+msgid "ui.economy.feasibility.admission_title"
+msgstr "Venue Admission"
+
+msgid "ui.economy.feasibility.admitted"
+msgstr "Admitted"
+
+msgid "ui.economy.feasibility.blocked"
+msgstr "Blocked: {reason}"
+
+msgid "ui.economy.feasibility.blocker_closed"
+msgstr "Market Closed"
+
+msgid "ui.economy.feasibility.blocker_embargoed"
+msgstr "Embargoed"
+
+msgid "ui.economy.feasibility.blocker_expelled"
+msgstr "Expelled from Host Sect"
+
+msgid "ui.economy.feasibility.blocker_fallen"
+msgstr "Host Sect Fallen"
+
+msgid "ui.economy.feasibility.blocker_hostile"
+msgstr "Hostile Sect"
+
+msgid "ui.economy.feasibility.blocker_no_incumbent"
+msgstr "No Champion"
+
+msgid "ui.economy.feasibility.blocker_restricted"
+msgstr "Restricted"
+
+msgid "ui.economy.feasibility.blocker_standing"
+msgstr "Standing Too Low"
+
+msgid "ui.economy.feasibility.blocker_unavailable"
+msgstr "Unavailable"
+
+msgid "ui.economy.feasibility.travel_anyway_tip"
+msgstr "You may still travel to visit this settlement, though entry or timing is restricted."
+
+msgid "ui.economy.feasibility.travel_eta_int"
+msgstr "Travel: {s} season(s)"
+
+msgid "ui.economy.feasibility.travel_eta_s"
+msgstr "Travel: {s} seasons"
+
+msgid "ui.economy.feasibility.travel_tip"
+msgstr "Pathfinding reachability from your current location, independent of admission or deadline."
+
+msgid "ui.economy.feasibility.travel_title"
+msgstr "Travel ETA"
+
+msgid "ui.economy.feasibility.travel_warn_admission"
+msgstr "Warning — Admission blocked: {blocker}"
+
+msgid "ui.economy.feasibility.travel_warn_window"
+msgstr "Warning — Event window expires before arrival ({n} season(s) left)."
+
+msgid "ui.economy.feasibility.window_expired"
+msgstr "Window closed ({n} season(s) left)"
+
+msgid "ui.economy.feasibility.window_late"
+msgstr "Expires before arrival ({n} season(s) left)"
+
+msgid "ui.economy.feasibility.window_late_tip"
+msgstr "The event window will close before your estimated arrival."
+
+msgid "ui.economy.feasibility.window_ok"
+msgstr "Window OK ({n} season(s) left)"
+
+msgid "ui.economy.feasibility.window_ok_tip"
+msgstr "You can arrive before the event deadline closes."
+
+msgid "ui.economy.feasibility.window_title"
+msgstr "Event Window"
+
+msgid "ui.economy.filter.needed_crafts"
+msgstr "Needed for My Crafts"
+
+msgid "ui.economy.filter.needed_crafts_tip"
+msgstr "Show only goods required by your unlocked Alchemy recipes, Plant Plan, Talisman patterns, or Refining blueprints."
+
+msgid "ui.economy.link_no_trade_season"
+msgstr "No trade this season"
+
+msgid "ui.economy.markets.chronic_shortage_pill"
+msgstr "Chronic shortage ({n})"
+
+msgid "ui.economy.markets.class_tip_band"
+msgstr "Price band: {lo} – {hi}"
+
+msgid "ui.economy.markets.class_tip_chronic"
+msgstr "Chronic shortage active ({n} season streak)"
+
+msgid "ui.economy.markets.class_tip_cover"
+msgstr "Stock cover: {cov} seasons"
+
+msgid "ui.economy.markets.class_tip_dem_sup"
+msgstr "Demand: {d} · Supply: {s}"
+
+msgid "ui.economy.markets.class_tip_net_trade"
+msgstr "Net trade: {sign}{v} ({dir})"
+
+msgid "ui.economy.markets.class_tip_shortage"
+msgstr "Shortage: {sh}"
+
+msgid "ui.economy.markets.class_tip_war_severed"
+msgstr "War-severed trade links: {n}"
+
+msgid "ui.economy.markets.net_export_tag"
+msgstr "Net Export"
+
+msgid "ui.economy.markets.net_import_tag"
+msgstr "Net Import"
+
+msgid "ui.economy.markets.war_severed_pill"
+msgstr "War-severed ({n})"
+
+msgid "ui.economy.markets.war_severed_summary"
+msgstr "Cross-border trade links suspended by active war."
+
+msgid "ui.economy.wonders.building_eta"
+msgstr "Building · {n} season(s) left"
+
+msgid "ui.economy.wonders.funding_complete"
+msgstr "Funded · Ready to build"
+
+msgid "ui.economy.wonders.funding_eta"
+msgstr "Funding ETA: ~{n} season(s)"
+
+msgid "ui.economy.wonders.funding_eta_tip"
+msgstr "Forecast based on current construction pool and holding sect's projected seasonal allocation."
+
+msgid "ui.economy.wonders.funding_stalled"
+msgstr "Funding stalled"
+
+msgid "ui.economy.wonders.locate_inspect_btn"
+msgstr "Locate on Map / Inspect"
+
+msgid "ui.economy.wonders.locate_inspect_tip"
+msgstr "Center on {p0} and open its Settlement & Great Wonder dossier."
+
+msgid "ui.economy.wonders.pinned_priority"
+msgstr "Pinned Priority"
+
+msgid "ui.economy.wonders.pinned_priority_tip"
+msgstr "This Wonder is pinned as its holding sect's sovereign construction priority."
+
+msgid "ui.economy.wonders.proj_annual_line"
+msgstr "Projected sect allocation: {v} Spirit Stones/yr"
+
+msgid "ui.economy.wonders.rem_lt_line"
+msgstr "Remaining funding: {v} Spirit Stones"
+
+msgid "ui.fight.autopsy_body_absorbed"
+msgstr "Body Shield Absorbed"
+
+msgid "ui.fight.autopsy_edit_loadout"
+msgstr "Set guard / reorder"
+
+msgid "ui.fight.autopsy_edit_loadout_tip"
+msgstr "Open your Combat Loadout focused on {art} to adjust its guard or firing priority."
+
+msgid "ui.fight.autopsy_healed"
+msgstr "Health Restored"
+
+msgid "ui.fight.autopsy_hold_breakdown"
+msgstr "Hold reasons ({total} total): {list}"
+
+msgid "ui.fight.autopsy_mitigation_sustain"
+msgstr "Mitigation & Sustain"
+
+msgid "ui.fight.autopsy_mixed_reasons_badge"
+msgstr "+{n}"
+
+msgid "ui.fight.autopsy_qi_restored"
+msgstr "Qi Restored"
+
+msgid "ui.fight.autopsy_ward_absorbed"
+msgstr "Ward Absorbed"
+
+msgid "ui.fight.callout_death_refused"
+msgstr "DEATH REFUSED!"
+
+msgid "ui.fight.callout_decoy"
+msgstr "DECOY"
+
+msgid "ui.fight.callout_escape_failed"
+msgstr "ESCAPE BLOCKED!"
+
+msgid "ui.fight.callout_escape_fled"
+msgstr "ESCAPED"
+
+msgid "ui.fight.callout_evade"
+msgstr "EVADE"
+
+msgid "ui.fight.callout_last_stand"
+msgstr "LAST STAND!"
+
+msgid "ui.fight.callout_untargetable"
+msgstr "PHASED"
+
+msgid "ui.fight.defeated_seal"
+msgstr "DEFEATED"
+
+msgid "ui.fight.last_stand"
+msgstr "LAST STAND"
+
+msgid "ui.fight.log_down_refused"
+msgstr "refuses defeat!"
+
+msgid "ui.fight.log_down_window"
+msgstr "enters Last Stand!"
+
+msgid "ui.fight.log_escape_failed"
+msgstr "fails to escape!"
+
+msgid "ui.fight.log_escape_fled"
+msgstr "escapes the fight"
+
+msgid "ui.fight.log_ward_raised"
+msgstr "raises shield ward"
+
+msgid "ui.fight.marker_belt_pill"
+msgstr "Belt Pill ({pill})"
+
+msgid "ui.fight.marker_fatigue"
+msgstr "Fatigue Onset"
+
+msgid "ui.fight.marker_first_miss"
+msgstr "First Held Art ({art})"
+
+msgid "ui.fight.marker_qi_dry"
+msgstr "Qi Exhausted ({side})"
+
+msgid "ui.fight.marker_ward_break"
+msgstr "Ward Broken ({side})"
+
+msgid "ui.fight.return_to_autopsy"
+msgstr "Autopsy"
+
+msgid "ui.fight.return_to_autopsy_tip"
+msgstr "Return to the Post-Fight Autopsy Scorecard (S)."
+
+msgid "ui.fight.sample_spar_subtitle"
+msgstr "Sample Spar vs Reference ({bucket}) — preview only, nothing changes"
+
+msgid "ui.fight.turning_points_tip_title"
+msgstr "Timeline Turning Points"
+
+msgid "ui.formation.guard.automatic"
+msgstr "Automatic"
+
+msgid "ui.formation.guard.qi_ge_25"
+msgstr "Own Qi >= 25% (Ward Reserve)"
+
+msgid "ui.formation.guard.qi_ge_65"
+msgstr "Own Qi >= 65%"
+
+msgid "ui.formation.guard_badge.auto"
+msgstr "Auto"
+
+msgid "ui.formation.guard_badge.diagram"
+msgstr "Gate"
+
+msgid "ui.formation.guard_badge.innate"
+msgstr "Innate"
+
+msgid "ui.formation.guard_badge.user"
+msgstr "User"
+
+msgid "ui.formation.guard_layer.automatic"
+msgstr "Automatic: Uses built-in smart timing when ready and affordable."
+
+msgid "ui.formation.guard_layer.diagram"
+msgstr "Diagram Gate: Formation node condition ({gate}) also applies."
+
+msgid "ui.formation.guard_layer.innate"
+msgstr "Innate Guard: Art's built-in condition always applies."
+
+msgid "ui.formation.guard_layer.user"
+msgstr "User Gambit: {guard} (overrides Automatic smart timing)."
+
+msgid "ui.formation.guard_layers_title"
+msgstr "Active Guard Layers"
+
+msgid "ui.item_card.fit_collector"
+msgstr "Collector"
+
+msgid "ui.item_card.fit_fodder"
+msgstr "Fodder"
+
+msgid "ui.item_card.fit_usable"
+msgstr "Usable Fit"
+
+msgid "ui.item_card.not_yet_active"
+msgstr "Not yet active"
+
+msgid "ui.item_card.pill_matched_arts"
+msgstr "{n} Arts"
+
+msgid "ui.item_card.pill_power_delta"
+msgstr "{arrow}{pct}% Power"
+
+msgid "ui.item_card.pill_set_progress"
+msgstr "Set {prog}"
+
+msgid "ui.map.lens.legend_ally"
+msgstr "Pact / Ally"
+
+msgid "ui.map.lens.legend_breach"
+msgstr "Compact Breach"
+
+msgid "ui.map.lens.legend_feud"
+msgstr "Feud"
+
+msgid "ui.map.lens.legend_own_sect"
+msgstr "Own Sect"
+
+msgid "ui.map.lens.legend_root_match"
+msgstr "Root Match"
+
+msgid "ui.map.lens.legend_severed_link"
+msgstr "Severed Link"
+
+msgid "ui.map.lens.legend_truce"
+msgstr "Truce"
+
+msgid "ui.map.lens.root_match_line"
+msgstr "Spiritual Root match: {pct}%"
+
+msgid "ui.map.lens.state_ally"
+msgstr "Pact / Ally"
+
+msgid "ui.map.lens.state_compact_breach"
+msgstr "Compact Breach ({val})"
+
+msgid "ui.map.lens.state_feud"
+msgstr "Sect Feud / Rival"
+
+msgid "ui.map.lens.state_own_sect"
+msgstr "Own Sect territory"
+
+msgid "ui.map.lens.state_truce"
+msgstr "Truce ({n} season(s) left)"
+
+msgid "ui.map.lens.war_severed_links_line"
+msgstr "{n} trade link(s) severed by war"
+
+msgid "ui.market.buy_shadow_lot_btn"
+msgstr "Buy Illicit Lot ({price})"
+
+msgid "ui.market.chronic_shortage_badge"
+msgstr "Chronic shortage"
+
+msgid "ui.market.chronic_shortage_banner"
+msgstr "Chronic shortage active in this market — persistent multi-season deficit elevating prices."
+
+msgid "ui.market.chronic_shortage_banner_list"
+msgstr "Chronic shortage: {classes} — persistent multi-season deficit elevating local prices."
+
+msgid "ui.market.confirm_fence"
+msgstr "Confirm Fence"
+
+msgid "ui.market.fence_shadow_item_btn"
+msgstr "Fence Item ({offer})"
+
+msgid "ui.market.shadow_buy_price_line"
+msgstr "Illicit Price (×{mult}): {price}"
+
+msgid "ui.market.shadow_desk_default_hub"
+msgstr "Hắc Thị Shadow Desk"
+
+msgid "ui.market.shadow_embargo_bypass"
+msgstr "Embargo Bypassed"
+
+msgid "ui.market.shadow_fence_heading"
+msgstr "Fence Gear — No Questions Asked ({n})"
+
+msgid "ui.market.shadow_fence_natal_warn"
+msgstr "Fencing this item breaks its Natal bond."
+
+msgid "ui.market.shadow_fence_offer_line"
+msgstr "Fence Payout (×{mult}): {offer}"
+
+msgid "ui.market.shadow_fence_pill"
+msgstr "Fence ×{mult}"
+
+msgid "ui.market.shadow_heat_pill"
+msgstr "Thiên Xu Heat: {heat}"
+
+msgid "ui.market.shadow_lot_scandal_badge"
+msgstr "Scandal {pct}%"
+
+msgid "ui.market.shadow_markup_pill"
+msgstr "Markup ×{mult}"
+
+msgid "ui.market.shadow_no_fence"
+msgstr "You carry no gear eligible to fence at this shadow desk."
+
+msgid "ui.market.shadow_no_lots"
+msgstr "No illicit lots on offer at this shadow desk this season."
+
+msgid "ui.market.shadow_scandal_heat_line"
+msgstr "Scandal Risk: {pct}% · Thiên Xu Heat: {heat}"
+
+msgid "ui.market.shadow_scandal_pill"
+msgstr "Scandal Risk {pct}%"
+
+msgid "ui.market.shadow_select_prompt"
+msgstr "Select an illicit lot to buy or an item from your pack to fence."
+
+msgid "ui.market.shadow_selected_fence"
+msgstr "Selected Fence Offer"
+
+msgid "ui.market.shadow_selected_lot"
+msgstr "Selected Illicit Lot"
+
+msgid "ui.market.shadow_showcase_heading"
+msgstr "Illicit Showcase Lots ({n})"
+
+msgid "ui.market.shadow_tab"
+msgstr "Shadow Desk ({n})"
+
+msgid "ui.market.shadow_tab_compact"
+msgstr "Shadow"
+
+msgid "ui.market.shadow_tab_title"
+msgstr "Hắc Thị Shadow Desk ({n} illicit lots)"
+
+msgid "ui.market.war_severed_banner"
+msgstr "War-severed trade links ({n}) — cross-border supply routes cut by active war."
+
+msgid "ui.market.war_severed_banner_list"
+msgstr "War-severed trade links ({n}): {partners} — cross-border caravans halted by active war."
+
+msgid "ui.market.war_severed_title"
+msgstr "War-Severed Trade Links"
+
+msgid "ui.market.shadow_tag.caravan_contraband"
+msgstr "Caravan Contraband"
+
+msgid "ui.market.shadow_tag.covert_manual"
+msgstr "Covert Manual"
+
+msgid "ui.market.shadow_tag.debt_bond"
+msgstr "Debt Bond"
+
+msgid "ui.market.shadow_tag.demonic_pill"
+msgstr "Demonic Pill"
+
+msgid "ui.market.shadow_tag.forged_tally"
+msgstr "Forged Tally"
+
+msgid "ui.market.shadow_tag.rare_venom"
+msgstr "Rare Venom"
+
+msgid "ui.market.shadow_tag.ruin_relic"
+msgstr "Ruin Relic"
+
+msgid "ui.market.shadow_tag.sabre_poison"
+msgstr "Sabre Poison"
+
+msgid "ui.market.shadow_tag.soul_slip"
+msgstr "Soul Slip"
+
+msgid "ui.market.shadow_tag.undeclared_ore"
+msgstr "Undeclared Ore"
+
+msgid "ui.market.shadow_tag.unrecorded_manual"
+msgstr "Unrecorded Manual"
+
+msgid "ui.market.shadow_tag.unsealed_fire_jade"
+msgstr "Unsealed Fire Jade"
+
+msgid "ui.news.cta_enter_tournament"
+msgstr "Enter Tournament"
+
+msgid "ui.news.cta_enter_tournament_tip"
+msgstr "Register for the active Continental Grand Tournament."
+
+msgid "ui.news.cta_locate_wonder"
+msgstr "Locate Wonder"
+
+msgid "ui.news.cta_locate_wonder_tip"
+msgstr "Focus the map on this Great Project wonder."
+
+msgid "ui.news.cta_open_market"
+msgstr "Open Market"
+
+msgid "ui.news.cta_open_market_tip"
+msgstr "Open the Market & Auction window to act on this trade event."
+
+msgid "ui.news.cta_open_war_lens"
+msgstr "Open War Lens"
+
+msgid "ui.news.cta_open_war_lens_tip"
+msgstr "Switch the map to the Diplomatic War Lens."
+
+msgid "ui.places.clue_certain_pinned_friend"
+msgstr "100% Certain (Pinned Bond)"
+
+msgid "ui.places.clue_certain_two_witnesses"
+msgstr "100% Certain (2nd Local Witness)"
+
+msgid "ui.places.clue_corroborate_quote_tip"
+msgstr "Ask {name} (Attitude {att}) to corroborate ({cost}, {seasons} season, {acc}% accuracy){cert}."
+
+msgid "ui.places.clue_status_partial"
+msgstr "1 Witness"
+
+msgid "ui.places.clue_unavail_hostile"
+msgstr "Local contacts here are hostile and refuse to corroborate."
+
+msgid "ui.places.clue_unavail_no_contacts"
+msgstr "No living local contacts at this location to question."
+
+msgid "ui.places.clue_unavail_not_in_region"
+msgstr "Travel to {p0} to corroborate this clue with local witnesses."
+
+msgid "ui.places.clue_unavail_repeat"
+msgstr "All local witnesses here were already consulted on this clue."
+
+msgid "ui.places.clue_unavail_stones"
+msgstr "Need {p0} Spirit Stones to pay a non-friendly witness."
+
+msgid "ui.places.clue_witness_label"
+msgstr "Witness:"
+
+msgid "ui.places.clue_witness_quote_line"
+msgstr "Witness: {name} (Attitude {att}) · {cost} · {seasons} season · {acc}% accuracy"
+
+msgid "ui.places.corroborate_clue_short"
+msgstr "Corroborate ({cost} · {acc}%)"
+
+msgid "ui.places.cost_free"
+msgstr "Free"
+
+msgid "ui.places.cost_free_zero_lt"
+msgstr "Free (0 Spirit Stones)"
+
+msgid "ui.places.set_rumor_heading"
+msgstr "Set Rumor Tracking"
+
+msgid "ui.places.set_rumor_missing"
+msgstr "Seeking: {p0}"
+
+msgid "ui.places.track_set_rumor_btn"
+msgstr "Inquire ({lt} Spirit Stones · {seasons} season)"
+
+msgid "ui.places.track_set_rumor_tip"
+msgstr "Spend {lt} Spirit Stones and {seasons} season to gather a regional or venue rumour lead for a missing piece of {name}."
+
+msgid "ui.places.track_set_rumor_unaffordable"
+msgstr "Need {lt} Spirit Stones to inquire about rumours for {name}."
+
+msgid "ui.rank.champion_badge"
+msgstr "Champion"
+
+msgid "ui.rank.champion_badge_multi"
+msgstr "Champion ×{p0}"
+
+msgid "ui.rank.champion_badge_tip"
+msgstr "Winner of a Continental Grand Tournament, honored across the realm."
+
+msgid "ui.rank.champion_badge_title"
+msgstr "Tournament Champion"
+
+msgid "ui.rank.champion_renown_fact"
+msgstr "Renown +{p0}"
+
+msgid "ui.rank.champion_row_tip_note"
+msgstr "Tournament Champion ({p0} win(s), Renown +{p1})"
+
+msgid "ui.rank.champion_wins_fact"
+msgstr "{p0} title(s)"
+
+msgid "ui.rank.champion_year_fact"
+msgstr "Year {p0}"
+
+msgid "ui.rank.hegemony_at_war_with"
+msgstr "Wars"
+
+msgid "ui.rank.hegemony_champions_list"
+msgstr "Champions"
+
+msgid "ui.rank.hegemony_col_champions"
+msgstr "Champs"
+
+msgid "ui.rank.hegemony_col_provinces"
+msgstr "Prov."
+
+msgid "ui.rank.hegemony_col_tier"
+msgstr "Tier"
+
+msgid "ui.rank.hegemony_col_treasury"
+msgstr "Treasury"
+
+msgid "ui.rank.hegemony_empty"
+msgstr "No active sects ranked."
+
+msgid "ui.rank.hegemony_leader"
+msgstr "Head"
+
+msgid "ui.rank.hegemony_no_sect_standing"
+msgstr "Continental Sect Hegemony — {p0} active sects ranked by power, provinces, and treasury"
+
+msgid "ui.rank.hegemony_war_badge"
+msgstr "At War"
+
+msgid "ui.rank.hegemony_war_badge_n"
+msgstr "War ×{p0}"
+
+msgid "ui.rank.hegemony_your_sect_standing"
+msgstr "Your sect ({p0}) ranks {p1} of {p2} active sects · Power {p3}"
+
+msgid "ui.rank.sect_hegemony_tab"
+msgstr "Sect Hegemony"
+
+msgid "ui.rank.sect_tier_clan"
+msgstr "Clan"
+
+msgid "ui.rank.sect_tier_great"
+msgstr "Great"
+
+msgid "ui.rank.sect_tier_minor"
+msgstr "Minor"
+
+msgid "ui.refining.build_delta.ribbon"
+msgstr "Δ Power: {delta} ({before} → {after}) · {arts} matched arts"
+
+msgid "ui.refining.build_delta.ribbon_short"
+msgstr "Δ Power: {delta} · {arts} matched arts"
+
+msgid "ui.refining.build_delta.tip_summary"
+msgstr "Projected combat power and active art synergy before committing a season."
+
+msgid "ui.refining.build_delta.tip_title"
+msgstr "Build Impact Preview"
+
+msgid "ui.refining.build_delta.unmatched"
+msgstr "{n} unmatched"
+
+msgid "ui.refining.reattune.btn"
+msgstr "Re-Attune Masterwork Art ({cost} Spirit Stones)"
+
+msgid "ui.refining.reattune.btn_plain"
+msgstr "Re-Attune Masterwork Art"
+
+msgid "ui.refining.reattune.cost_line"
+msgstr "Cost: {fuel} Spirit Stones · Odds: {pct}% · Safe-fail preserves affixes, grade & tier."
+
+msgid "ui.refining.reattune.cost_line_gp"
+msgstr "Cost: {fuel} Spirit Stones + {gp_fee} Spirit Stones Kiln Fee · Odds: {pct}% · Safe-fail preserves affixes, grade & tier."
+
+msgid "ui.refining.reattune.current_art"
+msgstr "Current Masterwork Art: {art}"
+
+msgid "ui.refining.reattune.heading"
+msgstr "Re-Attune Masterwork Art"
+
+msgid "ui.refining.reattune.tip_summary"
+msgstr "Re-rolls this Grade 3–4 bound artifact's masterwork art from its archetype pool (1 season, safe-fail)."
+
+msgid "ui.rel.call_sworn_help_btn"
+msgstr "Call for Help ({p0}%)"
+
+msgid "ui.rel.call_sworn_help_favour_owed"
+msgstr "You already owe {name} a favour — repay it before calling for aid again."
+
+msgid "ui.rel.call_sworn_help_tip"
+msgstr "Summon sworn sibling {name} for emergency aid ({pct}% chance to answer; creates a favour owed)."
+
+msgid "ui.rel.call_sworn_help_title"
+msgstr "Call Sworn Sibling for Help"
+
+msgid "ui.rel.co_reside_already"
+msgstr "{name} is already co-residing at your abode."
+
+msgid "ui.rel.co_reside_btn"
+msgstr "Co-Reside (Đồng Cư)"
+
+msgid "ui.rel.co_reside_need_abode"
+msgstr "Claim a cave abode first to invite your Dao Companion."
+
+msgid "ui.rel.co_reside_tip"
+msgstr "Invite {name} to reside at your cave abode (+{pct}% cultivation synergy)."
+
+msgid "ui.rel.co_reside_title"
+msgstr "Co-Reside (Đồng Cư Động Phủ)"
+
+msgid "ui.rel.companion_guard_active"
+msgstr "Travel Guard Active"
+
+msgid "ui.rel.companion_guard_pct"
+msgstr "Travel Guard (−{p0}% Ambush)"
+
+msgid "ui.rel.companion_guard_tip"
+msgstr "{name} travels alongside you, reducing road ambush hazard and vendetta risk."
+
+msgid "ui.rel.companion_guard_title"
+msgstr "Companion Travel Guard"
+
+msgid "ui.rel.dao_lu_co_residing_badge"
+msgstr "Co-Residing (+{p0}% Cult.)"
+
+msgid "ui.rel.dao_lu_co_residing_tip"
+msgstr "{name} resides at your cave abode, granting +{pct}% cultivation speed when meditating together."
+
+msgid "ui.rel.dispatch_errand_btn"
+msgstr "Dispatch Errand ({p0} Spirit Stones)"
+
+msgid "ui.rel.dispatch_errand_tip"
+msgstr "Send {name} on a regional errand (stipend {cost} Spirit Stones, foraging budget {budget} Spirit Stones)."
+
+msgid "ui.rel.dispatch_errand_title"
+msgstr "Dispatch Disciple Errand"
+
+msgid "ui.rel.errand_cooldown_tip"
+msgstr "Disciple errand on cooldown ({p0} season(s) remaining)."
+
+msgid "ui.rel.errand_stones_tip"
+msgstr "Need {p0} Spirit Stones to fund this disciple errand."
+
+msgid "ui.rel.feud_alarm_protected"
+msgstr "Alarm Array (−50%)"
+
+msgid "ui.rel.feud_alarm_tip"
+msgstr "Your abode's Alarm Array halves vendetta ambush risk at this location."
+
+msgid "ui.rel.feud_alarm_title"
+msgstr "Alarm Array Protection"
+
+msgid "ui.rel.feud_heat_cooldown"
+msgstr "Vendetta Heat (Cooldown {p0} season(s))"
+
+msgid "ui.rel.feud_heat_distant"
+msgstr "Distant Vendetta"
+
+msgid "ui.rel.feud_heat_local"
+msgstr "Vendetta Heat · {p0}% Ambush"
+
+msgid "ui.rel.feud_heat_tip"
+msgstr "Feud rivals in your current region can ambush you ({p0}% seasonal hazard)."
+
+msgid "ui.rel.feud_heat_title"
+msgstr "Vendetta Heat"
+
+msgid "ui.rel.ho_phap_active"
+msgstr "Protector Active (Hộ Pháp)"
+
+msgid "ui.rel.ho_phap_active_pct"
+msgstr "Hộ Pháp Active (+{p0}%)"
+
+msgid "ui.rel.ho_phap_tip"
+msgstr "{name} is co-located with you and stands guard as Protector (Hộ Pháp) during your breakthroughs."
+
+msgid "ui.rel.ho_phap_title"
+msgstr "Breakthrough Protector (Hộ Pháp)"
+
+msgid "ui.seclusion.action_continue_anyway"
+msgstr "Continue Anyway"
+
+msgid "ui.seclusion.action_end_retreat"
+msgstr "End Retreat"
+
+msgid "ui.seclusion.action_view"
+msgstr "View"
+
+msgid "ui.seclusion.action_view_tip"
+msgstr "Inspect the event or condition that paused seclusion."
+
+msgid "ui.seclusion.wake.bottleneck.body"
+msgstr "Your tu vi is full. Open Character to prepare your Realm Breakthrough."
+
+msgid "ui.seclusion.wake.bottleneck.title"
+msgstr "Bottleneck Reached"
+
+msgid "ui.seclusion.wake.companion.body"
+msgstr "A Spirit Beast or insect colony requires your attention."
+
+msgid "ui.seclusion.wake.companion.title"
+msgstr "Companion Alert"
+
+msgid "ui.seclusion.wake.health.body"
+msgstr "Your vitality dropped below half during seclusion."
+
+msgid "ui.seclusion.wake.health.title"
+msgstr "Injury / Health Warning"
+
+msgid "ui.seclusion.wake.heart_demon.body"
+msgstr "Inner turmoil interrupted your closed-door meditation. Tend your Dao Heart before continuing."
+
+msgid "ui.seclusion.wake.heart_demon.title"
+msgstr "Heart Demon Stirred"
+
+msgid "ui.seclusion.wake.herb_generic"
+msgstr "Spirit Herb"
+
+msgid "ui.seclusion.wake.lifespan.body"
+msgstr "Your remaining lifespan is running low."
+
+msgid "ui.seclusion.wake.lifespan.title"
+msgstr "Lifespan Warning"
+
+msgid "ui.seclusion.wake.market_generic"
+msgstr "Grand Venue"
+
+msgid "ui.seclusion.wake.paused_player.body"
+msgstr "Press Continue Anyway or Space to resume seclusion."
+
+msgid "ui.seclusion.wake.paused_player.title"
+msgstr "Seclusion Paused"
+
+msgid "ui.seclusion.wake.quest_deadline.body"
+msgstr "{name} has {seasons} season(s) remaining."
+
+msgid "ui.seclusion.wake.quest_deadline.title"
+msgstr "Quest Deadline Approaching"
+
+msgid "ui.seclusion.wake.quest_generic"
+msgstr "Active Quest"
+
+msgid "ui.seclusion.wake.ripe_herb.body"
+msgstr "{herb} ({age} yr) is ready for harvest in your Spirit Field."
+
+msgid "ui.seclusion.wake.ripe_herb.title"
+msgstr "Spirit Herb Ripe"
+
+msgid "ui.seclusion.wake.secret_realm.body"
+msgstr "{place} has opened across the continent."
+
+msgid "ui.seclusion.wake.secret_realm.title"
+msgstr "Secret Domain Opened"
+
+msgid "ui.seclusion.wake.secret_realm_generic"
+msgstr "A Secret Domain"
+
+msgid "ui.seclusion.wake.upkeep_shortfall.body"
+msgstr "Upcoming upkeep ({upkeep} Spirit Stones) exceeds your Spirit Stones by {shortfall} Spirit Stones."
+
+msgid "ui.seclusion.wake.upkeep_shortfall.title"
+msgstr "Upkeep Shortfall"
+
+msgid "ui.seclusion.wake.watched_auction.body"
+msgstr "Auction at {venue} opens in {seasons} season(s)."
+
+msgid "ui.seclusion.wake.watched_auction.title"
+msgstr "Watched Auction Alert"
+
+msgid "ui.sect.clear_priority_btn"
+msgstr "Clear Priority"
+
+msgid "ui.sect.clear_priority_tip"
+msgstr "Return sect work selection to autonomous elder judgment."
+
+msgid "ui.sect.copay_reason.cooldown"
+msgstr "Annual Treasury Co-Pay already used (limit: once per year)."
+
+msgid "ui.sect.copay_reason.cooldown_season"
+msgstr "Annual Treasury Co-Pay already used (≤ 1/yr; next eligible season {p0})."
+
+msgid "ui.sect.copay_reason.no_copay"
+msgstr "Insufficient surplus above the 25% solvency floor for co-pay."
+
+msgid "ui.sect.copay_reason.requires_tong_chu"
+msgstr "Only the Sect Head (Tông Chủ) may authorize Treasury Co-Pay."
+
+msgid "ui.sect.copay_reason.solvency_floor"
+msgstr "Sect treasury is at or below the 25% solvency floor."
+
+msgid "ui.sect.dial_at_max_bound"
+msgstr "Already at maximum bound ({max}). {desc}"
+
+msgid "ui.sect.dial_at_min_bound"
+msgstr "Already at minimum bound (0). {desc}"
+
+msgid "ui.sect.dial_cost_bounds_fact"
+msgstr "Value {val} (Bounds 0..{max}) · Cost {cp} Contribution, {lt} Spirit Stones"
+
+msgid "ui.sect.dial_tip.expansion"
+msgstr "Scale 0..4 (neutral 2; Compact Keeper max 1). Higher Expansion (3..4) pushes border claims and aggressive works; lower (0..1) consolidates inward."
+
+msgid "ui.sect.dial_tip.generic"
+msgstr "Nudges this sect stance dial within bounds 0..4 (neutral 2)."
+
+msgid "ui.sect.dial_tip.openness"
+msgstr "Scale 0..4 (neutral 2). Higher Openness (3..4) encourages trade, envoys, and outside recruits; lower Openness (0..1) keeps secrets insular."
+
+msgid "ui.sect.dial_tip.recruitment"
+msgstr "Scale 0..4 (neutral 2). Higher Recruitment (3..4) widens disciple intake and lowers entry friction; lower (0..1) favors elite selectivity."
+
+msgid "ui.sect.dial_tip.tax"
+msgstr "Scale 0..4 (neutral 2). Higher Tax (3..4) swells sect treasury faster but lowers vassal loyalty; lower Tax (0..1) eases burden."
+
+msgid "ui.sect.dial_tip.war_readiness"
+msgstr "Scale 0..4 (neutral 2). Higher War Readiness (3..4) boosts military mobilization and deterrence at higher upkeep; lower (0..1) saves treasury."
+
+msgid "ui.sect.lever_petition_outmatched_tip"
+msgstr "Outmatched ({ratio}× < {req}×): Thiên Xu lacks military edge over {p0}'s pact; petition shifts attitude only."
+
+msgid "ui.sect.pin_priority_title"
+msgstr "Sovereign Priority Pin"
+
+msgid "ui.sect.pin_wonder_btn"
+msgstr "Pin Wonder: {p0}"
+
+msgid "ui.sect.pin_wonder_tip"
+msgstr "Directs sect elders and treasury works to prioritize this Great Wonder."
+
+msgid "ui.sect.pin_work_btn"
+msgstr "Pin Work: {p0}"
+
+msgid "ui.sect.pin_work_tip"
+msgstr "Elevates this sect project so the sect builds it next."
+
+msgid "ui.sect.rival_power_val"
+msgstr "Strength {p0}"
+
+msgid "ui.sect.rival_preview_fallback"
+msgstr "Rival: {p0} — Review opponent strength before entering the War Room."
+
+msgid "ui.sect.rival_vs_you_power"
+msgstr "You {p0}"
+
+msgid "ui.sect.rival_war_room_note"
+msgstr "Challenging opens the War Room for pre-duel preparation."
+
+msgid "ui.sect.sovereign_pin_active_wonder"
+msgstr "Pinned Wonder: {p0}"
+
+msgid "ui.sect.sovereign_pin_active_work"
+msgstr "Pinned Sect Work: {p0}"
+
+msgid "ui.sect.sovereign_pin_none"
+msgstr "No priority pinned"
+
+msgid "ui.sect.sovereign_steering_heading"
+msgstr "Sovereign Steering (Tông Chủ)"
+
+msgid "ui.sect.thien_xu_outmatched_banner"
+msgstr "Warning: Thiên Xu is outmatched (strength ratio {ratio}× < {req}×) — petitioning will shift attitude only and is unlikely to trigger military intervention."
+
+msgid "ui.sect.thien_xu_strained_banner"
+msgstr "Caution: Thiên Xu is currently strained or at war ({reason}) and may hesitate to intervene militarily."
+
+msgid "ui.sect.treasury_copay_btn"
+msgstr "Authorize Treasury Co-Pay ({copay} / {total} Spirit Stones)"
+
+msgid "ui.sect.treasury_copay_fact"
+msgstr "{copay} Spirit Stones sect + {player} Spirit Stones personal (≤ 1/yr)"
+
+msgid "ui.sect.treasury_copay_heading"
+msgstr "Conserved Treasury Co-Pay (≤ 1/yr · ≥ 25% Solvency Floor)"
+
+msgid "ui.sect.treasury_copay_quote_line"
+msgstr "Treasury {tr} Spirit Stones (Floor {fl}) · Sample Split: {copay} Treasury + {player} Personal"
+
+msgid "ui.sect.treasury_copay_tip"
+msgstr "When checked, your next diplomacy action or strategic lever splits its Spirit Stone cost 50/50 with the sect treasury without breaching the 25% solvency floor."
+
+msgid "ui.sect.treasury_copay_title"
+msgstr "Conserved Treasury Co-Pay"
+
+msgid "ui.trib.heavenly_gate_banner"
+msgstr "HEAVENLY GATE CLIMAX — REALM BARRIER (THIÊN MÔN)"
+
+msgid "history.black_market_scandal"
+msgstr "{actor} was spotted trading contraband ({item}) at {hub}."
+
+msgid "history.chronic_shortage"
+msgstr "Chronic {class} shortage grips {place} ({price}× price for {streak} seasons)."
+
+msgid "ui.auction.proxy_outbid_badge"
+msgstr "Proxy Outbid: {p0}"
+
+msgid "ui.beasts.excluded_benched"
+msgstr "Benched · 0%"
+
+msgid "ui.beasts.excluded_cross_realm_cap"
+msgstr "+1 Realm Cap · 0%"
+
+msgid "ui.beasts.excluded_inactive"
+msgstr "Excluded · 0%"
+
+msgid "ui.beasts.excluded_low_loyalty"
+msgstr "Low Loyalty · 0%"
+
+msgid "ui.beasts.excluded_slot_tip"
+msgstr "This beast does not enter combat and does not occupy a 100%/75%/55% multi-beast share slot."
+
+msgid "ui.beasts.excluded_slot_title"
+msgstr "Excluded from Combat Share Slots"
+
+msgid "ui.cultivation.err_meditate_unsafe_location"
+msgstr "You cannot meditate to quiet your heart demon here; return to your home, a settled town/city, or your sect seat."
+
+msgid "ui.dao_do.err_already_allocated"
+msgstr "That Dao Mark is already open."
+
+msgid "ui.dao_do.err_cannot_allocate"
+msgstr "Cannot open this Dao Mark right now."
+
+msgid "ui.dao_do.err_chaos_gate"
+msgstr "The Chaos region requires Primordial Chaos or five-element purity."
+
+msgid "ui.dao_do.err_empty_plan"
+msgstr "Nothing in the staged Đạo Đồ plan to apply."
+
+msgid "ui.dao_do.err_life_ended"
+msgstr "This life has ended."
+
+msgid "ui.dao_do.err_mutually_exclusive"
+msgstr "That capability conflicts with an already-held capability."
+
+msgid "ui.dao_do.err_no_points"
+msgstr "You do not have enough unspent Dao Points."
+
+msgid "ui.dao_do.err_not_connected"
+msgstr "This Dao Mark must connect to an already-open mark."
+
+msgid "ui.dao_do.err_realm_too_low"
+msgstr "Your cultivation realm is too low for that capability notable."
+
+msgid "ui.dao_do.err_unknown_node"
+msgstr "That Dao Mark does not exist."
+
+msgid "ui.discovery.set_rumor.auction"
+msgstr "Rumour links a missing piece of {set} ({piece}) to an upcoming auction at {venue} ({region})."
+
+msgid "ui.discovery.set_rumor.black_market"
+msgstr "No confirmed holder is known for {set} ({piece}); brokers at {venue} ({region}) are said to trade leads."
+
+msgid "ui.discovery.set_rumor.holder_region"
+msgstr "Word in the jianghu places a missing piece of {set} ({piece}) in the hands of a {holder_kind} within {region}."
+
+msgid "ui.discovery.set_rumor.region_rumor"
+msgstr "Travellers speak of a missing piece of {set} ({piece}) resting somewhere in {region}."
+
+msgid "ui.economy.class.artifact1"
+msgstr "Tier 1 Artifacts"
+
+msgid "ui.economy.class.artifact2"
+msgstr "Tier 2 Artifacts"
+
+msgid "ui.economy.class.artifact3"
+msgstr "Tier 3 Artifacts"
+
+msgid "ui.economy.class.artifact4"
+msgstr "Tier 4 Artifacts"
+
+msgid "ui.economy.class.artifact5"
+msgstr "Tier 5 Artifacts"
+
+msgid "ui.economy.class.beast1"
+msgstr "Tier 1 Beast Materials"
+
+msgid "ui.economy.class.beast2"
+msgstr "Tier 2 Beast Materials"
+
+msgid "ui.economy.class.beast3"
+msgstr "Tier 3 Beast Materials"
+
+msgid "ui.economy.class.herb1"
+msgstr "Tier 1 Spirit Herbs"
+
+msgid "ui.economy.class.herb2"
+msgstr "Tier 2 Spirit Herbs"
+
+msgid "ui.economy.class.herb3"
+msgstr "Tier 3 Spirit Herbs"
+
+msgid "ui.economy.class.ore1"
+msgstr "Tier 1 Spirit Ores"
+
+msgid "ui.economy.class.ore2"
+msgstr "Tier 2 Spirit Ores"
+
+msgid "ui.economy.class.ore3"
+msgstr "Tier 3 Spirit Ores"
+
+msgid "ui.economy.class.pill1"
+msgstr "Tier 1 Pills"
+
+msgid "ui.economy.class.pill2"
+msgstr "Tier 2 Pills"
+
+msgid "ui.economy.class.pill3"
+msgstr "Tier 3 Pills"
+
+msgid "ui.economy.class.pill4"
+msgstr "Tier 4 Pills"
+
+msgid "ui.economy.class.pill5"
+msgstr "Tier 5 Pills"
+
+msgid "ui.economy.class.special1"
+msgstr "Tier 1 Rare Curios"
+
+msgid "ui.economy.class.special2"
+msgstr "Tier 2 Rare Curios"
+
+msgid "ui.economy.class.special3"
+msgstr "Tier 3 Rare Curios"
+
+msgid "ui.economy.class.talisman1"
+msgstr "Tier 1 Talismans"
+
+msgid "ui.economy.class.talisman2"
+msgstr "Tier 2 Talismans"
+
+msgid "ui.economy.class.talisman3"
+msgstr "Tier 3 Talismans"
+
+msgid "ui.economy.class.talisman4"
+msgstr "Tier 4 Talismans"
+
+msgid "ui.economy.class.talisman5"
+msgstr "Tier 5 Talismans"
+
+msgid "ui.economy.markets.class_tip_band_shortage"
+msgstr "Price band: {lo} – {hi} (Shortage ceiling: {eff})"
+
+msgid "ui.evergreen.tournament_champion_title"
+msgstr "Grand Tournament Champion ({host})"
+
+msgid "ui.evergreen.tournament_relic_name"
+msgstr "Champion Medallion — {host}"
+
+msgid "ui.evergreen.tournament_relic_provenance"
+msgstr "Awarded to {actor} as Champion of the {host} Great Sect Tournament (Year {year})."
+
+msgid "ui.fight.log_ward_recharged"
+msgstr "recharges shield ward"
+
+msgid "ui.fight.pure_arena_rules_body"
+msgstr "Consumables (Combat Belt Pills, Preparation Talismans, Phù Bảo Safety Latch, Dao Prep) and paid Formation Laying are excluded under tournament rules."
+
+msgid "ui.fight.pure_arena_rules_live"
+msgstr "Active in this match: Opponent Scouting, Formation Diagram Preset swap, Art Guards, and Companions."
+
+msgid "ui.fight.pure_arena_rules_title"
+msgstr "Pure-Duel Arena Rules"
+
+msgid "ui.fight.pure_arena_subtitle"
+msgstr "Pure-Duel Arena Rules: consumables, talismans, Phù Bảo, Dao prep, and paid formation laying are disabled. Scouting, Formation Presets, Art Guards, and Companions remain live."
+
+msgid "ui.places.clue_unavail_season_time"
+msgstr "Not enough remaining time this season to corroborate this clue."
+
+msgid "ui.quest.evergreen_defense.name_beast_tide"
+msgstr "Repel the Beast Tide: {region}"
+
+msgid "ui.quest.evergreen_defense.name_demonic"
+msgstr "Defend the Frontier Against Demonic Incursion: {region}"
+
+msgid "ui.quest.evergreen_defense.offer_beast_tide"
+msgstr "Fight on the defense line for one season at {place} to weaken the Beast Tide (Spirit Stones, contribution, and renown reward)."
+
+msgid "ui.quest.evergreen_defense.offer_demonic"
+msgstr "Fight on the defense line for one season at {place} to weaken the Demonic Incursion (Spirit Stones, contribution, and renown reward)."
+
+msgid "ui.quest.evergreen_defense.stage_beast_tide"
+msgstr "Drive back the Beast Tide around {place}"
+
+msgid "ui.quest.evergreen_defense.stage_demonic"
+msgstr "Hold the Demonic Incursion defense line at {place}"
+
+msgid "ui.quest.evergreen_defense.stake_beast_tide"
+msgstr "A Beast Tide is surging across {region}; the bounty board issued an urgent call to hold the border."
+
+msgid "ui.quest.evergreen_defense.stake_demonic"
+msgstr "A Demonic Incursion is sweeping {region}; local sects posted an urgent defense bounty."
+
+msgid "ui.quest.evergreen_defense.visit_text"
+msgstr "Travel to {place} to receive frontier defense orders."
+
+msgid "ui.quest.evergreen_defense.visit_title"
+msgstr "Report to the defense line at {place}"
+
+msgid "ui.rel.call_sworn_help_cooldown"
+msgstr "Sworn sibling aid on cooldown ({p0} season(s) remaining)."
+
+msgid "ui.seclusion.action_meditate_now"
+msgstr "Meditate Now (Tĩnh Tâm)"
+
+msgid "ui.seclusion.action_meditate_now_tip"
+msgstr "Spend 1 season in Tĩnh Tâm Điều Tức to quiet your Heart Demon (+0 Tu Vi)."
+
+msgid "ui.sect.err_copay_copay_on_cooldown"
+msgstr "Annual Treasury Co-Pay is already on cooldown (limit: once per year)."
+
+msgid "ui.sect.err_copay_insufficient_stones"
+msgstr "Need {player_lt} personal Spirit Stones alongside {copay_lt} treasury co-pay."
+
+msgid "ui.sect.err_copay_no_copay_available"
+msgstr "Insufficient surplus above the 25% solvency floor for Treasury Co-Pay."
+
+msgid "ui.sect.err_copay_no_sect"
+msgstr "You must belong to a sect to use Treasury Co-Pay."
+
+msgid "ui.sect.err_copay_not_eligible"
+msgstr "Treasury Co-Pay is not eligible for this action."
+
+msgid "ui.sect.err_copay_requires_tong_chu"
+msgstr "Only the Sect Head (Tông Chủ) may authorize Treasury Co-Pay."
+
+msgid "ui.sect.err_copay_sect_inactive"
+msgstr "Your sect is currently inactive and cannot authorize Treasury Co-Pay."
+
+msgid "ui.sect.err_copay_treasury_below_solvency_floor"
+msgstr "Sect treasury is at or below the 25% solvency floor."
+
+msgid "ui.sect.err_standalone_copay_deprecated"
+msgstr "Treasury co-pay cannot be invoked standalone; enable it directly on a sect diplomacy or lever action."
+
+msgid "ui.sect.treasury_copay_toggle"
+msgstr "Split 50% with Sect Treasury (≤ 1/yr, ≥ 25% solvency floor)"
+
+msgid "ui.sect.tx_warn.generic"
+msgstr "overextended"
+
+msgid "ui.sect.tx_warn.keeper_at_war"
+msgstr "currently engaged in war"
+
+msgid "ui.sect.tx_warn.keeper_outmatched"
+msgstr "outmatched by rival pact"
+
+msgid "ui.sect.tx_warn.keeper_strained"
+msgstr "treasury or forces strained"
+
+msgid "ui.sect.tx_warn.no_compact_keeper"
+msgstr "Compact Keeper inactive"
+
+msgid "ui.ties.ambush_choice_fight"
+msgstr "Stand & Fight (Ambush Preset)"
+
+msgid "ui.ties.ambush_choice_flee"
+msgstr "Slip Away"
+
+msgid "ui.ties.feud_vendetta_foiled"
+msgstr "Your wards and vigilance expose {avenger}'s ambush at {place} before they can strike!"
+
+msgid "ui.ties.gratitude_aid"
+msgstr "{helper} sends word out of gratitude, warning you of local dangers near {place}."
+
+msgid "ui.discovery.corroborate_tentative_true"
+msgstr "{npc} believes the rumour of {clue_label} is genuine (~{accuracy_pct}% confidence); {witnesses_needed} more local witness needed to make it certain."
+
+msgid "ui.discovery.corroborate_tentative_false"
+msgstr "{npc} doubts the rumour of {clue_label} (~{accuracy_pct}% confidence); {witnesses_needed} more local witness needed to confirm."
+
+msgid "ui.places.clue_witness_option"
+msgstr "{name} (Attitude {att} · {cost} · {acc}%)"
+
+msgid "ui.refining.build_delta.base_projection_note"
+msgstr "Base-stat projection (+ random affix / masterwork art rolled separately)"
+
+msgid "ui.ties.ambush_title"
+msgstr "Blood-Feud Ambush: {avenger}"
+
+msgid "ui.ties.ambush_text"
+msgstr "{avenger} springs out in {place} to settle your blood feud! Your Ambush Preset snaps into place as killing intent closes in."
+
+msgid "ui.ties.ambush_fight_success"
+msgstr "You repel {avenger}'s ambush in {place} and seize the upper hand."
+
+msgid "ui.ties.ambush_fight_failure"
+msgstr "{avenger} wounds you in the sudden clash before slipping into the shadows."
+
+msgid "ui.ties.ambush_flee_success"
+msgstr "You weave out of {avenger}'s killing arc and vanish into {place}."
+
+msgid "ui.ties.ambush_flee_failure"
+msgstr "{avenger} grazes your flank as you tear free from the ambush."
+
+msgid "ui.dao_do.err_mastery_missing_context"
+msgstr "Đạo Đồ mastery data is currently unavailable."
+
+msgid "ui.dao_do.err_mastery_catalog_missing"
+msgstr "Cluster Mastery records are not loaded."
+
+msgid "ui.dao_do.err_mastery_invalid_cluster"
+msgstr "That cluster does not support Cluster Mastery."
+
+msgid "ui.dao_do.err_mastery_invalid_option"
+msgstr "That Cluster Mastery option is unrecognized."
+
+msgid "ui.dao_do.err_mastery_invalid_pick"
+msgstr "Invalid Cluster Mastery selection."
+
+msgid "ui.dao_do.err_mastery_empty_picks"
+msgstr "No Cluster Mastery options were selected."
+
+msgid "ui.dao_do.err_mastery_duplicate_cluster"
+msgstr "Only one Mastery may be chosen per cluster."
+
+msgid "ui.dao_do.err_mastery_group_mismatch"
+msgstr "That Mastery does not match the cluster's affinity group."
+
+msgid "ui.dao_do.err_mastery_cluster_already_allocated"
+msgstr "That cluster already holds an allocated Mastery."
+
+msgid "ui.dao_do.err_mastery_already_chosen"
+msgstr "That cluster already holds the selected Mastery."
+
+msgid "ui.dao_do.err_mastery_cluster_locked"
+msgstr "Allocate a notable in that cluster before claiming its Mastery."
+
+msgid "ui.dao_do.err_mastery_insufficient_points"
+msgstr "Not enough Mastery Points remaining."
+
+msgid "ui.dao_do.err_mastery_already_taken_globally"
+msgstr "That Mastery option is already active in another cluster."
+
+msgid "ui.dao_do.err_mastery_insufficient_stones"
+msgstr "Not enough Spirit Stones ({fee_lt} required) to reallocate Cluster Masteries."
+
+msgid "ui.dao_do.err_mastery_invalid"
+msgstr "Cannot apply that Cluster Mastery selection."

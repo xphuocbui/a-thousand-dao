@@ -1076,10 +1076,29 @@ func _exec_help(
 		}
 
 	var cap: int = InteractionRules.loan_cap(_gd, npc) if sub == "loan" else 0
-	if sub == "loan" and cap <= 0:
-		_bump_season_count(meta)
-		effect_lines.append("%s has nothing to lend." % str(npc.name))
-		return {"ok": true, "accepted": false, "reason": "nothing_to_lend", "result_key": "refuse"}
+	if sub == "loan":
+		if cap <= 0:
+			_bump_season_count(meta)
+			effect_lines.append("%s has nothing to lend." % str(npc.name))
+			return {"ok": true, "accepted": false, "reason": "nothing_to_lend", "result_key": "refuse"}
+		# Close uncapped multi-NPC 0%-interest loan exploit: cap concurrent active loans and per-lender stacking.
+		var max_active_loans: int = maxi(1, int(InteractionRules.knobs(_gd).get("max_active_loans", 2)))
+		var active_total: int = 0
+		var active_same_lender: int = 0
+		for existing_l in loans_of(_db, player.id):
+			var lst: String = str(existing_l.get("status", ""))
+			if lst == "open" or lst == "overdue":
+				active_total += 1
+				if str(existing_l.get("lender_id", "")) == npc_id:
+					active_same_lender += 1
+		if active_same_lender > 0:
+			effect_lines.append("You already owe an unpaid loan to %s." % str(npc.name))
+			return {"ok": true, "accepted": false, "reason": "already_owes_lender", "result_key": "refuse"}
+		if active_total >= max_active_loans:
+			effect_lines.append(
+				"%s declines: you already carry %d unpaid loans across the jianghu." % [str(npc.name), active_total]
+			)
+			return {"ok": true, "accepted": false, "reason": "active_loan_cap", "result_key": "refuse"}
 
 	var extra_mods: Dictionary = _extra_score_mods("help", player.id, npc) if sub == "loan" else {}
 	if not bool(_accept_score(verb, player, sh, npc, season_now, extra_mods, sub).accept):
@@ -1852,7 +1871,12 @@ func _exec_repay(
 			MoneyLedger.new(_db, player).transfer("player", "npc:" + npc_id, float(amt), "loan_repay")
 			loan["status"] = "repaid"
 			_cancel_loan_followups(_db, str(loan.get("id", "")))
-			if season_now < int(loan.due_season):
+			# Close same-season borrow-and-repay attitude-farm exploit: require min holding period & per-lender cooldown.
+			var min_hold: int = maxi(1, int(InteractionRules.knobs(_gd).get("loan_min_hold_seasons", 1)))
+			var held_seasons: int = season_now - int(loan.get("taken_season", season_now))
+			var meta_r: Dictionary = _ensure_meta(npc, season_now, year_now)
+			var repay_cd_until: int = int(meta_r.get("loan_repay_att_cd", -999999))
+			if season_now < int(loan.due_season) and held_seasons >= min_hold and season_now >= repay_cd_until:
 				_apply_attitude(
 					npc,
 					InteractionRules.attitude_delta(
@@ -1860,6 +1884,7 @@ func _exec_repay(
 					),
 					effect_lines
 				)
+				meta_r["loan_repay_att_cd"] = season_now + 4
 			_refresh_loan_flags(_db, player.id, npc_id)
 			_log_deed(
 				year_now,
@@ -3581,6 +3606,20 @@ func _add_loan(lender_id: String, borrower_id: String, amount: int, taken_season
 			(pair[1][db_id] as Array).append(loan)
 			pair[0][db_id] = n
 	return loan
+
+
+## Session-callable wrapper for dispatching a living disciple (`su_do`) on a regional errand via `Ties.errand()`.
+func dispatch_disciple_errand(
+	player: Character, disciple_id: String, rng: RandomNumberGenerator, season_now: int
+) -> Dictionary:
+	return Ties.dispatch_disciple_errand(_gd, _db, player, disciple_id, rng, season_now)
+
+
+## Session-callable wrapper for calling a living sworn sibling (`ket_nghia`) for emergency aid via `Ties.p_help()`.
+func call_sworn_sibling_help(
+	player: Character, sibling_id: String, rng: RandomNumberGenerator, season_now: int, opts: Dictionary = {}
+) -> Dictionary:
+	return Ties.call_sworn_sibling_help(_gd, _db, player, sibling_id, rng, season_now, opts)
 
 
 func _find_loan(loan_id: String) -> Dictionary:

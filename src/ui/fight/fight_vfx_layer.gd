@@ -150,7 +150,7 @@ const TRIB_VORTEX_HALO_PATH := "res://assets/vfx/tribulation/trib_sky_vortex_hal
 const TRIB_PHASE2_SEAL_PATH := "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp"
 const TRIB_BOLT_PILLAR_PATH := "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp"
 
-## Portrait-synchronized fallback themes for all 15 Act XI Heavenly Tribulation bosses
+## Portrait-synchronized fallback themes for all 15 Act XI + 8 Lv 110 Ascension Heavenly Tribulation bosses
 ## (overridden cleanly by authored entries in `vfx_recipes.json["tribulation_bosses"]`).
 const _TRIBULATION_BOSS_DEFAULTS := {
 	"tk_na_canh_loi_chuy": {
@@ -332,6 +332,111 @@ const _TRIBULATION_BOSS_DEFAULTS := {
 		"secondary_projectile": "proj_lightning_fork",
 		"element": "blood",
 		"mandala": "karmic_chains",
+	},
+	# --- 8 Lv 110 Ascension Heavenly Tribulation Bosses (Celestial / Void-Gold Immediate VFX + SFX Fallbacks) ---
+	"tk_asc_kim_cuong_thien_hinh": {
+		"primary": "#F2CF66",
+		"core": "#FFFBE0",
+		"shadow": "#1D1608",
+		"backdrop_primary": "#D9AF3E",
+		"backdrop_shadow": "#100C06",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_kim_loi_ton.webp",
+		"projectile_sprite": "proj_golden_palm",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "metal",
+		"mandala": "imperial_thunder",
+		"sfx_boss_id": "tk_kim_loi_ton",
+	},
+	"tk_asc_thai_son_ap_dinh": {
+		"primary": "#E6B44C",
+		"core": "#FFF5CF",
+		"shadow": "#21170B",
+		"backdrop_primary": "#C99636",
+		"backdrop_shadow": "#130D07",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_huyen_nhac_loi.webp",
+		"projectile_sprite": "proj_earth_meteor",
+		"secondary_projectile": "proj_golden_palm",
+		"element": "earth",
+		"mandala": "mountain_seal",
+		"sfx_boss_id": "tk_huyen_nhac_loi",
+	},
+	"tk_asc_cuu_tieu_loi_bao": {
+		"primary": "#D6A8FF",
+		"core": "#FFF5C2",
+		"shadow": "#1A102E",
+		"backdrop_primary": "#A67CE8",
+		"backdrop_shadow": "#0E081C",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_cuu_tieu_hinh.webp",
+		"projectile_sprite": "proj_lightning_fork",
+		"secondary_projectile": "proj_star_comet",
+		"element": "lightning",
+		"mandala": "imperial_thunder",
+		"sfx_boss_id": "tk_cuu_tieu_hinh",
+	},
+	"tk_asc_thai_duong_chan_hoa": {
+		"primary": "#FF8C3A",
+		"core": "#FFF2B2",
+		"shadow": "#2A1108",
+		"backdrop_primary": "#E66D24",
+		"backdrop_shadow": "#170906",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_thien_hoa_kiem.webp",
+		"projectile_sprite": "proj_fire_phoenix",
+		"secondary_projectile": "proj_star_comet",
+		"element": "fire",
+		"mandala": "cauldron_flame",
+		"sfx_boss_id": "tk_thien_hoa_kiem",
+	},
+	"tk_asc_van_dao_tam_ma": {
+		"primary": "#C492FF",
+		"core": "#FFEBA8",
+		"shadow": "#170D2B",
+		"backdrop_primary": "#9E6EE0",
+		"backdrop_shadow": "#0C071A",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_tam_ma_loi_anh.webp",
+		"projectile_sprite": "proj_eclipse_orb",
+		"secondary_projectile": "proj_soul_wisp_skull",
+		"element": "soul",
+		"mandala": "astral_mirror",
+		"sfx_boss_id": "tk_tam_ma_loi_anh",
+	},
+	"tk_asc_thai_hu_hon_kiep": {
+		"primary": "#8FD6F5",
+		"core": "#FFF6D6",
+		"shadow": "#0E1A2B",
+		"backdrop_primary": "#6AB6DC",
+		"backdrop_shadow": "#08101C",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_u_minh_than_kiep.webp",
+		"projectile_sprite": "proj_ice_lance",
+		"secondary_projectile": "proj_soul_wisp_skull",
+		"element": "soul",
+		"mandala": "nether_fissure",
+		"sfx_boss_id": "tk_u_minh_than_kiep",
+	},
+	"tk_asc_khong_gian_liet_kiep": {
+		"primary": "#EBC86E",
+		"core": "#FFFDF2",
+		"shadow": "#141026",
+		"backdrop_primary": "#9C78DB",
+		"backdrop_shadow": "#0A0817",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_ngu_hanh_loi.webp",
+		"projectile_sprite": "proj_eclipse_orb",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "chaos",
+		"mandala": "five_elements",
+		"sfx_boss_id": "tk_ngu_hanh_loi",
+	},
+	"tk_asc_cuu_thien_pha_gioi": {
+		"primary": "#F5C451",
+		"core": "#FFF9DC",
+		"shadow": "#240E16",
+		"backdrop_primary": "#D94452",
+		"backdrop_shadow": "#14070D",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_nghiep_hoa_loi_kiep.webp",
+		"projectile_sprite": "proj_spirit_sword",
+		"secondary_projectile": "proj_star_comet",
+		"element": "metal",
+		"mandala": "iron_execution",
+		"sfx_boss_id": "tk_nghiep_hoa_loi_kiep",
 	},
 }
 
@@ -2654,6 +2759,66 @@ func play_escape_vanish(side: String) -> Dictionary:
 		_spawn_portrait_afterimage(s, Vector2(dir_back * 28.0, 0.0), mist_col)
 		_trigger_portrait_fade_pulse(s, 0.36, float(dur_ms) / 1000.0)
 	return {"played": true, "kind": "escape", "side": s, "beats_scheduled": beats_cnt}
+
+
+## Plays a crisp `EVADE` / `DECOY` / `UNTARGETABLE` sidestep shimmer and afterimage on [param side].
+func play_evade_step(side: String, evade_kind: String = "evade") -> Dictionary:
+	var s: String = _norm_side(side)
+	var ev_k: String = evade_kind.strip_edges().to_lower()
+	if ev_k == "":
+		ev_k = "evade"
+	if _suppressed:
+		return {"played": false, "kind": "evade", "evade_kind": ev_k, "side": s, "beats_scheduled": 0, "suppressed": true}
+	var reduced: bool = _effective_reduced_motion()
+	var step_col: Color = (
+		Color("#8BE6D8")
+		if ev_k == "decoy"
+		else (Color("#C5B4F0") if ev_k == "untargetable" else (palette_color_for("wind") if _colourblind else Color("#B4E2F0")))
+	)
+	var core_col: Color = _COLOR_IVORY
+	var center: Vector2 = _portrait_local_center(s)
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var dir_back: float = -1.0 if s == "A" else 1.0
+	var dur_ms: int = _scale_beat_ms(340)
+	var beats_cnt: int = 0
+
+	_spawn_ink_ring(
+		center,
+		center + Vector2(dir_back * 18.0, -4.0),
+		step_col,
+		core_col,
+		176.0 * scale_r,
+		1.8,
+		0.056,
+		0.0,
+		dur_ms,
+		0.42 if reduced else 0.78
+	)
+	beats_cnt += 1
+	if not reduced:
+		var puffs: int = 5 if ev_k == "decoy" else 3
+		beats_cnt += _spawn_prop_radial_burst(
+			PROP_TEX_MIST_PUFF,
+			"evade_" + ev_k,
+			puffs,
+			center,
+			Vector2(dir_back * 0.45, -0.20),
+			step_col,
+			core_col,
+			0.0,
+			dur_ms,
+			scale_r,
+			0.34,
+			22.0,
+			38.0,
+			45.0,
+			105.0,
+			-20.0
+		)
+		_spawn_portrait_afterimage(s, Vector2(dir_back * 20.0, -3.0), step_col)
+		if ev_k == "untargetable":
+			_trigger_portrait_fade_pulse(s, 0.55, float(dur_ms) / 1000.0)
+	return {"played": true, "kind": "evade", "evade_kind": ev_k, "side": s, "beats_scheduled": beats_cnt}
 
 
 ## Plays the `MOVEMENT` stance shift cue: warm crimson-gold forward surge arc for `"pressing"`

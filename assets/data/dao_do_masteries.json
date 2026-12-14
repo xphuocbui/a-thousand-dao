@@ -233,19 +233,26 @@
         {
           "id": "fire_haste_ignition",
           "name": "Blazing Tempo (Hỏa Thế Tật Phát)",
-          "desc": "+14% Fire art cast speed; +25% Fire debuff stack duration.",
+          "desc": "Convert 25% Physical damage to Fire (enabling Fire tags on physical arts); +12% Fire art cast speed; +20% Fire debuff stack duration.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "convert_pct",
+              "value": 25.0,
+              "scope": [
+                "physical>fire"
+              ]
+            },
+            {
               "stat": "art_speed_pct",
-              "value": 14.0,
+              "value": 12.0,
               "scope": [
                 "hoa"
               ]
             },
             {
               "stat": "stack_duration_pct",
-              "value": 25.0,
+              "value": 20.0,
               "scope": [
                 "hoa",
                 "debuff"
@@ -337,12 +344,19 @@
         {
           "id": "water_tide_flow",
           "name": "Ebb and Tide Flow (Thủy Triều Lưu Chuyển)",
-          "desc": "+30% Water buff stack effect; -10% Water art Spiritual Power cost.",
+          "desc": "Convert 25% Physical damage to Cold (enabling Water/Cold tags on physical arts); +24% Water buff stack effect; -10% Water art Spiritual Power cost.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "convert_pct",
+              "value": 25.0,
+              "scope": [
+                "physical>cold"
+              ]
+            },
+            {
               "stat": "stack_effect_pct",
-              "value": 30.0,
+              "value": 24.0,
               "scope": [
                 "thuy",
                 "buff"
@@ -425,9 +439,16 @@
         {
           "id": "wood_gale_stride",
           "name": "Gale Cadence (Thanh Phong Tật Bộ)",
-          "desc": "+14% Wind art cast speed; +28% Wind buff stack effect.",
+          "desc": "Convert 25% Physical damage to Force/Wind (enabling Wind tags on physical arts); +14% Wind art cast speed; +24% Wind buff stack effect.",
           "cluster_amp_pct": 0.0,
           "mods": [
+            {
+              "stat": "convert_pct",
+              "value": 25.0,
+              "scope": [
+                "physical>force"
+              ]
+            },
             {
               "stat": "art_speed_pct",
               "value": 14.0,
@@ -437,7 +458,7 @@
             },
             {
               "stat": "stack_effect_pct",
-              "value": 28.0,
+              "value": 24.0,
               "scope": [
                 "phong",
                 "buff"
@@ -532,19 +553,26 @@
         {
           "id": "earth_crushing_weight",
           "name": "Crushing Mass (Trọng Nhạc Đè Trận)",
-          "desc": "+16% Earth art attack; +15% foe ward drain bill on hit.",
+          "desc": "Convert 25% Physical damage to crushing Force; +14% Earth art attack; +22% foe ward drain bill on hit.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "convert_pct",
+              "value": 25.0,
+              "scope": [
+                "physical>force"
+              ]
+            },
+            {
               "stat": "attack_pct",
-              "value": 16.0,
+              "value": 14.0,
               "scope": [
                 "tho"
               ]
             },
             {
               "stat": "ward_bill_pct",
-              "value": 15.0,
+              "value": 22.0,
               "scope": []
             }
           ],
@@ -651,17 +679,24 @@
         {
           "id": "metal_forge_craft",
           "name": "Hundred-Fold Tempering (Bách Luyện Bảo Khí)",
-          "desc": "+5% Artifact Refining success; +8 artifact grade upgrade chance.",
+          "desc": "+12% Sword attack; +6% Artifact Refining success; +10 artifact grade upgrade chance.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "attack_pct",
+              "value": 12.0,
+              "scope": [
+                "sword"
+              ]
+            },
+            {
               "stat": "refining_success",
-              "value": 5.0,
+              "value": 6.0,
               "scope": []
             },
             {
               "stat": "refine_grade_chance",
-              "value": 8.0,
+              "value": 10.0,
               "scope": []
             }
           ],
@@ -748,15 +783,21 @@
         {
           "id": "variant_dark_chaos",
           "name": "Abyssal Erosion (Ám Hồn Hỗn Độn)",
-          "desc": "+32% Darkness debuff stack effect; +60 Chaos resistance penetration.",
+          "desc": "Convert 25% Physical damage to Lightning and 25% to Chaos; +60 Chaos resistance penetration.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
-              "stat": "stack_effect_pct",
-              "value": 32.0,
+              "stat": "convert_pct",
+              "value": 25.0,
               "scope": [
-                "am",
-                "debuff"
+                "physical>lightning"
+              ]
+            },
+            {
+              "stat": "convert_pct",
+              "value": 25.0,
+              "scope": [
+                "physical>chaos"
               ]
             },
             {
@@ -825,13 +866,27 @@
         {
           "id": "crit_spirit_return",
           "name": "Returning Spark (Chí Mạng Hồi Linh)",
-          "desc": "+1.25% Spiritual Power recovered on critical strike.",
+          "desc": "Restore 6% Spiritual Power on critical strikes; +6% Sword crit chance; +25% Art critical strike damage.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
               "stat": "linh_luc_on_crit_pct",
-              "value": 1.25,
+              "value": 6.0,
               "scope": []
+            },
+            {
+              "stat": "crit_chance_pct",
+              "value": 6.0,
+              "scope": [
+                "sword"
+              ]
+            },
+            {
+              "stat": "crit_damage_pct",
+              "value": 25.0,
+              "scope": [
+                "art"
+              ]
             }
           ],
           "effect": ""
@@ -920,17 +975,22 @@
         {
           "id": "tempo_basic_flow",
           "name": "Relentless Strike (Cơ Bản Lưu Chuyển)",
-          "desc": "+26% basic strike speed; +0.30% Spiritual Power recovered on hit.",
+          "desc": "+1 Free Combat Art slot; +15% basic attack speed; restore +2% Spiritual Power on hit.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "free_slots",
+              "value": 1.0,
+              "scope": []
+            },
+            {
               "stat": "basic_speed_pct",
-              "value": 26.0,
+              "value": 15.0,
               "scope": []
             },
             {
               "stat": "linh_luc_on_hit_pct",
-              "value": 0.3,
+              "value": 2.0,
               "scope": []
             }
           ],
@@ -1003,18 +1063,25 @@
         {
           "id": "pen_ward_crusher",
           "name": "Ward Drainer (Khắc Phá Hộ Thuẫn)",
-          "desc": "+22% foe ward drain bill on hit; +5% pierce.",
+          "desc": "+25% foe ward drain bill; +12% armor pierce; +50 Physical resistance penetration.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
               "stat": "ward_bill_pct",
-              "value": 22.0,
+              "value": 25.0,
               "scope": []
             },
             {
               "stat": "pierce_pct",
-              "value": 5.0,
+              "value": 12.0,
               "scope": []
+            },
+            {
+              "stat": "resist_pen_pct",
+              "value": 50.0,
+              "scope": [
+                "physical"
+              ]
             }
           ],
           "effect": ""
@@ -1084,19 +1151,27 @@
         {
           "id": "ailment_curse_tempo",
           "name": "Rapid Hexing (Tốc Chú Tiết Linh)",
-          "desc": "-12% Curse art Spiritual Power cost; +14% Curse art cast speed.",
+          "desc": "+1 Curse debuff stack granted whenever you inflict Curse stacks; -15% Curse art cost; +15% Curse art cast speed.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "stack_grant",
+              "value": 1.0,
+              "scope": [
+                "curse",
+                "debuff"
+              ]
+            },
+            {
               "stat": "art_cost_pct",
-              "value": -12.0,
+              "value": -15.0,
               "scope": [
                 "curse"
               ]
             },
             {
               "stat": "art_speed_pct",
-              "value": 14.0,
+              "value": 15.0,
               "scope": [
                 "curse"
               ]
@@ -1174,17 +1249,22 @@
         {
           "id": "vitality_blood_leech",
           "name": "Sanguine Drain (Hấp Huyết Dưỡng Nguyên)",
-          "desc": "+3.0% Vitality leech; +10% healing power.",
+          "desc": "Pay 15% of art cost as Health instead of Spiritual Power; +6% health leech; +18% healing power.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "art_cost_health_pct",
+              "value": 15.0,
+              "scope": []
+            },
+            {
               "stat": "leech_health_pct",
-              "value": 3.0,
+              "value": 6.0,
               "scope": []
             },
             {
               "stat": "healing_pct",
-              "value": 10.0,
+              "value": 18.0,
               "scope": []
             }
           ],
@@ -1260,17 +1340,22 @@
         {
           "id": "linhluc_siphon",
           "name": "Spirit Siphon (Hấp Linh Bổ Nguyên)",
-          "desc": "+4.5% Spiritual Power leech; +0.20% Spiritual Power recovered on hit.",
+          "desc": "+6% Spiritual Power leech; +2.5% Spiritual Power on hit; +12% Spiritual Power reservation efficiency.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
               "stat": "leech_linh_luc_pct",
-              "value": 4.5,
+              "value": 6.0,
               "scope": []
             },
             {
               "stat": "linh_luc_on_hit_pct",
-              "value": 0.2,
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "reserve_eff_pct",
+              "value": 12.0,
               "scope": []
             }
           ],
@@ -1313,17 +1398,27 @@
         {
           "id": "guard_ward_mastery",
           "name": "Refined Ward Efficiency (Hộ Thuẫn Tinh Luyện)",
-          "desc": "+10% ward efficiency; +20% cast ward duration.",
+          "desc": "+15% ward reservation efficiency; +14% ward efficiency; +25% cast ward duration; +8% body shield.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "reserve_eff_pct",
+              "value": 15.0,
+              "scope": []
+            },
+            {
               "stat": "ward_efficiency_pct",
-              "value": 10.0,
+              "value": 14.0,
               "scope": []
             },
             {
               "stat": "cast_ward_duration_pct",
-              "value": 20.0,
+              "value": 25.0,
+              "scope": []
+            },
+            {
+              "stat": "body_shield_pct",
+              "value": 8.0,
               "scope": []
             }
           ],
@@ -1399,18 +1494,30 @@
         {
           "id": "evasion_shadow_veil",
           "name": "Concealing Veil (Ẩn Tức Tàng Hình)",
-          "desc": "+6.5 stealth; +6% escape chance.",
+          "desc": "+8% evade; +12 stealth; +18% escape chance; +12% Darkness art cast speed.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "evade_pct",
+              "value": 8.0,
+              "scope": []
+            },
+            {
               "stat": "stealth",
-              "value": 6.5,
+              "value": 12.0,
               "scope": []
             },
             {
               "stat": "escape_pct",
-              "value": 6.0,
+              "value": 18.0,
               "scope": []
+            },
+            {
+              "stat": "art_speed_pct",
+              "value": 12.0,
+              "scope": [
+                "am"
+              ]
             }
           ],
           "effect": ""
@@ -1509,13 +1616,27 @@
         {
           "id": "soul_spirit_lance",
           "name": "Soul-Piercing Edge (Thần Niệm Trảm Hồn)",
-          "desc": "+12 soul damage multiplier.",
+          "desc": "+0.20 Soul damage multiplier; +60 Soul resistance penetration; -12% Soul art Spiritual Power cost.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
               "stat": "x_soul",
-              "value": 12.0,
+              "value": 0.2,
               "scope": []
+            },
+            {
+              "stat": "resist_pen_pct",
+              "value": 60.0,
+              "scope": [
+                "soul"
+              ]
+            },
+            {
+              "stat": "art_cost_pct",
+              "value": -12.0,
+              "scope": [
+                "soul"
+              ]
             }
           ],
           "effect": ""
@@ -1609,17 +1730,22 @@
         {
           "id": "companion_swarm_command",
           "name": "Swarm Coordination (Trùng Đàn Đồng Bộ)",
-          "desc": "+25% swarm control budget; +18% companion speed.",
+          "desc": "+1 Spirit Beast slot; +20% spirit insect swarm control budget; +15% companion attack speed.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
+              "stat": "beast_slots",
+              "value": 1.0,
+              "scope": []
+            },
+            {
               "stat": "swarm_control_pct",
-              "value": 25.0,
+              "value": 20.0,
               "scope": []
             },
             {
               "stat": "companion_speed_pct",
-              "value": 18.0,
+              "value": 15.0,
               "scope": []
             }
           ],
@@ -1710,7 +1836,7 @@
         {
           "id": "craft_talisman_arsenal",
           "name": "Endless Talisman Stock (Phù Lục Sung Túc)",
-          "desc": "+2 talisman fight stock; +15% talisman power; +8 talisman preservation.",
+          "desc": "+2 combat talisman stock; +18% talisman power; +15% talisman preservation chance.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
@@ -1720,12 +1846,12 @@
             },
             {
               "stat": "talisman_power_pct",
-              "value": 15.0,
+              "value": 18.0,
               "scope": []
             },
             {
               "stat": "talisman_keep_pct",
-              "value": 8.0,
+              "value": 15.0,
               "scope": []
             }
           ],
@@ -1806,7 +1932,7 @@
         {
           "id": "cult_spirit_garden",
           "name": "Flourishing Spirit Field (Linh Điền Phồn Thịnh)",
-          "desc": "+2 Spirit Field plots; +12% herb growth speed.",
+          "desc": "+2 Spirit Field plots; +25% herb growth speed; +1 pill yield per Alchemy brew.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
@@ -1816,7 +1942,12 @@
             },
             {
               "stat": "herb_growth_pct",
-              "value": 12.0,
+              "value": 25.0,
+              "scope": []
+            },
+            {
+              "stat": "alchemy_yield",
+              "value": 1.0,
               "scope": []
             }
           ],
@@ -1845,32 +1976,37 @@
         {
           "id": "talent_five_harmony",
           "name": "Five-Talent Harmony (Ngũ Tài Điều Hòa)",
-          "desc": "+2.0 to Soul Strength, Physique, Comprehension, Dao Heart, and Fortune.",
+          "desc": "+4 to Soul, Physique, Comprehension, Dao Heart, and Fortune; +10% element match bonus.",
           "cluster_amp_pct": 0.0,
           "mods": [
             {
               "stat": "than_hon",
-              "value": 2.0,
+              "value": 4.0,
               "scope": []
             },
             {
               "stat": "can_cot",
-              "value": 2.0,
+              "value": 4.0,
               "scope": []
             },
             {
               "stat": "ngo_tinh",
-              "value": 2.0,
+              "value": 4.0,
               "scope": []
             },
             {
               "stat": "dao_tam",
-              "value": 2.0,
+              "value": 4.0,
               "scope": []
             },
             {
               "stat": "khi_van",
-              "value": 2.0,
+              "value": 4.0,
+              "scope": []
+            },
+            {
+              "stat": "element_affinity_pct",
+              "value": 10.0,
               "scope": []
             }
           ],

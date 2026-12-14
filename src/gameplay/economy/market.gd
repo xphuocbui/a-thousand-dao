@@ -2610,3 +2610,602 @@ static func _sect_elements(sect: Dictionary) -> Array:
 	if single != "" and not out.has(single):
 		out.append(single)
 	return out
+
+
+# --- Hắc Thị (Black Market) Shadow Desk (Economy Polish T2-07 / Council D3c) -----
+
+const SHADOW_OWNER_PREFIX := "black_market:"
+
+
+## Owner id used for seasonal illicit Shadow Showcase lots at a Hắc Thị hub.
+static func shadow_owner(place_id: String) -> String:
+	return SHADOW_OWNER_PREFIX + place_id
+
+
+## Resolves the authored `economy.json["black_markets"]["hubs"]` entry for [param place]
+## (matching `continent_id`, numeric `id`, explicit `black_market_id`, or `place_name`).
+## Returns `{}` if [param place] is not one of the 3 Hắc Thị hubs.
+static func black_market_hub_for(gd: GameData, place: Dictionary) -> Dictionary:
+	if gd == null or place.is_empty() or gd.registry == null or not gd.registry.has_file(WorldEconomy.FILE):
+		return {}
+	var bm_v: Variant = gd.file(WorldEconomy.FILE).get("black_markets", null)
+	if not (bm_v is Dictionary):
+		return {}
+	var p_cid: int = int(place.get("continent_id", -1))
+	var pid_s: String = str(place.get("id", "")).strip_edges()
+	var pid_num: int = int(pid_s) if pid_s.is_valid_int() else -1
+	var bm_id: String = str(place.get("black_market_id", "")).strip_edges()
+	var p_name_l: String = str(place.get("name", "")).strip_edges().to_lower()
+	for raw_h in Array((bm_v as Dictionary).get("hubs", [])):
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h as Dictionary
+		var hpid: int = int(h.get("place_id", -1))
+		if hpid >= 0 and (p_cid == hpid or pid_num == hpid):
+			return h
+		if bm_id != "" and str(h.get("id", "")) == bm_id:
+			return h
+		var hname_l: String = str(h.get("place_name", "")).strip_edges().to_lower()
+		if hname_l != "" and p_name_l == hname_l:
+			return h
+	return {}
+
+
+## Checks Hắc Thị Shadow Desk access at [param place_id]. Intentionally bypasses Sect Embargo
+## (`openness == 0`) while still refusing non-hub places and destroyed/closed settlements.
+func black_market_access_check(place_id: String) -> Dictionary:
+	var place: Dictionary = _db.get_record("places", place_id)
+	if place.is_empty():
+		return _fail("unknown_place", "Unknown settlement.")
+	if (
+		bool(place.get("destroyed", false))
+		or (place.has("destroyed_year") and place.get("destroyed_year", null) != null)
+	):
+		return _fail("market_closed", "This settlement has been destroyed.")
+	if bool(place.get("closed", false)):
+		return _fail("market_closed", "The shadow stalls here are shuttered.")
+	var hub: Dictionary = black_market_hub_for(_gd, place)
+	if hub.is_empty():
+		return _fail("not_black_market", "No Hắc Thị shadow desk operates here.")
+	return {"ok": true, "reason": "", "place": place, "hub": hub}
+
+
+func _resolve_black_market_pool_id(place_id: String, hub: Dictionary) -> String:
+	var m_sid: String = MoneyLedger.market_sect_of(_db, place_id)
+	if m_sid != "" and _db.has_record(MoneyLedger.TABLE, "pool:" + m_sid):
+		return "pool:" + m_sid
+	var sov_key: String = str(hub.get("sovereign_sect", ""))
+	if sov_key != "":
+		if _db.has_record(MoneyLedger.TABLE, "pool:" + sov_key):
+			return "pool:" + sov_key
+		for s_v in _db.all("sects"):
+			if s_v is Dictionary and str((s_v as Dictionary).get("key", "")) == sov_key:
+				var sid: String = str((s_v as Dictionary).get("id", ""))
+				if sid != "" and _db.has_record(MoneyLedger.TABLE, "pool:" + sid):
+					return "pool:" + sid
+	var place: Dictionary = _db.peek_record("places", place_id)
+	for pk in ["holder", "sect_id"]:
+		var psid: String = str(place.get(pk, ""))
+		if psid != "" and _db.has_record(MoneyLedger.TABLE, "pool:" + psid):
+			return "pool:" + psid
+	return ""
+
+
+func _find_sect_id_by_key_or_id(key_or_id: String) -> String:
+	if key_or_id == "":
+		return ""
+	if not _db.peek_record("sects", key_or_id).is_empty():
+		return key_or_id
+	for s_v in _db.all("sects"):
+		if s_v is Dictionary and str((s_v as Dictionary).get("key", "")) == key_or_id:
+			return str((s_v as Dictionary).get("id", ""))
+	return ""
+
+
+## Decays [param p_rec]'s `thien_xu_heat` by `thien_xu_heat_decay_per_year` (default `1/yr`) for each
+## full year elapsed since `thien_xu_heat_last_decay_year`, returning the updated heat stack count.
+static func decay_thien_xu_heat_record(gd: GameData, p_rec: Dictionary, current_year: int) -> int:
+	if p_rec.is_empty():
+		return 0
+	var cur_heat: int = maxi(0, int(p_rec.get("thien_xu_heat", 0)))
+	if cur_heat <= 0:
+		p_rec["thien_xu_heat"] = 0
+		if current_year > 0:
+			p_rec["thien_xu_heat_last_decay_year"] = current_year
+		return 0
+	if current_year <= 0:
+		return cur_heat
+	var last_y: int = int(p_rec.get("thien_xu_heat_last_decay_year", current_year))
+	if not p_rec.has("thien_xu_heat_last_decay_year"):
+		p_rec["thien_xu_heat_last_decay_year"] = current_year
+		return cur_heat
+	var elapsed: int = maxi(0, current_year - last_y)
+	if elapsed <= 0:
+		return cur_heat
+	var bm_cfg: Dictionary = (
+		gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+		if (gd != null and gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
+		else {}
+	)
+	var decay_per_yr: int = maxi(1, int(bm_cfg.get("thien_xu_heat_decay_per_year", 1)))
+	var next_heat: int = maxi(0, cur_heat - elapsed * decay_per_yr)
+	p_rec["thien_xu_heat"] = next_heat
+	p_rec["thien_xu_heat_last_decay_year"] = current_year
+	return next_heat
+
+
+## Pure (ADR-0006) computation of [param person_id]'s effective `thien_xu_heat` at [param cur_year]
+## without mutating [param db] or the person record.
+static func effective_thien_xu_heat(gd: GameData, db: WorldDB, person_id: String, cur_year: int = -1) -> int:
+	if db == null or person_id == "":
+		return 0
+	var p_rec: Dictionary = db.peek_record("people", person_id)
+	if p_rec.is_empty():
+		return 0
+	var cur_heat: int = maxi(0, int(p_rec.get("thien_xu_heat", 0)))
+	if cur_heat <= 0:
+		return 0
+	var yr: int = cur_year
+	if yr <= 0:
+		var wm: Dictionary = db.peek_record("world", "w_meta")
+		yr = int(wm.get("year", -1))
+	if yr <= 0 or not p_rec.has("thien_xu_heat_last_decay_year"):
+		return cur_heat
+	var last_y: int = int(p_rec.get("thien_xu_heat_last_decay_year", yr))
+	var elapsed: int = maxi(0, yr - last_y)
+	if elapsed <= 0:
+		return cur_heat
+	var bm_cfg: Dictionary = (
+		gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+		if (gd != null and gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
+		else {}
+	)
+	var decay_per_yr: int = maxi(1, int(bm_cfg.get("thien_xu_heat_decay_per_year", 1)))
+	return maxi(0, cur_heat - elapsed * decay_per_yr)
+
+
+## Computes effective Hắc Thị scandal risk for [param c] at [param hub], folding in live `thien_xu_heat`
+## (`+0.05 * heat`, capped at `+0.30` by `economy.json["black_markets"]`). Strictly pure (ADR-0006): never
+## mutates `_db` or `people` records during read/quote calls.
+func effective_black_market_scandal_risk(c: Character, hub: Dictionary, current_year: int = -1) -> float:
+	var bm_cfg: Dictionary = _gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+	var base_risk: float = float(hub.get("scandal_risk", bm_cfg.get("scandal_risk_base", 0.15)))
+	var heat: int = effective_thien_xu_heat(_gd, _db, c.id, current_year) if c != null else 0
+	var per_stack: float = maxf(0.0, float(bm_cfg.get("thien_xu_heat_risk_per_stack", 0.05)))
+	var heat_cap: float = maxf(0.0, float(bm_cfg.get("thien_xu_heat_risk_cap", 0.30)))
+	var heat_bonus: float = minf(heat_cap, float(heat) * per_stack)
+	return clampf(base_risk + heat_bonus, 0.0, 1.0)
+
+
+func _fence_pool_cap_status(pool_id: String, pool_bal: int, bm_cfg: Dictionary) -> Dictionary:
+	var m_sid: String = pool_id.trim_prefix("pool:")
+	var m_rec: Dictionary = _db.peek_record(WorldEconomy.TABLE, WorldEconomy.market_id(m_sid)) if m_sid != "" else {}
+	var pool_start: float = float(m_rec.get("pool_start_of_season", 0.0)) if not m_rec.is_empty() else 0.0
+	if pool_start < 1.0:
+		pool_start = float(pool_bal)
+	var cap_frac: float = clampf(float(bm_cfg.get("fence_pool_cap_frac", 0.25)), 0.01, 1.0)
+	var season_cap: int = maxi(1, int(floor(cap_frac * pool_start))) if pool_start >= 1.0 else 0
+	var pl_v: Variant = m_rec.get("player", null) if not m_rec.is_empty() else null
+	var paid_so_far: int = int((pl_v as Dictionary).get("fence_paid_season", 0)) if pl_v is Dictionary else 0
+	var cap_rem: int = maxi(0, season_cap - paid_so_far)
+	return {
+		"market": m_rec,
+		"season_cap": season_cap,
+		"paid_so_far": paid_so_far,
+		"cap_remaining": cap_rem,
+		"avail": mini(pool_bal, cap_rem),
+	}
+
+
+func _roll_black_market_scandal(
+	c: Character,
+	place_id: String,
+	hub: Dictionary,
+	action_tag: String,
+	item: Dictionary,
+	opts: Dictionary
+) -> Dictionary:
+	var bm_cfg: Dictionary = _gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+	var year_ev: int = int(opts.get("year", int(_db.peek_record("world", "w_meta").get("year", 1200))))
+	var sea_ev: int = int(opts.get("season", int(_db.peek_record("world", "w_meta").get("season", 0))))
+	var risk: float = effective_black_market_scandal_risk(c, hub, year_ev)
+	var roll: float
+	if opts.has("scandal_roll_override"):
+		roll = float(opts.get("scandal_roll_override", 1.0))
+	elif opts.get("rng", null) is RandomNumberGenerator:
+		roll = (opts["rng"] as RandomNumberGenerator).randf()
+	else:
+		var srng := RandomNumberGenerator.new()
+		srng.seed = RngUtils.stable_hash(
+			"bm_scandal:%d:%s:%s:%s:%d:%d"
+			% [_resolve_game_seed(null, opts.get("game_seed", null)), str(hub.get("id", place_id)), action_tag, str(item.get("id", "")), year_ev, sea_ev]
+		)
+		roll = srng.randf()
+	var busted: bool = roll < risk
+	var out := {
+		"busted": busted,
+		"roll": roll,
+		"scandal_risk": risk,
+		"standing_delta": 0.0,
+		"thien_xu_heat": 0,
+		"sovereign_sect_id": "",
+		"leak_id": "",
+	}
+	if not busted:
+		return out
+
+	var sov_hit: float = float(bm_cfg.get("black_market_scandal_standing_hit", -15.0))
+	var tx_hit: float = float(bm_cfg.get("black_market_thien_xu_standing_hit", -10.0))
+	var sm := SectMembers.new(_gd, _db)
+	var sov_sid: String = _find_sect_id_by_key_or_id(str(hub.get("sovereign_sect", "")))
+	if sov_sid == "":
+		sov_sid = MoneyLedger.market_sect_of(_db, place_id)
+	if sov_sid != "":
+		var st_rec: Dictionary = sm.record(sov_sid, c.id)
+		st_rec["standing"] = maxf(-100.0, float(st_rec.get("standing", 0.0)) + sov_hit)
+		_db.put(SectMembers.TABLE, st_rec)
+		out["standing_delta"] = sov_hit
+		out["sovereign_sect_id"] = sov_sid
+
+	var tx_sid: String = _find_sect_id_by_key_or_id("thien_xu")
+	if tx_sid != "" and tx_sid != sov_sid:
+		var tx_rec: Dictionary = sm.record(tx_sid, c.id)
+		tx_rec["standing"] = maxf(-100.0, float(tx_rec.get("standing", 0.0)) + tx_hit)
+		_db.put(SectMembers.TABLE, tx_rec)
+
+	var p_rec: Dictionary = _db.get_record("people", c.id)
+	var base_heat: int = (
+		decay_thien_xu_heat_record(_gd, p_rec, year_ev)
+		if not p_rec.is_empty()
+		else 0
+	)
+	var new_heat: int = base_heat + 1
+	if not p_rec.is_empty():
+		p_rec["thien_xu_heat"] = new_heat
+		p_rec["thien_xu_heat_last_decay_year"] = year_ev
+	out["thien_xu_heat"] = new_heat
+
+	var owner_sect_id: String = str(item.get("sect_owner_id", ""))
+	if owner_sect_id != "":
+		out["leak_id"] = MarketPavilion.arm_manual_leak(
+			_gd, _db, owner_sect_id, c.id, "", place_id, str(item.get("id", "")),
+			str(item.get("name", "")), year_ev, sea_ev, "black_market"
+		)
+
+	var item_disp: String = str(item.get("name", item.get("id", "")))
+	var hub_id_s: String = str(hub.get("id", ""))
+	var hub_name_en: String = str(hub.get("name_en", hub_id_s if hub_id_s != "" else place_id))
+	var hub_name_vi: String = str(hub.get("name_vi", hub_name_en))
+	var hub_disp: String = hub_name_en
+	_db.log_event(
+		year_ev,
+		sea_ev,
+		"scandal",
+		"%s was spotted trading contraband (%s) at %s." % [c.name, item_disp, hub_disp],
+		[c.id],
+		[place_id],
+		[],
+		{
+			"hub_id": hub_id_s,
+			"hub_name_en": hub_name_en,
+			"hub_name_vi": hub_name_vi,
+			"action": action_tag,
+			"sovereign_sect_id": sov_sid,
+			"thien_xu_heat": new_heat,
+			"text_key": "history.black_market_scandal",
+			"text_params": {
+				"actor": c.name,
+				"item": item_disp,
+				"hub": hub_disp,
+				"hub_id": hub_id_s,
+				"hub_name_en": hub_name_en,
+				"hub_name_vi": hub_name_vi,
+				"heat": new_heat,
+			},
+		}
+	)
+	return out
+
+
+## Read-only quote for fencing one unit of [param item_id] at a Hắc Thị hub (`fence_buyback_mult = 0.70-0.75x`,
+## strictly bounded by local black-market pool liquidity and seasonal 25% pool cap with zero minting).
+func fence_quote(c: Character, place_id: String, item_id: String) -> Dictionary:
+	var acc: Dictionary = black_market_access_check(place_id)
+	if not bool(acc.ok):
+		return acc
+	var hub: Dictionary = acc.hub as Dictionary
+	var v_item: Dictionary = validate_npc_outbound(c, place_id, item_id)
+	if not bool(v_item.ok):
+		return _fail(str(v_item.reason), str(v_item.message))
+	var item: Dictionary = v_item.item as Dictionary
+	if bool(item.get("destroyed", false)):
+		return _fail("not_owned", "That item is no longer available.")
+	var is_hot_or_contraband: bool = (
+		str(item.get("sect_owner_id", "")).strip_edges() != ""
+		or str(item.get("contraband_tag", "")).strip_edges() != ""
+		or (item.get("contraband_tags") is Array and not (item.get("contraband_tags") as Array).is_empty())
+	)
+	if not MarketAppraisal.is_non_fungible(_gd, item) and not is_hot_or_contraband:
+		return _fail(
+			"fungible_item",
+			"The shadow broker only fences non-fungible gear, stolen sect goods, or contraband."
+		)
+	var v_app: int = MarketAppraisal.v_appraised(_gd, item)
+	if v_app <= 0:
+		v_app = maxi(0, _items.value_of(item))
+	if v_app <= 0:
+		return _fail("worthless_item", "The shadow broker refuses a worthless item.")
+	var bm_cfg: Dictionary = _gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+	var fence_mult: float = float(hub.get("fence_buyback_mult", bm_cfg.get("default_fence_buyback_mult", 0.72)))
+	var offer_raw: int = maxi(1, int(floor(float(v_app) * fence_mult)))
+	var pool_id: String = _resolve_black_market_pool_id(place_id, hub)
+	if pool_id == "":
+		return _fail("no_pool", "No local black-market reserve pool is available here.")
+	var pool_bal: int = maxi(0, int(floor(MoneyLedger.new(_db, c).balance(pool_id))))
+	var cap_stat: Dictionary = _fence_pool_cap_status(pool_id, pool_bal, bm_cfg)
+	var pool_avail: int = int(cap_stat.avail)
+	if pool_avail < 1:
+		var empty_reason: String = "fence_season_cap" if pool_bal >= 1 else "pool_empty"
+		return _fail(
+			empty_reason,
+			"The shadow broker's purse is dry this season.",
+			{
+				"offer_raw": offer_raw,
+				"capped_offer": 0,
+				"pool_avail": 0,
+				"pool_balance": pool_bal,
+				"fence_season_cap": int(cap_stat.season_cap),
+				"fence_cap_remaining": int(cap_stat.cap_remaining),
+				"pool_id": pool_id,
+			}
+		)
+	var capped_offer: int = mini(pool_avail, offer_raw)
+	return {
+		"ok": true,
+		"reason": "",
+		"hub_id": str(hub.get("id", "")),
+		"hub_name": str(hub.get("name_en", hub.get("name_vi", ""))),
+		"hub_name_en": str(hub.get("name_en", hub.get("name_vi", ""))),
+		"hub_name_vi": str(hub.get("name_vi", hub.get("name_en", ""))),
+		"pool_id": pool_id,
+		"pool_avail": pool_avail,
+		"pool_balance": pool_bal,
+		"fence_season_cap": int(cap_stat.season_cap),
+		"fence_paid_season": int(cap_stat.paid_so_far),
+		"fence_cap_remaining": int(cap_stat.cap_remaining),
+		"v_appraised": v_app,
+		"fence_buyback_mult": fence_mult,
+		"scandal_risk": effective_black_market_scandal_risk(c, hub),
+		"offer_raw": offer_raw,
+		"capped_offer": capped_offer,
+		"is_capped": capped_offer < offer_raw,
+		"shortfall": maxi(0, offer_raw - capped_offer),
+		"is_natal": bool(v_item.get("is_natal", false)),
+		"item": item,
+	}
+
+
+## Fences one unit of forbidden, provenance-capped, or hot gear at one of the 3 Hắc Thị hubs
+## (`fence_buyback_mult = 0.70-0.75x`). Paid strictly out of the local market pool via [MoneyLedger]
+## (zero minting, `|gap| == 0`, seasonal `<= 25%` pool cap), bypassing Sect Embargo, and rolling `scandal_risk`.
+func fence_item(c: Character, place_id: String, item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var q: Dictionary = fence_quote(c, place_id, item_id)
+	if not bool(q.ok):
+		return q
+	if bool(q.get("is_capped", false)) and not bool(opts.get("confirm_shortfall", false)):
+		return _fail(
+			"pool_shortfall_confirm",
+			"Shadow broker can pay %d of %d linh thạch — forfeit %d?"
+			% [int(q.capped_offer), int(q.offer_raw), int(q.shortfall)],
+			{"needs_confirm": true, "offer_raw": int(q.offer_raw), "capped_offer": int(q.capped_offer), "shortfall": int(q.shortfall)}
+		)
+	var hub: Dictionary = black_market_hub_for(_gd, _db.get_record("places", place_id))
+	var unit_item: Dictionary = MarketAppraisal.split_single_unit(_db, _db.get_record("items", item_id))
+	var unit_id: String = str(unit_item.get("id", item_id))
+	var was_split: bool = unit_id != item_id
+	var payout: int = int(q.capped_offer)
+	var ledger := MoneyLedger.new(_db, c)
+	var paid: int = int(ledger.transfer(str(q.pool_id), MoneyLedger.PLAYER, float(payout), "black_market_fence"))
+	var m_sid: String = str(q.pool_id).trim_prefix("pool:")
+	if m_sid != "" and paid > 0:
+		var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(m_sid))
+		if not m_rec.is_empty():
+			if not (m_rec.get("player") is Dictionary):
+				m_rec["player"] = {}
+			var pm: Dictionary = m_rec["player"] as Dictionary
+			pm["fence_paid_season"] = int(pm.get("fence_paid_season", 0)) + paid
+	if not was_split:
+		clear_natal_on_voluntary_outbound(c, unit_id)
+		SideTree.refund_item_tree(c, unit_id)
+	var scandal: Dictionary = _roll_black_market_scandal(c, place_id, hub, "fence", unit_item, opts)
+	var iname: String = str(unit_item.get("name", unit_id))
+	_db.remove("items", unit_id)
+	return {
+		"ok": true,
+		"reason": "",
+		"hub_id": str(q.hub_id),
+		"hub_name": str(q.hub_name),
+		"item_id": unit_id,
+		"source_item_id": item_id,
+		"split": was_split,
+		"v_appraised": int(q.v_appraised),
+		"fence_buyback_mult": float(q.fence_buyback_mult),
+		"offer_raw": int(q.offer_raw),
+		"paid": paid,
+		"capped": bool(q.is_capped),
+		"scandal": scandal,
+		"message": (
+			"Fenced %s at %s for %d linh thạch%s."
+			% [iname, str(q.hub_name), paid, " (Spotted! Scandal triggered)" if bool(scandal.busted) else ""]
+		),
+	}
+
+
+func _spawn_contraband_item(srng: RandomNumberGenerator, tag: String, hub: Dictionary) -> Dictionary:
+	var item: Dictionary = {}
+	match tag:
+		"demonic_pill", "rare_venom", "sabre_poison":
+			var pills: Array = []
+			for r in _gd.recipes():
+				if r is Dictionary:
+					var eff_v: Variant = (r as Dictionary).get("effect", null)
+					if eff_v is Dictionary and int((eff_v as Dictionary).get("max_uses", 0)) > 0:
+						pills.append(str((r as Dictionary).get("id", "")))
+			pills.sort()
+			if not pills.is_empty():
+				item = _items.pill(str(pills[srng.randi() % pills.size()]), 1, 1)
+			else:
+				item = _items.artifact(srng, srng.randi_range(2, 3), 2)
+		"unrecorded_manual", "covert_manual", "soul_slip":
+			var cp_tier: int = srng.randi_range(1, 2)
+			item = _items.cong_phap(srng, cp_tier, [], "", {"kind": "secret"})
+		"ruin_relic", "unsealed_fire_jade", "undeclared_ore":
+			item = _items.artifact(srng, srng.randi_range(2, 3), srng.randi_range(2, 3))
+		"forged_tally", "debt_bond", "caravan_contraband":
+			item = _items.storage(srng.randi_range(2, 4))
+		_:
+			item = _items.artifact(srng, 2, 2)
+	if not item.is_empty():
+		item["contraband_tag"] = tag
+		item["contraband_tags"] = [tag]
+		item["black_market_hub_id"] = str(hub.get("id", ""))
+		item["shelf_origin"] = true
+	return item
+
+
+## Returns the 2-3 seasonal embargo-bypassing illicit Shadow Showcase lots at a Hắc Thị hub,
+## priced at `markup_mult` (`1.30-1.40x V_appraised`) and tagged with the hub's `contraband_tags`.
+## When [param c] is provided, `scandal_risk` reflects heat-adjusted [method effective_black_market_scandal_risk]
+## (pure, ADR-0006) alongside `base_scandal_risk`.
+func shadow_showcase_lots(
+	place_id: String, year: int, season: int = 0, game_seed: Variant = null, c: Character = null
+) -> Array:
+	var acc: Dictionary = black_market_access_check(place_id)
+	if not bool(acc.ok):
+		return []
+	var place: Dictionary = acc.place as Dictionary
+	var hub: Dictionary = acc.hub as Dictionary
+	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+	var s_abs: int = year * spy + season
+	var owner: String = shadow_owner(place_id)
+	var bm_cfg: Dictionary = _gd.file(WorldEconomy.FILE).get("black_markets", {}) as Dictionary
+	var markup: float = float(hub.get("markup_mult", bm_cfg.get("default_markup_mult", 1.35)))
+	var base_risk: float = float(hub.get("scandal_risk", bm_cfg.get("scandal_risk_base", 0.15)))
+	var risk: float = effective_black_market_scandal_risk(c, hub, year) if c != null else base_risk
+
+	if int(place.get("shadow_season", -1)) != s_abs:
+		for old in _db.items_of(owner).duplicate():
+			_db.remove("items", str(old.id))
+		var srng := RandomNumberGenerator.new()
+		srng.seed = RngUtils.stable_hash(
+			"bm_lots:%d:%s:%d" % [_resolve_game_seed(null, game_seed), str(hub.get("id", place_id)), s_abs]
+		)
+		var tags: Array = Array(hub.get("contraband_tags", []))
+		if tags.is_empty():
+			tags = ["ruin_relic", "covert_manual"]
+		var lot_count: int = srng.randi_range(2, mini(3, maxi(2, tags.size())))
+		for li in lot_count:
+			var tag: String = str(tags[(li + srng.randi()) % tags.size()])
+			var it: Dictionary = _spawn_contraband_item(srng, tag, hub)
+			if it.is_empty():
+				continue
+			var v_app: int = maxi(1, MarketAppraisal.v_appraised(_gd, it))
+			var price: int = maxi(1, int(ceil(float(v_app) * markup - 1e-6)))
+			it["owner_id"] = owner
+			it["shadow_lot_id"] = "shadow_%s_%d_%d" % [str(hub.get("id", place_id)), s_abs, li + 1]
+			it["shadow_v_appraised"] = v_app
+			it["shadow_price"] = price
+			_db.add("items", it)
+		place["shadow_season"] = s_abs
+
+	var out: Array = []
+	for it in _db.items_of(owner):
+		var v_app_i: int = int(it.get("shadow_v_appraised", maxi(1, MarketAppraisal.v_appraised(_gd, it))))
+		var price_i: int = int(it.get("shadow_price", maxi(1, int(ceil(float(v_app_i) * markup - 1e-6)))))
+		out.append({
+			"lot_id": str(it.get("shadow_lot_id", it.get("id", ""))),
+			"item_id": str(it.get("id", "")),
+			"hub_id": str(hub.get("id", "")),
+			"hub_name": str(hub.get("name_en", hub.get("name_vi", ""))),
+			"hub_name_en": str(hub.get("name_en", hub.get("name_vi", ""))),
+			"hub_name_vi": str(hub.get("name_vi", hub.get("name_en", ""))),
+			"contraband_tag": str(it.get("contraband_tag", "")),
+			"contraband_tags": Array(it.get("contraband_tags", [])).duplicate(),
+			"v_appraised": v_app_i,
+			"markup_mult": markup,
+			"price": price_i,
+			"base_scandal_risk": base_risk,
+			"scandal_risk": risk,
+			"item": it,
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.lot_id) < str(b.lot_id))
+	return out
+
+
+## Purchases an illicit Shadow Showcase lot [param lot_id] at a Hắc Thị hub (works even under Sect Embargo).
+## Strictly MoneyLedger-conserved (`pool:<sect_id>`, zero minting) and rolls `scandal_risk`.
+func buy_shadow_lot(
+	c: Character, place_id: String, lot_id: String, year: int, season: int = 0, opts: Dictionary = {}
+) -> Dictionary:
+	var acc: Dictionary = black_market_access_check(place_id)
+	if not bool(acc.ok):
+		return acc
+	var hub: Dictionary = acc.hub as Dictionary
+	var lots: Array = shadow_showcase_lots(place_id, year, season, opts.get("game_seed", null))
+	var chosen: Dictionary = {}
+	for l_v in lots:
+		var l: Dictionary = l_v as Dictionary
+		if str(l.get("lot_id", "")) == lot_id or str(l.get("item_id", "")) == lot_id:
+			chosen = l
+			break
+	if chosen.is_empty():
+		return _fail("lot_not_found", "Shadow lot '%s' is no longer available." % lot_id)
+	var item: Dictionary = _db.get_record("items", str(chosen.item_id))
+	if item.is_empty():
+		return _fail("lot_not_found", "Shadow lot item missing.")
+	var price: int = int(chosen.price)
+	if c.linh_thach < price:
+		return _fail(
+			"insufficient_stones",
+			"This shadow lot costs %d linh thạch; you have %d." % [price, c.linh_thach],
+			{"price": price}
+		)
+	var add_wt: int = item_weight(_gd, item)
+	var cur_wt: int = cargo_weight(_gd, _db, c.id)
+	var cap_wt: int = cargo_capacity(_gd, _db, c.id)
+	if cur_wt + add_wt > cap_wt:
+		return _fail(
+			"cargo_full",
+			"Not enough carry capacity (%d + %d > %d)." % [cur_wt, add_wt, cap_wt],
+			{"cargo_weight": cur_wt, "cargo_capacity": cap_wt}
+		)
+	var pool_id: String = _resolve_black_market_pool_id(place_id, hub)
+	if pool_id == "":
+		return _fail("no_pool", "No local black-market reserve pool is available here.")
+	var paid: int = MoneyLedger.player_pay(_db, c, pool_id, float(price), "black_market_buy")
+	item.erase("shadow_lot_id")
+	item.erase("shadow_price")
+	item["black_market_bought"] = true
+	_db.set_owner(item, c.id)
+	var roll_opts: Dictionary = opts.duplicate()
+	roll_opts["year"] = year
+	roll_opts["season"] = season
+	var scandal: Dictionary = _roll_black_market_scandal(c, place_id, hub, "buy_shadow", item, roll_opts)
+	return {
+		"ok": true,
+		"reason": "",
+		"hub_id": str(chosen.hub_id),
+		"hub_name": str(chosen.hub_name),
+		"lot_id": str(chosen.lot_id),
+		"item_id": str(item.id),
+		"contraband_tag": str(chosen.contraband_tag),
+		"v_appraised": int(chosen.v_appraised),
+		"markup_mult": float(chosen.markup_mult),
+		"price": price,
+		"paid": paid,
+		"scandal": scandal,
+		"message": (
+			"Acquired contraband %s at %s for %d linh thạch%s."
+			% [str(item.get("name", item.id)), str(chosen.hub_name), paid, " (Spotted! Scandal triggered)" if bool(scandal.busted) else ""]
+		),
+	}

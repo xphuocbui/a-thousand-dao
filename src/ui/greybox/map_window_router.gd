@@ -11,18 +11,17 @@ const _ACT_0 := [
 	"multi_step",
 	"multi_continue",
 	"search",
-	"way_reroll_glimpse",
 	"retire_peacefully",
 	"claim_sect_head_succession",
 	"challenge_for_sect_head",
 	"enter_evergreen_tournament",
+	"meditate_heart_demon",
 ]
 const _ACT_S1 := [
 	"set_diagram",
 	"raise_diagram",
 	"learn_sect_diagram",
 	"learn_sect_cong_phap",
-	"use_sect_lever_petition_thien_xu",
 	"atone_sect_expulsion",
 	"discard_discovery_clue",
 	"unequip",
@@ -53,7 +52,15 @@ const _ACT_S1 := [
 	"teleport",
 	"blink",
 ]
-const _ACT_S1_OPT := ["join_sect", "apply_plant_plan", "commission_own_great_project"]
+const _ACT_S1_OPT := [
+	"join_sect",
+	"apply_plant_plan",
+	"commission_own_great_project",
+	"co_reside_dao_lu",
+	"scavenge_ruin",
+	"way_reroll_glimpse",
+	"reroll_dao_way",
+]
 const _ACT_B1 := ["set_diagram_lay", "leave_sect", "choose_mercy"]
 const _ACT_D1 := [
 	"succeed_rebirth",
@@ -68,9 +75,16 @@ const _ACT_D1 := [
 	"attempt_ascension",
 	"set_retreat_wake_prefs",
 ]
-const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment", "use_sect_lever_vassal"]
+const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment"]
 const _ACT_SS_OPT := [
-	"equip", "use_item", "build_work", "abode_sleep", "quest_deliver", "craft", "corroborate_discovery_clue"
+	"equip",
+	"use_item",
+	"build_work",
+	"abode_sleep",
+	"quest_deliver",
+	"craft",
+	"corroborate_discovery_clue",
+	"dispatch_disciple_errand",
 ]
 const _ACT_SI := [
 	"reorder_colony",
@@ -78,12 +92,23 @@ const _ACT_SI := [
 	"set_colony_breed_target",
 	"cull_colony",
 	"auction_bid",
-	"use_sect_lever_dial",
+	"auction_proxy_bid",
 	"reorder_plain_art",
 ]
 const _ACT_SB := ["toggle_beast_active", "set_beast_active", "set_colony_stone_substitute"]
 const _ACT_SA := ["advance_beast", "evolve_swarm", "side_tree_apply", "way_apply"]
-const _ACT_SD := ["succeed_heir", "tier_raise", "commission_tier_raise", "temper_affixes", "elevate_grade"]
+const _ACT_SD := [
+	"succeed_heir",
+	"tier_raise",
+	"commission_tier_raise",
+	"temper_affixes",
+	"elevate_grade",
+	"reattune_masterwork_art",
+	"call_sworn_sibling_help",
+	"fence_shadow_item",
+	"buy_shadow_lot",
+	"track_set_rumor",
+]
 const _ACT_SID := ["custom_forge", "named_forge"]
 
 
@@ -93,6 +118,15 @@ static func _dict_arg(args: Array, idx: int, fallback: Dictionary = {}) -> Dicti
 
 static func _str_arg(args: Array, idx: int, fallback: String = "") -> String:
 	return str(args[idx]) if args.size() > idx else fallback
+
+
+static func _copay_arg(args: Array, idx: int) -> bool:
+	if args.size() <= idx:
+		return false
+	var tail: Variant = args[idx]
+	if tail is Dictionary:
+		return bool((tail as Dictionary).get("use_treasury_copay", false))
+	return bool(tail)
 
 
 ## Reads and enriches the view Dictionary for window [param kind] and [param subject] from
@@ -382,8 +416,14 @@ static func resolve_session_action(
 			act = c.bind(_str_arg(args, 0, "foreseen"), int(args[1]) if args.size() > 1 else 1, _str_arg(args, 2))
 		"set_diagram_preset_lay":
 			act = c.bind(_str_arg(args, 0, "foreseen"), bool(args[1]) if args.size() > 1 else false)
-		"breakthrough":
-			act = c.bind(bool(args[0]), bool(args[1]), bool(args[2]) if args.size() > 2 else false)
+		"breakthrough", "attempt_breakthrough":
+			var bt_bare: bool = bool(args[0]) if args.size() > 0 else false
+			var bt_tal: Variant = args[1] if (args.size() > 1 and args[1] == null) else (bool(args[1]) if args.size() > 1 else null)
+			var bt_burn: bool = bool(args[2]) if args.size() > 2 else false
+			if args.size() > 3 and args[3] is Dictionary:
+				act = c.bind(bt_bare, bt_tal, bt_burn, _dict_arg(args, 3))
+			else:
+				act = c.bind(bt_bare, bt_tal, bt_burn)
 		"choose_tribulation_reward":
 			act = c.bind(int(args[0]))
 		"take_residence":
@@ -476,6 +516,29 @@ static func resolve_session_action(
 			act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else true)
 		"adopt_disciple_as_child":
 			act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else true)
+		"allocate_dao_do_plan":
+			act = c.bind(
+				Array(args[0]).duplicate() if (args.size() > 0 and args[0] is Array) else [],
+				args[1] if args.size() > 1 else []
+			)
+		"glimpse_dao_way":
+			act = c.bind(_str_arg(args, 0), _str_arg(args, 1))
+		"pin_sovereign_priority":
+			act = c.bind(_str_arg(args, 0), _str_arg(args, 1))
+		"use_sect_lever_vassal":
+			act = c.bind(_str_arg(args, 0), _str_arg(args, 1), _copay_arg(args, 2))
+		"use_sect_lever_dial":
+			act = c.bind(_str_arg(args, 0), int(args[1]) if args.size() > 1 else 0, _copay_arg(args, 2))
+		"use_sect_lever_petition_thien_xu":
+			act = c.bind(_str_arg(args, 0), _copay_arg(args, 1))
+		"use_sovereign_treasury_copay":
+			act = c.bind(_str_arg(args, 0), int(args[1]) if args.size() > 1 else 0, _str_arg(args, 2))
+		"feed_beast_core":
+			act = c.bind(_str_arg(args, 0), _str_arg(args, 1), maxi(1, int(args[2]) if args.size() > 2 else 1))
+		"auction_jump_bid":
+			act = c.bind(_str_arg(args, 0), float(args[1]) if args.size() > 1 else 0.15)
+		"harvest_and_replant":
+			act = c.bind(int(args[0]) if args.size() > 0 else 0)
 		_:
 			return {"ok": false}
 	return {"ok": true, "callable": act}

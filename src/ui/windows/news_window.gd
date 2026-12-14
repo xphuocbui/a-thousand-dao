@@ -10,6 +10,9 @@ signal filter_selected(filter_id: String)
 signal page_changed(page_index: int)
 ## Emitted whenever News cards are built or rebuilt (initial show, filter, page, search, or locale refresh).
 signal cards_rebuilt
+## Emitted when the player clicks a contextual strategic CTA button on a chronicle row (`T2-05`):
+## [param cta_kind] is one of `"open_war_lens"`, `"enter_tournament"`, `"locate_wonder"`, `"open_market"`.
+signal strategic_cta_requested(cta_kind: String, payload: Dictionary)
 
 const FILTER_ALL := "all"
 const FILTER_WORLD := "world"
@@ -687,11 +690,151 @@ func _build_news_section(parent: Control, page_news: Array, total_in_tab: int) -
 		_rows.append([card, TextNorm.fold(text + " " + narration + " " + tag_txt + " " + cat_label)])
 
 
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+## Pure classifier returning contextual strategic CTA specs for chronicle event [param ev] (`T2-05`):
+## War -> `open_war_lens`, Tournament -> `enter_tournament`, Great Project -> `locate_wonder`,
+## Shortage / Auction -> `open_market`.
+static func classify_strategic_ctas(ev: Dictionary) -> Array:
+	if ev.is_empty():
+		return []
+	var data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data") is Dictionary else {}
+	var params: Dictionary = Dictionary(ev.get("text_params", data.get("text_params", {})))
+	var ev_type: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
+	var d_kind: String = str(data.get("kind", data.get("cycle_kind", data.get("event_kind", "")))).strip_edges().to_lower()
+	var tkey: String = str(ev.get("text_key", data.get("text_key", ""))).strip_edges().to_lower()
+	var tag_blob: String = " %s %s %s " % [ev_type, d_kind, tkey]
+	var place_id: String = str(
+		ev.get(
+			"place_id",
+			data.get("place_id", params.get("place_id", ""))
+		)
+	).strip_edges()
+	if place_id == "":
+		var pl_ids: Array = Array(ev.get("place_ids", data.get("place_ids", [])))
+		if not pl_ids.is_empty():
+			place_id = str(pl_ids[0]).strip_edges()
+	var sect_id: String = str(ev.get("sect_id", data.get("sect_id", params.get("sect_id", "")))).strip_edges()
+	var war_id: String = str(ev.get("war_id", data.get("war_id", params.get("war_id", "")))).strip_edges()
+	var auction_id: String = str(ev.get("auction_id", data.get("auction_id", params.get("auction_id", "")))).strip_edges()
+	var out: Array = []
+
+	var is_war: bool = (
+		war_id != ""
+		or ev_type in ["sect_war", "war", "war_declared", "war_started", "war_ended", "war_truce", "siege", "province_conquest"]
+		or ev_type.begins_with("war_")
+		or ev_type.ends_with("_war")
+		or d_kind.contains("sect_war")
+		or tkey.contains("sect_war")
+		or tkey.contains(".war_")
+		or tkey.contains("history.war")
+	)
+	if is_war:
+		out.append({
+			"kind": "open_war_lens",
+			"icon": "badge_combat_jian",
+			"payload": {
+				"event_id": str(ev.get("id", "")),
+				"war_id": war_id,
+				"sect_id": sect_id,
+				"place_id": place_id,
+			},
+		})
+
+	var is_tournament: bool = (
+		tag_blob.contains("tournament")
+		or tag_blob.contains("dai_hoi")
+		or tag_blob.contains("grand_tourney")
+	)
+	if is_tournament:
+		out.append({
+			"kind": "enter_tournament",
+			"icon": "badge_star_dao",
+			"payload": {
+				"event_id": str(ev.get("id", "")),
+				"place_id": place_id,
+				"sect_id": sect_id,
+			},
+		})
+
+	var is_gp: bool = (
+		str(data.get("great_project_id", data.get("wonder_id", ""))).strip_edges() != ""
+		or tag_blob.contains("great_project")
+		or tag_blob.contains("wonder")
+		or ev_type.begins_with("gp_")
+		or tkey.contains("history.great_project")
+		or tkey.contains("history.gp_")
+	)
+	if is_gp:
+		out.append({
+			"kind": "locate_wonder",
+			"icon": "win_places",
+			"payload": {
+				"event_id": str(ev.get("id", "")),
+				"place_id": place_id,
+				"wonder_id": str(data.get("wonder_id", data.get("great_project_id", ""))),
+				"event": ev.duplicate(true),
+			},
+		})
+
+	var is_market: bool = (
+		auction_id != ""
+		or tag_blob.contains("shortage")
+		or tag_blob.contains("auction")
+		or tag_blob.contains("scarcity")
+		or tag_blob.contains("market_boom")
+		or tag_blob.contains("price_spike")
+		or tag_blob.contains("dau_gia")
+	)
+	if is_market:
+		out.append({
+			"kind": "open_market",
+			"icon": "win_economy",
+			"payload": {
+				"event_id": str(ev.get("id", "")),
+				"place_id": place_id,
+				"auction_id": auction_id,
+			},
+		})
+	return out
+
+
+func _emit_strategic_cta(cta_kind: String, payload: Dictionary) -> void:
+	strategic_cta_requested.emit(cta_kind, payload.duplicate(true))
+	match cta_kind:
+		"open_war_lens":
+			var target: String = str(payload.get("war_id", payload.get("sect_id", "")))
+			action_requested.emit("open_war_lens", [target])
+		"enter_tournament":
+			action_requested.emit("enter_evergreen_tournament", [])
+		"locate_wonder":
+			var pid: String = str(payload.get("place_id", ""))
+			action_requested.emit("locate_wonder", [pid])
+		"open_market":
+			var m_pid: String = str(payload.get("place_id", ""))
+			open_requested.emit("market", m_pid, "")
+
+
 func _attach_entity_chips(col: VBoxContainer, ev: Dictionary) -> void:
 	var p_chips: Array = _resolve_chips(ev, "person_chips", "person_ids")
 	var pl_chips: Array = _resolve_chips(ev, "place_chips", "place_ids")
 	var s_chips: Array = _resolve_sect_chips(ev)
-	if p_chips.is_empty() and pl_chips.is_empty() and s_chips.is_empty():
+	var ctas: Array = classify_strategic_ctas(ev)
+	if p_chips.is_empty() and pl_chips.is_empty() and s_chips.is_empty() and ctas.is_empty():
 		return
 	var row := _UI.hflow(col, 6, 4, "NewsEntityChips")
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -741,6 +884,72 @@ func _attach_entity_chips(col: VBoxContainer, ev: Dictionary) -> void:
 			func(): open_requested.emit("sect", sid, "")
 		)
 		sb.accessibility_name = stip
+	for raw_cta in ctas:
+		var cta: Dictionary = raw_cta as Dictionary
+		var ckind: String = str(cta.get("kind", ""))
+		var cicon: String = str(cta.get("icon", "win_news"))
+		var cpay: Dictionary = Dictionary(cta.get("payload", {}))
+		var clabel: String = ""
+		var ctip: String = ""
+		var needs_unlocked: bool = false
+		match ckind:
+			"open_war_lens":
+				clabel = _t_or("ui.news.cta_open_war_lens", "Open War Lens", "Mở Bản Đồ Chiến Sự")
+				ctip = _t_or("ui.news.cta_open_war_lens_tip", "Switch the map to the Diplomatic War Lens.", "Chuyển bản đồ sang lớp Chiến Sự Tông Môn.")
+			"enter_tournament":
+				clabel = _t_or("ui.news.cta_enter_tournament", "Enter Tournament", "Tham Gia Đại Hội")
+				ctip = _t_or("ui.news.cta_enter_tournament_tip", "Register for the active Continental Grand Tournament.", "Ghi danh tham dự Đại Hội Thiên Kiêu đang diễn ra.")
+				needs_unlocked = true
+			"locate_wonder":
+				clabel = _t_or("ui.news.cta_locate_wonder", "Locate Wonder", "Định Vị Kỳ Quan")
+				ctip = _t_or("ui.news.cta_locate_wonder_tip", "Focus the map on this Great Project wonder.", "Đưa góc nhìn bản đồ tới vị trí Kỳ Quan này.")
+			"open_market":
+				clabel = _t_or("ui.news.cta_open_market", "Open Market", "Mở Phường Thị")
+				ctip = _t_or("ui.news.cta_open_market_tip", "Open the Market & Auction window to act on this trade event.", "Mở Phường Thị & Đấu Giá để giao dịch theo biến động này.")
+			_:
+				continue
+		var cbtn: Button = _make_cta_chip(
+			row,
+			clabel,
+			cicon,
+			"NewsCta_" + ckind,
+			{"title": clabel, "summary": ctip},
+			func(): _emit_strategic_cta(ckind, cpay),
+			locked and needs_unlocked
+		)
+		cbtn.accessibility_name = clabel
+
+
+static func _make_cta_chip(
+	parent: Control,
+	label: String,
+	icon_id: String,
+	node_name: String,
+	tip: Variant,
+	on_pressed: Callable,
+	is_disabled: bool = false
+) -> Button:
+	var b := _UI.btn(parent, "%s  ›" % label, on_pressed, node_name, &"", Vector2(0.0, 24.0), tip, is_disabled, 12)
+	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var norm: StyleBoxFlat = _UI.sb(Color("#3B2414"), Illustrated.BRASS, 1, 10, 9.0, 2.0)
+	var hov: StyleBoxFlat = _UI.sb_dup(norm, Color("#52321B"), Color("#F0CF78"))
+	var prs: StyleBoxFlat = _UI.sb_dup(norm, Color("#24150D"), Color("#E8C166"))
+	var dis: StyleBoxFlat = _UI.sb_dup(norm, Color("#241913"), Illustrated.SEPIA)
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{"c": Color("#FFF0C8"), "h": Color("#FFF8E0"), "f": Color("#FFF0C8"), "p": Color("#E8C166"), "d": Color("#9E8E72")},
+		12,
+		hov
+	)
+	_set_btn_icon(b, icon_id, 13)
+	return b
 
 
 static func _make_jump_chip(

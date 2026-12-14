@@ -236,7 +236,13 @@ func test_ac2_asymptotic_fuel_cut_and_unbound_vs_personal_fuel() -> void:
 	var sh_t2 := StatSheet.build(c_t2, pinned_gd, pinned_db, null)
 	var fuel_unbound_pinned: int = pinned_ref.fuel_cost("phi_kiem", 2, c_t2, sh_t2, {"bound": false, "avg_rarity": 3.0, "rho": 2.0})
 	var fuel_personal_pinned: int = pinned_ref.fuel_cost("phi_kiem", 2, c_t2, sh_t2, {"bound": true, "avg_rarity": 3.0, "rho": 2.0})
-	assert_eq(fuel_unbound_pinned, 4635, "Tier 2 Phi Kiem Unbound fuel == 4,635 LT (pinned [1,2,4,9,20])")
+	var pinned_cap: int = pinned_ref.grade_cap(2, 6, 3.0, 0.0)
+	var pinned_s: float = pinned_ref.grade_heat(2, 2.0, 3.0, 0.0, 2)
+	var pinned_ex: Dictionary = pinned_ref.expected_grade_mults(pinned_cap, pinned_s, false)
+	var pinned_fc: float = pinned_ref.fuel_cut(60.0, 2)
+	var expected_unbound_pinned: int = Refinery.ceil_pos(20.0 * 60.0 * float(pinned_ex.e_mult_pre_crit) * pinned_ref.unbound_fuel_rate(2) * (1.0 - pinned_fc))
+	assert_near(pinned_ref.unbound_fuel_rate(2), 0.58, 1e-9, "Tier 2 smoothed Unbound fuel rate == 0.58")
+	assert_eq(fuel_unbound_pinned, expected_unbound_pinned, "Tier 2 Phi Kiem Unbound fuel matches smoothed 0.58 rate (pinned [1,2,4,9,20])")
 	assert_eq(fuel_personal_pinned, 1666, "Tier 2 Phi Kiem Personal Soul-Imprint fuel == 1,666 LT (pinned)")
 
 	# Dynamic check against live game_data() verifying Refinery reads gd.artifacts_file()["grades"] dynamically
@@ -248,7 +254,7 @@ func test_ac2_asymptotic_fuel_cut_and_unbound_vs_personal_fuel() -> void:
 	var s_live: float = ref.grade_heat(2, 2.0, 3.0, 0.0, 2)
 	var ex_live: Dictionary = ref.expected_grade_mults(cap_live, s_live, false)
 	var fc_live: float = ref.fuel_cut(60.0, 2)
-	var expected_unb_live: int = Refinery.ceil_pos(20.0 * 60.0 * float(ex_live.e_mult_pre_crit) * float(ref.config().base_fuel_rate) * (1.0 - fc_live))
+	var expected_unb_live: int = Refinery.ceil_pos(20.0 * 60.0 * float(ex_live.e_mult_pre_crit) * ref.unbound_fuel_rate(2) * (1.0 - fc_live))
 	var expected_per_live: int = Refinery.ceil_pos(20.0 * 60.0 * float(ex_live.e_power_pre_crit) * float(ref.config().personal_fuel_rate) * (1.0 - fc_live))
 	assert_eq(ref.fuel_cost("phi_kiem", 2, c_t2, sh_t2_live, {"bound": false, "avg_rarity": 3.0, "rho": 2.0}), expected_unb_live, "live dynamic Unbound fuel matches grade table")
 	assert_eq(ref.fuel_cost("phi_kiem", 2, c_t2, sh_t2_live, {"bound": true, "avg_rarity": 3.0, "rho": 2.0}), expected_per_live, "live dynamic Personal fuel matches grade table")

@@ -88,6 +88,8 @@ var _spin_angle: float = 0.0
 var _updating_boot_ui: bool = false
 var _search_text: String = ""
 var _search_input: LineEdit = null
+var _inspected_t2_side: String = ""  # "player" | "npc"
+var _inspected_t2_id: String = ""
 
 
 func _init() -> void:
@@ -272,6 +274,8 @@ func on_barter_committed() -> void:
 func reset_tray() -> void:
 	_selected_player_ids.clear()
 	_selected_npc_ids.clear()
+	_inspected_t2_side = ""
+	_inspected_t2_id = ""
 	_boot_dir = "none"
 	_boot_amt = 0
 	_appraisal = {}
@@ -287,8 +291,13 @@ func toggle_player_item(item_id: String) -> void:
 	var idx: int = _selected_player_ids.find(item_id)
 	if idx >= 0:
 		_selected_player_ids.remove_at(idx)
+		if _inspected_t2_side == "player" and _inspected_t2_id == item_id:
+			_inspected_t2_side = ""
+			_inspected_t2_id = ""
 	else:
 		_selected_player_ids.append(item_id)
+		_inspected_t2_side = "player"
+		_inspected_t2_id = item_id
 	_on_tray_mutated()
 
 
@@ -299,9 +308,21 @@ func toggle_npc_item(item_id: String) -> void:
 	var idx: int = _selected_npc_ids.find(item_id)
 	if idx >= 0:
 		_selected_npc_ids.remove_at(idx)
+		if _inspected_t2_side == "npc" and _inspected_t2_id == item_id:
+			_inspected_t2_side = ""
+			_inspected_t2_id = ""
 	else:
 		_selected_npc_ids.append(item_id)
+		_inspected_t2_side = "npc"
+		_inspected_t2_id = item_id
 	_on_tray_mutated()
+
+
+## Focuses a Tier-2 item in the Selected-Item PoE2 ItemCardView inspector without mutating tray selection.
+func inspect_tier2_item(item_id: String, side: String = "npc") -> void:
+	_inspected_t2_id = item_id
+	_inspected_t2_side = "player" if side == "player" else "npc"
+	_rebuild()
 
 
 ## Selects a Tier-1 Spare Goods item ("buy" from NPC or "sell" to NPC).
@@ -400,6 +421,8 @@ func reset_session() -> void:
 	_boot_spin = null
 	_search_text = ""
 	_search_input = null
+	_inspected_t2_side = ""
+	_inspected_t2_id = ""
 	_boot_dir_player_btn = null
 	_boot_dir_npc_btn = null
 	_match_balance_btn = null
@@ -1412,8 +1435,204 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 					lcard.set_meta(&"search_hay", TextNorm.fold("%s %s" % [str(lk_it.get("name", "")), str(lk_it.get("kind", ""))]))
 	_apply_barter_search_filter()
 
+	# Tier-2 Progressive Disclosure: Selected-Item PoE2 ItemCardView Inspector (zero spreadsheet wall on rows)
+	_build_tier2_selected_inspector(v, ground_col)
+
 	# B6: FAIRNESS METER, BOOT & COMMIT FOOTER
 	_build_tier2_footer(v, ground_col, stale_ro, can_t2)
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _resolve_inspected_t2_item(v: Dictionary) -> Dictionary:
+	var p_items: Array = Array(v.get("player_items", []))
+	var n_items: Array = Array(v.get("npc_items", []))
+	var n_locked: Array = Array(v.get("npc_locked", []))
+	var want_side: String = _inspected_t2_side
+	var want_id: String = _inspected_t2_id
+	if want_id == "":
+		if not _selected_npc_ids.is_empty():
+			want_side = "npc"
+			want_id = _selected_npc_ids[_selected_npc_ids.size() - 1]
+		elif not _selected_player_ids.is_empty():
+			want_side = "player"
+			want_id = _selected_player_ids[_selected_player_ids.size() - 1]
+	if want_id == "":
+		return {}
+	if want_side == "player":
+		for raw_p in p_items:
+			if raw_p is Dictionary and str((raw_p as Dictionary).get("id", "")) == want_id:
+				return raw_p as Dictionary
+	else:
+		for raw_n in n_items:
+			if raw_n is Dictionary and str((raw_n as Dictionary).get("id", "")) == want_id:
+				return raw_n as Dictionary
+		for raw_lk in n_locked:
+			if raw_lk is Dictionary and str((raw_lk as Dictionary).get("id", "")) == want_id:
+				return raw_lk as Dictionary
+	return {}
+
+
+func _build_tier2_selected_inspector(v: Dictionary, ground_col: VBoxContainer) -> void:
+	var sel_it: Dictionary = _resolve_inspected_t2_item(v)
+	if sel_it.is_empty():
+		return
+	var card_v: Variant = sel_it.get("card", null)
+	if not (card_v is Dictionary) or (card_v as Dictionary).is_empty():
+		return
+	var cd: Dictionary = card_v as Dictionary
+	var insp_in: VBoxContainer = Illustrated.inset(ground_col, "")
+	insp_in.get_parent().name = "BarterSelectedInspector"
+	insp_in.add_theme_constant_override(&"separation", 4)
+	_pane_section_header(
+		insp_in,
+		_t_or(
+			"ui.barter.selected_inspector_heading",
+			"Item Comparison & Dossier — {name}",
+			"So sánh & Chi tiết vật phẩm — {name}",
+			{"name": str(sel_it.get("name", sel_it.get("id", "")))}
+		),
+		UiSymbols.tex("badge_star_dao", colourblind)
+	)
+	var card_col := _UI.vbox(null, 4, "BarterItemCardBody", true)
+	var cmp_v: Variant = cd.get("compare", null)
+	if cmp_v is Dictionary and not (cmp_v as Dictionary).is_empty():
+		card_col.add_child(ItemCardView.build_compare(cmp_v as Dictionary, 0.0, compact, colourblind, _loc()))
+	ItemCardView.populate_body(card_col, cd, 0.0, compact, false, colourblind, _loc())
+	var footer: Control = ItemCardView.build_footer(cd, 0.0, compact, colourblind, _loc())
+	if footer != null:
+		card_col.add_child(footer)
+	var sc := ScrollContainer.new()
+	sc.name = "BarterItemCardScroll"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.follow_focus = true
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.custom_minimum_size = Vector2(0.0, 120.0 if compact else 180.0)
+	sc.add_child(card_col)
+	insp_in.add_child(sc)
+	_UI.add_scroll_fade(sc)
+	_UI.sync_scroll_fade(sc)
+
+
+func _stage1_fit_label(fit_code: String) -> String:
+	match fit_code:
+		"usable_fit":
+			return _t_or("ui.item_card.fit_usable", "Usable Fit", "Hợp dùng")
+		"collector":
+			return _t_or("ui.item_card.fit_collector", "Collector", "Sưu tầm")
+		"fodder":
+			return _t_or("ui.item_card.fit_fodder", "Fodder", "Phụ liệu")
+		_:
+			return fit_code.replace("_", " ").capitalize()
+
+
+func _format_power_set_pill(it: Dictionary) -> Dictionary:
+	var dp_pct: float = float(it.get("delta_power_pct", 0.0))
+	var set_prog: String = str(it.get("set_progress", "")).strip_edges()
+	var matched_arts: int = int(it.get("matched_arts_count", 0))
+	var parts: PackedStringArray = PackedStringArray()
+	if absf(dp_pct) >= 0.05:
+		var arrow: String = "▲ +" if dp_pct > 0.0 else "▼ "
+		parts.append(
+			_t_or(
+				"ui.item_card.pill_power_delta",
+				"{arrow}{pct}% Power",
+				"{arrow}{pct}% Chiến lực",
+				{"arrow": arrow, "pct": "%.1f" % dp_pct}
+			)
+		)
+	if set_prog != "":
+		parts.append(
+			_t_or("ui.item_card.pill_set_progress", "Set {prog}", "Bộ {prog}", {"prog": set_prog})
+		)
+	if parts.is_empty() and matched_arts > 0:
+		parts.append(
+			_t_or("ui.item_card.pill_matched_arts", "{n} Arts", "{n} Công pháp", {"n": matched_arts})
+		)
+	if parts.is_empty():
+		return {}
+	var is_pos: bool = dp_pct > 0.05 or (absf(dp_pct) < 0.05 and (set_prog != "" or matched_arts > 0))
+	var is_neg: bool = dp_pct < -0.05
+	var bg: Color = ROSEWOOD_BG
+	var bd: Color = Illustrated.BRASS
+	var fg: Color = Illustrated.BONE
+	if is_pos:
+		bg = Color("#122B42") if colourblind else Color("#173623")
+		bd = Color("#5AB4E8") if colourblind else Color("#55C280")
+		fg = Color("#E2F4FF") if colourblind else Color("#DCFAEA")
+	elif is_neg:
+		bg = Color("#42200C") if colourblind else Color("#3D1619")
+		bd = Color("#F08A38") if colourblind else Color("#E06668")
+		fg = Color("#FFEAD6") if colourblind else Color("#FFE5E5")
+	return {"text": " · ".join(parts), "bg": bg, "bd": bd, "fg": fg}
+
+
+func _build_tier2_inline_pills(it: Dictionary, is_player_side: bool, ap_row: Dictionary) -> Array[PanelContainer]:
+	var pills: Array[PanelContainer] = []
+	var iid: String = str(it.get("id", ""))
+	# Pill 1: ▲ +Δ% Power · Set X/Y (from delta_power_pct / set_progress / matched_arts_count)
+	var pwr_spec: Dictionary = _format_power_set_pill(it)
+	if not pwr_spec.is_empty():
+		var p1: PanelContainer = _UI.pill(
+			str(pwr_spec.text),
+			pwr_spec.bg as Color,
+			pwr_spec.bd as Color,
+			pwr_spec.fg as Color,
+			16,
+			6.0,
+			1.0,
+			&"",
+			"BarterPowerPill_" + iid
+		)
+		p1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pills.append(p1)
+	# Pill 2: O(1) Stage-1 Fit (Usable Fit / Collector / Fodder) + canonical wtp_mult
+	var has_fit: bool = it.has("stage1_fit") and str(it.get("stage1_fit", "")) != ""
+	var has_wtp: bool = it.has("wtp_mult") or (not ap_row.is_empty() and (ap_row.has("wtp_mult") or ap_row.has("mult_total")))
+	if has_fit or has_wtp:
+		var fit_code: String = str(it.get("stage1_fit", ""))
+		var wtp_v: float = float(it.get("wtp_mult", it.get("ask_mult", 1.0)))
+		if is_player_side and not ap_row.is_empty():
+			wtp_v = float(ap_row.get("wtp_mult", ap_row.get("mult_total", wtp_v)))
+		var fit_txt: String = ""
+		if has_fit and has_wtp:
+			fit_txt = "%s · %.2f×" % [_stage1_fit_label(fit_code), wtp_v]
+		elif has_fit:
+			fit_txt = _stage1_fit_label(fit_code)
+		else:
+			fit_txt = "%.2f×" % wtp_v
+		var f_bg: Color = ROSEWOOD_BG
+		var f_bd: Color = Illustrated.BRASS_DIM
+		var f_fg: Color = Illustrated.BONE
+		if fit_code == "usable_fit":
+			f_bg = Color("#122B42") if colourblind else Color("#173623")
+			f_bd = Color("#5AB4E8") if colourblind else Color("#55C280")
+			f_fg = Color("#E2F4FF") if colourblind else Color("#DCFAEA")
+		elif fit_code == "collector":
+			f_bg = Color("#342410")
+			f_bd = Color("#E8C166")
+			f_fg = Color("#FFF0C4")
+		var p2: PanelContainer = _UI.pill(
+			fit_txt, f_bg, f_bd, f_fg, 16, 6.0, 1.0, &"", "BarterFitPill_" + iid
+		)
+		p2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pills.append(p2)
+	return pills
 
 
 func _build_tier2_card(
@@ -1428,10 +1647,13 @@ func _build_tier2_card(
 	var is_sel: bool = _selected_player_ids.has(iid) if is_player_side else _selected_npc_ids.has(iid)
 	var disabled_card: bool = disable_toggle or is_att_locked or (is_player_side and not out_ok) or _appraising
 	var badges: Array[String] = _tier2_badges(it, is_player_side, is_att_locked)
+	var ap_row: Dictionary = _find_appraised_player_item(iid) if is_player_side else {}
+	var inline_pills: Array[PanelContainer] = _build_tier2_inline_pills(it, is_player_side, ap_row)
+	var extra_pill_h: int = 28 if not inline_pills.is_empty() else 0
 	var card_h: int = (
-		(104 if not badges.is_empty() else 66)
+		((104 if not badges.is_empty() else 66) + extra_pill_h)
 		if compact
-		else (86 if badges.size() >= 2 else (74 if badges.size() == 1 else 62))
+		else ((86 if badges.size() >= 2 else (74 if badges.size() == 1 else 62)) + extra_pill_h)
 	)
 	var b := _UI.btn(
 		null,
@@ -1495,10 +1717,9 @@ func _build_tier2_card(
 	var val_str: String = ""
 	var item_bd: Dictionary = {}
 	if is_player_side:
-		var ap_row: Dictionary = _find_appraised_player_item(iid)
 		if not ap_row.is_empty():
 			var v_npc: int = int(ap_row.get("v_npc", 0))
-			var mult_v: float = float(ap_row.get("mult_total", 1.0))
+			var mult_v: float = float(ap_row.get("wtp_mult", ap_row.get("mult_total", 1.0)))
 			val_str = _t(
 				"ui.barter.v_npc",
 				{"p0": rword, "p1": HudReadouts.format_stones(v_npc, _stone_fmt), "p2": "%.2f" % (mult_v)}
@@ -1541,6 +1762,11 @@ func _build_tier2_card(
 		val_grp.add_child(vl)
 	for bg in badges:
 		line2.add_child(_make_status_pill(bg))
+	if not inline_pills.is_empty():
+		var pill_row := _UI.hflow(col, 6, 2, "BarterInlinePills_" + iid)
+		pill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for pill_ctl in inline_pills:
+			pill_row.add_child(pill_ctl)
 
 	# Structured Breakdown + Provenance + Pre-Purchase 0.55x Manual Tooltip
 	var tip_lines: Array[String] = HudReadouts.format_breakdown_steps(item_bd, _stone_fmt, true)
@@ -1581,6 +1807,17 @@ func _build_tier2_card(
 		"lines": tip_lines,
 		"footer_hint": _t_dyn(FIRST_USE_HINT)
 	}
+	var card_v: Variant = it.get("card", null)
+	if card_v is Dictionary and not (card_v as Dictionary).is_empty():
+		var cd_tip: Dictionary = (card_v as Dictionary).duplicate(true)
+		if not tip_lines.is_empty():
+			var cnotes: Array = Array(cd_tip.get("notes", []))
+			for tl in tip_lines:
+				if not cnotes.has(tl):
+					cnotes.append(tl)
+			cd_tip["notes"] = cnotes
+		t2_tip["icon"] = str(it.get("icon", ""))
+		t2_tip["item_card"] = cd_tip
 	var t2_lore: String = ItemCardView.resolve_item_lore(it, _loc())
 	if t2_lore != "":
 		t2_tip["lore"] = t2_lore
@@ -2941,7 +3178,7 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 				{
 					"item_id": "p_sword_1",
 					"v_npc": 7388,
-					"mult_total": 1.06,
+					"wtp_mult": 1.06,
 					"g_eval": 0.60,
 					"fit_raw": 0.75,
 					"breakdown": bd_v_npc

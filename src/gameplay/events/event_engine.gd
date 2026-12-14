@@ -324,10 +324,10 @@ func trigger_post_seclusion_emergence(
 	payload["chance_override"] = 1.0
 	var ctx: Dictionary = _build_ctx(player, sheet, year, season, payload)
 	var env: Dictionary = _templates.env_from_ctx(ctx)
-	# 1. Try 1 eligible story reachable via non-travel triggers (on_breakthrough if just broke through, else on_year_start).
-	var story_hooks: Array[String] = ["on_breakthrough", "on_year_start"]
+	# 1. Try 1 eligible story reachable via non-travel triggers (on_breakthrough/on_realm_enter/on_rank_change/on_year_start).
+	var story_hooks: Array[String] = ["on_breakthrough", "on_realm_enter", "on_year_start", "on_rank_change"]
 	if not bool(opts.get("broke_through", false)):
-		story_hooks = ["on_year_start", "on_breakthrough"]
+		story_hooks = ["on_year_start", "on_rank_change", "on_breakthrough", "on_realm_enter"]
 	for shk in story_hooks:
 		for st_def_v in _ordered_hook_story_candidates(shk, player, rng, now_season, payload, env):
 			var st_def: Dictionary = st_def_v as Dictionary

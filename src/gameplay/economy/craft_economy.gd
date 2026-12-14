@@ -200,18 +200,27 @@ static func _recipe_meta(gd: GameData) -> Dictionary:
 		if mk != "":
 			hk_by_kind[mk] = str(k)
 	var rc_to_gis: Dictionary = {}
+	var gi_is_herb := PackedByteArray()
+	gi_is_herb.resize(all_goods.size())
 	for gi_r in all_goods.size():
 		var rcs: String = gi_to_rcid[gi_r]
 		var pa: PackedInt32Array = rc_to_gis.get(rcs, PackedInt32Array())
 		pa.append(gi_r)
 		rc_to_gis[rcs] = pa
+		gi_is_herb[gi_r] = 1 if rcs.begins_with("herb") else 0
+	var herb_band_order: Array = []
+	for hb in ["herb3", "herb2", "herb1"]:
+		if rc_to_gis.has(hb):
+			herb_band_order.append(hb)
 	var out := {
 		"cids_sorted": cids_sorted,
 		"goods_rc": goods_rc,
 		"all_goods": all_goods,
 		"good_to_gi": good_to_gi,
 		"gi_to_rcid": gi_to_rcid,
+		"gi_is_herb": gi_is_herb,
 		"rc_to_gis": rc_to_gis,
+		"herb_band_order": herb_band_order,
 		"rcid_list": rcid_list,
 		"gi_to_rci": gi_to_rci,
 		"groups_gi": groups_gi,
@@ -591,6 +600,10 @@ static func draw_inputs(
 	var rmeta: Dictionary = _recipe_meta(gd)
 	var all_goods: PackedStringArray = rmeta.all_goods
 	var good_to_gi: Dictionary = rmeta.good_to_gi
+	var gi_to_rcid: PackedStringArray = rmeta.gi_to_rcid
+	var gi_is_herb: PackedByteArray = rmeta.gi_is_herb
+	var rc_to_gis: Dictionary = rmeta.rc_to_gis
+	var herb_band_order: Array = rmeta.herb_band_order
 	var rcid_list: PackedStringArray = rmeta.rcid_list
 	var gi_to_rci: PackedInt32Array = rmeta.gi_to_rci
 	var groups_gi: Array = rmeta.groups_gi
@@ -602,6 +615,8 @@ static func draw_inputs(
 	var n_rc: int = rcid_list.size()
 	var n_groups: int = groups_gi.size()
 	var ps: float = float(cfg.crafted.ps)
+	var macro_sub_eff: float = clampf(float(cfg.crafted.get("macro_sub_eff", 0.85)), 0.1, 1.0)
+	var inv_sub_eff: float = 1.0 / macro_sub_eff
 	var ps_k: float = float(ProvinceBuildings.cfg(gd).get("market_ps_k", 0.1))
 
 	var avail_a: PackedFloat64Array = _di_avail
@@ -780,26 +795,141 @@ static func draw_inputs(
 			var crecs: Variant = class_recipes.get(cid)
 			if crecs == null:
 				continue
-			for cr in crecs as Array:
-				var share_f: float = float(cr[1])
+			var crecs_arr: Array = crecs as Array
+			var n_crecs: int = crecs_arr.size()
+			# Adaptive regional workshop recipe re-weighting for multi-recipe named classes (pills):
+			# shifts production share onto recipes whose ingredients exist locally so absent regional
+			# specialty herbs never hard-starve the entire class; remaining shortfalls may draw from
+			# locally-available herbs in the same or lower herb band at bounded `macro_sub_eff`.
+			var eff_shares: PackedFloat64Array = PackedFloat64Array()
+			var use_adaptive: bool = n_crecs > 1 and bool((crecs_arr[0] as Array)[0]) and c_plan > 0.0
+			if use_adaptive:
+				eff_shares.resize(n_crecs)
+				var w_exact_sum: float = 0.0
+				var exact_caps: PackedFloat64Array = PackedFloat64Array()
+				exact_caps.resize(n_crecs)
+				for ri in n_crecs:
+					var cr_r: Array = crecs_arr[ri] as Array
+					var sh_r: float = float(cr_r[1])
+					var base_need_r: float = c_plan * sh_r * float(cr_r[2]) * inv_ps_m
+					var gi_r: PackedInt32Array = cr_r[3]
+					var a_r: PackedFloat64Array = cr_r[4]
+					var f_ex: float = 1.0
+					if base_need_r > 0.0:
+						for k in gi_r.size():
+							var ng_k: float = base_need_r * a_r[k]
+							if ng_k > 0.0:
+								f_ex = minf(f_ex, avail_a[gi_r[k]] / ng_k)
+					exact_caps[ri] = f_ex
+					var w_r: float = sh_r * clampf(f_ex, 0.0, 1.0)
+					eff_shares[ri] = w_r
+					w_exact_sum += w_r
+				if w_exact_sum >= 0.35:
+					var inv_ws: float = 1.0 / w_exact_sum
+					for ri in n_crecs:
+						eff_shares[ri] = eff_shares[ri] * inv_ws
+				else:
+					for ri in n_crecs:
+						var sh_b: float = float((crecs_arr[ri] as Array)[1])
+						eff_shares[ri] = sh_b * (0.25 + 0.75 * clampf(exact_caps[ri], 0.0, 1.0))
+					var ws_b: float = 0.0
+					for ri in n_crecs:
+						ws_b += eff_shares[ri]
+					if ws_b > 1e-9:
+						var inv_wsb: float = 1.0 / ws_b
+						for ri in n_crecs:
+							eff_shares[ri] = eff_shares[ri] * inv_wsb
+					else:
+						for ri in n_crecs:
+							eff_shares[ri] = float((crecs_arr[ri] as Array)[1])
+			for ri in n_crecs:
+				var cr: Array = crecs_arr[ri] as Array
+				var share_f: float = eff_shares[ri] if use_adaptive else float(cr[1])
+				if share_f <= 1e-12:
+					continue
 				var need: float = c_plan * share_f * float(cr[2]) * inv_ps_m
 				if bool(cr[0]):
 					var gi_arr: PackedInt32Array = cr[3]
 					var a_arr: PackedFloat64Array = cr[4]
+					var eff_gi_arr: PackedInt32Array = gi_arr
+					var eff_a_arr: PackedFloat64Array = a_arr
 					var f: float = 1.0
+					var needs_sub: bool = false
 					if need > 0.0:
 						for k in gi_arr.size():
 							var ng: float = need * a_arr[k]
 							if ng > 0.0:
-								f = minf(f, avail_a[gi_arr[k]] / ng)
+								var av_k: float = avail_a[gi_arr[k]]
+								if av_k < ng and gi_is_herb[gi_arr[k]] == 1:
+									needs_sub = true
+								f = minf(f, av_k / ng)
+					if needs_sub and need > 0.0:
+						var sub_weights: Dictionary = {}
+						var f_sub: float = 1.0
+						for k in gi_arr.size():
+							var gi_k: int = gi_arr[k]
+							var ak: float = a_arr[k]
+							var ng: float = need * ak
+							if ng <= 0.0:
+								continue
+							var av_k: float = avail_a[gi_k]
+							if av_k >= ng or gi_is_herb[gi_k] == 0:
+								sub_weights[gi_k] = float(sub_weights.get(gi_k, 0.0)) + ak
+								f_sub = minf(f_sub, av_k / ng)
+								continue
+							var exact_frac: float = clampf(av_k / ng, 0.0, 1.0)
+							if av_k > 0.0:
+								sub_weights[gi_k] = float(sub_weights.get(gi_k, 0.0)) + ak * exact_frac
+							var rem_ng: float = (ng - av_k) * inv_sub_eff
+							var rem_ak: float = ak * (1.0 - exact_frac) * inv_sub_eff
+							var target_rc: String = gi_to_rcid[gi_k]
+							var sub_pool_tot: float = 0.0
+							var sub_bands: Array = [target_rc]
+							var hb_pos: int = herb_band_order.find(target_rc)
+							if hb_pos >= 0:
+								for hbi in range(hb_pos + 1, herb_band_order.size()):
+									sub_bands.append(herb_band_order[hbi])
+							var chosen_band: String = ""
+							for b_rc in sub_bands:
+								var b_tot: float = 0.0
+								for sgi in rc_to_gis.get(b_rc, PackedInt32Array()) as PackedInt32Array:
+									if sgi != gi_k and avail_a[sgi] > 0.0:
+										b_tot += avail_a[sgi]
+								if b_tot > 0.0:
+									chosen_band = str(b_rc)
+									sub_pool_tot = b_tot
+									if b_tot >= rem_ng:
+										break
+							if chosen_band != "" and sub_pool_tot > 0.0:
+								var cov_sub: float = minf(1.0, sub_pool_tot / maxf(rem_ng, 1e-9))
+								var inv_spt: float = 1.0 / sub_pool_tot
+								for sgi in rc_to_gis.get(chosen_band, PackedInt32Array()) as PackedInt32Array:
+									if sgi != gi_k and avail_a[sgi] > 0.0:
+										sub_weights[sgi] = float(sub_weights.get(sgi, 0.0)) + rem_ak * (avail_a[sgi] * inv_spt)
+								f_sub = minf(f_sub, exact_frac + (1.0 - exact_frac) * cov_sub)
+							else:
+								sub_weights[gi_k] = float(sub_weights.get(gi_k, 0.0)) + ak * (1.0 - exact_frac)
+								f_sub = minf(f_sub, exact_frac)
+						var new_gi := PackedInt32Array()
+						var new_a := PackedFloat64Array()
+						new_gi.resize(sub_weights.size())
+						new_a.resize(sub_weights.size())
+						var sw_i: int = 0
+						for sgi_k in sub_weights:
+							new_gi[sw_i] = int(sgi_k)
+							new_a[sw_i] = float(sub_weights[sgi_k])
+							sw_i += 1
+						eff_gi_arr = new_gi
+						eff_a_arr = new_a
+						f = f_sub
 					if f > 0.0 and need > 0.0:
 						var nf: float = need * f
-						for k in gi_arr.size():
-							raw_a[gi_arr[k]] += nf * a_arr[k]
+						for k in eff_gi_arr.size():
+							raw_a[eff_gi_arr[k]] += nf * eff_a_arr[k]
 					nu_ci[nu_n] = c_i
 					nu_share[nu_n] = share_f
-					nu_gi[nu_n] = gi_arr
-					nu_a[nu_n] = a_arr
+					nu_gi[nu_n] = eff_gi_arr
+					nu_a[nu_n] = eff_a_arr
 					nu_need[nu_n] = need
 					nu_f[nu_n] = f
 					nu_n += 1
@@ -1103,16 +1233,18 @@ static func settle(
 						* (_st_hb[clampi(int(spec.realm), 0, n_hb - 1)] / w_all)
 					)
 			var d: float = maxf(0.0, d_pre)
-			var s: float = float(c.get("out", 0.0))
+			var imp_f: float = float(c.get("imp_flow", 0.0))
+			var exp_f: float = float(c.get("exp_flow", 0.0))
+			var s_net: float = float(c.get("out", 0.0)) + imp_f - exp_f
 			if has_pl:
 				var cap: float = player_cap * d_pre
 				d = maxf(0.0, d_pre + clampf(float(pl_buy.get(cid, 0.0)) - float(pl_sell.get(cid, 0.0)), -cap, cap))
-				s += float(pl_sell.get(cid, 0.0))
+				s_net += float(pl_sell.get(cid, 0.0))
 			var c_stock: float = float(c.stock)
 			var c_dmin: float = float(c.d_min)
 			var c_p_old: float = float(c.p)
 			var p_hi: float = float(cls_cfg.p_maxeff[kind] if float(c.cover) < c_short else cls_cfg.p_max[kind])
-			var cover: float = (c_stock + s) / maxf(d, c_dmin)
+			var cover: float = maxf(0.0, c_stock + s_net) / maxf(d, c_dmin)
 			var cref_k: float = float(cls_cfg.c_ref[kind])
 			var p_star: float = (
 				1.0
@@ -1129,10 +1261,14 @@ static func settle(
 			)
 			c.p = new_p
 			c.cover = cover
-			c.s = s
+			c.s = maxf(0.0, s_net)
 			c.d = d
+			c["imp"] = imp_f
+			c["exp"] = exp_f
+			c["imp_flow"] = 0.0
+			c["exp_flow"] = 0.0
 			c.stock = minf(
-				(1.0 - float(cls_cfg.dk[kind])) * maxf(0.0, c_stock + s - d),
+				(1.0 - float(cls_cfg.dk[kind])) * maxf(0.0, c_stock + s_net - d),
 				float(cls_cfg.s_cap[kind]) * maxf(d, c_dmin)
 			)
 			var cost: float = 0.0
@@ -1161,7 +1297,16 @@ static func settle(
 				var nxt: float = clampf(
 					p_hat * pow(star / p_hat, float(cr_cfg.alpha_p)), p_hat * cr_inv_deltap, p_hat * cr_deltap
 				)
-				c.plan = minf(nxt, plan_now) if fill_now < float(cr_cfg.fill_tol) else nxt
+				var fill_tol_v: float = float(cr_cfg.fill_tol)
+				if fill_now < fill_tol_v:
+					if cover < c_short and fill_now > 0.0 and nxt > plan_now:
+						var short_step_min: float = clampf(float(cr_cfg.get("shortage_plan_step_min", 0.15)), 0.0, 1.0)
+						var step_sc: float = clampf(fill_now / maxf(fill_tol_v, 1e-6), short_step_min, 1.0)
+						c.plan = plan_now + (nxt - plan_now) * step_sc
+					else:
+						c.plan = minf(nxt, plan_now)
+				else:
+					c.plan = nxt
 			c.plan_ref = plan_ref_now + cr_rho_ref * (d - plan_ref_now)
 			c.fill = fill_now
 
@@ -1190,7 +1335,17 @@ static func plan_next(
 	var nxt: float = clampf(
 		p_hat * pow(star / p_hat, float(cr.alpha_p)), p_hat / float(cr.delta_p), p_hat * float(cr.delta_p)
 	)
-	return {"star": star, "plan": minf(nxt, plan) if fill < float(cr.fill_tol) else nxt}
+	var fill_tol_v: float = float(cr.fill_tol)
+	var c_short_v: float = float(cfg.get("price", {}).get("c_short", 0.5))
+	var next_plan: float = nxt
+	if fill < fill_tol_v:
+		if cover < c_short_v and fill > 0.0 and nxt > plan:
+			var short_step_min: float = clampf(float(cr.get("shortage_plan_step_min", 0.15)), 0.0, 1.0)
+			var step_sc: float = clampf(fill / maxf(fill_tol_v, 1e-6), short_step_min, 1.0)
+			next_plan = plan + (nxt - plan) * step_sc
+		else:
+			next_plan = minf(nxt, plan)
+	return {"star": star, "plan": next_plan}
 
 
 ## Heads by realm in each market (the contract's pop_cultivators summed over its regions).

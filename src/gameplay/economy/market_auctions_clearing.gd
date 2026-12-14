@@ -67,12 +67,12 @@ static func _validate_open_lot(
 
 
 static func _finish_active_english_bidding(
-	gd: GameData, ls: Dictionary, reserve: int, bidders: Array, player: Character
+	gd: GameData, ls: Dictionary, reserve: int, bidders: Array, player: Character, db: WorldDB = null, lot: Dictionary = {}
 ) -> Dictionary:
 	var guard: int = 0
 	while guard < 10000:
 		guard += 1
-		if _step_one_npc_response(gd, ls, reserve).is_empty():
+		if _step_one_npc_response(gd, ls, reserve, db, lot).is_empty():
 			break
 	var win_id: String = str(ls.get("leader_id", ""))
 	var winner_info: Dictionary = {}
@@ -687,18 +687,35 @@ static func auction_bid(
 		}
 	)
 
-	var npc_raised: Dictionary = _step_one_npc_response(gd, ls, reserve)
+	var npc_raised: Dictionary = _step_one_npc_response(gd, ls, reserve, db, lot)
 	if not npc_raised.is_empty():
+		var is_spite: bool = bool(npc_raised.get("spite_bid", false))
+		var sealed_scr: bool = bool(auc.get("sealed_screen", false)) or bool(ls.get("sealed_screen", false))
+		var rname: String = str(npc_raised.get("name", npc_raised.get("npc_id", "")))
+		if sealed_scr:
+			var rnid: String = str(npc_raised.get("npc_id", ""))
+			var b_arr: Array = Array(ls.get("bidders", []))
+			var found_idx: int = -1
+			for bi in b_arr.size():
+				if b_arr[bi] is Dictionary and str((b_arr[bi] as Dictionary).get("npc_id", "")) == rnid:
+					found_idx = bi
+					break
+			var slot_n: int = (found_idx + 1) if found_idx >= 0 else (int(RngUtils.stable_hash(rnid) % 9) + 1)
+			rname = "Silk Screen #%d" % slot_n
 		return {
 			"ok": true,
 			"reason": "",
 			"lot_settled": false,
 			"leader_id": str(ls.leader_id),
 			"current_bid": int(ls.current_bid),
+			"spite_bid": is_spite,
 			"npc_response": npc_raised,
 			"live_state": ls.duplicate(true),
-			"message":
-			"%s raised to %d." % [str(npc_raised.get("name", npc_raised.get("npc_id", ""))), int(ls.current_bid)],
+			"message": (
+				"%s slammed a Rival Spite Bid of %d!" % [rname, int(ls.current_bid)]
+				if is_spite
+				else "%s raised to %d." % [rname, int(ls.current_bid)]
+			),
 		}
 
 	var settled: Dictionary = _settle_lot(
@@ -720,11 +737,144 @@ static func auction_bid(
 		"ok": true,
 		"reason": "",
 		"lot_settled": true,
+		"spite_bid": false,
 		"settlement": settled,
 		"auction_status": str(auc.get("status", "")),
 		"live_state": (auc.get("live_state", {}) as Dictionary).duplicate(true),
 		"message": "Won lot for %d spirit stones." % int(settled.get("hammer", 0)),
 	}
+
+
+## Submits a Jump Bid (`+15%` / `+30%`) during turn-stepped English bidding (0 seasons).
+static func auction_jump_bid(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	jump_pct: float,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var v: Dictionary = _validate_open_lot(
+		gd,
+		db,
+		money,
+		player,
+		auction_id,
+		"Cannot place jump bid.",
+		"Enter the Auction before bidding.",
+		"This lot has already closed."
+	)
+	if not bool(v.ok):
+		return v.res
+	var ls: Dictionary = v.ls
+	var lot: Dictionary = v.lot
+	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
+	var leader_id: String = str(ls.get("leader_id", ""))
+	var current_bid: int = int(ls.get("current_bid", 0))
+	var target_bid: int = MarketAuctions.compute_jump_bid(gd, current_bid, reserve, leader_id, jump_pct)
+	var log_before: int = Array(ls.get("log", [])).size()
+	var res: Dictionary = auction_bid(gd, db, money, player, auction_id, target_bid, s_abs, builds)
+	if bool(res.get("ok", false)):
+		res["jump_bid"] = true
+		res["jump_pct"] = jump_pct
+		res["jump_amount"] = target_bid
+		var log_arr: Array = Array(ls.get("log", []))
+		if not bool(res.get("lot_settled", false)) and log_before < log_arr.size() and log_arr[log_before] is Dictionary:
+			(log_arr[log_before] as Dictionary)["jump_bid"] = true
+			(log_arr[log_before] as Dictionary)["jump_pct"] = jump_pct
+			res["live_state"] = ls.duplicate(true)
+	return res
+
+
+## Submits a Proxy Max Bid: auto-steps minimum valid raises up to [param max_bid], settling if the player
+## wins outright or pausing cleanly (`proxy_outbid: true`) the instant an NPC pushes past [param max_bid].
+static func auction_proxy_bid(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	max_bid: int,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var v: Dictionary = _validate_open_lot(
+		gd,
+		db,
+		money,
+		player,
+		auction_id,
+		"Cannot set proxy bid.",
+		"Enter the Auction before bidding.",
+		"This lot has already closed."
+	)
+	if not bool(v.ok):
+		return v.res
+	var ls: Dictionary = v.ls
+	var lot: Dictionary = v.lot
+	if str(lot.get("consignor_id", "")) == player.id:
+		return _fail("consignor_cannot_bid", "You cannot bid on your own consigned lot.")
+	if bool(ls.get("player_passed", false)):
+		return _fail("already_passed", "You already passed on this lot.")
+	var max_affordable: int = maxi(0, player.linh_thach)
+	if max_bid > max_affordable:
+		return _fail(
+			"insufficient_stones",
+			"Proxy max (%d) exceeds your spendable spirit stones (%d)." % [max_bid, max_affordable],
+			{"max_affordable": max_affordable}
+		)
+	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
+	var leader_id: String = str(ls.get("leader_id", ""))
+	var current_bid: int = int(ls.get("current_bid", 0))
+	var min_req: int = reserve if leader_id == "" else current_bid + _Pool.bid_step(gd, current_bid)
+	var is_all_in_max: bool = (
+		leader_id != "" and max_bid == max_affordable and current_bid < max_affordable and max_affordable < min_req
+	)
+	if max_bid < min_req and not is_all_in_max:
+		return _fail(
+			"proxy_below_min",
+			"Proxy max must be at least %d." % min_req,
+			{"min_raise": min_req}
+		)
+
+	ls["proxy_max_bid"] = max_bid
+	var steps_taken: int = 0
+	var spite_seen: bool = false
+	var last_res: Dictionary = {}
+	var guard: int = 0
+	while guard < 1000:
+		guard += 1
+		var cur_leader: String = str(ls.get("leader_id", ""))
+		var cur_bid: int = int(ls.get("current_bid", 0))
+		if cur_leader == player.id:
+			break
+		var next_min: int = reserve if cur_leader == "" else cur_bid + _Pool.bid_step(gd, cur_bid)
+		var bid_amt: int = next_min
+		if bid_amt > max_bid:
+			if cur_leader != "" and max_bid == max_affordable and cur_bid < max_affordable and max_affordable < next_min:
+				bid_amt = max_affordable
+			else:
+				break
+		last_res = auction_bid(gd, db, money, player, auction_id, bid_amt, s_abs, builds)
+		if not bool(last_res.get("ok", false)):
+			return last_res
+		steps_taken += 1
+		if bool(last_res.get("spite_bid", false)):
+			spite_seen = true
+		if bool(last_res.get("lot_settled", false)):
+			last_res["proxy_max_bid"] = max_bid
+			last_res["proxy_outbid"] = false
+			last_res["steps_taken"] = steps_taken
+			last_res["spite_bid_triggered"] = spite_seen
+			return last_res
+	last_res["proxy_max_bid"] = max_bid
+	last_res["proxy_outbid"] = str(ls.get("leader_id", "")) != player.id
+	last_res["steps_taken"] = steps_taken
+	last_res["spite_bid_triggered"] = spite_seen
+	last_res["live_state"] = ls.duplicate(true)
+	return last_res
 
 
 ## Player passes on the active lot (or steps a Consignor Spectator lot), resolving NPC bidding to completion,
@@ -754,7 +904,7 @@ static func auction_pass(
 	var res_bid: Dictionary = (
 		_clear_npc_only(gd, bidders, reserve)
 		if str(ls.get("leader_id", "")) == ""
-		else _finish_active_english_bidding(gd, ls, reserve, bidders, player)
+		else _finish_active_english_bidding(gd, ls, reserve, bidders, player, db, lot)
 	)
 	var settled: Dictionary = _settle_lot(
 		gd, db, money, player, auc, lot, res_bid.winner, int(res_bid.hammer), s_abs, ls.sect_budgets_rem, true
@@ -845,7 +995,7 @@ static func resolve_auction_npc_only(
 		var had_rfee: bool = int(lot.get("reserved_listing_fee", 0)) > 0
 		var clr: Dictionary
 		if i == active_lot_idx and str(ls.get("leader_id", "")) != "":
-			clr = _finish_active_english_bidding(gd, ls, reserve, Array(ls.get("bidders", [])), player)
+			clr = _finish_active_english_bidding(gd, ls, reserve, Array(ls.get("bidders", [])), player, db, lot)
 		else:
 			if budget_idx == null:
 				if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_idx"):
@@ -1132,11 +1282,15 @@ static func _clear_npc_only(gd: GameData, finalists: Array, reserve: int) -> Dic
 	return {"winner": first, "hammer": mini(int(first.wtp_eff), maxi(reserve, wtp2 + _Pool.bid_step(gd, wtp2)))}
 
 
-static func _step_one_npc_response(gd: GameData, ls: Dictionary, reserve: int) -> Dictionary:
+static func _step_one_npc_response(
+	gd: GameData, ls: Dictionary, reserve: int, db: WorldDB = null, lot: Dictionary = {}
+) -> Dictionary:
 	var leader_id: String = str(ls.get("leader_id", ""))
 	var current_bid: int = int(ls.get("current_bid", 0))
 	var best_bidder: Dictionary = {}
 	var best_bid: int = -1
+	var best_is_spite: bool = false
+	var best_eff_limit: int = 0
 	var min_raise: int = current_bid + (_Pool.bid_step(gd, current_bid) if leader_id != "" else 0)
 
 	for b_v in Array(ls.get("bidders", [])):
@@ -1147,20 +1301,25 @@ static func _step_one_npc_response(gd: GameData, ls: Dictionary, reserve: int) -
 		if nid == "" or nid == leader_id or bool(b.get("passed", false)):
 			continue
 		var wtp_eff: int = int(b.get("wtp_eff", 0))
+		var eff_limit: int = wtp_eff
+		if db != null and not lot.is_empty() and leader_id != "":
+			eff_limit = _Bidding.compute_feud_spite_wtp(gd, db, b, lot, leader_id)
 		var proposed: int = -1
 		if leader_id == "":
 			if wtp_eff >= reserve:
 				proposed = reserve
-		elif wtp_eff >= min_raise:
+		elif eff_limit >= min_raise:
 			proposed = min_raise
-		elif wtp_eff > current_bid:
-			proposed = wtp_eff
+		elif eff_limit > current_bid:
+			proposed = eff_limit
 		if (
 			proposed >= 0
 			and (proposed > best_bid or (proposed == best_bid and nid < str(best_bidder.get("npc_id", ""))))
 		):
 			best_bid = proposed
 			best_bidder = b
+			best_is_spite = proposed > wtp_eff
+			best_eff_limit = eff_limit
 
 	if best_bidder.is_empty():
 		return {}
@@ -1172,11 +1331,14 @@ static func _step_one_npc_response(gd: GameData, ls: Dictionary, reserve: int) -
 			{
 				"bidder_id": str(best_bidder.npc_id),
 				"amount": best_bid,
-				"all_in": leader_id != "" and best_bid == int(best_bidder.wtp_eff) and best_bid < min_raise,
+				"spite_bid": best_is_spite,
+				"all_in": leader_id != "" and best_bid == best_eff_limit and best_bid < min_raise,
 			}
 		)
 	)
-	return best_bidder
+	var out_b: Dictionary = best_bidder.duplicate()
+	out_b["spite_bid"] = best_is_spite
+	return out_b
 
 
 static func _advance_to_next_pending_lot(
@@ -1192,6 +1354,7 @@ static func _advance_to_next_pending_lot(
 		idx += 1
 	ls["leader_id"] = ""
 	ls["current_bid"] = 0
+	ls["proxy_max_bid"] = 0
 	if idx >= lots.size():
 		auc["status"] = "settled"
 		auc["settled_season"] = s_abs
@@ -1205,9 +1368,12 @@ static func _advance_to_next_pending_lot(
 	ls["player_passed"] = false
 	ls["is_consignor_spectator"] = (player != null and str(lot.get("consignor_id", "")) == player.id)
 	ls["log"] = []
-	ls["bidders"] = _Bidding.select_lot_finalists(
+	var fins: Array = _Bidding.select_lot_finalists(
 		gd, db, auc, lot, s_abs, ls.get("sect_budgets_rem", {}) as Dictionary, builds
 	)
+	if player != null:
+		fins = _Bidding.append_feud_rivals(gd, db, auc, lot, player, fins)
+	ls["bidders"] = fins
 
 
 static func _settle_lot(
@@ -1292,6 +1458,7 @@ static func _settle_lot(
 			_clear_consigned_flags(item)
 			if consignor_id == "":
 				if str(item.get("pavilion_source", "")) in ["pawn", "pawned"]:
+					item["auction_unsold_count"] = int(item.get("auction_unsold_count", 0)) + 1
 					db.set_owner(item, _MarketPavilion.vault_owner(place_id))
 					delivery = "vault"
 				else:

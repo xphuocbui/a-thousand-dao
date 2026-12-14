@@ -925,3 +925,638 @@ static func errand(gd: GameData, player_realm: int, disciple_realm: int) -> Dict
 		ceil(float(st[clampi(maxi(player_realm, disciple_realm), 0, st.size() - 1)]) * float(cfg(gd).errand_cost_mult))
 	)
 	return {"cost": cost, "budget": int(floor(float(cfg(gd).errand_margin) * float(cost)))}
+
+
+## Dao Companion Co-Reside (*Đồng Cư Động Phủ*, Council D5a): relocates and links a living `dao_lu` spouse
+## to share [param player]'s abode/location so the `+8%` co-location cultivation aura stays active.
+static func co_reside_dao_lu(
+	gd: GameData, db: WorldDB, player: Character, spouse_id: String, home_place_id: String = ""
+) -> Dictionary:
+	if gd == null or db == null or player == null or spouse_id == "":
+		return {"ok": false, "reason": "missing_context", "lines": ["Missing co-residence details."]}
+	if not has_pin(db, player.id, spouse_id, "dao_lu"):
+		return {"ok": false, "reason": "not_dao_lu", "lines": ["Only your Dao Companion (Đạo Lữ) may co-reside with you."]}
+	var sp: Dictionary = db.get_record("people", spouse_id)
+	if sp.is_empty() or not bool(sp.get("alive", false)):
+		return {"ok": false, "reason": "spouse_unavailable", "lines": ["Your Dao Companion is unavailable."]}
+	var target_home: String = home_place_id
+	if target_home == "":
+		target_home = player.home_id if player.home_id != "" else player.location_id
+	if target_home == "" or not db.has_record("places", target_home):
+		return {"ok": false, "reason": "invalid_home", "lines": ["No valid abode or home place to share."]}
+	db.sync_purse(spouse_id)
+	sp["home_id"] = target_home
+	sp["location_id"] = target_home
+	sp["co_residing_with"] = player.id
+	db.put("people", sp)
+	db.mark_hook_dirty(player.id)
+	db.mark_hook_dirty(spouse_id)
+	TieTick.hook_pass(gd, db, now(db))
+	var pl_name: String = str(db.peek_record("places", target_home).get("name", target_home))
+	return {
+		"ok": true,
+		"spouse_id": spouse_id,
+		"home_id": target_home,
+		"co_located": player.location_id == target_home,
+		"daolu_cult_pct": float(cfg(gd).get("daolu_cult_pct", 8.0)),
+		"lines": ["%s now co-resides with you at %s (Đồng Cư Động Phủ)." % [str(sp.get("name", spouse_id)), pl_name]],
+	}
+
+
+## Breakthrough Protector (*Hộ Pháp*, Council D5a, Standing Ruling #3): checks for a co-located living
+## `su_do` (Master/Disciple) or `dao_lu` who can guard [param player]'s breakthrough.
+## STRICTLY mitigates failure backlash ONLY (`tu_vi_loss_mult = 0.70`, `tam_ma_gain_mult = 0.70`) —
+## `breakthrough_chance_delta` is ALWAYS `0.0` (0% breakthrough probability drift).
+static func breakthrough_protector_bonus(
+	db: WorldDB, player: Character, protector_id: String = ""
+) -> Dictionary:
+	var none := {
+		"active": false,
+		"protector_id": "",
+		"protector_name": "",
+		"bond_kind": "",
+		"tu_vi_loss_mult": 1.0,
+		"tam_ma_gain_mult": 1.0,
+		"breakthrough_chance_delta": 0.0,
+	}
+	if db == null or player == null or player.location_id == "":
+		return none
+	var candidates: Array = []
+	for raw_rec in db.ties_of(player.id):
+		if not (raw_rec is Dictionary):
+			continue
+		var rec: Dictionary = raw_rec as Dictionary
+		var pin: Dictionary = Dictionary(rec.get("pin", {}))
+		var bond: String = ""
+		if pin.has("su_do"):
+			bond = "su_do"
+		elif pin.has("dao_lu"):
+			bond = "dao_lu"
+		else:
+			continue
+		var oid: String = _other(rec, player.id)
+		if protector_id != "" and oid != protector_id:
+			continue
+		var other: Dictionary = db.peek_record("people", oid)
+		if other.is_empty() or not bool(other.get("alive", false)):
+			continue
+		if str(other.get("location_id", "")) != player.location_id:
+			continue
+		candidates.append({
+			"id": oid,
+			"name": str(other.get("name", oid)),
+			"bond": bond,
+			"realm": int(other.get("realm_index", 0)),
+		})
+	if candidates.is_empty():
+		return none
+	candidates.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a.realm) != int(b.realm):
+				return int(a.realm) > int(b.realm)
+			return str(a.id) < str(b.id)
+	)
+	var pick: Dictionary = candidates[0] as Dictionary
+	return {
+		"active": true,
+		"protector_id": str(pick.id),
+		"protector_name": str(pick.name),
+		"bond_kind": str(pick.bond),
+		"tu_vi_loss_mult": 0.70,
+		"tam_ma_gain_mult": 0.70,
+		"breakthrough_chance_delta": 0.0,
+	}
+
+
+## Pure helper applying Breakthrough Protector (*Hộ Pháp*) failure backlash mitigation ONLY
+## (reduces `tu_vi_loss` and `tam_ma_gain` by 30%; never touches breakthrough probability).
+static func apply_protector_backlash_mitigation(
+	db: WorldDB, player: Character, raw_tu_vi_loss: float, raw_tam_ma_gain: float, protector_id: String = ""
+) -> Dictionary:
+	var prot: Dictionary = breakthrough_protector_bonus(db, player, protector_id)
+	var tv_loss: float = maxf(0.0, raw_tu_vi_loss) * float(prot.tu_vi_loss_mult)
+	var tm_gain: float = maxf(0.0, raw_tam_ma_gain) * float(prot.tam_ma_gain_mult)
+	return {
+		"active": bool(prot.active),
+		"protector_id": str(prot.protector_id),
+		"protector_name": str(prot.protector_name),
+		"bond_kind": str(prot.bond_kind),
+		"tu_vi_loss": tv_loss,
+		"tam_ma_gain": tm_gain,
+		"tu_vi_saved": maxf(0.0, raw_tu_vi_loss) - tv_loss,
+		"tam_ma_saved": maxf(0.0, raw_tam_ma_gain) - tm_gain,
+		"breakthrough_chance_delta": 0.0,
+	}
+
+
+## Reads disciple errand tuning constants from `sects_members.json` (checking `disciple_errand` first,
+## then `masters`, then top-level) with safe defaults so balance remains data-driven.
+static func errand_tuning(gd: GameData) -> Dictionary:
+	var sm: Dictionary = (
+		Dictionary(gd.file("sects_members"))
+		if (gd != null and gd.registry != null and gd.registry.has_file("sects_members"))
+		else {}
+	)
+	var de_cfg: Dictionary = (
+		Dictionary(sm.get("disciple_errand", {}))
+		if sm.get("disciple_errand", null) is Dictionary
+		else {}
+	)
+	var m_cfg: Dictionary = Dictionary(sm.get("masters", {})) if sm.get("masters", null) is Dictionary else {}
+	var pick := func(k: String, fallback: Variant) -> Variant:
+		if de_cfg.has(k):
+			return de_cfg[k]
+		if m_cfg.has(k):
+			return m_cfg[k]
+		if sm.has(k):
+			return sm[k]
+		return fallback
+	var age_min: float = maxf(1.0, float(pick.call("errand_herb_age_min", 10.0)))
+	var age_max: float = maxf(age_min, float(pick.call("errand_herb_age_max", 40.0)))
+	return {
+		"errand_cooldown_seasons": maxi(1, int(pick.call("errand_cooldown_seasons", 2))),
+		"errand_herb_chance": clampf(float(pick.call("errand_herb_chance", 0.6)), 0.0, 1.0),
+		"errand_herb_age_min": age_min,
+		"errand_herb_age_max": age_max,
+		"errand_tu_vi_budget_mult": maxf(0.0, float(pick.call("errand_tu_vi_budget_mult", 0.25))),
+	}
+
+
+static func _pick_budget_material(
+	gd: GameData, item_f: ItemFactory, r: RandomNumberGenerator, r_cap: int, budget: int
+) -> Dictionary:
+	var all_m: Array = gd.materials()
+	var affordable: Array = []
+	for raw_m in all_m:
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		if int(m.get("rarity", 1)) > r_cap:
+			continue
+		if budget <= 0 or int(m.get("base_value", 1)) <= budget:
+			affordable.append({"id": str(m.get("id", "")), "weight": 1.0 / maxf(float(m.get("rarity", 1)), 1.0)})
+	if not affordable.is_empty():
+		var pick: Variant = RngUtils.weighted_pick(r, affordable)
+		if pick is Dictionary and str((pick as Dictionary).get("id", "")) != "":
+			return item_f.material(str((pick as Dictionary).id), 1)
+	# Fallback: cheapest material available, clamped if budget is extremely tiny.
+	var cheapest_id: String = ""
+	var cheapest_v: int = 1 << 30
+	for raw_m in all_m:
+		if raw_m is Dictionary:
+			var m: Dictionary = raw_m as Dictionary
+			var bv: int = int(m.get("base_value", 1))
+			if bv < cheapest_v:
+				cheapest_v = bv
+				cheapest_id = str(m.get("id", ""))
+	var mat_it: Dictionary = item_f.material(cheapest_id, 1) if cheapest_id != "" else item_f.random_material(r, 1)
+	if budget > 0 and item_f.value_of(mat_it) > budget:
+		mat_it["value"] = budget
+	return mat_it
+
+
+static func _roll_errand_reward(
+	gd: GameData,
+	item_f: ItemFactory,
+	r: RandomNumberGenerator,
+	r_cap: int,
+	budget: int,
+	want_herb: bool,
+	age_min: float,
+	age_max: float
+) -> Dictionary:
+	if not want_herb:
+		return _pick_budget_material(gd, item_f, r, r_cap, budget)
+	# Try stepping down rarity cap and age range so herb value_of(item) genuinely stays <= budget.
+	var try_cap: int = r_cap
+	var hi_age: float = age_max
+	for _attempt in 6:
+		var cand: Dictionary = item_f.random_herb(r, try_cap, [minf(age_min, hi_age), hi_age])
+		if not cand.is_empty() and (budget <= 0 or item_f.value_of(cand) <= budget):
+			return cand
+		try_cap = maxi(1, try_cap - 1)
+		hi_age = maxf(1.0, hi_age * 0.5)
+	# Deterministic fallback: pick from affordable herbs at or below r_cap and cap age to fit budget.
+	var herbs_all: Array = gd.herbs()
+	var affordable_herbs: Array = []
+	for raw_h in herbs_all:
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h as Dictionary
+		if int(h.get("rarity", 1)) > r_cap:
+			continue
+		var hid: String = str(h.get("id", ""))
+		if hid == "":
+			continue
+		var min_it: Dictionary = item_f.herb(hid, 1.0)
+		if budget <= 0 or item_f.value_of(min_it) <= budget:
+			affordable_herbs.append({"id": hid, "weight": 1.0 / maxf(float(h.get("rarity", 1)), 1.0)})
+	if not affordable_herbs.is_empty():
+		var pick_v: Variant = RngUtils.weighted_pick(r, affordable_herbs)
+		var picked_id: String = str((pick_v as Dictionary).get("id", "")) if pick_v is Dictionary else str(affordable_herbs[0].id)
+		var lo: float = 1.0
+		var hi: float = age_max
+		var best_age: float = 1.0
+		for _step in 12:
+			var mid: float = 0.5 * (lo + hi)
+			var probe: Dictionary = item_f.herb(picked_id, mid)
+			if budget <= 0 or item_f.value_of(probe) <= budget:
+				best_age = mid
+				lo = mid
+			else:
+				hi = mid
+		var target_lo: float = minf(age_min, best_age)
+		var chosen_age: float = snappedf(r.randf_range(target_lo, best_age), 0.5)
+		var herb_it: Dictionary = item_f.herb(picked_id, maxf(1.0, chosen_age))
+		if budget <= 0 or item_f.value_of(herb_it) <= budget:
+			return herb_it
+		return item_f.herb(picked_id, maxf(1.0, snappedf(best_age, 0.5)))
+	return _pick_budget_material(gd, item_f, r, 1, budget)
+
+
+## Dispatches a living disciple (`su_do` where [param player] is master) on a regional errand using
+## Formula F `Ties.errand()` with strictly `MoneyLedger`-conserved stipend transfer (0 LT minting).
+static func dispatch_disciple_errand(
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	disciple_id: String,
+	rng: RandomNumberGenerator,
+	now_season: int
+) -> Dictionary:
+	if gd == null or db == null or player == null or disciple_id == "":
+		return {"ok": false, "reason": "missing_context", "lines": ["Missing errand details."]}
+	var rec: Dictionary = db.tie_between(player.id, disciple_id)
+	if rec.is_empty():
+		return {"ok": false, "reason": "not_disciple", "lines": ["No master-disciple bond with this cultivator."]}
+	var pin: Dictionary = Dictionary(rec.get("pin", {}))
+	if not pin.has("su_do") or str(pin.get("su_do", "")) != player.id:
+		return {"ok": false, "reason": "not_master", "lines": ["You must be their master (Sư Đồ) to dispatch an errand."]}
+	var disc: Dictionary = db.get_record("people", disciple_id)
+	if disc.is_empty() or not bool(disc.get("alive", false)):
+		return {"ok": false, "reason": "disciple_unavailable", "lines": ["Your disciple is unavailable."]}
+	var tune: Dictionary = errand_tuning(gd)
+	var cd_seasons: int = int(tune.errand_cooldown_seasons)
+	var last_s: int = int(rec.get("last_errand_season", -999999))
+	if now_season - last_s < cd_seasons:
+		return {"ok": false, "reason": "errand_cooldown", "lines": ["Your disciple is still recovering from their last errand."]}
+	var e_cfg: Dictionary = errand(gd, player.realm_index, int(disc.get("realm_index", 0)))
+	var cost: int = int(e_cfg.cost)
+	var budget: int = int(e_cfg.budget)
+	if player.linh_thach < cost:
+		return {
+			"ok": false,
+			"reason": "insufficient_stones",
+			"cost": cost,
+			"lines": ["Need %d Spirit Stones to fund your disciple's errand." % cost],
+		}
+	var paid: int = int(MoneyLedger.player_pay(db, player, "npc:%s" % disciple_id, float(cost), "disciple_errand"))
+	var r: RandomNumberGenerator = rng if rng != null else RngUtils.keyed_rng("errand:%s:%s:%d" % [player.id, disciple_id, now_season])
+	var item_f := ItemFactory.new(gd)
+	var r_cap: int = clampi(int(disc.get("realm_index", 0)) + 2, 1, 5)
+	var want_herb: bool = r.randf() < float(tune.errand_herb_chance)
+	var reward_item: Dictionary = _roll_errand_reward(
+		gd, item_f, r, r_cap, budget, want_herb, float(tune.errand_herb_age_min), float(tune.errand_herb_age_max)
+	)
+	reward_item["owner_id"] = player.id
+	reward_item["source"] = "disciple_errand"
+	var reward_id: String = db.add("items", reward_item)
+	reward_item["id"] = reward_id
+	db.sync_purse(str(disc.get("id", "")))
+	disc = db.get_record("people", disciple_id)
+	disc["tu_vi"] = float(disc.get("tu_vi", 0.0)) + maxf(10.0, float(budget) * float(tune.errand_tu_vi_budget_mult))
+	db.put("people", disc)
+	rec["last_errand_season"] = now_season
+	rec["errands_completed"] = int(rec.get("errands_completed", 0)) + 1
+	db.put(TABLE, rec)
+	return {
+		"ok": true,
+		"disciple_id": disciple_id,
+		"cost": paid,
+		"budget": budget,
+		"reward_item_id": reward_id,
+		"reward_item_name": str(reward_item.get("name", reward_id)),
+		"reward_value": item_f.value_of(reward_item),
+		"lines": [
+			"Dispatched %s on a regional errand (%d Spirit Stones); they returned with %s."
+			% [str(disc.get("name", disciple_id)), paid, str(reward_item.get("name", reward_id))]
+		],
+	}
+
+
+## Lists living NPCs pinned as traveling `companion` of [param player_id].
+static func active_companions(db: WorldDB, player_id: String) -> Array:
+	var out: Array = []
+	if db == null or player_id == "":
+		return out
+	for raw_rec in db.ties_of(player_id):
+		if not (raw_rec is Dictionary):
+			continue
+		var rec: Dictionary = raw_rec as Dictionary
+		if not Dictionary(rec.get("pin", {})).has("companion"):
+			continue
+		var oid: String = _other(rec, player_id)
+		var other: Dictionary = db.peek_record("people", oid)
+		if not other.is_empty() and bool(other.get("alive", false)):
+			out.append(oid)
+	out.sort()
+	return out
+
+
+## Moves all living traveling `companion` NPCs of [param player_id] to [param place_id].
+static func sync_companions_to_location(db: WorldDB, player_id: String, place_id: String) -> Array:
+	var moved: Array = []
+	if db == null or player_id == "" or place_id == "" or not db.has_record("places", place_id):
+		return moved
+	for cid in active_companions(db, player_id):
+		var c_rec: Dictionary = db.get_record("people", str(cid))
+		if not c_rec.is_empty() and str(c_rec.get("location_id", "")) != place_id:
+			db.sync_purse(str(cid))
+			c_rec["location_id"] = place_id
+			db.put("people", c_rec)
+			db.mark_hook_dirty(str(cid))
+			moved.append(str(cid))
+	return moved
+
+
+## Travel-hazard guard bonus from traveling `companion` (`pin.companion`): `-20%` road ambush hazard
+## and `+15%` scouting rumor yield while at least one living companion travels with [param player_id].
+static func companion_travel_guard(db: WorldDB, player_id: String) -> Dictionary:
+	var comps: Array = active_companions(db, player_id)
+	if comps.is_empty():
+		return {"active": false, "companion_ids": [], "hazard_mult": 1.0, "scout_rumor_bonus": 0.0}
+	return {
+		"active": true,
+		"companion_ids": comps,
+		"hazard_mult": 0.80,
+		"scout_rumor_bonus": 0.15,
+	}
+
+
+## Calls a living sworn sibling (`ket_nghia`) for emergency aid using Formula F `Ties.p_help()`.
+## Strictly `MoneyLedger`-conserved (transfers from sibling purse if aiding with Spirit Stones, 0 minting).
+static func call_sworn_sibling_help(
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	sibling_id: String,
+	rng: RandomNumberGenerator,
+	now_season: int,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if gd == null or db == null or player == null or sibling_id == "":
+		return {"ok": false, "reason": "missing_context", "lines": ["Missing sworn sibling details."]}
+	var rec: Dictionary = db.tie_between(player.id, sibling_id)
+	if rec.is_empty() or not Dictionary(rec.get("pin", {})).has("ket_nghia"):
+		return {"ok": false, "reason": "not_ket_nghia", "lines": ["Only a sworn sibling (Kết Nghĩa) answers this call."]}
+	var sib: Dictionary = db.get_record("people", sibling_id)
+	if sib.is_empty() or not bool(sib.get("alive", false)):
+		return {"ok": false, "reason": "sibling_unavailable", "lines": ["Your sworn sibling is unavailable."]}
+	var favour_owed: bool = str(rec.get("favour", "")) == player.id
+	var help_cd: int = maxi(1, int(cfg(gd).get("help_cooldown_seasons", 4)))
+	var last_help: int = int(rec.get("last_help_season", -999999))
+	var cd_left: int = maxi(0, help_cd - (now_season - last_help))
+	var op: float = float(opts.get("opinion_override", float(sib.get("attitude", 50.0))))
+	var chance: float = p_help(gd, op, favour_owed)
+	if favour_owed:
+		return {
+			"ok": true,
+			"answered": false,
+			"reason": "favour_owed",
+			"p_help": 0.0,
+			"aid_lt": 0,
+			"lines": ["You already owe %s a favour; clear it before calling on them again." % str(sib.get("name", sibling_id))],
+		}
+	if cd_left > 0:
+		return {
+			"ok": false,
+			"answered": false,
+			"reason": "help_cooldown",
+			"cooldown_left": cd_left,
+			"p_help": 0.0,
+			"aid_lt": 0,
+			"lines": ["%s cannot answer another emergency call for %d more season(s)." % [str(sib.get("name", sibling_id)), cd_left]],
+		}
+	var r: RandomNumberGenerator = rng if rng != null else RngUtils.keyed_rng("p_help:%s:%s:%d" % [player.id, sibling_id, now_season])
+	var u: float = float(opts.get("roll_override", r.randf()))
+	if u >= chance:
+		rec["last_help_season"] = now_season
+		db.put(TABLE, rec)
+		return {
+			"ok": true,
+			"answered": false,
+			"reason": "declined",
+			"p_help": chance,
+			"aid_lt": 0,
+			"lines": ["%s could not spare aid right now." % str(sib.get("name", sibling_id))],
+		}
+	db.sync_purse(sibling_id)
+	sib = db.get_record("people", sibling_id)
+	var st: Array = gd.file("economy").money.stipend
+	var sib_r: int = clampi(int(sib.get("realm_index", 0)), 0, st.size() - 1)
+	var sib_lt: float = maxf(0.0, float(sib.get("linh_thach", 0.0)))
+	var want_aid: float = floorf(minf(sib_lt * 0.25, float(st[sib_r])))
+	var moved_lt: int = 0
+	if want_aid >= 1.0:
+		moved_lt = int(MoneyLedger.new(db, player).transfer("npc:%s" % sibling_id, "player", want_aid, "sworn_sibling_aid"))
+	rec["favour"] = player.id
+	rec["last_help_season"] = now_season
+	db.put(TABLE, rec)
+	var line: String = (
+		"%s answered your sworn-sibling call with %d Spirit Stones (you now owe them a favour)."
+		% [str(sib.get("name", sibling_id)), moved_lt]
+		if moved_lt > 0
+		else "%s answered your sworn-sibling call with timely regional intelligence (you now owe them a favour)."
+		% str(sib.get("name", sibling_id))
+	)
+	return {
+		"ok": true,
+		"answered": true,
+		"p_help": chance,
+		"favour_set": true,
+		"aid_lt": moved_lt,
+		"lines": [line],
+	}
+
+
+## Commits the 8-season feud vendetta ambush cooldown on [param player] once the ambush encounter
+## is actually scheduled or an early-detected ambush is genuinely foiled.
+static func commit_vendetta_ambush_cooldown(player: Character, now_season: int, cooldown_seasons: int = 8) -> void:
+	if player == null:
+		return
+	player.interaction_flags["feud_ambush_cooldown_until"] = now_season + maxi(1, cooldown_seasons)
+
+
+## Evaluates whether a regional `feud` vendetta ambush triggers at [param place_id] (Council D5a),
+## enforcing `avenger_max`, regional proximity, 8-season cooldown, and Ambush Preset / Alarm Array protection.
+## Pass `commit_cooldown = false` (or `opts["commit_cooldown"] = false`) to defer cooldown commitment until
+## the caller schedules the 2-choice ambush encounter or foils an early-detected ambush.
+static func evaluate_feud_vendetta_ambush(
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	place_id: String,
+	rng: RandomNumberGenerator,
+	now_season: int,
+	opts: Dictionary = {},
+	commit_cooldown: bool = true
+) -> Dictionary:
+	var none := {
+		"triggered": false,
+		"avenger_id": "",
+		"avenger_name": "",
+		"detected_early": false,
+		"alarm_protected": false,
+		"companion_guarded": false,
+		"chance": 0.0,
+		"reason": "",
+	}
+	if gd == null or db == null or player == null or place_id == "":
+		return none
+	var c: Dictionary = cfg(gd)
+	var avenger_max: int = maxi(0, int(c.get("avenger_max", 1)))
+	if avenger_max <= 0:
+		none["reason"] = "avenger_max_zero"
+		return none
+	var cd_until: int = int(player.interaction_flags.get("feud_ambush_cooldown_until", -999999))
+	if now_season < cd_until:
+		none["reason"] = "cooldown"
+		return none
+	var pl_reg: String = str(db.peek_record("places", place_id).get("region_id", ""))
+	if pl_reg == "":
+		none["reason"] = "unknown_place"
+		return none
+	var candidates: Array = []
+	for raw_rec in db.ties_of(player.id):
+		if not (raw_rec is Dictionary):
+			continue
+		var rec: Dictionary = raw_rec as Dictionary
+		var soft: Dictionary = Dictionary(rec.get("soft", {}))
+		var oid: String = _other(rec, player.id)
+		var feud_v: Variant = rec.get("feud", null)
+		var is_feud: bool = (
+			(feud_v is Dictionary and (feud_v as Dictionary).has(oid))
+			or (typeof(feud_v) == TYPE_BOOL and bool(feud_v))
+			or str(soft.get("kind", "")) == "feud"
+		)
+		if not is_feud:
+			continue
+		var other: Dictionary = db.peek_record("people", oid)
+		if other.is_empty() or not bool(other.get("alive", false)) or bool(other.get("is_beast", false)):
+			continue
+		var o_loc: String = str(other.get("location_id", ""))
+		var o_reg: String = str(db.peek_record("places", o_loc).get("region_id", "")) if o_loc != "" else ""
+		if o_reg != pl_reg:
+			continue
+		candidates.append(other)
+	if candidates.is_empty():
+		none["reason"] = "no_local_feuder"
+		return none
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	var chosen: Dictionary = candidates[0] as Dictionary
+	var alarm_prot: bool = CaveAbode.has_alarm_array(db, place_id, player)
+	var comp_guard: Dictionary = companion_travel_guard(db, player.id)
+	var preset: String = str(opts.get("ambush_preset", "")).to_lower()
+	var base_p: float = float(opts.get("base_chance", 0.25))
+	if alarm_prot:
+		base_p *= 0.5
+	if bool(comp_guard.active):
+		base_p *= float(comp_guard.hazard_mult)
+	if preset in ["safe_roads", "evade", "defensive"]:
+		base_p *= 0.65
+	var r: RandomNumberGenerator = rng if rng != null else RngUtils.keyed_rng("feud_ambush:%s:%s:%d" % [player.id, place_id, now_season])
+	var u: float = float(opts.get("roll_override", r.randf()))
+	if u >= base_p:
+		none["chance"] = base_p
+		none["alarm_protected"] = alarm_prot
+		none["companion_guarded"] = bool(comp_guard.active)
+		none["reason"] = "roll_missed"
+		return none
+	var do_commit: bool = commit_cooldown and bool(opts.get("commit_cooldown", true))
+	if do_commit:
+		commit_vendetta_ambush_cooldown(player, now_season)
+	var scout_guard: bool = bool(opts.get("scout_guard", false))
+	var th_val: float = float(opts.get("than_hon", player.thien_phu.get("than_hon", 0.0)))
+	var th_thr: float = float(opts.get("perception_detect_threshold", 85.0))
+	var high_perception: bool = th_val >= th_thr
+	var detected_early: bool = alarm_prot or bool(comp_guard.active) or scout_guard or high_perception
+	return {
+		"triggered": true,
+		"avenger_id": str(chosen.id),
+		"avenger_name": str(chosen.get("name", chosen.id)),
+		"avenger_max": avenger_max,
+		"detected_early": detected_early,
+		"alarm_protected": alarm_prot,
+		"companion_guarded": bool(comp_guard.active),
+		"high_perception": high_perception,
+		"cooldown_committed": do_commit,
+		"chance": base_p,
+		"reason": "vendetta_ambush",
+		"line": "%s tracks you down in %s to settle a blood feud!" % [
+			str(chosen.get("name", chosen.id)), str(db.peek_record("places", place_id).get("name", place_id))
+		],
+	}
+
+
+## Evaluates whether a living grateful ally (owed debt/gratitude to [param player]) sends timely regional aid,
+## respecting `gratitude_max` from `npc_relationships.json`.
+static func evaluate_gratitude_aid(
+	gd: GameData, db: WorldDB, player: Character, place_id: String, now_season: int
+) -> Dictionary:
+	var none := {"triggered": false, "helper_id": "", "helper_name": "", "gratitude_max": 0}
+	if gd == null or db == null or player == null or place_id == "":
+		return none
+	var c_cfg: Dictionary = cfg(gd)
+	var g_max: int = maxi(0, int(c_cfg.get("gratitude_max", 1)))
+	none["gratitude_max"] = g_max
+	if g_max <= 0:
+		return none
+	var cd_until: int = int(player.interaction_flags.get("gratitude_aid_cooldown_until", -999999))
+	if now_season < cd_until:
+		return none
+	var pl_reg: String = str(db.peek_record("places", place_id).get("region_id", ""))
+	var candidates: Array = []
+	for raw_rec in db.ties_of(player.id):
+		if not (raw_rec is Dictionary):
+			continue
+		var rec: Dictionary = raw_rec as Dictionary
+		var debt: Dictionary = Dictionary(rec.get("debt", {}))
+		if debt.is_empty():
+			continue
+		var oid: String = _other(rec, player.id)
+		if oid == "":
+			continue
+		# Canonical write_debt schema: {debtor: oid, s: hundredths, set: season, cause: ...}.
+		# Also honor legacy {creditor/to: player.id} fixtures when debtor is absent.
+		var owes_player: bool = false
+		if debt.has("debtor"):
+			owes_player = (
+				str(debt.get("debtor", "")) == oid
+				and (debt_s(c_cfg, rec, now_season) > 0 if debt.has("s") else true)
+			)
+		else:
+			owes_player = str(debt.get("creditor", "")) == player.id or str(debt.get("to", "")) == player.id
+		if not owes_player:
+			continue
+		var other: Dictionary = db.peek_record("people", oid)
+		if other.is_empty() or not bool(other.get("alive", false)) or bool(other.get("is_beast", false)):
+			continue
+		var o_loc: String = str(other.get("location_id", ""))
+		var o_reg: String = str(db.peek_record("places", o_loc).get("region_id", "")) if o_loc != "" else ""
+		if pl_reg != "" and o_reg != pl_reg:
+			continue
+		candidates.append(other)
+	if candidates.is_empty():
+		return none
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	var chosen: Dictionary = candidates[0] as Dictionary
+	var hid: String = str(chosen.get("id", ""))
+	var hname: String = str(chosen.get("name", hid))
+	player.interaction_flags["gratitude_aid_cooldown_until"] = now_season + 8
+	return {
+		"triggered": true,
+		"helper_id": hid,
+		"helper_name": hname,
+		"gratitude_max": g_max,
+		"line": "%s sends word out of gratitude, warning you of local dangers." % hname,
+	}

@@ -18,11 +18,19 @@ extends VBoxContainer
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const MAX_TOASTS: int = 3
 const TOAST_SECONDS: float = 3.0
+const WARNING_TOAST_SECONDS: float = 4.5
+const TRICKLE_INTERVAL_SECONDS: float = 0.25
 const FADE_IN_SECONDS: float = 0.18
 const FADE_OUT_SECONDS: float = 0.25
 const EARNED_ICON_PATH: String = "res://assets/icons/ui/achievement_earned.png"
 const DEFAULT_WIDTH: float = 400.0
 const COMPACT_WIDTH: float = 340.0
+const COLOR_ACHIEVEMENT_BORDER := Color("#E8C46A")
+const COLOR_GENERIC_BORDER := Color("#D4AE5E")
+const COLOR_WARNING_BORDER := Color("#D96B43")
+const COLOR_WARNING_EYEBROW := Color("#F29268")
+const COLOR_MILESTONE_BORDER := Color("#6CC496")
+const COLOR_MILESTONE_EYEBROW := Color("#8CE0B4")
 
 ## Semantic M3-ready string table (swapped mechanically to Loc.t() in m3-localization).
 const UI_STRINGS := {
@@ -30,12 +38,18 @@ const UI_STRINGS := {
 	"toast.achievement.unlocked": "{name}",
 	"toast.generic.eyebrow": "Notice",
 	"toast.generic": "{text}",
+	"toast.warning.eyebrow": "Warning",
+	"toast.milestone.eyebrow": "Milestone",
 }
 
 ## Maximum simultaneously visible toasts (hud.md:731).
 var max_visible: int = MAX_TOASTS
-## Lifetime of each toast in seconds before auto-dismissal (hud.md:731).
+## Lifetime of each standard toast in seconds before auto-dismissal (hud.md:731).
 var toast_seconds: float = TOAST_SECONDS
+## Lifetime of each `"warning"` toast in seconds before auto-dismissal (`4.5s` vs `3.0s`).
+var warning_toast_seconds: float = WARNING_TOAST_SECONDS
+## Stagger interval in seconds between trickled deferred overflow toasts (`0.25s`).
+var trickle_interval_seconds: float = TRICKLE_INTERVAL_SECONDS
 ## Player reduced-motion setting override (combined with OS accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
 ## Compact width mode (< 1600x900 layout).
@@ -46,8 +60,9 @@ var colourblind: bool = false
 var loc: Loc = null
 
 var _active: Array[Dictionary] = []  # [{record, node, elapsed, duration}], index 0 = newest on top
-var _deferred_queue: Array[Dictionary] = []  # FIFO queue held during fight/tribulation/menu
+var _deferred_queue: Array[Dictionary] = []  # FIFO queue held during fight/tribulation/menu or overflow trickle
 var _deferred_mode: bool = false
+var _trickle_timer: float = 0.0
 var _seq: int = 0
 
 
@@ -60,7 +75,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _active.is_empty():
+	if not _active.is_empty() or (not _deferred_mode and not _deferred_queue.is_empty()):
 		tick(delta)
 
 
@@ -92,17 +107,38 @@ func refresh_locale() -> void:
 	visible = not _active.is_empty()
 
 
-## Pushes a structured toast [param record] (`{key, params, badge}` or `{text}`).
+## Pushes a structured toast [param record] (`{key, params, badge}`, `{text, desc}`, or `{lines}`).
 ## Suppresses consecutive identical records so duplicate toasts never stack 2-deep.
-## Queues in FIFO order when [method is_deferred_mode] is true; otherwise renders immediately.
+## Queues in FIFO order when [method is_deferred_mode] is true (or while deferred overflow is trickling);
+## otherwise renders immediately.
 func push_toast(record: Dictionary) -> void:
 	var normalized: Dictionary = _normalize_record(record)
-	if _deferred_mode:
+	if _deferred_mode or not _deferred_queue.is_empty():
 		if not _deferred_queue.is_empty() and _record_signature(_deferred_queue[-1]) == _record_signature(normalized):
 			return
 		_deferred_queue.append(normalized)
 		return
 	_show_record(normalized)
+
+
+## Pushes a compact 1-to-2 line quiet-season summary toast (first non-empty line as headline,
+## second non-empty line as secondary detail) without swallowing secondary turn outcomes.
+func push_quiet_season_summary(lines: Array, kind: String = "", icon: String = "") -> void:
+	var clean: Array[String] = []
+	for raw_ln in lines:
+		var s: String = str(raw_ln).strip_edges()
+		if s != "":
+			clean.append(s)
+			if clean.size() >= 2:
+				break
+	if clean.is_empty():
+		return
+	var rec: Dictionary = {"lines": clean}
+	if kind != "":
+		rec["kind"] = kind
+	if icon != "":
+		rec["icon"] = icon
+	push_toast(rec)
 
 
 ## Convenience wrapper building the canonical structured `{key, params, badge}` achievement toast record.
@@ -126,16 +162,24 @@ func push_achievement(badge: Dictionary) -> void:
 
 
 ## Enables or disables deferred mode (fight / tribulation / game menu per hud.md:747).
-## Clearing deferred mode flushes all queued toasts in FIFO order.
+## Clearing deferred mode flushes cleanly: if all queued toasts fit within open visible slots they
+## appear immediately; if 4+ toasts overflow [member max_visible], they trickle in staggered at
+## [member trickle_interval_seconds] (`0.25s`) as slots open so no post-fight toast vanishes in `0.0s`.
 func set_deferred_mode(paused: bool) -> void:
 	if _deferred_mode == paused:
 		return
 	_deferred_mode = paused
 	if not _deferred_mode and not _deferred_queue.is_empty():
-		var pending: Array[Dictionary] = _deferred_queue.duplicate(true)
-		_deferred_queue.clear()
-		for rec in pending:
-			_show_record(rec)
+		var cap: int = maxi(1, max_visible)
+		var available: int = maxi(0, cap - _active.size())
+		if _deferred_queue.size() <= available:
+			while not _deferred_queue.is_empty():
+				var rec: Dictionary = _deferred_queue.pop_front()
+				_show_record(rec)
+			_trickle_timer = 0.0
+		else:
+			_trickle_timer = 0.0
+			_drain_trickle(0.0)
 
 
 ## True while incoming toasts are held in the deferred FIFO queue.
@@ -169,8 +213,8 @@ func deferred_records() -> Array[Dictionary]:
 	return out
 
 
-## Advances all active toast timers deterministically by [param dt] seconds, updating fade alpha
-## and removing expired toasts cleanly with zero orphan leaks.
+## Advances all active toast timers deterministically by [param dt] seconds, updating fade alpha,
+## removing expired toasts cleanly with zero orphan leaks, and draining any staggered deferred overflow.
 func tick(dt: float) -> void:
 	var step: float = maxf(0.0, dt)
 	var reduce_anim: bool = is_reduced_motion()
@@ -187,7 +231,31 @@ func tick(dt: float) -> void:
 			node.modulate.a = _alpha_for(elapsed, duration, reduce_anim)
 		kept.append(item)
 	_active = kept
+	_drain_trickle(step)
 	visible = not _active.is_empty()
+
+
+func _drain_trickle(step: float) -> void:
+	if _deferred_mode or _deferred_queue.is_empty():
+		return
+	var cap: int = maxi(1, max_visible)
+	var interval: float = maxf(0.01, trickle_interval_seconds)
+	var rem: float = maxf(0.0, step)
+	if _active.size() >= cap:
+		_trickle_timer = maxf(0.0, _trickle_timer - rem)
+		return
+	while not _deferred_queue.is_empty() and _active.size() < cap:
+		if _trickle_timer > 0.0:
+			if rem + 0.00001 < _trickle_timer:
+				_trickle_timer -= rem
+				return
+			rem = maxf(0.0, rem - _trickle_timer)
+			_trickle_timer = 0.0
+		var rec: Dictionary = _deferred_queue.pop_front()
+		_show_record(rec)
+		_trickle_timer = interval
+		if rem <= 0.0:
+			return
 
 
 ## Removes and frees all visible and deferred toasts immediately.
@@ -196,6 +264,7 @@ func clear_all() -> void:
 		_free_card(item.get("node") as PanelContainer)
 	_active.clear()
 	_deferred_queue.clear()
+	_trickle_timer = 0.0
 	visible = false
 
 
@@ -216,13 +285,23 @@ func _loc() -> Loc:
 static var _token_re: RegEx = null
 
 
-func _ui_text(key: String, params: Dictionary = {}) -> String:
+func _ui_text(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	var l: Loc = _loc()
 	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		if fallback != "":
+			return l.substitute_tokens(fallback, params)
+		if UI_STRINGS.has(key):
+			return l.substitute_tokens(str(UI_STRINGS[key]), params)
 		return l.t(key, params)
-	if not UI_STRINGS.has(key):
+	var tpl: String = ""
+	if UI_STRINGS.has(key):
+		tpl = str(UI_STRINGS[key])
+	elif fallback != "":
+		tpl = fallback
+	else:
 		return "[MISSING:%s]" % key
-	var tpl: String = str(UI_STRINGS[key])
 	if params.is_empty() or not tpl.contains("{"):
 		return tpl
 	if _token_re == null:
@@ -262,8 +341,26 @@ static func _normalize_record(record: Dictionary) -> Dictionary:
 			params["name"] = str(badge.get("name", params.get("id", "")))
 		if not params.has("desc") and badge.has("desc"):
 			params["desc"] = str(badge.get("desc", ""))
-	elif not params.has("text"):
-		params["text"] = str(record.get("text", ""))
+	else:
+		var lines_raw: Variant = record.get("lines", null)
+		if lines_raw is Array and not (lines_raw as Array).is_empty():
+			var clean_lines: Array[String] = []
+			for raw_ln in lines_raw as Array:
+				var s: String = str(raw_ln).strip_edges()
+				if s != "":
+					clean_lines.append(s)
+					if clean_lines.size() >= 2:
+						break
+			if not clean_lines.is_empty() and not params.has("text"):
+				params["text"] = clean_lines[0]
+			if clean_lines.size() >= 2 and not params.has("desc"):
+				params["desc"] = clean_lines[1]
+		if not params.has("text"):
+			params["text"] = str(record.get("text", ""))
+		if not params.has("desc") and record.has("desc"):
+			var d_s: String = str(record.get("desc", "")).strip_edges()
+			if d_s != "":
+				params["desc"] = d_s
 	var out: Dictionary = {
 		"key": key,
 		"params": params,
@@ -275,6 +372,8 @@ static func _normalize_record(record: Dictionary) -> Dictionary:
 	var kind_s: String = str(record.get("kind", "")).strip_edges()
 	if kind_s != "":
 		out["kind"] = kind_s
+	if record.has("duration"):
+		out["duration"] = maxf(0.1, float(record.get("duration", TOAST_SECONDS)))
 	return out
 
 
@@ -282,32 +381,48 @@ static func _record_signature(rec: Dictionary) -> String:
 	var key: String = str(rec.get("key", ""))
 	var params: Dictionary = Dictionary(rec.get("params", {})) if rec.get("params") is Dictionary else {}
 	var badge: Dictionary = Dictionary(rec.get("badge", {})) if rec.get("badge") is Dictionary else {}
+	var kind_s: String = str(rec.get("kind", params.get("kind", ""))).strip_edges().to_lower()
 	if key == "toast.achievement.unlocked" or not badge.is_empty():
 		var bid: String = str(params.get("id", badge.get("id", ""))).strip_edges()
 		var bname: String = str(params.get("name", badge.get("name", ""))).strip_edges()
 		return "ach|%s|%s" % [bid, bname]
 	if key == "toast.generic":
-		return "txt|%s" % str(params.get("text", "")).strip_edges()
+		return "txt|%s|%s|%s" % [
+			kind_s,
+			str(params.get("text", "")).strip_edges(),
+			str(params.get("desc", "")).strip_edges(),
+		]
 	var keys: Array = params.keys()
 	keys.sort()
-	var parts := PackedStringArray([key])
+	var parts := PackedStringArray([key, kind_s])
 	for k in keys:
 		parts.append("%s=%s" % [str(k), str(params[k]).strip_edges()])
 	return "|".join(parts)
 
 
+func _duration_for(rec: Dictionary) -> float:
+	if rec.has("duration"):
+		return maxf(0.1, float(rec.get("duration", toast_seconds)))
+	var params: Dictionary = Dictionary(rec.get("params", {})) if rec.get("params") is Dictionary else {}
+	var kind_s: String = str(rec.get("kind", params.get("kind", ""))).strip_edges().to_lower()
+	if kind_s == "warning":
+		return maxf(toast_seconds, warning_toast_seconds)
+	return maxf(0.1, toast_seconds)
+
+
 func _show_record(rec: Dictionary) -> void:
 	var sig: String = _record_signature(rec)
+	var dur: float = _duration_for(rec)
 	if not _active.is_empty() and _record_signature(Dictionary(_active[0].get("record", {}))) == sig:
 		var top_item: Dictionary = _active[0]
 		var reduce_anim_dup: bool = is_reduced_motion()
 		var prev_elapsed: float = float(top_item.get("elapsed", 0.0))
 		if not reduce_anim_dup and prev_elapsed >= FADE_IN_SECONDS:
 			top_item["elapsed"] = FADE_IN_SECONDS
-			top_item["duration"] = maxf(0.1, toast_seconds) + FADE_IN_SECONDS
+			top_item["duration"] = dur + FADE_IN_SECONDS
 		else:
 			top_item["elapsed"] = 0.0
-			top_item["duration"] = maxf(0.1, toast_seconds)
+			top_item["duration"] = dur
 		var top_node: PanelContainer = top_item.get("node") as PanelContainer
 		if top_node != null and is_instance_valid(top_node):
 			top_node.modulate.a = _alpha_for(
@@ -330,7 +445,7 @@ func _show_record(rec: Dictionary) -> void:
 				"record": rec.duplicate(true),
 				"node": card,
 				"elapsed": 0.0,
-				"duration": maxf(0.1, toast_seconds),
+				"duration": dur,
 			}
 		)
 	)
@@ -346,9 +461,25 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	var params: Dictionary = Dictionary(rec.get("params", {}))
 	var badge: Dictionary = Dictionary(rec.get("badge", {}))
 	var is_ach: bool = key == "toast.achievement.unlocked" or not badge.is_empty()
+	var kind_s: String = str(rec.get("kind", params.get("kind", ""))).strip_edges().to_lower()
+	var is_warn: bool = not is_ach and kind_s == "warning"
+	var is_milestone: bool = not is_ach and kind_s in ["milestone", "minor_stage_up", "stage_up"]
 	var bid: String = str(params.get("id", badge.get("id", "")))
 
-	var accent_col: Color = Color("#E8C46A") if is_ach else Color("#D4AE5E")
+	var accent_col: Color = COLOR_GENERIC_BORDER
+	var eyebrow_text: String = _ui_text("toast.generic.eyebrow", {}, "Notice")
+	var eyebrow_col: Color = Color("#E8C268")
+	if is_ach:
+		accent_col = COLOR_ACHIEVEMENT_BORDER
+		eyebrow_text = _ui_text("toast.achievement.eyebrow", {}, "Achievement Earned (Thành Tựu)")
+	elif is_warn:
+		accent_col = COLOR_WARNING_BORDER
+		eyebrow_text = _ui_text("toast.warning.eyebrow", {}, "Warning")
+		eyebrow_col = COLOR_WARNING_EYEBROW
+	elif is_milestone:
+		accent_col = COLOR_MILESTONE_BORDER
+		eyebrow_text = _ui_text("toast.milestone.eyebrow", {}, "Milestone")
+		eyebrow_col = COLOR_MILESTONE_EYEBROW
 	var sb := _W.sb(Color("#22150E", 0.96), Color("#8C6A36"), 1, 4, 12.0, 8.0, 6, Color(0.05, 0.03, 0.02, 0.55))
 	sb.border_width_top = 2
 	sb.border_width_left = 2
@@ -358,6 +489,7 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 		card, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "min": Vector2(card_width(), 0)}
 	)
 	card.set_meta(&"toast_key", key)
+	card.set_meta(&"toast_kind", "achievement" if is_ach else (kind_s if kind_s != "" else "generic"))
 	if bid != "":
 		card.set_meta(&"achievement_id", bid)
 
@@ -392,9 +524,9 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 
 	var eyebrow := _W.lbl(
 		col,
-		_ui_text("toast.achievement.eyebrow" if is_ach else "toast.generic.eyebrow"),
+		eyebrow_text,
 		12,
-		Color("#E8C268"),
+		eyebrow_col,
 		false,
 		&"",
 		"ToastEyebrow"
@@ -435,13 +567,21 @@ static func _estimate_rtxt_height(
 ) -> float:
 	var font: Font = r.get_theme_font(&"normal_font")
 	var line_h: float = float(font_size) + 6.0
-	var text_w: float = float(plain_text.length()) * (float(font_size) * 0.56)
 	if font != null:
 		line_h = maxf(float(font_size) + 5.0, ceilf(font.get_height(font_size)) + 2.0)
-		text_w = font.get_string_size(plain_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var img_count: int = bbcode.count("[img")
-	text_w += float(img_count) * float(UiSymbols.icon_px(font_size) + 5)
-	var lines: int = clampi(int(ceil(text_w / maxf(140.0, avail_w - 14.0))), 1, max_lines)
+	var wrap_w: float = maxf(140.0, avail_w - 14.0)
+	var total_lines: int = 0
+	var raw_segments: PackedStringArray = plain_text.split("\n")
+	for i in raw_segments.size():
+		var seg: String = raw_segments[i]
+		var seg_w: float = float(seg.length()) * (float(font_size) * 0.56)
+		if font != null:
+			seg_w = font.get_string_size(seg, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if i == 0 and img_count > 0:
+			seg_w += float(img_count) * float(UiSymbols.icon_px(font_size) + 5)
+		total_lines += maxi(1, int(ceil(seg_w / wrap_w)))
+	var lines: int = clampi(total_lines, 1, max_lines)
 	return clampf(float(lines) * line_h + 2.0, min_h, max_h)
 
 
@@ -482,6 +622,10 @@ static func _infer_notice_symbol(rec: Dictionary, msg_text: String) -> String:
 	if explicit_icon != "" and UiSymbols.path(explicit_icon) != "":
 		return explicit_icon
 	var explicit_kind: String = str(rec.get("kind", params.get("kind", ""))).strip_edges().to_lower()
+	if explicit_kind == "warning":
+		return "status_warn"
+	if explicit_kind in ["milestone", "minor_stage_up", "stage_up"]:
+		return "sym_breakthrough"
 	if explicit_kind != "":
 		var mapped_win: String = UiSymbols.window_icon_id(explicit_kind)
 		if mapped_win != "" and UiSymbols.path(mapped_win) != "":

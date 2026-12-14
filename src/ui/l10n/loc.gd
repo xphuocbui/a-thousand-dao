@@ -533,6 +533,56 @@ func render_quest(quest_rec: Dictionary, resolver: Callable = Callable()) -> Dic
 			sf["text"] = sf_text
 		if plan_ref.get("source_fact") is Dictionary:
 			(plan_ref["source_fact"] as Dictionary)["text"] = sf_text
+	var base_q_params: Dictionary = (
+		Dictionary(out.get("params", plan_ref.get("params", {})))
+		if (out.get("params") is Dictionary or plan_ref.get("params") is Dictionary)
+		else {}
+	)
+	var nk: String = str(out.get("name_key", plan_ref.get("name_key", ""))).strip_edges()
+	if not nk.is_empty() and has_key(nk):
+		var np: Dictionary = (
+			Dictionary(out.get("name_params", plan_ref.get("name_params", {})))
+			if (out.get("name_params") is Dictionary or plan_ref.get("name_params") is Dictionary)
+			else base_q_params
+		)
+		if np.is_empty():
+			np = base_q_params
+		var rendered_n: String = t(nk, np)
+		out["name"] = rendered_n
+		if not plan_ref.is_empty():
+			plan_ref["name"] = rendered_n
+	var sk: String = str(out.get("stake_text_key", plan_ref.get("stake_text_key", ""))).strip_edges()
+	if not sk.is_empty() and has_key(sk):
+		var sp: Dictionary = (
+			Dictionary(out.get("stake_text_params", plan_ref.get("stake_text_params", {})))
+			if (out.get("stake_text_params") is Dictionary or plan_ref.get("stake_text_params") is Dictionary)
+			else base_q_params
+		)
+		if sp.is_empty():
+			sp = base_q_params
+		var rendered_s: String = t(sk, sp)
+		out["stake_text"] = rendered_s
+		if not plan_ref.is_empty():
+			plan_ref["stake_text"] = rendered_s
+	var ok_k: String = str(out.get("offer_text_key", plan_ref.get("offer_text_key", out.get("text_key", "")))).strip_edges()
+	if not ok_k.is_empty() and has_key(ok_k):
+		var op: Dictionary = (
+			Dictionary(out.get("offer_text_params", plan_ref.get("offer_text_params", {})))
+			if (out.get("offer_text_params") is Dictionary or plan_ref.get("offer_text_params") is Dictionary)
+			else {}
+		)
+		if op.is_empty():
+			op = (
+				Dictionary(out.get("text_params", plan_ref.get("text_params", {})))
+				if (out.get("text_params") is Dictionary or plan_ref.get("text_params") is Dictionary)
+				else base_q_params
+			)
+		if op.is_empty():
+			op = base_q_params
+		var rendered_o: String = t(ok_k, op)
+		out["offer_text"] = [rendered_o]
+		if not plan_ref.is_empty():
+			plan_ref["offer_text"] = [rendered_o]
 	var tid: String = str(out.get("template_id", plan_ref.get("template_id", "")))
 	if tid.is_empty():
 		return out
@@ -1314,6 +1364,49 @@ func _enrich_chronicle_params(raw_params: Dictionary, resolver: Callable) -> Dic
 		var resolved: Variant = resolver.call(params)
 		if resolved is Dictionary:
 			params.merge(resolved as Dictionary, true)
+	var cls_key: String = str(params.get("class_key", "")).strip_edges()
+	if not cls_key.is_empty():
+		var cls_tr: String = _try_ui_template(cls_key, "")
+		if not cls_tr.is_empty():
+			params["class"] = cls_tr
+	var hub_id_s: String = str(params.get("hub_id", "")).strip_edges()
+	var hub_vi: String = str(params.get("hub_name_vi", "")).strip_edges()
+	var hub_en: String = str(params.get("hub_name_en", "")).strip_edges()
+	if not hub_id_s.is_empty():
+		var ov_hub: String = _lookup_overlay_field(backing, "economy", "black_market." + hub_id_s, "name")
+		if not ov_hub.is_empty():
+			if backing == "vi":
+				hub_vi = ov_hub
+			else:
+				hub_en = ov_hub
+		elif _gd != null and _gd.registry != null and _gd.registry.has_file(WorldEconomy.FILE):
+			var bm_h: Dictionary = Dictionary(Dictionary(_gd.file(WorldEconomy.FILE).get("black_markets", {})).get("hubs", {}))
+			if bm_h.has(hub_id_s) and bm_h[hub_id_s] is Dictionary:
+				var hd: Dictionary = bm_h[hub_id_s] as Dictionary
+				if hub_vi.is_empty():
+					hub_vi = str(hd.get("name_vi", "")).strip_edges()
+				if hub_en.is_empty():
+					hub_en = str(hd.get("name_en", "")).strip_edges()
+	if not hub_vi.is_empty() or not hub_en.is_empty():
+		var hub_loc: String = (
+			(hub_vi if not hub_vi.is_empty() else hub_en)
+			if backing == "vi"
+			else (hub_en if not hub_en.is_empty() else hub_vi)
+		)
+		params["hub"] = hub_loc
+		params["hub_name"] = hub_loc
+	if params.has("price") and fmt != null:
+		var pv: Variant = params["price"]
+		if pv is float:
+			params["price"] = fmt.format_decimal(float(pv), 2)
+		elif pv is int:
+			params["price"] = fmt.format_int(int(pv))
+		elif pv is String:
+			var ps: String = str(pv).strip_edges()
+			if ps.is_valid_float():
+				var dec_i: int = ps.find(".")
+				var decimals: int = ps.length() - dec_i - 1 if dec_i >= 0 else 0
+				params["price"] = fmt.format_decimal(float(ps), decimals) if decimals > 0 else fmt.format_int(int(ps))
 	for slot_k in ["actor", "target", "a", "b", "winner", "place", "s1", "s2"]:
 		var name_v: String = str(params.get(slot_k + "_name", ""))
 		if not name_v.is_empty():

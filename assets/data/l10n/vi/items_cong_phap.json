@@ -1151,6 +1151,21 @@
     "yoke-and-axle-breath": {
       "name": "Ách Trục Thổ Nạp Pháp",
       "lore": "Đệ tử gánh nước ở Lễ Tuyền Phái thử độ vững bài thở bằng cách vác hai thùng rượu thuốc đầy leo hết dốc đá quanh hồ. Tới đỉnh dốc mà mặt rượu không sánh qua mép gỗ mới coi là đạt."
+    },
+    "thien_the_bat_diet": {
+      "name": "Bất Diệt Kim Cương Kinh",
+      "lore": "Thiên giai thể tu chân kinh khắc trên chín tấm kim cương bi từ trước khi Thất Tọa lập sơn môn. Công pháp tôi luyện tủy cốt, gân mạch và khí huyết đến cảnh giới kim thân bất hoại, chống chịu đao kiếm, thiên lôi lẫn năm tháng bào mòn.",
+      "provenance": "Cổ truyền Thiên giai Thể tu · Bất Hoại Nhất Mạch"
+    },
+    "thien_the_pha_thien": {
+      "name": "Phá Thiên Tủy Kinh",
+      "lore": "Thiên giai bá đạo thể tu bí kinh do các bậc thể đạo chí tôn khinh thường phù lục ngũ hành truyền lại. Mỗi nhịp tim ép trọn tủy lực vào song quyền và trọng binh, phá nát hộ trận và đoạt sinh cơ ngay trong giao phong.",
+      "provenance": "Cổ truyền Thiên giai Thể tu · Khai Sơn Nhất Mạch"
+    },
+    "thien_the_vo_cuc": {
+      "name": "Vô Cực Chưởng Mạch Kinh",
+      "lore": "Thiên giai võ đạo thể kinh biến toàn thân thành trống chấn lực vô tận. Ngoại lực thuần túy chuyển hóa thành kình lực chưởng phong nối tiếp không ngừng, liên hoàn phản kích mà chẳng cần nương tựa linh căn ngũ hành.",
+      "provenance": "Cổ truyền Thiên giai Thể tu · Vô Cực Chưởng Mạch"
     }
   }
 }

@@ -13,6 +13,8 @@ extends GameWindow
 var cfg: Dictionary = {}
 ## Reduced motion flag propagated from PlayerSettings.
 var reduced_motion: bool = false
+## Optional read-only callback returning [method GameQuery.giang_ho_social_view] when not embedded in `view`.
+var giang_ho_social_reader: Callable = Callable()
 
 const BOND_TIE_KINDS := ["dao_lu", "companion", "ket_nghia"]
 const HERO_FRAME_TIE_KINDS := ["dao_lu", "companion", "ket_nghia", "master", "disciple", "kin", "feud"]
@@ -55,6 +57,15 @@ var _sort: String = "kind"
 var _groups_off: Dictionary = {}
 var _rows: Array = []  # [Control, folded search text]
 var _adoptable_by_id: Dictionary = {}  # npc_id -> candidate dict from session.adoptable_child_candidates()
+var _social_dao_lu_by_id: Dictionary = {}
+var _social_disciple_by_id: Dictionary = {}
+var _social_master_by_id: Dictionary = {}
+var _social_companion_by_id: Dictionary = {}
+var _social_sibling_by_id: Dictionary = {}
+var _social_feud_by_id: Dictionary = {}
+var _social_protector: Dictionary = {}
+var _social_comp_guard: Dictionary = {}
+var _social_feuds_meta: Dictionary = {}
 var _seen_bond_keys: Dictionary = {}
 var _has_bond_baseline: bool = false
 
@@ -64,6 +75,15 @@ var _has_bond_baseline: bool = false
 static func enrich_with_adoptable_candidates(rel_view: Dictionary, candidates: Array) -> Dictionary:
 	var out: Dictionary = rel_view.duplicate(true)
 	out["adoptable_child_candidates"] = candidates.duplicate(true)
+	return out
+
+
+## Enriches a [method GameQuery.relationships] view with [method GameQuery.giang_ho_social_view] (`T2-07`)
+## without mutating the source dictionary.
+static func enrich_with_giang_ho_social(rel_view: Dictionary, social_view: Dictionary) -> Dictionary:
+	var out: Dictionary = rel_view.duplicate(true)
+	if not social_view.is_empty():
+		out["giang_ho_social"] = social_view.duplicate(true)
 	return out
 
 
@@ -160,6 +180,7 @@ func reset_session() -> void:
 	_groups_off.clear()
 	_rows.clear()
 	_adoptable_by_id.clear()
+	_clear_social_index()
 	_seen_bond_keys.clear()
 	_has_bond_baseline = false
 	_detach_keepers()
@@ -245,10 +266,77 @@ static func band_pips(band: String) -> String:
 	return str({"faint": "1/3", "firm": "2/3", "deep": "3/3"}.get(band, ""))
 
 
+func _clear_social_index() -> void:
+	_social_dao_lu_by_id.clear()
+	_social_disciple_by_id.clear()
+	_social_master_by_id.clear()
+	_social_companion_by_id.clear()
+	_social_sibling_by_id.clear()
+	_social_feud_by_id.clear()
+	_social_protector = {}
+	_social_comp_guard = {}
+	_social_feuds_meta = {}
+
+
+func _resolve_giang_ho_social(v: Dictionary) -> Dictionary:
+	var raw_s: Variant = v.get("giang_ho_social", v.get("giang_ho_social_view", null))
+	if raw_s is Dictionary and not (raw_s as Dictionary).is_empty():
+		return raw_s as Dictionary
+	if giang_ho_social_reader.is_valid():
+		var res: Variant = giang_ho_social_reader.call()
+		if res is Dictionary:
+			return res as Dictionary
+	return {}
+
+
+func _index_giang_ho_social(social: Dictionary) -> void:
+	_clear_social_index()
+	if social.is_empty() or not bool(social.get("ok", true)):
+		return
+	var dl_blk: Dictionary = Dictionary(social.get("dao_lu", {}))
+	for raw_sp in Array(dl_blk.get("spouses", [])):
+		if raw_sp is Dictionary:
+			var sid: String = str((raw_sp as Dictionary).get("id", ""))
+			if sid != "":
+				_social_dao_lu_by_id[sid] = raw_sp as Dictionary
+	var sd_blk: Dictionary = Dictionary(social.get("su_do", {}))
+	_social_protector = Dictionary(sd_blk.get("protector", {}))
+	for raw_d in Array(sd_blk.get("disciples", [])):
+		if raw_d is Dictionary:
+			var did: String = str((raw_d as Dictionary).get("id", ""))
+			if did != "":
+				_social_disciple_by_id[did] = raw_d as Dictionary
+	for raw_m in Array(sd_blk.get("masters", [])):
+		if raw_m is Dictionary:
+			var mid: String = str((raw_m as Dictionary).get("id", ""))
+			if mid != "":
+				_social_master_by_id[mid] = raw_m as Dictionary
+	var cmp_blk: Dictionary = Dictionary(social.get("companions", {}))
+	_social_comp_guard = Dictionary(cmp_blk.get("guard", {}))
+	for raw_cp in Array(cmp_blk.get("active", [])):
+		if raw_cp is Dictionary:
+			var cid: String = str((raw_cp as Dictionary).get("id", ""))
+			if cid != "":
+				_social_companion_by_id[cid] = raw_cp as Dictionary
+	for raw_sb in Array(social.get("sworn_siblings", [])):
+		if raw_sb is Dictionary:
+			var sbid: String = str((raw_sb as Dictionary).get("id", ""))
+			if sbid != "":
+				_social_sibling_by_id[sbid] = raw_sb as Dictionary
+	var fd_blk: Dictionary = Dictionary(social.get("feuds", {}))
+	_social_feuds_meta = fd_blk
+	for raw_fd in Array(fd_blk.get("rivals", [])):
+		if raw_fd is Dictionary:
+			var fid: String = str((raw_fd as Dictionary).get("id", ""))
+			if fid != "":
+				_social_feud_by_id[fid] = raw_fd as Dictionary
+
+
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
 	_adoptable_by_id.clear()
+	_index_giang_ho_social(_resolve_giang_ho_social(v))
 	var adoptable_list: Array = []
 	for raw_ac in Array(v.get("adoptable_child_candidates", v.get("adoptable_candidates", []))):
 		if raw_ac is Dictionary:
@@ -737,8 +825,8 @@ func _sorter(group: String) -> Callable:
 	return func(a, b):
 		var ka: Array = Array(a.get("kinds", []))
 		var kb: Array = Array(b.get("kinds", []))
-		var ta: bool = ka.any(func(k): return str(k.direction) == "toward_you")
-		var tb: bool = kb.any(func(k): return str(k.direction) == "toward_you")
+		var ta: bool = ka.any(func(k): return k is Dictionary and str((k as Dictionary).get("direction", "")) == "toward_you")
+		var tb: bool = kb.any(func(k): return k is Dictionary and str((k as Dictionary).get("direction", "")) == "toward_you")
 		if group == "feud" and ta != tb:
 			return ta
 		var na: String = str(ka[0].kind) if not ka.is_empty() else ""
@@ -996,6 +1084,10 @@ func _card(
 				)
 				det_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	# Giang Hồ Social Status Badges & Action Controls (`T2-07`)
+	if alive:
+		_attach_giang_ho_social_ui(col, id, name_text)
+
 	# Carved secondary quick-action row (Inspect / Pin / optional Visit)
 	var actions := _UI.hbox(col, 6, "CardActions")
 	actions.alignment = BoxContainer.ALIGNMENT_END
@@ -1075,6 +1167,334 @@ func _card(
 			adopt_btn.accessibility_name = "%s %s" % [adopt_lbl, name_text]
 
 	return card
+
+
+func _attach_giang_ho_social_ui(col: VBoxContainer, id: String, name_text: String) -> void:
+	var dl_d: Dictionary = Dictionary(_social_dao_lu_by_id.get(id, {}))
+	var disc_d: Dictionary = Dictionary(_social_disciple_by_id.get(id, {}))
+	var mast_d: Dictionary = Dictionary(_social_master_by_id.get(id, {}))
+	var comp_d: Dictionary = Dictionary(_social_companion_by_id.get(id, {}))
+	var sib_d: Dictionary = Dictionary(_social_sibling_by_id.get(id, {}))
+	var feud_d: Dictionary = Dictionary(_social_feud_by_id.get(id, {}))
+	if dl_d.is_empty() and disc_d.is_empty() and mast_d.is_empty() and comp_d.is_empty() and sib_d.is_empty() and feud_d.is_empty():
+		return
+
+	var badge_flow: HFlowContainer = null
+	var ensure_badges := func() -> HFlowContainer:
+		if badge_flow == null:
+			badge_flow = _UI.hflow(col, 5, 3, "GiangHoBadgesRow_" + id)
+			badge_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return badge_flow
+
+	# 1. Dao Lu Co-Residing status badge
+	if not dl_d.is_empty() and bool(dl_d.get("co_residing", false)):
+		var cult_pct: float = float(dl_d.get("daolu_cult_pct", 8.0))
+		var cr_pill := _UI.icon_pill(
+			ensure_badges.call(),
+			"tie_dao_lu",
+			_t_or(
+				"ui.rel.dao_lu_co_residing_badge",
+				"Co-Residing (+{p0}% Cult.)",
+				"Đồng Cư Động Phủ (+{p0}% Tu Luyện)",
+				{"p0": "%.0f" % cult_pct}
+			),
+			Color("#1D3B2A"),
+			Illustrated.BRASS,
+			Color("#E8F5D6"),
+			11,
+			13,
+			"CoResidingBadge_" + id
+		)
+		cr_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(
+			cr_pill,
+			{
+				"title": _t_or("ui.rel.co_reside_title", "Co-Reside (Đồng Cư Động Phủ)", "Đồng Cư Động Phủ"),
+				"summary": _t_or(
+					"ui.rel.dao_lu_co_residing_tip",
+					"{name} resides at your cave abode, granting +{pct}% cultivation speed when meditating together.",
+					"{name} đang đồng cư tại động phủ của bạn, tăng +{pct}% tốc độ tu luyện khi cùng bế quan.",
+					{"name": name_text, "pct": "%.0f" % cult_pct}
+				),
+			}
+		)
+
+	# 2. Su Do / Protector (Hộ Pháp) active badge
+	var su_do_ref: Dictionary = disc_d if not disc_d.is_empty() else mast_d
+	var can_prot: bool = bool(su_do_ref.get("can_protect", false))
+	var prot_active: bool = bool(_social_protector.get("active", false)) and (
+		str(_social_protector.get("protector_id", "")) == id or can_prot
+	)
+	if not su_do_ref.is_empty() and (can_prot or prot_active):
+		var prot_bonus: float = float(_social_protector.get("bonus_pct", _social_protector.get("breakthrough_bonus_pct", 0.0)))
+		var hp_lbl: String = (
+			_t_or("ui.rel.ho_phap_active_pct", "Hộ Pháp Active (+{p0}%)", "Hộ Pháp (+{p0}%)", {"p0": "%.0f" % prot_bonus})
+			if prot_bonus > 0.0
+			else _t_or("ui.rel.ho_phap_active", "Hộ Pháp Protector Active", "Hộ Pháp Đột Phá")
+		)
+		var hp_pill := _UI.icon_pill(
+			ensure_badges.call(),
+			"badge_star_dao",
+			hp_lbl,
+			Color("#1D3B2A"),
+			Illustrated.BRASS,
+			Color("#FFF0B8"),
+			11,
+			13,
+			"BreakthroughProtectorBadge_" + id
+		)
+		hp_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(
+			hp_pill,
+			{
+				"title": _t_or("ui.rel.ho_phap_title", "Breakthrough Protector (Hộ Pháp)", "Hộ Pháp Đột Phá"),
+				"summary": _t_or(
+					"ui.rel.ho_phap_tip",
+					"{name} is co-located with you and stands guard as Hộ Pháp during your breakthroughs.",
+					"{name} đang ở cùng chỗ với bạn và sẽ đứng ra Hộ Pháp khi bạn đột phá cảnh giới.",
+					{"name": name_text}
+				),
+			}
+		)
+
+	# 3. Traveling Companion Travel-Guard badge
+	if not comp_d.is_empty() and (bool(comp_d.get("co_located", false)) or bool(_social_comp_guard.get("active", false))):
+		var hmult: float = float(_social_comp_guard.get("hazard_mult", 0.8))
+		var red_pct: int = maxi(0, roundi((1.0 - hmult) * 100.0))
+		var tg_lbl: String = (
+			_t_or("ui.rel.companion_guard_pct", "Travel Guard (-{p0}% Ambush)", "Hộ Hành (-{p0}% Phục Kích)", {"p0": red_pct})
+			if red_pct > 0
+			else _t_or("ui.rel.companion_guard_active", "Travel Guard Active", "Đang Hộ Hành")
+		)
+		var tg_pill := _UI.icon_pill(
+			ensure_badges.call(),
+			"tie_companion",
+			tg_lbl,
+			Color("#233746"),
+			Illustrated.BRASS,
+			Color("#E5F2FF"),
+			11,
+			13,
+			"CompanionTravelGuardBadge_" + id
+		)
+		tg_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(
+			tg_pill,
+			{
+				"title": _t_or("ui.rel.companion_guard_title", "Companion Travel Guard", "Đồng Hành Hộ Vệ"),
+				"summary": _t_or(
+					"ui.rel.companion_guard_tip",
+					"{name} travels alongside you, reducing road ambush hazard and vendetta risk.",
+					"{name} đồng hành cùng bạn, giảm nguy cơ phục kích trên đường và hiểm họa thù địch.",
+					{"name": name_text}
+				),
+			}
+		)
+
+	# 4. Feud Vendetta Heat & Alarm Protection badges
+	if not feud_d.is_empty():
+		var in_reg: bool = bool(feud_d.get("in_player_region", false))
+		var ambush_p: float = float(_social_feuds_meta.get("estimated_ambush_chance", 0.0))
+		var cd_left: int = int(_social_feuds_meta.get("cooldown_left", 0))
+		var alarm_on: bool = bool(_social_feuds_meta.get("alarm_protected", false))
+		var heat_lbl: String = ""
+		if in_reg:
+			if cd_left > 0:
+				heat_lbl = _t_or(
+					"ui.rel.feud_heat_cooldown",
+					"Vendetta Heat (Cooldown {p0}s)",
+					"Thù Oán Khu Vực (Hồi {p0} mùa)",
+					{"p0": cd_left}
+				)
+			else:
+				heat_lbl = _t_or(
+					"ui.rel.feud_heat_local",
+					"Vendetta Heat · {p0}% Ambush",
+					"Thù Oán Khu Vực · {p0}% Phục Kích",
+					{"p0": roundi(ambush_p * 100.0)}
+				)
+		else:
+			heat_lbl = _t_or("ui.rel.feud_heat_distant", "Distant Vendetta", "Thù Địch Ngoại Vực")
+		var fh_pill := _UI.icon_pill(
+			ensure_badges.call(),
+			"tie_feud",
+			heat_lbl,
+			Color("#6E1E16") if in_reg else Color("#4A2B24"),
+			Color("#E07C5A") if in_reg else Illustrated.BRASS_DIM,
+			Illustrated.BONE,
+			11,
+			13,
+			"FeudHeatBadge_" + id
+		)
+		fh_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(
+			fh_pill,
+			{
+				"title": _t_or("ui.rel.feud_heat_title", "Vendetta Heat", "Độ Nguy Hiểm Thù Oán"),
+				"summary": _t_or(
+					"ui.rel.feud_heat_tip",
+					"Feud rivals in your current region can ambush you ({p0}% seasonal hazard).",
+					"Kẻ thù cùng khu vực có thể phục kích bạn ({p0}% nguy cơ mỗi mùa).",
+					{"p0": roundi(ambush_p * 100.0)}
+				),
+			}
+		)
+		if alarm_on:
+			var al_pill := _UI.icon_pill(
+				ensure_badges.call(),
+				"sym_check_ok",
+				_t_or("ui.rel.feud_alarm_protected", "Alarm Array (-50%)", "Cảnh Giới Trận (-50%)"),
+				Color("#1D3B2A"),
+				Illustrated.BRASS,
+				Color("#E8F5D6"),
+				11,
+				13,
+				"FeudAlarmBadge_" + id
+			)
+			al_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(
+				al_pill,
+				{
+					"title": _t_or("ui.rel.feud_alarm_title", "Alarm Array Protection", "Cảnh Giới Trận Bảo Hộ"),
+					"summary": _t_or(
+						"ui.rel.feud_alarm_tip",
+						"Your abode's Alarm Array halves vendetta ambush risk at this location.",
+						"Cảnh Giới Trận tại động phủ giảm một nửa nguy cơ bị kẻ thù phục kích.",
+					),
+				}
+			)
+
+	# 5. Interactive Giang Hồ Social Buttons (Co-Reside, Dispatch Errand, Call for Help)
+	var social_actions: HFlowContainer = null
+	var ensure_actions := func() -> HFlowContainer:
+		if social_actions == null:
+			social_actions = _UI.hflow(col, 6, 4, "GiangHoActionsRow_" + id)
+			social_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return social_actions
+
+	if not dl_d.is_empty():
+		var can_cr: bool = bool(dl_d.get("can_co_reside", false))
+		var is_cr: bool = bool(dl_d.get("co_residing", false))
+		var no_home: bool = str(dl_d.get("player_home_id", "")) == ""
+		var cr_lbl: String = _t_or("ui.rel.co_reside_btn", "Co-Reside (Đồng Cư)", "Đồng Cư Động Phủ")
+		var cr_tip: String = _t_or(
+			"ui.rel.co_reside_tip",
+			"Invite {name} to reside at your cave abode (+{pct}% cultivation synergy).",
+			"Mời {name} về đồng cư tại động phủ (+{pct}% tốc độ tu luyện).",
+			{"name": name_text, "pct": "%.0f" % float(dl_d.get("daolu_cult_pct", 8.0))}
+		)
+		if is_cr:
+			cr_tip = _t_or("ui.rel.co_reside_already", "{name} is already co-residing at your abode.", "{name} đã đồng cư tại động phủ của bạn.", {"name": name_text})
+		elif no_home:
+			cr_tip = _t_or("ui.rel.co_reside_need_abode", "Claim a cave abode first to invite your Dao Companion.", "Cần sở hữu động phủ trước khi mời đạo lữ đồng cư.")
+		var cr_btn := _UI.btn(
+			ensure_actions.call(),
+			cr_lbl,
+			func(): action_requested.emit("co_reside_dao_lu", [id]),
+			"CoResideBtn_" + id,
+			&"",
+			Vector2.ZERO,
+			{"title": cr_lbl, "summary": cr_tip},
+			locked or not can_cr
+		)
+		_style_card_action_btn(cr_btn, compact)
+		_set_btn_icon(cr_btn, "tie_dao_lu", 14, 4)
+
+	if not disc_d.is_empty():
+		var e_ok: bool = bool(disc_d.get("errand_eligible", false))
+		var e_cost: int = int(disc_d.get("errand_cost_lt", 0))
+		var e_budget: int = int(disc_d.get("errand_budget_lt", 0))
+		var e_reason: String = str(disc_d.get("errand_reason", ""))
+		var e_cd: int = int(disc_d.get("errand_cooldown_left", 0))
+		var e_cost_txt: String = HudReadouts.stones_text(float(e_cost))
+		var e_budget_txt: String = HudReadouts.stones_text(float(e_budget))
+		var err_lbl: String = _t_or(
+			"ui.rel.dispatch_errand_btn",
+			"Dispatch Errand ({p0})",
+			"Phái Đệ Tử ({p0})",
+			{"p0": e_cost_txt}
+		)
+		var err_tip: String = _t_or(
+			"ui.rel.dispatch_errand_tip",
+			"Send {name} on a regional errand (stipend {cost}, foraging budget {budget}).",
+			"Phái {name} đi làm nhiệm vụ khu vực (chi phí {cost}, ngân sách {budget}).",
+			{"name": name_text, "cost": e_cost_txt, "budget": e_budget_txt}
+		)
+		if not e_ok:
+			if e_reason == "errand_cooldown":
+				err_tip = _t_or(
+					"ui.rel.errand_cooldown_tip",
+					"Disciple errand on cooldown ({p0} season(s) remaining).",
+					"Đệ tử đang nghỉ giữa hai lần xuất hành (còn {p0} mùa).",
+					{"p0": e_cd}
+				)
+			elif e_reason == "insufficient_stones":
+				err_tip = _t_or(
+					"ui.rel.errand_stones_tip",
+					"Need {p0} to fund this disciple errand.",
+					"Cần {p0} để cấp lộ phí cho đệ tử.",
+					{"p0": e_cost_txt}
+				)
+		var err_btn := _UI.btn(
+			ensure_actions.call(),
+			err_lbl,
+			func(): action_requested.emit("dispatch_disciple_errand", [id, ""]),
+			"DispatchErrandBtn_" + id,
+			&"",
+			Vector2.ZERO,
+			{"title": _t_or("ui.rel.dispatch_errand_title", "Dispatch Disciple Errand", "Phái Đệ Tử Xuất Hành"), "summary": err_tip},
+			locked or not e_ok
+		)
+		_style_card_action_btn(err_btn, compact)
+		_set_btn_icon(err_btn, "tie_disciple", 14, 4)
+
+	if not sib_d.is_empty():
+		var can_help: bool = bool(sib_d.get("can_call_help", false))
+		var fav_owed: bool = bool(sib_d.get("favour_owed", false))
+		var help_cd_left: int = int(sib_d.get("help_cooldown_left", 0))
+		var p_help_pct: int = roundi(clampf(float(sib_d.get("p_help", 0.0)) * 100.0, 0.0, 100.0))
+		var help_lbl: String = _t_or(
+			"ui.rel.call_sworn_help_btn",
+			"Call for Help ({p0}%)",
+			"Cầu Viện Nghĩa Huynh ({p0}%)",
+			{"p0": p_help_pct}
+		)
+		var help_tip: String = (
+			_t_or(
+				"ui.rel.call_sworn_help_favour_owed",
+				"You already owe {name} a favour — repay it before calling for aid again.",
+				"Bạn đang nợ ân tình {name} — hãy hoàn trả trước khi cầu viện tiếp.",
+				{"name": name_text}
+			)
+			if fav_owed
+			else (
+				_t_or(
+					"ui.rel.call_sworn_help_cooldown",
+					"Sworn sibling aid on cooldown ({p0} season(s) remaining).",
+					"Cầu viện kết nghĩa đang hồi ({p0} mùa còn lại).",
+					{"p0": help_cd_left}
+				)
+				if help_cd_left > 0
+				else _t_or(
+					"ui.rel.call_sworn_help_tip",
+					"Summon sworn sibling {name} for emergency aid ({pct}% chance to answer; creates a favour owed).",
+					"Nhờ nghĩa huynh/đệ {name} tương trợ khẩn cấp ({pct}% xác suất đáp ứng; sẽ nợ một ân tình).",
+					{"name": name_text, "pct": p_help_pct}
+				)
+			)
+		)
+		var help_btn := _UI.btn(
+			ensure_actions.call(),
+			help_lbl,
+			func(): action_requested.emit("call_sworn_sibling_help", [id, {}]),
+			"CallSwornHelpBtn_" + id,
+			&"",
+			Vector2.ZERO,
+			{"title": _t_or("ui.rel.call_sworn_help_title", "Call Sworn Sibling for Help", "Cầu Viện Kết Nghĩa"), "summary": help_tip},
+			locked or not can_help
+		)
+		_style_card_action_btn(help_btn, compact)
+		_set_btn_icon(help_btn, "tie_ket_nghia", 14, 4)
 
 
 static func _make_band_strokes(strokes: int) -> HBoxContainer:

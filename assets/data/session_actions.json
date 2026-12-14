@@ -268,8 +268,14 @@
   },
   "discovery": {
     "corroborate_lt_cost": 5,
+    "corroborate_season_cost": 0.15,
     "corroborate_friendly_threshold": 30,
     "corroborate_hostile_threshold": -30,
+    "corroborate_accuracy_min": 0.62,
+    "corroborate_accuracy_max": 0.85,
+    "corroborate_certain_witnesses": 2,
+    "set_rumor_lt_cost": 10,
+    "set_rumor_season_cost": 0.15,
     "debunk_coverage_threshold": 0.85,
     "min_coverage_per_search": 0.4,
     "max_coverage_per_search": 0.54

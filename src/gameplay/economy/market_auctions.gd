@@ -98,9 +98,191 @@ static func listing_fee_of(gd: GameData, v_appraised: int) -> int:
 	return _Pool.listing_fee_of(gd, v_appraised)
 
 
-## House lot reserve `max(1, ceil(house_reserve_mult * V_appraised - 1e-6))` (`1.15 * V`).
+## House lot reserve `max(1, ceil(house_reserve_mult * V_appraised - 1e-6))` (`0.90 * V`).
 static func house_reserve_of(gd: GameData, v_appraised: int) -> int:
 	return _Pool.house_reserve_of(gd, v_appraised)
+
+
+## Returning unsold lot reserve `max(1, ceil(returning_lot_reserve_mult * V_appraised - 1e-6))` (`0.80 * V`),
+## capped at [method house_reserve_of] so returning unsold lots surface as genuine bargains.
+static func returning_lot_reserve_of(gd: GameData, v_appraised: int, unsold_count: int = 1) -> int:
+	var h_res: int = house_reserve_of(gd, v_appraised)
+	if unsold_count <= 0:
+		return h_res
+	var mult: float = float(config(gd).get("returning_lot_reserve_mult", 0.80))
+	var ret_res: int = maxi(1, int(ceil(mult * float(maxi(1, v_appraised)) - 1e-6)))
+	return mini(h_res, ret_res)
+
+
+## Looks up the matching continental `grand_auctions.venues` metadata entry from `assets/data/economy.json`
+## for [param place] (by `continent_id`, numeric `id`, or case-insensitive `name`). Returns `{}` if not a Grand Venue.
+static func grand_venue_for_place(gd: GameData, place: Dictionary) -> Dictionary:
+	if gd == null or place.is_empty() or gd.registry == null or not gd.registry.has_file(WorldEconomy.FILE):
+		return {}
+	var ga_v: Variant = gd.file(WorldEconomy.FILE).get("grand_auctions", null)
+	if not (ga_v is Dictionary):
+		return {}
+	var p_cid: int = int(place.get("continent_id", -1))
+	var pid_s: String = str(place.get("id", "")).strip_edges()
+	var pid_num: int = int(pid_s) if pid_s.is_valid_int() else -1
+	var p_name_l: String = str(place.get("name", "")).strip_edges().to_lower()
+	for raw_v in Array((ga_v as Dictionary).get("venues", [])):
+		if not (raw_v is Dictionary):
+			continue
+		var v: Dictionary = raw_v as Dictionary
+		var vpid: int = int(v.get("place_id", -1))
+		if vpid >= 0 and (p_cid == vpid or pid_num == vpid):
+			return v
+		var vname_l: String = str(v.get("place_name", "")).strip_edges().to_lower()
+		if vname_l != "" and p_name_l == vname_l:
+			return v
+	return {}
+
+
+## Returns the authored `specialty_categories` list for [param place] if it is one of the 10 Grand Auction venues.
+static func venue_specialty_categories(gd: GameData, place: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var v: Dictionary = grand_venue_for_place(gd, place)
+	if v.is_empty():
+		return out
+	for raw_c in Array(v.get("specialty_categories", [])):
+		var cs: String = str(raw_c).strip_edges()
+		if cs != "" and not out.has(cs):
+			out.append(cs)
+	return out
+
+
+static func _map_specialty_to_house_cat(spec_cat: String, arng: RandomNumberGenerator) -> String:
+	if _HOUSE_CATS.has(spec_cat):
+		return spec_cat
+	match spec_cat:
+		"pill":
+			return "max_uses_pill"
+		"herb":
+			return "max_uses_pill" if arng.randf() < 0.6 else "storage"
+		"ore":
+			return "artifact_blueprint" if arng.randf() < 0.5 else "artifact"
+		_:
+			return ""
+
+
+## Picks a House-lot category for [param place], biasing `grand_venue_specialty_bias` (`0.60`) of draws
+## toward the venue's authored `grand_auctions.venues[].specialty_categories` when applicable.
+static func pick_house_category_for_place(gd: GameData, arng: RandomNumberGenerator, place: Dictionary) -> String:
+	var specs: Array[String] = venue_specialty_categories(gd, place)
+	if not specs.is_empty():
+		var bias: float = clampf(float(config(gd).get("grand_venue_specialty_bias", 0.60)), 0.0, 1.0)
+		if arng.randf() < bias:
+			var raw_w: Variant = config(gd).get("house_category_weights", null)
+			var wmap: Dictionary = raw_w as Dictionary if raw_w is Dictionary else {}
+			var cats: Array[String] = []
+			var weights: Array[float] = []
+			var total: float = 0.0
+			for sc in specs:
+				var mapped: String = _map_specialty_to_house_cat(sc, arng)
+				if mapped == "":
+					continue
+				var w: float = maxf(8.0, float(wmap.get(mapped, 15.0)))
+				cats.append(mapped)
+				weights.append(w)
+				total += w
+			if total > 0.0:
+				var u: float = arng.randf() * total
+				var acc: float = 0.0
+				for i in cats.size():
+					acc += weights[i]
+					if u < acc:
+						return cats[i]
+				return cats[cats.size() - 1]
+	return pick_house_category(gd, arng)
+
+
+## Spawns a House lot item biased by [param place]'s Grand Auction `specialty_categories` (if any).
+static func spawn_house_lot_item_for_place(
+	gd: GameData,
+	items: ItemFactory,
+	arng: RandomNumberGenerator,
+	is_great_seat: bool,
+	place: Dictionary,
+	house_pools: Dictionary = {}
+) -> Dictionary:
+	var pools: Dictionary = house_pools if not house_pools.is_empty() else _Pool.house_pool_for(gd, items)
+	var cat: String = pick_house_category_for_place(gd, arng, place)
+	match cat:
+		"max_uses_pill":
+			var pil: Dictionary = _Pool.spawn_house_max_uses_pill(gd, items, arng, pools)
+			return pil if not pil.is_empty() else items.storage(arng.randi_range(3, 5) if is_great_seat else 3)
+		"artifact":
+			return items.artifact(
+				arng,
+				arng.randi_range(2, 4) if is_great_seat else arng.randi_range(2, 3),
+				arng.randi_range(2, 3) if is_great_seat else 2
+			)
+		"phu_bao":
+			var pb_tier: int = arng.randi_range(2, 3) if is_great_seat else 2
+			var elems: Array[String] = ["kim", "moc", "thuy", "hoa", "tho"]
+			var el: String = elems[arng.randi_range(0, elems.size() - 1)]
+			var pb_tpl: String = "phu_bao_t%d" % pb_tier
+			return items.phu_bao(
+				pb_tier, pb_tpl, el, -1, "", {"template": pb_tpl, "name": "Phù Bảo T%d (%s)" % [pb_tier, el]}
+			)
+		"artifact_blueprint":
+			var bps: Array = (pools.get("bp_g23", []) if is_great_seat else pools.get("bp_g2", [])) as Array
+			return (
+				items.artifact(arng, 2, 2)
+				if bps.is_empty()
+				else items.artifact_blueprint(str(bps[arng.randi_range(0, bps.size() - 1)]), 1)
+			)
+		"diagram_manual":
+			var dms: Array = (pools.get("dm_g23", []) if is_great_seat else pools.get("dm_g2", [])) as Array
+			if is_great_seat:
+				var dm4: Array = pools.get("dm_g4", []) as Array
+				if not dm4.is_empty() and arng.randf() < 0.20:
+					return items.diagram_manual(str(dm4[arng.randi_range(0, dm4.size() - 1)]))
+			return (
+				items.artifact(arng, 2, 2)
+				if dms.is_empty()
+				else items.diagram_manual(str(dms[arng.randi_range(0, dms.size() - 1)]))
+			)
+		"talisman_pattern":
+			var pb_tier_p: int = 3 if (is_great_seat and arng.randf() < 0.4) else 2
+			return items.talisman_pattern("phu_bao_t%d" % pb_tier_p, pb_tier_p, true)
+		"storage":
+			return items.storage(arng.randi_range(3, 5) if is_great_seat else arng.randi_range(3, 4))
+		"beast_egg":
+			var fams: Array = pools.get("beast_fams", []) as Array
+			return (
+				items.storage(3)
+				if fams.is_empty()
+				else items.beast_egg(
+					str(fams[arng.randi_range(0, fams.size() - 1)]), arng.randi_range(3, 4) if is_great_seat else 3
+				)
+			)
+		"insect_brood":
+			var sps: Array = pools.get("insect_sps", []) as Array
+			return (
+				items.storage(3)
+				if sps.is_empty()
+				else items.insect_brood(str(sps[arng.randi_range(0, sps.size() - 1)]), 1)
+			)
+		"treasure":
+			var trs: Array = (pools.get("treasures_gs", []) if is_great_seat else pools.get("treasures_city", [])) as Array
+			return (
+				items.artifact(arng, 2, 2)
+				if trs.is_empty()
+				else items.treasure(str(trs[arng.randi_range(0, trs.size() - 1)]))
+			)
+	return _Pool.spawn_house_lot_item(gd, items, arng, is_great_seat, pools)
+
+
+## Computes a Jump Bid target amount (`+15%` / `+30%`) strictly >= minimum valid next bid.
+static func compute_jump_bid(
+	gd: GameData, current_bid: int, reserve: int, leader_id: String, jump_pct: float = 0.15
+) -> int:
+	var base: int = reserve if leader_id == "" else maxi(1, current_bid)
+	var min_next: int = reserve if leader_id == "" else current_bid + bid_step(gd, current_bid)
+	var pct: float = maxf(0.0, jump_pct)
+	return maxi(min_next, int(ceil(float(base) * (1.0 + pct) - 1e-9)))
 
 
 ## NPC consignment reserve `max(1, ceil(npc_reserve_mult * V_appraised - 1e-6))` (`0.90 * V`).
@@ -409,6 +591,42 @@ static func auction_bid(
 	builds: BuildGenerator = null
 ) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_bid(gd, db, money, player, auction_id, bid_amount, s_abs, builds)
+	_sync_cache_ids()
+	if player != null and bool(res.get("lot_settled", false)) and res.get("settlement") is Dictionary:
+		_refund_sold_player_lot_trees(player, [res["settlement"]])
+	return res
+
+
+## Submits a Jump Bid (`+15%` / `+30%`) during turn-stepped English bidding (0 seasons).
+static func auction_jump_bid(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	jump_pct: float,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var res: Dictionary = _Clearing.auction_jump_bid(gd, db, money, player, auction_id, jump_pct, s_abs, builds)
+	_sync_cache_ids()
+	if player != null and bool(res.get("lot_settled", false)) and res.get("settlement") is Dictionary:
+		_refund_sold_player_lot_trees(player, [res["settlement"]])
+	return res
+
+
+## Submits a Proxy Max Bid (auto-steps by minimum raise up to [param max_bid], pausing if surpassed).
+static func auction_proxy_bid(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	max_bid: int,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var res: Dictionary = _Clearing.auction_proxy_bid(gd, db, money, player, auction_id, max_bid, s_abs, builds)
 	_sync_cache_ids()
 	if player != null and bool(res.get("lot_settled", false)) and res.get("settlement") is Dictionary:
 		_refund_sold_player_lot_trees(player, [res["settlement"]])

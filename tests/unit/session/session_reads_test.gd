@@ -270,6 +270,17 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.way_effect_not_run_map": func(): return GameQuery.way_effect_not_run_map(s),
 		"GameQuery.preview_respec_subtree": func(): return GameQuery.preview_respec_subtree(s, 0),
 		"GameQuery.is_pinnacle_ascension_ready": func(): return GameQuery.is_pinnacle_ascension_ready(s),
+		"GameQuery.breakthrough_attempt_quote": func(): return GameQuery.breakthrough_attempt_quote(s),
+		"GameQuery.watch_sample_spar": func(): return GameQuery.watch_sample_spar(s),
+		"GameQuery.quote_dual_furnace_alchemy": func(): return GameQuery.quote_dual_furnace_alchemy(s, "tu_khi_dan"),
+		"GameQuery.sect_hegemony_rankings": func(): return GameQuery.sect_hegemony_rankings(s),
+		"GameQuery.tong_chu_steering_view": func(): return GameQuery.tong_chu_steering_view(s),
+		"GameQuery.giang_ho_social_view": func(): return GameQuery.giang_ho_social_view(s, npc),
+		"GameQuery.player_held_sets_for_rumor": func(): return GameQuery.player_held_sets_for_rumor(s),
+		"GameQuery.beast_synergy_and_feed_view": func(): return GameQuery.beast_synergy_and_feed_view(s),
+		"GameQuery.cave_abode_extras_view": func(): return GameQuery.cave_abode_extras_view(s),
+		"GameQuery.shadow_desk_view": func(): return GameQuery.shadow_desk_view(s, here),
+		"GameQuery.evergreen_tournament_view": func(): return GameQuery.evergreen_tournament_view(s),
 	}
 
 
