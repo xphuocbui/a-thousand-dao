@@ -1,0 +1,405 @@
+{
+  "family_id": "sect_schism",
+  "variants": [
+    {
+      "id": "sect_schism_v2",
+      "title_key": "npc_emergent_arcs.sect_schism_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "sect_schism_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "sect_schism_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "sect_schism_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "sect_schism_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "war_front",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "sect_schism_v3",
+      "title_key": "npc_emergent_arcs.sect_schism_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "sect_schism_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "sect_schism_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "break_tie",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "sect_schism_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "sect_schism_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "war_front",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "mentor_betrayal",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_actor_died",
+          "ripple_family": "mentor_betrayal",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "sect_schism_v4",
+      "title_key": "npc_emergent_arcs.sect_schism_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "sect_schism_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "sect_schism_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "sect_schism_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "sect_schism_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.sect_schism_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "war_front",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "fallen_sect_revival",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_actor_died",
+          "ripple_family": "fallen_sect_revival",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "sect_schism_v2": {
+          "title": "Orthodox vs. Radical War-Faction Split",
+          "fb_actor_died": "After {fallen} passed away, {survivor} lowered the war banners at {place} and brought \"{arc_title}\" to an uneasy end.",
+          "fb_actor_possessed": "An abrupt upheaval in the hall cut short \"{arc_title}\" at {place}, leaving {survivor} to recall the mountain patrols.",
+          "fb_player_courting": "Private bonds tempered factional fury at {place}, quietly ending \"{arc_title}\" before {survivor} issued the march order.",
+          "fb_timeout": "With neither faction able to sway the elders at {place}, {survivor} shelved the dispute of \"{arc_title}\" for another decade."
+        },
+        "sect_schism_v2_s1": {
+          "beat_label": "War-Council Walkout",
+          "headline": "During a tense war council at {place}, {lead_a} denounced {lead_b}'s aggressive expansion edict, splitting the hall into orthodox and radical camps."
+        },
+        "sect_schism_v2_s2": {
+          "beat_label": "Conflicting Banners",
+          "headline": "Across the outposts of {place}, {lead_a} and {lead_b} issued contradictory mobilization orders, forcing sworn disciples to choose sides."
+        },
+        "sect_schism_v2_s3": {
+          "beat_label": "Border Checkpoint Clash",
+          "headline": "At the mountain pass of {place}, {lead_a} intercepted {lead_b}'s war-faction vanguard, sparking a bloody duel beneath the sect gate."
+        },
+        "sect_schism_v2_s4": {
+          "beat_label": "Shattered Mountain Compact",
+          "headline": "Beneath burning signal beacons at {place}, {lead_a} and {lead_b} led orthodox and radical factions into open battle that tore the sect apart."
+        },
+        "sect_schism_v3": {
+          "title": "Contested Patriarchal Seal After Elder's Retreat",
+          "fb_actor_died": "With {fallen} no longer alive to contest the regency, {survivor} locked the ancestral vault at {place} and closed \"{arc_title}\".",
+          "fb_actor_possessed": "An unforeseen turn of leadership froze \"{arc_title}\" at {place}, leaving {survivor} guarding an empty patriarchal seat.",
+          "fb_player_courting": "Shifting personal ties eased the succession crisis at {place}, dissolving \"{arc_title}\" before {survivor} pressed the claim.",
+          "fb_timeout": "As the elder's seclusion wore on in silence at {place}, {survivor} withdrew the competing petition and ended \"{arc_title}\"."
+        },
+        "sect_schism_v3_s1": {
+          "beat_label": "Unsealed Testament",
+          "headline": "After the grand elder entered seclusion at {place}, {lead_a} and {lead_b} each produced a jade slip claiming stewardship of the patriarchal seal."
+        },
+        "sect_schism_v3_s2": {
+          "beat_label": "Locked Treasury Doors",
+          "headline": "At {place}, {lead_a} sealed the inner hall records while {lead_b} rallied core disciples, shattering decades of shared fellowship."
+        },
+        "sect_schism_v3_s3": {
+          "beat_label": "Succession Challenge",
+          "headline": "On the ancestral dais of {place}, {lead_a} and {lead_b} clashed with lethal spirit arts to force the elders to recognize one regent."
+        },
+        "sect_schism_v3_s4": {
+          "beat_label": "Fractured Seal",
+          "headline": "Inside the ancestral sanctum of {place}, {lead_a} and {lead_b} fought a decisive struggle for the patriarchal seal, leaving bitter betrayal in its wake."
+        },
+        "sect_schism_v4": {
+          "title": "Spirit-Vein Tribute Mutiny of Outer Peaks",
+          "fb_actor_died": "Following the demise of {fallen}, {survivor} burned the contested tribute ledgers at {place}, bringing \"{arc_title}\" to a halt.",
+          "fb_actor_possessed": "A sudden shift in mountain authority ended \"{arc_title}\" at {place}, leaving {survivor} to mend the outer peak wards.",
+          "fb_player_courting": "New personal loyalties bridged the rift at {place}, averting open mutiny as {survivor} closed \"{arc_title}\".",
+          "fb_timeout": "Exhausted by seasons of stalemate at {place}, {survivor} restored the spirit-vein accord and let \"{arc_title}\" pass."
+        },
+        "sect_schism_v4_s1": {
+          "beat_label": "Withheld Tribute",
+          "headline": "At {place}, {lead_a} halted the seasonal spirit-stone caravan from the outer peaks, defying {lead_b}'s steep tribute decree."
+        },
+        "sect_schism_v4_s2": {
+          "beat_label": "Severed Spirit Conduits",
+          "headline": "Along the ridge lines of {place}, {lead_a} and {lead_b} fought over formation nodes that channeled pure qi from the outer veins to the main peak."
+        },
+        "sect_schism_v4_s3": {
+          "beat_label": "Punitive Enforcement",
+          "headline": "Outside the outer peak gate of {place}, {lead_a} met {lead_b}'s enforcement blades head-on in a ferocious duel."
+        },
+        "sect_schism_v4_s4": {
+          "beat_label": "Secession of the Outer Peaks",
+          "headline": "Across the shattered spirit veins of {place}, {lead_a} and {lead_b} waged a ruthless war-front clash as the outer peaks tore free of the main banner."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "sect_schism_v2": {
+          "title": "Chính Thống Và Chủ Chiến Phân Tranh",
+          "fb_actor_died": "Sau khi {fallen} qua đời, {survivor} hạ chiến kỳ tại {place} và khép lại \"{arc_title}\" trong bầu không khí nặng nề.",
+          "fb_actor_possessed": "Biến động bất ngờ trong đại điện làm gián đoạn \"{arc_title}\" tại {place}, khiến {survivor} đành thu hồi các đội tuần sơn.",
+          "fb_player_courting": "Mối ràng buộc riêng tư làm nguội bớt lửa phe phái tại {place}, lặng lẽ hóa giải \"{arc_title}\" trước khi {survivor} phát lệnh xuất chinh.",
+          "fb_timeout": "Khi cả hai phe đều không thuyết phục được trưởng lão viện tại {place}, {survivor} tạm gác tranh chấp \"{arc_title}\" sang thập kỷ sau."
+        },
+        "sect_schism_v2_s1": {
+          "beat_label": "Phản Đối Chủ Chiến",
+          "headline": "Trong buổi nghị chiến căng thẳng tại {place}, {lead_a} kịch liệt phản đối lệnh mở rộng thế lực của {lead_b}, chia đại điện thành hai phe bảo thủ và chủ chiến."
+        },
+        "sect_schism_v2_s2": {
+          "beat_label": "Truyền Lệnh Trái Chiều",
+          "headline": "Khắp các tiền tiêu quanh {place}, {lead_a} và {lead_b} ban hành lệnh điều động trái ngược nhau, ép hàng ngũ đệ tử phải chọn phe."
+        },
+        "sect_schism_v2_s3": {
+          "beat_label": "Xung Đột Cửa Ải",
+          "headline": "Tại cửa ải sơn môn ở {place}, {lead_a} chặn đánh đội tiên phong phe chủ chiến của {lead_b}, làm bùng phát cuộc giao đấu đẫm máu."
+        },
+        "sect_schism_v2_s4": {
+          "beat_label": "Đại Chiến Sơn Môn",
+          "headline": "Dưới ánh phong hỏa rực cháy tại {place}, {lead_a} và {lead_b} dẫn hai phe chính thống và chủ chiến hỗn chiến, xé toạc căn cơ tông môn."
+        },
+        "sect_schism_v3": {
+          "title": "Tranh Đoạt Chưởng Ấn Sau Kỳ Bế Quan",
+          "fb_actor_died": "Khi {fallen} không còn trên đời để tranh quyền nhiếp chính, {survivor} khóa chặt tổ khố tại {place} và khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Chuyển biến nhân sự khó lường làm đóng băng \"{arc_title}\" tại {place}, để lại {survivor} canh giữ bảo tọa chưởng môn trống không.",
+          "fb_player_courting": "Những mối gắn kết mới làm dịu đi cuộc khủng hoảng kế vị tại {place}, hóa giải \"{arc_title}\" trước khi {survivor} tiến thêm bước nữa.",
+          "fb_timeout": "Kỳ bế quan của trưởng lão kéo dài trong tĩnh lặng tại {place}, khiến {survivor} thu hồi thỉnh nguyện tranh ấn và khép lại \"{arc_title}\"."
+        },
+        "sect_schism_v3_s1": {
+          "beat_label": "Di Chiếu Mập Mờ",
+          "headline": "Ngay khi thái thượng trưởng lão bế quan tại {place}, {lead_a} và {lead_b} đồng loạt đưa ra ngọc giản tự nhận quyền nhiếp chính chưởng ấn."
+        },
+        "sect_schism_v3_s2": {
+          "beat_label": "Phong Tỏa Bảo Khố",
+          "headline": "Tại {place}, {lead_a} cho phong tỏa sổ sách nội điện còn {lead_b} tập hợp hạch tâm đệ tử, làm tan vỡ tình đồng môn bao năm."
+        },
+        "sect_schism_v3_s3": {
+          "beat_label": "Tỷ Thí Đoạt Ấn",
+          "headline": "Trên bệ đá tổ điện tại {place}, {lead_a} và {lead_b} dùng sát chiêu đối kháng để ép chư vị trưởng lão thừa nhận quyền chấp chưởng."
+        },
+        "sect_schism_v3_s4": {
+          "beat_label": "Chưởng Ấn Rạn Đôi",
+          "headline": "Bên trong tổ điện uy nghiêm tại {place}, {lead_a} và {lead_b} quyết chiến đoạt chưởng ấn, để lại mối nghi kỵ và phản bội khó xóa nhòa."
+        },
+        "sect_schism_v4": {
+          "title": "Ngoại Phong Kháng Cống Linh Mạch",
+          "fb_actor_died": "Sau khi {fallen} mệnh chung, {survivor} đốt bỏ sổ sách cống phẩm gây tranh cãi tại {place}, chấm dứt \"{arc_title}\".",
+          "fb_actor_possessed": "Biến chuyển bất ngờ trong quyền bính sơn môn khép lại \"{arc_title}\" tại {place}, để {survivor} thu xếp tu bổ trận pháp ngoại phong.",
+          "fb_player_courting": "Tình cảm riêng tư mới hàn gắn rạn nứt tại {place}, ngăn chặn binh biến khi {survivor} khép lại \"{arc_title}\".",
+          "fb_timeout": "Mệt mỏi sau bao mùa giằng co tại {place}, {survivor} khôi phục ước lệ linh mạch và để \"{arc_title}\" khép lại."
+        },
+        "sect_schism_v4_s1": {
+          "beat_label": "Đình Chỉ Cống Phẩm",
+          "headline": "Tại {place}, {lead_a} cho dừng đoàn áp giải linh thạch theo mùa của các ngoại phong, công khai kháng lại sắc lệnh tăng cống của {lead_b}."
+        },
+        "sect_schism_v4_s2": {
+          "beat_label": "Cắt Đứt Linh Mạch",
+          "headline": "Dọc các sống núi quanh {place}, {lead_a} và {lead_b} tranh đoạt trận nhãn dẫn linh khí từ ngoại mạch về chủ phong."
+        },
+        "sect_schism_v4_s3": {
+          "beat_label": "Chấp Pháp Trấn Áp",
+          "headline": "Trước sơn môn ngoại phong tại {place}, {lead_a} trực diện nghênh chiến đội chấp pháp của {lead_b} trong trận quyết đấu khốc liệt."
+        },
+        "sect_schism_v4_s4": {
+          "beat_label": "Ngoại Phong Ly Khai",
+          "headline": "Khắp các linh mạch tan vỡ tại {place}, {lead_a} và {lead_b} giao chiến ác liệt khi các ngoại phong quyết tâm ly khai khỏi chủ kỳ."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,405 @@
+{
+  "family_id": "mentor_betrayal",
+  "variants": [
+    {
+      "id": "mentor_betrayal_v2",
+      "title_key": "npc_emergent_arcs.mentor_betrayal_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "mentor_betrayal_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "mentor_betrayal_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "break_tie",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "mentor_betrayal_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "mentor_betrayal_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "vendetta_ambush",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "mentor_betrayal_v3",
+      "title_key": "npc_emergent_arcs.mentor_betrayal_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "mentor_betrayal_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "mentor_betrayal_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "break_tie",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "mentor_betrayal_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "mentor_betrayal_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "vendetta_ambush",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_actor_died",
+          "ripple_family": "fallen_sect_revival",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "mentor_betrayal_v4",
+      "title_key": "npc_emergent_arcs.mentor_betrayal_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "mentor_betrayal_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "mentor_betrayal_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "break_tie",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "mentor_betrayal_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "vendetta_ambush",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "mentor_betrayal_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "fallen_sect_revival",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_actor_died",
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "mentor_betrayal_v2": {
+          "title": "The Furnace-Vessel Ploy",
+          "fb_actor_died": "Once {fallen} perished before the refining array could close, {survivor} smashed the stained pill furnace at {place} and ended \"{arc_title}\".",
+          "fb_actor_possessed": "An uncanny twist of fate shattered the refining plot of \"{arc_title}\" at {place}, leaving {survivor} standing amid cold ashes.",
+          "fb_player_courting": "A sincere mortal attachment turned hearts away from the dark scheme of \"{arc_title}\" at {place}, and {survivor} abandoned the chamber.",
+          "fb_timeout": "With the auspicious alignment long passed at {place}, {survivor} snuffed out the refining flames and let \"{arc_title}\" die away."
+        },
+        "mentor_betrayal_v2_s1": {
+          "beat_label": "Hidden Refining Runes",
+          "headline": "While meditating in the quiet pill-pavilion of {place}, {lead_b} uncovered blood-ink soul runes hidden inside the spirit elixirs bestowed by {lead_a}."
+        },
+        "mentor_betrayal_v2_s2": {
+          "beat_label": "Shattered Pill Cauldron",
+          "headline": "Refusing to become a living furnace-vessel, {lead_b} overturned the spirit brazier at {place} and severed all master-disciple ties with {lead_a}."
+        },
+        "mentor_betrayal_v2_s3": {
+          "beat_label": "Soul-Binding Pursuit",
+          "headline": "Along the mist-choked cliff path outside {place}, {lead_a} cornered {lead_b} with soul-binding chains, triggering a desperate battle of survival."
+        },
+        "mentor_betrayal_v2_s4": {
+          "beat_label": "Reversal of the Vessel",
+          "headline": "In the crimson glow of the refining chamber at {place}, {lead_a} and {lead_b} clashed to the death over who would consume the other's foundation."
+        },
+        "mentor_betrayal_v3": {
+          "title": "Stolen Scripture and Severed Gate",
+          "fb_actor_died": "After {fallen} met an abrupt end on the road, {survivor} returned the torn scroll-case to {place} and closed \"{arc_title}\" in silence.",
+          "fb_actor_possessed": "An inexplicable turn of destiny cut short \"{arc_title}\" at {place}, leaving {survivor} staring at an empty scripture pedestal.",
+          "fb_player_courting": "A newfound bond of devotion cooled the wrath behind \"{arc_title}\" at {place}, and {survivor} recalled the crimson warrant.",
+          "fb_timeout": "As seasons buried the trail of the missing scroll around {place}, {survivor} locked the archive doors and abandoned \"{arc_title}\"."
+        },
+        "mentor_betrayal_v3_s1": {
+          "beat_label": "Plundered Scripture Tower",
+          "headline": "Under cover of a monsoon night at {place}, {lead_b} broke the jade lock of the scripture tower and vanished with the lineage scroll entrusted to {lead_a}."
+        },
+        "mentor_betrayal_v3_s2": {
+          "beat_label": "Banished from the Mountain Gate",
+          "headline": "Before the stone archway of {place}, {lead_a} struck {lead_b}'s name from the lineage register and issued a crimson warrant across the realm."
+        },
+        "mentor_betrayal_v3_s3": {
+          "beat_label": "Bridge of Reckoning",
+          "headline": "Upon the rain-slick stone bridge outside {place}, {lead_a} intercepted the fleeing {lead_b} in a furious clash of sword light and stolen talismans."
+        },
+        "mentor_betrayal_v3_s4": {
+          "beat_label": "Ashes of the Stolen Scroll",
+          "headline": "At the windswept ridge above {place}, {lead_a} and {lead_b} fought a bitter climactic battle that tore their lineage's reputation apart."
+        },
+        "mentor_betrayal_v4": {
+          "title": "Bitter Tea Before the Tribulation",
+          "fb_actor_died": "After {fallen} perished before the storm cleared, {survivor} poured the poisoned cup onto the flagstones of {place}, ending \"{arc_title}\".",
+          "fb_actor_possessed": "A strange reversal of fate ended \"{arc_title}\" at {place}, leaving {survivor} to mend shattered meridians in wary solitude.",
+          "fb_player_courting": "A tender earthly bond turned hearts away from the venom of \"{arc_title}\" at {place}, and {survivor} set the bitter grievance aside.",
+          "fb_timeout": "After the tribulation clouds dispersed and long years healed old scars at {place}, {survivor} finally closed the book on \"{arc_title}\"."
+        },
+        "mentor_betrayal_v4_s1": {
+          "beat_label": "Frost-Laced Spirit Tea",
+          "headline": "On the eve of breakthrough seclusion at {place}, {lead_a} tasted bitter frost-poison inside the calming tea brewed by {lead_b}."
+        },
+        "mentor_betrayal_v4_s2": {
+          "beat_label": "Shattered Seclusion Array",
+          "headline": "Tearing free of the sabotaged spirit-gathering array at {place}, {lead_a} denounced {lead_b} for treachery and cast off every oath of mentorship."
+        },
+        "mentor_betrayal_v4_s3": {
+          "beat_label": "Storm-Cloud Ambush",
+          "headline": "As dark tribulation clouds gathered above {place}, {lead_b} struck from cover against the weakened {lead_a} in a ruthless bid to finish the betrayal."
+        },
+        "mentor_betrayal_v4_s4": {
+          "beat_label": "Tribulation Reckoning",
+          "headline": "Under crashing thunderbolts at {place}, {lead_a} and {lead_b} fought a searing final battle where only one lineage claimant could endure."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "mentor_betrayal_v2": {
+          "title": "Mưu Độc Dưỡng Lô Đỉnh",
+          "fb_actor_died": "Khi {fallen} bỏ mạng trước lúc luyện trận khép lại, {survivor} đập nát chiếc đan lô nhuốm máu tại {place} và khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Một biến cố kỳ quái của thiên cơ đã phá vỡ mưu đồ của \"{arc_title}\" tại {place}, để lại {survivor} lặng đứng giữa đống tro tàn.",
+          "fb_player_courting": "Một mối chân tình trần thế đã xoay chuyển tâm niệm khỏi âm mưu đen tối của \"{arc_title}\" tại {place}, khiến {survivor} rời khỏi mật thất.",
+          "fb_timeout": "Khi thiên thời luyện đạo đã trôi qua từ lâu tại {place}, {survivor} dập tắt ngọn lửa lò và để \"{arc_title}\" chìm vào dĩ vãng."
+        },
+        "mentor_betrayal_v2_s1": {
+          "beat_label": "Phù Văn Luyện Hồn",
+          "headline": "Trong lúc tĩnh tọa tại đan các ở {place}, {lead_b} phát hiện ấn phù huyết mặc luyện hồn ẩn giấu trong linh đan mà {lead_a} ban thưởng."
+        },
+        "mentor_betrayal_v2_s2": {
+          "beat_label": "Đập Vỡ Lô Đỉnh",
+          "headline": "Không cam tâm làm lô đỉnh sống, {lead_b} lật tung linh lô tại {place} và công khai cắt đứt toàn bộ tình nghĩa sư đồ với {lead_a}."
+        },
+        "mentor_betrayal_v2_s3": {
+          "beat_label": "Truy Sát Đoạt Hồn",
+          "headline": "Dọc theo sườn núi mù sương ngoài {place}, {lead_a} tung xiềng khóa hồn ép sát {lead_b}, châm ngòi cho một trận tử chiến thoát thân."
+        },
+        "mentor_betrayal_v2_s4": {
+          "beat_label": "Phản Phệ Luyện Thất",
+          "headline": "Giữa ánh lửa đỏ rực của mật thất luyện đạo tại {place}, {lead_a} và {lead_b} tử chiến để phân định ai sẽ nuốt chửng đạo cơ của kẻ kia."
+        },
+        "mentor_betrayal_v3": {
+          "title": "Đoạt Kinh Đoạn Sơn Môn",
+          "fb_actor_died": "Sau khi {fallen} sớm gặp đại nạn trên đường bôn ba, {survivor} mang hộp kinh rách nát trở về {place} rồi lặng lẽ khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Thiên cơ xoay chuyển khó hiểu đã cắt ngang \"{arc_title}\" tại {place}, để lại {survivor} lặng nhìn bệ thờ tàng kinh trống không.",
+          "fb_player_courting": "Một mối tình duyên mới chớm đã làm dịu cơn thịnh nộ của \"{arc_title}\" tại {place}, khiến {survivor} thu hồi lệnh truy sát.",
+          "fb_timeout": "Khi năm tháng vùi lấp mọi dấu vết của cuốn mật kinh quanh {place}, {survivor} khóa chặt cửa tàng các và đành khép lại \"{arc_title}\"."
+        },
+        "mentor_betrayal_v3_s1": {
+          "beat_label": "Tàng Kinh Các Thất Thủ",
+          "headline": "Nhân đêm mưa bão tại {place}, {lead_b} phá khóa ngọc Tàng Kinh Các rồi biến mất cùng cuộn tổ kinh vốn giao cho {lead_a} trấn giữ."
+        },
+        "mentor_betrayal_v3_s2": {
+          "beat_label": "Trục Xuất Sơn Môn",
+          "headline": "Trước cổng đá sơn môn tại {place}, {lead_a} gạch tên {lead_b} khỏi gia phả đạo thống và ban lệnh truy nã đỏ khắp đại lục."
+        },
+        "mentor_betrayal_v3_s3": {
+          "beat_label": "Chặn Đường Đoạn Kiều",
+          "headline": "Trên cây cầu đá trơn ướt ngoài {place}, {lead_a} chặn đứng bước chạy trốn của {lead_b} trong trận giao phong dữ dội giữa kiếm quang và mật phù."
+        },
+        "mentor_betrayal_v3_s4": {
+          "beat_label": "Tro Tàn Cổ Kinh",
+          "headline": "Trên đỉnh núi lộng gió phía trên {place}, {lead_a} và {lead_b} quyết chiến tàn khốc khiến thanh danh đạo thống chìm trong sóng gió phân liệt."
+        },
+        "mentor_betrayal_v4": {
+          "title": "Chén Độc Trà Trước Lôi Kiếp",
+          "fb_actor_died": "Khi {fallen} đã bỏ mạng trước lúc mây giông tan biến, {survivor} đổ chén trà độc xuống nền đá tại {place} và khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Một cuộc đảo chiều kỳ lạ của vận mệnh đã chấm dứt \"{arc_title}\" tại {place}, để lại {survivor} đơn độc điều tức hàn gắn kinh mạch.",
+          "fb_player_courting": "Một mối chân tình nơi hồng trần đã xoa dịu oán hận của \"{arc_title}\" tại {place}, khiến {survivor} chọn cách buông bỏ ân oán xưa.",
+          "fb_timeout": "Khi mây kiếp đã tan và năm tháng dài xoa dịu thương tích cũ tại {place}, {survivor} cuối cùng cũng khép lại trang sử của \"{arc_title}\"."
+        },
+        "mentor_betrayal_v4_s1": {
+          "beat_label": "Chén Trà Ngậm Hàn Độc",
+          "headline": "Đêm trước kỳ bế quan độ kiếp tại {place}, {lead_a} bàng hoàng nhận ra vị hàn độc đoạn mạch ẩn trong chén linh trà do {lead_b} dâng lên."
+        },
+        "mentor_betrayal_v4_s2": {
+          "beat_label": "Phá Vỡ Tụ Linh Trận",
+          "headline": "Gượng sức thoát khỏi tụ linh trận bị phá ngầm tại {place}, {lead_a} vạch trần tội phản nghịch của {lead_b} và dứt bỏ mọi lời thề sư đồ."
+        },
+        "mentor_betrayal_v4_s3": {
+          "beat_label": "Tập Kích Dưới Kiếp Vân",
+          "headline": "Khi mây kiếp đen kịt vần vũ trên bầu trời {place}, {lead_b} bất ngờ xuất thủ tập kích {lead_a} lúc suy yếu nhằm diệt khẩu tận gốc."
+        },
+        "mentor_betrayal_v4_s4": {
+          "beat_label": "Quyết Tử Dưới Lôi Đình",
+          "headline": "Giữa những tia thiên lôi giáng xuống {place}, {lead_a} và {lead_b} bước vào trận quyết chiến khốc liệt để định đoạt kẻ sống sót duy nhất."
+        }
+      }
+    }
+  }
+}

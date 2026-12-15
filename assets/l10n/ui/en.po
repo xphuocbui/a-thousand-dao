@@ -21210,3 +21210,3801 @@ msgstr "Not enough Spirit Stones ({fee_lt} required) to reallocate Cluster Maste
 
 msgid "ui.dao_do.err_mastery_invalid"
 msgstr "Cannot apply that Cluster Mastery selection."
+
+# --- Observer Mode, Thiên Đạo Sandbox & World Chronicle (Phase 1) ---
+
+msgid "ui.menu.observer_view"
+msgstr "Observer View"
+
+msgid "ui.menu.observer_default_save_name"
+msgstr "Observer, {date}"
+
+msgid "ui.menu.mode_observer"
+msgstr "Observer"
+
+msgid "ui.menu.mode_sandbox"
+msgstr "Sandbox"
+
+msgid "ui.menu.mode_badge.observer"
+msgstr "[Observer]"
+
+msgid "ui.menu.mode_badge.observer_sandbox"
+msgstr "[Observer · Sandbox]"
+
+msgid "ui.menu.mode_badge.sandbox"
+msgstr "[Sandbox]"
+
+msgid "ui.menu.mode_badge.active_sandbox"
+msgstr "[{mode} · Sandbox]"
+
+msgid "ui.menu.mode_badge.ended_sandbox"
+msgstr "[{mode} · Sandbox · Ended]"
+
+msgid "ui.menu.mode_badge.succession_sandbox"
+msgstr "[{mode} · Sandbox · Succession]"
+
+msgid "ui.menu.observer_mode_tip"
+msgstr "Observer mode: watch the continent unfold with full visibility and no mortal vessel. Profile Codex and Fated Achievements do not record while observing."
+
+msgid "ui.menu.observer_sandbox_mode_tip"
+msgstr "Observer · Sandbox mode: watch the continent unfold and intervene freely. Profile Codex and Fated Achievements are disabled on this save."
+
+msgid "ui.menu.possessed_sandbox_mode_tip"
+msgstr "Sandbox mode: this save has used God Mode or Possession. Profile Codex, Karma, and Fated Achievements are disabled on this save."
+
+msgid "ui.menu.divine_checkpoint_badge"
+msgstr "Divine Checkpoint"
+
+msgid "ui.menu.a11y.observer_badge"
+msgstr "Observer Mode save"
+
+msgid "ui.menu.a11y.sandbox_badge"
+msgstr "Thiên Đạo Sandbox save"
+
+msgid "ui.menu.a11y.divine_checkpoint"
+msgstr "Automatic pre-intervention Divine Checkpoint"
+
+msgid "ui.menu.origin.observer.name"
+msgstr "Observer (Thiên Đạo Quan Sát)"
+
+msgid "ui.menu.origin.observer.short"
+msgstr "Observer · Thiên Đạo"
+
+msgid "ui.menu.origin.observer.tag"
+msgstr "World Simulation · No Mortal Vessel"
+
+msgid "ui.menu.origin.observer.desc"
+msgstr "Watch the continent unfold from Year 1200 Spring with full visibility and no mortal vessel. Profile Codex and Fated Achievements do not record while observing. Enabling God Mode or Possession later permanently marks the save as Sandbox."
+
+msgid "ui.menu.origin.observer.perks"
+msgstr "Full Continent Visibility · Observer Clock & Watchlist · World Legends Chronicle"
+
+msgid "ui.menu.ascend_observer_btn"
+msgstr "Ascend to Observer View"
+
+msgid "ui.menu.ascend_observer_tip"
+msgstr "Detach from your current mortal vessel and watch the continent unfold autonomously."
+
+msgid "ui.menu.detach_modal.title"
+msgstr "Ascend to Observer View"
+
+msgid "ui.menu.detach_modal.lead"
+msgstr "You are about to detach from {name} ({realm}, {sect})."
+
+msgid "ui.menu.detach_modal.lead_no_sect"
+msgstr "You are about to detach from {name} ({realm})."
+
+msgid "ui.menu.detach_modal.bullet_autonomous"
+msgstr "Your cultivator continues living autonomously, is pinned to your Watchlist, and keeps their complete life history forever."
+
+msgid "ui.menu.detach_modal.bullet_one_way"
+msgstr "One-way for Fated play: while detached, Fated Achievements and Codex discoveries do not record."
+
+msgid "ui.menu.detach_modal.bullet_no_karma"
+msgstr "This life will not be recorded in your Lives ledger or earn Karmic Carryover."
+
+msgid "ui.menu.detach_modal.bullet_possess_sandbox"
+msgstr "Returning to any mortal vessel requires Possession (Nhập Thể), which permanently marks this save as Sandbox Mode."
+
+msgid "ui.menu.detach_modal.cancel"
+msgstr "Keep Playing Mortal"
+
+msgid "ui.menu.detach_modal.confirm"
+msgstr "Ascend to Observer View"
+
+msgid "ui.menu.detach_sandbox_btn"
+msgstr "Detach to Observer View"
+
+msgid "ui.menu.detach_sandbox_confirm"
+msgstr "Release {name} as an autonomous watched cultivator and return to Observer View?"
+
+msgid "ui.menu.watchlist_replace.title"
+msgstr "Watchlist Full ({count}/{cap}) — Choose Replacement"
+
+msgid "ui.menu.watchlist_replace.body"
+msgstr "Your living Watchlist holds {cap} cultivators. Select one cultivator to unpin so {name} can be pinned before detaching, or cancel with no changes."
+
+msgid "ui.menu.watchlist_replace.confirm"
+msgstr "Replace & Detach"
+
+msgid "ui.menu.watchlist_replace.cancel"
+msgstr "Cancel"
+
+msgid "ui.menu.sandbox_modal.title"
+msgstr "Enable Thiên Đạo Sandbox Mode?"
+
+msgid "ui.menu.sandbox_modal.warning"
+msgstr "Irreversible for this save file"
+
+msgid "ui.menu.sandbox_modal.lead"
+msgstr "Invoking divine interventions or possessing a cultivator permanently switches this save into Sandbox Mode:"
+
+msgid "ui.menu.sandbox_modal.no_achievements"
+msgstr "Fated-mode Achievements are disabled for this save."
+
+msgid "ui.menu.sandbox_modal.no_karma"
+msgstr "Karmic Carryover earnings are disabled for this save."
+
+msgid "ui.menu.sandbox_modal.no_codex"
+msgstr "Profile Codex discoveries and Life Records will not be saved."
+
+msgid "ui.menu.sandbox_modal.keep_prior"
+msgstr "Prior achievements earned before this moment stay intact."
+
+msgid "ui.menu.sandbox_modal.keep_chronicle"
+msgstr "Every divine act is recorded in World Chronicles, keeps the world's spirit stones balanced, and creates automatic safety checkpoints before irreversible decrees."
+
+msgid "ui.menu.sandbox_modal.save_copy"
+msgstr "Save a Copy First"
+
+msgid "ui.menu.sandbox_modal.cancel"
+msgstr "Cancel"
+
+msgid "ui.menu.sandbox_modal.confirm"
+msgstr "Accept & Enter Thiên Đạo Sandbox"
+
+msgid "ui.observer.clock.pause"
+msgstr "Pause"
+
+msgid "ui.observer.clock.resume"
+msgstr "Resume"
+
+msgid "ui.observer.clock.step"
+msgstr "Step +1"
+
+msgid "ui.observer.clock.step_short"
+msgstr "+1"
+
+msgid "ui.observer.clock.speed_1x"
+msgstr "1×"
+
+msgid "ui.observer.clock.speed_4x"
+msgstr "4×"
+
+msgid "ui.observer.clock.speed_10x"
+msgstr "10×"
+
+msgid "ui.observer.clock.speed_1x_tip"
+msgstr "Normal pace (about 1 season every 1.2 seconds)."
+
+msgid "ui.observer.clock.speed_4x_tip"
+msgstr "Fast pace (about 4 seasons per second)."
+
+msgid "ui.observer.clock.speed_10x_tip"
+msgstr "Maximum throughput — advances seasons continuously until paused or an auto-pause rule triggers."
+
+msgid "ui.observer.clock.pause_tip"
+msgstr "Pause or resume the Observer Clock (Space)."
+
+msgid "ui.observer.clock.step_tip"
+msgstr "Advance exactly one season and remain paused (. or Enter)."
+
+msgid "ui.observer.clock.run_until"
+msgstr "Run Until…"
+
+msgid "ui.observer.clock.run_until_tip"
+msgstr "Fast-forward until a chosen condition is met (up to {max_seasons} seasons)."
+
+msgid "ui.observer.clock.run_until_armed"
+msgstr "Running until: {target}"
+
+msgid "ui.observer.clock.run_until_cancel"
+msgstr "Cancel target"
+
+msgid "ui.observer.clock.run_until_cap_note"
+msgstr "Reached the {max_seasons}-season safety limit."
+
+msgid "ui.observer.run_until.next_watched_event"
+msgstr "Next watched event"
+
+msgid "ui.observer.run_until.next_arc_climax"
+msgstr "Next drama climax"
+
+msgid "ui.observer.run_until.target_year"
+msgstr "Specific year…"
+
+msgid "ui.observer.run_until.target_year_chip"
+msgstr "Year {year}"
+
+msgid "ui.observer.run_until.npc_milestone"
+msgstr "Until {name} breaks through or falls"
+
+msgid "ui.observer.run_until.npc_milestone_generic"
+msgstr "Until selected cultivator breaks through or falls"
+
+msgid "ui.observer.run_until.next_era"
+msgstr "Next era shift"
+
+msgid "ui.observer.topbar.watch"
+msgstr "Watch {count}/{cap}"
+
+msgid "ui.observer.topbar.watch_tip"
+msgstr "Open Watchlist and Auto-Pause Rules (O)."
+
+msgid "ui.observer.topbar.legends"
+msgstr "Legends"
+
+msgid "ui.observer.topbar.legends_tip"
+msgstr "Open World Legends chronicle (L)."
+
+msgid "ui.observer.topbar.thien_dao"
+msgstr "Thiên Đạo"
+
+msgid "ui.observer.topbar.thien_dao_tip"
+msgstr "Open the Thiên Đạo intervention drawer (G)."
+
+msgid "ui.observer.topbar.sandbox_badge"
+msgstr "Sandbox"
+
+msgid "ui.observer.topbar.sandbox_badge_tip"
+msgstr "Thiên Đạo Sandbox active ({count} divine acts recorded). Fated Achievements and Profile Codex are disabled on this save."
+
+msgid "ui.observer.topbar.sandbox_menu_tip"
+msgstr "Open Thiên Đạo Sandbox menu (status, drawer, World Legends, detach)."
+
+msgid "ui.observer.ratings_freshness"
+msgstr "Ratings as of {date}"
+
+msgid "ui.observer.ratings_freshness_year"
+msgstr "Ratings as of Year {year} {season}"
+
+msgid "ui.observer.busy_finishing_season"
+msgstr "Finishing current season…"
+
+msgid "ui.observer.busy_finishing_season_tip"
+msgstr "Waiting for the current season to finish before applying changes."
+
+msgid "ui.observer.paused_death_notice"
+msgstr "{name} has fallen. Returning to Thiên Đạo Observer View."
+
+msgid "ui.observer.watchlist.title"
+msgstr "Observer Watchlist & Fate Threads"
+
+msgid "ui.observer.watchlist.tab.cultivators"
+msgstr "Cultivators ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.sects"
+msgstr "Sects ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.arcs"
+msgstr "Live Dramas ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.memorials"
+msgstr "Memorials ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.ones_to_watch"
+msgstr "Ones to Watch"
+
+msgid "ui.observer.watchlist.tab.auto_pause"
+msgstr "Auto-Pause"
+
+msgid "ui.observer.watchlist.filter_placeholder"
+msgstr "Filter by name, sect, or place…"
+
+msgid "ui.observer.watchlist.clear_filter"
+msgstr "Clear"
+
+msgid "ui.observer.watchlist.footer_note"
+msgstr "Watched lives keep their full chronicle without altering fate."
+
+msgid "ui.observer.watchlist.star_pause"
+msgstr "Auto-Pause + Feed"
+
+msgid "ui.observer.watchlist.star_feed_only"
+msgstr "Feed Only (No Pause)"
+
+msgid "ui.observer.watchlist.prior_host"
+msgstr "Prior Host"
+
+msgid "ui.observer.watchlist.btn_watch"
+msgstr "Watch"
+
+msgid "ui.observer.watchlist.btn_unwatch"
+msgstr "Unwatch"
+
+msgid "ui.observer.watchlist.btn_watch_sect"
+msgstr "Watch Sect"
+
+msgid "ui.observer.watchlist.btn_watch_arc"
+msgstr "Watch Drama"
+
+msgid "ui.observer.watchlist.btn_watch_all_leads"
+msgstr "Watch All Leads"
+
+msgid "ui.observer.watchlist.btn_remove"
+msgstr "Remove"
+
+msgid "ui.observer.watchlist.empty_cultivators"
+msgstr "No cultivators watched yet. Pick one below or pin any cultivator from their sheet."
+
+msgid "ui.observer.watchlist.empty_sects"
+msgstr "No sects watched yet. Pin any sect from its window to follow its wars and succession."
+
+msgid "ui.observer.watchlist.empty_arcs"
+msgstr "No live dramas watched yet."
+
+msgid "ui.observer.watchlist.empty_memorials"
+msgstr "No fallen watched cultivators yet."
+
+msgid "ui.observer.watchlist.memorial_fallen"
+msgstr "Fallen · Year {year}"
+
+msgid "ui.observer.watchlist.memorial_overflow_notice"
+msgstr "Older memorials rotate out once all {cap} memorial slots are filled."
+
+msgid "ui.observer.watchlist.ones_to_watch.prodigies"
+msgstr "Prodigies"
+
+msgid "ui.observer.watchlist.ones_to_watch.arc_leads"
+msgstr "Drama Leads"
+
+msgid "ui.observer.watchlist.ones_to_watch.upsets"
+msgstr "Upset Winners"
+
+msgid "ui.observer.watchlist.ones_to_watch.relics"
+msgstr "Relic Claimants"
+
+msgid "ui.observer.watchlist.ones_to_watch.successors"
+msgstr "Successors"
+
+msgid "ui.observer.auto_pause.presets_label"
+msgstr "Auto-Pause Presets"
+
+msgid "ui.observer.auto_pause.preset.quiet"
+msgstr "Quiet"
+
+msgid "ui.observer.auto_pause.preset.story"
+msgstr "Story"
+
+msgid "ui.observer.auto_pause.preset.everything"
+msgstr "Everything"
+
+msgid "ui.observer.auto_pause.preset.custom"
+msgstr "Custom"
+
+msgid "ui.observer.auto_pause.spoiler_safe_duels"
+msgstr "Spoiler-Safe Duel Headlines (hide winner until Spectate or Reveal)"
+
+msgid "ui.observer.auto_pause.group_npcs_arcs"
+msgstr "Watched Cultivators & Dramas"
+
+msgid "ui.observer.auto_pause.group_sects"
+msgstr "Watched Sects"
+
+msgid "ui.observer.auto_pause.group_world_clock"
+msgstr "Continent-Wide & Clock"
+
+msgid "ui.observer.auto_pause.select_all"
+msgstr "Select All"
+
+msgid "ui.observer.auto_pause.clear_all"
+msgstr "Clear All"
+
+msgid "ui.observer.auto_pause.reset_defaults"
+msgstr "Reset Defaults"
+
+msgid "ui.observer.spotlight.follow"
+msgstr "Follow"
+
+msgid "ui.observer.spotlight.following"
+msgstr "Following: {name}"
+
+msgid "ui.observer.spotlight.stop_follow"
+msgstr "Stop"
+
+msgid "ui.observer.spotlight.locate"
+msgstr "Locate"
+
+msgid "ui.observer.spotlight.locate_last_place"
+msgstr "View Last Place"
+
+msgid "ui.observer.spotlight.fallen"
+msgstr "Fallen"
+
+msgid "ui.observer.spotlight.follow_linked"
+msgstr "Follow Linked Life"
+
+msgid "ui.observer.spotlight.cycle_tip"
+msgstr "Cycle through watched cultivators (] / Shift+])."
+
+msgid "ui.observer.spotlight.collapse_tip"
+msgstr "Collapse or expand Spotlight strip."
+
+msgid "ui.observer.pause_banner.title"
+msgstr "Season Paused — {date}"
+
+msgid "ui.observer.pause_banner.title_counts"
+msgstr "Season Paused — {date} ({total} events · showing top {shown})"
+
+msgid "ui.observer.pause_banner.resume"
+msgstr "Resume"
+
+msgid "ui.observer.pause_banner.step"
+msgstr "Step +1"
+
+msgid "ui.observer.pause_banner.dismiss"
+msgstr "Dismiss (Stay Paused)"
+
+msgid "ui.observer.pause_banner.spectate"
+msgstr "Spectate"
+
+msgid "ui.observer.pause_banner.reveal"
+msgstr "Reveal"
+
+msgid "ui.observer.pause_banner.why"
+msgstr "Why?"
+
+msgid "ui.observer.pause_banner.more"
+msgstr "+{count} more in News Log"
+
+msgid "ui.observer.pause_banner.deferred_outcomes"
+msgstr "(+{count} linked outcome deferred until Spectate or Reveal)"
+
+msgid "ui.observer.pause_banner.dock_tip"
+msgstr "Dock or expand the Season Pause Banner."
+
+msgid "ui.observer.pause_banner.duel_spoiler_safe"
+msgstr "{a} clashed with {b} at {place}"
+
+msgid "ui.observer.recap.title"
+msgstr "While You Watched…"
+
+msgid "ui.observer.recap.title_span"
+msgstr "While You Watched — Year {from_year} to Year {to_year} ({seasons} Seasons)"
+
+msgid "ui.observer.recap.open_chronicle"
+msgstr "Open Full Chronicle"
+
+msgid "ui.observer.recap.last_digest"
+msgstr "Last Digest"
+
+msgid "ui.observer.recap.empty"
+msgstr "The continent passed quietly across these seasons."
+
+msgid "ui.legends.title"
+msgstr "World Legends — Thiên Hạ Sử Ký"
+
+msgid "ui.legends.snapshot_date"
+msgstr "Snapshot: {date}"
+
+msgid "ui.legends.tab.era_timeline"
+msgstr "Era Timeline"
+
+msgid "ui.legends.tab.wars_treaties"
+msgstr "Wars & Treaties"
+
+msgid "ui.legends.tab.sect_dynasties"
+msgstr "Sect Dynasties"
+
+msgid "ui.legends.tab.artifacts"
+msgstr "Artifact Provenance"
+
+msgid "ui.legends.tab.live_dramas"
+msgstr "Live Dramas"
+
+msgid "ui.legends.tab.live_dramas_count"
+msgstr "Live Dramas ({count})"
+
+msgid "ui.legends.sparkline.label"
+msgstr "Century Density"
+
+msgid "ui.legends.sparkline.tip"
+msgstr "Click any century marker to jump the chronicle to that era."
+
+msgid "ui.legends.borders_scrubber.btn"
+msgstr "Borders Over the Centuries"
+
+msgid "ui.legends.borders_scrubber.title"
+msgstr "Borders Over the Centuries"
+
+msgid "ui.legends.borders_scrubber.tip"
+msgstr "Replay historical sect territory changes on the map without altering the world."
+
+msgid "ui.legends.borders_scrubber.year_label"
+msgstr "Year {year}"
+
+msgid "ui.legends.borders_scrubber.play"
+msgstr "Play"
+
+msgid "ui.legends.borders_scrubber.pause"
+msgstr "Pause"
+
+msgid "ui.legends.borders_scrubber.close"
+msgstr "Exit Time-Lapse"
+
+msgid "ui.legends.earlier_lineage_lost"
+msgstr "Earlier lineage lost to history"
+
+msgid "ui.legends.earlier_provenance_lost"
+msgstr "Earlier provenance unrecorded"
+
+msgid "ui.legends.earlier_transfers_archived"
+msgstr "({count} earlier transfers archived)"
+
+msgid "ui.legends.why_happened"
+msgstr "Why did this happen?"
+
+msgid "ui.legends.why_short"
+msgstr "Why?"
+
+msgid "ui.legends.origin_lost"
+msgstr "Origin lost to history"
+
+msgid "ui.legends.caused_by_your_hand"
+msgstr "Caused by your hand (Decree #{num})"
+
+msgid "ui.legends.new_entries"
+msgstr "+{count} new entries"
+
+msgid "ui.legends.new_entries_tip"
+msgstr "Jump to the top and refresh with newly recorded chronicle entries."
+
+msgid "ui.legends.search_placeholder"
+msgstr "Search names, places, wars, or relics…"
+
+msgid "ui.legends.era_filter_all"
+msgstr "All Eras"
+
+msgid "ui.legends.cat.all"
+msgstr "All"
+
+msgid "ui.legends.cat.eras"
+msgstr "Eras"
+
+msgid "ui.legends.cat.wars"
+msgstr "Wars"
+
+msgid "ui.legends.cat.ascensions"
+msgstr "Ascensions"
+
+msgid "ui.legends.cat.sects"
+msgstr "Sects"
+
+msgid "ui.legends.cat.relics"
+msgstr "Relics"
+
+msgid "ui.legends.cat.divine"
+msgstr "Divine"
+
+msgid "ui.legends.pagination.prev"
+msgstr "Prev"
+
+msgid "ui.legends.pagination.next"
+msgstr "Next"
+
+msgid "ui.legends.pagination.summary"
+msgstr "Page {page} of {pages} ({from}–{to} of {total})"
+
+msgid "ui.legends.wars.col_years"
+msgstr "Years"
+
+msgid "ui.legends.wars.col_name"
+msgstr "War"
+
+msgid "ui.legends.wars.col_sides"
+msgstr "Sides"
+
+msgid "ui.legends.wars.col_outcome"
+msgstr "Outcome / Treaty"
+
+msgid "ui.legends.wars.col_casualties"
+msgstr "Casualties"
+
+msgid "ui.legends.wars.col_places"
+msgstr "Places Flipped"
+
+msgid "ui.legends.empty.timeline"
+msgstr "No chronicles match your filter."
+
+msgid "ui.legends.empty.wars"
+msgstr "No sect wars recorded yet."
+
+msgid "ui.legends.empty.dynasties"
+msgstr "Founding lineage unavailable."
+
+msgid "ui.legends.empty.artifacts"
+msgstr "No legendary artifacts recorded."
+
+msgid "ui.legends.empty.dramas"
+msgstr "No active dramas match your filter."
+
+msgid "ui.legends.sect_status.active"
+msgstr "Active"
+
+msgid "ui.legends.sect_status.fallen"
+msgstr "Fallen"
+
+msgid "ui.legends.artifact.current_holder"
+msgstr "Current Wielder"
+
+msgid "ui.legends.artifact.current_location"
+msgstr "Current Location"
+
+msgid "ui.legends.drama.stage"
+msgstr "Stage {stage}/{total}"
+
+msgid "ui.legends.drama.climax_imminent"
+msgstr "Climax Imminent"
+
+msgid "ui.bio.tab_title"
+msgstr "Biography"
+
+msgid "ui.bio.section_title"
+msgstr "Life Biography"
+
+msgid "ui.bio.full_biography_link"
+msgstr "Full Biography"
+
+msgid "ui.bio.epitaph.title"
+msgstr "Fallen Legend"
+
+msgid "ui.bio.epitaph.summary"
+msgstr "Lived {years} years · Peak: {realm}"
+
+msgid "ui.bio.epitaph.slain_by"
+msgstr "Slain by {killer} at {place}"
+
+msgid "ui.bio.epitaph.cause"
+msgstr "Cause of passing: {cause}"
+
+msgid "ui.bio.epitaph.relics"
+msgstr "Relics held: {relics}"
+
+msgid "ui.bio.archived_notice"
+msgstr "Life record archived"
+
+msgid "ui.bio.ambition.title"
+msgstr "Current Ambition & Route"
+
+msgid "ui.bio.ambition.veiled"
+msgstr "Ambition and travel plans unknown — build Friendly rapport or ask rumours."
+
+msgid "ui.bio.prominence.prominent"
+msgstr "Prominent"
+
+msgid "ui.bio.prominence.notable"
+msgstr "Notable"
+
+msgid "ui.bio.prominence.ordinary"
+msgstr "Ordinary"
+
+msgid "ui.bio.chapter.youth"
+msgstr "Youth"
+
+msgid "ui.bio.chapter.sect"
+msgstr "Sect Years"
+
+msgid "ui.bio.chapter.rise"
+msgstr "Rise to Prominence"
+
+msgid "ui.bio.chapter.bonds"
+msgstr "Bonds & Turning Points"
+
+msgid "ui.bio.chapter.fall"
+msgstr "Final Chapter & Fall"
+
+msgid "ui.bio.chapter.qi_refining"
+msgstr "Qi Refining Years"
+
+msgid "ui.bio.chapter.foundation"
+msgstr "Foundation Years"
+
+msgid "ui.bio.chapter.core_formation"
+msgstr "Core Formation Years"
+
+msgid "ui.bio.chapter.nascent_soul"
+msgstr "Nascent Soul Years"
+
+msgid "ui.bio.chapter.deity_transformation"
+msgstr "Deity Transformation Years"
+
+msgid "ui.bio.chapter.span"
+msgstr "{title} (Year {from_year}–{to_year})"
+
+msgid "ui.bio.filter.all"
+msgstr "All"
+
+msgid "ui.bio.filter.breakthroughs"
+msgstr "Breakthroughs"
+
+msgid "ui.bio.filter.combats"
+msgstr "Combats"
+
+msgid "ui.bio.filter.bonds_arcs"
+msgstr "Bonds & Dramas"
+
+msgid "ui.bio.filter.travels"
+msgstr "Travels"
+
+msgid "ui.bio.filter.divine"
+msgstr "Divine"
+
+msgid "ui.bio.lineage.title"
+msgstr "Lineage & Disciple Tree"
+
+msgid "ui.bio.lineage.ties_header"
+msgstr "Ties & Lineage ({count})"
+
+msgid "ui.bio.lineage.parents"
+msgstr "Parents"
+
+msgid "ui.bio.lineage.grandparents"
+msgstr "Grandparents"
+
+msgid "ui.bio.lineage.children"
+msgstr "Children"
+
+msgid "ui.bio.lineage.grandchildren"
+msgstr "Grandchildren"
+
+msgid "ui.bio.lineage.master"
+msgstr "Master"
+
+msgid "ui.bio.lineage.grandmaster"
+msgstr "Grandmaster"
+
+msgid "ui.bio.lineage.disciples"
+msgstr "Disciples"
+
+msgid "ui.bio.lineage.granddisciples"
+msgstr "Granddisciples"
+
+msgid "ui.bio.lineage.none"
+msgstr "No recorded family or sect lineage."
+
+msgid "ui.succession.keep_watching"
+msgstr "Keep Watching World"
+
+msgid "ui.succession.keep_watching_tip"
+msgstr "Enter Observer View and watch this world unfold after your mortal life."
+
+msgid "ui.succession.keep_watching_modal.title"
+msgstr "Keep Watching This World?"
+
+msgid "ui.succession.keep_watching_modal.warning"
+msgstr "Pending heir succession will be forfeited"
+
+msgid "ui.succession.keep_watching_modal.lead"
+msgstr "Entering Observer View ends your Continue-mode lineage:"
+
+msgid "ui.succession.keep_watching_modal.bullet_no_heir"
+msgstr "You will no longer be able to choose an heir or reincarnate from this death."
+
+msgid "ui.succession.keep_watching_modal.bullet_settle"
+msgstr "Your held estate, spirit stones, items, and companions will settle normally into the world economy right now."
+
+msgid "ui.succession.keep_watching_modal.bullet_saved"
+msgstr "All Fated Achievements and your Life Chronicle earned before death are already saved and stay intact."
+
+msgid "ui.succession.keep_watching_modal.bullet_no_further"
+msgstr "While observing, no further Fated Achievements or Codex entries will be recorded."
+
+msgid "ui.succession.keep_watching_modal.cancel"
+msgstr "Return to Succession"
+
+msgid "ui.succession.keep_watching_modal.confirm"
+msgstr "Keep Watching World"
+
+msgid "ui.succession.starter_watch.heading"
+msgstr "Suggested Lives to Follow"
+
+msgid "ui.succession.starter_watch.former_sect"
+msgstr "Former Sect & Elders"
+
+msgid "ui.succession.starter_watch.heirs_and_ties"
+msgstr "Heirs & Close Bonds"
+
+msgid "ui.succession.starter_watch.rising_prodigy"
+msgstr "Rising cultivator nearing a major breakthrough"
+
+msgid "ui.succession.starter_watch.aging_master"
+msgstr "Aging Sect Master without a chosen heir"
+
+msgid "ui.succession.starter_watch.rivals_converging"
+msgstr "Blood rivals converging on the same land"
+
+msgid "ui.rankings.col_change_observer"
+msgstr "Rank Δ"
+
+msgid "ui.rankings.col_change_observer_tip"
+msgstr "Change since last full rating batch (4 seasons)"
+
+msgid "ui.fight.spectator_authoritative"
+msgstr "Authoritative"
+
+msgid "ui.fight.spectator_authoritative_tip"
+msgstr "Exact deterministic replay of the recorded duel. Viewing does not alter world history."
+
+msgid "ui.fight.spectator_reenactment"
+msgstr "Reenactment"
+
+msgid "ui.fight.spectator_reenactment_tip"
+msgstr "Deterministic combat reconstruction matching the recorded victor. Viewing does not alter world history."
+
+msgid "ui.fight.spectator_readonly_banner"
+msgstr "Spectator Replay — Read-Only (No World Changes)"
+
+msgid "ui.fight.spectator_pin_replay"
+msgstr "Pin Replay ({count}/{cap})"
+
+msgid "ui.fight.spectator_unpin_replay"
+msgstr "Unpin Replay ({count}/{cap})"
+
+msgid "ui.fight.spectator_summary_fallback"
+msgstr "Battle Summary (Reenactment)"
+
+msgid "err.observer.detach_blocked"
+msgstr "Resolve all pending events, choices, rewards, or ongoing multi-season actions before entering Observer View."
+
+msgid "err.observer.watchlist_full"
+msgstr "Your Watchlist is full ({count}/{cap}). Unpin an entry before adding another."
+
+msgid "err.observer.watchlist_npcs_full"
+msgstr "Your living cultivator Watchlist is full ({count}/{cap}). Unpin a cultivator before adding another."
+
+msgid "err.observer.watchlist_sects_full"
+msgstr "Your Sect Watchlist is full ({count}/{cap}). Unpin a sect before adding another."
+
+msgid "err.observer.watchlist_arcs_full"
+msgstr "Your Live Drama Watchlist is full ({count}/{cap}). Unpin a drama before adding another."
+
+msgid "err.observer.spotlight_full"
+msgstr "Your Spotlight strip is full ({count}/{cap}). Remove a featured cultivator first."
+
+msgid "err.observer.pinned_replays_full"
+msgstr "Pinned replays limit reached ({count}/{cap}). Unpin a saved replay first."
+
+msgid "err.observer.replay_not_found"
+msgstr "This fight replay is no longer available in the chronicle buffer."
+
+msgid "err.observer.replay_invalid_builds"
+msgstr "Fighter snapshots for this duel could not be reconstructed."
+
+msgid "err.observer.replay_resolve_failed"
+msgstr "Unable to play back this duel right now."
+
+msgid "err.observer.sandbox_consent_required"
+msgstr "Confirm Thiên Đạo Sandbox Mode before invoking divine interventions or possessing a cultivator."
+
+msgid "err.observer.already_observer"
+msgstr "You are already in Observer View."
+
+msgid "err.observer.not_observer_mode"
+msgstr "This action is only available in Observer View."
+
+msgid "err.observer.life_not_over"
+msgstr "Post-death Observer View is only available after the current mortal life ends."
+
+msgid "err.observer.already_embodied"
+msgstr "Detach from your current mortal vessel before possessing another cultivator."
+
+msgid "err.observer.invalid_possess_target"
+msgstr "Only living mortal cultivators can be possessed."
+
+msgid "err.observer.not_found"
+msgstr "The selected record could not be found."
+
+msgid "err.observer.busy"
+msgstr "Wait for the current season to finish before making changes."
+
+# --- Wave 1D Observer Clock, Watchlist Popover & GameMenu Sync ---
+
+msgid "ui.common.clear"
+msgstr "Clear"
+
+msgid "ui.common.close"
+msgstr "Close"
+
+msgid "ui.menu.observer_start_mode"
+msgstr "Observer (Thiên Đạo)"
+
+msgid "ui.menu.observer_start_mode_desc"
+msgstr "Watch the continent unfold from Year 1200 Spring with full visibility and no mortal vessel. Profile Codex and Fated Achievements do not record while observing. Enabling God Mode or Possession later permanently marks the save as Sandbox."
+
+msgid "ui.menu.start_observer_world"
+msgstr "Begin Observing World"
+
+msgid "ui.menu.detach_to_observer"
+msgstr "Detach to Observer View"
+
+msgid "ui.menu.ascend_to_observer"
+msgstr "Ascend to Observer View"
+
+msgid "ui.menu.ascend_to_observer_tip"
+msgstr "Leave your current mortal vessel to watch the world unfold autonomously."
+
+msgid "ui.menu.detach_watchlist_full_title"
+msgstr "Watchlist Full ({count}/{cap}) — Choose a Cultivator to Replace"
+
+msgid "ui.menu.detach_watchlist_full_desc"
+msgstr "Detaching pins your current cultivator to the Watchlist. Choose one watched cultivator to unpin, or cancel with no changes."
+
+msgid "ui.menu.detach_confirm_subject"
+msgstr "You are about to detach from {subject}."
+
+msgid "ui.menu.detach_confirm_generic"
+msgstr "You are about to detach from your current cultivator."
+
+msgid "ui.menu.detach_confirm_sandbox_body"
+msgstr "Your cultivator continues living autonomously, is pinned to your Watchlist, and keeps their full life history."
+
+msgid "ui.menu.detach_confirm_mortal_body"
+msgstr "Your cultivator continues living autonomously and is pinned to your Watchlist. Mid-run detach forfeits abandoned life Karma and its Lives ledger entry, disables Fated Achievements and Codex writes while observing, and returning to any mortal vessel requires Possession (Sandbox Mode)."
+
+msgid "ui.menu.keep_playing_mortal"
+msgstr "Keep Playing Mortal"
+
+msgid "ui.observer.ap_presets"
+msgstr "Presets:"
+
+msgid "ui.observer.ap_group_watched"
+msgstr "WATCHED CULTIVATORS & DRAMAS"
+
+msgid "ui.observer.ap_group_sects"
+msgstr "WATCHED SECTS"
+
+msgid "ui.observer.ap_group_world"
+msgstr "CONTINENT-WIDE & CLOCK"
+
+msgid "ui.observer.biography"
+msgstr "Biography"
+
+msgid "ui.observer.busy_finishing"
+msgstr "Finishing current season…"
+
+msgid "ui.observer.cat_all"
+msgstr "All"
+
+msgid "ui.observer.cat_prodigies"
+msgstr "Prodigies"
+
+msgid "ui.observer.cat_arc_leads"
+msgstr "Drama Leads"
+
+msgid "ui.observer.cat_upsets"
+msgstr "Upset Winners"
+
+msgid "ui.observer.cat_relics"
+msgstr "Relic Claimants"
+
+msgid "ui.observer.cat_successors"
+msgstr "Successors"
+
+msgid "ui.observer.clear_all"
+msgstr "Clear All"
+
+msgid "ui.observer.clear_all_tip"
+msgstr "Disable all auto-pause triggers"
+
+msgid "ui.observer.clear_filter_tip"
+msgstr "Clear search filter"
+
+msgid "ui.observer.date_default"
+msgstr "Year {year}"
+
+msgid "ui.observer.fallen"
+msgstr "Fallen"
+
+msgid "ui.observer.fallen_year"
+msgstr "Fallen · Year {year}"
+
+msgid "ui.observer.follow"
+msgstr "Follow"
+
+msgid "ui.observer.follow_tip"
+msgstr "Follow {name} on the map"
+
+msgid "ui.observer.freshness_tip"
+msgstr "Click to refresh the display-only power rankings preview without advancing time."
+
+msgid "ui.observer.god_mode_a11y"
+msgstr "Thiên Đạo Sandbox Drawer (G)"
+
+msgid "ui.observer.god_mode_tip"
+msgstr "Open divine interventions and possession tools. First use asks to enable Sandbox Mode."
+
+msgid "ui.observer.god_mode_title"
+msgstr "Thiên Đạo Drawer (G)"
+
+msgid "ui.observer.inspect"
+msgstr "Inspect"
+
+msgid "ui.observer.inspect_sect_tip"
+msgstr "Open {name} sect window"
+
+msgid "ui.observer.inspect_tip"
+msgstr "Open {name}'s biography"
+
+msgid "ui.observer.killer"
+msgstr "Slayer"
+
+msgid "ui.observer.legends"
+msgstr "Legends"
+
+msgid "ui.observer.legends_a11y"
+msgstr "World Legends (L)"
+
+msgid "ui.observer.legends_tip"
+msgstr "Open the continent chronicle: eras, wars, sect dynasties, and artifact provenance."
+
+msgid "ui.observer.legends_title"
+msgstr "World Legends (L)"
+
+msgid "ui.observer.no_filter_matches"
+msgstr "No watched cultivators match your filter."
+
+msgid "ui.observer.no_memorials"
+msgstr "No fallen watched cultivators yet. When a watched cultivator passes, their memorial moves here automatically."
+
+msgid "ui.observer.no_ones_to_watch"
+msgstr "No notable cultivators match this filter."
+
+msgid "ui.observer.no_watched_arcs"
+msgstr "No active dramas watched yet."
+
+msgid "ui.observer.no_watched_npcs"
+msgstr "No cultivators watched yet. Pick a rising figure below:"
+
+msgid "ui.observer.no_watched_sects"
+msgstr "No sects watched yet."
+
+msgid "ui.observer.ones_preview_note"
+msgstr "Curated notable lives across the continent. Browsing never pins or alters simulation."
+
+msgid "ui.observer.pause"
+msgstr "Pause"
+
+msgid "ui.observer.pause_tip"
+msgstr "Toggle Observer playback between paused and your last selected speed."
+
+msgid "ui.observer.preset_applied"
+msgstr "Applied {name} preset."
+
+msgid "ui.observer.preset_everything"
+msgstr "Everything"
+
+msgid "ui.observer.preset_quiet"
+msgstr "Quiet"
+
+msgid "ui.observer.preset_story"
+msgstr "Story (Default)"
+
+msgid "ui.observer.preset_tip"
+msgstr "Apply the {name} auto-pause preset"
+
+msgid "ui.observer.prior_host_tag"
+msgstr "(Prior Host)"
+
+msgid "ui.observer.ratings_as_of"
+msgstr "Ratings as of {date}"
+
+msgid "ui.observer.ratings_preview"
+msgstr "Rankings preview"
+
+msgid "ui.observer.remove_memorial_tip"
+msgstr "Remove {name} from Memorials"
+
+msgid "ui.observer.reset_defaults"
+msgstr "Reset Defaults"
+
+msgid "ui.observer.reset_defaults_tip"
+msgstr "Restore the Story default auto-pause settings"
+
+msgid "ui.observer.resume"
+msgstr "Resume"
+
+msgid "ui.observer.ru_cap_note"
+msgstr "Runs at 10× speed. Stops automatically after a {cap}-season safety cap."
+
+msgid "ui.observer.ru_next_arc"
+msgstr "Next drama climax"
+
+msgid "ui.observer.ru_next_era"
+msgstr "Next living era"
+
+msgid "ui.observer.ru_next_watched"
+msgstr "Next watched event"
+
+msgid "ui.observer.ru_npc_milestone"
+msgstr "{name}: breakthrough or death"
+
+msgid "ui.observer.ru_npc_none"
+msgstr "Selected cultivator: breakthrough or death"
+
+msgid "ui.observer.ru_npc_none_tip"
+msgstr "Select or follow a cultivator first to arm this target."
+
+msgid "ui.observer.ru_npc_tip"
+msgstr "Stop as soon as {name} breaks through a realm or falls."
+
+msgid "ui.observer.ru_year_go"
+msgstr "Stop at Year"
+
+msgid "ui.observer.run_until"
+msgstr "Run Until…"
+
+msgid "ui.observer.run_until_a11y"
+msgstr "Run Until target"
+
+msgid "ui.observer.run_until_armed"
+msgstr "Armed"
+
+msgid "ui.observer.run_until_cancel"
+msgstr "Cancel armed Run Until target"
+
+msgid "ui.observer.run_until_header"
+msgstr "RUN UNTIL…"
+
+msgid "ui.observer.run_until_tip"
+msgstr "Fast-forward until a chosen milestone or {cap}-season safety cap."
+
+msgid "ui.observer.run_until_year_chip"
+msgstr "Y{year}"
+
+msgid "ui.observer.sandbox"
+msgstr "Sandbox"
+
+msgid "ui.observer.sandbox_a11y"
+msgstr "Sandbox Mode Active"
+
+msgid "ui.observer.sandbox_seal_tip"
+msgstr "Sandbox Mode is active for this save ({n} divine decrees recorded). Fated achievements and profile Codex writes are paused."
+
+msgid "ui.observer.sandbox_seal_title"
+msgstr "Thiên Đạo · Sandbox"
+
+msgid "ui.observer.search_placeholder"
+msgstr "Filter by name, sect, or place…"
+
+msgid "ui.observer.select_all"
+msgstr "Select All"
+
+msgid "ui.observer.select_all_tip"
+msgstr "Enable all 13 auto-pause triggers"
+
+msgid "ui.observer.slain_by"
+msgstr "Slain by {name}"
+
+msgid "ui.observer.speed_10x_tip"
+msgstr "10× speed (3): maximum throughput fast-forward."
+
+msgid "ui.observer.speed_1x_tip"
+msgstr "1× speed (1): calm seasonal cadence."
+
+msgid "ui.observer.speed_4x_tip"
+msgstr "4× speed (2): brisk multi-year observation."
+
+msgid "ui.observer.speed_a11y"
+msgstr "Speed {speed}"
+
+msgid "ui.observer.spoiler_safe_duels"
+msgstr "Spoiler-Safe Duel Headlines (hide winner and linked deaths until replay or reveal)"
+
+msgid "ui.observer.spoiler_safe_tip"
+msgstr "Keep duel outcomes hidden in the Season Pause Banner until you spectate or click Reveal."
+
+msgid "ui.observer.star_1"
+msgstr "Notify"
+
+msgid "ui.observer.star_1_tip"
+msgstr "Notify only: logged in digest without pausing. Click for Auto-Pause."
+
+msgid "ui.observer.star_2"
+msgstr "Pause"
+
+msgid "ui.observer.star_2_tip"
+msgstr "High priority: pauses fast-forward on triggers. Click for Notify only."
+
+msgid "ui.observer.star_toggle_title"
+msgstr "Watch Priority"
+
+msgid "ui.observer.step_a11y"
+msgstr "Step one season (Period)"
+
+msgid "ui.observer.step_short"
+msgstr "+1"
+
+msgid "ui.observer.step_tip"
+msgstr "Advance the living continent by exactly one season and pause."
+
+msgid "ui.observer.step_title"
+msgstr "Step +1 Season (.)"
+
+msgid "ui.observer.tab_arcs"
+msgstr "Dramas ({n}/{cap})"
+
+msgid "ui.observer.tab_auto_pause"
+msgstr "Auto-Pause"
+
+msgid "ui.observer.tab_cultivators"
+msgstr "Cultivators ({n}/{cap})"
+
+msgid "ui.observer.tab_memorials"
+msgstr "Memorials ({n}/{cap})"
+
+msgid "ui.observer.tab_ones_to_watch"
+msgstr "Ones to Watch"
+
+msgid "ui.observer.tab_sects"
+msgstr "Sects ({n}/{cap})"
+
+msgid "ui.observer.thien_dao"
+msgstr "Thiên Đạo"
+
+msgid "ui.observer.trig_arc_climax"
+msgstr "Watched drama climax"
+
+msgid "ui.observer.trig_arc_stage"
+msgstr "Watched drama stage advance"
+
+msgid "ui.observer.trig_artifact"
+msgstr "Legendary artifact event"
+
+msgid "ui.observer.trig_breakthrough"
+msgstr "Watched realm breakthrough"
+
+msgid "ui.observer.trig_era_change"
+msgstr "Living era change"
+
+msgid "ui.observer.trig_hoa_than"
+msgstr "Deity Transformation (Hóa Thần) ascension"
+
+msgid "ui.observer.trig_major_bond"
+msgstr "Major bond or blood feud"
+
+msgid "ui.observer.trig_npc_death"
+msgstr "Death of watched cultivator"
+
+msgid "ui.observer.trig_npc_duel"
+msgstr "Watched cultivator duel"
+
+msgid "ui.observer.trig_run_until"
+msgstr "Run-Until target reached (when armed)"
+
+msgid "ui.observer.trig_sect_fate"
+msgstr "Sect succession, rebellion, or fall"
+
+msgid "ui.observer.trig_sect_war"
+msgstr "Watched sect war or treaty"
+
+msgid "ui.observer.trig_world_cycle"
+msgstr "Catastrophe or Secret Domain cycle"
+
+msgid "ui.observer.unwatch_a11y"
+msgstr "Remove {name} from Watchlist"
+
+msgid "ui.observer.unwatch_tip"
+msgstr "Stop watching {name}"
+
+msgid "ui.observer.watch"
+msgstr "Watch"
+
+msgid "ui.observer.watch_count"
+msgstr "Watch {n}/{cap}"
+
+msgid "ui.observer.watch_tip"
+msgstr "Add {name} to Watchlist"
+
+msgid "ui.observer.watching"
+msgstr "Watched"
+
+msgid "ui.observer.watchlist_a11y"
+msgstr "Observer Watchlist ({n} of {cap}), hotkey O"
+
+msgid "ui.observer.watchlist_footer"
+msgstr "Watched lives keep their full chronicle without altering fate."
+
+msgid "ui.observer.watchlist_header"
+msgstr "OBSERVER WATCHLIST & FATE THREADS"
+
+msgid "ui.observer.watchlist_tip"
+msgstr "Manage watched cultivators ({n}/{cap}), sects, dramas, memorials, and auto-pause rules."
+
+msgid "ui.observer.watchlist_title"
+msgstr "Observer Watchlist (O)"
+
+# --- Wave 1D Spotlight Strip, Season Pause Banner, World Legends, Rankings & Succession Sync ---
+
+msgid "ui.common.back"
+msgstr "Back"
+
+msgid "ui.observer.collapsed"
+msgstr "collapsed"
+
+msgid "ui.observer.expanded"
+msgstr "expanded"
+
+msgid "ui.observer.spotlight_title"
+msgstr "Spotlight"
+
+msgid "ui.observer.spotlight_tip"
+msgstr "Featured watched cultivators (press ] or Shift+] to cycle). Click header to collapse."
+
+msgid "ui.observer.spotlight_empty"
+msgstr "Watch cultivators to pin up to 4 spotlights here."
+
+msgid "ui.observer.follow_a11y"
+msgstr "Follow {name}"
+
+msgid "ui.observer.stop_follow_a11y"
+msgstr "Stop following {name}"
+
+msgid "ui.observer.stop_follow_tip"
+msgstr "Stop following {name}"
+
+msgid "ui.observer.locate_last_place_a11y"
+msgstr "Locate {name}'s last known place"
+
+msgid "ui.observer.locate_last_place_tip"
+msgstr "View last known place: {place}"
+
+msgid "ui.observer.inspect_bio_a11y"
+msgstr "Inspect {name}'s biography"
+
+msgid "ui.observer.follow_linked_tip"
+msgstr "Follow linked life: {name}"
+
+msgid "ui.observer.cat_death"
+msgstr "Death"
+
+msgid "ui.observer.cat_duel"
+msgstr "Duel"
+
+msgid "ui.observer.cat_ascension"
+msgstr "Ascension"
+
+msgid "ui.observer.cat_sect_war"
+msgstr "Sect War"
+
+msgid "ui.observer.cat_sect_fate"
+msgstr "Sect Fate"
+
+msgid "ui.observer.cat_world_cycle"
+msgstr "World Cycle"
+
+msgid "ui.observer.cat_arc_climax"
+msgstr "Drama Climax"
+
+msgid "ui.observer.cat_breakthrough"
+msgstr "Breakthrough"
+
+msgid "ui.observer.cat_bond"
+msgstr "Bond"
+
+msgid "ui.observer.cat_arc_stage"
+msgstr "Drama Beat"
+
+msgid "ui.observer.cat_relic"
+msgstr "Relic"
+
+msgid "ui.observer.cat_era"
+msgstr "Era"
+
+msgid "ui.observer.cat_target"
+msgstr "Target"
+
+msgid "ui.observer.cat_travel"
+msgstr "Travel"
+
+msgid "ui.observer.cat_tribulation"
+msgstr "Tribulation"
+
+msgid "ui.observer.duel_clashed_at"
+msgstr "{a} clashed with {b} at {place}"
+
+msgid "ui.observer.duel_clashed"
+msgstr "{a} clashed with {b}"
+
+msgid "ui.observer.duel_outcome_hidden"
+msgstr "Watched duel concluded (outcome hidden)"
+
+msgid "ui.observer.spoiler_safe_short"
+msgstr "Spoiler-safe duels"
+
+msgid "ui.observer.dock"
+msgstr "Dock"
+
+msgid "ui.observer.dock_tip"
+msgstr "Compact into a corridor resume pill"
+
+msgid "ui.observer.dismiss"
+msgstr "Dismiss"
+
+msgid "ui.observer.dismiss_tip"
+msgstr "Dismiss banner and stay paused"
+
+msgid "ui.observer.step"
+msgstr "Step"
+
+msgid "ui.observer.resume_tip"
+msgstr "Resume Observer playback"
+
+msgid "ui.observer.pill_recap_narrow"
+msgstr "Recap ({n})"
+
+msgid "ui.observer.pill_recap"
+msgstr "While You Watched ({n})"
+
+msgid "ui.observer.pill_paused_narrow"
+msgstr "Paused ({n})"
+
+msgid "ui.observer.pill_paused"
+msgstr "Season Paused ({n})"
+
+msgid "ui.observer.expand_banner_tip"
+msgstr "Expand full digest"
+
+msgid "ui.observer.year_short"
+msgstr "Y{year}"
+
+msgid "ui.observer.paused_header_date"
+msgstr "SEASON PAUSED — {date} ({n} triggers)"
+
+msgid "ui.observer.paused_header"
+msgstr "SEASON PAUSED ({n} triggers)"
+
+msgid "ui.observer.paused_no_rows"
+msgstr "Simulation paused."
+
+msgid "ui.observer.plus_n_more"
+msgstr "+{n} more"
+
+msgid "ui.observer.overflow_title"
+msgstr "{n} additional triggers"
+
+msgid "ui.observer.overflow_tip"
+msgstr "Click to toggle the remaining triggers from this season."
+
+msgid "ui.observer.spectate"
+msgstr "Spectate"
+
+msgid "ui.observer.spectate_tip"
+msgstr "Watch deterministic spectator replay without mutating world state."
+
+msgid "ui.observer.reveal"
+msgstr "Reveal"
+
+msgid "ui.observer.reveal_tip"
+msgstr "Reveal the winner and any linked death or succession outcomes."
+
+msgid "ui.observer.linked_deferred"
+msgstr "({n} linked outcome deferred until replay or Reveal)"
+
+msgid "ui.observer.recap_header_span"
+msgstr "WHILE YOU WATCHED — {span} ({n} seasons)"
+
+msgid "ui.observer.recap_header"
+msgstr "WHILE YOU WATCHED — {n} seasons"
+
+msgid "ui.observer.recap_quiet"
+msgstr "The continent passed quietly during this span."
+
+msgid "ui.observer.recap_more_tip"
+msgstr "{n} additional lesser events occurred during this span."
+
+msgid "ui.legends.year_season"
+msgstr "Y{year} {season}"
+
+msgid "ui.legends.back_tip"
+msgstr "Return to previous chronicle tab, filter, scroll position, and focus."
+
+msgid "ui.legends.close_tip"
+msgstr "Close World Legends"
+
+msgid "ui.legends.search_a11y"
+msgstr "Search World Legends"
+
+msgid "ui.legends.search_tip"
+msgstr "Diacritic-insensitive search across chronicles."
+
+msgid "ui.legends.era_jump_a11y"
+msgstr "Jump to Era"
+
+msgid "ui.legends.era_jump_tip"
+msgstr "Filter timeline to a specific historical era."
+
+msgid "ui.legends.sparkline_title"
+msgstr "Century Density"
+
+msgid "ui.legends.sparkline_tip"
+msgstr "Click any century bar to jump directly to that era's chronicles."
+
+msgid "ui.legends.sparkline_click_hint"
+msgstr "Click a century bar to filter"
+
+msgid "ui.legends.borders_scrubber_title"
+msgstr "Borders Over the Centuries"
+
+msgid "ui.legends.borders_scrubber_tip"
+msgstr "Read-only historical map border preview. Never alters world state."
+
+msgid "ui.legends.prev"
+msgstr "Prev"
+
+msgid "ui.legends.next"
+msgstr "Next"
+
+msgid "ui.legends.tab.eras"
+msgstr "Era Timeline"
+
+msgid "ui.legends.tab.wars"
+msgstr "Wars & Treaties"
+
+msgid "ui.legends.tab.dynasties"
+msgstr "Sect Dynasties"
+
+msgid "ui.legends.tab.eras_short"
+msgstr "Eras"
+
+msgid "ui.legends.tab.wars_short"
+msgstr "Wars"
+
+msgid "ui.legends.tab.dynasties_short"
+msgstr "Dynasties"
+
+msgid "ui.legends.tab.artifacts_short"
+msgstr "Artifacts"
+
+msgid "ui.legends.era_all"
+msgstr "All Eras"
+
+msgid "ui.legends.filter.all"
+msgstr "All"
+
+msgid "ui.legends.filter.boundaries"
+msgstr "Eras"
+
+msgid "ui.legends.filter.living_eras"
+msgstr "Living Eras"
+
+msgid "ui.legends.filter.history"
+msgstr "History"
+
+msgid "ui.legends.filter.active_wars"
+msgstr "Active"
+
+msgid "ui.legends.filter.ended_wars"
+msgstr "Ended"
+
+msgid "ui.legends.filter.treaties"
+msgstr "Treaties"
+
+msgid "ui.legends.filter.active_sects"
+msgstr "Active Sects"
+
+msgid "ui.legends.filter.fallen_sects"
+msgstr "Fallen Sects"
+
+msgid "ui.legends.filter.held"
+msgstr "Held"
+
+msgid "ui.legends.filter.lost"
+msgstr "Lost"
+
+msgid "ui.legends.new_entries_badge"
+msgstr "+{n} new entries"
+
+msgid "ui.legends.empty.eras"
+msgstr "No chronicles match your filter."
+
+msgid "ui.legends.empty.generic"
+msgstr "No records available."
+
+msgid "ui.legends.war_active"
+msgstr "Active"
+
+msgid "ui.legends.war_ended"
+msgstr "Ended"
+
+msgid "ui.legends.present"
+msgstr "Present"
+
+msgid "ui.legends.treaty_label"
+msgstr "Treaty: {t}"
+
+msgid "ui.legends.casualties_label"
+msgstr "Casualties: {n}"
+
+msgid "ui.legends.commanders"
+msgstr "Commanders:"
+
+msgid "ui.legends.places_flipped"
+msgstr "Territory:"
+
+msgid "ui.legends.sect_fallen"
+msgstr "Fallen"
+
+msgid "ui.legends.sect_fallen_tip"
+msgstr "This sect has fallen in continental history."
+
+msgid "ui.legends.founded_fell"
+msgstr "Founded Y{f} · Fell Y{e}"
+
+msgid "ui.legends.founded_only"
+msgstr "Founded Y{f}"
+
+msgid "ui.legends.artifact_held"
+msgstr "Held"
+
+msgid "ui.legends.artifact_lost"
+msgstr "Lost"
+
+msgid "ui.legends.artifact_unknown"
+msgstr "Unknown"
+
+msgid "ui.legends.current_holder"
+msgstr "Holder:"
+
+msgid "ui.legends.location"
+msgstr "Location:"
+
+msgid "ui.legends.provenance_unrecorded"
+msgstr "— Earlier provenance unrecorded —"
+
+msgid "ui.legends.why_happened_tip"
+msgstr "Trace the causal origin ({ref}) with Back history."
+
+msgid "ui.legends.page_status"
+msgstr "Page {page} of {pages} ({start}–{end} of {total})"
+
+msgid "ui.rankings.observer_standing"
+msgstr "Observer View — {p0} cultivators ranked in {p1}"
+
+msgid "ui.succession.keep_watching_world"
+msgstr "Keep Watching World"
+
+msgid "ui.succession.watch_role_sect_leader"
+msgstr "Former Sect Leader"
+
+msgid "ui.succession.watch_role_heir_rel"
+msgstr "Heir ({p0})"
+
+msgid "ui.succession.watch_role_heir"
+msgstr "Heir"
+
+msgid "ui.succession.watch_role_tie"
+msgstr "Close Tie"
+
+msgid "ui.succession.keep_watching_modal_title"
+msgstr "KEEP WATCHING THIS WORLD?"
+
+msgid "ui.succession.keep_watching_forfeit_heading"
+msgstr "PENDING HEIR SUCCESSION WILL BE PERMANENTLY FORFEITED"
+
+msgid "ui.succession.keep_watching_forfeit_body"
+msgstr "Entering Observer View ends your Continue-mode lineage. You will no longer be able to choose an heir or reincarnate from this death, and your held estate will settle into the world economy. Already-earned Karma, Fated Achievements, and your Life Record stay intact."
+
+msgid "ui.succession.starter_watch_heading"
+msgstr "Optional Starter Watchlist (pre-selected from your former sect, heirs, and close ties):"
+
+msgid "ui.succession.starter_watch_item_tip"
+msgstr "Pin {p0} to your Observer Watchlist on entry."
+
+msgid "ui.succession.return_to_succession"
+msgstr "Return to Succession"
+
+msgid "ui.succession.return_to_succession_tip"
+msgstr "Cancel and stay on the Succession screen."
+
+msgid "ui.succession.confirm_keep_watching_tip"
+msgstr "Permanently forfeit pending heir succession and enter detached Observer Mode."
+
+msgid "ui.bio.all_ties_heading"
+msgstr "Ties ({n})"
+
+msgid "ui.bio.blood_lineage"
+msgstr "Blood Lineage"
+
+msgid "ui.bio.blood_lineage_none"
+msgstr "No blood lineage recorded."
+
+msgid "ui.bio.chapter.all"
+msgstr "All"
+
+msgid "ui.bio.chapter.divine"
+msgstr "Divine"
+
+msgid "ui.bio.children"
+msgstr "Children"
+
+msgid "ui.bio.disciples"
+msgstr "Disciples"
+
+msgid "ui.bio.divine_ripple"
+msgstr "Caused by your hand"
+
+msgid "ui.bio.empty_events"
+msgstr "No biography records match this filter."
+
+msgid "ui.bio.epitaph_cause"
+msgstr "Cause: {c}"
+
+msgid "ui.bio.epitaph_died_year"
+msgstr "Fell Y{y}"
+
+msgid "ui.bio.epitaph_lived"
+msgstr "Lived {n} Years"
+
+msgid "ui.bio.epitaph_peak"
+msgstr "Peak: {r}"
+
+msgid "ui.bio.epitaph_relics"
+msgstr "Relics Held: {list}"
+
+msgid "ui.bio.epitaph_slain_by"
+msgstr "Slain by:"
+
+msgid "ui.bio.grandchildren"
+msgstr "Grandchildren"
+
+msgid "ui.bio.granddisciples"
+msgstr "Granddisciples"
+
+msgid "ui.bio.grandmaster"
+msgstr "Grandmaster"
+
+msgid "ui.bio.grandparents"
+msgstr "Grandparents"
+
+msgid "ui.bio.hide_lineage"
+msgstr "Collapse Lineage Tree"
+
+msgid "ui.bio.life_biography_heading"
+msgstr "Life Biography ({n})"
+
+msgid "ui.bio.lineage_toggle_tip"
+msgstr "Show or hide 2-generation blood and master-disciple lineage."
+
+msgid "ui.bio.lineage_tree_title"
+msgstr "2-Generation Lineage & Disciple Tree"
+
+msgid "ui.bio.martial_lineage"
+msgstr "Master & Disciple Lineage"
+
+msgid "ui.bio.master"
+msgstr "Master"
+
+msgid "ui.bio.no_lineage_recorded"
+msgstr "No blood or martial lineage recorded."
+
+msgid "ui.bio.page_of"
+msgstr "Page {p} of {t}"
+
+msgid "ui.bio.parents"
+msgstr "Parents"
+
+msgid "ui.bio.search_placeholder"
+msgstr "Search biography…"
+
+msgid "ui.bio.search_tip"
+msgstr "Filter biography entries (diacritic-insensitive)."
+
+msgid "ui.bio.show_lineage"
+msgstr "Expand Lineage Tree"
+
+msgid "ui.bio.why_link"
+msgstr "Why?"
+
+msgid "ui.char.ascend_to_observer"
+msgstr "Ascend to Observer View"
+
+msgid "ui.char.ascend_to_observer_tip"
+msgstr "Detach from your mortal vessel and watch the world unfold in Observer Mode."
+
+msgid "ui.char.full_biography_jump"
+msgstr "Full Biography"
+
+msgid "ui.char.full_biography_jump_tip"
+msgstr "Open unrestricted paginated Life Biography, Chapters, and 2-Generation Lineage Tree."
+
+msgid "ui.char.tab_biography"
+msgstr "Biography"
+
+msgid "ui.fight.fighter_a"
+msgstr "Fighter A"
+
+msgid "ui.fight.fighter_b"
+msgstr "Fighter B"
+
+msgid "ui.fight.spectator_duel_title"
+msgstr "{a} vs {b}"
+
+msgid "ui.fight.spectator_lethal_title"
+msgstr "{a} vs {b} (Lethal Duel)"
+
+msgid "ui.fight.spectator_side_won"
+msgstr "{name} won"
+
+msgid "ui.fight.tribulation_wave_tip"
+msgstr "Heavenly Tribulation wave progress. Talisman Treasure (Phù Bảo) charges carry over across waves."
+
+msgid "ui.observer.detaching"
+msgstr "Ascending to Observer View…"
+
+msgid "ui.observer.replay_summary_fallback"
+msgstr "Reenactment replay summary recorded."
+
+msgid "ui.observer.replay_unavailable"
+msgstr "Replay is no longer available."
+
+msgid "ui.observer.run_until_cap_reached"
+msgstr "Run-Until safety limit reached."
+
+msgid "ui.observer.sandbox_menu_tip"
+msgstr "Open Thiên Đạo Drawer (G), World Legends (L), or Detach to Observer View."
+
+msgid "ui.observer.sandbox_menu_title"
+msgstr "Thiên Đạo · Sandbox"
+
+msgid "ui.observer.sandbox_short"
+msgstr "Sandbox"
+
+msgid "ui.observer.tab_recap"
+msgstr "Recap"
+
+msgid "ui.observer.tab_this_season"
+msgstr "This Season ({n})"
+
+msgid "ui.observer.watch_failed"
+msgstr "Could not update Watchlist."
+
+msgid "ui.observer.watch_toggle_tip"
+msgstr "Pin or unpin this cultivator on your Observer Watchlist without affecting world simulation."
+
+msgid "ui.observer.watch_toggle_title"
+msgstr "Observer Watchlist"
+
+msgid "ui.legends.chronicle_entry"
+msgstr "Historical Chronicle"
+
+msgid "ui.legends.sort_newest"
+msgstr "Newest First"
+
+msgid "ui.legends.sort_oldest"
+msgstr "Oldest First"
+
+msgid "ui.sect.watch_sect"
+msgstr "Watch Sect"
+
+msgid "ui.sect.watch_sect_tip"
+msgstr "Pin or unpin this sect on your Observer Watchlist to track wars, treaties, and succession."
+
+msgid "ui.sect.watching_sect"
+msgstr "Watching Sect"
+
+msgid "ui.menu.keep_watching_world"
+msgstr "Keep Watching World"
+
+msgid "ui.menu.play_style_label"
+msgstr "Play Style"
+
+msgid "ui.menu.play_style_mortal"
+msgstr "Mortal Cultivator"
+
+msgid "ui.menu.play_style_observer"
+msgstr "Observer (Thiên Đạo)"
+
+msgid "ui.economy.avg_price_index"
+msgstr "Avg. Price Index"
+
+msgid "ui.economy.continental_spreads"
+msgstr "Continental Spreads"
+
+msgid "ui.economy.locate"
+msgstr "Locate"
+
+msgid "ui.economy.world_money_m"
+msgstr "World Money Supply"
+
+msgid "ui.season.spring"
+msgstr "Spring"
+
+msgid "ui.season.summer"
+msgstr "Summer"
+
+msgid "ui.season.autumn"
+msgstr "Autumn"
+
+msgid "ui.season.winter"
+msgstr "Winter"
+
+msgid "ui.window.world_legends"
+msgstr "World Legends"
+
+msgid "ui.menu.keep_watching_world_tip"
+msgstr "Transition this ended world into Post-Death Observer Mode to watch the continent unfold without a mortal vessel."
+
+msgid "ui.menu.mortal_play"
+msgstr "Mortal Play"
+
+msgid "ui.menu.mortal_play_desc"
+msgstr "Begin a mortal cultivation life with a playable vessel, origins, karma, and codex progression."
+
+msgid "ui.menu.play_style"
+msgstr "Play Style"
+
+msgid "ui.observer.ratings_short"
+msgstr "Ratings"
+
+msgid "ui.observer.run_until_stopped_arc"
+msgstr "Run-Until paused on the next drama climax."
+
+msgid "ui.observer.run_until_stopped_cap"
+msgstr "Stopped at the {cap}-season Run-Until safety limit ({seasons} seasons elapsed)."
+
+msgid "ui.observer.run_until_stopped_era"
+msgstr "Run-Until paused on a living era shift."
+
+msgid "ui.observer.run_until_stopped_npc"
+msgstr "Run-Until paused: {name} reached a milestone or fell."
+
+msgid "ui.observer.run_until_stopped_target"
+msgstr "Run-Until target reached."
+
+msgid "ui.observer.run_until_stopped_watched"
+msgstr "Run-Until paused on the next watched event."
+
+msgid "ui.observer.run_until_stopped_year"
+msgstr "Run-Until reached Year {year}."
+
+msgid "ui.observer.watch_short"
+msgstr "Watch {n}"
+
+msgid "ui.observer.pill_paused_recap"
+msgstr "Paused ({n}) · Recap"
+
+msgid "ui.observer.run_until_header_date"
+msgstr "RUN UNTIL STOPPED — {date}"
+
+msgid "ui.observer.run_until_header_plain"
+msgstr "RUN UNTIL STOPPED"
+
+msgid "ui.observer.star_1_a11y"
+msgstr "{name}: Notify only (1-star)"
+
+msgid "ui.observer.star_1_title"
+msgstr "1-Star · Notify Only"
+
+msgid "ui.observer.star_2_a11y"
+msgstr "{name}: Auto-Pause priority (2-star)"
+
+msgid "ui.observer.star_2_title"
+msgstr "2-Star · Auto-Pause"
+
+msgid "ui.observer.tab_this_season_tip"
+msgstr "Show triggers that paused this season."
+
+msgid "ui.observer.tab_while_watched"
+msgstr "While You Watched ({n})"
+
+msgid "ui.observer.tab_while_watched_tip"
+msgstr "Show top events across the fast-forward span."
+
+msgid "ui.observer.run_until_arc_climax_reached"
+msgstr "Run-Until reached the next drama climax."
+
+msgid "ui.observer.run_until_next_era_reached"
+msgstr "Run-Until reached a living era change."
+
+msgid "ui.observer.run_until_npc_milestone_reached"
+msgstr "Run-Until paused: {name} reached a milestone or fell."
+
+msgid "ui.observer.run_until_target_reached"
+msgstr "Run-Until target reached."
+
+msgid "ui.observer.run_until_watched_event_reached"
+msgstr "Run-Until reached the next watched event."
+
+msgid "ui.observer.run_until_year_reached"
+msgstr "Run-Until reached Year {year}."
+
+msgid "err.observer.keep_watching_failed"
+msgstr "Could not enter Post-Death Observer Mode."
+
+msgid "ui.bio.hide_ties"
+msgstr "Collapse Ties"
+
+msgid "ui.bio.show_lineage_short"
+msgstr "Expand"
+
+msgid "ui.bio.show_ties_short"
+msgstr "Expand"
+
+msgid "ui.bio.ties_toggle_tip"
+msgstr "Show or hide this cultivator's relationships and ties."
+
+msgid "ui.common.search"
+msgstr "Search"
+
+msgid "ui.legends.clear_cause_filter"
+msgstr "Origin Trace · Clear"
+
+msgid "ui.legends.clear_cause_filter_tip"
+msgstr "Clear causal origin filter and return to full timeline."
+
+msgid "ui.legends.sort_newest_tip"
+msgstr "Show most recent chronicles first."
+
+msgid "ui.legends.sort_oldest_tip"
+msgstr "Show earliest chronicles first."
+
+msgid "ui.observer.entering_post_death"
+msgstr "Entering Observer View…"
+
+msgid "ui.observer.fallen_cannot_follow"
+msgstr "{name} has fallen and cannot be followed on the map."
+
+msgid "ui.observer.god_mode_phase2_notice"
+msgstr "Thiên Đạo divine intervention tools will unlock in an upcoming update."
+
+msgid "ui.observer.returned_sandbox"
+msgstr "Returned to Observer Mode (Sandbox)."
+
+msgid "ui.observer.sandbox_death_failed"
+msgstr "Could not finalize host death."
+
+msgid "ui.god.consent_title"
+msgstr "Enable Thiên Đạo Sandbox Mode?"
+
+msgid "ui.god.consent_irreversible"
+msgstr "IRREVERSIBLE FOR THIS SAVE FILE"
+
+msgid "ui.god.consent_intro"
+msgstr "Invoking divine interventions or possessing a cultivator permanently switches this save into Sandbox Mode:"
+
+msgid "ui.god.consent_no_ach"
+msgstr "Fated-mode Achievements are disabled for this save."
+
+msgid "ui.god.consent_no_karma"
+msgstr "Karmic Carryover earnings are disabled for this save."
+
+msgid "ui.god.consent_no_codex"
+msgstr "Profile Codex discoveries and Life Records will not be saved."
+
+msgid "ui.god.consent_keep_prior"
+msgstr "Prior achievements earned before this moment stay intact."
+
+msgid "ui.god.consent_recorded"
+msgstr "Every divine act is recorded in World Chronicles, keeps the world's spirit stones balanced, and creates automatic safety checkpoints before irreversible decrees."
+
+msgid "ui.god.consent_save_copy"
+msgstr "Save a Copy First"
+
+msgid "ui.god.consent_cancel"
+msgstr "Cancel"
+
+msgid "ui.god.consent_accept"
+msgstr "Accept & Enter Thiên Đạo Sandbox"
+
+msgid "ui.god.consent_copy_saved"
+msgstr "Clean Fated backup saved to slot {slot}."
+
+msgid "ui.god.title"
+msgstr "Thiên Đạo"
+
+msgid "ui.god.tab_sculpt"
+msgstr "Sculpt"
+
+msgid "ui.god.tab_weave"
+msgstr "Weave"
+
+msgid "ui.god.tab_world"
+msgstr "World"
+
+msgid "ui.god.tab_incarnate"
+msgstr "Incarnate"
+
+msgid "ui.god.tab_ripples"
+msgstr "Ripples"
+
+msgid "ui.god.btn_branch_save"
+msgstr "Branch Save"
+
+msgid "ui.god.btn_journal"
+msgstr "Thiên Đạo Journal"
+
+msgid "ui.god.btn_intervene"
+msgstr "Intervene"
+
+msgid "ui.god.btn_possess"
+msgstr "Possess"
+
+msgid "ui.god.btn_weave_qi"
+msgstr "Weave / Qi"
+
+msgid "ui.god.btn_pick_sheet"
+msgstr "Pick Open Sheet"
+
+msgid "ui.god.btn_pick_map"
+msgstr "Pick on Map"
+
+msgid "ui.god.btn_view"
+msgstr "View ›"
+
+msgid "ui.god.btn_cancel"
+msgstr "Cancel"
+
+msgid "ui.god.btn_confirm"
+msgstr "Confirm"
+
+msgid "ui.god.caused_by_hand"
+msgstr "Caused by your hand"
+
+msgid "ui.god.sec_stones"
+msgstr "Spirit Stones (Balanced World Ledger)"
+
+msgid "ui.god.purse_label"
+msgstr "Current Purse: {amt} LT (Limit: 1..1,000,000)"
+
+msgid "ui.god.btn_grant"
+msgstr "+ Grant Stones"
+
+msgid "ui.god.btn_drain"
+msgstr "− Drain Stones"
+
+msgid "ui.god.preview_delta"
+msgstr "Preview: {before} → {after} ({delta})"
+
+msgid "ui.god.sec_items"
+msgstr "Items & Named Artifacts"
+
+msgid "ui.god.override_cap"
+msgstr "Override 64-item cap"
+
+msgid "ui.god.btn_spawn"
+msgstr "Bestow Item"
+
+msgid "ui.god.unique_transfer_prompt"
+msgstr "{item} is currently held by {holder}. Transfer ownership to {target}?"
+
+msgid "ui.god.btn_transfer_confirm"
+msgstr "Transfer Ownership"
+
+msgid "ui.god.sec_realm"
+msgstr "Cultivation, Realm & Techniques"
+
+msgid "ui.god.btn_advance_stage"
+msgstr "Advance 1 Stage"
+
+msgid "ui.god.btn_force_breakthrough"
+msgstr "Force Breakthrough"
+
+msgid "ui.god.btn_grant_tech"
+msgstr "Grant Technique / Way"
+
+msgid "ui.god.sec_body"
+msgstr "Body, Lifespan, Traits & Tribulation"
+
+msgid "ui.god.btn_restore"
+msgstr "Restore Vitality (100%)"
+
+msgid "ui.god.lifespan_delta"
+msgstr "Lifespan Delta (Years)"
+
+msgid "ui.god.lethal_warning"
+msgstr "Warning: this lifespan change will end {name}'s life immediately."
+
+msgid "ui.god.btn_apply_lifespan"
+msgstr "Apply Lifespan"
+
+msgid "ui.god.btn_add_trait"
+msgstr "Add Trait"
+
+msgid "ui.god.btn_remove_trait"
+msgstr "Remove Trait"
+
+msgid "ui.god.btn_tribulation"
+msgstr "Strike with Heavenly Tribulation"
+
+msgid "ui.god.trib_odds_card"
+msgstr "Target Realm: {realm} · Est. Pass: {pass}% · Fatality Risk: {fatal}%"
+
+msgid "ui.god.sec_duel"
+msgstr "Force Duel"
+
+msgid "ui.god.duel_spar"
+msgstr "Non-Lethal Spar"
+
+msgid "ui.god.duel_lethal"
+msgstr "Fight to the Death (Lethal)"
+
+msgid "ui.god.watch_both"
+msgstr "Watch Both Fighters"
+
+msgid "ui.god.btn_launch_duel"
+msgstr "Launch Duel"
+
+msgid "ui.god.duel_odds_win"
+msgstr "{a} Est. Win: {pct}% · Lethal Risk: {fatal}%"
+
+msgid "ui.god.duel_confirm_lethal"
+msgstr "Force a lethal duel between {a} and {b}? The loser may perish permanently."
+
+msgid "ui.god.sec_ties"
+msgstr "Manipulate Ties"
+
+msgid "ui.god.override_vows"
+msgstr "Override Vow / Rank Guard"
+
+msgid "ui.god.btn_apply_tie"
+msgstr "Apply Tie"
+
+msgid "ui.god.sec_relocate"
+msgstr "Relocate Cultivator"
+
+msgid "ui.god.btn_relocate"
+msgstr "Relocate"
+
+msgid "ui.god.sec_event"
+msgstr "Trigger Event / Drama"
+
+msgid "ui.god.btn_trigger_event"
+msgstr "Trigger"
+
+msgid "ui.god.sec_seeds"
+msgstr "Story Seeds"
+
+msgid "ui.god.btn_run_seed"
+msgstr "Invoke Story Seed"
+
+msgid "ui.god.sec_land_qi"
+msgstr "Land Spirit Qi (Divine Blessing)"
+
+msgid "ui.god.btn_reset_qi"
+msgstr "Reset to 1.0×"
+
+msgid "ui.god.btn_apply_qi"
+msgstr "Apply Qi Multiplier"
+
+msgid "ui.god.qi_preview"
+msgstr "Base {base} × {mult} → {after} (effective with works: {eff})"
+
+msgid "ui.god.sec_cycles"
+msgstr "World Cycles & Crises"
+
+msgid "ui.god.btn_trigger_cycle"
+msgstr "Trigger Cycle"
+
+msgid "ui.god.sec_sects"
+msgstr "Sect Geopolitics"
+
+msgid "ui.god.btn_set_relation"
+msgstr "Set Relation"
+
+msgid "ui.god.btn_set_loyalty"
+msgstr "Set Loyalty"
+
+msgid "ui.god.btn_force_rebellion"
+msgstr "Force Vassal Rebellion"
+
+msgid "ui.god.btn_force_succession"
+msgstr "Force Sect Master Succession"
+
+msgid "ui.god.sec_treasury"
+msgstr "Sect Treasury"
+
+msgid "ui.god.sec_incarnate"
+msgstr "Possess Cultivator (Nhập Thể)"
+
+msgid "ui.god.compare_header"
+msgstr "What You Inherit"
+
+msgid "ui.god.btn_possess_confirm"
+msgstr "Confirm Possess"
+
+msgid "ui.god.btn_detach"
+msgstr "Detach to Observer View"
+
+msgid "ui.god.btn_return_prior"
+msgstr "Return to Previous Host"
+
+msgid "ui.god.prior_hosts_header"
+msgstr "Possession History"
+
+msgid "ui.god.blocked_already_embodied"
+msgstr "Detach from your current host before possessing another cultivator."
+
+msgid "ui.god.blocked_dead"
+msgstr "Cannot possess a deceased cultivator."
+
+msgid "ui.god.blocked_beast"
+msgstr "Spirit Beasts cannot be possessed."
+
+msgid "ui.god.blocked_stub"
+msgstr "This life record has been archived and can no longer be possessed."
+
+msgid "ui.god.ripples_empty"
+msgstr "No divine decrees have been issued in this world yet."
+
+msgid "ui.god.ripples_search"
+msgstr "Search decrees, targets, or ripples…"
+
+msgid "ui.god.ripples_what_happened"
+msgstr "What Happened Since"
+
+msgid "ui.god.ripples_none_yet"
+msgstr "No downstream ripples recorded yet."
+
+msgid "ui.god.ripples_page"
+msgstr "Page {page} of {total}"
+
+msgid "ui.journal.title"
+msgstr "Thiên Đạo Journal"
+
+msgid "ui.journal.isolated_note"
+msgstr "Sandbox milestones are tracked separately in your personal journal and never affect Fated Achievements or Profile Codex."
+
+msgid "ui.journal.progress"
+msgstr "{unlocked} / {total} Milestones Recorded"
+
+msgid "ui.journal.unlocked"
+msgstr "Recorded"
+
+msgid "ui.journal.locked"
+msgstr "Unrecorded"
+
+msgid "ui.journal.btn_close"
+msgstr "Close"
+
+msgid "ui.news.filter_divine"
+msgstr "Divine"
+
+msgid "ui.news.btn_last_digest"
+msgstr "Last Digest"
+
+msgid "ui.economy.spread_plus_lt"
+msgstr "+{amt} LT"
+
+msgid "ui.menu.badge_divine_checkpoint"
+msgstr "Divine Checkpoint"
+
+msgid "ui.hud.sandbox_menu_status"
+msgstr "Sandbox Status ({count} decrees)"
+
+msgid "ui.hud.sandbox_menu_open_drawer"
+msgstr "Open Thiên Đạo Drawer (G)"
+
+msgid "ui.hud.sandbox_menu_legends"
+msgstr "World Legends (L)"
+
+msgid "ui.hud.sandbox_menu_detach"
+msgstr "Detach to Observer View"
+
+msgid "ui.god.branch_saved_toast"
+msgstr "Quick branch saved to slot {slot}."
+
+msgid "ui.god.checkpoint_saved_toast"
+msgstr "Safety checkpoint saved ({slot})."
+
+msgid "ui.god.err_needs_consent"
+msgstr "Confirm Thiên Đạo Sandbox Mode before issuing divine decrees."
+
+msgid "ui.god.err_pending_blocker"
+msgstr "Resolve all pending events, choices, or rewards before invoking divine decrees."
+
+msgid "ui.god.err_cannot_target_player"
+msgstr "Detach from your current vessel first, or resolve this directly in mortal play."
+
+msgid "ui.god.err_stale_target"
+msgstr "The selected target is no longer valid in the current season."
+
+msgid "ui.god.err_noop"
+msgstr "No change was needed for this decree."
+
+msgid "ui.god.seed.anoint_underdog.title"
+msgstr "Anoint an Underdog"
+
+msgid "ui.god.seed.anoint_underdog.desc"
+msgstr "Bestow Spirit Stones, a realm breakthrough, and a forgotten technique upon a humble cultivator to set an unexpected rise in motion."
+
+msgid "ui.god.seed.spark_great_war.title"
+msgstr "Spark a Great Sect War"
+
+msgid "ui.god.seed.spark_great_war.desc"
+msgstr "Ignite open war between two rival sects and fill both war treasuries so a continent-shaking campaign erupts at once."
+
+msgid "ui.god.seed.awaken_rival_prodigies.title"
+msgstr "Awaken Rival Prodigies"
+
+msgid "ui.god.seed.awaken_rival_prodigies.desc"
+msgstr "Elevate two rising cultivators, bind them in fierce rivalry, and bring them face to face at the same threshold."
+
+msgid "ui.god.seed.ancient_relic_awakening.title"
+msgstr "Ancient Relic Awakening"
+
+msgid "ui.god.seed.ancient_relic_awakening.desc"
+msgstr "Surge ambient Spirit Qi at a storied site, unseal a Secret Domain, and draw a chosen seeker to its gates."
+
+msgid "ui.god.seed.heavenly_tribulation_storm.title"
+msgstr "Heavenly Tribulation Storm"
+
+msgid "ui.god.seed.heavenly_tribulation_storm.desc"
+msgstr "Gather dense Spirit Qi over a chosen peak, restore a pinnacle cultivator's vitality, and call down Heavenly Tribulation."
+
+msgid "ui.observer_journal.first_century_watched.title"
+msgstr "Witness of a Century"
+
+msgid "ui.observer_journal.first_century_watched.desc"
+msgstr "Watch one hundred years unfold across the continent in Observer Mode."
+
+msgid "ui.observer_journal.first_divine_intervention.title"
+msgstr "First Decree of Heaven"
+
+msgid "ui.observer_journal.first_divine_intervention.desc"
+msgstr "Issue your first divine intervention in Thiên Đạo Sandbox Mode."
+
+msgid "ui.observer_journal.first_possession.title"
+msgstr "Mortal Incarnation"
+
+msgid "ui.observer_journal.first_possession.desc"
+msgstr "Descend into a living cultivator's vessel through Possession (Nhập Thể)."
+
+msgid "ui.observer_journal.sparked_great_war.title"
+msgstr "Architect of War"
+
+msgid "ui.observer_journal.sparked_great_war.desc"
+msgstr "Ignite a war between two living sects through divine decree."
+
+msgid "ui.observer_journal.anointed_underdog.title"
+msgstr "Patron of the Humble"
+
+msgid "ui.observer_journal.anointed_underdog.desc"
+msgstr "Elevate a struggling cultivator with divine gifts and watch them ascend beyond their birth."
+
+msgid "ui.observer_journal.witnessed_ascension.title"
+msgstr "Witness of Ascension"
+
+msgid "ui.observer_journal.witnessed_ascension.desc"
+msgstr "Observe a cultivator reach Deity Transformation (Hóa Thần) or ascend beyond the mortal realm."
+
+msgid "ui.observer_journal.spectated_duel.title"
+msgstr "Spectator of Blades"
+
+msgid "ui.observer_journal.spectated_duel.desc"
+msgstr "Watch a recorded cultivator duel through Spectator Replay."
+
+msgid "ui.observer_journal.shifted_dragon_vein.title"
+msgstr "Mover of Dragon Veins"
+
+msgid "ui.observer_journal.shifted_dragon_vein.desc"
+msgstr "Reshape the ambient Spirit Qi of a site on the continent."
+
+msgid "ui.observer_journal.rebuilt_dynasty.title"
+msgstr "Hand Behind the Throne"
+
+msgid "ui.observer_journal.rebuilt_dynasty.desc"
+msgstr "Reshape a sect's leadership through forced succession or vassal rebellion."
+
+msgid "ui.observer_journal.chronicled_artifact.title"
+msgstr "Keeper of Relics"
+
+msgid "ui.observer_journal.chronicled_artifact.desc"
+msgstr "Bestow or transfer a legendary artifact and seal its passage in the chronicle."
+
+msgid "ui.god.btn_intervene_npc_tip"
+msgstr "Open the Thiên Đạo drawer targeted to {name}."
+
+msgid "ui.god.btn_intervene_sect_tip"
+msgstr "Open the Thiên Đạo drawer targeted to this sect."
+
+msgid "ui.god.btn_possess_tip"
+msgstr "Open the Incarnate comparison card to possess {name}."
+
+msgid "ui.god.btn_weave_qi_tip"
+msgstr "Open the Thiên Đạo drawer targeted to this place's fate and Spirit Qi."
+
+msgid "ui.god.possess_disabled_dead"
+msgstr "Cannot possess a fallen cultivator."
+
+msgid "ui.god.possess_disabled_beast"
+msgstr "Spirit beasts cannot be possessed."
+
+msgid "ui.god.possess_disabled_archived"
+msgstr "Archived life records cannot be possessed."
+
+msgid "ui.god.possess_disabled_embodied"
+msgstr "Detach to Observer View first."
+
+msgid "ui.observer_journal.title"
+msgstr "Thiên Đạo Journal"
+
+msgid "ui.observer_journal.isolation_note"
+msgstr "Isolated Sandbox Journal (does not affect Fated Achievements or Profile Codex)."
+
+msgid "ui.observer_journal.progress_summary"
+msgstr "Journal Progress: {unlocked} / {total} milestones recorded"
+
+msgid "ui.observer_journal.empty_category"
+msgstr "No journal milestones in this category yet."
+
+msgid "ui.observer_journal.status_recorded"
+msgstr "Recorded"
+
+msgid "ui.observer_journal.status_locked"
+msgstr "Unrecorded"
+
+msgid "ui.observer_journal.recorded_year"
+msgstr "Year {year}"
+
+msgid "ui.observer_journal.cat.all"
+msgstr "All"
+
+msgid "ui.observer_journal.cat.observe"
+msgstr "Observe"
+
+msgid "ui.observer_journal.cat.intervene"
+msgstr "Intervene"
+
+msgid "ui.observer_journal.cat.sculpt"
+msgstr "Sculpt"
+
+msgid "ui.observer_journal.cat.world"
+msgstr "World"
+
+msgid "ui.observer_journal.cat.incarnate"
+msgstr "Incarnate"
+
+msgid "ui.common.apply"
+msgstr "Apply"
+
+msgid "ui.common.confirm"
+msgstr "Confirm"
+
+msgid "ui.common.filter"
+msgstr "Filter"
+
+msgid "ui.common.next"
+msgstr "Next"
+
+msgid "ui.common.next_page"
+msgstr "Next page"
+
+msgid "ui.common.none"
+msgstr "None"
+
+msgid "ui.common.prev"
+msgstr "Prev"
+
+msgid "ui.common.prev_page"
+msgstr "Previous page"
+
+msgid "ui.common.select"
+msgstr "Select"
+
+msgid "ui.god.add_trait_tip"
+msgstr "Grant the selected trait to this cultivator."
+
+msgid "ui.god.advance_stage_tip"
+msgstr "Advance the target cultivator by one minor stage."
+
+msgid "ui.god.apply_qi_tip"
+msgstr "Apply the divine Spirit Qi multiplier to the selected place."
+
+msgid "ui.god.apply_tie_tip"
+msgstr "Apply the selected bond or rivalry between Cultivator A and Cultivator B."
+
+msgid "ui.god.branch_save"
+msgstr "Branch Save"
+
+msgid "ui.god.branch_save_tip"
+msgstr "Save an instant named sandbox branch copy."
+
+msgid "ui.god.btn_add"
+msgstr "Add"
+
+msgid "ui.god.btn_apply_lifespan_lethal"
+msgstr "End Lifespan…"
+
+msgid "ui.god.btn_arm_seed"
+msgstr "Prepare Story Seed…"
+
+msgid "ui.god.btn_confirm_crisis"
+msgstr "Unleash Crisis"
+
+msgid "ui.god.btn_confirm_detach"
+msgstr "Detach"
+
+msgid "ui.god.btn_confirm_lethal_duel"
+msgstr "Force Lethal Duel"
+
+msgid "ui.god.btn_confirm_possess"
+msgstr "Confirm Possess"
+
+msgid "ui.god.btn_confirm_rebel"
+msgstr "Force Rebellion"
+
+msgid "ui.god.btn_confirm_sever"
+msgstr "Sever Tie"
+
+msgid "ui.god.btn_confirm_sever_life"
+msgstr "Confirm Death"
+
+msgid "ui.god.btn_confirm_succ"
+msgstr "Force Succession"
+
+msgid "ui.god.btn_confirm_transfer"
+msgstr "Transfer Ownership"
+
+msgid "ui.god.btn_confirm_trib"
+msgstr "Call Tribulation"
+
+msgid "ui.god.btn_confirm_war"
+msgstr "Declare War"
+
+msgid "ui.god.btn_declare_war"
+msgstr "Declare Sect War…"
+
+msgid "ui.god.btn_enact_seed"
+msgstr "Enact Story Seed"
+
+msgid "ui.god.btn_grant_item"
+msgstr "Grant Item"
+
+msgid "ui.god.btn_grant_technique"
+msgstr "Grant Technique"
+
+msgid "ui.god.btn_launch_lethal_duel"
+msgstr "Launch Lethal Duel…"
+
+msgid "ui.god.btn_remove"
+msgstr "Remove"
+
+msgid "ui.god.btn_restore_vitality"
+msgstr "Restore Vitality"
+
+msgid "ui.god.btn_return_prev"
+msgstr "Return to Previous Host ({name})"
+
+msgid "ui.god.btn_transfer_artifact"
+msgstr "Transfer Artifact…"
+
+msgid "ui.god.btn_unleash_crisis"
+msgstr "Unleash Crisis…"
+
+msgid "ui.god.confirm_cancel_tip"
+msgstr "Cancel without making changes."
+
+msgid "ui.god.confirm_commit_tip"
+msgstr "Enact this divine decree immediately."
+
+msgid "ui.god.confirm_crisis_body"
+msgstr "Unleash {cycle} upon the continent? Casualties and regional upheaval may follow."
+
+msgid "ui.god.confirm_crisis_title"
+msgstr "Unleash Catastrophe"
+
+msgid "ui.god.confirm_detach_body"
+msgstr "Release {name} as an autonomous watched cultivator and return to Observer View?"
+
+msgid "ui.god.confirm_detach_title"
+msgstr "Detach to Observer View"
+
+msgid "ui.god.confirm_lethal_duel_body"
+msgstr "Force {a} and {b} into an irreversible Fight to the Death? The defeated cultivator will perish."
+
+msgid "ui.god.confirm_lethal_duel_title"
+msgstr "Confirm Fight to the Death"
+
+msgid "ui.god.confirm_lethal_life_body"
+msgstr "Reducing {name}'s lifespan below their current age will end their life immediately."
+
+msgid "ui.god.confirm_lethal_life_title"
+msgstr "Irreversible Lifespan Severance"
+
+msgid "ui.god.confirm_possess_body"
+msgstr "Enter {name}'s vessel in Possessed Sandbox Mode? Achievements and Codex remain disabled for this save."
+
+msgid "ui.god.confirm_possess_title"
+msgstr "Incarnate into Mortal Vessel"
+
+msgid "ui.god.confirm_rebel_body"
+msgstr "Spark an immediate vassal rebellion by {sect} against its liege?"
+
+msgid "ui.god.confirm_rebel_title"
+msgstr "Force Vassal Rebellion"
+
+msgid "ui.god.confirm_seed_steps"
+msgstr "Executes {n} composed divine decrees in order."
+
+msgid "ui.god.confirm_sever_body"
+msgstr "Sever the bond between {a} and {b}?"
+
+msgid "ui.god.confirm_sever_title"
+msgstr "Sever Tie"
+
+msgid "ui.god.confirm_succ_body"
+msgstr "Force immediate Sect Master succession inside {sect}?"
+
+msgid "ui.god.confirm_succ_title"
+msgstr "Force Sect Master Succession"
+
+msgid "ui.god.confirm_title"
+msgstr "Confirm Divine Decree"
+
+msgid "ui.god.confirm_transfer_body"
+msgstr "{item} is currently held by {from}. Transfer ownership to {to}?"
+
+msgid "ui.god.confirm_transfer_title"
+msgstr "Transfer Unique Artifact"
+
+msgid "ui.god.confirm_trib_body"
+msgstr "Call down Heavenly Tribulation on {name} ({surv}% pass / {fatal}% fatality risk)?"
+
+msgid "ui.god.confirm_trib_title"
+msgstr "Strike with Heavenly Tribulation"
+
+msgid "ui.god.confirm_war_body"
+msgstr "Ignite open war between {a} and {b}?"
+
+msgid "ui.god.confirm_war_title"
+msgstr "Declare Sect War"
+
+msgid "ui.god.current_host_hdr"
+msgstr "Current Host: {name} ({realm})"
+
+msgid "ui.god.current_purse"
+msgstr "Current Purse: {lt} LT (Limit: 1..{max})"
+
+msgid "ui.god.current_realm"
+msgstr "Current: {realm}"
+
+msgid "ui.god.detach_tip"
+msgstr "Release the current host back to autonomous life and return to Observer View."
+
+msgid "ui.god.drain_stones_tip"
+msgstr "Drain Spirit Stones, clamped to the cultivator's available purse."
+
+msgid "ui.god.drain_treasury_tip"
+msgstr "Drain Spirit Stones from Sect A's treasury."
+
+msgid "ui.god.event_kind_story"
+msgstr "Story Arc"
+
+msgid "ui.god.event_kind_template"
+msgstr "Event"
+
+msgid "ui.god.force_breakthrough_tip"
+msgstr "Advance the target directly into the selected realm."
+
+msgid "ui.god.grant_item_tip"
+msgstr "Bestow the selected item or named artifact."
+
+msgid "ui.god.grant_stones_tip"
+msgstr "Grant Spirit Stones (conserved in the world ledger)."
+
+msgid "ui.god.grant_tech_tip"
+msgstr "Bestow the selected cultivation manual."
+
+msgid "ui.god.grant_treasury_tip"
+msgstr "Grant Spirit Stones to Sect A's treasury."
+
+msgid "ui.god.host_compare_title"
+msgstr "HOST COMPARISON — WHAT YOU INHERIT"
+
+msgid "ui.god.host_diff_line"
+msgstr "Current: {lt_cur} LT · Age {age_cur} | Delta: {d_realm} Realm · {d_lt} LT"
+
+msgid "ui.god.host_natal"
+msgstr "Natal Treasure: {natal}"
+
+msgid "ui.god.host_sect"
+msgstr "Sect: {sect}"
+
+msgid "ui.god.host_stats_line"
+msgstr "Purse: {lt} LT · Age: {age} / {life} yrs\nTies: {ties} · Items & Relics: {items}"
+
+msgid "ui.god.incarnate_target"
+msgstr "Vessel to Possess (Nhập Thể)"
+
+msgid "ui.god.inspect_npc_tip"
+msgstr "Inspect {name}."
+
+msgid "ui.god.item_kind_artifact"
+msgstr "Artifact"
+
+msgid "ui.god.item_kind_treasure"
+msgstr "Treasure"
+
+msgid "ui.god.item_kind_unique"
+msgstr "Unique Relic"
+
+msgid "ui.god.item_preview"
+msgstr "Inventory: {before} → {after} / {cap} slots"
+
+msgid "ui.god.item_qty"
+msgstr "Qty:"
+
+msgid "ui.god.journal_btn"
+msgstr "Thiên Đạo Journal"
+
+msgid "ui.god.journal_btn_tip"
+msgstr "Open the isolated Thiên Đạo Sandbox Journal."
+
+msgid "ui.god.jump_entity_tip"
+msgstr "Inspect target."
+
+msgid "ui.god.jump_place_tip"
+msgstr "Inspect place."
+
+msgid "ui.god.jump_sect_tip"
+msgstr "Inspect sect."
+
+msgid "ui.god.launch_duel_tip"
+msgstr "Resolve an authoritative duel between Fighter A and Fighter B."
+
+msgid "ui.god.lifespan_lethal_warn"
+msgstr "LETHAL: ends life immediately!"
+
+msgid "ui.god.lifespan_preview"
+msgstr "Age {age} / {before} → Age {age} / {after} yrs"
+
+msgid "ui.god.lifespan_tip"
+msgstr "Extend or shorten the target's natural lifespan."
+
+msgid "ui.god.none_selected"
+msgstr "None"
+
+msgid "ui.god.open_sheet"
+msgstr "Open Sheet"
+
+msgid "ui.god.open_sheet_tip"
+msgstr "Target the cultivator shown on the open character sheet."
+
+msgid "ui.god.override_item_cap"
+msgstr "Override {cap}-item cap"
+
+msgid "ui.god.override_vow_guard"
+msgstr "Override Vow / Rank Guard"
+
+msgid "ui.god.pick_actor_a"
+msgstr "Choose Cultivator A"
+
+msgid "ui.god.pick_actor_b"
+msgstr "Choose Cultivator B"
+
+msgid "ui.god.pick_event"
+msgstr "Select Event…"
+
+msgid "ui.god.pick_event_title"
+msgstr "Choose Event or Story Arc"
+
+msgid "ui.god.pick_fighter_a"
+msgstr "Choose Fighter A"
+
+msgid "ui.god.pick_fighter_b"
+msgstr "Choose Fighter B"
+
+msgid "ui.god.pick_item"
+msgstr "Select Item…"
+
+msgid "ui.god.pick_item_title"
+msgstr "Choose Item or Artifact"
+
+msgid "ui.god.pick_map"
+msgstr "Map"
+
+msgid "ui.god.pick_npc"
+msgstr "Select Cultivator…"
+
+msgid "ui.god.pick_npc_map_tip"
+msgstr "Select a cultivator directly from the map."
+
+msgid "ui.god.pick_npc_title"
+msgstr "Choose Cultivator"
+
+msgid "ui.god.pick_place"
+msgstr "Select Place…"
+
+msgid "ui.god.pick_place_map_tip"
+msgstr "Pick a place directly on the map."
+
+msgid "ui.god.pick_place_title"
+msgstr "Choose Place"
+
+msgid "ui.god.pick_sect_a"
+msgstr "Choose Sect A"
+
+msgid "ui.god.pick_sect_b"
+msgstr "Choose Sect B"
+
+msgid "ui.god.pick_tech"
+msgstr "Select Technique…"
+
+msgid "ui.god.pick_tech_title"
+msgstr "Choose Cultivation Technique"
+
+msgid "ui.god.pick_trait"
+msgstr "Select Trait…"
+
+msgid "ui.god.pick_trait_title"
+msgstr "Choose Trait"
+
+msgid "ui.god.picker_search"
+msgstr "Search…"
+
+msgid "ui.god.possess_tip"
+msgstr "Incarnate directly into the chosen cultivator."
+
+msgid "ui.god.preset_lt_tip"
+msgstr "Set amount to {n} LT."
+
+msgid "ui.god.prior_hosts_title"
+msgstr "PRIOR HOSTS"
+
+msgid "ui.god.qi_cap_default"
+msgstr "Restores natural baseline & cap"
+
+msgid "ui.god.qi_cap_lifted"
+msgstr "Settlement cap lifted"
+
+msgid "ui.god.realm_preview"
+msgstr "Preview: {from} → {to}"
+
+msgid "ui.god.reason.already_embodied"
+msgstr "Currently embodied: detach to Observer View first before possessing another vessel."
+
+msgid "ui.god.reason.cannot_target_player"
+msgstr "Unavailable: detach to Observer View before targeting your own vessel."
+
+msgid "ui.god.reason.compacted"
+msgstr "Unavailable: this life record has already been archived."
+
+msgid "ui.god.reason.identical"
+msgstr "Choose two different cultivators."
+
+msgid "ui.god.reason.no_tribulation"
+msgstr "This cultivator is not at a major tribulation threshold."
+
+msgid "ui.god.reason.seed_targets_missing"
+msgstr "Required cultivators or sects are unavailable."
+
+msgid "ui.god.reason.select_npc"
+msgstr "Select a living cultivator first."
+
+msgid "ui.god.reason.select_npc_item"
+msgstr "Select both a cultivator and an item first."
+
+msgid "ui.god.reason.select_npc_nonzero"
+msgstr "Select a cultivator and a non-zero lifespan delta."
+
+msgid "ui.god.reason.select_npc_tech"
+msgstr "Select both a cultivator and a technique."
+
+msgid "ui.god.reason.target_beast"
+msgstr "Unavailable: Spirit Beasts cannot be targeted here."
+
+msgid "ui.god.reason.target_dead"
+msgstr "Unavailable: cultivator has already fallen."
+
+msgid "ui.god.rebel_tip"
+msgstr "Trigger a vassal rebellion for Sect A."
+
+msgid "ui.god.region_auto"
+msgstr "Region: Auto / Continent"
+
+msgid "ui.god.relocate_preview"
+msgstr "Preview: Move {name} → {dest} (cancels active transit)"
+
+msgid "ui.god.relocate_tip"
+msgstr "Instantly relocate the target cultivator to the chosen place."
+
+msgid "ui.god.remove_trait_tip"
+msgstr "Remove the selected trait from this cultivator."
+
+msgid "ui.god.reply_ready"
+msgstr "Ready to enact a Thiên Đạo decree."
+
+msgid "ui.god.reply_view"
+msgstr "View"
+
+msgid "ui.god.reply_view_tip"
+msgstr "Inspect target."
+
+msgid "ui.god.reset_qi_tip"
+msgstr "Clear the divine multiplier and restore natural Spirit Qi and settlement cap."
+
+msgid "ui.god.restore_vit_tip"
+msgstr "Restore target to 100% vitality and clear injuries."
+
+msgid "ui.god.return_prev_tip"
+msgstr "Re-enter your most recent living prior host."
+
+msgid "ui.god.ripples_count"
+msgstr "Divine Decrees Enacted: {count} ({shown} matching)"
+
+msgid "ui.god.ripples_expand_tip"
+msgstr "Show downstream events caused by this decree."
+
+msgid "ui.god.ripples_filter_tip"
+msgstr "Apply search filter."
+
+msgid "ui.god.ripples_page_zero"
+msgstr "Page 0 / 0"
+
+msgid "ui.god.ripples_since_btn"
+msgstr "What Happened Since ({n})"
+
+msgid "ui.god.sandbox_inactive_tip"
+msgstr "Sandbox consent is required before enacting interventions."
+
+msgid "ui.god.sandbox_shield_tip"
+msgstr "Sandbox Mode Active ({count} divine decrees enacted)"
+
+msgid "ui.god.sec_cultivation"
+msgstr "Cultivation & Realm"
+
+msgid "ui.god.sect_treasury_lbl"
+msgstr "{sect} Treasury: {lt} LT"
+
+msgid "ui.god.seed_prev.rivals"
+msgstr "Rivals: {a} & {b} (+1 Stage, Rival Tie, Spar)"
+
+msgid "ui.god.seed_prev.sect_war"
+msgstr "Sects: {a} vs {b} (War + 50,000 LT War Chests)"
+
+msgid "ui.god.seed_prev.trib"
+msgstr "Target: {name} (Restore Vitality + Heavenly Tribulation)"
+
+msgid "ui.god.seed_prev.underdog"
+msgstr "Target: {name} (+25,000 LT, +1 Stage, Technique)"
+
+msgid "ui.god.seed_tip"
+msgstr "Preview and confirm {title}."
+
+msgid "ui.god.select_actor_a"
+msgstr "Select Cultivator A"
+
+msgid "ui.god.select_actor_b"
+msgstr "Select Cultivator B"
+
+msgid "ui.god.select_fighter"
+msgstr "Select Fighter A"
+
+msgid "ui.god.select_fighter_b"
+msgstr "Select Fighter B"
+
+msgid "ui.god.select_prior_tip"
+msgstr "Compare {name}."
+
+msgid "ui.god.select_sect_a"
+msgstr "Select Sect A"
+
+msgid "ui.god.select_sect_b"
+msgstr "Select Sect B"
+
+msgid "ui.god.select_vessel_note"
+msgstr "Choose a living cultivator above to inspect their vessel."
+
+msgid "ui.god.set_loy_tip"
+msgstr "Set Sect A's vassal loyalty (0..100)."
+
+msgid "ui.god.set_rel_tip"
+msgstr "Change the diplomatic relation between Sect A and Sect B."
+
+msgid "ui.god.stones_preview"
+msgstr "Preview: Grant {cur} → {grant_after} LT · Drain {cur} → {drain_after} LT"
+
+msgid "ui.god.succ_tip"
+msgstr "Trigger Sect Master succession for Sect A."
+
+msgid "ui.god.tag_current_host"
+msgstr "Current Host"
+
+msgid "ui.god.target_cultivator"
+msgstr "Target Cultivator"
+
+msgid "ui.god.tie_preview"
+msgstr "Preview: {a} → {b} ({kind})"
+
+msgid "ui.god.trib_card_title"
+msgstr "Pre-Tribulation Survival Odds"
+
+msgid "ui.god.trib_odds_line"
+msgstr "Pass Chance: {surv}% · Fatality Risk: {fatal}%\nTarget: {target} ({step})"
+
+msgid "ui.god.trib_tip"
+msgstr "Prepare Heavenly Tribulation confirmation."
+
+msgid "ui.god.trigger_cycle_tip"
+msgstr "Trigger the selected continental world cycle or crisis."
+
+msgid "ui.god.trigger_event_tip"
+msgstr "Trigger the selected compatible event or story arc."
+
+msgid "ui.god.unique_held_warn"
+msgstr "Currently held by {holder}. Granting requires Ownership Transfer."
+
+msgid "ui.god.unique_locked_1"
+msgstr "Unique (Qty locked to 1)"
+
+msgid "ui.god.vassal_loyalty"
+msgstr "Vassal Loyalty: {val} / 100"
+
+msgid "ui.god.view_event_tip"
+msgstr "View chronicle event."
+
+msgid "ui.observer.finishing_season"
+msgstr "Finishing current season…"
+
+msgid "history.divine_grant_stones"
+msgstr "By decree of Thiên Đạo, {person} was bestowed {amount} Spirit Stones."
+
+msgid "history.divine_drain_stones"
+msgstr "By decree of Thiên Đạo, {amount} Spirit Stones were drained from {person}."
+
+msgid "history.divine_spawn_item"
+msgstr "By decree of Thiên Đạo, {item} materialized in the hands of {person}."
+
+msgid "history.divine_transfer_artifact"
+msgstr "By decree of Thiên Đạo, the relic {item} passed to {person}."
+
+msgid "history.divine_advance_realm"
+msgstr "Touched by Thiên Đạo, {person} broke through to {realm}."
+
+msgid "history.divine_grant_technique"
+msgstr "A vision from Thiên Đạo inscribed {technique} into {person}'s mind."
+
+msgid "history.divine_restore_vitality"
+msgstr "A breath of Thiên Đạo mended {person}'s wounds and restored their vitality."
+
+msgid "history.divine_adjust_lifespan"
+msgstr "Thiên Đạo altered {person}'s lifespan by {delta} years."
+
+msgid "history.divine_edit_trait"
+msgstr "The hand of Thiên Đạo reshaped {person}'s temperament."
+
+msgid "history.divine_tribulation"
+msgstr "At the summons of Thiên Đạo, {step} descended upon {person}."
+
+msgid "history.divine_trigger_tribulation"
+msgstr "At the summons of Thiên Đạo, Heavenly Tribulation descended upon {person}."
+
+msgid "history.divine_event"
+msgstr "Thiên Đạo stirred a turning of fate ({title}) around {person}."
+
+msgid "history.divine_trigger_event"
+msgstr "Thiên Đạo turned a hidden thread of fate upon {person}."
+
+msgid "history.divine_trigger_arc"
+msgstr "Thiên Đạo wove a fateful arc ({family}) around {person}."
+
+msgid "history.divine_edit_tie"
+msgstr "Thiên Đạo rewove the bond ({tie_kind}) between {a} and {b}."
+
+msgid "history.divine_relocate_npc"
+msgstr "In a blink of Thiên Đạo, {person} was relocated to {place}."
+
+msgid "history.divine_force_duel"
+msgstr "By decree of Thiên Đạo, {a} and {b} clashed in a forced duel; {winner} prevailed."
+
+msgid "history.divine_world_cycle"
+msgstr "Thiên Đạo stirred the heavens and earth, unleashing {cycle_id}."
+
+msgid "history.divine_trigger_world_cycle"
+msgstr "Thiên Đạo stirred the heavens and earth, unleashing {cycle_id}."
+
+msgid "history.divine_shift_land_qi"
+msgstr "Thiên Đạo shifted the spirit veins of {place} to {mult}×."
+
+msgid "history.divine_sect_politics"
+msgstr "The unseen hand of Thiên Đạo reshaped the politics of {sect} ({action})."
+
+msgid "history.divine_edit_sect_politics"
+msgstr "The unseen hand of Thiên Đạo reshaped the politics of {sect} ({action})."
+
+msgid "history.divine_sect_treasury"
+msgstr "By decree of Thiên Đạo, the treasury of {sect} shifted by {delta} Spirit Stones."
+
+msgid "history.divine_edit_sect_treasury"
+msgstr "By decree of Thiên Đạo, the treasury of {sect} shifted by {delta} Spirit Stones."
+
+msgid "history.divine_intervention"
+msgstr "The unseen hand of Thiên Đạo intervened in the mortal realm."
+
+msgid "history.forced_duel"
+msgstr "{a} and {b} clashed in a fateful duel; {winner} emerged victorious."
+
+msgid "history.tie_formed"
+msgstr "A bond of {tie_kind} was woven between {a} and {b}."
+
+msgid "history.tick_breakthrough"
+msgstr "Rumour: {a} has broken through to {realm}."
+
+msgid "history.tick_duel_kill"
+msgstr "{a} slew {b} in a fierce battle at {place}."
+
+msgid "history.tribulation_death"
+msgstr "{person} perished under {step} on wave {fatal_wave} while attempting to reach {target_realm}."
+
+msgid "history.tribulation_breakthrough"
+msgstr "{person} weathered {step} and broke through to {realm}."
+
+msgid "history.tribulation_ascension"
+msgstr "{person} triumphed over {step} and ascended beyond the mortal realm."
+
+msgid "history.divine_death"
+msgstr "By decree of Thiên Đạo, {a} ({realm}) reached the end of their mortal span."
+
+msgid "ui.god.op.grant_stones"
+msgstr "Grant Spirit Stones"
+
+msgid "ui.god.op.drain_stones"
+msgstr "Drain Spirit Stones"
+
+msgid "ui.god.op.spawn_item"
+msgstr "Spawn Item"
+
+msgid "ui.god.op.transfer_artifact"
+msgstr "Transfer Relic"
+
+msgid "ui.god.op.advance_realm"
+msgstr "Advance Realm"
+
+msgid "ui.god.op.grant_technique"
+msgstr "Grant Technique"
+
+msgid "ui.god.op.restore_vitality"
+msgstr "Restore Vitality"
+
+msgid "ui.god.op.adjust_lifespan"
+msgstr "Adjust Lifespan"
+
+msgid "ui.god.op.edit_trait"
+msgstr "Edit Trait"
+
+msgid "ui.god.op.trigger_tribulation"
+msgstr "Trigger Tribulation"
+
+msgid "ui.god.op.trigger_event"
+msgstr "Trigger Event"
+
+msgid "ui.god.op.trigger_arc"
+msgstr "Trigger Story Arc"
+
+msgid "ui.god.op.edit_tie"
+msgstr "Edit Bond"
+
+msgid "ui.god.op.relocate_npc"
+msgstr "Relocate Cultivator"
+
+msgid "ui.god.op.force_duel"
+msgstr "Force Duel"
+
+msgid "ui.god.op.trigger_world_cycle"
+msgstr "Trigger World Cycle"
+
+msgid "ui.god.op.shift_land_qi"
+msgstr "Shift Land Spirit Qi"
+
+msgid "ui.god.op.edit_sect_politics"
+msgstr "Edit Sect Politics"
+
+msgid "ui.god.op.edit_sect_treasury"
+msgstr "Edit Sect Treasury"
+
+msgid "ui.god.tie.friend"
+msgstr "Friend"
+
+msgid "ui.god.tie.rival"
+msgstr "Rival"
+
+msgid "ui.god.tie.feud"
+msgstr "Blood Feud"
+
+msgid "ui.god.tie.enmity"
+msgstr "Enmity"
+
+msgid "ui.god.tie.dao_lu"
+msgstr "Dao Companion (Đạo Lữ)"
+
+msgid "ui.god.tie.ket_nghia"
+msgstr "Sworn Sibling (Kết Nghĩa)"
+
+msgid "ui.god.tie.su_do"
+msgstr "Master & Disciple (Sư Đồ)"
+
+msgid "ui.god.tie.clear"
+msgstr "Sever Bond"
+
+msgid "ui.god.cycle.secret_realm"
+msgstr "Secret Domain"
+
+msgid "ui.god.cycle.beast_tide"
+msgstr "Beast Tide"
+
+msgid "ui.god.cycle.demonic_incursion"
+msgstr "Demonic Incursion"
+
+msgid "ui.god.cycle.grand_gathering"
+msgstr "Grand Dao Gathering"
+
+msgid "ui.god.cycle.grand_auction"
+msgstr "Grand Auction"
+
+msgid "ui.god.cycle.sect_tournament"
+msgstr "Sect Tournament"
+
+msgid "ui.god.cycle.prodigy_wave"
+msgstr "Prodigy Wave"
+
+msgid "ui.god.rel.war"
+msgstr "War"
+
+msgid "ui.god.rel.peace"
+msgstr "Neutral Peace"
+
+msgid "ui.god.rel.pact"
+msgstr "Alliance Pact"
+
+msgid "ui.god.rel.feud"
+msgstr "Sect Feud"
+
+msgid "ui.god.rel.truce"
+msgstr "Truce"
+
+msgid "ui.god.duel_risk.even"
+msgstr "Evenly matched — either cultivator could prevail."
+
+msgid "ui.god.duel_risk.favored"
+msgstr "Clear advantage — one side holds the upper hand."
+
+msgid "ui.god.duel_risk.lopsided"
+msgstr "Overwhelming mismatch — the weaker cultivator faces grave peril."
+
+msgid "ui.god.duel_risk.lethal_warning"
+msgstr "Lethal duel — the defeated cultivator will permanently perish."
+
+msgid "ui.god.err_checkpoint_failed"
+msgstr "Could not create a divine rollback checkpoint; decree aborted."
+
+msgid "ui.god.err_missing_target"
+msgstr "Select a valid target before enacting this decree."
+
+msgid "ui.god.err_dead_target"
+msgstr "This decree cannot target a deceased cultivator."
+
+msgid "ui.god.err_beast_target"
+msgstr "This decree cannot target a Spirit Beast."
+
+msgid "ui.god.err_player_only_template"
+msgstr "That event template is reserved for an embodied player cultivator."
+
+msgid "ui.god.err_event_ineligible"
+msgstr "The selected cultivator does not meet this event's requirements."
+
+msgid "ui.god.err_item_reserved_in_sealing_job"
+msgstr "That item is currently locked in an active sealing or refining commission."
+
+msgid "ui.god.err_lot_active_in_live_auction"
+msgstr "That relic is currently listed in an active auction lot."
+
+msgid "ui.god.err_artifact_destroyed"
+msgstr "That legendary relic has been destroyed and cannot be transferred."
+
+msgid "ui.god.err_arcs_phase4_pending"
+msgstr "Emergent story arcs are not yet available for this world state."
+
+msgid "ui.god.err_unknown_sect"
+msgstr "The selected sect no longer exists on the continent."
+
+msgid "ui.god.err_invalid_qi_mult"
+msgstr "Spirit Qi multiplier is outside the allowed divine bounds."
+
+msgid "ui.god.err_invalid_pair"
+msgstr "Choose two distinct living cultivators or sects for this decree."
+
+msgid "ui.god.err_seed_partial"
+msgstr "{ok}/{total} steps completed; {failed} failed."
+
+msgid "ui.god.err_generic"
+msgstr "The divine decree could not be enacted in the current state."
+
+msgid "ui.god.readonly_banner"
+msgstr "Preview only — Sandbox consent required before enacting decrees."
+
+msgid "ui.god.qi_scope_note"
+msgstr "Scales cultivation density & settled production (baked mines unchanged)."
+
+msgid "ui.god.btn_trigger_cycle_crisis"
+msgstr "Unleash Crisis"
+
+msgid "ui.god.successor_auto"
+msgstr "Auto (Most Eligible Heir)"
+
+msgid "ui.god.successor_label"
+msgstr "Successor"
+
+msgid "ui.news.observer_subtitle"
+msgstr "World chronicles recorded: {n}"
+
+msgid "ui.god.arc_preview"
+msgstr "Preview: Seed {family} arc around {name}"
+
+msgid "ui.god.btn_trigger_arc"
+msgstr "Seed Emergent Arc"
+
+msgid "ui.god.confirm_succ_heir_body"
+msgstr "Install {heir} as the new Sect Master of {sect}?"
+
+msgid "ui.god.event_mode_arc"
+msgstr "Emergent Arc"
+
+msgid "ui.god.event_mode_template"
+msgstr "Event"
+
+msgid "ui.god.event_preview"
+msgstr "Preview: Fire {event} on {name}"
+
+msgid "ui.god.pick_successor_title"
+msgstr "Optional Successor (Sect A)"
+
+msgid "ui.god.readonly_sandbox_banner"
+msgstr "Sandbox consent required before enacting decrees"
+
+msgid "ui.god.realm_noop"
+msgstr "Already at {realm}."
+
+msgid "ui.god.reason.already_leader"
+msgstr "Selected cultivator is already the Sect Master."
+
+msgid "ui.god.reason.already_rebelling"
+msgstr "Vassal is already rebelling against its suzerain."
+
+msgid "ui.god.reason.arcs_phase4_pending"
+msgstr "Emergent NPC arcs will be enabled in Phase 4."
+
+msgid "ui.god.reason.has_master"
+msgstr "Disciple already has a living master."
+
+msgid "ui.god.reason.impassable_place"
+msgstr "Cannot relocate to an impassable sea tile."
+
+msgid "ui.god.reason.inventory_cap"
+msgstr "Target inventory cap reached. Enable cap override to proceed."
+
+msgid "ui.god.reason.kin"
+msgstr "Kin cannot become Dao Companions."
+
+msgid "ui.god.reason.married"
+msgstr "One of the cultivators already has a living Dao Companion."
+
+msgid "ui.god.reason.not_sect_member"
+msgstr "Successor must be a living member of this sect."
+
+msgid "ui.god.reason.not_vassal"
+msgstr "Selected sect is not a vassal."
+
+msgid "ui.god.reason.player_only_event"
+msgstr "This event template is player-only and cannot fire on an NPC."
+
+msgid "ui.god.reason.preview_unavailable"
+msgstr "Preview unavailable right now."
+
+msgid "ui.god.reason.realm_cap"
+msgstr "Target is already at the highest realm stage."
+
+msgid "ui.god.reason.realm_downgrade"
+msgstr "Target is already at or above this realm."
+
+msgid "ui.god.reason.sect_fallen"
+msgstr "Selected sect has already fallen."
+
+msgid "ui.god.reason.su_do"
+msgstr "Master and disciple cannot become Dao Companions."
+
+msgid "ui.god.reason.underage"
+msgstr "Both cultivators must be at least 18 for a Dao Companion bond."
+
+msgid "ui.god.reason.unknown_item"
+msgstr "Select a valid item template."
+
+msgid "ui.god.reason.vow_blocked"
+msgstr "Blocked by celibacy/vow rules (enable Override Vow/Rank Guard)."
+
+msgid "ui.god.seed_prev.relic"
+msgstr "Site: {place} (3.0x Qi, Secret Domain) · Seeker: {name}"
+
+msgid "ui.god.successor_prefix"
+msgstr "Heir: {name}"
+
+msgid "ui.god.trigger_arc_tip"
+msgstr "Seed an emergent narrative arc for this cultivator"
+
+msgid "ui.god.possess_done"
+msgstr "Possessed {name}."
+
+msgid "ui.god.item_kind_named"
+msgstr "Named Treasure"
+
+msgid "ui.map.travelers_btn"
+msgstr "Travelers"
+
+msgid "ui.map.travelers_tip"
+msgstr "Show roaming cultivators and travel routes on the map."
+
+msgid "ui.map.traveler_filter.off"
+msgstr "Off"
+
+msgid "ui.map.traveler_filter.watched"
+msgstr "Watched"
+
+msgid "ui.map.traveler_filter.arc_leads"
+msgstr "Arc Leads"
+
+msgid "ui.map.traveler_filter.elites"
+msgstr "Elites & Masters"
+
+msgid "ui.map.cluster_picker_title"
+msgstr "Cultivators Here ({n})"
+
+msgid "ui.map.cluster_picker_eta"
+msgstr "{eta} Seasons → {dest}"
+
+msgid "ui.map.cluster_picker_eta_one"
+msgstr "1 Season → {dest}"
+
+msgid "ui.map.cluster_picker_veiled"
+msgstr "Traveling (destination unknown)"
+
+msgid "ui.map.cluster_picker_close"
+msgstr "Close"
+
+msgid "ui.province.incoming_travelers_title"
+msgstr "Incoming Travelers ({n})"
+
+msgid "ui.province.incoming_travelers_empty"
+msgstr "No known cultivators currently en route here."
+
+msgid "ui.province.incoming_eta"
+msgstr "ETA: {eta} Seasons"
+
+msgid "ui.province.incoming_eta_one"
+msgstr "ETA: 1 Season"
+
+msgid "ui.province.incoming_from"
+msgstr "From {origin}"
+
+msgid "ui.char.ambition_header"
+msgstr "Current Ambition & Route"
+
+msgid "ui.char.ambition_goal_label"
+msgstr "Goal: {goal}"
+
+msgid "ui.char.ambition_route_label"
+msgstr "Route: {origin} → {dest} ({eta} Seasons)"
+
+msgid "ui.char.ambition_route_one"
+msgstr "Route: {origin} → {dest} (1 Season)"
+
+msgid "ui.char.ambition_stationary"
+msgstr "Currently settled at {place}."
+
+msgid "ui.char.ambition_veiled"
+msgstr "Ambition and travel plans unknown — build Friendly rapport or ask rumours."
+
+msgid "ui.char.prominence.tier_0"
+msgstr "Prominent"
+
+msgid "ui.char.prominence.tier_1"
+msgstr "Notable"
+
+msgid "ui.char.prominence.tier_2"
+msgstr "Ordinary"
+
+msgid "history.coloc_duel"
+msgstr "{winner} defeated {loser} in a clash at {place}."
+
+msgid "history.coloc_duel_kill"
+msgstr "{winner} slew {loser} in a mortal clash at {place}."
+
+msgid "history.npc_agency_death"
+msgstr "{name} perished during their travels at {place}."
+
+msgid "history.npc_agency_arrival"
+msgstr "{name} arrived at {place}."
+
+msgid "history.coloc_bond"
+msgstr "{a} and {b} exchanged Dao insights at {place}."
+
+msgid "history.coloc_bond_sworn"
+msgstr "{a} and {b} swore a bond of fellowship at {place}."
+
+msgid "history.coloc_trade"
+msgstr "{a} and {b} traded spirit wares at {place}."
+
+msgid "history.coloc_rivalry_spark"
+msgstr "{a} and {b} clashed in a bitter dispute at {place}."
+
+msgid "ui.province.incoming_show_more"
+msgstr "Show {n} more…"
+
+msgid "ui.province.incoming_show_less"
+msgstr "Show fewer"
+
+msgid "ui.char.btn_locate"
+msgstr "Locate"
+
+msgid "ui.map.traveler_filter.arc_leads_empty"
+msgstr "No active emergent arcs right now."
+
+msgid "ui.arcs.tab_title"
+msgstr "Live Dramas"
+
+msgid "ui.arcs.tab_short"
+msgstr "Dramas"
+
+msgid "ui.arcs.header"
+msgstr "Continent-Wide Live Dramas"
+
+msgid "ui.arcs.count_fmt"
+msgstr "{count} Active Dramas"
+
+msgid "ui.arcs.filter_all_families"
+msgstr "All Families"
+
+msgid "ui.arcs.filter_all_stages"
+msgstr "All Stages"
+
+msgid "ui.arcs.filter_climax_only"
+msgstr "Climax Imminent Only"
+
+msgid "ui.arcs.search_placeholder"
+msgstr "Search drama title, cultivator, or place…"
+
+msgid "ui.arcs.sort_stage"
+msgstr "Sort: Stage (Climax First)"
+
+msgid "ui.arcs.sort_recent"
+msgstr "Sort: Recently Updated"
+
+msgid "ui.arcs.sort_family"
+msgstr "Sort: Family"
+
+msgid "ui.arcs.stage_badge"
+msgstr "Stage {stage}/4"
+
+msgid "ui.arcs.climax_imminent"
+msgstr "Climax Imminent"
+
+msgid "ui.arcs.next_beat_fmt"
+msgstr "Next: {beat}"
+
+msgid "ui.arcs.place_fmt"
+msgstr "At {place}"
+
+msgid "ui.arcs.watch_arc"
+msgstr "Watch Arc"
+
+msgid "ui.arcs.unwatch_arc"
+msgstr "Watching Arc"
+
+msgid "ui.arcs.watch_all_leads"
+msgstr "Watch All Leads"
+
+msgid "ui.arcs.watched_leads_toast"
+msgstr "Added {count} drama leads to your Watchlist."
+
+msgid "ui.arcs.empty_none"
+msgstr "No emergent dramas are active across the continent right now."
+
+msgid "ui.arcs.empty_filtered"
+msgstr "No active dramas match the current filters."
+
+msgid "ui.arcs.empty_mortal_fog"
+msgstr "Distant continent dramas remain veiled in mortal play — gather rumours or observe the world."
+
+msgid "ui.arcs.family_blood_vendetta"
+msgstr "Blood Vendetta"
+
+msgid "ui.arcs.family_forbidden_bond"
+msgstr "Forbidden Bond"
+
+msgid "ui.arcs.family_relic_scramble"
+msgstr "Relic Scramble"
+
+msgid "ui.arcs.family_mentor_betrayal"
+msgstr "Mentor Betrayal"
+
+msgid "ui.arcs.family_prodigy_rivalry"
+msgstr "Prodigy Rivalry"
+
+msgid "ui.arcs.family_sect_schism"
+msgstr "Sect Schism"
+
+msgid "ui.arcs.family_fallen_sect_revival"
+msgstr "Fallen Sect Revival"
+
+msgid "ui.arcs.family_hermit_inheritance"
+msgstr "Hermit Inheritance"
+
+msgid "ui.arcs.unknown_cultivator"
+msgstr "Unknown Cultivator"
+
+msgid "ui.arcs.veiled_count"
+msgstr "Veiled"
+
+msgid "ui.arcs.travel_goal_fmt"
+msgstr "{title} (Stage {stage}/4)"
+
+msgid "ui.arcs.travel_goal_climax_fmt"
+msgstr "{title} — Climax"
+
+msgid "ui.arcs.locate_place_tip"
+msgstr "Locate on map: {place}"
+
+msgid "ui.god.arc_family_label"
+msgstr "Arc Family"
+
+msgid "ui.god.arc_secondary_actor"
+msgstr "Secondary Cultivator (Optional)"
+
+msgid "ui.god.arc_secondary_auto"
+msgstr "Auto-select fitting partner"
+
+msgid "ui.god.arc_eligible"
+msgstr "Eligible"
+
+msgid "ui.god.arc_ineligible"
+msgstr "Ineligible: {reason}"
+
+msgid "ui.god.arc_seeded_reply"
+msgstr "Wove \"{arc_title}\" ({family}) between {lead_a} and {lead_b} at {place}."
+
+msgid "ui.god.reason.unknown_arc_family"
+msgstr "Unknown emergent arc family."
+
+msgid "ui.god.reason.arc_cap_reached"
+msgstr "Maximum active continent dramas ({count}) reached."
+
+msgid "ui.god.reason.actor_already_claimed"
+msgstr "Cultivator is already headlining another active drama."
+
+msgid "ui.god.reason.no_partner_available"
+msgstr "No eligible secondary cultivator is currently available."
+
+msgid "ui.god.reason.pair_on_cooldown"
+msgstr "This pair recently concluded a drama together."
+
+msgid "ui.god.reason.actor_dead_or_invalid"
+msgstr "Selected cultivator is deceased or unavailable."
+
+msgid "ui.god.reason.player_courting_blocked"
+msgstr "Romance drama blocked while the player is actively courting this cultivator."
+
+msgid "history.arc_seeded"
+msgstr "A new drama began at {place}: \"{arc_title}\" ({family}) involving {lead_a} and {lead_b}."
+
+msgid "history.arc_stage_advance"
+msgstr "{arc_title} — {headline}"
+
+msgid "history.arc_duel"
+msgstr "{arc_title} — {headline}"
+
+msgid "history.arc_climax"
+msgstr "{arc_title} (Climax) — {headline}"
+
+msgid "history.arc_resolved"
+msgstr "\"{arc_title}\" concluded at {place} between {lead_a} and {lead_b}."
+
+msgid "history.arc_fallback_resolved"
+msgstr "{arc_title} — {headline}"

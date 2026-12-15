@@ -1,0 +1,2989 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "_doc": "Emergent Multi-Stage NPC Arcs configuration and playable fixture templates (design/gdd/npc-agency-and-arcs.md #51 Formulas D, F, G; ADR-0017). Contains all concurrency, seeding, stage advancement, timeout, and mortality tunables plus the 8 canonical arc families (1 complete 4-stage variant per family in Story 4.1; expanded in Story 4.2).",
+  "config": {
+    "arc_hard_max": 80,
+    "arc_target": 70,
+    "arc_band_min": 60,
+    "max_new_arcs_per_season": 6,
+    "arc_warmup_cap": 10,
+    "warmup_seasons": 10,
+    "bootstrap_count": 60,
+    "stage_max_seasons": 12,
+    "pair_arc_cooldown_seasons": 40,
+    "recent_closed_cap": 64,
+    "stage_cooldown_default": 2,
+    "stage_cooldowns": {
+      "1": 2,
+      "2": 2,
+      "3": 2,
+      "4": 2
+    },
+    "base_advance": {
+      "1": 0.45,
+      "2": 0.4,
+      "3": 0.35,
+      "4": 0.6
+    },
+    "urgency_per_season": 0.1,
+    "advance_floor": 0.15,
+    "advance_cap": 1.0,
+    "family_share_min_mult": 0.5,
+    "family_share_max_mult": 2.0,
+    "family_share_floor": 0.02,
+    "max_family_share": 0.25,
+    "mortality": {
+      "escape_floor": -0.3,
+      "escape_cap": 0.85,
+      "fatal_floor": 0.02,
+      "fatal_cap": 0.65,
+      "cast_early_buffer_max": 0.3,
+      "cast_early_buffer_end_year": 1230,
+      "cast_early_buffer_span_years": 30.0,
+      "talisman_bonus": 0.25,
+      "cautious_bonus": 0.15,
+      "reckless_penalty": -0.15,
+      "severe_injury_penalty": -0.15,
+      "realm_escape": {
+        "0": 0.0,
+        "1": 0.1,
+        "2": 0.22,
+        "3": 0.35,
+        "4": 0.45
+      },
+      "base_fatal": {
+        "duel": 0.12,
+        "vendetta_ambush": 0.28,
+        "secret_realm_trap": 0.18,
+        "war_front": 0.15,
+        "extreme_execution": 0.5
+      }
+    }
+  },
+  "families": [
+    {
+      "id": "blood_vendetta",
+      "name_key": "npc_emergent_arcs.blood_vendetta.name",
+      "desc_key": "npc_emergent_arcs.blood_vendetta.desc",
+      "base_weight": 1.3,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 0,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 0,
+          "require_alive": true
+        }
+      ],
+      "requires_tie_or_hostility": false,
+      "allows_same_sect": true,
+      "min_realm": 0,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "vendetta_ambush",
+      "ripple_targets": [
+        "blood_vendetta",
+        "prodigy_rivalry"
+      ],
+      "variants": [
+        {
+          "id": "blood_vendetta_v1",
+          "title_key": "npc_emergent_arcs.blood_vendetta_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "blood_vendetta_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "blood_vendetta_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "blood_vendetta_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "blood_vendetta_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "blood_vendetta_v2",
+          "title_key": "npc_emergent_arcs.blood_vendetta_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "blood_vendetta_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "blood_vendetta_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "blood_vendetta_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "blood_vendetta_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "extreme_execution",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "blood_vendetta_v3",
+          "title_key": "npc_emergent_arcs.blood_vendetta_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "blood_vendetta_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "blood_vendetta_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "blood_vendetta_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "blood_vendetta_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_actor_died",
+              "ripple_family": "prodigy_rivalry",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "blood_vendetta_v4",
+          "title_key": "npc_emergent_arcs.blood_vendetta_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "blood_vendetta_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "blood_vendetta_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "blood_vendetta_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "blood_vendetta_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "extreme_execution",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "forbidden_bond",
+      "name_key": "npc_emergent_arcs.forbidden_bond.name",
+      "desc_key": "npc_emergent_arcs.forbidden_bond.desc",
+      "base_weight": 1.1,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 0,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 0,
+          "require_alive": true
+        }
+      ],
+      "min_realm": 0,
+      "is_romance": true,
+      "respects_celibate": true,
+      "default_lethal_cause": "duel",
+      "ripple_targets": [
+        "blood_vendetta",
+        "sect_schism"
+      ],
+      "variants": [
+        {
+          "id": "forbidden_bond_v1",
+          "title_key": "npc_emergent_arcs.forbidden_bond_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "forbidden_bond_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "forbidden_bond_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "forbidden_bond_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "forbidden_bond_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1_s4.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "dao_lu",
+              "cooldown_seasons": 2,
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.15
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "forbidden_bond_v2",
+          "title_key": "npc_emergent_arcs.forbidden_bond_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "forbidden_bond_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "forbidden_bond_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "forbidden_bond_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "forbidden_bond_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s4.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "dao_lu",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "forbidden_bond_v3",
+          "title_key": "npc_emergent_arcs.forbidden_bond_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "forbidden_bond_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "forbidden_bond_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "forbidden_bond_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "forbidden_bond_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s4.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "dao_lu",
+              "cooldown_seasons": 2,
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_actor_died",
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "forbidden_bond_v4",
+          "title_key": "npc_emergent_arcs.forbidden_bond_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "forbidden_bond_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "forbidden_bond_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "forbidden_bond_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "forbidden_bond_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s4.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "dao_lu",
+              "cooldown_seasons": 2,
+              "ripple_family": "forbidden_bond",
+              "ripple_chance": 0.15
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "relic_scramble",
+      "name_key": "npc_emergent_arcs.relic_scramble.name",
+      "desc_key": "npc_emergent_arcs.relic_scramble.desc",
+      "base_weight": 1.2,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 1,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 1,
+          "require_alive": true
+        }
+      ],
+      "min_realm": 1,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "secret_realm_trap",
+      "ripple_targets": [
+        "blood_vendetta",
+        "hermit_inheritance"
+      ],
+      "variants": [
+        {
+          "id": "relic_scramble_v1",
+          "title_key": "npc_emergent_arcs.relic_scramble_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "relic_scramble_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "relic_scramble_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "relic_scramble_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "relic_scramble_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "secret_realm_trap",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1.fb_actor_died",
+              "ripple_family": "hermit_inheritance",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "relic_scramble_v2",
+          "title_key": "npc_emergent_arcs.relic_scramble_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "relic_scramble_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "relic_scramble_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "relic_scramble_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "relic_scramble_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "secret_realm_trap",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "hermit_inheritance",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "relic_scramble_v3",
+          "title_key": "npc_emergent_arcs.relic_scramble_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "relic_scramble_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "relic_scramble_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "relic_scramble_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "relic_scramble_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "prodigy_rivalry",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_actor_died",
+              "ripple_family": "hermit_inheritance",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "relic_scramble_v4",
+          "title_key": "npc_emergent_arcs.relic_scramble_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "relic_scramble_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "relic_scramble_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "relic_scramble_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "relic_scramble_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mentor_betrayal",
+      "name_key": "npc_emergent_arcs.mentor_betrayal.name",
+      "desc_key": "npc_emergent_arcs.mentor_betrayal.desc",
+      "base_weight": 1.0,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 0,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 0,
+          "require_alive": true
+        }
+      ],
+      "min_realm": 0,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "vendetta_ambush",
+      "ripple_targets": [
+        "blood_vendetta",
+        "sect_schism"
+      ],
+      "variants": [
+        {
+          "id": "mentor_betrayal_v1",
+          "title_key": "npc_emergent_arcs.mentor_betrayal_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "mentor_betrayal_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "mentor_betrayal_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "break_tie",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "mentor_betrayal_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "mentor_betrayal_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "mentor_betrayal_v2",
+          "title_key": "npc_emergent_arcs.mentor_betrayal_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "mentor_betrayal_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "mentor_betrayal_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "break_tie",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "mentor_betrayal_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "mentor_betrayal_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "mentor_betrayal_v3",
+          "title_key": "npc_emergent_arcs.mentor_betrayal_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "mentor_betrayal_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "mentor_betrayal_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "break_tie",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "mentor_betrayal_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "mentor_betrayal_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_actor_died",
+              "ripple_family": "fallen_sect_revival",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "mentor_betrayal_v4",
+          "title_key": "npc_emergent_arcs.mentor_betrayal_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "mentor_betrayal_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "mentor_betrayal_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "break_tie",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "mentor_betrayal_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "vendetta_ambush",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "mentor_betrayal_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.mentor_betrayal_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "fallen_sect_revival",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_actor_died",
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.mentor_betrayal_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "prodigy_rivalry",
+      "name_key": "npc_emergent_arcs.prodigy_rivalry.name",
+      "desc_key": "npc_emergent_arcs.prodigy_rivalry.desc",
+      "base_weight": 1.3,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 0,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 0,
+          "require_alive": true
+        }
+      ],
+      "min_realm": 0,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "duel",
+      "ripple_targets": [
+        "blood_vendetta",
+        "relic_scramble"
+      ],
+      "variants": [
+        {
+          "id": "prodigy_rivalry_v1",
+          "title_key": "npc_emergent_arcs.prodigy_rivalry_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "prodigy_rivalry_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "prodigy_rivalry_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "prodigy_rivalry_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "prodigy_rivalry_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.15
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "prodigy_rivalry_v2",
+          "title_key": "npc_emergent_arcs.prodigy_rivalry_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "prodigy_rivalry_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "prodigy_rivalry_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "prodigy_rivalry_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "prodigy_rivalry_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.15
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "prodigy_rivalry_v3",
+          "title_key": "npc_emergent_arcs.prodigy_rivalry_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "prodigy_rivalry_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "prodigy_rivalry_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "prodigy_rivalry_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "prodigy_rivalry_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_actor_died",
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "prodigy_rivalry_v4",
+          "title_key": "npc_emergent_arcs.prodigy_rivalry_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "prodigy_rivalry_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 3,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "prodigy_rivalry_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 3,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "prodigy_rivalry_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "prodigy_rivalry_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "hermit_inheritance",
+              "ripple_chance": 0.15
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sect_schism",
+      "name_key": "npc_emergent_arcs.sect_schism.name",
+      "desc_key": "npc_emergent_arcs.sect_schism.desc",
+      "base_weight": 1.0,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 1,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 1,
+          "require_alive": true
+        }
+      ],
+      "prefers_sect_member": true,
+      "min_realm": 1,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "war_front",
+      "ripple_targets": [
+        "fallen_sect_revival",
+        "blood_vendetta"
+      ],
+      "variants": [
+        {
+          "id": "sect_schism_v1",
+          "title_key": "npc_emergent_arcs.sect_schism_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "sect_schism_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "sect_schism_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "sect_schism_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "sect_schism_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "fallen_sect_revival",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v1.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "sect_schism_v2",
+          "title_key": "npc_emergent_arcs.sect_schism_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "sect_schism_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "sect_schism_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "sect_schism_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "sect_schism_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "sect_schism_v3",
+          "title_key": "npc_emergent_arcs.sect_schism_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "sect_schism_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "sect_schism_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "break_tie",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "sect_schism_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "sect_schism_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "mentor_betrayal",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_actor_died",
+              "ripple_family": "mentor_betrayal",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "sect_schism_v4",
+          "title_key": "npc_emergent_arcs.sect_schism_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "sect_schism_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "sect_schism_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "sect_schism_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "sect_schism_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.sect_schism_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.sect_schism_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "fallen_sect_revival",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_actor_died",
+              "ripple_family": "fallen_sect_revival",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.sect_schism_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "fallen_sect_revival",
+      "name_key": "npc_emergent_arcs.fallen_sect_revival.name",
+      "desc_key": "npc_emergent_arcs.fallen_sect_revival.desc",
+      "base_weight": 0.9,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 0,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 0,
+          "require_alive": true
+        }
+      ],
+      "min_realm": 0,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "war_front",
+      "ripple_targets": [
+        "sect_schism",
+        "relic_scramble"
+      ],
+      "variants": [
+        {
+          "id": "fallen_sect_revival_v1",
+          "title_key": "npc_emergent_arcs.fallen_sect_revival_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "fallen_sect_revival_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "fallen_sect_revival_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "fallen_sect_revival_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "fallen_sect_revival_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1.fb_actor_died",
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "fallen_sect_revival_v2",
+          "title_key": "npc_emergent_arcs.fallen_sect_revival_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "fallen_sect_revival_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "fallen_sect_revival_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "fallen_sect_revival_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "fallen_sect_revival_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_actor_died",
+              "ripple_family": "blood_vendetta",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "fallen_sect_revival_v3",
+          "title_key": "npc_emergent_arcs.fallen_sect_revival_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "fallen_sect_revival_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "fallen_sect_revival_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "fallen_sect_revival_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "fallen_sect_revival_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "feud",
+              "cooldown_seasons": 2,
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_actor_died",
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "fallen_sect_revival_v4",
+          "title_key": "npc_emergent_arcs.fallen_sect_revival_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "fallen_sect_revival_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "fallen_sect_revival_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "fallen_sect_revival_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "war_front",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "fallen_sect_revival_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "ket_nghia",
+              "cooldown_seasons": 2,
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_actor_died",
+              "ripple_family": "sect_schism",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hermit_inheritance",
+      "name_key": "npc_emergent_arcs.hermit_inheritance.name",
+      "desc_key": "npc_emergent_arcs.hermit_inheritance.desc",
+      "base_weight": 1.0,
+      "target_share": 0.125,
+      "roles": [
+        {
+          "id": "lead_a",
+          "min_realm": 0,
+          "require_alive": true
+        },
+        {
+          "id": "lead_b",
+          "min_realm": 0,
+          "require_alive": true
+        }
+      ],
+      "min_realm": 0,
+      "is_romance": false,
+      "respects_celibate": false,
+      "default_lethal_cause": "secret_realm_trap",
+      "ripple_targets": [
+        "relic_scramble",
+        "prodigy_rivalry"
+      ],
+      "variants": [
+        {
+          "id": "hermit_inheritance_v1",
+          "title_key": "npc_emergent_arcs.hermit_inheritance_v1.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "hermit_inheritance_v1_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v1_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "hermit_inheritance_v1_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v1_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "hermit_inheritance_v1_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v1_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "secret_realm_trap",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "hermit_inheritance_v1_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v1_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "secret_realm_trap",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "prodigy_rivalry",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1.fb_actor_died",
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v1.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "hermit_inheritance_v2",
+          "title_key": "npc_emergent_arcs.hermit_inheritance_v2.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "hermit_inheritance_v2_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "hermit_inheritance_v2_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "hermit_inheritance_v2_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "hermit_inheritance_v2_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "secret_realm_trap",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "prodigy_rivalry",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_actor_died",
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.2
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "hermit_inheritance_v3",
+          "title_key": "npc_emergent_arcs.hermit_inheritance_v3.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "hermit_inheritance_v3_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "hermit_inheritance_v3_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "hermit_inheritance_v3_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "hermit_inheritance_v3_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "duel",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.25
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_actor_died",
+              "ripple_family": "relic_scramble",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        },
+        {
+          "id": "hermit_inheritance_v4",
+          "title_key": "npc_emergent_arcs.hermit_inheritance_v4.title",
+          "stages": [
+            {
+              "stage": 1,
+              "id": "hermit_inheritance_v4_s1",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s1.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s1.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "friend",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 2,
+              "id": "hermit_inheritance_v4_s2",
+              "event_type": "arc_stage_advance",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s2.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s2.headline",
+              "has_duel": false,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "",
+              "tie_effect": "rival",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 3,
+              "id": "hermit_inheritance_v4_s3",
+              "event_type": "arc_duel",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s3.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s3.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": true,
+              "lethal_cause": "",
+              "tie_effect": "break_tie",
+              "cooldown_seasons": 2,
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            {
+              "stage": 4,
+              "id": "hermit_inheritance_v4_s4",
+              "event_type": "arc_climax",
+              "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s4.beat_label",
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s4.headline",
+              "has_duel": true,
+              "is_nonlethal_spar": false,
+              "lethal_cause": "secret_realm_trap",
+              "tie_effect": "enmity",
+              "cooldown_seasons": 2,
+              "ripple_family": "mentor_betrayal",
+              "ripple_chance": 0.2
+            }
+          ],
+          "fallback": {
+            "actor_died": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_actor_died",
+              "ripple_family": "mentor_betrayal",
+              "ripple_chance": 0.15
+            },
+            "actor_possessed": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_actor_possessed",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "player_courting": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_player_courting",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            },
+            "timeout": {
+              "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_timeout",
+              "ripple_family": "",
+              "ripple_chance": 0.0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

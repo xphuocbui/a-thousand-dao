@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "npc_agency",
+  "records": {
+    "seek_breakthrough": {
+      "name": "Cầu Đột Phá",
+      "desc": "Tìm đến nơi linh mạch dồi dào, đan dược quý hiếm hoặc tĩnh địa bế quan để phá vỡ bình cảnh tu vi.",
+      "travel_line": "Lên đường tới {place} tìm cơ hội đột phá cảnh giới."
+    },
+    "hunt_rival": {
+      "name": "Truy Sát Túc Địch",
+      "desc": "Lần theo tung tích cừu nhân hoặc túc địch khắp đại lục để phân định ân oán bằng kiếm pháp và thần thông.",
+      "travel_line": "Lần theo dấu vết túc địch tới {place} để thanh toán ân oán."
+    },
+    "explore_secret_realm": {
+      "name": "Thám Hiểm Bí Cảnh",
+      "desc": "Tiến vào Bí Cảnh vừa khai mở, vượt qua hiểm nguy cổ xưa để tranh đoạt truyền thừa thất lạc.",
+      "travel_line": "Tiến về {place} để đặt chân vào Bí Cảnh vừa mở."
+    },
+    "seek_treasure": {
+      "name": "Tầm Bảo Cổ Tích",
+      "desc": "Lần theo tin đồn về dị bảo vô chủ, di tích cổ xưa và pháp bảo thất lạc trước khi kẻ khác đoạt mất.",
+      "travel_line": "Khởi hành tới {place} để truy tìm dị bảo thất lạc."
+    },
+    "serve_sect": {
+      "name": "Phụng Sự Tông Môn",
+      "desc": "Tuân lệnh tông môn xuất chinh nơi tiền tuyến, đại diện dự đại hội hoặc đảm đương trọng trách trưởng lão.",
+      "travel_line": "Phụng mệnh tông môn tiến tới {place}."
+    },
+    "trade_or_auction": {
+      "name": "Giao Thương Đấu Giá",
+      "desc": "Tìm đến hội đấu giá và phường thị sầm uất để tranh mua công pháp hiếm, trao đổi linh tài và tích lũy gia sản.",
+      "travel_line": "Lên đường tới {place} dự hội đấu giá và giao thương."
+    },
+    "seek_master_or_dao_lu": {
+      "name": "Tầm Sư Kết Đạo Lữ",
+      "desc": "Tìm bậc cao nhân bái sư học đạo, hoặc kết giao cùng tu sĩ đồng tâm để nên duyên đạo lữ trọn đời.",
+      "travel_line": "Lên đường tới {place} để tầm sư vấn đạo hoặc tìm duyên đạo lữ."
+    },
+    "flee_danger": {
+      "name": "Lánh Nạn Tị Hiểm",
+      "desc": "Rời khỏi biên ải chiến loạn, thú triều hay hiểm cảnh vượt sức để tìm chốn an ổn dưỡng thương.",
+      "travel_line": "Lánh thân về {place} để tránh khỏi hiểm họa đang áp sát."
+    },
+    "wander_for_fate": {
+      "name": "Ngao Du Tầm Duyên",
+      "desc": "Ngao du danh sơn đại xuyên khắp cõi để đón chờ cơ duyên bất ngờ hoặc tìm chốn linh mạch phì nhiêu hơn.",
+      "travel_line": "Du hành về phía {place} để tìm kiếm cơ duyên."
+    },
+    "cultivate_diligently": {
+      "name": "Bế Quan Tĩnh Tu",
+      "desc": "Ở lại động phủ tĩnh tọa bế quan, hấp thu linh khí thiên địa và củng cố căn cơ tu hành.",
+      "travel_line": "Bế quan tĩnh tu tại {place} để củng cố căn cơ và luyện hóa linh khí."
+    },
+    "pursue_arc": {
+      "name": "Truy Theo Biến Cục",
+      "desc": "Đang vượt dặm xa trên đại lục để theo đuổi một biến cục nhân quả đang diễn ra."
+    }
+  }
+}

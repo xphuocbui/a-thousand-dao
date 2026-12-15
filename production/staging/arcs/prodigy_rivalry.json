@@ -1,0 +1,405 @@
+{
+  "family_id": "prodigy_rivalry",
+  "variants": [
+    {
+      "id": "prodigy_rivalry_v2",
+      "title_key": "npc_emergent_arcs.prodigy_rivalry_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "prodigy_rivalry_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "prodigy_rivalry_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "prodigy_rivalry_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "prodigy_rivalry_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.15
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "prodigy_rivalry_v3",
+      "title_key": "npc_emergent_arcs.prodigy_rivalry_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "prodigy_rivalry_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "prodigy_rivalry_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "prodigy_rivalry_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "prodigy_rivalry_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_actor_died",
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "prodigy_rivalry_v4",
+      "title_key": "npc_emergent_arcs.prodigy_rivalry_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "prodigy_rivalry_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 3,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "prodigy_rivalry_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 3,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "prodigy_rivalry_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "prodigy_rivalry_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.prodigy_rivalry_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "ket_nghia",
+          "cooldown_seasons": 2,
+          "ripple_family": "hermit_inheritance",
+          "ripple_chance": 0.15
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.prodigy_rivalry_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "prodigy_rivalry_v2": {
+          "title": "Sword-Intent Debate on Nine Peaks",
+          "fb_actor_died": "After {fallen} passed from the mortal realm, {survivor} drove a broken scabbard into the cliffside at {place}, closing \"{arc_title}\".",
+          "fb_actor_possessed": "An abrupt turn of fate silenced \"{arc_title}\" at {place}, leaving {survivor} to hone a solitary blade.",
+          "fb_player_courting": "A warmer bond drew hearts away from \"{arc_title}\" at {place}, prompting {survivor} to lay the ranking challenge aside.",
+          "fb_timeout": "With mountain storms delaying every scheduled bout at {place}, {survivor} finally let \"{arc_title}\" rest."
+        },
+        "prodigy_rivalry_v2_s1": {
+          "beat_label": "Sheathed Sword Test",
+          "headline": "Before the cliffside stele of {place}, {lead_a} and {lead_b} tested each other's sword intent without drawing steel, igniting talk across the Nine Peaks."
+        },
+        "prodigy_rivalry_v2_s2": {
+          "beat_label": "Ranking List Wager",
+          "headline": "At the jade pavilion of {place}, {lead_a} challenged {lead_b}'s standing on the prodigy roll, staking reputation and sword spirit."
+        },
+        "prodigy_rivalry_v2_s3": {
+          "beat_label": "Cloud-Bridge Spar",
+          "headline": "Atop the mist-swept bridge of {place}, {lead_a} and {lead_b} traded restrained sword forms until frost and sparks veiled the valley."
+        },
+        "prodigy_rivalry_v2_s4": {
+          "beat_label": "Unsheathed Peak Reckoning",
+          "headline": "Upon the wind-scoured summit of {place}, {lead_a} and {lead_b} finally unsheathed live blades in an unforgiving battle for first sword."
+        },
+        "prodigy_rivalry_v3": {
+          "title": "Alchemy Furnace Wager of Rival Geniuses",
+          "fb_actor_died": "When word arrived that {fallen} had perished, {survivor} damped the spirit flame at {place} and abandoned \"{arc_title}\".",
+          "fb_actor_possessed": "An inscrutable shift in destiny snuffed out \"{arc_title}\" at {place}, leaving {survivor} beside a cooling cauldron.",
+          "fb_player_courting": "Affairs of the heart softened the rivalry of \"{arc_title}\" at {place}, and {survivor} withdrew the wagered herbs.",
+          "fb_timeout": "As rare spirit herbs withered over long seasons at {place}, {survivor} declared \"{arc_title}\" adjourned without a victor."
+        },
+        "prodigy_rivalry_v3_s1": {
+          "beat_label": "Cauldron Challenge",
+          "headline": "In the herb market of {place}, {lead_a} scoffed at {lead_b}'s pill formula and proposed a public alchemy furnace wager."
+        },
+        "prodigy_rivalry_v3_s2": {
+          "beat_label": "Spirit-Flame Contest",
+          "headline": "Beside the fire-vein terrace of {place}, {lead_a} and {lead_b} drove twin cauldrons to peak heat, drawing clouds of golden pill mist."
+        },
+        "prodigy_rivalry_v3_s3": {
+          "beat_label": "Cracked Furnace Dispute",
+          "headline": "When a furnace ward fractured at {place}, {lead_a} and {lead_b} traded fiery accusations and fierce spirit strikes amid the smoke."
+        },
+        "prodigy_rivalry_v3_s4": {
+          "beat_label": "Sovereign Pill Reckoning",
+          "headline": "Before the alchemy pavilion of {place}, {lead_a} and {lead_b} fought an all-out duel to claim the wagered cauldron and ancient pill recipe."
+        },
+        "prodigy_rivalry_v4": {
+          "title": "Ten-Year Appointment Under the Tribulation Cloud",
+          "fb_actor_died": "With {fallen} laid to rest before the decade turned, {survivor} stood alone beneath the rain at {place} to close \"{arc_title}\".",
+          "fb_actor_possessed": "A sudden twist of providence severed \"{arc_title}\" at {place}, leaving {survivor} to face the coming storm alone.",
+          "fb_player_courting": "New mortal affections drew devotion away from \"{arc_title}\" at {place}, and {survivor} released the ten-year pledge.",
+          "fb_timeout": "The appointed decade slipped quietly past at {place}, until {survivor} folded the old challenge slip of \"{arc_title}\" away."
+        },
+        "prodigy_rivalry_v4_s1": {
+          "beat_label": "Ten-Year Vow",
+          "headline": "Beneath drifting storm clouds at {place}, {lead_a} and {lead_b} sealed a solemn ten-year appointment to test who walks farther on the Dao."
+        },
+        "prodigy_rivalry_v4_s2": {
+          "beat_label": "Echoes of Progress",
+          "headline": "At {place}, tales of {lead_a}'s breakthroughs reached {lead_b}, spurring both prodigies into deeper seclusion to sharpen their spirit arts."
+        },
+        "prodigy_rivalry_v4_s3": {
+          "beat_label": "Prelude Before the Storm",
+          "headline": "On the storm-lit ridge of {place}, {lead_a} and {lead_b} crossed arts in a brief, thunderous spar to measure each other's Dao foundation."
+        },
+        "prodigy_rivalry_v4_s4": {
+          "beat_label": "Oath Beneath Thunder",
+          "headline": "As dark tribulation clouds gathered over {place}, {lead_a} and {lead_b} fulfilled their ten-year bout and clasped hands as sworn equals."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "prodigy_rivalry_v2": {
+          "title": "Cửu Phong Luận Kiếm Ý",
+          "fb_actor_died": "Sau khi {fallen} rời khỏi nhân thế, {survivor} cắm vỏ kiếm gãy bên vách đá tại {place}, khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Thiên cơ xoay chuyển đột ngột làm lặng im \"{arc_title}\" tại {place}, để {survivor} đơn độc mài giũa kiếm đạo.",
+          "fb_player_courting": "Mối tơ duyên ấm áp kéo lòng người rời xa \"{arc_title}\" tại {place}, khiến {survivor} đành gác lại lời thách đấu thứ hạng.",
+          "fb_timeout": "Mưa gió trên núi liên tiếp trì hoãn ngày tỷ thí tại {place}, khiến {survivor} cuối cùng đành khép lại \"{arc_title}\"."
+        },
+        "prodigy_rivalry_v2_s1": {
+          "beat_label": "Tàng Phong Thử Kiếm",
+          "headline": "Trước vách đá khắc kiếm tại {place}, {lead_a} và {lead_b} chưa rút kiếm đã dùng kiếm ý giao phong, khiến tu sĩ Cửu Phong xôn xao."
+        },
+        "prodigy_rivalry_v2_s2": {
+          "beat_label": "Tranh Hạng Thiên Kiêu",
+          "headline": "Tại ngọc đình ở {place}, {lead_a} công khai khiêu chiến thứ hạng trên bảng thiên kiêu của {lead_b}, lấy thanh danh kiếm đạo làm cược."
+        },
+        "prodigy_rivalry_v2_s3": {
+          "beat_label": "Vân Kiều Điểm Kiếm",
+          "headline": "Trên cầu mây mờ sương tại {place}, {lead_a} và {lead_b} điểm kiếm giao đấu, kiếm khí lạnh buốt quét khắp sơn cốc."
+        },
+        "prodigy_rivalry_v2_s4": {
+          "beat_label": "Tuyệt Đỉnh Xuất Kiếm",
+          "headline": "Trên tuyệt đỉnh lộng gió tại {place}, {lead_a} và {lead_b} rút trọn phong mang, quyết chiến khốc liệt để tranh ngôi đệ nhất kiếm."
+        },
+        "prodigy_rivalry_v3": {
+          "title": "Đan Lô Đánh Cược Của Song Tài",
+          "fb_actor_died": "Khi tin {fallen} đã tạ thế truyền về, {survivor} dập tắt linh hỏa tại {place} và từ bỏ \"{arc_title}\".",
+          "fb_actor_possessed": "Vận mệnh đổi thay khó lường đã dập tắt \"{arc_title}\" tại {place}, để lại {survivor} bên chiếc đan lô nguội lạnh.",
+          "fb_player_courting": "Chuyện tình duyên làm dịu đi khí thế tranh đua của \"{arc_title}\" tại {place}, và {survivor} thu hồi số linh dược đặt cược.",
+          "fb_timeout": "Linh thảo quý dần tàn úa qua bao mùa tại {place}, khiến {survivor} tuyên bố khép lại \"{arc_title}\" không phân thắng bại."
+        },
+        "prodigy_rivalry_v3_s1": {
+          "beat_label": "Thách Đấu Khai Lô",
+          "headline": "Giữa dược thị tại {place}, {lead_a} chê bai đan phương của {lead_b} và đặt ra cuộc đánh cược khai lô luyện đan trước bàn dân."
+        },
+        "prodigy_rivalry_v3_s2": {
+          "beat_label": "Tỷ Thí Đan Hỏa",
+          "headline": "Bên đài hỏa mạch tại {place}, {lead_a} và {lead_b} đồng thời thúc giục đan hỏa cực thịnh, dẫn động đan vụ vàng óng khắp trời."
+        },
+        "prodigy_rivalry_v3_s3": {
+          "beat_label": "Đan Lô Rạn Vỡ",
+          "headline": "Khi cấm chế đan lô bất ngờ rạn vỡ tại {place}, {lead_a} và {lead_b} đổ lỗi cho nhau rồi động thủ dữ dội giữa làn khói dược."
+        },
+        "prodigy_rivalry_v3_s4": {
+          "beat_label": "Quyết Chiến Đan Đạo",
+          "headline": "Trước Đan Các tại {place}, {lead_a} và {lead_b} toàn lực quyết đấu để đoạt lấy bảo lô đặt cược cùng tàn phương cổ đan."
+        },
+        "prodigy_rivalry_v4": {
+          "title": "Thập Niên Chi Ước Dưới Kiếp Vân",
+          "fb_actor_died": "Khi {fallen} quy tiên trước lúc kỳ hẹn mười năm trọn vẹn, {survivor} đứng một mình dưới mưa tại {place} để khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Biến số đột ngột của thiên ý cắt đứt \"{arc_title}\" tại {place}, để {survivor} một mình đối diện cơn giông phía trước.",
+          "fb_player_courting": "Mối trần duyên mới kéo tâm trí rời khỏi \"{arc_title}\" tại {place}, và {survivor} chủ động giải trừ lời ước hẹn mười năm.",
+          "fb_timeout": "Kỳ hẹn mười năm lặng lẽ trôi qua tại {place}, cho tới khi {survivor} cất đi tờ chiến thư cũ của \"{arc_title}\"."
+        },
+        "prodigy_rivalry_v4_s1": {
+          "beat_label": "Lập Ước Mười Năm",
+          "headline": "Dưới tầng mây giông vần vũ tại {place}, {lead_a} và {lead_b} lập nên thập niên chi ước, hẹn ngày kiểm chứng ai đi xa hơn trên đại đạo."
+        },
+        "prodigy_rivalry_v4_s2": {
+          "beat_label": "Thanh Danh Vang Xa",
+          "headline": "Tại {place}, tin đồn {lead_a} liên tiếp đột phá truyền tới tai {lead_b}, thôi thúc cả hai bế quan mài giũa thần thông."
+        },
+        "prodigy_rivalry_v4_s3": {
+          "beat_label": "Tiền Tấu Trước Lôi Kiếp",
+          "headline": "Trên sống núi rực ánh chớp tại {place}, {lead_a} và {lead_b} giao đấu ngắn ngủi đầy uy thế để dò xét căn cơ đạo hạnh của nhau."
+        },
+        "prodigy_rivalry_v4_s4": {
+          "beat_label": "Kết Nghĩa Dưới Kiếp Vân",
+          "headline": "Khi kiếp vân đen kịt tụ về trên bầu trời {place}, {lead_a} và {lead_b} hoàn thành ước hẹn mười năm rồi tương kính kết nghĩa kim lan."
+        }
+      }
+    }
+  }
+}

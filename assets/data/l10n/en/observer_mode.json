@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "observer_mode",
+  "records": {
+    "watched_npc_death": {
+      "name": "Death of Watched Cultivator",
+      "badge": "Death",
+      "desc": "Pauses when a high-priority watched cultivator falls in battle, tribulation, or old age."
+    },
+    "watched_npc_duel": {
+      "name": "Watched Cultivator Duel",
+      "badge": "Duel",
+      "desc": "Pauses when a high-priority watched cultivator fights a duel, offering a Spectator Replay."
+    },
+    "world_realm_ascension_hoa_than_plus": {
+      "name": "Deity Transformation (Hóa Thần) Ascension",
+      "badge": "Hóa Thần",
+      "desc": "Pauses whenever any cultivator across the continent reaches Deity Transformation or ascends."
+    },
+    "watched_sect_war_or_treaty": {
+      "name": "Watched Sect War or Treaty",
+      "badge": "Sect War",
+      "desc": "Pauses when a watched sect declares war, wins or loses a campaign, or seals a truce or pact."
+    },
+    "watched_sect_succession_or_rebellion": {
+      "name": "Watched Sect Succession or Rebellion",
+      "badge": "Sect Fate",
+      "desc": "Pauses on sect master succession, vassal rebellion, splintering, founding, or downfall of a watched sect."
+    },
+    "world_catastrophe_or_cycle": {
+      "name": "World Catastrophe or Cycle",
+      "badge": "World Cycle",
+      "desc": "Pauses when a Secret Domain opens, a beast tide surges, a grand tournament convenes, or a continental crisis erupts (excludes routine auctions and prodigy waves)."
+    },
+    "watched_npc_arc_climax": {
+      "name": "Watched Drama Climax",
+      "badge": "Drama Climax",
+      "desc": "Pauses when a watched emergent drama or a watched cultivator's ongoing drama reaches its climax or resolution."
+    },
+    "watched_npc_realm_breakthrough": {
+      "name": "Watched Cultivator Breakthrough",
+      "badge": "Breakthrough",
+      "desc": "Pauses when a high-priority watched cultivator advances into a new major cultivation realm."
+    },
+    "watched_npc_major_bond": {
+      "name": "Watched Major Bond or Blood Feud",
+      "badge": "Bond / Feud",
+      "desc": "Pauses when a high-priority watched cultivator forms or severs a Dao Companion bond, sworn siblinghood, master-disciple tie, or blood feud."
+    },
+    "watched_arc_stage_advance": {
+      "name": "Watched Drama Stage Advance",
+      "badge": "Drama Beat",
+      "desc": "Pauses each time a watched emergent drama advances through an intermediate turning point."
+    },
+    "world_artifact_forged_or_claimed": {
+      "name": "Legendary Artifact Forged or Claimed",
+      "badge": "Relic",
+      "desc": "Pauses whenever a legendary artifact is forged, claimed, looted, or transferred across the continent."
+    },
+    "world_era_change": {
+      "name": "Living Era Change",
+      "badge": "Era",
+      "desc": "Pauses when a major continental milestone heralds a new living era."
+    },
+    "run_until_target_reached": {
+      "name": "Run-Until Target Reached",
+      "badge": "Target",
+      "desc": "Pauses automatically when an armed Run-Until condition is met or its safety limit is reached."
+    },
+    "quiet": {
+      "name": "Quiet",
+      "desc": "Pauses only for watched cultivator deaths, Deity Transformation ascensions, major continental catastrophes and Secret Domains (excluding routine auctions and prodigy waves), and armed Run-Until targets."
+    },
+    "story": {
+      "name": "Story",
+      "desc": "Balanced narrative pacing: pauses for watched deaths, duels, breakthroughs, major bonds, sect wars, drama climaxes, and era shifts."
+    },
+    "everything": {
+      "name": "Everything",
+      "desc": "Pauses for every enabled trigger in the catalog, including intermediate drama beats and legendary artifact movements."
+    },
+    "era_wild_age": {
+      "name": "The Wild Age",
+      "subtitle": "Hoang Kỷ",
+      "desc": "Hermits and beasts roam the untamed continent. Cửu Thiều Cung, founded in Year 70, stands as the lone sect.",
+      "gist": "Hermits and beasts roam the untamed continent. Cửu Thiều Cung, founded in Year 70, stands as the lone sect."
+    },
+    "era_first_gates": {
+      "name": "The Age of First Gates",
+      "subtitle": "Khai Môn Kỷ",
+      "desc": "Thiên Xu and the first great sects open their gates; Thiên Xu claims the heart of the continent. Ends with the War of the Nine Shao, Thiên Xu's first judgement.",
+      "gist": "Thiên Xu and the first great sects open their gates; Thiên Xu claims the heart of the continent. Ends with the War of the Nine Shao, Thiên Xu's first judgement."
+    },
+    "era_seven_seats": {
+      "name": "The Age of Seven Seats",
+      "subtitle": "Thất Tọa Kỷ",
+      "desc": "The remaining great sects take root and claim territories while three old sects fall. Ends when Tùng Đào and Lạc Hà challenge the heart and lose the War of the Pivot.",
+      "gist": "The remaining great sects take root and claim territories while three old sects fall. Ends when Tùng Đào and Lạc Hà challenge the heart and lose the War of the Pivot."
+    },
+    "era_north_star_compact": {
+      "name": "The Age of the North Star Compact",
+      "subtitle": "Bắc Thần Kỷ",
+      "desc": "Land changes hands only by downfall, gift, oath, or war licensed under Thiên Xu's writ as Thiên Xu upholds the Compact.",
+      "gist": "Land changes hands only by downfall, gift, oath, or war licensed under Thiên Xu's writ as Thiên Xu upholds the Compact."
+    },
+    "era_broken_halberds": {
+      "name": "The War of Broken Halberds",
+      "subtitle": "Chiết Kích Chi Chiến",
+      "desc": "Lạc Hà and Thính Vũ break the Compact together; Thiên Xu prevails at the cost of its marshal, and the Year 805 truce renews the Compact.",
+      "gist": "Lạc Hà and Thính Vũ break the Compact together; Thiên Xu prevails at the cost of its marshal, and the Year 805 truce renews the Compact."
+    },
+    "era_vein_wars": {
+      "name": "The Age of Vein Wars",
+      "subtitle": "Tranh Mạch Kỷ",
+      "desc": "No sect dares an open war of conquest; neighbours wage brief clashes over wild spirit veins along their borders while Thiên Xu arbitrates or halts them.",
+      "gist": "No sect dares an open war of conquest; neighbours wage brief clashes over wild spirit veins along their borders while Thiên Xu arbitrates or halts them."
+    },
+    "anoint_underdog": {
+      "name": "Anoint an Underdog",
+      "desc": "Bestow Spirit Stones, a realm breakthrough, and a forgotten technique upon a humble cultivator to set an unexpected rise in motion."
+    },
+    "spark_great_war": {
+      "name": "Spark a Great Sect War",
+      "desc": "Ignite open war between two rival sects and fill both war treasuries so a continent-shaking campaign erupts at once."
+    },
+    "awaken_rival_prodigies": {
+      "name": "Awaken Rival Prodigies",
+      "desc": "Elevate two rising cultivators, bind them in fierce rivalry, and bring them face to face at the same threshold."
+    },
+    "ancient_relic_awakening": {
+      "name": "Ancient Relic Awakening",
+      "desc": "Surge ambient Spirit Qi at a storied site, unseal a Secret Domain, and draw a chosen seeker to its gates."
+    },
+    "heavenly_tribulation_storm": {
+      "name": "Heavenly Tribulation Storm",
+      "desc": "Gather dense Spirit Qi over a chosen peak, restore a pinnacle cultivator's vitality, and call down Heavenly Tribulation."
+    },
+    "first_century_watched": {
+      "name": "Witness of a Century",
+      "desc": "Watch one hundred years unfold across the continent in Observer Mode."
+    },
+    "first_divine_intervention": {
+      "name": "First Decree of Heaven",
+      "desc": "Issue your first divine intervention in Thiên Đạo Sandbox Mode."
+    },
+    "first_possession": {
+      "name": "Mortal Incarnation",
+      "desc": "Descend into a living cultivator's vessel through Possession (Nhập Thể)."
+    },
+    "sparked_great_war": {
+      "name": "Architect of War",
+      "desc": "Ignite a war between two living sects through divine decree."
+    },
+    "anointed_underdog": {
+      "name": "Patron of the Humble",
+      "desc": "Elevate a struggling cultivator with divine gifts and watch them ascend beyond their birth."
+    },
+    "witnessed_ascension": {
+      "name": "Witness of Ascension",
+      "desc": "Observe a cultivator reach Deity Transformation (Hóa Thần) or ascend beyond the mortal realm."
+    },
+    "spectated_duel": {
+      "name": "Spectator of Blades",
+      "desc": "Watch a recorded cultivator duel through Spectator Replay."
+    },
+    "shifted_dragon_vein": {
+      "name": "Mover of Dragon Veins",
+      "desc": "Reshape the ambient Spirit Qi of a site on the continent."
+    },
+    "rebuilt_dynasty": {
+      "name": "Hand Behind the Throne",
+      "desc": "Reshape a sect's leadership through forced succession or vassal rebellion."
+    },
+    "chronicled_artifact": {
+      "name": "Keeper of Relics",
+      "desc": "Bestow or transfer a legendary artifact and seal its passage in the chronicle."
+    },
+    "divine_grant_stones": {
+      "name": "Divine Spirit Stone Grant",
+      "text": "By decree of Thiên Đạo, {target} was blessed with {amount} Spirit Stones."
+    },
+    "divine_drain_stones": {
+      "name": "Divine Spirit Stone Drain",
+      "text": "By decree of Thiên Đạo, {amount} Spirit Stones vanished from {target}'s coffers."
+    },
+    "divine_spawn_item": {
+      "name": "Divine Bestowal",
+      "text": "By decree of Thiên Đạo, {item} materialized in the hands of {target}."
+    },
+    "divine_transfer_artifact": {
+      "name": "Divine Relic Transfer",
+      "text": "By decree of Thiên Đạo, the legendary relic {item} passed from {from} to {target}."
+    },
+    "divine_advance_realm": {
+      "name": "Divine Breakthrough",
+      "text": "Touched by Thiên Đạo, {target} shattered their bottleneck and ascended to {realm}."
+    },
+    "divine_grant_technique": {
+      "name": "Divine Enlightenment",
+      "text": "A vision from Thiên Đạo inscribed {technique} into {target}'s sea of consciousness."
+    },
+    "divine_restore_vitality": {
+      "name": "Divine Restoration",
+      "text": "A breath of Thiên Đạo mended {target}'s meridians and restored their vitality."
+    },
+    "divine_adjust_lifespan": {
+      "name": "Divine Lifespan Decree",
+      "text": "Thiên Đạo rewrote the Book of Mortality, shifting {target}'s lifespan by {delta} years."
+    },
+    "divine_edit_trait": {
+      "name": "Divine Temperament Shift",
+      "text": "The hand of Thiên Đạo reshaped {target}'s nature around {trait}."
+    },
+    "divine_trigger_tribulation": {
+      "name": "Divine Heavenly Tribulation",
+      "text": "At the summons of Thiên Đạo, thunderclouds gathered over {target} to descend in Heavenly Tribulation."
+    },
+    "divine_trigger_event": {
+      "name": "Divine Turning of Fate",
+      "text": "Thiên Đạo pulled a hidden thread of fate, stirring {event} around {target}."
+    },
+    "divine_trigger_arc": {
+      "name": "Divine Story Arc",
+      "text": "Thiên Đạo wove a fateful arc ({family}) around {target}."
+    },
+    "divine_edit_tie": {
+      "name": "Divine Thread of Fate",
+      "text": "Thiên Đạo rewove the mortal bond between {a} and {b} into {tie}."
+    },
+    "divine_relocate_npc": {
+      "name": "Divine Relocation",
+      "text": "In a blink of Thiên Đạo, {target} was borne across the continent to {place}."
+    },
+    "divine_force_duel": {
+      "name": "Divine Trial of Arms",
+      "text": "By decree of Thiên Đạo, {a} and {b} were drawn into a fateful duel at {place}."
+    },
+    "divine_trigger_world_cycle": {
+      "name": "Divine World Cycle",
+      "text": "Thiên Đạo stirred the heavens and earth, unleashing {cycle} across {region}."
+    },
+    "divine_shift_land_qi": {
+      "name": "Divine Qi Blessing",
+      "text": "Thiên Đạo shifted the dragon veins beneath {place}, setting its ambient Spirit Qi to {mult}×."
+    },
+    "divine_edit_sect_politics": {
+      "name": "Divine Sect Decree",
+      "text": "The unseen hand of Thiên Đạo shifted the fate of {sect} ({action})."
+    },
+    "divine_edit_sect_treasury": {
+      "name": "Divine Treasury Decree",
+      "text": "By decree of Thiên Đạo, the treasury of {sect} shifted by {delta} Spirit Stones."
+    }
+  }
+}

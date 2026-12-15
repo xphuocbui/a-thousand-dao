@@ -1,0 +1,405 @@
+{
+  "family_id": "hermit_inheritance",
+  "variants": [
+    {
+      "id": "hermit_inheritance_v2",
+      "title_key": "npc_emergent_arcs.hermit_inheritance_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "hermit_inheritance_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "hermit_inheritance_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "hermit_inheritance_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "hermit_inheritance_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "secret_realm_trap",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "prodigy_rivalry",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_actor_died",
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "hermit_inheritance_v3",
+      "title_key": "npc_emergent_arcs.hermit_inheritance_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "hermit_inheritance_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "hermit_inheritance_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "hermit_inheritance_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "hermit_inheritance_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_actor_died",
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "hermit_inheritance_v4",
+      "title_key": "npc_emergent_arcs.hermit_inheritance_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "hermit_inheritance_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "hermit_inheritance_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "hermit_inheritance_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "break_tie",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "hermit_inheritance_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.hermit_inheritance_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "secret_realm_trap",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "mentor_betrayal",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_actor_died",
+          "ripple_family": "mentor_betrayal",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.hermit_inheritance_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "hermit_inheritance_v2": {
+          "title": "Trials of the Jade-Bamboo Grotto",
+          "fb_actor_died": "With {fallen} lost to the grotto's outer wards, {survivor} bowed once to the silent bamboo grove at {place} and abandoned \"{arc_title}\".",
+          "fb_actor_possessed": "A sudden shift of qi sealed the jade archway at {place}, leaving {survivor} locked out of \"{arc_title}\".",
+          "fb_player_courting": "A warmer earthly attachment turned seekers away from the cold bamboo halls of {place}, and {survivor} set \"{arc_title}\" aside.",
+          "fb_timeout": "When the seasonal mist swallowed the bamboo path at {place}, {survivor} yielded and let \"{arc_title}\" close."
+        },
+        "hermit_inheritance_v2_s1": {
+          "beat_label": "Bamboo Grove Gate",
+          "headline": "Deep in the emerald bamboo thickets of {place}, {lead_a} and {lead_b} followed faint jade wind-chimes to an unsealed hermit cave mansion."
+        },
+        "hermit_inheritance_v2_s2": {
+          "beat_label": "First Trial of Mind",
+          "headline": "Inside the misted courtyard of {place}, {lead_a} and {lead_b} raced to calm illusory bamboo echoes and earn entry to the inner hall."
+        },
+        "hermit_inheritance_v2_s3": {
+          "beat_label": "Trial of Measured Edge",
+          "headline": "On the jade flagstones of {place}, {lead_a} and {lead_b} met in a strict non-lethal trial bout decreed by the grotto's spirit inscription."
+        },
+        "hermit_inheritance_v2_s4": {
+          "beat_label": "Third Trial of the Vault",
+          "headline": "At the innermost chamber of the Secret Domain grotto in {place}, {lead_a} and {lead_b} braved lethal jade-needle wards to seize the recluse's inheritance."
+        },
+        "hermit_inheritance_v3": {
+          "title": "Sword-Manual in Cliffside Mist",
+          "fb_actor_died": "After {fallen} was lost among the treacherous cliffs, {survivor} sheathed the blade in silence at {place}, bringing \"{arc_title}\" to a close.",
+          "fb_actor_possessed": "A sudden turn of fate veiled the carved cliffside at {place}, leaving {survivor} unable to finish \"{arc_title}\".",
+          "fb_player_courting": "Newfound affection drew devotion away from the cold cliffside runes of {place}, and {survivor} let \"{arc_title}\" fade.",
+          "fb_timeout": "Storms eroded the faintest strokes on the cliff of {place}, until {survivor} accepted the end of \"{arc_title}\"."
+        },
+        "hermit_inheritance_v3_s1": {
+          "beat_label": "Cliffside Sword Scars",
+          "headline": "High on the mist-slick escarpment of {place}, {lead_a} and {lead_b} traced centuries-old sword scars that hid an ancient recluse's diagram."
+        },
+        "hermit_inheritance_v3_s2": {
+          "beat_label": "Echoes of Sword Intent",
+          "headline": "Beneath the cloud-veiled ledge of {place}, {lead_a} and {lead_b} meditated side by side, each striving to fathom the hermit's hidden seventh stroke."
+        },
+        "hermit_inheritance_v3_s3": {
+          "beat_label": "Sparring the Carved Forms",
+          "headline": "Along the narrow stone terrace of {place}, {lead_a} and {lead_b} traded restrained wooden-blade strokes to test whose reading of the cliffside manual rang truer."
+        },
+        "hermit_inheritance_v3_s4": {
+          "beat_label": "Unsealing the Sword Niche",
+          "headline": "When the cliff face parted at {place} to reveal a glowing sword-manual niche, {lead_a} and {lead_b} clashed in earnest for sole possession of the legacy."
+        },
+        "hermit_inheritance_v4": {
+          "title": "The Dying Elder's Dao-Heart Riddle",
+          "fb_actor_died": "With {fallen} gone before the last riddle fell silent, {survivor} crushed the invitation token at {place}, ending \"{arc_title}\".",
+          "fb_actor_possessed": "An inscrutable twist of destiny extinguished the hermit's residual wisp at {place}, leaving {survivor} to abandon \"{arc_title}\".",
+          "fb_player_courting": "A sincere bond of the heart broke the spell of greed at {place}, and {survivor} walked away from \"{arc_title}\".",
+          "fb_timeout": "Unanswered through the turning seasons at {place}, the dying sage's seal dissolved and {survivor} closed \"{arc_title}\"."
+        },
+        "hermit_inheritance_v4_s1": {
+          "beat_label": "Lantern of the Dying Sage",
+          "headline": "In a secluded hollow near {place}, {lead_a} and {lead_b} received a cryptic jade riddle left by a dying old hermit seeking one true successor."
+        },
+        "hermit_inheritance_v4_s2": {
+          "beat_label": "Mirror of Hidden Motives",
+          "headline": "At {place}, {lead_a} and {lead_b} answered the second verse before an illusion mirror that exposed secret doubts between them."
+        },
+        "hermit_inheritance_v4_s3": {
+          "beat_label": "Wager of Dao-Heart",
+          "headline": "Within the quiet courtyard of {place}, {lead_a} and {lead_b} clashed in a restrained soul-pressure bout that shattered their fragile alliance."
+        },
+        "hermit_inheritance_v4_s4": {
+          "beat_label": "Bitter Inheritance",
+          "headline": "Inside the old monster's Secret Domain tomb at {place}, {lead_a} and {lead_b} triggered the final Dao-heart snare in a ruthless bid for the mantle."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "hermit_inheritance_v2": {
+          "title": "Tam Quan Động Phủ Ngọc Trúc",
+          "fb_actor_died": "Khi {fallen} bỏ mạng nơi ngoại trận động phủ, {survivor} chắp tay vái rừng trúc tĩnh mịch tại {place} rồi từ bỏ \"{arc_title}\".",
+          "fb_actor_possessed": "Linh khí đảo lộn bất ngờ khiến cổng ngọc tại {place} khép kín, bỏ lại {survivor} ngoài cửa của \"{arc_title}\".",
+          "fb_player_courting": "Mối trần duyên ấm áp kéo bước chân rời khỏi động trúc lạnh vắng tại {place}, để {survivor} gác lại \"{arc_title}\".",
+          "fb_timeout": "Khi sương mù đổi mùa nuốt chửng lối mòn rừng trúc tại {place}, {survivor} đành thu bước và khép lại \"{arc_title}\"."
+        },
+        "hermit_inheritance_v2_s1": {
+          "beat_label": "Cổng Rừng Ngọc Trúc",
+          "headline": "Sâu trong rừng ngọc trúc tại {place}, {lead_a} và {lead_b} lần theo tiếng chuông gió thanh tao mà tìm thấy cửa động phủ ẩn sĩ vừa khai mở."
+        },
+        "hermit_inheritance_v2_s2": {
+          "beat_label": "Đệ Nhất Quan Tâm Cảnh",
+          "headline": "Trong đình viện sương mù tại {place}, {lead_a} và {lead_b} đua nhau phá giải huyễn âm trúc lâm để giành quyền bước vào nội điện."
+        },
+        "hermit_inheritance_v2_s3": {
+          "beat_label": "Đệ Nhị Quan Điểm Kiếm",
+          "headline": "Trên nền ngọc thạch tại {place}, {lead_a} và {lead_b} giao thủ điểm chỉ theo cổ huấn khắc trên vách động để qua cửa thử kiếm."
+        },
+        "hermit_inheritance_v2_s4": {
+          "beat_label": "Đệ Tam Quan Đoạt Truyền",
+          "headline": "Tại mật thất trong cùng của động phủ Bí Cảnh ở {place}, {lead_a} và {lead_b} vượt qua trận ngọc châm hiểm ác để đoạt lấy y bát ẩn sĩ."
+        },
+        "hermit_inheritance_v3": {
+          "title": "Kiếm Phổ Giữa Vách Đá Mây Mù",
+          "fb_actor_died": "Sau khi {fallen} gặp nạn giữa vách đá hiểm trở, {survivor} lặng lẽ tra kiếm vào vỏ tại {place}, khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Biến cố bất ngờ của thiên mệnh khiến vách kiếm tại {place} chìm sâu trong sương mù, để {survivor} đành bỏ dở \"{arc_title}\".",
+          "fb_player_courting": "Tình duyên mới mẻ làm phai nhạt chấp niệm với vách kiếm lạnh giá tại {place}, khiến {survivor} buông bỏ \"{arc_title}\".",
+          "fb_timeout": "Mưa bão dần bào mòn những nét kiếm mờ nhất trên vách đá tại {place}, cho đến khi {survivor} chấp nhận khép lại \"{arc_title}\"."
+        },
+        "hermit_inheritance_v3_s1": {
+          "beat_label": "Vết Kiếm Vách Đá",
+          "headline": "Trên vách đá mây phủ tại {place}, {lead_a} và {lead_b} lần theo những vết kiếm trăm năm để lộ ra đồ phổ của một vị kiếm ẩn thượng cổ."
+        },
+        "hermit_inheritance_v3_s2": {
+          "beat_label": "Dư Âm Kiếm Ý",
+          "headline": "Dưới mỏm đá chìm trong mây tại {place}, {lead_a} và {lead_b} cùng tĩnh tọa lĩnh ngộ, ai nấy đều muốn nhìn thấu thức kiếm thứ bảy ẩn giấu."
+        },
+        "hermit_inheritance_v3_s3": {
+          "beat_label": "Tỷ Thí Chiêu Thức",
+          "headline": "Trên bậc đá hẹp tại {place}, {lead_a} và {lead_b} dùng mộc kiếm điểm chỉ so chiêu để kiểm chứng ai lĩnh hội kiếm phổ chuẩn xác hơn."
+        },
+        "hermit_inheritance_v3_s4": {
+          "beat_label": "Khai Mở Kiếm Khám",
+          "headline": "Khi vách đá tại {place} tách mở để lộ hốc đá cất giấu kiếm phổ tỏa sáng, {lead_a} và {lead_b} dốc toàn lực giao chiến giành lấy truyền thừa độc nhất."
+        },
+        "hermit_inheritance_v4": {
+          "title": "Đạo Tâm Mê Đề Của Lão Quái",
+          "fb_actor_died": "Khi {fallen} lìa trần trước lúc câu đố cuối cùng ngã ngũ, {survivor} bóp nát lệnh bài triệu tập tại {place}, khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Thiên cơ xoay vần khó đoán làm tắt lịm tàn hồn của vị ẩn sĩ tại {place}, khiến {survivor} đành từ bỏ \"{arc_title}\".",
+          "fb_player_courting": "Mối chân tình trần thế hóa giải tâm ma tham vọng tại {place}, để {survivor} thanh thản rời khỏi \"{arc_title}\".",
+          "fb_timeout": "Qua nhiều mùa không ai phá giải trọn vẹn tại {place}, phong ấn của lão quái dần tiêu tán và {survivor} khép lại \"{arc_title}\"."
+        },
+        "hermit_inheritance_v4_s1": {
+          "beat_label": "Tàn Đăng Lão Quái",
+          "headline": "Trong sơn cốc hẻo lánh gần {place}, {lead_a} và {lead_b} nhặt được ngọc giản mê đề do một lão quái sắp cạn thọ nguyên để lại nhằm tuyển người kế nghiệp."
+        },
+        "hermit_inheritance_v4_s2": {
+          "beat_label": "Tâm Kính Soi Lòng",
+          "headline": "Tại {place}, {lead_a} và {lead_b} giải đáp vế thứ hai trước cổ kính huyễn cảnh, để lộ những nghi kỵ ngầm giữa hai người."
+        },
+        "hermit_inheritance_v4_s3": {
+          "beat_label": "Khảo Nghiệm Đạo Tâm",
+          "headline": "Trong đình viện tĩnh mịch tại {place}, {lead_a} và {lead_b} giao phong thần thức điểm chỉ theo đề thi, làm rạn vỡ hoàn toàn mối giao hảo mỏng manh."
+        },
+        "hermit_inheritance_v4_s4": {
+          "beat_label": "Truyền Thừa Nghiệt Duyên",
+          "headline": "Bên trong mộ thất Bí Cảnh của lão quái tại {place}, {lead_a} và {lead_b} kích hoạt cơ quan đạo tâm cuối cùng trong cuộc tranh đoạt y bát đầy toan tính."
+        }
+      }
+    }
+  }
+}

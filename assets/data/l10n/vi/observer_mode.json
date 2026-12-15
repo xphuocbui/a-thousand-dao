@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "observer_mode",
+  "records": {
+    "watched_npc_death": {
+      "name": "Tu sĩ theo dõi tọa hóa hoặc ngã xuống",
+      "badge": "Tử vong",
+      "desc": "Tự dừng khi một tu sĩ ưu tiên cao trong Danh sách Theo dõi tử trận, ngã xuống trước thiên kiếp hoặc hết thọ nguyên."
+    },
+    "watched_npc_duel": {
+      "name": "Tu sĩ theo dõi giao đấu",
+      "badge": "Tỷ thí",
+      "desc": "Tự dừng khi một tu sĩ ưu tiên cao trong Danh sách Theo dõi bước vào tỷ thí, kèm tùy chọn Xem Lại Trận Đấu."
+    },
+    "world_realm_ascension_hoa_than_plus": {
+      "name": "Thiên hạ đột phá Hóa Thần trở lên",
+      "badge": "Hóa Thần",
+      "desc": "Tự dừng mỗi khi có tu sĩ trên đại lục đạt cảnh giới Hóa Thần hoặc phi thăng."
+    },
+    "watched_sect_war_or_treaty": {
+      "name": "Chiến tranh hoặc minh ước tông môn",
+      "badge": "Tông chiến",
+      "desc": "Tự dừng khi tông môn đang theo dõi khai chiến, thắng bại chiến dịch hoặc ký kết đình chiến, minh ước."
+    },
+    "watched_sect_succession_or_rebellion": {
+      "name": "Kế vị hoặc phản loạn tông môn",
+      "badge": "Vận tông",
+      "desc": "Tự dừng khi tông môn đang theo dõi thay đổi tông chủ, chư hầu nổi loạn, phân liệt, lập phái hoặc diệt môn."
+    },
+    "world_catastrophe_or_cycle": {
+      "name": "Đại kiếp hoặc chu kỳ thiên hạ",
+      "badge": "Thiên hạ",
+      "desc": "Tự dừng khi Bí Cảnh mở cửa, thú triều bùng phát, tông môn đại hội khai mạc hoặc đại biến cố toàn cõi giáng xuống (bỏ qua đấu giá và sóng thiên kiêu thường kỳ)."
+    },
+    "watched_npc_arc_climax": {
+      "name": "Cao trào biến cục theo dõi",
+      "badge": "Cao trào",
+      "desc": "Tự dừng khi biến cục đang theo dõi hoặc dây chuyện của tu sĩ đang theo dõi chạm hồi cao trào hay khép màn."
+    },
+    "watched_npc_realm_breakthrough": {
+      "name": "Tu sĩ theo dõi đột phá cảnh giới",
+      "badge": "Đột phá",
+      "desc": "Tự dừng khi tu sĩ ưu tiên cao trong Danh sách Theo dõi vượt qua đại cảnh giới mới."
+    },
+    "watched_npc_major_bond": {
+      "name": "Đại nhân duyên hoặc huyết thù",
+      "badge": "Nhân duyên",
+      "desc": "Tự dừng khi tu sĩ ưu tiên cao kết thành hoặc đoạn tuyệt Đạo Lữ, kết nghĩa, sư đồ hay huyết thù."
+    },
+    "watched_arc_stage_advance": {
+      "name": "Bước ngoặt biến cục theo dõi",
+      "badge": "Biến cục",
+      "desc": "Tự dừng mỗi khi biến cục đang theo dõi tiến sang một giai đoạn chuyển biến trung gian."
+    },
+    "world_artifact_forged_or_claimed": {
+      "name": "Truyền thuyết bảo vật xuất thế hay đổi chủ",
+      "badge": "Bảo vật",
+      "desc": "Tự dừng mỗi khi một kiện bảo vật truyền thuyết được luyện thành, đoạt lấy hoặc chuyển giao trên đại lục."
+    },
+    "world_era_change": {
+      "name": "Chuyển giao kỷ nguyên đương thời",
+      "badge": "Kỷ nguyên",
+      "desc": "Tự dừng khi cột mốc lớn toàn đại lục mở ra một kỷ nguyên sống mới."
+    },
+    "run_until_target_reached": {
+      "name": "Đạt mục tiêu Chạy Đến",
+      "badge": "Mục tiêu",
+      "desc": "Tự dừng khi điều kiện Chạy Đến đã đặt được thỏa mãn hoặc chạm giới hạn an toàn."
+    },
+    "quiet": {
+      "name": "Yên tĩnh",
+      "desc": "Chỉ tự dừng khi tu sĩ theo dõi ngã xuống, thiên hạ có người đạt Hóa Thần, đại biến cố hay Bí Cảnh toàn cõi xuất hiện (bỏ qua đấu giá và sóng thiên kiêu thường kỳ), hoặc chạm mục tiêu Chạy Đến."
+    },
+    "story": {
+      "name": "Cốt truyện",
+      "desc": "Nhịp theo dõi cân bằng: tự dừng trước tử biệt, tỷ thí, đột phá, đại nhân duyên, tông chiến, cao trào biến cục và chuyển giao kỷ nguyên."
+    },
+    "everything": {
+      "name": "Tất cả",
+      "desc": "Tự dừng trước mọi quy tắc trong danh mục, kể cả từng chặng biến cục trung gian và biến động bảo vật truyền thuyết."
+    },
+    "era_wild_age": {
+      "name": "Hoang Kỷ",
+      "subtitle": "Thời kỳ hoang sơ",
+      "desc": "Ẩn sĩ và yêu thú còn làm chủ đại lục hoang vu. Cửu Thiều Cung lập phái năm 70 là tông môn duy nhất.",
+      "gist": "Ẩn sĩ và yêu thú còn làm chủ đại lục hoang vu. Cửu Thiều Cung lập phái năm 70 là tông môn duy nhất."
+    },
+    "era_first_gates": {
+      "name": "Khai Môn Kỷ",
+      "subtitle": "Thời kỳ mở cổng tông môn",
+      "desc": "Thiên Xu cùng các đại tông đầu tiên khai sơn lập phái; Thiên Xu chiếm giữ trung tâm đại lục. Khép lại sau Cửu Thiều Chi Chiến, phán quyết đầu tiên của Thiên Xu.",
+      "gist": "Thiên Xu cùng các đại tông đầu tiên khai sơn lập phái; Thiên Xu chiếm giữ trung tâm đại lục. Khép lại sau Cửu Thiều Chi Chiến, phán quyết đầu tiên của Thiên Xu."
+    },
+    "era_seven_seats": {
+      "name": "Thất Tọa Kỷ",
+      "subtitle": "Thời kỳ bảy ghế đại tông",
+      "desc": "Các đại tông còn lại lần lượt dựng nghiệp tranh địa bàn trong khi ba cổ phái diệt vong. Khép lại khi Tùng Đào và Lạc Hà mưu đoạt trung nguyên nhưng thất bại trong Thiên Xu Chi Chiến.",
+      "gist": "Các đại tông còn lại lần lượt dựng nghiệp tranh địa bàn trong khi ba cổ phái diệt vong. Khép lại khi Tùng Đào và Lạc Hà mưu đoạt trung nguyên nhưng thất bại trong Thiên Xu Chi Chiến."
+    },
+    "era_north_star_compact": {
+      "name": "Bắc Thần Kỷ",
+      "subtitle": "Thời kỳ Bắc Thần Minh Ước",
+      "desc": "Đất đai chỉ đổi chủ qua diệt môn, tặng thưởng, thề ước hoặc chiến sự được Thiên Xu phê chuẩn; Thiên Xu đứng ra thực thi Minh Ước.",
+      "gist": "Đất đai chỉ đổi chủ qua diệt môn, tặng thưởng, thề ước hoặc chiến sự được Thiên Xu phê chuẩn; Thiên Xu đứng ra thực thi Minh Ước."
+    },
+    "era_broken_halberds": {
+      "name": "Chiết Kích Chi Chiến",
+      "subtitle": "Cuộc chiến gãy kích",
+      "desc": "Lạc Hà và Thính Vũ liên thủ phá bỏ Minh Ước; Thiên Xu thắng trận nhưng tổn thất chủ soái, hiệp ước đình chiến năm 805 tái lập Minh Ước.",
+      "gist": "Lạc Hà và Thính Vũ liên thủ phá bỏ Minh Ước; Thiên Xu thắng trận nhưng tổn thất chủ soái, hiệp ước đình chiến năm 805 tái lập Minh Ước."
+    },
+    "era_vein_wars": {
+      "name": "Tranh Mạch Kỷ",
+      "subtitle": "Thời kỳ tranh đoạt linh mạch",
+      "desc": "Không tông môn nào dám công khai chinh phạt mở cõi; các lân bang chỉ giao tranh ngắn quanh linh mạch hoang vùng biên và chịu sự phân xử hay chấm dứt của Thiên Xu.",
+      "gist": "Không tông môn nào dám công khai chinh phạt mở cõi; các lân bang chỉ giao tranh ngắn quanh linh mạch hoang vùng biên và chịu sự phân xử hay chấm dứt của Thiên Xu."
+    },
+    "anoint_underdog": {
+      "name": "Điểm Hóa Kẻ Vô Danh",
+      "desc": "Ban linh thạch, thúc đẩy đột phá cảnh giới và truyền thụ bí pháp cho một tu sĩ tầm thường để mở ra con đường nghịch thiên quật khởi."
+    },
+    "spark_great_war": {
+      "name": "Châm Ngòi Đại Chiến Tông Môn",
+      "desc": "Khai mở chiến sự giữa hai tông môn đối địch và rót đầy quân lương vào bảo khố để một trận đại chiến chấn động đại lục lập tức bùng nổ."
+    },
+    "awaken_rival_prodigies": {
+      "name": "Đánh Thức Song Kiêu Đối Thủ",
+      "desc": "Thúc đẩy tu vi cho hai thiên kiêu trẻ tuổi, kết chặt túc địch và đưa cả hai hội ngộ cùng một nơi."
+    },
+    "ancient_relic_awakening": {
+      "name": "Cổ Bảo Xuất Thế",
+      "desc": "Thúc vượng linh khí tại một danh địa, khai mở Bí Cảnh cổ xưa và dẫn dắt một tu sĩ hữu duyên tiến tới trước cổng."
+    },
+    "heavenly_tribulation_storm": {
+      "name": "Lôi Kiếp Giáng Thế",
+      "desc": "Tụ tập linh khí nồng đậm nơi linh sơn, hồi phục tinh khí cho tu sĩ đỉnh phong và triệu giáng Thiên Kiếp thử thách đạo tâm."
+    },
+    "first_century_watched": {
+      "name": "Chứng Nhân Bách Niên",
+      "desc": "Quan sát trọn một trăm năm thăng trầm trôi qua trên đại lục trong Chế Độ Quan Sát."
+    },
+    "first_divine_intervention": {
+      "name": "Chiếu Chỉ Thiên Ý Đầu Tiên",
+      "desc": "Ban xuống lần can thiệp đầu tiên trong Chế Độ Thiên Đạo."
+    },
+    "first_possession": {
+      "name": "Lần Đầu Nhập Thể",
+      "desc": "Giáng lâm hóa thân vào phàm thân của một tu sĩ đang sống bằng quyền năng Nhập Thể."
+    },
+    "sparked_great_war": {
+      "name": "Người Châm Ngòi Đại Chiến",
+      "desc": "Dùng thiên ý khơi mào chiến tranh giữa hai tông môn còn tồn tại."
+    },
+    "anointed_underdog": {
+      "name": "Điểm Hóa Phàm Nhân",
+      "desc": "Ban phúc duyên cho một tu sĩ yếu thế để chứng kiến họ vượt khỏi số mệnh tầm thường."
+    },
+    "witnessed_ascension": {
+      "name": "Chứng Kiến Đăng Tiên",
+      "desc": "Tận mắt chứng kiến một tu sĩ đột phá Hóa Thần hoặc phi thăng vượt khỏi phàm giới."
+    },
+    "spectated_duel": {
+      "name": "Khán Giả Luận Kiếm",
+      "desc": "Theo dõi trọn vẹn một trận tỷ thí tu sĩ qua chế độ Xem Lại Trận Đấu."
+    },
+    "shifted_dragon_vein": {
+      "name": "Chuyển Dịch Long Mạch",
+      "desc": "Cải biến nồng độ linh khí tại một địa danh trên đại lục."
+    },
+    "rebuilt_dynasty": {
+      "name": "Bàn Tay Xoay Chuyển Tông Tộc",
+      "desc": "Thay đổi ngôi vị cầm quyền của một tông môn qua cưỡng bức kế vị hoặc chư hầu phản loạn."
+    },
+    "chronicled_artifact": {
+      "name": "Người Ghi Chép Cổ Bảo",
+      "desc": "Ban tặng hoặc chuyển giao một kiện bảo vật truyền thuyết và khắc ghi vào sử ký."
+    },
+    "divine_grant_stones": {
+      "name": "Thiên Ý Ban Linh Thạch",
+      "text": "Theo chiếu chỉ Thiên Đạo, {target} được ban tặng {amount} linh thạch."
+    },
+    "divine_drain_stones": {
+      "name": "Thiên Ý Thu Hồi Linh Thạch",
+      "text": "Theo chiếu chỉ Thiên Đạo, {amount} linh thạch đã tiêu tán khỏi túi của {target}."
+    },
+    "divine_spawn_item": {
+      "name": "Thiên Ý Ban Bảo Vật",
+      "text": "Theo chiếu chỉ Thiên Đạo, {item} bỗng nhiên hiện hóa trong tay {target}."
+    },
+    "divine_transfer_artifact": {
+      "name": "Thiên Ý Chuyển Giao Bảo Vật",
+      "text": "Theo chiếu chỉ Thiên Đạo, bảo vật truyền thuyết {item} đã đổi chủ từ {from} sang {target}."
+    },
+    "divine_advance_realm": {
+      "name": "Thiên Ý Thúc Đột Phá",
+      "text": "Được Thiên Đạo điểm hóa, {target} phá tan bình cảnh, bước vào cảnh giới {realm}."
+    },
+    "divine_grant_technique": {
+      "name": "Thiên Ý Truyền Pháp",
+      "text": "Một đạo thiên cơ từ Thiên Đạo đã khắc sâu {technique} vào thức hải của {target}."
+    },
+    "divine_restore_vitality": {
+      "name": "Thiên Ý Hồi Phục Sinh Cơ",
+      "text": "Một luồng linh cơ của Thiên Đạo đã chữa lành kinh mạch và khôi phục nguyên khí cho {target}."
+    },
+    "divine_adjust_lifespan": {
+      "name": "Thiên Ý Cải Đổi Thọ Nguyên",
+      "text": "Thiên Đạo sửa sổ sinh tử, biến đổi thọ nguyên của {target} thêm {delta} năm."
+    },
+    "divine_edit_trait": {
+      "name": "Thiên Ý Cải Biến Tính Cách",
+      "text": "Bàn tay Thiên Đạo đã uốn nắn tâm tính của {target} gắn liền với đặc chất {trait}."
+    },
+    "divine_trigger_tribulation": {
+      "name": "Thiên Ý Triệu Giáng Thiên Kiếp",
+      "text": "Theo hiệu lệnh Thiên Đạo, kiếp vân cuồn cuộn kéo tới đỉnh đầu {target}, giáng xuống Thiên Kiếp."
+    },
+    "divine_trigger_event": {
+      "name": "Thiên Ý Xoay Chuyển Cơ Duyên",
+      "text": "Thiên Đạo khẽ động sợi tơ số mệnh, khơi dậy biến cố {event} xoay quanh {target}."
+    },
+    "divine_trigger_arc": {
+      "name": "Thiên Ý Dệt Nhân Quả",
+      "text": "Thiên Đạo dệt nên dây nhân quả ({family}) quanh {target}."
+    },
+    "divine_edit_tie": {
+      "name": "Thiên Ý Dệt Lại Nhân Duyên",
+      "text": "Thiên Đạo dệt lại sợi dây nhân duyên giữa {a} và {b} thành {tie}."
+    },
+    "divine_relocate_npc": {
+      "name": "Thiên Ý Na Di Thân Hình",
+      "text": "Chỉ trong chớp mắt của Thiên Đạo, {target} đã được na di vượt đại lục tới {place}."
+    },
+    "divine_force_duel": {
+      "name": "Thiên Ý Khai Mở Tỷ Thí",
+      "text": "Theo chiếu chỉ Thiên Đạo, {a} và {b} buộc phải bước vào một trận quyết đấu định mệnh tại {place}."
+    },
+    "divine_trigger_world_cycle": {
+      "name": "Thiên Ý Khởi Động Đại Biến",
+      "text": "Thiên Đạo khuấy động thiên địa, khiến {cycle} giáng lâm khắp vùng {region}."
+    },
+    "divine_shift_land_qi": {
+      "name": "Thiên Ý Chuyển Dịch Linh Mạch",
+      "text": "Thiên Đạo xoay chuyển long mạch dưới lòng đất {place}, định mức linh khí thành {mult}×."
+    },
+    "divine_edit_sect_politics": {
+      "name": "Thiên Ý Định Đoạt Tông Môn",
+      "text": "Bàn tay vô hình của Thiên Đạo đã xoay chuyển vận mệnh của {sect} ({action})."
+    },
+    "divine_edit_sect_treasury": {
+      "name": "Thiên Ý Biến Động Bảo Khố",
+      "text": "Theo chiếu chỉ Thiên Đạo, bảo khố của {sect} biến động {delta} linh thạch."
+    }
+  }
+}

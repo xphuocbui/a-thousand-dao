@@ -1,0 +1,405 @@
+{
+  "family_id": "blood_vendetta",
+  "variants": [
+    {
+      "id": "blood_vendetta_v2",
+      "title_key": "npc_emergent_arcs.blood_vendetta_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "blood_vendetta_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "blood_vendetta_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "blood_vendetta_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "vendetta_ambush",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "blood_vendetta_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "extreme_execution",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "blood_vendetta_v3",
+      "title_key": "npc_emergent_arcs.blood_vendetta_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "blood_vendetta_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "blood_vendetta_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "blood_vendetta_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "blood_vendetta_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "vendetta_ambush",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_actor_died",
+          "ripple_family": "prodigy_rivalry",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "blood_vendetta_v4",
+      "title_key": "npc_emergent_arcs.blood_vendetta_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "blood_vendetta_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "blood_vendetta_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "blood_vendetta_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "blood_vendetta_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.blood_vendetta_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "extreme_execution",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.blood_vendetta_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "blood_vendetta_v2": {
+          "title": "Ashes of the Stolen Vein",
+          "fb_actor_died": "Once {fallen} perished beyond vengeance, {survivor} scattered funerary ash over {place} and closed \"{arc_title}\".",
+          "fb_actor_possessed": "A strange twist of karma derailed \"{arc_title}\" at {place}, leaving {survivor} staring at an unsettled mourning ledger.",
+          "fb_player_courting": "A warmer earthly bond softened the storm of \"{arc_title}\" at {place}, and {survivor} took down the mourning banners.",
+          "fb_timeout": "Grass grew thick over the ruined vein near {place}, and {survivor} finally let \"{arc_title}\" pass into silence."
+        },
+        "blood_vendetta_v2_s1": {
+          "beat_label": "Desecrated Vein",
+          "headline": "Near {place}, {lead_a} unearthed smoking ruins over a plundered ancestral spirit vein and traced the slaughter directly to {lead_b}."
+        },
+        "blood_vendetta_v2_s2": {
+          "beat_label": "Banner of Mourning",
+          "headline": "Through the markets of {place}, {lead_a} nailed white mourning banners naming {lead_b}, offering spirit stones for every movement of the rival."
+        },
+        "blood_vendetta_v2_s3": {
+          "beat_label": "Ravine Waylay",
+          "headline": "In a misty gorge outside {place}, {lead_a} sprang a lethal spirit-array ambush upon {lead_b}, shattering rocks with wrathful qi."
+        },
+        "blood_vendetta_v2_s4": {
+          "beat_label": "Blood Debt Settled",
+          "headline": "Above the scarred earth of {place}, {lead_a} and {lead_b} fought a merciless execution bout to settle the stolen-vein massacre once and for all."
+        },
+        "blood_vendetta_v3": {
+          "title": "Venom in the Crucible",
+          "fb_actor_died": "With {fallen} already claimed by death, {survivor} crushed the poisoned censer at {place} and ended \"{arc_title}\".",
+          "fb_actor_possessed": "An uncanny reversal of fate froze \"{arc_title}\" at {place}, leaving {survivor} holding an unanswered accusation.",
+          "fb_player_courting": "A newfound affection cooled the bitterness of \"{arc_title}\" at {place}, and {survivor} chose healing over pursuit.",
+          "fb_timeout": "The old injury healed across quiet years at {place}, and {survivor} finally abandoned \"{arc_title}\"."
+        },
+        "blood_vendetta_v3_s1": {
+          "beat_label": "Tainted Pill",
+          "headline": "Inside a quiet seclusion chamber at {place}, {lead_a} suffered a violent qi backlash and discovered {lead_b} had poisoned the breakthrough incense."
+        },
+        "blood_vendetta_v3_s2": {
+          "beat_label": "Purge and Pursuit",
+          "headline": "After purging the lingering venom from their Dao Origin, {lead_a} tracked {lead_b} across {place} and shattered every apothecary contact between them."
+        },
+        "blood_vendetta_v3_s3": {
+          "beat_label": "Pavilion Showdown",
+          "headline": "Before the alchemy pavilions of {place}, {lead_a} cornered {lead_b} in a scorching duel of spirit fire and blade intent."
+        },
+        "blood_vendetta_v3_s4": {
+          "beat_label": "Antidote in Blood",
+          "headline": "Under choking sulfur mist outside {place}, {lead_a} and {lead_b} waged a ruthless final clash over the sabotage that nearly ruined a lifetime of cultivation."
+        },
+        "blood_vendetta_v4": {
+          "title": "The Crimson Soul-Brand",
+          "fb_actor_died": "When {fallen} met an end elsewhere, the crimson brand faded on its own, and {survivor} laid \"{arc_title}\" to rest at {place}.",
+          "fb_actor_possessed": "An inexplicable surge of heavenly karma snapped the brand at {place}, halting \"{arc_title}\" before {survivor} could strike.",
+          "fb_player_courting": "Gentle devotion steadied a restless heart at {place}, leading {survivor} to dissolve the oath behind \"{arc_title}\".",
+          "fb_timeout": "Years of silence drained the last embers from the soul-brand at {place}, and {survivor} ceased pursuing \"{arc_title}\"."
+        },
+        "blood_vendetta_v4_s1": {
+          "beat_label": "Blood-Seal Imprint",
+          "headline": "At a windswept crossroad near {place}, {lead_a} burned a drop of essence blood to cast a crimson tracking seal upon {lead_b}."
+        },
+        "blood_vendetta_v4_s2": {
+          "beat_label": "Relentless Resonance",
+          "headline": "Drawn by the throbbing soul-brand across mountains, {lead_a} drove {lead_b} out of refuge in {place} with relentless midnight raids."
+        },
+        "blood_vendetta_v4_s3": {
+          "beat_label": "Boundary Duel",
+          "headline": "At the threshold of a Secret Domain near {place}, {lead_a} and {lead_b} clashed violently as the glowing blood-seal flared between them."
+        },
+        "blood_vendetta_v4_s4": {
+          "beat_label": "Severing the Brand",
+          "headline": "Under a blood-red twilight at {place}, {lead_a} and {lead_b} met in an all-or-nothing execution duel where only one could break the soul-brand alive."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "blood_vendetta_v2": {
+          "title": "Huyết Nợ Linh Mạch",
+          "fb_actor_died": "Khi {fallen} vẫn lạc ngoài tầm báo thù, {survivor} rải tro tiền giấy khắp {place} rồi khép lại biến cục \"{arc_title}\".",
+          "fb_actor_possessed": "Một bước ngoặt kỳ quái của nhân quả đã cắt ngang \"{arc_title}\" tại {place}, để lại {survivor} trước cuốn sổ huyết nợ còn bỏ ngỏ.",
+          "fb_player_courting": "Một mối trần duyên ấm áp đã xoa dịu cơn giông của \"{arc_title}\" tại {place}, khiến {survivor} hạ bỏ những lá cờ tang.",
+          "fb_timeout": "Cỏ dại đã phủ kín linh mạch hoang tàn gần {place}, và {survivor} cuối cùng cũng để \"{arc_title}\" chìm vào tĩnh lặng."
+        },
+        "blood_vendetta_v2_s1": {
+          "beat_label": "Linh Mạch Nhuốm Máu",
+          "headline": "Gần {place}, {lead_a} đứng trước phế tích còn vương khói lửa trên linh mạch tổ tộc bị cướp phá và lần ra dấu vết sát lục dẫn thẳng tới {lead_b}."
+        },
+        "blood_vendetta_v2_s2": {
+          "beat_label": "Tang Kỳ Khởi Hận",
+          "headline": "Khắp phường thị tại {place}, {lead_a} cho treo cờ tang trắng ghi danh {lead_b}, vung linh thạch treo thưởng mọi tung tích của kẻ thù."
+        },
+        "blood_vendetta_v2_s3": {
+          "beat_label": "Phục Kích Khe Sâu",
+          "headline": "Tại khe núi mù sương bên ngoài {place}, {lead_a} bất ngờ kích hoạt sát trận phục kích {lead_b}, kiếm khí cuồng nộ xé toạc vách đá."
+        },
+        "blood_vendetta_v2_s4": {
+          "beat_label": "Huyết Nợ Đền Trả",
+          "headline": "Trên mảnh đất nhuốm tro tàn tại {place}, {lead_a} và {lead_b} bước vào trận tru sát không khoan nhượng để dứt điểm huyết nợ cướp mạch."
+        },
+        "blood_vendetta_v3": {
+          "title": "Ám Độc Phá Quan",
+          "fb_actor_died": "Khi {fallen} đã bị tử thần mang đi, {survivor} đập nát lư hương tẩm độc tại {place} rồi chấm dứt \"{arc_title}\".",
+          "fb_actor_possessed": "Một biến chuyển kỳ dị của số mệnh khiến \"{arc_title}\" khựng lại tại {place}, để {survivor} ôm mối nghi án chưa có lời đáp.",
+          "fb_player_courting": "Một mối tình cảm mới chớm đã làm nguội bớt oán độc của \"{arc_title}\" tại {place}, khiến {survivor} chọn tĩnh dưỡng thay vì truy sát.",
+          "fb_timeout": "Thương tích năm xưa dần lành theo năm tháng bình lặng tại {place}, nên {survivor} cuối cùng cũng gác lại \"{arc_title}\"."
+        },
+        "blood_vendetta_v3_s1": {
+          "beat_label": "Đan Độc Phản Phệ",
+          "headline": "Trong mật thất bế quan tại {place}, {lead_a} bị linh khí phản phệ dữ dội và phát hiện {lead_b} đã hạ độc vào hương trợ phá quan."
+        },
+        "blood_vendetta_v3_s2": {
+          "beat_label": "Bức Độc Truy Tung",
+          "headline": "Sau khi bức hết dư độc khỏi Đạo Nguyên, {lead_a} truy tung {lead_b} khắp {place} và chặt đứt mọi đầu mối đan phường che chở cho kẻ thù."
+        },
+        "blood_vendetta_v3_s3": {
+          "beat_label": "Đan Các Huyết Chiến",
+          "headline": "Trước dãy đan các tại {place}, {lead_a} dồn ép {lead_b} vào trận huyết chiến rực lửa giữa linh hỏa và kiếm ý."
+        },
+        "blood_vendetta_v3_s4": {
+          "beat_label": "Lấy Huyết Giải Hận",
+          "headline": "Giữa làn khói lưu huỳnh đặc quánh bên ngoài {place}, {lead_a} và {lead_b} quyết chiến sinh tử để thanh toán mối thù hạ độc suýt hủy cả đời tu vi."
+        },
+        "blood_vendetta_v4": {
+          "title": "Huyết Ấn Truy Hồn",
+          "fb_actor_died": "Khi {fallen} ngã xuống nơi phương xa, huyết ấn tự khắc tiêu tan, để {survivor} khép lại \"{arc_title}\" tại {place}.",
+          "fb_actor_possessed": "Một luồng thiên cơ khó lường làm đứt đoạn huyết ấn tại {place}, chặn đứng \"{arc_title}\" trước khi {survivor} kịp ra tay.",
+          "fb_player_courting": "Tấm chân tình dịu êm đã trấn an đạo tâm dậy sóng tại {place}, khiến {survivor} tự tay giải trừ huyết thệ của \"{arc_title}\".",
+          "fb_timeout": "Nhiều năm bặt vô âm tín khiến tàn lực của huyết ấn cạn kiệt tại {place}, nên {survivor} đành từ bỏ \"{arc_title}\"."
+        },
+        "blood_vendetta_v4_s1": {
+          "beat_label": "Hạ Ấn Truy Hồn",
+          "headline": "Tại ngã rẽ lộng gió gần {place}, {lead_a} thiêu đốt một giọt tinh huyết để hạ ấn truy hồn đỏ thẫm lên người {lead_b}."
+        },
+        "blood_vendetta_v4_s2": {
+          "beat_label": "Huyết Ấn Cảm Ứng",
+          "headline": "Lần theo nhịp cảm ứng của huyết ấn vượt qua trùng sơn, {lead_a} liên tục dạ tập bức {lead_b} phải rời khỏi chốn ẩn náu tại {place}."
+        },
+        "blood_vendetta_v4_s3": {
+          "beat_label": "Khai Chiến Biển Giới",
+          "headline": "Trước cửa vào một Bí Cảnh gần {place}, {lead_a} và {lead_b} ác chiến dữ dội khi huyết ấn đỏ rực bùng sáng giữa hai người."
+        },
+        "blood_vendetta_v4_s4": {
+          "beat_label": "Đoạn Ấn Quyết Tử",
+          "headline": "Dưới ráng chiều đỏ như máu tại {place}, {lead_a} và {lead_b} bước vào trận sinh tử định đoạt khi chỉ một người còn sống mới xóa được huyết ấn."
+        }
+      }
+    }
+  }
+}

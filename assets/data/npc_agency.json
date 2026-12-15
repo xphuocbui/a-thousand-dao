@@ -1,0 +1,501 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "_doc": "All-Agent NPC Agency, Travel & Emergent Arcs configuration (design/gdd/npc-agency-and-arcs.md #51; ADR-0017). Data-driven tier cadences and bounds, S11 retention window, idle demotion, travel cap, co-location shortlist/encounter caps and outcome weights, upset promotion threshold, mortal ambition visibility, Formula B/D/H/K constants, senior/core rank floor list, and the 9 primary ambitions plus cultivate_diligently fallback.",
+  "tier_cadence": {
+    "0": 1,
+    "1": 3,
+    "2": 10
+  },
+  "tier_cadence_bounds": {
+    "0": [1, 1],
+    "1": [2, 4],
+    "2": [8, 12]
+  },
+  "npc_agency_keep_years": 10,
+  "demote_idle_seasons": 80,
+  "max_npc_travel_seasons": 12,
+  "max_coloc_shortlist": 16,
+  "max_coloc_encounters_per_place": 3,
+  "upset_chance_threshold": 0.35,
+  "ambition_reveal_attitude": 30,
+  "rumour_window_seasons": 8,
+  "mortal_agency_scale": 1.0,
+  "coloc_encounter_chance": 0.32,
+  "coloc_crowd_dampener_ref": 6.0,
+  "coloc_prob_min": 0.05,
+  "coloc_prob_max": 0.85,
+  "coloc_base_hook_prob": {
+    "blood_feud": 0.80,
+    "war_enemy": 0.65,
+    "relic_contest": 0.60,
+    "rival": 0.45,
+    "courtship": 0.35,
+    "sect_duty": 0.32,
+    "trade": 0.30,
+    "fate": 0.25
+  },
+  "coloc_outcome_weights": {
+    "lethal": 0.12,
+    "spar": 0.34,
+    "bond": 0.28,
+    "trade": 0.26
+  },
+  "coloc_outcome_weights_by_hook": {
+    "blood_feud": {
+      "lethal": 0.52,
+      "spar": 0.42,
+      "bond": 0.04,
+      "trade": 0.02
+    },
+    "war_enemy": {
+      "lethal": 0.36,
+      "spar": 0.54,
+      "bond": 0.05,
+      "trade": 0.05
+    },
+    "relic_contest": {
+      "lethal": 0.14,
+      "spar": 0.54,
+      "bond": 0.12,
+      "trade": 0.20
+    },
+    "rival": {
+      "lethal": 0.06,
+      "spar": 0.66,
+      "bond": 0.16,
+      "trade": 0.12
+    },
+    "courtship": {
+      "lethal": 0.00,
+      "spar": 0.14,
+      "bond": 0.72,
+      "trade": 0.14
+    },
+    "sect_duty": {
+      "lethal": 0.04,
+      "spar": 0.36,
+      "bond": 0.36,
+      "trade": 0.24
+    },
+    "trade": {
+      "lethal": 0.02,
+      "spar": 0.08,
+      "bond": 0.22,
+      "trade": 0.68
+    },
+    "fate": {
+      "lethal": 0.02,
+      "spar": 0.28,
+      "bond": 0.42,
+      "trade": 0.28
+    }
+  },
+  "formula_b": {
+    "trait_bias_min": -0.8,
+    "trait_bias_max": 2.0,
+    "tie_pressure_min": 0.0,
+    "tie_pressure_max": 3.0,
+    "world_pull_min": 0.0,
+    "world_pull_max": 2.5,
+    "tier0_max_ambitions": 2,
+    "tier0_max_travel_ambitions": 1
+  },
+  "mortality": {
+    "base_fatal": {
+      "duel": 0.12,
+      "vendetta_ambush": 0.28,
+      "secret_realm_trap": 0.18,
+      "war_front": 0.15,
+      "extreme_execution": 0.50
+    },
+    "realm_escape": [0.0, 0.10, 0.22, 0.35, 0.45],
+    "talisman_bonus": 0.25,
+    "cautious_bonus": 0.15,
+    "reckless_penalty": -0.15,
+    "severe_injury_penalty": -0.15,
+    "cast_early_buffer_max": 0.30,
+    "cast_early_buffer_end_year": 1230,
+    "cast_early_buffer_span_years": 30,
+    "escape_floor": -0.30,
+    "escape_cap": 0.85,
+    "fatal_floor": 0.02,
+    "fatal_cap": 0.65
+  },
+  "migration_and_sect": {
+    "base_migrate": 0.25,
+    "max_migrate_prob": 0.60,
+    "base_admit": 0.30,
+    "max_root_quality_bonus": 0.35,
+    "max_realm_bonus": 0.25,
+    "admit_min": 0.05,
+    "admit_max": 0.90,
+    "sect_selectivity": {
+      "great": 0.35,
+      "major": 0.25,
+      "minor": 0.15,
+      "clan": 0.10,
+      "default": 0.15
+    }
+  },
+  "senior_and_core_ranks": [
+    "tong_chu",
+    "truong_lao",
+    "thai_thuong",
+    "pho_tong",
+    "pho_tong_chu",
+    "retired_head",
+    "khach_khanh",
+    "chan_truyen",
+    "chap_su"
+  ],
+  "senior_rank_aliases": {
+    "sect_master": "tong_chu",
+    "grand_elder": "thai_thuong",
+    "elder": "truong_lao",
+    "peak_master": "truong_lao",
+    "deacon_chief": "chap_su",
+    "core_disciple": "chan_truyen",
+    "successor": "chan_truyen"
+  },
+  "ambition_aliases": {
+    "seek_breakthrough_resource": "seek_breakthrough",
+    "pursue_vendetta": "hunt_rival",
+    "hunt_lost_relic": "seek_treasure",
+    "campaign_war_front": "serve_sect",
+    "attend_grand_gathering": "trade_or_auction",
+    "court_dao_companion": "seek_master_or_dao_lu",
+    "migrate_for_qi": "wander_for_fate"
+  },
+  "ambitions": [
+    {
+      "id": "seek_breakthrough",
+      "base_weight": 2.0,
+      "cooldown_seasons": 8,
+      "ttl_seasons": 16,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      },
+      "trait_weights": {
+        "ambitious": 0.5,
+        "diligent": 0.4,
+        "obsessive_training": 0.5,
+        "enlightened": 0.3,
+        "impatient": 0.2,
+        "lazy": -0.4,
+        "content": -0.4
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "rival",
+      "title_key": "npc_agency.seek_breakthrough.name",
+      "desc_key": "npc_agency.seek_breakthrough.desc"
+    },
+    {
+      "id": "hunt_rival",
+      "base_weight": 1.2,
+      "cooldown_seasons": 10,
+      "ttl_seasons": 12,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 0.5
+      },
+      "trait_weights": {
+        "vengeful": 0.9,
+        "vengeance_vow": 0.8,
+        "wrathful": 0.5,
+        "warlike": 0.5,
+        "grudge": 0.6,
+        "cruel": 0.4,
+        "battle_hardened": 0.4,
+        "duelist": 0.4,
+        "duel_seeker": 0.4,
+        "brave": 0.3,
+        "forgiving": -0.6,
+        "peaceable": -0.5,
+        "cautious": -0.4,
+        "reclusive": -0.5
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "blood_feud",
+      "title_key": "npc_agency.hunt_rival.name",
+      "desc_key": "npc_agency.hunt_rival.desc"
+    },
+    {
+      "id": "explore_secret_realm",
+      "base_weight": 1.6,
+      "cooldown_seasons": 8,
+      "ttl_seasons": 6,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 0.75
+      },
+      "trait_weights": {
+        "brave": 0.5,
+        "ambitious": 0.4,
+        "wanderer": 0.5,
+        "lucky": 0.3,
+        "gambler": 0.5,
+        "restless_heart": 0.4,
+        "greedy": 0.3,
+        "battle_hardened": 0.3,
+        "cautious": -0.4,
+        "reclusive": -0.3,
+        "paranoid": -0.3
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "relic_contest",
+      "title_key": "npc_agency.explore_secret_realm.name",
+      "desc_key": "npc_agency.explore_secret_realm.desc"
+    },
+    {
+      "id": "seek_treasure",
+      "base_weight": 1.4,
+      "cooldown_seasons": 8,
+      "ttl_seasons": 10,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 0.75
+      },
+      "trait_weights": {
+        "greedy": 0.7,
+        "collector": 0.6,
+        "hoarding": 0.5,
+        "ambitious": 0.3,
+        "merchant": 0.3,
+        "wanderer": 0.3,
+        "refiner": 0.3,
+        "alchemist": 0.2,
+        "herbalist": 0.3,
+        "content": -0.4,
+        "generous": -0.2,
+        "reclusive": -0.2
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "relic_contest",
+      "title_key": "npc_agency.seek_treasure.name",
+      "desc_key": "npc_agency.seek_treasure.desc"
+    },
+    {
+      "id": "serve_sect",
+      "base_weight": 1.8,
+      "cooldown_seasons": 6,
+      "ttl_seasons": 12,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.2,
+        "2": 2.0
+      },
+      "trait_weights": {
+        "loyal": 0.8,
+        "devout": 0.5,
+        "oath_bound": 0.5,
+        "sect_raised": 0.4,
+        "just": 0.4,
+        "steward": 0.5,
+        "strategist": 0.5,
+        "diplomat": 0.4,
+        "battle_hardened": 0.4,
+        "warlike": 0.3,
+        "faithless": -0.6,
+        "wanderer": -0.3,
+        "reclusive": -0.3
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "war_enemy",
+      "title_key": "npc_agency.serve_sect.name",
+      "desc_key": "npc_agency.serve_sect.desc"
+    },
+    {
+      "id": "trade_or_auction",
+      "base_weight": 1.5,
+      "cooldown_seasons": 6,
+      "ttl_seasons": 6,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      },
+      "trait_weights": {
+        "merchant": 0.9,
+        "merchant_child": 0.4,
+        "greedy": 0.6,
+        "pragmatic": 0.4,
+        "collector": 0.5,
+        "alchemist": 0.4,
+        "refiner": 0.4,
+        "talisman_maker": 0.3,
+        "gregarious": 0.3,
+        "reclusive": -0.4,
+        "arrogant": -0.2
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "trade",
+      "title_key": "npc_agency.trade_or_auction.name",
+      "desc_key": "npc_agency.trade_or_auction.desc"
+    },
+    {
+      "id": "seek_master_or_dao_lu",
+      "base_weight": 1.3,
+      "cooldown_seasons": 10,
+      "ttl_seasons": 10,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 0.75
+      },
+      "trait_weights": {
+        "lovestruck": 0.8,
+        "gregarious": 0.4,
+        "compassionate": 0.3,
+        "trusting": 0.3,
+        "dual_cultivator": 0.6,
+        "teacher": 0.4,
+        "teacher_at_heart": 0.4,
+        "loyal": 0.3,
+        "humble": 0.3,
+        "cold_detachment": -0.5,
+        "reclusive": -0.4,
+        "paranoid": -0.4,
+        "callous": -0.3,
+        "arrogant": -0.2
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "courtship",
+      "title_key": "npc_agency.seek_master_or_dao_lu.name",
+      "desc_key": "npc_agency.seek_master_or_dao_lu.desc"
+    },
+    {
+      "id": "flee_danger",
+      "base_weight": 1.1,
+      "cooldown_seasons": 4,
+      "ttl_seasons": 6,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      },
+      "trait_weights": {
+        "cautious": 0.7,
+        "paranoid": 0.6,
+        "shaken": 0.6,
+        "hunted": 0.7,
+        "peaceable": 0.4,
+        "pragmatic": 0.3,
+        "old_wound": 0.4,
+        "frail_frame": 0.3,
+        "brave": -0.5,
+        "warlike": -0.5,
+        "arrogant": -0.5,
+        "battle_hardened": -0.4,
+        "stubborn": -0.3
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "none",
+      "title_key": "npc_agency.flee_danger.name",
+      "desc_key": "npc_agency.flee_danger.desc"
+    },
+    {
+      "id": "wander_for_fate",
+      "base_weight": 1.0,
+      "cooldown_seasons": 8,
+      "ttl_seasons": 12,
+      "requires_travel": true,
+      "is_fallback": false,
+      "is_relocation": true,
+      "tier_gates": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0
+      },
+      "trait_weights": {
+        "wanderer": 0.8,
+        "pilgrim": 0.7,
+        "restless_heart": 0.6,
+        "fickle": 0.4,
+        "lucky": 0.3,
+        "wild_raised": 0.3,
+        "hunter": 0.3,
+        "poet": 0.3,
+        "reclusive": -0.5,
+        "content": -0.4,
+        "cautious": -0.3,
+        "loyal": -0.2
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "fate",
+      "title_key": "npc_agency.wander_for_fate.name",
+      "desc_key": "npc_agency.wander_for_fate.desc"
+    },
+    {
+      "id": "cultivate_diligently",
+      "base_weight": 7.5,
+      "cooldown_seasons": 0,
+      "ttl_seasons": 4,
+      "requires_travel": false,
+      "is_fallback": true,
+      "is_relocation": false,
+      "tier_gates": {
+        "0": 1.8,
+        "1": 5.0,
+        "2": 18.0
+      },
+      "trait_weights": {
+        "diligent": 0.6,
+        "reclusive": 0.5,
+        "patient": 0.4,
+        "calm": 0.4,
+        "content": 0.5,
+        "steady_heart": 0.4,
+        "buried_in_seclusion": 0.6,
+        "obsessive_training": 0.5,
+        "long_seclusion": 0.4,
+        "impatient": -0.3,
+        "restless_heart": -0.4,
+        "lazy": -0.4
+      },
+      "realm_min": 0,
+      "realm_max": 4,
+      "hook_kind": "none",
+      "title_key": "npc_agency.cultivate_diligently.name",
+      "desc_key": "npc_agency.cultivate_diligently.desc"
+    }
+  ]
+}

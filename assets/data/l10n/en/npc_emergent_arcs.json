@@ -1,0 +1,775 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "npc_emergent_arcs",
+  "records": {
+    "blood_vendetta": {
+      "name": "Blood Vendetta",
+      "desc": "An unquenched grudge escalates from veiled threats and ambushes into a reckoning by blade and spirit art."
+    },
+    "blood_vendetta_v1": {
+      "title": "Oath of Crimson Reckoning",
+      "fb_actor_died": "With {fallen} laid to rest, {survivor} let \"{arc_title}\" close in cold silence at {place}.",
+      "fb_actor_possessed": "An unseen twist of fate cut short \"{arc_title}\" at {place}, leaving {survivor} alone with an unsettled vow.",
+      "fb_player_courting": "A deeper mortal bond turned hearts away from \"{arc_title}\" at {place}, leaving {survivor} to sheathe the blade.",
+      "fb_timeout": "Long seasons dulled the fury of \"{arc_title}\", and at {place} {survivor} finally set the grudge aside."
+    },
+    "blood_vendetta_v1_s1": {
+      "beat_label": "Cold Warning",
+      "headline": "At {place}, {lead_a} publicly denounced {lead_b} over an old slight, sowing the seeds of a bitter vendetta."
+    },
+    "blood_vendetta_v1_s2": {
+      "beat_label": "Night Ambush",
+      "headline": "Outside {place}, {lead_a} intercepted {lead_b} along a moonlit ridge, turning rivalry into a sworn blood feud."
+    },
+    "blood_vendetta_v1_s3": {
+      "beat_label": "Sword Confrontation",
+      "headline": "At {place}, {lead_a} and {lead_b} crossed blades before stunned onlookers in a fierce test of lethal intent."
+    },
+    "blood_vendetta_v1_s4": {
+      "beat_label": "Final Reckoning",
+      "headline": "Under grim skies at {place}, {lead_a} and {lead_b} met in the decisive reckoning of their blood vendetta."
+    },
+    "blood_vendetta_v2": {
+      "title": "Ashes of the Stolen Vein",
+      "fb_actor_died": "Once {fallen} perished beyond vengeance, {survivor} scattered funerary ash over {place} and closed \"{arc_title}\".",
+      "fb_actor_possessed": "A strange twist of karma derailed \"{arc_title}\" at {place}, leaving {survivor} staring at an unsettled mourning ledger.",
+      "fb_player_courting": "A warmer earthly bond softened the storm of \"{arc_title}\" at {place}, and {survivor} took down the mourning banners.",
+      "fb_timeout": "Grass grew thick over the ruined vein near {place}, and {survivor} finally let \"{arc_title}\" pass into silence."
+    },
+    "blood_vendetta_v2_s1": {
+      "beat_label": "Desecrated Vein",
+      "headline": "Near {place}, {lead_a} unearthed smoking ruins over a plundered ancestral spirit vein and traced the slaughter directly to {lead_b}."
+    },
+    "blood_vendetta_v2_s2": {
+      "beat_label": "Banner of Mourning",
+      "headline": "Through the markets of {place}, {lead_a} nailed white mourning banners naming {lead_b}, offering spirit stones for every movement of the rival."
+    },
+    "blood_vendetta_v2_s3": {
+      "beat_label": "Ravine Waylay",
+      "headline": "In a misty gorge outside {place}, {lead_a} sprang a lethal spirit-array ambush upon {lead_b}, shattering rocks with wrathful qi."
+    },
+    "blood_vendetta_v2_s4": {
+      "beat_label": "Blood Debt Settled",
+      "headline": "Above the scarred earth of {place}, {lead_a} and {lead_b} fought a merciless execution bout to settle the stolen-vein massacre once and for all."
+    },
+    "blood_vendetta_v3": {
+      "title": "Venom in the Crucible",
+      "fb_actor_died": "With {fallen} already claimed by death, {survivor} crushed the poisoned censer at {place} and ended \"{arc_title}\".",
+      "fb_actor_possessed": "An uncanny reversal of fate froze \"{arc_title}\" at {place}, leaving {survivor} holding an unanswered accusation.",
+      "fb_player_courting": "A newfound affection cooled the bitterness of \"{arc_title}\" at {place}, and {survivor} chose healing over pursuit.",
+      "fb_timeout": "The old injury healed across quiet years at {place}, and {survivor} finally abandoned \"{arc_title}\"."
+    },
+    "blood_vendetta_v3_s1": {
+      "beat_label": "Tainted Pill",
+      "headline": "Inside a quiet seclusion chamber at {place}, {lead_a} suffered a violent qi backlash and discovered {lead_b} had poisoned the breakthrough incense."
+    },
+    "blood_vendetta_v3_s2": {
+      "beat_label": "Purge and Pursuit",
+      "headline": "After purging the lingering venom from their Dao Origin, {lead_a} tracked {lead_b} across {place} and shattered every apothecary contact between them."
+    },
+    "blood_vendetta_v3_s3": {
+      "beat_label": "Pavilion Showdown",
+      "headline": "Before the alchemy pavilions of {place}, {lead_a} cornered {lead_b} in a scorching duel of spirit fire and blade intent."
+    },
+    "blood_vendetta_v3_s4": {
+      "beat_label": "Antidote in Blood",
+      "headline": "Under choking sulfur mist outside {place}, {lead_a} and {lead_b} waged a ruthless final clash over the sabotage that nearly ruined a lifetime of cultivation."
+    },
+    "blood_vendetta_v4": {
+      "title": "The Crimson Soul-Brand",
+      "fb_actor_died": "When {fallen} met an end elsewhere, the crimson brand faded on its own, and {survivor} laid \"{arc_title}\" to rest at {place}.",
+      "fb_actor_possessed": "An inexplicable surge of heavenly karma snapped the brand at {place}, halting \"{arc_title}\" before {survivor} could strike.",
+      "fb_player_courting": "Gentle devotion steadied a restless heart at {place}, leading {survivor} to dissolve the oath behind \"{arc_title}\".",
+      "fb_timeout": "Years of silence drained the last embers from the soul-brand at {place}, and {survivor} ceased pursuing \"{arc_title}\"."
+    },
+    "blood_vendetta_v4_s1": {
+      "beat_label": "Blood-Seal Imprint",
+      "headline": "At a windswept crossroad near {place}, {lead_a} burned a drop of essence blood to cast a crimson tracking seal upon {lead_b}."
+    },
+    "blood_vendetta_v4_s2": {
+      "beat_label": "Relentless Resonance",
+      "headline": "Drawn by the throbbing soul-brand across mountains, {lead_a} drove {lead_b} out of refuge in {place} with relentless midnight raids."
+    },
+    "blood_vendetta_v4_s3": {
+      "beat_label": "Boundary Duel",
+      "headline": "At the threshold of a Secret Domain near {place}, {lead_a} and {lead_b} clashed violently as the glowing blood-seal flared between them."
+    },
+    "blood_vendetta_v4_s4": {
+      "beat_label": "Severing the Brand",
+      "headline": "Under a blood-red twilight at {place}, {lead_a} and {lead_b} met in an all-or-nothing execution duel where only one could break the soul-brand alive."
+    },
+    "forbidden_bond": {
+      "name": "Forbidden Bond",
+      "desc": "Two cultivators bound by rival banners or strict oaths risk censure to kindle a secret Dao Companion bond."
+    },
+    "forbidden_bond_v1": {
+      "title": "Vows Beneath Split Moons",
+      "fb_actor_died": "After {fallen} passed from the world, {survivor} mourned \"{arc_title}\" in solitary vigil at {place}.",
+      "fb_actor_possessed": "An abrupt shift of destiny severed \"{arc_title}\" at {place}, leaving {survivor} with only a quiet memory.",
+      "fb_player_courting": "Another heartfelt attachment drew fate away from \"{arc_title}\" at {place}, and {survivor} bowed out with grace.",
+      "fb_timeout": "Distance and duty wore down \"{arc_title}\", until {survivor} parted ways with the promise at {place}."
+    },
+    "forbidden_bond_v1_s1": {
+      "beat_label": "Secret Tryst",
+      "headline": "Beside the quiet lanterns of {place}, {lead_a} and {lead_b} met in secret and traded Dao insights past midnight."
+    },
+    "forbidden_bond_v1_s2": {
+      "beat_label": "Whispered Discovery",
+      "headline": "Rumors at {place} linked {lead_a} and {lead_b}, drawing stern warnings from elders who demanded they part."
+    },
+    "forbidden_bond_v1_s3": {
+      "beat_label": "Trial of Resolve",
+      "headline": "At {place}, {lead_a} and {lead_b} traded restrained strikes in a spirited bout to prove their resolve before detractors."
+    },
+    "forbidden_bond_v1_s4": {
+      "beat_label": "Defiant Oath",
+      "headline": "Before witnesses at {place}, {lead_a} and {lead_b} defied every taboo and pledged their Dao Companion bond."
+    },
+    "forbidden_bond_v2": {
+      "title": "Flight Beyond Rival Banners",
+      "fb_actor_died": "When word reached {place} that {fallen} was gone, {survivor} cast the paired jade slip into the river and closed \"{arc_title}\".",
+      "fb_actor_possessed": "An abrupt twist of providence parted paths at {place}, ending \"{arc_title}\" with {survivor} holding an unsent letter.",
+      "fb_player_courting": "A truer bond called the heart elsewhere at {place}, and {survivor} released \"{arc_title}\" with a quiet blessing.",
+      "fb_timeout": "Seasons of watchful patrols wore down the dream of \"{arc_title}\" at {place}, until {survivor} walked away alone."
+    },
+    "forbidden_bond_v2_s1": {
+      "beat_label": "Jade Letter Exchange",
+      "headline": "Beneath the willow bridge of {place}, {lead_a} and {lead_b} quietly exchanged engraved jade slips across the divide of rival banners."
+    },
+    "forbidden_bond_v2_s2": {
+      "beat_label": "Patrol Interception",
+      "headline": "Border scouts outside {place} spotted {lead_a} shielding {lead_b} in the mist, igniting furious decrees from both mountain gates."
+    },
+    "forbidden_bond_v2_s3": {
+      "beat_label": "Crossing the Ward",
+      "headline": "At the lantern-lit pass of {place}, {lead_a} and {lead_b} traded measured, non-lethal feints to slip past watchful pursuers and test their shared resolve."
+    },
+    "forbidden_bond_v2_s4": {
+      "beat_label": "Elopement Oath",
+      "headline": "Leaving sect tokens upon a stone altar at {place}, {lead_a} and {lead_b} eloped beyond the mountain wards and bound themselves as Dao Companions."
+    },
+    "forbidden_bond_v3": {
+      "title": "Lotus Beneath the Censor's Gaze",
+      "fb_actor_died": "After {fallen} passed away before the verdict arrived, {survivor} lit a solitary white lotus lamp at {place} and closed \"{arc_title}\".",
+      "fb_actor_possessed": "A bewildering change in destiny halted the hearing of \"{arc_title}\" at {place}, leaving {survivor} in quiet reflection.",
+      "fb_player_courting": "A deeper resonance elsewhere turned fate from \"{arc_title}\" at {place}, and {survivor} withdrew the petition without rancor.",
+      "fb_timeout": "Endless council delays outlasted \"{arc_title}\" at {place}, until {survivor} quietly set the petition aside."
+    },
+    "forbidden_bond_v3_s1": {
+      "beat_label": "Incense Hall Meeting",
+      "headline": "During an autumn scripture vigil at {place}, {lead_a} and {lead_b} lingered past dawn, kindling an attachment forbidden by strict hall precepts."
+    },
+    "forbidden_bond_v3_s2": {
+      "beat_label": "Elder Edict",
+      "headline": "Summoned before the Discipline Hall of {place}, {lead_a} and {lead_b} were ordered under harsh elder scrutiny to sever every private tie."
+    },
+    "forbidden_bond_v3_s3": {
+      "beat_label": "Trial of Clear Heart",
+      "headline": "On the jade terrace of {place}, {lead_a} and {lead_b} endured a non-lethal sword trial under the elders' gaze, proving their bond sharpened rather than clouded their Dao."
+    },
+    "forbidden_bond_v3_s4": {
+      "beat_label": "Vow Before the Hall",
+      "headline": "With the council divided at {place}, {lead_a} and {lead_b} knelt side by side and proclaimed their Dao Companion vow in full view of the sect."
+    },
+    "forbidden_bond_v4": {
+      "title": "Nocturne of Ink and Crimson",
+      "fb_actor_died": "Learning that {fallen} had fallen in the dark, {survivor} poured an untouched cup upon the stones of {place} and ended \"{arc_title}\".",
+      "fb_actor_possessed": "An inscrutable ripple of karma severed \"{arc_title}\" at {place}, leaving {survivor} alone beneath the cedar boughs.",
+      "fb_player_courting": "A bright mortal bond drew the heart out of shadow at {place}, and {survivor} gently closed \"{arc_title}\".",
+      "fb_timeout": "The midnight lantern at {place} went unlit season after season, until {survivor} let \"{arc_title}\" fade into mist."
+    },
+    "forbidden_bond_v4_s1": {
+      "beat_label": "Midnight Shelter",
+      "headline": "Sheltering from a spirit storm outside {place}, {lead_a} and {lead_b} set aside righteous-demonic hostility to share warmth until dawn."
+    },
+    "forbidden_bond_v4_s2": {
+      "beat_label": "Clandestine Nocturne",
+      "headline": "Under moonless cliffs near {place}, {lead_a} and {lead_b} met in secret robes to trade forbidden arts and quiet confessions."
+    },
+    "forbidden_bond_v4_s3": {
+      "beat_label": "Feigned Clash",
+      "headline": "Caught in a border standoff at {place}, {lead_a} and {lead_b} staged a dazzling non-lethal clash, holding back every fatal stroke before watching factions."
+    },
+    "forbidden_bond_v4_s4": {
+      "beat_label": "Shadowed Covenant",
+      "headline": "In a secluded cedar grove outside {place}, {lead_a} and {lead_b} drank wine beneath the night mist and swore a clandestine Dao Companion covenant."
+    },
+    "relic_scramble": {
+      "name": "Relic Scramble",
+      "desc": "Rival treasure hunters race through ancient ruins and Secret Domain seals to seize a rumored spirit relic."
+    },
+    "relic_scramble_v1": {
+      "title": "Race for the Sealed Vault",
+      "fb_actor_died": "After {fallen} perished on the trail, {survivor} abandoned \"{arc_title}\" at {place} before the seal closed.",
+      "fb_actor_possessed": "A sudden shift of fortune ended \"{arc_title}\" at {place}, leaving {survivor} empty-handed beside the ruins.",
+      "fb_player_courting": "Changing loyalties pulled interest away from \"{arc_title}\" at {place}, and {survivor} folded the map away.",
+      "fb_timeout": "With every clue gone cold around {place}, {survivor} called off \"{arc_title}\" and departed."
+    },
+    "relic_scramble_v1_s1": {
+      "beat_label": "Jade Slip Rumor",
+      "headline": "At {place}, {lead_a} and {lead_b} uncovered matching halves of a weathered jade map pointing toward a lost relic."
+    },
+    "relic_scramble_v1_s2": {
+      "beat_label": "Outer Seal Breach",
+      "headline": "Near {place}, {lead_a} and {lead_b} raced through shifting formation wards to reach the threshold of a Secret Domain vault."
+    },
+    "relic_scramble_v1_s3": {
+      "beat_label": "Vault Clash",
+      "headline": "At the fractured gates of {place}, {lead_a} and {lead_b} clashed fiercely for the right to claim the inner chamber."
+    },
+    "relic_scramble_v1_s4": {
+      "beat_label": "Relic Reckoning",
+      "headline": "Deep within the Secret Domain near {place}, {lead_a} and {lead_b} braved ancient traps in a decisive battle for the relic."
+    },
+    "relic_scramble_v2": {
+      "title": "The Sunken Star-Forge Cauldron",
+      "fb_actor_died": "After {fallen} was lost beneath the collapsing waters, {survivor} resurfaced empty-handed at {place} and abandoned \"{arc_title}\".",
+      "fb_actor_possessed": "An abrupt shift of currents and destiny closed \"{arc_title}\" at {place}, leaving {survivor} watching the starlight sink back into the deep.",
+      "fb_player_courting": "A newfound bond of the heart drew ambition away from \"{arc_title}\" at {place}, and {survivor} let the abyss keep its treasure.",
+      "fb_timeout": "When the starlight tide receded and resealed the abyss at {place}, {survivor} gave up \"{arc_title}\" and turned shoreward."
+    },
+    "relic_scramble_v2_s1": {
+      "beat_label": "Starlight Tide Omen",
+      "headline": "Beside the dark waters of {place}, {lead_a} and {lead_b} both sensed the tremor of a sunken Star-Forge Cauldron stirring beneath the abyssal silt."
+    },
+    "relic_scramble_v2_s2": {
+      "beat_label": "Abyssal Array Dive",
+      "headline": "Plunging into the flooded Secret Domain beneath {place}, {lead_a} and {lead_b} raced to sever the ancient water-binding seals guarding the furnace chamber."
+    },
+    "relic_scramble_v2_s3": {
+      "beat_label": "Crucible Rim Clash",
+      "headline": "Above the glowing rim of the Star-Forge Cauldron at {place}, {lead_a} and {lead_b} exchanged fierce spirit-fire strikes as molten embers rained around them."
+    },
+    "relic_scramble_v2_s4": {
+      "beat_label": "Star-Fire Awakening",
+      "headline": "As the collapsing Secret Domain near {place} unleashed its final star-fire ward, {lead_a} and {lead_b} staked everything in a desperate bid to claim the cauldron."
+    },
+    "relic_scramble_v3": {
+      "title": "Twin Halves of the Shattered Sword-Seal",
+      "fb_actor_died": "With {fallen} felled amid the rusted blades, {survivor} sealed away the lonely fragment at {place}, bringing \"{arc_title}\" to a grim close.",
+      "fb_actor_possessed": "An inexplicable turn of providence halted \"{arc_title}\" at {place}, leaving {survivor} with a silent half-seal that no longer sang.",
+      "fb_player_courting": "Matters of affection softened the edge of \"{arc_title}\" at {place}, and {survivor} sheathed the blade rather than press the claim.",
+      "fb_timeout": "Season after season passed without either side yielding at {place}, until {survivor} walked away from \"{arc_title}\" with the seal still split."
+    },
+    "relic_scramble_v3_s1": {
+      "beat_label": "Resonating Seal Halves",
+      "headline": "At {place}, the fractured sword-seal fragments carried by {lead_a} and {lead_b} hummed in sudden resonance, exposing each to the other."
+    },
+    "relic_scramble_v3_s2": {
+      "beat_label": "Wary Joint Descent",
+      "headline": "Needing both halves to part the rusted sword-gate near {place}, {lead_a} and {lead_b} forged a brittle truce while eyeing every shadow for treachery."
+    },
+    "relic_scramble_v3_s3": {
+      "beat_label": "Sword-Mound Betrayal",
+      "headline": "The instant the inner stele rose at {place}, {lead_a} and {lead_b} shattered their truce and crossed flying swords to snatch the opposing seal half."
+    },
+    "relic_scramble_v3_s4": {
+      "beat_label": "Reforged Seal Verdict",
+      "headline": "Beneath a storm of awakened sword intent at {place}, {lead_a} and {lead_b} fought a decisive duel to determine who would wield the unified Sword-Seal."
+    },
+    "relic_scramble_v4": {
+      "title": "The Blood-Auction Vault Heist",
+      "fb_actor_died": "Once {fallen} perished in the vault chaos, {survivor} melted into the back alleys of {place} and left \"{arc_title}\" behind in blood and ash.",
+      "fb_actor_possessed": "A sudden twist of fate upended \"{arc_title}\" at {place}, forcing {survivor} to abandon the vault scheme empty-handed.",
+      "fb_player_courting": "A deeper personal bond pulled hearts away from the greed of \"{arc_title}\" at {place}, and {survivor} walked away before the vault doors opened.",
+      "fb_timeout": "After the auction syndicate quietly moved the relic out of {place}, {survivor} called off \"{arc_title}\" and burned the floorplans."
+    },
+    "relic_scramble_v4_s1": {
+      "beat_label": "Black-Market Rumor",
+      "headline": "Behind the crimson curtains of the covert auction at {place}, {lead_a} and {lead_b} locked eyes over the veiled grand lot—a priceless forbidden relic."
+    },
+    "relic_scramble_v4_s2": {
+      "beat_label": "Midnight Ward Breach",
+      "headline": "Slipping past the lantern-lit strongroom of {place} at midnight, {lead_a} and {lead_b} sprang competing talismans to sabotage each other's vault breach."
+    },
+    "relic_scramble_v4_s3": {
+      "beat_label": "Strongroom Crossfire",
+      "headline": "Inside the alarm-ringing treasure vault of {place}, {lead_a} and {lead_b} clashed blades over the shattered jade casket while ward-bells wailed."
+    },
+    "relic_scramble_v4_s4": {
+      "beat_label": "Rooftop Escape Ambush",
+      "headline": "Across the mist-shrouded eaves beyond {place}, {lead_a} sprang a lethal escape ambush on {lead_b} to decide who vanished into the night with the stolen relic."
+    },
+    "mentor_betrayal": {
+      "name": "Mentor Betrayal",
+      "desc": "Suspicion, stolen manuals, and bruised pride fracture a revered lineage into bitter estrangement and retribution."
+    },
+    "mentor_betrayal_v1": {
+      "title": "Fractured Lineage",
+      "fb_actor_died": "With {fallen} no longer among the living, {survivor} burned incense at {place} and closed \"{arc_title}\".",
+      "fb_actor_possessed": "A bewildering change of heart ended \"{arc_title}\" at {place}, leaving {survivor} to walk away from the hall.",
+      "fb_player_courting": "New mortal ties drew attention from \"{arc_title}\" at {place}, and {survivor} let the grievance go unanswered.",
+      "fb_timeout": "Years softened the scandal of \"{arc_title}\", and at {place} {survivor} ceased chasing past betrayals."
+    },
+    "mentor_betrayal_v1_s1": {
+      "beat_label": "Missing Manual",
+      "headline": "At {place}, {lead_a} confronted {lead_b} over a missing secret manual, shaking the trust between them."
+    },
+    "mentor_betrayal_v1_s2": {
+      "beat_label": "Severed Banner",
+      "headline": "In the outer court of {place}, {lead_a} and {lead_b} tore apart their shared oath token and proclaimed estrangement."
+    },
+    "mentor_betrayal_v1_s3": {
+      "beat_label": "Discipline Duel",
+      "headline": "At {place}, {lead_a} and {lead_b} fought with mirrored lineage arts to judge who truly deserved the mantle."
+    },
+    "mentor_betrayal_v1_s4": {
+      "beat_label": "Lineage Settlement",
+      "headline": "Before the ancestral tablets at {place}, {lead_a} and {lead_b} settled their bitter betrayal in a final clash."
+    },
+    "mentor_betrayal_v2": {
+      "title": "The Furnace-Vessel Ploy",
+      "fb_actor_died": "Once {fallen} perished before the refining array could close, {survivor} smashed the stained pill furnace at {place} and ended \"{arc_title}\".",
+      "fb_actor_possessed": "An uncanny twist of fate shattered the refining plot of \"{arc_title}\" at {place}, leaving {survivor} standing amid cold ashes.",
+      "fb_player_courting": "A sincere mortal attachment turned hearts away from the dark scheme of \"{arc_title}\" at {place}, and {survivor} abandoned the chamber.",
+      "fb_timeout": "With the auspicious alignment long passed at {place}, {survivor} snuffed out the refining flames and let \"{arc_title}\" die away."
+    },
+    "mentor_betrayal_v2_s1": {
+      "beat_label": "Hidden Refining Runes",
+      "headline": "While meditating in the quiet pill-pavilion of {place}, {lead_b} uncovered blood-ink soul runes hidden inside the spirit elixirs bestowed by {lead_a}."
+    },
+    "mentor_betrayal_v2_s2": {
+      "beat_label": "Shattered Pill Cauldron",
+      "headline": "Refusing to become a living furnace-vessel, {lead_b} overturned the spirit brazier at {place} and severed all master-disciple ties with {lead_a}."
+    },
+    "mentor_betrayal_v2_s3": {
+      "beat_label": "Soul-Binding Pursuit",
+      "headline": "Along the mist-choked cliff path outside {place}, {lead_a} cornered {lead_b} with soul-binding chains, triggering a desperate battle of survival."
+    },
+    "mentor_betrayal_v2_s4": {
+      "beat_label": "Reversal of the Vessel",
+      "headline": "In the crimson glow of the refining chamber at {place}, {lead_a} and {lead_b} clashed to the death over who would consume the other's foundation."
+    },
+    "mentor_betrayal_v3": {
+      "title": "Stolen Scripture and Severed Gate",
+      "fb_actor_died": "After {fallen} met an abrupt end on the road, {survivor} returned the torn scroll-case to {place} and closed \"{arc_title}\" in silence.",
+      "fb_actor_possessed": "An inexplicable turn of destiny cut short \"{arc_title}\" at {place}, leaving {survivor} staring at an empty scripture pedestal.",
+      "fb_player_courting": "A newfound bond of devotion cooled the wrath behind \"{arc_title}\" at {place}, and {survivor} recalled the crimson warrant.",
+      "fb_timeout": "As seasons buried the trail of the missing scroll around {place}, {survivor} locked the archive doors and abandoned \"{arc_title}\"."
+    },
+    "mentor_betrayal_v3_s1": {
+      "beat_label": "Plundered Scripture Tower",
+      "headline": "Under cover of a monsoon night at {place}, {lead_b} broke the jade lock of the scripture tower and vanished with the lineage scroll entrusted to {lead_a}."
+    },
+    "mentor_betrayal_v3_s2": {
+      "beat_label": "Banished from the Mountain Gate",
+      "headline": "Before the stone archway of {place}, {lead_a} struck {lead_b}'s name from the lineage register and issued a crimson warrant across the realm."
+    },
+    "mentor_betrayal_v3_s3": {
+      "beat_label": "Bridge of Reckoning",
+      "headline": "Upon the rain-slick stone bridge outside {place}, {lead_a} intercepted the fleeing {lead_b} in a furious clash of sword light and stolen talismans."
+    },
+    "mentor_betrayal_v3_s4": {
+      "beat_label": "Ashes of the Stolen Scroll",
+      "headline": "At the windswept ridge above {place}, {lead_a} and {lead_b} fought a bitter climactic battle that tore their lineage's reputation apart."
+    },
+    "mentor_betrayal_v4": {
+      "title": "Bitter Tea Before the Tribulation",
+      "fb_actor_died": "After {fallen} perished before the storm cleared, {survivor} poured the poisoned cup onto the flagstones of {place}, ending \"{arc_title}\".",
+      "fb_actor_possessed": "A strange reversal of fate ended \"{arc_title}\" at {place}, leaving {survivor} to mend shattered meridians in wary solitude.",
+      "fb_player_courting": "A tender earthly bond turned hearts away from the venom of \"{arc_title}\" at {place}, and {survivor} set the bitter grievance aside.",
+      "fb_timeout": "After the tribulation clouds dispersed and long years healed old scars at {place}, {survivor} finally closed the book on \"{arc_title}\"."
+    },
+    "mentor_betrayal_v4_s1": {
+      "beat_label": "Frost-Laced Spirit Tea",
+      "headline": "On the eve of breakthrough seclusion at {place}, {lead_a} tasted bitter frost-poison inside the calming tea brewed by {lead_b}."
+    },
+    "mentor_betrayal_v4_s2": {
+      "beat_label": "Shattered Seclusion Array",
+      "headline": "Tearing free of the sabotaged spirit-gathering array at {place}, {lead_a} denounced {lead_b} for treachery and cast off every oath of mentorship."
+    },
+    "mentor_betrayal_v4_s3": {
+      "beat_label": "Storm-Cloud Ambush",
+      "headline": "As dark tribulation clouds gathered above {place}, {lead_b} struck from cover against the weakened {lead_a} in a ruthless bid to finish the betrayal."
+    },
+    "mentor_betrayal_v4_s4": {
+      "beat_label": "Tribulation Reckoning",
+      "headline": "Under crashing thunderbolts at {place}, {lead_a} and {lead_b} fought a searing final battle where only one lineage claimant could endure."
+    },
+    "prodigy_rivalry": {
+      "name": "Prodigy Rivalry",
+      "desc": "Two rising talents test their swords, insights, and pride across the continent to prove who stands first of their generation."
+    },
+    "prodigy_rivalry_v1": {
+      "title": "Duel of Rising Stars",
+      "fb_actor_died": "Upon hearing that {fallen} had perished, {survivor} poured a cup of wine at {place} and ended \"{arc_title}\".",
+      "fb_actor_possessed": "Destiny turned abruptly at {place}, bringing \"{arc_title}\" to a halt as {survivor} sought new rivals.",
+      "fb_player_courting": "Matters of the heart drew eyes away from \"{arc_title}\" at {place}, leaving {survivor} to postpone the contest.",
+      "fb_timeout": "With neither challenger able to arrange a final bout at {place}, {survivor} let \"{arc_title}\" fade into legend."
+    },
+    "prodigy_rivalry_v1_s1": {
+      "beat_label": "Public Challenge",
+      "headline": "At {place}, {lead_a} issued a spirited challenge to {lead_b}, sparking continent-wide wagers on the two prodigies."
+    },
+    "prodigy_rivalry_v1_s2": {
+      "beat_label": "Dao Debate",
+      "headline": "At a crowded pavilion in {place}, {lead_a} and {lead_b} debated sword intent and spirit circulation to a narrow draw."
+    },
+    "prodigy_rivalry_v1_s3": {
+      "beat_label": "Arena Bout",
+      "headline": "On the stone terrace of {place}, {lead_a} and {lead_b} exchanged dazzling non-lethal blows that thrilled spectators."
+    },
+    "prodigy_rivalry_v1_s4": {
+      "beat_label": "Summit Contest",
+      "headline": "At the grand summit of {place}, {lead_a} and {lead_b} fought to exhaustion and emerged with deep sworn respect."
+    },
+    "prodigy_rivalry_v2": {
+      "title": "Sword-Intent Debate on Nine Peaks",
+      "fb_actor_died": "After {fallen} passed from the mortal realm, {survivor} drove a broken scabbard into the cliffside at {place}, closing \"{arc_title}\".",
+      "fb_actor_possessed": "An abrupt turn of fate silenced \"{arc_title}\" at {place}, leaving {survivor} to hone a solitary blade.",
+      "fb_player_courting": "A warmer bond drew hearts away from \"{arc_title}\" at {place}, prompting {survivor} to lay the ranking challenge aside.",
+      "fb_timeout": "With mountain storms delaying every scheduled bout at {place}, {survivor} finally let \"{arc_title}\" rest."
+    },
+    "prodigy_rivalry_v2_s1": {
+      "beat_label": "Sheathed Sword Test",
+      "headline": "Before the cliffside stele of {place}, {lead_a} and {lead_b} tested each other's sword intent without drawing steel, igniting talk across the Nine Peaks."
+    },
+    "prodigy_rivalry_v2_s2": {
+      "beat_label": "Ranking List Wager",
+      "headline": "At the jade pavilion of {place}, {lead_a} challenged {lead_b}'s standing on the prodigy roll, staking reputation and sword spirit."
+    },
+    "prodigy_rivalry_v2_s3": {
+      "beat_label": "Cloud-Bridge Spar",
+      "headline": "Atop the mist-swept bridge of {place}, {lead_a} and {lead_b} traded restrained sword forms until frost and sparks veiled the valley."
+    },
+    "prodigy_rivalry_v2_s4": {
+      "beat_label": "Unsheathed Peak Reckoning",
+      "headline": "Upon the wind-scoured summit of {place}, {lead_a} and {lead_b} finally unsheathed live blades in an unforgiving battle for first sword."
+    },
+    "prodigy_rivalry_v3": {
+      "title": "Alchemy Furnace Wager of Rival Geniuses",
+      "fb_actor_died": "When word arrived that {fallen} had perished, {survivor} damped the spirit flame at {place} and abandoned \"{arc_title}\".",
+      "fb_actor_possessed": "An inscrutable shift in destiny snuffed out \"{arc_title}\" at {place}, leaving {survivor} beside a cooling cauldron.",
+      "fb_player_courting": "Affairs of the heart softened the rivalry of \"{arc_title}\" at {place}, and {survivor} withdrew the wagered herbs.",
+      "fb_timeout": "As rare spirit herbs withered over long seasons at {place}, {survivor} declared \"{arc_title}\" adjourned without a victor."
+    },
+    "prodigy_rivalry_v3_s1": {
+      "beat_label": "Cauldron Challenge",
+      "headline": "In the herb market of {place}, {lead_a} scoffed at {lead_b}'s pill formula and proposed a public alchemy furnace wager."
+    },
+    "prodigy_rivalry_v3_s2": {
+      "beat_label": "Spirit-Flame Contest",
+      "headline": "Beside the fire-vein terrace of {place}, {lead_a} and {lead_b} drove twin cauldrons to peak heat, drawing clouds of golden pill mist."
+    },
+    "prodigy_rivalry_v3_s3": {
+      "beat_label": "Cracked Furnace Dispute",
+      "headline": "When a furnace ward fractured at {place}, {lead_a} and {lead_b} traded fiery accusations and fierce spirit strikes amid the smoke."
+    },
+    "prodigy_rivalry_v3_s4": {
+      "beat_label": "Sovereign Pill Reckoning",
+      "headline": "Before the alchemy pavilion of {place}, {lead_a} and {lead_b} fought an all-out duel to claim the wagered cauldron and ancient pill recipe."
+    },
+    "prodigy_rivalry_v4": {
+      "title": "Ten-Year Appointment Under the Tribulation Cloud",
+      "fb_actor_died": "With {fallen} laid to rest before the decade turned, {survivor} stood alone beneath the rain at {place} to close \"{arc_title}\".",
+      "fb_actor_possessed": "A sudden twist of providence severed \"{arc_title}\" at {place}, leaving {survivor} to face the coming storm alone.",
+      "fb_player_courting": "New mortal affections drew devotion away from \"{arc_title}\" at {place}, and {survivor} released the ten-year pledge.",
+      "fb_timeout": "The appointed decade slipped quietly past at {place}, until {survivor} folded the old challenge slip of \"{arc_title}\" away."
+    },
+    "prodigy_rivalry_v4_s1": {
+      "beat_label": "Ten-Year Vow",
+      "headline": "Beneath drifting storm clouds at {place}, {lead_a} and {lead_b} sealed a solemn ten-year appointment to test who walks farther on the Dao."
+    },
+    "prodigy_rivalry_v4_s2": {
+      "beat_label": "Echoes of Progress",
+      "headline": "At {place}, tales of {lead_a}'s breakthroughs reached {lead_b}, spurring both prodigies into deeper seclusion to sharpen their spirit arts."
+    },
+    "prodigy_rivalry_v4_s3": {
+      "beat_label": "Prelude Before the Storm",
+      "headline": "On the storm-lit ridge of {place}, {lead_a} and {lead_b} crossed arts in a brief, thunderous spar to measure each other's Dao foundation."
+    },
+    "prodigy_rivalry_v4_s4": {
+      "beat_label": "Oath Beneath Thunder",
+      "headline": "As dark tribulation clouds gathered over {place}, {lead_a} and {lead_b} fulfilled their ten-year bout and clasped hands as sworn equals."
+    },
+    "sect_schism": {
+      "name": "Sect Schism",
+      "desc": "Competing doctrinal factions inside the cultivation halls split elders and disciples into open confrontation."
+    },
+    "sect_schism_v1": {
+      "title": "Two Banners in One Hall",
+      "fb_actor_died": "Following the passing of {fallen}, {survivor} sealed the faction ledger at {place}, closing \"{arc_title}\".",
+      "fb_actor_possessed": "An unexpected reversal of leadership halted \"{arc_title}\" at {place}, leaving {survivor} to restore order.",
+      "fb_player_courting": "Private bonds shifted the balance at {place}, quietly dissolving \"{arc_title}\" before {survivor} struck.",
+      "fb_timeout": "Factional zeal ebbed over the seasons, and at {place} {survivor} adjourned \"{arc_title}\" without bloodshed."
+    },
+    "sect_schism_v1_s1": {
+      "beat_label": "Doctrine Dispute",
+      "headline": "In the assembly hall of {place}, {lead_a} and {lead_b} clashed sharply over sect doctrine and resource allocation."
+    },
+    "sect_schism_v1_s2": {
+      "beat_label": "Rival Petitions",
+      "headline": "At {place}, {lead_a} and {lead_b} rallied competing elders and disciples, dividing the mountain gate into rival camps."
+    },
+    "sect_schism_v1_s3": {
+      "beat_label": "Hall Trial",
+      "headline": "Before the silent stone pillars of {place}, {lead_a} and {lead_b} settled a bitter dispute over command by force."
+    },
+    "sect_schism_v1_s4": {
+      "beat_label": "Schism Climax",
+      "headline": "At {place}, the schism between {lead_a} and {lead_b} erupted into a decisive clash for the future of the banner."
+    },
+    "sect_schism_v2": {
+      "title": "Orthodox vs. Radical War-Faction Split",
+      "fb_actor_died": "After {fallen} passed away, {survivor} lowered the war banners at {place} and brought \"{arc_title}\" to an uneasy end.",
+      "fb_actor_possessed": "An abrupt upheaval in the hall cut short \"{arc_title}\" at {place}, leaving {survivor} to recall the mountain patrols.",
+      "fb_player_courting": "Private bonds tempered factional fury at {place}, quietly ending \"{arc_title}\" before {survivor} issued the march order.",
+      "fb_timeout": "With neither faction able to sway the elders at {place}, {survivor} shelved the dispute of \"{arc_title}\" for another decade."
+    },
+    "sect_schism_v2_s1": {
+      "beat_label": "War-Council Walkout",
+      "headline": "During a tense war council at {place}, {lead_a} denounced {lead_b}'s aggressive expansion edict, splitting the hall into orthodox and radical camps."
+    },
+    "sect_schism_v2_s2": {
+      "beat_label": "Conflicting Banners",
+      "headline": "Across the outposts of {place}, {lead_a} and {lead_b} issued contradictory mobilization orders, forcing sworn disciples to choose sides."
+    },
+    "sect_schism_v2_s3": {
+      "beat_label": "Border Checkpoint Clash",
+      "headline": "At the mountain pass of {place}, {lead_a} intercepted {lead_b}'s war-faction vanguard, sparking a bloody duel beneath the sect gate."
+    },
+    "sect_schism_v2_s4": {
+      "beat_label": "Shattered Mountain Compact",
+      "headline": "Beneath burning signal beacons at {place}, {lead_a} and {lead_b} led orthodox and radical factions into open battle that tore the sect apart."
+    },
+    "sect_schism_v3": {
+      "title": "Contested Patriarchal Seal After Elder's Retreat",
+      "fb_actor_died": "With {fallen} no longer alive to contest the regency, {survivor} locked the ancestral vault at {place} and closed \"{arc_title}\".",
+      "fb_actor_possessed": "An unforeseen turn of leadership froze \"{arc_title}\" at {place}, leaving {survivor} guarding an empty patriarchal seat.",
+      "fb_player_courting": "Shifting personal ties eased the succession crisis at {place}, dissolving \"{arc_title}\" before {survivor} pressed the claim.",
+      "fb_timeout": "As the elder's seclusion wore on in silence at {place}, {survivor} withdrew the competing petition and ended \"{arc_title}\"."
+    },
+    "sect_schism_v3_s1": {
+      "beat_label": "Unsealed Testament",
+      "headline": "After the grand elder entered seclusion at {place}, {lead_a} and {lead_b} each produced a jade slip claiming stewardship of the patriarchal seal."
+    },
+    "sect_schism_v3_s2": {
+      "beat_label": "Locked Treasury Doors",
+      "headline": "At {place}, {lead_a} sealed the inner hall records while {lead_b} rallied core disciples, shattering decades of shared fellowship."
+    },
+    "sect_schism_v3_s3": {
+      "beat_label": "Succession Challenge",
+      "headline": "On the ancestral dais of {place}, {lead_a} and {lead_b} clashed with lethal spirit arts to force the elders to recognize one regent."
+    },
+    "sect_schism_v3_s4": {
+      "beat_label": "Fractured Seal",
+      "headline": "Inside the ancestral sanctum of {place}, {lead_a} and {lead_b} fought a decisive struggle for the patriarchal seal, leaving bitter betrayal in its wake."
+    },
+    "sect_schism_v4": {
+      "title": "Spirit-Vein Tribute Mutiny of Outer Peaks",
+      "fb_actor_died": "Following the demise of {fallen}, {survivor} burned the contested tribute ledgers at {place}, bringing \"{arc_title}\" to a halt.",
+      "fb_actor_possessed": "A sudden shift in mountain authority ended \"{arc_title}\" at {place}, leaving {survivor} to mend the outer peak wards.",
+      "fb_player_courting": "New personal loyalties bridged the rift at {place}, averting open mutiny as {survivor} closed \"{arc_title}\".",
+      "fb_timeout": "Exhausted by seasons of stalemate at {place}, {survivor} restored the spirit-vein accord and let \"{arc_title}\" pass."
+    },
+    "sect_schism_v4_s1": {
+      "beat_label": "Withheld Tribute",
+      "headline": "At {place}, {lead_a} halted the seasonal spirit-stone caravan from the outer peaks, defying {lead_b}'s steep tribute decree."
+    },
+    "sect_schism_v4_s2": {
+      "beat_label": "Severed Spirit Conduits",
+      "headline": "Along the ridge lines of {place}, {lead_a} and {lead_b} fought over formation nodes that channeled pure qi from the outer veins to the main peak."
+    },
+    "sect_schism_v4_s3": {
+      "beat_label": "Punitive Enforcement",
+      "headline": "Outside the outer peak gate of {place}, {lead_a} met {lead_b}'s enforcement blades head-on in a ferocious duel."
+    },
+    "sect_schism_v4_s4": {
+      "beat_label": "Secession of the Outer Peaks",
+      "headline": "Across the shattered spirit veins of {place}, {lead_a} and {lead_b} waged a ruthless war-front clash as the outer peaks tore free of the main banner."
+    },
+    "fallen_sect_revival": {
+      "name": "Fallen Sect Revival",
+      "desc": "Survivors and ambitious heirs gather scattered manuals and ashes to rekindle the furnace of a fallen sect."
+    },
+    "fallen_sect_revival_v1": {
+      "title": "Embers of the Ruined Gate",
+      "fb_actor_died": "With {fallen} gone before the banner rose, {survivor} buried the broken seal at {place}, ending \"{arc_title}\".",
+      "fb_actor_possessed": "A sudden turn of providence halted \"{arc_title}\" at {place}, leaving {survivor} guarding cold ruins.",
+      "fb_player_courting": "New personal vows redirected ambition at {place}, and {survivor} laid \"{arc_title}\" to rest.",
+      "fb_timeout": "The ashes refused to catch flame at {place}, and {survivor} finally closed the chapter on \"{arc_title}\"."
+    },
+    "fallen_sect_revival_v1_s1": {
+      "beat_label": "Recovered Seal",
+      "headline": "Among moss-grown ruins near {place}, {lead_a} and {lead_b} recovered the cracked brass seal of a fallen sect."
+    },
+    "fallen_sect_revival_v1_s2": {
+      "beat_label": "Gathering Remnants",
+      "headline": "At {place}, {lead_a} and {lead_b} summoned wandering heirs and swore to rebuild the forgotten lineage."
+    },
+    "fallen_sect_revival_v1_s3": {
+      "beat_label": "Border Skirmish",
+      "headline": "On the approaches to {place}, {lead_a} and {lead_b} fought fierce challengers intent on seizing the old spirit vein."
+    },
+    "fallen_sect_revival_v1_s4": {
+      "beat_label": "Banner Reforged",
+      "headline": "Upon the ruined altar of {place}, {lead_a} and {lead_b} braved a final battle to hoist the revived banner."
+    },
+    "fallen_sect_revival_v2": {
+      "title": "Rekindling the Ancestral Stele",
+      "fb_actor_died": "With {fallen} lost before the incense took hold, {survivor} draped white mourning silk over the stele at {place}, closing \"{arc_title}\".",
+      "fb_actor_possessed": "An uncanny twist of providence dimmed the altar flame at {place}, leaving {survivor} to abandon \"{arc_title}\".",
+      "fb_player_courting": "A newfound bond of the heart pulled focus away from \"{arc_title}\" at {place}, and {survivor} let the stele rest in silence.",
+      "fb_timeout": "Moss crept back over the carved runes at {place}, until {survivor} conceded that \"{arc_title}\" was not meant to be."
+    },
+    "fallen_sect_revival_v2_s1": {
+      "beat_label": "Shattered Stele",
+      "headline": "Among the overgrown terraces of {place}, {lead_a} and {lead_b} unearthed the broken ancestral stele of a vanished sect and vowed to restore its name."
+    },
+    "fallen_sect_revival_v2_s2": {
+      "beat_label": "Kindled Spirit Lamp",
+      "headline": "At {place}, {lead_a} and {lead_b} fed fresh spirit flame into the dormant ancestral brazier, sealing a sworn bond beneath the rekindled stele."
+    },
+    "fallen_sect_revival_v2_s3": {
+      "beat_label": "Challenge at the Steps",
+      "headline": "Before the stone archway of {place}, {lead_a} and {lead_b} answered an envoy's challenge by sword to defend their claim to the ancestral ground."
+    },
+    "fallen_sect_revival_v2_s4": {
+      "beat_label": "Stele Re-Inscribed",
+      "headline": "Through smoke and sword-glare at {place}, {lead_a} and {lead_b} held the mountain ridge and carved the revived sect's name anew upon the stele."
+    },
+    "fallen_sect_revival_v3": {
+      "title": "Unsealing the Mountain-Guard Array",
+      "fb_actor_died": "After {fallen} perished beneath the shifting wards, {survivor} shattered the control talisman at {place}, ending \"{arc_title}\".",
+      "fb_actor_possessed": "A sudden dissonance in fate silenced the jade pillars at {place}, leaving {survivor} to walk away from \"{arc_title}\".",
+      "fb_player_courting": "Tender ties drew hearts away from the cold stone arrays of {place}, and {survivor} laid \"{arc_title}\" aside.",
+      "fb_timeout": "Years of rain buried the formation runes once more at {place}, and {survivor} closed the scrolls of \"{arc_title}\"."
+    },
+    "fallen_sect_revival_v3_s1": {
+      "beat_label": "Sunken Array Nodes",
+      "headline": "Beneath the fractured cliffs of {place}, {lead_a} and {lead_b} uncovered the dormant jade pillars of an ancient mountain-guard array."
+    },
+    "fallen_sect_revival_v3_s2": {
+      "beat_label": "Array Disk Mended",
+      "headline": "At {place}, {lead_a} and {lead_b} pooled spirit stones and formation lore to mend the cracked master disk, awakening distant thunder along the ridge."
+    },
+    "fallen_sect_revival_v3_s3": {
+      "beat_label": "Dispute Over the Core",
+      "headline": "Inside the humming array sanctum at {place}, {lead_a} and {lead_b} turned blades on each other over who would command the restored formation."
+    },
+    "fallen_sect_revival_v3_s4": {
+      "beat_label": "Curtain of Jade Light",
+      "headline": "As the mountain-guard array blazed across the sky of {place}, {lead_a} and {lead_b} fought a decisive battle amid storming qi currents for supremacy over the revived gate."
+    },
+    "fallen_sect_revival_v4": {
+      "title": "Gathering the Remnant Banners",
+      "fb_actor_died": "Following the tragic fall of {fallen}, {survivor} folded the torn silk banner at {place} and released the exiles from \"{arc_title}\".",
+      "fb_actor_possessed": "An abrupt turn of destiny scattered the rallied disciples at {place}, leaving {survivor} alone as \"{arc_title}\" ended.",
+      "fb_player_courting": "A cherished mortal bond softened old ambitions at {place}, and {survivor} quietly lowered the banner of \"{arc_title}\".",
+      "fb_timeout": "One by one the scattered heirs drifted away from {place}, until {survivor} let \"{arc_title}\" pass into memory."
+    },
+    "fallen_sect_revival_v4_s1": {
+      "beat_label": "Frayed Silk Tokens",
+      "headline": "In a quiet teahouse at {place}, {lead_a} and {lead_b} recognized each other's hidden emblem of a shattered lineage and began tracing fellow exiles."
+    },
+    "fallen_sect_revival_v4_s2": {
+      "beat_label": "Oath of the Exiles",
+      "headline": "Under autumn lanterns at {place}, {lead_a} and {lead_b} stitched three remnant banners into one standard and drank blood-wine with returning wanderers."
+    },
+    "fallen_sect_revival_v4_s3": {
+      "beat_label": "Ambush on the Old Road",
+      "headline": "Along the mountain pass near {place}, {lead_a} and {lead_b} broke through an armed blockade sent by foes who feared the old sect's return."
+    },
+    "fallen_sect_revival_v4_s4": {
+      "beat_label": "Standard Raised High",
+      "headline": "Before the assembled clans at {place}, {lead_a} and {lead_b} prevailed in a high-stakes champion's duel, winning recognition for the gathered remnant banners."
+    },
+    "hermit_inheritance": {
+      "name": "Hermit Inheritance",
+      "desc": "Seekers unravel cryptic riddles left by an ancient recluse to pass three trials and claim a hidden legacy."
+    },
+    "hermit_inheritance_v1": {
+      "title": "The Recluse's Stone Stele",
+      "fb_actor_died": "After {fallen} met an untimely end, {survivor} sealed the cave mouth at {place}, bringing \"{arc_title}\" to an end.",
+      "fb_actor_possessed": "An inscrutable shift in fate closed \"{arc_title}\" at {place}, leaving {survivor} outside the quiet grotto.",
+      "fb_player_courting": "A new earthly tie drew seekers away from \"{arc_title}\" at {place}, and {survivor} left the stele unread.",
+      "fb_timeout": "The stone riddle remained unbroken across the years, and at {place} {survivor} walked away from \"{arc_title}\"."
+    },
+    "hermit_inheritance_v1_s1": {
+      "beat_label": "Cryptic Stele",
+      "headline": "At {place}, {lead_a} and {lead_b} deciphered the opening verse of an ancient hermit's stone inscription."
+    },
+    "hermit_inheritance_v1_s2": {
+      "beat_label": "Grotto Threshold",
+      "headline": "In the mist-veiled valleys of {place}, {lead_a} and {lead_b} unlocked the hidden cave abode of the departed sage."
+    },
+    "hermit_inheritance_v1_s3": {
+      "beat_label": "Formation Trial",
+      "headline": "Within the Secret Domain grotto at {place}, {lead_a} and {lead_b} contested a perilous formation left by the hermit."
+    },
+    "hermit_inheritance_v1_s4": {
+      "beat_label": "Legacy Claimed",
+      "headline": "At the heart of the hermit's sanctuary in {place}, {lead_a} and {lead_b} faced the final trial for the hidden legacy."
+    },
+    "hermit_inheritance_v2": {
+      "title": "Trials of the Jade-Bamboo Grotto",
+      "fb_actor_died": "With {fallen} lost to the grotto's outer wards, {survivor} bowed once to the silent bamboo grove at {place} and abandoned \"{arc_title}\".",
+      "fb_actor_possessed": "A sudden shift of qi sealed the jade archway at {place}, leaving {survivor} locked out of \"{arc_title}\".",
+      "fb_player_courting": "A warmer earthly attachment turned seekers away from the cold bamboo halls of {place}, and {survivor} set \"{arc_title}\" aside.",
+      "fb_timeout": "When the seasonal mist swallowed the bamboo path at {place}, {survivor} yielded and let \"{arc_title}\" close."
+    },
+    "hermit_inheritance_v2_s1": {
+      "beat_label": "Bamboo Grove Gate",
+      "headline": "Deep in the emerald bamboo thickets of {place}, {lead_a} and {lead_b} followed faint jade wind-chimes to an unsealed hermit cave mansion."
+    },
+    "hermit_inheritance_v2_s2": {
+      "beat_label": "First Trial of Mind",
+      "headline": "Inside the misted courtyard of {place}, {lead_a} and {lead_b} raced to calm illusory bamboo echoes and earn entry to the inner hall."
+    },
+    "hermit_inheritance_v2_s3": {
+      "beat_label": "Trial of Measured Edge",
+      "headline": "On the jade flagstones of {place}, {lead_a} and {lead_b} met in a strict non-lethal trial bout decreed by the grotto's spirit inscription."
+    },
+    "hermit_inheritance_v2_s4": {
+      "beat_label": "Third Trial of the Vault",
+      "headline": "At the innermost chamber of the Secret Domain grotto in {place}, {lead_a} and {lead_b} braved lethal jade-needle wards to seize the recluse's inheritance."
+    },
+    "hermit_inheritance_v3": {
+      "title": "Sword-Manual in Cliffside Mist",
+      "fb_actor_died": "After {fallen} was lost among the treacherous cliffs, {survivor} sheathed the blade in silence at {place}, bringing \"{arc_title}\" to a close.",
+      "fb_actor_possessed": "A sudden turn of fate veiled the carved cliffside at {place}, leaving {survivor} unable to finish \"{arc_title}\".",
+      "fb_player_courting": "Newfound affection drew devotion away from the cold cliffside runes of {place}, and {survivor} let \"{arc_title}\" fade.",
+      "fb_timeout": "Storms eroded the faintest strokes on the cliff of {place}, until {survivor} accepted the end of \"{arc_title}\"."
+    },
+    "hermit_inheritance_v3_s1": {
+      "beat_label": "Cliffside Sword Scars",
+      "headline": "High on the mist-slick escarpment of {place}, {lead_a} and {lead_b} traced centuries-old sword scars that hid an ancient recluse's diagram."
+    },
+    "hermit_inheritance_v3_s2": {
+      "beat_label": "Echoes of Sword Intent",
+      "headline": "Beneath the cloud-veiled ledge of {place}, {lead_a} and {lead_b} meditated side by side, each striving to fathom the hermit's hidden seventh stroke."
+    },
+    "hermit_inheritance_v3_s3": {
+      "beat_label": "Sparring the Carved Forms",
+      "headline": "Along the narrow stone terrace of {place}, {lead_a} and {lead_b} traded restrained wooden-blade strokes to test whose reading of the cliffside manual rang truer."
+    },
+    "hermit_inheritance_v3_s4": {
+      "beat_label": "Unsealing the Sword Niche",
+      "headline": "When the cliff face parted at {place} to reveal a glowing sword-manual niche, {lead_a} and {lead_b} clashed in earnest for sole possession of the legacy."
+    },
+    "hermit_inheritance_v4": {
+      "title": "The Dying Elder's Dao-Heart Riddle",
+      "fb_actor_died": "With {fallen} gone before the last riddle fell silent, {survivor} crushed the invitation token at {place}, ending \"{arc_title}\".",
+      "fb_actor_possessed": "An inscrutable twist of destiny extinguished the hermit's residual wisp at {place}, leaving {survivor} to abandon \"{arc_title}\".",
+      "fb_player_courting": "A sincere bond of the heart broke the spell of greed at {place}, and {survivor} walked away from \"{arc_title}\".",
+      "fb_timeout": "Unanswered through the turning seasons at {place}, the dying sage's seal dissolved and {survivor} closed \"{arc_title}\"."
+    },
+    "hermit_inheritance_v4_s1": {
+      "beat_label": "Lantern of the Dying Sage",
+      "headline": "In a secluded hollow near {place}, {lead_a} and {lead_b} received a cryptic jade riddle left by a dying old hermit seeking one true successor."
+    },
+    "hermit_inheritance_v4_s2": {
+      "beat_label": "Mirror of Hidden Motives",
+      "headline": "At {place}, {lead_a} and {lead_b} answered the second verse before an illusion mirror that exposed secret doubts between them."
+    },
+    "hermit_inheritance_v4_s3": {
+      "beat_label": "Wager of Dao-Heart",
+      "headline": "Within the quiet courtyard of {place}, {lead_a} and {lead_b} clashed in a restrained soul-pressure bout that shattered their fragile alliance."
+    },
+    "hermit_inheritance_v4_s4": {
+      "beat_label": "Bitter Inheritance",
+      "headline": "Inside the old monster's Secret Domain tomb at {place}, {lead_a} and {lead_b} triggered the final Dao-heart snare in a ruthless bid for the mantle."
+    }
+  }
+}

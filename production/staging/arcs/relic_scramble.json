@@ -1,0 +1,405 @@
+{
+  "family_id": "relic_scramble",
+  "variants": [
+    {
+      "id": "relic_scramble_v2",
+      "title_key": "npc_emergent_arcs.relic_scramble_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "relic_scramble_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "relic_scramble_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "relic_scramble_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "relic_scramble_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "secret_realm_trap",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "hermit_inheritance",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "relic_scramble_v3",
+      "title_key": "npc_emergent_arcs.relic_scramble_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "relic_scramble_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "relic_scramble_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "relic_scramble_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "relic_scramble_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "prodigy_rivalry",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_actor_died",
+          "ripple_family": "hermit_inheritance",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "relic_scramble_v4",
+      "title_key": "npc_emergent_arcs.relic_scramble_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "relic_scramble_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "relic_scramble_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "relic_scramble_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "enmity",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "relic_scramble_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.relic_scramble_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "vendetta_ambush",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.relic_scramble_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "relic_scramble_v2": {
+          "title": "The Sunken Star-Forge Cauldron",
+          "fb_actor_died": "After {fallen} was lost beneath the collapsing waters, {survivor} resurfaced empty-handed at {place} and abandoned \"{arc_title}\".",
+          "fb_actor_possessed": "An abrupt shift of currents and destiny closed \"{arc_title}\" at {place}, leaving {survivor} watching the starlight sink back into the deep.",
+          "fb_player_courting": "A newfound bond of the heart drew ambition away from \"{arc_title}\" at {place}, and {survivor} let the abyss keep its treasure.",
+          "fb_timeout": "When the starlight tide receded and resealed the abyss at {place}, {survivor} gave up \"{arc_title}\" and turned shoreward."
+        },
+        "relic_scramble_v2_s1": {
+          "beat_label": "Starlight Tide Omen",
+          "headline": "Beside the dark waters of {place}, {lead_a} and {lead_b} both sensed the tremor of a sunken Star-Forge Cauldron stirring beneath the abyssal silt."
+        },
+        "relic_scramble_v2_s2": {
+          "beat_label": "Abyssal Array Dive",
+          "headline": "Plunging into the flooded Secret Domain beneath {place}, {lead_a} and {lead_b} raced to sever the ancient water-binding seals guarding the furnace chamber."
+        },
+        "relic_scramble_v2_s3": {
+          "beat_label": "Crucible Rim Clash",
+          "headline": "Above the glowing rim of the Star-Forge Cauldron at {place}, {lead_a} and {lead_b} exchanged fierce spirit-fire strikes as molten embers rained around them."
+        },
+        "relic_scramble_v2_s4": {
+          "beat_label": "Star-Fire Awakening",
+          "headline": "As the collapsing Secret Domain near {place} unleashed its final star-fire ward, {lead_a} and {lead_b} staked everything in a desperate bid to claim the cauldron."
+        },
+        "relic_scramble_v3": {
+          "title": "Twin Halves of the Shattered Sword-Seal",
+          "fb_actor_died": "With {fallen} felled amid the rusted blades, {survivor} sealed away the lonely fragment at {place}, bringing \"{arc_title}\" to a grim close.",
+          "fb_actor_possessed": "An inexplicable turn of providence halted \"{arc_title}\" at {place}, leaving {survivor} with a silent half-seal that no longer sang.",
+          "fb_player_courting": "Matters of affection softened the edge of \"{arc_title}\" at {place}, and {survivor} sheathed the blade rather than press the claim.",
+          "fb_timeout": "Season after season passed without either side yielding at {place}, until {survivor} walked away from \"{arc_title}\" with the seal still split."
+        },
+        "relic_scramble_v3_s1": {
+          "beat_label": "Resonating Seal Halves",
+          "headline": "At {place}, the fractured sword-seal fragments carried by {lead_a} and {lead_b} hummed in sudden resonance, exposing each to the other."
+        },
+        "relic_scramble_v3_s2": {
+          "beat_label": "Wary Joint Descent",
+          "headline": "Needing both halves to part the rusted sword-gate near {place}, {lead_a} and {lead_b} forged a brittle truce while eyeing every shadow for treachery."
+        },
+        "relic_scramble_v3_s3": {
+          "beat_label": "Sword-Mound Betrayal",
+          "headline": "The instant the inner stele rose at {place}, {lead_a} and {lead_b} shattered their truce and crossed flying swords to snatch the opposing seal half."
+        },
+        "relic_scramble_v3_s4": {
+          "beat_label": "Reforged Seal Verdict",
+          "headline": "Beneath a storm of awakened sword intent at {place}, {lead_a} and {lead_b} fought a decisive duel to determine who would wield the unified Sword-Seal."
+        },
+        "relic_scramble_v4": {
+          "title": "The Blood-Auction Vault Heist",
+          "fb_actor_died": "Once {fallen} perished in the vault chaos, {survivor} melted into the back alleys of {place} and left \"{arc_title}\" behind in blood and ash.",
+          "fb_actor_possessed": "A sudden twist of fate upended \"{arc_title}\" at {place}, forcing {survivor} to abandon the vault scheme empty-handed.",
+          "fb_player_courting": "A deeper personal bond pulled hearts away from the greed of \"{arc_title}\" at {place}, and {survivor} walked away before the vault doors opened.",
+          "fb_timeout": "After the auction syndicate quietly moved the relic out of {place}, {survivor} called off \"{arc_title}\" and burned the floorplans."
+        },
+        "relic_scramble_v4_s1": {
+          "beat_label": "Black-Market Rumor",
+          "headline": "Behind the crimson curtains of the covert auction at {place}, {lead_a} and {lead_b} locked eyes over the veiled grand lot—a priceless forbidden relic."
+        },
+        "relic_scramble_v4_s2": {
+          "beat_label": "Midnight Ward Breach",
+          "headline": "Slipping past the lantern-lit strongroom of {place} at midnight, {lead_a} and {lead_b} sprang competing talismans to sabotage each other's vault breach."
+        },
+        "relic_scramble_v4_s3": {
+          "beat_label": "Strongroom Crossfire",
+          "headline": "Inside the alarm-ringing treasure vault of {place}, {lead_a} and {lead_b} clashed blades over the shattered jade casket while ward-bells wailed."
+        },
+        "relic_scramble_v4_s4": {
+          "beat_label": "Rooftop Escape Ambush",
+          "headline": "Across the mist-shrouded eaves beyond {place}, {lead_a} sprang a lethal escape ambush on {lead_b} to decide who vanished into the night with the stolen relic."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "relic_scramble_v2": {
+          "title": "Tinh Lô Trầm Uyên",
+          "fb_actor_died": "Sau khi {fallen} vùi thân dưới làn nước sụp đổ, {survivor} tay trắng ngoi lên tại {place} và từ bỏ \"{arc_title}\".",
+          "fb_actor_possessed": "Dòng chảy thiên cơ đột ngột xoay chiều đã khép lại \"{arc_title}\" tại {place}, để {survivor} nhìn ánh tinh hỏa chìm sâu trở lại đáy uyên.",
+          "fb_player_courting": "Mối tơ duyên mới chớm đã kéo lòng người rời xa \"{arc_title}\" tại {place}, khiến {survivor} đành để bảo đỉnh ngủ yên nơi đáy nước.",
+          "fb_timeout": "Khi tinh triều rút đi và khép kín cửa uyên tại {place}, {survivor} đành buông bỏ \"{arc_title}\" mà quay bước lên bờ."
+        },
+        "relic_scramble_v2_s1": {
+          "beat_label": "Tinh Triều Báo Hiệu",
+          "headline": "Bên dòng nước thẫm tại {place}, {lead_a} và {lead_b} cùng cảm ứng được luồng dị chấn từ cổ đỉnh Tinh Lô vùi sâu dưới đáy uyên."
+        },
+        "relic_scramble_v2_s2": {
+          "beat_label": "Lặn Phá Thủy Trận",
+          "headline": "Lao xuống Bí Cảnh ngập nước dưới lòng {place}, {lead_a} và {lead_b} tranh nhau cắt đứt cổ trận khốn thủy canh giữ thạch thất luyện khí."
+        },
+        "relic_scramble_v2_s3": {
+          "beat_label": "Giao Phong Miệng Lô",
+          "headline": "Trên miệng cổ đỉnh Tinh Lô rực sáng tại {place}, {lead_a} và {lead_b} tung linh hỏa giao chiến dữ dội giữa màn tàn tinh nóng bỏng."
+        },
+        "relic_scramble_v2_s4": {
+          "beat_label": "Tinh Hỏa Thức Tỉnh",
+          "headline": "Khi Bí Cảnh gần {place} rung chuyển và kích hoạt cấm chế tinh hỏa sau cùng, {lead_a} và {lead_b} dốc toàn lực quyết chiến đoạt lấy bảo đỉnh."
+        },
+        "relic_scramble_v3": {
+          "title": "Song Phiến Đoạn Kiếm Ấn",
+          "fb_actor_died": "Khi {fallen} ngã xuống giữa rừng cổ kiếm, {survivor} cất kín mảnh ấn lẻ loi tại {place}, khép lại \"{arc_title}\" trong ảm đạm.",
+          "fb_actor_possessed": "Một biến chuyển khó lường của thiên mệnh đã chặn đứng \"{arc_title}\" tại {place}, để lại cho {survivor} mảnh kiếm ấn lặng tiếng.",
+          "fb_player_courting": "Mối duyên tình mới làm dịu đi sát khí của \"{arc_title}\" tại {place}, khiến {survivor} thu kiếm không tranh đoạt nữa.",
+          "fb_timeout": "Hết mùa này sang mùa khác chẳng ai chịu nhượng bộ tại {place}, cho tới khi {survivor} đành rời khỏi \"{arc_title}\" với kiếm ấn vẫn chia đôi."
+        },
+        "relic_scramble_v3_s1": {
+          "beat_label": "Song Ấn Cộng Hưởng",
+          "headline": "Tại {place}, hai nửa mảnh kiếm ấn cổ mà {lead_a} và {lead_b} mang theo bất ngờ phát tiếng ngân cộng hưởng, khiến cả hai lập tức nhận ra nhau."
+        },
+        "relic_scramble_v3_s2": {
+          "beat_label": "Liên Thủ Đầy Nghi Kỵ",
+          "headline": "Vì cần hợp cả hai mảnh mới mở được cổ kiếm môn gần {place}, {lead_a} và {lead_b} miễn cưỡng liên thủ nhưng luôn đề phòng nhau từng bước."
+        },
+        "relic_scramble_v3_s3": {
+          "beat_label": "Trở Mặt Trước Kiếm Trũng",
+          "headline": "Ngay khoảnh khắc kiếm bi nội điện trồi lên tại {place}, {lead_a} và {lead_b} lập tức xé bỏ minh ước, tế phi kiếm tranh đoạt nửa ấn còn lại."
+        },
+        "relic_scramble_v3_s4": {
+          "beat_label": "Kiếm Ấn Hợp Nhất",
+          "headline": "Giữa cơn bão kiếm ý thức tỉnh tại {place}, {lead_a} và {lead_b} bước vào trận quyết đấu phân định chủ nhân của thanh kiếm ấn hoàn chỉnh."
+        },
+        "relic_scramble_v4": {
+          "title": "Huyết Đấu Bảo Khố",
+          "fb_actor_died": "Khi {fallen} bỏ mạng giữa cơn hỗn loạn trong bảo khố, {survivor} lẩn vào hẻm tối tại {place} và khép lại \"{arc_title}\" trong máu và tro tàn.",
+          "fb_actor_possessed": "Một bước ngoặt bất ngờ của vận số đã đảo lộn \"{arc_title}\" tại {place}, buộc {survivor} phải tay trắng bỏ dở mưu đồ cướp khố.",
+          "fb_player_courting": "Một mối chân tình sâu nặng hơn đã kéo lòng người khỏi tham vọng của \"{arc_title}\" tại {place}, khiến {survivor} quay bước trước khi cửa khố mở ra.",
+          "fb_timeout": "Sau khi thương hội âm thầm chuyển kiện dị bảo khỏi {place}, {survivor} đành hủy bỏ \"{arc_title}\" và thiêu rụi bản đồ mật khố."
+        },
+        "relic_scramble_v4_s1": {
+          "beat_label": "Mật Tin Hắc Thị",
+          "headline": "Sau bức rèm đỏ của phiên đấu giá ngầm tại {place}, {lead_a} và {lead_b} cùng chạm ánh mắt khi kiện áp trục tuyệt thế lộ diện."
+        },
+        "relic_scramble_v4_s2": {
+          "beat_label": "Đêm Khuya Phá Khố",
+          "headline": "Lẻn vào mật khố phủ ánh đèn lồng tại {place} lúc nửa đêm, {lead_a} và {lead_b} liên tiếp tung phù triện phá rối đường đột nhập của đối phương."
+        },
+        "relic_scramble_v4_s3": {
+          "beat_label": "Ác Chiến Mật Khố",
+          "headline": "Giữa tiếng chuông cảnh báo vang dội trong bảo khố tại {place}, {lead_a} và {lead_b} rút binh khí ác chiến ngay bên chiếc hộp ngọc vừa vỡ tung."
+        },
+        "relic_scramble_v4_s4": {
+          "beat_label": "Phục Kích Đường Thoát",
+          "headline": "Trên những mái ngói mù sương ngoài {place}, {lead_a} giăng phục kích chí mạng chặn đường {lead_b} để quyết định ai mang dị bảo tẩu thoát trong đêm."
+        }
+      }
+    }
+  }
+}

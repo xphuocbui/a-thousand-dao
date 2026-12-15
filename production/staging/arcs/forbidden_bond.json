@@ -1,0 +1,405 @@
+{
+  "family_id": "forbidden_bond",
+  "variants": [
+    {
+      "id": "forbidden_bond_v2",
+      "title_key": "npc_emergent_arcs.forbidden_bond_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "forbidden_bond_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "forbidden_bond_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "forbidden_bond_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "forbidden_bond_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2_s4.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "dao_lu",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "forbidden_bond_v3",
+      "title_key": "npc_emergent_arcs.forbidden_bond_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "forbidden_bond_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "forbidden_bond_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "forbidden_bond_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "forbidden_bond_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3_s4.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "dao_lu",
+          "cooldown_seasons": 2,
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_actor_died",
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "forbidden_bond_v4",
+      "title_key": "npc_emergent_arcs.forbidden_bond_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "forbidden_bond_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "forbidden_bond_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "forbidden_bond_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "forbidden_bond_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.forbidden_bond_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4_s4.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": true,
+          "lethal_cause": "",
+          "tie_effect": "dao_lu",
+          "cooldown_seasons": 2,
+          "ripple_family": "forbidden_bond",
+          "ripple_chance": 0.15
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.25
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.forbidden_bond_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "forbidden_bond_v2": {
+          "title": "Flight Beyond Rival Banners",
+          "fb_actor_died": "When word reached {place} that {fallen} was gone, {survivor} cast the paired jade slip into the river and closed \"{arc_title}\".",
+          "fb_actor_possessed": "An abrupt twist of providence parted paths at {place}, ending \"{arc_title}\" with {survivor} holding an unsent letter.",
+          "fb_player_courting": "A truer bond called the heart elsewhere at {place}, and {survivor} released \"{arc_title}\" with a quiet blessing.",
+          "fb_timeout": "Seasons of watchful patrols wore down the dream of \"{arc_title}\" at {place}, until {survivor} walked away alone."
+        },
+        "forbidden_bond_v2_s1": {
+          "beat_label": "Jade Letter Exchange",
+          "headline": "Beneath the willow bridge of {place}, {lead_a} and {lead_b} quietly exchanged engraved jade slips across the divide of rival banners."
+        },
+        "forbidden_bond_v2_s2": {
+          "beat_label": "Patrol Interception",
+          "headline": "Border scouts outside {place} spotted {lead_a} shielding {lead_b} in the mist, igniting furious decrees from both mountain gates."
+        },
+        "forbidden_bond_v2_s3": {
+          "beat_label": "Crossing the Ward",
+          "headline": "At the lantern-lit pass of {place}, {lead_a} and {lead_b} traded measured, non-lethal feints to slip past watchful pursuers and test their shared resolve."
+        },
+        "forbidden_bond_v2_s4": {
+          "beat_label": "Elopement Oath",
+          "headline": "Leaving sect tokens upon a stone altar at {place}, {lead_a} and {lead_b} eloped beyond the mountain wards and bound themselves as Dao Companions."
+        },
+        "forbidden_bond_v3": {
+          "title": "Lotus Beneath the Censor's Gaze",
+          "fb_actor_died": "After {fallen} passed away before the verdict arrived, {survivor} lit a solitary white lotus lamp at {place} and closed \"{arc_title}\".",
+          "fb_actor_possessed": "A bewildering change in destiny halted the hearing of \"{arc_title}\" at {place}, leaving {survivor} in quiet reflection.",
+          "fb_player_courting": "A deeper resonance elsewhere turned fate from \"{arc_title}\" at {place}, and {survivor} withdrew the petition without rancor.",
+          "fb_timeout": "Endless council delays outlasted \"{arc_title}\" at {place}, until {survivor} quietly set the petition aside."
+        },
+        "forbidden_bond_v3_s1": {
+          "beat_label": "Incense Hall Meeting",
+          "headline": "During an autumn scripture vigil at {place}, {lead_a} and {lead_b} lingered past dawn, kindling an attachment forbidden by strict hall precepts."
+        },
+        "forbidden_bond_v3_s2": {
+          "beat_label": "Elder Edict",
+          "headline": "Summoned before the Discipline Hall of {place}, {lead_a} and {lead_b} were ordered under harsh elder scrutiny to sever every private tie."
+        },
+        "forbidden_bond_v3_s3": {
+          "beat_label": "Trial of Clear Heart",
+          "headline": "On the jade terrace of {place}, {lead_a} and {lead_b} endured a non-lethal sword trial under the elders' gaze, proving their bond sharpened rather than clouded their Dao."
+        },
+        "forbidden_bond_v3_s4": {
+          "beat_label": "Vow Before the Hall",
+          "headline": "With the council divided at {place}, {lead_a} and {lead_b} knelt side by side and proclaimed their Dao Companion vow in full view of the sect."
+        },
+        "forbidden_bond_v4": {
+          "title": "Nocturne of Ink and Crimson",
+          "fb_actor_died": "Learning that {fallen} had fallen in the dark, {survivor} poured an untouched cup upon the stones of {place} and ended \"{arc_title}\".",
+          "fb_actor_possessed": "An inscrutable ripple of karma severed \"{arc_title}\" at {place}, leaving {survivor} alone beneath the cedar boughs.",
+          "fb_player_courting": "A bright mortal bond drew the heart out of shadow at {place}, and {survivor} gently closed \"{arc_title}\".",
+          "fb_timeout": "The midnight lantern at {place} went unlit season after season, until {survivor} let \"{arc_title}\" fade into mist."
+        },
+        "forbidden_bond_v4_s1": {
+          "beat_label": "Midnight Shelter",
+          "headline": "Sheltering from a spirit storm outside {place}, {lead_a} and {lead_b} set aside righteous-demonic hostility to share warmth until dawn."
+        },
+        "forbidden_bond_v4_s2": {
+          "beat_label": "Clandestine Nocturne",
+          "headline": "Under moonless cliffs near {place}, {lead_a} and {lead_b} met in secret robes to trade forbidden arts and quiet confessions."
+        },
+        "forbidden_bond_v4_s3": {
+          "beat_label": "Feigned Clash",
+          "headline": "Caught in a border standoff at {place}, {lead_a} and {lead_b} staged a dazzling non-lethal clash, holding back every fatal stroke before watching factions."
+        },
+        "forbidden_bond_v4_s4": {
+          "beat_label": "Shadowed Covenant",
+          "headline": "In a secluded cedar grove outside {place}, {lead_a} and {lead_b} drank wine beneath the night mist and swore a clandestine Dao Companion covenant."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "forbidden_bond_v2": {
+          "title": "Đôi Cánh Vượt Sơn Môn",
+          "fb_actor_died": "Khi tin {fallen} đã tạ thế truyền tới {place}, {survivor} thả mảnh ngọc giản đôi xuống dòng sông rồi khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Thiên ý xoay chuyển bất ngờ khiến đôi ngả chia ly tại {place}, khép lại \"{arc_title}\" khi {survivor} còn giữ bức thư chưa kịp gửi.",
+          "fb_player_courting": "Một mối lương duyên chân thành hơn đã gọi lối trái tim tại {place}, nên {survivor} nhẹ nhàng buông tay chúc phúc cho \"{arc_title}\".",
+          "fb_timeout": "Nhiều mùa tuần tra gắt gao đã làm phai giấc mộng \"{arc_title}\" tại {place}, cho tới khi {survivor} lặng lẽ quay bước một mình."
+        },
+        "forbidden_bond_v2_s1": {
+          "beat_label": "Ngọc Giản Truyền Tình",
+          "headline": "Dưới cầu liễu vắng tại {place}, {lead_a} và {lead_b} lặng lẽ trao nhau mảnh ngọc giản khắc mật ngữ bất chấp ranh giới hai phái đối địch."
+        },
+        "forbidden_bond_v2_s2": {
+          "beat_label": "Lộ Dấu Tuần Sơn",
+          "headline": "Tuần sơn bên ngoài {place} bắt gặp {lead_a} che chắn cho {lead_b} giữa màn sương, làm dấy lên lệnh truy trách dữ dội từ cả hai sơn môn."
+        },
+        "forbidden_bond_v2_s3": {
+          "beat_label": "Phá Trận Đồng Hành",
+          "headline": "Tại cửa ải rực ánh đèn ở {place}, {lead_a} và {lead_b} xuất chiêu điểm chỉ ăn ý để thoát khỏi vòng vây truy cản và thử thách chí nguyện đồng hành."
+        },
+        "forbidden_bond_v2_s4": {
+          "beat_label": "Bỏ Phái Thành Đôi",
+          "headline": "Đặt lại lệnh bài môn phái trên bàn đá tại {place}, {lead_a} và {lead_b} cùng nhau rời khỏi sơn môn, lập thệ kết duyên đạo lữ."
+        },
+        "forbidden_bond_v3": {
+          "title": "Liên Tâm Dưới Ánh Mắt Trưởng Lão",
+          "fb_actor_died": "Sau khi {fallen} lìa đời trước ngày có phán quyết, {survivor} thắp một ngọn đèn bạch liên cô độc tại {place} rồi khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Biến số khó lường của vận mệnh khiến buổi thẩm định \"{arc_title}\" dừng lại tại {place}, để {survivor} trầm tư lặng lẽ.",
+          "fb_player_courting": "Một mối đồng điệu sâu nặng hơn ở phương khác đã xoay chuyển \"{arc_title}\" tại {place}, khiến {survivor} bình thản rút lại đơn thỉnh cầu.",
+          "fb_timeout": "Những lần trì hoãn bất tận của trưởng lão viện đã làm nguội \"{arc_title}\" tại {place}, để {survivor} lặng lẽ xếp lại tâm nguyện."
+        },
+        "forbidden_bond_v3_s1": {
+          "beat_label": "Hương Điện Đồng Tâm",
+          "headline": "Trong đêm canh kinh mùa thu tại {place}, {lead_a} và {lead_b} nán lại tới bình minh, nhen nhóm mối tình cảm trái với thanh quy nghiêm ngặt."
+        },
+        "forbidden_bond_v3_s2": {
+          "beat_label": "Trưởng Lão Lệnh Đoạn",
+          "headline": "Bị triệu lên Chấp Pháp Điện tại {place}, {lead_a} và {lead_b} phải nhận nghiêm lệnh từ các trưởng lão buộc đoạn tuyệt mọi tư tình."
+        },
+        "forbidden_bond_v3_s3": {
+          "beat_label": "Vấn Tâm Thí Kiếm",
+          "headline": "Trên ngọc đài tại {place}, {lead_a} và {lead_b} giao đấu điểm chỉ dưới ánh mắt giám sát của trưởng lão, chứng minh tình duyên chỉ làm đạo tâm thêm sáng."
+        },
+        "forbidden_bond_v3_s4": {
+          "beat_label": "Lập Thệ Trước Điện",
+          "headline": "Giữa lúc nghị sự điện chia rẽ tại {place}, {lead_a} và {lead_b} sánh vai quỳ xuống, công khai lập thệ kết làm đạo lữ trước toàn môn."
+        },
+        "forbidden_bond_v4": {
+          "title": "Dạ Khúc Chính Ma",
+          "fb_actor_died": "Nghe tin {fallen} đã ngã xuống trong bóng tối, {survivor} rót chén rượu chưa chạm môi xuống nền đá {place} rồi khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Một gợn sóng nhân quả khó lường đã cắt đứt \"{arc_title}\" tại {place}, bỏ lại {survivor} đơn độc dưới tán bách đêm.",
+          "fb_player_courting": "Một mối trần duyên quang minh đã kéo trái tim rời khỏi bóng tối tại {place}, khiến {survivor} nhẹ nhàng khép lại \"{arc_title}\".",
+          "fb_timeout": "Ngọn đèn nửa đêm tại {place} tắt lặng hết mùa này sang mùa khác, cho tới khi {survivor} để \"{arc_title}\" tan vào màn sương."
+        },
+        "forbidden_bond_v4_s1": {
+          "beat_label": "Đêm Mưa Đồng Ẩn",
+          "headline": "Trú mưa linh bão bên ngoài {place}, {lead_a} và {lead_b} tạm gác ranh giới chính ma để cùng sưởi ấm bên ánh lửa tới sáng."
+        },
+        "forbidden_bond_v4_s2": {
+          "beat_label": "Ám Dạ Tương Phùng",
+          "headline": "Dưới vách đá không trăng gần {place}, {lead_a} và {lead_b} cải trang hẹn gặp lúc nửa đêm, trao đổi tâm đắc và nỗi lòng thầm kín."
+        },
+        "forbidden_bond_v4_s3": {
+          "beat_label": "Giả Chiến Lưu Tình",
+          "headline": "Chạm mặt giữa buổi giằng co biên giới tại {place}, {lead_a} và {lead_b} cố ý giao phong điểm chỉ hoa mỹ, thu lại mọi sát chiêu trước mắt hai phe."
+        },
+        "forbidden_bond_v4_s4": {
+          "beat_label": "Ám Ước Đạo Lữ",
+          "headline": "Trong rừng bách khuất nẻo bên ngoài {place}, {lead_a} và {lead_b} nâng chén giữa sương đêm, thầm lập minh ước đạo lữ vượt ngoài chính tà."
+        }
+      }
+    }
+  }
+}

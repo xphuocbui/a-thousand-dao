@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "npc_agency",
+  "records": {
+    "seek_breakthrough": {
+      "name": "Seeking Breakthrough",
+      "desc": "Pursue dense spirit veins, rare breakthrough pills, or secluded enlightenment to shatter a cultivation bottleneck.",
+      "travel_line": "Journeying to {place} in pursuit of a realm breakthrough."
+    },
+    "hunt_rival": {
+      "name": "Pursuing a Vendetta",
+      "desc": "Track down a sworn foe or bitter rival across the continent to settle a grudge by blade and spell.",
+      "travel_line": "Tracking a rival toward {place} to settle an old score."
+    },
+    "explore_secret_realm": {
+      "name": "Exploring Secret Domain",
+      "desc": "Venture into an unsealed Secret Domain to brave ancient perils and contest forgotten inheritances.",
+      "travel_line": "Heading toward {place} to enter an unsealed Secret Domain."
+    },
+    "seek_treasure": {
+      "name": "Hunting Lost Relics",
+      "desc": "Follow rumors of unclaimed relics, ancient ruins, and buried spirit artifacts before rivals claim them.",
+      "travel_line": "Setting out for {place} in search of a lost treasure."
+    },
+    "serve_sect": {
+      "name": "Sect Duty",
+      "desc": "Answer the sect's summons to march on contested war fronts, represent the hall at tournaments, or discharge elder duties.",
+      "travel_line": "Traveling to {place} on sect duty."
+    },
+    "trade_or_auction": {
+      "name": "Seeking Trade & Auctions",
+      "desc": "Visit grand auctions and bustling spirit markets to bid on rare manuals, barter materials, and grow one's fortune.",
+      "travel_line": "Traveling to {place} for the grand auction and market trade."
+    },
+    "seek_master_or_dao_lu": {
+      "name": "Seeking Dao Bond",
+      "desc": "Seek out an esteemed mentor to inherit true teachings, or court a kindred cultivator to forge a lifelong Dao Companion bond.",
+      "travel_line": "Journeying to {place} in search of a mentor or Dao Companion."
+    },
+    "flee_danger": {
+      "name": "Evading Peril",
+      "desc": "Withdraw from war-torn borders, beast tides, or overwhelming peril to recover in a safer haven.",
+      "travel_line": "Retreating to {place} to escape looming peril."
+    },
+    "wander_for_fate": {
+      "name": "Wandering for Fate",
+      "desc": "Roam the great peaks and rivers of the continent in hopes of encountering a fortuitous encounter or a richer spirit vein.",
+      "travel_line": "Wandering toward {place} in search of a fortuitous encounter."
+    },
+    "cultivate_diligently": {
+      "name": "Quiet Seclusion",
+      "desc": "Remain at one's residence in quiet seclusion, refining ambient Spirit Qi and stabilizing cultivation foundations.",
+      "travel_line": "Remaining in quiet seclusion at {place} to refine Spirit Qi."
+    },
+    "pursue_arc": {
+      "name": "Pursue Fate Drama",
+      "desc": "Traveling across the continent to pursue an unfolding personal drama."
+    }
+  }
+}

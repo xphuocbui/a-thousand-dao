@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "_doc": "Observer & God Mode (Thiên Đạo Mode) configuration (design/gdd/observer-god-mode.md, docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md). Data-driven clock intervals, speed-invariant rating stride and fight budget, watchlist/memorial/replay caps, pre-1200 era boundaries aligned to world_history.json, canonical 13-key auto-pause catalog and presets, God-Mode intervention clamps, curated Story Seeds, and isolated Thiên Đạo Journal milestones.",
+  "clock": {
+    "base_interval_ms": {
+      "1x": 1200,
+      "4x": 300,
+      "10x": 0
+    },
+    "min_ui_frame_gap_ms": 16,
+    "autosave_interval_sec": 600,
+    "manual_pause_autosave_seasons": 20,
+    "run_until_max_seasons": 40,
+    "recap_min_seasons": 4,
+    "recap_top_n": 10
+  },
+  "ratings": {
+    "observer_rating_stride": 4,
+    "observer_season_fight_budget": 6000,
+    "budget_min": 2000,
+    "budget_safe_10x_max": 8000,
+    "budget_max": 20000,
+    "observer_panel_budget_share": 0.65,
+    "observer_provisional_coarse_below_realm": 2
+  },
+  "caps": {
+    "watchlist_npcs": 32,
+    "watchlist_sects": 8,
+    "watchlist_arcs": 16,
+    "memorials": 64,
+    "spotlight_npcs": 4,
+    "replay_ring": 32,
+    "pinned_replays": 8,
+    "replay_seed_search_max": 32,
+    "max_banner_rows": 8,
+    "intervention_log": 128,
+    "divine_checkpoint_slots": 3,
+    "divine_checkpoint_min_interval_sec": 120,
+    "max_provenance_per_item": 32
+  },
+  "era_boundaries": [
+    {
+      "id": "era_wild_age",
+      "from_year": 0,
+      "to_year": 119,
+      "name": "The Wild Age",
+      "name_hv": "Hoang Kỷ",
+      "name_han": "荒紀",
+      "gist": "Hermits and beasts. Cửu Thiều Cung (70) is the only sect."
+    },
+    {
+      "id": "era_first_gates",
+      "from_year": 120,
+      "to_year": 339,
+      "name": "The Age of First Gates",
+      "name_hv": "Khai Môn Kỷ",
+      "name_han": "開門紀",
+      "gist": "Thiên Xu and the first great sects open their gates; Thiên Xu claims the heart of the continent. Ends with the War of the Nine Shao, Thiên Xu's first judgement."
+    },
+    {
+      "id": "era_seven_seats",
+      "from_year": 340,
+      "to_year": 509,
+      "name": "The Age of Seven Seats",
+      "name_hv": "Thất Tọa Kỷ",
+      "name_han": "七座紀",
+      "gist": "The other great sects are founded and grab land; three old sects end. Ends when Tùng Đào and Lạc Hà try to take the heart and lose the War of the Pivot."
+    },
+    {
+      "id": "era_north_star_compact",
+      "from_year": 510,
+      "to_year": 789,
+      "name": "The Age of the North Star Compact",
+      "name_hv": "Bắc Thần Kỷ",
+      "name_han": "北辰紀",
+      "gist": "Land changes hands only by a fall, a gift, an oath or a war licensed by Thiên Xu's writ. Thiên Xu enforces the Compact."
+    },
+    {
+      "id": "era_broken_halberds",
+      "from_year": 790,
+      "to_year": 805,
+      "name": "The War of Broken Halberds",
+      "name_hv": "Chiết Kích Chi Chiến",
+      "name_han": "折戟之戰",
+      "gist": "Lạc Hà and Thính Vũ break the Compact together; Thiên Xu wins at the cost of its marshal, and the 805 truce renews the Compact."
+    },
+    {
+      "id": "era_vein_wars",
+      "from_year": 806,
+      "to_year": 1200,
+      "name": "The Age of Vein Wars",
+      "name_hv": "Tranh Mạch Kỷ",
+      "name_han": "爭脈紀",
+      "gist": "No sect dares an open war of conquest; neighbours fight short wars over the wild veins near their borders, and Thiên Xu ends or decides them."
+    }
+  ],
+  "auto_pause_catalog": [
+    {
+      "key": "watched_npc_death",
+      "priority": 1,
+      "category": "npc",
+      "scope": "npc",
+      "default_enabled": true,
+      "event_types": [
+        "tick_death",
+        "tick_duel_kill",
+        "divine_death",
+        "tribulation_death",
+        "npc_agency_death"
+      ]
+    },
+    {
+      "key": "watched_npc_duel",
+      "priority": 2,
+      "category": "npc",
+      "scope": "npc",
+      "default_enabled": true,
+      "event_types": [
+        "tick_duel",
+        "tick_duel_kill",
+        "duel",
+        "cast_life",
+        "forced_duel",
+        "coloc_duel",
+        "arc_duel"
+      ]
+    },
+    {
+      "key": "world_realm_ascension_hoa_than_plus",
+      "priority": 3,
+      "category": "world",
+      "scope": "world",
+      "default_enabled": true,
+      "min_realm_index": 4,
+      "event_types": [
+        "tick_breakthrough",
+        "realm_breakthrough",
+        "breakthrough",
+        "player_ascended",
+        "tribulation_breakthrough"
+      ]
+    },
+    {
+      "key": "watched_sect_war_or_treaty",
+      "priority": 4,
+      "category": "sect",
+      "scope": "sect",
+      "default_enabled": true,
+      "event_types": [
+        "sect_war",
+        "war",
+        "sect_war_won",
+        "sect_war_failed",
+        "sect_truce",
+        "sect_truce_brokered",
+        "sect_pact",
+        "sect_pact_envoy_sealed",
+        "sect_feud",
+        "sect_war_ended",
+        "sect_treaty_signed"
+      ]
+    },
+    {
+      "key": "watched_sect_succession_or_rebellion",
+      "priority": 5,
+      "category": "sect",
+      "scope": "sect",
+      "default_enabled": true,
+      "event_types": [
+        "tick_succession",
+        "sect_head_ascended",
+        "vassal_rebellion",
+        "rebellion_crushed",
+        "vassal_new_lord",
+        "vassal_splinter_switch",
+        "vassal_splinter_independent",
+        "sect_fallen",
+        "sect_founded_new",
+        "sect_founded",
+        "sect_succession"
+      ]
+    },
+    {
+      "key": "world_catastrophe_or_cycle",
+      "priority": 6,
+      "category": "world",
+      "scope": "world",
+      "default_enabled": true,
+      "event_types": [
+        "evergreen_secret_realm",
+        "evergreen_beast_tide",
+        "evergreen_sect_tournament",
+        "evergreen_sect_tournament_settled",
+        "crisis",
+        "omen",
+        "tournament"
+      ]
+    },
+    {
+      "key": "watched_npc_arc_climax",
+      "priority": 7,
+      "category": "arc",
+      "scope": "npc_or_arc",
+      "default_enabled": true,
+      "event_types": [
+        "arc_climax",
+        "arc_resolved",
+        "arc_fallback_resolved"
+      ]
+    },
+    {
+      "key": "watched_npc_realm_breakthrough",
+      "priority": 8,
+      "category": "npc",
+      "scope": "npc",
+      "default_enabled": true,
+      "min_realm_index": 1,
+      "event_types": [
+        "tick_breakthrough",
+        "realm_breakthrough",
+        "breakthrough",
+        "tribulation_breakthrough"
+      ]
+    },
+    {
+      "key": "watched_npc_major_bond",
+      "priority": 9,
+      "category": "npc",
+      "scope": "npc",
+      "default_enabled": true,
+      "event_types": [
+        "tick_npc_marriage",
+        "dao_lu",
+        "cast_courtship",
+        "tie_end",
+        "tie_formed"
+      ]
+    },
+    {
+      "key": "watched_arc_stage_advance",
+      "priority": 10,
+      "category": "arc",
+      "scope": "arc",
+      "default_enabled": false,
+      "event_types": [
+        "arc_stage_advance"
+      ]
+    },
+    {
+      "key": "world_artifact_forged_or_claimed",
+      "priority": 11,
+      "category": "world",
+      "scope": "world",
+      "default_enabled": false,
+      "event_types": [
+        "artifact_forged",
+        "artifact_claimed",
+        "artifact_looted",
+        "artifact_transferred"
+      ]
+    },
+    {
+      "key": "world_era_change",
+      "priority": 12,
+      "category": "world",
+      "scope": "world",
+      "default_enabled": true,
+      "event_types": [
+        "era_dao_congress",
+        "era_apex_cultivator",
+        "era_spirit_vein_surge",
+        "era_frontier_omen"
+      ]
+    },
+    {
+      "key": "run_until_target_reached",
+      "priority": 13,
+      "category": "clock",
+      "scope": "clock",
+      "default_enabled": true,
+      "synthetic": true,
+      "event_types": []
+    }
+  ],
+  "presets": {
+    "story": {
+      "watched_npc_death": true,
+      "watched_npc_duel": true,
+      "world_realm_ascension_hoa_than_plus": true,
+      "watched_sect_war_or_treaty": true,
+      "watched_sect_succession_or_rebellion": true,
+      "world_catastrophe_or_cycle": true,
+      "watched_npc_arc_climax": true,
+      "watched_npc_realm_breakthrough": true,
+      "watched_npc_major_bond": true,
+      "watched_arc_stage_advance": false,
+      "world_artifact_forged_or_claimed": false,
+      "world_era_change": true,
+      "run_until_target_reached": true
+    },
+    "quiet": {
+      "watched_npc_death": true,
+      "watched_npc_duel": false,
+      "world_realm_ascension_hoa_than_plus": true,
+      "watched_sect_war_or_treaty": false,
+      "watched_sect_succession_or_rebellion": false,
+      "world_catastrophe_or_cycle": true,
+      "watched_npc_arc_climax": false,
+      "watched_npc_realm_breakthrough": false,
+      "watched_npc_major_bond": false,
+      "watched_arc_stage_advance": false,
+      "world_artifact_forged_or_claimed": false,
+      "world_era_change": false,
+      "run_until_target_reached": true
+    },
+    "everything": {
+      "watched_npc_death": true,
+      "watched_npc_duel": true,
+      "world_realm_ascension_hoa_than_plus": true,
+      "watched_sect_war_or_treaty": true,
+      "watched_sect_succession_or_rebellion": true,
+      "world_catastrophe_or_cycle": true,
+      "watched_npc_arc_climax": true,
+      "watched_npc_realm_breakthrough": true,
+      "watched_npc_major_bond": true,
+      "watched_arc_stage_advance": true,
+      "world_artifact_forged_or_claimed": true,
+      "world_era_change": true,
+      "run_until_target_reached": true
+    }
+  },
+  "interventions": {
+    "qi_mult_min": 0.25,
+    "qi_mult_max": 5.0,
+    "qi_mult_default": 1.0,
+    "vassal_loyalty_min": 0,
+    "vassal_loyalty_max": 100,
+    "divine_cooldown_seasons": 0,
+    "max_divine_stones_per_op": 1000000,
+    "lifespan_bonus_min": -500,
+    "lifespan_bonus_max": 2000,
+    "lifespan_floor": 1.0,
+    "max_npc_items": 64
+  },
+  "story_seeds": [
+    {
+      "id": "anoint_underdog",
+      "title_key": "ui.god.seed.anoint_underdog.title",
+      "desc_key": "ui.god.seed.anoint_underdog.desc",
+      "is_cinnabar": false,
+      "ops_template": [
+        {
+          "op": "grant_stones",
+          "target_id": "$primary_npc",
+          "amount": 50000
+        },
+        {
+          "op": "advance_realm",
+          "target_id": "$primary_npc",
+          "realm_index": "$next_realm",
+          "stage": 0
+        },
+        {
+          "op": "grant_technique",
+          "target_id": "$primary_npc",
+          "technique_id": "$auto_tier_technique"
+        }
+      ]
+    },
+    {
+      "id": "spark_great_war",
+      "title_key": "ui.god.seed.spark_great_war.title",
+      "desc_key": "ui.god.seed.spark_great_war.desc",
+      "is_cinnabar": true,
+      "ops_template": [
+        {
+          "op": "edit_sect_politics",
+          "action": "set_relation",
+          "sect_id": "$primary_sect",
+          "other_sect_id": "$secondary_sect",
+          "relation": "war"
+        },
+        {
+          "op": "edit_sect_treasury",
+          "sect_id": "$primary_sect",
+          "delta_stones": 100000
+        },
+        {
+          "op": "edit_sect_treasury",
+          "sect_id": "$secondary_sect",
+          "delta_stones": 100000
+        }
+      ]
+    },
+    {
+      "id": "awaken_rival_prodigies",
+      "title_key": "ui.god.seed.awaken_rival_prodigies.title",
+      "desc_key": "ui.god.seed.awaken_rival_prodigies.desc",
+      "is_cinnabar": false,
+      "ops_template": [
+        {
+          "op": "advance_realm",
+          "target_id": "$primary_npc",
+          "realm_index": "$next_stage_realm",
+          "stage": "$next_stage"
+        },
+        {
+          "op": "advance_realm",
+          "target_id": "$secondary_npc",
+          "realm_index": "$next_stage_realm",
+          "stage": "$next_stage"
+        },
+        {
+          "op": "edit_tie",
+          "a_id": "$primary_npc",
+          "b_id": "$secondary_npc",
+          "tie_kind": "rival"
+        },
+        {
+          "op": "relocate_npc",
+          "target_id": "$secondary_npc",
+          "place_id": "$primary_npc_location"
+        }
+      ]
+    },
+    {
+      "id": "ancient_relic_awakening",
+      "title_key": "ui.god.seed.ancient_relic_awakening.title",
+      "desc_key": "ui.god.seed.ancient_relic_awakening.desc",
+      "is_cinnabar": false,
+      "ops_template": [
+        {
+          "op": "shift_land_qi",
+          "place_id": "$primary_place",
+          "qi_mult_divine": 3.0
+        },
+        {
+          "op": "trigger_world_cycle",
+          "cycle_id": "secret_realm",
+          "region_id": "$primary_place_region"
+        },
+        {
+          "op": "relocate_npc",
+          "target_id": "$primary_npc",
+          "place_id": "$primary_place"
+        }
+      ]
+    },
+    {
+      "id": "heavenly_tribulation_storm",
+      "title_key": "ui.god.seed.heavenly_tribulation_storm.title",
+      "desc_key": "ui.god.seed.heavenly_tribulation_storm.desc",
+      "is_cinnabar": true,
+      "ops_template": [
+        {
+          "op": "shift_land_qi",
+          "place_id": "$primary_place",
+          "qi_mult_divine": 2.5
+        },
+        {
+          "op": "restore_vitality",
+          "target_id": "$primary_npc"
+        },
+        {
+          "op": "trigger_tribulation",
+          "target_id": "$primary_npc"
+        }
+      ]
+    }
+  ],
+  "journal_milestones": [
+    {
+      "id": "first_century_watched",
+      "icon": "badge_cat_era",
+      "category": "observe",
+      "title_key": "ui.observer_journal.first_century_watched.title",
+      "desc_key": "ui.observer_journal.first_century_watched.desc"
+    },
+    {
+      "id": "first_divine_intervention",
+      "icon": "seal_thien_dao",
+      "category": "intervene",
+      "title_key": "ui.observer_journal.first_divine_intervention.title",
+      "desc_key": "ui.observer_journal.first_divine_intervention.desc"
+    },
+    {
+      "id": "first_possession",
+      "icon": "seal_sandbox",
+      "category": "incarnate",
+      "title_key": "ui.observer_journal.first_possession.title",
+      "desc_key": "ui.observer_journal.first_possession.desc"
+    },
+    {
+      "id": "sparked_great_war",
+      "icon": "badge_war_banner",
+      "category": "world",
+      "title_key": "ui.observer_journal.sparked_great_war.title",
+      "desc_key": "ui.observer_journal.sparked_great_war.desc"
+    },
+    {
+      "id": "anointed_underdog",
+      "icon": "badge_cat_realm",
+      "category": "sculpt",
+      "title_key": "ui.observer_journal.anointed_underdog.title",
+      "desc_key": "ui.observer_journal.anointed_underdog.desc"
+    },
+    {
+      "id": "witnessed_ascension",
+      "icon": "medal_observer_elite",
+      "category": "observe",
+      "title_key": "ui.observer_journal.witnessed_ascension.title",
+      "desc_key": "ui.observer_journal.witnessed_ascension.desc"
+    },
+    {
+      "id": "spectated_duel",
+      "icon": "badge_cat_duel",
+      "category": "observe",
+      "title_key": "ui.observer_journal.spectated_duel.title",
+      "desc_key": "ui.observer_journal.spectated_duel.desc"
+    },
+    {
+      "id": "shifted_dragon_vein",
+      "icon": "badge_star_dao",
+      "category": "world",
+      "title_key": "ui.observer_journal.shifted_dragon_vein.title",
+      "desc_key": "ui.observer_journal.shifted_dragon_vein.desc"
+    },
+    {
+      "id": "rebuilt_dynasty",
+      "icon": "sect_founded",
+      "category": "world",
+      "title_key": "ui.observer_journal.rebuilt_dynasty.title",
+      "desc_key": "ui.observer_journal.rebuilt_dynasty.desc"
+    },
+    {
+      "id": "chronicled_artifact",
+      "icon": "badge_cat_relic",
+      "category": "sculpt",
+      "title_key": "ui.observer_journal.chronicled_artifact.title",
+      "desc_key": "ui.observer_journal.chronicled_artifact.desc"
+    }
+  ]
+}

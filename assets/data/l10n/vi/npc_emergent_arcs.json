@@ -1,0 +1,775 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "npc_emergent_arcs",
+  "records": {
+    "blood_vendetta": {
+      "name": "Huyết Hải Thâm Thù",
+      "desc": "Mối thù truyền kiếp leo thang từ lời cảnh cáo và phục kích trong đêm tới trận quyết tử bằng kiếm khí và thần thông."
+    },
+    "blood_vendetta_v1": {
+      "title": "Huyết Thệ Thanh Toán",
+      "fb_actor_died": "Khi {fallen} đã quy tiên, {survivor} đành khép lại biến cục \"{arc_title}\" trong tĩnh lặng lạnh lẽo tại {place}.",
+      "fb_actor_possessed": "Biến số khó lường của thiên cơ đã chặt đứt \"{arc_title}\" tại {place}, để lại {survivor} một mình cùng lời thề chưa trọn.",
+      "fb_player_courting": "Một mối trần duyên sâu nặng hơn đã xoay chuyển lòng người khỏi \"{arc_title}\" tại {place}, khiến {survivor} đành thu kiếm lui bước.",
+      "fb_timeout": "Năm tháng dài đằng đẵng làm nguội dần sát ý của \"{arc_title}\", và tại {place}, {survivor} cuối cùng cũng buông bỏ mối thù."
+    },
+    "blood_vendetta_v1_s1": {
+      "beat_label": "Lời Cảnh Cáo Lạnh",
+      "headline": "Tại {place}, {lead_a} công khai vạch mặt {lead_b} vì mối hiềm khích năm xưa, gieo mầm cho một trường huyết thù."
+    },
+    "blood_vendetta_v1_s2": {
+      "beat_label": "Dạ Tịch Phục Kích",
+      "headline": "Bên ngoài {place}, {lead_a} đón lõng {lead_b} trên sườn núi dưới ánh trăng, biến cạnh tranh thành huyết hải thâm thù."
+    },
+    "blood_vendetta_v1_s3": {
+      "beat_label": "Kiếm Khí Giao Phong",
+      "headline": "Tại {place}, {lead_a} và {lead_b} rút kiếm giao phong trước ánh mắt kinh hãi của tu sĩ bốn phương."
+    },
+    "blood_vendetta_v1_s4": {
+      "beat_label": "Sinh Tử Quyết Đoạn",
+      "headline": "Dưới bầu trời u ám tại {place}, {lead_a} và {lead_b} bước vào trận quyết chiến cuối cùng để thanh toán huyết thù."
+    },
+    "blood_vendetta_v2": {
+      "title": "Huyết Nợ Linh Mạch",
+      "fb_actor_died": "Khi {fallen} vẫn lạc ngoài tầm báo thù, {survivor} rải tro tiền giấy khắp {place} rồi khép lại biến cục \"{arc_title}\".",
+      "fb_actor_possessed": "Một bước ngoặt kỳ quái của nhân quả đã cắt ngang \"{arc_title}\" tại {place}, để lại {survivor} trước cuốn sổ huyết nợ còn bỏ ngỏ.",
+      "fb_player_courting": "Một mối trần duyên ấm áp đã xoa dịu cơn giông của \"{arc_title}\" tại {place}, khiến {survivor} hạ bỏ những lá cờ tang.",
+      "fb_timeout": "Cỏ dại đã phủ kín linh mạch hoang tàn gần {place}, và {survivor} cuối cùng cũng để \"{arc_title}\" chìm vào tĩnh lặng."
+    },
+    "blood_vendetta_v2_s1": {
+      "beat_label": "Linh Mạch Nhuốm Máu",
+      "headline": "Gần {place}, {lead_a} đứng trước phế tích còn vương khói lửa trên linh mạch tổ tộc bị cướp phá và lần ra dấu vết sát lục dẫn thẳng tới {lead_b}."
+    },
+    "blood_vendetta_v2_s2": {
+      "beat_label": "Tang Kỳ Khởi Hận",
+      "headline": "Khắp phường thị tại {place}, {lead_a} cho treo cờ tang trắng ghi danh {lead_b}, vung linh thạch treo thưởng mọi tung tích của kẻ thù."
+    },
+    "blood_vendetta_v2_s3": {
+      "beat_label": "Phục Kích Khe Sâu",
+      "headline": "Tại khe núi mù sương bên ngoài {place}, {lead_a} bất ngờ kích hoạt sát trận phục kích {lead_b}, kiếm khí cuồng nộ xé toạc vách đá."
+    },
+    "blood_vendetta_v2_s4": {
+      "beat_label": "Huyết Nợ Đền Trả",
+      "headline": "Trên mảnh đất nhuốm tro tàn tại {place}, {lead_a} và {lead_b} bước vào trận tru sát không khoan nhượng để dứt điểm huyết nợ cướp mạch."
+    },
+    "blood_vendetta_v3": {
+      "title": "Ám Độc Phá Quan",
+      "fb_actor_died": "Khi {fallen} đã bị tử thần mang đi, {survivor} đập nát lư hương tẩm độc tại {place} rồi chấm dứt \"{arc_title}\".",
+      "fb_actor_possessed": "Một biến chuyển kỳ dị của số mệnh khiến \"{arc_title}\" khựng lại tại {place}, để {survivor} ôm mối nghi án chưa có lời đáp.",
+      "fb_player_courting": "Một mối tình cảm mới chớm đã làm nguội bớt oán độc của \"{arc_title}\" tại {place}, khiến {survivor} chọn tĩnh dưỡng thay vì truy sát.",
+      "fb_timeout": "Thương tích năm xưa dần lành theo năm tháng bình lặng tại {place}, nên {survivor} cuối cùng cũng gác lại \"{arc_title}\"."
+    },
+    "blood_vendetta_v3_s1": {
+      "beat_label": "Đan Độc Phản Phệ",
+      "headline": "Trong mật thất bế quan tại {place}, {lead_a} bị linh khí phản phệ dữ dội và phát hiện {lead_b} đã hạ độc vào hương trợ phá quan."
+    },
+    "blood_vendetta_v3_s2": {
+      "beat_label": "Bức Độc Truy Tung",
+      "headline": "Sau khi bức hết dư độc khỏi Đạo Nguyên, {lead_a} truy tung {lead_b} khắp {place} và chặt đứt mọi đầu mối đan phường che chở cho kẻ thù."
+    },
+    "blood_vendetta_v3_s3": {
+      "beat_label": "Đan Các Huyết Chiến",
+      "headline": "Trước dãy đan các tại {place}, {lead_a} dồn ép {lead_b} vào trận huyết chiến rực lửa giữa linh hỏa và kiếm ý."
+    },
+    "blood_vendetta_v3_s4": {
+      "beat_label": "Lấy Huyết Giải Hận",
+      "headline": "Giữa làn khói lưu huỳnh đặc quánh bên ngoài {place}, {lead_a} và {lead_b} quyết chiến sinh tử để thanh toán mối thù hạ độc suýt hủy cả đời tu vi."
+    },
+    "blood_vendetta_v4": {
+      "title": "Huyết Ấn Truy Hồn",
+      "fb_actor_died": "Khi {fallen} ngã xuống nơi phương xa, huyết ấn tự khắc tiêu tan, để {survivor} khép lại \"{arc_title}\" tại {place}.",
+      "fb_actor_possessed": "Một luồng thiên cơ khó lường làm đứt đoạn huyết ấn tại {place}, chặn đứng \"{arc_title}\" trước khi {survivor} kịp ra tay.",
+      "fb_player_courting": "Tấm chân tình dịu êm đã trấn an đạo tâm dậy sóng tại {place}, khiến {survivor} tự tay giải trừ huyết thệ của \"{arc_title}\".",
+      "fb_timeout": "Nhiều năm bặt vô âm tín khiến tàn lực của huyết ấn cạn kiệt tại {place}, nên {survivor} đành từ bỏ \"{arc_title}\"."
+    },
+    "blood_vendetta_v4_s1": {
+      "beat_label": "Hạ Ấn Truy Hồn",
+      "headline": "Tại ngã rẽ lộng gió gần {place}, {lead_a} thiêu đốt một giọt tinh huyết để hạ ấn truy hồn đỏ thẫm lên người {lead_b}."
+    },
+    "blood_vendetta_v4_s2": {
+      "beat_label": "Huyết Ấn Cảm Ứng",
+      "headline": "Lần theo nhịp cảm ứng của huyết ấn vượt qua trùng sơn, {lead_a} liên tục dạ tập bức {lead_b} phải rời khỏi chốn ẩn náu tại {place}."
+    },
+    "blood_vendetta_v4_s3": {
+      "beat_label": "Khai Chiến Biển Giới",
+      "headline": "Trước cửa vào một Bí Cảnh gần {place}, {lead_a} và {lead_b} ác chiến dữ dội khi huyết ấn đỏ rực bùng sáng giữa hai người."
+    },
+    "blood_vendetta_v4_s4": {
+      "beat_label": "Đoạn Ấn Quyết Tử",
+      "headline": "Dưới ráng chiều đỏ như máu tại {place}, {lead_a} và {lead_b} bước vào trận sinh tử định đoạt khi chỉ một người còn sống mới xóa được huyết ấn."
+    },
+    "forbidden_bond": {
+      "name": "Nghiệt Duyên Cấm Kỵ",
+      "desc": "Hai tu sĩ cách trở môn phái hay bị ràng buộc bởi môn quy bất chấp dị nghị để kết nên duyên đạo lữ bí mật."
+    },
+    "forbidden_bond_v1": {
+      "title": "Lời Hẹn Dưới Trăng Tàn",
+      "fb_actor_died": "Sau khi {fallen} rời khỏi cõi đời, {survivor} lặng lẽ tưởng niệm \"{arc_title}\" trong cô tịch tại {place}.",
+      "fb_actor_possessed": "Thiên cơ xoay chuyển đột ngột làm đứt đoạn \"{arc_title}\" tại {place}, chỉ còn lại cho {survivor} một hồi ức lặng thầm.",
+      "fb_player_courting": "Một mối tơ duyên khác đã dẫn lối rời xa \"{arc_title}\" tại {place}, và {survivor} chọn cách lui về trong bình thản.",
+      "fb_timeout": "Đường xa cùng trọng trách dần bào mòn \"{arc_title}\", cho tới khi {survivor} đành gác lại lời ước hẹn tại {place}."
+    },
+    "forbidden_bond_v1_s1": {
+      "beat_label": "Mật Ước Đêm Khuya",
+      "headline": "Bên ánh đèn tĩnh lặng của {place}, {lead_a} và {lead_b} lén hẹn gặp nhau luận đạo thâu đêm."
+    },
+    "forbidden_bond_v1_s2": {
+      "beat_label": "Tin Đồn Dậy Sóng",
+      "headline": "Tin đồn tại {place} nối tên {lead_a} với {lead_b}, khiến các trưởng lão nghiêm khắc truyền lời răn đe."
+    },
+    "forbidden_bond_v1_s3": {
+      "beat_label": "Thử Thách Đạo Tâm",
+      "headline": "Tại {place}, {lead_a} và {lead_b} giao đấu điểm chỉ để chứng tỏ đạo tâm kiên định trước những lời gièm pha."
+    },
+    "forbidden_bond_v1_s4": {
+      "beat_label": "Bất Chấp Môn Quy",
+      "headline": "Trước sự chứng kiến tại {place}, {lead_a} và {lead_b} vượt qua mọi cấm kỵ để cùng lập thệ kết thành đạo lữ."
+    },
+    "forbidden_bond_v2": {
+      "title": "Đôi Cánh Vượt Sơn Môn",
+      "fb_actor_died": "Khi tin {fallen} đã tạ thế truyền tới {place}, {survivor} thả mảnh ngọc giản đôi xuống dòng sông rồi khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên ý xoay chuyển bất ngờ khiến đôi ngả chia ly tại {place}, khép lại \"{arc_title}\" khi {survivor} còn giữ bức thư chưa kịp gửi.",
+      "fb_player_courting": "Một mối lương duyên chân thành hơn đã gọi lối trái tim tại {place}, nên {survivor} nhẹ nhàng buông tay chúc phúc cho \"{arc_title}\".",
+      "fb_timeout": "Nhiều mùa tuần tra gắt gao đã làm phai giấc mộng \"{arc_title}\" tại {place}, cho tới khi {survivor} lặng lẽ quay bước một mình."
+    },
+    "forbidden_bond_v2_s1": {
+      "beat_label": "Ngọc Giản Truyền Tình",
+      "headline": "Dưới cầu liễu vắng tại {place}, {lead_a} và {lead_b} lặng lẽ trao nhau mảnh ngọc giản khắc mật ngữ bất chấp ranh giới hai phái đối địch."
+    },
+    "forbidden_bond_v2_s2": {
+      "beat_label": "Lộ Dấu Tuần Sơn",
+      "headline": "Tuần sơn bên ngoài {place} bắt gặp {lead_a} che chắn cho {lead_b} giữa màn sương, làm dấy lên lệnh truy trách dữ dội từ cả hai sơn môn."
+    },
+    "forbidden_bond_v2_s3": {
+      "beat_label": "Phá Trận Đồng Hành",
+      "headline": "Tại cửa ải rực ánh đèn ở {place}, {lead_a} và {lead_b} xuất chiêu điểm chỉ ăn ý để thoát khỏi vòng vây truy cản và thử thách chí nguyện đồng hành."
+    },
+    "forbidden_bond_v2_s4": {
+      "beat_label": "Bỏ Phái Thành Đôi",
+      "headline": "Đặt lại lệnh bài môn phái trên bàn đá tại {place}, {lead_a} và {lead_b} cùng nhau rời khỏi sơn môn, lập thệ kết duyên đạo lữ."
+    },
+    "forbidden_bond_v3": {
+      "title": "Liên Tâm Dưới Ánh Mắt Trưởng Lão",
+      "fb_actor_died": "Sau khi {fallen} lìa đời trước ngày có phán quyết, {survivor} thắp một ngọn đèn bạch liên cô độc tại {place} rồi khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Biến số khó lường của vận mệnh khiến buổi thẩm định \"{arc_title}\" dừng lại tại {place}, để {survivor} trầm tư lặng lẽ.",
+      "fb_player_courting": "Một mối đồng điệu sâu nặng hơn ở phương khác đã xoay chuyển \"{arc_title}\" tại {place}, khiến {survivor} bình thản rút lại đơn thỉnh cầu.",
+      "fb_timeout": "Những lần trì hoãn bất tận của trưởng lão viện đã làm nguội \"{arc_title}\" tại {place}, để {survivor} lặng lẽ xếp lại tâm nguyện."
+    },
+    "forbidden_bond_v3_s1": {
+      "beat_label": "Hương Điện Đồng Tâm",
+      "headline": "Trong đêm canh kinh mùa thu tại {place}, {lead_a} và {lead_b} nán lại tới bình minh, nhen nhóm mối tình cảm trái với thanh quy nghiêm ngặt."
+    },
+    "forbidden_bond_v3_s2": {
+      "beat_label": "Trưởng Lão Lệnh Đoạn",
+      "headline": "Bị triệu lên Chấp Pháp Điện tại {place}, {lead_a} và {lead_b} phải nhận nghiêm lệnh từ các trưởng lão buộc đoạn tuyệt mọi tư tình."
+    },
+    "forbidden_bond_v3_s3": {
+      "beat_label": "Vấn Tâm Thí Kiếm",
+      "headline": "Trên ngọc đài tại {place}, {lead_a} và {lead_b} giao đấu điểm chỉ dưới ánh mắt giám sát của trưởng lão, chứng minh tình duyên chỉ làm đạo tâm thêm sáng."
+    },
+    "forbidden_bond_v3_s4": {
+      "beat_label": "Lập Thệ Trước Điện",
+      "headline": "Giữa lúc nghị sự điện chia rẽ tại {place}, {lead_a} và {lead_b} sánh vai quỳ xuống, công khai lập thệ kết làm đạo lữ trước toàn môn."
+    },
+    "forbidden_bond_v4": {
+      "title": "Dạ Khúc Chính Ma",
+      "fb_actor_died": "Nghe tin {fallen} đã ngã xuống trong bóng tối, {survivor} rót chén rượu chưa chạm môi xuống nền đá {place} rồi khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Một gợn sóng nhân quả khó lường đã cắt đứt \"{arc_title}\" tại {place}, bỏ lại {survivor} đơn độc dưới tán bách đêm.",
+      "fb_player_courting": "Một mối trần duyên quang minh đã kéo trái tim rời khỏi bóng tối tại {place}, khiến {survivor} nhẹ nhàng khép lại \"{arc_title}\".",
+      "fb_timeout": "Ngọn đèn nửa đêm tại {place} tắt lặng hết mùa này sang mùa khác, cho tới khi {survivor} để \"{arc_title}\" tan vào màn sương."
+    },
+    "forbidden_bond_v4_s1": {
+      "beat_label": "Đêm Mưa Đồng Ẩn",
+      "headline": "Trú mưa linh bão bên ngoài {place}, {lead_a} và {lead_b} tạm gác ranh giới chính ma để cùng sưởi ấm bên ánh lửa tới sáng."
+    },
+    "forbidden_bond_v4_s2": {
+      "beat_label": "Ám Dạ Tương Phùng",
+      "headline": "Dưới vách đá không trăng gần {place}, {lead_a} và {lead_b} cải trang hẹn gặp lúc nửa đêm, trao đổi tâm đắc và nỗi lòng thầm kín."
+    },
+    "forbidden_bond_v4_s3": {
+      "beat_label": "Giả Chiến Lưu Tình",
+      "headline": "Chạm mặt giữa buổi giằng co biên giới tại {place}, {lead_a} và {lead_b} cố ý giao phong điểm chỉ hoa mỹ, thu lại mọi sát chiêu trước mắt hai phe."
+    },
+    "forbidden_bond_v4_s4": {
+      "beat_label": "Ám Ước Đạo Lữ",
+      "headline": "Trong rừng bách khuất nẻo bên ngoài {place}, {lead_a} và {lead_b} nâng chén giữa sương đêm, thầm lập minh ước đạo lữ vượt ngoài chính tà."
+    },
+    "relic_scramble": {
+      "name": "Tranh Đoạt Dị Bảo",
+      "desc": "Các tu sĩ tầm bảo chạy đua qua cổ tích hoang phế và phong ấn Bí Cảnh để giành lấy pháp bảo truyền thuyết."
+    },
+    "relic_scramble_v1": {
+      "title": "Cuộc Đua Vào Bảo Khố Cổ",
+      "fb_actor_died": "Sau khi {fallen} ngã xuống giữa hành trình, {survivor} đành từ bỏ \"{arc_title}\" tại {place} trước khi phong ấn khép lại.",
+      "fb_actor_possessed": "Thời vận xoay chiều đột ngột chấm dứt \"{arc_title}\" tại {place}, để lại {survivor} tay trắng bên phế tích.",
+      "fb_player_courting": "Lòng người đổi hướng khiến nhiệt huyết với \"{arc_title}\" lắng xuống tại {place}, và {survivor} thu cất tấm đồ cổ.",
+      "fb_timeout": "Mọi manh mối quanh {place} đều nguội lạnh, khiến {survivor} đành kết thúc \"{arc_title}\" và rời đi."
+    },
+    "relic_scramble_v1_s1": {
+      "beat_label": "Manh Mối Ngọc Giản",
+      "headline": "Tại {place}, {lead_a} và {lead_b} cùng lần ra hai mảnh ngọc giản cổ chỉ lối về một kiện dị bảo thất lạc."
+    },
+    "relic_scramble_v1_s2": {
+      "beat_label": "Phá Trận Ngoại Vi",
+      "headline": "Gần {place}, {lead_a} và {lead_b} tranh nhau vượt qua cổ trận biến hóa để chạm tới cửa vào bảo khố Bí Cảnh."
+    },
+    "relic_scramble_v1_s3": {
+      "beat_label": "Giao Chiến Trước Cửa",
+      "headline": "Trước thạch môn nứt vỡ tại {place}, {lead_a} và {lead_b} ác chiến giành quyền tiến vào nội điện trước."
+    },
+    "relic_scramble_v1_s4": {
+      "beat_label": "Quyết Chiến Bảo Khố",
+      "headline": "Sâu trong Bí Cảnh gần {place}, {lead_a} và {lead_b} vượt qua cạm bẫy thượng cổ trong trận quyết đấu giành dị bảo."
+    },
+    "relic_scramble_v2": {
+      "title": "Tinh Lô Trầm Uyên",
+      "fb_actor_died": "Sau khi {fallen} vùi thân dưới làn nước sụp đổ, {survivor} tay trắng ngoi lên tại {place} và từ bỏ \"{arc_title}\".",
+      "fb_actor_possessed": "Dòng chảy thiên cơ đột ngột xoay chiều đã khép lại \"{arc_title}\" tại {place}, để {survivor} nhìn ánh tinh hỏa chìm sâu trở lại đáy uyên.",
+      "fb_player_courting": "Mối tơ duyên mới chớm đã kéo lòng người rời xa \"{arc_title}\" tại {place}, khiến {survivor} đành để bảo đỉnh ngủ yên nơi đáy nước.",
+      "fb_timeout": "Khi tinh triều rút đi và khép kín cửa uyên tại {place}, {survivor} đành buông bỏ \"{arc_title}\" mà quay bước lên bờ."
+    },
+    "relic_scramble_v2_s1": {
+      "beat_label": "Tinh Triều Báo Hiệu",
+      "headline": "Bên dòng nước thẫm tại {place}, {lead_a} và {lead_b} cùng cảm ứng được luồng dị chấn từ cổ đỉnh Tinh Lô vùi sâu dưới đáy uyên."
+    },
+    "relic_scramble_v2_s2": {
+      "beat_label": "Lặn Phá Thủy Trận",
+      "headline": "Lao xuống Bí Cảnh ngập nước dưới lòng {place}, {lead_a} và {lead_b} tranh nhau cắt đứt cổ trận khốn thủy canh giữ thạch thất luyện khí."
+    },
+    "relic_scramble_v2_s3": {
+      "beat_label": "Giao Phong Miệng Lô",
+      "headline": "Trên miệng cổ đỉnh Tinh Lô rực sáng tại {place}, {lead_a} và {lead_b} tung linh hỏa giao chiến dữ dội giữa màn tàn tinh nóng bỏng."
+    },
+    "relic_scramble_v2_s4": {
+      "beat_label": "Tinh Hỏa Thức Tỉnh",
+      "headline": "Khi Bí Cảnh gần {place} rung chuyển và kích hoạt cấm chế tinh hỏa sau cùng, {lead_a} và {lead_b} dốc toàn lực quyết chiến đoạt lấy bảo đỉnh."
+    },
+    "relic_scramble_v3": {
+      "title": "Song Phiến Đoạn Kiếm Ấn",
+      "fb_actor_died": "Khi {fallen} ngã xuống giữa rừng cổ kiếm, {survivor} cất kín mảnh ấn lẻ loi tại {place}, khép lại \"{arc_title}\" trong ảm đạm.",
+      "fb_actor_possessed": "Một biến chuyển khó lường của thiên mệnh đã chặn đứng \"{arc_title}\" tại {place}, để lại cho {survivor} mảnh kiếm ấn lặng tiếng.",
+      "fb_player_courting": "Mối duyên tình mới làm dịu đi sát khí của \"{arc_title}\" tại {place}, khiến {survivor} thu kiếm không tranh đoạt nữa.",
+      "fb_timeout": "Hết mùa này sang mùa khác chẳng ai chịu nhượng bộ tại {place}, cho tới khi {survivor} đành rời khỏi \"{arc_title}\" với kiếm ấn vẫn chia đôi."
+    },
+    "relic_scramble_v3_s1": {
+      "beat_label": "Song Ấn Cộng Hưởng",
+      "headline": "Tại {place}, hai nửa mảnh kiếm ấn cổ mà {lead_a} và {lead_b} mang theo bất ngờ phát tiếng ngân cộng hưởng, khiến cả hai lập tức nhận ra nhau."
+    },
+    "relic_scramble_v3_s2": {
+      "beat_label": "Liên Thủ Đầy Nghi Kỵ",
+      "headline": "Vì cần hợp cả hai mảnh mới mở được cổ kiếm môn gần {place}, {lead_a} và {lead_b} miễn cưỡng liên thủ nhưng luôn đề phòng nhau từng bước."
+    },
+    "relic_scramble_v3_s3": {
+      "beat_label": "Trở Mặt Trước Kiếm Trũng",
+      "headline": "Ngay khoảnh khắc kiếm bi nội điện trồi lên tại {place}, {lead_a} và {lead_b} lập tức xé bỏ minh ước, tế phi kiếm tranh đoạt nửa ấn còn lại."
+    },
+    "relic_scramble_v3_s4": {
+      "beat_label": "Kiếm Ấn Hợp Nhất",
+      "headline": "Giữa cơn bão kiếm ý thức tỉnh tại {place}, {lead_a} và {lead_b} bước vào trận quyết đấu phân định chủ nhân của thanh kiếm ấn hoàn chỉnh."
+    },
+    "relic_scramble_v4": {
+      "title": "Huyết Đấu Bảo Khố",
+      "fb_actor_died": "Khi {fallen} bỏ mạng giữa cơn hỗn loạn trong bảo khố, {survivor} lẩn vào hẻm tối tại {place} và khép lại \"{arc_title}\" trong máu và tro tàn.",
+      "fb_actor_possessed": "Một bước ngoặt bất ngờ của vận số đã đảo lộn \"{arc_title}\" tại {place}, buộc {survivor} phải tay trắng bỏ dở mưu đồ cướp khố.",
+      "fb_player_courting": "Một mối chân tình sâu nặng hơn đã kéo lòng người khỏi tham vọng của \"{arc_title}\" tại {place}, khiến {survivor} quay bước trước khi cửa khố mở ra.",
+      "fb_timeout": "Sau khi thương hội âm thầm chuyển kiện dị bảo khỏi {place}, {survivor} đành hủy bỏ \"{arc_title}\" và thiêu rụi bản đồ mật khố."
+    },
+    "relic_scramble_v4_s1": {
+      "beat_label": "Mật Tin Hắc Thị",
+      "headline": "Sau bức rèm đỏ của phiên đấu giá ngầm tại {place}, {lead_a} và {lead_b} cùng chạm ánh mắt khi kiện áp trục tuyệt thế lộ diện."
+    },
+    "relic_scramble_v4_s2": {
+      "beat_label": "Đêm Khuya Phá Khố",
+      "headline": "Lẻn vào mật khố phủ ánh đèn lồng tại {place} lúc nửa đêm, {lead_a} và {lead_b} liên tiếp tung phù triện phá rối đường đột nhập của đối phương."
+    },
+    "relic_scramble_v4_s3": {
+      "beat_label": "Ác Chiến Mật Khố",
+      "headline": "Giữa tiếng chuông cảnh báo vang dội trong bảo khố tại {place}, {lead_a} và {lead_b} rút binh khí ác chiến ngay bên chiếc hộp ngọc vừa vỡ tung."
+    },
+    "relic_scramble_v4_s4": {
+      "beat_label": "Phục Kích Đường Thoát",
+      "headline": "Trên những mái ngói mù sương ngoài {place}, {lead_a} giăng phục kích chí mạng chặn đường {lead_b} để quyết định ai mang dị bảo tẩu thoát trong đêm."
+    },
+    "mentor_betrayal": {
+      "name": "Sư Môn Phản Bội",
+      "desc": "Nghi kỵ, bí tịch bị đánh cắp và kiêu hãnh tổn thương làm rạn nứt đạo thống, dẫn tới đoạn tuyệt và truy sát."
+    },
+    "mentor_betrayal_v1": {
+      "title": "Đạo Thống Rạn Nứt",
+      "fb_actor_died": "Khi {fallen} không còn trên dương thế, {survivor} thắp nén hương trầm tại {place} rồi khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Biến cố khó giải thích đã chấm dứt \"{arc_title}\" tại {place}, khiến {survivor} lặng lẽ rời khỏi đại điện.",
+      "fb_player_courting": "Trần duyên mới làm phai nhạt sóng gió của \"{arc_title}\" tại {place}, và {survivor} chọn cách không truy cứu nữa.",
+      "fb_timeout": "Năm tháng làm dịu đi vụ bê bối của \"{arc_title}\", và tại {place}, {survivor} ngừng truy đuổi ân oán năm xưa."
+    },
+    "mentor_betrayal_v1_s1": {
+      "beat_label": "Bí Tịch Thất Lạc",
+      "headline": "Tại {place}, {lead_a} chất vấn {lead_b} về cuốn bí tịch biến mất, làm lung lay niềm tin bấy lâu nay."
+    },
+    "mentor_betrayal_v1_s2": {
+      "beat_label": "Đoạn Tuyệt Sư Đồ",
+      "headline": "Tại ngoại viện {place}, {lead_a} và {lead_b} bẻ gãy tín vật đồng môn và tuyên bố ân đoạn nghĩa tuyệt."
+    },
+    "mentor_betrayal_v1_s3": {
+      "beat_label": "Đồng Môn Tương Tàn",
+      "headline": "Tại {place}, {lead_a} và {lead_b} dùng chính tuyệt học đồng nguyên đối kháng để phân định ai xứng kế thừa y bát."
+    },
+    "mentor_betrayal_v1_s4": {
+      "beat_label": "Thanh Lý Môn Hộ",
+      "headline": "Trước bài vị tổ sư tại {place}, {lead_a} và {lead_b} dứt điểm mối phản bội bằng một trận sinh tử."
+    },
+    "mentor_betrayal_v2": {
+      "title": "Mưu Độc Dưỡng Lô Đỉnh",
+      "fb_actor_died": "Khi {fallen} bỏ mạng trước lúc luyện trận khép lại, {survivor} đập nát chiếc đan lô nhuốm máu tại {place} và khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Một biến cố kỳ quái của thiên cơ đã phá vỡ mưu đồ của \"{arc_title}\" tại {place}, để lại {survivor} lặng đứng giữa đống tro tàn.",
+      "fb_player_courting": "Một mối chân tình trần thế đã xoay chuyển tâm niệm khỏi âm mưu đen tối của \"{arc_title}\" tại {place}, khiến {survivor} rời khỏi mật thất.",
+      "fb_timeout": "Khi thiên thời luyện đạo đã trôi qua từ lâu tại {place}, {survivor} dập tắt ngọn lửa lò và để \"{arc_title}\" chìm vào dĩ vãng."
+    },
+    "mentor_betrayal_v2_s1": {
+      "beat_label": "Phù Văn Luyện Hồn",
+      "headline": "Trong lúc tĩnh tọa tại đan các ở {place}, {lead_b} phát hiện ấn phù huyết mặc luyện hồn ẩn giấu trong linh đan mà {lead_a} ban thưởng."
+    },
+    "mentor_betrayal_v2_s2": {
+      "beat_label": "Đập Vỡ Lô Đỉnh",
+      "headline": "Không cam tâm làm lô đỉnh sống, {lead_b} lật tung linh lô tại {place} và công khai cắt đứt toàn bộ tình nghĩa sư đồ với {lead_a}."
+    },
+    "mentor_betrayal_v2_s3": {
+      "beat_label": "Truy Sát Đoạt Hồn",
+      "headline": "Dọc theo sườn núi mù sương ngoài {place}, {lead_a} tung xiềng khóa hồn ép sát {lead_b}, châm ngòi cho một trận tử chiến thoát thân."
+    },
+    "mentor_betrayal_v2_s4": {
+      "beat_label": "Phản Phệ Luyện Thất",
+      "headline": "Giữa ánh lửa đỏ rực của mật thất luyện đạo tại {place}, {lead_a} và {lead_b} tử chiến để phân định ai sẽ nuốt chửng đạo cơ của kẻ kia."
+    },
+    "mentor_betrayal_v3": {
+      "title": "Đoạt Kinh Đoạn Sơn Môn",
+      "fb_actor_died": "Sau khi {fallen} sớm gặp đại nạn trên đường bôn ba, {survivor} mang hộp kinh rách nát trở về {place} rồi lặng lẽ khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên cơ xoay chuyển khó hiểu đã cắt ngang \"{arc_title}\" tại {place}, để lại {survivor} lặng nhìn bệ thờ tàng kinh trống không.",
+      "fb_player_courting": "Một mối tình duyên mới chớm đã làm dịu cơn thịnh nộ của \"{arc_title}\" tại {place}, khiến {survivor} thu hồi lệnh truy sát.",
+      "fb_timeout": "Khi năm tháng vùi lấp mọi dấu vết của cuốn mật kinh quanh {place}, {survivor} khóa chặt cửa tàng các và đành khép lại \"{arc_title}\"."
+    },
+    "mentor_betrayal_v3_s1": {
+      "beat_label": "Tàng Kinh Các Thất Thủ",
+      "headline": "Nhân đêm mưa bão tại {place}, {lead_b} phá khóa ngọc Tàng Kinh Các rồi biến mất cùng cuộn tổ kinh vốn giao cho {lead_a} trấn giữ."
+    },
+    "mentor_betrayal_v3_s2": {
+      "beat_label": "Trục Xuất Sơn Môn",
+      "headline": "Trước cổng đá sơn môn tại {place}, {lead_a} gạch tên {lead_b} khỏi gia phả đạo thống và ban lệnh truy nã đỏ khắp đại lục."
+    },
+    "mentor_betrayal_v3_s3": {
+      "beat_label": "Chặn Đường Đoạn Kiều",
+      "headline": "Trên cây cầu đá trơn ướt ngoài {place}, {lead_a} chặn đứng bước chạy trốn của {lead_b} trong trận giao phong dữ dội giữa kiếm quang và mật phù."
+    },
+    "mentor_betrayal_v3_s4": {
+      "beat_label": "Tro Tàn Cổ Kinh",
+      "headline": "Trên đỉnh núi lộng gió phía trên {place}, {lead_a} và {lead_b} quyết chiến tàn khốc khiến thanh danh đạo thống chìm trong sóng gió phân liệt."
+    },
+    "mentor_betrayal_v4": {
+      "title": "Chén Độc Trà Trước Lôi Kiếp",
+      "fb_actor_died": "Khi {fallen} đã bỏ mạng trước lúc mây giông tan biến, {survivor} đổ chén trà độc xuống nền đá tại {place} và khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Một cuộc đảo chiều kỳ lạ của vận mệnh đã chấm dứt \"{arc_title}\" tại {place}, để lại {survivor} đơn độc điều tức hàn gắn kinh mạch.",
+      "fb_player_courting": "Một mối chân tình nơi hồng trần đã xoa dịu oán hận của \"{arc_title}\" tại {place}, khiến {survivor} chọn cách buông bỏ ân oán xưa.",
+      "fb_timeout": "Khi mây kiếp đã tan và năm tháng dài xoa dịu thương tích cũ tại {place}, {survivor} cuối cùng cũng khép lại trang sử của \"{arc_title}\"."
+    },
+    "mentor_betrayal_v4_s1": {
+      "beat_label": "Chén Trà Ngậm Hàn Độc",
+      "headline": "Đêm trước kỳ bế quan độ kiếp tại {place}, {lead_a} bàng hoàng nhận ra vị hàn độc đoạn mạch ẩn trong chén linh trà do {lead_b} dâng lên."
+    },
+    "mentor_betrayal_v4_s2": {
+      "beat_label": "Phá Vỡ Tụ Linh Trận",
+      "headline": "Gượng sức thoát khỏi tụ linh trận bị phá ngầm tại {place}, {lead_a} vạch trần tội phản nghịch của {lead_b} và dứt bỏ mọi lời thề sư đồ."
+    },
+    "mentor_betrayal_v4_s3": {
+      "beat_label": "Tập Kích Dưới Kiếp Vân",
+      "headline": "Khi mây kiếp đen kịt vần vũ trên bầu trời {place}, {lead_b} bất ngờ xuất thủ tập kích {lead_a} lúc suy yếu nhằm diệt khẩu tận gốc."
+    },
+    "mentor_betrayal_v4_s4": {
+      "beat_label": "Quyết Tử Dưới Lôi Đình",
+      "headline": "Giữa những tia thiên lôi giáng xuống {place}, {lead_a} và {lead_b} bước vào trận quyết chiến khốc liệt để định đoạt kẻ sống sót duy nhất."
+    },
+    "prodigy_rivalry": {
+      "name": "Thiên Kiêu Tranh Phong",
+      "desc": "Hai bậc kỳ tài cùng thời so kiếm, luận đạo và tranh danh khắp đại lục để phân định ngôi đầu thế hệ."
+    },
+    "prodigy_rivalry_v1": {
+      "title": "Song Kiêu Luận Kiếm",
+      "fb_actor_died": "Hay tin {fallen} đã tạ thế, {survivor} rót chén rượu tiễn biệt tại {place} và khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên mệnh đột ngột đổi chiều tại {place}, khiến \"{arc_title}\" dừng lại khi {survivor} đi tìm đối thủ mới.",
+      "fb_player_courting": "Chuyện tình duyên khiến lòng người phân tâm khỏi \"{arc_title}\" tại {place}, để {survivor} đành hoãn ngày tỷ thí.",
+      "fb_timeout": "Không thể hẹn được trận chung kết tại {place}, {survivor} đành để \"{arc_title}\" trôi vào giai thoại."
+    },
+    "prodigy_rivalry_v1_s1": {
+      "beat_label": "Chiến Thư Công Khai",
+      "headline": "Tại {place}, {lead_a} gửi chiến thư hẹn đấu cùng {lead_b}, khiến giới tu hành khắp cõi bàn tán sôi nổi."
+    },
+    "prodigy_rivalry_v1_s2": {
+      "beat_label": "Luận Đạo Tranh Hùng",
+      "headline": "Tại đình đài đông đúc ở {place}, {lead_a} và {lead_b} luận bàn kiếm ý và đạo lý bất phân thắng bại."
+    },
+    "prodigy_rivalry_v1_s3": {
+      "beat_label": "Lôi Đài Giao Đấu",
+      "headline": "Trên thạch đài tại {place}, {lead_a} và {lead_b} tỷ thí điểm chỉ đầy hoa mỹ khiến quần hùng tán thưởng."
+    },
+    "prodigy_rivalry_v1_s4": {
+      "beat_label": "Đỉnh Phong Hội Ngộ",
+      "headline": "Tại đại hội đỉnh phong ở {place}, {lead_a} và {lead_b} tỷ thí kiệt sức rồi sinh lòng tương tích, kết nghĩa kim lan."
+    },
+    "prodigy_rivalry_v2": {
+      "title": "Cửu Phong Luận Kiếm Ý",
+      "fb_actor_died": "Sau khi {fallen} rời khỏi nhân thế, {survivor} cắm vỏ kiếm gãy bên vách đá tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên cơ xoay chuyển đột ngột làm lặng im \"{arc_title}\" tại {place}, để {survivor} đơn độc mài giũa kiếm đạo.",
+      "fb_player_courting": "Mối tơ duyên ấm áp kéo lòng người rời xa \"{arc_title}\" tại {place}, khiến {survivor} đành gác lại lời thách đấu thứ hạng.",
+      "fb_timeout": "Mưa gió trên núi liên tiếp trì hoãn ngày tỷ thí tại {place}, khiến {survivor} cuối cùng đành khép lại \"{arc_title}\"."
+    },
+    "prodigy_rivalry_v2_s1": {
+      "beat_label": "Tàng Phong Thử Kiếm",
+      "headline": "Trước vách đá khắc kiếm tại {place}, {lead_a} và {lead_b} chưa rút kiếm đã dùng kiếm ý giao phong, khiến tu sĩ Cửu Phong xôn xao."
+    },
+    "prodigy_rivalry_v2_s2": {
+      "beat_label": "Tranh Hạng Thiên Kiêu",
+      "headline": "Tại ngọc đình ở {place}, {lead_a} công khai khiêu chiến thứ hạng trên bảng thiên kiêu của {lead_b}, lấy thanh danh kiếm đạo làm cược."
+    },
+    "prodigy_rivalry_v2_s3": {
+      "beat_label": "Vân Kiều Điểm Kiếm",
+      "headline": "Trên cầu mây mờ sương tại {place}, {lead_a} và {lead_b} điểm kiếm giao đấu, kiếm khí lạnh buốt quét khắp sơn cốc."
+    },
+    "prodigy_rivalry_v2_s4": {
+      "beat_label": "Tuyệt Đỉnh Xuất Kiếm",
+      "headline": "Trên tuyệt đỉnh lộng gió tại {place}, {lead_a} và {lead_b} rút trọn phong mang, quyết chiến khốc liệt để tranh ngôi đệ nhất kiếm."
+    },
+    "prodigy_rivalry_v3": {
+      "title": "Đan Lô Đánh Cược Của Song Tài",
+      "fb_actor_died": "Khi tin {fallen} đã tạ thế truyền về, {survivor} dập tắt linh hỏa tại {place} và từ bỏ \"{arc_title}\".",
+      "fb_actor_possessed": "Vận mệnh đổi thay khó lường đã dập tắt \"{arc_title}\" tại {place}, để lại {survivor} bên chiếc đan lô nguội lạnh.",
+      "fb_player_courting": "Chuyện tình duyên làm dịu đi khí thế tranh đua của \"{arc_title}\" tại {place}, và {survivor} thu hồi số linh dược đặt cược.",
+      "fb_timeout": "Linh thảo quý dần tàn úa qua bao mùa tại {place}, khiến {survivor} tuyên bố khép lại \"{arc_title}\" không phân thắng bại."
+    },
+    "prodigy_rivalry_v3_s1": {
+      "beat_label": "Thách Đấu Khai Lô",
+      "headline": "Giữa dược thị tại {place}, {lead_a} chê bai đan phương của {lead_b} và đặt ra cuộc đánh cược khai lô luyện đan trước bàn dân."
+    },
+    "prodigy_rivalry_v3_s2": {
+      "beat_label": "Tỷ Thí Đan Hỏa",
+      "headline": "Bên đài hỏa mạch tại {place}, {lead_a} và {lead_b} đồng thời thúc giục đan hỏa cực thịnh, dẫn động đan vụ vàng óng khắp trời."
+    },
+    "prodigy_rivalry_v3_s3": {
+      "beat_label": "Đan Lô Rạn Vỡ",
+      "headline": "Khi cấm chế đan lô bất ngờ rạn vỡ tại {place}, {lead_a} và {lead_b} đổ lỗi cho nhau rồi động thủ dữ dội giữa làn khói dược."
+    },
+    "prodigy_rivalry_v3_s4": {
+      "beat_label": "Quyết Chiến Đan Đạo",
+      "headline": "Trước Đan Các tại {place}, {lead_a} và {lead_b} toàn lực quyết đấu để đoạt lấy bảo lô đặt cược cùng tàn phương cổ đan."
+    },
+    "prodigy_rivalry_v4": {
+      "title": "Thập Niên Chi Ước Dưới Kiếp Vân",
+      "fb_actor_died": "Khi {fallen} quy tiên trước lúc kỳ hẹn mười năm trọn vẹn, {survivor} đứng một mình dưới mưa tại {place} để khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Biến số đột ngột của thiên ý cắt đứt \"{arc_title}\" tại {place}, để {survivor} một mình đối diện cơn giông phía trước.",
+      "fb_player_courting": "Mối trần duyên mới kéo tâm trí rời khỏi \"{arc_title}\" tại {place}, và {survivor} chủ động giải trừ lời ước hẹn mười năm.",
+      "fb_timeout": "Kỳ hẹn mười năm lặng lẽ trôi qua tại {place}, cho tới khi {survivor} cất đi tờ chiến thư cũ của \"{arc_title}\"."
+    },
+    "prodigy_rivalry_v4_s1": {
+      "beat_label": "Lập Ước Mười Năm",
+      "headline": "Dưới tầng mây giông vần vũ tại {place}, {lead_a} và {lead_b} lập nên thập niên chi ước, hẹn ngày kiểm chứng ai đi xa hơn trên đại đạo."
+    },
+    "prodigy_rivalry_v4_s2": {
+      "beat_label": "Thanh Danh Vang Xa",
+      "headline": "Tại {place}, tin đồn {lead_a} liên tiếp đột phá truyền tới tai {lead_b}, thôi thúc cả hai bế quan mài giũa thần thông."
+    },
+    "prodigy_rivalry_v4_s3": {
+      "beat_label": "Tiền Tấu Trước Lôi Kiếp",
+      "headline": "Trên sống núi rực ánh chớp tại {place}, {lead_a} và {lead_b} giao đấu ngắn ngủi đầy uy thế để dò xét căn cơ đạo hạnh của nhau."
+    },
+    "prodigy_rivalry_v4_s4": {
+      "beat_label": "Kết Nghĩa Dưới Kiếp Vân",
+      "headline": "Khi kiếp vân đen kịt tụ về trên bầu trời {place}, {lead_a} và {lead_b} hoàn thành ước hẹn mười năm rồi tương kính kết nghĩa kim lan."
+    },
+    "sect_schism": {
+      "name": "Tông Môn Phân Liệt",
+      "desc": "Các phe phái đối lập về đạo thống trong tông môn lôi kéo trưởng lão và đệ tử vào cuộc đối đầu công khai."
+    },
+    "sect_schism_v1": {
+      "title": "Nhất Điện Lưỡng Kỳ",
+      "fb_actor_died": "Sau khi {fallen} quy tiên, {survivor} niêm phong sổ sách phe phái tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Sự chuyển dịch quyền lực bất ngờ chặn đứng \"{arc_title}\" tại {place}, để {survivor} lo liệu chỉnh đốn nội viện.",
+      "fb_player_courting": "Những ràng buộc riêng tư làm đổi cục diện tại {place}, lặng lẽ hóa giải \"{arc_title}\" trước khi {survivor} xuất thủ.",
+      "fb_timeout": "Khí thế chia rẽ nguội dần theo năm tháng, và tại {place}, {survivor} khép lại \"{arc_title}\" mà không đổ máu."
+    },
+    "sect_schism_v1_s1": {
+      "beat_label": "Tranh Biện Đạo Thống",
+      "headline": "Trong nghị sự điện tại {place}, {lead_a} và {lead_b} tranh cãi gay gắt về tôn chỉ tông môn và phân bổ linh tài."
+    },
+    "sect_schism_v1_s2": {
+      "beat_label": "Lôi Kéo Phe Phái",
+      "headline": "Tại {place}, {lead_a} và {lead_b} vận động các trưởng lão cùng đệ tử, chia sơn môn thành hai phe đối lập."
+    },
+    "sect_schism_v1_s3": {
+      "beat_label": "Nội Điện Tương Tranh",
+      "headline": "Trước cột đá trang nghiêm tại {place}, {lead_a} và {lead_b} dùng vũ lực phân định quyền chấp chưởng."
+    },
+    "sect_schism_v1_s4": {
+      "beat_label": "Sơn Môn Quyết Liệt",
+      "headline": "Tại {place}, cuộc phân liệt giữa {lead_a} và {lead_b} bùng nổ thành trận chiến quyết định vận mệnh đại kỳ."
+    },
+    "sect_schism_v2": {
+      "title": "Chính Thống Và Chủ Chiến Phân Tranh",
+      "fb_actor_died": "Sau khi {fallen} qua đời, {survivor} hạ chiến kỳ tại {place} và khép lại \"{arc_title}\" trong bầu không khí nặng nề.",
+      "fb_actor_possessed": "Biến động bất ngờ trong đại điện làm gián đoạn \"{arc_title}\" tại {place}, khiến {survivor} đành thu hồi các đội tuần sơn.",
+      "fb_player_courting": "Mối ràng buộc riêng tư làm nguội bớt lửa phe phái tại {place}, lặng lẽ hóa giải \"{arc_title}\" trước khi {survivor} phát lệnh xuất chinh.",
+      "fb_timeout": "Khi cả hai phe đều không thuyết phục được trưởng lão viện tại {place}, {survivor} tạm gác tranh chấp \"{arc_title}\" sang thập kỷ sau."
+    },
+    "sect_schism_v2_s1": {
+      "beat_label": "Phản Đối Chủ Chiến",
+      "headline": "Trong buổi nghị chiến căng thẳng tại {place}, {lead_a} kịch liệt phản đối lệnh mở rộng thế lực của {lead_b}, chia đại điện thành hai phe bảo thủ và chủ chiến."
+    },
+    "sect_schism_v2_s2": {
+      "beat_label": "Truyền Lệnh Trái Chiều",
+      "headline": "Khắp các tiền tiêu quanh {place}, {lead_a} và {lead_b} ban hành lệnh điều động trái ngược nhau, ép hàng ngũ đệ tử phải chọn phe."
+    },
+    "sect_schism_v2_s3": {
+      "beat_label": "Xung Đột Cửa Ải",
+      "headline": "Tại cửa ải sơn môn ở {place}, {lead_a} chặn đánh đội tiên phong phe chủ chiến của {lead_b}, làm bùng phát cuộc giao đấu đẫm máu."
+    },
+    "sect_schism_v2_s4": {
+      "beat_label": "Đại Chiến Sơn Môn",
+      "headline": "Dưới ánh phong hỏa rực cháy tại {place}, {lead_a} và {lead_b} dẫn hai phe chính thống và chủ chiến hỗn chiến, xé toạc căn cơ tông môn."
+    },
+    "sect_schism_v3": {
+      "title": "Tranh Đoạt Chưởng Ấn Sau Kỳ Bế Quan",
+      "fb_actor_died": "Khi {fallen} không còn trên đời để tranh quyền nhiếp chính, {survivor} khóa chặt tổ khố tại {place} và khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Chuyển biến nhân sự khó lường làm đóng băng \"{arc_title}\" tại {place}, để lại {survivor} canh giữ bảo tọa chưởng môn trống không.",
+      "fb_player_courting": "Những mối gắn kết mới làm dịu đi cuộc khủng hoảng kế vị tại {place}, hóa giải \"{arc_title}\" trước khi {survivor} tiến thêm bước nữa.",
+      "fb_timeout": "Kỳ bế quan của trưởng lão kéo dài trong tĩnh lặng tại {place}, khiến {survivor} thu hồi thỉnh nguyện tranh ấn và khép lại \"{arc_title}\"."
+    },
+    "sect_schism_v3_s1": {
+      "beat_label": "Di Chiếu Mập Mờ",
+      "headline": "Ngay khi thái thượng trưởng lão bế quan tại {place}, {lead_a} và {lead_b} đồng loạt đưa ra ngọc giản tự nhận quyền nhiếp chính chưởng ấn."
+    },
+    "sect_schism_v3_s2": {
+      "beat_label": "Phong Tỏa Bảo Khố",
+      "headline": "Tại {place}, {lead_a} cho phong tỏa sổ sách nội điện còn {lead_b} tập hợp hạch tâm đệ tử, làm tan vỡ tình đồng môn bao năm."
+    },
+    "sect_schism_v3_s3": {
+      "beat_label": "Tỷ Thí Đoạt Ấn",
+      "headline": "Trên bệ đá tổ điện tại {place}, {lead_a} và {lead_b} dùng sát chiêu đối kháng để ép chư vị trưởng lão thừa nhận quyền chấp chưởng."
+    },
+    "sect_schism_v3_s4": {
+      "beat_label": "Chưởng Ấn Rạn Đôi",
+      "headline": "Bên trong tổ điện uy nghiêm tại {place}, {lead_a} và {lead_b} quyết chiến đoạt chưởng ấn, để lại mối nghi kỵ và phản bội khó xóa nhòa."
+    },
+    "sect_schism_v4": {
+      "title": "Ngoại Phong Kháng Cống Linh Mạch",
+      "fb_actor_died": "Sau khi {fallen} mệnh chung, {survivor} đốt bỏ sổ sách cống phẩm gây tranh cãi tại {place}, chấm dứt \"{arc_title}\".",
+      "fb_actor_possessed": "Biến chuyển bất ngờ trong quyền bính sơn môn khép lại \"{arc_title}\" tại {place}, để {survivor} thu xếp tu bổ trận pháp ngoại phong.",
+      "fb_player_courting": "Tình cảm riêng tư mới hàn gắn rạn nứt tại {place}, ngăn chặn binh biến khi {survivor} khép lại \"{arc_title}\".",
+      "fb_timeout": "Mệt mỏi sau bao mùa giằng co tại {place}, {survivor} khôi phục ước lệ linh mạch và để \"{arc_title}\" khép lại."
+    },
+    "sect_schism_v4_s1": {
+      "beat_label": "Đình Chỉ Cống Phẩm",
+      "headline": "Tại {place}, {lead_a} cho dừng đoàn áp giải linh thạch theo mùa của các ngoại phong, công khai kháng lại sắc lệnh tăng cống của {lead_b}."
+    },
+    "sect_schism_v4_s2": {
+      "beat_label": "Cắt Đứt Linh Mạch",
+      "headline": "Dọc các sống núi quanh {place}, {lead_a} và {lead_b} tranh đoạt trận nhãn dẫn linh khí từ ngoại mạch về chủ phong."
+    },
+    "sect_schism_v4_s3": {
+      "beat_label": "Chấp Pháp Trấn Áp",
+      "headline": "Trước sơn môn ngoại phong tại {place}, {lead_a} trực diện nghênh chiến đội chấp pháp của {lead_b} trong trận quyết đấu khốc liệt."
+    },
+    "sect_schism_v4_s4": {
+      "beat_label": "Ngoại Phong Ly Khai",
+      "headline": "Khắp các linh mạch tan vỡ tại {place}, {lead_a} và {lead_b} giao chiến ác liệt khi các ngoại phong quyết tâm ly khai khỏi chủ kỳ."
+    },
+    "fallen_sect_revival": {
+      "name": "Phục Hưng Cổ Phái",
+      "desc": "Những hậu duệ còn sót lại thu thập tàn quyển và tro tàn để thắp sáng lại hương hỏa của một cổ phái đã diệt vong."
+    },
+    "fallen_sect_revival_v1": {
+      "title": "Tro Tàn Cố Môn",
+      "fb_actor_died": "Khi {fallen} ngã xuống trước ngày đại kỳ tung bay, {survivor} chôn lại ấn tỷ vỡ tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Biến chuyển đột ngột của thiên ý làm ngừng \"{arc_title}\" tại {place}, để lại {survivor} canh giữ phế tích lạnh lẽo.",
+      "fb_player_courting": "Lời thề riêng tư mới làm đổi hướng chí nguyện tại {place}, và {survivor} đành gác lại \"{arc_title}\".",
+      "fb_timeout": "Tro tàn chẳng thể bùng cháy trở lại tại {place}, nên {survivor} cuối cùng đành khép lại \"{arc_title}\"."
+    },
+    "fallen_sect_revival_v1_s1": {
+      "beat_label": "Thu Hồi Ấn Tỷ",
+      "headline": "Giữa phế tích rêu phong gần {place}, {lead_a} và {lead_b} tìm thấy ấn tỷ đồng nứt vỡ của một cổ phái đã diệt vong."
+    },
+    "fallen_sect_revival_v1_s2": {
+      "beat_label": "Hiệu Triệu Di Dân",
+      "headline": "Tại {place}, {lead_a} và {lead_b} triệu tập những hậu duệ phiêu bạt và lập thệ chấn hưng đạo thống xưa."
+    },
+    "fallen_sect_revival_v1_s3": {
+      "beat_label": "Tranh Giành Linh Mạch",
+      "headline": "Trên lối vào {place}, {lead_a} và {lead_b} quyết chiến với kẻ địch mưu toan chiếm đoạt linh mạch cổ."
+    },
+    "fallen_sect_revival_v1_s4": {
+      "beat_label": "Dựng Lại Sơn Môn",
+      "headline": "Trên tế đàn hoang phế tại {place}, {lead_a} và {lead_b} vượt qua trận chiến quyết định để giương cao đại kỳ phục hưng."
+    },
+    "fallen_sect_revival_v2": {
+      "title": "Thắp Lại Bia Tổ Cổ Môn",
+      "fb_actor_died": "Khi {fallen} ngã xuống trước lúc hương hỏa bén lửa, {survivor} phủ lụa trắng lên tấm bia đá tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên cơ biến chuyển khó lường làm tắt ngọn lửa tế đàn tại {place}, khiến {survivor} đành từ bỏ \"{arc_title}\".",
+      "fb_player_courting": "Một mối duyên mới khiến lòng người rời xa \"{arc_title}\" tại {place}, và {survivor} đành để tấm bia cổ chìm vào tĩnh lặng.",
+      "fb_timeout": "Rêu xanh lại phủ kín những nét chữ cổ tại {place}, cho đến khi {survivor} chấp nhận khép lại \"{arc_title}\"."
+    },
+    "fallen_sect_revival_v2_s1": {
+      "beat_label": "Bia Đá Gãy Đôi",
+      "headline": "Giữa bậc thềm rêu phủ tại {place}, {lead_a} và {lead_b} khai quật tấm bia tổ gãy đôi của một cổ phái đã lụi tàn và hẹn thề khôi phục danh hiệu."
+    },
+    "fallen_sect_revival_v2_s2": {
+      "beat_label": "Thắp Sáng Hồn Đăng",
+      "headline": "Tại {place}, {lead_a} và {lead_b} dâng linh hỏa thắp sáng lại đỉnh hương tổ sư đã tắt từ lâu, cùng kết nghĩa kim lan dưới chân bia cổ."
+    },
+    "fallen_sect_revival_v2_s3": {
+      "beat_label": "Thử Kiếm Trước Bậc Thềm",
+      "headline": "Trước cổng đá tại {place}, {lead_a} và {lead_b} rút kiếm tiếp chiến sứ giả ngoại phái để bảo vệ quyền thừa kế tổ đình."
+    },
+    "fallen_sect_revival_v2_s4": {
+      "beat_label": "Khắc Lại Danh Môn",
+      "headline": "Giữa khói lửa và kiếm quang tại {place}, {lead_a} và {lead_b} giữ vững sườn núi rồi khắc lại danh hiệu cổ phái lên tấm bia tổ."
+    },
+    "fallen_sect_revival_v3": {
+      "title": "Khai Phong Hộ Sơn Đại Trận",
+      "fb_actor_died": "Sau khi {fallen} bỏ mạng dưới lớp cấm chế biến hóa, {survivor} đập nát trận phù điều khiển tại {place}, chấm dứt \"{arc_title}\".",
+      "fb_actor_possessed": "Biến động bất thường của thiên mệnh khiến các trụ ngọc tại {place} tắt lịm, để {survivor} rời khỏi \"{arc_title}\".",
+      "fb_player_courting": "Tình cảm trần thế kéo lòng người rời xa cổ trận lạnh lẽo tại {place}, khiến {survivor} gác lại \"{arc_title}\".",
+      "fb_timeout": "Mưa gió nhiều năm lại vùi lấp trận văn tại {place}, để {survivor} đành cuộn lại trận đồ của \"{arc_title}\"."
+    },
+    "fallen_sect_revival_v3_s1": {
+      "beat_label": "Trận Nhãn Chìm Sâu",
+      "headline": "Dưới vách đá nứt vỡ tại {place}, {lead_a} và {lead_b} phát hiện những trụ ngọc ngủ yên của một tòa hộ sơn đại trận cổ xưa."
+    },
+    "fallen_sect_revival_v3_s2": {
+      "beat_label": "Tu Bổ Trận Bàn",
+      "headline": "Tại {place}, {lead_a} và {lead_b} góp linh thạch cùng trận pháp tâm đắc để tu bổ trận bàn chủ, đánh thức tiếng sấm rền dọc triền núi."
+    },
+    "fallen_sect_revival_v3_s3": {
+      "beat_label": "Tranh Chấp Trận Tâm",
+      "headline": "Trong trận điện vang vọng tại {place}, {lead_a} và {lead_b} trở mặt giao kiếm vì tranh giành quyền nắm giữ đại trận vừa thức tỉnh."
+    },
+    "fallen_sect_revival_v3_s4": {
+      "beat_label": "Màn Sáng Hộ Sơn",
+      "headline": "Khi hộ sơn đại trận bừng sáng khắp bầu trời {place}, {lead_a} và {lead_b} quyết chiến giữa luồng linh khí cuộn trào để định ngôi chưởng môn."
+    },
+    "fallen_sect_revival_v4": {
+      "title": "Hội Tụ Tàn Kỳ Cố Tông",
+      "fb_actor_died": "Sau khi {fallen} bi tráng ngã xuống, {survivor} gấp lại lá cờ lụa rách tại {place} và giải tán đoàn người của \"{arc_title}\".",
+      "fb_actor_possessed": "Thời vận xoay chuyển bất ngờ làm tan tác đám đệ tử vừa quy tụ tại {place}, để {survivor} đơn độc khép lại \"{arc_title}\".",
+      "fb_player_courting": "Mối nhân duyên trân quý làm dịu đi chấp niệm xưa tại {place}, và {survivor} lặng lẽ hạ xuống đại kỳ của \"{arc_title}\".",
+      "fb_timeout": "Những hậu duệ lưu lạc dần tản mát khỏi {place}, cho đến khi {survivor} đành để \"{arc_title}\" chìm vào dĩ vãng."
+    },
+    "fallen_sect_revival_v4_s1": {
+      "beat_label": "Tín Vật Tàn Tích",
+      "headline": "Trong quán trà tĩnh lặng tại {place}, {lead_a} và {lead_b} nhận ra mật ấn của cố tông đã diệt vong trên người nhau rồi bắt đầu tìm kiếm đồng môn lưu lạc."
+    },
+    "fallen_sect_revival_v4_s2": {
+      "beat_label": "Minh Thệ Lưu Vong",
+      "headline": "Dưới ánh đèn thu tại {place}, {lead_a} và {lead_b} ghép ba mảnh tàn kỳ thành một lá đại kỳ mới và uống rượu kết thệ cùng chư vị đồng môn trở về."
+    },
+    "fallen_sect_revival_v4_s3": {
+      "beat_label": "Chặn Đánh Cổ Đạo",
+      "headline": "Dọc sơn đạo gần {place}, {lead_a} và {lead_b} phá vỡ vòng vây của những kẻ từng diệt môn nay e sợ cố phái tro tàn lại cháy."
+    },
+    "fallen_sect_revival_v4_s4": {
+      "beat_label": "Đại Kỳ Tung Bay",
+      "headline": "Trước chư phái tụ hội tại {place}, {lead_a} và {lead_b} thắng trận tỷ thí định danh, chính thức giương cao tàn kỳ phục dựng sơn môn."
+    },
+    "hermit_inheritance": {
+      "name": "Truyền Thừa Ẩn Sĩ",
+      "desc": "Người cầu đạo giải mã bí ngữ do bậc cao nhân ẩn thế để lại, vượt qua khảo nghiệm để kế thừa di sản ẩn mật."
+    },
+    "hermit_inheritance_v1": {
+      "title": "Thạch Bi Của Bậc Ẩn Tu",
+      "fb_actor_died": "Sau khi {fallen} sớm gặp đại nạn, {survivor} phong bế cửa động tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên cơ khó dò đã khép lại \"{arc_title}\" tại {place}, để {survivor} dừng bước ngoài động phủ tĩnh mịch.",
+      "fb_player_courting": "Mối duyên trần mới kéo người cầu đạo rời khỏi \"{arc_title}\" tại {place}, và {survivor} bỏ lại tấm thạch bi.",
+      "fb_timeout": "Bí ngữ khắc trên đá nhiều năm vẫn chưa giải nổi, nên tại {place} {survivor} đành rời bước khỏi \"{arc_title}\"."
+    },
+    "hermit_inheritance_v1_s1": {
+      "beat_label": "Giải Mã Thạch Bi",
+      "headline": "Tại {place}, {lead_a} và {lead_b} giải mã câu mở đầu trên tấm thạch bi cổ do một vị ẩn sĩ để lại."
+    },
+    "hermit_inheritance_v1_s2": {
+      "beat_label": "Khai Mở Động Phủ",
+      "headline": "Giữa thung lũng mây mù tại {place}, {lead_a} và {lead_b} mở ra động phủ ẩn mật của vị cao nhân đã khuất."
+    },
+    "hermit_inheritance_v1_s3": {
+      "beat_label": "Khảo Nghiệm Cổ Trận",
+      "headline": "Trong động phủ Bí Cảnh tại {place}, {lead_a} và {lead_b} tranh tài vượt qua cổ trận hiểm ác của bậc ẩn sĩ."
+    },
+    "hermit_inheritance_v1_s4": {
+      "beat_label": "Kế Thừa Di Sản",
+      "headline": "Tại lõi động phủ ẩn sĩ ở {place}, {lead_a} và {lead_b} bước vào khảo nghiệm cuối cùng để đoạt lấy truyền thừa."
+    },
+    "hermit_inheritance_v2": {
+      "title": "Tam Quan Động Phủ Ngọc Trúc",
+      "fb_actor_died": "Khi {fallen} bỏ mạng nơi ngoại trận động phủ, {survivor} chắp tay vái rừng trúc tĩnh mịch tại {place} rồi từ bỏ \"{arc_title}\".",
+      "fb_actor_possessed": "Linh khí đảo lộn bất ngờ khiến cổng ngọc tại {place} khép kín, bỏ lại {survivor} ngoài cửa của \"{arc_title}\".",
+      "fb_player_courting": "Mối trần duyên ấm áp kéo bước chân rời khỏi động trúc lạnh vắng tại {place}, để {survivor} gác lại \"{arc_title}\".",
+      "fb_timeout": "Khi sương mù đổi mùa nuốt chửng lối mòn rừng trúc tại {place}, {survivor} đành thu bước và khép lại \"{arc_title}\"."
+    },
+    "hermit_inheritance_v2_s1": {
+      "beat_label": "Cổng Rừng Ngọc Trúc",
+      "headline": "Sâu trong rừng ngọc trúc tại {place}, {lead_a} và {lead_b} lần theo tiếng chuông gió thanh tao mà tìm thấy cửa động phủ ẩn sĩ vừa khai mở."
+    },
+    "hermit_inheritance_v2_s2": {
+      "beat_label": "Đệ Nhất Quan Tâm Cảnh",
+      "headline": "Trong đình viện sương mù tại {place}, {lead_a} và {lead_b} đua nhau phá giải huyễn âm trúc lâm để giành quyền bước vào nội điện."
+    },
+    "hermit_inheritance_v2_s3": {
+      "beat_label": "Đệ Nhị Quan Điểm Kiếm",
+      "headline": "Trên nền ngọc thạch tại {place}, {lead_a} và {lead_b} giao thủ điểm chỉ theo cổ huấn khắc trên vách động để qua cửa thử kiếm."
+    },
+    "hermit_inheritance_v2_s4": {
+      "beat_label": "Đệ Tam Quan Đoạt Truyền",
+      "headline": "Tại mật thất trong cùng của động phủ Bí Cảnh ở {place}, {lead_a} và {lead_b} vượt qua trận ngọc châm hiểm ác để đoạt lấy y bát ẩn sĩ."
+    },
+    "hermit_inheritance_v3": {
+      "title": "Kiếm Phổ Giữa Vách Đá Mây Mù",
+      "fb_actor_died": "Sau khi {fallen} gặp nạn giữa vách đá hiểm trở, {survivor} lặng lẽ tra kiếm vào vỏ tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Biến cố bất ngờ của thiên mệnh khiến vách kiếm tại {place} chìm sâu trong sương mù, để {survivor} đành bỏ dở \"{arc_title}\".",
+      "fb_player_courting": "Tình duyên mới mẻ làm phai nhạt chấp niệm với vách kiếm lạnh giá tại {place}, khiến {survivor} buông bỏ \"{arc_title}\".",
+      "fb_timeout": "Mưa bão dần bào mòn những nét kiếm mờ nhất trên vách đá tại {place}, cho đến khi {survivor} chấp nhận khép lại \"{arc_title}\"."
+    },
+    "hermit_inheritance_v3_s1": {
+      "beat_label": "Vết Kiếm Vách Đá",
+      "headline": "Trên vách đá mây phủ tại {place}, {lead_a} và {lead_b} lần theo những vết kiếm trăm năm để lộ ra đồ phổ của một vị kiếm ẩn thượng cổ."
+    },
+    "hermit_inheritance_v3_s2": {
+      "beat_label": "Dư Âm Kiếm Ý",
+      "headline": "Dưới mỏm đá chìm trong mây tại {place}, {lead_a} và {lead_b} cùng tĩnh tọa lĩnh ngộ, ai nấy đều muốn nhìn thấu thức kiếm thứ bảy ẩn giấu."
+    },
+    "hermit_inheritance_v3_s3": {
+      "beat_label": "Tỷ Thí Chiêu Thức",
+      "headline": "Trên bậc đá hẹp tại {place}, {lead_a} và {lead_b} dùng mộc kiếm điểm chỉ so chiêu để kiểm chứng ai lĩnh hội kiếm phổ chuẩn xác hơn."
+    },
+    "hermit_inheritance_v3_s4": {
+      "beat_label": "Khai Mở Kiếm Khám",
+      "headline": "Khi vách đá tại {place} tách mở để lộ hốc đá cất giấu kiếm phổ tỏa sáng, {lead_a} và {lead_b} dốc toàn lực giao chiến giành lấy truyền thừa độc nhất."
+    },
+    "hermit_inheritance_v4": {
+      "title": "Đạo Tâm Mê Đề Của Lão Quái",
+      "fb_actor_died": "Khi {fallen} lìa trần trước lúc câu đố cuối cùng ngã ngũ, {survivor} bóp nát lệnh bài triệu tập tại {place}, khép lại \"{arc_title}\".",
+      "fb_actor_possessed": "Thiên cơ xoay vần khó đoán làm tắt lịm tàn hồn của vị ẩn sĩ tại {place}, khiến {survivor} đành từ bỏ \"{arc_title}\".",
+      "fb_player_courting": "Mối chân tình trần thế hóa giải tâm ma tham vọng tại {place}, để {survivor} thanh thản rời khỏi \"{arc_title}\".",
+      "fb_timeout": "Qua nhiều mùa không ai phá giải trọn vẹn tại {place}, phong ấn của lão quái dần tiêu tán và {survivor} khép lại \"{arc_title}\"."
+    },
+    "hermit_inheritance_v4_s1": {
+      "beat_label": "Tàn Đăng Lão Quái",
+      "headline": "Trong sơn cốc hẻo lánh gần {place}, {lead_a} và {lead_b} nhặt được ngọc giản mê đề do một lão quái sắp cạn thọ nguyên để lại nhằm tuyển người kế nghiệp."
+    },
+    "hermit_inheritance_v4_s2": {
+      "beat_label": "Tâm Kính Soi Lòng",
+      "headline": "Tại {place}, {lead_a} và {lead_b} giải đáp vế thứ hai trước cổ kính huyễn cảnh, để lộ những nghi kỵ ngầm giữa hai người."
+    },
+    "hermit_inheritance_v4_s3": {
+      "beat_label": "Khảo Nghiệm Đạo Tâm",
+      "headline": "Trong đình viện tĩnh mịch tại {place}, {lead_a} và {lead_b} giao phong thần thức điểm chỉ theo đề thi, làm rạn vỡ hoàn toàn mối giao hảo mỏng manh."
+    },
+    "hermit_inheritance_v4_s4": {
+      "beat_label": "Truyền Thừa Nghiệt Duyên",
+      "headline": "Bên trong mộ thất Bí Cảnh của lão quái tại {place}, {lead_a} và {lead_b} kích hoạt cơ quan đạo tâm cuối cùng trong cuộc tranh đoạt y bát đầy toan tính."
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "max_scenarios_per_season": 2,
-  "max_courtships_per_season": 1,
+  "max_scenarios_per_season": 4,
+  "max_courtships_per_season": 2,
   "featured_cast": [
     "bach_ngung_lo",
     "tham_chieu_anh",

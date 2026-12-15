@@ -1,0 +1,405 @@
+{
+  "family_id": "fallen_sect_revival",
+  "variants": [
+    {
+      "id": "fallen_sect_revival_v2",
+      "title_key": "npc_emergent_arcs.fallen_sect_revival_v2.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "fallen_sect_revival_v2_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "fallen_sect_revival_v2_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "ket_nghia",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "fallen_sect_revival_v2_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "fallen_sect_revival_v2_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v2_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "war_front",
+          "tie_effect": "ket_nghia",
+          "cooldown_seasons": 2,
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_actor_died",
+          "ripple_family": "blood_vendetta",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v2.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "fallen_sect_revival_v3",
+      "title_key": "npc_emergent_arcs.fallen_sect_revival_v3.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "fallen_sect_revival_v3_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "fallen_sect_revival_v3_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "fallen_sect_revival_v3_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "rival",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "fallen_sect_revival_v3_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v3_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "war_front",
+          "tie_effect": "feud",
+          "cooldown_seasons": 2,
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.25
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_actor_died",
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.20
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v3.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    },
+    {
+      "id": "fallen_sect_revival_v4",
+      "title_key": "npc_emergent_arcs.fallen_sect_revival_v4.title",
+      "stages": [
+        {
+          "stage": 1,
+          "id": "fallen_sect_revival_v4_s1",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s1.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s1.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "friend",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 2,
+          "id": "fallen_sect_revival_v4_s2",
+          "event_type": "arc_stage_advance",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s2.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s2.headline",
+          "has_duel": false,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "",
+          "tie_effect": "ket_nghia",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 3,
+          "id": "fallen_sect_revival_v4_s3",
+          "event_type": "arc_duel",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s3.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s3.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "war_front",
+          "tie_effect": "ket_nghia",
+          "cooldown_seasons": 2,
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        {
+          "stage": 4,
+          "id": "fallen_sect_revival_v4_s4",
+          "event_type": "arc_climax",
+          "beat_label_key": "npc_emergent_arcs.fallen_sect_revival_v4_s4.beat_label",
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4_s4.headline",
+          "has_duel": true,
+          "is_nonlethal_spar": false,
+          "lethal_cause": "duel",
+          "tie_effect": "ket_nghia",
+          "cooldown_seasons": 2,
+          "ripple_family": "relic_scramble",
+          "ripple_chance": 0.20
+        }
+      ],
+      "fallback": {
+        "actor_died": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_actor_died",
+          "ripple_family": "sect_schism",
+          "ripple_chance": 0.15
+        },
+        "actor_possessed": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_actor_possessed",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "player_courting": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_player_courting",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        },
+        "timeout": {
+          "headline_key": "npc_emergent_arcs.fallen_sect_revival_v4.fb_timeout",
+          "ripple_family": "",
+          "ripple_chance": 0.0
+        }
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "records": {
+        "fallen_sect_revival_v2": {
+          "title": "Rekindling the Ancestral Stele",
+          "fb_actor_died": "With {fallen} lost before the incense took hold, {survivor} draped white mourning silk over the stele at {place}, closing \"{arc_title}\".",
+          "fb_actor_possessed": "An uncanny twist of providence dimmed the altar flame at {place}, leaving {survivor} to abandon \"{arc_title}\".",
+          "fb_player_courting": "A newfound bond of the heart pulled focus away from \"{arc_title}\" at {place}, and {survivor} let the stele rest in silence.",
+          "fb_timeout": "Moss crept back over the carved runes at {place}, until {survivor} conceded that \"{arc_title}\" was not meant to be."
+        },
+        "fallen_sect_revival_v2_s1": {
+          "beat_label": "Shattered Stele",
+          "headline": "Among the overgrown terraces of {place}, {lead_a} and {lead_b} unearthed the broken ancestral stele of a vanished sect and vowed to restore its name."
+        },
+        "fallen_sect_revival_v2_s2": {
+          "beat_label": "Kindled Spirit Lamp",
+          "headline": "At {place}, {lead_a} and {lead_b} fed fresh spirit flame into the dormant ancestral brazier, sealing a sworn bond beneath the rekindled stele."
+        },
+        "fallen_sect_revival_v2_s3": {
+          "beat_label": "Challenge at the Steps",
+          "headline": "Before the stone archway of {place}, {lead_a} and {lead_b} answered an envoy's challenge by sword to defend their claim to the ancestral ground."
+        },
+        "fallen_sect_revival_v2_s4": {
+          "beat_label": "Stele Re-Inscribed",
+          "headline": "Through smoke and sword-glare at {place}, {lead_a} and {lead_b} held the mountain ridge and carved the revived sect's name anew upon the stele."
+        },
+        "fallen_sect_revival_v3": {
+          "title": "Unsealing the Mountain-Guard Array",
+          "fb_actor_died": "After {fallen} perished beneath the shifting wards, {survivor} shattered the control talisman at {place}, ending \"{arc_title}\".",
+          "fb_actor_possessed": "A sudden dissonance in fate silenced the jade pillars at {place}, leaving {survivor} to walk away from \"{arc_title}\".",
+          "fb_player_courting": "Tender ties drew hearts away from the cold stone arrays of {place}, and {survivor} laid \"{arc_title}\" aside.",
+          "fb_timeout": "Years of rain buried the formation runes once more at {place}, and {survivor} closed the scrolls of \"{arc_title}\"."
+        },
+        "fallen_sect_revival_v3_s1": {
+          "beat_label": "Sunken Array Nodes",
+          "headline": "Beneath the fractured cliffs of {place}, {lead_a} and {lead_b} uncovered the dormant jade pillars of an ancient mountain-guard array."
+        },
+        "fallen_sect_revival_v3_s2": {
+          "beat_label": "Array Disk Mended",
+          "headline": "At {place}, {lead_a} and {lead_b} pooled spirit stones and formation lore to mend the cracked master disk, awakening distant thunder along the ridge."
+        },
+        "fallen_sect_revival_v3_s3": {
+          "beat_label": "Dispute Over the Core",
+          "headline": "Inside the humming array sanctum at {place}, {lead_a} and {lead_b} turned blades on each other over who would command the restored formation."
+        },
+        "fallen_sect_revival_v3_s4": {
+          "beat_label": "Curtain of Jade Light",
+          "headline": "As the mountain-guard array blazed across the sky of {place}, {lead_a} and {lead_b} fought a decisive battle amid storming qi currents for supremacy over the revived gate."
+        },
+        "fallen_sect_revival_v4": {
+          "title": "Gathering the Remnant Banners",
+          "fb_actor_died": "Following the tragic fall of {fallen}, {survivor} folded the torn silk banner at {place} and released the exiles from \"{arc_title}\".",
+          "fb_actor_possessed": "An abrupt turn of destiny scattered the rallied disciples at {place}, leaving {survivor} alone as \"{arc_title}\" ended.",
+          "fb_player_courting": "A cherished mortal bond softened old ambitions at {place}, and {survivor} quietly lowered the banner of \"{arc_title}\".",
+          "fb_timeout": "One by one the scattered heirs drifted away from {place}, until {survivor} let \"{arc_title}\" pass into memory."
+        },
+        "fallen_sect_revival_v4_s1": {
+          "beat_label": "Frayed Silk Tokens",
+          "headline": "In a quiet teahouse at {place}, {lead_a} and {lead_b} recognized each other's hidden emblem of a shattered lineage and began tracing fellow exiles."
+        },
+        "fallen_sect_revival_v4_s2": {
+          "beat_label": "Oath of the Exiles",
+          "headline": "Under autumn lanterns at {place}, {lead_a} and {lead_b} stitched three remnant banners into one standard and drank blood-wine with returning wanderers."
+        },
+        "fallen_sect_revival_v4_s3": {
+          "beat_label": "Ambush on the Old Road",
+          "headline": "Along the mountain pass near {place}, {lead_a} and {lead_b} broke through an armed blockade sent by foes who feared the old sect's return."
+        },
+        "fallen_sect_revival_v4_s4": {
+          "beat_label": "Standard Raised High",
+          "headline": "Before the assembled clans at {place}, {lead_a} and {lead_b} prevailed in a high-stakes champion's duel, winning recognition for the gathered remnant banners."
+        }
+      }
+    },
+    "vi": {
+      "records": {
+        "fallen_sect_revival_v2": {
+          "title": "Thắp Lại Bia Tổ Cổ Môn",
+          "fb_actor_died": "Khi {fallen} ngã xuống trước lúc hương hỏa bén lửa, {survivor} phủ lụa trắng lên tấm bia đá tại {place}, khép lại \"{arc_title}\".",
+          "fb_actor_possessed": "Thiên cơ biến chuyển khó lường làm tắt ngọn lửa tế đàn tại {place}, khiến {survivor} đành từ bỏ \"{arc_title}\".",
+          "fb_player_courting": "Một mối duyên mới khiến lòng người rời xa \"{arc_title}\" tại {place}, và {survivor} đành để tấm bia cổ chìm vào tĩnh lặng.",
+          "fb_timeout": "Rêu xanh lại phủ kín những nét chữ cổ tại {place}, cho đến khi {survivor} chấp nhận khép lại \"{arc_title}\"."
+        },
+        "fallen_sect_revival_v2_s1": {
+          "beat_label": "Bia Đá Gãy Đôi",
+          "headline": "Giữa bậc thềm rêu phủ tại {place}, {lead_a} và {lead_b} khai quật tấm bia tổ gãy đôi của một cổ phái đã lụi tàn và hẹn thề khôi phục danh hiệu."
+        },
+        "fallen_sect_revival_v2_s2": {
+          "beat_label": "Thắp Sáng Hồn Đăng",
+          "headline": "Tại {place}, {lead_a} và {lead_b} dâng linh hỏa thắp sáng lại đỉnh hương tổ sư đã tắt từ lâu, cùng kết nghĩa kim lan dưới chân bia cổ."
+        },
+        "fallen_sect_revival_v2_s3": {
+          "beat_label": "Thử Kiếm Trước Bậc Thềm",
+          "headline": "Trước cổng đá tại {place}, {lead_a} và {lead_b} rút kiếm tiếp chiến sứ giả ngoại phái để bảo vệ quyền thừa kế tổ đình."
+        },
+        "fallen_sect_revival_v2_s4": {
+          "beat_label": "Khắc Lại Danh Môn",
+          "headline": "Giữa khói lửa và kiếm quang tại {place}, {lead_a} và {lead_b} giữ vững sườn núi rồi khắc lại danh hiệu cổ phái lên tấm bia tổ."
+        },
+        "fallen_sect_revival_v3": {
+          "title": "Khai Phong Hộ Sơn Đại Trận",
+          "fb_actor_died": "Sau khi {fallen} bỏ mạng dưới lớp cấm chế biến hóa, {survivor} đập nát trận phù điều khiển tại {place}, chấm dứt \"{arc_title}\".",
+          "fb_actor_possessed": "Biến động bất thường của thiên mệnh khiến các trụ ngọc tại {place} tắt lịm, để {survivor} rời khỏi \"{arc_title}\".",
+          "fb_player_courting": "Tình cảm trần thế kéo lòng người rời xa cổ trận lạnh lẽo tại {place}, khiến {survivor} gác lại \"{arc_title}\".",
+          "fb_timeout": "Mưa gió nhiều năm lại vùi lấp trận văn tại {place}, để {survivor} đành cuộn lại trận đồ của \"{arc_title}\"."
+        },
+        "fallen_sect_revival_v3_s1": {
+          "beat_label": "Trận Nhãn Chìm Sâu",
+          "headline": "Dưới vách đá nứt vỡ tại {place}, {lead_a} và {lead_b} phát hiện những trụ ngọc ngủ yên của một tòa hộ sơn đại trận cổ xưa."
+        },
+        "fallen_sect_revival_v3_s2": {
+          "beat_label": "Tu Bổ Trận Bàn",
+          "headline": "Tại {place}, {lead_a} và {lead_b} góp linh thạch cùng trận pháp tâm đắc để tu bổ trận bàn chủ, đánh thức tiếng sấm rền dọc triền núi."
+        },
+        "fallen_sect_revival_v3_s3": {
+          "beat_label": "Tranh Chấp Trận Tâm",
+          "headline": "Trong trận điện vang vọng tại {place}, {lead_a} và {lead_b} trở mặt giao kiếm vì tranh giành quyền nắm giữ đại trận vừa thức tỉnh."
+        },
+        "fallen_sect_revival_v3_s4": {
+          "beat_label": "Màn Sáng Hộ Sơn",
+          "headline": "Khi hộ sơn đại trận bừng sáng khắp bầu trời {place}, {lead_a} và {lead_b} quyết chiến giữa luồng linh khí cuộn trào để định ngôi chưởng môn."
+        },
+        "fallen_sect_revival_v4": {
+          "title": "Hội Tụ Tàn Kỳ Cố Tông",
+          "fb_actor_died": "Sau khi {fallen} bi tráng ngã xuống, {survivor} gấp lại lá cờ lụa rách tại {place} và giải tán đoàn người của \"{arc_title}\".",
+          "fb_actor_possessed": "Thời vận xoay chuyển bất ngờ làm tan tác đám đệ tử vừa quy tụ tại {place}, để {survivor} đơn độc khép lại \"{arc_title}\".",
+          "fb_player_courting": "Mối nhân duyên trân quý làm dịu đi chấp niệm xưa tại {place}, và {survivor} lặng lẽ hạ xuống đại kỳ của \"{arc_title}\".",
+          "fb_timeout": "Những hậu duệ lưu lạc dần tản mát khỏi {place}, cho đến khi {survivor} đành để \"{arc_title}\" chìm vào dĩ vãng."
+        },
+        "fallen_sect_revival_v4_s1": {
+          "beat_label": "Tín Vật Tàn Tích",
+          "headline": "Trong quán trà tĩnh lặng tại {place}, {lead_a} và {lead_b} nhận ra mật ấn của cố tông đã diệt vong trên người nhau rồi bắt đầu tìm kiếm đồng môn lưu lạc."
+        },
+        "fallen_sect_revival_v4_s2": {
+          "beat_label": "Minh Thệ Lưu Vong",
+          "headline": "Dưới ánh đèn thu tại {place}, {lead_a} và {lead_b} ghép ba mảnh tàn kỳ thành một lá đại kỳ mới và uống rượu kết thệ cùng chư vị đồng môn trở về."
+        },
+        "fallen_sect_revival_v4_s3": {
+          "beat_label": "Chặn Đánh Cổ Đạo",
+          "headline": "Dọc sơn đạo gần {place}, {lead_a} và {lead_b} phá vỡ vòng vây của những kẻ từng diệt môn nay e sợ cố phái tro tàn lại cháy."
+        },
+        "fallen_sect_revival_v4_s4": {
+          "beat_label": "Đại Kỳ Tung Bay",
+          "headline": "Trước chư phái tụ hội tại {place}, {lead_a} và {lead_b} thắng trận tỷ thí định danh, chính thức giương cao tàn kỳ phục dựng sơn môn."
+        }
+      }
+    }
+  }
+}

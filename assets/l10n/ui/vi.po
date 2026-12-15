@@ -21210,3 +21210,3801 @@ msgstr "Không đủ linh thạch (cần {fee_lt} linh thạch) để phân bổ
 
 msgid "ui.dao_do.err_mastery_invalid"
 msgstr "Không thể áp dụng lựa chọn Tinh Thông Đạo Cụm đó."
+
+# --- Chế Độ Quan Sát, Thiên Đạo & Thiên Hạ Sử Ký (Giai đoạn 1) ---
+
+msgid "ui.menu.observer_view"
+msgstr "Quan Sát Thiên Hạ"
+
+msgid "ui.menu.observer_default_save_name"
+msgstr "Quan Sát, {date}"
+
+msgid "ui.menu.mode_observer"
+msgstr "Quan Sát"
+
+msgid "ui.menu.mode_sandbox"
+msgstr "Thiên Đạo"
+
+msgid "ui.menu.mode_badge.observer"
+msgstr "[Quan Sát]"
+
+msgid "ui.menu.mode_badge.observer_sandbox"
+msgstr "[Quan Sát · Thiên Đạo]"
+
+msgid "ui.menu.mode_badge.sandbox"
+msgstr "[Thiên Đạo]"
+
+msgid "ui.menu.mode_badge.active_sandbox"
+msgstr "[{mode} · Thiên Đạo]"
+
+msgid "ui.menu.mode_badge.ended_sandbox"
+msgstr "[{mode} · Thiên Đạo · Đã kết thúc]"
+
+msgid "ui.menu.mode_badge.succession_sandbox"
+msgstr "[{mode} · Thiên Đạo · Kế thừa]"
+
+msgid "ui.menu.observer_mode_tip"
+msgstr "Chế độ Quan Sát: theo dõi toàn cõi đại lục với tầm nhìn toàn diện và không nhập phàm thân. Bách Khoa Toàn Thư và Thành Tựu Thiên Định không ghi nhận trong lúc quan sát."
+
+msgid "ui.menu.observer_sandbox_mode_tip"
+msgstr "Chế độ Quan Sát · Thiên Đạo: theo dõi đại lục biến chuyển và tùy ý can thiệp. Bách Khoa Toàn Thư và Thành Tựu Thiên Định bị tắt trên bản lưu này."
+
+msgid "ui.menu.possessed_sandbox_mode_tip"
+msgstr "Chế độ Thiên Đạo: bản lưu này đã dùng quyền năng Thiên Đạo hoặc Nhập Thể. Bách Khoa Toàn Thư, Nghiệp Lực và Thành Tựu Thiên Định bị tắt trên bản lưu này."
+
+msgid "ui.menu.divine_checkpoint_badge"
+msgstr "Điểm Lưu Thiên Đạo"
+
+msgid "ui.menu.a11y.observer_badge"
+msgstr "Bản lưu chế độ Quan Sát"
+
+msgid "ui.menu.a11y.sandbox_badge"
+msgstr "Bản lưu chế độ Thiên Đạo"
+
+msgid "ui.menu.a11y.divine_checkpoint"
+msgstr "Điểm Lưu Thiên Đạo tự động trước khi can thiệp"
+
+msgid "ui.menu.origin.observer.name"
+msgstr "Thiên Đạo Quan Sát"
+
+msgid "ui.menu.origin.observer.short"
+msgstr "Quan Sát · Thiên Đạo"
+
+msgid "ui.menu.origin.observer.tag"
+msgstr "Quan sát toàn cõi · Không nhập phàm thân"
+
+msgid "ui.menu.origin.observer.desc"
+msgstr "Quan sát đại lục biến chuyển từ Mùa Xuân năm 1200 với tầm nhìn toàn cõi và không mang phàm thân. Bách Khoa Toàn Thư cùng Thành Tựu Thiên Định không ghi nhận khi quan sát. Kích hoạt Thiên Đạo Can Thiệp hoặc Nhập Thể về sau sẽ vĩnh viễn đánh dấu bản lưu này là chế độ Thiên Đạo."
+
+msgid "ui.menu.origin.observer.perks"
+msgstr "Tầm nhìn toàn đại lục · Đồng hồ Quan Sát & Danh sách Theo dõi · Thiên Hạ Sử Ký"
+
+msgid "ui.menu.ascend_observer_btn"
+msgstr "Siêu Thoát Quan Sát"
+
+msgid "ui.menu.ascend_observer_tip"
+msgstr "Thoát khỏi phàm thân hiện tại để quan sát đại lục tự vận hành."
+
+msgid "ui.menu.detach_modal.title"
+msgstr "Siêu Thoát Quan Sát"
+
+msgid "ui.menu.detach_modal.lead"
+msgstr "Bạn sắp thoát ly khỏi phàm thân {name} ({realm}, {sect})."
+
+msgid "ui.menu.detach_modal.lead_no_sect"
+msgstr "Bạn sắp thoát ly khỏi phàm thân {name} ({realm})."
+
+msgid "ui.menu.detach_modal.bullet_autonomous"
+msgstr "Tu sĩ này sẽ tiếp tục sống tự chủ, được ghim lên đầu Danh sách Theo dõi và lưu giữ trọn vẹn tiểu sử suốt đời."
+
+msgid "ui.menu.detach_modal.bullet_one_way"
+msgstr "Một chiều đối với Thiên Định: khi thoát ly, Thành Tựu Thiên Định và Bách Khoa Toàn Thư sẽ ngừng ghi nhận."
+
+msgid "ui.menu.detach_modal.bullet_no_karma"
+msgstr "Kiếp này sẽ không được ghi vào Sổ Kiếp và không sinh Nghiệp Lực kế thừa."
+
+msgid "ui.menu.detach_modal.bullet_possess_sandbox"
+msgstr "Muốn nhập lại bất kỳ phàm thân nào đều cần Nhập Thể, thao tác này sẽ vĩnh viễn đánh dấu bản lưu ở chế độ Thiên Đạo."
+
+msgid "ui.menu.detach_modal.cancel"
+msgstr "Tiếp Tục Phàm Nhân"
+
+msgid "ui.menu.detach_modal.confirm"
+msgstr "Siêu Thoát Quan Sát"
+
+msgid "ui.menu.detach_sandbox_btn"
+msgstr "Thoát Ly Về Quan Sát"
+
+msgid "ui.menu.detach_sandbox_confirm"
+msgstr "Thả {name} trở về tu sĩ tự chủ được theo dõi và quay lại chế độ Quan Sát?"
+
+msgid "ui.menu.watchlist_replace.title"
+msgstr "Danh Sách Theo Dõi Đã Đầy ({count}/{cap}) — Chọn Người Thay Thế"
+
+msgid "ui.menu.watchlist_replace.body"
+msgstr "Danh sách Theo dõi tu sĩ còn sống đã đạt tối đa {cap} người. Hãy chọn một người để bỏ ghim nhường chỗ cho {name} trước khi thoát ly, hoặc hủy để giữ nguyên."
+
+msgid "ui.menu.watchlist_replace.confirm"
+msgstr "Thay Thế & Thoát Ly"
+
+msgid "ui.menu.watchlist_replace.cancel"
+msgstr "Hủy"
+
+msgid "ui.menu.sandbox_modal.title"
+msgstr "Kích Hoạt Chế Độ Thiên Đạo?"
+
+msgid "ui.menu.sandbox_modal.warning"
+msgstr "Không thể hoàn tác trên bản lưu này"
+
+msgid "ui.menu.sandbox_modal.lead"
+msgstr "Thi triển quyền năng Thiên Đạo hoặc Nhập Thể một tu sĩ sẽ vĩnh viễn chuyển bản lưu này sang chế độ Thiên Đạo:"
+
+msgid "ui.menu.sandbox_modal.no_achievements"
+msgstr "Thành Tựu Thiên Định bị tắt cho bản lưu này."
+
+msgid "ui.menu.sandbox_modal.no_karma"
+msgstr "Nghiệp Lực kế thừa bị tắt cho bản lưu này."
+
+msgid "ui.menu.sandbox_modal.no_codex"
+msgstr "Khám phá Bách Khoa Toàn Thư và Sổ Kiếp sẽ không được lưu."
+
+msgid "ui.menu.sandbox_modal.keep_prior"
+msgstr "Các thành tựu đã đạt trước thời điểm này vẫn được giữ nguyên."
+
+msgid "ui.menu.sandbox_modal.keep_chronicle"
+msgstr "Mọi thiên ý can thiệp đều được ghi vào Thiên Hạ Sử Ký, giữ cân bằng linh thạch toàn cõi và tự động tạo Điểm Lưu Thiên Đạo trước các quyết định không thể hoàn tác."
+
+msgid "ui.menu.sandbox_modal.save_copy"
+msgstr "Lưu Bản Sao Trước"
+
+msgid "ui.menu.sandbox_modal.cancel"
+msgstr "Hủy"
+
+msgid "ui.menu.sandbox_modal.confirm"
+msgstr "Chấp Nhận & Vào Chế Độ Thiên Đạo"
+
+msgid "ui.observer.clock.pause"
+msgstr "Tạm dừng"
+
+msgid "ui.observer.clock.resume"
+msgstr "Tiếp tục"
+
+msgid "ui.observer.clock.step"
+msgstr "Bước +1"
+
+msgid "ui.observer.clock.step_short"
+msgstr "+1"
+
+msgid "ui.observer.clock.speed_1x"
+msgstr "1×"
+
+msgid "ui.observer.clock.speed_4x"
+msgstr "4×"
+
+msgid "ui.observer.clock.speed_10x"
+msgstr "10×"
+
+msgid "ui.observer.clock.speed_1x_tip"
+msgstr "Tốc độ thường (khoảng 1 mùa mỗi 1,2 giây)."
+
+msgid "ui.observer.clock.speed_4x_tip"
+msgstr "Tốc độ nhanh (khoảng 4 mùa mỗi giây)."
+
+msgid "ui.observer.clock.speed_10x_tip"
+msgstr "Tốc độ tối đa — đẩy nhanh thời gian liên tục cho tới khi tạm dừng hoặc gặp quy tắc tự dừng."
+
+msgid "ui.observer.clock.pause_tip"
+msgstr "Tạm dừng hoặc tiếp tục đồng hồ Quan Sát (Space)."
+
+msgid "ui.observer.clock.step_tip"
+msgstr "Tiến đúng một mùa rồi giữ nguyên tạm dừng (. hoặc Enter)."
+
+msgid "ui.observer.clock.run_until"
+msgstr "Chạy Đến…"
+
+msgid "ui.observer.clock.run_until_tip"
+msgstr "Tua nhanh cho đến khi thỏa mãn điều kiện đã chọn (tối đa {max_seasons} mùa)."
+
+msgid "ui.observer.clock.run_until_armed"
+msgstr "Đang chạy đến: {target}"
+
+msgid "ui.observer.clock.run_until_cancel"
+msgstr "Hủy mục tiêu"
+
+msgid "ui.observer.clock.run_until_cap_note"
+msgstr "Đã chạm giới hạn an toàn {max_seasons} mùa."
+
+msgid "ui.observer.run_until.next_watched_event"
+msgstr "Sự kiện theo dõi tiếp theo"
+
+msgid "ui.observer.run_until.next_arc_climax"
+msgstr "Cao trào biến cục tiếp theo"
+
+msgid "ui.observer.run_until.target_year"
+msgstr "Năm chỉ định…"
+
+msgid "ui.observer.run_until.target_year_chip"
+msgstr "Năm {year}"
+
+msgid "ui.observer.run_until.npc_milestone"
+msgstr "Tới khi {name} đột phá hoặc ngã xuống"
+
+msgid "ui.observer.run_until.npc_milestone_generic"
+msgstr "Tới khi tu sĩ đang chọn đột phá hoặc ngã xuống"
+
+msgid "ui.observer.run_until.next_era"
+msgstr "Bước ngoặt kỷ nguyên tiếp theo"
+
+msgid "ui.observer.topbar.watch"
+msgstr "Theo dõi {count}/{cap}"
+
+msgid "ui.observer.topbar.watch_tip"
+msgstr "Mở Danh sách Theo dõi và Quy tắc Tự dừng (O)."
+
+msgid "ui.observer.topbar.legends"
+msgstr "Sử Ký"
+
+msgid "ui.observer.topbar.legends_tip"
+msgstr "Mở Thiên Hạ Sử Ký (L)."
+
+msgid "ui.observer.topbar.thien_dao"
+msgstr "Thiên Đạo"
+
+msgid "ui.observer.topbar.thien_dao_tip"
+msgstr "Mở ngăn kéo quyền năng Thiên Đạo (G)."
+
+msgid "ui.observer.topbar.sandbox_badge"
+msgstr "Thiên Đạo"
+
+msgid "ui.observer.topbar.sandbox_badge_tip"
+msgstr "Chế độ Thiên Đạo đang bật (đã ghi nhận {count} thiên ý can thiệp). Thành Tựu Thiên Định và Bách Khoa Toàn Thư bị tắt trên bản lưu này."
+
+msgid "ui.observer.topbar.sandbox_menu_tip"
+msgstr "Mở bảng chọn Thiên Đạo (trạng thái, ngăn kéo, Thiên Hạ Sử Ký, thoát ly)."
+
+msgid "ui.observer.ratings_freshness"
+msgstr "Bảng xếp hạng cập nhật tại {date}"
+
+msgid "ui.observer.ratings_freshness_year"
+msgstr "Bảng xếp hạng cập nhật {season} năm {year}"
+
+msgid "ui.observer.busy_finishing_season"
+msgstr "Đang hoàn tất mùa hiện tại…"
+
+msgid "ui.observer.busy_finishing_season_tip"
+msgstr "Đang chờ mùa hiện tại kết thúc trước khi thực hiện thao tác."
+
+msgid "ui.observer.paused_death_notice"
+msgstr "{name} đã ngã xuống. Quay lại góc nhìn Thiên Đạo Quan Sát."
+
+msgid "ui.observer.watchlist.title"
+msgstr "Danh Sách Theo Dõi & Sợi Duyên"
+
+msgid "ui.observer.watchlist.tab.cultivators"
+msgstr "Tu sĩ ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.sects"
+msgstr "Tông môn ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.arcs"
+msgstr "Biến cục ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.memorials"
+msgstr "Tưởng niệm ({count}/{cap})"
+
+msgid "ui.observer.watchlist.tab.ones_to_watch"
+msgstr "Nhân vật đáng chú ý"
+
+msgid "ui.observer.watchlist.tab.auto_pause"
+msgstr "Tự dừng"
+
+msgid "ui.observer.watchlist.filter_placeholder"
+msgstr "Lọc theo tên, tông môn hoặc địa danh…"
+
+msgid "ui.observer.watchlist.clear_filter"
+msgstr "Xóa"
+
+msgid "ui.observer.watchlist.footer_note"
+msgstr "Những nhân vật được theo dõi lưu giữ trọn vẹn tiểu sử mà không làm đổi thiên mệnh."
+
+msgid "ui.observer.watchlist.star_pause"
+msgstr "Tự dừng + Tin báo"
+
+msgid "ui.observer.watchlist.star_feed_only"
+msgstr "Chỉ tin báo (Không tự dừng)"
+
+msgid "ui.observer.watchlist.prior_host"
+msgstr "Phàm thân cũ"
+
+msgid "ui.observer.watchlist.btn_watch"
+msgstr "Theo dõi"
+
+msgid "ui.observer.watchlist.btn_unwatch"
+msgstr "Bỏ theo dõi"
+
+msgid "ui.observer.watchlist.btn_watch_sect"
+msgstr "Theo dõi tông môn"
+
+msgid "ui.observer.watchlist.btn_watch_arc"
+msgstr "Theo dõi biến cục"
+
+msgid "ui.observer.watchlist.btn_watch_all_leads"
+msgstr "Theo dõi các nhân vật chính"
+
+msgid "ui.observer.watchlist.btn_remove"
+msgstr "Gỡ bỏ"
+
+msgid "ui.observer.watchlist.empty_cultivators"
+msgstr "Chưa theo dõi tu sĩ nào. Hãy chọn gợi ý bên dưới hoặc ghim từ bảng nhân vật."
+
+msgid "ui.observer.watchlist.empty_sects"
+msgstr "Chưa theo dõi tông môn nào. Hãy ghim từ cửa sổ tông môn để theo dõi chiến tranh và kế vị."
+
+msgid "ui.observer.watchlist.empty_arcs"
+msgstr "Chưa theo dõi biến cục nào."
+
+msgid "ui.observer.watchlist.empty_memorials"
+msgstr "Chưa có tu sĩ được theo dõi nào ngã xuống."
+
+msgid "ui.observer.watchlist.memorial_fallen"
+msgstr "Đã ngã xuống · Năm {year}"
+
+msgid "ui.observer.watchlist.memorial_overflow_notice"
+msgstr "Các bia tưởng niệm cũ hơn sẽ tự luân chuyển khi đủ {cap} vị trí."
+
+msgid "ui.observer.watchlist.ones_to_watch.prodigies"
+msgstr "Thiên kiêu"
+
+msgid "ui.observer.watchlist.ones_to_watch.arc_leads"
+msgstr "Tâm điểm biến cục"
+
+msgid "ui.observer.watchlist.ones_to_watch.upsets"
+msgstr "Hắc mã nổi bật"
+
+msgid "ui.observer.watchlist.ones_to_watch.relics"
+msgstr "Người giữ bảo vật"
+
+msgid "ui.observer.watchlist.ones_to_watch.successors"
+msgstr "Người kế vị"
+
+msgid "ui.observer.auto_pause.presets_label"
+msgstr "Mẫu Tự Dừng"
+
+msgid "ui.observer.auto_pause.preset.quiet"
+msgstr "Yên tĩnh"
+
+msgid "ui.observer.auto_pause.preset.story"
+msgstr "Cốt truyện"
+
+msgid "ui.observer.auto_pause.preset.everything"
+msgstr "Tất cả"
+
+msgid "ui.observer.auto_pause.preset.custom"
+msgstr "Tùy chỉnh"
+
+msgid "ui.observer.auto_pause.spoiler_safe_duels"
+msgstr "Ẩn kết quả tỷ thí (che người thắng cho tới khi Xem Trận hoặc Mở Kết Quả)"
+
+msgid "ui.observer.auto_pause.group_npcs_arcs"
+msgstr "Tu Sĩ & Biến Cục Đang Theo Dõi"
+
+msgid "ui.observer.auto_pause.group_sects"
+msgstr "Tông Môn Đang Theo Dõi"
+
+msgid "ui.observer.auto_pause.group_world_clock"
+msgstr "Toàn Cõi & Đồng Hồ"
+
+msgid "ui.observer.auto_pause.select_all"
+msgstr "Chọn tất cả"
+
+msgid "ui.observer.auto_pause.clear_all"
+msgstr "Bỏ chọn tất cả"
+
+msgid "ui.observer.auto_pause.reset_defaults"
+msgstr "Khôi phục mặc định"
+
+msgid "ui.observer.spotlight.follow"
+msgstr "Theo sát"
+
+msgid "ui.observer.spotlight.following"
+msgstr "Đang theo sát: {name}"
+
+msgid "ui.observer.spotlight.stop_follow"
+msgstr "Dừng"
+
+msgid "ui.observer.spotlight.locate"
+msgstr "Định vị"
+
+msgid "ui.observer.spotlight.locate_last_place"
+msgstr "Xem nơi cuối cùng"
+
+msgid "ui.observer.spotlight.fallen"
+msgstr "Đã ngã xuống"
+
+msgid "ui.observer.spotlight.follow_linked"
+msgstr "Theo sát nhân duyên kế tiếp"
+
+msgid "ui.observer.spotlight.cycle_tip"
+msgstr "Chuyển lần lượt qua các tu sĩ đang theo dõi (] / Shift+])."
+
+msgid "ui.observer.spotlight.collapse_tip"
+msgstr "Thu gọn hoặc mở rộng dải Tiêu Điểm."
+
+msgid "ui.observer.pause_banner.title"
+msgstr "Tạm Dừng Mùa — {date}"
+
+msgid "ui.observer.pause_banner.title_counts"
+msgstr "Tạm Dừng Mùa — {date} ({total} sự kiện · hiện {shown} sự kiện đầu)"
+
+msgid "ui.observer.pause_banner.resume"
+msgstr "Tiếp tục"
+
+msgid "ui.observer.pause_banner.step"
+msgstr "Bước +1"
+
+msgid "ui.observer.pause_banner.dismiss"
+msgstr "Đóng (Giữ tạm dừng)"
+
+msgid "ui.observer.pause_banner.spectate"
+msgstr "Xem trận"
+
+msgid "ui.observer.pause_banner.reveal"
+msgstr "Mở kết quả"
+
+msgid "ui.observer.pause_banner.why"
+msgstr "Vì sao?"
+
+msgid "ui.observer.pause_banner.more"
+msgstr "+{count} tin khác trong Nhật ký"
+
+msgid "ui.observer.pause_banner.deferred_outcomes"
+msgstr "(+{count} hệ quả liên quan tạm ẩn tới khi Xem Trận hoặc Mở Kết Quả)"
+
+msgid "ui.observer.pause_banner.dock_tip"
+msgstr "Thu gọn hoặc mở rộng bảng Tạm Dừng Mùa."
+
+msgid "ui.observer.pause_banner.duel_spoiler_safe"
+msgstr "{a} giao đấu với {b} tại {place}"
+
+msgid "ui.observer.recap.title"
+msgstr "Trong Lúc Bạn Quan Sát…"
+
+msgid "ui.observer.recap.title_span"
+msgstr "Trong Lúc Bạn Quan Sát — Năm {from_year} đến Năm {to_year} ({seasons} mùa)"
+
+msgid "ui.observer.recap.open_chronicle"
+msgstr "Mở Toàn Bộ Sử Ký"
+
+msgid "ui.observer.recap.last_digest"
+msgstr "Tóm Lược Gần Nhất"
+
+msgid "ui.observer.recap.empty"
+msgstr "Đại lục trôi qua êm đềm trong khoảng thời gian này."
+
+msgid "ui.legends.title"
+msgstr "Thiên Hạ Sử Ký"
+
+msgid "ui.legends.snapshot_date"
+msgstr "Thời điểm: {date}"
+
+msgid "ui.legends.tab.era_timeline"
+msgstr "Niên Biểu Kỷ Nguyên"
+
+msgid "ui.legends.tab.wars_treaties"
+msgstr "Chiến Tranh & Minh Ước"
+
+msgid "ui.legends.tab.sect_dynasties"
+msgstr "Thế Hệ Tông Môn"
+
+msgid "ui.legends.tab.artifacts"
+msgstr "Truyền Thừa Bảo Vật"
+
+msgid "ui.legends.tab.live_dramas"
+msgstr "Biến Cục Đương Thời"
+
+msgid "ui.legends.tab.live_dramas_count"
+msgstr "Biến Cục ({count})"
+
+msgid "ui.legends.sparkline.label"
+msgstr "Mật Độ Biến Cố Theo Thế Kỷ"
+
+msgid "ui.legends.sparkline.tip"
+msgstr "Nhấn vào mốc thế kỷ bất kỳ để nhảy thẳng tới kỷ nguyên đó."
+
+msgid "ui.legends.borders_scrubber.btn"
+msgstr "Biến Động Cương Vực Qua Các Thế Kỷ"
+
+msgid "ui.legends.borders_scrubber.title"
+msgstr "Biến Động Cương Vực Qua Các Thế Kỷ"
+
+msgid "ui.legends.borders_scrubber.tip"
+msgstr "Xem lại diễn biến đổi chủ cương vực trên bản đồ mà không làm thay đổi thế giới."
+
+msgid "ui.legends.borders_scrubber.year_label"
+msgstr "Năm {year}"
+
+msgid "ui.legends.borders_scrubber.play"
+msgstr "Phát"
+
+msgid "ui.legends.borders_scrubber.pause"
+msgstr "Tạm dừng"
+
+msgid "ui.legends.borders_scrubber.close"
+msgstr "Thoát Xem Lại"
+
+msgid "ui.legends.earlier_lineage_lost"
+msgstr "Thế hệ trước đã thất truyền theo lịch sử"
+
+msgid "ui.legends.earlier_provenance_lost"
+msgstr "Nguồn gốc trước đó không còn ghi chép"
+
+msgid "ui.legends.earlier_transfers_archived"
+msgstr "({count} lượt chuyển giao trước đã được lưu trữ)"
+
+msgid "ui.legends.why_happened"
+msgstr "Vì sao chuyện này xảy ra?"
+
+msgid "ui.legends.why_short"
+msgstr "Vì sao?"
+
+msgid "ui.legends.origin_lost"
+msgstr "Căn nguyên đã thất truyền"
+
+msgid "ui.legends.caused_by_your_hand"
+msgstr "Do thiên ý của bạn khởi phát (Chiếu chỉ #{num})"
+
+msgid "ui.legends.new_entries"
+msgstr "+{count} mục mới"
+
+msgid "ui.legends.new_entries_tip"
+msgstr "Lên đầu trang và cập nhật các mục sử ký mới ghi nhận."
+
+msgid "ui.legends.search_placeholder"
+msgstr "Tìm tên, địa danh, chiến tranh hoặc bảo vật…"
+
+msgid "ui.legends.era_filter_all"
+msgstr "Mọi Kỷ Nguyên"
+
+msgid "ui.legends.cat.all"
+msgstr "Tất cả"
+
+msgid "ui.legends.cat.eras"
+msgstr "Kỷ nguyên"
+
+msgid "ui.legends.cat.wars"
+msgstr "Chiến tranh"
+
+msgid "ui.legends.cat.ascensions"
+msgstr "Phi thăng & Hóa Thần"
+
+msgid "ui.legends.cat.sects"
+msgstr "Tông môn"
+
+msgid "ui.legends.cat.relics"
+msgstr "Bảo vật"
+
+msgid "ui.legends.cat.divine"
+msgstr "Thiên Đạo"
+
+msgid "ui.legends.pagination.prev"
+msgstr "Trước"
+
+msgid "ui.legends.pagination.next"
+msgstr "Sau"
+
+msgid "ui.legends.pagination.summary"
+msgstr "Trang {page}/{pages} ({from}–{to} trên {total})"
+
+msgid "ui.legends.wars.col_years"
+msgstr "Niên đại"
+
+msgid "ui.legends.wars.col_name"
+msgstr "Chiến dịch"
+
+msgid "ui.legends.wars.col_sides"
+msgstr "Các phe"
+
+msgid "ui.legends.wars.col_outcome"
+msgstr "Kết quả / Minh ước"
+
+msgid "ui.legends.wars.col_casualties"
+msgstr "Thương vong"
+
+msgid "ui.legends.wars.col_places"
+msgstr "Địa điểm đổi chủ"
+
+msgid "ui.legends.empty.timeline"
+msgstr "Không có sử ký nào khớp bộ lọc."
+
+msgid "ui.legends.empty.wars"
+msgstr "Chưa ghi nhận cuộc chiến tông môn nào."
+
+msgid "ui.legends.empty.dynasties"
+msgstr "Chưa có ghi chép thế hệ khai phái."
+
+msgid "ui.legends.empty.artifacts"
+msgstr "Chưa ghi nhận truyền thuyết bảo vật nào."
+
+msgid "ui.legends.empty.dramas"
+msgstr "Không có biến cục nào khớp bộ lọc."
+
+msgid "ui.legends.sect_status.active"
+msgstr "Đương thời"
+
+msgid "ui.legends.sect_status.fallen"
+msgstr "Đã diệt môn"
+
+msgid "ui.legends.artifact.current_holder"
+msgstr "Người sở hữu hiện tại"
+
+msgid "ui.legends.artifact.current_location"
+msgstr "Vị trí hiện tại"
+
+msgid "ui.legends.drama.stage"
+msgstr "Giai đoạn {stage}/{total}"
+
+msgid "ui.legends.drama.climax_imminent"
+msgstr "Sắp đến cao trào"
+
+msgid "ui.bio.tab_title"
+msgstr "Tiểu Sử"
+
+msgid "ui.bio.section_title"
+msgstr "Tiểu Sử Cuộc Đời"
+
+msgid "ui.bio.full_biography_link"
+msgstr "Xem Tiểu Sử Đầy Đủ"
+
+msgid "ui.bio.epitaph.title"
+msgstr "Anh Hồn Đã Khuất"
+
+msgid "ui.bio.epitaph.summary"
+msgstr "Hưởng thọ {years} năm · Đỉnh cao: {realm}"
+
+msgid "ui.bio.epitaph.slain_by"
+msgstr "Bị {killer} sát hại tại {place}"
+
+msgid "ui.bio.epitaph.cause"
+msgstr "Nguyên nhân tọa hóa: {cause}"
+
+msgid "ui.bio.epitaph.relics"
+msgstr "Bảo vật từng giữ: {relics}"
+
+msgid "ui.bio.archived_notice"
+msgstr "Hồ sơ cuộc đời đã được lưu trữ"
+
+msgid "ui.bio.ambition.title"
+msgstr "Chí Hướng & Hành Trình Hiện Tại"
+
+msgid "ui.bio.ambition.veiled"
+msgstr "Chưa rõ chí hướng và hành trình — hãy đạt thiện cảm Thân Thiện hoặc dò hỏi tin đồn."
+
+msgid "ui.bio.prominence.prominent"
+msgstr "Nhân vật nổi bật"
+
+msgid "ui.bio.prominence.notable"
+msgstr "Nhân vật đáng chú ý"
+
+msgid "ui.bio.prominence.ordinary"
+msgstr "Tu sĩ bình thường"
+
+msgid "ui.bio.chapter.youth"
+msgstr "Thời Niên Thiếu"
+
+msgid "ui.bio.chapter.sect"
+msgstr "Năm Tháng Tông Môn"
+
+msgid "ui.bio.chapter.rise"
+msgstr "Thời Kỳ Quật Khởi"
+
+msgid "ui.bio.chapter.bonds"
+msgstr "Nhân Duyên & Bước Ngoặt"
+
+msgid "ui.bio.chapter.fall"
+msgstr "Hồi Kết & Tọa Hóa"
+
+msgid "ui.bio.chapter.qi_refining"
+msgstr "Thời Luyện Khí"
+
+msgid "ui.bio.chapter.foundation"
+msgstr "Thời Trúc Cơ"
+
+msgid "ui.bio.chapter.core_formation"
+msgstr "Thời Kết Đan"
+
+msgid "ui.bio.chapter.nascent_soul"
+msgstr "Thời Nguyên Anh"
+
+msgid "ui.bio.chapter.deity_transformation"
+msgstr "Thời Hóa Thần"
+
+msgid "ui.bio.chapter.span"
+msgstr "{title} (Năm {from_year}–{to_year})"
+
+msgid "ui.bio.filter.all"
+msgstr "Tất cả"
+
+msgid "ui.bio.filter.breakthroughs"
+msgstr "Đột phá"
+
+msgid "ui.bio.filter.combats"
+msgstr "Chiến đấu"
+
+msgid "ui.bio.filter.bonds_arcs"
+msgstr "Nhân duyên & Biến cục"
+
+msgid "ui.bio.filter.travels"
+msgstr "Du lịch"
+
+msgid "ui.bio.filter.divine"
+msgstr "Thiên Đạo"
+
+msgid "ui.bio.lineage.title"
+msgstr "Gia Phả & Sư Đồ Truyền Thừa"
+
+msgid "ui.bio.lineage.ties_header"
+msgstr "Nhân Duyên & Truyền Thừa ({count})"
+
+msgid "ui.bio.lineage.parents"
+msgstr "Phụ mẫu"
+
+msgid "ui.bio.lineage.grandparents"
+msgstr "Tổ phụ mẫu"
+
+msgid "ui.bio.lineage.children"
+msgstr "Con cái"
+
+msgid "ui.bio.lineage.grandchildren"
+msgstr "Cháu"
+
+msgid "ui.bio.lineage.master"
+msgstr "Sư phụ"
+
+msgid "ui.bio.lineage.grandmaster"
+msgstr "Sư tổ"
+
+msgid "ui.bio.lineage.disciples"
+msgstr "Đệ tử"
+
+msgid "ui.bio.lineage.granddisciples"
+msgstr "Đồ tôn"
+
+msgid "ui.bio.lineage.none"
+msgstr "Chưa có ghi chép huyết thống hay sư đồ."
+
+msgid "ui.succession.keep_watching"
+msgstr "Tiếp Tục Quan Sát"
+
+msgid "ui.succession.keep_watching_tip"
+msgstr "Chuyển sang góc nhìn Quan Sát để theo dõi thế giới này tiếp tục vận hành sau kiếp phàm nhân."
+
+msgid "ui.succession.keep_watching_modal.title"
+msgstr "Tiếp Tục Quan Sát Thế Giới Này?"
+
+msgid "ui.succession.keep_watching_modal.warning"
+msgstr "Quyền kế thừa đang chờ sẽ bị hủy bỏ"
+
+msgid "ui.succession.keep_watching_modal.lead"
+msgstr "Chuyển sang chế độ Quan Sát sẽ khép lại dòng kế thừa Luân Hồi của bạn:"
+
+msgid "ui.succession.keep_watching_modal.bullet_no_heir"
+msgstr "Bạn sẽ không thể chọn người kế vị hay chuyển thế từ cái chết này nữa."
+
+msgid "ui.succession.keep_watching_modal.bullet_settle"
+msgstr "Di sản đang giữ, linh thạch, bảo vật và linh thú sẽ lập tức kết toán trở lại thế giới."
+
+msgid "ui.succession.keep_watching_modal.bullet_saved"
+msgstr "Mọi Thành Tựu Thiên Định và Tiểu Sử đã đạt trước khi tọa hóa đều đã được lưu giữ nguyên vẹn."
+
+msgid "ui.succession.keep_watching_modal.bullet_no_further"
+msgstr "Trong lúc quan sát, sẽ không ghi nhận thêm Thành Tựu Thiên Định hay Bách Khoa Toàn Thư."
+
+msgid "ui.succession.keep_watching_modal.cancel"
+msgstr "Quay Lại Kế Thừa"
+
+msgid "ui.succession.keep_watching_modal.confirm"
+msgstr "Tiếp Tục Quan Sát"
+
+msgid "ui.succession.starter_watch.heading"
+msgstr "Gợi Ý Nhân Vật Nên Theo Dõi"
+
+msgid "ui.succession.starter_watch.former_sect"
+msgstr "Tông môn cũ & Trưởng lão"
+
+msgid "ui.succession.starter_watch.heirs_and_ties"
+msgstr "Người kế vị & Cố nhân"
+
+msgid "ui.succession.starter_watch.rising_prodigy"
+msgstr "Tu sĩ trẻ đang tiến gần đại đột phá"
+
+msgid "ui.succession.starter_watch.aging_master"
+msgstr "Tông chủ cao niên chưa định người kế vị"
+
+msgid "ui.succession.starter_watch.rivals_converging"
+msgstr "Kẻ huyết thù sắp chạm trán trên cùng một địa phương"
+
+msgid "ui.rankings.col_change_observer"
+msgstr "Biến động"
+
+msgid "ui.rankings.col_change_observer_tip"
+msgstr "Biến động thứ hạng kể từ đợt định hạng đầy đủ gần nhất (4 mùa)"
+
+msgid "ui.fight.spectator_authoritative"
+msgstr "Nguyên Bản"
+
+msgid "ui.fight.spectator_authoritative_tip"
+msgstr "Tái hiện chính xác trận đấu đã ghi nhận. Việc xem lại không làm thay đổi lịch sử thế giới."
+
+msgid "ui.fight.spectator_reenactment"
+msgstr "Tái Hiện"
+
+msgid "ui.fight.spectator_reenactment_tip"
+msgstr "Tái dựng diễn biến trận đấu khớp với người thắng trong sử ký. Việc xem lại không làm thay đổi lịch sử thế giới."
+
+msgid "ui.fight.spectator_readonly_banner"
+msgstr "Xem Lại Trận Đấu — Chỉ Đọc (Không Đổi Thế Giới)"
+
+msgid "ui.fight.spectator_pin_replay"
+msgstr "Ghim Trận Đấu ({count}/{cap})"
+
+msgid "ui.fight.spectator_unpin_replay"
+msgstr "Bỏ Ghim Trận Đấu ({count}/{cap})"
+
+msgid "ui.fight.spectator_summary_fallback"
+msgstr "Tóm Lược Trận Đấu (Tái Hiện)"
+
+msgid "err.observer.detach_blocked"
+msgstr "Hãy giải quyết hết các sự kiện, lựa chọn, phần thưởng hoặc hành động nhiều mùa đang dở trước khi vào góc nhìn Quan Sát."
+
+msgid "err.observer.watchlist_full"
+msgstr "Danh sách Theo dõi đã đầy ({count}/{cap}). Hãy bỏ ghim một mục trước khi thêm mới."
+
+msgid "err.observer.watchlist_npcs_full"
+msgstr "Danh sách Theo dõi tu sĩ còn sống đã đầy ({count}/{cap}). Hãy bỏ ghim một người trước khi thêm mới."
+
+msgid "err.observer.watchlist_sects_full"
+msgstr "Danh sách Theo dõi tông môn đã đầy ({count}/{cap}). Hãy bỏ ghim một tông môn trước khi thêm mới."
+
+msgid "err.observer.watchlist_arcs_full"
+msgstr "Danh sách Theo dõi biến cục đã đầy ({count}/{cap}). Hãy bỏ ghim một biến cục trước khi thêm mới."
+
+msgid "err.observer.spotlight_full"
+msgstr "Dải Tiêu Điểm đã đầy ({count}/{cap}). Hãy gỡ bớt một tu sĩ nổi bật trước."
+
+msgid "err.observer.pinned_replays_full"
+msgstr "Đã đạt giới hạn ghim trận đấu ({count}/{cap}). Hãy bỏ ghim một trận đã lưu trước."
+
+msgid "err.observer.replay_not_found"
+msgstr "Bản ghi trận đấu này không còn lưu trong bộ nhớ sử ký."
+
+msgid "err.observer.replay_invalid_builds"
+msgstr "Không thể tái dựng trạng thái giao chiến của các võ giả trong trận này."
+
+msgid "err.observer.replay_resolve_failed"
+msgstr "Hiện không thể phát lại trận đấu này."
+
+msgid "err.observer.sandbox_consent_required"
+msgstr "Cần xác nhận bật Chế Độ Thiên Đạo trước khi thi triển quyền năng can thiệp hoặc Nhập Thể."
+
+msgid "err.observer.already_observer"
+msgstr "Bạn đang ở góc nhìn Quan Sát rồi."
+
+msgid "err.observer.not_observer_mode"
+msgstr "Thao tác này chỉ khả dụng trong góc nhìn Quan Sát."
+
+msgid "err.observer.life_not_over"
+msgstr "Chế độ Quan Sát sau tọa hóa chỉ khả dụng sau khi kiếp phàm nhân hiện tại kết thúc."
+
+msgid "err.observer.already_embodied"
+msgstr "Hãy thoát ly khỏi phàm thân hiện tại trước khi Nhập Thể tu sĩ khác."
+
+msgid "err.observer.invalid_possess_target"
+msgstr "Chỉ có thể Nhập Thể vào tu sĩ phàm nhân đang còn sống."
+
+msgid "err.observer.not_found"
+msgstr "Không tìm thấy hồ sơ đã chọn."
+
+msgid "err.observer.busy"
+msgstr "Hãy đợi mùa hiện tại kết thúc trước khi thay đổi."
+
+# --- Đồng Bộ Thanh Đồng Hồ Quan Sát, Danh Sách Theo Dõi & Trình Đơn ---
+
+msgid "ui.common.clear"
+msgstr "Xóa"
+
+msgid "ui.common.close"
+msgstr "Đóng"
+
+msgid "ui.menu.observer_start_mode"
+msgstr "Quan Sát (Thiên Đạo)"
+
+msgid "ui.menu.observer_start_mode_desc"
+msgstr "Quan sát đại lục biến chuyển từ Mùa Xuân năm 1200 với tầm nhìn toàn cõi và không mang phàm thân. Bách Khoa Toàn Thư cùng Thành Tựu Thiên Định không ghi nhận khi quan sát. Kích hoạt Thiên Đạo Can Thiệp hoặc Nhập Thể về sau sẽ vĩnh viễn đánh dấu bản lưu này là chế độ Thiên Đạo."
+
+msgid "ui.menu.start_observer_world"
+msgstr "Bắt Đầu Quan Sát Thiên Hạ"
+
+msgid "ui.menu.detach_to_observer"
+msgstr "Thoát Ly Về Quan Sát"
+
+msgid "ui.menu.ascend_to_observer"
+msgstr "Siêu Thoát Quan Sát"
+
+msgid "ui.menu.ascend_to_observer_tip"
+msgstr "Rời khỏi phàm thân hiện tại để quan sát thế giới tự vận hành."
+
+msgid "ui.menu.detach_watchlist_full_title"
+msgstr "Danh Sách Theo Dõi Đã Đầy ({count}/{cap}) — Chọn Người Thay Thế"
+
+msgid "ui.menu.detach_watchlist_full_desc"
+msgstr "Thoát ly sẽ ghim tu sĩ hiện tại vào Danh sách Theo dõi. Hãy chọn một tu sĩ đang theo dõi để bỏ ghim, hoặc hủy để giữ nguyên."
+
+msgid "ui.menu.detach_confirm_subject"
+msgstr "Bạn sắp thoát ly khỏi {subject}."
+
+msgid "ui.menu.detach_confirm_generic"
+msgstr "Bạn sắp thoát ly khỏi tu sĩ hiện tại."
+
+msgid "ui.menu.detach_confirm_sandbox_body"
+msgstr "Tu sĩ của bạn sẽ tiếp tục sống tự chủ, được ghim vào Danh sách Theo dõi và lưu giữ trọn vẹn tiểu sử cuộc đời."
+
+msgid "ui.menu.detach_confirm_mortal_body"
+msgstr "Tu sĩ của bạn sẽ tiếp tục sống tự chủ và được ghim vào Danh sách Theo dõi. Thoát ly giữa chừng sẽ hủy Nghiệp Lực và mục Sổ Kiếp của kiếp này, ngừng ghi nhận Thành Tựu Thiên Định và Bách Khoa Toàn Thư khi quan sát; muốn nhập lại bất kỳ phàm thân nào đều cần Nhập Thể (Chế độ Thiên Đạo)."
+
+msgid "ui.menu.keep_playing_mortal"
+msgstr "Tiếp Tục Phàm Nhân"
+
+msgid "ui.observer.ap_presets"
+msgstr "Mẫu:"
+
+msgid "ui.observer.ap_group_watched"
+msgstr "TU SĨ & BIẾN CỤC ĐANG THEO DÕI"
+
+msgid "ui.observer.ap_group_sects"
+msgstr "TÔNG MÔN ĐANG THEO DÕI"
+
+msgid "ui.observer.ap_group_world"
+msgstr "TOÀN CÕI & ĐỒNG HỒ"
+
+msgid "ui.observer.biography"
+msgstr "Tiểu sử"
+
+msgid "ui.observer.busy_finishing"
+msgstr "Đang hoàn tất mùa hiện tại…"
+
+msgid "ui.observer.cat_all"
+msgstr "Tất cả"
+
+msgid "ui.observer.cat_prodigies"
+msgstr "Thiên kiêu"
+
+msgid "ui.observer.cat_arc_leads"
+msgstr "Tâm điểm biến cục"
+
+msgid "ui.observer.cat_upsets"
+msgstr "Hắc mã nổi bật"
+
+msgid "ui.observer.cat_relics"
+msgstr "Người giữ bảo vật"
+
+msgid "ui.observer.cat_successors"
+msgstr "Người kế vị"
+
+msgid "ui.observer.clear_all"
+msgstr "Bỏ chọn tất cả"
+
+msgid "ui.observer.clear_all_tip"
+msgstr "Tắt toàn bộ quy tắc tự dừng"
+
+msgid "ui.observer.clear_filter_tip"
+msgstr "Xóa bộ lọc tìm kiếm"
+
+msgid "ui.observer.date_default"
+msgstr "Năm {year}"
+
+msgid "ui.observer.fallen"
+msgstr "Đã ngã xuống"
+
+msgid "ui.observer.fallen_year"
+msgstr "Đã ngã xuống · Năm {year}"
+
+msgid "ui.observer.follow"
+msgstr "Theo sát"
+
+msgid "ui.observer.follow_tip"
+msgstr "Theo sát {name} trên bản đồ"
+
+msgid "ui.observer.freshness_tip"
+msgstr "Nhấn để làm mới bản xem trước bảng xếp hạng mà không đẩy thời gian tiến thêm."
+
+msgid "ui.observer.god_mode_a11y"
+msgstr "Ngăn kéo quyền năng Thiên Đạo (G)"
+
+msgid "ui.observer.god_mode_tip"
+msgstr "Mở công cụ Thiên Đạo can thiệp và Nhập Thể. Lần đầu sử dụng sẽ hỏi xác nhận bật chế độ Thiên Đạo."
+
+msgid "ui.observer.god_mode_title"
+msgstr "Ngăn kéo Thiên Đạo (G)"
+
+msgid "ui.observer.inspect"
+msgstr "Xem"
+
+msgid "ui.observer.inspect_sect_tip"
+msgstr "Mở cửa sổ tông môn {name}"
+
+msgid "ui.observer.inspect_tip"
+msgstr "Mở tiểu sử của {name}"
+
+msgid "ui.observer.killer"
+msgstr "Kẻ hạ sát"
+
+msgid "ui.observer.legends"
+msgstr "Sử Ký"
+
+msgid "ui.observer.legends_a11y"
+msgstr "Thiên Hạ Sử Ký (L)"
+
+msgid "ui.observer.legends_tip"
+msgstr "Mở biên niên sử đại lục: kỷ nguyên, chiến tranh, thế hệ tông môn và truyền thừa bảo vật."
+
+msgid "ui.observer.legends_title"
+msgstr "Thiên Hạ Sử Ký (L)"
+
+msgid "ui.observer.no_filter_matches"
+msgstr "Không có tu sĩ đang theo dõi nào khớp bộ lọc."
+
+msgid "ui.observer.no_memorials"
+msgstr "Chưa có tu sĩ đang theo dõi nào ngã xuống. Khi một tu sĩ được theo dõi qua đời, bia tưởng niệm sẽ tự động chuyển về đây."
+
+msgid "ui.observer.no_ones_to_watch"
+msgstr "Không có nhân vật nổi bật nào khớp bộ lọc này."
+
+msgid "ui.observer.no_watched_arcs"
+msgstr "Chưa theo dõi biến cục đang diễn ra nào."
+
+msgid "ui.observer.no_watched_npcs"
+msgstr "Chưa theo dõi tu sĩ nào. Hãy chọn một nhân vật nổi bật bên dưới:"
+
+msgid "ui.observer.no_watched_sects"
+msgstr "Chưa theo dõi tông môn nào."
+
+msgid "ui.observer.ones_preview_note"
+msgstr "Các nhân vật đáng chú ý trên khắp đại lục. Việc xem qua không ghim và không tác động tới thế giới."
+
+msgid "ui.observer.pause"
+msgstr "Tạm dừng"
+
+msgid "ui.observer.pause_tip"
+msgstr "Chuyển đồng hồ Quan Sát giữa tạm dừng và tốc độ đã chọn gần nhất."
+
+msgid "ui.observer.preset_applied"
+msgstr "Đã áp dụng mẫu {name}."
+
+msgid "ui.observer.preset_everything"
+msgstr "Tất cả"
+
+msgid "ui.observer.preset_quiet"
+msgstr "Yên tĩnh"
+
+msgid "ui.observer.preset_story"
+msgstr "Cốt truyện (Mặc định)"
+
+msgid "ui.observer.preset_tip"
+msgstr "Áp dụng mẫu tự dừng {name}"
+
+msgid "ui.observer.prior_host_tag"
+msgstr "(Phàm thân cũ)"
+
+msgid "ui.observer.ratings_as_of"
+msgstr "Định hạng tại {date}"
+
+msgid "ui.observer.ratings_preview"
+msgstr "Xem trước bảng xếp hạng"
+
+msgid "ui.observer.remove_memorial_tip"
+msgstr "Gỡ {name} khỏi mục Tưởng niệm"
+
+msgid "ui.observer.reset_defaults"
+msgstr "Khôi phục mặc định"
+
+msgid "ui.observer.reset_defaults_tip"
+msgstr "Khôi phục cài đặt tự dừng mặc định theo mẫu Cốt truyện"
+
+msgid "ui.observer.resume"
+msgstr "Tiếp tục"
+
+msgid "ui.observer.ru_cap_note"
+msgstr "Chạy ở tốc độ 10×. Tự động dừng sau giới hạn an toàn {cap} mùa."
+
+msgid "ui.observer.ru_next_arc"
+msgstr "Cao trào biến cục tiếp theo"
+
+msgid "ui.observer.ru_next_era"
+msgstr "Kỷ nguyên sống tiếp theo"
+
+msgid "ui.observer.ru_next_watched"
+msgstr "Sự kiện theo dõi tiếp theo"
+
+msgid "ui.observer.ru_npc_milestone"
+msgstr "{name}: đột phá hoặc ngã xuống"
+
+msgid "ui.observer.ru_npc_none"
+msgstr "Tu sĩ đang chọn: đột phá hoặc ngã xuống"
+
+msgid "ui.observer.ru_npc_none_tip"
+msgstr "Hãy chọn hoặc theo sát một tu sĩ trước để đặt mục tiêu này."
+
+msgid "ui.observer.ru_npc_tip"
+msgstr "Dừng ngay khi {name} đột phá cảnh giới hoặc ngã xuống."
+
+msgid "ui.observer.ru_year_go"
+msgstr "Dừng ở Năm"
+
+msgid "ui.observer.run_until"
+msgstr "Chạy Đến…"
+
+msgid "ui.observer.run_until_a11y"
+msgstr "Mục tiêu Chạy Đến"
+
+msgid "ui.observer.run_until_armed"
+msgstr "Đang chạy"
+
+msgid "ui.observer.run_until_cancel"
+msgstr "Hủy mục tiêu Chạy Đến đang đặt"
+
+msgid "ui.observer.run_until_header"
+msgstr "CHẠY ĐẾN…"
+
+msgid "ui.observer.run_until_tip"
+msgstr "Tua nhanh tới cột mốc đã chọn hoặc giới hạn an toàn {cap} mùa."
+
+msgid "ui.observer.run_until_year_chip"
+msgstr "N{year}"
+
+msgid "ui.observer.sandbox"
+msgstr "Tự Do"
+
+msgid "ui.observer.sandbox_a11y"
+msgstr "Chế độ Thiên Đạo đang bật"
+
+msgid "ui.observer.sandbox_seal_tip"
+msgstr "Chế độ Thiên Đạo đang bật trên bản lưu này (đã ghi nhận {n} chiếu chỉ thiên ý). Thành Tựu Thiên Định và ghi chép Bách Khoa Toàn Thư đã tạm dừng."
+
+msgid "ui.observer.sandbox_seal_title"
+msgstr "Thiên Đạo · Tự Do"
+
+msgid "ui.observer.search_placeholder"
+msgstr "Lọc theo tên, tông môn hoặc địa danh…"
+
+msgid "ui.observer.select_all"
+msgstr "Chọn tất cả"
+
+msgid "ui.observer.select_all_tip"
+msgstr "Bật toàn bộ 13 quy tắc tự dừng"
+
+msgid "ui.observer.slain_by"
+msgstr "Bị {name} hạ sát"
+
+msgid "ui.observer.speed_10x_tip"
+msgstr "Tốc độ 10× (3): tua nhanh với thông lượng tối đa."
+
+msgid "ui.observer.speed_1x_tip"
+msgstr "Tốc độ 1× (1): nhịp thời gian từng mùa êm ái."
+
+msgid "ui.observer.speed_4x_tip"
+msgstr "Tốc độ 4× (2): quan sát nhanh qua nhiều năm."
+
+msgid "ui.observer.speed_a11y"
+msgstr "Tốc độ {speed}"
+
+msgid "ui.observer.spoiler_safe_duels"
+msgstr "Ẩn kết quả tỷ thí (che người thắng và tử vong liên quan tới khi xem lại hoặc mở kết quả)"
+
+msgid "ui.observer.spoiler_safe_tip"
+msgstr "Giữ ẩn kết quả trận đấu trên Bảng Tạm Dừng Mùa cho tới khi bạn xem trận hoặc nhấn Mở Kết Quả."
+
+msgid "ui.observer.star_1"
+msgstr "Tin báo"
+
+msgid "ui.observer.star_1_tip"
+msgstr "Chỉ báo tin: ghi vào bản tóm lược mà không tự dừng. Nhấn để chuyển sang Tự dừng."
+
+msgid "ui.observer.star_2"
+msgstr "Tự dừng"
+
+msgid "ui.observer.star_2_tip"
+msgstr "Ưu tiên cao: tự dừng khi tua nhanh gặp sự kiện. Nhấn để chuyển sang Chỉ báo tin."
+
+msgid "ui.observer.star_toggle_title"
+msgstr "Mức ưu tiên theo dõi"
+
+msgid "ui.observer.step_a11y"
+msgstr "Tiến thêm một mùa (phím dấu chấm)"
+
+msgid "ui.observer.step_short"
+msgstr "+1"
+
+msgid "ui.observer.step_tip"
+msgstr "Đẩy toàn cõi đại lục tiến thêm đúng một mùa rồi tạm dừng."
+
+msgid "ui.observer.step_title"
+msgstr "Bước +1 Mùa (.)"
+
+msgid "ui.observer.tab_arcs"
+msgstr "Biến cục ({n}/{cap})"
+
+msgid "ui.observer.tab_auto_pause"
+msgstr "Tự dừng"
+
+msgid "ui.observer.tab_cultivators"
+msgstr "Tu sĩ ({n}/{cap})"
+
+msgid "ui.observer.tab_memorials"
+msgstr "Tưởng niệm ({n}/{cap})"
+
+msgid "ui.observer.tab_ones_to_watch"
+msgstr "Đáng chú ý"
+
+msgid "ui.observer.tab_sects"
+msgstr "Tông môn ({n}/{cap})"
+
+msgid "ui.observer.thien_dao"
+msgstr "Thiên Đạo"
+
+msgid "ui.observer.trig_arc_climax"
+msgstr "Cao trào biến cục đang theo dõi"
+
+msgid "ui.observer.trig_arc_stage"
+msgstr "Bước ngoặt biến cục đang theo dõi"
+
+msgid "ui.observer.trig_artifact"
+msgstr "Sự kiện bảo vật truyền thuyết"
+
+msgid "ui.observer.trig_breakthrough"
+msgstr "Tu sĩ theo dõi đột phá cảnh giới"
+
+msgid "ui.observer.trig_era_change"
+msgstr "Chuyển giao kỷ nguyên đương thời"
+
+msgid "ui.observer.trig_hoa_than"
+msgstr "Thiên hạ đột phá Hóa Thần"
+
+msgid "ui.observer.trig_major_bond"
+msgstr "Đại nhân duyên hoặc huyết thù"
+
+msgid "ui.observer.trig_npc_death"
+msgstr "Tu sĩ theo dõi ngã xuống"
+
+msgid "ui.observer.trig_npc_duel"
+msgstr "Tu sĩ theo dõi giao đấu"
+
+msgid "ui.observer.trig_run_until"
+msgstr "Đạt mục tiêu Chạy Đến (khi đang đặt)"
+
+msgid "ui.observer.trig_sect_fate"
+msgstr "Kế vị, phản loạn hoặc diệt môn tông môn"
+
+msgid "ui.observer.trig_sect_war"
+msgstr "Chiến tranh hoặc minh ước tông môn"
+
+msgid "ui.observer.trig_world_cycle"
+msgstr "Đại kiếp hoặc chu kỳ Bí Cảnh"
+
+msgid "ui.observer.unwatch_a11y"
+msgstr "Bỏ theo dõi {name}"
+
+msgid "ui.observer.unwatch_tip"
+msgstr "Ngừng theo dõi {name}"
+
+msgid "ui.observer.watch"
+msgstr "Theo dõi"
+
+msgid "ui.observer.watch_count"
+msgstr "Theo dõi {n}/{cap}"
+
+msgid "ui.observer.watch_tip"
+msgstr "Thêm {name} vào Danh sách Theo dõi"
+
+msgid "ui.observer.watching"
+msgstr "Đang theo dõi"
+
+msgid "ui.observer.watchlist_a11y"
+msgstr "Danh sách Theo dõi ({n}/{cap}), phím tắt O"
+
+msgid "ui.observer.watchlist_footer"
+msgstr "Những nhân vật được theo dõi lưu giữ trọn vẹn tiểu sử mà không làm đổi thiên mệnh."
+
+msgid "ui.observer.watchlist_header"
+msgstr "DANH SÁCH THEO DÕI & SỢI DUYÊN"
+
+msgid "ui.observer.watchlist_tip"
+msgstr "Quản lý tu sĩ đang theo dõi ({n}/{cap}), tông môn, biến cục, bia tưởng niệm và quy tắc tự dừng."
+
+msgid "ui.observer.watchlist_title"
+msgstr "Danh Sách Theo Dõi (O)"
+
+# --- Đồng Bộ Dải Tiêu Điểm, Bảng Tạm Dừng Mùa, Thiên Hạ Sử Ký, Bảng Xếp Hạng & Kế Thừa ---
+
+msgid "ui.common.back"
+msgstr "Quay lại"
+
+msgid "ui.observer.collapsed"
+msgstr "đã thu gọn"
+
+msgid "ui.observer.expanded"
+msgstr "đang mở rộng"
+
+msgid "ui.observer.spotlight_title"
+msgstr "Tiêu Điểm"
+
+msgid "ui.observer.spotlight_tip"
+msgstr "Các tu sĩ nổi bật đang theo dõi (nhấn ] hoặc Shift+] để chuyển nhanh). Nhấn tiêu đề để thu gọn."
+
+msgid "ui.observer.spotlight_empty"
+msgstr "Hãy theo dõi tu sĩ để ghim tối đa 4 nhân vật Tiêu Điểm tại đây."
+
+msgid "ui.observer.follow_a11y"
+msgstr "Theo sát {name}"
+
+msgid "ui.observer.stop_follow_a11y"
+msgstr "Ngừng theo sát {name}"
+
+msgid "ui.observer.stop_follow_tip"
+msgstr "Ngừng theo sát {name}"
+
+msgid "ui.observer.locate_last_place_a11y"
+msgstr "Định vị nơi cuối cùng của {name}"
+
+msgid "ui.observer.locate_last_place_tip"
+msgstr "Xem nơi cuối cùng ghi nhận: {place}"
+
+msgid "ui.observer.inspect_bio_a11y"
+msgstr "Xem tiểu sử của {name}"
+
+msgid "ui.observer.follow_linked_tip"
+msgstr "Theo sát nhân duyên kế tiếp: {name}"
+
+msgid "ui.observer.cat_death"
+msgstr "Tử vong"
+
+msgid "ui.observer.cat_duel"
+msgstr "Tỷ thí"
+
+msgid "ui.observer.cat_ascension"
+msgstr "Phi thăng"
+
+msgid "ui.observer.cat_sect_war"
+msgstr "Tông chiến"
+
+msgid "ui.observer.cat_sect_fate"
+msgstr "Vận tông"
+
+msgid "ui.observer.cat_world_cycle"
+msgstr "Thiên hạ"
+
+msgid "ui.observer.cat_arc_climax"
+msgstr "Cao trào"
+
+msgid "ui.observer.cat_breakthrough"
+msgstr "Đột phá"
+
+msgid "ui.observer.cat_bond"
+msgstr "Nhân duyên"
+
+msgid "ui.observer.cat_arc_stage"
+msgstr "Biến cục"
+
+msgid "ui.observer.cat_relic"
+msgstr "Bảo vật"
+
+msgid "ui.observer.cat_era"
+msgstr "Kỷ nguyên"
+
+msgid "ui.observer.cat_target"
+msgstr "Mục tiêu"
+
+msgid "ui.observer.cat_travel"
+msgstr "Du lịch"
+
+msgid "ui.observer.cat_tribulation"
+msgstr "Thiên kiếp"
+
+msgid "ui.observer.duel_clashed_at"
+msgstr "{a} giao đấu với {b} tại {place}"
+
+msgid "ui.observer.duel_clashed"
+msgstr "{a} giao đấu với {b}"
+
+msgid "ui.observer.duel_outcome_hidden"
+msgstr "Trận tỷ thí đang theo dõi đã kết thúc (tạm ẩn kết quả)"
+
+msgid "ui.observer.spoiler_safe_short"
+msgstr "Ẩn kết quả tỷ thí"
+
+msgid "ui.observer.dock"
+msgstr "Thu gọn"
+
+msgid "ui.observer.dock_tip"
+msgstr "Thu gọn thành thẻ tiếp tục dọc hành lang bản đồ"
+
+msgid "ui.observer.dismiss"
+msgstr "Đóng"
+
+msgid "ui.observer.dismiss_tip"
+msgstr "Đóng bảng thông báo và giữ nguyên tạm dừng"
+
+msgid "ui.observer.step"
+msgstr "Bước +1"
+
+msgid "ui.observer.resume_tip"
+msgstr "Tiếp tục chạy đồng hồ Quan Sát"
+
+msgid "ui.observer.pill_recap_narrow"
+msgstr "Tóm lược ({n})"
+
+msgid "ui.observer.pill_recap"
+msgstr "Trong Lúc Quan Sát ({n})"
+
+msgid "ui.observer.pill_paused_narrow"
+msgstr "Tạm dừng ({n})"
+
+msgid "ui.observer.pill_paused"
+msgstr "Tạm Dừng Mùa ({n})"
+
+msgid "ui.observer.expand_banner_tip"
+msgstr "Mở rộng toàn bộ bản tóm lược"
+
+msgid "ui.observer.year_short"
+msgstr "N{year}"
+
+msgid "ui.observer.paused_header_date"
+msgstr "TẠM DỪNG MÙA — {date} ({n} sự kiện)"
+
+msgid "ui.observer.paused_header"
+msgstr "TẠM DỪNG MÙA ({n} sự kiện)"
+
+msgid "ui.observer.paused_no_rows"
+msgstr "Đã tạm dừng mô phỏng."
+
+msgid "ui.observer.plus_n_more"
+msgstr "+{n} tin khác"
+
+msgid "ui.observer.overflow_title"
+msgstr "Thêm {n} sự kiện khác"
+
+msgid "ui.observer.overflow_tip"
+msgstr "Nhấn để mở hoặc đóng các sự kiện còn lại trong mùa này."
+
+msgid "ui.observer.spectate"
+msgstr "Xem trận"
+
+msgid "ui.observer.spectate_tip"
+msgstr "Xem lại trận đấu xác định mà không làm thay đổi trạng thái thế giới."
+
+msgid "ui.observer.reveal"
+msgstr "Mở kết quả"
+
+msgid "ui.observer.reveal_tip"
+msgstr "Hiện người chiến thắng cùng các kết cục tử vong hoặc kế vị liên quan."
+
+msgid "ui.observer.linked_deferred"
+msgstr "({n} hệ quả liên quan tạm ẩn tới khi xem lại hoặc Mở Kết Quả)"
+
+msgid "ui.observer.recap_header_span"
+msgstr "TRONG LÚC BẠN QUAN SÁT — {span} ({n} mùa)"
+
+msgid "ui.observer.recap_header"
+msgstr "TRONG LÚC BẠN QUAN SÁT — {n} mùa"
+
+msgid "ui.observer.recap_quiet"
+msgstr "Đại lục trôi qua êm đềm trong khoảng thời gian này."
+
+msgid "ui.observer.recap_more_tip"
+msgstr "Có thêm {n} sự kiện nhỏ khác diễn ra trong khoảng thời gian này."
+
+msgid "ui.legends.year_season"
+msgstr "Năm {year} {season}"
+
+msgid "ui.legends.back_tip"
+msgstr "Quay lại thẻ sử ký, bộ lọc, vị trí cuộn và tiêu điểm trước đó."
+
+msgid "ui.legends.close_tip"
+msgstr "Đóng Thiên Hạ Sử Ký"
+
+msgid "ui.legends.search_a11y"
+msgstr "Tìm kiếm trong Thiên Hạ Sử Ký"
+
+msgid "ui.legends.search_tip"
+msgstr "Tìm kiếm không phân biệt dấu trên toàn bộ sử ký."
+
+msgid "ui.legends.era_jump_a11y"
+msgstr "Chuyển tới Kỷ nguyên"
+
+msgid "ui.legends.era_jump_tip"
+msgstr "Lọc niên biểu theo một kỷ nguyên lịch sử cụ thể."
+
+msgid "ui.legends.sparkline_title"
+msgstr "Mật Độ Thế Kỷ"
+
+msgid "ui.legends.sparkline_tip"
+msgstr "Nhấn cột thế kỷ bất kỳ để nhảy thẳng tới sử ký kỷ nguyên đó."
+
+msgid "ui.legends.sparkline_click_hint"
+msgstr "Nhấn cột thế kỷ để lọc"
+
+msgid "ui.legends.borders_scrubber_title"
+msgstr "Biến Động Cương Vực Qua Các Thế Kỷ"
+
+msgid "ui.legends.borders_scrubber_tip"
+msgstr "Xem lại bản đồ cương vực lịch sử chỉ đọc. Không bao giờ làm đổi thế giới."
+
+msgid "ui.legends.prev"
+msgstr "Trước"
+
+msgid "ui.legends.next"
+msgstr "Sau"
+
+msgid "ui.legends.tab.eras"
+msgstr "Niên Biểu Kỷ Nguyên"
+
+msgid "ui.legends.tab.wars"
+msgstr "Chiến Tranh & Minh Ước"
+
+msgid "ui.legends.tab.dynasties"
+msgstr "Thế Hệ Tông Môn"
+
+msgid "ui.legends.tab.eras_short"
+msgstr "Kỷ Nguyên"
+
+msgid "ui.legends.tab.wars_short"
+msgstr "Chiến Tranh"
+
+msgid "ui.legends.tab.dynasties_short"
+msgstr "Thế Hệ"
+
+msgid "ui.legends.tab.artifacts_short"
+msgstr "Bảo Vật"
+
+msgid "ui.legends.era_all"
+msgstr "Mọi Kỷ Nguyên"
+
+msgid "ui.legends.filter.all"
+msgstr "Tất cả"
+
+msgid "ui.legends.filter.boundaries"
+msgstr "Kỷ nguyên"
+
+msgid "ui.legends.filter.living_eras"
+msgstr "Kỷ nguyên đương thời"
+
+msgid "ui.legends.filter.history"
+msgstr "Sử cổ"
+
+msgid "ui.legends.filter.active_wars"
+msgstr "Đang giao chiến"
+
+msgid "ui.legends.filter.ended_wars"
+msgstr "Đã kết thúc"
+
+msgid "ui.legends.filter.treaties"
+msgstr "Minh ước"
+
+msgid "ui.legends.filter.active_sects"
+msgstr "Tông môn đương thời"
+
+msgid "ui.legends.filter.fallen_sects"
+msgstr "Tông môn diệt vong"
+
+msgid "ui.legends.filter.held"
+msgstr "Đang sở hữu"
+
+msgid "ui.legends.filter.lost"
+msgstr "Thất lạc"
+
+msgid "ui.legends.new_entries_badge"
+msgstr "+{n} mục mới"
+
+msgid "ui.legends.empty.eras"
+msgstr "Không có sử ký nào khớp bộ lọc."
+
+msgid "ui.legends.empty.generic"
+msgstr "Chưa có dữ liệu ghi chép."
+
+msgid "ui.legends.war_active"
+msgstr "Đang chiến"
+
+msgid "ui.legends.war_ended"
+msgstr "Đã kết thúc"
+
+msgid "ui.legends.present"
+msgstr "Nay"
+
+msgid "ui.legends.treaty_label"
+msgstr "Minh ước: {t}"
+
+msgid "ui.legends.casualties_label"
+msgstr "Thương vong: {n}"
+
+msgid "ui.legends.commanders"
+msgstr "Chủ soái:"
+
+msgid "ui.legends.places_flipped"
+msgstr "Cương vực:"
+
+msgid "ui.legends.sect_fallen"
+msgstr "Diệt môn"
+
+msgid "ui.legends.sect_fallen_tip"
+msgstr "Tông môn này đã diệt vong trong lịch sử đại lục."
+
+msgid "ui.legends.founded_fell"
+msgstr "Lập phái N{f} · Diệt môn N{e}"
+
+msgid "ui.legends.founded_only"
+msgstr "Lập phái N{f}"
+
+msgid "ui.legends.artifact_held"
+msgstr "Đang giữ"
+
+msgid "ui.legends.artifact_lost"
+msgstr "Thất lạc"
+
+msgid "ui.legends.artifact_unknown"
+msgstr "Chưa rõ"
+
+msgid "ui.legends.current_holder"
+msgstr "Chủ sở hữu:"
+
+msgid "ui.legends.location"
+msgstr "Vị trí:"
+
+msgid "ui.legends.provenance_unrecorded"
+msgstr "— Nguồn gốc trước đó không còn ghi chép —"
+
+msgid "ui.legends.why_happened_tip"
+msgstr "Lần theo căn nguyên ({ref}) có thể quay lại bằng nút Quay lại."
+
+msgid "ui.legends.page_status"
+msgstr "Trang {page}/{pages} ({start}–{end} trên {total})"
+
+msgid "ui.rankings.observer_standing"
+msgstr "Chế độ Quan Sát — {p0} tu sĩ trên bảng {p1}"
+
+msgid "ui.succession.keep_watching_world"
+msgstr "Tiếp Tục Quan Sát"
+
+msgid "ui.succession.watch_role_sect_leader"
+msgstr "Tông Chủ cũ"
+
+msgid "ui.succession.watch_role_heir_rel"
+msgstr "Hậu duệ ({p0})"
+
+msgid "ui.succession.watch_role_heir"
+msgstr "Hậu duệ"
+
+msgid "ui.succession.watch_role_tie"
+msgstr "Cố nhân"
+
+msgid "ui.succession.keep_watching_modal_title"
+msgstr "TIẾP TỤC QUAN SÁT THẾ GIỚI NÀY?"
+
+msgid "ui.succession.keep_watching_forfeit_heading"
+msgstr "QUYỀN KẾ THỪA HẬU DUỆ SẼ BỊ TỪ BỎ VĨNH VIỄN"
+
+msgid "ui.succession.keep_watching_forfeit_body"
+msgstr "Chuyển sang Chế Độ Quan Sát sẽ khép lại dòng kế thừa của lần chơi Tiếp Nối này. Bạn không thể chọn hậu duệ hay luân hồi từ cái chết này nữa, và di sản đang giữ sẽ được giải quyết vào thế giới. Nghiệp lực, Thành tựu và Ký ức Đời đã ghi nhận trước lúc mất vẫn được giữ nguyên vẹn."
+
+msgid "ui.succession.starter_watch_heading"
+msgstr "Danh sách Theo Dõi Khởi Đầu (chọn sẵn từ tông môn cũ, hậu duệ và cố nhân):"
+
+msgid "ui.succession.starter_watch_item_tip"
+msgstr "Ghim {p0} vào Danh sách Theo Dõi khi vào Chế Độ Quan Sát."
+
+msgid "ui.succession.return_to_succession"
+msgstr "Quay Lại Kế Thừa"
+
+msgid "ui.succession.return_to_succession_tip"
+msgstr "Hủy và ở lại màn hình Kế Thừa."
+
+msgid "ui.succession.confirm_keep_watching_tip"
+msgstr "Từ bỏ vĩnh viễn quyền kế thừa đang chờ và chuyển sang Chế Độ Quan Sát."
+
+msgid "ui.bio.all_ties_heading"
+msgstr "Nhân Duyên ({n})"
+
+msgid "ui.bio.blood_lineage"
+msgstr "Huyết Thống"
+
+msgid "ui.bio.blood_lineage_none"
+msgstr "Chưa có ghi chép huyết thống."
+
+msgid "ui.bio.chapter.all"
+msgstr "Tất cả"
+
+msgid "ui.bio.chapter.divine"
+msgstr "Thiên Đạo"
+
+msgid "ui.bio.children"
+msgstr "Con cái"
+
+msgid "ui.bio.disciples"
+msgstr "Đệ tử"
+
+msgid "ui.bio.divine_ripple"
+msgstr "Do Thiên Đạo can dự"
+
+msgid "ui.bio.empty_events"
+msgstr "Không có mục tiểu sử nào khớp bộ lọc này."
+
+msgid "ui.bio.epitaph_cause"
+msgstr "Nguyên nhân: {c}"
+
+msgid "ui.bio.epitaph_died_year"
+msgstr "Tọa hóa năm {y}"
+
+msgid "ui.bio.epitaph_lived"
+msgstr "Hưởng thọ {n} năm"
+
+msgid "ui.bio.epitaph_peak"
+msgstr "Đỉnh cao: {r}"
+
+msgid "ui.bio.epitaph_relics"
+msgstr "Bảo vật từng giữ: {list}"
+
+msgid "ui.bio.epitaph_slain_by"
+msgstr "Bị sát hại bởi:"
+
+msgid "ui.bio.grandchildren"
+msgstr "Cháu"
+
+msgid "ui.bio.granddisciples"
+msgstr "Đồ tôn"
+
+msgid "ui.bio.grandmaster"
+msgstr "Sư tổ"
+
+msgid "ui.bio.grandparents"
+msgstr "Tổ phụ mẫu"
+
+msgid "ui.bio.hide_lineage"
+msgstr "Thu Gọn Phả Hệ"
+
+msgid "ui.bio.life_biography_heading"
+msgstr "Tiểu Sử Cuộc Đời ({n})"
+
+msgid "ui.bio.lineage_toggle_tip"
+msgstr "Hiện hoặc ẩn phả hệ huyết thống và truyền thừa sư đồ hai đời."
+
+msgid "ui.bio.lineage_tree_title"
+msgstr "Phả Hệ Huyết Thống & Sư Đồ (2 Đời)"
+
+msgid "ui.bio.martial_lineage"
+msgstr "Truyền Thừa Sư Đồ"
+
+msgid "ui.bio.master"
+msgstr "Sư phụ"
+
+msgid "ui.bio.no_lineage_recorded"
+msgstr "Chưa có ghi chép huyết thống hay truyền thừa sư đồ."
+
+msgid "ui.bio.page_of"
+msgstr "Trang {p}/{t}"
+
+msgid "ui.bio.parents"
+msgstr "Phụ mẫu"
+
+msgid "ui.bio.search_placeholder"
+msgstr "Tìm trong tiểu sử…"
+
+msgid "ui.bio.search_tip"
+msgstr "Lọc các mục tiểu sử (không phân biệt dấu)."
+
+msgid "ui.bio.show_lineage"
+msgstr "Mở Rộng Phả Hệ"
+
+msgid "ui.bio.why_link"
+msgstr "Nguyên do?"
+
+msgid "ui.char.ascend_to_observer"
+msgstr "Siêu Thoát Quan Sát"
+
+msgid "ui.char.ascend_to_observer_tip"
+msgstr "Thoát khỏi phàm thân hiện tại để quan sát thế giới tự vận hành trong Chế Độ Quan Sát."
+
+msgid "ui.char.full_biography_jump"
+msgstr "Xem Tiểu Sử Đầy Đủ"
+
+msgid "ui.char.full_biography_jump_tip"
+msgstr "Mở toàn bộ Tiểu Sử Cuộc Đời phân trang, các hồi chương và Phả Hệ hai đời."
+
+msgid "ui.char.tab_biography"
+msgstr "Tiểu Sử"
+
+msgid "ui.fight.fighter_a"
+msgstr "Đấu Thủ Giáp"
+
+msgid "ui.fight.fighter_b"
+msgstr "Đấu Thủ Ất"
+
+msgid "ui.fight.spectator_duel_title"
+msgstr "{a} đấu {b}"
+
+msgid "ui.fight.spectator_lethal_title"
+msgstr "{a} đấu {b} (Tử Chiến)"
+
+msgid "ui.fight.spectator_side_won"
+msgstr "{name} thắng trận"
+
+msgid "ui.fight.tribulation_wave_tip"
+msgstr "Tiến độ từng đợt Thiên Kiếp. Số lần kích hoạt Phù Bảo được giữ nguyên qua các đợt."
+
+msgid "ui.observer.detaching"
+msgstr "Đang chuyển sang Chế Độ Quan Sát…"
+
+msgid "ui.observer.replay_summary_fallback"
+msgstr "Đã ghi nhận bản tóm lược tái hiện trận đấu."
+
+msgid "ui.observer.replay_unavailable"
+msgstr "Bản phát lại trận đấu không còn khả dụng."
+
+msgid "ui.observer.run_until_cap_reached"
+msgstr "Đã chạm giới hạn an toàn của mục tiêu Chạy Đến."
+
+msgid "ui.observer.sandbox_menu_tip"
+msgstr "Mở Bảng Thiên Đạo (G), Thiên Hạ Sử Ký (L) hoặc Siêu Thoát Quan Sát."
+
+msgid "ui.observer.sandbox_menu_title"
+msgstr "Thiên Đạo · Tự Do"
+
+msgid "ui.observer.sandbox_short"
+msgstr "Thiên Đạo"
+
+msgid "ui.observer.tab_recap"
+msgstr "Tóm Lược"
+
+msgid "ui.observer.tab_this_season"
+msgstr "Mùa Này ({n})"
+
+msgid "ui.observer.watch_failed"
+msgstr "Không thể cập nhật Danh sách Theo Dõi."
+
+msgid "ui.observer.watch_toggle_tip"
+msgstr "Ghim hoặc bỏ ghim tu sĩ này vào Danh sách Theo Dõi mà không tác động tới vận hành thế giới."
+
+msgid "ui.observer.watch_toggle_title"
+msgstr "Danh Sách Theo Dõi"
+
+msgid "ui.legends.chronicle_entry"
+msgstr "Bút Lục Sử Ký"
+
+msgid "ui.legends.sort_newest"
+msgstr "Mới Nhất Trước"
+
+msgid "ui.legends.sort_oldest"
+msgstr "Cũ Nhất Trước"
+
+msgid "ui.sect.watch_sect"
+msgstr "Theo Dõi Tông"
+
+msgid "ui.sect.watch_sect_tip"
+msgstr "Ghim hoặc bỏ ghim tông môn này vào Danh sách Theo Dõi để nắm bắt chiến sự, minh ước và kế vị."
+
+msgid "ui.sect.watching_sect"
+msgstr "Đang Theo Dõi"
+
+msgid "ui.menu.keep_watching_world"
+msgstr "Tiếp Tục Quan Sát"
+
+msgid "ui.menu.play_style_label"
+msgstr "Kiểu Chơi"
+
+msgid "ui.menu.play_style_mortal"
+msgstr "Tu Sĩ Phàm Trần"
+
+msgid "ui.menu.play_style_observer"
+msgstr "Quan Sát (Thiên Đạo)"
+
+msgid "ui.economy.avg_price_index"
+msgstr "Chỉ Số Giá Trung Bình"
+
+msgid "ui.economy.continental_spreads"
+msgstr "Chênh Lệch Giá Toàn Cõi"
+
+msgid "ui.economy.locate"
+msgstr "Định Vị"
+
+msgid "ui.economy.world_money_m"
+msgstr "Tổng Linh Thạch Lưu Thông"
+
+msgid "ui.season.spring"
+msgstr "Xuân"
+
+msgid "ui.season.summer"
+msgstr "Hạ"
+
+msgid "ui.season.autumn"
+msgstr "Thu"
+
+msgid "ui.season.winter"
+msgstr "Đông"
+
+msgid "ui.window.world_legends"
+msgstr "Thiên Hạ Sử Ký"
+
+msgid "ui.menu.keep_watching_world_tip"
+msgstr "Chuyển thế giới đã khép lại này sang Chế Độ Quan Sát Hậu Tử để dõi theo đại lục vận hành mà không cần phàm thân."
+
+msgid "ui.menu.mortal_play"
+msgstr "Tu Sĩ Phàm Trần"
+
+msgid "ui.menu.mortal_play_desc"
+msgstr "Bắt đầu một kiếp tu tiên phàm trần với thân phận điều khiển trực tiếp, xuất thân, nghiệp lực và tiến độ bách khoa."
+
+msgid "ui.menu.play_style"
+msgstr "Kiểu Chơi"
+
+msgid "ui.observer.ratings_short"
+msgstr "Xếp hạng"
+
+msgid "ui.observer.run_until_stopped_arc"
+msgstr "Chạy Đến đã dừng tại cao trào biến cục tiếp theo."
+
+msgid "ui.observer.run_until_stopped_cap"
+msgstr "Đã dừng tại giới hạn an toàn {cap} mùa của Chạy Đến (đã qua {seasons} mùa)."
+
+msgid "ui.observer.run_until_stopped_era"
+msgstr "Chạy Đến đã dừng khi kỷ nguyên đương thời chuyển giao."
+
+msgid "ui.observer.run_until_stopped_npc"
+msgstr "Chạy Đến đã dừng: {name} đã đột phá hoặc ngã xuống."
+
+msgid "ui.observer.run_until_stopped_target"
+msgstr "Đã đạt mục tiêu Chạy Đến."
+
+msgid "ui.observer.run_until_stopped_watched"
+msgstr "Chạy Đến đã dừng khi xuất hiện sự kiện theo dõi tiếp theo."
+
+msgid "ui.observer.run_until_stopped_year"
+msgstr "Chạy Đến đã đạt Năm {year}."
+
+msgid "ui.observer.watch_short"
+msgstr "Theo dõi {n}"
+
+msgid "ui.observer.pill_paused_recap"
+msgstr "Tạm dừng ({n}) · Tóm lược"
+
+msgid "ui.observer.run_until_header_date"
+msgstr "CHẠY ĐẾN ĐÃ DỪNG — {date}"
+
+msgid "ui.observer.run_until_header_plain"
+msgstr "CHẠY ĐẾN ĐÃ DỪNG"
+
+msgid "ui.observer.star_1_a11y"
+msgstr "{name}: Chỉ thông báo (1 sao)"
+
+msgid "ui.observer.star_1_title"
+msgstr "1 Sao · Chỉ Thông Báo"
+
+msgid "ui.observer.star_2_a11y"
+msgstr "{name}: Ưu tiên Tự Dừng (2 sao)"
+
+msgid "ui.observer.star_2_title"
+msgstr "2 Sao · Tự Dừng"
+
+msgid "ui.observer.tab_this_season_tip"
+msgstr "Hiển thị các biến cố đã làm tự dừng trong mùa này."
+
+msgid "ui.observer.tab_while_watched"
+msgstr "Trong Lúc Quan Sát ({n})"
+
+msgid "ui.observer.tab_while_watched_tip"
+msgstr "Hiển thị những biến cố nổi bật nhất trong suốt khoảng thời gian tua nhanh."
+
+msgid "ui.observer.run_until_arc_climax_reached"
+msgstr "Chạy Đến đã chạm cao trào biến cục tiếp theo."
+
+msgid "ui.observer.run_until_next_era_reached"
+msgstr "Chạy Đến đã chạm bước chuyển giao kỷ nguyên đương thời."
+
+msgid "ui.observer.run_until_npc_milestone_reached"
+msgstr "Chạy Đến đã dừng: {name} đã đột phá hoặc ngã xuống."
+
+msgid "ui.observer.run_until_target_reached"
+msgstr "Đã đạt mục tiêu Chạy Đến."
+
+msgid "ui.observer.run_until_watched_event_reached"
+msgstr "Chạy Đến đã chạm sự kiện theo dõi tiếp theo."
+
+msgid "ui.observer.run_until_year_reached"
+msgstr "Chạy Đến đã đạt Năm {year}."
+
+msgid "err.observer.keep_watching_failed"
+msgstr "Không thể chuyển sang Chế Độ Quan Sát Hậu Tử."
+
+msgid "ui.bio.hide_ties"
+msgstr "Thu Gọn Nhân Duyên"
+
+msgid "ui.bio.show_lineage_short"
+msgstr "Mở rộng"
+
+msgid "ui.bio.show_ties_short"
+msgstr "Mở rộng"
+
+msgid "ui.bio.ties_toggle_tip"
+msgstr "Hiện hoặc ẩn các mối quan hệ và nhân duyên của tu sĩ này."
+
+msgid "ui.common.search"
+msgstr "Tìm"
+
+msgid "ui.legends.clear_cause_filter"
+msgstr "Truy Nguồn · Xóa Lọc"
+
+msgid "ui.legends.clear_cause_filter_tip"
+msgstr "Xóa bộ lọc truy nguồn nhân quả và quay về toàn bộ dòng thời gian."
+
+msgid "ui.legends.sort_newest_tip"
+msgstr "Hiển thị các mục sử ký mới nhất trước."
+
+msgid "ui.legends.sort_oldest_tip"
+msgstr "Hiển thị các mục sử ký sớm nhất trước."
+
+msgid "ui.observer.entering_post_death"
+msgstr "Đang vào Chế Độ Quan Sát…"
+
+msgid "ui.observer.fallen_cannot_follow"
+msgstr "{name} đã tọa hóa nên không thể theo sát trên bản đồ."
+
+msgid "ui.observer.god_mode_phase2_notice"
+msgstr "Công cụ can dự Thiên Đạo sẽ mở khóa trong bản cập nhật sắp tới."
+
+msgid "ui.observer.returned_sandbox"
+msgstr "Đã trở về Chế Độ Quan Sát (Tự Do)."
+
+msgid "ui.observer.sandbox_death_failed"
+msgstr "Không thể hoàn tất việc kết thúc thân xác ký chủ."
+
+msgid "ui.god.consent_title"
+msgstr "Kích Hoạt Chế Độ Thiên Đạo?"
+
+msgid "ui.god.consent_irreversible"
+msgstr "KHÔNG THỂ HOÀN TÁC TRÊN BẢN LƯU NÀY"
+
+msgid "ui.god.consent_intro"
+msgstr "Thi triển quyền năng can thiệp hoặc Nhập Thể vào tu sĩ sẽ chuyển vĩnh viễn bản lưu này sang Chế Độ Thiên Đạo:"
+
+msgid "ui.god.consent_no_ach"
+msgstr "Thành Tựu chế độ Thiên Định sẽ bị tắt trên bản lưu này."
+
+msgid "ui.god.consent_no_karma"
+msgstr "Tích lũy Nhân Quả Luân Hồi sẽ bị tắt trên bản lưu này."
+
+msgid "ui.god.consent_no_codex"
+msgstr "Khám phá Bách Khoa Toàn Thư và Lịch Sử Kiếp Sống sẽ không được ghi vào hồ sơ."
+
+msgid "ui.god.consent_keep_prior"
+msgstr "Mọi Thành Tựu đã đạt được trước thời khắc này vẫn được giữ nguyên."
+
+msgid "ui.god.consent_recorded"
+msgstr "Mọi thiên ý can thiệp đều được khắc vào Thiên Hạ Sử Ký, giữ cân bằng tổng linh thạch toàn cõi và tự động tạo điểm lưu an toàn trước các chiếu chỉ không thể đảo ngược."
+
+msgid "ui.god.consent_save_copy"
+msgstr "Lưu Một Bản Sao Trước"
+
+msgid "ui.god.consent_cancel"
+msgstr "Hủy"
+
+msgid "ui.god.consent_accept"
+msgstr "Chấp Nhận & Vào Chế Độ Thiên Đạo"
+
+msgid "ui.god.consent_copy_saved"
+msgstr "Đã lưu bản sao Thiên Định nguyên vẹn vào ô {slot}."
+
+msgid "ui.god.title"
+msgstr "Thiên Đạo"
+
+msgid "ui.god.tab_sculpt"
+msgstr "Tạo Hóa"
+
+msgid "ui.god.tab_weave"
+msgstr "Dệt Mệnh"
+
+msgid "ui.god.tab_world"
+msgstr "Thiên Hạ"
+
+msgid "ui.god.tab_incarnate"
+msgstr "Nhập Thể"
+
+msgid "ui.god.tab_ripples"
+msgstr "Dư Chấn"
+
+msgid "ui.god.btn_branch_save"
+msgstr "Lưu Nhánh"
+
+msgid "ui.god.btn_journal"
+msgstr "Sổ Thiên Đạo"
+
+msgid "ui.god.btn_intervene"
+msgstr "Can Thiệp"
+
+msgid "ui.god.btn_possess"
+msgstr "Nhập Thể"
+
+msgid "ui.god.btn_weave_qi"
+msgstr "Dệt Mệnh / Khí"
+
+msgid "ui.god.btn_pick_sheet"
+msgstr "Chọn Hồ Sơ Đang Mở"
+
+msgid "ui.god.btn_pick_map"
+msgstr "Chọn Trên Bản Đồ"
+
+msgid "ui.god.btn_view"
+msgstr "Xem ›"
+
+msgid "ui.god.btn_cancel"
+msgstr "Hủy"
+
+msgid "ui.god.btn_confirm"
+msgstr "Xác Nhận"
+
+msgid "ui.god.caused_by_hand"
+msgstr "Khởi nguồn từ thiên ý của bạn"
+
+msgid "ui.god.sec_stones"
+msgstr "Linh Thạch (Cân Bằng Toàn Cõi)"
+
+msgid "ui.god.purse_label"
+msgstr "Hiện có: {amt} LT (Giới hạn: 1..1.000.000)"
+
+msgid "ui.god.btn_grant"
+msgstr "+ Ban Linh Thạch"
+
+msgid "ui.god.btn_drain"
+msgstr "− Thu Linh Thạch"
+
+msgid "ui.god.preview_delta"
+msgstr "Xem trước: {before} → {after} ({delta})"
+
+msgid "ui.god.sec_items"
+msgstr "Vật Phẩm & Bảo Vật Định Danh"
+
+msgid "ui.god.override_cap"
+msgstr "Vượt giới hạn 64 vật phẩm"
+
+msgid "ui.god.btn_spawn"
+msgstr "Ban Vật Phẩm"
+
+msgid "ui.god.unique_transfer_prompt"
+msgstr "{item} hiện thuộc quyền sở hữu của {holder}. Chuyển giao sang cho {target}?"
+
+msgid "ui.god.btn_transfer_confirm"
+msgstr "Chuyển Quyền Sở Hữu"
+
+msgid "ui.god.sec_realm"
+msgstr "Tu Vi, Cảnh Giới & Công Pháp"
+
+msgid "ui.god.btn_advance_stage"
+msgstr "Tăng 1 Tiểu Cảnh Giới"
+
+msgid "ui.god.btn_force_breakthrough"
+msgstr "Cưỡng Bức Đột Phá"
+
+msgid "ui.god.btn_grant_tech"
+msgstr "Truyền Thụ Công Pháp / Đạo"
+
+msgid "ui.god.sec_body"
+msgstr "Thể Phách, Thọ Nguyên, Tính Cách & Thiên Kiếp"
+
+msgid "ui.god.btn_restore"
+msgstr "Hồi Phục Sinh Cơ (100%)"
+
+msgid "ui.god.lifespan_delta"
+msgstr "Điều Chỉnh Thọ Nguyên (Năm)"
+
+msgid "ui.god.lethal_warning"
+msgstr "Cảnh báo: thay đổi thọ nguyên này sẽ khiến {name} tọa hóa ngay lập tức."
+
+msgid "ui.god.btn_apply_lifespan"
+msgstr "Áp Dụng Thọ Nguyên"
+
+msgid "ui.god.btn_add_trait"
+msgstr "Thêm Tính Cách"
+
+msgid "ui.god.btn_remove_trait"
+msgstr "Gỡ Tính Cách"
+
+msgid "ui.god.btn_tribulation"
+msgstr "Giáng Hạ Thiên Kiếp"
+
+msgid "ui.god.trib_odds_card"
+msgstr "Cảnh giới mục tiêu: {realm} · Tỷ lệ độ kiếp: {pass}% · Nguy cơ vẫn lạc: {fatal}%"
+
+msgid "ui.god.sec_duel"
+msgstr "Cưỡng Bức Tỷ Thí"
+
+msgid "ui.god.duel_spar"
+msgstr "Tỷ Thí Điểm Dừng"
+
+msgid "ui.god.duel_lethal"
+msgstr "Sinh Tử Quyết Đấu"
+
+msgid "ui.god.watch_both"
+msgstr "Theo Dõi Cả Hai Đấu Thủ"
+
+msgid "ui.god.btn_launch_duel"
+msgstr "Khai Mở Trận Đấu"
+
+msgid "ui.god.duel_odds_win"
+msgstr "Ước tính {a} thắng: {pct}% · Nguy cơ tử chiến: {fatal}%"
+
+msgid "ui.god.duel_confirm_lethal"
+msgstr "Cưỡng bức sinh tử quyết đấu giữa {a} và {b}? Kẻ bại trận có thể vĩnh viễn ngã xuống."
+
+msgid "ui.god.sec_ties"
+msgstr "Biến Đổi Nhân Duyên"
+
+msgid "ui.god.override_vows"
+msgstr "Bỏ Qua Ràng Buộc Thệ Ước / Đẳng Cấp"
+
+msgid "ui.god.btn_apply_tie"
+msgstr "Áp Dụng Nhân Duyên"
+
+msgid "ui.god.sec_relocate"
+msgstr "Na Di Tu Sĩ"
+
+msgid "ui.god.btn_relocate"
+msgstr "Na Di"
+
+msgid "ui.god.sec_event"
+msgstr "Khơi Dậy Sự Kiện / Biến Cục"
+
+msgid "ui.god.btn_trigger_event"
+msgstr "Kích Hoạt"
+
+msgid "ui.god.sec_seeds"
+msgstr "Hạt Giống Thế Cục"
+
+msgid "ui.god.btn_run_seed"
+msgstr "Triển Khai Thế Cục"
+
+msgid "ui.god.sec_land_qi"
+msgstr "Linh Khí Địa Mạch (Thiên Ý Gia Trì)"
+
+msgid "ui.god.btn_reset_qi"
+msgstr "Đặt Lại 1,0×"
+
+msgid "ui.god.btn_apply_qi"
+msgstr "Áp Dụng Hệ Số Linh Khí"
+
+msgid "ui.god.qi_preview"
+msgstr "Nền {base} × {mult} → {after} (hiệu lực cùng công trình: {eff})"
+
+msgid "ui.god.sec_cycles"
+msgstr "Chu Kỳ Thiên Hạ & Đại Kiếp"
+
+msgid "ui.god.btn_trigger_cycle"
+msgstr "Kích hoạt Thiên Tượng"
+
+msgid "ui.god.sec_sects"
+msgstr "Tông Môn Thế Cục"
+
+msgid "ui.god.btn_set_relation"
+msgstr "Đặt Bang Giao"
+
+msgid "ui.god.btn_set_loyalty"
+msgstr "Đặt Trung Thành"
+
+msgid "ui.god.btn_force_rebellion"
+msgstr "Cưỡng Bức Chư Hầu Phản Loạn"
+
+msgid "ui.god.btn_force_succession"
+msgstr "Cưỡng Bức Kế Vị Tông Chủ"
+
+msgid "ui.god.sec_treasury"
+msgstr "Bảo Khố Tông Môn"
+
+msgid "ui.god.sec_incarnate"
+msgstr "Nhập Thể Tu Sĩ"
+
+msgid "ui.god.compare_header"
+msgstr "Thân Phận Bạn Kế Thừa"
+
+msgid "ui.god.btn_possess_confirm"
+msgstr "Xác Nhận Nhập Thể"
+
+msgid "ui.god.btn_detach"
+msgstr "Siêu Thoát Về Góc Nhìn Quan Sát"
+
+msgid "ui.god.btn_return_prior"
+msgstr "Trở Về Ký Chủ Trước"
+
+msgid "ui.god.prior_hosts_header"
+msgstr "Lịch Sử Nhập Thể"
+
+msgid "ui.god.blocked_already_embodied"
+msgstr "Hãy siêu thoát khỏi ký chủ hiện tại trước khi Nhập Thể tu sĩ khác."
+
+msgid "ui.god.blocked_dead"
+msgstr "Không thể Nhập Thể vào tu sĩ đã tọa hóa."
+
+msgid "ui.god.blocked_beast"
+msgstr "Không thể Nhập Thể vào linh thú."
+
+msgid "ui.god.blocked_stub"
+msgstr "Hồ sơ nhân sinh này đã được lưu trữ nên không thể Nhập Thể."
+
+msgid "ui.god.ripples_empty"
+msgstr "Chưa có chiếu chỉ Thiên Đạo nào được ban xuống thế giới này."
+
+msgid "ui.god.ripples_search"
+msgstr "Tìm chiếu chỉ, mục tiêu hoặc dư chấn…"
+
+msgid "ui.god.ripples_what_happened"
+msgstr "Những Biến Chuyển Kéo Theo"
+
+msgid "ui.god.ripples_none_yet"
+msgstr "Chưa ghi nhận dư chấn kéo theo nào."
+
+msgid "ui.god.ripples_page"
+msgstr "Trang {page} / {total}"
+
+msgid "ui.journal.title"
+msgstr "Sổ Thiên Đạo"
+
+msgid "ui.journal.isolated_note"
+msgstr "Các dấu ấn Thiên Đạo được ghi riêng trong sổ cá nhân và không bao giờ ảnh hưởng tới Thành Tựu Thiên Định hay Bách Khoa Toàn Thư."
+
+msgid "ui.journal.progress"
+msgstr "Đã ghi nhận {unlocked} / {total} dấu ấn"
+
+msgid "ui.journal.unlocked"
+msgstr "Đã ghi nhận"
+
+msgid "ui.journal.locked"
+msgstr "Chưa mở"
+
+msgid "ui.journal.btn_close"
+msgstr "Đóng"
+
+msgid "ui.news.filter_divine"
+msgstr "Thiên Ý"
+
+msgid "ui.news.btn_last_digest"
+msgstr "Tóm Lược Gần Nhất"
+
+msgid "ui.economy.spread_plus_lt"
+msgstr "+{amt} LT"
+
+msgid "ui.menu.badge_divine_checkpoint"
+msgstr "Điểm Lưu Thiên Đạo"
+
+msgid "ui.hud.sandbox_menu_status"
+msgstr "Trạng Thái Thiên Đạo ({count} chiếu chỉ)"
+
+msgid "ui.hud.sandbox_menu_open_drawer"
+msgstr "Mở Ngăn Kéo Thiên Đạo (G)"
+
+msgid "ui.hud.sandbox_menu_legends"
+msgstr "Thiên Hạ Sử Ký (L)"
+
+msgid "ui.hud.sandbox_menu_detach"
+msgstr "Siêu Thoát Về Góc Nhìn Quan Sát"
+
+msgid "ui.god.branch_saved_toast"
+msgstr "Đã lưu nhánh nhanh vào ô {slot}."
+
+msgid "ui.god.checkpoint_saved_toast"
+msgstr "Đã tạo điểm lưu an toàn ({slot})."
+
+msgid "ui.god.err_needs_consent"
+msgstr "Cần xác nhận bật Chế Độ Thiên Đạo trước khi ban chiếu chỉ can thiệp."
+
+msgid "ui.god.err_pending_blocker"
+msgstr "Hãy giải quyết hết sự kiện, lựa chọn hoặc phần thưởng đang chờ trước khi thi triển thiên ý."
+
+msgid "ui.god.err_cannot_target_player"
+msgstr "Hãy siêu thoát khỏi phàm thân hiện tại trước, hoặc tự mình xử lý trực tiếp trong kiếp phàm nhân."
+
+msgid "ui.god.err_stale_target"
+msgstr "Mục tiêu đã chọn không còn hợp lệ trong mùa hiện tại."
+
+msgid "ui.god.err_noop"
+msgstr "Chiếu chỉ này không tạo ra thay đổi nào."
+
+msgid "ui.god.seed.anoint_underdog.title"
+msgstr "Điểm Hóa Kẻ Vô Danh"
+
+msgid "ui.god.seed.anoint_underdog.desc"
+msgstr "Ban linh thạch, thúc đẩy đột phá cảnh giới và truyền thụ bí pháp cho một tu sĩ tầm thường để mở ra con đường nghịch thiên quật khởi."
+
+msgid "ui.god.seed.spark_great_war.title"
+msgstr "Châm Ngòi Đại Chiến Tông Môn"
+
+msgid "ui.god.seed.spark_great_war.desc"
+msgstr "Khai mở chiến sự giữa hai tông môn đối địch và rót đầy quân lương vào bảo khố để một trận đại chiến chấn động đại lục lập tức bùng nổ."
+
+msgid "ui.god.seed.awaken_rival_prodigies.title"
+msgstr "Đánh Thức Song Kiêu Đối Thủ"
+
+msgid "ui.god.seed.awaken_rival_prodigies.desc"
+msgstr "Thúc đẩy tu vi cho hai thiên kiêu trẻ tuổi, kết chặt túc địch và đưa cả hai hội ngộ cùng một nơi."
+
+msgid "ui.god.seed.ancient_relic_awakening.title"
+msgstr "Cổ Bảo Xuất Thế"
+
+msgid "ui.god.seed.ancient_relic_awakening.desc"
+msgstr "Thúc vượng linh khí tại một danh địa, khai mở Bí Cảnh cổ xưa và dẫn dắt một tu sĩ hữu duyên tiến tới trước cổng."
+
+msgid "ui.god.seed.heavenly_tribulation_storm.title"
+msgstr "Lôi Kiếp Giáng Thế"
+
+msgid "ui.god.seed.heavenly_tribulation_storm.desc"
+msgstr "Tụ tập linh khí nồng đậm nơi linh sơn, hồi phục tinh khí cho tu sĩ đỉnh phong và triệu giáng Thiên Kiếp thử thách đạo tâm."
+
+msgid "ui.observer_journal.first_century_watched.title"
+msgstr "Chứng Nhân Bách Niên"
+
+msgid "ui.observer_journal.first_century_watched.desc"
+msgstr "Quan sát trọn một trăm năm thăng trầm trôi qua trên đại lục trong Chế Độ Quan Sát."
+
+msgid "ui.observer_journal.first_divine_intervention.title"
+msgstr "Chiếu Chỉ Thiên Ý Đầu Tiên"
+
+msgid "ui.observer_journal.first_divine_intervention.desc"
+msgstr "Ban xuống lần can thiệp đầu tiên trong Chế Độ Thiên Đạo."
+
+msgid "ui.observer_journal.first_possession.title"
+msgstr "Lần Đầu Nhập Thể"
+
+msgid "ui.observer_journal.first_possession.desc"
+msgstr "Giáng lâm hóa thân vào phàm thân của một tu sĩ đang sống bằng quyền năng Nhập Thể."
+
+msgid "ui.observer_journal.sparked_great_war.title"
+msgstr "Người Châm Ngòi Đại Chiến"
+
+msgid "ui.observer_journal.sparked_great_war.desc"
+msgstr "Dùng thiên ý khơi mào chiến tranh giữa hai tông môn còn tồn tại."
+
+msgid "ui.observer_journal.anointed_underdog.title"
+msgstr "Điểm Hóa Phàm Nhân"
+
+msgid "ui.observer_journal.anointed_underdog.desc"
+msgstr "Ban phúc duyên cho một tu sĩ yếu thế để chứng kiến họ vượt khỏi số mệnh tầm thường."
+
+msgid "ui.observer_journal.witnessed_ascension.title"
+msgstr "Chứng Kiến Đăng Tiên"
+
+msgid "ui.observer_journal.witnessed_ascension.desc"
+msgstr "Tận mắt chứng kiến một tu sĩ đột phá Hóa Thần hoặc phi thăng vượt khỏi phàm giới."
+
+msgid "ui.observer_journal.spectated_duel.title"
+msgstr "Khán Giả Luận Kiếm"
+
+msgid "ui.observer_journal.spectated_duel.desc"
+msgstr "Theo dõi trọn vẹn một trận tỷ thí tu sĩ qua chế độ Xem Lại Trận Đấu."
+
+msgid "ui.observer_journal.shifted_dragon_vein.title"
+msgstr "Chuyển Dịch Long Mạch"
+
+msgid "ui.observer_journal.shifted_dragon_vein.desc"
+msgstr "Cải biến nồng độ linh khí tại một địa danh trên đại lục."
+
+msgid "ui.observer_journal.rebuilt_dynasty.title"
+msgstr "Bàn Tay Xoay Chuyển Tông Tộc"
+
+msgid "ui.observer_journal.rebuilt_dynasty.desc"
+msgstr "Thay đổi ngôi vị cầm quyền của một tông môn qua cưỡng bức kế vị hoặc chư hầu phản loạn."
+
+msgid "ui.observer_journal.chronicled_artifact.title"
+msgstr "Người Ghi Chép Cổ Bảo"
+
+msgid "ui.observer_journal.chronicled_artifact.desc"
+msgstr "Ban tặng hoặc chuyển giao một kiện bảo vật truyền thuyết và khắc ghi vào sử ký."
+
+msgid "ui.god.btn_intervene_npc_tip"
+msgstr "Mở ngăn kéo Thiên Đạo hướng tới {name}."
+
+msgid "ui.god.btn_intervene_sect_tip"
+msgstr "Mở ngăn kéo Thiên Đạo hướng tới tông môn này."
+
+msgid "ui.god.btn_possess_tip"
+msgstr "Mở thẻ so sánh Nhập Thể để hóa thân vào {name}."
+
+msgid "ui.god.btn_weave_qi_tip"
+msgstr "Mở ngăn kéo Thiên Đạo hướng tới vận mệnh và linh khí của địa danh này."
+
+msgid "ui.god.possess_disabled_dead"
+msgstr "Không thể Nhập Thể vào tu sĩ đã tọa hóa."
+
+msgid "ui.god.possess_disabled_beast"
+msgstr "Không thể Nhập Thể vào linh thú."
+
+msgid "ui.god.possess_disabled_archived"
+msgstr "Hồ sơ nhân sinh đã lưu trữ không thể Nhập Thể."
+
+msgid "ui.god.possess_disabled_embodied"
+msgstr "Hãy siêu thoát về Góc Nhìn Quan Sát trước."
+
+msgid "ui.observer_journal.title"
+msgstr "Sổ Thiên Đạo"
+
+msgid "ui.observer_journal.isolation_note"
+msgstr "Sổ Thiên Đạo biệt lập (không ảnh hưởng tới Thành Tựu Thiên Định hay Bách Khoa Toàn Thư)."
+
+msgid "ui.observer_journal.progress_summary"
+msgstr "Tiến độ sổ ghi: {unlocked} / {total} dấu ấn đã ghi nhận"
+
+msgid "ui.observer_journal.empty_category"
+msgstr "Chưa có dấu ấn nào trong mục này."
+
+msgid "ui.observer_journal.status_recorded"
+msgstr "Đã ghi nhận"
+
+msgid "ui.observer_journal.status_locked"
+msgstr "Chưa mở"
+
+msgid "ui.observer_journal.recorded_year"
+msgstr "Năm {year}"
+
+msgid "ui.observer_journal.cat.all"
+msgstr "Tất cả"
+
+msgid "ui.observer_journal.cat.observe"
+msgstr "Quan Sát"
+
+msgid "ui.observer_journal.cat.intervene"
+msgstr "Can Thiệp"
+
+msgid "ui.observer_journal.cat.sculpt"
+msgstr "Tạo Hóa"
+
+msgid "ui.observer_journal.cat.world"
+msgstr "Thiên Hạ"
+
+msgid "ui.observer_journal.cat.incarnate"
+msgstr "Nhập Thể"
+
+msgid "ui.common.apply"
+msgstr "Áp dụng"
+
+msgid "ui.common.confirm"
+msgstr "Xác nhận"
+
+msgid "ui.common.filter"
+msgstr "Lọc"
+
+msgid "ui.common.next"
+msgstr "Tiếp"
+
+msgid "ui.common.next_page"
+msgstr "Trang sau"
+
+msgid "ui.common.none"
+msgstr "Không có"
+
+msgid "ui.common.prev"
+msgstr "Trước"
+
+msgid "ui.common.prev_page"
+msgstr "Trang trước"
+
+msgid "ui.common.select"
+msgstr "Chọn"
+
+msgid "ui.god.add_trait_tip"
+msgstr "Ban tính cách đã chọn cho tu sĩ này."
+
+msgid "ui.god.advance_stage_tip"
+msgstr "Thúc đẩy tu sĩ mục tiêu tăng thêm một tiểu cảnh giới."
+
+msgid "ui.god.apply_qi_tip"
+msgstr "Áp dụng hệ số linh khí thiên ý gia trì cho địa danh đã chọn."
+
+msgid "ui.god.apply_tie_tip"
+msgstr "Thiết lập nhân duyên hoặc thù oán đã chọn giữa Tu sĩ A và Tu sĩ B."
+
+msgid "ui.god.branch_save"
+msgstr "Lưu Nhánh"
+
+msgid "ui.god.branch_save_tip"
+msgstr "Lưu ngay một bản sao nhánh Thiên Đạo tách biệt."
+
+msgid "ui.god.btn_add"
+msgstr "Thêm"
+
+msgid "ui.god.btn_apply_lifespan_lethal"
+msgstr "Chấm Dứt Thọ Nguyên…"
+
+msgid "ui.god.btn_arm_seed"
+msgstr "Chuẩn Bị Thế Cục…"
+
+msgid "ui.god.btn_confirm_crisis"
+msgstr "Giáng Hạ Đại Kiếp"
+
+msgid "ui.god.btn_confirm_detach"
+msgstr "Siêu Thoát"
+
+msgid "ui.god.btn_confirm_lethal_duel"
+msgstr "Cưỡng Bức Sinh Tử Chiến"
+
+msgid "ui.god.btn_confirm_possess"
+msgstr "Xác Nhận Nhập Thể"
+
+msgid "ui.god.btn_confirm_rebel"
+msgstr "Cưỡng Bức Phản Loạn"
+
+msgid "ui.god.btn_confirm_sever"
+msgstr "Đoạn Tuyệt Nhân Duyên"
+
+msgid "ui.god.btn_confirm_sever_life"
+msgstr "Xác Nhận Đoạn Mệnh"
+
+msgid "ui.god.btn_confirm_succ"
+msgstr "Cưỡng Bức Kế Vị"
+
+msgid "ui.god.btn_confirm_transfer"
+msgstr "Chuyển Quyền Sở Hữu"
+
+msgid "ui.god.btn_confirm_trib"
+msgstr "Triệu Giáng Thiên Kiếp"
+
+msgid "ui.god.btn_confirm_war"
+msgstr "Khai Chiến"
+
+msgid "ui.god.btn_declare_war"
+msgstr "Khai Mở Chiến Tranh Tông Môn…"
+
+msgid "ui.god.btn_enact_seed"
+msgstr "Triển Khai Thế Cục"
+
+msgid "ui.god.btn_grant_item"
+msgstr "Ban Vật Phẩm"
+
+msgid "ui.god.btn_grant_technique"
+msgstr "Truyền Thụ Công Pháp"
+
+msgid "ui.god.btn_launch_lethal_duel"
+msgstr "Khai Mở Sinh Tử Chiến…"
+
+msgid "ui.god.btn_remove"
+msgstr "Gỡ Bỏ"
+
+msgid "ui.god.btn_restore_vitality"
+msgstr "Hồi Phục Sinh Cơ"
+
+msgid "ui.god.btn_return_prev"
+msgstr "Trở Về Ký Chủ Trước ({name})"
+
+msgid "ui.god.btn_transfer_artifact"
+msgstr "Chuyển Giao Bảo Vật…"
+
+msgid "ui.god.btn_unleash_crisis"
+msgstr "Giáng Hạ Đại Kiếp…"
+
+msgid "ui.god.confirm_cancel_tip"
+msgstr "Hủy bỏ mà không thay đổi gì."
+
+msgid "ui.god.confirm_commit_tip"
+msgstr "Thi hành chiếu chỉ Thiên Đạo này ngay lập tức."
+
+msgid "ui.god.confirm_crisis_body"
+msgstr "Giáng hạ {cycle} xuống toàn cõi đại lục? Thương vong và biến động khắp các vùng có thể bùng phát."
+
+msgid "ui.god.confirm_crisis_title"
+msgstr "Giáng Hạ Hạo Kiếp"
+
+msgid "ui.god.confirm_detach_body"
+msgstr "Trả {name} về cuộc đời tự hành đạo dưới sự theo dõi và siêu thoát về Góc Nhìn Quan Sát?"
+
+msgid "ui.god.confirm_detach_title"
+msgstr "Siêu Thoát Về Góc Nhìn Quan Sát"
+
+msgid "ui.god.confirm_lethal_duel_body"
+msgstr "Cưỡng bức {a} và {b} bước vào trận sinh tử quyết đấu không thể vãn hồi? Kẻ bại trận sẽ vẫn lạc."
+
+msgid "ui.god.confirm_lethal_duel_title"
+msgstr "Xác Nhận Sinh Tử Quyết Đấu"
+
+msgid "ui.god.confirm_lethal_life_body"
+msgstr "Giảm thọ nguyên của {name} xuống thấp hơn tuổi hiện tại sẽ khiến họ tọa hóa ngay lập tức."
+
+msgid "ui.god.confirm_lethal_life_title"
+msgstr "Đoạn Tuyệt Thọ Nguyên Vĩnh Viễn"
+
+msgid "ui.god.confirm_possess_body"
+msgstr "Giáng lâm Nhập Thể vào phàm thân của {name} trong Chế Độ Thiên Đạo? Thành Tựu và Bách Khoa Toàn Thư vẫn bị tắt trên bản lưu này."
+
+msgid "ui.god.confirm_possess_title"
+msgstr "Nhập Thể Vào Phàm Thân"
+
+msgid "ui.god.confirm_rebel_body"
+msgstr "Thúc đẩy {sect} lập tức khởi binh phản loạn chống lại thượng tông?"
+
+msgid "ui.god.confirm_rebel_title"
+msgstr "Cưỡng Bức Chư Hầu Phản Loạn"
+
+msgid "ui.god.confirm_seed_steps"
+msgstr "Thi hành tuần tự {n} chiếu chỉ Thiên Đạo liên hoàn."
+
+msgid "ui.god.confirm_sever_body"
+msgstr "Đoạn tuyệt nhân duyên giữa {a} và {b}?"
+
+msgid "ui.god.confirm_sever_title"
+msgstr "Đoạn Tuyệt Nhân Duyên"
+
+msgid "ui.god.confirm_succ_body"
+msgstr "Cưỡng bức chuyển giao ngôi vị Tông Chủ ngay lập tức tại {sect}?"
+
+msgid "ui.god.confirm_succ_title"
+msgstr "Cưỡng Bức Kế Vị Tông Chủ"
+
+msgid "ui.god.confirm_title"
+msgstr "Xác Nhận Chiếu Chỉ Thiên Đạo"
+
+msgid "ui.god.confirm_transfer_body"
+msgstr "{item} hiện thuộc quyền sở hữu của {from}. Chuyển giao sang cho {to}?"
+
+msgid "ui.god.confirm_transfer_title"
+msgstr "Chuyển Giao Bảo Vật Độc Nhất"
+
+msgid "ui.god.confirm_trib_body"
+msgstr "Triệu giáng Thiên Kiếp xuống {name} (tỷ lệ độ kiếp {surv}% / nguy cơ vẫn lạc {fatal}%)?"
+
+msgid "ui.god.confirm_trib_title"
+msgstr "Giáng Hạ Thiên Kiếp"
+
+msgid "ui.god.confirm_war_body"
+msgstr "Khơi mào chiến tranh công khai giữa {a} và {b}?"
+
+msgid "ui.god.confirm_war_title"
+msgstr "Khai Mở Chiến Tranh Tông Môn"
+
+msgid "ui.god.current_host_hdr"
+msgstr "Ký Chủ Hiện Tại: {name} ({realm})"
+
+msgid "ui.god.current_purse"
+msgstr "Túi Trữ Vật Hiện Có: {lt} LT (Giới hạn: 1..{max})"
+
+msgid "ui.god.current_realm"
+msgstr "Hiện tại: {realm}"
+
+msgid "ui.god.detach_tip"
+msgstr "Trả ký chủ hiện tại về cuộc đời tự vận hành và siêu thoát về Góc Nhìn Quan Sát."
+
+msgid "ui.god.drain_stones_tip"
+msgstr "Thu hồi linh thạch, tự động giới hạn trong số dư hiện có của tu sĩ."
+
+msgid "ui.god.drain_treasury_tip"
+msgstr "Thu hồi linh thạch từ bảo khố của Tông Môn A."
+
+msgid "ui.god.event_kind_story"
+msgstr "Biến Cục"
+
+msgid "ui.god.event_kind_template"
+msgstr "Sự Kiện"
+
+msgid "ui.god.force_breakthrough_tip"
+msgstr "Đưa tu sĩ mục tiêu đột phá thẳng vào cảnh giới đã chọn."
+
+msgid "ui.god.grant_item_tip"
+msgstr "Ban tặng vật phẩm hoặc bảo vật định danh đã chọn."
+
+msgid "ui.god.grant_stones_tip"
+msgstr "Ban linh thạch (được giữ cân bằng trong tổng linh thạch toàn cõi)."
+
+msgid "ui.god.grant_tech_tip"
+msgstr "Truyền thụ bí tịch công pháp đã chọn."
+
+msgid "ui.god.grant_treasury_tip"
+msgstr "Ban linh thạch vào bảo khố của Tông Môn A."
+
+msgid "ui.god.host_compare_title"
+msgstr "SO SÁNH KÝ CHỦ — THÂN PHẬN BẠN KẾ THỪA"
+
+msgid "ui.god.host_diff_line"
+msgstr "Hiện tại: {lt_cur} LT · {age_cur} tuổi | Chênh lệch: {d_realm} Cảnh Giới · {d_lt} LT"
+
+msgid "ui.god.host_natal"
+msgstr "Bản Mệnh Pháp Bảo: {natal}"
+
+msgid "ui.god.host_sect"
+msgstr "Tông Môn: {sect}"
+
+msgid "ui.god.host_stats_line"
+msgstr "Linh thạch: {lt} LT · Tuổi thọ: {age} / {life} năm\nNhân duyên: {ties} · Vật phẩm & Bảo vật: {items}"
+
+msgid "ui.god.incarnate_target"
+msgstr "Phàm Thân Để Nhập Thể"
+
+msgid "ui.god.inspect_npc_tip"
+msgstr "Xem hồ sơ {name}."
+
+msgid "ui.god.item_kind_artifact"
+msgstr "Pháp Bảo"
+
+msgid "ui.god.item_kind_treasure"
+msgstr "Bảo Vật"
+
+msgid "ui.god.item_kind_unique"
+msgstr "Cổ Bảo Độc Nhất"
+
+msgid "ui.god.item_preview"
+msgstr "Túi trữ vật: {before} → {after} / {cap} ô"
+
+msgid "ui.god.item_qty"
+msgstr "Số lượng:"
+
+msgid "ui.god.journal_btn"
+msgstr "Sổ Thiên Đạo"
+
+msgid "ui.god.journal_btn_tip"
+msgstr "Mở Sổ Thiên Đạo biệt lập của chế độ tự do."
+
+msgid "ui.god.jump_entity_tip"
+msgstr "Xem mục tiêu."
+
+msgid "ui.god.jump_place_tip"
+msgstr "Xem địa danh."
+
+msgid "ui.god.jump_sect_tip"
+msgstr "Xem tông môn."
+
+msgid "ui.god.launch_duel_tip"
+msgstr "Khai mở trận tỷ thí phân định thắng bại giữa Đấu Thủ A và Đấu Thủ B."
+
+msgid "ui.god.lifespan_lethal_warn"
+msgstr "TỬ KỲ: tọa hóa ngay lập tức!"
+
+msgid "ui.god.lifespan_preview"
+msgstr "Tuổi {age} / {before} → Tuổi {age} / {after} năm"
+
+msgid "ui.god.lifespan_tip"
+msgstr "Gia tăng hoặc rút ngắn thọ nguyên tự nhiên của mục tiêu."
+
+msgid "ui.god.none_selected"
+msgstr "Chưa chọn"
+
+msgid "ui.god.open_sheet"
+msgstr "Hồ Sơ Đang Mở"
+
+msgid "ui.god.open_sheet_tip"
+msgstr "Chọn tu sĩ đang hiển thị trên bảng hồ sơ nhân vật."
+
+msgid "ui.god.override_item_cap"
+msgstr "Vượt giới hạn {cap} vật phẩm"
+
+msgid "ui.god.override_vow_guard"
+msgstr "Bỏ Qua Ràng Buộc Thệ Ước / Đẳng Cấp"
+
+msgid "ui.god.pick_actor_a"
+msgstr "Chọn Tu Sĩ A"
+
+msgid "ui.god.pick_actor_b"
+msgstr "Chọn Tu Sĩ B"
+
+msgid "ui.god.pick_event"
+msgstr "Chọn Sự Kiện…"
+
+msgid "ui.god.pick_event_title"
+msgstr "Chọn Sự Kiện Hoặc Biến Cục"
+
+msgid "ui.god.pick_fighter_a"
+msgstr "Chọn Đấu Thủ A"
+
+msgid "ui.god.pick_fighter_b"
+msgstr "Chọn Đấu Thủ B"
+
+msgid "ui.god.pick_item"
+msgstr "Chọn Vật Phẩm…"
+
+msgid "ui.god.pick_item_title"
+msgstr "Chọn Vật Phẩm Hoặc Bảo Vật"
+
+msgid "ui.god.pick_map"
+msgstr "Bản Đồ"
+
+msgid "ui.god.pick_npc"
+msgstr "Chọn Tu Sĩ…"
+
+msgid "ui.god.pick_npc_map_tip"
+msgstr "Chọn trực tiếp một tu sĩ trên bản đồ."
+
+msgid "ui.god.pick_npc_title"
+msgstr "Chọn Tu Sĩ"
+
+msgid "ui.god.pick_place"
+msgstr "Chọn Địa Danh…"
+
+msgid "ui.god.pick_place_map_tip"
+msgstr "Chọn trực tiếp một địa danh trên bản đồ."
+
+msgid "ui.god.pick_place_title"
+msgstr "Chọn Địa Danh"
+
+msgid "ui.god.pick_sect_a"
+msgstr "Chọn Tông Môn A"
+
+msgid "ui.god.pick_sect_b"
+msgstr "Chọn Tông Môn B"
+
+msgid "ui.god.pick_tech"
+msgstr "Chọn Công Pháp…"
+
+msgid "ui.god.pick_tech_title"
+msgstr "Chọn Công Pháp Tu Luyện"
+
+msgid "ui.god.pick_trait"
+msgstr "Chọn Tính Cách…"
+
+msgid "ui.god.pick_trait_title"
+msgstr "Chọn Tính Cách"
+
+msgid "ui.god.picker_search"
+msgstr "Tìm kiếm…"
+
+msgid "ui.god.possess_tip"
+msgstr "Giáng lâm Nhập Thể trực tiếp vào tu sĩ đã chọn."
+
+msgid "ui.god.preset_lt_tip"
+msgstr "Đặt số lượng thành {n} LT."
+
+msgid "ui.god.prior_hosts_title"
+msgstr "KÝ CHỦ TỪNG NHẬP THỂ"
+
+msgid "ui.god.qi_cap_default"
+msgstr "Khôi phục linh khí nền và giới hạn tự nhiên"
+
+msgid "ui.god.qi_cap_lifted"
+msgstr "Đã gỡ giới hạn cư trú"
+
+msgid "ui.god.realm_preview"
+msgstr "Xem trước: {from} → {to}"
+
+msgid "ui.god.reason.already_embodied"
+msgstr "Đang Nhập Thể: hãy siêu thoát về Góc Nhìn Quan Sát trước khi hóa thân vào phàm thân khác."
+
+msgid "ui.god.reason.cannot_target_player"
+msgstr "Không khả dụng: hãy siêu thoát về Góc Nhìn Quan Sát trước khi tác động lên phàm thân của chính mình."
+
+msgid "ui.god.reason.compacted"
+msgstr "Không khả dụng: hồ sơ nhân sinh này đã được lưu trữ."
+
+msgid "ui.god.reason.identical"
+msgstr "Hãy chọn hai tu sĩ khác nhau."
+
+msgid "ui.god.reason.no_tribulation"
+msgstr "Tu sĩ này chưa chạm ngưỡng độ kiếp đại cảnh giới."
+
+msgid "ui.god.reason.seed_targets_missing"
+msgstr "Không tìm thấy tu sĩ hoặc tông môn phù hợp để triển khai."
+
+msgid "ui.god.reason.select_npc"
+msgstr "Hãy chọn một tu sĩ còn sống trước."
+
+msgid "ui.god.reason.select_npc_item"
+msgstr "Hãy chọn cả tu sĩ lẫn vật phẩm trước."
+
+msgid "ui.god.reason.select_npc_nonzero"
+msgstr "Hãy chọn một tu sĩ và mức thay đổi thọ nguyên khác 0."
+
+msgid "ui.god.reason.select_npc_tech"
+msgstr "Hãy chọn cả tu sĩ lẫn công pháp."
+
+msgid "ui.god.reason.target_beast"
+msgstr "Không khả dụng: không thể chọn Linh Thú làm mục tiêu tại đây."
+
+msgid "ui.god.reason.target_dead"
+msgstr "Không khả dụng: tu sĩ này đã tọa hóa."
+
+msgid "ui.god.rebel_tip"
+msgstr "Kích hoạt cuộc phản loạn chư hầu cho Tông Môn A."
+
+msgid "ui.god.region_auto"
+msgstr "Vùng: Tự động / Toàn đại lục"
+
+msgid "ui.god.relocate_preview"
+msgstr "Xem trước: Na di {name} → {dest} (hủy hành trình hiện tại)"
+
+msgid "ui.god.relocate_tip"
+msgstr "Lập tức na di tu sĩ mục tiêu tới địa danh đã chọn."
+
+msgid "ui.god.remove_trait_tip"
+msgstr "Gỡ bỏ tính cách đã chọn khỏi tu sĩ này."
+
+msgid "ui.god.reply_ready"
+msgstr "Sẵn sàng ban hạ sắc lệnh Thiên Đạo."
+
+msgid "ui.god.reply_view"
+msgstr "Xem"
+
+msgid "ui.god.reply_view_tip"
+msgstr "Xem mục tiêu."
+
+msgid "ui.god.reset_qi_tip"
+msgstr "Xóa bỏ hệ số thiên ý gia trì và khôi phục linh khí cùng giới hạn cư trú tự nhiên."
+
+msgid "ui.god.restore_vit_tip"
+msgstr "Hồi phục 100% sinh cơ và hóa giải thương thế cho mục tiêu."
+
+msgid "ui.god.return_prev_tip"
+msgstr "Quay trở lại nhập thể vào ký chủ còn sống gần nhất của bạn."
+
+msgid "ui.god.ripples_count"
+msgstr "Chiếu Chỉ Thiên Đạo Đã Ban: {count} ({shown} phù hợp)"
+
+msgid "ui.god.ripples_expand_tip"
+msgstr "Hiển thị các biến cố kéo theo khởi nguồn từ chiếu chỉ này."
+
+msgid "ui.god.ripples_filter_tip"
+msgstr "Áp dụng bộ lọc tìm kiếm."
+
+msgid "ui.god.ripples_page_zero"
+msgstr "Trang 0 / 0"
+
+msgid "ui.god.ripples_since_btn"
+msgstr "Những Biến Chuyển Kéo Theo ({n})"
+
+msgid "ui.god.sandbox_inactive_tip"
+msgstr "Cần xác nhận bật Chế Độ Thiên Đạo trước khi ban chiếu chỉ can thiệp."
+
+msgid "ui.god.sandbox_shield_tip"
+msgstr "Chế Độ Thiên Đạo Đang Bật (đã ban {count} chiếu chỉ)"
+
+msgid "ui.god.sec_cultivation"
+msgstr "Tu Vi & Cảnh Giới"
+
+msgid "ui.god.sect_treasury_lbl"
+msgstr "Bảo Khố {sect}: {lt} LT"
+
+msgid "ui.god.seed_prev.rivals"
+msgstr "Kình địch: {a} & {b} (+1 Tiểu Cảnh Giới, Kết Túc Địch, Tỷ Thí)"
+
+msgid "ui.god.seed_prev.sect_war"
+msgstr "Tông môn: {a} đấu {b} (Khai Chiến + 50.000 LT Quân Lương)"
+
+msgid "ui.god.seed_prev.trib"
+msgstr "Mục tiêu: {name} (Hồi Phục Sinh Cơ + Thiên Kiếp)"
+
+msgid "ui.god.seed_prev.underdog"
+msgstr "Mục tiêu: {name} (+25.000 LT, +1 Tiểu Cảnh Giới, Công Pháp)"
+
+msgid "ui.god.seed_tip"
+msgstr "Xem trước và xác nhận {title}."
+
+msgid "ui.god.select_actor_a"
+msgstr "Chọn Tu Sĩ A"
+
+msgid "ui.god.select_actor_b"
+msgstr "Chọn Tu Sĩ B"
+
+msgid "ui.god.select_fighter"
+msgstr "Chọn Đấu Thủ A"
+
+msgid "ui.god.select_fighter_b"
+msgstr "Chọn Đấu Thủ B"
+
+msgid "ui.god.select_prior_tip"
+msgstr "So sánh {name}."
+
+msgid "ui.god.select_sect_a"
+msgstr "Chọn Tông Môn A"
+
+msgid "ui.god.select_sect_b"
+msgstr "Chọn Tông Môn B"
+
+msgid "ui.god.select_vessel_note"
+msgstr "Chọn một tu sĩ còn sống phía trên để xem xét phàm thân của họ."
+
+msgid "ui.god.set_loy_tip"
+msgstr "Đặt mức trung thành chư hầu của Tông Môn A (0..100)."
+
+msgid "ui.god.set_rel_tip"
+msgstr "Thay đổi quan hệ bang giao giữa Tông Môn A và Tông Môn B."
+
+msgid "ui.god.stones_preview"
+msgstr "Xem trước: Ban {cur} → {grant_after} LT · Thu {cur} → {drain_after} LT"
+
+msgid "ui.god.succ_tip"
+msgstr "Kích hoạt kế vị Tông Chủ cho Tông Môn A."
+
+msgid "ui.god.tag_current_host"
+msgstr "Ký Chủ Hiện Tại"
+
+msgid "ui.god.target_cultivator"
+msgstr "Tu Sĩ Mục Tiêu"
+
+msgid "ui.god.tie_preview"
+msgstr "Xem trước: {a} → {b} ({kind})"
+
+msgid "ui.god.trib_card_title"
+msgstr "Ước Tính Tỷ Lệ Độ Kiếp"
+
+msgid "ui.god.trib_odds_line"
+msgstr "Tỷ lệ độ kiếp: {surv}% · Nguy cơ vẫn lạc: {fatal}%\nMục tiêu: {target} ({step})"
+
+msgid "ui.god.trib_tip"
+msgstr "Mở bước xác nhận triệu giáng Thiên Kiếp."
+
+msgid "ui.god.trigger_cycle_tip"
+msgstr "Kích hoạt chu kỳ thiên hạ hoặc đại kiếp đã chọn trên toàn đại lục."
+
+msgid "ui.god.trigger_event_tip"
+msgstr "Kích hoạt sự kiện hoặc biến cục tương thích đã chọn."
+
+msgid "ui.god.unique_held_warn"
+msgstr "Hiện do {holder} nắm giữ. Ban tặng sẽ cần Chuyển Quyền Sở Hữu."
+
+msgid "ui.god.unique_locked_1"
+msgstr "Độc nhất (Số lượng cố định là 1)"
+
+msgid "ui.god.vassal_loyalty"
+msgstr "Trung Thành Chư Hầu: {val} / 100"
+
+msgid "ui.god.view_event_tip"
+msgstr "Xem sự kiện trong sử ký."
+
+msgid "ui.observer.finishing_season"
+msgstr "Đang hoàn tất mùa hiện tại…"
+
+msgid "history.divine_grant_stones"
+msgstr "Theo sắc lệnh Thiên Đạo, {person} được ban tặng {amount} linh thạch."
+
+msgid "history.divine_drain_stones"
+msgstr "Theo sắc lệnh Thiên Đạo, {amount} linh thạch đã bị thu hồi từ {person}."
+
+msgid "history.divine_spawn_item"
+msgstr "Theo sắc lệnh Thiên Đạo, bảo vật {item} đã hiện hóa trong tay {person}."
+
+msgid "history.divine_transfer_artifact"
+msgstr "Theo sắc lệnh Thiên Đạo, trọng bảo {item} được chuyển giao cho {person}."
+
+msgid "history.divine_advance_realm"
+msgstr "Được Thiên Đạo điểm hóa, {person} đột phá tiến nhập {realm}."
+
+msgid "history.divine_grant_technique"
+msgstr "Thiên Đạo truyền thụ công pháp {technique} cho {person}."
+
+msgid "history.divine_restore_vitality"
+msgstr "Thiên Đạo chữa lành thương thế và hồi phục khí huyết cho {person}."
+
+msgid "history.divine_adjust_lifespan"
+msgstr "Thiên Đạo điều chỉnh thọ nguyên của {person} ({delta} năm)."
+
+msgid "history.divine_edit_trait"
+msgstr "Thiên Đạo cải biến mệnh cách của {person}."
+
+msgid "history.divine_tribulation"
+msgstr "Theo hiệu lệnh Thiên Đạo, {step} giáng xuống đỉnh đầu {person}."
+
+msgid "history.divine_trigger_tribulation"
+msgstr "Theo hiệu lệnh Thiên Đạo, Thiên Kiếp giáng xuống đỉnh đầu {person}."
+
+msgid "history.divine_event"
+msgstr "Thiên Đạo xoay chuyển biến cố ({title}) xoay quanh {person}."
+
+msgid "history.divine_trigger_event"
+msgstr "Thiên Đạo xoay chuyển sợi tơ vận mệnh quanh {person}."
+
+msgid "history.divine_trigger_arc"
+msgstr "Thiên Đạo dệt nên dây nhân quả ({family}) quanh {person}."
+
+msgid "history.divine_edit_tie"
+msgstr "Thiên Đạo dệt lại nhân duyên ({tie_kind}) giữa {a} và {b}."
+
+msgid "history.divine_relocate_npc"
+msgstr "Thiên Đạo na di {person} tới {place}."
+
+msgid "history.divine_force_duel"
+msgstr "Theo sắc lệnh Thiên Đạo, {a} và {b} giao đấu định mệnh; {winner} giành phần thắng."
+
+msgid "history.divine_world_cycle"
+msgstr "Thiên Đạo khuấy động thiên địa, khởi phát thiên tượng {cycle_id}."
+
+msgid "history.divine_trigger_world_cycle"
+msgstr "Thiên Đạo khuấy động thiên địa, khởi phát thiên tượng {cycle_id}."
+
+msgid "history.divine_shift_land_qi"
+msgstr "Thiên Đạo cải biến linh mạch tại {place} thành {mult}×."
+
+msgid "history.divine_sect_politics"
+msgstr "Thiên Đạo can thiệp chính sự tông môn {sect} ({action})."
+
+msgid "history.divine_edit_sect_politics"
+msgstr "Thiên Đạo can thiệp chính sự tông môn {sect} ({action})."
+
+msgid "history.divine_sect_treasury"
+msgstr "Theo sắc lệnh Thiên Đạo, bảo khố của {sect} biến động {delta} linh thạch."
+
+msgid "history.divine_edit_sect_treasury"
+msgstr "Theo sắc lệnh Thiên Đạo, bảo khố của {sect} biến động {delta} linh thạch."
+
+msgid "history.divine_intervention"
+msgstr "Bàn tay vô hình của Thiên Đạo đã can thiệp vào phàm giới."
+
+msgid "history.forced_duel"
+msgstr "{a} và {b} bước vào trận quyết đấu định mệnh; {winner} giành phần thắng."
+
+msgid "history.tie_formed"
+msgstr "Mối nhân duyên {tie_kind} đã kết thành giữa {a} và {b}."
+
+msgid "history.tick_breakthrough"
+msgstr "Tin đồn: {a} vừa đột phá {realm}."
+
+msgid "history.tick_duel_kill"
+msgstr "{a} chém chết {b} trong trận đại chiến tại {place}."
+
+msgid "history.tribulation_death"
+msgstr "{person} vẫn lạc dưới {step} tại đợt {fatal_wave} trên đường đột phá {target_realm}."
+
+msgid "history.tribulation_breakthrough"
+msgstr "{person} độ qua {step}, đột phá cảnh giới {realm}."
+
+msgid "history.tribulation_ascension"
+msgstr "{person} vượt qua {step}, phi thăng đại đạo."
+
+msgid "history.divine_death"
+msgstr "Theo sắc lệnh Thiên Đạo, {a} ({realm}) đã tận thọ nguyên mà vẫn lạc."
+
+msgid "ui.god.op.grant_stones"
+msgstr "Ban Linh Thạch"
+
+msgid "ui.god.op.drain_stones"
+msgstr "Thu Hồi Linh Thạch"
+
+msgid "ui.god.op.spawn_item"
+msgstr "Ban Bảo Vật"
+
+msgid "ui.god.op.transfer_artifact"
+msgstr "Chuyển Giao Trọng Bảo"
+
+msgid "ui.god.op.advance_realm"
+msgstr "Thúc Đẩy Cảnh Giới"
+
+msgid "ui.god.op.grant_technique"
+msgstr "Truyền Thụ Công Pháp"
+
+msgid "ui.god.op.restore_vitality"
+msgstr "Hồi Phục Khí Huyết"
+
+msgid "ui.god.op.adjust_lifespan"
+msgstr "Điều Chỉnh Thọ Nguyên"
+
+msgid "ui.god.op.edit_trait"
+msgstr "Cải Biến Mệnh Cách"
+
+msgid "ui.god.op.trigger_tribulation"
+msgstr "Triệu Giáng Thiên Kiếp"
+
+msgid "ui.god.op.trigger_event"
+msgstr "Kích Hoạt Biến Cố"
+
+msgid "ui.god.op.trigger_arc"
+msgstr "Khởi Phát Nhân Quả"
+
+msgid "ui.god.op.edit_tie"
+msgstr "Dệt Lại Nhân Duyên"
+
+msgid "ui.god.op.relocate_npc"
+msgstr "Na Di Tu Sĩ"
+
+msgid "ui.god.op.force_duel"
+msgstr "Khai Mở Quyết Đấu"
+
+msgid "ui.god.op.trigger_world_cycle"
+msgstr "Khởi Phát Thiên Tượng"
+
+msgid "ui.god.op.shift_land_qi"
+msgstr "Cải Biến Linh Mạch"
+
+msgid "ui.god.op.edit_sect_politics"
+msgstr "Can Thiệp Chính Sự Tông Môn"
+
+msgid "ui.god.op.edit_sect_treasury"
+msgstr "Điều Chỉnh Bảo Khố Tông Môn"
+
+msgid "ui.god.tie.friend"
+msgstr "Hảo Hữu"
+
+msgid "ui.god.tie.rival"
+msgstr "Kình Địch"
+
+msgid "ui.god.tie.feud"
+msgstr "Huyết Thù"
+
+msgid "ui.god.tie.enmity"
+msgstr "Ân Oán"
+
+msgid "ui.god.tie.dao_lu"
+msgstr "Đạo Lữ"
+
+msgid "ui.god.tie.ket_nghia"
+msgstr "Kết Nghĩa"
+
+msgid "ui.god.tie.su_do"
+msgstr "Sư Đồ"
+
+msgid "ui.god.tie.clear"
+msgstr "Đoạn Tuyệt"
+
+msgid "ui.god.cycle.secret_realm"
+msgstr "Bí Cảnh"
+
+msgid "ui.god.cycle.beast_tide"
+msgstr "Thú Triều"
+
+msgid "ui.god.cycle.demonic_incursion"
+msgstr "Ma Kiếp Xâm Lăng"
+
+msgid "ui.god.cycle.grand_gathering"
+msgstr "Đại Hội Luận Đạo"
+
+msgid "ui.god.cycle.grand_auction"
+msgstr "Đại Hội Đấu Giá"
+
+msgid "ui.god.cycle.sect_tournament"
+msgstr "Tông Môn Đại Hội"
+
+msgid "ui.god.cycle.prodigy_wave"
+msgstr "Sóng Thiên Kiêu"
+
+msgid "ui.god.rel.war"
+msgstr "Chiến Tranh"
+
+msgid "ui.god.rel.peace"
+msgstr "Hòa Bình"
+
+msgid "ui.god.rel.pact"
+msgstr "Minh Ước"
+
+msgid "ui.god.rel.feud"
+msgstr "Thù Địch"
+
+msgid "ui.god.rel.truce"
+msgstr "Đình Chiến"
+
+msgid "ui.god.duel_risk.even"
+msgstr "Thế trận cân bằng — đôi bên ngang tài ngang sức."
+
+msgid "ui.god.duel_risk.favored"
+msgstr "Ưu thế nghiêng hẳn — một bên chiếm thượng phong."
+
+msgid "ui.god.duel_risk.lopsided"
+msgstr "Chênh lệch áp đảo — bên yếu thế lâm vào hiểm cảnh khó thoát."
+
+msgid "ui.god.duel_risk.lethal_warning"
+msgstr "Sinh tử quyết đấu — kẻ bại trận sẽ vĩnh viễn vẫn lạc."
+
+msgid "ui.god.err_checkpoint_failed"
+msgstr "Không thể tạo điểm lưu dự phòng Thiên Đạo; sắc lệnh đã bị hủy."
+
+msgid "ui.god.err_missing_target"
+msgstr "Hãy chọn mục tiêu hợp lệ trước khi ban hạ sắc lệnh này."
+
+msgid "ui.god.err_dead_target"
+msgstr "Sắc lệnh này không thể tác động lên tu sĩ đã tọa hóa."
+
+msgid "ui.god.err_beast_target"
+msgstr "Sắc lệnh này không thể tác động lên linh thú."
+
+msgid "ui.god.err_player_only_template"
+msgstr "Mẫu sự kiện đó chỉ áp dụng cho tu sĩ mà bạn đang Nhập Thể."
+
+msgid "ui.god.err_event_ineligible"
+msgstr "Tu sĩ đã chọn không đáp ứng điều kiện của sự kiện này."
+
+msgid "ui.god.err_item_reserved_in_sealing_job"
+msgstr "Vật phẩm này đang được giữ trong đơn phong ấn hoặc luyện bảo chưa hoàn tất."
+
+msgid "ui.god.err_lot_active_in_live_auction"
+msgstr "Trọng bảo này hiện đang được đưa lên sàn đấu giá."
+
+msgid "ui.god.err_artifact_destroyed"
+msgstr "Trọng bảo truyền thuyết này đã bị hủy diệt và không thể chuyển giao."
+
+msgid "ui.god.err_arcs_phase4_pending"
+msgstr "Dây nhân quả thế cục hiện chưa sẵn sàng cho trạng thái thế giới này."
+
+msgid "ui.god.err_unknown_sect"
+msgstr "Tông môn đã chọn không còn tồn tại trên đại lục."
+
+msgid "ui.god.err_invalid_qi_mult"
+msgstr "Hệ số linh khí nằm ngoài giới hạn cho phép của Thiên Đạo."
+
+msgid "ui.god.err_invalid_pair"
+msgstr "Hãy chọn hai tu sĩ hoặc tông môn khác nhau và còn tồn tại cho sắc lệnh này."
+
+msgid "ui.god.err_seed_partial"
+msgstr "Hoàn tất {ok}/{total} bước; {failed} bước thất bại."
+
+msgid "ui.god.err_generic"
+msgstr "Không thể thi hành sắc lệnh Thiên Đạo trong trạng thái hiện tại."
+
+msgid "ui.god.readonly_banner"
+msgstr "Chỉ xem trước — cần xác nhận Tự Do trước khi thi hành sắc lệnh."
+
+msgid "ui.god.qi_scope_note"
+msgstr "Khuếch đại linh khí tu luyện và sản lượng trấn thành (không đổi trữ lượng mỏ tự nhiên)."
+
+msgid "ui.god.btn_trigger_cycle_crisis"
+msgstr "Giáng Thiên Kiếp"
+
+msgid "ui.god.successor_auto"
+msgstr "Tự động (Kế vị phù hợp nhất)"
+
+msgid "ui.god.successor_label"
+msgstr "Người kế vị"
+
+msgid "ui.news.observer_subtitle"
+msgstr "Sử ký thế gian đã ghi nhận: {n}"
+
+msgid "ui.god.arc_preview"
+msgstr "Xem trước: Gieo biến cục {family} quanh {name}"
+
+msgid "ui.god.btn_trigger_arc"
+msgstr "Gieo Biến Cục"
+
+msgid "ui.god.confirm_succ_heir_body"
+msgstr "Lập {heir} làm tân Tông Chủ của {sect}?"
+
+msgid "ui.god.event_mode_arc"
+msgstr "Biến Cục"
+
+msgid "ui.god.event_mode_template"
+msgstr "Sự Kiện"
+
+msgid "ui.god.event_preview"
+msgstr "Xem trước: Kích hoạt {event} lên {name}"
+
+msgid "ui.god.pick_successor_title"
+msgstr "Người Kế Vị Tùy Chọn (Tông Môn A)"
+
+msgid "ui.god.readonly_sandbox_banner"
+msgstr "Cần xác nhận Tự Do trước khi thi hành sắc lệnh"
+
+msgid "ui.god.realm_noop"
+msgstr "Đã ở cảnh giới {realm}."
+
+msgid "ui.god.reason.already_leader"
+msgstr "Tu sĩ đã chọn hiện đang là Tông Chủ."
+
+msgid "ui.god.reason.already_rebelling"
+msgstr "Chư hầu này đang khởi binh phản kháng thượng tông."
+
+msgid "ui.god.reason.arcs_phase4_pending"
+msgstr "Biến cục nhân vật tự sinh sẽ được mở ở Giai Đoạn 4."
+
+msgid "ui.god.reason.has_master"
+msgstr "Đệ tử này đã có sư phụ tại thế."
+
+msgid "ui.god.reason.impassable_place"
+msgstr "Không thể dời đến vùng biển hiểm trở không thể qua."
+
+msgid "ui.god.reason.inventory_cap"
+msgstr "Túi trữ vật của mục tiêu đã đầy. Hãy bật bỏ qua giới hạn để tiếp tục."
+
+msgid "ui.god.reason.kin"
+msgstr "Người thân huyết thống không thể kết làm Đạo Lữ."
+
+msgid "ui.god.reason.married"
+msgstr "Một trong hai tu sĩ đã có Đạo Lữ tại thế."
+
+msgid "ui.god.reason.not_sect_member"
+msgstr "Người kế vị phải là môn đồ còn sống của tông môn này."
+
+msgid "ui.god.reason.not_vassal"
+msgstr "Tông môn đã chọn không phải là chư hầu."
+
+msgid "ui.god.reason.player_only_event"
+msgstr "Mẫu sự kiện này chỉ dành cho nhân vật người chơi, không thể áp dụng lên NPC."
+
+msgid "ui.god.reason.preview_unavailable"
+msgstr "Hiện không thể xem trước."
+
+msgid "ui.god.reason.realm_cap"
+msgstr "Mục tiêu đã đạt đến tầng cảnh giới cao nhất."
+
+msgid "ui.god.reason.realm_downgrade"
+msgstr "Mục tiêu đã ở cảnh giới này hoặc cao hơn."
+
+msgid "ui.god.reason.sect_fallen"
+msgstr "Tông môn đã chọn đã suy vong."
+
+msgid "ui.god.reason.su_do"
+msgstr "Sư đồ không thể kết làm Đạo Lữ."
+
+msgid "ui.god.reason.underage"
+msgstr "Cả hai tu sĩ phải đủ 18 tuổi mới có thể kết duyên Đạo Lữ."
+
+msgid "ui.god.reason.unknown_item"
+msgstr "Hãy chọn một mẫu vật phẩm hợp lệ."
+
+msgid "ui.god.reason.vow_blocked"
+msgstr "Bị cản trở bởi thệ ước thủ thân (hãy bật Bỏ Qua Ràng Buộc Thệ Ước / Đẳng Cấp)."
+
+msgid "ui.god.seed_prev.relic"
+msgstr "Địa điểm: {place} (Linh Khí 3.0x, Bí Cảnh) · Cơ Duyên: {name}"
+
+msgid "ui.god.successor_prefix"
+msgstr "Kế vị: {name}"
+
+msgid "ui.god.trigger_arc_tip"
+msgstr "Gieo một biến cục nhân quả tự sinh cho tu sĩ này"
+
+msgid "ui.god.possess_done"
+msgstr "Đã nhập thể {name}."
+
+msgid "ui.god.item_kind_named"
+msgstr "Danh Bảo"
+
+msgid "ui.map.travelers_btn"
+msgstr "Hành Giả"
+
+msgid "ui.map.travelers_tip"
+msgstr "Hiển thị tu sĩ du hành và lộ trình trên bản đồ."
+
+msgid "ui.map.traveler_filter.off"
+msgstr "Tắt"
+
+msgid "ui.map.traveler_filter.watched"
+msgstr "Đang Theo Dõi"
+
+msgid "ui.map.traveler_filter.arc_leads"
+msgstr "Nhân Vật Chính"
+
+msgid "ui.map.traveler_filter.elites"
+msgstr "Cao Thủ & Tông Chủ"
+
+msgid "ui.map.cluster_picker_title"
+msgstr "Tu Sĩ Tại Đây ({n})"
+
+msgid "ui.map.cluster_picker_eta"
+msgstr "{eta} mùa → {dest}"
+
+msgid "ui.map.cluster_picker_eta_one"
+msgstr "1 mùa → {dest}"
+
+msgid "ui.map.cluster_picker_veiled"
+msgstr "Đang du hành (chưa rõ đích đến)"
+
+msgid "ui.map.cluster_picker_close"
+msgstr "Đóng"
+
+msgid "ui.province.incoming_travelers_title"
+msgstr "Tu Sĩ Đang Tiến Về ({n})"
+
+msgid "ui.province.incoming_travelers_empty"
+msgstr "Hiện chưa rõ tu sĩ nào đang hướng về đây."
+
+msgid "ui.province.incoming_eta"
+msgstr "Dự kiến: {eta} mùa"
+
+msgid "ui.province.incoming_eta_one"
+msgstr "Dự kiến: 1 mùa"
+
+msgid "ui.province.incoming_from"
+msgstr "Từ {origin}"
+
+msgid "ui.char.ambition_header"
+msgstr "Chí Hướng & Lộ Trình Hiện Tại"
+
+msgid "ui.char.ambition_goal_label"
+msgstr "Mục tiêu: {goal}"
+
+msgid "ui.char.ambition_route_label"
+msgstr "Lộ trình: {origin} → {dest} ({eta} mùa)"
+
+msgid "ui.char.ambition_route_one"
+msgstr "Lộ trình: {origin} → {dest} (1 mùa)"
+
+msgid "ui.char.ambition_stationary"
+msgstr "Hiện đang dừng chân tại {place}."
+
+msgid "ui.char.ambition_veiled"
+msgstr "Chưa rõ chí hướng và lộ trình — hãy kết giao Thân Thiện hoặc dò hỏi tin đồn."
+
+msgid "ui.char.prominence.tier_0"
+msgstr "Danh Chấn"
+
+msgid "ui.char.prominence.tier_1"
+msgstr "Nổi Bật"
+
+msgid "ui.char.prominence.tier_2"
+msgstr "Bình Thường"
+
+msgid "history.coloc_duel"
+msgstr "{winner} đã đánh bại {loser} trong cuộc giao đấu tại {place}."
+
+msgid "history.coloc_duel_kill"
+msgstr "{winner} đã trảm sát {loser} trong trận sinh tử tại {place}."
+
+msgid "history.npc_agency_death"
+msgstr "{name} đã ngã xuống trên đường du hành tại {place}."
+
+msgid "history.npc_agency_arrival"
+msgstr "{name} đã đặt chân đến {place}."
+
+msgid "history.coloc_bond"
+msgstr "{a} và {b} luận đạo kết giao tại {place}."
+
+msgid "history.coloc_bond_sworn"
+msgstr "{a} và {b} kết nghĩa kim lan tại {place}."
+
+msgid "history.coloc_trade"
+msgstr "{a} và {b} giao dịch linh vật tại {place}."
+
+msgid "history.coloc_rivalry_spark"
+msgstr "{a} và {b} tranh chấp kết oán tại {place}."
+
+msgid "ui.province.incoming_show_more"
+msgstr "Xem thêm {n} người…"
+
+msgid "ui.province.incoming_show_less"
+msgstr "Thu gọn"
+
+msgid "ui.char.btn_locate"
+msgstr "Định vị"
+
+msgid "ui.map.traveler_filter.arc_leads_empty"
+msgstr "Hiện chưa có đại cơ duyên đang diễn ra."
+
+msgid "ui.arcs.tab_title"
+msgstr "Biến Cục Đương Thời"
+
+msgid "ui.arcs.tab_short"
+msgstr "Biến Cục"
+
+msgid "ui.arcs.header"
+msgstr "Biến Cục Toàn Đại Lục"
+
+msgid "ui.arcs.count_fmt"
+msgstr "{count} Biến Cục Đang Diễn Ra"
+
+msgid "ui.arcs.filter_all_families"
+msgstr "Mọi Chủ Đề"
+
+msgid "ui.arcs.filter_all_stages"
+msgstr "Mọi Giai Đoạn"
+
+msgid "ui.arcs.filter_climax_only"
+msgstr "Chỉ Sắp Đến Cao Trào"
+
+msgid "ui.arcs.search_placeholder"
+msgstr "Tìm tên biến cục, tu sĩ hoặc địa danh…"
+
+msgid "ui.arcs.sort_stage"
+msgstr "Sắp xếp: Giai đoạn (Cao trào trước)"
+
+msgid "ui.arcs.sort_recent"
+msgstr "Sắp xếp: Cập nhật gần nhất"
+
+msgid "ui.arcs.sort_family"
+msgstr "Sắp xếp: Chủ đề"
+
+msgid "ui.arcs.stage_badge"
+msgstr "Giai đoạn {stage}/4"
+
+msgid "ui.arcs.climax_imminent"
+msgstr "Sắp Đến Cao Trào"
+
+msgid "ui.arcs.next_beat_fmt"
+msgstr "Tiếp theo: {beat}"
+
+msgid "ui.arcs.place_fmt"
+msgstr "Tại {place}"
+
+msgid "ui.arcs.watch_arc"
+msgstr "Theo Dõi Biến Cục"
+
+msgid "ui.arcs.unwatch_arc"
+msgstr "Đang Theo Dõi"
+
+msgid "ui.arcs.watch_all_leads"
+msgstr "Theo Dõi Các Nhân Vật Chính"
+
+msgid "ui.arcs.watched_leads_toast"
+msgstr "Đã thêm {count} nhân vật chính của biến cục vào Danh Sách Theo Dõi."
+
+msgid "ui.arcs.empty_none"
+msgstr "Hiện chưa có biến cục nào đang diễn ra trên đại lục."
+
+msgid "ui.arcs.empty_filtered"
+msgstr "Không có biến cục nào khớp với bộ lọc hiện tại."
+
+msgid "ui.arcs.empty_mortal_fog"
+msgstr "Các biến cục xa xôi vẫn ẩn trong sương mù phàm trần — hãy dò hỏi tin đồn hoặc chuyển sang chế độ Quan Sát."
+
+msgid "ui.arcs.family_blood_vendetta"
+msgstr "Huyết Hải Thâm Thù"
+
+msgid "ui.arcs.family_forbidden_bond"
+msgstr "Nghiệt Duyên Cấm Kỵ"
+
+msgid "ui.arcs.family_relic_scramble"
+msgstr "Tranh Đoạt Dị Bảo"
+
+msgid "ui.arcs.family_mentor_betrayal"
+msgstr "Sư Môn Phản Bội"
+
+msgid "ui.arcs.family_prodigy_rivalry"
+msgstr "Thiên Kiêu Tranh Phong"
+
+msgid "ui.arcs.family_sect_schism"
+msgstr "Tông Môn Phân Liệt"
+
+msgid "ui.arcs.family_fallen_sect_revival"
+msgstr "Phục Hưng Cổ Phái"
+
+msgid "ui.arcs.family_hermit_inheritance"
+msgstr "Truyền Thừa Ẩn Sĩ"
+
+msgid "ui.arcs.unknown_cultivator"
+msgstr "Tu Sĩ Bí Ẩn"
+
+msgid "ui.arcs.veiled_count"
+msgstr "Sương Mù Bao Phủ"
+
+msgid "ui.arcs.travel_goal_fmt"
+msgstr "{title} (Hồi {stage}/4)"
+
+msgid "ui.arcs.travel_goal_climax_fmt"
+msgstr "{title} — Cao Trào"
+
+msgid "ui.arcs.locate_place_tip"
+msgstr "Định vị trên bản đồ: {place}"
+
+msgid "ui.god.arc_family_label"
+msgstr "Chủ Đề Biến Cục"
+
+msgid "ui.god.arc_secondary_actor"
+msgstr "Nhân Vật Thứ Hai (Tùy Chọn)"
+
+msgid "ui.god.arc_secondary_auto"
+msgstr "Tự động chọn người phù hợp"
+
+msgid "ui.god.arc_eligible"
+msgstr "Đủ Điều Kiện"
+
+msgid "ui.god.arc_ineligible"
+msgstr "Không Đủ Điều Kiện: {reason}"
+
+msgid "ui.god.arc_seeded_reply"
+msgstr "Đã gieo biến cục \"{arc_title}\" ({family}) giữa {lead_a} và {lead_b} tại {place}."
+
+msgid "ui.god.reason.unknown_arc_family"
+msgstr "Chủ đề biến cục không hợp lệ."
+
+msgid "ui.god.reason.arc_cap_reached"
+msgstr "Đã đạt giới hạn tối đa số biến cục đang diễn ra trên đại lục ({count})."
+
+msgid "ui.god.reason.actor_already_claimed"
+msgstr "Tu sĩ này hiện đã là nhân vật chính của một biến cục khác."
+
+msgid "ui.god.reason.no_partner_available"
+msgstr "Hiện không tìm thấy nhân vật thứ hai đủ điều kiện."
+
+msgid "ui.god.reason.pair_on_cooldown"
+msgstr "Hai tu sĩ này vừa mới khép lại một biến cục cùng nhau."
+
+msgid "ui.god.reason.actor_dead_or_invalid"
+msgstr "Tu sĩ được chọn đã tạ thế hoặc không hợp lệ."
+
+msgid "ui.god.reason.player_courting_blocked"
+msgstr "Không thể gieo biến cục tình duyên khi người chơi đang theo đuổi tu sĩ này."
+
+msgid "history.arc_seeded"
+msgstr "Một biến cục mới khởi phát tại {place}: \"{arc_title}\" ({family}) giữa {lead_a} và {lead_b}."
+
+msgid "history.arc_stage_advance"
+msgstr "{arc_title} — {headline}"
+
+msgid "history.arc_duel"
+msgstr "{arc_title} — {headline}"
+
+msgid "history.arc_climax"
+msgstr "{arc_title} (Cao Trào) — {headline}"
+
+msgid "history.arc_resolved"
+msgstr "Biến cục \"{arc_title}\" đã khép lại tại {place} giữa {lead_a} và {lead_b}."
+
+msgid "history.arc_fallback_resolved"
+msgstr "{arc_title} — {headline}"
