@@ -3,6 +3,10 @@ extends RefCounted
 ## extracted from MapScreen (`ADR-0006`). Pure RefCounted collaborator with zero back-pointer
 ## to MapScreen.
 
+## Canonical World Legends window script path & kind key (`design/ux/observer-and-chronicle.md` Surface 7).
+const WORLD_LEGENDS_SCRIPT_PATH := "res://src/ui/windows/world_legends_window.gd"
+const WORLD_LEGENDS_KIND := "world_legends"
+
 const _ACT_0 := [
 	"end_playthrough",
 	"promote",
@@ -16,6 +20,8 @@ const _ACT_0 := [
 	"challenge_for_sect_head",
 	"enter_evergreen_tournament",
 	"meditate_heart_demon",
+	"enable_sandbox_mode",
+	"finalize_sandbox_death",
 ]
 const _ACT_S1 := [
 	"set_diagram",
@@ -60,6 +66,7 @@ const _ACT_S1_OPT := [
 	"scavenge_ruin",
 	"way_reroll_glimpse",
 	"reroll_dao_way",
+	"detach_to_observer",
 ]
 const _ACT_B1 := ["set_diagram_lay", "leave_sect", "choose_mercy"]
 const _ACT_D1 := [
@@ -95,7 +102,7 @@ const _ACT_SI := [
 	"auction_proxy_bid",
 	"reorder_plain_art",
 ]
-const _ACT_SB := ["toggle_beast_active", "set_beast_active", "set_colony_stone_substitute"]
+const _ACT_SB := ["toggle_beast_active", "set_beast_active", "set_colony_stone_substitute", "observer_pin_replay"]
 const _ACT_SA := ["advance_beast", "evolve_swarm", "side_tree_apply", "way_apply"]
 const _ACT_SD := [
 	"succeed_heir",
@@ -129,6 +136,209 @@ static func _copay_arg(args: Array, idx: int) -> bool:
 	return bool(tail)
 
 
+## Safely instantiates `WorldLegendsWindow` if present on disk and initializes it with [param loc_svc].
+static func instantiate_world_legends_window(loc_svc: Loc = null) -> Control:
+	if not ResourceLoader.exists(WORLD_LEGENDS_SCRIPT_PATH):
+		return null
+	var script_res: Resource = load(WORLD_LEGENDS_SCRIPT_PATH)
+	if not (script_res is Script):
+		return null
+	var inst: Variant = (script_res as Script).new()
+	if not (inst is Control):
+		return null
+	var ctrl: Control = inst as Control
+	if loc_svc != null and ctrl.has_method(&"setup"):
+		ctrl.call(&"setup", loc_svc)
+	return ctrl
+
+
+## Registers Observer / Chronicle windows (`WorldLegendsWindow`) on [param host] when available.
+## Returns the instantiated window control (or null if the script is not yet present).
+static func register_observer_windows(host: WindowHost, loc_svc: Loc = null) -> Control:
+	var wl: Control = instantiate_world_legends_window(loc_svc)
+	if wl != null and host != null and wl is GameWindow:
+		host.register(wl as GameWindow)
+	return wl
+
+
+## Resolves an `entity_clicked` / `entity_selected` navigation event from `WorldLegendsWindow`,
+## `SeasonPauseBanner`, `ObserverWatchlistPopover`, or `ObserverSpotlightStrip` into a normalized
+## routing directive `{ok, action, window, tab, id}`.
+static func resolve_entity_navigation(kind: String, entity_id: String) -> Dictionary:
+	var norm_kind: String = kind.strip_edges().to_lower()
+	var clean_id: String = entity_id.strip_edges()
+	if clean_id == "":
+		return {"ok": false, "action": "", "window": "", "tab": "", "id": ""}
+	match norm_kind:
+		"person", "npc", "cultivator", "character", "memorial":
+			return {"ok": true, "action": "person", "window": "character", "tab": "biography", "id": clean_id}
+		"sect", "faction", "dynasty":
+			return {"ok": true, "action": "sect", "window": "sect", "tab": "", "id": clean_id}
+		"place", "location", "settlement":
+			return {"ok": true, "action": "place", "window": "place", "tab": "", "id": clean_id}
+		"province", "region":
+			return {"ok": true, "action": "province", "window": "provinces", "tab": "", "id": clean_id}
+		"artifact", "relic", "item":
+			return {
+				"ok": true,
+				"action": "world_legends",
+				"window": WORLD_LEGENDS_KIND,
+				"tab": "artifacts",
+				"id": clean_id,
+				"query": clean_id,
+			}
+		"war", "treaty":
+			return {
+				"ok": true,
+				"action": "world_legends",
+				"window": WORLD_LEGENDS_KIND,
+				"tab": "wars",
+				"id": clean_id,
+				"query": clean_id,
+			}
+		"arc", "drama":
+			return {
+				"ok": true,
+				"action": "world_legends",
+				"window": WORLD_LEGENDS_KIND,
+				"tab": "eras",
+				"id": clean_id,
+				"query": clean_id,
+				"filter_kind": "arc",
+			}
+		"era", "chronicle", "event":
+			return {
+				"ok": true,
+				"action": "world_legends",
+				"window": WORLD_LEGENDS_KIND,
+				"tab": "eras",
+				"id": clean_id,
+				"query": clean_id,
+			}
+	return {"ok": false, "action": "", "window": "", "tab": "", "id": clean_id}
+
+
+## Connects Observer/Chronicle navigation signals (`entity_clicked`, `entity_selected`, `inspect_requested`,
+## `locate_requested`) on [param widget] to [param entity_cb] (`func(kind: String, entity_id: String)`) and
+## optional [param locate_cb] (`func(pid: String, place_id: String)`). Safe against repeated wiring.
+static func wire_entity_navigation(
+	widget: Object, entity_cb: Callable, locate_cb: Callable = Callable()
+) -> bool:
+	if widget == null or not entity_cb.is_valid():
+		return false
+	var wired: bool = false
+	for sig_name in [&"entity_clicked", &"entity_selected"]:
+		if widget.has_signal(sig_name):
+			if not widget.is_connected(sig_name, entity_cb):
+				widget.connect(sig_name, entity_cb)
+			wired = true
+	if widget.has_signal(&"inspect_requested"):
+		var inspect_cb := func(pid: String) -> void: entity_cb.call("person", pid)
+		if not widget.has_meta(&"_router_inspect_wired"):
+			widget.connect(&"inspect_requested", inspect_cb)
+			widget.set_meta(&"_router_inspect_wired", true)
+		wired = true
+	if locate_cb.is_valid() and widget.has_signal(&"locate_requested"):
+		if not widget.is_connected(&"locate_requested", locate_cb):
+			widget.connect(&"locate_requested", locate_cb)
+		wired = true
+	return wired
+
+
+## Connects Phase 2 God-Mode & Chronicle launcher signals across `CharacterWindow`, `SectWindow`,
+## `ProvinceWindow`, and `NewsWindow` (`handlers` keys: `intervene_npc`, `possess_npc`, `open_ripple`,
+## `intervene_sect`, `intervene_place`, `last_digest`). Idempotent and safe to call repeatedly.
+static func wire_god_mode_window_signals(
+	host: WindowHost, province_win: Control, handlers: Dictionary
+) -> void:
+	var char_w: Object = host.window("character") if host != null else null
+	if char_w != null:
+		var cb_iv_npc: Callable = handlers.get("intervene_npc", Callable()) as Callable
+		if cb_iv_npc.is_valid() and char_w.has_signal(&"intervene_npc_requested"):
+			if not char_w.is_connected(&"intervene_npc_requested", cb_iv_npc):
+				char_w.connect(&"intervene_npc_requested", cb_iv_npc)
+		var cb_pos_npc: Callable = handlers.get("possess_npc", Callable()) as Callable
+		if cb_pos_npc.is_valid() and char_w.has_signal(&"possess_npc_requested"):
+			if not char_w.is_connected(&"possess_npc_requested", cb_pos_npc):
+				char_w.connect(&"possess_npc_requested", cb_pos_npc)
+		var cb_ripple: Callable = handlers.get("open_ripple", Callable()) as Callable
+		if cb_ripple.is_valid() and char_w.has_signal(&"open_ripple_requested"):
+			if not char_w.is_connected(&"open_ripple_requested", cb_ripple):
+				char_w.connect(&"open_ripple_requested", cb_ripple)
+
+	var sect_w: Object = host.window("sect") if host != null else null
+	if sect_w != null:
+		var cb_iv_sect: Callable = handlers.get("intervene_sect", Callable()) as Callable
+		if cb_iv_sect.is_valid() and sect_w.has_signal(&"intervene_sect_requested"):
+			if not sect_w.is_connected(&"intervene_sect_requested", cb_iv_sect):
+				sect_w.connect(&"intervene_sect_requested", cb_iv_sect)
+
+	var cb_iv_place: Callable = handlers.get("intervene_place", Callable()) as Callable
+	if cb_iv_place.is_valid():
+		var prov_targets: Array[Object] = []
+		if province_win != null:
+			prov_targets.append(province_win)
+		var host_prov: Object = host.window("provinces") if host != null else null
+		if host_prov != null and not prov_targets.has(host_prov):
+			prov_targets.append(host_prov)
+		for pw in prov_targets:
+			if pw.has_signal(&"intervene_place_requested") and not pw.is_connected(&"intervene_place_requested", cb_iv_place):
+				pw.connect(&"intervene_place_requested", cb_iv_place)
+
+	var news_w: Object = host.window("news") if host != null else null
+	if news_w != null:
+		var cb_digest: Callable = handlers.get("last_digest", Callable()) as Callable
+		if cb_digest.is_valid() and news_w.has_signal(&"last_digest_requested"):
+			if not news_w.is_connected(&"last_digest_requested", cb_digest):
+				news_w.connect(&"last_digest_requested", cb_digest)
+
+
+## Synchronizes Observer / Sandbox session context, busy state, and digest availability across
+## `CharacterWindow`, `SectWindow`, `ProvinceWindow`, and `NewsWindow` whenever windows open or refresh.
+static func sync_observer_window_contexts(
+	host: WindowHost,
+	province_win: Control,
+	session: GameSession,
+	busy: bool,
+	last_digest_available: bool
+) -> void:
+	var is_sandbox: bool = session != null and session.is_sandbox_mode()
+	var char_w: Object = host.window("character") if host != null else null
+	if char_w != null:
+		if char_w.has_method(&"bind_session_context"):
+			char_w.call(&"bind_session_context", session)
+		if char_w.has_method(&"set_observer_busy"):
+			char_w.call(&"set_observer_busy", busy)
+
+	var sect_w: Object = host.window("sect") if host != null else null
+	if sect_w != null:
+		if sect_w.has_method(&"bind_session_context"):
+			sect_w.call(&"bind_session_context", session)
+		if sect_w.has_method(&"set_observer_busy"):
+			sect_w.call(&"set_observer_busy", busy)
+
+	var prov_targets: Array[Object] = []
+	if province_win != null:
+		prov_targets.append(province_win)
+	var host_prov: Object = host.window("provinces") if host != null else null
+	if host_prov != null and not prov_targets.has(host_prov):
+		prov_targets.append(host_prov)
+	for pw in prov_targets:
+		if pw.has_method(&"bind_session_context"):
+			pw.call(&"bind_session_context", session)
+		if pw.has_method(&"set_observer_busy"):
+			pw.call(&"set_observer_busy", busy)
+
+	var news_w: Object = host.window("news") if host != null else null
+	if news_w != null:
+		if news_w.has_method(&"bind_session_context"):
+			news_w.call(&"bind_session_context", session)
+		if news_w.has_method(&"set_sandbox_mode"):
+			news_w.call(&"set_sandbox_mode", is_sandbox)
+		if news_w.has_method(&"set_last_digest_available"):
+			news_w.call(&"set_last_digest_available", last_digest_available)
+
+
 ## Reads and enriches the view Dictionary for window [param kind] and [param subject] from
 ## read-only `GameQuery` / `Advisor` / `WikiData` endpoints.
 static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dictionary:
@@ -138,39 +348,60 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 	var stone_fmt: String = str(ctx.get("stone_format", "plain"))
 	var pins: Variant = ctx.get("pins", null)
 	var world_key: String = str(ctx.get("world_key", ""))
+	var is_obs: bool = session != null and session.is_observer_mode()
 	match kind:
 		"character":
+			if is_obs and subject.strip_edges() == "":
+				return {}
 			var cv: Dictionary = GameQuery.character(session, subject)
-			if subject != "" and pins != null and not cv.is_empty():
+			if subject != "" and pins != null and not is_obs and not cv.is_empty():
 				cv["pinned"] = pins.has(world_key, subject)
 			if not cv.is_empty():
-				cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
-				if subject == "" or bool(cv.get("is_player", false)):
-					cv = CharacterWindow.enrich_from_talismans(
-						cv,
-						GameQuery.talismans(session),
-						GameQuery.talisman_pouch(session),
-						GameQuery.inventory(session)
-					)
-					cv = CharacterWindow.enrich_from_sustain(cv, GameQuery.combat_sustain_telemetry(session))
-					if cv.get("formations") is Dictionary:
-						var form_copy: Dictionary = (cv["formations"] as Dictionary).duplicate(true)
-						form_copy["art_guards"] = session.player_art_guards()
-						form_copy["plain_order"] = session.player_plain_art_order()
-						cv["formations"] = form_copy
-					if not Dictionary(Dictionary(cv.get("cultivation", {})).get("bottleneck", {})).is_empty():
-						var bt_bd: Variant = Advisor.breakthrough_odds(session).get("breakdown", null)
-						if bt_bd is Breakdown:
-							var bds_copy: Dictionary = Dictionary(cv.get("breakdowns", {})).duplicate(true)
-							bds_copy["breakthrough"] = (bt_bd as Breakdown).to_dict()
-							cv["breakdowns"] = bds_copy
-				var pdict: Dictionary = Dictionary(cv.get("person", {}))
-				if bool(pdict.get("is_beast", false)):
-					for raw_b in Array(GameQuery.beasts(session, subject).get("beasts", [])):
-						if raw_b is Dictionary and str((raw_b as Dictionary).get("id", "")) == subject:
-							pdict["owned_by_player"] = true
-							cv["person"] = pdict
+				if is_obs:
+					cv["observer_mode"] = true
+					cv["sandbox_mode"] = session.is_sandbox_mode()
+					cv["biography"] = GameQuery.biography(session, subject, {"page": 1, "page_size": 25})
+					var obs_st: Dictionary = session.observer_state()
+					var watched_star: int = 0
+					for raw_w in Array(obs_st.get("watchlist_npcs", [])):
+						if raw_w is Dictionary and str((raw_w as Dictionary).get("id", (raw_w as Dictionary).get("pid", ""))) == subject:
+							watched_star = int((raw_w as Dictionary).get("star_level", 2))
 							break
+						elif str(raw_w) == subject:
+							watched_star = 2
+							break
+					cv["observer_watched"] = watched_star > 0
+					cv["observer_star_level"] = watched_star
+				else:
+					cv["observer_mode"] = false
+					cv["sandbox_mode"] = session.is_sandbox_mode()
+					cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
+					if subject == "" or bool(cv.get("is_player", false)):
+						cv = CharacterWindow.enrich_from_talismans(
+							cv,
+							GameQuery.talismans(session),
+							GameQuery.talisman_pouch(session),
+							GameQuery.inventory(session)
+						)
+						cv = CharacterWindow.enrich_from_sustain(cv, GameQuery.combat_sustain_telemetry(session))
+						if cv.get("formations") is Dictionary:
+							var form_copy: Dictionary = (cv["formations"] as Dictionary).duplicate(true)
+							form_copy["art_guards"] = session.player_art_guards()
+							form_copy["plain_order"] = session.player_plain_art_order()
+							cv["formations"] = form_copy
+						if not Dictionary(Dictionary(cv.get("cultivation", {})).get("bottleneck", {})).is_empty():
+							var bt_bd: Variant = Advisor.breakthrough_odds(session).get("breakdown", null)
+							if bt_bd is Breakdown:
+								var bds_copy: Dictionary = Dictionary(cv.get("breakdowns", {})).duplicate(true)
+								bds_copy["breakthrough"] = (bt_bd as Breakdown).to_dict()
+								cv["breakdowns"] = bds_copy
+					var pdict: Dictionary = Dictionary(cv.get("person", {}))
+					if bool(pdict.get("is_beast", false)):
+						for raw_b in Array(GameQuery.beasts(session, subject).get("beasts", [])):
+							if raw_b is Dictionary and str((raw_b as Dictionary).get("id", "")) == subject:
+								pdict["owned_by_player"] = true
+								cv["person"] = pdict
+								break
 			return cv
 		"inventory":
 			var iv: Dictionary = InventoryWindow.enrich_from_refining(
@@ -282,13 +513,22 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				)
 			return rel_v
 		"sect":
-			var sv: Dictionary = GameQuery.sect(session, subject)
+			var sect_target: String = subject
+			var sv: Dictionary = GameQuery.sect(session, sect_target)
+			if sv.is_empty() and is_obs and sect_target == "":
+				var dyn: Dictionary = GameQuery.world_ledgers(session, "dynasties", {"page": 1, "page_size": 1})
+				var dyn_rows: Array = Array(dyn.get("items", dyn.get("rows", [])))
+				if not dyn_rows.is_empty() and dyn_rows[0] is Dictionary:
+					var first_sid: String = str((dyn_rows[0] as Dictionary).get("sect_id", (dyn_rows[0] as Dictionary).get("id", "")))
+					if first_sid != "":
+						sect_target = first_sid
+						sv = GameQuery.sect(session, sect_target)
 			if not sv.is_empty():
 				var sc_d: Dictionary = Dictionary(sv.get("sect", {}))
 				var hall_cb: Callable = ctx.get("sect_beast_hall_cb", Callable())
-				if not sc_d.is_empty() and str(sc_d.get("status", "active")) == "active" and hall_cb.is_valid():
+				if not is_obs and not sc_d.is_empty() and str(sc_d.get("status", "active")) == "active" and hall_cb.is_valid():
 					sv["beast_hall"] = hall_cb.call(sv, sc_d)
-				var sid: String = str(sc_d.get("id", subject))
+				var sid: String = str(sc_d.get("id", sect_target))
 				if sid != "":
 					sv = SectWindow.enrich_from_wave_b(
 						sv,
@@ -296,6 +536,22 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 						GameQuery.sect_politics_detail(session, sid),
 						_read_sect_enforcement(session, sid)
 					)
+				sv["observer_mode"] = is_obs
+				sv["sandbox_mode"] = session.is_sandbox_mode()
+				if is_obs or session.is_sandbox_mode():
+					var sect_watched: bool = false
+					if sid != "":
+						var obs_st_s: Dictionary = session.observer_state()
+						for raw_ws in Array(obs_st_s.get("watchlist_sects", [])):
+							var wsid: String = (
+								str((raw_ws as Dictionary).get("id", (raw_ws as Dictionary).get("sect_id", ""))).strip_edges()
+								if raw_ws is Dictionary
+								else str(raw_ws).strip_edges()
+							)
+							if wsid == sid:
+								sect_watched = true
+								break
+					sv["observer_watched"] = sect_watched
 			return sv
 		"abode":
 			var abv: Dictionary = GameQuery.abode(session)
@@ -325,11 +581,31 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 						if gpid != "":
 							gp_acc[gpid] = GameQuery.great_project_access(session, gpid)
 				pv["great_project_access"] = gp_acc
+				pv["observer_mode"] = is_obs
+				pv["sandbox_mode"] = session != null and session.is_sandbox_mode()
 			return pv
 		"rankings":
-			return GameQuery.rankings(
-				session, subject if subject != "" else str(StateSnapshot.take(session).get("realm_index", 0))
-			)
+			var rk_realm: int = maxi(0, int(StateSnapshot.take(session).get("realm_index", 0)))
+			var rkv: Dictionary = GameQuery.rankings(session, subject if subject != "" else str(rk_realm))
+			if is_obs and not rkv.is_empty():
+				rkv["observer_mode"] = true
+			return rkv
+		"world_legends", "legends":
+			if session == null:
+				return {}
+			var tab_id: String = subject.strip_edges().to_lower()
+			if tab_id == "":
+				tab_id = "eras"
+			return {
+				"tab": tab_id,
+				"observer_mode": is_obs,
+				"sandbox_mode": session.is_sandbox_mode(),
+				"clock": GameQuery.clock(session),
+				"eras": GameQuery.world_ledgers(session, "eras", {"page": 1, "page_size": 30}),
+				"wars": GameQuery.world_ledgers(session, "wars", {"page": 1, "page_size": 30}),
+				"dynasties": GameQuery.world_ledgers(session, "dynasties", {"page": 1, "page_size": 30}),
+				"artifacts": GameQuery.world_ledgers(session, "artifacts", {"page": 1, "page_size": 30}),
+			}
 		"codex":
 			var cxv: Dictionary = GameQuery.codex_view(session)
 			if subject != "":
@@ -352,7 +628,13 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				qv["focus_id"] = subject
 			return qv
 		"news":
-			return GameQuery.event_news(session)
+			var nv: Dictionary = GameQuery.event_news(session)
+			if not nv.is_empty() and session != null:
+				nv["observer_mode"] = is_obs
+				nv["sandbox_mode"] = session.is_sandbox_mode()
+				if ctx.has("last_digest_available"):
+					nv["last_digest_available"] = bool(ctx.get("last_digest_available", false))
+			return nv
 		"economy":
 			var ev: Dictionary = GameQuery.economy_view(session)
 			if not ev.is_empty():
@@ -539,6 +821,15 @@ static func resolve_session_action(
 			act = c.bind(_str_arg(args, 0), float(args[1]) if args.size() > 1 else 0.15)
 		"harvest_and_replant":
 			act = c.bind(int(args[0]) if args.size() > 0 else 0)
+		"enter_observer_mode":
+			act = c.bind(_str_arg(args, 0, "detach"), _str_arg(args, 1))
+		"observer_set_watch":
+			act = c.bind(
+				_str_arg(args, 0, "npc"),
+				_str_arg(args, 1),
+				bool(args[2]) if args.size() > 2 else true,
+				int(args[3]) if args.size() > 3 else 2
+			)
 		_:
 			return {"ok": false}
 	return {"ok": true, "callable": act}

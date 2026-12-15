@@ -32,6 +32,8 @@ signal great_project_camera_jump(place_id: String)
 signal great_project_card_focused(place_id: String)
 signal preferred_width_changed
 signal works_wing_toggled(is_open: bool)
+## Emitted in Observer / Sandbox Mode when the player clicks Weave / Qi in the province header strip.
+signal intervene_place_requested(place_id: String)
 
 const _ELEMENT_LABELS := {"kim": "Kim", "moc": "Mộc", "thuy": "Thủy", "hoa": "Hỏa", "tho": "Thổ"}
 const _NARROW_STACK_WIDTH := 900.0
@@ -43,6 +45,9 @@ const _UNDISCOVERED_DESC_INK := Color("#5E4B35")
 const _UNDISCOVERED_CARD_BG := Color("#DDD0B1")
 const _UNDISCOVERED_BADGE_BG := Color("#D6C8A8")
 const _UNDISCOVERED_BADGE_FG := Color("#5A4428")
+const _INCOMING_TRAVELERS_PAGE_CAP := 10
+const _INCOMING_TRAVELERS_EXPANDED_CAP := 30
+const _LINK_GILT_HOVER := Color("#5E4316")
 
 ## Mortals per settlement unit for the display (ui_hud.json greybox.mortals_per_unit; user decision 2026-11-24).
 var mortals_per_unit: float = 1000.0
@@ -77,6 +82,14 @@ var _commission_open_for: String = ""  # place_id whose inline Commission Kind P
 var _armed: Dictionary = {}  # {key, action, args, text, confirm_label, return_key}
 var _last_province_id: int = -999999
 var _pending_focus_place_id: String = ""
+var _session_ref: GameSession = null
+var _observer_mode: bool = false
+var _sandbox_mode: bool = false
+var _observer_busy: bool = false
+var _incoming_travelers_expanded: bool = false
+var _incoming_travelers_user_toggled: bool = false
+var _incoming_travelers_show_all: bool = false
+var _incoming_travelers_list: VBoxContainer = null
 
 
 func _init() -> void:
@@ -97,10 +110,12 @@ func _init() -> void:
 	move_child(_eu4_stage, 0)
 	_eu4_row.name = "Eu4LayoutRow"
 	_UI.ctl(_eu4_row, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
+	_eu4_row.clip_contents = true
 	_eu4_row.add_theme_constant_override("separation", 6)
 	_eu4_stage.add_child(_eu4_row)
 	_left_col.name = "ProvinceMainColumn"
 	_UI.ctl(_left_col, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
+	_left_col.clip_contents = true
 	_left_col.size_flags_stretch_ratio = 1.24
 	_left_col.add_theme_constant_override("separation", 6)
 	_eu4_row.add_child(_left_col)
@@ -523,10 +538,38 @@ func _focus_trigger_key(ret_key: String) -> void:
 		focus_later(ctl)
 
 
+func _is_compact_height() -> bool:
+	if is_inside_tree():
+		var vp_h: float = get_viewport_rect().size.y
+		if vp_h >= 300.0 and vp_h <= 800.0:
+			return true
+	if size.y >= 200.0 and size.y <= 560.0:
+		return true
+	return false
+
+
+func _sync_scroll_and_host_layout() -> void:
+	if scroll != null and is_instance_valid(scroll):
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.custom_minimum_size.y = 0.0
+		scroll.queue_sort()
+		_UI.sync_scroll_fade(scroll)
+	if _left_col != null and is_instance_valid(_left_col):
+		_left_col.queue_sort()
+	if _eu4_row != null and is_instance_valid(_eu4_row):
+		_eu4_row.queue_sort()
+	var frame: Control = _exterior_frame_control()
+	if frame is WindowHost and frame.has_method(&"_sync_holder_layout"):
+		frame.call(&"_sync_holder_layout", self)
+	elif get_parent() is Container:
+		(get_parent() as Container).queue_sort()
+
+
 func _rebuild_in_place() -> void:
 	var y: int = scroll.scroll_vertical
 	var wy: int = _wing_scroll.scroll_vertical
 	super.show_view(view, "", locked)
+	_sync_scroll_and_host_layout()
 	scroll.set_deferred("scroll_vertical", y)
 	_wing_scroll.set_deferred("scroll_vertical", wy)
 
@@ -555,11 +598,50 @@ func reset_session() -> void:
 	_armed.clear()
 	_last_province_id = -999999
 	_pending_focus_place_id = ""
+	_session_ref = null
+	_observer_mode = false
+	_sandbox_mode = false
+	_observer_busy = false
+	_incoming_travelers_expanded = false
+	_incoming_travelers_user_toggled = false
+	_incoming_travelers_show_all = false
+	_incoming_travelers_list = null
 	super.reset_session()
+
+
+## Binds a read-only [GameSession] reference for Observer / Sandbox mode detection (ADR-0006).
+func bind_session_context(s: GameSession) -> void:
+	_session_ref = s
+	if s != null:
+		_observer_mode = s.is_observer_mode()
+		_sandbox_mode = s.is_sandbox_mode()
+	else:
+		_observer_mode = false
+		_sandbox_mode = false
+
+
+## Explicitly sets Observer / Sandbox presentation flags when no [GameSession] is bound directly.
+func set_observer_context(is_observer: bool, is_sandbox: bool = false) -> void:
+	var changed: bool = (_observer_mode != is_observer) or (_sandbox_mode != is_sandbox)
+	_observer_mode = is_observer
+	_sandbox_mode = is_sandbox
+	if changed and not view.is_empty():
+		_rebuild_in_place()
+
+
+## Locks or unlocks Observer / God-Mode contextual province controls while a background season tick
+## is resolving (`TurnController.resolving == true`), matching the zero-queue safety contract.
+func set_observer_busy(busy: bool) -> void:
+	_observer_busy = busy
+	_apply_observer_busy_state()
 
 
 ## Renders the province panel from [param v], resetting Great Project pledge state when the province changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	if v.has("observer_mode"):
+		_observer_mode = bool(v.get("observer_mode", _observer_mode))
+	if v.has("sandbox_mode"):
+		_sandbox_mode = bool(v.get("sandbox_mode", _sandbox_mode))
 	var pid_num: int = int(v.get("id", -1))
 	if pid_num != _last_province_id:
 		_last_province_id = pid_num
@@ -571,6 +653,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_build_picker_open = false
 		_armed = {}
 		_pledge_amounts.clear()
+		_incoming_travelers_expanded = false
+		_incoming_travelers_user_toggled = false
+		_incoming_travelers_show_all = false
 	if section == "works" and not _is_stacked_wing():
 		_works_wing_open = true
 	super.show_view(v, section, is_locked)
@@ -583,6 +668,7 @@ func refresh_locale() -> void:
 		var y: int = scroll.scroll_vertical
 		super.show_view(view, "", locked)
 		_sync_wing_chrome()
+		_sync_scroll_and_host_layout()
 		scroll.scroll_vertical = y
 	else:
 		super.refresh_locale()
@@ -722,6 +808,11 @@ func window_title(v: Dictionary) -> String:
 	return name if name != "" else _t("ui.province.unnamed_land")
 
 
+## Hides the unused bottom separator and empty action bar on compact-height viewports to reclaim vertical scroll space.
+func hide_empty_bar() -> bool:
+	return _is_compact_height()
+
+
 ## Whether the picture is the missing-art placeholder (no painting for this province; tests).
 func shows_placeholder() -> bool:
 	return _picture != null and _picture.get_children().any(func(c): return bool(c.get_meta("placeholder", false)))
@@ -778,7 +869,7 @@ func jump_to(key: String) -> void:
 		if is_instance_valid(b):
 			var is_sel: bool = str(k) == key
 			b.button_pressed = is_sel
-			_style_tab_button(b, compact, is_sel)
+			_style_tab_button(b, compact or _is_compact_height(), is_sel)
 			b.accessibility_name = (
 				(_t("ui.province.jump_to", {"p0": b.text})) + ((", " + _t("ui.dao_do.selected")) if is_sel else "")
 			)
@@ -798,11 +889,14 @@ func _build() -> void:
 	_gp_card_headings.clear()
 	_gp_trigger_btns.clear()
 	_stat_strip_grid = null
+	_incoming_travelers_list = null
 	_UI.clear(_wing_box)
 	var v: Dictionary = view
-	add_theme_constant_override("separation", 3 if compact else 6)
-	_left_col.add_theme_constant_override("separation", 3 if compact else 6)
-	header.add_theme_constant_override("separation", 2 if compact else 6)
+	var compact_h: bool = _is_compact_height()
+	add_theme_constant_override("separation", 2 if compact_h else 6)
+	_left_col.add_theme_constant_override("separation", 2 if compact_h else 6)
+	header.add_theme_constant_override("separation", 2 if compact_h else 6)
+	body.add_theme_constant_override("separation", 4 if compact_h else 6)
 	if v.is_empty() or bool(v.get("gone", false)):
 		_wing_panel.visible = false
 		_wing_toggle.visible = false
@@ -867,53 +961,174 @@ func _build_banner(v: Dictionary) -> void:
 		if tex != null:
 			break
 	# Unified 2-band EU4-style province header: carved rosewood title bar ABOVE 100% unobstructed landscape painting.
+	var compact_h: bool = _is_compact_height()
 	var group := _UI.vbox(header, 0, "ProvinceBannerGroup", true)
 	var plate := _UI.panel(null, null, "BannerPlate", true)
-	var psb := _UI.sb(Color("#261710"), Illustrated.BRASS, 0, 0, 7.0 if compact else 10.0, 3.0 if compact else 5.0)
+	var psb := _UI.sb(Color("#261710"), Illustrated.BRASS, 0, 0, 6.0 if compact_h else 10.0, 2.0 if compact_h else 5.0)
 	psb.border_width_top = 2
 	psb.border_width_left = 2
 	psb.border_width_right = 2
-	psb.border_width_bottom = 1
+	psb.border_width_bottom = 2 if compact_h else 1
 	psb.corner_radius_top_left = 3
 	psb.corner_radius_top_right = 3
-	psb.corner_radius_bottom_left = 0
-	psb.corner_radius_bottom_right = 0
+	psb.corner_radius_bottom_left = 3 if compact_h else 0
+	psb.corner_radius_bottom_right = 3 if compact_h else 0
 	plate.add_theme_stylebox_override("panel", psb)
-	var pc := _UI.vbox(plate, 0 if compact else 1)
+	var plate_row := _UI.hbox(plate, 6 if compact_h else 8, "BannerPlateRow", true)
+	var pc := _UI.vbox(plate_row, 0 if compact_h else 1, "BannerPlateText", true)
 	if han != "" or gloss != "":
 		_UI.wlbl(
 			pc,
 			han + ("  ·  " + gloss if gloss != "" else ""),
-			13 if compact else 15,
+			12 if compact_h else 15,
 			Color("#F6EAD0"),
 			&"WoodLabel",
 			"BannerHan",
 			true
 		)
 	var sub := _UI.lbl(
-		null, sub_text, 11 if compact else 13, Color(Illustrated.BONE, 0.88), false, &"WoodLabel", "BannerSub"
+		null, sub_text, 11 if compact_h else 13, Color(Illustrated.BONE, 0.88), false, &"WoodLabel", "BannerSub"
 	)
-	if compact:
+	if compact_h:
 		sub.add_theme_constant_override("line_spacing", -1)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pc.add_child(sub)
+	if _is_observer_or_sandbox(v):
+		var active_pid: String = _resolve_active_place_id(v)
+		if active_pid != "":
+			var wq_lbl: String = _t_or("ui.god.btn_weave_qi", "Weave / Qi", "Dệt Mệnh / Linh Khí")
+			var wq_tip: Dictionary = {
+				"title": wq_lbl,
+				"summary": _t_or(
+					"ui.god.btn_weave_qi_tip",
+					"Open the Thiên Đạo drawer targeted to this place's fate and Spirit Qi.",
+					"Mở ngăn kéo Thiên Đạo hướng tới vận mệnh và linh khí của địa danh này."
+				),
+			}
+			var wq_btn := _UI.btn(
+				plate_row,
+				wq_lbl,
+				func() -> void:
+					if _observer_busy:
+						return
+					intervene_place_requested.emit(active_pid),
+				"ObserverWeaveQiBtn",
+				&"",
+				Vector2(0.0, 26.0 if compact else 28.0),
+				wq_tip,
+				false,
+				12 if compact else 13
+			)
+			wq_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var wq_ic: String = "seal_thien_dao" if UiSymbols.tex("seal_thien_dao") != null else "badge_star_dao"
+			_set_btn_icon(wq_btn, wq_ic, 14 if compact else 15, 4)
+			_UI.style_wood_btn(wq_btn, false)
+			wq_btn.set_meta(&"_obs_base_tip", wq_tip)
+			wq_btn.accessibility_name = wq_lbl
+			_apply_observer_busy_state()
 	group.add_child(plate)
-	var h: float = 155.0 if compact else 210.0
+	var h: float = 88.0 if compact_h else (155.0 if compact else 210.0)
 	_picture = Illustrated.framed(tex, Vector2(0, h), _t("ui.illus.no_painting_yet"), false, _loc(), true)
 	_picture.name = "Banner"
 	_picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var fsb := _UI.sb(Color("#1A110B"), Illustrated.BRASS, 0, 0, 2.0)
-	fsb.border_width_top = 1
+	fsb.border_width_top = 2 if compact_h else 1
 	fsb.border_width_left = 2
 	fsb.border_width_right = 2
 	fsb.border_width_bottom = 2
-	fsb.corner_radius_top_left = 0
-	fsb.corner_radius_top_right = 0
+	fsb.corner_radius_top_left = 3 if compact_h else 0
+	fsb.corner_radius_top_right = 3 if compact_h else 0
 	fsb.corner_radius_bottom_left = 3
 	fsb.corner_radius_bottom_right = 3
 	_picture.add_theme_stylebox_override("panel", fsb)
-	group.add_child(_picture)
+	if compact_h:
+		# On compact-height viewports (<= 800 px), place the unobstructed hero painting at the top of the
+		# scrolling body so switching to Places / scrolling to Incoming Travelers reclaims the full 92 px height.
+		body.add_child(_picture)
+	else:
+		group.add_child(_picture)
+
+
+func _t_or(key: String, en_fallback: String, vi_fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if key != "" and l.has_key(key):
+			return l.t(key, params)
+		var code: String = l.active_locale()
+		var base: String = vi_fallback if code == "vi" else en_fallback
+		if code == Loc.PSEUDO_LOCALE:
+			base = l.pseudo_transform(base)
+		return l.substitute_tokens(base, params)
+	var out: String = en_fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _is_observer_or_sandbox(v: Dictionary = view) -> bool:
+	if _observer_mode or _sandbox_mode:
+		return true
+	if bool(v.get("observer_mode", false)) or bool(v.get("sandbox_mode", false)):
+		return true
+	if _session_ref != null and (_session_ref.is_observer_mode() or _session_ref.is_sandbox_mode()):
+		return true
+	return false
+
+
+func _resolve_active_place_id(v: Dictionary) -> String:
+	for k in ["active_place_id", "place_id", "seat_place_id"]:
+		var direct: String = str(v.get(k, "")).strip_edges()
+		if direct != "":
+			return direct
+	var ids: Dictionary = v.get("place_ids", {}) if v.get("place_ids") is Dictionary else {}
+	if v.has("seat_place") and v.get("seat_place") != null:
+		var seat_cid: String = str(int(v.get("seat_place", -1)))
+		var seat_pid: String = str(ids.get(seat_cid, "")).strip_edges()
+		if seat_pid != "":
+			return seat_pid
+	for raw_p in Array(v.get("places", [])):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		var pid_s: String = str(p.get("place_id", "")).strip_edges()
+		if pid_s != "":
+			return pid_s
+		if p.has("id"):
+			var mapped: String = str(ids.get(str(int(p.get("id", -1))), "")).strip_edges()
+			if mapped != "":
+				return mapped
+	for k in ids:
+		var mapped_any: String = str(ids[k]).strip_edges()
+		if mapped_any != "":
+			return mapped_any
+	if v.has("id"):
+		return "prov:" + str(int(v.get("id", 0)))
+	return ""
+
+
+func _finishing_season_tip() -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key("ui.observer.finishing_season"):
+			return l.t("ui.observer.finishing_season")
+		if l.has_key("ui.observer.busy_finishing_season"):
+			return l.t("ui.observer.busy_finishing_season")
+	return _t_or("ui.observer.finishing_season", "Finishing current season…", "Đang hoàn tất mùa hiện tại…")
+
+
+func _apply_observer_busy_state() -> void:
+	var btn: Button = find_child("ObserverWeaveQiBtn", true, false) as Button
+	if btn == null or not is_instance_valid(btn):
+		return
+	if _observer_busy:
+		btn.disabled = true
+		TooltipLayer.set_tip(btn, _finishing_season_tip())
+	else:
+		btn.disabled = false
+		var base_tip: Variant = btn.get_meta(&"_obs_base_tip", null)
+		if base_tip != null:
+			TooltipLayer.set_tip(btn, base_tip)
 
 
 static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 4) -> void:
@@ -1069,9 +1284,10 @@ func _build_section_tabs() -> HBoxContainer:
 				"a11y": _t("ui.province.jump_to", {"p0": lbl_s}) + ((", " + _t("ui.dao_do.selected")) if is_act else ""),
 			}
 		)
-	var tmp_strip: Control = _UI.tab_strip(null, tab_specs, active_k, jump_to, compact)
+	var compact_h: bool = _is_compact_height()
+	var tmp_strip: Control = _UI.tab_strip(null, tab_specs, active_k, jump_to, compact or compact_h)
 	var btn_map: Dictionary = Dictionary(tmp_strip.get_meta(&"tab_buttons", {}))
-	var row := _UI.hbox(null, 2 if compact else 3, "SectionTabs", true)
+	var row := _UI.hbox(null, 2 if (compact or compact_h) else 3, "SectionTabs", true)
 	for key in SECTIONS:
 		var b: Button = btn_map.get(key, null) as Button
 		if b == null:
@@ -1084,14 +1300,14 @@ func _build_section_tabs() -> HBoxContainer:
 				"toggle": true,
 				"pressed": is_act,
 				"sfh": Control.SIZE_EXPAND_FILL,
-				"fs": 11 if compact else 13,
-				"min": Vector2(0.0, 26.0 if compact else 30.0),
+				"fs": 11 if (compact or compact_h) else 13,
+				"min": Vector2(0.0, 24.0 if compact_h else (26.0 if compact else 30.0)),
 			}
 		)
 		b.clip_text = false
-		b.add_theme_constant_override(&"icon_max_width", 12 if compact else 14)
-		b.add_theme_constant_override(&"h_separation", 2 if compact else 4)
-		_style_tab_button(b, compact, is_act)
+		b.add_theme_constant_override(&"icon_max_width", 12 if (compact or compact_h) else 14)
+		b.add_theme_constant_override(&"h_separation", 2 if (compact or compact_h) else 4)
+		_style_tab_button(b, compact or compact_h, is_act)
 		row.add_child(b)
 		_tab_buttons[key] = b
 	tmp_strip.free()
@@ -1168,117 +1384,451 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 			"",
 			true
 		)
-		return
-	var ids: Dictionary = v.get("place_ids", {})
-	for pi in places.size():
-		var p: Dictionary = places[pi] if places[pi] is Dictionary else {}
-		var is_known: bool = p.has("id") and ids.has(str(int(p.id)))
-		var pkey: String = str(int(p.id)) if p.has("id") else str(p.get("slot", str(pi)))
-		var card := PanelContainer.new()
-		card.name = "PlaceCard_" + pkey
-		var csb := Illustrated.recess(
-			Illustrated.PAPER_TILE if is_known else _UNDISCOVERED_CARD_BG,
-			Color(Illustrated.BRASS_DIM, 0.65) if is_known else Color(Illustrated.SEPIA, 0.50),
-			1,
-			5.0 if compact else 6.0,
-			2
-		)
-		if compact:
-			csb.content_margin_top = 4.0
-			csb.content_margin_bottom = 4.0
-		_UI.ctl(card, {"sb": csb, "sfh": Control.SIZE_EXPAND_FILL})
-		box.add_child(card)
-		var card_row := _UI.hbox(card, 6 if compact else 8, "", true)
-		var place_tex: Texture2D = PortraitPicker.place_painting(int(p.id)) if p.has("id") else null
-		var has_vista: bool = place_tex != null
-		if place_tex == null:
-			place_tex = UiSymbols.tex("place_kind:" + str(p.get("kind", "")))
-		if place_tex != null:
-			var thumb_sz: Vector2 = (
-				(Vector2(42, 32) if compact else Vector2(48, 36))
-				if has_vista
-				else (Vector2(26, 26) if compact else Vector2(30, 30))
+	else:
+		var ids: Dictionary = v.get("place_ids", {})
+		for pi in places.size():
+			var p: Dictionary = places[pi] if places[pi] is Dictionary else {}
+			var is_known: bool = p.has("id") and ids.has(str(int(p.id)))
+			var pkey: String = str(int(p.id)) if p.has("id") else str(p.get("slot", str(pi)))
+			var card := PanelContainer.new()
+			card.name = "PlaceCard_" + pkey
+			var csb := Illustrated.recess(
+				Illustrated.PAPER_TILE if is_known else _UNDISCOVERED_CARD_BG,
+				Color(Illustrated.BRASS_DIM, 0.65) if is_known else Color(Illustrated.SEPIA, 0.50),
+				1,
+				5.0 if compact else 6.0,
+				2
 			)
-			var thumb_tint: Color = Color.WHITE if is_known else Color(0.78, 0.72, 0.64, 0.85)
-			var thumb_border: Color = Illustrated.BRASS if is_known else Illustrated.SEPIA
-			var thumb_sock := _art_socket(
-				card_row, place_tex, thumb_sz, "PlaceThumb_" + pkey, has_vista, thumb_border, thumb_tint
-			)
-			thumb_sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var col := _UI.vbox(card_row, 2 if compact else 3, "", true)
-		var head := _UI.hbox(col, 4 if compact else 6)
-		var title_flow := _UI.hflow(head if is_known else col, 4 if compact else 6, 2)
-		title_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nm: String = str(p.get("name", ""))
-		if nm == "":
-			nm = _t("ui.province.unnamed")
-		var han: String = str(p.get("name_han", ""))
-		var kind_s: String = _kind_label(str(p.get("kind", "")), _loc())
-		var title_s: String = nm + ((" (" + han + ")") if han != "" else "")
-		if is_known:
-			var cid_s: String = str(int(p.id))
-			var lb := _UI.link(null, title_s, Callable(), "PlaceLink_" + cid_s)
-			LinkStyle.apply(lb, "person", "neutral", "paper")
-			for cname in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
-				lb.add_theme_color_override(cname, Illustrated.CINNABAR)
-			for cname in [&"font_hover_color", &"font_hover_pressed_color"]:
-				lb.add_theme_color_override(cname, Illustrated.INK)
-			_UI.ctl(lb, {"fs": 14 if compact else 15, "sfv": Control.SIZE_SHRINK_CENTER})
-			lb.underline = LinkButton.UNDERLINE_MODE_ALWAYS
-			var gloss_s: String = str(p.get("gloss", "")).strip_edges()
-			TooltipLayer.set_tip(
-				lb,
-				{
-					"title": title_s,
-					"fact": kind_s,
-					"summary": gloss_s if gloss_s != "" else _t("ui.places.details_enter")
-				}
-			)
-			lb.pressed.connect(_on_link.bind(cid_s))
-			title_flow.add_child(lb)
-		else:
-			var nl := _UI.wlbl(
-				head, title_s, 14 if compact else 15, _UNDISCOVERED_INK, &"", "PlaceName_" + pkey, true
-			)
-			nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var kind_col: Color = Color(Illustrated.INK, 0.78) if is_known else _UNDISCOVERED_INK
-		var kl := _UI.lbl(title_flow, "— " + kind_s, 12 if compact else 13, kind_col, false, &"RowLabel")
-		kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if not is_known:
-			var undisc_lbl: String = _t("ui.province.undiscovered")
-			var undisc_b := _badge(
-				undisc_lbl, _UNDISCOVERED_BADGE_BG, _UNDISCOVERED_BADGE_FG, compact, Illustrated.SEPIA
-			)
-			undisc_b.name = "UndiscoveredBadge_" + pkey
-			undisc_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			title_flow.add_child(undisc_b)
-			card.mouse_filter = Control.MOUSE_FILTER_PASS
-			card.focus_mode = Control.FOCUS_ALL
-			card.accessibility_name = "%s — %s (%s)" % [title_s, kind_s, undisc_lbl]
-			TooltipLayer.set_tip(
-				card,
-				{
-					"title": title_s,
-					"fact": "%s · %s" % [kind_s, undisc_lbl],
-					"summary": _t("ui.province.undiscovered_tip")
-				}
-			)
-		if bool(p.get("new", false)):
-			var new_b := _badge(_t("ui.province.new"), Illustrated.CINNABAR, Illustrated.BONE, compact)
-			new_b.size_flags_horizontal = Control.SIZE_SHRINK_END
-			head.add_child(new_b)
-		var desc_bb: String = _place_desc_bbcode(p)
-		if desc_bb != "":
-			var desc_col: Color = Color(Illustrated.INK, 0.92) if is_known else _UNDISCOVERED_DESC_INK
-			var dt := _UI.rtl(col, desc_bb, desc_col, 13 if compact else 14, "", true)
-			dt.add_theme_font_size_override("italics_font_size", 13 if compact else 14)
+			if compact:
+				csb.content_margin_top = 4.0
+				csb.content_margin_bottom = 4.0
+			_UI.ctl(card, {"sb": csb, "sfh": Control.SIZE_EXPAND_FILL})
+			box.add_child(card)
+			var card_row := _UI.hbox(card, 6 if compact else 8, "", true)
+			var place_tex: Texture2D = PortraitPicker.place_painting(int(p.id)) if p.has("id") else null
+			var has_vista: bool = place_tex != null
+			if place_tex == null:
+				place_tex = UiSymbols.tex("place_kind:" + str(p.get("kind", "")))
+			if place_tex != null:
+				var thumb_sz: Vector2 = (
+					(Vector2(42, 32) if compact else Vector2(48, 36))
+					if has_vista
+					else (Vector2(26, 26) if compact else Vector2(30, 30))
+				)
+				var thumb_tint: Color = Color.WHITE if is_known else Color(0.78, 0.72, 0.64, 0.85)
+				var thumb_border: Color = Illustrated.BRASS if is_known else Illustrated.SEPIA
+				var thumb_sock := _art_socket(
+					card_row, place_tex, thumb_sz, "PlaceThumb_" + pkey, has_vista, thumb_border, thumb_tint
+				)
+				thumb_sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			var col := _UI.vbox(card_row, 2 if compact else 3, "", true)
+			var head := _UI.hbox(col, 4 if compact else 6)
+			var title_flow := _UI.hflow(head if is_known else col, 4 if compact else 6, 2)
+			title_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var nm: String = str(p.get("name", ""))
+			if nm == "":
+				nm = _t("ui.province.unnamed")
+			var han: String = str(p.get("name_han", ""))
+			var kind_s: String = _kind_label(str(p.get("kind", "")), _loc())
+			var title_s: String = nm + ((" (" + han + ")") if han != "" else "")
+			if is_known:
+				var cid_s: String = str(int(p.id))
+				var lb := _UI.link(null, title_s, Callable(), "PlaceLink_" + cid_s)
+				LinkStyle.apply(lb, "person", "neutral", "paper")
+				for cname in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
+					lb.add_theme_color_override(cname, Illustrated.CINNABAR)
+				for cname in [&"font_hover_color", &"font_hover_pressed_color"]:
+					lb.add_theme_color_override(cname, Illustrated.INK)
+				_UI.ctl(lb, {"fs": 14 if compact else 15, "sfv": Control.SIZE_SHRINK_CENTER})
+				lb.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+				var gloss_s: String = str(p.get("gloss", "")).strip_edges()
+				TooltipLayer.set_tip(
+					lb,
+					{
+						"title": title_s,
+						"fact": kind_s,
+						"summary": gloss_s if gloss_s != "" else _t("ui.places.details_enter")
+					}
+				)
+				lb.pressed.connect(_on_link.bind(cid_s))
+				title_flow.add_child(lb)
+			else:
+				var nl := _UI.wlbl(
+					head, title_s, 14 if compact else 15, _UNDISCOVERED_INK, &"", "PlaceName_" + pkey, true
+				)
+				nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var kind_col: Color = Color(Illustrated.INK, 0.78) if is_known else _UNDISCOVERED_INK
+			var kl := _UI.lbl(title_flow, "— " + kind_s, 12 if compact else 13, kind_col, false, &"RowLabel")
+			kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if not is_known:
-				dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pid_resolved: String = str(p.get("place_id", ""))
-		if pid_resolved == "" and p.has("id"):
-			pid_resolved = str(ids.get(str(int(p.id)), ""))
-		if pid_resolved != "":
-			_build_place_perk_banner(v, pid_resolved, col)
+				var undisc_lbl: String = _t("ui.province.undiscovered")
+				var undisc_b := _badge(
+					undisc_lbl, _UNDISCOVERED_BADGE_BG, _UNDISCOVERED_BADGE_FG, compact, Illustrated.SEPIA
+				)
+				undisc_b.name = "UndiscoveredBadge_" + pkey
+				undisc_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				title_flow.add_child(undisc_b)
+				card.mouse_filter = Control.MOUSE_FILTER_PASS
+				card.focus_mode = Control.FOCUS_ALL
+				card.accessibility_name = "%s — %s (%s)" % [title_s, kind_s, undisc_lbl]
+				TooltipLayer.set_tip(
+					card,
+					{
+						"title": title_s,
+						"fact": "%s · %s" % [kind_s, undisc_lbl],
+						"summary": _t("ui.province.undiscovered_tip")
+					}
+				)
+			if bool(p.get("new", false)):
+				var new_b := _badge(_t("ui.province.new"), Illustrated.CINNABAR, Illustrated.BONE, compact)
+				new_b.size_flags_horizontal = Control.SIZE_SHRINK_END
+				head.add_child(new_b)
+			var desc_bb: String = _place_desc_bbcode(p)
+			if desc_bb != "":
+				var desc_col: Color = Color(Illustrated.INK, 0.92) if is_known else _UNDISCOVERED_DESC_INK
+				var dt := _UI.rtl(col, desc_bb, desc_col, 13 if compact else 14, "", true)
+				dt.add_theme_font_size_override("italics_font_size", 13 if compact else 14)
+				if not is_known:
+					dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var pid_resolved: String = str(p.get("place_id", ""))
+			if pid_resolved == "" and p.has("id"):
+				pid_resolved = str(ids.get(str(int(p.id)), ""))
+			if pid_resolved != "":
+				_build_place_perk_banner(v, pid_resolved, col)
+	_build_incoming_travelers_section(v, box)
+
+
+static func _append_incoming_rows(raw: Variant, seen: Dictionary, out: Array) -> void:
+	var list: Array = []
+	if raw is Array:
+		list = raw as Array
+	elif raw is Dictionary:
+		var d: Dictionary = raw as Dictionary
+		if d.get("travelers", null) is Array:
+			list = d["travelers"] as Array
+		else:
+			for sub_v in d.values():
+				_append_incoming_rows(sub_v, seen, out)
+			return
+	else:
+		return
+	for item in list:
+		if not (item is Dictionary):
+			continue
+		var row: Dictionary = item as Dictionary
+		var pid: String = str(row.get("pid", "")).strip_edges()
+		var key: String = pid if pid != "" else ("%s|%s" % [str(row.get("name", "")), str(row.get("origin_id", ""))])
+		if key == "" or seen.has(key):
+			continue
+		seen[key] = true
+		out.append(row)
+
+
+static func _collect_incoming_travelers(v: Dictionary) -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	_append_incoming_rows(v.get("incoming_travelers", null), seen, out)
+	for raw_p in Array(v.get("places", [])):
+		if raw_p is Dictionary:
+			_append_incoming_rows((raw_p as Dictionary).get("incoming_travelers", null), seen, out)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var wa: int = 1 if bool(a.get("watched", false)) else 0
+		var wb: int = 1 if bool(b.get("watched", false)) else 0
+		if wa != wb:
+			return wa > wb
+		var aa: int = 1 if bool(a.get("is_arc_lead", false)) else 0
+		var ab: int = 1 if bool(b.get("is_arc_lead", false)) else 0
+		if aa != ab:
+			return aa > ab
+		var ela: int = 1 if bool(a.get("is_elite", false)) else 0
+		var elb: int = 1 if bool(b.get("is_elite", false)) else 0
+		if ela != elb:
+			return ela > elb
+		var ra: int = int(a.get("realm_index", 0))
+		var rb: int = int(b.get("realm_index", 0))
+		if ra != rb:
+			return ra > rb
+		var ea: int = int(a.get("eta_seasons", 999))
+		var eb: int = int(b.get("eta_seasons", 999))
+		if ea != eb:
+			return ea < eb
+		return str(a.get("pid", "")) < str(b.get("pid", ""))
+	)
+	return out
+
+
+static func _draw_fold_chevron(btn: Button) -> void:
+	if btn == null or not is_instance_valid(btn):
+		return
+	var sz: Vector2 = btn.size
+	if sz.x < 24.0 or sz.y < 12.0:
+		return
+	var cx: float = sz.x - 13.0
+	var cy: float = sz.y * 0.5
+	var pts: PackedVector2Array
+	if btn.button_pressed:
+		pts = PackedVector2Array([
+			Vector2(cx - 4.0, cy - 2.0),
+			Vector2(cx, cy + 2.5),
+			Vector2(cx + 4.0, cy - 2.0),
+		])
+	else:
+		pts = PackedVector2Array([
+			Vector2(cx - 2.0, cy - 4.0),
+			Vector2(cx + 2.5, cy),
+			Vector2(cx - 2.0, cy + 4.0),
+		])
+	btn.draw_polyline(pts, Illustrated.INK, 1.8, true)
+
+
+func _build_incoming_travelers_section(v: Dictionary, box: VBoxContainer) -> void:
+	var is_obs: bool = _observer_mode or bool(v.get("observer_mode", false))
+	var rows: Array = _collect_incoming_travelers(v)
+	var count: int = rows.size()
+	if not is_obs and count <= 0:
+		return
+	if not _incoming_travelers_user_toggled:
+		_incoming_travelers_expanded = count > 0
+
+	var compact_h: bool = _is_compact_height()
+	var card := PanelContainer.new()
+	card.name = "IncomingTravelersCard"
+	var card_sb := Illustrated.recess(
+		Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 4.0 if compact_h else (5.0 if compact else 6.0), 3
+	)
+	_UI.ctl(card, {"sb": card_sb, "sfh": Control.SIZE_EXPAND_FILL})
+	box.add_child(card)
+
+	var list_sep: int = 3 if compact_h else 4
+	var card_col := _UI.vbox(card, list_sep, "IncomingTravelersCol", true)
+	var title_txt: String = _t("ui.province.incoming_travelers_title", {"n": count})
+	var hdr_btn := Button.new()
+	hdr_btn.name = "IncomingTravelersToggleBtn"
+	hdr_btn.toggle_mode = true
+	hdr_btn.set_pressed_no_signal(_incoming_travelers_expanded)
+	hdr_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hdr_btn.text = title_txt
+	hdr_btn.accessibility_name = title_txt
+	hdr_btn.custom_minimum_size = Vector2(0, 32)
+	hdr_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hdr_ic: String = "badge_cat_travel" if UiSymbols.tex("badge_cat_travel") != null else "win_places"
+	_set_btn_icon(hdr_btn, hdr_ic, 15 if compact else 16, 6)
+	var hdr_norm := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.55), 1, 4.0, 2)
+	hdr_norm.content_margin_left = 8.0
+	hdr_norm.content_margin_right = 24.0
+	var hdr_hov := _UI.sb_dup(hdr_norm, Color("#EDE1C3"), Illustrated.GILT)
+	var hdr_prs := _UI.sb_dup(hdr_norm, Color("#E3D3AE"), Illustrated.INK)
+	_UI.apply_btn_styles(
+		hdr_btn,
+		hdr_norm,
+		hdr_hov,
+		hdr_prs,
+		null,
+		false,
+		{
+			"c": Illustrated.INK,
+			"h": Illustrated.INK,
+			"p": Illustrated.INK,
+			"hp": Illustrated.INK,
+		}
+	)
+	hdr_btn.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	hdr_btn.draw.connect(_draw_fold_chevron.bind(hdr_btn))
+	TooltipLayer.set_tip(hdr_btn, title_txt)
+	hdr_btn.pressed.connect(
+		func():
+			if not is_instance_valid(hdr_btn) or not is_instance_valid(card_col):
+				return
+			_incoming_travelers_user_toggled = true
+			_incoming_travelers_expanded = not _incoming_travelers_expanded
+			hdr_btn.set_pressed_no_signal(_incoming_travelers_expanded)
+			hdr_btn.text = title_txt
+			hdr_btn.accessibility_name = title_txt
+			hdr_btn.queue_redraw()
+			if _incoming_travelers_expanded:
+				if _incoming_travelers_list == null or not is_instance_valid(_incoming_travelers_list):
+					_incoming_travelers_list = _UI.vbox(card_col, list_sep, "IncomingTravelersList", true)
+					_populate_incoming_travelers_list(_incoming_travelers_list, rows)
+				_incoming_travelers_list.visible = true
+			elif _incoming_travelers_list != null and is_instance_valid(_incoming_travelers_list):
+				_incoming_travelers_list.visible = false
+			_sync_scroll_and_host_layout()
+	)
+	card_col.add_child(hdr_btn)
+
+	if not _incoming_travelers_expanded:
+		_incoming_travelers_list = null
+		return
+
+	_incoming_travelers_list = _UI.vbox(card_col, list_sep, "IncomingTravelersList", true)
+	_populate_incoming_travelers_list(_incoming_travelers_list, rows)
+
+
+func _populate_incoming_travelers_list(list_box: VBoxContainer, rows: Array) -> void:
+	_UI.clear(list_box)
+	var total: int = rows.size()
+	if total == 0:
+		var empty_lbl := _UI.wlbl(
+			list_box,
+			_t("ui.province.incoming_travelers_empty"),
+			12 if compact else 13,
+			Color("#4E3E2E"),
+			&"",
+			"IncomingTravelersEmptyLabel",
+			true
+		)
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return
+
+	var compact_h: bool = _is_compact_height()
+	var shown_cap: int = (
+		mini(total, _INCOMING_TRAVELERS_EXPANDED_CAP)
+		if _incoming_travelers_show_all
+		else mini(total, _INCOMING_TRAVELERS_PAGE_CAP)
+	)
+	var sub_ink := Color("#4E3E2E")
+	for idx in shown_cap:
+		var row: Dictionary = rows[idx] as Dictionary
+		var pid: String = str(row.get("pid", "")).strip_edges()
+		var nm: String = str(row.get("name", pid)).strip_edges()
+		if nm == "":
+			nm = pid
+		var realm_s: String = str(row.get("realm_name", "")).strip_edges()
+		var origin_s: String = str(row.get("origin_name", row.get("origin_id", ""))).strip_edges()
+		var eta_i: int = int(row.get("eta_seasons", 0))
+		var goal_s: String = str(row.get("goal_label", "")).strip_edges()
+		var eta_txt: String = (
+			_t("ui.province.incoming_eta_one")
+			if eta_i <= 1
+			else _t("ui.province.incoming_eta", {"eta": eta_i})
+		)
+
+		var row_card := PanelContainer.new()
+		row_card.name = "IncomingTravelerRow_" + (pid if pid != "" else nm)
+		var row_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.48), 1, 5.0, 2)
+		if compact_h:
+			row_sb.content_margin_top = 3.0
+			row_sb.content_margin_bottom = 3.0
+		_UI.ctl(row_card, {"sb": row_sb, "sfh": Control.SIZE_EXPAND_FILL})
+		list_box.add_child(row_card)
+
+		var row_col := _UI.vbox(row_card, 1 if compact_h else 2, "", true)
+		var top_flow := _UI.hflow(row_col, 4 if compact_h else 6, 2)
+		top_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+		var name_btn := Button.new()
+		name_btn.name = "IncomingTravelerBtn_" + (pid if pid != "" else nm)
+		name_btn.text = nm
+		name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		name_btn.custom_minimum_size = Vector2(0, 32)
+		name_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var nb_norm := Illustrated.recess(Color(0.90, 0.84, 0.69, 0.45), Color(Illustrated.SEPIA, 0.40), 1, 4.0, 2)
+		nb_norm.content_margin_left = 6.0 if compact_h else 7.0
+		nb_norm.content_margin_right = 6.0 if compact_h else 7.0
+		if compact_h:
+			nb_norm.content_margin_top = 2.0
+			nb_norm.content_margin_bottom = 2.0
+		var nb_hov := _UI.sb_dup(nb_norm, Color("#EDE0BF"), Illustrated.GILT)
+		var nb_prs := _UI.sb_dup(nb_norm, Color("#E0CFA6"), Illustrated.INK)
+		_UI.apply_btn_styles(
+			name_btn,
+			nb_norm,
+			nb_hov,
+			nb_prs,
+			null,
+			false,
+			{
+				"c": Illustrated.INK,
+				"h": _LINK_GILT_HOVER,
+				"p": Illustrated.INK,
+				"hp": _LINK_GILT_HOVER,
+			}
+		)
+		name_btn.add_theme_font_size_override(&"font_size", 13 if (compact or compact_h) else 14)
+		name_btn.accessibility_name = "%s · %s" % [nm, eta_txt]
+		TooltipLayer.set_tip(name_btn, "%s — %s" % [nm, eta_txt])
+		if pid != "":
+			name_btn.pressed.connect(func(): open_requested.emit("person", pid, ""))
+		else:
+			name_btn.disabled = true
+		top_flow.add_child(name_btn)
+
+		if realm_s != "":
+			var rb := _badge(
+				realm_s, Illustrated.PAPER_TILE, Illustrated.INK, compact or compact_h, Color(Illustrated.SEPIA, 0.65)
+			)
+			rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			top_flow.add_child(rb)
+
+		var eb := _badge(
+			eta_txt, Color("#DFCFA8"), Illustrated.GILT, compact or compact_h, Color(Illustrated.SEPIA, 0.70)
+		)
+		eb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_flow.add_child(eb)
+
+		var detail_parts: PackedStringArray = PackedStringArray()
+		if origin_s != "":
+			detail_parts.append(_t("ui.province.incoming_from", {"origin": origin_s}))
+		if goal_s != "":
+			detail_parts.append(goal_s)
+		if not detail_parts.is_empty():
+			var dl := _UI.wlbl(
+				row_col,
+				" · ".join(detail_parts),
+				11 if compact_h else (12 if compact else 13),
+				sub_ink,
+				&"",
+				"",
+				true
+			)
+			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	if total > _INCOMING_TRAVELERS_PAGE_CAP:
+		var more_btn := Button.new()
+		more_btn.name = "IncomingTravelersMoreBtn"
+		more_btn.custom_minimum_size = Vector2(0, 32)
+		more_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var more_txt: String = (
+			_t_or("ui.province.incoming_show_less", "Show less", "Thu gọn")
+			if _incoming_travelers_show_all
+			else _t_or(
+				"ui.province.incoming_show_more",
+				"Show {n} more",
+				"Xem thêm {n}",
+				{"n": total - shown_cap}
+			)
+		)
+		more_btn.text = more_txt
+		more_btn.accessibility_name = more_txt
+		var mb_norm := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.55), 1, 4.0, 2)
+		mb_norm.content_margin_left = 8.0
+		mb_norm.content_margin_right = 8.0
+		var mb_hov := _UI.sb_dup(mb_norm, Color("#EDE1C3"), Illustrated.GILT)
+		var mb_prs := _UI.sb_dup(mb_norm, Color("#E3D3AE"), Illustrated.INK)
+		_UI.apply_btn_styles(
+			more_btn,
+			mb_norm,
+			mb_hov,
+			mb_prs,
+			null,
+			false,
+			{
+				"c": Illustrated.INK,
+				"h": _LINK_GILT_HOVER,
+				"p": Illustrated.INK,
+				"hp": _LINK_GILT_HOVER,
+			}
+		)
+		more_btn.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+		more_btn.pressed.connect(
+			func():
+				if not is_instance_valid(list_box):
+					return
+				_incoming_travelers_show_all = not _incoming_travelers_show_all
+				_populate_incoming_travelers_list(list_box, rows)
+				_sync_scroll_and_host_layout()
+		)
+		list_box.add_child(more_btn)
 
 
 func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
@@ -2645,28 +3195,35 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 			"tip": main_tip
 		},
 	]
-	var tile_min_w: float = _STAT_TILE_MIN_W_COMPACT if compact else _STAT_TILE_MIN_W_WIDE
+	var compact_h: bool = _is_compact_height()
+	var tile_min_w: float = _STAT_TILE_MIN_W_COMPACT if (compact or compact_h) else _STAT_TILE_MIN_W_WIDE
 	var avail_w: float = _stat_strip_available_width()
 	var strip: GridContainer = Illustrated.responsive_stat_grid(null, stat_items, avail_w, tile_min_w, 4)
 	strip.name = "StatStrip"
 	strip.set_meta(&"tile_min_w", tile_min_w)
-	strip.add_theme_constant_override(&"h_separation", 4 if compact else 6)
-	strip.add_theme_constant_override(&"v_separation", 4 if compact else 6)
-	var ic_px: float = 24.0 if compact else 28.0
+	strip.add_theme_constant_override(&"h_separation", 3 if compact_h else (4 if compact else 6))
+	strip.add_theme_constant_override(&"v_separation", 2 if compact_h else (4 if compact else 6))
+	var ic_px: float = 20.0 if compact_h else (24.0 if compact else 28.0)
 	for ch in strip.get_children():
 		if not (ch is PanelContainer):
 			continue
 		var tile := ch as PanelContainer
-		tile.custom_minimum_size = Vector2(tile_min_w, 40.0 if compact else 46.0)
-		if compact:
+		tile.custom_minimum_size = Vector2(tile_min_w, 32.0 if compact_h else (40.0 if compact else 46.0))
+		if compact or compact_h:
 			var tsb: StyleBox = tile.get_theme_stylebox(&"panel")
 			if tsb is StyleBoxFlat:
 				var fsb_t := (tsb as StyleBoxFlat).duplicate() as StyleBoxFlat
-				fsb_t.content_margin_left = 6.0
-				fsb_t.content_margin_right = 6.0
-				fsb_t.content_margin_top = 3.0
-				fsb_t.content_margin_bottom = 3.0
+				fsb_t.content_margin_left = 5.0 if compact_h else 6.0
+				fsb_t.content_margin_right = 5.0 if compact_h else 6.0
+				fsb_t.content_margin_top = 2.0 if compact_h else 3.0
+				fsb_t.content_margin_bottom = 2.0 if compact_h else 3.0
 				tile.add_theme_stylebox_override(&"panel", fsb_t)
+			for sub_c in tile.get_children():
+				if sub_c is HBoxContainer:
+					(sub_c as HBoxContainer).add_theme_constant_override(&"separation", 4 if compact_h else 6)
+					for inner_c in sub_c.get_children():
+						if inner_c is VBoxContainer:
+							(inner_c as VBoxContainer).add_theme_constant_override(&"separation", 0)
 		var ic: TextureRect = tile.find_child("StatIcon", true, false) as TextureRect
 		if ic != null:
 			ic.name = "TileIcon"
@@ -2675,14 +3232,16 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 		if ll != null:
 			ll.name = "TileLabel"
 			ll.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-			ll.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+			ll.add_theme_font_size_override(&"font_size", 11 if (compact or compact_h) else 12)
 			_UI.apply_surface_ink(ll, &"paper", true)
 		var vl: Label = tile.find_child("StatValue", true, false) as Label
 		if vl != null:
 			vl.name = "TileValue"
 			vl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			var v_fs: int = (
-				(12 if vl.text.length() >= 12 else 13) if compact else (14 if vl.text.length() >= 12 else 15)
+				(12 if (compact_h or vl.text.length() >= 12) else 13)
+				if (compact or compact_h)
+				else (14 if vl.text.length() >= 12 else 15)
 			)
 			vl.add_theme_font_size_override(&"font_size", v_fs)
 			_UI.apply_surface_ink(vl, &"paper", false)
@@ -3042,7 +3601,13 @@ static func _gp_earth_discount_pct(gp: Dictionary) -> int:
 	return 0
 
 
-func _gp_resolve(key_or_fallback: String, fallback: String = "") -> String:
+func _gp_resolve(key_or_fallback: String, fallback: String = "", params: Dictionary = {}) -> String:
+	if not params.is_empty():
+		var l: Loc = _loc()
+		if key_or_fallback != "" and l != null and l.has_key(key_or_fallback):
+			return l.t(key_or_fallback, params)
+		var raw: String = fallback if fallback != "" else key_or_fallback
+		return l.substitute_tokens(raw, params) if l != null else raw
 	return _UI.gp_resolve(_loc(), key_or_fallback, fallback)
 
 
@@ -3333,6 +3898,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	var acc_d: Dictionary = Dictionary(acc_map.get(pid, {}))
 	if not acc_d.is_empty() and str(acc_d.get("access_status", "")) != "":
 		var acc_st: String = str(acc_d.get("access_status", ""))
+		var fee: int = int(acc_d.get("access_fee", 0))
 		var acc_bg: Color = (
 			RosewoodTheme.semantic_bad_paper()
 			if acc_st.begins_with("refused")
@@ -3344,7 +3910,7 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 			acc_badge,
 			{
 				"sfh": Control.SIZE_SHRINK_BEGIN,
-				"tip": {"title": place_nm, "summary": _gp_resolve("gp.access." + acc_st, acc_st)}
+				"tip": {"title": place_nm, "summary": _gp_resolve("gp.access." + acc_st, acc_st, {"fee": _fmt_int(fee)})}
 			}
 		)
 		meta_flow.add_child(acc_badge)

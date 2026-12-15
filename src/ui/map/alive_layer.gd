@@ -442,6 +442,22 @@ const DEFAULT_TRAVEL_TINT := Color(0.26, 0.56, 0.45, 1.0)
 ## Default tint for season settle warm imperial gold-jade ripple.
 const DEFAULT_SEASON_TINT := Color(0.84, 0.68, 0.28, 1.0)
 
+## Traveler overlay visual constants (`design/ux/observer-and-chronicle.md` §7.2, Art Bible §3/§4).
+## Godot 4.7 widened dashed-ink trail: 5.0 px soft parchment halo (`#E3D4AE` @ 70%) under 3.0 px iron-gall ink (`#2B2118`).
+const TRAVELER_TRAIL_HALO_COLOR := Color(0.890196, 0.831373, 0.682353, 0.70)
+const TRAVELER_TRAIL_HALO_WIDTH := 5.0
+const TRAVELER_TRAIL_CORE_COLOR := Color(0.168627, 0.129412, 0.094118, 0.96)
+const TRAVELER_TRAIL_CORE_WIDTH := 3.0
+const TRAVELER_DASH_ON_PX := 10.0
+const TRAVELER_DASH_OFF_PX := 6.0
+const TRAVELER_DISC_FILL := Color("#1E2227")
+const TRAVELER_DISC_OUTER_INK := Color("#2B2118")
+const TRAVELER_DISC_INNER_BRASS := Color("#C9A25A")
+const TRAVELER_DISC_BONE := Color("#E8D9B5")
+const TRAVELER_DISC_RADIUS_SINGLE := 11.0  # 22 layout px visible diameter
+const TRAVELER_DISC_RADIUS_CLUSTER := 12.0  # 24 layout px visible diameter
+const TRAVELER_DISC_OUTER_CONTOUR_PX := 1.5
+
 ## 10-element independent micro-mote specs: luminous jewel palette, drift character, curl sway, twinkle rate,
 ## lifecycle period (`3.5-7.5 s`), and facet style (`diamond` for sharp crystal/metal/light/thunder, `orb` for organic).
 const ELEMENT_MOTE_SPECS := {
@@ -743,6 +759,14 @@ var _ripple_tint := PackedColorArray()
 var _ripple_cursor: int = 0
 var _active_ripple_count: int = 0
 
+## Prepared traveler overlay trails (`agency_visible == true` only) and clustered carved discs pushed by MapView.
+var _traveler_trails: Array = []
+var _traveler_clusters: Array = []
+var _traveler_reduced_motion: bool = false
+var _traveler_colourblind: bool = false
+var _traveler_hover_idx: int = -1
+var _traveler_focus_idx: int = -1
+
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -792,6 +816,60 @@ func mote_layer() -> CanvasItem:
 func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
 	_apply_motion()
+
+
+## Pushes prepared traveler overlay trails (strictly `agency_visible == true`) and clustered carved discs
+## from [MapView] in zoom-stable map-local coordinates so drawing matches hit-testing 1:1.
+func set_traveler_overlay(
+	trails: Array,
+	clusters: Array,
+	reduced_motion: bool = false,
+	colourblind: bool = false,
+	hover_idx: int = -1,
+	focus_idx: int = -1
+) -> void:
+	_traveler_trails = trails
+	_traveler_clusters = clusters
+	_traveler_reduced_motion = reduced_motion
+	_traveler_colourblind = colourblind
+	_traveler_hover_idx = hover_idx
+	_traveler_focus_idx = focus_idx
+	queue_redraw()
+
+
+## Updates hovered and focused traveler cluster indices without rebuilding trail/cluster geometry.
+func set_traveler_interaction_state(hover_idx: int, focus_idx: int = -1) -> void:
+	if _traveler_hover_idx == hover_idx and _traveler_focus_idx == focus_idx:
+		return
+	_traveler_hover_idx = hover_idx
+	_traveler_focus_idx = focus_idx
+	queue_redraw()
+
+
+## Clears all traveler trails and discs from the alive layer.
+func clear_traveler_overlay() -> void:
+	if _traveler_trails.is_empty() and _traveler_clusters.is_empty() and _traveler_hover_idx < 0 and _traveler_focus_idx < 0:
+		return
+	_traveler_trails = []
+	_traveler_clusters = []
+	_traveler_hover_idx = -1
+	_traveler_focus_idx = -1
+	queue_redraw()
+
+
+## Returns the number of currently prepared visible traveler trails (`agency_visible == true` only).
+func traveler_trail_count() -> int:
+	return _traveler_trails.size()
+
+
+## Returns the number of currently prepared traveler discs / clusters.
+func traveler_cluster_count() -> int:
+	return _traveler_clusters.size()
+
+
+## Returns the currently focused traveler cluster index (`-1` when none is focused).
+func traveler_focus_idx() -> int:
+	return _traveler_focus_idx
 
 
 ## Whether the layer is moving now (enabled, and reduced motion off).
@@ -2589,6 +2667,8 @@ static func _extract_qi_dict(p: Dictionary) -> Dictionary:
 	return {}
 
 
+## Reads pre-projected effective place density from GameQuery place DTOs directly (ADR-0006 UI DTO boundary; never
+## re-multiplies by `qi_mult_divine`).
 static func _extract_place_density(p: Dictionary) -> float:
 	if p.has("density"):
 		return float(p.get("density", 0.0))
@@ -2744,7 +2824,13 @@ func _process(delta: float) -> void:
 					_ripple_age[i] = next_age
 					alive_n += 1
 		_active_ripple_count = alive_n
-	if not _sources.is_empty() or not _cloud_wisps.is_empty() or not _world_markers.is_empty() or had_ripples:
+	if (
+		not _sources.is_empty()
+		or not _cloud_wisps.is_empty()
+		or not _world_markers.is_empty()
+		or had_ripples
+		or (not _traveler_trails.is_empty() and not _traveler_reduced_motion)
+	):
 		queue_redraw()
 	var ess_vis: bool = _is_essence_visible()
 	if ess_vis:
@@ -2769,6 +2855,26 @@ func _draw() -> void:
 		_draw_chimney_smoke()
 	if running and _active_ripple_count > 0:
 		_draw_ripples()
+	if not _traveler_trails.is_empty() or not _traveler_clusters.is_empty():
+		var eff_rm: bool = (
+			_reduced_motion
+			or _traveler_reduced_motion
+			or DisplayServer.accessibility_should_reduce_animation() == 1
+		)
+		var dash_phase: float = (
+			0.0
+			if (eff_rm or not running)
+			else fposmod(_time * 12.0, TRAVELER_DASH_ON_PX + TRAVELER_DASH_OFF_PX)
+		)
+		draw_traveler_overlay_on(
+			self,
+			_traveler_trails,
+			_traveler_clusters,
+			dash_phase,
+			_traveler_colourblind,
+			_traveler_hover_idx,
+			_traveler_focus_idx
+		)
 
 
 func _draw_continent_clouds() -> void:
@@ -3010,3 +3116,211 @@ func _draw_ripples() -> void:
 			var tint: Color = _ripple_tint[i]
 			if a2 > 0.01:
 				draw_arc(at, r2, 0.0, TAU, 36, Color(tint.r, tint.g, tint.b, a2), w2, true)
+
+
+## Shared static renderer for the Traveler Overlay (`design/ux/observer-and-chronicle.md` §7.2):
+## draws Godot 4.7 widened dashed-ink travel trails (`5.0 px` parchment halo under `3.0 px` iron-gall ink core,
+## `10 px` dash / `6 px` gap + destination arrowhead) strictly for `agency_visible == true` entries, then draws
+## Art Bible §3/§4 dark carved discs (`#1E2227`, `1.5 px` `#2B2118` outer contour, inset `#C9A25A` inner ring,
+## painted `UiSymbols` category pip, and `"×N"` tabular cluster count badge). Used both by [AliveLayer] and as
+## a direct fallback by [MapView] when [AliveLayer] is disabled.
+static func draw_traveler_overlay_on(
+	canvas: Control,
+	trails: Array,
+	clusters: Array,
+	dash_phase: float = 0.0,
+	colourblind: bool = false,
+	hover_idx: int = -1,
+	focus_idx: int = -1
+) -> void:
+	if canvas == null:
+		return
+	var hovered_pids: Dictionary = {}
+	if hover_idx >= 0 and hover_idx < clusters.size():
+		var hcl: Variant = clusters[hover_idx]
+		if hcl is Dictionary:
+			for hpid in Array((hcl as Dictionary).get("pids", [])):
+				hovered_pids[str(hpid)] = true
+	if focus_idx >= 0 and focus_idx < clusters.size():
+		var fcl: Variant = clusters[focus_idx]
+		if fcl is Dictionary:
+			for fpid in Array((fcl as Dictionary).get("pids", [])):
+				hovered_pids[str(fpid)] = true
+
+	# Pass 1: Widened dashed-ink travel trails (`agency_visible == true` ONLY).
+	for raw_tr in trails:
+		if not (raw_tr is Dictionary):
+			continue
+		var tr: Dictionary = raw_tr as Dictionary
+		if not bool(tr.get("agency_visible", false)):
+			continue
+		var pts_v: Variant = tr.get("pts", null)
+		if not (pts_v is PackedVector2Array):
+			continue
+		var raw_pts: PackedVector2Array = pts_v as PackedVector2Array
+		if raw_pts.size() < 2:
+			continue
+		var is_hi: bool = hovered_pids.has(str(tr.get("pid", "")))
+		_draw_traveler_trail(canvas, raw_pts, dash_phase, is_hi)
+
+	# Pass 2: Carved traveler / cluster discs & painted UiSymbols category pips.
+	var font: Font = canvas.get_theme_default_font()
+	for ci in clusters.size():
+		var raw_cl: Variant = clusters[ci]
+		if not (raw_cl is Dictionary):
+			continue
+		var cl: Dictionary = raw_cl as Dictionary
+		var pos: Vector2 = cl.get("pos", Vector2.ZERO) as Vector2
+		var count: int = maxi(1, int(cl.get("count", 1)))
+		var is_cluster: bool = count > 1
+		var is_hov: bool = ci == hover_idx
+		var is_foc: bool = ci == focus_idx
+		var r: float = TRAVELER_DISC_RADIUS_CLUSTER if is_cluster else TRAVELER_DISC_RADIUS_SINGLE
+		var icon_key: String = str(cl.get("icon_key", "badge_cat_travel"))
+
+		# Ground drop shadow for legibility on both parchment and painted relief.
+		canvas.draw_circle(pos + Vector2(0.0, 1.5), r + 1.4, Color(0.11, 0.07, 0.04, 0.36), true, -1.0, true)
+
+		# Art Bible §7.12 double focus ring (bone outside, iron-gall ink inside) when keyboard/gamepad focused.
+		if is_foc:
+			canvas.draw_arc(pos, r + 4.4, 0.0, TAU, 36, TRAVELER_DISC_BONE, 2.4, true)
+			canvas.draw_arc(pos, r + 2.4, 0.0, TAU, 36, TRAVELER_DISC_OUTER_INK, 2.0, true)
+
+		# 1.5 px iron-gall ink outer contour wrapping dark carved #1E2227 disc (NEVER brass directly on parchment).
+		canvas.draw_circle(pos, r + TRAVELER_DISC_OUTER_CONTOUR_PX, TRAVELER_DISC_OUTER_INK, true, -1.0, true)
+		canvas.draw_circle(pos, r, TRAVELER_DISC_FILL, true, -1.0, true)
+
+		# Antique brass (#C9A25A) strictly inset inside #1E2227 disc.
+		var ring_col: Color = TRAVELER_DISC_BONE if (is_hov or is_foc) else TRAVELER_DISC_INNER_BRASS
+		var ring_w: float = 1.8 if (is_hov or is_foc) else 1.4
+		canvas.draw_arc(pos, r - 2.2, 0.0, TAU, 32, ring_col, ring_w, true)
+
+		# Painted 128x128 RGBA category pip from UiSymbols (zero raw Unicode dingbats/emojis).
+		var tex: Texture2D = UiSymbols.tex(icon_key, colourblind, false)
+		if tex != null:
+			var icon_side: float = (r - 3.0) * 1.65
+			var icon_rect := Rect2(pos - Vector2(icon_side * 0.5, icon_side * 0.5), Vector2(icon_side, icon_side))
+			canvas.draw_texture_rect(tex, icon_rect, false, Color.WHITE)
+		else:
+			# Geometric vector diamond fallback when texture asset is absent in minimal test fixtures.
+			var dr: float = 4.2
+			var dpts := PackedVector2Array([
+				pos + Vector2(0.0, -dr),
+				pos + Vector2(dr, 0.0),
+				pos + Vector2(0.0, dr),
+				pos + Vector2(-dr, 0.0),
+			])
+			canvas.draw_colored_polygon(dpts, TRAVELER_DISC_BONE)
+
+		# Tabular cluster count badge ("×N") when multiple travelers share this cluster disc.
+		if is_cluster and font != null:
+			var badge_txt: String = "×%d" % count
+			var fs: int = 11
+			var tsz: Vector2 = font.get_string_size(badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var bw: float = maxf(20.0, tsz.x + 8.0)
+			var bh: float = 16.0
+			var bc: Vector2 = pos + Vector2(r * 0.78, -r * 0.74)
+			var brect := Rect2(bc - Vector2(bw * 0.5, bh * 0.5), Vector2(bw, bh))
+			canvas.draw_rect(brect.grow(1.5), TRAVELER_DISC_OUTER_INK, true)
+			canvas.draw_rect(brect, TRAVELER_DISC_FILL, true)
+			canvas.draw_rect(brect.grow(-1.0), TRAVELER_DISC_INNER_BRASS, false, 1.0)
+			var tx: float = brect.position.x + (bw - tsz.x) * 0.5
+			var ty: float = brect.position.y + (bh + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+			canvas.draw_string(font, Vector2(tx, ty), badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TRAVELER_DISC_BONE)
+
+
+## Draws a single widened dashed-ink traveler trail (`5.0 px` parchment halo under `3.0 px` iron-gall ink core,
+## `10 px` dash / `6 px` gap) with a crisp trimmed destination arrowhead.
+static func _draw_traveler_trail(
+	canvas: Control, raw_pts: PackedVector2Array, dash_phase: float, highlighted: bool
+) -> void:
+	var total_len: float = 0.0
+	for i in range(1, raw_pts.size()):
+		total_len += raw_pts[i - 1].distance_to(raw_pts[i])
+	if total_len < 6.0:
+		return
+
+	var trim_px: float = minf(11.0, total_len * 0.28)
+	var tip_pt: Vector2 = raw_pts[raw_pts.size() - 1]
+	var tip_dir: Vector2 = (raw_pts[raw_pts.size() - 1] - raw_pts[raw_pts.size() - 2]).normalized()
+	var acc: float = 0.0
+	var cut_idx: int = raw_pts.size() - 1
+	for i in range(raw_pts.size() - 1, 0, -1):
+		var seg_len: float = raw_pts[i].distance_to(raw_pts[i - 1])
+		if acc + seg_len >= trim_px:
+			var frac: float = (trim_px - acc) / maxf(seg_len, 1e-4)
+			tip_pt = raw_pts[i].lerp(raw_pts[i - 1], frac)
+			var tan_v: Vector2 = raw_pts[i] - raw_pts[i - 1]
+			if tan_v.length_squared() > 1e-6:
+				tip_dir = tan_v.normalized()
+			cut_idx = i - 1
+			break
+		acc += seg_len
+
+	var pts := PackedVector2Array()
+	for i in range(cut_idx + 1):
+		pts.append(raw_pts[i])
+	if pts.is_empty() or pts[pts.size() - 1].distance_to(tip_pt) > 0.5:
+		pts.append(tip_pt)
+	if pts.size() < 2:
+		return
+
+	var dashes: PackedVector2Array = _traveler_dash_segments(pts, TRAVELER_DASH_ON_PX, TRAVELER_DASH_OFF_PX, dash_phase)
+	if dashes.size() >= 2:
+		var halo_col: Color = Color(
+			TRAVELER_TRAIL_HALO_COLOR.r,
+			TRAVELER_TRAIL_HALO_COLOR.g,
+			TRAVELER_TRAIL_HALO_COLOR.b,
+			0.84 if highlighted else TRAVELER_TRAIL_HALO_COLOR.a
+		)
+		var core_col: Color = Color(
+			TRAVELER_TRAIL_CORE_COLOR.r,
+			TRAVELER_TRAIL_CORE_COLOR.g,
+			TRAVELER_TRAIL_CORE_COLOR.b,
+			1.0 if highlighted else TRAVELER_TRAIL_CORE_COLOR.a
+		)
+		canvas.draw_multiline(dashes, halo_col, TRAVELER_TRAIL_HALO_WIDTH, true)
+		canvas.draw_multiline(dashes, core_col, TRAVELER_TRAIL_CORE_WIDTH, true)
+
+	# Crisp destination arrowhead with parchment halo backing + iron-gall ink fill.
+	if tip_dir.length_squared() > 1e-6:
+		var side_v := Vector2(-tip_dir.y, tip_dir.x)
+		var head_len: float = 9.5
+		var head_half_w: float = 5.0
+		var base_l: Vector2 = tip_pt - tip_dir * head_len + side_v * head_half_w
+		var base_r: Vector2 = tip_pt - tip_dir * head_len - side_v * head_half_w
+		var halo_poly := PackedVector2Array([base_l, tip_pt, base_r, base_l])
+		canvas.draw_polyline(halo_poly, TRAVELER_TRAIL_HALO_COLOR, 3.0, true)
+		canvas.draw_colored_polygon(PackedVector2Array([tip_pt, base_l, base_r]), TRAVELER_TRAIL_CORE_COLOR)
+
+
+## Generates explicit dash segment pairs (`[a0, b0, a1, b1, ...]`) along polyline [param pts] using
+## [param dash_on] / [param dash_off] lengths in px and optional phase offset [param phase_px] (`0.0` static).
+static func _traveler_dash_segments(
+	pts: PackedVector2Array, dash_on: float, dash_off: float, phase_px: float = 0.0
+) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if pts.size() < 2 or dash_on <= 0.0:
+		return out
+	var period: float = dash_on + maxf(0.0, dash_off)
+	var ph: float = fposmod(phase_px, period) if period > 0.0 else 0.0
+	var is_on: bool = ph < dash_on
+	var left: float = (dash_on - ph) if is_on else (period - ph)
+	for i in range(pts.size() - 1):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var seg: float = a.distance_to(b)
+		if seg <= 1e-4:
+			continue
+		var t: float = 0.0
+		while seg - t > 1e-4:
+			var step: float = minf(left, seg - t)
+			if is_on and step > 0.25:
+				out.append(a.lerp(b, t / seg))
+				out.append(a.lerp(b, (t + step) / seg))
+			t += step
+			left -= step
+			if left <= 1e-4:
+				is_on = not is_on
+				left = dash_on if is_on else maxf(0.1, dash_off)
+	return out

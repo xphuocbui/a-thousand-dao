@@ -52,7 +52,8 @@ var reduced_motion: bool = false
 ## Returns the Control that gets focus when a closing tooltip held focus and where it came from is gone (End turn).
 var fallback_focus: Callable = func() -> Control: return null
 ## Returns true while the game state must not be read (the session's background job runs). While it does, the layer
-## calls no tip Callable: hovering and Q open nothing new (ADR-0005).
+## strictly refuses all [Callable] tips (so GameSession/WorldDB are never touched off-contract), while still allowing
+## pure static [String] / [Dictionary] tips (such as disabled-button "Finishing current season..." hints; ADR-0005, ADR-0017).
 var busy: Callable = func() -> bool: return false
 ## Optional viewport-space [Rect2] list (e.g. bottom-left zoom bars, minimaps) that placed tooltip cards avoid overlapping (`R-9`).
 var avoid_rects: Array = []
@@ -357,19 +358,21 @@ func _input(event: InputEvent) -> void:
 			if chain.click(mb.button_index, hit, clickable):
 				get_viewport().set_input_as_handled()
 			_sync()
-	elif event.is_action_pressed(ACTION, false, true) and not busy.call():
+	elif event.is_action_pressed(ACTION, false, true):
+		var busy_now: bool = bool(busy.call())
 		_invalidate_hover_cache()
 		var owner_ctl: Control = get_viewport().gui_get_focus_owner()
 		var is_f2: bool = event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_F2
 		if not is_f2 and InputGuards.is_text_input_active(get_viewport()):
 			return
 		if owner_ctl is LinkButton and owns(owner_ctl):
-			_press_word(owner_ctl, true)
-			get_viewport().set_input_as_handled()
+			if not busy_now:
+				_press_word(owner_ctl, true)
+				get_viewport().set_input_as_handled()
 			return
 		var src: Control = _source_of(owner_ctl)
 		if src != null:
-			var content: Dictionary = _content_of(src, Vector2.INF)
+			var content: Dictionary = _content_of(src, Vector2.INF, not busy_now)
 			if not content.is_empty():
 				chain.open_keyboard(_source_id(src, content), content)
 				_root_source = src
@@ -418,21 +421,23 @@ func _process(delta: float) -> void:
 ## What the pointer is over: the topmost open level and the word in it, or else a source and its content.
 func _hit(p: Vector2) -> Dictionary:
 	_hit_evals += 1
+	var busy_now: bool = bool(busy.call())
 	for i in range(_views.size() - 1, -1, -1):
 		var v: Control = _views[i]
 		if v.get_global_rect().has_point(p):
 			var word: String = ""
-			for w in words(i):
-				if (w as Control).get_global_rect().has_point(p):
-					word = str(w.get_meta(WORD_META, ""))
+			if not busy_now:
+				for w in words(i):
+					if (w as Control).get_global_rect().has_point(p):
+						word = str(w.get_meta(WORD_META, ""))
 			return {"level": i, "word": word}
-	if busy.call():
-		return {"level": -1}  # never read game state while the session's job runs
 	var hovered: Control = get_viewport().gui_get_hovered_control()
 	var src: Control = _source_of(hovered)
 	if src == null or not src.is_visible_in_tree():
 		return {"level": -1}  # Godot updates its hover only on mouse motion: a hidden control can still read as hovered
-	var content: Dictionary = _content_of(src, src.get_global_transform().affine_inverse() * p)
+	# ADR-0006 / ADR-0017: while busy.call() == true, allow pure static String/Dictionary tips
+	# (e.g. disabled-button "Finishing current season..." hints) but STRICTLY refuse Callable tips.
+	var content: Dictionary = _content_of(src, src.get_global_transform().affine_inverse() * p, not busy_now)
 	if content.is_empty():
 		return {"level": -1}
 	return {"level": -1, "source": _source_id(src, content), "content": content, "control": src}
@@ -447,9 +452,11 @@ func _source_of(c: Control) -> Control:
 	return null
 
 
-func _content_of(src: Control, local: Vector2) -> Dictionary:
+func _content_of(src: Control, local: Vector2, allow_callable: bool = true) -> Dictionary:
 	var tip: Variant = src.get_meta(META)
 	if tip is Callable:
+		if not allow_callable:
+			return {}  # Never invoke a tip Callable while a BackgroundCall job is running
 		tip = (tip as Callable).call(local)
 	if tip is String:
 		return {} if tip == "" else {"title": tip}

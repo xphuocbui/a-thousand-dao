@@ -26,6 +26,8 @@ var cfg: Dictionary = {}
 var realm_names: Array = []
 ## Optional read-only callback returning [method GameQuery.sect_hegemony_rankings] when not embedded in `view`.
 var sect_hegemony_reader: Callable = Callable()
+## True when the rankings window is displaying in detached Observer Mode (relabels change column to `Rank Δ`).
+var observer_mode: bool = false
 
 var _search := LineEdit.new()
 var _count := Label.new()
@@ -49,6 +51,36 @@ static func enrich_with_sect_hegemony(rankings_view: Dictionary, hegemony: Dicti
 	if not hegemony.is_empty():
 		out["sect_hegemony"] = hegemony.duplicate(true)
 	return out
+
+
+## Pure read-only Observer Mode probe on [param s] without touching non-allowlisted internals (ADR-0006).
+static func detect_observer_mode(s: Object) -> bool:
+	return s != null and s.has_method("is_observer_mode") and bool(s.call("is_observer_mode"))
+
+
+## Sets [member observer_mode] and rebuilds the active table when the flag changes.
+func set_observer_mode(enabled: bool) -> void:
+	if observer_mode == enabled:
+		return
+	observer_mode = enabled
+	if not view.is_empty():
+		_rebuild(true)
+
+
+## Detects Observer Mode from session [param s] and synchronizes [member observer_mode].
+func sync_observer_from_session(s: Object) -> bool:
+	var obs: bool = detect_observer_mode(s)
+	set_observer_mode(obs)
+	return obs
+
+
+## True when Observer Mode is active (via [member observer_mode], `view.observer_mode`, or detached `player_realm < 0`).
+func is_observer_mode() -> bool:
+	return (
+		observer_mode
+		or bool(view.get("observer_mode", false))
+		or (view.has("player_realm") and int(view.get("player_realm", 0)) < 0)
+	)
 
 
 func _init() -> void:
@@ -109,6 +141,7 @@ func reset_session() -> void:
 	_rows_by_rank.clear()
 	_me_row = null
 	_active_subtab = ""
+	observer_mode = false
 	_detach_keepers()
 	if is_instance_valid(_search):
 		_search.text = ""
@@ -432,7 +465,8 @@ func _build() -> void:
 		)
 		hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+		if not is_observer_mode():
+			_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 		return
 	header.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	header.add_theme_constant_override("separation", 2 if compact else 6)
@@ -506,6 +540,13 @@ func _build() -> void:
 				if prov_n > 0
 				else ""
 			)
+		)
+	elif is_observer_mode():
+		you.text = _t_or(
+			"ui.rankings.observer_standing",
+			"Observer View — {p0} cultivators ranked in {p1}",
+			"Chế độ Quan Sát — {p0} tu sĩ trên bảng {p1}",
+			{"p0": int(v.get("total", rows_all.size())), "p1": str(v.get("title", ""))}
 		)
 	else:
 		you.text = _t("ui.rank.you_are_not_in_this_list_you_are_in", {"p0": _realm_name(int(v.get("player_realm", 0)))})
@@ -673,6 +714,8 @@ func _build() -> void:
 	var jump := _UI.btn(tools, _t("ui.rank.jump_to_me"), _jump_me, "JumpToMe", &"", Vector2(0, ctrl_h), null, rank <= 0)
 	_set_btn_icon(jump, "win_rankings", 15)
 	jump.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if is_observer_mode() and rank <= 0:
+		jump.visible = false
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_count.custom_minimum_size = Vector2.ZERO
 	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -684,7 +727,8 @@ func _build() -> void:
 	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
 	if heg_mode:
 		_build_sect_hegemony_board(g, heg_data, q)
-		_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+		if not is_observer_mode():
+			_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 		return
 	var rows: Array = Array(v.get("rows", []))
 	if q == "" and rows.size() >= 3:
@@ -746,7 +790,8 @@ func _build() -> void:
 	_count.visible = _count.text != ""
 	if rows.is_empty():
 		line(_t("ui.rank.nobody_is_ranked_here_yet"), _into)
-	_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
+	if not is_observer_mode():
+		_set_btn_icon(bar_open(_t("ui.map.character"), "character"), "win_character", 15)
 
 
 static func _set_btn_icon(b: Button, sym_id: String, px: int = 15, sep: int = 5) -> void:
@@ -1175,43 +1220,53 @@ func _col_widths() -> Dictionary:
 
 func _column_head() -> void:
 	var cw: Dictionary = _col_widths()
+	var obs_mode: bool = is_observer_mode()
+	var change_hdr: String = (
+		_t_opt("ui.rankings.col_change_observer", "Rank Δ") if obs_mode else _t("ui.char.change")
+	)
 	var h := _UI.hbox(null, int(cw.sep), "ColumnHead", true)
 	var cols: Array = [
-		["#", int(cw.rank), false],
-		["", int(cw.medal), false],
-		[_t("ui.rank.name"), 0, false],
-		[_t("ui.map.sect"), int(cw.sect), false],
-		[_t("ui.rank.stage"), int(cw.stage), false],
-		[_t("ui.fight_card.power"), int(cw.power), true],
-		[_t("ui.char.change"), int(cw.change), true],
-		[_t("ui.rank.fights"), int(cw.fights), true]
+		["rank", "#", int(cw.rank), false],
+		["medal", "", int(cw.medal), false],
+		["name", _t("ui.rank.name"), 0, false],
+		["sect", _t("ui.map.sect"), int(cw.sect), false],
+		["stage", _t("ui.rank.stage"), int(cw.stage), false],
+		["power", _t("ui.fight_card.power"), int(cw.power), true],
+		["change", change_hdr, int(cw.change), true],
+		["fights", _t("ui.rank.fights"), int(cw.fights), true]
 	]
 	if str(view.get("which", "")) == "top" and _use_separate_realm_col():
-		cols.insert(4, [_t("ui.rank.realm"), int(cw.realm), false])  # full-width desktop Vấn Đỉnh Bảng holds two realms; compact & intermediate desktop embed the realm crest in Stage
+		cols.insert(4, ["realm", _t("ui.rank.realm"), int(cw.realm), false])  # full-width desktop Vấn Đỉnh Bảng holds two realms; compact & intermediate desktop embed the realm crest in Stage
 	if compact:
 		cols.remove_at(3)  # the compact layout drops the Sect column (after #, portrait, Name) (the sect is in the row's tooltip and name)
 	for spec in cols:
-		var l := _UI.lbl(null, str(spec[0]), 0, null, false, &"RowLabel")
+		var cid: String = str(spec[0])
+		var l := _UI.lbl(null, str(spec[1]), 0, null, false, &"RowLabel")
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		if bool(spec[2]):
+		if bool(spec[3]):
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if str(spec[0]) == _t("ui.fight_card.power"):
+		if cid == "power":
 			_attach_right_aligned_lead_icon(l, UiSymbols.tex("rating"), 14.0, 4.0)
-		elif str(spec[0]) == _t("ui.char.change"):
-			_UI.ctl(
-				l,
+		elif cid == "change":
+			l.name = "ChangeColumnHead"
+			var tip_dict: Dictionary = (
 				{
-					"mf": Control.MOUSE_FILTER_STOP,
-					"tip":
-					{
-						"title": _t("ui.rank.change_since_last_season"),
-						"summary": _t("ui.rank.places_climbed_or_lost_since_the_season_s_re")
-					}
+					"title": change_hdr,
+					"summary": _t_opt(
+						"ui.rankings.col_change_observer_tip",
+						"Change since last full rating batch (4 seasons)"
+					)
+				}
+				if obs_mode
+				else {
+					"title": _t("ui.rank.change_since_last_season"),
+					"summary": _t("ui.rank.places_climbed_or_lost_since_the_season_s_re")
 				}
 			)
-		if int(spec[1]) > 0:
-			l.custom_minimum_size = Vector2(int(spec[1]), 0)
+			_UI.ctl(l, {"mf": Control.MOUSE_FILTER_STOP, "tip": tip_dict})
+		if int(spec[2]) > 0:
+			l.custom_minimum_size = Vector2(int(spec[2]), 0)
 		else:
 			l.custom_minimum_size = Vector2.ZERO
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1489,9 +1544,11 @@ func _build_sect_hegemony_board(g: VBoxContainer, heg: Dictionary, q: String) ->
 	_into.add_theme_constant_override("separation", 3 if compact else 5)
 	var rows: Array = Array(heg.get("rows", []))
 	var head := _UI.hbox(_into, 6 if compact else 8, "SectHegemonyColumnHead", true)
+	var obs_heg: bool = is_observer_mode()
+	var heg_delta_lbl: String = _t_opt("ui.rankings.col_change_observer", "Rank Δ") if obs_heg else "Δ"
 	var cols: Array = [
 		["#", 44 if compact else 50, false],
-		["Δ", 42 if compact else 48, true],
+		[heg_delta_lbl, 48 if compact else 56, true],
 		[_t("ui.map.sect"), 0, false],
 		[_t_or("ui.rank.hegemony_col_tier", "Tier", "Cấp"), 64 if compact else 76, false],
 		[_t_or("ui.rank.hegemony_col_provinces", "Prov.", "Châu"), 46 if compact else 54, true],
@@ -1507,6 +1564,21 @@ func _build_sect_hegemony_board(g: VBoxContainer, heg: Dictionary, q: String) ->
 		cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if bool(spec[2]):
 			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if str(spec[0]) == heg_delta_lbl and obs_heg:
+			cl.name = "SectHegemonyChangeHead"
+			_UI.ctl(
+				cl,
+				{
+					"mf": Control.MOUSE_FILTER_STOP,
+					"tip": {
+						"title": heg_delta_lbl,
+						"summary": _t_opt(
+							"ui.rankings.col_change_observer_tip",
+							"Change since last full rating batch (4 seasons)"
+						),
+					}
+				}
+			)
 		if int(spec[1]) > 0:
 			cl.custom_minimum_size = Vector2(int(spec[1]), 0)
 		else:

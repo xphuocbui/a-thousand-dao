@@ -52,6 +52,10 @@ signal hints_reset_requested
 signal continue_latest_requested(slot: String)
 ## Player clicked `Codex` on the Title screen.
 signal codex_requested
+## Player confirmed mid-run detach from active mortal / possessed play into Observer View.
+signal detach_to_observer_requested(replace_pid: String)
+## Player clicked "Keep Watching World" on an ended One-Life playthrough to enter POST_DEATH_OBSERVER.
+signal keep_watching_world_requested
 ## The menu closed.
 signal closed
 
@@ -201,6 +205,22 @@ const SCROLL_THUMB_BG := Color("#9E7C40")
 const SCROLL_THUMB_HI := Color("#C9A25A")
 const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
+const OBSERVER_BADGE_COLOR := Color("#1E4E5F")
+const SANDBOX_BADGE_COLOR := Color("#5A2463")
+const OBSERVER_EMBLEM_ICON_PATH := "res://assets/icons/ui/badge_observer_eye.png"
+const LOCK_BRASS_ICON_PATH := "res://assets/icons/ui/badge_lock_brass.png"
+const DETACH_COMMIT_BG := Color("#84191B")
+const DETACH_COMMIT_FG := Color("#E8D9B5")
+const DEFAULT_WATCHLIST_NPC_CAP := 32
+
+## Mid-run detach state configured by MapScreen strictly in active Mortal Play / POSSESSED_SANDBOX.
+var detach_visible: bool = false
+var detach_blocked_reason: String = ""
+var detach_subject_label: String = ""
+var detach_player_id: String = ""
+var detach_is_sandbox: bool = false
+var detach_watchlist_npcs: Array = []
+var detach_watchlist_cap: int = DEFAULT_WATCHLIST_NPC_CAP
 
 ## The settings store the Settings page edits (set before opening).
 var settings: PlayerSettings = null
@@ -215,6 +235,8 @@ var seed_text: String = ""
 ## True when the active playthrough is in `"ended"` read-only mode (ADR-0011 §5.3): disables Save
 ## and Save-and-quit while keeping New Game, Load Game, Settings, Wiki, and Resume inspectable.
 var read_only_ended: bool = false
+## Optional playthrough status mirror (`"active" | "succession" | "ended" | "observer"`).
+var playthrough_status: String = ""
 ## Muted non-blocking alert kinds (`kind -> true`) edited via Notification Settings (Rule 2-3, AC-GL-27).
 var muted_alert_kinds: Dictionary = {}
 ## Menu config from `ui_windows.json` `"menu"` (injected via [method configure], ADR-0012).
@@ -269,12 +291,14 @@ var _box: Control = null  # the page's parchment inset (rebuilt with the page)
 var _banner: PanelContainer = null
 var _layout_h: float = 1080.0
 var _new_mode: String = KarmicRules.MODE_CONTINUE  # the "Recommended" card (FP-04); One Life is an opt-in
+var _new_start_mode: String = "mortal"  # "mortal" or "observer"
 var _new_birth_mode: String = "thien_dinh"
 var _new_tribulation: bool = true
 var _new_origin: String = "tong_mon"  # Council D6a (6-0): guided default for first-timers; tan_tu stays 1 click away.
 var _new_gender: String = "male"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
+var _pending_detach_replace_pid: String = ""
 var _custom_thien_phu: Dictionary = {
 	"ngo_tinh": CUSTOM_STAT_DEFAULT,
 	"can_cot": CUSTOM_STAT_DEFAULT,
@@ -503,7 +527,9 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var content_h: float = _body.get_combined_minimum_size().y + (12.0 if compact else 4.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
 	elif _page == "new_game" or _page == "credits":
-		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
+		if _page == "new_game" and _box != null and is_instance_valid(_box) and _box is VBoxContainer:
+			(_box as VBoxContainer).add_theme_constant_override("separation", 4 if compact else 6)
+		var reserve: float = (300.0 if _page == "new_game" else COMPACT_SUBPAGE_RESERVE) if compact else 240.0
 		var max_h: float = clampf(_layout_h - reserve, 220.0, 740.0)
 		var content_h: float = _body.get_combined_minimum_size().y + 12.0
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
@@ -548,9 +574,11 @@ func open_title_screen(has_latest_save: bool = false, latest_summary: Dictionary
 	_status.visible = false
 	_armed = ""
 	_pending_save_name = ""
+	_pending_detach_replace_pid = ""
 	_settings_only = false
 	if not was_visible:
 		_new_mode = KarmicRules.MODE_CONTINUE
+		_new_start_mode = "mortal"
 		_credits_full_open = false
 	visible = true
 	_apply_scrim()
@@ -573,9 +601,11 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 	_status.visible = false
 	_armed = ""
 	_pending_save_name = ""
+	_pending_detach_replace_pid = ""
 	_settings_only = settings_only
 	if not was_visible:
 		_new_mode = KarmicRules.MODE_CONTINUE
+		_new_start_mode = "mortal"
 		_credits_full_open = false
 	visible = true
 	_apply_scrim()
@@ -595,6 +625,7 @@ func show_page(page: String) -> void:
 	if prev != _page:
 		_armed = ""
 		_pending_save_name = ""
+		_pending_detach_replace_pid = ""
 		_credits_full_open = false
 	if _page == "new_game" and _new_mode != KarmicRules.MODE_CONTINUE and _new_mode != KarmicRules.MODE_ONE_LIFE:
 		_new_mode = KarmicRules.MODE_CONTINUE
@@ -617,6 +648,7 @@ func back_or_close() -> void:
 	if _armed != "":
 		_armed = ""
 		_pending_save_name = ""
+		_pending_detach_replace_pid = ""
 		_build()
 	elif _title_mode:
 		if _page != "title":
@@ -679,6 +711,43 @@ func status_text() -> String:
 ## Currently selected playthrough mode on the New Game page ("one_life" or "continue").
 func selected_playthrough_mode() -> String:
 	return _new_mode
+
+
+## Currently selected New Game start mode ("mortal" or "observer").
+func selected_start_mode() -> String:
+	return _new_start_mode
+
+
+## Sets the New Game start mode ("mortal" or "observer") and refreshes if open.
+func set_start_mode(mode: String) -> void:
+	var norm: String = mode.strip_edges().to_lower()
+	_new_start_mode = "observer" if norm == "observer" else "mortal"
+	if visible and _page == "new_game":
+		_build()
+
+
+## Configures the mid-run "Ascend to Observer View" detach option shown strictly in active Mortal Play
+## or POSSESSED_SANDBOX (`design/ux/observer-and-chronicle.md` Section 1.1 & 1.2b).
+func configure_observer_detach(opts: Dictionary) -> void:
+	detach_visible = bool(opts.get("visible", false))
+	detach_blocked_reason = str(opts.get("blocked_reason", "")).strip_edges()
+	detach_subject_label = str(opts.get("subject_label", "")).strip_edges()
+	detach_player_id = str(opts.get("player_id", opts.get("pid", ""))).strip_edges()
+	detach_is_sandbox = bool(opts.get("is_sandbox", false))
+	var raw_wl: Variant = opts.get("watchlist_npcs", [])
+	detach_watchlist_npcs = (raw_wl as Array).duplicate(true) if raw_wl is Array else []
+	detach_watchlist_cap = maxi(1, int(opts.get("watchlist_cap", DEFAULT_WATCHLIST_NPC_CAP)))
+	if visible and _page == "menu":
+		_build()
+
+
+## Immediately arms the mid-run detach flow (Watchlist-32 replacement picker or confirmation modal)
+## when invoked from CharacterWindow's overflow CTA. Preserves all detach safety gates.
+func open_detach_flow() -> void:
+	if not visible or _page != "menu":
+		show_page("menu")
+	if detach_visible and detach_blocked_reason == "" and not _busy:
+		_on_detach_button_pressed()
 
 
 ## Sets the playthrough mode on the New Game page ("one_life" or "continue") and refreshes if open.
@@ -794,25 +863,64 @@ func _prune_invalid_custom_variants() -> void:
 	_custom_variants = kept
 
 
-## Formats the playthrough mode and lifecycle badge for a save row (empty string when absent on legacy rows).
-static func mode_badge(s: Dictionary, loc_override: Loc = null) -> String:
-	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
-	if mode == "":
-		return ""
-	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+static func _t_loc_fallback(l: Loc, key: String, fallback: String, params: Dictionary = {}) -> String:
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params)
+	var out: String = fallback
+	for pk in params.keys():
+		out = out.replace("{" + str(pk) + "}", str(params[pk]))
+	return out
+
+
+static func _is_observer_row(s: Dictionary) -> bool:
 	var status: String = str(s.get("playthrough_status", s.get("status", "")))
+	if status == "observer":
+		return true
+	if s.has("realm_index") and int(s.get("realm_index", -1)) < 0:
+		return true
+	return false
+
+
+## Formats the playthrough mode and lifecycle badge for a save row (empty string when absent on legacy rows).
+## Handles detached Observer (`[Observer]`, `[Observer · Sandbox]`) and Sandbox (`[<Mode> · Sandbox]`) rows
+## without falling through to mortal `[One Life]` / `[Continue]` (`ADR-0017`, `game-menu.md`).
+static func mode_badge(s: Dictionary, loc_override: Loc = null) -> String:
+	var status: String = str(s.get("playthrough_status", s.get("status", "")))
+	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
+	var sandbox: bool = bool(s.get("sandbox_mode", false))
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if status == "observer":
+		if sandbox:
+			return _t_loc_fallback(l, "ui.menu.mode_badge.observer_sandbox", "[Observer · Sandbox]")
+		return _t_loc_fallback(l, "ui.menu.mode_badge.observer", "[Observer]")
+	if mode == "":
+		if sandbox:
+			return _t_loc_fallback(l, "ui.menu.mode_badge.sandbox", "[Sandbox]")
+		return ""
 	var label_key: String = (
 		"ui.menu.mode_badge.continue" if mode == KarmicRules.MODE_CONTINUE else "ui.menu.mode_badge.one_life"
 	)
 	var label: String = (
 		l.t(label_key)
-		if l != null
+		if (l != null and l.has_key(label_key))
 		else ("Continue · Luân Hồi" if mode == KarmicRules.MODE_CONTINUE else "One Life · Nhất Sinh")
 	)
 	if status == KarmicRules.STATUS_ENDED:
+		if sandbox:
+			return _t_loc_fallback(
+				l, "ui.menu.mode_badge.ended_sandbox", "[{mode} · Sandbox · Ended]", {"mode": label}
+			)
 		return l.t("ui.menu.mode_badge.ended", {"mode": label}) if l != null else ("[%s · Ended]" % label)
 	if status == KarmicRules.STATUS_SUCCESSION:
+		if sandbox:
+			return _t_loc_fallback(
+				l, "ui.menu.mode_badge.succession_sandbox", "[{mode} · Sandbox · Succession]", {"mode": label}
+			)
 		return l.t("ui.menu.mode_badge.succession", {"mode": label}) if l != null else ("[%s · Succession]" % label)
+	if sandbox:
+		return _t_loc_fallback(l, "ui.menu.mode_badge.active_sandbox", "[{mode} · Sandbox]", {"mode": label})
 	return l.t("ui.menu.mode_badge.active", {"mode": label}) if l != null else ("[%s]" % label)
 
 
@@ -1065,10 +1173,41 @@ func _build_title() -> void:
 
 
 func _build_menu() -> void:
-	if read_only_ended:
+	var is_ended_now: bool = read_only_ended or playthrough_status == KarmicRules.STATUS_ENDED
+	if is_ended_now:
 		var note := _line(_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo"))
 		note.name = "EndedReadOnlyNote"
 		note.theme_type_variation = &"RowLabel"
+		var kw_title: String = _t_fallback("ui.succession.keep_watching_world", "Keep Watching World")
+		var kw_btn := _button(kw_title, _box, func(): keep_watching_world_requested.emit())
+		kw_btn.name = "KeepWatchingWorld"
+		var eye_tex: Texture2D = (
+			Illustrated.tex(OBSERVER_EMBLEM_ICON_PATH)
+			if ResourceLoader.exists(OBSERVER_EMBLEM_ICON_PATH)
+			else UiSymbols.tex("win_places")
+		)
+		if eye_tex != null:
+			kw_btn.icon = eye_tex
+			kw_btn.add_theme_constant_override(&"icon_max_width", 16)
+			kw_btn.add_theme_constant_override(&"h_separation", 6)
+		var kw_sb := _UI.sb(Color("#362015"), Illustrated.BRASS, 2, 4, 10.0, 5.0)
+		var kw_hov := _UI.sb(Color("#472B1C"), Color("#F6DC8A"), 2, 4, 10.0, 5.0)
+		kw_btn.add_theme_stylebox_override(&"normal", kw_sb)
+		kw_btn.add_theme_stylebox_override(&"hover", kw_hov)
+		kw_btn.add_theme_stylebox_override(&"focus", kw_hov)
+		kw_btn.add_theme_stylebox_override(&"pressed", _UI.sb(Color("#29170F"), Illustrated.BRASS, 2, 4, 10.0, 5.0))
+		for fk in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+			kw_btn.add_theme_color_override(fk, Illustrated.BONE)
+		TooltipLayer.set_tip(
+			kw_btn,
+			{
+				"title": kw_title,
+				"summary": _t_fallback(
+					"ui.menu.keep_watching_world_tip",
+					"Transition this ended world into Post-Death Observer Mode to watch the continent unfold without a mortal vessel."
+				),
+			}
+		)
 	var res_btn := _button(_t("ui.menu.resume"), _box, close_menu, "Esc")
 	res_btn.name = "Resume"
 	WindowUiHelpers.set_ui_audio_silent(res_btn)
@@ -1082,6 +1221,8 @@ func _build_menu() -> void:
 	var load_btn := _button(_t("ui.menu.load_game"), _box, show_page.bind("load"), "Ctrl+L")
 	load_btn.name = "Load"
 	_set_btn_icon(load_btn, "win_codex", 16, 6)
+	if detach_visible:
+		_build_detach_menu_section(_box)
 	var set_btn := _button(_t("ui.menu.settings"), _box, show_page.bind("settings"))
 	set_btn.name = "Settings"
 	_set_btn_icon(set_btn, "badge_star_dao", 16, 6)
@@ -1114,8 +1255,122 @@ func _build_menu() -> void:
 		_set_btn_icon(quit_btn, "sym_cross_no", 16, 6)
 
 
+static func _style_active_toggle_btn(b: Button) -> void:
+	if b == null:
+		return
+	var sb_norm := _UI.sb(Color("#3B2416"), Illustrated.BRASS, 2, 4, 10.0, 5.0)
+	var sb_hov := _UI.sb(Color("#4A2E1D"), Color("#F6DC8A"), 2, 4, 10.0, 5.0)
+	var sb_press := _UI.sb(Color("#2D1B10"), Illustrated.BRASS, 2, 4, 10.0, 5.0)
+	b.add_theme_stylebox_override(&"normal", sb_norm)
+	b.add_theme_stylebox_override(&"hover", sb_hov)
+	b.add_theme_stylebox_override(&"focus", sb_hov)
+	b.add_theme_stylebox_override(&"pressed", sb_press)
+	for fk in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+		b.add_theme_color_override(fk, Illustrated.BONE)
+
+
 func _build_new_game() -> void:
-	_UI.lbl(_box, _t("ui.menu.playthrough_mode_fixed_for_the_entire_playth"), 0, null, false, &"RowLabel")
+	var compact_ng: bool = _layout_h <= COMPACT_HEIGHT
+	var obs_sel: bool = _new_start_mode == "observer"
+	var mortal_lbl: String = _t_fallback("ui.menu.mortal_play", "Mortal Play")
+	var mortal_desc: String = _t_fallback(
+		"ui.menu.mortal_play_desc",
+		"Begin a mortal cultivation life with a playable vessel, origins, karma, and codex progression."
+	)
+	var obs_lbl: String = _t_fallback("ui.menu.observer_start_mode", "Observer (Thiên Đạo)")
+	var obs_desc: String = _t_fallback(
+		"ui.menu.observer_start_mode_desc",
+		"Watch the continent unfold from Year 1200 Spring with full visibility and no mortal vessel. Profile Codex and Fated Achievements do not record while observing. Enabling God Mode or Possession later permanently marks the save as Sandbox."
+	)
+	# Play Style selector cleanly separated ABOVE Playthrough mode & Birth mode (cinnabar reserved strictly for Commit CTA).
+	_UI.lbl(_box, _t_fallback("ui.menu.play_style", "Play Style"), 0, null, false, &"RowLabel", "PlayStyleLabel")
+	var ps_row := _UI.hbox(_box, 6, "PlayStyleRow")
+	var mortal_btn := _button(
+		"%s%s" % ["✓ " if not obs_sel else "", mortal_lbl],
+		ps_row,
+		func():
+			_new_start_mode = "mortal"
+			_build()
+	)
+	mortal_btn.name = "NewStartMode_mortal"
+	mortal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mortal_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if compact_ng:
+		mortal_btn.custom_minimum_size.y = 32.0
+	if not obs_sel:
+		_style_active_toggle_btn(mortal_btn)
+	TooltipLayer.set_tip(mortal_btn, {"title": mortal_lbl, "summary": mortal_desc})
+	var obs_btn := _button(
+		"%s%s" % ["✓ " if obs_sel else "", obs_lbl],
+		ps_row,
+		func():
+			_new_start_mode = "observer"
+			_build()
+	)
+	obs_btn.name = "NewStartMode_observer"
+	obs_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	obs_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if compact_ng:
+		obs_btn.custom_minimum_size.y = 32.0
+	if obs_sel:
+		_style_active_toggle_btn(obs_btn)
+	TooltipLayer.set_tip(obs_btn, {"title": obs_lbl, "summary": obs_desc})
+	if obs_sel:
+		if _box is VBoxContainer:
+			(_box as VBoxContainer).add_theme_constant_override("separation", 4 if compact_ng else 6)
+		var obs_card := _UI.panel(
+			_box,
+			Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 5.0 if compact_ng else 7.0, 3),
+			"ObserverStartCard",
+			true
+		)
+		var obs_row := _UI.hbox(obs_card, 8 if compact_ng else 10, "ObserverStartRow", true)
+		var med_px: float = 32.0 if compact_ng else 36.0
+		var obs_med := _UI.panel(
+			obs_row, _UI.sb(HEADER_PLAQUE_BG, Illustrated.BRASS, 1, 16 if compact_ng else 18, 3.0, 3.0), "ObserverStartEmblem"
+		)
+		obs_med.custom_minimum_size = Vector2(med_px, med_px)
+		obs_med.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		obs_med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		obs_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var obs_tex: Texture2D = (
+			Illustrated.tex(OBSERVER_EMBLEM_ICON_PATH)
+			if ResourceLoader.exists(OBSERVER_EMBLEM_ICON_PATH)
+			else UiSymbols.tex("win_places")
+		)
+		if obs_tex != null:
+			var ic_px: float = 20.0 if compact_ng else 22.0
+			var oic: TextureRect = _UI.tex_rect(
+				obs_med, obs_tex, Vector2(ic_px, ic_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			)
+			oic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			oic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var obs_col := _UI.vbox(obs_row, 2 if compact_ng else 3, "ObserverStartCol", true)
+		_UI.wlbl(obs_col, obs_lbl, 13 if compact_ng else 14, Illustrated.GILT, &"HeadingLabel", "ObserverStartHeading", true)
+		_UI.wlbl(obs_col, obs_desc, 12 if compact_ng else 13, Illustrated.INK, &"", "ObserverStartDesc", true)
+		var obs_seed_row := _UI.hbox(_box, 6, "ObserverSeedRow")
+		var obs_sd := LineEdit.new()
+		obs_sd.name = "NewSeed"
+		obs_sd.text = _new_seed
+		obs_sd.placeholder_text = _t("ui.menu.world_seed_optional")
+		_UI.ctl(obs_sd, {"sfh": Control.SIZE_EXPAND_FILL, "min": Vector2(180, 0), "a11y": _t("ui.menu.world_seed")})
+		obs_sd.editable = not _busy
+		obs_sd.text_changed.connect(func(t: String): _new_seed = t)
+		obs_seed_row.add_child(obs_sd)
+		var obs_act_row := _UI.hbox(_box, 8)
+		var obs_start_b := _button(
+			_t_fallback("ui.menu.start_observer_world", "Begin Observing World"), obs_act_row, _emit_new_game
+		)
+		obs_start_b.name = "StartNewGame"
+		obs_start_b.theme_type_variation = &"CommitButton"
+		if compact_ng:
+			obs_start_b.custom_minimum_size.y = 34.0
+		TooltipLayer.set_tip(obs_start_b, {"title": obs_lbl, "summary": obs_desc})
+		if not _back.visible:
+			_button(_t("ui.menu.back"), obs_act_row, show_page.bind("title" if _title_mode else "menu")).name = "BackNewGame"
+		return
+	_UI.wlbl(_box, _t("ui.menu.playthrough_mode_fixed_for_the_entire_playth"), 0, null, &"RowLabel", "", true)
 	var modes := [
 		{
 			"id": KarmicRules.MODE_CONTINUE,
@@ -1139,7 +1394,12 @@ func _build_new_game() -> void:
 				_build()
 		)
 		mb.name = "Mode_" + mid
-		mb.theme_type_variation = &"CommitButton" if sel else &""
+		mb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if sel:
+			_style_active_toggle_btn(mb)
+		if compact_ng:
+			mb.custom_minimum_size.y = 32.0
 		var mtip: String = str(md.desc)
 		if mid == KarmicRules.MODE_ONE_LIFE:
 			mtip += "\n" + _t("ui.menu.one_life_save_rules")
@@ -1159,16 +1419,22 @@ func _build_new_game() -> void:
 		["thien_dinh", _t("ui.achievements.eligibility.fated")], ["tu_dinh", _t("ui.menu.self_made_tu_inh")]
 	]:
 		var bmid: String = str(bm_pair[0])
-		var bsel: bool = _new_birth_mode == bmid
+		var bsel: bool = _new_start_mode == "mortal" and _new_birth_mode == bmid
 		var bmb := _button(
 			"%s%s" % ["✓ " if bsel else "", str(bm_pair[1])],
 			bm_row,
 			func():
+				_new_start_mode = "mortal"
 				_new_birth_mode = bmid
 				_build()
 		)
 		bmb.name = "NewBirth_" + bmid
-		bmb.theme_type_variation = &"CommitButton" if bsel else &""
+		bmb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bmb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if bsel:
+			_style_active_toggle_btn(bmb)
+		if compact_ng:
+			bmb.custom_minimum_size.y = 32.0
 		TooltipLayer.set_tip(
 			bmb,
 			{
@@ -1209,6 +1475,7 @@ func _build_new_game() -> void:
 		)
 		tkb.name = "NewTribulation_" + tk_key
 		tkb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tkb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tkb.theme_type_variation = &"CommitButton" if tk_sel else &""
 		TooltipLayer.set_tip(
 			tkb,
@@ -1254,14 +1521,14 @@ func _build_new_game() -> void:
 		# FP-04: a short playstyle tag per origin ("Hardest · Rogue underdog"); starting power is untouched.
 		var tkey: String = str(o.get("tag_key", ""))
 		if tkey != "":
-			var tag_l := _UI.lbl(
+			var tag_l := _UI.wlbl(
 				ocol,
 				_t(tkey),
 				12,
 				RosewoodTheme.semantic_bad_paper() if oid == "tan_tu" else Illustrated.SEPIA,
-				false,
 				&"RowLabel",
-				"NewOriginTag_" + oid
+				"NewOriginTag_" + oid,
+				true
 			)
 			tag_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pkey: String = str(o.get("perks_key", ""))
@@ -1318,7 +1585,8 @@ func _build_new_game() -> void:
 			)
 		}
 	)
-	_button(_t("ui.menu.back"), act_row, show_page.bind("title" if _title_mode else "menu")).name = "BackNewGame"
+	if not _back.visible:
+		_button(_t("ui.menu.back"), act_row, show_page.bind("title" if _title_mode else "menu")).name = "BackNewGame"
 
 
 func _make_origin_medallion(sym_id: String, active: bool) -> PanelContainer:
@@ -1473,12 +1741,220 @@ func _build_custom_birth_panel(parent: Control) -> void:
 		_set_btn_icon(vb, "elem_" + vid, 15, 4)
 
 
+func _build_detach_menu_section(parent: Control) -> void:
+	var detach_title: String = (
+		_t_fallback("ui.menu.detach_to_observer", "Detach to Observer View")
+		if detach_is_sandbox
+		else _t_fallback("ui.menu.ascend_to_observer", "Ascend to Observer View")
+	)
+	if _armed == "detach_replace":
+		var rep_panel := _UI.panel(
+			parent,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 3),
+			"DetachReplacePanel",
+			true
+		)
+		var rcol := _UI.vbox(rep_panel, 6, "DetachReplaceCol", true)
+		var hdr := _UI.lbl(
+			rcol,
+			_t_fallback(
+				"ui.menu.detach_watchlist_full_title",
+				"Watchlist Full ({count}/{cap}) — Choose a Cultivator to Replace",
+				{"count": detach_watchlist_npcs.size(), "cap": detach_watchlist_cap}
+			),
+			14,
+			Illustrated.GILT,
+			false,
+			&"HeadingLabel",
+			"DetachReplaceTitle"
+		)
+		hdr.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+		_UI.wlbl(
+			rcol,
+			_t_fallback(
+				"ui.menu.detach_watchlist_full_desc",
+				"Detaching pins your current cultivator to the Watchlist. Choose one watched cultivator to unpin, or cancel with no changes."
+			),
+			12,
+			Illustrated.INK,
+			&"",
+			"DetachReplaceDesc",
+			true
+		)
+		var list_box := _UI.vbox(rcol, 3, "DetachReplaceList")
+		for raw_entry in detach_watchlist_npcs:
+			var pid: String = ""
+			var pname: String = ""
+			var prealm: String = ""
+			if raw_entry is Dictionary:
+				var ed: Dictionary = raw_entry as Dictionary
+				pid = str(ed.get("id", ed.get("pid", ""))).strip_edges()
+				pname = str(ed.get("name", pid)).strip_edges()
+				prealm = str(ed.get("realm_label", "")).strip_edges()
+			else:
+				pid = str(raw_entry).strip_edges()
+				pname = pid
+			if pid == "":
+				continue
+			var row_lbl: String = ("%s · %s" % [pname, prealm]) if prealm != "" else pname
+			var pick_b := _button(
+				row_lbl,
+				list_box,
+				func():
+					_pending_detach_replace_pid = pid
+					_armed = "detach_confirm"
+					_build()
+			)
+			pick_b.name = "ReplaceWatch_" + _safe_node_suffix(pid)
+			pick_b.custom_minimum_size.y = 30.0
+		var rep_cancel := _button(_t("ui.dao_do.cancel"), rcol, _disarm)
+		rep_cancel.name = "CancelDetachReplace"
+		_focus_now.bind(rep_cancel).call_deferred()
+		return
+	if _armed == "detach_confirm":
+		var conf_panel := _UI.panel(
+			parent,
+			Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 2, 8.0, 3),
+			"DetachConfirmPanel",
+			true
+		)
+		var ccol := _UI.vbox(conf_panel, 6, "DetachConfirmCol", true)
+		var chdr := _UI.lbl(ccol, detach_title, 14, Illustrated.CINNABAR, false, &"HeadingLabel", "DetachConfirmTitle")
+		chdr.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+		var who_txt: String = (
+			_t_fallback(
+				"ui.menu.detach_confirm_subject",
+				"You are about to detach from {subject}.",
+				{"subject": detach_subject_label}
+			)
+			if detach_subject_label != ""
+			else _t_fallback(
+				"ui.menu.detach_confirm_generic", "You are about to detach from your current cultivator."
+			)
+		)
+		var body_txt: String = (
+			_t_fallback(
+				"ui.menu.detach_confirm_sandbox_body",
+				"Your cultivator continues living autonomously, is pinned to your Watchlist, and keeps their full life history."
+			)
+			if detach_is_sandbox
+			else _t_fallback(
+				"ui.menu.detach_confirm_mortal_body",
+				"Your cultivator continues living autonomously and is pinned to your Watchlist. Mid-run detach forfeits abandoned life Karma and its Lives ledger entry, disables Fated Achievements and Codex writes while observing, and returning to any mortal vessel requires Possession (Sandbox Mode)."
+			)
+		)
+		_UI.wlbl(ccol, who_txt + "\n" + body_txt, 12, Illustrated.INK, &"", "DetachConfirmDesc", true)
+		var crow := _UI.hbox(ccol, 8, "DetachConfirmActions")
+		var cancel_b := _button(
+			_t_fallback("ui.menu.keep_playing_mortal", "Keep Playing Mortal"), crow, _disarm
+		)
+		cancel_b.name = "CancelDetach"
+		var ok_b := _button(
+			detach_title,
+			crow,
+			func():
+				var rep: String = _pending_detach_replace_pid
+				_armed = ""
+				_pending_detach_replace_pid = ""
+				detach_to_observer_requested.emit(rep)
+		)
+		ok_b.name = "ConfirmDetach"
+		var cin_sb := _UI.sb(DETACH_COMMIT_BG, Illustrated.BRASS, 2, 3, 10.0, 5.0)
+		var cin_hov := _UI.sb(DETACH_COMMIT_BG.lightened(0.12), Color("#F6DC8A"), 2, 3, 10.0, 5.0)
+		ok_b.add_theme_stylebox_override(&"normal", cin_sb)
+		ok_b.add_theme_stylebox_override(&"hover", cin_hov)
+		ok_b.add_theme_stylebox_override(&"focus", cin_hov)
+		ok_b.add_theme_stylebox_override(&"pressed", _UI.sb(DETACH_COMMIT_BG.darkened(0.15), Illustrated.BRASS, 2, 3, 10.0, 5.0))
+		for fk in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+			ok_b.add_theme_color_override(fk, DETACH_COMMIT_FG)
+		_focus_now.bind(cancel_b).call_deferred()
+		return
+	var detach_btn := _button(detach_title, parent, _on_detach_button_pressed)
+	detach_btn.name = "AscendToObserver"
+	if detach_blocked_reason != "":
+		detach_btn.disabled = true
+		var lock_tex: Texture2D = (
+			Illustrated.tex(LOCK_BRASS_ICON_PATH)
+			if ResourceLoader.exists(LOCK_BRASS_ICON_PATH)
+			else UiSymbols.tex("status_lock")
+		)
+		if lock_tex != null:
+			detach_btn.icon = lock_tex
+			detach_btn.add_theme_constant_override(&"icon_max_width", 16)
+			detach_btn.add_theme_constant_override(&"h_separation", 6)
+		TooltipLayer.set_tip(
+			detach_btn,
+			{
+				"title": detach_title,
+				"summary": _t_fallback("err.observer.detach_blocked", detach_blocked_reason),
+			}
+		)
+	else:
+		var eye_tex: Texture2D = (
+			Illustrated.tex(OBSERVER_EMBLEM_ICON_PATH)
+			if ResourceLoader.exists(OBSERVER_EMBLEM_ICON_PATH)
+			else UiSymbols.tex("win_places")
+		)
+		if eye_tex != null:
+			detach_btn.icon = eye_tex
+			detach_btn.add_theme_constant_override(&"icon_max_width", 16)
+			detach_btn.add_theme_constant_override(&"h_separation", 6)
+		TooltipLayer.set_tip(
+			detach_btn,
+			{
+				"title": detach_title,
+				"summary": _t_fallback(
+					"ui.menu.ascend_to_observer_tip",
+					"Leave your current mortal vessel to watch the world unfold autonomously."
+				),
+			}
+		)
+
+
+func _on_detach_button_pressed() -> void:
+	if _busy or detach_blocked_reason != "":
+		return
+	_pending_detach_replace_pid = ""
+	var vessel_already_watched: bool = false
+	if detach_player_id != "":
+		for raw_entry in detach_watchlist_npcs:
+			var eid: String = (
+				str(
+					(raw_entry as Dictionary).get(
+						"id",
+						(raw_entry as Dictionary).get("pid", (raw_entry as Dictionary).get("person_id", ""))
+					)
+				).strip_edges()
+				if raw_entry is Dictionary
+				else str(raw_entry).strip_edges()
+			)
+			if eid == detach_player_id:
+				vessel_already_watched = true
+				break
+	if not vessel_already_watched and detach_watchlist_npcs.size() >= detach_watchlist_cap:
+		_armed = "detach_replace"
+	else:
+		_armed = "detach_confirm"
+	_build()
+
+
 func _emit_new_game() -> void:
 	if _busy:
 		return
-	var clean_name: String = _new_name.strip_edges()
 	var seed_txt: String = _new_seed.strip_edges()
+	if _new_start_mode == "observer":
+		var obs_spec := {
+			"start_mode": "observer",
+			"playthrough_mode": _new_mode,
+			"tribulation_enabled": _new_tribulation,
+		}
+		if seed_txt.is_valid_int():
+			obs_spec["seed"] = int(seed_txt)
+		new_game_requested.emit(obs_spec)
+		return
+	var clean_name: String = _new_name.strip_edges()
 	var spec := {
+		"start_mode": "mortal",
 		"playthrough_mode": _new_mode,
 		"birth_mode": _new_birth_mode,
 		"tribulation_enabled": _new_tribulation,
@@ -1685,8 +2161,9 @@ func _populate_save_card_info(row: HBoxContainer, s: Dictionary, suffix: String,
 	var time_s: String = str(s.get("time", "")).strip_edges()
 	var reason: String = _save_row_reason(s)
 	var head: String = str(s.get("name", s.get("slot", "")))
+	var is_obs: bool = _is_observer_row(s)
 	var realm_idx: int = _save_realm_index(s, realm_s)
-	_add_save_emblem(row, realm_idx)
+	_add_save_emblem(row, realm_idx, is_obs)
 
 	var col := _UI.vbox(row, 2, "", true)
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1714,7 +2191,8 @@ func _populate_save_card_info(row: HBoxContainer, s: Dictionary, suffix: String,
 	if date_s != "":
 		badge_bits.append(UiSymbols.stat_bb(_save_season_sym_id(s, date_s), date_s, 13))
 	if realm_s != "":
-		badge_bits.append(UiSymbols.stat_bb("cult", realm_s, 13, UiSymbols.gilt_hex(true)))
+		var realm_sym: String = "win_places" if is_obs else "cult"
+		badge_bits.append(UiSymbols.stat_bb(realm_sym, realm_s, 13, UiSymbols.gilt_hex(true)))
 	if time_s != "":
 		badge_bits.append(UiSymbols.stat_bb("sym_time", time_s, 13))
 	if not badge_bits.is_empty():
@@ -1723,12 +2201,34 @@ func _populate_save_card_info(row: HBoxContainer, s: Dictionary, suffix: String,
 		)
 		meta_rt.theme_type_variation = &"PaperRichText"
 	_add_mode_badge(col, s, suffix)
+	_add_divine_checkpoint_badge(col, s, suffix)
 
 
-static func _add_save_emblem(row: HBoxContainer, realm_idx: int) -> void:
-	if realm_idx >= 0:
+static func _add_save_emblem(row: HBoxContainer, realm_idx: int, is_observer: bool = false) -> void:
+	if realm_idx >= 0 and not is_observer:
 		var crest: Control = Illustrated.realm_crest(realm_idx, 36.0, true)
 		row.add_child(crest)
+		return
+	if is_observer:
+		var obs_med := _UI.panel(
+			row, _UI.sb(HEADER_PLAQUE_BG, Illustrated.BRASS, 1, 18, 4.0, 4.0), "ObserverEmblemMedallion"
+		)
+		obs_med.custom_minimum_size = Vector2(36, 36)
+		obs_med.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		obs_med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		obs_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var obs_tex: Texture2D = (
+			Illustrated.tex(OBSERVER_EMBLEM_ICON_PATH)
+			if ResourceLoader.exists(OBSERVER_EMBLEM_ICON_PATH)
+			else UiSymbols.tex("win_places")
+		)
+		if obs_tex != null:
+			var obs_ic: TextureRect = _UI.tex_rect(
+				obs_med, obs_tex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ObserverEmblemIcon"
+			)
+			obs_ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			obs_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			obs_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return
 	var med := _UI.panel(
 		row, _UI.sb(HEADER_PLAQUE_BG, Illustrated.BRASS_DIM, 1, 18, 4.0, 4.0), "UnknownRealmMedallion"
@@ -1748,8 +2248,13 @@ static func _add_save_emblem(row: HBoxContainer, realm_idx: int) -> void:
 
 
 static func _save_realm_index(s: Dictionary, realm_text: String) -> int:
+	if _is_observer_row(s):
+		return -1
 	if s.has("realm_index"):
-		return clampi(int(s.get("realm_index", 0)), 0, 4)
+		var raw_idx: int = int(s.get("realm_index", -1))
+		if raw_idx < 0:
+			return -1
+		return clampi(raw_idx, 0, 4)
 	var rid: String = UiSymbols.realm_id_from_text(realm_text)
 	if rid != "":
 		return UiSymbols.REALM_IDS.find(rid)
@@ -1786,30 +2291,79 @@ func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> voi
 	var badge: String = mode_badge(s, _loc())
 	if badge == "":
 		return
+	var status: String = str(s.get("playthrough_status", s.get("status", "")))
 	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
-	var b := _UI.lbl(
-		parent,
-		badge,
-		0,
-		Illustrated.GILT if mode == KarmicRules.MODE_CONTINUE else Illustrated.CINNABAR,
+	var sandbox: bool = bool(s.get("sandbox_mode", false))
+	var badge_color: Color = Illustrated.CINNABAR
+	if sandbox:
+		badge_color = SANDBOX_BADGE_COLOR
+	elif status == "observer":
+		badge_color = OBSERVER_BADGE_COLOR
+	elif mode == KarmicRules.MODE_CONTINUE:
+		badge_color = Illustrated.GILT
+	var b := _UI.lbl(parent, badge, 0, badge_color, false, &"RowLabel", "ModeBadge_" + slot_suffix)
+	var tip_summary: String = ""
+	if status == "observer" and sandbox:
+		tip_summary = _t_fallback(
+			"ui.menu.observer_sandbox_mode_tip",
+			"Observer · Sandbox mode: watch the continent unfold and intervene freely. Profile Codex and Fated Achievements are disabled on this save."
+		)
+	elif status == "observer":
+		tip_summary = _t_fallback(
+			"ui.menu.observer_mode_tip",
+			"Observer mode: watch the continent unfold with full visibility and no mortal vessel. Profile Codex and Fated Achievements do not record while observing."
+		)
+	elif sandbox:
+		tip_summary = _t_fallback(
+			"ui.menu.possessed_sandbox_mode_tip",
+			"Sandbox mode: this save has used God Mode or Possession. Profile Codex, Karma, and Fated Achievements are disabled on this save."
+		)
+	elif mode == KarmicRules.MODE_CONTINUE:
+		tip_summary = _t("ui.menu.continue_mode_death_opens_succession_in_the")
+	else:
+		tip_summary = (
+			_t("ui.menu.one_life_mode_first_death_ends_the_playthrou") + "\n" + _t("ui.menu.one_life_save_rules")
+		)
+	TooltipLayer.set_tip(b, {"title": badge, "summary": tip_summary})
+
+
+static func _is_divine_checkpoint_row(s: Dictionary) -> bool:
+	if bool(s.get("divine_checkpoint", false)):
+		return true
+	return str(s.get("slot", "")).strip_edges().to_lower().begins_with("divine_checkpoint_")
+
+
+func _add_divine_checkpoint_badge(parent: Control, s: Dictionary, slot_suffix: String) -> void:
+	if not _is_divine_checkpoint_row(s):
+		return
+	var badge_txt: String = _t_fallback("ui.menu.badge_divine_checkpoint", "Divine Checkpoint")
+	var row := _UI.hbox(parent, 4, "DivineCheckpointRow_" + slot_suffix, true)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic_tex: Texture2D = UiSymbols.tex("seal_thien_dao")
+	if ic_tex != null:
+		var ic := _UI.tex_rect(
+			row, ic_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "DivineCheckpointIcon_" + slot_suffix
+		)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := _UI.lbl(
+		row,
+		badge_txt,
+		11,
+		SANDBOX_BADGE_COLOR,
 		false,
 		&"RowLabel",
-		"ModeBadge_" + slot_suffix
+		"DivineCheckpointBadge_" + slot_suffix
 	)
 	TooltipLayer.set_tip(
-		b,
+		lbl,
 		{
-			"title": badge,
-			"summary":
-			(
-				_t("ui.menu.continue_mode_death_opens_succession_in_the")
-				if mode == KarmicRules.MODE_CONTINUE
-				else (
-					_t("ui.menu.one_life_mode_first_death_ends_the_playthrou")
-					+ "\n"
-					+ _t("ui.menu.one_life_save_rules")
-				)
-			)
+			"title": badge_txt,
+			"summary": _t_fallback(
+				"ui.god.checkpoint_saved_toast",
+				"Safety checkpoint saved ({slot}).",
+				{"slot": str(s.get("slot", ""))}
+			),
 		}
 	)
 
@@ -1822,7 +2376,11 @@ func format_save_row_date(s: Dictionary) -> String:
 
 
 ## Formats a W8 save row's localized realm from raw typed {realm_index, stage} (or legacy fallback string).
+## Detached Observer saves (`playthrough_status == "observer"` or `realm_index < 0`) display localized
+## `ui.menu.observer_view` instead of `"Qi Refining Layer 1"`.
 func format_save_row_realm(s: Dictionary) -> String:
+	if _is_observer_row(s):
+		return _t_fallback("ui.menu.observer_view", "Observer View")
 	if s.has("realm_index") and s.has("stage"):
 		var r_idx: int = int(s["realm_index"])
 		var stg: int = int(s["stage"])
@@ -1868,9 +2426,16 @@ func _locale_native_label(code: String) -> String:
 
 
 func _row_a11y_name(label_text: String, s: Dictionary) -> String:
-	var badge: String = mode_badge(s, _loc())
+	var parts: PackedStringArray = PackedStringArray()
 	var base: String = label_text.replace("\n", ", ")
-	return ("%s, %s" % [base, badge]) if badge != "" else base
+	if base != "":
+		parts.append(base)
+	var badge: String = mode_badge(s, _loc())
+	if badge != "":
+		parts.append(badge)
+	if _is_divine_checkpoint_row(s):
+		parts.append(_t_fallback("ui.menu.badge_divine_checkpoint", "Divine Checkpoint"))
+	return ", ".join(parts)
 
 
 func _add_settings_section_header(group_id: String, add_top_gap: bool, parent: Control = null) -> void:
@@ -2499,6 +3064,7 @@ func _arm(what: String) -> void:
 func _disarm() -> void:
 	_armed = ""
 	_pending_save_name = ""
+	_pending_detach_replace_pid = ""
 	_build()
 
 

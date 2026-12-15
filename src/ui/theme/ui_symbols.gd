@@ -72,6 +72,43 @@ const WINDOW_ICON_MAP := {
 	"event": "sym_event",
 	"centre": "sym_event",
 	"center": "sym_event",
+	"world_legends": "badge_world_legends",
+	"legends": "badge_world_legends",
+	"observer": "seal_thien_dao",
+	"biography": "badge_biography_scroll",
+}
+
+## Painted 128x128 RGBA UI icons for Observer Mode, God Mode (Thien Dao) & World Chronicle
+## (`design/ux/observer-and-chronicle.md` Icon Registry, Art Bible §7.17 & §8.7).
+const OBSERVER_UI_ICONS := {
+	"badge_clock_pause": "res://assets/icons/ui/badge_clock_pause.png",
+	"badge_clock_play": "res://assets/icons/ui/badge_clock_play.png",
+	"badge_clock_step": "res://assets/icons/ui/badge_clock_step.png",
+	"badge_clock_run_until": "res://assets/icons/ui/badge_clock_run_until.png",
+	"badge_watch_star": "res://assets/icons/ui/badge_watch_star.png",
+	"badge_watch_star_double": "res://assets/icons/ui/badge_watch_star_double.png",
+	"badge_auto_pause_gear": "res://assets/icons/ui/badge_auto_pause_gear.png",
+	"badge_world_legends": "res://assets/icons/ui/badge_world_legends.png",
+	"seal_thien_dao": "res://assets/icons/ui/seal_thien_dao.png",
+	"seal_sandbox": "res://assets/icons/ui/seal_sandbox.png",
+	"badge_observer_eye": "res://assets/icons/ui/badge_observer_eye.png",
+	"badge_biography_scroll": "res://assets/icons/ui/badge_biography_scroll.png",
+	"badge_search_lens": "res://assets/icons/ui/badge_search_lens.png",
+	"badge_war_banner": "res://assets/icons/ui/badge_war_banner.png",
+	"badge_cat_death": "res://assets/icons/ui/badge_cat_death.png",
+	"badge_cat_duel": "res://assets/icons/ui/badge_cat_duel.png",
+	"badge_cat_relic": "res://assets/icons/ui/badge_cat_relic.png",
+	"badge_cat_realm": "res://assets/icons/ui/badge_cat_realm.png",
+	"badge_cat_bond": "res://assets/icons/ui/badge_cat_bond.png",
+	"badge_cat_era": "res://assets/icons/ui/badge_cat_era.png",
+	"badge_cat_travel": "res://assets/icons/ui/badge_cat_travel.png",
+	"badge_cat_tribulation": "res://assets/icons/ui/badge_cat_tribulation.png",
+	"badge_lock_brass": "res://assets/icons/ui/badge_lock_brass.png",
+	"badge_warn_brass": "res://assets/icons/ui/badge_warn_brass.png",
+	"badge_verdict_yes": "res://assets/icons/ui/badge_verdict_yes.png",
+	"badge_verdict_no": "res://assets/icons/ui/badge_verdict_no.png",
+	"badge_memorial_tablet": "res://assets/icons/ui/badge_memorial_tablet.png",
+	"medal_observer_elite": "res://assets/icons/ui/medal_observer_elite.png",
 }
 
 const PLACE_KIND_MAP := {
@@ -115,16 +152,17 @@ static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	if not FileAccess.file_exists(REGISTRY_PATH):
-		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY_PATH))
-	if not (parsed is Dictionary):
-		return
-	var d: Dictionary = parsed as Dictionary
-	_symbols = Dictionary(d.get("symbols", {}))
-	_cb_variants = Dictionary(d.get("cb_variants", {}))
-	_term_icons = Dictionary(d.get("term_icons", {}))
-	_ornaments = Dictionary(d.get("ornaments", {}))
+	if FileAccess.file_exists(REGISTRY_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY_PATH))
+		if parsed is Dictionary:
+			var d: Dictionary = parsed as Dictionary
+			_symbols = Dictionary(d.get("symbols", {}))
+			_cb_variants = Dictionary(d.get("cb_variants", {}))
+			_term_icons = Dictionary(d.get("term_icons", {}))
+			_ornaments = Dictionary(d.get("ornaments", {}))
+	for k in OBSERVER_UI_ICONS:
+		if not _symbols.has(k):
+			_symbols[k] = OBSERVER_UI_ICONS[k]
 
 
 static func _ensure_regexes() -> void:
@@ -166,11 +204,32 @@ static func _ensure_regexes() -> void:
 		_re_keywords.append([re, str(sp[1])])
 
 
+static func _asset_exists(p: String) -> bool:
+	return p != "" and (ResourceLoader.exists(p) or FileAccess.file_exists(p))
+
+
 static func _first_existing(candidates: Array[String]) -> String:
 	for p in candidates:
-		if p != "" and ResourceLoader.exists(p):
+		if _asset_exists(p):
 			return p
 	return ""
+
+
+static func _load_texture(p: String) -> Texture2D:
+	if p == "":
+		return null
+	if _tex_cache.has(p):
+		return _tex_cache[p] as Texture2D
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(p, "Texture2D"):
+		loaded = load(p) as Texture2D
+	if loaded == null and FileAccess.file_exists(p):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(p))
+		if img != null and not img.is_empty():
+			loaded = ImageTexture.create_from_image(img)
+	if loaded != null:
+		_tex_cache[p] = loaded
+	return loaded
 
 
 ## Sets the global red-green colourblind flag honored by all [UiSymbols] helpers when [param cb] is omitted.
@@ -199,11 +258,11 @@ static func path(id: String, cb: Variant = null) -> String:
 		return ""
 	if use_cb and _cb_variants.has(key):
 		var cbp: String = str(_cb_variants[key])
-		if ResourceLoader.exists(cbp):
+		if _asset_exists(cbp):
 			return cbp
 	if _symbols.has(key):
 		var sp: String = str(_symbols[key])
-		return sp if ResourceLoader.exists(sp) else ""
+		return sp if _asset_exists(sp) else ""
 	var colon: int = key.find(":")
 	if colon > 0:
 		var prefix: String = key.substr(0, colon)
@@ -286,17 +345,36 @@ static func path(id: String, cb: Variant = null) -> String:
 	return ""
 
 
-## Returns the cached [Texture2D] for symbol [param id] (honouring [param cb] or global colourblind state), or `null` when missing.
-static func tex(id: String, cb: Variant = null) -> Texture2D:
+## Returns the cached [Texture2D] for symbol [param id] (honouring [param cb] or global colourblind state).
+## When missing, returns [method PlaceholderArt.texture] if [param fallback_placeholder] is `true`, otherwise `null`.
+static func tex(id: String, cb: Variant = null, fallback_placeholder: bool = false) -> Texture2D:
 	var p: String = path(id, cb)
 	if p == "":
-		return null
-	if _tex_cache.has(p):
-		return _tex_cache[p] as Texture2D
-	var loaded: Texture2D = load(p) as Texture2D
-	if loaded != null:
-		_tex_cache[p] = loaded
+		return PlaceholderArt.texture() if fallback_placeholder else null
+	var loaded: Texture2D = _load_texture(p)
+	if loaded == null and fallback_placeholder:
+		return PlaceholderArt.texture()
 	return loaded
+
+
+## Returns the cached painted [Texture2D] for [param id], falling back cleanly to [method PlaceholderArt.texture]
+## whenever the symbol or texture file is missing (never returning a raw Unicode dingbat string for chrome).
+static func tex_or_placeholder(id: String, cb: Variant = null) -> Texture2D:
+	return tex(id, cb, true)
+
+
+## Returns the cached painted [Texture2D] for an Observer/Chronicle/Sandbox icon key, falling back cleanly
+## to [method PlaceholderArt.texture] if missing.
+static func observer_tex(id: String, cb: Variant = null) -> Texture2D:
+	return tex_or_placeholder(id, cb)
+
+
+## Returns the canonical list of all Observer/Chronicle/Sandbox UI icon keys registered in [UiSymbols].
+static func observer_icon_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in OBSERVER_UI_ICONS:
+		out.append(str(k))
+	return out
 
 
 ## Resolves the verified `res://` path for ornament [param id] (supports both 1x/2x kit dicts and single-scale
@@ -632,7 +710,7 @@ static func inline_chip(
 	row.add_theme_constant_override(&"separation", 4)
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t: Texture2D = tex(id, cb)
+	var t: Texture2D = tex_or_placeholder(id, cb) if id.strip_edges() != "" else null
 	if t != null:
 		var tr := TextureRect.new()
 		tr.texture = t

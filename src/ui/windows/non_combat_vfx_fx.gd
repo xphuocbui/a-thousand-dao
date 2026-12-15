@@ -48,9 +48,16 @@ const NAME_MINOR_STAGE_UP := "NonCombatVfxMinorStageUp"
 const NAME_SECT_HEAD_ACCESSION := "NonCombatVfxSectHeadAccession"
 const NAME_FORMAL_ADOPTION := "NonCombatVfxFormalAdoption"
 const NAME_SUBTREE_RESPEC := "NonCombatVfxSubtreeRespec"
+const NAME_DIVINE_RIPPLE := "NonCombatVfxDivineRipple"
+
+const DIVINE_RIPPLE_MIN_GAP_MS: int = 500
+const DIVINE_RIPPLE_WINDOW_MS: int = 1000
+const DIVINE_RIPPLE_MAX_PER_SEC: int = 2
+const DIVINE_RIPPLE_GOLD := Color("#C9A25A")
 
 static var _shader_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
+static var _divine_ripple_timestamps_ms: Array[int] = []
 
 
 ## Lightweight zero-allocation custom-drawn rising spark mote burst (10–14 pre-allocated sparks).
@@ -1034,3 +1041,76 @@ static func play_subtree_respec_burst(
 	if burst != null:
 		burst.set_meta(META_VFX_KIND, "milestone_subtree_respec")
 	return burst
+
+
+## Resets the global divine-ripple rolling rate limiter (for clean scene switches or deterministic unit tests).
+static func reset_divine_ripple_limiter() -> void:
+	_divine_ripple_timestamps_ms.clear()
+
+
+## Plays a brief Thiên Đạo gold-seal rim ripple over [param target] on God-Mode commits.
+## Enforces a global rolling flash limiter (`<= 2 flashes/s` and `>= 500 ms` min gap across rapid commits);
+## returns `false` without spawning an overlay when rate-limited or [param target] is invalid.
+## Under [param reduced_motion] (or OS `DisplayServer.accessibility_should_reduce_animation()`), renders a
+## static `2 px` `#C9A25A` gold rim outline for `800 ms` with zero animated flash/pulse; otherwise fades a
+## single brief `350 ms` gold-seal rim and cleanly `queue_free()`s the transient overlay node.
+static func play_divine_ripple(
+	target: Control, reduced_motion: bool = false, now_ms_override: int = -1
+) -> bool:
+	var parent: Control = _resolve_overlay_parent(target)
+	if parent == null:
+		return false
+	var now_ms: int = now_ms_override if now_ms_override >= 0 else Time.get_ticks_msec()
+	var kept: Array[int] = []
+	for ts in _divine_ripple_timestamps_ms:
+		if now_ms >= ts and (now_ms - ts) < DIVINE_RIPPLE_WINDOW_MS:
+			kept.append(ts)
+	_divine_ripple_timestamps_ms = kept
+	if not _divine_ripple_timestamps_ms.is_empty():
+		var last_ts: int = _divine_ripple_timestamps_ms[_divine_ripple_timestamps_ms.size() - 1]
+		if now_ms - last_ts < DIVINE_RIPPLE_MIN_GAP_MS:
+			return false
+	if _divine_ripple_timestamps_ms.size() >= DIVINE_RIPPLE_MAX_PER_SEC:
+		return false
+	_divine_ripple_timestamps_ms.append(now_ms)
+
+	var use_reduced: bool = reduced_motion or DisplayServer.accessibility_should_reduce_animation()
+	var existing: Node = parent.get_node_or_null(NAME_DIVINE_RIPPLE)
+	if existing != null:
+		_free_vfx_node(existing)
+
+	var overlay := Panel.new()
+	overlay.name = NAME_DIVINE_RIPPLE
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.z_index = 26
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.set_meta(META_VFX_TAG, true)
+	overlay.set_meta(META_VFX_KIND, "divine_ripple")
+	overlay.set_meta(META_REDUCED_MOTION, use_reduced)
+
+	var sb := StyleBoxFlat.new()
+	sb.border_color = DIVINE_RIPPLE_GOLD
+	sb.set_corner_radius_all(3)
+	if use_reduced:
+		sb.draw_center = false
+		sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		sb.set_border_width_all(2)
+	else:
+		sb.draw_center = true
+		sb.bg_color = Color(DIVINE_RIPPLE_GOLD.r, DIVINE_RIPPLE_GOLD.g, DIVINE_RIPPLE_GOLD.b, 0.12)
+		sb.set_border_width_all(3)
+	overlay.add_theme_stylebox_override(&"panel", sb)
+	parent.add_child(overlay)
+
+	if overlay.is_inside_tree():
+		var tw: Tween = overlay.create_tween()
+		overlay.set_meta(META_VFX_TWEEN, tw)
+		if use_reduced:
+			overlay.modulate.a = 1.0
+			tw.tween_interval(0.80)
+			tw.tween_callback(overlay.queue_free)
+		else:
+			overlay.modulate.a = 1.0
+			tw.tween_property(overlay, "modulate:a", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_callback(overlay.queue_free)
+	return true

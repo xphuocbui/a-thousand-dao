@@ -36,6 +36,14 @@ var dry_at_ms := {"A": -1, "B": -1}
 var fatigue_start_ms := {"A": -1, "B": -1}
 ## Sorted timestamps (ms) of major combat beats (art casts, act transitions, ward breaks, rhythm shifts, KO) for Auto-Pace.
 var major_event_times_ms: PackedFloat64Array = PackedFloat64Array()
+## True when built for a zero-mutation Observer Mode spectator replay (`FightScreen.open_spectator_replay`).
+var is_spectator_replay: bool = false
+## Unique replay identifier from `w_observer_state` (`""` for live/practice fights).
+var replay_id: String = ""
+## Replay authenticity tag: `"authoritative"` (exact CombatService playback) or `"reenactment"` (outcome-conditioned).
+var replay_kind: String = ""
+## True when all reenactment seeds diverged and the replay opens directly to the outcome summary card.
+var spectator_fallback: bool = false
 
 
 ## Builds the model from [param fight] (a practice_fight result).
@@ -171,7 +179,227 @@ static func from_fight(fight: Dictionary, art_tiers: Dictionary = {}) -> FightPl
 	p.major_event_times_ms = PackedFloat64Array()
 	for mk in m_keys:
 		p.major_event_times_ms.append(float(mk))
+	if bool(fight.get("spectator_replay", false)):
+		p.is_spectator_replay = true
+		p.replay_id = str(fight.get("replay_id", ""))
+		p.replay_kind = str(fight.get("replay_kind", "reenactment"))
+		p.spectator_fallback = bool(fight.get("spectator_fallback", false))
 	return p
+
+
+## Builds a zero-mutation spectator replay [FightPlayback] model directly from a
+## [method GameSession.replay_spectator_fight] result dictionary (or pre-serialized fight payload).
+static func from_spectator_replay(replay_result: Dictionary, art_tiers: Dictionary = {}) -> FightPlayback:
+	var fight_dict: Dictionary = spectator_replay_to_fight_dict(replay_result)
+	var p: FightPlayback = from_fight(fight_dict, art_tiers)
+	p.is_spectator_replay = true
+	p.replay_id = str(fight_dict.get("replay_id", ""))
+	p.replay_kind = str(fight_dict.get("replay_kind", "reenactment"))
+	p.spectator_fallback = bool(fight_dict.get("spectator_fallback", false))
+	return p
+
+
+## Pure read-only converter translating a [method GameSession.replay_spectator_fight] payload into
+## the standard `fight` dictionary consumed by [method from_fight] and [method FightScreen.open_fight].
+## Performs zero mutation to [param replay_result] or any game state.
+static func spectator_replay_to_fight_dict(replay_result: Dictionary) -> Dictionary:
+	var rid: String = str(replay_result.get("replay_id", "")).strip_edges()
+	var rkind: String = str(replay_result.get("replay_kind", "reenactment")).strip_edges().to_lower()
+	if rkind != "authoritative":
+		rkind = "reenactment"
+	var is_fallback: bool = bool(replay_result.get("fallback", false))
+	var lethal: bool = bool(replay_result.get("lethal", false))
+
+	# Case 1: Caller supplied a pre-serialized fight dictionary under `"fight"` or directly at top-level.
+	var pre_v: Variant = replay_result.get("fight", null)
+	if pre_v is Dictionary and not (pre_v as Dictionary).is_empty():
+		var pre: Dictionary = (pre_v as Dictionary).duplicate(true)
+		pre["spectator_replay"] = true
+		pre["replay_id"] = rid if rid != "" else str(pre.get("replay_id", ""))
+		pre["replay_kind"] = rkind
+		pre["spectator_fallback"] = is_fallback
+		pre["lethal"] = lethal or bool(pre.get("lethal", false))
+		return pre
+	if replay_result.has("rows") and replay_result.get("a") is Dictionary and replay_result.get("b") is Dictionary:
+		var direct: Dictionary = replay_result.duplicate(true)
+		direct["spectator_replay"] = true
+		direct["replay_id"] = rid
+		direct["replay_kind"] = rkind
+		direct["spectator_fallback"] = is_fallback
+		direct["lethal"] = lethal
+		return direct
+
+	# Case 2: Raw `GameSession.replay_spectator_fight()` result with `FightResult` and `descriptor`.
+	var desc: Dictionary = (
+		(replay_result.get("descriptor") as Dictionary)
+		if replay_result.get("descriptor") is Dictionary
+		else {}
+	)
+	var a_id: String = str(replay_result.get("a_id", desc.get("a_id", "A")))
+	var b_id: String = str(replay_result.get("b_id", desc.get("b_id", "B")))
+	var build_a: Dictionary = (
+		(desc.get("build_a") as Dictionary) if desc.get("build_a") is Dictionary else {}
+	)
+	var build_b: Dictionary = (
+		(desc.get("build_b") as Dictionary) if desc.get("build_b") is Dictionary else {}
+	)
+	var a_name: String = str(
+		replay_result.get("a_name", desc.get("a_name", build_a.get("name", a_id)))
+	).strip_edges()
+	var b_name: String = str(
+		replay_result.get("b_name", desc.get("b_name", build_b.get("name", b_id)))
+	).strip_edges()
+	if a_name == "":
+		a_name = a_id if a_id != "" else "Fighter A"
+	if b_name == "":
+		b_name = b_id if b_id != "" else "Fighter B"
+
+	var raw_res: Variant = replay_result.get("result", null)
+	var rows: Array = []
+	var winner_code: String = ""
+	var ending_s: String = "ko"
+	var t_ms_v: int = 0
+	var seconds_v: float = 0.0
+	var a_end_d: Dictionary = {}
+	var b_end_d: Dictionary = {}
+	var miss_sum: Dictionary = {"A": {}, "B": {}}
+	var life_costs_d: Dictionary = {"A": 0.0, "B": 0.0}
+
+	if raw_res is FightResult:
+		var fr: FightResult = raw_res as FightResult
+		winner_code = fr.win_code()
+		var end_keys: PackedStringArray = FightResult.Ending.keys()
+		var e_idx: int = clampi(int(fr.ending), 0, maxi(0, end_keys.size() - 1))
+		ending_s = str(end_keys[e_idx]).to_lower()
+		t_ms_v = int(fr.t_ms)
+		seconds_v = float(fr.seconds)
+		miss_sum = Dictionary(fr.art_miss_summary).duplicate(true)
+		life_costs_d = Dictionary(fr.life_costs).duplicate(true)
+		a_end_d = _spectator_fighter_end(fr.a_end)
+		b_end_d = _spectator_fighter_end(fr.b_end)
+		var kind_keys: PackedStringArray = FightLogRow.Kind.keys()
+		for row in fr.log_rows:
+			if row == null:
+				continue
+			var vals: Array = Array(row.values)
+			var k_idx: int = clampi(int(row.kind), 0, maxi(0, kind_keys.size() - 1))
+			var rdict := {
+				"kind": str(kind_keys[k_idx]).to_lower(),
+				"t_ms": int(row.t_ms),
+				"side": str(row.side),
+				"other": str(row.other),
+				"art": str(row.art_id),
+				"hit_kind": str(row.hit_kind),
+				"values": vals,
+			}
+			if row.kind == FightLogRow.Kind.HIT:
+				rdict["is_crit"] = row.is_crit or (vals.size() > 6 and float(vals[6]) > 0.5)
+				rdict["ward_sh"] = row.ward_sh if not is_zero_approx(row.ward_sh) else (float(vals[7]) if vals.size() > 7 else 0.0)
+				rdict["body_sh"] = row.body_sh if not is_zero_approx(row.body_sh) else (float(vals[8]) if vals.size() > 8 else 0.0)
+				rdict["ward_drain"] = row.ward_drain if not is_zero_approx(row.ward_drain) else (float(vals[9]) if vals.size() > 9 else 0.0)
+			rows.append(rdict)
+	else:
+		var wid_str: String = str(replay_result.get("winner_id", replay_result.get("expected_winner_id", "")))
+		if wid_str != "" and wid_str == a_id:
+			winner_code = "A"
+		elif wid_str != "" and wid_str == b_id:
+			winner_code = "B"
+		else:
+			winner_code = ""
+		is_fallback = true
+
+	var side_a: Dictionary = _spectator_side_info(a_id, a_name, build_a, a_end_d)
+	var side_b: Dictionary = _spectator_side_info(b_id, b_name, build_b, b_end_d)
+	return {
+		"ok": bool(replay_result.get("ok", true)),
+		"spectator_replay": true,
+		"replay_id": rid,
+		"replay_kind": rkind,
+		"spectator_fallback": is_fallback,
+		"lethal": lethal,
+		"situation": str(desc.get("situation", "world_duel")),
+		"rows": rows,
+		"a": side_a,
+		"b": side_b,
+		"winner": winner_code,
+		"ending": ending_s,
+		"t_ms": t_ms_v,
+		"seconds": seconds_v,
+		"a_end": a_end_d,
+		"b_end": b_end_d,
+		"art_miss_summary": miss_sum,
+		"life_costs": life_costs_d,
+		"autopsy_summary": {},
+		"notes": [],
+	}
+
+
+static func _spectator_fighter_end(fe: FighterEnd) -> Dictionary:
+	if fe == null:
+		return {}
+	return {
+		"health": float(fe.health),
+		"health_max": float(fe.health_max),
+		"hp_max": float(fe.health_max),
+		"linh_luc": float(fe.linh_luc),
+		"linh_luc_base": float(fe.linh_luc_base),
+		"down": bool(fe.down),
+		"spent": float(fe.spent),
+		"dealt": float(fe.dealt),
+		"fatigue": float(fe.fatigue),
+		"healed": float(fe.healed),
+		"ward_paid": float(fe.ward_paid),
+		"dry_at_ms": int(fe.dry_at_ms),
+	}
+
+
+static func _spectator_side_info(pid: String, display_name: String, build_d: Dictionary, end_d: Dictionary) -> Dictionary:
+	var arts_out: Array = []
+	for raw_a in Array(build_d.get("arts", [])):
+		if raw_a is Dictionary:
+			var ad: Dictionary = raw_a as Dictionary
+			var aid: String = str(ad.get("id", ""))
+			if aid != "":
+				arts_out.append({
+					"id": aid,
+					"name": str(ad.get("name", FightLog.humanize_id(aid))),
+					"cd": float(ad.get("cd", 3.0)),
+					"cost": float(ad.get("cost", 0.0)),
+					"element": str(ad.get("element", "")),
+					"dtype": str(ad.get("dtype", "")),
+					"pool": str(ad.get("pool", "qi")),
+				})
+		elif str(raw_a) != "":
+			var aid_s: String = str(raw_a)
+			arts_out.append({
+				"id": aid_s,
+				"name": FightLog.humanize_id(aid_s),
+				"cd": 3.0,
+				"cost": 0.0,
+				"element": "",
+				"dtype": "",
+				"pool": "qi",
+			})
+	return {
+		"id": pid,
+		"name": display_name,
+		"realm": str(build_d.get("realm_label", build_d.get("realm", ""))),
+		"roots": str(build_d.get("roots", "")),
+		"sect_name": str(build_d.get("sect_name", "")),
+		"portrait": Dictionary(build_d.get("portrait", {})) if build_d.get("portrait") is Dictionary else {},
+		"arts": arts_out,
+		"companions": [],
+		"wards": [],
+		"shields": [],
+		"feeds": [],
+		"effects": [],
+		"effect_info": {},
+		"items": [],
+		"slotted_combat": [],
+		"slotted_phu_bao": {},
+		"hp_max": float(end_d.get("health_max", build_d.get("hp_max", 100.0))),
+		"sheet": Dictionary(build_d.get("sheet", {})) if build_d.get("sheet") is Dictionary else {},
+	}
 
 
 static func _is_major_art_beat(

@@ -44,10 +44,18 @@ signal great_project_emblem_clicked(place_id: String, gp: Dictionary)
 signal great_project_tooltip_requested(source: Control)
 ## The player started dragging to pan or scrolling the wheel to zoom (lets the screen dismiss unlocked hover tooltips).
 signal navigation_started
+## The player manually panned or dragged the map camera (auto-releases Observer follow-camera lock).
+signal manual_pan_started
 ## The player right-clicked the map at [param screen_pos] (canvas/layout coordinates) without dragging.
 ## [param info] holds `{tile: Vector2i, in_bounds: bool, place_id: String, place_name: String, province_id: int,
 ## region_grid_id: int, local_pos: Vector2}`.
 signal map_context_requested(screen_pos: Vector2, info: Dictionary)
+## The player clicked a single traveler disc or chose a cultivator inside the Cluster Picker Popover.
+signal traveler_selected(pid: String)
+## The player clicked Follow on a cultivator row inside the Cluster Picker Popover.
+signal traveler_follow_requested(pid: String)
+## Emitted when keyboard/gamepad traveler disc focus moves to a cluster (`{}` when cleared).
+signal traveler_focus_changed(cluster: Dictionary)
 
 const DRAG_THRESHOLD := 10.0
 const PAN_STEP := 40.0
@@ -62,6 +70,26 @@ const HUD_TOP_BAR_EXCLUSION_Y := 78.0
 const GP_SYMBOL_DIR := "res://assets/map/symbols"
 const GP_MIN_HIT_LAYOUT_PX := 32.0  # >= 24x24 screen px at 75% UiScale (AC-HUD-GP-06)
 const GP_DEFAULT_RUIN_SEASONS := 4
+## Traveler Overlay (`design/ux/observer-and-chronicle.md` §7.2) caps, clustering & Cluster Picker bounds.
+const TRAVELER_CAP_WATCHED := 32
+const TRAVELER_CAP_ARC_LEADS := 40
+const TRAVELER_CAP_ELITES := 40
+const TRAVELER_CLUSTER_RADIUS_PX := 24.0
+const TRAVELER_MIN_HIT_LAYOUT_PX := 32.0
+const TRAVELER_CLUSTER_HIT_LAYOUT_PX := 34.0
+const TRAVELER_PICKER_WIDTH := 396.0
+const TRAVELER_PICKER_MAX_SCROLL_H := 320.0
+const TRAVELER_COLOR_ROSEWOOD := Color("#2A1A12")
+const TRAVELER_COLOR_ROSEWOOD_BTN := Color("#382318")
+const TRAVELER_COLOR_ROSEWOOD_HOVER := Color("#4C3020")
+const TRAVELER_COLOR_ROSEWOOD_PRESS := Color("#20120B")
+const TRAVELER_COLOR_PARCHMENT := Color("#E3D4AE")
+const TRAVELER_COLOR_PARCHMENT_HOVER := Color("#EFE3C4")
+const TRAVELER_COLOR_PARCHMENT_PRESS := Color("#D4C29A")
+const TRAVELER_COLOR_INK := Color("#2B2118")
+const TRAVELER_COLOR_BONE := Color("#E8D9B5")
+const TRAVELER_COLOR_BRASS := Color("#C9A25A")
+const TRAVELER_COLOR_SEPIA := Color("#7A5C38")
 ## All 10 canonical Great Project kinds, each backed by a borderless Style-G woodblock silhouette (`gp_<kind>.png`).
 const GP_KINDS: Array[String] = [
 	"tu_linh_dai_tran",
@@ -182,6 +210,8 @@ var _borders_on: bool = true  # element 13's Borders toggle: region and province
 var _realms: Array = []  # [{name, centre: Vector2 tile, width_tiles}]
 var _region_info: Dictionary = {}  # grid region id -> {name, holder_name}
 var _region_holder: Dictionary = {}  # grid region id -> holder key (for landmass interior checks)
+var _historical_border_override: Dictionary = {}  # grid_id (int) or region_id (String) -> {holder_key, holder_name}
+var _historical_border_active: bool = false
 const BORDER_LOD := 1.15  # the border geometry is rebuilt per zoom band of this ratio (dashes stay within ~7 % of px)
 var _border_cache: Dictionary = {}  # {band, bold: [double polylines in tiles]} (the holder lines; the rest: _border_mesh)
 var _border_mesh := BorderMesh.new()  # the province and region lines, one static mesh drawn by a shader
@@ -272,6 +302,22 @@ var _gp_emblem_textures: Dictionary = {}  # kind -> Texture2D (or null)
 var _gp_emblem_nodes: Dictionary = {}  # place_id -> Control (Element 36 borderless far-map woodblock symbol)
 var _gp_monument_tweens: Array = []  # tracked so Reduced Motion enforces strictly 0 active monument tweens
 var _gp_last_jump_instant: bool = false  # true when last jump_to_place snapped in 1 frame under Reduced Motion
+## Traveler Overlay (`design/ux/observer-and-chronicle.md` §7.2) state (strictly ADR-0006 DTOs).
+var _traveler_filter: String = "off"
+var _traveler_rows: Array = []
+var _traveler_reduced_motion: bool = false
+var _traveler_observer_mode: bool = true
+var _traveler_trails: Array = []
+var _traveler_clusters: Array = []
+var _hover_traveler_idx: int = -1
+var _hover_traveler_sig: String = ""
+var _focus_traveler_idx: int = -1
+var _traveler_cluster_popup: PopupPanel = null
+var _traveler_cluster_title: Label = null
+var _traveler_cluster_close_btn: Button = null
+var _traveler_cluster_scroll: ScrollContainer = null
+var _traveler_cluster_list: VBoxContainer = null
+var _traveler_cluster_open_members: Array = []
 
 
 func _init() -> void:
@@ -489,12 +535,10 @@ func set_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	if colourblind != _colourblind:
 		_colourblind = colourblind
 		_politics_sig = ""
-		if not _last_regions.is_empty() and _grid_size != Vector2i.ZERO:
-			_politics_sig = (
-				("cb|" if _colourblind else "")
-				+ "|".join(_last_regions.map(func(r): return "%s=%s" % [r.get("grid_id", 0), r.get("holder_key", "")]))
-			)
-			_bake_politics(_last_regions)
+		_rebake_effective_politics()
+		queue_redraw()
+	_sync_alive_travelers()
+	if not _traveler_clusters.is_empty():
 		queue_redraw()
 
 
@@ -1039,6 +1083,7 @@ func _relayout() -> void:
 		mb.visible = shown
 		mb.modulate.a = 1.0 if (mb.kind == "player" or mb.kind == "abode") else clampf(w, 0.0, 1.0)
 	_relayout_great_projects(w, sc)
+	_rebuild_traveler_overlay()
 	_sync_pre_draw_layers(w, sc)
 	queue_redraw()
 
@@ -1050,6 +1095,7 @@ func _sync_pre_draw_layers(w: float, sc: float) -> void:
 	if _alive != null:
 		_alive.set_map_view(_origin(), sc, w, _grid_size)
 	_sync_alive_smoke(w, sc)
+	_sync_alive_travelers()
 
 
 func _sync_terrain_view(sc: float) -> void:
@@ -1440,6 +1486,16 @@ func _draw_map() -> void:
 		var t_n: int = Time.get_ticks_usec()
 		_draw_province_names()
 		draw_parts["province_names"] = Time.get_ticks_usec() - t_n
+	if _alive == null and (not _traveler_trails.is_empty() or not _traveler_clusters.is_empty()):
+		AliveLayer.draw_traveler_overlay_on(
+			self,
+			_traveler_trails,
+			_traveler_clusters,
+			0.0,
+			_colourblind,
+			_hover_traveler_idx,
+			_focus_traveler_idx
+		)
 
 
 ## Configures real multi-waypoint `Fastest` vs `Safest Roads` travel preview paths and hazard highlights (`T2-05`).
@@ -3270,6 +3326,7 @@ func _load_alive(cfg: Variant, grid: ContinentGrid = null) -> void:
 	_essence_places_sig = ""
 	_sync_alive_essence()
 	_sync_alive_world_markers()
+	_sync_alive_travelers()
 
 
 ## Enables or disables the terrain-integrated GPU Linh Khí flow pass on TerrainView (defaults to true).
@@ -3350,6 +3407,7 @@ func _sync_alive_essence() -> void:
 	var dens_sum: float = 0.0
 	var first_id: String = str((_places[0] as Dictionary).get("id", "")) if n > 0 else ""
 	var last_id: String = str((_places[n - 1] as Dictionary).get("id", "")) if n > 0 else ""
+	# ADR-0006 UI DTO boundary: read pre-projected dto["density"] directly without re-multiplying by qi_mult_divine.
 	for p in _places:
 		if p is Dictionary:
 			var pd: Dictionary = p as Dictionary
@@ -3530,14 +3588,148 @@ func set_regions(regions: Array, font: Font) -> void:
 	_regions_data_ver += 1
 	_realm_layout_cache_key = ""
 	_subregion_layout_cache_key = ""
+	_rebake_effective_politics()
+	queue_redraw()
+
+
+## Previews historical sect territory borders from [param owner_map] (e.g. from `GameQuery.historical_borders`)
+## without mutating the live region list. Accepts `{grid_id_or_region_id: holder_key_or_dict}` or a wrapper
+## dictionary containing `"owners"` / `"holders"` / `"regions"`.
+func set_historical_border_override(owner_map: Dictionary) -> void:
+	_historical_border_override = _normalize_historical_owner_map(owner_map)
+	_historical_border_active = true
+	_politics_sig = ""
+	_rebake_effective_politics()
+	queue_redraw()
+
+
+## Clears any active historical border scrubber override and restores live political borders.
+func clear_historical_border_override() -> void:
+	if not _historical_border_active and _historical_border_override.is_empty():
+		return
+	_historical_border_active = false
+	_historical_border_override.clear()
+	_politics_sig = ""
+	_rebake_effective_politics()
+	queue_redraw()
+
+
+## True while a read-only historical border scrubber override is currently active on the map.
+func has_historical_border_override() -> bool:
+	return _historical_border_active
+
+
+static func _normalize_historical_owner_map(owner_map: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if owner_map.is_empty():
+		return out
+	# Direct GameQuery.historical_borders() payload: {regions: {region_id -> sect_id}, sects: {sect_id -> {key, name}}}
+	if owner_map.get("regions", null) is Dictionary and owner_map.get("sects", null) is Dictionary:
+		var reg_map: Dictionary = owner_map["regions"] as Dictionary
+		var sects_map: Dictionary = owner_map["sects"] as Dictionary
+		for raw_rk in reg_map:
+			var sid: String = str(reg_map[raw_rk]).strip_edges()
+			var hk: String = ""
+			var hn: String = ""
+			if sid != "" and sects_map.has(sid) and sects_map[sid] is Dictionary:
+				var sd: Dictionary = sects_map[sid] as Dictionary
+				hk = str(sd.get("key", sid)).strip_edges()
+				hn = str(sd.get("name", "")).strip_edges()
+			else:
+				hk = sid
+			var rec := {"holder_key": hk, "holder_name": hn}
+			out[raw_rk] = rec
+			var ks: String = str(raw_rk).strip_edges()
+			if ks != "":
+				out[ks] = rec
+				if ks.is_valid_int():
+					out[int(ks)] = rec
+		return out
+	var source: Variant = owner_map
+	for wrap_k in ["owners", "holders", "by_grid", "by_region", "regions"]:
+		if owner_map.has(wrap_k) and (owner_map[wrap_k] is Dictionary or owner_map[wrap_k] is Array):
+			source = owner_map[wrap_k]
+			break
+	if source is Array:
+		for raw_r in source as Array:
+			if not (raw_r is Dictionary):
+				continue
+			var rd: Dictionary = raw_r as Dictionary
+			var rec := {
+				"holder_key": str(rd.get("holder_key", rd.get("sect_key", rd.get("owner_key", "")))),
+				"holder_name": str(rd.get("holder_name", rd.get("sect_name", rd.get("owner_name", "")))),
+			}
+			var gid: int = int(rd.get("grid_id", 0))
+			if gid > 0:
+				out[gid] = rec
+				out[str(gid)] = rec
+			var rid: String = str(rd.get("id", rd.get("region_id", ""))).strip_edges()
+			if rid != "":
+				out[rid] = rec
+		return out
+	if source is Dictionary:
+		for raw_k in (source as Dictionary):
+			var raw_v: Variant = (source as Dictionary)[raw_k]
+			var rec: Dictionary = {}
+			if raw_v is Dictionary:
+				var vd: Dictionary = raw_v as Dictionary
+				rec = {
+					"holder_key": str(vd.get("holder_key", vd.get("sect_key", vd.get("owner_key", vd.get("key", ""))))),
+					"holder_name": str(vd.get("holder_name", vd.get("sect_name", vd.get("owner_name", vd.get("name", ""))))),
+				}
+			else:
+				var hk: String = str(raw_v).strip_edges()
+				rec = {"holder_key": hk, "holder_name": ""}
+			out[raw_k] = rec
+			var ks: String = str(raw_k).strip_edges()
+			if ks != "":
+				out[ks] = rec
+				if ks.is_valid_int():
+					out[int(ks)] = rec
+	return out
+
+
+func _effective_regions_for_politics(regions: Array) -> Array:
+	if not _historical_border_active:
+		return regions
+	var out: Array = []
+	for raw_r in regions:
+		if not (raw_r is Dictionary):
+			out.append(raw_r)
+			continue
+		var r: Dictionary = (raw_r as Dictionary).duplicate(false)
+		var gid: int = int(r.get("grid_id", 0))
+		var rid: String = str(r.get("id", "")).strip_edges()
+		var ov: Variant = null
+		if gid > 0 and _historical_border_override.has(gid):
+			ov = _historical_border_override[gid]
+		elif gid > 0 and _historical_border_override.has(str(gid)):
+			ov = _historical_border_override[str(gid)]
+		elif rid != "" and _historical_border_override.has(rid):
+			ov = _historical_border_override[rid]
+		if ov is Dictionary:
+			var ovd: Dictionary = ov as Dictionary
+			var new_key: String = str(ovd.get("holder_key", ""))
+			r["holder_key"] = new_key
+			var new_name: String = str(ovd.get("holder_name", ""))
+			if new_name != "" or new_key == "":
+				r["holder_name"] = new_name
+		out.append(r)
+	return out
+
+
+func _rebake_effective_politics() -> void:
+	if _last_regions.is_empty() or _grid_size == Vector2i.ZERO:
+		return
+	var eff: Array = _effective_regions_for_politics(_last_regions)
 	var sig: String = (
 		("cb|" if _colourblind else "")
-		+ "|".join(regions.map(func(r): return "%s=%s" % [r.get("grid_id", 0), r.get("holder_key", "")]))
+		+ ("hist|" if _historical_border_active else "")
+		+ "|".join(eff.map(func(r): return "%s=%s" % [r.get("grid_id", 0), r.get("holder_key", "")]))
 	)
-	if sig != _politics_sig and _grid_size != Vector2i.ZERO:
+	if sig != _politics_sig:
 		_politics_sig = sig
-		_bake_politics(regions)
-	queue_redraw()
+		_bake_politics(eff)
 
 
 func _bake_politics(regions: Array) -> void:
@@ -4593,10 +4785,10 @@ func place_hover_tooltip(p: Dictionary) -> Variant:
 	var holder_name: String = str(rec.get("holder_name", ""))
 	if holder_name != "":
 		lines.append(_t("ui.map_view.held_by", {"p0": holder_name}))
-	if rec.get("qi") is Dictionary:
-		var density: float = float((rec.get("qi") as Dictionary).get("density", 0.0))
-		if density > 0.0:
-			lines.append(_t("ui.map.context.tag_tile_qi", {"p0": "%.2f" % density}))
+	var qi_d: Dictionary = rec.get("qi") as Dictionary if rec.get("qi") is Dictionary else {}
+	var density: float = float(rec.get("density", p.get("density", qi_d.get("density", 0.0))))
+	if density > 0.0:
+		lines.append(_t("ui.map.context.tag_tile_qi", {"p0": "%.2f" % density}))
 	if fact_str == "" and lines.is_empty():
 		return pname
 	var tip: Dictionary = {
@@ -4821,7 +5013,7 @@ func _region_under(pos: Vector2) -> int:
 func _update_cursor_shape() -> void:
 	if _dragging:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
-	elif _hover_id != "":
+	elif _hover_id != "" or _hover_traveler_idx >= 0:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -4832,12 +5024,14 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and mb.pressed:
+			close_traveler_cluster_picker()
 			navigation_started.emit()
 			zoom_by(step if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / step, mb.position)
 			accept_event()
 		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
 			if mb.pressed:
-				if mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click:
+				if mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click and _traveler_cluster_index_at(mb.position) < 0:
+					close_traveler_cluster_picker()
 					_pressed = false
 					_dragging = false
 					_pan_vel = Vector2.ZERO
@@ -4848,6 +5042,7 @@ func _gui_input(event: InputEvent) -> void:
 					var reg_px: float = float(_zcfg.get("region_zoom_px", 12.0))
 					var target_px: float = reg_px if tile_scale() < reg_px * 0.95 else minf(_max_px(), tile_scale() * 1.45)
 					navigation_started.emit()
+					manual_pan_started.emit()
 					_glide_to(target_px, t)
 					accept_event()
 					return
@@ -4872,11 +5067,16 @@ func _gui_input(event: InputEvent) -> void:
 						)
 						set_process(true)
 				if _pressed and not _dragging and mb.button_index == MOUSE_BUTTON_LEFT:
-					var p: Dictionary = _place_at(mb.position)
-					if not p.is_empty():
-						place_clicked.emit(str(p.id))
-					elif province_at(mb.position) > 0:
-						province_clicked.emit(province_at(mb.position))
+					var trav_idx: int = _traveler_cluster_index_at(mb.position)
+					if trav_idx >= 0:
+						_activate_traveler_cluster(trav_idx)
+					else:
+						close_traveler_cluster_picker()
+						var p: Dictionary = _place_at(mb.position)
+						if not p.is_empty():
+							place_clicked.emit(str(p.id))
+						elif province_at(mb.position) > 0:
+							province_clicked.emit(province_at(mb.position))
 				_pressed = false
 				_dragging = false
 				_update_cursor_shape()
@@ -4897,7 +5097,9 @@ func _gui_input(event: InputEvent) -> void:
 			_r_pressed = false
 		if _pressed and (_dragging or mm.position.distance_to(_press_pos) > DRAG_THRESHOLD):
 			if not _dragging:
+				close_traveler_cluster_picker()
 				navigation_started.emit()
+				manual_pan_started.emit()
 			_dragging = true
 			_update_cursor_shape()
 			_center -= (mm.position - _drag_from) / tile_scale()
@@ -4907,6 +5109,27 @@ func _gui_input(event: InputEvent) -> void:
 				_drag_samples.pop_front()
 			_clamp_center()
 			_relayout()
+		var trav_idx: int = _traveler_cluster_index_at(mm.position)
+		if trav_idx >= 0:
+			var cl: Dictionary = _traveler_clusters[trav_idx] as Dictionary
+			var t_sig: String = str(cl.get("sig", ""))
+			if trav_idx != _hover_traveler_idx or t_sig != _hover_traveler_sig or _hover_id != "" or _hover_region != 0:
+				_hover_traveler_idx = trav_idx
+				_hover_traveler_sig = t_sig
+				_hover_id = ""
+				_hover_region = 0
+				_update_cursor_shape()
+				TooltipLayer.set_tip(self, _traveler_hover_tooltip(cl))
+				if _alive != null:
+					_alive.set_traveler_interaction_state(_hover_traveler_idx, _focus_traveler_idx)
+				queue_redraw()
+			return
+		var left_traveler: bool = _hover_traveler_idx >= 0
+		if left_traveler:
+			_hover_traveler_idx = -1
+			_hover_traveler_sig = ""
+			if _alive != null:
+				_alive.set_traveler_interaction_state(-1, _focus_traveler_idx)
 		var p: Dictionary = _place_at(mm.position)
 		var id: String = str(p.get("id", ""))
 		var prov_mode_on: bool = _province_mode != MODE_TERRAIN
@@ -4916,7 +5139,7 @@ func _gui_input(event: InputEvent) -> void:
 			if prov > 0
 			else (0 if id != "" or near_weight() >= 0.5 or prov_mode_on else _region_under(mm.position))
 		)
-		if id != _hover_id or reg != _hover_region:
+		if left_traveler or id != _hover_id or reg != _hover_region:
 			_hover_id = id
 			_hover_region = reg
 			_update_cursor_shape()
@@ -4945,11 +5168,37 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed:
 		var kev := event as InputEventKey
 		var kc: Key = kev.physical_keycode if kev.physical_keycode != KEY_NONE else kev.keycode
+		var text_active_k: bool = is_inside_tree() and InputGuards.is_text_input_active(get_viewport())
+		if kc == KEY_ESCAPE:
+			if is_traveler_cluster_picker_open():
+				close_traveler_cluster_picker()
+				accept_event()
+				return
+			if _focus_traveler_idx >= 0:
+				clear_traveler_focus()
+				accept_event()
+				return
+		var no_mods_k: bool = not kev.ctrl_pressed and not kev.alt_pressed and not kev.meta_pressed
+		if not text_active_k and not is_traveler_cluster_picker_open():
+			if (
+				kc == KEY_BRACKETLEFT
+				and no_mods_k
+				and _traveler_filter != "off"
+				and (not _traveler_clusters.is_empty() or not _traveler_rows.is_empty())
+			):
+				if cycle_traveler_focus(-1 if kev.shift_pressed else 1):
+					accept_event()
+					return
+			if _focus_traveler_idx >= 0 and no_mods_k and (kc in [KEY_ENTER, KEY_KP_ENTER] or event.is_action_pressed("ui_accept")):
+				if activate_focused_traveler():
+					accept_event()
+					return
 		var pan: Vector2 = (
 			{KEY_LEFT: Vector2(-1, 0), KEY_RIGHT: Vector2(1, 0), KEY_UP: Vector2(0, -1), KEY_DOWN: Vector2(0, 1)}
 			. get(kc, Vector2.ZERO)
 		)
 		if pan != Vector2.ZERO:
+			manual_pan_started.emit()
 			if is_reduced_motion_active():
 				_center += pan * PAN_STEP / tile_scale()
 				_clamp_center()
@@ -4985,6 +5234,14 @@ func _gui_input(event: InputEvent) -> void:
 				accept_event()
 	elif event is InputEventJoypadButton and event.pressed:
 		var jb: JoyButton = (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_A and not is_traveler_cluster_picker_open() and _focus_traveler_idx >= 0:
+			if activate_focused_traveler():
+				accept_event()
+				return
+		elif jb == JOY_BUTTON_B and not is_traveler_cluster_picker_open() and _focus_traveler_idx >= 0:
+			if clear_traveler_focus():
+				accept_event()
+				return
 		if jb == JOY_BUTTON_RIGHT_STICK:
 			zoom_fit()
 			accept_event()
@@ -5011,6 +5268,21 @@ func _notification(what: int) -> void:
 		_joy_zoom_out = 0.0
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		if _hover_traveler_idx >= 0:
+			_hover_traveler_idx = -1
+			_hover_traveler_sig = ""
+			if _alive != null:
+				_alive.set_traveler_interaction_state(-1, _focus_traveler_idx)
+			queue_redraw()
+
+
+func _exit_tree() -> void:
+	if _traveler_cluster_popup != null and is_instance_valid(_traveler_cluster_popup):
+		_traveler_cluster_popup.hide()
+		_traveler_cluster_popup.visible = false
+		if _traveler_cluster_popup.get_parent() == null:
+			_traveler_cluster_popup.free()
+			_traveler_cluster_popup = null
 
 
 # --- Great Projects (#49) Elements 36–37 Overlays ---------------------------------------------------------------------
@@ -5244,6 +5516,12 @@ func refresh_locale() -> void:
 			TooltipLayer.set_tip(ctl, _gp_tooltip_content(gp, place_rec))
 			ctl.accessibility_name = _gp_a11y_name(gp)
 			ctl.queue_redraw()
+	if is_traveler_cluster_picker_open() and not _traveler_cluster_open_members.is_empty():
+		_populate_traveler_cluster_popup(_traveler_cluster_open_members)
+	if _hover_traveler_idx >= 0 and _hover_traveler_idx < _traveler_clusters.size():
+		TooltipLayer.set_tip(self, _traveler_hover_tooltip(_traveler_clusters[_hover_traveler_idx] as Dictionary))
+	elif _focus_traveler_idx >= 0 and _focus_traveler_idx < _traveler_clusters.size():
+		TooltipLayer.set_tip(self, _traveler_hover_tooltip(_traveler_clusters[_focus_traveler_idx] as Dictionary))
 	_relayout()
 
 
@@ -5628,3 +5906,831 @@ func _draw_far_landmark_names(
 		var baseline := Vector2(cand.position.x + 3.0, cand.position.y + use_font.get_ascent(fs) + 1.0)
 		draw_string_outline(use_font, baseline, pname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, halo)
 		draw_string(use_font, baseline, pname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+# --- Traveler Overlay & Accessible Cluster Picker Popover (`design/ux/observer-and-chronicle.md` §7.2) ----------------
+
+
+## Updates the active MapView Traveler Overlay from deep-copied `GameQuery.active_travelers()` DTO rows.
+## Enforces anti-clutter caps (`off`: 0; `watched`: <= 32; `arc_leads`: <= 40; `elites`: <= 40), strict Mortal
+## Redaction (`agency_visible == false` never draws trails/arrowheads or reveals destination/ETA/goal), tight
+## clustering (`<= 24 px`), and `>= 32 x 32` layout-px hit areas.
+func set_travelers(
+	rows: Array, filter_id: String = "off", reduced_motion: bool = false, observer_mode: bool = true
+) -> void:
+	var filt: String = filter_id.strip_edges().to_lower()
+	_traveler_filter = filt
+	_traveler_reduced_motion = reduced_motion
+	_traveler_observer_mode = observer_mode
+	if filt == "off" or rows.is_empty():
+		_traveler_rows.clear()
+		_traveler_trails.clear()
+		_traveler_clusters.clear()
+		_hover_traveler_idx = -1
+		_hover_traveler_sig = ""
+		_focus_traveler_idx = -1
+		close_traveler_cluster_picker()
+		if _alive != null:
+			_alive.clear_traveler_overlay()
+		_update_cursor_shape()
+		queue_redraw()
+		return
+
+	var cap: int = TRAVELER_CAP_ELITES
+	match filt:
+		"watched":
+			cap = TRAVELER_CAP_WATCHED
+		"arc_leads":
+			cap = TRAVELER_CAP_ARC_LEADS
+		"elites":
+			cap = TRAVELER_CAP_ELITES
+
+	var kept: Array = []
+	for raw in rows:
+		if kept.size() >= cap:
+			break
+		if not (raw is Dictionary):
+			continue
+		var row: Dictionary = (raw as Dictionary).duplicate(true)
+		var pid: String = str(row.get("pid", "")).strip_edges()
+		if pid == "":
+			continue
+		kept.append(row)
+	_traveler_rows = kept
+	_rebuild_traveler_overlay()
+	_sync_alive_travelers()
+	if is_traveler_cluster_picker_open():
+		if _traveler_clusters.is_empty():
+			close_traveler_cluster_picker()
+		elif not _traveler_cluster_open_members.is_empty():
+			_populate_traveler_cluster_popup(_traveler_cluster_open_members)
+	queue_redraw()
+
+
+## Returns true when keyboard/gamepad focus currently highlights a visible traveler disc or cluster.
+func has_focused_traveler() -> bool:
+	return _focus_traveler_idx >= 0 and _focus_traveler_idx < _traveler_clusters.size()
+
+
+## Clears keyboard/gamepad traveler disc focus cleanly and updates [AliveLayer] and [TooltipLayer].
+func clear_traveler_focus() -> bool:
+	if _focus_traveler_idx < 0:
+		return false
+	_focus_traveler_idx = -1
+	if _alive != null:
+		_alive.set_traveler_interaction_state(_hover_traveler_idx, -1)
+	if _hover_traveler_idx < 0:
+		TooltipLayer.set_tip(self, "")
+	queue_redraw()
+	traveler_focus_changed.emit({})
+	return true
+
+
+## Cycles keyboard/gamepad focus across visible traveler discs (`step > 0` forward, `step < 0` backward),
+## panning gently if needed, drawing the double focus ring on [AliveLayer], and updating [TooltipLayer].
+func cycle_traveler_focus(step: int = 1) -> bool:
+	if _traveler_filter == "off":
+		return false
+	if _traveler_clusters.is_empty():
+		if _traveler_rows.is_empty():
+			return false
+		for raw_r in _traveler_rows:
+			if not (raw_r is Dictionary):
+				continue
+			var r: Dictionary = raw_r as Dictionary
+			var st: Vector2 = _resolve_traveler_tile(r.get("step_pos", null), str(r.get("route_step_id", "")))
+			if st.x < 0.0 or st.y < 0.0:
+				st = _resolve_traveler_tile(r.get("origin_pos", null), str(r.get("origin_id", "")))
+			if st.x >= 0.0 and st.y >= 0.0:
+				_center = st
+				_clamp_center()
+				_relayout()
+				break
+		if _traveler_clusters.is_empty():
+			return false
+
+	var n: int = _traveler_clusters.size()
+	var dir: int = -1 if step < 0 else 1
+	var next_idx: int = (
+		(0 if dir > 0 else n - 1)
+		if (_focus_traveler_idx < 0 or _focus_traveler_idx >= n)
+		else posmod(_focus_traveler_idx + dir, n)
+	)
+	var target_cl: Dictionary = _traveler_clusters[next_idx] as Dictionary
+	var target_sig: String = str(target_cl.get("sig", ""))
+	var target_pid: String = str(target_cl.get("pid", ""))
+	var target_pos: Vector2 = target_cl.get("pos", Vector2.ZERO) as Vector2
+	if size.x > 72.0 and size.y > 72.0:
+		var inner_rect := Rect2(Vector2.ZERO, size).grow(-36.0)
+		if not inner_rect.has_point(target_pos):
+			var target_tile: Vector2 = local_to_tile(target_pos)
+			if _grid_size.x > 0 and _grid_size.y > 0:
+				target_tile = target_tile.clamp(Vector2.ZERO, Vector2(_grid_size))
+			centre_on(target_tile)
+			for ci in _traveler_clusters.size():
+				var cdict: Dictionary = _traveler_clusters[ci] as Dictionary
+				if str(cdict.get("sig", "")) == target_sig or str(cdict.get("pid", "")) == target_pid:
+					next_idx = ci
+					break
+
+	_focus_traveler_idx = clampi(next_idx, 0, maxi(0, _traveler_clusters.size() - 1))
+	if is_inside_tree() and is_visible_in_tree() and not has_focus():
+		grab_focus()
+	if _alive != null:
+		_alive.set_traveler_interaction_state(_hover_traveler_idx, _focus_traveler_idx)
+	var cl: Dictionary = _traveler_clusters[_focus_traveler_idx] as Dictionary
+	TooltipLayer.set_tip(self, _traveler_hover_tooltip(cl))
+	queue_redraw()
+	traveler_focus_changed.emit(cl.duplicate(true))
+	return true
+
+
+## Activates the currently focused traveler disc (`traveler_selected` for single disc, or opens
+## the accessible Cluster Picker Popover for multi-member clusters).
+func activate_focused_traveler() -> bool:
+	if _focus_traveler_idx < 0 or _focus_traveler_idx >= _traveler_clusters.size():
+		return false
+	_activate_traveler_cluster(_focus_traveler_idx)
+	return true
+
+
+## Returns true when the Traveler Cluster Picker Popover is currently open and visible.
+func is_traveler_cluster_picker_open() -> bool:
+	return (
+		_traveler_cluster_popup != null
+		and is_instance_valid(_traveler_cluster_popup)
+		and _traveler_cluster_popup.visible
+	)
+
+
+## Closes the Traveler Cluster Picker Popover cleanly and resets cluster focus highlight.
+func close_traveler_cluster_picker() -> void:
+	if _traveler_cluster_popup != null and is_instance_valid(_traveler_cluster_popup):
+		_traveler_cluster_popup.hide()
+		_traveler_cluster_popup.visible = false
+	_traveler_cluster_open_members.clear()
+	if _focus_traveler_idx >= 0:
+		_focus_traveler_idx = -1
+		if _alive != null:
+			_alive.set_traveler_interaction_state(_hover_traveler_idx, -1)
+		queue_redraw()
+
+
+## Returns hit-test metadata (`[{"pid", "cluster_pids", "rect", "screen_rect"}]`) for every visible traveler
+## disc or cluster, guaranteeing each `rect` and `screen_rect` is at least `32 x 32` layout px.
+func get_traveler_hit_rects() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw_cl in _traveler_clusters:
+		if not (raw_cl is Dictionary):
+			continue
+		var cl: Dictionary = raw_cl as Dictionary
+		var r: Rect2 = cl.get("rect", Rect2()) as Rect2
+		var sr: Rect2 = cl.get("screen_rect", Rect2()) as Rect2
+		out.append({
+			"pid": str(cl.get("pid", "")),
+			"cluster_pids": Array(cl.get("pids", [])).duplicate(),
+			"rect": r,
+			"screen_rect": sr,
+		})
+	return out
+
+
+## Deterministically opens the accessible Cluster Picker Popover for visible cluster index [param idx].
+## Returns true when the cluster exists and the popover was opened, or false when [param idx] is out of range.
+func open_traveler_cluster_picker_for_index(idx: int) -> bool:
+	if idx < 0 or idx >= _traveler_clusters.size():
+		return false
+	var cl: Dictionary = _traveler_clusters[idx] as Dictionary
+	var members: Array = Array(cl.get("members", []))
+	if members.is_empty():
+		return false
+	_ensure_traveler_cluster_popup()
+	_focus_traveler_idx = idx
+	if _alive != null:
+		_alive.set_traveler_interaction_state(_hover_traveler_idx, _focus_traveler_idx)
+	_populate_traveler_cluster_popup(members)
+
+	var row_h: float = 54.0
+	var desired_scroll_h: float = minf(TRAVELER_PICKER_MAX_SCROLL_H, maxf(56.0, float(members.size()) * row_h + 6.0))
+	var pop_w: int = int(TRAVELER_PICKER_WIDTH)
+	var pop_h: int = int(ceilf(desired_scroll_h + 60.0))
+	if _traveler_cluster_scroll != null:
+		_traveler_cluster_scroll.custom_minimum_size = Vector2(TRAVELER_PICKER_WIDTH - 24.0, desired_scroll_h)
+
+	var anchor_local: Vector2 = cl.get("pos", Vector2.ZERO) as Vector2
+	var anchor_global: Vector2 = global_position + anchor_local
+	var vp_sz: Vector2 = Vector2(1280.0, 720.0)
+	if is_inside_tree():
+		var vr: Rect2 = get_viewport_rect()
+		if vr.size.x > 0.0 and vr.size.y > 0.0:
+			vp_sz = vr.size
+	elif size.x > 0.0 and size.y > 0.0:
+		vp_sz = size
+
+	var max_w: int = maxi(280, int(floorf(vp_sz.x - 24.0)))
+	var max_h: int = maxi(160, int(floorf(vp_sz.y - 24.0)))
+	pop_w = mini(pop_w, max_w)
+	pop_h = mini(pop_h, max_h)
+	var safe_bottom: int = int(floorf(vp_sz.y)) - 60
+	if is_inside_tree() and get_parent() != null:
+		var z4_ctl: Control = get_parent().get_node_or_null("Z4BottomToolbar") as Control
+		if z4_ctl != null and z4_ctl.visible and z4_ctl.size.y > 0.5:
+			safe_bottom = mini(safe_bottom, int(floorf(z4_ctl.get_global_rect().position.y)) - 8)
+	var max_y: int = maxi(12, mini(int(vp_sz.y) - pop_h - 12, safe_bottom - pop_h))
+	var centered_y: int = int(roundf(anchor_global.y - float(pop_h) * 0.5))
+	var desired_y: int = centered_y
+	if centered_y + pop_h > safe_bottom:
+		var flipped_y: int = int(roundf(anchor_global.y - float(pop_h) - 18.0))
+		desired_y = flipped_y if flipped_y >= 12 else max_y
+	var px: int = clampi(int(roundf(anchor_global.x + 18.0)), 12, maxi(12, int(vp_sz.x) - pop_w - 12))
+	var py: int = clampi(desired_y, 12, max_y)
+
+	_traveler_cluster_popup.min_size = Vector2i(mini(320, pop_w), mini(140, pop_h))
+	_traveler_cluster_popup.max_size = Vector2i(max_w, max_h)
+	if is_inside_tree():
+		_traveler_cluster_popup.popup(Rect2i(px, py, pop_w, pop_h))
+	else:
+		_traveler_cluster_popup.position = Vector2i(px, py)
+		_traveler_cluster_popup.size = Vector2i(pop_w, pop_h)
+		_traveler_cluster_popup.visible = true
+
+	var first_btn: Button = _first_cluster_picker_row_button()
+	if first_btn != null and is_inside_tree():
+		first_btn.grab_focus.call_deferred()
+	queue_redraw()
+	return true
+
+
+func _is_traveler_reduced_motion() -> bool:
+	return _traveler_reduced_motion or is_reduced_motion_active()
+
+
+func _sync_alive_travelers() -> void:
+	if _alive == null:
+		return
+	if _traveler_filter == "off" or (_traveler_trails.is_empty() and _traveler_clusters.is_empty()):
+		_alive.clear_traveler_overlay()
+		return
+	_alive.set_traveler_overlay(
+		_traveler_trails,
+		_traveler_clusters,
+		_is_traveler_reduced_motion(),
+		_colourblind,
+		_hover_traveler_idx,
+		_focus_traveler_idx
+	)
+
+
+func _traveler_hit_side(is_cluster: bool) -> float:
+	var base: float = TRAVELER_CLUSTER_HIT_LAYOUT_PX if is_cluster else TRAVELER_MIN_HIT_LAYOUT_PX
+	var scale_f: float = 1.0
+	if is_inside_tree() and get_window() != null:
+		scale_f = maxf(0.25, float(get_window().content_scale_factor))
+	if scale_f < 0.75:
+		return maxf(base, ceilf(24.0 / scale_f))
+	return maxf(TRAVELER_MIN_HIT_LAYOUT_PX, base)
+
+
+func _resolve_traveler_tile(pos_val: Variant, place_id: String = "") -> Vector2:
+	if pos_val is Vector2:
+		var v2: Vector2 = pos_val as Vector2
+		if v2.x > 0.0 or v2.y > 0.0:
+			return v2
+	elif pos_val is Vector2i:
+		var vi: Vector2i = pos_val as Vector2i
+		if vi.x > 0 or vi.y > 0:
+			return Vector2(float(vi.x), float(vi.y))
+	elif pos_val is Array and (pos_val as Array).size() >= 2:
+		var ax: float = float((pos_val as Array)[0])
+		var ay: float = float((pos_val as Array)[1])
+		if ax > 0.0 or ay > 0.0:
+			return Vector2(ax, ay)
+	if place_id != "" and _place_by_id.has(place_id):
+		var pl: Dictionary = _place_by_id[place_id] as Dictionary
+		var pt: Variant = pl.get("tile", null)
+		if pt is Vector2i:
+			return Vector2(pt as Vector2i)
+		if pt is Vector2:
+			return pt as Vector2
+		if pt is Array and (pt as Array).size() >= 2:
+			return Vector2(float((pt as Array)[0]), float((pt as Array)[1]))
+	return Vector2(-1.0, -1.0)
+
+
+func _traveler_tile_to_local(tile_v: Vector2) -> Vector2:
+	return _origin() + (tile_v + Vector2(0.5, 0.5)) * tile_scale()
+
+
+static func _traveler_icon_key_for_flags(has_watched: bool, has_arc_lead: bool, has_elite: bool) -> String:
+	if has_watched:
+		return "badge_watch_star"
+	if has_arc_lead:
+		return "seal_thien_dao"
+	if has_elite:
+		return "medal_observer_elite"
+	return "badge_cat_travel"
+
+
+func _build_traveler_trail_points(
+	row: Dictionary, orig_tile: Vector2, step_tile: Vector2, dest_tile: Vector2
+) -> PackedVector2Array:
+	# Strict Mortal Redaction: NEVER build a trail when agency_visible is false.
+	if not bool(row.get("agency_visible", false)):
+		return PackedVector2Array()
+	var tile_chain: Array[Vector2] = []
+	var orig_id: String = str(row.get("origin_id", "")).strip_edges()
+	var step_id: String = str(row.get("route_step_id", "")).strip_edges()
+	var dest_id: String = str(row.get("dest_id", "")).strip_edges()
+	var raw_wps: Variant = row.get("waypoints", null)
+	if raw_wps is PackedStringArray or raw_wps is Array:
+		for raw_wp in raw_wps:
+			var wp_tile := Vector2(-1.0, -1.0)
+			if raw_wp is String:
+				var wid: String = str(raw_wp).strip_edges()
+				if wid == orig_id and orig_tile.x >= 0.0:
+					wp_tile = orig_tile
+				elif wid == step_id and step_tile.x >= 0.0:
+					wp_tile = step_tile
+				elif wid == dest_id and dest_tile.x >= 0.0:
+					wp_tile = dest_tile
+				else:
+					wp_tile = _resolve_traveler_tile(null, wid)
+			else:
+				wp_tile = _resolve_traveler_tile(raw_wp, "")
+			if wp_tile.x >= 0.0 and wp_tile.y >= 0.0:
+				if tile_chain.is_empty() or tile_chain[tile_chain.size() - 1].distance_squared_to(wp_tile) > 0.01:
+					tile_chain.append(wp_tile)
+
+	var has_dest: bool = (
+		dest_tile.x >= 0.0
+		and not tile_chain.is_empty()
+		and tile_chain[tile_chain.size() - 1].distance_squared_to(dest_tile) <= 0.25
+	)
+	if tile_chain.size() < 2 or not has_dest:
+		tile_chain.clear()
+		for cand in [orig_tile, step_tile, dest_tile]:
+			if cand.x >= 0.0 and cand.y >= 0.0:
+				if tile_chain.is_empty() or tile_chain[tile_chain.size() - 1].distance_squared_to(cand) > 0.01:
+					tile_chain.append(cand)
+
+	var pts := PackedVector2Array()
+	if tile_chain.size() < 2:
+		return pts
+	for tv in tile_chain:
+		var lp: Vector2 = _traveler_tile_to_local(tv)
+		if pts.is_empty() or pts[pts.size() - 1].distance_to(lp) >= 1.0:
+			pts.append(lp)
+	return pts
+
+
+func _rebuild_traveler_overlay() -> void:
+	_traveler_trails.clear()
+	_traveler_clusters.clear()
+	if _traveler_filter == "off" or _traveler_rows.is_empty():
+		_hover_traveler_idx = -1
+		_hover_traveler_sig = ""
+		return
+
+	var has_vp: bool = size.x > 0.0 and size.y > 0.0
+	var vp_rect := Rect2(Vector2.ZERO, size).grow(16.0)
+	var clusters: Array = []
+
+	for raw in _traveler_rows:
+		if not (raw is Dictionary):
+			continue
+		var row: Dictionary = raw as Dictionary
+		var pid: String = str(row.get("pid", "")).strip_edges()
+		if pid == "":
+			continue
+		var orig_tile: Vector2 = _resolve_traveler_tile(row.get("origin_pos", null), str(row.get("origin_id", "")))
+		var step_tile: Vector2 = _resolve_traveler_tile(row.get("step_pos", null), str(row.get("route_step_id", "")))
+		if step_tile.x < 0.0 or step_tile.y < 0.0:
+			step_tile = orig_tile
+		if step_tile.x < 0.0 or step_tile.y < 0.0:
+			continue
+
+		var pos: Vector2 = _traveler_tile_to_local(step_tile)
+		var agency_vis: bool = bool(row.get("agency_visible", false))
+		if agency_vis:
+			var dest_tile: Vector2 = _resolve_traveler_tile(row.get("dest_pos", null), str(row.get("dest_id", "")))
+			var trail_pts: PackedVector2Array = _build_traveler_trail_points(row, orig_tile, step_tile, dest_tile)
+			if trail_pts.size() >= 2:
+				_traveler_trails.append({
+					"pid": pid,
+					"agency_visible": true,
+					"pts": trail_pts,
+				})
+
+		if has_vp and not vp_rect.has_point(pos):
+			continue
+
+		var is_w: bool = bool(row.get("watched", false))
+		var is_a: bool = bool(row.get("is_arc_lead", false))
+		var is_e: bool = bool(row.get("is_elite", false))
+
+		var matched_idx: int = -1
+		for ci in clusters.size():
+			var cpos: Vector2 = (clusters[ci] as Dictionary)["pos"] as Vector2
+			if cpos.distance_to(pos) <= TRAVELER_CLUSTER_RADIUS_PX:
+				matched_idx = ci
+				break
+
+		if matched_idx >= 0:
+			var cl: Dictionary = clusters[matched_idx] as Dictionary
+			var members: Array = cl["members"] as Array
+			var pids: Array = cl["pids"] as Array
+			members.append(row)
+			pids.append(pid)
+			var sp: Vector2 = (cl["sum_pos"] as Vector2) + pos
+			cl["sum_pos"] = sp
+			cl["pos"] = sp / float(members.size())
+			cl["count"] = members.size()
+			cl["has_watched"] = bool(cl["has_watched"]) or is_w
+			cl["has_arc_lead"] = bool(cl["has_arc_lead"]) or is_a
+			cl["has_elite"] = bool(cl["has_elite"]) or is_e
+		else:
+			clusters.append({
+				"pid": pid,
+				"pids": [pid],
+				"members": [row],
+				"pos": pos,
+				"sum_pos": pos,
+				"count": 1,
+				"has_watched": is_w,
+				"has_arc_lead": is_a,
+				"has_elite": is_e,
+			})
+
+	for raw_cl in clusters:
+		var cl: Dictionary = raw_cl as Dictionary
+		var cnt: int = int(cl["count"])
+		var pos: Vector2 = cl["pos"] as Vector2
+		var hit_side: float = _traveler_hit_side(cnt > 1)
+		var half := Vector2(hit_side * 0.5, hit_side * 0.5)
+		var rect := Rect2(pos - half, Vector2(hit_side, hit_side))
+		var screen_rect := Rect2(global_position + rect.position, rect.size)
+		var pids_arr: Array = cl["pids"] as Array
+		var pids_str := PackedStringArray()
+		for p_item in pids_arr:
+			pids_str.append(str(p_item))
+		cl["rect"] = rect
+		cl["screen_rect"] = screen_rect
+		cl["sig"] = ",".join(pids_str)
+		cl["icon_key"] = _traveler_icon_key_for_flags(
+			bool(cl["has_watched"]), bool(cl["has_arc_lead"]), bool(cl["has_elite"])
+		)
+	_traveler_clusters = clusters
+
+	if _hover_traveler_idx >= _traveler_clusters.size():
+		_hover_traveler_idx = -1
+		_hover_traveler_sig = ""
+	if _focus_traveler_idx >= _traveler_clusters.size():
+		_focus_traveler_idx = -1
+
+
+func _traveler_cluster_index_at(local_pos: Vector2) -> int:
+	if _traveler_clusters.is_empty():
+		return -1
+	var best_idx: int = -1
+	var best_d2: float = INF
+	for i in _traveler_clusters.size():
+		var cl: Dictionary = _traveler_clusters[i] as Dictionary
+		var r: Rect2 = cl.get("rect", Rect2()) as Rect2
+		if r.has_point(local_pos):
+			var cpos: Vector2 = cl.get("pos", r.get_center()) as Vector2
+			var d2: float = cpos.distance_squared_to(local_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best_idx = i
+	return best_idx
+
+
+func _activate_traveler_cluster(idx: int) -> void:
+	if idx < 0 or idx >= _traveler_clusters.size():
+		return
+	var cl: Dictionary = _traveler_clusters[idx] as Dictionary
+	var members: Array = Array(cl.get("members", []))
+	if members.is_empty():
+		return
+	if members.size() == 1:
+		close_traveler_cluster_picker()
+		var pid: String = str((members[0] as Dictionary).get("pid", "")).strip_edges()
+		if pid != "":
+			traveler_selected.emit(pid)
+	else:
+		open_traveler_cluster_picker_for_index(idx)
+
+
+func _traveler_eta_text(eta_i: int, dest_nm: String) -> String:
+	if eta_i <= 1:
+		return _t("ui.map.cluster_picker_eta_one", {"dest": dest_nm})
+	return _t("ui.map.cluster_picker_eta", {"eta": eta_i, "dest": dest_nm})
+
+
+func _traveler_hover_tooltip(cluster: Dictionary) -> Dictionary:
+	var members: Array = Array(cluster.get("members", []))
+	if members.is_empty():
+		return {}
+	if members.size() == 1:
+		var row: Dictionary = members[0] as Dictionary
+		var pid: String = str(row.get("pid", ""))
+		var nm: String = str(row.get("name", pid))
+		var realm_nm: String = str(row.get("realm_name", "")).strip_edges()
+		var sect_nm: String = str(row.get("sect_name", "")).strip_edges()
+		var fact_parts := PackedStringArray()
+		if realm_nm != "":
+			fact_parts.append(realm_nm)
+		if sect_nm != "":
+			fact_parts.append(sect_nm)
+		var lines: Array[String] = []
+		if bool(row.get("agency_visible", false)):
+			var goal_lbl: String = str(row.get("goal_label", "")).strip_edges()
+			if goal_lbl != "":
+				lines.append(goal_lbl)
+			var orig_nm: String = str(row.get("origin_name", "")).strip_edges()
+			var dest_nm: String = str(row.get("dest_name", "")).strip_edges()
+			var eta_i: int = maxi(1, int(row.get("eta_seasons", 1)))
+			var eta_txt: String = _traveler_eta_text(eta_i, dest_nm)
+			if orig_nm != "":
+				lines.append("%s · %s" % [orig_nm, eta_txt])
+			else:
+				lines.append(eta_txt)
+		else:
+			# Strict Mortal Redaction: NEVER leak destination, ETA, or goal.
+			lines.append(_t("ui.map.cluster_picker_veiled"))
+		var tip: Dictionary = {
+			"id": "traveler:%s" % pid,
+			"title": nm,
+			"lines": lines,
+		}
+		if not fact_parts.is_empty():
+			tip["fact"] = " · ".join(fact_parts)
+		return tip
+
+	var lines_cl: Array[String] = []
+	var shown: int = mini(5, members.size())
+	for i in shown:
+		var m: Dictionary = members[i] as Dictionary
+		var m_nm: String = str(m.get("name", m.get("pid", "")))
+		var m_rlm: String = str(m.get("realm_name", "")).strip_edges()
+		lines_cl.append("%s (%s)" % [m_nm, m_rlm] if m_rlm != "" else m_nm)
+	if members.size() > shown:
+		lines_cl.append("+%d" % (members.size() - shown))
+	return {
+		"id": "traveler_cluster:%s" % str(cluster.get("sig", "")),
+		"title": _t("ui.map.cluster_picker_title", {"n": members.size()}),
+		"lines": lines_cl,
+	}
+
+
+func _ensure_traveler_cluster_popup() -> void:
+	if _traveler_cluster_popup != null and is_instance_valid(_traveler_cluster_popup):
+		return
+	_traveler_cluster_popup = PopupPanel.new()
+	_traveler_cluster_popup.name = "TravelerClusterPickerPopup"
+	_traveler_cluster_popup.borderless = true
+	_traveler_cluster_popup.transparent_bg = false
+	_traveler_cluster_popup.add_theme_stylebox_override(
+		&"panel",
+		WindowUiHelpers.sb(
+			TRAVELER_COLOR_ROSEWOOD,
+			TRAVELER_COLOR_BRASS,
+			2,
+			4,
+			10.0,
+			8.0,
+			8,
+			Color(0.03, 0.01, 0.01, 0.60)
+		)
+	)
+	_traveler_cluster_popup.popup_hide.connect(_on_traveler_cluster_popup_hide)
+	_traveler_cluster_popup.window_input.connect(_on_traveler_cluster_popup_input)
+	add_child(_traveler_cluster_popup)
+
+	var root_col := VBoxContainer.new()
+	root_col.name = "ClusterPickerRoot"
+	root_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_col.add_theme_constant_override(&"separation", 6)
+	_traveler_cluster_popup.add_child(root_col)
+
+	var hdr := HBoxContainer.new()
+	hdr.name = "ClusterPickerHeader"
+	hdr.add_theme_constant_override(&"separation", 8)
+	root_col.add_child(hdr)
+
+	_traveler_cluster_title = Label.new()
+	_traveler_cluster_title.name = "ClusterPickerTitle"
+	_traveler_cluster_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_traveler_cluster_title.add_theme_font_size_override(&"font_size", 15)
+	_traveler_cluster_title.add_theme_color_override(&"font_color", TRAVELER_COLOR_BONE)
+	hdr.add_child(_traveler_cluster_title)
+
+	_traveler_cluster_close_btn = Button.new()
+	_traveler_cluster_close_btn.name = "ClusterPickerCloseButton"
+	_traveler_cluster_close_btn.focus_mode = Control.FOCUS_ALL
+	_traveler_cluster_close_btn.custom_minimum_size = Vector2(64.0, 32.0)
+	_style_traveler_rosewood_button(_traveler_cluster_close_btn, 13)
+	_traveler_cluster_close_btn.pressed.connect(close_traveler_cluster_picker)
+	hdr.add_child(_traveler_cluster_close_btn)
+
+	_traveler_cluster_scroll = ScrollContainer.new()
+	_traveler_cluster_scroll.name = "ClusterPickerScroll"
+	_traveler_cluster_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_traveler_cluster_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_traveler_cluster_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_traveler_cluster_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	WindowUiHelpers.style_scrollbar(_traveler_cluster_scroll.get_v_scroll_bar())
+	root_col.add_child(_traveler_cluster_scroll)
+
+	_traveler_cluster_list = VBoxContainer.new()
+	_traveler_cluster_list.name = "ClusterPickerList"
+	_traveler_cluster_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_traveler_cluster_list.add_theme_constant_override(&"separation", 6)
+	_traveler_cluster_scroll.add_child(_traveler_cluster_list)
+
+
+func _on_traveler_cluster_popup_hide() -> void:
+	_traveler_cluster_open_members.clear()
+	if _focus_traveler_idx >= 0:
+		_focus_traveler_idx = -1
+		if _alive != null:
+			_alive.set_traveler_interaction_state(_hover_traveler_idx, -1)
+		queue_redraw()
+
+
+func _on_traveler_cluster_popup_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		var kev := event as InputEventKey
+		var kc: Key = kev.physical_keycode if kev.physical_keycode != KEY_NONE else kev.keycode
+		if kc == KEY_ESCAPE:
+			close_traveler_cluster_picker()
+			if _traveler_cluster_popup != null:
+				_traveler_cluster_popup.set_input_as_handled()
+
+
+static func _style_traveler_rosewood_button(btn: Button, font_sz: int = 13) -> void:
+	var norm: StyleBoxFlat = WindowUiHelpers.sb(TRAVELER_COLOR_ROSEWOOD_BTN, TRAVELER_COLOR_BRASS, 1, 3, 10.0, 4.0)
+	var hov: StyleBoxFlat = WindowUiHelpers.sb_dup(norm, TRAVELER_COLOR_ROSEWOOD_HOVER, TRAVELER_COLOR_BONE, 1)
+	var prs: StyleBoxFlat = WindowUiHelpers.sb_dup(norm, TRAVELER_COLOR_ROSEWOOD_PRESS, TRAVELER_COLOR_BRASS, 1)
+	btn.add_theme_stylebox_override(&"normal", norm)
+	btn.add_theme_stylebox_override(&"hover", hov)
+	btn.add_theme_stylebox_override(&"pressed", prs)
+	btn.add_theme_stylebox_override(&"hover_pressed", prs)
+	btn.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(TRAVELER_COLOR_BONE, TRAVELER_COLOR_INK))
+	for k in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+		btn.add_theme_color_override(k, TRAVELER_COLOR_BONE)
+	btn.add_theme_font_size_override(&"font_size", font_sz)
+
+
+static func _style_traveler_row_button(btn: Button) -> void:
+	var norm: StyleBoxFlat = WindowUiHelpers.sb(TRAVELER_COLOR_PARCHMENT, TRAVELER_COLOR_SEPIA, 1, 3, 8.0, 5.0)
+	var hov: StyleBoxFlat = WindowUiHelpers.sb_dup(norm, TRAVELER_COLOR_PARCHMENT_HOVER, TRAVELER_COLOR_INK, 1)
+	var prs: StyleBoxFlat = WindowUiHelpers.sb_dup(norm, TRAVELER_COLOR_PARCHMENT_PRESS, TRAVELER_COLOR_INK, 1)
+	btn.add_theme_stylebox_override(&"normal", norm)
+	btn.add_theme_stylebox_override(&"hover", hov)
+	btn.add_theme_stylebox_override(&"pressed", prs)
+	btn.add_theme_stylebox_override(&"hover_pressed", prs)
+	btn.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(TRAVELER_COLOR_BONE, TRAVELER_COLOR_INK))
+	for k in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+		btn.add_theme_color_override(k, TRAVELER_COLOR_INK)
+	btn.add_theme_font_size_override(&"font_size", 13)
+
+
+func _populate_traveler_cluster_popup(members: Array) -> void:
+	_ensure_traveler_cluster_popup()
+	_traveler_cluster_open_members = members.duplicate(true)
+	_traveler_cluster_title.text = _t("ui.map.cluster_picker_title", {"n": members.size()})
+	var close_lbl: String = _t("ui.map.cluster_picker_close")
+	_traveler_cluster_close_btn.text = close_lbl
+	_traveler_cluster_close_btn.accessibility_name = close_lbl
+
+	for child in _traveler_cluster_list.get_children():
+		_traveler_cluster_list.remove_child(child)
+		child.queue_free()
+
+	var select_btns: Array[Button] = []
+	var follow_btns: Array = []  # Array of Button or null (only rendered in Observer Mode on visible rows)
+	var follow_lbl: String = _t("ui.observer.follow")
+	if follow_lbl == "ui.observer.follow":
+		follow_lbl = "Follow"
+
+	for i in members.size():
+		var row: Dictionary = members[i] as Dictionary
+		var pid: String = str(row.get("pid", "")).strip_edges()
+		var nm: String = str(row.get("name", pid))
+		var realm_nm: String = str(row.get("realm_name", "")).strip_edges()
+		var agency_vis: bool = bool(row.get("agency_visible", false))
+		var status_txt: String
+		if agency_vis:
+			var dest_nm: String = str(row.get("dest_name", "")).strip_edges()
+			var eta_i: int = maxi(1, int(row.get("eta_seasons", 1)))
+			var eta_txt: String = _traveler_eta_text(eta_i, dest_nm)
+			var goal_lbl: String = str(row.get("goal_label", "")).strip_edges()
+			status_txt = ("%s · %s" % [eta_txt, goal_lbl]) if goal_lbl != "" else eta_txt
+		else:
+			# Strict Mortal Redaction: NEVER expose destination, ETA, or goal in Cluster Picker.
+			status_txt = _t("ui.map.cluster_picker_veiled")
+
+		var header_line: String = ("%s · %s" % [nm, realm_nm]) if realm_nm != "" else nm
+		var row_box := HBoxContainer.new()
+		row_box.name = "ClusterMemberRow_%d" % i
+		row_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_box.add_theme_constant_override(&"separation", 6)
+		_traveler_cluster_list.add_child(row_box)
+
+		var sel_btn := Button.new()
+		sel_btn.name = "ClusterMemberSelect_%d" % i
+		sel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sel_btn.custom_minimum_size = Vector2(220.0, 46.0)
+		sel_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sel_btn.focus_mode = Control.FOCUS_ALL
+		sel_btn.clip_text = true
+		sel_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sel_btn.text = "%s\n%s" % [header_line, status_txt]
+		sel_btn.accessibility_name = "%s, %s" % [header_line, status_txt]
+		TooltipLayer.set_tip(sel_btn, "%s\n%s" % [header_line, status_txt])
+		var icon_key: String = _traveler_icon_key_for_flags(
+			bool(row.get("watched", false)),
+			bool(row.get("is_arc_lead", false)),
+			bool(row.get("is_elite", false))
+		)
+		var ic_tex: Texture2D = UiSymbols.tex(icon_key, _colourblind, false)
+		if ic_tex != null:
+			sel_btn.icon = ic_tex
+			sel_btn.expand_icon = true
+			sel_btn.add_theme_constant_override(&"icon_max_width", 22)
+		_style_traveler_row_button(sel_btn)
+		sel_btn.pressed.connect(func() -> void:
+			close_traveler_cluster_picker()
+			if pid != "":
+				traveler_selected.emit(pid)
+		)
+		row_box.add_child(sel_btn)
+		select_btns.append(sel_btn)
+
+		var can_follow: bool = _traveler_observer_mode and agency_vis
+		if can_follow:
+			var fol_btn := Button.new()
+			fol_btn.name = "ClusterMemberFollow_%d" % i
+			fol_btn.custom_minimum_size = Vector2(72.0, 46.0)
+			fol_btn.focus_mode = Control.FOCUS_ALL
+			fol_btn.text = follow_lbl
+			var fol_tip: String = _t("ui.observer.follow_tip", {"name": nm})
+			fol_btn.accessibility_name = fol_tip if fol_tip != "ui.observer.follow_tip" else ("%s %s" % [follow_lbl, nm])
+			TooltipLayer.set_tip(fol_btn, fol_btn.accessibility_name)
+			_style_traveler_rosewood_button(fol_btn, 13)
+			fol_btn.pressed.connect(func() -> void:
+				close_traveler_cluster_picker()
+				if pid != "":
+					traveler_follow_requested.emit(pid)
+			)
+			row_box.add_child(fol_btn)
+			follow_btns.append(fol_btn)
+		else:
+			follow_btns.append(null)
+
+	# Wire explicit keyboard & gamepad focus neighbors for deterministic Up/Down/Left/Right navigation.
+	var n: int = select_btns.size()
+	if n > 0 and is_inside_tree():
+		_traveler_cluster_close_btn.focus_neighbor_bottom = _traveler_cluster_close_btn.get_path_to(select_btns[0])
+		for i in n:
+			var sb: Button = select_btns[i]
+			var fb: Button = follow_btns[i] as Button
+			if i > 0:
+				sb.focus_neighbor_top = sb.get_path_to(select_btns[i - 1])
+			else:
+				sb.focus_neighbor_top = sb.get_path_to(_traveler_cluster_close_btn)
+			if i + 1 < n:
+				sb.focus_neighbor_bottom = sb.get_path_to(select_btns[i + 1])
+			else:
+				sb.focus_neighbor_bottom = sb.get_path_to(_traveler_cluster_close_btn)
+			if fb != null:
+				sb.focus_neighbor_right = sb.get_path_to(fb)
+				fb.focus_neighbor_left = fb.get_path_to(sb)
+				var top_target: Control = _traveler_cluster_close_btn
+				for prev_i in range(i - 1, -1, -1):
+					if follow_btns[prev_i] != null:
+						top_target = follow_btns[prev_i] as Control
+						break
+					top_target = select_btns[prev_i]
+					break
+				fb.focus_neighbor_top = fb.get_path_to(top_target)
+				var bot_target: Control = _traveler_cluster_close_btn
+				for next_i in range(i + 1, n):
+					if follow_btns[next_i] != null:
+						bot_target = follow_btns[next_i] as Control
+						break
+					bot_target = select_btns[next_i]
+					break
+				fb.focus_neighbor_bottom = fb.get_path_to(bot_target)
+
+
+func _first_cluster_picker_row_button() -> Button:
+	if _traveler_cluster_list == null:
+		return null
+	for row_c in _traveler_cluster_list.get_children():
+		for child in row_c.get_children():
+			if child is Button:
+				return child as Button
+	return null

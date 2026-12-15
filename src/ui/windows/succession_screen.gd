@@ -20,6 +20,9 @@ signal heir_chosen(heir_id: String, opts: Dictionary)
 signal rebirth_chosen(opts: Dictionary)
 ## Emitted when the player confirms ending this playthrough.
 signal end_playthrough_chosen
+## Emitted when the player chooses "Keep Watching World" to continue in detached Observer Mode
+## with optional [param starter_watch_pids] pre-selected from former sect leader, heirs, and close ties.
+signal keep_watching_world_requested(starter_watch_pids: Array)
 
 const DEFAULT_BASE_PERKS := 3
 const DEFAULT_TOTAL_PERKS := 8
@@ -77,15 +80,21 @@ var _custom_variants: Array[String] = []
 var _perk_extra: int = 0
 var _armed_end: bool = false
 var _samsara_layer: Control = null
+var _keep_watching_modal_open: bool = false
+var _keep_watching_scrim: ColorRect = null
+var _starter_watch_candidates: Array[Dictionary] = []
+var _starter_watch_selected: Dictionary = {}  # pid -> bool
 
 
 func _exit_tree() -> void:
+	_destroy_keep_watching_modal()
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_samsara_layer = null
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_destroy_keep_watching_modal()
 		NonCombatVfxFx.cleanup_vfx_in(self)
 		_samsara_layer = null
 
@@ -482,13 +491,79 @@ func confirm_selection() -> bool:
 	return true
 
 
-## Cancels an armed "End this playthrough" confirm on Esc (FullScreenHost convention).
+## Cancels an armed "End this playthrough" confirm or open Keep Watching modal on Esc (FullScreenHost convention).
 func cancel_inline() -> bool:
+	if _keep_watching_modal_open:
+		close_keep_watching_modal()
+		return true
 	if _armed_end:
 		_armed_end = false
 		_rebuild()
 		return true
 	return false
+
+
+## True when the Continue-mode "Keep Watching World" heir-forfeit confirmation modal is open.
+func is_keep_watching_modal_open() -> bool:
+	return _keep_watching_modal_open
+
+
+## Returns the suggested starter watch candidates pre-populated from the deceased cultivator's
+## former sect leader, heirs, and closest ties.
+func starter_watch_candidates() -> Array[Dictionary]:
+	return _starter_watch_candidates.duplicate(true)
+
+
+## Returns the ordered list of currently checked starter watch person IDs for Observer Mode transition.
+func selected_starter_watch_pids() -> Array[String]:
+	var out: Array[String] = []
+	for cand in _starter_watch_candidates:
+		var pid: String = str(cand.get("id", "")).strip_edges()
+		if pid != "" and bool(_starter_watch_selected.get(pid, false)):
+			out.append(pid)
+	return out
+
+
+## Sets whether starter watch candidate [param pid] is checked in the Keep Watching confirmation modal.
+func set_starter_watch_selected(pid: String, selected: bool) -> void:
+	var clean: String = pid.strip_edges()
+	if clean == "":
+		return
+	_starter_watch_selected[clean] = selected
+
+
+## Opens the in-screen "Keep Watching World" confirmation modal (Continue mode) explaining that pending
+## heir succession is permanently forfeited while earned karma and life record stay intact, with optional
+## starter watch checkboxes. In One-Life death mode, emits [signal keep_watching_world_requested] directly.
+func open_keep_watching_modal() -> void:
+	if locked:
+		return
+	if _starter_watch_candidates.is_empty():
+		_init_starter_watch_candidates(view)
+	if not _is_continue_succession_mode():
+		confirm_keep_watching_world()
+		return
+	_keep_watching_modal_open = true
+	_mount_keep_watching_modal()
+
+
+## Closes the in-screen "Keep Watching World" confirmation modal without mutating state.
+func close_keep_watching_modal() -> void:
+	_keep_watching_modal_open = false
+	_destroy_keep_watching_modal()
+
+
+## Confirms entering detached Observer Mode and emits [signal keep_watching_world_requested] with
+## the selected starter watch person IDs.
+func confirm_keep_watching_world() -> void:
+	if locked:
+		return
+	var chosen: Array = []
+	for pid in selected_starter_watch_pids():
+		chosen.append(pid)
+	_keep_watching_modal_open = false
+	_destroy_keep_watching_modal()
+	keep_watching_world_requested.emit(chosen)
 
 
 ## Renders the succession screen from [param v], resetting stale selections when the payload changes.
@@ -505,6 +580,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_last_estate_preview = {}
 		_perk_extra = 0
 		_armed_end = false
+		_keep_watching_modal_open = false
+		_destroy_keep_watching_modal()
+		_init_starter_watch_candidates(v)
 		_rebirth_birth_mode = str(v.get("birth_mode", "thien_dinh"))
 		if _rebirth_birth_mode != "tu_dinh":
 			_rebirth_birth_mode = "thien_dinh"
@@ -514,6 +592,10 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 
 ## Resets selected heir/rebirth choices and rebirth form fields when switching sessions.
 func reset_session() -> void:
+	_destroy_keep_watching_modal()
+	_keep_watching_modal_open = false
+	_starter_watch_candidates.clear()
+	_starter_watch_selected.clear()
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	_samsara_layer = null
 	_selected_kind = ""
@@ -2124,6 +2206,29 @@ func _build_action_bar() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
+	var watch_btn := _UI.btn(
+		bar,
+		_t_or("ui.succession.keep_watching_world", "Keep Watching World", "Tiếp Tục Quan Sát"),
+		func(): open_keep_watching_modal(),
+		"KeepWatchingWorldBtn",
+		&"",
+		Vector2.ZERO,
+		{
+			"title": _t_or("ui.succession.keep_watching_world", "Keep Watching World", "Tiếp Tục Quan Sát"),
+			"summary": _t_or(
+				"ui.succession.keep_watching_tip",
+				"Enter detached Observer Mode to watch the continent unfold across centuries without a mortal vessel.",
+				"Chuyển sang Chế Độ Quan Sát để theo dõi đại lục vận hành qua hàng thế kỷ mà không cần hóa thân phàm trần."
+			),
+		},
+		locked
+	)
+	var obs_tex: Texture2D = UiSymbols.tex("badge_observer_eye")
+	if obs_tex == null:
+		obs_tex = UiSymbols.tex("win_places")
+	_set_btn_icon(watch_btn, obs_tex, 16)
+	_UI.style_wood_btn(watch_btn, false)
+	watch_btn.accessibility_name = watch_btn.text
 	if _armed_end:
 		var ask := _UI.btn(
 			bar,
@@ -2195,6 +2300,261 @@ func _has_origin(origin_id: String) -> bool:
 		if o is Dictionary and str(o.get("id", "")) == origin_id:
 			return true
 	return false
+
+
+func _is_continue_succession_mode() -> bool:
+	var pm: String = str(view.get("playthrough_mode", view.get("mode", ""))).strip_edges().to_lower()
+	if pm == KarmicRules.MODE_ONE_LIFE or pm == "one_life" or bool(view.get("one_life", false)):
+		return false
+	var st: String = str(view.get("status", view.get("playthrough_status", ""))).strip_edges().to_lower()
+	if st == KarmicRules.STATUS_ENDED or st == "ended":
+		return false
+	return true
+
+
+func _init_starter_watch_candidates(v: Dictionary) -> void:
+	_starter_watch_candidates.clear()
+	_starter_watch_selected.clear()
+	var seen: Dictionary = {}
+	var dead_id: String = str(v.get("deceased_id", v.get("dead_id", ""))).strip_edges()
+	if dead_id != "":
+		seen[dead_id] = true
+
+	var add_cand := func(pid: String, nm: String, role: String) -> void:
+		var clean_id: String = pid.strip_edges()
+		if clean_id == "" or seen.has(clean_id):
+			return
+		seen[clean_id] = true
+		_starter_watch_candidates.append({
+			"id": clean_id,
+			"name": nm.strip_edges() if nm.strip_edges() != "" else clean_id,
+			"role": role,
+		})
+		_starter_watch_selected[clean_id] = true
+
+	# 1. Former sect leader (when provided on lineage or top-level view)
+	var lin: Dictionary = Dictionary(v.get("lineage", {})) if v.get("lineage") is Dictionary else {}
+	var sl_id: String = str(lin.get("sect_leader_id", v.get("sect_leader_id", ""))).strip_edges()
+	var sl_name: String = str(lin.get("sect_leader_name", v.get("sect_leader_name", ""))).strip_edges()
+	if sl_id == "" and v.get("sect_leader") is Dictionary:
+		var sld: Dictionary = v.get("sect_leader") as Dictionary
+		sl_id = str(sld.get("id", ""))
+		sl_name = str(sld.get("name", sl_id))
+	if sl_id != "":
+		add_cand.call(
+			sl_id,
+			sl_name,
+			_t_or("ui.succession.watch_role_sect_leader", "Former Sect Leader", "Tông Chủ cũ")
+		)
+
+	# 2. Eligible heirs
+	for raw_h in Array(v.get("heirs", [])):
+		if raw_h is Dictionary:
+			var hd: Dictionary = raw_h as Dictionary
+			var hid: String = str(hd.get("id", ""))
+			var hnm: String = str(hd.get("name", hid))
+			var hrel: String = str(hd.get("relation", "")).strip_edges()
+			var role_lbl: String = (
+				_t_or("ui.succession.watch_role_heir_rel", "Heir ({p0})", "Hậu duệ ({p0})", {"p0": hrel})
+				if hrel != ""
+				else _t_or("ui.succession.watch_role_heir", "Heir", "Hậu duệ")
+			)
+			add_cand.call(hid, hnm, role_lbl)
+
+	# 3. Closest ties
+	var ties_src: Array = Array(v.get("notable_ties", v.get("close_ties", v.get("ties", []))))
+	for raw_t in ties_src:
+		if raw_t is Dictionary:
+			var td: Dictionary = raw_t as Dictionary
+			var tid: String = str(td.get("partner_id", td.get("id", "")))
+			var tnm: String = str(td.get("partner", td.get("name", tid)))
+			var kinds_s: String = ", ".join(Array(td.get("kinds", [])).map(func(k): return str(k)))
+			var role_t: String = (
+				kinds_s
+				if kinds_s != ""
+				else _t_or("ui.succession.watch_role_tie", "Close Tie", "Cố nhân")
+			)
+			add_cand.call(tid, tnm, role_t)
+		if _starter_watch_candidates.size() >= 8:
+			break
+
+
+func _destroy_keep_watching_modal() -> void:
+	if _keep_watching_scrim != null and is_instance_valid(_keep_watching_scrim):
+		if _keep_watching_scrim.get_parent() != null:
+			_keep_watching_scrim.get_parent().remove_child(_keep_watching_scrim)
+		_keep_watching_scrim.queue_free()
+	_keep_watching_scrim = null
+
+
+func _mount_keep_watching_modal() -> void:
+	_destroy_keep_watching_modal()
+	var scrim := ColorRect.new()
+	scrim.name = "KeepWatchingModalScrim"
+	scrim.top_level = true
+	scrim.color = Color(0.05, 0.03, 0.02, 0.65)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	scrim.z_index = 40
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(scrim)
+	_keep_watching_scrim = scrim
+
+	var center := CenterContainer.new()
+	center.name = "KeepWatchingModalCenter"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.add_child(center)
+
+	var modal := PanelContainer.new()
+	modal.name = "KeepWatchingModal"
+	modal.custom_minimum_size = Vector2(540.0, 0.0)
+	modal.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 2, 14.0, 4))
+	center.add_child(modal)
+
+	var col := _UI.vbox(modal, 10, "KeepWatchingModalBody", true)
+
+	# Modal Title Row
+	var hdr := _UI.hbox(col, 8, "KeepWatchingModalHeader", true)
+	var warn_tex: Texture2D = UiSymbols.tex("badge_warn_brass")
+	if warn_tex == null:
+		warn_tex = UiSymbols.tex("status_warn")
+	if warn_tex != null:
+		var wic: TextureRect = _UI.tex_rect(
+			hdr, warn_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "KeepWatchingWarnIcon"
+		)
+		wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title_lbl := _UI.wlbl(
+		hdr,
+		_t_or("ui.succession.keep_watching_modal_title", "KEEP WATCHING THIS WORLD?", "TIẾP TỤC QUAN SÁT THẾ GIỚI NÀY?"),
+		16,
+		Illustrated.BONE,
+		&"WoodHeading",
+		"KeepWatchingModalTitle",
+		true
+	)
+	title_lbl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+
+	# Parchment Warning Body
+	var body_inset: VBoxContainer = Illustrated.inset(col, "", true)
+	body_inset.name = "KeepWatchingWarningInset"
+	var warn_head := _UI.wlbl(
+		body_inset,
+		_t_or(
+			"ui.succession.keep_watching_forfeit_heading",
+			"PENDING HEIR SUCCESSION WILL BE PERMANENTLY FORFEITED",
+			"QUYỀN KẾ THỪA HẬU DUỆ SẼ BỊ TỪ BỎ VĨNH VIỄN"
+		),
+		13,
+		Illustrated.CINNABAR,
+		&"HeadingLabel",
+		"KeepWatchingForfeitHeading",
+		true
+	)
+	warn_head.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+	_UI.wlbl(
+		body_inset,
+		_t_or(
+			"ui.succession.keep_watching_forfeit_body",
+			"Entering Observer View ends your Continue-mode lineage. You will no longer be able to choose an heir or reincarnate from this death, and your held estate will settle into the world economy. Already-earned Karma, Fated Achievements, and your Life Record stay intact.",
+			"Chuyển sang Chế Độ Quan Sát sẽ khép lại dòng kế thừa của lần chơi Tiếp Nối này. Bạn không thể chọn hậu duệ hay luân hồi từ cái chết này nữa, và di sản đang giữ sẽ được giải quyết vào thế giới. Nghiệp lực, Thành tựu và Ký ức Đời đã ghi nhận trước lúc mất vẫn được giữ nguyên vẹn."
+		),
+		13,
+		Illustrated.INK,
+		&"",
+		"KeepWatchingForfeitBody",
+		true
+	)
+
+	# Optional Starter Watch Checkboxes
+	if not _starter_watch_candidates.is_empty():
+		_UI.rule(body_inset, Color(Illustrated.BRASS_DIM, 0.55), 1.0)
+		_UI.wlbl(
+			body_inset,
+			_t_or(
+				"ui.succession.starter_watch_heading",
+				"Optional Starter Watchlist (pre-selected from your former sect, heirs, and close ties):",
+				"Danh sách Theo Dõi Khởi Đầu (chọn sẵn từ tông môn cũ, hậu duệ và cố nhân):"
+			),
+			12,
+			Illustrated.GILT,
+			&"RowLabel",
+			"StarterWatchHeading",
+			true
+		)
+		var list_box := _UI.vbox(body_inset, 3, "StarterWatchList", true)
+		for cand in _starter_watch_candidates:
+			var cid: String = str(cand.get("id", ""))
+			var cname: String = str(cand.get("name", cid))
+			var crole: String = str(cand.get("role", ""))
+			var cb := CheckBox.new()
+			cb.name = "StarterWatchCheck_" + cid
+			cb.text = "%s — %s" % [cname, crole]
+			cb.button_pressed = bool(_starter_watch_selected.get(cid, true))
+			cb.add_theme_color_override(&"font_color", Illustrated.INK)
+			cb.add_theme_color_override(&"font_hover_color", Illustrated.INK)
+			cb.add_theme_color_override(&"font_pressed_color", Illustrated.INK)
+			cb.toggled.connect(func(on: bool): set_starter_watch_selected(cid, on))
+			TooltipLayer.set_tip(
+				cb,
+				_t_or(
+					"ui.succession.starter_watch_item_tip",
+					"Pin {p0} to your Observer Watchlist on entry.",
+					"Ghim {p0} vào Danh sách Theo Dõi khi vào Chế Độ Quan Sát.",
+					{"p0": cname}
+				)
+			)
+			list_box.add_child(cb)
+
+	# Modal Action Buttons (Cancel / Return to Succession focused by default; Cinnabar irreversible commit)
+	var btn_row := _UI.hbox(col, 10, "KeepWatchingModalButtons", true)
+	var cancel_btn := _UI.btn(
+		btn_row,
+		_t_or("ui.succession.return_to_succession", "Return to Succession", "Quay Lại Kế Thừa"),
+		func(): close_keep_watching_modal(),
+		"CancelKeepWatchingBtn",
+		&"",
+		Vector2(0, 34)
+	)
+	_UI.style_wood_btn(cancel_btn, false)
+	cancel_btn.accessibility_name = cancel_btn.text
+	TooltipLayer.set_tip(
+		cancel_btn,
+		_t_or("ui.succession.return_to_succession_tip", "Cancel and stay on the Succession screen.", "Hủy và ở lại màn hình Kế Thừa.")
+	)
+
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_row.add_child(sp)
+
+	var confirm_btn := _UI.btn(
+		btn_row,
+		_t_or("ui.succession.keep_watching_world", "Keep Watching World", "Tiếp Tục Quan Sát"),
+		func(): confirm_keep_watching_world(),
+		"ConfirmKeepWatchingBtn",
+		&"",
+		Vector2(0, 34)
+	)
+	var cin_norm := _UI.sb(Color("#84191B"), Color("#C9A25A"), 2, 3, 14.0, 6.0)
+	_UI.apply_btn_styles(
+		confirm_btn,
+		cin_norm,
+		_UI.sb_dup(cin_norm, Color("#9A2022"), Color("#F5D684")),
+		_UI.sb_dup(cin_norm, Color("#6C1416"), Color("#C9A25A")),
+		null,
+		true,
+		{"all": Illustrated.BONE},
+		13
+	)
+	confirm_btn.accessibility_name = confirm_btn.text
+	TooltipLayer.set_tip(
+		confirm_btn,
+		_t_or(
+			"ui.succession.confirm_keep_watching_tip",
+			"Permanently forfeit pending heir succession and enter detached Observer Mode.",
+			"Từ bỏ vĩnh viễn quyền kế thừa đang chờ và chuyển sang Chế Độ Quan Sát."
+		)
+	)
+	cancel_btn.call_deferred("grab_focus")
 
 
 static func _format_notable_ties(ties: Array) -> String:

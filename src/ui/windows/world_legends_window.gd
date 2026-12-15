@@ -1,0 +1,2515 @@
+class_name WorldLegendsWindow
+extends Control
+## World Legends (*Thiên Hạ Sử Ký*) unified history chronicle window (design/ux/observer-and-chronicle.md
+## Surface 7.1, ADR-0006, ADR-0010, ADR-0017 Decision 6).
+##
+## Displays 4 paginated historical ledger tabs strictly via [method GameQuery.world_ledgers]:
+## 1. Era Timeline (`"eras"`): Century Density Sparkline, data-driven Era Jump dropdown, paginated timeline
+##    rows with causal `"Why did this happen?"` breadcrumbs and a full Back navigation stack.
+## 2. Wars & Treaties (`"wars"`): filterable war archive plus the read-only Borders Over the Centuries
+##    time-lapse slider emitting [signal border_scrubber_changed].
+## 3. Sect Dynasties (`"dynasties"`): chronological reign lists per sect with explicit archival rows for
+##    `earlier_lineage_lost == true` and painted Fallen sect badges.
+## 4. Artifact Provenance (`"artifacts"`): legendary relic ownership chains with clickable entity links.
+##
+## Supports diacritic-insensitive search via [method GameQuery.world_ledgers] `query` opt and Pinned
+## Fast-Forward Reading via [method notify_new_entries] (preserving scroll anchored by event ID with a
+## jump-to-top `"+N new entries"` badge).
+
+## Emitted when the player closes the World Legends window.
+signal closed
+## Emitted when the player activates an entity link (`"person"`, `"sect"`, `"place"`, or `"item"`).
+signal entity_clicked(kind: String, entity_id: String)
+## Emitted when the read-only Borders Over the Centuries scrubber moves to [param year], [param season].
+signal border_scrubber_changed(year: int, season: int)
+## Emitted when the player toggles `[Watch Arc]` on a Live Drama card (`"arcs"` tab).
+signal watch_arc_requested(arc_id: String, watched: bool)
+## Emitted when the player clicks `[Watch All Leads]` on a Live Drama card (`"arcs"` tab).
+signal watch_all_leads_requested(pids: Array)
+
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
+## Canonical ordered ledger tabs (`"eras"`, `"wars"`, `"dynasties"`, `"artifacts"`, `"arcs"`).
+const TABS := ["eras", "wars", "dynasties", "artifacts", "arcs"]
+## Canonical 8 emergent arc families for Tab 5 (`Live Dramas`).
+const ARC_FAMILIES: Array[String] = [
+	"blood_vendetta",
+	"forbidden_bond",
+	"relic_scramble",
+	"mentor_betrayal",
+	"prodigy_rivalry",
+	"sect_schism",
+	"fallen_sect_revival",
+	"hermit_inheritance",
+]
+const ARC_FAMILY_FALLBACKS := {
+	"blood_vendetta": "Blood Vendetta",
+	"forbidden_bond": "Forbidden Bond",
+	"relic_scramble": "Relic Scramble",
+	"mentor_betrayal": "Mentor Betrayal",
+	"prodigy_rivalry": "Prodigy Rivalry",
+	"sect_schism": "Sect Schism",
+	"fallen_sect_revival": "Fallen Sect Revival",
+	"hermit_inheritance": "Hermit Inheritance",
+}
+## Default entries per page for ledger pagination.
+const DEFAULT_PAGE_SIZE := 20
+## Maximum causal Back stack depth.
+const MAX_BACK_STACK := 32
+
+
+## Custom rosewood/brass century density sparkline rendered via [method Control._draw].
+## Clicking a century bar emits [signal century_selected] with `[start_year, end_year]`.
+class CenturySparkline extends Control:
+
+	## Emitted when a user clicks or activates a century bucket on the sparkline.
+	signal century_selected(start_year: int, end_year: int)
+
+	var _buckets: Array[Dictionary] = []  # [{start_year, end_year, count}]
+	var _selected_start: int = -1
+	var _hover_idx: int = -1
+	var _bar_rects: Array[Rect2] = []
+
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0.0, 54.0)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_ALL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+	## Sets the century buckets `[{start_year: int, end_year: int, count: int}]` and active selection.
+	func set_buckets(buckets: Array[Dictionary], selected_start: int = -1) -> void:
+		_buckets = buckets.duplicate(true)
+		_selected_start = selected_start
+		queue_redraw()
+
+
+	## Returns the currently rendered century buckets (for inspection and tests).
+	func get_buckets() -> Array[Dictionary]:
+		return _buckets.duplicate(true)
+
+
+	func _draw() -> void:
+		_bar_rects.clear()
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 8.0 or h <= 8.0:
+			return
+		# Parchment recess background + iron-gall ink baseline.
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#E3D4AE"), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(Illustrated.SEPIA, 0.78), false, 1.0)
+		var pad_x: float = 8.0
+		var pad_top: float = 6.0
+		var label_h: float = 14.0
+		var plot_h: float = maxf(10.0, h - pad_top - label_h - 4.0)
+		var base_y: float = pad_top + plot_h
+		draw_line(
+			Vector2(pad_x, base_y),
+			Vector2(w - pad_x, base_y),
+			Color(Illustrated.INK, 0.55),
+			1.0
+		)
+		var n: int = _buckets.size()
+		if n <= 0:
+			return
+		var max_c: int = 1
+		for b in _buckets:
+			max_c = maxi(max_c, int(b.get("count", 0)))
+		var avail_w: float = maxf(16.0, w - pad_x * 2.0)
+		var slot_w: float = avail_w / float(n)
+		var gap: float = clampf(slot_w * 0.16, 1.0, 4.0)
+		var bar_w: float = maxf(3.0, slot_w - gap)
+		var font: Font = get_theme_default_font()
+		var label_step: int = maxi(1, int(ceilf(float(n) / 6.0)))
+		for i in n:
+			var b: Dictionary = _buckets[i]
+			var cnt: int = int(b.get("count", 0))
+			var sy: int = int(b.get("start_year", i * 100))
+			var ratio: float = float(cnt) / float(max_c) if max_c > 0 else 0.0
+			var bh: float = maxf(3.0 if cnt > 0 else 1.0, plot_h * ratio)
+			var bx: float = pad_x + float(i) * slot_w + gap * 0.5
+			var by: float = base_y - bh
+			var hit_rect := Rect2(bx, pad_top, bar_w, plot_h)
+			_bar_rects.append(hit_rect)
+			var is_sel: bool = _selected_start == sy
+			var is_hov: bool = _hover_idx == i
+			var col: Color = (
+				Color("#5E4316")
+				if is_sel
+				else (Color("#84191B") if is_hov else (Color("#7A5C38") if cnt > 0 else Color("#B8A582")))
+			)
+			draw_rect(Rect2(bx, by, bar_w, bh), col, true)
+			if is_sel or is_hov:
+				draw_rect(Rect2(bx, by, bar_w, bh), Illustrated.INK, false, 1.0)
+			if font != null and (i % label_step == 0 or i == n - 1):
+				var ytxt: String = "Y%d" % sy
+				draw_string(
+					font,
+					Vector2(bx, h - 3.0),
+					ytxt,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					slot_w * float(label_step),
+					10,
+					Illustrated.INK
+				)
+		if has_focus():
+			draw_rect(Rect2(Vector2(1.0, 1.0), size - Vector2(2.0, 2.0)), Illustrated.BONE, false, 2.0)
+			draw_rect(Rect2(Vector2(3.0, 3.0), size - Vector2(6.0, 6.0)), Illustrated.INK, false, 1.0)
+
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseMotion:
+			var pos: Vector2 = (event as InputEventMouseMotion).position
+			var idx: int = _hit_bucket(pos)
+			if idx != _hover_idx:
+				_hover_idx = idx
+				queue_redraw()
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				var idx2: int = _hit_bucket(mb.position)
+				if idx2 >= 0 and idx2 < _buckets.size():
+					var b: Dictionary = _buckets[idx2]
+					century_selected.emit(int(b.get("start_year", 0)), int(b.get("end_year", 99)))
+					accept_event()
+
+
+	func _hit_bucket(pos: Vector2) -> int:
+		for i in _bar_rects.size():
+			if _bar_rects[i].has_point(pos):
+				return i
+		return -1
+
+
+## Optional read-only busy-state probe (`func() -> bool`) checked before every `GameQuery` call
+## so World Legends never reads `WorldDB` while a background simulation worker is mutating it.
+var is_busy_fn: Callable = Callable()
+
+var _loc: Loc = null
+var _session: GameSession = null
+var _busy: bool = false
+var _deferred_refresh_needed: bool = false
+var _is_open: bool = false
+var _tab: String = "eras"
+var _era_sort: String = "newest"  # "newest" | "oldest"
+var _page: int = 1
+var _page_size: int = DEFAULT_PAGE_SIZE
+var _total_items: int = 0
+var _total_pages: int = 0
+var _search_query: String = ""
+var _cause_event_id_filter: String = ""
+var _sub_filter: String = "all"
+var _era_year_range: Dictionary = {}  # {} or {min_year: int, max_year: int, era_id: String}
+var _era_spans: Array[Dictionary] = []
+var _last_payload: Dictionary = {}
+
+# Tab 5 (Live Dramas / Arc Board) state & pure-presentation provider/DTO overrides
+var _active_arcs_provider: Callable = Callable()
+var _external_arcs_dto: Dictionary = {}
+var _use_external_arcs_dto: bool = false
+var _arc_family_filter: String = ""
+var _arc_stage_filter: int = 0
+var _arc_sort: String = "stage"
+var _syncing_arc_controls: bool = false
+var _arc_mutating_btns: Array[BaseButton] = []
+
+# Causal navigation Back stack: [{tab, query, cause_event_id, sub_filter, era_sort, era_year_range, page, scroll_y, focus_id}]
+var _back_stack: Array[Dictionary] = []
+
+# Pinned Fast-Forward Reading state
+var _pending_new_entries: int = 0
+var _pinned_event_id: String = ""
+var _pinned_scroll_y: int = 0
+var _row_anchors: Dictionary = {}  # event/item id -> Control
+
+# Borders Over the Centuries read-only scrubber state
+var _scrubber_min_year: int = 1200
+var _scrubber_max_year: int = 1200
+var _scrubber_year: int = 1200
+var _scrubber_season: int = 0
+var _syncing_scrubber: bool = false
+
+# Persistent UI widgets
+var _frame: PanelContainer = null
+var _title_lbl: Label = null
+var _snapshot_lbl: Label = null
+var _back_btn: Button = null
+var _new_entries_btn: Button = null
+var _close_btn: Button = null
+var _tab_row: HBoxContainer = null
+var _tab_buttons: Dictionary = {}
+var _search_edit: LineEdit = null
+var _era_jump_opt: OptionButton = null
+var _sort_box: HBoxContainer = null
+var _sort_newest_btn: Button = null
+var _sort_oldest_btn: Button = null
+var _filter_row: HFlowContainer = null
+var _arcs_toolbar: HFlowContainer = null
+var _arc_family_opt: OptionButton = null
+var _arc_stage_opt: OptionButton = null
+var _arc_sort_opt: OptionButton = null
+var _arc_count_lbl: Label = null
+var _sparkline_box: PanelContainer = null
+var _sparkline: CenturySparkline = null
+var _sparkline_hint: Label = null
+var _scrubber_box: PanelContainer = null
+var _scrubber_slider: HSlider = null
+var _scrubber_season_opt: OptionButton = null
+var _scrubber_readout: Label = null
+var _scroll: ScrollContainer = null
+var _list_box: VBoxContainer = null
+var _pag_bar: HBoxContainer = null
+var _prev_btn: Button = null
+var _next_btn: Button = null
+var _page_lbl: Label = null
+
+
+func _init() -> void:
+	name = "WorldLegendsWindow"
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_build_shell()
+	resized.connect(_sync_tab_labels_for_width)
+
+
+## Injects the localization service [param loc_svc] and refreshes chrome labels.
+func setup(loc_svc: Loc) -> void:
+	_loc = loc_svc
+	_refresh_chrome_texts()
+	if _is_open and _session != null:
+		refresh_from_session(_session)
+
+
+## Updates the concurrency busy state so World Legends skips `WorldDB` queries while a background
+## simulation worker is running; refreshes automatically once unbusy if a refresh was deferred.
+func set_busy(busy: bool) -> void:
+	_busy = busy
+	_apply_busy_to_arc_buttons()
+	if not _is_busy() and _deferred_refresh_needed and _is_open and (_session != null or _active_arcs_provider.is_valid()):
+		_deferred_refresh_needed = false
+		refresh_from_session(_session)
+
+
+## Registers a pure-presentation provider `func(opts: Dictionary) -> Dictionary` returning a
+## [method GameQuery.active_arcs] DTO for Tab 5 (`Live Dramas`), avoiding direct session coupling.
+func set_active_arcs_provider(fn: Callable) -> void:
+	_active_arcs_provider = fn
+
+
+## Pushes a pre-fetched [method GameQuery.active_arcs] DTO directly into Tab 5 (`Live Dramas`)
+## for pure-presentation rendering without accessing [GameSession].
+func refresh_active_arcs(dto: Dictionary) -> void:
+	_external_arcs_dto = dto.duplicate(true)
+	_use_external_arcs_dto = true
+	if _tab == "arcs":
+		_apply_arcs_payload(_external_arcs_dto, _pinned_event_id, _pinned_scroll_y)
+
+
+func _is_busy() -> bool:
+	if _busy:
+		return true
+	if is_busy_fn.is_valid():
+		return bool(is_busy_fn.call())
+	return false
+
+
+## Clears the bound session reference, navigation back stack, search/filter state, and closes cleanly.
+func reset_session() -> void:
+	_session = null
+	_busy = false
+	_deferred_refresh_needed = false
+	_back_stack.clear()
+	_search_query = ""
+	_cause_event_id_filter = ""
+	_sub_filter = "all"
+	_era_sort = "newest"
+	_era_year_range.clear()
+	_era_spans.clear()
+	_arc_family_filter = ""
+	_arc_stage_filter = 0
+	_arc_sort = "stage"
+	_external_arcs_dto = {}
+	_use_external_arcs_dto = false
+	_arc_mutating_btns.clear()
+	_page = 1
+	_total_items = 0
+	_total_pages = 0
+	_pending_new_entries = 0
+	_pinned_event_id = ""
+	_pinned_scroll_y = 0
+	_last_payload = {}
+	_row_anchors.clear()
+	if _search_edit != null and is_instance_valid(_search_edit):
+		_search_edit.text = ""
+	if _list_box != null and is_instance_valid(_list_box):
+		_UI.clear(_list_box)
+	_sync_new_entries_badge()
+	_sync_back_button()
+	if _is_open or visible:
+		_is_open = false
+		visible = false
+		closed.emit()
+
+
+## Opens World Legends on [param tab_id] (`"eras"`, `"wars"`, `"dynasties"`, or `"artifacts"`)
+## backed by pure read-only [method GameQuery.world_ledgers] queries on [param session].
+func open_tab(tab_id: String, session: GameSession) -> void:
+	var norm: String = tab_id.strip_edges().to_lower()
+	if not (norm in TABS):
+		norm = "eras"
+	var tab_changed: bool = norm != _tab
+	_tab = norm
+	if tab_changed:
+		_page = 1
+		_sub_filter = "all"
+		_cause_event_id_filter = ""
+		_era_year_range.clear()
+	_session = session
+	_is_open = true
+	visible = true
+	_pending_new_entries = 0
+	_pinned_event_id = ""
+	_pinned_scroll_y = 0
+	_sync_new_entries_badge()
+	refresh_from_session(session)
+
+
+## Refreshes the active ledger tab from [param session] using [method GameQuery.world_ledgers]
+## (or [method GameQuery.active_arcs] / registered provider for Tab 5 `"arcs"`).
+## Preserves the pinned reading anchor when [member _pinned_event_id] is set during fast-forward.
+func refresh_from_session(session: GameSession) -> void:
+	if session != null:
+		_session = session
+	if _session == null and not (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		return
+	if _is_busy():
+		_deferred_refresh_needed = true
+		return
+	_deferred_refresh_needed = false
+	var restore_anchor: String = _pinned_event_id
+	var restore_scroll: int = _pinned_scroll_y
+	_update_snapshot_label()
+	_sync_tab_styles()
+	if _search_edit != null:
+		_search_edit.placeholder_text = (
+			_t("ui.arcs.search_placeholder", "Search drama title, cultivator, or place…")
+			if _tab == "arcs"
+			else _t("ui.legends.search_placeholder", "Search names, sects, places, relics...")
+		)
+	if _tab == "eras":
+		_refresh_era_metadata()
+	elif _tab == "wars":
+		_refresh_scrubber_bounds()
+	_rebuild_filter_chips()
+	_filter_row.visible = _tab != "arcs"
+	if _arcs_toolbar != null:
+		_arcs_toolbar.visible = _tab == "arcs"
+		if _tab == "arcs":
+			_sync_arcs_toolbar_controls()
+	_sparkline_box.visible = _tab == "eras"
+	_era_jump_opt.visible = _tab == "eras"
+	if _sort_box != null:
+		_sort_box.visible = _tab == "eras"
+		_sync_sort_buttons()
+	_scrubber_box.visible = _tab == "wars"
+
+	if _tab == "arcs":
+		var arc_opts: Dictionary = {
+			"family": _arc_family_filter,
+			"stage": _arc_stage_filter,
+			"climax_only": _arc_stage_filter == 3,
+			"search": _search_query,
+			"sort": _arc_sort,
+			"page": _page,
+			"page_size": _page_size,
+		}
+		if _loc != null:
+			arc_opts["locale"] = _loc.active_locale()
+			arc_opts["loc"] = _loc
+		var arc_payload: Dictionary = {}
+		if _active_arcs_provider.is_valid():
+			var prov_v: Variant = _active_arcs_provider.call(arc_opts)
+			if prov_v is Dictionary:
+				arc_payload = prov_v as Dictionary
+		elif _use_external_arcs_dto:
+			arc_payload = _external_arcs_dto.duplicate(true)
+		elif _session != null:
+			arc_payload = GameQuery.active_arcs(_session, arc_opts)
+		_apply_arcs_payload(arc_payload, restore_anchor, restore_scroll)
+		return
+
+	var opts: Dictionary = {
+		"page": _page,
+		"page_size": _page_size,
+		"query": _search_query,
+		"filter": _build_query_filter(),
+		"sort": _era_sort if _tab == "eras" else ("newest" if _tab == "wars" else ""),
+	}
+	if _loc != null:
+		opts["locale"] = _loc.active_locale()
+	var payload: Dictionary = GameQuery.world_ledgers(_session, _tab, opts)
+	var items_arr: Array = Array(payload.get("items", []))
+	if _tab == "eras" and _cause_event_id_filter != "":
+		var exact_matches: Array = _filter_items_by_event_id(items_arr, _cause_event_id_filter)
+		if exact_matches.is_empty() and items_arr.size() != 1:
+			var lookup_opts: Dictionary = opts.duplicate(true)
+			lookup_opts["page"] = 1
+			lookup_opts["page_size"] = 50
+			lookup_opts["query"] = _cause_event_id_filter
+			var lookup_res: Dictionary = GameQuery.world_ledgers(_session, "eras", lookup_opts)
+			var lookup_items: Array = Array(lookup_res.get("items", []))
+			exact_matches = _filter_items_by_event_id(lookup_items, _cause_event_id_filter)
+			if exact_matches.is_empty() and not lookup_items.is_empty():
+				exact_matches = lookup_items
+		if not exact_matches.is_empty():
+			items_arr = exact_matches
+			payload["items"] = items_arr
+			payload["total"] = items_arr.size()
+			payload["total_pages"] = 1
+	_last_payload = payload
+	_total_items = int(payload.get("total", 0))
+	_total_pages = int(payload.get("total_pages", 0))
+	if _total_pages > 0 and _page > _total_pages:
+		_page = _total_pages
+		opts["page"] = _page
+		payload = GameQuery.world_ledgers(_session, _tab, opts)
+		items_arr = Array(payload.get("items", []))
+		_last_payload = payload
+		_total_items = int(payload.get("total", 0))
+		_total_pages = int(payload.get("total_pages", 0))
+
+	_render_rows(items_arr)
+	_update_pagination_ui()
+	_sync_back_button()
+	if restore_anchor != "" and _row_anchors.has(restore_anchor):
+		var target_ctl: Control = _row_anchors[restore_anchor] as Control
+		if target_ctl != null and is_instance_valid(target_ctl):
+			_scroll.set_deferred("scroll_vertical", int(target_ctl.position.y))
+	elif restore_scroll > 0 and _pending_new_entries > 0:
+		_scroll.set_deferred("scroll_vertical", restore_scroll)
+
+
+static func _filter_items_by_event_id(items: Array, target_id: String) -> Array:
+	var out: Array = []
+	var norm_id: String = target_id.strip_edges()
+	if norm_id == "":
+		return out
+	for raw_it in items:
+		if not (raw_it is Dictionary):
+			continue
+		var d: Dictionary = raw_it as Dictionary
+		if (
+			str(d.get("event_id", "")).strip_edges() == norm_id
+			or str(d.get("source_id", "")).strip_edges() == norm_id
+			or str(d.get("era_id", "")).strip_edges() == norm_id
+			or str(d.get("id", "")).strip_edges() == norm_id
+			or str(d.get("cause_ref", "")).strip_edges() == norm_id
+		):
+			out.append(d)
+	return out
+
+
+## Pinned Fast-Forward Reading: records [param count] newly arrived chronicle entries while holding
+## the reader's current scroll position anchored by top visible event ID and showing a `"+N new entries"` badge.
+func notify_new_entries(count: int) -> void:
+	if count <= 0:
+		return
+	if _pending_new_entries == 0:
+		_capture_scroll_anchor()
+	_pending_new_entries += count
+	_sync_new_entries_badge()
+
+
+## True while the World Legends window is open and visible.
+func is_open() -> bool:
+	return _is_open and visible
+
+
+## Closes the World Legends window cleanly and emits [signal closed].
+func close_window() -> void:
+	if not _is_open and not visible:
+		return
+	_is_open = false
+	visible = false
+	closed.emit()
+
+
+## Returns the active ledger tab identifier (`"eras"`, `"wars"`, `"dynasties"`, or `"artifacts"`).
+func active_tab() -> String:
+	return _tab
+
+
+## Returns the currently displayed 1-based page number.
+func current_page() -> int:
+	return _page
+
+
+## Returns the count of buffered fast-forward entries awaiting refresh on the jump-to-top badge.
+func pending_new_entries() -> int:
+	return _pending_new_entries
+
+
+## Returns the number of saved navigation frames on the causal Back stack.
+func back_stack_depth() -> int:
+	return _back_stack.size()
+
+
+## Pops the top causal Back frame and restores exact `(tab, search, filter, page, scroll, focus)`.
+func navigate_back() -> bool:
+	if _back_stack.is_empty():
+		return false
+	if _is_busy():
+		return false
+	var snap: Dictionary = _back_stack.pop_back() as Dictionary
+	_tab = str(snap.get("tab", "eras"))
+	_search_query = str(snap.get("query", ""))
+	_cause_event_id_filter = str(snap.get("cause_event_id", ""))
+	if _search_edit != null and is_instance_valid(_search_edit):
+		_search_edit.text = _search_query
+	_sub_filter = str(snap.get("sub_filter", "all"))
+	_era_sort = str(snap.get("era_sort", "newest"))
+	_arc_family_filter = str(snap.get("arc_family_filter", ""))
+	_arc_stage_filter = clampi(int(snap.get("arc_stage_filter", 0)), 0, 4)
+	_arc_sort = str(snap.get("arc_sort", "stage"))
+	var yr_v: Variant = snap.get("era_year_range", {})
+	_era_year_range = (yr_v as Dictionary).duplicate(true) if yr_v is Dictionary else {}
+	_page = maxi(1, int(snap.get("page", 1)))
+	var saved_scroll: int = maxi(0, int(snap.get("scroll_y", 0)))
+	var saved_focus_id: String = str(snap.get("focus_id", ""))
+	_pinned_event_id = ""
+	_pinned_scroll_y = 0
+	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		refresh_from_session(_session)
+	_scroll.set_deferred("scroll_vertical", saved_scroll)
+	if saved_focus_id != "" and _row_anchors.has(saved_focus_id):
+		var fctl: Control = _row_anchors[saved_focus_id] as Control
+		if fctl != null and is_instance_valid(fctl) and fctl.focus_mode != Control.FOCUS_NONE:
+			fctl.call_deferred("grab_focus")
+	_sync_back_button()
+	return true
+
+
+## Programmatically updates the diacritic-insensitive search query and reloads page 1.
+func set_search_query(q: String) -> void:
+	_search_query = q.strip_edges()
+	if _search_edit != null and is_instance_valid(_search_edit) and _search_edit.text != _search_query:
+		_search_edit.text = _search_query
+	_page = 1
+	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		refresh_from_session(_session)
+
+
+## Returns the active read-only year on the Borders Over the Centuries scrubber.
+func border_scrubber_year() -> int:
+	return _scrubber_year
+
+
+## Returns the active read-only season (`0..3`) on the Borders Over the Centuries scrubber.
+func border_scrubber_season() -> int:
+	return _scrubber_season
+
+
+## Moves the read-only Borders Over the Centuries scrubber to [param year], [param season] and emits
+## [signal border_scrubber_changed] without mutating any session state.
+func set_border_scrubber(year: int, season: int = 0) -> void:
+	var cy: int = clampi(year, _scrubber_min_year, maxi(_scrubber_min_year, _scrubber_max_year))
+	var cs: int = clampi(season, 0, 3)
+	_scrubber_year = cy
+	_scrubber_season = cs
+	_sync_scrubber_controls()
+	border_scrubber_changed.emit(_scrubber_year, _scrubber_season)
+
+
+## Refreshes all localized chrome and ledger rows in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	_refresh_chrome_texts()
+	if _is_open and _session != null:
+		refresh_from_session(_session)
+
+
+# --- Localization & Icon Helpers -------------------------------------------------
+
+
+func _loc_ref() -> Loc:
+	return _loc if _loc != null else HudReadouts.default_loc()
+
+
+func _t(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc_ref()
+	if l != null:
+		if l.has_key(key):
+			return l.t(key, params)
+		return l.substitute_tokens(fallback, params) if not params.is_empty() else fallback
+	var out: String = fallback
+	for pk in params:
+		out = out.replace("{%s}" % str(pk), str(params[pk]))
+	return out
+
+
+func _is_vi() -> bool:
+	var l: Loc = _loc_ref()
+	return l != null and l.active_locale() == "vi"
+
+
+static func _ui_tex(ids: Array) -> Texture2D:
+	for raw_sid in ids:
+		var t: Texture2D = UiSymbols.tex(str(raw_sid))
+		if t != null:
+			return t
+	return null
+
+
+static func _set_btn_icon(btn: Button, ids: Array, px: int = 16) -> void:
+	if btn == null:
+		return
+	var t: Texture2D = _ui_tex(ids)
+	if t != null:
+		btn.icon = t
+		btn.add_theme_constant_override(&"icon_max_width", px)
+		btn.add_theme_constant_override(&"h_separation", 5)
+
+
+func _season_name(season_idx: int) -> String:
+	var s: int = posmod(season_idx, 4)
+	var l: Loc = _loc_ref()
+	if l != null and l.fmt != null:
+		var fmt_s: String = l.fmt.season_name(s)
+		if fmt_s != "":
+			return fmt_s
+	const KEYS := ["ui.season.spring", "ui.season.summer", "ui.season.autumn", "ui.season.winter"]
+	const EN := ["Spring", "Summer", "Autumn", "Winter"]
+	const VI := ["Xuân", "Hạ", "Thu", "Đông"]
+	return _t(KEYS[s], VI[s] if _is_vi() else EN[s])
+
+
+func _format_snapshot_date(yr: int, season_idx: int) -> String:
+	var s_name: String = _season_name(season_idx)
+	var l: Loc = _loc_ref()
+	var loc_code: String = l.active_locale().to_lower() if l != null else "en"
+	if loc_code.begins_with("vi"):
+		return "%s, năm %d" % [s_name, yr]
+	if loc_code.begins_with("zh"):
+		return "%d年%s" % [yr, s_name]
+	return "%s, Y%d" % [s_name, yr]
+
+
+func _format_year_season(yr: int, season_idx: int) -> String:
+	return _t("ui.legends.year_season", "Y{year} {season}", {"year": yr, "season": _season_name(season_idx)})
+
+
+# --- Static Shell Construction ---------------------------------------------------
+
+
+func _build_shell() -> void:
+	_frame = PanelContainer.new()
+	_frame.name = "WorldLegendsFrame"
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 2, 10.0, 4))
+	add_child(_frame)
+
+	var root := _UI.vbox(_frame, 6, "WorldLegendsRoot", true)
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	# 1. Header Strip (Back, Icon + Title, Snapshot Date, +N New Entries badge, Close)
+	var hrow := _UI.hbox(root, 8, "LegendsHeaderRow", true)
+	_back_btn = _UI.btn(hrow, "Back", func(): navigate_back(), "LegendsBackBtn", &"", Vector2(66, 30), null, true)
+	_UI.style_chrome_btn(_back_btn, Vector2(66, 30), true)
+
+	var title_ic_tex: Texture2D = _ui_tex(["badge_world_legends", "badge_biography_scroll", "win_news"])
+	if title_ic_tex != null:
+		var tic: TextureRect = _UI.tex_rect(
+			hrow, title_ic_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LegendsTitleIcon"
+		)
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_title_lbl = _UI.lbl(hrow, "World Legends", 16, Illustrated.BONE, false, &"WoodHeading", "LegendsTitleLabel", true)
+	_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title_lbl.clip_text = true
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+	var snap_pill := _UI.panel(
+		hrow,
+		_UI.sb(Color("#352117"), Illustrated.BRASS_DIM, 1, 3, 8.0, 3.0),
+		"LegendsSnapshotPill"
+	)
+	snap_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
+	snap_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_snapshot_lbl = _UI.lbl(snap_pill, "", 12, Illustrated.BRASS, false, &"WoodRowLabel", "LegendsSnapshotLabel")
+	_snapshot_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_snapshot_lbl.clip_text = false
+
+	_new_entries_btn = _UI.btn(
+		hrow,
+		"+0 new entries",
+		_on_jump_new_entries_pressed,
+		"NewEntriesBadge",
+		&"",
+		Vector2(0, 28)
+	)
+	_new_entries_btn.visible = false
+	var nsb := _UI.sb(Color("#4D301C"), Illustrated.BRASS, 1, 4, 10.0, 3.0)
+	_UI.apply_btn_styles(
+		_new_entries_btn,
+		nsb,
+		_UI.sb_dup(nsb, Color("#5E3B23"), Color("#F5D684")),
+		_UI.sb_dup(nsb, Color("#3A2314"), Illustrated.BRASS),
+		null,
+		true,
+		{"all": Color("#FFF4D8")},
+		12
+	)
+
+	_close_btn = _UI.btn(hrow, "Close", close_window, "LegendsCloseBtn", &"", Vector2(64, 30))
+	_UI.style_chrome_btn(_close_btn, Vector2(64, 30), false)
+
+	# 2. Tab Bar (5 Ledger Tabs compactly on 1 single horizontal row with ellipsis)
+	_tab_row = _UI.hbox(root, 4, "LegendsTabBar", true)
+	var tab_icons := {
+		"eras": ["badge_cat_era", "badge_biography_scroll", "win_news"],
+		"wars": ["badge_war_banner", "badge_combat_jian", "status_combat"],
+		"dynasties": ["win_sect", "sect_members"],
+		"artifacts": ["badge_cat_relic", "win_inventory"],
+		"arcs": ["seal_thien_dao", "badge_observer_eye", "win_news"],
+	}
+	for tid in TABS:
+		var tb := _UI.btn(
+			_tab_row,
+			_tab_title(tid),
+			func(): _on_tab_clicked(tid),
+			"LegendsTab_" + tid,
+			&"",
+			Vector2(0, 32)
+		)
+		tb.toggle_mode = true
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.clip_text = true
+		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_set_btn_icon(tb, tab_icons[tid], 15)
+		_tab_buttons[tid] = tb
+
+	# 3. Era Century Density Sparkline (Eras tab only)
+	_sparkline_box = _UI.panel(
+		root,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 3),
+		"CenturySparklinePanel",
+		true
+	)
+	var sp_col := _UI.vbox(_sparkline_box, 3, "CenturySparklineBox", true)
+	var sp_head := _UI.hbox(sp_col, 6, "CenturySparklineHead", true)
+	var sp_title := _UI.lbl(
+		sp_head, "CENTURY DENSITY", 11, Illustrated.GILT, false, &"RowLabel", "CenturySparklineTitle"
+	)
+	sp_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sparkline_hint = _UI.lbl(
+		sp_head, "", 11, Color(Illustrated.INK, 0.78), false, &"RowLabel", "CenturySparklineHint", true
+	)
+	_sparkline_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_sparkline = CenturySparkline.new()
+	_sparkline.name = "CenturySparkline"
+	_sparkline.century_selected.connect(_on_sparkline_century_selected)
+	sp_col.add_child(_sparkline)
+
+	# 4. Search, Sort & Era Jump Toolbar
+	var tool_row := _UI.hbox(root, 6, "LegendsToolbarRow", true)
+	var search_ic_tex: Texture2D = _ui_tex(["badge_search_lens", "badge_biography_scroll", "win_wiki"])
+	if search_ic_tex != null:
+		var sic: TextureRect = _UI.tex_rect(
+			tool_row, search_ic_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LegendsSearchIcon"
+		)
+		sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_search_edit = LineEdit.new()
+	_search_edit.name = "LegendsSearchInput"
+	_search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_edit.custom_minimum_size = Vector2(140.0, 32.0)
+	_search_edit.clear_button_enabled = true
+	_search_edit.text_changed.connect(_on_search_changed)
+	tool_row.add_child(_search_edit)
+
+	_sort_box = _UI.hbox(tool_row, 2, "EraSortToggle")
+	_sort_newest_btn = _UI.btn(
+		_sort_box,
+		"Newest",
+		func(): _on_era_sort_selected("newest"),
+		"EraSortNewestBtn",
+		&"",
+		Vector2(62, 30)
+	)
+	_sort_oldest_btn = _UI.btn(
+		_sort_box,
+		"Oldest",
+		func(): _on_era_sort_selected("oldest"),
+		"EraSortOldestBtn",
+		&"",
+		Vector2(58, 30)
+	)
+
+	_era_jump_opt = OptionButton.new()
+	_era_jump_opt.name = "EraJumpOption"
+	_era_jump_opt.custom_minimum_size = Vector2(165.0, 30.0)
+	_era_jump_opt.clip_text = true
+	_era_jump_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_era_jump_opt.get_popup().max_size = Vector2i(360, 320)
+	_era_jump_opt.item_selected.connect(_on_era_jump_selected)
+	tool_row.add_child(_era_jump_opt)
+
+	# 5. Sub-filter Row
+	_filter_row = _UI.hflow(root, 6, 4, "LegendsFilterRow")
+	_filter_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	# 5b. Live Dramas (Tab 5) Filter & Sort Toolbar (wraps cleanly at compact 1280x720 widths)
+	_arcs_toolbar = _UI.hflow(root, 6, 4, "LegendsArcsToolbar")
+	_arcs_toolbar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_arcs_toolbar.visible = false
+
+	_arc_family_opt = OptionButton.new()
+	_arc_family_opt.name = "ArcFamilyOption"
+	_arc_family_opt.custom_minimum_size = Vector2(128.0, 32.0)
+	_arc_family_opt.clip_text = true
+	_arc_family_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_arc_family_opt.get_popup().max_size = Vector2i(300, 320)
+	_arc_family_opt.item_selected.connect(_on_arc_family_selected)
+	_arcs_toolbar.add_child(_arc_family_opt)
+
+	_arc_stage_opt = OptionButton.new()
+	_arc_stage_opt.name = "ArcStageOption"
+	_arc_stage_opt.custom_minimum_size = Vector2(118.0, 32.0)
+	_arc_stage_opt.clip_text = true
+	_arc_stage_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_arc_stage_opt.get_popup().max_size = Vector2i(260, 260)
+	_arc_stage_opt.item_selected.connect(_on_arc_stage_selected)
+	_arcs_toolbar.add_child(_arc_stage_opt)
+
+	_arc_sort_opt = OptionButton.new()
+	_arc_sort_opt.name = "ArcSortOption"
+	_arc_sort_opt.custom_minimum_size = Vector2(138.0, 32.0)
+	_arc_sort_opt.clip_text = true
+	_arc_sort_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_arc_sort_opt.get_popup().max_size = Vector2i(280, 220)
+	_arc_sort_opt.item_selected.connect(_on_arc_sort_selected)
+	_arcs_toolbar.add_child(_arc_sort_opt)
+
+	_arc_count_lbl = _UI.lbl(
+		_arcs_toolbar, "", 12, Illustrated.BRASS, false, &"WoodRowLabel", "ArcActiveCountLabel"
+	)
+	_arc_count_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	# 6. Borders Over the Centuries Scrubber (Wars tab only, read-only)
+	_scrubber_box = _UI.panel(
+		root,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 3),
+		"BordersScrubberPanel",
+		true
+	)
+	_scrubber_box.visible = false
+	var sc_col := _UI.vbox(_scrubber_box, 4, "BordersScrubberCol", true)
+	var sc_hdr := _UI.hbox(sc_col, 8, "BordersScrubberHeader", true)
+	var sc_ic: Texture2D = _ui_tex(["badge_observer_eye", "win_provinces", "win_places"])
+	if sc_ic != null:
+		var sic2: TextureRect = _UI.tex_rect(
+			sc_hdr, sc_ic, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "BordersScrubberIcon"
+		)
+		sic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sic2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(
+		sc_hdr,
+		"BORDERS OVER THE CENTURIES",
+		12,
+		Illustrated.GILT,
+		false,
+		&"RowLabel",
+		"BordersScrubberTitle"
+	)
+	_scrubber_readout = _UI.lbl(
+		sc_hdr, "Y1200", 12, Illustrated.INK, false, &"HeadingLabel", "BordersScrubberReadout", true
+	)
+	_scrubber_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	var sc_ctrl := _UI.hbox(sc_col, 8, "BordersScrubberControls", true)
+	var prev_y_btn := _UI.btn(
+		sc_ctrl,
+		"-1Y",
+		func(): set_border_scrubber(_scrubber_year - 1, _scrubber_season),
+		"BorderPrevYearBtn",
+		&"",
+		Vector2(44, 28)
+	)
+	_UI.style_wood_btn(prev_y_btn, true)
+	_scrubber_slider = HSlider.new()
+	_scrubber_slider.name = "BorderYearSlider"
+	_scrubber_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scrubber_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_scrubber_slider.min_value = 1200.0
+	_scrubber_slider.max_value = 1200.0
+	_scrubber_slider.step = 1.0
+	_scrubber_slider.value = 1200.0
+	_scrubber_slider.value_changed.connect(_on_scrubber_slider_changed)
+	sc_ctrl.add_child(_scrubber_slider)
+
+	var next_y_btn := _UI.btn(
+		sc_ctrl,
+		"+1Y",
+		func(): set_border_scrubber(_scrubber_year + 1, _scrubber_season),
+		"BorderNextYearBtn",
+		&"",
+		Vector2(44, 28)
+	)
+	_UI.style_wood_btn(next_y_btn, true)
+
+	_scrubber_season_opt = OptionButton.new()
+	_scrubber_season_opt.name = "BorderSeasonOption"
+	_scrubber_season_opt.custom_minimum_size = Vector2(96.0, 28.0)
+	_scrubber_season_opt.item_selected.connect(_on_scrubber_season_selected)
+	sc_ctrl.add_child(_scrubber_season_opt)
+
+	# 7. Scrollable Chronicle Body
+	var ground_panel := _UI.panel(
+		root,
+		Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 6.0, 3),
+		"LegendsBodyGround",
+		true
+	)
+	ground_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.name = "LegendsScroll"
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	ground_panel.add_child(_scroll)
+	_list_box = _UI.vbox(_scroll, 6, "LegendsListBox", true)
+	_UI.add_scroll_fade(_scroll)
+
+	# 8. Pagination Footer Bar
+	_pag_bar = _UI.hbox(root, 10, "LegendsPaginationBar", true)
+	_prev_btn = _UI.btn(_pag_bar, "Prev", _on_prev_page, "LegendsPrevPageBtn", &"", Vector2(84, 30), null, true)
+	_UI.style_wood_btn(_prev_btn, true)
+	_page_lbl = _UI.lbl(_pag_bar, "", 12, Illustrated.BONE, false, &"WoodRowLabel", "LegendsPageLabel", true)
+	_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_page_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_next_btn = _UI.btn(_pag_bar, "Next", _on_next_page, "LegendsNextPageBtn", &"", Vector2(84, 30), null, true)
+	_UI.style_wood_btn(_next_btn, true)
+
+	_refresh_chrome_texts()
+
+
+func _refresh_chrome_texts() -> void:
+	if _title_lbl != null:
+		_title_lbl.text = _t("ui.legends.title", "World Legends — Thiên Hạ Sử Ký")
+	if _back_btn != null:
+		_back_btn.text = _t("ui.common.back", "Back")
+		TooltipLayer.set_tip(
+			_back_btn,
+			_t("ui.legends.back_tip", "Return to previous chronicle tab, filter, scroll position, and focus.")
+		)
+	if _close_btn != null:
+		_close_btn.text = _t("ui.common.close", "Close")
+		TooltipLayer.set_tip(_close_btn, _t("ui.legends.close_tip", "Close World Legends"))
+	if _search_edit != null:
+		_search_edit.placeholder_text = _t("ui.legends.search_placeholder", "Search names, sects, places, relics...")
+		_search_edit.accessibility_name = _t("ui.legends.search_a11y", "Search World Legends")
+		TooltipLayer.set_tip(
+			_search_edit,
+			_t("ui.legends.search_tip", "Diacritic-insensitive search across chronicles.")
+		)
+	if _era_jump_opt != null:
+		_era_jump_opt.accessibility_name = _t("ui.legends.era_jump_a11y", "Jump to Era")
+		TooltipLayer.set_tip(_era_jump_opt, _t("ui.legends.era_jump_tip", "Filter timeline to a specific historical era."))
+	if _sparkline != null:
+		TooltipLayer.set_tip(
+			_sparkline,
+			{
+				"title": _t("ui.legends.sparkline_title", "Century Density"),
+				"summary": _t("ui.legends.sparkline_tip", "Click any century bar to jump directly to that era's chronicles."),
+			}
+		)
+	if _sparkline_hint != null:
+		_sparkline_hint.text = _t("ui.legends.sparkline_click_hint", "Click a century bar to filter")
+	if _scrubber_slider != null:
+		TooltipLayer.set_tip(
+			_scrubber_slider,
+			{
+				"title": _t("ui.legends.borders_scrubber_title", "Borders Over the Centuries"),
+				"summary": _t(
+					"ui.legends.borders_scrubber_tip",
+					"Read-only historical map border preview. Never alters world state."
+				),
+			}
+		)
+	if _scrubber_season_opt != null:
+		var keep_s: int = _scrubber_season
+		_scrubber_season_opt.clear()
+		for i in 4:
+			_scrubber_season_opt.add_item(_season_name(i), i)
+		_scrubber_season_opt.select(clampi(keep_s, 0, 3))
+	for tid in TABS:
+		var tb: Button = _tab_buttons.get(tid, null) as Button
+		if tb != null:
+			tb.text = _tab_button_label(tid)
+			TooltipLayer.set_tip(tb, _tab_title(tid))
+	if _prev_btn != null:
+		_prev_btn.text = _t("ui.legends.prev", "Prev")
+	if _next_btn != null:
+		_next_btn.text = _t("ui.legends.next", "Next")
+	if _sort_newest_btn != null:
+		_sort_newest_btn.text = _t("ui.legends.sort_newest", "Newest")
+		TooltipLayer.set_tip(_sort_newest_btn, _t("ui.legends.sort_newest_tip", "Show most recent chronicles first."))
+	if _sort_oldest_btn != null:
+		_sort_oldest_btn.text = _t("ui.legends.sort_oldest", "Oldest")
+		TooltipLayer.set_tip(_sort_oldest_btn, _t("ui.legends.sort_oldest_tip", "Show earliest chronicles first."))
+	_sync_sort_buttons()
+	_sync_arcs_toolbar_controls()
+	_sync_new_entries_badge()
+	_sync_scrubber_controls()
+
+
+func _sync_sort_buttons() -> void:
+	if _sort_newest_btn != null:
+		_UI.style_tab_active(_sort_newest_btn, _era_sort == "newest", 6.0, 2.0, false)
+	if _sort_oldest_btn != null:
+		_UI.style_tab_active(_sort_oldest_btn, _era_sort == "oldest", 6.0, 2.0, false)
+
+
+func _on_era_sort_selected(sort_dir: String) -> void:
+	var norm: String = "oldest" if sort_dir == "oldest" else "newest"
+	if _era_sort == norm:
+		return
+	if _is_busy():
+		return
+	_era_sort = norm
+	_page = 1
+	_pinned_event_id = ""
+	_sync_sort_buttons()
+	if _session != null:
+		refresh_from_session(_session)
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+
+
+func _tab_title(tid: String) -> String:
+	match tid:
+		"eras":
+			return _t("ui.legends.tab.eras", "Era Timeline")
+		"wars":
+			return _t("ui.legends.tab.wars", "Wars & Treaties")
+		"dynasties":
+			return _t("ui.legends.tab.dynasties", "Sect Dynasties")
+		"artifacts":
+			return _t("ui.legends.tab.artifacts", "Artifact Provenance")
+		"arcs":
+			return _t("ui.arcs.tab_title", "Live Dramas")
+	return tid.capitalize()
+
+
+func _is_compact_tabs() -> bool:
+	if size.x > 1.0:
+		return size.x < 860.0
+	if is_inside_tree():
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			return vp.get_visible_rect().size.x < 1440.0
+	return false
+
+
+func _tab_button_label(tid: String) -> String:
+	if _is_compact_tabs():
+		match tid:
+			"eras":
+				return _t("ui.legends.tab.eras_short", "Eras")
+			"wars":
+				return _t("ui.legends.tab.wars_short", "Wars")
+			"dynasties":
+				return _t("ui.legends.tab.dynasties_short", "Dynasties")
+			"artifacts":
+				return _t("ui.legends.tab.artifacts_short", "Artifacts")
+			"arcs":
+				return _t("ui.arcs.tab_short", "Dramas")
+	return _tab_title(tid)
+
+
+func _sync_tab_labels_for_width() -> void:
+	for tid in TABS:
+		var tb: Button = _tab_buttons.get(tid, null) as Button
+		if tb != null and is_instance_valid(tb):
+			tb.text = _tab_button_label(tid)
+			TooltipLayer.set_tip(tb, _tab_title(tid))
+
+
+func _arc_family_label(family_id: String) -> String:
+	var fam: String = family_id.strip_edges().to_lower()
+	if fam == "":
+		return ""
+	const _ARC_FAMILY_KEYS := {
+		"blood_vendetta": "ui.arcs.family_blood_vendetta",
+		"forbidden_bond": "ui.arcs.family_forbidden_bond",
+		"relic_scramble": "ui.arcs.family_relic_scramble",
+		"mentor_betrayal": "ui.arcs.family_mentor_betrayal",
+		"prodigy_rivalry": "ui.arcs.family_prodigy_rivalry",
+		"sect_schism": "ui.arcs.family_sect_schism",
+		"fallen_sect_revival": "ui.arcs.family_fallen_sect_revival",
+		"hermit_inheritance": "ui.arcs.family_hermit_inheritance",
+	}
+	var fallback: String = str(ARC_FAMILY_FALLBACKS.get(fam, fam.replace("_", " ").capitalize()))
+	var key: String = str(_ARC_FAMILY_KEYS.get(fam, ""))
+	if key == "":
+		return fallback
+	return _t(key, fallback)
+
+
+func _sync_arcs_toolbar_controls() -> void:
+	if _arc_family_opt == null or _arc_stage_opt == null or _arc_sort_opt == null:
+		return
+	_syncing_arc_controls = true
+	_arc_family_opt.clear()
+	_arc_family_opt.add_item(_t("ui.arcs.filter_all_families", "All Families"), 0)
+	var sel_fam: int = 0
+	for i in ARC_FAMILIES.size():
+		var fid: String = ARC_FAMILIES[i]
+		_arc_family_opt.add_item(_arc_family_label(fid), i + 1)
+		if fid == _arc_family_filter:
+			sel_fam = i + 1
+	_arc_family_opt.select(sel_fam)
+	TooltipLayer.set_tip(_arc_family_opt, _t("ui.arcs.filter_all_families", "All Families"))
+
+	_arc_stage_opt.clear()
+	_arc_stage_opt.add_item(_t("ui.arcs.filter_all_stages", "All Stages"), 0)
+	for s_i in range(1, 5):
+		if s_i == 3:
+			_arc_stage_opt.add_item(
+				"%s · %s" % [
+					_t("ui.arcs.stage_badge", "Stage {stage}/4", {"stage": 3}),
+					_t("ui.arcs.climax_imminent", "Climax Imminent"),
+				],
+				3
+			)
+		else:
+			_arc_stage_opt.add_item(_t("ui.arcs.stage_badge", "Stage {stage}/4", {"stage": s_i}), s_i)
+	_arc_stage_opt.select(clampi(_arc_stage_filter, 0, 4))
+	TooltipLayer.set_tip(_arc_stage_opt, _t("ui.arcs.filter_all_stages", "All Stages"))
+
+	_arc_sort_opt.clear()
+	var sort_specs := [
+		["stage", _t("ui.arcs.sort_stage", "Sort: Stage (Climax First)")],
+		["recent", _t("ui.arcs.sort_recent", "Sort: Recently Updated")],
+		["family", _t("ui.arcs.sort_family", "Sort: Family")],
+	]
+	var sel_sort: int = 0
+	for si in sort_specs.size():
+		_arc_sort_opt.add_item(str(sort_specs[si][1]), si)
+		if str(sort_specs[si][0]) == _arc_sort:
+			sel_sort = si
+	_arc_sort_opt.select(sel_sort)
+	TooltipLayer.set_tip(_arc_sort_opt, str(sort_specs[sel_sort][1]))
+	_syncing_arc_controls = false
+
+
+func _is_arcs_mortal_fog_empty() -> bool:
+	if _tab != "arcs":
+		return false
+	var mortal_fog: bool = bool(_last_payload.get("mortal_fog", not bool(_last_payload.get("is_observer", false))))
+	var tot_all: int = int(_last_payload.get("total_all", _total_items))
+	return mortal_fog and _total_items == 0 and tot_all == 0
+
+
+func _apply_arcs_payload(payload: Dictionary, restore_anchor: String, restore_scroll: int) -> void:
+	_last_payload = payload.duplicate(true)
+	var rows_arr: Array = Array(payload.get("rows", []))
+	_total_items = int(payload.get("total", rows_arr.size()))
+	_total_pages = int(payload.get("total_pages", 1 if _total_items > 0 else 0))
+	var cur_p: int = int(payload.get("page", _page))
+	if _total_pages > 0:
+		_page = clampi(cur_p, 1, _total_pages)
+	if _arc_count_lbl != null:
+		if _is_arcs_mortal_fog_empty():
+			_arc_count_lbl.text = _t("ui.arcs.veiled_count", "Veiled")
+		else:
+			var tot_all: int = int(payload.get("total_all", _total_items))
+			_arc_count_lbl.text = _t("ui.arcs.count_fmt", "{count} Active Dramas", {"count": tot_all})
+	_render_rows(rows_arr)
+	_update_pagination_ui()
+	_sync_back_button()
+	if restore_anchor != "" and _row_anchors.has(restore_anchor):
+		var target_ctl: Control = _row_anchors[restore_anchor] as Control
+		if target_ctl != null and is_instance_valid(target_ctl):
+			_scroll.set_deferred("scroll_vertical", int(target_ctl.position.y))
+	elif restore_scroll > 0 and _pending_new_entries > 0:
+		_scroll.set_deferred("scroll_vertical", restore_scroll)
+
+
+func _apply_busy_to_arc_buttons() -> void:
+	var busy_now: bool = _is_busy()
+	var busy_tip: String = _t("ui.observer.busy_finishing", "Finishing current season...")
+	for btn in _arc_mutating_btns:
+		if btn == null or not is_instance_valid(btn):
+			continue
+		var cap_dis: bool = bool(btn.get_meta(&"_arc_cap_disabled", false))
+		btn.disabled = busy_now or cap_dis
+		if busy_now:
+			TooltipLayer.set_tip(btn, busy_tip)
+		elif cap_dis and btn.has_meta(&"_arc_cap_tip"):
+			TooltipLayer.set_tip(btn, btn.get_meta(&"_arc_cap_tip"))
+		elif btn.has_meta(&"_arc_normal_tip"):
+			TooltipLayer.set_tip(btn, btn.get_meta(&"_arc_normal_tip"))
+
+
+# --- Session Queries & Metadata --------------------------------------------------
+
+
+func _update_snapshot_label() -> void:
+	if _snapshot_lbl == null or _session == null or _is_busy():
+		return
+	var clk_d: Dictionary = GameQuery.clock(_session)
+	var date_txt: String = ""
+	if not clk_d.is_empty():
+		var yr: int = int(clk_d.get("year", 1200))
+		var sea: int = int(clk_d.get("season", 0))
+		date_txt = _format_snapshot_date(yr, sea)
+	else:
+		var abs_s: int = _session.season_index()
+		date_txt = _format_snapshot_date(int(abs_s / 4), posmod(abs_s, 4))
+	_snapshot_lbl.text = _t("ui.legends.snapshot_date", "Snapshot: {date}", {"date": date_txt})
+
+
+func _refresh_era_metadata() -> void:
+	if _session == null or _is_busy():
+		return
+	var base_opts := {"page": 1, "page_size": 200, "sort": "oldest"}
+	if _loc != null:
+		base_opts["locale"] = _loc.active_locale()
+
+	# Build Century Density Sparkline buckets across ALL pages (not capped at first 200 entries).
+	var min_yr: int = 0
+	var max_yr: int = 1200
+	var cur_yr: int = maxi(1200, int(_session.season_index() / 4))
+	max_yr = maxi(max_yr, cur_yr)
+	var counts_by_century: Dictionary = {}
+	var spans: Array[Dictionary] = []
+	var seen_span_ids: Dictionary = {}
+
+	var first_page: Dictionary = GameQuery.world_ledgers(_session, "eras", base_opts)
+	var total_pages: int = maxi(1, int(first_page.get("total_pages", 1)))
+	for pg in range(1, mini(total_pages, 12) + 1):
+		var pg_data: Dictionary = first_page
+		if pg > 1:
+			var next_opts: Dictionary = base_opts.duplicate()
+			next_opts["page"] = pg
+			pg_data = GameQuery.world_ledgers(_session, "eras", next_opts)
+		for raw_e in Array(pg_data.get("items", [])):
+			if not (raw_e is Dictionary):
+				continue
+			var e: Dictionary = raw_e as Dictionary
+			var y: int = int(e.get("start_year", e.get("year", 0)))
+			var ey: int = int(e.get("end_year", y))
+			min_yr = mini(min_yr, y)
+			max_yr = maxi(max_yr, maxi(y, ey))
+			var c_start: int = int(floorf(float(y) / 100.0)) * 100
+			counts_by_century[c_start] = int(counts_by_century.get(c_start, 0)) + 1
+			var k: String = str(e.get("kind", "")).to_lower()
+			if k == "boundary" or k == "living_era" or k == "scripted_era":
+				var sp_id: String = str(e.get("era_id", e.get("source_id", "")))
+				if sp_id != "" and seen_span_ids.has(sp_id):
+					continue
+				if sp_id != "":
+					seen_span_ids[sp_id] = true
+				spans.append({
+					"era_id": sp_id,
+					"title": str(e.get("title", e.get("name", ""))),
+					"start_year": y,
+					"end_year": maxi(y, ey),
+				})
+	var start_c: int = int(floorf(float(min_yr) / 100.0)) * 100
+	var end_c: int = int(floorf(float(max_yr) / 100.0)) * 100
+	var buckets: Array[Dictionary] = []
+	var c: int = start_c
+	while c <= end_c:
+		buckets.append({
+			"start_year": c,
+			"end_year": c + 99,
+			"count": int(counts_by_century.get(c, 0)),
+		})
+		c += 100
+	var sel_start: int = int(_era_year_range.get("min_year", -1)) if not _era_year_range.is_empty() else -1
+	_sparkline.set_buckets(buckets, sel_start)
+
+	# Populate data-driven Era Jump dropdown.
+	_era_spans = spans
+	_era_jump_opt.clear()
+	_era_jump_opt.add_item(_t("ui.legends.era_all", "All Eras"), 0)
+	_era_jump_opt.set_item_metadata(0, {})
+	var sel_idx: int = 0
+	var cur_eid: String = str(_era_year_range.get("era_id", ""))
+	for i in spans.size():
+		var sp: Dictionary = spans[i]
+		var sy: int = int(sp["start_year"])
+		var ey2: int = int(sp["end_year"])
+		var lbl: String = ("%s (Y%d–Y%d)" % [str(sp["title"]), sy, ey2]) if ey2 > sy else ("%s (Y%d)" % [str(sp["title"]), sy])
+		_era_jump_opt.add_item(lbl, i + 1)
+		_era_jump_opt.set_item_metadata(i + 1, sp)
+		if cur_eid != "" and cur_eid == str(sp["era_id"]):
+			sel_idx = i + 1
+	_era_jump_opt.select(sel_idx)
+
+
+func _refresh_scrubber_bounds() -> void:
+	if _session == null or _is_busy():
+		return
+	var cur_yr: int = maxi(1200, int(_session.season_index() / 4))
+	var min_y: int = 1200
+	var max_y: int = cur_yr
+	var wars_all: Dictionary = GameQuery.world_ledgers(_session, "wars", {"page": 1, "page_size": 200})
+	for raw_w in Array(wars_all.get("items", [])):
+		if raw_w is Dictionary:
+			var w: Dictionary = raw_w as Dictionary
+			var sy: int = int(w.get("start_year", 1200))
+			var ey: int = int(w.get("end_year", -1))
+			if sy > 0:
+				min_y = mini(min_y, sy)
+				max_y = maxi(max_y, sy)
+			if ey > 0:
+				max_y = maxi(max_y, ey)
+	_scrubber_min_year = min_y
+	_scrubber_max_year = maxi(min_y, max_y)
+	_scrubber_year = clampi(_scrubber_year, _scrubber_min_year, _scrubber_max_year)
+	_sync_scrubber_controls()
+
+
+func _sync_scrubber_controls() -> void:
+	if _scrubber_slider == null or _scrubber_readout == null:
+		return
+	_syncing_scrubber = true
+	_scrubber_slider.min_value = float(_scrubber_min_year)
+	_scrubber_slider.max_value = float(maxi(_scrubber_min_year, _scrubber_max_year))
+	_scrubber_slider.value = float(_scrubber_year)
+	if _scrubber_season_opt != null and _scrubber_season_opt.item_count >= 4:
+		_scrubber_season_opt.select(clampi(_scrubber_season, 0, 3))
+	_scrubber_readout.text = _format_year_season(_scrubber_year, _scrubber_season)
+	_syncing_scrubber = false
+
+
+func _build_query_filter() -> Variant:
+	if _tab == "eras":
+		var d: Dictionary = {}
+		if _cause_event_id_filter != "":
+			d["event_id"] = _cause_event_id_filter
+		if _sub_filter != "" and _sub_filter != "all":
+			d["kind"] = _sub_filter
+		if not _era_year_range.is_empty():
+			d["min_year"] = int(_era_year_range.get("min_year", 0))
+			d["max_year"] = int(_era_year_range.get("max_year", 999999))
+		return d if not d.is_empty() else ""
+	if _tab == "wars":
+		if _sub_filter == "active" or _sub_filter == "ended":
+			return _sub_filter
+		return ""
+	if _tab == "dynasties":
+		if _sub_filter == "active" or _sub_filter == "fallen":
+			return _sub_filter
+		return ""
+	if _tab == "artifacts":
+		if _sub_filter == "held" or _sub_filter == "lost":
+			return _sub_filter
+		return ""
+	return ""
+
+
+func _rebuild_filter_chips() -> void:
+	_UI.clear(_filter_row)
+	var specs: Array = []
+	match _tab:
+		"eras":
+			specs = [
+				["all", _t("ui.legends.filter.all", "All")],
+				["boundary", _t("ui.legends.filter.boundaries", "Eras")],
+				["living_era", _t("ui.legends.filter.living_eras", "Living Eras")],
+				["history", _t("ui.legends.filter.history", "History")],
+			]
+		"wars":
+			specs = [
+				["all", _t("ui.legends.filter.all", "All")],
+				["active", _t("ui.legends.filter.active_wars", "Active")],
+				["ended", _t("ui.legends.filter.ended_wars", "Ended")],
+				["treaty", _t("ui.legends.filter.treaties", "Treaties")],
+			]
+		"dynasties":
+			specs = [
+				["all", _t("ui.legends.filter.all", "All")],
+				["active", _t("ui.legends.filter.active_sects", "Active Sects")],
+				["fallen", _t("ui.legends.filter.fallen_sects", "Fallen Sects")],
+			]
+		"artifacts":
+			specs = [
+				["all", _t("ui.legends.filter.all", "All")],
+				["held", _t("ui.legends.filter.held", "Held")],
+				["lost", _t("ui.legends.filter.lost", "Lost")],
+			]
+	for sp in specs:
+		var fid: String = str(sp[0])
+		var flbl: String = str(sp[1])
+		var active: bool = _sub_filter == fid
+		var b := _UI.btn(
+			_filter_row,
+			flbl,
+			func(): _on_filter_selected(fid),
+			"FilterChip_" + fid,
+			&"",
+			Vector2(0, 26)
+		)
+		_UI.style_tab_active(b, active, 8.0, 2.0, true)
+		TooltipLayer.set_tip(b, flbl)
+	if _tab == "eras" and _cause_event_id_filter != "":
+		var clear_cause_btn := _UI.btn(
+			_filter_row,
+			_t("ui.legends.clear_cause_filter", "Origin Trace · Clear"),
+			func():
+				_cause_event_id_filter = ""
+				_page = 1
+				if _session != null:
+					refresh_from_session(_session),
+			"ClearCauseFilterBtn",
+			&"",
+			Vector2(0, 26)
+		)
+		_UI.style_tab_active(clear_cause_btn, true, 8.0, 2.0, true)
+		TooltipLayer.set_tip(
+			clear_cause_btn,
+			_t("ui.legends.clear_cause_filter_tip", "Clear causal origin filter and return to full timeline.")
+		)
+
+
+func _sync_tab_styles() -> void:
+	for tid in TABS:
+		var tb: Button = _tab_buttons.get(tid, null) as Button
+		if tb != null:
+			var act: bool = tid == _tab
+			tb.button_pressed = act
+			_UI.style_tab_active(tb, act, 6.0, 4.0, false)
+			tb.add_theme_font_size_override(&"font_size", 12)
+			tb.accessibility_name = tb.text + (", " + _t("ui.dao_do.selected", "selected") if act else "")
+
+
+func _sync_back_button() -> void:
+	if _back_btn != null:
+		_back_btn.disabled = _back_stack.is_empty()
+
+
+func _sync_new_entries_badge() -> void:
+	if _new_entries_btn == null:
+		return
+	_new_entries_btn.visible = _pending_new_entries > 0
+	if _pending_new_entries > 0:
+		var txt: String = _t(
+			"ui.legends.new_entries_badge",
+			"+{n} new entries",
+			{"n": _pending_new_entries}
+		)
+		_new_entries_btn.text = txt
+		_new_entries_btn.accessibility_name = txt
+		TooltipLayer.set_tip(
+			_new_entries_btn,
+			_t("ui.legends.new_entries_tip", "Refresh and jump to the latest chronicle entries.")
+		)
+
+
+func _capture_scroll_anchor() -> void:
+	_pinned_scroll_y = _scroll.scroll_vertical if _scroll != null else 0
+	_pinned_event_id = ""
+	if _scroll == null or _row_anchors.is_empty():
+		return
+	var top_y: float = float(_scroll.scroll_vertical)
+	var best_id: String = ""
+	var best_dist: float = INF
+	for aid in _row_anchors:
+		var ctl: Control = _row_anchors[aid] as Control
+		if ctl == null or not is_instance_valid(ctl):
+			continue
+		var dist: float = absf(ctl.position.y - top_y)
+		if dist < best_dist:
+			best_dist = dist
+			best_id = str(aid)
+	_pinned_event_id = best_id
+
+
+# --- Row Rendering Per Tab -------------------------------------------------------
+
+
+func _render_rows(items: Array) -> void:
+	_UI.clear(_list_box)
+	_row_anchors.clear()
+	_arc_mutating_btns.clear()
+	var shown_items: Array = items
+	if _tab == "wars" and _sub_filter == "treaty":
+		shown_items = items.filter(
+			func(raw_w):
+				return raw_w is Dictionary and str((raw_w as Dictionary).get("treaty_kind", "")).strip_edges() != ""
+		)
+	if shown_items.is_empty():
+		var empty_card := _make_parchment_card("EmptyLedgerCard")
+		_UI.wlbl(
+			empty_card,
+			_empty_state_text(),
+			13,
+			Color(Illustrated.INK, 0.78),
+			&"RowLabel",
+			"EmptyLedgerLabel",
+			true
+		)
+		return
+
+	match _tab:
+		"eras":
+			for raw_e in shown_items:
+				if raw_e is Dictionary:
+					_render_era_row(raw_e as Dictionary)
+		"wars":
+			for raw_w in shown_items:
+				if raw_w is Dictionary:
+					_render_war_row(raw_w as Dictionary)
+		"dynasties":
+			for raw_d in shown_items:
+				if raw_d is Dictionary:
+					_render_dynasty_card(raw_d as Dictionary)
+		"artifacts":
+			for raw_a in shown_items:
+				if raw_a is Dictionary:
+					_render_artifact_card(raw_a as Dictionary)
+		"arcs":
+			var is_obs: bool = bool(_last_payload.get("is_observer", false))
+			var w_cnt: int = int(_last_payload.get("watched_count", 0))
+			var w_cap: int = maxi(1, int(_last_payload.get("watched_cap", 16)))
+			for raw_arc in shown_items:
+				if raw_arc is Dictionary:
+					_render_arc_card(raw_arc as Dictionary, is_obs, w_cnt, w_cap)
+			_apply_busy_to_arc_buttons()
+
+
+func _empty_state_text() -> String:
+	match _tab:
+		"eras":
+			return _t("ui.legends.empty.eras", "No chronicles match your filter.")
+		"wars":
+			return _t("ui.legends.empty.wars", "No sect wars recorded yet.")
+		"dynasties":
+			return _t("ui.legends.empty.dynasties", "Founding lineage unavailable.")
+		"artifacts":
+			return _t("ui.legends.empty.artifacts", "No legendary artifacts recorded.")
+		"arcs":
+			var is_obs: bool = bool(_last_payload.get("is_observer", false))
+			var tot_all: int = int(_last_payload.get("total_all", 0))
+			var has_filter: bool = (
+				_search_query != "" or _arc_family_filter != "" or _arc_stage_filter > 0
+			)
+			if not is_obs and tot_all == 0 and not has_filter:
+				return _t(
+					"ui.arcs.empty_mortal_fog",
+					"Distant continent dramas remain veiled in mortal play — gather rumours or observe the world."
+				)
+			if tot_all == 0 and not has_filter:
+				return _t("ui.arcs.empty_none", "No emergent dramas are active across the continent right now.")
+			return _t("ui.arcs.empty_filtered", "No active dramas match the current filters.")
+	return _t("ui.legends.empty.generic", "No records available.")
+
+
+func _make_parchment_card(ctl_name: String) -> VBoxContainer:
+	var p := _UI.panel(
+		_list_box,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 3),
+		ctl_name,
+		true
+	)
+	p.focus_mode = Control.FOCUS_ALL
+	return _UI.vbox(p, 4, ctl_name + "_Col", true)
+
+
+static func _looks_like_raw_id(title_s: String, era_id: String, src_id: String) -> bool:
+	var s: String = title_s.strip_edges()
+	if s == "" or s == era_id or s == src_id:
+		return true
+	if s.begins_with("hist_event:") or s.begins_with("w_living_eras:") or s.begins_with("era_boundary:"):
+		return true
+	if s.begins_with("N-") and not s.contains(" "):
+		return true
+	if s.length() >= 2 and s.length() <= 6 and not s.contains(" "):
+		var head: String = s.substr(0, 1)
+		if head in ["C", "A", "E", "e"] and s.substr(1).is_valid_int():
+			return true
+	return false
+
+
+static func _fallback_headline_from_text(text_s: String) -> String:
+	var s: String = text_s.strip_edges()
+	if s == "":
+		return ""
+	for delim in ["; ", ". ", " — "]:
+		var idx: int = s.find(delim)
+		if idx >= 18 and idx <= 76:
+			return s.substr(0, idx).strip_edges()
+	if s.length() <= 76:
+		return s.trim_suffix(".")
+	var cut: int = s.rfind(" ", 76)
+	if cut < 24:
+		cut = 76
+	return s.substr(0, cut).strip_edges().trim_suffix(",").trim_suffix(";") + "..."
+
+
+func _render_era_row(e: Dictionary) -> void:
+	var eid: String = str(e.get("event_id", e.get("era_id", e.get("source_id", ""))))
+	var src_id: String = str(e.get("source_id", "")).strip_edges()
+	var era_id: String = str(e.get("era_id", "")).strip_edges()
+	var card := _make_parchment_card("EraRow_" + (eid if eid != "" else str(_row_anchors.size())))
+	if eid != "":
+		_row_anchors[eid] = card.get_parent() as Control
+	var top := _UI.hbox(card, 6, "", true)
+	var yr: int = int(e.get("year", e.get("start_year", 0)))
+	var sy: int = int(e.get("start_year", yr))
+	var ey: int = int(e.get("end_year", sy))
+	var season_i: int = int(e.get("season", 0))
+	var date_s: String = ""
+	if ey > sy:
+		date_s = "Y%d–Y%d" % [sy, ey]
+	elif src_id.begins_with("hist_event:"):
+		date_s = "Y%d" % yr
+	else:
+		date_s = _format_year_season(yr, season_i)
+	_UI.lbl(top, date_s, 12, Illustrated.GILT, false, &"HeadingLabel", "", false)
+
+	var kind_s: String = str(e.get("kind", "")).to_lower()
+	var ic_ids: Array = (
+		["badge_cat_era", "badge_world_legends", "win_news"]
+		if kind_s in ["boundary", "living_era", "scripted_era"]
+		else ["badge_biography_scroll", "badge_cat_era", "win_news"]
+	)
+	var ic_tex: Texture2D = _ui_tex(ic_ids)
+	if ic_tex != null:
+		var ic := _UI.tex_rect(top, ic_tex, Vector2(15, 15))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var title_s: String = str(e.get("title", e.get("headline", e.get("name", "")))).strip_edges()
+	var text_s: String = str(e.get("text", "")).strip_edges()
+	if _looks_like_raw_id(title_s, era_id, src_id):
+		title_s = _fallback_headline_from_text(text_s)
+		if title_s == "":
+			title_s = _t("ui.legends.chronicle_entry", "Historical Chronicle")
+	if title_s != "":
+		_UI.wlbl(top, title_s, 13, Illustrated.INK, &"HeadingLabel", "", true)
+	if text_s != "" and text_s != title_s:
+		_UI.wlbl(card, text_s, 12, Illustrated.INK, &"", "", true)
+
+	# Clickable entity links (people, sects, places)
+	var link_flow := _UI.hflow(card, 8, 2)
+	var added_links: bool = false
+	added_links = _append_entity_links(
+		link_flow, "person", Array(e.get("people", [])), Array(e.get("resolved_people", []))
+	) or added_links
+	added_links = _append_entity_links(
+		link_flow, "sect", Array(e.get("sects", [])), Array(e.get("resolved_sects", []))
+	) or added_links
+	added_links = _append_entity_links(
+		link_flow, "place", Array(e.get("places", [])), Array(e.get("resolved_places", []))
+	) or added_links
+
+	# Causal "Why did this happen?" breadcrumb link
+	var cause_ref: String = str(e.get("cause_ref", "")).strip_edges()
+	if cause_ref != "":
+		var why_btn := _make_cause_breadcrumb_btn(cause_ref, eid)
+		link_flow.add_child(why_btn)
+		added_links = true
+	if not added_links:
+		link_flow.visible = false
+
+
+func _render_war_row(w: Dictionary) -> void:
+	var wid: String = str(w.get("war_id", ""))
+	var card := _make_parchment_card("WarRow_" + (wid if wid != "" else str(_row_anchors.size())))
+	if wid != "":
+		_row_anchors[wid] = card.get_parent() as Control
+	var top := _UI.hbox(card, 8, "", true)
+	var w_tex: Texture2D = _ui_tex(["badge_war_banner", "badge_combat_jian", "status_combat"])
+	if w_tex != null:
+		var ic := _UI.tex_rect(top, w_tex, Vector2(16, 16))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wname: String = str(w.get("ordinal_name", wid))
+	_UI.wlbl(top, wname, 14, Illustrated.INK, &"HeadingLabel", "", true)
+	var st: String = str(w.get("status", "ended")).to_lower()
+	var st_lbl: String = (
+		_t("ui.legends.war_active", "Active") if st == "active" else _t("ui.legends.war_ended", "Ended")
+	)
+	var st_pill := _UI.panel(
+		top,
+		_UI.sb(Color("#6E1E16") if st == "active" else Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 2.0)
+	)
+	st_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.lbl(st_pill, st_lbl, 11, Illustrated.BONE, false, &"WoodLabel")
+
+	var sy: int = int(w.get("start_year", 0))
+	var ey: int = int(w.get("end_year", -1))
+	var span_s: String = ("Y%d–Y%d" % [sy, ey]) if ey >= sy else ("Y%d–%s" % [sy, _t("ui.legends.present", "Present")])
+	var cas: int = int(w.get("casualties", 0))
+	var treaty: String = _format_treaty_kind(str(w.get("treaty_kind", "")).strip_edges())
+	var outcome: String = _format_war_outcome(str(w.get("outcome", "")).strip_edges())
+	var meta_parts: PackedStringArray = PackedStringArray([span_s])
+	if outcome != "":
+		meta_parts.append(outcome)
+	if treaty != "":
+		meta_parts.append(_t("ui.legends.treaty_label", "Treaty: {t}", {"t": treaty}))
+	if cas > 0:
+		meta_parts.append(_t("ui.legends.casualties_label", "Casualties: {n}", {"n": cas}))
+	_UI.wlbl(card, " · ".join(meta_parts), 12, Illustrated.GILT, &"RowLabel", "", true)
+
+	var sides_row := _UI.hflow(card, 6, 2)
+	var aid: String = str(w.get("attacker_id", ""))
+	var aname: String = str(w.get("attacker_name", aid))
+	var did: String = str(w.get("defender_id", ""))
+	var dname: String = str(w.get("defender_name", did))
+	if aid != "":
+		sides_row.add_child(_make_entity_link("sect", aid, aname))
+	if aid != "" and did != "":
+		var vs_l := _UI.lbl(sides_row, "vs", 12, Illustrated.GILT, false, &"RowLabel")
+		vs_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if did != "":
+		sides_row.add_child(_make_entity_link("sect", did, dname))
+
+	var cmd_ids: Array = Array(w.get("commanders", []))
+	var cmd_names: Array = Array(w.get("commander_names", []))
+	if not cmd_ids.is_empty():
+		var crow := _UI.hflow(card, 6, 2)
+		_UI.lbl(crow, _t("ui.legends.commanders", "Commanders:"), 12, Illustrated.GILT, false, &"RowLabel")
+		_append_entity_links(crow, "person", cmd_ids, cmd_names)
+
+	var xfer: Array = Array(w.get("transferred_places", []))
+	var archived_names: Dictionary = (
+		w.get("archived_names", {}) as Dictionary if w.get("archived_names", null) is Dictionary else {}
+	)
+	if not xfer.is_empty():
+		var resolved_places: Array = []
+		for raw_tp in xfer:
+			var pl_id: String = ""
+			var pl_nm: String = ""
+			if raw_tp is Dictionary:
+				var tp: Dictionary = raw_tp as Dictionary
+				pl_id = str(tp.get("place_id", tp.get("id", ""))).strip_edges()
+				pl_nm = str(tp.get("place_name", tp.get("name", ""))).strip_edges()
+			else:
+				pl_id = str(raw_tp).strip_edges()
+			if pl_id == "":
+				continue
+			if pl_nm == "" or pl_nm == pl_id or _looks_like_raw_place_id(pl_nm):
+				pl_nm = _resolve_place_display_name(pl_id, archived_names)
+			if pl_nm != "" and not _looks_like_raw_place_id(pl_nm):
+				resolved_places.append({"id": pl_id, "name": pl_nm})
+		if not resolved_places.is_empty():
+			var prow := _UI.hflow(card, 6, 2)
+			_UI.lbl(prow, _t("ui.legends.places_flipped", "Territory:"), 12, Illustrated.GILT, false, &"RowLabel")
+			for rp in resolved_places:
+				prow.add_child(_make_entity_link("place", str(rp["id"]), str(rp["name"])))
+
+	var cause_ref: String = str(w.get("cause_ref", "")).strip_edges()
+	if cause_ref != "":
+		var cbox := _UI.hbox(card, 6)
+		cbox.add_child(_make_cause_breadcrumb_btn(cause_ref, wid))
+
+
+func _render_dynasty_card(d: Dictionary) -> void:
+	var sid: String = str(d.get("sect_id", ""))
+	var sname: String = str(d.get("sect_name", sid))
+	var status_s: String = str(d.get("sect_status", "active")).to_lower()
+	var is_fallen: bool = status_s == "fallen"
+	var card := _make_parchment_card("DynastyCard_" + (sid if sid != "" else str(_row_anchors.size())))
+	if sid != "":
+		_row_anchors[sid] = card.get_parent() as Control
+	var top := _UI.hbox(card, 8, "", true)
+	var stex: Texture2D = _ui_tex(["win_sect", "sect_members"])
+	if stex != null:
+		var ic := _UI.tex_rect(top, stex, Vector2(18, 18))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_make_entity_link("sect", sid, sname))
+	if is_fallen:
+		var fpill := _UI.panel(
+			top,
+			_UI.sb(Color("#4A1416"), Color("#C9524C"), 1, 3, 6.0, 2.0),
+			"FallenSectBadge_" + sid
+		)
+		fpill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var frow := _UI.hbox(fpill, 4)
+		var ftex: Texture2D = _ui_tex(["badge_cat_death", "badge_memorial_tablet", "status_warn"])
+		if ftex != null:
+			var fic := _UI.tex_rect(frow, ftex, Vector2(12, 12))
+			fic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			fic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.lbl(frow, _t("ui.legends.sect_fallen", "Fallen"), 11, Illustrated.BONE, false, &"WoodLabel")
+		TooltipLayer.set_tip(fpill, _t("ui.legends.sect_fallen_tip", "This sect has fallen in continental history."))
+
+	var fy: int = int(d.get("founded_year", 0))
+	var fell_y: int = int(d.get("fell_year", -1))
+	var span_txt: String = (
+		_t("ui.legends.founded_fell", "Founded Y{f} · Fell Y{e}", {"f": fy, "e": fell_y})
+		if (is_fallen and fell_y >= 0)
+		else _t("ui.legends.founded_only", "Founded Y{f}", {"f": fy})
+	)
+	_UI.wlbl(card, span_txt, 12, Illustrated.GILT, &"RowLabel", "", true)
+	_UI.rule(card, Color(Illustrated.BRASS_DIM, 0.45), 1.0)
+
+	var tenures: Array = Array(d.get("tenures", []))
+	var reign_num: int = 0
+	for raw_t in tenures:
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		if bool(t.get("earlier_lineage_lost", false)):
+			var lost_row := _UI.hbox(card, 6, "LostLineageRow_" + sid, true)
+			var lost_lbl := _UI.wlbl(
+				lost_row,
+				_t("ui.legends.earlier_lineage_lost", "— Earlier lineage lost to history —"),
+				12,
+				Color(Illustrated.INK, 0.72),
+				&"RowLabel",
+				"LostLineageLabel",
+				true
+			)
+			lost_lbl.accessibility_name = lost_lbl.text
+			continue
+		reign_num += 1
+		var trow := _UI.hbox(card, 6, "", true)
+		var lid: String = str(t.get("leader_id", ""))
+		var lname: String = str(t.get("leader_name", lid))
+		var tsy: int = int(t.get("start_year", 0))
+		var tey: int = int(t.get("end_year", -1))
+		var rspan: String = ("Y%d–Y%d" % [tsy, tey]) if tey >= 0 else ("Y%d–%s" % [tsy, _t("ui.legends.present", "Present")])
+		_UI.lbl(trow, "#%d" % reign_num, 12, Illustrated.GILT, false, &"RowLabel")
+		if lid != "":
+			trow.add_child(_make_entity_link("person", lid, lname))
+		else:
+			_UI.lbl(trow, lname, 12, Illustrated.INK)
+		var reason_s: String = str(t.get("end_reason", "")).strip_edges()
+		var tail: String = rspan + ((" · " + reason_s.replace("_", " ")) if reason_s != "" else "")
+		_UI.wlbl(trow, tail, 12, Color(Illustrated.INK, 0.78), &"RowLabel", "", true)
+
+
+func _render_artifact_card(a: Dictionary) -> void:
+	var iid: String = str(a.get("item_id", ""))
+	var aname: String = str(a.get("name", iid))
+	var han: String = str(a.get("name_han", "")).strip_edges()
+	var status_s: String = str(a.get("status", "unknown")).to_lower()
+	var card := _make_parchment_card("ArtifactCard_" + (iid if iid != "" else str(_row_anchors.size())))
+	if iid != "":
+		_row_anchors[iid] = card.get_parent() as Control
+	var top := _UI.hbox(card, 8, "", true)
+	var atex: Texture2D = _ui_tex(["badge_cat_relic", "win_inventory"])
+	if atex != null:
+		var ic := _UI.tex_rect(top, atex, Vector2(18, 18))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head_txt: String = ("%s (%s)" % [aname, han]) if han != "" else aname
+	_UI.wlbl(top, head_txt, 14, Illustrated.INK, &"HeadingLabel", "", true)
+
+	var st_lbl: String = (
+		_t("ui.legends.artifact_held", "Held")
+		if status_s == "held"
+		else (_t("ui.legends.artifact_lost", "Lost") if status_s == "lost" else _t("ui.legends.artifact_unknown", "Unknown"))
+	)
+	var st_pill := _UI.panel(
+		top,
+		_UI.sb(Color("#1F3326") if status_s == "held" else Color("#3A2314"), Illustrated.BRASS, 1, 3, 6.0, 2.0)
+	)
+	st_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.lbl(st_pill, st_lbl, 11, Illustrated.BONE, false, &"WoodLabel")
+
+	# Current Holder / Place row
+	var cur_row := _UI.hflow(card, 8, 2)
+	var hid: String = str(a.get("current_holder_id", ""))
+	var hname: String = str(a.get("current_holder_name", hid))
+	var plid: String = str(a.get("current_place_id", ""))
+	var plname: String = str(a.get("current_place_name", plid))
+	if hid != "":
+		_UI.lbl(cur_row, _t("ui.legends.current_holder", "Holder:"), 12, Illustrated.GILT, false, &"RowLabel")
+		cur_row.add_child(_make_entity_link("person", hid, hname))
+	if plid != "":
+		_UI.lbl(cur_row, _t("ui.legends.location", "Location:"), 12, Illustrated.GILT, false, &"RowLabel")
+		cur_row.add_child(_make_entity_link("place", plid, plname))
+	_UI.rule(card, Color(Illustrated.BRASS_DIM, 0.45), 1.0)
+
+	# Provenance chain: forged -> claimed/looted/transferred -> current holder/lost
+	var events: Array = Array(a.get("events", []))
+	if events.is_empty():
+		_UI.wlbl(
+			card,
+			_t("ui.legends.provenance_unrecorded", "— Earlier provenance unrecorded —"),
+			12,
+			Color(Illustrated.INK, 0.72),
+			&"RowLabel",
+			"",
+			true
+		)
+	else:
+		for raw_ev in events:
+			if not (raw_ev is Dictionary):
+				continue
+			var ev: Dictionary = raw_ev as Dictionary
+			var erow := _UI.hflow(card, 6, 2)
+			var yr: int = int(ev.get("year", 0))
+			var sn: int = int(ev.get("season", 0))
+			var ekind: String = str(ev.get("kind", "")).strip_edges().capitalize()
+			_UI.lbl(erow, "%s · %s" % [_format_year_season(yr, sn), ekind], 12, Illustrated.GILT, false, &"RowLabel")
+			var pid: String = str(ev.get("person_id", ""))
+			var pnm: String = str(ev.get("person_name", pid))
+			if pid != "":
+				erow.add_child(_make_entity_link("person", pid, pnm))
+			var esid: String = str(ev.get("sect_id", ""))
+			var esnm: String = str(ev.get("sect_name", esid))
+			if esid != "":
+				erow.add_child(_make_entity_link("sect", esid, esnm))
+			var eplid: String = str(ev.get("place_id", ""))
+			var eplnm: String = str(ev.get("place_name", eplid))
+			if eplid != "":
+				erow.add_child(_make_entity_link("place", eplid, eplnm))
+			var note: String = str(ev.get("note", "")).strip_edges()
+			if note != "":
+				var note_margin := MarginContainer.new()
+				note_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				note_margin.add_theme_constant_override(&"margin_left", 12)
+				card.add_child(note_margin)
+				var note_lbl := _UI.wlbl(note_margin, note, 12, Color(Illustrated.INK, 0.80), &"", "", true)
+				note_lbl.custom_minimum_size.x = 0.0
+
+
+func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, watched_cap: int) -> void:
+	var aid: String = str(arc.get("arc_id", arc.get("id", ""))).strip_edges()
+	var card := _make_parchment_card("ArcCard_" + (aid if aid != "" else str(_row_anchors.size())))
+	if aid != "":
+		_row_anchors[aid] = card.get_parent() as Control
+	var top := _UI.hbox(card, 6, "", true)
+	var seal_tex: Texture2D = _ui_tex(["seal_thien_dao", "badge_observer_eye", "win_news"])
+	if seal_tex != null:
+		var ic := _UI.tex_rect(top, seal_tex, Vector2(16, 16))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fam: String = str(arc.get("family", "")).strip_edges().to_lower()
+	var fam_lbl: String = str(arc.get("family_label", "")).strip_edges()
+	if fam_lbl == "" and fam != "":
+		fam_lbl = _arc_family_label(fam)
+	var title_s: String = str(arc.get("title", "")).strip_edges()
+	if title_s == "":
+		title_s = fam_lbl if fam_lbl != "" else aid
+	_UI.wlbl(top, title_s, 14, Illustrated.INK, &"HeadingLabel", "", true)
+
+	var stg_i: int = clampi(int(arc.get("stage", 1)), 1, 4)
+	var climax: bool = bool(arc.get("climax_imminent", stg_i == 3))
+	var st_pill := _UI.panel(
+		top,
+		_UI.sb(
+			Illustrated.CINNABAR if climax else Color("#2A1A12"),
+			Illustrated.BRASS if climax else Illustrated.BRASS_DIM,
+			1,
+			3,
+			6.0,
+			2.0
+		),
+		"ArcStagePill_" + aid
+	)
+	st_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var st_txt: String = (
+		_t("ui.arcs.climax_imminent", "Climax Imminent")
+		if climax
+		else _t("ui.arcs.stage_badge", "Stage {stage}/4", {"stage": stg_i})
+	)
+	_UI.lbl(st_pill, st_txt, 11, Illustrated.BONE, false, &"WoodLabel")
+
+	# Family badge + Place link
+	var meta_flow := _UI.hflow(card, 8, 2)
+	if fam_lbl != "":
+		var fam_pill := _UI.panel(
+			meta_flow,
+			_UI.sb(Color("#D8C7A0"), Illustrated.GILT, 1, 3, 6.0, 2.0)
+		)
+		fam_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_UI.lbl(fam_pill, fam_lbl, 11, Illustrated.GILT, false, &"RowLabel")
+	var pl_id: String = str(arc.get("place_id", "")).strip_edges()
+	var pl_name: String = str(arc.get("place_name", "")).strip_edges()
+	if pl_id != "" and pl_name != "":
+		var pl_label: String = _t("ui.arcs.place_fmt", "At {place}", {"place": pl_name})
+		meta_flow.add_child(_make_entity_link("place", pl_id, pl_label))
+	elif pl_name != "":
+		_UI.lbl(meta_flow, _t("ui.arcs.place_fmt", "At {place}", {"place": pl_name}), 12, Illustrated.GILT, false, &"RowLabel")
+
+	# Clickable Participant links
+	var parts: Array = Array(arc.get("participants", []))
+	var unwatched_leads: Array = []
+	var living_leads: int = 0
+	if not parts.is_empty():
+		var p_flow := _UI.hflow(card, 8, 2)
+		for raw_p in parts:
+			if not (raw_p is Dictionary):
+				continue
+			var pd: Dictionary = raw_p as Dictionary
+			var pid: String = str(pd.get("id", "")).strip_edges()
+			var pnm: String = str(pd.get("name", pid)).strip_edges()
+			var palive: bool = bool(pd.get("alive", true))
+			var pwatched: bool = bool(pd.get("watched", false))
+			if pid != "":
+				if palive:
+					living_leads += 1
+					if not pwatched:
+						unwatched_leads.append(pid)
+				p_flow.add_child(_make_entity_link("person", pid, pnm))
+			elif pnm != "":
+				_UI.lbl(p_flow, pnm, 12, Illustrated.GILT, false, &"RowLabel")
+
+	# Latest Beat 1-line narrative headline (when available)
+	var headline_s: String = str(arc.get("latest_headline", "")).strip_edges()
+	if headline_s != "":
+		var hl_lbl := _UI.lbl(
+			card,
+			headline_s,
+			12,
+			Color(Illustrated.INK, 0.82),
+			false,
+			&"RowLabel",
+			"ArcHeadline_" + aid,
+			true
+		)
+		hl_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		hl_lbl.clip_text = true
+		hl_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		hl_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hl_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+		TooltipLayer.set_tip(hl_lbl, headline_s)
+
+	# Next Beat summary
+	var beat_s: String = str(arc.get("next_beat_label", "")).strip_edges()
+	if beat_s != "":
+		_UI.wlbl(
+			card,
+			_t("ui.arcs.next_beat_fmt", "Next: {beat}", {"beat": beat_s}),
+			12,
+			Illustrated.GILT,
+			&"RowLabel",
+			"",
+			true
+		)
+
+	# Action bar: Watch Arc + Watch All Leads (Observer Mode) + Causal Why breadcrumb
+	var cause_ref: String = str(arc.get("cause_ref", "")).strip_edges()
+	if cause_ref == "bootstrap_y1200":
+		cause_ref = ""
+	if is_observer or cause_ref != "":
+		var act_flow := _UI.hflow(card, 6, 4)
+		if is_observer and aid != "":
+			var is_watched: bool = bool(arc.get("watched", false))
+			var cap_locked: bool = (not is_watched) and (watched_count >= watched_cap)
+			var watch_btn := _UI.btn(
+				act_flow,
+				_t("ui.arcs.unwatch_arc", "Watching Arc") if is_watched else _t("ui.arcs.watch_arc", "Watch Arc"),
+				func():
+					if _is_busy() or cap_locked:
+						return
+					watch_arc_requested.emit(aid, not is_watched),
+				"BtnLegendsWatchArc_" + aid,
+				&"",
+				Vector2(104, 32)
+			)
+			_UI.style_wood_btn(watch_btn, true)
+			_UI.style_tab_active(watch_btn, is_watched, 8.0, 4.0, true)
+			watch_btn.add_theme_font_size_override(&"font_size", 12)
+			_set_btn_icon(watch_btn, ["badge_watch_star_double" if is_watched else "badge_watch_star"], 14)
+			watch_btn.set_meta(
+				&"_arc_normal_tip",
+				_t("ui.arcs.unwatch_arc", "Watching Arc") if is_watched else _t("ui.arcs.watch_arc", "Watch Arc")
+			)
+			watch_btn.set_meta(&"_arc_cap_disabled", cap_locked)
+			watch_btn.set_meta(
+				&"_arc_cap_tip",
+				_t("ui.observer.tab_arcs", "Dramas ({n}/{cap})", {"n": watched_count, "cap": watched_cap})
+			)
+			_arc_mutating_btns.append(watch_btn)
+
+			var leads_disabled: bool = living_leads == 0 or unwatched_leads.is_empty()
+			var cap_leads: Array = unwatched_leads.duplicate()
+			var leads_btn := _UI.btn(
+				act_flow,
+				_t("ui.arcs.watch_all_leads", "Watch All Leads"),
+				func():
+					if _is_busy() or cap_leads.is_empty():
+						return
+					watch_all_leads_requested.emit(cap_leads),
+				"BtnLegendsWatchLeads_" + aid,
+				&"",
+				Vector2(124, 32)
+			)
+			_UI.style_wood_btn(leads_btn, true)
+			_set_btn_icon(leads_btn, ["badge_observer_eye"], 14)
+			leads_btn.set_meta(&"_arc_normal_tip", _t("ui.arcs.watch_all_leads", "Watch All Leads"))
+			leads_btn.set_meta(&"_arc_cap_disabled", leads_disabled)
+			leads_btn.set_meta(&"_arc_cap_tip", _t("ui.observer.watching", "Watched"))
+			_arc_mutating_btns.append(leads_btn)
+
+		if cause_ref != "":
+			act_flow.add_child(_make_cause_breadcrumb_btn(cause_ref, aid))
+
+
+func _append_entity_links(parent: Control, kind: String, ids: Array, names: Array) -> bool:
+	var added: bool = false
+	for i in ids.size():
+		var eid: String = str(ids[i]).strip_edges()
+		if eid == "":
+			continue
+		var nm: String = str(names[i]) if i < names.size() and str(names[i]).strip_edges() != "" else eid
+		parent.add_child(_make_entity_link(kind, eid, nm))
+		added = true
+	return added
+
+
+func _format_war_outcome(raw_outcome: String) -> String:
+	var slug: String = raw_outcome.strip_edges().to_lower()
+	if slug == "":
+		return ""
+	const OUTCOME_FALLBACKS := {
+		"attacker_victory": "Attacker Victory",
+		"defender_victory": "Defender Victory",
+		"attacker_win": "Attacker Victory",
+		"defender_win": "Defender Victory",
+		"decisive_victory": "Decisive Victory",
+		"stalemate": "Stalemate",
+		"white_peace": "White Peace",
+		"negotiated_peace": "Negotiated Peace",
+		"peace": "Peace",
+		"truce": "Truce",
+		"annexation": "Territory Annexed",
+		"tribute": "Tribute Exacted",
+		"vassalage": "Vassalage Sworn",
+		"sect_fallen": "Sect Fallen",
+		"collapse": "Sect Collapsed",
+		"draw": "Draw",
+	}
+	var fb: String = str(OUTCOME_FALLBACKS.get(slug, slug.replace("_", " ").capitalize()))
+	return _t("ui.legends.war_outcome." + slug, fb)
+
+
+func _format_treaty_kind(raw_treaty: String) -> String:
+	var slug: String = raw_treaty.strip_edges().to_lower()
+	if slug == "":
+		return ""
+	const TREATY_FALLBACKS := {
+		"white_peace": "White Peace",
+		"peace": "Peace Accord",
+		"truce": "Truce",
+		"tribute": "Tribute Pact",
+		"vassalage": "Vassalage Treaty",
+		"cession": "Territory Cession",
+		"border_cession": "Border Cession",
+		"alliance": "Alliance",
+		"non_aggression": "Non-Aggression Pact",
+	}
+	var fb: String = str(TREATY_FALLBACKS.get(slug, slug.replace("_", " ").capitalize()))
+	return _t("ui.legends.treaty." + slug, fb)
+
+
+static func _looks_like_raw_place_id(s: String) -> bool:
+	var t: String = s.strip_edges()
+	if t == "":
+		return true
+	if t.contains(" "):
+		return false
+	if (t.begins_with("l") or t.begins_with("p") or t.begins_with("pl_")) and t.substr(1).replace("_", "").is_valid_int():
+		return true
+	if t.begins_with("place_") or t.begins_with("loc_"):
+		return true
+	return false
+
+
+func _resolve_place_display_name(pl_id: String, archived_names: Dictionary) -> String:
+	var arch_nm: String = str(archived_names.get(pl_id, "")).strip_edges()
+	if arch_nm != "" and not _looks_like_raw_place_id(arch_nm):
+		return arch_nm
+	if _session != null and not _is_busy():
+		var pinfo: Dictionary = GameQuery.place(_session, pl_id)
+		var qnm: String = str(pinfo.get("name", "")).strip_edges()
+		if qnm != "" and not _looks_like_raw_place_id(qnm):
+			return qnm
+	return ""
+
+
+func _make_entity_link(kind: String, entity_id: String, label: String) -> LinkButton:
+	var b := _UI.link(null, label, func(): entity_clicked.emit(kind, entity_id), "EntityLink_%s_%s" % [kind, entity_id])
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	LinkStyle.apply(b, kind, "neutral", "paper")
+	if not b.has_theme_color_override(&"font_color"):
+		var paper_col: Color = Color("#7A2E1D") if kind == "sect" else (Color("#5E4316") if kind == "place" else Illustrated.INK)
+		for cn in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+			b.add_theme_color_override(cn, paper_col)
+	TooltipLayer.set_tip(b, "%s: %s" % [kind.capitalize(), label])
+	return b
+
+
+func _make_cause_breadcrumb_btn(cause_ref: String, anchor_id: String) -> Button:
+	var b := _UI.btn(
+		null,
+		_t("ui.legends.why_happened", "Why did this happen?"),
+		func(): _on_cause_ref_clicked(cause_ref, anchor_id),
+		"CauseRefBtn_" + cause_ref,
+		&"",
+		Vector2(0, 32)
+	)
+	_set_btn_icon(b, ["badge_search_lens", "badge_biography_scroll"], 14)
+	var csb := _UI.sb(Color("#D8C7A0"), Illustrated.GILT, 1, 3, 8.0, 4.0)
+	_UI.apply_btn_styles(
+		b,
+		csb,
+		_UI.sb_dup(csb, Color("#E8D9B5"), Illustrated.INK),
+		_UI.sb_dup(csb, Color("#CBB890"), Illustrated.INK),
+		null,
+		true,
+		{"all": Illustrated.GILT},
+		12
+	)
+	TooltipLayer.set_tip(
+		b,
+		_t("ui.legends.why_happened_tip", "Trace the causal origin ({ref}) with Back history.", {"ref": cause_ref})
+	)
+	return b
+
+
+func _update_pagination_ui() -> void:
+	if _pag_bar != null:
+		_pag_bar.visible = not _is_arcs_mortal_fog_empty()
+	if _page_lbl == null:
+		return
+	var start_n: int = ((_page - 1) * _page_size + 1) if _total_items > 0 else 0
+	var end_n: int = mini(_total_items, _page * _page_size)
+	_page_lbl.text = _t(
+		"ui.legends.page_status",
+		"Page {page} of {pages} ({start}–{end} of {total})",
+		{
+			"page": _page if _total_pages > 0 else 0,
+			"pages": _total_pages,
+			"start": start_n,
+			"end": end_n,
+			"total": _total_items,
+		}
+	)
+	_prev_btn.disabled = _page <= 1
+	_next_btn.disabled = _total_pages <= 0 or _page >= _total_pages
+
+
+# --- Interactive Callbacks -------------------------------------------------------
+
+
+func _push_back_frame(focus_id: String = "") -> void:
+	if _back_stack.size() >= MAX_BACK_STACK:
+		_back_stack.remove_at(0)
+	_back_stack.append({
+		"tab": _tab,
+		"query": _search_query,
+		"cause_event_id": _cause_event_id_filter,
+		"sub_filter": _sub_filter,
+		"era_sort": _era_sort,
+		"arc_family_filter": _arc_family_filter,
+		"arc_stage_filter": _arc_stage_filter,
+		"arc_sort": _arc_sort,
+		"era_year_range": _era_year_range.duplicate(true),
+		"page": _page,
+		"scroll_y": _scroll.scroll_vertical if _scroll != null else 0,
+		"focus_id": focus_id,
+	})
+	_sync_back_button()
+
+
+func _on_tab_clicked(tid: String) -> void:
+	if tid == _tab or _is_busy():
+		return
+	_push_back_frame()
+	_tab = tid
+	_page = 1
+	_sub_filter = "all"
+	_cause_event_id_filter = ""
+	_era_year_range.clear()
+	_pinned_event_id = ""
+	_pinned_scroll_y = 0
+	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_search_changed(new_text: String) -> void:
+	_search_query = new_text.strip_edges()
+	_cause_event_id_filter = ""
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		refresh_from_session(_session)
+
+
+func _on_arc_family_selected(idx: int) -> void:
+	if _syncing_arc_controls or _is_busy():
+		return
+	var next_fam: String = "" if idx <= 0 else (ARC_FAMILIES[idx - 1] if idx - 1 < ARC_FAMILIES.size() else "")
+	if next_fam == _arc_family_filter:
+		return
+	_arc_family_filter = next_fam
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null or _active_arcs_provider.is_valid() or _use_external_arcs_dto:
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_arc_stage_selected(idx: int) -> void:
+	if _syncing_arc_controls or _is_busy():
+		return
+	var next_stg: int = clampi(idx, 0, 4)
+	if next_stg == _arc_stage_filter:
+		return
+	_arc_stage_filter = next_stg
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null or _active_arcs_provider.is_valid() or _use_external_arcs_dto:
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_arc_sort_selected(idx: int) -> void:
+	if _syncing_arc_controls or _is_busy():
+		return
+	const SORTS := ["stage", "recent", "family"]
+	var next_sort: String = SORTS[clampi(idx, 0, SORTS.size() - 1)]
+	if next_sort == _arc_sort:
+		return
+	_arc_sort = next_sort
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null or _active_arcs_provider.is_valid() or _use_external_arcs_dto:
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_filter_selected(fid: String) -> void:
+	if _sub_filter == fid or _is_busy():
+		return
+	_sub_filter = fid
+	_cause_event_id_filter = ""
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null:
+		refresh_from_session(_session)
+
+
+func _on_era_jump_selected(idx: int) -> void:
+	if idx < 0 or idx >= _era_jump_opt.item_count or _is_busy():
+		return
+	var meta_v: Variant = _era_jump_opt.get_item_metadata(idx)
+	_push_back_frame()
+	_cause_event_id_filter = ""
+	if meta_v is Dictionary and not (meta_v as Dictionary).is_empty():
+		var sp: Dictionary = meta_v as Dictionary
+		_era_year_range = {
+			"era_id": str(sp.get("era_id", "")),
+			"min_year": int(sp.get("start_year", 0)),
+			"max_year": int(sp.get("end_year", 999999)),
+		}
+	else:
+		_era_year_range.clear()
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null:
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_sparkline_century_selected(start_year: int, end_year: int) -> void:
+	if _is_busy():
+		return
+	_push_back_frame()
+	_cause_event_id_filter = ""
+	if int(_era_year_range.get("min_year", -1)) == start_year and int(_era_year_range.get("max_year", -1)) == end_year:
+		_era_year_range.clear()
+	else:
+		_era_year_range = {"era_id": "", "min_year": start_year, "max_year": end_year}
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null:
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_cause_ref_clicked(cause_ref: String, anchor_id: String) -> void:
+	if _is_busy():
+		return
+	_push_back_frame(anchor_id)
+	_tab = "eras"
+	_sub_filter = "all"
+	_era_year_range.clear()
+	_search_query = ""
+	if _search_edit != null and is_instance_valid(_search_edit):
+		_search_edit.text = ""
+	_cause_event_id_filter = cause_ref.strip_edges()
+	_page = 1
+	_pinned_event_id = ""
+	if _session != null:
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_jump_new_entries_pressed() -> void:
+	if _is_busy():
+		return
+	_pending_new_entries = 0
+	_pinned_event_id = ""
+	_pinned_scroll_y = 0
+	_cause_event_id_filter = ""
+	if _tab == "eras":
+		_era_sort = "newest"
+	_page = 1
+	_sync_new_entries_badge()
+	if _session != null:
+		refresh_from_session(_session)
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+
+
+func _on_prev_page() -> void:
+	if _page <= 1 or _is_busy():
+		return
+	_page -= 1
+	_pinned_event_id = ""
+	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_next_page() -> void:
+	if (_total_pages > 0 and _page >= _total_pages) or _is_busy():
+		return
+	_page += 1
+	_pinned_event_id = ""
+	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+		refresh_from_session(_session)
+	_scroll.scroll_vertical = 0
+
+
+func _on_scrubber_slider_changed(val: float) -> void:
+	if _syncing_scrubber:
+		return
+	var yr: int = int(roundf(val))
+	if yr == _scrubber_year:
+		return
+	_scrubber_year = yr
+	_scrubber_readout.text = _format_year_season(_scrubber_year, _scrubber_season)
+	border_scrubber_changed.emit(_scrubber_year, _scrubber_season)
+
+
+func _on_scrubber_season_selected(idx: int) -> void:
+	if _syncing_scrubber:
+		return
+	var s: int = clampi(idx, 0, 3)
+	if s == _scrubber_season:
+		return
+	_scrubber_season = s
+	_scrubber_readout.text = _format_year_season(_scrubber_year, _scrubber_season)
+	border_scrubber_changed.emit(_scrubber_year, _scrubber_season)

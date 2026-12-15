@@ -1,0 +1,647 @@
+class_name ObserverSpotlightStrip
+extends PanelContainer
+## Z3 Bottom-Left collapsible Rosewood Spotlight Strip (`design/ux/observer-and-chronicle.md` Surface 3.3,
+## Story 1.4). Displays up to 4 featured watched cultivator medallions with `[Follow]` camera lock,
+## `]` / `Shift+]` cycle tracking, and fallen memorial handling (`badge_memorial_tablet` + last known
+## place + biography inspection).
+##
+## Pure presentation widget — zero direct `GameSession` access (`ADR-0006`). All tooltips route through
+## `TooltipLayer.set_tip()` (`ADR-0005`), and zero raw Unicode dingbats/emojis appear in UI chrome.
+
+## Emitted when the player toggles Follow Camera on [param pid].
+signal follow_toggled(pid: String)
+## Emitted when the player clicks a cultivator medallion or Biography button to inspect [param pid].
+signal inspect_requested(pid: String)
+## Emitted when the player clicks to locate [param pid] (or a fallen cultivator's last known [param place_id]).
+signal locate_requested(pid: String, place_id: String)
+
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+
+const MAX_SPOTLIGHTS: int = 4
+const STRIP_BG := Color("#2A1A12", 0.96)
+const CARD_BG := Color("#352117")
+const CARD_FOCUSED_BG := Color("#462C1E")
+const CARD_FALLEN_BG := Color("#241712")
+const BONE_MUTED := Color("#C2B190")
+
+var _loc_ref: Loc = null
+var _entries: Array[Dictionary] = []
+var _followed_pid: String = ""
+var _focused_pid: String = ""
+var _collapsed: bool = false
+var _wide_layout: bool = false
+var _connected_vp: Viewport = null
+
+var _root_vbox: VBoxContainer = null
+var _header_btn: Button = null
+var _header_count_lbl: Label = null
+var _collapse_mark_lbl: Label = null
+var _cards_grid: GridContainer = null
+var _empty_lbl: Label = null
+var _card_panels: Dictionary = {}  # pid -> PanelContainer
+
+
+func _init() -> void:
+	name = "ObserverSpotlightStrip"
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	size_flags_vertical = Control.SIZE_SHRINK_END
+	grow_horizontal = Control.GROW_DIRECTION_END
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	custom_minimum_size = Vector2(220.0, 34.0)
+	add_theme_stylebox_override(
+		&"panel",
+		_W.sb(STRIP_BG, Illustrated.BRASS, 1, 4, 5.0, 4.0, 5, Color(0.03, 0.01, 0.01, 0.55))
+	)
+	_build_ui()
+	_rebuild_cards()
+
+
+func _enter_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+		_connected_vp = vp
+	var now_wide: bool = _is_wide_viewport()
+	if now_wide != _wide_layout:
+		_rebuild_cards()
+	else:
+		_sync_compact_bounds()
+
+
+func _exit_tree() -> void:
+	if _connected_vp != null and is_instance_valid(_connected_vp):
+		if _connected_vp.size_changed.is_connected(_on_viewport_size_changed):
+			_connected_vp.size_changed.disconnect(_on_viewport_size_changed)
+	_connected_vp = null
+
+
+func _is_wide_viewport() -> bool:
+	if is_inside_tree():
+		var vw: float = get_viewport_rect().size.x
+		if vw > 0.0:
+			return vw >= 1600.0
+	return false
+
+
+func _on_viewport_size_changed() -> void:
+	var now_wide: bool = _is_wide_viewport()
+	if now_wide != _wide_layout:
+		_rebuild_cards()
+	else:
+		_sync_compact_bounds()
+
+
+## Injects the localization service [param loc] and refreshes all visible medallions and labels.
+func setup(loc: Loc) -> void:
+	if _loc_ref != null and _loc_ref.locale_changed.is_connected(_on_locale_changed):
+		_loc_ref.locale_changed.disconnect(_on_locale_changed)
+	_loc_ref = loc
+	if _loc_ref != null and not _loc_ref.locale_changed.is_connected(_on_locale_changed):
+		_loc_ref.locale_changed.connect(_on_locale_changed)
+	_update_header_labels()
+	_rebuild_cards()
+
+
+## Rebuilds the strip from up to 4 watched cultivator DTOs in [param entries] and highlights [param followed_pid].
+func refresh(entries: Array, followed_pid: String = "") -> void:
+	_entries.clear()
+	for raw in entries:
+		if _entries.size() >= MAX_SPOTLIGHTS:
+			break
+		if raw is Dictionary:
+			var d: Dictionary = (raw as Dictionary).duplicate(true)
+			var pid: String = str(d.get("pid", d.get("id", ""))).strip_edges()
+			if pid != "":
+				d["pid"] = pid
+				_entries.append(d)
+	_followed_pid = followed_pid.strip_edges()
+	if _focused_pid != "":
+		var still_present: bool = false
+		for e in _entries:
+			if str(e.get("pid", "")) == _focused_pid:
+				still_present = true
+				break
+		if not still_present:
+			_focused_pid = ""
+	if _focused_pid == "" and not _entries.is_empty():
+		if _followed_pid != "":
+			for e in _entries:
+				if str(e.get("pid", "")) == _followed_pid:
+					_focused_pid = _followed_pid
+					break
+		if _focused_pid == "":
+			_focused_pid = str(_entries[0].get("pid", ""))
+	_update_header_labels()
+	_rebuild_cards()
+
+
+## Cycles selection through spotlight entries (preferring living cultivators; reverse when [param reverse] is true)
+## and returns the newly focused cultivator `pid`, or `""` when the strip is empty.
+func cycle_next(reverse: bool = false) -> String:
+	if _entries.is_empty():
+		_focused_pid = ""
+		return ""
+	var living_pids: Array[String] = []
+	var all_pids: Array[String] = []
+	for e in _entries:
+		var pid: String = str(e.get("pid", ""))
+		if pid == "":
+			continue
+		all_pids.append(pid)
+		if bool(e.get("alive", true)):
+			living_pids.append(pid)
+	var pool: Array[String] = living_pids if not living_pids.is_empty() else all_pids
+	if pool.is_empty():
+		_focused_pid = ""
+		return ""
+	var idx: int = pool.find(_focused_pid)
+	if idx < 0:
+		_focused_pid = pool[pool.size() - 1] if reverse else pool[0]
+	else:
+		var step: int = -1 if reverse else 1
+		_focused_pid = pool[posmod(idx + step, pool.size())]
+	_refresh_card_highlights()
+	return _focused_pid
+
+
+## Returns the currently focused spotlight cultivator `pid`, or `""` when none is selected.
+func current_focused_pid() -> String:
+	return _focused_pid
+
+
+func _loc() -> Loc:
+	return _loc_ref if _loc_ref != null else HudReadouts.default_loc()
+
+
+func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key(key):
+		return l.t(key, params)
+	var tpl: String = fallback if fallback != "" else key
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
+	return tpl
+
+
+static func _resolve_icon(sym_id: String) -> Texture2D:
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t != null:
+		return t
+	var direct_path: String = "res://assets/icons/ui/%s.png" % sym_id
+	if ResourceLoader.exists(direct_path):
+		var loaded: Texture2D = load(direct_path) as Texture2D
+		if loaded != null:
+			return loaded
+	return PlaceholderArt.texture()
+
+
+static func _focus_ring() -> StyleBoxTexture:
+	return RosewoodTheme.focus_ring(Illustrated.BONE, Illustrated.INK)
+
+
+static func _fallback_medallion_icon() -> Texture2D:
+	var t: Texture2D = UiSymbols.tex("badge_observer_eye")
+	if t != null:
+		return t
+	var direct_path: String = "res://assets/icons/ui/badge_observer_eye.png"
+	if ResourceLoader.exists(direct_path):
+		var loaded: Texture2D = load(direct_path) as Texture2D
+		if loaded != null:
+			return loaded
+	return null
+
+
+static func _normalize_sex(raw_sex: String) -> String:
+	var low: String = raw_sex.strip_edges().to_lower()
+	if low in ["f", "female", "nu", "nữ", "woman", "girl"]:
+		return "f"
+	return "m"
+
+
+static func _resolve_portrait_texture(entry: Dictionary) -> Texture2D:
+	var raw_p: Variant = entry.get("portrait", null)
+	if raw_p is Texture2D:
+		return raw_p as Texture2D
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		var tex_from_dict: Texture2D = PortraitPicker.texture_for(raw_p as Dictionary)
+		if tex_from_dict != null:
+			return tex_from_dict
+	var portrait_path: String = str(entry.get("portrait_path", "")).strip_edges()
+	if portrait_path != "":
+		var tex_from_path: Texture2D = PortraitPicker.texture_for({"path": portrait_path})
+		if tex_from_path != null:
+			return tex_from_path
+	var portrait_id: String = str(entry.get("portrait_id", "")).strip_edges()
+	if portrait_id != "":
+		var tex_from_pid: Texture2D = PortraitPicker.texture_for({"cast": portrait_id})
+		if tex_from_pid != null:
+			return tex_from_pid
+	var has_identity: bool = (
+		str(entry.get("id", entry.get("pid", ""))).strip_edges() != ""
+		or entry.has("gender")
+		or entry.has("sex")
+		or entry.has("realm_index")
+		or entry.has("sect_id")
+		or portrait_id != ""
+	)
+	if has_identity:
+		var r_idx: int = UiSymbols.realm_index_of(entry, 0)
+		var age_v: float = float(entry.get("age", 28.0))
+		var look_s: String = str(entry.get("look", "")).strip_edges()
+		if look_s == "":
+			look_s = "youth" if age_v < 24.0 else "prime"
+		var query_dict := {
+			"id": str(entry.get("id", entry.get("pid", ""))).strip_edges(),
+			"cast": str(entry.get("cast", entry.get("cast_key", ""))).strip_edges(),
+			"sex": _normalize_sex(str(entry.get("sex", entry.get("gender", "m")))),
+			"look": look_s,
+			"dress": str(entry.get("dress", "loose")).strip_edges(),
+			"tier": str(entry.get("tier", "high" if r_idx >= 2 else "low")).strip_edges(),
+			"realm": r_idx,
+			"age": int(age_v),
+		}
+		var tex_direct: Texture2D = PortraitPicker.texture_for(query_dict)
+		if tex_direct != null:
+			return tex_direct
+		if str(query_dict["cast"]) == "":
+			var tex_raw: Texture2D = PortraitPicker.texture_for(entry)
+			if tex_raw != null:
+				return tex_raw
+	return _fallback_medallion_icon()
+
+
+static func _style_small_btn(btn: Button, active: bool = false, pad_x: float = 4.0) -> void:
+	var bg: Color = Color("#4B2F1D") if active else Color("#2A1A12")
+	var bd: Color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
+	var bw: int = 2 if active else 1
+	var norm: StyleBoxFlat = _W.sb(bg, bd, bw, 3, pad_x, 2.0)
+	var hov: StyleBoxFlat = _W.sb_dup(norm, Color("#4D311E"), Illustrated.BRASS, bw)
+	var prs: StyleBoxFlat = _W.sb_dup(norm, Color("#1E120C"), Illustrated.BRASS, bw)
+	var fg: Color = Color("#FFF4D4") if active else Illustrated.BONE
+	_W.apply_btn_styles(
+		btn,
+		norm,
+		hov,
+		prs,
+		null,
+		false,
+		{"c": fg, "h": Color("#FFF8E1"), "f": fg, "p": Illustrated.BRASS, "hp": Illustrated.BRASS},
+		11
+	)
+	btn.add_theme_stylebox_override(&"focus", _focus_ring())
+	btn.add_theme_constant_override(&"icon_max_width", 13)
+	btn.add_theme_constant_override(&"h_separation", 4)
+
+
+func _build_ui() -> void:
+	_root_vbox = VBoxContainer.new()
+	_root_vbox.name = "SpotlightLayout"
+	_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_root_vbox.add_theme_constant_override(&"separation", 4)
+	add_child(_root_vbox)
+
+	# Collapsible header bar
+	var hdr_row := HBoxContainer.new()
+	hdr_row.name = "SpotlightHeader"
+	hdr_row.add_theme_constant_override(&"separation", 5)
+	_root_vbox.add_child(hdr_row)
+
+	_header_btn = Button.new()
+	_header_btn.name = "BtnToggleSpotlight"
+	_header_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_header_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_btn.custom_minimum_size = Vector2(0.0, 24.0)
+	_header_btn.focus_mode = Control.FOCUS_ALL
+	_header_btn.icon = _resolve_icon("badge_watch_star_double")
+	_header_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_style_small_btn(_header_btn, false, 5.0)
+	_header_btn.pressed.connect(_on_toggle_collapsed)
+	hdr_row.add_child(_header_btn)
+
+	_header_count_lbl = Label.new()
+	_header_count_lbl.name = "SpotlightCount"
+	_header_count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header_count_lbl.add_theme_font_size_override(&"font_size", 11)
+	_header_count_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	hdr_row.add_child(_header_count_lbl)
+
+	_collapse_mark_lbl = Label.new()
+	_collapse_mark_lbl.name = "CollapseMark"
+	_collapse_mark_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_collapse_mark_lbl.custom_minimum_size = Vector2(16.0, 0.0)
+	_collapse_mark_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_collapse_mark_lbl.add_theme_font_size_override(&"font_size", 12)
+	_collapse_mark_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	hdr_row.add_child(_collapse_mark_lbl)
+
+	# Compact 2x2 medallion grid (<= 4 featured watched NPCs)
+	_cards_grid = GridContainer.new()
+	_cards_grid.name = "SpotlightGrid"
+	_cards_grid.columns = 2
+	_cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cards_grid.add_theme_constant_override(&"h_separation", 4)
+	_cards_grid.add_theme_constant_override(&"v_separation", 4)
+	_root_vbox.add_child(_cards_grid)
+
+	_empty_lbl = Label.new()
+	_empty_lbl.name = "SpotlightEmpty"
+	_empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_empty_lbl.add_theme_font_size_override(&"font_size", 11)
+	_empty_lbl.add_theme_color_override(&"font_color", BONE_MUTED)
+	_root_vbox.add_child(_empty_lbl)
+
+	_update_header_labels()
+
+
+func _sync_compact_bounds() -> void:
+	var wide: bool = _is_wide_viewport()
+	var ms: Vector2 = get_combined_minimum_size()
+	var pref_max_w: float = 430.0 if wide else 240.0
+	var max_w: float = pref_max_w
+	if is_inside_tree():
+		var vw: float = get_viewport_rect().size.x
+		if vw > 0.0:
+			var z4_pref_w: float = 480.0 if vw < 1600.0 else 560.0
+			var z4_left: float = floorf((vw - z4_pref_w) * 0.5)
+			var left_x: float = maxf(12.0, offset_left)
+			max_w = clampf(z4_left - 8.0 - left_x, 220.0, pref_max_w)
+	var min_w: float = (410.0 if _entries.size() >= 2 else 220.0) if wide else 232.0
+	var target_w: float = clampf(maxf(ms.x, min_w), 220.0, max_w)
+	var target_h: float = maxf(34.0, ms.y)
+	if is_equal_approx(anchor_top, 1.0) and is_equal_approx(anchor_bottom, 1.0):
+		var keep_bottom: float = offset_bottom
+		offset_top = keep_bottom - target_h
+		offset_right = offset_left + target_w
+	else:
+		size = Vector2(target_w, target_h)
+
+
+func _on_toggle_collapsed() -> void:
+	_collapsed = not _collapsed
+	_cards_grid.visible = not _collapsed and not _entries.is_empty()
+	_empty_lbl.visible = not _collapsed and _entries.is_empty()
+	_update_header_labels()
+	_sync_compact_bounds()
+
+
+func _on_locale_changed(_new_locale: String) -> void:
+	_update_header_labels()
+	_rebuild_cards()
+
+
+func _update_header_labels() -> void:
+	var title_txt: String = _t("ui.observer.spotlight_title", {}, "Spotlight")
+	_header_btn.text = title_txt
+	_header_count_lbl.text = "%d/%d" % [_entries.size(), MAX_SPOTLIGHTS]
+	_collapse_mark_lbl.text = "+" if _collapsed else "-"
+	var state_txt: String = (
+		_t("ui.observer.collapsed", {}, "collapsed") if _collapsed else _t("ui.observer.expanded", {}, "expanded")
+	)
+	_header_btn.accessibility_name = "%s (%d/%d, %s)" % [title_txt, _entries.size(), MAX_SPOTLIGHTS, state_txt]
+	TooltipLayer.set_tip(
+		_header_btn,
+		{
+			"id": "observer_spotlight_header",
+			"title": title_txt,
+			"summary": _t(
+				"ui.observer.spotlight_tip",
+				{},
+				"Featured watched cultivators (press ] or Shift+] to cycle). Click header to collapse."
+			),
+		}
+	)
+	_empty_lbl.text = _t(
+		"ui.observer.spotlight_empty",
+		{},
+		"Watch cultivators to pin up to 4 spotlights here."
+	)
+
+
+func _card_style(is_focused: bool, is_followed: bool, alive: bool) -> StyleBoxFlat:
+	var bg: Color = CARD_FALLEN_BG if not alive else (CARD_FOCUSED_BG if is_focused else CARD_BG)
+	var border: Color = (
+		Illustrated.BRASS if (is_followed or is_focused) else Color(Illustrated.BRASS_DIM, 0.72)
+	)
+	var bw: int = 2 if (is_followed or is_focused) else 1
+	return _W.sb(bg, border, bw, 3, 4.0, 3.0)
+
+
+func _refresh_card_highlights() -> void:
+	for e in _entries:
+		var pid: String = str(e.get("pid", ""))
+		if not _card_panels.has(pid):
+			continue
+		var panel: PanelContainer = _card_panels[pid] as PanelContainer
+		if panel != null and is_instance_valid(panel):
+			panel.add_theme_stylebox_override(
+				&"panel",
+				_card_style(pid == _focused_pid, pid == _followed_pid, bool(e.get("alive", true)))
+			)
+
+
+func _rebuild_cards() -> void:
+	_W.clear(_cards_grid)
+	_card_panels.clear()
+	_wide_layout = _is_wide_viewport()
+	_cards_grid.columns = (2 if _entries.size() >= 2 else 1) if _wide_layout else 1
+	_cards_grid.add_theme_constant_override(&"h_separation", 5 if _wide_layout else 4)
+	_cards_grid.add_theme_constant_override(&"v_separation", 4 if _wide_layout else 3)
+	_cards_grid.visible = (not _collapsed) and (not _entries.is_empty())
+	_empty_lbl.visible = (not _collapsed) and _entries.is_empty()
+
+	var card_min_sz: Vector2 = Vector2(195.0, 42.0) if _wide_layout else Vector2(220.0, 34.0)
+	var med_px: float = 30.0 if _wide_layout else 24.0
+	var btn_px: float = 26.0 if _wide_layout else 24.0
+
+	for e in _entries:
+		var pid: String = str(e.get("pid", ""))
+		var nm: String = str(e.get("name", pid))
+		var alive: bool = bool(e.get("alive", true))
+		var is_followed: bool = (pid == _followed_pid)
+		var is_focused: bool = (pid == _focused_pid)
+		var realm_idx: int = UiSymbols.realm_index_of(e, -1)
+		var realm_txt: String = str(e.get("realm_label", e.get("realm", "")))
+		var place_id: String = str(e.get("place_id", e.get("location_id", ""))).strip_edges()
+		var place_name: String = str(e.get("place_name", e.get("location_name", ""))).strip_edges()
+		var activity: String = str(e.get("transit_label", e.get("activity", e.get("status", "")))).strip_edges()
+
+		var card := PanelContainer.new()
+		card.name = "SpotlightCard_" + pid
+		card.custom_minimum_size = card_min_sz
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override(&"panel", _card_style(is_focused, is_followed, alive))
+		_cards_grid.add_child(card)
+		_card_panels[pid] = card
+
+		var hbox := _W.hbox(card, 4, "MedallionRow")
+
+		# Portrait medallion (robustly resolved via PortraitPicker with clean non-magenta fallback)
+		var p_tex: Texture2D = _resolve_portrait_texture(e)
+		var med: Control = Illustrated.medallion(p_tex, med_px, not alive, _loc(), realm_idx)
+		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(med)
+
+		var mid := VBoxContainer.new()
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.add_theme_constant_override(&"separation", 0 if not _wide_layout else 1)
+		hbox.add_child(mid)
+
+		# Clickable name/select button
+		var name_btn := Button.new()
+		name_btn.name = "BtnSelect_" + pid
+		name_btn.text = nm
+		name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_btn.clip_text = true
+		name_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_btn.focus_mode = Control.FOCUS_ALL
+		name_btn.custom_minimum_size = Vector2(96.0 if not _wide_layout else 108.0, 17.0)
+		name_btn.flat = true
+		name_btn.add_theme_font_size_override(&"font_size", 11 if not _wide_layout else 12)
+		name_btn.add_theme_color_override(&"font_color", Illustrated.BONE if alive else BONE_MUTED)
+		name_btn.add_theme_color_override(&"font_hover_color", Color("#FFF6DA"))
+		name_btn.add_theme_color_override(&"font_focus_color", Color("#FFF6DA"))
+		name_btn.add_theme_stylebox_override(&"focus", _focus_ring())
+		name_btn.pressed.connect(
+			func() -> void:
+				_focused_pid = pid
+				_refresh_card_highlights()
+				inspect_requested.emit(pid)
+		)
+		TooltipLayer.set_tip(
+			name_btn,
+			{
+				"id": "spotlight_select_" + pid,
+				"title": nm,
+				"fact": realm_txt if realm_txt != "" else (_t("ui.observer.fallen", {}, "Fallen") if not alive else ""),
+				"summary": activity if activity != "" else place_name,
+			}
+		)
+		mid.add_child(name_btn)
+
+		var sub_row := HBoxContainer.new()
+		sub_row.add_theme_constant_override(&"separation", 3)
+		mid.add_child(sub_row)
+
+		if not alive:
+			var mem_ic := _W.tex_rect(
+				sub_row,
+				_resolve_icon("badge_memorial_tablet"),
+				Vector2(11, 11),
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+				"FallenBadge"
+			)
+			mem_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mem_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+		var sub_lbl := Label.new()
+		sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_lbl.clip_text = true
+		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub_lbl.add_theme_font_size_override(&"font_size", 10)
+		if alive:
+			sub_lbl.text = activity if activity != "" else (realm_txt if realm_txt != "" else place_name)
+			sub_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+		else:
+			var fallen_txt: String = _t("ui.observer.fallen", {}, "Fallen")
+			sub_lbl.text = ("%s · %s" % [fallen_txt, place_name]) if place_name != "" else fallen_txt
+			sub_lbl.add_theme_color_override(&"font_color", Color("#F07278"))
+		sub_row.add_child(sub_lbl)
+
+		# Compact action buttons column
+		var act_box := HBoxContainer.new()
+		act_box.add_theme_constant_override(&"separation", 2)
+		act_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hbox.add_child(act_box)
+
+		if alive:
+			var follow_btn := Button.new()
+			follow_btn.name = "BtnFollow_" + pid
+			follow_btn.text = ""
+			follow_btn.focus_mode = Control.FOCUS_ALL
+			follow_btn.custom_minimum_size = Vector2(btn_px, btn_px)
+			follow_btn.icon = _resolve_icon("badge_observer_eye")
+			follow_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_style_small_btn(follow_btn, is_followed, 3.0)
+			follow_btn.accessibility_name = (
+				_t("ui.observer.stop_follow_a11y", {"name": nm}, "Stop following {name}")
+				if is_followed
+				else _t("ui.observer.follow_a11y", {"name": nm}, "Follow {name}")
+			)
+			TooltipLayer.set_tip(
+				follow_btn,
+				_t("ui.observer.stop_follow_tip", {"name": nm}, "Stop following {name}")
+				if is_followed
+				else _t("ui.observer.follow_tip", {"name": nm}, "Follow {name} on the map")
+			)
+			follow_btn.pressed.connect(
+				func() -> void:
+					_focused_pid = pid
+					follow_toggled.emit(pid)
+			)
+			act_box.add_child(follow_btn)
+		else:
+			# Fallen NPC: Locate last known place + Inspect Biography
+			if place_id != "":
+				var loc_btn := Button.new()
+				loc_btn.name = "BtnLastPlace_" + pid
+				loc_btn.text = ""
+				loc_btn.focus_mode = Control.FOCUS_ALL
+				loc_btn.custom_minimum_size = Vector2(btn_px, btn_px)
+				loc_btn.icon = _resolve_icon("badge_observer_eye")
+				loc_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				_style_small_btn(loc_btn, false, 3.0)
+				loc_btn.accessibility_name = _t(
+					"ui.observer.locate_last_place_a11y", {"name": nm}, "Locate {name}'s last known place"
+				)
+				TooltipLayer.set_tip(
+					loc_btn,
+					_t(
+						"ui.observer.locate_last_place_tip",
+						{"place": place_name if place_name != "" else place_id},
+						"View last known place: {place}"
+					)
+				)
+				loc_btn.pressed.connect(func() -> void: locate_requested.emit(pid, place_id))
+				act_box.add_child(loc_btn)
+
+			var bio_btn := Button.new()
+			bio_btn.name = "BtnInspectBio_" + pid
+			bio_btn.text = ""
+			bio_btn.focus_mode = Control.FOCUS_ALL
+			bio_btn.custom_minimum_size = Vector2(btn_px, btn_px)
+			bio_btn.icon = _resolve_icon("badge_biography_scroll")
+			bio_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_style_small_btn(bio_btn, false, 3.0)
+			bio_btn.accessibility_name = _t("ui.observer.inspect_bio_a11y", {"name": nm}, "Inspect {name}'s biography")
+			TooltipLayer.set_tip(
+				bio_btn, _t("ui.observer.inspect_tip", {"name": nm}, "Open {name}'s biography")
+			)
+			bio_btn.pressed.connect(func() -> void: inspect_requested.emit(pid))
+			act_box.add_child(bio_btn)
+
+			var linked_pid: String = str(e.get("linked_pid", "")).strip_edges()
+			if linked_pid != "":
+				var linked_nm: String = str(e.get("linked_name", linked_pid))
+				var link_btn := Button.new()
+				link_btn.name = "BtnFollowLinked_" + pid
+				link_btn.text = ""
+				link_btn.focus_mode = Control.FOCUS_ALL
+				link_btn.custom_minimum_size = Vector2(btn_px, btn_px)
+				link_btn.icon = _resolve_icon("badge_watch_star")
+				link_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				_style_small_btn(link_btn, false, 3.0)
+				TooltipLayer.set_tip(
+					link_btn,
+					_t("ui.observer.follow_linked_tip", {"name": linked_nm}, "Follow linked life: {name}")
+				)
+				link_btn.pressed.connect(func() -> void: follow_toggled.emit(linked_pid))
+				act_box.add_child(link_btn)
+
+	_sync_compact_bounds()

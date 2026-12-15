@@ -13,6 +13,8 @@ signal cards_rebuilt
 ## Emitted when the player clicks a contextual strategic CTA button on a chronicle row (`T2-05`):
 ## [param cta_kind] is one of `"open_war_lens"`, `"enter_tournament"`, `"locate_wonder"`, `"open_market"`.
 signal strategic_cta_requested(cta_kind: String, payload: Dictionary)
+## Emitted when the player clicks the [Last Digest] recall button in the News Log header.
+signal last_digest_requested
 
 const FILTER_ALL := "all"
 const FILTER_WORLD := "world"
@@ -20,6 +22,7 @@ const FILTER_SECTS := "sects"
 const FILTER_CAST := "cast"
 const FILTER_PERSONAL := "personal"
 const FILTER_CHRONICLES := "chronicles"
+const FILTER_DIVINE := "divine"
 const FILTER_NEWS := "news"  # Backward-compatible alias for all non-chronicle news
 const FILTER_ORDER := [
 	FILTER_ALL, FILTER_WORLD, FILTER_SECTS, FILTER_CAST, FILTER_PERSONAL, FILTER_CHRONICLES
@@ -45,6 +48,9 @@ var _count := Label.new()
 var _rows: Array = []  # [[Control, folded_text]]
 var _group_headers: Array = []  # [[Control, Array[Control]]]
 var _unread_ids: Dictionary = {}  # event_id -> true (highlighted with NEW badge during current view)
+var _session_ref: GameSession = null
+var _sandbox_mode: bool = false
+var _last_digest_available: bool = false
 
 
 ## Window kind identifier for WindowHost routing (`"news"`).
@@ -117,10 +123,81 @@ func reset_session() -> void:
 	_unread_ids.clear()
 	_rows.clear()
 	_group_headers.clear()
+	_session_ref = null
+	_sandbox_mode = false
+	_last_digest_available = false
 	_detach_keepers()
 	if is_instance_valid(_search):
 		_search.text = ""
 	super.reset_session()
+
+
+## Binds a read-only [GameSession] reference for sandbox-only `[Divine]` filter detection (ADR-0006).
+func bind_session_context(s: GameSession) -> void:
+	_session_ref = s
+	_sandbox_mode = s.is_sandbox_mode() if s != null else false
+	if not _sandbox_mode and _filter == FILTER_DIVINE:
+		_filter = FILTER_ALL
+
+
+## Explicitly sets Sandbox Mode visibility for the conditional `[Divine]` filter pill.
+func set_sandbox_mode(enabled: bool) -> void:
+	var changed: bool = _sandbox_mode != enabled
+	_sandbox_mode = enabled
+	if not _sandbox_mode and _filter == FILTER_DIVINE:
+		_filter = FILTER_ALL
+		changed = true
+	if changed and not view.is_empty():
+		var saved: String = _search.text if is_instance_valid(_search) else ""
+		show_view(view, "", locked)
+		if is_instance_valid(_search):
+			_search.text = saved
+			_apply_search_filter(saved)
+
+
+## Shows or hides the subtle `[Last Digest]` recall button in the News Log header.
+func set_last_digest_available(available: bool) -> void:
+	var changed: bool = _last_digest_available != available
+	_last_digest_available = available
+	if not changed or view.is_empty():
+		return
+	var saved: String = _search.text if is_instance_valid(_search) else ""
+	show_view(view, "", locked)
+	if is_instance_valid(_search):
+		_search.text = saved
+		_apply_search_filter(saved)
+
+
+func _is_sandbox_active(v: Dictionary = view) -> bool:
+	if _sandbox_mode or bool(v.get("sandbox_mode", false)):
+		return true
+	if _session_ref != null and _session_ref.is_sandbox_mode():
+		return true
+	return false
+
+
+func _is_valid_filter(fid: String, v: Dictionary = view) -> bool:
+	if fid in FILTER_ORDER or fid == FILTER_NEWS:
+		return true
+	return fid == FILTER_DIVINE and _is_sandbox_active(v)
+
+
+## Pure predicate matching divine interventions and `div:` causal ripple events for the sandbox-only `[Divine]` filter.
+static func is_divine_event(ev: Dictionary) -> bool:
+	if str(ev.get("type", "")).strip_edges().to_lower() == "divine_intervention":
+		return true
+	if bool(ev.get("divine", false)):
+		return true
+	if str(ev.get("cause_ref", "")).strip_edges().begins_with("div:"):
+		return true
+	var data_raw: Variant = ev.get("data", null)
+	if data_raw is Dictionary:
+		var data: Dictionary = data_raw as Dictionary
+		if bool(data.get("divine", false)):
+			return true
+		if str(data.get("cause_ref", "")).strip_edges().begins_with("div:"):
+			return true
+	return false
 
 
 ## The active filter ("all", "world", "sects", "cast", "personal", "chronicles", or legacy "news").
@@ -140,7 +217,7 @@ func total_pages() -> int:
 
 ## Switches filter to [param filter_id], resets pagination to page 0, and rebuilds in place.
 func select_filter(filter_id: String) -> void:
-	var valid: bool = (filter_id in FILTER_ORDER) or filter_id == FILTER_NEWS
+	var valid: bool = _is_valid_filter(filter_id, view)
 	if not valid or filter_id == _filter:
 		return
 	_filter = filter_id
@@ -171,12 +248,18 @@ func select_page(next_page: int) -> void:
 ## Renders the news chronicle from [param v] with optional category filter [param section].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
-	if section in FILTER_ORDER or section == FILTER_NEWS:
+	if v.has("sandbox_mode"):
+		_sandbox_mode = bool(v.get("sandbox_mode", _sandbox_mode))
+	if v.has("last_digest_available"):
+		_last_digest_available = bool(v.get("last_digest_available", _last_digest_available))
+	if _is_valid_filter(section, v):
 		if _filter != section:
 			_page = 0
 		_filter = section
-	elif str(v.get("active_filter", "")) in FILTER_ORDER or str(v.get("active_filter", "")) == FILTER_NEWS:
+	elif _is_valid_filter(str(v.get("active_filter", "")), v):
 		_filter = str(v.get("active_filter", ""))
+	if _filter == FILTER_DIVINE and not _is_sandbox_active(v):
+		_filter = FILTER_ALL
 	if v.has("unread_ids") and v.get("unread_ids") is Dictionary:
 		_unread_ids = Dictionary(v.get("unread_ids", {})).duplicate(true)
 	super.show_view(v, "", is_locked)
@@ -241,9 +324,24 @@ func _build_header(news_n: int, annals_n: int, cat_counts: Dictionary) -> void:
 		)
 		sum_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sum_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sum_txt: String = _t(
-		"ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay", {"p0": news_n, "p1": annals_n}
-	)
+	var sum_txt: String = ""
+	if _session_ref != null and _session_ref.is_observer_mode():
+		var total_count: int = news_n + annals_n
+		var l_obs: Loc = _loc()
+		if l_obs != null and l_obs.has_key("ui.news.observer_subtitle"):
+			sum_txt = l_obs.t("ui.news.observer_subtitle", {"n": total_count})
+		else:
+			var fb_obs: String = "World chronicles recorded: {n}"
+			if l_obs != null:
+				if l_obs.active_locale() == Loc.PSEUDO_LOCALE:
+					fb_obs = l_obs.pseudo_transform(fb_obs)
+				sum_txt = l_obs.substitute_tokens(fb_obs, {"n": total_count})
+			else:
+				sum_txt = fb_obs.replace("{n}", str(total_count))
+	else:
+		sum_txt = _t(
+			"ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay", {"p0": news_n, "p1": annals_n}
+		)
 	var summary: Label = _UI.wlbl(sum_row, sum_txt, 13 if compact else 14, null, &"", "NewsSummary", true)
 	_UI.apply_surface_ink(summary, &"paper", false)
 	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -254,10 +352,38 @@ func _build_header(news_n: int, annals_n: int, cat_counts: Dictionary) -> void:
 			"summary": _t("ui.news.ghi_nhan_bien_co_cua_nhan_vat_a_quen_biet_su")
 		}
 	)
+	if _last_digest_available:
+		var digest_lbl: String = _t_or("ui.observer.recap.last_digest", "Last Digest", "Tóm lược gần nhất")
+		var digest_btn := _UI.btn(
+			sum_row,
+			digest_lbl,
+			func(): last_digest_requested.emit(),
+			"NewsLastDigestBtn",
+			&"",
+			Vector2(0.0, 24.0 if compact else 26.0),
+			{
+				"title": digest_lbl,
+				"summary": _t_or(
+					"ui.observer.recap.last_digest_tip",
+					"Reopen the last multi-year fast-forward digest.",
+					"Mở lại bản tóm lược lần tua nhanh nhiều năm gần nhất."
+				),
+			},
+			false,
+			12 if compact else 13
+		)
+		digest_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var dg_ic: String = "badge_biography_scroll" if UiSymbols.tex("badge_biography_scroll") != null else "win_news"
+		_set_btn_icon(digest_btn, dg_ic, 14)
+		_UI.style_wood_btn(digest_btn, false)
+		digest_btn.accessibility_name = digest_lbl
 
 	var active_tab_id: String = FILTER_ALL if _filter == FILTER_NEWS else _filter
 	var tab_defs: Array = []
-	for fid in FILTER_ORDER:
+	var tab_order: Array = Array(FILTER_ORDER).duplicate()
+	if _is_sandbox_active(view):
+		tab_order.append(FILTER_DIVINE)
+	for fid in tab_order:
 		var t_lbl: String = _filter_tab_label(fid, news_n, annals_n, cat_counts)
 		tab_defs.append(
 			{
@@ -1106,6 +1232,10 @@ func _filter_tab_label(fid: String, news_n: int, annals_n: int, cat_counts: Dict
 			return _t("ui.news.cat_personal", {"p0": int(cat_counts.get(FILTER_PERSONAL, 0))})
 		FILTER_CHRONICLES:
 			return _t("ui.news.bi_su_a_khai_mo", {"p0": annals_n})
+		FILTER_DIVINE:
+			var div_n: int = int(cat_counts.get(FILTER_DIVINE, 0))
+			var base_div: String = _t_or("ui.news.filter_divine", "Divine", "Thiên Đạo", {"p0": div_n, "n": div_n})
+			return base_div if base_div.contains("(%d)" % div_n) else ("%s (%d)" % [base_div, div_n])
 	return _t("ui.news.tat_ca", {"p0": news_n + annals_n})
 
 
@@ -1119,6 +1249,9 @@ func _news_section_header(total_in_tab: int) -> String:
 			return _t("ui.news.cat_cast", {"p0": total_in_tab})
 		FILTER_PERSONAL:
 			return _t("ui.news.cat_personal", {"p0": total_in_tab})
+		FILTER_DIVINE:
+			var base_h: String = _t_or("ui.news.filter_divine", "Divine", "Thiên Đạo", {"p0": total_in_tab, "n": total_in_tab})
+			return base_h if base_h.contains("(%d)" % total_in_tab) else ("%s (%d)" % [base_h, total_in_tab])
 	return _t("ui.news.tin_giang_ho", {"p0": total_in_tab})
 
 
@@ -1175,11 +1308,15 @@ static func _count_categories(items: Array) -> Dictionary:
 		FILTER_SECTS: 0,
 		FILTER_CAST: 0,
 		FILTER_PERSONAL: 0,
+		FILTER_DIVINE: 0,
 	}
 	for raw in items:
 		if raw is Dictionary:
-			var c: String = _event_category(raw as Dictionary)
+			var ev: Dictionary = raw as Dictionary
+			var c: String = _event_category(ev)
 			counts[c] = int(counts.get(c, 0)) + 1
+			if is_divine_event(ev):
+				counts[FILTER_DIVINE] = int(counts.get(FILTER_DIVINE, 0)) + 1
 	return counts
 
 
@@ -1188,6 +1325,12 @@ static func _filter_news_by_tab(items: Array, tab: String) -> Array:
 		return items
 	if tab == FILTER_CHRONICLES:
 		return []
+	if tab == FILTER_DIVINE:
+		var div_out: Array = []
+		for raw in items:
+			if raw is Dictionary and is_divine_event(raw as Dictionary):
+				div_out.append(raw)
+		return div_out
 	var out: Array = []
 	for raw in items:
 		if raw is Dictionary and _event_category(raw as Dictionary) == tab:
@@ -1266,6 +1409,8 @@ static func _filter_icon_id(fid: String) -> String:
 			return "win_character"
 		FILTER_CHRONICLES:
 			return "win_codex"
+		FILTER_DIVINE:
+			return "seal_thien_dao" if UiSymbols.tex("seal_thien_dao") != null else "badge_star_dao"
 	return "win_news"
 
 

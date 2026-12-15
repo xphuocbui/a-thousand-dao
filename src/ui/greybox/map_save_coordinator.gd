@@ -1,7 +1,83 @@
 extends RefCounted
-## Cohesive save/sidecar row, metadata, autosave ring, and ADR-0007 frontend-block coordinator
-## extracted from MapScreen (`ADR-0006`, `ADR-0011`). Pure RefCounted helper with no back-pointer
-## to MapScreen.
+## Cohesive save/sidecar row, metadata, autosave/checkpoint ring, and ADR-0007 8-key frontend-block
+## coordinator extracted from MapScreen (`ADR-0006`, `ADR-0007`, `ADR-0011`, `ADR-0017`). Pure
+## RefCounted helper with no back-pointer to MapScreen.
+
+## Canonical detached Observer playthrough_status string (`ADR-0017` Decision 1.1).
+const STATUS_OBSERVER := "observer"
+## Localization key for detached Observer save-row realm display (`ADR-0017` / `game-menu.md`).
+const OBSERVER_VIEW_LOC_KEY := "ui.menu.observer_view"
+## Safe English fallback when `ui.menu.observer_view` is absent in minimal test locales.
+const OBSERVER_VIEW_FALLBACK := "Observer View"
+## Canonical allowlisted running Observer speeds persisted in `save["frontend"]` (`ADR-0007`).
+const OBSERVER_RUN_SPEEDS := ["1x", "4x", "10x"]
+## Canonical allowlisted `observer_auto_pause.preset` values (`ADR-0007` / `observer_mode.json`).
+const OBSERVER_AUTO_PAUSE_PRESETS := ["quiet", "story", "everything", "custom"]
+## Canonical allowlisted `map_traveler_filter` mode values (`ADR-0007` / `ADR-0017`).
+const MAP_TRAVELER_FILTERS := ["off", "watched", "arc_leads", "elites"]
+## Canonical 13 boolean auto-pause trigger keys with `"story"` defaults (`observer_mode.json`).
+const OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS := {
+	"watched_npc_death": true,
+	"watched_npc_duel": true,
+	"world_realm_ascension_hoa_than_plus": true,
+	"watched_sect_war_or_treaty": true,
+	"watched_sect_succession_or_rebellion": true,
+	"world_catastrophe_or_cycle": true,
+	"watched_npc_arc_climax": true,
+	"watched_npc_realm_breakthrough": true,
+	"watched_npc_major_bond": true,
+	"watched_arc_stage_advance": false,
+	"world_artifact_forged_or_claimed": false,
+	"world_era_change": true,
+	"run_until_target_reached": true,
+}
+## Default rolling ring size for pre-intervention `divine_checkpoint_1..3` saves (`observer_mode.json`).
+const DEFAULT_DIVINE_CHECKPOINT_SLOTS := 3
+
+
+static func _observer_view_label(loc_service: Loc = null) -> String:
+	var l: Loc = loc_service if loc_service != null else HudReadouts.default_loc()
+	if l != null and l.has_key(OBSERVER_VIEW_LOC_KEY):
+		return l.t(OBSERVER_VIEW_LOC_KEY)
+	return OBSERVER_VIEW_FALLBACK
+
+
+static func _coerce_seed_string(raw: Variant) -> String:
+	if raw is String:
+		return str(raw)
+	if DataRegistry.is_json_int(raw):
+		return str(int(raw))
+	if raw is int:
+		return str(raw)
+	return ""
+
+
+## Returns the canonical 15-sub-key default `observer_auto_pause` dictionary (13 boolean triggers +
+## `"preset"` + `"spoiler_safe_duels"`), honoring `assets/data/observer_mode.json` when provided.
+static func default_observer_auto_pause(observer_cfg: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {
+		"preset": "story",
+		"spoiler_safe_duels": true,
+	}
+	for k in OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS.keys():
+		out[str(k)] = bool(OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS[k])
+	if observer_cfg.is_empty():
+		return out
+	var catalog: Variant = observer_cfg.get("auto_pause_catalog", null)
+	if catalog is Array:
+		for raw_entry in catalog as Array:
+			if raw_entry is Dictionary:
+				var ed: Dictionary = raw_entry as Dictionary
+				var ek: String = str(ed.get("key", ""))
+				if OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS.has(ek) and ed.get("default_enabled", null) is bool:
+					out[ek] = bool(ed["default_enabled"])
+	var presets: Variant = observer_cfg.get("presets", null)
+	if presets is Dictionary and (presets as Dictionary).get("story", null) is Dictionary:
+		var story: Dictionary = (presets as Dictionary)["story"] as Dictionary
+		for tk in OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS.keys():
+			if story.get(tk, null) is bool:
+				out[str(tk)] = bool(story[tk])
+	return out
 
 
 ## Resolves the save directory path, isolating automated/test runs into `<dir>_test`.
@@ -77,7 +153,10 @@ static func build_save_rows(saves_dir_path: String, versions: Dictionary) -> Arr
 			"reason_params": {},
 			"unix": actual_mtime,
 			"playthrough_mode": "",
-			"playthrough_status": ""
+			"playthrough_status": "",
+			"seed": "",
+			"sandbox_mode": false,
+			"divine_checkpoint": is_divine_checkpoint_slot(slot),
 		}
 		var m: Variant = meta.read(slot)
 		if not (m is Dictionary):
@@ -117,9 +196,18 @@ static func build_save_rows(saves_dir_path: String, versions: Dictionary) -> Arr
 		var ps: Variant = md.get("playthrough_status", null)
 		if (
 			ps is String
-			and str(ps) in [KarmicRules.STATUS_ACTIVE, KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED]
+			and str(ps)
+			in [KarmicRules.STATUS_ACTIVE, KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED, STATUS_OBSERVER]
 		):
 			row["playthrough_status"] = str(ps)
+		var seed_v: Variant = md.get("seed", null)
+		var seed_str: String = _coerce_seed_string(seed_v)
+		if seed_str != "":
+			row["seed"] = seed_str
+		if md.get("sandbox_mode", null) is bool:
+			row["sandbox_mode"] = bool(md["sandbox_mode"])
+		if md.get("divine_checkpoint", null) is bool:
+			row["divine_checkpoint"] = bool(md["divine_checkpoint"]) or is_divine_checkpoint_slot(slot)
 		var ver_v: Variant = md.get("version", null)
 		var bad_key: String = ""
 		if not DataRegistry.is_json_int(ver_v):
@@ -184,15 +272,21 @@ static func delete_save_slot(saves_dir_path: String, slot: String) -> int:
 	return err
 
 
-## Validates all 4 ADR-0007 `"frontend"` keys independently with per-field typed guards so missing
-## or malformed payloads never crash on the main thread or deadlock `GameMenu`.
-static func parse_frontend_block(block: Variant) -> Dictionary:
+## Validates all 8 ADR-0007 `"frontend"` keys independently with per-field typed guards (4 mortal
+## keys + 4 canonical Observer/Map keys, including the 15-sub-key `observer_auto_pause` allowlist)
+## so missing or malformed payloads never crash on the main thread or deadlock `GameMenu`.
+static func parse_frontend_block(block: Variant, observer_cfg: Dictionary = {}) -> Dictionary:
+	var default_ap: Dictionary = default_observer_auto_pause(observer_cfg)
 	var out := {
 		"has_pins": false,
 		"outliner_pins": [],
 		"focus_baselines": {},
 		"once_per_bottleneck": false,
-		"once_per_lifespan": false
+		"once_per_lifespan": false,
+		"observer_last_run_speed": "1x",
+		"observer_auto_pause": default_ap,
+		"observer_drawer_open": false,
+		"map_traveler_filter": {"mortal": "off", "observer": "watched"},
 	}
 	if not (block is Dictionary):
 		return out
@@ -211,21 +305,84 @@ static func parse_frontend_block(block: Variant) -> Dictionary:
 	for bk in ["once_per_bottleneck", "once_per_lifespan"]:
 		if d.get(bk, null) is bool:
 			out[bk] = bool(d[bk])
+	var raw_speed: Variant = d.get("observer_last_run_speed", null)
+	if raw_speed is String and str(raw_speed) in OBSERVER_RUN_SPEEDS:
+		out["observer_last_run_speed"] = str(raw_speed)
+	var raw_ap: Variant = d.get("observer_auto_pause", null)
+	if raw_ap is Dictionary:
+		var ap_in: Dictionary = raw_ap as Dictionary
+		var clean_ap: Dictionary = default_ap.duplicate(true)
+		var raw_preset: Variant = ap_in.get("preset", null)
+		if raw_preset is String and str(raw_preset) in OBSERVER_AUTO_PAUSE_PRESETS:
+			clean_ap["preset"] = str(raw_preset)
+		if ap_in.get("spoiler_safe_duels", null) is bool:
+			clean_ap["spoiler_safe_duels"] = bool(ap_in["spoiler_safe_duels"])
+		for tk in OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS.keys():
+			if ap_in.get(tk, null) is bool:
+				clean_ap[str(tk)] = bool(ap_in[tk])
+		out["observer_auto_pause"] = clean_ap
+	if d.get("observer_drawer_open", null) is bool:
+		out["observer_drawer_open"] = bool(d["observer_drawer_open"])
+	var raw_tf: Variant = d.get("map_traveler_filter", null)
+	if raw_tf is Dictionary:
+		var tf_in: Dictionary = raw_tf as Dictionary
+		var clean_tf: Dictionary = {"mortal": "off", "observer": "watched"}
+		var m_val: Variant = tf_in.get("mortal", null)
+		if m_val is String and str(m_val) in MAP_TRAVELER_FILTERS:
+			clean_tf["mortal"] = str(m_val)
+		var o_val: Variant = tf_in.get("observer", null)
+		if o_val is String and str(o_val) in MAP_TRAVELER_FILTERS:
+			clean_tf["observer"] = str(o_val)
+		out["map_traveler_filter"] = clean_tf
 	return out
 
 
-## Picks the next rotating autosave slot in `autosave_1..autosave_<ring_size>`, recycling the oldest
-## autosave slot once full and NEVER targeting player-named manual slots (ADR-0011 §6.1, AC-SL-29).
-static func next_autosave_slot(saves_dir_path: String, ring_size: int, last_index: int = 0) -> Dictionary:
+## Builds a clean, deep-copied 8-key ADR-0007 `"frontend"` snapshot on the main thread before
+## dispatching an off-thread save job (`ADR-0007` 2026-12-14 amendment).
+static func build_frontend_snapshot(
+	outliner_pins: Array,
+	focus_baselines: Dictionary,
+	once_per_bottleneck: bool,
+	once_per_lifespan: bool,
+	observer_prefs: Dictionary = {},
+	observer_cfg: Dictionary = {}
+) -> Dictionary:
+	var raw := {
+		"outliner_pins": outliner_pins,
+		"focus_baselines": focus_baselines,
+		"once_per_bottleneck": once_per_bottleneck,
+		"once_per_lifespan": once_per_lifespan,
+		"observer_last_run_speed": observer_prefs.get("observer_last_run_speed", "1x"),
+		"observer_auto_pause": observer_prefs.get("observer_auto_pause", {}),
+		"observer_drawer_open": observer_prefs.get("observer_drawer_open", false),
+		"map_traveler_filter": observer_prefs.get("map_traveler_filter", {}),
+	}
+	var parsed: Dictionary = parse_frontend_block(raw, observer_cfg)
+	parsed.erase("has_pins")
+	return parsed
+
+
+## Clears only the 3 life-scoped mortal `"frontend"` keys on Continue-mode succession while
+## preserving `outliner_pins` and all 4 canonical Observer/Map keys (`ADR-0007` 2026-12-14).
+static func clear_frontend_life_block(block: Variant, observer_cfg: Dictionary = {}) -> Dictionary:
+	var clean: Dictionary = parse_frontend_block(block, observer_cfg)
+	clean.erase("has_pins")
+	clean["focus_baselines"] = {}
+	clean["once_per_bottleneck"] = false
+	clean["once_per_lifespan"] = false
+	return clean
+
+
+static func _next_ring_slot(saves_dir_path: String, prefix: String, ring_size: int, last_index: int) -> Dictionary:
 	var k: int = maxi(1, ring_size)
 	if last_index >= 1 and last_index <= k:
 		var next_idx: int = (last_index % k) + 1
-		return {"index": next_idx, "slot": "autosave_%d" % next_idx}
+		return {"index": next_idx, "slot": "%s%d" % [prefix, next_idx]}
 	var meta_store := SaveStore.new(saves_dir_path.path_join("meta"))
 	var oldest_idx: int = 1
 	var oldest_ts: int = 9223372036854775807
 	for idx in range(1, k + 1):
-		var candidate: String = "autosave_%d" % idx
+		var candidate: String = "%s%d" % [prefix, idx]
 		var abs_path: String = ProjectSettings.globalize_path(saves_dir_path.path_join(candidate + ".json"))
 		if not FileAccess.file_exists(abs_path):
 			return {"index": idx, "slot": candidate}
@@ -236,7 +393,94 @@ static func next_autosave_slot(saves_dir_path: String, ring_size: int, last_inde
 		if ts < oldest_ts:
 			oldest_ts = ts
 			oldest_idx = idx
-	return {"index": oldest_idx, "slot": "autosave_%d" % oldest_idx}
+	return {"index": oldest_idx, "slot": "%s%d" % [prefix, oldest_idx]}
+
+
+## Picks the next rotating autosave slot in `autosave_1..autosave_<ring_size>`, recycling the oldest
+## autosave slot once full and NEVER targeting player-named manual slots (ADR-0011 §6.1, AC-SL-29).
+static func next_autosave_slot(saves_dir_path: String, ring_size: int, last_index: int = 0) -> Dictionary:
+	return _next_ring_slot(saves_dir_path, "autosave_", ring_size, last_index)
+
+
+## Picks the next rotating pre-intervention God-Mode checkpoint slot in
+## `divine_checkpoint_1 -> divine_checkpoint_2 -> divine_checkpoint_3 -> divine_checkpoint_1`
+## based on [param observer_state]'s `divine_checkpoints` ring (`ADR-0017` §6.2).
+## Respects the wall-time throttle [param min_interval_sec] (default `120` s) unless
+## [param force_first] is true or no checkpoint exists yet; returns `""` when throttled.
+static func next_divine_checkpoint_slot(
+	observer_state: Dictionary,
+	now_unix: int = -1,
+	min_interval_sec: int = 120,
+	force_first: bool = false
+) -> String:
+	var raw_cps: Variant = observer_state.get("divine_checkpoints", [])
+	var cps: Array[Dictionary] = []
+	if raw_cps is Array:
+		for raw_entry in raw_cps as Array:
+			if raw_entry is Dictionary:
+				cps.append(raw_entry as Dictionary)
+	if cps.is_empty():
+		return "divine_checkpoint_1"
+	var latest: Dictionary = cps[cps.size() - 1]
+	var latest_unix: int = int(latest.get("unix", 0))
+	for entry in cps:
+		var eu: int = int(entry.get("unix", 0))
+		if eu >= latest_unix:
+			latest_unix = eu
+			latest = entry
+	var ts_now: int = now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
+	var interval: int = maxi(0, min_interval_sec)
+	if not force_first and interval > 0 and latest_unix > 0 and (ts_now - latest_unix) < interval:
+		return ""
+	var latest_slot: String = str(latest.get("slot", "")).strip_edges().to_lower()
+	const PREFIX := "divine_checkpoint_"
+	if latest_slot.begins_with(PREFIX):
+		var suffix: String = latest_slot.substr(PREFIX.length())
+		if suffix.is_valid_int():
+			var idx: int = int(suffix)
+			if idx >= 1 and idx <= DEFAULT_DIVINE_CHECKPOINT_SLOTS:
+				var next_idx: int = (idx % DEFAULT_DIVINE_CHECKPOINT_SLOTS) + 1
+				return "%s%d" % [PREFIX, next_idx]
+	return "divine_checkpoint_1"
+
+
+## Returns the canonical 1-click quick-branch save slot name (`"sandbox_branch_Y<year>S<season>"`).
+static func quick_branch_save_slot(year: int, season: int) -> String:
+	return "sandbox_branch_Y%dS%d" % [year, maxi(0, season)]
+
+
+## True when [param slot] is a rolling autosave slot (`autosave_1..K` or legacy `autosave`).
+static func is_autosave_slot(slot: String) -> bool:
+	var s: String = slot.strip_edges().to_lower()
+	return s == "autosave" or s.begins_with("autosave_")
+
+
+## True when [param slot] is a rolling pre-intervention God-Mode checkpoint (`divine_checkpoint_1..3`).
+static func is_divine_checkpoint_slot(slot: String) -> bool:
+	return slot.strip_edges().to_lower().begins_with("divine_checkpoint_")
+
+
+## Builds a safe, disambiguated quick-branch save slot stem (`sandbox_branch_<year>_<season>`)
+## without overwriting existing manual slots (`ADR-0017` / Master Plan §1).
+static func quick_branch_slot_name(
+	year: int, season: int, existing_slots: PackedStringArray = PackedStringArray()
+) -> String:
+	var raw: String = "sandbox_branch_%d_%d" % [year, maxi(0, season)]
+	if existing_slots.is_empty():
+		return TextNorm.safe_slot_stem(raw, TextNorm.DEFAULT_SLOT_MAX_BYTES)
+	return disambiguate_slot(raw, existing_slots, TextNorm.DEFAULT_SLOT_MAX_BYTES)
+
+
+## Formats the localized default save name for detached Observer saves (`player == null`) without
+## dereferencing a player character (`design/ux/game-menu.md` Save page).
+static func default_observer_save_name(year: int, season: int, loc_service: Loc = null) -> String:
+	var l: Loc = loc_service if loc_service != null else HudReadouts.default_loc()
+	var date_s: String = (
+		l.fmt.format_date(year, season, false) if (l != null and l.fmt != null) else ("Year %d" % year)
+	)
+	if l != null and l.has_key("ui.menu.observer_default_save_name"):
+		return l.t("ui.menu.observer_default_save_name", {"date": date_s})
+	return "Observer, %s" % date_s
 
 
 static func _trim_utf8_bytes(s: String, max_bytes: int) -> String:
@@ -284,8 +528,8 @@ static func disambiguate_slot(
 	return base
 
 
-## Captures the pre-job main-thread request dictionary (sidecar display metadata, versions, and
-## ADR-0007 `"frontend"` block) before dispatching an off-thread save worker.
+## Captures the pre-job main-thread request dictionary (19-field W8 sidecar display metadata,
+## versions, and 8-key ADR-0007 `"frontend"` block) before dispatching an off-thread save worker.
 static func build_save_request(
 	session: GameSession,
 	saves_dir_path: String,
@@ -293,35 +537,64 @@ static func build_save_request(
 	display_name: String,
 	is_autosave: bool,
 	frontend_block: Dictionary,
-	versions: Dictionary
+	versions: Dictionary,
+	loc_service: Loc = null
 ) -> Dictionary:
 	var clock: Dictionary = GameQuery.clock(session)
 	var pt_meta: Dictionary = GameQuery.playthrough_meta(session)
 	var snap: Dictionary = StateSnapshot.take(session)
+	var s_obj: Object = session
+	var pt_status: String = str(pt_meta.get("playthrough_status", KarmicRules.STATUS_ACTIVE))
+	var is_obs: bool = pt_status == STATUS_OBSERVER
+	if not is_obs and s_obj != null and s_obj.has_method(&"is_observer_mode") and bool(s_obj.call(&"is_observer_mode")):
+		is_obs = true
+		pt_status = STATUS_OBSERVER
+	var sandbox_mode: bool = bool(pt_meta.get("sandbox_mode", false))
+	if not sandbox_mode and s_obj != null and s_obj.has_method(&"is_sandbox_mode"):
+		sandbox_mode = bool(s_obj.call(&"is_sandbox_mode"))
+	var realm_label: String = (
+		_observer_view_label(loc_service)
+		if is_obs
+		else str(GameQuery.player(session).get("realm_label", ""))
+	)
+	var realm_idx: int = -1 if is_obs else int(snap.get("realm_index", 0))
+	var stage_val: int = -1 if is_obs else int(snap.get("stage", 0))
+	var year_val: int = int(clock.get("year", snap.get("year", 0)))
+	var season_val: int = int(clock.get("season", snap.get("season", 0)))
+	var clean_display_name: String = display_name
+	if clean_display_name.strip_edges() == "":
+		clean_display_name = default_observer_save_name(year_val, season_val, loc_service) if is_obs else slot
+	var date_label: String = str(clock.get("label", ""))
+	if date_label.strip_edges() == "" and loc_service != null and loc_service.fmt != null:
+		date_label = loc_service.fmt.format_date(year_val, season_val, false)
+	var seed_str: String = _coerce_seed_string(GameQuery.world_seed(session))
 	return {
 		"saves_dir": saves_dir_path,
 		"slot": slot,
-		"name": display_name,
+		"name": clean_display_name,
 		"autosave": is_autosave,
 		"frontend": frontend_block,
 		"versions": versions,
 		"sidecar_meta":
 		{
-			"name": display_name,
-			"date": str(clock.label),
-			"realm": str(GameQuery.player(session).get("realm_label", "")),
-			"year": int(clock.get("year", snap.get("year", 0))),
-			"season": int(clock.get("season", snap.get("season", 0))),
-			"realm_index": int(snap.get("realm_index", 0)),
-			"stage": int(snap.get("stage", 0)),
+			"name": clean_display_name,
+			"date": date_label,
+			"realm": realm_label,
+			"year": year_val,
+			"season": season_val,
+			"realm_index": realm_idx,
+			"stage": stage_val,
 			"playthrough_mode": str(pt_meta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
-			"playthrough_status": str(pt_meta.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
+			"playthrough_status": pt_status,
+			"seed": seed_str,
+			"sandbox_mode": sandbox_mode,
 		},
 	}
 
 
 ## Worker-thread save routine: serializes `session.to_dict(false)`, attaches the pre-captured
-## `"frontend"` snapshot, writes `<slot>.json` and `meta/<slot>.json`, and rebuilds save rows.
+## 8-key `"frontend"` snapshot, writes `<slot>.json` and the 19-field `meta/<slot>.json` sidecar,
+## and rebuilds save rows.
 static func execute_save_job(session: GameSession, req: Dictionary) -> Dictionary:
 	var saves_dir_path: String = str(req.get("saves_dir", "user://saves"))
 	var actual_slot: String = SaveStore.normalize_slot(str(req.get("slot", "save")))
@@ -338,33 +611,49 @@ static func execute_save_job(session: GameSession, req: Dictionary) -> Dictionar
 			"autosave": bool(req.get("autosave", false)),
 			"rows": build_save_rows(saves_dir_path, versions)
 		}
+	var sm_pre: Dictionary = Dictionary(req.get("sidecar_meta", {}))
+	var is_sandbox_save: bool = bool(sm_pre.get("sandbox_mode", false))
 	var frontend_snap: Variant = req.get("frontend", null)
 	if frontend_snap is Dictionary:
-		out["frontend"] = (frontend_snap as Dictionary).duplicate(true)
+		var merged_fe: Dictionary = (frontend_snap as Dictionary).duplicate(true)
+		var parsed_fe: Dictionary = parse_frontend_block(frontend_snap)
+		merged_fe["observer_last_run_speed"] = parsed_fe["observer_last_run_speed"]
+		merged_fe["observer_auto_pause"] = parsed_fe["observer_auto_pause"]
+		merged_fe["observer_drawer_open"] = bool(parsed_fe["observer_drawer_open"]) and is_sandbox_save
+		merged_fe["map_traveler_filter"] = parsed_fe["map_traveler_filter"]
+		out["frontend"] = merged_fe
 	var store := SaveStore.new(saves_dir_path)
 	var err: int = store.write(actual_slot, out)
 	var meta_err: int = OK
 	if err == OK:
 		var abs_save: String = store.describe_path(actual_slot)
 		var sm: Dictionary = Dictionary(req.get("sidecar_meta", {}))
+		var pt_status: String = str(sm.get("playthrough_status", KarmicRules.STATUS_ACTIVE))
+		var is_obs: bool = pt_status == STATUS_OBSERVER
+		var realm_label: String = str(sm.get("realm", ""))
+		if is_obs and realm_label.strip_edges() == "":
+			realm_label = _observer_view_label(null)
+		var seed_str: String = _coerce_seed_string(out.get("seed", sm.get("seed", "")))
 		var sidecar := {
 			"name": display_name,
 			"date": str(sm.get("date", "")),
-			"realm": str(sm.get("realm", "")),
+			"realm": realm_label,
 			"year": int(sm.get("year", 0)),
 			"season": int(sm.get("season", 0)),
-			"realm_index": int(sm.get("realm_index", 0)),
-			"stage": int(sm.get("stage", 0)),
+			"realm_index": -1 if is_obs else int(sm.get("realm_index", 0)),
+			"stage": -1 if is_obs else int(sm.get("stage", 0)),
 			"time": Time.get_datetime_string_from_system(false, true),
 			"unix": int(Time.get_unix_time_from_system()),
 			"playthrough_mode": str(sm.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
-			"playthrough_status": str(sm.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
+			"playthrough_status": pt_status,
 			"version": int(out.get("version", 0)),
 			"map_version": str(versions.get("map_version", "")),
 			"provinces_version": int(versions.get("provinces_version", 0)),
 			"world_data_version": int(versions.get("world_data_version", 0)),
 			"save_mtime": int(FileAccess.get_modified_time(abs_save)) if FileAccess.file_exists(abs_save) else 0,
 			"save_size": file_size_bytes(abs_save),
+			"seed": seed_str,
+			"sandbox_mode": bool(sm.get("sandbox_mode", false)),
 		}
 		meta_err = SaveStore.new(saves_dir_path.path_join("meta")).write(actual_slot, sidecar)
 	return {

@@ -636,6 +636,7 @@ static func normalize_place_land(place: Dictionary) -> Dictionary:
 		"has_density": false,
 		"density_base": 0.0,
 		"density_eff": 0.0,
+		"qi_mult_divine": 1.0,
 		"density_lines": [],
 		"density_cap": INF,
 		"has_match": false,
@@ -670,16 +671,18 @@ static func normalize_place_land(place: Dictionary) -> Dictionary:
 			if es != "" and not (norm["player_elements"] as PackedStringArray).has(es):
 				(norm["player_elements"] as PackedStringArray).append(es)
 
-	# Structured density & breakdown.
-	if place.has("density"):
+	# Structured density & breakdown (ADR-0006 UI DTO boundary: preserve natural density_base vs pre-projected density).
+	if place.has("density") or place.has("density_base"):
 		norm["has_density"] = true
-		norm["density_base"] = float(place.get("density", 1.0))
-		norm["density_eff"] = float(norm["density_base"])
+		norm["density_base"] = float(place.get("density_base", place.get("density", 1.0)))
+		norm["density_eff"] = float(place.get("density", norm["density_base"]))
+	if place.has("qi_mult_divine"):
+		norm["qi_mult_divine"] = float(place.get("qi_mult_divine", 1.0))
 	var bd_v: Variant = place.get("density_breakdown", null)
 	if bd_v is Dictionary and not (bd_v as Dictionary).is_empty():
 		var bd: Dictionary = bd_v as Dictionary
 		norm["has_density"] = true
-		if bd.has("base"):
+		if not place.has("density_base") and bd.has("base"):
 			norm["density_base"] = float(bd["base"])
 		if bd.has("total"):
 			norm["density_eff"] = float(bd["total"])

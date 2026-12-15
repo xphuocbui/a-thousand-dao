@@ -60,6 +60,8 @@ signal speed_changed(speed: float)
 signal fight_verdict_shown(won: bool)
 ## Player clicked the Autopsy Missed-Cast action to edit a specific art's guard or priority in CharacterWindow.
 signal loadout_edit_requested(art_id: String)
+## Emitted when exiting an Observer Mode spectator replay so listeners can reveal spoiler-deferred banner rows.
+signal spectator_replay_closed(replay_id: String)
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader")
@@ -200,6 +202,12 @@ var _trib_badge_lbl := Label.new()
 var _inspect_badge := PanelContainer.new()
 var _inspect_badge_lbl := Label.new()
 var _inspect_mode: bool = false
+var _spectator_badge := PanelContainer.new()
+var _spectator_badge_lbl := Label.new()
+var _spectator_mode: bool = false
+var _spectator_replay_id: String = ""
+var _spectator_replay_kind: String = ""
+var _entering_spectator_replay: bool = false
 var _clock := Label.new()
 var _pulse := Label.new()
 var _playback_pill := PanelContainer.new()
@@ -442,6 +450,23 @@ func _init() -> void:
 		_tr("ui.fight.inspect_r3"),
 		null,
 		"badge_star_dao"
+	)
+	var spec_ic_id: String = "badge_observer_eye" if UiSymbols.tex("badge_observer_eye") != null else "badge_star_dao"
+	_setup_hdr_badge(
+		head,
+		_spectator_badge,
+		_spectator_badge_lbl,
+		"SpectatorModeBadge",
+		"SpectatorModeLabel",
+		Color("#2C2115"),
+		Color("#C9A25A"),
+		Color("#F4E5C0"),
+		12,
+		8,
+		false,
+		"",
+		null,
+		spec_ic_id
 	)
 	for pair in [
 		[_clock, "ui.fight.the_fight_clock_seconds_since_the_fight_bega"],
@@ -1324,6 +1349,8 @@ func refresh_locale() -> void:
 		)
 	)
 	_inspect_badge_lbl.text = _tr("ui.fight.inspect_r3")
+	if _spectator_mode:
+		_sync_spectator_badge()
 	TooltipLayer.set_tip(_clock, _tr("ui.fight.the_fight_clock_seconds_since_the_fight_bega"))
 	TooltipLayer.set_tip(_pulse, _tr("ui.fight.pulses_so_far_once_a_second_each_side_regene"))
 	TooltipLayer.set_tip(_diagram_toggle, _tr("ui.fight.toggle_between_the_combat_formation_diagram"))
@@ -1469,6 +1496,11 @@ func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null)
 	_update_tribulation_badge()
 	_inspect_mode = false
 	_inspect_badge.visible = false
+	if not _entering_spectator_replay:
+		_spectator_mode = false
+		_spectator_replay_id = ""
+		_spectator_replay_kind = ""
+		_spectator_badge.visible = false
 	_prep_open = false
 	_prep_busy = false
 	_prep_odds_busy = false
@@ -1527,6 +1559,105 @@ func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null)
 	_overlay.queue_redraw.call_deferred()
 	_float_overlay.queue_redraw.call_deferred()
 	_focus_play_if_ready.call_deferred()
+
+
+## Launches [FightScreen] in zero-mutation Spectator Replay mode from a [method GameSession.replay_spectator_fight]
+## result dictionary (or pre-serialized replay payload). Displays a painted `"Authoritative"` vs `"Reenactment"`
+## header badge, keeps **Skip to Result** immediately available, and emits [signal spectator_replay_closed] on exit.
+func open_spectator_replay(replay_result: Dictionary) -> void:
+	var fight_dict: Dictionary = FightPlayback.spectator_replay_to_fight_dict(replay_result)
+	var rid: String = str(fight_dict.get("replay_id", replay_result.get("replay_id", ""))).strip_edges()
+	var rkind: String = str(fight_dict.get("replay_kind", replay_result.get("replay_kind", "reenactment"))).strip_edges().to_lower()
+	if rkind != "authoritative":
+		rkind = "reenactment"
+	var a_nm: String = str(Dictionary(fight_dict.get("a", {})).get("name", "")).strip_edges()
+	if a_nm == "":
+		a_nm = _tr_or("ui.fight.fighter_a", "Fighter A")
+	var b_nm: String = str(Dictionary(fight_dict.get("b", {})).get("name", "")).strip_edges()
+	if b_nm == "":
+		b_nm = _tr_or("ui.fight.fighter_b", "Fighter B")
+	var sit_title: String = (
+		_tr_or("ui.fight.spectator_lethal_title", "{a} vs {b} (Lethal Duel)", {"a": a_nm, "b": b_nm})
+		if bool(fight_dict.get("lethal", false))
+		else _tr_or("ui.fight.spectator_duel_title", "{a} vs {b}", {"a": a_nm, "b": b_nm})
+	)
+	_entering_spectator_replay = true
+	_spectator_mode = true
+	_spectator_replay_id = rid
+	_spectator_replay_kind = rkind
+	var has_timeline: bool = not bool(fight_dict.get("spectator_fallback", false)) and not Array(fight_dict.get("rows", [])).is_empty()
+	open_fight(fight_dict, sit_title, has_timeline)
+	_entering_spectator_replay = false
+	if _pb != null:
+		_pb.is_spectator_replay = true
+		_pb.replay_id = rid
+		_pb.replay_kind = rkind
+		_pb.spectator_fallback = not has_timeline
+	_sync_spectator_badge()
+	if _skip_btn != null and is_instance_valid(_skip_btn):
+		_skip_btn.visible = true
+		_skip_btn.disabled = false
+	if not has_timeline:
+		_skip()
+
+
+## True while [FightScreen] is displaying a zero-mutation Observer Mode spectator replay.
+func is_spectator_replay() -> bool:
+	return _spectator_mode
+
+
+## Returns the active spectator replay identifier (`""` when not in spectator mode).
+func spectator_replay_id() -> String:
+	return _spectator_replay_id
+
+
+## Returns the active spectator replay authenticity kind (`"authoritative"`, `"reenactment"`, or `""`).
+func spectator_replay_kind() -> String:
+	return _spectator_replay_kind
+
+
+## Jumps playback straight to the fight outcome summary without mutating any session state.
+func skip_to_result() -> void:
+	_skip()
+
+
+func _sync_spectator_badge() -> void:
+	if not _spectator_mode:
+		_spectator_badge.visible = false
+		return
+	var is_auth: bool = _spectator_replay_kind == "authoritative"
+	var label_txt: String = (
+		_tr_or("ui.fight.spectator_authoritative", "Authoritative")
+		if is_auth
+		else _tr_or("ui.fight.spectator_reenactment", "Reenactment")
+	)
+	_spectator_badge_lbl.text = label_txt
+	_spectator_badge.accessibility_name = label_txt
+	var bg_col: Color = Color("#1C2E24") if is_auth else Color("#2C2115")
+	var rim_col: Color = Color("#C9A25A")
+	_spectator_badge.add_theme_stylebox_override(&"panel", _W.sb(bg_col, rim_col, 1, 3, 8, 2))
+	var icon_rect: TextureRect = _spectator_badge.find_child("SpectatorModeBadgeIcon", true, false) as TextureRect
+	if icon_rect != null:
+		var ic_tex: Texture2D = (
+			UiSymbols.tex("badge_verdict_yes") if is_auth else UiSymbols.tex("badge_observer_eye")
+		)
+		if ic_tex == null:
+			ic_tex = UiSymbols.tex("badge_star_dao")
+		if ic_tex != null:
+			icon_rect.texture = ic_tex
+	var tip_sum: String = (
+		_tr_or(
+			"ui.fight.spectator_authoritative_tip",
+			"Exact recorded combat playback. Read-only spectator view — zero mutation to world state."
+		)
+		if is_auth
+		else _tr_or(
+			"ui.fight.spectator_reenactment_tip",
+			"Outcome-conditioned deterministic reenactment matching the recorded winner. Read-only spectator view — zero mutation to world state."
+		)
+	)
+	TooltipLayer.set_tip(_spectator_badge, {"title": label_txt, "summary": tip_sum})
+	_spectator_badge.visible = true
 
 
 ## True when the current fight is a Blind encounter (skips Fight Prep; shows compact <=24-char header badge + full log notice).
@@ -3482,6 +3613,12 @@ func close_screen() -> void:
 	if _verdict_delay_remaining > 0.0:
 		_verdict_delay_remaining = 0.0
 		_emit_verdict_shown_once()
+	var was_spectator: bool = _spectator_mode
+	var closed_replay_id: String = _spectator_replay_id
+	_spectator_mode = false
+	_spectator_replay_id = ""
+	_spectator_replay_kind = ""
+	_spectator_badge.visible = false
 	close_fight_prep()
 	close_hit_breakdown()
 	set_log_open(false)
@@ -3489,6 +3626,8 @@ func close_screen() -> void:
 	_reset_vfx_sfx_for_scrub(false)
 	visible = false
 	closed.emit()
+	if was_spectator:
+		spectator_replay_closed.emit(closed_replay_id)
 
 
 func _process(delta: float) -> void:
@@ -7459,9 +7598,24 @@ func _pulse_text(e: Dictionary) -> String:
 func _result_parts() -> Dictionary:
 	var res: Dictionary = FightLog.result(_fight, _type_of(), 3, float(_cfg.get("log", {}).get("qi_low_share", 0.5)))
 	var w: String = str(res.winner)
-	var who: String = (
-		_tr("ui.fight.you_won") if w == "A" else (_tr("ui.fight.you_lost") if w == "B" else _tr("ui.fight.no_winner"))
-	)
+	var who: String = ""
+	if _spectator_mode:
+		var a_nm_res: String = str(Dictionary(_fight.get("a", {})).get("name", "")).strip_edges()
+		if a_nm_res == "":
+			a_nm_res = _tr_or("ui.fight.fighter_a", "Fighter A")
+		var b_nm_res: String = str(Dictionary(_fight.get("b", {})).get("name", "")).strip_edges()
+		if b_nm_res == "":
+			b_nm_res = _tr_or("ui.fight.fighter_b", "Fighter B")
+		if w == "A":
+			who = _tr_or("ui.fight.spectator_side_won", "{name} won", {"name": a_nm_res})
+		elif w == "B":
+			who = _tr_or("ui.fight.spectator_side_won", "{name} won", {"name": b_nm_res})
+		else:
+			who = _tr("ui.fight.no_winner")
+	else:
+		who = (
+			_tr("ui.fight.you_won") if w == "A" else (_tr("ui.fight.you_lost") if w == "B" else _tr("ui.fight.no_winner"))
+		)
 	var head: String = _tr("ui.fight.at_s").format(
 		{"ending": _t_dyn(str(res.ending).capitalize()), "s": "%.1f" % float(res.seconds), "result": who}
 	)

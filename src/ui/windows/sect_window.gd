@@ -9,6 +9,11 @@ extends GameWindow
 ## place painting as a hero banner with its name, the head's portrait beside the facts as icon tiles, the notable
 ## members as portrait medallions, then each section as a parchment inset on the dark wood ground.
 
+## Emitted in Observer Mode when the player clicks Watch Sect / Watching Sect for [param sect_id].
+signal observer_watch_sect_toggled(sect_id: String, watched: bool)
+## Emitted in Observer / Sandbox Mode when the player clicks Intervene on sect [param sid].
+signal intervene_sect_requested(sid: String)
+
 ## High-contrast jade ink for met requirement rows on parchment (Art Bible Section 4).
 
 const JADE_INK := Color("#1F6B3A")
@@ -31,6 +36,11 @@ var _roster_search: LineEdit = null
 var _roster_grid: GridContainer = null
 var _roster_data: Array = []
 var _use_treasury_copay: bool = false
+var _observer_mode: bool = false
+var _sandbox_mode: bool = false
+var _observer_sect_watched: bool = false
+var _observer_busy: bool = false
+var _session_ref: GameSession = null
 
 
 ## Enriches a [method GameQuery.sect] view snapshot with Wave B Scripture Pavilion & Treasury
@@ -173,6 +183,48 @@ func _copay_active(v: Dictionary = view) -> bool:
 	return bool(copay.get("eligible", false))
 
 
+## Binds a read-only [GameSession] reference for Observer / Sandbox mode detection (ADR-0006).
+func bind_session_context(s: GameSession) -> void:
+	_session_ref = s
+	if s != null:
+		_observer_mode = s.is_observer_mode()
+		_sandbox_mode = s.is_sandbox_mode()
+	else:
+		_observer_mode = false
+		_sandbox_mode = false
+
+
+## Sets Observer Mode context and confirmed Watchlist status for the currently displayed sect.
+## Never optimistically flips watch state; updates strictly from confirmed session state.
+func set_observer_context(is_observer: bool, watched: bool = false, is_sandbox: Variant = null) -> void:
+	var next_sandbox: bool = (
+		bool(is_sandbox)
+		if is_sandbox != null
+		else (_session_ref.is_sandbox_mode() if _session_ref != null else _sandbox_mode)
+	)
+	var prev_active: bool = _is_observer_or_sandbox()
+	var changed: bool = (_observer_mode != is_observer) or (_sandbox_mode != next_sandbox) or (_observer_sect_watched != watched)
+	_observer_mode = is_observer
+	_sandbox_mode = next_sandbox
+	_observer_sect_watched = watched
+	if not changed or view.is_empty():
+		return
+	var next_active: bool = _is_observer_or_sandbox()
+	var watch_btn: Button = find_child("ObserverWatchSectBtn", true, false) as Button
+	if prev_active == next_active and next_active and watch_btn != null and is_instance_valid(watch_btn):
+		_sync_observer_watch_sect_btn(watch_btn)
+		_apply_observer_busy_state()
+	else:
+		_rebuild()
+
+
+## Locks or unlocks Observer / God-Mode contextual sect controls while a background season tick
+## is resolving (`TurnController.resolving == true`), matching the zero-queue safety contract.
+func set_observer_busy(busy: bool) -> void:
+	_observer_busy = busy
+	_apply_observer_busy_state()
+
+
 ## Clears any armed confirmation and resets base window state when switching sessions.
 func reset_session() -> void:
 	NonCombatVfxFx.cleanup_vfx_in(self)
@@ -185,6 +237,11 @@ func reset_session() -> void:
 	_roster_search = null
 	_roster_grid = null
 	_use_treasury_copay = false
+	_observer_mode = false
+	_sandbox_mode = false
+	_observer_sect_watched = false
+	_observer_busy = false
+	_session_ref = null
 	super.reset_session()
 
 
@@ -199,6 +256,12 @@ func cancel_inline() -> bool:
 
 ## Renders the sect panel from [param v], disarming confirmation if the viewed sect changed.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	if v.has("observer_mode"):
+		_observer_mode = bool(v.get("observer_mode", _observer_mode))
+	if v.has("sandbox_mode"):
+		_sandbox_mode = bool(v.get("sandbox_mode", _sandbox_mode))
+	if v.has("observer_watched"):
+		_observer_sect_watched = bool(v.get("observer_watched", false))
 	var new_id: String = str(Dictionary(v.get("sect", {})).get("id", ""))
 	var old_id: String = str(Dictionary(view.get("sect", {})).get("id", "-"))
 	if new_id != old_id:
@@ -509,6 +572,9 @@ func _build() -> void:
 				}
 			}
 		)
+		if _is_observer_or_sandbox():
+			_add_observer_watch_sect_btn(hrow, str(sc.get("id", "")))
+			_add_observer_intervene_sect_btn(hrow, str(sc.get("id", "")))
 	else:
 		# outsider detail view: compact right-aligned header pill so hero & notables sit higher above the fold
 		var hrow: HBoxContainer = _UI.header_meta_bar(header, &"paper")
@@ -516,6 +582,9 @@ func _build() -> void:
 		var sp := Control.new()
 		_UI.ctl(sp, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 		hrow.add_child(sp)
+		if _is_observer_or_sandbox():
+			_add_observer_watch_sect_btn(hrow, str(sc.get("id", "")))
+			_add_observer_intervene_sect_btn(hrow, str(sc.get("id", "")))
 		var join_d: Dictionary = Dictionary(v.get("join", {}))
 		var standing_known: bool = join_d.has("standing")
 		var join_standing: int = int(join_d.get("standing", 0))
@@ -652,6 +721,141 @@ func _build() -> void:
 		_UI.ctl(bar_spacer, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 		bar.add_child(bar_spacer)
 		bar.move_child(primary, bar.get_child_count() - 1)
+
+
+func _is_observer_or_sandbox() -> bool:
+	if _observer_mode or _sandbox_mode:
+		return true
+	if _session_ref != null and (_session_ref.is_observer_mode() or _session_ref.is_sandbox_mode()):
+		return true
+	if bool(view.get("observer_mode", false)) or bool(view.get("sandbox_mode", false)):
+		return true
+	return false
+
+
+func _finishing_season_tip() -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key("ui.observer.finishing_season"):
+			return l.t("ui.observer.finishing_season")
+		if l.has_key("ui.observer.busy_finishing_season"):
+			return l.t("ui.observer.busy_finishing_season")
+	return _t_or("ui.observer.finishing_season", "Finishing current season…", "Đang hoàn tất mùa hiện tại…")
+
+
+func _add_observer_watch_sect_btn(parent: Control, sect_id: String) -> void:
+	var sid: String = sect_id.strip_edges()
+	if sid == "":
+		return
+	var btn := _UI.btn(
+		parent,
+		"",
+		Callable(),
+		"ObserverWatchSectBtn",
+		&"",
+		Vector2(0.0, 28.0)
+	)
+	btn.toggle_mode = true
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(
+		func() -> void:
+			if _observer_busy:
+				btn.set_pressed_no_signal(_observer_sect_watched)
+				return
+			btn.set_pressed_no_signal(_observer_sect_watched)
+			observer_watch_sect_toggled.emit(sid, not _observer_sect_watched)
+	)
+	_sync_observer_watch_sect_btn(btn)
+	_apply_observer_busy_state()
+
+
+func _add_observer_intervene_sect_btn(parent: Control, sect_id: String) -> void:
+	var sid: String = sect_id.strip_edges()
+	if sid == "":
+		return
+	var lbl: String = _t_or("ui.god.btn_intervene", "Intervene", "Can thiệp")
+	var btn := _UI.btn(
+		parent,
+		lbl,
+		func() -> void:
+			if _observer_busy:
+				return
+			intervene_sect_requested.emit(sid),
+		"ObserverInterveneSectBtn",
+		&"",
+		Vector2(0.0, 28.0)
+	)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ic_id: String = "seal_thien_dao" if UiSymbols.tex("seal_thien_dao") != null else "badge_star_dao"
+	_set_btn_icon(btn, ic_id, 15, 5)
+	_UI.style_wood_btn(btn, false)
+	btn.accessibility_name = lbl
+	_sync_observer_intervene_sect_btn(btn)
+	_apply_observer_busy_state()
+
+
+func _sync_observer_intervene_sect_btn(btn: Button) -> void:
+	if btn == null or not is_instance_valid(btn):
+		return
+	var lbl: String = _t_or("ui.god.btn_intervene", "Intervene", "Can thiệp")
+	btn.text = lbl
+	btn.accessibility_name = lbl
+	var base_tip: Dictionary = {
+		"title": lbl,
+		"summary": _t_or(
+			"ui.god.btn_intervene_sect_tip",
+			"Open the Thiên Đạo drawer targeted to this sect.",
+			"Mở ngăn kéo Thiên Đạo hướng tới tông môn này."
+		),
+	}
+	btn.set_meta(&"_obs_base_tip", base_tip)
+	TooltipLayer.set_tip(btn, base_tip)
+
+
+func _sync_observer_watch_sect_btn(btn: Button) -> void:
+	if btn == null or not is_instance_valid(btn):
+		return
+	var watched: bool = _observer_sect_watched
+	btn.text = (
+		_t_or("ui.sect.watching_sect", "Watching Sect", "Đang theo dõi Tông Môn")
+		if watched
+		else _t_or("ui.sect.watch_sect", "Watch Sect", "Theo dõi Tông Môn")
+	)
+	btn.set_pressed_no_signal(watched)
+	var ic_id: String = (
+		"badge_watch_star_double"
+		if watched and UiSymbols.tex("badge_watch_star_double") != null
+		else ("badge_watch_star" if UiSymbols.tex("badge_watch_star") != null else "badge_star_dao")
+	)
+	_set_btn_icon(btn, ic_id, 16, 5)
+	_UI.style_tab_active(btn, watched, 10.0, 4.0, true)
+	btn.accessibility_name = btn.text
+	var base_tip: Dictionary = {
+		"title": btn.text,
+		"summary": _t_or(
+			"ui.sect.watch_sect_tip",
+			"Watch this sect in Observer Mode to trigger Auto-Pause on its wars, treaties, succession, or rebellion.",
+			"Theo dõi tông môn này ở chế độ Quan Sát để tự động tạm dừng khi có chiến tranh, hòa ước, kế vị hoặc phản loạn."
+		),
+	}
+	btn.set_meta(&"_obs_base_tip", base_tip)
+	TooltipLayer.set_tip(btn, base_tip)
+
+
+func _apply_observer_busy_state() -> void:
+	var busy_tip: String = _finishing_season_tip()
+	for btn_name in ["ObserverWatchSectBtn", "ObserverInterveneSectBtn"]:
+		var btn: Button = find_child(btn_name, true, false) as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		if _observer_busy:
+			btn.disabled = true
+			TooltipLayer.set_tip(btn, busy_tip)
+		else:
+			btn.disabled = false
+			var base_tip: Variant = btn.get_meta(&"_obs_base_tip", null)
+			if base_tip != null:
+				TooltipLayer.set_tip(btn, base_tip)
 
 
 func _header_pill(text: String, tip: String) -> PanelContainer:

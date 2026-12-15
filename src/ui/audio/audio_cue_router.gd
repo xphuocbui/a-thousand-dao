@@ -21,6 +21,12 @@ const UI_AUDIO_CUE_META: StringName = &"ui_audio_cue"
 const _UI_AUDIO_BOUND_META: StringName = &"_audio_cue_router_ui_bound"
 const DEFAULT_BUTTON_COOLDOWN_MS: int = 35
 const DEFAULT_SLIDER_COOLDOWN_MS: int = 60
+## Rolling rate limit for Observer clock speed switches (`>= 60 ms` minimum gap so rapid key-repeat never stacks).
+const DEFAULT_OBSERVER_SPEED_COOLDOWN_MS: int = 60
+## Rolling rate limit for Observer auto-pause chimes (`>= 500 ms` minimum gap, `<= 2 chimes/s` per observer UX spec).
+const DEFAULT_OBSERVER_AUTO_PAUSE_COOLDOWN_MS: int = 500
+## Rolling rate limit for God-Mode divine commit bronze temple bell (`>= 500 ms` minimum gap so rapid commits never clip).
+const DEFAULT_DIVINE_BELL_COOLDOWN_MS: int = 500
 ## Bounded LRU cap for cached SFX/UI/Ambience AudioStreams so 20-hour runs never accumulate unbounded RAM (FP-66).
 const MAX_SFX_STREAM_CACHE: int = 64
 
@@ -57,6 +63,9 @@ var _holding_spinboxes: Dictionary = {}  # instance_id -> true (mouse button hel
 var _last_button_ms: int = -1000
 var _last_tab_ms: int = -1000
 var _last_slider_ms: int = -1000
+var _last_observer_speed_ms: int = -10000
+var _last_observer_auto_pause_ms: int = -10000
+var _last_divine_bell_ms: int = -10000
 
 
 func _init() -> void:
@@ -506,6 +515,13 @@ const _ACTION_STYLE_OVERRIDES: Dictionary = {
 	"reroll_dao_way": {"pitch": 1.12, "vol_db": -3.0},
 	"track_set_rumor": {"pitch": 1.10, "vol_db": -2.0},
 	"harvest_and_replant": {"pitch": 1.05, "vol_db": 0.0},
+	"enter_observer_mode": {"pitch": 1.00, "vol_db": -1.5},
+	"enable_sandbox_mode": {"pitch": 1.04, "vol_db": -0.5},
+	"detach_to_observer": {"pitch": 0.96, "vol_db": -2.0},
+	"finalize_sandbox_death": {"pitch": 0.92, "vol_db": -1.5},
+	"observer_set_watch": {"pitch": 1.08, "vol_db": -3.0},
+	"observer_pin_replay": {"pitch": 1.06, "vol_db": -2.0},
+	"observer_refresh_ratings": {"pitch": 1.04, "vol_db": -3.5},
 }
 
 const _REFINING_ACTIONS: Dictionary = {
@@ -686,6 +702,121 @@ func play_seclusion_complete() -> bool:
 ## Plays the minor-stage advancement celebratory chime (`sfx_daodo_notable_unlock`, `-2.0 dB`).
 func play_minor_stage_up() -> bool:
 	return play_sfx("sfx_daodo_notable_unlock", 1.04, -2.0)
+
+
+func _is_bus_audible(bus_name: StringName) -> bool:
+	if _catalog == null:
+		return false
+	var master_idx: int = AudioServer.get_bus_index(&"Master")
+	if master_idx >= 0 and AudioServer.is_bus_mute(master_idx):
+		return false
+	var bus_idx: int = AudioServer.get_bus_index(bus_name)
+	if bus_idx >= 0 and AudioServer.is_bus_mute(bus_idx):
+		return false
+	return true
+
+
+## Plays a crisp, rate-limited wood-block click when switching Observer clock speed (`pause`, `step`,
+## `1x`, `4x`, `10x`, `run_until`). Safe no-op when headless/unconfigured or when Master/UI bus is muted.
+func play_observer_speed_switch(speed_id: String, now_ms_override: int = -1) -> bool:
+	if not _is_bus_audible(&"UI"):
+		return false
+	var now_ms: int = now_ms_override if now_ms_override >= 0 else Time.get_ticks_msec()
+	if now_ms - _last_observer_speed_ms < DEFAULT_OBSERVER_SPEED_COOLDOWN_MS:
+		return false
+	var key: String = speed_id.strip_edges().to_lower()
+	var pitch: float = 1.0
+	var vol_db: float = -1.0
+	match key:
+		"pause", "paused", "0", "0x":
+			pitch = 0.88
+			vol_db = -1.5
+		"step", "+1", "step_1":
+			pitch = 0.96
+			vol_db = -1.0
+		"1x", "1", "normal":
+			pitch = 1.00
+			vol_db = -1.0
+		"4x", "4", "fast":
+			pitch = 1.10
+			vol_db = -0.5
+		"10x", "10", "very_fast", "run_until":
+			pitch = 1.20
+			vol_db = -0.5
+		_:
+			pitch = 1.00
+			vol_db = -1.0
+	var cue_id: String = "observer_speed_click"
+	if _catalog.ui_cue_files(cue_id).is_empty():
+		cue_id = "slider_tick"
+	if _catalog.ui_cue_files(cue_id).is_empty():
+		cue_id = "button_click"
+	var played: bool = play_ui(cue_id, pitch, vol_db)
+	if played:
+		_last_observer_speed_ms = now_ms
+	return played
+
+
+## Plays a soft resonant guqin chime when an Observer auto-pause triggers, rate-limited to `>= 500 ms`
+## (`<= 2 chimes/s`) so rapid steps never stack. Safe no-op when headless/unconfigured or muted.
+func play_observer_auto_pause(priority: int = 1, now_ms_override: int = -1) -> bool:
+	if not _is_bus_audible(&"SFX"):
+		return false
+	var now_ms: int = now_ms_override if now_ms_override >= 0 else Time.get_ticks_msec()
+	if now_ms - _last_observer_auto_pause_ms < DEFAULT_OBSERVER_AUTO_PAUSE_COOLDOWN_MS:
+		return false
+	var prio: int = clampi(priority, 0, 3)
+	var pitch: float = 0.96 + 0.05 * float(prio)
+	var vol_db: float = -6.0 + 1.5 * float(prio)
+	var cue_id: String = "observer_auto_pause"
+	if _catalog.sfx_cue_files(cue_id).is_empty():
+		cue_id = "sfx_way_unlock_guqin"
+	var played: bool = false
+	if not _catalog.sfx_cue_files(cue_id).is_empty():
+		played = play_sfx(cue_id, pitch, vol_db)
+	elif _is_bus_audible(&"UI"):
+		played = play_ui("toast_notify", pitch, vol_db)
+	if played:
+		_last_observer_auto_pause_ms = now_ms
+	return played
+
+
+## Plays a resonant bronze temple bell cue on God-Mode (`Thiên Đạo`) commits, rate-limited to `>= 500 ms`
+## so rapid commits never clip or spam audio. Gracefully no-ops when headless/unconfigured or muted.
+func play_divine_bell(now_ms_override: int = -1) -> bool:
+	if not _is_bus_audible(&"SFX"):
+		return false
+	var now_ms: int = now_ms_override if now_ms_override >= 0 else Time.get_ticks_msec()
+	if now_ms - _last_divine_bell_ms < DEFAULT_DIVINE_BELL_COOLDOWN_MS:
+		return false
+	var cue_id: String = ""
+	var pitch: float = 1.0
+	var vol_db: float = -1.0
+	if not _catalog.sfx_cue_files("divine_commit").is_empty():
+		cue_id = "divine_commit"
+	elif not _catalog.sfx_cue_files("sfx_divine_bell").is_empty():
+		cue_id = "sfx_divine_bell"
+	elif not _catalog.sfx_cue_files("sfx_sect_rank_bell").is_empty():
+		cue_id = "sfx_sect_rank_bell"
+		pitch = 0.88
+		vol_db = -1.5
+	elif not _catalog.sfx_cue_files("sfx_daodo_keystone_awaken").is_empty():
+		cue_id = "sfx_daodo_keystone_awaken"
+		pitch = 0.90
+		vol_db = -2.0
+	if cue_id == "":
+		return false
+	var played: bool = play_sfx(cue_id, pitch, vol_db)
+	if played:
+		_last_divine_bell_ms = now_ms
+	return played
+
+
+## Resets Observer audio cooldown timestamps (for clean scene switches or deterministic tests).
+func reset_observer_audio_cooldowns() -> void:
+	_last_observer_speed_ms = -10000
+	_last_observer_auto_pause_ms = -10000
+	_last_divine_bell_ms = -10000
 
 
 ## Resolves subtle ascending pitch modulation (`0.96 -> 1.12`) across multi-season `seal_phu_bao` steps.
@@ -971,6 +1102,18 @@ const _OK_ACTION_CUES: Dictionary = {
 	"fund_building": "sfx_gp_pledge",
 	"succeed_heir": "sfx_gp_stage_complete",
 	"succeed_rebirth": "sfx_gp_stage_complete",
+	"enter_observer_mode": "sfx_way_unlock_guqin",
+	"enable_sandbox_mode": "sfx_daodo_keystone_awaken",
+	"detach_to_observer": "sfx_way_unlock_guqin",
+	"finalize_sandbox_death": "turn_settle",
+	"observer_step": "turn_settle",
+	"observer_set_watch": "tab_switch",
+	"observer_pin_replay": "sfx_talisman_brush_seal",
+	"observer_refresh_ratings": "tab_switch",
+	"god_mode_op": "sfx_daodo_notable_unlock",
+	"divine_commit": "sfx_sect_rank_bell",
+	"possess_npc": "sfx_daodo_keystone_awaken",
+	"replay_spectator_fight": "combat_start",
 }
 const _SIMPLE_EVENT_CUES: Dictionary = {
 	"tribulation_wave": "tribulation_wave",
@@ -1010,6 +1153,8 @@ const _SIMPLE_EVENT_CUES: Dictionary = {
 	"mercy_spare": "sfx_mercy_spare",
 	"mercy_execute": "sfx_mercy_execute",
 	"sect_diplomacy": "sfx_sect_rank_bell",
+	"divine_commit": "sfx_sect_rank_bell",
+	"divine_intervention": "sfx_sect_rank_bell",
 }
 
 

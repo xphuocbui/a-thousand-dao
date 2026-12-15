@@ -15,6 +15,24 @@ extends GameWindow
 ## "person_travel") the map screen handles itself. It replaced the separate person window (person_panel.gd).
 ## Built from [method GameQuery.character]; requests set_slot and breakthrough through [signal GameWindow.action_requested].
 
+## Emitted in Observer Mode when the player toggles watching cultivator [param pid] on this character sheet.
+signal observer_watch_toggled(pid: String, watched: bool)
+## Emitted in Observer Mode when the player clicks Follow Camera on cultivator [param pid].
+signal observer_follow_requested(pid: String)
+## Emitted in Observer Mode when the player clicks Locate on a traveling cultivator's route inset
+## (one-shot map pan to their current route step without latching persistent Follow-Cam).
+signal observer_locate_requested(pid: String)
+## Emitted in Mortal Play when the player clicks the overflow "Ascend to Observer View" CTA.
+signal detach_to_observer_requested
+## Emitted when the player activates a causal `cause_ref` breadcrumb inside Life Biography.
+signal cause_ref_clicked(cause_ref: String, breadcrumb: Dictionary)
+## Emitted in Observer / Sandbox Mode when the player clicks Intervene on cultivator [param pid].
+signal intervene_npc_requested(pid: String)
+## Emitted in Observer / Sandbox Mode when the player clicks Possess on cultivator [param pid].
+signal possess_npc_requested(pid: String)
+## Emitted when the player clicks a "Caused by your hand" divine ripple link inside Life Biography.
+signal open_ripple_requested(intervention_id: String)
+
 ## The section keys in jump order: the illustrated layout's reading order (left column first, then the right, the
 ## công pháp cards, the insets two by two), which replaced character-sheet.md's list order on 2026-11-24.
 
@@ -179,6 +197,12 @@ var sustain_reader: Callable = Callable()
 var benchmark_reader: Callable = Callable()
 ## Optional read-only breakthrough attempt quote reader: func(opts: Dictionary) -> Dictionary (GameQuery.breakthrough_attempt_quote).
 var breakthrough_quote_reader: Callable = Callable()
+## Optional read-only paginated biography reader: func(pid: String, opts: Dictionary) -> Dictionary (GameQuery.biography).
+var biography_reader: Callable = Callable()
+## True when the host session is in detached Observer Mode (omits Interact tab, defaults NPC sheet to Biography).
+var observer_mode: bool = false
+## True when sandbox interventions are latched on the active session.
+var sandbox_mode: bool = false
 
 const BLIND_AUTO_ARM_HELPER := "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation."
 const GUARD_PRESETS := [
@@ -249,6 +273,24 @@ var _tracked_realm_index: int = -1
 var _tracked_stage: int = -1
 var _tracked_level: int = -1
 var _tracked_layer: int = -1
+var _session_ref: GameSession = null
+var _bio_page: int = 1
+var _bio_page_size: int = 25
+var _bio_chapter_filter: String = "all"
+var _bio_search_query: String = ""
+var _bio_ties_page: int = 1
+var _bio_ties_page_size: int = 10
+var _bio_lineage_expanded: bool = false
+var _bio_ties_expanded: bool = false
+var _bio_lineage_user_toggled: bool = false
+var _bio_ties_user_toggled: bool = false
+var _bio_new_entries: int = 0
+var _bio_pinned_event_id: String = ""
+var _bio_pinned_scroll_y: int = 0
+var _bio_row_anchors: Dictionary = {}
+var _bio_cached_data: Dictionary = {}
+var _watched_override: Dictionary = {}  # pid -> bool
+var _observer_busy: bool = false
 
 
 func _exit_tree() -> void:
@@ -271,6 +313,106 @@ func apply_player_settings(settings: PlayerSettings) -> void:
 		return
 	reduced_motion = bool(settings.value("reduced_motion"))
 	colourblind = str(settings.value("colourblind")) == "red_green"
+
+
+## Binds a read-only [GameSession] reference for live [method GameQuery.biography] pagination,
+## Observer Mode detection, and [method GameSession.pending_blocker] detach-lock checks (ADR-0006).
+func bind_session_context(s: GameSession) -> void:
+	_session_ref = s
+	if s != null:
+		observer_mode = s.is_observer_mode()
+		sandbox_mode = s.is_sandbox_mode()
+	else:
+		observer_mode = false
+		sandbox_mode = false
+
+
+## Explicitly sets Observer / Sandbox presentation flags when no [GameSession] is bound directly.
+func set_observer_context(is_observer: bool, is_sandbox: bool = false) -> void:
+	observer_mode = is_observer
+	sandbox_mode = is_sandbox
+
+
+## True when this character sheet is currently operating in Observer Mode.
+func is_observer_mode_active() -> bool:
+	return _is_observer_context(view)
+
+
+## Refreshes paginated Life Biography data via [method GameQuery.biography] for the current subject.
+## Safe in both Mortal Play and detached Observer Mode (`s.player == null`).
+func refresh_biography(s: GameSession = null, opts: Dictionary = {}) -> Dictionary:
+	if s != null:
+		bind_session_context(s)
+	if opts.has("page"):
+		_bio_page = maxi(1, int(opts.get("page", 1)))
+	if opts.has("query"):
+		_bio_search_query = str(opts.get("query", "")).strip_edges()
+	if opts.has("filter"):
+		var raw_f: String = str(opts.get("filter", "")).strip_edges()
+		_bio_chapter_filter = raw_f if raw_f != "" else "all"
+	var pid: String = str(view.get("id", "")).strip_edges()
+	if pid == "":
+		return {}
+	_bio_cached_data = _query_biography(pid, opts)
+	if _tab == "biography" and not view.is_empty():
+		var keep_anchor: String = _bio_pinned_event_id
+		var keep_scroll: int = _bio_pinned_scroll_y
+		super.show_view(view, "", _event_locked)
+		if keep_anchor != "" and _bio_row_anchors.has(keep_anchor):
+			var anchor_ctl: Control = _bio_row_anchors[keep_anchor] as Control
+			if anchor_ctl != null and is_instance_valid(anchor_ctl):
+				scroll.set_deferred("scroll_vertical", int(anchor_ctl.position.y))
+		elif keep_scroll > 0 and _bio_new_entries > 0:
+			scroll.set_deferred("scroll_vertical", keep_scroll)
+	return _bio_cached_data.duplicate(true)
+
+
+## Updates the confirmed Observer Watchlist state for cultivator [param pid] from session state
+## (no optimistic local flipping before confirmation).
+func set_observer_watched_state(pid: String, watched: bool) -> void:
+	var clean: String = pid.strip_edges()
+	if clean == "":
+		return
+	_watched_override[clean] = watched
+	if not view.is_empty() and str(view.get("id", "")).strip_edges() == clean:
+		view["observer_watched"] = watched
+		var watch_btn: Button = find_child("ObserverWatchBtn", true, false) as Button
+		if watch_btn != null and is_instance_valid(watch_btn):
+			watch_btn.text = _tf("ui.observer.watching", "Watching") if watched else _tf("ui.observer.watch", "Watch")
+			watch_btn.set_pressed_no_signal(watched)
+			_UI.style_tab_active(watch_btn, watched, 10.0, 4.0, true)
+			watch_btn.accessibility_name = watch_btn.text
+			_apply_observer_busy_state()
+		else:
+			super.show_view(view, "", _event_locked)
+
+
+## Locks or unlocks Observer / God-Mode contextual sheet buttons while a background season tick
+## is resolving (`TurnController.resolving == true`), matching the zero-queue safety contract.
+func set_observer_busy(busy: bool) -> void:
+	_observer_busy = busy
+	_apply_observer_busy_state()
+
+
+## Pinned Fast-Forward Reading for Life Biography: preserves current scroll by top visible event ID
+## and increments the `"+N new entries"` jump-to-top badge on the Biography tab.
+func notify_new_biography_entries(count: int) -> void:
+	if count <= 0:
+		return
+	if _bio_new_entries == 0:
+		_capture_bio_scroll_anchor()
+	_bio_new_entries += count
+	var badge: Button = body.find_child("BioNewEntriesBadge", true, false) as Button
+	if badge != null and is_instance_valid(badge):
+		var txt: String = _tf("ui.legends.new_entries_badge", "+{n} new entries", {"n": _bio_new_entries})
+		badge.text = txt
+		badge.accessibility_name = txt
+		badge.visible = true
+
+
+## Returns the count of buffered fast-forward biography entries awaiting refresh.
+func pending_new_biography_entries() -> int:
+	return _bio_new_entries
 
 
 static func _resolve_realm_index(v: Dictionary) -> int:
@@ -967,6 +1109,8 @@ static func tab_of(section_key: String) -> String:
 		return ""
 	if key == "fight":
 		return "combat"
+	if key in ["biography", "lineage", "epitaph"]:
+		return "biography"
 	for t in TABS:
 		if str(t[0]) == key or Array(t[2]).has(key):
 			return str(t[0])
@@ -1060,6 +1204,24 @@ func reset_session() -> void:
 	_tracked_stage = -1
 	_tracked_level = -1
 	_tracked_layer = -1
+	_session_ref = null
+	observer_mode = false
+	sandbox_mode = false
+	_bio_page = 1
+	_bio_chapter_filter = "all"
+	_bio_search_query = ""
+	_bio_ties_page = 1
+	_bio_lineage_expanded = false
+	_bio_ties_expanded = false
+	_bio_lineage_user_toggled = false
+	_bio_ties_user_toggled = false
+	_bio_new_entries = 0
+	_bio_pinned_event_id = ""
+	_bio_pinned_scroll_y = 0
+	_bio_row_anchors.clear()
+	_bio_cached_data.clear()
+	_watched_override.clear()
+	_observer_busy = false
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
 
@@ -1082,9 +1244,32 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_plain_row_order.clear()
 		_benchmark_result.clear()
 		_benchmark_busy = false
-		_tab = "overview" if bool(v.get("is_player", true)) else "interact"
+		_bio_page = 1
+		_bio_chapter_filter = "all"
+		_bio_search_query = ""
+		_bio_ties_page = 1
+		_bio_lineage_expanded = false
+		_bio_ties_expanded = false
+		_bio_lineage_user_toggled = false
+		_bio_ties_user_toggled = false
+		_bio_new_entries = 0
+		_bio_pinned_event_id = ""
+		_bio_pinned_scroll_y = 0
+		_bio_row_anchors.clear()
+		_bio_cached_data.clear()
+		if bool(v.get("is_player", true)):
+			_tab = "overview"
+		elif _is_detached_observer(v):
+			_tab = "biography"
+		else:
+			_tab = "interact"
+	var new_pid: String = str(v.get("id", "")).strip_edges()
+	if new_pid != "" and v.has("observer_watched"):
+		_watched_override[new_pid] = bool(v.get("observer_watched", false))
 	if section != "" and tab_of(section) != "":
 		_tab = tab_of(section)
+	if _tab == "interact" and _is_detached_observer(v):
+		_tab = "biography"
 	super.show_view(v, section, is_locked)
 	_check_breakthrough_progression(v)
 
@@ -1166,7 +1351,16 @@ func _build() -> void:
 		gsb.content_margin_bottom = 4.0
 		(g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", gsb)
 	if _tab == "interact":
+		if _is_detached_observer(v):
+			_tab = "biography"
+			_build_biography(v, g)
+			_bar_buttons()
+			return
 		_build_interact(v, g)
+		return
+	if _tab == "biography":
+		_build_biography(v, g)
+		_bar_buttons()
 		return
 	if _tab != "overview":
 		var rest: GridContainer = Illustrated.grid(g, 1 if compact else 2, 10)
@@ -1229,47 +1423,236 @@ func _bar_buttons() -> void:
 	_set_btn_icon(bar_open(_t("ui.dao_do.ao_o"), "dao_do"), "win_dao_do", 15, colourblind)
 	_set_btn_icon(bar_open(_t("ui.char.rankings"), "rankings"), "win_rankings", 15, colourblind)
 	_set_btn_icon(bar_open(_t("ui.fight.companions"), "beasts"), "win_beasts", 15, colourblind)
-
-
-# Another person's action bar (person.md P5): Pin / Unpin, Relations, Practice fight, Travel there.
-func _person_bar() -> void:
-	var v: Dictionary = view
-	var p: Dictionary = v.get("person", {})
-	var pid: String = str(v.get("id", ""))
-	var pin := _UI.btn(bar, "", Callable(), "Pin")
-	var on: bool = bool(v.get("pinned", false))
-	pin.text = _t("ui.char.unpin") if on else _t("ui.char.pin")
-	_set_btn_icon(pin, "status_star", 15, colourblind)
-	TooltipLayer.set_tip(pin, _t("ui.char.follow_this_person_in_the_outliner_where_the"))
-	pin.pressed.connect(func(): action_requested.emit("person_pin", [pid, not on]))
-	var rel := _UI.btn(
-		bar,
-		_t("ui.char.relations"),
-		Callable(),
-		"Relations",
-		&"",
-		Vector2.ZERO,
-		_t("ui.char.your_relationships_page_filtered_to_this_per")
-	)
-	_set_btn_icon(rel, "win_relationships", 15, colourblind)
-	var pname: String = str(v.get("name", ""))
-	rel.pressed.connect(func(): action_requested.emit("person_relations", [pname]))
-	if bool(v.get("alive", true)) and not bool(p.get("is_beast", false)):
-		var pf_btn := _UI.btn(
+	if not _is_observer_context(view):
+		var blk_info: Dictionary = _detach_blocker_info(view)
+		var is_blk: bool = bool(blk_info.get("blocked", false))
+		var detach_btn := _UI.btn(
 			bar,
-			_t("ui.map.practice_fight"),
-			func(): action_requested.emit("person_fight", [pid]),
-			"PracticeFight",
+			_tf("ui.char.ascend_to_observer", "Ascend to Observer View"),
+			func(): detach_to_observer_requested.emit(),
+			"AscendObserverBtn",
 			&"",
 			Vector2.ZERO,
-			_t("ui.char.watch_a_practice_fight_with_this_person_on_t")
+			{
+				"title": _tf("ui.char.ascend_to_observer", "Ascend to Observer View"),
+				"summary": (
+					str(blk_info.get("reason", _tf("err.observer.detach_blocked", "Cannot detach while an event or action is pending.")))
+					if is_blk
+					else _tf(
+						"ui.char.ascend_to_observer_tip",
+						"Detach from your mortal vessel and watch the world unfold in Observer Mode."
+					)
+				),
+			},
+			is_blk
 		)
-		_set_btn_icon(pf_btn, "status_combat", 15, colourblind)
-	if not bool(p.get("here", false)) and str(p.get("place_id", "")) != "" and bool(v.get("alive", true)):
-		var travel := _UI.btn(bar, _t("ui.char.travel_there"), Callable(), "TravelThere")
-		_set_btn_icon(travel, "sym_travel", 15, colourblind)
-		var plid: String = str(p.place_id)
-		travel.pressed.connect(func(): action_requested.emit("person_travel", [plid]))
+		var d_ic: String = "badge_lock_brass" if is_blk else ("badge_observer_eye" if UiSymbols.tex("badge_observer_eye") != null else "win_places")
+		_set_btn_icon(detach_btn, d_ic, 15, colourblind)
+		detach_btn.accessibility_name = detach_btn.text + (" (" + _t("ui.char.locked") + ")" if is_blk else "")
+
+
+# Another person's action bar (person.md P5): Pin / Unpin, Relations, Practice fight, Travel there,
+# plus contextual Observer Mode Watch toggle & God-Mode actions in wrapping HFlowContainers so all
+# buttons remain 100% visible even when CharacterWindow is clamped to 540 px at 1280x720.
+func _person_bar() -> void:
+	var v: Dictionary = view
+	var p: Dictionary = v.get("person", {}) if v.get("person") is Dictionary else {}
+	var pid: String = str(v.get("id", ""))
+	var is_obs_or_sandbox: bool = _is_observer_or_sandbox_context(v)
+	var is_detached: bool = _is_detached_observer(v)
+	var narrow_bar: bool = compact or (size.x > 0.0 and size.x < 600.0)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bar_stack: VBoxContainer = null
+	if not is_detached and is_obs_or_sandbox and pid != "":
+		bar_stack = VBoxContainer.new()
+		bar_stack.name = "PersonBarStack"
+		bar_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar_stack.add_theme_constant_override(&"separation", 4)
+		bar.add_child(bar_stack)
+	if not is_detached:
+		var base_flow := HFlowContainer.new()
+		base_flow.name = "PersonBaseBarFlow"
+		base_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		base_flow.add_theme_constant_override(&"h_separation", 4 if narrow_bar else 6)
+		base_flow.add_theme_constant_override(&"v_separation", 4)
+		if bar_stack != null:
+			bar_stack.add_child(base_flow)
+		else:
+			bar.add_child(base_flow)
+		var pin := _UI.btn(base_flow, "", Callable(), "Pin")
+		var on: bool = bool(v.get("pinned", false))
+		pin.text = _t("ui.char.unpin") if on else _t("ui.char.pin")
+		_set_btn_icon(pin, "status_star", 15, colourblind)
+		TooltipLayer.set_tip(pin, _t("ui.char.follow_this_person_in_the_outliner_where_the"))
+		pin.pressed.connect(func(): action_requested.emit("person_pin", [pid, not on]))
+		var rel := _UI.btn(
+			base_flow,
+			_t("ui.char.relations"),
+			Callable(),
+			"Relations",
+			&"",
+			Vector2.ZERO,
+			_t("ui.char.your_relationships_page_filtered_to_this_per")
+		)
+		_set_btn_icon(rel, "win_relationships", 15, colourblind)
+		var pname: String = str(v.get("name", ""))
+		rel.pressed.connect(func(): action_requested.emit("person_relations", [pname]))
+		if bool(v.get("alive", true)) and not bool(p.get("is_beast", false)):
+			var pf_btn := _UI.btn(
+				base_flow,
+				_t("ui.map.practice_fight"),
+				func(): action_requested.emit("person_fight", [pid]),
+				"PracticeFight",
+				&"",
+				Vector2.ZERO,
+				_t("ui.char.watch_a_practice_fight_with_this_person_on_t")
+			)
+			_set_btn_icon(pf_btn, "status_combat", 15, colourblind)
+		if not bool(p.get("here", false)) and str(p.get("place_id", "")) != "" and bool(v.get("alive", true)):
+			var travel := _UI.btn(base_flow, _t("ui.char.travel_there"), Callable(), "TravelThere")
+			_set_btn_icon(travel, "sym_travel", 15, colourblind)
+			var plid: String = str(p.place_id)
+			travel.pressed.connect(func(): action_requested.emit("person_travel", [plid]))
+	if is_obs_or_sandbox and pid != "":
+		var obs_flow := HFlowContainer.new()
+		obs_flow.name = "ObserverActionBarFlow"
+		obs_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		obs_flow.add_theme_constant_override(&"h_separation", 4 if narrow_bar else 6)
+		obs_flow.add_theme_constant_override(&"v_separation", 4)
+		if bar_stack != null:
+			bar_stack.add_child(obs_flow)
+		else:
+			bar.add_child(obs_flow)
+		var watched: bool = _is_person_watched(v, pid)
+		var pname_obs: String = str(v.get("name", pid))
+		var alive_obs: bool = bool(v.get("alive", true))
+		var follow_base_disabled: bool = not alive_obs
+		var follow_base_tip: String = (
+			_tf("ui.observer.follow_tip", "Follow {name} on the map", {"name": pname_obs})
+			if alive_obs
+			else _tf("ui.observer.fallen_cannot_follow", "{name} has fallen and cannot be followed on the map.", {"name": pname_obs})
+		)
+		var follow_btn := _UI.btn(
+			obs_flow,
+			_tf("ui.observer.follow", "Follow"),
+			func():
+				if _observer_busy:
+					return
+				observer_follow_requested.emit(pid),
+			"ObserverFollowBtn",
+			&"",
+			Vector2.ZERO,
+			follow_base_tip,
+			follow_base_disabled
+		)
+		var f_ic: String = "badge_observer_eye" if UiSymbols.tex("badge_observer_eye") != null else "win_places"
+		_set_btn_icon(follow_btn, f_ic, 14 if narrow_bar else 15, colourblind)
+		_UI.style_wood_btn(follow_btn, false)
+		follow_btn.set_meta(&"_obs_base_disabled", follow_base_disabled)
+		follow_btn.set_meta(&"_obs_base_tip", follow_base_tip)
+		follow_btn.accessibility_name = _tf("ui.observer.follow_a11y", "Follow {name}", {"name": pname_obs})
+
+		var watch_base_tip: Dictionary = {
+			"title": _tf("ui.observer.watch_toggle_title", "Observer Watchlist"),
+			"summary": _tf(
+				"ui.observer.watch_toggle_tip",
+				"Pin or unpin this cultivator on your Observer Watchlist without affecting world simulation."
+			),
+		}
+		var watch_btn := _UI.btn(
+			obs_flow,
+			_tf("ui.observer.watching", "Watching") if watched else _tf("ui.observer.watch", "Watch"),
+			Callable(),
+			"ObserverWatchBtn",
+			&"",
+			Vector2.ZERO,
+			watch_base_tip
+		)
+		watch_btn.toggle_mode = true
+		watch_btn.set_pressed_no_signal(watched)
+		watch_btn.pressed.connect(
+			func():
+				if _observer_busy:
+					watch_btn.set_pressed_no_signal(_is_person_watched(view, pid))
+					return
+				var cur_watched: bool = _is_person_watched(view, pid)
+				watch_btn.set_pressed_no_signal(cur_watched)
+				_on_observer_watch_clicked(pid, not cur_watched)
+		)
+		var w_ic: String = "badge_watch_star_double" if watched and UiSymbols.tex("badge_watch_star_double") != null else ("badge_watch_star" if UiSymbols.tex("badge_watch_star") != null else "badge_star_dao")
+		_set_btn_icon(watch_btn, w_ic, 14 if narrow_bar else 15, colourblind)
+		_UI.style_tab_active(watch_btn, watched, 8.0 if narrow_bar else 10.0, 4.0, true)
+		watch_btn.set_meta(&"_obs_base_disabled", false)
+		watch_btn.set_meta(&"_obs_base_tip", watch_base_tip)
+		watch_btn.accessibility_name = watch_btn.text
+
+		var intervene_lbl: String = _tf("ui.god.btn_intervene", "Intervene")
+		var intervene_base_tip: Dictionary = {
+			"title": intervene_lbl,
+			"summary": _tf(
+				"ui.god.btn_intervene_npc_tip",
+				"Open the Thiên Đạo drawer targeted to {name}.",
+				{"name": pname_obs}
+			),
+		}
+		var intervene_btn := _UI.btn(
+			obs_flow,
+			intervene_lbl,
+			func():
+				if _observer_busy:
+					return
+				intervene_npc_requested.emit(pid),
+			"ObserverInterveneBtn",
+			&"",
+			Vector2.ZERO,
+			intervene_base_tip
+		)
+		var iv_ic: String = "seal_thien_dao" if UiSymbols.tex("seal_thien_dao") != null else "badge_star_dao"
+		_set_btn_icon(intervene_btn, iv_ic, 14 if narrow_bar else 15, colourblind)
+		_UI.style_wood_btn(intervene_btn, false)
+		intervene_btn.set_meta(&"_obs_base_disabled", false)
+		intervene_btn.set_meta(&"_obs_base_tip", intervene_base_tip)
+		intervene_btn.accessibility_name = intervene_lbl
+
+		var possess_lbl: String = _tf("ui.god.btn_possess", "Possess")
+		var possess_block_reason: String = _possess_disable_reason(v, p)
+		var possess_base_disabled: bool = possess_block_reason != ""
+		var possess_base_tip: Variant = (
+			possess_block_reason
+			if possess_base_disabled
+			else {
+				"title": possess_lbl,
+				"summary": _tf(
+					"ui.god.btn_possess_tip",
+					"Open the Incarnate comparison card to possess {name}.",
+					{"name": pname_obs}
+				),
+			}
+		)
+		var possess_btn := _UI.btn(
+			obs_flow,
+			possess_lbl,
+			func():
+				if _observer_busy:
+					return
+				possess_npc_requested.emit(pid),
+			"ObserverPossessBtn",
+			&"",
+			Vector2.ZERO,
+			possess_base_tip,
+			possess_base_disabled
+		)
+		var pos_ic: String = (
+			"badge_possess"
+			if UiSymbols.tex("badge_possess") != null
+			else ("seal_sandbox" if UiSymbols.tex("seal_sandbox") != null else "tp_than_hon")
+		)
+		_set_btn_icon(possess_btn, pos_ic, 14 if narrow_bar else 15, colourblind)
+		_UI.style_wood_btn(possess_btn, false)
+		possess_btn.set_meta(&"_obs_base_disabled", possess_base_disabled)
+		possess_btn.set_meta(&"_obs_base_tip", possess_base_tip)
+		possess_btn.accessibility_name = possess_lbl
+		_apply_observer_busy_state()
 
 
 # The Interact tab (person.md P3 Character and ties, Verbs, More): attitude and where, ties with portraits, recent
@@ -1375,6 +1758,17 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 			hist_box.add_child(div)
 		var hl: Label = line("• " + _format_recent_history_line(hist[i]), hist_box)
 		hl.add_theme_font_size_override("font_size", 14)
+	var full_bio_btn := _UI.link(
+		hist_box,
+		_tf("ui.char.full_biography_jump", "Full Biography"),
+		func(): open_tab("biography"),
+		"FullBiographyLink"
+	)
+	_apply_paper_person_link(full_bio_btn, "neutral")
+	TooltipLayer.set_tip(
+		full_bio_btn,
+		_tf("ui.char.full_biography_jump_tip", "Open unrestricted paginated Life Biography, Chapters, and 2-Generation Lineage Tree.")
+	)
 	# Live NPC Interaction & Dialogue (#30) + 19 Trait verb: hooks grouped panel (person.md P3, AC-NI-27).
 	var verbs_heading: String = (
 		_t("ui.char.verbs") + (("  ·  " + _t("ui.char.look_only_an_event_waits")) if _event_locked else "")
@@ -2385,15 +2779,30 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 
 # The tab row in the sticky header: R-3 Single Tab-Bar SSOT via WindowUiHelpers.tab_strip() / style_active_tab()
 # (Ctrl+Tab / Ctrl+Shift+Tab step them; Tab_<id> names and toggle signals preserved).
-func _build_tabs() -> void:
-	var tab_specs: Array = []
+func _visible_tab_specs() -> Array:
+	var specs: Array = []
+	var is_detached: bool = _is_detached_observer(view)
+	var show_bio: bool = _should_show_biography_tab(view)
+	var bio_icon: String = (
+		"badge_biography_scroll" if UiSymbols.tex("badge_biography_scroll") != null else "sym_chronicle"
+	)
+	var bio_lbl: String = _tf("ui.char.tab_biography", "Biography")
+	var bio_spec := {
+		"id": "biography",
+		"label": bio_lbl,
+		"name": "Tab_biography",
+		"icon_id": bio_icon,
+		"a11y": bio_lbl + ((", " + _t("ui.dao_do.selected")) if _tab == "biography" else ""),
+	}
+	if is_detached and show_bio:
+		specs.append(bio_spec)
 	for t in TABS:
 		var tkey: String = str(t[0])
-		if tkey == "interact" and not shows_other():
+		if tkey == "interact" and (not shows_other() or is_detached):
 			continue
 		var lbl_s: String = _t_dyn(str(t[1]))
 		var is_act: bool = tkey == _tab
-		tab_specs.append(
+		specs.append(
 			{
 				"id": tkey,
 				"label": lbl_s,
@@ -2402,15 +2811,29 @@ func _build_tabs() -> void:
 				"a11y": lbl_s + ((", " + _t("ui.dao_do.selected")) if is_act else ""),
 			}
 		)
-	var strip: Control = _UI.tab_strip(header, tab_specs, _tab, open_tab, compact)
+		if tkey == "overview" and show_bio and not is_detached:
+			specs.append(bio_spec)
+	return specs
+
+
+func _build_tabs() -> void:
+	var tab_specs: Array = _visible_tab_specs()
+	var narrow_tabs: bool = compact or (size.x > 0.0 and size.x < 600.0)
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var strip: Control = _UI.tab_strip(header, tab_specs, _tab, open_tab, narrow_tabs)
 	strip.name = "Tabs"
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.custom_minimum_size = Vector2.ZERO
+	if strip is HFlowContainer:
+		(strip as HFlowContainer).add_theme_constant_override(&"h_separation", 4 if narrow_tabs else 6)
+		(strip as HFlowContainer).add_theme_constant_override(&"v_separation", 4)
 	var btn_map: Dictionary = Dictionary(strip.get_meta(&"tab_buttons", {}))
 	for tkey in btn_map:
 		var b: Button = btn_map[tkey] as Button
 		if b == null:
 			continue
 		var is_active: bool = str(tkey) == _tab
-		_style_tab_button(b, compact, is_active)
+		_style_tab_button(b, narrow_tabs, is_active)
 		if is_active:
 			for rail_spec in [
 				["ActiveTabTopGilt", Control.PRESET_TOP_WIDE, 0.0, 2.0],
@@ -2512,9 +2935,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 
-## Opens the next ([param dir] 1) or previous (-1) tab, wrapping; Interact only exists for another person.
+## Opens the next ([param dir] 1) or previous (-1) tab, wrapping; Interact only exists for another person in mortal play.
 func step_tab(dir: int) -> void:
-	var keys: Array = TABS.map(func(t): return str(t[0])).filter(func(k): return k != "interact" or shows_other())
+	var keys: Array = _visible_tab_specs().map(func(sp): return str((sp as Dictionary).get("id", "")))
+	if keys.is_empty():
+		return
 	open_tab(str(keys[posmod(keys.find(_tab) + dir, keys.size())]))
 
 
@@ -8334,3 +8759,1006 @@ static func sample_dual_presets_formations() -> Dictionary:
 		],
 		"raise": {"ok": false, "target": 3, "cost": 300, "reason": "Need 300 linh thạch."},
 	}
+
+
+# --- Life Biography, Lineage Tree & Observer Context (Story 1.4, ADR-0006, ADR-0017) ---
+
+
+func _is_observer_context(v: Dictionary) -> bool:
+	if observer_mode or bool(v.get("observer_mode", false)):
+		return true
+	if _session_ref != null and _session_ref.is_observer_mode():
+		return true
+	return false
+
+
+func _is_sandbox_context(v: Dictionary) -> bool:
+	if sandbox_mode or bool(v.get("sandbox_mode", false)):
+		return true
+	if _session_ref != null and _session_ref.is_sandbox_mode():
+		return true
+	return false
+
+
+func _is_observer_or_sandbox_context(v: Dictionary) -> bool:
+	return _is_observer_context(v) or _is_sandbox_context(v)
+
+
+func _is_embodied_context(v: Dictionary) -> bool:
+	if v.has("embodied"):
+		return bool(v.get("embodied", false))
+	if v.has("has_player"):
+		return bool(v.get("has_player", false))
+	if _session_ref != null:
+		return not _session_ref.is_observer_mode()
+	return (not observer_mode and not bool(v.get("observer_mode", false))) and _is_sandbox_context(v)
+
+
+func _possess_disable_reason(v: Dictionary, p: Dictionary) -> String:
+	if not bool(v.get("alive", true)):
+		return _tf("ui.god.possess_disabled_dead", "Cannot possess a fallen cultivator.")
+	if bool(p.get("is_beast", false)) or bool(v.get("is_beast", false)):
+		return _tf("ui.god.possess_disabled_beast", "Spirit beasts cannot be possessed.")
+	if (
+		bool(v.get("compacted", false))
+		or bool(v.get("archived", false))
+		or bool(p.get("compacted", false))
+		or bool(p.get("archived", false))
+		or bool(v.get("gone", false))
+	):
+		return _tf("ui.god.possess_disabled_archived", "Archived life records cannot be possessed.")
+	if _is_embodied_context(v):
+		return _tf("ui.god.possess_disabled_embodied", "Detach to Observer View first.")
+	return ""
+
+
+func _finishing_season_tip() -> String:
+	var l: Loc = _loc()
+	if l != null:
+		if l.has_key("ui.observer.finishing_season"):
+			return l.t("ui.observer.finishing_season")
+		if l.has_key("ui.observer.busy_finishing_season"):
+			return l.t("ui.observer.busy_finishing_season")
+	return _tf("ui.observer.finishing_season", "Finishing current season…")
+
+
+func _apply_observer_busy_state() -> void:
+	var busy_tip: String = _finishing_season_tip()
+	for btn_name in ["ObserverFollowBtn", "AmbitionLocateBtn", "ObserverWatchBtn", "ObserverInterveneBtn", "ObserverPossessBtn"]:
+		var btn: Button = find_child(btn_name, true, false) as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		if _observer_busy:
+			btn.disabled = true
+			TooltipLayer.set_tip(btn, busy_tip)
+		else:
+			var base_dis: bool = bool(btn.get_meta(&"_obs_base_disabled", false))
+			btn.disabled = base_dis
+			var base_tip: Variant = btn.get_meta(&"_obs_base_tip", null)
+			if base_tip != null:
+				TooltipLayer.set_tip(btn, base_tip)
+
+
+func _is_detached_observer(v: Dictionary) -> bool:
+	return _is_observer_context(v) and not bool(v.get("is_player", true))
+
+
+func _should_show_biography_tab(v: Dictionary) -> bool:
+	return (
+		_tab == "biography"
+		or shows_other()
+		or _is_observer_context(v)
+		or v.has("biography")
+		or _session_ref != null
+		or biography_reader.is_valid()
+	)
+
+
+func _detach_blocker_info(v: Dictionary) -> Dictionary:
+	if _session_ref != null:
+		var blk: Dictionary = _session_ref.pending_blocker()
+		var kind_s: String = str(blk.get("kind", "none")).strip_edges().to_lower()
+		if kind_s != "" and kind_s != "none":
+			return {
+				"blocked": true,
+				"kind": kind_s,
+				"reason": str(blk.get("reason", _tf("err.observer.detach_blocked", "Cannot ascend to Observer View while an action or event awaits."))),
+			}
+	var vblk: Variant = v.get("pending_blocker", null)
+	if vblk is Dictionary:
+		var vk: String = str((vblk as Dictionary).get("kind", "none")).strip_edges().to_lower()
+		if vk != "" and vk != "none":
+			return {
+				"blocked": true,
+				"kind": vk,
+				"reason": str((vblk as Dictionary).get("reason", _tf("err.observer.detach_blocked", "Cannot ascend to Observer View while an action or event awaits."))),
+			}
+	if _event_locked or locked:
+		return {
+			"blocked": true,
+			"kind": "locked",
+			"reason": _tf("err.observer.detach_blocked", "Cannot ascend to Observer View while an event awaits (look only)."),
+		}
+	return {"blocked": false, "kind": "none", "reason": ""}
+
+
+func _is_person_watched(v: Dictionary, pid: String) -> bool:
+	if _watched_override.has(pid):
+		return bool(_watched_override[pid])
+	if v.has("observer_watched"):
+		return bool(v.get("observer_watched", false))
+	var p: Dictionary = v.get("person", {}) if v.get("person") is Dictionary else {}
+	if p.has("observer_watched"):
+		return bool(p.get("observer_watched", false))
+	if not _bio_cached_data.is_empty() and str(_bio_cached_data.get("person_id", "")) == pid:
+		return bool(_bio_cached_data.get("observer_watched", false))
+	return false
+
+
+func _on_observer_watch_clicked(pid: String, next_watched: bool) -> void:
+	observer_watch_toggled.emit(pid, next_watched)
+
+
+func _query_biography(pid: String, extra_opts: Dictionary = {}) -> Dictionary:
+	if pid == "":
+		return {}
+	var opts: Dictionary = {
+		"page": _bio_page,
+		"page_size": _bio_page_size,
+		"query": _bio_search_query,
+		"filter": "" if _bio_chapter_filter == "all" else _bio_chapter_filter,
+		"sort": "oldest",
+	}
+	var l: Loc = _loc()
+	if l != null:
+		opts["locale"] = l.active_locale()
+	for k in extra_opts:
+		opts[k] = extra_opts[k]
+	if biography_reader.is_valid():
+		var raw: Variant = biography_reader.call(pid, opts)
+		if raw is Dictionary and not (raw as Dictionary).is_empty():
+			return (raw as Dictionary).duplicate(true)
+	if _session_ref != null:
+		return GameQuery.biography(_session_ref, pid, opts)
+	var embedded: Variant = view.get("biography", null)
+	if embedded is Dictionary:
+		return _filter_and_paginate_embedded_bio((embedded as Dictionary).duplicate(true), opts)
+	return {}
+
+
+func _filter_and_paginate_embedded_bio(bio: Dictionary, opts: Dictionary) -> Dictionary:
+	var all_events: Array = Array(bio.get("events", []))
+	var filt_s: String = str(opts.get("filter", "")).strip_edges().to_lower()
+	var q_fold: String = TextNorm.fold(str(opts.get("query", "")).strip_edges())
+	var filtered: Array = []
+	for raw_ev in all_events:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		if filt_s != "" and filt_s != "all":
+			if filt_s == "divine":
+				if not bool(ev.get("divine", false)):
+					continue
+			elif str(ev.get("chapter", "")).to_lower() != filt_s and str(ev.get("type", "")).to_lower() != filt_s:
+				continue
+		if q_fold != "":
+			var matched_q: bool = (
+				TextNorm.fold(str(ev.get("text", ""))).contains(q_fold)
+				or TextNorm.fold(str(ev.get("chapter_label", ""))).contains(q_fold)
+				or TextNorm.fold(str(ev.get("type", ""))).contains(q_fold)
+			)
+			if not matched_q:
+				continue
+		filtered.append(ev)
+	var pg_sz: int = maxi(1, int(opts.get("page_size", _bio_page_size)))
+	var tot: int = filtered.size()
+	var tot_p: int = int(ceili(float(tot) / float(pg_sz))) if tot > 0 else 0
+	var pg: int = clampi(int(opts.get("page", 1)), 1, maxi(1, tot_p))
+	var start_i: int = (pg - 1) * pg_sz
+	var page_slice: Array = filtered.slice(start_i, mini(tot, start_i + pg_sz)) if start_i < tot else []
+	bio["events"] = page_slice
+	bio["total_events"] = tot
+	bio["page"] = pg
+	bio["page_size"] = pg_sz
+	bio["total_pages"] = tot_p
+	bio["has_more"] = (start_i + page_slice.size()) < tot
+	return bio
+
+
+func _reload_biography_tab(scroll_top: bool = false) -> void:
+	var pid: String = str(view.get("id", "")).strip_edges()
+	if pid != "":
+		_bio_cached_data = _query_biography(pid)
+	super.show_view(view, "", _event_locked)
+	if scroll_top and scroll != null:
+		scroll.scroll_vertical = 0
+
+
+func _capture_bio_scroll_anchor() -> void:
+	_bio_pinned_scroll_y = scroll.scroll_vertical if scroll != null else 0
+	_bio_pinned_event_id = ""
+	if scroll == null or _bio_row_anchors.is_empty():
+		return
+	var top_y: float = float(scroll.scroll_vertical)
+	var best_id: String = ""
+	var best_dist: float = INF
+	for eid in _bio_row_anchors:
+		var ctl: Control = _bio_row_anchors[eid] as Control
+		if ctl == null or not is_instance_valid(ctl):
+			continue
+		var dist: float = absf(_y_in_body(ctl) - top_y)
+		if dist < best_dist:
+			best_dist = dist
+			best_id = str(eid)
+	_bio_pinned_event_id = best_id
+
+
+func _bio_season_label(s_idx: int) -> String:
+	const KEYS := ["ui.season.spring", "ui.season.summer", "ui.season.autumn", "ui.season.winter"]
+	const EN := ["Spring", "Summer", "Autumn", "Winter"]
+	var i: int = clampi(s_idx, 0, 3)
+	return _tf(KEYS[i], EN[i])
+
+
+func _bio_chapter_label(cid: String) -> String:
+	match cid:
+		"youth":
+			return _tf("ui.bio.chapter.youth", "Youth")
+		"sect":
+			return _tf("ui.bio.chapter.sect", "Sect")
+		"rise":
+			return _tf("ui.bio.chapter.rise", "Rise")
+		"bonds":
+			return _tf("ui.bio.chapter.bonds", "Bonds")
+		"fall":
+			return _tf("ui.bio.chapter.fall", "Fall")
+		"divine":
+			return _tf("ui.bio.chapter.divine", "Divine")
+	return _tf("ui.bio.chapter.all", "All")
+
+
+func _bio_event_icon_id(ev: Dictionary) -> String:
+	if bool(ev.get("divine", false)):
+		return "seal_thien_dao" if UiSymbols.tex("seal_thien_dao") != null else "badge_star_dao"
+	var ch: String = str(ev.get("chapter", "")).to_lower()
+	match ch:
+		"fall":
+			return "badge_cat_death" if UiSymbols.tex("badge_cat_death") != null else "status_warn"
+		"bonds":
+			return "badge_cat_bond" if UiSymbols.tex("badge_cat_bond") != null else "win_relationships"
+		"sect":
+			return "win_sect"
+		"rise":
+			return "badge_cat_realm" if UiSymbols.tex("badge_cat_realm") != null else "badge_combat_jian"
+	return "badge_biography_scroll" if UiSymbols.tex("badge_biography_scroll") != null else "badge_cat_era"
+
+
+func _build_biography(v: Dictionary, g: Control) -> void:
+	_bio_row_anchors.clear()
+	var pid: String = str(v.get("id", "")).strip_edges()
+	var bio: Dictionary = _query_biography(pid)
+	if not bio.is_empty():
+		_bio_cached_data = bio
+	var alive_flag: bool = bool(bio.get("alive", v.get("alive", true)))
+	var ep: Dictionary = Dictionary(bio.get("epitaph", {})) if bio.get("epitaph") is Dictionary else {}
+	var has_bio_entries: bool = int(bio.get("total_events", Array(bio.get("events", [])).size())) > 0
+	if not _bio_lineage_user_toggled:
+		_bio_lineage_expanded = not has_bio_entries
+	if not _bio_ties_user_toggled:
+		_bio_ties_expanded = not has_bio_entries
+
+	# 1. Top Fallen Legend Epitaph Banner when alive == false
+	if not alive_flag or not ep.is_empty():
+		_build_fallen_epitaph_banner(g, v, bio, ep)
+
+	# 1b. Current Ambition & Route Parchment Inset for living NPCs (above Ties & Lineage / Biography timeline)
+	if alive_flag and not bool(v.get("is_player", false)):
+		_build_ambition_route_inset(g, v, bio)
+
+	# 2. Compact collapsible 2-Generation Lineage & Disciple Tree (collapsed by default when Biography has entries)
+	var lineage: Dictionary = Dictionary(bio.get("lineage", {})) if bio.get("lineage") is Dictionary else {}
+	_build_lineage_tree_section(g, v, lineage)
+
+	# 3. Compact collapsible Unrestricted Full Ties List with Pagination (collapsed by default when Biography has entries)
+	var all_ties: Array = Array(bio.get("ties", []))
+	if all_ties.is_empty() and v.get("person") is Dictionary:
+		all_ties = Array((v.get("person") as Dictionary).get("ties", []))
+	_build_biography_ties_section(g, all_ties)
+
+	# 4. Scrollable Realm / Life Chapters & Paginated Events (above the fold!)
+	_build_biography_chapters_section(g, bio)
+
+
+func _build_fallen_epitaph_banner(parent: Control, v: Dictionary, bio: Dictionary, ep: Dictionary) -> void:
+	var banner := _UI.panel(
+		parent,
+		_UI.sb(Color("#24150E"), Illustrated.BRASS, 2, 4, 12.0, 8.0),
+		"FallenEpitaphBanner",
+		true
+	)
+	var row := _UI.hbox(banner, 10, "FallenEpitaphRow", true)
+	var mem_tex: Texture2D = UiSymbols.tex("badge_memorial_tablet")
+	if mem_tex == null:
+		mem_tex = UiSymbols.tex("win_codex")
+	if mem_tex != null:
+		var mic := _UI.tex_rect(
+			row, mem_tex, Vector2(28, 28), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FallenEpitaphIcon"
+		)
+		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var col := _UI.vbox(row, 3, "FallenEpitaphText", true)
+	var nm: String = str(bio.get("name", v.get("name", "")))
+	var life_yrs: int = int(roundf(float(ep.get("lifespan_years", bio.get("age", v.get("age", 0.0))))))
+	var peak_lbl: String = str(ep.get("peak_realm_label", bio.get("realm_label", v.get("realm_label", ""))))
+	var death_yr: int = int(ep.get("death_year", -1))
+	var head_parts: PackedStringArray = PackedStringArray([nm])
+	if life_yrs > 0:
+		head_parts.append(_tf("ui.bio.epitaph_lived", "Lived {n} Years", {"n": life_yrs}))
+	if peak_lbl != "":
+		head_parts.append(_tf("ui.bio.epitaph_peak", "Peak: {r}", {"r": peak_lbl}))
+	if death_yr >= 0:
+		head_parts.append(_tf("ui.bio.epitaph_died_year", "Fell Y{y}", {"y": death_yr}))
+	_UI.wlbl(col, " · ".join(head_parts), 14, Illustrated.BONE, &"WoodHeading", "FallenEpitaphHeading", true)
+
+	var detail_flow := _UI.hflow(col, 8, 2, "FallenEpitaphDetails")
+	var cause_s: String = str(ep.get("death_cause", "")).strip_edges()
+	if cause_s != "":
+		_UI.lbl(
+			detail_flow,
+			_tf("ui.bio.epitaph_cause", "Cause: {c}", {"c": cause_s.replace("_", " ")}),
+			12,
+			Color("#E8C89E"),
+			false,
+			&"WoodRowLabel"
+		)
+	var killer_id: String = str(ep.get("killer_id", "")).strip_edges()
+	var killer_name: String = str(ep.get("killer_name", killer_id)).strip_edges()
+	if killer_id != "":
+		_UI.lbl(detail_flow, _tf("ui.bio.epitaph_slain_by", "Slain by:"), 12, Color("#E88A78"), false, &"WoodRowLabel")
+		var kbtn := _UI.link(
+			detail_flow,
+			killer_name,
+			func(): open_requested.emit("person", killer_id, ""),
+			"EpitaphKillerLink_" + killer_id
+		)
+		LinkStyle.apply(kbtn, "person", "hostile", "wood")
+		TooltipLayer.set_tip(kbtn, killer_name)
+
+	var relics: Array = Array(ep.get("relics_held", []))
+	if not relics.is_empty():
+		var r_names: PackedStringArray = PackedStringArray()
+		for raw_r in relics:
+			if raw_r is Dictionary:
+				r_names.append(str((raw_r as Dictionary).get("name", (raw_r as Dictionary).get("item_id", ""))))
+		if not r_names.is_empty():
+			_UI.wlbl(
+				col,
+				_tf("ui.bio.epitaph_relics", "Relics Held: {list}", {"list": ", ".join(r_names)}),
+				12,
+				Illustrated.BRASS,
+				&"WoodRowLabel",
+				"FallenEpitaphRelics",
+				true
+			)
+
+
+func _build_ambition_route_inset(parent: Control, v: Dictionary, bio: Dictionary) -> void:
+	var ar_v: Variant = bio.get("agency_readout", null)
+	if not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty():
+		ar_v = v.get("agency_readout", null)
+	if (not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty()) and v.get("person") is Dictionary:
+		ar_v = (v.get("person") as Dictionary).get("agency_readout", null)
+	if not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty():
+		return
+	var ar: Dictionary = ar_v as Dictionary
+	var inset := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0 if compact else 8.0, 3),
+		"AmbitionRouteInset",
+		true
+	)
+	var col := _UI.vbox(inset, 4, "AmbitionRouteCol", true)
+	var header_txt: String = _t("ui.char.ambition_header")
+	var sub_ink := Color("#4E3E2E")
+
+	if not bool(ar.get("visible", false)):
+		var h_lbl := _UI.wlbl(col, header_txt, 13 if compact else 14, Illustrated.INK, &"HeadingLabel", "AmbitionHeaderLabel", true)
+		h_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var v_key: String = str(ar.get("veiled_key", "ui.char.ambition_veiled")).strip_edges()
+		if v_key == "":
+			v_key = "ui.char.ambition_veiled"
+		var veiled_txt: String = _t(v_key)
+		var veiled_rt := _UI.rtl(
+			col, "[i]%s[/i]" % veiled_txt, sub_ink, 12 if compact else 13, "AmbitionVeiledLabel", true
+		)
+		veiled_rt.add_theme_font_size_override(&"italics_font_size", 12 if compact else 13)
+		return
+
+	var hdr_flow := _UI.hflow(col, 6, 2, "AmbitionHeaderRow")
+	hdr_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h_lbl_vis := _UI.lbl(hdr_flow, header_txt, 13 if compact else 14, Illustrated.INK, false, &"HeadingLabel", "AmbitionHeaderLabel")
+	h_lbl_vis.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var prom_key: String = str(ar.get("prominence_key", "")).strip_edges()
+	if prom_key != "":
+		var tier_i: int = int(ar.get("tier", 2))
+		var pill_bg: Color = Color("#DFCFA8") if tier_i <= 0 else (Color("#E6DAC0") if tier_i == 1 else Color("#ECE2CA"))
+		var pill_bd: Color = (
+			Color(Illustrated.GILT, 0.85)
+			if tier_i <= 0
+			else (Color(Illustrated.SEPIA, 0.75) if tier_i == 1 else Color(Illustrated.SEPIA, 0.55))
+		)
+		var pill_fg: Color = Illustrated.GILT if tier_i <= 0 else (Illustrated.INK if tier_i == 1 else sub_ink)
+		var pill := PanelContainer.new()
+		pill.name = "AmbitionProminenceBadge"
+		var psb := Illustrated.recess(pill_bg, pill_bd, 1, 3.0, 3)
+		psb.content_margin_left = 6.0
+		psb.content_margin_right = 6.0
+		psb.content_margin_top = 1.0
+		psb.content_margin_bottom = 1.0
+		_UI.ctl(pill, {"sb": psb, "sfv": Control.SIZE_SHRINK_CENTER})
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.lbl(pill, _t(prom_key), 12, pill_fg, false, &"RowLabel", "AmbitionProminenceLabel")
+		hdr_flow.add_child(pill)
+
+	var goal_lbl_s: String = str(ar.get("goal_label", "")).strip_edges()
+	if goal_lbl_s != "":
+		var gl := _UI.wlbl(
+			col,
+			_t("ui.char.ambition_goal_label", {"goal": goal_lbl_s}),
+			13,
+			Illustrated.INK,
+			&"",
+			"AmbitionGoalLabel",
+			true
+		)
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var goal_desc_s: String = str(ar.get("goal_desc", "")).strip_edges()
+	if goal_desc_s != "":
+		var gdl := _UI.wlbl(col, goal_desc_s, 12, sub_ink, &"", "AmbitionGoalDescLabel", true)
+		gdl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var travel_d: Dictionary = Dictionary(ar.get("travel", {})) if ar.get("travel") is Dictionary else {}
+	if bool(travel_d.get("active", false)):
+		var orig_s: String = str(travel_d.get("origin_name", travel_d.get("origin_id", ""))).strip_edges()
+		var dest_s: String = str(travel_d.get("dest_name", travel_d.get("dest_id", ""))).strip_edges()
+		var eta_i: int = int(travel_d.get("eta_seasons", 0))
+		var route_txt: String = (
+			_t("ui.char.ambition_route_one", {"origin": orig_s, "dest": dest_s})
+			if eta_i <= 1
+			else _t("ui.char.ambition_route_label", {"origin": orig_s, "dest": dest_s, "eta": eta_i})
+		)
+		var route_row := _UI.hbox(col, 8, "AmbitionRouteRow", true)
+		var rl := _UI.wlbl(route_row, route_txt, 13, Illustrated.INK, &"", "AmbitionRouteLabel", true)
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+		var pid: String = str(v.get("id", bio.get("id", ""))).strip_edges()
+		if _is_observer_context(v) and pid != "":
+			var pname_s: String = str(v.get("name", bio.get("name", pid))).strip_edges()
+			var loc_lbl: String = _tf("ui.char.btn_locate", "Locate")
+			var loc_tip: String = _tf(
+				"ui.char.btn_locate_tip",
+				"Center the map on {name}'s current route step",
+				{"name": pname_s}
+			)
+			var loc_btn := _UI.btn(
+				route_row,
+				loc_lbl,
+				func():
+					if _observer_busy:
+						return
+					observer_locate_requested.emit(pid),
+				"AmbitionLocateBtn",
+				&"",
+				Vector2(68, 32),
+				loc_tip,
+				_observer_busy
+			)
+			var loc_ic: String = "win_places" if UiSymbols.tex("win_places") != null else "badge_cat_travel"
+			_set_btn_icon(loc_btn, loc_ic, 14, colourblind)
+			_UI.style_wood_btn(loc_btn, true)
+			loc_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+			loc_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			loc_btn.set_meta(&"_obs_base_disabled", false)
+			loc_btn.set_meta(&"_obs_base_tip", loc_tip)
+			loc_btn.accessibility_name = "%s %s" % [loc_lbl, pname_s]
+	else:
+		var p_dict: Dictionary = Dictionary(v.get("person", {})) if v.get("person") is Dictionary else {}
+		var place_s: String = str(bio.get("location_name", "")).strip_edges()
+		if place_s == "":
+			place_s = str(v.get("location_name", "")).strip_edges()
+		if place_s == "":
+			place_s = str(p_dict.get("place_name", p_dict.get("where", ""))).strip_edges()
+		if place_s == "":
+			place_s = str(v.get("where", "")).strip_edges()
+		if place_s != "":
+			var sl := _UI.wlbl(
+				col,
+				_t("ui.char.ambition_stationary", {"place": place_s}),
+				13,
+				sub_ink,
+				&"",
+				"AmbitionRouteLabel",
+				true
+			)
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _count_lineage_members(lineage: Dictionary) -> int:
+	var n: int = 0
+	for k in ["grandparents", "parents", "children", "grandchildren", "disciples", "granddisciples"]:
+		n += Array(lineage.get(k, [])).size()
+	for single_k in ["grandmaster", "master"]:
+		var d: Variant = lineage.get(single_k, null)
+		if d is Dictionary and not (d as Dictionary).is_empty():
+			n += 1
+	return n
+
+
+func _build_lineage_tree_section(parent: Control, v: Dictionary, lineage: Dictionary) -> void:
+	var lin_count: int = _count_lineage_members(lineage)
+	var heading_txt: String = _tf("ui.bio.lineage_tree_title", "2-Generation Lineage & Disciple Tree")
+	if lin_count > 0:
+		heading_txt = "%s (%d)" % [heading_txt, lin_count]
+	if not _bio_lineage_expanded:
+		var bar_panel := _UI.panel(
+			parent,
+			Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.8), 1, 6.0, 2),
+			"LineageTreeInset",
+			true
+		)
+		var hrow := _UI.hbox(bar_panel, 8, "LineageCollapsedRow", true)
+		_add_sym_icon(hrow, "win_relationships", 15, colourblind, "LineageIcon")
+		var hlbl := _UI.lbl(hrow, heading_txt, 13, Illustrated.INK, false, &"HeadingLabel", "", true)
+		hlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var tog_c := _UI.btn(
+			hrow,
+			_tf("ui.bio.show_lineage_short", "Expand"),
+			func():
+				_bio_lineage_user_toggled = true
+				_bio_lineage_expanded = true
+				super.show_view(view, "", _event_locked),
+			"LineageTreeToggleBtn",
+			&"",
+			Vector2(72, 24)
+		)
+		_UI.style_wood_btn(tog_c, true)
+		TooltipLayer.set_tip(tog_c, _tf("ui.bio.lineage_toggle_tip", "Show or hide 2-generation blood and master-disciple lineage."))
+		return
+
+	var box: VBoxContainer = section_in(parent, "lineage", heading_txt, true, "win_relationships")
+	box.get_parent().name = "LineageTreeInset"
+	var tog := _UI.btn(
+		box,
+		_tf("ui.bio.hide_lineage", "Collapse Lineage Tree"),
+		func():
+			_bio_lineage_user_toggled = true
+			_bio_lineage_expanded = false
+			super.show_view(view, "", _event_locked),
+		"LineageTreeToggleBtn",
+		&"",
+		Vector2(0, 24)
+	)
+	_UI.style_wood_btn(tog, true)
+	TooltipLayer.set_tip(tog, _tf("ui.bio.lineage_toggle_tip", "Show or hide 2-generation blood and master-disciple lineage."))
+
+	var has_any: bool = false
+	var blood_rows: Array = [
+		[_tf("ui.bio.grandparents", "Grandparents"), Array(lineage.get("grandparents", []))],
+		[_tf("ui.bio.parents", "Parents"), Array(lineage.get("parents", []))],
+		[_tf("ui.bio.children", "Children"), Array(lineage.get("children", []))],
+		[_tf("ui.bio.grandchildren", "Grandchildren"), Array(lineage.get("grandchildren", []))],
+	]
+	var gm_d: Dictionary = Dictionary(lineage.get("grandmaster", {})) if lineage.get("grandmaster") is Dictionary else {}
+	var m_d: Dictionary = Dictionary(lineage.get("master", {})) if lineage.get("master") is Dictionary else {}
+	var martial_rows: Array = [
+		[_tf("ui.bio.grandmaster", "Grandmaster"), [gm_d] if not gm_d.is_empty() else []],
+		[_tf("ui.bio.master", "Master"), [m_d] if not m_d.is_empty() else []],
+		[_tf("ui.bio.disciples", "Disciples"), Array(lineage.get("disciples", []))],
+		[_tf("ui.bio.granddisciples", "Granddisciples"), Array(lineage.get("granddisciples", []))],
+	]
+
+	var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 8)
+	var blood_col := _UI.vbox(grid, 4, "BloodLineageCol", true)
+	_UI.lbl(blood_col, _tf("ui.bio.blood_lineage", "Blood Lineage"), 12, Illustrated.GILT, false, &"RowLabel")
+	var any_blood: bool = false
+	for br in blood_rows:
+		var lst: Array = br[1] as Array
+		if lst.is_empty():
+			continue
+		any_blood = true
+		has_any = true
+		_add_lineage_stub_row(blood_col, str(br[0]), lst)
+	if not any_blood:
+		line(_t("ui.fight.none"), blood_col)
+
+	var martial_col := _UI.vbox(grid, 4, "MartialLineageCol", true)
+	_UI.lbl(martial_col, _tf("ui.bio.martial_lineage", "Master & Disciple Lineage"), 12, Illustrated.GILT, false, &"RowLabel")
+	var any_martial: bool = false
+	for mr in martial_rows:
+		var lst2: Array = mr[1] as Array
+		if lst2.is_empty():
+			continue
+		any_martial = true
+		has_any = true
+		_add_lineage_stub_row(martial_col, str(mr[0]), lst2)
+	if not any_martial:
+		line(_t("ui.fight.none"), martial_col)
+	if not has_any and str(v.get("name", "")) != "":
+		_UI.wlbl(
+			box,
+			_tf("ui.bio.no_lineage_recorded", "No blood or martial lineage recorded."),
+			12,
+			Color(Illustrated.INK, 0.72),
+			&"RowLabel",
+			"",
+			true
+		)
+
+
+func _add_lineage_stub_row(parent: Control, label: String, stubs: Array) -> void:
+	var row := _UI.hflow(parent, 6, 2)
+	var lbl := _UI.lbl(row, label + ":", 12, Illustrated.GILT, false, &"RowLabel")
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for raw_s in stubs:
+		if not (raw_s is Dictionary):
+			continue
+		var st: Dictionary = raw_s as Dictionary
+		var sid: String = str(st.get("id", "")).strip_edges()
+		if sid == "":
+			continue
+		var snm: String = str(st.get("name", sid))
+		if not bool(st.get("alive", true)):
+			snm += " (%s)" % _t("ui.outliner.died")
+		var btn := _UI.link(
+			row,
+			snm,
+			func(): open_requested.emit("person", sid, ""),
+			"LineageLink_" + sid
+		)
+		_apply_paper_person_link(btn, "friendly")
+		var tip_parts: PackedStringArray = PackedStringArray()
+		var rlbl: String = str(st.get("realm_label", "")).strip_edges()
+		if rlbl != "":
+			tip_parts.append(rlbl)
+		var sname: String = str(st.get("sect_name", "")).strip_edges()
+		if sname != "":
+			tip_parts.append(sname)
+		TooltipLayer.set_tip(btn, {"title": snm, "summary": " · ".join(tip_parts)})
+
+
+func _build_biography_ties_section(parent: Control, all_ties: Array) -> void:
+	var total_ties: int = all_ties.size()
+	var ties_heading: String = _tf("ui.bio.all_ties_heading", "Ties ({n})", {"n": total_ties})
+	if not _bio_ties_expanded:
+		var bar_panel := _UI.panel(
+			parent,
+			Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.8), 1, 6.0, 2),
+			"BiographyTiesInset",
+			true
+		)
+		var hrow := _UI.hbox(bar_panel, 8, "BioTiesCollapsedRow", true)
+		_add_sym_icon(hrow, "win_relationships", 15, colourblind, "BioTiesIcon")
+		var hlbl := _UI.lbl(hrow, ties_heading, 13, Illustrated.INK, false, &"HeadingLabel", "", true)
+		hlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var tog_c := _UI.btn(
+			hrow,
+			_tf("ui.bio.show_ties_short", "Expand"),
+			func():
+				_bio_ties_user_toggled = true
+				_bio_ties_expanded = true
+				super.show_view(view, "", _event_locked),
+			"BiographyTiesToggleBtn",
+			&"",
+			Vector2(72, 24)
+		)
+		_UI.style_wood_btn(tog_c, true)
+		TooltipLayer.set_tip(tog_c, _tf("ui.bio.ties_toggle_tip", "Show or hide this cultivator's relationships and ties."))
+		return
+
+	var box: VBoxContainer = Illustrated.inset(
+		parent,
+		ties_heading,
+		true,
+		"win_relationships"
+	)
+	box.get_parent().name = "BiographyTiesInset"
+	var tog := _UI.btn(
+		box,
+		_tf("ui.bio.hide_ties", "Collapse Ties"),
+		func():
+			_bio_ties_user_toggled = true
+			_bio_ties_expanded = false
+			super.show_view(view, "", _event_locked),
+		"BiographyTiesToggleBtn",
+		&"",
+		Vector2(0, 24)
+	)
+	_UI.style_wood_btn(tog, true)
+	TooltipLayer.set_tip(tog, _tf("ui.bio.ties_toggle_tip", "Show or hide this cultivator's relationships and ties."))
+	if total_ties == 0:
+		line(_t("ui.fight.none"), box)
+		return
+	var total_tpages: int = int(ceili(float(total_ties) / float(_bio_ties_page_size)))
+	_bio_ties_page = clampi(_bio_ties_page, 1, maxi(1, total_tpages))
+	var start_i: int = (_bio_ties_page - 1) * _bio_ties_page_size
+	var end_i: int = mini(total_ties, start_i + _bio_ties_page_size)
+	for i in range(start_i, end_i):
+		if not (all_ties[i] is Dictionary):
+			continue
+		var t: Dictionary = all_ties[i] as Dictionary
+		var trow := _UI.hbox(box, 6, "", true)
+		var kinds: Array = Array(t.get("kinds", []))
+		if not kinds.is_empty():
+			_add_sym_icon(trow, "tie:" + str(kinds[0]).to_lower(), 15, colourblind, "BioTieIcon")
+		var ktxt: String = ", ".join(kinds.map(func(k): return _localize_tie_kind(str(k))))
+		_UI.lbl(trow, ktxt + ":", 12, Illustrated.GILT, false, &"RowLabel")
+		var tid: String = str(t.get("partner_id", ""))
+		var tnm: String = str(t.get("partner", tid))
+		if t.has("partner_alive") and not bool(t.get("partner_alive", true)):
+			tnm += " (%s)" % _t("ui.outliner.died")
+		var tbtn := _UI.link(
+			trow,
+			tnm,
+			func(): open_requested.emit("person", tid, ""),
+			"BioTieLink_" + tid
+		)
+		_apply_paper_person_link(tbtn, _tie_link_variant(kinds))
+		var rlbl: String = str(t.get("partner_realm_label", "")).strip_edges()
+		if rlbl != "":
+			_UI.lbl(trow, rlbl, 11, Color(Illustrated.INK, 0.72), false, &"RowLabel")
+		TooltipLayer.set_tip(tbtn, {"title": tnm, "summary": ktxt})
+	if total_tpages > 1:
+		var p_row := _UI.hbox(box, 8, "BioTiesPagination", true)
+		var tp_prev := _UI.btn(
+			p_row,
+			_tf("ui.legends.prev", "Prev"),
+			func():
+				_bio_ties_page = maxi(1, _bio_ties_page - 1)
+				super.show_view(view, "", _event_locked),
+			"BioTiesPrevBtn",
+			&"",
+			Vector2(64, 24),
+			null,
+			_bio_ties_page <= 1
+		)
+		_UI.style_wood_btn(tp_prev, true)
+		var tp_lbl := _UI.lbl(
+			p_row,
+			"%d / %d" % [_bio_ties_page, total_tpages],
+			12,
+			Illustrated.INK,
+			false,
+			&"RowLabel",
+			"BioTiesPageLabel",
+			true
+		)
+		tp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var tp_next := _UI.btn(
+			p_row,
+			_tf("ui.legends.next", "Next"),
+			func():
+				_bio_ties_page = mini(total_tpages, _bio_ties_page + 1)
+				super.show_view(view, "", _event_locked),
+			"BioTiesNextBtn",
+			&"",
+			Vector2(64, 24),
+			null,
+			_bio_ties_page >= total_tpages
+		)
+		_UI.style_wood_btn(tp_next, true)
+
+
+func _build_biography_chapters_section(parent: Control, bio: Dictionary) -> void:
+	var total_ev: int = int(bio.get("total_events", 0))
+	var bio_sec_ic: String = "badge_biography_scroll" if UiSymbols.tex("badge_biography_scroll") != null else "badge_cat_era"
+	var box: VBoxContainer = section_in(
+		parent,
+		"biography",
+		_tf("ui.bio.life_biography_heading", "Life Biography ({n})", {"n": total_ev}),
+		true,
+		bio_sec_ic
+	)
+	box.get_parent().name = "BiographyEventsInset"
+
+	# Top toolbar: Pinned Fast-Forward "+N new entries" badge + Search input + Search button
+	var top_bar := _UI.hbox(box, 6, "BioToolbar", true)
+	var search_le := LineEdit.new()
+	search_le.name = "BioSearchInput"
+	search_le.text = _bio_search_query
+	search_le.placeholder_text = _tf("ui.bio.search_placeholder", "Search biography...")
+	search_le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search_le.custom_minimum_size = Vector2(180.0, 28.0)
+	search_le.clear_button_enabled = true
+	TooltipLayer.set_tip(search_le, _tf("ui.bio.search_tip", "Filter biography entries (diacritic-insensitive)."))
+	search_le.text_submitted.connect(
+		func(txt: String):
+			_bio_search_query = txt.strip_edges()
+			_bio_page = 1
+			_bio_pinned_event_id = ""
+			_reload_biography_tab(false)
+	)
+	search_le.text_changed.connect(
+		func(txt: String):
+			if txt.strip_edges() == "" and _bio_search_query != "":
+				_bio_search_query = ""
+				_bio_page = 1
+				_bio_pinned_event_id = ""
+				_reload_biography_tab(false)
+	)
+	top_bar.add_child(search_le)
+
+	var search_go := _UI.btn(
+		top_bar,
+		_tf("ui.common.search", "Search"),
+		func():
+			_bio_search_query = search_le.text.strip_edges()
+			_bio_page = 1
+			_bio_pinned_event_id = ""
+			_reload_biography_tab(false),
+		"BioSearchBtn",
+		&"",
+		Vector2(66, 28)
+	)
+	_UI.style_wood_btn(search_go, true)
+	TooltipLayer.set_tip(search_go, _tf("ui.bio.search_tip", "Filter biography entries (diacritic-insensitive)."))
+
+	var new_btn := _UI.btn(
+		top_bar,
+		_tf("ui.legends.new_entries_badge", "+{n} new entries", {"n": _bio_new_entries}),
+		func():
+			_bio_new_entries = 0
+			_bio_pinned_event_id = ""
+			_bio_pinned_scroll_y = 0
+			_bio_page = 1
+			_reload_biography_tab(true),
+		"BioNewEntriesBadge",
+		&"",
+		Vector2(0, 28)
+	)
+	new_btn.visible = _bio_new_entries > 0
+	_UI.style_tab_active(new_btn, true, 8.0, 2.0, true)
+	TooltipLayer.set_tip(new_btn, _tf("ui.legends.new_entries_tip", "Refresh and jump to the latest biography entries."))
+
+	# Chapter Filter Chips (All, Youth, Sect, Rise, Bonds, Fall, Divine)
+	var ch_flow := _UI.hflow(box, 5, 3, "BioChapterFilters")
+	for cid in ["all", "youth", "sect", "rise", "bonds", "fall", "divine"]:
+		var is_act: bool = _bio_chapter_filter == cid
+		var cb := _UI.btn(
+			ch_flow,
+			_bio_chapter_label(cid),
+			func():
+				_bio_chapter_filter = cid
+				_bio_page = 1
+				_bio_pinned_event_id = ""
+				_reload_biography_tab(false),
+			"BioFilter_" + cid,
+			&"",
+			Vector2(0, 24)
+		)
+		_UI.style_tab_active(cb, is_act, 7.0, 2.0, true)
+		TooltipLayer.set_tip(cb, _bio_chapter_label(cid))
+
+	# Grouped Realm / Life Chapter Event Rows
+	var events: Array = Array(bio.get("events", []))
+	if events.is_empty():
+		line(_tf("ui.bio.empty_events", "No biography records match this filter."), box)
+	else:
+		var last_chapter: String = ""
+		for raw_ev in events:
+			if not (raw_ev is Dictionary):
+				continue
+			var ev: Dictionary = raw_ev as Dictionary
+			var ch_id: String = str(ev.get("chapter", "youth"))
+			var ch_lbl: String = str(ev.get("chapter_label", _bio_chapter_label(ch_id)))
+			if ch_id != last_chapter:
+				last_chapter = ch_id
+				var div_box := _UI.hbox(box, 6, "ChapterDivider_" + ch_id, true)
+				_UI.lbl(div_box, ch_lbl.to_upper(), 11, Illustrated.GILT, false, &"HeadingLabel")
+				_UI.rule(div_box, Color(Illustrated.BRASS_DIM, 0.55), 1.0)
+			var ev_id: String = str(ev.get("id", ""))
+			var erow := _UI.vbox(box, 2, "BioEventRow_" + (ev_id if ev_id != "" else str(_bio_row_anchors.size())), true)
+			if ev_id != "":
+				_bio_row_anchors[ev_id] = erow
+			var line_row := _UI.hbox(erow, 6, "", true)
+			var date_txt: String = "Y%d %s" % [int(ev.get("year", 0)), _bio_season_label(int(ev.get("season", 0)))]
+			_UI.lbl(line_row, date_txt, 12, Illustrated.GILT, false, &"RowLabel")
+			_add_sym_icon(line_row, _bio_event_icon_id(ev), 14, colourblind, "BioEvIcon")
+			_UI.wlbl(line_row, str(ev.get("text", "")), 13, Illustrated.INK, &"", "", true)
+
+			var cause_ref: String = str(ev.get("cause_ref", "")).strip_edges()
+			var intervention_id: String = str(ev.get("intervention_id", "")).strip_edges()
+			var is_divine_ev: bool = bool(ev.get("divine", false)) or cause_ref.begins_with("div:") or intervention_id != ""
+			var crumb: Dictionary = (
+				(ev.get("cause_breadcrumb") as Dictionary)
+				if ev.get("cause_breadcrumb") is Dictionary
+				else {}
+			)
+			if cause_ref != "" or is_divine_ev:
+				var sub_row := _UI.hflow(erow, 8, 2)
+				if is_divine_ev:
+					var ripple_ref: String = cause_ref if cause_ref != "" else (intervention_id if intervention_id != "" else ev_id)
+					var hand_lbl: String = _tf("ui.god.caused_by_hand", _tf("ui.bio.divine_ripple", "Caused by your hand"))
+					var hand_btn := _UI.btn(
+						sub_row,
+						hand_lbl,
+						func(): open_ripple_requested.emit(ripple_ref),
+						"BioDivineRipple_" + (ripple_ref if ripple_ref != "" else str(_bio_row_anchors.size())),
+						&"",
+						Vector2(0.0, 22.0),
+						{
+							"title": hand_lbl,
+							"summary": str(crumb.get("text", ripple_ref)) if ripple_ref != "" else hand_lbl,
+						},
+						false,
+						11
+					)
+					var seal_ic: String = "seal_thien_dao" if UiSymbols.tex("seal_thien_dao") != null else "badge_star_dao"
+					_set_btn_icon(hand_btn, seal_ic, 13, colourblind)
+					var hand_norm := _UI.sb(Color(Illustrated.PAPER_TILE, 0.92), Color(Illustrated.BRASS, 0.78), 1, 3, 6.0, 1.0)
+					var hand_hov := _UI.sb(Color("#EDE0C2"), Illustrated.GILT, 1, 3, 6.0, 1.0)
+					_UI.apply_btn_styles(hand_btn, hand_norm, hand_hov, hand_hov, null, true)
+					for cname in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color"]:
+						hand_btn.add_theme_color_override(cname, Illustrated.GILT if cname == &"font_color" else Illustrated.INK)
+					hand_btn.accessibility_name = hand_lbl
+				if cause_ref != "":
+					var why_b := _UI.link(
+						sub_row,
+						_tf("ui.bio.why_link", "Why?"),
+						func(): cause_ref_clicked.emit(cause_ref, crumb),
+						"BioCauseRef_" + cause_ref
+					)
+					_apply_paper_person_link(why_b, "neutral")
+					var crumb_txt: String = str(crumb.get("text", cause_ref))
+					TooltipLayer.set_tip(
+						why_b,
+						{"title": _tf("ui.legends.why_happened", "Why did this happen?"), "summary": crumb_txt}
+					)
+
+	# Event Pagination Controls
+	var cur_p: int = maxi(1, int(bio.get("page", _bio_page)))
+	var tot_p: int = int(bio.get("total_pages", 0))
+	if tot_p > 1:
+		var pag := _UI.hbox(box, 8, "BioEventsPagination", true)
+		var bp_prev := _UI.btn(
+			pag,
+			_tf("ui.legends.prev", "Prev"),
+			func():
+				_bio_page = maxi(1, cur_p - 1)
+				_bio_pinned_event_id = ""
+				_reload_biography_tab(false),
+			"BioPrevPageBtn",
+			&"",
+			Vector2(72, 26),
+			null,
+			cur_p <= 1
+		)
+		_UI.style_wood_btn(bp_prev, true)
+		var bp_lbl := _UI.lbl(
+			pag,
+			_tf("ui.bio.page_of", "Page {p} of {t}", {"p": cur_p, "t": tot_p}),
+			12,
+			Illustrated.INK,
+			false,
+			&"RowLabel",
+			"BioPageLabel",
+			true
+		)
+		bp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var bp_next := _UI.btn(
+			pag,
+			_tf("ui.legends.next", "Next"),
+			func():
+				_bio_page = mini(tot_p, cur_p + 1)
+				_bio_pinned_event_id = ""
+				_reload_biography_tab(false),
+			"BioNextPageBtn",
+			&"",
+			Vector2(72, 26),
+			null,
+			cur_p >= tot_p
+		)
+		_UI.style_wood_btn(bp_next, true)
