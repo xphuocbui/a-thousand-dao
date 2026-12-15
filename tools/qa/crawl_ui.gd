@@ -13,6 +13,7 @@ extends SceneTree
 ## Each phase prints `UI_CRAWL_PHASE +<ms> <label>`; --verbose also prints each first-visited screen.
 
 const MAP_SCENE_PATH := "res://src/ui/greybox/map_screen.tscn"
+const _GodModeDrawer := preload("res://src/ui/windows/god_mode_drawer.gd")
 const SEED_VALUE := 7331
 const RES_1080 := Vector2i(1920, 1080)
 const RES_720 := Vector2i(1280, 720)
@@ -30,6 +31,7 @@ var _re_missing_marker: RegEx
 var _re_el_key: RegEx
 var _re_todo: RegEx
 var _re_emoji: RegEx
+var _re_unsub_token: RegEx
 
 var _screens_visited: Array[String] = []
 var _text_findings: Array[Dictionary] = []
@@ -41,7 +43,7 @@ var _orphan_checkpoints: Array[Dictionary] = []
 var _locale_switch_timings: Array[Dictionary] = []
 
 ## Wall-clock watchdog state (FP-03). `_wd_label` is shared with the watchdog thread under `_wd_mutex`.
-const DEFAULT_BUDGET_MS := 150000
+const DEFAULT_BUDGET_MS := 300000
 const HARD_KILL_GRACE_MS := 15000
 var _t0_ms: int = 0
 var _budget_ms: int = DEFAULT_BUDGET_MS
@@ -141,6 +143,8 @@ func _compile_regexes() -> void:
 	_re_todo.compile("\\b(?:TODO|FIXME|PLACEHOLDER)\\b")
 	_re_emoji = RegEx.new()
 	_re_emoji.compile("[\\x{1F300}-\\x{1FAFF}\\x{26A0}\\x{2705}\\x{274C}\\x{2B50}]")
+	_re_unsub_token = RegEx.new()
+	_re_unsub_token.compile("\\{[a-zA-Z0-9_]+\\}")
 
 
 func _frames(n: int = 2) -> void:
@@ -150,9 +154,13 @@ func _frames(n: int = 2) -> void:
 
 
 func _arg_val(prefix: String, default_val: String = "") -> String:
-	for a in OS.get_cmdline_user_args():
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	for i in args.size():
+		var a: String = args[i]
 		if a.begins_with(prefix + "="):
 			return a.substr(prefix.length() + 1)
+		if a == prefix and i + 1 < args.size():
+			return args[i + 1]
 	return default_val
 
 
@@ -255,6 +263,9 @@ func _check_text(txt: String, ctx: String, where: String) -> void:
 		found = true
 	if _re_emoji.search(txt) != null:
 		_add_text_finding(ctx, where, "forbidden_emoji", txt)
+		found = true
+	if _re_unsub_token.search(txt) != null:
+		_add_text_finding(ctx, where, "unsubstituted_token", txt)
 		found = true
 	if not found:
 		_clean_text_cache[txt] = true
@@ -1448,9 +1459,19 @@ func _run() -> void:
 		return
 
 	_phase("worldgen")
+	var tmp_journal_rel := "user://qa_crawl_ui_journal_tmp.json"
+	var tmp_journal_abs: String = ProjectSettings.globalize_path(tmp_journal_rel)
+	if FileAccess.file_exists(tmp_journal_abs):
+		DirAccess.remove_absolute(tmp_journal_abs)
 	var ms: Control = packed.instantiate() as Control
 	ms.gd = gd
-	ms._args = PackedStringArray(["--windowed-run", "--ratings-off", "--seed=%d" % SEED_VALUE, "--locale=en"])
+	ms._args = PackedStringArray([
+		"--windowed-run",
+		"--ratings-off",
+		"--seed=%d" % SEED_VALUE,
+		"--locale=en",
+		"--observer-journal-file=" + tmp_journal_rel,
+	])
 	root.size = RES_1080
 	root.add_child(ms)
 
@@ -1530,17 +1551,57 @@ func _run() -> void:
 	_phase("post_load_en windows 1920x1080")
 	await _crawl_all_window_host_windows(ms, "post_load_en", RES_1080, npc_id, prov_id)
 
+	# Phase 6: Observer Mode Crawl Pass (real "observer" session across all Phase 1 Observer screens at 1080p & 720p)
+	_phase("observer_mode_pass")
+	await _crawl_observer_mode(ms)
+	_record_orphan("after_observer_mode_idle")
+
+	# Phase 7: God Mode & POSSESSED_SANDBOX Crawl Pass (Surface 1.3 Consent, 5-tab Drawer, Journal, News Divine, Contextual Sheets, 720p Arbitration)
+	_phase("god_mode_pass")
+	await _crawl_god_mode(ms)
+	_record_orphan("after_god_mode_idle")
+
+	# Phase 8: Story 3.3 NPC Agency UI Crawl Pass (MapTravelersFilterBtn, Cluster Picker, Province Incoming Travelers, Character Ambition & Route Observer + Mortal Veiled)
+	_phase("npc_agency_ui_pass")
+	await _crawl_npc_agency_ui(ms)
+	_record_orphan("after_npc_agency_idle")
+
+	# Phase 9: Story 4.3 Emergent Arcs UI Crawl Pass (Live Dramas Tab 5, Watchlist TAB_ARCS, GodMode Trigger Emergent Arc, Arc Leads Overlay, Mortal Fog-of-War)
+	_phase("emergent_arcs_ui_pass")
+	await _crawl_emergent_arcs(ms)
+	_record_orphan("after_emergent_arcs_idle")
+
 	# Close everything & check orphans
 	_phase("teardown")
+	if ms.turn != null:
+		ms.turn.stop_observer()
+	if ms._map != null and ms._map.has_method(&"close_traveler_cluster_picker"):
+		ms._map.call(&"close_traveler_cluster_picker")
+	if ms.has_method(&"_close_sandbox_consent_modal"):
+		ms._close_sandbox_consent_modal(true)
+	if ms._journal_win != null and ms._journal_win.visible:
+		ms._journal_win.close_dialog()
+	if ms.has_method(&"_close_god_drawer"):
+		ms._close_god_drawer()
+	if ms._observer_watchlist_popover != null and ms._observer_watchlist_popover is Popup:
+		(ms._observer_watchlist_popover as Popup).hide()
+	if ms._world_legends_win != null and ms._world_legends_win.visible:
+		ms._world_legends_win.visible = false
+	if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+		ms._season_pause_banner.call(&"hide_banner")
 	ms._close_full()
 	ms._win.close_panel()
 	ms._places.close_panel()
 	ms._panel.close_panel()
 	ms._menu.close_menu()
 	ms._fight.close_screen()
+	ms._reap_shutdown_jobs(true)
 	await _frames(4)
 	_record_orphan("before_free_map_screen")
 
+	_cleanup_divine_checkpoints(ms)
+	if FileAccess.file_exists(tmp_journal_abs):
+		DirAccess.remove_absolute(tmp_journal_abs)
 	ms.queue_free()
 	await _frames(8)
 	var orphans_end: int = _record_orphan("after_free_map_screen")
@@ -1559,13 +1620,22 @@ func _run() -> void:
 		"orphan_delta": orphans_end - orphans_start,
 	}
 	var out_json: String = _arg_val("--report-json", "")
+	if out_json == "":
+		out_json = _arg_val("--out", "")
 	if out_json != "":
-		var abs_json: String = ProjectSettings.globalize_path(out_json)
+		var abs_json: String = out_json
+		if out_json.begins_with("res://") or out_json.begins_with("user://"):
+			abs_json = ProjectSettings.globalize_path(out_json)
+		elif not out_json.is_absolute_path():
+			abs_json = ProjectSettings.globalize_path("res://" + out_json)
 		DirAccess.make_dir_recursive_absolute(abs_json.get_base_dir())
 		var f := FileAccess.open(abs_json, FileAccess.WRITE)
 		if f != null:
 			f.store_string(JSON.stringify(report, "\t"))
 			f.close()
+			print("UI_CRAWL_REPORT_WRITTEN %s" % abs_json)
+		else:
+			printerr("UI_CRAWL_REPORT_ERROR could not open %s for writing" % abs_json)
 
 	print("UI_CRAWL_SUMMARY screens=%d text_findings=%d layout_findings=%d runtime_findings=%d orphan_delta=%d wall_ms=%d" % [
 		_screens_visited.size(), _text_findings.size(), _layout_findings.size(), _runtime_findings.size(), orphans_end - orphans_start,
@@ -1606,3 +1676,2203 @@ func _audit_bar_sibling_overlaps(container: Control, ctx: String) -> void:
 					"sibling_overlap",
 					"intersection=%s a=%s b=%s" % [str(inter), str(ra), str(rb)]
 				)
+
+
+func _pick_observer_notable_npcs(session: GameSession, limit: int = 12) -> Array[Dictionary]:
+	var living: Array[Dictionary] = []
+	for raw_p in session.db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
+			continue
+		living.append(p)
+	living.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var ar: int = int(a.get("realm_index", 0))
+			var br: int = int(b.get("realm_index", 0))
+			if ar != br:
+				return ar > br
+			var al: int = int(a.get("level", 0))
+			var bl: int = int(b.get("level", 0))
+			if al != bl:
+				return al > bl
+			return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	var out: Array[Dictionary] = []
+	for i in mini(limit, living.size()):
+		out.append(living[i])
+	return out
+
+
+func _pick_observer_richest_bio_npc(session: GameSession, candidates: Array[Dictionary]) -> String:
+	var best_pid: String = ""
+	var best_score: int = -1
+	var pool: Array[Dictionary] = candidates.duplicate()
+	var extra_checked: int = 0
+	for raw_p in session.db.living_raw():
+		if extra_checked >= 60:
+			break
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
+			continue
+		var has_fam: bool = (
+			not Array(p.get("parents", [])).is_empty()
+			or not Array(p.get("children", [])).is_empty()
+			or str(p.get("master_id", "")) != ""
+			or not Array(p.get("disciples", [])).is_empty()
+		)
+		if has_fam:
+			pool.append(p)
+			extra_checked += 1
+	var seen: Dictionary = {}
+	for p in pool:
+		var pid: String = str(p.get("id", "")).strip_edges()
+		if pid == "" or seen.has(pid):
+			continue
+		seen[pid] = true
+		var bio: Dictionary = GameQuery.biography(session, pid, {"page": 1, "page_size": 20})
+		var ev_n: int = int(bio.get("total", Array(bio.get("events", [])).size()))
+		var ch_n: int = Array(bio.get("chapters", [])).size()
+		var lin: Dictionary = Dictionary(bio.get("lineage", {}))
+		var lin_n: int = (
+			Array(lin.get("parents", [])).size()
+			+ Array(lin.get("children", [])).size()
+			+ Array(lin.get("masters", [])).size()
+			+ Array(lin.get("disciples", [])).size()
+		)
+		var score: int = ev_n * 3 + ch_n * 8 + lin_n * 12 + int(p.get("realm_index", 0)) * 2
+		if score > best_score:
+			best_score = score
+			best_pid = pid
+	if best_pid == "" and not candidates.is_empty():
+		best_pid = str(candidates[0].get("id", ""))
+	return best_pid
+
+
+func _observer_everything_auto_pause_prefs() -> Dictionary:
+	var prefs: Dictionary = {"spoiler_safe_duels": true}
+	for k in ObserverWatchlistPopover.CANONICAL_TRIGGER_KEYS:
+		prefs[k] = true
+	return prefs
+
+
+func _audit_observer_hud_overlaps(ms: Control, ctx: String) -> void:
+	var zones: Array = [
+		["Z1", ms._z1],
+		["Z2_Dock", ms._z2_box],
+		["ObserverSpotlightStrip", ms._observer_spotlight_strip],
+		["Z4", ms._z4],
+	]
+	if ms._season_pause_banner != null and is_instance_valid(ms._season_pause_banner) and ms._season_pause_banner.is_visible_in_tree():
+		zones.append(["SeasonPauseBanner", ms._season_pause_banner])
+	for i in zones.size():
+		var za: Control = zones[i][1] as Control
+		if za == null or not is_instance_valid(za) or not za.is_visible_in_tree():
+			continue
+		var ra: Rect2 = za.get_global_rect()
+		if ra.size.x <= 0.5 or ra.size.y <= 0.5:
+			continue
+		for j in range(i + 1, zones.size()):
+			var zb: Control = zones[j][1] as Control
+			if zb == null or not is_instance_valid(zb) or not zb.is_visible_in_tree():
+				continue
+			var rb: Rect2 = zb.get_global_rect()
+			if rb.size.x <= 0.5 or rb.size.y <= 0.5:
+				continue
+			var inter: Rect2 = ra.intersection(rb)
+			if inter.size.x > 2.0 and inter.size.y > 2.0:
+				_add_layout_finding(
+					ctx,
+					"%s vs %s" % [zones[i][0], zones[j][0]],
+					"observer_hud_zone_overlap",
+					"intersection=%s a=%s b=%s" % [str(inter), str(ra), str(rb)]
+				)
+
+
+func _audit_popup_panel(ms: Control, pop: PopupPanel, ctx: String, main_vp: Vector2) -> void:
+	if pop == null or not is_instance_valid(pop):
+		_add_runtime_finding(ctx, "PopupPanel is null/invalid")
+		return
+	if not pop.visible:
+		_add_runtime_finding(ctx, "PopupPanel did not become visible")
+		return
+	var pop_rect := Rect2(Vector2(pop.position), Vector2(pop.size))
+	if pop_rect.size.x <= 0.5 or pop_rect.size.y <= 0.5:
+		_add_layout_finding(ctx, pop.name, "popup_zero_size", "rect=%s" % str(pop_rect))
+		return
+	if (
+		pop_rect.position.x < -2.0
+		or pop_rect.position.y < -2.0
+		or pop_rect.end.x > main_vp.x + 2.0
+		or pop_rect.end.y > main_vp.y + 2.0
+	):
+		_add_layout_finding(ctx, pop.name, "popup_viewport_overflow", "rect=%s vp=%s" % [str(pop_rect), str(main_vp)])
+	if ms._z4 != null and is_instance_valid(ms._z4) and ms._z4.is_visible_in_tree():
+		var z4_r: Rect2 = ms._z4.get_global_rect()
+		var inter_z4: Rect2 = pop_rect.intersection(z4_r)
+		if inter_z4.size.x > 2.0 and inter_z4.size.y > 2.0:
+			_add_layout_finding(
+				ctx,
+				"%s vs Z4" % pop.name,
+				"popup_overlaps_z4",
+				"intersection=%s popup=%s z4=%s" % [str(inter_z4), str(pop_rect), str(z4_r)]
+			)
+	var inner_root: Node = pop.get_node_or_null("WatchlistShell")
+	if inner_root == null:
+		inner_root = pop
+	_audit_tree(ms, inner_root, ctx, Vector2(pop.size))
+
+
+func _crawl_observer_screens_at_res(
+	ms: Control,
+	phase_tag: String,
+	res: Vector2i,
+	bio_pid: String,
+	watched_sect_id: String,
+	notable: Array[Dictionary],
+	real_pause_banner: Dictionary,
+	full_pass: bool = true
+) -> void:
+	var vp: Vector2 = await _resize_and_settle(ms, res)
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	await _frames(3)
+	var tag := "%s/%dx%d" % [phase_tag, res.x, res.y]
+	var wh: WindowHost = ms._win
+
+	# 1. Observer HUD: Z1 + ObserverClockBar + ObserverSpotlightStrip + Z2 + Z4 + Overlaps
+	if ms._observer_clock_bar == null or not ms._observer_clock_bar.is_visible_in_tree():
+		_add_runtime_finding(tag + "/Observer/ClockBar", "ObserverClockBar is not visible in Observer Mode")
+	else:
+		var god_btn: Control = ms._observer_clock_bar.find_child("BtnGodMode", true, false) as Control
+		var phase2_on: bool = bool(ms._observer_clock_bar.get("phase2_god_mode_enabled"))
+		if god_btn != null and god_btn.visible != phase2_on:
+			_add_runtime_finding(
+				tag + "/Observer/ClockBar",
+				"BtnGodMode visibility (%s) mismatches phase2_god_mode_enabled (%s)"
+				% [str(god_btn.visible), str(phase2_on)]
+			)
+		_audit_tree(ms, ms._observer_clock_bar, tag + "/Observer/ClockBar", vp)
+	_audit_tree(ms, ms._z1, tag + "/Observer/HUD/Z1", vp)
+	_audit_tree(ms, ms._z2_box, tag + "/Observer/HUD/Z2", vp)
+	_audit_tree(ms, ms._z4, tag + "/Observer/HUD/Z4", vp)
+	if ms._observer_spotlight_strip == null or not ms._observer_spotlight_strip.is_visible_in_tree():
+		_add_runtime_finding(tag + "/Observer/SpotlightStrip", "ObserverSpotlightStrip is not visible in Observer Mode")
+	else:
+		_audit_tree(ms, ms._observer_spotlight_strip, tag + "/Observer/SpotlightStrip", vp)
+	_audit_observer_hud_overlaps(ms, tag + "/Observer/HUD/Overlaps")
+
+	# 2. SeasonPauseBanner (when a real auto-pause fired during stepping)
+	if full_pass and not real_pause_banner.is_empty():
+		ms._on_observer_auto_paused(real_pause_banner)
+		await _frames(3)
+		if ms._season_pause_banner == null or not ms._season_pause_banner.is_visible_in_tree():
+			_add_runtime_finding(tag + "/Observer/SeasonPauseBanner", "SeasonPauseBanner did not display for real auto-pause payload")
+		else:
+			_audit_tree(ms, ms._season_pause_banner, tag + "/Observer/SeasonPauseBanner", vp)
+			_audit_observer_hud_overlaps(ms, tag + "/Observer/SeasonPauseBanner/Overlaps")
+		if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+			ms._season_pause_banner.call(&"hide_banner")
+		ms._layout_observer_hud()
+		await _frames(2)
+
+	# 3. ObserverWatchlistPopover (all 6 tabs)
+	if full_pass:
+		ms._toggle_observer_watchlist()
+		await _frames(3)
+		var wl_pop: ObserverWatchlistPopover = ms._observer_watchlist_popover as ObserverWatchlistPopover
+		if wl_pop != null and is_instance_valid(wl_pop):
+			for tab_id in [
+				ObserverWatchlistPopover.TAB_NPCS,
+				ObserverWatchlistPopover.TAB_SECTS,
+				ObserverWatchlistPopover.TAB_ARCS,
+				ObserverWatchlistPopover.TAB_MEMORIALS,
+				ObserverWatchlistPopover.TAB_ONES,
+				ObserverWatchlistPopover.TAB_AUTO_PAUSE,
+			]:
+				var tbtn: Button = wl_pop._tab_buttons.get(tab_id, null) as Button
+				if tbtn != null:
+					tbtn.pressed.emit()
+					await _frames(2)
+				_audit_popup_panel(ms, wl_pop, tag + "/Observer/WatchlistPopover:" + tab_id, vp)
+			var npc_tab_btn: Button = wl_pop._tab_buttons.get(ObserverWatchlistPopover.TAB_NPCS, null) as Button
+			if npc_tab_btn != null:
+				npc_tab_btn.pressed.emit()
+				await _frames(1)
+		else:
+			_add_runtime_finding(tag + "/Observer/WatchlistPopover", "ObserverWatchlistPopover is null")
+		ms._toggle_observer_watchlist()
+		await _frames(2)
+
+	# 4. WorldLegendsWindow (all 4 tabs in full pass, eras in quick pass)
+	ms._toggle_world_legends(ms._observer_clock_bar, "eras")
+	await _frames(3)
+	var wl_win: WorldLegendsWindow = ms._world_legends_win as WorldLegendsWindow
+	if wl_win == null or not wl_win.is_visible_in_tree():
+		_add_runtime_finding(tag + "/Observer/WorldLegends", "WorldLegendsWindow did not open")
+	else:
+		var wl_tabs: Array = WorldLegendsWindow.TABS if full_pass else ["eras"]
+		for wl_tab in wl_tabs:
+			wl_win.open_tab(str(wl_tab), ms.session)
+			await _frames(2)
+			_audit_tree(ms, wl_win, tag + "/Observer/WorldLegends:" + str(wl_tab), vp)
+	ms._toggle_world_legends(ms._observer_clock_bar, "eras")
+	await _frames(2)
+
+	# 5. CharacterWindow Biography in Observer Mode
+	if bio_pid != "":
+		ms._open_person(bio_pid, ms._map)
+		await _frames(3)
+		var cw: CharacterWindow = wh.window("character") as CharacterWindow
+		if cw == null or not wh.is_visible_in_tree():
+			_add_runtime_finding(tag + "/Observer/Window:character", "CharacterWindow failed to open for bio_pid=%s" % bio_pid)
+		else:
+			var interact_tab: Control = cw.find_child("Tab_interact", true, false) as Control
+			if interact_tab != null and interact_tab.visible:
+				_add_runtime_finding(tag + "/Observer/Window:character", "Tab_interact must be hidden in Observer Mode")
+			_audit_tree(ms, wh, tag + "/Observer/Window:character:biography", vp)
+			if full_pass:
+				for tab in ["overview", "combat", "equipment", "fate"]:
+					cw.open_tab(tab)
+					await _frames(2)
+					_audit_tree(ms, wh, tag + "/Observer/Window:character:" + tab, vp)
+				cw.open_tab("biography")
+				await _frames(1)
+	else:
+		_add_runtime_finding(tag + "/Observer/Window:character", "No living NPC found for Observer Biography audit")
+
+	# 6. RankingsWindow Rank Delta in Observer Mode
+	if full_pass:
+		ms._open_window("rankings", "1", "", null)
+		await _frames(2)
+		var rk_win: RankingsWindow = wh.window("rankings") as RankingsWindow
+		if rk_win != null:
+			rk_win.realm_names = ms.gd.realms().map(func(r): return str(r.get("name", "")))
+			rk_win.sync_observer_from_session(ms.session)
+			await _frames(2)
+			_audit_tree(ms, wh, tag + "/Observer/Window:rankings:live", vp)
+			if not bool(rk_win.view.get("on", false)) or Array(rk_win.view.get("rows", [])).is_empty():
+				var target_ri: int = 1 if ms.gd.realms().size() > 1 else 0
+				var target_title: String = str(ms.gd.realm(target_ri).get("name", ""))
+				var rk_rows: Array = []
+				var moves: Array[int] = [3, 0, -2, 1]
+				for idx in mini(4, notable.size()):
+					var npc: Dictionary = notable[idx]
+					var n_ri: int = int(npc.get("realm_index", 0))
+					var n_st: int = int(npc.get("stage", 0))
+					var n_sid: String = str(npc.get("sect_id", ""))
+					var n_sect: String = str(ms.session.db.peek_record("sects", n_sid).get("name", "")) if n_sid != "" else ""
+					rk_rows.append({
+						"rank": idx + 1,
+						"id": str(npc.get("id", "")),
+						"name": str(npc.get("name", "")),
+						"sect": n_sect,
+						"stage": ms.gd.realm_label(n_ri, n_st),
+						"realm": str(ms.gd.realm(n_ri).get("name", "")),
+						"power": 210.0 - float(idx) * 12.0,
+						"rating": 210.0 - float(idx) * 12.0,
+						"base": 208.0 - float(idx) * 12.0,
+						"offset": 2.0,
+						"state": "rated",
+						"move": moves[idx],
+						"has_prev": true,
+						"n": 6,
+						"you": false,
+						"portrait": GameQuery.portrait_of(ms.session, npc),
+					})
+				var obs_rk_view := {
+					"on": true,
+					"observer_mode": true,
+					"which": str(target_ri),
+					"title": target_title,
+					"player_realm": -1,
+					"player_rank": 0,
+					"total": maxi(80, notable.size()),
+					"last_batch": {"panels": 4, "queued": 10, "panel_fights": 24, "pair_fights": 8},
+					"rows": rk_rows,
+				}
+				wh.open_view("rankings", obs_rk_view, "", null)
+				rk_win.sync_observer_from_session(ms.session)
+				await _frames(2)
+				_audit_tree(ms, wh, tag + "/Observer/Window:rankings:rank_delta", vp)
+
+	# 7. EconomyWindow Observer Mode
+	ms._open_window("economy", "", "", null)
+	await _frames(2)
+	var ew: EconomyWindow = wh.window("economy") as EconomyWindow
+	if ew != null:
+		var ec_tabs: Array = EconomyWindow.TABS if full_pass else ["arbitrage"]
+		for et in ec_tabs:
+			ew.set_tab(str(et))
+			await _frames(2)
+			_audit_tree(ms, wh, tag + "/Observer/Window:economy:" + str(et), vp)
+
+	# 8. SectWindow Watch Sect
+	if full_pass and watched_sect_id != "":
+		ms._open_window("sect", watched_sect_id, "", null)
+		await _frames(2)
+		var sw: SectWindow = wh.window("sect") as SectWindow
+		if sw != null:
+			var watch_btn: Control = sw.find_child("ObserverWatchSectBtn", true, false) as Control
+			if watch_btn == null or not watch_btn.visible:
+				_add_runtime_finding(tag + "/Observer/Window:sect", "ObserverWatchSectBtn missing/hidden in Observer Mode")
+			_audit_tree(ms, wh, tag + "/Observer/Window:sect:watch", vp)
+
+	wh.close_panel()
+	await _frames(2)
+
+	# 9. GameMenu New Game Observer
+	ms._open_menu("new_game", ms._menu_button, false)
+	ms._menu.set_start_mode("observer")
+	ms._menu.fit_height(float(res.y))
+	await _frames(2)
+	_audit_tree(ms, ms._menu, tag + "/Observer/GameMenu:new_game", vp)
+	ms._menu.close_menu()
+	await _frames(2)
+
+
+func _crawl_observer_mode(ms: Control) -> void:
+	# Start a real "observer" session on MapScreen
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	await _frames(2)
+
+	ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+	var waited: int = 0
+	while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+		await _frames(1)
+		waited += 1
+	ms._reap_shutdown_jobs(true)
+	await _frames(4)
+	if ms.session == null or not ms.session.is_observer_mode():
+		_add_runtime_finding("observer_boot", "Failed to start real observer session on MapScreen")
+		return
+
+	# Watch 4 notable living cultivators and 1 Great Sect
+	var notable: Array[Dictionary] = _pick_observer_notable_npcs(ms.session, 12)
+	var watched_sect_id: String = ""
+	for idx in mini(4, notable.size()):
+		var pid: String = str(notable[idx].get("id", ""))
+		if pid != "":
+			ms.session.observer_set_watch("npc", pid, true, 2 if idx < 2 else 1)
+		if watched_sect_id == "":
+			var sid: String = str(notable[idx].get("sect_id", ""))
+			if sid != "":
+				watched_sect_id = sid
+	if watched_sect_id == "":
+		for sec in ms.session.db.all("sects"):
+			if sec is Dictionary and str(sec.get("kind", "")) == "great" and str(sec.get("id", "")) != "":
+				watched_sect_id = str(sec.get("id", ""))
+				break
+	if watched_sect_id != "":
+		ms.session.observer_set_watch("sect", watched_sect_id, true, 2)
+
+	# Step world-only seasons (capturing any real _collect_observer_auto_pause banner)
+	var all_ap: Dictionary = _observer_everything_auto_pause_prefs()
+	var real_pause_banner: Dictionary = {}
+	for step_i in 8:
+		var sr: Dictionary = ms.session.observer_step("1x", all_ap, {})
+		if bool(sr.get("pause_triggered", false)) and real_pause_banner.is_empty():
+			var pb: Dictionary = Dictionary(sr.get("pause_banner", {}))
+			if not Array(pb.get("rows", [])).is_empty():
+				real_pause_banner = pb
+		if step_i >= 3 and not real_pause_banner.is_empty():
+			break
+
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	await _frames(3)
+
+	var bio_pid: String = _pick_observer_richest_bio_npc(ms.session, notable)
+
+	# Full Observer crawl in EN at 1920x1080 and 1280x720
+	_phase("observer_en 1920x1080")
+	await _crawl_observer_screens_at_res(ms, "observer_en", RES_1080, bio_pid, watched_sect_id, notable, real_pause_banner, true)
+	_phase("observer_en 1280x720")
+	await _crawl_observer_screens_at_res(ms, "observer_en", RES_720, bio_pid, watched_sect_id, notable, real_pause_banner, true)
+
+	# Quick bilingual Observer crawl in VI at 1280x720, then restore EN
+	_phase("observer_vi 1280x720")
+	ms.loc.set_locale("vi")
+	await _frames(3)
+	await _crawl_observer_screens_at_res(ms, "observer_vi", RES_720, bio_pid, watched_sect_id, notable, real_pause_banner, false)
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+
+func _wait_ms_idle(ms: Control, max_frames: int = 1200) -> bool:
+	var waited: int = 0
+	var settle: int = 0
+	while ms != null and is_instance_valid(ms) and waited < max_frames:
+		var busy_now: bool = (
+			ms._job_busy()
+			or bool(ms._consent_modal_saving)
+			or (ms._job != null and ms._job.is_running())
+		)
+		if busy_now:
+			settle = 0
+		else:
+			settle += 1
+			if settle >= 4:
+				return true
+		await _frames(1)
+		waited += 1
+	return ms != null and is_instance_valid(ms) and not ms._job_busy()
+
+
+func _cleanup_divine_checkpoints(ms: Control) -> void:
+	if ms == null or not is_instance_valid(ms):
+		return
+	var saves_dir: String = ms._saves_dir()
+	var store := SaveStore.new(saves_dir)
+	var meta_store := SaveStore.new(saves_dir.path_join("meta"))
+	for slot in store.list_slots():
+		if str(slot).begins_with("divine_cp_"):
+			store.delete(str(slot))
+			meta_store.delete(str(slot))
+
+
+func _audit_god_arbitration_overlaps(ms: Control, ctx: String, vp_size: Vector2, expect_possessed: bool) -> void:
+	var zones: Array = []
+	if ms._z1 != null and is_instance_valid(ms._z1) and ms._z1.is_visible_in_tree():
+		zones.append(["Z1", ms._z1.get_global_rect()])
+	if ms._cartouche != null and is_instance_valid(ms._cartouche) and ms._cartouche.is_visible_in_tree():
+		zones.append(["Z1_Cartouche", ms._cartouche.get_global_rect()])
+	if ms._season_pause_banner != null and is_instance_valid(ms._season_pause_banner) and ms._season_pause_banner.is_visible_in_tree():
+		zones.append(["Z1a_PauseBanner", ms._season_pause_banner.get_global_rect()])
+	if ms._z2_box != null and is_instance_valid(ms._z2_box) and ms._z2_box.is_visible_in_tree():
+		zones.append(["Z2", ms._z2_box.get_global_rect()])
+	if ms._z3 != null and is_instance_valid(ms._z3) and ms._z3.is_visible_in_tree():
+		zones.append(["Z3", ms._z3.get_global_rect()])
+	if ms._z4 != null and is_instance_valid(ms._z4) and ms._z4.is_visible_in_tree():
+		zones.append(["Z4", ms._z4.get_global_rect()])
+	if ms._z5 != null and is_instance_valid(ms._z5) and ms._z5.is_visible_in_tree():
+		zones.append(["Z5", ms._z5.get_global_rect()])
+	if ms._win != null and is_instance_valid(ms._win) and ms._win.is_visible_in_tree():
+		zones.append(["Z6_WindowHost", ms._win.get_global_rect()])
+	elif ms._world_legends_win != null and is_instance_valid(ms._world_legends_win) and ms._world_legends_win.is_visible_in_tree():
+		zones.append(["Z6_WorldLegends", ms._world_legends_win.get_global_rect()])
+	if ms._god_drawer != null and is_instance_valid(ms._god_drawer) and ms._god_drawer.is_visible_in_tree():
+		zones.append(["GodModeDrawer", ms._god_drawer.get_global_rect()])
+
+	for i in zones.size():
+		var na: String = str(zones[i][0])
+		var ra: Rect2 = zones[i][1] as Rect2
+		if ra.size.x <= 0.5 or ra.size.y <= 0.5:
+			continue
+		for j in range(i + 1, zones.size()):
+			var nb: String = str(zones[j][0])
+			var rb: Rect2 = zones[j][1] as Rect2
+			if rb.size.x <= 0.5 or rb.size.y <= 0.5:
+				continue
+			# Z1_Cartouche sits inside Z1's top-bar layout with intentional 12 px bottom overhang.
+			if (na == "Z1" and nb == "Z1_Cartouche") or (na == "Z1_Cartouche" and nb == "Z1"):
+				continue
+			var inter: Rect2 = ra.intersection(rb)
+			if inter.size.x > 0.5 and inter.size.y > 0.5:
+				_add_layout_finding(
+					ctx,
+					"%s vs %s" % [na, nb],
+					"god_arbitration_overlap",
+					"intersection=%s a=%s b=%s vp=%s" % [str(inter), str(ra), str(rb), str(vp_size)]
+				)
+
+	# Include visible _music_player in pairwise overlap checks against top-bar items & HUD zones (0 px tolerance).
+	if ms._music_player != null and is_instance_valid(ms._music_player) and ms._music_player.is_visible_in_tree():
+		var mpr: Rect2 = ms._music_player.get_global_rect()
+		if mpr.size.x > 0.5 and mpr.size.y > 0.5:
+			var mp_targets: Array = [
+				["Z1SandboxMenuBtn", ms._z1_sandbox_menu_btn],
+				["Z1SandboxBar", ms._z1_sandbox_bar],
+				["ObserverClockBar", ms._observer_clock_bar],
+				["Z1_Cartouche", ms._cartouche],
+				["Z1_Boxes", ms._z1_boxes],
+				["MenuButton", ms._menu_button],
+				["Z1a_PauseBanner", ms._season_pause_banner],
+				["Z2", ms._z2_box],
+				["Z6_WindowHost", ms._win],
+				["Z6_WorldLegends", ms._world_legends_win],
+				["GodModeDrawer", ms._god_drawer],
+			]
+			for tpair in mp_targets:
+				var tctl: Control = tpair[1] as Control
+				if tctl == null or not is_instance_valid(tctl) or not tctl.is_visible_in_tree():
+					continue
+				var tr: Rect2 = tctl.get_global_rect()
+				if tr.size.x <= 0.5 or tr.size.y <= 0.5:
+					continue
+				var mp_inter: Rect2 = mpr.intersection(tr)
+				if mp_inter.size.x > 0.5 and mp_inter.size.y > 0.5:
+					_add_layout_finding(
+						ctx,
+						"MusicPlayer vs %s" % str(tpair[0]),
+						"music_player_overlap",
+						"intersection=%s music=%s target=%s vp=%s" % [str(mp_inter), str(mpr), str(tr), str(vp_size)]
+					)
+
+	if expect_possessed and vp_size.x < 1360.0:
+		if ms._z1_bar != null and is_instance_valid(ms._z1_bar) and ms._z1_bar.is_visible_in_tree():
+			_audit_bar_sibling_overlaps(ms._z1_bar, ctx + "/Z1Bar")
+		# Verify Z1 Option A compact fold: _box_power & _box_renown <= 52 px, _z1_sandbox_menu_btn visible, no right overflow
+		for box_pair in [["BoxPower", ms._box_power], ["BoxRenown", ms._box_renown]]:
+			var bctl: Control = box_pair[1] as Control
+			if bctl != null and is_instance_valid(bctl) and bctl.is_visible_in_tree():
+				var br: Rect2 = bctl.get_global_rect()
+				if br.size.x > 56.0:
+					_add_layout_finding(
+						ctx,
+						str(box_pair[0]),
+						"z1_option_a_not_folded",
+						"width=%.1f expected<=52.0 rect=%s" % [br.size.x, str(br)]
+					)
+		if ms._z1_sandbox_menu_btn == null or not ms._z1_sandbox_menu_btn.is_visible_in_tree():
+			_add_runtime_finding(ctx, "Z1 folded SandboxMenuBtn missing/hidden in POSSESSED_SANDBOX at 720p")
+		if ms._menu_button != null and ms._menu_button.is_visible_in_tree():
+			var mr: Rect2 = ms._menu_button.get_global_rect()
+			if mr.end.x > vp_size.x + 2.0:
+				_add_layout_finding(ctx, "MenuButton", "z1_menu_overflow", "rect=%s vp=%s" % [str(mr), str(vp_size)])
+		# Verify Z2 1-col slim rail (32 px h / 2 px sep) when GodModeDrawer is open at 720p
+		if ms._god_drawer != null and ms._god_drawer.is_visible_in_tree() and ms._z2_box != null and ms._z2_box.is_visible_in_tree():
+			if ms._z2_box.columns != 1:
+				_add_layout_finding(ctx, "Z2", "z2_not_1col_slim_rail", "columns=%d expected=1" % ms._z2_box.columns)
+			var z2r: Rect2 = ms._z2_box.get_global_rect()
+			if z2r.size.x > 56.0:
+				_add_layout_finding(ctx, "Z2", "z2_slim_rail_too_wide", "width=%.1f expected<=52.0" % z2r.size.x)
+			if ms._z2_box.get_theme_constant(&"v_separation") != 2:
+				_add_layout_finding(
+					ctx,
+					"Z2",
+					"z2_slim_rail_sep_mismatch",
+					"v_sep=%d expected=2" % ms._z2_box.get_theme_constant(&"v_separation")
+				)
+			for kind_k in ms._win_buttons:
+				var wb: Button = ms._win_buttons[kind_k] as Button
+				if wb != null and wb.visible and wb.is_visible_in_tree():
+					if absf(wb.custom_minimum_size.y - 32.0) > 1.0:
+						_add_layout_finding(
+							ctx,
+							"Z2/" + str(kind_k),
+							"z2_slim_btn_height_mismatch",
+							"min_h=%.1f actual_h=%.1f expected=32.0" % [wb.custom_minimum_size.y, wb.size.y]
+						)
+					break
+			# Verify Z6 clamped <= 540 px when Drawer is open at 720p, and CharacterWindow footer buttons stay inside Z6
+			if ms._win != null and ms._win.is_visible_in_tree():
+				var z6r: Rect2 = ms._win.get_global_rect()
+				if z6r.size.x > 544.0:
+					_add_layout_finding(ctx, "Z6_WindowHost", "z6_not_clamped_540", "width=%.1f rect=%s" % [z6r.size.x, str(z6r)])
+				if ms._win.current_kind() == "character":
+					var cw_z6: CharacterWindow = ms._win.window("character") as CharacterWindow
+					if cw_z6 != null and is_instance_valid(cw_z6) and cw_z6.is_visible_in_tree():
+						for fbtn_name in ["ObserverFollowBtn", "ObserverWatchBtn", "ObserverInterveneBtn", "ObserverPossessBtn"]:
+							var fbtn: Control = cw_z6.find_child(fbtn_name, true, false) as Control
+							if fbtn == null or not is_instance_valid(fbtn) or not fbtn.is_visible_in_tree():
+								_add_runtime_finding(ctx, "Z6 CharacterWindow footer button '%s' missing/hidden in POSSESSED_SANDBOX" % fbtn_name)
+								continue
+							var fbr: Rect2 = fbtn.get_global_rect()
+							if (
+								fbr.position.x < z6r.position.x - 1.0
+								or fbr.position.y < z6r.position.y - 1.0
+								or fbr.end.x > z6r.end.x + 1.0
+								or fbr.end.y > z6r.end.y + 1.0
+							):
+								_add_layout_finding(
+									ctx,
+									"Z6/CharacterWindow/" + fbtn_name,
+									"z6_footer_btn_outside_bounds",
+									"btn=%s z6=%s" % [str(fbr), str(z6r)]
+								)
+
+
+func _audit_god_drawer_geometry(ms: Control, drawer: Control, ctx: String) -> void:
+	if drawer == null or not is_instance_valid(drawer) or not drawer.is_visible_in_tree():
+		return
+	var dr: Rect2 = drawer.get_global_rect()
+	if dr.size.x > 340.5:
+		_add_layout_finding(
+			ctx,
+			"GodModeDrawer",
+			"god_drawer_width_overflow",
+			"width=%.1f expected<=340.5 rect=%s" % [dr.size.x, str(dr)]
+		)
+	if ms._z2_box != null and is_instance_valid(ms._z2_box) and ms._z2_box.is_visible_in_tree():
+		var z2r: Rect2 = ms._z2_box.get_global_rect()
+		var inter: Rect2 = dr.intersection(z2r)
+		if inter.size.x > 0.5 and inter.size.y > 0.5:
+			_add_layout_finding(
+				ctx,
+				"GodModeDrawer vs Z2",
+				"god_drawer_overlaps_z2",
+				"intersection=%s drawer=%s z2=%s" % [str(inter), str(dr), str(z2r)]
+			)
+
+
+func _crawl_god_drawer_all_tabs(
+	ms: Control,
+	tag: String,
+	vp: Vector2,
+	npc_a: String,
+	npc_b: String,
+	place_id: String,
+	sect_id: String,
+	expand_accordions: bool
+) -> void:
+	var drawer: _GodModeDrawer = ms._god_drawer as _GodModeDrawer
+	if drawer == null:
+		_add_runtime_finding(tag + "/GodDrawer", "GodModeDrawer is null on MapScreen")
+		return
+	drawer._target_npc_id = npc_a
+	drawer._fighter_a_id = npc_a
+	drawer._fighter_b_id = npc_b
+	drawer._tie_a_id = npc_a
+	drawer._tie_b_id = npc_b
+	drawer._target_place_id = place_id
+	drawer._relocate_place_id = place_id
+	drawer._sect_a_id = sect_id
+	drawer._qi_mult = 3.0
+
+	ms._open_god_drawer(_GodModeDrawer.TAB_SCULPT, "npc", npc_a)
+	await _frames(3)
+	if not drawer.is_visible_in_tree():
+		_add_runtime_finding(tag + "/GodDrawer", "GodModeDrawer did not become visible")
+		return
+
+	var saved_folds: Dictionary = drawer._fold_states.duplicate(true)
+	for tab_idx in _GodModeDrawer.TAB_SPECS.size():
+		var spec: Dictionary = _GodModeDrawer.TAB_SPECS[tab_idx]
+		var tab_slug: String = str(spec.get("id", str(tab_idx)))
+		if tab_idx < drawer._tab_buttons.size() and drawer._tab_buttons[tab_idx] != null:
+			drawer._tab_buttons[tab_idx].pressed.emit()
+		else:
+			drawer.open_for_target(tab_idx, "", "")
+		await _frames(2)
+		var tab_ctx := "%s/GodDrawer:%s" % [tag, tab_slug]
+		_audit_tree(ms, drawer, tab_ctx, vp)
+		_audit_god_drawer_geometry(ms, drawer, tab_ctx)
+		if expand_accordions and tab_idx in [_GodModeDrawer.TAB_SCULPT, _GodModeDrawer.TAB_WEAVE, _GodModeDrawer.TAB_WORLD]:
+			for fk in drawer._fold_states.keys():
+				drawer._fold_states[fk] = false
+			drawer._rebuild_active_tab()
+			await _frames(2)
+			var exp_ctx := "%s/GodDrawer:%s:expanded" % [tag, tab_slug]
+			_audit_tree(ms, drawer, exp_ctx, vp)
+			_audit_god_drawer_geometry(ms, drawer, exp_ctx)
+		if tab_idx == _GodModeDrawer.TAB_RIPPLES:
+			# Expand any "What Happened Since" downstream ripple rows and audit them too.
+			var expanded_any: bool = false
+			for b_node in drawer.find_children("BtnRipplesExpand_*", "Button", true, false):
+				if b_node is Button and (b_node as Button).is_visible_in_tree():
+					(b_node as Button).pressed.emit()
+					expanded_any = true
+					break
+			if expanded_any:
+				await _frames(2)
+				var rip_ctx := "%s/GodDrawer:ripples:expanded" % tag
+				_audit_tree(ms, drawer, rip_ctx, vp)
+				_audit_god_drawer_geometry(ms, drawer, rip_ctx)
+	drawer._fold_states = saved_folds
+	drawer._rebuild_active_tab()
+	await _frames(2)
+
+
+func _crawl_god_mode(ms: Control) -> void:
+	# Ensure we start Phase 7 on a live Observer Mode session with sandbox_mode == false
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	if ms._world_legends_win != null and ms._world_legends_win.visible:
+		ms._world_legends_win.visible = false
+	if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+		ms._season_pause_banner.call(&"hide_banner")
+	await _frames(2)
+
+	if ms.session == null or not ms.session.is_observer_mode() or ms.session.is_sandbox_mode():
+		ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+		var waited: int = 0
+		while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		ms._reap_shutdown_jobs(true)
+		await _frames(4)
+	if ms.session == null or not ms.session.is_observer_mode():
+		_add_runtime_finding("god_mode_boot", "Failed to prepare Observer Mode session for Phase 7")
+		return
+
+	# Pick two distinct living non-beast NPCs, a Great Sect, and a rich settled place/province
+	var notable: Array[Dictionary] = _pick_observer_notable_npcs(ms.session, 16)
+	var npc_a: String = str(notable[0].get("id", "")) if notable.size() >= 1 else ""
+	var npc_b: String = str(notable[1].get("id", "")) if notable.size() >= 2 else ""
+	var possess_pid: String = str(notable[2].get("id", "")) if notable.size() >= 3 else npc_b
+	if npc_a == "" or npc_b == "":
+		_add_runtime_finding("god_mode_boot", "Insufficient living cultivators for Phase 7 God Mode crawl")
+		return
+	var watched_sect_id: String = ""
+	for n_rec in notable:
+		var sid_c: String = str(n_rec.get("sect_id", "")).strip_edges()
+		if sid_c != "":
+			watched_sect_id = sid_c
+			break
+	if watched_sect_id == "":
+		for sec in ms.session.db.all("sects"):
+			if sec is Dictionary and str(sec.get("id", "")) != "":
+				watched_sect_id = str(sec.get("id", ""))
+				break
+	var target_place_id: String = str(notable[0].get("location_id", "")).strip_edges()
+	var target_prov_id: int = _find_rich_province(ms.session)
+	for kp_v in GameQuery.known_places(ms.session):
+		if kp_v is Dictionary:
+			var kp: Dictionary = kp_v as Dictionary
+			var kp_id: String = str(kp.get("id", "")).strip_edges()
+			var kp_kind: String = str(kp.get("kind", "")).strip_edges()
+			if kp_id != "" and kp_kind in ["city", "sect_hall", "town", "market", "village"]:
+				target_place_id = kp_id
+				break
+
+	# Capture a real auto-pause banner before entering sandbox so Z1a pill arbitration can also be audited
+	var real_pause_banner: Dictionary = {}
+	var all_ap: Dictionary = _observer_everything_auto_pause_prefs()
+	for _st in 6:
+		var sr: Dictionary = ms.session.observer_step("1x", all_ap, {})
+		if bool(sr.get("pause_triggered", false)):
+			var pb: Dictionary = Dictionary(sr.get("pause_banner", {}))
+			if not Array(pb.get("rows", [])).is_empty():
+				real_pause_banner = pb
+				break
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	await _frames(3)
+
+	# 1. Read-only GodModeDrawer in OBSERVER_READONLY + clicking an actual commit action triggers Surface 1.3 SandboxConsentModal
+	var drawer_ref: _GodModeDrawer = ms._god_drawer as _GodModeDrawer
+	for res_c in [RES_720, RES_1080]:
+		var vp_c: Vector2 = await _resize_and_settle(ms, res_c)
+		var ctag := "god_readonly_en/%dx%d" % [res_c.x, res_c.y]
+		ms._toggle_observer_drawer()
+		await _frames(3)
+		if drawer_ref == null or not drawer_ref.is_visible_in_tree():
+			_add_runtime_finding(ctag + "/ReadOnlyDrawer", "Read-only GodModeDrawer did not open in OBSERVER_READONLY on drawer toggle")
+		else:
+			drawer_ref._target_npc_id = npc_a
+			drawer_ref._stones_amount = 10000
+			drawer_ref._fold_states["sculpt_stones"] = false
+			drawer_ref._rebuild_active_tab()
+			await _frames(2)
+			_audit_tree(ms, drawer_ref, ctag + "/ReadOnlyDrawer", vp_c)
+			_audit_god_drawer_geometry(ms, drawer_ref, ctag + "/ReadOnlyDrawer")
+			var ro_grant_btn: Button = drawer_ref.find_child("BtnGrantStones", true, false) as Button
+			if ro_grant_btn == null or not ro_grant_btn.is_visible_in_tree():
+				_add_runtime_finding(ctag + "/SandboxConsentModal", "BtnGrantStones missing/hidden in read-only GodModeDrawer")
+			else:
+				ro_grant_btn.pressed.emit()
+				await _frames(3)
+				if not ms._is_sandbox_consent_open():
+					_add_runtime_finding(ctag + "/SandboxConsentModal", "Clicking BtnGrantStones in OBSERVER_READONLY did not open SandboxConsentModal")
+				else:
+					_audit_tree(ms, ms._sandbox_consent_modal, ctag + "/SandboxConsentModal", vp_c)
+					var modal_r: Rect2 = ms._sandbox_consent_modal.get_global_rect()
+					if modal_r.size.y > vp_c.y - 24.0:
+						_add_layout_finding(
+							ctag + "/SandboxConsentModal",
+							"SandboxConsentModal",
+							"consent_modal_height_overflow",
+							"height=%.1f max=%.1f rect=%s vp=%s" % [modal_r.size.y, vp_c.y - 24.0, str(modal_r), str(vp_c)]
+						)
+					ms._close_sandbox_consent_modal(true)
+					await _frames(2)
+		ms._close_god_drawer()
+		await _frames(2)
+
+	# 2. Verify GodModeDrawer -> GodModeOps preview & op contract produces 0 runtime errors,
+	#    and enact real decrees through GodModeDrawer buttons + MapScreen handlers (organically earning Journal milestones)
+	var pv_stones: Dictionary = GameQuery.god_mode_preview(ms.session, "grant_stones", {"target_id": npc_a, "amount": 10000})
+	if not bool(pv_stones.get("ok", false)):
+		_add_runtime_finding("god_drawer_contract/grant_stones", "god_mode_preview(grant_stones) failed: %s" % str(pv_stones))
+	var pv_drain: Dictionary = GameQuery.god_mode_preview(ms.session, "drain_stones", {"target_id": npc_a, "amount": 1000})
+	if not bool(pv_drain.get("ok", false)):
+		_add_runtime_finding("god_drawer_contract/drain_stones", "god_mode_preview(drain_stones) failed: %s" % str(pv_drain))
+	var pv_qi: Dictionary = GameQuery.god_mode_preview(ms.session, "shift_land_qi", {"place_id": target_place_id, "qi_mult_divine": 2.5})
+	if not bool(pv_qi.get("ok", false)):
+		_add_runtime_finding("god_drawer_contract/shift_land_qi", "god_mode_preview(shift_land_qi) failed: %s" % str(pv_qi))
+	var pv_duel: Dictionary = GameQuery.preview_duel_odds(ms.session, npc_a, npc_b)
+	if not bool(pv_duel.get("ok", false)):
+		_add_runtime_finding("god_drawer_contract/force_duel", "preview_duel_odds(%s, %s) failed: %s" % [npc_a, npc_b, str(pv_duel)])
+
+	# Open drawer, click BtnGrantStones -> accept SandboxConsentModal -> executes grant_stones through MapScreen
+	ms._open_god_drawer(_GodModeDrawer.TAB_SCULPT, "npc", npc_a)
+	await _frames(2)
+	if drawer_ref != null:
+		drawer_ref._target_npc_id = npc_a
+		drawer_ref._stones_amount = 10000
+		drawer_ref._fold_states["sculpt_stones"] = false
+		drawer_ref._rebuild_active_tab()
+		await _frames(2)
+		var btn_grant: Button = drawer_ref.find_child("BtnGrantStones", true, false) as Button
+		if btn_grant != null:
+			btn_grant.pressed.emit()
+			await _frames(3)
+		if ms._is_sandbox_consent_open() and ms._sandbox_consent_accept_btn != null:
+			ms._sandbox_consent_accept_btn.pressed.emit()
+			await _wait_ms_idle(ms)
+	if not ms.session.is_sandbox_mode():
+		_add_runtime_finding("god_mode_enable", "Accepting SandboxConsentModal did not enable sandbox mode")
+		return
+
+	# Enact shift_land_qi via real BtnApplyQi button
+	if drawer_ref != null:
+		drawer_ref._target_place_id = target_place_id
+		drawer_ref._qi_mult = 3.0
+		drawer_ref._fold_states["world_qi"] = false
+		drawer_ref.open_for_target(_GodModeDrawer.TAB_WORLD, "place", target_place_id)
+		drawer_ref._qi_mult = 3.0
+		drawer_ref._rebuild_active_tab()
+		await _frames(2)
+		var btn_qi: Button = drawer_ref.find_child("BtnApplyQi", true, false) as Button
+		if btn_qi == null:
+			_add_runtime_finding("god_mode_ops", "BtnApplyQi not found on World tab")
+		else:
+			btn_qi.pressed.emit()
+			await _wait_ms_idle(ms)
+
+		# Enact non-lethal force_duel via real BtnLaunchDuel button (and close spectator replay afterward)
+		drawer_ref._fighter_a_id = npc_a
+		drawer_ref._fighter_b_id = npc_b
+		drawer_ref._duel_lethal = false
+		drawer_ref._fold_states["weave_duel"] = false
+		drawer_ref._tab_buttons[_GodModeDrawer.TAB_WEAVE].pressed.emit()
+		await _frames(2)
+		var btn_duel: Button = drawer_ref.find_child("BtnLaunchDuel", true, false) as Button
+		if btn_duel == null:
+			_add_runtime_finding("god_mode_ops", "BtnLaunchDuel not found on Weave tab")
+		else:
+			btn_duel.pressed.emit()
+			await _wait_ms_idle(ms)
+			if ms._fight != null and ms._fight.visible:
+				ms._fight.close_screen()
+				await _wait_ms_idle(ms)
+
+	var iv_count: int = int(ms.session.observer_state().get("intervention_count", 0))
+	if iv_count < 3:
+		_add_runtime_finding("god_mode_ops", "Expected >= 3 button-driven interventions, got %d" % iv_count)
+
+	ms._sync_god_mode_session_bindings()
+	ms._rebuild_places()
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	await _frames(3)
+
+	# 3. Walk all 5 GodModeDrawer tabs + expand accordions + ObserverJournalWindow + Contextual Sheets at 1080p & 720p (EN)
+	for res_g in [RES_1080, RES_720]:
+		var vp_g: Vector2 = await _resize_and_settle(ms, res_g)
+		ms._sync_observer_chrome()
+		ms._layout_observer_hud()
+		await _frames(2)
+		var gtag := "god_en/%dx%d" % [res_g.x, res_g.y]
+
+		_phase("god_en drawer %dx%d" % [res_g.x, res_g.y])
+		await _crawl_god_drawer_all_tabs(ms, gtag, vp_g, npc_a, npc_b, target_place_id, watched_sect_id, true)
+
+		# ObserverJournalWindow across categories + height <= vp.y - 32 + FooterBar/BtnCloseFooter inside viewport
+		ms._on_god_drawer_open_journal_requested()
+		await _frames(3)
+		if ms._journal_win == null or not ms._journal_win.is_visible_in_tree():
+			_add_runtime_finding(gtag + "/ObserverJournal", "ObserverJournalWindow did not open")
+		else:
+			var jrect: Rect2 = ms._journal_win.get_global_rect()
+			if jrect.size.y > vp_g.y - 32.0:
+				_add_layout_finding(
+					gtag + "/ObserverJournal",
+					"ObserverJournalWindow",
+					"journal_height_overflow",
+					"height=%.1f max=%.1f rect=%s vp=%s" % [jrect.size.y, vp_g.y - 32.0, str(jrect), str(vp_g)]
+				)
+			var vp_box := Rect2(Vector2.ZERO, vp_g)
+			for jnode_name in ["FooterBar", "BtnCloseFooter"]:
+				var jctl: Control = ms._journal_win.find_child(jnode_name, true, false) as Control
+				if jctl == null or not is_instance_valid(jctl) or not jctl.is_visible_in_tree():
+					_add_runtime_finding(gtag + "/ObserverJournal", "Journal node '%s' missing/hidden" % jnode_name)
+				else:
+					var jr: Rect2 = jctl.get_global_rect()
+					if (
+						jr.position.x < vp_box.position.x - 1.0
+						or jr.position.y < vp_box.position.y - 1.0
+						or jr.end.x > vp_box.end.x + 1.0
+						or jr.end.y > vp_box.end.y + 1.0
+					):
+						_add_layout_finding(
+							gtag + "/ObserverJournal",
+							"ObserverJournalWindow/" + jnode_name,
+							"journal_footer_outside_viewport",
+							"rect=%s vp=%s" % [str(jr), str(vp_g)]
+						)
+			_audit_tree(ms, ms._journal_win, gtag + "/ObserverJournal:all", vp_g)
+			for cat_id in ["intervene", "sculpt", "world", "incarnate"]:
+				var cbtn: Button = ms._journal_win._cat_buttons.get(cat_id, null) as Button
+				if cbtn != null:
+					cbtn.pressed.emit()
+					await _frames(2)
+					_audit_tree(ms, ms._journal_win, gtag + "/ObserverJournal:" + cat_id, vp_g)
+			ms._journal_win.close_dialog()
+			await _frames(2)
+
+		ms._close_god_drawer()
+		await _frames(2)
+
+		# NewsWindow with sandbox-only [Divine] filter active
+		ms._open_window("news", "", "", null)
+		await _frames(3)
+		var nw: NewsWindow = ms._win.window("news") as NewsWindow
+		if nw == null or not ms._win.is_visible_in_tree():
+			_add_runtime_finding(gtag + "/NewsWindow", "NewsWindow failed to open in OBSERVER_GOD")
+		else:
+			var div_btn: Button = nw.find_child("Filter_divine", true, false) as Button
+			if div_btn == null or not div_btn.is_visible_in_tree():
+				_add_runtime_finding(gtag + "/NewsWindow", "Sandbox-only [Divine] filter pill (Filter_divine) missing/hidden")
+			else:
+				div_btn.pressed.emit()
+				await _frames(3)
+				_audit_tree(ms, ms._win, gtag + "/NewsWindow:divine", vp_g)
+
+		# CharacterWindow: [Intervene], [Possess], and "Caused by your hand" badge
+		ms._open_person(npc_a, ms._map)
+		await _frames(3)
+		var cw: CharacterWindow = ms._win.window("character") as CharacterWindow
+		if cw == null or not ms._win.is_visible_in_tree():
+			_add_runtime_finding(gtag + "/CharacterWindow", "CharacterWindow failed to open for npc_a in OBSERVER_GOD")
+		else:
+			var iv_btn: Control = cw.find_child("ObserverInterveneBtn", true, false) as Control
+			var pos_btn: Control = cw.find_child("ObserverPossessBtn", true, false) as Control
+			if iv_btn == null or not iv_btn.is_visible_in_tree():
+				_add_runtime_finding(gtag + "/CharacterWindow", "ObserverInterveneBtn missing/hidden in OBSERVER_GOD")
+			if pos_btn == null or not pos_btn.is_visible_in_tree():
+				_add_runtime_finding(gtag + "/CharacterWindow", "ObserverPossessBtn missing/hidden in OBSERVER_GOD")
+			var ripple_nodes: Array[Node] = cw.find_children("BioDivineRipple_*", "", true, false)
+			if ripple_nodes.is_empty():
+				_add_runtime_finding(gtag + "/CharacterWindow", "No 'Caused by your hand' (BioDivineRipple_*) badge found after divine ops on npc_a")
+			_audit_tree(ms, ms._win, gtag + "/CharacterWindow:god_bio", vp_g)
+
+		# SectWindow: [Intervene]
+		if watched_sect_id != "":
+			ms._open_window("sect", watched_sect_id, "", null)
+			await _frames(3)
+			var sw: SectWindow = ms._win.window("sect") as SectWindow
+			if sw != null and ms._win.is_visible_in_tree():
+				var siv_btn: Control = sw.find_child("ObserverInterveneSectBtn", true, false) as Control
+				if siv_btn == null or not siv_btn.is_visible_in_tree():
+					_add_runtime_finding(gtag + "/SectWindow", "ObserverInterveneSectBtn missing/hidden in OBSERVER_GOD")
+				_audit_tree(ms, ms._win, gtag + "/SectWindow:god", vp_g)
+
+		# ProvinceWindow: [Weave / Qi]
+		ms._open_window("provinces", str(target_prov_id), "", null)
+		await _frames(3)
+		var pw: ProvinceWindow = ms._win.window("provinces") as ProvinceWindow
+		if pw != null and ms._win.is_visible_in_tree():
+			var wqi_btn: Control = pw.find_child("ObserverWeaveQiBtn", true, false) as Control
+			if wqi_btn == null or not wqi_btn.is_visible_in_tree():
+				_add_runtime_finding(gtag + "/ProvinceWindow", "ObserverWeaveQiBtn missing/hidden in OBSERVER_GOD")
+			_audit_tree(ms, ms._win, gtag + "/ProvinceWindow:god", vp_g)
+
+		ms._win.close_panel()
+		await _frames(2)
+
+	# 3b. Walk ALL 5 GodModeDrawer tabs in vi AND en_PSEUDO at 1280x720 (asserting width <= 340.5 & 0 px Z2 overlap)
+	for loc_drawer in ["vi", Loc.PSEUDO_LOCALE]:
+		ms.loc.set_locale(loc_drawer)
+		await _frames(3)
+		var vp_loc: Vector2 = await _resize_and_settle(ms, RES_720)
+		ms._sync_observer_chrome()
+		ms._layout_observer_hud()
+		await _frames(2)
+		var ltag := "god_%s/1280x720" % loc_drawer
+		_phase("god_%s drawer 1280x720" % loc_drawer)
+		await _crawl_god_drawer_all_tabs(ms, ltag, vp_loc, npc_a, npc_b, target_place_id, watched_sect_id, true)
+		ms._close_god_drawer()
+		await _frames(2)
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+	# 4. Real button-driven possess_npc into POSSESSED_SANDBOX & 1280x720 zero-overlap arbitration (EN & VI)
+	_phase("god_possessed_sandbox 1280x720")
+	if drawer_ref != null:
+		ms._open_god_drawer(_GodModeDrawer.TAB_INCARNATE, "npc", possess_pid)
+		await _frames(2)
+		var btn_poss: Button = drawer_ref.find_child("BtnPossessCultivator", true, false) as Button
+		if btn_poss != null:
+			btn_poss.pressed.emit()
+			await _frames(2)
+			var btn_confirm_poss: Button = drawer_ref.find_child("BtnConfirmCommit", true, false) as Button
+			if btn_confirm_poss != null:
+				btn_confirm_poss.pressed.emit()
+				await _wait_ms_idle(ms)
+	if ms.session.session_mode() != "POSSESSED_SANDBOX":
+		_add_runtime_finding("god_possessed_boot", "Button-driven possess_npc(%s) did not enter POSSESSED_SANDBOX (mode=%s)" % [possess_pid, ms.session.session_mode()])
+		return
+	ms._sync_god_mode_session_bindings()
+	ms._rebuild_places()
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_right_rail()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	await _frames(4)
+
+	for loc_code in ["en", "vi"]:
+		ms.loc.set_locale(loc_code)
+		await _frames(3)
+		var vp_p: Vector2 = await _resize_and_settle(ms, RES_720)
+		var ptag := "possessed_sandbox_%s/1280x720" % loc_code
+
+		# Open Z6 (CharacterWindow) + GodModeDrawer + Z1a auto-docked pill simultaneously
+		ms._open_person(npc_a, ms._map)
+		await _frames(2)
+		ms._open_god_drawer(_GodModeDrawer.TAB_SCULPT, "npc", npc_a)
+		await _frames(2)
+		ms._sync_observer_chrome()
+		ms._layout_right_rail()
+		ms._layout_observer_hud()
+		ms._layout_bottom_toolbar()
+		if not real_pause_banner.is_empty():
+			ms._on_observer_auto_paused(real_pause_banner)
+		await _frames(3)
+
+		_audit_tree(ms, ms._z1, ptag + "/HUD/Z1", vp_p)
+		_audit_tree(ms, ms._z2_box, ptag + "/HUD/Z2", vp_p)
+		_audit_tree(ms, ms._z5, ptag + "/HUD/Z5", vp_p)
+		_audit_tree(ms, ms._win, ptag + "/Z6:character", vp_p)
+		_audit_tree(ms, ms._god_drawer, ptag + "/GodDrawer", vp_p)
+		if ms._season_pause_banner != null and ms._season_pause_banner.is_visible_in_tree():
+			_audit_tree(ms, ms._season_pause_banner, ptag + "/Z1a:pause_banner", vp_p)
+		_audit_god_arbitration_overlaps(ms, ptag + "/Arbitration:character", vp_p, true)
+
+		# Also verify WorldLegendsWindow + GodModeDrawer at 1280x720 in POSSESSED_SANDBOX
+		ms._win.close_panel()
+		await _frames(2)
+		ms._open_world_legends_at("eras", "", ms._z1_sandbox_menu_btn)
+		await _frames(3)
+		ms._layout_observer_hud()
+		await _frames(2)
+		if ms._world_legends_win != null and ms._world_legends_win.is_visible_in_tree():
+			_audit_tree(ms, ms._world_legends_win, ptag + "/Z6:world_legends", vp_p)
+		_audit_god_arbitration_overlaps(ms, ptag + "/Arbitration:world_legends", vp_p, true)
+
+		if ms._world_legends_win != null and ms._world_legends_win.visible:
+			ms._world_legends_win.visible = false
+		if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+			ms._season_pause_banner.call(&"hide_banner")
+		ms._close_god_drawer()
+		ms._win.close_panel()
+		await _frames(2)
+
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+
+func _find_all_active_travelers(session: GameSession) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if session == null or session.db == null:
+		return out
+	var player_id: String = str(session.player.id) if session.player != null else ""
+	var people_tbl: Dictionary = session.db.table_view("people")
+	for raw_pid in people_tbl:
+		var raw_p: Variant = people_tbl[raw_pid]
+		if not (raw_p is Dictionary):
+			continue
+		var rec: Dictionary = raw_p as Dictionary
+		if not bool(rec.get("alive", false)) or bool(rec.get("is_beast", false)) or bool(rec.get("is_player", false)):
+			continue
+		var pid: String = raw_pid if raw_pid is String else str(rec.get("id", raw_pid))
+		if pid == "" or (player_id != "" and pid == player_id):
+			continue
+		var agent_v: Variant = rec.get("agent", null)
+		if not (agent_v is Dictionary):
+			continue
+		var travel_v: Variant = (agent_v as Dictionary).get("travel", null)
+		if not (travel_v is Dictionary):
+			continue
+		var dest_id: String = str((travel_v as Dictionary).get("dest_id", "")).strip_edges()
+		if dest_id == "":
+			continue
+		out.append({
+			"pid": pid,
+			"rec": rec,
+			"dest_id": dest_id,
+			"realm_index": int(rec.get("realm_index", 0)),
+			"eta_seasons": int((travel_v as Dictionary).get("eta_seasons", 1)),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra: int = int(a.get("realm_index", 0))
+		var rb: int = int(b.get("realm_index", 0))
+		if ra != rb:
+			return ra > rb
+		return str(a.get("pid", "")) < str(b.get("pid", ""))
+	)
+	return out
+
+
+func _find_province_with_incoming_travelers(session: GameSession) -> Dictionary:
+	if session == null or session.db == null:
+		return {"province_id": 0, "place_id": "", "count": 0}
+	var dest_counts: Dictionary = {}
+	for entry in _find_all_active_travelers(session):
+		var did: String = str(entry.get("dest_id", "")).strip_edges()
+		if did != "":
+			dest_counts[did] = int(dest_counts.get(did, 0)) + 1
+	var best_prov: int = 0
+	var best_place: String = ""
+	var best_count: int = 0
+	for prov_v in GameQuery.provinces(session):
+		if not (prov_v is Dictionary):
+			continue
+		var prov_id: int = int((prov_v as Dictionary).get("id", 0))
+		if prov_id <= 0:
+			continue
+		var pv: Dictionary = GameQuery.province(session, prov_id)
+		var pids_map: Dictionary = Dictionary(pv.get("place_ids", {}))
+		var prov_total: int = 0
+		var hit_place: String = ""
+		for raw_pl_id in pids_map.values():
+			var pl_id: String = str(raw_pl_id).strip_edges()
+			if pl_id == "" or not dest_counts.has(pl_id):
+				continue
+			var inc: Dictionary = GameQuery.incoming_travelers(session, pl_id)
+			var cnt: int = Array(inc.get("travelers", [])).size()
+			if cnt > 0:
+				prov_total += cnt
+				if hit_place == "":
+					hit_place = pl_id
+		if prov_total > best_count:
+			best_count = prov_total
+			best_prov = prov_id
+			best_place = hit_place
+	return {"province_id": best_prov, "place_id": best_place, "count": best_count}
+
+
+func _audit_cluster_picker_popup(ms: Control, pop: PopupPanel, ctx: String, main_vp: Vector2) -> void:
+	if pop == null or not is_instance_valid(pop):
+		_add_runtime_finding(ctx, "TravelerClusterPickerPopup is null/invalid")
+		return
+	if not pop.visible:
+		_add_runtime_finding(ctx, "TravelerClusterPickerPopup did not become visible")
+		return
+	var pop_rect := Rect2(Vector2(pop.position), Vector2(pop.size))
+	if pop_rect.size.x <= 0.5 or pop_rect.size.y <= 0.5:
+		_add_layout_finding(ctx, pop.name, "cluster_popup_zero_size", "rect=%s" % str(pop_rect))
+		return
+	if (
+		pop_rect.position.x < -2.0
+		or pop_rect.position.y < -2.0
+		or pop_rect.end.x > main_vp.x + 2.0
+		or pop_rect.end.y > main_vp.y + 2.0
+	):
+		_add_layout_finding(ctx, pop.name, "cluster_popup_viewport_overflow", "rect=%s vp=%s" % [str(pop_rect), str(main_vp)])
+	var inner_root: Node = pop.get_node_or_null("ClusterPickerRoot")
+	if inner_root == null:
+		inner_root = pop
+	_audit_tree(ms, inner_root, ctx, Vector2(pop.size))
+
+
+func _crawl_npc_agency_ui(ms: Control) -> void:
+	# Clean state & start a real Observer Mode session on a live world
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	if ms.has_method(&"_close_god_drawer"):
+		ms._close_god_drawer()
+	if ms._world_legends_win != null and ms._world_legends_win.visible:
+		ms._world_legends_win.visible = false
+	if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+		ms._season_pause_banner.call(&"hide_banner")
+	if ms._map != null and ms._map.has_method(&"close_traveler_cluster_picker"):
+		ms._map.call(&"close_traveler_cluster_picker")
+	await _frames(2)
+
+	ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+	var waited: int = 0
+	while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+		await _frames(1)
+		waited += 1
+	ms._reap_shutdown_jobs(true)
+	await _frames(4)
+	if ms.session == null or not ms.session.is_observer_mode():
+		_add_runtime_finding("npc_agency_boot", "Failed to boot real Observer Mode session for Phase 8")
+		return
+
+	# Watch notable living cultivators, then advance 4-8 real observer seasons so S8.3 NPCs travel across the continent
+	var notable: Array[Dictionary] = _pick_observer_notable_npcs(ms.session, 16)
+	for idx in mini(6, notable.size()):
+		var npid: String = str(notable[idx].get("id", ""))
+		if npid != "":
+			ms.session.observer_set_watch("npc", npid, true, 2 if idx < 3 else 1)
+
+	var active_travelers: Array[Dictionary] = []
+	for step_i in 8:
+		ms.session.observer_step("1x", {}, {})
+		if step_i >= 3:
+			active_travelers = _find_all_active_travelers(ms.session)
+			if active_travelers.size() >= 6:
+				break
+	if active_travelers.is_empty():
+		for _extra in 6:
+			ms.session.observer_step("1x", {}, {})
+			active_travelers = _find_all_active_travelers(ms.session)
+			if not active_travelers.is_empty():
+				break
+	if active_travelers.is_empty():
+		_add_runtime_finding("npc_agency_sim", "No active S8.3 traveling NPCs found after advancing observer seasons")
+		return
+
+	# Watch up to 4 real actively traveling NPCs so 'watched' filter is richly populated too
+	for ti in mini(4, active_travelers.size()):
+		var tpid: String = str(active_travelers[ti].get("pid", ""))
+		if tpid != "":
+			ms.session.observer_set_watch("npc", tpid, true, 2)
+
+	ms._map.zoom_fit()
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	ms._refresh_map_traveler_overlay()
+	await _frames(3)
+
+	# 8.1 Cycle MapTravelersFilterBtn across watched, arc_leads, elites, off in Observer Mode (en, vi, en_PSEUDO) at 1280x720
+	_phase("npc_agency_z4_filters 1280x720")
+	var filter_btn: Button = ms._travelers_button
+	if filter_btn == null or not is_instance_valid(filter_btn):
+		_add_runtime_finding("npc_agency/MapTravelersFilterBtn", "MapTravelersFilterBtn is missing on MapScreen")
+	else:
+		for loc_code in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_code)
+			await _frames(3)
+			var vp_720: Vector2 = await _resize_and_settle(ms, RES_720)
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+			var ltag := "npc_agency_%s/1280x720" % loc_code
+
+			# Start from "off" then click MapTravelersFilterBtn 4 times to cover watched -> arc_leads -> elites -> off
+			ms._set_map_traveler_filter("off")
+			await _frames(2)
+			for expected_f in ["watched", "arc_leads", "elites", "off"]:
+				filter_btn.pressed.emit()
+				await _frames(2)
+				var got_f: String = ms._current_map_traveler_filter()
+				if got_f != expected_f:
+					_add_runtime_finding(
+						ltag + "/MapTravelersFilterBtn",
+						"Filter cycle mismatch: expected=%s got=%s" % [expected_f, got_f]
+					)
+				_audit_tree(ms, ms._z4, ltag + "/Z4:travelers:" + expected_f, vp_720)
+				_audit_bar_sibling_overlaps(ms._z4_controls_row, ltag + "/Z4Row:travelers:" + expected_f)
+				_audit_observer_hud_overlaps(ms, ltag + "/HUD/Overlaps:travelers:" + expected_f)
+
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 8.2 Traveler Cluster Picker Popover: open on multi-member cluster, audit 0 findings, close via Esc Step 7
+	_phase("npc_agency_cluster_picker 1280x720")
+	var vp_obs: Vector2 = await _resize_and_settle(ms, RES_720)
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	await _frames(2)
+
+	var multi_cluster_idx: int = -1
+	var used_converged_overlay: bool = false
+	for try_f in ["elites", "watched", "arc_leads"]:
+		ms._set_map_traveler_filter(try_f)
+		await _frames(2)
+		for ci in ms._map._traveler_clusters.size():
+			var cl: Dictionary = ms._map._traveler_clusters[ci] as Dictionary
+			if int(cl.get("count", 0)) >= 2:
+				multi_cluster_idx = ci
+				break
+		if multi_cluster_idx >= 0:
+			break
+
+	if multi_cluster_idx < 0:
+		# Build a view-layer converged cluster from real live traveler DTOs (zero DB mutation) when headless pop doesn't collide
+		var live_rows: Array = []
+		for f_try in ["elites", "watched", "arc_leads"]:
+			var q_res: Dictionary = GameQuery.active_travelers(ms.session, f_try)
+			for r_v in Array(q_res.get("travelers", [])):
+				if r_v is Dictionary:
+					var dup_r: Dictionary = (r_v as Dictionary).duplicate(true)
+					var already: bool = false
+					for ex in live_rows:
+						if str((ex as Dictionary).get("pid", "")) == str(dup_r.get("pid", "")):
+							already = true
+							break
+					if not already:
+						live_rows.append(dup_r)
+		if live_rows.size() >= 2:
+			var anchor_pos: Variant = (live_rows[0] as Dictionary).get("step_pos", Vector2(20, 20))
+			var anchor_step: String = str((live_rows[0] as Dictionary).get("route_step_id", ""))
+			for ci in mini(3, live_rows.size()):
+				(live_rows[ci] as Dictionary)["step_pos"] = anchor_pos
+				(live_rows[ci] as Dictionary)["route_step_id"] = anchor_step
+			ms._map.set_travelers(live_rows, "elites", false)
+			used_converged_overlay = true
+			await _frames(2)
+			for ci2 in ms._map._traveler_clusters.size():
+				var cl2: Dictionary = ms._map._traveler_clusters[ci2] as Dictionary
+				if int(cl2.get("count", 0)) >= 2:
+					multi_cluster_idx = ci2
+					break
+
+	if multi_cluster_idx < 0:
+		_add_runtime_finding("npc_agency/ClusterPicker", "Could not obtain a multi-member traveler cluster on live world")
+	else:
+		for cl_loc in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(cl_loc)
+			await _frames(2)
+			var opened_cp: bool = ms._map.open_traveler_cluster_picker_for_index(multi_cluster_idx)
+			await _frames(3)
+			var cp_ctx := "npc_agency_%s/1280x720/ClusterPicker" % cl_loc
+			if not opened_cp or not ms._map.is_traveler_cluster_picker_open():
+				_add_runtime_finding(cp_ctx, "open_traveler_cluster_picker_for_index(%d) failed to open popover" % multi_cluster_idx)
+			else:
+				_audit_cluster_picker_popup(ms, ms._map._traveler_cluster_popup, cp_ctx, vp_obs)
+				# Close via Esc Step 7 ladder on MapScreen
+				var esc_pick: String = ms.pick_observer_escape_action({
+					"text_input_active": false,
+					"modal_open": false,
+					"tooltip_open": false,
+					"running_multi": false,
+					"drawer_open": false,
+					"z7_non_blocking_open": false,
+					"pause_banner_open": false,
+					"watchlist_open": false,
+					"traveler_cluster_picker_open": true,
+					"card_blocking": false,
+					"observer_clock_running": false,
+					"z6_focused": false,
+					"z6_open": false,
+				})
+				if esc_pick != "close_traveler_cluster_picker":
+					_add_runtime_finding(cp_ctx, "Esc Step 7 expected close_traveler_cluster_picker, got %s" % esc_pick)
+				ms._on_escape(null)
+				await _frames(2)
+				if ms._map.is_traveler_cluster_picker_open():
+					_add_runtime_finding(cp_ctx, "Esc Step 7 did not close TravelerClusterPickerPopup")
+					ms._map.close_traveler_cluster_picker()
+					await _frames(1)
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	if used_converged_overlay:
+		ms._refresh_map_traveler_overlay()
+		await _frames(2)
+
+	# 8.3 ProvinceWindow on a place with real Incoming Travelers (N) -> audit collapsible section & row wrapping
+	_phase("npc_agency_province_incoming 1280x720")
+	var inc_info: Dictionary = _find_province_with_incoming_travelers(ms.session)
+	var inc_prov_id: int = int(inc_info.get("province_id", 0))
+	if inc_prov_id <= 0:
+		_add_runtime_finding("npc_agency/ProvinceIncoming", "No province with real Incoming Travelers found on live world")
+	else:
+		for p_loc in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(p_loc)
+			await _frames(2)
+			var vp_p: Vector2 = await _resize_and_settle(ms, RES_720)
+			var ptag := "npc_agency_%s/1280x720/ProvinceIncoming" % p_loc
+			ms._open_window("provinces", str(inc_prov_id), "places", null)
+			await _frames(3)
+			var pw: ProvinceWindow = ms._win.window("provinces") as ProvinceWindow
+			if pw == null or not ms._win.is_visible_in_tree():
+				_add_runtime_finding(ptag, "ProvinceWindow failed to open for province_id=%d" % inc_prov_id)
+			else:
+				pw.jump_to("places")
+				await _frames(2)
+				var inc_card: Control = pw.find_child("IncomingTravelersCard", true, false) as Control
+				var inc_toggle: Button = pw.find_child("IncomingTravelersToggleBtn", true, false) as Button
+				var inc_rows: Array[Node] = pw.find_children("IncomingTravelerRow_*", "", true, false)
+				if inc_card == null or not inc_card.is_visible_in_tree():
+					_add_runtime_finding(ptag, "IncomingTravelersCard missing/hidden for province_id=%d" % inc_prov_id)
+				if inc_toggle == null or not inc_toggle.is_visible_in_tree():
+					_add_runtime_finding(ptag, "IncomingTravelersToggleBtn missing/hidden")
+				if inc_rows.is_empty():
+					_add_runtime_finding(ptag, "IncomingTravelersCard has 0 IncomingTravelerRow_* despite count=%d" % int(inc_info.get("count", 0)))
+				_audit_tree(ms, ms._win, ptag + ":expanded", vp_p)
+				if inc_toggle != null and inc_toggle.is_visible_in_tree():
+					inc_toggle.pressed.emit()
+					await _frames(2)
+					_audit_tree(ms, ms._win, ptag + ":collapsed", vp_p)
+					var toggle_after: Button = pw.find_child("IncomingTravelersToggleBtn", true, false) as Button
+					if toggle_after != null:
+						toggle_after.pressed.emit()
+						await _frames(2)
+		ms._win.close_panel()
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 8.4 CharacterWindow Biography on active traveling NPC in Observer Mode (omniscient Current Ambition & Route inset)
+	_phase("npc_agency_char_observer 1280x720")
+	var travel_pid: String = str(active_travelers[0].get("pid", ""))
+	if travel_pid == "":
+		_add_runtime_finding("npc_agency/ObserverCharAmbition", "No traveling NPC pid available")
+	else:
+		for c_loc in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(c_loc)
+			await _frames(2)
+			var vp_c: Vector2 = await _resize_and_settle(ms, RES_720)
+			var ctag := "npc_agency_%s/1280x720/ObserverCharAmbition" % c_loc
+			ms._open_person(travel_pid, ms._map)
+			await _frames(3)
+			var cw: CharacterWindow = ms._win.window("character") as CharacterWindow
+			if cw == null or not ms._win.is_visible_in_tree():
+				_add_runtime_finding(ctag, "CharacterWindow failed to open for traveling npc=%s" % travel_pid)
+			else:
+				cw.open_tab("biography")
+				await _frames(2)
+				for req_node in [
+					"AmbitionRouteInset",
+					"AmbitionProminenceBadge",
+					"AmbitionGoalLabel",
+					"AmbitionRouteLabel",
+					"AmbitionLocateBtn",
+				]:
+					var rn: Control = cw.find_child(req_node, true, false) as Control
+					if rn == null or not rn.is_visible_in_tree():
+						_add_runtime_finding(ctag, "Missing/hidden '%s' on traveling NPC %s in Observer Mode" % [req_node, travel_pid])
+				_audit_tree(ms, ms._win, ctag, vp_c)
+		ms._win.close_panel()
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 8.4b 1920x1080 Phase 8 verification pass: MapTravelersFilterBtn, ClusterPicker, ProvinceIncoming (expanded + collapsed), AmbitionRouteInset
+	_phase("npc_agency_1080p 1920x1080")
+	var vp_1080: Vector2 = await _resize_and_settle(ms, RES_1080)
+	ms._map.zoom_fit()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	ms._refresh_map_traveler_overlay()
+	await _frames(3)
+
+	if filter_btn != null and is_instance_valid(filter_btn):
+		for loc_1080 in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_1080)
+			await _frames(3)
+			vp_1080 = await _resize_and_settle(ms, RES_1080)
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+			var ltag_1080 := "npc_agency_%s/1920x1080" % loc_1080
+			ms._set_map_traveler_filter("off")
+			await _frames(2)
+			for expected_f1080 in ["watched", "arc_leads", "elites", "off"]:
+				filter_btn.pressed.emit()
+				await _frames(2)
+				var got_f1080: String = ms._current_map_traveler_filter()
+				if got_f1080 != expected_f1080:
+					_add_runtime_finding(
+						ltag_1080 + "/MapTravelersFilterBtn",
+						"Filter cycle mismatch at 1080p: expected=%s got=%s" % [expected_f1080, got_f1080]
+					)
+				_audit_tree(ms, ms._z4, ltag_1080 + "/Z4:travelers:" + expected_f1080, vp_1080)
+				_audit_bar_sibling_overlaps(ms._z4_controls_row, ltag_1080 + "/Z4Row:travelers:" + expected_f1080)
+				_audit_observer_hud_overlaps(ms, ltag_1080 + "/HUD/Overlaps:travelers:" + expected_f1080)
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 1080p ClusterPicker pass (en, vi, en_PSEUDO)
+	var multi_cluster_1080: int = -1
+	var used_conv_1080: bool = false
+	for try_f1080 in ["elites", "watched", "arc_leads"]:
+		ms._set_map_traveler_filter(try_f1080)
+		await _frames(2)
+		for ci1080 in ms._map._traveler_clusters.size():
+			var cl1080: Dictionary = ms._map._traveler_clusters[ci1080] as Dictionary
+			if int(cl1080.get("count", 0)) >= 2:
+				multi_cluster_1080 = ci1080
+				break
+		if multi_cluster_1080 >= 0:
+			break
+	if multi_cluster_1080 < 0:
+		var live_rows_1080: Array = []
+		for f_try1080 in ["elites", "watched", "arc_leads"]:
+			var q_res1080: Dictionary = GameQuery.active_travelers(ms.session, f_try1080)
+			for r_v1080 in Array(q_res1080.get("travelers", [])):
+				if r_v1080 is Dictionary:
+					var dup_r1080: Dictionary = (r_v1080 as Dictionary).duplicate(true)
+					var already1080: bool = false
+					for ex1080 in live_rows_1080:
+						if str((ex1080 as Dictionary).get("pid", "")) == str(dup_r1080.get("pid", "")):
+							already1080 = true
+							break
+					if not already1080:
+						live_rows_1080.append(dup_r1080)
+		if live_rows_1080.size() >= 2:
+			var anchor_pos1080: Variant = (live_rows_1080[0] as Dictionary).get("step_pos", Vector2(20, 20))
+			var anchor_step1080: String = str((live_rows_1080[0] as Dictionary).get("route_step_id", ""))
+			for ci_c1080 in mini(3, live_rows_1080.size()):
+				(live_rows_1080[ci_c1080] as Dictionary)["step_pos"] = anchor_pos1080
+				(live_rows_1080[ci_c1080] as Dictionary)["route_step_id"] = anchor_step1080
+			ms._map.set_travelers(live_rows_1080, "elites", false)
+			used_conv_1080 = true
+			await _frames(2)
+			for ci2_1080 in ms._map._traveler_clusters.size():
+				var cl2_1080: Dictionary = ms._map._traveler_clusters[ci2_1080] as Dictionary
+				if int(cl2_1080.get("count", 0)) >= 2:
+					multi_cluster_1080 = ci2_1080
+					break
+	if multi_cluster_1080 < 0:
+		_add_runtime_finding("npc_agency/1920x1080/ClusterPicker", "Could not obtain a multi-member traveler cluster at 1920x1080")
+	else:
+		for cl_loc1080 in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(cl_loc1080)
+			await _frames(2)
+			var opened_cp1080: bool = ms._map.open_traveler_cluster_picker_for_index(multi_cluster_1080)
+			await _frames(3)
+			var cp_ctx1080 := "npc_agency_%s/1920x1080/ClusterPicker" % cl_loc1080
+			if not opened_cp1080 or not ms._map.is_traveler_cluster_picker_open():
+				_add_runtime_finding(cp_ctx1080, "open_traveler_cluster_picker_for_index(%d) failed at 1080p" % multi_cluster_1080)
+			else:
+				_audit_cluster_picker_popup(ms, ms._map._traveler_cluster_popup, cp_ctx1080, vp_1080)
+				ms._on_escape(null)
+				await _frames(2)
+				if ms._map.is_traveler_cluster_picker_open():
+					_add_runtime_finding(cp_ctx1080, "Esc Step 7 did not close TravelerClusterPickerPopup at 1080p")
+					ms._map.close_traveler_cluster_picker()
+					await _frames(1)
+		ms.loc.set_locale("en")
+		await _frames(2)
+	if used_conv_1080:
+		ms._refresh_map_traveler_overlay()
+		await _frames(2)
+
+	# 1080p ProvinceIncoming (expanded + collapsed) pass
+	if inc_prov_id > 0:
+		for p_loc1080 in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(p_loc1080)
+			await _frames(2)
+			vp_1080 = await _resize_and_settle(ms, RES_1080)
+			var ptag1080 := "npc_agency_%s/1920x1080/ProvinceIncoming" % p_loc1080
+			ms._open_window("provinces", str(inc_prov_id), "places", null)
+			await _frames(3)
+			var pw1080: ProvinceWindow = ms._win.window("provinces") as ProvinceWindow
+			if pw1080 == null or not ms._win.is_visible_in_tree():
+				_add_runtime_finding(ptag1080, "ProvinceWindow failed to open at 1080p for province_id=%d" % inc_prov_id)
+			else:
+				pw1080.jump_to("places")
+				await _frames(2)
+				var inc_card1080: Control = pw1080.find_child("IncomingTravelersCard", true, false) as Control
+				var inc_toggle1080: Button = pw1080.find_child("IncomingTravelersToggleBtn", true, false) as Button
+				var inc_rows1080: Array[Node] = pw1080.find_children("IncomingTravelerRow_*", "", true, false)
+				if inc_card1080 == null or not inc_card1080.is_visible_in_tree():
+					_add_runtime_finding(ptag1080, "IncomingTravelersCard missing/hidden at 1080p for province_id=%d" % inc_prov_id)
+				if inc_toggle1080 == null or not inc_toggle1080.is_visible_in_tree():
+					_add_runtime_finding(ptag1080, "IncomingTravelersToggleBtn missing/hidden at 1080p")
+				if inc_rows1080.is_empty():
+					_add_runtime_finding(ptag1080, "IncomingTravelersCard has 0 rows at 1080p")
+				_audit_tree(ms, ms._win, ptag1080 + ":expanded", vp_1080)
+				if inc_toggle1080 != null and inc_toggle1080.is_visible_in_tree():
+					inc_toggle1080.pressed.emit()
+					await _frames(2)
+					_audit_tree(ms, ms._win, ptag1080 + ":collapsed", vp_1080)
+					var toggle_after1080: Button = pw1080.find_child("IncomingTravelersToggleBtn", true, false) as Button
+					if toggle_after1080 != null:
+						toggle_after1080.pressed.emit()
+						await _frames(2)
+		ms._win.close_panel()
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 1080p AmbitionRouteInset pass
+	if travel_pid != "":
+		for c_loc1080 in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(c_loc1080)
+			await _frames(2)
+			vp_1080 = await _resize_and_settle(ms, RES_1080)
+			var ctag1080 := "npc_agency_%s/1920x1080/ObserverCharAmbition" % c_loc1080
+			ms._open_person(travel_pid, ms._map)
+			await _frames(3)
+			var cw1080: CharacterWindow = ms._win.window("character") as CharacterWindow
+			if cw1080 == null or not ms._win.is_visible_in_tree():
+				_add_runtime_finding(ctag1080, "CharacterWindow failed to open at 1080p for traveling npc=%s" % travel_pid)
+			else:
+				cw1080.open_tab("biography")
+				await _frames(2)
+				for req_node1080 in [
+					"AmbitionRouteInset",
+					"AmbitionProminenceBadge",
+					"AmbitionGoalLabel",
+					"AmbitionRouteLabel",
+					"AmbitionLocateBtn",
+				]:
+					var rn1080: Control = cw1080.find_child(req_node1080, true, false) as Control
+					if rn1080 == null or not rn1080.is_visible_in_tree():
+						_add_runtime_finding(ctag1080, "Missing/hidden '%s' on traveling NPC %s at 1080p" % [req_node1080, travel_pid])
+				_audit_tree(ms, ms._win, ctag1080, vp_1080)
+		ms._win.close_panel()
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 8.5 CharacterWindow Biography in Mortal Play on a stranger (attitude < 30 -> veiled ui.char.ambition_veiled, 0 leak)
+	_phase("npc_agency_char_mortal_veiled 1280x720")
+	ms._on_new_game_requested({"start_mode": "mortal", "seed": SEED_VALUE})
+	waited = 0
+	while (ms._job.is_running() or ms.session == null or ms.session.is_observer_mode()) and waited < 3600:
+		await _frames(1)
+		waited += 1
+	ms._reap_shutdown_jobs(true)
+	await _frames(4)
+	await _dismiss_startup_modals(ms)
+	if ms.session == null or ms.session.is_observer_mode():
+		_add_runtime_finding("npc_agency/MortalVeiled", "Failed to boot Mortal Play session for Phase 8.5")
+		return
+
+	# Advance 3 mortal seasons so S8.3 NPCs are actively traveling in Mortal Play too
+	for _mturn in 3:
+		ms.turn.choose_cultivate()
+		var tr_res: Dictionary = ms.turn.end_turn()
+		ms.turn.after_turn(tr_res, str(GameQuery.player(ms.session).get("location_id", "")))
+		if ms.session.has_pending_event():
+			var ev_d: Dictionary = GameQuery.pending_event(ms.session)
+			var choices_a: Array = Array(ev_d.get("choices", []))
+			var pick_i: int = 0
+			for ci_m in choices_a.size():
+				if bool(Advisor.choice_odds(ms.session, ci_m).get("ok", false)):
+					pick_i = ci_m
+					break
+			ms.session.run(ms.session.choose.bind(pick_i))
+		if ms.session.has_pending_mercy():
+			ms.session.run(ms.session.mercy.bind(0))
+	ms._refresh()
+	await _frames(3)
+	await _dismiss_startup_modals(ms)
+
+	# Pick a stranger with attitude < 30 and veiled agency (preferring an actively traveling stranger)
+	var stranger_pid: String = ""
+	var stranger_traveling: bool = false
+	for cand in _find_all_active_travelers(ms.session):
+		var crec: Dictionary = cand.get("rec", {}) as Dictionary
+		if int(crec.get("attitude", 0)) < 30:
+			var cvis: Dictionary = GameQuery._can_see_npc_agency(ms.session, crec)
+			if not bool(cvis.get("visible", true)):
+				stranger_pid = str(cand.get("pid", ""))
+				stranger_traveling = true
+				break
+	if stranger_pid == "":
+		for raw_p in ms.session.db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+				continue
+			var pid_m: String = str(p.get("id", "")).strip_edges()
+			if pid_m == "" or (ms.session.player != null and pid_m == str(ms.session.player.id)):
+				continue
+			if int(p.get("attitude", 0)) < 30 and not bool(GameQuery._can_see_npc_agency(ms.session, p).get("visible", true)):
+				stranger_pid = pid_m
+				break
+
+	if stranger_pid == "":
+		_add_runtime_finding("npc_agency/MortalVeiled", "No stranger NPC (attitude < 30, veiled agency) found in Mortal Play")
+	else:
+		for m_loc in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(m_loc)
+			await _frames(2)
+			var vp_m: Vector2 = await _resize_and_settle(ms, RES_720)
+			var mtag := "npc_agency_%s/1280x720/MortalCharVeiled" % m_loc
+			ms._open_person(stranger_pid, ms._map)
+			await _frames(3)
+			var cw_m: CharacterWindow = ms._win.window("character") as CharacterWindow
+			if cw_m == null or not ms._win.is_visible_in_tree():
+				_add_runtime_finding(mtag, "CharacterWindow failed to open for stranger=%s" % stranger_pid)
+			else:
+				cw_m.open_tab("biography")
+				await _frames(2)
+				var inset_m: Control = cw_m.find_child("AmbitionRouteInset", true, false) as Control
+				var veiled_m: RichTextLabel = cw_m.find_child("AmbitionVeiledLabel", true, false) as RichTextLabel
+				if inset_m == null or not inset_m.is_visible_in_tree():
+					_add_runtime_finding(mtag, "AmbitionRouteInset missing/hidden on Mortal stranger %s" % stranger_pid)
+				if veiled_m == null or not veiled_m.is_visible_in_tree():
+					_add_runtime_finding(mtag, "AmbitionVeiledLabel missing/hidden on Mortal stranger %s (traveling=%s)" % [stranger_pid, str(stranger_traveling)])
+				else:
+					var expected_v: String = ms.loc.t("ui.char.ambition_veiled")
+					var actual_v: String = veiled_m.get_parsed_text().strip_edges()
+					if actual_v != expected_v.strip_edges():
+						_add_runtime_finding(mtag, "AmbitionVeiledLabel text mismatch: expected='%s' got='%s'" % [expected_v, actual_v])
+				for forbidden_n in ["AmbitionGoalLabel", "AmbitionRouteLabel", "AmbitionProminenceBadge", "AmbitionLocateBtn", "AmbitionFollowBtn"]:
+					var fn_ctl: Control = cw_m.find_child(forbidden_n, true, false) as Control
+					if fn_ctl != null and fn_ctl.is_visible_in_tree():
+						_add_runtime_finding(mtag, "Mortal redaction leak: '%s' visible for stranger %s" % [forbidden_n, stranger_pid])
+				_audit_tree(ms, ms._win, mtag, vp_m)
+		ms._win.close_panel()
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+
+func _find_eligible_arc_actors(session: GameSession, family: String) -> Dictionary:
+	if session == null or session.db == null:
+		return {"primary": "", "secondary": "", "ok": false}
+	var cands: Array[Dictionary] = _pick_observer_notable_npcs(session, 48)
+	# Also include additional living non-beast NPCs if top notables are all claimed
+	var seen_ids: Dictionary = {}
+	for c in cands:
+		seen_ids[str(c.get("id", ""))] = true
+	for raw_p in session.db.living_raw():
+		if cands.size() >= 140:
+			break
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		var pid: String = str(p.get("id", "")).strip_edges()
+		if pid == "" or seen_ids.has(pid):
+			continue
+		seen_ids[pid] = true
+		cands.append(p)
+	for c in cands:
+		var pid: String = str(c.get("id", "")).strip_edges()
+		if pid == "":
+			continue
+		var pv: Dictionary = GameQuery.god_mode_preview(session, "trigger_arc", {"target_id": pid, "family": family})
+		if bool(pv.get("ok", false)):
+			var sec_id: String = ""
+			for c2 in cands:
+				var pid2: String = str(c2.get("id", "")).strip_edges()
+				if pid2 == "" or pid2 == pid:
+					continue
+				var pv2: Dictionary = GameQuery.god_mode_preview(
+					session,
+					"trigger_arc",
+					{"target_id": pid, "family": family, "secondary_id": pid2, "lead_b": pid2}
+				)
+				if bool(pv2.get("ok", false)):
+					sec_id = pid2
+					break
+			return {"primary": pid, "secondary": sec_id, "ok": true}
+	var fallback_a: String = str(cands[0].get("id", "")) if cands.size() >= 1 else ""
+	var fallback_b: String = str(cands[1].get("id", "")) if cands.size() >= 2 else ""
+	return {"primary": fallback_a, "secondary": fallback_b, "ok": false}
+
+
+func _crawl_emergent_arcs(ms: Control) -> void:
+	const ARC_SEED := 11
+
+	# Clean slate & boot live Observer Mode world on Seed 11 (Y1200 bootstrapped emergent arcs)
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	if ms.has_method(&"_close_god_drawer"):
+		ms._close_god_drawer()
+	if ms._observer_watchlist_popover != null and ms._observer_watchlist_popover is Popup:
+		(ms._observer_watchlist_popover as Popup).hide()
+	if ms._world_legends_win != null and ms._world_legends_win.visible:
+		ms._world_legends_win.visible = false
+	if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+		ms._season_pause_banner.call(&"hide_banner")
+	if ms._map != null and ms._map.has_method(&"close_traveler_cluster_picker"):
+		ms._map.call(&"close_traveler_cluster_picker")
+	await _frames(2)
+
+	ms._on_new_game_requested({"start_mode": "observer", "seed": ARC_SEED})
+	var waited: int = 0
+	while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+		await _frames(1)
+		waited += 1
+	ms._reap_shutdown_jobs(true)
+	await _frames(4)
+	if ms.session == null or not ms.session.is_observer_mode():
+		_add_runtime_finding("emergent_arcs_boot", "Failed to boot Observer Mode session (seed=%d) for Phase 9" % ARC_SEED)
+		return
+
+	var boot_arcs: Dictionary = GameQuery.active_arcs(ms.session, {"page_size": 0, "loc": ms.loc})
+	var boot_total: int = int(boot_arcs.get("total_all", Array(boot_arcs.get("rows", [])).size()))
+	if boot_total <= 0:
+		_add_runtime_finding("emergent_arcs_boot", "Seed %d Y1200 Observer world has 0 bootstrapped active arcs" % ARC_SEED)
+		return
+
+	# Tick 4 real seasons so arc stage advances, climaxes, and arc_leads travelers populate
+	for _si in 4:
+		ms.session.observer_step("1x", {}, {})
+
+	var live_arcs: Dictionary = GameQuery.active_arcs(ms.session, {"page_size": 0, "loc": ms.loc})
+	var live_rows: Array = Array(live_arcs.get("rows", []))
+	var live_total: int = int(live_arcs.get("total_all", live_rows.size()))
+	if live_rows.is_empty():
+		_add_runtime_finding("emergent_arcs_sim", "Active arcs became empty after ticking 4 seasons on seed %d" % ARC_SEED)
+		return
+
+	var sample_search_term: String = ""
+	var first_arc_id: String = ""
+	for raw_r in live_rows:
+		if not (raw_r is Dictionary):
+			continue
+		var rd: Dictionary = raw_r as Dictionary
+		if first_arc_id == "":
+			first_arc_id = str(rd.get("arc_id", rd.get("id", ""))).strip_edges()
+		if sample_search_term == "":
+			var pl_nm: String = str(rd.get("place_name", "")).strip_edges()
+			if pl_nm != "":
+				sample_search_term = pl_nm
+			else:
+				var parts_a: Array = Array(rd.get("participants", []))
+				if not parts_a.is_empty() and parts_a[0] is Dictionary:
+					sample_search_term = str((parts_a[0] as Dictionary).get("name", "")).strip_edges()
+		if first_arc_id != "" and sample_search_term != "":
+			break
+
+	ms._map.zoom_fit()
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	ms._refresh_map_traveler_overlay()
+	await _frames(3)
+
+	# 9.1 WorldLegendsWindow Tab 5 ("arcs" — Live Dramas) across 1280x720 & 1920x1080 (en, vi, en_PSEUDO)
+	_phase("emergent_arcs_legends_tab5")
+	var bv_fam_idx: int = WorldLegendsWindow.ARC_FAMILIES.find("blood_vendetta") + 1
+	var legends_watch_tested: bool = false
+	for res_leg in [RES_720, RES_1080]:
+		for loc_leg in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_leg)
+			await _frames(2)
+			var vp_l: Vector2 = await _resize_and_settle(ms, res_leg)
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+			var ltag := "emergent_arcs_%s/%dx%d/WorldLegends" % [loc_leg, res_leg.x, res_leg.y]
+
+			ms._open_world_legends_at("arcs", "", ms._observer_clock_bar)
+			await _frames(3)
+			var wl_win: WorldLegendsWindow = ms._world_legends_win as WorldLegendsWindow
+			if wl_win == null or not wl_win.is_visible_in_tree():
+				_add_runtime_finding(ltag, "WorldLegendsWindow failed to open on Tab 5 ('arcs')")
+				continue
+			if wl_win.active_tab() != "arcs":
+				_add_runtime_finding(ltag, "WorldLegendsWindow active_tab expected 'arcs', got '%s'" % wl_win.active_tab())
+			var arc_cards: Array[Node] = wl_win.find_children("ArcCard_*", "", true, false)
+			if arc_cards.is_empty():
+				_add_runtime_finding(ltag, "WorldLegendsWindow Tab 5 rendered 0 ArcCard_* rows (live_total=%d)" % live_total)
+			_audit_tree(ms, wl_win, ltag + ":default", vp_l)
+
+			# Test [Watch Arc] button once via real button emission & async host job settle
+			if not legends_watch_tested:
+				var watch_btns: Array[Node] = wl_win.find_children("BtnLegendsWatchArc_*", "Button", true, false)
+				if watch_btns.is_empty():
+					_add_runtime_finding(ltag, "No BtnLegendsWatchArc_* button found on WorldLegendsWindow Tab 5")
+				else:
+					var wbtn: Button = watch_btns[0] as Button
+					wbtn.pressed.emit()
+					await _wait_ms_idle(ms)
+					await _frames(2)
+					wl_win.refresh_from_session(ms.session)
+					await _frames(2)
+					legends_watch_tested = true
+					_audit_tree(ms, wl_win, ltag + ":after_watch_arc", vp_l)
+
+			# Family filter: blood_vendetta
+			if wl_win._arc_family_opt != null and bv_fam_idx > 0 and bv_fam_idx < wl_win._arc_family_opt.item_count:
+				wl_win._arc_family_opt.select(bv_fam_idx)
+				wl_win._arc_family_opt.item_selected.emit(bv_fam_idx)
+				await _frames(2)
+				_audit_tree(ms, wl_win, ltag + ":family_blood_vendetta", vp_l)
+				wl_win._arc_family_opt.select(0)
+				wl_win._arc_family_opt.item_selected.emit(0)
+				await _frames(2)
+			else:
+				_add_runtime_finding(ltag, "ArcFamilyOption missing or blood_vendetta index out of range")
+
+			# Stage / Climax filter (Stage 4 Climax Imminent)
+			if wl_win._arc_stage_opt != null and wl_win._arc_stage_opt.item_count >= 5:
+				wl_win._arc_stage_opt.select(4)
+				wl_win._arc_stage_opt.item_selected.emit(4)
+				await _frames(2)
+				_audit_tree(ms, wl_win, ltag + ":stage_climax", vp_l)
+				wl_win._arc_stage_opt.select(0)
+				wl_win._arc_stage_opt.item_selected.emit(0)
+				await _frames(2)
+			else:
+				_add_runtime_finding(ltag, "ArcStageOption missing or fewer than 5 items")
+
+			# Search filter
+			if sample_search_term != "":
+				wl_win.set_search_query(sample_search_term)
+				await _frames(2)
+				_audit_tree(ms, wl_win, ltag + ":search", vp_l)
+				wl_win.set_search_query("")
+				await _frames(2)
+
+			wl_win.close_window()
+			await _frames(2)
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+	# Ensure at least 1 arc is watched for Watchlist Popover TAB_ARCS pinned-top check
+	var obs_st_now: Dictionary = ms.session.observer_state()
+	if Array(obs_st_now.get("watchlist_arcs", [])).is_empty() and first_arc_id != "":
+		ms.session.observer_set_watch("arc", first_arc_id, true, 2)
+
+	# 9.2 ObserverWatchlistPopover TAB_ARCS (Live Dramas) across 1280x720 & 1920x1080 (en, vi, en_PSEUDO)
+	_phase("emergent_arcs_watchlist_popover")
+	var pop_leads_tested: bool = false
+	for res_pop in [RES_720, RES_1080]:
+		for loc_pop in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_pop)
+			await _frames(2)
+			var vp_p: Vector2 = await _resize_and_settle(ms, res_pop)
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+			var ptag := "emergent_arcs_%s/%dx%d/WatchlistPopover" % [loc_pop, res_pop.x, res_pop.y]
+
+			ms._toggle_observer_watchlist()
+			await _frames(3)
+			var wl_pop: ObserverWatchlistPopover = ms._observer_watchlist_popover as ObserverWatchlistPopover
+			if wl_pop == null or not is_instance_valid(wl_pop) or not wl_pop.visible:
+				_add_runtime_finding(ptag, "ObserverWatchlistPopover failed to open")
+				continue
+			if wl_pop.size.x > 482 or wl_pop.size.x < 420:
+				_add_layout_finding(ptag, "ObserverWatchlistPopover", "watchlist_width_unexpected", "width=%d expected=480" % wl_pop.size.x)
+			var arcs_tab_btn: Button = wl_pop._tab_buttons.get(ObserverWatchlistPopover.TAB_ARCS, null) as Button
+			if arcs_tab_btn == null:
+				_add_runtime_finding(ptag, "Tab_arcs button missing in ObserverWatchlistPopover")
+			else:
+				arcs_tab_btn.pressed.emit()
+				await _frames(2)
+				_audit_popup_panel(ms, wl_pop, ptag + ":arcs:all", vp_p)
+
+				# Scope toggle: Watched only
+				var btn_wscope: Button = wl_pop.find_child("BtnArcScopeWatched", true, false) as Button
+				var btn_ascope: Button = wl_pop.find_child("BtnArcScopeAll", true, false) as Button
+				var btn_cscope: Button = wl_pop.find_child("BtnArcClimaxOnly", true, false) as Button
+				if btn_wscope == null or btn_ascope == null or btn_cscope == null:
+					_add_runtime_finding(ptag, "Missing scope toggle buttons on WatchlistPopover TAB_ARCS")
+				else:
+					btn_wscope.pressed.emit()
+					await _frames(2)
+					_audit_popup_panel(ms, wl_pop, ptag + ":arcs:watched_only", vp_p)
+
+					var btn_ascope2: Button = wl_pop.find_child("BtnArcScopeAll", true, false) as Button
+					if btn_ascope2 != null:
+						btn_ascope2.pressed.emit()
+						await _frames(2)
+
+					var btn_cscope2: Button = wl_pop.find_child("BtnArcClimaxOnly", true, false) as Button
+					if btn_cscope2 != null:
+						btn_cscope2.pressed.emit()
+						await _frames(2)
+						_audit_popup_panel(ms, wl_pop, ptag + ":arcs:climax_only", vp_p)
+						var btn_cscope3: Button = wl_pop.find_child("BtnArcClimaxOnly", true, false) as Button
+						if btn_cscope3 != null:
+							btn_cscope3.pressed.emit()
+							await _frames(2)
+
+				# Family filter dropdown
+				var fam_opt: OptionButton = wl_pop.find_child("OptArcFamilyFilter", true, false) as OptionButton
+				if fam_opt == null or fam_opt.item_count < 9:
+					_add_runtime_finding(ptag, "OptArcFamilyFilter missing or incomplete (expected 9 items)")
+				else:
+					fam_opt.select(1)
+					fam_opt.item_selected.emit(1)
+					await _frames(2)
+					_audit_popup_panel(ms, wl_pop, ptag + ":arcs:family_blood_vendetta", vp_p)
+					var fam_opt2: OptionButton = wl_pop.find_child("OptArcFamilyFilter", true, false) as OptionButton
+					if fam_opt2 != null:
+						fam_opt2.select(0)
+						fam_opt2.item_selected.emit(0)
+						await _frames(2)
+
+				# Verify [Watch Arc] & [Watch All Leads] controls exist and work once via live buttons
+				var tog_btns: Array[Node] = wl_pop.find_children("BtnToggleArc_*", "Button", true, false)
+				var lead_btns: Array[Node] = wl_pop.find_children("BtnWatchLeads_*", "Button", true, false)
+				if tog_btns.is_empty() or lead_btns.is_empty():
+					_add_runtime_finding(ptag, "Missing BtnToggleArc_* (%d) or BtnWatchLeads_* (%d) on TAB_ARCS" % [tog_btns.size(), lead_btns.size()])
+				elif not pop_leads_tested:
+					for lb_n in lead_btns:
+						var lb: Button = lb_n as Button
+						if lb != null and not lb.disabled:
+							lb.pressed.emit()
+							await _wait_ms_idle(ms)
+							await _frames(2)
+							pop_leads_tested = true
+							_audit_popup_panel(ms, wl_pop, ptag + ":arcs:after_watch_leads", vp_p)
+							break
+
+			ms._toggle_observer_watchlist()
+			await _frames(2)
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+	# 9.3 GodModeDrawer Tab 2 (Weave) -> Trigger Event / Arc (Emergent Arc mode) at 1280x720 & 1920x1080 (en, vi, en_PSEUDO)
+	_phase("emergent_arcs_god_drawer")
+	var drawer: _GodModeDrawer = ms._god_drawer as _GodModeDrawer
+	if drawer == null:
+		_add_runtime_finding("emergent_arcs/GodDrawer", "GodModeDrawer is null on MapScreen")
+	else:
+		var elig_info: Dictionary = _find_eligible_arc_actors(ms.session, "blood_vendetta")
+		var arc_primary_id: String = str(elig_info.get("primary", ""))
+		var arc_secondary_id: String = str(elig_info.get("secondary", ""))
+		var saved_folds: Dictionary = drawer._fold_states.duplicate(true)
+		var saved_ev_mode: String = drawer._event_trigger_mode
+		drawer._fold_states["weave_duel"] = true
+		drawer._fold_states["weave_ties"] = true
+		drawer._fold_states["weave_relocate"] = true
+		drawer._fold_states["weave_event"] = false
+		drawer._fold_states["weave_seeds"] = true
+		drawer._selected_arc_family = "blood_vendetta"
+		drawer._arc_secondary_actor_id = arc_secondary_id
+
+		for res_gd in [RES_720, RES_1080]:
+			for loc_gd in ["en", "vi", Loc.PSEUDO_LOCALE]:
+				ms.loc.set_locale(loc_gd)
+				await _frames(2)
+				var vp_gd: Vector2 = await _resize_and_settle(ms, res_gd)
+				ms._sync_observer_chrome()
+				ms._layout_observer_hud()
+				ms._layout_bottom_toolbar()
+				await _frames(2)
+				var gdtag := "emergent_arcs_%s/%dx%d/GodDrawer:weave_arc" % [loc_gd, res_gd.x, res_gd.y]
+
+				ms._open_god_drawer(_GodModeDrawer.TAB_WEAVE, "npc", arc_primary_id)
+				await _frames(2)
+				var mode_arc_btn: Button = drawer.find_child("BtnEventModeArc", true, false) as Button
+				if mode_arc_btn == null:
+					_add_runtime_finding(gdtag, "BtnEventModeArc missing in GodModeDrawer Weave tab")
+				else:
+					mode_arc_btn.pressed.emit()
+					await _frames(2)
+
+				var opt_fam: OptionButton = drawer.find_child("OptArcFamily", true, false) as OptionButton
+				var btn_sec: Button = drawer.find_child("BtnPickArcSecondaryNpc", true, false) as Button
+				var elig_row: Control = drawer.find_child("ArcEligibilityRow", true, false) as Control
+				var elig_lbl: Label = drawer.find_child("ArcEligibilityLabel", true, false) as Label
+				if opt_fam == null or not opt_fam.is_visible_in_tree():
+					_add_runtime_finding(gdtag, "OptArcFamily missing/hidden in Emergent Arc mode")
+				elif opt_fam.item_count != _GodModeDrawer.ARC_FAMILIES.size():
+					_add_runtime_finding(gdtag, "OptArcFamily item_count=%d expected=%d" % [opt_fam.item_count, _GodModeDrawer.ARC_FAMILIES.size()])
+				if btn_sec == null or not btn_sec.is_visible_in_tree():
+					_add_runtime_finding(gdtag, "BtnPickArcSecondaryNpc missing/hidden in Emergent Arc mode")
+				if elig_row == null or not elig_row.is_visible_in_tree() or elig_lbl == null or elig_lbl.text.strip_edges() == "":
+					_add_runtime_finding(gdtag, "ArcEligibilityRow/ArcEligibilityLabel missing or blank")
+
+				_audit_tree(ms, drawer, gdtag, vp_gd)
+				_audit_god_drawer_geometry(ms, drawer, gdtag)
+
+		drawer._fold_states = saved_folds
+		drawer._event_trigger_mode = saved_ev_mode
+		drawer._arc_secondary_actor_id = ""
+		ms._close_god_drawer()
+		ms.loc.set_locale("en")
+		await _frames(2)
+
+	# 9.4 MapView Traveler Overlay set to "arc_leads" filter with populated active arcs
+	_phase("emergent_arcs_map_overlay")
+	for res_map in [RES_720, RES_1080]:
+		var vp_map: Vector2 = await _resize_and_settle(ms, res_map)
+		ms._map.zoom_fit()
+		ms._sync_observer_chrome()
+		ms._layout_observer_hud()
+		ms._layout_bottom_toolbar()
+		ms._set_map_traveler_filter("arc_leads")
+		await _frames(3)
+		var mtag := "emergent_arcs_en/%dx%d/MapOverlay:arc_leads" % [res_map.x, res_map.y]
+		if ms._current_map_traveler_filter() != "arc_leads":
+			_add_runtime_finding(mtag, "Map traveler filter expected 'arc_leads', got '%s'" % ms._current_map_traveler_filter())
+		var arc_trav_q: Dictionary = GameQuery.active_travelers(ms.session, "arc_leads")
+		if not arc_trav_q.has("travelers") or not (arc_trav_q["travelers"] is Array):
+			_add_runtime_finding(mtag, "GameQuery.active_travelers(arc_leads) returned malformed DTO")
+		elif int(arc_trav_q.get("count", 0)) <= 0:
+			_add_runtime_finding(
+				mtag,
+				"GameQuery.active_travelers(arc_leads) returned 0 travelers despite %d active arcs after 4 seasons" % live_total
+			)
+		_audit_tree(ms, ms._z4, mtag + "/Z4", vp_map)
+		_audit_bar_sibling_overlaps(ms._z4_controls_row, mtag + "/Z4Row")
+		_audit_observer_hud_overlaps(ms, mtag + "/HUD/Overlaps")
+
+	# 9.5 Mortal Play WorldLegendsWindow Tab 5 ("arcs") — Mortal Fog-of-War verification (en, vi, en_PSEUDO; 720p & 1080p)
+	_phase("emergent_arcs_mortal_fog")
+	ms._on_new_game_requested({"start_mode": "mortal", "seed": ARC_SEED})
+	waited = 0
+	while (ms._job.is_running() or ms.session == null or ms.session.is_observer_mode()) and waited < 3600:
+		await _frames(1)
+		waited += 1
+	ms._reap_shutdown_jobs(true)
+	await _frames(4)
+	await _dismiss_startup_modals(ms)
+	if ms.session == null or ms.session.is_observer_mode():
+		_add_runtime_finding("emergent_arcs/MortalFog", "Failed to boot Mortal Play session (seed=%d) for Phase 9.5" % ARC_SEED)
+		return
+
+	for res_mf in [RES_720, RES_1080]:
+		for loc_mf in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_mf)
+			await _frames(2)
+			var vp_mf: Vector2 = await _resize_and_settle(ms, res_mf)
+			var mftag := "emergent_arcs_%s/%dx%d/MortalFog/WorldLegends:arcs" % [loc_mf, res_mf.x, res_mf.y]
+			ms._open_world_legends_at("arcs", "", null)
+			await _frames(3)
+			var wl_m: WorldLegendsWindow = ms._world_legends_win as WorldLegendsWindow
+			if wl_m == null or not wl_m.is_visible_in_tree():
+				_add_runtime_finding(mftag, "WorldLegendsWindow failed to open on Tab 5 in Mortal Play")
+				continue
+			if bool(wl_m._last_payload.get("is_observer", true)):
+				_add_runtime_finding(mftag, "Mortal Play Tab 5 payload reported is_observer=true")
+			var mortal_tot: int = int(wl_m._last_payload.get("total_all", 0))
+			if mortal_tot >= live_total and live_total > 10:
+				_add_runtime_finding(mftag, "Mortal Fog-of-War did not filter world arcs (mortal=%d vs observer=%d)" % [mortal_tot, live_total])
+			# Observer-only [Watch Arc] buttons must never render in Mortal Play
+			var leak_watch: Array[Node] = wl_m.find_children("BtnLegendsWatchArc_*", "Button", true, false)
+			if not leak_watch.is_empty():
+				_add_runtime_finding(mftag, "Mortal Play leaked %d observer-only BtnLegendsWatchArc_* buttons" % leak_watch.size())
+			if mortal_tot == 0:
+				var empty_expected: String = ms.loc.t("ui.arcs.empty_mortal_fog")
+				var found_fog_lbl: bool = false
+				for lbl_n in wl_m.find_children("*", "Label", true, false):
+					if lbl_n is Label and (lbl_n as Label).is_visible_in_tree() and (lbl_n as Label).text.strip_edges() == empty_expected.strip_edges():
+						found_fog_lbl = true
+						break
+				if not found_fog_lbl:
+					_add_runtime_finding(mftag, "Expected Mortal Fog-of-War empty text ('%s') not found when total_all=0" % empty_expected)
+			_audit_tree(ms, wl_m, mftag, vp_mf)
+			var wlr_m: Rect2 = wl_m.get_global_rect()
+			if ms._alert_row != null and is_instance_valid(ms._alert_row) and ms._alert_row.is_visible_in_tree():
+				var ar_r: Rect2 = ms._alert_row.get_global_rect()
+				var ar_inter: Rect2 = wlr_m.intersection(ar_r)
+				if ar_inter.size.x > 2.0 and ar_inter.size.y > 2.0:
+					_add_layout_finding(
+						mftag,
+						"WorldLegendsWindow vs AlertRow",
+						"world_legends_overlaps_alert_row",
+						"intersection=%s legends=%s alert_row=%s vp=%s" % [str(ar_inter), str(wlr_m), str(ar_r), str(vp_mf)]
+					)
+			if ms._hint_banner != null and is_instance_valid(ms._hint_banner) and ms._hint_banner.is_visible_in_tree():
+				var hb_r: Rect2 = ms._hint_banner.get_global_rect()
+				var hb_inter: Rect2 = wlr_m.intersection(hb_r)
+				if hb_inter.size.x > 2.0 and hb_inter.size.y > 2.0:
+					_add_layout_finding(
+						mftag,
+						"WorldLegendsWindow vs OnboardingHintBanner",
+						"world_legends_overlaps_hint_banner",
+						"intersection=%s legends=%s hint_banner=%s vp=%s" % [str(hb_inter), str(wlr_m), str(hb_r), str(vp_mf)]
+					)
+			wl_m.close_window()
+			await _frames(2)
+
+	ms.loc.set_locale("en")
+	await _frames(2)

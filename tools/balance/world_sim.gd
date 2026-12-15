@@ -190,10 +190,11 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	snapshots.append(snap0)
 	lines.append_array(_render_snapshot_markdown(snap0))
 
-	# Calibration (AC-RE-37/51/59..61) & Solvency (AC-MK-15) & Great Projects (AC-GP-03/15/21) accumulators (pure observation, zero DB/RNG writes).
+	# Calibration (AC-RE-37/51/59..61) & Solvency (AC-MK-15) & Great Projects (AC-GP-03/15/21) & S8.3 Agency accumulators (pure observation, zero DB/RNG writes).
 	var cal_acc: Dictionary = _init_calibration_acc(gd, db, m0, burn_in_seasons)
 	var solv_acc: Dictionary = _init_solvency_acc(gd, m0)
 	var gp_acc: Dictionary = _init_gp_acc(gd, db)
+	var s8_3_acc: Dictionary = _init_s8_3_acc()
 	var solv_200_snap: Dictionary = {}
 
 	var win: Dictionary = _empty_window_metrics()
@@ -211,10 +212,14 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		for s in spy:
 			var abs_s: int = MapChange.abs_season(year, s)
 			var pre_obs: Dictionary = _pre_tick_observe(gd, db, money, abs_s, builds_ro)
+			var step_prof: Dictionary = {}
+			ticker.profile_us = step_prof
 			var t1: int = Time.get_ticks_msec()
 			ticker.tick(rng, year, s)
 			tick_ms += float(Time.get_ticks_msec() - t1)
+			ticker.profile_us = null
 			total_seasons += 1
+			_observe_s8_3_tick(ticker, step_prof, s8_3_acc)
 			var sc: Dictionary = money.season_check()
 			var bks: Dictionary = money.books()
 			win.minted = float(win.minted) + float(sc.minted)
@@ -272,10 +277,38 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	var solv_full: Dictionary = _finalize_solvency(gd, solv_acc, total_seasons)
 	var solv_primary: Dictionary = solv_200_snap if not solv_200_snap.is_empty() else solv_full
 	var gp_summary: Dictionary = _finalize_gp(gd, db, gp_acc, total_seasons)
+	var s8_3_summary: Dictionary = _finalize_s8_3(s8_3_acc, db)
 	lines.append_array(_render_calibration_solvency_markdown(cal_summary, solv_primary))
 	lines.append_array(_render_gp_markdown(gp_summary))
+	lines.append_array(_render_s8_3_markdown(s8_3_summary, ratings_on))
 	lines.append("")
-	lines.append("World tick: %.0f ms a season on average." % avg_ms)
+	lines.append("World tick: %.0f ms a season on average (backend=%s | build=%s | ratings=%s)." % [
+		avg_ms, str(s8_3_summary.backend), str(s8_3_summary.build_kind), str(ratings_on),
+	])
+	if emit_progress:
+		print(
+			"S8.3 agency (%s | %s | ratings=%s): mean_s8_3_ms=%.3f (eval_ms=%.3f, travel_ms=%.3f, coloc_ms=%.3f, arcs_ms=%.3f) | S8_natal_sync=%.3f ms | S8b_ties=%.3f ms | arrivals=%d | started=%d | encounters=%d | duels=%d | deaths=%d | ties=%d | events=%d | hq_member_pct=%.1f%%"
+			% [
+				str(s8_3_summary.backend),
+				str(s8_3_summary.build_kind),
+				str(ratings_on),
+				float(s8_3_summary.mean_s8_3_ms),
+				float(s8_3_summary.eval_ms),
+				float(s8_3_summary.travel_ms),
+				float(s8_3_summary.coloc_ms),
+				float(s8_3_summary.arcs_ms),
+				float(s8_3_summary.s8_natal_sync_ms),
+				float(s8_3_summary.s8b_ties_ms),
+				int(s8_3_summary.total_arrivals),
+				int(s8_3_summary.total_traveled_started),
+				int(s8_3_summary.total_coloc_encounters),
+				int(s8_3_summary.total_duels),
+				int(s8_3_summary.total_deaths),
+				int(s8_3_summary.end_ties),
+				int(s8_3_summary.end_events),
+				float(s8_3_summary.hq_member_pct),
+			]
+		)
 	return {
 		"probe": "world_sim",
 		"seed": seed_s,
@@ -284,6 +317,8 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		"end_year": year,
 		"seasons_per_year": spy,
 		"ratings": ratings_on,
+		"backend": str(s8_3_summary.backend),
+		"build_kind": str(s8_3_summary.build_kind),
 		"event_engine_wired": ticker.event_engine != null,
 		"build_s": build_s,
 		"ms_per_season": avg_ms,
@@ -295,6 +330,7 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		"solvency": solv_primary,
 		"solvency_full": solv_full,
 		"great_projects": gp_summary,
+		"s8_3_agency": s8_3_summary,
 		"snapshots": snapshots,
 		"markdown": "\n".join(PackedStringArray(lines)) + "\n",
 	}
@@ -1760,3 +1796,192 @@ static func _render_gp_markdown(gp: Dictionary) -> Array:
 			int(h.get("s1_to_s4_max_unpaid", 0)), str(h.get("s1_to_s4_all_intact", false)),
 		])
 	return lines
+
+
+# ==============================================================================
+# S8.3 Agency Breakdown & Telemetry Observer (EPIC-NA-01 Story 3.3)
+# ==============================================================================
+
+static func _build_kind() -> String:
+	if OS.has_feature("template"):
+		return "release_template" if OS.has_feature("release") else "debug_template"
+	return "editor_debug"
+
+
+static func _backend_kind() -> String:
+	return "native" if WorldSimBackend.is_native_available() else "gdscript_oracle"
+
+
+static func _init_s8_3_acc() -> Dictionary:
+	return {
+		"seasons": 0,
+		"eval_ms_sum": 0.0,
+		"travel_ms_sum": 0.0,
+		"coloc_ms_sum": 0.0,
+		"arcs_ms_sum": 0.0,
+		"total_s8_3_ms_sum": 0.0,
+		"s8_natal_sync_ms_sum": 0.0,
+		"s8b_ties_ms_sum": 0.0,
+		"total_arrivals": 0,
+		"total_traveled_started": 0,
+		"total_coloc_encounters": 0,
+		"total_duels": 0,
+		"total_deaths": 0,
+	}
+
+
+static func _read_s8_3_ms(td: Dictionary, step_prof: Dictionary, ms_key: String, us_key: String, prof_key: String) -> float:
+	if td.has(ms_key):
+		return maxf(0.0, float(td.get(ms_key, 0.0)))
+	if td.has(us_key):
+		return maxf(0.0, float(td.get(us_key, 0.0)) / 1000.0)
+	if step_prof.has(prof_key):
+		return maxf(0.0, float(int(step_prof.get(prof_key, 0))) / 1000.0)
+	return 0.0
+
+
+static func _observe_s8_3_tick(ticker: WorldTicker, step_prof: Dictionary, acc: Dictionary) -> void:
+	var raw_v: Variant = ticker.get("last_s8_3_timing") if ticker != null else null
+	var td: Dictionary = raw_v as Dictionary if raw_v is Dictionary else {}
+	var eval_ms: float = _read_s8_3_ms(td, step_prof, "eval_ms", "eval_us", "S8_3_eval_us")
+	var travel_ms: float = _read_s8_3_ms(td, step_prof, "travel_ms", "travel_us", "S8_3_travel_us")
+	var coloc_ms: float = _read_s8_3_ms(td, step_prof, "coloc_ms", "coloc_us", "S8_3_coloc_us")
+	var arcs_ms: float = _read_s8_3_ms(td, step_prof, "arcs_ms", "arcs_us", "S8_3_arcs_us")
+	var total_ms: float = _read_s8_3_ms(td, step_prof, "total_s8_3_ms", "total_s8_3_us", "S8_3_agency")
+	if total_ms <= 0.0 and (eval_ms > 0.0 or travel_ms > 0.0 or coloc_ms > 0.0 or arcs_ms > 0.0):
+		total_ms = eval_ms + travel_ms + coloc_ms + arcs_ms
+	var natal_ms: float = _read_s8_3_ms(td, step_prof, "s8_natal_sync_ms", "s8_natal_sync_us", "S8_natal_sync")
+	var s8b_ties_ms: float = _read_s8_3_ms(td, step_prof, "s8b_ties_ms", "s8b_ties_us", "S8b_ties")
+	var arrivals: int = 0
+	if td.has("arrived_count"):
+		arrivals = maxi(0, int(td.get("arrived_count", 0)))
+	elif td.has("arrivals"):
+		var av: Variant = td.get("arrivals", 0)
+		arrivals = (av as Array).size() if av is Array else maxi(0, int(av))
+	elif td.has("arrived"):
+		var av2: Variant = td.get("arrived", 0)
+		arrivals = (av2 as Array).size() if av2 is Array else maxi(0, int(av2))
+	elif td.has("total_arrivals"):
+		arrivals = maxi(0, int(td.get("total_arrivals", 0)))
+	var started: int = maxi(0, int(td.get("traveled_started", 0)))
+	var coloc_enc: int = 0
+	if td.has("coloc_encounters"):
+		coloc_enc = maxi(0, int(td.get("coloc_encounters", 0)))
+	elif td.has("encounters"):
+		coloc_enc = maxi(0, int(td.get("encounters", 0)))
+	elif td.has("total_coloc_encounters"):
+		coloc_enc = maxi(0, int(td.get("total_coloc_encounters", 0)))
+	var duels: int = maxi(0, int(td.get("duels", 0)))
+	var deaths: int = maxi(0, int(td.get("deaths", 0)))
+
+	acc.seasons = int(acc.seasons) + 1
+	acc.eval_ms_sum = float(acc.eval_ms_sum) + eval_ms
+	acc.travel_ms_sum = float(acc.travel_ms_sum) + travel_ms
+	acc.coloc_ms_sum = float(acc.coloc_ms_sum) + coloc_ms
+	acc.arcs_ms_sum = float(acc.arcs_ms_sum) + arcs_ms
+	acc.total_s8_3_ms_sum = float(acc.total_s8_3_ms_sum) + total_ms
+	acc.s8_natal_sync_ms_sum = float(acc.s8_natal_sync_ms_sum) + natal_ms
+	acc.s8b_ties_ms_sum = float(acc.s8b_ties_ms_sum) + s8b_ties_ms
+	acc.total_arrivals = int(acc.total_arrivals) + arrivals
+	acc.total_traveled_started = int(acc.total_traveled_started) + started
+	acc.total_coloc_encounters = int(acc.total_coloc_encounters) + coloc_enc
+	acc.total_duels = int(acc.total_duels) + duels
+	acc.total_deaths = int(acc.total_deaths) + deaths
+
+
+static func _finalize_s8_3(acc: Dictionary, db: WorldDB = null) -> Dictionary:
+	var n: int = int(acc.get("seasons", 0))
+	var denom: float = float(maxi(1, n))
+	var mean_total: float = snappedf(float(acc.get("total_s8_3_ms_sum", 0.0)) / denom, 0.001)
+	var end_ties: int = 0
+	var end_events: int = 0
+	var sect_members_total: int = 0
+	var sect_members_at_hq: int = 0
+	if db != null:
+		end_ties = db.count("ties")
+		end_events = db.count("events")
+		var sects_tbl: Dictionary = db.table_view("sects")
+		var hq_by_sid: Dictionary = {}
+		for raw_sid in sects_tbl:
+			var sv: Variant = sects_tbl[raw_sid]
+			if sv is Dictionary:
+				var hq_id: String = str((sv as Dictionary).get("hq_place_id", ""))
+				if hq_id != "":
+					hq_by_sid[str(raw_sid)] = hq_id
+		for raw_p in db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+				continue
+			var sid: String = str(p.get("sect_id", ""))
+			if sid == "" or not hq_by_sid.has(sid):
+				continue
+			sect_members_total += 1
+			if str(p.get("location_id", "")) == str(hq_by_sid[sid]):
+				sect_members_at_hq += 1
+	var hq_member_pct: float = (
+		snappedf(100.0 * float(sect_members_at_hq) / float(sect_members_total), 0.1)
+		if sect_members_total > 0
+		else 0.0
+	)
+	return {
+		"seasons": n,
+		"backend": _backend_kind(),
+		"build_kind": _build_kind(),
+		"mean_s8_3_ms": mean_total,
+		"total_s8_3_ms": mean_total,
+		"eval_ms": snappedf(float(acc.get("eval_ms_sum", 0.0)) / denom, 0.001),
+		"travel_ms": snappedf(float(acc.get("travel_ms_sum", 0.0)) / denom, 0.001),
+		"coloc_ms": snappedf(float(acc.get("coloc_ms_sum", 0.0)) / denom, 0.001),
+		"arcs_ms": snappedf(float(acc.get("arcs_ms_sum", 0.0)) / denom, 0.001),
+		"s8_natal_sync_ms": snappedf(float(acc.get("s8_natal_sync_ms_sum", 0.0)) / denom, 0.001),
+		"s8b_ties_ms": snappedf(float(acc.get("s8b_ties_ms_sum", 0.0)) / denom, 0.001),
+		"total_arrivals": int(acc.get("total_arrivals", 0)),
+		"total_traveled_started": int(acc.get("total_traveled_started", 0)),
+		"total_coloc_encounters": int(acc.get("total_coloc_encounters", 0)),
+		"total_duels": int(acc.get("total_duels", 0)),
+		"total_deaths": int(acc.get("total_deaths", 0)),
+		"end_ties": end_ties,
+		"end_events": end_events,
+		"sect_members_at_hq": sect_members_at_hq,
+		"sect_members_total": sect_members_total,
+		"hq_member_pct": hq_member_pct,
+	}
+
+
+static func _render_s8_3_markdown(s8_3: Dictionary, ratings_on: bool) -> Array:
+	return [
+		"",
+		"## S8.3 Agency Breakdown (EPIC-NA-01 Story 3.3)",
+		"",
+		"- **Config:** backend=%s | build=%s | ratings=%s | seasons=%d" % [
+			str(s8_3.get("backend", "unknown")),
+			str(s8_3.get("build_kind", "unknown")),
+			str(ratings_on),
+			int(s8_3.get("seasons", 0)),
+		],
+		"- **Mean per season (ms):** total_s8_3_ms=%.3f (eval_ms=%.3f, travel_ms=%.3f, coloc_ms=%.3f, arcs_ms=%.3f) | S8_natal_sync=%.3f | S8b_ties=%.3f" % [
+			float(s8_3.get("total_s8_3_ms", 0.0)),
+			float(s8_3.get("eval_ms", 0.0)),
+			float(s8_3.get("travel_ms", 0.0)),
+			float(s8_3.get("coloc_ms", 0.0)),
+			float(s8_3.get("arcs_ms", 0.0)),
+			float(s8_3.get("s8_natal_sync_ms", 0.0)),
+			float(s8_3.get("s8b_ties_ms", 0.0)),
+		],
+		"- **Agency telemetry (run totals):** total_arrivals=%d | total_traveled_started=%d | total_coloc_encounters=%d | total_duels=%d | total_deaths=%d" % [
+			int(s8_3.get("total_arrivals", 0)),
+			int(s8_3.get("total_traveled_started", 0)),
+			int(s8_3.get("total_coloc_encounters", 0)),
+			int(s8_3.get("total_duels", 0)),
+			int(s8_3.get("total_deaths", 0)),
+		],
+		"- **End-of-soak hygiene:** ties=%d | events=%d | hq_member_pct=%.1f%% (%d/%d)" % [
+			int(s8_3.get("end_ties", 0)),
+			int(s8_3.get("end_events", 0)),
+			float(s8_3.get("hq_member_pct", 0.0)),
+			int(s8_3.get("sect_members_at_hq", 0)),
+			int(s8_3.get("sect_members_total", 0)),
+		],
+	]

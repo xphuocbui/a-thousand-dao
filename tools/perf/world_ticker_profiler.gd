@@ -26,11 +26,21 @@ const STEP_KEYS: PackedStringArray = [
 	"S7_economy",
 	"S7_money",
 	"S8_interact_events",
+	"S8.3_agency",
+	"S8_natal_sync",
 	"S8b_ties",
 	"S9_traits",
 	"S10_news",
 	"S11_prune",
 	"TOTAL",
+]
+
+const S8_3_BREAKDOWN_KEYS: PackedStringArray = [
+	"eval_ms",
+	"travel_ms",
+	"coloc_ms",
+	"arcs_ms",
+	"total_s8_3_ms",
 ]
 
 const GROUP_KEYS: Dictionary = {
@@ -129,6 +139,9 @@ static func run_profile(gd: GameData, tree: DaoDoTree, cfg: Dictionary) -> Dicti
 		samples[k] = []
 	for gk in GROUP_KEYS:
 		samples[gk] = []
+	var s8_3_samples: Dictionary = {}
+	for bk in S8_3_BREAKDOWN_KEYS:
+		s8_3_samples[bk] = []
 
 	var news_total: int = 0
 	for _i in seasons:
@@ -141,8 +154,14 @@ static func run_profile(gd: GameData, tree: DaoDoTree, cfg: Dictionary) -> Dicti
 		news_total += news.size()
 		if not prof.has("TOTAL"):
 			prof["TOTAL"] = wall_us
+		var s8_3_t: Dictionary = _extract_s8_3_timing_ms(ticker, prof)
+		for bk in S8_3_BREAKDOWN_KEYS:
+			(s8_3_samples[bk] as Array).append(float(s8_3_t.get(bk, 0.0)))
 		for k in STEP_KEYS:
-			(samples[k] as Array).append(float(int(prof.get(k, 0))) / 1000.0)
+			if k == "S8.3_agency":
+				(samples[k] as Array).append(float(s8_3_t.get("total_s8_3_ms", 0.0)))
+			else:
+				(samples[k] as Array).append(float(int(prof.get(k, 0))) / 1000.0)
 		for gk in GROUP_KEYS:
 			var gsum: int = 0
 			for sub_k in GROUP_KEYS[gk]:
@@ -157,12 +176,24 @@ static func run_profile(gd: GameData, tree: DaoDoTree, cfg: Dictionary) -> Dicti
 	var stats: Dictionary = {}
 	for k in samples:
 		stats[k] = _compute_stats(samples[k])
+	var s8_3_stats: Dictionary = {}
+	for bk in S8_3_BREAKDOWN_KEYS:
+		s8_3_stats[bk] = _compute_stats(s8_3_samples[bk])
+	var s8_3_breakdown: Dictionary = {
+		"eval_ms": float(s8_3_stats["eval_ms"].get("mean", 0.0)),
+		"travel_ms": float(s8_3_stats["travel_ms"].get("mean", 0.0)),
+		"coloc_ms": float(s8_3_stats["coloc_ms"].get("mean", 0.0)),
+		"arcs_ms": float(s8_3_stats["arcs_ms"].get("mean", 0.0)),
+		"total_s8_3_ms": float(s8_3_stats["total_s8_3_ms"].get("mean", 0.0)),
+		"stats": s8_3_stats,
+	}
 
 	var state_hash: String = _world_digest(db, news_total)
 	var budgets: Dictionary = _eval_budgets(stats)
 	return {
 		"godot_version": Engine.get_version_info().get("string", ""),
 		"build_kind": _build_kind(),
+		"backend": _backend_kind(),
 		"seed": seed_v,
 		"world_target": int(cfg.world),
 		"seasons": seasons,
@@ -175,6 +206,7 @@ static func run_profile(gd: GameData, tree: DaoDoTree, cfg: Dictionary) -> Dicti
 		"news_total": news_total,
 		"state_hash": state_hash,
 		"stats": stats,
+		"s8_3_agency": s8_3_breakdown,
 		"budgets": budgets,
 	}
 
@@ -182,9 +214,10 @@ static func run_profile(gd: GameData, tree: DaoDoTree, cfg: Dictionary) -> Dicti
 ## Prints a human-readable ADR-0014 seasonal timing table and budget check summary to stdout.
 static func print_report(res: Dictionary) -> void:
 	print("=== WorldTicker Seasonal Profile (ADR-0014) ===")
-	print("Godot: %s (%s) | seed=%d | seasons=%d (warmup=%d) | world=%d | ratings=%s | event_engine=%s" % [
-		str(res.godot_version), str(res.get("build_kind", "unknown")), int(res.seed), int(res.seasons),
-		int(res.warmup), int(res.world_target), str(res.ratings_on), str(res.event_engine_wired)
+	print("Godot: %s (%s) | backend=%s | seed=%d | seasons=%d (warmup=%d) | world=%d | ratings=%s | event_engine=%s" % [
+		str(res.godot_version), str(res.get("build_kind", "unknown")), str(res.get("backend", "unknown")),
+		int(res.seed), int(res.seasons), int(res.warmup), int(res.world_target),
+		str(res.ratings_on), str(res.event_engine_wired)
 	])
 	print("Worldgen: %.1f ms | State hash: %s | News logged: %d" % [
 		float(res.worldgen_ms), str(res.state_hash), int(res.news_total)
@@ -213,6 +246,27 @@ static func print_report(res: Dictionary) -> void:
 			float(st.get("min", 0.0)),
 			float(st.get("max", 0.0)),
 		])
+	var s8_3: Dictionary = res.get("s8_3_agency", {})
+	var s8_3_st: Dictionary = s8_3.get("stats", {})
+	var natal_st: Dictionary = res.stats.get("S8_natal_sync", {})
+	print("")
+	print("S8.3 Agency Breakdown (backend=%s | build=%s | ratings=%s | S8_natal_sync mean=%.3f ms):" % [
+		str(res.get("backend", "unknown")), str(res.get("build_kind", "unknown")),
+		str(res.ratings_on), float(natal_st.get("mean", 0.0)),
+	])
+	print("%-20s %9s %9s %9s %9s %9s %9s" % ["Sub-Step", "Mean(ms)", "p50(ms)", "p95(ms)", "p99(ms)", "Min(ms)", "Max(ms)"])
+	print("-".repeat(80))
+	for bk in S8_3_BREAKDOWN_KEYS:
+		var bst: Dictionary = s8_3_st.get(bk, {})
+		print("%-20s %9.3f %9.3f %9.3f %9.3f %9.3f %9.3f" % [
+			str(bk),
+			float(bst.get("mean", 0.0)),
+			float(bst.get("p50", 0.0)),
+			float(bst.get("p95", 0.0)),
+			float(bst.get("p99", 0.0)),
+			float(bst.get("min", 0.0)),
+			float(bst.get("max", 0.0)),
+		])
 	print("")
 	print("ADR-0014 Budget Checks:")
 	var all_pass: bool = true
@@ -233,6 +287,39 @@ static func _build_kind() -> String:
 	if OS.has_feature("template"):
 		return "release_template" if OS.has_feature("release") else "debug_template"
 	return "editor_debug"
+
+
+static func _backend_kind() -> String:
+	return "native" if WorldSimBackend.is_native_available() else "gdscript_oracle"
+
+
+static func _extract_s8_3_timing_ms(ticker: WorldTicker, prof: Dictionary) -> Dictionary:
+	var raw_v: Variant = ticker.get("last_s8_3_timing") if ticker != null else null
+	var td: Dictionary = raw_v as Dictionary if raw_v is Dictionary else {}
+	var eval_ms: float = _read_ms_field(td, prof, "eval_ms", "eval_us", "S8.3_eval")
+	var travel_ms: float = _read_ms_field(td, prof, "travel_ms", "travel_us", "S8.3_travel")
+	var coloc_ms: float = _read_ms_field(td, prof, "coloc_ms", "coloc_us", "S8.3_coloc")
+	var arcs_ms: float = _read_ms_field(td, prof, "arcs_ms", "arcs_us", "S8.3_arcs")
+	var total_ms: float = _read_ms_field(td, prof, "total_s8_3_ms", "total_s8_3_us", "S8.3_agency")
+	if total_ms <= 0.0 and (eval_ms > 0.0 or travel_ms > 0.0 or coloc_ms > 0.0 or arcs_ms > 0.0):
+		total_ms = eval_ms + travel_ms + coloc_ms + arcs_ms
+	return {
+		"eval_ms": eval_ms,
+		"travel_ms": travel_ms,
+		"coloc_ms": coloc_ms,
+		"arcs_ms": arcs_ms,
+		"total_s8_3_ms": total_ms,
+	}
+
+
+static func _read_ms_field(td: Dictionary, prof: Dictionary, ms_key: String, us_key: String, prof_key: String) -> float:
+	if td.has(ms_key):
+		return maxf(0.0, float(td.get(ms_key, 0.0)))
+	if td.has(us_key):
+		return maxf(0.0, float(td.get(us_key, 0.0)) / 1000.0)
+	if prof.has(prof_key):
+		return maxf(0.0, float(int(prof.get(prof_key, 0))) / 1000.0)
+	return 0.0
 
 
 static func _wire_ticker(gd: GameData, db: WorldDB, tree: DaoDoTree, ratings_on: bool) -> WorldTicker:
@@ -343,6 +430,7 @@ static func _eval_budgets(stats: Dictionary) -> Dictionary:
 	var s6: Dictionary = stats.get("S6_TOTAL", {})
 	var s6p: Dictionary = stats.get("S6_provinces", {})
 	var s7: Dictionary = stats.get("S7_TOTAL", {})
+	var s8_3: Dictionary = stats.get("S8.3_agency", {})
 	var s8b: Dictionary = stats.get("S8b_ties", {})
 	var s9: Dictionary = stats.get("S9_traits", {})
 	return {
@@ -356,6 +444,7 @@ static func _eval_budgets(stats: Dictionary) -> Dictionary:
 		# Reconciled post-M2/M3/Great-Projects/Compact-Dues S7 sub-budget (ADR-0014 2026-12-04 Addendum):
 		# S7_economy (~5.0-6.2 ms) + WorldMoney (~8.8-10.0 ms) + MarketAuctions (~11.4 ms) = ~25.4-27.7 ms mean.
 		"S7_mean_le_32": float(s7.get("mean", 9999.0)) <= 32.0,
+		"S8_3_agency_mean_le_15": float(s8_3.get("mean", 0.0)) <= 15.0,
 		"S8b_p95_le_7": float(s8b.get("p95", 9999.0)) <= 7.0,
 		"S9_p50_le_2": float(s9.get("p50", 9999.0)) <= 2.0,
 		"S9_p99_le_5": float(s9.get("p99", 9999.0)) <= 5.0,
