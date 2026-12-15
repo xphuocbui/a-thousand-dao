@@ -2,6 +2,7 @@
 
 #include <godot_cpp/classes/random_number_generator.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/variant/char_string.hpp>
 
 #include <cstring>
@@ -14,8 +15,7 @@ using namespace godot;
 namespace {
 
 inline Variant dict_get(const Dictionary &d, const char *key) {
-	String k = String::utf8(key);
-	return d.has(k) ? d[k] : Variant();
+	return d.get(String::utf8(key), Variant());
 }
 
 inline double dict_get_double(const Dictionary &d, const char *key, double fallback = 0.0) {
@@ -55,6 +55,14 @@ inline String dict_get_string(const Dictionary &d, const char *key) {
 		return static_cast<String>(v);
 	}
 	return String();
+}
+
+inline PackedFloat32Array dict_get_f32(const Dictionary &d, const char *key) {
+	Variant v = dict_get(d, key);
+	if (v.get_type() == Variant::PACKED_FLOAT32_ARRAY) {
+		return static_cast<PackedFloat32Array>(v);
+	}
+	return PackedFloat32Array();
 }
 
 inline PackedFloat64Array dict_get_f64(const Dictionary &d, const char *key) {
@@ -106,6 +114,17 @@ inline void copy_from_packed(const PackedT &src, std::vector<T> &dst) {
 	}
 }
 
+inline PackedFloat32Array to_packed_f32(const std::vector<float> &src) {
+	PackedFloat32Array out;
+	int64_t n = static_cast<int64_t>(src.size());
+	out.resize(n);
+	if (n > 0) {
+		std::memcpy(out.ptrw(), src.data(), static_cast<size_t>(n) * sizeof(float));
+	}
+	return out;
+}
+
+
 inline PackedFloat64Array to_packed_f64(const std::vector<double> &src) {
 	PackedFloat64Array out;
 	int64_t n = static_cast<int64_t>(src.size());
@@ -115,6 +134,7 @@ inline PackedFloat64Array to_packed_f64(const std::vector<double> &src) {
 	}
 	return out;
 }
+
 
 inline PackedInt32Array to_packed_i32(const std::vector<int32_t> &src) {
 	PackedInt32Array out;
@@ -126,6 +146,7 @@ inline PackedInt32Array to_packed_i32(const std::vector<int32_t> &src) {
 	return out;
 }
 
+
 inline PackedInt64Array to_packed_i64(const std::vector<int64_t> &src) {
 	PackedInt64Array out;
 	int64_t n = static_cast<int64_t>(src.size());
@@ -136,6 +157,7 @@ inline PackedInt64Array to_packed_i64(const std::vector<int64_t> &src) {
 	return out;
 }
 
+
 inline PackedByteArray to_packed_u8(const std::vector<uint8_t> &src) {
 	PackedByteArray out;
 	int64_t n = static_cast<int64_t>(src.size());
@@ -145,6 +167,7 @@ inline PackedByteArray to_packed_u8(const std::vector<uint8_t> &src) {
 	}
 	return out;
 }
+
 
 inline void flatten_nz_csr(
 		const std::vector<std::vector<int32_t>> &nz_lists,
@@ -167,6 +190,10 @@ inline void flatten_nz_csr(
 			pos += v.size();
 		}
 	}
+}
+
+inline const float *ptr_or_null(const PackedFloat32Array &a, int64_t min_len = 1) {
+	return (a.size() >= min_len && a.size() > 0) ? a.ptr() : nullptr;
 }
 
 inline const double *ptr_or_null(const PackedFloat64Array &a, int64_t min_len = 1) {
@@ -1706,6 +1733,5059 @@ Dictionary WorldSimCore::recompute_talent_place(const Dictionary &params) {
 	return res;
 }
 
+Dictionary WorldSimCore::build_travel_cost_matrix(const Dictionary &params) {
+	const int32_t n_places = dict_get_i32(params, "n_places", 0);
+	const int32_t n_hubs = dict_get_i32(params, "n_hubs", 0);
+	if (n_places < 0 || n_hubs < 0) {
+		return Dictionary();
+	}
+	PackedInt32Array adj_head = dict_get_i32_arr(params, "adj_head");
+	PackedInt32Array adj_to = dict_get_i32_arr(params, "adj_to");
+	PackedFloat32Array adj_w = dict_get_f32(params, "adj_w");
+	PackedFloat32Array place_pos_x = dict_get_f32(params, "place_pos_x");
+	PackedFloat32Array place_pos_y = dict_get_f32(params, "place_pos_y");
+	PackedByteArray is_hub = dict_get_u8_arr(params, "is_hub");
+	PackedInt32Array place_to_hub = dict_get_i32_arr(params, "place_to_hub");
+	PackedInt32Array hub_to_place = dict_get_i32_arr(params, "hub_to_place");
+	PackedFloat32Array flight_speeds = dict_get_f32(params, "flight_speeds");
+	const double wild_speed = dict_get_double(params, "wild_speed", 18.0);
+	const String cache_key_g = dict_get_string(params, "cache_key");
+
+	if (n_places > 0 && (place_pos_x.size() < n_places || place_pos_y.size() < n_places ||
+			is_hub.size() < n_places || place_to_hub.size() < n_places)) {
+		return Dictionary();
+	}
+	if (n_hubs > 0 && (adj_head.size() < n_hubs + 1 || hub_to_place.size() < n_hubs || adj_to.size() != adj_w.size())) {
+		return Dictionary();
+	}
+	if (n_hubs > 0) {
+		const int32_t n_adj = static_cast<int32_t>(adj_to.size());
+		const int32_t *ah = adj_head.ptr();
+		const int32_t *at = adj_to.ptr();
+		if (ah[0] < 0 || ah[n_hubs] > n_adj) {
+			return Dictionary();
+		}
+		for (int32_t h = 0; h < n_hubs; ++h) {
+			if (ah[h] < 0 || ah[h + 1] < ah[h] || ah[h + 1] > n_adj) {
+				return Dictionary();
+			}
+		}
+		for (int32_t e = 0; e < n_adj; ++e) {
+			if (at[e] < 0 || at[e] >= n_hubs) {
+				return Dictionary();
+			}
+		}
+	}
+
+	wc::TravelMatrixBuildInputs in;
+	in.n_places = n_places;
+	in.n_hubs = n_hubs;
+	in.adj_head = ptr_or_null(adj_head, n_hubs + 1);
+	in.adj_to = ptr_or_null(adj_to);
+	in.adj_w = ptr_or_null(adj_w);
+	in.n_adj = static_cast<int32_t>(adj_to.size());
+	in.place_pos_x = ptr_or_null(place_pos_x, n_places);
+	in.place_pos_y = ptr_or_null(place_pos_y, n_places);
+	in.is_hub = ptr_or_null(is_hub, n_places);
+	in.place_to_hub = ptr_or_null(place_to_hub, n_places);
+	in.hub_to_place = ptr_or_null(hub_to_place, n_hubs);
+	in.wild_speed = wild_speed;
+	in.flight_speeds = ptr_or_null(flight_speeds, 5);
+
+	auto mat = std::make_shared<wc::AgencyTravelMatrix>();
+	mat->travel_speed_floor = dict_get_double(params, "travel_speed_floor", 0.25);
+	wc::solve_build_travel_cost_matrix(in, *mat);
+
+	Dictionary res;
+	res["hub_cost_matrix"] = to_packed_f32(mat->hub_cost_matrix);
+	res["hub_next_hop"] = to_packed_i32(mat->hub_next_hop);
+	res["feeder_hub_idx"] = to_packed_i32(mat->feeder_hub_idx);
+	res["feeder_cost"] = to_packed_f32(mat->feeder_cost);
+	res["x_sorted_pos_x"] = to_packed_f32(mat->x_sorted_pos_x);
+	res["x_sorted_pos_y"] = to_packed_f32(mat->x_sorted_pos_y);
+	res["x_sorted_idx"] = to_packed_i32(mat->x_sorted_idx);
+
+	if (!cache_key_g.is_empty()) {
+		CharString cs = cache_key_g.utf8();
+		std::string key_s(cs.get_data(), static_cast<size_t>(cs.length()));
+		std::lock_guard<std::mutex> lk(travel_cache_mutex);
+		if (travel_cache.find(key_s) == travel_cache.end()) {
+			if (travel_cache_order.size() >= 8u) {
+				travel_cache.erase(travel_cache_order.front());
+				travel_cache_order.pop_front();
+			}
+			travel_cache_order.push_back(key_s);
+		}
+		travel_cache[key_s] = std::move(mat);
+	}
+	return res;
+}
+
+bool WorldSimCore::register_travel_matrix(const Dictionary &params) {
+	const String cache_key_g = dict_get_string(params, "cache_key");
+	if (cache_key_g.is_empty()) {
+		return false;
+	}
+	const int32_t n_places = dict_get_i32(params, "n_places", 0);
+	const int32_t n_hubs = dict_get_i32(params, "n_hubs", 0);
+	if (n_places < 0 || n_hubs < 0) {
+		return false;
+	}
+	PackedFloat32Array place_pos_x = dict_get_f32(params, "place_pos_x");
+	PackedFloat32Array place_pos_y = dict_get_f32(params, "place_pos_y");
+	PackedByteArray is_hub = dict_get_u8_arr(params, "is_hub");
+	PackedInt32Array hub_to_place = dict_get_i32_arr(params, "hub_to_place");
+	PackedInt32Array feeder_hub_idx = dict_get_i32_arr(params, "feeder_hub_idx");
+	PackedFloat32Array feeder_cost = dict_get_f32(params, "feeder_cost");
+	PackedFloat32Array hub_cost_matrix = dict_get_f32(params, "hub_cost_matrix");
+	PackedInt32Array hub_next_hop = dict_get_i32_arr(params, "hub_next_hop");
+	PackedFloat32Array x_sorted_pos_x = dict_get_f32(params, "x_sorted_pos_x");
+	PackedFloat32Array x_sorted_pos_y = dict_get_f32(params, "x_sorted_pos_y");
+	PackedInt32Array x_sorted_idx = dict_get_i32_arr(params, "x_sorted_idx");
+	PackedFloat32Array flight_speeds = dict_get_f32(params, "flight_speeds");
+
+	const int64_t hh = static_cast<int64_t>(n_hubs) * static_cast<int64_t>(n_hubs);
+	if (place_pos_x.size() != n_places || place_pos_y.size() != n_places || is_hub.size() != n_places ||
+			hub_to_place.size() != n_hubs || feeder_hub_idx.size() != n_places || feeder_cost.size() != n_places ||
+			hub_cost_matrix.size() != hh || hub_next_hop.size() != hh ||
+			x_sorted_pos_x.size() != n_places || x_sorted_pos_y.size() != n_places || x_sorted_idx.size() != n_places) {
+		return false;
+	}
+
+	auto mat = std::make_shared<wc::AgencyTravelMatrix>();
+	mat->n_places = n_places;
+	mat->n_hubs = n_hubs;
+	copy_from_packed(place_pos_x, mat->place_pos_x);
+	copy_from_packed(place_pos_y, mat->place_pos_y);
+	copy_from_packed(is_hub, mat->is_hub);
+	copy_from_packed(hub_to_place, mat->hub_to_place);
+	copy_from_packed(feeder_hub_idx, mat->feeder_hub_idx);
+	copy_from_packed(feeder_cost, mat->feeder_cost);
+	copy_from_packed(hub_cost_matrix, mat->hub_cost_matrix);
+	copy_from_packed(hub_next_hop, mat->hub_next_hop);
+	copy_from_packed(x_sorted_pos_x, mat->x_sorted_pos_x);
+	copy_from_packed(x_sorted_pos_y, mat->x_sorted_pos_y);
+	copy_from_packed(x_sorted_idx, mat->x_sorted_idx);
+	if (flight_speeds.size() >= 5) {
+		for (int i = 0; i < 5; ++i) {
+			mat->flight_speeds[i] = flight_speeds[i];
+		}
+	}
+	mat->travel_speed_floor = dict_get_double(params, "travel_speed_floor", 0.25);
+
+	CharString cs = cache_key_g.utf8();
+	std::string key_s(cs.get_data(), static_cast<size_t>(cs.length()));
+	std::lock_guard<std::mutex> lk(travel_cache_mutex);
+	if (travel_cache.find(key_s) == travel_cache.end()) {
+		if (travel_cache_order.size() >= 8u) {
+			travel_cache.erase(travel_cache_order.front());
+			travel_cache_order.pop_front();
+		}
+		travel_cache_order.push_back(key_s);
+	}
+	travel_cache[key_s] = std::move(mat);
+	return true;
+}
+
+PackedInt32Array WorldSimCore::agency_step_travelers_batch(
+		const String &cache_key,
+		const PackedInt32Array &o_idx,
+		const PackedInt32Array &d_idx,
+		const PackedInt32Array &realm,
+		const PackedInt32Array &elapsed,
+		const PackedInt32Array &total) {
+	const int32_t n = static_cast<int32_t>(o_idx.size());
+	if (n <= 0 || d_idx.size() != n || realm.size() != n || elapsed.size() != n || total.size() != n || cache_key.is_empty()) {
+		return PackedInt32Array();
+	}
+	CharString cs = cache_key.utf8();
+	std::string key_s(cs.get_data(), static_cast<size_t>(cs.length()));
+	std::lock_guard<std::mutex> lk(travel_cache_mutex);
+	auto it = travel_cache.find(key_s);
+	if (it == travel_cache.end() || !it->second) {
+		return PackedInt32Array();
+	}
+	wc::AtomicFlagGuard guard(ag_step_busy);
+	std::vector<int32_t> local_hop;
+	std::vector<int32_t> local_out;
+	std::vector<int32_t> &hop = guard.acquired ? ag_step_hop_scratch : local_hop;
+	std::vector<int32_t> &out = guard.acquired ? ag_step_out_buf : local_out;
+
+	wc::solve_step_travelers_batch(
+			*it->second,
+			n,
+			o_idx.ptr(),
+			d_idx.ptr(),
+			realm.ptr(),
+			elapsed.ptr(),
+			total.ptr(),
+			hop,
+			out);
+	return to_packed_i32(out);
+}
+
+Dictionary WorldSimCore::agency_step_active_travelers(const Dictionary &params) {
+	String cache_key = dict_get_string(params, "cache_key");
+	if (cache_key.is_empty()) {
+		return Dictionary();
+	}
+	PackedByteArray s2_flags = dict_get_u8_arr(params, "s2_flags");
+	PackedInt32Array s2_realm = dict_get_i32_arr(params, "s2_realm");
+	PackedInt32Array s2_place_idx = dict_get_i32_arr(params, "s2_place_idx");
+	PackedByteArray hidden_place_mask = dict_get_u8_arr(params, "hidden_place_mask");
+	PackedByteArray sr_place_mask = dict_get_u8_arr(params, "sr_place_mask");
+	PackedByteArray auc_place_mask = dict_get_u8_arr(params, "auc_place_mask");
+	PackedByteArray war_place_mask = dict_get_u8_arr(params, "war_place_mask");
+
+	PackedInt32Array tr_slot = dict_get_i32_arr(params, "tr_slot");
+	PackedInt32Array tr_o_mat = dict_get_i32_arr(params, "tr_o_mat");
+	PackedInt32Array tr_d_mat = dict_get_i32_arr(params, "tr_d_mat");
+	PackedInt32Array tr_dest_s2 = dict_get_i32_arr(params, "tr_dest_s2");
+	PackedInt32Array tr_eta = dict_get_i32_arr(params, "tr_eta");
+	PackedInt32Array tr_total = dict_get_i32_arr(params, "tr_total");
+	PackedInt32Array tr_prev_step_mat = dict_get_i32_arr(params, "tr_prev_step_mat");
+	PackedByteArray tr_cat = dict_get_u8_arr(params, "tr_cat");
+	PackedInt32Array tr_ref_slot = dict_get_i32_arr(params, "tr_ref_slot");
+	PackedByteArray tr_has_ref = dict_get_u8_arr(params, "tr_has_ref");
+
+	const int32_t n_trav = static_cast<int32_t>(tr_slot.size());
+	const int32_t n_slots = static_cast<int32_t>(s2_flags.size());
+	const int32_t n_places = dict_get_i32(params, "n_places", 0);
+	if (n_trav <= 0 || s2_realm.size() < n_slots ||
+			tr_o_mat.size() != n_trav || tr_d_mat.size() != n_trav || tr_dest_s2.size() != n_trav ||
+			tr_eta.size() != n_trav || tr_total.size() != n_trav || tr_prev_step_mat.size() != n_trav ||
+			tr_cat.size() != n_trav || tr_ref_slot.size() != n_trav || tr_has_ref.size() != n_trav) {
+		return Dictionary();
+	}
+
+	CharString cs = cache_key.utf8();
+	std::string key_s(cs.get_data(), static_cast<size_t>(cs.length()));
+	std::lock_guard<std::mutex> lk(travel_cache_mutex);
+	auto it = travel_cache.find(key_s);
+	if (it == travel_cache.end() || !it->second) {
+		return Dictionary();
+	}
+
+	wc::AgencyStepActiveTravelersInputs in;
+	in.n_trav = n_trav;
+	in.n_slots = n_slots;
+	in.n_places = n_places;
+	in.has_places = dict_get_bool(params, "has_places", true);
+	in.has_hidden_places = dict_get_bool(params, "has_hidden_places", false);
+	in.has_sr_snap = dict_get_bool(params, "has_sr_snap", false);
+	in.has_auc_snap = dict_get_bool(params, "has_auc_snap", false);
+	in.has_war_places = dict_get_bool(params, "has_war_places", false);
+	in.s2_flags = ptr_or_null(s2_flags, n_slots);
+	in.s2_realm = ptr_or_null(s2_realm, n_slots);
+	in.s2_place_idx = (s2_place_idx.size() >= n_slots && n_slots > 0) ? s2_place_idx.ptr() : nullptr;
+	in.hidden_place_mask = (hidden_place_mask.size() >= n_places && n_places > 0) ? hidden_place_mask.ptr() : nullptr;
+	in.sr_place_mask = (sr_place_mask.size() >= n_places && n_places > 0) ? sr_place_mask.ptr() : nullptr;
+	in.auc_place_mask = (auc_place_mask.size() >= n_places && n_places > 0) ? auc_place_mask.ptr() : nullptr;
+	in.war_place_mask = (war_place_mask.size() >= n_places && n_places > 0) ? war_place_mask.ptr() : nullptr;
+
+	in.tr_slot = tr_slot.ptr();
+	in.tr_o_mat = tr_o_mat.ptr();
+	in.tr_d_mat = tr_d_mat.ptr();
+	in.tr_dest_s2 = tr_dest_s2.ptr();
+	in.tr_eta = tr_eta.ptr();
+	in.tr_total = tr_total.ptr();
+	in.tr_prev_step_mat = tr_prev_step_mat.ptr();
+	in.tr_cat = tr_cat.ptr();
+	in.tr_ref_slot = tr_ref_slot.ptr();
+	in.tr_has_ref = tr_has_ref.ptr();
+
+	wc::AtomicFlagGuard guard(ag_act_step_busy);
+	wc::AgencyStepActiveTravelersOutputs local_out;
+	wc::AgencyStepActiveTravelersOutputs &out = guard.acquired ? ag_act_step_out : local_out;
+	wc::solve_step_active_travelers(*it->second, in, out);
+
+	Dictionary res;
+	res["out_eta"] = to_packed_i32(out.out_eta);
+	res["out_step_mat"] = to_packed_i32(out.out_step_mat);
+	res["arrived_idx"] = to_packed_i32(out.arrived_idx);
+	res["cancelled_idx"] = to_packed_i32(out.cancelled_idx);
+	res["verify_idx"] = to_packed_i32(out.verify_idx);
+	res["mid_valid_idx"] = to_packed_i32(out.mid_valid_idx);
+	res["step_changed_idx"] = to_packed_i32(out.step_changed_idx);
+	return res;
+}
+
+Dictionary WorldSimCore::agency_eval_due_batch(const Dictionary &params) {
+	PackedInt32Array living_slots = dict_get_i32_arr(params, "living_slots");
+	PackedByteArray s2_flags = dict_get_u8_arr(params, "s2_flags");
+	PackedInt32Array s2_realm = dict_get_i32_arr(params, "s2_realm");
+	PackedInt32Array s2_stage = dict_get_i32_arr(params, "s2_stage");
+	PackedInt32Array s2_sect_idx = dict_get_i32_arr(params, "s2_sect_idx");
+	PackedInt32Array s2_place_idx = dict_get_i32_arr(params, "s2_place_idx");
+	PackedInt32Array s2_reg_idx = dict_get_i32_arr(params, "s2_reg_idx");
+
+	PackedInt32Array ag_phase_id = dict_get_i32_arr(params, "ag_phase_id");
+	PackedInt32Array ag_pid_lex_rank = dict_get_i32_arr(params, "ag_pid_lex_rank");
+	PackedByteArray ag_pid_bytes = dict_get_u8_arr(params, "ag_pid_bytes");
+	PackedInt32Array ag_pid_offsets = dict_get_i32_arr(params, "ag_pid_offsets");
+	PackedInt32Array ag_person_flags = dict_get_i32_arr(params, "ag_person_flags");
+	PackedInt32Array ag_attitude = dict_get_i32_arr(params, "ag_attitude");
+	PackedInt32Array ag_cast_key_idx = dict_get_i32_arr(params, "ag_cast_key_idx");
+	PackedByteArray ag_agent_flags = dict_get_u8_arr(params, "ag_agent_flags");
+	PackedByteArray ag_sticky_tier = dict_get_u8_arr(params, "ag_sticky_tier");
+	PackedInt32Array ag_promoted_season = dict_get_i32_arr(params, "ag_promoted_season");
+	PackedInt32Array ag_last_notable = dict_get_i32_arr(params, "ag_last_notable");
+	PackedInt32Array ag_amb_expires = dict_get_i32_arr(params, "ag_amb_expires");
+	PackedFloat64Array ag_trait_sums = dict_get_f64(params, "ag_trait_sums");
+	PackedInt32Array ag_cd_until = dict_get_i32_arr(params, "ag_cd_until");
+
+	PackedInt32Array traveling_slots = dict_get_i32_arr(params, "traveling_slots");
+	PackedInt32Array claimed_slots = dict_get_i32_arr(params, "claimed_slots");
+	PackedInt32Array active_arc_slots = dict_get_i32_arr(params, "active_arc_slots");
+	PackedInt32Array active_prodigy_slots = dict_get_i32_arr(params, "active_prodigy_slots");
+	PackedInt32Array top50_slots = dict_get_i32_arr(params, "top50_slots");
+	PackedInt32Array relic_holder_slots = dict_get_i32_arr(params, "relic_holder_slots");
+	PackedInt32Array strong_tie_slots = dict_get_i32_arr(params, "strong_tie_slots");
+	PackedInt32Array mortal_tie_slots = dict_get_i32_arr(params, "mortal_tie_slots");
+	PackedInt32Array mortal_reloc_slots = dict_get_i32_arr(params, "mortal_reloc_slots");
+	PackedInt32Array tie_mask_slots = dict_get_i32_arr(params, "tie_mask_slots");
+	PackedInt32Array tie_mask_vals = dict_get_i32_arr(params, "tie_mask_vals");
+	PackedByteArray featured_cast_mask = dict_get_u8_arr(params, "featured_cast_mask");
+
+	PackedFloat64Array place_qi = dict_get_f64(params, "place_qi");
+	PackedInt32Array place_danger = dict_get_i32_arr(params, "place_danger");
+	PackedByteArray place_pull_flags = dict_get_u8_arr(params, "place_pull_flags");
+	PackedByteArray reg_pull_flags = dict_get_u8_arr(params, "reg_pull_flags");
+	PackedByteArray sect_has_war_front = dict_get_u8_arr(params, "sect_has_war_front");
+
+	PackedFloat64Array base_weights = dict_get_f64(params, "base_weights");
+	PackedInt32Array realm_mins = dict_get_i32_arr(params, "realm_mins");
+	PackedInt32Array realm_maxs = dict_get_i32_arr(params, "realm_maxs");
+	PackedByteArray requires_travel = dict_get_u8_arr(params, "requires_travel");
+	PackedByteArray is_reloc = dict_get_u8_arr(params, "is_reloc");
+	PackedFloat64Array tg0 = dict_get_f64(params, "tg0");
+	PackedFloat64Array tg1 = dict_get_f64(params, "tg1");
+	PackedFloat64Array tg2 = dict_get_f64(params, "tg2");
+	PackedInt32Array goal_kinds = dict_get_i32_arr(params, "goal_kinds");
+	PackedInt32Array sect_hq_pidx_ed = dict_get_i32_arr(params, "sect_hq_pidx");
+
+	const int32_t n_slots = static_cast<int32_t>(s2_flags.size());
+	const int32_t n_living = static_cast<int32_t>(living_slots.size());
+	const int32_t n_ambs = static_cast<int32_t>(base_weights.size());
+	const int32_t n_places = static_cast<int32_t>(place_qi.size());
+	const int32_t n_regs = static_cast<int32_t>(reg_pull_flags.size());
+	const int32_t n_sects = static_cast<int32_t>(sect_has_war_front.size());
+
+	const int64_t slot_amb_sz = static_cast<int64_t>(n_slots) * static_cast<int64_t>(n_ambs);
+	if (n_slots < 0 || n_ambs <= 0 ||
+			s2_realm.size() < n_slots || s2_stage.size() < n_slots || s2_sect_idx.size() < n_slots ||
+			s2_place_idx.size() < n_slots || s2_reg_idx.size() < n_slots ||
+			ag_phase_id.size() < n_slots || ag_pid_lex_rank.size() < n_slots || ag_pid_offsets.size() < n_slots + 1 ||
+			ag_person_flags.size() < n_slots || ag_attitude.size() < n_slots || ag_cast_key_idx.size() < n_slots ||
+			ag_agent_flags.size() < n_slots || ag_sticky_tier.size() < n_slots ||
+			ag_promoted_season.size() < n_slots || ag_last_notable.size() < n_slots || ag_amb_expires.size() < n_slots ||
+			ag_trait_sums.size() < slot_amb_sz || ag_cd_until.size() < slot_amb_sz ||
+			realm_mins.size() < n_ambs || realm_maxs.size() < n_ambs || is_reloc.size() < n_ambs ||
+			tg0.size() < n_ambs || tg1.size() < n_ambs || tg2.size() < n_ambs || goal_kinds.size() < n_ambs ||
+			tie_mask_slots.size() != tie_mask_vals.size() ||
+			place_danger.size() < n_places || place_pull_flags.size() < n_places) {
+		return Dictionary();
+	}
+
+	wc::AgencyEvalDueInputs in;
+	in.n_slots = n_slots;
+	in.n_living = n_living;
+	in.n_places = n_places;
+	in.n_regs = n_regs;
+	in.n_sects = n_sects;
+	in.n_ambs = n_ambs;
+	in.n_cast_keys = static_cast<int32_t>(featured_cast_mask.size());
+
+	in.living_slots = ptr_or_null(living_slots, n_living);
+	in.s2_flags = ptr_or_null(s2_flags, n_slots);
+	in.s2_realm = ptr_or_null(s2_realm, n_slots);
+	in.s2_stage = ptr_or_null(s2_stage, n_slots);
+	in.s2_sect_idx = ptr_or_null(s2_sect_idx, n_slots);
+	in.s2_place_idx = ptr_or_null(s2_place_idx, n_slots);
+	in.s2_reg_idx = ptr_or_null(s2_reg_idx, n_slots);
+
+	in.ag_phase_id = ptr_or_null(ag_phase_id, n_slots);
+	in.ag_pid_lex_rank = ptr_or_null(ag_pid_lex_rank, n_slots);
+	in.ag_pid_bytes = ptr_or_null(ag_pid_bytes);
+	in.ag_pid_bytes_len = static_cast<int32_t>(ag_pid_bytes.size());
+	in.ag_pid_offsets = ptr_or_null(ag_pid_offsets, n_slots + 1);
+	in.ag_person_flags = ptr_or_null(ag_person_flags, n_slots);
+	in.ag_attitude = ptr_or_null(ag_attitude, n_slots);
+	in.ag_cast_key_idx = ptr_or_null(ag_cast_key_idx, n_slots);
+	in.ag_agent_flags = ptr_or_null(ag_agent_flags, n_slots);
+	in.ag_sticky_tier = ptr_or_null(ag_sticky_tier, n_slots);
+	in.ag_promoted_season = ptr_or_null(ag_promoted_season, n_slots);
+	in.ag_last_notable = ptr_or_null(ag_last_notable, n_slots);
+	in.ag_amb_expires = ptr_or_null(ag_amb_expires, n_slots);
+	in.ag_trait_sums = ptr_or_null(ag_trait_sums, slot_amb_sz);
+	in.ag_cd_until = ptr_or_null(ag_cd_until, slot_amb_sz);
+
+	in.traveling_slots = ptr_or_null(traveling_slots);
+	in.n_traveling = static_cast<int32_t>(traveling_slots.size());
+	in.claimed_slots = ptr_or_null(claimed_slots);
+	in.n_claimed = static_cast<int32_t>(claimed_slots.size());
+	in.active_arc_slots = ptr_or_null(active_arc_slots);
+	in.n_active_arc = static_cast<int32_t>(active_arc_slots.size());
+	in.active_prodigy_slots = ptr_or_null(active_prodigy_slots);
+	in.n_active_prodigy = static_cast<int32_t>(active_prodigy_slots.size());
+	in.top50_slots = ptr_or_null(top50_slots);
+	in.n_top50 = static_cast<int32_t>(top50_slots.size());
+	in.relic_holder_slots = ptr_or_null(relic_holder_slots);
+	in.n_relic_holders = static_cast<int32_t>(relic_holder_slots.size());
+	in.strong_tie_slots = ptr_or_null(strong_tie_slots);
+	in.n_strong_ties = static_cast<int32_t>(strong_tie_slots.size());
+	in.mortal_tie_slots = ptr_or_null(mortal_tie_slots);
+	in.n_mortal_ties = static_cast<int32_t>(mortal_tie_slots.size());
+	in.mortal_reloc_slots = ptr_or_null(mortal_reloc_slots);
+	in.n_mortal_reloc = static_cast<int32_t>(mortal_reloc_slots.size());
+	in.tie_mask_slots = ptr_or_null(tie_mask_slots);
+	in.tie_mask_vals = ptr_or_null(tie_mask_vals);
+	in.n_tie_masks = static_cast<int32_t>(tie_mask_slots.size());
+	in.featured_cast_mask = ptr_or_null(featured_cast_mask);
+
+	in.place_qi = ptr_or_null(place_qi, n_places);
+	in.place_danger = ptr_or_null(place_danger, n_places);
+	in.place_pull_flags = ptr_or_null(place_pull_flags, n_places);
+	in.reg_pull_flags = ptr_or_null(reg_pull_flags, n_regs);
+	in.sect_has_war_front = ptr_or_null(sect_has_war_front, n_sects);
+
+	in.has_hq = dict_get_bool(params, "has_hq", false);
+	in.has_aucs = dict_get_bool(params, "has_aucs", false);
+	in.has_srs = dict_get_bool(params, "has_srs", false);
+	in.has_relics = dict_get_bool(params, "has_relics", false);
+	in.has_trns = dict_get_bool(params, "has_trns", false);
+	in.has_mkts = dict_get_bool(params, "has_mkts", false);
+	in.has_sects = dict_get_bool(params, "has_sects", false);
+	in.has_hubs = dict_get_bool(params, "has_hubs", false);
+	in.has_war_regions = dict_get_bool(params, "has_war_regions", false);
+	in.has_war_any = dict_get_bool(params, "has_war_any", false);
+	in.has_crisis_regions = dict_get_bool(params, "has_crisis_regions", false);
+	in.has_crisis_any = dict_get_bool(params, "has_crisis_any", false);
+	in.median_qi = dict_get_double(params, "median_qi", 1.0);
+	in.top_qi_85 = dict_get_double(params, "top_qi_85", 0.85);
+	in.sr_base_pull = dict_get_double(params, "sr_base_pull", 0.0);
+	in.relic_base_pull = dict_get_double(params, "relic_base_pull", 0.0);
+
+	in.base_weights = base_weights.ptr();
+	in.realm_mins = realm_mins.ptr();
+	in.realm_maxs = realm_maxs.ptr();
+	in.requires_travel = (requires_travel.size() >= n_ambs) ? requires_travel.ptr() : nullptr;
+	in.is_reloc = is_reloc.ptr();
+	in.tg0 = tg0.ptr();
+	in.tg1 = tg1.ptr();
+	in.tg2 = tg2.ptr();
+	in.goal_kinds = goal_kinds.ptr();
+	in.sect_hq_pidx = (sect_hq_pidx_ed.size() >= n_sects) ? ptr_or_null(sect_hq_pidx_ed, n_sects) : nullptr;
+
+	in.tb_min = dict_get_double(params, "tb_min", -0.8);
+	in.tb_max = dict_get_double(params, "tb_max", 2.0);
+	in.tp_min = dict_get_double(params, "tp_min", 0.0);
+	in.tp_max = dict_get_double(params, "tp_max", 3.0);
+	in.wp_min = dict_get_double(params, "wp_min", 0.0);
+	in.wp_max = dict_get_double(params, "wp_max", 2.5);
+
+	in.abs_season = dict_get_i32(params, "abs_season", 0);
+	in.cad_0 = dict_get_i32(params, "cad_0", 1);
+	in.cad_1 = dict_get_i32(params, "cad_1", 3);
+	in.cad_2 = dict_get_i32(params, "cad_2", 10);
+	in.demote_idle = dict_get_i32(params, "demote_idle", 80);
+	in.is_embodied = dict_get_bool(params, "is_embodied", false);
+	in.reveal_att = dict_get_i32(params, "reveal_att", 30);
+	in.goal_seed_prefix_hash = static_cast<uint32_t>(dict_get_i64(params, "goal_seed_prefix_hash", wc::FNV1A_OFFSET));
+
+	wc::AtomicFlagGuard guard(ag_eval_busy);
+	wc::AgencyEvalDueOutputs local_out;
+	wc::AgencyEvalDueOutputs &out = guard.acquired ? ag_eval_out : local_out;
+	wc::solve_agency_eval_due_batch(in, out);
+
+	Dictionary res;
+	res["eval_count"] = out.eval_count;
+	res["demote_slots"] = to_packed_i32(out.demote_slots);
+	res["demote_floor"] = to_packed_i32(out.demote_floor);
+	res["demote_sticky"] = to_packed_i32(out.demote_sticky);
+	res["due_slots"] = to_packed_i32(out.due_slots);
+	res["due_eff_tier"] = to_packed_u8(out.due_eff_tier);
+	res["due_sticky"] = to_packed_u8(out.due_sticky);
+	res["due_did_demote"] = to_packed_u8(out.due_did_demote);
+	res["due_chosen_idx"] = to_packed_i32(out.due_chosen_idx);
+	res["due_rng_state"] = to_packed_i64(out.due_rng_state);
+	return res;
+}
+
+Dictionary WorldSimCore::agency_filter_due_batch(const Dictionary &params) {
+	PackedInt32Array living_slots = dict_get_i32_arr(params, "living_slots");
+	PackedByteArray s2_flags = dict_get_u8_arr(params, "s2_flags");
+	PackedInt32Array s2_realm = dict_get_i32_arr(params, "s2_realm");
+	PackedInt32Array ag_phase_id = dict_get_i32_arr(params, "ag_phase_id");
+	PackedInt32Array ag_pid_lex_rank = dict_get_i32_arr(params, "ag_pid_lex_rank");
+	PackedInt32Array ag_person_flags = dict_get_i32_arr(params, "ag_person_flags");
+	PackedInt32Array ag_attitude = dict_get_i32_arr(params, "ag_attitude");
+	PackedInt32Array ag_cast_key_idx = dict_get_i32_arr(params, "ag_cast_key_idx");
+	PackedByteArray ag_agent_flags = dict_get_u8_arr(params, "ag_agent_flags");
+	PackedByteArray ag_sticky_tier = dict_get_u8_arr(params, "ag_sticky_tier");
+	PackedInt32Array ag_promoted_season = dict_get_i32_arr(params, "ag_promoted_season");
+	PackedInt32Array ag_last_notable = dict_get_i32_arr(params, "ag_last_notable");
+	PackedInt32Array ag_amb_expires = dict_get_i32_arr(params, "ag_amb_expires");
+
+	PackedByteArray slot_tie_static_mask = dict_get_u8_arr(params, "slot_tie_static_mask");
+	PackedInt32Array hostile_soft_slots = dict_get_i32_arr(params, "hostile_soft_slots");
+	PackedInt32Array traveling_slots = dict_get_i32_arr(params, "traveling_slots");
+	PackedInt32Array claimed_slots = dict_get_i32_arr(params, "claimed_slots");
+	PackedInt32Array active_arc_slots = dict_get_i32_arr(params, "active_arc_slots");
+	PackedInt32Array active_prodigy_slots = dict_get_i32_arr(params, "active_prodigy_slots");
+	PackedInt32Array top50_slots = dict_get_i32_arr(params, "top50_slots");
+	PackedInt32Array relic_holder_slots = dict_get_i32_arr(params, "relic_holder_slots");
+	PackedInt32Array mortal_tie_slots = dict_get_i32_arr(params, "mortal_tie_slots");
+	PackedInt32Array mortal_reloc_slots = dict_get_i32_arr(params, "mortal_reloc_slots");
+	PackedByteArray featured_cast_mask = dict_get_u8_arr(params, "featured_cast_mask");
+
+	const int32_t n_slots = static_cast<int32_t>(s2_flags.size());
+	const int32_t n_living = static_cast<int32_t>(living_slots.size());
+	if (n_slots < 0 ||
+			s2_realm.size() < n_slots || ag_phase_id.size() < n_slots || ag_pid_lex_rank.size() < n_slots ||
+			ag_person_flags.size() < n_slots || ag_attitude.size() < n_slots || ag_cast_key_idx.size() < n_slots ||
+			ag_agent_flags.size() < n_slots || ag_sticky_tier.size() < n_slots ||
+			ag_promoted_season.size() < n_slots || ag_last_notable.size() < n_slots || ag_amb_expires.size() < n_slots) {
+		return Dictionary();
+	}
+
+	wc::AgencyFilterDueInputs in;
+	in.n_slots = n_slots;
+	in.n_living = n_living;
+	in.abs_season = dict_get_i32(params, "abs_season", 0);
+	in.cad_0 = dict_get_i32(params, "cad_0", 1);
+	in.cad_1 = dict_get_i32(params, "cad_1", 2);
+	in.cad_2 = dict_get_i32(params, "cad_2", 6);
+	in.demote_idle = dict_get_i32(params, "demote_idle", 16);
+	in.is_embodied = dict_get_bool(params, "is_embodied", false);
+	in.reveal_att = dict_get_i32(params, "reveal_att", 15);
+
+	in.living_slots = ptr_or_null(living_slots, n_living);
+	in.s2_flags = ptr_or_null(s2_flags, n_slots);
+	in.s2_realm = ptr_or_null(s2_realm, n_slots);
+	in.ag_phase_id = ptr_or_null(ag_phase_id, n_slots);
+	in.ag_pid_lex_rank = ptr_or_null(ag_pid_lex_rank, n_slots);
+	in.ag_person_flags = ptr_or_null(ag_person_flags, n_slots);
+	in.ag_attitude = ptr_or_null(ag_attitude, n_slots);
+	in.ag_cast_key_idx = ptr_or_null(ag_cast_key_idx, n_slots);
+	in.ag_agent_flags = ptr_or_null(ag_agent_flags, n_slots);
+	in.ag_sticky_tier = ptr_or_null(ag_sticky_tier, n_slots);
+	in.ag_promoted_season = ptr_or_null(ag_promoted_season, n_slots);
+	in.ag_last_notable = ptr_or_null(ag_last_notable, n_slots);
+	in.ag_amb_expires = ptr_or_null(ag_amb_expires, n_slots);
+
+	in.slot_tie_static_mask = ptr_or_null(slot_tie_static_mask);
+	in.n_slot_tie_static = static_cast<int32_t>(slot_tie_static_mask.size());
+	in.hostile_soft_slots = ptr_or_null(hostile_soft_slots);
+	in.n_hostile_soft = static_cast<int32_t>(hostile_soft_slots.size());
+	in.traveling_slots = ptr_or_null(traveling_slots);
+	in.n_traveling = static_cast<int32_t>(traveling_slots.size());
+	in.claimed_slots = ptr_or_null(claimed_slots);
+	in.n_claimed = static_cast<int32_t>(claimed_slots.size());
+	in.active_arc_slots = ptr_or_null(active_arc_slots);
+	in.n_active_arc = static_cast<int32_t>(active_arc_slots.size());
+	in.active_prodigy_slots = ptr_or_null(active_prodigy_slots);
+	in.n_active_prodigy = static_cast<int32_t>(active_prodigy_slots.size());
+	in.top50_slots = ptr_or_null(top50_slots);
+	in.n_top50 = static_cast<int32_t>(top50_slots.size());
+	in.relic_holder_slots = ptr_or_null(relic_holder_slots);
+	in.n_relic_holder = static_cast<int32_t>(relic_holder_slots.size());
+	in.mortal_tie_slots = ptr_or_null(mortal_tie_slots);
+	in.n_mortal_tie = static_cast<int32_t>(mortal_tie_slots.size());
+	in.mortal_reloc_slots = ptr_or_null(mortal_reloc_slots);
+	in.n_mortal_reloc = static_cast<int32_t>(mortal_reloc_slots.size());
+	in.featured_cast_mask = ptr_or_null(featured_cast_mask);
+	in.n_cast_keys = static_cast<int32_t>(featured_cast_mask.size());
+
+	wc::AtomicFlagGuard guard(ag_filter_busy);
+	wc::AgencyFilterDueOutputs local_out;
+	wc::AgencyFilterDueOutputs &out = guard.acquired ? ag_filter_out : local_out;
+	wc::solve_agency_filter_due_batch(in, out);
+
+	Dictionary res;
+	res["eval_count"] = out.eval_count;
+	res["demote_slots"] = to_packed_i32(out.demote_slots);
+	res["demote_floor"] = to_packed_i32(out.demote_floor);
+	res["demote_sticky"] = to_packed_i32(out.demote_sticky);
+	res["due_slots"] = to_packed_i32(out.due_slots);
+	res["due_eff_tier"] = to_packed_u8(out.due_eff_tier);
+	res["due_sticky"] = to_packed_u8(out.due_sticky);
+	res["due_did_demote"] = to_packed_u8(out.due_did_demote);
+	res["due_reloc_prot"] = to_packed_u8(out.due_reloc_prot);
+	res["due_tie_mask"] = to_packed_u8(out.due_tie_mask);
+	return res;
+}
+
+Dictionary WorldSimCore::agency_score_and_plan_batch(const Dictionary &params) {
+	PackedInt32Array due_slots = dict_get_i32_arr(params, "due_slots");
+	PackedByteArray due_eff_tier = dict_get_u8_arr(params, "due_eff_tier");
+	PackedByteArray due_sticky = dict_get_u8_arr(params, "due_sticky");
+	PackedByteArray due_did_demote = dict_get_u8_arr(params, "due_did_demote");
+	PackedByteArray due_reloc_prot = dict_get_u8_arr(params, "due_reloc_prot");
+	PackedByteArray due_tie_mask = dict_get_u8_arr(params, "due_tie_mask");
+	PackedByteArray due_lt200 = dict_get_u8_arr(params, "due_lt200");
+
+	PackedInt32Array s2_realm = dict_get_i32_arr(params, "s2_realm");
+	PackedInt32Array s2_stage = dict_get_i32_arr(params, "s2_stage");
+	PackedInt32Array s2_sect_idx = dict_get_i32_arr(params, "s2_sect_idx");
+	PackedInt32Array s2_place_idx = dict_get_i32_arr(params, "s2_place_idx");
+	PackedInt32Array s2_reg_idx = dict_get_i32_arr(params, "s2_reg_idx");
+
+	PackedByteArray ag_pid_bytes = dict_get_u8_arr(params, "ag_pid_bytes");
+	PackedInt32Array ag_pid_offsets = dict_get_i32_arr(params, "ag_pid_offsets");
+	PackedInt32Array ag_person_flags = dict_get_i32_arr(params, "ag_person_flags");
+	PackedByteArray ag_agent_flags = dict_get_u8_arr(params, "ag_agent_flags");
+	PackedFloat64Array ag_trait_sums = dict_get_f64(params, "ag_trait_sums");
+	PackedInt32Array ag_cd_until = dict_get_i32_arr(params, "ag_cd_until");
+
+	PackedFloat64Array place_qi = dict_get_f64(params, "place_qi");
+	PackedInt32Array place_danger = dict_get_i32_arr(params, "place_danger");
+	PackedByteArray place_pull_flags = dict_get_u8_arr(params, "place_pull_flags");
+	PackedByteArray reg_pull_flags = dict_get_u8_arr(params, "reg_pull_flags");
+	PackedByteArray sect_has_war_front = dict_get_u8_arr(params, "sect_has_war_front");
+
+	PackedFloat64Array base_weights = dict_get_f64(params, "base_weights");
+	PackedInt32Array realm_mins = dict_get_i32_arr(params, "realm_mins");
+	PackedInt32Array realm_maxs = dict_get_i32_arr(params, "realm_maxs");
+	PackedByteArray requires_travel = dict_get_u8_arr(params, "requires_travel");
+	PackedByteArray is_reloc = dict_get_u8_arr(params, "is_reloc");
+	PackedFloat64Array tg0 = dict_get_f64(params, "tg0");
+	PackedFloat64Array tg1 = dict_get_f64(params, "tg1");
+	PackedFloat64Array tg2 = dict_get_f64(params, "tg2");
+	PackedInt32Array goal_kinds = dict_get_i32_arr(params, "goal_kinds");
+
+	String mat_key_g = dict_get_string(params, "mat_key");
+	PackedInt32Array place_to_mat_idx = dict_get_i32_arr(params, "place_to_mat_idx");
+	PackedInt32Array sr_pidx = dict_get_i32_arr(params, "sr_pidx");
+	PackedInt32Array sr_ridx = dict_get_i32_arr(params, "sr_ridx");
+	PackedInt32Array auc_pidx = dict_get_i32_arr(params, "auc_pidx");
+	PackedInt32Array auc_ridx = dict_get_i32_arr(params, "auc_ridx");
+	PackedInt32Array auc_fire_season = dict_get_i32_arr(params, "auc_fire_season");
+	PackedInt32Array trn_pidx = dict_get_i32_arr(params, "trn_pidx");
+	PackedInt32Array trn_ridx = dict_get_i32_arr(params, "trn_ridx");
+	PackedInt32Array mkt_pidx = dict_get_i32_arr(params, "mkt_pidx");
+	PackedInt32Array relic_pidx = dict_get_i32_arr(params, "relic_pidx");
+	PackedInt32Array relic_ridx = dict_get_i32_arr(params, "relic_ridx");
+	PackedInt32Array hq_pidx = dict_get_i32_arr(params, "hq_pidx");
+	PackedFloat64Array hq_qi = dict_get_f64(params, "hq_qi");
+	PackedInt32Array hq_reg_offsets = dict_get_i32_arr(params, "hq_reg_offsets");
+	PackedInt32Array hq_reg_pidx = dict_get_i32_arr(params, "hq_reg_pidx");
+	PackedFloat64Array hq_reg_qi = dict_get_f64(params, "hq_reg_qi");
+	PackedInt32Array safe_pidx = dict_get_i32_arr(params, "safe_pidx");
+	PackedInt32Array safe_reg_offsets = dict_get_i32_arr(params, "safe_reg_offsets");
+	PackedInt32Array safe_reg_pidx = dict_get_i32_arr(params, "safe_reg_pidx");
+	PackedInt32Array hub_pidx = dict_get_i32_arr(params, "hub_pidx");
+	PackedInt32Array hub_ridx = dict_get_i32_arr(params, "hub_ridx");
+	PackedInt32Array sect_hq_pidx = dict_get_i32_arr(params, "sect_hq_pidx");
+	PackedInt32Array wf_offsets = dict_get_i32_arr(params, "wf_offsets");
+	PackedInt32Array wf_pidx = dict_get_i32_arr(params, "wf_pidx");
+
+	const int32_t n_due = static_cast<int32_t>(due_slots.size());
+	const int32_t n_slots = static_cast<int32_t>(s2_realm.size());
+	const int32_t n_ambs = static_cast<int32_t>(base_weights.size());
+	const int32_t n_places = static_cast<int32_t>(place_qi.size());
+	const int32_t n_regs = static_cast<int32_t>(reg_pull_flags.size());
+	const int32_t n_sects = static_cast<int32_t>(sect_has_war_front.size());
+	const int64_t slot_amb_sz = static_cast<int64_t>(n_slots) * static_cast<int64_t>(n_ambs);
+
+	if (n_due < 0 || n_ambs <= 0 ||
+			due_eff_tier.size() != n_due || due_sticky.size() != n_due || due_did_demote.size() != n_due ||
+			due_reloc_prot.size() != n_due || due_tie_mask.size() != n_due || due_lt200.size() != n_due ||
+			s2_stage.size() < n_slots || s2_sect_idx.size() < n_slots || s2_place_idx.size() < n_slots || s2_reg_idx.size() < n_slots ||
+			ag_pid_offsets.size() < n_slots + 1 || ag_person_flags.size() < n_slots || ag_agent_flags.size() < n_slots ||
+			ag_trait_sums.size() < slot_amb_sz || ag_cd_until.size() < slot_amb_sz ||
+			realm_mins.size() < n_ambs || realm_maxs.size() < n_ambs || is_reloc.size() < n_ambs ||
+			tg0.size() < n_ambs || tg1.size() < n_ambs || tg2.size() < n_ambs || goal_kinds.size() < n_ambs ||
+			place_danger.size() < n_places || place_pull_flags.size() < n_places) {
+		return Dictionary();
+	}
+
+	std::shared_ptr<wc::AgencyTravelMatrix> mat_ptr;
+	if (!mat_key_g.is_empty()) {
+		CharString cs = mat_key_g.utf8();
+		std::string key_s(cs.get_data(), static_cast<size_t>(cs.length()));
+		std::lock_guard<std::mutex> lk(travel_cache_mutex);
+		auto it = travel_cache.find(key_s);
+		if (it != travel_cache.end()) {
+			mat_ptr = it->second;
+		}
+	}
+
+	wc::AgencyScoreAndPlanInputs in;
+	in.n_due = n_due;
+	in.n_slots = n_slots;
+	in.n_places = n_places;
+	in.n_regs = n_regs;
+	in.n_sects = n_sects;
+	in.n_ambs = n_ambs;
+	in.abs_season = dict_get_i32(params, "abs_season", 0);
+	in.max_travel_seasons = dict_get_i32(params, "max_travel_seasons", 12);
+	in.goal_seed_prefix_hash = static_cast<uint32_t>(dict_get_i64(params, "goal_seed_prefix_hash", wc::FNV1A_OFFSET));
+
+	in.due_slots = ptr_or_null(due_slots, n_due);
+	in.due_eff_tier = ptr_or_null(due_eff_tier, n_due);
+	in.due_sticky = ptr_or_null(due_sticky, n_due);
+	in.due_did_demote = ptr_or_null(due_did_demote, n_due);
+	in.due_reloc_prot = ptr_or_null(due_reloc_prot, n_due);
+	in.due_tie_mask = ptr_or_null(due_tie_mask, n_due);
+	in.due_lt200 = ptr_or_null(due_lt200, n_due);
+
+	in.s2_realm = ptr_or_null(s2_realm, n_slots);
+	in.s2_stage = ptr_or_null(s2_stage, n_slots);
+	in.s2_sect_idx = ptr_or_null(s2_sect_idx, n_slots);
+	in.s2_place_idx = ptr_or_null(s2_place_idx, n_slots);
+	in.s2_reg_idx = ptr_or_null(s2_reg_idx, n_slots);
+
+	in.ag_pid_bytes = ptr_or_null(ag_pid_bytes);
+	in.ag_pid_offsets = ptr_or_null(ag_pid_offsets, n_slots + 1);
+	in.ag_person_flags = ptr_or_null(ag_person_flags, n_slots);
+	in.ag_agent_flags = ptr_or_null(ag_agent_flags, n_slots);
+	in.ag_trait_sums = ptr_or_null(ag_trait_sums, slot_amb_sz);
+	in.ag_cd_until = ptr_or_null(ag_cd_until, slot_amb_sz);
+
+	in.place_qi = ptr_or_null(place_qi, n_places);
+	in.place_danger = ptr_or_null(place_danger, n_places);
+	in.place_pull_flags = ptr_or_null(place_pull_flags, n_places);
+	in.reg_pull_flags = ptr_or_null(reg_pull_flags, n_regs);
+	in.sect_has_war_front = ptr_or_null(sect_has_war_front, n_sects);
+
+	in.has_hq = dict_get_bool(params, "has_hq", false);
+	in.has_aucs = dict_get_bool(params, "has_aucs", false);
+	in.has_srs = dict_get_bool(params, "has_srs", false);
+	in.has_relics = dict_get_bool(params, "has_relics", false);
+	in.has_trns = dict_get_bool(params, "has_trns", false);
+	in.has_mkts = dict_get_bool(params, "has_mkts", false);
+	in.has_sects = dict_get_bool(params, "has_sects", false);
+	in.has_hubs = dict_get_bool(params, "has_hubs", false);
+	in.has_war_regions = dict_get_bool(params, "has_war_regions", false);
+	in.has_war_any = dict_get_bool(params, "has_war_any", false);
+	in.has_crisis_regions = dict_get_bool(params, "has_crisis_regions", false);
+	in.has_crisis_any = dict_get_bool(params, "has_crisis_any", false);
+	in.median_qi = dict_get_double(params, "median_qi", 1.0);
+	in.top_qi_85 = dict_get_double(params, "top_qi_85", 0.85);
+	in.sr_base_pull = dict_get_double(params, "sr_base_pull", 0.0);
+	in.relic_base_pull = dict_get_double(params, "relic_base_pull", 0.0);
+
+	in.base_weights = base_weights.ptr();
+	in.realm_mins = realm_mins.ptr();
+	in.realm_maxs = realm_maxs.ptr();
+	in.requires_travel = (requires_travel.size() >= n_ambs) ? requires_travel.ptr() : nullptr;
+	in.is_reloc = is_reloc.ptr();
+	in.tg0 = tg0.ptr();
+	in.tg1 = tg1.ptr();
+	in.tg2 = tg2.ptr();
+	in.goal_kinds = goal_kinds.ptr();
+	in.sect_hq_pidx = (sect_hq_pidx.size() >= n_sects) ? ptr_or_null(sect_hq_pidx, n_sects) : nullptr;
+	in.tb_min = dict_get_double(params, "tb_min", -0.60);
+	in.tb_max = dict_get_double(params, "tb_max", 0.90);
+	in.tp_min = dict_get_double(params, "tp_min", 0.0);
+	in.tp_max = dict_get_double(params, "tp_max", 2.0);
+	in.wp_min = dict_get_double(params, "wp_min", 0.0);
+	in.wp_max = dict_get_double(params, "wp_max", 2.0);
+
+	if (mat_ptr && place_to_mat_idx.size() >= n_places) {
+		in.mat = mat_ptr.get();
+		in.place_to_mat_idx = place_to_mat_idx.ptr();
+		in.sr_pidx = ptr_or_null(sr_pidx);
+		in.sr_ridx = (sr_ridx.size() == sr_pidx.size()) ? ptr_or_null(sr_ridx) : nullptr;
+		in.n_sr = static_cast<int32_t>(sr_pidx.size());
+		in.auc_pidx = ptr_or_null(auc_pidx);
+		in.auc_ridx = (auc_ridx.size() == auc_pidx.size()) ? ptr_or_null(auc_ridx) : nullptr;
+		in.auc_fire_season = (auc_fire_season.size() == auc_pidx.size()) ? ptr_or_null(auc_fire_season) : nullptr;
+		in.n_auc = static_cast<int32_t>(auc_pidx.size());
+		in.trn_pidx = ptr_or_null(trn_pidx);
+		in.trn_ridx = (trn_ridx.size() == trn_pidx.size()) ? ptr_or_null(trn_ridx) : nullptr;
+		in.n_trn = static_cast<int32_t>(trn_pidx.size());
+		in.mkt_pidx = ptr_or_null(mkt_pidx);
+		in.n_mkt = static_cast<int32_t>(mkt_pidx.size());
+		in.relic_pidx = ptr_or_null(relic_pidx);
+		in.relic_ridx = (relic_ridx.size() == relic_pidx.size()) ? ptr_or_null(relic_ridx) : nullptr;
+		in.n_relic = static_cast<int32_t>(relic_pidx.size());
+		in.hq_pidx = ptr_or_null(hq_pidx);
+		in.hq_qi = (hq_qi.size() == hq_pidx.size()) ? ptr_or_null(hq_qi) : nullptr;
+		in.n_hq = (hq_qi.size() == hq_pidx.size()) ? static_cast<int32_t>(hq_pidx.size()) : 0;
+		if (hq_reg_offsets.size() >= n_regs + 1 && hq_reg_qi.size() == hq_reg_pidx.size()) {
+			in.hq_reg_offsets = hq_reg_offsets.ptr();
+			in.hq_reg_pidx = ptr_or_null(hq_reg_pidx);
+			in.hq_reg_qi = ptr_or_null(hq_reg_qi);
+		}
+		in.safe_pidx = ptr_or_null(safe_pidx);
+		in.n_safe = static_cast<int32_t>(safe_pidx.size());
+		if (safe_reg_offsets.size() >= n_regs + 1) {
+			in.safe_reg_offsets = safe_reg_offsets.ptr();
+			in.safe_reg_pidx = ptr_or_null(safe_reg_pidx);
+		}
+		in.hub_pidx = ptr_or_null(hub_pidx);
+		in.hub_ridx = (hub_ridx.size() == hub_pidx.size()) ? ptr_or_null(hub_ridx) : nullptr;
+		in.n_hub = static_cast<int32_t>(hub_pidx.size());
+		if (wf_offsets.size() >= n_sects + 1) {
+			in.wf_offsets = wf_offsets.ptr();
+			in.wf_pidx = ptr_or_null(wf_pidx);
+		}
+	}
+
+	wc::AtomicFlagGuard guard(ag_plan_busy);
+	wc::AgencyScoreAndPlanOutputs local_out;
+	wc::AgencyScoreAndPlanOutputs &out = guard.acquired ? ag_plan_out : local_out;
+	wc::solve_agency_score_and_plan_batch(in, out);
+
+	Dictionary res;
+	res["out_slots"] = to_packed_i32(out.out_slots);
+	res["out_eff_tier"] = to_packed_u8(out.out_eff_tier);
+	res["out_sticky"] = to_packed_u8(out.out_sticky);
+	res["out_did_demote"] = to_packed_u8(out.out_did_demote);
+	res["out_chosen_idx"] = to_packed_i32(out.out_chosen_idx);
+	res["out_dest_mat_idx"] = to_packed_i32(out.out_dest_mat_idx);
+	res["out_eta"] = to_packed_i32(out.out_eta);
+	res["out_rng_state"] = to_packed_i64(out.out_rng_state);
+	return res;
+}
+
+Dictionary WorldSimCore::agency_build_coloc_shortlists(const Dictionary &params) {
+	PackedInt32Array living_slots = dict_get_i32_arr(params, "living_slots");
+	PackedByteArray s2_flags = dict_get_u8_arr(params, "s2_flags");
+	PackedInt32Array s2_place_idx = dict_get_i32_arr(params, "s2_place_idx");
+	PackedInt32Array s2_sect_idx = dict_get_i32_arr(params, "s2_sect_idx");
+	PackedInt32Array s2_realm = dict_get_i32_arr(params, "s2_realm");
+
+	PackedInt32Array ag_pid_lex_rank = dict_get_i32_arr(params, "ag_pid_lex_rank");
+	PackedInt32Array ag_person_flags = dict_get_i32_arr(params, "ag_person_flags");
+	PackedByteArray ag_agent_flags = dict_get_u8_arr(params, "ag_agent_flags");
+	PackedByteArray ag_tier = dict_get_u8_arr(params, "ag_tier");
+	PackedByteArray ag_sticky_tier = dict_get_u8_arr(params, "ag_sticky_tier");
+	PackedByteArray ag_resident_hook = dict_get_u8_arr(params, "ag_resident_hook");
+
+	PackedInt32Array place_lex_rank = dict_get_i32_arr(params, "place_lex_rank");
+	PackedInt32Array sect_lex_rank = dict_get_i32_arr(params, "sect_lex_rank");
+
+	PackedInt32Array claimed_slots = dict_get_i32_arr(params, "claimed_slots");
+	PackedInt32Array active_arc_slots = dict_get_i32_arr(params, "active_arc_slots");
+	PackedInt32Array feud_slots = dict_get_i32_arr(params, "feud_slots");
+
+	PackedInt32Array arr_slots = dict_get_i32_arr(params, "arr_slots");
+	PackedInt32Array arr_place_idx = dict_get_i32_arr(params, "arr_place_idx");
+	PackedByteArray arr_hook_code = dict_get_u8_arr(params, "arr_hook_code");
+	PackedInt32Array arr_ref_slot = dict_get_i32_arr(params, "arr_ref_slot");
+
+	PackedInt32Array war_sect_a = dict_get_i32_arr(params, "war_sect_a");
+	PackedInt32Array war_sect_b = dict_get_i32_arr(params, "war_sect_b");
+
+	PackedInt32Array tie_a_slot = dict_get_i32_arr(params, "tie_a_slot");
+	PackedInt32Array tie_b_slot = dict_get_i32_arr(params, "tie_b_slot");
+	PackedByteArray tie_hook_code = dict_get_u8_arr(params, "tie_hook_code");
+	PackedByteArray tie_is_feud = dict_get_u8_arr(params, "tie_is_feud");
+	PackedByteArray slot_tie_static_mask = dict_get_u8_arr(params, "slot_tie_static_mask");
+
+	const bool eval_triggers = dict_get_bool(params, "eval_triggers", false);
+	PackedByteArray ag_pid_bytes = eval_triggers ? dict_get_u8_arr(params, "ag_pid_bytes") : PackedByteArray();
+	PackedInt32Array ag_pid_offsets = eval_triggers ? dict_get_i32_arr(params, "ag_pid_offsets") : PackedInt32Array();
+	PackedFloat64Array base_hook_probs = eval_triggers ? dict_get_f64(params, "base_hook_probs") : PackedFloat64Array();
+
+	const int32_t n_slots = static_cast<int32_t>(s2_flags.size());
+	const int32_t n_living = static_cast<int32_t>(living_slots.size());
+	const int32_t n_places = static_cast<int32_t>(place_lex_rank.size());
+	const int32_t n_sects = static_cast<int32_t>(sect_lex_rank.size());
+
+	if (n_slots < 0 || n_places <= 0 ||
+			s2_place_idx.size() < n_slots || s2_sect_idx.size() < n_slots || s2_realm.size() < n_slots ||
+			ag_pid_lex_rank.size() < n_slots || ag_person_flags.size() < n_slots || ag_agent_flags.size() < n_slots ||
+			ag_tier.size() < n_slots || ag_sticky_tier.size() < n_slots || ag_resident_hook.size() < n_slots ||
+			arr_slots.size() != arr_place_idx.size() || arr_slots.size() != arr_hook_code.size() ||
+			arr_slots.size() != arr_ref_slot.size() ||
+			war_sect_a.size() != war_sect_b.size() ||
+			tie_a_slot.size() != tie_b_slot.size() || tie_a_slot.size() != tie_hook_code.size() ||
+			tie_a_slot.size() != tie_is_feud.size()) {
+		return Dictionary();
+	}
+
+	wc::AgencyColocInputs in;
+	in.n_slots = n_slots;
+	in.n_living = n_living;
+	in.n_places = n_places;
+	in.n_sects = n_sects;
+	in.max_shortlist = dict_get_i32(params, "max_shortlist", 16);
+	in.max_pairs_per_actor = dict_get_i32(params, "max_pairs_per_actor", 3);
+
+	in.living_slots = ptr_or_null(living_slots, n_living);
+	in.s2_flags = ptr_or_null(s2_flags, n_slots);
+	in.s2_place_idx = ptr_or_null(s2_place_idx, n_slots);
+	in.s2_sect_idx = ptr_or_null(s2_sect_idx, n_slots);
+	in.s2_realm = ptr_or_null(s2_realm, n_slots);
+
+	in.ag_pid_lex_rank = ptr_or_null(ag_pid_lex_rank, n_slots);
+	in.ag_person_flags = ptr_or_null(ag_person_flags, n_slots);
+	in.ag_agent_flags = ptr_or_null(ag_agent_flags, n_slots);
+	in.ag_tier = ptr_or_null(ag_tier, n_slots);
+	in.ag_sticky_tier = ptr_or_null(ag_sticky_tier, n_slots);
+	in.ag_resident_hook = ptr_or_null(ag_resident_hook, n_slots);
+
+	in.place_lex_rank = place_lex_rank.ptr();
+	in.sect_lex_rank = ptr_or_null(sect_lex_rank, n_sects);
+
+	in.claimed_slots = ptr_or_null(claimed_slots);
+	in.n_claimed = static_cast<int32_t>(claimed_slots.size());
+	in.active_arc_slots = ptr_or_null(active_arc_slots);
+	in.n_active_arc = static_cast<int32_t>(active_arc_slots.size());
+	in.feud_slots = ptr_or_null(feud_slots);
+	in.n_feud = static_cast<int32_t>(feud_slots.size());
+
+	in.arr_slots = ptr_or_null(arr_slots);
+	in.arr_place_idx = ptr_or_null(arr_place_idx);
+	in.arr_hook_code = ptr_or_null(arr_hook_code);
+	in.arr_ref_slot = ptr_or_null(arr_ref_slot);
+	in.n_arrivals = static_cast<int32_t>(arr_slots.size());
+
+	in.war_sect_a = ptr_or_null(war_sect_a);
+	in.war_sect_b = ptr_or_null(war_sect_b);
+	in.n_war_pairs = static_cast<int32_t>(war_sect_a.size());
+
+	in.tie_a_slot = ptr_or_null(tie_a_slot);
+	in.tie_b_slot = ptr_or_null(tie_b_slot);
+	in.tie_hook_code = ptr_or_null(tie_hook_code);
+	in.tie_is_feud = ptr_or_null(tie_is_feud);
+	in.n_ties = static_cast<int32_t>(tie_a_slot.size());
+	in.slot_tie_static_mask = ptr_or_null(slot_tie_static_mask);
+	in.n_slot_tie_static = static_cast<int32_t>(slot_tie_static_mask.size());
+
+	if (eval_triggers && ag_pid_offsets.size() >= n_slots + 1 && base_hook_probs.size() >= 9) {
+		in.eval_triggers = true;
+		in.ag_pid_bytes = ptr_or_null(ag_pid_bytes);
+		in.ag_pid_offsets = ag_pid_offsets.ptr();
+		in.coloc_seed_prefix_hash = static_cast<uint32_t>(dict_get_i64(params, "coloc_seed_prefix_hash", wc::FNV1A_OFFSET));
+		in.base_hook_probs = base_hook_probs.ptr();
+		in.crowd_ref = dict_get_double(params, "crowd_ref", 6.0);
+		in.prob_min = dict_get_double(params, "prob_min", 0.02);
+		in.prob_max = dict_get_double(params, "prob_max", 0.90);
+		in.max_per_place = dict_get_i32(params, "max_per_place", 3);
+	}
+
+	wc::AtomicFlagGuard guard(ag_coloc_busy);
+	wc::AgencyColocOutputs local_out;
+	wc::AgencyColocOutputs &out = guard.acquired ? ag_coloc_out : local_out;
+	wc::solve_agency_coloc_shortlists(in, out);
+
+	Dictionary res;
+	if (in.eval_triggers) {
+		res["eval_triggers"] = true;
+		res["pairs_evaluated"] = out.pairs_evaluated;
+		res["trig_place_idx"] = to_packed_i32(out.trig_place_idx);
+		res["trig_a_slot"] = to_packed_i32(out.trig_a_slot);
+		res["trig_b_slot"] = to_packed_i32(out.trig_b_slot);
+		res["trig_hook_code"] = to_packed_u8(out.trig_hook_code);
+		res["trig_rng_state"] = to_packed_i64(out.trig_rng_state);
+		return res;
+	}
+	res["place_idx"] = to_packed_i32(out.out_place_idx);
+	res["place_offsets"] = to_packed_i32(out.out_place_offsets);
+	res["a_slot"] = to_packed_i32(out.out_a_slot);
+	res["b_slot"] = to_packed_i32(out.out_b_slot);
+	res["hook_code"] = to_packed_u8(out.out_hook_code);
+	return res;
+}
+
+PackedInt32Array WorldSimCore::compute_string_lex_ranks(const PackedStringArray &keys) {
+	const int32_t n = static_cast<int32_t>(keys.size());
+	PackedInt32Array out;
+	out.resize(n);
+	if (n <= 0) {
+		return out;
+	}
+	std::vector<int32_t> order(static_cast<size_t>(n));
+	for (int32_t i = 0; i < n; ++i) {
+		order[static_cast<size_t>(i)] = i;
+	}
+	std::sort(order.begin(), order.end(), [&](int32_t a, int32_t b) {
+		const String &sa = keys[a];
+		const String &sb = keys[b];
+		if (sa != sb) {
+			return sa < sb;
+		}
+		return a < b;
+	});
+	int32_t *op = out.ptrw();
+	int32_t rk = 0;
+	op[order[0]] = 0;
+	for (int32_t i = 1; i < n; ++i) {
+		if (keys[order[static_cast<size_t>(i)]] != keys[order[static_cast<size_t>(i - 1)]]) {
+			++rk;
+		}
+		op[order[static_cast<size_t>(i)]] = rk;
+	}
+	return out;
+}
+
+
+PackedInt32Array WorldSimCore::compute_lex_ranks_from_bytes(
+		const PackedByteArray &bytes,
+		const PackedInt32Array &offsets) {
+	const int32_t n = static_cast<int32_t>(offsets.size()) - 1;
+	PackedInt32Array out;
+	if (n <= 0) {
+		return out;
+	}
+	out.resize(n);
+	const uint8_t *bp = bytes.ptr();
+	const int32_t *off_p = offsets.ptr();
+	const int32_t blen_tot = static_cast<int32_t>(bytes.size());
+	if (off_p[0] < 0 || off_p[n] > blen_tot) {
+		out.fill(0);
+		return out;
+	}
+	std::vector<int32_t> order(static_cast<size_t>(n));
+	for (int32_t i = 0; i < n; ++i) {
+		order[static_cast<size_t>(i)] = i;
+	}
+	std::sort(order.begin(), order.end(), [&](int32_t a, int32_t b) {
+		const int32_t a0 = off_p[a];
+		const int32_t alen = off_p[a + 1] - a0;
+		const int32_t b0 = off_p[b];
+		const int32_t blen = off_p[b + 1] - b0;
+		const int32_t m = alen < blen ? alen : blen;
+		const int cmp = (m > 0) ? std::memcmp(bp + a0, bp + b0, static_cast<size_t>(m)) : 0;
+		if (cmp != 0) {
+			return cmp < 0;
+		}
+		if (alen != blen) {
+			return alen < blen;
+		}
+		return a < b;
+	});
+	int32_t *op = out.ptrw();
+	int32_t rk = 0;
+	op[order[0]] = 0;
+	for (int32_t i = 1; i < n; ++i) {
+		const int32_t prev = order[static_cast<size_t>(i - 1)];
+		const int32_t cur = order[static_cast<size_t>(i)];
+		const int32_t plen = off_p[prev + 1] - off_p[prev];
+		const int32_t clen = off_p[cur + 1] - off_p[cur];
+		if (plen != clen || (plen > 0 && std::memcmp(bp + off_p[prev], bp + off_p[cur], static_cast<size_t>(plen)) != 0)) {
+			++rk;
+		}
+		op[cur] = rk;
+	}
+	return out;
+}
+
+Dictionary WorldSimCore::build_pid_tables(const PackedStringArray &keys, int64_t phase_prefix_hash) {
+	const int32_t n = static_cast<int32_t>(keys.size());
+	PackedInt32Array offsets;
+	PackedInt32Array phase_ids;
+	PackedInt32Array lex_ranks;
+	offsets.resize(n + 1);
+	phase_ids.resize(n);
+	lex_ranks.resize(n);
+
+	std::vector<uint8_t> bytes;
+	bytes.reserve(static_cast<size_t>(n) * 6u);
+
+	const uint32_t pfx = static_cast<uint32_t>(phase_prefix_hash);
+	int32_t *off_p = offsets.ptrw();
+	int32_t *ph_p = phase_ids.ptrw();
+
+	std::vector<int32_t> order(static_cast<size_t>(n));
+	for (int32_t i = 0; i < n; ++i) {
+		order[static_cast<size_t>(i)] = i;
+		off_p[i] = static_cast<int32_t>(bytes.size());
+		const String &s = keys[i];
+		if (!s.is_empty()) {
+			CharString cs = s.utf8();
+			const int32_t len = cs.length();
+			const uint8_t *raw = reinterpret_cast<const uint8_t *>(cs.get_data());
+			bytes.insert(bytes.end(), raw, raw + len);
+			ph_p[i] = static_cast<int32_t>(wc::fnv1a_continue(pfx, raw, static_cast<size_t>(len)) & 0x7fffffffu);
+		} else {
+			ph_p[i] = 0;
+		}
+	}
+	off_p[n] = static_cast<int32_t>(bytes.size());
+
+	if (n > 0) {
+		const uint8_t *bp = bytes.data();
+		std::sort(order.begin(), order.end(), [&](int32_t a, int32_t b) {
+			const int32_t a0 = off_p[a];
+			const int32_t alen = off_p[a + 1] - a0;
+			const int32_t b0 = off_p[b];
+			const int32_t blen = off_p[b + 1] - b0;
+			const int32_t m = alen < blen ? alen : blen;
+			const int cmp = (m > 0) ? std::memcmp(bp + a0, bp + b0, static_cast<size_t>(m)) : 0;
+			if (cmp != 0) {
+				return cmp < 0;
+			}
+			if (alen != blen) {
+				return alen < blen;
+			}
+			return a < b;
+		});
+		int32_t *lr_p = lex_ranks.ptrw();
+		int32_t rk = 0;
+		lr_p[order[0]] = 0;
+		for (int32_t i = 1; i < n; ++i) {
+			const int32_t prev = order[static_cast<size_t>(i - 1)];
+			const int32_t cur = order[static_cast<size_t>(i)];
+			const int32_t plen = off_p[prev + 1] - off_p[prev];
+			const int32_t clen = off_p[cur + 1] - off_p[cur];
+			if (plen != clen || (plen > 0 && std::memcmp(bp + off_p[prev], bp + off_p[cur], static_cast<size_t>(plen)) != 0)) {
+				++rk;
+			}
+			lr_p[cur] = rk;
+		}
+	}
+
+	Dictionary res;
+	res["pid_bytes"] = to_packed_u8(bytes);
+	res["pid_offsets"] = offsets;
+	res["phase_id"] = phase_ids;
+	res["lex_rank"] = lex_ranks;
+	return res;
+}
+
+// =================================================================================================
+// Phase 3 Story 3.3b Part 3: Cached C++ Agency World State & Direct Dictionary Kernels
+// =================================================================================================
+
+struct WorldSimCore::AgencyKeyPool {
+	Variant nil;
+	Variant empty_str = String();
+	Variant id = String::utf8("id");
+	Variant alive = String::utf8("alive");
+	Variant is_beast = String::utf8("is_beast");
+	Variant is_player = String::utf8("is_player");
+	Variant realm_index = String::utf8("realm_index");
+	Variant stage = String::utf8("stage");
+	Variant sect_id = String::utf8("sect_id");
+	Variant location_id = String::utf8("location_id");
+	Variant sect_rank = String::utf8("sect_rank");
+	Variant cast_key = String::utf8("cast_key");
+	Variant prior_player = String::utf8("prior_player");
+	Variant evergreen_prodigy = String::utf8("evergreen_prodigy");
+	Variant has_feud = String::utf8("has_feud");
+	Variant feud_count = String::utf8("feud_count");
+	Variant rival_id = String::utf8("rival_id");
+	Variant injured_seasons = String::utf8("injured_seasons");
+	Variant injured_this_season = String::utf8("injured_this_season");
+	Variant bottleneck = String::utf8("bottleneck");
+	Variant qi_progress = String::utf8("qi_progress");
+	Variant master_id = String::utf8("master_id");
+	Variant dao_lu_id = String::utf8("dao_lu_id");
+	Variant marital_status = String::utf8("marital_status");
+	Variant linh_thach = String::utf8("linh_thach");
+	Variant attitude = String::utf8("attitude");
+	Variant npc_traits = String::utf8("npc_traits");
+	Variant agent = String::utf8("agent");
+	Variant arc_id = String::utf8("arc_id");
+	Variant travel = String::utf8("travel");
+	Variant tier = String::utf8("tier");
+	Variant sticky_tier = String::utf8("sticky_tier");
+	Variant promoted_season = String::utf8("promoted_season");
+	Variant last_notable_season = String::utf8("last_notable_season");
+	Variant hook_kind = String::utf8("hook_kind");
+	Variant ambitions = String::utf8("ambitions");
+	Variant goal_id = String::utf8("goal_id");
+	Variant expires_season = String::utf8("expires_season");
+	Variant started_season = String::utf8("started_season");
+	Variant goal_cooldowns = String::utf8("goal_cooldowns");
+	Variant state = String::utf8("state");
+	Variant origin_id = String::utf8("origin_id");
+	Variant dest_id = String::utf8("dest_id");
+	Variant route_step_id = String::utf8("route_step_id");
+	Variant eta_seasons = String::utf8("eta_seasons");
+	Variant total_seasons = String::utf8("total_seasons");
+	Variant dest_ref_id = String::utf8("dest_ref_id");
+	Variant visited_cycle_ids = String::utf8("visited_cycle_ids");
+	Variant last_eval_season = String::utf8("last_eval_season");
+	Variant a = String::utf8("a");
+	Variant b = String::utf8("b");
+	Variant pin = String::utf8("pin");
+	Variant feud = String::utf8("feud");
+	Variant soft = String::utf8("soft");
+	Variant kind = String::utf8("kind");
+	Variant s = String::utf8("s");
+	Variant set_k = String::utf8("set");
+	Variant dir = String::utf8("dir");
+	Variant dao_lu = String::utf8("dao_lu");
+	Variant ket_nghia = String::utf8("ket_nghia");
+	Variant su_do = String::utf8("su_do");
+	Variant companion = String::utf8("companion");
+	Variant destroyed = String::utf8("destroyed");
+	Variant owner_id = String::utf8("owner_id");
+	Variant hidden = String::utf8("hidden");
+	Variant pid = String::utf8("pid");
+	Variant density = String::utf8("density");
+	Variant qi = String::utf8("qi");
+	Variant land_density = String::utf8("land_density");
+	Variant qi_mult_divine = String::utf8("qi_mult_divine");
+	Variant danger = String::utf8("danger");
+	Variant market = String::utf8("market");
+	Variant name = String::utf8("name");
+	Variant region_id = String::utf8("region_id");
+	Variant continent_id = String::utf8("continent_id");
+	Variant primary_place_id = String::utf8("primary_place_id");
+	Variant hub_place_id = String::utf8("hub_place_id");
+
+	Variant val_IDLE = String::utf8("IDLE_CULTIVATING");
+	Variant val_LOCAL = String::utf8("PURSUING_LOCAL");
+	Variant val_TRAVEL = String::utf8("TRAVELING");
+	Variant val_ARC = String::utf8("IN_ARC");
+	Variant val_war_enemy = String::utf8("war_enemy");
+	Variant val_sect_duty = String::utf8("sect_duty");
+	Variant val_trade_or_auction = String::utf8("trade_or_auction");
+	Variant absent = String::utf8("__wc_absent__");
+
+	// Co-location encounter & event logging keys (Story 3.3b Part 4).
+	Variant year = String::utf8("year");
+	Variant season = String::utf8("season");
+	Variant type = String::utf8("type");
+	Variant text = String::utf8("text");
+	Variant people = String::utf8("people");
+	Variant places = String::utf8("places");
+	Variant items = String::utf8("items");
+	Variant data = String::utf8("data");
+	Variant winner = String::utf8("winner");
+	Variant loser = String::utf8("loser");
+	Variant place = String::utf8("place");
+	Variant lethal = String::utf8("lethal");
+	Variant chance = String::utf8("chance");
+	Variant roll = String::utf8("roll");
+	Variant upset = String::utf8("upset");
+	Variant text_key = String::utf8("text_key");
+	Variant text_params = String::utf8("text_params");
+	Variant a_name = String::utf8("a_name");
+	Variant b_name = String::utf8("b_name");
+	Variant winner_name = String::utf8("winner_name");
+	Variant loser_name = String::utf8("loser_name");
+	Variant place_name = String::utf8("place_name");
+	Variant tie_kind = String::utf8("tie_kind");
+	Variant holder = String::utf8("holder");
+	Variant other = String::utf8("other");
+	Variant sk = String::utf8("sk");
+	Variant delta = String::utf8("delta");
+	Variant cause = String::utf8("cause");
+	Variant event = String::utf8("event");
+	Variant pk = String::utf8("pk");
+	Variant authored = String::utf8("authored");
+	Variant events = String::utf8("events");
+	Variant power = String::utf8("power");
+	Variant thien_phu = String::utf8("thien_phu");
+	Variant khi_van = String::utf8("khi_van");
+	Variant observer_watched = String::utf8("observer_watched");
+	Variant milestone_flag = String::utf8("has_ledger_or_biography_milestone");
+	Variant authored_rank = String::utf8("authored_rank");
+
+	Variant val_coloc_duel = String::utf8("coloc_duel");
+	Variant val_tie_formed = String::utf8("tie_formed");
+	Variant val_npc_agency = String::utf8("npc_agency");
+	Variant val_hist_duel = String::utf8("history.coloc_duel");
+	Variant val_hist_tie = String::utf8("history.tie_formed");
+	Variant val_hist_coloc_bond = String::utf8("history.coloc_bond");
+	Variant val_hist_coloc_bond_sworn = String::utf8("history.coloc_bond_sworn");
+	Variant val_hist_coloc_trade = String::utf8("history.coloc_trade");
+	Variant val_hist_coloc_rivalry_spark = String::utf8("history.coloc_rivalry_spark");
+	Variant val_pinned = String::utf8("pinned");
+	Variant val_soft = String::utf8("soft");
+	Variant val_enmity = String::utf8("enmity");
+	Variant val_rival = String::utf8("rival");
+	Variant val_friend = String::utf8("friend");
+	Variant val_coloc_bond = String::utf8("coloc_bond");
+	Variant val_coloc_trade = String::utf8("coloc_trade");
+	Variant val_coloc_rivalry_spark = String::utf8("coloc_rivalry_spark");
+	Variant hook_name_by_code[9] = {
+		String::utf8(""),
+		String::utf8("blood_feud"),
+		String::utf8("courtship"),
+		String::utf8("fate"),
+		String::utf8("relic_contest"),
+		String::utf8("rival"),
+		String::utf8("sect_duty"),
+		String::utf8("trade"),
+		String::utf8("war_enemy"),
+	};
+
+	std::unordered_set<std::string> raw_senior_ranks;
+	std::unordered_set<std::string> notable_ranks;
+	std::unordered_set<std::string> cautious_traits;
+	std::unordered_set<std::string> reckless_traits;
+	std::unordered_map<std::string, uint8_t> coloc_hook_codes;
+	std::unordered_map<std::string, uint8_t> hook_valid_cat;
+	std::unordered_set<std::string> default_idle_agent_keys;
+	std::unordered_set<std::string> safe_place_kinds;
+
+	AgencyKeyPool() {
+		raw_senior_ranks = {
+			"tong_chu", "truong_lao", "thai_thuong", "pho_tong", "pho_tong_chu",
+			"retired_head", "khach_khanh", "chan_truyen", "chap_su"
+		};
+		notable_ranks = {
+			"truong_lao", "tong_chu", "thai_thuong", "retired_head", "khach_khanh"
+		};
+		cautious_traits = { "cautious", "prudent", "paranoid" };
+		reckless_traits = { "reckless", "bloodthirsty", "wrathful", "warlike" };
+		coloc_hook_codes = {
+			{"blood_feud", 1}, {"vendetta", 1}, {"pursue_vendetta", 1}, {"hunt_rival", 1},
+			{"war_enemy", 8}, {"war", 8}, {"campaign_war_front", 8},
+			{"relic_contest", 4}, {"secret_realm", 4}, {"explore_secret_realm", 4},
+			{"relic", 4}, {"hunt_lost_relic", 4}, {"seek_treasure", 4},
+			{"rival", 5}, {"enmity", 5}, {"seek_breakthrough", 5}, {"seek_breakthrough_resource", 5},
+			{"courtship", 2}, {"court", 2}, {"court_dao_companion", 2}, {"seek_master_or_dao_lu", 2}, {"dao_lu", 2},
+			{"trade", 7}, {"auction", 7}, {"grand_auction", 7}, {"trade_or_auction", 7}, {"attend_grand_gathering", 7},
+			{"sect_duty", 6}, {"serve_sect", 6}, {"seek_sect_admission", 6},
+			{"fate", 3}, {"wander_for_fate", 3}, {"migrate_for_qi", 3},
+			{"none", 0}, {"flee_danger", 0}, {"cultivate_diligently", 0}, {"", 0}
+		};
+		hook_valid_cat = {
+			{"vendetta", 1}, {"blood_feud", 1}, {"rival", 1}, {"courtship", 1}, {"hunt_rival", 1}, {"pursue_vendetta", 1},
+			{"secret_realm", 2}, {"explore_secret_realm", 2},
+			{"auction", 3}, {"grand_auction", 3}, {"trade_or_auction", 3},
+			{"war", 4}, {"war_enemy", 4}, {"campaign_war_front", 4},
+			{"relic", 5}, {"relic_contest", 5}, {"hunt_lost_relic", 5}
+		};
+		default_idle_agent_keys = {
+			"state", "tier", "sticky_tier", "arc_id", "ambitions",
+			"goal_cooldowns", "visited_cycle_ids", "promoted_season", "last_notable_season"
+		};
+		safe_place_kinds = {
+			"great_seat", "minor_seat", "sect_hall", "city", "trade_city",
+			"market", "town", "market_town", "port", "village", "settlement"
+		};
+	}
+};
+
+struct WorldSimCore::AgencyGodotCache {
+	std::vector<Dictionary> tr_dicts;
+	std::unordered_map<uint32_t, std::vector<std::pair<String, int32_t>>> trait_hash_lut;
+	std::vector<double> trait_weights_flat;
+	int32_t trait_stride = 0;
+
+	void tr_clear() {
+		tr_dicts.clear();
+	}
+
+	void tr_set(size_t pos, const Dictionary &d) {
+		if (pos >= tr_dicts.size()) {
+			tr_dicts.resize(pos + 1u);
+		}
+		tr_dicts[pos] = d;
+	}
+
+	void tr_remove_pos(size_t pos) {
+		if (pos >= tr_dicts.size()) {
+			return;
+		}
+		const size_t last = tr_dicts.size() - 1u;
+		if (pos != last) {
+			tr_dicts[pos] = std::move(tr_dicts[last]);
+		}
+		tr_dicts.pop_back();
+	}
+};
+
+WorldSimCore::WorldSimCore() = default;
+WorldSimCore::~WorldSimCore() = default;
+
+const WorldSimCore::AgencyKeyPool &WorldSimCore::get_ag_keys() {
+	std::lock_guard<std::mutex> lk(ag_keys_mutex);
+	if (!ag_keys) {
+		ag_keys = std::make_unique<AgencyKeyPool>();
+	}
+	return *ag_keys;
+}
+
+std::shared_ptr<wc::AgencyWorldState> WorldSimCore::get_or_create_agency_state(
+		int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd) {
+	std::lock_guard<std::mutex> lk(agency_cache_mutex);
+	auto it = agency_cache.find(db_id);
+	if (it != agency_cache.end()) {
+		if (out_gd != nullptr) {
+			auto git = agency_gd_cache.find(db_id);
+			if (git == agency_gd_cache.end()) {
+				auto g = std::make_shared<AgencyGodotCache>();
+				agency_gd_cache[db_id] = g;
+				*out_gd = g;
+			} else {
+				*out_gd = git->second;
+			}
+		}
+		return it->second;
+	}
+	while (agency_cache.size() >= 16u && !agency_cache_order.empty()) {
+		const int64_t evict_id = agency_cache_order.front();
+		agency_cache.erase(evict_id);
+		agency_gd_cache.erase(evict_id);
+		agency_cache_order.pop_front();
+	}
+	auto st = std::make_shared<wc::AgencyWorldState>();
+	auto g = std::make_shared<AgencyGodotCache>();
+	agency_cache_order.push_back(db_id);
+	agency_cache[db_id] = st;
+	agency_gd_cache[db_id] = g;
+	if (out_gd != nullptr) {
+		*out_gd = g;
+	}
+	return st;
+}
+
+std::shared_ptr<wc::AgencyWorldState> WorldSimCore::find_agency_state(
+		int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd) {
+	std::lock_guard<std::mutex> lk(agency_cache_mutex);
+	auto it = agency_cache.find(db_id);
+	if (it == agency_cache.end()) {
+		return nullptr;
+	}
+	if (out_gd != nullptr) {
+		auto git = agency_gd_cache.find(db_id);
+		if (git == agency_gd_cache.end()) {
+			auto g = std::make_shared<AgencyGodotCache>();
+			agency_gd_cache[db_id] = g;
+			*out_gd = g;
+		} else {
+			*out_gd = git->second;
+		}
+	}
+	return it->second;
+}
+
+void WorldSimCore::evict_agency_cache(int64_t db_id) {
+	std::lock_guard<std::mutex> lk(agency_cache_mutex);
+	if (db_id == 0 || db_id == -1) {
+		agency_cache.clear();
+		agency_gd_cache.clear();
+		agency_cache_order.clear();
+		return;
+	}
+	agency_cache.erase(db_id);
+	agency_gd_cache.erase(db_id);
+	agency_cache_order.erase(
+			std::remove(agency_cache_order.begin(), agency_cache_order.end(), db_id),
+			agency_cache_order.end());
+}
+
+namespace {
+
+inline std::string var_to_std_str(const Variant &v) {
+	if (v.get_type() == Variant::STRING) {
+		CharString cs = static_cast<String>(v).utf8();
+		return std::string(cs.get_data(), static_cast<size_t>(cs.length()));
+	}
+	if (v.get_type() == Variant::NIL) {
+		return std::string();
+	}
+	CharString cs = v.stringify().utf8();
+	return std::string(cs.get_data(), static_cast<size_t>(cs.length()));
+}
+
+inline std::string trim_std_str(const std::string &s) {
+	size_t b = 0;
+	size_t e = s.size();
+	while (b < e && (s[b] == ' ' || s[b] == '\t' || s[b] == '\r' || s[b] == '\n')) {
+		++b;
+	}
+	while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\t' || s[e - 1] == '\r' || s[e - 1] == '\n')) {
+		--e;
+	}
+	return (b == 0 && e == s.size()) ? s : s.substr(b, e - b);
+}
+
+inline std::string to_lower_ascii(std::string s) {
+	for (char &c : s) {
+		if (c >= 'A' && c <= 'Z') {
+			c = static_cast<char>(c - 'A' + 'a');
+		}
+	}
+	return s;
+}
+
+inline bool var_is_true(const Variant &v) {
+	if (v.get_type() == Variant::BOOL) {
+		return static_cast<bool>(v);
+	}
+	return false;
+}
+
+inline bool var_truthy(const Variant &v) {
+	const Variant::Type t = v.get_type();
+	if (t == Variant::BOOL) {
+		return static_cast<bool>(v);
+	}
+	if (t == Variant::INT) {
+		return static_cast<int64_t>(v) != 0;
+	}
+	if (t == Variant::FLOAT) {
+		return static_cast<double>(v) != 0.0;
+	}
+	return false;
+}
+
+inline int32_t var_to_i32(const Variant &v, int32_t fallback = 0) {
+	const Variant::Type t = v.get_type();
+	if (t == Variant::INT) {
+		return static_cast<int32_t>(static_cast<int64_t>(v));
+	}
+	if (t == Variant::FLOAT) {
+		return static_cast<int32_t>(static_cast<double>(v));
+	}
+	return fallback;
+}
+
+inline double var_to_f64(const Variant &v, double fallback = 0.0) {
+	const Variant::Type t = v.get_type();
+	if (t == Variant::FLOAT) {
+		return static_cast<double>(v);
+	}
+	if (t == Variant::INT) {
+		return static_cast<double>(static_cast<int64_t>(v));
+	}
+	return fallback;
+}
+
+inline uint8_t norm_coloc_hook_cpp(const std::unordered_map<std::string, uint8_t> &lut, const std::string &raw_hk, const std::string &gid) {
+	const std::string &src = !raw_hk.empty() ? raw_hk : gid;
+	if (src.empty()) {
+		return 0u;
+	}
+	auto it = lut.find(src);
+	if (it != lut.end()) {
+		return it->second;
+	}
+	std::string k = to_lower_ascii(trim_std_str(src));
+	if (k.empty() && !gid.empty()) {
+		k = to_lower_ascii(trim_std_str(gid));
+	}
+	auto it2 = lut.find(k);
+	return (it2 != lut.end()) ? it2->second : 255u;
+}
+
+inline uint8_t lookup_hook_valid_cat(const std::unordered_map<std::string, uint8_t> &lut, const std::string &hk) {
+	if (hk.empty()) {
+		return 0u;
+	}
+	auto it = lut.find(hk);
+	if (it != lut.end()) {
+		return it->second;
+	}
+	std::string lo = to_lower_ascii(trim_std_str(hk));
+	auto it2 = lut.find(lo);
+	return (it2 != lut.end()) ? it2->second : 0u;
+}
+
+template <typename KP>
+inline void extract_agent_to_state(
+		wc::AgencyWorldState &st,
+		int32_t sl,
+		const Variant &agent_v,
+		const KP &K) {
+	const size_t u = static_cast<size_t>(sl);
+	const int32_t n_ambs = st.n_ambs;
+	const size_t base_g = u * static_cast<size_t>(n_ambs);
+	if (agent_v.get_type() != Variant::DICTIONARY) {
+		st.ag_agent_flags[u] = 0u;
+		st.ag_tier[u] = 2u;
+		st.ag_sticky_tier[u] = 2u;
+		st.ag_promoted_season[u] = -1;
+		st.ag_last_notable[u] = -1;
+		st.ag_amb_expires[u] = -1;
+		st.ag_resident_hook[u] = 0u;
+		return;
+	}
+	const Dictionary ad = static_cast<Dictionary>(agent_v);
+	uint8_t af = wc::AG_AF_HAS_AGENT;
+	const Variant aid_v = ad.get(K.arc_id, K.nil);
+	if (aid_v.get_type() != Variant::NIL) {
+		if (aid_v.get_type() == Variant::STRING) {
+			if (!static_cast<String>(aid_v).is_empty()) {
+				af |= wc::AG_AF_HAS_ARC_ID;
+			}
+		} else if (!trim_std_str(var_to_std_str(aid_v)).empty()) {
+			af |= wc::AG_AF_HAS_ARC_ID;
+		}
+	}
+	const Variant tr_v = ad.get(K.travel, K.nil);
+	if (tr_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(tr_v).is_empty()) {
+		af |= wc::AG_AF_HAS_TRAVEL;
+	}
+	const Variant tv = ad.get(K.tier, K.nil);
+	const Variant stv = ad.get(K.sticky_tier, K.nil);
+	const Variant prv = ad.get(K.promoted_season, K.nil);
+	const Variant lnv = ad.get(K.last_notable_season, K.nil);
+	const int32_t st_i = wc::ag_detail::clamp_i32(var_to_i32(stv, 2), 0, 2);
+	st.ag_tier[u] = static_cast<uint8_t>((tv.get_type() != Variant::NIL) ? wc::ag_detail::clamp_i32(var_to_i32(tv, 2), 0, 2) : st_i);
+	st.ag_sticky_tier[u] = static_cast<uint8_t>(st_i);
+	st.ag_promoted_season[u] = var_to_i32(prv, -1);
+	st.ag_last_notable[u] = var_to_i32(lnv, -1);
+
+	int32_t amb_exp = -1;
+	uint8_t res_hk = 0u;
+	const Variant direct_hk_v = ad.get(K.hook_kind, K.nil);
+	if (direct_hk_v.get_type() == Variant::STRING) {
+		std::string dhk = var_to_std_str(direct_hk_v);
+		if (!dhk.empty()) {
+			res_hk = norm_coloc_hook_cpp(K.coloc_hook_codes, dhk, std::string());
+		}
+	}
+	const Variant ambs_v = ad.get(K.ambitions, K.nil);
+	if (ambs_v.get_type() == Variant::ARRAY) {
+		const Array ambs = static_cast<Array>(ambs_v);
+		if (!ambs.is_empty()) {
+			const Variant &first_v = ambs[0];
+			if (first_v.get_type() == Variant::DICTIONARY) {
+				const Dictionary fd = static_cast<Dictionary>(first_v);
+				const Variant gid_v = fd.get(K.id, K.nil);
+				const std::string gid = (gid_v.get_type() != Variant::NIL) ? trim_std_str(var_to_std_str(gid_v)) : std::string();
+				if (!gid.empty() && gid != "cultivate_diligently") {
+					const Variant exp_v = fd.get(K.expires_season, K.nil);
+					const int32_t exp_s = var_to_i32(exp_v, -1);
+					if (exp_s >= 0) {
+						amb_exp = exp_s;
+						af |= wc::AG_AF_HAS_AMBITION;
+					} else {
+						const Variant st_v = fd.get(K.started_season, K.nil);
+						const int32_t started_s = var_to_i32(st_v, -1);
+						if (started_s >= 0) {
+							int32_t ttl = 8;
+							auto git = st.amb_id_to_idx.find(gid);
+							if (git != st.amb_id_to_idx.end() && static_cast<size_t>(git->second) < st.amb_ttls.size()) {
+								ttl = st.amb_ttls[static_cast<size_t>(git->second)];
+							}
+							amb_exp = started_s + ttl;
+							af |= wc::AG_AF_HAS_AMBITION;
+						}
+					}
+				}
+				if (res_hk == 0u) {
+					const Variant hkv = fd.get(K.hook_kind, K.nil);
+					const std::string hks = (hkv.get_type() != Variant::NIL) ? var_to_std_str(hkv) : std::string();
+					if (!hks.empty()) {
+						res_hk = norm_coloc_hook_cpp(K.coloc_hook_codes, hks, std::string());
+					} else {
+						const Variant idv = (gid_v.get_type() != Variant::NIL) ? gid_v : fd.get(K.goal_id, K.nil);
+						res_hk = norm_coloc_hook_cpp(K.coloc_hook_codes, std::string(), (idv.get_type() != Variant::NIL) ? var_to_std_str(idv) : std::string());
+					}
+				}
+			} else if (res_hk == 0u && first_v.get_type() == Variant::STRING) {
+				res_hk = norm_coloc_hook_cpp(K.coloc_hook_codes, std::string(), var_to_std_str(first_v));
+			}
+		}
+	}
+	st.ag_amb_expires[u] = amb_exp;
+	st.ag_resident_hook[u] = res_hk;
+
+	const Variant cds_v = ad.get(K.goal_cooldowns, K.nil);
+	if (cds_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary cds = static_cast<Dictionary>(cds_v);
+		if (!cds.is_empty()) {
+			af |= wc::AG_AF_HAS_COOLDOWNS;
+			for (int32_t g = 0; g < n_ambs; ++g) {
+				st.ag_cd_until[base_g + static_cast<size_t>(g)] = -1;
+			}
+			const Array ckeys = cds.keys();
+			const int64_t nck = ckeys.size();
+			for (int64_t ci = 0; ci < nck; ++ci) {
+				const Variant &ck = ckeys[ci];
+				const std::string cks = var_to_std_str(ck);
+				auto git = st.amb_id_to_idx.find(cks);
+				if (git != st.amb_id_to_idx.end()) {
+					const Variant cv = cds.get(ck, K.nil);
+					st.ag_cd_until[base_g + static_cast<size_t>(git->second)] = var_to_i32(cv, -1);
+				}
+			}
+		}
+	}
+	const Variant vcv_ex = ad.get(K.visited_cycle_ids, K.nil);
+	if ((vcv_ex.get_type() == Variant::ARRAY && !static_cast<Array>(vcv_ex).is_empty()) ||
+			(vcv_ex.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(vcv_ex).is_empty())) {
+		af |= wc::AG_AF_HAS_VISITED;
+	}
+	st.ag_agent_flags[u] = af;
+}
+
+static constexpr uint32_t AG_PF_GROUP2_MASK =
+		wc::AG_PF_HAS_FEUD_FIELD | wc::AG_PF_HAS_RIVAL_FIELD | wc::AG_PF_INJURED |
+		wc::AG_PF_IS_BOTTLENECK | wc::AG_PF_NO_MASTER_OR_PARTNER;
+
+template <typename KP, typename GC>
+inline void extract_person_score_fields(
+		wc::AgencyWorldState &st,
+		const GC &gd_cache,
+		int32_t sl,
+		const Dictionary &p,
+		const Dictionary &person_slot,
+		const KP &K) {
+	const size_t u = static_cast<size_t>(sl);
+	const int32_t n_ambs = st.n_ambs;
+	const size_t base_g = u * static_cast<size_t>(n_ambs);
+
+	uint32_t pf2 = 0u;
+	const Variant hf_v = p.get(K.has_feud, K.nil);
+	const Variant fc_v = p.get(K.feud_count, K.nil);
+	if (var_truthy(hf_v) || var_to_i32(fc_v, 0) > 0) {
+		pf2 |= wc::AG_PF_HAS_FEUD_FIELD;
+	}
+	int32_t rival_sl = -1;
+	const Variant rv_v = p.get(K.rival_id, K.nil);
+	if (rv_v.get_type() != Variant::NIL) {
+		const bool non_empty = (rv_v.get_type() == Variant::STRING)
+				? !static_cast<String>(rv_v).is_empty()
+				: !trim_std_str(var_to_std_str(rv_v)).empty();
+		if (non_empty) {
+			pf2 |= wc::AG_PF_HAS_RIVAL_FIELD;
+			const Variant rsl_v = person_slot.get(rv_v, K.nil);
+			if (rsl_v.get_type() == Variant::INT) {
+				rival_sl = static_cast<int32_t>(static_cast<int64_t>(rsl_v));
+			}
+		}
+	}
+	st.ag_rival_slot[u] = rival_sl;
+
+	const Variant is_v = p.get(K.injured_seasons, K.nil);
+	const Variant its_v = p.get(K.injured_this_season, K.nil);
+	if (var_to_i32(is_v, 0) > 0 || var_truthy(its_v)) {
+		pf2 |= wc::AG_PF_INJURED;
+	}
+	const Variant bn_v = p.get(K.bottleneck, K.nil);
+	const Variant qp_v = p.get(K.qi_progress, K.nil);
+	if (var_truthy(bn_v) || var_to_f64(qp_v, 0.0) >= 0.85) {
+		pf2 |= wc::AG_PF_IS_BOTTLENECK;
+	}
+
+	const Variant m_v = p.get(K.master_id, K.nil);
+	const bool has_master = (m_v.get_type() != Variant::NIL) && ((m_v.get_type() == Variant::STRING)
+			? !static_cast<String>(m_v).is_empty()
+			: !var_to_std_str(m_v).empty());
+	const Variant dl_v = p.get(K.dao_lu_id, K.nil);
+	const bool has_dl = (dl_v.get_type() != Variant::NIL) && ((dl_v.get_type() == Variant::STRING)
+			? !static_cast<String>(dl_v).is_empty()
+			: !var_to_std_str(dl_v).empty());
+	const Variant ms_v = p.get(K.marital_status, K.nil);
+	const bool is_married = (ms_v.get_type() == Variant::STRING && var_to_std_str(ms_v) == "married");
+	if (!has_master || (!has_dl && !is_married)) {
+		pf2 |= wc::AG_PF_NO_MASTER_OR_PARTNER;
+	}
+
+	int32_t seek_sl = -1;
+	if (has_dl || has_master) {
+		const Variant ssl_v = person_slot.get(has_dl ? dl_v : m_v, K.nil);
+		if (ssl_v.get_type() == Variant::INT) {
+			seek_sl = static_cast<int32_t>(static_cast<int64_t>(ssl_v));
+		}
+	}
+	st.ag_seek_target_slot[u] = seek_sl;
+
+	const uint32_t prev_pf = static_cast<uint32_t>(st.ag_person_flags[u]) & ~AG_PF_GROUP2_MASK;
+	st.ag_person_flags[u] = static_cast<int32_t>(prev_pf | pf2);
+
+	double *ts_dst = st.ag_trait_sums.data() + base_g;
+	for (int32_t g = 0; g < n_ambs; ++g) {
+		ts_dst[g] = 0.0;
+	}
+	const Variant nt_v = p.get(K.npc_traits, K.nil);
+	if (nt_v.get_type() != Variant::NIL) {
+		const bool use_hash_lut = (gd_cache.trait_stride == n_ambs && !gd_cache.trait_hash_lut.empty());
+		auto add_trait_gstr = [&](const String &ts) {
+			if (ts.is_empty()) {
+				return;
+			}
+			if (use_hash_lut) {
+				auto it = gd_cache.trait_hash_lut.find(ts.hash());
+				if (it != gd_cache.trait_hash_lut.end()) {
+					for (const auto &entry : it->second) {
+						if (entry.first == ts) {
+							const double *vp = gd_cache.trait_weights_flat.data() + static_cast<size_t>(entry.second) * static_cast<size_t>(n_ambs);
+							for (int32_t g = 0; g < n_ambs; ++g) {
+								ts_dst[g] += vp[g];
+							}
+							return;
+						}
+					}
+				}
+				return;
+			}
+			CharString cs = ts.utf8();
+			auto vit = st.trait_vec.find(std::string(cs.get_data(), static_cast<size_t>(cs.length())));
+			if (vit != st.trait_vec.end()) {
+				const double *vp = vit->second.data();
+				for (int32_t g = 0; g < n_ambs; ++g) {
+					ts_dst[g] += vp[g];
+				}
+			}
+		};
+		auto add_trait_var = [&](const Variant &raw_t) {
+			if (raw_t.get_type() == Variant::STRING) {
+				add_trait_gstr(static_cast<String>(raw_t));
+			} else if (raw_t.get_type() == Variant::DICTIONARY) {
+				const Variant idv = static_cast<Dictionary>(raw_t).get(K.id, K.nil);
+				if (idv.get_type() == Variant::STRING) {
+					add_trait_gstr(static_cast<String>(idv));
+				} else if (idv.get_type() != Variant::NIL) {
+					add_trait_gstr(idv.stringify().strip_edges());
+				}
+			}
+		};
+		if (nt_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary ntd = static_cast<Dictionary>(nt_v);
+			if (!ntd.is_empty()) {
+				const Array vals = ntd.values();
+				const int64_t nv = vals.size();
+				for (int64_t vi = 0; vi < nv; ++vi) {
+					const Variant &lv = vals[vi];
+					if (lv.get_type() == Variant::ARRAY) {
+						const Array arr = static_cast<Array>(lv);
+						const int64_t na = arr.size();
+						for (int64_t ai = 0; ai < na; ++ai) {
+							add_trait_var(arr[ai]);
+						}
+					}
+				}
+			}
+		} else if (nt_v.get_type() == Variant::ARRAY) {
+			const Array arr = static_cast<Array>(nt_v);
+			const int64_t na = arr.size();
+			for (int64_t ai = 0; ai < na; ++ai) {
+				add_trait_var(arr[ai]);
+			}
+		}
+	}
+	st.ag_score_fields_dirty[u] = 0u;
+}
+
+template <typename KP, typename GC>
+inline void extract_person_to_state(
+		wc::AgencyWorldState &st,
+		const GC &gd_cache,
+		int32_t sl,
+		const Variant &rec_v,
+		const Dictionary &person_slot,
+		bool sync_s2_fields,
+		const KP &K) {
+	(void)gd_cache;
+	(void)person_slot;
+	const size_t u = static_cast<size_t>(sl);
+	const int32_t n_ambs = st.n_ambs;
+	const size_t base_g = u * static_cast<size_t>(n_ambs);
+	auto zero_ag = [&]() {
+		st.ag_person_flags[u] = 0;
+		st.ag_attitude[u] = 0;
+		st.ag_cast_key_idx[u] = -1;
+		st.ag_seek_target_slot[u] = -1;
+		st.ag_rival_slot[u] = -1;
+		st.ag_score_fields_dirty[u] = 0u;
+		for (int32_t g = 0; g < n_ambs; ++g) {
+			st.ag_trait_sums[base_g + static_cast<size_t>(g)] = 0.0;
+		}
+		extract_agent_to_state(st, sl, K.nil, K);
+	};
+	if (rec_v.get_type() != Variant::DICTIONARY) {
+		if (sync_s2_fields) {
+			st.s2_flags[u] = 0u;
+			st.s2_realm[u] = 0;
+			st.s2_stage[u] = 0;
+			st.s2_sect_idx[u] = -1;
+			st.s2_place_idx[u] = -1;
+			st.s2_reg_idx[u] = -1;
+		}
+		zero_ag();
+		return;
+	}
+	const Dictionary p = static_cast<Dictionary>(rec_v);
+	if (p.is_empty()) {
+		if (sync_s2_fields) {
+			st.s2_flags[u] = 0u;
+			st.s2_realm[u] = 0;
+			st.s2_stage[u] = 0;
+			st.s2_sect_idx[u] = -1;
+			st.s2_place_idx[u] = -1;
+			st.s2_reg_idx[u] = -1;
+		}
+		zero_ag();
+		return;
+	}
+
+	if (sync_s2_fields) {
+		const Variant alive_v = p.get(K.alive, K.nil);
+		const bool is_alive = (alive_v.get_type() == Variant::NIL) ? true : var_truthy(alive_v);
+		const Variant pl_v = p.get(K.is_player, K.nil);
+		const bool is_pl = (pl_v.get_type() != Variant::NIL) && var_truthy(pl_v);
+		const Variant bst_v = p.get(K.is_beast, K.nil);
+		const bool is_bst = (bst_v.get_type() != Variant::NIL) && var_truthy(bst_v);
+		st.s2_flags[u] = static_cast<uint8_t>(
+				(is_alive ? wc::AG_S2_ALIVE : 0u) |
+				(is_pl ? wc::AG_S2_IS_PLAYER : 0u) |
+				(is_bst ? wc::AG_S2_IS_BEAST : 0u));
+		if (!is_alive || is_bst) {
+			st.s2_realm[u] = 0;
+			st.s2_stage[u] = 0;
+			st.s2_sect_idx[u] = -1;
+			st.s2_place_idx[u] = -1;
+			st.s2_reg_idx[u] = -1;
+			zero_ag();
+			return;
+		}
+		const Variant rlm_v = p.get(K.realm_index, K.nil);
+		const Variant stg_v = p.get(K.stage, K.nil);
+		st.s2_realm[u] = var_to_i32(rlm_v, 0);
+		st.s2_stage[u] = var_to_i32(stg_v, 0);
+		int32_t sidx = -1;
+		const Variant sv = p.get(K.sect_id, K.nil);
+		if (sv.get_type() == Variant::STRING && !static_cast<String>(sv).is_empty()) {
+			auto sit = st.sid_to_idx.find(var_to_std_str(sv));
+			if (sit != st.sid_to_idx.end()) {
+				sidx = sit->second;
+			}
+		}
+		st.s2_sect_idx[u] = sidx;
+		int32_t pidx = -1;
+		int32_t ridx = -1;
+		const Variant lv = p.get(K.location_id, K.nil);
+		if (lv.get_type() == Variant::STRING && !static_cast<String>(lv).is_empty()) {
+			auto pit = st.place_to_idx.find(var_to_std_str(lv));
+			if (pit != st.place_to_idx.end()) {
+				pidx = pit->second;
+				if (pidx >= 0 && static_cast<size_t>(pidx) < st.place_idx_to_ridx.size()) {
+					ridx = st.place_idx_to_ridx[static_cast<size_t>(pidx)];
+				}
+			}
+		}
+		st.s2_place_idx[u] = pidx;
+		st.s2_reg_idx[u] = ridx;
+	} else {
+		const uint8_t fl = st.s2_flags[u];
+		if ((fl & wc::AG_S2_ALIVE) == 0u || (fl & wc::AG_S2_IS_BEAST) != 0u) {
+			zero_ag();
+			return;
+		}
+	}
+
+	uint32_t pf = 0u;
+	const Variant pp_v = p.get(K.prior_player, K.nil);
+	if (var_is_true(pp_v)) {
+		pf |= wc::AG_PF_PRIOR_PLAYER;
+	}
+	const Variant ep_v = p.get(K.evergreen_prodigy, K.nil);
+	if (var_is_true(ep_v)) {
+		pf |= wc::AG_PF_EVERGREEN_PRODIGY;
+	}
+	int32_t ck_idx = -1;
+	const Variant ck_v = p.get(K.cast_key, K.nil);
+	if (ck_v.get_type() != Variant::NIL) {
+		const std::string ck_s = (ck_v.get_type() == Variant::STRING) ? var_to_std_str(ck_v) : trim_std_str(var_to_std_str(ck_v));
+		if (!ck_s.empty()) {
+			pf |= wc::AG_PF_HAS_CAST_KEY;
+			auto cit = st.cast_key_map.find(ck_s);
+			if (cit == st.cast_key_map.end()) {
+				ck_idx = static_cast<int32_t>(st.cast_key_map.size());
+				st.cast_key_map.emplace(ck_s, ck_idx);
+			} else {
+				ck_idx = cit->second;
+			}
+		}
+	}
+	st.ag_cast_key_idx[u] = ck_idx;
+
+	const Variant sr_v = p.get(K.sect_rank, K.nil);
+	if (sr_v.get_type() != Variant::NIL) {
+		const std::string sr_raw = to_lower_ascii(trim_std_str(var_to_std_str(sr_v)));
+		if (!sr_raw.empty()) {
+			if (sr_raw == "tong_chu") {
+				pf |= wc::AG_PF_IS_RAW_TONG_CHU;
+			}
+			if (K.raw_senior_ranks.find(sr_raw) != K.raw_senior_ranks.end()) {
+				pf |= wc::AG_PF_IS_RAW_SENIOR_RANK;
+			}
+			auto ait = st.rank_aliases.find(sr_raw);
+			const std::string &norm_r = (ait != st.rank_aliases.end()) ? ait->second : sr_raw;
+			if (norm_r == "tong_chu") {
+				pf |= wc::AG_PF_IS_TONG_CHU;
+			}
+			if (st.senior_ranks.find(norm_r) != st.senior_ranks.end() ||
+					st.senior_ranks.find(sr_raw) != st.senior_ranks.end()) {
+				pf |= wc::AG_PF_IS_SENIOR_RANK;
+			}
+		}
+	}
+
+	st.ag_person_flags[u] = static_cast<int32_t>(pf);
+	const Variant att_v = p.get(K.attitude, K.nil);
+	st.ag_attitude[u] = var_to_i32(att_v, 0);
+	st.ag_score_fields_dirty[u] = 1u;
+
+	extract_agent_to_state(st, sl, p.get(K.agent, K.nil), K);
+}
+
+template <typename KP>
+inline void index_tie_into_state(
+		wc::AgencyWorldState &st,
+		const std::string &rid,
+		const Dictionary &t,
+		const Dictionary &person_slot,
+		const KP &K) {
+	const Variant a_v = t.get(K.a, K.nil);
+	const Variant b_v = t.get(K.b, K.nil);
+	if (a_v.get_type() == Variant::NIL || b_v.get_type() == Variant::NIL) {
+		return;
+	}
+	const Variant sa_v = person_slot.get(a_v, K.nil);
+	const Variant sb_v = person_slot.get(b_v, K.nil);
+	const int32_t a_sl = (sa_v.get_type() == Variant::INT) ? static_cast<int32_t>(static_cast<int64_t>(sa_v)) : -1;
+	const int32_t b_sl = (sb_v.get_type() == Variant::INT) ? static_cast<int32_t>(static_cast<int64_t>(sb_v)) : -1;
+	if (a_sl < 0 && b_sl < 0) {
+		return;
+	}
+
+	bool has_dao_lu_true = false;
+	bool has_kn_true = false;
+	bool has_su_do = false;
+	bool has_comp = false;
+	bool pin_has_dl = false;
+	bool pin_has_kn = false;
+	bool pin_has_sd_key = false;
+	const Variant pin_v = t.get(K.pin, K.nil);
+	if (pin_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary pin = static_cast<Dictionary>(pin_v);
+		if (!pin.is_empty()) {
+			const Variant dlv = pin.get(K.dao_lu, K.absent);
+			const Variant knv = pin.get(K.ket_nghia, K.absent);
+			const Variant sdv = pin.get(K.su_do, K.absent);
+			const Variant cpv = pin.get(K.companion, K.nil);
+			pin_has_dl = (dlv != K.absent);
+			pin_has_kn = (knv != K.absent);
+			pin_has_sd_key = (sdv != K.absent);
+			has_dao_lu_true = pin_has_dl && var_is_true(dlv);
+			has_kn_true = pin_has_kn && var_is_true(knv);
+			has_comp = var_is_true(cpv);
+			if (pin_has_sd_key && sdv.get_type() != Variant::NIL) {
+				has_su_do = (sdv.get_type() == Variant::STRING)
+						? !static_cast<String>(sdv).is_empty()
+						: !trim_std_str(var_to_std_str(sdv)).empty();
+			}
+		}
+	}
+
+	const Variant feud_v = t.get(K.feud, K.nil);
+	const bool has_feud_dict = (feud_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(feud_v).is_empty());
+	const bool has_feud = has_feud_dict || (feud_v.get_type() == Variant::BOOL && static_cast<bool>(feud_v));
+
+	uint8_t soft_code = 0u; // 1=rival, 2=enmity, 3=friend
+	Dictionary soft_d;
+	const Variant soft_v = t.get(K.soft, K.nil);
+	if (soft_v.get_type() == Variant::DICTIONARY) {
+		soft_d = static_cast<Dictionary>(soft_v);
+		if (!soft_d.is_empty()) {
+			const Variant sk_v = soft_d.get(K.kind, K.nil);
+			if (sk_v.get_type() != Variant::NIL) {
+				const std::string sk = var_to_std_str(sk_v);
+				if (sk == "rival") {
+					soft_code = 1u;
+				} else if (sk == "enmity") {
+					soft_code = 2u;
+				} else if (sk == "friend") {
+					soft_code = 3u;
+				}
+			}
+		}
+	}
+
+	const uint8_t d_feud = has_feud ? 1u : 0u;
+	const uint8_t d_dl = has_dao_lu_true ? 1u : 0u;
+	const uint8_t d_bond = (has_kn_true || has_su_do || has_comp) ? 1u : 0u;
+	const uint8_t d_strong = (has_dao_lu_true || has_kn_true || has_su_do || has_feud) ? 1u : 0u;
+	const uint8_t d_fdict = (has_feud_dict && a_sl != b_sl) ? 1u : 0u;
+
+	uint8_t coloc_hk = 0u;
+	if (has_feud_dict) {
+		coloc_hk = 1u;
+	} else if (soft_code == 1u || soft_code == 2u) {
+		coloc_hk = 5u;
+	} else if (soft_code == 3u) {
+		coloc_hk = 3u;
+	} else if (pin_has_dl) {
+		coloc_hk = 2u;
+	} else if (pin_has_kn || pin_has_sd_key) {
+		coloc_hk = 3u;
+	}
+
+	const uint8_t rival_prio = has_feud ? 3u : (soft_code == 2u ? 2u : (soft_code == 1u ? 1u : 0u));
+	const uint8_t pin_flags = static_cast<uint8_t>((pin_has_dl ? 1u : 0u) | (pin_has_kn ? 2u : 0u) | (has_feud_dict ? 4u : 0u));
+	const bool is_hsoft = (soft_code == 1u || soft_code == 2u);
+	const bool add_coloc = (a_sl >= 0 && b_sl >= 0 && a_sl != b_sl && (coloc_hk != 0u || has_feud_dict || rival_prio != 0u));
+
+	if (!d_feud && !d_dl && !d_bond && !d_strong && !d_fdict && !is_hsoft && !add_coloc && !pin_flags) {
+		return;
+	}
+
+	wc::AgencyWorldState::TieRecMeta meta;
+	meta.a_sl = a_sl;
+	meta.b_sl = b_sl;
+	meta.d_feud = d_feud;
+	meta.d_dao_lu = d_dl;
+	meta.d_bond = d_bond;
+	meta.d_strong = d_strong;
+	meta.d_fdict = d_fdict;
+	meta.coloc_hk = coloc_hk;
+	meta.is_feud_dict = has_feud_dict ? 1u : 0u;
+	meta.rival_prio = rival_prio;
+	meta.pin_flags = pin_flags;
+
+	if (d_feud || d_dl || d_bond || d_strong || d_fdict) {
+		st.apply_tie_person_delta(a_sl, d_feud, d_dl, d_bond, d_strong, d_fdict);
+		if (b_sl != a_sl) {
+			st.apply_tie_person_delta(b_sl, d_feud, d_dl, d_bond, d_strong, d_fdict);
+		}
+	}
+	if (pin_flags != 0u && a_sl >= 0 && b_sl >= 0 && a_sl != b_sl) {
+		st.apply_pair_pin_delta(a_sl, b_sl, pin_flags, 1);
+	}
+	if (add_coloc) {
+		meta.coloc_pos = static_cast<int32_t>(st.coloc_tie_rids.size());
+		st.coloc_tie_rids.push_back(rid);
+		st.coloc_tie_a.push_back(a_sl);
+		st.coloc_tie_b.push_back(b_sl);
+		st.coloc_tie_hook.push_back(coloc_hk);
+		st.coloc_tie_feud.push_back(has_feud_dict ? 1u : 0u);
+		st.coloc_tie_rival_prio.push_back(rival_prio);
+		if (rival_prio > 0u) {
+			st.rival_csr_dirty = true;
+		}
+	}
+	if (is_hsoft) {
+		wc::AgencyWorldState::HostileSoftEntry he;
+		he.rid = rid;
+		he.a_sl = a_sl;
+		he.b_sl = b_sl;
+		he.kind = soft_code;
+		if (soft_code == 1u) {
+			he.s_set_pairs.push_back(var_to_i32(soft_d.get(K.s, K.nil), 0));
+			he.s_set_pairs.push_back(var_to_i32(soft_d.get(K.set_k, K.nil), 0));
+		} else {
+			const Variant dir_v = soft_d.get(K.dir, K.nil);
+			if (dir_v.get_type() == Variant::DICTIONARY) {
+				const Dictionary dir_d = static_cast<Dictionary>(dir_v);
+				const Array vals = dir_d.values();
+				const int64_t nv = vals.size();
+				for (int64_t vi = 0; vi < nv; ++vi) {
+					const Variant pv = vals[vi];
+					if (pv.get_type() == Variant::DICTIONARY) {
+						const Dictionary pd = static_cast<Dictionary>(pv);
+						if (!pd.is_empty()) {
+							he.s_set_pairs.push_back(var_to_i32(pd.get(K.s, K.nil), 0));
+							he.s_set_pairs.push_back(var_to_i32(pd.get(K.set_k, K.nil), 0));
+						}
+					}
+				}
+			} else {
+				he.s_set_pairs.push_back(var_to_i32(soft_d.get(K.s, K.nil), 0));
+				he.s_set_pairs.push_back(var_to_i32(soft_d.get(K.set_k, K.nil), 0));
+			}
+		}
+		meta.hsoft_pos = static_cast<int32_t>(st.hsoft_list.size());
+		st.hsoft_list.push_back(std::move(he));
+	}
+	st.tie_by_rid.emplace(rid, meta);
+}
+
+template <typename KP>
+inline bool is_default_idle_tier2_travel_cpp(const Dictionary &agent, const KP &K) {
+	if (agent.is_empty()) {
+		return true;
+	}
+	const Variant av = agent.get(K.ambitions, K.nil);
+	if (av.get_type() == Variant::ARRAY && !static_cast<Array>(av).is_empty()) {
+		return false;
+	}
+	const Variant cdv = agent.get(K.goal_cooldowns, K.nil);
+	if (cdv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(cdv).is_empty()) {
+		return false;
+	}
+	const Variant tv = agent.get(K.tier, K.nil);
+	const Variant stv = agent.get(K.sticky_tier, K.nil);
+	if (var_to_i32(tv, 2) < 2 || var_to_i32(stv, 2) < 2) {
+		return false;
+	}
+	if (agent.get(K.travel, K.nil).get_type() != Variant::NIL) {
+		return false;
+	}
+	const Variant sv = agent.get(K.state, K.nil);
+	if (sv.get_type() != Variant::NIL) {
+		const std::string st_s = var_to_std_str(sv);
+		if (!st_s.empty() && st_s != "IDLE_CULTIVATING") {
+			return false;
+		}
+	}
+	const Variant arcv = agent.get(K.arc_id, K.nil);
+	if (arcv.get_type() != Variant::NIL) {
+		if (!var_to_std_str(arcv).empty()) {
+			return false;
+		}
+	}
+	const Variant vcv = agent.get(K.visited_cycle_ids, K.nil);
+	if (vcv.get_type() == Variant::ARRAY && !static_cast<Array>(vcv).is_empty()) {
+		return false;
+	}
+	if (vcv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(vcv).is_empty()) {
+		return false;
+	}
+	const Variant prv = agent.get(K.promoted_season, K.nil);
+	if (var_to_i32(prv, -1) >= 0) {
+		return false;
+	}
+	const Variant lnv = agent.get(K.last_notable_season, K.nil);
+	if (var_to_i32(lnv, -1) >= 0) {
+		return false;
+	}
+	const Array keys = agent.keys();
+	const int64_t nk = keys.size();
+	for (int64_t i = 0; i < nk; ++i) {
+		if (K.default_idle_agent_keys.find(var_to_std_str(keys[i])) == K.default_idle_agent_keys.end()) {
+			return false;
+		}
+	}
+	return true;
+}
+
+template <typename KP>
+inline bool is_default_idle_tier2_arrival_fast(const Dictionary &agent, int32_t eff_tier, bool has_arc, const KP &K) {
+	if (eff_tier < 2 || has_arc) {
+		return false;
+	}
+	if (agent.is_empty()) {
+		return true;
+	}
+	const Variant av = agent.get(K.ambitions, K.nil);
+	if (av.get_type() == Variant::ARRAY && !static_cast<Array>(av).is_empty()) {
+		return false;
+	}
+	const Variant cdv = agent.get(K.goal_cooldowns, K.nil);
+	if (cdv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(cdv).is_empty()) {
+		return false;
+	}
+	const Variant vcv = agent.get(K.visited_cycle_ids, K.nil);
+	if (vcv.get_type() == Variant::ARRAY && !static_cast<Array>(vcv).is_empty()) {
+		return false;
+	}
+	if (vcv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(vcv).is_empty()) {
+		return false;
+	}
+	const Variant prv = agent.get(K.promoted_season, K.nil);
+	if (var_to_i32(prv, -1) >= 0) {
+		return false;
+	}
+	const Variant lnv = agent.get(K.last_notable_season, K.nil);
+	if (var_to_i32(lnv, -1) >= 0) {
+		return false;
+	}
+	const Array keys = agent.keys();
+	const int64_t nk = keys.size();
+	for (int64_t i = 0; i < nk; ++i) {
+		if (K.default_idle_agent_keys.find(var_to_std_str(keys[i])) == K.default_idle_agent_keys.end()) {
+			return false;
+		}
+	}
+	return true;
+}
+
+template <typename KP>
+inline bool is_default_idle_tier2_eval_cpp(const Dictionary &agent, int32_t eff_tier, const KP &K) {
+	if (eff_tier < 2) {
+		return false;
+	}
+	if (agent.is_empty()) {
+		return true;
+	}
+	if (agent.get(K.travel, K.nil).get_type() != Variant::NIL) {
+		return false;
+	}
+	const Variant stv = agent.get(K.sticky_tier, K.nil);
+	if (var_to_i32(stv, 2) < 2) {
+		return false;
+	}
+	const Variant sv = agent.get(K.state, K.nil);
+	if (sv.get_type() != Variant::NIL) {
+		const std::string st_s = var_to_std_str(sv);
+		if (!st_s.empty() && st_s != "IDLE_CULTIVATING") {
+			return false;
+		}
+	}
+	const Variant arcv = agent.get(K.arc_id, K.nil);
+	if (arcv.get_type() != Variant::NIL) {
+		if (!trim_std_str(var_to_std_str(arcv)).empty()) {
+			return false;
+		}
+	}
+	const Variant av = agent.get(K.ambitions, K.nil);
+	if (av.get_type() == Variant::ARRAY && !static_cast<Array>(av).is_empty()) {
+		return false;
+	}
+	const Variant cdv = agent.get(K.goal_cooldowns, K.nil);
+	if (cdv.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(cdv).is_empty()) {
+		return false;
+	}
+	const Variant vcv = agent.get(K.visited_cycle_ids, K.nil);
+	if (vcv.get_type() == Variant::ARRAY && !static_cast<Array>(vcv).is_empty()) {
+		return false;
+	}
+	return true;
+}
+
+} // namespace
+
+Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
+	const int64_t db_id = dict_get_i64(params, "db_id", 0);
+	if (db_id == 0) {
+		return Dictionary();
+	}
+	const auto &K = get_ag_keys();
+	std::shared_ptr<AgencyGodotCache> gd_ptr;
+	auto st_ptr = get_or_create_agency_state(db_id, &gd_ptr);
+	wc::AgencyWorldState &st = *st_ptr;
+	AgencyGodotCache &gd_cache = *gd_ptr;
+
+	const int64_t epoch = dict_get_i64(params, "epoch", 0);
+	const std::string cfg_sig = var_to_std_str(dict_get(params, "cfg_sig"));
+	const int32_t n_slots = dict_get_i32(params, "n_slots", 0);
+	const int32_t n_ambs = dict_get_i32(params, "n_ambs", 0);
+	const bool force_full = dict_get_bool(params, "need_full", false);
+
+	const Variant recs_v = dict_get(params, "slot_recs");
+	const Variant pslot_v = dict_get(params, "person_slot");
+	if (recs_v.get_type() != Variant::ARRAY || pslot_v.get_type() != Variant::DICTIONARY || n_slots < 0 || n_ambs <= 0) {
+		return Dictionary();
+	}
+	const Array slot_recs = static_cast<Array>(recs_v);
+	const Dictionary person_slot = static_cast<Dictionary>(pslot_v);
+	if (slot_recs.size() < n_slots) {
+		return Dictionary();
+	}
+
+	const PackedStringArray slot_ids = dict_get_str_arr(params, "slot_ids");
+	const PackedInt32Array dirty_slots = dict_get_i32_arr(params, "dirty_slots");
+	const PackedInt32Array agent_only_dirty_slots = dict_get_i32_arr(params, "agent_only_dirty_slots");
+	const bool has_s2_base = dict_get_bool(params, "has_s2_base", false);
+	const PackedByteArray s2_flags_in = has_s2_base ? dict_get_u8_arr(params, "s2_flags") : PackedByteArray();
+	const PackedInt32Array s2_realm_in = has_s2_base ? dict_get_i32_arr(params, "s2_realm") : PackedInt32Array();
+	const PackedInt32Array s2_stage_in = has_s2_base ? dict_get_i32_arr(params, "s2_stage") : PackedInt32Array();
+	const PackedInt32Array s2_sect_in = has_s2_base ? dict_get_i32_arr(params, "s2_sect_idx") : PackedInt32Array();
+	const PackedInt32Array s2_place_in = has_s2_base ? dict_get_i32_arr(params, "s2_place_idx") : PackedInt32Array();
+	const PackedInt32Array s2_reg_in = has_s2_base ? dict_get_i32_arr(params, "s2_reg_idx") : PackedInt32Array();
+
+	const int32_t n_places = dict_get_i32(params, "n_places", 0);
+	const int32_t n_sects = dict_get_i32(params, "n_sects", 0);
+	const int32_t n_regs = dict_get_i32(params, "n_regs", 0);
+
+	const bool need_full = force_full || st.epoch != epoch || st.cfg_sig != cfg_sig || st.n_ambs != n_ambs ||
+			n_slots < st.n_slots || n_slots < 256;
+
+	// Refresh geo lookup tables whenever place/sect counts change or on full rebuild.
+	const bool geo_changed = need_full || st.n_places != n_places || st.n_sects != n_sects || st.n_regs != n_regs;
+	if (geo_changed) {
+		st.n_places = n_places;
+		st.n_sects = n_sects;
+		st.n_regs = n_regs;
+		st.place_to_idx.clear();
+		const Variant p2i_v = dict_get(params, "place_to_idx");
+		if (p2i_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary p2i = static_cast<Dictionary>(p2i_v);
+			const Array pkeys = p2i.keys();
+			const int64_t npk = pkeys.size();
+			st.place_to_idx.reserve(static_cast<size_t>(npk));
+			for (int64_t i = 0; i < npk; ++i) {
+				st.place_to_idx.emplace(var_to_std_str(pkeys[i]), var_to_i32(p2i[pkeys[i]], -1));
+			}
+		}
+		copy_from_packed(dict_get_i32_arr(params, "place_idx_to_ridx"), st.place_idx_to_ridx);
+		copy_from_packed(dict_get_i32_arr(params, "place_lex_rank"), st.place_lex_rank);
+		st.sid_to_idx.clear();
+		const Variant s2i_v = dict_get(params, "sid_to_idx");
+		if (s2i_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary s2i = static_cast<Dictionary>(s2i_v);
+			const Array skeys = s2i.keys();
+			const int64_t nsk = skeys.size();
+			st.sid_to_idx.reserve(static_cast<size_t>(nsk));
+			for (int64_t i = 0; i < nsk; ++i) {
+				st.sid_to_idx.emplace(var_to_std_str(skeys[i]), var_to_i32(s2i[skeys[i]], -1));
+			}
+		}
+		copy_from_packed(dict_get_i32_arr(params, "sect_lex_rank"), st.sect_lex_rank);
+	}
+
+	if (need_full) {
+		const PackedStringArray amb_ids = dict_get_str_arr(params, "amb_ids");
+		const bool has_amb_ids = (amb_ids.size() > 0);
+		if (!has_amb_ids && (st.amb_id_to_idx.empty() || st.cfg_sig != cfg_sig || st.n_ambs != n_ambs)) {
+			Dictionary retry_res;
+			retry_res["ok"] = false;
+			retry_res["need_cfg"] = true;
+			return retry_res;
+		}
+		st.epoch = epoch;
+		st.cfg_sig = cfg_sig;
+		st.n_ambs = n_ambs;
+		st.phase_prefix_hash = static_cast<uint32_t>(dict_get_i64(params, "phase_prefix_hash", wc::FNV1A_OFFSET));
+
+		if (has_amb_ids) {
+			st.amb_id_to_idx.clear();
+			for (int32_t i = 0; i < static_cast<int32_t>(amb_ids.size()); ++i) {
+				CharString cs = amb_ids[i].utf8();
+				st.amb_id_to_idx.emplace(std::string(cs.get_data(), static_cast<size_t>(cs.length())), i);
+			}
+		}
+		const PackedInt32Array amb_ttls_in = dict_get_i32_arr(params, "amb_ttls");
+		if (amb_ttls_in.size() > 0) {
+			copy_from_packed(amb_ttls_in, st.amb_ttls);
+		}
+
+		const Variant sr_set_v = dict_get(params, "senior_rank_set");
+		if (sr_set_v.get_type() == Variant::DICTIONARY) {
+			st.senior_ranks.clear();
+			const Array sks = static_cast<Dictionary>(sr_set_v).keys();
+			for (int64_t i = 0; i < sks.size(); ++i) {
+				st.senior_ranks.insert(var_to_std_str(sks[i]));
+			}
+		}
+		const Variant ra_v = dict_get(params, "rank_aliases");
+		if (ra_v.get_type() == Variant::DICTIONARY) {
+			st.rank_aliases.clear();
+			const Dictionary rad = static_cast<Dictionary>(ra_v);
+			const Array rks = rad.keys();
+			for (int64_t i = 0; i < rks.size(); ++i) {
+				st.rank_aliases.emplace(var_to_std_str(rks[i]), var_to_std_str(rad[rks[i]]));
+			}
+		}
+		const Variant tw_v = dict_get(params, "trait_weights");
+		if (tw_v.get_type() == Variant::ARRAY) {
+			st.trait_vec.clear();
+			gd_cache.trait_hash_lut.clear();
+			gd_cache.trait_weights_flat.clear();
+			gd_cache.trait_stride = n_ambs;
+			const Array tw_arr = static_cast<Array>(tw_v);
+			const int32_t lim = std::min<int32_t>(n_ambs, static_cast<int32_t>(tw_arr.size()));
+			for (int32_t g = 0; g < lim; ++g) {
+				const Variant d_v = tw_arr[g];
+				if (d_v.get_type() != Variant::DICTIONARY) {
+					continue;
+				}
+				const Dictionary twd = static_cast<Dictionary>(d_v);
+				const Array tks = twd.keys();
+				for (int64_t ti = 0; ti < tks.size(); ++ti) {
+					const std::string tk = var_to_std_str(tks[ti]);
+					auto &vec = st.trait_vec[tk];
+					if (vec.empty()) {
+						vec.assign(static_cast<size_t>(n_ambs), 0.0);
+					}
+					vec[static_cast<size_t>(g)] = var_to_f64(twd[tks[ti]], 0.0);
+				}
+			}
+			gd_cache.trait_weights_flat.reserve(st.trait_vec.size() * static_cast<size_t>(n_ambs));
+			int32_t tidx = 0;
+			for (const auto &kv : st.trait_vec) {
+				const String gstr = String::utf8(kv.first.c_str(), static_cast<int64_t>(kv.first.size()));
+				gd_cache.trait_hash_lut[gstr.hash()].emplace_back(gstr, tidx);
+				gd_cache.trait_weights_flat.insert(gd_cache.trait_weights_flat.end(), kv.second.begin(), kv.second.end());
+				++tidx;
+			}
+		}
+
+		st.cast_key_map.clear();
+		st.n_slots = 0;
+		st.ag_pid_bytes.clear();
+		st.ag_pid_bytes.reserve(static_cast<size_t>(n_slots) * 6u);
+		st.ag_pid_offsets.resize(static_cast<size_t>(n_slots) + 1u);
+		st.ensure_slot_capacity(n_slots);
+		std::fill(st.ag_trait_sums.begin(), st.ag_trait_sums.end(), 0.0);
+		std::fill(st.ag_cd_until.begin(), st.ag_cd_until.end(), -1);
+		std::fill(st.ag_score_fields_dirty.begin(), st.ag_score_fields_dirty.end(), uint8_t{ 1 });
+		st.clear_ties();
+		st.clear_travelers();
+		gd_cache.tr_clear();
+
+		const uint32_t pfx = st.phase_prefix_hash;
+		for (int32_t sl = 0; sl < n_slots; ++sl) {
+			st.ag_pid_offsets[static_cast<size_t>(sl)] = static_cast<int32_t>(st.ag_pid_bytes.size());
+			if (sl < static_cast<int32_t>(slot_ids.size()) && !slot_ids[sl].is_empty()) {
+				CharString cs = slot_ids[sl].utf8();
+				const uint8_t *raw = reinterpret_cast<const uint8_t *>(cs.get_data());
+				const size_t len = static_cast<size_t>(cs.length());
+				st.ag_pid_bytes.insert(st.ag_pid_bytes.end(), raw, raw + len);
+				st.ag_phase_id[static_cast<size_t>(sl)] = static_cast<int32_t>(wc::fnv1a_continue(pfx, raw, len) & 0x7fffffffu);
+			} else {
+				st.ag_phase_id[static_cast<size_t>(sl)] = 0;
+			}
+		}
+		st.ag_pid_offsets[static_cast<size_t>(n_slots)] = static_cast<int32_t>(st.ag_pid_bytes.size());
+		st.recompute_pid_lex_ranks();
+
+		const bool use_s2_copy = has_s2_base && n_slots > 0 &&
+				s2_flags_in.size() >= n_slots && s2_realm_in.size() >= n_slots &&
+				s2_stage_in.size() >= n_slots && s2_sect_in.size() >= n_slots &&
+				s2_place_in.size() >= n_slots && s2_reg_in.size() >= n_slots;
+		if (use_s2_copy) {
+			std::memcpy(st.s2_flags.data(), s2_flags_in.ptr(), static_cast<size_t>(n_slots) * sizeof(uint8_t));
+			std::memcpy(st.s2_realm.data(), s2_realm_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+			std::memcpy(st.s2_stage.data(), s2_stage_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+			std::memcpy(st.s2_sect_idx.data(), s2_sect_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+			std::memcpy(st.s2_place_idx.data(), s2_place_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+			std::memcpy(st.s2_reg_idx.data(), s2_reg_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+			std::vector<uint8_t> dirty0_mask(static_cast<size_t>(n_slots), 0u);
+			const int32_t n_dirty0 = static_cast<int32_t>(dirty_slots.size());
+			const int32_t *dp0 = dirty_slots.ptr();
+			for (int32_t i = 0; i < n_dirty0; ++i) {
+				const int32_t sl = dp0[i];
+				if (sl >= 0 && sl < n_slots) {
+					dirty0_mask[static_cast<size_t>(sl)] = 1u;
+				}
+			}
+			for (int32_t sl = 0; sl < n_slots; ++sl) {
+				extract_person_to_state(st, gd_cache, sl, slot_recs[sl], person_slot, dirty0_mask[static_cast<size_t>(sl)] != 0u, K);
+			}
+		} else {
+			for (int32_t sl = 0; sl < n_slots; ++sl) {
+				extract_person_to_state(st, gd_cache, sl, slot_recs[sl], person_slot, true, K);
+			}
+		}
+	} else {
+		const int32_t old_n = st.n_slots;
+		if (n_slots > old_n) {
+			st.ensure_slot_capacity(n_slots);
+			st.ag_pid_offsets.resize(static_cast<size_t>(n_slots) + 1u);
+			const uint32_t pfx = st.phase_prefix_hash;
+			for (int32_t sl = old_n; sl < n_slots; ++sl) {
+				st.ag_pid_offsets[static_cast<size_t>(sl)] = static_cast<int32_t>(st.ag_pid_bytes.size());
+				if (sl < static_cast<int32_t>(slot_ids.size()) && !slot_ids[sl].is_empty()) {
+					CharString cs = slot_ids[sl].utf8();
+					const uint8_t *raw = reinterpret_cast<const uint8_t *>(cs.get_data());
+					const size_t len = static_cast<size_t>(cs.length());
+					st.ag_pid_bytes.insert(st.ag_pid_bytes.end(), raw, raw + len);
+					st.ag_phase_id[static_cast<size_t>(sl)] = static_cast<int32_t>(wc::fnv1a_continue(pfx, raw, len) & 0x7fffffffu);
+				} else {
+					st.ag_phase_id[static_cast<size_t>(sl)] = 0;
+				}
+			}
+			st.ag_pid_offsets[static_cast<size_t>(n_slots)] = static_cast<int32_t>(st.ag_pid_bytes.size());
+			st.insert_new_pid_lex_ranks(old_n);
+		}
+
+		// Copy S2 bulk arrays (`memcpy` ~10 us) to capture S2_people stage-ups/breakthroughs/deaths,
+		// then overlay dirty slots & newly appended slots directly from `slot_recs`!
+		if (has_s2_base && s2_flags_in.size() >= n_slots && s2_realm_in.size() >= n_slots &&
+				s2_stage_in.size() >= n_slots && s2_sect_in.size() >= n_slots &&
+				s2_place_in.size() >= n_slots && s2_reg_in.size() >= n_slots) {
+			if (n_slots > 0) {
+				std::memcpy(st.s2_flags.data(), s2_flags_in.ptr(), static_cast<size_t>(n_slots) * sizeof(uint8_t));
+				std::memcpy(st.s2_realm.data(), s2_realm_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+				std::memcpy(st.s2_stage.data(), s2_stage_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+				std::memcpy(st.s2_sect_idx.data(), s2_sect_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+				std::memcpy(st.s2_place_idx.data(), s2_place_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+				std::memcpy(st.s2_reg_idx.data(), s2_reg_in.ptr(), static_cast<size_t>(n_slots) * sizeof(int32_t));
+			}
+		}
+
+		const int32_t n_dirty = static_cast<int32_t>(dirty_slots.size());
+		const int32_t *dp = dirty_slots.ptr();
+		for (int32_t i = 0; i < n_dirty; ++i) {
+			const int32_t sl = dp[i];
+			if (sl >= 0 && sl < n_slots) {
+				extract_person_to_state(st, gd_cache, sl, slot_recs[sl], person_slot, true, K);
+			}
+		}
+		const int32_t n_ag_only = static_cast<int32_t>(agent_only_dirty_slots.size());
+		const int32_t *ap = agent_only_dirty_slots.ptr();
+		for (int32_t i = 0; i < n_ag_only; ++i) {
+			const int32_t sl = ap[i];
+			if (sl >= 0 && sl < n_slots && sl < old_n) {
+				const Variant pv = slot_recs[sl];
+				if (pv.get_type() == Variant::DICTIONARY) {
+					extract_agent_to_state(st, sl, static_cast<Dictionary>(pv).get(K.agent, K.nil), K);
+				} else {
+					extract_agent_to_state(st, sl, K.nil, K);
+				}
+			}
+		}
+		for (int32_t sl = old_n; sl < n_slots; ++sl) {
+			extract_person_to_state(st, gd_cache, sl, slot_recs[sl], person_slot, true, K);
+		}
+	}
+
+	// Tie table sync: full scan ONCE on Season 0 in C++, O(dirty) thereafter!
+	const bool ties_force_full = dict_get_bool(params, "ties_need_full", false) || !st.ties_ready;
+	const Variant ties_v = dict_get(params, "ties_tbl");
+	if (ties_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary ties_tbl = static_cast<Dictionary>(ties_v);
+		if (ties_force_full) {
+			st.clear_ties();
+			const Array tkeys = ties_tbl.keys();
+			const int64_t ntk = tkeys.size();
+			st.tie_by_rid.reserve(static_cast<size_t>(ntk));
+			for (int64_t i = 0; i < ntk; ++i) {
+				const Variant rk = tkeys[i];
+				const Variant rv = ties_tbl[rk];
+				if (rv.get_type() == Variant::DICTIONARY) {
+					index_tie_into_state(st, var_to_std_str(rk), static_cast<Dictionary>(rv), person_slot, K);
+				}
+			}
+			st.ties_ready = true;
+		} else {
+			const Variant dt_v = dict_get(params, "dirty_tie_rids");
+			if (dt_v.get_type() == Variant::DICTIONARY) {
+				const Dictionary dt = static_cast<Dictionary>(dt_v);
+				if (!dt.is_empty()) {
+					const Array dks = dt.keys();
+					for (int64_t i = 0; i < dks.size(); ++i) {
+						const Variant rk = dks[i];
+						const std::string rid_s = var_to_std_str(rk);
+						st.tie_drop(rid_s);
+						const Variant rv = ties_tbl.get(rk, K.nil);
+						if (rv.get_type() == Variant::DICTIONARY) {
+							index_tie_into_state(st, rid_s, static_cast<Dictionary>(rv), person_slot, K);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	Dictionary res;
+	res["ok"] = true;
+	res["n_slots"] = st.n_slots;
+	res["n_cast_keys"] = static_cast<int32_t>(st.cast_key_map.size());
+	return res;
+}
+
+Dictionary WorldSimCore::agency_step_travelers_cached(const Dictionary &params) {
+	const int64_t db_id = dict_get_i64(params, "db_id", 0);
+	const String mat_key_g = dict_get_string(params, "cache_key");
+	if (db_id == 0 || mat_key_g.is_empty()) {
+		return Dictionary();
+	}
+	std::shared_ptr<AgencyGodotCache> gd_ptr;
+	auto st_ptr = find_agency_state(db_id, &gd_ptr);
+	if (!st_ptr) {
+		return Dictionary();
+	}
+	wc::AgencyWorldState &st = *st_ptr;
+	AgencyGodotCache &gd_cache = *gd_ptr;
+	const auto &K = get_ag_keys();
+
+	CharString mcs = mat_key_g.utf8();
+	std::string mat_key_s(mcs.get_data(), static_cast<size_t>(mcs.length()));
+	std::shared_ptr<wc::AgencyTravelMatrix> mat_ptr;
+	{
+		std::lock_guard<std::mutex> lk(travel_cache_mutex);
+		auto it = travel_cache.find(mat_key_s);
+		if (it != travel_cache.end()) {
+			mat_ptr = it->second;
+		}
+	}
+	if (!mat_ptr) {
+		return Dictionary();
+	}
+	wc::AgencyTravelMatrix &mat = *mat_ptr;
+
+	const Variant recs_v = dict_get(params, "slot_recs");
+	const Variant tidx_v = dict_get(params, "traveling_idx");
+	const Variant hdirty_v = dict_get(params, "hook_dirty");
+	const Variant pslot_v = dict_get(params, "person_slot");
+	const Variant mat_p2i_v = dict_get(params, "mat_p2i");
+	const Variant places_v = dict_get(params, "places_tbl");
+	const Variant items_v = dict_get(params, "items_tbl");
+	if (recs_v.get_type() != Variant::ARRAY || tidx_v.get_type() != Variant::DICTIONARY ||
+			hdirty_v.get_type() != Variant::DICTIONARY || pslot_v.get_type() != Variant::DICTIONARY ||
+			mat_p2i_v.get_type() != Variant::DICTIONARY) {
+		return Dictionary();
+	}
+	const Array slot_recs = static_cast<Array>(recs_v);
+	Dictionary traveling_idx = static_cast<Dictionary>(tidx_v);
+	Dictionary hook_dirty = static_cast<Dictionary>(hdirty_v);
+	const Dictionary person_slot = static_cast<Dictionary>(pslot_v);
+	const Dictionary mat_p2i = static_cast<Dictionary>(mat_p2i_v);
+	const Dictionary places_tbl = (places_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(places_v) : Dictionary();
+	const Dictionary items_tbl = (items_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(items_v) : Dictionary();
+	const PackedStringArray slot_ids = dict_get_str_arr(params, "slot_ids");
+	const PackedStringArray mat_pids = dict_get_str_arr(params, "mat_place_ids");
+	const PackedStringArray s2_pids = dict_get_str_arr(params, "s2_place_ids");
+
+	const bool tr_dirty = dict_get_bool(params, "tr_dirty", false);
+	const PackedInt32Array removed_slots = dict_get_i32_arr(params, "tr_removed_slots");
+	if (removed_slots.size() > 0 && st.travelers_ready && st.travel_mat_key == mat_key_s) {
+		const int32_t *rp = removed_slots.ptr();
+		for (int64_t i = 0; i < removed_slots.size(); ++i) {
+			const int32_t rpos = st.tr_remove_slot(rp[i]);
+			if (rpos >= 0) {
+				gd_cache.tr_remove_pos(static_cast<size_t>(rpos));
+			}
+		}
+	}
+
+	// Sync active traveler table with `traveling_idx` if uninitialized, mat_key changed, or externally dirtied.
+	if (!st.travelers_ready || st.travel_mat_key != mat_key_s || tr_dirty ||
+			static_cast<int64_t>(st.tr_slot.size()) != traveling_idx.size() ||
+			gd_cache.tr_dicts.size() != st.tr_slot.size()) {
+		st.clear_travelers();
+		gd_cache.tr_clear();
+		st.travel_mat_key = mat_key_s;
+		const Array tkeys = traveling_idx.keys();
+		const int64_t ntk = tkeys.size();
+		std::vector<Variant> stale_keys;
+		for (int64_t i = 0; i < ntk; ++i) {
+			const Variant pid_v = tkeys[i];
+			const Variant sl_v = person_slot.get(pid_v, K.nil);
+			if (sl_v.get_type() != Variant::INT) {
+				stale_keys.push_back(pid_v);
+				continue;
+			}
+			const int32_t sl = static_cast<int32_t>(static_cast<int64_t>(sl_v));
+			if (sl < 0 || sl >= st.n_slots || sl >= slot_recs.size()) {
+				stale_keys.push_back(pid_v);
+				continue;
+			}
+			const Variant pv = slot_recs[sl];
+			if (pv.get_type() != Variant::DICTIONARY) {
+				stale_keys.push_back(pid_v);
+				continue;
+			}
+			const Variant av = static_cast<Dictionary>(pv).get(K.agent, K.nil);
+			if (av.get_type() != Variant::DICTIONARY) {
+				stale_keys.push_back(pid_v);
+				continue;
+			}
+			const Variant tv = static_cast<Dictionary>(av).get(K.travel, K.nil);
+			if (tv.get_type() != Variant::DICTIONARY || static_cast<Dictionary>(tv).is_empty()) {
+				stale_keys.push_back(pid_v);
+				continue;
+			}
+			const Dictionary tr = static_cast<Dictionary>(tv);
+			const Variant orig_v = tr.get(K.origin_id, K.empty_str);
+			const Variant dest_v = tr.get(K.dest_id, K.empty_str);
+			const Variant step_v = tr.get(K.route_step_id, orig_v);
+			const int32_t oi = var_to_i32(mat_p2i.get(orig_v, K.nil), -1);
+			const int32_t di = var_to_i32(mat_p2i.get(dest_v, K.nil), -1);
+			const int32_t si = var_to_i32(mat_p2i.get(step_v, K.nil), -1);
+			int32_t ds2 = -1;
+			if (dest_v.get_type() == Variant::STRING) {
+				auto pit = st.place_to_idx.find(var_to_std_str(dest_v));
+				if (pit != st.place_to_idx.end()) {
+					ds2 = pit->second;
+				}
+			}
+			const int32_t eta_v = var_to_i32(tr.get(K.eta_seasons, K.nil), 1);
+			const int32_t tot_v = std::max<int32_t>(1, var_to_i32(tr.get(K.total_seasons, K.nil), eta_v));
+			const std::string hk_s = var_to_std_str(tr.get(K.hook_kind, K.nil));
+			const uint8_t cat_v = lookup_hook_valid_cat(K.hook_valid_cat, hk_s);
+			const Variant ref_v = tr.get(K.dest_ref_id, K.empty_str);
+			const std::string ref_s = trim_std_str(var_to_std_str(ref_v));
+			const uint8_t href = ref_s.empty() ? 0u : 1u;
+			int32_t rsl = -1;
+			if (href && cat_v == 1u) {
+				const Variant rsl_v = person_slot.get(ref_v, K.nil);
+				if (rsl_v.get_type() == Variant::INT) {
+					rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v));
+				}
+			}
+			const std::string goal_s = var_to_std_str(tr.get(K.goal_id, K.nil));
+			const uint8_t arr_hk_raw = norm_coloc_hook_cpp(K.coloc_hook_codes, hk_s, goal_s);
+			const uint8_t arr_hk_c = arr_hk_raw <= 8u ? arr_hk_raw : uint8_t{ 0 };
+			int32_t arr_rsl = -1;
+			if (ref_v.get_type() == Variant::STRING && !static_cast<String>(ref_v).is_empty()) {
+				if (cat_v == 1u) {
+					arr_rsl = rsl;
+				} else {
+					const Variant rsl_v2 = person_slot.get(ref_v, K.nil);
+					if (rsl_v2.get_type() == Variant::INT) {
+						arr_rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v2));
+					}
+				}
+			}
+			const size_t tpos = st.tr_upsert(sl, oi, di, ds2, eta_v, tot_v, si, cat_v, rsl, href, ref_s, arr_hk_c, arr_rsl);
+			gd_cache.tr_set(tpos, tr);
+		}
+		for (const Variant &sk : stale_keys) {
+			traveling_idx.erase(sk);
+		}
+		st.travelers_ready = true;
+	}
+
+	st.last_arr_slots.clear();
+	st.last_arr_place_idx.clear();
+	st.last_arr_hook_code.clear();
+	st.last_arr_ref_slot.clear();
+
+	const int32_t n_trav = static_cast<int32_t>(st.tr_slot.size());
+	if (n_trav == 0) {
+		Dictionary empty_res;
+		empty_res["stepped"] = 0;
+		empty_res["arrived"] = Array();
+		empty_res["cancelled"] = 0;
+		empty_res["moved_slots"] = PackedInt32Array();
+		empty_res["moved_pidx"] = PackedInt32Array();
+		empty_res["moved_ridx"] = PackedInt32Array();
+		return empty_res;
+	}
+
+	const int32_t abs_season = dict_get_i32(params, "abs_season", 0);
+	const bool has_places = dict_get_bool(params, "has_places", true);
+	const bool has_hidden_places = dict_get_bool(params, "has_hidden_places", false);
+	const bool has_sr_snap = dict_get_bool(params, "has_sr_snap", false);
+	const bool has_auc_snap = dict_get_bool(params, "has_auc_snap", false);
+	const bool has_war_places = dict_get_bool(params, "has_war_places", false);
+
+	const PackedByteArray hidden_mask = dict_get_u8_arr(params, "hidden_place_mask");
+	const PackedByteArray sr_mask = dict_get_u8_arr(params, "sr_place_mask");
+	const PackedByteArray auc_mask = dict_get_u8_arr(params, "auc_place_mask");
+	const PackedByteArray war_mask = dict_get_u8_arr(params, "war_place_mask");
+
+	const Variant auc_refs_v = dict_get(params, "auc_open_ref_set");
+	const Variant sr_refs_v = dict_get(params, "sr_ref_set");
+	const Variant war_refs_v = dict_get(params, "war_ref_set");
+	const Variant rel_ids_v = dict_get(params, "relic_id_set");
+	const Dictionary auc_open_ref_set = (auc_refs_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(auc_refs_v) : Dictionary();
+	const Dictionary sr_ref_set = (sr_refs_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(sr_refs_v) : Dictionary();
+	const Dictionary war_ref_set = (war_refs_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(war_refs_v) : Dictionary();
+	const Dictionary relic_id_set = (rel_ids_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(rel_ids_v) : Dictionary();
+
+	wc::AgencyStepActiveTravelersInputs in;
+	in.n_trav = n_trav;
+	in.n_slots = st.n_slots;
+	in.n_places = st.n_places;
+	in.has_places = has_places;
+	in.has_hidden_places = has_hidden_places;
+	in.has_sr_snap = has_sr_snap;
+	in.has_auc_snap = has_auc_snap;
+	in.has_war_places = has_war_places;
+	in.s2_flags = st.s2_flags.data();
+	in.s2_realm = st.s2_realm.data();
+	in.s2_place_idx = st.s2_place_idx.data();
+	in.hidden_place_mask = (hidden_mask.size() >= st.n_places && st.n_places > 0) ? hidden_mask.ptr() : nullptr;
+	in.sr_place_mask = (sr_mask.size() >= st.n_places && st.n_places > 0) ? sr_mask.ptr() : nullptr;
+	in.auc_place_mask = (auc_mask.size() >= st.n_places && st.n_places > 0) ? auc_mask.ptr() : nullptr;
+	in.war_place_mask = (war_mask.size() >= st.n_places && st.n_places > 0) ? war_mask.ptr() : nullptr;
+	in.tr_slot = st.tr_slot.data();
+	in.tr_o_mat = st.tr_o_mat.data();
+	in.tr_d_mat = st.tr_d_mat.data();
+	in.tr_dest_s2 = st.tr_dest_s2.data();
+	in.tr_eta = st.tr_eta.data();
+	in.tr_total = st.tr_total.data();
+	in.tr_prev_step_mat = st.tr_prev_step.data();
+	in.tr_cat = st.tr_cat.data();
+	in.tr_ref_slot = st.tr_ref_slot.data();
+	in.tr_has_ref = st.tr_has_ref.data();
+
+	wc::AtomicFlagGuard guard(ag_act_step_busy);
+	wc::AgencyStepActiveTravelersOutputs local_out;
+	wc::AgencyStepActiveTravelersOutputs &out = guard.acquired ? ag_act_step_out : local_out;
+	wc::solve_step_active_travelers(mat, in, out);
+
+	const int32_t n_mp = static_cast<int32_t>(mat_pids.size());
+	const bool build_arrival_dicts = dict_get_bool(params, "build_arrival_dicts", true);
+	int32_t stepped = 0;
+
+	// 1. Merged single-pass in-place mid-transit updates (`eta_seasons` + changed `route_step_id`)!
+	const bool have_tr_cache = (gd_cache.tr_dicts.size() == st.tr_slot.size());
+	for (int32_t idx_i : out.mid_valid_idx) {
+		const size_t ui = static_cast<size_t>(idx_i);
+		const int32_t ne = out.out_eta[ui];
+		st.tr_eta[ui] = ne;
+		if (have_tr_cache) {
+			Dictionary &tr = gd_cache.tr_dicts[ui];
+			tr[K.eta_seasons] = ne;
+			const int32_t sm = out.out_step_mat[ui];
+			if (sm >= 0 && sm < n_mp && sm != st.tr_prev_step[ui]) {
+				tr[K.route_step_id] = mat_pids[sm];
+				st.tr_prev_step[ui] = sm;
+			}
+		} else {
+			const int32_t sl = st.tr_slot[ui];
+			Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+			const Variant ag_v = p.get(K.agent, K.nil);
+			if (ag_v.get_type() == Variant::DICTIONARY) {
+				Dictionary ag = static_cast<Dictionary>(ag_v);
+				const Variant tr_v = ag.get(K.travel, K.nil);
+				if (tr_v.get_type() == Variant::DICTIONARY) {
+					Dictionary tr = static_cast<Dictionary>(tr_v);
+					tr[K.eta_seasons] = ne;
+					const int32_t sm = out.out_step_mat[ui];
+					if (sm >= 0 && sm < n_mp && sm != st.tr_prev_step[ui]) {
+						tr[K.route_step_id] = mat_pids[sm];
+						st.tr_prev_step[ui] = sm;
+					}
+				}
+			}
+		}
+		++stepped;
+	}
+
+	// 2. Verify `verify_idx` directly in C++ (zero GDScript loop!).
+	std::vector<int32_t> extra_arrived;
+	std::vector<int32_t> extra_cancelled;
+	for (int32_t idx_i : out.verify_idx) {
+		const size_t ui = static_cast<size_t>(idx_i);
+		const uint8_t cat_i = st.tr_cat[ui];
+		const int32_t ds2 = st.tr_dest_s2[ui];
+		Dictionary tr;
+		if (have_tr_cache) {
+			tr = gd_cache.tr_dicts[ui];
+		} else {
+			const int32_t sl = st.tr_slot[ui];
+			Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+			const Variant ag_v = p.get(K.agent, K.nil);
+			Dictionary ag = (ag_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(ag_v) : Dictionary();
+			const Variant tr_v = ag.get(K.travel, K.nil);
+			tr = (tr_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(tr_v) : Dictionary();
+		}
+		const Variant ref_v = tr.get(K.dest_ref_id, K.empty_str);
+		const Variant dest_v = tr.get(K.dest_id, K.empty_str);
+		const bool has_ref = (st.tr_has_ref[ui] != 0u);
+		bool ok_v = true;
+
+		if (has_ref) {
+			const Variant rsl_v = person_slot.get(ref_v, K.nil);
+			const bool is_person_ref = (cat_i == 1u) || (rsl_v.get_type() != Variant::NIL) ||
+					(st.tr_ref_str[ui].size() >= 2u && st.tr_ref_str[ui][0] == 'p' && st.tr_ref_str[ui][1] >= '0' && st.tr_ref_str[ui][1] <= '9');
+			if (is_person_ref) {
+				if (rsl_v.get_type() == Variant::INT) {
+					const int32_t rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v));
+					ok_v = (rsl >= 0 && rsl < st.n_slots && (st.s2_flags[static_cast<size_t>(rsl)] & wc::AG_S2_ALIVE) != 0u &&
+							(ds2 < 0 || st.s2_place_idx[static_cast<size_t>(rsl)] == ds2));
+				} else {
+					ok_v = false;
+				}
+			} else if (cat_i == 3u && has_auc_snap) {
+				ok_v = auc_open_ref_set.get(ref_v, K.nil).get_type() != Variant::NIL;
+			} else if (cat_i == 4u) {
+				ok_v = war_ref_set.get(ref_v, K.nil).get_type() != Variant::NIL;
+			} else if (cat_i == 2u && has_sr_snap) {
+				ok_v = sr_ref_set.get(ref_v, K.nil).get_type() != Variant::NIL || (ref_v == dest_v && ds2 >= 0 && ds2 < st.n_places && in.sr_place_mask != nullptr && in.sr_place_mask[ds2] != 0u);
+			} else if (cat_i == 5u) {
+				if (relic_id_set.get(ref_v, K.nil).get_type() != Variant::NIL) {
+					ok_v = true;
+				} else {
+					const Variant it_v = items_tbl.get(ref_v, K.nil);
+					if (it_v.get_type() != Variant::NIL) {
+						if (it_v.get_type() != Variant::DICTIONARY) {
+							ok_v = false;
+						} else {
+							const Dictionary it = static_cast<Dictionary>(it_v);
+							const Variant dv = it.get(K.destroyed, K.nil);
+							if (var_is_true(dv)) {
+								ok_v = false;
+							} else {
+								const Variant ow_v = it.get(K.owner_id, K.nil);
+								const std::string ow_s = (ow_v.get_type() != Variant::NIL) ? var_to_std_str(ow_v) : std::string();
+								ok_v = ow_s.empty() || places_tbl.get(ow_v, K.nil).get_type() != Variant::NIL;
+							}
+						}
+					} else if (st.tr_ref_str[ui].size() >= 2u && st.tr_ref_str[ui][0] == 'i' && st.tr_ref_str[ui][1] >= '0' && st.tr_ref_str[ui][1] <= '9') {
+						ok_v = false;
+					} else if (has_sr_snap) {
+						ok_v = sr_ref_set.get(ref_v, K.nil).get_type() != Variant::NIL || (ref_v == dest_v && ds2 >= 0 && ds2 < st.n_places && in.sr_place_mask != nullptr && in.sr_place_mask[ds2] != 0u);
+					}
+				}
+			}
+		} else if (cat_i == 2u && has_sr_snap) {
+			ok_v = (ds2 >= 0 && ds2 < st.n_places && in.sr_place_mask != nullptr && in.sr_place_mask[ds2] != 0u);
+		}
+
+		if (!ok_v) {
+			extra_cancelled.push_back(idx_i);
+			continue;
+		}
+		const int32_t ne = out.out_eta[ui];
+		st.tr_eta[ui] = ne;
+		if (ne > 0) {
+			tr[K.eta_seasons] = ne;
+			const int32_t sm = out.out_step_mat[ui];
+			if (sm >= 0 && sm < n_mp && sm != st.tr_prev_step[ui]) {
+				tr[K.route_step_id] = mat_pids[sm];
+				st.tr_prev_step[ui] = sm;
+			}
+			++stepped;
+		} else {
+			extra_arrived.push_back(idx_i);
+		}
+	}
+
+	// 3. Process arrivals & cancellations directly in C++ (in-place agent mutation, zero .duplicate)!
+	struct ArrItem {
+		int32_t lex;
+		int32_t sl;
+		int32_t dest_s2;
+		uint8_t hk_code;
+		int32_t ref_sl;
+		Dictionary dict;
+	};
+	std::vector<ArrItem> arr_items;
+	arr_items.reserve(out.arrived_idx.size() + extra_arrived.size());
+	std::vector<int32_t> to_remove;
+	to_remove.reserve(out.arrived_idx.size() + extra_arrived.size() + out.cancelled_idx.size() + extra_cancelled.size());
+	std::vector<int32_t> moved_slots;
+	std::vector<int32_t> moved_pidx;
+	std::vector<int32_t> moved_ridx;
+	moved_slots.reserve(out.arrived_idx.size() + extra_arrived.size());
+	moved_pidx.reserve(out.arrived_idx.size() + extra_arrived.size());
+	moved_ridx.reserve(out.arrived_idx.size() + extra_arrived.size());
+
+	const int32_t n_s2p_tr = static_cast<int32_t>(s2_pids.size());
+	const int32_t n_slot_ids_tr = static_cast<int32_t>(slot_ids.size());
+	const int32_t n_slot_recs_tr = static_cast<int32_t>(slot_recs.size());
+	auto process_arrival = [&](int32_t idx_i) {
+		const size_t ui = static_cast<size_t>(idx_i);
+		const int32_t sl = st.tr_slot[ui];
+		if (sl < 0 || sl >= st.n_slots || sl >= n_slot_ids_tr || sl >= n_slot_recs_tr ||
+				slot_recs[sl].get_type() != Variant::DICTIONARY) {
+			to_remove.push_back(idx_i);
+			return;
+		}
+		const size_t usl = static_cast<size_t>(sl);
+		const int32_t ds2 = st.tr_dest_s2[ui];
+		const String pid_s = slot_ids[sl];
+		Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+		const Variant ag_v = p.get(K.agent, K.nil);
+		const bool had_ag = (ag_v.get_type() == Variant::DICTIONARY);
+		Dictionary ag = had_ag ? static_cast<Dictionary>(ag_v) : Dictionary();
+
+		Variant dest_v;
+		uint8_t hk_c = 0u;
+		int32_t rsl = -1;
+		Dictionary ad;
+		String arr_ref_s;
+		bool is_cyc_ref_hook = false;
+
+		if (!build_arrival_dicts && ds2 >= 0 && ds2 < n_s2p_tr) {
+			dest_v = s2_pids[ds2];
+			hk_c = st.tr_arr_hook_code[ui];
+			rsl = st.tr_arr_ref_slot[ui];
+			if (st.tr_has_ref[ui] != 0u) {
+				const uint8_t cat_a = st.tr_cat[ui];
+				is_cyc_ref_hook = (cat_a == 2u || cat_a == 3u || cat_a == 5u || hk_c == 7u);
+				if (!is_cyc_ref_hook) {
+					Dictionary tr_tmp;
+					if (have_tr_cache && ui < gd_cache.tr_dicts.size()) {
+						tr_tmp = gd_cache.tr_dicts[ui];
+					} else if (had_ag) {
+						const Variant tr_v = ag.get(K.travel, K.nil);
+						if (tr_v.get_type() == Variant::DICTIONARY) {
+							tr_tmp = static_cast<Dictionary>(tr_v);
+						}
+					}
+					const std::string hk_lo = var_to_std_str(tr_tmp.get(K.hook_kind, K.empty_str));
+					if (hk_lo == "tournament" || hk_lo == "trade") {
+						is_cyc_ref_hook = true;
+					}
+				}
+				if (is_cyc_ref_hook) {
+					arr_ref_s = String::utf8(st.tr_ref_str[ui].c_str(), static_cast<int64_t>(st.tr_ref_str[ui].size()));
+				}
+			}
+		} else {
+			Dictionary tr;
+			if (have_tr_cache && ui < gd_cache.tr_dicts.size()) {
+				tr = gd_cache.tr_dicts[ui];
+			} else if (had_ag) {
+				const Variant tr_v = ag.get(K.travel, K.nil);
+				if (tr_v.get_type() == Variant::DICTIONARY) {
+					tr = static_cast<Dictionary>(tr_v);
+				}
+			}
+			dest_v = tr.get(K.dest_id, K.empty_str);
+			const Variant goal_v = tr.get(K.goal_id, K.empty_str);
+			const Variant hk_v = tr.get(K.hook_kind, K.empty_str);
+			const Variant ref_v = tr.get(K.dest_ref_id, K.empty_str);
+			if (build_arrival_dicts) {
+				ad[K.pid] = pid_s;
+				ad[K.origin_id] = tr.get(K.origin_id, K.empty_str);
+				ad[K.dest_id] = dest_v;
+				ad[K.goal_id] = goal_v;
+				ad[K.hook_kind] = hk_v;
+				ad[K.dest_ref_id] = ref_v;
+			}
+			const std::string hk_s_std = var_to_std_str(hk_v);
+			const uint8_t hk_raw = norm_coloc_hook_cpp(K.coloc_hook_codes, hk_s_std, var_to_std_str(goal_v));
+			hk_c = hk_raw <= 8u ? hk_raw : uint8_t{ 0 };
+			if (ref_v.get_type() == Variant::STRING && !static_cast<String>(ref_v).is_empty()) {
+				const String rs_g = static_cast<String>(ref_v);
+				const Variant rv_sl = person_slot.get(ref_v, K.nil);
+				if (rv_sl.get_type() == Variant::INT) {
+					rsl = static_cast<int32_t>(static_cast<int64_t>(rv_sl));
+				}
+				const uint8_t cat_a = st.tr_cat[ui];
+				is_cyc_ref_hook = (cat_a == 2u || cat_a == 3u || cat_a == 5u || hk_c == 7u || hk_s_std == "tournament" || hk_s_std == "trade");
+				if (is_cyc_ref_hook) {
+					arr_ref_s = rs_g;
+				}
+			}
+		}
+
+		ag.erase(K.travel);
+		ag.erase(K.ambitions);
+		bool has_visited_now = (st.ag_agent_flags[usl] & wc::AG_AF_HAS_VISITED) != 0u;
+		if (is_cyc_ref_hook && !arr_ref_s.is_empty()) {
+			const Variant vc_v = ag.get(K.visited_cycle_ids, K.nil);
+			Array vc = (vc_v.get_type() == Variant::ARRAY) ? static_cast<Array>(vc_v).duplicate(false) : Array();
+			if (!vc.has(arr_ref_s)) {
+				vc.push_back(arr_ref_s);
+				while (vc.size() > 8) {
+					vc.pop_front();
+				}
+			}
+			ag[K.visited_cycle_ids] = vc;
+			has_visited_now = !vc.is_empty();
+		}
+		const int32_t eff_tier = std::min<int32_t>(static_cast<int32_t>(st.ag_tier[usl]), static_cast<int32_t>(st.ag_sticky_tier[usl]));
+		if (eff_tier <= 1) {
+			ag[K.last_notable_season] = abs_season;
+			st.ag_last_notable[usl] = abs_season;
+		}
+		const bool has_arc = (st.ag_agent_flags[usl] & wc::AG_AF_HAS_ARC_ID) != 0u;
+		ag[K.state] = has_arc ? K.val_ARC : K.val_IDLE;
+
+		p[K.location_id] = dest_v;
+		const bool fast_non_idle = (eff_tier < 2) || has_arc || has_visited_now ||
+				((st.ag_agent_flags[usl] & wc::AG_AF_HAS_COOLDOWNS) != 0u);
+		if (!fast_non_idle && is_default_idle_tier2_arrival_fast(ag, eff_tier, has_arc, K)) {
+			p.erase(K.agent);
+			st.ag_agent_flags[usl] = 0u;
+			st.ag_tier[usl] = 2u;
+			st.ag_sticky_tier[usl] = 2u;
+			st.ag_promoted_season[usl] = -1;
+			st.ag_last_notable[usl] = -1;
+			st.ag_amb_expires[usl] = -1;
+			st.ag_resident_hook[usl] = 0u;
+		} else {
+			if (!had_ag) {
+				p[K.agent] = ag;
+			}
+			uint8_t next_af = static_cast<uint8_t>(st.ag_agent_flags[usl] & ~(wc::AG_AF_HAS_TRAVEL | wc::AG_AF_HAS_AMBITION));
+			if (has_visited_now) {
+				next_af |= wc::AG_AF_HAS_VISITED;
+			}
+			st.ag_agent_flags[usl] = next_af | wc::AG_AF_HAS_AGENT;
+			st.ag_amb_expires[usl] = -1;
+			st.ag_resident_hook[usl] = 0u;
+		}
+
+		const int32_t ridx = (ds2 >= 0 && static_cast<size_t>(ds2) < st.place_idx_to_ridx.size())
+				? st.place_idx_to_ridx[static_cast<size_t>(ds2)]
+				: -1;
+		st.s2_place_idx[usl] = ds2;
+		st.s2_reg_idx[usl] = ridx;
+		moved_slots.push_back(sl);
+		moved_pidx.push_back(ds2);
+		moved_ridx.push_back(ridx);
+
+		traveling_idx.erase(pid_s);
+		hook_dirty[pid_s] = true;
+		++stepped;
+
+		arr_items.push_back({ st.ag_pid_lex_rank[usl], sl, ds2, hk_c, rsl, std::move(ad) });
+		to_remove.push_back(idx_i);
+	};
+
+	for (int32_t i : out.arrived_idx) {
+		process_arrival(i);
+	}
+	for (int32_t i : extra_arrived) {
+		process_arrival(i);
+	}
+
+	int32_t cancelled = 0;
+	auto process_cancel = [&](int32_t idx_i) {
+		const size_t ui = static_cast<size_t>(idx_i);
+		const int32_t sl = st.tr_slot[ui];
+		if (sl < 0 || sl >= st.n_slots || sl >= n_slot_ids_tr) {
+			++cancelled;
+			to_remove.push_back(idx_i);
+			return;
+		}
+		const size_t usl = static_cast<size_t>(sl);
+		const String pid_s = slot_ids[sl];
+		if (sl < n_slot_recs_tr && slot_recs[sl].get_type() == Variant::DICTIONARY) {
+			Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+			const Variant ag_v = p.get(K.agent, K.nil);
+			if (ag_v.get_type() == Variant::DICTIONARY) {
+				Dictionary ag = static_cast<Dictionary>(ag_v);
+				if (ag.has(K.travel)) {
+					ag.erase(K.travel);
+					const Variant sv = ag.get(K.state, K.nil);
+					if (sv.get_type() != Variant::NIL && var_to_std_str(sv) == "TRAVELING") {
+						const Variant arc_v = ag.get(K.arc_id, K.nil);
+						const bool has_arc = (arc_v.get_type() != Variant::NIL) && !var_to_std_str(arc_v).empty();
+						ag[K.state] = has_arc ? K.val_ARC : K.val_IDLE;
+					}
+					if (is_default_idle_tier2_travel_cpp(ag, K)) {
+						p.erase(K.agent);
+						st.ag_agent_flags[usl] = 0u;
+						st.ag_tier[usl] = 2u;
+						st.ag_sticky_tier[usl] = 2u;
+						st.ag_promoted_season[usl] = -1;
+						st.ag_last_notable[usl] = -1;
+						st.ag_amb_expires[usl] = -1;
+						st.ag_resident_hook[usl] = 0u;
+					} else {
+						st.ag_agent_flags[usl] &= static_cast<uint8_t>(~wc::AG_AF_HAS_TRAVEL);
+					}
+				}
+			}
+		}
+		traveling_idx.erase(pid_s);
+		++cancelled;
+		to_remove.push_back(idx_i);
+	};
+
+	for (int32_t i : out.cancelled_idx) {
+		process_cancel(i);
+	}
+	for (int32_t i : extra_cancelled) {
+		process_cancel(i);
+	}
+
+	if (!to_remove.empty()) {
+		std::sort(to_remove.begin(), to_remove.end());
+		for (int32_t k = static_cast<int32_t>(to_remove.size()) - 1; k >= 0; --k) {
+			const size_t rpos = static_cast<size_t>(to_remove[static_cast<size_t>(k)]);
+			st.tr_remove_pos(rpos);
+			gd_cache.tr_remove_pos(rpos);
+		}
+	}
+
+	if (arr_items.size() > 1u) {
+		std::sort(arr_items.begin(), arr_items.end(), [](const ArrItem &a, const ArrItem &b) {
+			return a.lex < b.lex;
+		});
+	}
+
+	Array arrivals_arr;
+	if (build_arrival_dicts) {
+		arrivals_arr.resize(static_cast<int64_t>(arr_items.size()));
+	}
+	st.last_arr_slots.reserve(arr_items.size());
+	st.last_arr_place_idx.reserve(arr_items.size());
+	st.last_arr_hook_code.reserve(arr_items.size());
+	st.last_arr_ref_slot.reserve(arr_items.size());
+	for (size_t i = 0; i < arr_items.size(); ++i) {
+		if (build_arrival_dicts) {
+			arrivals_arr[static_cast<int64_t>(i)] = arr_items[i].dict;
+		}
+		st.last_arr_slots.push_back(arr_items[i].sl);
+		st.last_arr_place_idx.push_back(arr_items[i].dest_s2);
+		st.last_arr_hook_code.push_back(arr_items[i].hk_code);
+		st.last_arr_ref_slot.push_back(arr_items[i].ref_sl);
+	}
+
+	Dictionary res;
+	res["stepped"] = stepped;
+	res["arrived"] = arrivals_arr;
+	res["arrived_count"] = static_cast<int32_t>(arr_items.size());
+	res["cancelled"] = cancelled;
+	res["moved_slots"] = to_packed_i32(moved_slots);
+	res["moved_pidx"] = to_packed_i32(moved_pidx);
+	res["moved_ridx"] = to_packed_i32(moved_ridx);
+	return res;
+}
+
+Dictionary WorldSimCore::agency_eval_and_commit_cached(const Dictionary &params) {
+	const int64_t db_id = dict_get_i64(params, "db_id", 0);
+	if (db_id == 0) {
+		return Dictionary();
+	}
+	std::shared_ptr<AgencyGodotCache> gd_ptr;
+	auto st_ptr = find_agency_state(db_id, &gd_ptr);
+	if (!st_ptr) {
+		return Dictionary();
+	}
+	wc::AgencyWorldState &st = *st_ptr;
+	AgencyGodotCache &gd_cache = *gd_ptr;
+	const auto &K = get_ag_keys();
+
+	const String mat_key_g = dict_get_string(params, "mat_key");
+	std::shared_ptr<wc::AgencyTravelMatrix> mat_ptr;
+	std::string mat_key_s;
+	if (!mat_key_g.is_empty()) {
+		CharString cs = mat_key_g.utf8();
+		mat_key_s.assign(cs.get_data(), static_cast<size_t>(cs.length()));
+		std::lock_guard<std::mutex> lk(travel_cache_mutex);
+		auto it = travel_cache.find(mat_key_s);
+		if (it != travel_cache.end()) {
+			mat_ptr = it->second;
+		}
+	}
+
+	const Variant recs_v = dict_get(params, "slot_recs");
+	const Variant tidx_v = dict_get(params, "traveling_idx");
+	if (recs_v.get_type() != Variant::ARRAY || tidx_v.get_type() != Variant::DICTIONARY) {
+		return Dictionary();
+	}
+	const Array slot_recs = static_cast<Array>(recs_v);
+	Dictionary traveling_idx = static_cast<Dictionary>(tidx_v);
+	const PackedStringArray slot_ids = dict_get_str_arr(params, "slot_ids");
+	const PackedStringArray s2_place_ids = dict_get_str_arr(params, "s2_place_ids");
+	const PackedInt32Array place_to_mat_idx = dict_get_i32_arr(params, "place_to_mat_idx");
+
+	const int32_t abs_season = dict_get_i32(params, "abs_season", 0);
+	const int32_t rate_rival = dict_get_i32(params, "rate_rival", 0);
+	const int32_t rate_enmity = dict_get_i32(params, "rate_enmity", 0);
+	const bool has_tie_rates = dict_get_bool(params, "has_tie_rates", false);
+
+	// 1. Collect live hostile soft slots directly in C++ (~0.01 ms)!
+	st.collect_live_hostile_soft(abs_season, rate_rival, rate_enmity, has_tie_rates);
+
+	// Build featured_cast_mask directly from st.cast_key_map!
+	std::vector<uint8_t> feat_cast_mask(st.cast_key_map.size(), uint8_t{ 0 });
+	const Variant fcs_v = dict_get(params, "featured_cast_set");
+	if (fcs_v.get_type() == Variant::DICTIONARY) {
+		const Dictionary fcs = static_cast<Dictionary>(fcs_v);
+		if (!fcs.is_empty()) {
+			const Array fks = fcs.keys();
+			for (int64_t i = 0; i < fks.size(); ++i) {
+				auto cit = st.cast_key_map.find(var_to_std_str(fks[i]));
+				if (cit != st.cast_key_map.end() && static_cast<size_t>(cit->second) < feat_cast_mask.size()) {
+					feat_cast_mask[static_cast<size_t>(cit->second)] = 1u;
+				}
+			}
+		}
+	}
+
+	// Build traveling_slots directly from `st.tr_slot` when ready, else from `traveling_idx` + `person_slot`.
+	std::vector<int32_t> trav_slots_tmp;
+	const int32_t *trav_slots_ptr = nullptr;
+	int32_t n_trav_slots = 0;
+	if (st.travelers_ready && static_cast<int64_t>(st.tr_slot.size()) == traveling_idx.size()) {
+		trav_slots_ptr = st.tr_slot.data();
+		n_trav_slots = static_cast<int32_t>(st.tr_slot.size());
+	} else {
+		const Variant pslot_v = dict_get(params, "person_slot");
+		if (pslot_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary pslot = static_cast<Dictionary>(pslot_v);
+			const Array tks = traveling_idx.keys();
+			trav_slots_tmp.reserve(static_cast<size_t>(tks.size()));
+			for (int64_t i = 0; i < tks.size(); ++i) {
+				const Variant sv = pslot.get(tks[i], K.nil);
+				if (sv.get_type() == Variant::INT) {
+					trav_slots_tmp.push_back(static_cast<int32_t>(static_cast<int64_t>(sv)));
+				}
+			}
+		}
+		trav_slots_ptr = trav_slots_tmp.data();
+		n_trav_slots = static_cast<int32_t>(trav_slots_tmp.size());
+	}
+
+	const PackedInt32Array claimed_slots = dict_get_i32_arr(params, "claimed_slots");
+	const PackedInt32Array active_arc_slots = dict_get_i32_arr(params, "active_arc_slots");
+	const PackedInt32Array active_prodigy_slots = dict_get_i32_arr(params, "active_prodigy_slots");
+	const PackedInt32Array top50_slots = dict_get_i32_arr(params, "top50_slots");
+	const PackedInt32Array relic_holder_slots = dict_get_i32_arr(params, "relic_holder_slots");
+	const PackedInt32Array mortal_tie_slots = dict_get_i32_arr(params, "mortal_tie_slots");
+	const PackedInt32Array mortal_reloc_slots = dict_get_i32_arr(params, "mortal_reloc_slots");
+
+	// 2. Filter due agents across all `0..n_slots-1` directly in C++!
+	wc::AgencyFilterDueInputs fin;
+	fin.n_slots = st.n_slots;
+	fin.n_living = st.n_slots;
+	fin.living_slots = st.all_slots_scratch.data();
+	fin.abs_season = abs_season;
+	fin.cad_0 = dict_get_i32(params, "cad_0", 1);
+	fin.cad_1 = dict_get_i32(params, "cad_1", 3);
+	fin.cad_2 = dict_get_i32(params, "cad_2", 10);
+	fin.demote_idle = dict_get_i32(params, "demote_idle", 80);
+	fin.is_embodied = dict_get_bool(params, "is_embodied", false);
+	fin.reveal_att = dict_get_i32(params, "reveal_att", 30);
+
+	fin.s2_flags = st.s2_flags.data();
+	fin.s2_realm = st.s2_realm.data();
+	fin.ag_phase_id = st.ag_phase_id.data();
+	fin.ag_pid_lex_rank = st.ag_pid_lex_rank.data();
+	fin.ag_person_flags = st.ag_person_flags.data();
+	fin.ag_attitude = st.ag_attitude.data();
+	fin.ag_cast_key_idx = st.ag_cast_key_idx.data();
+	fin.ag_agent_flags = st.ag_agent_flags.data();
+	fin.ag_sticky_tier = st.ag_sticky_tier.data();
+	fin.ag_promoted_season = st.ag_promoted_season.data();
+	fin.ag_last_notable = st.ag_last_notable.data();
+	fin.ag_amb_expires = st.ag_amb_expires.data();
+	fin.slot_tie_static_mask = st.slot_tie_static_mask.data();
+	fin.n_slot_tie_static = static_cast<int32_t>(st.slot_tie_static_mask.size());
+	fin.hostile_soft_slots = st.hsoft_slots_scratch.data();
+	fin.n_hostile_soft = static_cast<int32_t>(st.hsoft_slots_scratch.size());
+	fin.traveling_slots = trav_slots_ptr;
+	fin.n_traveling = n_trav_slots;
+	fin.claimed_slots = ptr_or_null(claimed_slots);
+	fin.n_claimed = static_cast<int32_t>(claimed_slots.size());
+	fin.active_arc_slots = ptr_or_null(active_arc_slots);
+	fin.n_active_arc = static_cast<int32_t>(active_arc_slots.size());
+	fin.active_prodigy_slots = ptr_or_null(active_prodigy_slots);
+	fin.n_active_prodigy = static_cast<int32_t>(active_prodigy_slots.size());
+	fin.top50_slots = ptr_or_null(top50_slots);
+	fin.n_top50 = static_cast<int32_t>(top50_slots.size());
+	fin.relic_holder_slots = ptr_or_null(relic_holder_slots);
+	fin.n_relic_holder = static_cast<int32_t>(relic_holder_slots.size());
+	fin.mortal_tie_slots = ptr_or_null(mortal_tie_slots);
+	fin.n_mortal_tie = static_cast<int32_t>(mortal_tie_slots.size());
+	fin.mortal_reloc_slots = ptr_or_null(mortal_reloc_slots);
+	fin.n_mortal_reloc = static_cast<int32_t>(mortal_reloc_slots.size());
+	fin.featured_cast_mask = feat_cast_mask.data();
+	fin.n_cast_keys = static_cast<int32_t>(feat_cast_mask.size());
+
+	wc::AtomicFlagGuard guard_f(ag_filter_busy);
+	wc::AgencyFilterDueOutputs local_f;
+	wc::AgencyFilterDueOutputs &fout = guard_f.acquired ? ag_filter_out : local_f;
+	wc::solve_agency_filter_due_batch(fin, fout);
+
+	// 3. Commit non-due demotions directly in C++!
+	const int32_t n_slot_recs_ev = static_cast<int32_t>(slot_recs.size());
+	const int32_t n_slot_ids_ev = static_cast<int32_t>(slot_ids.size());
+	for (size_t di = 0; di < fout.demote_slots.size(); ++di) {
+		const int32_t sl = fout.demote_slots[di];
+		if (sl < 0 || sl >= st.n_slots || sl >= n_slot_recs_ev || slot_recs[sl].get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const size_t usl = static_cast<size_t>(sl);
+		const int32_t fl_t = fout.demote_floor[di];
+		const int32_t ns_t = fout.demote_sticky[di];
+		const int32_t eff = std::min<int32_t>(fl_t, ns_t);
+		Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+		const Variant ag_v = p.get(K.agent, K.nil);
+		const bool had_ag = (ag_v.get_type() == Variant::DICTIONARY);
+		Dictionary ag = had_ag ? static_cast<Dictionary>(ag_v) : Dictionary();
+		ag[K.sticky_tier] = ns_t;
+		ag[K.tier] = eff;
+		ag[K.last_notable_season] = abs_season;
+		ag.erase(K.last_eval_season);
+		if (is_default_idle_tier2_eval_cpp(ag, eff, K)) {
+			p.erase(K.agent);
+			extract_agent_to_state(st, sl, K.nil, K);
+		} else {
+			if (!had_ag) {
+				p[K.agent] = ag;
+			}
+			st.ag_tier[usl] = static_cast<uint8_t>(eff);
+			st.ag_sticky_tier[usl] = static_cast<uint8_t>(ns_t);
+			st.ag_last_notable[usl] = abs_season;
+			st.ag_agent_flags[usl] |= wc::AG_AF_HAS_AGENT;
+		}
+	}
+
+	const int32_t n_due = static_cast<int32_t>(fout.due_slots.size());
+	if (n_due == 0) {
+		Dictionary res;
+		res["eval_count"] = fout.eval_count;
+		res["traveled_started"] = 0;
+		return res;
+	}
+
+	// 4. Live-refresh `linh_thach >= 200.0` (honoring deferred WorldDB._purse_buf!) + lazy Group 2 score fields ONLY for due agents!
+	const Variant pslot_ev_v = dict_get(params, "person_slot");
+	const Dictionary pslot_ev = (pslot_ev_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(pslot_ev_v) : Dictionary();
+	const PackedFloat64Array purse_buf = dict_get_f64(params, "purse_buf");
+	const PackedByteArray purse_dirty = dict_get_u8_arr(params, "purse_dirty");
+	const bool has_purse_soa = (purse_buf.size() > 0 && purse_dirty.size() == purse_buf.size());
+	const double *pb_p = has_purse_soa ? purse_buf.ptr() : nullptr;
+	const uint8_t *pd_p = has_purse_soa ? purse_dirty.ptr() : nullptr;
+	const int32_t n_purse = has_purse_soa ? static_cast<int32_t>(purse_buf.size()) : 0;
+	std::vector<uint8_t> due_lt200(static_cast<size_t>(n_due), 0u);
+	for (int32_t i = 0; i < n_due; ++i) {
+		const int32_t sl = fout.due_slots[static_cast<size_t>(i)];
+		if (sl < 0 || sl >= st.n_slots || sl >= n_slot_recs_ev || slot_recs[sl].get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const size_t usl = static_cast<size_t>(sl);
+		const Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+		if (st.ag_score_fields_dirty[usl] != 0u) {
+			extract_person_score_fields(st, gd_cache, sl, p, pslot_ev, K);
+		}
+		double lt_val = 0.0;
+		if (has_purse_soa && sl >= 0 && sl < n_purse && pd_p[sl] != 0u) {
+			lt_val = pb_p[sl];
+		} else {
+			const Variant ltv = p.get(K.linh_thach, K.nil);
+			lt_val = var_to_f64(ltv, 0.0);
+		}
+		if (lt_val >= 200.0) {
+			due_lt200[static_cast<size_t>(i)] = 1u;
+		}
+	}
+
+	// 5. Ensure rival CSR is up-to-date (~0.02 ms) and run Formula B scoring + ALL 9 goal destinations + ETA!
+	st.ensure_rival_csr();
+
+	const PackedFloat64Array place_qi = dict_get_f64(params, "place_qi");
+	const PackedInt32Array place_danger = dict_get_i32_arr(params, "place_danger");
+	const PackedByteArray place_pull_flags = dict_get_u8_arr(params, "place_pull_flags");
+	const PackedByteArray reg_pull_flags = dict_get_u8_arr(params, "reg_pull_flags");
+	const PackedByteArray sect_has_war_front = dict_get_u8_arr(params, "sect_has_war_front");
+
+	const PackedFloat64Array base_weights = dict_get_f64(params, "base_weights");
+	const PackedInt32Array realm_mins = dict_get_i32_arr(params, "realm_mins");
+	const PackedInt32Array realm_maxs = dict_get_i32_arr(params, "realm_maxs");
+	const PackedByteArray is_reloc = dict_get_u8_arr(params, "is_reloc");
+	const PackedFloat64Array tg0 = dict_get_f64(params, "tg0");
+	const PackedFloat64Array tg1 = dict_get_f64(params, "tg1");
+	const PackedFloat64Array tg2 = dict_get_f64(params, "tg2");
+	const PackedInt32Array goal_kinds = dict_get_i32_arr(params, "goal_kinds");
+	const PackedByteArray req_travel = dict_get_u8_arr(params, "requires_travel");
+	const PackedInt32Array cd_seasons = dict_get_i32_arr(params, "cd_seasons");
+	const PackedInt32Array ttl_seasons = dict_get_i32_arr(params, "ttl_seasons");
+	const PackedStringArray c_ids = dict_get_str_arr(params, "c_ids");
+	const PackedStringArray c_default_hooks = dict_get_str_arr(params, "c_default_hooks");
+
+	const PackedInt32Array sr_pidx = dict_get_i32_arr(params, "sr_pidx");
+	const PackedInt32Array sr_ridx = dict_get_i32_arr(params, "sr_ridx");
+	const PackedStringArray sr_ref_ids = dict_get_str_arr(params, "sr_ref_ids");
+	const PackedInt32Array auc_pidx = dict_get_i32_arr(params, "auc_pidx");
+	const PackedInt32Array auc_ridx = dict_get_i32_arr(params, "auc_ridx");
+	const PackedStringArray auc_ref_ids = dict_get_str_arr(params, "auc_ref_ids");
+	const PackedInt32Array auc_fire_season = dict_get_i32_arr(params, "auc_fire_season");
+	const PackedInt32Array trn_pidx = dict_get_i32_arr(params, "trn_pidx");
+	const PackedInt32Array trn_ridx = dict_get_i32_arr(params, "trn_ridx");
+	const PackedStringArray trn_ref_ids = dict_get_str_arr(params, "trn_ref_ids");
+	const PackedInt32Array mkt_pidx = dict_get_i32_arr(params, "mkt_pidx");
+	const PackedInt32Array relic_pidx = dict_get_i32_arr(params, "relic_pidx");
+	const PackedInt32Array relic_ridx = dict_get_i32_arr(params, "relic_ridx");
+	const PackedStringArray relic_ref_ids = dict_get_str_arr(params, "relic_ref_ids");
+	const PackedInt32Array hq_pidx = dict_get_i32_arr(params, "hq_pidx");
+	const PackedFloat64Array hq_qi = dict_get_f64(params, "hq_qi");
+	const PackedInt32Array hq_reg_offsets = dict_get_i32_arr(params, "hq_reg_offsets");
+	const PackedInt32Array hq_reg_pidx = dict_get_i32_arr(params, "hq_reg_pidx");
+	const PackedFloat64Array hq_reg_qi = dict_get_f64(params, "hq_reg_qi");
+	const PackedInt32Array safe_pidx = dict_get_i32_arr(params, "safe_pidx");
+	const PackedInt32Array safe_reg_offsets = dict_get_i32_arr(params, "safe_reg_offsets");
+	const PackedInt32Array safe_reg_pidx = dict_get_i32_arr(params, "safe_reg_pidx");
+	const PackedInt32Array hub_pidx = dict_get_i32_arr(params, "hub_pidx");
+	const PackedInt32Array hub_ridx = dict_get_i32_arr(params, "hub_ridx");
+	const PackedInt32Array sect_hq_pidx = dict_get_i32_arr(params, "sect_hq_pidx");
+	const PackedInt32Array sect_places_pidx = dict_get_i32_arr(params, "sect_places_pidx");
+	const PackedInt32Array wf_offsets = dict_get_i32_arr(params, "wf_offsets");
+	const PackedInt32Array wf_pidx = dict_get_i32_arr(params, "wf_pidx");
+
+	const int32_t n_ambs = st.n_ambs;
+	if (n_ambs <= 0 || base_weights.size() != n_ambs || realm_mins.size() != n_ambs || realm_maxs.size() != n_ambs ||
+			is_reloc.size() != n_ambs || tg0.size() != n_ambs || tg1.size() != n_ambs || tg2.size() != n_ambs ||
+			goal_kinds.size() != n_ambs || req_travel.size() != n_ambs || cd_seasons.size() != n_ambs ||
+			ttl_seasons.size() != n_ambs || c_ids.size() != n_ambs || c_default_hooks.size() != n_ambs) {
+		return Dictionary();
+	}
+
+	// Prune `visited_cycle_ids` against active cycles and build compact CSR visited index arrays for due agents
+	// (no 64-bit bitmask truncation; supports unlimited entry indices 0..N-1 for sr/auc/trn/unclaimed_relics).
+	const Variant acyc_v = dict_get(params, "active_cycle_ids");
+	const Dictionary active_cycle_ids = (acyc_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(acyc_v) : Dictionary();
+	std::vector<Array> due_next_visited(static_cast<size_t>(n_due));
+	std::vector<int32_t> due_vis_sr_off(static_cast<size_t>(n_due) + 1u, 0);
+	std::vector<int32_t> due_vis_sr_idx;
+	std::vector<int32_t> due_vis_auc_off(static_cast<size_t>(n_due) + 1u, 0);
+	std::vector<int32_t> due_vis_auc_idx;
+	std::vector<int32_t> due_vis_trn_off(static_cast<size_t>(n_due) + 1u, 0);
+	std::vector<int32_t> due_vis_trn_idx;
+	std::vector<int32_t> due_vis_rel_off(static_cast<size_t>(n_due) + 1u, 0);
+	std::vector<int32_t> due_vis_rel_idx;
+	const bool any_ref_tables = (!sr_ref_ids.is_empty() || !auc_ref_ids.is_empty() || !trn_ref_ids.is_empty() || !relic_ref_ids.is_empty());
+	bool ref_maps_built = false;
+	std::unordered_map<std::string, std::vector<int32_t>> sr_ref_idxs;
+	std::unordered_map<std::string, std::vector<int32_t>> auc_ref_idxs;
+	std::unordered_map<std::string, std::vector<int32_t>> trn_ref_idxs;
+	std::unordered_map<std::string, std::vector<int32_t>> rel_ref_idxs;
+	auto ensure_ref_maps = [&]() {
+		if (ref_maps_built || !any_ref_tables) {
+			return;
+		}
+		ref_maps_built = true;
+		sr_ref_idxs.reserve(static_cast<size_t>(sr_ref_ids.size()));
+		for (int64_t ri = 0; ri < sr_ref_ids.size(); ++ri) {
+			if (!sr_ref_ids[ri].is_empty()) {
+				sr_ref_idxs[var_to_std_str(sr_ref_ids[ri])].push_back(static_cast<int32_t>(ri));
+			}
+		}
+		auc_ref_idxs.reserve(static_cast<size_t>(auc_ref_ids.size()));
+		for (int64_t ri = 0; ri < auc_ref_ids.size(); ++ri) {
+			if (!auc_ref_ids[ri].is_empty()) {
+				auc_ref_idxs[var_to_std_str(auc_ref_ids[ri])].push_back(static_cast<int32_t>(ri));
+			}
+		}
+		trn_ref_idxs.reserve(static_cast<size_t>(trn_ref_ids.size()));
+		for (int64_t ri = 0; ri < trn_ref_ids.size(); ++ri) {
+			if (!trn_ref_ids[ri].is_empty()) {
+				trn_ref_idxs[var_to_std_str(trn_ref_ids[ri])].push_back(static_cast<int32_t>(ri));
+			}
+		}
+		rel_ref_idxs.reserve(static_cast<size_t>(relic_ref_ids.size()));
+		for (int64_t ri = 0; ri < relic_ref_ids.size(); ++ri) {
+			if (!relic_ref_ids[ri].is_empty()) {
+				rel_ref_idxs[var_to_std_str(relic_ref_ids[ri])].push_back(static_cast<int32_t>(ri));
+			}
+		}
+	};
+	for (int32_t i = 0; i < n_due; ++i) {
+		const size_t ui_due = static_cast<size_t>(i);
+		due_vis_sr_off[ui_due] = static_cast<int32_t>(due_vis_sr_idx.size());
+		due_vis_auc_off[ui_due] = static_cast<int32_t>(due_vis_auc_idx.size());
+		due_vis_trn_off[ui_due] = static_cast<int32_t>(due_vis_trn_idx.size());
+		due_vis_rel_off[ui_due] = static_cast<int32_t>(due_vis_rel_idx.size());
+		const int32_t sl = fout.due_slots[ui_due];
+		if (sl < 0 || sl >= st.n_slots || sl >= n_slot_recs_ev) {
+			continue;
+		}
+		const size_t usl = static_cast<size_t>(sl);
+		if ((st.ag_agent_flags[usl] & wc::AG_AF_HAS_VISITED) == 0u) {
+			continue;
+		}
+		if (slot_recs[sl].get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+		const Variant ag_v = p.get(K.agent, K.nil);
+		if (ag_v.get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const Variant vc_v = static_cast<Dictionary>(ag_v).get(K.visited_cycle_ids, K.nil);
+		if (vc_v.get_type() != Variant::ARRAY) {
+			continue;
+		}
+		const Array vc = static_cast<Array>(vc_v);
+		if (vc.is_empty() || active_cycle_ids.is_empty()) {
+			continue;
+		}
+		Array kept;
+		for (int64_t vi = 0; vi < vc.size(); ++vi) {
+			const Variant &cv = vc[vi];
+			if (cv.get_type() == Variant::STRING && active_cycle_ids.has(cv)) {
+				kept.push_back(cv);
+				if (any_ref_tables) {
+					ensure_ref_maps();
+					const std::string cs = var_to_std_str(cv);
+					auto it1 = sr_ref_idxs.find(cs);
+					if (it1 != sr_ref_idxs.end()) {
+						due_vis_sr_idx.insert(due_vis_sr_idx.end(), it1->second.begin(), it1->second.end());
+					}
+					auto it2 = auc_ref_idxs.find(cs);
+					if (it2 != auc_ref_idxs.end()) {
+						due_vis_auc_idx.insert(due_vis_auc_idx.end(), it2->second.begin(), it2->second.end());
+					}
+					auto it3 = trn_ref_idxs.find(cs);
+					if (it3 != trn_ref_idxs.end()) {
+						due_vis_trn_idx.insert(due_vis_trn_idx.end(), it3->second.begin(), it3->second.end());
+					}
+					auto it4 = rel_ref_idxs.find(cs);
+					if (it4 != rel_ref_idxs.end()) {
+						due_vis_rel_idx.insert(due_vis_rel_idx.end(), it4->second.begin(), it4->second.end());
+					}
+				}
+			}
+		}
+		due_next_visited[ui_due] = std::move(kept);
+	}
+	due_vis_sr_off[static_cast<size_t>(n_due)] = static_cast<int32_t>(due_vis_sr_idx.size());
+	due_vis_auc_off[static_cast<size_t>(n_due)] = static_cast<int32_t>(due_vis_auc_idx.size());
+	due_vis_trn_off[static_cast<size_t>(n_due)] = static_cast<int32_t>(due_vis_trn_idx.size());
+	due_vis_rel_off[static_cast<size_t>(n_due)] = static_cast<int32_t>(due_vis_rel_idx.size());
+	wc::AgencyScoreAndPlanInputs pin;
+	pin.n_due = n_due;
+	pin.n_slots = st.n_slots;
+	pin.n_places = st.n_places;
+	pin.n_regs = st.n_regs;
+	pin.n_sects = st.n_sects;
+	pin.n_ambs = n_ambs;
+	pin.abs_season = abs_season;
+	pin.max_travel_seasons = dict_get_i32(params, "max_travel_seasons", 12);
+	pin.goal_seed_prefix_hash = static_cast<uint32_t>(dict_get_i64(params, "goal_seed_prefix_hash", wc::FNV1A_OFFSET));
+
+	pin.due_slots = fout.due_slots.data();
+	pin.due_eff_tier = fout.due_eff_tier.data();
+	pin.due_sticky = fout.due_sticky.data();
+	pin.due_did_demote = fout.due_did_demote.data();
+	pin.due_reloc_prot = fout.due_reloc_prot.data();
+	pin.due_tie_mask = fout.due_tie_mask.data();
+	pin.due_lt200 = due_lt200.data();
+
+	pin.s2_realm = st.s2_realm.data();
+	pin.s2_stage = st.s2_stage.data();
+	pin.s2_sect_idx = st.s2_sect_idx.data();
+	pin.s2_place_idx = st.s2_place_idx.data();
+	pin.s2_reg_idx = st.s2_reg_idx.data();
+	pin.ag_pid_bytes = st.ag_pid_bytes.data();
+	pin.ag_pid_offsets = st.ag_pid_offsets.data();
+	pin.ag_person_flags = st.ag_person_flags.data();
+	pin.ag_agent_flags = st.ag_agent_flags.data();
+	pin.ag_trait_sums = st.ag_trait_sums.data();
+	pin.ag_cd_until = st.ag_cd_until.data();
+
+	pin.place_qi = ptr_or_null(place_qi, st.n_places);
+	pin.place_danger = ptr_or_null(place_danger, st.n_places);
+	pin.place_pull_flags = ptr_or_null(place_pull_flags, st.n_places);
+	pin.reg_pull_flags = ptr_or_null(reg_pull_flags, st.n_regs);
+	pin.sect_has_war_front = ptr_or_null(sect_has_war_front, st.n_sects);
+
+	pin.has_hq = dict_get_bool(params, "has_hq", false);
+	pin.has_aucs = dict_get_bool(params, "has_aucs", false);
+	pin.has_srs = dict_get_bool(params, "has_srs", false);
+	pin.has_relics = dict_get_bool(params, "has_relics", false);
+	pin.has_trns = dict_get_bool(params, "has_trns", false);
+	pin.has_mkts = dict_get_bool(params, "has_mkts", false);
+	pin.has_sects = dict_get_bool(params, "has_sects", false);
+	pin.has_hubs = dict_get_bool(params, "has_hubs", false);
+	pin.has_war_regions = dict_get_bool(params, "has_war_regions", false);
+	pin.has_war_any = dict_get_bool(params, "has_war_any", false);
+	pin.has_crisis_regions = dict_get_bool(params, "has_crisis_regions", false);
+	pin.has_crisis_any = dict_get_bool(params, "has_crisis_any", false);
+	pin.median_qi = dict_get_double(params, "median_qi", 1.0);
+	pin.top_qi_85 = dict_get_double(params, "top_qi_85", 0.85);
+	pin.sr_base_pull = dict_get_double(params, "sr_base_pull", 0.0);
+	pin.relic_base_pull = dict_get_double(params, "relic_base_pull", 0.0);
+
+	pin.base_weights = base_weights.ptr();
+	pin.realm_mins = realm_mins.ptr();
+	pin.realm_maxs = realm_maxs.ptr();
+	pin.is_reloc = is_reloc.ptr();
+	pin.requires_travel = req_travel.ptr();
+	pin.tg0 = tg0.ptr();
+	pin.tg1 = tg1.ptr();
+	pin.tg2 = tg2.ptr();
+	pin.goal_kinds = goal_kinds.ptr();
+	pin.sect_hq_pidx = (sect_hq_pidx.size() >= st.n_sects) ? ptr_or_null(sect_hq_pidx, st.n_sects) : nullptr;
+	pin.tb_min = dict_get_double(params, "tb_min", -0.8);
+	pin.tb_max = dict_get_double(params, "tb_max", 2.0);
+	pin.tp_min = dict_get_double(params, "tp_min", 0.0);
+	pin.tp_max = dict_get_double(params, "tp_max", 3.0);
+	pin.wp_min = dict_get_double(params, "wp_min", 0.0);
+	pin.wp_max = dict_get_double(params, "wp_max", 2.5);
+
+	if (mat_ptr && place_to_mat_idx.size() >= st.n_places) {
+		pin.mat = mat_ptr.get();
+		pin.place_to_mat_idx = place_to_mat_idx.ptr();
+		pin.sr_pidx = ptr_or_null(sr_pidx);
+		pin.sr_ridx = (sr_ridx.size() == sr_pidx.size()) ? ptr_or_null(sr_ridx) : nullptr;
+		pin.n_sr = static_cast<int32_t>(sr_pidx.size());
+		pin.auc_pidx = ptr_or_null(auc_pidx);
+		pin.auc_ridx = (auc_ridx.size() == auc_pidx.size()) ? ptr_or_null(auc_ridx) : nullptr;
+		pin.auc_fire_season = (auc_fire_season.size() == auc_pidx.size()) ? ptr_or_null(auc_fire_season) : nullptr;
+		pin.n_auc = static_cast<int32_t>(auc_pidx.size());
+		pin.trn_pidx = ptr_or_null(trn_pidx);
+		pin.trn_ridx = (trn_ridx.size() == trn_pidx.size()) ? ptr_or_null(trn_ridx) : nullptr;
+		pin.n_trn = static_cast<int32_t>(trn_pidx.size());
+		pin.mkt_pidx = ptr_or_null(mkt_pidx);
+		pin.n_mkt = static_cast<int32_t>(mkt_pidx.size());
+		pin.relic_pidx = ptr_or_null(relic_pidx);
+		pin.relic_ridx = (relic_ridx.size() == relic_pidx.size()) ? ptr_or_null(relic_ridx) : nullptr;
+		pin.n_relic = static_cast<int32_t>(relic_pidx.size());
+		pin.hq_pidx = ptr_or_null(hq_pidx);
+		pin.hq_qi = (hq_qi.size() == hq_pidx.size()) ? ptr_or_null(hq_qi) : nullptr;
+		pin.n_hq = (hq_qi.size() == hq_pidx.size()) ? static_cast<int32_t>(hq_pidx.size()) : 0;
+		if (hq_reg_offsets.size() >= st.n_regs + 1 && hq_reg_qi.size() == hq_reg_pidx.size()) {
+			pin.hq_reg_offsets = hq_reg_offsets.ptr();
+			pin.hq_reg_pidx = ptr_or_null(hq_reg_pidx);
+			pin.hq_reg_qi = ptr_or_null(hq_reg_qi);
+		}
+		if (!due_vis_sr_idx.empty()) {
+			pin.due_vis_sr_off = due_vis_sr_off.data();
+			pin.due_vis_sr_idx = due_vis_sr_idx.data();
+		}
+		if (!due_vis_auc_idx.empty()) {
+			pin.due_vis_auc_off = due_vis_auc_off.data();
+			pin.due_vis_auc_idx = due_vis_auc_idx.data();
+		}
+		if (!due_vis_trn_idx.empty()) {
+			pin.due_vis_trn_off = due_vis_trn_off.data();
+			pin.due_vis_trn_idx = due_vis_trn_idx.data();
+		}
+		if (!due_vis_rel_idx.empty()) {
+			pin.due_vis_rel_off = due_vis_rel_off.data();
+			pin.due_vis_rel_idx = due_vis_rel_idx.data();
+		}
+		pin.safe_pidx = ptr_or_null(safe_pidx);
+		pin.n_safe = static_cast<int32_t>(safe_pidx.size());
+		if (safe_reg_offsets.size() >= st.n_regs + 1) {
+			pin.safe_reg_offsets = safe_reg_offsets.ptr();
+			pin.safe_reg_pidx = ptr_or_null(safe_reg_pidx);
+		}
+		pin.hub_pidx = ptr_or_null(hub_pidx);
+		pin.hub_ridx = (hub_ridx.size() == hub_pidx.size()) ? ptr_or_null(hub_ridx) : nullptr;
+		pin.n_hub = static_cast<int32_t>(hub_pidx.size());
+		pin.sect_hq_pidx = (sect_hq_pidx.size() >= st.n_sects) ? ptr_or_null(sect_hq_pidx, st.n_sects) : nullptr;
+		if (wf_offsets.size() >= st.n_sects + 1) {
+			pin.wf_offsets = wf_offsets.ptr();
+			pin.wf_pidx = ptr_or_null(wf_pidx);
+		}
+		pin.s2_flags = st.s2_flags.data();
+		pin.ag_pid_lex_rank = st.ag_pid_lex_rank.data();
+		pin.ag_rival_slot = st.ag_rival_slot.data();
+		pin.ag_seek_target_slot = st.ag_seek_target_slot.data();
+		pin.sect_places_pidx = ptr_or_null(sect_places_pidx);
+		pin.n_sect_places = static_cast<int32_t>(sect_places_pidx.size());
+		pin.rival_off = st.rival_off.data();
+		pin.rival_other_sl = st.rival_other_sl.data();
+		pin.rival_prio = st.rival_prio_arr.data();
+		pin.can_plan_person_goals = true;
+	}
+
+	wc::AtomicFlagGuard guard_p(ag_plan_busy);
+	wc::AgencyScoreAndPlanOutputs local_p;
+	wc::AgencyScoreAndPlanOutputs &pout = guard_p.acquired ? ag_plan_out : local_p;
+	wc::solve_agency_score_and_plan_batch(pin, pout);
+
+	// 6. Commit EVERY due agent directly to `slot_recs[sl]["agent"]` & update C++ SoA + active travelers!
+	const Variant sr_p2c_v = dict_get(params, "sr_p2c");
+	const Variant rel_p2i_v = dict_get(params, "rel_p2i");
+	const Variant auc_p2i_v = dict_get(params, "auc_p2i");
+	const Dictionary sr_p2c = (sr_p2c_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(sr_p2c_v) : Dictionary();
+	const Dictionary rel_p2i = (rel_p2i_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(rel_p2i_v) : Dictionary();
+	const Dictionary auc_p2i = (auc_p2i_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(auc_p2i_v) : Dictionary();
+
+	if (!st.travelers_ready && mat_ptr && traveling_idx.is_empty()) {
+		st.travel_mat_key = mat_key_s;
+		gd_cache.tr_clear();
+		st.travelers_ready = true;
+	}
+
+	const int32_t *p2m = place_to_mat_idx.ptr();
+	const int32_t n_s2p = static_cast<int32_t>(s2_place_ids.size());
+	int32_t traveled_started = 0;
+
+	auto commit_idle = [&](int32_t sl, Dictionary &p, bool had_agent, Dictionary &ag_ro,
+			int32_t eff_tier, int32_t sticky_tier, bool did_demote, const Dictionary &next_cds, const Array &next_vis) {
+		const size_t usl = static_cast<size_t>(sl);
+		const uint8_t prev_af = st.ag_agent_flags[usl];
+		const bool has_arc = had_agent && ((prev_af & wc::AG_AF_HAS_ARC_ID) != 0u);
+		const bool has_tr = had_agent && ((prev_af & wc::AG_AF_HAS_TRAVEL) != 0u);
+		const bool has_vis = !next_vis.is_empty();
+		if (eff_tier >= 2 && sticky_tier >= 2 && !has_arc && !has_tr && next_cds.is_empty() && !has_vis) {
+			if (had_agent) {
+				p.erase(K.agent);
+				extract_agent_to_state(st, sl, K.nil, K);
+			}
+			return;
+		}
+		Dictionary ag = had_agent ? ag_ro : Dictionary();
+		ag[K.state] = has_arc ? K.val_ARC : K.val_IDLE;
+		ag[K.tier] = eff_tier;
+		ag[K.sticky_tier] = sticky_tier;
+		ag.erase(K.ambitions);
+		ag.erase(K.last_eval_season);
+		if (next_cds.is_empty()) {
+			ag.erase(K.goal_cooldowns);
+		} else {
+			ag[K.goal_cooldowns] = next_cds;
+		}
+		if (!has_vis) {
+			ag.erase(K.visited_cycle_ids);
+		} else {
+			ag[K.visited_cycle_ids] = next_vis;
+		}
+		if (did_demote) {
+			ag[K.last_notable_season] = abs_season;
+		}
+		if (is_default_idle_tier2_eval_cpp(ag, eff_tier, K)) {
+			p.erase(K.agent);
+			extract_agent_to_state(st, sl, K.nil, K);
+		} else {
+			if (!had_agent) {
+				p[K.agent] = ag;
+			}
+			st.ag_tier[usl] = static_cast<uint8_t>(eff_tier);
+			st.ag_sticky_tier[usl] = static_cast<uint8_t>(sticky_tier);
+			if (did_demote) {
+				st.ag_last_notable[usl] = abs_season;
+			}
+			st.ag_amb_expires[usl] = -1;
+			st.ag_resident_hook[usl] = 0u;
+			uint8_t af = wc::AG_AF_HAS_AGENT | (has_arc ? wc::AG_AF_HAS_ARC_ID : 0u) | (has_tr ? wc::AG_AF_HAS_TRAVEL : 0u) | (has_vis ? wc::AG_AF_HAS_VISITED : 0u);
+			if (!next_cds.is_empty()) {
+				af |= wc::AG_AF_HAS_COOLDOWNS;
+				const size_t bg = usl * static_cast<size_t>(n_ambs);
+				for (int32_t g = 0; g < n_ambs; ++g) {
+					st.ag_cd_until[bg + static_cast<size_t>(g)] = -1;
+				}
+				const Array cks = next_cds.keys();
+				for (int64_t ci = 0; ci < cks.size(); ++ci) {
+					auto git = st.amb_id_to_idx.find(var_to_std_str(cks[ci]));
+					if (git != st.amb_id_to_idx.end()) {
+						const Variant cv = next_cds.get(cks[ci], K.nil);
+						st.ag_cd_until[bg + static_cast<size_t>(git->second)] = var_to_i32(cv, -1);
+					}
+				}
+			}
+			st.ag_agent_flags[usl] = af;
+		}
+	};
+
+	const size_t n_out = pout.out_slots.size();
+	for (size_t k = 0; k < n_out; ++k) {
+		const int32_t sl = pout.out_slots[k];
+		if (sl < 0 || sl >= st.n_slots || sl >= n_slot_recs_ev || sl >= n_slot_ids_ev) {
+			continue;
+		}
+		const size_t usl = static_cast<size_t>(sl);
+		const int32_t eff_tier = static_cast<int32_t>(pout.out_eff_tier[k]);
+		const int32_t cur_sticky = static_cast<int32_t>(pout.out_sticky[k]);
+		const bool did_demote = (pout.out_did_demote[k] != 0u);
+		const int32_t chosen_idx = pout.out_chosen_idx[k];
+		const uint8_t prev_af = st.ag_agent_flags[usl];
+		const Array &next_vis = due_next_visited[k];
+		const bool is_idle_goal = (chosen_idx < 0) || (chosen_idx >= 0 && chosen_idx < n_ambs && goal_kinds[chosen_idx] == wc::AG_GK_CULTIVATE_DILIGENTLY);
+
+		if (is_idle_goal && (prev_af & wc::AG_AF_HAS_AGENT) == 0u && eff_tier >= 2 && cur_sticky >= 2 && next_vis.is_empty()) {
+			continue;
+		}
+		if (slot_recs[sl].get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+
+		Dictionary p = static_cast<Dictionary>(slot_recs[sl]);
+		bool had_agent = false;
+		Dictionary ag_ro;
+		if ((prev_af & wc::AG_AF_HAS_AGENT) != 0u) {
+			const Variant ag_v = p.get(K.agent, K.nil);
+			if (ag_v.get_type() == Variant::DICTIONARY) {
+				had_agent = true;
+				ag_ro = static_cast<Dictionary>(ag_v);
+			}
+		}
+
+		// Prune expired cooldowns (only when agent actually has cooldowns!).
+		Dictionary next_cds;
+		if (had_agent && (prev_af & wc::AG_AF_HAS_COOLDOWNS) != 0u) {
+			const Variant rcd_v = ag_ro.get(K.goal_cooldowns, K.nil);
+			if (rcd_v.get_type() == Variant::DICTIONARY) {
+				const Dictionary rcd = static_cast<Dictionary>(rcd_v);
+				if (!rcd.is_empty()) {
+					const Array cks = rcd.keys();
+					for (int64_t ci = 0; ci < cks.size(); ++ci) {
+						const Variant &ck = cks[ci];
+						const Variant uv = rcd.get(ck, K.nil);
+						const int32_t until_s = var_to_i32(uv, -1);
+						if (until_s > abs_season) {
+							next_cds[ck] = until_s;
+						}
+					}
+				}
+			}
+		}
+
+		if (is_idle_goal) {
+			commit_idle(sl, p, had_agent, ag_ro, eff_tier, cur_sticky, did_demote, next_cds, next_vis);
+			continue;
+		}
+
+		const String chosen_goal = c_ids[chosen_idx];
+		const int32_t cgk = goal_kinds[chosen_idx];
+		const int32_t cd_s = cd_seasons[chosen_idx];
+		const int32_t ttl_s = ttl_seasons[chosen_idx];
+		const int32_t cur_s2 = st.s2_place_idx[usl];
+		String cur_loc;
+		if (cur_s2 >= 0 && cur_s2 < n_s2p) {
+			cur_loc = s2_place_ids[cur_s2];
+		} else {
+			const Variant loc_v = p.get(K.location_id, K.nil);
+			cur_loc = (loc_v.get_type() == Variant::NIL) ? String()
+					: ((loc_v.get_type() == Variant::STRING) ? static_cast<String>(loc_v) : loc_v.stringify().strip_edges());
+		}
+
+		const int32_t dest_s2 = pout.out_dest_mat_idx[k];
+		const int32_t eta_n = pout.out_eta[k];
+		const int32_t ref_sl = pout.out_dest_ref_slot[k];
+
+		String dest_id;
+		String hook_kind = c_default_hooks[chosen_idx];
+		String dest_ref_id;
+		if (dest_s2 >= 0 && dest_s2 < n_s2p) {
+			dest_id = s2_place_ids[dest_s2];
+			if (cgk == wc::AG_GK_HUNT_RIVAL || cgk == wc::AG_GK_SEEK_MASTER_OR_DAO_LU) {
+				if (ref_sl >= 0 && ref_sl < static_cast<int32_t>(slot_ids.size())) {
+					dest_ref_id = slot_ids[ref_sl];
+				}
+			} else if (cgk == wc::AG_GK_EXPLORE_SR) {
+				const Variant rv = sr_p2c.get(dest_id, K.nil);
+				if (rv.get_type() == Variant::STRING) {
+					dest_ref_id = static_cast<String>(rv);
+				}
+			} else if (cgk == wc::AG_GK_SEEK_TREASURE) {
+				const Variant rv = rel_p2i.get(dest_id, K.nil);
+				if (rv.get_type() == Variant::STRING && !static_cast<String>(rv).is_empty()) {
+					dest_ref_id = static_cast<String>(rv);
+				} else {
+					const Variant sv = sr_p2c.get(dest_id, K.nil);
+					if (sv.get_type() == Variant::STRING) {
+						dest_ref_id = static_cast<String>(sv);
+					}
+				}
+			} else if (cgk == wc::AG_GK_TRADE_OR_AUCTION) {
+				const Variant av = auc_p2i.get(dest_id, K.nil);
+				if (av.get_type() == Variant::STRING && !static_cast<String>(av).is_empty()) {
+					dest_ref_id = static_cast<String>(av);
+					hook_kind = static_cast<String>(K.val_trade_or_auction);
+				}
+			} else if (cgk == wc::AG_GK_SERVE_SECT) {
+				const int32_t sidx = st.s2_sect_idx[usl];
+				bool is_wf = false;
+				if (sidx >= 0 && sidx < st.n_sects && pin.wf_offsets != nullptr) {
+					const int32_t w0 = pin.wf_offsets[sidx];
+					const int32_t w1 = pin.wf_offsets[sidx + 1];
+					for (int32_t wi = w0; wi < w1; ++wi) {
+						if (pin.wf_pidx[wi] == dest_s2) {
+							is_wf = true;
+							break;
+						}
+					}
+				}
+				if (is_wf) {
+					hook_kind = static_cast<String>(K.val_war_enemy);
+					const Variant sid_v = p.get(K.sect_id, K.nil);
+					dest_ref_id = (sid_v.get_type() == Variant::NIL) ? String()
+							: ((sid_v.get_type() == Variant::STRING) ? static_cast<String>(sid_v) : sid_v.stringify().strip_edges());
+				} else {
+					hook_kind = static_cast<String>(K.val_sect_duty);
+				}
+			}
+		}
+
+		bool started_trip = false;
+		Dictionary travel_dict;
+		if (dest_s2 >= 0 && eta_n > 0 && dest_id != cur_loc && !cur_loc.is_empty()) {
+			travel_dict[K.origin_id] = cur_loc;
+			travel_dict[K.dest_id] = dest_id;
+			travel_dict[K.route_step_id] = cur_loc;
+			travel_dict[K.eta_seasons] = eta_n;
+			travel_dict[K.total_seasons] = eta_n;
+			travel_dict[K.hook_kind] = hook_kind;
+			travel_dict[K.goal_id] = chosen_goal;
+			travel_dict[K.dest_ref_id] = dest_ref_id;
+			started_trip = true;
+			++traveled_started;
+		}
+
+		if (!started_trip && dest_id != cur_loc && req_travel[chosen_idx] == 1u) {
+			commit_idle(sl, p, had_agent, ag_ro, eff_tier, cur_sticky, did_demote, next_cds, next_vis);
+			continue;
+		}
+
+		if (cd_s > 0) {
+			next_cds[chosen_goal] = abs_season + cd_s;
+		}
+
+		Dictionary amb_entry;
+		amb_entry[K.id] = chosen_goal;
+		amb_entry[K.started_season] = abs_season;
+		amb_entry[K.expires_season] = abs_season + ttl_s;
+		amb_entry[K.hook_kind] = hook_kind;
+		amb_entry[K.dest_id] = !dest_id.is_empty() ? dest_id : cur_loc;
+		if (!dest_ref_id.is_empty()) {
+			amb_entry[K.dest_ref_id] = dest_ref_id;
+		}
+
+		Dictionary ag = had_agent ? ag_ro : Dictionary();
+		const bool has_arc = had_agent && ((prev_af & wc::AG_AF_HAS_ARC_ID) != 0u);
+		ag[K.tier] = eff_tier;
+		ag[K.sticky_tier] = cur_sticky;
+		if (started_trip) {
+			ag[K.travel] = travel_dict;
+			ag[K.state] = K.val_TRAVEL;
+		} else if (has_arc) {
+			ag[K.state] = K.val_ARC;
+		} else {
+			ag[K.state] = K.val_LOCAL;
+		}
+		Array ambs_arr;
+		ambs_arr.push_back(amb_entry);
+		ag[K.ambitions] = ambs_arr;
+		ag.erase(K.last_eval_season);
+		if (next_cds.is_empty()) {
+			ag.erase(K.goal_cooldowns);
+		} else {
+			ag[K.goal_cooldowns] = next_cds;
+		}
+		if (next_vis.is_empty()) {
+			ag.erase(K.visited_cycle_ids);
+		} else {
+			ag[K.visited_cycle_ids] = next_vis;
+		}
+		if (did_demote) {
+			ag[K.last_notable_season] = abs_season;
+			st.ag_last_notable[usl] = abs_season;
+		} else if (eff_tier <= 1 && st.ag_last_notable[usl] < 0 && !ag.has(K.last_notable_season)) {
+			ag[K.last_notable_season] = abs_season;
+			st.ag_last_notable[usl] = abs_season;
+		}
+		if (!had_agent) {
+			p[K.agent] = ag;
+		}
+
+		// Update C++ SoA directly in place (zero GDScript _sync_ag_agent_slot!).
+		st.ag_tier[usl] = static_cast<uint8_t>(eff_tier);
+		st.ag_sticky_tier[usl] = static_cast<uint8_t>(cur_sticky);
+		st.ag_amb_expires[usl] = abs_season + ttl_s;
+		CharString hk_cs = hook_kind.utf8();
+		std::string hk_std(hk_cs.get_data(), static_cast<size_t>(hk_cs.length()));
+		CharString cg_cs = chosen_goal.utf8();
+		std::string cg_std(cg_cs.get_data(), static_cast<size_t>(cg_cs.length()));
+		uint8_t r_hk = norm_coloc_hook_cpp(K.coloc_hook_codes, hk_std, cg_std);
+		st.ag_resident_hook[usl] = r_hk;
+
+		uint8_t af = wc::AG_AF_HAS_AGENT | wc::AG_AF_HAS_AMBITION |
+				(has_arc ? wc::AG_AF_HAS_ARC_ID : 0u) |
+				(started_trip ? wc::AG_AF_HAS_TRAVEL : 0u) |
+				(!next_vis.is_empty() ? wc::AG_AF_HAS_VISITED : 0u);
+		if (!next_cds.is_empty()) {
+			af |= wc::AG_AF_HAS_COOLDOWNS;
+			const size_t bg = usl * static_cast<size_t>(n_ambs);
+			for (int32_t g = 0; g < n_ambs; ++g) {
+				st.ag_cd_until[bg + static_cast<size_t>(g)] = -1;
+			}
+			const Array cks = next_cds.keys();
+			for (int64_t ci = 0; ci < cks.size(); ++ci) {
+				auto git = st.amb_id_to_idx.find(var_to_std_str(cks[ci]));
+				if (git != st.amb_id_to_idx.end()) {
+					const Variant cv = next_cds.get(cks[ci], K.nil);
+					st.ag_cd_until[bg + static_cast<size_t>(git->second)] = var_to_i32(cv, -1);
+				}
+			}
+		}
+		st.ag_agent_flags[usl] = af;
+
+		if (started_trip) {
+			const String pid_s = slot_ids[sl];
+			traveling_idx[pid_s] = true;
+			if (st.travelers_ready && place_to_mat_idx.size() >= st.n_places) {
+				const int32_t oi = (cur_s2 >= 0 && cur_s2 < st.n_places) ? p2m[cur_s2] : -1;
+				const int32_t di = (dest_s2 >= 0 && dest_s2 < st.n_places) ? p2m[dest_s2] : -1;
+				const uint8_t cat_v = lookup_hook_valid_cat(K.hook_valid_cat, hk_std);
+				CharString rcs = dest_ref_id.utf8();
+				std::string ref_std(rcs.get_data(), static_cast<size_t>(rcs.length()));
+				const uint8_t href = ref_std.empty() ? 0u : 1u;
+				const int32_t rsl_tr = (href && cat_v == 1u) ? ref_sl : -1;
+				const uint8_t arr_hk_c = r_hk <= 8u ? r_hk : uint8_t{ 0 };
+				const int32_t arr_rsl = (cgk == wc::AG_GK_HUNT_RIVAL || cgk == wc::AG_GK_SEEK_MASTER_OR_DAO_LU) ? ref_sl : -1;
+				const size_t tpos = st.tr_upsert(sl, oi, di, dest_s2, eta_n, eta_n, oi, cat_v, rsl_tr, href, ref_std, arr_hk_c, arr_rsl);
+				gd_cache.tr_set(tpos, travel_dict);
+			}
+		}
+	}
+
+	Dictionary res;
+	res["eval_count"] = fout.eval_count;
+	res["traveled_started"] = traveled_started;
+	return res;
+}
+
+Dictionary WorldSimCore::agency_coloc_cached(const Dictionary &params) {
+	const int64_t db_id = dict_get_i64(params, "db_id", 0);
+	if (db_id == 0) {
+		return Dictionary();
+	}
+	auto st_ptr = find_agency_state(db_id);
+	if (!st_ptr) {
+		return Dictionary();
+	}
+	wc::AgencyWorldState &st = *st_ptr;
+	if (st.n_slots <= 0 || st.n_places <= 0 || static_cast<int32_t>(st.place_lex_rank.size()) < st.n_places) {
+		return Dictionary();
+	}
+
+	const PackedInt32Array claimed_slots = dict_get_i32_arr(params, "claimed_slots");
+	const PackedInt32Array active_arc_slots = dict_get_i32_arr(params, "active_arc_slots");
+	const PackedInt32Array war_sect_a = dict_get_i32_arr(params, "war_sect_a");
+	const PackedInt32Array war_sect_b = dict_get_i32_arr(params, "war_sect_b");
+	const PackedFloat64Array base_hook_probs = dict_get_f64(params, "base_hook_probs");
+	const bool use_last_arrivals = dict_get_bool(params, "use_last_arrivals", false);
+	const PackedInt32Array arr_slots_in = use_last_arrivals ? PackedInt32Array() : dict_get_i32_arr(params, "arr_slots");
+	const PackedInt32Array arr_pidx_in = use_last_arrivals ? PackedInt32Array() : dict_get_i32_arr(params, "arr_place_idx");
+	const PackedByteArray arr_hk_in = use_last_arrivals ? PackedByteArray() : dict_get_u8_arr(params, "arr_hook_code");
+	const PackedInt32Array arr_ref_in = use_last_arrivals ? PackedInt32Array() : dict_get_i32_arr(params, "arr_ref_slot");
+
+	if (base_hook_probs.size() < 9 || war_sect_a.size() != war_sect_b.size()) {
+		return Dictionary();
+	}
+
+	wc::AgencyColocInputs in;
+	in.n_slots = st.n_slots;
+	in.n_living = st.n_slots;
+	in.living_slots = st.all_slots_scratch.data();
+	in.n_places = st.n_places;
+	in.n_sects = st.n_sects;
+	in.max_shortlist = dict_get_i32(params, "max_shortlist", 16);
+	in.max_pairs_per_actor = dict_get_i32(params, "max_pairs_per_actor", 3);
+
+	in.s2_flags = st.s2_flags.data();
+	in.s2_place_idx = st.s2_place_idx.data();
+	in.s2_sect_idx = st.s2_sect_idx.data();
+	in.s2_realm = st.s2_realm.data();
+	in.ag_pid_lex_rank = st.ag_pid_lex_rank.data();
+	in.ag_person_flags = st.ag_person_flags.data();
+	in.ag_agent_flags = st.ag_agent_flags.data();
+	in.ag_tier = st.ag_tier.data();
+	in.ag_sticky_tier = st.ag_sticky_tier.data();
+	in.ag_resident_hook = st.ag_resident_hook.data();
+	in.place_lex_rank = st.place_lex_rank.data();
+	in.sect_lex_rank = st.sect_lex_rank.data();
+
+	in.claimed_slots = ptr_or_null(claimed_slots);
+	in.n_claimed = static_cast<int32_t>(claimed_slots.size());
+	in.active_arc_slots = ptr_or_null(active_arc_slots);
+	in.n_active_arc = static_cast<int32_t>(active_arc_slots.size());
+	in.slot_tie_static_mask = st.slot_tie_static_mask.data();
+	in.n_slot_tie_static = static_cast<int32_t>(st.slot_tie_static_mask.size());
+
+	if (use_last_arrivals) {
+		in.arr_slots = st.last_arr_slots.data();
+		in.arr_place_idx = st.last_arr_place_idx.data();
+		in.arr_hook_code = st.last_arr_hook_code.data();
+		in.arr_ref_slot = st.last_arr_ref_slot.data();
+		in.n_arrivals = static_cast<int32_t>(st.last_arr_slots.size());
+	} else {
+		in.arr_slots = ptr_or_null(arr_slots_in);
+		in.arr_place_idx = ptr_or_null(arr_pidx_in);
+		in.arr_hook_code = ptr_or_null(arr_hk_in);
+		in.arr_ref_slot = ptr_or_null(arr_ref_in);
+		in.n_arrivals = static_cast<int32_t>(arr_slots_in.size());
+	}
+
+	in.war_sect_a = ptr_or_null(war_sect_a);
+	in.war_sect_b = ptr_or_null(war_sect_b);
+	in.n_war_pairs = static_cast<int32_t>(war_sect_a.size());
+
+	in.tie_a_slot = st.coloc_tie_a.data();
+	in.tie_b_slot = st.coloc_tie_b.data();
+	in.tie_hook_code = st.coloc_tie_hook.data();
+	in.tie_is_feud = st.coloc_tie_feud.data();
+	in.n_ties = static_cast<int32_t>(st.coloc_tie_a.size());
+
+	in.eval_triggers = true;
+	in.ag_pid_bytes = st.ag_pid_bytes.data();
+	in.ag_pid_offsets = st.ag_pid_offsets.data();
+	in.coloc_seed_prefix_hash = static_cast<uint32_t>(dict_get_i64(params, "coloc_seed_prefix_hash", wc::FNV1A_OFFSET));
+	in.base_hook_probs = base_hook_probs.ptr();
+	in.crowd_ref = dict_get_double(params, "crowd_ref", 6.0);
+	in.prob_min = dict_get_double(params, "prob_min", 0.05);
+	in.prob_max = dict_get_double(params, "prob_max", 0.85);
+	in.max_per_place = dict_get_i32(params, "max_per_place", 3);
+
+	wc::AtomicFlagGuard guard(ag_coloc_busy);
+	wc::AgencyColocOutputs local_out;
+	wc::AgencyColocOutputs &out = guard.acquired ? ag_coloc_out : local_out;
+	wc::solve_agency_coloc_shortlists(in, out);
+
+	// Precompute exact per-triggered-pair pin/feud flags (`b0=dao_lu, b1=ket_nghia, b2=feud_dict`) in O(1)!
+	const size_t n_trig = out.trig_a_slot.size();
+	std::vector<uint8_t> trig_pair_flags(n_trig, 0u);
+	for (size_t i = 0; i < n_trig; ++i) {
+		trig_pair_flags[i] = st.query_pair_pin_flags(out.trig_a_slot[i], out.trig_b_slot[i]);
+	}
+
+	Dictionary res;
+	res["eval_triggers"] = true;
+	res["pairs_evaluated"] = out.pairs_evaluated;
+	res["trig_place_idx"] = to_packed_i32(out.trig_place_idx);
+	res["trig_a_slot"] = to_packed_i32(out.trig_a_slot);
+	res["trig_b_slot"] = to_packed_i32(out.trig_b_slot);
+	res["trig_hook_code"] = to_packed_u8(out.trig_hook_code);
+	res["trig_rng_state"] = to_packed_i64(out.trig_rng_state);
+	res["trig_pair_flags"] = to_packed_u8(trig_pair_flags);
+	return res;
+}
+
+Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
+	const int64_t db_id = dict_get_i64(params, "db_id", 0);
+	if (db_id == 0) {
+		return Dictionary();
+	}
+	auto st_ptr = find_agency_state(db_id);
+	if (!st_ptr) {
+		return Dictionary();
+	}
+	const wc::AgencyWorldState &st = *st_ptr;
+	const auto &K = get_ag_keys();
+
+	const int32_t start_ti = dict_get_i32(params, "start_ti", 0);
+	const int32_t year = dict_get_i32(params, "year", 0);
+	const int32_t season = dict_get_i32(params, "season", 0);
+	const bool ties_on = dict_get_bool(params, "ties_on", false);
+	const double upset_threshold = dict_get_double(params, "upset_threshold", 0.25);
+	const bool has_rules = dict_get_bool(params, "has_rules", false);
+	const double k_exp = dict_get_double(params, "k", 1.0);
+	const double kv_per_pt = dict_get_double(params, "kv", 0.0);
+	const double min_c = dict_get_double(params, "min_c", 0.05);
+	const double max_c = dict_get_double(params, "max_c", 0.95);
+	const int32_t slight_enmity = dict_get_i32(params, "slight_enmity", 15);
+	const int32_t close_fight_rival = dict_get_i32(params, "close_fight_rival", 15);
+	const bool has_obs_watch = dict_get_bool(params, "has_obs_watch", false);
+
+	const double cautious_b = dict_get_double(params, "cautious_b", 0.15);
+	const double reckless_p = dict_get_double(params, "reckless_p", -0.15);
+	const double severe_inj = dict_get_double(params, "severe_inj", -0.15);
+	const double cast_buf_max = dict_get_double(params, "cast_buf_max", 0.30);
+	const double cast_end_yr = dict_get_double(params, "cast_end_yr", 1230.0);
+	const double cast_span_yr = std::max(1.0, dict_get_double(params, "cast_span_yr", 30.0));
+	const double esc_floor = dict_get_double(params, "esc_floor", -0.30);
+	const double esc_cap = dict_get_double(params, "esc_cap", 0.85);
+	const double fatal_floor = dict_get_double(params, "fatal_floor", 0.02);
+	const double fatal_cap = dict_get_double(params, "fatal_cap", 0.65);
+	const double base_fatal_duel = dict_get_double(params, "base_fatal_duel", 0.12);
+	const double base_fatal_vendetta = dict_get_double(params, "base_fatal_vendetta", 0.28);
+	const double base_fatal_war = dict_get_double(params, "base_fatal_war", 0.15);
+	const double base_fatal_sr = dict_get_double(params, "base_fatal_sr", 0.18);
+
+	const PackedFloat64Array realm_escape = dict_get_f64(params, "realm_escape");
+	const PackedFloat64Array outcome_w = dict_get_f64(params, "outcome_w");
+	const PackedInt32Array trig_pidx = dict_get_i32_arr(params, "trig_place_idx");
+	const PackedInt32Array trig_asl = dict_get_i32_arr(params, "trig_a_slot");
+	const PackedInt32Array trig_bsl = dict_get_i32_arr(params, "trig_b_slot");
+	const PackedByteArray trig_hk = dict_get_u8_arr(params, "trig_hook_code");
+	const PackedInt64Array trig_rng = dict_get_i64_arr(params, "trig_rng_state");
+	const PackedByteArray trig_pf = dict_get_u8_arr(params, "trig_pair_flags");
+	const PackedStringArray slot_ids = dict_get_str_arr(params, "slot_ids");
+	const PackedStringArray place_idx_to_id = dict_get_str_arr(params, "place_idx_to_id");
+
+	const Variant recs_v = dict_get(params, "slot_recs");
+	const Variant places_v = dict_get(params, "places_tbl");
+	const Variant events_v = dict_get(params, "events_tbl");
+	const Variant ev_ix_v = dict_get(params, "event_index");
+	const Variant next_id_v = dict_get(params, "next_id");
+	const Variant tq_v = dict_get(params, "tie_queue");
+	const Variant met_v = dict_get(params, "met_set");
+	const Variant obs_v = dict_get(params, "obs_watchlist_set");
+	const Variant ev_ids_v = dict_get(params, "event_ids_out");
+	const Variant prom_v = dict_get(params, "promoted_pids_out");
+	const Variant prom_seen_v = dict_get(params, "promoted_seen");
+
+	if (recs_v.get_type() != Variant::ARRAY || places_v.get_type() != Variant::DICTIONARY ||
+			events_v.get_type() != Variant::DICTIONARY || ev_ix_v.get_type() != Variant::DICTIONARY ||
+			next_id_v.get_type() != Variant::DICTIONARY || ev_ids_v.get_type() != Variant::ARRAY ||
+			prom_v.get_type() != Variant::ARRAY || prom_seen_v.get_type() != Variant::DICTIONARY ||
+			outcome_w.size() < 36) {
+		return Dictionary();
+	}
+
+	const Array slot_recs = static_cast<Array>(recs_v);
+	const Dictionary places_tbl = static_cast<Dictionary>(places_v);
+	Dictionary events_tbl = static_cast<Dictionary>(events_v);
+	Dictionary event_index = static_cast<Dictionary>(ev_ix_v);
+	Dictionary next_id = static_cast<Dictionary>(next_id_v);
+	Array tie_queue = (tq_v.get_type() == Variant::ARRAY) ? static_cast<Array>(tq_v) : Array();
+	const Dictionary met_set = (met_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(met_v) : Dictionary();
+	const bool has_met = !met_set.is_empty();
+	const Dictionary obs_set = (obs_v.get_type() == Variant::DICTIONARY) ? static_cast<Dictionary>(obs_v) : Dictionary();
+	Array event_ids_out = static_cast<Array>(ev_ids_v);
+	Array promoted_pids_out = static_cast<Array>(prom_v);
+	Dictionary promoted_seen = static_cast<Dictionary>(prom_seen_v);
+
+	const int32_t n_trig = static_cast<int32_t>(trig_pidx.size());
+	const int32_t *pidx_p = trig_pidx.ptr();
+	const int32_t *asl_p = trig_asl.ptr();
+	const int32_t *bsl_p = trig_bsl.ptr();
+	const uint8_t *hk_p = trig_hk.ptr();
+	const int64_t *rng_p = trig_rng.ptr();
+	const uint8_t *pf_p = trig_pf.ptr();
+	const double *ow_p = outcome_w.ptr();
+	const double *re_p = realm_escape.ptr();
+	const int32_t n_re = static_cast<int32_t>(realm_escape.size());
+
+	int64_t next_ev_n = static_cast<int64_t>(var_to_i32(next_id.get(K.events, K.nil), 0));
+	const Variant nv_raw = next_id.get(K.events, K.nil);
+	if (nv_raw.get_type() == Variant::INT) {
+		next_ev_n = static_cast<int64_t>(nv_raw);
+	}
+
+	std::unordered_map<int32_t, String> place_name_cache;
+	auto get_place_name = [&](int32_t pidx, const String &place_id) -> const String & {
+		auto it = place_name_cache.find(pidx);
+		if (it != place_name_cache.end()) {
+			return it->second;
+		}
+		String pname = place_id;
+		const Variant pl_v = places_tbl.get(place_id, K.nil);
+		if (pl_v.get_type() == Variant::DICTIONARY) {
+			const Variant nv = static_cast<Dictionary>(pl_v).get(K.name, K.nil);
+			if (nv.get_type() == Variant::STRING) {
+				pname = static_cast<String>(nv);
+			} else if (nv.get_type() != Variant::NIL) {
+				pname = nv.stringify();
+			}
+		}
+		return place_name_cache.emplace(pidx, std::move(pname)).first->second;
+	};
+
+	auto get_person_name = [&](const Dictionary &p, const String &pid) -> String {
+		const Variant nv = p.get(K.name, K.nil);
+		if (nv.get_type() == Variant::STRING) {
+			return static_cast<String>(nv);
+		}
+		if (nv.get_type() == Variant::NIL) {
+			return pid;
+		}
+		return nv.stringify();
+	};
+
+	auto is_notable_cpp = [&](int32_t sl, const Dictionary &p, const String &pid) -> bool {
+		const size_t u = static_cast<size_t>(sl);
+		if ((st.s2_flags[u] & wc::AG_S2_IS_PLAYER) != 0u || st.s2_realm[u] >= 3 ||
+				(static_cast<uint32_t>(st.ag_person_flags[u]) & wc::AG_PF_HAS_CAST_KEY) != 0u) {
+			return true;
+		}
+		if ((static_cast<uint32_t>(st.ag_person_flags[u]) & wc::AG_PF_IS_RAW_SENIOR_RANK) != 0u) {
+			const Variant sr_v = p.get(K.sect_rank, K.nil);
+			if (sr_v.get_type() != Variant::NIL) {
+				if (K.notable_ranks.find(var_to_std_str(sr_v)) != K.notable_ranks.end()) {
+					return true;
+				}
+			}
+		}
+		const Variant ar_v = p.get(K.authored_rank, K.nil);
+		if (ar_v.get_type() != Variant::NIL) {
+			if (K.notable_ranks.find(var_to_std_str(ar_v)) != K.notable_ranks.end()) {
+				return true;
+			}
+		}
+		return has_met && met_set.has(pid);
+	};
+
+	auto log_ev_fast = [&](const Variant &ev_type, const String &ev_text,
+			const String &pid_a, const String &pid_b, const String &place_id, const Dictionary &ev_data) -> String {
+		const String eid = String::utf8("e") + String::num_int64(next_ev_n++);
+		Array ppl;
+		ppl.resize(2);
+		ppl[0] = pid_a;
+		ppl[1] = pid_b;
+		Array pls;
+		pls.resize(1);
+		pls[0] = place_id;
+		Array its;
+
+		Dictionary rec;
+		rec[K.year] = year;
+		rec[K.season] = season;
+		rec[K.type] = ev_type;
+		rec[K.text] = ev_text;
+		rec[K.people] = ppl;
+		rec[K.places] = pls;
+		rec[K.items] = its;
+		rec[K.data] = ev_data;
+		rec[K.id] = eid;
+		events_tbl[eid] = rec;
+
+		auto idx_ref = [&](const String &rk) {
+			if (rk.is_empty()) {
+				return;
+			}
+			const Variant bv = event_index.get(rk, K.nil);
+			if (bv.get_type() == Variant::ARRAY) {
+				static_cast<Array>(bv).push_back(eid);
+			} else {
+				Array na;
+				na.push_back(eid);
+				event_index[rk] = na;
+			}
+		};
+		idx_ref(pid_a);
+		if (pid_b != pid_a) {
+			idx_ref(pid_b);
+		}
+		if (place_id != pid_a && place_id != pid_b) {
+			idx_ref(place_id);
+		}
+		event_ids_out.push_back(eid);
+		return eid;
+	};
+
+	const String s_and = String::utf8(" and ");
+	const String s_clashed = String::utf8(" clashed at ");
+	const String s_semi = String::utf8("; ");
+	const String s_prevailed = String::utf8(" prevailed.");
+	const String s_swore = String::utf8(" swore a bond of fellowship at ");
+	const String s_exchanged = String::utf8(" exchanged Dao insights at ");
+	const String s_met = String::utf8(" met amicably at ");
+	const String s_disputed = String::utf8(" disputed over a bargain at ");
+	const String s_traded = String::utf8(" traded wares at ");
+	const String s_dot = String::utf8(".");
+
+	int32_t out_encounters = 0;
+	int32_t out_duels = 0;
+	int32_t out_ties_formed = 0;
+	int32_t stop_ti = n_trig;
+
+	for (int32_t ti = start_ti; ti < n_trig; ++ti) {
+		const int32_t pidx = pidx_p[ti];
+		const int32_t sl_a = asl_p[ti];
+		const int32_t sl_b = bsl_p[ti];
+		const uint8_t hkc = hk_p[ti] <= 8u ? hk_p[ti] : uint8_t{ 0 };
+		const uint8_t pf_i = pf_p[ti];
+
+		wc::Pcg32 rng;
+		rng.state = static_cast<uint64_t>(rng_p[ti]);
+		rng.inc = (wc::Pcg32::DEFAULT_INC << 1u) | 1u;
+
+		const double *wh = ow_p + static_cast<size_t>(hkc) * 4u;
+		const double w_lethal = (hkc == wc::AG_HK_COURTSHIP || (pf_i & 1u) != 0u) ? 0.0 : wh[0];
+		const double w_spar = wh[1];
+		const double w_bond = wh[2];
+		const double w_trade = wh[3];
+		const double total = w_lethal + w_spar + w_bond + w_trade;
+		int32_t outcome = 1; // 0=lethal, 1=spar, 2=bond, 3=trade
+		if (total > 0.0) {
+			double r = static_cast<double>(rng.randf()) * total;
+			if (r < w_lethal) {
+				outcome = 0;
+			} else {
+				r -= w_lethal;
+				if (r < w_spar) {
+					outcome = 1;
+				} else {
+					r -= w_spar;
+					if (r < w_bond) {
+						outcome = 2;
+					} else {
+						outcome = 3;
+					}
+				}
+			}
+		}
+
+		const String pid_a = slot_ids[sl_a];
+		const String pid_b = slot_ids[sl_b];
+		const String place_id = place_idx_to_id[pidx];
+		Dictionary pa = static_cast<Dictionary>(slot_recs[sl_a]);
+		Dictionary pb = static_cast<Dictionary>(slot_recs[sl_b]);
+
+		if (outcome == 0 || outcome == 1) {
+			// Lethal-intent branch (`outcome == 0`) pauses cleanly to GDScript BEFORE any mutation so
+			// Formula D talisman lookup (`db.items_of(loser_id)`) + consumption + `npc_death` execute
+			// with 100% bit-identical parity (`#77 P1-2`).
+			if (outcome == 0) {
+				stop_ti = ti;
+				break;
+			}
+			// Check observer_watched BEFORE any mutation so pause is side-effect free!
+			const bool pa_watched = var_truthy(pa.get(K.observer_watched, K.nil)) || (has_obs_watch && obs_set.has(pid_a));
+			const bool pb_watched = var_truthy(pb.get(K.observer_watched, K.nil)) || (has_obs_watch && obs_set.has(pid_b));
+			if (pa_watched || pb_watched) {
+				stop_ti = ti;
+				break;
+			}
+
+			double chance_a = 0.5;
+			if (has_rules) {
+				double kv_a = 50.0;
+				const Variant tp_a = pa.get(K.thien_phu, K.nil);
+				if (tp_a.get_type() == Variant::DICTIONARY) {
+					kv_a = var_to_f64(static_cast<Dictionary>(tp_a).get(K.khi_van, K.nil), 50.0);
+				}
+				double kv_b = 50.0;
+				const Variant tp_b = pb.get(K.thien_phu, K.nil);
+				if (tp_b.get_type() == Variant::DICTIONARY) {
+					kv_b = var_to_f64(static_cast<Dictionary>(tp_b).get(K.khi_van, K.nil), 50.0);
+				}
+				const double pa_clamped = std::max(var_to_f64(pa.get(K.power, K.nil), 1.0), 1.0);
+				const double pb_clamped = std::max(var_to_f64(pb.get(K.power, K.nil), 1.0), 1.0);
+				const double a_pow = (k_exp == 2.0) ? (pa_clamped * pa_clamped) : ((k_exp == 1.0) ? pa_clamped : std::pow(pa_clamped, k_exp));
+				const double b_pow = (k_exp == 2.0) ? (pb_clamped * pb_clamped) : ((k_exp == 1.0) ? pb_clamped : std::pow(pb_clamped, k_exp));
+				chance_a = wc::ag_detail::clamp_d(a_pow / (a_pow + b_pow) + (kv_a - kv_b) * kv_per_pt, min_c, max_c);
+			} else {
+				const double p_af = std::max(1.0, var_to_f64(pa.get(K.power, K.nil), 1.0));
+				const double p_bf = std::max(1.0, var_to_f64(pb.get(K.power, K.nil), 1.0));
+				chance_a = wc::ag_detail::clamp_d(p_af / (p_af + p_bf), 0.05, 0.95);
+			}
+			const double roll_v = static_cast<double>(rng.randf());
+			const bool a_won = roll_v < chance_a;
+			const double chance_clamped = wc::ag_detail::clamp_d(chance_a, 0.0, 1.0);
+			const int32_t winner_sl = a_won ? sl_a : sl_b;
+			const int32_t loser_sl = a_won ? sl_b : sl_a;
+			Dictionary &winner_d = a_won ? pa : pb;
+
+			++out_encounters;
+			++out_duels;
+			const String &winner_id = a_won ? pid_a : pid_b;
+			const String &loser_id = a_won ? pid_b : pid_a;
+			const double winner_pre_chance = a_won ? chance_clamped : (1.0 - chance_clamped);
+			const bool is_upset = winner_pre_chance < upset_threshold;
+			if (is_upset) {
+				const bool is_milestone_upset =
+						(hkc == wc::AG_HK_RELIC_CONTEST) ||
+						(st.s2_realm[static_cast<size_t>(winner_sl)] < st.s2_realm[static_cast<size_t>(loser_sl)]);
+				if (is_milestone_upset && !var_truthy(winner_d.get(K.milestone_flag, K.nil))) {
+					winner_d[K.milestone_flag] = true;
+				}
+				if (!promoted_seen.has(winner_id)) {
+					promoted_seen[winner_id] = true;
+					promoted_pids_out.push_back(winner_id);
+				}
+			}
+
+			const String name_a = get_person_name(pa, pid_a);
+			const String name_b = get_person_name(pb, pid_b);
+			const String &w_name = a_won ? name_a : name_b;
+			const String &l_name = a_won ? name_b : name_a;
+			const String &pname = get_place_name(pidx, place_id);
+
+			const int32_t tier_a = static_cast<int32_t>(st.ag_tier[static_cast<size_t>(sl_a)]);
+			const int32_t tier_b = static_cast<int32_t>(st.ag_tier[static_cast<size_t>(sl_b)]);
+			const bool has_arc_a = (st.ag_agent_flags[static_cast<size_t>(sl_a)] & wc::AG_AF_HAS_ARC_ID) != 0u;
+			const bool has_arc_b = (st.ag_agent_flags[static_cast<size_t>(sl_b)] & wc::AG_AF_HAS_ARC_ID) != 0u;
+			const bool is_chronicle_duel = is_upset || (hkc == wc::AG_HK_BLOOD_FEUD) ||
+					(tier_a == 0) || (tier_b == 0) || has_arc_a || has_arc_b;
+
+			Dictionary tp;
+			tp[K.a] = pid_a;
+			tp[K.a_name] = name_a;
+			tp[K.b] = pid_b;
+			tp[K.b_name] = name_b;
+			tp[K.winner] = w_name;
+			tp[K.winner_name] = w_name;
+			tp[K.loser] = l_name;
+			tp[K.loser_name] = l_name;
+			tp[K.place] = pname;
+			tp[K.place_name] = pname;
+
+			Dictionary ev_data;
+			ev_data[K.a] = pid_a;
+			ev_data[K.b] = pid_b;
+			ev_data[K.winner] = winner_id;
+			ev_data[K.loser] = loser_id;
+			ev_data[K.place] = place_id;
+			ev_data[K.hook_kind] = K.hook_name_by_code[hkc];
+			ev_data[K.lethal] = false;
+			ev_data[K.chance] = chance_clamped;
+			ev_data[K.roll] = roll_v;
+			ev_data[K.upset] = is_upset;
+			ev_data[K.text_key] = K.val_hist_duel;
+			ev_data[K.text_params] = tp;
+			if (!is_chronicle_duel) {
+				ev_data[K.kind] = K.val_coloc_duel;
+			}
+
+			const String ev_text = name_a + s_and + name_b + s_clashed + pname + s_semi + w_name + s_prevailed;
+			const String duel_eid = log_ev_fast(is_chronicle_duel ? K.val_coloc_duel : K.val_npc_agency, ev_text, pid_a, pid_b, place_id, ev_data);
+
+			if (ties_on) {
+				const bool can_tie_duel = is_chronicle_duel || (hkc == wc::AG_HK_WAR_ENEMY) ||
+						(tier_a < 2) || (tier_b < 2) ||
+						(is_notable_cpp(sl_a, pa, pid_a) && is_notable_cpp(sl_b, pb, pid_b));
+				if (can_tie_duel) {
+					Dictionary cause_d;
+					cause_d[K.kind] = K.val_coloc_duel;
+					if (is_chronicle_duel) {
+						cause_d[K.event] = duel_eid;
+					}
+					Dictionary chg_d;
+					chg_d[K.kind] = K.val_soft;
+					if (hkc == wc::AG_HK_BLOOD_FEUD || hkc == wc::AG_HK_WAR_ENEMY) {
+						chg_d[K.holder] = loser_id;
+						chg_d[K.other] = winner_id;
+						chg_d[K.sk] = K.val_enmity;
+						chg_d[K.delta] = slight_enmity;
+					} else {
+						chg_d[K.holder] = pid_a;
+						chg_d[K.other] = pid_b;
+						chg_d[K.sk] = K.val_rival;
+						chg_d[K.delta] = close_fight_rival;
+					}
+					chg_d[K.cause] = cause_d;
+					tie_queue.push_back(chg_d);
+				}
+			}
+		} else if (outcome == 2) {
+			if (ties_on) {
+				const bool notable_a = is_notable_cpp(sl_a, pa, pid_a);
+				const bool notable_b = is_notable_cpp(sl_b, pb, pid_b);
+				const bool either_notable = notable_a || notable_b;
+				if (hkc == wc::AG_HK_COURTSHIP && either_notable) {
+					stop_ti = ti;
+					break;
+				}
+				++out_encounters;
+				const String name_a = get_person_name(pa, pid_a);
+				const String name_b = get_person_name(pb, pid_b);
+				const String &pname = get_place_name(pidx, place_id);
+				const bool has_kn = (pf_i & 2u) != 0u;
+				const bool has_fd = (pf_i & 4u) != 0u;
+				if (either_notable && !has_kn && !has_fd && static_cast<double>(rng.randf()) < 0.15) {
+					++out_ties_formed;
+					Dictionary chg_kn;
+					chg_kn[K.kind] = K.val_pinned;
+					chg_kn[K.a] = pid_a;
+					chg_kn[K.b] = pid_b;
+					chg_kn[K.pk] = K.ket_nghia;
+					chg_kn[K.authored] = false;
+					tie_queue.push_back(chg_kn);
+
+					Dictionary tp;
+					tp[K.a] = name_a;
+					tp[K.a_name] = name_a;
+					tp[K.b] = name_b;
+					tp[K.b_name] = name_b;
+					tp[K.tie_kind] = K.ket_nghia;
+					tp[K.place] = pname;
+					tp[K.place_name] = pname;
+
+					Dictionary ev_data;
+					ev_data[K.a] = pid_a;
+					ev_data[K.b] = pid_b;
+					ev_data[K.place] = place_id;
+					ev_data[K.tie_kind] = K.ket_nghia;
+					ev_data[K.hook_kind] = K.hook_name_by_code[hkc];
+					ev_data[K.text_key] = K.val_hist_coloc_bond_sworn;
+					ev_data[K.text_params] = tp;
+
+					const String ev_text = name_a + s_and + name_b + s_swore + pname + s_dot;
+					log_ev_fast(K.val_tie_formed, ev_text, pid_a, pid_b, place_id, ev_data);
+				} else {
+					Dictionary tp;
+					tp[K.a] = name_a;
+					tp[K.b] = name_b;
+					tp[K.place] = pname;
+					Dictionary ev_data;
+					ev_data[K.a] = pid_a;
+					ev_data[K.b] = pid_b;
+					ev_data[K.place] = place_id;
+					ev_data[K.kind] = K.val_coloc_bond;
+					ev_data[K.hook_kind] = K.hook_name_by_code[hkc];
+					ev_data[K.text_key] = K.val_hist_coloc_bond;
+					ev_data[K.text_params] = tp;
+					const String ev_text = name_a + s_and + name_b + s_exchanged + pname + s_dot;
+					log_ev_fast(K.val_npc_agency, ev_text, pid_a, pid_b, place_id, ev_data);
+
+					const bool can_soft_bond =
+							(st.ag_tier[static_cast<size_t>(sl_a)] < 2u) ||
+							(st.ag_tier[static_cast<size_t>(sl_b)] < 2u) ||
+							(notable_a && notable_b);
+					if (can_soft_bond) {
+						Dictionary cause_d;
+						cause_d[K.kind] = K.val_coloc_bond;
+						Dictionary chg_fr;
+						chg_fr[K.kind] = K.val_soft;
+						chg_fr[K.holder] = pid_a;
+						chg_fr[K.other] = pid_b;
+						chg_fr[K.sk] = K.val_friend;
+						chg_fr[K.delta] = 12;
+						chg_fr[K.cause] = cause_d;
+						tie_queue.push_back(chg_fr);
+						++out_ties_formed;
+					}
+				}
+			} else {
+				++out_encounters;
+				const String name_a = get_person_name(pa, pid_a);
+				const String name_b = get_person_name(pb, pid_b);
+				const String &pname = get_place_name(pidx, place_id);
+				Dictionary tp;
+				tp[K.a] = name_a;
+				tp[K.b] = name_b;
+				tp[K.place] = pname;
+				Dictionary ev_data;
+				ev_data[K.a] = pid_a;
+				ev_data[K.b] = pid_b;
+				ev_data[K.place] = place_id;
+				ev_data[K.kind] = K.val_coloc_bond;
+				ev_data[K.hook_kind] = K.hook_name_by_code[hkc];
+				ev_data[K.text_key] = K.val_hist_coloc_bond;
+				ev_data[K.text_params] = tp;
+				const String ev_text = name_a + s_and + name_b + s_met + pname + s_dot;
+				log_ev_fast(K.val_npc_agency, ev_text, pid_a, pid_b, place_id, ev_data);
+			}
+		} else {
+			++out_encounters;
+			const bool rivalry_spark = static_cast<double>(rng.randf()) < 0.12;
+			const String name_a = get_person_name(pa, pid_a);
+			const String name_b = get_person_name(pb, pid_b);
+			const String &pname = get_place_name(pidx, place_id);
+			Dictionary tp;
+			tp[K.a] = name_a;
+			tp[K.b] = name_b;
+			tp[K.place] = pname;
+			Dictionary ev_data;
+			ev_data[K.a] = pid_a;
+			ev_data[K.b] = pid_b;
+			ev_data[K.place] = place_id;
+			ev_data[K.kind] = rivalry_spark ? K.val_coloc_rivalry_spark : K.val_coloc_trade;
+			ev_data[K.hook_kind] = K.hook_name_by_code[hkc];
+			ev_data[K.text_key] = rivalry_spark ? K.val_hist_coloc_rivalry_spark : K.val_hist_coloc_trade;
+			ev_data[K.text_params] = tp;
+			const String ev_text = name_a + s_and + name_b + (rivalry_spark ? s_disputed : s_traded) + pname + s_dot;
+			log_ev_fast(K.val_npc_agency, ev_text, pid_a, pid_b, place_id, ev_data);
+			if (ties_on) {
+				const bool can_soft_trade =
+						(st.ag_tier[static_cast<size_t>(sl_a)] < 2u) ||
+						(st.ag_tier[static_cast<size_t>(sl_b)] < 2u) ||
+						(is_notable_cpp(sl_a, pa, pid_a) && is_notable_cpp(sl_b, pb, pid_b));
+				if (can_soft_trade) {
+					Dictionary cause_d;
+					cause_d[K.kind] = K.val_coloc_trade;
+					Dictionary chg_tr;
+					chg_tr[K.kind] = K.val_soft;
+					chg_tr[K.holder] = pid_a;
+					chg_tr[K.other] = pid_b;
+					chg_tr[K.sk] = rivalry_spark ? K.val_rival : K.val_friend;
+					chg_tr[K.delta] = rivalry_spark ? 10 : 8;
+					chg_tr[K.cause] = cause_d;
+					tie_queue.push_back(chg_tr);
+					++out_ties_formed;
+				}
+			}
+		}
+	}
+
+	next_id[K.events] = next_ev_n;
+	Dictionary res;
+	res["stop_ti"] = stop_ti;
+	res["encounters"] = out_encounters;
+	res["duels"] = out_duels;
+	res["ties_formed"] = out_ties_formed;
+	return res;
+}
+
+Dictionary WorldSimCore::build_static_place_cache(
+		const Dictionary &places_tbl,
+		const Dictionary &markets_tbl,
+		const PackedStringArray &canon_sr_names) {
+	const auto &K = get_ag_keys();
+	std::unordered_set<std::string> canon_sr;
+	for (int64_t i = 0; i < canon_sr_names.size(); ++i) {
+		CharString cs = canon_sr_names[i].utf8();
+		canon_sr.emplace(cs.get_data(), static_cast<size_t>(cs.length()));
+	}
+
+	Dictionary place_region;
+	Dictionary place_qi;
+	Dictionary place_danger;
+	Dictionary place_by_cid;
+	Dictionary market_set;
+	Dictionary hidden_places;
+
+	struct TopQiEntry {
+		double qi;
+		std::string pid_s;
+		String pid_g;
+	};
+	std::vector<TopQiEntry> top_qi_vec;
+	top_qi_vec.reserve(65);
+	std::unordered_map<std::string, std::vector<TopQiEntry>> top_qi_by_reg;
+	std::vector<float> qi_vals;
+	qi_vals.reserve(static_cast<size_t>(places_tbl.size()));
+
+	std::vector<std::string> safe_vec;
+	std::unordered_map<std::string, std::vector<std::string>> safe_by_reg_map;
+	std::vector<std::string> market_vec;
+	std::unordered_set<std::string> market_seen;
+	PackedStringArray sr_candidates;
+
+	const Array pkeys = places_tbl.keys();
+	const int64_t np = pkeys.size();
+	for (int64_t i = 0; i < np; ++i) {
+		const Variant &raw_pid = pkeys[i];
+		const Variant pl_v = places_tbl.get(raw_pid, K.nil);
+		if (pl_v.get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const Dictionary pl = static_cast<Dictionary>(pl_v);
+		const String pid_g = (raw_pid.get_type() == Variant::STRING) ? static_cast<String>(raw_pid) : pl.get(K.id, raw_pid).stringify();
+		if (pid_g.is_empty()) {
+			continue;
+		}
+		CharString pid_cs = pid_g.utf8();
+		const std::string pid_s(pid_cs.get_data(), static_cast<size_t>(pid_cs.length()));
+
+		const Variant rid_v = pl.get(K.region_id, K.nil);
+		const String rid_g = (rid_v.get_type() == Variant::NIL) ? String()
+				: ((rid_v.get_type() == Variant::STRING) ? static_cast<String>(rid_v) : rid_v.stringify());
+		place_region[pid_g] = rid_g;
+
+		const Variant cid_v = pl.get(K.continent_id, K.nil);
+		if (cid_v.get_type() != Variant::NIL) {
+			const int64_t cid = static_cast<int64_t>(var_to_i32(cid_v, 0));
+			if (!place_by_cid.has(cid)) {
+				place_by_cid[cid] = pid_g;
+			}
+		}
+
+		double eff_qi = 1.0;
+		const Variant dens_v = pl.get(K.density, K.nil);
+		if (dens_v.get_type() != Variant::NIL) {
+			eff_qi = var_to_f64(dens_v, 1.0);
+		} else {
+			const Variant qv = pl.get(K.qi, K.nil);
+			if (qv.get_type() == Variant::DICTIONARY) {
+				const Variant ldv = static_cast<Dictionary>(qv).get(K.land_density, K.nil);
+				if (ldv.get_type() != Variant::NIL) {
+					eff_qi = var_to_f64(ldv, 1.0);
+				}
+			}
+		}
+		const Variant qmd_v = pl.get(K.qi_mult_divine, K.nil);
+		if (qmd_v.get_type() != Variant::NIL) {
+			double raw_f = var_to_f64(qmd_v, 1.0);
+			if (!std::isnan(raw_f) && !std::isinf(raw_f)) {
+				eff_qi *= wc::ag_detail::clamp_d(raw_f, 0.25, 5.0);
+			}
+		}
+		place_qi[pid_g] = eff_qi;
+
+		const Variant dng_v = pl.get(K.danger, K.nil);
+		const int32_t danger = var_to_i32(dng_v, 1);
+		place_danger[pid_g] = danger;
+
+		const Variant hid_v = pl.get(K.hidden, K.nil);
+		if (var_truthy(hid_v)) {
+			hidden_places[pid_g] = true;
+			continue;
+		}
+
+		const float eff_qi_f = static_cast<float>(eff_qi);
+		qi_vals.push_back(eff_qi_f);
+
+		// Maintain exact top-64 by (-float32(eff_qi), pid) matching GDScript PackedFloat32Array comparison!
+		const double cmp_qi = static_cast<double>(eff_qi_f);
+		if (top_qi_vec.size() < 64u || cmp_qi > top_qi_vec.back().qi ||
+				(cmp_qi == top_qi_vec.back().qi && pid_s < top_qi_vec.back().pid_s)) {
+			size_t ins = top_qi_vec.size();
+			while (ins > 0u) {
+				const auto &prev = top_qi_vec[ins - 1u];
+				if (cmp_qi > prev.qi || (cmp_qi == prev.qi && pid_s < prev.pid_s)) {
+					--ins;
+				} else {
+					break;
+				}
+			}
+			if (top_qi_vec.size() < 64u) {
+				top_qi_vec.insert(top_qi_vec.begin() + static_cast<ptrdiff_t>(ins), { cmp_qi, pid_s, pid_g });
+			} else {
+				for (size_t mv = 63u; mv > ins; --mv) {
+					top_qi_vec[mv] = std::move(top_qi_vec[mv - 1u]);
+				}
+				top_qi_vec[ins] = { cmp_qi, pid_s, pid_g };
+			}
+		}
+		if (!rid_g.is_empty()) {
+			CharString rcs_q = rid_g.utf8();
+			auto &rvec = top_qi_by_reg[std::string(rcs_q.get_data(), static_cast<size_t>(rcs_q.length()))];
+			if (rvec.size() < 8u || cmp_qi > rvec.back().qi ||
+					(cmp_qi == rvec.back().qi && pid_s < rvec.back().pid_s)) {
+				size_t rins = rvec.size();
+				while (rins > 0u) {
+					const auto &prev = rvec[rins - 1u];
+					if (cmp_qi > prev.qi || (cmp_qi == prev.qi && pid_s < prev.pid_s)) {
+						--rins;
+					} else {
+						break;
+					}
+				}
+				if (rvec.size() < 8u) {
+					rvec.insert(rvec.begin() + static_cast<ptrdiff_t>(rins), { cmp_qi, pid_s, pid_g });
+				} else {
+					for (size_t mv = 7u; mv > rins; --mv) {
+						rvec[mv] = std::move(rvec[mv - 1u]);
+					}
+					rvec[rins] = { cmp_qi, pid_s, pid_g };
+				}
+			}
+		}
+
+		const Variant mkt_v = pl.get(K.market, K.nil);
+		const bool has_mkt = var_truthy(mkt_v);
+		if (has_mkt) {
+			market_set[pid_g] = true;
+			market_seen.insert(pid_s);
+			market_vec.push_back(pid_s);
+		}
+
+		const Variant pk_v = pl.get(K.kind, K.nil);
+		const std::string pkind = (pk_v.get_type() != Variant::NIL) ? var_to_std_str(pk_v) : std::string();
+		if (danger <= 2 && (has_mkt || K.safe_place_kinds.find(pkind) != K.safe_place_kinds.end())) {
+			safe_vec.push_back(pid_s);
+			if (!rid_g.is_empty()) {
+				CharString rcs = rid_g.utf8();
+				safe_by_reg_map[std::string(rcs.get_data(), static_cast<size_t>(rcs.length()))].push_back(pid_s);
+			}
+		}
+
+		if (pkind == "secret_realm") {
+			sr_candidates.append(pid_g);
+		} else {
+			const Variant nv = pl.get(K.name, K.nil);
+			if (nv.get_type() == Variant::STRING && canon_sr.find(var_to_std_str(nv)) != canon_sr.end()) {
+				sr_candidates.append(pid_g);
+			}
+		}
+	}
+
+	const Array mvals = markets_tbl.values();
+	for (int64_t i = 0; i < mvals.size(); ++i) {
+		const Variant mv = mvals[i];
+		if (mv.get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const Dictionary mk = static_cast<Dictionary>(mv);
+		const Variant hubs[2] = { mk.get(K.primary_place_id, K.nil), mk.get(K.hub_place_id, K.nil) };
+		for (int h = 0; h < 2; ++h) {
+			const String hpid = (hubs[h].get_type() == Variant::STRING) ? static_cast<String>(hubs[h]) : (hubs[h].get_type() == Variant::NIL ? String() : hubs[h].stringify());
+			if (hpid.is_empty()) {
+				continue;
+			}
+			CharString hcs = hpid.utf8();
+			std::string hpid_s(hcs.get_data(), static_cast<size_t>(hcs.length()));
+			if (market_seen.find(hpid_s) == market_seen.end() && places_tbl.has(hpid)) {
+				const Variant hpl_v = places_tbl[hpid];
+				if (hpl_v.get_type() == Variant::DICTIONARY && !var_truthy(static_cast<Dictionary>(hpl_v).get(K.hidden, K.nil))) {
+					market_set.set(hpid, true);
+					market_seen.insert(hpid_s);
+					market_vec.push_back(std::move(hpid_s));
+				}
+			}
+		}
+	}
+
+	std::sort(market_vec.begin(), market_vec.end());
+	std::sort(safe_vec.begin(), safe_vec.end());
+
+	PackedStringArray market_places;
+	market_places.resize(static_cast<int64_t>(market_vec.size()));
+	for (size_t i = 0; i < market_vec.size(); ++i) {
+		market_places[static_cast<int64_t>(i)] = String::utf8(market_vec[i].c_str(), static_cast<int64_t>(market_vec[i].size()));
+	}
+	PackedStringArray safe_places;
+	safe_places.resize(static_cast<int64_t>(safe_vec.size()));
+	for (size_t i = 0; i < safe_vec.size(); ++i) {
+		safe_places[static_cast<int64_t>(i)] = String::utf8(safe_vec[i].c_str(), static_cast<int64_t>(safe_vec[i].size()));
+	}
+	Dictionary safe_by_region;
+	for (auto &kv : safe_by_reg_map) {
+		std::sort(kv.second.begin(), kv.second.end());
+		PackedStringArray rarr;
+		rarr.resize(static_cast<int64_t>(kv.second.size()));
+		for (size_t i = 0; i < kv.second.size(); ++i) {
+			rarr[static_cast<int64_t>(i)] = String::utf8(kv.second[i].c_str(), static_cast<int64_t>(kv.second[i].size()));
+		}
+		safe_by_region.set(String::utf8(kv.first.c_str(), static_cast<int64_t>(kv.first.size())), rarr);
+	}
+	PackedStringArray high_qi_places;
+	high_qi_places.resize(static_cast<int64_t>(top_qi_vec.size()));
+	for (size_t i = 0; i < top_qi_vec.size(); ++i) {
+		high_qi_places[static_cast<int64_t>(i)] = top_qi_vec[i].pid_g;
+	}
+	Dictionary high_qi_by_region;
+	for (const auto &kv : top_qi_by_reg) {
+		PackedStringArray rarr;
+		rarr.resize(static_cast<int64_t>(kv.second.size()));
+		for (size_t i = 0; i < kv.second.size(); ++i) {
+			rarr[static_cast<int64_t>(i)] = kv.second[i].pid_g;
+		}
+		high_qi_by_region.set(String::utf8(kv.first.c_str(), static_cast<int64_t>(kv.first.size())), rarr);
+	}
+
+	double med_qi = 1.0;
+	double top_qi = 1.0;
+	double top_qi_85 = 0.85;
+	if (!qi_vals.empty()) {
+		std::sort(qi_vals.begin(), qi_vals.end());
+		med_qi = static_cast<double>(qi_vals[qi_vals.size() / 2u]);
+		top_qi = static_cast<double>(qi_vals.back());
+		top_qi_85 = top_qi * 0.85;
+	}
+
+	Dictionary res;
+	res["place_region"] = place_region;
+	res["place_qi"] = place_qi;
+	res["place_danger"] = place_danger;
+	res["place_by_cid"] = place_by_cid;
+	res["safe_places"] = safe_places;
+	res["safe_by_region"] = safe_by_region;
+	res["market_places"] = market_places;
+	res["market_set"] = market_set;
+	res["high_qi_places"] = high_qi_places;
+	res["high_qi_by_region"] = high_qi_by_region;
+	res["median_qi"] = med_qi;
+	res["top_qi"] = top_qi;
+	res["top_qi_85"] = top_qi_85;
+	res["sr_candidates"] = sr_candidates;
+	res["hidden_places"] = hidden_places;
+	return res;
+}
+
 void WorldSimCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("step_money_npcs", "params"), &WorldSimCore::step_money_npcs);
 	ClassDB::bind_method(
@@ -1722,6 +6802,30 @@ void WorldSimCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("step_cave_abode", "params"), &WorldSimCore::step_cave_abode);
 	ClassDB::bind_method(D_METHOD("step_s2_people_batch", "params"), &WorldSimCore::step_s2_people_batch);
 	ClassDB::bind_method(D_METHOD("recompute_talent_place", "params"), &WorldSimCore::recompute_talent_place);
+	ClassDB::bind_method(D_METHOD("build_travel_cost_matrix", "params"), &WorldSimCore::build_travel_cost_matrix);
+	ClassDB::bind_method(D_METHOD("register_travel_matrix", "params"), &WorldSimCore::register_travel_matrix);
+	ClassDB::bind_method(
+			D_METHOD("agency_step_travelers_batch", "cache_key", "o_idx", "d_idx", "realm", "elapsed", "total"),
+			&WorldSimCore::agency_step_travelers_batch);
+	ClassDB::bind_method(D_METHOD("agency_step_active_travelers", "params"), &WorldSimCore::agency_step_active_travelers);
+	ClassDB::bind_method(D_METHOD("agency_eval_due_batch", "params"), &WorldSimCore::agency_eval_due_batch);
+	ClassDB::bind_method(D_METHOD("agency_filter_due_batch", "params"), &WorldSimCore::agency_filter_due_batch);
+	ClassDB::bind_method(D_METHOD("agency_score_and_plan_batch", "params"), &WorldSimCore::agency_score_and_plan_batch);
+	ClassDB::bind_method(D_METHOD("agency_build_coloc_shortlists", "params"), &WorldSimCore::agency_build_coloc_shortlists);
+	ClassDB::bind_method(D_METHOD("compute_string_lex_ranks", "keys"), &WorldSimCore::compute_string_lex_ranks);
+	ClassDB::bind_method(
+			D_METHOD("compute_lex_ranks_from_bytes", "bytes", "offsets"),
+			&WorldSimCore::compute_lex_ranks_from_bytes);
+	ClassDB::bind_method(D_METHOD("build_pid_tables", "keys", "phase_prefix_hash"), &WorldSimCore::build_pid_tables);
+	ClassDB::bind_method(D_METHOD("evict_agency_cache", "db_id"), &WorldSimCore::evict_agency_cache);
+	ClassDB::bind_method(D_METHOD("agency_sync_state", "params"), &WorldSimCore::agency_sync_state);
+	ClassDB::bind_method(D_METHOD("agency_step_travelers_cached", "params"), &WorldSimCore::agency_step_travelers_cached);
+	ClassDB::bind_method(D_METHOD("agency_eval_and_commit_cached", "params"), &WorldSimCore::agency_eval_and_commit_cached);
+	ClassDB::bind_method(D_METHOD("agency_coloc_cached", "params"), &WorldSimCore::agency_coloc_cached);
+	ClassDB::bind_method(D_METHOD("agency_resolve_coloc_chunk", "params"), &WorldSimCore::agency_resolve_coloc_chunk);
+	ClassDB::bind_method(
+			D_METHOD("build_static_place_cache", "places_tbl", "markets_tbl", "canon_sr_names"),
+			&WorldSimCore::build_static_place_cache);
 }
 
 // =================================================================================================

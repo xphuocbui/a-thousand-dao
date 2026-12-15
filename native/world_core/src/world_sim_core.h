@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dao_do_tree_solver.hpp"
+#include "world_agency_solver.hpp"
 #include "world_economy_solver.hpp"
 #include "world_geo_solver.hpp"
 #include "world_misc_solver.hpp"
@@ -11,6 +12,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
@@ -18,7 +20,12 @@
 #include <godot_cpp/variant/string.hpp>
 
 #include <atomic>
+#include <deque>
+#include <memory>
+#include <mutex>
 #include <shared_mutex>
+#include <string>
+#include <unordered_map>
 
 namespace wc {
 
@@ -118,6 +125,39 @@ public:
 	godot::Dictionary step_s2_people_batch(const godot::Dictionary &params);
 	godot::Dictionary recompute_talent_place(const godot::Dictionary &params);
 
+	// Phase 3 Story 3.3b Native Agency Kernels (ADR-0017).
+	godot::Dictionary build_travel_cost_matrix(const godot::Dictionary &params);
+	bool register_travel_matrix(const godot::Dictionary &params);
+	godot::PackedInt32Array agency_step_travelers_batch(
+			const godot::String &cache_key,
+			const godot::PackedInt32Array &o_idx,
+			const godot::PackedInt32Array &d_idx,
+			const godot::PackedInt32Array &realm,
+			const godot::PackedInt32Array &elapsed,
+			const godot::PackedInt32Array &total);
+	godot::Dictionary agency_step_active_travelers(const godot::Dictionary &params);
+	godot::Dictionary agency_eval_due_batch(const godot::Dictionary &params);
+	godot::Dictionary agency_filter_due_batch(const godot::Dictionary &params);
+	godot::Dictionary agency_score_and_plan_batch(const godot::Dictionary &params);
+	godot::Dictionary agency_build_coloc_shortlists(const godot::Dictionary &params);
+	godot::PackedInt32Array compute_string_lex_ranks(const godot::PackedStringArray &keys);
+	godot::PackedInt32Array compute_lex_ranks_from_bytes(
+			const godot::PackedByteArray &bytes,
+			const godot::PackedInt32Array &offsets);
+	godot::Dictionary build_pid_tables(const godot::PackedStringArray &keys, int64_t phase_prefix_hash);
+
+	// Phase 3 Story 3.3b Part 3: Cached C++ Agency World State Kernels (zero per-season marshaling).
+	void evict_agency_cache(int64_t db_id);
+	godot::Dictionary agency_sync_state(const godot::Dictionary &params);
+	godot::Dictionary agency_step_travelers_cached(const godot::Dictionary &params);
+	godot::Dictionary agency_eval_and_commit_cached(const godot::Dictionary &params);
+	godot::Dictionary agency_coloc_cached(const godot::Dictionary &params);
+	godot::Dictionary agency_resolve_coloc_chunk(const godot::Dictionary &params);
+	godot::Dictionary build_static_place_cache(
+			const godot::Dictionary &places_tbl,
+			const godot::Dictionary &markets_tbl,
+			const godot::PackedStringArray &canon_sr_names);
+
 protected:
 	static void _bind_methods();
 
@@ -130,6 +170,34 @@ private:
 	std::atomic_flag abode_busy = ATOMIC_FLAG_INIT;
 	std::atomic_flag s2_busy = ATOMIC_FLAG_INIT;
 	std::atomic_flag tp_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag ag_eval_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag ag_filter_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag ag_plan_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag ag_coloc_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag ag_step_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag ag_act_step_busy = ATOMIC_FLAG_INIT;
+	std::mutex travel_cache_mutex;
+	std::unordered_map<std::string, std::shared_ptr<wc::AgencyTravelMatrix>> travel_cache;
+	std::deque<std::string> travel_cache_order;
+	struct AgencyGodotCache;
+	std::mutex agency_cache_mutex;
+	std::unordered_map<int64_t, std::shared_ptr<wc::AgencyWorldState>> agency_cache;
+	std::unordered_map<int64_t, std::shared_ptr<AgencyGodotCache>> agency_gd_cache;
+	std::deque<int64_t> agency_cache_order;
+	struct AgencyKeyPool;
+	std::unique_ptr<AgencyKeyPool> ag_keys;
+	std::mutex ag_keys_mutex;
+	const AgencyKeyPool &get_ag_keys();
+	std::shared_ptr<wc::AgencyWorldState> get_or_create_agency_state(int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd = nullptr);
+	std::shared_ptr<wc::AgencyWorldState> find_agency_state(int64_t db_id, std::shared_ptr<AgencyGodotCache> *out_gd = nullptr);
+
+public:
+	WorldSimCore();
+	~WorldSimCore();
+
+private:
+	std::vector<int32_t> ag_step_hop_scratch;
+	std::vector<int32_t> ag_step_out_buf;
 	wc::MoneyNpcOutputs money_out;
 	wc::MissionPayoutResult miss_out;
 	wc::EconomyMarketOutputs econ_out;
@@ -138,6 +206,11 @@ private:
 	wc::CaveAbodeOutputs abode_out;
 	wc::S2PeopleOutputs s2_out;
 	wc::TalentPlaceOutputs tp_out;
+	wc::AgencyEvalDueOutputs ag_eval_out;
+	wc::AgencyFilterDueOutputs ag_filter_out;
+	wc::AgencyScoreAndPlanOutputs ag_plan_out;
+	wc::AgencyColocOutputs ag_coloc_out;
+	wc::AgencyStepActiveTravelersOutputs ag_act_step_out;
 };
 
 // Persistent static Đạo Đồ CSR handle baked once per DaoDoTree (Kernel 7A, ADR-0015).
