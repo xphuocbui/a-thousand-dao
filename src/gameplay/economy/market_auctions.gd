@@ -712,6 +712,24 @@ static func on_person_death(db: WorldDB, person_id: String, player: Character = 
 	return res
 
 
+## Pre-detach auction, escrow & Claim Box cleanup (`ADR-0017` Decision 1.4, Story 1.1).
+## Reconciles pending refunds, auto-leaves any entered `"open"` auction, cancels & refunds all remaining
+## `"announced"`/`"open"` pending consigned lots onto live [param player], and sweeps all Claim Box items.
+static func cleanup_for_detach(
+	db: WorldDB,
+	player: Character,
+	gd: GameData = null,
+	money: MoneyLedger = null,
+	s_abs: int = 0,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var res: Dictionary = _Clearing.cleanup_for_detach(db, player, gd, money, s_abs, builds)
+	_sync_cache_ids()
+	if player != null:
+		_refund_sold_player_lot_trees(player, Array(res.get("settled_lots", [])))
+	return res
+
+
 ## Returns all active (`"announced"` or `"open"`) consigned lot descriptors for [param person_id].
 static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
 	var res: Array = _Clearing.consigned_lots_of(db, person_id)

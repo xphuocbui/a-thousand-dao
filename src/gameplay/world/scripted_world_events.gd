@@ -25,6 +25,8 @@ const _GreatProjectsSim = preload("res://src/gameplay/world/great_projects_sim.g
 const DATA_FILE := "world_scripted_events"
 ## WorldDB `world` table record id tracking fired and skipped scripted event outcomes.
 const WORLD_STATE_ID := "w_scripted_events"
+## Canonical `world:w_npc_arcs.actor_claims` reservation owner for `ScriptedWorldEvents` (`ADR-0017` D5.1).
+const CLAIM_OWNER := "scripted"
 ## Outcome marker persisted when a required cast member is dead or absent in the world.
 const OUTCOME_SKIPPED_DEAD := "skipped_dead"
 ## Outcome marker persisted when no branch matches the current world flags.
@@ -93,15 +95,18 @@ static func tick_season(
 		var ev_id: String = _str(ev, "id")
 		if ev_id == "" or fired.has(ev_id):
 			continue
+		var claim_ref: String = "scripted:" + ev_id
 		var actor_res: Dictionary = _resolve_actors_or_fallback(
-			db, ctx.cast_by_key as Dictionary, ctx.sect_by_key as Dictionary, ev
+			db, ctx.cast_by_key as Dictionary, ctx.sect_by_key as Dictionary, ev, abs_season, claim_ref
 		)
 		if not bool(actor_res.get("ok", false)):
+			WorldTicker.release_actor_claims(db, CLAIM_OWNER, claim_ref)
 			fired[ev_id] = OUTCOME_SKIPPED_DEAD
 			state_dirty = true
 			continue
-		var branch: Dictionary = _select_branch(ctx, ev, _arr(ev, "branches"), abs_season, actor_res)
+		var branch: Dictionary = _select_branch(ctx, ev, _arr(ev, "branches"), abs_season, actor_res, claim_ref)
 		if branch.is_empty():
+			WorldTicker.release_actor_claims(db, CLAIM_OWNER, claim_ref)
 			fired[ev_id] = OUTCOME_SKIPPED_NO_BRANCH
 			state_dirty = true
 			continue
@@ -115,6 +120,12 @@ static func tick_season(
 			logged_ids.append(eid)
 			if news != null:
 				news.append(eid)
+		var rel_id: String = _str(branch, "release_claim_id")
+		if rel_id == "":
+			rel_id = _str(ev, "release_claim_id")
+		if rel_id != "":
+			release_scripted_claim(db, rel_id)
+		_record_scripted_claims(db, ev, branch, ctx.cast_by_key as Dictionary, actor_res, mut_res, claim_ref, abs_season)
 		var outcome_id: String = branch_id
 		if bool(mut_res.get("wedding_attempted", false)) and not bool(mut_res.get("wedding_performed", false)):
 			outcome_id = "%s:pact_only" % branch_id if int(mut_res.get("diplomatic_pacts", 0)) > 0 else "%s:marriage_blocked" % branch_id
@@ -153,6 +164,57 @@ static func set_world_flag(db: WorldDB, flag_name: String, value: Variant = true
 static func clear_world_flag(db: WorldDB, flag_name: String) -> void:
 	if db != null and flag_name != "":
 		_EventStore.clear_flag(db, "world", flag_name)
+
+
+## Releases any active `world:w_npc_arcs.actor_claims` held by `ScriptedWorldEvents` for [param ev_id].
+static func release_scripted_claim(db: WorldDB, ev_id: String) -> int:
+	if db == null:
+		return 0
+	var clean_id: String = ev_id.strip_edges()
+	if clean_id == "":
+		return 0
+	var ref_id: String = clean_id if clean_id.begins_with("scripted:") else ("scripted:" + clean_id)
+	return WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
+
+
+static func _record_scripted_claims(
+	db: WorldDB,
+	ev: Dictionary,
+	branch: Dictionary,
+	cast_by_key: Dictionary,
+	actor_res: Dictionary,
+	mut_res: Dictionary,
+	claim_ref: String,
+	abs_season: int
+) -> void:
+	if db == null or claim_ref == "" or abs_season < 0:
+		return
+	var claim_span: int = maxi(0, int(branch.get("claim_seasons", ev.get("claim_seasons", 0))))
+	if claim_span <= 0 and not db.has_record("world", WorldDB.NPC_ARCS_RECORD_ID):
+		return
+	var pids: Array[String] = []
+	var seen: Dictionary = {}
+	var primary_pid: String = str(mut_res.get("primary_pid", "")).strip_edges()
+	if primary_pid != "" and not seen.has(primary_pid):
+		seen[primary_pid] = true
+		pids.append(primary_pid)
+	var remapped: Dictionary = _dict(actor_res, "remapped")
+	for raw_pid in remapped.values():
+		var rpid: String = str(raw_pid).strip_edges()
+		if rpid != "" and not seen.has(rpid):
+			seen[rpid] = true
+			pids.append(rpid)
+	var explicit_claims: Array = _arr(branch, "claim_actors")
+	if explicit_claims.is_empty():
+		explicit_claims = _arr(ev, "claim_actors")
+	for raw_a in explicit_claims:
+		var apid: String = _resolve_person_id(db, cast_by_key, raw_a)
+		if apid != "" and not seen.has(apid):
+			seen[apid] = true
+			pids.append(apid)
+	var until_s: int = abs_season + claim_span
+	for pid in pids:
+		WorldTicker.try_claim_actors(db, [pid], CLAIM_OWNER, claim_ref, until_s, abs_season)
 
 
 # --- Internal Helpers -----------------------------------------------------------------------------
@@ -301,7 +363,14 @@ static func _is_better_fallback(a: Dictionary, b: Dictionary, compare_rank: bool
 	return str(a.get("id", "")) < str(b.get("id", ""))
 
 
-static func _is_eligible_fallback_npc(rec: Dictionary, dead_pid: String, used_pids: Dictionary) -> bool:
+static func _is_eligible_fallback_npc(
+	rec: Dictionary,
+	dead_pid: String,
+	used_pids: Dictionary,
+	db: WorldDB = null,
+	abs_season: int = -1,
+	claim_ref: String = ""
+) -> bool:
 	if rec.is_empty():
 		return false
 	var pid: String = str(rec.get("id", ""))
@@ -310,6 +379,8 @@ static func _is_eligible_fallback_npc(rec: Dictionary, dead_pid: String, used_pi
 	if not bool(rec.get("alive", false)):
 		return false
 	if bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+		return false
+	if db != null and abs_season >= 0 and WorldTicker.is_actor_claimed(db, pid, abs_season, CLAIM_OWNER, claim_ref):
 		return false
 	return true
 
@@ -320,7 +391,9 @@ static func _find_fallback_for_role(
 	sect_id: String,
 	role: String,
 	has_later_elder: bool,
-	used_pids: Dictionary
+	used_pids: Dictionary,
+	abs_season: int = -1,
+	claim_ref: String = ""
 ) -> Dictionary:
 	var best: Dictionary = {}
 	match role:
@@ -331,7 +404,7 @@ static func _find_fallback_for_role(
 				if not (rec_v is Dictionary):
 					continue
 				var prec: Dictionary = rec_v as Dictionary
-				if not _is_eligible_fallback_npc(prec, dead_pid, used_pids):
+				if not _is_eligible_fallback_npc(prec, dead_pid, used_pids, db, abs_season, claim_ref):
 					continue
 				if str(prec.get("master_id", "")) != dead_pid:
 					continue
@@ -352,7 +425,7 @@ static func _find_fallback_for_role(
 				if other_id == "":
 					continue
 				var orec: Dictionary = db.peek_record("people", other_id)
-				if not _is_eligible_fallback_npc(orec, dead_pid, used_pids):
+				if not _is_eligible_fallback_npc(orec, dead_pid, used_pids, db, abs_season, claim_ref):
 					continue
 				if best.is_empty() or _is_better_fallback(orec, best, false):
 					best = orec
@@ -364,7 +437,7 @@ static func _find_fallback_for_role(
 			var lid: String = str(srec.get("leader_id", "")).strip_edges()
 			if lid != "":
 				var lrec: Dictionary = db.peek_record("people", lid)
-				if _is_eligible_fallback_npc(lrec, dead_pid, used_pids):
+				if _is_eligible_fallback_npc(lrec, dead_pid, used_pids, db, abs_season, claim_ref):
 					return lrec
 			var best_head: Dictionary = {}
 			var best_any: Dictionary = {}
@@ -372,7 +445,7 @@ static func _find_fallback_for_role(
 				if not (rec_v is Dictionary):
 					continue
 				var prec: Dictionary = rec_v as Dictionary
-				if not _is_eligible_fallback_npc(prec, dead_pid, used_pids):
+				if not _is_eligible_fallback_npc(prec, dead_pid, used_pids, db, abs_season, claim_ref):
 					continue
 				if str(prec.get("sect_id", "")) != sect_id:
 					continue
@@ -393,7 +466,7 @@ static func _find_fallback_for_role(
 				if not (rec_v is Dictionary):
 					continue
 				var prec: Dictionary = rec_v as Dictionary
-				if not _is_eligible_fallback_npc(prec, dead_pid, used_pids):
+				if not _is_eligible_fallback_npc(prec, dead_pid, used_pids, db, abs_season, claim_ref):
 					continue
 				if str(prec.get("sect_id", "")) != sect_id:
 					continue
@@ -409,7 +482,13 @@ static func _find_fallback_for_role(
 
 
 static func _find_fallback_actor(
-	db: WorldDB, dead_pid: String, sect_id: String, roles: Array[String], used_pids: Dictionary
+	db: WorldDB,
+	dead_pid: String,
+	sect_id: String,
+	roles: Array[String],
+	used_pids: Dictionary,
+	abs_season: int = -1,
+	claim_ref: String = ""
 ) -> Dictionary:
 	for i in roles.size():
 		var role: String = roles[i]
@@ -419,7 +498,9 @@ static func _find_fallback_actor(
 				if roles[j] == "elder":
 					has_later_elder = true
 					break
-		var cand: Dictionary = _find_fallback_for_role(db, dead_pid, sect_id, role, has_later_elder, used_pids)
+		var cand: Dictionary = _find_fallback_for_role(
+			db, dead_pid, sect_id, role, has_later_elder, used_pids, abs_season, claim_ref
+		)
 		if not cand.is_empty():
 			return {
 				"pid": str(cand.get("id", "")),
@@ -430,7 +511,12 @@ static func _find_fallback_actor(
 
 
 static func _resolve_actors_or_fallback(
-	db: WorldDB, cast_by_key: Dictionary, sect_by_key: Dictionary, ev: Dictionary
+	db: WorldDB,
+	cast_by_key: Dictionary,
+	sect_by_key: Dictionary,
+	ev: Dictionary,
+	abs_season: int = -1,
+	claim_ref: String = ""
 ) -> Dictionary:
 	var req_alive: Array = _arr(ev, "requires_alive")
 	var roles: Array[String] = _fallback_roles(ev)
@@ -483,7 +569,7 @@ static func _resolve_actors_or_fallback(
 		var sect_id: String = str(dead_rec.get("sect_id", "")).strip_edges()
 		if sect_id == "":
 			sect_id = ev_sect_id
-		var fb: Dictionary = _find_fallback_actor(db, dead_pid, sect_id, roles, used_pids)
+		var fb: Dictionary = _find_fallback_actor(db, dead_pid, sect_id, roles, used_pids, abs_season, claim_ref)
 		var fb_pid: String = str(fb.get("pid", ""))
 		if fb_pid == "":
 			if has_req_dead:
@@ -558,7 +644,8 @@ static func _is_royal_marriage_pair_eligible(
 	cast_by_key: Dictionary,
 	entry: Dictionary,
 	player_id: String,
-	abs_season: int
+	abs_season: int,
+	claim_ref: String = ""
 ) -> bool:
 	if not Ties.enabled(gd):
 		return false
@@ -573,12 +660,16 @@ static func _is_royal_marriage_pair_eligible(
 	if respect_guardrail and (
 		CastLifeEngine.is_player_courting(db, gd, pid_a, player_id, [], abs_season)
 		or CastLifeEngine.is_player_courting(db, gd, pid_b, player_id, [], abs_season)
+		or WorldTicker.is_actor_claimed(db, pid_a, abs_season, CLAIM_OWNER, claim_ref)
+		or WorldTicker.is_actor_claimed(db, pid_b, abs_season, CLAIM_OWNER, claim_ref)
 	):
 		return false
 	return true
 
 
-static func _branch_marriages_eligible(ctx: Dictionary, br: Dictionary, actor_res: Dictionary) -> bool:
+static func _branch_marriages_eligible(
+	ctx: Dictionary, br: Dictionary, actor_res: Dictionary, claim_ref: String = ""
+) -> bool:
 	var db: WorldDB = ctx.db as WorldDB
 	var gd: GameData = ctx.gd as GameData
 	var cast_by_key: Dictionary = ctx.cast_by_key as Dictionary
@@ -589,7 +680,7 @@ static func _branch_marriages_eligible(ctx: Dictionary, br: Dictionary, actor_re
 	for raw_e in _as_dict_list(mut.get("royal_marriage", null)):
 		if raw_e is Dictionary:
 			if not _is_royal_marriage_pair_eligible(
-				db, gd, cast_by_key, raw_e as Dictionary, player_id, abs_season
+				db, gd, cast_by_key, raw_e as Dictionary, player_id, abs_season, claim_ref
 			):
 				return false
 	for t_raw in _arr(mut, "ties_add"):
@@ -611,7 +702,12 @@ static func _branch_marriages_eligible(ctx: Dictionary, br: Dictionary, actor_re
 
 
 static func _select_branch(
-	ctx: Dictionary, _ev: Dictionary, branches: Array, abs_season: int, actor_res: Dictionary = {}
+	ctx: Dictionary,
+	_ev: Dictionary,
+	branches: Array,
+	abs_season: int,
+	actor_res: Dictionary = {},
+	claim_ref: String = ""
 ) -> Dictionary:
 	var db: WorldDB = ctx.db as WorldDB
 	var deferred_blocked_marriage: Dictionary = {}
@@ -622,7 +718,7 @@ static func _select_branch(
 		if not _branch_flags_match(db, br, abs_season):
 			continue
 		if _branch_has_marriage_mutation(br):
-			if _branch_marriages_eligible(ctx, br, actor_res):
+			if _branch_marriages_eligible(ctx, br, actor_res, claim_ref):
 				return br
 			if deferred_blocked_marriage.is_empty():
 				deferred_blocked_marriage = br
@@ -752,6 +848,14 @@ static func _apply_mutations(
 			if mut.has("home") and mut["home"] != null:
 				var target_place: String = _resolve_place_id(db, place_by_cid, mut["home"])
 				if target_place != "":
+					NpcTravelResolver.clear_travel(db, primary_pid)
+					var live_raw: Variant = db.table_view("people").get(primary_pid, null)
+					if live_raw is Dictionary:
+						var cleared_ag: Variant = (live_raw as Dictionary).get("agent", null)
+						if cleared_ag == null:
+							prec.erase("agent")
+						else:
+							prec["agent"] = cleared_ag
 					prec["location_id"] = target_place
 					prec["home_id"] = target_place
 					person_dirty = true
@@ -873,8 +977,9 @@ static func _apply_mutations(
 	if not rm_entries.is_empty():
 		wedding_attempted = true
 		wedding_expected_count += rm_entries.size()
+	var claim_ref: String = "scripted:" + ev_id
 	var rm_res: Dictionary = _apply_royal_marriages(
-		db, gd, cast_by_key, sect_by_key, rm_entries, abs_season
+		db, gd, cast_by_key, sect_by_key, rm_entries, abs_season, claim_ref
 	)
 	wedding_performed_count += int(rm_res.get("marriages", 0))
 	diplomatic_pacts_count += int(rm_res.get("diplomatic_pacts", 0))
@@ -905,7 +1010,14 @@ static func _apply_mutations(
 		db, gd, sect_by_key, place_by_cid, _as_dict_list(mut.get("great_project_start", null)), year, season
 	)
 	var dissem_res: Dictionary = _apply_technique_dissemination(
-		db, gd, cast_by_key, sect_by_key, _as_dict_list(mut.get("technique_dissemination", null)), remapped
+		db,
+		gd,
+		cast_by_key,
+		sect_by_key,
+		_as_dict_list(mut.get("technique_dissemination", null)),
+		remapped,
+		abs_season,
+		claim_ref
 	)
 	world_eras["tech_disseminations"] = int(dissem_res.get("disseminations", 0))
 	world_eras["tech_recipients"] = int(dissem_res.get("recipients", 0))
@@ -1213,7 +1325,13 @@ static func _mark_pair_married(db: WorldDB, pid_a: String, pid_b: String) -> voi
 
 
 static func _apply_royal_marriages(
-	db: WorldDB, gd: GameData, cast_by_key: Dictionary, sect_by_key: Dictionary, entries: Array, abs_season: int
+	db: WorldDB,
+	gd: GameData,
+	cast_by_key: Dictionary,
+	sect_by_key: Dictionary,
+	entries: Array,
+	abs_season: int,
+	claim_ref: String = ""
 ) -> Dictionary:
 	if entries.is_empty():
 		return {"marriages": 0, "diplomatic_pacts": 0}
@@ -1233,7 +1351,7 @@ static func _apply_royal_marriages(
 		if sid_b == "" and pid_b != "":
 			sid_b = str(db.peek_record("people", pid_b).get("sect_id", "")).strip_edges()
 
-		if _is_royal_marriage_pair_eligible(db, gd, cast_by_key, entry, player_id, abs_season):
+		if _is_royal_marriage_pair_eligible(db, gd, cast_by_key, entry, player_id, abs_season, claim_ref):
 			var pin_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
 			if bool(pin_res.get("ok", false)):
 				_mark_pair_married(db, pid_a, pid_b)
@@ -1411,7 +1529,7 @@ static func _apply_region_qi_shifts(
 				continue
 			if not match_ids.has(str(p.get("region_id", ""))):
 				continue
-			candidates.append([float(p.get("density", 0.0)), _place_major_tier(p), pid])
+			candidates.append([LandQi.effective_base_density(p), _place_major_tier(p), pid])
 		candidates.sort_custom(
 			func(a: Array, b: Array) -> bool:
 				var da: float = float(a[0])
@@ -1465,7 +1583,9 @@ static func _apply_technique_dissemination(
 	cast_by_key: Dictionary,
 	sect_by_key: Dictionary,
 	entries: Array,
-	remapped: Dictionary = {}
+	remapped: Dictionary = {},
+	abs_season: int = -1,
+	claim_ref: String = ""
 ) -> Dictionary:
 	var disseminations: int = 0
 	var total_recipients: int = 0
@@ -1524,6 +1644,8 @@ static func _apply_technique_dissemination(
 				):
 					continue
 				if str(prec.get("sect_id", "")) != sid:
+					continue
+				if abs_season >= 0 and WorldTicker.is_actor_claimed(db, pid, abs_season, CLAIM_OWNER, claim_ref):
 					continue
 				var techs: Dictionary = _dict(prec, "techniques")
 				if techs.has(tech_id) or techs.has(canonical_key):

@@ -7,6 +7,7 @@ const HISTORY_FILE := "world_history"
 const TRAVEL_FILE := "travel_rules"
 const WORLD_SCHEMA_MIGRATION := 2
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _NpcArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
 
 ## The year play starts (world_history.json start_year, Core Rule 11).
 var current_year: int = 0
@@ -109,6 +110,9 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 		and _db.get_record("world", InteractionService.LOANS_REC).is_empty()
 	):
 		InteractionService.tick_world_season(_gd, _db, current_year * spy, current_year, 0, "")
+	WorldLedgers.seed_from_history(_db, _gd)
+	var arc_seed: int = int(_seed) if _seed.is_valid_int() else int(RngUtils.stable_hash(_seed))
+	_NpcArcEngine.bootstrap_y1200(_db, _gd, arc_seed, current_year * spy)
 	WorldTicker.warm_world_caches(_gd, _db)
 	return _db
 

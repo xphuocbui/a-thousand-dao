@@ -18,6 +18,50 @@ extends RefCounted
 
 const DATA_FILE := "world_map"
 const CONTINENT_FILE := "world_continent"
+const QI_MULT_MIN: float = 0.25
+const QI_MULT_MAX: float = 5.0
+const QI_MULT_DEFAULT: float = 1.0
+
+
+## Returns the clamped divine land-qi multiplier ([code]qi_mult_divine[/code]) stored on [param place],
+## or [constant QI_MULT_DEFAULT] ([code]1.0[/code]) when [param place] is empty or carries no override.
+static func divine_mult(
+	place: Dictionary, qi_min: float = QI_MULT_MIN, qi_max: float = QI_MULT_MAX
+) -> float:
+	if place.is_empty() or not place.has("qi_mult_divine"):
+		return QI_MULT_DEFAULT
+	var raw_f: float = float(place.get("qi_mult_divine", QI_MULT_DEFAULT))
+	if is_nan(raw_f) or is_inf(raw_f):
+		return QI_MULT_DEFAULT
+	return clampf(raw_f, qi_min, qi_max)
+
+
+## Resolves [param place]'s natural base density (D4) and scales it by [method divine_mult] when
+## [code]qi_mult_divine[/code] is present, returning the resolved natural base unchanged when absent.
+## When [param prefer_land_density] is [code]true[/code], checks [code]place.qi.land_density[/code]
+## before [code]place.density[/code]; otherwise checks [code]place.density[/code] before
+## [code]place.qi.land_density[/code] (defaulting to [code]1.0[/code]).
+static func effective_base_density(place: Dictionary, prefer_land_density: bool = false) -> float:
+	if place.is_empty():
+		return 1.0
+	var qi_v: Variant = place.get("qi", null)
+	var qi_d: Dictionary = qi_v as Dictionary if qi_v is Dictionary else {}
+	var has_ld: bool = qi_d.has("land_density")
+	var has_d: bool = place.has("density")
+	var base_d: float = 1.0
+	if prefer_land_density:
+		if has_ld:
+			base_d = float(qi_d["land_density"])
+		elif has_d:
+			base_d = float(place["density"])
+	else:
+		if has_d:
+			base_d = float(place["density"])
+		elif has_ld:
+			base_d = float(qi_d["land_density"])
+	if not place.has("qi_mult_divine"):
+		return base_d
+	return base_d * divine_mult(place)
 
 
 static func _elem_q(lc: LinhCan, es: String, unowned: float) -> float:
@@ -189,7 +233,9 @@ static func land_match_total_ctx(
 ## personal [param density_bonus]: D4 + layer 3 + layers 2 and 1 + density_bonus, with no overall cap (user decision
 ## 2026-11-24: D_cap removed) except on settled ground (a settlement, not a sect seat), settled_density_cap. {total, lines}.
 ## Pass [param db] and [param place_id] to include Great Project `tu_linh_dai_tran` (`ΔD2u` + `settled_density_cap` lift)
-## and `linh_mach_cu` (`ΔD2p`).
+## and `linh_mach_cu` (`ΔD2p`). Pass [param qi_mult_divine] >= 0.0 to specify the divine land-qi multiplier explicitly
+## (or omit / pass < 0.0 to read [method divine_mult] from [param db] when [param place_id] is non-empty); when the
+## effective multiplier exceeds 1.0 on settled ground, the settled cap is raised to at least [param d4].
 static func stacked_density(
 	gd: GameData,
 	c: Character,
@@ -199,12 +245,20 @@ static func stacked_density(
 	l1u_arrays: float = 0.0,
 	power_pct: float = 0.0,
 	db: WorldDB = null,
-	place_id: String = ""
+	place_id: String = "",
+	qi_mult_divine: float = -1.0
 ) -> Dictionary:
 	var lines: Array = []
 	var l3: float = layer3_density(gd, qi) if not qi.is_empty() else 0.0
 	var grade: int = int(qi.get("residences", {}).get(c.id if c != null else "", {}).get("grade", 0))
 	var has_gp: bool = db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0
+	var eff_mult: float = QI_MULT_DEFAULT
+	if is_nan(qi_mult_divine) or is_inf(qi_mult_divine):
+		eff_mult = QI_MULT_DEFAULT
+	elif qi_mult_divine >= 0.0:
+		eff_mult = clampf(qi_mult_divine, QI_MULT_MIN, QI_MULT_MAX)
+	elif db != null and place_id != "":
+		eff_mult = divine_mult(db.peek_record("places", place_id))
 	var w: Dictionary = (
 		MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct, db, place_id)
 		if (not qi.is_empty() or has_gp)
@@ -221,6 +275,8 @@ static func stacked_density(
 				cap_lift = float(sl.lift)
 				cap_lift_label = str(sl.label)
 				cap += cap_lift
+		if eff_mult > QI_MULT_DEFAULT:
+			cap = maxf(cap, d4)
 	var raw: float = d4 + l3 + float(w.l2) + float(w.l1) + density_bonus
 	if l3 > 0.0:
 		lines.append("layer 3 +%.2f" % l3)

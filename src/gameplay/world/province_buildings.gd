@@ -681,7 +681,7 @@ static func grow_sites(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 		var p: Dictionary = db.get_record("places", str(pid))
 		if not p.has("site") or str(p.get("site_grade", "")) != "minor" or skip_kinds.has(str(p.site.get("kind", ""))):
 			continue
-		var land: float = float(p.get("qi", {}).get("land_density", p.get("density", 1.0)))
+		var land: float = LandQi.effective_base_density(p, true)
 		var cap: String = "small"
 		for g in mp.grade_by_density:
 			if land >= float(g[0]):

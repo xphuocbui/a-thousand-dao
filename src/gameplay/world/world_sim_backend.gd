@@ -11,6 +11,9 @@ static var force_gdscript: bool = false
 static var _mutex: Mutex = Mutex.new()
 static var _core: RefCounted = null
 static var _geo_cache: Dictionary = {}
+static var _geo_inv_by_db: Dictionary = {}
+static var _geo_inv_all: int = 0
+static var _registered_travel_keys: Dictionary = {}
 static var _load_attempted: bool = false
 static var _warned_offthread_load: bool = false
 
@@ -87,38 +90,95 @@ static func new_geo() -> RefCounted:
 ## Clears cached native handles and baked geography bundles (for test isolation / leak checks).
 static func clear_caches() -> void:
 	_mutex.lock()
+	if _core != null and _core.has_method(&"evict_agency_cache"):
+		_core.call(&"evict_agency_cache", -1)
 	_geo_cache.clear()
+	_registered_travel_keys.clear()
 	_core = null
 	_mutex.unlock()
+	if NpcTravelCostMatrix._cache_mutex != null:
+		NpcTravelCostMatrix._cache_mutex.lock()
+	for cached_mat in NpcTravelCostMatrix._cache.values():
+		if cached_mat is NpcTravelCostMatrix:
+			(cached_mat as NpcTravelCostMatrix)._native_registered = false
+	if NpcTravelCostMatrix._cache_mutex != null:
+		NpcTravelCostMatrix._cache_mutex.unlock()
 
 
 ## Evicts all cached per-WorldDB entries for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
+	var core_ref: RefCounted = null
 	if _mutex != null:
 		_mutex.lock()
 		_geo_cache.erase(db_id)
+		_geo_inv_by_db.erase(db_id)
+		core_ref = _core
 		_mutex.unlock()
 	else:
 		_geo_cache.erase(db_id)
+		_geo_inv_by_db.erase(db_id)
+		core_ref = _core
+	if core_ref != null and core_ref.has_method(&"evict_agency_cache"):
+		core_ref.call(&"evict_agency_cache", db_id)
+
+
+## Returns a monotonic geo-invalidation version for [param db_id] (bumped by [method invalidate_geo_bundle_cache]).
+static func geo_invalidation_version(db_id: int) -> int:
+	return _geo_inv_all + int(_geo_inv_by_db.get(db_id, 0))
+
+
+## Invalidates cached baked [code]NativeWorldGeo[/code] bundles (and matching [MapProduction] cached
+## place rows containing [code]land_d[/code]) for [param db], or all worlds when [param db] is [code]null[/code].
+static func invalidate_geo_bundle_cache(db: WorldDB = null) -> void:
+	if db == null:
+		if _mutex != null:
+			_mutex.lock()
+			_geo_cache.clear()
+			_geo_inv_by_db.clear()
+			_geo_inv_all += 1
+			_mutex.unlock()
+		else:
+			_geo_cache.clear()
+			_geo_inv_by_db.clear()
+			_geo_inv_all += 1
+		MapProduction.invalidate_prod_places_cache(null)
+		return
+	var db_id: int = db.get_instance_id()
+	if _mutex != null:
+		_mutex.lock()
+		_geo_cache.erase(db_id)
+		_geo_inv_by_db[db_id] = int(_geo_inv_by_db.get(db_id, 0)) + 1
+		_mutex.unlock()
+	else:
+		_geo_cache.erase(db_id)
+		_geo_inv_by_db[db_id] = int(_geo_inv_by_db.get(db_id, 0)) + 1
+	MapProduction.invalidate_prod_places_cache(db)
 
 
 ## Invalidates the cached [code]NativeWorldGeo[/code] bundle for [param db].
 static func invalidate_geo_cache(db: WorldDB) -> void:
 	if db == null:
 		return
-	evict_db_cache(db.get_instance_id())
+	invalidate_geo_bundle_cache(db)
 
 
 ## Computes exact lexicographical integer ranks for [param keys] (identical to GDScript String `<`).
 static func compute_lex_ranks(keys: PackedStringArray) -> PackedInt32Array:
 	var n: int = keys.size()
+	if n == 0:
+		return PackedInt32Array()
+	var core: RefCounted = get_core()
+	if core != null and core.has_method(&"compute_string_lex_ranks"):
+		var native_res: Variant = core.call(&"compute_string_lex_ranks", keys)
+		if native_res is PackedInt32Array and (native_res as PackedInt32Array).size() == n:
+			return native_res as PackedInt32Array
 	var ranks := PackedInt32Array()
 	ranks.resize(n)
-	if n == 0:
-		return ranks
+	var seen: Dictionary = {}
 	var uniq: Array[String] = []
 	for k in keys:
-		if not uniq.has(k):
+		if not seen.has(k):
+			seen[k] = true
 			uniq.append(k)
 	uniq.sort()
 	var rank_map: Dictionary = {}
@@ -339,7 +399,7 @@ static func bake_world_geo(gd: GameData, db: WorldDB) -> Dictionary:
 		var pv_r: Dictionary = Provinces.of_place(gd, db, p) if n_provs > 0 else {}
 		var pidx_p: int = int(vid_to_pidx.get(str(pv_r.id), -1)) if not pv_r.is_empty() else -1
 		var ridx_p: int = int(rid_to_ridx.get(str(p.get("region_id", "")), -1))
-		var land_d: float = float(p.get("qi", {}).get("land_density", p.get("density", 1.0)))
+		var land_d: float = LandQi.effective_base_density(p, true)
 		if hl:
 			var loc_i: Dictionary = p.local
 			loc_places.append(p)
@@ -659,6 +719,164 @@ static func step_s2_people_batch(params: Dictionary) -> Dictionary:
 ## Dispatches [code]WorldSimCore.recompute_talent_place[/code] (Tier 2C Kernel 6).
 static func recompute_talent_place(params: Dictionary) -> Dictionary:
 	return _call_core_dict(&"recompute_talent_place", params, true)
+
+
+## Dispatches [code]WorldSimCore.build_travel_cost_matrix[/code] (Phase 3 Story 3.3b).
+static func build_travel_cost_matrix(params: Dictionary) -> Dictionary:
+	var res: Dictionary = _call_core_dict(&"build_travel_cost_matrix", params, true)
+	if not res.is_empty():
+		var ck: String = str(params.get("cache_key", ""))
+		if ck != "":
+			_mutex.lock()
+			_registered_travel_keys[ck] = true
+			_mutex.unlock()
+	return res
+
+
+## Dispatches [code]WorldSimCore.register_travel_matrix[/code] (Phase 3 Story 3.3b).
+static func register_travel_matrix(params: Dictionary) -> bool:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"register_travel_matrix"):
+		return false
+	var ok: bool = bool(core.call(&"register_travel_matrix", params))
+	if ok:
+		var ck: String = str(params.get("cache_key", ""))
+		if ck != "":
+			_mutex.lock()
+			_registered_travel_keys[ck] = true
+			_mutex.unlock()
+	return ok
+
+
+## Ensures [param matrix] ([NpcTravelCostMatrix]) is registered on the active native [code]WorldSimCore[/code]
+## instance, transparently re-registering after [method clear_caches] replaced [member _core].
+static func ensure_travel_matrix_registered(matrix: RefCounted) -> bool:
+	if matrix == null or not is_native_available():
+		return false
+	var ck: String = str(matrix.call(&"cache_key"))
+	if ck == "":
+		return false
+	_mutex.lock()
+	var known: bool = _registered_travel_keys.has(ck)
+	_mutex.unlock()
+	if known:
+		return true
+	matrix.set(&"_native_registered", false)
+	return bool(matrix.call(&"ensure_native_registered"))
+
+
+## Dispatches [code]WorldSimCore.agency_step_travelers_batch[/code] (Phase 3 Story 3.3b).
+static func agency_step_travelers_batch(
+	cache_key: String,
+	o_idx: PackedInt32Array,
+	d_idx: PackedInt32Array,
+	realm: PackedInt32Array,
+	elapsed: PackedInt32Array,
+	total: PackedInt32Array
+) -> PackedInt32Array:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"agency_step_travelers_batch"):
+		return PackedInt32Array()
+	var res: Variant = core.call(&"agency_step_travelers_batch", cache_key, o_idx, d_idx, realm, elapsed, total)
+	return res as PackedInt32Array if res is PackedInt32Array else PackedInt32Array()
+
+
+## Dispatches [code]WorldSimCore.agency_step_active_travelers[/code] (Phase 3 Story 3.3b).
+static func agency_step_active_travelers(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_step_active_travelers", params, true)
+
+
+## Dispatches [code]WorldSimCore.compute_lex_ranks_from_bytes[/code] (Phase 3 Story 3.3b).
+static func compute_lex_ranks_from_bytes(bytes: PackedByteArray, offsets: PackedInt32Array) -> PackedInt32Array:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"compute_lex_ranks_from_bytes"):
+		return PackedInt32Array()
+	var res: Variant = core.call(&"compute_lex_ranks_from_bytes", bytes, offsets)
+	return res as PackedInt32Array if res is PackedInt32Array else PackedInt32Array()
+
+
+## Dispatches [code]WorldSimCore.agency_eval_due_batch[/code] (Phase 3 Story 3.3b).
+static func agency_eval_due_batch(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_eval_due_batch", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_filter_due_batch[/code] (Phase 3 Story 3.3b).
+static func agency_filter_due_batch(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_filter_due_batch", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_score_and_plan_batch[/code] (Phase 3 Story 3.3b).
+static func agency_score_and_plan_batch(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_score_and_plan_batch", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_build_coloc_shortlists[/code] (Phase 3 Story 3.3b).
+static func agency_build_coloc_shortlists(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_build_coloc_shortlists", params, true)
+
+
+## Dispatches [code]WorldSimCore.build_pid_tables[/code] (Phase 3 Story 3.3b).
+static func build_pid_tables(keys: PackedStringArray, phase_prefix_hash: int) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"build_pid_tables"):
+		return {}
+	var res: Variant = core.call(&"build_pid_tables", keys, phase_prefix_hash)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Returns true when the loaded [code]WorldSimCore[/code] exposes cached C++ agency state kernels.
+static func has_agency_cached_kernels() -> bool:
+	var core: RefCounted = get_core()
+	return core != null and core.has_method(&"agency_sync_state")
+
+
+## Evicts cached native [code]AgencyWorldState[/code] for [param db_id] (`< 0` clears all).
+static func evict_agency_cache(db_id: int) -> void:
+	var core: RefCounted = get_core()
+	if core != null and core.has_method(&"evict_agency_cache"):
+		core.call(&"evict_agency_cache", db_id)
+
+
+## Dispatches [code]WorldSimCore.agency_sync_state[/code] (Phase 3 Story 3.3b Part 3).
+static func agency_sync_state(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_sync_state", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_step_travelers_cached[/code] (Phase 3 Story 3.3b Part 3).
+static func agency_step_travelers_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_step_travelers_cached", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_eval_and_commit_cached[/code] (Phase 3 Story 3.3b Part 3).
+static func agency_eval_and_commit_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_eval_and_commit_cached", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_coloc_cached[/code] (Phase 3 Story 3.3b Part 3).
+static func agency_coloc_cached(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_coloc_cached", params, true)
+
+
+## Dispatches [code]WorldSimCore.agency_resolve_coloc_chunk[/code] (Phase 3 Story 3.3b Part 4).
+static func agency_resolve_coloc_chunk(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"agency_resolve_coloc_chunk", params, true)
+
+
+## True when [code]WorldSimCore.agency_resolve_coloc_chunk[/code] is available in the loaded DLL.
+static func has_agency_coloc_chunk_kernel() -> bool:
+	var core: RefCounted = get_core()
+	return core != null and core.has_method(&"agency_resolve_coloc_chunk")
+
+
+## Dispatches [code]WorldSimCore.build_static_place_cache[/code] (Phase 3 Story 3.3b Part 3).
+static func build_static_place_cache(
+	places_tbl: Dictionary, markets_tbl: Dictionary, canon_sr_names: PackedStringArray
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"build_static_place_cache"):
+		return {}
+	var res: Variant = core.call(&"build_static_place_cache", places_tbl, markets_tbl, canon_sr_names)
+	return res as Dictionary if res is Dictionary else {}
 
 
 ## Returns true when [code]NativeDaoDoTree[/code] is registered in [ClassDB] and GDScript fallback is not forced.

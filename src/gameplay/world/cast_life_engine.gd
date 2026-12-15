@@ -10,7 +10,8 @@ extends RefCounted
 ## 3. Condition-triggered autonomous cast-life scenarios over the curated `featured_cast` roster
 ##    (expeditions, sect-war deployments, organic relationship milestones, trade/sect ripples).
 ##
-## All persistent tracking lives in `WorldDB` table `"world"`, record id `"w_cast_life"`.
+## All persistent tracking lives in `WorldDB` table `"world"`, record id `"w_cast_life"`,
+## with cross-engine actor reservation coordination in `world:w_npc_arcs.actor_claims` (`ADR-0017`).
 ##
 ## Usage:
 ## [codeblock]
@@ -23,12 +24,14 @@ const _EventStore = preload("res://src/gameplay/events/event_store.gd")
 const DATA_FILE := "cast_life_events"
 ## WorldDB `world` table record id persisting scenario history, courtships, and arrivals.
 const WORLD_STATE_ID := "w_cast_life"
+## Canonical `world:w_npc_arcs.actor_claims` reservation owner for `CastLifeEngine` (`ADR-0017` D5.1).
+const CLAIM_OWNER := "cast_life"
 ## Soft safety ceiling on an NPC's total item count before skipping optional `grant_gear`.
 const MAX_NPC_ITEMS := 64
 ## Default cap on autonomous scenarios fired per season across the continent.
-const DEFAULT_MAX_SCENARIOS_PER_SEASON := 2
+const DEFAULT_MAX_SCENARIOS_PER_SEASON := 4
 ## Default cap on courtship stage advances per season across the continent.
-const DEFAULT_MAX_COURTSHIPS_PER_SEASON := 1
+const DEFAULT_MAX_COURTSHIPS_PER_SEASON := 2
 ## Minimum player attitude that locks an NPC out of NPC-to-NPC courtship progression.
 const PLAYER_COURT_ATTITUDE_THRESHOLD := 35
 
@@ -86,6 +89,7 @@ static func tick_season(
 		"player_id": player_id if player_id != "" else db.player_id(),
 		"year": year,
 		"season": season,
+		"spy": spy,
 		"abs_season": year * spy + season,
 		"seed_str": _world_seed(db),
 		"logged_ids": logged_ids,
@@ -811,13 +815,12 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 
 	var player_id: String = str(ctx.player_id)
 	var year: int = int(ctx.year)
+	var spy: int = int(ctx.spy)
 	var abs_season: int = int(ctx.abs_season)
 	var dirty: bool = false
 	var advanced: int = 0
 
 	for arc_v in courtship_arcs:
-		if advanced >= max_per_season:
-			break
 		if not (arc_v is Dictionary):
 			continue
 		var arc: Dictionary = arc_v as Dictionary
@@ -829,6 +832,9 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		if _str(prog, "outcome") != "":
 			continue
 		var cur_stage: int = int(prog.get("stage", 0))
+		if advanced >= max_per_season and cur_stage <= 0:
+			continue
+		var ref_id: String = "courtship:" + arc_id
 		var last_season: int = int(prog.get("last_season", -999999))
 
 		var ck_a: String = _str(arc, "actor_a")
@@ -836,10 +842,20 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		var pid_a: String = str(cast_by_key.get(ck_a, ""))
 		var pid_b: String = str(cast_by_key.get(ck_b, ""))
 		if pid_a == "" or pid_b == "" or pid_a == pid_b:
+			if cur_stage > 0:
+				WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
 			continue
 		var pa: Dictionary = _alive_record(db, pid_a)
 		var pb: Dictionary = _alive_record(db, pid_b)
-		if pa.is_empty() or pb.is_empty() or not bool(can_pair_marry(db, pid_a, pid_b, true).get("ok", false)):
+		if (
+			pa.is_empty()
+			or pb.is_empty()
+			or bool(pa.get("is_player", false))
+			or bool(pb.get("is_player", false))
+			or not bool(can_pair_marry(db, pid_a, pid_b, true).get("ok", false))
+		):
+			if cur_stage > 0:
+				WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
 			continue
 
 		# HARD PLAYER-AGENCY GUARDRAIL: blocks ALL stages (1, 2, 3) when player courts/claims either actor.
@@ -848,11 +864,26 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 			is_player_courting(db, gd, pid_a, player_id, protected_flags, abs_season)
 			or is_player_courting(db, gd, pid_b, player_id, protected_flags, abs_season)
 		):
+			if cur_stage > 0:
+				WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
 			continue
 
+		if advanced >= max_per_season:
+			continue
+
+		# Shared `actor_claims` coordination (`ADR-0017` D5.1): skip cleanly if another engine/arc/courtship claims either actor.
+		if (
+			WorldTicker.is_actor_claimed(db, pid_a, abs_season, CLAIM_OWNER, ref_id)
+			or WorldTicker.is_actor_claimed(db, pid_b, abs_season, CLAIM_OWNER, ref_id)
+		):
+			continue
+
+		var stages: Array = _arr(arc, "stages")
 		var next_stage_num: int = cur_stage + 1
-		var st_def: Dictionary = _find_courtship_stage(_arr(arc, "stages"), next_stage_num)
+		var st_def: Dictionary = _find_courtship_stage(stages, next_stage_num)
 		if st_def.is_empty():
+			if cur_stage > 0:
+				WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
 			continue
 
 		var min_year: int = int(st_def.get("min_year", 0))
@@ -902,6 +933,17 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		var outcome: String = str(branch.get("outcome", st_def.get("outcome", ""))).strip_edges()
 		var grant_dao_lu: bool = bool(branch.get("grant_dao_lu", outcome == "dao_lu"))
 		var is_parted: bool = outcome == "parted"
+		var follow_stage: Dictionary = _find_courtship_stage(stages, next_stage_num + 1)
+		var is_terminal: bool = grant_dao_lu or outcome != "" or follow_stage.is_empty()
+
+		if not is_terminal:
+			var next_min_seasons: int = int(follow_stage.get("min_seasons_since_prev", 0))
+			var next_min_year: int = int(follow_stage.get("min_year", 0))
+			var year_wait: int = maxi(0, (next_min_year - year) * spy) if next_min_year > 0 else 0
+			var cooldown_seasons: int = maxi(next_min_seasons, mini(year_wait, 24))
+			var until_season: int = abs_season + maxi(4, cooldown_seasons + 2)
+			if not WorldTicker.try_claim_actors(db, [pid_a, pid_b], CLAIM_OWNER, ref_id, until_season, abs_season):
+				continue
 
 		if grant_dao_lu:
 			var allow_vow_break: bool = bool(branch.get("allow_vow_break", false))
@@ -991,6 +1033,8 @@ static func _tick_courtships(ctx: Dictionary, courtship_arcs: Array) -> bool:
 		if origin_sect_b != "":
 			next_prog["origin_sect_b"] = origin_sect_b
 		courtships[arc_id] = next_prog
+		if is_terminal:
+			WorldTicker.release_actor_claims(db, CLAIM_OWNER, ref_id)
 		dirty = true
 		advanced += 1
 
@@ -1051,6 +1095,16 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 	var seed_str: String = str(ctx.seed_str)
 	var has_market_shock: int = -1  # lazy -1=unknown, 0=false, 1=true
 	var busy_pids: Dictionary = {}
+	var claimed_cand_pids: Dictionary = {}
+	var arcs_v: Variant = db.table_view("world").get(WorldDB.NPC_ARCS_RECORD_ID, null)
+	if arcs_v is Dictionary:
+		var claims_v: Variant = (arcs_v as Dictionary).get("actor_claims", null)
+		if claims_v is Dictionary and not (claims_v as Dictionary).is_empty():
+			var claims_d: Dictionary = claims_v as Dictionary
+			for c_v in candidates:
+				var cpid: String = str((c_v as Dictionary).pid)
+				if claims_d.has(cpid) and WorldTicker.is_actor_claimed(db, cpid, abs_season):
+					claimed_cand_pids[cpid] = true
 	var fired_count: int = 0
 	var dirty: bool = false
 
@@ -1108,8 +1162,9 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 		var cand_rot: int = RngUtils.keyed_index(
 			"cl_rot:%s:%d:%d:%s" % [seed_str, year, season, sc_id], candidates.size()
 		)
+		var scen_ref_id: String = "scenario:" + sc_id + ":" + str(abs_season)
 		var picked: Array = _match_scenario_actors(
-			ctx, sc, actor_slots, candidates, cand_rot, busy_pids, pairs_done_set
+			ctx, sc, actor_slots, candidates, cand_rot, busy_pids, pairs_done_set, claimed_cand_pids, scen_ref_id
 		)
 		if picked.is_empty():
 			continue
@@ -1119,9 +1174,22 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 		if outcome.is_empty():
 			continue
 
-		_execute_scenario_outcome(ctx, sc, sc_id, outcome, picked)
+		var picked_pids: Array = []
+		var any_claimed: bool = false
 		for a_cand in picked:
-			busy_pids[str((a_cand as Dictionary).pid)] = true
+			var apid: String = str((a_cand as Dictionary).pid)
+			if WorldTicker.is_actor_claimed(db, apid, abs_season, CLAIM_OWNER, scen_ref_id):
+				any_claimed = true
+				break
+			picked_pids.append(apid)
+		if any_claimed or picked_pids.is_empty():
+			continue
+		if not WorldTicker.try_claim_actors(db, picked_pids, CLAIM_OWNER, scen_ref_id, abs_season, abs_season):
+			continue
+
+		_execute_scenario_outcome(ctx, sc, sc_id, outcome, picked)
+		for apid in picked_pids:
+			busy_pids[str(apid)] = true
 		if pair_key != "" and not pairs_done_set.has(pair_key):
 			pairs_done.append(pair_key)
 		history_map[sc_id] = {"fires": fires + 1, "last_season": abs_season, "pairs_done": pairs_done}
@@ -1140,7 +1208,7 @@ static func _build_featured_candidates(db: WorldDB, roster: Array, idx: Dictiona
 		var ck: String = str(ck_v)
 		var pid: String = str(cast_by_key.get(ck, ""))
 		var prec: Dictionary = _alive_record(db, pid)
-		if prec.is_empty():
+		if prec.is_empty() or bool(prec.get("is_player", false)):
 			continue
 		var sid: String = str(prec.get("sect_id", ""))
 		var pl_id: String = str(prec.get("location_id", ""))
@@ -1198,7 +1266,9 @@ static func _match_scenario_actors(
 	candidates: Array,
 	cand_rot: int,
 	busy_pids: Dictionary,
-	pairs_done_set: Dictionary
+	pairs_done_set: Dictionary,
+	claimed_cand_pids: Dictionary = {},
+	scen_ref_id: String = ""
 ) -> Array:
 	var n_slots: int = actor_slots.size()
 	var n_cands: int = candidates.size()
@@ -1207,11 +1277,22 @@ static func _match_scenario_actors(
 
 	# Pre-filter unary slot constraints once in exact rotated order so impossible slots fail in O(N)
 	# instead of O(N^k) Cartesian backtracking, while visiting tuples in the exact same order.
+	var db_ref: WorldDB = ctx.db as WorldDB
+	var abs_season: int = int(ctx.abs_season)
+	var has_claimed_cands: bool = not claimed_cand_pids.is_empty()
 	var rotated: Array = []
 	for i in n_cands:
 		var cand: Dictionary = candidates[(cand_rot + i) % n_cands] as Dictionary
-		if not busy_pids.has(str(cand.pid)):
-			rotated.append(cand)
+		var cpid: String = str(cand.pid)
+		if busy_pids.has(cpid):
+			continue
+		if (
+			has_claimed_cands
+			and claimed_cand_pids.has(cpid)
+			and WorldTicker.is_actor_claimed(db_ref, cpid, abs_season, CLAIM_OWNER, scen_ref_id)
+		):
+			continue
+		rotated.append(cand)
 	if rotated.size() < n_slots:
 		return []
 
@@ -1247,7 +1328,6 @@ static func _match_scenario_actors(
 	# Every pairwise constraint in `_candidate_matches_slot` depends strictly on actor 0 (`a0`),
 	# so pre-indexing slots 1..k-1 by sect/region and narrowing via `db.ties_of(pid0)` turns
 	# O(N^2) tie/sect/region scans into O(N * deg) while preserving exact rotated order.
-	var db_ref: WorldDB = ctx.db as WorldDB
 	var same_region_sc: bool = bool(sc.get("same_region", false))
 	var req_war_sc: bool = bool(sc.get("requires_sect_war", false))
 	var slot_tie_tokens: Array = []

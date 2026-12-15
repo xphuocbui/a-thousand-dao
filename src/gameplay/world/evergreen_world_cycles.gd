@@ -33,6 +33,8 @@ const DEFAULT_BEAST_TIDE_DANGER_BONUS := 1
 
 ## WorldDB `"world"` record id storing persistent evergreen cycle history and memory.
 const WORLD_STATE_ID := "w_evergreen_cycles"
+## Canonical `world:w_npc_arcs.actor_claims` reservation owner for `EvergreenWorldCycles` (`ADR-0017` D5.1).
+const CLAIM_OWNER := "evergreen"
 
 const CYCLE_SECRET_REALM := "secret_realm"
 const CYCLE_BEAST_TIDE := "beast_tide"
@@ -263,9 +265,9 @@ static func next_cycle_year(seed_str: String, cycle_id: String, after_year: int,
 
 
 ## Advances all four evergreen macro-cycles for ([param year], [param season]).
-## Evaluates due macro-cycles in Spring (`season == 0`) starting at configured `start_year` (default 1250),
-## and fires deferred seasonal Grand Auctions on their configured venue season (`0..3`) even across
-## midyear save/reload. Consumes zero draws from caller RNG.
+## Evaluates due natural macro-cycles in Spring (`season == 0`) starting at configured `start_year` (default 1250),
+## and ALWAYS ticks, settles, and prunes active forced cycles, deferred pending auctions, and open Sect Tournaments
+## regardless of `year < _min_start_year(gd)` (`ADR-0017` §2.3, `AC-OG-21`). Consumes zero draws from caller RNG.
 ## Appends logged WorldDB event ids to [param news] (when non-null) and returns logged ids.
 static func tick_season(
 	db: WorldDB,
@@ -277,16 +279,21 @@ static func tick_season(
 	builds: BuildGenerator = null,
 	player_id: String = ""
 ) -> Array:
-	if db == null or gd == null or season < 0 or season > 3 or year < _min_start_year(gd):
+	if db == null or gd == null or season < 0 or season > 3:
+		return []
+	var allow_natural: bool = year >= _min_start_year(gd)
+	var has_existing_state: bool = db.has_record("world", WORLD_STATE_ID)
+	if not allow_natural and not has_existing_state:
 		return []
 	var resolved_seed: String = seed_str
 	if resolved_seed == "" and db.has_record("world", "w_meta"):
 		resolved_seed = str(db.get_record("world", "w_meta").get("seed", ""))
 	var s_key: String = resolved_seed if resolved_seed != "" else "default"
 
-	# Non-Spring seasons fire persisted pending Grand Auctions and settle expired open Sect Tournaments.
+	# Non-Spring seasons fire persisted pending Grand Auctions, settle expired open Sect Tournaments,
+	# and unconditionally prune expired active_cycles (including forced pre-1250 cycles).
 	if season != 0:
-		if not db.has_record("world", WORLD_STATE_ID):
+		if not has_existing_state:
 			return []
 		var st_ns: Dictionary = _load_state(db)
 		var cmap_ns: Dictionary = st_ns.cycles as Dictionary
@@ -295,65 +302,73 @@ static func tick_season(
 		var logged_ns: Array = []
 		var dirty_ns: bool = false
 
-		# Auto-settle expired open Sect Tournament if player did not intervene.
-		var trn_eid_ns: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_s_ns, st_ns, gg_ns)
-		if trn_eid_ns != "":
+		# Auto-settle expired open Sect Tournaments (natural and forced).
+		var trn_res_ns: Dictionary = _tick_expired_tournaments(db, gd, year, season, abs_s_ns, st_ns, gg_ns)
+		for trn_eid_ns in Array(trn_res_ns.eids):
 			logged_ns.append(trn_eid_ns)
 			if news is Array:
 				(news as Array).append(trn_eid_ns)
+		if bool(trn_res_ns.dirty):
 			dirty_ns = true
 
-		var pa_v: Variant = gg_ns.get("pending_auction", null)
-		if pa_v is Dictionary and not (pa_v as Dictionary).is_empty():
-			var pa: Dictionary = pa_v as Dictionary
-			if int(pa.get("year", -1)) == year and int(pa.get("season", -1)) == season:
-				var fired_ns: Dictionary = gg_ns.fired as Dictionary
-				var yr_k_ns: String = str(year)
-				if fired_ns.has(yr_k_ns):
-					gg_ns.erase("pending_auction")
-					dirty_ns = true
-				else:
-					var pa_cidx: int = int(pa.get("cycle_index", 0))
-					var pa_eid: String = _emit_grand_auction(db, gd, year, season, abs_s_ns, s_key, pa_cidx, st_ns, gg_ns, pa)
-					gg_ns.erase("pending_auction")
-					if pa_eid != "":
-						fired_ns[yr_k_ns] = pa_eid
-						gg_ns["count"] = int(gg_ns.get("count", 0)) + 1
-						gg_ns["last_year"] = year
-						gg_ns["last_idx"] = pa_cidx
-						logged_ns.append(pa_eid)
-						if news is Array:
-							(news as Array).append(pa_eid)
-					dirty_ns = true
+		# Fire due pending Grand Auctions (natural and forced).
+		var pa_res_ns: Dictionary = _tick_pending_auctions(db, gd, year, season, abs_s_ns, s_key, st_ns, gg_ns)
+		for pa_eid_ns in Array(pa_res_ns.eids):
+			logged_ns.append(pa_eid_ns)
+			if news is Array:
+				(news as Array).append(pa_eid_ns)
+		if bool(pa_res_ns.dirty):
+			dirty_ns = true
+
+		if not Array(st_ns.get("active_cycles", [])).is_empty():
+			if _prune_expired_active_cycles(st_ns, abs_s_ns, db):
+				dirty_ns = true
 
 		if dirty_ns:
-			_prune_expired_active_cycles(st_ns, abs_s_ns)
 			cmap_ns[CYCLE_GRAND_GATHERING] = gg_ns
 			_persist_state(db, st_ns, cmap_ns)
 		return logged_ns
 
 	var abs_season: int = MapChange.abs_season(year, season, gd)
 	var due_cycles: Array = []
-	for cid in CYCLE_ORDER:
-		var cidx: int = cycle_index_for_year(s_key, cid, year, gd)
-		if cidx >= 0:
-			due_cycles.append({"id": cid, "idx": cidx})
-	var has_existing_state: bool = db.has_record("world", WORLD_STATE_ID)
+	if allow_natural:
+		for cid in CYCLE_ORDER:
+			var cidx: int = cycle_index_for_year(s_key, cid, year, gd)
+			if cidx >= 0:
+				due_cycles.append({"id": cid, "idx": cidx})
 	if due_cycles.is_empty():
 		if not has_existing_state:
 			return []
 		var st_idle: Dictionary = _load_state(db)
 		var cmap_idle: Dictionary = st_idle.cycles as Dictionary
 		var gg_idle: Dictionary = _ensure_cycle_state(cmap_idle, CYCLE_GRAND_GATHERING)
-		var trn_idle_eid: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_season, st_idle, gg_idle)
-		if trn_idle_eid == "":
-			return []
-		_prune_expired_active_cycles(st_idle, abs_season)
-		cmap_idle[CYCLE_GRAND_GATHERING] = gg_idle
-		_persist_state(db, st_idle, cmap_idle)
-		if news is Array:
-			(news as Array).append(trn_idle_eid)
-		return [trn_idle_eid]
+		var logged_idle: Array = []
+		var dirty_idle: bool = false
+
+		var trn_res_idle: Dictionary = _tick_expired_tournaments(db, gd, year, season, abs_season, st_idle, gg_idle)
+		for trn_eid_idle in Array(trn_res_idle.eids):
+			logged_idle.append(trn_eid_idle)
+			if news is Array:
+				(news as Array).append(trn_eid_idle)
+		if bool(trn_res_idle.dirty):
+			dirty_idle = true
+
+		var pa_res_idle: Dictionary = _tick_pending_auctions(db, gd, year, season, abs_season, s_key, st_idle, gg_idle)
+		for pa_eid_idle in Array(pa_res_idle.eids):
+			logged_idle.append(pa_eid_idle)
+			if news is Array:
+				(news as Array).append(pa_eid_idle)
+		if bool(pa_res_idle.dirty):
+			dirty_idle = true
+
+		if not Array(st_idle.get("active_cycles", [])).is_empty():
+			if _prune_expired_active_cycles(st_idle, abs_season, db):
+				dirty_idle = true
+
+		if dirty_idle:
+			cmap_idle[CYCLE_GRAND_GATHERING] = gg_idle
+			_persist_state(db, st_idle, cmap_idle)
+		return logged_idle
 	if db.has_dirty_ages():
 		db.flush_all_ages()
 
@@ -363,15 +378,24 @@ static func tick_season(
 	var logged: Array = []
 	var dirty: bool = false
 
-	# Settle any previously open Sect Tournament whose challenge window has elapsed before firing new cycles.
-	if cycles_map.has(CYCLE_GRAND_GATHERING):
+	# Settle any previously open Sect Tournaments & fire due pending auctions before firing new cycles.
+	if cycles_map.has(CYCLE_GRAND_GATHERING) or not Array(st.get("forced_tournaments", [])).is_empty() or not Array(st.get("forced_pending_auctions", [])).is_empty():
 		var gg_pre: Dictionary = _ensure_cycle_state(cycles_map, CYCLE_GRAND_GATHERING)
-		var pre_trn_eid: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_season, st, gg_pre)
-		if pre_trn_eid != "":
-			cycles_map[CYCLE_GRAND_GATHERING] = gg_pre
+		var trn_res_pre: Dictionary = _tick_expired_tournaments(db, gd, year, season, abs_season, st, gg_pre)
+		for pre_trn_eid in Array(trn_res_pre.eids):
 			logged.append(pre_trn_eid)
 			if news is Array:
 				(news as Array).append(pre_trn_eid)
+		if bool(trn_res_pre.dirty):
+			cycles_map[CYCLE_GRAND_GATHERING] = gg_pre
+			dirty = true
+		var pa_res_pre: Dictionary = _tick_pending_auctions(db, gd, year, season, abs_season, s_key, st, gg_pre)
+		for pre_pa_eid in Array(pa_res_pre.eids):
+			logged.append(pre_pa_eid)
+			if news is Array:
+				(news as Array).append(pre_pa_eid)
+		if bool(pa_res_pre.dirty):
+			cycles_map[CYCLE_GRAND_GATHERING] = gg_pre
 			dirty = true
 
 	for entry in due_cycles:
@@ -417,11 +441,332 @@ static func tick_season(
 				(news as Array).append(eid)
 			dirty = true
 
+	if not Array(st.get("active_cycles", [])).is_empty():
+		if _prune_expired_active_cycles(st, abs_season, db):
+			dirty = true
+
 	if dirty:
-		_prune_expired_active_cycles(st, abs_season)
 		_persist_state(db, st, cycles_map)
 
 	return logged
+
+
+## Canonical public sandbox mutator (`ADR-0017` §2.3, `AC-OG-21`): immediately forces an evergreen world
+## cycle (`secret_realm`, `beast_tide`, `demonic_incursion`, `grand_gathering`, `grand_auction`,
+## `sect_tournament`, or `prodigy_wave`) targeting [param region_id] (when non-empty) at [param abs_season].
+## Writes a persisted forced-override entry into `world:w_evergreen_cycles` with a distinct forced entry id
+## so seed-scheduled `next_cycle_year()` / natural triggers never overwrite or fight it, and works cleanly
+## both before and after Year 1250.
+static func force_cycle(
+	db: WorldDB,
+	gd: GameData,
+	cycle_id: String,
+	region_id: String,
+	abs_season: int,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if db == null or gd == null:
+		return {"ok": false, "reason": "invalid_args"}
+	var raw_id: String = cycle_id.strip_edges().to_lower()
+	var canonical_id: String = ""
+	var subkind: String = str(opts.get("subkind", "")).strip_edges().to_lower()
+	match raw_id:
+		CYCLE_SECRET_REALM:
+			canonical_id = CYCLE_SECRET_REALM
+			subkind = CYCLE_SECRET_REALM
+		CYCLE_BEAST_TIDE:
+			canonical_id = CYCLE_BEAST_TIDE
+			if subkind == "":
+				subkind = "beast_tide"
+		"demonic_incursion":
+			canonical_id = CYCLE_BEAST_TIDE
+			subkind = "demonic_incursion"
+		CYCLE_GRAND_GATHERING:
+			canonical_id = CYCLE_GRAND_GATHERING
+		"grand_auction":
+			canonical_id = CYCLE_GRAND_GATHERING
+			subkind = "grand_auction"
+		"sect_tournament":
+			canonical_id = CYCLE_GRAND_GATHERING
+			subkind = "sect_tournament"
+		CYCLE_PRODIGY_WAVE:
+			canonical_id = CYCLE_PRODIGY_WAVE
+			subkind = CYCLE_PRODIGY_WAVE
+		_:
+			return {"ok": false, "reason": "unknown_cycle_id", "cycle_id": cycle_id}
+
+	var clean_reg: String = region_id.strip_edges()
+	if clean_reg != "" and not db.has_record("regions", clean_reg):
+		return {"ok": false, "reason": "unknown_region", "region_id": region_id}
+
+	if db.has_dirty_ages():
+		db.flush_all_ages()
+
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var eff_abs: int = maxi(0, abs_season)
+	@warning_ignore("integer_division")
+	var year: int = int(eff_abs / spy)
+	var season: int = posmod(eff_abs, spy)
+	var resolved_seed: String = str(opts.get("seed_str", ""))
+	if resolved_seed == "" and db.has_record("world", "w_meta"):
+		resolved_seed = str(db.peek_record("world", "w_meta").get("seed", ""))
+	var s_key: String = resolved_seed if resolved_seed != "" else "default"
+	var eff_player_id: String = str(opts.get("player_id", ""))
+	if eff_player_id == "":
+		eff_player_id = db.player_id()
+	var cause_ref: String = str(opts.get("cause_ref", "")).strip_edges()
+	var builds: BuildGenerator = opts.get("builds", null) as BuildGenerator if opts.get("builds") is BuildGenerator else null
+
+	var st: Dictionary = _load_state(db)
+	var cycles_map: Dictionary = st.cycles as Dictionary
+	var cstate: Dictionary = _ensure_cycle_state(cycles_map, canonical_id)
+	var forced_seq: int = int(st.get("forced_seq", 0)) + 1
+	st["forced_seq"] = forced_seq
+	var forced_idx: int = -forced_seq
+	var prefix_map := {
+		CYCLE_SECRET_REALM: "sr",
+		CYCLE_BEAST_TIDE: "bt",
+		CYCLE_GRAND_GATHERING: "gg",
+		CYCLE_PRODIGY_WAVE: "pw",
+	}
+	var entry_id: String = "forced_%s_%d" % [str(prefix_map.get(canonical_id, "cy")), forced_seq]
+	if canonical_id == CYCLE_GRAND_GATHERING:
+		if subkind == "sect_tournament":
+			entry_id = "forced_trn_%d" % forced_seq
+		elif subkind == "grand_auction":
+			entry_id = "forced_ga_%d" % forced_seq
+
+	var fopts := {
+		"forced": true,
+		"entry_id": entry_id,
+		"region_id": clean_reg,
+		"cause_ref": cause_ref,
+		"mode": subkind,
+		"duration_seasons": int(opts.get("duration_seasons", 0)),
+	}
+
+	var eid: String = ""
+	var is_deferred: bool = false
+	var resolved_kind: String = subkind
+	match canonical_id:
+		CYCLE_SECRET_REALM:
+			resolved_kind = "secret_realm"
+			eid = _fire_secret_realm(db, gd, year, season, eff_abs, s_key, forced_idx, st, cstate, eff_player_id, fopts)
+		CYCLE_BEAST_TIDE:
+			resolved_kind = "demonic_incursion" if subkind == "demonic_incursion" else "beast_tide"
+			eid = _fire_beast_tide(db, gd, year, season, eff_abs, s_key, forced_idx, st, cstate, fopts)
+		CYCLE_GRAND_GATHERING:
+			var want_trn: bool = (
+				subkind == "sect_tournament"
+				or (subkind == "" and (int(cstate.get("count", 0)) % 2) == 1)
+			)
+			if want_trn:
+				resolved_kind = "sect_tournament"
+				entry_id = "forced_trn_%d" % forced_seq
+				fopts["entry_id"] = entry_id
+				eid = _fire_sect_tournament(db, gd, year, season, eff_abs, s_key, forced_idx, st, cstate, eff_player_id, fopts)
+			else:
+				resolved_kind = "grand_auction"
+				entry_id = "forced_ga_%d" % forced_seq
+				fopts["entry_id"] = entry_id
+				var defer_s: int = int(opts.get("defer_to_season", -1))
+				var mk_place: Dictionary = _pick_forced_auction_place(db, gd, clean_reg, s_key, forced_seq)
+				if mk_place.is_empty():
+					return {"ok": false, "reason": "no_valid_target", "cycle_id": canonical_id}
+				var pa_rec := {
+					"year": year if (defer_s < 0 or defer_s >= season) else year + 1,
+					"season": clampi(defer_s, 0, spy - 1) if defer_s >= 0 else season,
+					"cycle_index": forced_idx,
+					"place_id": str(mk_place.get("id", "")),
+					"place_continent_id": int(mk_place.get("continent_id", -1)),
+					"place_name": str(mk_place.get("name", "")),
+					"forced": true,
+					"entry_id": entry_id,
+					"cause_ref": cause_ref,
+				}
+				if defer_s >= 0 and (int(pa_rec["year"]) != year or int(pa_rec["season"]) != season):
+					var fpa_arr: Array = Array(st.get("forced_pending_auctions", []))
+					fpa_arr.append(pa_rec)
+					st["forced_pending_auctions"] = fpa_arr
+					is_deferred = true
+				else:
+					eid = _emit_grand_auction(db, gd, year, season, eff_abs, s_key, forced_idx, st, cstate, pa_rec, fopts)
+		CYCLE_PRODIGY_WAVE:
+			resolved_kind = "prodigy_wave"
+			eid = _fire_prodigy_wave(db, gd, year, season, eff_abs, s_key, forced_idx, st, cstate, builds, eff_player_id, fopts)
+
+	if eid == "" and not is_deferred:
+		return {"ok": false, "reason": "no_valid_target", "cycle_id": canonical_id, "region_id": clean_reg}
+
+	# Record persisted forced override without clobbering natural schedule cstate.fired[year] / last_idx.
+	var ov_arr: Array = Array(st.get("forced_overrides", []))
+	ov_arr.append({
+		"id": entry_id,
+		"cycle_id": canonical_id,
+		"kind": resolved_kind,
+		"region_id": clean_reg,
+		"abs_season": eff_abs,
+		"year": year,
+		"season": season,
+		"event_id": eid,
+		"cause_ref": cause_ref,
+		"deferred": is_deferred,
+		"forced": true,
+	})
+	if ov_arr.size() > 64:
+		ov_arr = ov_arr.slice(ov_arr.size() - 64)
+	st["forced_overrides"] = ov_arr
+	cycles_map[canonical_id] = cstate
+	_persist_state(db, st, cycles_map)
+
+	return {
+		"ok": true,
+		"cycle_id": canonical_id,
+		"kind": resolved_kind,
+		"entry_id": entry_id,
+		"region_id": clean_reg,
+		"year": year,
+		"season": season,
+		"abs_season": eff_abs,
+		"event_id": eid,
+		"deferred": is_deferred,
+		"forced": true,
+	}
+
+
+static func _tick_expired_tournaments(
+	db: WorldDB, gd: GameData, year: int, season: int, abs_season: int, st: Dictionary, gg: Dictionary
+) -> Dictionary:
+	var eids: Array = []
+	var dirty: bool = false
+	var had_primary: bool = gg.get("open_tournament") is Dictionary and not (gg["open_tournament"] as Dictionary).is_empty()
+	var trn_eid: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_season, st, gg)
+	if trn_eid != "":
+		eids.append(trn_eid)
+		dirty = true
+	elif had_primary and not gg.has("open_tournament"):
+		dirty = true
+
+	var ft_arr: Array = Array(st.get("forced_tournaments", []))
+	if not ft_arr.is_empty():
+		var kept_ft: Array = []
+		for raw_t in ft_arr:
+			if not (raw_t is Dictionary) or (raw_t as Dictionary).is_empty():
+				dirty = true
+				continue
+			var tmp_gg := {"open_tournament": (raw_t as Dictionary).duplicate(true)}
+			var ft_eid: String = _maybe_settle_expired_tournament(db, gd, year, season, abs_season, st, tmp_gg)
+			if ft_eid != "":
+				eids.append(ft_eid)
+				if tmp_gg.has("previous_winner"):
+					gg["previous_winner"] = tmp_gg["previous_winner"]
+				dirty = true
+			elif not tmp_gg.has("open_tournament"):
+				dirty = true
+			else:
+				kept_ft.append(tmp_gg["open_tournament"])
+		st["forced_tournaments"] = kept_ft
+	return {"eids": eids, "dirty": dirty}
+
+
+static func _tick_pending_auctions(
+	db: WorldDB, gd: GameData, year: int, season: int, abs_season: int, s_key: String, st: Dictionary, gg: Dictionary
+) -> Dictionary:
+	var eids: Array = []
+	var dirty: bool = false
+	var pa_v: Variant = gg.get("pending_auction", null)
+	if pa_v is Dictionary and not (pa_v as Dictionary).is_empty():
+		var pa: Dictionary = pa_v as Dictionary
+		if int(pa.get("year", -1)) == year and int(pa.get("season", -1)) == season:
+			var fired_ns: Dictionary = gg.fired as Dictionary
+			var yr_k_ns: String = str(year)
+			var is_forced_pa: bool = bool(pa.get("forced", false))
+			if not is_forced_pa and fired_ns.has(yr_k_ns):
+				gg.erase("pending_auction")
+				dirty = true
+			else:
+				var pa_cidx: int = int(pa.get("cycle_index", 0))
+				var pa_fopts: Dictionary = {
+					"forced": is_forced_pa,
+					"entry_id": str(pa.get("entry_id", "")),
+					"cause_ref": str(pa.get("cause_ref", "")),
+				} if is_forced_pa else {}
+				var pa_eid: String = _emit_grand_auction(db, gd, year, season, abs_season, s_key, pa_cidx, st, gg, pa, pa_fopts)
+				gg.erase("pending_auction")
+				if pa_eid != "":
+					if not is_forced_pa:
+						fired_ns[yr_k_ns] = pa_eid
+						gg["count"] = int(gg.get("count", 0)) + 1
+						gg["last_year"] = year
+						gg["last_idx"] = pa_cidx
+					eids.append(pa_eid)
+				dirty = true
+
+	var fpa_arr: Array = Array(st.get("forced_pending_auctions", []))
+	if not fpa_arr.is_empty():
+		var kept_fpa: Array = []
+		for raw_fpa in fpa_arr:
+			if not (raw_fpa is Dictionary) or (raw_fpa as Dictionary).is_empty():
+				dirty = true
+				continue
+			var fpa: Dictionary = raw_fpa as Dictionary
+			var fy: int = int(fpa.get("year", -1))
+			var fs: int = int(fpa.get("season", -1))
+			if fy < year or (fy == year and fs <= season):
+				var f_cidx: int = int(fpa.get("cycle_index", -1))
+				var fopts := {
+					"forced": true,
+					"entry_id": str(fpa.get("entry_id", "")),
+					"cause_ref": str(fpa.get("cause_ref", "")),
+				}
+				var feid: String = _emit_grand_auction(db, gd, year, season, abs_season, s_key, f_cidx, st, gg, fpa, fopts)
+				if feid != "":
+					eids.append(feid)
+				dirty = true
+			else:
+				kept_fpa.append(fpa)
+		st["forced_pending_auctions"] = kept_fpa
+	return {"eids": eids, "dirty": dirty}
+
+
+static func _pick_forced_auction_place(
+	db: WorldDB, gd: GameData, region_id: String, s_key: String, forced_seq: int
+) -> Dictionary:
+	var ga_idx: Dictionary = _grand_auction_venues_index(gd)
+	var by_pid: Dictionary = ga_idx.by_pid as Dictionary
+	var by_name: Dictionary = ga_idx.by_name as Dictionary
+	var reg_markets: Array = []
+	var reg_places: Array = []
+	var all_markets: Array = []
+	var visible_places: Array = []
+	for raw_p in db.all("places"):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if bool(p.get("hidden", false)):
+			continue
+		visible_places.append(p)
+		var is_mk: bool = str(p.get("kind", "")) == "market" or not _venue_for_market(p, by_pid, by_name).is_empty()
+		if is_mk:
+			all_markets.append(p)
+		if region_id != "" and str(p.get("region_id", "")) == region_id:
+			reg_places.append(p)
+			if is_mk:
+				reg_markets.append(p)
+	var pool: Array = (
+		reg_markets
+		if not reg_markets.is_empty()
+		else (
+			reg_places
+			if not reg_places.is_empty()
+			else (all_markets if not all_markets.is_empty() else visible_places)
+		)
+	)
+	if pool.is_empty():
+		return {}
+	pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	var idx: int = int(RngUtils.stable_hash("%s:eg_forced_auc:%d" % [s_key, forced_seq]) % pool.size())
+	return pool[idx] as Dictionary
 
 
 static func _persist_state(db: WorldDB, st: Dictionary, cycles_map: Dictionary) -> void:
@@ -456,9 +801,15 @@ static func _fire_secret_realm(
 	cycle_idx: int,
 	st: Dictionary,
 	cstate: Dictionary,
-	player_id: String
+	player_id: String,
+	forced_opts: Dictionary = {}
 ) -> String:
 	var sites: Array = _secret_realm_candidates(db, abs_season, s_key)
+	var target_reg: String = str(forced_opts.get("region_id", "")).strip_edges()
+	if target_reg != "":
+		var reg_sites: Array = sites.filter(func(x): return str((x as Dictionary).get("region_id", "")) == target_reg)
+		if not reg_sites.is_empty():
+			sites = reg_sites
 	if sites.is_empty():
 		return ""
 	var prev_site_id: String = str(cstate.get("previous_site_id", ""))
@@ -496,7 +847,7 @@ static func _fire_secret_realm(
 
 	var prev_winner: String = str(cstate.get("previous_winner", ""))
 	var prev_site_name: String = str(cstate.get("previous_site_name", ""))
-	var champion: Dictionary = _pick_sect_or_world_champion(db, ruling_sid, player_id)
+	var champion: Dictionary = _pick_sect_or_world_champion(db, ruling_sid, player_id, abs_season)
 	var champ_id: String = str(champion.get("id", ""))
 	var champ_name: String = str(champion.get("name", ""))
 	var new_winner: String = (
@@ -572,6 +923,13 @@ static func _fire_secret_realm(
 		)
 	if prev_winner != "":
 		sr_suffixes.append({"key": "history.evergreen_previous_winner", "params": {"previous_winner": prev_winner}})
+	var is_forced: bool = bool(forced_opts.get("forced", false))
+	var sr_extra := {}
+	if is_forced:
+		sr_extra["forced"] = true
+	var sr_cref: String = str(forced_opts.get("cause_ref", "")).strip_edges()
+	if sr_cref != "":
+		sr_extra["cause_ref"] = sr_cref
 	var eid: String = _log_evergreen_event(
 		db,
 		year,
@@ -583,9 +941,11 @@ static func _fire_secret_realm(
 		[site_id] if site_id != "" else [],
 		tparams,
 		cycle_idx,
-		sr_suffixes
+		sr_suffixes,
+		sr_extra
 	)
-	var exp_s: int = abs_season + 8
+	var dur_sr: int = int(forced_opts.get("duration_seasons", 0))
+	var exp_s: int = abs_season + (dur_sr if dur_sr > 0 else 8)
 	_EventStore.set_flag(db, "world", "evergreen_secret_realm_active", exp_s, site_id)
 	_EventStore.set_flag(
 		db,
@@ -604,13 +964,19 @@ static func _fire_secret_realm(
 			"winner": new_winner,
 		}
 	)
+	var sr_entry_id: String = str(forced_opts.get("entry_id", ""))
+	if sr_entry_id == "":
+		sr_entry_id = "sr_%d" % cycle_idx
+	if champ_id != "" and db.has_record("world", WorldDB.NPC_ARCS_RECORD_ID):
+		WorldTicker.try_claim_actors(db, [champ_id], CLAIM_OWNER, "secret_realm:" + sr_entry_id, abs_season, abs_season)
 	_upsert_active_cycle(
 		st,
 		{
-			"id": "sr_%d" % cycle_idx,
+			"id": sr_entry_id,
 			"cycle_id": CYCLE_SECRET_REALM,
 			"kind": "secret_realm",
 			"status": "active",
+			"forced": is_forced,
 			"year": year,
 			"season": season,
 			"cycle_index": cycle_idx,
@@ -789,7 +1155,8 @@ static func _fire_beast_tide(
 	s_key: String,
 	cycle_idx: int,
 	st: Dictionary,
-	cstate: Dictionary
+	cstate: Dictionary,
+	forced_opts: Dictionary = {}
 ) -> String:
 	var regs: Array = db.all("regions")
 	if regs.is_empty():
@@ -841,25 +1208,33 @@ static func _fire_beast_tide(
 	var best_low_loy: int = 0
 	var best_ma: int = 0
 
-	for r_v in regs:
-		var r: Dictionary = r_v as Dictionary
-		var rid: String = str(r.get("id", ""))
-		var holder_id: String = str(r.get("holder", ""))
-		var at_war: bool = holder_id != "" and SectPolitics.is_sect_at_war(db, holder_id)
-		var low_loy_n: int = int(low_loy_by_reg.get(rid, 0))
-		var ma_n: int = int(ma_by_reg.get(rid, 0))
-		var beast_n: int = int(beasts_by_reg.get(rid, 0))
-		var sc: int = (40 if at_war else 0) + low_loy_n * 25 + ma_n * 15 + mini(beast_n * 3, 18)
-		if regs.size() > 1 and rid == prev_reg_id:
-			sc -= 35
-		var tie_h: int = int(RngUtils.stable_hash("%s:eg_bt:%d:%s" % [s_key, cycle_idx, rid]) & 0x3fffffff)
-		if sc > best_score or (sc == best_score and tie_h > best_tie):
-			best_score = sc
-			best_tie = tie_h
-			best_reg = r
-			best_at_war = at_war
-			best_low_loy = low_loy_n
-			best_ma = ma_n
+	var target_reg_id: String = str(forced_opts.get("region_id", "")).strip_edges()
+	if target_reg_id != "" and db.has_record("regions", target_reg_id):
+		best_reg = db.get_record("regions", target_reg_id)
+		var tholder: String = str(best_reg.get("holder", ""))
+		best_at_war = tholder != "" and SectPolitics.is_sect_at_war(db, tholder)
+		best_low_loy = int(low_loy_by_reg.get(target_reg_id, 0))
+		best_ma = int(ma_by_reg.get(target_reg_id, 0))
+	else:
+		for r_v in regs:
+			var r: Dictionary = r_v as Dictionary
+			var rid: String = str(r.get("id", ""))
+			var holder_id_r: String = str(r.get("holder", ""))
+			var at_war: bool = holder_id_r != "" and SectPolitics.is_sect_at_war(db, holder_id_r)
+			var low_loy_n: int = int(low_loy_by_reg.get(rid, 0))
+			var ma_n: int = int(ma_by_reg.get(rid, 0))
+			var beast_n: int = int(beasts_by_reg.get(rid, 0))
+			var sc: int = (40 if at_war else 0) + low_loy_n * 25 + ma_n * 15 + mini(beast_n * 3, 18)
+			if regs.size() > 1 and rid == prev_reg_id:
+				sc -= 35
+			var tie_h: int = int(RngUtils.stable_hash("%s:eg_bt:%d:%s" % [s_key, cycle_idx, rid]) & 0x3fffffff)
+			if sc > best_score or (sc == best_score and tie_h > best_tie):
+				best_score = sc
+				best_tie = tie_h
+				best_reg = r
+				best_at_war = at_war
+				best_low_loy = low_loy_n
+				best_ma = ma_n
 
 	if best_reg.is_empty():
 		return ""
@@ -869,7 +1244,12 @@ static func _fire_beast_tide(
 	var holder_id: String = str(best_reg.get("holder", ""))
 	var holder_rec: Dictionary = db.get_record("sects", holder_id) if holder_id != "" else {}
 	var holder_name: String = str(holder_rec.get("name", "Tán Tu Liên Minh")) if not holder_rec.is_empty() else "Tán Tu Liên Minh"
-	var mode: String = "demonic_incursion" if (best_ma > 0 and (best_at_war or (cycle_idx % 2) == 1)) else "beast_tide"
+	var forced_mode_s: String = str(forced_opts.get("mode", "")).strip_edges().to_lower()
+	var mode: String = (
+		forced_mode_s
+		if forced_mode_s in ["beast_tide", "demonic_incursion"]
+		else ("demonic_incursion" if (best_ma > 0 and (best_at_war or (cycle_idx % 2) == 1)) else "beast_tide")
+	)
 	var mode_label: String = "Ma Kiếp xâm nhiễu" if mode == "demonic_incursion" else "Thú Triều bạo phát"
 
 	# Pick a visible place in that region for chronicle anchor.
@@ -887,7 +1267,8 @@ static func _fire_beast_tide(
 
 	# Apply timed regional & province hazard modifiers + defense-quest trigger tag + gentle vassal pressure (zero money delta).
 	var bt_cfg: Dictionary = _cycles_cfg(gd).get(CYCLE_BEAST_TIDE, {}) as Dictionary if _cycles_cfg(gd).get(CYCLE_BEAST_TIDE) is Dictionary else {}
-	var crisis_dur: int = maxi(1, int(bt_cfg.get("crisis_duration_seasons", 8)))
+	var dur_bt: int = int(forced_opts.get("duration_seasons", 0))
+	var crisis_dur: int = dur_bt if dur_bt > 0 else maxi(1, int(bt_cfg.get("crisis_duration_seasons", 8)))
 	var loy_pen: float = absf(float(bt_cfg.get("vassal_loyalty_penalty", 4.0)))
 	var hazard_mult: float = float(
 		bt_cfg.get(
@@ -963,6 +1344,13 @@ static func _fire_beast_tide(
 	var bt_text_key: String = (
 		"history.evergreen_demonic_incursion" if mode == "demonic_incursion" else "history.evergreen_beast_tide"
 	)
+	var is_forced_bt: bool = bool(forced_opts.get("forced", false))
+	var bt_extra := {}
+	if is_forced_bt:
+		bt_extra["forced"] = true
+	var bt_cref: String = str(forced_opts.get("cause_ref", "")).strip_edges()
+	if bt_cref != "":
+		bt_extra["cause_ref"] = bt_cref
 	var eid: String = _log_evergreen_event(
 		db,
 		year,
@@ -974,7 +1362,8 @@ static func _fire_beast_tide(
 		[anchor_pl_id] if anchor_pl_id != "" else [],
 		tparams,
 		cycle_idx,
-		bt_suffixes
+		bt_suffixes,
+		bt_extra
 	)
 	_EventStore.set_flag(db, "world", "evergreen_beast_tide_active", exp_s, reg_id)
 	_EventStore.set_flag(db, "world", "evergreen_beast_tide_region_%s" % reg_id, exp_s, mode)
@@ -992,14 +1381,18 @@ static func _fire_beast_tide(
 			"danger_bonus": danger_bonus,
 		}
 	)
+	var bt_entry_id: String = str(forced_opts.get("entry_id", ""))
+	if bt_entry_id == "":
+		bt_entry_id = "bt_%d" % cycle_idx
 	_upsert_active_cycle(
 		st,
 		{
-			"id": "bt_%d" % cycle_idx,
+			"id": bt_entry_id,
 			"cycle_id": CYCLE_BEAST_TIDE,
 			"kind": mode,
 			"crisis_kind": mode,
 			"status": "active",
+			"forced": is_forced_bt,
 			"year": year,
 			"season": season,
 			"cycle_index": cycle_idx,
@@ -1333,7 +1726,8 @@ static func _emit_grand_auction(
 	cycle_idx: int,
 	st: Dictionary,
 	cstate: Dictionary,
-	pending: Dictionary
+	pending: Dictionary,
+	forced_opts: Dictionary = {}
 ) -> String:
 	var ga_idx: Dictionary = _grand_auction_venues_index(gd)
 	var by_pid: Dictionary = ga_idx.by_pid as Dictionary
@@ -1477,6 +1871,13 @@ static func _emit_grand_auction(
 	var auc_text_key: String = (
 		"history.evergreen_grand_auction" if co_host_name != "" else "history.evergreen_grand_auction_solo"
 	)
+	var is_forced_ga: bool = bool(forced_opts.get("forced", false))
+	var ga_extra := {}
+	if is_forced_ga:
+		ga_extra["forced"] = true
+	var ga_cref: String = str(forced_opts.get("cause_ref", "")).strip_edges()
+	if ga_cref != "":
+		ga_extra["cause_ref"] = ga_cref
 	var eid: String = _log_evergreen_event(
 		db,
 		year,
@@ -1488,17 +1889,25 @@ static func _emit_grand_auction(
 		[mk_id],
 		tparams,
 		cycle_idx,
-		auc_suffixes
+		auc_suffixes,
+		ga_extra
 	)
 	var exp_s: int = maxi(abs_season + 4, live_fire_s + 1)
+	var dur_ga: int = int(forced_opts.get("duration_seasons", 0))
+	if dur_ga > 0:
+		exp_s = abs_season + dur_ga
 	_EventStore.set_flag(db, "world", "evergreen_grand_auction_active", exp_s, mk_id)
+	var ga_entry_id: String = str(forced_opts.get("entry_id", ""))
+	if ga_entry_id == "":
+		ga_entry_id = "ga_%d" % cycle_idx
 	_upsert_active_cycle(
 		st,
 		{
-			"id": "ga_%d" % cycle_idx,
+			"id": ga_entry_id,
 			"cycle_id": CYCLE_GRAND_GATHERING,
 			"kind": "grand_auction",
 			"status": "announced",
+			"forced": is_forced_ga,
 			"year": year,
 			"season": season,
 			"cycle_index": cycle_idx,
@@ -1537,11 +1946,22 @@ static func _fire_sect_tournament(
 	cycle_idx: int,
 	st: Dictionary,
 	cstate: Dictionary,
-	player_id: String
+	player_id: String,
+	forced_opts: Dictionary = {}
 ) -> String:
 	var hosts: Array = db.find("sects", func(s): return str(s.get("status", "active")) == "active" and str(s.get("kind", "")) == "great")
 	if hosts.is_empty():
 		hosts = db.find("sects", func(s): return str(s.get("status", "active")) == "active")
+	var target_reg_t: String = str(forced_opts.get("region_id", "")).strip_edges()
+	if target_reg_t != "":
+		var reg_hosts: Array = hosts.filter(func(s): return str((s as Dictionary).get("region_id", "")) == target_reg_t)
+		if reg_hosts.is_empty():
+			reg_hosts = db.find(
+				"sects",
+				func(s): return str(s.get("status", "active")) == "active" and str(s.get("region_id", "")) == target_reg_t
+			)
+		if not reg_hosts.is_empty():
+			hosts = reg_hosts
 	if hosts.is_empty():
 		return ""
 	hosts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
@@ -1558,9 +1978,14 @@ static func _fire_sect_tournament(
 	var reg_rec: Dictionary = db.peek_record("regions", reg_id) if reg_id != "" else {}
 	var reg_name: String = str(reg_rec.get("name", reg_id)) if not reg_rec.is_empty() else "Thiên Nguyên"
 
+	var trn_entry_id: String = str(forced_opts.get("entry_id", ""))
+	if trn_entry_id == "":
+		trn_entry_id = "trn_%d" % cycle_idx
+	var trn_claim_ref: String = "tournament:" + trn_entry_id
+
 	# Spotlight top 2-3 living rising non-player contenders; contenders[0] stands as incumbent champion
 	# during the open challenge window (Council P0-7, Codex GP20) before autonomous settlement.
-	var contenders: Array = _pick_tournament_contenders(db, player_id, 3)
+	var contenders: Array = _pick_tournament_contenders(db, player_id, 3, abs_season, trn_claim_ref)
 	var contender_ids: Array = []
 	var contender_names: PackedStringArray = PackedStringArray()
 	for c_rec in contenders:
@@ -1576,7 +2001,8 @@ static func _fire_sect_tournament(
 	var inc_realm: int = 0
 	var new_champ_label: String = host_name
 	var gg_cfg: Dictionary = _cycles_cfg(gd).get(CYCLE_GRAND_GATHERING, {}) as Dictionary if _cycles_cfg(gd).get(CYCLE_GRAND_GATHERING) is Dictionary else {}
-	var challenge_win: int = maxi(1, int(gg_cfg.get("tournament_challenge_seasons", DEFAULT_TOURNAMENT_CHALLENGE_WINDOW)))
+	var dur_trn: int = int(forced_opts.get("duration_seasons", 0))
+	var challenge_win: int = dur_trn if dur_trn > 0 else maxi(1, int(gg_cfg.get("tournament_challenge_seasons", DEFAULT_TOURNAMENT_CHALLENGE_WINDOW)))
 	var deadline_s: int = abs_season + challenge_win
 
 	var text: String = ""
@@ -1627,6 +2053,13 @@ static func _fire_sect_tournament(
 		"challenge_open": true,
 		"challenge_deadline_season": deadline_s,
 	}
+	var is_forced_trn: bool = bool(forced_opts.get("forced", false))
+	var trn_extra := {}
+	if is_forced_trn:
+		trn_extra["forced"] = true
+	var trn_cref: String = str(forced_opts.get("cause_ref", "")).strip_edges()
+	if trn_cref != "":
+		trn_extra["cause_ref"] = trn_cref
 	var eid: String = _log_evergreen_event(
 		db,
 		year,
@@ -1638,14 +2071,21 @@ static func _fire_sect_tournament(
 		[hq_id] if hq_id != "" else [],
 		tparams,
 		cycle_idx,
-		trn_suffixes
+		trn_suffixes,
+		trn_extra
 	)
 	_EventStore.set_flag(db, "world", "evergreen_sect_tournament_active", deadline_s, host_id)
+	for cid_v in contender_ids:
+		var cpid: String = str(cid_v)
+		if cpid != "":
+			WorldTicker.try_claim_actors(db, [cpid], CLAIM_OWNER, trn_claim_ref, deadline_s, abs_season)
 	var trn_rec := {
-		"id": "trn_%d" % cycle_idx,
+		"id": trn_entry_id,
+		"claim_ref": trn_claim_ref,
 		"cycle_id": CYCLE_GRAND_GATHERING,
 		"kind": "sect_tournament",
 		"status": "announced",
+		"forced": is_forced_trn,
 		"year": year,
 		"season": season,
 		"cycle_index": cycle_idx,
@@ -1673,7 +2113,13 @@ static func _fire_sect_tournament(
 		"winner_name": new_champ_label,
 		"event_id": eid,
 	}
-	cstate["open_tournament"] = trn_rec.duplicate(true)
+	var existing_open: Variant = cstate.get("open_tournament", null)
+	if is_forced_trn and existing_open is Dictionary and not (existing_open as Dictionary).is_empty():
+		var ft_arr: Array = Array(st.get("forced_tournaments", []))
+		ft_arr.append(trn_rec.duplicate(true))
+		st["forced_tournaments"] = ft_arr
+	else:
+		cstate["open_tournament"] = trn_rec.duplicate(true)
 	cstate["tournament_rot"] = tourn_rot + 1
 	_upsert_active_cycle(st, trn_rec)
 	return eid
@@ -2077,6 +2523,7 @@ static func resolve_player_tournament_challenge(
 	)
 	trn["settled_event_id"] = eid
 	gg["previous_winner"] = winner_label
+	_release_tournament_claims(db, trn)
 	gg.erase("open_tournament")
 	_upsert_active_cycle(st, trn)
 	cmap[CYCLE_GRAND_GATHERING] = gg
@@ -2222,6 +2669,7 @@ static func _maybe_settle_expired_tournament(
 		return ""
 	var trn: Dictionary = (trn_v as Dictionary).duplicate(true)
 	if str(trn.get("status", "")) != "announced":
+		_release_tournament_claims(db, trn)
 		gg.erase("open_tournament")
 		return ""
 	var deadline_s: int = int(trn.get("challenge_deadline_season", -1))
@@ -2235,6 +2683,7 @@ static func _maybe_settle_expired_tournament(
 		trn["settled_reason"] = "no_living_contender"
 		trn["winner_id"] = ""
 		trn["winner_name"] = ""
+		_release_tournament_claims(db, trn)
 		gg.erase("open_tournament")
 		_upsert_active_cycle(st, trn)
 		return ""
@@ -2294,12 +2743,27 @@ static func _maybe_settle_expired_tournament(
 	)
 	trn["settled_event_id"] = eid
 	gg["previous_winner"] = winner_label
+	_release_tournament_claims(db, trn)
 	gg.erase("open_tournament")
 	_upsert_active_cycle(st, trn)
 	return eid
 
 
-static func _pick_tournament_contenders(db: WorldDB, player_id: String, limit: int) -> Array:
+static func _release_tournament_claims(db: WorldDB, trn: Dictionary) -> void:
+	if db == null or trn.is_empty():
+		return
+	var claim_ref: String = str(trn.get("claim_ref", "")).strip_edges()
+	if claim_ref == "":
+		var tid: String = str(trn.get("id", "")).strip_edges()
+		if tid != "":
+			claim_ref = "tournament:" + tid
+	if claim_ref != "":
+		WorldTicker.release_actor_claims(db, CLAIM_OWNER, claim_ref)
+
+
+static func _pick_tournament_contenders(
+	db: WorldDB, player_id: String, limit: int, abs_season: int = -1, ignore_ref: String = ""
+) -> Array:
 	var rising: Array = []
 	var fallback: Array = []
 	for raw_p in db.living_raw():
@@ -2308,7 +2772,10 @@ static func _pick_tournament_contenders(db: WorldDB, player_id: String, limit: i
 		var p: Dictionary = raw_p as Dictionary
 		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
 			continue
-		if str(p.get("id", "")) == player_id:
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or pid == player_id:
+			continue
+		if abs_season >= 0 and WorldTicker.is_actor_claimed(db, pid, abs_season, CLAIM_OWNER, ignore_ref):
 			continue
 		var age_v: float = float(p.get("age", 30.0))
 		if age_v <= 90.0:
@@ -2349,7 +2816,8 @@ static func _fire_prodigy_wave(
 	st: Dictionary,
 	cstate: Dictionary,
 	builds: BuildGenerator,
-	player_id: String
+	player_id: String,
+	forced_opts: Dictionary = {}
 ) -> String:
 	var pw_cfg: Dictionary = _cycles_cfg(gd).get(CYCLE_PRODIGY_WAVE, {}) as Dictionary if _cycles_cfg(gd).get(CYCLE_PRODIGY_WAVE) is Dictionary else {}
 	var max_age: float = float(pw_cfg.get("max_age", PRODIGY_MAX_AGE))
@@ -2372,6 +2840,8 @@ static func _fire_prodigy_wave(
 			continue
 		if bool(p.get("evergreen_prodigy", false)):
 			continue
+		if WorldTicker.is_actor_claimed(db, pid, abs_season, CLAIM_OWNER):
+			continue
 		# Filter out candidates already at the realm/stage cap BEFORE sorting and taking top prodigies.
 		var rl_c: int = clampi(int(p.get("realm_index", 0)), 0, realm_cnt - 1)
 		var st_c: int = int(p.get("stage", 0))
@@ -2381,6 +2851,14 @@ static func _fire_prodigy_wave(
 		candidates.append(p)
 	if candidates.is_empty():
 		return ""
+	var target_reg_pw: String = str(forced_opts.get("region_id", "")).strip_edges()
+	if target_reg_pw != "":
+		var pl_reg_pw := WorldEconomy.place_region_map(db)
+		var reg_cands: Array = candidates.filter(
+			func(x): return str(pl_reg_pw.get(str((x as Dictionary).get("location_id", "")), "")) == target_reg_pw
+		)
+		if not reg_cands.is_empty():
+			candidates = reg_cands
 
 	var scored: Array = []
 	for raw_c in candidates:
@@ -2475,6 +2953,13 @@ static func _fire_prodigy_wave(
 		"prodigy_ids": promoted_ids,
 		"previous_prodigy": prev_prod,
 	}
+	var is_forced_pw: bool = bool(forced_opts.get("forced", false))
+	var pw_extra := {}
+	if is_forced_pw:
+		pw_extra["forced"] = true
+	var pw_cref: String = str(forced_opts.get("cause_ref", "")).strip_edges()
+	if pw_cref != "":
+		pw_extra["cause_ref"] = pw_cref
 	var eid: String = _log_evergreen_event(
 		db,
 		year,
@@ -2486,17 +2971,29 @@ static func _fire_prodigy_wave(
 		place_refs,
 		tparams,
 		cycle_idx,
-		pw_suffixes
+		pw_suffixes,
+		pw_extra
 	)
-	var exp_s: int = abs_season + 8
+	var dur_pw: int = int(forced_opts.get("duration_seasons", 0))
+	var exp_s: int = abs_season + (dur_pw if dur_pw > 0 else 8)
 	_EventStore.set_flag(db, "world", "evergreen_prodigy_wave_active", exp_s, promoted_ids)
+	var pw_entry_id: String = str(forced_opts.get("entry_id", ""))
+	if pw_entry_id == "":
+		pw_entry_id = "pw_%d" % cycle_idx
+	if db.has_record("world", WorldDB.NPC_ARCS_RECORD_ID):
+		var pw_claim_ref: String = "prodigy:" + pw_entry_id
+		for ppid_v in promoted_ids:
+			var ppid: String = str(ppid_v)
+			if ppid != "":
+				WorldTicker.try_claim_actors(db, [ppid], CLAIM_OWNER, pw_claim_ref, abs_season, abs_season)
 	_upsert_active_cycle(
 		st,
 		{
-			"id": "pw_%d" % cycle_idx,
+			"id": pw_entry_id,
 			"cycle_id": CYCLE_PRODIGY_WAVE,
 			"kind": "prodigy_wave",
 			"status": "active",
+			"forced": is_forced_pw,
 			"year": year,
 			"season": season,
 			"cycle_index": cycle_idx,
@@ -2516,7 +3013,15 @@ static func _fire_prodigy_wave(
 
 
 static func _empty_state() -> Dictionary:
-	return {"id": WORLD_STATE_ID, "cycles": {}, "active_cycles": []}
+	return {
+		"id": WORLD_STATE_ID,
+		"cycles": {},
+		"active_cycles": [],
+		"forced_seq": 0,
+		"forced_overrides": [],
+		"forced_tournaments": [],
+		"forced_pending_auctions": [],
+	}
 
 
 static func _load_state(db: WorldDB) -> Dictionary:
@@ -2525,10 +3030,17 @@ static func _load_state(db: WorldDB) -> Dictionary:
 		return _empty_state()
 	var c_v: Variant = rec.get("cycles", null)
 	var ac_v: Variant = rec.get("active_cycles", null)
+	var fo_v: Variant = rec.get("forced_overrides", null)
+	var ft_v: Variant = rec.get("forced_tournaments", null)
+	var fpa_v: Variant = rec.get("forced_pending_auctions", null)
 	return {
 		"id": WORLD_STATE_ID,
 		"cycles": (c_v as Dictionary).duplicate(true) if c_v is Dictionary else {},
 		"active_cycles": (ac_v as Array).duplicate(true) if ac_v is Array else [],
+		"forced_seq": maxi(0, int(rec.get("forced_seq", 0))),
+		"forced_overrides": (fo_v as Array).duplicate(true) if fo_v is Array else [],
+		"forced_tournaments": (ft_v as Array).duplicate(true) if ft_v is Array else [],
+		"forced_pending_auctions": (fpa_v as Array).duplicate(true) if fpa_v is Array else [],
 	}
 
 
@@ -2544,10 +3056,10 @@ static func _upsert_active_cycle(st: Dictionary, entry: Dictionary) -> void:
 	st["active_cycles"] = arr
 
 
-static func _prune_expired_active_cycles(st: Dictionary, current_abs_season: int) -> void:
+static func _prune_expired_active_cycles(st: Dictionary, current_abs_season: int, db: WorldDB = null) -> bool:
 	var raw_arr: Array = Array(st.get("active_cycles", []))
 	if raw_arr.is_empty():
-		return
+		return false
 	var kept: Array = []
 	for raw_e in raw_arr:
 		if not (raw_e is Dictionary):
@@ -2555,9 +3067,15 @@ static func _prune_expired_active_cycles(st: Dictionary, current_abs_season: int
 		var e: Dictionary = raw_e as Dictionary
 		var exp_s: int = int(e.get("expires_season", -1))
 		if exp_s >= 0 and current_abs_season >= exp_s:
+			if db != null:
+				var cref: String = str(e.get("claim_ref", "")).strip_edges()
+				if cref != "":
+					WorldTicker.release_actor_claims(db, CLAIM_OWNER, cref)
 			continue
 		kept.append(e)
+	var changed: bool = kept.size() != raw_arr.size()
 	st["active_cycles"] = kept
+	return changed
 
 
 static func _ensure_cycle_state(cycles_map: Dictionary, cid: String) -> Dictionary:
@@ -2588,7 +3106,9 @@ static func _ruling_sect_for_place(db: WorldDB, place: Dictionary, reg_rec: Dict
 	return greats[0] as Dictionary
 
 
-static func _pick_sect_or_world_champion(db: WorldDB, sect_id: String, player_id: String) -> Dictionary:
+static func _pick_sect_or_world_champion(
+	db: WorldDB, sect_id: String, player_id: String, abs_season: int = -1
+) -> Dictionary:
 	var best_sect: Dictionary = {}
 	var best_world: Dictionary = {}
 	for raw_p in db.living_raw():
@@ -2597,7 +3117,10 @@ static func _pick_sect_or_world_champion(db: WorldDB, sect_id: String, player_id
 		var p: Dictionary = raw_p as Dictionary
 		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
 			continue
-		if str(p.get("id", "")) == player_id:
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or pid == player_id:
+			continue
+		if abs_season >= 0 and WorldTicker.is_actor_claimed(db, pid, abs_season, CLAIM_OWNER):
 			continue
 		if best_world.is_empty() or _is_stronger_contender(p, best_world):
 			best_world = p
@@ -2630,7 +3153,8 @@ static func _log_evergreen_event(
 	places: Array,
 	text_params: Dictionary,
 	cycle_idx: int,
-	text_suffixes: Array = []
+	text_suffixes: Array = [],
+	extra_data: Dictionary = {}
 ) -> String:
 	var ev_data: Dictionary = {
 		"news": true,
@@ -2642,6 +3166,8 @@ static func _log_evergreen_event(
 	}
 	if not text_suffixes.is_empty():
 		ev_data["text_suffixes"] = text_suffixes.duplicate(true)
+	for ek in extra_data:
+		ev_data[ek] = extra_data[ek]
 	return db.log_event(
 		year,
 		season,

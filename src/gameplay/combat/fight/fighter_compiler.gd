@@ -1510,7 +1510,8 @@ static func beast_power_mult(gd: GameData, realm_index: int, fallback: float = 1
 
 ## Author Ruling A1 Option A standalone Spirit Beast build file (`c.is_beast == true`; npc-builds.md Rule 11b,
 static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dictionary, r: int) -> Dictionary:
-	var rec: Dictionary = db.get_record("people", c.id) if (db != null and c.id != "") else {}
+	var rec_v: Variant = db.table_view("people").get(c.id, {}) if (db != null and c.id != "") else {}
+	var rec: Dictionary = rec_v as Dictionary if rec_v is Dictionary else {}
 	var btags: Array = Array(rec["tags"]).duplicate() if (rec.has("tags") and rec["tags"] is Array) else []
 	var cfg_b: Dictionary = (
 		gd.file("creatures_linh_thu") if (gd.registry != null and gd.registry.has_file("creatures_linh_thu")) else {}
@@ -2507,8 +2508,10 @@ static func compile_companions(
 	candidate_ids.sort()
 	var loyal_active: Array = []
 	var plus_one_recs: Array = []
+	var people_view: Dictionary = db.table_view("people") if db != null else {}
 	for bid in candidate_ids:
-		var rec: Dictionary = db.get_record("people", bid)
+		var rec_v: Variant = people_view.get(bid, {})
+		var rec: Dictionary = rec_v as Dictionary if rec_v is Dictionary else {}
 		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
 			continue
 		var is_active: bool = bool(beast_ov[bid]) if beast_ov.has(bid) else bool(rec.get("active_in_combat", true))

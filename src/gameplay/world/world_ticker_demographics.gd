@@ -6,6 +6,8 @@ const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 const _QCommon = preload("res://src/gameplay/session/query_common.gd")
 const _CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
 
+## Default seasons per year fallback when cultivation_rules does not override it.
+const SEASONS_PER_YEAR := 4
 ## Fallback procedural mid-life marriage continuity parameters (overridden by `world_generation.json:marriage`).
 const PROC_MARRIAGE_MIN_AGE := 18.0
 const PROC_MARRIAGE_MAX_PER_YEAR := 6
@@ -89,6 +91,7 @@ var player: Character = null
 var ratings: RatingService = null
 var tick_player_id: String = ""
 var tick_met_set: Dictionary = {}
+var tick_year: int = 0
 var in_tick: bool = false
 var tick_active_consignors: Variant = null
 var _wild_beasts_dirty: bool = false
@@ -102,9 +105,10 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
 
 
 ## Marks the start of a tick pass for auction death-cleanup and news-filtering caches.
-func begin_tick(player_id: String, met_set: Dictionary) -> void:
+func begin_tick(player_id: String, met_set: Dictionary, year: int = 0) -> void:
 	tick_player_id = player_id
 	tick_met_set = met_set
+	tick_year = year
 	in_tick = true
 	tick_active_consignors = null
 
@@ -113,8 +117,47 @@ func begin_tick(player_id: String, met_set: Dictionary) -> void:
 func end_tick() -> void:
 	tick_player_id = ""
 	tick_met_set = {}
+	tick_year = 0
 	in_tick = false
 	tick_active_consignors = null
+
+
+func _current_world_year() -> int:
+	if in_tick and tick_year > 0:
+		return tick_year
+	var spy: int = (
+		maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", SEASONS_PER_YEAR)))
+		if _gd != null
+		else SEASONS_PER_YEAR
+	)
+	if _db != null:
+		var now_s: int = Ties.now(_db)
+		if now_s > 0:
+			@warning_ignore("integer_division")
+			return int(now_s / spy)
+		var clk: Dictionary = _db.peek_record("world", "w_clock")
+		if not clk.is_empty():
+			if int(clk.get("year", 0)) > 0:
+				return int(clk.get("year", 0))
+			var clk_s: int = int(clk.get("season", 0))
+			if clk_s > 0:
+				@warning_ignore("integer_division")
+				return int(clk_s / spy)
+	if _gd != null:
+		var wg: Dictionary = _gd.world_gen()
+		if wg.has("start_year"):
+			return int(wg.get("start_year", 1200))
+	return 0
+
+
+func _stamp_born_year(rec: Dictionary) -> void:
+	if rec.is_empty():
+		return
+	if rec.has("born_year") and int(rec.get("born_year", 0)) > 0:
+		return
+	var cur_year: int = _current_world_year()
+	if cur_year > 0:
+		rec["born_year"] = cur_year - int(floor(float(rec.get("age", 16.0))))
 
 
 ## Demographics helper `evict_db_cache` for [WorldTicker].
@@ -198,6 +241,11 @@ func npc_death(
 	var news: Array = []
 	var pid_s: String = str(p.id)
 	var is_beast_rec: bool = bool(p.get("is_beast", false))
+	var prev_sid: String = str(p.get("sect_id", "")).strip_edges()
+	var was_leader: bool = (
+		not is_beast_rec and prev_sid != "" and str(_db.peek_record("sects", prev_sid).get("leader_id", "")) == pid_s
+	)
+	var death_place: String = str(p.get("location_id", ""))
 	var heir: String = ""
 	if not is_beast_rec and needs_auction_death_cleanup(pid_s):
 		_MarketAuctions.on_person_death(_db, pid_s, null)
@@ -232,7 +280,8 @@ func npc_death(
 	_db.put("people", p)
 	_bereave(p, year, season, cause_key, killer)
 	InteractionService.on_npc_death(_db, pid_s, year, season)
-	news.append(log_event(year, season, text_id, texts, args))
+	var death_eid: String = log_event(year, season, text_id, texts, args)
+	news.append(death_eid)
 	TieTick.enqueue(
 		_db,
 		{
@@ -241,15 +290,53 @@ func npc_death(
 			"killer": killer,
 			"known": killer != "",
 			"cause": cause_key,
-			"place": str(p.get("location_id", "")),
-			"event": str(news[-1])
+			"place": death_place,
+			"event": death_eid
 		}
 	)
 	if not is_beast_rec:
-		_db.items_on_death(p.id, str(p.get("location_id", "")), killer, heir)
+		var moved_ids: Array = _db.items_on_death(p.id, death_place, killer, heir)
+		for mid_v in moved_ids:
+			var mid: String = str(mid_v)
+			var it_after: Dictionary = _db.peek_record("items", mid)
+			if it_after.is_empty():
+				continue
+			var new_owner: String = str(it_after.get("owner_id", ""))
+			var prov_action: String = "lost"
+			var new_holder: String = ""
+			if killer != "" and new_owner == killer:
+				prov_action = "looted"
+				new_holder = killer
+			elif heir != "" and new_owner == heir:
+				prov_action = "inherited"
+				new_holder = heir
+			var prov_res: Dictionary = ItemFactory.record_provenance(
+				_db,
+				mid,
+				prov_action,
+				year,
+				season,
+				{
+					"person_id": new_holder,
+					"from_person_id": pid_s,
+					"place_id": death_place,
+					"cause_ref": death_eid,
+				},
+				prov_action != "lost"
+			)
+			var prov_eid: String = str(prov_res.get("event_id", ""))
+			if prov_eid != "":
+				news.append(prov_eid)
 		var succ: String = _succeed_leader(p, living_list, inh_idx, MapChange.abs_season(year, season, _gd))
 		if succ != "":
 			news.append(log_event(year, season, "tick_succession", texts, {"a": succ, "b": p.id}))
+		if was_leader or (succ != "" and prev_sid != ""):
+			var succ_cause: String = cause_key if cause_key != "" else "death"
+			var succ_eid: String = SectPolitics.record_sect_succession_change(
+				_db, prev_sid, pid_s, succ, succ_cause, year, season, succ == "", death_eid
+			)
+			if succ_eid != "":
+				news.append(succ_eid)
 	return news
 
 
@@ -289,7 +376,25 @@ func grant(p: Dictionary, id: String, year: int, season: int, target: String = "
 
 ## Public entry for sect leader succession when a player or NPC sect leader dies (Tick rule 9).
 func settle_sect_leader(dead: Dictionary, season_idx: int = -1) -> String:
-	return _succeed_leader(dead, null, null, season_idx)
+	var prev_sid: String = str(dead.get("sect_id", "")).strip_edges()
+	var dead_id: String = str(dead.get("id", "")).strip_edges()
+	var was_leader: bool = (
+		prev_sid != "" and dead_id != "" and str(_db.peek_record("sects", prev_sid).get("leader_id", "")) == dead_id
+	)
+	var succ: String = _succeed_leader(dead, null, null, season_idx)
+	if was_leader or (succ != "" and prev_sid != ""):
+		var spy: int = (
+			maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", SEASONS_PER_YEAR)))
+			if _gd != null
+			else SEASONS_PER_YEAR
+		)
+		@warning_ignore("integer_division")
+		var y: int = int(season_idx / spy) if season_idx >= 0 else -1
+		var s: int = posmod(season_idx, spy) if season_idx >= 0 else -1
+		SectPolitics.record_sect_succession_change(
+			_db, prev_sid, dead_id, succ, "death", y, s, succ == "", "settle_sect_leader"
+		)
+	return succ
 
 
 ## Public entry for bereaving close living ties of [param dead] before S8b removes the dead's ties.
@@ -350,6 +455,7 @@ func _spawn_stub(
 	if has_sect:
 		sect.members.append(pid)
 	var rec: Dictionary = _db.get_record("people", pid)
+	_stamp_born_year(rec)
 	if not par_rec.is_empty():
 		Families.link_with_spouse(_gd, _db, rec, par_rec, Ties.now(_db), false, idx, str(co_par.get("id", "")))
 	return rec
@@ -446,6 +552,7 @@ func intake(
 				)
 				psect.members.append(pid_p)
 				var rec_p: Dictionary = _db.get_record("people", pid_p)
+				_stamp_born_year(rec_p)
 				Families.link_with_spouse(
 					_gd, _db, rec_p, parent, Ties.now(_db), false, idx, str(co_par_p.get("id", ""))
 				)
@@ -742,6 +849,7 @@ func replenish_wild_beasts(force_check: bool = false, target_count: int = WILD_B
 		)
 		var rec: Dictionary = _db.get_record("people", pid)
 		if not rec.is_empty():
+			_stamp_born_year(rec)
 			rec.merge(
 				{
 					"owner_id": "",
@@ -825,6 +933,7 @@ func new_cultivator(rng: RandomNumberGenerator, parent: Dictionary = {}, idx: Di
 	var pid: String = _builds.create_person(rng, opts)
 	if not sect.is_empty():
 		sect.members.append(pid)
+	_stamp_born_year(_db.get_record("people", pid))
 
 
 func _birth_to_parent(
@@ -869,6 +978,7 @@ func _birth_to_parent(
 	if not joined.is_empty():
 		joined.members.append(pid)
 	var rec: Dictionary = _db.get_record("people", pid)
+	_stamp_born_year(rec)
 	Families.link_with_spouse(_gd, _db, rec, parent, Ties.now(_db), false, idx, str(co_par.get("id", "")))
 	return rec
 
@@ -904,8 +1014,8 @@ static func _is_story_dl_protected(p: Dictionary, extra_protected: Dictionary = 
 ## Lightweight annual (Spring) procedural mid-life NPC-to-NPC marriage pass (Wave 1 / Phase C1).
 ## Pairs existing eligible single NPCs (same place & sect, opposite sex, `age >= 24`, non-kin,
 ## non-`su_do`, non-`celibate_strict`, non-elderly visage, non-player, non-`story_dl_` protected,
-## not courted by player) into `dao_lu` unions (`marital_status = "married"`) with a concise
-## 1-line chronicle — 0 extra NPCs spawned and 0 draws from caller RNG.
+## not reserved in `world:w_npc_arcs.actor_claims`, not courted by player) into `dao_lu` unions
+## (`marital_status = "married"`) with a concise 1-line chronicle — 0 extra NPCs spawned and 0 draws from caller RNG.
 func tick_procedural_marriages(
 	year: int, season: int, seed_str: String = "", news: Variant = null, max_pairs_override: int = -1
 ) -> Array:
@@ -927,6 +1037,10 @@ func tick_procedural_marriages(
 	var max_realm_gap: int = maxi(0, int(m_cfg.get("proc_max_realm_gap", PROC_MARRIAGE_MAX_REALM_GAP)))
 
 	var protected_courtship: Dictionary = _collect_courtship_arc_keys(_gd)
+	var arcs_v: Variant = _db.table_view("world").get(WorldDB.NPC_ARCS_RECORD_ID, null)
+	var claims_v: Variant = (arcs_v as Dictionary).get("actor_claims", null) if arcs_v is Dictionary else null
+	var actor_claims: Dictionary = claims_v as Dictionary if claims_v is Dictionary else {}
+	var has_actor_claims: bool = not actor_claims.is_empty()
 	var sect_policy := {}
 	for raw_s in _db.all("sects"):
 		if raw_s is Dictionary:
@@ -969,10 +1083,18 @@ func tick_procedural_marriages(
 			continue
 		if _is_story_dl_protected(p, protected_courtship):
 			continue
+		if has_actor_claims and actor_claims.has(pid):
+			var claim_v: Variant = actor_claims[pid]
+			if not (
+				claim_v is Dictionary
+				and (claim_v as Dictionary).has("until_season")
+				and int((claim_v as Dictionary)["until_season"]) < abs_season
+			):
+				continue
 		var rk: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
 		if rk in ["thai_thuong", "retired_head"]:
 			continue
-		if _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
+		if eff_player_id != "" and _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
 			continue
 		var g: String = str(p.get("gender", "")).strip_edges().to_lower()
 		if g != "male" and g != "female":
@@ -1312,7 +1434,7 @@ func _is_newsworthy(type: String, people: Array, refs: Dictionary) -> bool:
 		var spid: String = str(pid)
 		if spid == "":
 			continue
-		if spid == tick_player_id or tick_met_set.has(spid):
+		if (tick_player_id != "" and spid == tick_player_id) or tick_met_set.has(spid):
 			return true
 		var rec: Dictionary = _db.peek_record("people", spid)
 		if not rec.is_empty() and (bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0):

@@ -2723,17 +2723,25 @@ static func _world_shares(db: WorldDB, markets: Array = []) -> void:
 			var tot_c: Dictionary = tot[cid]
 			var c_pool: Dictionary = (m.classes[cid] as Dictionary).pool
 			for g in c_pool:
-				tot_c[g] = float(tot_c.get(g, 0.0)) + float(c_pool[g])
+				var v: float = float(c_pool[g])
+				if v != 0.0:
+					tot_c[g] = float(tot_c.get(g, 0.0)) + v
 	var out := {"id": "mk_world_shares"}
 	for cid in tot:
 		var tot_c: Dictionary = tot[cid]
+		# Sum goods in canonical ascending string order matching `world_economy_solver.hpp:832-837`
+		# (where `_native_econ_meta` builds `good_list` via `cand_sorted.sort()`).
+		var goods_sorted: Array = tot_c.keys()
+		goods_sorted.sort()
 		var s: float = 0.0
-		for g in tot_c:
+		for g in goods_sorted:
 			s += float(tot_c[g])
 		var sh := {}
 		var inv_s: float = 1.0 / s if s > 0.0 else 0.0
-		for g in tot_c:
-			sh[g] = float(tot_c[g]) * inv_s
+		for g in goods_sorted:
+			var wv: float = float(tot_c[g]) * inv_s
+			if wv > 0.0:
+				sh[g] = wv
 		out[cid] = sh
 	db.put(TABLE, out)
 

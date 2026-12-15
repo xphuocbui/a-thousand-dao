@@ -25,19 +25,23 @@ extends RefCounted
 const TABLE := "money"
 const BOOKS := "m_books"
 const PLAYER := "player"
+## Hard per-op ceiling for `"divine"` sandbox spirit-stone mint/burn commands (`observer_mode.json`).
+const MAX_DIVINE_STONES_PER_OP := 1000000.0
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 
 var db: WorldDB
 var player: Character
 var _slots: Dictionary = {}
 var _b: Dictionary = {}
+var _books_unopened: bool = false
 
 
 func _init(world: WorldDB, who: Character = null) -> void:
 	db = world
 	player = who
-	if not db.has_record(TABLE, BOOKS):
+	if db != null and not db.has_record(TABLE, BOOKS):
 		db.put(TABLE, {"id": BOOKS, "minted": {}, "burned": {}, "player_net": 0.0, "season_start_m": 0.0})
+		_books_unopened = true
 
 
 ## The balance of [param holder] (0 for an unknown holder).
@@ -257,17 +261,20 @@ func _note(cause: String, n: float) -> void:
 	b["moved"] = moved
 
 
-## Creates [param amount] at [param to] (the mine faucet, Travel & Map Formula L; the only source of new money).
+## Creates [param amount] at [param to] (the mine faucet, Travel & Map Formula L; or `"divine"` sandbox mints
+## bounded to `[0, MAX_DIVINE_STONES_PER_OP]`). Rejects non-finite, negative, or zero amounts cleanly.
 func mint(to: String, amount: float, cause: String = "mine") -> float:
-	if not is_finite(amount) or amount <= 0.0:
+	if db == null or not is_finite(amount) or amount <= 0.0:
 		return 0.0
+	var eff_amount: float = minf(amount, MAX_DIVINE_STONES_PER_OP) if cause == "divine" else amount
 	var to_is_player: bool = to == PLAYER
-	var n: float = floorf(maxf(0.0, amount)) if to_is_player else maxf(0.0, amount)
+	if to_is_player and player == null:
+		return 0.0
+	var n: float = floorf(maxf(0.0, eff_amount)) if to_is_player else maxf(0.0, eff_amount)
 	if n <= 0.0:
 		return 0.0
 	if to_is_player:
-		if player != null:
-			player.linh_thach += int(n)
+		player.linh_thach += int(n)
 	else:
 		var at: Array = _slot(to)
 		if at.is_empty():
@@ -278,34 +285,40 @@ func mint(to: String, amount: float, cause: String = "mine") -> float:
 	b.minted[cause] = float(b.minted.get(cause, 0.0)) + n
 	if to_is_player:
 		b.player_net = float(b.player_net) + n
+	_books_unopened = false
 	return n
 
 
-## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel). Returns what burned.
+## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel; or `"divine"` sandbox
+## drains bounded to `[0, MAX_DIVINE_STONES_PER_OP]`). Supports fractional drains on non-player holders and rejects
+## non-finite, negative, or zero amounts cleanly. Returns what burned.
 func burn(from: String, amount: float, cause: String) -> float:
-	if not is_finite(amount) or amount <= 0.0:
+	if db == null or not is_finite(amount) or amount <= 0.0:
 		return 0.0
+	var eff_amount: float = minf(amount, MAX_DIVINE_STONES_PER_OP) if cause == "divine" else amount
 	var from_is_player: bool = from == PLAYER
+	if from_is_player and player == null:
+		return 0.0
 	var from_slot: Array = [] if from_is_player else _slot(from)
 	var have: float = (
-		(float(player.linh_thach) if player != null else 0.0)
+		float(player.linh_thach)
 		if from_is_player
 		else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
 	)
-	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
+	var n: float = minf(maxf(0.0, eff_amount), maxf(0.0, have))
 	if from_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
 	if from_is_player:
-		if player != null:
-			player.linh_thach -= int(n)
+		player.linh_thach -= int(n)
 	else:
 		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
 	var b: Dictionary = _books()
 	b.burned[cause] = float(b.burned.get(cause, 0.0)) + n
 	if from_is_player:
 		b.player_net = float(b.player_net) - n
+	_books_unopened = false
 	return n
 
 
@@ -463,6 +476,71 @@ func open_season(
 	b.moved = {}
 	b.player_net = 0.0
 	b.season_start_m = money_in_world(packed_purses, alive_mask)
+	_books_unopened = false
+
+
+## Opens a between-tick delta intervention conservation window (`ADR-0017` §2.4, `AC-OG-10`).
+## Guards marketless worlds (`db == null` or `db.count(WorldEconomy.TABLE) <= 0`), initializes
+## `m_books` via [method open_season] if absent or unopened on pre-tick worlds without wiping
+## pre-existing seasonal books, and snapshots `{market_enabled, m_start, minted_sum, burned_sum, player_net}`.
+func begin_intervention_window() -> Dictionary:
+	if db == null or db.count(WorldEconomy.TABLE) <= 0:
+		return {"market_enabled": false}
+	var had_books: bool = db.has_record(TABLE, BOOKS)
+	if not had_books:
+		db.put(TABLE, {"id": BOOKS, "minted": {}, "burned": {}, "player_net": 0.0, "season_start_m": 0.0})
+		_b = {}
+		_books_unopened = true
+	else:
+		_b = db.get_record(TABLE, BOOKS)
+	var b: Dictionary = _books()
+	var minted_d: Dictionary = b.get("minted", {}) if b.get("minted") is Dictionary else {}
+	var burned_d: Dictionary = b.get("burned", {}) if b.get("burned") is Dictionary else {}
+	var moved_d: Dictionary = b.get("moved", {}) if b.get("moved") is Dictionary else {}
+	var is_unopened_pre_tick: bool = (
+		_books_unopened
+		or (
+			is_zero_approx(float(b.get("season_start_m", 0.0)))
+			and minted_d.is_empty()
+			and burned_d.is_empty()
+			and moved_d.is_empty()
+			and is_zero_approx(float(b.get("player_net", 0.0)))
+		)
+	)
+	if is_unopened_pre_tick:
+		open_season()
+		b = _books()
+	return {
+		"market_enabled": true,
+		"m_start": money_in_world(),
+		"minted_sum": _dict_sum(b.get("minted", {}) as Dictionary),
+		"burned_sum": _dict_sum(b.get("burned", {}) as Dictionary),
+		"player_net": float(b.get("player_net", 0.0)),
+	}
+
+
+## Evaluates delta conservation across a window opened by [method begin_intervention_window] (`AC-OG-10`):
+## `gap_w = dm - (d_mint - d_burn - d_pnet)` with `ok := absf(gap_w) < 1e-5`.
+func check_intervention_window(win: Dictionary) -> Dictionary:
+	if not bool(win.get("market_enabled", false)) or db == null:
+		return {"ok": true, "market_enabled": false, "gap_w": 0.0}
+	if db.has_record(TABLE, BOOKS):
+		_b = db.get_record(TABLE, BOOKS)
+	var b: Dictionary = _books()
+	var dm: float = money_in_world() - float(win.get("m_start", 0.0))
+	var d_mint: float = _dict_sum(b.get("minted", {}) as Dictionary) - float(win.get("minted_sum", 0.0))
+	var d_burn: float = _dict_sum(b.get("burned", {}) as Dictionary) - float(win.get("burned_sum", 0.0))
+	var d_pnet: float = float(b.get("player_net", 0.0)) - float(win.get("player_net", 0.0))
+	var gap_w: float = dm - (d_mint - d_burn - d_pnet)
+	return {
+		"ok": absf(gap_w) < 1e-5,
+		"market_enabled": true,
+		"gap_w": gap_w,
+		"dm": dm,
+		"d_mint": d_mint,
+		"d_burn": d_burn,
+		"d_pnet": d_pnet,
+	}
 
 
 static func _dict_sum(d: Dictionary) -> float:

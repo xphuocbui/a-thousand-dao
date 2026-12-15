@@ -246,10 +246,12 @@ static func season(
 		out["stipends"] = _stipends(gd, db, money, idx)
 		out["commons_missions"] = _commons_missions(gd, db, money, idx, markets)
 		out["baskets"] = _baskets(gd, db, money, idx, markets)
-	var wf: Dictionary = _workshop_fuel(gd, db, money, markets)
+	var pool_reserve_floors: Dictionary = _pool_reserve_floors(gd, idx)
+	idx.erase("commons_mission_by_sect")
+	var wf: Dictionary = _workshop_fuel(gd, db, money, markets, pool_reserve_floors)
 	out["workshop_fuel"] = wf
 	out["talisman_npc_ink"] = float(wf["talisman"])
-	out["market_income"] = _market_income(gd, db, money, markets, idx)
+	out["market_income"] = _market_income(gd, db, money, markets, idx, pool_reserve_floors)
 	out["sects"] = SectEconomy.season(gd, db, money)
 	var provs_box: Array = []
 	out["works_upkeep"] = SectWorks.upkeep(gd, db, money, provs_box)
@@ -1050,6 +1052,7 @@ static func _stipends_commons_baskets(
 	db.put(MoneyLedger.TABLE, {"id": "m_stipends", "by_sect": stip_by_sect})
 
 	var comm_total: float = 0.0
+	var comm_by_sect := {}
 	var bask_total: float = 0.0
 	for mi in n_markets:
 		var m: Dictionary = markets[mi]
@@ -1059,6 +1062,7 @@ static func _stipends_commons_baskets(
 			slot[0][slot[1]] = _scb_comm_left[mi]
 			money.book_moved("commons_mission", cp)
 			comm_total += cp
+			comm_by_sect[str(m.sect_id)] = float(comm_by_sect.get(str(m.sect_id), 0.0)) + cp
 		var turn_m: float = _scb_turnover[mi]
 		money.book_npc_baskets_and_stones("pool:%s" % str(m.sect_id), turn_m, _scb_burned[mi])
 		var fills: Array = []
@@ -1071,6 +1075,7 @@ static func _stipends_commons_baskets(
 		m["turnover_player"] = 0.0
 		bask_total += turn_m
 	idx["by_sect"] = by_sect
+	idx["commons_mission_by_sect"] = comm_by_sect
 	return {"stipends": stip_total, "commons_missions": comm_total, "baskets": bask_total}
 
 
@@ -1359,12 +1364,41 @@ static func _commons_missions(
 	var band: Array = _cfg(gd).money.pool_band
 	var mid: float = (float(band[0]) + float(band[1])) / 2.0
 	var total: float = 0.0
+	var comm_by_sect := {}
 	for m in markets:
-		var pool: String = "pool:%s" % str(m.sect_id)
-		total += _pay_missions(
+		var msid: String = str(m.sect_id)
+		var pool: String = "pool:%s" % msid
+		var paid_m: float = _pay_missions(
 			gd, money, pool, idx.by_market.get(str(m.id), []), money.balance(pool) / mid, "commons_mission"
 		)
+		total += paid_m
+		if paid_m > 0.0:
+			comm_by_sect[msid] = float(comm_by_sect.get(msid, 0.0)) + paid_m
+	idx["commons_mission_by_sect"] = comm_by_sect
 	return total
+
+
+## Default soft reserve floor in seasons of commons-mission cash cover kept on `pool:<sect_id>`
+## against `_workshop_fuel` and `_market_income` outflows so loose cultivators are never starved.
+const _DEFAULT_POOL_RESERVE_SEASONS := 2.02
+
+
+static func _pool_reserve_floors(gd: GameData, idx: Dictionary) -> Dictionary:
+	var comm_v: Variant = idx.get("commons_mission_by_sect", null)
+	if not (comm_v is Dictionary) or (comm_v as Dictionary).is_empty():
+		return {}
+	var mult: float = maxf(
+		0.0, float((_cfg(gd).get("money", {}) as Dictionary).get("pool_reserve_seasons", _DEFAULT_POOL_RESERVE_SEASONS))
+	)
+	if mult <= 0.0:
+		return {}
+	var out: Dictionary = {}
+	var comm_by_sect: Dictionary = comm_v as Dictionary
+	for sid in comm_by_sect:
+		var mc: float = maxf(0.0, float(comm_by_sect[sid]))
+		if mc > 0.0:
+			out[str(sid)] = mult * mc
+	return out
 
 
 static func _baskets(gd: GameData, db: WorldDB, money: MoneyLedger, idx: Dictionary, markets: Array = []) -> float:
@@ -1454,7 +1488,13 @@ static func _baskets(gd: GameData, db: WorldDB, money: MoneyLedger, idx: Diction
 	return total
 
 
-static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = []) -> Dictionary:
+static func _workshop_fuel(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	markets: Array = [],
+	pool_reserve_by_sect: Dictionary = {}
+) -> Dictionary:
 	var zero_out := {"alchemy": 0.0, "artifact": 0.0, "talisman": 0.0, "total": 0.0}
 	if gd == null or db == null or money == null:
 		return zero_out
@@ -1617,20 +1657,23 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 
 		if float(demands[0]) <= 0.0 and float(demands[1]) <= 0.0 and float(demands[2]) <= 0.0:
 			continue
-		var pool_slot: Array = money.slot_of("pool:%s" % str(m.sect_id))
+		var msid: String = str(m.sect_id)
+		var pool_slot: Array = money.slot_of("pool:%s" % msid)
 		if pool_slot.is_empty():
 			continue
 		var raw_bal: float = float(pool_slot[0].get(pool_slot[1], 0.0))
 		var pool_bal: float = maxf(0.0, raw_bal)
-		if pool_bal <= 0.0:
+		var reserve_floor: float = maxf(0.0, float(pool_reserve_by_sect.get(msid, 0.0)))
+		var spendable: float = maxf(0.0, pool_bal - reserve_floor)
+		if spendable <= 0.0:
 			continue
 		var burned_m: float = 0.0
 		for di in 3:
-			if float(demands[di]) > 0.0 and pool_bal > 0.0:
-				var cl: float = minf(float(demands[di]), pool_bal)
+			if float(demands[di]) > 0.0 and spendable > 0.0:
+				var cl: float = minf(float(demands[di]), spendable)
 				if cl > 0.0:
 					raw_bal -= cl
-					pool_bal = maxf(0.0, raw_bal)
+					spendable = maxf(0.0, maxf(0.0, raw_bal) - reserve_floor)
 					tots[di] = float(tots[di]) + cl
 					tot_burned += cl
 					burned_m += cl
@@ -1648,7 +1691,12 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 
 
 static func _market_income(
-	gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = [], idx: Dictionary = {}
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	markets: Array = [],
+	idx: Dictionary = {},
+	pool_reserve_by_sect: Dictionary = {}
 ) -> float:
 	if markets.is_empty():
 		markets = WorldEconomy._sorted_markets(db)
@@ -1678,8 +1726,10 @@ static func _market_income(
 		if s.is_empty():
 			continue
 		var lv: Dictionary = s.get("levels", {})
-		var pool_slot: Array = money.slot_of("pool:%s" % str(s.id))
+		var sid_m: String = str(s.id)
+		var pool_slot: Array = money.slot_of("pool:%s" % sid_m)
 		var pool_bal: float = float(pool_slot[0].get(pool_slot[1], 0.0)) if not pool_slot.is_empty() else 0.0
+		var reserve_floor: float = maxf(0.0, float(pool_reserve_by_sect.get(sid_m, 0.0)))
 		var tax: float = (
 			(tf0 + tf_step * int(s.get("dials", {}).get("tax", 2)))
 			* EconomyRules.trade_mult(cfg, int(lv.get("trade", 0)))
@@ -1687,7 +1737,8 @@ static func _market_income(
 		)
 		var shares: Dictionary = shares_by_market.get(str(m.id), {str(m.sect_id): 1.0})
 		for sid in shares:
-			var got: float = minf(maxf(0.0, tax * float(shares[sid])), pool_bal)
+			var tax_spendable: float = maxf(0.0, pool_bal - reserve_floor)
+			var got: float = minf(maxf(0.0, tax * float(shares[sid])), tax_spendable)
 			if got > 0.0:
 				var rec: Dictionary = db.get_record("sects", str(sid))
 				if not rec.is_empty():
@@ -1713,7 +1764,8 @@ static func _market_income(
 			kind_left -= own
 			income += maxf(0.0, coll - own) * float(m.classes[k].p) * sell_bulk
 		s["kind_due"] = maxf(0.0, kind_left)
-		var sold: float = minf(maxf(0.0, income), pool_bal)
+		var goods_spendable: float = maxf(0.0, pool_bal - reserve_floor)
+		var sold: float = minf(maxf(0.0, income), goods_spendable)
 		if sold > 0.0:
 			pool_bal -= sold
 			s["treasury"] = float(s.get("treasury", 0.0)) + sold

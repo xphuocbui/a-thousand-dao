@@ -33,6 +33,9 @@ var places: Dictionary = {}
 var clues: Array = []
 ## Slot ids of hidden places and tile secrets found: {slot: {year, how}}.
 var found: Dictionary = {}
+## NPC ids whose ambitions/travel plans were recently heard via rumours or inquiries: `{pid: abs_season}`.
+## Kept strictly on [MapKnowledge] (never [WorldDB]) so simulation hashes stay invariant (ADR-0002).
+var rumour_seen: Dictionary = {}
 
 
 ## Formula F's sight radius in tiles for divine sense [param ds].
@@ -127,6 +130,25 @@ func knows_place(id: String) -> bool:
 	return places.has(id)
 
 
+## Records that the mortal player heard rumours about NPC [param pid] at absolute season [param abs_season].
+## Monotonic: never downgrades a newer timestamp to an older season.
+func mark_rumour_seen(pid: String, abs_season: int) -> void:
+	var clean_pid: String = pid.strip_edges()
+	if clean_pid == "" or abs_season < 0:
+		return
+	var prev: int = int(rumour_seen.get(clean_pid, -1))
+	if abs_season > prev:
+		rumour_seen[clean_pid] = abs_season
+
+
+## Returns the latest absolute season a rumour was heard about [param pid], or `-1` if absent.
+func rumour_seen_season(pid: String) -> int:
+	var clean_pid: String = pid.strip_edges()
+	if clean_pid == "" or not rumour_seen.has(clean_pid):
+		return -1
+	return int(rumour_seen[clean_pid])
+
+
 ## Counts the total number of revealed tiles in the known bitmask.
 func known_tile_count() -> int:
 	var n: int = 0
@@ -155,17 +177,20 @@ func _bit_get(bits: PackedByteArray, x: int, y: int) -> bool:
 	return bi >= 0 and bi < bits.size() and (bits[bi] & (1 << (i & 7))) != 0
 
 
-## Serializes the map knowledge bitmasks, known places, clues, and found secrets to a save dictionary.
+## Serializes the map knowledge bitmasks, known places, clues, found secrets, and rumour timestamps to a save dictionary.
 func to_dict() -> Dictionary:
-	return {
+	var out := {
 		"w": width,
 		"h": height,
 		"known": Marshalls.raw_to_base64(_known),
 		"crossed": Marshalls.raw_to_base64(_crossed),
 		"places": places.keys(),
 		"clues": clues.duplicate(true),
-		"found": found.duplicate(true)
+		"found": found.duplicate(true),
 	}
+	if not rumour_seen.is_empty():
+		out["rumour_seen"] = rumour_seen.duplicate(true)
+	return out
 
 
 static func _base64_pad(s: String) -> int:
@@ -223,6 +248,15 @@ static func validate_dict(d: Variant, max_w: int = DEFAULT_MAX_DIM, max_h: int =
 			return "MapKnowledge '%s' must be an Array." % ak
 	if data.has("found") and not (data["found"] is Dictionary):
 		return "MapKnowledge 'found' must be a Dictionary."
+	if data.has("rumour_seen"):
+		if not (data["rumour_seen"] is Dictionary):
+			return "MapKnowledge 'rumour_seen' must be a Dictionary."
+		var rs_d: Dictionary = data["rumour_seen"] as Dictionary
+		for rk in rs_d.keys():
+			if not (rk is String) or str(rk).strip_edges() == "":
+				return "MapKnowledge 'rumour_seen' keys must be non-empty Strings."
+			if not DataRegistry.is_json_int(rs_d[rk]) or int(rs_d[rk]) < 0:
+				return "MapKnowledge 'rumour_seen[%s]' must be a non-negative integer." % str(rk)
 	return ""
 
 
@@ -244,4 +278,10 @@ static func from_dict(d: Dictionary, max_w: int = DEFAULT_MAX_DIM, max_h: int = 
 		k.places[str(id)] = true
 	k.clues = Array(d.get("clues", [])).duplicate(true)
 	k.found = Dictionary(d.get("found", {})).duplicate(true)
+	if d.has("rumour_seen") and d["rumour_seen"] is Dictionary:
+		var rs_in: Dictionary = d["rumour_seen"] as Dictionary
+		for rk in rs_in.keys():
+			var clean_k: String = str(rk).strip_edges()
+			if clean_k != "":
+				k.rumour_seen[clean_k] = int(rs_in[rk])
 	return k

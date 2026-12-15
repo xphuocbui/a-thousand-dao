@@ -79,6 +79,10 @@ var ran: bool = false
 var builds: Dictionary = {}
 ## Worker processes for this batch's fights (ADR-0003 decision 13); null runs everything on threads. Set by the planner.
 var pool: RatingWorkerPool = null
+## Optional cap on in-process native C++ `std::thread` batch workers (`0` = default native hardware concurrency;
+## `> 0` = cap worker count, e.g. `maxi(1, OS.get_processor_count() - 2)` in Observer Mode per ADR-0017 / Formula J).
+## Operational execution cap only: does not affect determinism, fight seeds, or [method results_to_dict].
+var batch_threads: int = 0
 ## Tasks that ran in worker processes, and those that fell back to threads (for measurements and tests).
 var worker_tasks: int = 0
 var _use_pool := false
@@ -509,7 +513,7 @@ func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 			"coarse": p.coarse,
 			"counts": p.counts
 		}
-	var n_threads: int = 0 if threaded else 1
+	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
 	var out: Array = FightBackend.run_panels_batch(
 		job_dicts, _service.ladder, _service._knobs, game_seed, season, _service._k, n_threads, _cancel_token
 	)
@@ -548,7 +552,7 @@ func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
 		b_profs[i] = profiles.get(f.b, null)
 		seeds[i] = f.seed
 		as_a[i] = 1
-	var n_threads: int = 0 if threaded else 1
+	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
 	var scores: PackedFloat64Array = FightBackend.run_pairs_batch(
 		a_profs, b_profs, seeds, as_a, _service._k, n_threads, _cancel_token
 	)
@@ -587,7 +591,7 @@ func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
 	var m_count: int = valid_indices.size()
 	if m_count == 0:
 		return
-	var n_threads: int = 0 if threaded else 1
+	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
 	var res: Dictionary = FightBackend.run_mirrors_batch(
 		a_profs, b_profs, seeds, swaps, _service._k, n_threads, _cancel_token
 	)

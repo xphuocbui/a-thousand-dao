@@ -73,6 +73,46 @@ var _lost_on: bool = false
 var _named_ix: Dictionary = {}
 var _item_named_of: Dictionary = {}
 var _named_on: bool = false
+## Lazy index of unique / legendary / named relic items (`item_id -> true`) plus incremental
+## unclaimed-relic and owner-person sub-indices for O(k) agency snapshot & tier scans.
+var _relic_ix: Dictionary = {}
+var _relic_unclaimed_ix: Dictionary = {}
+var _relic_owner_of: Dictionary = {}
+var _relic_owner_counts: Dictionary = {}
+var _relic_owner_pids: Dictionary = {}
+var _relic_on: bool = false
+## Monotonic counter bumped whenever any record in `places` is written or removed.
+var _places_ver: int = 0
+## Incremental Agency Tie Index (Phase 3 Story 3.3b): avoids scanning ~7,625 ties every season.
+var _ag_tie_on: bool = false
+var _ag_tie_meta: Dictionary = {}           # rid -> [a, b, static_mask, static_strong, is_feud_dict, soft_code]
+var _ag_tie_counts: Dictionary = {}         # pid -> PackedInt32Array([feud, dao_lu, bond, strong_static, feud_dict])
+var _ag_strong_static: Dictionary = {}      # pid -> true
+var _ag_static_mask: Dictionary = {}        # pid -> int (bits 1 | 4 | 8)
+var _ag_feud_pids: Dictionary = {}          # pid -> true
+var _ag_feud_pair_set: Dictionary = {}      # "a|b" -> true
+var _ag_feud_pair_counts: Dictionary = {}   # "a|b" -> int
+var _ag_hostile_soft: Dictionary = {}       # rid -> tie Dictionary (ONLY rival/enmity soft ties)
+var _ag_hostile_soft_fast: Dictionary = {}  # rid -> compact pre-extracted tuple for zero-alloc decay eval
+var _ag_hsoft_cache_season: int = -1
+var _ag_hsoft_cache_ver: int = -1
+var _ag_hsoft_cache_slots := PackedInt32Array()
+## Compact swap-pop co-location tie arrays (slot-indexed) for O(1) incremental native coloc Pass A.
+var _ag_coloc_tie_on: bool = false
+var _ag_coloc_tie_a := PackedInt32Array()
+var _ag_coloc_tie_b := PackedInt32Array()
+var _ag_coloc_tie_hook := PackedByteArray()
+var _ag_coloc_tie_feud := PackedByteArray()
+var _ag_coloc_tie_rids: Array[String] = []
+var _ag_coloc_tie_pos: Dictionary = {}      # rid -> idx
+var _ties_ver: int = 0
+const _RELIC_LEGENDARY_RARITIES := {
+	"legendary": true,
+	"mythic": true,
+	"celestial": true,
+	"tien_pham": true,
+	"cuc_pham": true,
+}
 ## Secondary Claim Box index: person_id -> {claim_owner_key: true}.
 var _claim_by_person: Dictionary = {}
 ## Lazy inheritance index (`by_master`, `by_sect`, with swap-pop inverse maps).
@@ -146,6 +186,7 @@ var _s2_cap_p_step_add := PackedFloat64Array()
 ## Active living person slots in exact [member _living] insertion order.
 var _living_slots := PackedInt32Array()
 var _living_slots_ok: bool = false
+var _living_slots_missing_adds: bool = false
 var _s2_dirty := PackedByteArray()
 var _s2_dirty_queue := PackedInt32Array()
 var _s2_soa_ready: bool = false
@@ -158,6 +199,7 @@ var _s2_gd_id: int = -1
 var _s2_last_counts := PackedInt32Array([-1, -1, -1])
 var _s2_ctx_sid_to_idx: Dictionary = {}
 var _s2_ctx_place_to_idx: Dictionary = {}
+var _s2_ctx_reg_to_idx: Dictionary = {}
 var _s2_ctx_place_ridx: Dictionary = {}
 var _s2_ctx_place_idx_to_ridx := PackedInt32Array()
 var _s2_ctx_r_count: int = 5
@@ -176,6 +218,140 @@ var _s2_ctx_pe_sect_rank: Dictionary = {}
 var _s2_ctx_pe_rich_w: float = 0.0
 var _s2_ctx_pe_bless_w: float = 0.0
 var _s2_tmp_f: float = 0.0
+
+## Bitmask constants for Agency Person SoA (`_ag_person_flags`, Phase 3 Story 3.3b).
+const AG_PF_PRIOR_PLAYER: int = 1
+const AG_PF_EVERGREEN_PRODIGY: int = 2
+const AG_PF_HAS_CAST_KEY: int = 4
+const AG_PF_IS_TONG_CHU: int = 8
+const AG_PF_IS_RAW_TONG_CHU: int = 16
+const AG_PF_IS_SENIOR_RANK: int = 32
+const AG_PF_IS_RAW_SENIOR_RANK: int = 64
+const AG_PF_HAS_FEUD_FIELD: int = 128
+const AG_PF_HAS_RIVAL_FIELD: int = 256
+const AG_PF_INJURED: int = 512
+const AG_PF_IS_BOTTLENECK: int = 1024
+const AG_PF_NO_MASTER_OR_PARTNER: int = 2048
+const AG_PF_LINH_THACH_200: int = 4096
+
+## Bitmask constants for Agency Agent SoA (`_ag_agent_flags`, Phase 3 Story 3.3b).
+const AG_AF_HAS_AGENT: int = 1
+const AG_AF_HAS_ARC_ID: int = 2
+const AG_AF_HAS_TRAVEL: int = 4
+const AG_AF_HAS_COOLDOWNS: int = 8
+const AG_AF_HAS_AMBITION: int = 16
+const AG_AF_HAS_VISITED: int = 32
+
+## Optional hook registered by NpcTravelResolver to stay synchronized when WorldDB auto-clears stale travel.
+static var _travel_clear_hook: Callable = Callable()
+
+static func register_travel_clear_hook(cb: Callable) -> void:
+	_travel_clear_hook = cb
+
+
+static func has_travel_clear_hook() -> bool:
+	return _travel_clear_hook.is_valid()
+
+const _AG_RAW_SENIOR_RANKS := {
+	"tong_chu": true,
+	"truong_lao": true,
+	"thai_thuong": true,
+	"pho_tong": true,
+	"pho_tong_chu": true,
+	"retired_head": true,
+	"khach_khanh": true,
+	"chan_truyen": true,
+	"chap_su": true,
+}
+
+const _AG_COLOC_HOOK_CODES := {
+	"blood_feud": 1,
+	"vendetta": 1,
+	"pursue_vendetta": 1,
+	"hunt_rival": 1,
+	"courtship": 2,
+	"court": 2,
+	"court_dao_companion": 2,
+	"seek_master_or_dao_lu": 2,
+	"dao_lu": 2,
+	"fate": 3,
+	"wander_for_fate": 3,
+	"migrate_for_qi": 3,
+	"relic_contest": 4,
+	"secret_realm": 4,
+	"explore_secret_realm": 4,
+	"relic": 4,
+	"hunt_lost_relic": 4,
+	"seek_treasure": 4,
+	"rival": 5,
+	"enmity": 5,
+	"seek_breakthrough": 5,
+	"seek_breakthrough_resource": 5,
+	"sect_duty": 6,
+	"serve_sect": 6,
+	"seek_sect_admission": 6,
+	"trade": 7,
+	"auction": 7,
+	"grand_auction": 7,
+	"trade_or_auction": 7,
+	"attend_grand_gathering": 7,
+	"war_enemy": 8,
+	"war": 8,
+	"campaign_war_front": 8,
+	"none": 0,
+	"flee_danger": 0,
+	"cultivate_diligently": 0,
+	"": 0,
+}
+
+## Lazy O(dirty)-synced Agency SoA aligned 1:1 with `_slot_recs` (Phase 3 Story 3.3b).
+var _ag_soa_ready: bool = false
+var _ag_cfg_sig: String = ""
+var _ag_n_ambs: int = 0
+var _ag_amb_id_to_idx: Dictionary = {}
+var _ag_amb_ttls := PackedInt32Array()
+var _ag_trait_weights: Array = []
+var _ag_trait_vec: Dictionary = {}
+var _ag_slot_tie_static_on: bool = false
+var _ag_slot_tie_static_mask := PackedByteArray()
+var _ag_senior_ranks: Dictionary = {}
+var _ag_rank_aliases: Dictionary = {}
+var _ag_phase_prefix_hash: int = -1
+var _ag_phase_id := PackedInt32Array()
+var _ag_pid_lex_rank := PackedInt32Array()
+var _ag_pid_lex_n: int = -1
+var _ag_pid_bytes := PackedByteArray()
+var _ag_pid_offsets := PackedInt32Array()
+var _ag_person_flags := PackedInt32Array()
+var _ag_attitude := PackedInt32Array()
+var _ag_cast_key_idx := PackedInt32Array()
+var _ag_cast_key_map: Dictionary = {}
+var _ag_agent_flags := PackedByteArray()
+var _ag_tier := PackedByteArray()
+var _ag_sticky_tier := PackedByteArray()
+var _ag_promoted_season := PackedInt32Array()
+var _ag_last_notable := PackedInt32Array()
+var _ag_amb_expires := PackedInt32Array()
+var _ag_resident_hook := PackedByteArray()
+var _ag_trait_sums := PackedFloat64Array()
+var _ag_cd_until := PackedInt32Array()
+var _ag_dirty := PackedByteArray()
+var _ag_dirty_queue := PackedInt32Array()
+## Cached geo lex ranks aligned to `_s2_ctx_place_to_idx` & `_s2_ctx_sid_to_idx`.
+var _ag_geo_lex_counts := PackedInt32Array([-1, -1])
+var _ag_place_lex_rank := PackedInt32Array()
+var _ag_place_idx_to_id := PackedStringArray()
+var _ag_sect_lex_rank := PackedInt32Array()
+## Persistent native C++ AgencyWorldState sync state (Phase 3 Story 3.3b Part 3).
+var _ag_epoch: int = 0
+var _ag_native_synced: bool = false
+var _ag_native_cfg_sig: String = ""
+var _ag_native_tie_ready: bool = false
+var _ag_native_tie_dirty: Dictionary = {}
+var _ag_nat_dirty := PackedByteArray()
+var _ag_nat_dirty_queue := PackedInt32Array()
+var _ag_nat_agent_dirty := PackedByteArray()
+var _ag_nat_agent_dirty_queue := PackedInt32Array()
 
 
 ## Builds dense slot indices and deferred purse buffers over the `people` table when not yet active.
@@ -217,7 +393,13 @@ func sync_purse(pid: String) -> void:
 	if sl < _purse_dirty.size() and _purse_dirty[sl] == 1:
 		var rec: Variant = _slot_recs[sl]
 		if rec is Dictionary:
-			(rec as Dictionary)["linh_thach"] = _purse_buf[sl]
+			var pval_s: float = _purse_buf[sl]
+			(rec as Dictionary)["linh_thach"] = pval_s
+			if _ag_soa_ready and sl < _ag_person_flags.size():
+				if pval_s >= 200.0:
+					_ag_person_flags[sl] |= AG_PF_LINH_THACH_200
+				else:
+					_ag_person_flags[sl] &= ~AG_PF_LINH_THACH_200
 		_purse_dirty[sl] = 0
 
 
@@ -229,7 +411,13 @@ func flush_all_purses() -> void:
 		if _purse_dirty[sl] == 1:
 			var rec: Variant = _slot_recs[sl]
 			if rec is Dictionary:
-				(rec as Dictionary)["linh_thach"] = _purse_buf[sl]
+				var pval_f: float = _purse_buf[sl]
+				(rec as Dictionary)["linh_thach"] = pval_f
+				if _ag_soa_ready and sl < _ag_person_flags.size():
+					if pval_f >= 200.0:
+						_ag_person_flags[sl] |= AG_PF_LINH_THACH_200
+					else:
+						_ag_person_flags[sl] &= ~AG_PF_LINH_THACH_200
 			_purse_dirty[sl] = 0
 	_any_purse_dirty = false
 
@@ -252,6 +440,11 @@ func _read_purse(pid: String, do_sync: bool) -> float:
 					var rec: Variant = _slot_recs[sl] if sl < _slot_recs.size() else null
 					if rec is Dictionary:
 						(rec as Dictionary)["linh_thach"] = val
+						if _ag_soa_ready and sl < _ag_person_flags.size():
+							if val >= 200.0:
+								_ag_person_flags[sl] |= AG_PF_LINH_THACH_200
+							else:
+								_ag_person_flags[sl] &= ~AG_PF_LINH_THACH_200
 					_purse_dirty[sl] = 0
 				return val
 	var people_tbl: Variant = _tables.get("people")
@@ -358,11 +551,43 @@ func get_s2_age_slot(sl: int) -> float:
 
 ## Marks person [param pid]'s People Sim SoA slot dirty so the next [method ensure_people_soa] resyncs it.
 func mark_s2_dirty(pid: String) -> void:
-	if not _s2_soa_ready or pid == "":
+	if (not _s2_soa_ready and not _ag_native_synced) or pid == "":
 		return
 	var sl_v: Variant = _person_slot.get(pid)
 	if sl_v != null:
 		mark_s2_dirty_slot(int(sl_v))
+
+
+## Marks native AgencyWorldState agent-only dirty bit for slot [param sl] (O(1) deduplicated).
+func _mark_ag_nat_agent_dirty_slot(sl: int) -> void:
+	if not _ag_native_synced or sl < 0:
+		return
+	if sl < _ag_nat_dirty.size() and _ag_nat_dirty[sl] != 0:
+		return
+	var cur_sz: int = _ag_nat_agent_dirty.size()
+	if sl >= cur_sz:
+		var target_sz: int = maxi(_slot_recs.size(), sl + 1)
+		_ag_nat_agent_dirty.resize(target_sz)
+		for i in range(cur_sz, target_sz):
+			_ag_nat_agent_dirty[i] = 0
+	if _ag_nat_agent_dirty[sl] == 0:
+		_ag_nat_agent_dirty[sl] = 1
+		_ag_nat_agent_dirty_queue.append(sl)
+
+
+## Marks native AgencyWorldState dirty bit for slot [param sl] (O(1) deduplicated).
+func _mark_ag_nat_dirty_slot(sl: int) -> void:
+	if not _ag_native_synced or sl < 0:
+		return
+	var cur_sz: int = _ag_nat_dirty.size()
+	if sl >= cur_sz:
+		var target_sz: int = maxi(_slot_recs.size(), sl + 1)
+		_ag_nat_dirty.resize(target_sz)
+		for i in range(cur_sz, target_sz):
+			_ag_nat_dirty[i] = 0
+	if _ag_nat_dirty[sl] == 0:
+		_ag_nat_dirty[sl] = 1
+		_ag_nat_dirty_queue.append(sl)
 
 
 ## Marks People Sim SoA slot [param sl] dirty (deduplicated via [member _s2_dirty]).
@@ -370,6 +595,11 @@ func mark_s2_dirty_slot(sl: int) -> void:
 	if _s2_soa_ready and sl >= 0 and sl < _s2_dirty.size() and _s2_dirty[sl] == 0:
 		_s2_dirty[sl] = 1
 		_s2_dirty_queue.append(sl)
+	if _ag_soa_ready and sl >= 0 and sl < _ag_dirty.size() and _ag_dirty[sl] == 0:
+		_ag_dirty[sl] = 1
+		_ag_dirty_queue.append(sl)
+	if _ag_native_synced:
+		_mark_ag_nat_dirty_slot(sl)
 
 
 ## Updates [member _s2_tie_cult_pct] in place in O(1) when only `tie_rows` changed.
@@ -388,6 +618,16 @@ func invalidate_people_soa() -> void:
 	flush_all_ages()
 	_s2_soa_ready = false
 	_living_slots_ok = false
+	_ag_soa_ready = false
+	_ag_epoch += 1
+	_ag_native_synced = false
+	_ag_native_cfg_sig = ""
+	_ag_native_tie_ready = false
+	_ag_native_tie_dirty.clear()
+	_ag_nat_dirty.resize(0)
+	_ag_nat_dirty_queue.resize(0)
+	_ag_nat_agent_dirty.resize(0)
+	_ag_nat_agent_dirty_queue.resize(0)
 
 
 ## Returns active living person slot indices in exact [member _living] insertion order.
@@ -405,12 +645,23 @@ func ensure_living_slots() -> PackedInt32Array:
 		_living_slots[i] = int(pslot[pid])
 		i += 1
 	_living_slots_ok = true
+	_living_slots_missing_adds = false
 	return _living_slots
 
 
 ## True when the People Sim SoA has been built at least once.
 func is_people_soa_ready() -> bool:
 	return _s2_soa_ready
+
+
+## True when the People Sim SoA needs an incremental or full [method ensure_people_soa] refresh.
+func needs_people_soa_refresh() -> bool:
+	return (
+		not _s2_soa_ready
+		or not _s2_dirty_queue.is_empty()
+		or _living_slots.is_empty()
+		or _living_slots_missing_adds
+	)
 
 
 ## True when the People Sim SoA is ready and matches [param gd], [param cur_player_id], and table sizes.
@@ -440,6 +691,16 @@ func s2_place_to_idx_view() -> Dictionary:
 ## Read-only reference to the SoA `sect_id -> sect_idx` mapping (zero allocation).
 func s2_sid_to_idx_view() -> Dictionary:
 	return _s2_ctx_sid_to_idx
+
+
+## Read-only reference to the SoA `region_id -> reg_idx` mapping (zero allocation).
+func s2_reg_to_idx_view() -> Dictionary:
+	return _s2_ctx_reg_to_idx
+
+
+## Monotonic counter incremented on every `places` write or removal.
+func places_version() -> int:
+	return _places_ver
 
 
 ## Populates the 7 People Sim SoA input arrays required by [method TalentPlace.recompute] on [param params].
@@ -657,8 +918,13 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 		_s2_ctx_place_to_idx = _index_keys_map(places_tbl)
 	if has_ctx_pr:
 		_s2_ctx_place_ridx = ctx["place_ridx"] as Dictionary
+		if ctx.has("reg_to_idx"):
+			_s2_ctx_reg_to_idx = ctx["reg_to_idx"] as Dictionary
+		elif geo_changed:
+			_s2_ctx_reg_to_idx = _index_keys_map(regs_tbl)
 	elif geo_changed:
 		var rmap: Dictionary = _index_keys_map(regs_tbl)
+		_s2_ctx_reg_to_idx = rmap
 		var prmap: Dictionary = {}
 		for pk in places_tbl:
 			var pl_v: Variant = places_tbl[pk]
@@ -1243,8 +1509,10 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 		liv_slots.resize(liv_n)
 		_living_slots = liv_slots
 		_living_slots_ok = true
+		_living_slots_missing_adds = false
 	else:
 		_living_slots_ok = false
+		_living_slots_missing_adds = true
 	_player_id = pl_id_cur
 	_player_id_ok = pl_id_ok
 
@@ -1638,8 +1906,12 @@ func _note_write(table: String, rid: String, record: Dictionary) -> void:
 		if _named_on:
 			_named_drop(rid)
 			_named_set(rid, _str_field(record, "named"))
+		if _relic_on:
+			_relic_update(rid, record)
 	elif table == "ties":
 		_note_tie_write(rid, record)
+	elif table == "places":
+		_places_ver += 1
 
 
 ## Inserts a record, assigning an id unless the record already has one. Returns the id (or "" on invalid table).
@@ -1669,8 +1941,68 @@ func put(table: String, record: Dictionary) -> void:
 		push_error("WorldDB.put: missing or empty id for table %s" % table)
 		return
 	_bump_next_id(table, rid)
+	if table == "people":
+		_sanitize_stale_travel_on_put(rid, record)
 	_note_write(table, rid, record)
 	_tables[table][rid] = record
+
+
+static func _is_default_idle_tier2_agent_db(agent: Dictionary) -> bool:
+	if agent.is_empty():
+		return true
+	if agent.has("travel"):
+		return false
+	for k in agent:
+		var ks: String = str(k)
+		if ks != "state" and ks != "tier" and ks != "sticky_tier" and ks != "arc_id" and ks != "ambitions" and ks != "goal_cooldowns" and ks != "visited_cycle_ids" and ks != "promoted_season" and ks != "last_notable_season":
+			return false
+	var st: String = str(agent.get("state", "IDLE_CULTIVATING"))
+	if st != "" and st != "IDLE_CULTIVATING":
+		return false
+	if int(agent.get("tier", 2)) < 2 or int(agent.get("sticky_tier", 2)) < 2:
+		return false
+	if str(agent.get("arc_id", "")) != "":
+		return false
+	var ambs_v: Variant = agent.get("ambitions", null)
+	if ambs_v is Array and not (ambs_v as Array).is_empty():
+		return false
+	var cds_v: Variant = agent.get("goal_cooldowns", null)
+	if cds_v is Dictionary and not (cds_v as Dictionary).is_empty():
+		return false
+	var vcyc_v: Variant = agent.get("visited_cycle_ids", null)
+	if vcyc_v is Array and not (vcyc_v as Array).is_empty():
+		return false
+	if vcyc_v is Dictionary and not (vcyc_v as Dictionary).is_empty():
+		return false
+	if int(agent.get("promoted_season", -1)) >= 0:
+		return false
+	if int(agent.get("last_notable_season", -1)) >= 0:
+		return false
+	return true
+
+
+func _sanitize_stale_travel_on_put(rid: String, record: Dictionary) -> void:
+	var ag_v: Variant = record.get("agent", null)
+	if not (ag_v is Dictionary):
+		return
+	var ag: Dictionary = ag_v as Dictionary
+	var tr_v: Variant = ag.get("travel", null)
+	if not (tr_v is Dictionary) or (tr_v as Dictionary).is_empty():
+		return
+	var tr: Dictionary = tr_v as Dictionary
+	var new_loc: String = _str_field(record, "location_id")
+	var orig_id: String = _str_field(tr, "origin_id")
+	if new_loc == "" or orig_id == "" or new_loc == orig_id:
+		return
+	# External relocation changed location_id away from active travel.origin_id -> clear stale travel!
+	ag.erase("travel")
+	if str(ag.get("state", "")) == "TRAVELING":
+		ag["state"] = "IN_ARC" if str(ag.get("arc_id", "")) != "" else "IDLE_CULTIVATING"
+	if _is_default_idle_tier2_agent_db(ag):
+		record.erase("agent")
+	if _travel_clear_hook.is_valid():
+		_travel_clear_hook.call(self, rid, true)
+	mark_hook_dirty(rid)
 
 
 func _note_person(rid: String, record: Dictionary) -> void:
@@ -1685,6 +2017,11 @@ func _note_person(rid: String, record: Dictionary) -> void:
 			_purse_dirty.append(0)
 			if _s2_soa_ready:
 				_append_s2_slot(nsl)
+			if _ag_soa_ready:
+				_append_ag_slot(nsl, rid)
+			if _ag_slot_tie_static_on:
+				var m_new: int = _ag_compute_slot_tie_mask_for_pid(rid)
+				_ag_slot_tie_static_mask.append(m_new)
 		else:
 			var sl: int = int(sl_v)
 			if _slot_recs[sl] == null:
@@ -1696,7 +2033,7 @@ func _note_person(rid: String, record: Dictionary) -> void:
 			_slot_recs[sl] = record
 			_slot_ids[sl] = rid
 			_purse_dirty[sl] = 0
-			if _s2_soa_ready:
+			if _s2_soa_ready or _ag_soa_ready or _ag_native_synced:
 				mark_s2_dirty_slot(sl)
 	if _kids_on:
 		_kids_set(rid, _str_field(record, "parent_id"))
@@ -1731,6 +2068,7 @@ func _note_person(rid: String, record: Dictionary) -> void:
 		_player_id = ""
 	if not _living_ok:
 		_living_slots_ok = false
+		_living_slots_missing_adds = true
 		return
 	if _living.has(rid):
 		if alive:
@@ -1742,13 +2080,15 @@ func _note_person(rid: String, record: Dictionary) -> void:
 		if alive:
 			_living_ok = false
 			_living_slots_ok = false
+			_living_slots_missing_adds = true
 	elif alive:
 		_living[rid] = record
-		if _living_slots_ok:
-			if _slots_on and _person_slot.has(rid):
+		if _slots_on and _person_slot.has(rid):
+			if _living_slots_ok or not _living_slots_missing_adds:
 				_living_slots.append(int(_person_slot[rid]))
-			else:
-				_living_slots_ok = false
+		else:
+			_living_slots_ok = false
+			_living_slots_missing_adds = true
 
 
 ## Removes [param rid] from the live-people index immediately when a record is marked dead in place.
@@ -1757,11 +2097,11 @@ func mark_dead(rid: String) -> void:
 	flush_econ_for(rid)
 	_living.erase(rid)
 	_living_slots_ok = false
-	if _s2_soa_ready:
+	if _s2_soa_ready or _ag_native_synced:
 		var sl_v: Variant = _person_slot.get(rid)
 		if sl_v != null:
 			var sl: int = int(sl_v)
-			if sl >= 0 and sl < _s2_flags.size():
+			if _s2_soa_ready and sl >= 0 and sl < _s2_flags.size():
 				_s2_flags[sl] &= ~S2_FLAG_ALIVE
 			mark_s2_dirty_slot(sl)
 	if _inh_on:
@@ -1978,7 +2318,7 @@ func _fetch_record(table: String, record_id: String, mark_dirty: bool) -> Dictio
 						var sl: int = int(sl_v)
 						if _any_age_dirty:
 							sync_age_slot(sl)
-						if mark_dirty and _s2_soa_ready:
+						if mark_dirty and (_s2_soa_ready or _ag_soa_ready or _ag_native_synced):
 							mark_s2_dirty_slot(sl)
 			return rec as Dictionary
 	return {}
@@ -1992,6 +2332,197 @@ func get_record(table: String, record_id: String) -> Dictionary:
 ## Read-only record lookup by id, or an empty Dictionary (flushes deferred age without dirtying SoA/colony).
 func peek_record(table: String, record_id: String) -> Dictionary:
 	return _fetch_record(table, record_id, false)
+
+
+## Allowlisted non-simulation top-level metadata flags safe for in-place mutation via
+## [method set_person_flag_raw] without flushing `_s2_age` or dirtying People Sim SoA / indexes (`ADR-0017`).
+const RAW_PERSON_META_FLAGS: Dictionary = {
+	"observer_watched": true,
+	"divine_touched": true,
+	"has_ledger_or_biography_milestone": true,
+}
+
+
+## Mutates an allowlisted non-simulation metadata flag directly on `_tables["people"][pid]` in place
+## without calling [method get_record], [method peek_record], [method sync_age_slot],
+## [method mark_s2_dirty_slot], colony dirtying, [method mark_hook_dirty], or [method put] (`ADR-0017`).
+## Erases [param key] when [param val] is `null` or `false` (omitted when false). Returns `false` if
+## [param key] is not in [constant RAW_PERSON_META_FLAGS] or [param pid] is absent.
+func set_person_flag_raw(pid: String, key: String, val: Variant) -> bool:
+	if pid == "" or not RAW_PERSON_META_FLAGS.has(key):
+		return false
+	var tbl_v: Variant = _tables.get("people")
+	if not (tbl_v is Dictionary):
+		return false
+	var tbl: Dictionary = tbl_v as Dictionary
+	if not tbl.has(pid):
+		return false
+	var rec_v: Variant = tbl[pid]
+	if not (rec_v is Dictionary):
+		return false
+	var rec: Dictionary = rec_v as Dictionary
+	if val == null or (val is bool and not (val as bool)):
+		rec.erase(key)
+	else:
+		rec[key] = val
+	return true
+
+
+## Mutates `agent` (and optionally `has_ledger_or_biography_milestone`) directly on
+## `_tables["people"][pid]` in O(1) without flushing `_s2_age`, dirtying People Sim SoA, or
+## updating unrelated secondary indices (`ADR-0017`). Erases `"agent"` when [param agent] is `null`.
+## Returns `false` if [param pid] is absent.
+func set_person_agent_raw(pid: String, agent: Variant, mark_milestone: bool = false) -> bool:
+	if pid == "":
+		return false
+	var tbl_v: Variant = _tables.get("people")
+	if not (tbl_v is Dictionary):
+		return false
+	var rec_v: Variant = (tbl_v as Dictionary).get(pid, null)
+	if not (rec_v is Dictionary):
+		return false
+	var rec: Dictionary = rec_v as Dictionary
+	if agent == null:
+		rec.erase("agent")
+	else:
+		rec["agent"] = agent
+	if mark_milestone:
+		rec["has_ledger_or_biography_milestone"] = true
+	if (_ag_soa_ready or _ag_native_synced) and _slots_on:
+		var sl_v: Variant = _person_slot.get(pid)
+		if sl_v != null:
+			var sl_i: int = int(sl_v)
+			if _ag_soa_ready:
+				_sync_ag_agent_slot(sl_i, agent)
+			if _ag_native_synced:
+				_mark_ag_nat_agent_dirty_slot(sl_i)
+	return true
+
+
+## Updates `location_id` and `agent` directly on `_tables["people"][pid]` in O(1), keeping
+## People Sim SoA (`_s2_place_idx`, `_s2_reg_idx`) and hook dirty tracking in sync without
+## flushing `_s2_age` or running `put()`'s unrelated secondary index updates (`ADR-0017`).
+## Erases `"agent"` when [param agent] is `null`. Returns `false` if [param pid] is absent.
+func move_person_location_and_agent_fast(pid: String, dest_id: String, agent: Variant) -> bool:
+	if pid == "":
+		return false
+	var tbl_v: Variant = _tables.get("people")
+	if not (tbl_v is Dictionary):
+		return false
+	var rec_v: Variant = (tbl_v as Dictionary).get(pid, null)
+	if not (rec_v is Dictionary):
+		return false
+	var rec: Dictionary = rec_v as Dictionary
+	rec["location_id"] = dest_id
+	if agent == null:
+		rec.erase("agent")
+	else:
+		rec["agent"] = agent
+	if _s2_soa_ready and _slots_on:
+		var sl_v: Variant = _person_slot.get(pid)
+		if sl_v != null:
+			var sl: int = int(sl_v)
+			if sl >= 0 and sl < _s2_place_idx.size():
+				if dest_id != "":
+					var pidx: int = int(_s2_ctx_place_to_idx.get(dest_id, -1))
+					_s2_place_idx[sl] = pidx
+					_s2_reg_idx[sl] = (
+						_s2_ctx_place_idx_to_ridx[pidx]
+						if (pidx >= 0 and pidx < _s2_ctx_place_idx_to_ridx.size())
+						else int(_s2_ctx_place_ridx.get(dest_id, -1))
+					)
+				else:
+					_s2_place_idx[sl] = -1
+					_s2_reg_idx[sl] = -1
+	if (_ag_soa_ready or _ag_native_synced) and _slots_on:
+		var sl_v2: Variant = _person_slot.get(pid)
+		if sl_v2 != null:
+			var sl_i2: int = int(sl_v2)
+			if _ag_soa_ready:
+				_sync_ag_agent_slot(sl_i2, agent)
+			if _ag_native_synced:
+				_mark_ag_nat_dirty_slot(sl_i2)
+	mark_hook_dirty(pid)
+	return true
+
+
+## Cleanly moves person [param pid] to [param dest_id], clearing any active `agent.travel`
+## (preventing stale-trip snapbacks), syncing SoA/indices, and marking hook dirty (`CL-P0-1`).
+func move_person(pid: String, dest_id: String) -> bool:
+	if pid == "" or dest_id == "":
+		return false
+	var tbl_v: Variant = _tables.get("people")
+	if not (tbl_v is Dictionary):
+		return false
+	var rec_v: Variant = (tbl_v as Dictionary).get(pid, null)
+	if not (rec_v is Dictionary):
+		return false
+	var rec: Dictionary = rec_v as Dictionary
+	var had_travel: bool = false
+	var next_agent: Variant = rec.get("agent", null)
+	if next_agent is Dictionary:
+		var ag: Dictionary = (next_agent as Dictionary).duplicate(false)
+		if ag.has("travel"):
+			had_travel = true
+			ag.erase("travel")
+			if str(ag.get("state", "")) == "TRAVELING":
+				ag["state"] = "IN_ARC" if str(ag.get("arc_id", "")) != "" else "IDLE_CULTIVATING"
+			next_agent = null if _is_default_idle_tier2_agent_db(ag) else ag
+	var ok: bool = move_person_location_and_agent_fast(pid, dest_id, next_agent)
+	if ok and had_travel and _travel_clear_hook.is_valid():
+		_travel_clear_hook.call(self, pid, false)
+	return ok
+
+
+## Returns the `world:w_observer_state` singleton record if present, or `{}` safely without dirtying.
+func observer_state() -> Dictionary:
+	return peek_record("world", "w_observer_state")
+
+
+## Canonical `world` table record ID for emergent NPC arcs and `actor_claims` (`ADR-0017`).
+const NPC_ARCS_RECORD_ID := "w_npc_arcs"
+
+
+## Returns a fresh canonical `world:w_npc_arcs` record (`ADR-0017` Decision 6.1).
+static func default_npc_arcs_record() -> Dictionary:
+	return {
+		"id": NPC_ARCS_RECORD_ID,
+		"next_arc_seq": 1,
+		"season_admitted": 0,
+		"season_admitted_season": -1,
+		"active": [],
+		"recent_closed_ids": [],
+		"actor_claims": {},
+	}
+
+
+## Returns the `world:w_world_ledgers` singleton record if present, or `{}` safely without dirtying.
+func world_ledgers() -> Dictionary:
+	return peek_record("world", "w_world_ledgers")
+
+
+## Returns the `world:w_npc_arcs` singleton record if present, or `{}` safely without dirtying.
+func npc_arcs() -> Dictionary:
+	return peek_record("world", NPC_ARCS_RECORD_ID)
+
+
+## Ensures `world:w_npc_arcs` exists with the canonical ADR-0017 schema, preserving any existing
+## valid fields on legacy or loaded saves, and returns the live record Dictionary.
+func ensure_npc_arcs() -> Dictionary:
+	var world_tbl: Dictionary = _tables.world
+	var existing_v: Variant = world_tbl.get(NPC_ARCS_RECORD_ID, null)
+	if existing_v is Dictionary:
+		var rec: Dictionary = existing_v as Dictionary
+		_normalize_npc_arcs_record(rec)
+		return rec
+	var fresh: Dictionary = default_npc_arcs_record()
+	put("world", fresh)
+	return fresh
+
+
+## Alias for [method ensure_npc_arcs] ensuring `world:w_npc_arcs` is initialized with canonical schema.
+func ensure_npc_arcs_record() -> Dictionary:
+	return ensure_npc_arcs()
 
 
 ## True if the table has this id.
@@ -2059,6 +2590,8 @@ func remove(table: String, record_id: String) -> void:
 			_lost_ix.erase(record_id)
 		if _named_on:
 			_named_drop(record_id)
+		if _relic_on:
+			_relic_drop(record_id)
 	elif table == "sects":
 		if _s2_soa_ready:
 			var old_s: Variant = _tables.sects.get(record_id)
@@ -2068,6 +2601,8 @@ func remove(table: String, record_id: String) -> void:
 					mark_s2_dirty(old_lid)
 	elif table == "ties":
 		_note_tie_remove(record_id)
+	elif table == "places":
+		_places_ver += 1
 	elif table == "events":
 		_unindex_event(record_id)
 	_tables[table].erase(record_id)
@@ -2087,6 +2622,8 @@ func remove(table: String, record_id: String) -> void:
 					_s2_age_dirty[sl] = 0
 					_s2_flags[sl] = 0
 					mark_s2_dirty_slot(sl)
+				elif _ag_native_synced:
+					_mark_ag_nat_dirty_slot(sl)
 		if _inh_on:
 			_inh_drop_person(record_id)
 		if _player_id == record_id:
@@ -2467,6 +3004,149 @@ func is_lost_index_ready() -> bool:
 	return _lost_on
 
 
+static func _is_relic_record(it: Dictionary) -> bool:
+	if (
+		not it.has("unique")
+		and not it.has("legendary")
+		and not it.has("named")
+		and not it.has("named_id")
+		and not it.has("rarity")
+	):
+		return false
+	if it.has("destroyed") and bool(it["destroyed"]):
+		return false
+	if (it.has("unique") and bool(it["unique"])) or (it.has("legendary") and bool(it["legendary"])):
+		return true
+	if it.has("named"):
+		var nv: Variant = it["named"]
+		if nv is String:
+			if (nv as String) != "" and (nv as String).strip_edges() != "":
+				return true
+		elif nv != null and str(nv).strip_edges() != "":
+			return true
+	if it.has("named_id"):
+		var niv: Variant = it["named_id"]
+		if niv is String:
+			if (niv as String) != "" and (niv as String).strip_edges() != "":
+				return true
+		elif niv != null and str(niv).strip_edges() != "":
+			return true
+	if it.has("rarity"):
+		var rv: Variant = it["rarity"]
+		if rv is String:
+			var rs: String = rv as String
+			if rs != "" and (_RELIC_LEGENDARY_RARITIES.has(rs) or _RELIC_LEGENDARY_RARITIES.has(rs.strip_edges().to_lower())):
+				return true
+		elif rv != null and _RELIC_LEGENDARY_RARITIES.has(str(rv).strip_edges().to_lower()):
+			return true
+	return false
+
+
+func _ensure_relic_index() -> void:
+	if _relic_on:
+		return
+	_relic_ix = {}
+	_relic_unclaimed_ix = {}
+	_relic_owner_of = {}
+	_relic_owner_counts = {}
+	_relic_owner_pids = {}
+	var items_tbl_b: Dictionary = _tables.items
+	for key in items_tbl_b:
+		var r_b: Variant = items_tbl_b[key]
+		if r_b is Dictionary and _is_relic_record(r_b as Dictionary):
+			_relic_update(key if key is String else str(key), r_b as Dictionary)
+	_relic_on = true
+
+
+func _relic_drop(iid: String) -> void:
+	_relic_ix.erase(iid)
+	_relic_unclaimed_ix.erase(iid)
+	var old_owner_v: Variant = _relic_owner_of.get(iid, null)
+	if old_owner_v != null:
+		var old_owner: String = old_owner_v as String
+		_relic_owner_of.erase(iid)
+		var nc: int = int(_relic_owner_counts.get(old_owner, 0)) - 1
+		if nc <= 0:
+			_relic_owner_counts.erase(old_owner)
+			_relic_owner_pids.erase(old_owner)
+		else:
+			_relic_owner_counts[old_owner] = nc
+
+
+func _relic_update(iid: String, rec: Dictionary) -> void:
+	_relic_drop(iid)
+	if not _is_relic_record(rec):
+		return
+	_relic_ix[iid] = true
+	var owner_v: Variant = rec.get("owner_id", "")
+	var owner_s: String = owner_v as String if owner_v is String else (str(owner_v).strip_edges() if owner_v != null else "")
+	if owner_s == "" or _tables.places.has(owner_s):
+		_relic_unclaimed_ix[iid] = true
+	elif _tables.people.has(owner_s):
+		_relic_owner_of[iid] = owner_s
+		var nc: int = int(_relic_owner_counts.get(owner_s, 0)) + 1
+		_relic_owner_counts[owner_s] = nc
+		_relic_owner_pids[owner_s] = true
+
+
+## All non-destroyed unique / legendary / named relic item records, read in O(k) from the lazy
+## relic index (`_relic_ix`).
+func relic_items() -> Array:
+	_ensure_relic_index()
+	var out: Array = []
+	if _relic_ix.is_empty():
+		return out
+	var stale: Array = []
+	var items_tbl: Dictionary = _tables.items
+	for raw_id in _relic_ix:
+		var iid: String = raw_id as String if raw_id is String else str(raw_id)
+		var r: Variant = items_tbl.get(iid, null)
+		if r is Dictionary and _is_relic_record(r as Dictionary):
+			out.append(r)
+		else:
+			stale.append(iid)
+	for iid in stale:
+		_relic_drop(iid)
+	return out
+
+
+## All unclaimed or place-owned non-destroyed relic records, read in O(k_unclaimed) (~26 items).
+func unclaimed_relic_items() -> Array:
+	_ensure_relic_index()
+	var out: Array = []
+	if _relic_unclaimed_ix.is_empty():
+		return out
+	var stale: Array = []
+	var items_tbl: Dictionary = _tables.items
+	var places_tbl: Dictionary = _tables.places
+	for raw_id in _relic_unclaimed_ix:
+		var iid: String = raw_id as String if raw_id is String else str(raw_id)
+		var r: Variant = items_tbl.get(iid, null)
+		if r is Dictionary and _is_relic_record(r as Dictionary):
+			var rd: Dictionary = r as Dictionary
+			var ov: Variant = rd.get("owner_id", "")
+			var os: String = ov as String if ov is String else (str(ov).strip_edges() if ov != null else "")
+			if os == "" or places_tbl.has(os):
+				out.append(rd)
+			else:
+				stale.append(iid)
+		else:
+			stale.append(iid)
+	for iid in stale:
+		var r2: Variant = items_tbl.get(iid, null)
+		if r2 is Dictionary:
+			_relic_update(iid, r2 as Dictionary)
+		else:
+			_relic_drop(iid)
+	return out
+
+
+## Read-only view of `{owner_pid: true}` for all living/existing person owners of unique/legendary relics.
+func relic_owner_pids_view() -> Dictionary:
+	_ensure_relic_index()
+	return _relic_owner_pids
+
+
 ## Sets an item's owner (transfer). Returns false if the item is missing.
 func give_item(item_id: String, owner_id: String) -> bool:
 	var item: Dictionary = get_record("items", item_id)
@@ -2570,6 +3250,23 @@ func ties_of_any(person_id: String) -> Array:
 ## Hook ties (`su_do` or `dao_lu`) involving [param person_id] in no set order.
 func hook_ties_of(person_id: String) -> Array:
 	return _ties_from_map(person_id, _tie_hook)
+
+
+## O(1) check whether [param person_id] has any hook tie (`su_do` or `dao_lu`).
+func has_hook_ties(person_id: String) -> bool:
+	var b: Variant = _tie_hook.get(person_id, null)
+	return b is Dictionary and not (b as Dictionary).is_empty()
+
+
+## O(1) check whether [param parent_id] has any indexed child matching [param child_id].
+func has_living_child_fast(parent_id: String, child_id: String) -> bool:
+	if not _kids_on:
+		_build_kids_index()
+	var ks: Variant = _kids_ix.get(parent_id, null)
+	if not (ks is Dictionary) or not (ks as Dictionary).has(child_id):
+		return false
+	var p_v: Variant = _tables.people.get(child_id)
+	return p_v is Dictionary and not (p_v as Dictionary).is_empty() and bool((p_v as Dictionary).get("alive", true))
 
 
 ## The living people whose parent is [param parent_id].
@@ -2910,6 +3607,15 @@ func _su_do_disciple(record: Dictionary) -> PackedStringArray:
 
 
 func _note_tie_write(rid: String, record: Dictionary) -> void:
+	_ties_ver += 1
+	if _ag_native_tie_ready:
+		_ag_native_tie_dirty[rid] = true
+	if _ag_tie_on:
+		_ag_tie_drop(rid)
+		_ag_tie_set(rid, record)
+	if _ag_coloc_tie_on:
+		_ag_coloc_tie_drop(rid)
+		_ag_coloc_tie_set(rid, record)
 	if _inh_on:
 		var sd: PackedStringArray = _su_do_disciple(record)
 		if sd.size() == 2:
@@ -2937,6 +3643,13 @@ func _note_tie_write(rid: String, record: Dictionary) -> void:
 
 
 func _note_tie_remove(rid: String) -> void:
+	_ties_ver += 1
+	if _ag_native_tie_ready:
+		_ag_native_tie_dirty[rid] = true
+	if _ag_tie_on:
+		_ag_tie_drop(rid)
+	if _ag_coloc_tie_on:
+		_ag_coloc_tie_drop(rid)
 	if _inh_on:
 		var old_tie: Variant = _tables.ties.get(rid)
 		if old_tie is Dictionary:
@@ -3019,7 +3732,1210 @@ func _tie_drop(rid: String, mark_dirty: bool = true) -> void:
 	_tie_hook.erase(rid)
 
 
+# --- Incremental Agency Tie Index & Agency SoA (Phase 3 Story 3.3b) ---------------
+
+
+## Ensures the incremental Agency Tie Index is built (O(T) once, then O(1) on tie write/remove).
+func ensure_agency_tie_index() -> void:
+	if _ag_tie_on:
+		return
+	_ag_tie_meta = {}
+	_ag_tie_counts = {}
+	_ag_strong_static = {}
+	_ag_static_mask = {}
+	_ag_feud_pids = {}
+	_ag_feud_pair_set = {}
+	_ag_feud_pair_counts = {}
+	_ag_hostile_soft = {}
+	_ag_hostile_soft_fast = {}
+	_ag_hsoft_cache_season = -1
+	_ag_hsoft_cache_ver = -1
+	var ties_tbl: Dictionary = _tables.ties
+	for raw_rid in ties_tbl:
+		var r: Variant = ties_tbl[raw_rid]
+		if r is Dictionary:
+			_ag_tie_set(raw_rid if raw_rid is String else str(raw_rid), r as Dictionary)
+	_ag_tie_on = true
+	_ag_slot_tie_static_on = false
+
+
+## Returns a slot-indexed `PackedByteArray` of static tie flags maintained O(1) on tie writes:
+##   b0 (1) = feud, b2 (4) = dao_lu, b3 (8) = bond, b4 (16) = strong_static, b5 (32) = feud_dict.
+func ensure_agency_slot_tie_static_mask() -> PackedByteArray:
+	ensure_agency_tie_index()
+	ensure_person_slots()
+	var n_slots: int = _slot_recs.size()
+	if _ag_slot_tie_static_on and _ag_slot_tie_static_mask.size() == n_slots:
+		return _ag_slot_tie_static_mask
+	var arr := PackedByteArray()
+	arr.resize(n_slots)
+	arr.fill(0)
+	var pslot: Dictionary = _person_slot
+	for pid in _ag_tie_counts:
+		var sl_v: Variant = pslot.get(pid, null)
+		if sl_v == null:
+			continue
+		var sl: int = int(sl_v)
+		if sl >= 0 and sl < n_slots:
+			var cnts: Array = _ag_tie_counts[pid] as Array
+			arr[sl] = (
+				(1 if int(cnts[0]) > 0 else 0)
+				| (4 if int(cnts[1]) > 0 else 0)
+				| (8 if int(cnts[2]) > 0 else 0)
+				| (16 if int(cnts[3]) > 0 else 0)
+				| (32 if int(cnts[4]) > 0 else 0)
+			)
+	_ag_slot_tie_static_mask = arr
+	_ag_slot_tie_static_on = true
+	return _ag_slot_tie_static_mask
+
+
+func _ag_compute_slot_tie_mask_for_pid(pid: String) -> int:
+	var cnts_v: Variant = _ag_tie_counts.get(pid, null)
+	if cnts_v == null:
+		return 0
+	var cnts: Array = cnts_v as Array
+	return (
+		(1 if int(cnts[0]) > 0 else 0)
+		| (4 if int(cnts[1]) > 0 else 0)
+		| (8 if int(cnts[2]) > 0 else 0)
+		| (16 if int(cnts[3]) > 0 else 0)
+		| (32 if int(cnts[4]) > 0 else 0)
+	)
+
+
+## Returns slot indices of all living endpoints of currently active (non-decayed) `rival` / `enmity`
+## soft ties at [param abs_season] without allocating or duplicating any Dictionaries.
+func collect_live_hostile_soft_slots(
+	abs_season: int, rate_rival: int, rate_enmity: int, has_tie_rates: bool
+) -> PackedInt32Array:
+	ensure_agency_tie_index()
+	if _ag_hostile_soft_fast.is_empty():
+		return PackedInt32Array()
+	if _ag_hsoft_cache_season == abs_season and _ag_hsoft_cache_ver == _ties_ver:
+		return _ag_hsoft_cache_slots
+	ensure_person_slots()
+	var pslot: Dictionary = _person_slot
+	var out := PackedInt32Array()
+	out.resize(_ag_hostile_soft_fast.size() * 2)
+	var k: int = 0
+	for raw_e in _ag_hostile_soft_fast.values():
+		var e: Array = raw_e as Array
+		var kind_c: int = int(e[2])
+		var live: bool = false
+		if kind_c == 1:
+			var s_cur: int = int(e[3])
+			if has_tie_rates:
+				s_cur -= rate_rival * maxi(0, abs_season - int(e[4]))
+			live = s_cur > 0
+		elif kind_c == 2:
+			var n_e: int = e.size()
+			var ei: int = 3
+			while ei + 1 < n_e:
+				var s_dir: int = int(e[ei])
+				if has_tie_rates:
+					s_dir -= rate_enmity * maxi(0, abs_season - int(e[ei + 1]))
+				if s_dir > 0:
+					live = true
+					break
+				ei += 2
+		if not live:
+			continue
+		var sa_v: Variant = pslot.get(e[0], null)
+		if sa_v != null:
+			out[k] = int(sa_v)
+			k += 1
+		var sb_v: Variant = pslot.get(e[1], null)
+		if sb_v != null:
+			out[k] = int(sb_v)
+			k += 1
+	if k != out.size():
+		out.resize(k)
+	_ag_hsoft_cache_season = abs_season
+	_ag_hsoft_cache_ver = _ties_ver
+	_ag_hsoft_cache_slots = out
+	return out
+
+
+## Read-only view of the incremental Agency Tie Index (caller must call [method ensure_agency_tie_index]).
+func agency_tie_index_view() -> Dictionary:
+	return {
+		"strong_static": _ag_strong_static,
+		"static_mask": _ag_static_mask,
+		"feud_pids": _ag_feud_pids,
+		"feud_pair_set": _ag_feud_pair_set,
+		"hostile_soft": _ag_hostile_soft,
+	}
+
+
+## Ensures compact slot-indexed co-location tie arrays are built (O(T) once, O(1) on write/remove).
+func ensure_agency_coloc_tie_arrays() -> Dictionary:
+	ensure_person_slots()
+	if not _ag_coloc_tie_on:
+		_ag_coloc_tie_a = PackedInt32Array()
+		_ag_coloc_tie_b = PackedInt32Array()
+		_ag_coloc_tie_hook = PackedByteArray()
+		_ag_coloc_tie_feud = PackedByteArray()
+		_ag_coloc_tie_rids = []
+		_ag_coloc_tie_pos = {}
+		var ties_tbl: Dictionary = _tables.ties
+		for raw_rid in ties_tbl:
+			var r: Variant = ties_tbl[raw_rid]
+			if r is Dictionary:
+				_ag_coloc_tie_set(raw_rid if raw_rid is String else str(raw_rid), r as Dictionary)
+		_ag_coloc_tie_on = true
+	return {
+		"a_slot": _ag_coloc_tie_a,
+		"b_slot": _ag_coloc_tie_b,
+		"hook_code": _ag_coloc_tie_hook,
+		"is_feud": _ag_coloc_tie_feud,
+	}
+
+
+static func _ag_tie_coloc_hook_code(t: Dictionary) -> int:
+	var feud_v: Variant = t.get("feud", null)
+	if feud_v is Dictionary and not (feud_v as Dictionary).is_empty():
+		return 1
+	var soft_v: Variant = t.get("soft", null)
+	if soft_v is Dictionary:
+		var sk: Variant = (soft_v as Dictionary).get("kind", "")
+		if sk == "enmity" or sk == "rival":
+			return 5
+		if sk == "friend":
+			return 3
+	var pin_v: Variant = t.get("pin", null)
+	if pin_v is Dictionary:
+		var pin: Dictionary = pin_v as Dictionary
+		if pin.has("dao_lu"):
+			return 2
+		if pin.has("ket_nghia") or pin.has("su_do"):
+			return 3
+	return 0
+
+
+func _ag_coloc_tie_set(rid: String, t: Dictionary) -> void:
+	var hk: int = _ag_tie_coloc_hook_code(t)
+	var feud_v: Variant = t.get("feud", null)
+	var is_feud_dict: int = 1 if (feud_v is Dictionary and not (feud_v as Dictionary).is_empty()) else 0
+	if hk == 0 and is_feud_dict == 0:
+		return
+	var a_v: Variant = t.get("a", "")
+	var b_v: Variant = t.get("b", "")
+	var a_id: String = a_v as String if a_v is String else str(a_v).strip_edges()
+	var b_id: String = b_v as String if b_v is String else str(b_v).strip_edges()
+	if a_id == "" or b_id == "" or a_id == b_id:
+		return
+	var sa_v: Variant = _person_slot.get(a_id)
+	var sb_v: Variant = _person_slot.get(b_id)
+	if sa_v == null or sb_v == null:
+		return
+	var pos: int = _ag_coloc_tie_rids.size()
+	_ag_coloc_tie_pos[rid] = pos
+	_ag_coloc_tie_rids.append(rid)
+	_ag_coloc_tie_a.append(int(sa_v))
+	_ag_coloc_tie_b.append(int(sb_v))
+	_ag_coloc_tie_hook.append(hk)
+	_ag_coloc_tie_feud.append(is_feud_dict)
+
+
+func _ag_coloc_tie_drop(rid: String) -> void:
+	var pos_v: Variant = _ag_coloc_tie_pos.get(rid, null)
+	if pos_v == null:
+		return
+	var pos: int = int(pos_v)
+	_ag_coloc_tie_pos.erase(rid)
+	var last: int = _ag_coloc_tie_rids.size() - 1
+	if pos < 0 or pos > last:
+		return
+	if pos != last:
+		var moved_rid: String = _ag_coloc_tie_rids[last]
+		_ag_coloc_tie_rids[pos] = moved_rid
+		_ag_coloc_tie_a[pos] = _ag_coloc_tie_a[last]
+		_ag_coloc_tie_b[pos] = _ag_coloc_tie_b[last]
+		_ag_coloc_tie_hook[pos] = _ag_coloc_tie_hook[last]
+		_ag_coloc_tie_feud[pos] = _ag_coloc_tie_feud[last]
+		_ag_coloc_tie_pos[moved_rid] = pos
+	_ag_coloc_tie_rids.pop_back()
+	_ag_coloc_tie_a.resize(last)
+	_ag_coloc_tie_b.resize(last)
+	_ag_coloc_tie_hook.resize(last)
+	_ag_coloc_tie_feud.resize(last)
+
+
+func _ag_tie_apply_person_delta(
+	pid: String, d_feud: int, d_dao_lu: int, d_bond: int, d_strong: int, d_feud_dict: int
+) -> void:
+	var cnts_v: Variant = _ag_tie_counts.get(pid, null)
+	var cnts: Array
+	if cnts_v == null:
+		if d_feud <= 0 and d_dao_lu <= 0 and d_bond <= 0 and d_strong <= 0 and d_feud_dict <= 0:
+			return
+		cnts = [0, 0, 0, 0, 0]
+		_ag_tie_counts[pid] = cnts
+	else:
+		cnts = cnts_v as Array
+	var c0: int = maxi(0, int(cnts[0]) + d_feud)
+	var c1: int = maxi(0, int(cnts[1]) + d_dao_lu)
+	var c2: int = maxi(0, int(cnts[2]) + d_bond)
+	var c3: int = maxi(0, int(cnts[3]) + d_strong)
+	var c4: int = maxi(0, int(cnts[4]) + d_feud_dict)
+	if c0 == 0 and c1 == 0 and c2 == 0 and c3 == 0 and c4 == 0:
+		_ag_tie_counts.erase(pid)
+		_ag_strong_static.erase(pid)
+		_ag_static_mask.erase(pid)
+		_ag_feud_pids.erase(pid)
+		if _ag_slot_tie_static_on:
+			var sl0_v: Variant = _person_slot.get(pid, null)
+			if sl0_v != null:
+				var sl0: int = int(sl0_v)
+				if sl0 >= 0 and sl0 < _ag_slot_tie_static_mask.size():
+					_ag_slot_tie_static_mask[sl0] = 0
+		return
+	cnts[0] = c0
+	cnts[1] = c1
+	cnts[2] = c2
+	cnts[3] = c3
+	cnts[4] = c4
+	if c3 > 0:
+		_ag_strong_static[pid] = true
+	else:
+		_ag_strong_static.erase(pid)
+	var m: int = (1 if c0 > 0 else 0) | (4 if c1 > 0 else 0) | (8 if c2 > 0 else 0)
+	if m != 0:
+		_ag_static_mask[pid] = m
+	else:
+		_ag_static_mask.erase(pid)
+	if c4 > 0:
+		_ag_feud_pids[pid] = true
+	else:
+		_ag_feud_pids.erase(pid)
+	if _ag_slot_tie_static_on:
+		var sl1_v: Variant = _person_slot.get(pid, null)
+		if sl1_v != null:
+			var sl1: int = int(sl1_v)
+			if sl1 >= 0 and sl1 < _ag_slot_tie_static_mask.size():
+				_ag_slot_tie_static_mask[sl1] = m | (16 if c3 > 0 else 0) | (32 if c4 > 0 else 0)
+
+
+func _ag_tie_set(rid: String, t: Dictionary) -> void:
+	var a_v: Variant = t.get("a", "")
+	var b_v: Variant = t.get("b", "")
+	var a_id: String = a_v as String if a_v is String else str(a_v).strip_edges()
+	var b_id: String = b_v as String if b_v is String else str(b_v).strip_edges()
+	if a_id == "" or b_id == "":
+		return
+	var has_dao_lu: bool = false
+	var has_ket_nghia: bool = false
+	var has_su_do: bool = false
+	var has_companion: bool = false
+	var pin_v: Variant = t.get("pin", null)
+	if pin_v is Dictionary and not (pin_v as Dictionary).is_empty():
+		var pin: Dictionary = pin_v as Dictionary
+		has_dao_lu = pin.get("dao_lu") == true
+		has_ket_nghia = pin.get("ket_nghia") == true
+		if pin.has("su_do"):
+			var sd_v: Variant = pin["su_do"]
+			has_su_do = (sd_v is String and (sd_v as String) != "") or (sd_v != null and str(sd_v).strip_edges() != "")
+		has_companion = pin.get("companion") == true
+	var feud_v: Variant = t.get("feud", null)
+	var has_feud_dict: bool = feud_v is Dictionary and not (feud_v as Dictionary).is_empty()
+	var has_feud: bool = has_feud_dict or (feud_v is bool and bool(feud_v))
+	var soft_code: int = 0
+	var soft_v: Variant = t.get("soft", null)
+	if soft_v is Dictionary and not (soft_v as Dictionary).is_empty():
+		var sk_v: Variant = (soft_v as Dictionary).get("kind", "")
+		if sk_v == "rival":
+			soft_code = 1
+		elif sk_v == "enmity":
+			soft_code = 2
+
+	var d_feud: int = 1 if has_feud else 0
+	var d_dao_lu: int = 1 if has_dao_lu else 0
+	var d_bond: int = 1 if (has_ket_nghia or has_su_do or has_companion) else 0
+	var d_strong: int = 1 if (has_dao_lu or has_ket_nghia or has_su_do or has_feud) else 0
+	var d_fdict: int = 1 if (has_feud_dict and a_id != b_id) else 0
+
+	if d_feud != 0 or d_dao_lu != 0 or d_bond != 0 or d_strong != 0 or d_fdict != 0 or soft_code != 0:
+		_ag_tie_meta[rid] = [a_id, b_id, d_feud, d_dao_lu, d_bond, d_strong, d_fdict, soft_code]
+		if d_feud != 0 or d_dao_lu != 0 or d_bond != 0 or d_strong != 0 or d_fdict != 0:
+			_ag_tie_apply_person_delta(a_id, d_feud, d_dao_lu, d_bond, d_strong, d_fdict)
+			if b_id != a_id:
+				_ag_tie_apply_person_delta(b_id, d_feud, d_dao_lu, d_bond, d_strong, d_fdict)
+		if d_fdict != 0:
+			var pk: String = tie_key(a_id, b_id)
+			var pc: int = int(_ag_feud_pair_counts.get(pk, 0)) + 1
+			_ag_feud_pair_counts[pk] = pc
+			_ag_feud_pair_set[pk] = true
+		if soft_code != 0:
+			_ag_hostile_soft[rid] = t
+			var soft_d: Dictionary = soft_v as Dictionary
+			if soft_code == 1:
+				_ag_hostile_soft_fast[rid] = [a_id, b_id, 1, int(soft_d.get("s", 0)), int(soft_d.get("set", 0))]
+			else:
+				var ent: Array = [a_id, b_id, 2]
+				var dir_v2: Variant = soft_d.get("dir", null)
+				if dir_v2 is Dictionary:
+					for raw_p2 in (dir_v2 as Dictionary).values():
+						if raw_p2 is Dictionary and not (raw_p2 as Dictionary).is_empty():
+							var pd2: Dictionary = raw_p2 as Dictionary
+							ent.append(int(pd2.get("s", 0)))
+							ent.append(int(pd2.get("set", 0)))
+				else:
+					ent.append(int(soft_d.get("s", 0)))
+					ent.append(int(soft_d.get("set", 0)))
+				_ag_hostile_soft_fast[rid] = ent
+
+
+func _ag_tie_drop(rid: String) -> void:
+	var meta_v: Variant = _ag_tie_meta.get(rid, null)
+	if meta_v == null:
+		return
+	var m: Array = meta_v as Array
+	_ag_tie_meta.erase(rid)
+	var a_id: String = m[0] as String
+	var b_id: String = m[1] as String
+	var d_feud: int = int(m[2])
+	var d_dao_lu: int = int(m[3])
+	var d_bond: int = int(m[4])
+	var d_strong: int = int(m[5])
+	var d_fdict: int = int(m[6])
+	var soft_code: int = int(m[7])
+	if d_feud != 0 or d_dao_lu != 0 or d_bond != 0 or d_strong != 0 or d_fdict != 0:
+		_ag_tie_apply_person_delta(a_id, -d_feud, -d_dao_lu, -d_bond, -d_strong, -d_fdict)
+		if b_id != a_id:
+			_ag_tie_apply_person_delta(b_id, -d_feud, -d_dao_lu, -d_bond, -d_strong, -d_fdict)
+	if d_fdict != 0:
+		var pk: String = tie_key(a_id, b_id)
+		var pc: int = int(_ag_feud_pair_counts.get(pk, 0)) - 1
+		if pc <= 0:
+			_ag_feud_pair_counts.erase(pk)
+			_ag_feud_pair_set.erase(pk)
+		else:
+			_ag_feud_pair_counts[pk] = pc
+	if soft_code != 0:
+		_ag_hostile_soft.erase(rid)
+		_ag_hostile_soft_fast.erase(rid)
+
+
+static func _ag_norm_coloc_hook_code(raw_hook: String, goal_id: String) -> int:
+	var src: String = raw_hook if raw_hook != "" else goal_id
+	if src == "":
+		return 0
+	var fast_v: Variant = _AG_COLOC_HOOK_CODES.get(src, null)
+	if fast_v != null:
+		return int(fast_v)
+	var k: String = src.strip_edges().to_lower()
+	if k == "" and goal_id != "":
+		k = goal_id.strip_edges().to_lower()
+	var mapped_v: Variant = _AG_COLOC_HOOK_CODES.get(k, null)
+	if mapped_v != null:
+		return int(mapped_v)
+	return 255
+
+
+func _append_ag_slot(nsl: int, pid: String) -> void:
+	if _ag_phase_prefix_hash < 0:
+		_ag_phase_prefix_hash = RngUtils.stable_hash("agency_phase:")
+	var ph: int = int(RngUtils.stable_hash_continue(_ag_phase_prefix_hash, pid) & 0x7fffffff)
+	_ag_phase_id.append(ph)
+	var pb: PackedByteArray = pid.to_utf8_buffer()
+	_ag_pid_bytes.append_array(pb)
+	_ag_pid_offsets.append(_ag_pid_bytes.size())
+	_ag_person_flags.append(0)
+	_ag_attitude.append(0)
+	_ag_cast_key_idx.append(-1)
+	_ag_agent_flags.append(0)
+	_ag_tier.append(2)
+	_ag_sticky_tier.append(2)
+	_ag_promoted_season.append(-1)
+	_ag_last_notable.append(-1)
+	_ag_amb_expires.append(-1)
+	_ag_resident_hook.append(0)
+	var old_na: int = _ag_trait_sums.size()
+	_ag_trait_sums.resize(old_na + _ag_n_ambs)
+	_ag_cd_until.resize(old_na + _ag_n_ambs)
+	for g in _ag_n_ambs:
+		_ag_trait_sums[old_na + g] = 0.0
+		_ag_cd_until[old_na + g] = -1
+	_ag_dirty.append(1)
+	_ag_dirty_queue.append(nsl)
+	_ag_pid_lex_n = -1
+
+
+func _sync_ag_agent_slot(sl: int, agent_v: Variant) -> void:
+	if not _ag_soa_ready or sl < 0 or sl >= _ag_agent_flags.size():
+		return
+	var base_g: int = sl * _ag_n_ambs
+	if not (agent_v is Dictionary):
+		_ag_agent_flags[sl] = 0
+		_ag_tier[sl] = 2
+		_ag_sticky_tier[sl] = 2
+		_ag_promoted_season[sl] = -1
+		_ag_last_notable[sl] = -1
+		_ag_amb_expires[sl] = -1
+		_ag_resident_hook[sl] = 0
+		return
+	var ad: Dictionary = agent_v as Dictionary
+	var af: int = AG_AF_HAS_AGENT
+	if ad.has("arc_id"):
+		var aid_v: Variant = ad["arc_id"]
+		if (aid_v is String and (aid_v as String) != "") or (aid_v != null and str(aid_v).strip_edges() != ""):
+			af |= AG_AF_HAS_ARC_ID
+	var tr_v: Variant = ad.get("travel", null)
+	if tr_v is Dictionary and not (tr_v as Dictionary).is_empty():
+		af |= AG_AF_HAS_TRAVEL
+	var t_val: int = clampi(int(ad["tier"]), 0, 2) if ad.has("tier") else 2
+	var st_val: int = clampi(int(ad["sticky_tier"]), 0, 2) if ad.has("sticky_tier") else 2
+	_ag_tier[sl] = t_val
+	_ag_sticky_tier[sl] = st_val
+	_ag_promoted_season[sl] = int(ad["promoted_season"]) if ad.has("promoted_season") else -1
+	_ag_last_notable[sl] = int(ad["last_notable_season"]) if ad.has("last_notable_season") else -1
+
+	var amb_exp: int = -1
+	var res_hk: int = 0
+	var direct_hk_v: Variant = ad.get("hook_kind", null)
+	if direct_hk_v is String and (direct_hk_v as String) != "":
+		res_hk = _ag_norm_coloc_hook_code(direct_hk_v as String, "")
+	var ambs_v: Variant = ad.get("ambitions", null)
+	if ambs_v is Array and not (ambs_v as Array).is_empty():
+		var first_v: Variant = (ambs_v as Array)[0]
+		if first_v is Dictionary:
+			var fd: Dictionary = first_v as Dictionary
+			var gid: String = str(fd.get("id", "")).strip_edges()
+			if gid != "" and gid != "cultivate_diligently":
+				var exp_s: int = int(fd.get("expires_season", -1))
+				if exp_s >= 0:
+					amb_exp = exp_s
+					af |= AG_AF_HAS_AMBITION
+				else:
+					var started_s: int = int(fd.get("started_season", -1))
+					if started_s >= 0:
+						var gidx_v: Variant = _ag_amb_id_to_idx.get(gid, null)
+						var ttl: int = _ag_amb_ttls[int(gidx_v)] if gidx_v != null else 8
+						amb_exp = started_s + ttl
+						af |= AG_AF_HAS_AMBITION
+			if res_hk == 0:
+				var hk_v: Variant = fd.get("hook_kind", "")
+				var hk_s: String = hk_v as String if hk_v is String else str(hk_v)
+				if hk_s != "":
+					res_hk = _ag_norm_coloc_hook_code(hk_s, "")
+				else:
+					var id_v: Variant = fd.get("id", fd.get("goal_id", ""))
+					res_hk = _ag_norm_coloc_hook_code("", id_v as String if id_v is String else str(id_v))
+		elif res_hk == 0 and first_v is String:
+			res_hk = _ag_norm_coloc_hook_code("", first_v as String)
+	_ag_amb_expires[sl] = amb_exp
+	_ag_resident_hook[sl] = res_hk
+
+	var cds_v: Variant = ad.get("goal_cooldowns", null)
+	if cds_v is Dictionary and not (cds_v as Dictionary).is_empty():
+		af |= AG_AF_HAS_COOLDOWNS
+		for g in _ag_n_ambs:
+			_ag_cd_until[base_g + g] = -1
+		var cds: Dictionary = cds_v as Dictionary
+		for ck in cds:
+			var gidx_v: Variant = _ag_amb_id_to_idx.get(ck, null)
+			if gidx_v != null:
+				_ag_cd_until[base_g + int(gidx_v)] = int(cds[ck])
+	var vcyc_v: Variant = ad.get("visited_cycle_ids", null)
+	if (vcyc_v is Array and not (vcyc_v as Array).is_empty()) or (vcyc_v is Dictionary and not (vcyc_v as Dictionary).is_empty()):
+		af |= AG_AF_HAS_VISITED
+	_ag_agent_flags[sl] = af
+
+
+func _sync_ag_person_slot(sl: int) -> void:
+	var rec_v: Variant = _slot_recs[sl]
+	var base_g: int = sl * _ag_n_ambs
+	if not (rec_v is Dictionary) or (rec_v as Dictionary).is_empty():
+		_ag_person_flags[sl] = 0
+		_ag_attitude[sl] = 0
+		_ag_cast_key_idx[sl] = -1
+		_sync_ag_agent_slot(sl, null)
+		for g in _ag_n_ambs:
+			_ag_trait_sums[base_g + g] = 0.0
+		return
+	var p: Dictionary = rec_v as Dictionary
+	var pf: int = 0
+	if p.get("prior_player") == true:
+		pf |= AG_PF_PRIOR_PLAYER
+	if p.get("evergreen_prodigy") == true:
+		pf |= AG_PF_EVERGREEN_PRODIGY
+	var ck_idx: int = -1
+	var ck_v: Variant = p.get("cast_key", "")
+	var ck_s: String = ck_v as String if ck_v is String else str(ck_v).strip_edges()
+	if ck_s != "":
+		pf |= AG_PF_HAS_CAST_KEY
+		var cki_v: Variant = _ag_cast_key_map.get(ck_s, null)
+		if cki_v == null:
+			ck_idx = _ag_cast_key_map.size()
+			_ag_cast_key_map[ck_s] = ck_idx
+		else:
+			ck_idx = int(cki_v)
+	_ag_cast_key_idx[sl] = ck_idx
+
+	var sr_v: Variant = p.get("sect_rank", "")
+	if sr_v is String:
+		var sr_raw: String = sr_v as String
+		if sr_raw != "":
+			if sr_raw == "tong_chu":
+				pf |= AG_PF_IS_RAW_TONG_CHU
+			if _AG_RAW_SENIOR_RANKS.has(sr_raw):
+				pf |= AG_PF_IS_RAW_SENIOR_RANK
+			var norm_r: String = str(_ag_rank_aliases.get(sr_raw, sr_raw))
+			if norm_r == "tong_chu":
+				pf |= AG_PF_IS_TONG_CHU
+			if _ag_senior_ranks.has(norm_r) or _ag_senior_ranks.has(sr_raw):
+				pf |= AG_PF_IS_SENIOR_RANK
+	elif sr_v != null:
+		var sr_clean: String = str(sr_v).strip_edges().to_lower()
+		if sr_clean != "":
+			if sr_clean == "tong_chu":
+				pf |= AG_PF_IS_RAW_TONG_CHU
+			if _AG_RAW_SENIOR_RANKS.has(sr_clean):
+				pf |= AG_PF_IS_RAW_SENIOR_RANK
+			var norm_r2: String = str(_ag_rank_aliases.get(sr_clean, sr_clean))
+			if norm_r2 == "tong_chu":
+				pf |= AG_PF_IS_TONG_CHU
+			if _ag_senior_ranks.has(norm_r2) or _ag_senior_ranks.has(sr_clean):
+				pf |= AG_PF_IS_SENIOR_RANK
+
+	if (p.has("has_feud") and bool(p["has_feud"])) or (p.has("feud_count") and int(p["feud_count"]) > 0):
+		pf |= AG_PF_HAS_FEUD_FIELD
+	if p.has("rival_id"):
+		var rv_id: Variant = p["rival_id"]
+		if (rv_id is String and (rv_id as String) != "") or (rv_id != null and str(rv_id).strip_edges() != ""):
+			pf |= AG_PF_HAS_RIVAL_FIELD
+	if (p.has("injured_seasons") and int(p["injured_seasons"]) > 0) or (p.has("injured_this_season") and bool(p["injured_this_season"])):
+		pf |= AG_PF_INJURED
+	if (p.has("bottleneck") and bool(p["bottleneck"])) or (p.has("qi_progress") and float(p["qi_progress"]) >= 0.85):
+		pf |= AG_PF_IS_BOTTLENECK
+	var no_master: bool = not p.has("master_id") or str(p["master_id"]) == ""
+	var no_partner: bool = (
+		(not p.has("dao_lu_id") or str(p["dao_lu_id"]) == "")
+		and (not p.has("marital_status") or str(p["marital_status"]) != "married")
+	)
+	if no_master or no_partner:
+		pf |= AG_PF_NO_MASTER_OR_PARTNER
+	if p.has("linh_thach") and float(p["linh_thach"]) >= 200.0:
+		pf |= AG_PF_LINH_THACH_200
+
+	_ag_person_flags[sl] = pf
+	_ag_attitude[sl] = int(p["attitude"]) if p.has("attitude") else 0
+
+	# Precompute Formula B trait weight sums for all n_ambs goals using O(1) `_ag_trait_vec` LUT.
+	var n_ambs_s: int = _ag_n_ambs
+	for g in n_ambs_s:
+		_ag_trait_sums[base_g + g] = 0.0
+	var nt_v: Variant = p.get("npc_traits", null)
+	if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
+		var tvec_lut: Dictionary = _ag_trait_vec
+		var nt_d: Dictionary = nt_v as Dictionary
+		for cat_k in nt_d:
+			var raw_list: Variant = nt_d[cat_k]
+			if raw_list is Array:
+				for raw_t in raw_list as Array:
+					var tid_s: String = ""
+					if raw_t is String:
+						tid_s = raw_t as String
+					elif raw_t is Dictionary:
+						var id_v: Variant = (raw_t as Dictionary).get("id", "")
+						if id_v is String:
+							tid_s = id_v as String
+						elif id_v != null:
+							tid_s = str(id_v).strip_edges()
+					if tid_s != "":
+						var vec_v: Variant = tvec_lut.get(tid_s, null)
+						if vec_v != null:
+							var vec: PackedFloat64Array = vec_v as PackedFloat64Array
+							for g in n_ambs_s:
+								_ag_trait_sums[base_g + g] += vec[g]
+	elif nt_v is Array and not (nt_v as Array).is_empty():
+		var tvec_lut2: Dictionary = _ag_trait_vec
+		for raw_t in nt_v as Array:
+			var tid_s2: String = ""
+			if raw_t is String:
+				tid_s2 = raw_t as String
+			elif raw_t is Dictionary:
+				var id_v2: Variant = (raw_t as Dictionary).get("id", "")
+				if id_v2 is String:
+					tid_s2 = id_v2 as String
+				elif id_v2 != null:
+					tid_s2 = str(id_v2).strip_edges()
+			if tid_s2 != "":
+				var vec_v2: Variant = tvec_lut2.get(tid_s2, null)
+				if vec_v2 != null:
+					var vec2: PackedFloat64Array = vec_v2 as PackedFloat64Array
+					for g in n_ambs_s:
+						_ag_trait_sums[base_g + g] += vec2[g]
+
+	_sync_ag_agent_slot(sl, p.get("agent", null))
+
+
+## Ensures the lazy Agency SoA and geo lex ranks are synced (O(dirty) on steady-state seasons).
+func ensure_agency_soa(
+	gd: GameData,
+	compiled_ambs: Dictionary,
+	senior_rank_set: Dictionary,
+	rank_aliases: Dictionary,
+	cfg_sig: String
+) -> void:
+	if (
+		_s2_soa_ready
+		and _s2_age.size() == _slot_recs.size()
+		and _s2_last_counts[0] == _tables.places.size()
+		and _s2_last_counts[1] == _tables.sects.size()
+		and _s2_last_counts[2] == _tables.regions.size()
+	):
+		if not _s2_dirty_queue.is_empty():
+			_flush_s2_dirty_queue(_s2_player_id, _tables.sects, _tables.people, _person_slot)
+		if _living_slots.is_empty() or _living_slots_missing_adds:
+			ensure_living_slots()
+	else:
+		ensure_people_soa({"gd": gd})
+
+	var n_slots: int = _slot_recs.size()
+	var ids: Array[String] = compiled_ambs["ids"] as Array[String]
+	var n_ambs: int = ids.size()
+
+	# Refresh cached place/sect lex ranks when table counts change.
+	var n_pl: int = _s2_ctx_place_to_idx.size()
+	var n_se: int = _s2_ctx_sid_to_idx.size()
+	if _ag_geo_lex_counts[0] != n_pl or _ag_geo_lex_counts[1] != n_se or _ag_place_lex_rank.size() != n_pl:
+		var p_ids := PackedStringArray()
+		p_ids.resize(n_pl)
+		for pk in _s2_ctx_place_to_idx:
+			var idx: int = int(_s2_ctx_place_to_idx[pk])
+			if idx >= 0 and idx < n_pl:
+				p_ids[idx] = pk if pk is String else str(pk)
+		_ag_place_idx_to_id = p_ids
+		_ag_place_lex_rank = WorldSimBackend.compute_lex_ranks(p_ids)
+		var s_ids := PackedStringArray()
+		s_ids.resize(n_se)
+		for sk in _s2_ctx_sid_to_idx:
+			var sidx: int = int(_s2_ctx_sid_to_idx[sk])
+			if sidx >= 0 and sidx < n_se:
+				s_ids[sidx] = sk if sk is String else str(sk)
+		_ag_sect_lex_rank = WorldSimBackend.compute_lex_ranks(s_ids)
+		_ag_geo_lex_counts[0] = n_pl
+		_ag_geo_lex_counts[1] = n_se
+
+	var need_full: bool = (
+		not _ag_soa_ready
+		or _ag_cfg_sig != cfg_sig
+		or _ag_n_ambs != n_ambs
+		or _ag_person_flags.size() != n_slots
+		or n_slots < 256
+	)
+	if need_full:
+		_ag_cfg_sig = cfg_sig
+		_ag_n_ambs = n_ambs
+		_ag_amb_id_to_idx = {}
+		for i in n_ambs:
+			_ag_amb_id_to_idx[ids[i]] = i
+		_ag_amb_ttls = compiled_ambs["ttl_seasons"] as PackedInt32Array
+		_ag_trait_weights = compiled_ambs["trait_weights"] as Array
+		_ag_trait_vec = {}
+		for g in n_ambs:
+			var tw_d: Dictionary = _ag_trait_weights[g] as Dictionary
+			for raw_tk in tw_d:
+				var tk: String = raw_tk if raw_tk is String else str(raw_tk)
+				var v_arr: PackedFloat64Array
+				if _ag_trait_vec.has(tk):
+					v_arr = _ag_trait_vec[tk] as PackedFloat64Array
+				else:
+					v_arr = PackedFloat64Array()
+					v_arr.resize(n_ambs)
+					v_arr.fill(0.0)
+				v_arr[g] = float(tw_d[raw_tk])
+				_ag_trait_vec[tk] = v_arr
+		_ag_senior_ranks = senior_rank_set
+		_ag_rank_aliases = rank_aliases
+		if _ag_phase_prefix_hash < 0:
+			_ag_phase_prefix_hash = RngUtils.stable_hash("agency_phase:")
+
+		var pid_tabs: Dictionary = WorldSimBackend.build_pid_tables(_slot_ids, _ag_phase_prefix_hash)
+		if not pid_tabs.is_empty():
+			_ag_pid_bytes = pid_tabs["pid_bytes"] as PackedByteArray
+			_ag_pid_offsets = pid_tabs["pid_offsets"] as PackedInt32Array
+			_ag_phase_id = pid_tabs["phase_id"] as PackedInt32Array
+			_ag_pid_lex_rank = pid_tabs["lex_rank"] as PackedInt32Array
+			_ag_pid_lex_n = n_slots
+		else:
+			_ag_phase_id.resize(n_slots)
+			_ag_pid_offsets.resize(n_slots + 1)
+			var pfx: int = _ag_phase_prefix_hash
+			var pbytes := PackedByteArray()
+			for sl in n_slots:
+				var pid: String = _slot_ids[sl]
+				_ag_pid_offsets[sl] = pbytes.size()
+				if pid != "":
+					pbytes.append_array(pid.to_utf8_buffer())
+					_ag_phase_id[sl] = int(RngUtils.stable_hash_continue(pfx, pid) & 0x7fffffff)
+				else:
+					_ag_phase_id[sl] = 0
+			_ag_pid_offsets[n_slots] = pbytes.size()
+			_ag_pid_bytes = pbytes
+			_ag_pid_lex_rank = WorldSimBackend.compute_lex_ranks(_slot_ids)
+			_ag_pid_lex_n = n_slots
+
+		_ag_person_flags.resize(n_slots)
+		_ag_attitude.resize(n_slots)
+		_ag_cast_key_idx.resize(n_slots)
+		_ag_cast_key_map = {}
+		_ag_agent_flags.resize(n_slots)
+		_ag_tier.resize(n_slots)
+		_ag_sticky_tier.resize(n_slots)
+		_ag_promoted_season.resize(n_slots)
+		_ag_last_notable.resize(n_slots)
+		_ag_amb_expires.resize(n_slots)
+		_ag_resident_hook.resize(n_slots)
+		_ag_trait_sums.resize(n_slots * n_ambs)
+		_ag_cd_until.resize(n_slots * n_ambs)
+		_ag_cd_until.fill(-1)
+		_ag_dirty.resize(n_slots)
+		_ag_dirty.fill(0)
+		_ag_dirty_queue.resize(0)
+
+		_ag_soa_ready = true
+		# Detach PackedArrays to refcount-1 local vars for 3-4x faster initial Season 0 build!
+		var p_flags: PackedInt32Array = _ag_person_flags
+		_ag_person_flags = PackedInt32Array()
+		var p_att: PackedInt32Array = _ag_attitude
+		_ag_attitude = PackedInt32Array()
+		var p_ck: PackedInt32Array = _ag_cast_key_idx
+		_ag_cast_key_idx = PackedInt32Array()
+		var a_flags: PackedByteArray = _ag_agent_flags
+		_ag_agent_flags = PackedByteArray()
+		var a_tier: PackedByteArray = _ag_tier
+		_ag_tier = PackedByteArray()
+		var a_sticky: PackedByteArray = _ag_sticky_tier
+		_ag_sticky_tier = PackedByteArray()
+		var a_prom: PackedInt32Array = _ag_promoted_season
+		_ag_promoted_season = PackedInt32Array()
+		var a_notable: PackedInt32Array = _ag_last_notable
+		_ag_last_notable = PackedInt32Array()
+		var a_ambexp: PackedInt32Array = _ag_amb_expires
+		_ag_amb_expires = PackedInt32Array()
+		var a_reshk: PackedByteArray = _ag_resident_hook
+		_ag_resident_hook = PackedByteArray()
+		var t_sums: PackedFloat64Array = _ag_trait_sums
+		_ag_trait_sums = PackedFloat64Array()
+		t_sums.fill(0.0)
+		a_flags.fill(0)
+		a_tier.fill(2)
+		a_sticky.fill(2)
+		a_prom.fill(-1)
+		a_notable.fill(-1)
+		a_ambexp.fill(-1)
+		a_reshk.fill(0)
+		p_flags.fill(0)
+		p_att.fill(0)
+		p_ck.fill(-1)
+
+		var srecs: Array = _slot_recs
+		var ck_map_l: Dictionary = _ag_cast_key_map
+		var sr_aliases: Dictionary = _ag_rank_aliases
+		var sr_senior: Dictionary = _ag_senior_ranks
+		var tvec_lut: Dictionary = _ag_trait_vec
+		var has_agent_slots: PackedInt32Array = PackedInt32Array()
+
+		for sl in n_slots:
+			var rec_v: Variant = srecs[sl]
+			if not (rec_v is Dictionary) or (rec_v as Dictionary).is_empty():
+				continue
+			var p: Dictionary = rec_v as Dictionary
+			var pf: int = 0
+			if p.get("prior_player") == true:
+				pf |= AG_PF_PRIOR_PLAYER
+			if p.get("evergreen_prodigy") == true:
+				pf |= AG_PF_EVERGREEN_PRODIGY
+			if p.has("cast_key"):
+				var ck_v: Variant = p["cast_key"]
+				var ck_s: String = ck_v as String if ck_v is String else str(ck_v).strip_edges()
+				if ck_s != "":
+					pf |= AG_PF_HAS_CAST_KEY
+					var cki_v: Variant = ck_map_l.get(ck_s, null)
+					if cki_v == null:
+						var nci: int = ck_map_l.size()
+						ck_map_l[ck_s] = nci
+						p_ck[sl] = nci
+					else:
+						p_ck[sl] = int(cki_v)
+			if p.has("sect_rank"):
+				var sr_v: Variant = p["sect_rank"]
+				var sr_raw: String = sr_v as String if sr_v is String else (str(sr_v).strip_edges().to_lower() if sr_v != null else "")
+				if sr_raw != "":
+					if sr_raw == "tong_chu":
+						pf |= AG_PF_IS_RAW_TONG_CHU
+					if _AG_RAW_SENIOR_RANKS.has(sr_raw):
+						pf |= AG_PF_IS_RAW_SENIOR_RANK
+					var norm_r: String = str(sr_aliases.get(sr_raw, sr_raw))
+					if norm_r == "tong_chu":
+						pf |= AG_PF_IS_TONG_CHU
+					if sr_senior.has(norm_r) or sr_senior.has(sr_raw):
+						pf |= AG_PF_IS_SENIOR_RANK
+			if (p.has("has_feud") and bool(p["has_feud"])) or (p.has("feud_count") and int(p["feud_count"]) > 0):
+				pf |= AG_PF_HAS_FEUD_FIELD
+			if p.has("rival_id"):
+				var rv_id: Variant = p["rival_id"]
+				if (rv_id is String and (rv_id as String) != "") or (rv_id != null and str(rv_id).strip_edges() != ""):
+					pf |= AG_PF_HAS_RIVAL_FIELD
+			if (p.has("injured_seasons") and int(p["injured_seasons"]) > 0) or (p.has("injured_this_season") and bool(p["injured_this_season"])):
+				pf |= AG_PF_INJURED
+			if (p.has("bottleneck") and bool(p["bottleneck"])) or (p.has("qi_progress") and float(p["qi_progress"]) >= 0.85):
+				pf |= AG_PF_IS_BOTTLENECK
+			var no_m: bool = not p.has("master_id") or str(p["master_id"]) == ""
+			var no_p: bool = (not p.has("dao_lu_id") or str(p["dao_lu_id"]) == "") and (not p.has("marital_status") or str(p["marital_status"]) != "married")
+			if no_m or no_p:
+				pf |= AG_PF_NO_MASTER_OR_PARTNER
+			if p.has("linh_thach") and float(p["linh_thach"]) >= 200.0:
+				pf |= AG_PF_LINH_THACH_200
+			p_flags[sl] = pf
+			if p.has("attitude"):
+				p_att[sl] = int(p["attitude"])
+			if p.has("npc_traits"):
+				var nt_v: Variant = p["npc_traits"]
+				var base_g: int = sl * n_ambs
+				if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
+					var nt_d: Dictionary = nt_v as Dictionary
+					for cat_k in nt_d:
+						var raw_list: Variant = nt_d[cat_k]
+						if raw_list is Array:
+							for raw_t in raw_list as Array:
+								var tid_s: String = raw_t as String if raw_t is String else (str((raw_t as Dictionary).get("id", "")) if raw_t is Dictionary else "")
+								if tid_s != "":
+									var vec_v: Variant = tvec_lut.get(tid_s, null)
+									if vec_v != null:
+										var vec: PackedFloat64Array = vec_v as PackedFloat64Array
+										for g in n_ambs:
+											t_sums[base_g + g] += vec[g]
+				elif nt_v is Array and not (nt_v as Array).is_empty():
+					for raw_t in nt_v as Array:
+						var tid_s2: String = raw_t as String if raw_t is String else (str((raw_t as Dictionary).get("id", "")) if raw_t is Dictionary else "")
+						if tid_s2 != "":
+							var vec_v2: Variant = tvec_lut.get(tid_s2, null)
+							if vec_v2 != null:
+								var vec2: PackedFloat64Array = vec_v2 as PackedFloat64Array
+								for g in n_ambs:
+									t_sums[base_g + g] += vec2[g]
+			if p.has("agent"):
+				has_agent_slots.append(sl)
+
+		_ag_person_flags = p_flags
+		_ag_attitude = p_att
+		_ag_cast_key_idx = p_ck
+		_ag_agent_flags = a_flags
+		_ag_tier = a_tier
+		_ag_sticky_tier = a_sticky
+		_ag_promoted_season = a_prom
+		_ag_last_notable = a_notable
+		_ag_amb_expires = a_ambexp
+		_ag_resident_hook = a_reshk
+		_ag_trait_sums = t_sums
+		for sl_a in has_agent_slots:
+			_sync_ag_agent_slot(sl_a, (srecs[sl_a] as Dictionary).get("agent", null))
+		return
+
+	# Incremental O(dirty) sync!
+	var qn: int = _ag_dirty_queue.size()
+	if qn > 0:
+		for qi in qn:
+			var sl: int = _ag_dirty_queue[qi]
+			if sl >= 0 and sl < n_slots:
+				_ag_dirty[sl] = 0
+				_sync_ag_person_slot(sl)
+		_ag_dirty_queue.resize(0)
+	if _ag_pid_lex_n != n_slots:
+		var fast_lr: PackedInt32Array = WorldSimBackend.compute_lex_ranks_from_bytes(_ag_pid_bytes, _ag_pid_offsets)
+		_ag_pid_lex_rank = fast_lr if fast_lr.size() == n_slots else WorldSimBackend.compute_lex_ranks(_slot_ids)
+		_ag_pid_lex_n = n_slots
+
+
+## True when the persistent C++ `AgencyWorldState` is synced for this WorldDB.
+func is_agency_native_ready() -> bool:
+	return _ag_native_synced
+
+
+## Read-only reference to `_hook_dirty` (`{pid: true}`, zero allocation).
+func hook_dirty_view() -> Dictionary:
+	return _hook_dirty
+
+
+## Read-only view of `place_idx -> place_id` aligned to `s2_place_to_idx_view()`.
+func s2_place_idx_to_id_view() -> PackedStringArray:
+	return _ag_place_idx_to_id
+
+
+## Applies arrived traveler `(slot, place_idx, reg_idx)` updates back onto `_s2_place_idx` / `_s2_reg_idx`
+## after C++ `agency_step_travelers_cached` mutates `location_id` directly on person Dictionaries.
+func apply_native_travel_moves(
+	moved_slots: PackedInt32Array, moved_pidx: PackedInt32Array, moved_ridx: PackedInt32Array
+) -> void:
+	if not _s2_soa_ready:
+		return
+	var n: int = moved_slots.size()
+	var psz: int = _s2_place_idx.size()
+	var rsz: int = _s2_reg_idx.size()
+	for i in n:
+		var sl: int = moved_slots[i]
+		if sl >= 0 and sl < psz:
+			_s2_place_idx[sl] = moved_pidx[i]
+		if sl >= 0 and sl < rsz:
+			_s2_reg_idx[sl] = moved_ridx[i]
+
+
+## Syncs the persistent C++ `AgencyWorldState` for this WorldDB (O(dirty) steady-state, skipping heavy
+## GDScript S2 dirty flushes, `ensure_living_slots`, and GDScript Agency/Tie index rebuilds).
+func sync_agency_native_state(
+	gd: GameData,
+	compiled_ambs: Dictionary,
+	senior_rank_set: Dictionary,
+	rank_aliases: Dictionary,
+	cfg_sig: String
+) -> bool:
+	if not WorldSimBackend.has_agency_cached_kernels():
+		return false
+	if not (
+		_s2_soa_ready
+		and _s2_age.size() == _slot_recs.size()
+		and _s2_last_counts[0] == _tables.places.size()
+		and _s2_last_counts[1] == _tables.sects.size()
+		and _s2_last_counts[2] == _tables.regions.size()
+	):
+		ensure_people_soa({"gd": gd})
+
+	var n_pl: int = _s2_ctx_place_to_idx.size()
+	var n_se: int = _s2_ctx_sid_to_idx.size()
+	if _ag_geo_lex_counts[0] != n_pl or _ag_geo_lex_counts[1] != n_se or _ag_place_lex_rank.size() != n_pl:
+		var p_ids := PackedStringArray()
+		p_ids.resize(n_pl)
+		for pk in _s2_ctx_place_to_idx:
+			var idx: int = int(_s2_ctx_place_to_idx[pk])
+			if idx >= 0 and idx < n_pl:
+				p_ids[idx] = pk if pk is String else str(pk)
+		_ag_place_idx_to_id = p_ids
+		_ag_place_lex_rank = WorldSimBackend.compute_lex_ranks(p_ids)
+		var s_ids := PackedStringArray()
+		s_ids.resize(n_se)
+		for sk in _s2_ctx_sid_to_idx:
+			var sidx: int = int(_s2_ctx_sid_to_idx[sk])
+			if sidx >= 0 and sidx < n_se:
+				s_ids[sidx] = sk if sk is String else str(sk)
+		_ag_sect_lex_rank = WorldSimBackend.compute_lex_ranks(s_ids)
+		_ag_geo_lex_counts[0] = n_pl
+		_ag_geo_lex_counts[1] = n_se
+
+	if _ag_phase_prefix_hash < 0:
+		_ag_phase_prefix_hash = RngUtils.stable_hash("agency_phase:")
+
+	var n_slots: int = _slot_recs.size()
+	var ids_arr: Array[String] = compiled_ambs["ids"] as Array[String]
+	var n_ambs: int = ids_arr.size()
+	var need_cfg: bool = (not _ag_native_synced) or (_ag_native_cfg_sig != cfg_sig)
+	var dirty_slots_snap := PackedInt32Array()
+	var agent_dirty_slots_snap := PackedInt32Array()
+	if _ag_native_synced:
+		if not _ag_nat_dirty_queue.is_empty():
+			dirty_slots_snap = _ag_nat_dirty_queue.duplicate()
+			var nd_sz: int = _ag_nat_dirty.size()
+			for sl in _ag_nat_dirty_queue:
+				if sl >= 0 and sl < nd_sz:
+					_ag_nat_dirty[sl] = 0
+			_ag_nat_dirty_queue.resize(0)
+		if not _ag_nat_agent_dirty_queue.is_empty():
+			agent_dirty_slots_snap = _ag_nat_agent_dirty_queue.duplicate()
+			var nad_sz: int = _ag_nat_agent_dirty.size()
+			for sl in _ag_nat_agent_dirty_queue:
+				if sl >= 0 and sl < nad_sz:
+					_ag_nat_agent_dirty[sl] = 0
+			_ag_nat_agent_dirty_queue.resize(0)
+	elif not _s2_dirty_queue.is_empty():
+		dirty_slots_snap = _s2_dirty_queue
+	if _ag_nat_dirty.size() < n_slots:
+		var old_nd: int = _ag_nat_dirty.size()
+		_ag_nat_dirty.resize(n_slots)
+		for i in range(old_nd, n_slots):
+			_ag_nat_dirty[i] = 0
+	if _ag_nat_agent_dirty.size() < n_slots:
+		var old_nad: int = _ag_nat_agent_dirty.size()
+		_ag_nat_agent_dirty.resize(n_slots)
+		for i in range(old_nad, n_slots):
+			_ag_nat_agent_dirty[i] = 0
+
+	var full_ties: bool = not _ag_native_tie_ready
+	var dirty_ties_snap: Dictionary = {}
+	if not full_ties and not _ag_native_tie_dirty.is_empty():
+		dirty_ties_snap = _ag_native_tie_dirty
+		_ag_native_tie_dirty = {}
+	elif full_ties:
+		_ag_native_tie_dirty.clear()
+
+	var params := {
+		"db_id": get_instance_id(),
+		"epoch": _ag_epoch,
+		"cfg_sig": cfg_sig,
+		"n_slots": n_slots,
+		"n_ambs": n_ambs,
+		"n_places": n_pl,
+		"n_sects": n_se,
+		"n_regs": _s2_ctx_reg_to_idx.size(),
+		"has_s2_base": true,
+		"phase_prefix_hash": _ag_phase_prefix_hash,
+		"slot_recs": _slot_recs,
+		"slot_ids": _slot_ids,
+		"person_slot": _person_slot,
+		"s2_flags": _s2_flags,
+		"s2_realm": _s2_realm,
+		"s2_stage": _s2_stage,
+		"s2_sect_idx": _s2_sect_idx,
+		"s2_place_idx": _s2_place_idx,
+		"s2_reg_idx": _s2_reg_idx,
+		"place_to_idx": _s2_ctx_place_to_idx,
+		"sid_to_idx": _s2_ctx_sid_to_idx,
+		"place_idx_to_ridx": _s2_ctx_place_idx_to_ridx,
+		"place_lex_rank": _ag_place_lex_rank,
+		"sect_lex_rank": _ag_sect_lex_rank,
+		"dirty_slots": dirty_slots_snap,
+		"agent_only_dirty_slots": agent_dirty_slots_snap,
+		"ties_tbl": _tables.ties,
+		"dirty_tie_rids": dirty_ties_snap,
+		"ties_need_full": full_ties,
+	}
+	if need_cfg:
+		params["amb_ids"] = compiled_ambs["ids_packed"] if compiled_ambs.has("ids_packed") else PackedStringArray(ids_arr)
+		params["amb_ttls"] = compiled_ambs["ttl_seasons"]
+		params["trait_weights"] = compiled_ambs["trait_weights"]
+		params["senior_rank_set"] = senior_rank_set
+		params["rank_aliases"] = rank_aliases
+
+	var res: Dictionary = WorldSimBackend.agency_sync_state(params)
+	if not res.is_empty() and bool(res.get("need_cfg", false)) and not need_cfg:
+		params["amb_ids"] = compiled_ambs["ids_packed"] if compiled_ambs.has("ids_packed") else PackedStringArray(ids_arr)
+		params["amb_ttls"] = compiled_ambs["ttl_seasons"]
+		params["trait_weights"] = compiled_ambs["trait_weights"]
+		params["senior_rank_set"] = senior_rank_set
+		params["rank_aliases"] = rank_aliases
+		params["need_full"] = true
+		params["ties_need_full"] = true
+		res = WorldSimBackend.agency_sync_state(params)
+	if res.is_empty() or not bool(res.get("ok", false)):
+		_ag_native_synced = false
+		_ag_native_tie_ready = false
+		return false
+	_ag_native_synced = true
+	_ag_native_tie_ready = true
+	_ag_native_cfg_sig = cfg_sig
+	return true
+
+
+## Read-only view of all Agency SoA packed arrays & geo lex ranks (zero allocation).
+func agency_soa_view() -> Dictionary:
+	return {
+		"living_slots": _living_slots,
+		"s2_flags": _s2_flags,
+		"s2_realm": _s2_realm,
+		"s2_stage": _s2_stage,
+		"s2_sect_idx": _s2_sect_idx,
+		"s2_place_idx": _s2_place_idx,
+		"s2_reg_idx": _s2_reg_idx,
+		"ag_phase_id": _ag_phase_id,
+		"ag_pid_lex_rank": _ag_pid_lex_rank,
+		"ag_pid_bytes": _ag_pid_bytes,
+		"ag_pid_offsets": _ag_pid_offsets,
+		"ag_person_flags": _ag_person_flags,
+		"ag_attitude": _ag_attitude,
+		"ag_cast_key_idx": _ag_cast_key_idx,
+		"ag_cast_key_map": _ag_cast_key_map,
+		"ag_agent_flags": _ag_agent_flags,
+		"ag_tier": _ag_tier,
+		"ag_sticky_tier": _ag_sticky_tier,
+		"ag_promoted_season": _ag_promoted_season,
+		"ag_last_notable": _ag_last_notable,
+		"ag_amb_expires": _ag_amb_expires,
+		"ag_resident_hook": _ag_resident_hook,
+		"ag_trait_sums": _ag_trait_sums,
+		"ag_cd_until": _ag_cd_until,
+		"place_lex_rank": _ag_place_lex_rank,
+		"place_idx_to_id": _ag_place_idx_to_id,
+		"sect_lex_rank": _ag_sect_lex_rank,
+	}
+
+
 # --- Events -----------------------------------------------------------------------
+
+
+## Read-only view of the internal `_next_id` Dictionary (for native coloc event ID allocation).
+func next_id_view() -> Dictionary:
+	return _next_id
+
+
+## True when any listener is connected to `record_added` or `event_logged`.
+func has_event_signal_listeners() -> bool:
+	return record_added.has_connections() or event_logged.has_connections()
+
+
+## Appends a history/story event taking ownership of caller-allocated [param people], [param places],
+## [param items], and [param data] without `.duplicate(true)` overhead. Emits identical signals & index entries.
+func log_event_owned(
+	year: int,
+	season: int,
+	type: String,
+	text: String,
+	people: Array,
+	places: Array,
+	items: Array,
+	data: Dictionary = {}
+) -> String:
+	var n: int = int(_next_id["events"])
+	_next_id["events"] = n + 1
+	var eid: String = "e" + str(n)
+	var rec := {
+		"year": year,
+		"season": season,
+		"type": type,
+		"text": text,
+		"people": people,
+		"places": places,
+		"items": items,
+		"data": data,
+		"id": eid,
+	}
+	(_tables["events"] as Dictionary)[eid] = rec
+	if record_added.has_connections():
+		record_added.emit("events", eid)
+	var ev_ix: Dictionary = _event_index
+	if items.is_empty() and places.size() <= 1 and people.size() <= 2:
+		var r0: String = ""
+		if people.size() >= 1:
+			r0 = people[0] if people[0] is String else str(people[0])
+			if r0 != "":
+				var b0: Variant = ev_ix.get(r0, null)
+				if b0 == null:
+					ev_ix[r0] = [eid]
+				else:
+					(b0 as Array).append(eid)
+		var r1: String = ""
+		if people.size() == 2:
+			r1 = people[1] if people[1] is String else str(people[1])
+			if r1 != "" and r1 != r0:
+				var b1: Variant = ev_ix.get(r1, null)
+				if b1 == null:
+					ev_ix[r1] = [eid]
+				else:
+					(b1 as Array).append(eid)
+		if places.size() == 1:
+			var pl0: String = places[0] if places[0] is String else str(places[0])
+			if pl0 != "" and pl0 != r0 and pl0 != r1:
+				var bp: Variant = ev_ix.get(pl0, null)
+				if bp == null:
+					ev_ix[pl0] = [eid]
+				else:
+					(bp as Array).append(eid)
+	else:
+		_index_event_refs(eid, people, places, items)
+	if event_logged.has_connections():
+		event_logged.emit(eid)
+	return eid
 
 
 ## Appends a history/story event and indexes it by every unique non-empty participant, place and item.
@@ -3045,7 +4961,8 @@ func log_event(
 	}
 	var eid: String = add("events", rec)
 	_index_event_refs(eid, people, places, items)
-	event_logged.emit(eid)
+	if event_logged.has_connections():
+		event_logged.emit(eid)
 	return eid
 
 
@@ -3205,6 +5122,8 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 			var person: Dictionary = db._tables.people[key] as Dictionary
 			_normalize_person_gp_fields(person)
 			_normalize_person_int_fields(person)
+	if db._tables.world.has(NPC_ARCS_RECORD_ID) and db._tables.world[NPC_ARCS_RECORD_ID] is Dictionary:
+		_normalize_npc_arcs_record(db._tables.world[NPC_ARCS_RECORD_ID] as Dictionary)
 	return db
 
 
@@ -3328,6 +5247,28 @@ static func _normalize_auction_record(rec: Dictionary) -> void:
 		for raw_lot in lots_v as Array:
 			if raw_lot is Dictionary:
 				_coerce_num_fields(raw_lot as Dictionary, _AUCTION_INT_FIELDS)
+
+
+static func _normalize_npc_arcs_record(rec: Dictionary) -> void:
+	rec["id"] = NPC_ARCS_RECORD_ID
+	rec["next_arc_seq"] = maxi(1, _coerce_int(rec.get("next_arc_seq", 1), 1))
+	rec["season_admitted"] = maxi(0, _coerce_int(rec.get("season_admitted", 0), 0))
+	rec["season_admitted_season"] = _coerce_int(rec.get("season_admitted_season", -1), -1)
+	if not (rec.get("active", null) is Array):
+		rec["active"] = []
+	if not (rec.get("recent_closed_ids", null) is Array):
+		rec["recent_closed_ids"] = []
+	var claims_v: Variant = rec.get("actor_claims", null)
+	if claims_v is Dictionary:
+		var claims: Dictionary = claims_v as Dictionary
+		for raw_pid in claims.keys():
+			var entry_v: Variant = claims[raw_pid]
+			if entry_v is Dictionary:
+				var entry: Dictionary = entry_v as Dictionary
+				if entry.has("until_season"):
+					entry["until_season"] = _coerce_int(entry["until_season"], -1)
+	else:
+		rec["actor_claims"] = {}
 
 
 func _index_event_refs(event_id: String, people: Array, places: Array, items: Array) -> void:

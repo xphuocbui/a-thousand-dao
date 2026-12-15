@@ -664,6 +664,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 				and p_loc != partner_home
 				and db.has_record("places", partner_home)
 			):
+				NpcTravelResolver.clear_travel(db, spid)
 				var p_mut: Dictionary = db.get_record("people", spid)
 				p_mut["home_id"] = partner_home
 				p_mut["location_id"] = partner_home

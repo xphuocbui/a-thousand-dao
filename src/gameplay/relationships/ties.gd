@@ -46,7 +46,7 @@ const NEWS := {
 	"faded": "",
 	"replaced": "",
 	"cancelled": "",
-	"evicted": "evicted",
+	"evicted": "",
 	"betrayed": "betrayal",
 	"repaid": "debt_repaid",
 	"parted": "parted"
@@ -945,6 +945,8 @@ static func co_reside_dao_lu(
 	if target_home == "" or not db.has_record("places", target_home):
 		return {"ok": false, "reason": "invalid_home", "lines": ["No valid abode or home place to share."]}
 	db.sync_purse(spouse_id)
+	NpcTravelResolver.clear_travel(db, spouse_id)
+	sp = db.get_record("people", spouse_id)
 	sp["home_id"] = target_home
 	sp["location_id"] = target_home
 	sp["co_residing_with"] = player.id
@@ -1269,13 +1271,16 @@ static func sync_companions_to_location(db: WorldDB, player_id: String, place_id
 	if db == null or player_id == "" or place_id == "" or not db.has_record("places", place_id):
 		return moved
 	for cid in active_companions(db, player_id):
-		var c_rec: Dictionary = db.get_record("people", str(cid))
+		var c_id: String = str(cid)
+		var c_rec: Dictionary = db.get_record("people", c_id)
 		if not c_rec.is_empty() and str(c_rec.get("location_id", "")) != place_id:
-			db.sync_purse(str(cid))
+			db.sync_purse(c_id)
+			NpcTravelResolver.clear_travel(db, c_id)
+			c_rec = db.get_record("people", c_id)
 			c_rec["location_id"] = place_id
 			db.put("people", c_rec)
-			db.mark_hook_dirty(str(cid))
-			moved.append(str(cid))
+			db.mark_hook_dirty(c_id)
+			moved.append(c_id)
 	return moved
 
 

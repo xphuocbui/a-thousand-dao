@@ -933,7 +933,7 @@ static func _found_sects(
 				continue
 			if not str(p.get("kind", "")) in ["village", "town", "peak", "gorge", "forest", "lake", "island"]:
 				continue
-			var dens: float = float(p.get("qi", {}).get("land_density", p.get("density", 1.0)))
+			var dens: float = LandQi.effective_base_density(p, true)
 			if dens > best_d:
 				best_d = dens
 				best_place = p
@@ -1003,6 +1003,16 @@ static func _found_sects(
 			"dials": Dictionary(gd.file("sects_members").get("default_dials", {})).duplicate(),
 		}
 		var sid: String = db.add("sects", rec)
+		WorldLedgers.record_succession(db, sid, {
+			"sect_name": nm,
+			"leader_id": str(founder.id),
+			"leader_name": str(founder.get("name", founder.id)),
+			"start_year": year,
+			"start_season": season_i,
+			"role": "founder",
+			"reign_cause_ref": "sect_founded",
+			"skip_close_prev": true,
+		})
 		money.transfer("npc:%s" % founder.id, "sect:%s" % sid, float(c.found_treasury), "sect_founding")
 		founder["sect_id"] = sid
 		founder["sect_rank"] = str(gd.world_gen().sects.rank_ladder[-1])
@@ -1316,6 +1326,9 @@ static func _attitudes(
 							}
 						)
 					)
+					var tr_eid_n: String = _emit_treaty_signed(db, a, b, "pact", year, season_i)
+					if tr_eid_n != "":
+						news.append(tr_eid_n)
 				elif nk == 2:
 					news.append(
 						db.log_event(
@@ -1443,6 +1456,9 @@ static func _attitudes(
 							}
 						)
 					)
+					var tr_eid_g: String = _emit_treaty_signed(db, a, b, "pact", year, season_i)
+					if tr_eid_g != "":
+						news.append(tr_eid_g)
 				elif ab <= feud_line or ba <= feud_line:
 					_set_relation(a, b, "feud")
 					news.append(
@@ -1528,7 +1544,10 @@ static func set_diplomatic_state(
 	rel: String,
 	attitude_delta: float = 0.0,
 	grudge_delta: float = 0.0,
-	truce_seasons: int = 0
+	truce_seasons: int = 0,
+	year: int = -1,
+	season_i: int = -1,
+	out_event_ids: Array = []
 ) -> bool:
 	if db == null or sid_a == "" or sid_b == "" or sid_a == sid_b:
 		return false
@@ -1585,6 +1604,10 @@ static func set_diplomatic_state(
 
 	db.put("sects", sa)
 	db.put("sects", sb)
+	if not at_war and clean_rel in ["pact", "truce"] and clean_rel != cur_rel_a:
+		var tr_eid: String = _emit_treaty_signed(db, sa, sb, clean_rel, year, season_i)
+		if tr_eid != "":
+			out_event_ids.append(tr_eid)
 	return true
 
 
@@ -1644,7 +1667,7 @@ static func open_scripted_war(
 	if (sd.truce as Dictionary).has(attacker_sid):
 		sd.truce[attacker_sid] = 0
 
-	var war: Dictionary = _open_war(rec, sa, sd, safe_goal, year, season_i)
+	var war: Dictionary = _open_war(rec, sa, sd, safe_goal, year, season_i, "", db)
 	for pair in [[sa, defender_sid], [sd, attacker_sid]]:
 		var srec: Dictionary = pair[0]
 		var other_id: String = pair[1]
@@ -1660,9 +1683,18 @@ static func open_scripted_war(
 
 
 ## Closes any active war between [param sid_a] and [param sid_b] in `world:w_wars`, updates both
-## sects' `wars`/`relation`/`truce` cleanly, persists all records, and returns `true` if closed.
+## sects' `wars`/`relation`/`truce` cleanly, persists all records, archives the concluded war in
+## `w_world_ledgers.wars`, emits `sect_war_ended` (and `sect_treaty_signed` for truce/pact), and
+## returns `true` if closed.
 static func close_scripted_war(
-	db: WorldDB, sid_a: String, sid_b: String, end_rel: String = "truce", truce_seasons: int = 16
+	db: WorldDB,
+	sid_a: String,
+	sid_b: String,
+	end_rel: String = "truce",
+	truce_seasons: int = 16,
+	year: int = -1,
+	season_i: int = -1,
+	out_event_ids: Array = []
 ) -> bool:
 	if db == null or sid_a == "" or sid_b == "" or sid_a == sid_b:
 		return false
@@ -1694,8 +1726,19 @@ static func close_scripted_war(
 	if not (eff_rel in ["peace", "pact", "feud", "truce"]):
 		eff_rel = "truce"
 	var eff_truce: int = maxi(0, truce_seasons) if eff_rel == "truce" else 0
+	var is_treaty: bool = eff_rel in ["truce", "pact"]
 	for w in matched:
-		_end_war(db, w as Dictionary, sa, sd, eff_rel, eff_truce)
+		var wd: Dictionary = w as Dictionary
+		var wa_s: Dictionary = sa if str(wd.get("a", "")) == sid_a else sd
+		var wd_s: Dictionary = sd if str(wd.get("a", "")) == sid_a else sa
+		_end_war(db, wd, sa, sd, eff_rel, eff_truce)
+		var emitted_w: Array = _emit_war_ended_and_treaty(
+			db, wd, wa_s, wd_s, year, season_i, eff_rel, eff_rel if is_treaty else "", [], true, is_treaty
+		)
+		for raw_eid in emitted_w:
+			var eid_s: String = str(raw_eid).strip_edges()
+			if eid_s != "":
+				out_event_ids.append(eid_s)
 	if eff_rel == "pact" and not sa.is_empty() and not sd.is_empty():
 		sa.attitude[sid_b] = maxf(float((sa.attitude as Dictionary).get(sid_b, 0.0)), 45.0)
 		sd.attitude[sid_a] = maxf(float((sd.attitude as Dictionary).get(sid_a, 0.0)), 45.0)
@@ -1707,6 +1750,523 @@ static func close_scripted_war(
 	if not sd.is_empty():
 		db.put("sects", sd)
 	return true
+
+
+static func _year_season_from_abs(db: WorldDB, gd: GameData, abs_season: int) -> Vector2i:
+	if abs_season >= 0:
+		var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+		@warning_ignore("integer_division")
+		return Vector2i(int(abs_season / spy), posmod(abs_season, spy))
+	return _ledger_now_year_season(db, -1, -1)
+
+
+## Canonical public mutator (`ADR-0017` §2.3, `AC-OG-22`): forces a sect headship transition for [param sid]
+## to [param successor_pid] (or auto-selects the next eligible living member when [param successor_pid] is `""`).
+## Handles no-successor regency or minor-sect dissolution cleanly, flushes deferred purses before writing people
+## records, updates `sect.leader_id`, `sect_rank`, and `WorldLedgers.record_succession()`, and emits `sect_succession`.
+static func force_succession(
+	db: WorldDB,
+	gd: GameData,
+	sid: String,
+	successor_pid: String,
+	abs_season: int,
+	cause: String = "divine_succession"
+) -> Dictionary:
+	var clean_sid: String = sid.strip_edges()
+	if db == null or clean_sid == "":
+		return {"ok": false, "reason": "invalid_args"}
+	var sect: Dictionary = db.get_record("sects", clean_sid)
+	if sect.is_empty():
+		return {"ok": false, "reason": "unknown_sect", "sect_id": clean_sid}
+	if str(sect.get("status", "active")) == "fallen":
+		return {"ok": false, "reason": "sect_fallen", "sect_id": clean_sid}
+
+	var ys: Vector2i = _year_season_from_abs(db, gd, abs_season)
+	var y: int = ys.x
+	var s: int = ys.y
+	var prev_leader_id: String = str(sect.get("leader_id", "")).strip_edges()
+	var clean_cause: String = cause.strip_edges() if cause.strip_edges() != "" else "divine_succession"
+	var clean_succ: String = successor_pid.strip_edges()
+
+	var head_rank: String = "tong_chu"
+	if gd != null:
+		var wg_sects: Variant = gd.world_gen().get("sects", null)
+		if wg_sects is Dictionary and (wg_sects as Dictionary).get("rank_ladder") is Array:
+			var lad: Array = Array((wg_sects as Dictionary)["rank_ladder"])
+			if not lad.is_empty():
+				head_rank = str(lad[-1])
+
+	var resolved_pid: String = ""
+	if clean_succ != "":
+		if clean_succ == prev_leader_id:
+			return {"ok": false, "reason": "already_leader", "sect_id": clean_sid, "leader_id": prev_leader_id}
+		var succ_rec: Dictionary = db.peek_record("people", clean_succ)
+		if succ_rec.is_empty():
+			return {"ok": false, "reason": "unknown_successor", "sect_id": clean_sid, "successor_id": clean_succ}
+		if not bool(succ_rec.get("alive", false)):
+			return {"ok": false, "reason": "dead_successor", "sect_id": clean_sid, "successor_id": clean_succ}
+		if bool(succ_rec.get("is_beast", false)):
+			return {"ok": false, "reason": "beast_successor", "sect_id": clean_sid, "successor_id": clean_succ}
+		if str(succ_rec.get("sect_id", "")).strip_edges() != clean_sid:
+			return {"ok": false, "reason": "not_sect_member", "sect_id": clean_sid, "successor_id": clean_succ}
+		resolved_pid = clean_succ
+	else:
+		var stub := {"id": prev_leader_id, "sect_id": clean_sid, "sect_rank": head_rank}
+		if gd != null:
+			var is_hered: bool = str(sect.get("marriage_policy", "")).strip_edges().to_lower() == "hereditary_clan"
+			resolved_pid = (
+				Inheritance._hereditary_clan_successor(db, gd, stub)
+				if is_hered
+				else Inheritance.sect_successor(db, gd, stub)
+			)
+		else:
+			var best_cand: Dictionary = {}
+			for raw_p in db.living_raw():
+				if not (raw_p is Dictionary):
+					continue
+				var p: Dictionary = raw_p as Dictionary
+				var pid_c: String = str(p.get("id", ""))
+				if (
+					not bool(p.get("alive", false))
+					or bool(p.get("is_beast", false))
+					or bool(p.get("is_player", false))
+					or pid_c == prev_leader_id
+					or str(p.get("sect_id", "")) != clean_sid
+				):
+					continue
+				if best_cand.is_empty() or int(p.get("realm_index", 0)) > int(best_cand.get("realm_index", 0)):
+					best_cand = p
+			resolved_pid = str(best_cand.get("id", ""))
+
+	if resolved_pid == "":
+		# No eligible successor: check whether any living non-beast members remain in the sect.
+		var living_members: int = 0
+		for raw_p in db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if (
+				bool(p.get("alive", false))
+				and not bool(p.get("is_beast", false))
+				and str(p.get("sect_id", "")) == clean_sid
+			):
+				living_members += 1
+
+		if str(sect.get("kind", "")) == "minor" and living_members == 0 and gd != null:
+			var money: MoneyLedger = MoneyLedger.new(db) if db.count(WorldEconomy.TABLE) > 0 else null
+			var collapse_evs: Array = _collapse_minor_sect(gd, db, money, sect, y, s, clean_cause, _greats(db))
+			var succ_eid_col: String = str(collapse_evs[-1]) if not collapse_evs.is_empty() else ""
+			return {
+				"ok": true,
+				"sect_id": clean_sid,
+				"prev_leader_id": prev_leader_id,
+				"leader_id": "",
+				"successor_id": "",
+				"outcome": "dissolved",
+				"event_id": succ_eid_col,
+				"event_ids": collapse_evs,
+				"cause": clean_cause,
+			}
+
+		if prev_leader_id != "":
+			var old_rec_r: Dictionary = db.get_record("people", prev_leader_id)
+			if (
+				not old_rec_r.is_empty()
+				and bool(old_rec_r.get("alive", false))
+				and str(old_rec_r.get("sect_id", "")) == clean_sid
+			):
+				db.sync_purse(prev_leader_id)
+				SectMembers.sync_rank_transition(old_rec_r, clean_sid, "truong_lao", "retired_head")
+				db.put("people", old_rec_r)
+				db.mark_s2_dirty(prev_leader_id)
+		sect["leader_id"] = ""
+		sect["regency"] = true
+		sect.erase("pending_head_succession")
+		db.put("sects", sect)
+		var reg_eid: String = record_sect_succession_change(
+			db, clean_sid, prev_leader_id, "", clean_cause, y, s, true, clean_cause
+		)
+		return {
+			"ok": true,
+			"sect_id": clean_sid,
+			"prev_leader_id": prev_leader_id,
+			"leader_id": "",
+			"successor_id": "",
+			"outcome": "regency",
+			"event_id": reg_eid,
+			"event_ids": [reg_eid] if reg_eid != "" else [],
+			"cause": clean_cause,
+		}
+
+	if prev_leader_id != "" and prev_leader_id != resolved_pid:
+		var old_rec: Dictionary = db.get_record("people", prev_leader_id)
+		if (
+			not old_rec.is_empty()
+			and bool(old_rec.get("alive", false))
+			and str(old_rec.get("sect_id", "")) == clean_sid
+		):
+			db.sync_purse(prev_leader_id)
+			SectMembers.sync_rank_transition(old_rec, clean_sid, "truong_lao", "retired_head")
+			db.put("people", old_rec)
+			db.mark_s2_dirty(prev_leader_id)
+
+	var new_rec: Dictionary = db.get_record("people", resolved_pid)
+	db.sync_purse(resolved_pid)
+	SectMembers.sync_rank_transition(new_rec, clean_sid, head_rank, "")
+	db.put("people", new_rec)
+	db.mark_s2_dirty(resolved_pid)
+
+	sect["leader_id"] = resolved_pid
+	sect.erase("regency")
+	sect.erase("pending_head_succession")
+	if sect.get("members") is Array and not (sect["members"] as Array).has(resolved_pid):
+		(sect["members"] as Array).append(resolved_pid)
+	db.put("sects", sect)
+
+	var eid: String = record_sect_succession_change(
+		db, clean_sid, prev_leader_id, resolved_pid, clean_cause, y, s, false, clean_cause
+	)
+	return {
+		"ok": true,
+		"sect_id": clean_sid,
+		"prev_leader_id": prev_leader_id,
+		"leader_id": resolved_pid,
+		"successor_id": resolved_pid,
+		"outcome": "succeeded",
+		"event_id": eid,
+		"event_ids": [eid] if eid != "" else [],
+		"cause": clean_cause,
+	}
+
+
+## Canonical public diplomatic facade (`ADR-0017` §2.3, `AC-OG-22`): strictly delegates `"war"` to
+## [method open_scripted_war], exiting an active war to [method close_scripted_war] (+ [method set_diplomatic_state]
+## for attitude/grudge floors), and non-war transitions to [method set_diplomatic_state], keeping `world:w_wars`,
+## `sect.wars`, `sect.relation`, and `w_world_ledgers.wars` 100% synchronized.
+static func set_relation(
+	db: WorldDB,
+	gd: GameData,
+	sid_a: String,
+	sid_b: String,
+	rel: String,
+	abs_season: int,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var a_id: String = sid_a.strip_edges()
+	var b_id: String = sid_b.strip_edges()
+	var clean_rel: String = rel.strip_edges().to_lower()
+	if db == null or a_id == "" or b_id == "" or a_id == b_id:
+		return {"ok": false, "reason": "invalid_args"}
+	if not (clean_rel in ["war", "peace", "pact", "feud", "truce"]):
+		return {"ok": false, "reason": "invalid_relation", "rel": rel}
+	var sa: Dictionary = db.get_record("sects", a_id)
+	var sb: Dictionary = db.get_record("sects", b_id)
+	if sa.is_empty() or sb.is_empty():
+		return {"ok": false, "reason": "unknown_sect", "sid_a": a_id, "sid_b": b_id}
+	if str(sa.get("status", "active")) == "fallen" or str(sb.get("status", "active")) == "fallen":
+		return {"ok": false, "reason": "sect_fallen", "sid_a": a_id, "sid_b": b_id}
+
+	_ensure_sect_politics_fields(sa)
+	_ensure_sect_politics_fields(sb)
+	var ys: Vector2i = _year_season_from_abs(db, gd, abs_season)
+	var y: int = ys.x
+	var s: int = ys.y
+	var prev_rel: String = str((sa.relation as Dictionary).get(b_id, "peace"))
+	var active_war: Dictionary = _find_active_war_record(db, a_id, b_id)
+	var currently_at_war: bool = (
+		prev_rel == "war"
+		or str((sb.relation as Dictionary).get(a_id, "peace")) == "war"
+		or (sa.wars as Array).has(b_id)
+		or (sb.wars as Array).has(a_id)
+		or not active_war.is_empty()
+	)
+	var truce_seasons: int = int(opts.get("truce_seasons", 16 if clean_rel == "truce" else 0))
+	var att_delta: float = float(opts.get("attitude_delta", 0.0))
+	var grudge_delta: float = float(opts.get("grudge_delta", 0.0))
+	var cause_ref: String = str(opts.get("cause_ref", "")).strip_edges()
+	var ev_ids: Array = []
+
+	if clean_rel == "war":
+		if currently_at_war:
+			return {
+				"ok": true,
+				"changed": false,
+				"sid_a": a_id,
+				"sid_b": b_id,
+				"prev_rel": prev_rel,
+				"rel": "war",
+				"war": active_war.duplicate(true),
+				"event_ids": [],
+			}
+		var goal: Dictionary = opts.get("goal", {}) as Dictionary if opts.get("goal") is Dictionary else {}
+		var war: Dictionary = open_scripted_war(db, a_id, b_id, goal, y, s)
+		if war.is_empty():
+			return {"ok": false, "reason": "war_open_failed", "sid_a": a_id, "sid_b": b_id}
+		var wid: String = str(war.get("id", ""))
+		if cause_ref != "" and wid != "":
+			var w_rec: Dictionary = db.get_record("world", WARS)
+			for raw_w in Array(w_rec.get("wars", [])):
+				if raw_w is Dictionary and str((raw_w as Dictionary).get("id", "")) == wid:
+					(raw_w as Dictionary)["cause_ref"] = cause_ref
+					break
+			db.put("world", w_rec)
+			WorldLedgers.record_war(db, {"war_id": wid, "cause_ref": cause_ref})
+		var aname: String = str(sa.get("name", a_id))
+		var bname: String = str(sb.get("name", b_id))
+		var gname: String = str((war.get("goal", {}) as Dictionary).get("name", bname))
+		var ord_n: int = maxi(1, int(war.get("war_ordinal", 1)))
+		var ev_data := {
+			"war": wid,
+			"war_ordinal": ord_n,
+			"war_ordinal_label": _ordinal_word(ord_n),
+			"pair_key": str(war.get("pair_key", _war_pair_key(a_id, b_id))),
+			"goal": Dictionary(war.get("goal", {})).duplicate(true),
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": a_id,
+			"sects": [a_id, b_id],
+			"text_key": "history.sect_war_declared",
+			"text_params": {"s1": aname, "s2": bname, "goal": gname},
+		}
+		if cause_ref != "":
+			ev_data["cause_ref"] = cause_ref
+		var war_eid: String = db.log_event(
+			y, s, "sect_war", "%s tuyên chiến với %s, nhắm %s." % [aname, bname, gname], [a_id, b_id], [], [], ev_data
+		)
+		ev_ids.append(war_eid)
+		return {
+			"ok": true,
+			"changed": true,
+			"sid_a": a_id,
+			"sid_b": b_id,
+			"prev_rel": prev_rel,
+			"rel": "war",
+			"war": war.duplicate(true),
+			"event_id": war_eid,
+			"event_ids": ev_ids,
+		}
+
+	if currently_at_war:
+		var closed: bool = close_scripted_war(db, a_id, b_id, clean_rel, truce_seasons, y, s, ev_ids)
+		if not closed:
+			# Recover gracefully if sect.relation/sect.wars were out of sync with world:w_wars.
+			(sa.wars as Array).erase(b_id)
+			(sb.wars as Array).erase(a_id)
+			_set_relation(sa, sb, clean_rel)
+			db.put("sects", sa)
+			db.put("sects", sb)
+			set_diplomatic_state(db, a_id, b_id, clean_rel, att_delta, grudge_delta, truce_seasons, y, s, ev_ids)
+		elif clean_rel == "feud" or not is_zero_approx(att_delta) or not is_zero_approx(grudge_delta):
+			set_diplomatic_state(db, a_id, b_id, clean_rel, att_delta, grudge_delta, truce_seasons, y, s, ev_ids)
+		if cause_ref != "":
+			_stamp_cause_ref_on_events(db, ev_ids, cause_ref)
+		return {
+			"ok": true,
+			"changed": true,
+			"sid_a": a_id,
+			"sid_b": b_id,
+			"prev_rel": "war",
+			"rel": clean_rel,
+			"war_closed": closed,
+			"event_ids": ev_ids,
+		}
+
+	var changed: bool = prev_rel != clean_rel or not is_zero_approx(att_delta) or not is_zero_approx(grudge_delta)
+	var ok_diplo: bool = set_diplomatic_state(
+		db, a_id, b_id, clean_rel, att_delta, grudge_delta, truce_seasons, y, s, ev_ids
+	)
+	if cause_ref != "" and not ev_ids.is_empty():
+		_stamp_cause_ref_on_events(db, ev_ids, cause_ref)
+	return {
+		"ok": ok_diplo,
+		"changed": ok_diplo and changed,
+		"sid_a": a_id,
+		"sid_b": b_id,
+		"prev_rel": prev_rel,
+		"rel": clean_rel,
+		"event_ids": ev_ids,
+	}
+
+
+static func _stamp_cause_ref_on_events(db: WorldDB, event_ids: Array, cause_ref: String) -> void:
+	if db == null or cause_ref == "":
+		return
+	var is_divine: bool = cause_ref.begins_with("div:")
+	for raw_eid in event_ids:
+		var eid: String = str(raw_eid).strip_edges()
+		if eid == "":
+			continue
+		var ev: Dictionary = db.get_record("events", eid)
+		if ev.is_empty():
+			continue
+		var data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+		data["cause_ref"] = cause_ref
+		if is_divine:
+			data["divine"] = true
+		ev["data"] = data
+		db.put("events", ev)
+
+
+## Canonical public mutator (`ADR-0017` §2.3, `AC-OG-22`): validates active vassalage for [param vassal_sid],
+## opens a rebellion war against its lord via `_open_war` (syncing `world:w_wars`, `sect.wars`, `sect.relation`,
+## and `WorldLedgers.record_war()`), sets `loyalty_state = "rebelling"`, and emits the shipped `vassal_rebellion` event.
+static func force_rebellion(
+	db: WorldDB, gd: GameData, vassal_sid: String, abs_season: int, opts: Dictionary = {}
+) -> Dictionary:
+	var vid: String = vassal_sid.strip_edges()
+	if db == null or vid == "":
+		return {"ok": false, "reason": "invalid_args"}
+	var v: Dictionary = db.get_record("sects", vid)
+	if v.is_empty():
+		return {"ok": false, "reason": "unknown_sect", "vassal_sid": vid}
+	if str(v.get("status", "active")) == "fallen":
+		return {"ok": false, "reason": "sect_fallen", "vassal_sid": vid}
+	var lord_id: String = str(v.get("lord_id", "")).strip_edges()
+	if lord_id == "":
+		return {"ok": false, "reason": "not_a_vassal", "vassal_sid": vid}
+	var lord: Dictionary = db.get_record("sects", lord_id)
+	if lord.is_empty() or str(lord.get("status", "active")) == "fallen":
+		return {"ok": false, "reason": "unknown_lord", "vassal_sid": vid, "lord_id": lord_id}
+
+	_ensure_sect_politics_fields(v)
+	_ensure_sect_politics_fields(lord)
+	if (
+		(v.wars as Array).has(lord_id)
+		or (lord.wars as Array).has(vid)
+		or str((v.relation as Dictionary).get(lord_id, "")) == "war"
+		or not _find_active_war_record(db, vid, lord_id).is_empty()
+	):
+		return {"ok": false, "reason": "already_rebelling", "vassal_sid": vid, "lord_id": lord_id}
+
+	var ys: Vector2i = _year_season_from_abs(db, gd, abs_season)
+	var y: int = ys.x
+	var s: int = ys.y
+	var rec: Dictionary = db.get_record("world", WARS)
+	if rec.is_empty():
+		rec = {"id": WARS, "wars": [], "next": 1}
+	if not (rec.get("wars") is Array):
+		rec["wars"] = []
+	if not rec.has("next"):
+		rec["next"] = 1
+
+	var threshold: int = 35
+	if gd != null:
+		var c: Dictionary = _cfg(gd)
+		var gts: Variant = c.get("goal_thresholds", null)
+		if gts is Dictionary:
+			threshold = maxi(1, int((gts as Dictionary).get("vassal", 35)))
+
+	if (v.truce as Dictionary).has(lord_id):
+		v.truce[lord_id] = 0
+	if (lord.truce as Dictionary).has(vid):
+		lord.truce[vid] = 0
+
+	var cause_ref: String = str(opts.get("cause_ref", "")).strip_edges()
+	var vname: String = str(v.get("name", vid))
+	var lname: String = str(lord.get("name", lord_id))
+	var war: Dictionary = _open_war(
+		rec,
+		v,
+		lord,
+		{"kind": "rebellion", "id": vid, "name": vname, "threshold": threshold},
+		y,
+		s,
+		"",
+		db
+	)
+	var wid: String = str(war.get("id", ""))
+	if cause_ref != "":
+		war["cause_ref"] = cause_ref
+		for raw_w in Array(rec.get("wars", [])):
+			if raw_w is Dictionary and str((raw_w as Dictionary).get("id", "")) == wid:
+				(raw_w as Dictionary)["cause_ref"] = cause_ref
+				break
+		if wid != "":
+			WorldLedgers.record_war(db, {"war_id": wid, "cause_ref": cause_ref})
+	v["loyalty"] = 0.0
+	v["loyalty_state"] = "rebelling"
+	v.grudge[lord_id] = clampf(float((v.grudge as Dictionary).get(lord_id, 0.0)) - 20.0, -100.0, 0.0)
+	lord.grudge[vid] = clampf(float((lord.grudge as Dictionary).get(vid, 0.0)) - 20.0, -100.0, 0.0)
+
+	db.put("world", rec)
+	db.put("sects", v)
+	db.put("sects", lord)
+
+	var reb_ev_data := {
+		"war": wid,
+		"newsworthy": true,
+		"category": "sects",
+		"sect_id": vid,
+		"sects": [vid, lord_id],
+		"text_key": "history.vassal_rebellion",
+		"text_params": {"s1": vname, "s2": lname},
+	}
+	if cause_ref != "":
+		reb_ev_data["cause_ref"] = cause_ref
+		if cause_ref.begins_with("div:"):
+			reb_ev_data["divine"] = true
+	var eid: String = db.log_event(
+		y,
+		s,
+		"vassal_rebellion",
+		"%s nổi dậy chống %s." % [vname, lname],
+		[vid, lord_id],
+		[],
+		[],
+		reb_ev_data
+	)
+	return {
+		"ok": true,
+		"vassal_sid": vid,
+		"lord_id": lord_id,
+		"war": war.duplicate(true),
+		"event_id": eid,
+	}
+
+
+## Canonical public mutator (`ADR-0017` §2.3, `AC-OG-22`): clamps vassal loyalty to `[0.0, 100.0]`
+## (honoring `observer_mode.json` `interventions.vassal_loyalty_min/max` when present), updates
+## `loyalty_state`, persists on the sect record, and returns `{ok, before, after, vassal_sid, loyalty_state}`.
+static func set_vassal_loyalty(
+	db: WorldDB, gd: GameData, vassal_sid: String, loyalty_0_100: float, abs_season: int = -1
+) -> Dictionary:
+	var vid: String = vassal_sid.strip_edges()
+	if db == null or vid == "" or not is_finite(loyalty_0_100):
+		return {"ok": false, "reason": "invalid_args"}
+	var v: Dictionary = db.get_record("sects", vid)
+	if v.is_empty():
+		return {"ok": false, "reason": "unknown_sect", "vassal_sid": vid}
+	if str(v.get("status", "active")) == "fallen":
+		return {"ok": false, "reason": "sect_fallen", "vassal_sid": vid}
+	var lord_id: String = str(v.get("lord_id", "")).strip_edges()
+	if lord_id == "":
+		return {"ok": false, "reason": "not_a_vassal", "vassal_sid": vid}
+
+	var lo: float = 0.0
+	var hi: float = 100.0
+	if gd != null and gd.registry != null and gd.registry.has_file("observer_mode"):
+		var iv: Variant = gd.file("observer_mode").get("interventions", null)
+		if iv is Dictionary:
+			lo = float((iv as Dictionary).get("vassal_loyalty_min", 0.0))
+			hi = float((iv as Dictionary).get("vassal_loyalty_max", 100.0))
+	var before: float = float(v.get("loyalty", 50.0))
+	var after: float = clampf(loyalty_0_100, lo, hi)
+	v["loyalty"] = after
+	if str(v.get("loyalty_state", "")) != "rebelling" or not is_sect_at_war(db, vid):
+		if gd != null:
+			v["loyalty_state"] = loyalty_state(gd, after, true)
+		else:
+			v["loyalty_state"] = "loyal" if after >= 50.0 else ("restless" if after >= 25.0 else "defiant")
+	db.put("sects", v)
+	return {
+		"ok": true,
+		"vassal_sid": vid,
+		"lord_id": lord_id,
+		"before": before,
+		"after": after,
+		"loyalty_state": str(v.get("loyalty_state", "")),
+		"abs_season": abs_season,
+	}
 
 
 static func _set_relation(a: Dictionary, b: Dictionary, rel: String) -> void:
@@ -1761,7 +2321,14 @@ static func pair_war_memory(db: WorldDB, aid: String, bid: String) -> Dictionary
 
 
 static func _open_war(
-	rec: Dictionary, a: Dictionary, d: Dictionary, goal: Dictionary, year: int, season_i: int, backer_id: String = ""
+	rec: Dictionary,
+	a: Dictionary,
+	d: Dictionary,
+	goal: Dictionary,
+	year: int,
+	season_i: int,
+	backer_id: String = "",
+	db: WorldDB = null
 ) -> Dictionary:
 	var aid: String = str(a.id)
 	var did: String = str(d.id)
@@ -1780,6 +2347,7 @@ static func _open_war(
 		"w_a": 0.0,
 		"w_d": 0.0,
 		"seasons": 0,
+		"casualties": 0,
 		"began": [year, season_i],
 		"pair_key": pair_key,
 		"war_ordinal": ordinal,
@@ -1791,7 +2359,298 @@ static func _open_war(
 	a.wars.append(did)
 	d.wars.append(aid)
 	_set_relation(a, d, "war")
+	if db != null:
+		_record_war_started_ledger(db, war, a, d, year, season_i)
 	return war
+
+
+static func _ledger_now_year_season(db: WorldDB, year: int, season_i: int) -> Vector2i:
+	if year >= 0 and season_i >= 0:
+		return Vector2i(year, season_i)
+	var abs_s: int = Ties.now(db) if db != null else 0
+	if abs_s > 0:
+		@warning_ignore("integer_division")
+		return Vector2i(int(abs_s / 4), abs_s % 4)
+	return Vector2i(maxi(0, year), maxi(0, season_i))
+
+
+static func _war_commanders(a: Dictionary, d: Dictionary) -> Array:
+	var out: Array = []
+	for s in [a, d]:
+		if s.is_empty():
+			continue
+		var lid: String = str(s.get("leader_id", "")).strip_edges()
+		if lid != "" and not out.has(lid):
+			out.append(lid)
+	return out
+
+
+static func _record_war_started_ledger(
+	db: WorldDB, war: Dictionary, a: Dictionary, d: Dictionary, year: int, season_i: int
+) -> void:
+	if db == null or war.is_empty():
+		return
+	var wid: String = str(war.get("id", "")).strip_edges()
+	var aid: String = str(a.get("id", war.get("a", ""))).strip_edges()
+	var did: String = str(d.get("id", war.get("d", ""))).strip_edges()
+	var gkind: String = str((war.get("goal", {}) as Dictionary).get("kind", "")) if war.get("goal") is Dictionary else ""
+	WorldLedgers.record_war(db, {
+		"war_id": wid,
+		"source_id": "w_wars:" + wid if wid != "" else "",
+		"attacker_id": aid,
+		"defender_id": did,
+		"attacker_name": str(a.get("name", aid)),
+		"defender_name": str(d.get("name", did)),
+		"war_ordinal": maxi(1, int(war.get("war_ordinal", 1))),
+		"start_year": year,
+		"start_season": season_i,
+		"status": "active",
+		"commanders": _war_commanders(a, d),
+		"cause_ref": gkind,
+	})
+
+
+static func _emit_war_ended_and_treaty(
+	db: WorldDB,
+	war: Dictionary,
+	a: Dictionary,
+	d: Dictionary,
+	year: int,
+	season_i: int,
+	outcome: String,
+	treaty_kind: String,
+	transferred_places: Array = [],
+	emit_ended: bool = true,
+	emit_treaty: bool = false
+) -> Array:
+	var emitted: Array = []
+	if db == null:
+		return emitted
+	var ys: Vector2i = _ledger_now_year_season(db, year, season_i)
+	var y: int = ys.x
+	var s: int = ys.y
+	var wid: String = str(war.get("id", "")).strip_edges()
+	var aid: String = str(a.get("id", war.get("a", ""))).strip_edges()
+	var did: String = str(d.get("id", war.get("d", ""))).strip_edges()
+	var aname: String = str(a.get("name", aid)) if not a.is_empty() else aid
+	var dname: String = str(d.get("name", did)) if not d.is_empty() else did
+	var began: Array = Array(war.get("began", []))
+	var sy: int = int(began[0]) if began.size() >= 1 else y
+	var ss: int = int(began[1]) if began.size() >= 2 else s
+	var sects_arr: Array = []
+	if aid != "":
+		sects_arr.append(aid)
+	if did != "" and not sects_arr.has(did):
+		sects_arr.append(did)
+	var places_arr: Array = []
+	for pv in transferred_places:
+		var ps: String = str(pv).strip_edges()
+		if ps != "" and not places_arr.has(ps):
+			places_arr.append(ps)
+	var out_clean: String = outcome.strip_edges()
+	var tr_clean: String = treaty_kind.strip_edges()
+	WorldLedgers.record_war(db, {
+		"war_id": wid,
+		"source_id": "w_wars:" + wid if wid != "" else "",
+		"attacker_id": aid,
+		"defender_id": did,
+		"attacker_name": aname,
+		"defender_name": dname,
+		"war_ordinal": maxi(1, int(war.get("war_ordinal", 1))),
+		"start_year": sy,
+		"start_season": ss,
+		"end_year": y,
+		"end_season": s,
+		"status": "ended",
+		"outcome": out_clean,
+		"treaty_kind": tr_clean,
+		"casualties": maxi(0, int(war.get("casualties", 0))),
+		"commanders": _war_commanders(a, d),
+		"transferred_places": places_arr,
+	})
+	if emit_ended and not sects_arr.is_empty():
+		emitted.append(
+			db.log_event(
+				y,
+				s,
+				"sect_war_ended",
+				"Chiến tranh giữa %s và %s kết thúc (%s)." % [aname, dname, out_clean],
+				sects_arr.duplicate(),
+				places_arr.duplicate(),
+				[],
+				{
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": aid,
+					"sects": sects_arr.duplicate(),
+					"places": places_arr.duplicate(),
+					"war_id": wid,
+					"year": y,
+					"season": s,
+					"outcome": out_clean,
+					"treaty_kind": tr_clean,
+				}
+			)
+		)
+	if emit_treaty and tr_clean != "" and not sects_arr.is_empty():
+		emitted.append(
+			db.log_event(
+				y,
+				s,
+				"sect_treaty_signed",
+				"%s và %s ký kết hòa ước (%s)." % [aname, dname, tr_clean],
+				sects_arr.duplicate(),
+				places_arr.duplicate(),
+				[],
+				{
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": aid,
+					"sects": sects_arr.duplicate(),
+					"places": places_arr.duplicate(),
+					"war_id": wid,
+					"year": y,
+					"season": s,
+					"outcome": out_clean if out_clean != "" else tr_clean,
+					"treaty_kind": tr_clean,
+				}
+			)
+		)
+	return emitted
+
+
+static func _emit_treaty_signed(
+	db: WorldDB, a: Dictionary, b: Dictionary, treaty_kind: String, year: int, season_i: int, war_id: String = ""
+) -> String:
+	if db == null or a.is_empty() or b.is_empty():
+		return ""
+	var ys: Vector2i = _ledger_now_year_season(db, year, season_i)
+	var y: int = ys.x
+	var s: int = ys.y
+	var aid: String = str(a.get("id", "")).strip_edges()
+	var bid: String = str(b.get("id", "")).strip_edges()
+	if aid == "" or bid == "":
+		return ""
+	var aname: String = str(a.get("name", aid))
+	var bname: String = str(b.get("name", bid))
+	var tr_clean: String = treaty_kind.strip_edges()
+	if war_id != "":
+		WorldLedgers.record_war(db, {
+			"war_id": war_id,
+			"treaty_kind": tr_clean,
+			"end_year": y,
+			"end_season": s,
+		})
+	return db.log_event(
+		y,
+		s,
+		"sect_treaty_signed",
+		"%s và %s ký kết hiệp ước (%s)." % [aname, bname, tr_clean],
+		[aid, bid],
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": aid,
+			"sects": [aid, bid],
+			"places": [],
+			"war_id": war_id,
+			"year": y,
+			"season": s,
+			"outcome": tr_clean,
+			"treaty_kind": tr_clean,
+		}
+	)
+
+
+## Records a sect headship transition or sect dissolution closure in `w_world_ledgers.dynasties`
+## and emits the canonical `sect_succession` chronicle event for Observer Mode Auto-Pause.
+static func record_sect_succession_change(
+	db: WorldDB,
+	sect_id: String,
+	prev_leader_id: String,
+	new_leader_id: String,
+	cause: String,
+	year: int,
+	season_i: int,
+	close_only: bool = false,
+	cause_ref: String = ""
+) -> String:
+	if db == null:
+		return ""
+	var sid: String = sect_id.strip_edges()
+	if sid == "":
+		return ""
+	var ys: Vector2i = _ledger_now_year_season(db, year, season_i)
+	var y: int = ys.x
+	var s: int = ys.y
+	var srec: Dictionary = db.peek_record("sects", sid)
+	var sname: String = str(srec.get("name", sid))
+	var prev_id: String = prev_leader_id.strip_edges()
+	var new_id: String = new_leader_id.strip_edges()
+	var cause_clean: String = cause.strip_edges() if cause.strip_edges() != "" else "succession"
+	var cref: String = cause_ref.strip_edges() if cause_ref.strip_edges() != "" else cause_clean
+	if prev_id != "":
+		db.set_person_flag_raw(prev_id, "has_ledger_or_biography_milestone", true)
+	if close_only or new_id == "":
+		var close_entry: Dictionary = {
+			"sect_name": sname,
+			"close_only": true,
+			"end_year": y,
+			"end_season": s,
+			"end_reason": cause_clean,
+			"prev_end_reason": cause_clean,
+			"reign_cause_ref": cref,
+		}
+		if prev_id != "":
+			close_entry["leader_id"] = prev_id
+			close_entry["start_year"] = int(srec.get("founded_year", y))
+			close_entry["start_season"] = 0
+		WorldLedgers.record_succession(db, sid, close_entry)
+	else:
+		WorldLedgers.record_succession(db, sid, {
+			"sect_name": sname,
+			"leader_id": new_id,
+			"start_year": y,
+			"start_season": s,
+			"prev_end_reason": cause_clean,
+			"reign_cause_ref": cref,
+		})
+	var ppl: Array = []
+	if new_id != "":
+		ppl.append(new_id)
+	if prev_id != "" and not ppl.has(prev_id):
+		ppl.append(prev_id)
+	var txt: String = ""
+	if new_id != "":
+		var new_name: String = str(db.peek_record("people", new_id).get("name", new_id))
+		txt = "%s kế vị chưởng môn %s (%s)." % [new_name, sname, cause_clean]
+	elif close_only:
+		txt = "%s chấm dứt truyền thừa chưởng môn (%s)." % [sname, cause_clean]
+	else:
+		txt = "%s khuyết vị chưởng môn (%s)." % [sname, cause_clean]
+	return db.log_event(
+		y,
+		s,
+		"sect_succession",
+		txt,
+		ppl.duplicate(),
+		[],
+		[],
+		{
+			"newsworthy": true,
+			"category": "sects",
+			"sect_id": sid,
+			"sects": [sid],
+			"people": ppl.duplicate(),
+			"prev_leader_id": prev_id,
+			"new_leader_id": new_id,
+			"cause": cause_clean,
+			"year": y,
+			"season": s,
+		}
+	)
 
 
 static func _pact_strength(o: Dictionary, attacker_id: String, greats: Array, strength: Dictionary) -> float:
@@ -1899,7 +2758,7 @@ static func _maybe_compact_enforce(
 	if best.is_empty():
 		return []
 	var goal := {"kind": "compact_enforce", "id": str(best.id), "name": str(best.name), "threshold": enforce_thr}
-	var war: Dictionary = _open_war(rec, keeper, best, goal, year, season_i)
+	var war: Dictionary = _open_war(rec, keeper, best, goal, year, season_i, "", db)
 	var ord_c: int = int(war.get("war_ordinal", 1))
 	return [
 		db.log_event(
@@ -1982,7 +2841,7 @@ static func _declare_wars(
 		var goal := _goal(gd, db, s, best, strength, prior_wars)
 		if goal.is_empty():
 			continue
-		var war: Dictionary = _open_war(rec, s, best, goal, year, season_i)
+		var war: Dictionary = _open_war(rec, s, best, goal, year, season_i, "", db)
 		var ordinal: int = int(war.get("war_ordinal", 1))
 		if (
 			breach_decl > 0.0
@@ -2107,6 +2966,7 @@ static func _resolve_wars(
 		var d: Dictionary = db.get_record("sects", str(w.d))
 		if a.is_empty() or d.is_empty() or str(a.get("status", "")) != "active" or str(d.get("status", "")) != "active":
 			_end_war(db, w, a, d, "peace", 0)
+			news.append_array(_emit_war_ended_and_treaty(db, w, a, d, year, season_i, "dissolved", "", [], true, false))
 			continue
 		var r := RandomNumberGenerator.new()
 		r.seed = RngUtils.stable_hash("%s:war:%s:%d" % [game_seed, str(w.id), MapChange.abs_season(year, season_i)])
@@ -2122,8 +2982,19 @@ static func _resolve_wars(
 		var denom_s: float = maxf(sa + sd, 1e-9)
 		var la: float = float(c.loss_k) * sd / denom_s
 		var ld: float = float(c.loss_k) * sa / denom_s
+		var pre_deaths: int = last_war_deaths
 		news.append_array(_war_losses(gd, db, money, a, la, year, season_i, members.get(str(a.id), [])))
 		news.append_array(_war_losses(gd, db, money, d, ld, year, season_i, members.get(str(d.id), [])))
+		var delta_cas: int = last_war_deaths - pre_deaths
+		if delta_cas > 0:
+			w["casualties"] = int(w.get("casualties", 0)) + delta_cas
+			WorldLedgers.record_war(db, {
+				"war_id": str(w.id),
+				"source_id": "w_wars:" + str(w.id),
+				"casualties": delta_cas,
+				"add_casualties": true,
+				"commanders": _war_commanders(a, d),
+			})
 		var pa: Dictionary = pulls_of(gd, db, a)
 		var pd: Dictionary = pulls_of(gd, db, d)
 		var w_base: float = float(c.get("weariness_base", 1.0))
@@ -2181,7 +3052,7 @@ static func _resolve_wars(
 		else:
 			news.append_array(_conclude(gd, db, money, w, a, d, end, year, season_i))
 	rec.wars = still.filter(func(x): return not bool(x.get("_forced_truce", false)))
-	_drop_fallen_items(db)
+	_drop_fallen_items(db, year, season_i)
 	return news
 
 
@@ -2227,9 +3098,14 @@ static func _war_losses(
 	var alive: Array = members.filter(func(p): return bool(p.get("alive", false)))
 	var dead_n: int = mini(int(floor(share * alive.size())), alive.size())
 	var abs_s: int = MapChange.abs_season(year, season_i, gd)
+	var news: Array = []
 	for i in dead_n:
 		var p: Dictionary = alive[i]
 		var pid: String = str(p.id)
+		var prev_sid: String = str(p.get("sect_id", "")).strip_edges()
+		var was_leader: bool = (
+			prev_sid != "" and str(db.peek_record("sects", prev_sid).get("leader_id", "")) == pid
+		)
 		MarketAuctions.on_person_death(db, pid, null)
 		db.sync_purse(pid)
 		p["estate_at_death"] = float(p.get("linh_thach", 0.0))
@@ -2248,7 +3124,13 @@ static func _war_losses(
 		var loc: String = str(p.get("location_id", ""))
 		TieTick.enqueue(db, {"kind": "death", "dead": pid, "killer": "", "known": false, "cause": "war", "place": loc})
 		_fallen[pid] = loc
-		Inheritance.settle_sect_leader(gd, db, p, null, null, abs_s)
+		var new_leader_id: String = Inheritance.settle_sect_leader(gd, db, p, null, null, abs_s)
+		if was_leader:
+			var succ_eid: String = record_sect_succession_change(
+				db, prev_sid, pid, new_leader_id, "war_death", year, season_i, new_leader_id == "", "war_death"
+			)
+			if succ_eid != "":
+				news.append(succ_eid)
 		last_war_deaths += 1
 		last_war_dead_recs.append(p)
 	# War casualties give surviving combatants `scarred` (NPC Trait Vitality T2-03).
@@ -2262,17 +3144,27 @@ static func _war_losses(
 				NpcTraits.grant(gd, surv, "scarred", abs_s, "", db)
 				db.put("people", surv)
 				db.mark_s2_dirty(surv_id)
-	return []
+	return news
 
 
-static func _drop_fallen_items(db: WorldDB) -> void:
+static func _drop_fallen_items(db: WorldDB, year: int = -1, season_i: int = -1) -> void:
 	if _fallen.is_empty():
 		return
+	var ys: Vector2i = _ledger_now_year_season(db, year, season_i)
 	for pid in _fallen:
 		var loc: String = str(_fallen[pid])
 		for item in db.items_of(str(pid)):
 			db.set_owner(item, loc)
 			db.mark_lost(item)
+			ItemFactory.record_provenance(
+				db,
+				str(item.get("id", "")),
+				"lost",
+				ys.x,
+				ys.y,
+				{"from_person_id": str(pid), "place_id": loc, "cause_ref": "war_loss"},
+				false
+			)
 	_fallen = {}
 
 
@@ -2325,9 +3217,13 @@ static func _conclude(
 ) -> Array:
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
+	var transferred_places: Array = []
+	var ledger_outcome: String = "truce"
+	var ledger_treaty: String = "truce"
 	if end == "won":
 		var gkind: String = str(w.goal.kind)
 		if gkind == "compact_enforce":
+			ledger_outcome = "compact_enforced"
 			var wars_rec: Dictionary = db.get_record("world", WARS)
 			var any_forced: bool = false
 			for ow in wars_rec.get("wars", []):
@@ -2339,6 +3235,9 @@ static func _conclude(
 				any_forced = true
 				var vic: Dictionary = db.get_record("sects", str(ow.d))
 				_end_war(db, ow, d, vic, "truce", int(c.truce_seasons))
+				news.append_array(
+					_emit_war_ended_and_treaty(db, ow, d, vic, year, season_i, "forced_truce", "truce", [], true, true)
+				)
 				if not vic.is_empty():
 					news.append(
 						db.log_event(
@@ -2414,6 +3313,7 @@ static func _conclude(
 				)
 			)
 		elif gkind == "border_clash":
+			ledger_outcome = "attacker_won"
 			var d_tr: float = maxf(0.0, float(d.get("treasury", 0.0)))
 			var fine_amt: float = clampf(d_tr * 0.05, 0.0, d_tr)
 			var fine_paid: float = (
@@ -2465,14 +3365,17 @@ static func _conclude(
 				)
 			)
 		else:
+			ledger_outcome = "attacker_won"
 			match gkind:
 				"site":
 					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng", gd)
+					transferred_places.append(str(w.goal.id))
 					var p: Dictionary = db.get_record("places", str(w.goal.id))
 					if p.has("site"):
 						p.site["spoils"] = int(c.spoils_seasons)
 				"region":
 					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng", gd)
+					transferred_places.append(str(w.goal.id))
 					_begin(gd, db)
 					news.append_array(_check_fall(gd, db, money, d, a, year, season_i))
 				"vassal":
@@ -2527,6 +3430,7 @@ static func _conclude(
 		_grant_leader(gd, db, a, "battle_hardened", year, season_i)
 		_grant_leader(gd, db, d, "shaken", year, season_i)
 	elif end == "failed" and str(w.goal.kind) == "rebellion":
+		ledger_outcome = "rebellion_crushed"
 		a["loyalty"] = float(c.rebel_loyalty_after)
 		a["loyalty_state"] = loyalty_state(gd, float(a.loyalty))
 		news.append(
@@ -2549,6 +3453,7 @@ static func _conclude(
 			)
 		)
 	elif end == "failed":
+		ledger_outcome = "defender_won"
 		_drop_level(gd, a, "military")
 		_grant_leader(gd, db, a, "shaken", year, season_i)
 		_grant_leader(gd, db, d, "battle_hardened", year, season_i)
@@ -2634,6 +3539,11 @@ static func _conclude(
 			)
 		)
 	_end_war(db, w, a, d, "truce", int(c.truce_seasons))
+	news.append_array(
+		_emit_war_ended_and_treaty(
+			db, w, a, d, year, season_i, ledger_outcome, ledger_treaty, transferred_places, true, true
+		)
+	)
 	return news
 
 
@@ -2682,6 +3592,7 @@ static func _check_fall(
 	for v in SectEconomy.vassals(db, d):
 		v["lord_id"] = vid
 	# User ruling: keep surviving loyalist NPCs attached on conquest fall; they drift over subsequent seasons.
+	var prev_leader_id: String = str(d.get("leader_id", "")).strip_edges()
 	d["status"] = "fallen"
 	d["state"] = "fallen"
 	d["fell_year"] = year
@@ -2691,7 +3602,7 @@ static func _check_fall(
 	_sanitize_fallen_sect_roster(db, d)
 	db.put("sects", d)
 	ProvinceBuildings.invalidate_bills(db)
-	return [
+	var fall_events: Array = [
 		db.log_event(
 			year,
 			season_i,
@@ -2709,6 +3620,12 @@ static func _check_fall(
 			}
 		)
 	]
+	var succ_eid: String = record_sect_succession_change(
+		db, did, prev_leader_id, "", "sect_dissolution", year, season_i, true, "conquest"
+	)
+	if succ_eid != "":
+		fall_events.append(succ_eid)
+	return fall_events
 
 
 static func _fallen_drift_cfg(gd: GameData) -> Dictionary:
@@ -3426,6 +4343,7 @@ static func _collapse_minor_sect(
 		_WorldSimBackend.invalidate_geo_cache(db)
 		invalidate_site_v(db)
 
+	var prev_leader_id: String = str(s.get("leader_id", "")).strip_edges()
 	s["status"] = "fallen"
 	s["state"] = "fallen"
 	s["fell_year"] = year
@@ -3464,7 +4382,13 @@ static func _collapse_minor_sect(
 			"text_params": tparams,
 		}
 	)
-	return [eid]
+	var out_evs: Array = [eid]
+	var succ_eid: String = record_sect_succession_change(
+		db, sid, prev_leader_id, "", "sect_dissolution", year, season_i, true, cause_str
+	)
+	if succ_eid != "":
+		out_evs.append(succ_eid)
+	return out_evs
 
 
 static func _splinter_minor_vassal(
@@ -3608,7 +4532,8 @@ static func _maybe_rebel(
 		{"kind": "rebellion", "id": str(v.id), "name": str(v.name), "threshold": int(c.goal_thresholds.vassal)},
 		year,
 		season_i,
-		str(backer.get("id", ""))
+		str(backer.get("id", "")),
+		db
 	)
 	v["loyalty_state"] = "rebelling"
 	_grant_leader(gd, db, lord, "embittered", year, season_i)
@@ -3863,9 +4788,9 @@ static func _truce_willingness(
 	var tc: Dictionary = Dictionary(_player_diplo_cfg(gd).get("truce", {}))
 	var head_bonus: float = float(tc.get("rank_bonus_head", 15.0))
 	var elder_bonus: float = float(tc.get("rank_bonus_elder", 8.0))
-	var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank)
+	var canon_rank: String = SectMembers.canonical_ladder_rank(player.sect_rank) if player != null else "noi_mon"
 	var rank_bonus: float = head_bonus if canon_rank == "tong_chu" else elder_bonus
-	var st_val: float = sm.standing(sid, player.id) if sm != null else 0.0
+	var st_val: float = sm.standing(sid, player.id) if (sm != null and player != null) else 0.0
 	var st_bonus: float = clampf(st_val * 0.2, 0.0, 20.0)
 	var score: float = float(rel_ws) + opp_w * 0.6 + opp_att * 0.25 + rank_bonus + st_bonus
 	var min_ws: int = -int(floor(float(thr) * 0.35))
@@ -4317,11 +5242,12 @@ static func propose_truce(
 	var mrec: Dictionary = sm.record(sid, player.id)
 	mrec["contribution"] = maxi(0, int(mrec.contribution) - truce_contrib_cost)
 	var truce_len: int = maxi(1, int(_cfg(gd).get("truce_seasons", 15)))
-	var closed: bool = close_scripted_war(db, sid, opp_id, "truce", truce_len)
+	var closed: bool = close_scripted_war(db, sid, opp_id, "truce", truce_len, year, season_i)
 	if not closed:
 		_ensure_sect_politics_fields(srec)
 		_ensure_sect_politics_fields(opp)
 		_end_war(db, {}, srec, opp, "truce", truce_len)
+		_emit_treaty_signed(db, srec, opp, "truce", year, season_i)
 	srec = db.get_record("sects", sid)
 	opp = db.get_record("sects", opp_id)
 	_ensure_sect_politics_fields(srec)
@@ -4620,6 +5546,7 @@ static func send_pact_envoy(
 	var gain_i: int = int(roundf(gain))
 	var ev_id: String
 	if pact_sealed:
+		_emit_treaty_signed(db, srec, trec, "pact", year, season_i)
 		ev_id = db.log_event(
 			year,
 			season_i,

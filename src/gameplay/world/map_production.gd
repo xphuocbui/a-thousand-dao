@@ -57,6 +57,15 @@ static func evict_db_cache(db_id: int) -> void:
 		_sw_buckets.clear()
 
 
+## Invalidates cached production place rows (including baked [code]land_d[/code]) for [param db],
+## or for all worlds when [param db] is [code]null[/code].
+static func invalidate_prod_places_cache(db: WorldDB = null) -> void:
+	if db == null:
+		_prod_places_cache.clear()
+		return
+	_prod_places_cache.erase(db.get_instance_id())
+
+
 static func _split_packed(keys: PackedStringArray, weights: PackedInt64Array, total: int, value: int) -> Dictionary:
 	var out := {}
 	if total <= 0 or value <= 0:
@@ -199,7 +208,7 @@ static func _cfg(gd: GameData) -> Dictionary:
 
 
 static func _site_grade(cfg: Dictionary, place: Dictionary) -> String:
-	var land: float = float(place.get("qi", {}).get("land_density", place.get("density", 1.0)))
+	var land: float = LandQi.effective_base_density(place, true)
 	var grade: String = "small"
 	for g in cfg.grade_by_density:
 		if land >= float(g[0]):
@@ -219,7 +228,7 @@ static func site_resource(gd: GameData, place: Dictionary) -> Dictionary:
 		var r: String = str(place.resource)
 		return {"resource": r, "kind": str(cfg.get("resource_kind", {}).get(r, "ore"))}
 	var shares: Dictionary = place.get("qi", {}).get("shares", {})
-	var land: float = float(place.get("qi", {}).get("land_density", place.get("density", 1.0)))
+	var land: float = LandQi.effective_base_density(place, true)
 	var em: float = float(shares.get("tho", 0.0)) + float(shares.get("kim", 0.0))
 	if (
 		str(place.get("site_kind", place.get("kind", ""))) == "spirit_vein"
@@ -309,7 +318,7 @@ static func local_output(gd: GameData, db: WorldDB, place: Dictionary) -> Dictio
 	var so: Dictionary = cfg.get("settlement_output", {})
 	var loc: Dictionary = place.get("local", {})
 	var rw_map: Dictionary = _herb_rw_map(gd)
-	var land: float = float(place.get("qi", {}).get("land_density", place.get("density", 1.0)))
+	var land: float = LandQi.effective_base_density(place, true)
 	var wsum: float = 0.0
 	for g in loc.get("herbs", []):
 		var rw_e: Variant = rw_map.get(str(g.herb))
@@ -1166,7 +1175,7 @@ static func season(
 				int(pf_vid_to_pidx.get(str(pv_r.id), -1)) if (per_province and not pv_r.is_empty()) else -1
 			)
 			var sres_gi: int = int(pf_good_gi.get(str(p.site.resource), -1)) if (per_province and hs) else -1
-			var land_d: float = float(p.get("qi", {}).get("land_density", p.get("density", 1.0)))
+			var land_d: float = LandQi.effective_base_density(p, true)
 			var rid_p: String = str(p.get("region_id", ""))
 			var ridx_p: int = int(rid_to_ridx.get(rid_p, -1))
 			var c_loc_r: Variant = null
@@ -1200,7 +1209,12 @@ static func season(
 					PackedFloat64Array()
 				]
 			var c_hs_r: Variant = null
+			var hw_r: float = -1.0
 			if hh:
+				var hs_rec_i: Dictionary = p.herb_site
+				hw_r = float(hs_rec_i.get("settle_w", -1.0))
+				if hw_r < 0.0:
+					hw_r = settle_weight(gd, db, p)
 				var rw_idx: int = 1 if (str(p.get("kind", "")) in rare_kinds) else 0
 				var tot2: int = 0
 				var wk2 := PackedStringArray()
@@ -1221,8 +1235,12 @@ static func season(
 			var uval_r: float = 1.0
 			var rec_r: float = 0.01
 			var sk_code: int = -1
+			var sw_r: float = -1.0
 			if hs:
 				var s_rec_i: Dictionary = p.site
+				sw_r = float(s_rec_i.get("settle_w", -1.0))
+				if sw_r < 0.0:
+					sw_r = settle_weight(gd, db, p)
 				var sk_i: String = str(s_rec_i.kind)
 				var sr_i: String = str(s_rec_i.resource)
 				uval_r = float(unit_vals.get(sr_i, 1))
@@ -1259,13 +1277,19 @@ static func season(
 					c_sp_r,
 					uval_r,
 					rec_r,
-					sk_code
+					sk_code,
+					hw_r,
+					sw_r
 				]
 			)
 		_prod_places_cache[db_id] = [n_places, prod_rows, per_province, pf_n_goods, n_regs, gid]
 
 	var write_pv_own: bool = per_province and not lazy_pv
+	# Run local, herb_site, and site passes sequentially in exact match to `world_geo_solver.hpp:403-622`
+	# so `pf_nz[pidx]` / `reg_v_nz[ridx]` sparse index order (and downstream float sums) match native bit-for-bit.
 	for prow in prod_rows:
+		if not bool(prow[3]):
+			continue
 		var p: Dictionary = prow[0]
 		var rid: String = prow[2]
 		var ridx_p: int = int(prow[10])
@@ -1278,31 +1302,46 @@ static func season(
 		var pf_nz_p: Array = pf_nz[pidx_p] if pidx_p >= 0 else []
 		var pi_herb: float = reg_pi_herb[ridx_p] if ridx_p >= 0 else 1.0
 		var pi_ore: float = reg_pi_ore[ridx_p] if ridx_p >= 0 else 1.0
-		if bool(prow[3]):
-			var loc: Dictionary = p.local
-			var cl: Array = prow[11] as Array
-			var base_l: float = float(loc.get("pop", 0.0)) * float(prow[7])
-			var d_herb: float = clampf(1.0 + d_el * (pi_herb - 1.0), d_min, d_max)
-			var d_ore: float = clampf(1.0 + d_el * (pi_ore - 1.0), d_min, d_max)
-			var lo_hi: int = int(floor(h_s_val * base_l * float(cl[0]) * d_herb + 0.5))
-			var lo_ore: float = floor(o_s_val * base_l * float(loc.get("s_top", 0.0)) / 100.0 * d_ore + 0.5)
-			var wk_s: PackedStringArray = cl[1] as PackedStringArray
-			if int(cl[4]) != lo_hi:
-				var hs_d: Dictionary = _split_packed(wk_s, cl[2] as PackedInt64Array, int(cl[3]), lo_hi)
-				var hs_v := PackedFloat64Array()
-				hs_v.resize(wk_s.size())
-				for ki_s in wk_s.size():
-					hs_v[ki_s] = float(hs_d.get(wk_s[ki_s], 0.0))
-				cl[4] = lo_hi
-				cl[5] = hs_d
-				cl[8] = hs_v
-			loc["last_herbs"] = cl[5]
-			loc["last_ore"] = lo_ore
-			_accum_split(
-				wk_s,
-				cl[6] as PackedInt32Array,
-				cl[8] as PackedFloat64Array,
-				cl[5] as Dictionary,
+		var loc: Dictionary = p.local
+		var cl: Array = prow[11] as Array
+		var base_l: float = float(loc.get("pop", 0.0)) * LandQi.effective_base_density(p, true)
+		var d_herb: float = clampf(1.0 + d_el * (pi_herb - 1.0), d_min, d_max)
+		var d_ore: float = clampf(1.0 + d_el * (pi_ore - 1.0), d_min, d_max)
+		var lo_hi: int = int(floor(h_s_val * base_l * float(cl[0]) * d_herb + 0.5))
+		var lo_ore: float = floor(o_s_val * base_l * float(loc.get("s_top", 0.0)) / 100.0 * d_ore + 0.5)
+		var wk_s: PackedStringArray = cl[1] as PackedStringArray
+		if int(cl[4]) != lo_hi:
+			var hs_d: Dictionary = _split_packed(wk_s, cl[2] as PackedInt64Array, int(cl[3]), lo_hi)
+			var hs_v := PackedFloat64Array()
+			hs_v.resize(wk_s.size())
+			for ki_s in wk_s.size():
+				hs_v[ki_s] = float(hs_d.get(wk_s[ki_s], 0.0))
+			cl[4] = lo_hi
+			cl[5] = hs_d
+			cl[8] = hs_v
+		loc["last_herbs"] = cl[5]
+		loc["last_ore"] = lo_ore
+		_accum_split(
+			wk_s,
+			cl[6] as PackedInt32Array,
+			cl[8] as PackedFloat64Array,
+			cl[5] as Dictionary,
+			rid,
+			p_base,
+			r_base,
+			pf,
+			pf_flat,
+			pf_nz_p,
+			reg_v_flat,
+			reg_nz_p,
+			value_by_region,
+			pv_own
+		)
+		if lo_ore > 0.0:
+			_accum_good(
+				str(loc.ore),
+				int(cl[7]) if p_base >= 0 else -1,
+				lo_ore,
 				rid,
 				p_base,
 				r_base,
@@ -1314,82 +1353,90 @@ static func season(
 				value_by_region,
 				pv_own
 			)
-			if lo_ore > 0.0:
-				_accum_good(
-					str(loc.ore),
-					int(cl[7]) if p_base >= 0 else -1,
-					lo_ore,
-					rid,
-					p_base,
-					r_base,
-					pf,
-					pf_flat,
-					pf_nz_p,
-					reg_v_flat,
-					reg_nz_p,
-					value_by_region,
-					pv_own
-				)
-		if bool(prow[4]):
-			var hsite: Dictionary = p.herb_site
-			var hw: float = float(hsite.get("settle_w", -1.0))
-			if hw < 0.0:
-				hw = settle_weight(gd, db, p)
-				hsite["settle_w"] = hw
-			var hv: float = _site_out_gd(
-				p, hsite, hw, pi_herb, r_floor, ow_worked, ow_rested, ow_wild, d_el, d_min, d_max, scar_max, spoils_mult
+	for prow in prod_rows:
+		if not bool(prow[4]):
+			continue
+		var p: Dictionary = prow[0]
+		var rid: String = prow[2]
+		var ridx_p: int = int(prow[10])
+		var r_base: int = ridx_p * pf_n_goods if (use_reg_flat and ridx_p >= 0) else -1
+		var reg_nz_p: Array = reg_v_nz[ridx_p] if r_base >= 0 else []
+		var pv_rec: Dictionary = prow[6]
+		var pv_own: Variant = pv_rec.own_value if (write_pv_own and not pv_rec.is_empty()) else null
+		var pidx_p: int = int(prow[8])
+		var p_base: int = pidx_p * pf_n_goods if pidx_p >= 0 else -1
+		var pf_nz_p: Array = pf_nz[pidx_p] if pidx_p >= 0 else []
+		var pi_herb: float = reg_pi_herb[ridx_p] if ridx_p >= 0 else 1.0
+		var hsite: Dictionary = p.herb_site
+		var hw: float = float(hsite.get("settle_w", -1.0))
+		if hw < 0.0:
+			hw = float(prow[17])
+		var hv: float = _site_out_gd(
+			p, hsite, hw, pi_herb, r_floor, ow_worked, ow_rested, ow_wild, d_el, d_min, d_max, scar_max, spoils_mult
+		)
+		hsite["last_output"] = hv
+		if advance:
+			var h_dm: float = (
+				float(gp_drain_by_prov.get(str(p.get("province_id", "")), 1.0)) if has_gp_drain else 1.0
 			)
-			hsite["last_output"] = hv
-			if advance:
-				var h_dm: float = (
-					float(gp_drain_by_prov.get(str(p.get("province_id", "")), 1.0)) if has_gp_drain else 1.0
-				)
-				hsite["reserve"] = _gp_next_reserve(
-					float(hsite.reserve),
-					hv,
-					float(hsite.base_output),
-					float(hsite.reserve_max),
-					sustain_f,
-					r_floor,
-					herb_rec_rate,
-					h_dm
-				)
-			var chs: Array = prow[12] as Array
-			var hvi: int = int(hv)
-			var wk2_s: PackedStringArray = chs[0] as PackedStringArray
-			if int(chs[3]) != hvi:
-				var sp_d: Dictionary = _split_packed(wk2_s, chs[1] as PackedInt64Array, int(chs[2]), hvi)
-				var sp_v := PackedFloat64Array()
-				sp_v.resize(wk2_s.size())
-				for ki_h2 in wk2_s.size():
-					sp_v[ki_h2] = float(sp_d.get(wk2_s[ki_h2], 0.0))
-				chs[3] = hvi
-				chs[4] = sp_d
-				chs[6] = sp_v
-			hsite["by_good"] = chs[4]
-			_accum_split(
-				wk2_s,
-				chs[5] as PackedInt32Array,
-				chs[6] as PackedFloat64Array,
-				chs[4] as Dictionary,
-				rid,
-				p_base,
-				r_base,
-				pf,
-				pf_flat,
-				pf_nz_p,
-				reg_v_flat,
-				reg_nz_p,
-				value_by_region,
-				pv_own
+			hsite["reserve"] = _gp_next_reserve(
+				float(hsite.reserve),
+				hv,
+				float(hsite.base_output),
+				float(hsite.reserve_max),
+				sustain_f,
+				r_floor,
+				herb_rec_rate,
+				h_dm
 			)
+		var chs: Array = prow[12] as Array
+		var hvi: int = int(hv)
+		var wk2_s: PackedStringArray = chs[0] as PackedStringArray
+		if int(chs[3]) != hvi:
+			var sp_d: Dictionary = _split_packed(wk2_s, chs[1] as PackedInt64Array, int(chs[2]), hvi)
+			var sp_v := PackedFloat64Array()
+			sp_v.resize(wk2_s.size())
+			for ki_h2 in wk2_s.size():
+				sp_v[ki_h2] = float(sp_d.get(wk2_s[ki_h2], 0.0))
+			chs[3] = hvi
+			chs[4] = sp_d
+			chs[6] = sp_v
+		hsite["by_good"] = chs[4]
+		_accum_split(
+			wk2_s,
+			chs[5] as PackedInt32Array,
+			chs[6] as PackedFloat64Array,
+			chs[4] as Dictionary,
+			rid,
+			p_base,
+			r_base,
+			pf,
+			pf_flat,
+			pf_nz_p,
+			reg_v_flat,
+			reg_nz_p,
+			value_by_region,
+			pv_own
+		)
+	for prow in prod_rows:
 		if not bool(prow[5]):
 			continue
+		var p: Dictionary = prow[0]
+		var rid: String = prow[2]
+		var ridx_p: int = int(prow[10])
+		var r_base: int = ridx_p * pf_n_goods if (use_reg_flat and ridx_p >= 0) else -1
+		var reg_nz_p: Array = reg_v_nz[ridx_p] if r_base >= 0 else []
+		var pv_rec: Dictionary = prow[6]
+		var pv_own: Variant = pv_rec.own_value if (write_pv_own and not pv_rec.is_empty()) else null
+		var pidx_p: int = int(prow[8])
+		var p_base: int = pidx_p * pf_n_goods if pidx_p >= 0 else -1
+		var pf_nz_p: Array = pf_nz[pidx_p] if pidx_p >= 0 else []
+		var pi_herb: float = reg_pi_herb[ridx_p] if ridx_p >= 0 else 1.0
+		var pi_ore: float = reg_pi_ore[ridx_p] if ridx_p >= 0 else 1.0
 		var site: Dictionary = p.site
 		var w: float = float(site.get("settle_w", -1.0))
 		if w < 0.0:
-			w = settle_weight(gd, db, p)
-			site["settle_w"] = w
+			w = float(prow[18])
 		var sk_code: int = int(prow[16])
 		var sres: String = str(site.resource)
 		var s_pi: float = 1.0

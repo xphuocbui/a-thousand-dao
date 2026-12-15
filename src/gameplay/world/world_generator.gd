@@ -30,6 +30,7 @@ func generate(rng: RandomNumberGenerator) -> WorldDB:
 	_make_loose_cultivators(rng)
 	_simulate_history(rng)
 	_place_unique_named(rng)
+	WorldLedgers.seed_from_history(_db, _gd)
 	return _db
 
 

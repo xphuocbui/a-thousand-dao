@@ -311,7 +311,7 @@ static func eligible_kinds_cached(gd: GameData, db: WorldDB, place: Dictionary, 
 					break
 			elif dc.has("place_density_min"):
 				var live_d: float = (
-					float(place["density"])
+					LandQi.effective_base_density(place)
 					if place.has("density")
 					else float(_Catalog.place_static_geo(gd, place).get("density", 0.0))
 				)
@@ -971,6 +971,13 @@ static func check_own_ground_eligibility(
 			"density": 0.0,
 			"min_density": min_density
 		}
+	var qi_v: Variant = place.get("qi", null)
+	var qi: Dictionary = qi_v as Dictionary if qi_v is Dictionary else {}
+	var d4_eff: float = (
+		LandQi.effective_base_density(place)
+		if (place.has("density") or qi.has("land_density"))
+		else 0.0
+	)
 	var pid: String = str(place.get("id", ""))
 	if player.sect_id != "" and str(place.get("sect_id", "")) == player.sect_id:
 		var sect: Dictionary = db.peek_record("sects", player.sect_id)
@@ -986,11 +993,9 @@ static func check_own_ground_eligibility(
 				"is_sect_seat": true,
 				"grade": 0,
 				"min_grade": min_grade,
-				"density": float(place.get("density", 0.0)),
+				"density": d4_eff,
 				"min_density": min_density
 			}
-	var qi_v: Variant = place.get("qi", null)
-	var qi: Dictionary = qi_v as Dictionary if qi_v is Dictionary else {}
 	var ab_rec: Dictionary = CaveAbode.home_rec(qi, player.id)
 	var is_ab: bool = CaveAbode.is_abode(ab_rec)
 	var g: int = CaveAbode.grade_of(ab_rec) if is_ab else 0
@@ -1001,12 +1006,13 @@ static func check_own_ground_eligibility(
 				gd,
 				player,
 				qi,
-				float(place.get("density", 0.0)),
+				d4_eff,
 				0.0,
 				sheet.total("home_array_density") if sheet != null else 0.0,
 				sheet.total("formation_power_pct") if sheet != null else 0.0,
 				db,
-				pid
+				pid,
+				LandQi.divine_mult(place)
 			)
 			. total
 		)

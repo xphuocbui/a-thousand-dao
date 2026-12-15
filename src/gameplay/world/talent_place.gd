@@ -69,6 +69,8 @@ static func evict_people_from_n_eff_cache(db_id: int, person_ids: Array) -> void
 
 ## Invalidates cached stacked place density (`q`) entries for [param place_id] (or all places if empty) in [param db].
 static func invalidate_place_q(db: WorldDB, place_id: String = "") -> void:
+	if db == null:
+		return
 	var db_id: int = db.get_instance_id()
 	if place_id == "":
 		_place_q_world.erase(db_id)
@@ -83,10 +85,14 @@ static func invalidate_place_q(db: WorldDB, place_id: String = "") -> void:
 
 
 static func _compute_place_q_rec(gd: GameData, place: Dictionary) -> float:
-	var d4: float = float(place.get("density", 1.0))
+	var d4: float = LandQi.effective_base_density(place)
 	var qi_v: Variant = place.get("qi", null)
 	if qi_v is Dictionary and not (qi_v as Dictionary).is_empty():
-		return float(LandQi.stacked_density(gd, null, qi_v as Dictionary, d4, 0.0).total)
+		return float(
+			LandQi.stacked_density(
+				gd, null, qi_v as Dictionary, d4, 0.0, 0.0, 0.0, null, "", LandQi.divine_mult(place)
+			).total
+		)
 	return d4
 
 

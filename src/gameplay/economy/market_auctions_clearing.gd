@@ -22,6 +22,8 @@ static func _clear_consigned_flags(item: Dictionary) -> void:
 
 
 static func _sync_player_lt(db: WorldDB, c: Character) -> void:
+	if db == null or c == null:
+		return
 	var prec: Dictionary = db.get_record("people", c.id)
 	if not prec.is_empty():
 		prec["linh_thach"] = c.linh_thach
@@ -238,21 +240,47 @@ static func tick_world_season(
 	for auc in to_open:
 		_Pool.sweep_dead_npc_lots(db, auc)
 		auc["status"] = "open"
-		news.append(
-			_Pool.log_auction_news(
-				db,
-				year,
-				season,
-				"auction_opened",
-				auc,
-				(
-					"The Periodic Auction at %s is now open this season."
-					% str(auc.get("place_name", auc.get("place_id", "")))
+		if player_id == "" and money != null and not _Pool.auction_has_player_lot(auc, player_id):
+			var res_a: Dictionary = resolve_auction_npc_only(gd, db, money, null, auc, s_abs, false, builds, pool_ctx)
+			var settled_lots: Array = Array(res_a.get("settled_lots", []))
+			var sold_n: int = 0
+			var total_hammer: int = 0
+			for sl in settled_lots:
+				if sl is Dictionary and str((sl as Dictionary).get("status", "")) == "sold":
+					sold_n += 1
+					total_hammer += int((sl as Dictionary).get("hammer", 0))
+			news.append(
+				_Pool.log_auction_news(
+					db,
+					year,
+					season,
+					"auction_settled",
+					auc,
+					(
+						"The Periodic Auction at %s concluded (%d/%d lots sold, %d spirit stones)."
+						% [
+							str(auc.get("place_name", auc.get("place_id", ""))),
+							sold_n,
+							settled_lots.size(),
+							total_hammer,
+						]
+					)
 				)
 			)
-		)
-		if player_id == "" and money != null and not _Pool.auction_has_player_lot(auc, player_id):
-			resolve_auction_npc_only(gd, db, money, null, auc, s_abs, false, builds, pool_ctx)
+		else:
+			news.append(
+				_Pool.log_auction_news(
+					db,
+					year,
+					season,
+					"auction_opened",
+					auc,
+					(
+						"The Periodic Auction at %s is now open this season."
+						% str(auc.get("place_name", auc.get("place_id", "")))
+					)
+				)
+			)
 
 	return news
 
@@ -994,7 +1022,17 @@ static func resolve_auction_npc_only(
 		var reserve: int = maxi(1, int(lot.get("reserve", 1)))
 		var had_rfee: bool = int(lot.get("reserved_listing_fee", 0)) > 0
 		var clr: Dictionary
-		if i == active_lot_idx and str(ls.get("leader_id", "")) != "":
+		var active_leader_id: String = str(ls.get("leader_id", ""))
+		var use_active_english: bool = false
+		if i == active_lot_idx and active_leader_id != "":
+			if player != null and active_leader_id == player.id:
+				use_active_english = true
+			else:
+				for b_chk in Array(ls.get("bidders", [])):
+					if b_chk is Dictionary and str((b_chk as Dictionary).get("npc_id", "")) == active_leader_id:
+						use_active_english = true
+						break
+		if use_active_english:
 			clr = _finish_active_english_bidding(gd, ls, reserve, Array(ls.get("bidders", [])), player, db, lot)
 		else:
 			if budget_idx == null:
@@ -1146,15 +1184,14 @@ static func collect_claim_box(
 	}
 
 
-## Pre-death auction & Claim Box cleanup (market.md Rule 10 Ch. 2C, AC-MK-13e, R3-B3, R4-N5).
-## MUST be called strictly BEFORE `_settle_player_purse()` (`game_session.gd`) and strictly BEFORE
-## `estate_at_death` / `WorldMoney.settle_death()` (`world_ticker.gd`):
+## Shared pending-lot cancel/refund and Claim Box sweep helper (`market.md` Rule 10 Ch. 2C, `ADR-0017` Decision 1.4).
 ## 1. Cancels all pending consigned lots owned by [param person_id] across BOTH `"announced"` and `"open"`
-##    auctions, refunding `lot.reserved_listing_fee` onto BOTH live [param player] (when non-null) and DB.
+##    auctions, refunding `lot.reserved_listing_fee` onto BOTH live [param player] (when matching) and DB.
 ## 2. Returns consigned items via `db.set_owner(item, person_id)`.
-## 3. Sweeps ALL `"claim:*:<person_id>"` Place Claim Box items via `db.set_owner(item, person_id)` so
-##    `db.items_on_death` / Continue estate holding inherits or drops them with `0` orphans.
-static func on_person_death(db: WorldDB, person_id: String, player: Character = null) -> Dictionary:
+## 3. Sweeps ALL `"claim:*:<person_id>"` Place Claim Box items via `db.set_owner(item, person_id)` with `0` orphans.
+static func _cancel_consignments_and_sweep_claims(
+	db: WorldDB, person_id: String, player: Character = null
+) -> Dictionary:
 	var out := {"cancelled_lots": 0, "refunded_fee": 0, "returned_consigned": [], "swept_claim_items": []}
 	if db == null or person_id == "":
 		return out
@@ -1190,6 +1227,94 @@ static func on_person_death(db: WorldDB, person_id: String, player: Character = 
 			if it is Dictionary:
 				db.set_owner(it as Dictionary, person_id)
 				(out.swept_claim_items as Array).append(str((it as Dictionary).get("id", "")))
+	return out
+
+
+## Pre-death auction & Claim Box cleanup (market.md Rule 10 Ch. 2C, AC-MK-13e, R3-B3, R4-N5).
+## MUST be called strictly BEFORE `_settle_player_purse()` (`game_session.gd`) and strictly BEFORE
+## `estate_at_death` / `WorldMoney.settle_death()` (`world_ticker.gd`).
+static func on_person_death(db: WorldDB, person_id: String, player: Character = null) -> Dictionary:
+	var rec_ref: int = 0
+	if player != null and player.id == person_id:
+		rec_ref = reconcile_player_refunds(db, player)
+	var out: Dictionary = _cancel_consignments_and_sweep_claims(db, person_id, player)
+	out["reconciled_refund"] = rec_ref
+	return out
+
+
+## Pre-detach auction, escrow & Claim Box cleanup (`ADR-0017` Decision 1.4, Story 1.1).
+## MUST be called strictly BEFORE `SessionSuccession._mark_prior_player()` and Step 3's `"detach"`
+## `MoneyLedger.transfer()` while [param player] is still live and bound (`is_player == true`):
+## 1. Reconciles any pending fallen-sect refunds onto live `player.linh_thach`.
+## 2. Auto-leaves any entered `"open"` auction (`live_state.active == true`) cleanly.
+## 3. Cancels and refunds every remaining `"pending"` lot consigned by `player.id` across BOTH
+##    `"announced"` and `"open"` auctions via shared [method _cancel_consignments_and_sweep_claims].
+## 4. Sweeps all `"claim:*:<player.id>"` Claim Box items back to `player.id` with zero dangling records.
+static func cleanup_for_detach(
+	db: WorldDB,
+	player: Character,
+	gd: GameData = null,
+	money: MoneyLedger = null,
+	s_abs: int = 0,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var out := {
+		"reconciled_refund": 0,
+		"left_auctions": [],
+		"settled_lots": [],
+		"cancelled_lots": 0,
+		"refunded_fee": 0,
+		"returned_consigned": [],
+		"swept_claim_items": [],
+	}
+	if db == null or player == null or player.id == "":
+		return out
+
+	var rec_ref: int = reconcile_player_refunds(db, player)
+	out["reconciled_refund"] = rec_ref
+
+	var active_open: Array = []
+	for auc in _Pool.active_auctions(db):
+		if str(auc.get("status", "")) != "open":
+			continue
+		var ls_v: Variant = auc.get("live_state", null)
+		if ls_v is Dictionary and bool((ls_v as Dictionary).get("active", false)):
+			active_open.append(auc)
+	active_open.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	if not active_open.is_empty():
+		var eff_money: MoneyLedger = money
+		if eff_money == null and gd != null and db.count(WorldEconomy.TABLE) > 0:
+			eff_money = MoneyLedger.new(db, player)
+		for auc in active_open:
+			var auc_id: String = str(auc.get("id", ""))
+			if auc_id == "":
+				continue
+			if gd != null and eff_money != null:
+				var eff_s: int = s_abs if s_abs > 0 else int(auc.get("fire_season", 0))
+				var leave_res: Dictionary = auction_leave(gd, db, eff_money, player, auc_id, eff_s, builds)
+				(out["left_auctions"] as Array).append(auc_id)
+				for sl in Array(leave_res.get("settled_lots", [])):
+					(out["settled_lots"] as Array).append(sl)
+			else:
+				var ls: Dictionary = auc["live_state"] as Dictionary
+				ls["active"] = false
+				ls["player_passed"] = true
+				ls["is_consignor_spectator"] = false
+				ls["proxy_max_bid"] = 0
+				if str(ls.get("leader_id", "")) == player.id:
+					ls["leader_id"] = ""
+					ls["current_bid"] = 0
+				(out["left_auctions"] as Array).append(auc_id)
+
+	var swept: Dictionary = _cancel_consignments_and_sweep_claims(db, player.id, player)
+	out["cancelled_lots"] = int(swept.get("cancelled_lots", 0))
+	out["refunded_fee"] = int(swept.get("refunded_fee", 0))
+	out["returned_consigned"] = swept.get("returned_consigned", [])
+	out["swept_claim_items"] = swept.get("swept_claim_items", [])
+
+	out["reconciled_refund"] = int(out["reconciled_refund"]) + reconcile_player_refunds(db, player)
 	return out
 
 
@@ -1587,6 +1712,28 @@ static func _settle_lot(
 					str(winner_info.get("target_slot", "")),
 					str(winner_info.get("displaced_id", ""))
 				)
+		if winner_id != "" and ItemFactory.is_legendary_or_unique(item):
+			var spy_p: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+			@warning_ignore("integer_division")
+			var p_year: int = int(s_abs / spy_p)
+			var p_season: int = posmod(s_abs, spy_p)
+			ItemFactory.record_provenance(
+				db,
+				item_id,
+				"transferred",
+				p_year,
+				p_season,
+				{
+					"person_id": winner_id,
+					"from_person_id": consignor_id,
+					"place_id": place_id,
+					"cause_ref": "auction:%s" % str(auc.get("id", "")),
+					"item": item,
+					"gd": gd,
+				},
+				true,
+				gd
+			)
 
 	var res_s := {
 		"lot_id": str(lot.get("lot_id", "")),

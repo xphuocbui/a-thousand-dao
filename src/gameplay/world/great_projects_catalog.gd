@@ -483,13 +483,19 @@ static func place_static_geo(gd: GameData, place: Dictionary) -> Dictionary:
 		if hit is Dictionary:
 			sgeo = hit as Dictionary
 	var tile_vec: Vector2i = parse_tile(place.get("tile", sgeo.get("tile", null)))
+	var qi_v: Variant = place.get("qi", null)
+	var eff_density: float = (
+		LandQi.effective_base_density(place)
+		if (place.has("density") or (qi_v is Dictionary and (qi_v as Dictionary).has("land_density")))
+		else float(sgeo.get("density", 0.0)) * LandQi.divine_mult(place)
+	)
 	return {
 		"biome": str(place.get("biome", sgeo.get("biome", ""))),
 		"elevation_km": float(place.get("elevation_km", sgeo.get("elevation_km", 0.0))),
 		"port": bool(place.get("port", sgeo.get("port", false))),
 		"coast": bool(place.get("coast", sgeo.get("coast", false))),
 		"river": bool(place.get("river", sgeo.get("river", false))),
-		"density": float(place.get("density", sgeo.get("density", 0.0))),
+		"density": eff_density,
 		"tile": tile_vec,
 		"has_tile": tile_vec.x >= 0 and tile_vec.y >= 0,
 		"in_continent": not sgeo.is_empty(),
@@ -592,7 +598,7 @@ static func _build_geo_index(wc_src: Dictionary, wp_src: Dictionary) -> Dictiona
 				"port": bool(p.get("port", false)),
 				"coast": bool(p.get("coast", false)),
 				"river": bool(p.get("river", false)),
-				"density": float(p.get("density", 0.0)),
+				"density": LandQi.effective_base_density(p) if p.has("density") else 0.0,
 				"tile": tv,
 				"kind": pk,
 			}
