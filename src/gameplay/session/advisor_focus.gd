@@ -299,7 +299,17 @@ static func focus_preview_impl(
 				else (
 					(
 						CultivationRules
-						. rate_per_season(c, gd, db, sh, float(here.get("density", 1.0)), false, here.get("qi", {}))
+						. rate_per_season(
+							c,
+							gd,
+							db,
+							sh,
+							LandQi.effective_base_density(here),
+							false,
+							here.get("qi", {}),
+							c.location_id,
+							LandQi.divine_mult(here)
+						)
 						. total
 					)
 					* fshare
@@ -422,13 +432,14 @@ static func focus_preview_impl(
 				elif fshare < 0.50 - 1e-9:
 					can_ok = false
 					reason_key = "focus.reason.insufficient_focus_time"
-			var here_density: float = float(here.get("density", 1.0))
+			var here_density: float = LandQi.effective_base_density(here)
+			var here_divine: float = LandQi.divine_mult(here)
 			var here_qi: Dictionary = Dictionary(here.get("qi", {}))
 			var warmup_rate: float = (
-				CultivationRules.rate_per_season(c, gd, db, sh, here_density, false, here_qi).total
+				CultivationRules.rate_per_season(c, gd, db, sh, here_density, false, here_qi, c.location_id, here_divine).total
 			)
 			var steady_rate: float = (
-				CultivationRules.rate_per_season(c, gd, db, sh, here_density, true, here_qi).total
+				CultivationRules.rate_per_season(c, gd, db, sh, here_density, true, here_qi, c.location_id, here_divine).total
 			)
 			var is_pinnacle_capped: bool = CultivationRules.is_capped(c, gd)
 			var gross_gain: float = (

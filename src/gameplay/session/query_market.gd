@@ -1244,14 +1244,26 @@ static func continent_features_for_place(gd: GameData, db: WorldDB, p: Dictionar
 	return features_for_place_from_index(continent_features_index(gd, provider), place_cid, reg_cid)
 
 
+static func _is_observer_mode_obj(s: Object) -> bool:
+	if s == null:
+		return false
+	if s.get("player") == null:
+		return true
+	if s.has_method(&"is_observer_mode"):
+		return bool(s.call(&"is_observer_mode"))
+	return false
+
+
 ## Pure-peek read-only view of one Periodic Auction [param auction_id] (ADR-0006, market.md Rule 10 Ch. 2C).
 ## Leaves `WorldDB` and `rng` completely untouched; returns a complete deep copy.
+## Safe when `s.player == null` (detached Observer Mode).
 static func auction_view(s: Object, auction_id: String) -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null or auction_id == "":
+	if s == null or s.gd == null or s.db == null or auction_id == "":
 		return {}
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var c: Character = s.player
+	var is_obs: bool = _is_observer_mode_obj(s)
 	var auc: Dictionary = db.peek_record(_MarketAuctions.TABLE, auction_id)
 	if auc.is_empty():
 		return {}
@@ -1262,15 +1274,19 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 	var st: String = str(auc.get("status", ""))
 	var fire_s: int = int(auc.get("fire_season", 0))
 	var s_now: int = s.season_index()
-	var watched_set: Dictionary = _watched_auction_set(s, db, c, s_now)
+	var watched_set: Dictionary = _watched_auction_set(s, db, c, s_now) if c != null else {}
 	var is_watched: bool = bool(auc.get("watched", false)) or watched_set.has(auction_id)
-	var acc: Dictionary = s.market.market_access_check(pid, c.sect_id) if s.market != null else {"ok": true}
+	var acc: Dictionary = (
+		s.market.market_access_check(pid, c.sect_id) if (c != null and s.market != null) else {"ok": true}
+	)
 	var max_consign: int = maxi(1, int(_MarketAuctions.config(gd).get("consign_max_lots", 2)))
-	var ectx: Dictionary = _equip_ctx(s)
-	var icon_cache: Dictionary = ectx.icon_cache
-	var owned_counts: Dictionary = ectx.owned_counts
+	var ectx: Dictionary = _equip_ctx(s) if c != null else {}
+	var icon_cache: Dictionary = (
+		ectx.icon_cache if not ectx.is_empty() else _QCommon.icon_cache(s)
+	)
+	var owned_counts: Dictionary = ectx.owned_counts if not ectx.is_empty() else {}
 	var items_fac: ItemFactory = s.items if s.items != null else ItemFactory.new(gd)
-	var player_rec: Dictionary = c.to_dict()
+	var player_rec: Dictionary = c.to_dict() if c != null else {}
 	var p_tags_cache: Dictionary = {}
 	var p_combat_cache: Dictionary = {}
 	var builds_opt: BuildGenerator = s.get("builds") as BuildGenerator
@@ -1284,24 +1300,33 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 		var it: Dictionary = db.peek_record("items", iid)
 		var cid: String = str(lot.get("consignor_id", ""))
 		var lst: String = str(lot.get("status", "pending"))
-		if cid == c.id and lst == "pending":
+		if c != null and cid == c.id and lst == "pending":
 			player_consigned += 1
 		var lot_icon: String = _QCommon.item_icon(it, icon_cache) if not it.is_empty() else ""
-		var lot_learned: bool = _is_item_already_learned(c, it) if not it.is_empty() else false
+		var lot_learned: bool = _is_item_already_learned(c, it) if (c != null and not it.is_empty()) else false
 		var lot_card: Dictionary = {}
 		if not it.is_empty():
-			var lctx: Dictionary = _market_card_ctx(
-				gd, db, items_fac, c, it, ectx.equipped_named_ids, ectx.holders, lot_icon, ectx.art_icon_fn, ectx
-			)
-			lctx["known"] = lot_learned
-			lot_card = ItemCard.build(gd, it, lctx)
+			if c != null:
+				var lctx: Dictionary = _market_card_ctx(
+					gd, db, items_fac, c, it, ectx.equipped_named_ids, ectx.holders, lot_icon, ectx.art_icon_fn, ectx
+				)
+				lctx["known"] = lot_learned
+				lot_card = ItemCard.build(gd, it, lctx)
+			else:
+				lot_card = ItemCard.build(gd, it, {"icon": lot_icon, "known": false})
 		var v_app_i: int = int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0))
-		var inline_sum: Dictionary = _inline_item_summary(gd, db, c, it, lot_card, ectx) if not it.is_empty() else {
-			"delta_power_pct": 0.0, "set_progress": "", "matched_arts_count": 0
-		}
-		var s1_info: Dictionary = _stage1_fit_and_wtp(
-			gd, db, player_rec, it, "auction", s_now, cid, v_app_i, builds_opt, p_tags_cache, p_combat_cache
-		) if not it.is_empty() else {"stage1_fit": "fodder", "wtp_mult": 0.55}
+		var inline_sum: Dictionary = (
+			_inline_item_summary(gd, db, c, it, lot_card, ectx)
+			if (c != null and not it.is_empty())
+			else {"delta_power_pct": 0.0, "set_progress": "", "matched_arts_count": 0}
+		)
+		var s1_info: Dictionary = (
+			_stage1_fit_and_wtp(
+				gd, db, player_rec, it, "auction", s_now, cid, v_app_i, builds_opt, p_tags_cache, p_combat_cache
+			)
+			if (c != null and not it.is_empty())
+			else {"stage1_fit": "fodder", "wtp_mult": 0.55}
+		)
 		var unsold_cnt: int = int(lot.get("unsold_count", it.get("auction_unsold_count", 0)))
 		var ret_unsold: bool = bool(lot.get("returning_unsold", false)) or unsold_cnt >= 1
 		var ret_note: String = _returning_reserve_note(gd, ret_unsold, unsold_cnt)
@@ -1318,7 +1343,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 					"template": str(it.get("template", "")),
 					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
 					"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
-					"owned_qty": _owned_qty_for(owned_counts, it) if not it.is_empty() else 0,
+					"owned_qty": _owned_qty_for(owned_counts, it) if (c != null and not it.is_empty()) else 0,
 					"already_learned": lot_learned,
 					"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
 					"icon": lot_icon,
@@ -1329,7 +1354,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 					"wtp_mult": float(s1_info.wtp_mult),
 					"card": lot_card,
 					"consignor_id": cid,
-					"is_player_consignor": cid == c.id,
+					"is_player_consignor": c != null and cid == c.id,
 					"source": str(lot.get("source", "")),
 					"v_appraised": v_app_i,
 					"reserve": int(lot.get("reserve", 0)),
@@ -1375,7 +1400,9 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 				var bd: Dictionary = (raw_b as Dictionary).duplicate(true)
 				var bnid: String = str(bd.get("npc_id", ""))
 				if bnid != "":
-					var bnpc: Dictionary = c.to_dict() if bnid == c.id else db.peek_record("people", bnid)
+					var bnpc: Dictionary = (
+						c.to_dict() if (c != null and bnid == c.id) else db.peek_record("people", bnid)
+					)
 					if not bnpc.is_empty():
 						var bsid: String = str(bnpc.get("sect_id", bd.get("sect_id", "")))
 						var bsect: Dictionary = db.peek_record("sects", bsid) if bsid != "" else {}
@@ -1404,6 +1431,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 	ls_out["has_feud_rival"] = has_feud_rival
 
 	# Jump (+15% / +30%) & Proxy Max pure bid quotes for the active pending lot.
+	var p_stones: int = maxi(0, c.linh_thach) if c != null else 0
 	var bid_quotes := {
 		"min_next_bid": 0,
 		"jump_bid_15": 0,
@@ -1412,7 +1440,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 		"can_jump_30": false,
 		"proxy_max_bid": int(ls_out.get("proxy_max_bid", 0)),
 		"proxy_min_bid": 0,
-		"proxy_max_affordable": maxi(0, c.linh_thach),
+		"proxy_max_affordable": p_stones,
 		"proxy_active": false,
 		"can_set_proxy": false,
 	}
@@ -1434,9 +1462,11 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			var j15: int = _MarketAuctions.compute_jump_bid(gd, cur_bid, res_amt, leader_id, 0.15)
 			var j30: int = _MarketAuctions.compute_jump_bid(gd, cur_bid, res_amt, leader_id, 0.30)
 			var pmax_cur: int = int(ls_out.get("proxy_max_bid", 0))
-			var pmax_aff: int = maxi(0, c.linh_thach)
+			var pmax_aff: int = p_stones
 			var can_bid_now: bool = (
-				not bool(ls_out.get("is_consignor_spectator", false))
+				c != null
+				and not is_obs
+				and not bool(ls_out.get("is_consignor_spectator", false))
 				and not bool(ls_out.get("player_passed", false))
 				and leader_id != c.id
 			)
@@ -1449,14 +1479,16 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 				"proxy_max_bid": pmax_cur,
 				"proxy_min_bid": min_next,
 				"proxy_max_affordable": pmax_aff,
-				"proxy_active": pmax_cur > 0 and leader_id == c.id,
+				"proxy_active": c != null and pmax_cur > 0 and leader_id == c.id,
 				"can_set_proxy": can_bid_now and pmax_aff >= min_next,
 			}
 	ls_out.merge(bid_quotes, true)
 
+	var is_here_a: bool = c != null and pid == c.location_id
 	return (
 		{
 			"id": auction_id,
+			"observer_mode": is_obs,
 			"place_id": pid,
 			"place_name": str(auc.get("place_name", pid)),
 			"place_kind": str(auc.get("place_kind", "")),
@@ -1469,22 +1501,24 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			"announce_season": int(auc.get("announce_season", 0)),
 			"fire_season": fire_s,
 			"seasons_until_fire": maxi(0, fire_s - s_now),
-			"is_here": pid == c.location_id,
+			"is_here": is_here_a,
 			"watched": is_watched,
-			"look_only": s.has_pending_event() or s.has_pending_mercy(),
+			"look_only": is_obs or s.has_pending_event() or s.has_pending_mercy(),
 			"access": acc,
-			"player_stones": c.linh_thach,
+			"player_stones": p_stones,
 			"consign_count": player_consigned,
 			"consign_max_lots": max_consign,
 			"can_consign":
 			(
-				st == "announced"
+				not is_obs
+				and c != null
+				and st == "announced"
 				and s_now < fire_s
-				and pid == c.location_id
+				and is_here_a
 				and bool(acc.get("ok", false))
 				and player_consigned < max_consign
 			),
-			"can_attend": st == "open" and pid == c.location_id and bool(acc.get("ok", false)),
+			"can_attend": not is_obs and c != null and st == "open" and is_here_a and bool(acc.get("ok", false)),
 			"lots": lot_rows,
 			"live_state": ls_out,
 			"resolved_lots": Array(auc.get("resolved_lots", [])).duplicate(true),
@@ -1998,7 +2032,7 @@ static func _pure_travel_seasons(
 	if cache.has(key):
 		return float(cache[key])
 	var eta: float = -1.0
-	if from_id == c.location_id:
+	if c != null and from_id == c.location_id:
 		var plan: Dictionary = Travel.plan(gd, db, c, sh, to_id, "ground")
 		if bool(plan.get("ok", false)):
 			eta = float(plan.get("seasons", 0.0))
@@ -2026,16 +2060,28 @@ static func _pure_travel_seasons(
 
 ## Pure-peek continent-wide calendar of ALL announced & open Periodic / Grand Auctions
 ## (`Council P0-6`, ADR-0006): venue, region, seasons until open, travel ETA via [method Travel.plan],
-## `watched` state, and featured lot names. Zero mutation to WorldDB, Character, or RNG.
+## `watched` state, and featured lot names. In detached Observer Mode (`s.player == null`), also
+## surfaces recent settled continental auctions and sets `observer_mode: true`.
+## Zero mutation to WorldDB, Character, or RNG.
 static func continental_auctions_view(s: Object, loc: Variant = null) -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
-		return {"ok": false, "season": 0, "total": 0, "open_count": 0, "announced_count": 0, "auctions": []}
+	if s == null or s.gd == null or s.db == null:
+		return {
+			"ok": false,
+			"observer_mode": false,
+			"season": 0,
+			"total": 0,
+			"open_count": 0,
+			"announced_count": 0,
+			"settled_count": 0,
+			"auctions": [],
+		}
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var c: Character = s.player
-	var sh: StatSheet = _session_sheet(s)
+	var is_obs: bool = _is_observer_mode_obj(s)
+	var sh: StatSheet = _session_sheet(s) if c != null else null
 	var s_now: int = s.season_index()
-	var watched_set: Dictionary = _watched_auction_set(s, db, c, s_now)
+	var watched_set: Dictionary = _watched_auction_set(s, db, c, s_now) if c != null else {}
 	var provider: Object = active_l10n_provider(loc)
 	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
 	var ga_venues_by_cid: Dictionary = {}
@@ -2050,17 +2096,26 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 	var rows: Array = []
 	var open_n: int = 0
 	var ann_n: int = 0
+	var settled_n: int = 0
 	for raw_a in db.all(_MarketAuctions.TABLE):
 		if not (raw_a is Dictionary):
 			continue
 		var a: Dictionary = raw_a as Dictionary
 		var ast: String = str(a.get("status", ""))
-		if ast != "announced" and ast != "open":
+		var fire_s: int = int(a.get("fire_season", 0))
+		var is_recent_settled: bool = (
+			is_obs
+			and (ast == "settled" or ast == "closed")
+			and absi(s_now - int(a.get("settled_season", fire_s))) <= 12
+		)
+		if ast != "announced" and ast != "open" and not is_recent_settled:
 			continue
 		if ast == "open":
 			open_n += 1
-		else:
+		elif ast == "announced":
 			ann_n += 1
+		else:
+			settled_n += 1
 		var aid: String = str(a.get("id", ""))
 		var pid: String = str(a.get("place_id", ""))
 		var place: Dictionary = db.peek_record("places", pid) if pid != "" else {}
@@ -2075,44 +2130,52 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 			if str(vi.get("name", "")) != "":
 				venue_name = str(vi.name)
 			venue_theme = str(vi.get("theme", ""))
-		var fire_s: int = int(a.get("fire_season", 0))
-		var until_open: int = 0 if ast == "open" else maxi(0, fire_s - s_now)
-		var travel_s: float = _pure_travel_seasons(gd, db, c, sh, c.location_id, pid, eta_cache)
-		var reachable: bool = travel_s >= 0.0
-		var is_here: bool = pid == c.location_id
-		var used_t: float = clampf(float(s.season_time_used), 0.0, 1.0)
-		var arrival_seasons: int = (
-			0
-			if is_here
-			else (
-				int(Travel.split(used_t + maxf(0.0, travel_s)).seasons)
-				if reachable
-				else -1
-			)
+		var until_open: int = 0 if ast != "announced" else maxi(0, fire_s - s_now)
+		var travel_s: float = -1.0
+		var reachable: bool = false
+		var is_here: bool = false
+		var arrival_seasons: int = -1
+		var can_arrive: bool = false
+		var travel_feasible: bool = false
+		var seasons_remaining: int = (
+			(1 if s_now <= fire_s else 0) if ast == "open" else (until_open if ast == "announced" else 0)
 		)
-		var can_arrive: bool = is_here or (reachable and ast == "announced" and arrival_seasons <= until_open)
-		var travel_feasible: bool = is_here or reachable
-		var seasons_remaining: int = (1 if s_now <= fire_s else 0) if ast == "open" else until_open
-		var window_ok: bool = (
-			((s_now <= fire_s) and (is_here or (reachable and (s_now + arrival_seasons) <= fire_s)))
-			if ast == "open"
-			else (is_here or (reachable and arrival_seasons <= until_open))
-		)
-		var acc: Dictionary = (
-			s.market.market_access_check(pid, c.sect_id) if (s.market != null and pid != "") else {"ok": true}
-		)
+		var window_ok: bool = ast == "open" or ast == "announced"
+		var acc: Dictionary = {"ok": true}
 		var admission_ok: bool = true
 		var admission_blocker: String = ""
-		if not bool(acc.get("ok", true)):
-			admission_ok = false
-			admission_blocker = str(acc.get("reason", "market_closed"))
-		else:
-			var host_sid: String = str(a.get("holder_sect_id", place.get("holder", place.get("sect_id", ""))))
-			var min_st: float = float(a.get("min_standing", -1000.0)) if a.has("min_standing") else -1000.0
-			var host_chk: Dictionary = _check_host_sect_admission(db, c, host_sid, min_st)
-			if not bool(host_chk.ok):
+		if c != null:
+			travel_s = _pure_travel_seasons(gd, db, c, sh, c.location_id, pid, eta_cache)
+			reachable = travel_s >= 0.0
+			is_here = pid == c.location_id
+			var used_t: float = clampf(float(s.season_time_used), 0.0, 1.0)
+			arrival_seasons = (
+				0
+				if is_here
+				else (
+					int(Travel.split(used_t + maxf(0.0, travel_s)).seasons)
+					if reachable
+					else -1
+				)
+			)
+			can_arrive = is_here or (reachable and ast == "announced" and arrival_seasons <= until_open)
+			travel_feasible = is_here or reachable
+			window_ok = (
+				((s_now <= fire_s) and (is_here or (reachable and (s_now + arrival_seasons) <= fire_s)))
+				if ast == "open"
+				else (is_here or (reachable and arrival_seasons <= until_open))
+			)
+			acc = s.market.market_access_check(pid, c.sect_id) if (s.market != null and pid != "") else {"ok": true}
+			if not bool(acc.get("ok", true)):
 				admission_ok = false
-				admission_blocker = str(host_chk.blocker)
+				admission_blocker = str(acc.get("reason", "market_closed"))
+			else:
+				var host_sid: String = str(a.get("holder_sect_id", place.get("holder", place.get("sect_id", ""))))
+				var min_st: float = float(a.get("min_standing", -1000.0)) if a.has("min_standing") else -1000.0
+				var host_chk: Dictionary = _check_host_sect_admission(db, c, host_sid, min_st)
+				if not bool(host_chk.ok):
+					admission_ok = false
+					admission_blocker = str(host_chk.blocker)
 		var rev_meta: Dictionary = _auction_specialty_and_screen(gd, a, place)
 		var raw_lots: Array = Array(a.get("lots", []))
 		var lot_entries: Array = []
@@ -2135,6 +2198,7 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
 					"v_appraised": v_app,
 					"reserve": int(ld.get("reserve", 0)),
+					"hammer": int(ld.get("hammer", 0)),
 					"returning_unsold": ret_unsold,
 					"returning_reserve_note": _returning_reserve_note(gd, ret_unsold, unsold_cnt),
 				}
@@ -2149,10 +2213,12 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 		var featured_names: Array[String] = []
 		for fl in featured_lots:
 			featured_names.append(str((fl as Dictionary).get("name", "")))
-		var is_watched: bool = bool(a.get("watched", false)) or watched_set.has(aid)
+		var resolved_lots_copy: Array = Array(a.get("resolved_lots", [])).duplicate(true)
+		var is_watched: bool = (bool(a.get("watched", false)) or watched_set.has(aid)) if c != null else false
 		rows.append(
 			{
 				"id": aid,
+				"observer_mode": is_obs,
 				"place_id": pid,
 				"place_name": place_name,
 				"venue": venue_name,
@@ -2185,17 +2251,38 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 				"lot_count": raw_lots.size(),
 				"featured_lot_names": featured_names,
 				"featured_lots": featured_lots,
-				"can_consign": ast == "announced" and s_now < fire_s and is_here and bool(acc.get("ok", false)) and admission_ok,
-				"can_attend": ast == "open" and is_here and bool(acc.get("ok", false)) and admission_ok,
+				"resolved_lots": resolved_lots_copy,
+				"can_consign": (
+					not is_obs
+					and c != null
+					and ast == "announced"
+					and s_now < fire_s
+					and is_here
+					and bool(acc.get("ok", false))
+					and admission_ok
+				),
+				"can_attend": (
+					not is_obs
+					and c != null
+					and ast == "open"
+					and is_here
+					and bool(acc.get("ok", false))
+					and admission_ok
+				),
 			}
 		)
 	rows.sort_custom(
 		func(x: Dictionary, y: Dictionary) -> bool:
-			var xo: bool = str(x.status) == "open"
-			var yo: bool = str(y.status) == "open"
-			if xo != yo:
-				return xo
-			if int(x.seasons_until_open) != int(y.seasons_until_open):
+			var xst: String = str(x.status)
+			var yst: String = str(y.status)
+			var xrank: int = 0 if xst == "open" else (1 if xst == "announced" else 2)
+			var yrank: int = 0 if yst == "open" else (1 if yst == "announced" else 2)
+			if xrank != yrank:
+				return xrank < yrank
+			if xrank == 2:
+				if int(x.fire_season) != int(y.fire_season):
+					return int(x.fire_season) > int(y.fire_season)
+			elif int(x.seasons_until_open) != int(y.seasons_until_open):
 				return int(x.seasons_until_open) < int(y.seasons_until_open)
 			var xr: bool = bool(x.travel_reachable)
 			var yr: bool = bool(y.travel_reachable)
@@ -2208,10 +2295,12 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 	return (
 		{
 			"ok": true,
+			"observer_mode": is_obs,
 			"season": s_now,
 			"total": rows.size(),
 			"open_count": open_n,
 			"announced_count": ann_n,
+			"settled_count": settled_n,
 			"auctions": rows,
 			"evergreen_tournament": evergreen_tournament_view(s),
 		}
@@ -2223,9 +2312,12 @@ static func continental_auctions_view(s: Object, loc: Variant = null) -> Diction
 ## (`Codex P2-09`, ADR-0006): independently evaluates `travel_feasible` + `travel_seasons`,
 ## `admission_ok` + `admission_blocker` (host hostility, expelled, fallen host, standing), and
 ## `window_ok` + `seasons_remaining` (whether the challenge window expires before arrival).
+## Safe when `s.player == null` (detached Observer Mode).
 static func evergreen_tournament_view(s: Object) -> Dictionary:
+	var is_obs: bool = _is_observer_mode_obj(s)
 	var empty := {
 		"ok": false,
+		"observer_mode": is_obs,
 		"has_tournament": false,
 		"place_id": "",
 		"place_name": "",
@@ -2245,7 +2337,7 @@ static func evergreen_tournament_view(s: Object) -> Dictionary:
 		"reason": "no_open_tournament",
 		"tournament": {},
 	}
-	if s == null or s.player == null or s.gd == null or s.db == null:
+	if s == null or s.gd == null or s.db == null:
 		return empty
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
@@ -2259,45 +2351,52 @@ static func evergreen_tournament_view(s: Object) -> Dictionary:
 	var host_sid: String = str(chk.get("host_sect_id", trn.get("host_sect_id", "")))
 	var place: Dictionary = db.peek_record("places", pid) if pid != "" else {}
 	var host_sect: Dictionary = db.peek_record("sects", host_sid) if host_sid != "" else {}
-	var is_here: bool = pid == "" or c.location_id == pid
-	var sh: StatSheet = _session_sheet(s)
-	var eta_cache: Dictionary = {}
-	var travel_s: float = 0.0 if is_here else _pure_travel_seasons(gd, db, c, sh, c.location_id, pid, eta_cache)
-	var travel_feasible: bool = is_here or travel_s >= 0.0
-	var used_t: float = clampf(float(s.season_time_used), 0.0, 1.0)
-	var arrival_seasons: int = (
-		0
-		if is_here
-		else (
-			int(Travel.split(used_t + maxf(0.0, travel_s)).seasons)
-			if travel_feasible
-			else -1
-		)
-	)
 	var seasons_remaining: int = maxi(0, int(chk.get("seasons_left", 0)))
 	var trn_open: bool = str(trn.get("status", "")) == "announced" and not bool(trn.get("player_challenged", false))
-	var window_ok: bool = (
-		trn_open
-		and seasons_remaining > 0
-		and (is_here or (travel_feasible and arrival_seasons < seasons_remaining))
-	)
+	var is_here: bool = false
+	var travel_s: float = -1.0
+	var travel_feasible: bool = false
+	var arrival_seasons: int = -1
+	var window_ok: bool = trn_open and seasons_remaining > 0
 	var admission_ok: bool = true
 	var admission_blocker: String = ""
-	if not c.alive:
-		admission_ok = false
-		admission_blocker = "player_unavailable"
-	elif str(chk.get("incumbent_id", "")) == "":
-		admission_ok = false
-		admission_blocker = "no_incumbent"
-	elif host_sid != "":
-		var min_st: float = float(trn.get("min_standing", -1000.0)) if trn.has("min_standing") else -1000.0
-		var host_chk: Dictionary = _check_host_sect_admission(db, c, host_sid, min_st)
-		if not bool(host_chk.ok):
+	if c != null:
+		is_here = pid == "" or c.location_id == pid
+		var sh: StatSheet = _session_sheet(s)
+		var eta_cache: Dictionary = {}
+		travel_s = 0.0 if is_here else _pure_travel_seasons(gd, db, c, sh, c.location_id, pid, eta_cache)
+		travel_feasible = is_here or travel_s >= 0.0
+		var used_t: float = clampf(float(s.season_time_used), 0.0, 1.0)
+		arrival_seasons = (
+			0
+			if is_here
+			else (
+				int(Travel.split(used_t + maxf(0.0, travel_s)).seasons)
+				if travel_feasible
+				else -1
+			)
+		)
+		window_ok = (
+			trn_open
+			and seasons_remaining > 0
+			and (is_here or (travel_feasible and arrival_seasons < seasons_remaining))
+		)
+		if not c.alive:
 			admission_ok = false
-			admission_blocker = str(host_chk.blocker)
+			admission_blocker = "player_unavailable"
+		elif str(chk.get("incumbent_id", "")) == "":
+			admission_ok = false
+			admission_blocker = "no_incumbent"
+		elif host_sid != "":
+			var min_st: float = float(trn.get("min_standing", -1000.0)) if trn.has("min_standing") else -1000.0
+			var host_chk: Dictionary = _check_host_sect_admission(db, c, host_sid, min_st)
+			if not bool(host_chk.ok):
+				admission_ok = false
+				admission_blocker = str(host_chk.blocker)
 	return (
 		{
 			"ok": true,
+			"observer_mode": is_obs,
 			"has_tournament": true,
 			"place_id": pid,
 			"place_name": str(place.get("name", pid)),
@@ -2313,7 +2412,7 @@ static func evergreen_tournament_view(s: Object) -> Dictionary:
 			"admission_blocker": admission_blocker,
 			"window_ok": window_ok,
 			"seasons_remaining": seasons_remaining,
-			"can_enter": bool(chk.get("ok", false)),
+			"can_enter": not is_obs and c != null and bool(chk.get("ok", false)),
 			"reason": str(chk.get("reason", "")),
 			"tournament": trn,
 		}
@@ -2486,10 +2585,13 @@ static func _arb_standing_for(db: WorldDB, c: Character, place: Dictionary, mark
 ## capacity, destination market pool cash, and travel ETA via [method Travel.plan]. Strictly clamps
 ## executable batches to `0` when wallet or cargo is exhausted (excluded from `profitable_count` and
 ## surfaced separately in `hypothetical_routes` with `wallet_blocked` / `cargo_blocked` flags).
+## Safe when `s.player == null` (detached Observer Mode): computes real continental `min_market -> max_market`
+## spreads with neutral baseline terms and sets `observer_mode: true`.
 static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
+	if s == null or s.gd == null or s.db == null:
 		return {
 			"ok": false,
+			"observer_mode": false,
 			"profitable_count": 0,
 			"hypothetical_count": 0,
 			"routes": [],
@@ -2498,7 +2600,8 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var c: Character = s.player
-	var sh: StatSheet = _session_sheet(s)
+	var is_obs: bool = _is_observer_mode_obj(s)
+	var sh: StatSheet = _session_sheet(s) if c != null else null
 	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
 	var shop_cfg: Dictionary = Dictionary(econ_cfg.get("shop", {}))
 	var shelf_cfg: Dictionary = Dictionary(econ_cfg.get("shelf", {}))
@@ -2507,14 +2610,18 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 	var sr_raw: float = float(shop_cfg.get("sr_raw", 0.90))
 	var herb_max: int = maxi(1, int(shelf_cfg.get("herb_max", 6)))
 	var mat_max: int = maxi(1, int(shelf_cfg.get("material_max", 20)))
-	var mi_luc: float = sh.effective("mi_luc", c) if sh != null else float(c.base_stat("mi_luc"))
-	var b_pct: float = sh.total("buy_price_pct") if sh != null else 0.0
-	var s_pct: float = sh.total("sell_price_pct") if sh != null else 0.0
+	var mi_luc: float = (
+		(sh.effective("mi_luc", c) if sh != null else float(c.base_stat("mi_luc")))
+		if c != null
+		else 0.0
+	)
+	var b_pct: float = sh.total("buy_price_pct") if (c != null and sh != null) else 0.0
+	var s_pct: float = sh.total("sell_price_pct") if (c != null and sh != null) else 0.0
 	var has_gp_table: bool = (
 		gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE) and db.count(GreatProjects.TABLE) > 0
 	)
-	var cargo_w: int = Market.cargo_weight(gd, db, c.id)
-	var cargo_cap: int = Market.cargo_capacity(gd, db, c.id)
+	var cargo_w: int = Market.cargo_weight(gd, db, c.id) if c != null else 0
+	var cargo_cap: int = Market.cargo_capacity(gd, db, c.id) if c != null else 200
 	var free_cargo: int = maxi(0, cargo_cap - cargo_w)
 	var mkt: Market = s.market
 	var uval_map: Dictionary = TradeGoods.unit_value_map(gd)
@@ -2525,6 +2632,7 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 		barred_bt[str(bh)] = true
 
 	# Collect live markets with open hub places, tariffs, pool cash, shelf share, VIP terms, and scarcity.
+	var player_sect_id: String = c.sect_id if c != null else ""
 	var markets: Array = []
 	for raw_m in db.all(WorldEconomy.TABLE):
 		if not (raw_m is Dictionary):
@@ -2533,7 +2641,7 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 		var mid: String = str(m.get("id", ""))
 		if mid == "" or mid == "mk_world_shares" or not (m.get("classes", null) is Dictionary):
 			continue
-		var hub: Dictionary = _arb_market_hub_place(db, m, mkt, c.sect_id, econ_cfg)
+		var hub: Dictionary = _arb_market_hub_place(db, m, mkt, player_sect_id, econ_cfg)
 		if hub.is_empty():
 			continue
 		var hub_pid: String = str(hub.get("id", ""))
@@ -2560,9 +2668,9 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 		var hub_share: float = float(w_map.get(hub_kind, 1.0)) / maxf(tot_w, 1.0)
 		var primary_pid: String = _arb_primary_place_id(db, m, mid, w_map)
 		var is_primary: bool = hub_pid == primary_pid
-		var st_here: float = _arb_standing_for(db, c, hub, sid)
+		var st_here: float = _arb_standing_for(db, c, hub, sid) if c != null else 0.0
 		var vip: Dictionary = (
-			GreatProjects.market_vip_terms(gd, db, c, hub) if has_gp_table else {"active": false}
+			GreatProjects.market_vip_terms(gd, db, c, hub) if (c != null and has_gp_table) else {"active": false}
 		)
 		var vip_active: bool = bool(vip.get("active", false))
 		var bm_ov: float = float(vip.get("bm_eff", -1.0)) if vip_active else -1.0
@@ -2705,13 +2813,21 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 				if unit_sell_1 <= unit_buy:
 					continue
 				# Strictly clamp executable batch to actual minimum including 0 when wallet or cargo is exhausted.
-				var wallet_units: int = int(floor(float(maxi(0, c.linh_thach)) / float(unit_buy)))
-				var cargo_blocked: bool = max_free_units <= 0
-				var wallet_blocked: bool = wallet_units <= 0
-				var exec_cap_units: int = mini(avail_units, mini(max_free_units, wallet_units))
-				var hyp_cap_units: int = mini(avail_units, max_cap_units)
+				# In detached Observer Mode (`c == null`), evaluate continental market-to-market shelf spreads
+				# without requiring a player purse or location.
+				var wallet_units: int = (
+					int(floor(float(maxi(0, c.linh_thach)) / float(unit_buy))) if c != null else avail_units
+				)
+				var cargo_blocked: bool = (max_free_units <= 0) if c != null else false
+				var wallet_blocked: bool = (wallet_units <= 0) if c != null else false
+				var exec_cap_units: int = (
+					mini(avail_units, mini(max_free_units, wallet_units)) if c != null else avail_units
+				)
+				var hyp_cap_units: int = mini(avail_units, max_cap_units) if c != null else avail_units
 				var sim_limit: int = maxi(exec_cap_units, hyp_cap_units)
-				var wallet_limited: bool = wallet_units < mini(avail_units, maxi(0, max_free_units))
+				var wallet_limited: bool = (
+					(wallet_units < mini(avail_units, maxi(0, max_free_units))) if c != null else false
+				)
 
 				var exec_qty: int = 0
 				var exec_rev: int = 0
@@ -2752,18 +2868,28 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 					continue
 				var exec_cost: int = exec_qty * unit_buy
 				var exec_net_profit: int = (exec_rev - exec_cost) if exec_qty > 0 else 0
-				var is_executable: bool = exec_qty > 0 and exec_net_profit > 0
-				var leg_to_origin: float = _pure_travel_seasons(
-					gd, db, c, sh, c.location_id, str(mb.place_id), eta_cache
+				var is_executable: bool = (c != null and not is_obs) and exec_qty > 0 and exec_net_profit > 0
+				var is_observer_spread: bool = (c == null or is_obs) and hyp_qty > 0 and hyp_net_profit > 0
+				var leg_to_origin: float = (
+					_pure_travel_seasons(gd, db, c, sh, c.location_id, str(mb.place_id), eta_cache)
+					if c != null
+					else 0.0
 				)
 				var leg_trade: float = _pure_travel_seasons(
 					gd, db, c, sh, str(mb.place_id), str(ms.place_id), eta_cache
 				)
-				if leg_to_origin < 0.0 or leg_trade < 0.0:
-					continue
+				if c != null:
+					if leg_to_origin < 0.0 or leg_trade < 0.0:
+						continue
+				elif leg_trade < 0.0:
+					leg_trade = 1.0
 				var total_travel: float = leg_to_origin + leg_trade
-				var exec_pps: float = (
-					float(exec_net_profit) / maxf(0.25, total_travel) if is_executable else 0.0
+				var eff_qty: int = exec_qty if is_executable else (hyp_qty if is_observer_spread else 0)
+				var eff_cost: int = exec_cost if is_executable else (hyp_cost if is_observer_spread else 0)
+				var eff_rev: int = exec_rev if is_executable else (hyp_rev if is_observer_spread else 0)
+				var eff_net_profit: int = exec_net_profit if is_executable else (hyp_net_profit if is_observer_spread else 0)
+				var eff_pps: float = (
+					float(eff_net_profit) / maxf(0.25, total_travel) if (is_executable or is_observer_spread) else 0.0
 				)
 				var hyp_pps: float = float(hyp_net_profit) / maxf(0.25, total_travel)
 				var gross_buy_raw: float = uval * p_buy * sf_buy
@@ -2771,11 +2897,15 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 				var gross_spread_pct: float = (
 					((gross_sell_raw - gross_buy_raw) / maxf(1e-6, gross_buy_raw)) * 100.0
 				)
-				var exec_margin_pct: float = (
-					(float(exec_net_profit) / float(maxi(1, exec_cost))) * 100.0 if is_executable else 0.0
+				var eff_margin_pct: float = (
+					(float(eff_net_profit) / float(maxi(1, eff_cost))) * 100.0
+					if (is_executable or is_observer_spread)
+					else 0.0
 				)
 				var hyp_margin_pct: float = (float(hyp_net_profit) / float(maxi(1, hyp_cost))) * 100.0
 				var route_row := {
+					"observer_mode": is_obs,
+					"continental_spread": is_observer_spread,
 					"good_id": gid,
 					"good_name": good_name,
 					"good_class": cls_k,
@@ -2799,24 +2929,28 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 					"slip_last": snappedf(exec_last_slip if is_executable else hyp_last_slip, 0.0001),
 					"unit_buy": unit_buy,
 					"unit_sell_first": unit_sell_1,
-					"unit_sell_avg": snappedf(float(exec_rev) / float(exec_qty), 0.1) if is_executable else float(unit_sell_1),
+					"unit_sell_avg": (
+						snappedf(float(eff_rev) / float(eff_qty), 0.1)
+						if eff_qty > 0
+						else float(unit_sell_1)
+					),
 					"unit_net_first": unit_sell_1 - unit_buy,
 					"shelf_avail_units": avail_units,
 					"executable": is_executable,
-					"executable_units": exec_qty,
-					"batch_qty": exec_qty,
-					"batch_cost": exec_cost,
-					"batch_revenue": exec_rev,
-					"realized_net_profit": exec_net_profit,
+					"executable_units": eff_qty,
+					"batch_qty": eff_qty,
+					"batch_cost": eff_cost,
+					"batch_revenue": eff_rev,
+					"realized_net_profit": eff_net_profit,
 					"gross_spread_pct": snappedf(gross_spread_pct, 0.1),
-					"realized_net_margin_pct": snappedf(exec_margin_pct, 0.1),
+					"realized_net_margin_pct": snappedf(eff_margin_pct, 0.1),
 					"hypothetical_units": hyp_qty,
 					"hypothetical_cost": hyp_cost,
 					"hypothetical_revenue": hyp_rev,
 					"hypothetical_net_profit": hyp_net_profit,
 					"hypothetical_net_margin_pct": snappedf(hyp_margin_pct, 0.1),
 					"hypothetical_profit_per_season": snappedf(hyp_pps, 0.1),
-					"cargo_weight_used": exec_qty * w_unit,
+					"cargo_weight_used": eff_qty * w_unit,
 					"cargo_blocked": cargo_blocked,
 					"wallet_blocked": wallet_blocked,
 					"wallet_limited": wallet_limited,
@@ -2824,9 +2958,9 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 					"travel_to_origin_seasons": snappedf(leg_to_origin, 0.01),
 					"leg_seasons": snappedf(leg_trade, 0.01),
 					"travel_seasons": snappedf(total_travel, 0.01),
-					"net_profit_per_season": snappedf(exec_pps, 0.1),
+					"net_profit_per_season": snappedf(eff_pps, 0.1),
 				}
-				if is_executable:
+				if is_executable or is_observer_spread:
 					routes.append(route_row)
 				else:
 					hypothetical_routes.append(route_row)
@@ -2855,6 +2989,7 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 	return (
 		{
 			"ok": true,
+			"observer_mode": is_obs,
 			"bm_raw": bm_raw,
 			"sr_raw": sr_raw,
 			"herb_shelf_cap": herb_max,
@@ -2862,7 +2997,7 @@ static func net_arbitrage_view(s: Object, max_routes: int = 25) -> Dictionary:
 			"cargo_weight": cargo_w,
 			"cargo_capacity": cargo_cap,
 			"free_cargo": free_cargo,
-			"player_stones": c.linh_thach,
+			"player_stones": c.linh_thach if c != null else 0,
 			"player_mi_luc": snappedf(mi_luc, 0.1),
 			"player_sell_price_pct": snappedf(s_pct, 0.1),
 			"profitable_count": total_prof,

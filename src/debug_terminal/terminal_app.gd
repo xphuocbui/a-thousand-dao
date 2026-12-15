@@ -1224,7 +1224,7 @@ func _pick_road() -> String:
 					% [
 						to.name,
 						t,
-						float(to.density),
+						LandQi.effective_base_density(to),
 						int(to.danger),
 						(" · " + ", ".join(marks)) if not marks.is_empty() else ""
 					]

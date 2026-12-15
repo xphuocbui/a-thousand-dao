@@ -165,6 +165,19 @@ static func lifespan_severity(age: float, lifespan_cap: float, cfg: Dictionary =
 	return "none"
 
 
+static func _is_observer_session(s: GameSession) -> bool:
+	if s == null:
+		return false
+	if s.has_method("is_observer_mode"):
+		return bool(s.call("is_observer_mode"))
+	var raw_mode: Variant = s.get("session_mode")
+	if raw_mode is String:
+		var mode_s: String = str(raw_mode)
+		if mode_s in ["POST_DEATH_OBSERVER", "OBSERVER_READONLY", "OBSERVER_GOD"]:
+			return true
+	return str(s.playthrough_status) == "observer"
+
+
 ## Every goal that applies now, most severe first (compat alias of [method alerts]).
 static func goals(s: GameSession) -> Array:
 	return alerts(s)
@@ -178,7 +191,7 @@ static func goals(s: GameSession) -> Array:
 ## Strictly read-only.
 static func alerts(s: GameSession) -> Array:
 	var out: Array = []
-	if s == null or s.player == null:
+	if s == null or s.player == null or s.gd == null or s.db == null:
 		return out
 	var c: Character = s.player
 	if (
@@ -582,6 +595,8 @@ static func _companion_goals(
 	s: GameSession, c: Character, gd: GameData, sh: StatSheet, cfg: Dictionary, rem_esc: int = 2
 ) -> Array:
 	var out: Array = []
+	if s == null or c == null or gd == null:
+		return out
 	if s.beasts != null:
 		var max_stage: int = int(s.beasts.config().get("max_stage", 3))
 		var loy_warn_default: int = int(cfg.get("beast_loyalty_warning", 40))
@@ -798,7 +813,7 @@ static func _companion_goals(
 ## breakthrough pills or breakthrough main herbs.
 static func _market_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: int = 2) -> Array:
 	var out: Array = []
-	if s.db == null:
+	if s == null or c == null or gd == null or s.db == null:
 		return out
 	var now_s: int = s.season_index()
 	var ann_window: int = int(_MarketAuctions.config(gd).get("auction_announce_seasons", 4))
@@ -973,6 +988,8 @@ static func _market_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: 
 ## and no-heal rule WITHOUT disclosing the wave draw; warns whenever any slotted art carries escape > 0.
 static func _tribulation_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
 	var out: Array = []
+	if s == null or c == null or gd == null:
+		return out
 	if not TribulationRules.should_trigger(gd, c.realm_index, s.tribulation_enabled):
 		return out
 	var step: Dictionary = TribulationRules.step_for(gd, c.realm_index)
@@ -1119,7 +1136,7 @@ static func _combat_defence_goals(s: GameSession, _c: Character, _gd: GameData, 
 ## abodes with zero upkept works), fading upkept works (`escalate_seasons = rem_esc`), and pending raises.
 static func _abode_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: int = 2) -> Array:
 	var out: Array = []
-	if c.home_id == "" or s.db == null:
+	if s == null or c == null or gd == null or c.home_id == "" or s.db == null:
 		return out
 	var home_qi: Dictionary = Dictionary(s.db.get_record("places", c.home_id).get("qi", {}))
 	var rec: Dictionary = CaveAbode.home_rec(home_qi, c.id)
@@ -1666,7 +1683,7 @@ static func pill_preview(s: GameSession, item_id: String) -> Dictionary:
 ## Sects & Missions (#26, AC-GL-20c): join, promotion, seasonal duty reminder, and hostile / embargo threats.
 static func _sect_goals(s: GameSession, c: Character) -> Array:
 	var out: Array = []
-	if s.sect_members == null:
+	if s == null or c == null or s.sect_members == null or s.db == null:
 		return out
 	if c.sect_id == "":
 		var here: Dictionary = s.db.get_record(
@@ -1815,7 +1832,7 @@ static func _sect_goals(s: GameSession, c: Character) -> Array:
 ## (`escalate_seasons = rem_esc`).
 static func _quest_goals(s: GameSession, c: Character, rem_esc: int = 2) -> Array:
 	var out: Array = []
-	if s.quests == null or s.db == null:
+	if s == null or c == null or s.quests == null or s.db == null or s.gd == null:
 		return out
 	var now_s: int = s.season_index()
 	var sh: StatSheet = s.sheet()
@@ -1939,6 +1956,8 @@ static func _quest_goals(s: GameSession, c: Character, rem_esc: int = 2) -> Arra
 ## tier, a next-tier method to buy, and the brews still possible.
 static func _ladder_warnings(s: GameSession, c: Character, gd: GameData, _sh: StatSheet) -> Array:
 	var out: Array = []
+	if s == null or c == null or gd == null:
+		return out
 	var main: Dictionary = CongPhap.main_entry(c)
 	if main.is_empty():
 		out.append(
@@ -1991,13 +2010,25 @@ static func _ladder_warnings(s: GameSession, c: Character, gd: GameData, _sh: St
 
 
 ## Cultivation progress: {rate, seasons_to_stage, bottleneck, requirement}. seasons_to_stage
-## is -1 at a bình cảnh or when the rate is zero.
+## is -1 at a bình cảnh or when the rate is zero. Returns safe neutral defaults when no player is bound.
 static func progress(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"rate": 0.0, "seasons_to_stage": -1, "bottleneck": false, "requirement": 0.0}
 	var c: Character = s.player
 	var place: Dictionary = s.db.get_record("places", c.location_id)
 	var rate: float = (
 		CultivationRules
-		. rate_per_season(c, s.gd, s.db, s.sheet(), float(place.get("density", 1.0)), false, place.get("qi", {}))
+		. rate_per_season(
+			c,
+			s.gd,
+			s.db,
+			s.sheet(),
+			LandQi.effective_base_density(place),
+			false,
+			place.get("qi", {}),
+			c.location_id,
+			LandQi.divine_mult(place)
+		)
 		. total
 	)
 	var req: float = CultivationRules.level_requirement(c, s.gd)
@@ -3068,6 +3099,8 @@ static func _peek_rating(s: GameSession, p_dict: Dictionary) -> float:
 
 ## Qualitative #44 Rating Comparison Band (guidance-layer.md Formula F3, AC-CB-64). Pure read-only O(1) peek.
 static func _qualitative_combat_band(s: GameSession, enemy_rec: Dictionary, eff_sit_a: int) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {"band_key": "even", "band_rank": 2, "label": "Even", "e_qual": 0.5}
 	var cp_cfg: Dictionary = Dictionary(s.gd.file("session_advisor").get("combat_preview", {}))
 	var bands: Array = Array(cp_cfg.get("combat_bands", [0.15, 0.38, 0.62, 0.85]))
 	var dr: float = _peek_rating(s, s.player.to_dict()) - _peek_rating(s, enemy_rec)
@@ -3093,8 +3126,10 @@ static func _qualitative_combat_band(s: GameSession, enemy_rec: Dictionary, eff_
 ## 4. pending_mercy -> 5. normal (with non-blocking pending_tribulation_reward surfaced via goals).
 static func actions(s: GameSession) -> Array:
 	var out: Array = []
-	if s == null or s.player == null:
+	if s == null:
 		return [{"label": "Begin a new life", "command": "new", "group": "life"}]
+	if s.player == null:
+		return [] if _is_observer_session(s) else [{"label": "Begin a new life", "command": "new", "group": "life"}]
 	if (
 		s.life_over
 		or s.playthrough_status == KarmicRules.STATUS_SUCCESSION
@@ -3272,7 +3307,8 @@ static func _nearest_place_via_grid(s: GameSession, here: Dictionary, matches: A
 	):
 		return {"used_grid": false, "place": {}}
 	var a_tile := Vector2i(int(here.tile[0]), int(here.tile[1]))
-	var f: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
+	var sh_grid: StatSheet = s.sheet() if s.player != null else null
+	var f: float = Travel.speed_factor(s.gd, sh_grid.total("travel_speed_pct")) if sh_grid != null else 1.0
 	var min_s_per_tile: float = _min_ground_tile_seasons(s.gd, tg) / maxf(f, 0.01)
 	var cands: Array = []
 	for pl in matches:
@@ -3382,7 +3418,8 @@ static func next_hop(s: GameSession, from: String, to: String) -> String:
 		var b_tile := Vector2i(int(to_p.tile[0]), int(to_p.tile[1]))
 		if a_tile == b_tile:
 			return to
-		var f: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct")) if s.player != null else 1.0
+		var sh_hop: StatSheet = s.sheet() if s.player != null else null
+		var f: float = Travel.speed_factor(s.gd, sh_hop.total("travel_speed_pct")) if sh_hop != null else 1.0
 		return to if not tg.trip(a_tile, b_tile, "ground", f).is_empty() else ""
 	# Off-continent fallback: knowledge- & open-realm-filtered road BFS.
 	var prev: Dictionary = {from: ""}
@@ -3406,6 +3443,8 @@ static func next_hop(s: GameSession, from: String, to: String) -> String:
 
 ## True when 'mission' would find work at the player's location.
 static func can_work_here(s: GameSession) -> bool:
+	if s == null or s.player == null or s.db == null:
+		return false
 	var c: Character = s.player
 	var place: Dictionary = s.db.get_record("places", c.location_id)
 	var sect: Dictionary = s.db.get_record("sects", c.sect_id)
@@ -3418,7 +3457,7 @@ static func can_work_here(s: GameSession) -> bool:
 static func _breakthrough_goals(
 	s: GameSession, c: Character, gd: GameData, sh: StatSheet, bottleneck: bool, rem_esc: int = 2
 ) -> Array:
-	if c.realm_index >= gd.realms().size() - 1:
+	if s == null or c == null or gd == null or c.realm_index >= gd.realms().size() - 1:
 		return []
 	var out: Array = []
 	# Progression Edges (#11, AC-GL-19a): co_duyen_left bottleneck nudge for protagonist lives.
@@ -3607,6 +3646,16 @@ static func _breakthrough_goals(
 static func ingredient_status(
 	s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}
 ) -> Dictionary:
+	if s == null or c == null or s.gd == null or s.db == null:
+		return {
+			"text": "",
+			"command": "",
+			"action": "",
+			"ready": false,
+			"have": 0,
+			"herb": "",
+			"at_home_required": false,
+		}
 	var gd: GameData = s.gd
 	if not Alchemy.is_herb_entry(ing):
 		return _element_status(s, c, sh, ing, recipe, reserved_ids)
@@ -3839,6 +3888,8 @@ static func ingredient_status(
 static func _element_status(
 	s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}
 ) -> Dictionary:
+	if s == null or c == null or s.gd == null or s.db == null:
+		return {"text": "", "command": "", "action": "", "ready": false, "have": 0.0}
 	var gd: GameData = s.gd
 	var el: String = str(ing.element)
 	var need: float = float(ing.value)
@@ -3964,6 +4015,8 @@ static func market_price_estimate(s: GameSession, herb_id: String, place_id: Str
 
 
 static func _field_goals(s: GameSession, c: Character, _gd: GameData, sh: StatSheet) -> Array:
+	if s == null or c == null or s.field == null:
+		return []
 	if c.location_id != c.home_id and not c.has_capability(14):
 		return []
 	var free: int = s.field.free_plot(c, sh)
@@ -3987,6 +4040,8 @@ static func _field_goals(s: GameSession, c: Character, _gd: GameData, sh: StatSh
 
 
 static func _craft_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
+	if s == null or c == null or gd == null or s.alchemy == null:
+		return []
 	var ready: Array = []
 	for r in gd.recipes():
 		if (
@@ -4056,6 +4111,8 @@ static func _craft_goals(s: GameSession, c: Character, gd: GameData, sh: StatShe
 
 static func _gear_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
 	var out: Array = []
+	if s == null or c == null or gd == null or s.db == null:
+		return out
 	var equip_ready: Array = []
 	var natal_cand: Dictionary = {}
 	var cf_idx: int = gd.realm_index("ket_dan")
@@ -4341,6 +4398,8 @@ static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, 
 ## for formations while keeping `beast_pen` home-bound), an artifact refine, or a talisman craft.
 static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
 	var out: Array = []
+	if s == null or c == null or gd == null or s.db == null:
+		return out
 	var at_home: bool = c.location_id == c.home_id
 	var mult: int = int(gd.file("session_advisor").invest_affordability_mult)
 	var home_qi: Dictionary = Dictionary(s.db.get_record("places", c.home_id).get("qi", {}))
@@ -4552,6 +4611,8 @@ static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: St
 
 ## The best-quality pill the player owns with this breakthrough tag, or {}.
 static func best_pill(s: GameSession, tag: String) -> Dictionary:
+	if s == null or s.player == null or s.db == null or s.gd == null:
+		return {}
 	var pill: Dictionary = {}
 	for it in s.db.items_of(s.player.id):
 		if it.kind == "pill" and str(s.gd.recipe(str(it.template)).effect.get("tag", "")) == tag:
@@ -4700,6 +4761,8 @@ static func classify_focus_risk(
 
 ## Builds a shared read-only snapshot of session state for batch [method focus_preview] evaluation.
 static func _build_focus_shared_ctx(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {}
 	return _Focus.build_focus_shared_ctx(s, _focus_deps())
 
 
@@ -4734,9 +4797,13 @@ static func all_onboarding_hint_defs() -> Array:
 ## Evaluates whether the first-use trigger for contextual hint [param hint_id] is active right now
 ## (guidance-layer.md Rule 10, AC-GL-24). Pure read-only (0 DB writes, 0 RNG draws, 0 UI imports).
 static func onboarding_trigger_active(s: GameSession, hint_id: String, ui_context: Dictionary = {}) -> bool:
+	if s != null and s.player == null:
+		return false
 	return _Focus.onboarding_trigger_active(s, hint_id, ui_context, _focus_deps())
 
 
 ## Returns deep copies of all contextual onboarding hints whose first-use trigger is currently active.
 static func active_onboarding_hints(s: GameSession, ui_context: Dictionary = {}) -> Array:
+	if s != null and s.player == null:
+		return []
 	return _Focus.active_onboarding_hints(s, ui_context, _focus_deps())

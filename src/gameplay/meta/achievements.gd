@@ -86,8 +86,14 @@ static func should_mark_death_reloaded(
 
 
 ## Evaluates every unearned achievement against [param s], updates cross-life `store.meta.hoa_than_root_tiers` (Rule 7) before the badge loop, records newly earned
+## achievements, and saves when changed. Blocked in Observer or Sandbox modes (ADR-0017 Decision 1.2) without stripping previously earned badges.
 func check(s: GameSession, playthrough_mode: String = "", death_reloaded: Variant = null) -> Array:
 	if s == null or s.player == null or store == null or not enabled_for(s.player) or s.cheated:
+		return []
+	if (
+		(s.has_method("is_observer_mode") and bool(s.call("is_observer_mode")))
+		or (s.has_method("is_sandbox_mode") and bool(s.call("is_sandbox_mode")))
+	):
 		return []
 	var meta_changed: bool = _record_hoa_than_root_tier(s)
 	var can_one_life: bool = one_life_eligible(s, playthrough_mode, death_reloaded)

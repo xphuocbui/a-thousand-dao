@@ -26,6 +26,8 @@ var _variants: Dictionary = {}
 var _origins: Dictionary = {}
 var _archetypes: Dictionary = {}
 var _place_types: Dictionary = {}
+var _npc_agency: Dictionary = {}
+var _npc_emergent_arcs: Dictionary = {}
 var _frozen: bool = false
 
 
@@ -59,6 +61,8 @@ func setup(reg: DataRegistry) -> void:
 	_origins = {}
 	_archetypes = {}
 	_place_types = {}
+	_npc_agency = {}
+	_npc_emergent_arcs = {}
 	if registry == null:
 		return
 	if registry.has_file("cultivation_realms"):
@@ -93,14 +97,22 @@ func setup(reg: DataRegistry) -> void:
 		var wg: Dictionary = registry.get_file("world_generation")
 		_archetypes = _index(wg.get("archetypes", []), "world_generation.archetypes")
 		_place_types = _index(wg.get("place_types", []), "world_generation.place_types")
+	if registry.has_file("npc_agency"):
+		_npc_agency = _validate_npc_agency(registry.get_file("npc_agency"), true)
+	if registry.has_file("npc_emergent_arcs"):
+		_npc_emergent_arcs = _validate_npc_emergent_arcs(registry.get_file("npc_emergent_arcs"), true)
 
 
-## Recursively freezes the underlying [DataRegistry] and seals all 10 eager ID index maps read-only.
+## Recursively freezes the underlying [DataRegistry] and seals all eager ID index maps read-only.
 ## Idempotent; call at session or worker handoff after pre-session overrides and [method setup].
 func freeze() -> void:
 	if _frozen:
 		return
 	if registry != null:
+		if registry.has_file("npc_agency"):
+			_npc_agency = _validate_npc_agency(registry.get_file("npc_agency"), false)
+		if registry.has_file("npc_emergent_arcs"):
+			_npc_emergent_arcs = _validate_npc_emergent_arcs(registry.get_file("npc_emergent_arcs"), false)
 		registry.freeze()
 	for idx in [
 		_realm_index,
@@ -117,6 +129,8 @@ func freeze() -> void:
 		var d: Dictionary = idx
 		if not d.is_read_only():
 			d.make_read_only()
+	_freeze_deep(_npc_agency)
+	_freeze_deep(_npc_emergent_arcs)
 	_frozen = true
 
 
@@ -506,6 +520,34 @@ func cast_life_events() -> Dictionary:
 	return file("cast_life_events")
 
 
+## observer_mode.json content, or {} when absent (graceful fallback for isolated test fixtures).
+func observer_mode() -> Dictionary:
+	if registry == null or not registry.has_file("observer_mode"):
+		return {}
+	return file("observer_mode")
+
+
+## Validated npc_agency.json content (#51), or {} when absent (graceful fallback for isolated test fixtures).
+## Clamps tier cadences and numeric tuning knobs within safe bounds without mutating the raw registry entry.
+func npc_agency() -> Dictionary:
+	if registry == null or not registry.has_file("npc_agency"):
+		return {}
+	if _frozen:
+		return _npc_agency
+	return _validate_npc_agency(file("npc_agency"), false)
+
+
+## Validated npc_emergent_arcs.json content (#51 Formulas D/F/G), or {} when absent
+## (graceful fallback for isolated test fixtures). Clamps config and mortality bounds
+## without mutating the raw registry entry.
+func npc_emergent_arcs() -> Dictionary:
+	if registry == null or not registry.has_file("npc_emergent_arcs"):
+		return {}
+	if _frozen:
+		return _npc_emergent_arcs
+	return _validate_npc_emergent_arcs(file("npc_emergent_arcs"), false)
+
+
 ## Archetype by id.
 func archetype(archetype_id: String) -> Dictionary:
 	return _dict(_archetypes, archetype_id)
@@ -622,4 +664,367 @@ static func _index(items_v: Variant, label: String = "") -> Dictionary:
 			push_warning("GameData._index(%s): duplicate id '%s' (keeping first entry)" % [label, str(id)])
 			continue
 		out[id] = item
+	return out
+
+
+const _NPC_AGENCY_REQUIRED_KEYS: PackedStringArray = [
+	"version",
+	"tier_cadence",
+	"tier_cadence_bounds",
+	"npc_agency_keep_years",
+	"demote_idle_seasons",
+	"max_npc_travel_seasons",
+	"max_coloc_shortlist",
+	"max_coloc_encounters_per_place",
+	"upset_chance_threshold",
+	"ambition_reveal_attitude",
+	"rumour_window_seasons",
+	"coloc_encounter_chance",
+	"senior_and_core_ranks",
+	"ambitions",
+]
+
+const _NPC_AGENCY_DEFAULT_CADENCE := {"0": 1, "1": 3, "2": 10}
+const _NPC_AGENCY_DEFAULT_BOUNDS := {"0": [1, 1], "1": [2, 4], "2": [8, 12]}
+const _NPC_AGENCY_DEFAULT_RANKS: PackedStringArray = [
+	"tong_chu",
+	"truong_lao",
+	"thai_thuong",
+	"pho_tong",
+	"pho_tong_chu",
+	"retired_head",
+	"khach_khanh",
+	"chan_truyen",
+	"chap_su",
+]
+
+
+static func _freeze_deep(v: Variant) -> void:
+	if v is Dictionary:
+		var d: Dictionary = v as Dictionary
+		for k in d:
+			_freeze_deep(d[k])
+		if not d.is_read_only():
+			d.make_read_only()
+	elif v is Array:
+		var a: Array = v as Array
+		for item in a:
+			_freeze_deep(item)
+		if not a.is_read_only():
+			a.make_read_only()
+
+
+static func _validate_int_range(
+	d: Dictionary, key: String, default_val: int, lo: int, hi: int, warn: bool, label: String = "GameData.npc_agency"
+) -> int:
+	if not d.has(key):
+		return default_val
+	var raw_v: Variant = d[key]
+	if typeof(raw_v) not in [TYPE_INT, TYPE_FLOAT]:
+		if warn:
+			push_warning("%s: '%s' is non-numeric; defaulting to %d" % [label, key, default_val])
+		return default_val
+	var fv: float = float(raw_v)
+	if is_nan(fv) or is_inf(fv):
+		if warn:
+			push_warning("%s: '%s' is non-finite; defaulting to %d" % [label, key, default_val])
+		return default_val
+	var iv: int = int(roundf(fv))
+	var clamped: int = clampi(iv, lo, hi)
+	if clamped != iv and warn:
+		push_warning(
+			"%s: '%s'=%d out of [%d, %d]; clamped to %d" % [label, key, iv, lo, hi, clamped]
+		)
+	return clamped
+
+
+static func _validate_float_range(
+	d: Dictionary, key: String, default_val: float, lo: float, hi: float, warn: bool, label: String = "GameData.npc_agency"
+) -> float:
+	if not d.has(key):
+		return default_val
+	var raw_v: Variant = d[key]
+	if typeof(raw_v) not in [TYPE_INT, TYPE_FLOAT]:
+		if warn:
+			push_warning("%s: '%s' is non-numeric; defaulting to %.3f" % [label, key, default_val])
+		return default_val
+	var fv: float = float(raw_v)
+	if is_nan(fv) or is_inf(fv):
+		if warn:
+			push_warning("%s: '%s' is non-finite; defaulting to %.3f" % [label, key, default_val])
+		return default_val
+	var clamped: float = clampf(fv, lo, hi)
+	if not is_equal_approx(clamped, fv) and warn:
+		push_warning(
+			"%s: '%s'=%.4f out of [%.2f, %.2f]; clamped to %.4f"
+			% [label, key, fv, lo, hi, clamped]
+		)
+	return clamped
+
+
+static func _validate_npc_agency(raw: Dictionary, warn: bool) -> Dictionary:
+	var out: Dictionary = raw.duplicate(true)
+	if warn:
+		for req_k in _NPC_AGENCY_REQUIRED_KEYS:
+			if not out.has(req_k):
+				push_warning("GameData.npc_agency: missing required key '%s' (applying safe default)" % req_k)
+
+	out["version"] = _validate_int_range(out, "version", 1, 1, 999, warn)
+
+	# 1) Validate tier_cadence_bounds (each tier bounded inside Formula A's [1, 12]).
+	var raw_bounds_v: Variant = out.get("tier_cadence_bounds", null)
+	var raw_bounds: Dictionary = raw_bounds_v as Dictionary if raw_bounds_v is Dictionary else {}
+	var norm_bounds: Dictionary = {}
+	for t_key in ["0", "1", "2"]:
+		var def_pair: Array = _NPC_AGENCY_DEFAULT_BOUNDS[t_key] as Array
+		var lo: int = int(def_pair[0])
+		var hi: int = int(def_pair[1])
+		var pair_v: Variant = raw_bounds.get(t_key, raw_bounds.get(int(t_key), null))
+		if pair_v is Array and (pair_v as Array).size() >= 2:
+			var pa: Array = pair_v as Array
+			if typeof(pa[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(pa[1]) in [TYPE_INT, TYPE_FLOAT]:
+				var f0: float = float(pa[0])
+				var f1: float = float(pa[1])
+				if not is_nan(f0) and not is_inf(f0) and not is_nan(f1) and not is_inf(f1):
+					var c_lo: int = clampi(int(roundf(f0)), 1, 12)
+					var c_hi: int = clampi(int(roundf(f1)), c_lo, 12)
+					lo = c_lo
+					hi = c_hi
+				elif warn:
+					push_warning("GameData.npc_agency: non-finite tier_cadence_bounds['%s']; using default" % t_key)
+			elif warn:
+				push_warning("GameData.npc_agency: non-numeric tier_cadence_bounds['%s']; using default" % t_key)
+		elif raw_bounds.has(t_key) and warn:
+			push_warning("GameData.npc_agency: malformed tier_cadence_bounds['%s']; using default" % t_key)
+		norm_bounds[t_key] = [lo, hi]
+	out["tier_cadence_bounds"] = norm_bounds
+
+	# 2) Validate and clamp tier_cadence against tier_cadence_bounds.
+	var raw_cad_v: Variant = out.get("tier_cadence", null)
+	var raw_cad: Dictionary = raw_cad_v as Dictionary if raw_cad_v is Dictionary else {}
+	var norm_cad: Dictionary = {}
+	for t_key in ["0", "1", "2"]:
+		var b_pair: Array = norm_bounds[t_key] as Array
+		var lo: int = int(b_pair[0])
+		var hi: int = int(b_pair[1])
+		var def_c: int = clampi(int(_NPC_AGENCY_DEFAULT_CADENCE[t_key]), lo, hi)
+		var cv: Variant = raw_cad.get(t_key, raw_cad.get(int(t_key), null))
+		if cv == null or typeof(cv) not in [TYPE_INT, TYPE_FLOAT]:
+			if warn and raw_cad.has(t_key):
+				push_warning("GameData.npc_agency: invalid tier_cadence['%s']; defaulting to %d" % [t_key, def_c])
+			norm_cad[t_key] = def_c
+		else:
+			var fc: float = float(cv)
+			if is_nan(fc) or is_inf(fc):
+				if warn:
+					push_warning("GameData.npc_agency: non-finite tier_cadence['%s']; defaulting to %d" % [t_key, def_c])
+				norm_cad[t_key] = def_c
+			else:
+				var ic: int = int(roundf(fc))
+				var clamped_c: int = clampi(ic, lo, hi)
+				if clamped_c != ic and warn:
+					push_warning(
+						"GameData.npc_agency: tier_cadence['%s']=%d out of [%d, %d]; clamped to %d"
+						% [t_key, ic, lo, hi, clamped_c]
+					)
+				norm_cad[t_key] = clamped_c
+	out["tier_cadence"] = norm_cad
+
+	# 3) Validate scalar numeric tuning knobs against #51 GDD ranges.
+	out["npc_agency_keep_years"] = _validate_int_range(out, "npc_agency_keep_years", 10, 1, 100, warn)
+	out["demote_idle_seasons"] = _validate_int_range(out, "demote_idle_seasons", 80, 40, 200, warn)
+	out["max_npc_travel_seasons"] = _validate_int_range(out, "max_npc_travel_seasons", 12, 1, 24, warn)
+	out["max_coloc_shortlist"] = _validate_int_range(out, "max_coloc_shortlist", 16, 8, 32, warn)
+	out["max_coloc_encounters_per_place"] = _validate_int_range(
+		out, "max_coloc_encounters_per_place", 3, 1, 6, warn
+	)
+	out["upset_chance_threshold"] = _validate_float_range(out, "upset_chance_threshold", 0.35, 0.20, 0.45, warn)
+	out["ambition_reveal_attitude"] = _validate_int_range(out, "ambition_reveal_attitude", 30, -100, 100, warn)
+	out["rumour_window_seasons"] = _validate_int_range(out, "rumour_window_seasons", 8, 1, 40, warn)
+	out["coloc_encounter_chance"] = _validate_float_range(out, "coloc_encounter_chance", 0.32, 0.0, 1.0, warn)
+	out["mortal_agency_scale"] = _validate_float_range(out, "mortal_agency_scale", 1.0, 0.0, 2.0, warn)
+
+	# 4) Validate senior_and_core_ranks list.
+	var raw_ranks_v: Variant = out.get("senior_and_core_ranks", null)
+	var norm_ranks: Array = []
+	if raw_ranks_v is Array:
+		var seen_ranks: Dictionary = {}
+		for r_item in raw_ranks_v as Array:
+			var r_s: String = str(r_item).strip_edges()
+			if r_s != "" and not seen_ranks.has(r_s):
+				seen_ranks[r_s] = true
+				norm_ranks.append(r_s)
+	if norm_ranks.is_empty():
+		for def_r in _NPC_AGENCY_DEFAULT_RANKS:
+			norm_ranks.append(def_r)
+	out["senior_and_core_ranks"] = norm_ranks
+
+	# 5) Validate ambitions entries (Formula B weights, cooldowns, realm bounds, trait_weights).
+	var raw_ambs_v: Variant = out.get("ambitions", null)
+	var norm_ambs: Array = []
+	if raw_ambs_v is Array:
+		var seen_ids: Dictionary = {}
+		for i in (raw_ambs_v as Array).size():
+			var entry_v: Variant = (raw_ambs_v as Array)[i]
+			if not (entry_v is Dictionary):
+				if warn:
+					push_warning("GameData.npc_agency: ambitions[%d] is not a Dictionary (skipped)" % i)
+				continue
+			var entry: Dictionary = (entry_v as Dictionary).duplicate(true)
+			var aid: String = str(entry.get("id", "")).strip_edges()
+			if aid == "":
+				if warn:
+					push_warning("GameData.npc_agency: ambitions[%d] missing 'id' (skipped)" % i)
+				continue
+			if seen_ids.has(aid):
+				if warn:
+					push_warning("GameData.npc_agency: duplicate ambition id '%s' (keeping first)" % aid)
+				continue
+			seen_ids[aid] = true
+			entry["id"] = aid
+			entry["base_weight"] = _validate_float_range(entry, "base_weight", 1.0, 0.0, 10.0, warn)
+			entry["cooldown_seasons"] = _validate_int_range(entry, "cooldown_seasons", 6, 0, 40, warn)
+			entry["ttl_seasons"] = _validate_int_range(entry, "ttl_seasons", 8, 1, 40, warn)
+			entry["requires_travel"] = bool(entry.get("requires_travel", false))
+			var r_min: int = _validate_int_range(entry, "realm_min", 0, 0, 4, warn)
+			var r_max: int = _validate_int_range(entry, "realm_max", 4, r_min, 4, warn)
+			entry["realm_min"] = r_min
+			entry["realm_max"] = r_max
+			var hk: String = str(entry.get("hook_kind", "none")).strip_edges()
+			entry["hook_kind"] = hk if hk != "" else "none"
+			var tk: String = str(entry.get("title_key", "")).strip_edges()
+			entry["title_key"] = tk if tk != "" else ("npc_agency.%s.name" % aid)
+			var dk: String = str(entry.get("desc_key", "")).strip_edges()
+			entry["desc_key"] = dk if dk != "" else ("npc_agency.%s.desc" % aid)
+			var tw_raw: Variant = entry.get("trait_weights", null)
+			var tw_norm: Dictionary = {}
+			if tw_raw is Dictionary:
+				for t_k in (tw_raw as Dictionary):
+					var t_name: String = str(t_k).strip_edges()
+					var t_val: Variant = (tw_raw as Dictionary)[t_k]
+					if t_name != "" and typeof(t_val) in [TYPE_INT, TYPE_FLOAT]:
+						var tf: float = float(t_val)
+						if not is_nan(tf) and not is_inf(tf):
+							tw_norm[t_name] = clampf(tf, -2.0, 2.0)
+			entry["trait_weights"] = tw_norm
+			norm_ambs.append(entry)
+	out["ambitions"] = norm_ambs
+
+	return out
+
+
+const _NPC_ARCS_DEFAULT_STAGE_COOLDOWNS := {"1": 2, "2": 2, "3": 2, "4": 2}
+const _NPC_ARCS_DEFAULT_BASE_ADVANCE := {"1": 0.45, "2": 0.40, "3": 0.35, "4": 0.60}
+const _NPC_ARCS_DEFAULT_REALM_ESCAPE := {"0": 0.0, "1": 0.10, "2": 0.22, "3": 0.35, "4": 0.45}
+const _NPC_ARCS_DEFAULT_BASE_FATAL := {
+	"duel": 0.12,
+	"vendetta_ambush": 0.28,
+	"secret_realm_trap": 0.18,
+	"war_front": 0.15,
+	"extreme_execution": 0.50,
+}
+
+
+static func _validate_npc_emergent_arcs(raw: Dictionary, warn: bool) -> Dictionary:
+	const LBL := "GameData.npc_emergent_arcs"
+	var out: Dictionary = raw.duplicate(true)
+	out["version"] = _validate_int_range(out, "version", 1, 1, 999, warn, LBL)
+
+	var cfg_v: Variant = out.get("config", null)
+	var cfg: Dictionary = (cfg_v as Dictionary).duplicate(true) if cfg_v is Dictionary else {}
+	if warn and not (cfg_v is Dictionary):
+		push_warning("%s: missing 'config' dictionary (applying safe defaults)" % LBL)
+
+	var hard_max: int = _validate_int_range(cfg, "arc_hard_max", 80, 10, 200, warn, LBL)
+	cfg["arc_hard_max"] = hard_max
+	cfg["arc_target"] = _validate_int_range(cfg, "arc_target", 70, 1, hard_max, warn, LBL)
+	cfg["arc_band_min"] = _validate_int_range(cfg, "arc_band_min", 60, 0, int(cfg["arc_target"]), warn, LBL)
+	cfg["max_new_arcs_per_season"] = _validate_int_range(cfg, "max_new_arcs_per_season", 6, 1, 20, warn, LBL)
+	cfg["arc_warmup_cap"] = _validate_int_range(cfg, "arc_warmup_cap", 10, 1, 30, warn, LBL)
+	cfg["warmup_seasons"] = _validate_int_range(cfg, "warmup_seasons", 10, 1, 40, warn, LBL)
+	cfg["bootstrap_count"] = _validate_int_range(cfg, "bootstrap_count", 60, 0, hard_max, warn, LBL)
+	cfg["stage_max_seasons"] = _validate_int_range(cfg, "stage_max_seasons", 12, 4, 40, warn, LBL)
+	cfg["pair_arc_cooldown_seasons"] = _validate_int_range(cfg, "pair_arc_cooldown_seasons", 40, 4, 200, warn, LBL)
+	cfg["recent_closed_cap"] = _validate_int_range(cfg, "recent_closed_cap", 64, 16, 256, warn, LBL)
+	cfg["stage_cooldown_default"] = _validate_int_range(cfg, "stage_cooldown_default", 2, 0, 12, warn, LBL)
+	cfg["urgency_per_season"] = _validate_float_range(cfg, "urgency_per_season", 0.10, 0.01, 0.50, warn, LBL)
+	cfg["advance_floor"] = _validate_float_range(cfg, "advance_floor", 0.15, 0.05, 0.50, warn, LBL)
+	cfg["advance_cap"] = _validate_float_range(cfg, "advance_cap", 1.0, float(cfg["advance_floor"]), 1.0, warn, LBL)
+	cfg["family_share_min_mult"] = _validate_float_range(cfg, "family_share_min_mult", 0.5, 0.1, 1.0, warn, LBL)
+	cfg["family_share_max_mult"] = _validate_float_range(cfg, "family_share_max_mult", 2.0, 1.0, 5.0, warn, LBL)
+	cfg["family_share_floor"] = _validate_float_range(cfg, "family_share_floor", 0.02, 0.005, 0.25, warn, LBL)
+	cfg["max_family_share"] = _validate_float_range(cfg, "max_family_share", 0.25, 0.125, 0.50, warn, LBL)
+
+	var sc_raw: Dictionary = cfg.get("stage_cooldowns", {}) as Dictionary if cfg.get("stage_cooldowns") is Dictionary else {}
+	var sc_norm: Dictionary = {}
+	for sk in ["1", "2", "3", "4"]:
+		sc_norm[sk] = _validate_int_range(sc_raw, sk, int(_NPC_ARCS_DEFAULT_STAGE_COOLDOWNS[sk]), 0, 12, warn, LBL)
+	cfg["stage_cooldowns"] = sc_norm
+
+	var ba_raw: Dictionary = cfg.get("base_advance", {}) as Dictionary if cfg.get("base_advance") is Dictionary else {}
+	var ba_norm: Dictionary = {}
+	for sk in ["1", "2", "3", "4"]:
+		ba_norm[sk] = _validate_float_range(ba_raw, sk, float(_NPC_ARCS_DEFAULT_BASE_ADVANCE[sk]), 0.05, 1.0, warn, LBL)
+	cfg["base_advance"] = ba_norm
+
+	var mort_v: Variant = cfg.get("mortality", null)
+	var mort: Dictionary = (mort_v as Dictionary).duplicate(true) if mort_v is Dictionary else {}
+	mort["escape_floor"] = _validate_float_range(mort, "escape_floor", -0.30, -0.50, 0.0, warn, LBL)
+	mort["escape_cap"] = _validate_float_range(mort, "escape_cap", 0.85, 0.50, 0.95, warn, LBL)
+	mort["fatal_floor"] = _validate_float_range(mort, "fatal_floor", 0.02, 0.01, 0.20, warn, LBL)
+	mort["fatal_cap"] = _validate_float_range(mort, "fatal_cap", 0.65, float(mort["fatal_floor"]), 0.95, warn, LBL)
+	mort["cast_early_buffer_max"] = _validate_float_range(mort, "cast_early_buffer_max", 0.30, 0.0, 0.50, warn, LBL)
+	mort["cast_early_buffer_end_year"] = _validate_int_range(mort, "cast_early_buffer_end_year", 1230, 1200, 1400, warn, LBL)
+	mort["cast_early_buffer_span_years"] = _validate_float_range(mort, "cast_early_buffer_span_years", 30.0, 1.0, 200.0, warn, LBL)
+	mort["talisman_bonus"] = _validate_float_range(mort, "talisman_bonus", 0.25, 0.0, 0.50, warn, LBL)
+	mort["cautious_bonus"] = _validate_float_range(mort, "cautious_bonus", 0.15, 0.0, 0.40, warn, LBL)
+	mort["reckless_penalty"] = _validate_float_range(mort, "reckless_penalty", -0.15, -0.40, 0.0, warn, LBL)
+	mort["severe_injury_penalty"] = _validate_float_range(mort, "severe_injury_penalty", -0.15, -0.40, 0.0, warn, LBL)
+
+	var re_raw: Dictionary = mort.get("realm_escape", {}) as Dictionary if mort.get("realm_escape") is Dictionary else {}
+	var re_norm: Dictionary = {}
+	for rk in ["0", "1", "2", "3", "4"]:
+		re_norm[rk] = _validate_float_range(re_raw, rk, float(_NPC_ARCS_DEFAULT_REALM_ESCAPE[rk]), 0.0, 0.85, warn, LBL)
+	mort["realm_escape"] = re_norm
+
+	var bf_raw: Dictionary = mort.get("base_fatal", {}) as Dictionary if mort.get("base_fatal") is Dictionary else {}
+	var bf_norm: Dictionary = {}
+	for ck in _NPC_ARCS_DEFAULT_BASE_FATAL:
+		bf_norm[ck] = _validate_float_range(bf_raw, str(ck), float(_NPC_ARCS_DEFAULT_BASE_FATAL[ck]), 0.01, 1.0, warn, LBL)
+	for extra_k in bf_raw:
+		var ks: String = str(extra_k).strip_edges()
+		if ks != "" and not bf_norm.has(ks):
+			bf_norm[ks] = _validate_float_range(bf_raw, ks, 0.15, 0.01, 1.0, warn, LBL)
+	mort["base_fatal"] = bf_norm
+	cfg["mortality"] = mort
+	out["config"] = cfg
+
+	var raw_fams_v: Variant = out.get("families", null)
+	var norm_fams: Array = []
+	if raw_fams_v is Array:
+		var seen_fids: Dictionary = {}
+		for i in (raw_fams_v as Array).size():
+			var fv: Variant = (raw_fams_v as Array)[i]
+			if not (fv is Dictionary):
+				if warn:
+					push_warning("%s: families[%d] is not a Dictionary (skipped)" % [LBL, i])
+				continue
+			var fam: Dictionary = (fv as Dictionary).duplicate(true)
+			var fid: String = str(fam.get("id", "")).strip_edges()
+			if fid == "" or seen_fids.has(fid):
+				if warn:
+					push_warning("%s: families[%d] missing or duplicate id '%s' (skipped)" % [LBL, i, fid])
+				continue
+			seen_fids[fid] = true
+			fam["id"] = fid
+			fam["base_weight"] = _validate_float_range(fam, "base_weight", 1.0, 0.1, 5.0, warn, LBL)
+			fam["target_share"] = _validate_float_range(fam, "target_share", 0.125, 0.05, 0.25, warn, LBL)
+			fam["min_realm"] = _validate_int_range(fam, "min_realm", 0, 0, 4, warn, LBL)
+			fam["is_romance"] = bool(fam.get("is_romance", false))
+			fam["respects_celibate"] = bool(fam.get("respects_celibate", false))
+			if not (fam.get("variants") is Array):
+				fam["variants"] = []
+			norm_fams.append(fam)
+	out["families"] = norm_fams
+
 	return out

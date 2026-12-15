@@ -33,6 +33,7 @@ static func _drain_batch(s: Object, batch: SeasonBatch) -> Dictionary:
 static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 	s.sync_player(false)
 	s._release_transient_multi_run(false)
+	var is_sb: bool = s.has_method("is_sandbox_mode") and bool(s.call("is_sandbox_mode"))
 	return {
 		"version": SAVE_VERSION,
 		"seed": str(s.seed_value),
@@ -40,7 +41,7 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 		"rng_seed": str(s.rng.seed),
 		"year": s.year,
 		"season": s.season,
-		"player_id": s.player.id,
+		"player_id": s.player.id if s.player != null else "",
 		"db": s.db.to_dict(copy_tables),
 		"pending_event": s.pending_event.duplicate(true),
 		"pending_meta": s.pending_meta.duplicate(true),
@@ -50,7 +51,7 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 		"pending_way_glimpse": s.pending_way_glimpse.duplicate(true),
 		"life_over": s.life_over,
 		"epitaph": s.epitaph_text,
-		"cheated": s.cheated,
+		"cheated": bool(s.cheated) or is_sb,
 		"edge": s.edge,
 		"co_duyen_used": s.co_duyen_used.duplicate(true),
 		"season_time_used": s.season_time_used,
@@ -119,7 +120,8 @@ static func validate_db_dict(raw_db: Dictionary) -> String:
 ## attached to the transient outer envelope only; live table records are never mutated.
 ## Returns [constant OK] or a Godot [enum Error].
 static func save_to_store(s: Object, store: SaveStore, slot: String, extra_fields: Dictionary = {}) -> int:
-	if store == null or s.db == null or s.player == null:
+	var is_obs: bool = s.has_method("is_observer_mode") and bool(s.call("is_observer_mode"))
+	if store == null or s.db == null or (s.player == null and not is_obs):
 		return ERR_INVALID_PARAMETER
 	var doc: Dictionary = to_dict(s, false)
 	for k in extra_fields:
@@ -173,14 +175,14 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	for ik in ["year", "season"]:
 		if not DataRegistry.is_json_int(data[ik]):
 			return _err("Save has invalid '%s'." % ik)
-	if not (data["player_id"] is String) or str(data["player_id"]) == "":
+	if not (data["player_id"] is String):
 		return _err("Save has invalid 'player_id'.")
 	if not (data["db"] is Dictionary):
 		return _err("Save has invalid 'db'.")
 	var pid: String = str(data["player_id"])
 	var raw_db: Dictionary = data["db"]
 
-	# 1(c). Fail-closed fast-path w_meta pre-check BEFORE WorldDB.from_dict().
+	# 1(c). Fail-closed fast-path w_meta & w_observer_state pre-checks BEFORE WorldDB.from_dict().
 	var raw_tables_v: Variant = raw_db.get("tables", null)
 	if not (raw_tables_v is Dictionary):
 		return _err("Save database is missing a valid 'tables' object.")
@@ -188,10 +190,73 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	var raw_world_v: Variant = raw_tables.get("world", {})
 	if not (raw_world_v is Dictionary):
 		return _err("Save database has an invalid 'world' table.")
-	var raw_meta_v: Variant = (raw_world_v as Dictionary).get("w_meta", null)
+	var raw_world: Dictionary = raw_world_v as Dictionary
+	var raw_meta_v: Variant = raw_world.get("w_meta", null)
 	if raw_meta_v != null and not (raw_meta_v is Dictionary):
 		return _err("Save database has an invalid 'w_meta' record.")
 	var meta: Dictionary = raw_meta_v as Dictionary if raw_meta_v is Dictionary else {}
+
+	var obs_mode: String = "MORTAL_PLAY"
+	var obs_origin: String = ""
+	var obs_sandbox_latched: bool = false
+	var raw_obs_v: Variant = raw_world.get("w_observer_state", null)
+	if raw_obs_v != null:
+		if not (raw_obs_v is Dictionary):
+			return _err("Save database has an invalid 'w_observer_state' record.")
+		var raw_obs: Dictionary = raw_obs_v as Dictionary
+		if raw_obs.has("session_mode"):
+			if not (raw_obs["session_mode"] is String):
+				return _err("Save 'w_observer_state.session_mode' must be a String.")
+			obs_mode = str(raw_obs["session_mode"])
+			if not obs_mode in [
+				"MORTAL_PLAY",
+				"OBSERVER_READONLY",
+				"POST_DEATH_OBSERVER",
+				"OBSERVER_GOD",
+				"POSSESSED_SANDBOX",
+			]:
+				return _err("Save has unrecognized observer session_mode '%s'." % obs_mode)
+		if raw_obs.has("detached_origin"):
+			if not (raw_obs["detached_origin"] is String):
+				return _err("Save 'w_observer_state.detached_origin' must be a String.")
+			obs_origin = str(raw_obs["detached_origin"])
+			if not obs_origin in ["", "start", "detach", "post_death"]:
+				return _err("Save has unrecognized observer detached_origin '%s'." % obs_origin)
+		if raw_obs.has("sandbox_latched"):
+			if not (raw_obs["sandbox_latched"] is bool):
+				return _err("Save 'w_observer_state.sandbox_latched' must be a bool.")
+			obs_sandbox_latched = bool(raw_obs["sandbox_latched"])
+		for obs_ak in [
+			"watchlist_npcs",
+			"watchlist_sects",
+			"watchlist_arcs",
+			"memorials",
+			"spotlight_npcs",
+			"replay_descriptors",
+			"pinned_replays",
+			"intervention_log",
+		]:
+			if raw_obs.has(obs_ak) and not (raw_obs[obs_ak] is Array):
+				return _err("Save 'w_observer_state.%s' must be an Array." % obs_ak)
+		if raw_obs.has("rating_cursor") and not (raw_obs["rating_cursor"] is Dictionary):
+			return _err("Save 'w_observer_state.rating_cursor' must be a Dictionary.")
+		if raw_obs.has("intervention_count") and not DataRegistry.is_json_int(raw_obs["intervention_count"]):
+			return _err("Save 'w_observer_state.intervention_count' must be an exact integer.")
+	var obs_is_detached: bool = obs_mode in ["OBSERVER_READONLY", "POST_DEATH_OBSERVER", "OBSERVER_GOD"]
+	if obs_mode in ["OBSERVER_GOD", "POSSESSED_SANDBOX"] and not obs_sandbox_latched:
+		return _err("Save has inconsistent sandbox_latched=false for sandbox session_mode '%s'." % obs_mode)
+	if obs_mode in ["MORTAL_PLAY", "OBSERVER_READONLY", "POST_DEATH_OBSERVER"] and obs_sandbox_latched:
+		return _err("Save has inconsistent sandbox_latched=true for non-sandbox session_mode '%s'." % obs_mode)
+	if obs_mode == "POST_DEATH_OBSERVER" and obs_origin != "post_death":
+		return _err("Save has inconsistent detached_origin '%s' for session_mode 'POST_DEATH_OBSERVER'." % obs_origin)
+	if obs_mode == "OBSERVER_READONLY" and not (obs_origin in ["start", "detach"]):
+		return _err("Save has inconsistent detached_origin '%s' for session_mode 'OBSERVER_READONLY'." % obs_origin)
+	if obs_mode == "MORTAL_PLAY" and obs_origin != "":
+		return _err("Save has inconsistent detached_origin '%s' for session_mode 'MORTAL_PLAY'." % obs_origin)
+	if obs_is_detached and pid != "":
+		return _err("Save has non-empty 'player_id' ('%s') in detached observer mode '%s'." % [pid, obs_mode])
+	if not obs_is_detached and pid == "":
+		return _err("Save has invalid 'player_id'.")
 
 	var has_reg: bool = s.gd != null and s.gd.registry != null
 	var map_now: String = (
@@ -245,12 +310,16 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 		if db_err != "":
 			return _err(db_err)
 	var raw_people_v: Variant = raw_tables.get("people", null)
-	if not (raw_people_v is Dictionary) or not (raw_people_v as Dictionary).has(pid):
-		return _err("Save references missing player '%s'." % pid)
-	var raw_player_rec: Dictionary = (raw_people_v as Dictionary)[pid]
-	var char_err: String = Character.validate_dict(raw_player_rec)
-	if char_err != "":
-		return _err("Save has invalid player record: %s" % char_err)
+	var raw_player_rec: Dictionary = {}
+	if not obs_is_detached:
+		if not (raw_people_v is Dictionary) or not (raw_people_v as Dictionary).has(pid):
+			return _err("Save references missing player '%s'." % pid)
+		raw_player_rec = (raw_people_v as Dictionary)[pid]
+		var char_err: String = Character.validate_dict(raw_player_rec)
+		if char_err != "":
+			return _err("Save has invalid player record: %s" % char_err)
+	elif raw_tables.has("people") and not (raw_people_v is Dictionary):
+		return _err("Save database has an invalid 'people' table.")
 
 	for dk in [
 		"pending_event",
@@ -311,9 +380,9 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 				return _err("Save field 'co_duyen_used' has invalid key or count.")
 			parsed_co_duyen[int(pk.value)] = maxi(0, int(raw_cdu[k]))
 
-	# State-tuple invariants: (life_over, playthrough_status, playthrough_mode, player.alive, pending_perk_offer, pending_perk_context).
+	# State-tuple invariants: (session_mode, life_over, playthrough_status, playthrough_mode, player.alive, pending_perk_offer, pending_perk_context).
 	var next_life_over: bool = bool(data.get("life_over", false))
-	var player_alive: bool = bool(raw_player_rec.get("alive", true))
+	var player_alive: bool = bool(raw_player_rec.get("alive", true)) if not obs_is_detached else false
 	var next_mode: String = KarmicRules.MODE_ONE_LIFE
 	if data.has("playthrough_mode"):
 		if not (data["playthrough_mode"] is String):
@@ -321,37 +390,50 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 		next_mode = str(data["playthrough_mode"])
 		if next_mode != KarmicRules.MODE_ONE_LIFE and next_mode != KarmicRules.MODE_CONTINUE:
 			return _err("Save has unrecognized playthrough_mode '%s'." % next_mode)
-	var next_status: String = KarmicRules.STATUS_ENDED if next_life_over else KarmicRules.STATUS_ACTIVE
+	var next_status: String = "observer" if obs_is_detached else (KarmicRules.STATUS_ENDED if next_life_over else KarmicRules.STATUS_ACTIVE)
 	if data.has("playthrough_status"):
 		if not (data["playthrough_status"] is String):
 			return _err("Save field 'playthrough_status' must be a String.")
 		next_status = str(data["playthrough_status"])
-		if not next_status in [KarmicRules.STATUS_ACTIVE, KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED]:
+		if not next_status in [KarmicRules.STATUS_ACTIVE, KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED, "observer"]:
 			return _err("Save has unrecognized playthrough_status '%s'." % next_status)
-	if next_status == KarmicRules.STATUS_ACTIVE and (next_life_over or not player_alive):
-		return _err(
-			(
-				"Save has inconsistent active playthrough state (life_over=%s, alive=%s)."
-				% [str(next_life_over), str(player_alive)]
+	if obs_is_detached:
+		if next_status != "observer":
+			return _err(
+				"Save has inconsistent playthrough_status '%s' for detached observer mode '%s'."
+				% [next_status, obs_mode]
 			)
-		)
-	if (
-		next_status == KarmicRules.STATUS_SUCCESSION
-		and (not next_life_over or next_mode != KarmicRules.MODE_CONTINUE or player_alive)
-	):
-		return _err(
-			(
-				"Save has inconsistent succession playthrough state (mode=%s, life_over=%s, alive=%s)."
-				% [next_mode, str(next_life_over), str(player_alive)]
+		if next_life_over:
+			return _err("Save has life_over=true in detached observer mode '%s'." % obs_mode)
+	else:
+		if next_status == "observer":
+			return _err(
+				"Save has playthrough_status='observer' in non-observer session_mode '%s'." % obs_mode
 			)
-		)
-	if next_status == KarmicRules.STATUS_ENDED and (not next_life_over or player_alive):
-		return _err(
-			(
-				"Save has inconsistent ended playthrough state (life_over=%s, alive=%s)."
-				% [str(next_life_over), str(player_alive)]
+		if next_status == KarmicRules.STATUS_ACTIVE and (next_life_over or not player_alive):
+			return _err(
+				(
+					"Save has inconsistent active playthrough state (life_over=%s, alive=%s)."
+					% [str(next_life_over), str(player_alive)]
+				)
 			)
-		)
+		if (
+			next_status == KarmicRules.STATUS_SUCCESSION
+			and (not next_life_over or next_mode != KarmicRules.MODE_CONTINUE or player_alive)
+		):
+			return _err(
+				(
+					"Save has inconsistent succession playthrough state (mode=%s, life_over=%s, alive=%s)."
+					% [next_mode, str(next_life_over), str(player_alive)]
+				)
+			)
+		if next_status == KarmicRules.STATUS_ENDED and (not next_life_over or player_alive):
+			return _err(
+				(
+					"Save has inconsistent ended playthrough state (life_over=%s, alive=%s)."
+					% [str(next_life_over), str(player_alive)]
+				)
+			)
 
 	var next_perk_offer: Array = []
 	if data.has("pending_perk_offer"):
@@ -406,7 +488,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 				return _err("Save has invalid '%s': %s" % [pair[0], r_err])
 
 	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict, true)
-	if not loaded_db.has_record("people", pid):
+	if not obs_is_detached and not loaded_db.has_record("people", pid):
 		return _err("Save references missing player '%s'." % pid)
 
 	# --- COMMIT POINT: all pre-mutation checks passed; apply state atomically ---
@@ -414,6 +496,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	s._finish_ratings(false)
 	s._player_migrated = false
 	s._player_migration_refund_pts = 0
+	s._pending_sandbox_death = false
 	s._notices = []
 	s._events = []
 	s.last_rating_batch = {}
@@ -483,7 +566,10 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	if any_tree_realloc:
 		reallocate_migrated(s)
 	migrate_and_sanitize_talismans(s, data, pid, load_warnings)
-	s.player = Character.from_dict(s.db.get_record("people", pid))
+	if not obs_is_detached:
+		s.player = Character.from_dict(s.db.get_record("people", pid))
+	else:
+		s.player = null
 	if s.ticker != null:
 		s.ticker.player = s.player
 	var migrated: bool = s._player_migrated
@@ -495,12 +581,15 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	s.pending_perk_offer = next_perk_offer.duplicate(true)
 	s.pending_perk_context = next_perk_context
 	s.pending_way_glimpse = next_way_glimpse.duplicate(true)
-	s.cheated = bool(data.get("cheated", false)) or s.force_cheated
+	s.cheated = bool(data.get("cheated", false)) or s.force_cheated or obs_sandbox_latched
 	s.edge = bool(data.get("edge", true))
-	if not raw_player_rec.has("has_edge"):
-		s.player.has_edge = s.edge
-	s.season_time_used = clampf(float(data.get("season_time_used", s.player.season_time_used)), 0.0, 1.0)
-	s.player.season_time_used = s.season_time_used
+	if s.player != null:
+		if not raw_player_rec.has("has_edge"):
+			s.player.has_edge = s.edge
+		s.season_time_used = clampf(float(data.get("season_time_used", s.player.season_time_used)), 0.0, 1.0)
+		s.player.season_time_used = s.season_time_used
+	else:
+		s.season_time_used = 0.0
 	s.co_duyen_used = parsed_co_duyen
 	s.epitaph_text = str(data.get("epitaph", ""))
 	s.playthrough_mode = next_mode
@@ -514,7 +603,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	s.fated_continue_generation = (
 		maxi(0, int(data["fated_continue_generation"]))
 		if data.has("fated_continue_generation")
-		else (s.continue_generation if s.player.birth_mode == "thien_dinh" else 0)
+		else (s.continue_generation if (s.player != null and s.player.birth_mode == "thien_dinh") else 0)
 	)
 	s.heir_baselines = normalize_heir_baselines(Dictionary(data.get("heir_baselines", {})))
 	s.death_reloaded = bool(data.get("death_reloaded", false))
@@ -545,7 +634,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 			s.ticker.protected_person_ids[s._last_death_player_id] = true
 
 	# Active-life-only post-character grandfathering (ADR-0011 Section 3 Rule 8).
-	if not s.life_over and s.player.alive:
+	if s.player != null and not s.life_over and s.player.alive:
 		if s.player.known_diagrams.is_empty():
 			s._teach_starter_diagram()
 		var home_l: Dictionary = s.db.get_record("places", s.player.home_id)
@@ -580,32 +669,40 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 
 	if s.event_engine != null:
 		s.event_engine.busy = not s.pending_event.is_empty() or not s.pending_mercy.is_empty()
-	if not s.life_over and s.playthrough_mode == KarmicRules.MODE_ONE_LIFE:
+	if not s.life_over and not s.is_observer_mode() and s.playthrough_mode == KarmicRules.MODE_ONE_LIFE:
 		if (
 			s.playthrough_id == ""
 			or Achievements.should_mark_death_reloaded(s.playthrough_mode, s.playthrough_id, s.codex_store)
 		):
 			s.death_reloaded = true
 
-	s.knowledge = loaded_knowledge
+	s.knowledge = null if obs_is_detached else loaded_knowledge
 	s.ratings.normalise_loaded()
-	if not pending_ratings_dict.is_empty() and not s.life_over and s.ratings_on():
+	if not pending_ratings_dict.is_empty() and (not s.life_over or s.is_observer_mode()) and s.ratings_on():
 		s._rating_prev = SeasonBatch.from_results(s.ratings, pending_ratings_dict)
-	if not s.life_over and s.ratings_on():
+	if (not s.life_over or s.is_observer_mode()) and s.ratings_on():
 		if not current_ratings_dict.is_empty():
 			s._rating_batch = SeasonBatch.from_results(s.ratings, current_ratings_dict)
+		elif s.is_observer_mode() and data.has("rating_current"):
+			# ADR-0017 Decision 3.3 reload-mid-stride guard: keep _rating_batch null when observer saved with empty rating_current.
+			s._rating_batch = null
 		else:
 			s._start_ratings()
-	var out: Array = [
-		"Loaded %s — %s, %s." % [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage), s.clock_label()]
-	]
-	if migrated:
+	var out: Array = []
+	if s.player != null:
 		out.append(
-			(
-				"The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s"
-				% [s.player.tree_points, s._start_line()]
-			)
+			"Loaded %s — %s, %s."
+			% [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage), s.clock_label()]
 		)
+		if migrated:
+			out.append(
+				(
+					"The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s"
+					% [s.player.tree_points, s._start_line()]
+				)
+			)
+	else:
+		out.append("Loaded Observer World — %s." % s.clock_label())
 	s._reset_utility_talisman_toggles()
 	s._bump_state_revision()
 	return {"ok": true, "lines": out, "warnings": load_warnings, "newly_earned_achievements": s._check_achievements()}

@@ -406,6 +406,7 @@ static func sheet(s: GameSession, io: TerminalIO) -> Array:
 			% [c.dan_doc, int(c.dan_doc), c.tam_ma, CultivationRules.backlash_chance(c, gd, sh).total, c.linh_thach]
 		)
 	)
+	var cur_place: Dictionary = s.db.get_record("places", c.location_id)
 	var rate: float = (
 		CultivationRules
 		. rate_per_season(
@@ -413,9 +414,11 @@ static func sheet(s: GameSession, io: TerminalIO) -> Array:
 			gd,
 			s.db,
 			sh,
-			float(s.db.get_record("places", c.location_id).get("density", 1.0)),
+			LandQi.effective_base_density(cur_place),
 			false,
-			s.db.get_record("places", c.location_id).get("qi", {})
+			cur_place.get("qi", {}),
+			c.location_id,
+			LandQi.divine_mult(cur_place)
 		)
 		. total
 	)
@@ -758,14 +761,23 @@ static func explain(s: GameSession, what: String, io: TerminalIO = null) -> Arra
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
-	var density: float = float(s.db.get_record("places", c.location_id).get("density", 1.0))
+	var cur_place: Dictionary = s.db.get_record("places", c.location_id)
+	var density: float = LandQi.effective_base_density(cur_place)
 	match what:
 		"rate", "tu_vi", "cultivation":
 			return Array(
 				(
 					CultivationRules
 					. rate_per_season(
-						c, gd, s.db, sh, density, false, s.db.get_record("places", c.location_id).get("qi", {})
+						c,
+						gd,
+						s.db,
+						sh,
+						density,
+						false,
+						cur_place.get("qi", {}),
+						c.location_id,
+						LandQi.divine_mult(cur_place)
 					)
 					. lines()
 				)
@@ -1255,7 +1267,7 @@ static func here(s: GameSession) -> Array:
 				place.id,
 				s.gd.place_type(place.type).suffix,
 				region.get("name", ""),
-				float(place.density),
+				LandQi.effective_base_density(place),
 				int(place.danger),
 				", market" if place.market else "",
 				", bounties" if place.bounties else ""
@@ -1313,7 +1325,7 @@ static func stat_block(s: GameSession, place: Dictionary) -> Array:
 				str(qi.get("part_biome", "")).replace("_", " "),
 				int(tile[0]),
 				int(tile[1]),
-				float(qi.get("land_density", place.density)),
+				LandQi.effective_base_density(place, true),
 				", ".join(shares),
 				(", variants " + ", ".join(var_text)) if not var_text.is_empty() else ""
 			]
@@ -1329,21 +1341,25 @@ static func stat_block(s: GameSession, place: Dictionary) -> Array:
 			)
 		)
 	var sh: StatSheet = s.sheet()
+	var place_eff_d: float = LandQi.effective_base_density(place)
 	var st: Dictionary = LandQi.stacked_density(
 		s.gd,
 		s.player,
 		qi,
-		float(place.density),
+		place_eff_d,
 		sh.total("density_bonus"),
 		sh.total("home_array_density"),
-		sh.total("formation_power_pct")
+		sh.total("formation_power_pct"),
+		s.db,
+		str(place.get("id", "")),
+		LandQi.divine_mult(place)
 	)
 	out.append(
 		(
 			"  Density for you: %.2f (place %.2f%s); land match for you: x%.3f"
 			% [
 				float(st.total),
-				float(place.density),
+				place_eff_d,
 				(", " + ", ".join(PackedStringArray(st.lines))) if not st.lines.is_empty() else "",
 				LandQi.land_match(s.player, s.gd, qi).total
 			]
@@ -1391,7 +1407,7 @@ static func map(s: GameSession) -> Array:
 					% [
 						pid,
 						p.name,
-						float(p.density),
+						LandQi.effective_base_density(p),
 						int(p.danger),
 						" M" if p.market else "",
 						" S" if p.sect_id != "" else "",
@@ -1519,7 +1535,8 @@ static func show(s: GameSession, id: String) -> Array:
 				lines.append("    %s [%s]" % [person_line(s, m), m.get("sect_rank", "")])
 		"places":
 			lines.append(
-				"%s %s (%s) density %.2f danger %d" % [id, rec.name, rec.type, float(rec.density), int(rec.danger)]
+				"%s %s (%s) density %.2f danger %d"
+				% [id, rec.name, rec.type, LandQi.effective_base_density(rec), int(rec.danger)]
 			)
 		"events":
 			lines.append("năm %d: %s" % [int(rec.year), rec.text])

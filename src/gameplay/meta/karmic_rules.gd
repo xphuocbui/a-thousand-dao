@@ -28,6 +28,8 @@ static func normalize_mode(mode: String) -> String:
 ## Formula A: karma earned when a life ends.
 ## Optional [param fresh_milestones] / [param generation] / [param already_credited] evaluate the
 ## Gen 2+ fresh-achievement Karma floor (Q4b) without altering Formula A's fresh-vs-inherited realm check.
+## ADR-0017 Decision 1.2: callers (`session_succession.gd:346, 367`) pass
+## `s.cheated or s.is_sandbox_mode() or s.is_observer_mode()` for [param cheated] so Observer/Sandbox lives earn 0 karma.
 static func karma_earned(
 	gd: GameData,
 	mode: String,
@@ -72,6 +74,8 @@ static func fresh_achievement_config(gd: GameData) -> Dictionary:
 ## milestone not already credited (completed Great Project patronage, Major/Legendary quest clear,
 ## fresh NA/HT small-stage climbs, Ascension clear). Preserves Formula A's fresh-vs-inherited gate
 ## and leaves `heir_cost` untouched. Returns {karma: int, breakdown: Dictionary, newly_credited: Array}.
+## ADR-0017 Decision 1.2: callers (`session_succession.gd:346, 367`) pass
+## `s.cheated or s.is_sandbox_mode() or s.is_observer_mode()` for [param cheated] so Observer/Sandbox lives earn 0 karma.
 static func fresh_achievement_karma(
 	gd: GameData,
 	mode: String,

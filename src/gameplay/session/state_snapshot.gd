@@ -45,13 +45,69 @@ static func skill_label(gd: GameData, skill_key: String) -> String:
 	)
 
 
-## Read-only HUD / window guard and v2 companion summary snapshot (design/ux/beasts-window.md §8, ADR-0006).
-## Pure-peek: never mutates [param s], `WorldDB`, `Character`, or `rng`. Returns fail-closed defaults if no life is active.
+static func _is_observer_session(s: GameSession) -> bool:
+	if s == null:
+		return false
+	if s.has_method("is_observer_mode"):
+		return bool(s.call("is_observer_mode"))
+	var raw_mode: Variant = s.get("session_mode")
+	if raw_mode is String:
+		var mode_s: String = str(raw_mode)
+		if mode_s in ["POST_DEATH_OBSERVER", "OBSERVER_READONLY", "OBSERVER_GOD"]:
+			return true
+	return str(s.playthrough_status) == "observer"
+
+
+static func _is_sandbox_session(s: GameSession) -> bool:
+	if s == null:
+		return false
+	if s.has_method("is_sandbox_mode"):
+		return bool(s.call("is_sandbox_mode"))
+	var raw_latch: Variant = s.get("sandbox_latched")
+	if raw_latch is bool:
+		return bool(raw_latch)
+	return false
+
+
+static func _session_mode_of(s: GameSession) -> String:
+	if s == null:
+		return "MORTAL_PLAY"
+	if s.has_method("get_session_mode"):
+		var m: String = str(s.call("get_session_mode"))
+		if m != "":
+			return m
+	var raw_mode: Variant = s.get("session_mode")
+	if raw_mode is String and str(raw_mode) != "":
+		return str(raw_mode)
+	if str(s.playthrough_status) == "observer":
+		return "OBSERVER_GOD" if _is_sandbox_session(s) else "OBSERVER_READONLY"
+	return "MORTAL_PLAY"
+
+
+## Read-only HUD / window guard and v2 companion summary snapshot (design/ux/beasts-window.md §8, ADR-0006, ADR-0017).
+## Pure-peek: never mutates [param s], `WorldDB`, `Character`, or `rng`.
+## Branches cleanly for detached Observer Mode (`s.player == null` and `is_observer_mode()`) preserving
+## `playthrough_status` (`"observer"`) and `life_over = false`, and returns fail-closed defaults if no life is active.
 static func of(s: GameSession) -> Dictionary:
+	if s != null and s.player == null and _is_observer_session(s):
+		var obs_status: String = str(s.playthrough_status)
+		if obs_status == "":
+			obs_status = "observer"
+		var obs_out: Dictionary = _build_of(
+			true, false, 0.0, obs_status, false, 0, 0, 0, 0, 0, 0, 0, false, false, false, false, false
+		)
+		obs_out["observer_mode"] = true
+		obs_out["session_mode"] = _session_mode_of(s)
+		obs_out["sandbox_mode"] = _is_sandbox_session(s)
+		return obs_out.duplicate(true)
 	if s == null or s.player == null or s.gd == null or s.db == null:
-		return _build_of(
+		var empty_out: Dictionary = _build_of(
 			true, false, 0.0, KarmicRules.STATUS_ENDED, true, 0, 0, 0, 0, 0, 0, 0, false, false, false, false, false
 		)
+		empty_out["observer_mode"] = false
+		empty_out["session_mode"] = _session_mode_of(s)
+		empty_out["sandbox_mode"] = _is_sandbox_session(s)
+		return empty_out.duplicate(true)
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
@@ -129,28 +185,29 @@ static func of(s: GameSession) -> Dictionary:
 			else:
 				any_unfed_risk = true
 
-	return (
-		_build_of(
-			look_only,
-			event_wait,
-			fshare,
-			status,
-			is_over,
-			living_beasts.size(),
-			colony_count,
-			active_beast_count,
-			deployed_colony_count,
-			beast_feed_lt,
-			colony_feed_lt,
-			colony_diet_value,
-			overloaded,
-			any_injured,
-			any_unfed_risk,
-			any_disobedient,
-			has_natal
-		)
-		. duplicate(true)
+	var out_of: Dictionary = _build_of(
+		look_only,
+		event_wait,
+		fshare,
+		status,
+		is_over,
+		living_beasts.size(),
+		colony_count,
+		active_beast_count,
+		deployed_colony_count,
+		beast_feed_lt,
+		colony_feed_lt,
+		colony_diet_value,
+		overloaded,
+		any_injured,
+		any_unfed_risk,
+		any_disobedient,
+		has_natal
 	)
+	out_of["observer_mode"] = false
+	out_of["session_mode"] = _session_mode_of(s)
+	out_of["sandbox_mode"] = _is_sandbox_session(s)
+	return out_of.duplicate(true)
 
 
 static func _build_of(
@@ -204,12 +261,66 @@ static func _build_of(
 	}
 
 
-## Snapshot of the player's state, or {} when no life is in progress (guidance-layer.md Rule 9, AC-GL-21).
+## Snapshot of the player's state, a detached Observer snapshot when `s.player == null` in Observer Mode (`ADR-0017`),
+## or `{}` when no session/world/life is active (guidance-layer.md Rule 9, AC-GL-21).
 ## Preserves `skills` strictly as `Dictionary[String, int]` while adding `skill_labels`, sect/abode/beast summaries,
 ## and typed power metadata. Pure-peek: 0 DB writes, 0 RNG draws, deep-copied output.
 static func take(s: GameSession) -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
+	if s == null or s.gd == null or s.db == null:
 		return {}
+	if s.player == null:
+		if not _is_observer_session(s):
+			return {}
+		var obs_status: String = str(s.playthrough_status)
+		if obs_status == "":
+			obs_status = "observer"
+		return (
+			{
+				"observer_mode": true,
+				"session_mode": _session_mode_of(s),
+				"sandbox_mode": _is_sandbox_session(s),
+				"name": "",
+				"player_name": "",
+				"player_id": "",
+				"playthrough_status": obs_status,
+				"year": s.year,
+				"season": s.season,
+				"realm_index": -1,
+				"stage": -1,
+				"level": 0,
+				"realm_label": "",
+				"tu_vi": 0.0,
+				"age": 0.0,
+				"lifespan": 0.0,
+				"linh_thach": 0,
+				"vitality": 1.0,
+				"dan_doc": 0.0,
+				"tam_ma": 0.0,
+				"tree_points": 0,
+				"tree_nodes": 0,
+				"power": -1,
+				"power_rated": false,
+				"power_provisional": false,
+				"power_label": "Power" if s.ratings_on() else "Chiến lực",
+				"power_label_key": "stat.power" if s.ratings_on() else "stat.combat_power",
+				"sect_id": "",
+				"sect_contribution": 0,
+				"sect_standing": {},
+				"abode_grade": 0,
+				"abode_unpaid_seasons": 0,
+				"abode_dormant_count": 0,
+				"beasts_count": 0,
+				"beasts_injured": 0,
+				"colonies_count": 0,
+				"location_id": "",
+				"location": "",
+				"items": {},
+				"skills": {},
+				"skill_labels": {},
+				"alive": false,
+			}
+			. duplicate(true)
+		)
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
@@ -261,6 +372,9 @@ static func take(s: GameSession) -> Dictionary:
 
 	return (
 		{
+			"observer_mode": false,
+			"session_mode": _session_mode_of(s),
+			"sandbox_mode": _is_sandbox_session(s),
 			"name": c.name,
 			"player_name": c.name,
 			"player_id": c.id,
@@ -336,22 +450,25 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "tur
 		)
 
 	# Formula F5 non-time age burn detection (e.g. Cap #23 lifespan burn): fires iff |d_age_extra| >= 0.05.
-	var age_a: float = float(a.get("age", 0.0))
-	var age_b: float = float(b.get("age", 0.0))
-	var d_age_extra: float = (age_b - age_a) - float(d_seasons) / float(spy)
-	if absf(d_age_extra) >= AGE_BURN_EPSILON:
-		out.append(
-			_entry(
-				"age_burn",
-				age_a,
-				age_b,
-				d_age_extra,
-				"delta.age_burn",
-				{"years": d_age_extra},
-				"warn" if d_age_extra > 0.0 else "gain",
-				"Age burned: %+.1f y" % d_age_extra
+	# Skip in detached Observer Mode where no player body is aging.
+	var any_observer: bool = bool(a.get("observer_mode", false)) or bool(b.get("observer_mode", false))
+	if not any_observer:
+		var age_a: float = float(a.get("age", 0.0))
+		var age_b: float = float(b.get("age", 0.0))
+		var d_age_extra: float = (age_b - age_a) - float(d_seasons) / float(spy)
+		if absf(d_age_extra) >= AGE_BURN_EPSILON:
+			out.append(
+				_entry(
+					"age_burn",
+					age_a,
+					age_b,
+					d_age_extra,
+					"delta.age_burn",
+					{"years": d_age_extra},
+					"warn" if d_age_extra > 0.0 else "gain",
+					"Age burned: %+.1f y" % d_age_extra
+				)
 			)
-		)
 
 	var a_lv: int = int(a.get("level", 0))
 	var b_lv: int = int(b.get("level", 0))
@@ -569,7 +686,7 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "tur
 				"− " + ", ".join(lost)
 			)
 		)
-	if bool(a.get("alive", true)) and not bool(b.get("alive", true)):
+	if not bool(b.get("observer_mode", false)) and bool(a.get("alive", true)) and not bool(b.get("alive", true)):
 		out.append(_entry("alive", true, false, -1, "delta.death", {}, "critical", "DEATH"))
 	return out
 

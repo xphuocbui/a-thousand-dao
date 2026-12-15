@@ -802,12 +802,14 @@ func _exec_news(
 		# AC-NI-08: nothing new -> neither cooldown nor per-season count is spent!
 		return {"ok": true, "accepted": true, "nothing_new": true, "result_key": "nothing_new"}
 	_bump_season_count(meta, "news", season_now + int(verb.get("cooldown", 1)))
+	var rumour_pids: Array[String] = _stamp_rumour_seen_from_news(session, npc, shared, season_now)
 	effect_lines.append(str(shared.note))
 	return {
 		"ok": true,
 		"accepted": true,
 		"nothing_new": false,
 		"news_shared": shared,
+		"rumour_seen_pids": rumour_pids,
 		"result_key": "accept",
 		"subs": {"{rumour}": str(shared.rumour)}
 	}
@@ -838,6 +840,8 @@ func _exec_about(
 		return {"ok": true, "accepted": false, "result_key": "refuse", "subs": {"{target}": str(target.name)}}
 
 	_bump_season_count(meta, "about", season_now + int(verb.get("cooldown", 1)))
+	if session.knowledge != null:
+		session.knowledge.mark_rumour_seen(target_id, season_now)
 	var has_traits: bool = _gd.registry.has_file(NpcTraits.FILE)
 	var op: float = NpcTraits.opinion(_gd, _db, npc, target) if has_traits else 0.0
 	var info := {
@@ -2122,6 +2126,7 @@ func _exec_trait_verb(
 			effect_lines.append("Clan name invoked (+10 on Help/Trade with %s for 1 year)." % str(npc.name))
 		"command_mortals":
 			var shared: Dictionary = _pull_news_item(session, npc, season_now)
+			_stamp_rumour_seen_from_news(session, npc, shared, season_now)
 			var rum: String = str(
 				shared.get("rumour", "tình hình quanh %s tạm yên ổn" % _place_name(player.location_id))
 			)
@@ -2253,6 +2258,7 @@ func _exec_trait_verb(
 			var hist: Dictionary = _pull_history_lore(session, npc)
 			if hist.is_empty():
 				return {"ok": true, "accepted": true, "nothing_new": true, "result_key": "nothing_new"}
+			_stamp_rumour_seen_from_history(session, npc, hist, season_now)
 			subs["{rumour}"] = str(hist.summary)
 			_apply_attitude(npc, InteractionRules.attitude_delta(_gd, 2.0, pr), effect_lines)
 			effect_lines.append("History shared: %s" % str(hist.summary))
@@ -2389,6 +2395,7 @@ func _exec_trait_verb(
 			if session.knowledge != null and session.rng.randf() < 0.50:
 				var leaked: Dictionary = _pull_news_item(session, npc, season_now)
 				if not leaked.is_empty():
+					_stamp_rumour_seen_from_news(session, npc, leaked, season_now)
 					rum_d = str(leaked.rumour)
 					effect_lines.append("Over wine, %s let slip: %s" % [str(npc.name), str(leaked.note)])
 			subs["{rumour}"] = rum_d
@@ -3471,6 +3478,7 @@ func _pull_news_item(session: GameSession, npc: Dictionary, season_now: int, par
 func _pull_history_lore(session: GameSession, npc: Dictionary) -> Dictionary:
 	var seen: Array = Array(npc.get("shared_history_events", []))
 	var lines: Array = []
+	var event_ids: Array[String] = []
 	var npc_sect: String = str(npc.get("sect_id", ""))
 	var npc_place: String = str(npc.get("location_id", ""))
 	var npc_id: String = str(npc.id)
@@ -3487,18 +3495,117 @@ func _pull_history_lore(session: GameSession, npc: Dictionary) -> Dictionary:
 			or Array(ev.get("places", [])).has(npc_place)
 		):
 			seen.append(eid)
+			event_ids.append(eid)
 			lines.append(txt.trim_suffix("."))
 			if lines.size() >= 2:
 				break
 	if not lines.is_empty():
 		npc["shared_history_events"] = seen
-		return {"kind": "events", "lines": lines, "summary": "; ".join(lines)}
+		return {"kind": "events", "event_ids": event_ids, "lines": lines, "summary": "; ".join(lines)}
 	var pid: String = _reveal_unknown_place(session, npc)
 	return (
 		{"kind": "place", "place_id": pid, "summary": "di tích cổ %s từng xuất hiện trong sử sách" % _place_name(pid)}
 		if pid != ""
 		else {}
 	)
+
+
+func _stamp_one_rumour_pid(
+	session: GameSession, pid: String, season_now: int, stamped: Dictionary, out: Array[String]
+) -> void:
+	var clean_pid: String = pid.strip_edges()
+	if clean_pid == "" or stamped.has(clean_pid):
+		return
+	if session.player != null and clean_pid == str(session.player.id):
+		return
+	var rec: Dictionary = _db.peek_record("people", clean_pid)
+	if rec.is_empty() or not bool(rec.get("alive", false)) or bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+		return
+	session.knowledge.mark_rumour_seen(clean_pid, season_now)
+	stamped[clean_pid] = true
+	out.append(clean_pid)
+
+
+func _stamp_rumour_seen_from_news(
+	session: GameSession, npc: Dictionary, shared: Dictionary, season_now: int
+) -> Array[String]:
+	var out: Array[String] = []
+	if session == null or session.knowledge == null or _db == null:
+		return out
+	var stamped: Dictionary = {}
+	var npc_id: String = str(npc.get("id", "")).strip_edges()
+	var npc_place: String = str(npc.get("location_id", "")).strip_edges()
+	_stamp_one_rumour_pid(session, npc_id, season_now, stamped, out)
+	# 1. Subjects named in a shared WorldDB news event.
+	if str(shared.get("kind", "")) == "event":
+		var eid: String = str(shared.get("event_id", "")).strip_edges()
+		if eid != "":
+			var ev: Dictionary = _db.peek_record("events", eid)
+			for raw_p in Array(ev.get("people", [])):
+				_stamp_one_rumour_pid(session, str(raw_p), season_now, stamped, out)
+	# 2. Spoken-to NPC's direct ties (master, disciples, spouse, friends, rivals).
+	if npc_id != "":
+		for raw_tie in _db.ties_of(npc_id):
+			if not (raw_tie is Dictionary):
+				continue
+			var trec: Dictionary = raw_tie as Dictionary
+			var a_id: String = str(trec.get("a", ""))
+			var b_id: String = str(trec.get("b", ""))
+			var other_id: String = b_id if a_id == npc_id else a_id
+			_stamp_one_rumour_pid(session, other_id, season_now, stamped, out)
+	# 3. Active travelers departing from, passing through, or heading to the current place.
+	if npc_place != "":
+		var people_tbl: Dictionary = _db.table_view("people")
+		for tid in NpcTravelResolver.active_traveler_ids(_db):
+			var raw_tr: Variant = people_tbl.get(tid, null)
+			if not (raw_tr is Dictionary):
+				continue
+			var tr_rec: Dictionary = raw_tr as Dictionary
+			var ag_v: Variant = tr_rec.get("agent", null)
+			if not (ag_v is Dictionary):
+				continue
+			var tv: Variant = (ag_v as Dictionary).get("travel", null)
+			if not (tv is Dictionary):
+				continue
+			var tr: Dictionary = tv as Dictionary
+			if (
+				str(tr.get("origin_id", "")) == npc_place
+				or str(tr.get("dest_id", "")) == npc_place
+				or str(tr.get("route_step_id", "")) == npc_place
+			):
+				_stamp_one_rumour_pid(session, tid, season_now, stamped, out)
+		# 4. Co-located NPCs carrying active agency or notable status at the current place.
+		for raw_loc_p in _db.living():
+			if not (raw_loc_p is Dictionary):
+				continue
+			var lp: Dictionary = raw_loc_p as Dictionary
+			if str(lp.get("location_id", "")) != npc_place:
+				continue
+			if (
+				lp.has("agent")
+				or str(lp.get("sect_rank", "")) != ""
+				or int(lp.get("realm_index", 0)) >= 2
+			):
+				_stamp_one_rumour_pid(session, str(lp.get("id", "")), season_now, stamped, out)
+	return out
+
+
+func _stamp_rumour_seen_from_history(
+	session: GameSession, npc: Dictionary, hist: Dictionary, season_now: int
+) -> Array[String]:
+	var out: Array[String] = []
+	if session == null or session.knowledge == null or _db == null:
+		return out
+	var stamped: Dictionary = {}
+	_stamp_one_rumour_pid(session, str(npc.get("id", "")), season_now, stamped, out)
+	for raw_eid in Array(hist.get("event_ids", [])):
+		var eid: String = str(raw_eid).strip_edges()
+		if eid == "":
+			continue
+		var ev: Dictionary = _db.peek_record("events", eid)
+		for raw_p in Array(ev.get("people", [])):
+			_stamp_one_rumour_pid(session, str(raw_p), season_now, stamped, out)
+	return out
 
 
 func _outbound_market() -> Market:

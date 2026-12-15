@@ -548,7 +548,7 @@ static func estimate_reach_seasons(
 		if gd != null and sheet != null:
 			var density: float = 1.0
 			if db != null and player.location_id != "":
-				density = float(db.get_record("places", player.location_id).get("density", 1.0))
+				density = LandQi.effective_base_density(db.get_record("places", player.location_id))
 			var rate: float = CultivationRules.rate_per_season(player, gd, db, sheet, density).total
 			if rate > EPS:
 				var need_tu_vi: float = maxf(0.0, CultivationRules.level_requirement(player, gd) - player.tu_vi)

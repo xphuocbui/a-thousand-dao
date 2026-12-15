@@ -50,16 +50,27 @@ func book_meta(book_id: String) -> Dictionary:
 	return {}
 
 
-## Rule 9 writing gate: only Fated-birth (`thien_dinh`) lives that are not `cheated` write
-static func can_write(c: Character, cheated: bool) -> bool:
+## Rule 9 / ADR-0017 writing gate: only Fated-birth (`thien_dinh`) lives that are not `cheated`
+## and not in Observer or Sandbox mode (`observer_or_sandbox == false`) write to profile [CodexStore].
+static func can_write(c: Character, cheated: bool, observer_or_sandbox: bool = false) -> bool:
+	if observer_or_sandbox:
+		return false
 	return c != null and c.birth_mode == "thien_dinh" and not cheated
 
 
 ## Records a seen or known discovery in [param book] for [param entry_id].
-func record(book: String, entry_id: String, level: String, c: Character, cheated: bool, year: int) -> bool:
+func record(
+	book: String,
+	entry_id: String,
+	level: String,
+	c: Character,
+	cheated: bool,
+	year: int,
+	observer_or_sandbox: bool = false
+) -> bool:
 	if book == "" or book == BOOK_LIVES or entry_id == "":
 		return false
-	if not can_write(c, cheated):
+	if not can_write(c, cheated, observer_or_sandbox):
 		return false
 	var res: Dictionary = store.promote(book, entry_id, level, {"year": year, "life": c.name})
 	if not bool(res.get("newly_known", false)):
@@ -68,18 +79,25 @@ func record(book: String, entry_id: String, level: String, c: Character, cheated
 	return bool(meta.get("counts_for_karma", true))
 
 
-## Records a fixed-cast member's fate from the current life (gated by Rule 9).
-func record_cast_fate(cast_key: String, fate_entry: Dictionary, c: Character, cheated: bool) -> bool:
-	if cast_key == "" or not can_write(c, cheated):
+## Records a fixed-cast member's fate from the current life (gated by Rule 9 / ADR-0017).
+func record_cast_fate(
+	cast_key: String, fate_entry: Dictionary, c: Character, cheated: bool, observer_or_sandbox: bool = false
+) -> bool:
+	if cast_key == "" or not can_write(c, cheated, observer_or_sandbox):
 		return false
 	return store.add_cast_fate(cast_key, fate_entry)
 
 
-## Writes a Lives chronicle entry on death. Always writes regardless of birth mode, `cheated`,
+## Writes a Lives chronicle entry on death for mortal lives (blocked in Observer and Sandbox modes, ADR-0017).
 func record_life(
 	s: GameSession, cause: String, mode_override: String = "", playthrough_id_override: String = ""
 ) -> Dictionary:
 	if s == null or s.player == null:
+		return {}
+	if (
+		(s.has_method("is_sandbox_mode") and bool(s.call("is_sandbox_mode")))
+		or (s.has_method("is_observer_mode") and bool(s.call("is_observer_mode")))
+	):
 		return {}
 	var c: Character = s.player
 	var pid: String = playthrough_id_override
@@ -126,8 +144,14 @@ func record_life(
 	return rec
 
 
-## Writes a pre-built Lives record directly to the store (always writes, Rule 9).
+## Writes a pre-built Lives record directly to the store (Rule 9; blocked for Sandbox/Observer records, ADR-0017).
 func record_life_data(life_rec: Dictionary) -> Dictionary:
+	if (
+		bool(life_rec.get("sandbox_mode", false))
+		or str(life_rec.get("mode", "")) == "observer"
+		or str(life_rec.get("playthrough_status", "")) == "observer"
+	):
+		return {}
 	var rec: Dictionary = life_rec.duplicate(true)
 	store.add_life(rec)
 	return rec
@@ -159,9 +183,11 @@ func is_talisman_pattern_known(pattern_id: String) -> bool:
 	return is_known(BOOK_RECIPES, pattern_id)
 
 
-## Records a discovered talisman pattern [param pattern_id] as known in the Codex (gated by Rule 9).
-func record_talisman_pattern(pattern_id: String, c: Character, cheated: bool, year: int) -> bool:
-	return record(BOOK_RECIPES, pattern_id, CodexStore.LEVEL_KNOWN, c, cheated, year)
+## Records a discovered talisman pattern [param pattern_id] as known in the Codex (gated by Rule 9 / ADR-0017).
+func record_talisman_pattern(
+	pattern_id: String, c: Character, cheated: bool, year: int, observer_or_sandbox: bool = false
+) -> bool:
+	return record(BOOK_RECIPES, pattern_id, CodexStore.LEVEL_KNOWN, c, cheated, year, observer_or_sandbox)
 
 
 ## All currently authored alchemy recipes known in the Codex, each marked `"remembered": true`.

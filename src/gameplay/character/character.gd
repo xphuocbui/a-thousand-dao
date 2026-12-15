@@ -2,6 +2,39 @@ class_name Character
 extends RefCounted
 ## One cultivator: the player or any NPC. The world database stores people as [method to_dict] records, so the player is "just a person" (Dwarf Fortress style)
 
+## Closed set of optional keys conditionally omitted by [method to_dict] when [member is_player] is `true`
+## (`ADR-0017` Decision 1.3).
+##
+## Contract with `GameSession.sync_player()`:
+## - [method to_dict] is 100% authoritative for every key it emits (`rec.has(k)` is never overwritten from `old`).
+## - The 4 tick-written keys (`former_sect_id`, `marital_status`, `late_spouse`, `late_dao_lu`) are pulled from
+##   `old` onto the live `player` prior to [method to_dict], preserving sect-collapse and widowhood updates.
+## - The remaining 10 `Character`-owned optional keys stay cleared when omitted by [method to_dict] across
+##   `sync_player()` and save/load.
+## - Any key on `old` absent from both `rec` and [constant OWNED_OPTIONAL_KEYS] (world-owned NPC/observer/divine/arc
+##   metadata such as `evergreen_prodigy`, `thien_xu_heat`, `agent`, `observer_watched`, `divine_touched`,
+##   `prior_player`, `divine_blessings`, etc.) is copied forward untouched across `sync_player()`, Possess, and Detach.
+##
+## Keep strictly aligned with every conditional branch in [method to_dict] (`is_player == true`).
+const OWNED_OPTIONAL_KEYS: Array[String] = [
+	# 10 Character-owned optional keys (clear stays cleared across sync_player + save/load)
+	"gp_access_toggles",
+	"dao_do_masteries",
+	"bonus_mastery_points",
+	"canonical_dao",
+	"dao_facet",
+	"scripted_dao",
+	"avatar_way_id",
+	"prep_choice_presets",
+	"stored_jade_art",
+	"si_chosen_tag",
+	# 4 tick-written keys (pulled from DB onto Character before to_dict() in sync_player())
+	"former_sect_id",
+	"marital_status",
+	"late_spouse",
+	"late_dao_lu",
+]
+
 ## World-database id ("p12"); empty until registered.
 var id: String = ""
 var name: String = ""

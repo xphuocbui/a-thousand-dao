@@ -1804,12 +1804,13 @@ func learn_blueprint(c: Character, item_id: String, opts: Dictionary = {}) -> Di
 	else:
 		_db.remove("items", item_id)
 	var cheated: bool = bool(opts.get("cheated", false))
+	var tainted: bool = bool(opts.get("sandbox_tainted", false))
 	var year: int = int(opts.get("year", 0))
 	var codex_opt: Variant = opts.get("codex", null)
 	var store_opt: Variant = opts.get("codex_store", null)
 	if codex_opt is Codex:
-		(codex_opt as Codex).record(Codex.BOOK_RECIPES, tpl_id, CodexStore.LEVEL_KNOWN, c, cheated, year)
-	elif store_opt is CodexStore and Codex.can_write(c, cheated):
+		(codex_opt as Codex).record(Codex.BOOK_RECIPES, tpl_id, CodexStore.LEVEL_KNOWN, c, cheated, year, tainted)
+	elif store_opt is CodexStore and Codex.can_write(c, cheated, tainted):
 		(store_opt as CodexStore).record_blueprint(tpl_id, {"year": year, "life": c.name})
 	return {
 		"ok": true,

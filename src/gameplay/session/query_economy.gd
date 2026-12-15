@@ -778,13 +778,62 @@ static func _player_needed_craft_goods(s: Object, gd: GameData, c: Character) ->
 	return needed
 
 
+static func _is_observer_mode_obj(s: Object) -> bool:
+	if s == null:
+		return false
+	if s.get("player") == null:
+		return true
+	if s.has_method(&"is_observer_mode"):
+		return bool(s.call(&"is_observer_mode"))
+	return false
+
+
+static func _pure_world_money_m(db: WorldDB) -> float:
+	if db == null:
+		return 0.0
+	var total_m: float = 0.0
+	for raw_s in db.all("sects"):
+		if raw_s is Dictionary:
+			var tr_v: Variant = (raw_s as Dictionary).get("treasury")
+			if tr_v != null:
+				total_m += maxf(0.0, float(tr_v))
+	var check_player: bool = db.player_id() != ""
+	var dirty_p: bool = db.has_dirty_purses()
+	for raw_p in db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if check_player and bool(p.get("is_player", false)):
+			continue
+		var al: Variant = p.get("alive")
+		if al != null and not bool(al):
+			continue
+		if dirty_p:
+			var pid_s: String = str(p.get("id", ""))
+			if pid_s != "":
+				total_m += maxf(0.0, db.peek_purse(pid_s))
+				continue
+		var lt_v: Variant = p.get("linh_thach")
+		if lt_v != null:
+			total_m += maxf(0.0, float(lt_v))
+	for raw_m in db.all(MoneyLedger.TABLE):
+		if raw_m is Dictionary:
+			var md: Dictionary = raw_m as Dictionary
+			if str(md.get("id", "")) != MoneyLedger.BOOKS:
+				var bal_v: Variant = md.get("balance")
+				if bal_v != null:
+					total_m += maxf(0.0, float(bal_v))
+	return total_m
+
+
 static func _empty_economy_view(
-	year_i: int, season_i: int, pm_id: String, pr_id: String, pr_name: String
+	year_i: int, season_i: int, pm_id: String, pr_id: String, pr_name: String, is_obs: bool = false
 ) -> Dictionary:
 	var eg: Array[Dictionary] = []
 	var em: Array[Dictionary] = []
 	var ec: Array[Dictionary] = []
 	return {
+		"observer_mode": is_obs,
 		"season": season_i,
 		"year": year_i,
 		"elapsed_seasons": 0,
@@ -798,9 +847,12 @@ static func _empty_economy_view(
 			"active_goods": 0,
 			"specialty_count": 0,
 			"market_count": 0,
+			"active_markets": 0,
 			"active_links": 0,
 			"world_output_lt": 0.0,
-			"world_stock_lt": 0.0
+			"world_stock_lt": 0.0,
+			"world_money_m": 0.0,
+			"avg_price_index": 1.0,
 		},
 		"goods": eg,
 		"markets": em,
@@ -824,7 +876,8 @@ static func _market_price_end(mp: Dictionary) -> Dictionary:
 ## special1..2).
 static func economy_view(s: Object) -> Dictionary:
 	if s == null:
-		return _empty_economy_view(0, 0, "", "", "")
+		return _empty_economy_view(0, 0, "", "", "", false)
+	var is_obs: bool = _is_observer_mode_obj(s)
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var player_region_id: String = ""
@@ -837,7 +890,7 @@ static func economy_view(s: Object) -> Dictionary:
 			player_region_name = str(pr_rec.get("name", ""))
 			player_market_id = WorldEconomy.market_of_region(db, pr_rec)
 	if gd == null:
-		return _empty_economy_view(s.year, s.season, player_market_id, player_region_id, player_region_name)
+		return _empty_economy_view(s.year, s.season, player_market_id, player_region_id, player_region_name, is_obs)
 
 	# 1. Build canonical catalogue of all 36 raw trade goods (11 herbs + 25 materials).
 	var catalog_ids: Array[String] = []
@@ -1051,7 +1104,7 @@ static func economy_view(s: Object) -> Dictionary:
 	var recipe_index: Dictionary = _build_recipe_herb_index(gd)
 	var needed_crafts_set: Dictionary = _player_needed_craft_goods(s, gd, s.player)
 	var realized_arb_by_good: Dictionary = {}
-	if s.player != null and db != null and not market_recs.is_empty():
+	if db != null and not market_recs.is_empty():
 		var arb_v: Dictionary = _QueryMarket.net_arbitrage_view(s, 0)
 		for list_spec in [["routes", true], ["hypothetical_routes", false]]:
 			var is_exec_list: bool = bool(list_spec[1])
@@ -1069,6 +1122,7 @@ static func economy_view(s: Object) -> Dictionary:
 				)
 				if margin_v <= 0.0:
 					continue
+				var rt_exec: bool = bool(rt.get("executable", is_exec_list)) if not is_obs else false
 				var prev_v: Variant = realized_arb_by_good.get(rgid, null)
 				var take: bool = false
 				if not (prev_v is Dictionary):
@@ -1076,14 +1130,14 @@ static func economy_view(s: Object) -> Dictionary:
 				else:
 					var pd: Dictionary = prev_v as Dictionary
 					var prev_exec: bool = bool(pd.get("executable", false))
-					if is_exec_list and not prev_exec:
+					if rt_exec and not prev_exec:
 						take = true
-					elif is_exec_list == prev_exec and margin_v > float(pd.get("margin", 0.0)) + 1e-6:
+					elif rt_exec == prev_exec and margin_v > float(pd.get("margin", 0.0)) + 1e-6:
 						take = true
 				if take:
 					realized_arb_by_good[rgid] = {
 						"margin": snappedf(margin_v, 0.1),
-						"executable": is_exec_list,
+						"executable": rt_exec,
 						"net_profit": int(rt.get("realized_net_profit", 0)) if is_exec_list else 0,
 						"origin_market_id": str(rt.get("origin_market_id", "")),
 						"dest_market_id": str(rt.get("dest_market_id", "")),
@@ -1193,6 +1247,18 @@ static func economy_view(s: Object) -> Dictionary:
 				)
 			)
 			local_stk = float(_QCommon.as_dict(pc_rec.get("pool", null)).get(gid_s, 0.0))
+		else:
+			# Detached Observer Mode / unattached: use real continental avg price, avg scarcity, and world stock
+			# instead of flat 100% / Stock: 0.
+			var sf_sum: float = 0.0
+			if not m_prices.is_empty():
+				for mp_s in m_prices:
+					sf_sum += float(mp_s.scarcity)
+				local_sf = sf_sum / float(m_prices.size())
+			else:
+				local_sf = 1.0
+			local_cls_p = avg_mult / maxf(0.01, local_sf)
+			local_stk = w_stk
 		var local_mult: float = local_cls_p * local_sf
 		var local_unit_p: float = snappedf(uval * local_mult, 0.1)
 		var def_end := {"market_id": "", "region_name": "", "price_mult": 1.0, "unit_price": snappedf(uval, 0.1)}
@@ -1227,6 +1293,20 @@ static func economy_view(s: Object) -> Dictionary:
 			else {}
 		)
 		var r_margin: float = float(arb_info.get("margin", 0.0))
+		var min_end: Dictionary = _market_price_end(m_prices[0]) if not m_prices.is_empty() else def_end.duplicate()
+		var max_end: Dictionary = (
+			_market_price_end(m_prices[m_prices.size() - 1]) if not m_prices.is_empty() else def_end.duplicate()
+		)
+		var cont_spread_pct: float = (
+			snappedf(maxf(0.0, ((float(max_end.price_mult) / maxf(0.01, float(min_end.price_mult))) - 1.0) * 100.0), 0.1)
+			if not m_prices.is_empty()
+			else 0.0
+		)
+		var r_orig_mk: String = str(arb_info.get("origin_market_id", ""))
+		var r_dest_mk: String = str(arb_info.get("dest_market_id", ""))
+		if is_obs and r_orig_mk == "" and not m_prices.is_empty():
+			r_orig_mk = str(min_end.market_id)
+			r_dest_mk = str(max_end.market_id)
 		(
 			goods_out
 			. append(
@@ -1259,20 +1339,16 @@ static func economy_view(s: Object) -> Dictionary:
 						"scarcity_factor": snappedf(local_sf, 0.001),
 						"local_unit_price": local_unit_p
 					},
-					"min_market": _market_price_end(m_prices[0]) if not m_prices.is_empty() else def_end.duplicate(),
-					"max_market":
-					(
-						_market_price_end(m_prices[m_prices.size() - 1])
-						if not m_prices.is_empty()
-						else def_end.duplicate()
-					),
+					"min_market": min_end,
+					"max_market": max_end,
+					"continental_spread_pct": cont_spread_pct,
 					"realized_net_margin": r_margin,
 					"realized_net_margin_pct": r_margin,
 					"realized_net_profitable": r_margin > 0.0,
 					"realized_executable": bool(arb_info.get("executable", false)),
 					"realized_net_profit": int(arb_info.get("net_profit", 0)),
-					"realized_origin_market": str(arb_info.get("origin_market_id", "")),
-					"realized_dest_market": str(arb_info.get("dest_market_id", "")),
+					"realized_origin_market": r_orig_mk,
+					"realized_dest_market": r_dest_mk,
 					"needed_for_player_crafts": needed_crafts_set.has(gid_s),
 					"top_provinces": top_p,
 					"market_prices": m_prices,
@@ -1545,10 +1621,11 @@ static func economy_view(s: Object) -> Dictionary:
 			if m_cls.has(cid_s):
 				cp_sum += float(_QCommon.as_dict(m_cls[cid_s]).get("p", 1.0))
 				cp_n += 1
+		var avg_cp_v: float = (cp_sum / float(cp_n)) if cp_n > 0 else 1.0
 		var loc_cp: float = (
 			float(player_reg_pi.get(cid_s, float(_QCommon.as_dict(player_market_cls.get(cid_s, null)).get("p", 1.0))))
 			if not player_market.is_empty()
-			else 1.0
+			else avg_cp_v
 		)
 		var pcd: Dictionary = _QCommon.as_dict(player_cls_details.get(cid_s, null))
 		var c_pmin: float = snappedf(float(p_min_map.get(kind_s, 0.5)), 0.001)
@@ -1596,7 +1673,14 @@ static func economy_view(s: Object) -> Dictionary:
 	var elapsed_seasons: int = maxi(0, maxi(cur_abs - start_abs, max_market_season))
 	var market_initialized: bool = elapsed_seasons > 0 or max_market_season > 0
 
+	var cont_price_sum: float = 0.0
+	for m_o in markets_out:
+		cont_price_sum += float(m_o.get("avg_price_mult", 1.0))
+	var cont_avg_price_idx: float = (cont_price_sum / float(markets_out.size())) if not markets_out.is_empty() else 1.0
+	var world_money_m: float = _pure_world_money_m(db)
+
 	return {
+		"observer_mode": is_obs,
 		"season": s.season,
 		"year": s.year,
 		"elapsed_seasons": elapsed_seasons,
@@ -1610,9 +1694,12 @@ static func economy_view(s: Object) -> Dictionary:
 			"active_goods": active_goods_n,
 			"specialty_count": spec_count_n,
 			"market_count": markets_out.size(),
+			"active_markets": markets_out.size(),
 			"active_links": open_links.size(),
 			"world_output_lt": snappedf(world_output_sum, 0.1),
-			"world_stock_lt": snappedf(world_stock_sum, 0.1)
+			"world_stock_lt": snappedf(world_stock_sum, 0.1),
+			"world_money_m": snappedf(world_money_m, 0.1),
+			"avg_price_index": snappedf(cont_avg_price_idx, 0.001),
 		},
 		"goods": goods_out,
 		"markets": markets_out,

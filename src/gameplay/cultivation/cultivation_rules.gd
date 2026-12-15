@@ -11,6 +11,8 @@ static func curve_factor(c: Character, gd: GameData) -> float:
 
 
 ## Formulas I: cultivation per season, computed once at the start of the season.
+## Pass [param place_id_override] when previewing a remote place and [param qi_mult_divine] >= 0.0 to override
+## the divine land-qi multiplier explicitly (default -1.0 auto-resolves from [param db] when available).
 static func rate_per_season(
 	c: Character,
 	gd: GameData,
@@ -18,10 +20,13 @@ static func rate_per_season(
 	sheet: StatSheet,
 	density: float,
 	closed_door: bool = false,
-	qi: Dictionary = {}
+	qi: Dictionary = {},
+	place_id_override: String = "",
+	qi_mult_divine: float = -1.0
 ) -> Breakdown:
 	var rules: Dictionary = gd.cultivation_rules()
 	var realm: Dictionary = gd.realm(c.realm_index)
+	var eff_place_id: String = place_id_override if place_id_override != "" else (c.location_id if c != null else "")
 	var b := Breakdown.new("Tu vi / season")
 	b.base("%s base rate" % realm.name, float(realm.base_rate))
 	b.mul("Root curve (row %d)" % c.linh_can.n_eff(gd), curve_factor(c, gd))
@@ -43,7 +48,8 @@ static func rate_per_season(
 			sheet.total("home_array_density"),
 			sheet.total("formation_power_pct"),
 			db,
-			c.location_id if c != null else ""
+			eff_place_id,
+			qi_mult_divine
 		)
 		b.mul(
 			(
@@ -55,7 +61,7 @@ static func rate_per_season(
 	if not qi.is_empty():
 		b.mul(
 			"Land match (elements of the ground)",
-			LandQi.land_match(c, gd, qi, db, c.location_id if c != null else "").total
+			LandQi.land_match(c, gd, qi, db, eff_place_id).total
 		)
 	if not sheet.has_flag("dan_doc_no_penalty") and c.dan_doc > 0.0:
 		b.mul("Đan độc %d" % int(c.dan_doc), maxf(1.0 - c.dan_doc / float(rules.dan_doc_divisor), 0.0))

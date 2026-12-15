@@ -1624,11 +1624,12 @@ func learn_pattern(c: Character, item_id: String, opts: Dictionary = {}) -> Dict
 	else:
 		_db.remove("items", item_id)
 	var cheated: bool = bool(opts.get("cheated", false))
+	var tainted: bool = bool(opts.get("sandbox_tainted", false))
 	var year: int = int(opts.get("year", 0))
 	var codex_opt: Variant = opts.get("codex", null)
 	if codex_opt is Codex:
-		(codex_opt as Codex).record_talisman_pattern(pat_id, c, cheated, year)
-	elif opts.get("codex_store", null) is CodexStore and Codex.can_write(c, cheated):
+		(codex_opt as Codex).record_talisman_pattern(pat_id, c, cheated, year, tainted)
+	elif opts.get("codex_store", null) is CodexStore and Codex.can_write(c, cheated, tainted):
 		(opts["codex_store"] as CodexStore).promote(
 			Codex.BOOK_RECIPES, pat_id, CodexStore.LEVEL_KNOWN, {"year": year, "life": c.name}
 		)

@@ -2231,8 +2231,12 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 					return "!"
 				pick = RngUtils.pick(rng, known)
 			if mode == "existing_any" and place_id != "":
+				var pick_id: String = str(pick.id)
+				NpcTravelResolver.clear_travel(_db, pick_id)
+				pick = _db.get_record("people", pick_id)
 				pick["location_id"] = place_id
-				_db.mark_hook_dirty(str(pick.id))  # NPC Relationships rule 15a: a đạo lữ may have moved
+				_db.mark_s2_dirty(pick_id)
+				_db.mark_hook_dirty(pick_id)  # NPC Relationships rule 15a: a đạo lữ may have moved
 			return str(pick.id)
 		"past_tie":
 			var pt_cands: Array = _living_past_ties(ctx)
@@ -2240,9 +2244,12 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				return "!"
 			var pick_pt: Dictionary = RngUtils.pick(rng, pt_cands)
 			if place_id != "":
+				var pt_id: String = str(pick_pt.id)
+				NpcTravelResolver.clear_travel(_db, pt_id)
+				pick_pt = _db.get_record("people", pt_id)
 				pick_pt["location_id"] = place_id
-				_db.mark_s2_dirty(str(pick_pt.id))
-				_db.mark_hook_dirty(str(pick_pt.id))
+				_db.mark_s2_dirty(pt_id)
+				_db.mark_hook_dirty(pt_id)
 			return str(pick_pt.id)
 		"cast_key":
 			var ck: String = str(spec.get("key", spec.get("cast_key", "")))

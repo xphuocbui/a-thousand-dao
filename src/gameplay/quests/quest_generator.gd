@@ -588,6 +588,18 @@ static func classify_fact_kind(fact: Dictionary) -> String:
 			return raw if raw != "" else "place_fact"
 
 
+static func _is_excluded_board_source_fact(e: Dictionary) -> bool:
+	var etype: String = str(e.get("type", ""))
+	if etype == "npc_agency":
+		return true
+	if etype == "coloc_duel":
+		var dv: Variant = e.get("data", null)
+		var fdata: Dictionary = dv as Dictionary if dv is Dictionary else {}
+		if not bool(fdata.get("lethal", false)) and not bool(fdata.get("upset", false)):
+			return true
+	return false
+
+
 func _choose_source_fact(
 	offer_kind: String,
 	offerer_root_id: String,
@@ -641,6 +653,8 @@ func _choose_source_fact(
 				continue
 			var e: Dictionary = raw_e as Dictionary
 			if str(e.get("type", "")) == "hidden":
+				continue
+			if _is_excluded_board_source_fact(e):
 				continue
 			var dv: Variant = e.get("data", null)
 			if dv is Dictionary and bool((dv as Dictionary).get("secret", false)):
@@ -842,25 +856,26 @@ static func _index_event_into_cache(cache: Dictionary, key: String, raw_e: Varia
 	if str(e.get("id", "")) != key:
 		cache["all_keys_match_id"] = false
 	# Index by place for board offers (matches Array(e.get("places", [])).has(place_id)).
-	var places_v: Variant = e.get("places", null)
-	if places_v is Array and not (places_v as Array).is_empty():
-		var by_place: Dictionary = cache["by_place"]
-		var place_sorted: Dictionary = cache["place_sorted"]
-		var places_arr: Array = places_v as Array
-		if places_arr.size() == 1:
-			var p0: Variant = places_arr[0]
-			if p0 is String or p0 is StringName:
-				_append_place_bucket(by_place, place_sorted, str(p0), key)
-		else:
-			var seen_p: Dictionary = {}
-			for raw_p in places_arr:
-				if not (raw_p is String or raw_p is StringName):
-					continue
-				var pid: String = str(raw_p)
-				if seen_p.has(pid):
-					continue
-				seen_p[pid] = true
-				_append_place_bucket(by_place, place_sorted, pid, key)
+	if not _is_excluded_board_source_fact(e):
+		var places_v: Variant = e.get("places", null)
+		if places_v is Array and not (places_v as Array).is_empty():
+			var by_place: Dictionary = cache["by_place"]
+			var place_sorted: Dictionary = cache["place_sorted"]
+			var places_arr: Array = places_v as Array
+			if places_arr.size() == 1:
+				var p0: Variant = places_arr[0]
+				if p0 is String or p0 is StringName:
+					_append_place_bucket(by_place, place_sorted, str(p0), key)
+			else:
+				var seen_p: Dictionary = {}
+				for raw_p in places_arr:
+					if not (raw_p is String or raw_p is StringName):
+						continue
+					var pid: String = str(raw_p)
+					if seen_p.has(pid):
+						continue
+					seen_p[pid] = true
+					_append_place_bucket(by_place, place_sorted, pid, key)
 	# Index by stake refs for person/sect offers (matches QuestValidator.offerer_has_stake_in_fact).
 	var by_stake: Dictionary = cache["by_stake"]
 	var stake_seen: Dictionary = {}

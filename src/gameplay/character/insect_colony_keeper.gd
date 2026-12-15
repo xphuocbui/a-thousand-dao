@@ -446,13 +446,15 @@ func hatch_insect(c: Character, brood_item_id: String, ctx: Dictionary = {}) -> 
 	var codex_entry: String = "insect:" + species_id
 	var codex_v: Variant = ctx.get("codex", null)
 	if codex_v is Codex:
+		var tainted: bool = bool(ctx.get("sandbox_tainted", false))
 		(codex_v as Codex).record(
 			Codex.BOOK_BEASTS,
 			codex_entry,
 			CodexStore.LEVEL_KNOWN,
 			c,
 			bool(ctx.get("cheated", false)),
-			int(ctx.get("year", 0))
+			int(ctx.get("year", 0)),
+			tainted
 		)
 	return {
 		"ok": true,

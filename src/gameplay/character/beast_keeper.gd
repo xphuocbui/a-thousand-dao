@@ -668,13 +668,15 @@ func _record_beast_codex(c: Character, rec: Dictionary, ctx: Dictionary) -> Stri
 	var entry_id: String = cast_key if cast_key != "" else (("family:" + fid) if fid != "" else "")
 	var codex_v: Variant = ctx.get("codex", null)
 	if codex_v is Codex and entry_id != "":
+		var tainted: bool = bool(ctx.get("sandbox_tainted", false))
 		(codex_v as Codex).record(
 			Codex.BOOK_BEASTS,
 			entry_id,
 			CodexStore.LEVEL_KNOWN,
 			c,
 			bool(ctx.get("cheated", false)),
-			int(ctx.get("year", 0))
+			int(ctx.get("year", 0)),
+			tainted
 		)
 	return entry_id
 

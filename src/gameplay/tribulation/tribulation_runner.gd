@@ -918,6 +918,422 @@ static func _dedup_rewards(beaten_bosses: Array) -> Array:
 	return out
 
 
+static func _npc_tribulation_step(gd: GameData, current_realm: int, step_id_override: String = "") -> Dictionary:
+	if gd == null:
+		return {}
+	if step_id_override != "":
+		return TribulationRules.step_by_id(gd, step_id_override)
+	var step: Dictionary = TribulationRules.step_for(gd, current_realm)
+	if not step.is_empty():
+		return step
+	var max_r: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+	if current_realm >= max_r:
+		return TribulationRules.ascension_step(gd)
+	return {}
+
+
+## Pure read-only Heavenly Tribulation survival odds estimator for living NPC [param pid]
+## (`ADR-0017` §2.3, `AC-OG-20`). Reads strictly via [method WorldDB.table_view] without mutating
+## [param db] or consuming any RNG draws. When native combat and the step's boss pool are available,
+## runs a deterministic read-only 7-trial micro-probe through [method FighterCompiler.compile] +
+## [method run] / [method run_ascension] so predicted survival probability stays tightly calibrated
+## to actual [method npc_run] outcomes; falls back to the factor heuristic otherwise.
+## Returns `{ok, survival_chance, target_realm, current_realm, factors}`.
+static func estimate_npc_odds(
+	db: WorldDB, gd: GameData, pid: String, step_id_override: String = "", tree: DaoDoTree = null
+) -> Dictionary:
+	var clean_pid: String = pid.strip_edges()
+	if db == null or gd == null or clean_pid == "":
+		return {"ok": false, "reason": "invalid_args"}
+	var ppl_view: Dictionary = db.table_view("people")
+	var rec_v: Variant = ppl_view.get(clean_pid, null)
+	if not (rec_v is Dictionary):
+		return {"ok": false, "reason": "unknown_person", "person_id": clean_pid}
+	var rec: Dictionary = rec_v as Dictionary
+	if rec.is_empty():
+		return {"ok": false, "reason": "unknown_person", "person_id": clean_pid}
+	if not bool(rec.get("alive", false)):
+		return {"ok": false, "reason": "dead_target", "person_id": clean_pid}
+	if bool(rec.get("is_beast", false)):
+		return {"ok": false, "reason": "beast_target", "person_id": clean_pid}
+	if bool(rec.get("is_player", false)):
+		return {"ok": false, "reason": "player_target", "person_id": clean_pid}
+
+	var max_r: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+	var current_realm: int = clampi(int(rec.get("realm_index", 0)), 0, max_r)
+	var step: Dictionary = _npc_tribulation_step(gd, current_realm, step_id_override.strip_edges())
+	if step.is_empty():
+		return {
+			"ok": false,
+			"reason": "no_tribulation_step",
+			"person_id": clean_pid,
+			"current_realm": current_realm,
+		}
+
+	var is_ascension: bool = bool(step.get("is_ascension", false))
+	var step_id: String = str(step.get("id", ""))
+	var wave_count: int = maxi(1, int(step.get("wave_count", 3)))
+	var to_realm_str: String = str(step.get("to_realm", ""))
+	var target_realm: int = current_realm if is_ascension else gd.realm_index(to_realm_str)
+	if target_realm < 0:
+		target_realm = mini(max_r, current_realm + 1)
+
+	var targets_d: Dictionary = step.get("targets", {}) if step.get("targets") is Dictionary else {}
+	var base_chance: float = (
+		0.35 if is_ascension else float(targets_d.get("p_t_base", 0.5))
+	)
+
+	var max_stage: int = maxi(0, gd.stage_count(current_realm) - 1)
+	var cur_stage: int = clampi(int(rec.get("stage", 0)), 0, max_stage)
+	var stage_frac: float = float(cur_stage) / float(maxi(1, max_stage)) if max_stage > 0 else 1.0
+	var stage_factor: float = lerpf(-0.12, 0.08, stage_frac)
+
+	var vit: float = clampf(float(rec.get("vitality", 1.0)), 0.0, 1.0)
+	var vitality_factor: float = (vit - 1.0) * 0.45
+
+	var tp: Dictionary = rec.get("thien_phu", {}) if rec.get("thien_phu") is Dictionary else {}
+	var dao_tam: float = float(tp.get("dao_tam", 50.0))
+	var thresholds: Dictionary = TribulationRules.step_dao_tam_thresholds(step)
+	var dao_tam_factor: float = 0.0
+	if dao_tam >= float(thresholds.safe):
+		dao_tam_factor = 0.08
+	elif dao_tam < float(thresholds.tam_ma_warn):
+		dao_tam_factor = -0.22
+	elif dao_tam < float(thresholds.danger):
+		dao_tam_factor = -0.12
+
+	var khi_van: float = clampf(float(tp.get("khi_van", 50.0)), 0.0, 100.0)
+	var khi_van_factor: float = (khi_van - 50.0) * 0.002
+
+	var ref_power: float = maxf(100.0, pow(4.0, float(current_realm)) * 60.0)
+	var npc_power: float = float(rec.get("power", ref_power))
+	var power_ratio: float = clampf((npc_power - ref_power) / maxf(ref_power, 1.0), -1.0, 2.0)
+	var power_factor: float = clampf(power_ratio * 0.12, -0.18, 0.20)
+
+	var survival_chance: float = clampf(
+		base_chance + stage_factor + vitality_factor + dao_tam_factor + khi_van_factor + power_factor,
+		0.05,
+		0.98
+	)
+
+	var probe_used: bool = false
+	var probe_trials: int = 0
+	var probe_survived: int = 0
+	if FightBackend.is_native_available():
+		var pool: Array = TribulationRules.bosses_for_step(gd, step_id)
+		if pool.size() >= wave_count:
+			var c_copy := Character.from_dict(rec.duplicate(true))
+			var sheet: StatSheet = StatSheet.build_combat(c_copy, gd, db, tree)
+			var compile_errs: Array = []
+			var npc_profile: FighterProfile = FighterCompiler.compile(c_copy, gd, db, sheet, [], compile_errs)
+			if npc_profile != null:
+				const PROBE_COUNT: int = 7
+				for ti in range(PROBE_COUNT):
+					var p_seed: int = int(
+						RngUtils.stable_hash("trib_odds_probe:%s:%s:%d" % [clean_pid, step_id, ti])
+					)
+					var run_params := {
+						"world_seed": p_seed,
+						"char_id": clean_pid,
+						"step": step,
+						"step_id": step_id,
+						"abs_season": ti * 13,
+						"player_profile": npc_profile,
+						"start_vitality": vit,
+						"log_enabled": false,
+					}
+					var p_res: Dictionary = (
+						run_ascension(run_params, gd) if is_ascension else run(run_params, gd)
+					)
+					if bool(p_res.get("ok", false)):
+						probe_trials += 1
+						if bool(p_res.get("survived", false)):
+							probe_survived += 1
+				if probe_trials > 0:
+					probe_used = true
+					survival_chance = clampf(float(probe_survived) / float(probe_trials), 0.01, 0.98)
+
+	return {
+		"ok": true,
+		"person_id": clean_pid,
+		"current_realm": current_realm,
+		"target_realm": target_realm,
+		"is_ascension": is_ascension,
+		"step_id": step_id,
+		"step_name": str(step.get("name", "")),
+		"wave_count": wave_count,
+		"survival_chance": survival_chance,
+		"probe_used": probe_used,
+		"probe_trials": probe_trials,
+		"probe_survived": probe_survived,
+		"factors": {
+			"base_chance": base_chance,
+			"stage_factor": stage_factor,
+			"vitality_factor": vitality_factor,
+			"dao_tam_factor": dao_tam_factor,
+			"power_factor": power_factor,
+			"khi_van_factor": khi_van_factor,
+			"probe_used": probe_used,
+			"probe_trials": probe_trials,
+			"probe_survived": probe_survived,
+		},
+	}
+
+
+## Headless Heavenly Tribulation runner for a living non-beast, non-player NPC (`ADR-0017` §2.3, `AC-OG-20`).
+## Draws exclusively from the caller-supplied [param rng] (never `session.rng`), advances realm/stage via
+## [method BuildGenerator.on_breakthrough] (when supplied in `opts.builds`) and emits `tribulation_breakthrough`
+## on survival, or emits `tribulation_death` and returns `{ok: true, survived: false, fatal: true, ...}` on
+## lethal failure so the caller (`GodModeOps`) settles death strictly once via `WorldTicker.npc_death()` + `TieTick.run()`.
+static func npc_run(
+	db: WorldDB,
+	gd: GameData,
+	pid: String,
+	rng: RandomNumberGenerator,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var clean_pid: String = pid.strip_edges()
+	if db == null or gd == null or clean_pid == "" or rng == null:
+		return {"ok": false, "reason": "invalid_args"}
+	var step_override: String = str(opts.get("step_id", "")).strip_edges()
+	var tree_opt: DaoDoTree = opts.get("tree", null) as DaoDoTree if opts.get("tree") is DaoDoTree else null
+	var odds: Dictionary = estimate_npc_odds(db, gd, clean_pid, step_override, tree_opt)
+	if not bool(odds.get("ok", false)):
+		return odds
+
+	var rec: Dictionary = db.peek_record("people", clean_pid)
+	var current_realm: int = int(odds.current_realm)
+	var target_realm: int = int(odds.target_realm)
+	var is_ascension: bool = bool(odds.is_ascension)
+	var step_id: String = str(odds.step_id)
+	var step_name: String = str(odds.step_name)
+	var step: Dictionary = TribulationRules.step_by_id(gd, step_id)
+	var wave_count: int = maxi(1, int(step.get("wave_count", odds.get("wave_count", 3))))
+	var survival_chance: float = float(odds.survival_chance)
+
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var abs_season: int = int(opts.get("abs_season", Ties.now(db)))
+	@warning_ignore("integer_division")
+	var year: int = int(opts.get("year", int(abs_season / spy) if abs_season >= 0 else 1200))
+	var season_i: int = int(opts.get("season", posmod(abs_season, spy) if abs_season >= 0 else 0))
+	var cause_ref: String = str(opts.get("cause_ref", "")).strip_edges()
+	var fight_fn: Callable = opts.get("fight_fn", Callable()) if opts.get("fight_fn") is Callable else Callable()
+	var use_odds_roll: bool = bool(opts.get("use_odds_roll", false))
+
+	var tk_seed: int = rng.randi()
+	var survived: bool = false
+	var waves_cleared: int = 0
+	var fatal_wave: int = 0
+	var fatal_boss: Dictionary = {}
+	var fail_reason: String = ""
+	var tk_id: int = tk_seed
+	var resolution_mode: String = "odds_roll"
+
+	var can_try_combat: bool = not use_odds_roll and (fight_fn.is_valid() or FightBackend.is_native_available())
+	if can_try_combat:
+		var pool: Array = TribulationRules.bosses_for_step(gd, step_id)
+		if pool.size() >= wave_count:
+			var c_copy := Character.from_dict(rec.duplicate(true))
+			var tree: DaoDoTree = opts.get("tree", null) as DaoDoTree if opts.get("tree") is DaoDoTree else null
+			var sheet: StatSheet = StatSheet.build_combat(c_copy, gd, db, tree)
+			var compile_errs: Array = []
+			var npc_profile: FighterProfile = FighterCompiler.compile(c_copy, gd, db, sheet, [], compile_errs)
+			if npc_profile != null:
+				var run_params := {
+					"world_seed": tk_seed,
+					"char_id": clean_pid,
+					"step": step,
+					"step_id": step_id,
+					"abs_season": abs_season,
+					"player_profile": npc_profile,
+					"start_vitality": clampf(float(rec.get("vitality", 1.0)), 0.0, 1.0),
+					"log_enabled": bool(opts.get("log_enabled", false)),
+				}
+				var run_res: Dictionary = (
+					run_ascension(run_params, gd, fight_fn) if is_ascension else run(run_params, gd, fight_fn)
+				)
+				if bool(run_res.get("ok", false)):
+					resolution_mode = "combat"
+					survived = bool(run_res.get("survived", false))
+					waves_cleared = int(run_res.get("waves_cleared", 0))
+					fatal_wave = int(run_res.get("fatal_wave", 0))
+					fatal_boss = (
+						(run_res.get("fatal_boss") as Dictionary).duplicate(true)
+						if run_res.get("fatal_boss") is Dictionary
+						else {}
+					)
+					fail_reason = str(run_res.get("fail_reason", ""))
+					tk_id = int(run_res.get("tribulation_id", tk_seed))
+
+	if resolution_mode == "odds_roll":
+		survived = rng.randf() < survival_chance
+		if survived:
+			waves_cleared = wave_count
+		else:
+			waves_cleared = rng.randi_range(0, maxi(0, wave_count - 1))
+			fatal_wave = mini(wave_count, waves_cleared + 1)
+			fail_reason = "knockout"
+
+	var pname: String = str(rec.get("name", clean_pid))
+	var loc_id: String = str(rec.get("location_id", ""))
+	var cur_realm_name: String = gd.realm_label(current_realm, int(rec.get("stage", 0)))
+	var target_realm_name: String = gd.realm_label(target_realm, 0)
+
+	if survived:
+		db.sync_purse(clean_pid)
+		db.sync_age(clean_pid)
+		var live_rec: Dictionary = db.get_record("people", clean_pid)
+		var new_realm: int = current_realm
+		if not is_ascension and target_realm > current_realm:
+			new_realm = target_realm
+			var new_lvl: int = Ladder.stage_first_level(gd, new_realm, 0)
+			live_rec["realm_index"] = new_realm
+			live_rec["stage"] = 0
+			live_rec["level"] = new_lvl
+			live_rec["level_peak"] = maxi(int(live_rec.get("level_peak", new_lvl)), new_lvl)
+			db.put("people", live_rec)
+			db.mark_hook_dirty(clean_pid)
+			db.mark_s2_dirty(clean_pid)
+			if opts.get("builds") is BuildGenerator:
+				var seed_str: String = str(opts.get("seed_str", ""))
+				if seed_str == "" and db.has_record("world", "w_meta"):
+					seed_str = str(db.peek_record("world", "w_meta").get("seed", ""))
+				(opts["builds"] as BuildGenerator).on_breakthrough(clean_pid, seed_str, abs_season, true)
+		if new_realm >= 4 or is_ascension:
+			db.set_person_flag_raw(clean_pid, "has_ledger_or_biography_milestone", true)
+		var bt_ev_data := {
+			"news": true,
+			"newsworthy": true,
+			"category": "cultivation",
+			"person_id": clean_pid,
+			"realm_index": new_realm,
+			"from_realm_index": current_realm,
+			"step_id": step_id,
+			"tribulation_id": tk_id,
+			"waves_cleared": waves_cleared,
+			"wave_count": wave_count,
+			"ascended": is_ascension,
+			"text_key": "history.tribulation_ascension" if is_ascension else "history.tribulation_breakthrough",
+			"text_params": {
+				"person": pname,
+				"realm": target_realm_name,
+				"realm_index": new_realm,
+				"step": step_name,
+			},
+		}
+		if cause_ref != "":
+			bt_ev_data["cause_ref"] = cause_ref
+		var bt_txt: String = (
+			"%s vượt qua %s, phi thăng đại đạo." % [pname, step_name]
+			if is_ascension
+			else "%s độ qua %s, đột phá cảnh giới %s." % [pname, step_name, target_realm_name]
+		)
+		var bt_eid: String = db.log_event(
+			year,
+			season_i,
+			"tribulation_breakthrough",
+			bt_txt,
+			[clean_pid],
+			[loc_id] if loc_id != "" else [],
+			[],
+			bt_ev_data
+		)
+		return {
+			"ok": true,
+			"person_id": clean_pid,
+			"survived": true,
+			"fatal": false,
+			"ascended": is_ascension,
+			"current_realm": current_realm,
+			"target_realm": target_realm,
+			"new_realm": new_realm,
+			"step_id": step_id,
+			"step_name": step_name,
+			"tribulation_id": tk_id,
+			"waves_cleared": waves_cleared,
+			"wave_count": wave_count,
+			"survival_chance": survival_chance,
+			"resolution": resolution_mode,
+			"event_id": bt_eid,
+		}
+
+	var defer_death_event: bool = bool(opts.get("defer_death_event", false))
+	var death_event_params := {
+		"a": clean_pid,
+		"person": pname,
+		"realm": cur_realm_name,
+		"target_realm": target_realm_name,
+		"step": step_name,
+		"fatal_wave": fatal_wave,
+		"realm_index": current_realm,
+		"target_realm_index": target_realm,
+		"step_id": step_id,
+		"tribulation_id": tk_id,
+		"waves_cleared": waves_cleared,
+		"wave_count": wave_count,
+		"fail_reason": fail_reason,
+	}
+	var death_eid: String = ""
+	if not defer_death_event:
+		var death_ev_data := {
+			"news": true,
+			"newsworthy": true,
+			"category": "cultivation",
+			"person_id": clean_pid,
+			"realm_index": current_realm,
+			"target_realm_index": target_realm,
+			"step_id": step_id,
+			"tribulation_id": tk_id,
+			"waves_cleared": waves_cleared,
+			"wave_count": wave_count,
+			"fatal_wave": fatal_wave,
+			"fail_reason": fail_reason,
+			"text_id": "history.tribulation_death",
+			"text_key": "history.tribulation_death",
+			"text_params": {
+				"person": pname,
+				"realm": cur_realm_name,
+				"target_realm": target_realm_name,
+				"step": step_name,
+				"fatal_wave": fatal_wave,
+			},
+		}
+		if cause_ref != "":
+			death_ev_data["cause_ref"] = cause_ref
+		death_eid = db.log_event(
+			year,
+			season_i,
+			"tribulation_death",
+			"%s vẫn lạc dưới %s (kiếp thứ %d)." % [pname, step_name, fatal_wave],
+			[clean_pid],
+			[loc_id] if loc_id != "" else [],
+			[],
+			death_ev_data
+		)
+	return {
+		"ok": true,
+		"person_id": clean_pid,
+		"survived": false,
+		"fatal": true,
+		"ascended": false,
+		"current_realm": current_realm,
+		"target_realm": target_realm,
+		"new_realm": current_realm,
+		"step_id": step_id,
+		"step_name": step_name,
+		"tribulation_id": tk_id,
+		"waves_cleared": waves_cleared,
+		"wave_count": wave_count,
+		"fatal_wave": fatal_wave,
+		"fatal_boss": fatal_boss,
+		"fail_reason": fail_reason,
+		"survival_chance": survival_chance,
+		"resolution": resolution_mode,
+		"event_id": death_eid,
+		"death_event_params": death_event_params,
+	}
+
+
 static func _ending_name(res: FightResult) -> String:
 	if res == null:
 		return "error"

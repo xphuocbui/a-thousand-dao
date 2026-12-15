@@ -170,11 +170,22 @@ static func _format_ascended_epitaph(name_s: String, realm_s: String, age_n: int
 static func end_life(s: Object, cause: String, killer_id: String = "", cause_key: String = "") -> void:
 	if s.life_over:
 		return
+	var is_sandbox: bool = s.has_method("is_sandbox_mode") and bool(s.call("is_sandbox_mode"))
+	var is_obs: bool = s.has_method("is_observer_mode") and bool(s.call("is_observer_mode"))
+	var is_tainted: bool = bool(s.cheated) or is_sandbox or is_obs
 	var is_ascended: bool = cause == "ascended"
 	if is_ascended and s.player != null:
 		s.player.player_milestones["ascended_upper_realm"] = true
 	s.life_over = true
-	s._finish_ratings(false)
+	if not is_sandbox:
+		s._finish_ratings(false)
+	else:
+		# Join any running background rating worker threads while preserving in-flight batch objects
+		# across split possessed-host death (`end_life()` -> `finalize_sandbox_death()`, CL-P2-1).
+		if s._rating_prev != null:
+			s._rating_prev.finish()
+		if s._rating_batch != null:
+			s._rating_batch.finish()
 	s._last_death_player_id = s.player.id
 	s._last_death_killer = killer_id
 	s._last_death_sect_id = s.player.sect_id
@@ -188,7 +199,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	)
 
 	s.sync_player()
-	if is_ascended and s.has_method("_check_achievements"):
+	if is_ascended and not is_tainted and s.has_method("_check_achievements"):
 		s._check_achievements()
 	var p_rec: Dictionary = s.db.get_record("people", s.player.id)
 	# Cancel sealing escrow & pending auction lots strictly BEFORE purse settlement and death loot.
@@ -197,7 +208,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 
 	var estate_heir: String = _resolve_player_estate_heir(s, p_rec, killer_id)
 	s._last_death_default_heir = estate_heir
-	var is_continue: bool = s.playthrough_mode == KarmicRules.MODE_CONTINUE
+	var is_continue: bool = (s.playthrough_mode == KarmicRules.MODE_CONTINUE) and not is_sandbox
 
 	if is_continue:
 		s._last_death_natal_beast_id = _snapshot_and_clear_natal_beast(s, s.player.id)
@@ -336,7 +347,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		)
 		s.epitaph_text = s.narrator.epitaph(facts).text
 	s.sync_player()
-	if s.codex != null:
+	if s.codex != null and not is_sandbox and not is_obs:
 		s.codex.record_life(s, cause, s.playthrough_mode, s.playthrough_id)
 
 	var asc_karma_bonus: int = 0
@@ -347,13 +358,13 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 			s.gd,
 			s.playthrough_mode,
 			s.player.birth_mode,
-			s.cheated,
+			is_tainted,
 			s.player.realm_index,
 			s.is_heir_life,
 			s.start_realm_this_life,
 			s.k_new_this_life
 		)
-		if is_ascended and s.player.birth_mode == "thien_dinh" and not s.cheated:
+		if is_ascended and s.player.birth_mode == "thien_dinh" and not is_tainted:
 			asc_karma_bonus = ASCENSION_KARMA_BONUS
 		var fa_cfg: Dictionary = KarmicRules.fresh_achievement_config(s.gd)
 		var min_gen: int = maxi(2, int(fa_cfg.get("min_generation", 2)))
@@ -368,7 +379,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 				s.gd,
 				s.playthrough_mode,
 				s.player.birth_mode,
-				s.cheated,
+				is_tainted,
 				s.continue_generation,
 				s.is_heir_life,
 				fresh_ms,
@@ -378,7 +389,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 			fresh_karma_breakdown = Dictionary(fresh_res.get("breakdown", {})).duplicate(true)
 			newly_cred = Array(fresh_res.get("newly_credited", [])).duplicate()
 		# WB-P1-15 / Codex #22: award +1 capped Karma once per life when `dao_stele_karma_boons >= 1`.
-		if s.player.birth_mode == "thien_dinh" and not s.cheated:
+		if s.player.birth_mode == "thien_dinh" and not is_tainted:
 			var stele_boons: int = maxi(
 				int(_EventStore.get_var(s.db, s.player.id, "dao_stele_karma_boons", 0)),
 				int(s.player.player_milestones.get("dao_stele_karma_boons", 0))
@@ -402,6 +413,8 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 	else:
 		s._last_death_karma_earned = 0
 		s.playthrough_status = KarmicRules.STATUS_ENDED
+	if is_sandbox:
+		s._pending_sandbox_death = true
 
 	var memorial_portrait_inputs: Dictionary = {
 		"id": s.player.id,
@@ -446,6 +459,7 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		"status": s.playthrough_status,
 		"karma": s.karma,
 		"karma_earned": s._last_death_karma_earned,
+		"sandbox_death": is_sandbox,
 	}
 	s.life_ended.emit(summary)
 	s._events.append({"kind": "life_ended", "summary": summary})
@@ -539,7 +553,14 @@ static func succession_options(s: Object) -> Dictionary:
 	var is_asc: bool = end_cause == "ascended"
 	var asc_bonus: int = (
 		ASCENSION_KARMA_BONUS
-		if (is_asc and s.player != null and s.player.birth_mode == "thien_dinh" and not s.cheated)
+		if (
+			is_asc
+			and s.player != null
+			and s.player.birth_mode == "thien_dinh"
+			and not s.cheated
+			and not (s.has_method("is_sandbox_mode") and bool(s.call("is_sandbox_mode")))
+			and not (s.has_method("is_observer_mode") and bool(s.call("is_observer_mode")))
+		)
 		else 0
 	)
 	var p_inputs_raw: Variant = memorial.get("deceased_portrait_inputs", {})
@@ -667,7 +688,9 @@ static func _clear_last_death_hold(s: Object) -> void:
 	s._last_death_estate_held = false
 
 
-static func _mark_prior_player(s: Object, dead_id: String, clear_containers: bool) -> void:
+static func _mark_prior_player(
+	s: Object, dead_id: String, clear_containers: bool = false, zero_purse: bool = false
+) -> void:
 	var old_rec: Dictionary = s.db.get_record("people", dead_id)
 	if not old_rec.is_empty():
 		s.db.sync_purse(dead_id)
@@ -676,13 +699,66 @@ static func _mark_prior_player(s: Object, dead_id: String, clear_containers: boo
 		if clear_containers:
 			old_rec["beasts"] = []
 			old_rec["insect_colonies"] = []
-		if s.player.id == dead_id:
+		if zero_purse:
+			old_rec["linh_thach"] = 0.0
+			if clear_containers and s.player != null and s.player.id == dead_id:
+				old_rec["equipped"] = []
+				old_rec["equip_slots"] = {}
+		elif s.player != null and s.player.id == dead_id:
 			old_rec["linh_thach"] = s.player.linh_thach
 			if clear_containers:
 				old_rec["equipped"] = []
 				old_rec["equip_slots"] = {}
 		s.db.put("people", old_rec)
 	_record_prior_player(s, dead_id)
+
+
+## Hydrates a living [Character] from WorldDB record [param pid] for possession or succession
+## without karma, perk, generation, or estate side effects (ADR-0017 Decision 1.4).
+## Converts lazy NPC Natal Treasure anchor counters (`natal_base_seasons` / `natal_anchor_season`)
+## into live player `natal_seasons` and applies `home_id` fallback.
+static func hydrate_player_from_record(s: Object, pid: String) -> Character:
+	if s == null or s.db == null or pid == "":
+		return null
+	s.db.sync_purse(pid)
+	s.db.sync_age(pid)
+	var rec: Dictionary = s.db.get_record("people", pid)
+	if rec.is_empty():
+		return null
+	var new_p := Character.from_dict(rec.duplicate(true))
+	new_p.is_player = true
+	new_p.alive = true
+	if new_p.natal_item_id != "":
+		var base_s: int = maxi(0, int(rec.get("natal_base_seasons", 0)))
+		var anchor_s: int = int(rec.get("natal_anchor_season", -1))
+		if base_s > 0 or anchor_s >= 0:
+			new_p.natal_seasons = (
+				base_s if new_p.natal_paused else BuildGenerator.natal_seasons_eff(rec, s.season_index())
+			)
+		var nat_it: Dictionary = s.db.get_record("items", new_p.natal_item_id)
+		if (
+			nat_it.is_empty()
+			or str(nat_it.get("owner_id", "")) != new_p.id
+			or str(nat_it.get("kind", "")) != "artifact"
+			or not new_p.equipped.has(new_p.natal_item_id)
+		):
+			new_p.natal_item_id = ""
+			new_p.natal_seasons = 0
+			new_p.natal_paused = false
+	else:
+		new_p.natal_seasons = 0
+	new_p.natal_base_seasons = 0
+	new_p.natal_anchor_season = -1
+	new_p.natal_attuned_this_season = false
+	if rec.has("natal_base_seasons") or rec.has("natal_anchor_season"):
+		s.db.sync_purse(pid)
+		s.db.sync_age(pid)
+		rec["natal_base_seasons"] = 0
+		rec["natal_anchor_season"] = -1
+		s.db.put("people", rec)
+	if new_p.home_id == "":
+		new_p.home_id = new_p.location_id
+	return new_p
 
 
 ## Action. Continues a dead Continue-mode playthrough as eligible heir [param heir_id]
@@ -746,45 +822,15 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 		s.player.insect_colonies = []
 	_mark_prior_player(s, dead_id, true)
 
-	s.db.sync_purse(heir_id)
-	heir_rec = s.db.get_record("people", heir_id)
-	var new_p := Character.from_dict(heir_rec.duplicate(true))
-	new_p.is_player = true
+	var new_p: Character = hydrate_player_from_record(s, heir_id)
+	if new_p == null:
+		return {"ok": false, "lines": ["Failed to hydrate heir '%s'." % heir_id]}
 	_promote_heir_purse(s, new_p, heir_id)
 	new_p.birth_mode = birth_mode
 	new_p.ever_joined_sect = new_p.sect_id != ""
 	new_p.breakthrough_ages = {}
 	new_p.hoa_than_root_tier = 0
 	new_p.player_milestones = {}
-	if new_p.natal_item_id != "":
-		var base_s: int = maxi(0, int(heir_rec.get("natal_base_seasons", 0)))
-		var anchor_s: int = int(heir_rec.get("natal_anchor_season", -1))
-		if base_s > 0 or anchor_s >= 0:
-			new_p.natal_seasons = (
-				base_s if new_p.natal_paused else BuildGenerator.natal_seasons_eff(heir_rec, s.season_index())
-			)
-		var nat_it: Dictionary = s.db.get_record("items", new_p.natal_item_id)
-		if (
-			nat_it.is_empty()
-			or str(nat_it.get("owner_id", "")) != new_p.id
-			or str(nat_it.get("kind", "")) != "artifact"
-			or not new_p.equipped.has(new_p.natal_item_id)
-		):
-			new_p.natal_item_id = ""
-			new_p.natal_seasons = 0
-			new_p.natal_paused = false
-	else:
-		new_p.natal_seasons = 0
-	new_p.natal_base_seasons = 0
-	new_p.natal_anchor_season = -1
-	new_p.natal_attuned_this_season = false
-	if heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season"):
-		s.db.sync_purse(heir_id)
-		heir_rec["natal_base_seasons"] = 0
-		heir_rec["natal_anchor_season"] = -1
-		s.db.put("people", heir_rec)
-	if new_p.home_id == "":
-		new_p.home_id = new_p.location_id
 	var abode_transfer: Dictionary = _apply_abode_escrow_to_heir(
 		s, new_p, dead_id, abode_escrow_snap, inherit_abode_opt, reattune_abode_opt, protected_herb_ids.size()
 	)
@@ -994,6 +1040,34 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 	}
 
 
+## Settles any held Continue-mode escrow/estate/abode/companions and archives the deceased player
+## for `enter_observer_mode("post_death")` without writing any new Codex, karma, or achievement records
+## (ADR-0017 Decision 1.4). Returns the archived deceased player id.
+static func settle_post_death_for_observer(s: Object) -> String:
+	var dead_id: String = (
+		s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
+	)
+	if s.db != null and dead_id != "":
+		var needs_continue_settle: bool = (
+			s.playthrough_status == KarmicRules.STATUS_SUCCESSION
+			or s._last_death_estate_held
+			or not get_abode_escrow(s).is_empty()
+			or not get_ascension_heirlooms(s).is_empty()
+		)
+		if needs_continue_settle:
+			_ruin_escrowed_abode(s, dead_id)
+			_clear_ascension_heirlooms(s.db)
+			_clear_pre_death_map(s.db)
+			_settle_held_estate_standard(s, dead_id)
+			_release_dead_player_companions(s, dead_id)
+			s.sync_player(false)
+		else:
+			_clear_pre_death_map(s.db)
+		_mark_prior_player(s, dead_id, false, false)
+	_clear_last_death_hold(s)
+	return dead_id
+
+
 ## Action. Ends a Continue-mode playthrough from the succession screen (Rule 3).
 ## Returns {ok, lines, status}; a frontend calls it through run() (ADR-0006).
 static func end_playthrough(s: Object) -> Dictionary:
@@ -1089,6 +1163,8 @@ static func _settle_player_purse(s: Object, estate_heir: String) -> void:
 	if amt <= 0:
 		return
 	var has_econ: bool = s.db.count(WorldEconomy.TABLE) > 0
+	if has_econ and not s.db.has_record(MoneyLedger.TABLE, MoneyLedger.BOOKS):
+		MoneyLedger.new(s.db, s.player).open_season()
 	if (
 		estate_heir != ""
 		and s.db.has_record("people", estate_heir)
@@ -1129,10 +1205,22 @@ static func _settle_player_purse(s: Object, estate_heir: String) -> void:
 ## player's whole-stone purse through [MoneyLedger], routing any sub-stone fractional dust to the local
 ## market commons pool (or burning it when no market exists) so Formula H conservation (`gap == 0`) holds
 ## when `is_player` flips to `true`.
-static func _promote_heir_purse(s: Object, new_p: Character, heir_id: String) -> void:
+static func _promote_heir_purse(
+	s: Object,
+	new_p: Character,
+	heir_id: String,
+	cause_transfer: String = "succession",
+	cause_round: String = "succession_rounding"
+) -> void:
 	if s == null or s.db == null or new_p == null or heir_id == "":
 		return
 	if s.db.count(WorldEconomy.TABLE) <= 0:
+		s.db.sync_purse(heir_id)
+		var hrec: Dictionary = s.db.get_record("people", heir_id)
+		if not hrec.is_empty():
+			new_p.linh_thach = int(floor(maxf(0.0, float(hrec.get("linh_thach", 0.0)))))
+			hrec["linh_thach"] = 0.0
+			s.db.put("people", hrec)
 		return
 	s.db.sync_purse(heir_id)
 	new_p.linh_thach = 0
@@ -1141,15 +1229,15 @@ static func _promote_heir_purse(s: Object, new_p: Character, heir_id: String) ->
 	var npc_bal: float = ledger.balance(npc_holder)
 	if not is_finite(npc_bal) or npc_bal <= 0.0:
 		return
-	ledger.transfer(npc_holder, MoneyLedger.PLAYER, npc_bal, "succession")
+	ledger.transfer(npc_holder, MoneyLedger.PLAYER, npc_bal, cause_transfer)
 	var frac_rem: float = ledger.balance(npc_holder)
 	if is_finite(frac_rem) and frac_rem > 0.0:
 		var ms: String = MoneyLedger.market_sect_of(s.db, new_p.location_id)
 		if ms != "":
-			ledger.transfer(npc_holder, "pool:%s" % ms, frac_rem, "succession_rounding")
+			ledger.transfer(npc_holder, "pool:%s" % ms, frac_rem, cause_round)
 		var still_rem: float = ledger.balance(npc_holder)
 		if is_finite(still_rem) and still_rem > 0.0:
-			ledger.burn(npc_holder, still_rem, "succession_rounding")
+			ledger.burn(npc_holder, still_rem, cause_round)
 
 
 static func _snapshot_and_clear_natal_beast(s: Object, owner_id: String) -> String:

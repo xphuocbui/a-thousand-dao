@@ -13,14 +13,36 @@ const _QueryRefining := preload("res://src/gameplay/session/query_refining.gd")
 const _QueryCompanions := preload("res://src/gameplay/session/query_companions.gd")
 const _QueryTalismans := preload("res://src/gameplay/session/query_talismans.gd")
 const _QueryGreatProjects := preload("res://src/gameplay/session/query_great_projects.gd")
+const _QueryChronicle := preload("res://src/gameplay/session/query_chronicle.gd")
+const _WorldLedgers := preload("res://src/gameplay/world/world_ledgers.gd")
 const _AdvisorFocus := preload("res://src/gameplay/session/advisor_focus.gd")
 const _SessionSuccession := preload("res://src/gameplay/session/session_succession.gd")
+const _NpcTravelCostMatrix := preload("res://src/gameplay/world/npc_travel_cost_matrix.gd")
+const _NpcTravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
 ## The read-only queries a shipped frontend uses beside GameSession's read methods, StateSnapshot and Advisor
 ## (ADR-0006 decision 3). Static functions that take the session and return deep copies built for the purpose, never a
 ## World DB record or a live service object, and never change the world (tests/unit/session/session_reads_test.gd).
 ## A frontend calls them only while no session job runs (decision 6). They grow screen by screen.
 ## Holds zero `static var` mutable caches (ADR-0006, AC-GL-30); ephemeral memoization lives strictly in
 ## bounded non-serialized [member GameSession._read_cache].
+
+
+static func _is_observer_mode(s: GameSession) -> bool:
+	if s == null:
+		return false
+	if s.player == null:
+		return true
+	if s.has_method(&"is_observer_mode"):
+		return bool(s.call(&"is_observer_mode"))
+	return false
+
+
+static func _is_sandbox_mode(s: GameSession) -> bool:
+	if s == null:
+		return false
+	if s.has_method(&"is_sandbox_mode"):
+		return bool(s.call(&"is_sandbox_mode"))
+	return false
 
 
 static func _fmt_mod_line(gd: GameData, stat: String, val: float, scope: Array, sep: String = ",") -> String:
@@ -59,16 +81,16 @@ static func _build_item_card(
 	extra: Dictionary = {}
 ) -> Dictionary:
 	var ctx: Dictionary = {
-		"linh_can": c.linh_can,
+		"linh_can": c.linh_can if c != null else null,
 		"equipped": equipped,
 		"slot": "" if is_unslotted else slot,
 		"unslotted": is_unslotted,
 		"is_natal": is_natal,
 		"natal_seasons": nat_eff if is_natal else 0,
-		"natal_paused": c.natal_paused if is_natal else false,
+		"natal_paused": (c.natal_paused if c != null else false) if is_natal else false,
 		"nurtured_years": nurture_yrs if is_natal else 0,
 		"equipped_named_ids": equipped_named_ids,
-		"value": s.items.value_of(it),
+		"value": s.items.value_of(it) if (s != null and s.items != null) else int(it.get("value", 0)),
 		"icon": icon_path,
 		"art_icon_fn": art_icon_fn,
 	}
@@ -78,11 +100,11 @@ static func _build_item_card(
 		if not ctx.has("player"):
 			ctx["player"] = c
 		if not ctx.has("db"):
-			ctx["db"] = s.db
+			ctx["db"] = s.db if s != null else null
 		if not ctx.has("tree"):
-			ctx["tree"] = s.tree
+			ctx["tree"] = s.tree if s != null else null
 		if not ctx.has("sheet"):
-			ctx["sheet"] = s.sheet()
+			ctx["sheet"] = s.sheet() if (s != null and s.player != null) else null
 		if not ctx.has("session"):
 			ctx["session"] = s
 	var card: Dictionary = ItemCard.build(s.gd, it, ctx)
@@ -99,6 +121,8 @@ static func _build_item_card(
 
 ## The clock: {year, season, index, abs_season, start_abs_season, elapsed_seasons, label, season_name}.
 static func clock(s: GameSession) -> Dictionary:
+	if s == null or s.gd == null:
+		return {}
 	var names: Array = s.gd.world_gen().get("season_names", [])
 	var spy: int = maxi(1, int(s.gd.cultivation_rules().get("seasons_per_year", 4)))
 	var abs_s: int = s.season_index()
@@ -134,7 +158,7 @@ static func clock(s: GameSession) -> Dictionary:
 
 ## The world seed (world-generation.md: shown in the game menu so a world can be shared).
 static func world_seed(s: GameSession) -> int:
-	return s.seed_value
+	return s.seed_value if s != null else 0
 
 
 static func _portrait_for_character(s: GameSession, c: Character) -> Dictionary:
@@ -158,9 +182,9 @@ static func _portrait_for_character(s: GameSession, c: Character) -> Dictionary:
 
 ## The player's essentials a screen needs beside StateSnapshot: {id, name, location_id, home_id, realm_index, realm_label}.
 static func player(s: GameSession) -> Dictionary:
-	var c: Character = s.player
-	if c == null:
+	if s == null or s.player == null or s.gd == null:
 		return {}
+	var c: Character = s.player
 	return {
 		"id": c.id,
 		"name": c.name,
@@ -177,12 +201,16 @@ static func player(s: GameSession) -> Dictionary:
 ## A known place as a copy, with what screens show: the record's fields plus region_name, holder_name, land_match
 ## (how well its qi suits the player), here (the player is there), known. {} for a hidden or unknown place.
 static func place(s: GameSession, place_id: String) -> Dictionary:
+	if s == null or s.db == null or place_id == "":
+		return {}
 	var p: Dictionary = s.db.get_record("places", place_id)
 	return {} if (p.is_empty() or not _shown(s, p)) else _place_view(s, p)
 
 
 ## The player's own place (always known).
 static func here(s: GameSession) -> Dictionary:
+	if s == null or s.db == null or s.player == null:
+		return {}
 	var p: Dictionary = s.db.get_record("places", str(s.player.location_id))
 	return {} if p.is_empty() else _place_view(s, p)
 
@@ -191,6 +219,8 @@ static func here(s: GameSession) -> Dictionary:
 ## Memoized ephemerally in [member GameSession._read_cache] keyed by `(state_revision, location_id)` (ADR-0006);
 ## always returns fresh deep copies so callers cannot mutate cached dicts.
 static func known_places(s: GameSession) -> Array:
+	if s == null or s.db == null or s.gd == null:
+		return []
 	var c: Character = s.player
 	var loc_id: String = str(c.location_id) if c != null else ""
 	var provider: Object = _active_l10n_provider(null)
@@ -205,6 +235,7 @@ static func known_places(s: GameSession) -> Array:
 		s.db.count("places"),
 		s.knowledge.places.size() if s.knowledge != null else -1,
 		active_loc_code,
+		_is_observer_mode(s),
 	]
 	var cached_v: Variant = s._read_cache.get("known_places", null)
 	if cached_v is Dictionary and (cached_v as Dictionary).get("key", null) == cache_key:
@@ -232,6 +263,10 @@ static func known_places(s: GameSession) -> Array:
 			var qi: Dictionary = p.get("qi", {})
 			var rid_s: String = str(p.get("region_id", ""))
 			var p_cid: int = int(p.get("continent_id", -1))
+			var density_base: float = float(p.get("density", float(qi.get("land_density", 1.0))))
+			v["density_base"] = density_base
+			v["density"] = LandQi.effective_base_density(p)
+			v["qi_mult_divine"] = LandQi.divine_mult(p)
 			v["region_name"] = str(reg_names.get(rid_s, ""))
 			v["holder_name"] = str(sect_names.get(holder, holder)) if holder != "" else ""
 			v["land_match"] = (
@@ -259,15 +294,21 @@ static func known_places(s: GameSession) -> Array:
 
 
 ## People the player has met who are at [param place_id] now: [{id, name, realm_label, line}] (line: one display line).
+## In detached Observer Mode (`s.player == null`), returns all living non-beast cultivators at [param place_id].
 static func people_met_at(s: GameSession, place_id: String) -> Array:
+	if s == null or s.db == null or s.gd == null:
+		return []
+	var obs: bool = _is_observer_mode(s)
 	var out: Array = []
 	for x in s.db.living_raw():
 		if (
 			bool(x.get("alive", true))
 			and not bool(x.get("is_player", false))
-			and bool(x.get("met_player", false))
+			and (obs or bool(x.get("met_player", false)))
 			and str(x.get("location_id", "")) == place_id
 		):
+			if obs and bool(x.get("is_beast", false)):
+				continue
 			out.append(
 				{
 					"id": str(x.id),
@@ -306,6 +347,8 @@ static func _person_summary_line(s: GameSession, p: Dictionary) -> String:
 ## Everyone alive at [param place_id] except the player, met or not (the player sees everyone, design/ux/person.md):
 ## [{id, name, realm_index, realm_label, met, attitude}], strongest realm first.
 static func people_at(s: GameSession, place_id: String) -> Array:
+	if s == null or s.db == null or s.gd == null:
+		return []
 	var out: Array = []
 	for x in s.db.living_raw():
 		if (
@@ -331,6 +374,8 @@ static func people_at(s: GameSession, place_id: String) -> Array:
 ## The travel time in seasons from the player's place to [param dest_id] by the game's own route (TravelGrid.trip on
 ## the terrain, the road network when there is none), at the player's travel speed; -1 when there is no route.
 static func route_seasons(s: GameSession, dest_id: String) -> float:
+	if s == null or s.db == null or s.gd == null or s.player == null:
+		return -1.0
 	var here_p: Dictionary = s.db.get_record("places", str(s.player.location_id))
 	var dest: Dictionary = s.db.get_record("places", dest_id)
 	if here_p.is_empty() or dest.is_empty():
@@ -352,7 +397,7 @@ static func route_seasons(s: GameSession, dest_id: String) -> float:
 
 ## True when the player has clue search areas to show (Places panel).
 static func has_clues(s: GameSession) -> bool:
-	return s.knowledge != null and not s.knowledge.clues.is_empty()
+	return s != null and s.knowledge != null and not s.knowledge.clues.is_empty()
 
 
 ## Enriched deep copy of the pending event (or pending Mercy decision), preserving all base keys
@@ -491,9 +536,10 @@ const _INTERNAL_CONTROL_EFFECTS: Array[String] = [
 
 static func _l10n_t(provider: Object, key: String, fallback: String, params: Dictionary = {}) -> String:
 	if provider != null and provider.has_method(&"t"):
-		var hit: String = str(provider.call(&"t", key, params))
-		if not hit.is_empty() and hit != key and not hit.begins_with("[MISSING:"):
-			return hit
+		if not provider.has_method(&"has_key") or bool(provider.call(&"has_key", key)):
+			var hit: String = str(provider.call(&"t", key, params))
+			if not hit.is_empty() and hit != key and not hit.begins_with("[MISSING:"):
+				return hit
 	var out: String = fallback
 	for pk in params:
 		out = out.replace("{%s}" % str(pk), str(params[pk]))
@@ -629,6 +675,8 @@ static func _summarize_choice_outcomes(ch: Dictionary) -> String:
 
 ## The market's goods at [param place_id] as display lines (a stand-in until the trade window is designed).
 static func market_lines(s: GameSession, place_id: String) -> Array:
+	if s == null or s.market == null or s.db == null:
+		return []
 	return _QueryMarket.market_lines(s, place_id)
 
 
@@ -741,7 +789,15 @@ static func breakdown(s: GameSession, what: String) -> Dictionary:
 		"rate":
 			var p: Dictionary = s.db.get_record("places", str(c.location_id))
 			b = CultivationRules.rate_per_season(
-				c, s.gd, s.db, s.sheet(), float(p.get("density", 1.0)), false, p.get("qi", {})
+				c,
+				s.gd,
+				s.db,
+				s.sheet(),
+				LandQi.effective_base_density(p),
+				false,
+				p.get("qi", {}),
+				str(c.location_id),
+				LandQi.divine_mult(p)
 			)
 		"lifespan":
 			b = CultivationRules.lifespan(c, s.gd, s.sheet())
@@ -804,17 +860,24 @@ static func resources(s: GameSession) -> Dictionary:
 
 ## The cultivation requirement of the player's current level (the bar's full mark).
 static func level_requirement(s: GameSession) -> float:
+	if s == null or s.player == null or s.gd == null:
+		return 0.0
 	return CultivationRules.level_requirement(s.player, s.gd)
 
 
 ## The player's travel speed factor (Travel.speed_factor of the sheet's travel_speed_pct).
 static func travel_factor(s: GameSession) -> float:
-	return Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
+	if s == null or s.gd == null:
+		return 1.0
+	var sh: StatSheet = s.sheet() if s.player != null else null
+	return Travel.speed_factor(s.gd, sh.total("travel_speed_pct") if sh != null else 0.0)
 
 
 ## Display lines for a place's stand-in details panel (ADR-0006 Decision 4: pure read-only gameplay
 ## formatting with zero debug-terminal dependency; parsed by TextPanel._parse_place_lines).
 static func place_lines(s: GameSession, place_id: String) -> Array:
+	if s == null or s.db == null or s.gd == null:
+		return []
 	var p: Dictionary = s.db.get_record("places", place_id)
 	var qi: Dictionary = Dictionary(p.get("qi", {}))
 	if p.is_empty() or qi.is_empty():
@@ -829,7 +892,7 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 	for v in vars_map:
 		var_text.append("%s %.1f" % [str(v), float(vars_map[v])])
 	var tile: Array = Array(p.get("tile", [0, 0]))
-	var p_dens: float = float(p.get("density", 1.0))
+	var p_dens: float = LandQi.effective_base_density(p)
 	(
 		out
 		. append(
@@ -839,7 +902,7 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 					str(qi.get("part_biome", "")).replace("_", " "),
 					int(tile[0]) if tile.size() >= 1 else 0,
 					int(tile[1]) if tile.size() >= 2 else 0,
-					float(qi.get("land_density", p_dens)),
+					LandQi.effective_base_density(p, true),
 					", ".join(shares),
 					(", variants " + ", ".join(var_text)) if not var_text.is_empty() else "",
 				]
@@ -860,17 +923,21 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 				]
 			)
 		)
-	var sh: StatSheet = s.sheet()
+	var sh: StatSheet = s.sheet() if s.player != null else null
 	var st: Dictionary = LandQi.stacked_density(
 		s.gd,
 		s.player,
 		qi,
 		p_dens,
-		sh.total("density_bonus"),
-		sh.total("home_array_density"),
-		sh.total("formation_power_pct")
+		sh.total("density_bonus") if sh != null else 0.0,
+		sh.total("home_array_density") if sh != null else 0.0,
+		sh.total("formation_power_pct") if sh != null else 0.0,
+		s.db,
+		place_id,
+		LandQi.divine_mult(p)
 	)
 	var st_lines: Array = Array(st.get("lines", []))
+	var lm_val: float = LandQi.land_match_total(s.player, s.gd, qi) if s.player != null else 1.0
 	(
 		out
 		. append(
@@ -880,7 +947,7 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 					float(st.get("total", p_dens)),
 					p_dens,
 					(", " + ", ".join(PackedStringArray(st_lines))) if not st_lines.is_empty() else "",
-					LandQi.land_match_total(s.player, s.gd, qi),
+					lm_val,
 				]
 			)
 		)
@@ -912,7 +979,7 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 ## Returns `{shares_map, variants_map, density_base, density_breakdown, land_match, land_match_lines, player_elements,
 ## layer3_items, site_data, great_project}`. Returns `{}` when [param place_id] is unknown.
 static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
-	if s == null or place_id == "":
+	if s == null or s.db == null or s.gd == null or place_id == "":
 		return {}
 	var p: Dictionary = s.db.get_record("places", place_id)
 	if p.is_empty():
@@ -924,8 +991,10 @@ static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
 		var vv: float = float(qi["variants"][vk])
 		if vv > 0.0:
 			variants_map[str(vk)] = vv
-	var p_dens: float = float(p.get("density", float(qi.get("land_density", 1.0))))
-	var density_breakdown: Dictionary = {"base": p_dens, "total": p_dens, "lines": [], "cap": INF, "cap_lift": 0.0}
+	var density_base: float = float(p.get("density", float(qi.get("land_density", 1.0))))
+	var qi_mult_divine: float = LandQi.divine_mult(p)
+	var p_dens: float = LandQi.effective_base_density(p)
+	var st: Dictionary = {"base": density_base, "total": p_dens, "lines": [], "cap": INF, "cap_lift": 0.0}
 	var land_match_val: float = 0.0
 	var land_match_lines: Array = []
 	var player_elements := PackedStringArray()
@@ -941,19 +1010,18 @@ static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
 				if vs != "" and not player_elements.has(vs):
 					player_elements.append(vs)
 		var sh: StatSheet = s.sheet()
-		var st: Dictionary = LandQi.stacked_density(
+		st = LandQi.stacked_density(
 			s.gd,
 			s.player,
 			qi,
 			p_dens,
-			sh.total("density_bonus"),
-			sh.total("home_array_density"),
-			sh.total("formation_power_pct"),
+			sh.total("density_bonus") if sh != null else 0.0,
+			sh.total("home_array_density") if sh != null else 0.0,
+			sh.total("formation_power_pct") if sh != null else 0.0,
 			s.db,
-			place_id
+			place_id,
+			qi_mult_divine
 		)
-		density_breakdown = st.duplicate(true)
-		density_breakdown["base"] = p_dens
 		if not qi.is_empty():
 			var lm: Breakdown = LandQi.land_match(s.player, s.gd, qi, s.db, place_id)
 			land_match_val = float(lm.total)
@@ -962,6 +1030,14 @@ static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
 				var ln: String = str(raw_lm[idx]).strip_edges()
 				if ln != "":
 					land_match_lines.append(ln)
+	else:
+		st = LandQi.stacked_density(s.gd, null, qi, p_dens, 0.0, 0.0, 0.0, s.db, place_id, qi_mult_divine)
+	var density_breakdown: Dictionary = st.duplicate(true)
+	density_breakdown["base"] = density_base
+	if not is_equal_approx(qi_mult_divine, 1.0):
+		var bd_lines: Array = Array(density_breakdown.get("lines", [])).duplicate()
+		bd_lines.push_front("divine qi x%.2f (%.2f -> %.2f)" % [qi_mult_divine, density_base, p_dens])
+		density_breakdown["lines"] = bd_lines
 	var layer3_items: Array = []
 	for item in LandQi.active_layer3(qi):
 		if item is Dictionary:
@@ -1000,7 +1076,9 @@ static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
 	return {
 		"shares_map": shares_map,
 		"variants_map": variants_map,
-		"density_base": p_dens,
+		"density_base": density_base,
+		"density": p_dens,
+		"qi_mult_divine": qi_mult_divine,
 		"density_breakdown": density_breakdown,
 		"land_match": land_match_val,
 		"land_match_lines": land_match_lines,
@@ -1375,6 +1453,68 @@ static func _famous_site_slug(raw: String) -> String:
 			out += "_"
 			prev_us = true
 	return out.trim_suffix("_")
+
+
+class _SafeChronicleL10nProxy extends RefCounted:
+	var _inner: Object = null
+
+	func _init(inner: Object) -> void:
+		_inner = inner
+
+	func t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+		return GameQuery._resolve_event_text_key_ro(_inner, key, params, ctx)
+
+
+static func _substitute_l10n_tokens_ro(provider: Object, tpl: String, params: Dictionary) -> String:
+	if tpl == "":
+		return ""
+	var out: String = tpl
+	if not params.is_empty():
+		if provider != null and provider.has_method(&"substitute_tokens"):
+			out = str(provider.call(&"substitute_tokens", tpl, params))
+		else:
+			for pk in params:
+				out = out.replace("{%s}" % str(pk), str(params[pk]))
+	out = out.strip_edges()
+	if out.contains("{") or out.contains("}"):
+		return ""
+	return out
+
+
+## Quietly resolves a chronicle or ripple event [param key] without emitting `[MISSING:...]`
+## warnings: checks Tier-1 `.po` via `has_key()` first, then Tier-2 3-part `<domain>.<id>.<field>`
+## overlays (e.g. `npc_emergent_arcs.<stage_id>.headline`) and `world_generation` overlays via
+## `resolve_optional_data()`.
+static func _resolve_event_text_key_ro(
+	provider: Object, key: String, params: Dictionary = {}, ctx: String = ""
+) -> String:
+	if provider == null or key == "":
+		return ""
+	if provider.has_method(&"has_key"):
+		var has_t1: bool = bool(provider.call(&"has_key", key)) if ctx == "" else bool(provider.call(&"has_key", key, ctx))
+		if has_t1 and provider.has_method(&"t"):
+			var hit: String = str(provider.call(&"t", key, params) if ctx == "" else provider.call(&"t", key, params, ctx))
+			if not hit.is_empty() and hit != key and not hit.begins_with("[MISSING:"):
+				return hit
+	else:
+		var parts_chk: PackedStringArray = key.split(".")
+		if parts_chk.size() != 3 and provider.has_method(&"t"):
+			var hit_m: String = str(provider.call(&"t", key, params))
+			if not hit_m.is_empty() and hit_m != key and not hit_m.begins_with("[MISSING:"):
+				return hit_m
+	var parts: PackedStringArray = key.split(".")
+	if parts.size() == 3 and parts[0] != "" and parts[1] != "" and parts[2] != "":
+		var tpl_t2: String = _resolve_provider_opt_field(provider, parts[0], parts[1], parts[2])
+		if tpl_t2 != "":
+			var rendered_t2: String = _substitute_l10n_tokens_ro(provider, tpl_t2, params)
+			if rendered_t2 != "":
+				return rendered_t2
+	var tpl_wg: String = _resolve_provider_opt_field(provider, "world_generation", key, "text")
+	if tpl_wg != "":
+		var rendered_wg: String = _substitute_l10n_tokens_ro(provider, tpl_wg, params)
+		if rendered_wg != "":
+			return rendered_wg
+	return ""
 
 
 static func _resolve_provider_opt_field(provider: Object, domain: String, rec_key: String, field: String) -> String:
@@ -1833,7 +1973,17 @@ static func sheet_lines(s: GameSession) -> Array:
 				str(CongPhap.speed_factor(c, gd).label),
 				(
 					CultivationRules
-					. rate_per_season(c, gd, s.db, sh, float(loc.get("density", 1.0)), false, loc.get("qi", {}))
+					. rate_per_season(
+						c,
+						gd,
+						s.db,
+						sh,
+						LandQi.effective_base_density(loc),
+						false,
+						loc.get("qi", {}),
+						c.location_id,
+						LandQi.divine_mult(loc)
+					)
 					. total
 				)
 			]
@@ -1870,6 +2020,8 @@ static func sheet_lines(s: GameSession) -> Array:
 ## as a copy: identity, standing, attitude and band, power number, linh căn, stats, công pháp, traits, ties, where they
 ## are and their recent history. {} when there is no such person; {"gone": true, ...} for a dead one.
 static func person(s: GameSession, person_id: String) -> Dictionary:
+	if s == null or s.db == null or s.gd == null or person_id == "":
+		return {}
 	var p: Dictionary = s.db.peek_record("people", person_id)
 	if p.is_empty():
 		return {}
@@ -1908,10 +2060,10 @@ static func person(s: GameSession, person_id: String) -> Dictionary:
 		"attitude": att,
 		"band": attitude_band(gd, att),
 		"power": str(s.power_of_person(person_id).get("text", "")),
-		"linh_can": c.linh_can.describe(gd),
+		"linh_can": c.linh_can.describe(gd) if c.linh_can != null else "",
 		"place_id": str(p.get("location_id", "")),
 		"place": str(at.get("name", "")),
-		"here": str(p.get("location_id", "")) == str(s.player.location_id),
+		"here": s.player != null and str(p.get("location_id", "")) == str(s.player.location_id),
 		"home": str(s.db.get_record("places", str(p.get("home_id", ""))).get("name", "")),
 		"stats": [],
 		"techniques": [],
@@ -1955,7 +2107,11 @@ static func person(s: GameSession, person_id: String) -> Dictionary:
 	)
 	var mine: Array = []
 	var other: Array = []
-	for t in s.db.all(Ties.TABLE):
+	var player_id: String = str(s.player.id) if s.player != null else ""
+	for raw_t in s.db.ties_of_any(person_id):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
 		if str(t.a) != person_id and str(t.b) != person_id:
 			continue
 		var partner: String = str(t.b) if str(t.a) == person_id else str(t.a)
@@ -1979,11 +2135,11 @@ static func person(s: GameSession, person_id: String) -> Dictionary:
 			"kinds": kinds,
 			"portrait": portrait_of(s, prec) if not prec.is_empty() else {}
 		}
-		(mine if partner == str(s.player.id) else other).append(row)
-	out.ties = mine + other.slice(0, 3)
-	for e in s.db.events_of(person_id).slice(-5):
+		(mine if (player_id != "" and partner == player_id) else other).append(row)
+	out.ties = mine + other
+	for e in s.db.events_of(person_id):
 		out.history.append(str(e.get("text", "")))
-	if s.interactions != null and not bool(out.is_player) and bool(out.alive) and not bool(out.is_beast):
+	if s.player != null and s.interactions != null and not bool(out.is_player) and bool(out.alive) and not bool(out.is_beast):
 		var pv: Dictionary = person_verbs(s, person_id)
 		out["verbs"] = pv
 		out["loans"] = Array(pv.get("open_loans", [])).duplicate(true)
@@ -1992,6 +2148,7 @@ static func person(s: GameSession, person_id: String) -> Dictionary:
 		out["verbs"] = {}
 		out["loans"] = []
 		out["flags"] = []
+	out["agency_readout"] = _build_agency_readout(s, p)
 	return out
 
 
@@ -2309,9 +2466,11 @@ static func _interaction_flag_rows(flags: Dictionary, season_now: int) -> Array:
 ## "" or the player's id: the player as before. {gone: true} for an id no longer in the world (a stale history entry;
 ## the dead keep their record and show as died).
 static func character(s: GameSession, person_id: String = "") -> Dictionary:
-	if s.player == null:
+	if s == null or s.db == null or s.gd == null:
 		return {}
-	var is_me: bool = person_id == "" or person_id == s.player.id
+	var is_me: bool = person_id == "" or (s.player != null and person_id == s.player.id)
+	if is_me and s.player == null:
+		return {}
 	var c: Character = s.player
 	var sh: StatSheet = null
 	if is_me:
@@ -2438,6 +2597,8 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		},
 		"breakdowns": {"rate": rate, "lifespan": bd.call(life)},
 	}
+	var c_agency_rec: Dictionary = c_db_rec if not c_db_rec.is_empty() else {"id": c.id, "is_player": is_me}
+	out["agency_readout"] = _build_agency_readout(s, c_agency_rec)
 	if not is_me:
 		out["person"] = person(s, c.id)
 	for e in gd.element_cycle():
@@ -2750,9 +2911,9 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 ## kind, rarity, text, equipped slot, the slots it fits and what it would displace, a comparison with the equipped
 ## piece, and its verbs (the session's item commands: equip, unequip, nurture, use_item, learn). A copy; reads only.
 static func inventory(s: GameSession) -> Dictionary:
-	var c: Character = s.player
-	if c == null:
+	if s == null or s.player == null or s.gd == null or s.db == null:
 		return {}
+	var c: Character = s.player
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
 	var placed: Dictionary = EquipSlots.assign(c, gd, s.db, sh)
@@ -3015,15 +3176,13 @@ static func inventory(s: GameSession) -> Dictionary:
 ## held and outside-cap counts, the room left and the record rule 7 would evict next; then the people met with no tie.
 ## Built from Ties' read functions (they never write, GDD rule 3). A copy.
 static func relationships(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {}
 	var c: Character = s.player
-	if c == null or not Ties.enabled(s.gd):
-		return (
-			{}
-			if c == null
-			else {
-				"cap": 0, "held": 0, "outside_cap": 0, "room": 0, "next_evict": {}, "ties": [], "met": [], "off": true
-			}
-		)
+	if not Ties.enabled(s.gd):
+		return {
+			"cap": 0, "held": 0, "outside_cap": 0, "room": 0, "next_evict": {}, "ties": [], "met": [], "off": true
+		}
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var pid: String = c.id
@@ -3198,11 +3357,15 @@ static func _rank_tuple_less(x: Array, y: Array) -> bool:
 ## writes: no panel runs, nobody is marked Stale, no record is created (ADR-0006 decision 1). {on: false} when Power
 ## Rankings is off.
 static func rankings(s: GameSession, which: Variant) -> Dictionary:
-	var c: Character = s.player
-	if c == null:
+	if s == null or s.db == null or s.gd == null:
 		return {}
+	var c: Character = s.player
 	if not s.ratings_on():
-		return {"on": false, "realm": c.realm_index, "player_realm": c.realm_index}
+		return {
+			"on": false,
+			"realm": c.realm_index if c != null else 0,
+			"player_realm": c.realm_index if c != null else -1,
+		}
 	var gd: GameData = s.gd
 	var r_cnt: int = maxi(1, gd.realms().size())
 	var max_realm: int = r_cnt - 1
@@ -3219,9 +3382,9 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		ratings_svc.table_version if ratings_svc != null else 0,
 		which_s,
 		s.season_index(),
-		c.realm_index,
-		c.level,
-		c.stage,
+		c.realm_index if c != null else -1,
+		c.level if c != null else -1,
+		c.stage if c != null else -1,
 		db.count(RatingService.TABLE),
 		int(b.get("panels", 0)),
 		int(b.get("pair_fights", 0)),
@@ -3251,8 +3414,8 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 			prov_cache[pk] = [bv, ladder.power_number(bv)]
 		return prov_cache[pk] as Array
 
-	var me: Dictionary = c.to_dict()
-	var cid: String = c.id
+	var me: Dictionary = c.to_dict() if c != null else {}
+	var cid: String = c.id if c != null else ""
 	var sort_tuples: Array = []  # [rating, n, age, id_len, id_str, row_dict]
 	var any_prev: bool = false
 	var any_prev_diff: bool = false
@@ -3260,7 +3423,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
 			continue
 		var pid: String = str(p.id)
-		var is_me: bool = pid == cid
+		var is_me: bool = cid != "" and pid == cid
 		if bool(p.get("is_player", false)) and not is_me:
 			continue
 		var src: Dictionary = me if is_me else p  # the player as they are now (GameSession.power_of_person)
@@ -3396,7 +3559,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		"which": which_s,
 		"title": "Vấn Đỉnh Bảng" if is_top else str(gd.realm(target_realm).get("name", "")),
 		"realms": top_realms.duplicate() if is_top else [target_realm],
-		"player_realm": c.realm_index,
+		"player_realm": c.realm_index if c != null else -1,
 		"total": n_rows,
 		"player_rank": mine,
 		"rows": rows,
@@ -3623,16 +3786,18 @@ static func in_calamity(s: GameSession) -> bool:
 ## other (another sect). Built with SectMembers' pure reads (standing, contribution, promotion_needs, can_join), never
 ## record(), which creates a record. A copy.
 static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, loc: Variant = null) -> Dictionary:
-	var c: Character = s.player
-	if c == null or s.sect_members == null:
+	if s == null or s.db == null or s.gd == null or s.sect_members == null:
 		return {}
+	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var sm: SectMembers = s.sect_members
-	var here_sect: String = str(db.get_record("places", c.location_id).get("sect_id", ""))
-	var sid: String = sect_id if sect_id != "" else (c.sect_id if c.sect_id != "" else here_sect)
+	var here_sect: String = str(db.get_record("places", c.location_id).get("sect_id", "")) if c != null else ""
+	var sid: String = sect_id if sect_id != "" else ((c.sect_id if c.sect_id != "" else here_sect) if c != null else "")
 	var mode: String = (
-		"member" if sid != "" and sid == c.sect_id else ("loose" if c.sect_id == "" and sect_id == "" else "other")
+		"other"
+		if c == null
+		else ("member" if sid != "" and sid == c.sect_id else ("loose" if c.sect_id == "" and sect_id == "" else "other"))
 	)
 	var srec: Dictionary = db.get_record("sects", sid)
 	var sect_view: Dictionary = {}
@@ -3649,7 +3814,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 		var diplomacy_view: Dictionary = _sect_diplomacy(db, gd, str(srec.id), srec)
 		diplomacy_view["actions"] = (
 			SectPolitics.player_diplomacy_actions(gd, db, sm, c, str(srec.id), s.year, s.season)
-			if mode == "member"
+			if (mode == "member" and c != null)
 			else []
 		)
 		var live_wonders_res: Dictionary = _sect_live_wonders(s, srec, loc)
@@ -3699,7 +3864,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 	var out := {
 		"mode": mode,
 		"sect": sect_view,
-		"in_sect": c.sect_id != "",
+		"in_sect": c != null and c.sect_id != "",
 		"at_war": bool(sect_view.get("at_war", false)),
 		"diplomacy": (
 			Dictionary(sect_view.get("diplomacy", {"wars": [], "allies": [], "truces": [], "rivals": [], "actions": []}))
@@ -3717,14 +3882,14 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 		"teaching_manuals": []
 	}
 	# what the sect teaches (Formations rule 8, sects_teaching.json; user 2026-11-24)
-	var sect_sh: StatSheet = s.sheet()
+	var sect_sh: StatSheet = s.sheet() if c != null else null
 	for t in Diagrams.taught_at(gd, str(srec.get("key", ""))):
 		var drec: Dictionary = Diagrams.record_of(gd, str(t.id))
 		if drec.is_empty():
 			continue
 		var chk: Dictionary = (
 			s.sect_teach_check(str(t.id))
-			if mode == "member"
+			if (mode == "member" and c != null)
 			else {
 				"ok": false,
 				"cost": Diagrams.learn_cost(gd, int(drec.get("grade", 0))),
@@ -3743,17 +3908,21 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 				"cost": int(chk.cost),
 				"ok": bool(chk.ok),
 				"reason": str(chk.reason),
-				"known": c.known_diagrams.any(func(k): return str(k.id) == str(t.id)),
+				"known": c != null and c.known_diagrams.any(func(k): return str(k.id) == str(t.id)),
 				"idea": str(drec.get("idea", "")),
 				"view": diagram_view(gd, c, drec, max_lv, [], {}, max_lv, sect_sh)
 			}
 		)
 	out.teaching_manuals = _sect_teaching_manuals(s, srec, mode, loc)
-	var stip: Dictionary = _projected_sect_stipend(s, c, mode == "member")
+	var stip: Dictionary = (
+		_projected_sect_stipend(s, c, mode == "member")
+		if c != null
+		else {"yearly_stipend_lt": 0, "yearly_stipend_cp": 0, "stipend_rank_mult": 1.0}
+	)
 	out["yearly_stipend_lt"] = int(stip.yearly_stipend_lt)
 	out["yearly_stipend_cp"] = int(stip.yearly_stipend_cp)
 	out["stipend_rank_mult"] = float(stip.stipend_rank_mult)
-	if mode == "member":
+	if mode == "member" and c != null:
 		var st0: float = sm.standing(sid, c.id)
 		var contrib: int = sm.contribution(sid, c.id)
 		out.you = {
@@ -3810,7 +3979,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			"missing": Array(need.get("missing", [])),
 			"cost": int(gate.get("contribution", 0))
 		}
-	if c.sect_id == "" and not srec.is_empty():
+	if c != null and c.sect_id == "" and not srec.is_empty():
 		var cj: Dictionary = sm.can_join(c, srec)
 		out.join = {
 			"here": str(srec.get("hq_place_id", "")) == c.location_id,
@@ -3818,17 +3987,18 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			"reasons": Array(cj.reasons),
 			"standing": sm.standing(sid, c.id)
 		}
-	for rec in db.all(SectMembers.TABLE):
-		if str(rec.person) == c.id and str(rec.sect) != c.sect_id and float(rec.standing) != 0.0:
-			out.others.append(
-				{
-					"id": str(rec.sect),
-					"name": str(db.get_record("sects", str(rec.sect)).get("name", rec.sect)),
-					"standing": float(rec.standing),
-					"hostile": sm.hostile(str(rec.sect), c.id)
-				}
-			)
-	if c.sect_id == "":
+	if c != null:
+		for rec in db.all(SectMembers.TABLE):
+			if str(rec.person) == c.id and str(rec.sect) != c.sect_id and float(rec.standing) != 0.0:
+				out.others.append(
+					{
+						"id": str(rec.sect),
+						"name": str(db.get_record("sects", str(rec.sect)).get("name", rec.sect)),
+						"standing": float(rec.standing),
+						"hostile": sm.hostile(str(rec.sect), c.id)
+					}
+				)
+	if c == null or c.sect_id == "":
 		for rec in db.all("sects"):
 			if str(rec.get("kind", "")) == "great" and str(rec.get("status", "active")) == "active":
 				var seat: Dictionary = db.get_record("places", str(rec.get("hq_place_id", "")))
@@ -3849,7 +4019,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 							"name_han": str(rec.get("name_han", "")),
 							"specialty_name": str(gd.archetype(spec).get("name", spec)),
 							"members": Array(rec.get("members", [])).size(),
-							"here": seat_id == c.location_id,
+							"here": c != null and seat_id == c.location_id,
 						}
 					)
 				)
@@ -3861,9 +4031,9 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 ## state, the clamp lines, the home-work catalogue with costs and the ceiling at this grade; residences for rent at the
 ## current place and a claimable abode here. Built with CaveAbode and MapWorks reads, which never write. A copy.
 static func abode(s: GameSession) -> Dictionary:
-	var c: Character = s.player
-	if c == null:
+	if s == null or s.player == null or s.gd == null or s.db == null:
 		return {}
+	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
 	var sh: StatSheet = s.sheet()
@@ -4063,7 +4233,18 @@ static func abode(s: GameSession) -> Dictionary:
 		and not (c.sect_id != "" and str(here_p.get("sect_id", "")) == c.sect_id)
 	):
 		var base_d: float = float(
-			LandQi.stacked_density(gd, c, here_p.qi, float(here_p.get("density", 1.0)), 0.0).total
+			LandQi.stacked_density(
+				gd,
+				c,
+				here_p.qi,
+				LandQi.effective_base_density(here_p),
+				0.0,
+				0.0,
+				0.0,
+				s.db,
+				str(here_p.get("id", "")),
+				LandQi.divine_mult(here_p)
+			).total
 		)
 		for gr in range(1, int(cfgw.max_grade.get(str(here_p.get("kind", "")), 1)) + 1):
 			var rent: int = MapWorks.rent(gd, c.realm_index, base_d + float(cfgw.furnish_per_grade) * gr)
@@ -4463,9 +4644,9 @@ static func has_clues_in_current_region(s: GameSession) -> bool:
 ## person's current place (or travelling, died) and attitude band; the home and the sect seat with "here" or the
 ## travel time; the event waiting. A copy; reads only.
 static func outliner(s: GameSession, pins: Array) -> Dictionary:
-	var c: Character = s.player
-	if c == null:
+	if s == null or s.db == null or s.gd == null:
 		return {}
+	var c: Character = s.player
 	var db: WorldDB = s.db
 	var out := {"people": [], "home": {}, "seat": {}, "event": {}}
 	for pid in pins:
@@ -4485,6 +4666,10 @@ static func outliner(s: GameSession, pins: Array) -> Dictionary:
 				"realm": s.gd.realm_label(int(p.get("realm_index", 0)), int(p.get("stage", 0)))
 			}
 		)
+	if c == null:
+		out["quests"] = []
+		out["stories"] = []
+		return out
 	var place_row := func(id: String) -> Dictionary:
 		var pl: Dictionary = db.get_record("places", id)
 		if pl.is_empty():
@@ -4519,9 +4704,9 @@ static func outliner(s: GameSession, pins: Array) -> Dictionary:
 ## The Đạo Đồ view (design/ux/dao-do-screen.md): open nodes, points, starts (for a choice before any non-start node
 ## opens), Chaos Gate status, frontier, points hint, side trees, and Cluster Mastery summary.
 static func dao_do(s: GameSession, loc: Variant = null) -> Dictionary:
-	var c: Character = s.player
-	if c == null or s.tree == null:
+	if s == null or s.player == null or s.tree == null or s.gd == null:
 		return {}
+	var c: Character = s.player
 	var start: int = s.tree.start_of_character(c)
 	var marks: int = c.tree_nodes.filter(func(n): return int(n) != start).size()
 	var side_spent: int = SideTree.points_spent_total(c)
@@ -5223,9 +5408,9 @@ static func next_points_line(gd: GameData, c: Character) -> String:
 ## the shortest route to it from the open set plus the pending plan [param pending] (DaoDoTree.path_to on a copy), the
 ## route's cost and purity gains, whether it can be planned and why not. Reads only: the player is never changed.
 static func dao_do_node(s: GameSession, node_id: int, pending: Array = []) -> Dictionary:
-	var c: Character = s.player
-	if c == null or s.tree == null:
+	if s == null or s.player == null or s.tree == null or s.gd == null:
 		return {}
+	var c: Character = s.player
 	var gd: GameData = s.gd
 	var tr0: DaoDoTree = s.tree
 	var nd: Dictionary = tr0.node(node_id)
@@ -6018,9 +6203,14 @@ static func serialize_fight_view(
 				)
 			}
 		}
+	var loc_id_fight: String = ""
+	if s != null and s.player != null and str(s.player.location_id) != "":
+		loc_id_fight = str(s.player.location_id)
+	elif a_char != null and str(a_char.location_id) != "":
+		loc_id_fight = str(a_char.location_id)
 	var loc_place: Dictionary = (
-		s.db.peek_record("places", str(s.player.location_id))
-		if str(s.player.location_id) != ""
+		s.db.peek_record("places", loc_id_fight)
+		if (s != null and s.db != null and loc_id_fight != "")
 		else {}
 	)
 	var place_cid: int = int(loc_place.get("continent_id", -1)) if not loc_place.is_empty() else -1
@@ -6072,9 +6262,13 @@ static func fight_view_from_snapshot(s: GameSession, snap: Dictionary) -> Dictio
 	if r == null or a_char == null or b_char == null or a_prof == null or b_prof == null:
 		return {"ok": false, "reason": "Incomplete fight snapshot."}
 	if a_sheet == null:
-		a_sheet = s.sheet()
+		a_sheet = (
+			s.sheet()
+			if (s.player != null and a_char == s.player)
+			else (s.builds.sheet_of(a_char) if s.builds != null else null)
+		)
 	if b_sheet == null:
-		b_sheet = s.builds.sheet_of(b_char)
+		b_sheet = s.builds.sheet_of(b_char) if s.builds != null else null
 	var extra := {
 		"is_live_fight": true,
 		"from_snapshot": true,
@@ -6493,6 +6687,8 @@ static func _enemy_intel_summary(
 static func _fight_prep_companions(
 	s: GameSession, sh: StatSheet, fp_dict: Dictionary, sit: String, encounter_kind: String = "combat"
 ) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {}
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
@@ -6724,6 +6920,8 @@ static func _diagram_auto_pool(prof: FighterProfile) -> Array:
 
 
 static func _fight_prep_formation_presets(s: GameSession, sh: StatSheet, sit: String = "foreseen") -> Array:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return []
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var sit_l: String = sit.strip_edges().to_lower()
@@ -6929,7 +7127,11 @@ static func diagram_view(
 		at_level
 		if at_level > 0
 		else Diagrams.level_eff(
-			gd, level, c.skill_level("tran_phap"), c.has_capability(15), int(rec.get("max_level", 99))
+			gd,
+			level,
+			c.skill_level("tran_phap") if c != null else 0,
+			c.has_capability(15) if c != null else false,
+			int(rec.get("max_level", 99))
 		)
 	)
 	var eff_sheet: StatSheet = (
@@ -7182,7 +7384,9 @@ static func diagram_view(
 
 ## Every catalogue formation drawn at its highest level (the catalogue gallery screenshot; a wiki page later). Read-only.
 static func formation_catalogue(s: GameSession) -> Array:
-	var sh: StatSheet = s.sheet() if s != null and s.player != null else null
+	if s == null or s.gd == null:
+		return []
+	var sh: StatSheet = s.sheet() if s.player != null else null
 	return Array(Diagrams.cfg(s.gd).get("diagrams", [])).map(
 		func(rec):
 			var ml: int = int(rec.get("max_level", 5))
@@ -7195,9 +7399,9 @@ static func formation_catalogue(s: GameSession) -> Array:
 ## ({id, name, icon, node}), the art slots, the lay preference, the lay fuel against the stones held, the reservation
 ## against the cap, and the share by situation. A copy; it never writes (ADR-0006).
 static func formations(s: GameSession) -> Dictionary:
-	var c: Character = s.player
-	if c == null:
+	if s == null or s.player == null or s.gd == null:
 		return {}
+	var c: Character = s.player
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
 	var prof: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh)
@@ -7557,7 +7761,7 @@ static func _sect_teaching_manuals(
 	s: GameSession, srec: Dictionary, mode: String, loc: Variant = null
 ) -> Array:
 	var out: Array = []
-	if s == null or s.gd == null or s.player == null or srec.is_empty():
+	if s == null or s.gd == null or srec.is_empty():
 		return out
 	var gd: GameData = s.gd
 	var c: Character = s.player
@@ -7576,33 +7780,35 @@ static func _sect_teaching_manuals(
 			if tid != "":
 				tpl_by_id[tid] = td
 	var learned_ids: Dictionary = {}
-	for raw_k in c.techniques.keys():
-		learned_ids[str(raw_k)] = true
-		var tv: Variant = c.techniques[raw_k]
-		if tv is Dictionary:
-			var def_id: String = str(Dictionary((tv as Dictionary).get("def", {})).get("id", "")).strip_edges()
-			if def_id != "":
-				learned_ids[def_id] = true
 	var owned_ids: Dictionary = {}
-	if s.db != null:
-		for raw_it in s.db.all("items"):
-			if not (raw_it is Dictionary):
-				continue
-			var it: Dictionary = raw_it as Dictionary
-			if str(it.get("owner_id", "")) == c.id and str(it.get("kind", "")) == "cong_phap":
-				var tech_id: String = str(it.get("tech_id", "")).strip_edges()
-				if tech_id != "":
-					owned_ids[tech_id] = true
-	var player_rec: Dictionary = s.db.peek_record("people", c.id) if (s.db != null and c.id != "") else {}
-	var player_rank_key: String = c.sect_rank
-	if (
-		not player_rec.is_empty()
-		and str(player_rec.get("sect_id", "")) == c.sect_id
-		and str(player_rec.get("sect_rank", "")) == c.sect_rank
-	):
-		var eff_pr: String = SectMembers.effective_rank_key(player_rec, srec)
-		if eff_pr != "":
-			player_rank_key = eff_pr
+	var player_rank_key: String = ""
+	if c != null:
+		for raw_k in c.techniques.keys():
+			learned_ids[str(raw_k)] = true
+			var tv: Variant = c.techniques[raw_k]
+			if tv is Dictionary:
+				var def_id: String = str(Dictionary((tv as Dictionary).get("def", {})).get("id", "")).strip_edges()
+				if def_id != "":
+					learned_ids[def_id] = true
+		if s.db != null:
+			for raw_it in s.db.items_of(c.id):
+				if not (raw_it is Dictionary):
+					continue
+				var it: Dictionary = raw_it as Dictionary
+				if str(it.get("kind", "")) == "cong_phap":
+					var tech_id: String = str(it.get("tech_id", "")).strip_edges()
+					if tech_id != "":
+						owned_ids[tech_id] = true
+		var player_rec: Dictionary = s.db.peek_record("people", c.id) if (s.db != null and c.id != "") else {}
+		player_rank_key = c.sect_rank
+		if (
+			not player_rec.is_empty()
+			and str(player_rec.get("sect_id", "")) == c.sect_id
+			and str(player_rec.get("sect_rank", "")) == c.sect_rank
+		):
+			var eff_pr: String = SectMembers.effective_rank_key(player_rec, srec)
+			if eff_pr != "":
+				player_rank_key = eff_pr
 	var provider: Object = _active_l10n_provider(loc)
 	var icon_cache: Dictionary = _icon_cache(s)
 	var sname: String = str(srec.get("name", ""))
@@ -7851,6 +8057,10 @@ static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Di
 
 
 static func _shown(s: GameSession, p: Dictionary) -> bool:
+	if s == null or bool(p.get("hidden", false)):
+		return false
+	if _is_observer_mode(s) or s.knowledge == null:
+		return true
 	return _QCommon.shown(s, p)
 
 
@@ -7860,10 +8070,18 @@ static func _place_view(s: GameSession, p: Dictionary) -> Dictionary:
 	var qi: Dictionary = p.get("qi", {})
 	var provider: Object = _active_l10n_provider(null)
 	var p_cid: int = int(p.get("continent_id", -1))
+	var density_base: float = float(p.get("density", float(qi.get("land_density", 1.0))))
+	v["density_base"] = density_base
+	v["density"] = LandQi.effective_base_density(p)
+	v["qi_mult_divine"] = LandQi.divine_mult(p)
 	v["region_name"] = str(s.db.get_record("regions", str(p.get("region_id", ""))).get("name", ""))
 	v["holder_name"] = str(s.db.get_record("sects", holder).get("name", holder)) if holder != "" else ""
-	v["land_match"] = LandQi.land_match_total(s.player, s.gd, qi) if not qi.is_empty() else 0.0
-	v["here"] = str(p.id) == str(s.player.location_id)
+	v["land_match"] = (
+		LandQi.land_match_total(s.player, s.gd, qi)
+		if (s.player != null and not qi.is_empty())
+		else 0.0
+	)
+	v["here"] = s.player != null and str(p.id) == str(s.player.location_id)
 	v["known"] = true
 	var bm: Dictionary = _black_market_by_continent_id(s.gd, p_cid, provider)
 	v["black_market"] = bm
@@ -7902,7 +8120,7 @@ static func _trib_l10n_opt(provider: Object, domain: String, rec_id: String, fie
 ## `tribulation_bosses`) when a localization provider is active. Never calls the wave draw or mutates
 ## session state (AC-TK-80, 81).
 static func tribulation_preview(s: GameSession, loc: Variant = null) -> Dictionary:
-	if s == null:
+	if s == null or s.player == null:
 		return {}
 	var out: Dictionary = s.tribulation_preview().duplicate(true)
 	var provider: Object = _active_l10n_provider(loc)
@@ -8411,7 +8629,7 @@ static func codex_view(s: GameSession) -> Dictionary:
 				s.start_realm_this_life,
 				s.k_new_this_life
 			)
-			if s.player != null
+			if (s.player != null and not _is_observer_mode(s) and not _is_sandbox_mode(s))
 			else 0
 		)
 	return ov.duplicate(true)
@@ -8420,7 +8638,7 @@ static func codex_view(s: GameSession) -> Dictionary:
 ## Read-only. Succession screen view (epitaph, karma, heirs with portraits & costs, lineage survival,
 ## rebirth origins, perk-extra bounds). Never mutates session state or RNG (AC-CK-18).
 static func succession_view(s: GameSession) -> Dictionary:
-	if s == null:
+	if s == null or (s.player == null and str(s.playthrough_status) != KarmicRules.STATUS_SUCCESSION):
 		return {}
 	var opts: Dictionary = s.succession_options().duplicate(true)
 	var heirs_out: Array = []
@@ -8437,20 +8655,154 @@ static func succession_view(s: GameSession) -> Dictionary:
 	var p_inputs_v: Variant = opts.get("deceased_portrait_inputs", null)
 	var p_inputs: Dictionary = (p_inputs_v as Dictionary).duplicate(true) if p_inputs_v is Dictionary else {}
 	var d_portrait: Dictionary = {}
+	var d_id: String = str(opts.get("deceased_id", "")).strip_edges()
+	var drec: Dictionary = s.db.peek_record("people", d_id) if (d_id != "" and s.db != null) else {}
 	if not p_inputs.is_empty():
 		d_portrait = portrait_of(s, p_inputs)
-	else:
-		var d_id: String = str(opts.get("deceased_id", "")).strip_edges()
-		if d_id != "" and s.db != null:
-			var drec: Dictionary = s.db.peek_record("people", d_id)
-			if not drec.is_empty():
-				d_portrait = portrait_of(s, drec)
+	elif not drec.is_empty():
+		d_portrait = portrait_of(s, drec)
 	opts["deceased_name"] = d_name
 	opts["deceased_realm_index"] = d_ri
 	opts["deceased_realm_label"] = d_realm_label
 	opts["deceased_age"] = d_age
 	opts["deceased_portrait"] = d_portrait
-	return opts
+
+	# Populate starter watch candidates metadata (former sect leader + living close ties)
+	# so SuccessionScreen._init_starter_watch_candidates() offers former sect leader, heirs, and close ties.
+	var sl_id: String = ""
+	var sl_name: String = ""
+	var lin_d: Dictionary = opts.get("lineage", {}) as Dictionary if opts.get("lineage") is Dictionary else {}
+	var d_sect_id: String = str(lin_d.get("sect_id", "")).strip_edges()
+	if d_sect_id == "" and not drec.is_empty():
+		d_sect_id = str(drec.get("sect_id", "")).strip_edges()
+	if d_sect_id != "" and s.db != null:
+		var srec: Dictionary = s.db.peek_record("sects", d_sect_id)
+		var cand_sl: String = str(srec.get("leader_id", "")).strip_edges()
+		if cand_sl != "" and cand_sl != d_id:
+			var sl_rec: Dictionary = s.db.peek_record("people", cand_sl)
+			if not sl_rec.is_empty() and bool(sl_rec.get("alive", true)) and not bool(sl_rec.get("is_beast", false)):
+				sl_id = cand_sl
+				sl_name = str(sl_rec.get("name", cand_sl)).strip_edges()
+	opts["sect_leader_id"] = sl_id
+	opts["sect_leader_name"] = sl_name
+	if opts.get("lineage") is Dictionary:
+		(opts["lineage"] as Dictionary)["sect_leader_id"] = sl_id
+		(opts["lineage"] as Dictionary)["sect_leader_name"] = sl_name
+	opts["notable_ties"] = _succession_notable_ties(s, d_id, drec)
+	return opts.duplicate(true)
+
+
+static func _succession_notable_ties(s: GameSession, dead_id: String, dead_rec: Dictionary) -> Array:
+	if s == null or s.db == null or dead_id == "":
+		return []
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var by_partner: Dictionary = {}
+
+	var register_tie := func(partner_id: String, kind_tag: String, priority: int, strength: float, pinned: bool) -> void:
+		var pid: String = partner_id.strip_edges()
+		if pid == "" or pid == dead_id:
+			return
+		var prec: Dictionary = db.peek_record("people", pid)
+		if prec.is_empty() or not bool(prec.get("alive", false)) or bool(prec.get("is_beast", false)):
+			return
+		var ridx: int = int(prec.get("realm_index", 0))
+		var stg: int = int(prec.get("stage", 0))
+		if not by_partner.has(pid):
+			var pnm: String = str(prec.get("name", pid)).strip_edges()
+			by_partner[pid] = {
+				"pid": pid,
+				"id": pid,
+				"partner_id": pid,
+				"name": pnm if pnm != "" else pid,
+				"partner": pnm if pnm != "" else pid,
+				"relation": kind_tag,
+				"kinds": [kind_tag],
+				"realm_index": ridx,
+				"realm_label": gd.realm_label(ridx, stg) if gd != null else "Realm %d" % ridx,
+				"is_pinned": pinned,
+				"strength": strength,
+				"_prio": priority,
+			}
+		else:
+			var cur: Dictionary = by_partner[pid] as Dictionary
+			var ks: Array = cur["kinds"] as Array
+			if not ks.has(kind_tag):
+				ks.append(kind_tag)
+			if priority < int(cur.get("_prio", 99)):
+				cur["_prio"] = priority
+				cur["relation"] = kind_tag
+			if pinned:
+				cur["is_pinned"] = true
+			if strength > float(cur.get("strength", 0.0)):
+				cur["strength"] = strength
+
+	for raw_t in db.ties_of_any(dead_id):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var ta: String = str(t.get("a", "")).strip_edges()
+		var tb: String = str(t.get("b", "")).strip_edges()
+		if ta != dead_id and tb != dead_id:
+			continue
+		var partner: String = tb if ta == dead_id else ta
+		var pin_d: Dictionary = t.get("pin", {}) as Dictionary if t.get("pin") is Dictionary else {}
+		for k in pin_d:
+			var ks: String = str(k)
+			if ks == "su_do":
+				var master_id: String = str(pin_d.get("su_do", "")).strip_edges()
+				if master_id == partner:
+					register_tie.call(partner, "master", 2, 100.0, true)
+				else:
+					register_tie.call(partner, "disciple", 3, 95.0, true)
+			elif bool(pin_d[k]) or str(pin_d[k]) != "":
+				var prio: int = 0 if (ks == "dao_lu" or ks == "spouse") else (1 if ks == "ket_nghia" else 4)
+				register_tie.call(partner, ks, prio, 100.0, true)
+		var feud_d: Dictionary = t.get("feud", {}) as Dictionary if t.get("feud") is Dictionary else {}
+		if not feud_d.is_empty():
+			register_tie.call(partner, "feud", 4, 85.0, true)
+		var soft_d: Dictionary = t.get("soft", {}) as Dictionary if t.get("soft") is Dictionary else {}
+		if not soft_d.is_empty():
+			var sk: String = str(soft_d.get("kind", "")).strip_edges()
+			var sv: float = float(soft_d.get("s", soft_d.get("strength", 0.0)))
+			if sk != "":
+				var sprio: int = 5 if sk == "rival" else (6 if sk == "friend" else 7)
+				register_tie.call(partner, sk, sprio, sv, false)
+		var debt_d: Dictionary = t.get("debt", {}) as Dictionary if t.get("debt") is Dictionary else {}
+		if not debt_d.is_empty():
+			register_tie.call(partner, "debt", 8, 25.0, false)
+
+	# Include explicit master_id and pre-death disciples snapshot if not already linked via ties.
+	var explicit_master: String = str(dead_rec.get("master_id", "")).strip_edges()
+	if explicit_master != "":
+		register_tie.call(explicit_master, "master", 2, 100.0, true)
+	var pre_discs_v: Variant = s.get("_last_death_disciples")
+	if pre_discs_v is Array:
+		for raw_d in pre_discs_v as Array:
+			register_tie.call(str(raw_d), "disciple", 3, 95.0, true)
+
+	var rows: Array = by_partner.values()
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa: int = int(a.get("_prio", 99))
+		var pb: int = int(b.get("_prio", 99))
+		if pa != pb:
+			return pa < pb
+		var sa: float = float(a.get("strength", 0.0))
+		var sb: float = float(b.get("strength", 0.0))
+		if not is_equal_approx(sa, sb):
+			return sa > sb
+		var ra: int = int(a.get("realm_index", 0))
+		var rb: int = int(b.get("realm_index", 0))
+		if ra != rb:
+			return ra > rb
+		return str(a.get("pid", "")) < str(b.get("pid", ""))
+	)
+	var out: Array = []
+	for i in mini(12, rows.size()):
+		var r: Dictionary = (rows[i] as Dictionary).duplicate(true)
+		r.erase("_prio")
+		out.append(r)
+	return out
 
 
 ## Read-only. Alchemy recipes with Codex remembered status and current craftability (AC-CK-13).
@@ -8567,7 +8919,8 @@ static func _classify_news_category(s: GameSession, ev: Dictionary) -> String:
 	var player_id: String = s.player.id if (s != null and s.player != null) else ""
 	var people_arr: Array = Array(ev.get("people", []))
 	var involves_player: bool = player_id != "" and people_arr.has(player_id)
-	if involves_player or not bool(data.get("newsworthy", false)):
+	var is_divine: bool = bool(data.get("divine", false)) or ev_type == "divine_intervention"
+	if involves_player or (not bool(data.get("newsworthy", false)) and not is_divine):
 		return "personal"
 	if bool(data.get("cast_life", false)) or ev_type == "cast_life":
 		return "cast"
@@ -8695,7 +9048,7 @@ static func event_news(
 		cat_norm = "all"
 	var eff_page: int = maxi(0, page)
 	var empty_counts: Dictionary = {"all": 0, "world": 0, "sects": 0, "cast": 0, "personal": 0}
-	if s == null or s.player == null or s.db == null:
+	if s == null or s.db == null:
 		return {
 			"news": [],
 			"annals_uncovered": [],
@@ -8708,6 +9061,8 @@ static func event_news(
 			"category_counts": empty_counts,
 			"latest_event_id": "",
 		}
+	var player_id: String = s.player.id if s.player != null else ""
+	var is_obs: bool = _is_observer_mode(s)
 	var matched_news: Array = []
 	var all_annals: Array = []
 	var cat_counts: Dictionary = empty_counts.duplicate()
@@ -8717,9 +9072,11 @@ static func event_news(
 		var ev: Dictionary = all_ev[i]
 		if _EventEngine.is_hidden_chronicle(ev):
 			continue
-		if bool(Dictionary(ev.get("data", {})).get("uncovered", false)):
+		var ev_data: Dictionary = Dictionary(ev.get("data", {}))
+		if bool(ev_data.get("uncovered", false)):
 			all_annals.append(ev.duplicate(true))
-		if _EventEngine.is_news_for_player(s.db, ev, s.player.id):
+		var is_divine_ev: bool = bool(ev_data.get("divine", false)) or str(ev.get("type", "")) == "divine_intervention"
+		if _EventEngine.is_news_for_player(s.db, ev, player_id) or (is_obs and is_divine_ev):
 			if latest_id == "":
 				latest_id = str(ev.get("id", ""))
 			var ev_cat: String = _classify_news_category(s, ev)
@@ -8877,11 +9234,11 @@ static func board_rumor_leads(s: GameSession, region_id: String = "") -> Array:
 
 
 static func _quest_travel_plan_fn(s: GameSession) -> Callable:
-	var c: Character = s.player
-	var gd: GameData = s.gd
-	var db: WorldDB = s.db
-	var sh_q: StatSheet = s.sheet()
-	var now_s: int = s.season_index()
+	var c: Character = s.player if s != null else null
+	var gd: GameData = s.gd if s != null else null
+	var db: WorldDB = s.db if s != null else null
+	var sh_q: StatSheet = s.sheet() if (s != null and c != null) else null
+	var now_s: int = s.season_index() if s != null else 0
 	return func(from_id: String, to_id: String) -> Dictionary:
 		if from_id == to_id:
 			return {"ok": true, "seasons": 0.0}
@@ -8894,11 +9251,17 @@ static func _quest_travel_plan_fn(s: GameSession) -> Callable:
 			var seed_str: String = str(db.peek_record("world", "w_meta").get("seed", ""))
 			if not bool(MapChange.realm_state(tp, now_s, seed_str).get("open", false)):
 				return {"ok": false, "code": "place_closed"}
-		if s.knowledge != null and not s.knowledge.places.is_empty() and to_id != c.location_id and not s.knowledge.knows_place(to_id):
+		if (
+			s != null
+			and s.knowledge != null
+			and not s.knowledge.places.is_empty()
+			and (c == null or to_id != c.location_id)
+			and not s.knowledge.knows_place(to_id)
+		):
 			return {"ok": false, "code": "destination_unknown"}
-		var leg_used: float = float(s.season_time_used) if (c != null and from_id == c.location_id) else 0.0
+		var leg_used: float = float(s.season_time_used) if (s != null and c != null and from_id == c.location_id) else 0.0
 		var qr_res: Dictionary = _QuestRules.estimate_travel_seasons_to(
-			from_id, to_id, gd, db, s.knowledge, leg_used, now_s, c, sh_q
+			from_id, to_id, gd, db, s.knowledge if s != null else null, leg_used, now_s, c, sh_q
 		)
 		if bool(qr_res.get("reachable", false)):
 			return {"ok": true, "seasons": float(qr_res.get("total_time", float(qr_res.get("seasons", 0))))}
@@ -9009,7 +9372,7 @@ static func _quest_entry_view(s: GameSession, q: Dictionary) -> Dictionary:
 	if not cur_stage.is_empty():
 		var cp: String = str(cur_stage.get("place_id", ""))
 		cur_stage["place_name"] = str(s.db.peek_record("places", cp).get("name", "")) if cp != "" else ""
-		cur_stage["at_stage_place"] = cp == "" or cp == s.player.location_id
+		cur_stage["at_stage_place"] = cp == "" or (s.player != null and cp == s.player.location_id)
 	var est: Dictionary = _QuestRules.estimate_remaining_seasons(
 		s.db, s.player, q, _quest_travel_plan_fn(s), s.gd, {}, now_s
 	)
@@ -9299,6 +9662,8 @@ static func can_do(s: GameSession, focus: String, params: Dictionary = {}) -> Di
 
 ## Pure read-only preview for a season focus (`time-and-turn.md` Rules 8 & 16, `guidance-layer.md` Rule 7).
 static func preview(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:
+	if s == null or s.player == null:
+		return {"ok": false, "reason": "no_game"}
 	return (
 		retreat_until_ripe_preview(s, str(params.get("recipe_id", "")))
 		if focus == "retreat_until_ripe"
@@ -10705,20 +11070,20 @@ static func _projected_sect_stipend(s: GameSession, c: Character, is_member: boo
 ## `already_purchased`, `hostile_or_expelled`, `at_sect_location`, `can_purchase`, `reason`) and
 ## projected yearly sect stipend (`yearly_stipend_lt`, `yearly_stipend_cp`).
 static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
+	if s == null or s.gd == null or s.db == null:
 		return {"ok": false, "pavilion_manuals": [], "treasury_stock": []}
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
-	var loc_rec: Dictionary = db.peek_record("places", c.location_id) if c.location_id != "" else {}
+	var loc_rec: Dictionary = db.peek_record("places", c.location_id) if (c != null and c.location_id != "") else {}
 	var here_sect: String = str(loc_rec.get("sect_id", ""))
-	var sid: String = sect_id if sect_id != "" else (c.sect_id if c.sect_id != "" else here_sect)
+	var sid: String = sect_id if sect_id != "" else ((c.sect_id if c.sect_id != "" else here_sect) if c != null else "")
 	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
 	if srec.is_empty():
 		return {"ok": false, "sect_id": sid, "pavilion_manuals": [], "treasury_stock": []}
 	var s_idx: int = s.season_index()
-	var is_member: bool = c.sect_id == sid
-	var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, c.id])
+	var is_member: bool = c != null and c.sect_id == sid
+	var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, c.id]) if c != null else {}
 	var have_st: float = float(mrec.get("standing", 0.0))
 	var have_cp: int = int(mrec.get("contribution", 0))
 	var sm_cfg: Dictionary = (
@@ -10727,9 +11092,12 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 		else (Dictionary(gd.file("sects_members")) if gd.registry.has_file("sects_members") else {})
 	)
 	var hostile_thr: float = float(sm_cfg.get("hostile_threshold", -30.0))
-	var hostile_or_expelled: bool = bool(mrec.get("expelled_from_sect", false)) or have_st <= hostile_thr
+	var hostile_or_expelled: bool = (
+		c != null and (bool(mrec.get("expelled_from_sect", false)) or have_st <= hostile_thr)
+	)
 	var at_sect_location: bool = (
-		c.location_id != ""
+		c != null
+		and c.location_id != ""
 		and (
 			here_sect == sid
 			or str(loc_rec.get("holder", "")) == sid
@@ -10742,8 +11110,9 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 		if (is_member and int(mrec.get("treasury_bought_season", -1)) == s_idx)
 		else []
 	)
-	var manuals: Array = SectMembers.pavilion_manuals_for(c, srec, gd, db)
+	var manuals: Array = SectMembers.pavilion_manuals_for(c, srec, gd, db) if c != null else []
 	var stock_raw: Array = SectEconomy.treasury_stock_for(srec, s_idx, gd, db)
+	var c_stones: int = c.linh_thach if c != null else 0
 	var treasury_out: Array = []
 	for idx in stock_raw.size():
 		var raw_e: Variant = stock_raw[idx]
@@ -10756,7 +11125,7 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 		var already_purchased: bool = is_member and bought_slots.has(slot_id)
 		var cp_cost: int = maxi(0, int(entry.get("contrib_cost", entry.get("contribution_cost", 0))))
 		var st_cost: int = maxi(0, int(entry.get("stone_cost", entry.get("lt_cost", 0))))
-		var affordable: bool = is_member and have_cp >= cp_cost and c.linh_thach >= st_cost
+		var affordable: bool = is_member and have_cp >= cp_cost and c_stones >= st_cost
 		var reason: String = ""
 		if not is_member:
 			reason = "not_in_sect"
@@ -10770,7 +11139,7 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 			reason = "already_purchased"
 		elif have_cp < cp_cost:
 			reason = "insufficient_contribution"
-		elif c.linh_thach < st_cost:
+		elif c_stones < st_cost:
 			reason = "insufficient_stones"
 		entry["slot_idx"] = idx
 		entry["slot_id"] = slot_id
@@ -10782,7 +11151,11 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 		entry["can_purchase"] = reason == ""
 		entry["reason"] = reason
 		treasury_out.append(entry)
-	var stip: Dictionary = _projected_sect_stipend(s, c, is_member)
+	var stip: Dictionary = (
+		_projected_sect_stipend(s, c, is_member)
+		if c != null
+		else {"yearly_stipend_lt": 0, "yearly_stipend_cp": 0, "stipend_rank_mult": 1.0}
+	)
 	return (
 		{
 			"ok": true,
@@ -10795,7 +11168,7 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 			"rank": c.sect_rank if is_member else "",
 			"standing": have_st,
 			"contribution": have_cp,
-			"player_stones": c.linh_thach,
+			"player_stones": c_stones,
 			"yearly_stipend_lt": int(stip.yearly_stipend_lt),
 			"yearly_stipend_cp": int(stip.yearly_stipend_cp),
 			"stipend_rank_mult": float(stip.stipend_rank_mult),
@@ -10811,13 +11184,13 @@ static func sect_pavilion_and_treasury(s: GameSession, sect_id: String = "") -> 
 ## filtered Thiên Xu petition targets (excluding active war/truce), and independent per-mode
 ## availability/cost/reason for `lever_vassal_decree` (`press` free at `0 LT / 0 CP`, `soothe` priced).
 static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
+	if s == null or s.gd == null or s.db == null:
 		return {"ok": false}
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
-	var here_sect: String = str(db.peek_record("places", c.location_id).get("sect_id", ""))
-	var sid: String = sect_id if sect_id != "" else (c.sect_id if c.sect_id != "" else here_sect)
+	var here_sect: String = str(db.peek_record("places", c.location_id).get("sect_id", "")) if c != null else ""
+	var sid: String = sect_id if sect_id != "" else ((c.sect_id if c.sect_id != "" else here_sect) if c != null else "")
 	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
 	if srec.is_empty():
 		return {"ok": false, "sect_id": sid}
@@ -10886,14 +11259,14 @@ static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictio
 		(pend_succ_v as Dictionary).duplicate(true) if pend_succ_v is Dictionary else {}
 	)
 
-	var is_member: bool = c.sect_id == sid
+	var is_member: bool = c != null and c.sect_id == sid
 	var canon_rank: String = SectMembers.canonical_ladder_rank(c.sect_rank) if is_member else ""
 	var is_elder: bool = is_member and (canon_rank == "truong_lao" or canon_rank == "tong_chu")
-	var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, c.id])
+	var mrec: Dictionary = db.peek_record(SectMembers.TABLE, "%s:%s" % [sid, c.id]) if c != null else {}
 	var have_st: float = float(mrec.get("standing", 0.0))
 	var have_cp: int = int(mrec.get("contribution", 0))
 	var hostile_thr: float = float(Dictionary(gd.file("sects_members")).get("hostile_threshold", -30.0)) if gd.registry.has_file("sects_members") else -30.0
-	var is_hostile: bool = bool(mrec.get("expelled_from_sect", false)) or have_st <= hostile_thr
+	var is_hostile: bool = c != null and (bool(mrec.get("expelled_from_sect", false)) or have_st <= hostile_thr)
 	var now_abs: int = s.season_index()
 	var cd_map: Dictionary = Dictionary(srec.get("player_diplo_cd", {}))
 
@@ -10953,14 +11326,19 @@ static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictio
 				}
 			)
 
+	var c_stones: int = c.linh_thach if c != null else 0
 	var build_lever := func(lid: String, extra_ok: bool, extra_reason: String, extra_fields: Dictionary) -> Dictionary:
-		var costs: Dictionary = SectPolitics.diplomacy_costs(gd, lid, c)
+		var costs: Dictionary = SectPolitics.diplomacy_costs(gd, lid, c) if c != null else {}
 		var cp_c: int = int(costs.get("contrib_cost", 0))
 		var st_c: int = int(costs.get("stone_cost", 0))
 		var cd_left: int = maxi(0, int(cd_map.get(lid, -999999)) - now_abs)
-		var cp_aff: Dictionary = SectPolitics.can_afford_with_copay(db, sid, c, st_c, gd, now_abs)
-		var can_aff: bool = have_cp >= cp_c and c.linh_thach >= st_c
-		var can_aff_cp: bool = have_cp >= cp_c and bool(cp_aff.get("ok", false))
+		var cp_aff: Dictionary = (
+			SectPolitics.can_afford_with_copay(db, sid, c, st_c, gd, now_abs)
+			if c != null
+			else {"ok": false, "player_share": st_c, "treasury_share": 0, "eligible": false}
+		)
+		var can_aff: bool = c != null and have_cp >= cp_c and c_stones >= st_c
+		var can_aff_cp: bool = c != null and have_cp >= cp_c and bool(cp_aff.get("ok", false))
 		var avail: bool = false
 		var reason: String = ""
 		var avail_cp: bool = false
@@ -11010,7 +11388,7 @@ static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictio
 		return out_l
 
 	# Independent per-mode evaluation for LEVER_VASSAL_DECREE: "press" is free (0 LT / 0 CP), "soothe" is priced.
-	var vd_costs: Dictionary = SectPolitics.diplomacy_costs(gd, SectPolitics.LEVER_VASSAL_DECREE, c)
+	var vd_costs: Dictionary = SectPolitics.diplomacy_costs(gd, SectPolitics.LEVER_VASSAL_DECREE, c) if c != null else {}
 	var vd_soothe_cp: int = int(vd_costs.get("contrib_cost", 0))
 	var vd_soothe_st: int = int(vd_costs.get("stone_cost", 0))
 	var vd_cd_left: int = maxi(0, int(cd_map.get(SectPolitics.LEVER_VASSAL_DECREE, -999999)) - now_abs)
@@ -11025,9 +11403,13 @@ static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictio
 		vd_common_reason = "cooldown"
 	elif vassals_out.is_empty():
 		vd_common_reason = "no_vassals"
-	var vd_copay: Dictionary = SectPolitics.can_afford_with_copay(db, sid, c, vd_soothe_st, gd, now_abs)
-	var soothe_can_aff: bool = have_cp >= vd_soothe_cp and c.linh_thach >= vd_soothe_st
-	var soothe_can_aff_cp: bool = have_cp >= vd_soothe_cp and bool(vd_copay.get("ok", false))
+	var vd_copay: Dictionary = (
+		SectPolitics.can_afford_with_copay(db, sid, c, vd_soothe_st, gd, now_abs)
+		if c != null
+		else {"ok": false, "player_share": vd_soothe_st, "treasury_share": 0, "eligible": false}
+	)
+	var soothe_can_aff: bool = c != null and have_cp >= vd_soothe_cp and c_stones >= vd_soothe_st
+	var soothe_can_aff_cp: bool = c != null and have_cp >= vd_soothe_cp and bool(vd_copay.get("ok", false))
 	var soothe_reason: String = vd_common_reason
 	if soothe_reason == "" and not soothe_can_aff:
 		soothe_reason = "insufficient_contribution" if have_cp < vd_soothe_cp else "insufficient_stones"
@@ -11112,23 +11494,30 @@ static func sect_politics_detail(s: GameSession, sect_id: String = "") -> Dictio
 	}
 
 	# Pure Rule 28 Head Succession eligibility (challenge incumbent/contender vs uncontested vacancy claim)
-	var head_chal_chk: Dictionary = SectMembers.can_challenge_for_head(
-		c, srec, gd, db, now_abs, {"allow_challenge_incumbent": true}
+	var head_chal_chk: Dictionary = (
+		SectMembers.can_challenge_for_head(c, srec, gd, db, now_abs, {"allow_challenge_incumbent": true})
+		if c != null
+		else {"ok": false, "reasons": ["not_in_sect"]}
 	)
 	var can_challenge_head: bool = bool(head_chal_chk.get("ok", false))
 	var head_challenge_reasons: Array = Array(head_chal_chk.get("reasons", [])).duplicate()
 
-	var head_claim_chk: Dictionary = SectMembers.can_challenge_for_head(c, srec, gd, db, now_abs, {})
+	var head_claim_chk: Dictionary = (
+		SectMembers.can_challenge_for_head(c, srec, gd, db, now_abs, {})
+		if c != null
+		else {"ok": false, "reasons": ["not_in_sect"]}
+	)
 	var head_claim_reasons: Array = Array(head_claim_chk.get("reasons", [])).duplicate()
 	var lid_s: String = str(srec.get("leader_id", "")).strip_edges()
+	var c_id_s: String = c.id if c != null else ""
 	var living_leader_id: String = ""
-	if lid_s != "" and lid_s != c.id:
+	if lid_s != "" and lid_s != c_id_s:
 		var lrec: Dictionary = db.peek_record("people", lid_s)
 		if not lrec.is_empty() and bool(lrec.get("alive", false)):
 			living_leader_id = lid_s
 	var pend_cid: String = str(pend_succ.get("contender_id", "")).strip_edges()
 	var living_contender_id: String = ""
-	if pend_cid != "" and pend_cid != c.id:
+	if pend_cid != "" and pend_cid != c_id_s:
 		var crec: Dictionary = db.peek_record("people", pend_cid)
 		if not crec.is_empty() and bool(crec.get("alive", false)):
 			living_contender_id = pend_cid
@@ -11684,7 +12073,7 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 					"sect_name": str(srec.get("name", sid_w)),
 					"hq_place_id": hq_id,
 					"tile": [int(t_arr[0]), int(t_arr[1])],
-					"known": s.knowledge == null or s.knowledge.places.has(hq_id),
+					"known": _is_observer_mode(s) or s.knowledge == null or s.knowledge.places.has(hq_id),
 				}
 			)
 
@@ -11758,9 +12147,13 @@ static func qi_danger_lens(s: GameSession) -> Dictionary:
 		var pd: Dictionary = raw_p as Dictionary
 		var pid: String = str(pd.get("id", ""))
 		var cid: int = int(pd.get("continent_id", -1))
-		var qi_v: float = float(pd.get("density", pd.get("land_match", 1.0)))
-		var base_d: int = int(pd.get("danger", 1))
 		var p_rec: Dictionary = db.peek_record("places", pid) if pid != "" else {}
+		var qi_v: float = (
+			LandQi.effective_base_density(p_rec)
+			if not p_rec.is_empty()
+			else float(pd.get("land_match", 1.0))
+		)
+		var base_d: int = int(pd.get("danger", 1))
 		var rid_p: String = str(p_rec.get("region_id", pd.get("region_id", "")))
 		var bt_p: Dictionary = Dictionary(bt_by_region.get(rid_p, {}))
 		var has_bt: bool = bool(bt_p.get("active", false))
@@ -11777,6 +12170,8 @@ static func qi_danger_lens(s: GameSession) -> Dictionary:
 				"tile": pd.get("tile", []),
 				"qi_density": qi_v,
 				"density": qi_v,
+				"density_base": float(pd.get("density_base", qi_v)),
+				"qi_mult_divine": LandQi.divine_mult(p_rec) if not p_rec.is_empty() else float(pd.get("qi_mult_divine", 1.0)),
 				"danger": base_d,
 				"effective_danger": eff_d,
 				"beast_tide_active": has_bt,
@@ -13772,3 +14167,3499 @@ static func cave_abode_extras_view(s: GameSession) -> Dictionary:
 		"tinh_tam_meditation": tinh_tam_quote,
 		"scavengeable_ruins": ruins_out,
 	}.duplicate(true)
+
+
+# --- Observer & Chronicle Read-Only Queries (Story 1.2, ADR-0006, ADR-0017 Decision 6) ---
+
+
+## Read-only. Unrestricted paginated full Character Biography for [param pid] (lifts the legacy
+## 5-event / 3-tie display cap). Delegates to [QueryChronicle.biography], returning a deep copy
+## with Realm / Life Chapters (`realm_chapters`), dead-legend `epitaph`, 2-generation blood &
+## master-disciple `lineage`, causal `cause_ref` breadcrumbs, all `ties`, and diacritic-folded
+## search. Safe when `s.player == null` (detached Observer Mode).
+static func biography(s: GameSession, pid: String, opts: Dictionary = {}) -> Dictionary:
+	var had_meta: bool = Engine.has_meta(_L10N_PROVIDER_META)
+	var prev_meta: Variant = Engine.get_meta(_L10N_PROVIDER_META, null) if had_meta else null
+	var proxy: _SafeChronicleL10nProxy = null
+	var active_loc: Object = _active_l10n_provider(opts.get("loc", null))
+	if active_loc != null:
+		proxy = _SafeChronicleL10nProxy.new(active_loc)
+		Engine.set_meta(_L10N_PROVIDER_META, weakref(proxy))
+	var bio: Dictionary = _QueryChronicle.biography(s, pid, opts)
+	if proxy != null:
+		if had_meta:
+			Engine.set_meta(_L10N_PROVIDER_META, prev_meta)
+		elif Engine.has_meta(_L10N_PROVIDER_META):
+			Engine.remove_meta(_L10N_PROVIDER_META)
+	if s != null and s.db != null and bool(bio.get("found", false)):
+		var rec: Dictionary = s.db.peek_record("people", pid)
+		bio["agency_readout"] = _build_agency_readout(s, rec, opts.get("loc", null))
+	else:
+		bio["agency_readout"] = _hidden_agency_readout()
+	return bio
+
+
+## Read-only. Paginated reads for unified World History Ledgers across
+## `tab in ["eras", "wars", "dynasties", "artifacts"]`. Delegates to [QueryChronicle.world_ledgers],
+## returning deep copies with live era merge, diacritic-folded search (`TextNorm.fold()`),
+## filter/sort/pagination, and bounded session-scoped caching. Safe when `s.player == null`.
+static func world_ledgers(s: GameSession, tab: String, opts: Dictionary = {}) -> Dictionary:
+	return _QueryChronicle.world_ledgers(s, tab, opts)
+
+
+const _HISTORICAL_BORDER_PALETTE: Array[String] = [
+	"#8B2E24", "#2B5B6E", "#4A6B3E", "#8A6228",
+	"#5E3E78", "#2E6E5E", "#A64A2E", "#3B4F7A",
+	"#6B5A32", "#7D3554", "#3E6B4F", "#966B36",
+	"#4C4073", "#2A6B78", "#7A3B2E", "#5A6B2E",
+]
+
+
+static func _hb_sect_color_hex(sect_key_or_id: String, alignment: String = "") -> String:
+	var h: int = 2166136261
+	var key_s: String = sect_key_or_id.strip_edges().to_lower()
+	for i in key_s.length():
+		h = int((h ^ key_s.unicode_at(i)) * 16777619) & 0x7fffffff
+	if key_s == "":
+		match alignment.to_lower():
+			"chinh":
+				return "#2B5B6E"
+			"ma":
+				return "#8B2E24"
+			_:
+				return "#6B5A32"
+	return _HISTORICAL_BORDER_PALETTE[posmod(h, _HISTORICAL_BORDER_PALETTE.size())]
+
+
+static func _hb_register_sect_meta(
+	meta: Dictionary, sid: String, db: WorldDB, hist_sects_by_key: Dictionary
+) -> void:
+	if sid == "" or meta.has(sid):
+		return
+	var srec: Dictionary = db.peek_record("sects", sid) if db != null else {}
+	var skey: String = str(srec.get("key", sid)).strip_edges()
+	var hs: Dictionary = hist_sects_by_key.get(skey, hist_sects_by_key.get(sid, {})) as Dictionary
+	var sname: String = str(srec.get("name", hs.get("name", sid))).strip_edges()
+	var sstatus: String = str(srec.get("status", "fallen" if hs.has("fell") else "active"))
+	var align: String = str(srec.get("alignment", hs.get("alignment", "")))
+	var hex_c: String = _hb_sect_color_hex(skey if skey != "" else sid, align)
+	meta[sid] = {
+		"id": sid,
+		"key": skey,
+		"name": sname if sname != "" else sid,
+		"status": sstatus,
+		"color": hex_c,
+		"color_hex": hex_c,
+	}
+
+
+## Read-only. Replays `world_history.json` (`territory.land_changes`) and `w_world_ledgers.wars[].transferred_places`
+## up to `[param target_year]` / `[param target_season]` without mutating `WorldDB` or `session.rng`.
+## Returns `{ok, year, season, places: {place_id -> sect_id}, regions: {region_id -> sect_id},
+## sects: {sect_id -> {id, key, name, status, color, color_hex}}, transfer_count}` as a deep copy.
+## Safe when `s.player == null` (detached Observer Mode).
+static func historical_borders(s: GameSession, target_year: int, target_season: int = 0) -> Dictionary:
+	var c_season: int = clampi(target_season, 0, 3)
+	if s == null or s.db == null:
+		return {
+			"ok": false,
+			"year": target_year,
+			"season": c_season,
+			"places": {},
+			"regions": {},
+			"sects": {},
+			"transfer_count": 0,
+		}
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var hist: Dictionary = (
+		gd.file(_WorldLedgers.HISTORY_FILE)
+		if (gd != null and gd.registry != null and gd.registry.has_file(_WorldLedgers.HISTORY_FILE))
+		else {}
+	)
+	var start_year: int = int(hist.get("start_year", 1200))
+
+	# 1. Build pure read-only crosswalks between authored keys/cids and runtime WorldDB ids.
+	var sect_by_key: Dictionary = {}
+	var hist_sects_by_key: Dictionary = {}
+	for tbl_k in ["sects", "fallen_sects"]:
+		for raw_hs in Array(hist.get(tbl_k, [])):
+			if raw_hs is Dictionary:
+				var hsk: String = str((raw_hs as Dictionary).get("key", "")).strip_edges()
+				if hsk != "":
+					hist_sects_by_key[hsk] = raw_hs
+	for raw_s in db.all("sects"):
+		if not (raw_s is Dictionary):
+			continue
+		var srec: Dictionary = raw_s as Dictionary
+		var sid: String = str(srec.get("id", "")).strip_edges()
+		var sk: String = str(srec.get("key", "")).strip_edges()
+		if sid != "" and sk != "":
+			sect_by_key[sk] = sid
+
+	var region_by_cid: Dictionary = {}
+	var places_by_region_id: Dictionary = {}
+	var places_by_region_cid: Dictionary = {}
+	var place_region_id: Dictionary = {}
+	var place_by_name_lower: Dictionary = {}
+	var current_place_owner: Dictionary = {}
+	var current_region_owner: Dictionary = {}
+
+	for raw_r in db.all("regions"):
+		if not (raw_r is Dictionary):
+			continue
+		var rrec: Dictionary = raw_r as Dictionary
+		var rid: String = str(rrec.get("id", "")).strip_edges()
+		if rid == "":
+			continue
+		var rcid: int = int(rrec.get("continent_id", -1))
+		if rcid >= 0:
+			region_by_cid[rcid] = rid
+			if not places_by_region_cid.has(rcid):
+				places_by_region_cid[rcid] = []
+		if not places_by_region_id.has(rid):
+			places_by_region_id[rid] = []
+		current_region_owner[rid] = str(rrec.get("holder", "")).strip_edges()
+
+	for raw_p in db.all("places"):
+		if not (raw_p is Dictionary):
+			continue
+		var prec: Dictionary = raw_p as Dictionary
+		var pid: String = str(prec.get("id", "")).strip_edges()
+		if pid == "":
+			continue
+		var rid: String = str(prec.get("region_id", "")).strip_edges()
+		place_region_id[pid] = rid
+		if rid != "":
+			if not places_by_region_id.has(rid):
+				places_by_region_id[rid] = []
+			(places_by_region_id[rid] as Array).append(pid)
+			var rrec_p: Dictionary = db.peek_record("regions", rid)
+			var rcid_p: int = int(rrec_p.get("continent_id", -1))
+			if rcid_p >= 0:
+				if not places_by_region_cid.has(rcid_p):
+					places_by_region_cid[rcid_p] = []
+				(places_by_region_cid[rcid_p] as Array).append(pid)
+		var pname_low: String = str(prec.get("name", "")).strip_edges().to_lower()
+		if pname_low != "":
+			place_by_name_lower[pname_low] = pid
+		var owner_id: String = str(prec.get("holder", prec.get("sect_id", ""))).strip_edges()
+		if owner_id == "" and rid != "":
+			owner_id = str(current_region_owner.get(rid, ""))
+		current_place_owner[pid] = owner_id
+
+	# 2. Collect all war territory transfers from w_world_ledgers.wars[].transferred_places.
+	var led: Dictionary = db.peek_record("world", _WorldLedgers.WORLD_ID)
+	var war_transfers: Array = []
+	var tx_idx: int = 0
+	for raw_w in Array(led.get("wars", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		var w_seq: int = int(wd.get("seq", 0))
+		var def_y: int = int(wd.get("end_year", wd.get("start_year", 0)))
+		var def_s: int = maxi(0, int(wd.get("end_season", wd.get("start_season", 0))))
+		for raw_tp in Array(wd.get("transferred_places", [])):
+			if not (raw_tp is Dictionary):
+				continue
+			var tp: Dictionary = raw_tp as Dictionary
+			var ty: int = int(tp.get("year", def_y))
+			var ts: int = clampi(int(tp.get("season", def_s)), 0, 3)
+			var from_raw: String = str(tp.get("from_sect", tp.get("from", ""))).strip_edges()
+			var to_raw: String = str(tp.get("to_sect", tp.get("to", ""))).strip_edges()
+			var from_sid: String = str(sect_by_key.get(from_raw, from_raw)) if from_raw != "" else ""
+			var to_sid: String = str(sect_by_key.get(to_raw, to_raw)) if to_raw != "" else ""
+			war_transfers.append({
+				"year": ty,
+				"season": ts,
+				"seq": w_seq,
+				"idx": tx_idx,
+				"place_id": str(tp.get("place_id", tp.get("id", ""))).strip_edges(),
+				"region_id": str(tp.get("region_id", "")).strip_edges(),
+				"region_cid": int(tp.get("region_cid", -1)) if tp.has("region_cid") and tp.get("region_cid") != null else -1,
+				"from_sect": from_sid,
+				"to_sect": to_sid,
+			})
+			tx_idx += 1
+	war_transfers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ya: int = int(a["year"])
+		var yb: int = int(b["year"])
+		if ya != yb:
+			return ya < yb
+		var sa: int = int(a["season"])
+		var sb: int = int(b["season"])
+		if sa != sb:
+			return sa < sb
+		var qa: int = int(a["seq"])
+		var qb: int = int(b["seq"])
+		if qa != qb:
+			return qa < qb
+		return int(a["idx"]) < int(b["idx"])
+	)
+
+	var place_owners: Dictionary = {}
+	var region_owners: Dictionary = {}
+	var transfer_count: int = 0
+
+	if target_year < start_year:
+		# Pre-1200 historical replay from world_history.json territory.land_changes (Years 0..start_year-1).
+		for pid_k in current_place_owner:
+			place_owners[pid_k] = ""
+		for rid_k in current_region_owner:
+			region_owners[rid_k] = ""
+		var terr: Dictionary = hist.get("territory", {}) as Dictionary if hist.get("territory") is Dictionary else {}
+		var land_changes: Array = []
+		var raw_lcs: Array = Array(terr.get("land_changes", []))
+		for i in raw_lcs.size():
+			if raw_lcs[i] is Dictionary:
+				var lc_copy: Dictionary = (raw_lcs[i] as Dictionary).duplicate(true)
+				lc_copy["_ord"] = i
+				land_changes.append(lc_copy)
+		land_changes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ya: int = int(a.get("year", 0))
+			var yb: int = int(b.get("year", 0))
+			if ya != yb:
+				return ya < yb
+			return int(a.get("_ord", 0)) < int(b.get("_ord", 0))
+		)
+		for lc_v in land_changes:
+			var lc: Dictionary = lc_v as Dictionary
+			if int(lc.get("year", 0)) > target_year:
+				break
+			var to_raw: String = str(lc.get("to", "")).strip_edges() if lc.get("to") != null else ""
+			var to_sid: String = str(sect_by_key.get(to_raw, to_raw)) if to_raw != "" else ""
+			var land_v: Variant = lc.get("land", null)
+			var touched_places: Array = []
+			if land_v is int or land_v is float:
+				var lcid: int = int(land_v)
+				var rid_m: String = str(region_by_cid.get(lcid, ""))
+				if rid_m != "":
+					region_owners[rid_m] = to_sid
+				touched_places = Array(places_by_region_cid.get(lcid, []))
+			else:
+				var holds_nm: String = str(lc.get("holds", "")).strip_edges().to_lower()
+				if holds_nm != "" and place_by_name_lower.has(holds_nm):
+					touched_places.append(str(place_by_name_lower[holds_nm]))
+				else:
+					for raw_pcid in Array(lc.get("parts_of", [])):
+						var pcid: int = int(raw_pcid)
+						var rid_p: String = str(region_by_cid.get(pcid, ""))
+						if rid_p != "":
+							region_owners[rid_p] = to_sid
+						for pid_c in Array(places_by_region_cid.get(pcid, [])):
+							touched_places.append(str(pid_c))
+			for pid_t in touched_places:
+				place_owners[str(pid_t)] = to_sid
+			transfer_count += 1
+		# Apply any explicit place-level ledger transfers recorded before start_year up to target_year.
+		for tx_v in war_transfers:
+			var tx: Dictionary = tx_v as Dictionary
+			var ty: int = int(tx["year"])
+			var ts: int = int(tx["season"])
+			if ty >= start_year:
+				continue
+			if ty > target_year or (ty == target_year and ts > c_season):
+				continue
+			var tx_pid: String = str(tx["place_id"])
+			if tx_pid != "":
+				place_owners[tx_pid] = str(tx["to_sect"])
+				transfer_count += 1
+	else:
+		# Y1200+ replay: start from live DB ownership, reverse transfers strictly after (target_year, target_season),
+		# and forward-apply post-start_year transfers at or before (target_year, target_season).
+		place_owners = current_place_owner.duplicate()
+		region_owners = current_region_owner.duplicate()
+		var post_txs: Array = []
+		for tx_v in war_transfers:
+			var tx: Dictionary = tx_v as Dictionary
+			if int(tx["year"]) >= start_year:
+				post_txs.append(tx)
+		# Reverse-apply strictly future transfers (newest down to oldest).
+		for i in range(post_txs.size() - 1, -1, -1):
+			var tx: Dictionary = post_txs[i] as Dictionary
+			var ty: int = int(tx["year"])
+			var ts: int = int(tx["season"])
+			if ty > target_year or (ty == target_year and ts > c_season):
+				var from_s: String = str(tx["from_sect"])
+				var tx_pid: String = str(tx["place_id"])
+				var tx_rid: String = str(tx["region_id"])
+				var tx_rcid: int = int(tx["region_cid"])
+				if tx_pid != "":
+					place_owners[tx_pid] = from_s
+					transfer_count += 1
+				elif tx_rid != "":
+					region_owners[tx_rid] = from_s
+					for pid_c in Array(places_by_region_id.get(tx_rid, [])):
+						place_owners[str(pid_c)] = from_s
+					transfer_count += 1
+				elif tx_rcid >= 0:
+					var rid_c: String = str(region_by_cid.get(tx_rcid, ""))
+					if rid_c != "":
+						region_owners[rid_c] = from_s
+					for pid_c in Array(places_by_region_cid.get(tx_rcid, [])):
+						place_owners[str(pid_c)] = from_s
+					transfer_count += 1
+		# Forward-apply post-start_year transfers at or before (target_year, target_season).
+		for tx_v in post_txs:
+			var tx: Dictionary = tx_v as Dictionary
+			var ty: int = int(tx["year"])
+			var ts: int = int(tx["season"])
+			if ty > target_year or (ty == target_year and ts > c_season):
+				continue
+			var to_s: String = str(tx["to_sect"])
+			var tx_pid: String = str(tx["place_id"])
+			var tx_rid: String = str(tx["region_id"])
+			var tx_rcid: int = int(tx["region_cid"])
+			if tx_pid != "":
+				place_owners[tx_pid] = to_s
+				transfer_count += 1
+			elif tx_rid != "":
+				region_owners[tx_rid] = to_s
+				for pid_c in Array(places_by_region_id.get(tx_rid, [])):
+					place_owners[str(pid_c)] = to_s
+				transfer_count += 1
+			elif tx_rcid >= 0:
+				var rid_c: String = str(region_by_cid.get(tx_rcid, ""))
+				if rid_c != "":
+					region_owners[rid_c] = to_s
+				for pid_c in Array(places_by_region_cid.get(tx_rcid, [])):
+					place_owners[str(pid_c)] = to_s
+				transfer_count += 1
+
+	# 3. Build sect color & name metadata for every referenced sect.
+	var sect_meta: Dictionary = {}
+	for sid_v in place_owners.values():
+		_hb_register_sect_meta(sect_meta, str(sid_v), db, hist_sects_by_key)
+	for sid_v in region_owners.values():
+		_hb_register_sect_meta(sect_meta, str(sid_v), db, hist_sects_by_key)
+
+	return {
+		"ok": true,
+		"year": target_year,
+		"season": c_season,
+		"places": place_owners,
+		"regions": region_owners,
+		"sects": sect_meta,
+		"transfer_count": transfer_count,
+	}.duplicate(true)
+
+
+static func _otw_person_entry(
+	s: GameSession, prec: Dictionary, category: String, reason: String
+) -> Dictionary:
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var pid: String = str(prec.get("id", "")).strip_edges()
+	var ridx: int = int(prec.get("realm_index", 0))
+	var stg: int = int(prec.get("stage", 0))
+	var sid: String = str(prec.get("sect_id", "")).strip_edges()
+	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+	var sname: String = str(srec.get("name", "")) if not srec.is_empty() else ""
+	var pl_id: String = str(prec.get("location_id", prec.get("home_id", ""))).strip_edges()
+	var pl_rec: Dictionary = db.peek_record("places", pl_id) if pl_id != "" else {}
+	var pl_name: String = str(pl_rec.get("name", "")) if not pl_rec.is_empty() else ""
+	var rlabel: String = gd.realm_label(ridx, stg) if gd != null else "Realm %d" % ridx
+	return {
+		"pid": pid,
+		"id": pid,
+		"name": str(prec.get("name", pid)),
+		"alive": bool(prec.get("alive", true)),
+		"age": float(prec.get("age", 0.0)),
+		"realm_index": ridx,
+		"stage": stg,
+		"realm_label": rlabel,
+		"sect_id": sid,
+		"sect_name": sname,
+		"place_id": pl_id,
+		"place_name": pl_name,
+		"category": category,
+		"reason": reason,
+		"portrait": portrait_of(s, prec),
+	}
+
+
+## Read-only. Pure starter discovery returning categorized notable cultivators across
+## `"prodigies"` (top rising/high-realm cultivators), `"relics"` (current legendary artifact holders
+## from `w_world_ledgers.artifacts`), and `"successors"` (aging sect masters & heirs).
+## Each entry includes `pid`, `name`, `realm_index`, `realm_label`, `sect_name`, `place_id`,
+## `place_name`, `category`, `reason`, and `portrait`. Safe when `s.player == null`.
+static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
+	if s == null or s.db == null:
+		return []
+	var max_n: int = maxi(1, limit)
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var player_id: String = s.player.id if s.player != null else ""
+
+	var living_people: Array = []
+	var living_by_id: Dictionary = {}
+	for raw_p in db.all("people"):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		var pid: String = str(p.get("id", "")).strip_edges()
+		if pid == "" or pid == player_id or bool(p.get("is_player", false)):
+			continue
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+			continue
+		living_people.append(p)
+		living_by_id[pid] = p
+
+	# 1. Relics: current living legendary artifact holders from w_world_ledgers.artifacts.
+	var relic_cands: Array = []
+	var relic_seen: Dictionary = {}
+	var led: Dictionary = db.peek_record("world", _WorldLedgers.WORLD_ID)
+	var arts_v: Variant = led.get("artifacts", null)
+	if arts_v is Dictionary:
+		var art_keys: Array = (arts_v as Dictionary).keys()
+		art_keys.sort()
+		for iid_v in art_keys:
+			var iid: String = str(iid_v)
+			var raw_art: Variant = (arts_v as Dictionary)[iid_v]
+			if not (raw_art is Dictionary):
+				continue
+			var art: Dictionary = raw_art as Dictionary
+			var rt_item: Dictionary = db.peek_record("items", iid)
+			var holder_id: String = ""
+			if not rt_item.is_empty():
+				var oid: String = str(rt_item.get("owner_id", "")).strip_edges()
+				if living_by_id.has(oid):
+					holder_id = oid
+			if holder_id == "":
+				var evs: Array = Array(art.get("events", []))
+				if not evs.is_empty():
+					var last_ev: Dictionary = evs[evs.size() - 1] as Dictionary
+					if str(last_ev.get("kind", "")) != "lost":
+						var lpid: String = str(last_ev.get("person_id", "")).strip_edges()
+						if living_by_id.has(lpid):
+							holder_id = lpid
+			if holder_id == "" or relic_seen.has(holder_id):
+				continue
+			relic_seen[holder_id] = true
+			var hrec: Dictionary = living_by_id[holder_id] as Dictionary
+			var aname: String = str(art.get("name", rt_item.get("name", iid))).strip_edges()
+			var hsid: String = str(hrec.get("sect_id", "")).strip_edges()
+			var hsname: String = str(db.peek_record("sects", hsid).get("name", "")) if hsid != "" else ""
+			var rsn: String = ("Holds %s · %s" % [aname, hsname]) if hsname != "" else ("Holds %s" % aname)
+			relic_cands.append({
+				"prec": hrec,
+				"realm_index": int(hrec.get("realm_index", 0)),
+				"pid": holder_id,
+				"reason": rsn,
+			})
+	relic_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra: int = int(a["realm_index"])
+		var rb: int = int(b["realm_index"])
+		if ra != rb:
+			return ra > rb
+		return str(a["pid"]) < str(b["pid"])
+	)
+
+	# 2. Successors: aging sect masters & senior heirs/disciples of active sects.
+	var succ_cands: Array = []
+	var succ_seen: Dictionary = {}
+	var active_sects_by_id: Dictionary = {}
+	var leader_age_ratio_by_sect: Dictionary = {}
+	for raw_s in db.all("sects"):
+		if not (raw_s is Dictionary):
+			continue
+		var srec: Dictionary = raw_s as Dictionary
+		if str(srec.get("status", "active")) != "active":
+			continue
+		var sid: String = str(srec.get("id", "")).strip_edges()
+		if sid == "":
+			continue
+		active_sects_by_id[sid] = srec
+		var lid: String = str(srec.get("leader_id", "")).strip_edges()
+		if lid == "" or not living_by_id.has(lid):
+			continue
+		var lrec: Dictionary = living_by_id[lid] as Dictionary
+		var l_ri: int = int(lrec.get("realm_index", 0))
+		var l_age: float = float(lrec.get("age", 0.0))
+		var l_span: float = 120.0
+		if gd != null:
+			var r_def: Dictionary = gd.realm(l_ri)
+			l_span = maxf(60.0, float(r_def.get("lifespan", 120.0)))
+		var ratio: float = l_age / l_span
+		leader_age_ratio_by_sect[sid] = ratio
+		if not succ_seen.has(lid):
+			succ_seen[lid] = true
+			var sname: String = str(srec.get("name", sid))
+			var is_aging: bool = ratio >= 0.55 or l_age >= 80.0
+			var rsn_m: String = (
+				"Aging Sect Master · %s (Age %d)" % [sname, int(l_age)]
+				if is_aging
+				else "Sect Master · %s (Age %d)" % [sname, int(l_age)]
+			)
+			succ_cands.append({
+				"prec": lrec,
+				"score": (200.0 if is_aging else 80.0) + ratio * 100.0 + float(l_ri) * 15.0,
+				"pid": lid,
+				"reason": rsn_m,
+			})
+	# Also surface senior elders / heirs of active sects (prioritizing sects with aging masters).
+	for p_v in living_people:
+		var p: Dictionary = p_v as Dictionary
+		var pid: String = str(p.get("id", ""))
+		if succ_seen.has(pid):
+			continue
+		var sid: String = str(p.get("sect_id", "")).strip_edges()
+		if sid == "" or not active_sects_by_id.has(sid):
+			continue
+		var srec: Dictionary = active_sects_by_id[sid] as Dictionary
+		var lid: String = str(srec.get("leader_id", "")).strip_edges()
+		var rank_s: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
+		var is_direct_heir: bool = (
+			(lid != "" and (str(p.get("master_id", "")) == lid or str(p.get("parent_id", "")) == lid))
+			or rank_s in ["pho_tong_chu", "truong_lao", "chan_truyen", "de_tu_chan_truyen", "heir"]
+		)
+		if not is_direct_heir:
+			continue
+		succ_seen[pid] = true
+		var sname: String = str(srec.get("name", sid))
+		var l_ratio: float = float(leader_age_ratio_by_sect.get(sid, 0.3))
+		var ridx: int = int(p.get("realm_index", 0))
+		succ_cands.append({
+			"prec": p,
+			"score": 90.0 + l_ratio * 90.0 + float(ridx) * 20.0,
+			"pid": pid,
+			"reason": "Heir & Senior · %s" % sname,
+		})
+	succ_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: float = float(a["score"])
+		var sb: float = float(b["score"])
+		if not is_equal_approx(sa, sb):
+			return sa > sb
+		return str(a["pid"]) < str(b["pid"])
+	)
+
+	# 3. Prodigies: top rising / high-realm living cultivators.
+	var prod_cands: Array = []
+	for p_v in living_people:
+		var p: Dictionary = p_v as Dictionary
+		var pid: String = str(p.get("id", ""))
+		var ridx: int = int(p.get("realm_index", 0))
+		var stg: int = int(p.get("stage", 0))
+		var age_f: float = float(p.get("age", 25.0))
+		var cast_bonus: float = 25.0 if str(p.get("cast_key", "")).strip_edges() != "" else 0.0
+		var score: float = float(ridx) * 100.0 + float(stg) * 18.0 + cast_bonus - age_f * 0.25
+		var sid: String = str(p.get("sect_id", "")).strip_edges()
+		var sname: String = str(db.peek_record("sects", sid).get("name", "")) if sid != "" else ""
+		var rlbl: String = gd.realm_label(ridx, stg) if gd != null else "Realm %d" % ridx
+		var rsn_p: String = (
+			"%s · %s (Age %d)" % [rlbl, sname, int(age_f)]
+			if sname != ""
+			else "%s · Rogue Cultivator (Age %d)" % [rlbl, int(age_f)]
+		)
+		prod_cands.append({
+			"prec": p,
+			"score": score,
+			"realm_index": ridx,
+			"pid": pid,
+			"reason": rsn_p,
+		})
+	prod_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: float = float(a["score"])
+		var sb: float = float(b["score"])
+		if not is_equal_approx(sa, sb):
+			return sa > sb
+		var ra: int = int(a["realm_index"])
+		var rb: int = int(b["realm_index"])
+		if ra != rb:
+			return ra > rb
+		return str(a["pid"]) < str(b["pid"])
+	)
+
+	# 3b. Arc Leads: living participants headlining active emergent arcs (`world:w_npc_arcs`).
+	var arc_lead_cands: Array = []
+	var arc_lead_seen: Dictionary = {}
+	var arcs_rec_otw: Dictionary = db.peek_record("world", "w_npc_arcs")
+	var active_arcs_v: Variant = arcs_rec_otw.get("active", null)
+	if active_arcs_v is Array and not (active_arcs_v as Array).is_empty():
+		var otw_provider: Object = _active_l10n_provider(null)
+		for raw_arc in active_arcs_v as Array:
+			if not (raw_arc is Dictionary):
+				continue
+			var arc_d: Dictionary = raw_arc as Dictionary
+			var fam_id: String = str(arc_d.get("family", "")).strip_edges().to_lower()
+			var fam_lbl: String = _arc_family_display_label(otw_provider, fam_id)
+			var stg_i: int = clampi(int(arc_d.get("stage", 1)), 1, 4)
+			var role_pairs: Array = _extract_arc_role_pairs(arc_d.get("roles", null))
+			for rp_v in role_pairs:
+				var rp: Dictionary = rp_v as Dictionary
+				var apid: String = str(rp.get("pid", "")).strip_edges()
+				if apid == "" or arc_lead_seen.has(apid) or not living_by_id.has(apid):
+					continue
+				arc_lead_seen[apid] = true
+				var aprec: Dictionary = living_by_id[apid] as Dictionary
+				var a_ridx: int = int(aprec.get("realm_index", 0))
+				var stage_txt: String = _l10n_t(
+					otw_provider,
+					"ui.arcs.climax_imminent" if stg_i == 3 else "ui.arcs.stage_badge",
+					"Climax Imminent" if stg_i == 3 else "Stage {stage}/4",
+					{"stage": stg_i}
+				)
+				var rsn_a: String = "%s · %s" % [fam_lbl, stage_txt]
+				arc_lead_cands.append({
+					"prec": aprec,
+					"score": float(stg_i) * 100.0 + (50.0 if stg_i == 3 else 0.0) + float(a_ridx) * 15.0,
+					"pid": apid,
+					"reason": rsn_a,
+				})
+		arc_lead_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var sa: float = float(a["score"])
+			var sb: float = float(b["score"])
+			if not is_equal_approx(sa, sb):
+				return sa > sb
+			return str(a["pid"]) < str(b["pid"])
+		)
+
+	# 4. Balanced selection across all active categories up to `limit` with zero duplicate pids.
+	var buckets: Array = [
+		["prodigies", prod_cands],
+		["relics", relic_cands],
+		["successors", succ_cands],
+	]
+	if not arc_lead_cands.is_empty():
+		buckets.insert(1, ["arc_leads", arc_lead_cands])
+	var per_cat: int = maxi(1, int(ceilf(float(max_n) / float(buckets.size()))))
+	var out: Array = []
+	var used_pids: Dictionary = {}
+	for spec in buckets:
+		var cat: String = str(spec[0])
+		var arr: Array = spec[1] as Array
+		var added: int = 0
+		for c_v in arr:
+			if added >= per_cat or out.size() >= max_n:
+				break
+			var cd: Dictionary = c_v as Dictionary
+			var pid: String = str(cd["pid"])
+			if used_pids.has(pid):
+				continue
+			used_pids[pid] = true
+			out.append(_otw_person_entry(s, cd["prec"] as Dictionary, cat, str(cd["reason"])))
+			added += 1
+	# Fill any remaining slots if one category had fewer than `per_cat` entries.
+	if out.size() < max_n:
+		for spec in buckets:
+			var cat: String = str(spec[0])
+			var arr: Array = spec[1] as Array
+			for c_v in arr:
+				if out.size() >= max_n:
+					break
+				var cd: Dictionary = c_v as Dictionary
+				var pid: String = str(cd["pid"])
+				if used_pids.has(pid):
+					continue
+				used_pids[pid] = true
+				out.append(_otw_person_entry(s, cd["prec"] as Dictionary, cat, str(cd["reason"])))
+	return out.duplicate(true)
+
+
+# --- God Mode & Possession Read-Only Queries & Previews (EPIC-OG-02 Stories 2.1 & 2.2, ADR-0017 §6.4) ---
+
+
+static func _is_person_watched_ro(db: WorldDB, rec: Dictionary, pid: String) -> bool:
+	if bool(rec.get("observer_watched", false)):
+		return true
+	if db == null or pid == "":
+		return false
+	var obs: Dictionary = db.peek_record("world", "w_observer_state")
+	for raw_e in Array(obs.get("watchlist_npcs", [])):
+		if raw_e is Dictionary:
+			var ed: Dictionary = raw_e as Dictionary
+			if str(ed.get("pid", ed.get("id", ""))) == pid:
+				return true
+		elif raw_e is String and str(raw_e) == pid:
+			return true
+	return false
+
+
+static func _person_rating_and_power_ro(
+	s: GameSession, rec: Dictionary, is_live_player: bool = false
+) -> Dictionary:
+	var ridx: int = clampi(
+		int(rec.get("realm_index", 0)),
+		0,
+		maxi(0, s.gd.realms().size() - 1) if (s != null and s.gd != null and not s.gd.realms().is_empty()) else 4
+	)
+	var stg: int = maxi(0, int(rec.get("stage", 0)))
+	if s != null and s.ratings != null and s.ratings_on() and not bool(rec.get("compacted", false)):
+		var src: Dictionary = (
+			s.player.to_dict()
+			if (is_live_player and s.player != null)
+			else rec
+		)
+		var r_rec: Dictionary = s.ratings.peek_person(src)
+		var r_val: float = float(r_rec.get("base", 0.0)) + float(r_rec.get("offset", 0.0))
+		var p_num: float = float(s.ratings.ladder.power_number(r_val))
+		return {
+			"has_rating": true,
+			"rating": snappedf(r_val, 0.1),
+			"power": p_num,
+			"state": str(r_rec.get("state", RatingService.PROVISIONAL)),
+		}
+	var pw: float = float(rec.get("power", 0.0))
+	if pw <= 0.0:
+		pw = pow(4.0, float(ridx)) * (50.0 + float(stg) * 15.0)
+	return {
+		"has_rating": false,
+		"rating": 0.0,
+		"power": snappedf(pw, 0.1),
+		"state": "",
+	}
+
+
+static func _person_lifespan_ro(
+	s: GameSession, rec: Dictionary, is_live_player: bool = false
+) -> float:
+	if s == null or s.gd == null:
+		return 100.0
+	var max_r: int = maxi(0, s.gd.realms().size() - 1) if not s.gd.realms().is_empty() else 4
+	if is_live_player and s.player != null:
+		var c_pl: Character = s.player
+		var sh_pl: StatSheet = s.sheet()
+		var base_pl: float = (
+			CultivationRules.lifespan(c_pl, s.gd, sh_pl).total
+			if sh_pl != null
+			else float(s.gd.realm(clampi(c_pl.realm_index, 0, max_r)).get("lifespan", 100.0))
+		)
+		if c_pl.lifespan_bonus < 0.0:
+			base_pl += c_pl.lifespan_bonus
+		return maxf(1.0, snappedf(base_pl, 0.1))
+	var ridx: int = clampi(int(rec.get("realm_index", 0)), 0, max_r)
+	var lb: float = float(rec.get("lifespan_bonus", 0.0))
+	if not bool(rec.get("compacted", false)) and s.builds != null:
+		var c_tmp: Character = Character.from_dict(rec)
+		var sh_tmp: StatSheet = s.builds.sheet_of(c_tmp)
+		var life_v: float = (
+			CultivationRules.lifespan(c_tmp, s.gd, sh_tmp).total
+			if sh_tmp != null
+			else float(s.gd.realm(ridx).get("lifespan", 100.0))
+		)
+		if lb < 0.0:
+			life_v += lb
+		return maxf(1.0, snappedf(life_v, 0.1))
+	var base_life: float = float(s.gd.realm(ridx).get("lifespan", 100.0))
+	var eff_life: float = (
+		base_life + CultivationRules.lifespan_bonus_curved(s.gd, ridx, lb)
+		if lb > 0.0
+		else base_life + lb
+	)
+	return maxf(1.0, snappedf(eff_life, 0.1))
+
+
+static func _possession_host_summary(
+	s: GameSession, rec: Dictionary, is_live_player: bool, prior_set: Dictionary
+) -> Dictionary:
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var max_r: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+	var pid: String = s.player.id if (is_live_player and s.player != null) else str(rec.get("id", "")).strip_edges()
+	var compacted: bool = bool(rec.get("compacted", false)) and not is_live_player
+	var name_s: String = s.player.name if (is_live_player and s.player != null) else str(rec.get("name", pid))
+	var ridx: int = clampi(
+		s.player.realm_index if (is_live_player and s.player != null) else int(rec.get("realm_index", 0)),
+		0,
+		max_r
+	)
+	var stg: int = maxi(0, s.player.stage if (is_live_player and s.player != null) else int(rec.get("stage", 0)))
+	var rdef: Dictionary = gd.realm(ridx)
+	var rname: String = str(rdef.get("name", gd.realm_label(ridx, stg)))
+	var rlabel: String = gd.realm_label(ridx, stg)
+	var age_f: float = (
+		float(s.player.age)
+		if (is_live_player and s.player != null)
+		else float(rec.get("age", 0.0))
+	)
+	var life_f: float = _person_lifespan_ro(s, rec, is_live_player)
+	var sid: String = (
+		str(s.player.sect_id).strip_edges()
+		if (is_live_player and s.player != null)
+		else str(rec.get("sect_id", "")).strip_edges()
+	)
+	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+	var sname: String = str(srec.get("name", "")) if not srec.is_empty() else ""
+	var loc_id: String = (
+		str(s.player.location_id).strip_edges()
+		if (is_live_player and s.player != null)
+		else str(rec.get("location_id", rec.get("home_id", ""))).strip_edges()
+	)
+	var pl_rec: Dictionary = db.peek_record("places", loc_id) if loc_id != "" else {}
+	var pl_name: String = str(pl_rec.get("name", "")) if not pl_rec.is_empty() else ""
+	var lt_float: float = (
+		float(s.player.linh_thach)
+		if (is_live_player and s.player != null)
+		else maxf(0.0, db.peek_purse(pid))
+	)
+	var lt_floor: int = int(floor(maxf(0.0, lt_float)))
+	var rp: Dictionary = _person_rating_and_power_ro(s, rec, is_live_player)
+	var nt_dict: Dictionary = {}
+	if not compacted:
+		if is_live_player and s.player != null:
+			nt_dict = s.player.npc_traits
+		elif rec.get("npc_traits", null) is Dictionary:
+			nt_dict = rec.get("npc_traits") as Dictionary
+	var traits_arr: Array = traits_view(gd, nt_dict, _QCommon.icon_cache(s)) if not compacted else []
+	var natal_id: String = (
+		str(s.player.natal_item_id).strip_edges()
+		if (is_live_player and s.player != null)
+		else str(rec.get("natal_item_id", "")).strip_edges()
+	)
+	var natal_rec: Dictionary = db.peek_record("items", natal_id) if natal_id != "" else {}
+	var natal_name: String = str(natal_rec.get("name", "")) if not natal_rec.is_empty() else ""
+	var tie_cnt: int = db.ties_of(pid).size() if (not compacted and pid != "") else 0
+	var item_cnt: int = db.items_of(pid).size() if (not compacted and pid != "") else 0
+	var is_prior: bool = bool(rec.get("prior_player", false)) or prior_set.has(pid)
+	return {
+		"id": pid,
+		"name": name_s,
+		"realm_index": ridx,
+		"realm_name": rname,
+		"realm_label": rlabel,
+		"stage": stg,
+		"age": snappedf(age_f, 0.01),
+		"lifespan": life_f,
+		"sect_id": sid,
+		"sect_name": sname,
+		"location_id": loc_id,
+		"place_name": pl_name,
+		"linh_thach": lt_float,
+		"linh_thach_floor": lt_floor,
+		"power_estimate": float(rp.get("power", 0.0)),
+		"traits": traits_arr,
+		"natal_item_id": natal_id,
+		"natal_item_name": natal_name,
+		"tie_count": tie_cnt,
+		"item_count": item_cnt,
+		"is_prior_player": is_prior,
+	}
+
+
+static func _event_id_numeric(eid: String) -> int:
+	if eid.length() > 1 and eid.substr(1).is_valid_int():
+		return int(eid.substr(1))
+	return -1
+
+
+## Read-only. Pre-possession host comparison card DTO for the God Mode Incarnate tab and
+## CharacterWindow `[Possess]` modal (`ADR-0017` §6.4, `AC-OG-14`, `AC-OG-15`).
+## Validates target possession eligibility, populates `target`, `current_host` (plus `diff` when
+## embodied), `prior_hosts` / `previous_host_id` / `can_return_to_previous_host` from
+## `world:w_meta.prior_player_ids`, and `requires_sandbox_consent`. Strictly read-only and safe
+## when `s.player == null`.
+static func possession_compare(s: GameSession, pid: String) -> Dictionary:
+	if s == null or s.db == null or s.gd == null:
+		return {
+			"ok": false,
+			"reason": "missing_context",
+			"can_possess": false,
+			"blocked_reason": "missing_context",
+			"target": {},
+			"current_host": {},
+			"diff": {},
+			"prior_hosts": [],
+			"previous_host_id": "",
+			"can_return_to_previous_host": false,
+			"requires_sandbox_consent": true,
+		}
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var clean_pid: String = pid.strip_edges()
+	var requires_consent: bool = not _is_sandbox_mode(s)
+
+	# Build Return to Previous Host candidates from w_meta.prior_player_ids strictly via peek_record.
+	var w_meta: Dictionary = db.peek_record("world", "w_meta")
+	var raw_priors: Array = Array(w_meta.get("prior_player_ids", []))
+	var prior_set: Dictionary = {}
+	var prior_hosts: Array = []
+	var seen_prior: Dictionary = {}
+	var cur_player_id: String = s.player.id if s.player != null else ""
+	var max_r: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+	for raw_pp in raw_priors:
+		var ppid: String = str(raw_pp).strip_edges()
+		if ppid == "" or seen_prior.has(ppid):
+			continue
+		seen_prior[ppid] = true
+		prior_set[ppid] = true
+		if ppid == cur_player_id:
+			continue
+		var prec: Dictionary = db.peek_record("people", ppid)
+		if prec.is_empty():
+			continue
+		if (
+			not bool(prec.get("alive", false))
+			or bool(prec.get("is_beast", false))
+			or bool(prec.get("compacted", false))
+			or bool(prec.get("archived_stub", false))
+			or str(prec.get("name", "")).strip_edges() == ""
+		):
+			continue
+		if bool(prec.get("is_player", false)):
+			continue
+		var pridx: int = clampi(int(prec.get("realm_index", 0)), 0, max_r)
+		var pstg: int = maxi(0, int(prec.get("stage", 0)))
+		var psid: String = str(prec.get("sect_id", "")).strip_edges()
+		var psname: String = str(db.peek_record("sects", psid).get("name", "")) if psid != "" else ""
+		var ploc: String = str(prec.get("location_id", prec.get("home_id", ""))).strip_edges()
+		var plname: String = str(db.peek_record("places", ploc).get("name", "")) if ploc != "" else ""
+		prior_hosts.append({
+			"id": ppid,
+			"name": str(prec.get("name", ppid)),
+			"realm_index": pridx,
+			"realm_name": str(gd.realm(pridx).get("name", gd.realm_label(pridx, pstg))),
+			"stage": pstg,
+			"sect_id": psid,
+			"sect_name": psname,
+			"location_id": ploc,
+			"place_name": plname,
+		})
+	var previous_host_id: String = (
+		str((prior_hosts[prior_hosts.size() - 1] as Dictionary).get("id", ""))
+		if not prior_hosts.is_empty()
+		else ""
+	)
+	var can_return_prev: bool = previous_host_id != "" and s.player == null
+
+	var current_host: Dictionary = {}
+	if s.player != null:
+		var cur_rec: Dictionary = db.peek_record("people", cur_player_id)
+		current_host = _possession_host_summary(s, cur_rec, true, prior_set)
+
+	if clean_pid == "":
+		return {
+			"ok": false,
+			"reason": "missing_person_id",
+			"can_possess": false,
+			"blocked_reason": "missing_person_id",
+			"target": {},
+			"current_host": current_host,
+			"diff": {},
+			"prior_hosts": prior_hosts,
+			"previous_host_id": previous_host_id,
+			"can_return_to_previous_host": can_return_prev,
+			"requires_sandbox_consent": requires_consent,
+		}.duplicate(true)
+
+	var rec: Dictionary = db.peek_record("people", clean_pid)
+	if rec.is_empty():
+		return {
+			"ok": false,
+			"reason": "unknown_person",
+			"can_possess": false,
+			"blocked_reason": "unknown_person",
+			"target": {},
+			"current_host": current_host,
+			"diff": {},
+			"prior_hosts": prior_hosts,
+			"previous_host_id": previous_host_id,
+			"can_return_to_previous_host": can_return_prev,
+			"requires_sandbox_consent": requires_consent,
+		}.duplicate(true)
+
+	var blocked_reason: String = ""
+	if (
+		bool(rec.get("compacted", false))
+		or bool(rec.get("archived_stub", false))
+		or str(rec.get("name", "")).strip_edges() == ""
+	):
+		blocked_reason = "target_compacted_stub"
+	elif not bool(rec.get("alive", false)):
+		blocked_reason = "target_dead"
+	elif bool(rec.get("is_beast", false)):
+		blocked_reason = "target_is_beast"
+	elif s.player != null or bool(rec.get("is_player", false)):
+		blocked_reason = "already_embodied"
+
+	var target_is_live_player: bool = s.player != null and clean_pid == cur_player_id
+	var target_summary: Dictionary = _possession_host_summary(s, rec, target_is_live_player, prior_set)
+	var diff_out: Dictionary = {}
+	if not current_host.is_empty():
+		diff_out = {
+			"realm_delta": int(target_summary.get("realm_index", 0)) - int(current_host.get("realm_index", 0)),
+			"linh_thach_delta": snappedf(
+				float(target_summary.get("linh_thach", 0.0)) - float(current_host.get("linh_thach", 0.0)),
+				0.01
+			),
+			"linh_thach_floor_delta": (
+				int(target_summary.get("linh_thach_floor", 0)) - int(current_host.get("linh_thach_floor", 0))
+			),
+			"age_delta": snappedf(
+				float(target_summary.get("age", 0.0)) - float(current_host.get("age", 0.0)),
+				0.01
+			),
+		}
+
+	var can_possess: bool = blocked_reason == ""
+	return {
+		"ok": true,
+		"reason": blocked_reason,
+		"can_possess": can_possess,
+		"blocked_reason": blocked_reason,
+		"target": target_summary,
+		"current_host": current_host,
+		"diff": diff_out,
+		"prior_hosts": prior_hosts,
+		"previous_host_id": previous_host_id,
+		"can_return_to_previous_host": can_return_prev,
+		"requires_sandbox_consent": requires_consent,
+	}.duplicate(true)
+
+
+## Read-only. Pre-duel odds preview card DTO (`ADR-0017` §6.4, `AC-OG-19`).
+## Rejects invalid, identical, dead, beast, or embodied-player fighters cleanly without mutating
+## `WorldDB`, `ratings`, or `session.rng`. Uses logistic Elo/rating odds via
+## [method RatingService.peek_person] when ratings are enabled, or a deterministic power ratio
+## fallback otherwise, clamped to `[0.05, 0.95]`. Safe when `s.player == null`.
+static func preview_duel_odds(s: GameSession, a_id: String, b_id: String) -> Dictionary:
+	if s == null or s.db == null or s.gd == null:
+		return {"ok": false, "reason": "missing_context"}
+	var aid: String = a_id.strip_edges()
+	var bid: String = b_id.strip_edges()
+	if aid == "" or bid == "":
+		return {"ok": false, "reason": "missing_fighter_id"}
+	if aid == bid:
+		return {"ok": false, "reason": "identical_fighters"}
+
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var ppl_view: Dictionary = db.table_view("people")
+	var rec_a_v: Variant = ppl_view.get(aid, null)
+	if not (rec_a_v is Dictionary) or (rec_a_v as Dictionary).is_empty():
+		return {"ok": false, "reason": "unknown_fighter_a", "a_id": aid, "b_id": bid}
+	var rec_a: Dictionary = rec_a_v as Dictionary
+	var rec_b_v: Variant = ppl_view.get(bid, null)
+	if not (rec_b_v is Dictionary) or (rec_b_v as Dictionary).is_empty():
+		return {"ok": false, "reason": "unknown_fighter_b", "a_id": aid, "b_id": bid}
+	var rec_b: Dictionary = rec_b_v as Dictionary
+
+	if (
+		not bool(rec_a.get("alive", false))
+		or bool(rec_a.get("compacted", false))
+		or not bool(rec_b.get("alive", false))
+		or bool(rec_b.get("compacted", false))
+	):
+		return {"ok": false, "reason": "target_dead", "a_id": aid, "b_id": bid}
+	if bool(rec_a.get("is_beast", false)) or bool(rec_b.get("is_beast", false)):
+		return {"ok": false, "reason": "target_is_beast", "a_id": aid, "b_id": bid}
+	if (
+		(s.player != null and (aid == s.player.id or bid == s.player.id))
+		or bool(rec_a.get("is_player", false))
+		or bool(rec_b.get("is_player", false))
+	):
+		return {"ok": false, "reason": "cannot_target_embodied_player", "a_id": aid, "b_id": bid}
+
+	var rp_a: Dictionary = _person_rating_and_power_ro(s, rec_a, false)
+	var rp_b: Dictionary = _person_rating_and_power_ro(s, rec_b, false)
+	var has_rating: bool = bool(rp_a.get("has_rating", false)) and bool(rp_b.get("has_rating", false))
+	var ra_val: float = float(rp_a.get("rating", 0.0))
+	var rb_val: float = float(rp_b.get("rating", 0.0))
+	var pa_val: float = float(rp_a.get("power", 0.0))
+	var pb_val: float = float(rp_b.get("power", 0.0))
+
+	var combat_cfg: Dictionary = gd.combat()
+	var duel_cfg: Dictionary = (
+		combat_cfg.get("duel", {}) as Dictionary
+		if combat_cfg.get("duel", null) is Dictionary
+		else {}
+	)
+	var floor_v: float = float(duel_cfg.get("injured_power_floor", 0.4))
+	var kv_pp: float = float(duel_cfg.get("khi_van_per_point", 0.002))
+	var tp_a: Dictionary = rec_a.get("thien_phu", {}) as Dictionary if rec_a.get("thien_phu", null) is Dictionary else {}
+	var tp_b: Dictionary = rec_b.get("thien_phu", {}) as Dictionary if rec_b.get("thien_phu", null) is Dictionary else {}
+	var kv_a: float = float(tp_a.get("khi_van", 50.0))
+	var kv_b: float = float(tp_b.get("khi_van", 50.0))
+
+	var a_win_chance: float = 0.5
+	if has_rating:
+		var he_v: Variant = s.ratings.knob("health_elo") if s.ratings != null else null
+		var he: float = float(he_v) if he_v != null else 400.0
+		var roll_a: float = ra_val + he * log(maxf(float(rec_a.get("vitality", 1.0)), floor_v)) / log(10.0)
+		var roll_b: float = rb_val + he * log(maxf(float(rec_b.get("vitality", 1.0)), floor_v)) / log(10.0)
+		a_win_chance = clampf(PanelSearch.expected(roll_a, roll_b) + (kv_a - kv_b) * kv_pp, 0.05, 0.95)
+	else:
+		var pa_eff: float = maxf(1.0, pa_val * maxf(floor_v, float(rec_a.get("vitality", 1.0))))
+		var pb_eff: float = maxf(1.0, pb_val * maxf(floor_v, float(rec_b.get("vitality", 1.0))))
+		var est_a: float = 800.0 * log(pa_eff) / log(10.0)
+		var est_b: float = 800.0 * log(pb_eff) / log(10.0)
+		a_win_chance = clampf(PanelSearch.expected(est_a, est_b) + (kv_a - kv_b) * kv_pp, 0.05, 0.95)
+	var b_win_chance: float = 1.0 - a_win_chance
+
+	var max_r: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+	var realm_a: int = clampi(int(rec_a.get("realm_index", 0)), 0, max_r)
+	var realm_b: int = clampi(int(rec_b.get("realm_index", 0)), 0, max_r)
+	var stage_a: int = maxi(0, int(rec_a.get("stage", 0)))
+	var stage_b: int = maxi(0, int(rec_b.get("stage", 0)))
+	var sid_a: String = str(rec_a.get("sect_id", "")).strip_edges()
+	var sid_b: String = str(rec_b.get("sect_id", "")).strip_edges()
+	var sects_view: Dictionary = db.table_view("sects")
+	var srec_a: Dictionary = sects_view.get(sid_a, {}) as Dictionary if (sid_a != "" and sects_view.get(sid_a) is Dictionary) else {}
+	var srec_b: Dictionary = sects_view.get(sid_b, {}) as Dictionary if (sid_b != "" and sects_view.get(sid_b) is Dictionary) else {}
+	var sname_a: String = str(srec_a.get("name", "")) if not srec_a.is_empty() else ""
+	var sname_b: String = str(srec_b.get("name", "")) if not srec_b.is_empty() else ""
+	var name_a: String = str(rec_a.get("name", aid))
+	var name_b: String = str(rec_b.get("name", bid))
+
+	var is_upset_candidate: bool = (
+		(realm_a < realm_b and a_win_chance >= 0.25)
+		or (realm_b < realm_a and b_win_chance >= 0.25)
+		or (absf(a_win_chance - 0.5) <= 0.15)
+	)
+	var provider: Object = _active_l10n_provider(null)
+	var is_en: bool = _is_god_l10n_en(provider, {})
+	var leader_risk_parts: PackedStringArray = PackedStringArray()
+	if not srec_a.is_empty() and str(srec_a.get("leader_id", "")) == aid:
+		leader_risk_parts.append(
+			("%s leads %s" if is_en else "%s là tông chủ %s") % [name_a, sname_a]
+		)
+	if not srec_b.is_empty() and str(srec_b.get("leader_id", "")) == bid:
+		leader_risk_parts.append(
+			("%s leads %s" if is_en else "%s là tông chủ %s") % [name_b, sname_b]
+		)
+
+	var fav_name: String = name_a if a_win_chance >= b_win_chance else name_b
+	var dog_name: String = name_b if a_win_chance >= b_win_chance else name_a
+	var lethal_risk_key: String = "ui.god.duel_risk.favored"
+	var lethal_risk_note: String = ""
+	if a_win_chance >= 0.80 or b_win_chance >= 0.80:
+		lethal_risk_key = "ui.god.duel_risk.lopsided"
+		var fb_lop: String = (
+			"Heavily favored for {fav}; lethal duel carries severe death risk for {dog}."
+			if is_en
+			else "{fav} áp đảo hoàn toàn; sinh tử chiến mang nguy cơ vẫn lạc cực cao cho {dog}."
+		)
+		lethal_risk_note = _l10n_t(
+			provider, lethal_risk_key, fb_lop, {"fav": fav_name, "dog": dog_name, "a": name_a, "b": name_b}
+		)
+	elif absf(a_win_chance - 0.5) <= 0.15:
+		lethal_risk_key = "ui.god.duel_risk.even"
+		var fb_even: String = (
+			"Closely matched contest; lethal duel puts both cultivators at high risk of death."
+			if is_en
+			else "Thực lực ngang tài ngang sức; sinh tử chiến đặt cả hai tu sĩ vào nguy cơ vẫn lạc cao."
+		)
+		lethal_risk_note = _l10n_t(
+			provider, lethal_risk_key, fb_even, {"fav": fav_name, "dog": dog_name, "a": name_a, "b": name_b}
+		)
+	else:
+		lethal_risk_key = "ui.god.duel_risk.favored"
+		var fb_fav: String = (
+			"{fav} holds the advantage, though {dog} retains a real upset chance in a lethal duel."
+			if is_en
+			else "{fav} chiếm ưu thế, nhưng {dog} vẫn còn cơ hội lật kèo trong sinh tử chiến."
+		)
+		lethal_risk_note = _l10n_t(
+			provider, lethal_risk_key, fb_fav, {"fav": fav_name, "dog": dog_name, "a": name_a, "b": name_b}
+		)
+	if not leader_risk_parts.is_empty():
+		var warn_fb: String = (
+			"Sect succession risk: {leaders}."
+			if is_en
+			else "Nguy cơ biến động tông chủ: {leaders}."
+		)
+		lethal_risk_note += " " + _l10n_t(
+			provider,
+			"ui.god.duel_risk.lethal_warning",
+			warn_fb,
+			{"leaders": "; ".join(leader_risk_parts)}
+		)
+
+	return {
+		"ok": true,
+		"a": {
+			"id": aid,
+			"name": name_a,
+			"realm_index": realm_a,
+			"realm_name": str(gd.realm(realm_a).get("name", gd.realm_label(realm_a, stage_a))),
+			"stage": stage_a,
+			"rating": ra_val,
+			"power": pa_val,
+			"sect_id": sid_a,
+			"sect_name": sname_a,
+			"watched": _is_person_watched_ro(db, rec_a, aid),
+		},
+		"b": {
+			"id": bid,
+			"name": name_b,
+			"realm_index": realm_b,
+			"realm_name": str(gd.realm(realm_b).get("name", gd.realm_label(realm_b, stage_b))),
+			"stage": stage_b,
+			"rating": rb_val,
+			"power": pb_val,
+			"sect_id": sid_b,
+			"sect_name": sname_b,
+			"watched": _is_person_watched_ro(db, rec_b, bid),
+		},
+		"a_win_chance": a_win_chance,
+		"b_win_chance": b_win_chance,
+		"lethal_risk_key": lethal_risk_key,
+		"lethal_risk_note": lethal_risk_note,
+		"is_upset_candidate": is_upset_candidate,
+		"irreversible_if_lethal": true,
+		"rating_backed": has_rating,
+	}.duplicate(true)
+
+
+## Read-only. Wrapper around [method TribulationRunner.estimate_npc_odds] returning a deep copy
+## enriched with `{name, watched, irreversible: true}` (`ADR-0017` §6.4, `AC-OG-20`).
+## Rejects the embodied player with `{ok: false, reason: "cannot_target_embodied_player"}`.
+## Safe when `s.player == null`.
+static func preview_tribulation_odds(
+	s: GameSession, pid: String, step_id: String = ""
+) -> Dictionary:
+	if s == null or s.db == null or s.gd == null:
+		return {"ok": false, "reason": "missing_context"}
+	var clean_pid: String = pid.strip_edges()
+	if clean_pid == "":
+		return {"ok": false, "reason": "invalid_args"}
+	if s.player != null and clean_pid == s.player.id:
+		return {
+			"ok": false,
+			"reason": "cannot_target_embodied_player",
+			"person_id": clean_pid,
+		}
+	var ppl_view: Dictionary = s.db.table_view("people")
+	var rec_v: Variant = ppl_view.get(clean_pid, null)
+	var rec: Dictionary = rec_v as Dictionary if rec_v is Dictionary else {}
+	if not rec.is_empty() and bool(rec.get("is_player", false)):
+		return {
+			"ok": false,
+			"reason": "cannot_target_embodied_player",
+			"person_id": clean_pid,
+		}
+	var odds: Dictionary = TribulationRunner.estimate_npc_odds(s.db, s.gd, clean_pid, step_id, s.tree)
+	if not bool(odds.get("ok", false)):
+		var fail_out: Dictionary = odds.duplicate(true)
+		if str(fail_out.get("reason", "")) == "player_target":
+			fail_out["reason"] = "cannot_target_embodied_player"
+		return fail_out
+	var out: Dictionary = odds.duplicate(true)
+	out["name"] = str(rec.get("name", clean_pid))
+	out["watched"] = _is_person_watched_ro(s.db, rec, clean_pid)
+	out["irreversible"] = true
+	return out.duplicate(true)
+
+
+## Read-only. Pure before/after realized delta preview for any God Mode operation (`ADR-0017` §2).
+## Delegates dynamically to `res://src/gameplay/session/god_mode_ops.gd`'s static `preview` method
+## when available, returning a deep copy or `{ok: false, reason: "god_mode_ops_unavailable"}`.
+## Safe when `s.player == null`.
+static func god_mode_preview(
+	s: GameSession, op: String, params: Dictionary = {}
+) -> Dictionary:
+	if s == null or s.db == null or s.gd == null:
+		return {"ok": false, "reason": "missing_context"}
+	const OPS_PATH := "res://src/gameplay/session/god_mode_ops.gd"
+	if not ResourceLoader.exists(OPS_PATH):
+		return {"ok": false, "reason": "god_mode_ops_unavailable"}
+	var ops_script: Variant = load(OPS_PATH)
+	if ops_script == null or not (ops_script is Script):
+		return {"ok": false, "reason": "god_mode_ops_unavailable"}
+	var has_preview: bool = (ops_script as Object).has_method(&"preview")
+	if not has_preview:
+		for raw_m in (ops_script as Script).get_script_method_list():
+			if raw_m is Dictionary and str((raw_m as Dictionary).get("name", "")) == "preview":
+				has_preview = true
+				break
+	if not has_preview:
+		return {"ok": false, "reason": "god_mode_ops_unavailable"}
+	var res: Variant = (ops_script as Object).call(&"preview", s, op, params.duplicate(true))
+	if res is Dictionary:
+		return (res as Dictionary).duplicate(true)
+	return {"ok": false, "reason": "god_mode_ops_invalid_preview"}
+
+
+## Read-only. Returns searchable candidate rows for God Mode pickers (`"npc"`, `"event"`, etc.)
+## by delegating dynamically to `res://src/gameplay/session/god_mode_ops.gd`'s static
+## `picker_candidates` method (`ADR-0017` §2). Safe when `s.player == null`.
+static func god_mode_picker_candidates(
+	s: GameSession, kind: String, query: String = "", limit: int = 300
+) -> Array:
+	if s == null or s.db == null:
+		return []
+	const OPS_PATH := "res://src/gameplay/session/god_mode_ops.gd"
+	if not ResourceLoader.exists(OPS_PATH):
+		return []
+	var ops_script: Variant = load(OPS_PATH)
+	if ops_script == null or not (ops_script is Script):
+		return []
+	var has_fn: bool = (ops_script as Object).has_method(&"picker_candidates")
+	if not has_fn:
+		for raw_m in (ops_script as Script).get_script_method_list():
+			if raw_m is Dictionary and str((raw_m as Dictionary).get("name", "")) == "picker_candidates":
+				has_fn = true
+				break
+	if not has_fn:
+		return []
+	var res: Variant = (ops_script as Object).call(&"picker_candidates", s, kind, query, limit)
+	if res is Array:
+		return (res as Array).duplicate(true)
+	return []
+
+
+static func _is_god_l10n_en(provider: Object, opts: Dictionary) -> bool:
+	var req_loc: String = str(opts.get("locale", "")).strip_edges().to_lower()
+	if req_loc != "":
+		return req_loc.begins_with("en")
+	if provider != null and provider.has_method(&"active_locale"):
+		var aloc: String = str(provider.call(&"active_locale")).strip_edges().to_lower()
+		if aloc != "":
+			return aloc.begins_with("en")
+	var ts_loc: String = TranslationServer.get_locale().strip_edges().to_lower()
+	if ts_loc.begins_with("vi"):
+		return false
+	return true
+
+
+static func _god_op_label_fallback(op_s: String, is_en: bool) -> String:
+	const LABELS := {
+		"grant_stones": {"en": "Bestow Spirit Stones", "vi": "Ban Linh Thạch"},
+		"drain_stones": {"en": "Reclaim Spirit Stones", "vi": "Thu Hồi Linh Thạch"},
+		"spawn_item": {"en": "Bestow Artifact", "vi": "Ban Bảo Vật"},
+		"transfer_artifact": {"en": "Transfer Artifact", "vi": "Chuyển Giao Pháp Bảo"},
+		"advance_realm": {"en": "Elevate Realm", "vi": "Điểm Hóa Cảnh Giới"},
+		"grant_technique": {"en": "Bestow Technique", "vi": "Truyền Thụ Công Pháp"},
+		"restore_vitality": {"en": "Restore Vitality", "vi": "Phục Hồi Khí Huyết"},
+		"adjust_lifespan": {"en": "Alter Lifespan", "vi": "Điều Chỉnh Thọ Nguyên"},
+		"edit_trait": {"en": "Reshape Fate Trait", "vi": "Cải Biến Mệnh Cách"},
+		"trigger_tribulation": {"en": "Summon Heavenly Tribulation", "vi": "Giáng Thiên Kiếp"},
+		"trigger_event": {"en": "Weave Fated Event", "vi": "Giáng Cơ Duyên"},
+		"trigger_arc": {"en": "Seed Karmic Arc", "vi": "Dệt Nhân Quả"},
+		"edit_tie": {"en": "Weave Bond", "vi": "Dệt Nhân Duyên"},
+		"relocate_npc": {"en": "Relocate Cultivator", "vi": "Na Di Tu Sĩ"},
+		"force_duel": {"en": "Decree Duel", "vi": "Định Đoạt Quyết Đấu"},
+		"trigger_world_cycle": {"en": "Trigger World Cycle", "vi": "Khởi Động Thiên Cơ"},
+		"shift_land_qi": {"en": "Shift Land Spirit Qi", "vi": "Cải Biến Linh Mạch"},
+		"edit_sect_politics": {"en": "Decree Sect Politics", "vi": "Can Thiệp Chính Sự Tông Môn"},
+		"edit_sect_treasury": {"en": "Alter Sect Treasury", "vi": "Điều Chỉnh Tông Khố"},
+	}
+	var entry: Variant = LABELS.get(op_s, null)
+	if entry is Dictionary:
+		return str((entry as Dictionary).get("en" if is_en else "vi", op_s))
+	return "Divine Decree" if is_en else "Thiên Đạo Sắc Lệnh"
+
+
+static func _hydrate_intervention_entry_ro(
+	db: WorldDB, item: Dictionary, provider: Object, is_en: bool
+) -> Dictionary:
+	var out: Dictionary = item.duplicate(true)
+	var op_s: String = str(out.get("op", "")).strip_edges()
+	var op_label: String = _l10n_t(provider, "ui.god.op." + op_s, _god_op_label_fallback(op_s, is_en))
+	out["op_label"] = op_label
+
+	var ppl_view: Dictionary = db.table_view("people")
+	var sec_view: Dictionary = db.table_view("sects")
+	var pl_view: Dictionary = db.table_view("places")
+	var sparams: Dictionary = (
+		(out.get("summary_params") as Dictionary).duplicate(true)
+		if out.get("summary_params") is Dictionary
+		else {}
+	)
+	var targets: Array = Array(out.get("targets", []))
+
+	var target_id: String = str(out.get("target_id", "")).strip_edges()
+	var target_kind: String = str(out.get("target_kind", "")).strip_edges().to_lower()
+	var target_name: String = str(out.get("target_name", "")).strip_edges()
+	var place_id: String = str(out.get("place_id", "")).strip_edges()
+	var place_name: String = str(out.get("place_name", "")).strip_edges()
+	var sect_id: String = str(out.get("sect_id", "")).strip_edges()
+	var sect_name: String = str(out.get("sect_name", "")).strip_edges()
+
+	if target_id == "" and not targets.is_empty():
+		target_id = str(targets[0]).strip_edges()
+	if target_kind == "":
+		if op_s == "shift_land_qi":
+			target_kind = "place"
+		elif op_s == "edit_sect_politics" or op_s == "edit_sect_treasury":
+			target_kind = "sect"
+		elif op_s == "trigger_world_cycle":
+			target_kind = "world"
+		elif target_id != "":
+			if ppl_view.has(target_id):
+				target_kind = "npc"
+			elif sec_view.has(target_id):
+				target_kind = "sect"
+			elif pl_view.has(target_id):
+				target_kind = "place"
+			else:
+				target_kind = "world"
+
+	if target_kind == "npc" and target_id != "":
+		var prec_v: Variant = ppl_view.get(target_id, null)
+		if prec_v is Dictionary:
+			var prec: Dictionary = prec_v as Dictionary
+			if target_name == "":
+				target_name = str(prec.get("name", target_id))
+			if place_id == "":
+				place_id = str(prec.get("location_id", "")).strip_edges()
+			if sect_id == "":
+				sect_id = str(prec.get("sect_id", "")).strip_edges()
+	elif target_kind == "sect" and target_id != "":
+		if sect_id == "":
+			sect_id = target_id
+		var srec_v: Variant = sec_view.get(target_id, null)
+		if srec_v is Dictionary and target_name == "":
+			target_name = str((srec_v as Dictionary).get("name", target_id))
+	elif target_kind == "place" and target_id != "":
+		if place_id == "":
+			place_id = target_id
+		var plrec_v: Variant = pl_view.get(target_id, null)
+		if plrec_v is Dictionary and target_name == "":
+			target_name = str((plrec_v as Dictionary).get("name", target_id))
+
+	for raw_t in targets:
+		var ts: String = str(raw_t).strip_edges()
+		if ts == "":
+			continue
+		if place_id == "" and pl_view.has(ts):
+			place_id = ts
+		if sect_id == "" and sec_view.has(ts):
+			sect_id = ts
+
+	if place_id != "" and place_name == "":
+		var plv: Variant = pl_view.get(place_id, null)
+		place_name = str((plv as Dictionary).get("name", place_id)) if plv is Dictionary else place_id
+	if sect_id != "" and sect_name == "":
+		var sv: Variant = sec_view.get(sect_id, null)
+		sect_name = str((sv as Dictionary).get("name", sect_id)) if sv is Dictionary else sect_id
+	if target_name == "":
+		target_name = str(
+			sparams.get("name", sparams.get("person", sparams.get("sect", sparams.get("place", target_id))))
+		).strip_edges()
+
+	out["target_id"] = target_id
+	out["target_kind"] = target_kind
+	out["target_name"] = target_name
+	out["place_id"] = place_id
+	out["place_name"] = place_name
+	out["sect_id"] = sect_id
+	out["sect_name"] = sect_name
+
+	if target_name != "" and not sparams.has("name"):
+		sparams["name"] = target_name
+	if target_name != "" and not sparams.has("person"):
+		sparams["person"] = target_name
+	if place_name != "" and not sparams.has("place"):
+		sparams["place"] = place_name
+	if sect_name != "" and not sparams.has("sect"):
+		sparams["sect"] = sect_name
+	if op_s == "trigger_arc":
+		var raw_fam_id: String = str(sparams.get("family_id", sparams.get("family", ""))).strip_edges().to_lower()
+		if raw_fam_id != "" and _ARC_FAMILY_KEYS.has(raw_fam_id):
+			sparams["family"] = _arc_family_display_label(provider, raw_fam_id)
+
+	var sum_key: String = str(out.get("summary_key", "")).strip_edges()
+	var existing_sum: String = str(out.get("summary", "")).strip_edges()
+	var resolved_sum: String = _resolve_event_text_key_ro(provider, sum_key, sparams)
+	if resolved_sum == "":
+		if sum_key == "" and existing_sum != "" and existing_sum != op_s:
+			resolved_sum = existing_sum
+		else:
+			resolved_sum = _format_divine_summary_fallback(
+				op_s, op_label, sparams, target_name, place_name, sect_name, out, is_en
+			)
+	out["summary"] = resolved_sum
+	return out
+
+
+static func _format_divine_summary_fallback(
+	op_s: String,
+	op_label: String,
+	p: Dictionary,
+	target_name: String,
+	place_name: String,
+	sect_name: String,
+	item: Dictionary,
+	is_en: bool
+) -> String:
+	var who: String = str(p.get("name", p.get("person", target_name))).strip_edges()
+	var pl: String = str(p.get("place", place_name)).strip_edges()
+	var sc: String = str(p.get("sect", sect_name)).strip_edges()
+	match op_s:
+		"grant_stones":
+			var amt: float = float(p.get("amount", item.get("realized", 0.0)))
+			return (
+				"Bestowed %.0f Spirit Stones upon %s." % [amt, who]
+				if is_en
+				else "Thiên đạo ban %.0f linh thạch cho %s." % [amt, who]
+			)
+		"drain_stones":
+			var amt_d: float = float(p.get("amount", item.get("realized", 0.0)))
+			return (
+				"Reclaimed %.0f Spirit Stones from %s." % [amt_d, who]
+				if is_en
+				else "Thiên đạo thu hồi %.0f linh thạch từ %s." % [amt_d, who]
+			)
+		"spawn_item":
+			var iname: String = str(p.get("item", "artifact"))
+			return (
+				"Bestowed %s upon %s." % [iname, who]
+				if is_en
+				else "Thiên đạo ban bảo vật %s cho %s." % [iname, who]
+			)
+		"transfer_artifact":
+			var iname_t: String = str(p.get("item", "artifact"))
+			return (
+				"Transferred %s to %s." % [iname_t, who]
+				if is_en
+				else "Thiên đạo chuyển giao trọng bảo %s cho %s." % [iname_t, who]
+			)
+		"advance_realm":
+			var rlm: String = str(p.get("realm", ""))
+			return (
+				"Elevated %s to %s." % [who, rlm]
+				if is_en
+				else "Thiên đạo điểm hóa %s tiến nhập %s." % [who, rlm]
+			)
+		"grant_technique":
+			var tname: String = str(p.get("technique", ""))
+			return (
+				"Bestowed technique %s upon %s." % [tname, who]
+				if is_en
+				else "Thiên đạo truyền thụ công pháp %s cho %s." % [tname, who]
+			)
+		"restore_vitality":
+			return (
+				"Restored vitality and healed afflictions of %s." % who
+				if is_en
+				else "Thiên đạo chữa lành thương thế và phục hồi khí huyết cho %s." % who
+			)
+		"adjust_lifespan":
+			var dlt: float = float(p.get("delta", 0.0))
+			return (
+				"Adjusted lifespan of %s (%+.0f yrs)." % [who, dlt]
+				if is_en
+				else "Thiên đạo điều chỉnh thọ nguyên %s (%+.0f năm)." % [who, dlt]
+			)
+		"edit_trait":
+			return (
+				"Reshaped the fate traits of %s." % who
+				if is_en
+				else "Thiên đạo cải biến mệnh cách của %s." % who
+			)
+		"trigger_tribulation":
+			var surv: bool = bool(p.get("survived", false))
+			if is_en:
+				return (
+					"Summoned Heavenly Tribulation upon %s — survived." % who
+					if surv
+					else "Summoned Heavenly Tribulation upon %s — perished beneath the lightning." % who
+				)
+			return (
+				"Thiên đạo giáng thiên kiếp xuống %s — vượt kiếp thành công." % who
+				if surv
+				else "Thiên đạo giáng thiên kiếp xuống %s — vẫn lạc dưới lôi kiếp." % who
+			)
+		"trigger_event":
+			var etitle: String = str(p.get("title", p.get("event_id", "")))
+			return (
+				"Wove fated encounter (%s) for %s." % [etitle, who]
+				if is_en
+				else "Thiên đạo giáng cơ duyên %s cho %s." % [etitle, who]
+			)
+		"trigger_arc":
+			var fam: String = str(p.get("family", ""))
+			return (
+				"Seeded karmic arc (%s) around %s." % [fam, who]
+				if is_en
+				else "Thiên đạo dệt nên nhân quả %s quanh %s." % [fam, who]
+			)
+		"edit_tie":
+			var an: String = str(p.get("a", who))
+			var bn: String = str(p.get("b", ""))
+			var tk: String = str(p.get("tie_kind", ""))
+			return (
+				"Wove bond (%s) between %s and %s." % [tk, an, bn]
+				if is_en
+				else "Thiên đạo dệt nhân duyên (%s) giữa %s và %s." % [tk, an, bn]
+			)
+		"relocate_npc":
+			return (
+				"Relocated %s to %s." % [who, pl]
+				if is_en
+				else "Thiên đạo na di %s tới %s." % [who, pl]
+			)
+		"force_duel":
+			var an_d: String = str(p.get("a", who))
+			var bn_d: String = str(p.get("b", ""))
+			var wn_d: String = str(p.get("winner", ""))
+			if is_en:
+				return (
+					"Decreed duel between %s and %s — %s prevailed." % [an_d, bn_d, wn_d]
+					if wn_d != ""
+					else "Decreed duel between %s and %s." % [an_d, bn_d]
+				)
+			return "Thiên đạo định đoạt cuộc chiến giữa %s và %s." % [an_d, bn_d]
+		"trigger_world_cycle":
+			var cid: String = str(p.get("cycle_id", target_name))
+			return (
+				"Triggered world cycle (%s)." % cid
+				if is_en
+				else "Thiên đạo giáng thiên cơ %s." % cid
+			)
+		"shift_land_qi":
+			var mlt: float = float(p.get("mult", item.get("after", 1.0)))
+			return (
+				"Shifted Land Spirit Qi at %s (%.2fx)." % [pl, mlt]
+				if is_en
+				else "Thiên đạo cải biến linh mạch tại %s (%.2fx)." % [pl, mlt]
+			)
+		"edit_sect_politics":
+			var act: String = str(p.get("action", ""))
+			return (
+				"Decreed sect politics for %s (%s)." % [sc, act]
+				if is_en
+				else "Thiên đạo can thiệp chính sự tông môn %s (%s)." % [sc, act]
+			)
+		"edit_sect_treasury":
+			var d_t: float = float(p.get("delta", 0.0))
+			return (
+				"Altered treasury of %s (%+.0f Spirit Stones)." % [sc, d_t]
+				if is_en
+				else "Thiên đạo điều chỉnh tông khố %s (%+.0f linh thạch)." % [sc, d_t]
+			)
+	var existing_sum: String = str(item.get("summary", "")).strip_edges()
+	if existing_sum != "" and existing_sum != op_s:
+		return existing_sum
+	return ("%s — %s" % [op_label, target_name]) if target_name != "" else op_label
+
+
+static func _localize_ripple_title_ro(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, provider: Object, is_en: bool
+) -> String:
+	var ev_type: String = str(ev.get("type", "")).strip_edges()
+	var tkey: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
+	var raw_tp: Variant = ev_data.get("text_params", ev.get("text_params", null))
+	var tp: Dictionary = (raw_tp as Dictionary).duplicate(true) if raw_tp is Dictionary else {}
+	var ppl_view: Dictionary = db.table_view("people")
+	var sec_view: Dictionary = db.table_view("sects")
+	var pl_view: Dictionary = db.table_view("places")
+	# Resolve raw entity IDs in text_params to display names for clean token rendering.
+	for k in tp.keys():
+		var ks: String = str(k)
+		var v: Variant = tp[k]
+		if v is String:
+			var vs: String = str(v)
+			if tp.has(ks + "_name") and str(tp[ks + "_name"]).strip_edges() != "":
+				tp[k] = str(tp[ks + "_name"])
+			elif ppl_view.has(vs):
+				tp[k] = str((ppl_view[vs] as Dictionary).get("name", vs))
+			elif sec_view.has(vs):
+				tp[k] = str((sec_view[vs] as Dictionary).get("name", vs))
+			elif pl_view.has(vs):
+				tp[k] = str((pl_view[vs] as Dictionary).get("name", vs))
+	var hit: String = _resolve_event_text_key_ro(provider, tkey, tp)
+	if hit != "":
+		return hit
+	if is_en:
+		var t_en: String = str(ev_data.get("text_en", "")).strip_edges()
+		if t_en != "":
+			return t_en
+		var an: String = str(tp.get("a_name", tp.get("a", tp.get("person", tp.get("actor_name", ""))))).strip_edges()
+		var bn: String = str(tp.get("b_name", tp.get("b", ""))).strip_edges()
+		var s1: String = str(tp.get("s1", "")).strip_edges()
+		var s2: String = str(tp.get("s2", "")).strip_edges()
+		var rlm: String = str(tp.get("realm", "")).strip_edges()
+		match ev_type:
+			"tie_formed":
+				if an != "" and bn != "":
+					return "%s and %s formed a bond (%s)." % [an, bn, str(tp.get("tie_kind", ev_data.get("tie_kind", "")))]
+			"forced_duel":
+				if an != "" and bn != "":
+					var wn: String = str(tp.get("winner", "")).strip_edges()
+					var leth: bool = bool(ev_data.get("lethal", false))
+					if wn != "":
+						return (
+							"%s and %s fought a lethal duel — %s prevailed." % [an, bn, wn]
+							if leth
+							else "%s and %s dueled — %s prevailed." % [an, bn, wn]
+						)
+					return "%s and %s fought to a draw." % [an, bn]
+			"tribulation_death":
+				if an != "":
+					var stp: String = str(tp.get("step", ev_data.get("step_id", "Heavenly Tribulation")))
+					var fw: int = int(tp.get("fatal_wave", ev_data.get("fatal_wave", 1)))
+					return "%s perished during %s (Wave %d)." % [an, stp, fw]
+			"tribulation_breakthrough":
+				if an != "":
+					var stp_b: String = str(tp.get("step", "Heavenly Tribulation"))
+					return "%s survived %s and broke through to %s." % [an, stp_b, rlm]
+			"tick_breakthrough":
+				if an != "":
+					return "%s broke through to %s." % [an, rlm]
+			"tick_duel_kill":
+				if an != "" and bn != "":
+					return "%s slew %s in combat." % [an, bn]
+			"divine_death":
+				if an != "":
+					return "%s (%s) perished as their lifespan ran dry." % [an, rlm]
+			"sect_war":
+				if s1 != "" and s2 != "":
+					return "%s declared war on %s." % [s1, s2]
+			"sect_war_ended":
+				var out_s: String = str(ev_data.get("outcome", "")).strip_edges()
+				if s1 != "" and s2 != "":
+					return "The war between %s and %s ended (%s)." % [s1, s2, out_s]
+				elif out_s != "":
+					return "Sect war concluded (%s)." % out_s
+			"sect_treaty_signed":
+				var tr_s: String = str(ev_data.get("treaty_kind", "")).strip_edges()
+				if s1 != "" and s2 != "":
+					return "%s and %s signed a treaty (%s)." % [s1, s2, tr_s]
+				elif tr_s != "":
+					return "Sect treaty signed (%s)." % tr_s
+			"vassal_rebellion":
+				if s1 != "" and s2 != "":
+					return "%s rose in rebellion against %s." % [s1, s2]
+			"sect_succession", "tick_succession":
+				if an != "":
+					return "%s succeeded to sect leadership." % an
+			"artifact_forged":
+				var it_n: String = str(ev_data.get("item_name", ev_data.get("item_id", ""))).strip_edges()
+				if it_n != "":
+					return "Artifact forged (%s)." % it_n
+			"artifact_transferred":
+				if an != "":
+					return "Artifact transferred to %s." % an
+	var raw_txt: String = str(ev.get("text", "")).strip_edges()
+	if raw_txt != "" and raw_txt != ev_type:
+		return raw_txt
+	if ev_type == "tribulation_death":
+		var pn: String = str(tp.get("person", tp.get("a_name", tp.get("a", ""))))
+		return ("%s perished in Heavenly Tribulation." if is_en else "%s vẫn lạc dưới Thiên Kiếp.") % pn
+	if ev_type == "divine_death":
+		var pn_d: String = str(tp.get("person", tp.get("a_name", tp.get("a", ""))))
+		return ("%s perished under divine decree." if is_en else "%s thọ nguyên cạn kiệt dưới thiên mệnh.") % pn_d
+	return str(ev_data.get("title", ev.get("title", ev_type)))
+
+
+## Read-only. Paginated DTO for the God Mode Drawer's Intervention Log tab (`ADR-0017` §6.4).
+## Reads `world:w_observer_state.intervention_log` newest-first, filters by `op_filter` and
+## diacritic-folded `search` ([method TextNorm.fold]), paginates cleanly (`page` 0-indexed), and
+## enriches each page item with up to `12` chronologically sorted downstream `ripples` matched
+## via `events[*].data.cause_ref == item.intervention_id`. Safe when `s.player == null`.
+static func intervention_log(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	var page_size: int = clampi(int(opts.get("page_size", opts.get("size", 20))), 1, 200)
+	var page_req: int = maxi(0, int(opts.get("page", 0)))
+	if s == null or s.db == null:
+		return {
+			"ok": false,
+			"total": 0,
+			"page": 0,
+			"page_size": page_size,
+			"total_pages": 0,
+			"intervention_count": 0,
+			"items": [],
+		}
+	var db: WorldDB = s.db
+	var obs: Dictionary = db.peek_record("world", "w_observer_state")
+	var raw_log: Array = Array(obs.get("intervention_log", []))
+	var intervention_count: int = maxi(0, int(obs.get("intervention_count", raw_log.size())))
+	var op_filter: String = str(opts.get("op_filter", "")).strip_edges().to_lower()
+	var search_raw: String = str(opts.get("search", opts.get("query", ""))).strip_edges()
+	var search_folded: String = TextNorm.fold(search_raw)
+	var provider: Object = _active_l10n_provider(opts.get("loc", null))
+	var is_en: bool = _is_god_l10n_en(provider, opts)
+
+	var indexed: Array = []
+	for i in raw_log.size():
+		var raw_item: Variant = raw_log[i]
+		if not (raw_item is Dictionary):
+			continue
+		var item: Dictionary = _hydrate_intervention_entry_ro(db, raw_item as Dictionary, provider, is_en)
+		if op_filter != "" and str(item.get("op", "")).strip_edges().to_lower() != op_filter:
+			continue
+		if search_folded != "":
+			var parts: PackedStringArray = PackedStringArray([
+				str(item.get("intervention_id", "")),
+				str(item.get("op", "")),
+				str(item.get("op_label", "")),
+				str(item.get("summary", "")),
+				str(item.get("title", "")),
+				str(item.get("target_id", "")),
+				str(item.get("target_name", "")),
+				str(item.get("place_id", "")),
+				str(item.get("place_name", "")),
+				str(item.get("sect_id", "")),
+				str(item.get("sect_name", "")),
+			])
+			for raw_t in Array(item.get("targets", [])):
+				parts.append(str(raw_t))
+			var p_v: Variant = item.get("params", null)
+			if p_v is Dictionary:
+				for pk in (p_v as Dictionary):
+					var pv: Variant = (p_v as Dictionary)[pk]
+					if pv is String:
+						parts.append(str(pv))
+			var haystack: String = TextNorm.fold(" ".join(parts))
+			if not haystack.contains(search_folded):
+				continue
+		indexed.append({
+			"item": item,
+			"year": int(item.get("year", 0)),
+			"season": int(item.get("season", 0)),
+			"seq": int(item.get("seq", i)),
+			"idx": i,
+		})
+
+	# Order newest-first deterministically.
+	indexed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ya: int = int(a["year"])
+		var yb: int = int(b["year"])
+		if ya != yb:
+			return ya > yb
+		var sa: int = int(a["season"])
+		var sb: int = int(b["season"])
+		if sa != sb:
+			return sa > sb
+		var qa: int = int(a["seq"])
+		var qb: int = int(b["seq"])
+		if qa != qb:
+			return qa > qb
+		return int(a["idx"]) > int(b["idx"])
+	)
+
+	var total: int = indexed.size()
+	var total_pages: int = int(ceil(float(total) / float(page_size))) if total > 0 else 0
+	var page: int = clampi(page_req, 0, maxi(0, total_pages - 1)) if total_pages > 0 else 0
+	var start_idx: int = page * page_size
+	var end_idx: int = mini(total, start_idx + page_size)
+	var page_entries: Array = indexed.slice(start_idx, end_idx) if start_idx < end_idx else []
+
+	# Collect intervention IDs on the visible page and compute ripples in a single table_view scan.
+	var ripples_by_iv: Dictionary = {}
+	for pe_v in page_entries:
+		var pe: Dictionary = pe_v as Dictionary
+		var item_d: Dictionary = pe["item"] as Dictionary
+		var iv_id: String = str(item_d.get("intervention_id", "")).strip_edges()
+		if iv_id != "" and not ripples_by_iv.has(iv_id):
+			ripples_by_iv[iv_id] = []
+
+	if not ripples_by_iv.is_empty():
+		var ev_tbl: Dictionary = db.table_view("events")
+		for ev_v in ev_tbl.values():
+			if not (ev_v is Dictionary):
+				continue
+			var ev: Dictionary = ev_v as Dictionary
+			var ev_data_v: Variant = ev.get("data", null)
+			if not (ev_data_v is Dictionary):
+				continue
+			var ev_data: Dictionary = ev_data_v as Dictionary
+			var cref: String = str(ev_data.get("cause_ref", "")).strip_edges()
+			if cref == "" or not ripples_by_iv.has(cref):
+				continue
+			var ev_type: String = str(ev.get("type", ""))
+			if ev_type == "divine_intervention" and str(ev_data.get("intervention_id", "")).strip_edges() == cref:
+				continue
+			var ev_title: String = _localize_ripple_title_ro(db, ev, ev_data, provider, is_en)
+			var ppl: Array = []
+			for raw_p in Array(ev.get("people", [])):
+				ppl.append(str(raw_p))
+			(ripples_by_iv[cref] as Array).append({
+				"event_id": str(ev.get("id", "")),
+				"type": ev_type,
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"title": ev_title,
+				"people": ppl,
+			})
+		for iv_k in ripples_by_iv:
+			var r_arr: Array = ripples_by_iv[iv_k] as Array
+			r_arr.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var ya: int = int(a["year"])
+				var yb: int = int(b["year"])
+				if ya != yb:
+					return ya < yb
+				var sa: int = int(a["season"])
+				var sb: int = int(b["season"])
+				if sa != sb:
+					return sa < sb
+				var ea: String = str(a["event_id"])
+				var eb: String = str(b["event_id"])
+				var na: int = _event_id_numeric(ea)
+				var nb: int = _event_id_numeric(eb)
+				if na >= 0 and nb >= 0 and na != nb:
+					return na < nb
+				return ea < eb
+			)
+			if r_arr.size() > 12:
+				ripples_by_iv[iv_k] = r_arr.slice(0, 12)
+
+	var out_items: Array = []
+	for pe_v in page_entries:
+		var pe: Dictionary = pe_v as Dictionary
+		var item_copy: Dictionary = (pe["item"] as Dictionary).duplicate(true)
+		var iv_id: String = str(item_copy.get("intervention_id", "")).strip_edges()
+		item_copy["ripples"] = (
+			(ripples_by_iv[iv_id] as Array).duplicate(true)
+			if (iv_id != "" and ripples_by_iv.has(iv_id))
+			else []
+		)
+		out_items.append(item_copy)
+
+	return {
+		"ok": true,
+		"total": total,
+		"page": page,
+		"page_size": page_size,
+		"total_pages": total_pages,
+		"intervention_count": intervention_count,
+		"items": out_items,
+	}.duplicate(true)
+
+
+# --- NPC Agency Visibility Gate, Active / Incoming Travelers & Ambition Readout (Story 3.3, ADR-0017) ---
+
+const _TRAVELER_CAP_BY_FILTER := {
+	"watched": 32,
+	"arc_leads": 40,
+	"elites": 40,
+}
+
+const _AMBITION_FALLBACKS := {
+	"seek_breakthrough": {
+		"label": "Seeking Breakthrough",
+		"desc": "Searching for spirit treasures or rich spirit veins to break through a realm bottleneck.",
+	},
+	"hunt_rival": {
+		"label": "Pursuing a Vendetta",
+		"desc": "Tracking down a blood-feud enemy or bitter rival across the continent.",
+	},
+	"explore_secret_realm": {
+		"label": "Exploring Secret Domain",
+		"desc": "Journeying toward an opening Secret Domain in search of trials and fortune.",
+	},
+	"seek_treasure": {
+		"label": "Hunting Lost Relics",
+		"desc": "Pursuing rumours of an unclaimed relic or ancient treasure.",
+	},
+	"serve_sect": {
+		"label": "Sect Duty",
+		"desc": "Answering sect summons, war-front mobilization, or clan obligations.",
+	},
+	"trade_or_auction": {
+		"label": "Seeking Trade & Auctions",
+		"desc": "Traveling to a regional market or auction pavilion to trade rare goods.",
+	},
+	"seek_master_or_dao_lu": {
+		"label": "Seeking Dao Bond",
+		"desc": "Seeking a revered mentor, worthy disciple, or Dao companion.",
+	},
+	"flee_danger": {
+		"label": "Evading Peril",
+		"desc": "Retreating from a war zone, deadly enemy, or looming calamity.",
+	},
+	"wander_for_fate": {
+		"label": "Wandering for Fate",
+		"desc": "Roaming the continent in search of richer spirit lands and fateful encounters.",
+	},
+	"cultivate_diligently": {
+		"label": "Quiet Seclusion",
+		"desc": "Focusing quietly on spiritual cultivation and inner refinement.",
+	},
+}
+
+
+static func _rumour_seen_season(s: GameSession, rec: Dictionary, pid: String) -> int:
+	if s == null or pid == "":
+		return -1
+	var best: int = -1
+	if s.knowledge != null:
+		var rs_v: Variant = s.knowledge.get("rumour_seen")
+		if rs_v == null and s.knowledge.has_meta(&"rumour_seen"):
+			rs_v = s.knowledge.get_meta(&"rumour_seen", null)
+		if rs_v is Dictionary and (rs_v as Dictionary).has(pid):
+			var entry: Variant = (rs_v as Dictionary)[pid]
+			if entry is int or entry is float:
+				best = maxi(best, int(entry))
+			elif entry is Dictionary:
+				var ed: Dictionary = entry as Dictionary
+				if ed.has("season"):
+					best = maxi(best, int(ed["season"]))
+				elif ed.has("season_index"):
+					best = maxi(best, int(ed["season_index"]))
+	if s.db != null:
+		var w_meta: Dictionary = s.db.peek_record("world", "w_meta")
+		var wm_rs: Variant = w_meta.get("rumour_seen", null)
+		if wm_rs is Dictionary and (wm_rs as Dictionary).has(pid):
+			var entry2: Variant = (wm_rs as Dictionary)[pid]
+			if entry2 is int or entry2 is float:
+				best = maxi(best, int(entry2))
+			elif entry2 is Dictionary:
+				var ed2: Dictionary = entry2 as Dictionary
+				if ed2.has("season"):
+					best = maxi(best, int(ed2["season"]))
+				elif ed2.has("season_index"):
+					best = maxi(best, int(ed2["season_index"]))
+	if rec.has("rumour_seen_season"):
+		var rv: Variant = rec.get("rumour_seen_season", -1)
+		if rv is int or rv is float:
+			best = maxi(best, int(rv))
+	return best
+
+
+## Shared canonical mortal-visibility predicate for NPC ambitions, travel routes, chronicle
+## biographies, and incoming travelers (`ADR-0017` §6.4; `design/ux/observer-and-chronicle.md`
+## Surface 6.3 & 7.2).
+## Returns `{visible: bool, reason: String}` (`"observer" | "self" | "attitude" | "rumour" | "hidden"`).
+## Mortal Outliner pins NEVER unlock visibility. Strictly read-only.
+static func can_see_npc_agency(s: GameSession, rec: Dictionary) -> Dictionary:
+	if s == null:
+		return {"visible": false, "reason": "hidden"}
+	if _is_observer_mode(s):
+		return {"visible": true, "reason": "observer"}
+	var pid: String = str(rec.get("id", "")).strip_edges()
+	if s.player != null and ((pid != "" and pid == str(s.player.id)) or bool(rec.get("is_player", false))):
+		return {"visible": true, "reason": "self"}
+	var agency_cfg: Dictionary = s.gd.npc_agency() if s.gd != null else {}
+	var reveal_att: int = int(agency_cfg.get("ambition_reveal_attitude", 30))
+	var rumour_win: int = int(agency_cfg.get("rumour_window_seasons", 8))
+	var att: int = 0
+	if rec.has("attitude"):
+		att = int(rec.get("attitude", 0))
+	elif pid != "" and s.db != null:
+		var db_rec: Dictionary = s.db.peek_record("people", pid)
+		if not db_rec.is_empty():
+			att = int(db_rec.get("attitude", 0))
+	if att >= reveal_att:
+		return {"visible": true, "reason": "attitude"}
+	var seen_season: int = _rumour_seen_season(s, rec, pid)
+	if seen_season >= 0:
+		var delta_s: int = s.season_index() - seen_season
+		if delta_s >= 0 and delta_s <= rumour_win:
+			return {"visible": true, "reason": "rumour"}
+	return {"visible": false, "reason": "hidden"}
+
+
+static func _can_see_npc_agency(s: GameSession, rec: Dictionary) -> Dictionary:
+	return can_see_npc_agency(s, rec)
+
+
+static func _resolve_ambition_info(gd: GameData, provider: Object, raw_goal_id: String) -> Dictionary:
+	var gid: String = raw_goal_id.strip_edges()
+	if gid == "":
+		return {"id": "", "label": "", "desc": "", "hook_kind": ""}
+	var agency_cfg: Dictionary = gd.npc_agency() if gd != null else {}
+	var aliases_v: Variant = agency_cfg.get("ambition_aliases", null)
+	if aliases_v is Dictionary and (aliases_v as Dictionary).has(gid):
+		gid = str((aliases_v as Dictionary)[gid]).strip_edges()
+	var entry: Dictionary = {}
+	var ambs_v: Variant = agency_cfg.get("ambitions", null)
+	if ambs_v is Array:
+		for raw_a in ambs_v as Array:
+			if raw_a is Dictionary and str((raw_a as Dictionary).get("id", "")).strip_edges() == gid:
+				entry = raw_a as Dictionary
+				break
+	var title_key: String = str(entry.get("title_key", "npc_agency.%s.name" % gid))
+	var desc_key: String = str(entry.get("desc_key", "npc_agency.%s.desc" % gid))
+	var fb_d: Dictionary = _AMBITION_FALLBACKS.get(gid, {}) as Dictionary
+	var fb_label: String = str(fb_d.get("label", gid.replace("_", " ").capitalize()))
+	var fb_desc: String = str(fb_d.get("desc", ""))
+	var lbl: String = _resolve_provider_opt_field(provider, "npc_agency", gid, "name")
+	if lbl == "":
+		lbl = _l10n_t(provider, title_key, fb_label)
+	var dsc: String = _resolve_provider_opt_field(provider, "npc_agency", gid, "desc")
+	if dsc == "":
+		dsc = _l10n_t(provider, desc_key, fb_desc)
+	return {
+		"id": gid,
+		"label": lbl,
+		"desc": dsc,
+		"hook_kind": str(entry.get("hook_kind", "")),
+	}
+
+
+static func _extract_agent_goal_id(agent: Dictionary, travel: Dictionary) -> String:
+	var gid: String = str(travel.get("goal_id", "")).strip_edges()
+	if gid != "":
+		return gid
+	gid = str(agent.get("goal_id", "")).strip_edges()
+	if gid != "":
+		return gid
+	var ambs_v: Variant = agent.get("ambitions", null)
+	if ambs_v is Array and not (ambs_v as Array).is_empty():
+		var first_v: Variant = (ambs_v as Array)[0]
+		if first_v is Dictionary:
+			gid = str((first_v as Dictionary).get("id", (first_v as Dictionary).get("goal_id", ""))).strip_edges()
+		elif first_v is String:
+			gid = (first_v as String).strip_edges()
+	return gid
+
+
+static func _active_arc_role_map(db: WorldDB) -> Dictionary:
+	var out: Dictionary = {}
+	if db == null:
+		return out
+	var arcs_rec: Dictionary = db.peek_record("world", "w_npc_arcs")
+	var active_v: Variant = arcs_rec.get("active", null)
+	if not (active_v is Array):
+		return out
+	for raw_arc in active_v as Array:
+		if not (raw_arc is Dictionary):
+			continue
+		var arc: Dictionary = raw_arc as Dictionary
+		var aid: String = str(arc.get("arc_id", arc.get("id", ""))).strip_edges()
+		var marker: String = aid if aid != "" else "__arc__"
+		var roles_v: Variant = arc.get("roles", null)
+		if roles_v is Dictionary:
+			for rk in (roles_v as Dictionary):
+				var rv: Variant = (roles_v as Dictionary)[rk]
+				if rv is String:
+					var rpid: String = (rv as String).strip_edges()
+					if rpid != "" and not out.has(rpid):
+						out[rpid] = marker
+				elif rv is Array:
+					for item in rv as Array:
+						var ipid: String = str(item).strip_edges()
+						if ipid != "" and not out.has(ipid):
+							out[ipid] = marker
+		elif roles_v is Array:
+			for rv2 in roles_v as Array:
+				if rv2 is String:
+					var rpid2: String = (rv2 as String).strip_edges()
+					if rpid2 != "" and not out.has(rpid2):
+						out[rpid2] = marker
+				elif rv2 is Dictionary:
+					var rpid3: String = str((rv2 as Dictionary).get("pid", (rv2 as Dictionary).get("id", ""))).strip_edges()
+					if rpid3 != "" and not out.has(rpid3):
+						out[rpid3] = marker
+	return out
+
+
+static func _observer_watched_pid_set(db: WorldDB) -> Dictionary:
+	var out: Dictionary = {}
+	if db == null:
+		return out
+	var obs_rec: Dictionary = db.peek_record("world", "w_observer_state")
+	var wl_v: Variant = obs_rec.get("watchlist_npcs", null)
+	if wl_v is Array:
+		for raw_w in wl_v as Array:
+			if raw_w is Dictionary:
+				var wpid: String = str((raw_w as Dictionary).get("pid", (raw_w as Dictionary).get("id", ""))).strip_edges()
+				if wpid != "":
+					out[wpid] = true
+			elif raw_w is String:
+				var wpid2: String = (raw_w as String).strip_edges()
+				if wpid2 != "":
+					out[wpid2] = true
+	return out
+
+
+static func _active_sect_index(db: WorldDB) -> Dictionary:
+	var leaders: Dictionary = {}
+	var active_sects: Dictionary = {}
+	if db == null:
+		return {"leaders": leaders, "active_sects": active_sects}
+	var sects_tbl: Dictionary = db.table_view("sects")
+	for raw_sid in sects_tbl:
+		var raw_sec: Variant = sects_tbl[raw_sid]
+		if not (raw_sec is Dictionary):
+			continue
+		var sec: Dictionary = raw_sec as Dictionary
+		if str(sec.get("status", "active")) == "fallen" or bool(sec.get("fallen", false)):
+			continue
+		var sid_s: String = str(sec.get("id", raw_sid)).strip_edges()
+		if sid_s != "":
+			active_sects[sid_s] = sec
+		var lid: String = str(sec.get("leader_id", "")).strip_edges()
+		if lid != "":
+			leaders[lid] = true
+	return {"leaders": leaders, "active_sects": active_sects}
+
+
+static func _place_tile_pos(places_tbl: Dictionary, place_id: String) -> Vector2:
+	if place_id == "":
+		return Vector2.ZERO
+	var pl_v: Variant = places_tbl.get(place_id, null)
+	if pl_v is Dictionary:
+		var tile_v: Variant = (pl_v as Dictionary).get("tile", null)
+		if tile_v is Array and (tile_v as Array).size() >= 2:
+			return Vector2(float((tile_v as Array)[0]), float((tile_v as Array)[1]))
+		if tile_v is Vector2i:
+			return Vector2(tile_v as Vector2i)
+		if tile_v is Vector2:
+			return tile_v as Vector2
+	return Vector2.ZERO
+
+
+static func _hidden_agency_readout() -> Dictionary:
+	return {
+		"visible": false,
+		"reason": "hidden",
+		"veiled_key": "ui.char.ambition_veiled",
+		"tier": -1,
+		"prominence_key": "",
+		"goal_id": "",
+		"goal_label": "",
+		"goal_desc": "",
+		"arc_id": "",
+		"travel": {"active": false},
+	}
+
+
+static func _build_agency_readout(s: GameSession, rec: Dictionary, loc: Variant = null) -> Dictionary:
+	if s == null or rec.is_empty():
+		return _hidden_agency_readout()
+	var vis: Dictionary = _can_see_npc_agency(s, rec)
+	if not bool(vis.get("visible", false)):
+		return _hidden_agency_readout()
+	var db: WorldDB = s.db
+	var pid: String = str(rec.get("id", "")).strip_edges()
+	var agent_v: Variant = rec.get("agent", null)
+	var agent: Dictionary = agent_v as Dictionary if agent_v is Dictionary else {}
+	var eff_tier: int = clampi(mini(int(agent.get("tier", 2)), int(agent.get("sticky_tier", 2))), 0, 2)
+	var travel_v: Variant = agent.get("travel", null)
+	var travel: Dictionary = travel_v as Dictionary if travel_v is Dictionary else {}
+	var travel_active: bool = (
+		not travel.is_empty()
+		and str(travel.get("dest_id", "")).strip_edges() != ""
+		and bool(rec.get("alive", true))
+	)
+	var provider: Object = _active_l10n_provider(loc)
+	var raw_gid: String = _extract_agent_goal_id(agent, travel if travel_active else {})
+	var amb: Dictionary = _resolve_ambition_info(s.gd, provider, raw_gid)
+	var arc_id: String = str(agent.get("arc_id", "")).strip_edges()
+	if arc_id == "" and pid != "" and db != null:
+		var arc_map: Dictionary = _active_arc_role_map(db)
+		var mapped: String = str(arc_map.get(pid, ""))
+		if mapped != "" and mapped != "__arc__":
+			arc_id = mapped
+	var goal_id_str: String = str(amb.get("id", ""))
+	var goal_label_str: String = str(amb.get("label", ""))
+	if goal_id_str == "pursue_arc" and db != null:
+		goal_label_str = _resolve_pursue_arc_goal_label(
+			db, s.gd, provider, pid, agent, travel if travel_active else {}, goal_label_str
+		)
+	var travel_dto: Dictionary = {
+		"active": false,
+		"origin_id": "",
+		"origin_name": "",
+		"dest_id": "",
+		"dest_name": "",
+		"route_step_id": "",
+		"step_name": "",
+		"eta_seasons": -1,
+		"total_seasons": -1,
+	}
+	if travel_active:
+		var places_tbl: Dictionary = db.table_view("places") if db != null else {}
+		var orig_id: String = str(travel.get("origin_id", rec.get("location_id", ""))).strip_edges()
+		var dest_id: String = str(travel.get("dest_id", "")).strip_edges()
+		var step_id: String = str(travel.get("route_step_id", orig_id)).strip_edges()
+		if step_id == "":
+			step_id = orig_id
+		var orig_rec: Variant = places_tbl.get(orig_id, null)
+		var dest_rec: Variant = places_tbl.get(dest_id, null)
+		var step_rec: Variant = places_tbl.get(step_id, null)
+		var eta_s: int = int(travel.get("eta_seasons", 0))
+		var tot_s: int = maxi(eta_s, int(travel.get("total_seasons", eta_s)))
+		travel_dto = {
+			"active": true,
+			"origin_id": orig_id,
+			"origin_name": str((orig_rec as Dictionary).get("name", orig_id)) if orig_rec is Dictionary else orig_id,
+			"dest_id": dest_id,
+			"dest_name": str((dest_rec as Dictionary).get("name", dest_id)) if dest_rec is Dictionary else dest_id,
+			"route_step_id": step_id,
+			"step_name": str((step_rec as Dictionary).get("name", step_id)) if step_rec is Dictionary else step_id,
+			"eta_seasons": eta_s,
+			"total_seasons": tot_s,
+		}
+	return {
+		"visible": true,
+		"reason": str(vis.get("reason", "observer")),
+		"tier": eff_tier,
+		"prominence_key": "ui.char.prominence.tier_%d" % eff_tier,
+		"goal_id": goal_id_str,
+		"goal_label": goal_label_str,
+		"goal_desc": str(amb.get("desc", "")),
+		"arc_id": arc_id,
+		"travel": travel_dto,
+	}
+
+
+static func _build_traveler_row(
+	s: GameSession,
+	pid: String,
+	rec: Dictionary,
+	agent: Dictionary,
+	travel: Dictionary,
+	vis: Dictionary,
+	is_watched: bool,
+	is_arc_lead: bool,
+	is_elite: bool,
+	places_tbl: Dictionary,
+	sects_tbl: Dictionary,
+	provider: Object,
+	matrix_box: Array,
+	arcs_idx: Dictionary = {}
+) -> Dictionary:
+	var visible: bool = bool(vis.get("visible", false))
+	var ridx: int = int(rec.get("realm_index", 0))
+	var stg: int = int(rec.get("stage", 0))
+	var realm_name: String = (
+		str(s.gd.realm(ridx).get("name", s.gd.realm_label(ridx, stg)))
+		if s.gd != null
+		else ""
+	)
+	var sect_id: String = str(rec.get("sect_id", "")).strip_edges()
+	var sec_v: Variant = sects_tbl.get(sect_id, null) if sect_id != "" else null
+	var sect_name: String = str((sec_v as Dictionary).get("name", "")) if sec_v is Dictionary else ""
+	var orig_id: String = str(travel.get("origin_id", rec.get("location_id", ""))).strip_edges()
+	var raw_dest_id: String = str(travel.get("dest_id", "")).strip_edges()
+	var step_id: String = str(travel.get("route_step_id", orig_id)).strip_edges()
+	if step_id == "":
+		step_id = orig_id
+	var orig_v: Variant = places_tbl.get(orig_id, null)
+	var step_v: Variant = places_tbl.get(step_id, null)
+	var orig_name: String = str((orig_v as Dictionary).get("name", orig_id)) if orig_v is Dictionary else orig_id
+	var step_name: String = str((step_v as Dictionary).get("name", step_id)) if step_v is Dictionary else step_id
+	var origin_pos: Vector2 = _place_tile_pos(places_tbl, orig_id)
+	var step_pos: Vector2 = _place_tile_pos(places_tbl, step_id)
+	var eff_tier: int = clampi(mini(int(agent.get("tier", 2)), int(agent.get("sticky_tier", 2))), 0, 2)
+
+	var dest_id: String = ""
+	var dest_name: String = ""
+	var eta_s: int = -1
+	var total_s: int = -1
+	var goal_id: String = ""
+	var goal_label: String = ""
+	var hook_kind: String = ""
+	var waypoints := PackedStringArray()
+	var dest_pos := Vector2.ZERO
+
+	if visible:
+		dest_id = raw_dest_id
+		var dest_v: Variant = places_tbl.get(dest_id, null)
+		dest_name = str((dest_v as Dictionary).get("name", dest_id)) if dest_v is Dictionary else dest_id
+		eta_s = int(travel.get("eta_seasons", 0))
+		total_s = maxi(eta_s, int(travel.get("total_seasons", eta_s)))
+		var raw_gid: String = _extract_agent_goal_id(agent, travel)
+		var amb: Dictionary = _resolve_ambition_info(s.gd, provider, raw_gid)
+		goal_id = str(amb.get("id", ""))
+		goal_label = str(amb.get("label", ""))
+		if goal_id == "pursue_arc" and s.db != null:
+			goal_label = _resolve_pursue_arc_goal_label(
+				s.db, s.gd, provider, pid, agent, travel, goal_label, arcs_idx
+			)
+		hook_kind = str(travel.get("hook_kind", amb.get("hook_kind", ""))).strip_edges()
+		dest_pos = _place_tile_pos(places_tbl, dest_id)
+		if orig_id != "" and dest_id != "":
+			if matrix_box[0] == null:
+				matrix_box[0] = _NpcTravelCostMatrix.get_or_build(s.gd, s.db)
+			var mat: _NpcTravelCostMatrix = matrix_box[0] as _NpcTravelCostMatrix
+			if mat != null:
+				waypoints = mat.build_waypoints(orig_id, dest_id, ridx, INF)
+			if waypoints.is_empty():
+				waypoints = PackedStringArray([orig_id]) if orig_id == dest_id else PackedStringArray([orig_id, dest_id])
+
+	return {
+		"pid": pid,
+		"name": str(rec.get("name", pid)),
+		"realm_index": ridx,
+		"realm_name": realm_name,
+		"sect_id": sect_id,
+		"sect_name": sect_name,
+		"origin_id": orig_id,
+		"origin_name": orig_name,
+		"dest_id": dest_id,
+		"dest_name": dest_name,
+		"route_step_id": step_id,
+		"step_name": step_name,
+		"eta_seasons": eta_s,
+		"total_seasons": total_s,
+		"goal_id": goal_id,
+		"goal_label": goal_label,
+		"hook_kind": hook_kind,
+		"tier": eff_tier,
+		"watched": is_watched,
+		"is_arc_lead": is_arc_lead,
+		"is_elite": is_elite,
+		"agency_visible": visible,
+		"visibility_reason": str(vis.get("reason", "hidden")),
+		"waypoints": waypoints,
+		"origin_pos": origin_pos,
+		"step_pos": step_pos,
+		"dest_pos": dest_pos,
+	}
+
+
+static func _collect_pin_pids_into(raw_pins: Variant, out: Dictionary) -> void:
+	if not (raw_pins is Array):
+		return
+	for item in raw_pins as Array:
+		if item is String:
+			var ps: String = (item as String).strip_edges()
+			if ps != "" and not ps.begins_with("colony:"):
+				out[ps] = true
+		elif item is Dictionary:
+			var pd: Dictionary = item as Dictionary
+			if str(pd.get("kind", "")).strip_edges().to_lower() == "colony":
+				continue
+			var ps2: String = str(pd.get("pid", pd.get("person_id", pd.get("id", "")))).strip_edges()
+			if ps2 != "" and not ps2.begins_with("colony:"):
+				out[ps2] = true
+
+
+static func _mortal_outliner_pin_set(s: GameSession, explicit_pins: Array = []) -> Dictionary:
+	var out: Dictionary = {}
+	_collect_pin_pids_into(explicit_pins, out)
+	if s == null:
+		return out
+	var fe_v: Variant = s.get("frontend")
+	if fe_v == null and s.has_meta(&"frontend"):
+		fe_v = s.get_meta(&"frontend", null)
+	if fe_v is Dictionary:
+		_collect_pin_pids_into((fe_v as Dictionary).get("outliner_pins", null), out)
+	var direct_v: Variant = s.get("outliner_pins")
+	if direct_v == null and s.has_meta(&"outliner_pins"):
+		direct_v = s.get_meta(&"outliner_pins", null)
+	_collect_pin_pids_into(direct_v, out)
+	return out
+
+
+static func _compare_incoming_traveler_prominence(a: Dictionary, b: Dictionary) -> bool:
+	var wa: int = 1 if bool(a.get("watched", false)) else 0
+	var wb: int = 1 if bool(b.get("watched", false)) else 0
+	if wa != wb:
+		return wa > wb
+	var aa: int = 1 if bool(a.get("is_arc_lead", false)) else 0
+	var ab: int = 1 if bool(b.get("is_arc_lead", false)) else 0
+	if aa != ab:
+		return aa > ab
+	var ela: int = 1 if bool(a.get("is_elite", false)) else 0
+	var elb: int = 1 if bool(b.get("is_elite", false)) else 0
+	if ela != elb:
+		return ela > elb
+	var ra: int = int(a.get("realm_index", 0))
+	var rb: int = int(b.get("realm_index", 0))
+	if ra != rb:
+		return ra > rb
+	var ea: int = int(a.get("eta_seasons", 999999))
+	var eb: int = int(b.get("eta_seasons", 999999))
+	if ea != eb:
+		return ea < eb
+	return str(a.get("pid", "")) < str(b.get("pid", ""))
+
+
+## Read-only. Filtered list of active traveling living NPCs for `MapView`'s Traveler Overlay
+## (`ADR-0017` §6.4; `design/ux/observer-and-chronicle.md` Surface 7.2).
+## [param filter] accepts `"off"`, `"watched"`, `"arc_leads"`, or `"elites"`.
+## [param outliner_pins] optionally supplies Mortal Play outliner pin IDs (in addition to any
+## `frontend.outliner_pins` / `outliner_pins` attached to [param s]).
+## Enforces strict Mortal Fog-of-War: in Mortal Play, ALL `agency_visible == false` rows are
+## excluded so live `step_pos` / `route_step_id` never leak across Fog of War. Observer Mode remains
+## 100% omniscient. Scans `NpcTravelResolver.active_traveler_ids(db)` in `O(T_traveling)`, sorts
+## candidates, and applies mode caps (`watched <= 32`, `arc_leads <= 40`, `elites <= 40`) BEFORE
+## waypoint reconstruction. Strictly read-only, deep-copied, and safe when `s.player == null`.
+static func active_travelers(s: GameSession, filter: String = "watched", outliner_pins: Array = []) -> Dictionary:
+	var filt: String = filter.strip_edges().to_lower()
+	if not (filt in ["off", "watched", "arc_leads", "elites"]):
+		filt = "watched"
+	if s == null or s.db == null:
+		return {"ok": false, "filter": filt, "count": 0, "travelers": []}
+	if filt == "off":
+		return {"ok": true, "filter": "off", "count": 0, "travelers": []}
+
+	var db: WorldDB = s.db
+	var active_ids: PackedStringArray = _NpcTravelResolver.active_traveler_ids(db)
+	if active_ids.is_empty():
+		return {"ok": true, "filter": filt, "count": 0, "travelers": []}
+
+	var is_obs: bool = _is_observer_mode(s)
+	var player_id: String = str(s.player.id) if s.player != null else ""
+	var people_tbl: Dictionary = db.table_view("people")
+	var places_tbl: Dictionary = db.table_view("places")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var watched_set: Dictionary = _observer_watched_pid_set(db)
+	var mortal_pin_set: Dictionary = {} if is_obs else _mortal_outliner_pin_set(s, outliner_pins)
+	var arc_role_map: Dictionary = _active_arc_role_map(db)
+	var sect_idx: Dictionary = _active_sect_index(db)
+	var active_sect_leaders: Dictionary = sect_idx["leaders"] as Dictionary
+	var active_sects: Dictionary = sect_idx["active_sects"] as Dictionary
+	var player_tie_pids: Dictionary = {}
+	if not is_obs and player_id != "":
+		for raw_t in db.ties_of_any(player_id):
+			if raw_t is Dictionary:
+				var ta: String = str((raw_t as Dictionary).get("a", ""))
+				var tb: String = str((raw_t as Dictionary).get("b", ""))
+				var other_id: String = tb if ta == player_id else ta
+				if other_id != "" and other_id != player_id:
+					player_tie_pids[other_id] = true
+
+	var candidates: Array = []
+
+	for pid in active_ids:
+		if pid == "" or (player_id != "" and pid == player_id):
+			continue
+		var raw_p: Variant = people_tbl.get(pid, null)
+		if not (raw_p is Dictionary):
+			continue
+		var rec: Dictionary = raw_p as Dictionary
+		if not bool(rec.get("alive", false)) or bool(rec.get("is_beast", false)) or bool(rec.get("is_player", false)):
+			continue
+		var agent_v: Variant = rec.get("agent", null)
+		if not (agent_v is Dictionary):
+			continue
+		var agent: Dictionary = agent_v as Dictionary
+		var travel_v: Variant = agent.get("travel", null)
+		if not (travel_v is Dictionary) or (travel_v as Dictionary).is_empty():
+			continue
+		var travel: Dictionary = travel_v as Dictionary
+		if str(travel.get("dest_id", "")).strip_edges() == "":
+			continue
+
+		var vis: Dictionary = can_see_npc_agency(s, rec)
+		# Strict Mortal Fog-of-War: never emit hidden travelers' live positions across Fog of War.
+		if not is_obs and not bool(vis.get("visible", false)):
+			continue
+
+		var is_mortal_pinned: bool = (not is_obs) and mortal_pin_set.has(pid)
+		var is_watched: bool = (
+			(bool(rec.get("observer_watched", false)) or watched_set.has(pid))
+			if is_obs
+			else (is_mortal_pinned or bool(rec.get("observer_watched", false)) or watched_set.has(pid))
+		)
+		var is_arc_lead: bool = str(agent.get("arc_id", "")).strip_edges() != "" or arc_role_map.has(pid)
+		var ridx: int = int(rec.get("realm_index", 0))
+		var sid: String = str(rec.get("sect_id", "")).strip_edges()
+		var srank: String = str(rec.get("sect_rank", "")).strip_edges()
+		var is_sect_master: bool = active_sect_leaders.has(pid) or (
+			srank == "tong_chu" and (sid == "" or active_sects.has(sid))
+		)
+		var is_elite: bool = ridx >= 4 or is_sect_master
+
+		var include: bool = false
+		match filt:
+			"watched":
+				if is_obs:
+					include = is_watched
+				else:
+					include = (
+						is_mortal_pinned
+						or is_watched
+						or player_tie_pids.has(pid)
+						or bool(vis.get("visible", false))
+					)
+			"arc_leads":
+				include = is_arc_lead
+			"elites":
+				include = is_elite
+		if not include:
+			continue
+
+		candidates.append({
+			"pid": pid,
+			"rec": rec,
+			"agent": agent,
+			"travel": travel,
+			"vis": vis,
+			"watched": is_watched,
+			"is_arc_lead": is_arc_lead,
+			"is_elite": is_elite,
+			"realm_index": ridx,
+		})
+
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var wa: int = 1 if bool(a["watched"]) else 0
+		var wb: int = 1 if bool(b["watched"]) else 0
+		if wa != wb:
+			return wa > wb
+		var aa: int = 1 if bool(a["is_arc_lead"]) else 0
+		var ab: int = 1 if bool(b["is_arc_lead"]) else 0
+		if aa != ab:
+			return aa > ab
+		var ea: int = 1 if bool(a["is_elite"]) else 0
+		var eb: int = 1 if bool(b["is_elite"]) else 0
+		if ea != eb:
+			return ea > eb
+		var ra: int = int(a["realm_index"])
+		var rb: int = int(b["realm_index"])
+		if ra != rb:
+			return ra > rb
+		return str(a["pid"]) < str(b["pid"])
+	)
+
+	var cap: int = int(_TRAVELER_CAP_BY_FILTER.get(filt, 40))
+	if candidates.size() > cap:
+		candidates.resize(cap)
+
+	var provider: Object = _active_l10n_provider(null)
+	var matrix_box: Array = [null]
+	var arcs_idx: Dictionary = _active_arcs_lookup(db)
+	var travelers: Array = []
+	for cand_v in candidates:
+		var c: Dictionary = cand_v as Dictionary
+		travelers.append(
+			_build_traveler_row(
+				s,
+				str(c["pid"]),
+				c["rec"] as Dictionary,
+				c["agent"] as Dictionary,
+				c["travel"] as Dictionary,
+				c["vis"] as Dictionary,
+				bool(c["watched"]),
+				bool(c["is_arc_lead"]),
+				bool(c["is_elite"]),
+				places_tbl,
+				sects_tbl,
+				provider,
+				matrix_box,
+				arcs_idx
+			)
+		)
+
+	return {
+		"ok": true,
+		"filter": filt,
+		"count": travelers.size(),
+		"travelers": travelers,
+	}.duplicate(true)
+
+
+## Read-only batch query returning all visible living NPCs traveling toward any place in
+## [param place_ids] in ONE SINGLE PASS over `NpcTravelResolver.active_traveler_ids(db)`
+## (`O(T_traveling)`). Each place's traveler list is sorted prominence-first:
+## `(watched DESC, is_arc_lead DESC, is_elite DESC, realm_index DESC, eta_seasons ASC, pid ASC)`.
+## Returns deep-copied `{ok: bool, by_place: {place_id: Array[Dictionary]}, total: int}`.
+## Strictly read-only and safe when `s.player == null`.
+static func incoming_travelers_by_places(s: GameSession, place_ids: Array) -> Dictionary:
+	if s == null or s.db == null:
+		return {"ok": false, "by_place": {}, "total": 0}
+
+	var target_places: Dictionary = {}
+	var by_place: Dictionary = {}
+	for raw_pl in place_ids:
+		var clean_pl: String = str(raw_pl).strip_edges()
+		if clean_pl != "" and not target_places.has(clean_pl):
+			target_places[clean_pl] = true
+			by_place[clean_pl] = []
+	if target_places.is_empty():
+		return {"ok": true, "by_place": {}, "total": 0}
+
+	var db: WorldDB = s.db
+	var active_ids: PackedStringArray = _NpcTravelResolver.active_traveler_ids(db)
+	if active_ids.is_empty():
+		return {"ok": true, "by_place": by_place, "total": 0}.duplicate(true)
+
+	var is_obs: bool = _is_observer_mode(s)
+	var player_id: String = str(s.player.id) if s.player != null else ""
+	var people_tbl: Dictionary = db.table_view("people")
+	var places_tbl: Dictionary = db.table_view("places")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var watched_set: Dictionary = _observer_watched_pid_set(db)
+	var mortal_pin_set: Dictionary = {} if is_obs else _mortal_outliner_pin_set(s)
+	var arc_role_map: Dictionary = _active_arc_role_map(db)
+	var sect_idx: Dictionary = _active_sect_index(db)
+	var active_sect_leaders: Dictionary = sect_idx["leaders"] as Dictionary
+	var active_sects: Dictionary = sect_idx["active_sects"] as Dictionary
+	var provider: Object = _active_l10n_provider(null)
+	var matrix_box: Array = [null]
+	var arcs_idx: Dictionary = _active_arcs_lookup(db)
+	var total: int = 0
+
+	for pid in active_ids:
+		if pid == "" or (player_id != "" and pid == player_id):
+			continue
+		var raw_p: Variant = people_tbl.get(pid, null)
+		if not (raw_p is Dictionary):
+			continue
+		var rec: Dictionary = raw_p as Dictionary
+		if not bool(rec.get("alive", false)) or bool(rec.get("is_beast", false)) or bool(rec.get("is_player", false)):
+			continue
+		var agent_v: Variant = rec.get("agent", null)
+		if not (agent_v is Dictionary):
+			continue
+		var agent: Dictionary = agent_v as Dictionary
+		var travel_v: Variant = agent.get("travel", null)
+		if not (travel_v is Dictionary) or (travel_v as Dictionary).is_empty():
+			continue
+		var travel: Dictionary = travel_v as Dictionary
+		var dest_id: String = str(travel.get("dest_id", "")).strip_edges()
+		if not target_places.has(dest_id):
+			continue
+
+		var vis: Dictionary = can_see_npc_agency(s, rec)
+		if not bool(vis.get("visible", false)):
+			continue
+
+		var is_watched: bool = (
+			(bool(rec.get("observer_watched", false)) or watched_set.has(pid))
+			if is_obs
+			else (mortal_pin_set.has(pid) or bool(rec.get("observer_watched", false)) or watched_set.has(pid))
+		)
+		var is_arc_lead: bool = str(agent.get("arc_id", "")).strip_edges() != "" or arc_role_map.has(pid)
+		var ridx: int = int(rec.get("realm_index", 0))
+		var sid: String = str(rec.get("sect_id", "")).strip_edges()
+		var srank: String = str(rec.get("sect_rank", "")).strip_edges()
+		var is_sect_master: bool = active_sect_leaders.has(pid) or (
+			srank == "tong_chu" and (sid == "" or active_sects.has(sid))
+		)
+		var is_elite: bool = ridx >= 4 or is_sect_master
+
+		var bucket: Array = by_place[dest_id] as Array
+		bucket.append(
+			_build_traveler_row(
+				s,
+				pid,
+				rec,
+				agent,
+				travel,
+				vis,
+				is_watched,
+				is_arc_lead,
+				is_elite,
+				places_tbl,
+				sects_tbl,
+				provider,
+				matrix_box,
+				arcs_idx
+			)
+		)
+		total += 1
+
+	for pl_k in by_place:
+		var rows: Array = by_place[pl_k] as Array
+		if rows.size() > 1:
+			rows.sort_custom(_compare_incoming_traveler_prominence)
+
+	return {
+		"ok": true,
+		"by_place": by_place,
+		"total": total,
+	}.duplicate(true)
+
+
+## Read-only. Lists all living NPCs currently traveling toward [param place_id] whose agency
+## destination is visible under [method can_see_npc_agency] (all converging travelers in Observer
+## Mode; only Friendly `>= 30` or fresh-rumour `<= 8` seasons travelers in Mortal Play).
+## Scans `NpcTravelResolver.active_traveler_ids(db)` in `O(T_traveling)` and sorts prominence-first:
+## `(watched DESC, is_arc_lead DESC, is_elite DESC, realm_index DESC, eta_seasons ASC, pid ASC)`.
+## Returns deep copies and is safe when `s.player == null`.
+static func incoming_travelers(s: GameSession, place_id: String) -> Dictionary:
+	var clean_place: String = place_id.strip_edges()
+	if s == null or s.db == null or clean_place == "":
+		return {"ok": false, "place_id": clean_place, "count": 0, "travelers": []}
+	var batch: Dictionary = incoming_travelers_by_places(s, [clean_place])
+	if not bool(batch.get("ok", false)):
+		return {"ok": false, "place_id": clean_place, "count": 0, "travelers": []}
+	var by_place: Dictionary = batch.get("by_place", {}) as Dictionary
+	var travelers: Array = Array(by_place.get(clean_place, []))
+	return {
+		"ok": true,
+		"place_id": clean_place,
+		"count": travelers.size(),
+		"travelers": travelers,
+	}
+
+
+# --- Emergent Multi-Stage NPC Arcs Read Queries (`EPIC-NA-02`, Story 4.1, ADR-0017) ---
+
+const _ARC_CANONICAL_FAMILIES: Array[String] = [
+	"blood_vendetta",
+	"forbidden_bond",
+	"relic_scramble",
+	"mentor_betrayal",
+	"prodigy_rivalry",
+	"sect_schism",
+	"fallen_sect_revival",
+	"hermit_inheritance",
+]
+
+const _ARC_FAMILY_KEYS := {
+	"blood_vendetta": "ui.arcs.family_blood_vendetta",
+	"forbidden_bond": "ui.arcs.family_forbidden_bond",
+	"relic_scramble": "ui.arcs.family_relic_scramble",
+	"mentor_betrayal": "ui.arcs.family_mentor_betrayal",
+	"prodigy_rivalry": "ui.arcs.family_prodigy_rivalry",
+	"sect_schism": "ui.arcs.family_sect_schism",
+	"fallen_sect_revival": "ui.arcs.family_fallen_sect_revival",
+	"hermit_inheritance": "ui.arcs.family_hermit_inheritance",
+}
+
+const _ARC_FAMILY_FALLBACKS := {
+	"blood_vendetta": "Blood Vendetta",
+	"forbidden_bond": "Forbidden Bond",
+	"relic_scramble": "Relic Scramble",
+	"mentor_betrayal": "Mentor Betrayal",
+	"prodigy_rivalry": "Prodigy Rivalry",
+	"sect_schism": "Sect Schism",
+	"fallen_sect_revival": "Fallen Sect Revival",
+	"hermit_inheritance": "Hermit Inheritance",
+}
+
+
+static func _arc_family_display_label(provider: Object, family_id: String) -> String:
+	var fam: String = family_id.strip_edges().to_lower()
+	if fam == "":
+		return ""
+	var fb: String = str(_ARC_FAMILY_FALLBACKS.get(fam, fam.replace("_", " ").capitalize()))
+	var key: String = str(_ARC_FAMILY_KEYS.get(fam, ""))
+	if key != "":
+		var lbl: String = _l10n_t(provider, key, "")
+		if lbl != "" and lbl != key:
+			return lbl
+	var ov_name: String = _resolve_provider_opt_field(provider, "npc_emergent_arcs", fam, "name")
+	if ov_name != "":
+		return ov_name
+	return fb
+
+
+static func _active_arcs_lookup(db: WorldDB) -> Dictionary:
+	var by_id: Dictionary = {}
+	var by_pid: Dictionary = {}
+	if db == null:
+		return {"by_id": by_id, "by_pid": by_pid}
+	var arcs_rec: Dictionary = db.peek_record("world", "w_npc_arcs")
+	var active_v: Variant = arcs_rec.get("active", null)
+	if not (active_v is Array):
+		return {"by_id": by_id, "by_pid": by_pid}
+	for raw_arc in active_v as Array:
+		if not (raw_arc is Dictionary):
+			continue
+		var arc: Dictionary = raw_arc as Dictionary
+		var aid: String = str(arc.get("arc_id", arc.get("id", ""))).strip_edges()
+		if aid != "":
+			by_id[aid] = arc
+		for rp_v in _extract_arc_role_pairs(arc.get("roles", null)):
+			var rpid: String = str((rp_v as Dictionary).get("pid", "")).strip_edges()
+			if rpid != "" and not by_pid.has(rpid):
+				by_pid[rpid] = arc
+	return {"by_id": by_id, "by_pid": by_pid}
+
+
+static func _resolve_pursue_arc_goal_label(
+	db: WorldDB,
+	gd: GameData,
+	provider: Object,
+	pid: String,
+	agent: Dictionary,
+	travel: Dictionary,
+	fallback_label: String,
+	arcs_idx: Dictionary = {}
+) -> String:
+	var idx: Dictionary = arcs_idx if not arcs_idx.is_empty() else _active_arcs_lookup(db)
+	var by_id: Dictionary = idx.get("by_id", {}) as Dictionary
+	var by_pid: Dictionary = idx.get("by_pid", {}) as Dictionary
+	var arc: Dictionary = {}
+	for cand_raw in [
+		travel.get("dest_ref_id", ""),
+		travel.get("arc_id", ""),
+		agent.get("arc_id", ""),
+	]:
+		var cid: String = str(cand_raw).strip_edges()
+		if cid != "" and by_id.has(cid):
+			arc = by_id[cid] as Dictionary
+			break
+	if arc.is_empty() and pid != "" and by_pid.has(pid):
+		arc = by_pid[pid] as Dictionary
+	if arc.is_empty():
+		return fallback_label
+	var fam: String = str(arc.get("family", "")).strip_edges().to_lower()
+	var vid: String = str(arc.get("variant_id", "")).strip_edges()
+	if vid == "" and fam != "" and gd != null:
+		var cfg_idx: Dictionary = _arc_config_indexes(gd)
+		var def_map: Dictionary = cfg_idx.get("default_variant_by_family", {}) as Dictionary
+		if def_map.has(fam):
+			vid = str(def_map[fam])
+	var title_s: String = ""
+	if vid != "":
+		title_s = _resolve_provider_opt_field(provider, "npc_emergent_arcs", vid, "title")
+	if title_s == "":
+		title_s = str(arc.get("title", "")).strip_edges()
+	if title_s == "" and fam != "":
+		title_s = _arc_family_display_label(provider, fam)
+	if title_s == "":
+		return fallback_label
+	var stg: int = clampi(int(arc.get("stage", 1)), 1, 4)
+	if stg == 3:
+		return _l10n_t(
+			provider,
+			"ui.arcs.travel_goal_climax_fmt",
+			"{title} — Climax",
+			{"title": title_s}
+		)
+	return _l10n_t(
+		provider,
+		"ui.arcs.travel_goal_fmt",
+		"{title} (Stage {stage}/4)",
+		{"title": title_s, "stage": stg}
+	)
+
+
+static func _arc_config_indexes(gd: GameData) -> Dictionary:
+	var variants_by_id: Dictionary = {}
+	var default_variant_by_family: Dictionary = {}
+	if gd == null or gd.registry == null or not gd.registry.has_file("npc_emergent_arcs"):
+		return {
+			"variants_by_id": variants_by_id,
+			"default_variant_by_family": default_variant_by_family,
+		}
+	var raw_cfg: Variant = gd.file("npc_emergent_arcs")
+	if not (raw_cfg is Dictionary):
+		return {
+			"variants_by_id": variants_by_id,
+			"default_variant_by_family": default_variant_by_family,
+		}
+	for raw_fam in Array((raw_cfg as Dictionary).get("families", [])):
+		if not (raw_fam is Dictionary):
+			continue
+		var fam_d: Dictionary = raw_fam as Dictionary
+		var fam_id: String = str(fam_d.get("id", "")).strip_edges().to_lower()
+		for raw_var in Array(fam_d.get("variants", [])):
+			if not (raw_var is Dictionary):
+				continue
+			var var_d: Dictionary = raw_var as Dictionary
+			var vid: String = str(var_d.get("id", "")).strip_edges()
+			if vid == "":
+				continue
+			var stages_by_num: Dictionary = {}
+			var max_stg: int = 0
+			for raw_st in Array(var_d.get("stages", [])):
+				if not (raw_st is Dictionary):
+					continue
+				var st_d: Dictionary = raw_st as Dictionary
+				var snum: int = int(st_d.get("stage", 0))
+				if snum > 0:
+					stages_by_num[snum] = st_d
+					max_stg = maxi(max_stg, snum)
+			var entry := {
+				"id": vid,
+				"family": fam_id,
+				"max_stage": maxi(1, max_stg) if max_stg > 0 else 4,
+				"stages_by_num": stages_by_num,
+			}
+			variants_by_id[vid] = entry
+			if fam_id != "" and not default_variant_by_family.has(fam_id):
+				default_variant_by_family[fam_id] = vid
+	return {
+		"variants_by_id": variants_by_id,
+		"default_variant_by_family": default_variant_by_family,
+	}
+
+
+static func _observer_watched_arc_set(db: WorldDB) -> Dictionary:
+	var out: Dictionary = {}
+	if db == null:
+		return out
+	var obs_rec: Dictionary = db.peek_record("world", "w_observer_state")
+	var wl_v: Variant = obs_rec.get("watchlist_arcs", null)
+	if wl_v is Array:
+		for raw_a in wl_v as Array:
+			if raw_a is String:
+				var aid: String = (raw_a as String).strip_edges()
+				if aid != "":
+					out[aid] = true
+			elif raw_a is Dictionary:
+				var aid2: String = str((raw_a as Dictionary).get("arc_id", (raw_a as Dictionary).get("id", ""))).strip_edges()
+				if aid2 != "":
+					out[aid2] = true
+	return out
+
+
+static func _extract_arc_role_pairs(roles_v: Variant) -> Array:
+	var out: Array = []
+	var seen_pids: Dictionary = {}
+	if roles_v is Dictionary:
+		var roles_d: Dictionary = roles_v as Dictionary
+		var ordered_keys: Array[String] = []
+		for pref in ["lead_a", "lead_b"]:
+			if roles_d.has(pref):
+				ordered_keys.append(pref)
+		var other_keys: Array = roles_d.keys()
+		other_keys.sort()
+		for rk_v in other_keys:
+			var rks: String = str(rk_v)
+			if not ordered_keys.has(rks):
+				ordered_keys.append(rks)
+		for rkey in ordered_keys:
+			var rv: Variant = roles_d[rkey]
+			if rv is String:
+				var pid: String = (rv as String).strip_edges()
+				if pid != "" and not seen_pids.has(pid):
+					seen_pids[pid] = true
+					out.append({"role": rkey, "pid": pid})
+			elif rv is Array:
+				for item in rv as Array:
+					var ipid: String = str(item).strip_edges()
+					if ipid != "" and not seen_pids.has(ipid):
+						seen_pids[ipid] = true
+						out.append({"role": rkey, "pid": ipid})
+	elif roles_v is Array:
+		for raw_r in roles_v as Array:
+			if raw_r is String:
+				var pid2: String = (raw_r as String).strip_edges()
+				if pid2 != "" and not seen_pids.has(pid2):
+					seen_pids[pid2] = true
+					out.append({"role": "lead", "pid": pid2})
+			elif raw_r is Dictionary:
+				var rd: Dictionary = raw_r as Dictionary
+				var pid3: String = str(rd.get("pid", rd.get("id", ""))).strip_edges()
+				if pid3 != "" and not seen_pids.has(pid3):
+					seen_pids[pid3] = true
+					out.append({"role": str(rd.get("role", "lead")), "pid": pid3})
+	return out
+
+
+static func _resolve_arc_beat_label(
+	provider: Object, variant_id: String, family_id: String, stage_num: int, max_stage: int, variants_by_id: Dictionary
+) -> String:
+	var stg: int = clampi(stage_num, 1, maxi(1, max_stage))
+	var stage_id: String = _resolve_arc_stage_id(variant_id, family_id, stg, variants_by_id)
+	if stage_id != "":
+		var beat: String = _resolve_provider_opt_field(provider, "npc_emergent_arcs", stage_id, "beat_label")
+		if beat != "":
+			return beat
+	return _l10n_t(provider, "ui.arcs.stage_badge", "Stage {stage}/4", {"stage": stg})
+
+
+static func _resolve_arc_stage_id(
+	variant_id: String, family_id: String, stg: int, variants_by_id: Dictionary
+) -> String:
+	var stage_id: String = ""
+	if variant_id != "" and variants_by_id.has(variant_id):
+		var var_entry: Dictionary = variants_by_id[variant_id] as Dictionary
+		var sbn: Dictionary = var_entry.get("stages_by_num", {}) as Dictionary
+		if sbn.has(stg):
+			stage_id = str((sbn[stg] as Dictionary).get("id", "")).strip_edges()
+	if stage_id == "":
+		if variant_id != "":
+			stage_id = "%s_s%d" % [variant_id, stg]
+		elif family_id != "":
+			stage_id = "%s_v1_s%d" % [family_id, stg]
+	return stage_id
+
+
+static func _resolve_arc_headline(
+	provider: Object,
+	variant_id: String,
+	family_id: String,
+	stage_num: int,
+	max_stage: int,
+	variants_by_id: Dictionary,
+	lead_a_name: String,
+	lead_b_name: String,
+	place_name: String
+) -> String:
+	var stg: int = clampi(stage_num, 1, maxi(1, max_stage))
+	var stage_id: String = _resolve_arc_stage_id(variant_id, family_id, stg, variants_by_id)
+	if stage_id == "":
+		return ""
+	var tpl: String = _resolve_provider_opt_field(provider, "npc_emergent_arcs", stage_id, "headline")
+	if tpl == "":
+		return ""
+	if tpl.contains("{lead_a}") and lead_a_name == "":
+		return ""
+	if tpl.contains("{lead_b}") and lead_b_name == "":
+		return ""
+	if tpl.contains("{place}") and place_name == "":
+		return ""
+	var out: String = tpl
+	if lead_a_name != "":
+		out = out.replace("{lead_a}", lead_a_name)
+	if lead_b_name != "":
+		out = out.replace("{lead_b}", lead_b_name)
+	if place_name != "":
+		out = out.replace("{place}", place_name)
+	out = out.strip_edges()
+	if out.contains("{") or out.contains("}") or out.contains("$"):
+		return ""
+	return out
+
+
+static func _variant_references_any_pid(val: Variant, pids: Dictionary, depth: int = 4) -> bool:
+	if depth <= 0 or pids.is_empty():
+		return false
+	if val is String or val is StringName:
+		var s_val: String = str(val).strip_edges()
+		return s_val != "" and pids.has(s_val)
+	if val is Array:
+		for item in val as Array:
+			if _variant_references_any_pid(item, pids, depth - 1):
+				return true
+		return false
+	if val is Dictionary:
+		for v in (val as Dictionary).values():
+			if _variant_references_any_pid(v, pids, depth - 1):
+				return true
+		return false
+	return false
+
+
+static func _event_references_any_pid(ev: Dictionary, pids: Dictionary) -> bool:
+	if pids.is_empty():
+		return false
+	var ppl_v: Variant = ev.get("people", null)
+	if ppl_v is Array:
+		for raw_p in ppl_v as Array:
+			var sp: String = str(raw_p).strip_edges()
+			if sp != "" and pids.has(sp):
+				return true
+	var tgt_v: Variant = ev.get("targets", null)
+	if tgt_v is Array:
+		for raw_t in tgt_v as Array:
+			var st: String = str(raw_t).strip_edges()
+			if st != "" and pids.has(st):
+				return true
+	for k in [
+		"actor_id",
+		"subject_id",
+		"target_id",
+		"lead_a",
+		"lead_b",
+		"person_id",
+		"a",
+		"b",
+		"winner",
+		"loser",
+		"killer",
+		"victim",
+		"primary_pid",
+		"secondary_id",
+	]:
+		var sv: String = str(ev.get(k, "")).strip_edges()
+		if sv != "" and pids.has(sv):
+			return true
+	var data_v: Variant = ev.get("data", null)
+	if data_v is Dictionary and _variant_references_any_pid(data_v, pids, 4):
+		return true
+	return false
+
+
+## Read-only. Returns filtered, sorted, paginated active emergent NPC arcs from `world:w_npc_arcs`
+## for `ObserverWatchlistPopover` and `WorldLegendsWindow` Tab 5 (`Live Dramas`, `EPIC-NA-02` Story 4.1).
+## Enforces Mortal Fog-of-War (`AC-NA-16`): in Mortal Play (`not is_observer_mode()` and
+## `not is_sandbox_mode()`), only arcs where at least one participant satisfies [method can_see_npc_agency]
+## are returned, with unseen co-participants cleanly redacted. Observer Mode and Sandbox Mode are omniscient.
+## Deep-copied, null-player safe, and memoized strictly inside non-serialized [member GameSession._read_cache].
+static func active_arcs(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	var family_f: String = str(opts.get("family", "")).strip_edges().to_lower()
+	if family_f == "all":
+		family_f = ""
+	var stage_f: int = clampi(int(opts.get("stage", 0)), 0, 4)
+	var climax_only: bool = bool(opts.get("climax_only", false))
+	var watched_only: bool = bool(opts.get("watched_only", false))
+	var search_raw: String = str(opts.get("search", opts.get("query", ""))).strip_edges()
+	var search_folded: String = TextNorm.fold(search_raw)
+	var sort_mode: String = str(opts.get("sort", "stage")).strip_edges().to_lower()
+	if not (sort_mode in ["stage", "recent", "family"]):
+		sort_mode = "stage"
+	var req_page: int = maxi(1, int(opts.get("page", 1)))
+	var req_page_size: int = int(opts.get("page_size", 20))
+	var watched_cap: int = 16
+	if s != null and s.gd != null:
+		var obs_cfg: Dictionary = s.gd.observer_mode()
+		var caps_v: Variant = obs_cfg.get("caps", null)
+		if caps_v is Dictionary and (caps_v as Dictionary).has("watchlist_arcs"):
+			watched_cap = maxi(1, int((caps_v as Dictionary).get("watchlist_arcs", 16)))
+
+	if s == null or s.db == null:
+		return {
+			"ok": false,
+			"total": 0,
+			"total_all": 0,
+			"watched_count": 0,
+			"watched_cap": watched_cap,
+			"page": req_page,
+			"page_size": 80 if req_page_size <= 0 else clampi(req_page_size, 1, 80),
+			"total_pages": 0,
+			"families_summary": {},
+			"rows": [],
+			"is_observer": false,
+			"mortal_fog": false,
+		}
+
+	var is_obs: bool = _is_observer_mode(s)
+	var is_sb: bool = _is_sandbox_mode(s)
+	var omniscient: bool = is_obs or is_sb
+	var provider: Object = _active_l10n_provider(opts.get("loc", null))
+	var locale_code: String = str(opts.get("locale", "")).strip_edges()
+	if locale_code == "" and provider != null and provider.has_method(&"active_locale"):
+		locale_code = str(provider.call(&"active_locale"))
+
+	var cache_key: String = "active_arcs:%d:%d:%d:%d:%s:%d:%d:%d:%s:%s:%d:%d:%s" % [
+		s.state_revision,
+		s.season_index(),
+		1 if is_obs else 0,
+		1 if omniscient else 0,
+		family_f,
+		stage_f,
+		1 if climax_only else 0,
+		1 if watched_only else 0,
+		search_folded,
+		sort_mode,
+		req_page,
+		req_page_size,
+		locale_code,
+	]
+	var cached_v: Variant = s._read_cache.get(cache_key, null)
+	if cached_v is Dictionary:
+		return (cached_v as Dictionary).duplicate(true)
+
+	var db: WorldDB = s.db
+	var people_tbl: Dictionary = db.table_view("people")
+	var places_tbl: Dictionary = db.table_view("places")
+	var events_tbl: Dictionary = db.table_view("events")
+	var live_divine_causes: Dictionary = {}
+	var obs_state_rec: Dictionary = db.peek_record("world", "w_observer_state")
+	for raw_iv in Array(obs_state_rec.get("intervention_log", [])):
+		if raw_iv is Dictionary:
+			var iv_id: String = str((raw_iv as Dictionary).get("intervention_id", "")).strip_edges()
+			if iv_id != "":
+				live_divine_causes[iv_id] = raw_iv
+	var watched_arcs: Dictionary = _observer_watched_arc_set(db)
+	var watched_npcs: Dictionary = _observer_watched_pid_set(db)
+	var cfg_idx: Dictionary = _arc_config_indexes(s.gd)
+	var variants_by_id: Dictionary = cfg_idx["variants_by_id"] as Dictionary
+	var default_var_by_fam: Dictionary = cfg_idx["default_variant_by_family"] as Dictionary
+
+	var arcs_rec: Dictionary = db.peek_record("world", "w_npc_arcs")
+	var raw_active: Array = Array(arcs_rec.get("active", []))
+	var families_summary: Dictionary = {}
+	var total_all: int = 0
+	var filtered: Array = []
+
+	for raw_arc in raw_active:
+		if not (raw_arc is Dictionary):
+			continue
+		var arc: Dictionary = raw_arc as Dictionary
+		var aid: String = str(arc.get("arc_id", arc.get("id", ""))).strip_edges()
+		if aid == "":
+			continue
+		var fam: String = str(arc.get("family", "")).strip_edges().to_lower()
+		var fam_label: String = _arc_family_display_label(provider, fam)
+		var vid: String = str(arc.get("variant_id", "")).strip_edges()
+		if vid == "" and fam != "" and default_var_by_fam.has(fam):
+			vid = str(default_var_by_fam[fam])
+		var max_stg: int = 4
+		if vid != "" and variants_by_id.has(vid):
+			max_stg = maxi(1, int((variants_by_id[vid] as Dictionary).get("max_stage", 4)))
+		var stg: int = clampi(int(arc.get("stage", 1)), 1, max_stg)
+		var state_s: String = str(arc.get("state", "STAGE_ACTIVE")).strip_edges()
+
+		var role_pairs: Array = _extract_arc_role_pairs(arc.get("roles", null))
+		var participants: Array[Dictionary] = []
+		var redacted_pids: Dictionary = {}
+		var any_visible: bool = omniscient
+		var fallback_place_id: String = ""
+		var search_names: PackedStringArray = PackedStringArray()
+
+		for rp_v in role_pairs:
+			var rp: Dictionary = rp_v as Dictionary
+			var pid: String = str(rp.get("pid", "")).strip_edges()
+			var rkey: String = str(rp.get("role", "lead"))
+			var prec_v: Variant = people_tbl.get(pid, null)
+			var prec: Dictionary = prec_v as Dictionary if prec_v is Dictionary else {"id": pid}
+			var p_visible: bool = omniscient or bool(can_see_npc_agency(s, prec).get("visible", false))
+			if p_visible:
+				any_visible = true
+				var p_name: String = str(prec.get("name", pid)).strip_edges()
+				if p_name == "":
+					p_name = pid
+				var p_loc: String = str(prec.get("location_id", "")).strip_edges()
+				if fallback_place_id == "" and p_loc != "":
+					fallback_place_id = p_loc
+				search_names.append(p_name)
+				participants.append({
+					"id": pid,
+					"name": p_name,
+					"role": rkey,
+					"realm_index": int(prec.get("realm_index", 0)),
+					"alive": bool(prec.get("alive", true)),
+					"watched": bool(prec.get("observer_watched", false)) or watched_npcs.has(pid),
+				})
+			else:
+				if pid != "":
+					redacted_pids[pid] = true
+				participants.append({
+					"id": "",
+					"name": _l10n_t(provider, "ui.arcs.unknown_cultivator", "Unknown Cultivator"),
+					"role": rkey,
+					"realm_index": -1,
+					"alive": true,
+					"watched": false,
+					"redacted": true,
+				})
+
+		if not omniscient and not any_visible:
+			continue
+
+		total_all += 1
+		if fam != "":
+			families_summary[fam] = int(families_summary.get(fam, 0)) + 1
+
+		var is_watched: bool = watched_arcs.has(aid)
+		if family_f != "" and fam != family_f:
+			continue
+		if stage_f > 0 and stg != stage_f:
+			continue
+		if climax_only and stg != 3:
+			continue
+		if watched_only and not is_watched:
+			continue
+
+		var title_s: String = ""
+		if vid != "":
+			title_s = _resolve_provider_opt_field(provider, "npc_emergent_arcs", vid, "title")
+		if title_s == "":
+			title_s = str(arc.get("title", "")).strip_edges()
+		if title_s == "":
+			title_s = fam_label if fam_label != "" else aid
+
+		var place_id: String = str(arc.get("place_id", "")).strip_edges()
+		if place_id == "":
+			place_id = fallback_place_id
+		var place_name: String = ""
+		if place_id != "":
+			var pl_v: Variant = places_tbl.get(place_id, null)
+			if pl_v is Dictionary:
+				place_name = str((pl_v as Dictionary).get("name", place_id)).strip_edges()
+			if place_name == "":
+				place_name = place_id
+
+		var next_stg: int = mini(stg + 1, max_stg)
+		var next_beat: String = _resolve_arc_beat_label(provider, vid, fam, next_stg, max_stg, variants_by_id)
+
+		var lead_a_name: String = ""
+		var lead_b_name: String = ""
+		for p_entry in participants:
+			var r_s: String = str(p_entry.get("role", ""))
+			var n_s: String = str(p_entry.get("name", "")).strip_edges()
+			if r_s == "lead_a" and lead_a_name == "":
+				lead_a_name = n_s
+			elif r_s == "lead_b" and lead_b_name == "":
+				lead_b_name = n_s
+		if lead_a_name == "" and participants.size() >= 1:
+			lead_a_name = str(participants[0].get("name", "")).strip_edges()
+		if lead_b_name == "" and participants.size() >= 2:
+			lead_b_name = str(participants[1].get("name", "")).strip_edges()
+		var latest_headline: String = _resolve_arc_headline(
+			provider, vid, fam, stg, max_stg, variants_by_id, lead_a_name, lead_b_name, place_name
+		)
+
+		var raw_cause_ref: String = str(arc.get("cause_ref", "")).strip_edges()
+		var live_cause_ref: String = (
+			raw_cause_ref
+			if (raw_cause_ref != "" and (events_tbl.has(raw_cause_ref) or live_divine_causes.has(raw_cause_ref)))
+			else ""
+		)
+		if not omniscient and live_cause_ref != "" and not redacted_pids.is_empty():
+			var cause_ev_v: Variant = events_tbl.get(live_cause_ref, null)
+			if cause_ev_v is Dictionary and _event_references_any_pid(cause_ev_v as Dictionary, redacted_pids):
+				live_cause_ref = ""
+			elif live_divine_causes.has(live_cause_ref):
+				var cause_iv_v: Variant = live_divine_causes.get(live_cause_ref, null)
+				if cause_iv_v is Dictionary and _variant_references_any_pid(cause_iv_v, redacted_pids, 4):
+					live_cause_ref = ""
+
+		var live_last_event_id: String = str(arc.get("last_event_id", "")).strip_edges()
+		if not omniscient and live_last_event_id != "" and not redacted_pids.is_empty():
+			var last_ev_v: Variant = events_tbl.get(live_last_event_id, null)
+			if last_ev_v is Dictionary and _event_references_any_pid(last_ev_v as Dictionary, redacted_pids):
+				live_last_event_id = ""
+
+		if search_folded != "":
+			var hay_parts: PackedStringArray = PackedStringArray([
+				aid,
+				title_s,
+				fam_label,
+				fam,
+				place_name,
+				next_beat,
+				latest_headline,
+			])
+			for sn in search_names:
+				hay_parts.append(sn)
+			var hay: String = TextNorm.fold(" ".join(hay_parts))
+			if not hay.contains(search_folded):
+				continue
+
+		filtered.append({
+			"arc_id": aid,
+			"family": fam,
+			"family_label": fam_label,
+			"variant_id": vid,
+			"title": title_s,
+			"stage": stg,
+			"max_stage": max_stg,
+			"climax_imminent": stg == 3,
+			"state": state_s,
+			"place_id": place_id,
+			"place_name": place_name,
+			"seeded_season": int(arc.get("seeded_season", 0)),
+			"stage_entered_season": int(arc.get("stage_entered_season", arc.get("seeded_season", 0))),
+			"next_eligible_season": int(arc.get("next_eligible_season", 0)),
+			"next_beat_label": next_beat,
+			"latest_headline": latest_headline,
+			"watched": is_watched,
+			"participants": participants,
+			"cause_ref": live_cause_ref,
+			"last_event_id": live_last_event_id,
+		})
+
+	match sort_mode:
+		"recent":
+			filtered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var sa: int = int(a["stage_entered_season"])
+				var sb: int = int(b["stage_entered_season"])
+				if sa != sb:
+					return sa > sb
+				var sta: int = int(a["stage"])
+				var stb: int = int(b["stage"])
+				if sta != stb:
+					return sta > stb
+				return str(a["arc_id"]) < str(b["arc_id"])
+			)
+		"family":
+			filtered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var fa: String = TextNorm.fold(str(a["family_label"]))
+				var fb: String = TextNorm.fold(str(b["family_label"]))
+				if fa != fb:
+					return fa < fb
+				var sta: int = int(a["stage"])
+				var stb: int = int(b["stage"])
+				if sta != stb:
+					return sta > stb
+				return str(a["arc_id"]) < str(b["arc_id"])
+			)
+		_:
+			filtered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var sta: int = int(a["stage"])
+				var stb: int = int(b["stage"])
+				if sta != stb:
+					return sta > stb
+				return str(a["arc_id"]) < str(b["arc_id"])
+			)
+
+	var total_filtered: int = filtered.size()
+	var eff_page_size: int = 80 if req_page_size <= 0 else clampi(req_page_size, 1, 80)
+	var total_pages: int = 0
+	var cur_page: int = 1
+	var page_rows: Array = []
+	if total_filtered > 0:
+		if req_page_size <= 0:
+			total_pages = 1
+			cur_page = 1
+			page_rows = filtered.slice(0, mini(total_filtered, 80))
+		else:
+			total_pages = int(ceilf(float(total_filtered) / float(eff_page_size)))
+			cur_page = clampi(req_page, 1, total_pages)
+			var start_idx: int = (cur_page - 1) * eff_page_size
+			var end_idx: int = mini(total_filtered, start_idx + eff_page_size)
+			page_rows = filtered.slice(start_idx, end_idx)
+
+	var result := {
+		"ok": true,
+		"total": total_filtered,
+		"total_all": total_all,
+		"watched_count": watched_arcs.size(),
+		"watched_cap": watched_cap,
+		"page": cur_page,
+		"page_size": eff_page_size,
+		"total_pages": total_pages,
+		"families_summary": families_summary,
+		"rows": page_rows,
+		"is_observer": is_obs,
+		"mortal_fog": not omniscient,
+	}
+	s.cache_put(cache_key, result.duplicate(true))
+	return result.duplicate(true)

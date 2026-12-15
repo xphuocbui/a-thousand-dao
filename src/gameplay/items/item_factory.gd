@@ -798,6 +798,254 @@ func is_unique(named_id: String) -> bool:
 	return int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min)
 
 
+## Returns true if [param item] is a legendary or unique artifact eligible for `WorldLedgers`
+## provenance tracking (`ADR-0017` Story 1.2).
+static func is_legendary_or_unique(item: Dictionary) -> bool:
+	if item.is_empty():
+		return false
+	return bool(item.get("unique", false)) or bool(item.get("legendary", false))
+
+
+## Records a provenance event (`forged|claimed|inherited|looted|lost|transferred`) into `WorldLedgers`
+## for a legendary/unique (or already ledger-tracked) artifact, marks `has_ledger_or_biography_milestone`
+## via `db.set_person_flag_raw()`, and emits the corresponding Auto-Pause chronicle event
+## (`artifact_forged`, `artifact_claimed`, `artifact_looted`, `artifact_transferred`) when [param emit_event] is true.
+## Returns `{recorded: bool, event_id: String, entry: Dictionary}`.
+static func record_provenance(
+	db: WorldDB,
+	item_id: String,
+	action: String,
+	year: int,
+	season: int = 0,
+	opts: Dictionary = {},
+	emit_event: bool = true,
+	gd: GameData = null
+) -> Dictionary:
+	var empty_out := {"recorded": false, "event_id": "", "entry": {}}
+	if db == null:
+		return empty_out
+	var iid: String = item_id.strip_edges()
+	if iid == "":
+		return empty_out
+	var item: Dictionary = db.peek_record("items", iid)
+	if item.is_empty() and opts.get("item") is Dictionary:
+		item = opts["item"] as Dictionary
+	var already_tracked: bool = false
+	var led_peek: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	if not led_peek.is_empty() and led_peek.get("artifacts") is Dictionary:
+		already_tracked = (led_peek["artifacts"] as Dictionary).has(iid)
+	if not bool(opts.get("force", false)) and not already_tracked and not is_legendary_or_unique(item):
+		return empty_out
+
+	var act_norm: String = action.strip_edges().to_lower()
+	if not (act_norm in WorldLedgers.VALID_ARTIFACT_ACTIONS):
+		act_norm = "transferred"
+	var person_id: String = str(opts.get("person_id", opts.get("holder_id", ""))).strip_edges()
+	var from_pid: String = str(opts.get("from_person_id", "")).strip_edges()
+	var sect_id: String = str(opts.get("sect_id", "")).strip_edges()
+	var place_id: String = str(opts.get("place_id", "")).strip_edges()
+	if place_id == "" and person_id != "" and db.has_record("people", person_id):
+		place_id = str(db.table_view("people").get(person_id, {}).get("location_id", "")).strip_edges()
+	var item_name: String = str(opts.get("item_name", item.get("name", iid)))
+	var named_key: String = str(opts.get("named_key", item.get("named", ""))).strip_edges()
+	var cause_ref: String = str(opts.get("cause_ref", "")).strip_edges()
+	var note: String = str(opts.get("note", ""))
+
+	var gd_eff: GameData = gd
+	if gd_eff == null and opts.get("gd", null) is GameData:
+		gd_eff = opts["gd"] as GameData
+	var max_prov: int = WorldLedgers.MAX_PROVENANCE_PER_ITEM
+	if gd_eff != null:
+		var obs_caps: Variant = gd_eff.observer_mode().get("caps", null)
+		if obs_caps is Dictionary and (obs_caps as Dictionary).has("max_provenance_per_item"):
+			max_prov = maxi(
+				1, int((obs_caps as Dictionary).get("max_provenance_per_item", WorldLedgers.MAX_PROVENANCE_PER_ITEM))
+			)
+	elif opts.has("max_provenance_per_item"):
+		max_prov = maxi(1, int(opts.get("max_provenance_per_item", WorldLedgers.MAX_PROVENANCE_PER_ITEM)))
+
+	var entry: Dictionary = WorldLedgers.record_artifact_event(db, iid, {
+		"kind": act_norm,
+		"year": year,
+		"season": season,
+		"named_key": named_key,
+		"item_name": item_name,
+		"name_han": str(opts.get("name_han", item.get("name_han", ""))),
+		"item_kind": str(opts.get("item_kind", item.get("kind", "artifact"))),
+		"person_id": person_id,
+		"from_person_id": from_pid,
+		"sect_id": sect_id,
+		"place_id": place_id,
+		"cause_ref": cause_ref,
+		"note": note,
+		"source_id": str(opts.get("source_id", "")),
+	}, max_prov)
+	if person_id != "" and db.has_record("people", person_id):
+		db.set_person_flag_raw(person_id, "has_ledger_or_biography_milestone", true)
+	if from_pid != "" and db.has_record("people", from_pid):
+		db.set_person_flag_raw(from_pid, "has_ledger_or_biography_milestone", true)
+
+	var ev_id: String = ""
+	if emit_event:
+		var ev_type: String = ""
+		match act_norm:
+			"forged":
+				ev_type = "artifact_forged"
+			"claimed":
+				ev_type = "artifact_claimed"
+			"looted":
+				ev_type = "artifact_looted"
+			"inherited", "transferred":
+				ev_type = "artifact_transferred"
+		if ev_type != "":
+			var ppl: Array = []
+			if person_id != "":
+				ppl.append(person_id)
+			if from_pid != "" and not ppl.has(from_pid):
+				ppl.append(from_pid)
+			var pls: Array = [place_id] if place_id != "" else []
+			var holder_name: String = str(entry.get("person_name", person_id))
+			var from_name: String = str(entry.get("from_person_name", from_pid))
+			var place_name: String = str(entry.get("place_name", place_id))
+			var ev_text: String = ""
+			match ev_type:
+				"artifact_forged":
+					ev_text = (
+						"%s luyện thành trọng bảo %s." % [holder_name, item_name]
+						if holder_name != ""
+						else "Trọng bảo %s xuất thế." % item_name
+					)
+				"artifact_claimed":
+					ev_text = (
+						"%s thu phục trọng bảo %s." % [holder_name, item_name]
+						if holder_name != ""
+						else "Trọng bảo %s có chủ mới." % item_name
+					)
+				"artifact_looted":
+					ev_text = (
+						"%s đoạt được trọng bảo %s từ tay %s." % [holder_name, item_name, from_name]
+						if (holder_name != "" and from_name != "")
+						else "Trọng bảo %s bị đoạt mất." % item_name
+					)
+				_:
+					ev_text = (
+						"Trọng bảo %s truyền từ %s sang tay %s." % [item_name, from_name, holder_name]
+						if (holder_name != "" and from_name != "")
+						else (
+							"%s kế thừa trọng bảo %s." % [holder_name, item_name]
+							if holder_name != ""
+							else "Trọng bảo %s đổi chủ." % item_name
+						)
+					)
+			var tparams := {
+				"year": year,
+				"season": season,
+				"item": item_name,
+				"item_id": iid,
+				"named_key": named_key,
+				"action": act_norm,
+				"actor": holder_name,
+				"actor_id": person_id,
+				"from": from_name,
+				"from_id": from_pid,
+				"place": place_name,
+				"place_id": place_id,
+			}
+			var ev_data := {
+				"item_id": iid,
+				"named_key": named_key,
+				"item_name": item_name,
+				"action": act_norm,
+				"person_id": person_id,
+				"from_person_id": from_pid,
+				"place_id": place_id,
+				"year": year,
+				"season": season,
+				"news": true,
+				"newsworthy": true,
+				"text_key": "history." + ev_type,
+				"text_params": tparams,
+			}
+			if cause_ref != "":
+				ev_data["cause_ref"] = cause_ref
+			ev_id = db.log_event(year, season, ev_type, ev_text, ppl, pls, [iid], ev_data)
+	return {"recorded": not entry.is_empty(), "event_id": ev_id, "entry": entry}
+
+
+## Forges a named artifact into [param db], assigns optional [code]owner_id[/code], and records
+## its `"forged"` provenance in `WorldLedgers` (plus `"claimed"` when `opts.also_claim == true`).
+## Returns the created item id, or `""` if unavailable.
+func forge_named_artifact(
+	db: WorldDB, named_id: String, realm_tier: int, year: int, season: int = 0, opts: Dictionary = {}
+) -> String:
+	if db == null:
+		return ""
+	var art: Dictionary = named_artifact(named_id, realm_tier, db, year)
+	if art.is_empty():
+		return ""
+	var owner_id: String = str(opts.get("owner_id", "")).strip_edges()
+	var maker_id: String = str(opts.get("maker_id", owner_id)).strip_edges()
+	if maker_id != "":
+		art["maker_id"] = maker_id
+	var iid: String = db.add("items", art)
+	if owner_id != "":
+		db.set_owner(art, owner_id)
+	var emit_ev: bool = bool(opts.get("emit_event", true))
+	var prov_opts := {
+		"person_id": maker_id,
+		"sect_id": str(opts.get("sect_id", "")),
+		"place_id": str(opts.get("place_id", "")),
+		"cause_ref": str(opts.get("cause_ref", "")),
+		"note": str(opts.get("note", "")),
+		"item": art,
+	}
+	record_provenance(db, iid, "forged", year, season, prov_opts, emit_ev, _gd)
+	if owner_id != "" and owner_id != maker_id and db.table_of(owner_id) == "people":
+		var claim_opts := prov_opts.duplicate()
+		claim_opts["person_id"] = owner_id
+		claim_opts["from_person_id"] = maker_id
+		record_provenance(db, iid, "claimed", year, season, claim_opts, emit_ev, _gd)
+	return iid
+
+
+## Transfers [param item_id] to [param new_owner_id] in [param db] and records provenance in `WorldLedgers`
+## (plus Auto-Pause chronicle emit) when the item is legendary/unique or already tracked.
+static func transfer_tracked_artifact(
+	db: WorldDB,
+	item_id: String,
+	new_owner_id: String,
+	action: String,
+	year: int,
+	season: int = 0,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if db == null or item_id == "":
+		return {"ok": false, "recorded": false, "event_id": ""}
+	var item: Dictionary = db.get_record("items", item_id)
+	if item.is_empty():
+		return {"ok": false, "recorded": false, "event_id": ""}
+	var prev_owner: String = str(item.get("owner_id", "")).strip_edges()
+	db.set_owner(item, new_owner_id)
+	var is_place_owner: bool = new_owner_id != "" and db.table_of(new_owner_id) == "places"
+	if action == "lost" or is_place_owner:
+		db.mark_lost(item, true)
+	elif new_owner_id != "":
+		db.mark_lost(item, false)
+	var prov_opts: Dictionary = opts.duplicate()
+	if not prov_opts.has("person_id") and not is_place_owner and db.table_of(new_owner_id) == "people":
+		prov_opts["person_id"] = new_owner_id
+	if not prov_opts.has("from_person_id") and prev_owner != "" and db.table_of(prev_owner) == "people":
+		prov_opts["from_person_id"] = prev_owner
+	if not prov_opts.has("place_id") and is_place_owner:
+		prov_opts["place_id"] = new_owner_id
+	prov_opts["item"] = item
+	var res: Dictionary = record_provenance(
+		db, item_id, action, year, season, prov_opts, bool(opts.get("emit_event", true))
+	)
+	res["ok"] = true
+	return res
+
+
 ## True iff [param named_id] is a repeatable, craftable named template (present in items_named.json,
 ## [method is_unique] is false, and "craft" appears in [code]sources[/code]; artifact-refining.md Rule 6).
 func is_craftable_named(named_id: String) -> bool:

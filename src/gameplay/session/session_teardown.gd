@@ -3,10 +3,13 @@ extends RefCounted
 ## Session-layer orchestrator for per-WorldDB static cache eviction (ADR-0014, ADR-0006).
 ##
 ## Inverts the dependency between [WorldDB] and higher-level gameplay/economy modules by
-## registering all 19 static `evict_db_cache(db_id)` / dead-weakref prune callbacks into
+## registering all 21 static `evict_db_cache(db_id)` / dead-weakref prune callbacks into
 ## [WorldDB] via [method WorldDB.register_cache_evictor].
 
 const _NativePack := preload("res://src/gameplay/combat/fight/native/native_pack.gd")
+const _NpcAgencyEngine := preload("res://src/gameplay/world/npc_agency_engine.gd")
+const _NpcTravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
+const _NpcWorldPull := preload("res://src/gameplay/world/npc_world_pull.gd")
 
 static var _reg_mutex: Mutex = Mutex.new()
 static var _registered: bool = false
@@ -38,6 +41,9 @@ static func ensure_registered() -> void:
 		WorldDB.register_cache_evictor(&"MapChange", Callable(MapChange, "evict_db_cache"))
 		WorldDB.register_cache_evictor(&"MarketPavilion", Callable(MarketPavilion, "evict_db_cache"))
 		WorldDB.register_cache_evictor(&"EventConditions", Callable(EventConditions, "evict_db_cache"))
+		WorldDB.register_cache_evictor(&"NpcAgencyEngine", Callable(_NpcAgencyEngine, "evict_db_cache"))
+		WorldDB.register_cache_evictor(&"NpcTravelResolver", Callable(_NpcTravelResolver, "evict_db_cache"))
+		WorldDB.register_cache_evictor(&"NpcWorldPull", Callable(_NpcWorldPull, "evict_db_cache"))
 		WorldDB.register_cache_evictor(&"NativePack", Callable(SessionTeardown, "_evict_native_pack"))
 		_registered = true
 	_reg_mutex.unlock()
