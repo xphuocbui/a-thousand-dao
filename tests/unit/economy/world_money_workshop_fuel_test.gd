@@ -848,3 +848,151 @@ func test_ac3_s7_simulation_budget_5000_cultivator_continent() -> void:
 	# while always strictly enforcing _workshop_fuel() < 0.5 ms.
 	var s7_budget_ms: float = 25.0 if OS.is_debug_build() else 8.0
 	assert_true(s7_core_mean_ms <= s7_budget_ms, "AC-3: S7 (WorldEconomy.season + WorldMoney.season) mean <= %.1f ms (got %.3f ms)" % [s7_budget_ms, s7_core_mean_ms])
+
+
+# ==============================================================================
+# Soft Pool Reserve Floor Regression (`#103 P1-1`, `#115`)
+# ==============================================================================
+
+func _make_pool_reserve_stress_fixture(pool_init: float) -> Dictionary:
+	var gd := game_data()
+	var db := WorldDB.new()
+	db.put("sects", {
+		"id": "s1",
+		"name": "Thanh Vân Tông",
+		"kind": "great",
+		"status": "active",
+		"state": "steady",
+		"treasury": 50000.0,
+		"cash_costs": 0.0,
+		"hq_place_id": "pl1",
+		"levels": {"holdings": 3, "trade": 3, "military": 1, "institutions": 0},
+		"dials": {"tax": 4, "openness": 3},
+		"regions": ["r1"],
+	})
+	db.put("regions", {
+		"id": "r1",
+		"name": "Đông Châu",
+		"holder": "s1",
+		"places": ["pl1"],
+		"price_index": {"herb": 1.0, "ore": 1.0, "beast": 1.0, "special": 1.0, "pill": 1.0},
+		"production_value": {"ngung_khi_thao": 12000.0, "tinh_thiet": 10000.0},
+		"halls": {},
+	})
+	db.put("places", {
+		"id": "pl1",
+		"name": "Thanh Vân Thành",
+		"kind": "great_seat",
+		"market": true,
+		"region_id": "r1",
+		"holder": "s1",
+		"sect_id": "s1",
+		"tile": [10, 10],
+	})
+	# 4 loose Core Formation (realm 2) cultivators: commons mission demand = 4 * 600 = 2400 > pool_init / 4,
+	# so _commons_missions pays positive cover and activates the soft pool_reserve_floor (~2.02 seasons cover).
+	for i in 4:
+		db.put("people", {
+			"id": "npc_res_%d" % i,
+			"name": "Tán Tu %d" % i,
+			"alive": true,
+			"is_player": false,
+			"is_beast": false,
+			"realm_index": 2,
+			"location_id": "pl1",
+			"sect_id": "",
+			"linh_thach": 1300.0,
+		})
+	var alch_r: float = float(gd.file("items_recipes").get("alchemy", {}).get("fuel_frac", 0.05))
+	var art_r: float = float(gd.file("crafting_refining").get("base_fuel_rate", 0.85))
+	var tal_r: float = float(gd.file("crafting_talismans").get("ink_frac", 0.44))
+	db.put(WorldEconomy.TABLE, {
+		"id": "mk:s1",
+		"sect_id": "s1",
+		"hub_place_id": "pl1",
+		"primary_market_place_id": "pl1",
+		"classes": {
+			"herb1": {"kind": "herb", "p": 1.2, "stock": 5000.0, "pool": {}},
+			"ore1": {"kind": "ore", "p": 1.2, "stock": 5000.0, "pool": {}},
+		},
+		"crafted": {
+			# Massive workshop_fuel demand (~4,500+ total) far exceeding pool_init!
+			"pill1": {"kind": "pill", "tier": 1, "p": 1.0, "out": 1500.0 * 0.80 / maxf(alch_r, 1e-6), "ps_at": 0.80},
+			"artifact2": {"kind": "artifact", "tier": 2, "p": 1.0, "out": 1500.0 * 0.85 / maxf(art_r, 1e-6), "ps_at": 0.85},
+			"talisman1": {"kind": "talisman", "tier": 1, "p": 1.0, "out": 1500.0 * 0.80 / maxf(tal_r, 1e-6), "ps_at": 0.80},
+		},
+		"regions": {"r1": {"d": 0.0, "acc": 1.0}},
+		"fill": [1.0, 1.0, 1.0, 1.0, 1.0],
+		"turnover": 0.0,
+		"turnover_player": 0.0,
+		"pool_start_of_season": pool_init,
+	})
+	db.put(MoneyLedger.TABLE, {"id": "pool:s1", "balance": pool_init})
+	db.put(MoneyLedger.TABLE, {"id": "stash:s1", "balance": 0.0})
+	var money := MoneyLedger.new(db)
+	money.open_season()
+	return {"gd": gd, "db": db, "money": money}
+
+
+func test_pool_reserve_floor_prevents_drain_to_zero_under_heavy_fuel_and_goods_sold() -> void:
+	var f_unfused := _make_pool_reserve_stress_fixture(2000.0)
+	var f_fused := _make_pool_reserve_stress_fixture(2000.0)
+	var gd: GameData = f_unfused.gd
+	var reserve_mult: float = maxf(
+		0.0,
+		float((gd.file("economy").get("money", {}) as Dictionary).get(
+			"pool_reserve_seasons", WorldMoney._DEFAULT_POOL_RESERVE_SEASONS
+		))
+	)
+	assert_true(reserve_mult > 0.0, "pool_reserve_seasons is positive (%.2f)" % reserve_mult)
+
+	for season_i in 3:
+		(f_unfused.money as MoneyLedger).open_season()
+		(f_fused.money as MoneyLedger).open_season()
+
+		var out_u: Dictionary = WorldMoney.season(gd, f_unfused.db, f_unfused.money, 1200, season_i)
+		var idx_f: Dictionary = WorldMoney._index(f_fused.db)
+		idx_f["markets"] = WorldEconomy._sorted_markets(f_fused.db)
+		idx_f["fused_only"] = true
+		var out_f: Dictionary = WorldMoney.season(gd, f_fused.db, f_fused.money, 1200, season_i, idx_f)
+
+		for pair in [["unfused", f_unfused, out_u], ["fused", f_fused, out_f]]:
+			var lbl: String = pair[0]
+			var fx: Dictionary = pair[1]
+			var out: Dictionary = pair[2]
+			var money: MoneyLedger = fx.money
+			var comm_paid: float = float(out.get("commons_missions", 0.0))
+			var pool_end: float = money.balance("pool:s1")
+			var expected_floor: float = reserve_mult * comm_paid
+
+			assert_true(comm_paid > 0.0, "%s s%d: commons_missions paid positive cover (got %.3f)" % [lbl, season_i, comm_paid])
+			assert_true(
+				pool_end > 0.0,
+				"%s s%d: soft pool_reserve_floor prevents pool:s1 from draining to 0.000 (got %.3f)" % [lbl, season_i, pool_end]
+			)
+			assert_true(
+				pool_end >= expected_floor - 1e-6,
+				"%s s%d: pool:s1 (%.3f) stays at or above reserve floor %.3f (%.2fx commons_missions)"
+				% [lbl, season_i, pool_end, expected_floor, reserve_mult]
+			)
+			var gap: float = absf(float(money.reconcile().gap))
+			assert_true(gap < 1e-6, "%s s%d: MoneyLedger |gap| < 1e-6 (got %.9f)" % [lbl, season_i, gap])
+			_assert_all_non_negative(fx.db, null, "%s s%d" % [lbl, season_i])
+
+		# Unfused and fused paths must remain bit-identical under pool reserve clamping.
+		assert_eq(
+			_snapshot_all_holders(f_fused.db),
+			_snapshot_all_holders(f_unfused.db),
+			"s%d: fused and unfused balances bit-identical under pool_reserve_floor clamping" % season_i
+		)
+		assert_eq(
+			out_f["workshop_fuel"],
+			out_u["workshop_fuel"],
+			"s%d: fused and unfused workshop_fuel bit-identical under pool_reserve_floor clamping" % season_i
+		)
+		assert_near(
+			float(out_f.get("market_income", 0.0)),
+			float(out_u.get("market_income", 0.0)),
+			1e-12,
+			"s%d: fused and unfused market_income match under pool_reserve_floor clamping" % season_i
+		)

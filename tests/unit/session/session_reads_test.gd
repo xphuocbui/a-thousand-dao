@@ -59,7 +59,12 @@ func test_reading_the_power_of_a_stale_player_changes_nothing() -> void:
 
 
 func _build_reads(s: GameSession) -> Dictionary:
-	var here: String = str(s.player.location_id)
+	var here: String = str(s.player.location_id) if s.player != null else ""
+	if here == "":
+		for p in s.db.all("places"):
+			if p.has("tile"):
+				here = str(p.id)
+				break
 	var here_rec: Dictionary = s.db.peek_record("places", here)
 	var here_tile: Array = Array(here_rec.get("tile", [0, 0]))
 	var here_tx: int = int(here_tile[0]) if here_tile.size() >= 1 else 0
@@ -70,10 +75,23 @@ func _build_reads(s: GameSession) -> Dictionary:
 			other = str(p.id)
 			break
 	var npc: String = ""
+	var npc_human_a: String = ""
+	var npc_human_b: String = ""
 	for p in s.db.all("people"):
 		if not bool(p.get("is_player", false)) and bool(p.get("alive", true)):
-			npc = str(p.id)
-			break
+			if npc == "":
+				npc = str(p.id)
+			if not bool(p.get("is_beast", false)):
+				if npc_human_a == "":
+					npc_human_a = str(p.id)
+				elif npc_human_b == "":
+					npc_human_b = str(p.id)
+			if npc != "" and npc_human_a != "" and npc_human_b != "":
+				break
+	if npc_human_a == "":
+		npc_human_a = npc
+	if npc_human_b == "":
+		npc_human_b = npc
 	var provs_cfg: Array = Array(s.gd.file("world_provinces").get("provinces", []))
 	var prov_id: int = int((provs_cfg[0] as Dictionary).get("id", 1)) if not provs_cfg.is_empty() else 1
 	var first_sect: String = str(s.db.all("sects")[0].id) if not s.db.all("sects").is_empty() else ""
@@ -95,7 +113,13 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"talisman_available": func(): return s.talisman_available(),
 		"local_density": func(): return s.local_density(s.sheet()),
 		"sheet": func(): return s.sheet(),
+		"StateSnapshot.of": func(): return StateSnapshot.of(s),
 		"StateSnapshot.take": func(): return StateSnapshot.take(s),
+		"GameSession.session_mode": func(): return s.session_mode(),
+		"GameSession.is_observer_mode": func(): return s.is_observer_mode(),
+		"GameSession.is_sandbox_mode": func(): return s.is_sandbox_mode(),
+		"GameSession.observer_state": func(): return s.observer_state(),
+		"GameSession.observer_refresh_ratings": func(): return s.observer_refresh_ratings(),
 		"Advisor.goals": func(): return Advisor.goals(s),
 		"Advisor.progress": func(): return Advisor.progress(s),
 		"Advisor.breakthrough_odds": func(): return Advisor.breakthrough_odds(s),
@@ -181,7 +205,7 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.world_seed": func(): return GameQuery.world_seed(s),
 		"GameQuery.inventory": func(): return GameQuery.inventory(s),
 		"GameQuery.relationships": func(): return GameQuery.relationships(s),
-		"GameQuery.rankings": func(): return GameQuery.rankings(s, s.player.realm_index),
+		"GameQuery.rankings": func(): return GameQuery.rankings(s, s.player.realm_index if s.player != null else 0),
 		"GameQuery.rankings top": func(): return GameQuery.rankings(s, "top"),
 		"GameQuery.in_calamity": func(): return GameQuery.in_calamity(s),
 		"GameQuery.sect": func(): return GameQuery.sect(s, ""),
@@ -206,7 +230,13 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.dao_ways": func(): return GameQuery.dao_ways(s),
 		"GameQuery.prep_choices": func(): return GameQuery.prep_choices(s),
 		"GameQuery.next_points_line": func(): return GameQuery.next_points_line(s.gd, s.player),
-		"GameQuery.dao_do_node": func(): return GameQuery.dao_do_node(s, int(s.tree.frontier(s.player, s.gd)[0]) if not s.tree.frontier(s.player, s.gd).is_empty() else 0, []),
+		"GameQuery.dao_do_node": func():
+			var nid: int = 0
+			if s.player != null:
+				var fr: Array = s.tree.frontier(s.player, s.gd)
+				if not fr.is_empty():
+					nid = int(fr[0])
+			return GameQuery.dao_do_node(s, nid, []),
 		"GameQuery.attitude_band": func(): return GameQuery.attitude_band(s.gd, 0),
 		"GameQuery.combat_engine_rules": func(): return GameQuery.combat_engine_rules(s.gd),
 		"GameQuery.default_combat_engine_rules": func(): return GameQuery.default_combat_engine_rules(),
@@ -281,6 +311,24 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.cave_abode_extras_view": func(): return GameQuery.cave_abode_extras_view(s),
 		"GameQuery.shadow_desk_view": func(): return GameQuery.shadow_desk_view(s, here),
 		"GameQuery.evergreen_tournament_view": func(): return GameQuery.evergreen_tournament_view(s),
+		"GameQuery.biography": func(): return GameQuery.biography(s, npc),
+		"GameQuery.world_ledgers": func(): return GameQuery.world_ledgers(s, "eras"),
+		"GameQuery.world_ledgers wars": func(): return GameQuery.world_ledgers(s, "wars"),
+		"GameQuery.world_ledgers dynasties": func(): return GameQuery.world_ledgers(s, "dynasties"),
+		"GameQuery.world_ledgers artifacts": func(): return GameQuery.world_ledgers(s, "artifacts"),
+		"GameQuery.historical_borders": func(): return GameQuery.historical_borders(s, 1200, 0),
+		"GameQuery.ones_to_watch": func(): return GameQuery.ones_to_watch(s, 12),
+		"GameQuery.possession_compare": func(): return GameQuery.possession_compare(s, npc_human_a),
+		"GameQuery.preview_duel_odds": func(): return GameQuery.preview_duel_odds(s, npc_human_a, npc_human_b),
+		"GameQuery.preview_tribulation_odds": func(): return GameQuery.preview_tribulation_odds(s, npc_human_a),
+		"GameQuery.god_mode_preview": func(): return GameQuery.god_mode_preview(s, "shift_land_qi", {"place_id": here, "qi_mult_divine": 2.0}),
+		"GameQuery.god_mode_picker_candidates": func(): return GameQuery.god_mode_picker_candidates(s, "npc", "", 20),
+		"GameQuery.intervention_log": func(): return GameQuery.intervention_log(s, {"page": 0, "page_size": 20}),
+		"GameQuery.active_travelers": func(): return GameQuery.active_travelers(s, "elites"),
+		"GameQuery.can_see_npc_agency": func(): return GameQuery.can_see_npc_agency(s, s.db.peek_record("people", npc)),
+		"GameQuery.incoming_travelers": func(): return GameQuery.incoming_travelers(s, here),
+		"GameQuery.incoming_travelers_by_places": func(): return GameQuery.incoming_travelers_by_places(s, [here, other]),
+		"GameQuery.active_arcs": func(): return GameQuery.active_arcs(s, {}),
 	}
 
 
@@ -1037,4 +1085,713 @@ func test_way_apply_and_dao_ways_enriched_snapshot() -> void:
 	assert_true(Array(w0.get("open_nodes", [])).has(first_nid), "dao_ways reports newly opened node")
 	assert_eq(_state(s), before, "dao_ways leaves WorldDB unchanged")
 	assert_eq(s.rng.state, rng_before, "dao_ways leaves rng.state unchanged")
+	s.shutdown()
+
+
+func test_observer_mode_read_methods_leave_the_world_unchanged() -> void:
+	var gd := _gd_on()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	var init_res: Dictionary = s.new_game_with_world(5151, {}, TestFixtures.cached_world(5151, gd), "observer")
+	assert_true(bool(init_res.get("ok", false)), "observer new_game_with_world succeeds")
+	assert_eq(s.session_mode(), GameSession.MODE_OBSERVER_READONLY, "session enters OBSERVER_READONLY")
+	assert_true(s.player == null, "observer session has player == null")
+	assert_true(s.knowledge == null, "observer session has knowledge == null")
+
+	var reads := _build_reads(s)
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+	for name in reads:
+		(reads[name] as Callable).call()
+		assert_eq(s.rng.state, rng_before, "observer %s drew from session.rng" % name)
+	var after: String = _state(s)
+	if after != before:
+		var s_diag := GameSession.new(gd, llm, TestFixtures.tree())
+		s_diag.ratings_background = false
+		s_diag.new_game_with_world(5151, {}, TestFixtures.cached_world(5151, gd), "observer")
+		var diag_reads := _build_reads(s_diag)
+		var d_before: String = _state(s_diag)
+		var identified: bool = false
+		for name in diag_reads:
+			(diag_reads[name] as Callable).call()
+			var d_after: String = _state(s_diag)
+			if d_after != d_before:
+				assert_eq(d_after, d_before, "observer %s changed the world" % name)
+				identified = true
+				d_before = d_after
+		if not identified:
+			assert_eq(after, before, "combined observer read methods changed the world")
+		s_diag.shutdown()
+	else:
+		assert_eq(after, before, "all %d observer read methods left WorldDB unchanged" % reads.size())
+	s.shutdown()
+
+
+func test_god_mode_and_possession_preview_queries_are_read_only_and_deep_copied() -> void:
+	var gd := _gd_on()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	var init_res: Dictionary = s.new_game_with_world(5151, {}, TestFixtures.cached_world(5151, gd), "observer")
+	assert_true(bool(init_res.get("ok", false)), "observer session initialized")
+
+	var humans: Array[String] = []
+	var beast_id: String = ""
+	for raw_p in s.db.all("people"):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)):
+			continue
+		if bool(p.get("is_beast", false)):
+			if beast_id == "":
+				beast_id = str(p.get("id", ""))
+		else:
+			if humans.size() < 4:
+				humans.append(str(p.get("id", "")))
+	assert_true(humans.size() >= 4, "world has at least 4 living human NPCs")
+	var h0: String = humans[0]
+	var h1: String = humans[1]
+	var h_dead: String = humans[2]
+	var h_stub: String = humans[3]
+
+	# Seed a dead NPC, a compacted stub, a prior host in w_meta, a watched NPC, and intervention_log + ripples.
+	var dead_rec: Dictionary = s.db.get_record("people", h_dead)
+	dead_rec["alive"] = false
+	s.db.put("people", dead_rec)
+
+	var stub_rec: Dictionary = s.db.get_record("people", h_stub)
+	stub_rec["alive"] = false
+	stub_rec["compacted"] = true
+	s.db.put("people", stub_rec)
+
+	var h0_rec: Dictionary = s.db.get_record("people", h0)
+	h0_rec["linh_thach"] = 123.75
+	h0_rec["prior_player"] = true
+	h0_rec["observer_watched"] = true
+	s.db.put("people", h0_rec)
+
+	var w_meta: Dictionary = s.db.get_record("world", "w_meta")
+	if w_meta.is_empty():
+		w_meta = {"id": "w_meta"}
+	w_meta["prior_player_ids"] = [h_dead, h0]
+	s.db.put("world", w_meta)
+
+	var obs: Dictionary = s.observer_state()
+	obs["intervention_count"] = 2
+	obs["intervention_log"] = [
+		{
+			"intervention_id": "iv_1",
+			"op": "grant_stones",
+			"year": 1200,
+			"season": 0,
+			"summary": "Ban linh thạch cho Đạo Hữu",
+			"target_id": h0,
+		},
+		{
+			"intervention_id": "iv_2",
+			"op": "force_duel",
+			"year": 1201,
+			"season": 2,
+			"summary": "Ép tỷ thí quyết đấu",
+			"target_id": h1,
+		},
+	]
+	s.db.put("world", obs)
+
+	# Log 14 downstream ripple events for iv_2 to verify chronological order and cap at 12.
+	for i in range(14):
+		s.db.log_event(
+			1201 + int(i / 4),
+			i % 4,
+			"forced_duel",
+			"Ripple %d" % i,
+			[h0, h1],
+			[],
+			[],
+			{"cause_ref": "iv_2"}
+		)
+
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+
+	# 1. possession_compare (detached valid, dead, compacted, beast, prior host)
+	var pc_ok: Dictionary = GameQuery.possession_compare(s, h0)
+	assert_true(bool(pc_ok.get("ok", false)), "possession_compare ok for living human")
+	assert_true(bool(pc_ok.get("can_possess", false)), "detached observer can possess living human")
+	assert_eq(str(pc_ok.get("blocked_reason", "")), "", "no blocked_reason for valid target")
+	assert_true(bool(pc_ok.get("requires_sandbox_consent", false)), "OBSERVER_READONLY requires sandbox consent")
+	assert_true(Dictionary(pc_ok.get("current_host", {})).is_empty(), "current_host is empty when detached")
+	assert_eq(str(pc_ok.get("previous_host_id", "")), h0, "previous_host_id picks living prior host")
+	assert_true(bool(pc_ok.get("can_return_to_previous_host", false)), "can_return_to_previous_host true when detached")
+	assert_eq(Array(pc_ok.get("prior_hosts", [])).size(), 1, "dead prior host excluded from prior_hosts")
+	var tgt: Dictionary = Dictionary(pc_ok.get("target", {}))
+	assert_eq(str(tgt.get("id", "")), h0)
+	assert_true(is_equal_approx(float(tgt.get("linh_thach", 0.0)), 123.75), "linh_thach preserves float")
+	assert_eq(int(tgt.get("linh_thach_floor", -1)), 123, "linh_thach_floor floors float purse")
+	assert_true(bool(tgt.get("is_prior_player", false)), "target reports is_prior_player")
+	for k in [
+		"id", "name", "realm_index", "realm_name", "stage", "age", "lifespan",
+		"sect_id", "sect_name", "location_id", "place_name", "linh_thach",
+		"linh_thach_floor", "power_estimate", "traits", "natal_item_id",
+		"natal_item_name", "tie_count", "item_count", "is_prior_player",
+	]:
+		assert_true(tgt.has(k), "possession_compare.target has %s" % k)
+
+	var pc_dead: Dictionary = GameQuery.possession_compare(s, h_dead)
+	assert_false(bool(pc_dead.get("can_possess", true)))
+	assert_eq(str(pc_dead.get("blocked_reason", "")), "target_dead")
+
+	var pc_stub: Dictionary = GameQuery.possession_compare(s, h_stub)
+	assert_false(bool(pc_stub.get("can_possess", true)))
+	assert_eq(str(pc_stub.get("blocked_reason", "")), "target_compacted_stub")
+
+	if beast_id != "":
+		var pc_beast: Dictionary = GameQuery.possession_compare(s, beast_id)
+		assert_false(bool(pc_beast.get("can_possess", true)))
+		assert_eq(str(pc_beast.get("blocked_reason", "")), "target_is_beast")
+
+	# 2. preview_duel_odds
+	var duel_ok: Dictionary = GameQuery.preview_duel_odds(s, h0, h1)
+	assert_true(bool(duel_ok.get("ok", false)), "preview_duel_odds succeeds for two living humans")
+	var aw: float = float(duel_ok.get("a_win_chance", -1.0))
+	var bw: float = float(duel_ok.get("b_win_chance", -1.0))
+	assert_true(aw >= 0.05 and aw <= 0.95, "a_win_chance clamped to 0.05..0.95")
+	assert_true(is_equal_approx(aw + bw, 1.0), "a_win_chance + b_win_chance == 1.0")
+	assert_true(bool(duel_ok.get("irreversible_if_lethal", false)), "irreversible_if_lethal is true")
+	assert_true(bool(Dictionary(duel_ok.get("a", {})).get("watched", false)), "a.watched reflects observer_watched")
+	assert_false(bool(GameQuery.preview_duel_odds(s, h0, h0).get("ok", true)), "identical fighters rejected")
+	assert_false(bool(GameQuery.preview_duel_odds(s, h0, h_dead).get("ok", true)), "dead fighter rejected")
+	if beast_id != "":
+		assert_false(bool(GameQuery.preview_duel_odds(s, h0, beast_id).get("ok", true)), "beast fighter rejected")
+
+	# 3. preview_tribulation_odds
+	var trib_ok: Dictionary = GameQuery.preview_tribulation_odds(s, h0)
+	assert_true(bool(trib_ok.get("ok", false)), "preview_tribulation_odds succeeds for living human")
+	assert_true(bool(trib_ok.get("irreversible", false)), "preview_tribulation_odds sets irreversible=true")
+	assert_true(bool(trib_ok.get("watched", false)), "preview_tribulation_odds reflects watched")
+	assert_true(str(trib_ok.get("name", "")) != "", "preview_tribulation_odds includes name")
+
+	# 4. god_mode_preview (graceful delegation or unavailable fallback, strictly read-only)
+	var first_place: String = str((s.db.all("places")[0] as Dictionary).get("id", ""))
+	var gm_prev: Dictionary = GameQuery.god_mode_preview(
+		s, "shift_land_qi", {"place_id": first_place, "qi_mult_divine": 2.0}
+	)
+	assert_true(gm_prev is Dictionary and gm_prev.has("ok"), "god_mode_preview returns structured dict")
+
+	# 5. intervention_log (newest-first, op_filter, diacritic-folded search, pagination, ripples cap 12)
+	var log_all: Dictionary = GameQuery.intervention_log(s, {"page": 0, "page_size": 10})
+	assert_true(bool(log_all.get("ok", false)))
+	assert_eq(int(log_all.get("total", -1)), 2)
+	assert_eq(int(log_all.get("intervention_count", -1)), 2)
+	assert_eq(int(log_all.get("total_pages", -1)), 1)
+	var items_all: Array = Array(log_all.get("items", []))
+	assert_eq(items_all.size(), 2)
+	assert_eq(str((items_all[0] as Dictionary).get("intervention_id", "")), "iv_2", "newest entry first")
+	assert_eq(str((items_all[1] as Dictionary).get("intervention_id", "")), "iv_1", "older entry second")
+	var iv2_ripples: Array = Array((items_all[0] as Dictionary).get("ripples", []))
+	assert_eq(iv2_ripples.size(), 12, "ripples capped at 12 per entry")
+	assert_eq(str((iv2_ripples[0] as Dictionary).get("title", "")), "Ripple 0", "ripples sorted chronologically")
+	assert_eq(str((iv2_ripples[11] as Dictionary).get("title", "")), "Ripple 11", "ripples keep earliest 12 chronologically")
+
+	var log_filt: Dictionary = GameQuery.intervention_log(s, {"op_filter": "grant_stones"})
+	assert_eq(int(log_filt.get("total", -1)), 1, "op_filter narrows intervention_log")
+	var log_search: Dictionary = GameQuery.intervention_log(s, {"search": "dao huu"})
+	assert_eq(int(log_search.get("total", -1)), 1, "diacritic-folded search matches Đạo Hữu")
+	var log_p1: Dictionary = GameQuery.intervention_log(s, {"page": 1, "page_size": 1})
+	assert_eq(int(log_p1.get("total_pages", -1)), 2)
+	assert_eq(Array(log_p1.get("items", [])).size(), 1)
+	assert_eq(str((Array(log_p1.get("items", []))[0] as Dictionary).get("intervention_id", "")), "iv_1")
+
+	# Deep-copy isolation probe
+	(pc_ok["target"] as Dictionary)["name"] = "__CORRUPT__"
+	(items_all[0] as Dictionary)["summary"] = "__CORRUPT__"
+	assert_eq(_state(s), before, "all 5 new queries and deep-copy mutations left WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "all 5 new queries drew 0 RNG")
+	s.shutdown()
+
+	# Embodied mortal session checks: already_embodied, current_host + diff, and embodied-player rejections.
+	var sm := _ro_session
+	var m_before: String = _state(sm)
+	var m_rng: int = sm.rng.state
+	var m_npc: String = ""
+	for raw_p in sm.db.all("people"):
+		if raw_p is Dictionary:
+			var pd: Dictionary = raw_p as Dictionary
+			if bool(pd.get("alive", false)) and not bool(pd.get("is_player", false)) and not bool(pd.get("is_beast", false)):
+				m_npc = str(pd.get("id", ""))
+				break
+	assert_true(m_npc != "", "mortal world has a living human NPC")
+	var pc_emb: Dictionary = GameQuery.possession_compare(sm, m_npc)
+	assert_true(bool(pc_emb.get("ok", false)))
+	assert_false(bool(pc_emb.get("can_possess", true)), "cannot possess while already embodied")
+	assert_eq(str(pc_emb.get("blocked_reason", "")), "already_embodied")
+	assert_eq(str(Dictionary(pc_emb.get("current_host", {})).get("id", "")), sm.player.id)
+	assert_true(Dictionary(pc_emb.get("diff", {})).has("realm_delta"), "diff includes realm_delta")
+	assert_true(Dictionary(pc_emb.get("diff", {})).has("linh_thach_delta"), "diff includes linh_thach_delta")
+	assert_true(Dictionary(pc_emb.get("diff", {})).has("age_delta"), "diff includes age_delta")
+
+	var duel_pl: Dictionary = GameQuery.preview_duel_odds(sm, sm.player.id, m_npc)
+	assert_false(bool(duel_pl.get("ok", true)), "preview_duel_odds rejects embodied player")
+	assert_eq(str(duel_pl.get("reason", "")), "cannot_target_embodied_player")
+
+	var trib_pl: Dictionary = GameQuery.preview_tribulation_odds(sm, sm.player.id)
+	assert_false(bool(trib_pl.get("ok", true)), "preview_tribulation_odds rejects embodied player")
+	assert_eq(str(trib_pl.get("reason", "")), "cannot_target_embodied_player")
+
+	assert_eq(_state(sm), m_before, "embodied preview checks left WorldDB unchanged")
+	assert_eq(sm.rng.state, m_rng, "embodied preview checks drew 0 RNG")
+
+
+func test_npc_agency_travelers_and_mortal_visibility_gate_thresholds() -> void:
+	# 1. Mortal Play: verify exact attitude thresholds (19, 20, 29 hidden vs 30 visible),
+	# fresh (<= 8 seasons) vs expired (> 8 seasons) rumour_seen, Mortal Outliner pin non-bypass,
+	# biography/person/character agency_readout, active_travelers redaction, incoming_travelers
+	# filtering + ETA sorting, strict read-only purity, and deep-copy isolation.
+	var s := _session()
+	var places_with_tile: Array[String] = []
+	for raw_pl in s.db.all("places"):
+		if raw_pl is Dictionary and (raw_pl as Dictionary).has("tile"):
+			var pl_tile: Array = Array((raw_pl as Dictionary).get("tile", []))
+			if pl_tile.size() >= 2 and (int(pl_tile[0]) != 0 or int(pl_tile[1]) != 0):
+				places_with_tile.append(str((raw_pl as Dictionary).get("id", "")))
+				if places_with_tile.size() >= 2:
+					break
+	assert_true(places_with_tile.size() >= 2, "mortal world has at least 2 tiled places")
+	var orig_id: String = places_with_tile[0]
+	var dest_id: String = places_with_tile[1]
+
+	var humans: Array[String] = []
+	for raw_p in s.db.all("people"):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if bool(p.get("alive", false)) and not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+			humans.append(str(p.get("id", "")))
+			if humans.size() >= 6:
+				break
+	assert_true(humans.size() >= 6, "mortal world has at least 6 living human NPCs")
+	var pid_19: String = humans[0]
+	var pid_20: String = humans[1]
+	var pid_29: String = humans[2]
+	var pid_30: String = humans[3]
+	var pid_rumour_fresh: String = humans[4]
+	var pid_rumour_expired: String = humans[5]
+
+	var clear_bootstrap_travelers := func(sess: GameSession) -> void:
+		for tpid in NpcTravelResolver.active_traveler_ids(sess.db):
+			NpcTravelResolver.clear_travel(sess.db, tpid)
+		NpcTravelResolver.evict_db_cache(sess.db.get_instance_id())
+
+	clear_bootstrap_travelers.call(s)
+	var mortal_arcs_rec: Dictionary = s.db.ensure_npc_arcs()
+	mortal_arcs_rec["active"] = []
+	s.db.put("world", mortal_arcs_rec)
+
+	var seed_traveler := func(
+		sess: GameSession,
+		pid: String,
+		att: int,
+		eta: int,
+		tot: int,
+		goal_id: String,
+		tier: int,
+		watched: bool,
+		met_p: bool,
+		arc_id: String
+	) -> void:
+		var rec: Dictionary = sess.db.get_record("people", pid)
+		rec["location_id"] = orig_id
+		rec["realm_index"] = 4
+		rec["attitude"] = att
+		rec["observer_watched"] = watched
+		rec["met_player"] = met_p
+		var agent := {
+			"state": "TRAVELING",
+			"tier": tier,
+			"sticky_tier": tier,
+			"ambitions": [{"id": goal_id}],
+			"travel": {
+				"origin_id": orig_id,
+				"dest_id": dest_id,
+				"route_step_id": orig_id,
+				"eta_seasons": eta,
+				"total_seasons": tot,
+				"goal_id": goal_id,
+				"hook_kind": "relic_contest",
+			},
+		}
+		if arc_id != "":
+			agent["arc_id"] = arc_id
+		rec["agent"] = agent
+		sess.db.put("people", rec)
+		NpcTravelResolver.register_traveler(sess.db, pid)
+
+	seed_traveler.call(s, pid_19, 19, 2, 4, "seek_breakthrough", 0, true, true, "")
+	seed_traveler.call(s, pid_20, 20, 3, 4, "hunt_rival", 1, false, false, "")
+	seed_traveler.call(s, pid_29, 29, 1, 3, "seek_treasure", 0, true, true, "")
+	seed_traveler.call(s, pid_30, 30, 4, 5, "explore_secret_realm", 0, false, true, "arc_vis_01")
+	seed_traveler.call(s, pid_rumour_fresh, 0, 2, 4, "trade_or_auction", 1, false, false, "")
+	seed_traveler.call(s, pid_rumour_expired, 0, 1, 3, "serve_sect", 2, false, false, "")
+
+	var cur_s: int = s.season_index()
+	var w_meta: Dictionary = s.db.get_record("world", "w_meta")
+	if w_meta.is_empty():
+		w_meta = {"id": "w_meta"}
+	w_meta["rumour_seen"] = {
+		pid_rumour_fresh: cur_s - 8,
+		pid_rumour_expired: cur_s - 9,
+	}
+	s.db.put("world", w_meta)
+
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+
+	var off_res: Dictionary = GameQuery.active_travelers(s, "off")
+	assert_true(bool(off_res.get("ok", false)))
+	assert_eq(str(off_res.get("filter", "")), "off")
+	assert_eq(int(off_res.get("count", -1)), 0)
+	assert_true(Array(off_res.get("travelers", [])).is_empty())
+
+	var elites_res: Dictionary = GameQuery.active_travelers(s, "elites")
+	assert_true(bool(elites_res.get("ok", false)))
+	assert_eq(str(elites_res.get("filter", "")), "elites")
+	var by_pid: Dictionary = {}
+	for raw_t in Array(elites_res.get("travelers", [])):
+		var td: Dictionary = raw_t as Dictionary
+		by_pid[str(td.get("pid", ""))] = td
+
+	for hidden_pid in [pid_19, pid_20, pid_29, pid_rumour_expired]:
+		assert_false(
+			by_pid.has(hidden_pid),
+			"strict Mortal Fog-of-War excludes hidden elite traveler %s from active_travelers" % hidden_pid
+		)
+
+		var vis_h: Dictionary = GameQuery.can_see_npc_agency(s, s.db.peek_record("people", hidden_pid))
+		assert_false(bool(vis_h.get("visible", true)), "can_see_npc_agency hidden for %s" % hidden_pid)
+		assert_eq(str(vis_h.get("reason", "")), "hidden")
+
+		var bio_h: Dictionary = GameQuery.biography(s, hidden_pid)
+		var ar_h: Dictionary = Dictionary(bio_h.get("agency_readout", {}))
+		assert_false(bool(ar_h.get("visible", true)), "biography.agency_readout hidden for %s" % hidden_pid)
+		assert_eq(str(ar_h.get("reason", "")), "hidden")
+		assert_eq(str(ar_h.get("veiled_key", "")), "ui.char.ambition_veiled")
+		assert_eq(int(ar_h.get("tier", 0)), -1)
+		assert_eq(str(ar_h.get("goal_id", "LEAK")), "")
+		assert_eq(str(ar_h.get("goal_label", "LEAK")), "")
+		assert_false(bool(Dictionary(ar_h.get("travel", {})).get("active", true)))
+
+		var pers_h: Dictionary = GameQuery.person(s, hidden_pid)
+		assert_false(bool(Dictionary(pers_h.get("agency_readout", {})).get("visible", true)), "person.agency_readout hidden for %s" % hidden_pid)
+
+	# Attitude == 30 (VISIBLE via attitude)
+	assert_true(by_pid.has(pid_30), "attitude 30 traveler present")
+	var row_30: Dictionary = by_pid[pid_30] as Dictionary
+	assert_true(bool(row_30.get("agency_visible", false)), "attitude 30 reveals agency")
+	assert_eq(str(row_30.get("visibility_reason", "")), "attitude")
+	assert_eq(str(row_30.get("dest_id", "")), dest_id)
+	assert_true(str(row_30.get("dest_name", "")) != "")
+	assert_eq(str(row_30.get("goal_id", "")), "explore_secret_realm")
+	assert_true(str(row_30.get("goal_label", "")) != "")
+	assert_eq(int(row_30.get("eta_seasons", -1)), 4)
+	assert_eq(int(row_30.get("total_seasons", -1)), 5)
+	assert_false((row_30.get("waypoints", PackedStringArray()) as PackedStringArray).is_empty(), "visible traveler has waypoints")
+	assert_true(row_30.get("dest_pos", Vector2.ZERO) != Vector2.ZERO, "visible traveler exposes dest_pos")
+
+	var bio_30: Dictionary = GameQuery.biography(s, pid_30)
+	var ar_30: Dictionary = Dictionary(bio_30.get("agency_readout", {}))
+	assert_true(bool(ar_30.get("visible", false)))
+	assert_eq(str(ar_30.get("reason", "")), "attitude")
+	assert_eq(int(ar_30.get("tier", -1)), 0)
+	assert_eq(str(ar_30.get("prominence_key", "")), "ui.char.prominence.tier_0")
+	assert_eq(str(ar_30.get("goal_id", "")), "explore_secret_realm")
+	assert_eq(str(ar_30.get("arc_id", "")), "arc_vis_01")
+	assert_true(bool(Dictionary(ar_30.get("travel", {})).get("active", false)))
+	assert_eq(str(Dictionary(ar_30.get("travel", {})).get("dest_id", "")), dest_id)
+	assert_eq(int(Dictionary(ar_30.get("travel", {})).get("eta_seasons", -1)), 4)
+
+	# Fresh rumour (== 8 seasons old -> VISIBLE via rumour)
+	assert_true(by_pid.has(pid_rumour_fresh), "fresh rumour traveler present")
+	var row_rf: Dictionary = by_pid[pid_rumour_fresh] as Dictionary
+	assert_true(bool(row_rf.get("agency_visible", false)), "rumour <= 8 seasons reveals agency")
+	assert_eq(str(row_rf.get("visibility_reason", "")), "rumour")
+	assert_eq(str(row_rf.get("dest_id", "")), dest_id)
+	assert_eq(int(row_rf.get("eta_seasons", -1)), 2)
+	assert_false((row_rf.get("waypoints", PackedStringArray()) as PackedStringArray).is_empty())
+
+	var bio_rf: Dictionary = GameQuery.biography(s, pid_rumour_fresh)
+	var ar_rf: Dictionary = Dictionary(bio_rf.get("agency_readout", {}))
+	assert_true(bool(ar_rf.get("visible", false)))
+	assert_eq(str(ar_rf.get("reason", "")), "rumour")
+	assert_eq(str(ar_rf.get("prominence_key", "")), "ui.char.prominence.tier_1")
+
+	# Player self readout is always visible with reason "self"
+	var self_char: Dictionary = GameQuery.character(s)
+	assert_true(bool(Dictionary(self_char.get("agency_readout", {})).get("visible", false)))
+	assert_eq(str(Dictionary(self_char.get("agency_readout", {})).get("reason", "")), "self")
+
+	# Mortal incoming_travelers: ONLY visible travelers, sorted prominence-first
+	# (watched DESC, is_arc_lead DESC, is_elite DESC, realm_index DESC, eta_seasons ASC, pid ASC).
+	# pid_30 carries arc_id = "arc_vis_01" (is_arc_lead == true) so it precedes pid_rumour_fresh.
+	var inc_m: Dictionary = GameQuery.incoming_travelers(s, dest_id)
+	assert_true(bool(inc_m.get("ok", false)))
+	assert_eq(str(inc_m.get("place_id", "")), dest_id)
+	assert_eq(int(inc_m.get("count", -1)), 2, "Mortal incoming_travelers omits hidden 19/20/29/expired travelers")
+	var inc_m_rows: Array = Array(inc_m.get("travelers", []))
+	assert_eq(str((inc_m_rows[0] as Dictionary).get("pid", "")), pid_30, "arc lead pid_30 sorted before non-arc pid_rumour_fresh")
+	assert_eq(str((inc_m_rows[1] as Dictionary).get("pid", "")), pid_rumour_fresh)
+
+	# Deep-copy isolation + strict read-only purity in Mortal Play
+	row_30["dest_id"] = "__CORRUPT__"
+	(ar_30["travel"] as Dictionary)["dest_id"] = "__CORRUPT__"
+	(inc_m_rows[0] as Dictionary)["pid"] = "__CORRUPT__"
+	var inc_m_again: Dictionary = GameQuery.incoming_travelers(s, dest_id)
+	assert_eq(str((Array(inc_m_again.get("travelers", []))[0] as Dictionary).get("pid", "")), pid_30)
+	assert_eq(_state(s), before, "Mortal traveler/visibility queries left WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "Mortal traveler/visibility queries drew 0 RNG")
+	s.shutdown()
+
+	# 2. Observer Mode: omniscient visibility even at attitude 0 with zero rumours,
+	# watched / arc_leads filters, incoming_travelers ETA + pid sort, and strict read-only purity.
+	var gd := _gd_on()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s_obs := GameSession.new(gd, llm, TestFixtures.tree())
+	s_obs.ratings_background = false
+	var obs_init: Dictionary = s_obs.new_game_with_world(5151, {}, TestFixtures.cached_world(5151, gd), "observer")
+	assert_true(bool(obs_init.get("ok", false)), "observer session initialized")
+	clear_bootstrap_travelers.call(s_obs)
+
+	var obs_humans: Array[String] = []
+	for raw_p in s_obs.db.all("people"):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if bool(p.get("alive", false)) and not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+			obs_humans.append(str(p.get("id", "")))
+			if obs_humans.size() >= 3:
+				break
+	obs_humans.sort()
+	assert_true(obs_humans.size() >= 3, "observer world has at least 3 living human NPCs")
+	var oa: String = obs_humans[0]
+	var ob: String = obs_humans[1]
+	var oc: String = obs_humans[2]
+
+	seed_traveler.call(s_obs, oa, 0, 3, 5, "hunt_rival", 0, true, false, "")
+	seed_traveler.call(s_obs, ob, 0, 1, 2, "seek_treasure", 1, false, false, "")
+	seed_traveler.call(s_obs, oc, 0, 1, 3, "wander_for_fate", 2, false, false, "")
+
+	# Place oc inside world:w_npc_arcs.active roles (without agent.arc_id) to verify arc_leads filter.
+	var arcs_rec: Dictionary = s_obs.db.ensure_npc_arcs()
+	arcs_rec["active"] = [
+		{
+			"arc_id": "arc_obs_99",
+			"family": "blood_feud",
+			"roles": {"lead": oc},
+			"place_id": dest_id,
+		}
+	]
+	s_obs.db.put("world", arcs_rec)
+
+	var obs_before: String = _state(s_obs)
+	var obs_rng_before: int = s_obs.rng.state
+
+	var obs_watched: Dictionary = GameQuery.active_travelers(s_obs, "watched")
+	assert_true(bool(obs_watched.get("ok", false)))
+	assert_eq(int(obs_watched.get("count", -1)), 1)
+	var ow0: Dictionary = Array(obs_watched.get("travelers", []))[0] as Dictionary
+	assert_eq(str(ow0.get("pid", "")), oa)
+	assert_true(bool(ow0.get("agency_visible", false)), "Observer Mode is omniscient at attitude 0")
+	assert_eq(str(ow0.get("visibility_reason", "")), "observer")
+	assert_eq(str(ow0.get("dest_id", "")), dest_id)
+	assert_false((ow0.get("waypoints", PackedStringArray()) as PackedStringArray).is_empty())
+
+	var obs_arcs: Dictionary = GameQuery.active_travelers(s_obs, "arc_leads")
+	assert_eq(int(obs_arcs.get("count", -1)), 1)
+	assert_eq(str((Array(obs_arcs.get("travelers", []))[0] as Dictionary).get("pid", "")), oc)
+	assert_true(bool((Array(obs_arcs.get("travelers", []))[0] as Dictionary).get("is_arc_lead", false)))
+
+	var inc_obs: Dictionary = GameQuery.incoming_travelers(s_obs, dest_id)
+	assert_true(bool(inc_obs.get("ok", false)))
+	assert_eq(int(inc_obs.get("count", -1)), 3, "Observer incoming_travelers returns all converging travelers")
+	var inc_obs_rows: Array = Array(inc_obs.get("travelers", []))
+	# Prominence-first order: oa (watched=true, ETA 3) -> oc (arc_lead=true, ETA 1) -> ob (elite only, ETA 1).
+	assert_eq(str((inc_obs_rows[0] as Dictionary).get("pid", "")), oa, "watched oa sorted first despite ETA 3")
+	assert_eq(int((inc_obs_rows[0] as Dictionary).get("eta_seasons", -1)), 3)
+	assert_eq(str((inc_obs_rows[1] as Dictionary).get("pid", "")), oc, "arc lead oc sorted before non-arc ob")
+	assert_eq(int((inc_obs_rows[1] as Dictionary).get("eta_seasons", -1)), 1)
+	assert_eq(str((inc_obs_rows[2] as Dictionary).get("pid", "")), ob, "non-watched non-arc ob sorted last")
+	assert_eq(int((inc_obs_rows[2] as Dictionary).get("eta_seasons", -1)), 1)
+
+	var batch_obs: Dictionary = GameQuery.incoming_travelers_by_places(s_obs, [dest_id, orig_id])
+	assert_true(bool(batch_obs.get("ok", false)))
+	assert_eq(int(batch_obs.get("total", -1)), 3)
+	var batch_dest_rows: Array = Array(Dictionary(batch_obs.get("by_place", {})).get(dest_id, []))
+	assert_eq(batch_dest_rows.size(), 3)
+	assert_eq(str((batch_dest_rows[0] as Dictionary).get("pid", "")), oa)
+	assert_eq(str((batch_dest_rows[1] as Dictionary).get("pid", "")), oc)
+	assert_eq(str((batch_dest_rows[2] as Dictionary).get("pid", "")), ob)
+
+	var bio_obs: Dictionary = GameQuery.biography(s_obs, oc)
+	var ar_obs: Dictionary = Dictionary(bio_obs.get("agency_readout", {}))
+	assert_true(bool(ar_obs.get("visible", false)))
+	assert_eq(str(ar_obs.get("reason", "")), "observer")
+	assert_eq(str(ar_obs.get("arc_id", "")), "arc_obs_99")
+	assert_eq(str(ar_obs.get("prominence_key", "")), "ui.char.prominence.tier_2")
+	assert_true(bool(Dictionary(ar_obs.get("travel", {})).get("active", false)))
+
+	# Deep-copy isolation + strict read-only purity in Observer Mode
+	ow0["dest_id"] = "__CORRUPT__"
+	(inc_obs_rows[0] as Dictionary)["pid"] = "__CORRUPT__"
+	assert_eq(_state(s_obs), obs_before, "Observer traveler/visibility queries left WorldDB unchanged")
+	assert_eq(s_obs.rng.state, obs_rng_before, "Observer traveler/visibility queries drew 0 RNG")
+	s_obs.shutdown()
+
+
+func test_ask_rumours_populates_map_knowledge_rumour_seen_and_preserves_sim_hash() -> void:
+	# End-to-end verification of "Ask for news" (InteractionService verb "news") -> MapKnowledge.rumour_seen:
+	# - Records current abs_season strictly on MapKnowledge (never WorldDB)
+	# - Unlocks GameQuery.can_see_npc_agency() within 8 seasons (reason == "rumour")
+	# - Expires at season + 9 (reason == "hidden")
+	# - Survives MapKnowledge.to_dict() / from_dict() round-trip cleanly
+	# - Produces zero WorldTicker.sim_projection_hash drift.
+	var s := _session()
+	assert_true(s.knowledge != null, "mortal session initializes MapKnowledge")
+	var here: String = str(s.player.location_id)
+	var other: String = ""
+	for raw_pl in s.db.all("places"):
+		if raw_pl is Dictionary:
+			var pl_id: String = str((raw_pl as Dictionary).get("id", ""))
+			if pl_id != "" and pl_id != here:
+				other = pl_id
+				break
+	assert_true(other != "", "world has a second place for traveler route")
+
+	var humans: Array[String] = []
+	for raw_p in s.db.all("people"):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if bool(p.get("alive", false)) and not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+			humans.append(str(p.get("id", "")))
+			if humans.size() >= 2:
+				break
+	assert_true(humans.size() >= 2, "world has at least 2 living human NPCs")
+	var speaker_id: String = humans[0]
+	var traveler_id: String = humans[1]
+
+	# Place speaker at player's location, met & receptive (< 30 so attitude alone never reveals agency).
+	var sp_rec: Dictionary = s.db.get_record("people", speaker_id)
+	sp_rec["location_id"] = here
+	sp_rec["met_player"] = true
+	sp_rec["attitude"] = 25
+	s.db.put("people", sp_rec)
+
+	# Give traveler attitude == 0 (< 30) and an active trip heading to `here`.
+	var tr_rec: Dictionary = s.db.get_record("people", traveler_id)
+	tr_rec["location_id"] = other
+	tr_rec["attitude"] = 0
+	tr_rec["met_player"] = false
+	tr_rec["agent"] = {
+		"state": "TRAVELING",
+		"tier": 0,
+		"sticky_tier": 0,
+		"ambitions": [{"id": "trade_or_auction"}],
+		"travel": {
+			"origin_id": other,
+			"dest_id": here,
+			"route_step_id": other,
+			"eta_seasons": 3,
+			"total_seasons": 3,
+			"goal_id": "trade_or_auction",
+			"hook_kind": "auction",
+		},
+	}
+	s.db.put("people", tr_rec)
+	NpcTravelResolver.register_traveler(s.db, traveler_id)
+
+	# Seed a recent local event involving `traveler_id` so `_pull_news_item` is guaranteed non-empty.
+	s.db.log_event(
+		s.year,
+		s.season,
+		"npc_agency",
+		here,
+		[traveler_id],
+		[],
+		[],
+		{"news": true, "summary": "Rumor of a traveling cultivator heading this way."}
+	)
+
+	# Pre-condition: traveler is hidden before asking for rumours.
+	var vis_before: Dictionary = GameQuery.can_see_npc_agency(s, s.db.peek_record("people", traveler_id))
+	assert_false(bool(vis_before.get("visible", true)), "traveler starts hidden before Ask Rumours")
+	assert_eq(str(vis_before.get("reason", "")), "hidden")
+
+	var season_now: int = s.season_index()
+	var res: Dictionary = s.interact(speaker_id, "news")
+	assert_true(bool(res.get("ok", false)), "s.interact(speaker_id, 'news') succeeds")
+	assert_true(bool(res.get("accepted", false)), "speaker accepts 'news' verb")
+	assert_false(bool(res.get("nothing_new", true)), "speaker shares fresh news item")
+
+	# Verify MapKnowledge.rumour_seen stamped both speaker and traveler at `season_now`, never WorldDB.
+	assert_eq(s.knowledge.rumour_seen_season(traveler_id), season_now, "rumour_seen records traveler at season_now")
+	assert_eq(s.knowledge.rumour_seen_season(speaker_id), season_now, "rumour_seen records speaker at season_now")
+	assert_false(
+		s.db.peek_record("world", "w_meta").has("rumour_seen"),
+		"rumour_seen is never persisted into WorldDB w_meta"
+	)
+	assert_false(
+		s.db.peek_record("people", traveler_id).has("rumour_seen_season"),
+		"rumour_seen never mutates traveler person record in WorldDB"
+	)
+
+	# Immediately visible via rumour (delta == 0 <= 8).
+	var vis_now: Dictionary = GameQuery.can_see_npc_agency(s, s.db.peek_record("people", traveler_id))
+	assert_true(bool(vis_now.get("visible", false)), "Ask Rumours reveals traveler agency immediately")
+	assert_eq(str(vis_now.get("reason", "")), "rumour")
+
+	# Snapshot sim_projection_hash before testing MapKnowledge serialization & expiry window.
+	var hash_before: String = WorldTicker.sim_projection_hash(s.db)
+
+	# Round-trip MapKnowledge.to_dict() / from_dict() preserves rumour_seen cleanly.
+	var kd: Dictionary = s.knowledge.to_dict()
+	assert_eq(MapKnowledge.validate_dict(kd), "", "serialized MapKnowledge with rumour_seen validates cleanly")
+	var restored: MapKnowledge = MapKnowledge.from_dict(kd)
+	assert_true(restored != null, "MapKnowledge.from_dict restores cleanly")
+	assert_eq(restored.rumour_seen_season(traveler_id), season_now, "rumour_seen survives to_dict/from_dict")
+	assert_eq(restored.rumour_seen_season(speaker_id), season_now, "speaker rumour_seen survives to_dict/from_dict")
+	s.knowledge = restored
+
+	# Boundary check: still visible at season + 8, expired at season + 9.
+	var orig_year: int = s.year
+	var orig_season: int = s.season
+	var s_plus_8: int = season_now + 8
+	@warning_ignore("integer_division")
+	s.year = int(s_plus_8 / 4)
+	s.season = s_plus_8 % 4
+	var vis_at_8: Dictionary = GameQuery.can_see_npc_agency(s, s.db.peek_record("people", traveler_id))
+	assert_true(bool(vis_at_8.get("visible", false)), "rumour still visible at season + 8")
+	assert_eq(str(vis_at_8.get("reason", "")), "rumour")
+
+	var s_plus_9: int = season_now + 9
+	@warning_ignore("integer_division")
+	s.year = int(s_plus_9 / 4)
+	s.season = s_plus_9 % 4
+	var vis_at_9: Dictionary = GameQuery.can_see_npc_agency(s, s.db.peek_record("people", traveler_id))
+	assert_false(bool(vis_at_9.get("visible", true)), "rumour expires cleanly at season + 9")
+	assert_eq(str(vis_at_9.get("reason", "")), "hidden")
+
+	s.year = orig_year
+	s.season = orig_season
+
+	# Additional MapKnowledge.mark_rumour_seen writes produce zero sim_projection_hash drift.
+	s.knowledge.mark_rumour_seen(traveler_id, season_now + 2)
+	assert_eq(
+		WorldTicker.sim_projection_hash(s.db),
+		hash_before,
+		"MapKnowledge.rumour_seen updates & round-trip produce zero sim_projection_hash drift"
+	)
 	s.shutdown()

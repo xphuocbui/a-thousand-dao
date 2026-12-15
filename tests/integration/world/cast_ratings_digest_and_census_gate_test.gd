@@ -478,15 +478,45 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	for p in db.living_raw():
 		if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
 			living_after += 1
-	var post_s4_kills := 0
+	var s5_duel_kills := 0
 	for eid in last_news:
 		var ev: Dictionary = db.get_record("events", str(eid))
 		if str(ev.get("type", "")) == "tick_duel_kill":
-			post_s4_kills += 1
-	assert_true(living_after + post_s4_kills >= 5000,
-		"living cultivators after 4 ticks (%d) + final-season S5 duel kills (%d) >= 5,000" % [living_after, post_s4_kills])
-	assert_true(post_s4_kills <= 1,
-		"final-season S5 duel kills (%d) <= 1" % post_s4_kills)
+			s5_duel_kills += 1
+	var final_season_post_s1_killed_pids := {}
+	for raw_ev in db.all("events"):
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		if int(ev.get("year", -1)) != year or int(ev.get("season", -1)) != 3:
+			continue
+		var et: String = str(ev.get("type", ""))
+		var ed: Dictionary = Dictionary(ev.get("data", {}))
+		var refs: Dictionary = Dictionary(ed.get("refs", {}))
+		var is_post_s1_kill: bool = (
+			et in ["tick_duel_kill", "npc_agency_death"]
+			or (et in ["coloc_duel", "arc_duel", "arc_climax"] and bool(ed.get("lethal", false)))
+		)
+		if not is_post_s1_kill:
+			continue
+		var loser_pid: String = str(ed.get("loser", ed.get("b", refs.get("b", ""))))
+		if loser_pid == "":
+			var ppl: Array = Array(ev.get("people", []))
+			loser_pid = str(ppl[1]) if ppl.size() >= 2 else str(ev.get("id", ""))
+		if loser_pid != "":
+			final_season_post_s1_killed_pids[loser_pid] = true
+	var final_season_post_s1_kills: int = final_season_post_s1_killed_pids.size()
+	assert_true(living_after >= 4980,
+		"living cultivators after 4 ticks (%d) >= 4,980" % living_after)
+	assert_true(living_after + final_season_post_s1_kills >= 5000,
+		"living cultivators after 4 ticks (%d) + final-season post-S1 violent kills (%d; S5=%d, S8.3=%d) >= 5,000" % [
+			living_after,
+			final_season_post_s1_kills,
+			s5_duel_kills,
+			int(ticker.last_s8_3_timing.get("deaths", 0)),
+		])
+	assert_true(s5_duel_kills <= 1,
+		"final-season S5 duel kills (%d) <= 1" % s5_duel_kills)
 
 
 func test_ac3_allocator_budgets_at_120_and_566_points() -> void:

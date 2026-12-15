@@ -3,7 +3,7 @@ extends DaoTestSuite
 ## 1. Autonomous dungeon expedition scenarios (weighted outcomes, ties, interpolation, cooldown/max_fires, 0 RNG draws).
 ## 2. Live `SectPolitics` war deployment scenarios (peace gate, active war detection, `war_side: same` & `enemy`).
 ## 3. Organic relationship milestones (`min_friend:60` + `not_pinned:ket_nghia` -> `ket_nghia`).
-## 4. Authored 3-stage NPC courtship arcs (`Spark -> Trial -> Vow dao_lu`, spacing, 1/season cap).
+## 4. Authored 3-stage NPC courtship arcs (`Spark -> Trial -> Vow dao_lu`, spacing, 2/season default cap).
 ## 5. Hard player-agency guardrail (`attitude >= 35`, `dao_lu`, explicit & auto-derived protected romance flags).
 ## 6. World-state sect-war branching inside courtship (`"peace"` vs `requires_sect_war: true` parting branch).
 ## 7. Timed & pool-refill cast arrivals (`BuildGenerator` canonical spawn, ties, flags, MoneyLedger Formula H `|gap| == 0`).
@@ -545,7 +545,35 @@ func test_three_stage_authored_courtship_arc_spark_trial_vow_dao_lu() -> void:
 	var fx: Dictionary = _make_world_fixture()
 	var db: WorldDB = fx.db as WorldDB
 
-	# Seed a second eligible arc to also verify the 1 courtship advance/season continent cap.
+	# Seed a second and third eligible arc to verify the 2 courtship advances/season default continent cap (AC-NA-07).
+	db.add("people", {
+		"name": "Hàn Truy Phong",
+		"cast_key": "han_truy_phong",
+		"alive": true,
+		"gender": "male",
+		"age": 25.0,
+		"realm_index": 1,
+		"stage": 1,
+		"sect_id": str(fx.s_bt),
+		"sect_rank": "noi_mon",
+		"location_id": str(fx.pl_bt),
+		"home_id": str(fx.pl_bt),
+		"attitude": 0,
+	})
+	db.add("people", {
+		"name": "Chương Vũ Cầm",
+		"cast_key": "chuong_vu_cam",
+		"alive": true,
+		"gender": "female",
+		"age": 24.0,
+		"realm_index": 1,
+		"stage": 1,
+		"sect_id": str(fx.s_tx),
+		"sect_rank": "noi_mon",
+		"location_id": str(fx.pl_tx),
+		"home_id": str(fx.pl_tx),
+		"attitude": 0,
+	})
 	var arc2: Dictionary = {
 		"id": "court_02_tca_lth",
 		"actor_a": "tham_chieu_anh",
@@ -562,22 +590,39 @@ func test_three_stage_authored_courtship_arc_spark_trial_vow_dao_lu() -> void:
 			}],
 		}],
 	}
-	var doc: Dictionary = {"courtship_arcs": [_sample_courtship_arc(), arc2]}
+	var arc3: Dictionary = {
+		"id": "court_03_htp_cvc",
+		"actor_a": "han_truy_phong",
+		"actor_b": "chuong_vu_cam",
+		"stages": [{
+			"stage": 1,
+			"min_year": 1214,
+			"min_friend": 0,
+			"branches": [{
+				"branch_id": "spark_3",
+				"set_world_flags": ["cl_court_03_spark_cap"],
+				"headline_vi": "{a} cùng {b} tương phùng.",
+				"headline_en": "{a} and {b} crossed paths.",
+			}],
+		}],
+	}
+	var doc: Dictionary = {"courtship_arcs": [_sample_courtship_arc(), arc2, arc3]}
 
 	# Seed initial friend = 40 at 1214 s0.
 	Ties.write_soft(gd, db, str(fx.p_a), str(fx.p_b), "friend", 40, 1214 * 4 + 0)
 
-	# Stage 1 fires in 1214 s0 (and continent cap = 1 holds arc2 back until next season!).
+	# Stage 1 fires in 1214 s0 for arc1 & arc2 (default continent cap = 2 holds arc3 back until next season!).
 	var s1_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1214, 0, [], null, null, str(fx.p_player), doc)
-	assert_eq(s1_ids.size(), 1, "at most 1 courtship stage advance per season")
+	assert_eq(s1_ids.size(), 2, "at most 2 courtship stage advances per season")
 	assert_true(_EventStore.has_flag(db, "world", "cl_court_01_spark", 1214 * 4 + 0))
-	assert_false(_EventStore.has_flag(db, "world", "cl_court_02_spark", 1214 * 4 + 0), "second arc waits for next season due to 1/season cap")
+	assert_true(_EventStore.has_flag(db, "world", "cl_court_02_spark", 1214 * 4 + 0))
+	assert_false(_EventStore.has_flag(db, "world", "cl_court_03_spark_cap", 1214 * 4 + 0), "third arc waits for next season due to 2/season cap")
 	assert_eq(int(CastLifeEngine.state(db).courtships["court_01_bnl_tvt"].stage), 1)
 
-	# Too early for arc1 Stage 2 (1214 s2 -> only 2 seasons elapsed, min_year=1215), so arc2 takes this season's slot.
+	# Too early for arc1 Stage 2 (1214 s2 -> only 2 seasons elapsed, min_year=1215), so arc3 takes this season's slot.
 	var s1b_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1214, 2, [], null, null, str(fx.p_player), doc)
 	assert_eq(s1b_ids.size(), 1)
-	assert_true(_EventStore.has_flag(db, "world", "cl_court_02_spark", 1214 * 4 + 2))
+	assert_true(_EventStore.has_flag(db, "world", "cl_court_03_spark_cap", 1214 * 4 + 2))
 	assert_eq(int(CastLifeEngine.state(db).courtships["court_01_bnl_tvt"].stage), 1, "min_seasons_since_prev & min_year prevent premature Stage 2")
 
 	# Stage 2 fires in 1215 s0 (4 seasons since Stage 1, friend >= 50).
@@ -867,7 +912,7 @@ func test_save_load_persistence_and_determinism_across_reloads() -> void:
 	var db: WorldDB = fx.db as WorldDB
 
 	var doc: Dictionary = {
-		"featured_cast": ["bach_ngung_lo", "to_van_thanh", "tham_chieu_anh"],
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh", "tham_chieu_anh", "luc_thuong_hai"],
 		"timed_arrivals": [
 			{
 				"cast_key": "ly_tu_yen",
@@ -1526,3 +1571,161 @@ func test_apply_market_shocks_clamps_delta_duration_and_prices_across_classes_an
 	assert_eq(int((shocks[2] as Dictionary).expires_season), abs_s + 24, "crafted positive duration clamped to 24")
 	assert_near(float((shocks[3] as Dictionary).delta), -0.6, 1e-6, "crafted negative delta clamped to -0.6")
 	assert_eq(int((shocks[3] as Dictionary).expires_season), abs_s + 1, "zero duration clamped to 1")
+
+
+# --- 11. Story 4.1 (AC-NA-07 / AC-NA-08): 4/2 Caps & Shared w_npc_arcs.actor_claims Coordination ---
+
+func test_raised_default_caps_and_shared_actor_claims_coordination() -> void:
+	var gd: GameData = game_data()
+	assert_eq(CastLifeEngine.DEFAULT_MAX_SCENARIOS_PER_SEASON, 4, "default scenario cap raised to 4")
+	assert_eq(CastLifeEngine.DEFAULT_MAX_COURTSHIPS_PER_SEASON, 2, "default courtship cap raised to 2")
+	var live_doc: Dictionary = gd.cast_life_events()
+	assert_eq(int(live_doc.get("max_scenarios_per_season", -1)), 4, "cast_life_events.json max_scenarios_per_season == 4")
+	assert_eq(int(live_doc.get("max_courtships_per_season", -1)), 2, "cast_life_events.json max_courtships_per_season == 2")
+
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var pid_pl: String = str(fx.p_player)
+	var pid_a: String = str(fx.p_a)
+	var pid_b: String = str(fx.p_b)
+	var pid_c: String = str(fx.p_c)
+	var pid_d: String = str(fx.p_d)
+
+	# Add 3 extra cast members so 5 solo scenarios can fire concurrently under the raised default cap of 4.
+	var extra_keys: Array = ["cast_cap_e", "cast_cap_f", "cast_cap_g"]
+	var extra_pids: Array = []
+	for ek in extra_keys:
+		extra_pids.append(db.add("people", {
+			"name": "NPC_" + str(ek),
+			"cast_key": str(ek),
+			"alive": true,
+			"gender": "male",
+			"age": 25.0,
+			"realm_index": 1,
+			"stage": 1,
+			"sect_id": str(fx.s_bt),
+			"sect_rank": "noi_mon",
+			"location_id": str(fx.pl_bt),
+			"home_id": str(fx.pl_bt),
+			"attitude": 0,
+		}))
+
+	var solo_scenarios: Array = []
+	for i in range(5):
+		solo_scenarios.append({
+			"id": "cl_cap_solo_%d" % i,
+			"category": "expedition",
+			"year_min": 1210,
+			"year_max": 1350,
+			"cooldown_seasons": 4,
+			"max_fires": 1,
+			"actors": [{"role": "a", "realm_min": 1, "realm_max": 4}],
+			"outcomes": [{
+				"id": "ok",
+				"weight": 100,
+				"headline_vi": "{a} du lịch %d." % i,
+				"headline_en": "{a} ventured %d." % i,
+			}],
+		})
+	var cap_doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh", "tham_chieu_anh", "luc_thuong_hai", "cast_cap_e", "cast_cap_f", "cast_cap_g"],
+		"scenarios": solo_scenarios,
+	}
+
+	var abs_1210_0: int = 1210 * 4 + 0
+	var test_rng := rng(1101)
+	var rng_before: int = test_rng.state
+	var fired_s0: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1210, 0, [], null, null, pid_pl, cap_doc)
+	assert_eq(fired_s0.size(), 4, "default cap allows 4 scenarios in one season (5th waits)")
+	assert_eq(test_rng.state, rng_before, "0 session.rng draws during scenario claims")
+
+	# Every fired scenario participant holds a same-season cast_life claim that expires on abs_season + 1.
+	var arcs_rec: Dictionary = db.npc_arcs()
+	var claims_d: Dictionary = Dictionary(arcs_rec.get("actor_claims", {}))
+	var scen_claim_count: int = 0
+	for c_pid in claims_d.keys():
+		var c_entry: Dictionary = claims_d[c_pid] as Dictionary
+		assert_eq(str(c_entry.get("owner", "")), "cast_life")
+		assert_true(str(c_entry.get("ref_id", "")).begins_with("scenario:cl_cap_solo_"))
+		assert_eq(int(c_entry.get("until_season", -1)), abs_1210_0, "scenario claim lasts strictly for abs_season")
+		assert_true(WorldTicker.is_actor_claimed(db, str(c_pid), abs_1210_0), "actor claimed in firing season")
+		assert_false(WorldTicker.is_actor_claimed(db, str(c_pid), abs_1210_0 + 1), "scenario claim expires next season")
+		assert_false(
+			WorldTicker.try_claim_actors(db, [str(c_pid)], "arc", "arc_conflict_1", abs_1210_0 + 4, abs_1210_0),
+			"arc engine cannot double-claim actor in same season as scenario"
+		)
+		scen_claim_count += 1
+	assert_eq(scen_claim_count, 4, "4 distinct actors hold same-season scenario claims")
+
+	# Next season: 5th scenario fires cleanly.
+	var fired_s1: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1210, 1, [], null, null, pid_pl, cap_doc)
+	assert_eq(fired_s1.size(), 1, "remaining 5th scenario fires on next season")
+
+	# Pre-existing `arc` claim blocks BOTH courtship advancement AND scenario firing on that actor.
+	var fx2: Dictionary = _make_world_fixture()
+	var db2: WorldDB = fx2.db as WorldDB
+	var p2_a: String = str(fx2.p_a)
+	var p2_b: String = str(fx2.p_b)
+	var p2_pl: String = str(fx2.p_player)
+	var abs_1214_0: int = 1214 * 4 + 0
+	Ties.write_soft(gd, db2, p2_a, p2_b, "friend", 45, abs_1214_0)
+	assert_true(WorldTicker.try_claim_actors(db2, [p2_a], "arc", "arc_forbidden_99", abs_1214_0 + 2, abs_1214_0))
+
+	var pair_doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh"],
+		"courtship_arcs": [_sample_courtship_arc()],
+		"scenarios": [{
+			"id": "cl_pair_blocked_by_arc",
+			"category": "expedition",
+			"year_min": 1214,
+			"year_max": 1350,
+			"cooldown_seasons": 4,
+			"max_fires": 2,
+			"actors": [
+				{"role": "a", "realm_min": 1, "realm_max": 4},
+				{"role": "b", "realm_min": 1, "realm_max": 4},
+			],
+			"outcomes": [{
+				"id": "ok",
+				"weight": 100,
+				"headline_vi": "{a} cùng {b} đồng hành.",
+				"headline_en": "{a} and {b} traveled together.",
+			}],
+		}],
+	}
+	var blocked_ids: Array = CastLifeEngine.tick_season(db2, gd, rng(1102), 1214, 0, [], null, null, p2_pl, pair_doc)
+	assert_eq(blocked_ids.size(), 0, "active arc claim blocks both courtship and scenario on claimed actor")
+
+	# Once arc releases its claim, courtship Stage 1 advances and claims [p2_a, p2_b], blocking the scenario from colliding!
+	assert_eq(WorldTicker.release_actor_claims(db2, "arc", "arc_forbidden_99"), 1)
+	var stage1_ids: Array = CastLifeEngine.tick_season(db2, gd, rng(1102), 1214, 0, [], null, null, p2_pl, pair_doc)
+	assert_eq(stage1_ids.size(), 1, "courtship Stage 1 fires and claims pair, preventing same-season scenario collision")
+	assert_true(WorldTicker.is_actor_claimed(db2, p2_a, abs_1214_0), "courtship Stage 1 claims actor A")
+	assert_true(WorldTicker.is_actor_claimed(db2, p2_b, abs_1214_0), "courtship Stage 1 claims actor B")
+	assert_false(
+		WorldTicker.is_actor_claimed(db2, p2_a, abs_1214_0, "cast_life", "courtship:court_01_bnl_tvt"),
+		"claim owner/ref matches cast_life courtship:court_01_bnl_tvt"
+	)
+	assert_false(
+		WorldTicker.try_claim_actors(db2, [p2_a, p2_b], "arc", "arc_forbidden_100", abs_1214_0 + 8, abs_1214_0),
+		"multi-season courtship claim blocks NpcArcEngine from stealing pair into conflicting forbidden_bond"
+	)
+
+	# Player courting takes precedence mid-courtship -> releases courtship claim immediately (AC-NA-08).
+	_EventStore.set_flag(db2, p2_pl, "custom_player_promise_bnl", -1, true)
+	var yielded_ids: Array = CastLifeEngine.tick_season(db2, gd, rng(1102), 1214, 1, [], null, null, p2_pl, {"courtship_arcs": [_sample_courtship_arc()]})
+	assert_eq(yielded_ids.size(), 0, "player courting blocks courtship progression")
+	assert_false(WorldTicker.is_actor_claimed(db2, p2_a, abs_1214_0 + 1), "player courting releases actor A courtship claim")
+	assert_false(WorldTicker.is_actor_claimed(db2, p2_b, abs_1214_0 + 1), "player courting releases actor B courtship claim")
+	_EventStore.clear_flag(db2, p2_pl, "custom_player_promise_bnl")
+
+	# Stage 2 re-claims pair; Stage 3 terminal vow (dao_lu) releases claims immediately upon completion.
+	var court_only: Dictionary = {"courtship_arcs": [_sample_courtship_arc()]}
+	assert_eq(CastLifeEngine.tick_season(db2, gd, rng(1102), 1215, 0, [], null, null, p2_pl, court_only).size(), 1, "Stage 2 advances")
+	assert_true(WorldTicker.is_actor_claimed(db2, p2_a, 1215 * 4), "Stage 2 refreshes claim on actor A")
+	assert_true(WorldTicker.is_actor_claimed(db2, p2_b, 1215 * 4), "Stage 2 refreshes claim on actor B")
+	assert_eq(CastLifeEngine.tick_season(db2, gd, rng(1102), 1216, 0, [], null, null, p2_pl, court_only).size(), 1, "Stage 3 completes")
+	assert_false(WorldTicker.is_actor_claimed(db2, p2_a, 1216 * 4), "terminal courtship releases actor A claim immediately")
+	assert_false(WorldTicker.is_actor_claimed(db2, p2_b, 1216 * 4), "terminal courtship releases actor B claim immediately")
+	# Unused locals guard check (pid_a..pid_d, extra_pids referenced cleanly).
+	assert_true(pid_a != "" and pid_b != "" and pid_c != "" and pid_d != "" and extra_pids.size() == 3)

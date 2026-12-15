@@ -16,6 +16,10 @@ func test_the_frontend_names_only_allowlisted_session_members_and_no_terminal_co
 	assert_true(allowed.size() > 40, "the allowlist was derived from the marks (%d members)" % allowed.size())
 	assert_true(allowed.has("cultivate") and allowed.has("run") and allowed.has("has_pending_event") and not allowed.has("sync_player"),
 		"actions, jobs and reads are in; internal methods are out")
+	assert_true(
+		allowed.has("validate_frontend_block") and allowed.has("clear_frontend_life_block") and not allowed.has("evict_all_caches"),
+		"marked static funcs are in; unmarked static funcs are out"
+	)
 	var files: Array = []
 	_collect(UI_ROOT, files)
 	assert_true(files.size() > 10, "the scan found the UI code (%d files)" % files.size())
@@ -66,7 +70,7 @@ func test_gameplay_code_never_references_debug_terminal_or_ui() -> void:
 	assert_true(hits.is_empty(), "gameplay code (ADR-0006 Decision 4 / AC-GL-04) must never reference debug_terminal or ui:\n" + "\n".join(hits))
 
 
-## The GameSession members a frontend may use: every func whose doc comment carries one of the three marks.
+## The GameSession members a frontend may use: every func or static func whose doc comment carries one of the three marks.
 static func _allowlist() -> Dictionary:
 	var out: Dictionary = {}
 	var doc: Array = []
@@ -74,11 +78,19 @@ static func _allowlist() -> Dictionary:
 		if line.begins_with("##"):
 			doc.append(line)
 			continue
+		var fn_prefix_len: int = -1
 		if line.begins_with("func "):
-			var name: String = line.substr(5, line.find("(") - 5)
-			for d in doc:
-				if str(d).begins_with("## Action.") or str(d).begins_with("## Job.") or str(d).begins_with("## Read-only."):
-					out[name] = true
+			fn_prefix_len = 5
+		elif line.begins_with("static func "):
+			fn_prefix_len = 12
+		if fn_prefix_len > 0:
+			var paren: int = line.find("(")
+			if paren > fn_prefix_len:
+				var name: String = line.substr(fn_prefix_len, paren - fn_prefix_len).strip_edges()
+				for d in doc:
+					if str(d).begins_with("## Action.") or str(d).begins_with("## Job.") or str(d).begins_with("## Read-only."):
+						out[name] = true
+						break
 		doc = []
 	return out
 
