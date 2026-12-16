@@ -16,7 +16,7 @@ namespace wc {
 // - WorldEconomy._world_shares (Formula D)
 // - CraftEconomy.draw_inputs (Formulas F & G)
 // - CraftEconomy.settle (Formulas D, E, F, H)
-// - WorldEconomy._flows (Formula F)
+// - WorldEconomy._flows (Formula F) runs in GDScript before step_economy_markets so both backends share exact 2.02s soft pool reserve floor clearing
 // - Unified step_economy_markets pipeline (raw price + compose + local_prices + craft settle + world_shares)
 // 100% Godot-free C++17 header.
 

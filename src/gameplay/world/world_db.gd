@@ -549,6 +549,29 @@ func get_s2_age_slot(sl: int) -> float:
 	return _s2_age[sl] if (sl >= 0 and sl < _s2_age.size()) else 0.0
 
 
+## Read-only COW view of the People Sim SoA `age` column (`_s2_age`).
+func s2_age_view() -> PackedFloat64Array:
+	return _s2_age
+
+
+## Read-only COW view of the People Sim SoA deferred-age dirty flags (`_s2_age_dirty`).
+func s2_age_dirty_view() -> PackedByteArray:
+	return _s2_age_dirty
+
+
+## Returns [param pid]'s deferred SoA `age` when dirty, otherwise [param fallback].
+func s2_age_of(pid: String, fallback: float = 0.0) -> float:
+	if not _any_age_dirty or pid == "":
+		return fallback
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v == null:
+		return fallback
+	var sl: int = int(sl_v)
+	if sl >= 0 and sl < _s2_age_dirty.size() and sl < _s2_age.size() and _s2_age_dirty[sl] == 1:
+		return _s2_age[sl]
+	return fallback
+
+
 ## Marks person [param pid]'s People Sim SoA slot dirty so the next [method ensure_people_soa] resyncs it.
 func mark_s2_dirty(pid: String) -> void:
 	if (not _s2_soa_ready and not _ag_native_synced) or pid == "":
@@ -595,6 +618,11 @@ func mark_s2_dirty_slot(sl: int) -> void:
 	if _s2_soa_ready and sl >= 0 and sl < _s2_dirty.size() and _s2_dirty[sl] == 0:
 		_s2_dirty[sl] = 1
 		_s2_dirty_queue.append(sl)
+	mark_ag_dirty_slot(sl)
+
+
+## Marks Agency SoA and native Agency slot [param sl] dirty without triggering a People Sim SoA resync.
+func mark_ag_dirty_slot(sl: int) -> void:
 	if _ag_soa_ready and sl >= 0 and sl < _ag_dirty.size() and _ag_dirty[sl] == 0:
 		_ag_dirty[sl] = 1
 		_ag_dirty_queue.append(sl)
@@ -812,6 +840,25 @@ func refresh_s2_prov_sb_from_econ() -> void:
 		var fsl: int = _econ_slots[fi] if has_slots else int(_person_slot.get(fp.id, -1))
 		if fsl >= 0 and fsl < n_sl:
 			_s2_prov_sb_mult[fsl] = (1.0 + float(fp.get("prov", 0.0))) * (1.0 + float(fp.get("stone_boost", 0.0)))
+
+
+## Flushes pending People Sim SoA dirty slots in place when the SoA dimensions and context still match
+## [param cur_player_id] (skipping [method ensure_living_slots] mid-tick); otherwise falls back to
+## [method ensure_people_soa]. Returns true when the fast in-place flush ran.
+func flush_s2_dirty_queue(cur_player_id: Variant = null) -> bool:
+	var eff_pid: String = str(cur_player_id) if cur_player_id != null else player_id()
+	if (
+		_s2_soa_ready
+		and _s2_age.size() == _slot_recs.size()
+		and _s2_player_id == eff_pid
+		and _s2_last_counts[0] == _tables.places.size()
+		and _s2_last_counts[1] == _tables.sects.size()
+		and _s2_last_counts[2] == _tables.regions.size()
+	):
+		_flush_s2_dirty_queue(eff_pid, _tables.sects, _tables.people, _person_slot)
+		return true
+	ensure_people_soa()
+	return false
 
 
 func _flush_s2_dirty_queue(cur_pl_id: String, sects_tbl: Dictionary, people_tbl: Dictionary, pslot: Dictionary) -> void:
@@ -3158,20 +3205,281 @@ func give_item(item_id: String, owner_id: String) -> bool:
 	return true
 
 
+const MAX_NPC_ITEMS_ON_DEATH: int = 16
+const MAX_ESTATE_T01_EQUIPPED_TRANSFER: int = 2
+const _PROTECTED_ITEM_OWNER_PREFIXES: PackedStringArray = ["claim:", "vault:", "showcase:", "auction:", "market:"]
+
+
+## Returns true when this DB's `w_observer_state` is in a strict read-only detached observer mode
+## (`OBSERVER_READONLY` or `POST_DEATH_OBSERVER`) where watchlist flags must never perturb simulation state.
+func is_readonly_observer_mode() -> bool:
+	var wtbl_v: Variant = _tables.get("world", null)
+	if not (wtbl_v is Dictionary):
+		return false
+	var obs_v: Variant = (wtbl_v as Dictionary).get("w_observer_state", null)
+	if not (obs_v is Dictionary):
+		return false
+	var sm: String = _str_field(obs_v as Dictionary, "session_mode")
+	return sm == "OBSERVER_READONLY" or sm == "POST_DEATH_OBSERVER"
+
+
+func _is_in_observer_watch_or_memorial(pid: String) -> bool:
+	if pid == "":
+		return false
+	var wtbl_v: Variant = _tables.get("world", null)
+	if not (wtbl_v is Dictionary):
+		return false
+	var obs_v: Variant = (wtbl_v as Dictionary).get("w_observer_state", null)
+	if not (obs_v is Dictionary):
+		return false
+	var obs: Dictionary = obs_v as Dictionary
+	for list_key in ["watchlist_npcs", "memorials"]:
+		var entries_v: Variant = obs.get(list_key, null)
+		if entries_v is Array:
+			for raw_e in entries_v as Array:
+				if raw_e is Dictionary:
+					var ed: Dictionary = raw_e as Dictionary
+					var eid: String = str(ed.get("pid", ed.get("person_id", ed.get("id", "")))).strip_edges()
+					if eid == pid:
+						return true
+				elif str(raw_e).strip_edges() == pid:
+					return true
+		elif entries_v is Dictionary and (entries_v as Dictionary).has(pid):
+			return true
+	return false
+
+
+## Collects item IDs currently referenced by active `w_npc_arcs` (`dest_ref_id` / item fields)
+## or recorded in `w_world_ledgers.artifacts`.
+func collect_active_arc_item_refs() -> Dictionary:
+	var out: Dictionary = {}
+	var wtbl_v: Variant = _tables.get("world", null)
+	if not (wtbl_v is Dictionary):
+		return out
+	var wtbl: Dictionary = wtbl_v as Dictionary
+	var arcs_v: Variant = wtbl.get(NPC_ARCS_RECORD_ID, null)
+	if arcs_v is Dictionary:
+		var active_v: Variant = (arcs_v as Dictionary).get("active", null)
+		if active_v is Array:
+			for raw_arc in active_v as Array:
+				if not (raw_arc is Dictionary):
+					continue
+				var arc: Dictionary = raw_arc as Dictionary
+				for rk in ["dest_ref_id", "item_id", "relic_id", "target_item_id"]:
+					var rv: String = _str_field(arc, rk).strip_edges()
+					if rv != "":
+						out[rv] = true
+				var data_v: Variant = arc.get("data", null)
+				if data_v is Dictionary:
+					var dd: Dictionary = data_v as Dictionary
+					for rk in ["dest_ref_id", "item_id", "relic_id", "target_item_id"]:
+						var rv: String = _str_field(dd, rk).strip_edges()
+						if rv != "":
+							out[rv] = true
+	var ledgers_v: Variant = wtbl.get("w_world_ledgers", null)
+	if ledgers_v is Dictionary:
+		var arts_v: Variant = (ledgers_v as Dictionary).get("artifacts", null)
+		if arts_v is Dictionary:
+			for aid in arts_v as Dictionary:
+				var said: String = str(aid).strip_edges()
+				if said != "":
+					out[said] = true
+	return out
+
+
+## Returns true if [param item] is protected by mandatory economic/design exemptions and must NEVER
+## be scrapped by estate sinks or S11 clutter compaction (#106, #107, #108).
+static func is_item_sink_exempt(item: Dictionary, active_arc_item_refs: Dictionary = {}) -> bool:
+	if bool(item.get("consigned", false)) or bool(item.get("reserved", false)):
+		return true
+	if _str_field(item, "auction_id") != "":
+		return true
+	var owner_id: String = _str_field(item, "owner_id")
+	if owner_id.contains(":"):
+		return true
+	for pref in _PROTECTED_ITEM_OWNER_PREFIXES:
+		if owner_id.begins_with(pref):
+			return true
+	var kind: String = _str_field(item, "kind")
+	if kind == "talisman" or kind == "pill":
+		return true
+	if int(item.get("tier", 0)) >= 2:
+		return true
+	if bool(item.get("unique", false)) or bool(item.get("legendary", false)):
+		return true
+	if _str_field(item, "named") != "":
+		return true
+	var rar_v: Variant = item.get("rarity", null)
+	if rar_v is String and _RELIC_LEGENDARY_RARITIES.has((rar_v as String).strip_edges().to_lower()):
+		return true
+	var prov_v: Variant = item.get("provenance", null)
+	if prov_v != null:
+		if prov_v is Array and not (prov_v as Array).is_empty():
+			return true
+		if prov_v is Dictionary and not (prov_v as Dictionary).is_empty():
+			return true
+		if prov_v is String and (prov_v as String).strip_edges() != "":
+			return true
+	var iid: String = _str_field(item, "id")
+	if iid != "" and not active_arc_item_refs.is_empty() and active_arc_item_refs.has(iid):
+		return true
+	return false
+
+
 ## Moves a dead person's items to killer, heir, or Lost at [param place_id]; clears `equipped`.
+## For unwatched non-player dying NPCs, applies the safe estate sink (#103 P0-1, #104 P0-3):
+## transfers all exempted items (T2+, talismans, pills, unique/legendary/provenance, consigned/claim/vault,
+## active-arc refs) plus at most the top 2 highest-value equipped T0/1 items if the taker is under
+## [constant MAX_NPC_ITEMS_ON_DEATH], scrapping surplus unequipped/bound T0/1 starter gear cleanly.
 func items_on_death(person_id: String, place_id: String, killer_id: String = "", heir_id: String = "") -> Array:
 	var moved: Array = []
 	var taker: String = killer_id if killer_id != "" else heir_id
-	for item in items_of(person_id):
+	var owned: Array = items_of(person_id)
+	var person: Dictionary = get_record("people", person_id)
+	var readonly_obs: bool = is_readonly_observer_mode()
+	var preserve_all: bool = person.is_empty()
+	if not preserve_all:
+		var pl_id: String = player_id()
+		var is_pl: bool = (
+			bool(person.get("is_player", false))
+			or bool(person.get("prior_player", false))
+			or bool(person.get("prior_life", false))
+			or bool(person.get("was_player", false))
+			or (person_id != "" and person_id == pl_id)
+		)
+		var killed_by_player: bool = false
+		if killer_id != "":
+			if pl_id != "" and killer_id == pl_id:
+				killed_by_player = true
+			else:
+				var krec: Dictionary = peek_record("people", killer_id)
+				killed_by_player = not krec.is_empty() and bool(krec.get("is_player", false))
+		var known_to_player: bool = (
+			bool(person.get("met_player", false))
+			or int(person.get("attitude", 0)) != 0
+			or (
+				pl_id != ""
+				and person_id != ""
+				and not _tables.ties.is_empty()
+				and not tie_between(pl_id, person_id).is_empty()
+			)
+		)
+		var is_watched: bool = (
+			not readonly_obs
+			and (bool(person.get("observer_watched", false)) or _is_in_observer_watch_or_memorial(person_id))
+		)
+		preserve_all = is_pl or killed_by_player or known_to_player or is_watched
+
+	if preserve_all:
+		for item in owned:
+			var to_taker: bool = taker != "" and not bool(item.get("bound", false))
+			set_owner(item, taker if to_taker else place_id)
+			item.erase("lost_since")
+			mark_lost(item, not to_taker)
+			moved.append(_str_field(item, "id"))
+		if not person.is_empty():
+			person["equipped"] = []
+			person["equip_slots"] = {}
+		return moved
+
+	var equipped_set: Dictionary = {}
+	var raw_eq: Variant = person.get("equipped", null)
+	if raw_eq is Array:
+		for raw_eid in raw_eq as Array:
+			var seid: String = str(raw_eid)
+			if seid != "":
+				equipped_set[seid] = true
+	var raw_es: Variant = person.get("equip_slots", null)
+	if raw_es is Dictionary:
+		for raw_sk in raw_es as Dictionary:
+			var ssk: String = str(raw_sk)
+			if ssk != "":
+				equipped_set[ssk] = true
+	var natal_id: String = _str_field(person, "natal_item_id")
+	if natal_id != "":
+		equipped_set[natal_id] = true
+
+	var active_arc_item_refs: Dictionary = collect_active_arc_item_refs()
+	var taker_rec: Dictionary = get_record("people", taker) if taker != "" else {}
+	var taker_is_protected: bool = false
+	var taker_item_count: int = 0
+	if taker != "":
+		taker_item_count = items_of(taker).size()
+		if not taker_rec.is_empty():
+			var taker_pl: bool = (
+				bool(taker_rec.get("is_player", false))
+				or taker == player_id()
+			)
+			var taker_watched: bool = (
+				not readonly_obs
+				and (bool(taker_rec.get("observer_watched", false)) or _is_in_observer_watch_or_memorial(taker))
+			)
+			taker_is_protected = taker_pl or taker_watched
+
+	var to_transfer: Array[Dictionary] = []
+	var equipped_t01_candidates: Array[Dictionary] = []
+	var to_scrap_ids: Array[String] = []
+	for item_v in owned:
+		if not (item_v is Dictionary):
+			continue
+		var item: Dictionary = item_v as Dictionary
+		var iid: String = _str_field(item, "id")
+		var kind: String = _str_field(item, "kind")
+		var is_bound: bool = bool(item.get("bound", false))
+		if iid == "" or is_item_sink_exempt(item, active_arc_item_refs):
+			to_transfer.append(item)
+		elif kind == "cong_phap":
+			if is_bound:
+				to_scrap_ids.append(iid)
+			elif taker != "" and not taker_is_protected and taker_item_count >= MAX_NPC_ITEMS_ON_DEATH:
+				to_scrap_ids.append(iid)
+			else:
+				to_transfer.append(item)
+		elif kind == "artifact":
+			var is_generated_art: bool = item.has("tier") or item.has("grade") or item.has("base")
+			if not is_generated_art:
+				to_transfer.append(item)
+			elif not is_bound and equipped_set.has(iid):
+				equipped_t01_candidates.append(item)
+			else:
+				to_scrap_ids.append(iid)
+		else:
+			to_transfer.append(item)
+
+	if not equipped_t01_candidates.is_empty():
+		if equipped_t01_candidates.size() > 1:
+			equipped_t01_candidates.sort_custom(
+				func(a: Dictionary, b: Dictionary) -> bool:
+					var va: float = float(a.get("value", 0.0))
+					var vb: float = float(b.get("value", 0.0))
+					if va != vb:
+						return va > vb
+					return _str_field(a, "id") < _str_field(b, "id")
+			)
+		var max_keep: int = 0
+		if taker != "":
+			if taker_is_protected:
+				max_keep = equipped_t01_candidates.size()
+			else:
+				max_keep = mini(MAX_ESTATE_T01_EQUIPPED_TRANSFER, maxi(0, MAX_NPC_ITEMS_ON_DEATH - taker_item_count))
+		for i in equipped_t01_candidates.size():
+			var cand: Dictionary = equipped_t01_candidates[i]
+			if i < max_keep:
+				to_transfer.append(cand)
+			else:
+				to_scrap_ids.append(_str_field(cand, "id"))
+
+	for item in to_transfer:
 		var to_taker: bool = taker != "" and not bool(item.get("bound", false))
 		set_owner(item, taker if to_taker else place_id)
 		item.erase("lost_since")
 		mark_lost(item, not to_taker)
 		moved.append(_str_field(item, "id"))
-	var person: Dictionary = get_record("people", person_id)
-	if not person.is_empty():
-		person["equipped"] = []
-		person["equip_slots"] = {}
+	for sid in to_scrap_ids:
+		if sid != "":
+			remove("items", sid)
+	person["equipped"] = []
+	person["equip_slots"] = {}
 	return moved
 
 
@@ -5040,6 +5348,329 @@ func prune_events(event_ids: Array) -> int:
 # --- Serialization ----------------------------------------------------------------
 
 
+const _MANUAL_TECH_DEF_KEYS: PackedStringArray = [
+	"tech_id",
+	"name",
+	"tier",
+	"tech_kind",
+	"names",
+	"layers",
+	"bonuses",
+	"passives",
+	"abilities",
+	"seal_clusters",
+	"origin",
+	"effects",
+]
+
+
+static func _extract_manual_tech_def(item: Dictionary) -> Dictionary:
+	var mdef: Dictionary = {}
+	for mk in _MANUAL_TECH_DEF_KEYS:
+		if not item.has(mk):
+			continue
+		var mv: Variant = item[mk]
+		if mk == "passives" and mv == null:
+			continue
+		if mk == "effects" and mv is Array and (mv as Array).is_empty():
+			continue
+		mdef[mk] = mv
+	return mdef
+
+
+static func _canon_tech_norm_value(v: Variant) -> Variant:
+	var t: int = typeof(v)
+	if t == TYPE_FLOAT:
+		var f: float = v as float
+		if is_finite(f) and f == floor(f) and absf(f) < 9007199254740992.0:
+			return int(f)
+		return v
+	if t == TYPE_DICTIONARY:
+		var d: Dictionary = v as Dictionary
+		var out: Dictionary = {}
+		var changed: bool = false
+		for k in d:
+			var orig: Variant = d[k]
+			var nv: Variant = _canon_tech_norm_value(orig)
+			if changed:
+				out[k] = nv
+			elif not is_same(nv, orig):
+				changed = true
+				out = d.duplicate(false)
+				out[k] = nv
+		return out if changed else d
+	if t == TYPE_ARRAY:
+		var a: Array = v as Array
+		var out_a: Array = []
+		var changed_a: bool = false
+		for i in a.size():
+			var orig_a: Variant = a[i]
+			var nv_a: Variant = _canon_tech_norm_value(orig_a)
+			if changed_a:
+				out_a[i] = nv_a
+			elif not is_same(nv_a, orig_a):
+				changed_a = true
+				out_a = a.duplicate(false)
+				out_a[i] = nv_a
+		return out_a if changed_a else a
+	return v
+
+
+static func _canon_tech_key(d: Dictionary) -> String:
+	var canon: String = JSON.stringify(d, "", true, true)
+	if canon.contains(".0") or canon.contains("e"):
+		var norm: Variant = _canon_tech_norm_value(d)
+		if not is_same(norm, d):
+			return JSON.stringify(norm, "", true, true)
+	return canon
+
+
+## Deduplicates repeated technique definitions across `people[*].techniques[*].def` and
+## `items[*]` (`kind == "cong_phap"`) into a deterministic sorted `_tech_pool` array on the
+## serialized output copy without ever mutating live [member _tables] records.
+static func _build_tech_pool_serialized(tables: Dictionary, copy_tables: bool) -> Dictionary:
+	var canon_counts: Dictionary = {}
+	var canon_defs: Dictionary = {}
+	var person_refs: Dictionary = {}  # pid -> {tk -> [canon, has_null_passives]}
+	var item_refs: Dictionary = {}    # iid -> [canon, mdef_keys_dict]
+
+	var people_v: Variant = tables.get("people", null)
+	if people_v is Dictionary:
+		var ptbl: Dictionary = people_v as Dictionary
+		for pid in ptbl:
+			var pv: Variant = ptbl[pid]
+			if not (pv is Dictionary):
+				continue
+			var p: Dictionary = pv as Dictionary
+			var techs_v: Variant = p.get("techniques", null)
+			if not (techs_v is Dictionary) or (techs_v as Dictionary).is_empty():
+				continue
+			var techs: Dictionary = techs_v as Dictionary
+			var p_map: Dictionary = {}
+			for tk in techs:
+				var ev: Variant = techs[tk]
+				if not (ev is Dictionary):
+					continue
+				var ed: Dictionary = ev as Dictionary
+				var dv: Variant = ed.get("def", null)
+				if not (dv is Dictionary):
+					continue
+				var dd: Dictionary = dv as Dictionary
+				if dd.is_empty() or dd.has("_tref"):
+					continue
+				var has_np: bool = dd.has("passives") and dd["passives"] == null
+				var core: Dictionary = dd
+				if has_np:
+					core = dd.duplicate(false)
+					core.erase("passives")
+				if core.is_empty():
+					continue
+				var canon: String = _canon_tech_key(core)
+				var cnt: int = int(canon_counts.get(canon, 0)) + 1
+				canon_counts[canon] = cnt
+				if cnt == 1:
+					canon_defs[canon] = core
+				p_map[tk] = [canon, has_np]
+			if not p_map.is_empty():
+				person_refs[pid] = p_map
+
+	var items_v: Variant = tables.get("items", null)
+	if items_v is Dictionary:
+		var itbl: Dictionary = items_v as Dictionary
+		for iid in itbl:
+			var iv: Variant = itbl[iid]
+			if not (iv is Dictionary):
+				continue
+			var it: Dictionary = iv as Dictionary
+			if _str_field(it, "kind") != "cong_phap" or it.has("_tref") or not it.has("tech_id"):
+				continue
+			var mdef: Dictionary = _extract_manual_tech_def(it)
+			if mdef.size() < 2:
+				continue
+			var canon: String = _canon_tech_key(mdef)
+			var cnt: int = int(canon_counts.get(canon, 0)) + 1
+			canon_counts[canon] = cnt
+			if cnt == 1:
+				canon_defs[canon] = mdef
+			item_refs[iid] = [canon, mdef]
+
+	var shared_keys: Array[String] = []
+	for canon_k in canon_counts:
+		if int(canon_counts[canon_k]) >= 2:
+			shared_keys.append(str(canon_k))
+	if shared_keys.is_empty():
+		return {"tables": tables.duplicate(true) if copy_tables else tables, "pool": []}
+
+	shared_keys.sort()
+	var canon_to_idx: Dictionary = {}
+	var tech_pool: Array = []
+	tech_pool.resize(shared_keys.size())
+	for idx in shared_keys.size():
+		var ck: String = shared_keys[idx]
+		canon_to_idx[ck] = idx
+		var src_def: Dictionary = canon_defs[ck] as Dictionary
+		tech_pool[idx] = src_def.duplicate(true) if copy_tables else src_def
+
+	var out_tables: Dictionary = {}
+	for t_key in tables:
+		var ts: String = str(t_key)
+		if ts == "people" and tables[t_key] is Dictionary:
+			var src_p: Dictionary = tables[t_key] as Dictionary
+			var out_p: Dictionary = {}
+			for pid in src_p:
+				var raw_p: Variant = src_p[pid]
+				if not (raw_p is Dictionary):
+					out_p[pid] = raw_p
+					continue
+				if not person_refs.has(pid):
+					out_p[pid] = (raw_p as Dictionary).duplicate(true) if copy_tables else raw_p
+					continue
+				var p_map: Dictionary = person_refs[pid] as Dictionary
+				var any_pooled: bool = false
+				for tk in p_map:
+					if canon_to_idx.has((p_map[tk] as Array)[0]):
+						any_pooled = true
+						break
+				if not any_pooled:
+					out_p[pid] = (raw_p as Dictionary).duplicate(true) if copy_tables else raw_p
+					continue
+				var p_src: Dictionary = raw_p as Dictionary
+				var p_out: Dictionary = p_src.duplicate(true) if copy_tables else p_src.duplicate(false)
+				var t_src: Dictionary = p_src["techniques"] as Dictionary
+				var t_out: Dictionary = {}
+				for tk in t_src:
+					var ev: Variant = t_src[tk]
+					if p_map.has(tk) and ev is Dictionary:
+						var pair: Array = p_map[tk] as Array
+						var ck_p: String = str(pair[0])
+						if canon_to_idx.has(ck_p):
+							var e_out: Dictionary = (
+								(ev as Dictionary).duplicate(true) if copy_tables else (ev as Dictionary).duplicate(false)
+							)
+							if bool(pair[1]):
+								e_out["def"] = {"_tref": int(canon_to_idx[ck_p]), "_np": true}
+							else:
+								e_out["def"] = {"_tref": int(canon_to_idx[ck_p])}
+							t_out[tk] = e_out
+							continue
+					if copy_tables:
+						t_out[tk] = ev.duplicate(true) if (ev is Dictionary or ev is Array) else ev
+					else:
+						t_out[tk] = ev
+				p_out["techniques"] = t_out
+				out_p[pid] = p_out
+			out_tables[t_key] = out_p
+		elif ts == "items" and tables[t_key] is Dictionary:
+			var src_i: Dictionary = tables[t_key] as Dictionary
+			var out_i: Dictionary = {}
+			for iid in src_i:
+				var raw_i: Variant = src_i[iid]
+				if not (raw_i is Dictionary):
+					out_i[iid] = raw_i
+					continue
+				if not item_refs.has(iid):
+					out_i[iid] = (raw_i as Dictionary).duplicate(true) if copy_tables else raw_i
+					continue
+				var ir: Array = item_refs[iid] as Array
+				var ck_i: String = str(ir[0])
+				if not canon_to_idx.has(ck_i):
+					out_i[iid] = (raw_i as Dictionary).duplicate(true) if copy_tables else raw_i
+					continue
+				var it_src: Dictionary = raw_i as Dictionary
+				var extracted_keys: Dictionary = ir[1] as Dictionary
+				var i_out: Dictionary = {}
+				for fk in it_src:
+					if extracted_keys.has(fk):
+						continue
+					var fv: Variant = it_src[fk]
+					if copy_tables and (fv is Dictionary or fv is Array):
+						i_out[fk] = fv.duplicate(true)
+					else:
+						i_out[fk] = fv
+				i_out["_tref"] = int(canon_to_idx[ck_i])
+				out_i[iid] = i_out
+			out_tables[t_key] = out_i
+		else:
+			var tv: Variant = tables[t_key]
+			out_tables[t_key] = (tv as Dictionary).duplicate(true) if (copy_tables and tv is Dictionary) else tv
+	return {"tables": out_tables, "pool": tech_pool}
+
+
+## Transparently expands `_tech_pool` references back into full independent dictionaries
+## so runtime gameplay code sees zero shared-mutable-dict aliasing.
+## Returns an empty string on success, or a fail-closed error string if any `_tref` is invalid,
+## out-of-range, or present when `_tech_pool` is missing/empty (ADR-0011).
+static func _expand_tech_pool(db: WorldDB, tech_pool: Array) -> String:
+	var pool_size: int = tech_pool.size()
+	var ptbl: Dictionary = db._tables.get("people", {}) as Dictionary
+	for pid in ptbl:
+		var pv: Variant = ptbl[pid]
+		if not (pv is Dictionary):
+			continue
+		var techs_v: Variant = (pv as Dictionary).get("techniques", null)
+		if not (techs_v is Dictionary):
+			continue
+		var techs: Dictionary = techs_v as Dictionary
+		for tk in techs:
+			var ev: Variant = techs[tk]
+			if not (ev is Dictionary):
+				continue
+			var ed: Dictionary = ev as Dictionary
+			var dv: Variant = ed.get("def", null)
+			if dv is Dictionary and (dv as Dictionary).has("_tref"):
+				var dd: Dictionary = dv as Dictionary
+				var raw_tref: Variant = dd["_tref"]
+				if not DataRegistry.is_json_int(raw_tref):
+					return "Person '%s' technique '%s' has non-integer '_tref'." % [str(pid), str(tk)]
+				var tidx: int = int(raw_tref)
+				if tidx < 0 or tidx >= pool_size or not (tech_pool[tidx] is Dictionary):
+					return (
+						"Person '%s' technique '%s' has dangling '_tref' %d (pool size %d)."
+						% [str(pid), str(tk), tidx, pool_size]
+					)
+				var hydrated: Dictionary = (tech_pool[tidx] as Dictionary).duplicate(true)
+				if bool(dd.get("_np", false)):
+					hydrated["passives"] = null
+				ed["def"] = hydrated
+	var itbl: Dictionary = db._tables.get("items", {}) as Dictionary
+	for iid in itbl:
+		var iv: Variant = itbl[iid]
+		if not (iv is Dictionary):
+			continue
+		var it: Dictionary = iv as Dictionary
+		if it.has("_tref"):
+			var raw_itref: Variant = it["_tref"]
+			if not DataRegistry.is_json_int(raw_itref):
+				return "Item '%s' has non-integer '_tref'." % str(iid)
+			var itidx: int = int(raw_itref)
+			if itidx < 0 or itidx >= pool_size or not (tech_pool[itidx] is Dictionary):
+				return "Item '%s' has dangling '_tref' %d (pool size %d)." % [str(iid), itidx, pool_size]
+			var tpl: Dictionary = tech_pool[itidx] as Dictionary
+			it.erase("_tref")
+			for mk in tpl:
+				var mv: Variant = tpl[mk]
+				if mv is Dictionary:
+					it[mk] = (mv as Dictionary).duplicate(true)
+				elif mv is Array:
+					it[mk] = (mv as Array).duplicate(true)
+				else:
+					it[mk] = mv
+		var idv: Variant = it.get("def", null)
+		if idv is Dictionary and (idv as Dictionary).has("_tref"):
+			var idd: Dictionary = idv as Dictionary
+			var raw_idref: Variant = idd["_tref"]
+			if not DataRegistry.is_json_int(raw_idref):
+				return "Item '%s' def has non-integer '_tref'." % str(iid)
+			var ididx: int = int(raw_idref)
+			if ididx < 0 or ididx >= pool_size or not (tech_pool[ididx] is Dictionary):
+				return "Item '%s' def has dangling '_tref' %d (pool size %d)." % [str(iid), ididx, pool_size]
+			var hydrated_i: Dictionary = (tech_pool[ididx] as Dictionary).duplicate(true)
+			if bool(idd.get("_np", false)):
+				hydrated_i["passives"] = null
+			it["def"] = hydrated_i
+	return ""
+
+
 ## Whole database as a JSON-safe Dictionary (`copy_tables = false` avoids peak RAM duplication on disk save).
 func to_dict(copy_tables: bool = true) -> Dictionary:
 	flush_econ_fields()
@@ -5052,9 +5683,15 @@ func to_dict(copy_tables: bool = true) -> Dictionary:
 	for fn_v in flush_fns:
 		if fn_v is Callable and (fn_v as Callable).is_valid():
 			(fn_v as Callable).call(self)
-	if not copy_tables:
-		return {"tables": _tables, "next_id": _next_id}
-	return {"tables": _tables.duplicate(true), "next_id": _next_id.duplicate()}
+	var pooled: Dictionary = _build_tech_pool_serialized(_tables, copy_tables)
+	var out: Dictionary = {
+		"tables": pooled["tables"],
+		"next_id": _next_id.duplicate() if copy_tables else _next_id,
+	}
+	var pool_arr: Array = pooled["pool"] as Array
+	if not pool_arr.is_empty():
+		out["_tech_pool"] = pool_arr
+	return out
 
 
 ## Restores from [method to_dict] output, validates records unless [param skip_validation], and rebuilds indexes.
@@ -5089,6 +5726,15 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 					if raw_tbl[k] is Dictionary:
 						clean[k] = (raw_tbl[k] as Dictionary).duplicate(true) if copy_tables else raw_tbl[k]
 				db._tables[t] = clean
+	var raw_pool_v: Variant = d.get("_tech_pool", null)
+	if raw_pool_v != null and not (raw_pool_v is Array):
+		push_error("WorldDB.from_dict: '_tech_pool' must be an Array")
+		return null
+	var tech_pool: Array = raw_pool_v as Array if raw_pool_v is Array else []
+	var pool_err: String = _expand_tech_pool(db, tech_pool)
+	if pool_err != "":
+		push_error("WorldDB.from_dict: %s" % pool_err)
+		return null
 	db._living_ok = false
 	db._player_id_ok = false
 	var nid_v: Variant = d.get("next_id", {})

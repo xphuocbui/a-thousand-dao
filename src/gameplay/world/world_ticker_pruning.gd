@@ -82,6 +82,9 @@ static func collect_observer_state_watched_ids(world_view: Dictionary) -> Dictio
 					if eid != "":
 						out[eid] = true
 	return out
+const DEAD_CAST_RETAIN_FULL_YEARS: int = 40
+const S11_LOST_CLUTTER_KEEP_YEARS: int = 10
+const S11_MAX_LIVING_NPC_ITEMS: int = 20
 const _STUB_KEEP_KEYS: PackedStringArray = [
 	"id",
 	"name",
@@ -91,10 +94,17 @@ const _STUB_KEEP_KEYS: PackedStringArray = [
 	"nickname",
 	"species",
 	"family_id",
+	"clan_id",
+	"cast_key",
+	"cast_id",
+	"fixed",
+	"realm",
 	"realm_index",
+	"peak_realm_index",
 	"stage",
 	"sect_id",
 	"sect_rank",
+	"authored_rank",
 	"age",
 	"born_year",
 	"birthplace",
@@ -108,14 +118,17 @@ const _STUB_KEEP_KEYS: PackedStringArray = [
 	"heir_id",
 	"heir",
 	"location_id",
+	"home_id",
 	"death_place_id",
 	"created_by",
 	"parent_id",
+	"co_parent_id",
 	"master_id",
 	"breakthrough_ages",
 	"hoa_than_root_tier",
 	"ever_joined_sect",
 	"player_milestones",
+	"has_ledger_or_biography_milestone",
 ]
 
 
@@ -136,12 +149,9 @@ static func _get_s11_protected_entities(
 
 static func _has_durable_milestones(p: Dictionary) -> bool:
 	var pm: Variant = p.get("player_milestones", null)
-	var ba: Variant = p.get("breakthrough_ages", null)
 	return (
 		(pm is Dictionary and not (pm as Dictionary).is_empty())
-		or (ba is Dictionary and not (ba as Dictionary).is_empty())
 		or int(p.get("hoa_than_root_tier", 0)) > 0
-		or bool(p.get("ever_joined_sect", false))
 		or bool(p.get("has_ledger_or_biography_milestone", false))
 	)
 
@@ -213,7 +223,178 @@ static func _has_chronicle_or_biography_event(db: WorldDB, pid: String, player_i
 	return false
 
 
-## S11 Spring-only dead-stranger compaction: reduces eligible dead strangers to minimal stubs.
+static func _is_discoverable_treasure_item(db: WorldDB, item: Dictionary, iid: String) -> bool:
+	if bool(item.get("discoverable", false)):
+		return true
+	var cb: String = str(item.get("created_by", "")).strip_edges().to_lower()
+	if cb == "worldgen" or cb == "history" or cb == "treasure_lost":
+		return true
+	var src: String = str(item.get("source", "")).strip_edges().to_lower()
+	if src == "worldgen" or src == "history" or src == "treasure_lost":
+		return true
+	if iid != "" and db.has_events(iid):
+		for ev_v in db.events_of(iid):
+			if ev_v is Dictionary:
+				var ev_type: String = str((ev_v as Dictionary).get("type", ""))
+				if ev_type == "treasure_lost" or ev_type == "chronicle" or ev_type == "hidden":
+					return true
+	return false
+
+
+## S11 Spring-only lost map-place clutter purge (> [param lost_keep_years]) and over-cap living NPC
+## inventory trimming (> [param max_npc_items]), strictly respecting all economic/design exemptions
+## (#103 P0-1, #104 P0-3, #106, #107, #108) with zero MoneyLedger impact.
+static func compact_lost_and_hoarded_items(
+	db: WorldDB,
+	year: int,
+	player_id: String = "",
+	lost_keep_years: int = S11_LOST_CLUTTER_KEEP_YEARS,
+	max_npc_items: int = S11_MAX_LIVING_NPC_ITEMS
+) -> int:
+	if db == null or db.count("items") == 0:
+		return 0
+	var active_arc_item_refs: Dictionary = db.collect_active_arc_item_refs()
+	var removed_count: int = 0
+
+	# 1. Purge `lost == true` bare map-place (`l*`) non-exempted tier <= 1 clutter older than `lost_keep_years`.
+	var lost_to_remove: Array[String] = []
+	for item_v in db.lost_items():
+		if not (item_v is Dictionary):
+			continue
+		var item: Dictionary = item_v as Dictionary
+		if not bool(item.get("lost", false)):
+			continue
+		var owner_id: String = str(item.get("owner_id", ""))
+		if owner_id == "" or owner_id.contains(":") or db.table_of(owner_id) != "places":
+			continue
+		if not item.has("lost_since"):
+			item["lost_since"] = year
+			continue
+		if year - int(item.get("lost_since", year)) <= lost_keep_years:
+			continue
+		if WorldDB.is_item_sink_exempt(item, active_arc_item_refs):
+			continue
+		var iid: String = str(item.get("id", ""))
+		if _is_discoverable_treasure_item(db, item, iid):
+			continue
+		var kind: String = str(item.get("kind", ""))
+		var eligible_lost: bool = false
+		if kind == "artifact" or kind == "cong_phap":
+			eligible_lost = int(item.get("tier", 0)) <= 1
+		elif kind == "herb" or kind == "material":
+			eligible_lost = int(item.get("rarity", 1)) <= 1
+		elif kind == "diagram_manual" or kind == "artifact_blueprint":
+			eligible_lost = int(item.get("grade", 0)) <= 1
+		if not eligible_lost:
+			continue
+		if iid != "":
+			lost_to_remove.append(iid)
+	if lost_to_remove.size() > 1:
+		lost_to_remove.sort()
+	for lid in lost_to_remove:
+		if db.has_record("items", lid):
+			db.remove("items", lid)
+			removed_count += 1
+
+	# 2. Trim over-cap living non-player/non-watched NPCs (> `max_npc_items`) by scrapping ONLY surplus
+	# unequipped, non-exempted tier <= 1 starter artifacts / bound == true starter manuals.
+	if max_npc_items > 0 and db.count("items") > max_npc_items:
+		if not db.is_owner_index_ready():
+			db.items_of("__s11_trim_probe__")
+		var owner_ix: Dictionary = db.owner_index_view()
+		var people_tbl: Dictionary = db.table_view("people")
+		var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
+		var readonly_obs: bool = db.is_readonly_observer_mode()
+		var over_cap_pids: Array[String] = []
+		for raw_oid in owner_ix:
+			var oid: String = str(raw_oid)
+			if oid == "" or oid.contains(":"):
+				continue
+			var omap_v: Variant = owner_ix[raw_oid]
+			if not (omap_v is Dictionary) or (omap_v as Dictionary).size() <= max_npc_items:
+				continue
+			var prec_v: Variant = people_tbl.get(oid, null)
+			if not (prec_v is Dictionary):
+				continue
+			var prec: Dictionary = prec_v as Dictionary
+			if not bool(prec.get("alive", false)):
+				continue
+			if (
+				oid == player_id
+				or bool(prec.get("is_player", false))
+				or bool(prec.get("prior_player", false))
+				or bool(prec.get("prior_life", false))
+				or bool(prec.get("was_player", false))
+			):
+				continue
+			if not readonly_obs and (bool(prec.get("observer_watched", false)) or obs_watched_ids.has(oid)):
+				continue
+			over_cap_pids.append(oid)
+		if over_cap_pids.size() > 1:
+			over_cap_pids.sort()
+		for pid in over_cap_pids:
+			var p: Dictionary = people_tbl[pid] as Dictionary
+			var owned: Array = db.items_of(pid)
+			var excess: int = owned.size() - max_npc_items
+			if excess <= 0:
+				continue
+			var equipped_set: Dictionary = {}
+			var raw_eq: Variant = p.get("equipped", null)
+			if raw_eq is Array:
+				for raw_eid in raw_eq as Array:
+					var seid: String = str(raw_eid)
+					if seid != "":
+						equipped_set[seid] = true
+			var raw_es: Variant = p.get("equip_slots", null)
+			if raw_es is Dictionary:
+				for raw_sk in raw_es as Dictionary:
+					var ssk: String = str(raw_sk)
+					if ssk != "":
+						equipped_set[ssk] = true
+			var natal_id: String = str(p.get("natal_item_id", ""))
+			if natal_id != "":
+				equipped_set[natal_id] = true
+			var candidates: Array[Dictionary] = []
+			for it_v in owned:
+				if not (it_v is Dictionary):
+					continue
+				var it: Dictionary = it_v as Dictionary
+				var iid: String = str(it.get("id", ""))
+				if iid == "" or equipped_set.has(iid):
+					continue
+				if WorldDB.is_item_sink_exempt(it, active_arc_item_refs):
+					continue
+				var kind: String = str(it.get("kind", ""))
+				if kind == "artifact":
+					candidates.append(it)
+				elif kind == "cong_phap" and bool(it.get("bound", false)):
+					candidates.append(it)
+			if candidates.is_empty():
+				continue
+			if candidates.size() > 1:
+				candidates.sort_custom(
+					func(a: Dictionary, b: Dictionary) -> bool:
+						var ba: int = 0 if bool(a.get("bound", false)) else 1
+						var bb: int = 0 if bool(b.get("bound", false)) else 1
+						if ba != bb:
+							return ba < bb
+						var va: float = float(a.get("value", 0.0))
+						var vb: float = float(b.get("value", 0.0))
+						if va != vb:
+							return va < vb
+						return str(a.get("id", "")) < str(b.get("id", ""))
+				)
+			var to_drop: int = mini(excess, candidates.size())
+			for i in to_drop:
+				var did: String = str(candidates[i].get("id", ""))
+				if did != "" and db.has_record("items", did):
+					db.remove("items", did)
+					removed_count += 1
+	return removed_count
+
+
+## S11 Spring-only dead-stranger compaction: reduces eligible dead strangers (and unwatched dead cast
+## past [constant DEAD_CAST_RETAIN_FULL_YEARS]) to minimal stubs, plus S11 item clutter compaction.
 static func compact_dead_strangers(
 	db: WorldDB,
 	year: int,
@@ -226,12 +407,16 @@ static func compact_dead_strangers(
 ) -> int:
 	if retain_full_years <= 0:
 		return 0
+	if not s11_ctx.has("_items_compacted"):
+		s11_ctx["_items_compacted"] = true
+		s11_ctx["compacted_items"] = compact_lost_and_hoarded_items(db, year, player_id)
 	db.ensure_dead_index()
 	var dead_uncompacted: Dictionary = db.dead_uncompacted_view()
 	if dead_uncompacted.is_empty():
 		return 0
 	var people_tbl: Dictionary = db.table_view("people")
 	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
+	var dead_cast_retain: int = maxi(retain_full_years, DEAD_CAST_RETAIN_FULL_YEARS)
 	var candidates: Array = []
 	var stale_dead: Array = []
 	var prior_player_recs: Array = []
@@ -248,14 +433,21 @@ static func compact_dead_strangers(
 			prior_player_recs.append(p)
 			continue
 		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
-		if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= retain_full_years:
+		if dy_v == null or not (dy_v is int or dy_v is float):
 			continue
-		if (
+		var years_dead: int = year - int(dy_v)
+		var is_cast_or_hist: bool = (
 			str(p.get("cast_key", "")) != ""
+			or str(p.get("cast_id", "")) != ""
 			or bool(p.get("fixed", false))
 			or str(p.get("created_by", "")) in ["cast", "history"]
-		):
-			continue
+		)
+		if is_cast_or_hist:
+			if years_dead < dead_cast_retain:
+				continue
+		else:
+			if years_dead <= retain_full_years:
+				continue
 		if (
 			bool(p.get("met_player", false))
 			or int(p.get("attitude", 0)) != 0
@@ -676,7 +868,8 @@ static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_
 				"sect_fallen",
 				"npc_dao_way",
 				"dao_glimpse",
-				"dao_capstone"
+				"dao_capstone",
+				"treasure_lost",
 			]
 		)
 	):

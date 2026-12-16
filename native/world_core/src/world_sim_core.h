@@ -153,6 +153,7 @@ public:
 	godot::Dictionary agency_eval_and_commit_cached(const godot::Dictionary &params);
 	godot::Dictionary agency_coloc_cached(const godot::Dictionary &params);
 	godot::Dictionary agency_resolve_coloc_chunk(const godot::Dictionary &params);
+	bool agency_coloc_chunk_supports_elo() const { return true; }
 	godot::Dictionary build_static_place_cache(
 			const godot::Dictionary &places_tbl,
 			const godot::Dictionary &markets_tbl,

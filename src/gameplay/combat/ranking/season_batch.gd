@@ -79,8 +79,9 @@ var ran: bool = false
 var builds: Dictionary = {}
 ## Worker processes for this batch's fights (ADR-0003 decision 13); null runs everything on threads. Set by the planner.
 var pool: RatingWorkerPool = null
-## Optional cap on in-process native C++ `std::thread` batch workers (`0` = default native hardware concurrency;
-## `> 0` = cap worker count, e.g. `maxi(1, OS.get_processor_count() - 2)` in Observer Mode per ADR-0017 / Formula J).
+## Optional cap on in-process native C++ `std::thread` batch workers (`0` = default effective worker cap
+## `mini(4, maxi(1, OS.get_processor_count() / 2))`; `> 0` = caller ceiling further clamped by that cap,
+## e.g. `maxi(1, OS.get_processor_count() - 2)` in Observer Mode per ADR-0017 / Formula J).
 ## Operational execution cap only: does not affect determinism, fight seeds, or [method results_to_dict].
 var batch_threads: int = 0
 ## Tasks that ran in worker processes, and those that fell back to threads (for measurements and tests).
@@ -92,6 +93,8 @@ var _service: RatingService
 var _admitted: Array[PanelJob] = []
 var _todo: Array[PairFight] = []
 var _todo_mirrors: Array[MirrorEval] = []
+## Per-batch private non-read-only copy of panel scalar knobs so background threads never index frozen GameData.
+var _panel_knobs: Dictionary = {}
 var _thread: Thread
 var _cancelled := false
 var _cancel_token: RefCounted = null
@@ -385,6 +388,8 @@ func start() -> void:
 			pool.set_cancel_token(_cancel_token)
 		if _cancelled:
 			pool.cancel()
+	if _panel_knobs.is_empty() and _service != null:
+		_panel_knobs = _service._panel_knobs_copy()
 	_thread = Thread.new()
 	_thread.start(run.bind(true))
 
@@ -496,6 +501,16 @@ func _run_mirrors(threaded: bool) -> void:
 		_run_mirrors_native(left, threaded)
 
 
+func _effective_native_threads(threaded: bool) -> int:
+	if not threaded:
+		return 1
+	@warning_ignore("integer_division")
+	var cap: int = mini(4, maxi(1, OS.get_processor_count() / 2))
+	if batch_threads > 0:
+		return mini(batch_threads, cap)
+	return cap
+
+
 func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 	if _cancelled or jobs.is_empty():
 		return
@@ -513,9 +528,12 @@ func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 			"coarse": p.coarse,
 			"counts": p.counts
 		}
-	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
+	var n_threads: int = _effective_native_threads(threaded)
+	if _panel_knobs.is_empty() and _service != null:
+		_panel_knobs = _service._panel_knobs_copy()
+	var knobs: Dictionary = _panel_knobs
 	var out: Array = FightBackend.run_panels_batch(
-		job_dicts, _service.ladder, _service._knobs, game_seed, season, _service._k, n_threads, _cancel_token
+		job_dicts, _service.ladder, knobs, game_seed, season, _service._k, n_threads, _cancel_token
 	)
 	if out.size() == n:
 		for i in n:
@@ -552,7 +570,7 @@ func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
 		b_profs[i] = profiles.get(f.b, null)
 		seeds[i] = f.seed
 		as_a[i] = 1
-	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
+	var n_threads: int = _effective_native_threads(threaded)
 	var scores: PackedFloat64Array = FightBackend.run_pairs_batch(
 		a_profs, b_profs, seeds, as_a, _service._k, n_threads, _cancel_token
 	)
@@ -591,7 +609,7 @@ func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
 	var m_count: int = valid_indices.size()
 	if m_count == 0:
 		return
-	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
+	var n_threads: int = _effective_native_threads(threaded)
 	var res: Dictionary = FightBackend.run_mirrors_batch(
 		a_profs, b_profs, seeds, swaps, _service._k, n_threads, _cancel_token
 	)
@@ -630,7 +648,9 @@ func _panel_task(i: int) -> void:
 	if _cancelled:
 		return
 	var p: PanelJob = _admitted[i]
-	p.result = _service.panel_core(p.profile, p.realm, p.id, p.warm, p.start_k, p.coarse, p.counts, game_seed, season)
+	p.result = _service.panel_core(
+		p.profile, p.realm, p.id, p.warm, p.start_k, p.coarse, p.counts, game_seed, season, _panel_knobs
+	)
 
 
 func _pair_task(i: int) -> void:

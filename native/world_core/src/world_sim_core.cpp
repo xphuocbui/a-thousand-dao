@@ -5,6 +5,7 @@
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/variant/char_string.hpp>
 
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <mutex>
@@ -2965,6 +2966,7 @@ struct WorldSimCore::AgencyKeyPool {
 	Variant authored = String::utf8("authored");
 	Variant events = String::utf8("events");
 	Variant power = String::utf8("power");
+	Variant vitality = String::utf8("vitality");
 	Variant thien_phu = String::utf8("thien_phu");
 	Variant khi_van = String::utf8("khi_van");
 	Variant observer_watched = String::utf8("observer_watched");
@@ -2988,6 +2990,16 @@ struct WorldSimCore::AgencyKeyPool {
 	Variant val_coloc_bond = String::utf8("coloc_bond");
 	Variant val_coloc_trade = String::utf8("coloc_trade");
 	Variant val_coloc_rivalry_spark = String::utf8("coloc_rivalry_spark");
+	String s_and = String::utf8(" and ");
+	String s_clashed = String::utf8(" clashed at ");
+	String s_semi = String::utf8("; ");
+	String s_prevailed = String::utf8(" prevailed.");
+	String s_swore = String::utf8(" swore a bond of fellowship at ");
+	String s_exchanged = String::utf8(" exchanged Dao insights at ");
+	String s_met = String::utf8(" met amicably at ");
+	String s_disputed = String::utf8(" disputed over a bargain at ");
+	String s_traded = String::utf8(" traded wares at ");
+	String s_dot = String::utf8(".");
 	Variant hook_name_by_code[9] = {
 		String::utf8(""),
 		String::utf8("blood_feud"),
@@ -4052,7 +4064,6 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 		return Dictionary();
 	}
 
-	const PackedStringArray slot_ids = dict_get_str_arr(params, "slot_ids");
 	const PackedInt32Array dirty_slots = dict_get_i32_arr(params, "dirty_slots");
 	const PackedInt32Array agent_only_dirty_slots = dict_get_i32_arr(params, "agent_only_dirty_slots");
 	const bool has_s2_base = dict_get_bool(params, "has_s2_base", false);
@@ -4069,6 +4080,7 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 
 	const bool need_full = force_full || st.epoch != epoch || st.cfg_sig != cfg_sig || st.n_ambs != n_ambs ||
 			n_slots < st.n_slots || n_slots < 256;
+	const PackedStringArray slot_ids = (need_full || n_slots > st.n_slots) ? dict_get_str_arr(params, "slot_ids") : PackedStringArray();
 
 	// Refresh geo lookup tables whenever place/sect counts change or on full rebuild.
 	const bool geo_changed = need_full || st.n_places != n_places || st.n_sects != n_sects || st.n_regs != n_regs;
@@ -4084,7 +4096,8 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 			const int64_t npk = pkeys.size();
 			st.place_to_idx.reserve(static_cast<size_t>(npk));
 			for (int64_t i = 0; i < npk; ++i) {
-				st.place_to_idx.emplace(var_to_std_str(pkeys[i]), var_to_i32(p2i[pkeys[i]], -1));
+				const Variant &pk = pkeys[i];
+				st.place_to_idx.emplace(var_to_std_str(pk), var_to_i32(p2i.get(pk, K.nil), -1));
 			}
 		}
 		copy_from_packed(dict_get_i32_arr(params, "place_idx_to_ridx"), st.place_idx_to_ridx);
@@ -4097,7 +4110,8 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 			const int64_t nsk = skeys.size();
 			st.sid_to_idx.reserve(static_cast<size_t>(nsk));
 			for (int64_t i = 0; i < nsk; ++i) {
-				st.sid_to_idx.emplace(var_to_std_str(skeys[i]), var_to_i32(s2i[skeys[i]], -1));
+				const Variant &sk = skeys[i];
+				st.sid_to_idx.emplace(var_to_std_str(sk), var_to_i32(s2i.get(sk, K.nil), -1));
 			}
 		}
 		copy_from_packed(dict_get_i32_arr(params, "sect_lex_rank"), st.sect_lex_rank);
@@ -4143,7 +4157,8 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 			const Dictionary rad = static_cast<Dictionary>(ra_v);
 			const Array rks = rad.keys();
 			for (int64_t i = 0; i < rks.size(); ++i) {
-				st.rank_aliases.emplace(var_to_std_str(rks[i]), var_to_std_str(rad[rks[i]]));
+				const Variant &rk = rks[i];
+				st.rank_aliases.emplace(var_to_std_str(rk), var_to_std_str(rad.get(rk, K.nil)));
 			}
 		}
 		const Variant tw_v = dict_get(params, "trait_weights");
@@ -4162,12 +4177,13 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 				const Dictionary twd = static_cast<Dictionary>(d_v);
 				const Array tks = twd.keys();
 				for (int64_t ti = 0; ti < tks.size(); ++ti) {
-					const std::string tk = var_to_std_str(tks[ti]);
+					const Variant &tk_v = tks[ti];
+					const std::string tk = var_to_std_str(tk_v);
 					auto &vec = st.trait_vec[tk];
 					if (vec.empty()) {
 						vec.assign(static_cast<size_t>(n_ambs), 0.0);
 					}
-					vec[static_cast<size_t>(g)] = var_to_f64(twd[tks[ti]], 0.0);
+					vec[static_cast<size_t>(g)] = var_to_f64(twd.get(tk_v, K.nil), 0.0);
 				}
 			}
 			gd_cache.trait_weights_flat.reserve(st.trait_vec.size() * static_cast<size_t>(n_ambs));
@@ -4241,6 +4257,7 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 		const int32_t old_n = st.n_slots;
 		if (n_slots > old_n) {
 			st.ensure_slot_capacity(n_slots);
+			st.ag_pid_bytes.reserve(st.ag_pid_bytes.size() + static_cast<size_t>(n_slots - old_n) * 6u);
 			st.ag_pid_offsets.resize(static_cast<size_t>(n_slots) + 1u);
 			const uint32_t pfx = st.phase_prefix_hash;
 			for (int32_t sl = old_n; sl < n_slots; ++sl) {
@@ -4302,27 +4319,31 @@ Dictionary WorldSimCore::agency_sync_state(const Dictionary &params) {
 
 	// Tie table sync: full scan ONCE on Season 0 in C++, O(dirty) thereafter!
 	const bool ties_force_full = dict_get_bool(params, "ties_need_full", false) || !st.ties_ready;
-	const Variant ties_v = dict_get(params, "ties_tbl");
-	if (ties_v.get_type() == Variant::DICTIONARY) {
-		const Dictionary ties_tbl = static_cast<Dictionary>(ties_v);
-		if (ties_force_full) {
+	if (ties_force_full) {
+		const Variant ties_v = dict_get(params, "ties_tbl");
+		if (ties_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary ties_tbl = static_cast<Dictionary>(ties_v);
 			st.clear_ties();
 			const Array tkeys = ties_tbl.keys();
 			const int64_t ntk = tkeys.size();
 			st.tie_by_rid.reserve(static_cast<size_t>(ntk));
 			for (int64_t i = 0; i < ntk; ++i) {
 				const Variant rk = tkeys[i];
-				const Variant rv = ties_tbl[rk];
+				const Variant rv = ties_tbl.get(rk, K.nil);
 				if (rv.get_type() == Variant::DICTIONARY) {
 					index_tie_into_state(st, var_to_std_str(rk), static_cast<Dictionary>(rv), person_slot, K);
 				}
 			}
 			st.ties_ready = true;
-		} else {
-			const Variant dt_v = dict_get(params, "dirty_tie_rids");
-			if (dt_v.get_type() == Variant::DICTIONARY) {
-				const Dictionary dt = static_cast<Dictionary>(dt_v);
-				if (!dt.is_empty()) {
+		}
+	} else {
+		const Variant dt_v = dict_get(params, "dirty_tie_rids");
+		if (dt_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary dt = static_cast<Dictionary>(dt_v);
+			if (!dt.is_empty()) {
+				const Variant ties_v = dict_get(params, "ties_tbl");
+				if (ties_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary ties_tbl = static_cast<Dictionary>(ties_v);
 					const Array dks = dt.keys();
 					for (int64_t i = 0; i < dks.size(); ++i) {
 						const Variant rk = dks[i];
@@ -5993,26 +6014,21 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 	const double kv_per_pt = dict_get_double(params, "kv", 0.0);
 	const double min_c = dict_get_double(params, "min_c", 0.05);
 	const double max_c = dict_get_double(params, "max_c", 0.95);
+	// Optional Elo fight-chance parameters (empty elo_by_slot preserves legacy power-ratio fallback).
+	const PackedFloat64Array elo_by_slot = dict_get_f64(params, "elo_by_slot");
+	const double *elo_p = (elo_by_slot.size() > 0) ? elo_by_slot.ptr() : nullptr;
+	const int32_t n_elo = static_cast<int32_t>(elo_by_slot.size());
+	const double elo_scale_raw = dict_get_double(params, "elo_scale", 400.0);
+	const double elo_scale = (elo_scale_raw > 0.0) ? elo_scale_raw : 400.0;
+	const double elo_min_c = dict_get_double(params, "elo_min_c", min_c);
+	const double elo_max_c = dict_get_double(params, "elo_max_c", max_c);
+	const double health_elo = dict_get_double(params, "health_elo", 0.0);
+	const double injured_power_floor = dict_get_double(params, "injured_power_floor", 0.4);
+	const double ln10 = std::log(10.0);
 	const int32_t slight_enmity = dict_get_i32(params, "slight_enmity", 15);
 	const int32_t close_fight_rival = dict_get_i32(params, "close_fight_rival", 15);
 	const bool has_obs_watch = dict_get_bool(params, "has_obs_watch", false);
 
-	const double cautious_b = dict_get_double(params, "cautious_b", 0.15);
-	const double reckless_p = dict_get_double(params, "reckless_p", -0.15);
-	const double severe_inj = dict_get_double(params, "severe_inj", -0.15);
-	const double cast_buf_max = dict_get_double(params, "cast_buf_max", 0.30);
-	const double cast_end_yr = dict_get_double(params, "cast_end_yr", 1230.0);
-	const double cast_span_yr = std::max(1.0, dict_get_double(params, "cast_span_yr", 30.0));
-	const double esc_floor = dict_get_double(params, "esc_floor", -0.30);
-	const double esc_cap = dict_get_double(params, "esc_cap", 0.85);
-	const double fatal_floor = dict_get_double(params, "fatal_floor", 0.02);
-	const double fatal_cap = dict_get_double(params, "fatal_cap", 0.65);
-	const double base_fatal_duel = dict_get_double(params, "base_fatal_duel", 0.12);
-	const double base_fatal_vendetta = dict_get_double(params, "base_fatal_vendetta", 0.28);
-	const double base_fatal_war = dict_get_double(params, "base_fatal_war", 0.15);
-	const double base_fatal_sr = dict_get_double(params, "base_fatal_sr", 0.18);
-
-	const PackedFloat64Array realm_escape = dict_get_f64(params, "realm_escape");
 	const PackedFloat64Array outcome_w = dict_get_f64(params, "outcome_w");
 	const PackedInt32Array trig_pidx = dict_get_i32_arr(params, "trig_place_idx");
 	const PackedInt32Array trig_asl = dict_get_i32_arr(params, "trig_a_slot");
@@ -6064,16 +6080,14 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 	const int64_t *rng_p = trig_rng.ptr();
 	const uint8_t *pf_p = trig_pf.ptr();
 	const double *ow_p = outcome_w.ptr();
-	const double *re_p = realm_escape.ptr();
-	const int32_t n_re = static_cast<int32_t>(realm_escape.size());
 
-	int64_t next_ev_n = static_cast<int64_t>(var_to_i32(next_id.get(K.events, K.nil), 0));
 	const Variant nv_raw = next_id.get(K.events, K.nil);
-	if (nv_raw.get_type() == Variant::INT) {
-		next_ev_n = static_cast<int64_t>(nv_raw);
-	}
+	int64_t next_ev_n = (nv_raw.get_type() == Variant::INT)
+			? static_cast<int64_t>(nv_raw)
+			: static_cast<int64_t>(var_to_i32(nv_raw, 0));
 
 	std::unordered_map<int32_t, String> place_name_cache;
+	place_name_cache.reserve(static_cast<size_t>(std::min<int32_t>(std::max<int32_t>(n_trig - start_ti, 0), 64)));
 	auto get_place_name = [&](int32_t pidx, const String &place_id) -> const String & {
 		auto it = place_name_cache.find(pidx);
 		if (it != place_name_cache.end()) {
@@ -6174,16 +6188,16 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 		return eid;
 	};
 
-	const String s_and = String::utf8(" and ");
-	const String s_clashed = String::utf8(" clashed at ");
-	const String s_semi = String::utf8("; ");
-	const String s_prevailed = String::utf8(" prevailed.");
-	const String s_swore = String::utf8(" swore a bond of fellowship at ");
-	const String s_exchanged = String::utf8(" exchanged Dao insights at ");
-	const String s_met = String::utf8(" met amicably at ");
-	const String s_disputed = String::utf8(" disputed over a bargain at ");
-	const String s_traded = String::utf8(" traded wares at ");
-	const String s_dot = String::utf8(".");
+	const String &s_and = K.s_and;
+	const String &s_clashed = K.s_clashed;
+	const String &s_semi = K.s_semi;
+	const String &s_prevailed = K.s_prevailed;
+	const String &s_swore = K.s_swore;
+	const String &s_exchanged = K.s_exchanged;
+	const String &s_met = K.s_met;
+	const String &s_disputed = K.s_disputed;
+	const String &s_traded = K.s_traded;
+	const String &s_dot = K.s_dot;
 
 	int32_t out_encounters = 0;
 	int32_t out_duels = 0;
@@ -6250,7 +6264,26 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 			}
 
 			double chance_a = 0.5;
-			if (has_rules) {
+			const bool use_elo = (elo_p != nullptr && sl_a >= 0 && sl_a < n_elo && sl_b >= 0 && sl_b < n_elo &&
+					!std::isnan(elo_p[sl_a]) && !std::isnan(elo_p[sl_b]));
+			if (use_elo) {
+				double kv_a = 50.0;
+				const Variant tp_a = pa.get(K.thien_phu, K.nil);
+				if (tp_a.get_type() == Variant::DICTIONARY) {
+					kv_a = var_to_f64(static_cast<Dictionary>(tp_a).get(K.khi_van, K.nil), 50.0);
+				}
+				double kv_b = 50.0;
+				const Variant tp_b = pb.get(K.thien_phu, K.nil);
+				if (tp_b.get_type() == Variant::DICTIONARY) {
+					kv_b = var_to_f64(static_cast<Dictionary>(tp_b).get(K.khi_van, K.nil), 50.0);
+				}
+				const double vit_a = std::max(var_to_f64(pa.get(K.vitality, K.nil), 1.0), injured_power_floor);
+				const double vit_b = std::max(var_to_f64(pb.get(K.vitality, K.nil), 1.0), injured_power_floor);
+				const double roll_a = elo_p[sl_a] + (health_elo * std::log(vit_a)) / ln10;
+				const double roll_b = elo_p[sl_b] + (health_elo * std::log(vit_b)) / ln10;
+				const double elo_exp = 1.0 / (1.0 + std::pow(10.0, (roll_b - roll_a) / elo_scale));
+				chance_a = wc::ag_detail::clamp_d(elo_exp + (kv_a - kv_b) * kv_per_pt, elo_min_c, elo_max_c);
+			} else if (has_rules) {
 				double kv_a = 50.0;
 				const Variant tp_a = pa.get(K.thien_phu, K.nil);
 				if (tp_a.get_type() == Variant::DICTIONARY) {
@@ -6823,6 +6856,7 @@ void WorldSimCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("agency_eval_and_commit_cached", "params"), &WorldSimCore::agency_eval_and_commit_cached);
 	ClassDB::bind_method(D_METHOD("agency_coloc_cached", "params"), &WorldSimCore::agency_coloc_cached);
 	ClassDB::bind_method(D_METHOD("agency_resolve_coloc_chunk", "params"), &WorldSimCore::agency_resolve_coloc_chunk);
+	ClassDB::bind_method(D_METHOD("agency_coloc_chunk_supports_elo"), &WorldSimCore::agency_coloc_chunk_supports_elo);
 	ClassDB::bind_method(
 			D_METHOD("build_static_place_cache", "places_tbl", "markets_tbl", "canon_sr_names"),
 			&WorldSimCore::build_static_place_cache);

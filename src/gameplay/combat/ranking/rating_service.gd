@@ -50,14 +50,28 @@ var _gd: GameData
 var _db: WorldDB
 var _k: CombatConstants
 var _knobs: Dictionary
-var _compiled: Dictionary = {}  # person id -> {sig, profile, build} (NPCs only)
+const _EMPTY_DICT := {}
+const _EMPTY_ARR := []
+var _compiled: Dictionary = {}  # person id -> {sig, eph, profile, build} (NPCs only)
+var _sig_cache: Dictionary = {}  # person id -> fast fingerprint + cached build_sig
+var _eph_cache: Dictionary = {}  # person id -> fast fingerprint + cached _compile_ephemeral_key
 var _pool: RatingWorkerPool = null  # worker processes (ADR-0003 decision 13); null: threads
 var _pool_checked := false
 var _max_fights: Dictionary = {}  # "start_k:step:stop:fights" -> PanelSearch.max_fights
 var _min_fights: Dictionary = {}  # "start_k:step:stop:fights" -> exact minimum possible fights
 var _prebuilt := false
 var _plan_sigs: Dictionary = {}  # person id -> build_sig while a plan runs (nothing changes during one)
+var _plan_ephs: Dictionary = {}  # person id -> ephemeral compile key while a plan runs
 var _planning := false
+var _plan_native_core: Object = null
+var _plan_native_k: RefCounted = null
+var _plan_native_lib: RefCounted = null
+var _plan_sheet_bg: BuildGenerator = null
+var _plan_sheet_tree: DaoDoTree = null
+var _plan_sheet_fast: bool = false
+var _prev_synced: bool = false
+var _prev_dirty: Dictionary = {}  # rating record id -> true when rating/realm mutated or record created since snapshot_prev
+var _prev_table_count: int = -1
 var _spy: float = 4.0
 var _natal_sig_step: float = 0.5
 var _n_realms: int = 5
@@ -171,6 +185,22 @@ func _mark_top_dirty(id: String, state: String = "", base_v: float = 0.0, off_v:
 	_top_dirty_pids[id] = true
 
 
+func _mark_prev_dirty(id: String) -> void:
+	if _prev_synced and id != "":
+		_prev_dirty[id] = true
+
+
+## Clears in-memory signature, ephemeral-key, and incremental prev-snapshot caches (safe on reset / reload).
+func clear_caches() -> void:
+	_sig_cache.clear()
+	_eph_cache.clear()
+	_plan_sigs.clear()
+	_plan_ephs.clear()
+	_prev_synced = false
+	_prev_dirty.clear()
+	_prev_table_count = -1
+
+
 func _ensure(id: String, realm: int, stage: int) -> Dictionary:
 	var rec: Dictionary = _db.get_record(TABLE, id)
 	if rec.is_empty():
@@ -189,12 +219,15 @@ func _ensure(id: String, realm: int, stage: int) -> Dictionary:
 		}
 		_db.put(TABLE, rec)
 		_active_ids[id] = true
+		_mark_prev_dirty(id)
 		_mark_top_dirty(id, PROVISIONAL, pbase, 0.0, true)
 		table_version += 1
-		if _active_synced or (_top_buf_ready and not _top_buf_full_rebuild):
+		if _active_synced or _prev_synced or (_top_buf_ready and not _top_buf_full_rebuild):
 			var cur_cnt: int = _db.count(TABLE)
 			if _active_synced:
 				_tracked_table_count = cur_cnt
+			if _prev_synced:
+				_prev_table_count = cur_cnt
 			if _top_buf_ready and not _top_buf_full_rebuild:
 				_top_buf_table_count = cur_cnt
 	return rec
@@ -209,6 +242,7 @@ func normalise_loaded() -> void:
 			if rec.has("prev"):
 				rec["prev"] = _snap(float(rec.prev))
 			rec["n"] = int(rec.get("n", 0))
+	clear_caches()
 	_top_buf_full_rebuild = true
 	table_version += 1
 
@@ -245,24 +279,303 @@ func _stable_hash(s: String) -> int:
 	return RngUtils.stable_hash(s)
 
 
-## A person record's build signature (rule 5): a hash of what a build change changes — realm, stage, level, talents
+## Indexed slots for flat-Array `_sig_cache[pid]` entries (avoids 28 String-key Dictionary lookups per hit).
+const _SC_SIG := 0
+const _SC_REALM := 1
+const _SC_STAGE := 2
+const _SC_LEVEL := 3
+const _SC_MT := 4
+const _SC_ST := 5
+const _SC_NAT_ID := 6
+const _SC_NAT_PAUSED := 7
+const _SC_NAT_BUCKET := 8
+const _SC_LAYERS := 9
+const _SC_TALENTS := 10
+const _SC_EQ_IDS := 11
+const _SC_EQ_HASHES := 12
+const _SC_EQ_SIZES := 13
+const _SC_LC_H := 14
+const _SC_AUX_H := 15
+const _SC_SLOTS_H := 16
+const _SC_TREE_H := 17
+const _SC_CAPS_H := 18
+const _SC_PERKS_H := 19
+const _SC_DG_H := 20
+const _SC_NGU_THU := 21
+const _SC_NO_COMP := 22
+const _SC_COMP_SIG := 23
+const _SC_WAYS_U_H := 24
+const _SC_WAY_N_H := 25
+const _SC_AVATAR := 26
+const _SC_MAST_H := 27
+const _SC_AG_H := 28
+const _SC_PO_H := 29
+const _SC_LEN := 30
+
+## Sentinel hash for absent/empty containers in `_sig_cache` / `_eph_cache` (size-tagged `h * 31 + sz` cannot collide with empty).
+const _HASH_EMPTY := -9223372036854775807
+
+
+static func _dict_hash_tag(raw_v: Variant) -> int:
+	if raw_v is Dictionary:
+		var d: Dictionary = raw_v as Dictionary
+		var sz: int = d.size()
+		if sz > 0:
+			return (d.hash() << 16) ^ sz
+	return _HASH_EMPTY
+
+
+static func _arr_hash_tag(raw_v: Variant) -> int:
+	if raw_v is Array:
+		var a: Array = raw_v as Array
+		var sz: int = a.size()
+		if sz > 0:
+			return (a.hash() << 16) ^ sz
+	return _HASH_EMPTY
+
+
+static func _eph_val_hash_tag(raw_v: Variant) -> int:
+	if raw_v is Dictionary:
+		var d: Dictionary = raw_v as Dictionary
+		var sz: int = d.size()
+		if sz > 0:
+			return (d.hash() << 17) ^ (sz << 1)
+	elif raw_v is Array:
+		var a: Array = raw_v as Array
+		var sz: int = a.size()
+		if sz > 0:
+			return ((a.hash() << 17) ^ (sz << 1)) | 1
+	return _HASH_EMPTY
+
+
+func _try_cached_build_sig(person: Dictionary, pid: String) -> String:
+	var entry_v: Variant = _sig_cache.get(pid, null)
+	if entry_v == null:
+		return ""
+	var c: Array = entry_v as Array
+	if int(person.get("realm_index", 0)) != int(c[_SC_REALM]):
+		return ""
+	if int(person.get("stage", 0)) != int(c[_SC_STAGE]):
+		return ""
+	if int(person.get("level", 0)) != int(c[_SC_LEVEL]):
+		return ""
+	var mt: Variant = person.get("main_tech", "")
+	var c_mt: Variant = c[_SC_MT]
+	if typeof(mt) != typeof(c_mt) or mt != c_mt:
+		return ""
+	var st: Variant = person.get("second_tech", "")
+	var c_st: Variant = c[_SC_ST]
+	if typeof(st) != typeof(c_st) or st != c_st:
+		return ""
+	var nat_id_v: Variant = person.get("natal_item_id", "")
+	var nat_id: String = nat_id_v if nat_id_v is String else str(nat_id_v)
+	if nat_id != str(c[_SC_NAT_ID]):
+		return ""
+	if nat_id != "":
+		if bool(person.get("natal_paused", false)) != bool(c[_SC_NAT_PAUSED]):
+			return ""
+		var now_s: int = Ties.now(_db) if _db != null else 0
+		if BuildGenerator.natal_sig_bucket(_gd, person, now_s) != int(c[_SC_NAT_BUCKET]):
+			return ""
+	# techniques: compare layer ints only (mastery changes every season without affecting build_sig)
+	var techs_v: Variant = person.get("techniques", null)
+	var c_layers: Dictionary = c[_SC_LAYERS] as Dictionary
+	if techs_v is Dictionary:
+		var techs: Dictionary = techs_v as Dictionary
+		if techs.size() != c_layers.size():
+			return ""
+		for tk in techs:
+			var ks: String = tk if tk is String else str(tk)
+			var cl_v: Variant = c_layers.get(ks, null)
+			if cl_v == null:
+				return ""
+			var tv: Variant = techs[tk]
+			var lv: int = int((tv as Dictionary).get("layer", 0)) if tv is Dictionary else 0
+			if lv != int(cl_v):
+				return ""
+	elif not c_layers.is_empty():
+		return ""
+	# equipped: verify item IDs and C++ recursive hash+size of each item record
+	var raw_eq: Variant = person.get("equipped", null)
+	var c_eq_ids: PackedStringArray = c[_SC_EQ_IDS] as PackedStringArray
+	if raw_eq is Array:
+		var eq_arr: Array = raw_eq as Array
+		var eq_n: int = eq_arr.size()
+		if eq_n != c_eq_ids.size():
+			return ""
+		if eq_n > 0:
+			var items_tbl: Dictionary = _db.table_view("items") if _db != null else _EMPTY_DICT
+			var c_eq_h: PackedInt64Array = c[_SC_EQ_HASHES] as PackedInt64Array
+			var c_eq_sz: PackedInt32Array = c[_SC_EQ_SIZES] as PackedInt32Array
+			for i in eq_n:
+				var eid_v: Variant = eq_arr[i]
+				var eid: String = eid_v if eid_v is String else str(eid_v)
+				if eid != c_eq_ids[i]:
+					return ""
+				var it_v: Variant = items_tbl.get(eid, null)
+				if it_v is Dictionary:
+					var itd: Dictionary = it_v as Dictionary
+					if itd.size() != c_eq_sz[i] or itd.hash() != c_eq_h[i]:
+						return ""
+				elif c_eq_sz[i] != 0:
+					return ""
+	elif not c_eq_ids.is_empty():
+		return ""
+	# thien_phu: compare all keys except khi_van
+	var raw_tp: Variant = person.get("thien_phu", null)
+	var c_tal: Dictionary = c[_SC_TALENTS] as Dictionary
+	if raw_tp is Dictionary:
+		var td: Dictionary = raw_tp as Dictionary
+		var exp_n: int = td.size() - (1 if td.has("khi_van") else 0)
+		if exp_n != c_tal.size():
+			return ""
+		for tk in td:
+			var tks: String = tk if tk is String else str(tk)
+			if tks == "khi_van":
+				continue
+			if not c_tal.has(tks):
+				return ""
+			var tv2: Variant = td[tk]
+			var cv2: Variant = c_tal[tks]
+			if typeof(tv2) == TYPE_FLOAT:
+				var tf: float = tv2
+				var nv: Variant = int(tf) if (is_finite(tf) and tf == floorf(tf) and absf(tf) < 1e15) else tf
+				if typeof(nv) != typeof(cv2) or nv != cv2:
+					return ""
+			elif typeof(tv2) != typeof(cv2) or tv2 != cv2:
+				return ""
+	elif not c_tal.is_empty():
+		return ""
+	# container hash+size checks (zero allocations, C++ recursive hash)
+	var v_lc: Variant = person.get("linh_can", null)
+	var h_lc: int = ((v_lc as Dictionary).hash() << 16) ^ (v_lc as Dictionary).size() if (v_lc is Dictionary and not (v_lc as Dictionary).is_empty()) else _HASH_EMPTY
+	if h_lc != int(c[_SC_LC_H]):
+		return ""
+	var v_aux: Variant = person.get("aux_tech", null)
+	var h_aux: int = ((v_aux as Array).hash() << 16) ^ (v_aux as Array).size() if (v_aux is Array and not (v_aux as Array).is_empty()) else _HASH_EMPTY
+	if h_aux != int(c[_SC_AUX_H]):
+		return ""
+	var v_sl: Variant = person.get("equip_slots", null)
+	var h_sl: int = ((v_sl as Dictionary).hash() << 16) ^ (v_sl as Dictionary).size() if (v_sl is Dictionary and not (v_sl as Dictionary).is_empty()) else _HASH_EMPTY
+	if h_sl != int(c[_SC_SLOTS_H]):
+		return ""
+	var v_tr: Variant = person.get("tree_nodes", null)
+	var h_tr: int = ((v_tr as Array).hash() << 16) ^ (v_tr as Array).size() if (v_tr is Array and not (v_tr as Array).is_empty()) else _HASH_EMPTY
+	if h_tr != int(c[_SC_TREE_H]):
+		return ""
+	var v_cp: Variant = person.get("capabilities", null)
+	var h_cp: int = ((v_cp as Array).hash() << 16) ^ (v_cp as Array).size() if (v_cp is Array and not (v_cp as Array).is_empty()) else _HASH_EMPTY
+	if h_cp != int(c[_SC_CAPS_H]):
+		return ""
+	var v_pk: Variant = person.get("perks", null)
+	var h_pk: int = ((v_pk as Array).hash() << 16) ^ (v_pk as Array).size() if (v_pk is Array and not (v_pk as Array).is_empty()) else _HASH_EMPTY
+	if h_pk != int(c[_SC_PERKS_H]):
+		return ""
+	# diagram (player uses diagram_preset_foreseen when present)
+	var dg_v: Variant = (
+		person.get("diagram_preset_foreseen", null)
+		if (bool(person.get("is_player", false)) and person.has("diagram_preset_foreseen"))
+		else person.get("diagram", null)
+	)
+	var h_dg: int = ((dg_v as Dictionary).hash() << 16) ^ (dg_v as Dictionary).size() if (dg_v is Dictionary and not (dg_v as Dictionary).is_empty()) else _HASH_EMPTY
+	if h_dg != int(c[_SC_DG_H]):
+		return ""
+	# companions (skills.ngu_thu + beasts + insect_colonies)
+	var skills_v: Variant = person.get("skills", null)
+	var ngu_thu_lv: int = 0
+	if skills_v is Dictionary:
+		var nt_v: Variant = (skills_v as Dictionary).get("ngu_thu", null)
+		if nt_v is Dictionary:
+			ngu_thu_lv = int((nt_v as Dictionary).get("level", 0))
+		elif nt_v is int or nt_v is float:
+			ngu_thu_lv = int(nt_v)
+	if ngu_thu_lv != int(c[_SC_NGU_THU]):
+		return ""
+	var raw_beasts_v: Variant = person.get("beasts", null)
+	var has_beasts: bool = raw_beasts_v is Array and not (raw_beasts_v as Array).is_empty()
+	var raw_cols_v: Variant = person.get("insect_colonies", null)
+	var has_cols: bool = raw_cols_v is Array and not (raw_cols_v as Array).is_empty()
+	if not has_beasts and not has_cols:
+		if not bool(c[_SC_NO_COMP]):
+			return ""
+	else:
+		if bool(c[_SC_NO_COMP]):
+			return ""
+		if _companion_sig(person) != (c[_SC_COMP_SIG] as Array):
+			return ""
+	# ways, avatar_way, masteries, interaction_flags (absent on >99% of NPCs)
+	var v_wu: Variant = person.get("ways_unlocked", null)
+	var h_wu: int = ((v_wu as Array).hash() << 16) ^ (v_wu as Array).size() if (v_wu is Array and not (v_wu as Array).is_empty()) else _HASH_EMPTY
+	if h_wu != int(c[_SC_WAYS_U_H]):
+		return ""
+	var v_wn: Variant = person.get("way_nodes_open", null)
+	var h_wn: int = ((v_wn as Dictionary).hash() << 16) ^ (v_wn as Dictionary).size() if (v_wn is Dictionary and not (v_wn as Dictionary).is_empty()) else _HASH_EMPTY
+	if h_wn != int(c[_SC_WAY_N_H]):
+		return ""
+	var raw_aw: Variant = person.get("avatar_way_id", "")
+	var aw_s: String = (raw_aw as String).strip_edges() if raw_aw is String else (str(raw_aw).strip_edges() if raw_aw != null else "")
+	if aw_s != str(c[_SC_AVATAR]):
+		return ""
+	var v_ms: Variant = person.get("dao_do_masteries", null)
+	var h_ms: int = ((v_ms as Dictionary).hash() << 16) ^ (v_ms as Dictionary).size() if (v_ms is Dictionary and not (v_ms as Dictionary).is_empty()) else _HASH_EMPTY
+	if h_ms != int(c[_SC_MAST_H]):
+		return ""
+	var raw_if: Variant = person.get("interaction_flags", null)
+	if raw_if is Dictionary and not (raw_if as Dictionary).is_empty():
+		var ifd: Dictionary = raw_if as Dictionary
+		var v_ag: Variant = ifd.get("art_guards", null)
+		var h_ag: int = ((v_ag as Dictionary).hash() << 16) ^ (v_ag as Dictionary).size() if (v_ag is Dictionary and not (v_ag as Dictionary).is_empty()) else _HASH_EMPTY
+		if h_ag != int(c[_SC_AG_H]):
+			return ""
+		var v_po: Variant = ifd.get("plain_order", null)
+		var h_po: int = ((v_po as Array).hash() << 16) ^ (v_po as Array).size() if (v_po is Array and not (v_po as Array).is_empty()) else _HASH_EMPTY
+		if h_po != int(c[_SC_PO_H]):
+			return ""
+	elif int(c[_SC_AG_H]) != _HASH_EMPTY or int(c[_SC_PO_H]) != _HASH_EMPTY:
+		return ""
+	return str(c[_SC_SIG])
+
+
+## Full uncached build signature computation (reference path for [method build_sig] and parity tests).
+func build_sig_uncached(person: Dictionary) -> String:
+	return _compute_build_sig(person, false)
+
+
+## A person record's build signature (rule 5): a hash of what a build change changes — realm, stage, level, talents.
+## Uses an in-memory structural fingerprint cache to avoid JSON.stringify + _norm_dict on unchanged NPCs.
 func build_sig(person: Dictionary) -> String:
-	var pid: Variant = person.get("id", "")
+	var pid_v: Variant = person.get("id", "")
+	var pid: String = pid_v if pid_v is String else str(pid_v)
 	if _planning and _plan_sigs.has(pid):
 		return _plan_sigs[pid]
+	if pid != "":
+		var cached: String = _try_cached_build_sig(person, pid)
+		if cached != "":
+			if _planning:
+				_plan_sigs[pid] = cached
+			return cached
+	var sig: String = _compute_build_sig(person, pid != "")
+	if _planning:
+		_plan_sigs[pid] = sig
+	return sig
+
+
+func _compute_build_sig(person: Dictionary, store_cache: bool) -> String:
+	var pid_v: Variant = person.get("id", "")
+	var pid: String = pid_v if pid_v is String else str(pid_v)
 	var layers := {}
 	var techs_v: Variant = person.get("techniques", null)
 	if techs_v is Dictionary:
 		var techs: Dictionary = techs_v as Dictionary
 		for k in techs:
 			var tv: Variant = techs[k]
-			layers[str(k)] = int((tv as Dictionary).get("layer", 0)) if tv is Dictionary else 0
+			layers[k if k is String else str(k)] = int((tv as Dictionary).get("layer", 0)) if tv is Dictionary else 0
 	var talents := {}
 	var raw_talents: Variant = person.get("thien_phu", null)
 	if raw_talents is Dictionary:
 		var td: Dictionary = raw_talents as Dictionary
 		for tk in td:
-			var tks: String = str(tk)
+			var tks: String = tk if tk is String else str(tk)
 			if tks == "khi_van":
 				continue
 			var tv2: Variant = td[tk]
@@ -272,21 +585,43 @@ func build_sig(person: Dictionary) -> String:
 			else:
 				talents[tks] = tv2
 	var worn: Array = []
+	var eq_ids_cache := PackedStringArray()
+	var eq_hashes_cache := PackedInt64Array()
+	var eq_sizes_cache := PackedInt32Array()
 	var raw_eq: Variant = person.get("equipped", null)
 	if raw_eq is Array:
 		var eq_arr: Array = raw_eq as Array
 		var eq_n: int = eq_arr.size()
+		var items_tbl: Dictionary = _db.table_view("items") if _db != null else _EMPTY_DICT
+		if store_cache and eq_n > 0:
+			eq_ids_cache.resize(eq_n)
+			eq_hashes_cache.resize(eq_n)
+			eq_sizes_cache.resize(eq_n)
+			for i in eq_n:
+				var eid: String = eq_arr[i] if eq_arr[i] is String else str(eq_arr[i])
+				eq_ids_cache[i] = eid
+				var it_v: Variant = items_tbl.get(eid, null)
+				if it_v is Dictionary:
+					var itd: Dictionary = it_v as Dictionary
+					eq_hashes_cache[i] = itd.hash()
+					eq_sizes_cache[i] = itd.size()
+				else:
+					eq_hashes_cache[i] = 0
+					eq_sizes_cache[i] = 0
 		if eq_n == 1:
-			worn.append(_norm_dict(_db.get_record("items", str(eq_arr[0]))))
+			var eid0: String = eq_arr[0] if eq_arr[0] is String else str(eq_arr[0])
+			var it0: Variant = items_tbl.get(eid0, null)
+			worn.append(_norm_dict(it0 as Dictionary if it0 is Dictionary else _EMPTY_DICT))
 		elif eq_n > 1:
 			var eq: Array[String] = []
 			eq.resize(eq_n)
 			for i in eq_n:
-				eq[i] = str(eq_arr[i])
+				eq[i] = eq_arr[i] if eq_arr[i] is String else str(eq_arr[i])
 			eq.sort()
 			worn.resize(eq_n)
 			for i in eq_n:
-				worn[i] = _norm_dict(_db.get_record("items", eq[i]))
+				var it_i: Variant = items_tbl.get(eq[i], null)
+				worn[i] = _norm_dict(it_i as Dictionary if it_i is Dictionary else _EMPTY_DICT)
 	var nat_id: String = str(person.get("natal_item_id", ""))
 	var raw_lc: Variant = person.get("linh_can", null)
 	var norm_lc: Variant = _norm_dict(raw_lc as Dictionary) if raw_lc is Dictionary else {}
@@ -300,16 +635,21 @@ func build_sig(person: Dictionary) -> String:
 	var norm_caps: Variant = _norm_array(raw_caps as Array) if raw_caps is Array else []
 	var raw_perks: Variant = person.get("perks", null)
 	var norm_perks: Variant = _norm_array(raw_perks as Array) if raw_perks is Array else []
+	var r_idx: int = int(person.get("realm_index", 0))
+	var stg: int = int(person.get("stage", 0))
+	var lvl: int = int(person.get("level", 0))
+	var mt_v: Variant = person.get("main_tech", "")
+	var st_v: Variant = person.get("second_tech", "")
 	var parts: Array = [
-		int(person.get("realm_index", 0)),
-		int(person.get("stage", 0)),
-		int(person.get("level", 0)),
+		r_idx,
+		stg,
+		lvl,
 		talents,
 		norm_lc,
 		layers,
-		person.get("main_tech", ""),
+		mt_v,
 		norm_aux,
-		person.get("second_tech", ""),
+		st_v,
 		norm_slots,
 		norm_tree,
 		norm_caps,
@@ -317,9 +657,11 @@ func build_sig(person: Dictionary) -> String:
 		nat_id,
 		worn,
 	]
+	var nat_paused: bool = false
+	var nat_bucket: int = 0
 	if nat_id != "":
-		var nat_paused: bool = bool(person.get("natal_paused", false))
-		var nat_bucket: int = BuildGenerator.natal_sig_bucket(_gd, person, Ties.now(_db) if _db != null else 0)
+		nat_paused = bool(person.get("natal_paused", false))
+		nat_bucket = BuildGenerator.natal_sig_bucket(_gd, person, Ties.now(_db) if _db != null else 0)
 		parts.append(["natal", nat_bucket, nat_paused])
 	# Q4b (AC-GL-16, formations.md Rule 9): for the player, track `diagram_preset_foreseen` (falling back to
 	# legacy `diagram` on pre-migration dicts); NPCs keep `diagram`. Editing `diagram_preset_foreseen` invalidates `build_sig`.
@@ -378,32 +720,78 @@ func build_sig(person: Dictionary) -> String:
 	# Codex R11: append canonical non-empty art_guards and ordered plain_order from interaction_flags so
 	# editing guards or Plain-Row priority invalidates cached ratings while NPCs/unchanged players stay bit-identical.
 	var raw_iflags: Variant = person.get("interaction_flags", null)
+	var raw_ag_src: Variant = null
+	var raw_po_src: Variant = null
 	if raw_iflags is Dictionary and not (raw_iflags as Dictionary).is_empty():
 		var iflags: Dictionary = raw_iflags as Dictionary
-		var raw_ag: Variant = iflags.get("art_guards", null)
-		if raw_ag is Dictionary and not (raw_ag as Dictionary).is_empty():
+		raw_ag_src = iflags.get("art_guards", null)
+		if raw_ag_src is Dictionary and not (raw_ag_src as Dictionary).is_empty():
 			var norm_ag: Dictionary = {}
-			var ag_keys: Array = (raw_ag as Dictionary).keys()
+			var ag_keys: Array = (raw_ag_src as Dictionary).keys()
 			ag_keys.sort()
 			for raw_ak in ag_keys:
 				var ak: String = str(raw_ak).strip_edges()
-				var conds_v: Variant = (raw_ag as Dictionary)[raw_ak]
+				var conds_v: Variant = (raw_ag_src as Dictionary)[raw_ak]
 				if ak != "" and conds_v is Array and not (conds_v as Array).is_empty():
 					norm_ag[ak] = _norm_array(conds_v as Array)
 			if not norm_ag.is_empty():
 				parts.append(["art_guards", norm_ag])
-		var raw_po: Variant = iflags.get("plain_order", null)
-		if raw_po is Array and not (raw_po as Array).is_empty():
+		raw_po_src = iflags.get("plain_order", null)
+		if raw_po_src is Array and not (raw_po_src as Array).is_empty():
 			var norm_po: Array = []
-			for raw_oid in raw_po as Array:
+			for raw_oid in raw_po_src as Array:
 				var oid: String = str(raw_oid).strip_edges()
 				if oid != "" and not norm_po.has(oid):
 					norm_po.append(oid)
 			if not norm_po.is_empty():
 				parts.append(["plain_order", norm_po])
 	var sig := str(_stable_hash(JSON.stringify(parts, "", true)))
-	if _planning:
-		_plan_sigs[pid] = sig
+	if store_cache and pid != "":
+		var skills_v: Variant = person.get("skills", null)
+		var ngu_thu_lv: int = 0
+		if skills_v is Dictionary:
+			var nt_v: Variant = (skills_v as Dictionary).get("ngu_thu", null)
+			if nt_v is Dictionary:
+				ngu_thu_lv = int((nt_v as Dictionary).get("level", 0))
+			elif nt_v is int or nt_v is float:
+				ngu_thu_lv = int(nt_v)
+		var raw_beasts_v: Variant = person.get("beasts", null)
+		var has_beasts: bool = raw_beasts_v is Array and not (raw_beasts_v as Array).is_empty()
+		var raw_cols_v: Variant = person.get("insect_colonies", null)
+		var has_cols: bool = raw_cols_v is Array and not (raw_cols_v as Array).is_empty()
+		var entry: Array = []
+		entry.resize(_SC_LEN)
+		entry[_SC_SIG] = sig
+		entry[_SC_REALM] = r_idx
+		entry[_SC_STAGE] = stg
+		entry[_SC_LEVEL] = lvl
+		entry[_SC_MT] = mt_v
+		entry[_SC_ST] = st_v
+		entry[_SC_NAT_ID] = nat_id
+		entry[_SC_NAT_PAUSED] = nat_paused
+		entry[_SC_NAT_BUCKET] = nat_bucket
+		entry[_SC_LAYERS] = layers
+		entry[_SC_TALENTS] = talents
+		entry[_SC_EQ_IDS] = eq_ids_cache
+		entry[_SC_EQ_HASHES] = eq_hashes_cache
+		entry[_SC_EQ_SIZES] = eq_sizes_cache
+		entry[_SC_LC_H] = _dict_hash_tag(raw_lc)
+		entry[_SC_AUX_H] = _arr_hash_tag(raw_aux)
+		entry[_SC_SLOTS_H] = _dict_hash_tag(raw_slots)
+		entry[_SC_TREE_H] = _arr_hash_tag(raw_tree)
+		entry[_SC_CAPS_H] = _arr_hash_tag(raw_caps)
+		entry[_SC_PERKS_H] = _arr_hash_tag(raw_perks)
+		entry[_SC_DG_H] = _dict_hash_tag(dg_v)
+		entry[_SC_NGU_THU] = ngu_thu_lv
+		entry[_SC_NO_COMP] = not has_beasts and not has_cols
+		entry[_SC_COMP_SIG] = comp_sig if (has_beasts or has_cols) else _EMPTY_ARR
+		entry[_SC_WAYS_U_H] = _arr_hash_tag(raw_ways_u)
+		entry[_SC_WAY_N_H] = _dict_hash_tag(raw_way_nodes)
+		entry[_SC_AVATAR] = avatar_way_s
+		entry[_SC_MAST_H] = _dict_hash_tag(raw_masteries)
+		entry[_SC_AG_H] = _dict_hash_tag(raw_ag_src)
+		entry[_SC_PO_H] = _arr_hash_tag(raw_po_src)
+		_sig_cache[pid] = entry
 	return sig
 
 
@@ -557,25 +945,59 @@ static func _norm_dict(d: Dictionary) -> Dictionary:
 
 ## Brings every person's rating record up to date with the World DB (States and Transitions): a new fighter becomes
 func refresh(season_key: int = -1) -> void:
-	if not _active_synced or _db.count(TABLE) != _tracked_table_count:
+	var ratings_tbl: Dictionary = _db.table_view(TABLE)
+	if not _active_synced or ratings_tbl.size() != _tracked_table_count:
 		_active_ids.clear()
-		for rec: Dictionary in _db.all(TABLE):
-			var rid: String = str(rec.get("id", ""))
-			if rid != "" and rid != SEASON_RECORD and str(rec.get("state", "")) != GONE:
-				_active_ids[rid] = true
+		for rid_v in ratings_tbl:
+			var rec_v: Variant = ratings_tbl[rid_v]
+			if rec_v is Dictionary:
+				var rid: String = rid_v if rid_v is String else str(rid_v)
+				if rid != "" and rid != SEASON_RECORD and (rec_v as Dictionary).get("state", "") != GONE:
+					_active_ids[rid] = true
 		_active_synced = true
+	var max_r: int = _max_realm()
+	var data_ver: String = str(_knobs.get("data_version", ""))
 	var liv: Array = _db.living_raw()
 	for p: Dictionary in liv:
 		if season_key >= 0 and int(p.get("joined_season", -1)) == season_key:
 			continue  # created by an event after this season's plan: it joins the next one (AC-PR-48)
+		var id_v: Variant = p.get("id", "")
+		var id: String = id_v if id_v is String else str(id_v)
+		if p.get("alive", true) == true:
+			var rec_v: Variant = ratings_tbl.get(id, null)
+			if rec_v is Dictionary:
+				var rec: Dictionary = rec_v as Dictionary
+				var st_v: Variant = rec.get("state", "")
+				if st_v == GONE:
+					_active_ids.erase(id)
+					continue
+				var realm: int = clampi(int(p.get("realm_index", 0)), 0, max_r)
+				if int(rec.get("realm", -1)) == realm:
+					if st_v == STALE:
+						continue
+					if st_v == PROVISIONAL:
+						var stage: int = int(p.get("stage", 0))
+						var next_base: float = _provisional_base(realm, stage)
+						if float(rec.get("base", 0.0)) != next_base:
+							rec["base"] = next_base
+							_mark_prev_dirty(id)
+							_mark_top_dirty(id, PROVISIONAL, next_base, float(rec.get("offset", 0.0)), true)
+							table_version += 1
+						continue
+					if st_v == RATED:
+						if str(rec.get("version", "")) != data_ver or str(rec.get("sig", "")) != build_sig(p):
+							rec["state"] = STALE
+							_mark_top_dirty(id, STALE, float(rec.get("base", 0.0)), float(rec.get("offset", 0.0)), true)
+							table_version += 1
+						continue
 		var r_p: Dictionary = refresh_person(p)
 		if r_p.is_empty() or str(r_p.get("state", "")) == GONE:
-			_active_ids.erase(str(p.id))
+			_active_ids.erase(id)
 	var liv_dict: Dictionary = _db.living_table_view()
 	var dead_active: Array = []
 	for aid_v in _active_ids:
 		if not liv_dict.has(aid_v):
-			var aid: String = str(aid_v)
+			var aid: String = aid_v if aid_v is String else str(aid_v)
 			var p_d: Dictionary = _db.peek_record("people", aid)
 			if p_d.is_empty():
 				continue
@@ -590,7 +1012,7 @@ func refresh(season_key: int = -1) -> void:
 		var dead_comp: Array = []
 		for cid_v in _compiled:
 			if not liv_dict.has(cid_v):
-				var p_c: Dictionary = _db.peek_record("people", str(cid_v))
+				var p_c: Dictionary = _db.peek_record("people", cid_v if cid_v is String else str(cid_v))
 				if (
 					not p_c.is_empty()
 					and not (season_key >= 0 and int(p_c.get("joined_season", -1)) == season_key)
@@ -598,25 +1020,31 @@ func refresh(season_key: int = -1) -> void:
 				):
 					dead_comp.append(cid_v)
 		for cid_v in dead_comp:
-			refresh_person(_db.peek_record("people", str(cid_v)))
-	_tracked_table_count = _db.count(TABLE)
+			refresh_person(_db.peek_record("people", cid_v if cid_v is String else str(cid_v)))
+	_tracked_table_count = ratings_tbl.size()
 
 
 ## [method refresh] for one person record; returns its rating record (empty for a dead person never rated).
 func refresh_person(p: Dictionary) -> Dictionary:
-	var id: String = str(p.id)
+	var id_v: Variant = p.get("id", "")
+	var id: String = id_v if id_v is String else str(id_v)
+	var ratings_tbl: Dictionary = _db.table_view(TABLE)
 	if not bool(p.get("alive", true)):
-		var gone: Dictionary = _db.get_record(TABLE, id)
+		var gone_v: Variant = ratings_tbl.get(id, null)
+		var gone: Dictionary = gone_v as Dictionary if gone_v is Dictionary else {}
 		if not gone.is_empty():
 			if str(gone.get("state", "")) != GONE:
 				gone["state"] = GONE
 				_mark_top_dirty(id, GONE, 0.0, 0.0, true)
 				table_version += 1
 		_compiled.erase(id)
+		_sig_cache.erase(id)
+		_eph_cache.erase(id)
 		return gone
 	var realm: int = clampi(int(p.get("realm_index", 0)), 0, _max_realm())
 	var stage: int = int(p.get("stage", 0))
-	var rec: Dictionary = _ensure(id, realm, stage)
+	var rec_v: Variant = ratings_tbl.get(id, null)
+	var rec: Dictionary = rec_v as Dictionary if rec_v is Dictionary else _ensure(id, realm, stage)
 	var state: String = str(rec.state)
 	if state == GONE:
 		return rec
@@ -625,12 +1053,14 @@ func refresh_person(p: Dictionary) -> Dictionary:
 		rec["state"] = PROVISIONAL
 		rec["realm"] = realm
 		rec["base"] = nb_r
+		_mark_prev_dirty(id)
 		_mark_top_dirty(id, PROVISIONAL, nb_r, float(rec.get("offset", 0.0)), true)
 		table_version += 1
 	elif state == PROVISIONAL:
 		var next_base: float = _provisional_base(realm, stage)
 		if float(rec.get("base", 0.0)) != next_base:
 			rec["base"] = next_base
+			_mark_prev_dirty(id)
 			_mark_top_dirty(id, PROVISIONAL, next_base, float(rec.get("offset", 0.0)), true)
 			table_version += 1
 	elif (
@@ -704,7 +1134,9 @@ func panel(p: RefCounted, r: int, rec: Dictionary, game_seed: int, season: int, 
 	return panel_core(p, r, str(rec.id), warm, start_k, coarse, rec.seeds.counts, game_seed, season)
 
 
-## The search with real fights against realm [param r]'s rungs, seeded per rule 13 / ADR-0003 decision 4
+## The search with real fights against realm [param r]'s rungs, seeded per rule 13 / ADR-0003 decision 4.
+## Pass [param knobs_opt] (a non-read-only copy from [method _panel_knobs_copy]) when invoked on worker threads
+## so background GDScript fallback tasks never index frozen [member _knobs].
 func panel_core(
 	p: RefCounted,
 	r: int,
@@ -714,8 +1146,10 @@ func panel_core(
 	coarse: bool,
 	counts: Dictionary,
 	game_seed: int,
-	season: int
+	season: int,
+	knobs_opt: Dictionary = {}
 ) -> Dictionary:
+	var k_src: Dictionary = knobs_opt if not knobs_opt.is_empty() else _knobs
 	if FightBackend.is_native_available() and ladder.is_ready_for_native():
 		var out: Array = FightBackend.run_panels_batch(
 			[
@@ -730,7 +1164,7 @@ func panel_core(
 				}
 			],
 			ladder,
-			_knobs,
+			k_src,
 			game_seed,
 			season,
 			_k,
@@ -743,9 +1177,9 @@ func panel_core(
 			for ck in new_counts:
 				counts[ck] = new_counts[ck]
 			return item["result"] as Dictionary
-	var step: int = int(_knobs.warm_step) if warm else int(_knobs.cold_step)
-	var fights: int = int(_knobs.coarse_probe_fights) if coarse else int(_knobs.probe_fights)
-	var stop: int = int(_knobs.coarse_bracket) if coarse else 1
+	var step: int = int(k_src.warm_step) if warm else int(k_src.cold_step)
+	var fights: int = int(k_src.coarse_probe_fights) if coarse else int(k_src.probe_fights)
+	var stop: int = int(k_src.coarse_bracket) if coarse else 1
 	var probe := func(k: int, n: int) -> float:
 		var rung: FighterProfile = ladder.rung_profile(r, k)
 		var key := str(k)
@@ -757,7 +1191,7 @@ func panel_core(
 			s += fight_score(p, rung, base_seed + idx, i % 2 == 0)
 		return s
 	return PanelSearch.search(
-		probe, ladder.ladder(r), ladder.k_max, start_k, step, stop, fights, float(_knobs.prior_games), ladder.k_min
+		probe, ladder.ladder(r), ladder.k_max, start_k, step, stop, fights, float(k_src.prior_games), ladder.k_min
 	)
 
 
@@ -833,16 +1267,21 @@ func apply_fight(a: Dictionary, b: Dictionary, s_a: float) -> void:
 	b["offset"] = _snap(clampf(float(b.offset) + kb * ((1.0 - s_a) - (1.0 - e_a)), -cap, cap))
 	a["n"] = int(a.n) + 1
 	b["n"] = int(b.n) + 1
-	_mark_top_dirty(str(a.get("id", "")), str(a.get("state", "")), float(a.base), float(a.offset), true)
-	_mark_top_dirty(str(b.get("id", "")), str(b.get("state", "")), float(b.base), float(b.offset), true)
+	var aid: String = str(a.get("id", ""))
+	var bid: String = str(b.get("id", ""))
+	_mark_prev_dirty(aid)
+	_mark_prev_dirty(bid)
+	_mark_top_dirty(aid, str(a.get("state", "")), float(a.base), float(a.offset), true)
+	_mark_top_dirty(bid, str(b.get("state", "")), float(b.base), float(b.offset), true)
 	table_version += 1
 
 
 ## Plans season [param season_key]'s batch (rule 14), after [method refresh]: the player's panel, the Stale and
 ## Provisional NPCs, pair fights, and `T-2` auction mirrors. Pass [param budget] >= 0 to override the configured
 ## `season_fight_budget` (e.g. `observer_season_fight_budget` in Observer Mode or `0` on bulk overshoot); when
-## [param observer_thread_cap] is true or [param player] is null, caps [member SeasonBatch.batch_threads] to
-## `maxi(1, OS.get_processor_count() - 2)` (ADR-0017 Decision 3.3 / power-rankings.md Formula J).
+## [param observer_thread_cap] is true or [param player] is null, sets [member SeasonBatch.batch_threads] to
+## `maxi(1, OS.get_processor_count() - 2)` (further clamped at runtime to `mini(4, maxi(1, cpus / 2))`;
+## ADR-0017 Decision 3.3 / power-rankings.md Formula J).
 func plan_season(
 	game_seed: int,
 	season_key: int,
@@ -855,18 +1294,23 @@ func plan_season(
 ) -> SeasonBatch:
 	_planning = true
 	_plan_sigs = {}
+	_plan_ephs = {}
+	_begin_plan_compile_cache()
 	var b: SeasonBatch = _plan(
 		game_seed, season_key, year, season_in_year, player, player_sheet, budget, observer_thread_cap
 	)
+	_end_plan_compile_cache()
 	_planning = false
 	_plan_sigs = {}
+	_plan_ephs = {}
 	return b
 
 
 ## Plans a lightweight `T-2` auction mirror-only batch (power-rankings.md Formula J; ADR-0017 Decision 3.3).
 ## Strictly skips [method refresh] and [method _kd_slice], sets [member SeasonBatch.budget] to `0` with empty
-## `panels`/`pairs`, populates only `_MarketAuctions.plan_batch_mirrors()`, caps [member SeasonBatch.batch_threads]
-## to `maxi(1, OS.get_processor_count() - 2)`, and returns `null` when no `T-2` auction mirrors were planned.
+## `panels`/`pairs`, populates only `_MarketAuctions.plan_batch_mirrors()`, sets [member SeasonBatch.batch_threads]
+## to `maxi(1, OS.get_processor_count() - 2)` (further clamped at runtime to `mini(4, maxi(1, cpus / 2))`),
+## and returns `null` when no `T-2` auction mirrors were planned.
 func plan_mirror_only_batch(game_seed: int, season_key: int) -> SeasonBatch:
 	var b := SeasonBatch.new(self)
 	b.game_seed = game_seed
@@ -874,6 +1318,8 @@ func plan_mirror_only_batch(game_seed: int, season_key: int) -> SeasonBatch:
 	b.budget = 0
 	b.panel_budget = 0
 	b.batch_threads = maxi(1, OS.get_processor_count() - 2)
+	b._panel_knobs = _panel_knobs_copy()
+	_prebuild(b)
 	_MarketAuctions.plan_batch_mirrors(_gd, _db, b, sheet_fn)
 	if b.mirrors.is_empty():
 		return null
@@ -896,6 +1342,7 @@ func _plan(
 	b.game_seed = game_seed
 	b.season = season_key
 	b.budget = int(_knobs.season_fight_budget) if budget < 0 else budget
+	b._panel_knobs = _panel_knobs_copy()
 	var is_observer: bool = observer_thread_cap or player == null
 	var obs_ratings: Dictionary = (
 		Dictionary(_gd.observer_mode().get("ratings", {})) if (is_observer and _gd != null) else {}
@@ -944,6 +1391,8 @@ func _plan(
 	var by_id: Dictionary = {}
 	var top: Array = []
 	var kd_fighters: Array = []
+	var ratings_tbl: Dictionary = _db.table_view(TABLE)
+	var places_tbl: Dictionary = _db.table_view("places") if region != "" else _EMPTY_DICT
 	for x: Dictionary in _db.living_raw():
 		if (
 			not bool(x.get("alive", true))
@@ -951,16 +1400,17 @@ func _plan(
 			or int(x.get("joined_season", -1)) == season_key
 		):
 			continue
-		var id: String = str(x.id)
+		var id_v: Variant = x.get("id", "")
+		var id: String = id_v if id_v is String else str(id_v)
 		var ri: int = int(x.get("realm_index", 0))
-		var rrec: Dictionary = _db.get_record(TABLE, id)
-		var st: String = str(rrec.get("state", ""))
+		var rrec_v: Variant = ratings_tbl.get(id, null)
+		var st: String = str((rrec_v as Dictionary).get("state", "")) if rrec_v is Dictionary else ""
 		if st == STALE or st == PROVISIONAL:
 			var r_bkt: int = clampi(ri, 0, nr - 1)
-			var in_reg: bool = (
-				region != ""
-				and str(_db.get_record("places", str(x.get("location_id", ""))).get("region_id", "")) == region
-			)
+			var in_reg: bool = false
+			if region != "":
+				var pl_v: Variant = places_tbl.get(str(x.get("location_id", "")), null)
+				in_reg = pl_v is Dictionary and str((pl_v as Dictionary).get("region_id", "")) == region
 			if in_reg:
 				(waiting_hi[r_bkt] as Array).append(x)
 			else:
@@ -976,33 +1426,59 @@ func _plan(
 				kd_fighters.append(x)
 	b.waiting = b.panels.size() + waiting_total
 	if is_observer:
-		# Observer Mode (ADR-0017 / AC-OG-25): select pairs first (high-realm matchmaking first so Kết Đan /
-		# Top-50 contenders are never starved by Luyện Khí), roll unused pair budget into panels, and apply
-		# two-stage coarse triage for low-realm Provisional fighters whenever full-panel demand exceeds budget.
+		# Observer Mode (ADR-0017 / AC-OG-25): select high-realm pairs first so Kết Đan / Top-50 contenders are
+		# never starved by Luyện Khí. Since `unused_pair_room > b.panel_budget` iff `total_pairs < b.budget - b.panel_budget`,
+		# once `rr + realms (nr-1..1)` already meet `pair_floor`, `b.panel_budget` is guaranteed unchanged — we can plan
+		# panels first, compute the exact all-wave `max_playable_pairs`, and skip sorting/matching unplayable Luyện Khí pairs!
 		var met_obs := {}
+		var pair_floor: int = maxi(0, b.budget - b.panel_budget)
 		top.sort_custom(id_less)
 		for i in top.size():
 			for j in range(i + 1, top.size()):
 				if b.pairs.size() < b.budget:
 					_add_pair(b, top[i], top[j], "rr", met_obs)
-		for r in range(nr - 1, -1, -1):
+		for r in range(nr - 1, 0, -1):
 			if b.pairs.size() < b.budget:
 				_matchmake(b, by_realm[r] as Array, r, met_obs)
-		_kd_slice(b, kd_fighters, year, season_in_year, met_obs)
-		var unused_pair_room: int = maxi(0, b.budget - b.pairs.size())
-		b.panel_budget = mini(b.budget, maxi(b.panel_budget, unused_pair_room))
-		_plan_observer_panels(b, waiting_hi, waiting_lo, nr, season_key, min_panel_fights_sum, obs_ratings)
-		# Trim unplayable pair tail using the exact Wave-1 guaranteed panel fight floor so we never compile
-		# profiles for pairs that SeasonBatch.run() cannot mathematically reach.
-		var wave1_reserve := 0
-		var wave1_min_fights := 0
+		var high_pairs_enough: bool = b.pairs.size() >= pair_floor
+		if not high_pairs_enough:
+			if nr > 0 and b.pairs.size() < b.budget:
+				_matchmake(b, by_realm[0] as Array, 0, met_obs)
+			_kd_slice(b, kd_fighters, year, season_in_year, met_obs)
+			var unused_pair_room: int = maxi(0, b.budget - b.pairs.size())
+			b.panel_budget = mini(b.budget, maxi(b.panel_budget, unused_pair_room))
+		_plan_observer_panels(
+			b,
+			waiting_hi,
+			waiting_lo,
+			nr,
+			season_key,
+			min_panel_fights_sum,
+			obs_ratings
+		)
+		# Trim unplayable pair tail using the exact all-wave guaranteed panel fight floor so we never compile
+		# profiles for pairs that SeasonBatch.run() cannot mathematically reach:
+		# - If all panels run: panel_fights >= sum(min_fights)
+		# - If waves stop early at panel `next`: left < panels[next].max_fights <= max_single_pf,
+		#   so panel_fights = panel_budget - left >= panel_budget - max_single_pf + 1.
+		var total_min_pf := 0
+		var max_single_pf := 0
 		for pj in b.panels:
-			if wave1_reserve + pj.max_fights > b.panel_budget:
-				break
-			wave1_reserve += pj.max_fights
-			wave1_min_fights += _panel_min_fights(pj)
-		var max_playable_pairs: int = maxi(0, b.budget - wave1_min_fights)
-		if b.pairs.size() > max_playable_pairs:
+			total_min_pf += _panel_min_fights(pj)
+			if pj.max_fights > max_single_pf:
+				max_single_pf = pj.max_fights
+		var guaranteed_min_panel_fights := 0
+		if not b.panels.is_empty():
+			var stop_floor: int = maxi(0, b.panel_budget - max_single_pf + 1)
+			guaranteed_min_panel_fights = mini(total_min_pf, stop_floor)
+		var max_playable_pairs: int = maxi(0, b.budget - guaranteed_min_panel_fights)
+		if high_pairs_enough:
+			if b.pairs.size() > max_playable_pairs:
+				b.pairs.resize(max_playable_pairs)
+			if nr > 0 and b.pairs.size() < max_playable_pairs:
+				_matchmake(b, by_realm[0] as Array, 0, met_obs, max_playable_pairs)
+			_kd_slice(b, kd_fighters, year, season_in_year, met_obs, max_playable_pairs)
+		elif b.pairs.size() > max_playable_pairs:
 			b.pairs.resize(max_playable_pairs)
 		_prebuild(b)
 	else:
@@ -1022,7 +1498,7 @@ func _plan(
 				if bucket.size() > 1:
 					bucket.sort_custom(by_id_less)
 				for x in bucket:
-					var xrec: Dictionary = _db.get_record(TABLE, str(x.id))
+					var xrec: Dictionary = ratings_tbl.get(str(x.id), {}) as Dictionary
 					var xr: int = clampi(int(xrec.realm), 0, nr - 1)
 					var xwarm: bool = _is_warm(xrec, xr, false)
 					var xstart_k: int = ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
@@ -1122,6 +1598,22 @@ func _active_arc_pids() -> Dictionary:
 ## fighters so zero combatants remain on wildly inaccurate flat provisional guesses, (3) full panels for
 ## low-realm `STALE` active Emergent Arc participants so lethal arc duels use exact ratings rather than
 ## coarse-bracket estimates, and (4) full refinement panels for remaining low-realm `STALE` fighters.
+static func _sort_people_by_id(arr: Array) -> void:
+	var n: int = arr.size()
+	if n <= 1:
+		return
+	var keyed: Array = []
+	keyed.resize(n)
+	for i in n:
+		var x: Dictionary = arr[i] as Dictionary
+		var id_v: Variant = x.get("id", "")
+		var id: String = id_v if id_v is String else str(id_v)
+		keyed[i] = [id.length(), id, x]
+	keyed.sort()
+	for i in n:
+		arr[i] = (keyed[i] as Array)[2]
+
+
 func _plan_observer_panels(
 	b: SeasonBatch,
 	waiting_hi: Array,
@@ -1133,6 +1625,7 @@ func _plan_observer_panels(
 ) -> void:
 	if b.panel_budget <= 0:
 		return
+	var ratings_tbl: Dictionary = _db.table_view(TABLE)
 	var coarse_below: int = clampi(
 		int(obs_ratings.get("observer_provisional_coarse_below_realm", KD_REALM)), 0, nr
 	)
@@ -1142,7 +1635,7 @@ func _plan_observer_panels(
 		for r_bkt in range(nr - 1, -1, -1):
 			for bucket_v in [waiting_hi[r_bkt], waiting_lo[r_bkt]]:
 				for x in bucket_v as Array:
-					var xrec: Dictionary = _db.get_record(TABLE, str(x.id))
+					var xrec: Dictionary = ratings_tbl.get(str(x.id), {}) as Dictionary
 					var xr: int = clampi(int(xrec.realm), 0, nr - 1)
 					var xwarm: bool = _is_warm(xrec, xr, false)
 					var xstart_k: int = (
@@ -1156,13 +1649,6 @@ func _plan_observer_panels(
 					break
 			if need_coarse_triage:
 				break
-	var by_id_less := func(x, y): return id_less(str(x.id), str(y.id))
-	var by_prov_then_id := func(x, y):
-		var px: bool = str(_db.get_record(TABLE, str(x.id)).get("state", "")) == PROVISIONAL
-		var py: bool = str(_db.get_record(TABLE, str(y.id)).get("state", "")) == PROVISIONAL
-		if px != py:
-			return px
-		return id_less(str(x.id), str(y.id))
 	var cur_min: int = min_panel_fights_sum
 	if not need_coarse_triage:
 		var full_stop := false
@@ -1175,23 +1661,32 @@ func _plan_observer_panels(
 				var bucket: Array = bucket_v as Array
 				if bucket.is_empty():
 					continue
-				if bucket.size() > 1:
-					bucket.sort_custom(by_prov_then_id)
+				var provs_all: Array = []
+				var stales_all: Array = []
 				for x in bucket:
-					var xrec: Dictionary = _db.get_record(TABLE, str(x.id))
-					var xr: int = clampi(int(xrec.realm), 0, nr - 1)
-					var xwarm: bool = _is_warm(xrec, xr, false)
-					var xstart_k: int = (
-						ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
-					)
-					var xbounds: Array = _panel_fight_bounds(xstart_k, xwarm, false)
-					if cur_min + int(xbounds[1]) > b.panel_budget:
-						full_stop = true
+					var xrec0: Dictionary = ratings_tbl.get(str(x.id), {}) as Dictionary
+					if str(xrec0.get("state", "")) == PROVISIONAL:
+						provs_all.append(x)
+					else:
+						stales_all.append(x)
+				_sort_people_by_id(provs_all)
+				_sort_people_by_id(stales_all)
+				for sub_list in [provs_all, stales_all]:
+					if full_stop:
 						break
-					var p: RefCounted = _profile(x)
-					if p != null:
-						b.panels.append(_queue_panel(xrec, p, false, build_sig(x), season_key))
-						cur_min += int(xbounds[0])
+					for x in sub_list as Array:
+						var xrec: Dictionary = ratings_tbl.get(str(x.id), {}) as Dictionary
+						var xr: int = clampi(int(xrec.realm), 0, nr - 1)
+						var xwarm: bool = _is_warm(xrec, xr, false)
+						var xstart_k: int = (
+							ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
+						)
+						var xbounds: Array = _panel_fight_bounds(xstart_k, xwarm, false)
+						if cur_min + int(xbounds[1]) > b.panel_budget:
+							full_stop = true
+							break
+						if _append_observer_panel(b, x, xrec, false, season_key):
+							cur_min += int(xbounds[0])
 		return
 	# Pass 1: high-realm (>= coarse_below) full panels — Provisional breakthroughs first, then Stale.
 	var p1_full := false
@@ -1204,23 +1699,32 @@ func _plan_observer_panels(
 			var bucket: Array = bucket_v as Array
 			if bucket.is_empty():
 				continue
-			if bucket.size() > 1:
-				bucket.sort_custom(by_prov_then_id)
+			var provs_hi: Array = []
+			var stales_hi: Array = []
 			for x in bucket:
-				var xrec: Dictionary = _db.get_record(TABLE, str(x.id))
-				var xr: int = clampi(int(xrec.realm), 0, nr - 1)
-				var xwarm: bool = _is_warm(xrec, xr, false)
-				var xstart_k: int = (
-					ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
-				)
-				var xbounds: Array = _panel_fight_bounds(xstart_k, xwarm, false)
-				if cur_min + int(xbounds[1]) > b.panel_budget:
-					p1_full = true
+				var xrec0: Dictionary = ratings_tbl.get(str(x.id), {}) as Dictionary
+				if str(xrec0.get("state", "")) == PROVISIONAL:
+					provs_hi.append(x)
+				else:
+					stales_hi.append(x)
+			_sort_people_by_id(provs_hi)
+			_sort_people_by_id(stales_hi)
+			for sub_list in [provs_hi, stales_hi]:
+				if p1_full:
 					break
-				var p: RefCounted = _profile(x)
-				if p != null:
-					b.panels.append(_queue_panel(xrec, p, false, build_sig(x), season_key))
-					cur_min += int(xbounds[0])
+				for x in sub_list as Array:
+					var xrec: Dictionary = ratings_tbl.get(str(x.id), {}) as Dictionary
+					var xr: int = clampi(int(xrec.realm), 0, nr - 1)
+					var xwarm: bool = _is_warm(xrec, xr, false)
+					var xstart_k: int = (
+						ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
+					)
+					var xbounds: Array = _panel_fight_bounds(xstart_k, xwarm, false)
+					if cur_min + int(xbounds[1]) > b.panel_budget:
+						p1_full = true
+						break
+					if _append_observer_panel(b, x, xrec, false, season_key):
+						cur_min += int(xbounds[0])
 	# Pass 2: ALL low-realm (< coarse_below) Provisional fighters — coarse panels (12-28 fights) first so
 	# zero combatants remain on unmeasured flat provisional guesses.
 	var queued_low: Dictionary = {}
@@ -1234,22 +1738,20 @@ func _plan_observer_panels(
 			var provs: Array = []
 			for x in bucket_v as Array:
 				var xid: String = str(x.id)
-				if str(_db.get_record(TABLE, xid).get("state", "")) == PROVISIONAL:
+				var xrec_p: Dictionary = ratings_tbl.get(xid, {}) as Dictionary
+				if str(xrec_p.get("state", "")) == PROVISIONAL:
 					provs.append(x)
 			if provs.is_empty():
 				continue
-			if provs.size() > 1:
-				provs.sort_custom(by_id_less)
+			_sort_people_by_id(provs)
 			for x in provs:
 				var xid: String = str(x.id)
-				var xrec: Dictionary = _db.get_record(TABLE, xid)
+				var xrec: Dictionary = ratings_tbl.get(xid, {}) as Dictionary
 				var xbounds: Array = _panel_fight_bounds(0, false, true)
 				if cur_min + int(xbounds[1]) > b.panel_budget:
 					p2_full = true
 					break
-				var p: RefCounted = _profile(x)
-				if p != null:
-					b.panels.append(_queue_panel(xrec, p, true, build_sig(x), season_key))
+				if _append_observer_panel(b, x, xrec, true, season_key):
 					cur_min += int(xbounds[0])
 					queued_low[xid] = true
 	# Pass 3: low-realm (< coarse_below) Stale active Emergent Arc participants — upgrade to full panels
@@ -1266,19 +1768,16 @@ func _plan_observer_panels(
 				var arc_stales: Array = []
 				for x in bucket_v as Array:
 					var xid: String = str(x.id)
-					if (
-						not queued_low.has(xid)
-						and arc_pids.has(xid)
-						and str(_db.get_record(TABLE, xid).get("state", "")) == STALE
-					):
-						arc_stales.append(x)
+					if not queued_low.has(xid) and arc_pids.has(xid):
+						var xrec_a: Dictionary = ratings_tbl.get(xid, {}) as Dictionary
+						if str(xrec_a.get("state", "")) == STALE:
+							arc_stales.append(x)
 				if arc_stales.is_empty():
 					continue
-				if arc_stales.size() > 1:
-					arc_stales.sort_custom(by_id_less)
+				_sort_people_by_id(arc_stales)
 				for x in arc_stales:
 					var xid: String = str(x.id)
-					var xrec: Dictionary = _db.get_record(TABLE, xid)
+					var xrec: Dictionary = ratings_tbl.get(xid, {}) as Dictionary
 					var xr: int = clampi(int(xrec.realm), 0, nr - 1)
 					var xwarm: bool = _is_warm(xrec, xr, false)
 					var xstart_k: int = (
@@ -1288,9 +1787,7 @@ func _plan_observer_panels(
 					if cur_min + int(xbounds[1]) > b.panel_budget:
 						p3_full = true
 						break
-					var p: RefCounted = _profile(x)
-					if p != null:
-						b.panels.append(_queue_panel(xrec, p, false, build_sig(x), season_key))
+					if _append_observer_panel(b, x, xrec, false, season_key):
 						cur_min += int(xbounds[0])
 						queued_low[xid] = true
 	# Pass 4: remaining low-realm (< coarse_below) Stale fighters — upgrade to full panels with remaining budget.
@@ -1304,15 +1801,16 @@ func _plan_observer_panels(
 			var stales: Array = []
 			for x in bucket_v as Array:
 				var xid: String = str(x.id)
-				if not queued_low.has(xid) and str(_db.get_record(TABLE, xid).get("state", "")) == STALE:
-					stales.append(x)
+				if not queued_low.has(xid):
+					var xrec_s: Dictionary = ratings_tbl.get(xid, {}) as Dictionary
+					if str(xrec_s.get("state", "")) == STALE:
+						stales.append(x)
 			if stales.is_empty():
 				continue
-			if stales.size() > 1:
-				stales.sort_custom(by_id_less)
+			_sort_people_by_id(stales)
 			for x in stales:
 				var xid: String = str(x.id)
-				var xrec: Dictionary = _db.get_record(TABLE, xid)
+				var xrec: Dictionary = ratings_tbl.get(xid, {}) as Dictionary
 				var xr: int = clampi(int(xrec.realm), 0, nr - 1)
 				var xwarm: bool = _is_warm(xrec, xr, false)
 				var xstart_k: int = (
@@ -1322,24 +1820,55 @@ func _plan_observer_panels(
 				if cur_min + int(xbounds[1]) > b.panel_budget:
 					p4_full = true
 					break
-				var p: RefCounted = _profile(x)
-				if p != null:
-					b.panels.append(_queue_panel(xrec, p, false, build_sig(x), season_key))
+				if _append_observer_panel(b, x, xrec, false, season_key):
 					cur_min += int(xbounds[0])
+
+
+func _append_observer_panel(
+	b: SeasonBatch, x: Dictionary, xrec: Dictionary, coarse: bool, season_key: int
+) -> bool:
+	var p: RefCounted = _profile(x)
+	if p != null:
+		b.panels.append(_queue_panel(xrec, p, coarse, build_sig(x), season_key))
+		return true
+	return false
 
 
 ## Applies a run batch in rule 13's fixed order: every panel by fighter id (base, then offset_keep once), then every
 ## pair fight by (a, b, index). Guards [method snapshot_prev] on non-empty panels or pairs so mirror-only batches
 ## update auction `eval_cache` without wiping leaderboard `prev` / `prev_realm` deltas (ADR-0017 / Formula J).
 func apply_batch(b: SeasonBatch) -> void:
+	var people_tbl: Dictionary = _db.table_view("people")
+	var ratings_tbl: Dictionary = _db.table_view(TABLE)
 	var has_rating_work: bool = not b.panels.is_empty() or not b.pairs.is_empty()
+	var done_keyed: Array = []
+	for p in b.panels:
+		if not p.result.is_empty():
+			done_keyed.append([p.id.length(), p.id, p])
+	var fought_keyed: Array = []
+	for f in b.pairs:
+		if f.score >= 0.0:
+			fought_keyed.append([f.a.length(), f.a, f.b.length(), f.b, f.index, f])
 	if has_rating_work:
+		if _prev_synced:
+			for dk in done_keyed:
+				_prev_dirty[(dk as Array)[1]] = true
+			for fk in fought_keyed:
+				var fka: Array = fk as Array
+				_prev_dirty[fka[1]] = true
+				_prev_dirty[fka[3]] = true
 		snapshot_prev()
-	var done: Array = b.panels.filter(func(p): return not p.result.is_empty())
-	done.sort_custom(func(x, y): return id_less(x.id, y.id))
-	for p in done:
-		var rec: Dictionary = _db.get_record(TABLE, p.id)
-		if rec.is_empty() or not _alive(p.id) or int(rec.realm) != p.realm or str(rec.state) == GONE:
+	done_keyed.sort()
+	for dk in done_keyed:
+		var p: SeasonBatch.PanelJob = (dk as Array)[2] as SeasonBatch.PanelJob
+		var rec_v: Variant = ratings_tbl.get(p.id, null)
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var pv: Variant = people_tbl.get(p.id, null)
+		if not (pv is Dictionary) or (pv as Dictionary).get("alive", false) != true:
+			continue
+		if int(rec.realm) != p.realm or str(rec.state) == GONE:
 			continue
 		if int(rec.get("panels", 0)) != p.panels_before:
 			continue  # a panel already ran for it since planning (the player's on-open panel, Edge Cases)
@@ -1351,19 +1880,19 @@ func apply_batch(b: SeasonBatch) -> void:
 				or (int(pr[0]) == ladder.k_min and float(pr[2]) <= 0.0)
 			):
 				log_lines.append("panel of %s ran off its ladder's end (rung %d)" % [p.id, int(pr[0])])
-	var fought: Array = b.pairs.filter(func(f): return f.score >= 0.0)
-	fought.sort_custom(
-		func(x, y):
-			if x.a != y.a:
-				return id_less(x.a, y.a)
-			if x.b != y.b:
-				return id_less(x.b, y.b)
-			return x.index < y.index
-	)
-	for f in fought:
-		if not _alive(f.a) or not _alive(f.b):
+	fought_keyed.sort()
+	for fk in fought_keyed:
+		var f: SeasonBatch.PairFight = (fk as Array)[5] as SeasonBatch.PairFight
+		var pva: Variant = people_tbl.get(f.a, null)
+		if not (pva is Dictionary) or (pva as Dictionary).get("alive", false) != true:
 			continue
-		apply_fight(_db.get_record(TABLE, f.a), _db.get_record(TABLE, f.b), f.score)
+		var pvb: Variant = people_tbl.get(f.b, null)
+		if not (pvb is Dictionary) or (pvb as Dictionary).get("alive", false) != true:
+			continue
+		var ra: Variant = ratings_tbl.get(f.a, null)
+		var rb: Variant = ratings_tbl.get(f.b, null)
+		if ra is Dictionary and rb is Dictionary:
+			apply_fight(ra as Dictionary, rb as Dictionary, f.score)
 	if not b.mirrors.is_empty():
 		_MarketAuctions.apply_batch_mirrors(_db, b)
 	if has_rating_work:
@@ -1371,10 +1900,30 @@ func apply_batch(b: SeasonBatch) -> void:
 
 
 ## The rankings' change column (design/ux/rankings.md, user 2026-11-24: "change since last season"): every record keeps
+## its rating and realm from before the batch. Uses O(touched) incremental updates once synced, falling back to a full
+## scan on first sync, load, or external table growth (100% identical to full-table snapshotting).
 func snapshot_prev() -> void:
-	for rec in _db.all(TABLE):
-		rec["prev"] = _snap(float(rec.get("base", 0.0)) + float(rec.get("offset", 0.0)))
-		rec["prev_realm"] = int(rec.get("realm", 0))
+	var tbl: Dictionary = _db.table_view(TABLE)
+	var cur_cnt: int = tbl.size()
+	if not _prev_synced or cur_cnt > _prev_table_count:
+		for rid in tbl:
+			var rec_v: Variant = tbl[rid]
+			if rec_v is Dictionary:
+				var rec: Dictionary = rec_v as Dictionary
+				rec["prev"] = _snap(float(rec.get("base", 0.0)) + float(rec.get("offset", 0.0)))
+				rec["prev_realm"] = int(rec.get("realm", 0))
+		_prev_synced = true
+		_prev_dirty.clear()
+		_prev_table_count = cur_cnt
+	else:
+		for rid in _prev_dirty:
+			var rec_v: Variant = tbl.get(rid, null)
+			if rec_v is Dictionary:
+				var rec: Dictionary = rec_v as Dictionary
+				rec["prev"] = _snap(float(rec.get("base", 0.0)) + float(rec.get("offset", 0.0)))
+				rec["prev_realm"] = int(rec.get("realm", 0))
+		_prev_dirty.clear()
+		_prev_table_count = cur_cnt
 	table_version += 1
 
 
@@ -1485,6 +2034,8 @@ func _apply_precomputed_cast() -> int:
 		_active_ids[str(p.id)] = true
 		applied += 1
 	if applied > 0:
+		_prev_synced = false
+		_prev_dirty.clear()
 		_top_buf_full_rebuild = true
 		table_version += 1
 	return applied
@@ -1519,6 +2070,7 @@ func worldgen(game_seed: int, player: Character, player_sheet: StatSheet, start_
 	b.season = 0
 	b.budget = int(_knobs.worldgen_fight_budget)
 	b.panel_budget = b.budget
+	b._panel_knobs = _panel_knobs_copy()
 	for x in high + local:
 		var p: RefCounted = _profile(x)
 		if p != null:
@@ -2002,11 +2554,60 @@ func _set_base(rec: Dictionary, base: float, r: int, coarse: bool, sig: String) 
 	rec["version"] = str(_knobs.get("data_version", ""))
 	rec["sig"] = sig
 	rec["panels"] = int(rec.get("panels", 0)) + 1
-	_mark_top_dirty(str(rec.get("id", "")), str(rec.state), float(rec.base), float(rec.offset), true)
+	var rid: String = str(rec.get("id", ""))
+	_mark_prev_dirty(rid)
+	_mark_top_dirty(rid, str(rec.state), float(rec.base), float(rec.offset), true)
 	table_version += 1
 
 
+func _panel_knobs_copy() -> Dictionary:
+	return {
+		"warm_step": int(_knobs.get("warm_step", 1)),
+		"cold_step": int(_knobs.get("cold_step", 2)),
+		"probe_fights": int(_knobs.get("probe_fights", 6)),
+		"coarse_probe_fights": int(_knobs.get("coarse_probe_fights", 2)),
+		"coarse_bracket": int(_knobs.get("coarse_bracket", 2)),
+		"prior_games": float(_knobs.get("prior_games", 1.0)),
+	}
+
+
+func _begin_plan_compile_cache() -> void:
+	_plan_native_core = null
+	_plan_native_k = null
+	_plan_native_lib = null
+	_plan_sheet_bg = null
+	_plan_sheet_tree = null
+	_plan_sheet_fast = false
+	if FightBackend.is_native_available():
+		var core: Object = FightBackend.get_core()
+		if core != null:
+			var nk: RefCounted = NativeFightPack.pack_constants_cached(core, _k)
+			if nk != null:
+				var nlib: RefCounted = NativeFightPack.pack_library_cached(core, nk, _gd)
+				if nlib != null:
+					_plan_native_core = core
+					_plan_native_k = nk
+					_plan_native_lib = nlib
+	if sheet_fn.is_valid():
+		var obj: Object = sheet_fn.get_object()
+		if obj is BuildGenerator and sheet_fn.get_method() == &"sheet_of":
+			_plan_sheet_bg = obj as BuildGenerator
+			_plan_sheet_tree = _plan_sheet_bg.dao_do_tree()
+			_plan_sheet_fast = true
+
+
+func _end_plan_compile_cache() -> void:
+	_plan_native_core = null
+	_plan_native_k = null
+	_plan_native_lib = null
+	_plan_sheet_bg = null
+	_plan_sheet_tree = null
+	_plan_sheet_fast = false
+
+
 func _combat_sheet(c: Character) -> StatSheet:
+	if _plan_sheet_fast and _plan_sheet_bg != null:
+		return StatSheet.build_combat(c, _plan_sheet_bg.game_data(), _plan_sheet_bg.world_db(), _plan_sheet_tree)
 	if sheet_fn.is_valid():
 		var obj: Object = sheet_fn.get_object()
 		if obj is BuildGenerator and sheet_fn.get_method() == &"sheet_of":
@@ -2017,6 +2618,17 @@ func _combat_sheet(c: Character) -> StatSheet:
 
 
 func _compile_bf(build: Dictionary, errors: Array = []) -> RefCounted:
+	if _plan_native_core != null and _plan_native_k != null and _plan_native_lib != null:
+		var np_var: Variant = _plan_native_core.call(&"compile_build_file", _plan_native_k, _plan_native_lib, build)
+		if np_var is RefCounted:
+			var np: RefCounted = np_var as RefCounted
+			var err: String = str(np.call(&"get_error"))
+			if err == "":
+				return np
+			errors.append(err)
+			return null
+		errors.append("FightCore.compile_build_file returned non-RefCounted handle")
+		return null
 	if FightBackend.get_core() != null:
 		return FightBackend.compile_build_file(_gd, build, errors)
 	return FighterCompiler.from_build_file(build, _gd, [], errors)
@@ -2024,10 +2636,22 @@ func _compile_bf(build: Dictionary, errors: Array = []) -> RefCounted:
 
 ## Fast compile-cache invalidation key for FighterCompiler inputs intentionally excluded from (or quantized in)
 func _compile_ephemeral_key(person: Dictionary) -> String:
-	var nat_id: String = str(person.get("natal_item_id", ""))
+	var pid_v: Variant = person.get("id", "")
+	var pid: String = pid_v if pid_v is String else str(pid_v)
+	if _planning and _plan_ephs.has(pid):
+		return _plan_ephs[pid]
+	var nat_id_v: Variant = person.get("natal_item_id", "")
+	var nat_id: String = nat_id_v if nat_id_v is String else str(nat_id_v)
 	var nat_eff: int = BuildGenerator.natal_seasons_eff(person, Ties.now(_db)) if (nat_id != "" and _db != null) else 0
-	var sid: String = str(person.get("sect_id", ""))
-	var halls: Variant = _db.get_record("sects", sid).get("halls", null) if (sid != "" and _db != null) else null
+	var sid_v: Variant = person.get("sect_id", "")
+	var sid: String = sid_v if sid_v is String else str(sid_v)
+	var halls: Variant = null
+	if sid != "" and _db != null:
+		var s_v: Variant = _db.table_view("sects").get(sid, null)
+		if s_v is Dictionary:
+			halls = (s_v as Dictionary).get("halls", null)
+	var seal_ex: int = int(person.get("sealing_exhaustion_seasons", 0))
+	var has_edge: bool = bool(person.get("has_edge", false))
 	var tp_lv: int = 0
 	var sk_v: Variant = person.get("skills", null)
 	if sk_v is Dictionary:
@@ -2036,34 +2660,90 @@ func _compile_ephemeral_key(person: Dictionary) -> String:
 			tp_lv = int((tp_v as Dictionary).get("level", 0))
 		elif tp_v is int or tp_v is float:
 			tp_lv = int(tp_v)
-	var parts: Array = [
-		nat_eff, sid, int(person.get("sealing_exhaustion_seasons", 0)), bool(person.get("has_edge", false)), tp_lv
-	]
-	for k in [
-		"npc_traits",
-		"tie_rows",
-		"tribulation_buffs",
-		"quest_boons",
-		"interaction_buffs",
-		"formations",
-		"side_tree_ranks"
-	]:
-		var v: Variant = person.get(k, null)
-		if v is Dictionary and not (v as Dictionary).is_empty():
-			parts.append([k, _norm_dict(v as Dictionary)])
-		elif v is Array and not (v as Array).is_empty():
-			parts.append([k, _norm_array(v as Array)])
+	var raw_nt: Variant = person.get("npc_traits", null)
+	var raw_tr: Variant = person.get("tie_rows", null)
+	var raw_tb: Variant = person.get("tribulation_buffs", null)
+	var raw_qb: Variant = person.get("quest_boons", null)
+	var raw_ib: Variant = person.get("interaction_buffs", null)
+	var raw_fm: Variant = person.get("formations", null)
+	var raw_st: Variant = person.get("side_tree_ranks", null)
+	var h_halls: int = _dict_hash_tag(halls)
+	var h_nt: int = _eph_val_hash_tag(raw_nt)
+	var h_tr: int = _eph_val_hash_tag(raw_tr)
+	var h_tb: int = _eph_val_hash_tag(raw_tb)
+	var h_qb: int = _eph_val_hash_tag(raw_qb)
+	var h_ib: int = _eph_val_hash_tag(raw_ib)
+	var h_fm: int = _eph_val_hash_tag(raw_fm)
+	var h_st: int = _eph_val_hash_tag(raw_st)
+	if pid != "":
+		var ce_v: Variant = _eph_cache.get(pid, null)
+		if ce_v != null:
+			var ce: Array = ce_v as Array
+			if (
+				nat_eff == int(ce[1])
+				and sid == str(ce[2])
+				and seal_ex == int(ce[3])
+				and has_edge == bool(ce[4])
+				and tp_lv == int(ce[5])
+				and h_halls == int(ce[6])
+				and h_nt == int(ce[7])
+				and h_tr == int(ce[8])
+				and h_tb == int(ce[9])
+				and h_qb == int(ce[10])
+				and h_ib == int(ce[11])
+				and h_fm == int(ce[12])
+				and h_st == int(ce[13])
+			):
+				var hit_eph: String = str(ce[0])
+				if _planning:
+					_plan_ephs[pid] = hit_eph
+				return hit_eph
+	var parts: Array = [nat_eff, sid, seal_ex, has_edge, tp_lv]
+	if raw_nt is Dictionary and not (raw_nt as Dictionary).is_empty():
+		parts.append(["npc_traits", _norm_dict(raw_nt as Dictionary)])
+	elif raw_nt is Array and not (raw_nt as Array).is_empty():
+		parts.append(["npc_traits", _norm_array(raw_nt as Array)])
+	if raw_tr is Dictionary and not (raw_tr as Dictionary).is_empty():
+		parts.append(["tie_rows", _norm_dict(raw_tr as Dictionary)])
+	elif raw_tr is Array and not (raw_tr as Array).is_empty():
+		parts.append(["tie_rows", _norm_array(raw_tr as Array)])
+	if raw_tb is Dictionary and not (raw_tb as Dictionary).is_empty():
+		parts.append(["tribulation_buffs", _norm_dict(raw_tb as Dictionary)])
+	elif raw_tb is Array and not (raw_tb as Array).is_empty():
+		parts.append(["tribulation_buffs", _norm_array(raw_tb as Array)])
+	if raw_qb is Dictionary and not (raw_qb as Dictionary).is_empty():
+		parts.append(["quest_boons", _norm_dict(raw_qb as Dictionary)])
+	elif raw_qb is Array and not (raw_qb as Array).is_empty():
+		parts.append(["quest_boons", _norm_array(raw_qb as Array)])
+	if raw_ib is Dictionary and not (raw_ib as Dictionary).is_empty():
+		parts.append(["interaction_buffs", _norm_dict(raw_ib as Dictionary)])
+	elif raw_ib is Array and not (raw_ib as Array).is_empty():
+		parts.append(["interaction_buffs", _norm_array(raw_ib as Array)])
+	if raw_fm is Dictionary and not (raw_fm as Dictionary).is_empty():
+		parts.append(["formations", _norm_dict(raw_fm as Dictionary)])
+	elif raw_fm is Array and not (raw_fm as Array).is_empty():
+		parts.append(["formations", _norm_array(raw_fm as Array)])
+	if raw_st is Dictionary and not (raw_st as Dictionary).is_empty():
+		parts.append(["side_tree_ranks", _norm_dict(raw_st as Dictionary)])
+	elif raw_st is Array and not (raw_st as Array).is_empty():
+		parts.append(["side_tree_ranks", _norm_array(raw_st as Array)])
 	if halls is Dictionary and not (halls as Dictionary).is_empty():
 		parts.append(["halls", _norm_dict(halls as Dictionary)])
-	return str(_stable_hash(JSON.stringify(parts, "", true)))
+	var eph := str(_stable_hash(JSON.stringify(parts, "", true)))
+	if pid != "":
+		_eph_cache[pid] = [eph, nat_eff, sid, seal_ex, has_edge, tp_lv, h_halls, h_nt, h_tr, h_tb, h_qb, h_ib, h_fm, h_st]
+	if _planning:
+		_plan_ephs[pid] = eph
+	return eph
 
 
 ## An NPC's compiled fighter ([code]NativeProfile[/code] when native is loaded, else [FighterProfile]), cached while
 func _profile(person: Dictionary) -> RefCounted:
-	var id: String = str(person.id)
+	var id_v: Variant = person.get("id", "")
+	var id: String = id_v if id_v is String else str(id_v)
 	var sig: String = build_sig(person)
 	var eph: String = _compile_ephemeral_key(person)
-	var hit: Dictionary = _compiled.get(id, {})
+	var hit: Dictionary = _compiled.get(id, _EMPTY_DICT)
 	if not hit.is_empty() and str(hit.sig) == sig and str(hit.get("eph", "")) == eph:
 		return hit.profile
 	var c := Character.from_dict(person)
@@ -2118,9 +2798,11 @@ func _prebuild(_b: SeasonBatch) -> void:
 	if FightBackend.is_native_available() and ladder.is_ready_for_native():
 		var core: Object = FightBackend.get_core()
 		var nk: RefCounted = NativeFightPack.pack_constants_cached(core, _k) if core != null else null
-		if nk != null and NativeFightPack.pack_ladder_cached(core, nk, _k, ladder) != null:
-			_prebuilt = true
-			return
+		if nk != null:
+			NativeFightPack.pack_library_cached(core, nk, _gd)
+			if NativeFightPack.pack_ladder_cached(core, nk, _k, ladder) != null:
+				_prebuilt = true
+				return
 	for r in ladder.anchors.size():
 		ladder.prebuild(r)
 	_prebuilt = true
@@ -2139,26 +2821,30 @@ func _add_pair(b: SeasonBatch, x: String, y: String, kind: String, met: Dictiona
 
 
 ## Rule 7 and its Edge Cases for realm [param r]'s NPCs [param people].
-func _matchmake(b: SeasonBatch, people: Array, r: int, met: Dictionary) -> void:
+func _matchmake(b: SeasonBatch, people: Array, r: int, met: Dictionary, pair_cap: int = -1) -> void:
+	var cap: int = b.budget if pair_cap < 0 else pair_cap
 	var rounds: int = int((_knobs.match_fights as Array)[r]) if r < (_knobs.match_fights as Array).size() else 0
 	var n: int = people.size()
-	if rounds <= 0 or n < 2:
+	if rounds <= 0 or n < 2 or b.pairs.size() >= cap:
 		return
+	var ratings_tbl: Dictionary = _db.table_view(TABLE)
+	var keyed: Array = []
+	keyed.resize(n)
+	for i in n:
+		var pd: Dictionary = people[i] as Dictionary
+		var id_v: Variant = pd.get("id", "")
+		var id: String = id_v if id_v is String else str(id_v)
+		var rec_v: Variant = ratings_tbl.get(id, null)
+		var rv: float = 0.0
+		if rec_v is Dictionary:
+			var rec: Dictionary = rec_v as Dictionary
+			rv = float(rec.base) + float(rec.offset)
+		keyed[i] = [-rv, id.length(), id]
+	keyed.sort()
 	var order: Array[String] = []
 	order.resize(n)
-	var rating := {}
 	for i in n:
-		var id: String = str((people[i] as Dictionary).id)
-		order[i] = id
-		rating[id] = rating_of(id)
-	order.sort_custom(
-		func(x: String, y: String) -> bool:
-			var rx: float = float(rating[x])
-			var ry: float = float(rating[y])
-			if rx != ry:
-				return rx > ry
-			return id_less(x, y)
-	)
+		order[i] = str((keyed[i] as Array)[2])
 	var w: int = int(_knobs.match_window)
 	var matched_adj := {}  # id -> {opponent_id: true} for pairs met in this season's matchmaking
 	var empty_dict := {}
@@ -2167,6 +2853,8 @@ func _matchmake(b: SeasonBatch, people: Array, r: int, met: Dictionary) -> void:
 		rng.seed = _stable_hash(MATCH_KEY % [b.game_seed, b.season, r, round])
 		var used := {}
 		for i in n:
+			if b.pairs.size() >= cap:
+				return
 			var me: String = order[i]
 			if used.has(me):
 				continue
@@ -2176,8 +2864,6 @@ func _matchmake(b: SeasonBatch, people: Array, r: int, met: Dictionary) -> void:
 				cands = _candidates_adj(order, i, 2 * w, used, me_m)
 			if cands.is_empty():
 				continue
-			if b.pairs.size() >= b.budget:
-				return
 			var other: String = cands[rng.randi_range(0, cands.size() - 1)]
 			used[me] = true
 			used[other] = true
@@ -2220,14 +2906,20 @@ func _candidates(order: Array, i: int, w: int, used: Dictionary, matched: Dictio
 
 
 ## Rule 8's Kết Đan round robin: at the year's first planning its rated Kết Đan NPCs are listed and their pairs dealt
-func _kd_slice(b: SeasonBatch, fighters: Array, year: int, season_in_year: int, met: Dictionary) -> void:
+func _kd_slice(
+	b: SeasonBatch, fighters: Array, year: int, season_in_year: int, met: Dictionary, pair_cap: int = -1
+) -> void:
+	var cap: int = b.budget if pair_cap < 0 else pair_cap
 	var st: Dictionary = _db.get_record(TABLE, SEASON_RECORD)
 	if st.is_empty() or int(st.get("kd_year", -1)) != year:
 		var ids: Array = fighters.filter(func(x): return int(x.realm_index) == KD_REALM).map(func(x): return str(x.id))
 		ids.sort_custom(id_less)
 		st = {"id": SEASON_RECORD, "kd_year": year, "kd_ids": ids}
 		_db.put(TABLE, st)
-	if b.pairs.size() >= b.budget:
+		_mark_prev_dirty(SEASON_RECORD)
+		if _prev_synced:
+			_prev_table_count = _db.count(TABLE)
+	if b.pairs.size() >= cap:
 		return  # the year's deal is recorded above; this season's slice could not play
 	var here := {}
 	for x in fighters:
@@ -2245,7 +2937,7 @@ func _kd_slice(b: SeasonBatch, fighters: Array, year: int, season_in_year: int, 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RngUtils.stable_hash(KD_KEY % [b.game_seed, year, season_in_year])
 	for pr in RngUtils.shuffled(rng, slice):
-		if b.pairs.size() >= b.budget:
+		if b.pairs.size() >= cap:
 			break
 		_add_pair(b, pr[0], pr[1], "kd", met)
 

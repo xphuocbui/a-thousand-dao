@@ -15,6 +15,7 @@ var beast_lifespans := PackedFloat64Array()
 var realm_max_stages := PackedInt32Array()
 var realm_names := PackedStringArray()
 var stage_first_lv := PackedInt32Array()
+var stage_mults := PackedFloat64Array()
 var stage_stride: int = 4
 var perk_life_pct: Dictionary = {}
 var perk_valid: Dictionary = {}
@@ -60,6 +61,9 @@ func ensure_s2_luts() -> void:
 	realm_max_stages.resize(r_cnt)
 	realm_names.resize(r_cnt)
 	stage_first_lv.resize(r_cnt * st_stride)
+	stage_mults.resize(st_stride)
+	for st_m in st_stride:
+		stage_mults[st_m] = Ladder.stage_mult(_gd, st_m)
 	for ri in r_cnt:
 		var rdef: Dictionary = _gd.realm(ri)
 		realm_lifespans[ri] = float(rdef.lifespan)
@@ -235,23 +239,66 @@ func _s2_apply_new_bt_fate(sl: int, f_realm: int, f_ok: bool, f_auth: bool, slot
 	)
 
 
+## Applies a within-realm stage-up (`old_stage -> old_stage + 1`) to person record [param p],
+## shared identically by both Native S2 and Forced-GDScript S2 to preserve bit-identical parity.
+## Non-beast NPCs route through [method BuildGenerator.on_stage_up] so incremental Đạo Đồ points
+## are allocated immediately per `AC-NB-10` without bypassing `BuildGenerator`'s public API.
+## Returns `true` when S2 SoA columns other than already-committed `_s2_stage` were unchanged.
+func apply_stage_up_record(
+	p: Dictionary,
+	pid_s: String,
+	rl_s: int,
+	old_stage: int,
+	seed_str: String,
+	abs_season: int,
+	update_power: bool,
+	sync_slot: int = -1
+) -> bool:
+	var st_stride: int = stage_stride
+	var old_cl: int = clampi(old_stage, 0, st_stride - 1)
+	if not p.has("level_peak"):
+		p["level_peak"] = int(p.get("level", stage_first_lv[rl_s * st_stride + old_cl]))
+	var next_st: int = old_stage + 1
+	var next_cl: int = clampi(next_st, 0, st_stride - 1)
+	var new_level: int = stage_first_lv[rl_s * st_stride + next_cl]
+	p["stage"] = next_st
+	p["level"] = new_level
+	if sync_slot >= 0:
+		_db.sync_age_slot(sync_slot)
+	if bool(p.get("is_beast", false)):
+		_builds.refresh_power(pid_s)
+		return false
+	var old_cap_len: int = (p["capabilities"] as Array).size() if p.get("capabilities") is Array else 0
+	var old_lc: Variant = p.get("linh_can")
+	var old_road_len: int = (
+		((old_lc as Dictionary)["road"] as Dictionary).size()
+		if (old_lc is Dictionary and (old_lc as Dictionary).get("road") is Dictionary)
+		else 0
+	)
+	var old_ways_len: int = (p["ways_unlocked"] as Array).size() if p.get("ways_unlocked") is Array else 0
+	_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
+	var new_cap_len: int = (p["capabilities"] as Array).size() if p.get("capabilities") is Array else 0
+	var new_lc: Variant = p.get("linh_can")
+	var new_road_len: int = (
+		((new_lc as Dictionary)["road"] as Dictionary).size()
+		if (new_lc is Dictionary and (new_lc as Dictionary).get("road") is Dictionary)
+		else 0
+	)
+	var new_ways_len: int = (p["ways_unlocked"] as Array).size() if p.get("ways_unlocked") is Array else 0
+	return new_cap_len == old_cap_len and new_road_len == old_road_len and new_ways_len == old_ways_len
+
+
 func _s2_apply_stage_up(sl: int, slot_recs: Array, seed_str: String, abs_season: int, update_power: bool) -> void:
-	_db.sync_age_slot(sl)
 	var p: Dictionary = slot_recs[sl]
 	var pid_s: String = str(p["id"])
 	var rl_s: int = int(p["realm_index"])
 	var old_stage: int = int(p.get("stage", 0))
-	var st_stride: int = stage_stride
-	if not p.has("level_peak"):
-		p["level_peak"] = int(p.get("level", stage_first_lv[rl_s * st_stride + clampi(old_stage, 0, st_stride - 1)]))
-	var next_st: int = old_stage + 1
-	p["stage"] = next_st
-	p["level"] = stage_first_lv[rl_s * st_stride + clampi(next_st, 0, st_stride - 1)]
-	if bool(p.get("is_beast", false)):
-		_builds.refresh_power(pid_s)
+	if apply_stage_up_record(p, pid_s, rl_s, old_stage, seed_str, abs_season, update_power, sl):
+		# Stage-up did not change any S2 SoA column beyond already-committed `_s2_stage[sl]`;
+		# only mark Agency SoA/native dirty so S2 skips redundant `_sync_s2_slot` calls.
+		_db.mark_ag_dirty_slot(sl)
 	else:
-		_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
-	_db.mark_s2_dirty_slot(sl)
+		_db.mark_s2_dirty_slot(sl)
 
 
 func _s2_apply_breakthrough(
@@ -647,7 +694,8 @@ func run_s2_people_native(
 			_add_i32(sect_heads_flat, res.sect_heads_flat)
 		if resume_idx < 0 or resume_idx >= n_living:
 			break
-		_db.ensure_people_soa()
+		if not _db.flush_s2_dirty_queue(player_id):
+			slot_recs = _db.slot_records_view()
 		seg_start = resume_idx
 		seg_count += 1
 	if multi_seg:

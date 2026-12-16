@@ -97,21 +97,78 @@ static func validate_db_dict(raw_db: Dictionary) -> String:
 		return "Save database is missing a valid 'tables' object."
 	if raw_db.has("next_id") and not (raw_db["next_id"] is Dictionary):
 		return "Save database 'next_id' must be a Dictionary."
+	var tech_pool_size: int = 0
+	if raw_db.has("_tech_pool"):
+		var raw_pool_v: Variant = raw_db["_tech_pool"]
+		if not (raw_pool_v is Array):
+			return "Save database '_tech_pool' must be an Array."
+		var raw_pool: Array = raw_pool_v as Array
+		for raw_tp in raw_pool:
+			if not (raw_tp is Dictionary):
+				return "Save database '_tech_pool' entries must be Dictionaries."
+		tech_pool_size = raw_pool.size()
 	var raw_tables: Dictionary = raw_tables_v
 	for t in WorldDB.TABLES.keys():
 		if not raw_tables.has(t):
 			continue
-		if not (raw_tables[t] is Dictionary):
+		var tbl_v: Variant = raw_tables[t]
+		if not (tbl_v is Dictionary):
 			return "Save table '%s' must be a Dictionary." % t
-		var tbl: Dictionary = raw_tables[t]
+		var tbl: Dictionary = tbl_v as Dictionary
 		for k in tbl:
-			if not (k is String) or str(k) == "":
+			if not (k is String):
 				return "Save table '%s' contains an invalid record key." % t
-			if not (tbl[k] is Dictionary):
-				return "Save record '%s' in table '%s' must be a Dictionary." % [str(k), t]
-			var rid_v: Variant = (tbl[k] as Dictionary).get("id", null)
-			if not (rid_v is String) or str(rid_v) != str(k):
-				return "Save record '%s' in table '%s' has mismatched or missing id." % [str(k), t]
+			var ks: String = k as String
+			if ks == "":
+				return "Save table '%s' contains an invalid record key." % t
+			var rec_v: Variant = tbl[k]
+			if not (rec_v is Dictionary):
+				return "Save record '%s' in table '%s' must be a Dictionary." % [ks, t]
+			var rec_d: Dictionary = rec_v as Dictionary
+			var rid_v: Variant = rec_d.get("id", null)
+			if not (rid_v is String) or (rid_v as String) != ks:
+				return "Save record '%s' in table '%s' has mismatched or missing id." % [ks, t]
+			if t == "people":
+				var techs_v: Variant = rec_d.get("techniques", null)
+				if techs_v is Dictionary:
+					var techs: Dictionary = techs_v as Dictionary
+					for tk in techs:
+						var ev: Variant = techs[tk]
+						if not (ev is Dictionary):
+							continue
+						var dv: Variant = (ev as Dictionary).get("def", null)
+						if dv is Dictionary and (dv as Dictionary).has("_tref"):
+							var tref_v: Variant = (dv as Dictionary)["_tref"]
+							if not DataRegistry.is_json_int(tref_v):
+								return "Save person '%s' technique '%s' has non-integer '_tref'." % [ks, str(tk)]
+							var tidx: int = int(tref_v)
+							if tidx < 0 or tidx >= tech_pool_size:
+								return (
+									"Save person '%s' technique '%s' references out-of-range '_tref' %d (pool size %d)."
+									% [ks, str(tk), tidx, tech_pool_size]
+								)
+			elif t == "items":
+				if rec_d.has("_tref"):
+					var itref_v: Variant = rec_d["_tref"]
+					if not DataRegistry.is_json_int(itref_v):
+						return "Save item '%s' has non-integer '_tref'." % ks
+					var itidx: int = int(itref_v)
+					if itidx < 0 or itidx >= tech_pool_size:
+						return (
+							"Save item '%s' references out-of-range '_tref' %d (pool size %d)."
+							% [ks, itidx, tech_pool_size]
+						)
+				var idv: Variant = rec_d.get("def", null)
+				if idv is Dictionary and (idv as Dictionary).has("_tref"):
+					var idref_v: Variant = (idv as Dictionary)["_tref"]
+					if not DataRegistry.is_json_int(idref_v):
+						return "Save item '%s' def has non-integer '_tref'." % ks
+					var ididx: int = int(idref_v)
+					if ididx < 0 or ididx >= tech_pool_size:
+						return (
+							"Save item '%s' def references out-of-range '_tref' %d (pool size %d)."
+							% [ks, ididx, tech_pool_size]
+						)
 	return ""
 
 
@@ -488,6 +545,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 				return _err("Save has invalid '%s': %s" % [pair[0], r_err])
 
 	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict, true)
+	if loaded_db == null:
+		return _err("Save database contains corrupt or dangling '_tech_pool' references.")
 	if not obs_is_detached and not loaded_db.has_record("people", pid):
 		return _err("Save references missing player '%s'." % pid)
 
@@ -525,7 +584,9 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	var tree_baseline: String = DaoDoTree.BASELINE
 	var tree_nodes_map: Dictionary = s.tree.nodes
 	var any_tree_realloc: bool = false
-	for rec in s.db.all("people"):
+	for rec in s.db.table_view("people").values():
+		if bool(rec.get("compacted", false)):
+			continue
 		var lc_v: Variant = rec.get("linh_can", null)
 		if lc_v is Dictionary and not ((lc_v as Dictionary).has("variants") and (lc_v as Dictionary).has("rolled")):
 			rec["linh_can"] = LinhCan.migrate_record(lc_v as Dictionary, s.gd)
@@ -845,7 +906,7 @@ static func migrate_and_sanitize_talismans(s: Object, data: Dictionary, pid: Str
 		return
 	var has_any_talisman: bool = false
 	var owners_with_reserved: Dictionary = {}
-	for it in s.db.all("items"):
+	for it in s.db.table_view("items").values():
 		if not has_any_talisman and str(it.get("kind", "")) == "talisman":
 			has_any_talisman = true
 		if bool(it.get("reserved", false)) and str(it.get("owner_id", "")) != "":
@@ -853,8 +914,8 @@ static func migrate_and_sanitize_talismans(s: Object, data: Dictionary, pid: Str
 	if has_any_talisman:
 		Talismans.migrate_legacy_talisman_items(s.gd, s.db, s.items)
 	var top_stray_ink: int = maxi(0, int(data.get("reserved_ink", 0)))
-	for rec in s.db.all("people"):
-		if bool(rec.get("is_beast", false)):
+	for rec in s.db.table_view("people").values():
+		if bool(rec.get("is_beast", false)) or bool(rec.get("compacted", false)):
 			continue
 		var rec_id: String = str(rec.get("id", ""))
 		var is_player_rec: bool = rec_id == pid
@@ -1073,8 +1134,8 @@ static func migrate_world_schema(gd: GameData, db: WorldDB) -> bool:
 			if pk != "":
 				hist_people[pk] = raw_p as Dictionary
 
-	for rec in db.all("people"):
-		if bool(rec.get("is_beast", false)):
+	for rec in db.table_view("people").values():
+		if bool(rec.get("is_beast", false)) or bool(rec.get("compacted", false)):
 			continue
 		var pid: String = str(rec.get("id", ""))
 		var ck: String = str(rec.get("cast_key", "")).strip_edges()

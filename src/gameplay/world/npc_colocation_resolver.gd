@@ -78,6 +78,8 @@ const _DEFAULT_BASE_FATAL := {
 const _DEFAULT_REALM_ESCAPE := [0.0, 0.10, 0.22, 0.35, 0.45]
 
 const _CAUTIOUS_TRAITS := {"cautious": true, "prudent": true, "paranoid": true}
+
+static var _elo_slot_buf := PackedFloat64Array()
 const _RECKLESS_TRAITS := {"reckless": true, "bloodthirsty": true, "wrathful": true, "warlike": true}
 
 const _HOOK_CODE_BY_CANON := {
@@ -520,11 +522,20 @@ static func resolve_season(
 			var stm_coloc: PackedByteArray = PackedByteArray() if has_pf else db.ensure_agency_slot_tie_static_mask()
 			var n_stm_c: int = stm_coloc.size()
 			var n_trig: int = trig_pidx.size()
+			var core_coloc: RefCounted = WorldSimBackend.get_core() if WorldSimBackend.is_native_available() else null
+			var coloc_elo_ok: bool = (
+				not ratings_active
+				or (
+					bool(duel_ctx["ratings_fast"])
+					and core_coloc != null
+					and core_coloc.has_method(&"agency_coloc_chunk_supports_elo")
+				)
+			)
 			var use_chunk_native: bool = (
 				use_cached_native
 				and has_pf
 				and n_trig > 0
-				and not ratings_active
+				and coloc_elo_ok
 				and not db.has_event_signal_listeners()
 				and WorldSimBackend.has_agency_coloc_chunk_kernel()
 			)
@@ -559,6 +570,22 @@ static func resolve_season(
 						db.add("world", q_rec)
 					tq_arr = q_rec["items"] as Array
 					tie_queue_box[0] = tq_arr
+				var elo_by_slot := PackedFloat64Array()
+				if bool(duel_ctx["ratings_fast"]):
+					var n_sl_e: int = slot_recs.size()
+					if _elo_slot_buf.size() != n_sl_e:
+						_elo_slot_buf.resize(n_sl_e)
+					_elo_slot_buf.fill(NAN)
+					var r_svc_e: RatingService = duel_ctx["ratings_svc"] as RatingService
+					var r_tbl_e: Dictionary = duel_ctx["ratings_tbl"] as Dictionary
+					for ti_e in n_trig:
+						var sa_e: int = trig_asl[ti_e]
+						if sa_e >= 0 and sa_e < n_sl_e and is_nan(_elo_slot_buf[sa_e]):
+							_elo_slot_buf[sa_e] = r_svc_e._peek_world_fight_rating(slot_recs[sa_e] as Dictionary, r_tbl_e)
+						var sb_e: int = trig_bsl[ti_e]
+						if sb_e >= 0 and sb_e < n_sl_e and is_nan(_elo_slot_buf[sb_e]):
+							_elo_slot_buf[sb_e] = r_svc_e._peek_world_fight_rating(slot_recs[sb_e] as Dictionary, r_tbl_e)
+					elo_by_slot = _elo_slot_buf
 				chunk_params = {
 					"db_id": db.get_instance_id(),
 					"start_ti": 0,
@@ -571,6 +598,12 @@ static func resolve_season(
 					"kv": float(duel_ctx["kv"]),
 					"min_c": float(duel_ctx["min_c"]),
 					"max_c": float(duel_ctx["max_c"]),
+					"elo_by_slot": elo_by_slot,
+					"elo_scale": 400.0,
+					"elo_min_c": float(duel_ctx["min_c"]),
+					"elo_max_c": float(duel_ctx["max_c"]),
+					"health_elo": float(duel_ctx["r_he"]),
+					"injured_power_floor": float(duel_ctx["r_floor_v"]),
 					"slight_enmity": int(duel_ctx["slight_enmity"]),
 					"close_fight_rival": int(duel_ctx["close_fight_rival"]),
 					"has_obs_watch": bool(duel_ctx["has_obs_watch"]),

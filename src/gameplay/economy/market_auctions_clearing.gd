@@ -1047,6 +1047,17 @@ static func resolve_auction_npc_only(
 						else _Pool.regional_bidder_pool(db, auc, "")
 					)
 					budget_idx = _Pool.build_auction_budget_idx(gd, db, auc, lots, i, auc_pool as Array, reserve_arr)
+				if budget_idx is Dictionary:
+					var bidx_d: Dictionary = budget_idx as Dictionary
+					var ec_v: Variant = auc.get("eval_cache", null)
+					if ec_v is Dictionary and not (ec_v as Dictionary).is_empty():
+						bidx_d["_eval_by_item"] = _Bidding.index_eval_cache_by_item(ec_v as Dictionary)
+					_Pool.ensure_place_cache(db)
+					var a_place_id: String = str(auc.get("place_id", ""))
+					bidx_d["_place_id"] = a_place_id
+					bidx_d["_allowed_regs"] = _Pool._allowed_regs_map(
+						db, a_place_id, str(auc.get("region_id", "")), str(auc.get("market_sect_id", ""))
+					)
 			var finalists: Array = _Bidding.select_lot_finalists(
 				gd,
 				db,
