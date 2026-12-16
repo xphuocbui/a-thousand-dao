@@ -320,3 +320,184 @@ func test_precomputed_cast_falls_back_on_header_digest_realm_or_sig_mismatch_ac_
 	var out3: Dictionary = rs3.worldgen(79, null, null, "")
 	assert_eq(int(out3.precomputed_cast), 0, "realm-mismatched entry skipped")
 	assert_eq(str(db3.get_record(RatingService.TABLE, "p1").state), RatingService.STALE, "realm-mismatched entry fell back to Rule 16")
+
+
+func test_cached_build_sig_matches_uncached_across_all_build_mutations() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	var rs := RatingService.new(gd, db)
+	var c := TestFixtures.character({"hoa": 60, "kim": 40}, 55, 1, 0)
+	c.id = "p_sig_cache"
+	var it1_id: String = db.add("items", {
+		"kind": "artifact",
+		"name": "Hỏa Kiếm",
+		"base": "phi_kiem",
+		"tier": 1,
+		"grade": 2,
+		"element": "hoa",
+		"attack": 42.0,
+		"defense": 10.0,
+		"affixes": [{"stat": "artifact_attack_pct", "value": 8.0}],
+		"owner_id": c.id,
+	})
+	var it2_id: String = db.add("items", {
+		"kind": "artifact",
+		"name": "Huyền Giáp",
+		"base": "dao_bao",
+		"tier": 1,
+		"grade": 2,
+		"element": "tho",
+		"attack": 0.0,
+		"defense": 35.0,
+		"affixes": [],
+		"owner_id": c.id,
+	})
+	var rec: Dictionary = c.to_dict()
+	rec["equipped"] = [it1_id]
+	rec["equip_slots"] = {"weapon": it1_id}
+	rec["techniques"] = {"t_fire": {"layer": 2, "mastery": 10.0}}
+	rec["main_tech"] = "t_fire"
+	rec["aux_tech"] = []
+	rec["tree_nodes"] = [1, 2]
+	rec["perks"] = ["p_a"]
+	rec["capabilities"] = [1]
+	db.put("people", rec)
+
+	var sig0: String = rs.build_sig(rec)
+	assert_eq(sig0, rs.build_sig_uncached(rec), "initial cached build_sig matches uncached")
+	assert_eq(rs.build_sig(rec), sig0, "repeat call hits cache and matches")
+
+	# Non-build mutations must keep sig identical and match uncached
+	rec["techniques"]["t_fire"]["mastery"] = 95.0
+	rec["thien_phu"]["khi_van"] = int(rec["thien_phu"].get("khi_van", 50)) + 25
+	rec["vitality"] = 0.35
+	assert_eq(rs.build_sig(rec), sig0, "mastery/khi_van/vitality leave cached build_sig unchanged")
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "non-build mutations match uncached")
+
+	# Stage-up & realm breakthrough
+	rec["stage"] = 2
+	var sig_stage: String = rs.build_sig(rec)
+	assert_true(sig_stage != sig0, "stage-up invalidates cached build_sig")
+	assert_eq(sig_stage, rs.build_sig_uncached(rec), "stage-up matches uncached")
+
+	rec["realm_index"] = 2
+	var sig_realm: String = rs.build_sig(rec)
+	assert_true(sig_realm != sig_stage, "realm change invalidates cached build_sig")
+	assert_eq(sig_realm, rs.build_sig_uncached(rec), "realm change matches uncached")
+
+	# Technique layer up (in-place nested dict edit)
+	rec["techniques"]["t_fire"]["layer"] = 3
+	var sig_layer: String = rs.build_sig(rec)
+	assert_true(sig_layer != sig_realm, "tech layer-up invalidates cached build_sig")
+	assert_eq(sig_layer, rs.build_sig_uncached(rec), "tech layer-up matches uncached")
+
+	# Equip second item (in-place array append)
+	(rec["equipped"] as Array).append(it2_id)
+	(rec["equip_slots"] as Dictionary)["armor"] = it2_id
+	var sig_eq: String = rs.build_sig(rec)
+	assert_true(sig_eq != sig_layer, "equipping item invalidates cached build_sig")
+	assert_eq(sig_eq, rs.build_sig_uncached(rec), "equipping item matches uncached")
+
+	# In-place mutation of an equipped item record in WorldDB (equipped array itself unchanged!)
+	var it1_rec: Dictionary = db.get_record("items", it1_id)
+	it1_rec["attack"] = 128.0
+	var sig_item_mut: String = rs.build_sig(rec)
+	assert_true(sig_item_mut != sig_eq, "in-place item mutation invalidates cached build_sig")
+	assert_eq(sig_item_mut, rs.build_sig_uncached(rec), "in-place item mutation matches uncached")
+
+	# In-place tree_nodes, perks, ways, avatar_way, diagram, and companion mutations
+	(rec["tree_nodes"] as Array).append(7)
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "in-place tree_nodes append matches uncached")
+	(rec["perks"] as Array).append("p_b")
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "in-place perks append matches uncached")
+	rec["avatar_way_id"] = "hoa"
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "avatar_way_id matches uncached")
+	rec["diagram"] = {"id": "d_test", "level": 2, "placement": [1, 2], "lay": true}
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "diagram mutation matches uncached")
+	rec["interaction_flags"] = {"art_guards": {"a1": ["hp_lt_50"]}, "plain_order": ["a1"]}
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "interaction_flags matches uncached")
+
+	# Companion beast in-place mutation in people table
+	db.put("people", {"id": "b_sig_1", "alive": true, "is_beast": true, "realm_index": 1, "stage": 0, "loyalty": 80})
+	rec["beasts"] = ["b_sig_1"]
+	var sig_b1: String = rs.build_sig(rec)
+	assert_eq(sig_b1, rs.build_sig_uncached(rec), "beast add matches uncached")
+	db.get_record("people", "b_sig_1")["stage"] = 2
+	var sig_b2: String = rs.build_sig(rec)
+	assert_true(sig_b2 != sig_b1, "beast stage mutation invalidates cached build_sig")
+	assert_eq(sig_b2, rs.build_sig_uncached(rec), "beast stage mutation matches uncached")
+
+	# JSON save/load float-normalized roundtrip + normalise_loaded() cache clear
+	var saved_rec: Dictionary = JSON.parse_string(JSON.stringify(rec))
+	assert_eq(rs.build_sig(saved_rec), rs.build_sig_uncached(saved_rec), "JSON roundtrip matches uncached")
+	rs.normalise_loaded()
+	assert_eq(rs.build_sig(rec), rs.build_sig_uncached(rec), "post-normalise_loaded matches uncached")
+
+
+func test_touch_only_snapshot_prev_matches_full_snapshot_across_batches() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	var rs := RatingService.new(gd, db)
+	for i in range(1, 21):
+		var pid := "p%d" % i
+		var p := {"id": pid, "alive": true, "realm_index": 1, "stage": 0, "level": 11, "power": 1.0}
+		db.put("people", p)
+		var rec: Dictionary = rs.refresh_person(p)
+		rec["state"] = RatingService.RATED
+		rec["base"] = 5000.0 + float(i) * 10.0
+		rec["offset"] = 0.0
+		rec["sig"] = rs.build_sig(p)
+		rec["version"] = str(rs.knob("data_version"))
+	# Initial full snapshot sync
+	rs.snapshot_prev()
+	assert_true(rs._prev_synced, "initial snapshot_prev marks prev synced")
+
+	# Capture expected pre-batch-1 ratings for all records
+	var pre_b1 := {}
+	for r in db.all(RatingService.TABLE):
+		pre_b1[str(r.id)] = [snappedf(float(r.base) + float(r.offset), 0.1), int(r.realm)]
+
+	# Batch 1: panel on p1, pair fight p2 vs p3, breakthrough on p4 via refresh_person
+	var p4: Dictionary = db.get_record("people", "p4")
+	p4["realm_index"] = 2
+	p4["stage"] = 0
+	rs.refresh_person(p4)
+	pre_b1["p4"] = [snappedf(float(db.get_record(RatingService.TABLE, "p4").base), 0.1), 2]
+
+	var b1 := SeasonBatch.new(rs)
+	var pj1 := SeasonBatch.PanelJob.new()
+	pj1.id = "p1"
+	pj1.realm = 1
+	pj1.result = {"base": 5300.0, "probes": [[0, 4, 2.0]], "fights": 4}
+	pj1.sig = rs.build_sig(db.peek_record("people", "p1"))
+	b1.panels.append(pj1)
+	rs._add_pair(b1, "p2", "p3", "match", {})
+	b1.pairs[0].score = 1.0
+	rs.apply_batch(b1)
+
+	for pid in pre_b1:
+		var r1: Dictionary = db.get_record(RatingService.TABLE, str(pid))
+		assert_near(float(r1.get("prev", -1.0)), float(pre_b1[pid][0]), 1e-6, "batch 1 prev exact for %s" % pid)
+		assert_eq(int(r1.get("prev_realm", -1)), int(pre_b1[pid][1]), "batch 1 prev_realm exact for %s" % pid)
+
+	# Capture expected pre-batch-2 ratings (including Batch 1's mutations on p1/p2/p3!)
+	var pre_b2 := {}
+	for r in db.all(RatingService.TABLE):
+		pre_b2[str(r.id)] = [snappedf(float(r.base) + float(r.offset), 0.1), int(r.realm)]
+
+	# Add a brand-new NPC between Batch 1 and Batch 2
+	var p_new := {"id": "p_new", "alive": true, "realm_index": 0, "stage": 1, "level": 3, "power": 1.0}
+	db.put("people", p_new)
+	var r_new: Dictionary = rs.refresh_person(p_new)
+	pre_b2["p_new"] = [snappedf(float(r_new.base) + float(r_new.offset), 0.1), int(r_new.realm)]
+
+	# Batch 2: only touches p6 and p7 (NOT p1/p2/p3/p4!) — p1/p2/p3's Batch 1 deltas MUST clear cleanly!
+	var b2 := SeasonBatch.new(rs)
+	rs._add_pair(b2, "p6", "p7", "match", {})
+	b2.pairs[0].score = 0.0
+	rs.apply_batch(b2)
+
+	for pid in pre_b2:
+		var r2: Dictionary = db.get_record(RatingService.TABLE, str(pid))
+		assert_near(float(r2.get("prev", -1.0)), float(pre_b2[pid][0]), 1e-6, "batch 2 touch-only prev exact for %s" % pid)
+		assert_eq(int(r2.get("prev_realm", -1)), int(pre_b2[pid][1]), "batch 2 touch-only prev_realm exact for %s" % pid)

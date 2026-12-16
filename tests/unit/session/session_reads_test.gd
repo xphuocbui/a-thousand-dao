@@ -329,6 +329,11 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.incoming_travelers": func(): return GameQuery.incoming_travelers(s, here),
 		"GameQuery.incoming_travelers_by_places": func(): return GameQuery.incoming_travelers_by_places(s, [here, other]),
 		"GameQuery.active_arcs": func(): return GameQuery.active_arcs(s, {}),
+		"GameQuery.economy_trade_lens": func(): return GameQuery.economy_trade_lens(s),
+		"GameQuery.observer_world_pulse": func(): return GameQuery.observer_world_pulse(s),
+		"GameQuery.realm_power_lens": func(): return GameQuery.realm_power_lens(s),
+		"GameQuery.sect_influence_lens": func(): return GameQuery.sect_influence_lens(s),
+		"GameQuery.world_happenings_lens": func(): return GameQuery.world_happenings_lens(s, 4),
 	}
 
 
@@ -1794,4 +1799,157 @@ func test_ask_rumours_populates_map_knowledge_rumour_seen_and_preserves_sim_hash
 		hash_before,
 		"MapKnowledge.rumour_seen updates & round-trip produce zero sim_projection_hash drift"
 	)
+	s.shutdown()
+
+
+func test_phase_d_lane1_happenings_fog_war_classification_and_decree_l10n() -> void:
+	var s: GameSession = _session()
+	var db: WorldDB = s.db
+	var spy: int = maxi(1, int(s.gd.cultivation_rules().get("seasons_per_year", 4)))
+
+	# Pick two distinct sects with HQs and an unseen distant NPC for Mortal Fog checks.
+	var sect_ids: Array[String] = []
+	for raw_sec in db.table_view("sects").values():
+		if raw_sec is Dictionary and str((raw_sec as Dictionary).get("status", "active")) == "active":
+			var hq: String = str((raw_sec as Dictionary).get("hq_place_id", (raw_sec as Dictionary).get("seat_place_id", ""))).strip_edges()
+			if hq != "":
+				sect_ids.append(str((raw_sec as Dictionary).get("id", "")))
+				if sect_ids.size() >= 2:
+					break
+	assert_true(sect_ids.size() >= 2, "at least two active sects with HQs exist")
+	var sid_a: String = sect_ids[0]
+	var sid_b: String = sect_ids[1]
+
+	var hidden_place_id: String = ""
+	for raw_pl in db.table_view("places").values():
+		if raw_pl is Dictionary:
+			var pl_d: Dictionary = raw_pl as Dictionary
+			var pid_pl: String = str(pl_d.get("id", ""))
+			if pid_pl != "" and pid_pl != s.player.location_id and not s.knowledge.knows_place(pid_pl):
+				hidden_place_id = pid_pl
+				break
+	assert_true(hidden_place_id != "", "found an unknown place for Mortal Fog check")
+
+	var hidden_apex_id: String = db.add("people", {
+		"name": "Ẩn Thế Tôn Giả",
+		"gender": "male",
+		"alive": true,
+		"is_beast": false,
+		"realm_index": 4,
+		"stage": 2,
+		"location_id": hidden_place_id,
+		"home_id": hidden_place_id,
+		"attitude": 0,
+	})
+
+	# 1. Seed an emergent arc using `arc_id` (not `id`) and `stage_entered_season`.
+	var target_entered_abs: int = s.year * spy + s.season - 1
+	var arcs_rec: Dictionary = db.get_record("world", "w_npc_arcs")
+	if arcs_rec.is_empty():
+		arcs_rec = {"id": "w_npc_arcs", "active": []}
+	var active_arcs_arr: Array = Array(arcs_rec.get("active", [])).duplicate(true)
+	active_arcs_arr.append({
+		"arc_id": "arc_lane1_test",
+		"family": "rivalry",
+		"variant_id": "rivalry_v1",
+		"stage": 3,
+		"state": "STAGE_ACTIVE",
+		"roles": {"lead_a": hidden_apex_id},
+		"place_id": hidden_place_id,
+		"seeded_season": target_entered_abs - 2,
+		"stage_entered_season": target_entered_abs,
+		"last_event_id": "",
+	})
+	arcs_rec["active"] = active_arcs_arr
+	db.put("world", arcs_rec)
+
+	# 2. Log war/sect event with sect IDs in `people` & empty `sects`/`places`, plus `sect_war_ended` and `tribulation_death`.
+	var war_eid: String = db.log_event(
+		s.year, s.season, "sect_war", "War declared between sects.", [sid_a, sid_b], [], [], {"category": "sects", "newsworthy": true}
+	)
+	var war_end_eid: String = db.log_event(
+		s.year, s.season, "sect_war_ended", "War concluded.", [sid_a, sid_b], [], [], {"category": "sects", "newsworthy": true}
+	)
+	var trib_death_eid: String = db.log_event(
+		s.year, s.season, "tribulation_death", "Apex master perished in tribulation.", [hidden_apex_id], [hidden_place_id], [], {"realm_index": 4, "legend": true}
+	)
+	var decree_eid: String = db.log_event(
+		s.year, s.season, "divine_intervention", "Thiên đạo can thiệp chính sự tông môn Test (set_relation).", [], [], [], {
+			"divine": true,
+			"op": "edit_sect_politics",
+			"action": "set_relation",
+			"sect_id": sid_a,
+			"text_key": "history.divine_edit_sect_politics",
+			"text_params": {"sect": "Test Sect", "action": "set_relation"},
+		}
+	)
+
+	# 3. Verify Mortal Fog-of-War hides unseen arc and unrevealed apex master location.
+	var wh_mortal: Dictionary = GameQuery.world_happenings_lens(s, 4)
+	for raw_hm in Array(wh_mortal.get("hotspots", [])):
+		var hm: Dictionary = raw_hm as Dictionary
+		assert_true(str(hm.get("arc_id", "")) != "arc_lane1_test", "Mortal Fog hides unseen emergent arc")
+	var rp_mortal: Dictionary = GameQuery.realm_power_lens(s)
+	for raw_sm in Array(rp_mortal.get("seats", [])):
+		assert_true(str((raw_sm as Dictionary).get("place_id", "")) != hidden_place_id, "Mortal Fog hides unrevealed apex master location")
+
+	# 4. Switch to Observer Mode (omniscient) — cache key must invalidate on mode switch!
+	var saved_player: Character = s.player
+	s.player = null
+	var wh_obs: Dictionary = GameQuery.world_happenings_lens(s, 4)
+	var rp_obs: Dictionary = GameQuery.realm_power_lens(s)
+
+	var found_arc: Dictionary = {}
+	var found_war: Dictionary = {}
+	var found_war_end: bool = false
+	var found_trib_death: Dictionary = {}
+	var found_decree: Dictionary = {}
+	for raw_ho in Array(wh_obs.get("hotspots", [])):
+		var ho: Dictionary = raw_ho as Dictionary
+		if str(ho.get("arc_id", "")) == "arc_lane1_test":
+			found_arc = ho
+		if str(ho.get("event_id", "")) == war_eid:
+			found_war = ho
+		if str(ho.get("event_id", "")) == war_end_eid:
+			found_war_end = true
+		if str(ho.get("event_id", "")) == trib_death_eid:
+			found_trib_death = ho
+		if str(ho.get("event_id", "")) == decree_eid:
+			found_decree = ho
+
+	assert_false(found_arc.is_empty(), "Observer Mode reveals arc with arc_id key")
+	assert_eq(str(found_arc.get("id", "")), "arc:arc_lane1_test:3", "Arc hotspot id uses stable arc_id:stage")
+	@warning_ignore("integer_division")
+	assert_eq(int(found_arc.get("year", -1)), int(target_entered_abs / spy), "Arc year derived from stage_entered_season")
+	assert_eq(int(found_arc.get("season", -1)), posmod(target_entered_abs, spy), "Arc season derived from stage_entered_season")
+
+	assert_false(found_war.is_empty(), "sect_war hotspot present with raw event_id")
+	assert_eq(str(found_war.get("id", "")), war_eid, "Event hotspot id is raw event_id (not ev:-prefixed)")
+	assert_false(Array(found_war.get("actor_ids", [])).has(sid_a), "Sect IDs extracted out of actor_ids")
+	assert_true(str(found_war.get("place_id", "")) != "" or (found_war.get("tile", Vector2i.ZERO) as Vector2i) != Vector2i.ZERO, "sect_war derives location/tile from sect HQ")
+	assert_false(found_war_end, "sect_war_ended is NOT counted as a battle hotspot")
+
+	assert_false(found_trib_death.is_empty(), "tribulation_death hotspot present")
+	assert_eq(str(found_trib_death.get("kind", "")), "legend_death", "tribulation_death classified as legend_death, not breakthrough")
+
+	assert_false(found_decree.is_empty(), "divine decree hotspot present")
+	var dec_sum: String = str(found_decree.get("summary", ""))
+	assert_false(dec_sum.contains("(set_relation)"), "decree summary never leaks raw (set_relation)")
+	assert_false(dec_sum.contains("can thiệp chính sự"), "decree summary never leaks Vietnamese into English mode")
+
+	var found_hidden_seat_obs: bool = false
+	for raw_so in Array(rp_obs.get("seats", [])):
+		if str((raw_so as Dictionary).get("place_id", "")) == hidden_place_id:
+			found_hidden_seat_obs = true
+			break
+	assert_true(found_hidden_seat_obs, "Observer Mode reveals apex master seat after mode switch cache invalidation")
+
+	# 5. Verify observer_world_pulse suggested spotlights always expose a non-empty goal_label.
+	var pulse: Dictionary = GameQuery.observer_world_pulse(s)
+	var spots: Array = Array(pulse.get("suggested_spotlights", []))
+	assert_false(spots.is_empty(), "observer_world_pulse returns suggested spotlights")
+	for raw_sp in spots:
+		assert_true(str((raw_sp as Dictionary).get("goal_label", "")).strip_edges() != "", "spotlight exposes non-empty goal_label")
+
+	s.player = saved_player
 	s.shutdown()

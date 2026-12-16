@@ -138,6 +138,8 @@ func test_ac1_on_stage_up_via_world_ticker_writeback_money_and_rating_stale() ->
 	assert_eq(expected_delta, 16, "QR 0->1 delta is 16 points")
 	assert_eq(Array(after.tree_nodes).size() + int(after.tree_points), prior_node_count + expected_delta,
 		"16 delta points added to tree budget")
+	assert_true(Array(after.tree_nodes).size() > prior_node_count,
+		"stage-up spends incremental Đạo Đồ points into tree_nodes (not only banking tree_points, AC-NB-10)")
 	for nid in prior_nodes:
 		assert_true(Array(after.tree_nodes).has(nid), "all prior tree_nodes preserved verbatim")
 	assert_eq(int(after.techniques[main_k].layer), 2, "main_tech advanced +1 layer (1 -> 2)")

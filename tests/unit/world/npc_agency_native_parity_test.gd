@@ -1164,3 +1164,435 @@ func test_40_season_full_world_seed11_bit_identical_parity() -> void:
 		"",
 		"Seed 11 full world S40: 0 table diffs in world.w_npc_arcs"
 	)
+
+
+# ---------------------------------------------------------------------------
+# 11. Ratings=ON C++17 Elo Co-Location Chunk Parity (Rated, Injured, & NaN-Fallback)
+# ---------------------------------------------------------------------------
+
+
+func test_ratings_on_native_elo_coloc_chunk_parity() -> void:
+	WorldSimBackend.force_gdscript = false
+	assert_true(
+		WorldSimBackend.is_native_available(),
+		"native world_core GDExtension must be loaded for ratings=on Elo chunk parity"
+	)
+	var core: RefCounted = WorldSimBackend.get_core()
+	assert_true(core != null, "WorldSimBackend.get_core() returns live WorldSimCore instance")
+	assert_true(
+		core.has_method(&"agency_coloc_chunk_supports_elo"),
+		"WorldSimCore exposes agency_coloc_chunk_supports_elo"
+	)
+	assert_true(
+		bool(core.call(&"agency_coloc_chunk_supports_elo")),
+		"WorldSimCore.agency_coloc_chunk_supports_elo() == true"
+	)
+	assert_true(
+		WorldSimBackend.has_agency_coloc_chunk_kernel(),
+		"WorldSimBackend reports agency_resolve_coloc_chunk kernel available"
+	)
+
+	const SEED_V := 74099
+	var gd: GameData = TestFixtures.small_game_data(true, 40, 20, 40)
+	var wg_rng := RandomNumberGenerator.new()
+	wg_rng.seed = SEED_V
+	var wb := WorldBuilder.new(gd, TestFixtures.tree())
+	var base_db: WorldDB = wb.generate(wg_rng, str(SEED_V))
+	assert_true(wb.errors.is_empty(), "small ratings=on world generates with 0 errors")
+
+	# Pick 2 non-hidden places and 12 living non-player human combatants to cover
+	# rated (healthy), rated (injured above & below floor), and unrated combatants.
+	var place_ids: Array[String] = []
+	var all_pids_pl: Array = base_db.table_view("places").keys()
+	all_pids_pl.sort()
+	for raw_pl in all_pids_pl:
+		var pl: Dictionary = base_db.peek_record("places", str(raw_pl))
+		if not bool(pl.get("hidden", false)):
+			place_ids.append(str(raw_pl))
+			if place_ids.size() >= 2:
+				break
+	assert_eq(place_ids.size(), 2, "found 2 non-hidden places for ratings=on coloc parity")
+
+	var fighters: Array[String] = []
+	var all_people: Array = base_db.table_view("people").keys()
+	all_people.sort()
+	for raw_pid in all_people:
+		var p: Dictionary = base_db.peek_record("people", str(raw_pid))
+		if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
+			fighters.append(str(raw_pid))
+			if fighters.size() >= 12:
+				break
+	assert_eq(fighters.size(), 12, "found 12 living non-player cultivators")
+
+	var base_snap: Dictionary = base_db.to_dict(false)
+	var s_nat: GameSession = _new_observer_session_from_snap(gd, SEED_V, base_snap)
+	var s_gd: GameSession = _new_observer_session_from_snap(gd, SEED_V, base_snap)
+	assert_true(s_nat.ticker.ratings != null and s_nat.ticker.ratings.enabled(), "s_nat RatingService enabled")
+	assert_true(s_gd.ticker.ratings != null and s_gd.ticker.ratings.enabled(), "s_gd RatingService enabled")
+
+	var base_elos: Array[float] = [1180.0, 1460.0, 1620.0, 1290.0, 1510.0, 1340.0, 1690.0, 1220.0]
+	var offsets: Array[float] = [40.0, -35.0, 15.0, -20.0, 25.0, -50.0, 10.0, 30.0]
+	var khi_vans: Array[int] = [75, 30, 62, 40, 82, 22, 55, 45, 70, 28, 60, 35]
+	var vitalities: Array[float] = [1.0, 1.0, 1.0, 1.0, 0.55, 0.20, 0.72, 0.35, 1.0, 0.48, 0.18, 1.0]
+	var data_ver: String = str(gd.file("combat_rankings").get("knobs", {}).get("data_version", ""))
+
+	# Seed rival / blood_feud hook ties & fighter state identically on both sessions AFTER
+	# new_game_with_world() so worldgen() does not overwrite our rated/injured/unrated fixtures.
+	var tie_pairs: Array = [
+		[fighters[0], fighters[1], "rival"],       # rated healthy vs rated healthy
+		[fighters[2], fighters[4], "blood_feud"],  # rated healthy vs rated injured (0.55)
+		[fighters[3], fighters[5], "rival"],       # provisional rated vs severely injured (< floor 0.20)
+		[fighters[6], fighters[8], "rival"],       # rated injured (0.72) vs unrated healthy
+		[fighters[7], fighters[9], "blood_feud"],  # rated injured (0.35) vs unrated injured (0.48)
+		[fighters[10], fighters[11], "rival"],     # unrated severely injured (0.18) vs unrated healthy
+	]
+	for sess in [s_nat, s_gd]:
+		var db_x: WorldDB = (sess as GameSession).db
+		for i in fighters.size():
+			var fpid: String = fighters[i]
+			var rec: Dictionary = db_x.get_record("people", fpid)
+			var target_pl: String = place_ids[0] if i < 6 else place_ids[1]
+			rec["location_id"] = target_pl
+			rec["vitality"] = vitalities[i]
+			rec["power"] = 180.0 + float(i) * 45.0
+			var tp: Dictionary = (rec.get("thien_phu", {}) as Dictionary).duplicate(true) if rec.get("thien_phu", null) is Dictionary else {}
+			tp["khi_van"] = khi_vans[i]
+			rec["thien_phu"] = tp
+			var ag: Dictionary = (rec.get("agent", {}) as Dictionary).duplicate(true) if rec.get("agent", null) is Dictionary else {}
+			ag.erase("travel")
+			ag["tier"] = 1
+			rec["agent"] = ag
+			db_x.put("people", rec)
+
+			if i < 8:
+				db_x.put(RatingService.TABLE, {
+					"id": fpid,
+					"state": RatingService.PROVISIONAL if i == 3 else RatingService.RATED,
+					"realm": int(rec.get("realm_index", 0)),
+					"base": base_elos[i],
+					"offset": offsets[i],
+					"n": 8,
+					"panels": 1,
+					"version": data_ver,
+					"sig": "",
+					"seeds": {"season": -1, "counts": {}},
+				})
+			else:
+				if db_x.has_record(RatingService.TABLE, fpid):
+					db_x.remove(RatingService.TABLE, fpid)
+
+		for pair in tie_pairs:
+			var pa_id: String = str(pair[0])
+			var pb_id: String = str(pair[1])
+			var hk: String = str(pair[2])
+			var pin_d: Dictionary = {"huyet_thu": true} if hk == "blood_feud" else {"tu_dich": true}
+			db_x.add(Ties.TABLE, {
+				"a": pa_id,
+				"b": pb_id,
+				"hook": hk,
+				"pin": pin_d,
+				"enmity": 65 if hk == "blood_feud" else 35,
+				"season": 1200 * 4,
+			})
+
+	# Merge custom high-duel coloc tuning on top of the live canonical npc_agency config so
+	# compiled_ambs["all_canonical"] == true (enabling use_cached_native + use_chunk_native)
+	# while triggering multiple non-lethal & lethal Elo duels through the full pipeline.
+	var base_ag_cfg: Dictionary = gd.npc_agency().duplicate(true)
+	base_ag_cfg["coloc_base_hook_prob"] = {
+		"blood_feud": 0.95,
+		"rival": 0.95,
+		"war_enemy": 0.90,
+		"relic_contest": 0.90,
+		"courtship": 0.50,
+		"sect_duty": 0.50,
+		"trade": 0.50,
+		"fate": 0.50,
+	}
+	base_ag_cfg["coloc_prob_max"] = 0.98
+	var ow_by_hook: Dictionary = (
+		(base_ag_cfg.get("coloc_outcome_weights_by_hook", {}) as Dictionary).duplicate(true)
+		if base_ag_cfg.get("coloc_outcome_weights_by_hook", null) is Dictionary
+		else {}
+	)
+	ow_by_hook["blood_feud"] = {"lethal": 0.20, "spar": 0.76, "bond": 0.02, "trade": 0.02}
+	ow_by_hook["rival"] = {"lethal": 0.05, "spar": 0.90, "bond": 0.03, "trade": 0.02}
+	base_ag_cfg["coloc_outcome_weights_by_hook"] = ow_by_hook
+	base_ag_cfg["max_coloc_encounters_per_place"] = 3
+
+	# Promote fighters[0..11] to tier 0 at our two hotspot places so they form non-arrival hotspots
+	# immediately on season 0 through the full agency_sync_state -> NpcColocationResolver pipeline.
+	for sess in [s_nat, s_gd]:
+		var db_h: WorldDB = (sess as GameSession).db
+		for fpid_h in fighters:
+			var rec_h: Dictionary = db_h.get_record("people", fpid_h)
+			var ag_h: Dictionary = (rec_h.get("agent", {}) as Dictionary).duplicate(true) if rec_h.get("agent", null) is Dictionary else {}
+			ag_h["tier"] = 0
+			ag_h["sticky_tier"] = 0
+			rec_h["agent"] = ag_h
+			db_h.put("people", rec_h)
+
+	# Run 3 seasons through NpcAgencyEngine.tick_season() with live RatingService (ratings=on):
+	# Native vs Forced-GDScript.
+	_clear_all_agency_caches()
+	WorldSimBackend.force_gdscript = false
+	_ColocResolver._elo_slot_buf.clear()
+	var nat_season_res: Array[Dictionary] = []
+	var nat_duels_total: int = 0
+	var nat_event_ids: Array[String] = []
+	var elo_buf_sz: int = 0
+	var finite_elo_slots: int = 0
+	for step_i in 3:
+		var r_n: Dictionary = _Agency.tick_season(
+			s_nat.db,
+			gd,
+			1200 * 4 + step_i,
+			SEED_V,
+			{"ticker": s_nat.ticker, "ratings": s_nat.ticker.ratings, "cfg_override": base_ag_cfg}
+		)
+		nat_duels_total += int(r_n.get("duels", 0))
+		for eid_v in r_n.get("event_ids", []) as Array:
+			nat_event_ids.append(str(eid_v))
+		var r_n_cmp: Dictionary = r_n.duplicate(false)
+		r_n_cmp.erase("timing")
+		nat_season_res.append(r_n_cmp)
+		if _ColocResolver._elo_slot_buf.size() > elo_buf_sz:
+			elo_buf_sz = _ColocResolver._elo_slot_buf.size()
+		var fin_step: int = 0
+		for ev_f in _ColocResolver._elo_slot_buf:
+			if not is_nan(ev_f):
+				fin_step += 1
+		if fin_step > finite_elo_slots:
+			finite_elo_slots = fin_step
+	assert_true(s_nat.db.is_agency_native_ready(), "s_nat agency native cache synced during ratings=on run")
+
+	_clear_all_agency_caches()
+	WorldSimBackend.force_gdscript = true
+	assert_false(WorldSimBackend.is_native_available(), "force_gdscript = true disables native backend")
+	var gd_season_res: Array[Dictionary] = []
+	for step_i in 3:
+		var r_g: Dictionary = _Agency.tick_season(
+			s_gd.db,
+			gd,
+			1200 * 4 + step_i,
+			SEED_V,
+			{"ticker": s_gd.ticker, "ratings": s_gd.ticker.ratings, "cfg_override": base_ag_cfg}
+		)
+		var r_g_cmp: Dictionary = r_g.duplicate(false)
+		r_g_cmp.erase("timing")
+		gd_season_res.append(r_g_cmp)
+	WorldSimBackend.force_gdscript = false
+
+	assert_eq(
+		elo_buf_sz,
+		s_nat.db.slot_records_view().size(),
+		"ratings=on NpcColocationResolver entered use_chunk_native == true and sized _elo_slot_buf"
+	)
+	assert_true(
+		finite_elo_slots >= 4,
+		"ratings=on native Elo chunk populated finite Elo ratings for triggered combatants (got %d)" % finite_elo_slots
+	)
+	assert_true(nat_duels_total >= 3, "ratings=on coloc resolved multiple Elo duels (got %d)" % nat_duels_total)
+	assert_eq(nat_season_res, gd_season_res, "ratings=on 3-season agency/coloc return dicts bit-identical Native vs Forced-GDScript")
+
+	# Verify exact bit-identical duel event chances, rolls, winners, ties, and sim_projection_hash.
+	var duel_events_checked: int = 0
+	for eid in nat_event_ids:
+		var ev_nat: Dictionary = s_nat.db.peek_record("events", eid)
+		var ev_gd: Dictionary = s_gd.db.peek_record("events", eid)
+		assert_eq(
+			_find_first_parity_diff(ev_nat, ev_gd, "event.%s" % eid, 0.0, false),
+			"",
+			"ratings=on coloc event %s bit-identical (chance/roll/winner/upset)" % eid
+		)
+		var d_nat: Dictionary = ev_nat.get("data", {}) as Dictionary
+		if d_nat.has("chance"):
+			duel_events_checked += 1
+			assert_false(is_nan(float(d_nat["chance"])), "duel event %s chance is finite" % eid)
+	assert_true(duel_events_checked >= 3, "verified multiple ratings=on duel events bit-identically (got %d)" % duel_events_checked)
+
+	var snap_nat: Dictionary = s_nat.db.to_dict(false)
+	var snap_gd: Dictionary = s_gd.db.to_dict(false)
+	var tbls_nat: Dictionary = snap_nat["tables"] as Dictionary
+	var tbls_gd: Dictionary = snap_gd["tables"] as Dictionary
+	for tbl_name in ["people", Ties.TABLE, "events"]:
+		assert_eq(
+			_find_first_parity_diff(tbls_nat[tbl_name], tbls_gd[tbl_name], "tables.%s" % tbl_name, 0.0, false),
+			"",
+			"ratings=on coloc: 0 diffs in %s" % tbl_name
+		)
+	assert_eq(
+		_find_first_parity_diff(
+			(tbls_nat["world"] as Dictionary).get(TieTick.QUEUE, {}),
+			(tbls_gd["world"] as Dictionary).get(TieTick.QUEUE, {}),
+			"tables.world.w_tie_queue",
+			0.0,
+			false
+		),
+		"",
+		"ratings=on coloc: 0 diffs in w_tie_queue"
+	)
+	assert_eq(
+		WorldTicker.sim_projection_hash(s_nat.db),
+		WorldTicker.sim_projection_hash(s_gd.db),
+		"ratings=on coloc: exact bit-identical WorldTicker.sim_projection_hash"
+	)
+
+	# Part C: Direct C++17 agency_resolve_coloc_chunk verification covering:
+	#   0) Rated healthy vs Rated healthy (Elo branch)
+	#   1) Injured (0.55) vs Severely Injured (0.20 < injured_power_floor) + khi_van delta (Elo+health branch)
+	#   2) Explicit NaN elo_by_slot entry -> C++ !std::isnan guard falls back cleanly to power-ratio formula!
+	_clear_all_agency_caches()
+	WorldSimBackend.force_gdscript = false
+	_Agency.tick_season(s_nat.db, gd, 1200 * 4 + 3, SEED_V, {"ticker": s_nat.ticker, "ratings": s_nat.ticker.ratings})
+	assert_true(s_nat.db.is_agency_native_ready(), "native agency cache ready for direct chunk Elo/NaN test")
+
+	var slot_map: Dictionary = s_nat.db.person_slots_view()
+	var slot_recs: Array = s_nat.db.slot_records_view()
+	var slot_ids: PackedStringArray = s_nat.db.slot_ids_view()
+	var d_sl_a0: int = int(slot_map[fighters[0]])
+	var d_sl_b0: int = int(slot_map[fighters[1]])
+	var d_sl_a1: int = int(slot_map[fighters[4]])
+	var d_sl_b1: int = int(slot_map[fighters[5]])
+	var d_sl_a2: int = int(slot_map[fighters[8]])
+	var d_sl_b2: int = int(slot_map[fighters[11]])
+
+	var r_svc: RatingService = s_nat.ticker.ratings as RatingService
+	var r_tbl: Dictionary = s_nat.db.table_view(RatingService.TABLE)
+	var dcfg: Dictionary = gd.combat().duel
+	var r_floor_v: float = float(dcfg.injured_power_floor)
+	var r_he: float = float(r_svc.knob("health_elo"))
+	var k_exp: float = float(dcfg.ratio_exponent)
+	var kv_pt: float = float(dcfg.khi_van_per_point)
+	var min_c: float = float(dcfg.min_win_chance)
+	var max_c: float = float(dcfg.max_win_chance)
+
+	var direct_elo := PackedFloat64Array()
+	direct_elo.resize(slot_recs.size())
+	direct_elo.fill(NAN)
+	direct_elo[d_sl_a0] = r_svc._peek_world_fight_rating(slot_recs[d_sl_a0] as Dictionary, r_tbl)
+	direct_elo[d_sl_b0] = r_svc._peek_world_fight_rating(slot_recs[d_sl_b0] as Dictionary, r_tbl)
+	direct_elo[d_sl_a1] = r_svc._peek_world_fight_rating(slot_recs[d_sl_a1] as Dictionary, r_tbl)
+	direct_elo[d_sl_b1] = r_svc._peek_world_fight_rating(slot_recs[d_sl_b1] as Dictionary, r_tbl)
+	direct_elo[d_sl_a2] = r_svc._peek_world_fight_rating(slot_recs[d_sl_a2] as Dictionary, r_tbl)
+	# Intentionally leave direct_elo[d_sl_b2] == NAN to exercise the C++ NaN-fallback branch!
+	assert_true(is_nan(direct_elo[d_sl_b2]), "precondition: d_sl_b2 elo_by_slot is NAN")
+
+	var ow_spar := PackedFloat64Array()
+	ow_spar.resize(36)
+	for hci in 9:
+		ow_spar[hci * 4 + 0] = 0.0
+		ow_spar[hci * 4 + 1] = 1.0
+		ow_spar[hci * 4 + 2] = 0.0
+		ow_spar[hci * 4 + 3] = 0.0
+
+	var rng0 := RandomNumberGenerator.new()
+	rng0.seed = 9011
+	var rng1 := RandomNumberGenerator.new()
+	rng1.seed = 9012
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 9013
+
+	var direct_ev_ids: Array = []
+	var direct_prom: Array = []
+	var direct_prom_seen: Dictionary = {}
+	var direct_tq: Array = []
+	var cres: Dictionary = WorldSimBackend.agency_resolve_coloc_chunk({
+		"db_id": s_nat.db.get_instance_id(),
+		"start_ti": 0,
+		"year": 1201,
+		"season": 0,
+		"ties_on": true,
+		"upset_threshold": _ColocResolver.DEFAULT_UPSET_THRESHOLD,
+		"has_rules": true,
+		"k": k_exp,
+		"kv": kv_pt,
+		"min_c": min_c,
+		"max_c": max_c,
+		"elo_by_slot": direct_elo,
+		"elo_scale": 400.0,
+		"elo_min_c": min_c,
+		"elo_max_c": max_c,
+		"health_elo": r_he,
+		"injured_power_floor": r_floor_v,
+		"slight_enmity": 15,
+		"close_fight_rival": 15,
+		"has_obs_watch": false,
+		"cautious_b": 0.15,
+		"reckless_p": -0.15,
+		"severe_inj": -0.15,
+		"cast_buf_max": 0.30,
+		"cast_end_yr": 1230.0,
+		"cast_span_yr": 30.0,
+		"esc_floor": -0.30,
+		"esc_cap": 0.85,
+		"fatal_floor": 0.02,
+		"fatal_cap": 0.65,
+		"base_fatal_duel": 0.12,
+		"base_fatal_vendetta": 0.28,
+		"base_fatal_war": 0.15,
+		"base_fatal_sr": 0.18,
+		"realm_escape": PackedFloat64Array([0.0, 0.10, 0.22, 0.35, 0.45]),
+		"outcome_w": ow_spar,
+		"trig_place_idx": PackedInt32Array([0, 0, 1]),
+		"trig_a_slot": PackedInt32Array([d_sl_a0, d_sl_a1, d_sl_a2]),
+		"trig_b_slot": PackedInt32Array([d_sl_b0, d_sl_b1, d_sl_b2]),
+		"trig_hook_code": PackedByteArray([5, 1, 5]),
+		"trig_rng_state": PackedInt64Array([rng0.state, rng1.state, rng2.state]),
+		"trig_pair_flags": PackedByteArray([0, 0, 0]),
+		"slot_ids": slot_ids,
+		"place_idx_to_id": PackedStringArray([place_ids[0], place_ids[1]]),
+		"slot_recs": slot_recs,
+		"places_tbl": s_nat.db.table_view("places"),
+		"events_tbl": s_nat.db.table_view("events"),
+		"event_index": s_nat.db.event_index_view(),
+		"next_id": s_nat.db.next_id_view(),
+		"tie_queue": direct_tq,
+		"met_set": {},
+		"obs_watchlist_set": {},
+		"event_ids_out": direct_ev_ids,
+		"promoted_pids_out": direct_prom,
+		"promoted_seen": direct_prom_seen,
+	})
+	assert_false(cres.is_empty(), "direct C++17 agency_resolve_coloc_chunk returned non-empty result")
+	assert_eq(int(cres["stop_ti"]), 3, "C++17 chunk processed all 3 pairs (rated, injured, NaN-fallback) without pausing")
+	assert_eq(int(cres["duels"]), 3, "C++17 chunk resolved all 3 duels natively")
+	assert_eq(direct_ev_ids.size(), 3, "C++17 chunk logged all 3 duel events")
+
+	# Check bit-identical chance for pair 0 (rated healthy) & pair 1 (rated injured + floor clamp) vs RatingService.
+	var exp_c0: float = clampf(
+		r_svc.world_fight_chance_fast(
+			slot_recs[d_sl_a0] as Dictionary,
+			slot_recs[d_sl_b0] as Dictionary,
+			r_tbl, r_floor_v, r_he, kv_pt, min_c, max_c
+		),
+		0.0,
+		1.0
+	)
+	var exp_c1: float = clampf(
+		r_svc.world_fight_chance_fast(
+			slot_recs[d_sl_a1] as Dictionary,
+			slot_recs[d_sl_b1] as Dictionary,
+			r_tbl, r_floor_v, r_he, kv_pt, min_c, max_c
+		),
+		0.0,
+		1.0
+	)
+	# Pair 2: NaN elo_by_slot -> exact power-ratio + khi_van fallback formula.
+	var pa2: Dictionary = slot_recs[d_sl_a2] as Dictionary
+	var pb2: Dictionary = slot_recs[d_sl_b2] as Dictionary
+	var p_a2: float = maxf(float(pa2.get("power", 1.0)), 1.0)
+	var p_b2: float = maxf(float(pb2.get("power", 1.0)), 1.0)
+	var a_pow2: float = (p_a2 * p_a2) if k_exp == 2.0 else (p_a2 if k_exp == 1.0 else pow(p_a2, k_exp))
+	var b_pow2: float = (p_b2 * p_b2) if k_exp == 2.0 else (p_b2 if k_exp == 1.0 else pow(p_b2, k_exp))
+	var kv_a2: float = float((pa2.get("thien_phu", {}) as Dictionary).get("khi_van", 50))
+	var kv_b2: float = float((pb2.get("thien_phu", {}) as Dictionary).get("khi_van", 50))
+	var exp_c2: float = clampf(a_pow2 / (a_pow2 + b_pow2) + (kv_a2 - kv_b2) * kv_pt, min_c, max_c)
+
+	var ev0_d: Dictionary = s_nat.db.peek_record("events", str(direct_ev_ids[0])).get("data", {}) as Dictionary
+	var ev1_d: Dictionary = s_nat.db.peek_record("events", str(direct_ev_ids[1])).get("data", {}) as Dictionary
+	var ev2_d: Dictionary = s_nat.db.peek_record("events", str(direct_ev_ids[2])).get("data", {}) as Dictionary
+	assert_eq(float(ev0_d["chance"]), exp_c0, "C++17 chunk pair 0 (rated healthy) exact bit-identical Elo chance")
+	assert_eq(float(ev1_d["chance"]), exp_c1, "C++17 chunk pair 1 (injured + floor clamp) exact bit-identical Elo chance")
+	assert_false(is_nan(float(ev2_d["chance"])), "C++17 chunk pair 2 (NaN-fallback) produces finite chance")
+	assert_eq(float(ev2_d["chance"]), exp_c2, "C++17 chunk pair 2 (NaN-fallback) exact bit-identical power-ratio chance")

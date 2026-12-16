@@ -76,19 +76,20 @@ func test_compact_dead_strangers_preserves_all_protected_person_categories() -> 
 	var db := WorldDB.new()
 	db.put("people", {"id": "p_player", "name": "Current Player", "alive": true, "is_player": true})
 
-	# Every protected dead-person category plus their met_list companions.
+	# Truly protected dead-person categories (never compacted regardless of age, or < 40y dead cast,
+	# or watched/memorialized dead cast) plus their met_list companions.
 	var protected_ids: Array[String] = [
-		"p_cast_key",
-		"p_fixed",
-		"p_created_cast",
-		"p_created_history",
+		"p_recent_cast_key",
+		"p_recent_fixed",
+		"p_recent_created_cast",
+		"p_recent_created_history",
+		"p_watched_old_cast",
+		"p_memorial_old_cast",
 		"p_met_player",
 		"p_att_pos",
 		"p_att_neg",
 		"p_ms_player",
-		"p_ms_bt_ages",
 		"p_ms_hoa_than",
-		"p_ms_ever_sect",
 		"p_prior_player",
 		"p_prior_life",
 		"p_was_player",
@@ -105,17 +106,25 @@ func test_compact_dead_strangers_preserves_all_protected_person_categories() -> 
 		"p_explicit_prot",
 	]
 
-	db.put("people", _dead_stranger("p_cast_key", 50, {"cast_key": "cast_hero"}))
-	db.put("people", _dead_stranger("p_fixed", 50, {"fixed": true}))
-	db.put("people", _dead_stranger("p_created_cast", 50, {"created_by": "cast"}))
-	db.put("people", _dead_stranger("p_created_history", 50, {"created_by": "history"}))
+	# < 40y dead cast/fixed/history stays full (year=120, death_year=81 -> 39y < DEAD_CAST_RETAIN_FULL_YEARS=40).
+	db.put("people", _dead_stranger("p_recent_cast_key", 81, {"cast_key": "cast_recent"}))
+	db.put("people", _dead_stranger("p_recent_fixed", 81, {"fixed": true}))
+	db.put("people", _dead_stranger("p_recent_created_cast", 81, {"created_by": "cast"}))
+	db.put("people", _dead_stranger("p_recent_created_history", 81, {"created_by": "history"}))
+	# >= 40y dead cast that is observer_watched or in w_observer_state.memorials stays full.
+	db.put("people", _dead_stranger("p_watched_old_cast", 50, {"cast_key": "cast_watched", "observer_watched": true}))
+	db.put("people", _dead_stranger("p_memorial_old_cast", 50, {"cast_key": "cast_memorial"}))
+	db.put("world", {
+		"id": "w_observer_state",
+		"watchlist_npcs": [],
+		"memorials": [{"pid": "p_memorial_old_cast"}],
+	})
+
 	db.put("people", _dead_stranger("p_met_player", 50, {"met_player": true}))
 	db.put("people", _dead_stranger("p_att_pos", 50, {"attitude": 12}))
 	db.put("people", _dead_stranger("p_att_neg", 50, {"attitude": -8}))
 	db.put("people", _dead_stranger("p_ms_player", 50, {"player_milestones": {"first_duel": true}}))
-	db.put("people", _dead_stranger("p_ms_bt_ages", 50, {"breakthrough_ages": {"1": 35}}))
 	db.put("people", _dead_stranger("p_ms_hoa_than", 50, {"hoa_than_root_tier": 2}))
-	db.put("people", _dead_stranger("p_ms_ever_sect", 50, {"ever_joined_sect": true}))
 
 	db.put("people", _dead_stranger("p_prior_player", 50, {"prior_player": true, "met_list": ["p_met_by_prior_player"]}))
 	db.put("people", _dead_stranger("p_prior_life", 50, {"prior_life": true, "met_list": ["p_met_by_prior_life"]}))
@@ -139,8 +148,36 @@ func test_compact_dead_strangers_preserves_all_protected_person_categories() -> 
 	db.put("people", _dead_stranger("p_past_tie", 50))
 	db.put("people", _dead_stranger("p_explicit_prot", 50))
 
-	# Control unprotected stranger proves compaction actually executed.
-	db.put("people", _dead_stranger("p_unprotected_control", 50))
+	# Compactable under the new compaction contract (compacted == true, heavy_blob stripped,
+	# while _STUB_KEEP_KEYS preserves identity/chronicle fields):
+	# - unwatched non-memorial >= 40y dead cast/fixed/history (death_year=50 -> 70y >= 40y, and boundary 80 -> 40y)
+	# - dead strangers carrying breakthrough_ages or ever_joined_sect (now preserved on stubs)
+	# - plain unprotected dead stranger control
+	var stub_compacted_ids: Array[String] = [
+		"p_cast_key",
+		"p_cast_boundary_40y",
+		"p_fixed",
+		"p_created_cast",
+		"p_created_history",
+		"p_ms_bt_ages",
+		"p_ms_ever_sect",
+		"p_unprotected_control",
+	]
+	db.put("people", _dead_stranger("p_cast_key", 50, {
+		"cast_key": "cast_hero",
+		"born_year": 10,
+		"realm": "Kim Đan",
+	}))
+	db.put("people", _dead_stranger("p_cast_boundary_40y", 80, {"cast_key": "cast_40y"}))
+	db.put("people", _dead_stranger("p_fixed", 50, {"fixed": true}))
+	db.put("people", _dead_stranger("p_created_cast", 50, {"created_by": "cast"}))
+	db.put("people", _dead_stranger("p_created_history", 50, {"created_by": "history"}))
+	db.put("people", _dead_stranger("p_ms_bt_ages", 50, {"breakthrough_ages": {"1": 35}}))
+	db.put("people", _dead_stranger("p_ms_ever_sect", 50, {"ever_joined_sect": true}))
+	db.put("people", _dead_stranger("p_unprotected_control", 50, {
+		"born_year": 5,
+		"realm": "Luyện Khí",
+	}))
 
 	var compacted: int = _Pruning.compact_dead_strangers(
 		db,
@@ -151,8 +188,33 @@ func test_compact_dead_strangers_preserves_all_protected_person_categories() -> 
 		[{"other_id": "p_past_tie"}],
 		{"p_explicit_prot": true}
 	)
-	assert_eq(compacted, 1, "only unprotected control stranger compacted")
-	assert_true(bool(db.get_record("people", "p_unprotected_control").get("compacted", false)), "control stranger compacted")
+	assert_eq(compacted, stub_compacted_ids.size(), "all eligible old cast/milestone-stub/control strangers compacted")
+
+	for pid in stub_compacted_ids:
+		var stub: Dictionary = db.get_record("people", pid)
+		assert_true(bool(stub.get("compacted", false)), "eligible record '%s' compacted to stub" % pid)
+		assert_false(stub.has("heavy_blob"), "compacted stub '%s' strips heavy_blob" % pid)
+
+	# Verify _STUB_KEEP_KEYS preserves chronicle/identity fields on compacted stubs.
+	var cast_stub: Dictionary = db.get_record("people", "p_cast_key")
+	assert_eq(str(cast_stub.get("cast_key", "")), "cast_hero", "compacted dead cast stub preserves cast_key")
+	assert_eq(int(cast_stub.get("born_year", -1)), 10, "compacted stub preserves born_year")
+	assert_eq(int(cast_stub.get("death_year", -1)), 50, "compacted stub preserves death_year")
+	assert_eq(str(cast_stub.get("name", "")), "Stranger p_cast_key", "compacted stub preserves name")
+	assert_eq(str(cast_stub.get("realm", "")), "Kim Đan", "compacted stub preserves realm")
+	assert_eq(
+		db.get_record("people", "p_ms_bt_ages").get("breakthrough_ages", {}),
+		{"1": 35},
+		"compacted stub preserves breakthrough_ages"
+	)
+	assert_true(
+		bool(db.get_record("people", "p_ms_ever_sect").get("ever_joined_sect", false)),
+		"compacted stub preserves ever_joined_sect"
+	)
+	assert_true(
+		_Pruning._STUB_KEEP_KEYS.has("hoa_than_root_tier"),
+		"_STUB_KEEP_KEYS includes hoa_than_root_tier"
+	)
 
 	for pid in protected_ids:
 		var rec: Dictionary = db.get_record("people", pid)

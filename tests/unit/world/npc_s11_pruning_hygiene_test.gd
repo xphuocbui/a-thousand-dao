@@ -452,3 +452,361 @@ func test_watched_and_memorial_fast_prune_arc_coloc_and_death_events_retained_pa
 			"unwatched stranger old %s event pruned past npc_agency_keep_years" % etype
 		)
 	assert_false(db.has_events("p_stranger"), "unwatched stranger event index cleaned after fast-prune")
+
+
+func test_stub_keep_keys_preserves_sect_breakthrough_and_dead_cast_compaction() -> void:
+	var db := WorldDB.new()
+	db.put("people", _npc("p_player", true, {"is_player": true}))
+	# Dead stranger with ever_joined_sect & breakthrough_ages must now compact while preserving both fields on stub!
+	db.put("people", _npc("p_dead_sect_bt", false, {
+		"death_year": 1200,
+		"born_year": 1140,
+		"realm": "Trúc Cơ",
+		"ever_joined_sect": true,
+		"breakthrough_ages": {"1": 28, "2": 52},
+	}))
+	# Durable milestones (player_milestones, hoa_than_root_tier > 0, has_ledger_or_biography_milestone) STILL exempt!
+	db.put("people", _npc("p_dead_hoa_than", false, {"death_year": 1200, "hoa_than_root_tier": 2}))
+	db.put("people", _npc("p_dead_player_ms", false, {"death_year": 1200, "player_milestones": {"met_sect": true}}))
+	db.put("people", _npc("p_dead_ledger_ms", false, {"death_year": 1200, "has_ledger_or_biography_milestone": true}))
+	# Dead cast: < 40y stays full, >= 40y unwatched compacts preserving cast_id/cast_key/realm/born_year/death_year,
+	# >= 40y watched/memorial stays full!
+	db.put("people", _npc("p_cast_recent", false, {"death_year": 1225, "cast_id": "cast_recent_1", "cast_key": "cast_recent_1"}))
+	db.put("people", _npc("p_cast_old", false, {
+		"death_year": 1200,
+		"born_year": 1100,
+		"realm": "Kết Đan",
+		"cast_id": "cast_old_1",
+		"cast_key": "cast_old_1",
+		"ever_joined_sect": true,
+		"breakthrough_ages": {"1": 25, "2": 60},
+	}))
+	db.put("people", _npc("p_cast_watched", false, {
+		"death_year": 1200,
+		"cast_id": "cast_watched_1",
+		"cast_key": "cast_watched_1",
+		"observer_watched": true,
+	}))
+
+	# Year 1250: p_dead_sect_bt is 50y dead (>10), p_cast_old is 50y dead (>=40), p_cast_recent is 25y dead (<40).
+	var compacted: int = _Pruning.compact_dead_strangers(db, 1250, "p_player", 10, {}, [], {})
+	assert_eq(compacted, 2, "compacts dead stranger with sect/breakthrough_ages AND 50y-dead unwatched cast")
+
+	var stub_bt: Dictionary = db.get_record("people", "p_dead_sect_bt")
+	assert_true(bool(stub_bt.get("compacted", false)), "dead stranger with ever_joined_sect & breakthrough_ages compacted")
+	assert_false(stub_bt.has("heavy_payload"), "heavy_payload stripped from compacted stub")
+	assert_true(bool(stub_bt.get("ever_joined_sect", false)), "_STUB_KEEP_KEYS preserves ever_joined_sect")
+	assert_eq(stub_bt.get("breakthrough_ages", {}), {"1": 28, "2": 52}, "_STUB_KEEP_KEYS preserves breakthrough_ages")
+	assert_eq(int(stub_bt.get("born_year", -1)), 1140, "_STUB_KEEP_KEYS preserves born_year")
+	assert_eq(int(stub_bt.get("death_year", -1)), 1200, "_STUB_KEEP_KEYS preserves death_year")
+	assert_eq(str(stub_bt.get("realm", "")), "Trúc Cơ", "_STUB_KEEP_KEYS preserves realm")
+
+	var stub_cast: Dictionary = db.get_record("people", "p_cast_old")
+	assert_true(bool(stub_cast.get("compacted", false)), "unwatched dead cast >= 40y compacted")
+	assert_false(stub_cast.has("heavy_payload"), "heavy_payload stripped from dead cast stub")
+	assert_eq(str(stub_cast.get("cast_id", "")), "cast_old_1", "_STUB_KEEP_KEYS preserves cast_id")
+	assert_eq(str(stub_cast.get("cast_key", "")), "cast_old_1", "_STUB_KEEP_KEYS preserves cast_key")
+	assert_true(bool(stub_cast.get("ever_joined_sect", false)), "dead cast stub preserves ever_joined_sect")
+	assert_eq(stub_cast.get("breakthrough_ages", {}), {"1": 25, "2": 60}, "dead cast stub preserves breakthrough_ages")
+	assert_eq(str(stub_cast.get("realm", "")), "Kết Đan", "dead cast stub preserves realm")
+
+	assert_false(bool(db.get_record("people", "p_dead_hoa_than").get("compacted", false)), "hoa_than_root_tier > 0 stays uncompacted")
+	assert_false(bool(db.get_record("people", "p_dead_player_ms").get("compacted", false)), "player_milestones stays uncompacted")
+	assert_false(bool(db.get_record("people", "p_dead_ledger_ms").get("compacted", false)), "has_ledger_or_biography_milestone stays uncompacted")
+	assert_false(bool(db.get_record("people", "p_cast_recent").get("compacted", false)), "dead cast < 40y stays uncompacted")
+	assert_false(bool(db.get_record("people", "p_cast_watched").get("compacted", false)), "watched dead cast stays uncompacted")
+
+
+func test_estate_sink_and_s11_item_compaction_preserve_all_exemptions_and_money_ledger() -> void:
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Thanh Hà", "density": 1.0})
+	db.put("people", _npc("p_player", true, {"is_player": true, "linh_thach": 500.0}))
+	db.put("people", _npc("p_watched", true, {"observer_watched": true, "linh_thach": 300.0}))
+	db.put("people", _npc("p_heir", true, {"linh_thach": 200.0}))
+	db.put("people", _npc("p_dying", false, {
+		"death_year": 1220,
+		"linh_thach": 0.0,
+		"equipped": ["i_eq_low", "i_eq_mid", "i_eq_high"],
+		"equip_slots": {"i_eq_low": "weapon", "i_eq_mid": "armor", "i_eq_high": "extra"},
+	}))
+	db.put("people", _npc("p_hoarder", true, {
+		"linh_thach": 400.0,
+		"equipped": ["i_h_eq"],
+		"equip_slots": {"i_h_eq": "weapon"},
+	}))
+	db.put("people", _npc("p_cast_hoarder", true, {
+		"cast_key": "cast_elder",
+		"linh_thach": 400.0,
+		"equipped": ["i_cast_eq"],
+		"equip_slots": {"i_cast_eq": "weapon"},
+	}))
+
+	# Seed active arc referencing i_arc_ref via dest_ref_id.
+	var arcs: Dictionary = db.ensure_npc_arcs()
+	arcs["active"] = [{"arc_id": "arc_relic_1", "family": "relic_hunt", "dest_ref_id": "i_arc_ref"}]
+	db.put("world", arcs)
+
+	# Open MoneyLedger baseline before estate sink & S11 compaction.
+	var ledger := MoneyLedger.new(db, null)
+	ledger.open_season()
+
+	# --- Part A: Dying NPC with surplus T0/1 starter gear + EVERY exempted item ---
+	db.put("items", {"id": "i_eq_low", "kind": "artifact", "base": "sword", "tier": 0, "grade": 0, "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_eq_mid", "kind": "artifact", "base": "armor", "tier": 1, "grade": 1, "value": 50, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_eq_high", "kind": "artifact", "base": "blade", "tier": 1, "grade": 1, "value": 90, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_uneq_1", "kind": "artifact", "base": "ring", "tier": 0, "grade": 0, "value": 20, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_uneq_2", "kind": "artifact", "base": "ring", "tier": 1, "grade": 0, "value": 30, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_bound_cp", "kind": "cong_phap", "tech_id": "t_start", "tier": 0, "bound": true, "value": 15, "owner_id": "p_dying"})
+
+	# Exempted items on p_dying (EVERY ONE MUST SURVIVE!).
+	db.put("items", {"id": "i_ex_consigned", "kind": "artifact", "base": "sword", "tier": 0, "consigned": true, "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_ex_talisman", "kind": "talisman", "tier": 0, "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_ex_pill", "kind": "pill", "tier": 0, "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_ex_t2", "kind": "artifact", "base": "sword", "tier": 2, "grade": 2, "value": 200, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_ex_unique", "kind": "artifact", "base": "sword", "tier": 0, "unique": true, "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_ex_legendary", "kind": "artifact", "base": "sword", "tier": 0, "legendary": true, "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_ex_prov", "kind": "artifact", "base": "sword", "tier": 0, "provenance": [{"year": 1190, "kind": "forged"}], "value": 10, "owner_id": "p_dying"})
+	db.put("items", {"id": "i_arc_ref", "kind": "artifact", "base": "sword", "tier": 0, "value": 10, "owner_id": "p_dying"})
+
+	# Protected custody owners (claim:* and vault:*).
+	db.put("items", {"id": "i_claim_stock", "kind": "artifact", "base": "sword", "tier": 0, "lost": true, "lost_since": 1180, "owner_id": "claim:l1:p_heir"})
+	db.put("items", {"id": "i_vault_stock", "kind": "artifact", "base": "sword", "tier": 0, "lost": true, "lost_since": 1180, "owner_id": "vault:l1"})
+
+	var moved: Array = db.items_on_death("p_dying", "l1", "", "p_heir")
+	assert_true(moved.has("i_eq_high"), "top-1 equipped T0/1 artifact transferred to heir")
+	assert_true(moved.has("i_eq_mid"), "top-2 equipped T0/1 artifact transferred to heir")
+	assert_false(db.has_record("items", "i_eq_low"), "3rd lowest-value equipped T0/1 artifact scrapped")
+	assert_false(db.has_record("items", "i_uneq_1"), "unequipped T0 starter artifact scrapped on death")
+	assert_false(db.has_record("items", "i_uneq_2"), "unequipped T1 starter artifact scrapped on death")
+	assert_false(db.has_record("items", "i_bound_cp"), "bound T0 cong_phap starter manual scrapped on death")
+
+	for ex_id in ["i_ex_consigned", "i_ex_talisman", "i_ex_pill", "i_ex_t2", "i_ex_unique", "i_ex_legendary", "i_ex_prov", "i_arc_ref"]:
+		assert_true(db.has_record("items", ex_id), "exempted item '%s' preserved on death" % ex_id)
+		assert_eq(str(db.get_record("items", ex_id).get("owner_id", "")), "p_heir", "exempted item '%s' transferred to heir" % ex_id)
+
+	# --- Part B: S11 lost map-place clutter & over-cap living NPC inventory trimming ---
+	db.put("items", {"id": "i_lost_old_art", "kind": "artifact", "base": "sword", "tier": 1, "lost": true, "lost_since": 1205, "owner_id": "l1"})
+	db.put("items", {"id": "i_lost_old_bound_cp", "kind": "cong_phap", "tech_id": "t_old", "tier": 0, "bound": true, "lost": true, "lost_since": 1205, "owner_id": "l1"})
+	db.put("items", {"id": "i_lost_recent", "kind": "artifact", "base": "sword", "tier": 0, "lost": true, "lost_since": 1215, "owner_id": "l1"})
+	db.put("items", {"id": "i_lost_old_t2", "kind": "artifact", "base": "sword", "tier": 2, "lost": true, "lost_since": 1200, "owner_id": "l1"})
+	db.put("items", {"id": "i_lost_old_tal", "kind": "talisman", "tier": 0, "lost": true, "lost_since": 1200, "owner_id": "l1"})
+
+	# Over-cap living hoarder (26 items: 1 equipped + 1 T2 + 1 pill + 23 unequipped T0/1 starter gear).
+	db.put("items", {"id": "i_h_eq", "kind": "artifact", "base": "sword", "tier": 0, "value": 5, "owner_id": "p_hoarder"})
+	db.put("items", {"id": "i_h_t2", "kind": "artifact", "base": "sword", "tier": 2, "value": 200, "owner_id": "p_hoarder"})
+	db.put("items", {"id": "i_h_pill", "kind": "pill", "tier": 0, "value": 5, "owner_id": "p_hoarder"})
+	for k in range(20):
+		db.put("items", {"id": "i_h_junk_%02d" % k, "kind": "artifact", "base": "ring", "tier": 0, "value": 10 + k, "owner_id": "p_hoarder"})
+	for k in range(3):
+		db.put("items", {"id": "i_h_bcp_%d" % k, "kind": "cong_phap", "tech_id": "t_%d" % k, "tier": 0, "bound": true, "value": 10, "owner_id": "p_hoarder"})
+
+	# Living canon cast keeps own equipped gear even when over cap.
+	db.put("items", {"id": "i_cast_eq", "kind": "artifact", "base": "sword", "tier": 0, "value": 1, "owner_id": "p_cast_hoarder"})
+	for k in range(22):
+		db.put("items", {"id": "i_cast_junk_%02d" % k, "kind": "artifact", "base": "ring", "tier": 0, "value": 10 + k, "owner_id": "p_cast_hoarder"})
+
+	# Player & watched NPC over 20 items are NEVER trimmed by S11!
+	for k in range(23):
+		db.put("items", {"id": "i_pl_art_%02d" % k, "kind": "artifact", "base": "ring", "tier": 0, "value": 5, "owner_id": "p_player"})
+		db.put("items", {"id": "i_w_art_%02d" % k, "kind": "artifact", "base": "ring", "tier": 0, "value": 5, "owner_id": "p_watched"})
+
+	var pruned_items: int = _Pruning.compact_lost_and_hoarded_items(db, 1220, "p_player", 10, 20)
+	assert_eq(pruned_items, 2 + 6 + 3, "purged 2 old lost items + 6 hoarder excess + 3 cast hoarder excess")
+
+	assert_false(db.has_record("items", "i_lost_old_art"), "lost >10y T1 artifact purged")
+	assert_false(db.has_record("items", "i_lost_old_bound_cp"), "lost >10y bound T0 cong_phap purged")
+	assert_true(db.has_record("items", "i_lost_recent"), "lost <=10y artifact retained")
+	assert_true(db.has_record("items", "i_lost_old_t2"), "lost >10y T2 artifact preserved")
+	assert_true(db.has_record("items", "i_lost_old_tal"), "lost >10y talisman preserved")
+	assert_true(db.has_record("items", "i_claim_stock"), "claim:* stock preserved")
+	assert_true(db.has_record("items", "i_vault_stock"), "vault:* stock preserved")
+
+	assert_eq(db.items_of("p_hoarder").size(), 20, "over-cap living NPC trimmed cleanly to 20")
+	assert_true(db.has_record("items", "i_h_eq"), "living NPC equipped gear preserved")
+	assert_true(db.has_record("items", "i_h_t2"), "living NPC T2 artifact preserved")
+	assert_true(db.has_record("items", "i_h_pill"), "living NPC pill preserved")
+	assert_eq(db.items_of("p_cast_hoarder").size(), 20, "over-cap living cast trimmed surplus unequipped junk to 20")
+	assert_true(db.has_record("items", "i_cast_eq"), "living cast own equipped gear preserved")
+	assert_eq(db.items_of("p_player").size(), 23, "player inventory untouched")
+	assert_eq(db.items_of("p_watched").size(), 23, "watched NPC inventory untouched")
+
+	var chk: Dictionary = ledger.season_check()
+	assert_true(absf(float(chk.get("gap", 0.0))) < 1e-6, "MoneyLedger |gap| < 1e-6 after estate sink & S11 compaction")
+
+
+func test_tech_pool_deduplicates_serialized_json_and_roundtrips_without_aliasing() -> void:
+	var db := WorldDB.new()
+	var shared_gen_def := {
+		"tech_id": "gen_9001",
+		"name": "Thanh Phong Quyết",
+		"tier": 1,
+		"tech_kind": "main",
+		"names": ["moc", "thuy"],
+		"layers": 6,
+		"bonuses": [{"stat": "attack", "value": 12.5}, {"stat": "speed", "value": 8.0}],
+		"passives": null,
+		"abilities": [{"ability_id": "wind_slash", "unlock_layer": 1}],
+		"seal_clusters": [],
+		"origin": "generated",
+	}
+	var shared_auth_def := {
+		"tech_id": "auth_sword_01",
+		"name": "Thái Hư Kiếm Kinh",
+		"tier": 2,
+		"tech_kind": "main",
+		"names": ["kim"],
+		"layers": 9,
+		"bonuses": [{"stat": "attack", "value": 24.0}, {"stat": "crit", "value": 6.5}],
+		"passives": [{"id": "sword_heart", "value": 1.5}],
+		"abilities": [{"ability_id": "void_blade", "unlock_layer": 1}],
+		"seal_clusters": ["cluster_kim"],
+		"origin": "authored",
+	}
+	var unique_def := {
+		"tech_id": "gen_unique_only",
+		"name": "Độc Môn Tâm Pháp",
+		"tier": 0,
+		"tech_kind": "aux",
+		"names": ["hoa"],
+		"layers": 3,
+		"bonuses": [{"stat": "defense", "value": 4.0}],
+		"passives": null,
+		"abilities": [],
+		"seal_clusters": [],
+		"origin": "generated",
+	}
+
+	for i in range(16):
+		var pid: String = "p%d" % (i + 1)
+		var techs: Dictionary = {
+			"gen_9001": {"def": shared_gen_def.duplicate(true), "layer": 2, "mastery": 15.5, "seal_seasons": 0},
+			"auth_sword_01": {"def": shared_auth_def.duplicate(true), "layer": 3, "mastery": 40.0, "seal_seasons": 1},
+		}
+		if i == 0:
+			techs["gen_unique_only"] = {"def": unique_def.duplicate(true), "layer": 1, "mastery": 0.0, "seal_seasons": 0}
+		db.put("people", _npc(pid, true, {"techniques": techs}))
+		# Matching cong_phap manual items (with tier_name & empty effects[] on authored manual).
+		db.put("items", {
+			"id": "i_gen_%d" % (i + 1),
+			"kind": "cong_phap",
+			"owner_id": pid,
+			"value": 60,
+			"tier_name": "Linh Phẩm",
+			"tech_id": "gen_9001",
+			"name": "Thanh Phong Quyết",
+			"tier": 1,
+			"tech_kind": "main",
+			"names": ["moc", "thuy"],
+			"layers": 6,
+			"bonuses": [{"stat": "attack", "value": 12.5}, {"stat": "speed", "value": 8.0}],
+			"abilities": [{"ability_id": "wind_slash", "unlock_layer": 1}],
+			"seal_clusters": [],
+			"origin": "generated",
+		})
+		db.put("items", {
+			"id": "i_auth_%d" % (i + 1),
+			"kind": "cong_phap",
+			"owner_id": pid,
+			"value": 320,
+			"tier_name": "Địa Phẩm",
+			"tech_id": "auth_sword_01",
+			"name": "Thái Hư Kiếm Kinh",
+			"tier": 2,
+			"tech_kind": "main",
+			"names": ["kim"],
+			"layers": 9,
+			"bonuses": [{"stat": "attack", "value": 24.0}, {"stat": "crit", "value": 6.5}],
+			"passives": [{"id": "sword_heart", "value": 1.5}],
+			"effects": [],
+			"abilities": [{"ability_id": "void_blade", "unlock_layer": 1}],
+			"seal_clusters": ["cluster_kim"],
+			"origin": "authored",
+		})
+
+	# Compute unpooled baseline JSON size from live tables directly (before pooling).
+	var unpooled_json: String = JSON.stringify({"tables": db._tables, "next_id": db._next_id}, "", true, true)
+	var pooled_dict_nocopy: Dictionary = db.to_dict(false)
+	var pooled_dict_copy: Dictionary = db.to_dict(true)
+	var pooled_json_nocopy: String = JSON.stringify(pooled_dict_nocopy, "", true, true)
+	var pooled_json_copy: String = JSON.stringify(pooled_dict_copy, "", true, true)
+
+	assert_eq(pooled_json_nocopy, pooled_json_copy, "to_dict(false) and to_dict(true) produce byte-identical JSON")
+	assert_true(pooled_dict_copy.has("_tech_pool"), "serialized db emits _tech_pool")
+	var pool: Array = pooled_dict_copy["_tech_pool"] as Array
+	assert_eq(pool.size(), 2, "both generated+manual and authored+manual collapse into exact 2 shared pool entries")
+	assert_true(
+		pooled_json_copy.length() < int(float(unpooled_json.length()) * 0.65),
+		"pooled JSON is >35%% smaller than unpooled JSON (%d vs %d bytes)" % [pooled_json_copy.length(), unpooled_json.length()]
+	)
+
+	# Verify live in-memory WorldDB was NOT mutated by to_dict(false).
+	var live_p1_def: Dictionary = db.get_record("people", "p1")["techniques"]["gen_9001"]["def"] as Dictionary
+	assert_false(live_p1_def.has("_tref"), "to_dict(false) never mutates live person technique def")
+	assert_eq(str(live_p1_def.get("name", "")), "Thanh Phong Quyết", "live person def intact")
+	var live_item1: Dictionary = db.get_record("items", "i_gen_1")
+	assert_false(live_item1.has("_tref"), "to_dict(false) never mutates live cong_phap item")
+	assert_eq(str(live_item1.get("name", "")), "Thanh Phong Quyết", "live cong_phap item intact")
+
+	# Direct Dictionary roundtrip re-serializes 100% byte-identically.
+	var dict_reloaded: WorldDB = WorldDB.from_dict(pooled_dict_copy, true, false)
+	assert_eq(
+		JSON.stringify(dict_reloaded.to_dict(true), "", true, true),
+		pooled_json_copy,
+		"dict-reloaded WorldDB re-serializes byte-identically"
+	)
+
+	# Roundtrip via full JSON wire format (JSON.stringify -> JSON.parse_string -> from_dict).
+	var parsed: Dictionary = JSON.parse_string(pooled_json_copy) as Dictionary
+	var reloaded: WorldDB = WorldDB.from_dict(parsed, false, false)
+	var reloaded_json_1: String = JSON.stringify(reloaded.to_dict(true), "", true, true)
+	var reloaded_2: WorldDB = WorldDB.from_dict(JSON.parse_string(reloaded_json_1) as Dictionary, false, false)
+	assert_eq(
+		JSON.stringify(reloaded_2.to_dict(true), "", true, true),
+		reloaded_json_1,
+		"JSON wire roundtrip re-serializes byte-identically"
+	)
+	var reloaded_unpooled_json: String = JSON.stringify({"tables": reloaded._tables, "next_id": reloaded._next_id}, "", true, true)
+	assert_true(
+		reloaded.get_record("people", "p1")["techniques"]["gen_9001"]["def"].has("passives"),
+		"person def preserves passives: null key across roundtrip"
+	)
+	assert_eq(
+		reloaded.get_record("people", "p1")["techniques"]["gen_9001"]["def"]["passives"],
+		null,
+		"person def passives remains null"
+	)
+	assert_false(
+		reloaded.get_record("items", "i_gen_1").has("passives"),
+		"generated manual item does not gain spurious passives key"
+	)
+	assert_true(
+		reloaded.get_record("items", "i_auth_1").has("effects"),
+		"authored manual item preserves empty effects array"
+	)
+	assert_eq(
+		str(reloaded.get_record("people", "p1")["techniques"]["gen_unique_only"]["def"]["name"]),
+		"Độc Môn Tâm Pháp",
+		"singleton technique preserved intact"
+	)
+	assert_true(reloaded_unpooled_json.length() > pooled_json_copy.length(), "hydrated runtime records are full dicts")
+
+	# Zero shared-mutable-dict aliasing check!
+	var r_p1_def: Dictionary = reloaded.get_record("people", "p1")["techniques"]["gen_9001"]["def"] as Dictionary
+	var r_p2_def: Dictionary = reloaded.get_record("people", "p2")["techniques"]["gen_9001"]["def"] as Dictionary
+	var r_item1: Dictionary = reloaded.get_record("items", "i_gen_1")
+	r_p1_def["name"] = "MUTATED_NAME"
+	((r_p1_def["bonuses"] as Array)[0] as Dictionary)["value"] = 999.0
+	assert_eq(str(r_p2_def["name"]), "Thanh Phong Quyết", "mutating p1 def does not alias p2 def")
+	assert_eq(float(((r_p2_def["bonuses"] as Array)[0] as Dictionary)["value"]), 12.5, "mutating p1 nested bonuses does not alias p2")
+	assert_eq(str(r_item1["name"]), "Thanh Phong Quyết", "mutating p1 def does not alias manual item")
+	assert_eq(float(((r_item1["bonuses"] as Array)[0] as Dictionary)["value"]), 12.5, "mutating p1 nested bonuses does not alias manual item")
+
+	# Legacy v3 payload without _tech_pool loads identically.
+	var legacy_payload: Dictionary = JSON.parse_string(unpooled_json) as Dictionary
+	assert_false(legacy_payload.has("_tech_pool"), "legacy payload has no _tech_pool")
+	var legacy_db: WorldDB = WorldDB.from_dict(legacy_payload, true, false)
+	assert_eq(
+		str(legacy_db.get_record("people", "p1")["techniques"]["gen_9001"]["def"]["name"]),
+		"Thanh Phong Quyết",
+		"legacy payload without _tech_pool loads cleanly"
+	)
