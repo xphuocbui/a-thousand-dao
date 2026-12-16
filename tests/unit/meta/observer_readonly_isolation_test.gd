@@ -523,17 +523,27 @@ func test_dead_watched_npc_memorial_retains_s11_and_fifo64_eviction_releases_ret
 		"memorialized NPC retains observer_watched == true"
 	)
 
-	# Spring S11 compaction & event pruning 60 years later MUST protect pid_first & its events while in memorials.
+	# Spring S11 compaction protects pid_first while in memorials; event pruning prunes expired
+	# events from live `events` identically to unwatched worlds (P0 isolation) and archives
+	# compact snapshots into `w_observer_state.archived_events`.
 	var future_year: int = d_year + 60
 	var s11_ctx: Dictionary = {}
 	_WorldTickerPruning.compact_dead_strangers(db, future_year, "", 5, {}, [], {}, s11_ctx)
-	_WorldTickerPruning.prune_old_events(db, future_year, "", 50, {}, [], {}, s11_ctx, 10)
+	var pruned_mem_n: int = _WorldTickerPruning.prune_old_events(db, future_year, "", 50, {}, [], {}, s11_ctx, 10)
 
 	var rec_retained: Dictionary = db.table_view("people")[pid_first] as Dictionary
 	assert_false(bool(rec_retained.get("compacted", false)), "memorialized dead NPC survives Spring S11 uncompacted")
 	assert_eq(str(rec_retained.get("extra_bio_payload", "")), "preserved_while_in_memorial", "full record preserved")
-	assert_true(db.has_record("events", ev_ord), "ordinary event retained while in memorials")
-	assert_true(db.has_record("events", ev_ag), "npc_agency event retained while in memorials")
+	assert_true(pruned_mem_n >= 2, "expired memorial events pruned from live events table (P0 isolation)")
+	assert_false(db.has_record("events", ev_ord), "ordinary event pruned from live events (archived in observer state)")
+	assert_false(db.has_record("events", ev_ag), "npc_agency event pruned from live events (archived in observer state)")
+	var obs_archived: Array = Array(db.peek_record("world", "w_observer_state").get("archived_events", []))
+	var archived_id_set: Dictionary = {}
+	for raw_ae in obs_archived:
+		if raw_ae is Dictionary:
+			archived_id_set[str((raw_ae as Dictionary).get("id", ""))] = true
+	assert_true(archived_id_set.has(ev_ord), "ordinary event archived into w_observer_state.archived_events")
+	assert_true(archived_id_set.has(ev_ag), "npc_agency event archived into w_observer_state.archived_events")
 
 	# Add 64 more dead strangers into memorials -> FIFO-64 eviction pushes out pid_first and clears observer_watched!
 	for i in range(1, 65):
@@ -567,17 +577,16 @@ func test_dead_watched_npc_memorial_retains_s11_and_fifo64_eviction_releases_ret
 		"FIFO-64 eviction clears observer_watched == false"
 	)
 
-	# Re-run Spring S11 compaction & event pruning -> pid_first is now compacted and old events pruned!
+	# Re-run Spring S11 compaction -> pid_first is now compacted!
 	var s11_ctx2: Dictionary = {}
 	var compacted_n: int = _WorldTickerPruning.compact_dead_strangers(db, future_year, "", 5, {}, [], {}, s11_ctx2)
-	var pruned_n: int = _WorldTickerPruning.prune_old_events(db, future_year, "", 50, {}, [], {}, s11_ctx2, 10)
+	_WorldTickerPruning.prune_old_events(db, future_year, "", 50, {}, [], {}, s11_ctx2, 10)
 	assert_true(compacted_n >= 1, "S11 compacted evicted memorial record")
-	assert_true(pruned_n >= 2, "S11 pruned evicted memorial's old events")
 	var rec_evicted: Dictionary = db.table_view("people")[pid_first] as Dictionary
 	assert_true(bool(rec_evicted.get("compacted", false)), "evicted memorial is compacted after S11 release")
 	assert_false(rec_evicted.has("extra_bio_payload"), "compacted stub drops non-stub fields")
-	assert_false(db.has_record("events", ev_ord), "evicted memorial ordinary event pruned")
-	assert_false(db.has_record("events", ev_ag), "evicted memorial npc_agency event pruned")
+	assert_false(db.has_record("events", ev_ord), "evicted memorial ordinary event absent from live events")
+	assert_false(db.has_record("events", ev_ag), "evicted memorial npc_agency event absent from live events")
 
 
 func test_identical_seed_observers_with_different_watchlists_replays_and_memorials_match_sim_hash() -> void:
@@ -929,16 +938,25 @@ func test_sim_projection_hash_parity_past_y1215_with_watched_arc_coloc_and_agenc
 
 	assert_true(s_plain.year >= 1216 and s_watched.year >= 1216, "both worlds crossed past Y1215 (got Y%d)" % s_watched.year)
 
-	# Prove real S11 pruning divergence occurred on watched vs unwatched events:
+	# Prove zero S11 live-events divergence (P0 isolation): BOTH worlds pruned old agency/arc/coloc
+	# events past Y1215, while the watched world archived compact snapshots into w_observer_state.archived_events.
+	var watched_arch_ids: Dictionary = {}
+	for raw_ae in Array(s_watched.db.peek_record("world", "w_observer_state").get("archived_events", [])):
+		if raw_ae is Dictionary:
+			watched_arch_ids[str((raw_ae as Dictionary).get("id", ""))] = true
 	for i in seeded_types.size():
 		var etype: String = seeded_types[i]
 		assert_false(
 			s_plain.db.has_record("events", plain_eids[i]),
 			"unwatched world pruned old %s event past Y1215" % etype
 		)
-		assert_true(
+		assert_false(
 			s_watched.db.has_record("events", watched_eids[i]),
-			"watched world retained old %s event past Y1215" % etype
+			"watched world pruned old %s event from live events past Y1215 (P0 isolation)" % etype
+		)
+		assert_true(
+			watched_arch_ids.has(watched_eids[i]),
+			"watched world archived old %s event snapshot into w_observer_state.archived_events" % etype
 		)
 
 	# Verify BOTH the cached post-S11 hash path AND the uncached read-only fallback path on fresh clones!

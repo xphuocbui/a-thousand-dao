@@ -2344,6 +2344,7 @@ static func _flows(
 		if flow_reserve_mult_f > 0.0:
 			var pool_now: float = float(pslot[0].get(pslot[1], 0.0)) if not pslot.is_empty() else 0.0
 			var pool_ref: float = maxf(pool_now, float(m_r.get("pool_start_of_season", 0.0)))
+			m_r["pool_start_of_season"] = pool_ref
 			var comm_est: float = 0.0
 			if not heads_by_reg.is_empty() and pool_ref > 0.0 and not m_scale_f.is_empty():
 				var want_m: float = 0.0

@@ -279,6 +279,8 @@ func npc_death(
 		release_npc_beasts(p)
 		BuildGenerator.clear_natal_bond(p)
 	_db.put("people", p)
+	if not is_beast_rec:
+		DaoLineages.on_person_death(_db, pid_s, p)
 	_bereave(p, year, season, cause_key, killer)
 	InteractionService.on_npc_death(_db, pid_s, year, season)
 	var death_eid: String = log_event(year, season, text_id, texts, args)
@@ -423,6 +425,27 @@ func _parent_traits_for(parent: Dictionary, co_parent: Dictionary = {}) -> Array
 	return out
 
 
+func _enroll_newborn_blood_lineage(child_id: String, parent: Dictionary, co_parent: Dictionary = {}) -> void:
+	if _db == null or child_id == "":
+		return
+	var w_rec: Dictionary = _db.peek_record("world", WorldLedgers.WORLD_ID)
+	if w_rec.is_empty() or not (w_rec.get("dao_lineages") is Dictionary):
+		return
+	var lineages: Dictionary = w_rec["dao_lineages"] as Dictionary
+	if lineages.is_empty():
+		return
+	for par in [parent, co_parent]:
+		if not (par is Dictionary) or (par as Dictionary).is_empty():
+			continue
+		var lid: String = str((par as Dictionary).get("dao_lineage_id", "")).strip_edges()
+		if lid == "":
+			continue
+		var lin_v: Variant = lineages.get(lid, null)
+		if lin_v is Dictionary and str((lin_v as Dictionary).get("kind", "")) == DaoLineages.KIND_BLOOD:
+			DaoLineages.enroll_member(_db, lid, child_id)
+			return
+
+
 func _spawn_stub(
 	rng: RandomNumberGenerator,
 	stub: Dictionary,
@@ -459,6 +482,7 @@ func _spawn_stub(
 	_stamp_born_year(rec)
 	if not par_rec.is_empty():
 		Families.link_with_spouse(_gd, _db, rec, par_rec, Ties.now(_db), false, idx, str(co_par.get("id", "")))
+		_enroll_newborn_blood_lineage(pid, par_rec, co_par)
 	return rec
 
 
@@ -557,6 +581,7 @@ func intake(
 				Families.link_with_spouse(
 					_gd, _db, rec_p, parent, Ties.now(_db), false, idx, str(co_par_p.get("id", ""))
 				)
+				_enroll_newborn_blood_lineage(pid_p, parent, co_par_p)
 				all_born.append(rec_p)
 			else:
 				pool.append(
@@ -981,6 +1006,7 @@ func _birth_to_parent(
 	var rec: Dictionary = _db.get_record("people", pid)
 	_stamp_born_year(rec)
 	Families.link_with_spouse(_gd, _db, rec, parent, Ties.now(_db), false, idx, str(co_par.get("id", "")))
+	_enroll_newborn_blood_lineage(pid, parent, co_par)
 	return rec
 
 

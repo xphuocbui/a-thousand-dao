@@ -1,0 +1,2574 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "prose_composer",
+  "records": {
+    "defaults": {
+      "unknown_actor": "một vị tán tu",
+      "unknown_target": "một vị đối thủ",
+      "unknown_relic": "một kiện cổ bảo",
+      "unknown_sect": "một phương tông môn",
+      "unknown_place": "một vùng sơn cốc xa xôi",
+      "unknown_title": "một lời thề chưa dứt",
+      "unknown_era": "một kỷ nguyên mới",
+      "unknown_trait": "ý chí kiên định",
+      "unknown_lineage": "một mạch đạo thống"
+    },
+    "realms": {
+      "luyen_khi": "Luyện Khí",
+      "truc_co": "Trúc Cơ",
+      "ket_dan": "Kết Đan",
+      "nguyen_anh": "Nguyên Anh",
+      "hoa_than": "Hóa Thần"
+    },
+    "elements": {
+      "kim": "Kim",
+      "moc": "Mộc",
+      "thuy": "Thủy",
+      "hoa": "Hỏa",
+      "tho": "Thổ",
+      "bang": "Băng",
+      "loi": "Lôi",
+      "phong": "Phong",
+      "quang": "Quang",
+      "am": "Ám"
+    },
+    "families": {
+      "blood_vendetta": "Huyết Hải Thâm Thù",
+      "forbidden_bond": "Cấm Kỵ Tình Duyên",
+      "relic_scramble": "Đoạt Bảo Phong Vân",
+      "mentor_betrayal": "Sư Đồ Phản Bội",
+      "prodigy_rivalry": "Thiên Kiêu Tranh Phong",
+      "sect_schism": "Tông Môn Phân Liệt",
+      "fallen_sect_revival": "Phục Hưng Cựu Tông",
+      "hermit_inheritance": "Ẩn Sĩ Truyền Thừa"
+    },
+    "milestones": {
+      "forge_signature_art_or_relic": "Tự Sáng Tuyệt Học Pháp Bảo",
+      "take_protege": "Thu Đồ Truyền Đạo",
+      "usurp_elder_seat": "Tranh Đoạt Trưởng Lão Vị",
+      "found_branch_clan": "Khai Lập Chi Tộc",
+      "seclusion_trial": "Bế Quan Lịch Luyện",
+      "ruin_pilgrimage": "Thám Hiểm Di Tích"
+    },
+    "eras": {
+      "warring_sects": "Loạn Thế Tông Môn",
+      "immortal_ascendance": "Tiên Đạo Hưng Thịnh",
+      "golden_trade": "Thương Đạo Phồn Vinh",
+      "demon_tide": "Ma Triều Xâm Lấn",
+      "waning_qi": "Linh Khí Suy Vi",
+      "great_compact": "Đại Ước Thái Bình"
+    },
+    "grammars": {
+      "base": [
+        "{frame}{core}, {inflect}; {coda}.",
+        "{frame}{core}; {coda}.",
+        "{frame}{core}, {inflect}.",
+        "{frame}{core} — {coda}.",
+        "{frame}{core}, {inflect} — {coda}.",
+        "{open}, {core}, {inflect}; {coda}.",
+        "{open}, {core} — {coda}.",
+        "{core}, {inflect}; {coda}.",
+        "{core} — {inflect}, {coda}.",
+        "{core}; {coda}.",
+        "{inflect_cap}, {core}; {coda}.",
+        "{coda_lead}: {core}."
+      ],
+      "macro": [
+        "{frame}{core}; {coda}.",
+        "{frame}{core} — {coda}.",
+        "{frame}{core}.",
+        "{open}, {core}; {coda}.",
+        "{open}, {core} — {coda}.",
+        "{core}; {coda}.",
+        "{core} — {coda}.",
+        "{coda_lead}: {core}."
+      ],
+      "with_place": [
+        "{frame}{core} {loc_inline}, {inflect}; {coda}.",
+        "{frame}{core} {loc_inline}; {coda}.",
+        "{frame}{core} {loc_inline} — {coda}.",
+        "{frame}{core} {loc_inline}, {inflect}.",
+        "{frame}{core} {loc_inline}.",
+        "{open}, {core} {loc_inline}; {coda}.",
+        "{core} {loc_inline}, {inflect}; {coda}.",
+        "{core} {loc_inline} — {coda}.",
+        "{inflect_cap}, {core} {loc_inline}; {coda}.",
+        "{coda_lead}: {core} {loc_inline}.",
+        "{loc_lead}, {core} — {coda}."
+      ],
+      "with_sect": [
+        "{frame}{core} {sect_inline}, {inflect}; {coda}.",
+        "{frame}{core} {sect_inline}; {coda}.",
+        "{frame}{core} {sect_inline} — {coda}.",
+        "{frame}{core} {sect_inline}, {inflect}.",
+        "{frame}{core} {sect_inline}.",
+        "{open}, {core} {sect_inline}; {coda}.",
+        "{core} {sect_inline}, {inflect}; {coda}.",
+        "{core} {sect_inline} — {coda}.",
+        "{inflect_cap}, {core} {sect_inline}; {coda}.",
+        "{coda_lead}: {core} {sect_inline}.",
+        "{sect_lead}, {core} — {coda}."
+      ]
+    },
+    "loc_phrases": {
+      "inline": [
+        "tại {place}",
+        "gần {place}",
+        "trong địa giới {place}",
+        "quanh vùng {place}",
+        "bên ngoài {place}",
+        "nơi {place}",
+        "dọc lối vào {place}",
+        "dưới bầu trời {place}",
+        "trên địa bàn {place}",
+        "kề cận {place}"
+      ],
+      "lead": [
+        "Tại {place}",
+        "Gần {place}",
+        "Trong {place}",
+        "Khắp {place}",
+        "Quanh {place}",
+        "Ngoài {place}",
+        "Nơi {place}",
+        "Dọc {place}",
+        "Bên {place}",
+        "Giữa {place}",
+        "Trên {place}",
+        "Dưới {place}"
+      ]
+    },
+    "sect_phrases": {
+      "inline": [
+        "trong {sect}",
+        "dưới cờ hiệu {sect}",
+        "trước đại điện {sect}",
+        "giữa chư vị trưởng lão {sect}",
+        "vì thanh thế {sect}",
+        "bên trong sơn môn {sect}",
+        "cùng môn nhân {sect}",
+        "khắp cương vực {sect}"
+      ],
+      "lead": [
+        "Trong {sect}",
+        "Khắp {sect}",
+        "Trước đại điện {sect}",
+        "Bên trong {sect}",
+        "Giữa sơn môn {sect}",
+        "Tại {sect}",
+        "Ngoài sơn môn {sect}",
+        "Dưới cờ hiệu {sect}"
+      ]
+    },
+    "openings": {
+      "general": [
+        "Trước khi bình minh rạng trên chân trời",
+        "Sau nhiều mùa âm thầm trù tính",
+        "Khi linh mạch quanh vùng chợt rung chuyển",
+        "Không cờ trống cũng chẳng phô trương",
+        "Nhân một bước ngoặt bất ngờ của nhân quả",
+        "Bất chấp lời khuyên thận trọng của bậc tiền bối",
+        "Theo dị tượng bảng lảng trên tầng mây",
+        "Trong lúc các thế lực còn ngầm dò xét nhau",
+        "Ngoài tầm mắt giám sát của trưởng lão đường",
+        "Giữa dòng chảy ngầm cuộn trào trên giang hồ",
+        "Ngay khi nhận tin báo từ dịch trạm biên cảnh",
+        "Nhân khoảng lặng hiếm hoi giữa cơn phong ba",
+        "Dưới vòm trời thu mù sương bảng lảng",
+        "Phá tan chuỗi ngày trầm mặc bấy lâu",
+        "Khác hẳn lệ cũ truyền lại bao đời",
+        "Ngay khi đoàn thương đội mùa này vừa rời bến",
+        "Vào lúc hồi chuông chiều ngân vang xa vẳng",
+        "Tưởng chừng mọi chuyện đã lắng xuống từ lâu",
+        "Khi sương đông vừa tan trên mái ngói cổ",
+        "Chưa đầy nửa tháng sau kỳ phiên chợ lớn",
+        "Âm thầm tránh xa cặp mắt chấp sự",
+        "Mau lẹ trước khi thám tử đối thủ kịp hay",
+        "Chạng vạng tối khi sương chiều buông xuống",
+        "Đột ngột phá vỡ nhiều tháng yên ắng",
+        "Bất ngờ ngay khoảnh khắc giao mùa",
+        "Giữa lúc lời đồn lan nhanh dọc quan đạo"
+      ],
+      "martial": [
+        "Dưới tầng kiếm ý cuồn cuộn như giông tố",
+        "Nơi sương giá còn đọng trên cột mốc sắt",
+        "Khi vết máu trên sơn đạo còn chưa kịp khô",
+        "Lúc trống chiến rền vang dọc biên cương",
+        "Giữa tàn tro phù lục còn bay trong gió",
+        "Dọc khe núi lộng gió đậm đặc sát khí",
+        "Qua làn khói mù từ trận pháp vỡ vụn",
+        "Sau bức chiến thư đóng ấn chu sa lạnh lẽo",
+        "Dưới ánh trăng bàng bạc xé toạc tầng mây",
+        "Bên vách đá còn hằn dấu vết tỷ thí xưa",
+        "Trong ánh mắt căng thẳng của đội tuần tra",
+        "Lúc ánh đao kiếm lóe sáng trên mái ngói",
+        "Trên mặt đất rung chuyển vì linh lực cuồng bạo",
+        "Chẳng buồn chờ đợi văn thư ước chiến",
+        "Trước sức ép dồn dập từ chiến kỳ đối địch",
+        "Ngay trước khi màn đêm nuốt chửng cửa ải"
+      ],
+      "bond": [
+        "Bên chén trà ấm sau cơn mưa núi",
+        "Khi ánh đèn hoa dịu nhẹ xua tan sương đêm",
+        "Sau buổi đàm đạo tâm đắc về huyền cơ",
+        "Nhân một khoảnh khắc hiếm hoi mở lòng",
+        "Giữa tiếng chuông chiều ngân nga thanh tịnh",
+        "Dưới bầu trời quang đãng sau cơn mưa xuân",
+        "Lúc trầm hương tỏa khói nhẹ từ đỉnh đồng",
+        "Sau lần cùng nhau thoát hiểm trong gang tấc",
+        "Qua bao mùa thư tín đi lại âm thầm",
+        "Trong đêm trăng thanh tĩnh không gợn mây",
+        "Trước vài nhân chứng trầm lặng mà tin cậy",
+        "Giữa sự tĩnh lặng sau một phen sóng gió",
+        "Khi mối nghi kỵ cũ dần nhường chỗ cho tin tưởng"
+      ],
+      "craft": [
+        "Sau nhiều tháng tinh luyện linh khoáng và linh mặc",
+        "Khi trận pháp tụ linh vang lên nhịp cộng hưởng",
+        "Dưới màn tinh quang ngưng tụ rực rỡ",
+        "Qua ba đêm liền giữ vững tâm thần bất loạn",
+        "Giữa mùi đan hương và linh dịch thanh khiết",
+        "Trước khi ngọn linh hỏa trong lò kịp tàn",
+        "Khi linh thạch hóa thành dòng quang hoa thuần khiết",
+        "Sau nhiều năm nghiền ngẫm ngọc giản thất truyền",
+        "Dưới nhịp đập trầm ổn của đại trận dẫn khí",
+        "Qua bao đêm miệt mài mài giũa một đạo pháp quyết",
+        "Lúc tia lôi điện nhạt nhảy múa quanh đỉnh lô",
+        "Ngay khi thông suốt một nút thắt huyền diệu của đại đạo"
+      ],
+      "sect": [
+        "Khi hồi chuông đồng triệu tập khắp các nội phong",
+        "Dưới cờ tổ tung bay trong gió núi lồng lộng",
+        "Sau khi sứ giả mang về ngọc giản mật từ biên ải",
+        "Dưới ánh nhìn nghiêm nghị của chư vị chấp sự",
+        "Nhân sự xoay chuyển thế lực trong nội bộ đại điện",
+        "Trên nền uy danh tích lũy qua nhiều thế hệ",
+        "Sau phen phân định căng thẳng về đạo thống",
+        "Ngay khi pháp chỉ vừa được tuyên đọc",
+        "Trong giai đoạn đình chiến mong manh dọc biên giới",
+        "Lúc lời đồn lan khắp các phường thị quanh vùng",
+        "Sau nhiều tuần nghị sự căng thẳng nơi nội điện"
+      ],
+      "era": [
+        "Khắp các châu quận trên toàn đại lục",
+        "Khi những chuyển biến âm ỉ suốt nhiều thập niên lên tới đỉnh điểm",
+        "Lúc thiên tượng và khí vận đại lục đồng loạt xoay vần",
+        "Từ những đỉnh linh sơn tới các thương cảng ven biển",
+        "Theo bánh xe hưng suy chậm rãi của lịch sử",
+        "Dưới bầu trời cuộn trào những luồng linh triều bất định",
+        "Trước khi sử quan kịp khép lại quyển biên niên cũ",
+        "Trong lúc các đại tông môn cân nhắc giữa chiến hỏa và thái bình",
+        "Dọc mọi tuyến quan đạo và hải lộ trọng yếu",
+        "Sau một thế hệ tích tụ bao biến động sâu xa",
+        "Giữa những điềm báo được chiêm tinh sư và đại năng cùng nhận ra",
+        "Trong kỳ đại hội mùa xuân mang tính bước ngoặt",
+        "Vượt ngoài sức ngăn cản của bất kỳ tông môn đơn lẻ nào",
+        "Tiếp nối làn sóng tái lập trật tự trên toàn cõi",
+        "Từ phường thị sầm uất tới sơn môn và động phủ ẩn tu",
+        "Ngay khi cán cân thiên địa nghiêng sang hướng mới"
+      ],
+      "ruin": [
+        "Nơi những ngọn linh tháp uy nghi từng chọc trời",
+        "Giữa đống gỗ cháy đen và linh thạch vỡ nát",
+        "Dưới vòm trời còn vương khói lửa chiến trường",
+        "Trên những trụ trận đổ sập và điện đường hoang lạnh",
+        "Sau khi tầng hộ sơn đại trận cuối cùng vỡ tan",
+        "Trong làn tro bụi phủ mờ sân viện tan hoang",
+        "Khi tiếng gầm thét giao chiến rốt cuộc chìm vào tĩnh lặng",
+        "Bên hố sâu bị thần thông kinh thiên cày xới",
+        "Dưới cơn gió bi thương quét qua ngọn núi hoang tàn",
+        "Dọc những bậc thềm ngổn ngang cờ hiệu rách nát",
+        "Trong lúc số ít người sống sót thu nhặt tàn tích",
+        "Từ đống đổ nát của sơn môn từng vang danh một thời",
+        "Trên mảnh đất cháy sém cạn kiệt linh mạch",
+        "Trong bầu không khí u tịch sau cơn đại kiếp",
+        "Trước khi lũ tầm bảo kịp đổ về lục soát",
+        "Khi rêu phong và tĩnh mịch bắt đầu phủ kín gạch đá"
+      ]
+    },
+    "inflections_motive": {
+      "seek_breakthrough": [
+        "khát khao phá vỡ bình cảnh kìm hãm bấy lâu",
+        "tìm kiếm cơ hội đột phá cảnh giới cao hơn",
+        "không cam lòng để thọ nguyên trôi qua trong trì trệ",
+        "mong mượn linh khí nồng đậm để tôi luyện Đạo Nguyên",
+        "mang theo quyết tâm cấp bách tiến thêm một bậc tu vi",
+        "dốc lòng mở toang cánh cửa cảnh giới kế tiếp"
+      ],
+      "hunt_rival": [
+        "ôm mối hận chưa nguôi đòi ngày thanh toán",
+        "nhất mực không để huyết nợ năm xưa chìm vào quên lãng",
+        "lần theo từng manh mối tung tích của kẻ thù",
+        "mài sắc sát ý qua từng dặm sơn lộ",
+        "buộc chặt bản thân vào lời thề báo phục",
+        "chỉ muốn dùng thực lực giải quyết mối thù truyền kiếp"
+      ],
+      "vendetta": [
+        "nuôi dưỡng mối oán thù không đội trời chung",
+        "mang theo cuốn sổ huyết nợ đòi trả bằng máu",
+        "chẳng chịu bỏ qua nỗi nhục năm xưa",
+        "thúc đẩy bởi sát tâm lạnh giá ủ kín nhiều năm",
+        "thề lấy kiếm khí đáp trả sự phản bội cũ",
+        "đẩy mối huyết thù tới chỗ không khoan nhượng"
+      ],
+      "explore_secret_realm": [
+        "bị cuốn hút bởi tin đồn về một tòa Bí Cảnh vừa khai mở",
+        "nuôi hy vọng đoạt lấy bí tịch thất truyền giữa hiểm cảnh",
+        "đánh cược tính mạng và tu vi vào cơ duyên cổ xưa",
+        "muốn đặt chân vào mật thất cổ trước các đối thủ",
+        "mong tìm được linh thảo thượng cổ quý hiếm",
+        "sẵn sàng vượt qua cổ trận để tìm kiếm cơ duyên"
+      ],
+      "seek_treasure": [
+        "nghe phong thanh về một kiện pháp bảo vô chủ",
+        "nhắm tới dị bảo hiếm gặp được đồn đại khắp phường thị",
+        "dốc sức đoạt lấy cổ bảo trước khi kẻ khác kịp ra tay",
+        "lần theo dấu tích mơ hồ của bảo vật thất lạc",
+        "muốn nắm trong tay trọng bảo đủ xoay chuyển cục diện",
+        "truy tìm hào quang của một kiện bảo vật chưa có chủ nhân"
+      ],
+      "serve_sect": [
+        "lập tức hưởng ứng hiệu lệnh của tông môn",
+        "dốc sức giữ vững thanh danh cho sơn môn",
+        "đặt đại cục tông môn lên trên lợi ích riêng",
+        "thi hành trọng trách được chư vị trưởng lão giao phó",
+        "mang quyết tâm củng cố uy quyền của bản tông trong vùng",
+        "hành động nhằm bảo vệ cơ nghiệp tông môn gây dựng bấy lâu"
+      ],
+      "trade_or_auction": [
+        "tính toán tinh tường từng khoản linh thạch thu chi",
+        "nuôi ý định áp đảo đối thủ trên sàn đấu giá",
+        "trao đổi kỳ vật lấy tài nguyên tu luyện cấp thiết",
+        "tận dụng mạng lưới thương đạo khắp các phường thị lớn",
+        "tìm kiếm linh tài hiếm mà bản địa không sẵn có",
+        "tính nước đi khôn khéo để thu lợi lớn tại bảo các"
+      ],
+      "seek_master_or_dao_lu": [
+        "mong kết nên mối nhân duyên bền chặt qua năm tháng",
+        "tìm kiếm một tri kỷ đồng hành trên con đường tu tiên cô tịch",
+        "bị thu hút bởi sự đồng điệu sâu sắc nơi đạo tâm",
+        "mong tìm chỗ dựa tin cậy giữa giang hồ hiểm ác",
+        "sẵn sàng đón nhận dị nghị để giữ trọn chân tình",
+        "ước nguyện kề vai sát cánh trên trường lộ cầu đạo"
+      ],
+      "flee_danger": [
+        "chọn bảo toàn tính mạng thay vì liều chết vô ích",
+        "âm thầm rút lui trước vòng vây đang siết chặt",
+        "giữ gìn tu vi khổ luyện bấy lâu cho ngày sau",
+        "tránh né cơn giông tố quá sức chống đỡ",
+        "hiểu rằng còn người là còn cơ hội quay lại",
+        "tìm chốn an thân xa khỏi biên giới loạn lạc"
+      ],
+      "wander_for_fate": [
+        "phó thác bước chân cho giang hồ để tìm cơ duyên",
+        "du hành theo linh cảm và những điềm lành mơ hồ",
+        "rèn giũa đạo tâm qua cảnh sắc muôn phương",
+        "rời khỏi tường cao viện kín để mở rộng kiến văn",
+        "nương theo dòng chảy thiên cơ khắp đại lục",
+        "đón nhận những biến số khó lường của thế sự"
+      ],
+      "cultivate_diligently": [
+        "giữ tâm cảnh tĩnh lặng chuyên tâm tu hành",
+        "gạt bỏ tạp niệm trần thế để giữ vững đạo tâm",
+        "từ tốn tinh luyện linh khí bằng kỷ luật nghiêm ngặt",
+        "mài giũa căn cơ từng chút một chẳng hề nóng vội",
+        "quay về nội quán điều hòa kinh mạch và Đạo Nguyên",
+        "coi trọng thực lực thâm hậu hơn hư danh ồn ào"
+      ],
+      "ambition": [
+        "ôm hoài bão khắc danh lên sử sách đại lục",
+        "không chịu làm kẻ vô danh dưới bóng người khác",
+        "vươn tay nắm lấy quyền uy ít ai dám mơ tới",
+        "coi mỗi đối thủ là một bậc đá bước lên đỉnh cao",
+        "ấp ủ mưu đồ lớn lao nhằm xác lập địa vị bền vững",
+        "khát khao vượt thoát khỏi đám đông tu sĩ tầm thường"
+      ],
+      "honor": [
+        "giữ vững khí tiết chẳng khuất phục trước uy hiếp",
+        "đáp lại khiêu khích bằng phong thái quang minh chính đại",
+        "bảo vệ lời thề đã lập trước thiên địa",
+        "không để danh dự vấy bẩn vì hèn nhát",
+        "đặt chính nghĩa lên trên món lợi nhất thời",
+        "hành xử đúng mực với phong độ bậc chính nhân"
+      ],
+      "greed": [
+        "dán mắt vào chiến lợi phẩm ít kẻ dám tranh giành",
+        "không nỡ để món linh thạch béo bở tuột khỏi tay",
+        "cân đo giá trị của từng bảo vật trong tầm mắt",
+        "thúc đẩy bởi lòng tham tài vật khó lòng thỏa mãn",
+        "sẵn sàng biến hoạn nạn của kẻ khác thành món hời",
+        "dòm ngó mọi linh mạch và bảo khố gần kề"
+      ],
+      "devotion": [
+        "hành động vì tấm lòng trung nghĩa son sắt",
+        "đặt lời hứa trân trọng lên trên an nguy bản thân",
+        "dẫn lối bởi sự thủy chung bền bỉ hiếm thấy",
+        "che chở cho mối duyên quý giá trước sóng gió",
+        "báo đáp ân tình mà năm tháng không thể phai mờ",
+        "giữ trọn niềm tin vững vàng chẳng hề lay chuyển"
+      ],
+      "survival": [
+        "chiến đấu bằng sự tỉnh táo của kẻ bị dồn tới chân tường",
+        "nhất mực không lùi thêm một bước trước số mệnh nghiệt ngã",
+        "nắm chặt lấy tia sinh cơ mong manh nhất",
+        "làm mọi điều cần thiết để vượt qua cửa tử",
+        "níu giữ từng năm thọ nguyên quý giá",
+        "lách qua hiểm nguy bằng sự cảnh giác sắc bén"
+      ],
+      "legacy": [
+        "ôm chí để lại đạo thống trường tồn vượt qua một đời người",
+        "dựng nên cột trụ vững chắc cho hậu thế nương tựa",
+        "mong khắc dấu ấn lâu dài lên lịch sử đại lục",
+        "truyền lại tinh hoa lĩnh ngộ cho kẻ xứng đáng",
+        "tính kế trăm năm thay vì lợi hại nhất thời",
+        "đặt nền móng cho cơ nghiệp lưu truyền hậu thế"
+      ],
+      "rivalry": [
+        "muốn phân định cao thấp xem đạo của ai sắc bén hơn",
+        "không cam chịu đứng sau người cùng thế hệ",
+        "lấy đối thủ xứng tầm làm đá mài cho thần thông",
+        "thúc đẩy bởi lòng kiêu hãnh tranh phong mãnh liệt",
+        "đem từng chiêu thức so kè cùng kỳ phùng địch thủ",
+        "một lòng giành ngôi đầu không thể tranh cãi"
+      ],
+      "default": [
+        "giữ vững đạo tâm kiên định",
+        "cân nhắc kỹ lưỡng giữa hiểm nguy và thời cơ",
+        "thuận theo dòng chảy biến ảo của thời cuộc",
+        "hành động theo niềm tin tôi luyện suốt nhiều năm",
+        "nắm bắt đúng khoảnh khắc then chốt",
+        "ứng biến dứt khoát trước bước ngoặt bất ngờ",
+        "không phó mặc đại sự cho may rủi",
+        "vững bước tiến lên giữa muôn trùng biến số",
+        "mang theo sức nặng của những lựa chọn xưa",
+        "biến khe hở thoáng qua thành lợi thế bền lâu",
+        "bước mạnh vào vòng xoáy lớn của thời đại",
+        "tin vào phán đoán lão luyện hơn lời đồn thổi"
+      ]
+    },
+    "inflections_trait": {
+      "brave": [
+        "với khí phách vô úy bất chấp hiểm nguy",
+        "hiên ngang bước lên nơi kẻ khác chùn chân",
+        "đối diện sóng gió bằng hơi thở vững vàng",
+        "tỏa ra dũng khí của bậc tiên phong lão luyện"
+      ],
+      "cautious": [
+        "sau khi tính kỹ mọi đường lui và hậu họa",
+        "tiến bước thận trọng với tầng tầng phòng bị",
+        "không để lộ dù chỉ một sơ hở nhỏ",
+        "cân nhắc từng nước đi bằng sự điềm tĩnh lạnh lùng"
+      ],
+      "wrathful": [
+        "với cơn phẫn nộ hừng hực khó nén",
+        "để lửa giận kích động linh khí quanh thân",
+        "nhất mực không nuốt trôi dù chỉ nửa lời khiêu khích",
+        "ra tay mang theo lôi đình thịnh nộ"
+      ],
+      "calm": [
+        "với thần thái bình thản như mặt hồ thu",
+        "giữ tâm mạch trầm ổn giữa cơn sóng dữ",
+        "tỏ rõ phong thái ung dung trước mọi áp lực",
+        "hành sự bằng sự minh mẫn tuyệt đối"
+      ],
+      "ambitious": [
+        "với ánh mắt luôn hướng về đỉnh cao quyền lực",
+        "biến mọi cơ hội thành bàn đạp vươn lên",
+        "chẳng bao giờ bằng lòng với vị thế khiêm tốn",
+        "nung nấu khát vọng vươn lên hàng đại năng"
+      ],
+      "vengeful": [
+        "ấp ủ từng mối hận như than hồng dưới tro tàn",
+        "mang quyết tâm đòi lại nợ cũ gấp mười lần",
+        "để oán niệm tích tụ lâu ngày dẫn dắt mũi kiếm",
+        "ghi nhớ từng vết thương với sự lạnh lùng đáng sợ"
+      ],
+      "greedy": [
+        "với cặp mắt tinh tường săn lùng từng món lợi",
+        "chẳng muốn chia sẻ dù chỉ một phần chiến lợi phẩm",
+        "đo lường mọi sự bằng linh thạch và pháp bảo",
+        "chộp lấy từng cơ hội trục lợi không chút chần chừ"
+      ],
+      "generous": [
+        "với tấm lòng hào sảng hiếm gặp trên giang hồ",
+        "sẵn lòng sẻ chia thành quả bằng thái độ ấm áp",
+        "thu phục nhân tâm nhờ sự rộng lượng chân thành",
+        "đặt tình nghĩa cao hơn thói tích trữ hẹp hòi"
+      ],
+      "deceitful": [
+        "giấu kín mưu đồ dưới vẻ ngoài nhã nhặn",
+        "giăng sẵn cạm bẫy tinh vi sau những lời hoa mỹ",
+        "ra đòn bất ngờ từ sau lớp mặt nạ hòa nhã",
+        "biến lòng tin của người khác thành đòn bẩy sắc bén"
+      ],
+      "honest": [
+        "nói năng thẳng thắn không chút vòng vo",
+        "quang minh chịu trách nhiệm cho từng việc đã làm",
+        "khinh thường mọi thủ đoạn ám muội sau lưng",
+        "khiến cả đối thủ cũng phải nể phục vì sự ngay thẳng"
+      ],
+      "arrogant": [
+        "với vẻ ngạo nghễ xem thường quần hùng",
+        "tin chắc chẳng đối thủ nào quanh đây đủ sức sánh vai",
+        "mang phong thái bề trên của kẻ quen đứng đỉnh cao",
+        "xem mọi sự cản trở chỉ như chuyện nực cười"
+      ],
+      "humble": [
+        "với vẻ khiêm nhường che giấu thực lực thâm sâu",
+        "không màng tiếng vỗ tay hay lời tán tụng ồn ào",
+        "giữ lễ độ ngay cả trong giờ phút toàn thắng",
+        "âm thầm hành sự tránh xa ánh nhìn hiếu kỳ"
+      ],
+      "paranoid": [
+        "luôn nghi ngại cạm bẫy ẩn sau từng nụ cười",
+        "gia cố cấm chế và chẳng tin trọn lời ai",
+        "dõi mắt nhìn từng bóng tối đề phòng phản trắc",
+        "chuẩn bị cho sự phản bội từ trước khi nó xảy ra"
+      ],
+      "patient": [
+        "kiên nhẫn chờ thời như khối cổ ngọc trầm tĩnh",
+        "đợi đúng khoảnh khắc chín muồi mới ra tay",
+        "lấy sự bền bỉ bào mòn những kẻ nóng vội",
+        "không bao giờ xuất chiêu khi thế cục chưa trọn"
+      ],
+      "impatient": [
+        "chẳng buồn đợi thêm một mùa nào nữa",
+        "đẩy nhanh tiết tấu trước khi đối phương kịp trở tay",
+        "bỏ qua mọi lễ nghi rườm rà để đi thẳng vào trọng tâm",
+        "hành động với sự gấp gáp đầy quyết liệt"
+      ],
+      "reclusive": [
+        "ưa chuộng cảnh ẩn tu hơn chốn tông môn ồn ã",
+        "tạm rời núi sâu rồi lại muốn trở về tĩnh mịch",
+        "tránh xa đám đông để tự lo chuyện bản thân",
+        "giữ khoảng cách với những ràng buộc thế tục"
+      ],
+      "devout": [
+        "một lòng tuân thủ giới luật cổ xưa của đạo thống",
+        "tôn kính nghiêm cẩn những quy củ tiền nhân để lại",
+        "hành sự với lòng thành kính và sự tiết chế nghiêm minh",
+        "giữ trọn lời thề lập trước tổ sư đường"
+      ],
+      "pragmatic": [
+        "coi trọng hiệu quả thực tế hơn lời nói suông",
+        "gạt bỏ cảm tính khi lợi ích rõ ràng hiện trước mắt",
+        "chọn con đường ngắn nhất dẫn tới thành quả",
+        "cân đo mọi lựa chọn theo giá trị thực tiễn"
+      ],
+      "stubborn": [
+        "một khi đã quyết liền chẳng lùi nửa phân",
+        "giữ vững đường hướng bất chấp mọi lời can ngăn",
+        "kiên trì tới cùng bằng ý chí cứng như sắt đá",
+        "đối mặt trở ngại với sự cố chấp không lay chuyển"
+      ],
+      "reckless": [
+        "quẳng mọi sự cẩn trọng theo gió núi",
+        "cười ngạo nghễ bước thẳng vào hiểm địa",
+        "đem toàn bộ vốn liếng đánh một ván sinh tử",
+        "lao thẳng về phía trước chẳng thèm ngoái nhìn"
+      ],
+      "stoic": [
+        "nhẫn nhịn gian khổ mà không thốt một lời than",
+        "đón nhận thắng bại bằng sắc mặt tĩnh lặng như nhau",
+        "gánh vác trọng trách trong sự trầm mặc kiên cường",
+        "đứng vững như tùng bách giữa gió tuyết mùa đông"
+      ],
+      "default": [
+        "với phong thái lão luyện",
+        "tỏ rõ quyết tâm trầm tĩnh",
+        "bằng sự dứt khoát có chừng mực",
+        "nương theo trực giác tôi luyện lâu năm",
+        "với tâm thần tập trung cao độ",
+        "đúng với bản sắc vốn có",
+        "mang theo dụng ý rõ ràng",
+        "bộc lộ sự tỉnh táo sắc bén"
+      ]
+    },
+    "inflections_realm": {
+      "luyen_khi": [
+        "vận dụng kinh mạch Luyện Khí vừa tôi luyện",
+        "vượt lên trên vị thế Luyện Khí khiêm tốn",
+        "dựa vào gan dạ và linh xảo của tu sĩ Luyện Khí",
+        "thử lửa căn cơ Luyện Khí giữa giang hồ rộng lớn"
+      ],
+      "truc_co": [
+        "vận chuyển linh lực Trúc Cơ hùng hậu",
+        "thể hiện bản lĩnh vững vàng của bậc Trúc Cơ",
+        "phát huy thế công sắc bén của cảnh giới Trúc Cơ",
+        "hành sự với sự tự tin của một vị Trúc Cơ tu sĩ"
+      ],
+      "ket_dan": [
+        "tỏa ra uy áp ngưng tụ của cảnh giới Kết Đan",
+        "thi triển thần thông tinh diệu bậc Kết Đan",
+        "mang theo trọng lượng của một vị Kết Đan chân nhân",
+        "phóng thích khí tức thâm hậu của bậc Kết Đan"
+      ],
+      "nguyen_anh": [
+        "tỏa ra uy thế Nguyên Anh chấn nhiếp cả thung lũng",
+        "làm linh khí quanh vùng rung động dưới uy áp Nguyên Anh",
+        "mang phong thái tôn quý của một vị Nguyên Anh lão tổ",
+        "hành động với khí độ của bậc đại năng Nguyên Anh"
+      ],
+      "hoa_than": [
+        "làm thiên địa rung chuyển dưới pháp lực Hóa Thần",
+        "tỏa ra uy nghi kinh thế của bậc đại năng Hóa Thần",
+        "khiến linh mạch xa gần cúi đầu trước pháp tắc Hóa Thần",
+        "mang theo tầm vóc siêu phàm của cảnh giới Hóa Thần"
+      ]
+    },
+    "inflections_memory": {
+      "betrayal": [
+        "mang nặng ám ảnh từ vết đau phản bội năm xưa",
+        "ghi nhớ cái giá đắt từng trả vì tin nhầm người",
+        "mang theo bài học lạnh giá từ sự phản trắc cũ",
+        "chưa từng quên nhát dao sau lưng của kẻ từng thân tín"
+      ],
+      "duel_win": [
+        "thêm phần tự tin từ những trận thắng lẫy lừng trước đây",
+        "phát huy bản năng sắc bén tôi luyện qua chiến thắng cũ",
+        "mang theo khí thế của kẻ từng toàn thắng dưới lưỡi kiếm",
+        "được tiếp sức từ dư âm chiến công xưa"
+      ],
+      "duel_loss": [
+        "canh cánh mãi nỗi đau thất bại năm cũ",
+        "nhất mực không để nỗi nhục bại trận tái diễn",
+        "trưởng thành từ bài học đắt giá trả bằng máu",
+        "lấy vết sẹo thất bại xưa làm đá mài đạo tâm"
+      ],
+      "tribulation_scar": [
+        "mang theo dấu ấn lôi kiếp từ lần độ kiếp sinh tử",
+        "trở nên trầm tĩnh và cứng cỏi sau cơn thiên lôi",
+        "sở hữu đạo tâm tôi luyện dưới uy lực thiên kiếp",
+        "nhớ như in tiếng sấm phán xét từ chín tầng mây"
+      ],
+      "relic_claim": [
+        "thêm vững dạ nhờ cơ duyên nắm giữ bảo vật quý",
+        "mang theo thanh thế của chủ nhân kiện cổ bảo danh tiếng",
+        "thấu hiểu lòng tham của giang hồ trước dị bảo",
+        "được dẫn dắt bởi sự cộng hưởng của pháp bảo trong tay"
+      ],
+      "sect_fall": [
+        "còn mang nặng nỗi đau nhìn sơn môn cũ hóa tro tàn",
+        "thề giữ cho tàn lửa của tông môn đã diệt không tắt",
+        "ôm nỗi bi thương về tổ điện hoang phế năm nào",
+        "chưa nguôi ký ức về ngày cờ tông bị xé nát trong lửa"
+      ],
+      "forged_art": [
+        "mang niềm tự hào với tuyệt học tự tay sáng lập từ tâm huyết cả đời",
+        "đem những huyền lý tự ngộ ra áp dụng vào thực chiến",
+        "vững tin vào công pháp mang dấu ấn riêng của bản thân",
+        "kiên định đi trên con đường đại đạo tự mình khai phá"
+      ],
+      "forged_relic": [
+        "được tiếp sức bởi sự ăn ý của pháp bảo tự tay luyện chế",
+        "tin tưởng tuyệt đối vào trọng bảo đích thân tôi rèn",
+        "mang niềm tự hào của bậc nghệ nhân tạo nên bản mệnh bảo",
+        "dựa vào công phu luyện bảo rèn giũa qua bao đêm trắng"
+      ],
+      "founded_clan": [
+        "luôn nghĩ tới gia tộc non trẻ đang trông cậy vào mình",
+        "dốc sức giữ gìn thể diện cho chi tộc vừa khai lập",
+        "hành sự với trọng trách của vị tộc trưởng khai cơ",
+        "cân nhắc từng hiểm họa vì tương lai con cháu đời sau"
+      ],
+      "bond_formed": [
+        "được sưởi ấm bởi sức mạnh thầm lặng của mối duyên bền chặt",
+        "nhớ về lời thề đồng hành lập trong những ngày gian khó",
+        "vững tâm nhờ có người tri kỷ tin cậy kề bên",
+        "trân quý mối tình nghĩa hiếm có giữa giới tu tiên"
+      ],
+      "bereavement": [
+        "mang theo nỗi mất mát khôn nguôi về cố nhân đã khuất",
+        "giữ vững ý chí như một cách tưởng niệm người xưa",
+        "gánh trên vai niềm tiếc thương năm tháng khó xóa nhòa",
+        "kiên cường bước tiếp thay cho phần ước nguyện còn dang dở"
+      ],
+      "arc_climax": [
+        "mang dấu ấn đổi thay sau cơn phong ba chấn động xưa",
+        "mang theo uy danh của kẻ từng bước qua đại cục sinh tử",
+        "hiểu rõ sự vô thường của những màn tranh đấu lớn",
+        "được tôi rèn sau bước ngoặt nhân quả khó quên"
+      ],
+      "divine_touch": [
+        "cảm nhận rõ dư âm kỳ diệu từ lần chạm tới thiên cơ",
+        "mang dấu ấn khó lý giải của một phen thiên đạo gia trì",
+        "mơ hồ cảm thấy sợi chỉ vô hình đang dẫn lối vận mệnh",
+        "đổi thay sâu sắc kể từ dị tượng huyền bí năm nào"
+      ],
+      "seclusion_insight": [
+        "vững dạ nhờ ánh sáng đốn ngộ thu được trong kỳ bế quan",
+        "vận dụng đạo lý tinh thuần kết tinh sau cánh cửa thạch thất",
+        "mang theo sự tĩnh tại của đợt tĩnh tu viên mãn",
+        "được dẫn lối bởi ngộ tính mài giũa trong cô tịch"
+      ],
+      "sought_protege": [
+        "canh cánh tâm nguyện chưa tìm được người kế thừa xứng đáng",
+        "mang sự kiên nhẫn điềm tĩnh sau khi tạm hoãn chuyện thu đồ",
+        "hy vọng mùa sau sẽ gặp được hậu bối hợp duyên truyền đạo",
+        "mang nét trầm tư của bậc thầy còn giữ kín y bát chưa trao"
+      ],
+      "prestige_gain": [
+        "thêm vững thế nhờ uy vọng vừa được củng cố trong vùng",
+        "hành sự với khí độ của người đang lên thanh thế",
+        "có thêm điểm tựa từ lòng kính trọng của chư vị đồng đạo",
+        "mang theo sự tự tin của danh tiếng ngày một vang xa"
+      ],
+      "took_protege": [
+        "luôn nghĩ tới ái đồ trẻ đang dõi theo làm gương",
+        "mang phong thái điềm đạm của bậc sư tôn có người nối nghiệp",
+        "được tiếp thêm sinh khí từ niềm vui truyền trao tuyệt học",
+        "hành động với tầm nhìn xa của người dẫn dắt hậu bối"
+      ],
+      "usurped_elder": [
+        "cất lời với sự tự tin sắc bén của người vừa giành ghế trưởng lão",
+        "mang theo uy quyền khẳng định qua kỳ tranh vị nảy lửa",
+        "luôn cảnh giác trước ánh mắt dò xét từ sau ngày lên chức cao",
+        "vận dụng trọng lượng chính sự mới nắm trong nghị sự đường"
+      ],
+      "ruin_pilgrimage": [
+        "sắc sảo hơn nhờ những bài học lĩnh hội nơi di tích cổ",
+        "mang theo tầm nhìn sâu rộng rút ra từ những phế tích xưa",
+        "giữ bản năng cảnh giác rèn luyện giữa cổ trận hoang tàn",
+        "áp dụng những đạo lý cổ xưa từng chiêm nghiệm nơi di tích"
+      ],
+      "realm_breakthrough": [
+        "tràn đầy khí thế từ bước đột phá cảnh giới gần đây",
+        "tỏa ra sức sống sắc bén của cảnh giới tu vi mới đạt thành",
+        "mang sự bình thản vững chắc sau khi vượt qua đại bình cảnh",
+        "thêm phần dứt khoát nhờ tầm vóc tu vi vừa nâng cao"
+      ]
+    },
+    "codas": {
+      "general": [
+        "khiến các trà lâu quanh vùng râm ran bàn tán",
+        "làm cán cân thầm lặng trong khu vực khẽ nghiêng",
+        "ghi thêm một trang đáng nhớ vào biên niên bản địa",
+        "thu hút ánh nhìn tò mò của nhiều thám tử giang hồ",
+        "nhắc nhở thế nhân rằng chẳng mùa nào thực sự yên ả",
+        "làm thay đổi dự liệu của chư vị trưởng lão quanh vùng",
+        "tạo nên những gợn sóng ngầm lan tới các phường thị kế cận",
+        "xác thực những lời đồn râm ran suốt nhiều tháng qua",
+        "khiến ngay cả sử quan lão luyện cũng phải bất ngờ",
+        "đánh dấu một bước chuyển tinh tế trong cục diện mùa này",
+        "đem lại đề tài sôi nổi cho giới tu sĩ tới tận mùa đông",
+        "xê dịch thứ bậc ngầm giữa các tu sĩ trong vùng",
+        "khắc sâu sự kiện vào ký ức người dân bản địa",
+        "khơi lên nhiều cuộc tranh luận thận trọng nơi các tông môn lân cận",
+        "báo hiệu những luồng sóng ngầm còn đang tích tụ",
+        "cho thấy vận mệnh giới tu tiên xoay chuyển nhanh đến nhường nào",
+        "mở ra một chương mới mà ít ai đoán trước được",
+        "để lại nhiều suy đoán về biến cố trong những mùa tới",
+        "phủ bóng dài lên thế cục các thung lũng lân cận",
+        "âm thầm viết lại những nhận định cũ dọc biên cảnh"
+      ],
+      "martial": [
+        "gây chấn động khắp các võ đường và sơn môn lân cận",
+        "buộc các thế lực đối địch phải lập tức gia cố hộ trận",
+        "để lại mặt đất cháy xém cùng sự kính sợ lặng im",
+        "khiến giá linh đan trị thương tại phường thị lập tức tăng cao",
+        "một lần nữa chứng minh đao kiếm phân định điều lời nói bất lực",
+        "làm các đội tuần tra biên giới phải nâng cao cảnh giác",
+        "dựng nên thanh danh lẫy lừng dọc các cửa ải sơn đạo",
+        "khơi dậy những mối thù cũ âm ỉ khắp các tông môn kế cận",
+        "khiến kẻ chứng kiến phải dè chừng mỗi khi chạm mặt",
+        "làm bầu không khí giữa các thế lực thêm phần lạnh lẽo",
+        "nhận về cái gật đầu trầm ngâm từ những chiến tu lão luyện",
+        "vang vọng như tiếng sấm xa khắp dải biên cương",
+        "bảo đảm trận giao phong này còn được nhắc lại nhiều thập niên",
+        "làm nghiêng hẳn cán cân uy hiếp võ lực trong vùng",
+        "để lại vết kiếm hằn sâu như lời cảnh cáo không lời",
+        "đẩy căng thẳng trên toàn châu quận lên nấc mới"
+      ],
+      "bond": [
+        "mang lại một nét ấm áp hiếm hoi giữa giang hồ lạnh lẽo",
+        "gắn kết hai con đường thêm chặt chẽ trước sóng gió mai sau",
+        "nhận được lời chúc phúc chân thành từ người chứng kiến",
+        "biến mối sơ giao thành tình nghĩa bền chặt dài lâu",
+        "khơi lên vừa ngưỡng mộ vừa ghen tỵ nơi các đại điện lân cận",
+        "chứng minh sự đồng điệu chân thành vẫn nở hoa giữa tranh đấu",
+        "sưởi ấm đạo tâm trên hành trình tu tiên dài đằng đẵng",
+        "để lại một giai thoại đẹp lưu truyền giữa hàng đệ tử",
+        "hóa giải phần nào những hiềm khích âm ỉ bấy lâu",
+        "dệt thêm sợi chỉ ấm vào bức tranh muôn màu của đại lục",
+        "khiến bằng hữu bốn phương nâng chén ca ngợi chữ tín",
+        "tạo nên mối liên kết khiến đối thủ phải dè chừng khi động thủ",
+        "bồi đắp nhân duyên hứa hẹn ảnh hưởng tới nhiều thập niên sau",
+        "đem lại chút hòa khí quý giá cho một mùa đầy biến động",
+        "nhắc nhở giang hồ rằng tình nghĩa vẫn còn trọng lượng",
+        "khiến cả hai thêm vững vàng bước tiếp chặng đường phía trước"
+      ],
+      "craft": [
+        "nhận được vô số lời tán thưởng từ giới luyện bảo sư và trưởng lão",
+        "làm phong phú thêm kho tàng bách nghệ của đại lục",
+        "dựng nên một chuẩn mực mới cho lớp hậu bối noi theo",
+        "thu hút sự chú ý đặc biệt của các nhà sưu tầm khắp nơi",
+        "chứng tỏ công phu tinh luyện vẫn đủ sánh ngang vũ lực",
+        "để lại luồng linh quang dịu nhẹ bảng lảng giữa không trung",
+        "khơi nguồn cảm hứng cho bao tu sĩ trẻ dấn thân vào đạo nghệ",
+        "khẳng định vị thế ngày một cao của người tạo tác",
+        "biến những đêm miệt mài trong tĩnh thất thành thanh danh dài lâu",
+        "bổ sung thêm một kiệt tác vào dật sử vùng đất này",
+        "thể hiện sự hòa hợp hiếm có giữa đạo lý và đôi tay",
+        "khiến dư âm linh lực còn ngân nhẹ khắp các hành lang",
+        "đánh dấu một đỉnh cao cá nhân về kỹ nghệ và ngộ tính",
+        "khiến các bậc thầy lão luyện cũng phải gật đầu kính nể",
+        "đặt nền cho một di sản đủ vượt qua giới hạn một đời người",
+        "cho thấy tuyệt kỹ chân chính luôn nở hoa trong tĩnh lặng"
+      ],
+      "sect": [
+        "sắp xếp lại trật tự quyền lực bên trong sơn môn",
+        "buộc các tông môn lân cận phải gấp rút tính toán lại sách lược",
+        "khiến sứ giả liên tục phóng phi kiếm dọc các tuyến quan đạo",
+        "vẽ lại đường ranh giới về cống nạp và che chở",
+        "thử thách sự đoàn kết của các phe phái trưởng lão trong điện",
+        "làm thay đổi cách các thế lực đánh giá tương quan sức mạnh",
+        "báo hiệu một bước ngoặt lớn trên bàn cờ chính sự đại lục",
+        "siết chặt kỷ cương từ nội phong tới ngoại viện",
+        "khiến các tiểu tông môn phụ thuộc phải vội vã xoay trở",
+        "còn vang vọng trong nghị sự đường suốt nhiều mùa tới",
+        "khẳng định rằng không ngôi vị nào mãi mãi bất di bất dịch",
+        "làm đổi chiều gió ngoại giao khắp cả một phương trời",
+        "giành lấy sự dè chừng từ các đại tông môn đang dõi theo",
+        "tạo nên tiền lệ mới cho những lần kế vị về sau",
+        "biến những lời bàn tán ngầm thành chính sách công khai",
+        "mở ra một chương mới trong sử ký lâu đời của tông môn"
+      ],
+      "era": [
+        "đưa toàn đại lục bước vào một thời thế hoàn toàn mới",
+        "làm thay đổi toan tính của mọi đại tông môn lẫn tán tu",
+        "khắc lên sử sách một tiêu đề đậm nét của thời đại",
+        "xoay chuyển đồng thời nhịp điệu thương đạo, chiến sự và tu hành",
+        "chứng minh không có thịnh thế hay loạn cục nào trường tồn mãi",
+        "buộc các bậc lão tổ từ đông sang tây phải điều chỉnh kế sách",
+        "định hình lại khát vọng của cả một thế hệ tu sĩ",
+        "để lại đề tài tranh luận dài lâu cho giới sử gia hậu thế",
+        "phủ ánh sáng và bóng tối mới lên từng châu quận",
+        "gắn chặt vận mệnh vạn tu sĩ vào dòng chảy lịch sử mới",
+        "dội vang từ phường thị, biên ải cho tới động phủ ẩn cư",
+        "tạo nên cột mốc còn được ghi nhớ qua nhiều thế kỷ sau",
+        "đánh thức cả những mối thù ngủ quên lẫn hy vọng mới mẻ",
+        "nhắc nhở phàm nhân lẫn đại năng rằng thiên đạo chẳng ngừng xoay vần",
+        "định âm hưởng cho hàng chục năm tranh đoạt phía trước",
+        "khiến bánh xe lớn của giới tu tiên chuyển sang vòng quay mới"
+      ],
+      "ruin": [
+        "khắc lên bản đồ đại lục một vết sẹo bi tráng khó phai",
+        "thu hút cả kẻ tầm bảo lẫn người viếng thăm trong nhiều mùa tới",
+        "biến danh thắng một thời thành di tích u tịch đầy ám ảnh",
+        "nhắc nhở khách qua đường rằng điện ngọc cũng có ngày sụp đổ",
+        "để lại những mảnh linh tài vương vãi dưới lớp gạch đá vỡ",
+        "tạo thành chốn thám hiểm đầy hiểm nguy cho hậu thế",
+        "phủ lên toàn châu quận một bầu không khí trầm mặc",
+        "khép lại một chương đổ nát khó quên trong ký ức bản địa",
+        "cảnh tỉnh các tông môn kiêu hãnh rằng thành cao vẫn có thể tan",
+        "để lại những tàn trận còn ngân nhẹ dưới lớp bụi thời gian",
+        "biến đá sống năm xưa thành chứng tích im lìm của quá khứ",
+        "trở thành dấu mốc thê lương dọc trang sử đại lục",
+        "khiêu gợi lòng hiếu kỳ của những kẻ gan dạ muốn vào thám hiểm",
+        "đứng đó như chứng nhân câm lặng cho cái giá của chiến tranh",
+        "đánh dấu nơi quyền thế từng chạm đỉnh rồi tan vỡ",
+        "chỉ còn lưu giữ tiếng gió vọng thay cho bóng dáng xưa"
+      ],
+      "setback": [
+        "nhắc nhở đồng đạo rằng con đường tu tiên chẳng bao giờ bằng phẳng",
+        "buộc người trong cuộc phải tạm lùi một bước để chỉnh đốn đạo tâm",
+        "khiến các đối thủ quanh vùng ngầm thở phào nhẹ nhõm",
+        "dội gáo nước lạnh lên tham vọng tưởng chừng sắp thành",
+        "cho thấy ngay cả tu sĩ lão luyện cũng có lúc gặp bức tường cứng",
+        "khơi lên nhiều lời bàn tán thận trọng về thế cục sắp tới",
+        "đánh dấu một khoảng chững cay đắng thay vì điểm dừng cuối cùng",
+        "phủ bóng hoài nghi lên kế hoạch vốn được kỳ vọng bấy lâu",
+        "để lại bài học đắt giá trả bằng tự tôn và nguyên khí",
+        "trở thành lời cảnh tỉnh cho những ai định vội vã tranh công",
+        "nhận về cái thở dài đồng cảm từ những bậc tiền bối từng trải",
+        "buộc phe ủng hộ phải gấp rút điều chỉnh lại kỳ vọng mùa sau"
+      ]
+    },
+    "coda_leads": {
+      "general": [
+        "Trong một diễn biến khiến người lão luyện cũng bất ngờ",
+        "Tin tức lập tức lan nhanh khắp các phường thị",
+        "Sử quan bản địa ghi nhận một chuyển biến đáng chú ý",
+        "Dọc các tuyến quan đạo, lời đồn nhanh chóng lan xa",
+        "Ít ai ngờ cục diện lại xoay chuyển nhanh đến vậy",
+        "Những người tinh mắt lập tức nhận ra bước ngoặt",
+        "Trước sự ngạc nhiên kín đáo của chư vị trưởng lão",
+        "Khắp các tửu lâu trà quán, tiếng bàn tán nổi lên",
+        "Một biến chuyển hứa hẹn còn kéo theo nhiều hệ lụy",
+        "Chưa tới cuối mùa, tin lớn đã truyền ra khắp vùng",
+        "Không còn là lời đồn vu vơ, thế cục đã thực sự đổi thay",
+        "Hoàng hôn vừa buông, tin đã bay sang các trấn lân cận",
+        "Thám tử lanh lợi lập tức chuyển báo về tông môn",
+        "Quán trà ven đường rộn rã bàn luận suốt đêm",
+        "Chấp sự tinh tường vội ghi lại kết cục bất ngờ",
+        "Làm đảo lộn nhịp điệu quen thuộc của mùa này",
+        "Nhiều tán tu lão luyện phải dừng bước suy ngẫm",
+        "Biên niên bản địa lập tức thêm một dòng đậm nét",
+        "Tiếng xì xào bất chợt lan khắp các ngoại viện",
+        "Không hề báo trước, ngọn gió thời cuộc đã xoay chiều"
+      ],
+      "martial": [
+        "Đao kiếm lập tức lên tiếng xé tan căng thẳng",
+        "Chấn động mãnh liệt lan khắp các võ đường quanh vùng",
+        "Không khí chợt lạnh buốt vì sát ý bùng phát",
+        "Quần hùng nín thở khi cuộc giao phong bùng nổ",
+        "Tin dữ nhanh chóng truyền dọc các tiền đồn biên ải",
+        "Một trận thanh toán dữ dội phá tan vẻ yên bình giả tạo",
+        "Tia kiếm khí rực lửa rạch ngang bầu trời chiều",
+        "Lão tướng nhận ra ngay hồi trống của đại chiến",
+        "Không hòa ước nào ngăn nổi cuộc va chạm lần này",
+        "Chiến hỏa bùng lên đầy quyết liệt và đột ngột"
+      ],
+      "bond": [
+        "Một luồng ấm áp hiếm hoi xua tan cái lạnh giang hồ",
+        "Người chứng kiến đều tấm tắc khen ngợi mối giao tình",
+        "Hai ngả đường giao nhau trong sự hòa hợp hiếm thấy",
+        "Thiện ý chân thành nảy mầm giữa thời cuộc biến động",
+        "Đệ tử quanh vùng xì xào về một cuộc tương phùng hữu duyên",
+        "Niềm tin tìm thấy chỗ đứng vững vàng giữa phong ba",
+        "Một lời ước hẹn đáng nhớ đã thành hình",
+        "Những tâm hồn đồng điệu rốt cuộc cũng nhận ra nhau",
+        "Tình nghĩa tỏa sáng giữa bầu trời nhiều mây xám",
+        "Một mối liên minh ấm áp bất ngờ thành lập"
+      ],
+      "craft": [
+        "Một thành tựu rực rỡ khép lại bao đêm miệt mài",
+        "Giới luyện chế đều dừng tay chiêm ngưỡng kỳ công mới",
+        "Công phu nhẫn nại rốt cuộc đã kết trái ngọt",
+        "Hào quang linh lực báo hiệu một tuyệt tác vừa ra đời",
+        "Bao năm khổ công đã kết tinh trong một tác phẩm xuất chúng",
+        "Thực lực thầm lặng nay bước ra ánh sáng",
+        "Một cột mốc đáng nể trong nghệ nghiệp cá nhân đã thành hình",
+        "Tiếng ngân đều đặn của trận pháp chào đón thành quả mới",
+        "Ngộ tính và kỷ luật gặp nhau đúng độ chín",
+        "Bậc thầy lão luyện cũng phải nhắc tên với vẻ kính trọng"
+      ],
+      "sect": [
+        "Nghị sự đường lập tức dậy sóng trước biến chuyển lớn",
+        "Cán cân chính sự nghiêng hẳn sang chiều hướng mới",
+        "Sứ giả các phương vội vã phi báo cuộc tái lập trật tự",
+        "Quyền uy dưới cờ tổ trải qua phen đổi chủ rõ rệt",
+        "Một bước ngoặt dứt khoát làm thay đổi nội chính tông môn",
+        "Các đại tông môn lân cận lập tức để mắt theo dõi",
+        "Thứ bậc và uy vọng buộc phải thuận theo thực lực mới",
+        "Pháp chỉ vang xa vượt qua khỏi cánh cổng sơn môn",
+        "Trật tự mới nhanh chóng được xác lập nơi đại điện",
+        "Giới quan sát ghi nhận cuộc chuyển giao đầy trọng lượng"
+      ],
+      "era": [
+        "Lịch sử đại lục lật sang một trang mới đầy trọng lượng",
+        "Một cột mốc lớn của thời đại chính thức khép lại",
+        "Ngọn gió thời thế đã đổi chiều rõ rệt",
+        "Sử quan đồng loạt ghi chép buổi bình minh của kỷ nguyên mới",
+        "Mọi đại tông môn đều cảm nhận mặt đất dưới chân chuyển dịch",
+        "Nhịp điệu lớn của toàn đại lục đổi sang cung bậc khác",
+        "Một cuộc chuyển mình sâu rộng bao trùm khắp cõi",
+        "Chiêm tinh sư lẫn chưởng môn đều đọc thấy cùng một điềm báo",
+        "Vòng quay cũ khép lại nhường chỗ cho thời đại mới",
+        "Từ nam chí bắc, một chương sử mới bắt đầu định hình"
+      ],
+      "ruin": [
+        "Sự im lặng thê lương phủ xuống nơi cờ hiệu từng tung bay",
+        "Tro tàn và đá vỡ đánh dấu một hồi kết bi tráng",
+        "Một tòa di tích vĩnh viễn vừa khắc lên đại lục",
+        "Cả kẻ viếng tang lẫn người tầm bảo đều hướng mắt về tàn tích",
+        "Cơ nghiệp nhiều đời sụp đổ chỉ trong một mùa gió lửa",
+        "Một chứng tích hoang lạnh trỗi dậy từ sau cơn kiếp nạn",
+        "Bản đồ đại lục mang thêm một vết sẹo mới",
+        "Chỉ còn những tàn trận vỡ nát kể lại chuyện xưa",
+        "Một danh địa lâu đời chính thức hóa thành phế tích",
+        "Khi khói lửa tan đi, chỉ còn lại di tích hoang tàn"
+      ],
+      "setback": [
+        "Tham vọng lớn bất ngờ vấp phải rào cản cứng rắn",
+        "Một cú vấp tỉnh táo làm nguội hẳn bầu không khí kỳ vọng",
+        "Kế hoạch ấp ủ bấy lâu chệch nhịp trước sức cản gay gắt",
+        "Vận thế chợt quay lưng đúng khoảnh khắc then chốt",
+        "Một bước lùi ngoài dự liệu chặn đứng đà tiến",
+        "Thực tế khắc nghiệt buộc một dự định táo bạo phải dừng bước",
+        "Người chứng kiến đều ghi nhận bước chững đáng suy ngẫm",
+        "Mùa này mang tới một bài học trầm lắng nhưng thấm thía"
+      ]
+    },
+    "cores_arc_stage": {
+      "blood_vendetta.1": [
+        "{actor} công khai chỉ mặt {target} vạch tội cũ, châm ngòi cho mối huyết hải thâm thù",
+        "{actor} lần ra chứng cứ gắn {target} với nỗi nhục không thể tha thứ và lập huyết thệ báo thù",
+        "{actor} đóng chiến thư chu sa ghi danh {target}, mở màn cuộc truy sát sinh tử",
+        "{actor} đối chất thẳng mặt {target} bằng lời buộc tội lạnh lẽo, cắt đứt mọi hòa khí",
+        "{actor} thề trước nhân chứng trầm lặng sẽ bắt {target} trả giá cho nợ máu năm xưa",
+        "{actor} đoạn tuyệt hoàn toàn giao tình với {target}, khởi đầu trường huyết chiến không khoan nhượng"
+      ],
+      "blood_vendetta.2": [
+        "{actor} phục kích {target} dọc con đèo tối, đẩy mối thù vào cuộc truy đuổi gắt gao",
+        "{actor} chặt đứt mọi đầu mối tiếp ứng của {target} và ráo riết truy tung kẻ thù",
+        "{actor} giao thủ chớp nhoáng cùng {target}, để lại vết máu loang trên phiến đá",
+        "{actor} dồn ép đồng minh của {target} hòng bức kẻ thù lộ diện",
+        "{actor} bất ngờ kích hoạt sát trận giăng sẵn nhắm thẳng vào {target}",
+        "{actor} bám sát dấu vết {target} không rời, biến hiềm khích cũ thành cuộc săn đuổi đẫm máu"
+      ],
+      "blood_vendetta.3": [
+        "{actor} cùng {target} rút kiếm giao phong dữ dội làm rung chuyển hộ trận quanh vùng",
+        "{actor} ép {target} vào thế quyết chiến giữa kiếm khí và linh thuẫn vỡ nát",
+        "{actor} đụng độ trực diện với {target}, thần thông sát phạt xé toạc mặt đất",
+        "{actor} chạm trán {target} trong màn huyết chiến khốc liệt trước ánh mắt kinh hãi của quần hùng",
+        "{actor} tung thế công cuồng bạo nhắm vào {target}, đẩy mối huyết thù tới bờ vực sinh tử",
+        "{actor} khóa chặt sát ý với {target} trong trận quyết đấu rực lửa linh hỏa và kiếm quang"
+      ],
+      "blood_vendetta.4": [
+        "{actor} và {target} bước vào trận sinh tử cuối cùng để khép lại mối huyết hải thâm thù",
+        "{actor} đưa mối thù dài đằng đẵng với {target} tới hồi thanh toán chấn động",
+        "{actor} chạm trán {target} trong trận quyết chiến không khoan nhượng, khép lại sổ nợ máu",
+        "{actor} giải quyết huyết thù cùng {target} bằng cuộc quyết đấu lạnh lẽo dưới nền trời u ám",
+        "{actor} đối đầu {target} lần cuối, chấm dứt bao mùa truy đuổi bằng đòn phân định",
+        "{actor} khép lại mối huyết thù với {target}, chỉ còn lại tro bụi và kết cục nghiệt ngã"
+      ],
+      "forbidden_bond.1": [
+        "{actor} trao đổi tâm sự kín đáo cùng {target}, nhen nhóm mối tình duyên bị tông môn cấm kỵ",
+        "{actor} nán lại chuyện trò lặng lẽ bên {target} bất chấp ranh giới sâu sắc giữa hai phe",
+        "{actor} vượt qua điều kiêng kỵ để bí mật gặp gỡ {target}",
+        "{actor} tìm thấy sự đồng cảm bất ngờ nơi {target}, thách thức quy củ lâu đời",
+        "{actor} lặng lẽ ra tay tương trợ {target}, gieo mầm cho mối dây ràng buộc hiểm nguy",
+        "{actor} cùng {target} chia sẻ một đêm đàm đạo chân thành dưới ánh mắt dè chừng của kẻ ngoài"
+      ],
+      "forbidden_bond.2": [
+        "{actor} vẫn giữ những buổi hẹn bí mật với {target} dù lời đồn ác ý bắt đầu lan rộng",
+        "{actor} âm thầm che chở {target} trước sự soi mói, làm mối duyên cấm kỵ thêm sâu nặng",
+        "{actor} trao đổi mật thư ngọc giản cùng {target}, bất chấp nguy cơ bị trưởng lão trách phạt",
+        "{actor} bỏ ngoài tai lời cảnh cáo để đứng cạnh {target} dưới màn sương đêm",
+        "{actor} sánh bước cùng {target} đủ lâu khiến các trưởng lão bảo thủ phải giật mình",
+        "{actor} ngầm hứa hẹn gắn bó cùng {target} giữa áp lực cắt đứt ngày một lớn"
+      ],
+      "forbidden_bond.3": [
+        "{actor} kề vai sát cánh bên {target} khi các thế lực phẫn nộ tìm cách chia rẽ hai người",
+        "{actor} kiên quyết không chối bỏ {target}, thẳng thắn đối diện cơn giận của bậc trưởng bối",
+        "{actor} bất chấp lời quở trách và mũi kiếm chĩa tới để bảo vệ {target}",
+        "{actor} chấp nhận nguy cơ bị trục xuất thay vì quay lưng với {target} giữa cơn bão tố",
+        "{actor} cùng {target} gánh chịu sóng gió bủa vây, thử thách sức bền của mối chân tình",
+        "{actor} công khai chống lại lệnh cấm vì {target}, đẩy mối duyên ngầm tới cao trào"
+      ],
+      "forbidden_bond.4": [
+        "{actor} và {target} bước tới hồi phân định đầy cảm xúc cho mối cấm kỵ tình duyên",
+        "{actor} định đoạt kết cục cho mối duyên hiểm nguy cùng {target} trước mặt quần hùng",
+        "{actor} khép lại chặng đường thử thách bên {target}, bình thản đón nhận mọi hệ quả",
+        "{actor} cùng {target} đưa mối tình vượt lễ giáo tới cái kết khó phai trong ký ức giang hồ",
+        "{actor} vượt qua phép thử cuối cùng của chữ tình bên {target}, khiến kẻ dị nghị phải lặng thinh",
+        "{actor} khép lại chương sóng gió cùng {target}, cân đong lời thề trước ánh nhìn thiên hạ"
+      ],
+      "relic_scramble.1": [
+        "{actor} đánh hơi thấy manh mối về {item} trước {target}, mở màn cuộc tranh đoạt căng thẳng",
+        "{actor} giải mã được cổ đồ chỉ về {item}, lập tức kéo theo ánh mắt sắc lạnh của {target}",
+        "{actor} tranh giành đầu mối sớm về {item} với {target}, biến lời đồn thành cuộc đua ráo riết",
+        "{actor} phát hiện bản đồ rách dẫn tới {item} ngay khi {target} cũng rục rịch bám theo",
+        "{actor} táo bạo tuyên bố chủ quyền trước tin đồn về {item}, châm ngòi màn tranh bảo với {target}",
+        "{actor} đi trước {target} một bước để kiểm chứng nơi cất giấu {item}"
+      ],
+      "relic_scramble.2": [
+        "{actor} bày mưu qua mặt {target} dọc đường núi hiểm trở trong cuộc săn tìm {item}",
+        "{actor} va chạm cùng thám tử của {target} khi phá giải lớp cấm chế ngoài bảo vệ {item}",
+        "{actor} đấu trí căng thẳng với {target} qua từng lớp bẫy cổ trên đường đoạt {item}",
+        "{actor} thu phục kẻ dẫn đường và mở phong ấn cũ nhằm chặn bước {target} tiến gần {item}",
+        "{actor} âm thầm bám đuôi {target} qua vùng hoang dã, chờ thời cơ ra tay đoạt {item}",
+        "{actor} phá rối đội tầm bảo của {target}, khiến cuộc tranh giành {item} thêm quyết liệt"
+      ],
+      "relic_scramble.3": [
+        "{actor} đụng độ trực diện {target} ngay trước mật thất cất giữ {item}",
+        "{actor} giao chiến kịch liệt cùng {target} giữa cổ trận sáng rực khi {item} chỉ cách trong gang tấc",
+        "{actor} và {target} tung chiêu dữ dội hòng giật lấy {item} khỏi đài đá",
+        "{actor} chặn đứng ý đồ mang {item} tẩu thoát của {target}, làm bùng lên hỗn chiến",
+        "{actor} so kè thần thông với {target} trong khoảnh khắc quyết định đoạt {item}",
+        "{actor} đánh bật {target} khỏi bệ thờ {item} giữa cơn lốc linh khí cuồn cuộn"
+      ],
+      "relic_scramble.4": [
+        "{actor} khép lại màn tranh đoạt {item} với {target} bằng kết cục dứt khoát",
+        "{actor} và {target} phân định quyền sở hữu {item} trong trận đối đầu cuối cùng",
+        "{actor} chấm dứt cuộc săn bảo kéo dài quanh {item}, để {target} tự nuốt lấy kết quả",
+        "{actor} bước ra từ cuộc va chạm cuối với {target}, chính thức định đoạt số phận {item}",
+        "{actor} kết thúc cuộc chạy đua kịch tính vì {item} trước {target}",
+        "{actor} giải quyết dứt điểm mối tranh chấp xoay quanh {item} với {target}"
+      ],
+      "mentor_betrayal.1": [
+        "{actor} phát hiện điểm khả nghi trong lời chỉ dạy của {target}, gieo mầm nghi hoặc lạnh giá",
+        "{actor} vô tình nghe được lời ẩn ý của {target}, làm rạn nứt niềm tôn kính bấy lâu",
+        "{actor} tìm thấy khuất tất trong sổ sách của {target}, khiến tình sư đồ trở nên gượng gạo",
+        "{actor} lần đầu đặt dấu hỏi về dụng ý của {target}, làm lung lay tôn ti vốn có",
+        "{actor} nhận ra sự tính toán sau những ân huệ của {target}, mở đầu rạn nứt ngầm",
+        "{actor} cảm thấy hố sâu dần mở ra giữa đạo tâm bản thân và pháp lệnh của {target}"
+      ],
+      "mentor_betrayal.2": [
+        "{actor} âm thầm gom góp chứng cứ về sự giả dối của {target} mà ngoài mặt vẫn giữ vẻ bình tĩnh",
+        "{actor} lặng lẽ làm trái chỉ thị của {target}, chuẩn bị cho ngày trở mặt không thể tránh",
+        "{actor} chặn được mật tín bất lợi liên quan tới {target}, xác nhận nỗi nghi ngại sâu kín",
+        "{actor} tranh thủ sự đồng cảm của vài nhân chứng khi căng thẳng với {target} hóa thành bất tín",
+        "{actor} kín đáo cất giữ tâm pháp riêng khỏi {target}, nhận rõ chữ nghĩa đã sớm rỗng tuếch",
+        "{actor} thử thăm dò lời hứa của {target} và chỉ thấy toan tính lạnh lùng sau lễ nghi cũ"
+      ],
+      "mentor_betrayal.3": [
+        "{actor} công khai từ chối quyền uy của {target}, biến ân tình sư đồ thành thù địch cay đắng",
+        "{actor} chất vấn {target} về lòng tin bị chà đạp, rút kiếm nơi xưa từng hành lễ bái sư",
+        "{actor} cắt đứt dây liên kết với {target} trong trận khẩu chiến và linh khí bùng nổ",
+        "{actor} dùng chính tuyệt kỹ học từ {target} đánh trả trong màn đối đầu cay nghiệt",
+        "{actor} xé toạc lớp vỏ hòa thuận của môn phái, giao phong dữ dội cùng {target}",
+        "{actor} phản kháng {target} trước bao ánh mắt bàng hoàng khi tình sư đồ hoàn toàn tan vỡ"
+      ],
+      "mentor_betrayal.4": [
+        "{actor} và {target} kết thúc mối sư đồ rạn vỡ bằng cuộc thanh toán không thể vãn hồi",
+        "{actor} đưa màn phản bội cay đắng với {target} tới hồi phân định cuối cùng",
+        "{actor} đứng đối diện {target} qua vực sâu chia cắt, khép lại bi kịch sư môn",
+        "{actor} chấm dứt chuỗi ngày giằng co cùng {target}, để lời thề cũ vỡ tan thành bụi",
+        "{actor} dứt điểm mối thù khởi nguồn từ sự phụ bạc của {target} trong trận quyết đấu cuối",
+        "{actor} chính thức đoạn tuyệt cùng {target}, quay lưng bước khỏi một mối truyền thừa tan nát"
+      ],
+      "prodigy_rivalry.1": [
+        "{actor} liên tục bị đặt lên bàn cân cùng {target}, mở màn cuộc tranh phong giữa hai thiên kiêu",
+        "{actor} so tài thành tích ngang ngửa {target}, khiến chư vị trưởng lão sôi nổi bình luận",
+        "{actor} gửi lời thách đấu sắc bén tới danh tiếng đang lên của {target}",
+        "{actor} vượt qua cột mốc từng thuộc về {target}, lập tức khơi dậy ánh mắt ganh đua",
+        "{actor} cùng {target} phô diễn linh lực trước đám đông với thái độ chẳng chịu nhường bước",
+        "{actor} mạnh dạn tuyên bố vị thế dẫn đầu thế hệ ngay trước mặt {target}"
+      ],
+      "prodigy_rivalry.2": [
+        "{actor} ráo riết bứt phá hòng vượt mặt {target} trong mọi kỳ thí luyện và chiến tích",
+        "{actor} đáp trả thành tựu mới của {target} bằng một màn phô diễn tu vi đầy táo bạo",
+        "{actor} cùng {target} biến mọi cuộc tụ hội trong vùng thành sân khấu ngầm phân định cao thấp",
+        "{actor} nghiền ngẫm kỹ lối đánh của {target} để mài sắc chiêu thức khắc chế riêng",
+        "{actor} trả lời danh vọng đang lên của {target} bằng kỳ tích khiến quần hùng xôn xao",
+        "{actor} quyết không lùi một bước khi cuộc đua với {target} thu hút ánh nhìn bốn phương"
+      ],
+      "prodigy_rivalry.3": [
+        "{actor} chạm trán {target} trong trận tỷ thí rực rỡ của hai ngôi sao trẻ làm rung chuyển lôi đài",
+        "{actor} dốc hết tuyệt học giao đấu cùng {target} để tranh ngôi đầu thế hệ",
+        "{actor} và {target} ép nhau tới cực hạn trong màn so tài mãn nhãn",
+        "{actor} đụng độ {target} trong trận đấu đỉnh cao thử thách toàn bộ tiềm lực",
+        "{actor} trao đổi hàng loạt chiêu thức sắc bén với {target} dưới ánh nhìn chăm chú của trưởng lão",
+        "{actor} dồn {target} vào thế phòng thủ giữa cơn sóng khí thế của đôi bên thiên kiêu"
+      ],
+      "prodigy_rivalry.4": [
+        "{actor} và {target} đưa cuộc tranh phong thiên kiêu tới hồi phân định rõ ràng",
+        "{actor} khép lại cuộc tranh cãi kéo dài cùng {target} bằng trận thí luyện đáng nhớ",
+        "{actor} chấm dứt màn ganh đua thế hệ với {target}, khắc tên cả hai vào giai thoại vùng",
+        "{actor} đối đầu {target} trong trận chiến đỉnh cao định đoạt ai mới là người dẫn đầu",
+        "{actor} giải quyết cuộc cạnh tranh quyết liệt cùng {target}, giành lấy sự kính trọng khắp nơi",
+        "{actor} đưa trận tỷ thí thiên kiêu với {target} tới cái kết vang dội"
+      ],
+      "sect_schism.1": [
+        "{actor} công khai phản bác phe cánh {target}, để lộ vết nứt ngầm trong nội bộ đại điện",
+        "{actor} tập hợp những đệ tử bất mãn xoay quanh tranh chấp đường lối với {target}",
+        "{actor} chất vấn cách phân bổ tài nguyên của {target}, khiến nghị sự đường dậy sóng",
+        "{actor} vạch rõ ranh giới trước chủ trương của {target}, làm lung lay sự đồng thuận",
+        "{actor} đặt câu hỏi về quyền hạn của {target} giữa công đường, gieo mầm phân liệt",
+        "{actor} tách khỏi khối liên kết với {target}, đẩy bất đồng chính sự thành phe phái đối lập"
+      ],
+      "sect_schism.2": [
+        "{actor} vận động các trưởng lão dao động nhằm kiềm chế thế lực đang lớn của {target}",
+        "{actor} liên tục trao đổi tấu sớ gay gắt và lời cảnh cáo ngầm với phe {target}",
+        "{actor} đình trệ việc phối hợp cùng chấp sự của {target}, khiến công vụ tông môn ách tắc",
+        "{actor} lập liên minh đối trọng với {target}, chia các nội phong thành hai chiến tuyến",
+        "{actor} giành lợi thế trước {target} trong cuộc biểu quyết căng thẳng làm hố sâu thêm rộng",
+        "{actor} củng cố sân viện thân tín khi rạn nứt tư tưởng với {target} ngày càng công khai"
+      ],
+      "sect_schism.3": [
+        "{actor} va chạm công khai với {target} khi cờ hiệu hai phe cùng dựng ngay trong sơn môn",
+        "{actor} đối đầu trực diện phe cánh {target} để tranh giành quyền chủ trì đại điện",
+        "{actor} đẩy cuộc phân liệt tông môn với {target} tới ngưỡng va chạm không thể tránh",
+        "{actor} đấu khẩu lẫn đấu pháp cùng {target} khiến hàng đệ tử bàng hoàng phải chọn phe",
+        "{actor} bác bỏ mọi đề nghị thỏa hiệp từ {target}, đưa nội bộ tông môn tới điểm vỡ",
+        "{actor} đọ uy quyền trực diện cùng {target} làm rung chuyển gốc rễ đạo thống"
+      ],
+      "sect_schism.4": [
+        "{actor} và {target} đưa cơn phân liệt tông môn tới hồi ngã ngũ dứt khoát",
+        "{actor} định đoạt cuộc tranh quyền với {target}, định hình lại trật tự nội bộ đại điện",
+        "{actor} khép lại khủng hoảng phe phái cùng {target}, để lại một hàng ngũ lãnh đạo đổi khác",
+        "{actor} bước ra từ cuộc thanh toán cuối cùng với {target}, ấn định hướng đi mới cho tông môn",
+        "{actor} chấm dứt rạn nứt nội bộ với {target} bằng kết cục không thể đảo ngược",
+        "{actor} giải quyết xong phen phân liệt dữ dội với {target}, lập lại kỷ cương dưới cờ tông"
+      ],
+      "fallen_sect_revival.1": [
+        "{actor} tìm thấy di vật cháy xém của một tông môn diệt vong và lập lời thề phục hưng",
+        "{actor} thu thập từng mảnh đạo thống còn sót lại của cựu tông, đánh thức ký ức xưa",
+        "{actor} đứng trước bài vị phủ bụi và thề dựng lại sơn môn từng sụp đổ",
+        "{actor} thu hút ánh mắt dè chừng của {target} khi quy tụ tàn dư một đại phái xưa",
+        "{actor} khai quật được ấn tín khai sơn cũ, đặt bước đầu táo bạo cho công cuộc phục hưng",
+        "{actor} bắt đầu chắp nối lại di sản tan vỡ của một môn phái từng vang bóng"
+      ],
+      "fallen_sect_revival.2": [
+        "{actor} chiêu mộ đệ tử mới và khôi phục linh mạch cũ bất chấp sự nghi ngại từ {target}",
+        "{actor} tu sửa tầng trận pháp biên giới, chứng minh mộng phục hưng chẳng phải lời suông",
+        "{actor} gom góp linh thạch và tranh thủ hậu thuẫn ngầm che chở cho môn phái tái lập",
+        "{actor} đẩy lùi những đợt thăm dò cản trở của {target} trong lúc rèn luyện tân đồ",
+        "{actor} khôi phục nghi lễ cổ truyền, thu hút nhiều tán tu tìm về dưới cờ mới",
+        "{actor} thuyết phục vài bậc lão thành ủng hộ cựu tông phục hưng trước láng giềng ghen ghét"
+      ],
+      "fallen_sect_revival.3": [
+        "{actor} kiên cường bảo vệ cơ nghiệp phục hưng trước phép thử nghiệt ngã từ {target}",
+        "{actor} dốc toàn lực giao tranh cùng {target} để giữ vững mảnh đất tổ xưa",
+        "{actor} đối mặt trực diện sức ép từ {target} nhằm giữ ngọn lửa tái sinh không tắt",
+        "{actor} dẫn dắt môn nhân giữ chặt hộ trận khi {target} công khai phủ nhận quyền tồn tại",
+        "{actor} hiên ngang chặn bước {target}, chứng minh cựu tông phục sinh vẫn đầy nanh vuốt",
+        "{actor} va chạm quyết liệt cùng {target} trong trận chiến định đoạt sự sống còn của tông môn"
+      ],
+      "fallen_sect_revival.4": [
+        "{actor} đưa chặng đường phục hưng cựu tông tới cao trào định mệnh",
+        "{actor} ấn định số phận của môn phái tái lập sau cuộc phân định cuối cùng với {target}",
+        "{actor} đáp trả mọi kẻ hoài nghi, khép lại hành trình phục hưng bằng kết quả vang dội",
+        "{actor} hoàn tất công cuộc dựng lại cơ nghiệp cũ theo cách khiến giang hồ khắc cốt",
+        "{actor} chứng tỏ tàn tro xưa có thể bùng sáng trở lại sau khi vượt qua {target}",
+        "{actor} viết nên chương cuối đầy khí thế cho nỗ lực phục sinh một tông môn đã mất"
+      ],
+      "hermit_inheritance.1": [
+        "{actor} tình cờ phát hiện manh mối phủ rêu dẫn tới động phủ bí mật của một vị ẩn sĩ",
+        "{actor} nhận ra đạo văn cổ xưa do tiền bối ẩn danh lưu lại, mở màn cuộc tầm đạo thầm lặng",
+        "{actor} giải mã được dòng chữ huyền bí trên ngọc giản chỉ về truyền thừa ẩn sĩ vô chủ",
+        "{actor} nhận thấy {target} cũng đang lần theo lối mòn cổ hướng về di sản ẩn tu",
+        "{actor} theo dấu cổ trận sâu vào núi hoang tìm kiếm động phủ truyền thừa",
+        "{actor} phá giải câu đố mở màn nơi lối vào cổ động bị phong ấn nhiều đời"
+      ],
+      "hermit_inheritance.2": [
+        "{actor} khéo léo vượt qua tầng tầng cấm chế trong khi vẫn đi trước {target} một bước",
+        "{actor} hóa giải những khóa trận ngoan cố canh giữ gian ngoài động phủ ẩn sĩ",
+        "{actor} trải qua phép thử khắc nghiệt về đạo tâm và linh lực do tiền nhân bày sẵn",
+        "{actor} va chạm ngắn cùng {target} dọc con đường mù sương dẫn vào mật thất",
+        "{actor} góp nhặt từng mảnh bút ký đại đạo giữa những vách đá đổ nát",
+        "{actor} tiến sâu hơn vào thánh địa ẩn tu, thử thách cả kiên nhẫn lẫn ngộ tính"
+      ],
+      "hermit_inheritance.3": [
+        "{actor} đối mặt khảo nghiệm khó nhất của ẩn sĩ đồng thời tranh đoạt mật thất với {target}",
+        "{actor} vượt qua cổ trận cuồng bạo lẫn sự cản trở sắc bén từ {target} ngay trong động phủ",
+        "{actor} so đọ ngộ tính trước bia đá cổ trong lúc {target} áp sát ngay phía sau",
+        "{actor} đứng vững trước bài khảo nghiệm đạo tâm dữ dội nơi ngưỡng cửa truyền thừa",
+        "{actor} phá tan hư ảnh thủ hộ cùng thế công của {target} để vươn tới di sản tiền nhân",
+        "{actor} đặt chân tới trung tâm cổ động giữa cơn tranh chấp quyết liệt"
+      ],
+      "hermit_inheritance.4": [
+        "{actor} đưa chuyến tầm cầu truyền thừa ẩn sĩ tới cái kết vang vọng",
+        "{actor} khép lại giấc ngủ ngàn năm của cổ động sau cuộc phân định cuối cùng cùng {target}",
+        "{actor} hoàn thành khảo nghiệm của bậc ẩn tu, bước ra với tầm vóc đổi khác",
+        "{actor} ghi dấu kết cục dứt khoát cho di sản bí mật của tiền bối ẩn danh",
+        "{actor} rời khỏi động phủ cổ khi mọi thử thách ngàn xưa đã tìm được lời giải",
+        "{actor} khép lại hành trình truy cầu đạo thống ẩn sĩ và phân định xong với {target}"
+      ],
+      "default.1": [
+        "{actor} khởi động một màn biến cục nhân quả gắn liền cùng {target}",
+        "{actor} vô tình giao lộ với {target}, mở ra bước ngoặt khó lường",
+        "{actor} bước nước đi đầu tiên gắn chặt vận mệnh mình với {target}",
+        "{actor} khuấy động sóng ngầm thành cuộc tranh đấu cá nhân đáng chú ý",
+        "{actor} khơi mào một mối ràng buộc khiến cả vùng phải dõi theo",
+        "{actor} bắt đầu một hành trình táo bạo kéo theo nhiều dư chấn"
+      ],
+      "default.2": [
+        "{actor} đẩy diễn biến thêm căng thẳng, nâng cao thế đối đầu cùng {target}",
+        "{actor} lún sâu hơn vào vòng xoáy nhân quả với {target} bằng nước đi dứt khoát",
+        "{actor} kiên quyết giữ vững lập trường khi xung đột với {target} leo thang",
+        "{actor} xoay chuyển thế cục đang diễn ra theo hướng đầy bất ngờ",
+        "{actor} thu hút ánh nhìn đối thủ khi biến cố quanh {target} tăng tốc",
+        "{actor} đưa mối giằng co kéo dài thành phép thử ý chí rõ rệt"
+      ],
+      "default.3": [
+        "{actor} va chạm trực diện với {target} khi màn biến cục tiến sát cao trào",
+        "{actor} đối diện bước ngoặt quyết liệt ngay trước mặt {target}",
+        "{actor} đẩy sự việc tới cuộc đối đầu sinh tử không còn đường lui",
+        "{actor} đưa màn tranh chấp gay gắt với {target} tới sát hồi kết",
+        "{actor} nghênh đón cơn khủng hoảng lớn bằng toàn bộ bản lĩnh",
+        "{actor} đọ sức trực diện cùng {target} giữa tâm điểm cơn bão"
+      ],
+      "default.4": [
+        "{actor} đưa màn biến cục kéo dài cùng {target} tới hồi kết dứt khoát",
+        "{actor} định đoạt kết cục vang dội trong cuộc tranh đấu với {target}",
+        "{actor} khép lại bao mùa sóng gió bằng một phán quyết rõ ràng",
+        "{actor} ghi dấu hồi kết đáng nhớ cho chương biến cố cùng {target}",
+        "{actor} thanh toán dứt điểm sợi dây nhân quả kéo dài bấy lâu",
+        "{actor} đi trọn hành trình đầy kịch tính tới khoảnh khắc hạ màn"
+      ]
+    },
+    "cores_arc_fallback": {
+      "soft_pivot": [
+        "{actor} không để đường xa làm nguội đại sự, lập tức xoay chuyển cục diện ngay tại bản địa",
+        "{actor} phái sứ giả hỏa tốc và giải quyết dứt điểm thế giằng co ngay trên địa bàn quen thuộc",
+        "{actor} chuyển hướng khéo léo từ hành trình bế tắc sang giải pháp dứt khoát tại chỗ",
+        "{actor} biến thế cầm cự kéo dài thành hành động thực tế ngay trước mắt",
+        "{actor} tùy cơ ứng biến trước sơn lộ cách trở, tự tay chốt hạ vấn đề gần nhà",
+        "{actor} phá vỡ thế bế tắc mười mùa bằng nước cờ táo bạo ngay tại chỗ",
+        "{actor} tự mình đẩy biến cục tới lời giải mà chẳng cần chờ kẻ phương xa tới",
+        "{actor} giành thế chủ động tại chỗ, thổi luồng sinh khí mới vào kế sách tưởng chừng ngưng trệ"
+      ],
+      "local_resolution": [
+        "{actor} đưa sự việc đình trệ tới hồi phân xử gọn gàng ngay tại bản địa",
+        "{actor} giải quyết dứt điểm tranh chấp trước nhân chứng quanh vùng thay vì đuổi theo bóng mây",
+        "{actor} khép lại đầu mối bỏ ngỏ bằng hành động dứt khoát ngay tại chỗ",
+        "{actor} đáp lại chuỗi ngày chờ đợi bằng cuộc thanh toán trực tiếp tại địa phương",
+        "{actor} biến sự kiên nhẫn thành hồi kết rõ ràng ngay nơi mình đang đứng",
+        "{actor} chấm dứt thế giằng co bản địa bằng uy thế trầm tĩnh",
+        "{actor} thu xếp xong sổ sách cũ ngay gần nhà, không chịu trì hoãn thêm nữa",
+        "{actor} đưa sợi dây nhân quả vòng vèo về tới điểm dừng êm gọn tại chỗ"
+      ],
+      "actor_died": [
+        "{actor} thu kiếm trong im lặng trang nghiêm khi tử thần đã mang {target} đi",
+        "{actor} đành khép lại biến cục dang dở trong nỗi trầm tư sau khi {target} vẫn lạc",
+        "{actor} rót chén rượu tiễn biệt khi cái chết của {target} chấm dứt mối dây chung",
+        "{actor} đóng lại cuốn sổ nhân quả ngay khi hay tin {target} đã quy tiên",
+        "{actor} lặng người trước sự vô thường của sinh tử sau ngày {target} ngã xuống",
+        "{actor} gác lại mọi toan tính chưa thành khi {target} đã rời khỏi trần thế",
+        "{actor} chứng kiến mối ràng buộc khép lại đột ngột vì sự vẫn lạc của {target}",
+        "{actor} để gió núi cuốn trôi lời thề cũ sau khi {target} không còn trên đời"
+      ],
+      "actor_possessed": [
+        "{actor} thoáng sững sờ khi một bước ngoặt huyền bí của thiên cơ đổi hẳn đường đi",
+        "{actor} thấy kế hoạch ấp ủ lâu ngày tan rã trước sự xoay vần khó hiểu của vận mệnh",
+        "{actor} tạm gác mưu sự gián đoạn khi sợi chỉ nhân quả bất ngờ đổi hướng",
+        "{actor} lùi bước khỏi cục diện bỏ ngỏ sau luồng biến số kỳ lạ phủ xuống",
+        "{actor} buông bỏ toan tính bị cắt ngang khi thiên ý đột ngột can thiệp",
+        "{actor} khép lại chương chuyện dang dở giữa bao lời xì xào về thiên cơ khó đoán"
+      ],
+      "player_courting": [
+        "{actor} rời khỏi vòng xoáy thị phi khi một mối trần duyên sâu nặng hơn bén rễ",
+        "{actor} thu lại tâm tư tranh đấu để trân trọng một tấm chân tình gần gũi hơn",
+        "{actor} để màn sóng gió cũ lắng dịu nhường chỗ cho mối duyên đang nở rộ",
+        "{actor} chọn hơi ấm tình cảm thay vì tranh chấp, nhẹ nhàng khép lại biến cục",
+        "{actor} bước ra khỏi mối ganh đua cũ khi tình nghĩa mới định hình lại lòng mình",
+        "{actor} gác lại nỗi bất an bấy lâu để toàn tâm vun đắp một sợi duyên lành"
+      ],
+      "timeout": [
+        "{actor} để năm tháng dài làm nguội dần sự cấp bách của một chấp niệm cũ",
+        "{actor} lặng lẽ khép lại sự việc mà chính thời gian đã vượt qua",
+        "{actor} bước tiếp khỏi cuộc tranh chấp nhạt dần sau nhiều năm không hồi kết",
+        "{actor} buông xuống một mục tiêu cũ khi thời thế đổi thay làm cùn sắc cạnh",
+        "{actor} để màn biến cố phai màu bình yên trôi vào dĩ vãng",
+        "{actor} khép lại một chương dài sau khi năm tháng mang về sự tĩnh lặng",
+        "{actor} vượt lên trên mối hiềm khích xưa chẳng còn đủ sức lay động đạo tâm",
+        "{actor} buông bỏ cuộc truy đuổi cũ kỹ để hướng tới chân trời rộng mở hơn"
+      ],
+      "closure": [
+        "{actor} khép lại một chặng đường nhiều sóng gió bằng phong thái điềm đạm",
+        "{actor} vạch dấu chấm hết dứt khoát cho những vướng bận cũ và hướng về phía trước",
+        "{actor} thu xếp gọn gàng mọi đầu mối còn sót lại",
+        "{actor} gấp lại trang sử nhiều biến động trong đời mình",
+        "{actor} gạt bỏ dư ba quá khứ để ổn định lại đạo tâm",
+        "{actor} gửi gắm màn kịch rối ren vào dòng chảy trầm lắng của ký ức",
+        "{actor} hoàn tất một hành trình cá nhân dài với ánh mắt sáng tỏ",
+        "{actor} giã từ chương cũ, sẵn sàng đón nhận vận hội mới"
+      ],
+      "default": [
+        "{actor} khép lại một sợi dây nhân quả kéo dài theo cách ít ai ngờ",
+        "{actor} tạm gác chuyện dang dở khi thời cuộc xoay vần",
+        "{actor} kết thúc một biến cục trầm lắng bằng sự điềm tĩnh",
+        "{actor} rời khỏi tranh chấp bỏ ngỏ để chuyên tâm tu đạo",
+        "{actor} đóng lại một trang cũ mà chẳng cần ồn ào",
+        "{actor} để dòng chảy thế sự tự nhiên khép lại mối bận tâm",
+        "{actor} chấm dứt chuỗi mùa bất định trong yên ả",
+        "{actor} bước gọn ra khỏi một vòng xoáy bế tắc"
+      ],
+      "possessed": [
+        "{actor} thoáng sững sờ khi một bước ngoặt huyền bí của thiên cơ đổi hẳn đường đi",
+        "{actor} thấy kế hoạch ấp ủ lâu ngày tan rã trước sự xoay vần khó hiểu của vận mệnh",
+        "{actor} tạm gác mưu sự gián đoạn khi sợi chỉ nhân quả bất ngờ đổi hướng",
+        "{actor} lùi bước khỏi cục diện bỏ ngỏ sau luồng biến số kỳ lạ phủ xuống",
+        "{actor} buông bỏ toan tính bị cắt ngang khi thiên ý đột ngột can thiệp",
+        "{actor} khép lại chương chuyện dang dở giữa bao lời xì xào về thiên cơ khó đoán"
+      ],
+      "courting": [
+        "{actor} rời khỏi vòng xoáy thị phi khi một mối trần duyên sâu nặng hơn bén rễ",
+        "{actor} thu lại tâm tư tranh đấu để trân trọng một tấm chân tình gần gũi hơn",
+        "{actor} để màn sóng gió cũ lắng dịu nhường chỗ cho mối duyên đang nở rộ",
+        "{actor} chọn hơi ấm tình cảm thay vì tranh chấp, nhẹ nhàng khép lại biến cục",
+        "{actor} bước ra khỏi mối ganh đua cũ khi tình nghĩa mới định hình lại lòng mình",
+        "{actor} gác lại nỗi bất an bấy lâu để toàn tâm vun đắp một sợi duyên lành"
+      ]
+    },
+    "cores_milestone_intent": {
+      "forge_signature_art_or_relic": [
+        "{actor} đóng chặt cửa mật thất, bắt đầu sáng tạo tuyệt học hoặc pháp bảo bản mệnh",
+        "{actor} thu gom linh tài quý hiếm với ý định luyện chế một kiệt tác lưu danh",
+        "{actor} bước vào tĩnh thất trầm tư hòng kết tinh tâm huyết cả đời thành tác phẩm riêng",
+        "{actor} nhóm linh hỏa và khắc đạo văn mới, chuẩn bị cho một công trình độc bản",
+        "{actor} gác lại tạp vụ thường nhật để dốc sức chế tạo tuyệt phẩm xứng tầm danh tiếng",
+        "{actor} khởi sự kết hợp những lĩnh ngộ sâu sắc thành công pháp hoặc bảo vật bản mệnh",
+        "{actor} dốc linh thạch và tâm lực vào kế hoạch khai sinh một kiệt tác cá nhân",
+        "{actor} bước vào chặng đường tạo tác đầy tham vọng mang đậm dấu ấn đại đạo riêng"
+      ],
+      "take_protege": [
+        "{actor} bắt đầu khảo hạch lớp trẻ triển vọng hòng chọn một đồ đệ xứng đáng",
+        "{actor} tìm kiếm giữa hàng hậu bối một mầm non đủ tư chất kế thừa y bát",
+        "{actor} mở cuộc khảo nghiệm kín đáo nhằm tuyển chọn thân truyền đệ tử",
+        "{actor} quyết định thu nhận truyền nhân để tinh hoa cả đời không bị thất truyền",
+        "{actor} chăm chú quan sát tu sĩ trẻ, chuẩn bị trao gửi trọng trách kế thừa",
+        "{actor} hạ quyết tâm thu đồ truyền đạo nhằm mở rộng nhánh sư môn",
+        "{actor} cân nhắc kỹ cả linh căn lẫn đạo tâm trong hành trình tìm kiếm ái đồ",
+        "{actor} mở cửa nhận đồ đệ hiếm hoi, mong tìm được người kế vị vững vàng"
+      ],
+      "usurp_elder_seat": [
+        "{actor} bắt đầu công khai vận động nhằm tranh đoạt một ghế trưởng lão",
+        "{actor} chuẩn bị lễ thách đấu chính thức hòng thay thế vị trưởng lão đương nhiệm",
+        "{actor} âm thầm tập hợp hậu thuẫn trong môn trước cuộc tranh ngôi cao",
+        "{actor} mài sắc cả thần thông lẫn lý lẽ cho cuộc cạnh tranh trưởng lão vị",
+        "{actor} bộc lộ tham vọng tiến thẳng vào hàng ngũ cầm quyền của tông môn",
+        "{actor} thăm dò thực lực trưởng lão tiền nhiệm, sẵn sàng cho cuộc tranh vị dứt khoát",
+        "{actor} rải sẵn thế cờ tinh tế nhằm giành tiếng nói nặng ký nơi đại điện",
+        "{actor} thách thức trật tự thâm niên cũ bằng đơn ứng cử vào hàng trưởng lão"
+      ],
+      "found_branch_clan": [
+        "{actor} bắt đầu khảo sát phúc địa hòng khai lập một chi tộc mang danh riêng",
+        "{actor} gom góp gia sản và thanh thế để đặt nền móng cho trang viên gia tộc mới",
+        "{actor} soạn thảo tộc quy tổ huấn, chuẩn bị dựng nên một huyết mạch thế gia",
+        "{actor} khởi động kế hoạch dựng cờ khai lập chi tộc riêng trong vùng",
+        "{actor} tụ họp thân quyến và môn khách quanh hoài bão dựng lập gia tộc mới",
+        "{actor} bỏ linh thạch mua đất lập phủ cho một dòng họ trường tồn",
+        "{actor} bắt tay xây dựng phủ đệ trang nghiêm làm chỗ nương thân cho hậu duệ",
+        "{actor} tuyên bố ý định tách nhánh lập nên một chi tộc có danh vị rõ ràng"
+      ],
+      "seclusion_trial": [
+        "{actor} bước vào bế quan tử quan nhằm công phá bình cảnh tu vi ngoan cố",
+        "{actor} tắt đèn ngoài điện và niêm phong thạch thất cho một kỳ khổ tu khắc nghiệt",
+        "{actor} rời xa mọi ồn ào thế sự để thử thách ngộ tính trong tĩnh lặng",
+        "{actor} bố trí tụ linh trận quanh động phủ, chuẩn bị cho đợt bế quan dài ngày",
+        "{actor} cắt đứt mọi quấy nhiễu trần gian để chuyên tâm đả tọa tinh luyện",
+        "{actor} tiến vào bế quan sâu, đặt trọn tâm thần vào một bước nhảy vọt cảnh giới",
+        "{actor} phát động kỳ lịch luyện nội tâm nhằm tôi rèn căn cơ và đạo tâm",
+        "{actor} hạ đá phong bế mật thất, dấn thân vào cuộc khổ tu đầy cam go"
+      ],
+      "ruin_pilgrimage": [
+        "{actor} chuẩn bị đủ phù lục phòng thân và hướng bước về tòa di tích cổ xưa",
+        "{actor} lên đường thám hiểm nhằm chiêm nghiệm cổ văn còn sót lại giữa điện hoang",
+        "{actor} vẽ sẵn lộ trình thận trọng tiến vào phế tích cổ để tìm kiếm cảm ngộ",
+        "{actor} quyết định hành hương qua những chứng tích đổ nát hòng lĩnh hội bài học tiền nhân",
+        "{actor} mang theo trận bàn hộ thân cho chuyến thám hiểm di tích đầy rẫy hiểm nguy",
+        "{actor} hướng về vùng tàn tích xa xôi với hy vọng chạm tới bí mật thời đại cũ",
+        "{actor} khởi hành chuyến du lịch di tích nhằm thử thách gan dạ và thần thức",
+        "{actor} dấn bước về phía phế tích danh tiếng để tìm kiếm di vật của bậc đại năng xưa"
+      ],
+      "default": [
+        "{actor} khởi sự một kế hoạch cá nhân đầy tâm huyết nhằm xoay chuyển vận mệnh",
+        "{actor} bắt đầu âm thầm chuẩn bị cho một cột mốc lớn trong đời tu tiên",
+        "{actor} dồn trọn thời gian và tâm lực cho một hoài bão ấp ủ lâu ngày",
+        "{actor} tạm rời nhịp sống thường nhật để theo đuổi mục tiêu táo bạo",
+        "{actor} đặt những viên gạch đầu tiên cho một bước ngoặt đáng nhớ",
+        "{actor} dấn thân vào một dự định riêng thu hút ánh nhìn tò mò",
+        "{actor} dồn tinh lực lão luyện vào một cuộc tự thử thách đầy tham vọng",
+        "{actor} mở ra một chặng phấn đấu cá nhân có chủ đích rõ ràng"
+      ]
+    },
+    "cores_milestone_outcome": {
+      "forged_art": [
+        "{actor} tự sáng lập thành công môn tuyệt học {item}, kết tinh bao năm lĩnh ngộ",
+        "{actor} hoàn thiện công pháp độc bản {item}, mang đậm dấu ấn đại đạo riêng",
+        "{actor} cô đọng tâm huyết nhiều năm tu hành thành bí tịch {item}",
+        "{actor} ra mắt môn tuyệt kỹ {item}, khiến giới đồng đạo không khỏi trầm trồ",
+        "{actor} khép lại chuỗi ngày trầm tư bằng việc sáng chế thành công {item}",
+        "{actor} đặt nét bút cuối cùng hoàn tất công pháp truyền đời {item}",
+        "{actor} dung hòa ngộ tính và thực chiến để khai sinh tuyệt học {item}",
+        "{actor} đưa công pháp tâm đắc {item} tới độ viên mãn, nâng cao hẳn thanh thế"
+      ],
+      "forged_relic": [
+        "{actor} bước ra khỏi mật thất cùng kiện bản mệnh pháp bảo {item} vừa luyện thành",
+        "{actor} thu liễm tia linh hỏa cuối cùng, hoàn tất kiện bảo vật {item} đủ lưu truyền hậu thế",
+        "{actor} cho ra mắt pháp bảo {item} sau bao mùa miệt mài luyện chế",
+        "{actor} tự tay rèn đúc thành công trọng bảo {item} ẩn chứa linh vận tinh thuần",
+        "{actor} khép lại chuỗi đêm canh lò bằng kiệt tác pháp bảo {item}",
+        "{actor} nâng trên tay kiện dị bảo {item} vừa xuất lò, đánh dấu đỉnh cao luyện bảo",
+        "{actor} khắc xong đạo văn cuối cùng lên {item}, hoàn thành bảo vật bản mệnh",
+        "{actor} tinh luyện linh khoáng quý hiếm thành kiện pháp bảo {item} đầy uy lực"
+      ],
+      "took_protege": [
+        "{actor} chính thức thu nhận {target} làm ái đồ, nối dài mạch truyền thừa sư môn",
+        "{actor} nhận chén trà bái sư của {target}, kết nên tình sư đồ bền chặt",
+        "{actor} thu {target} vào môn hạ và đích thân truyền thụ tâm đắc đại đạo",
+        "{actor} đón nhận {target} kế thừa y bát, giúp tuyệt học đời mình có người nối dõi",
+        "{actor} chọn ra {target} giữa bao ứng viên để trao gửi trọng trách truyền nhân",
+        "{actor} cử hành lễ bái sư trang trọng cùng {target} trước sự chứng kiến của trưởng lão",
+        "{actor} nâng đỡ {target} làm đệ tử tâm đắc nhằm phát dương đạo thống",
+        "{actor} truyền thụ bí quyết nhập môn cho {target}, khai mở một nhánh sư môn mới"
+      ],
+      "sought_protege": [
+        "{actor} cất công tìm kiếm ái đồ kế thừa y bát nhưng chưa gặp người xứng đáng, đành quay về tĩnh tu",
+        "{actor} khảo hạch nhiều tu sĩ trẻ song chưa chọn được truyền nhân ưng ý, tạm gác chuyện thu đồ",
+        "{actor} khép lại đợt tuyển chọn đồ đệ mà không thu nhận ai, giữ kín tâm pháp chờ cơ duyên sau",
+        "{actor} nhận thấy các ứng viên còn thiếu hỏa hầu nên đành hoãn kế hoạch thu đồ truyền đạo",
+        "{actor} rời khỏi buổi khảo nghiệm tay trắng vì chẳng tìm thấy mầm non hợp với đạo thống mình",
+        "{actor} tạm dừng ý định mở cửa thu đồ, thà chờ thêm nhiều mùa chứ không hạ thấp tiêu chuẩn",
+        "{actor} đành để trống vị trí thân truyền đệ tử sau chuyến tìm kiếm bất thành",
+        "{actor} gác lại tâm nguyện truyền y bát khi chưa gặp được hậu bối đủ tư chất"
+      ],
+      "usurped_elder": [
+        "{actor} toàn thắng trong kỳ tranh vị và chính thức ngồi lên ghế trưởng lão",
+        "{actor} vượt qua mọi đối thủ cạnh tranh để bước vào hàng ngũ trưởng lão tông môn",
+        "{actor} được sắc phong trưởng lão sau màn thể hiện bản lĩnh đầy thuyết phục",
+        "{actor} khoác lên đạo bào trưởng lão, làm thay đổi tương quan trong nghị sự đường",
+        "{actor} đánh bại đối thủ đương nhiệm và nắm chắc trọng vị bậc cao",
+        "{actor} giành lấy địa vị trưởng lão bằng thực lực không thể chối cãi",
+        "{actor} chính thức gia nhập tầng lớp lãnh đạo, nắm tiếng nói trọng lượng trong tông",
+        "{actor} thắng lớn trong đại hội khảo hạch, đoạt lấy chiếc ghế trưởng lão danh giá"
+      ],
+      "prestige_gain": [
+        "{actor} củng cố uy vọng ngày một cao giữa chư vị đồng đạo nhờ thực lực và phong thái vững vàng",
+        "{actor} thu về danh tiếng đáng nể trong vùng qua chuỗi hành sự chuẩn mực",
+        "{actor} nâng cao thanh thế cá nhân mà chẳng cần tranh đoạt ghế vị với ai",
+        "{actor} nhận về sự tôn trọng rõ rệt từ bậc tiền bối, khiến danh hiệu thêm phần trọng lượng",
+        "{actor} âm thầm bồi đắp uy tín khắp giới tu tiên nhờ bản lĩnh vững chãi",
+        "{actor} khẳng định vị thế ngày càng vững vàng, mở rộng tiếng nói trong khu vực",
+        "{actor} biến sự chăm chỉ bền bỉ thành thanh danh được nhiều tông môn thừa nhận",
+        "{actor} gây dựng uy danh trầm ổn, chứng minh thực lực không cần phô trương ồn ào"
+      ],
+      "repelled": [
+        "{actor} bị chư vị trưởng lão đánh bật trong cuộc tranh vị, đành ngậm ngùi rút lui dưỡng tâm",
+        "{actor} thất bại trong nỗ lực đoạt ghế trưởng lão trước sức cản quyết liệt từ phe lão thành",
+        "{actor} chịu thua trong kỳ khảo hạch trưởng lão, phải rời đại điện tay trắng với vết xước tự tôn",
+        "{actor} chứng kiến tham vọng bước vào hàng ngũ lãnh đạo bị bậc tiền nhiệm chặn đứng hoàn toàn",
+        "{actor} bị đẩy lùi khỏi cuộc tranh đoạt trưởng lão vị, tạm gác mộng lên ngôi cao",
+        "{actor} vấp phải bước lùi cay đắng trên đường tranh chức, đành thu binh chờ ngày khác",
+        "{actor} không thể lay chuyển thế lực đương nhiệm, đành chấp nhận thất bại trong kỳ tranh vị",
+        "{actor} ngậm ngùi bước xuống lôi đài sau khi nỗ lực giành ghế trưởng lão bị hóa giải"
+      ],
+      "founded_clan": [
+        "{actor} dựng lập bài vị khai tổ cho {lineage}, cắm rễ một dòng thế gia mới",
+        "{actor} cử hành lễ khai lập {lineage} trang trọng, quy tụ thân quyến dưới lá cờ mới",
+        "{actor} chính thức thành lập {lineage} với tộc quy rõ ràng và hộ trận kiên cố",
+        "{actor} ra mắt ấn tín của {lineage}, đặt nền móng cho trăm năm hưng thịnh",
+        "{actor} ăn mừng ngày khai sinh {lineage}, đánh dấu bước ngoặt vinh hiển của dòng máu",
+        "{actor} củng cố cơ nghiệp bằng việc lập nên {lineage} được bản địa thừa nhận",
+        "{actor} đặt viên đá đầu tiên vững chắc cho {lineage}, mở trang sử gia tộc mới",
+        "{actor} tụ họp con cháu dưới mái từ đường mới dựng mang danh hiệu {lineage}"
+      ],
+      "seclusion_insight": [
+        "{actor} xuất quan với thần thái sáng rõ và căn cơ tu vi vững chắc hơn trước",
+        "{actor} phá bỏ phong ấn thạch thất sau khi xuyên thủng một bình cảnh ngoan cố",
+        "{actor} khép lại kỳ bế quan gian khổ với linh khí tinh thuần và ngộ tính tăng vọt",
+        "{actor} bước ra dưới ánh mặt trời với khí tức trầm ổn hơn hẳn sau nhiều mùa khổ tu",
+        "{actor} hoàn tất kỳ bế quan lịch luyện bằng một phen đốn ngộ rực rỡ",
+        "{actor} xuất quan trong sự kinh ngạc của đồng môn khi kinh mạch được rèn như mỹ ngọc",
+        "{actor} đưa đợt tĩnh tu tới thành công trọn vẹn, chạm sát cánh cửa cảnh giới mới",
+        "{actor} mở cửa động phủ với tinh thần sảng khoái và đạo tâm thêm phần kiên định"
+      ],
+      "scarred": [
+        "{actor} buộc phải xuất quan sớm vì linh khí phản phệ, mang theo vết thương nội tâm sâu sắc",
+        "{actor} đành dừng kỳ bế quan sau cơn xung kích dữ dội làm tổn thương kinh mạch",
+        "{actor} trải qua phen trục trặc hiểm nghèo trong tĩnh thất, bước ra với sắc mặt tiều tụy",
+        "{actor} thoát khỏi cơn tẩu hỏa trong gang tấc, phải tốn nhiều mùa tĩnh dưỡng hồi phục",
+        "{actor} chịu tổn hao nặng nề khi bình cảnh bất ngờ phản chấn giữa kỳ bế quan",
+        "{actor} từ bỏ đợt xung quan sau cơn biến động linh lực để lại vết sẹo khó phai",
+        "{actor} bị linh lực nghịch chuyển làm trọng thương trong thạch thất, đành xuất quan điều dưỡng",
+        "{actor} chịu vết thương ngầm nơi kinh mạch sau kỳ bế quan bất thành đầy sóng gió"
+      ],
+      "ruin_pilgrimage": [
+        "{actor} trở về từ tòa di tích cổ với nhiều cảm ngộ quý giá từ tiền nhân",
+        "{actor} vượt qua tàn trận nguy hiểm để đọc trọn những dòng cổ văn giữa phế tích",
+        "{actor} hoàn thành chuyến thám hiểm di tích, mang về tầm nhìn mới cùng dấu tích xưa",
+        "{actor} gan dạ đi qua vùng đá đổ hoang lạnh và thu hoạch nhiều bài học quý giá",
+        "{actor} chiêm nghiệm dấu tích thần thông xưa trong di tích, làm sâu sắc thêm ngộ tính",
+        "{actor} bình an bước ra khỏi phế tích cổ cùng đạo lý mới lĩnh hội được",
+        "{actor} khép lại chuyến hành hương di tích với tinh thần tôi luyện và thu hoạch rõ rệt",
+        "{actor} nhặt nhạnh được tia linh cảm đại đạo từ điện đường hoang tàn của bậc tiền nhân"
+      ],
+      "ruin_pilgrimage.setback": [
+        "{actor} phải rút khỏi di tích cổ tay trắng khi cổ trận ngủ yên bất ngờ bùng phát",
+        "{actor} thoát khỏi đá lở trong chuyến thám hiểm với vết thương nhẹ và bài học thận trọng",
+        "{actor} đành bỏ dở hành trình vì hiểm họa nơi phế tích dữ dội hơn xa lời đồn",
+        "{actor} quay bước khỏi tàn tích hoang lạnh khi cấm chế hiểm độc chặn kín lối vào",
+        "{actor} trở về từ di tích trong lớp bụi tro, thấm thía vì sao cổ địa ít người dám bén mảng",
+        "{actor} cắt ngắn chuyến thám hiểm ngay trước khi tàn trận bất ổn kịp khóa kín đường ra"
+      ],
+      "default": [
+        "{actor} đưa cột mốc cá nhân đầy thử thách tới kết quả mỹ mãn",
+        "{actor} hoàn tất tâm nguyện ấp ủ bấy lâu và nhận về sự kính trọng kín đáo",
+        "{actor} bước ra sau nhiều mùa phấn đấu với thành tựu cá nhân đáng nể",
+        "{actor} đi trọn dự định riêng tới ngày hái quả ngọt",
+        "{actor} đánh dấu một bước ngoặt ý nghĩa trên trang tiểu sử tu tiên",
+        "{actor} khép lại cuộc tự lịch luyện với khả năng làm chủ đại đạo vững vàng hơn"
+      ]
+    },
+    "cores_memory_entry": {
+      "betrayal": [
+        "{actor} khắc cốt ghi tâm nỗi đau bị {target} phản bội",
+        "{actor} nhớ mãi khoảnh khắc lạnh người khi {target} trở mặt",
+        "{actor} mang theo vết sẹo tinh thần sâu sắc từ sự phản trắc của {target}",
+        "{actor} thề chẳng bao giờ quên lòng tin bị {target} đạp đổ",
+        "{actor} ghi nhớ sâu sắc ngày {target} xé nát lời hứa cũ",
+        "{actor} ôm mãi ký ức cay đắng về cú đâm sau lưng của {target}"
+      ],
+      "duel_win": [
+        "{actor} nhớ mãi chiến thắng oanh liệt giành được trước {target}",
+        "{actor} khắc ghi khoảnh khắc kiếm khí áp đảo hoàn toàn {target}",
+        "{actor} mang theo niềm tự hào trầm lặng sau lần đánh bại {target}",
+        "{actor} ghi nhớ trận thắng thuyết phục trước {target} giữa ánh nhìn quần hùng",
+        "{actor} giữ rõ ký ức về chiêu thức quyết định phá tan phòng ngự của {target}",
+        "{actor} trân trọng chiến công khổ chiến đoạt được trước {target}"
+      ],
+      "duel_loss": [
+        "{actor} canh cánh trong lòng trận bại cay đắng dưới tay {target}",
+        "{actor} nhớ kỹ từng sơ hở bị phơi bày khi thua trước {target}",
+        "{actor} mang theo bài học thấm thía từ lần thất thế trước {target}",
+        "{actor} giữ mãi ý chí phục hận nảy sinh sau thất bại trước {target}",
+        "{actor} nhiều lần nhớ lại đòn đánh quyết định đã trao phần thắng cho {target}",
+        "{actor} coi ký ức bại trận dưới tay {target} là động lực khổ tu không ngừng"
+      ],
+      "tribulation_scar": [
+        "{actor} mang mãi dấu ấn lôi kiếp từ lần sống sót qua Thiên Kiếp",
+        "{actor} nhớ như in tiếng sấm rền vang như muốn xé toạc thương khung",
+        "{actor} giữ trọn sự kính úy và bản lĩnh tôi rèn dưới mây kiếp",
+        "{actor} vẫn cảm nhận dư âm lôi điện chạy dọc kinh mạch mỗi khi gió nổi",
+        "{actor} ghi khắc khoảnh khắc đứng vững khi thiên lôi giáng xuống đầu",
+        "{actor} mang vết tích độ kiếp như bằng chứng của đạo tâm bất khuất"
+      ],
+      "relic_claim": [
+        "{actor} trân trọng mùa duyên kỳ ngộ khi {item} nhận chủ",
+        "{actor} nhớ mãi phen tranh đoạt gay gắt để giành lấy {item}",
+        "{actor} cảm nhận rõ sức nặng của {item}, kiện bảo vật đoạt được giữa muôn trùng hiểm nguy",
+        "{actor} ghi nhớ tia linh quang đầu tiên bừng sáng lúc nắm giữ {item}",
+        "{actor} xem cơ duyên sở hữu {item} là dấu ấn khó quên của đời mình",
+        "{actor} khắc sâu thời khắc {item} chính thức gắn liền với danh tính bản thân"
+      ],
+      "sect_fall": [
+        "{actor} nhớ mãi cột khói đen bốc lên từ sơn môn tan vỡ",
+        "{actor} mang nặng nỗi bi ai khi chứng kiến tông môn từng nương tựa sụp đổ",
+        "{actor} giữ nguyên ký ức về những đại điện nay chỉ còn tro tàn",
+        "{actor} vẫn văng vẳng nghe tiếng chuông cuối cùng đổ hồi trên cựu tông diệt vong",
+        "{actor} thề chẳng quên ngày cờ hiệu tông môn gục ngã trong biển lửa",
+        "{actor} ôm trọn nỗi đau trầm lặng của kẻ sống sót sau cơn diệt phái"
+      ],
+      "forged_art": [
+        "{actor} giữ niềm tự hào lặng lẽ về môn tuyệt học tự mình sáng lập",
+        "{actor} nhớ rõ tia linh quang đốn ngộ khai sinh công pháp bản mệnh",
+        "{actor} mang sự tự tin bền vững của bậc tác giả sáng tạo đạo pháp",
+        "{actor} ghi nhớ bao mùa mài giũa từng chiêu thức tới khi tuyệt kỹ thành hình",
+        "{actor} trân quý bước ngoặt biến tâm đắc riêng thành tuyệt học thực thụ",
+        "{actor} giữ mãi dấu ấn của người tự khai mở một lối đi đại đạo"
+      ],
+      "forged_relic": [
+        "{actor} nhớ mãi khoảnh khắc tôi luyện {item} trong luồng linh khí tinh thuần",
+        "{actor} giữ niềm mãn nguyện dài lâu khi tự tay luyện chế thành công {item}",
+        "{actor} ghi nhớ bao đêm canh lò luyện bảo để đúc nên {item}",
+        "{actor} trân quý sự cộng hưởng dịu êm của {item} do chính mình tạo tác",
+        "{actor} khắc ghi niềm vui nghệ nhân trong giây phút {item} thành hình",
+        "{actor} mang niềm kiêu hãnh bền bỉ với kiện bản mệnh bảo đủ truyền đời"
+      ],
+      "founded_clan": [
+        "{actor} nhớ mãi ngày dựng tấm bài vị đầu tiên cho chi tộc mới",
+        "{actor} mang trọn trọng trách tự hào của người khai lập gia tộc",
+        "{actor} ghi nhớ buổi tụ họp thân quyến dưới lá cờ gia tộc mới dựng",
+        "{actor} trân trọng mùa lịch sử khi huyết mạch bản thân có được cơ nghiệp riêng",
+        "{actor} giữ vững tâm thế vị tộc trưởng khai cơ kể từ ngày lập phủ",
+        "{actor} luôn hồi tưởng đầy tự hào về ngày đặt nền móng cho thế gia"
+      ],
+      "bond_formed": [
+        "{actor} nhớ mãi khoảnh khắc kết nên mối nhân duyên sâu đậm cùng {target}",
+        "{actor} trân quý lời ước hẹn ấm áp đã lập bên {target}",
+        "{actor} giữ gìn ký ức về mùa niềm tin bén rễ cùng {target}",
+        "{actor} ghi khắc lời thề bình dị đã nối liền con đường với {target}",
+        "{actor} luôn nâng niu mối tri kỷ hiếm gặp tìm thấy nơi {target}",
+        "{actor} giữ sáng trong lòng tình nghĩa kết giao cùng {target}"
+      ],
+      "bereavement": [
+        "{actor} mang nỗi đau âm ỉ khó nguôi trước sự ra đi của {target}",
+        "{actor} nhớ mãi nén hương tiễn biệt thắp lên vì {target}",
+        "{actor} lặng lẽ bước tiếp cùng niềm thương tiếc cố nhân {target}",
+        "{actor} giữ hình bóng {target} trong tâm khảm suốt những năm tháng cô tịch",
+        "{actor} luôn cảm nhận khoảng trống sâu thẳm kể từ ngày {target} quy tiên",
+        "{actor} tưởng nhớ sự vắng bóng của {target} bằng ý chí vững vàng"
+      ],
+      "arc_climax": [
+        "{actor} ghi sâu ký ức về cao trào biến cục từng thay đổi hẳn số mệnh",
+        "{actor} mang dấu ấn không thể xóa nhòa của một bước ngoặt lẫy lừng",
+        "{actor} nhớ mãi cảm giác đứng giữa tâm bão của màn tranh đoạt lớn",
+        "{actor} giữ trọn sự từng trải tôi luyện qua đại biến năm nào",
+        "{actor} khắc cốt cơn phong ba từng thử thách mọi lời thề đời mình",
+        "{actor} luôn ngoái nhìn lại chương kịch tính đã làm nên danh tiếng"
+      ],
+      "divine_touch": [
+        "{actor} nhớ mãi khoảnh khắc khó tin khi chạm vào dấu ấn thiên đạo",
+        "{actor} giữ sự kính úy thầm lặng từ lần bàn tay vô hình chạm tới số mệnh",
+        "{actor} ghi khắc dị tượng huyền bí từng phá vỡ mọi quy luật thường tình",
+        "{actor} vẫn cảm thấy dư chấn kỳ lạ từ bước ngoặt vượt ngoài nhân lực",
+        "{actor} mang khí chất khác biệt của kẻ từng chịu thiên cơ điểm hóa",
+        "{actor} chẳng thể nào quên giây phút vận mệnh bất ngờ đổi chiều"
+      ],
+      "default": [
+        "{actor} khắc sâu vào ký ức một dấu mốc quan trọng của đời tu tiên",
+        "{actor} nhớ mãi một mùa biến chuyển làm thay đổi đường đi",
+        "{actor} mang theo bài học lâu dài từ trải nghiệm đáng nhớ",
+        "{actor} giữ vẹn nguyên hồi ức sống động về chuyện cũ năm xưa",
+        "{actor} lưu giữ một ký ức sâu sắc tiếp tục định hướng tương lai",
+        "{actor} mang dấu ấn thầm lặng của năm tháng từng trải"
+      ],
+      "seclusion_insight": [
+        "{actor} trân trọng khoảnh khắc đốn ngộ sáng rõ đạt được trong kỳ bế quan",
+        "{actor} nhớ mãi giây phút bình cảnh ngoan cố chợt rạn vỡ giữa tĩnh thất",
+        "{actor} mang theo sự trầm ổn sâu lắng kết tinh sau nhiều mùa khổ tu",
+        "{actor} ghi nhớ ngày phá bỏ phong ấn thạch thất với ngộ tính thăng hoa",
+        "{actor} giữ mãi ký ức thanh tĩnh về bước tiến đạo tâm nơi động phủ",
+        "{actor} mang sự tự tin điềm đạm của những huyền lý tự mình ngộ ra lúc bế quan"
+      ],
+      "sought_protege": [
+        "{actor} nhớ lại chuyến tìm kiếm ái đồ bất thành khi chưa gặp được truyền nhân xứng tầm",
+        "{actor} mang nỗi tiếc nuối nhẹ khi các đợt khảo nghiệm chưa chọn ra người kế thừa",
+        "{actor} giữ lòng kiên nhẫn chờ đợi một hậu bối đủ tư chất nối tiếp đạo thống",
+        "{actor} suy ngẫm về dự định thu đồ phải tạm hoãn sau nhiều mùa tìm kiếm",
+        "{actor} vẫn ấp ủ tâm nguyện tìm người trao gửi y bát vào một mùa duyên lành hơn",
+        "{actor} ghi nhớ cảm giác trầm lắng khi phải khép lại tâm pháp chờ truyền nhân tương lai"
+      ],
+      "prestige_gain": [
+        "{actor} giữ niềm hài lòng kín đáo trước uy vọng ngày càng lớn dựng nên bằng thực lực",
+        "{actor} nhớ mãi mùa đồng đạo bắt đầu nhắc tới tên mình với sự kính trọng rõ rệt",
+        "{actor} mang phong thái vững vàng của thanh danh bồi đắp qua từng việc nhỏ",
+        "{actor} ghi nhớ sự tín nhiệm rộng rãi giành được nơi các sơn môn lân cận",
+        "{actor} trân quý uy tín bền bỉ giúp từng lời nói thêm phần trọng lượng",
+        "{actor} giữ niềm tự hào lặng lẽ khi năm tháng kỷ luật được đền đáp bằng thanh thế"
+      ],
+      "took_protege": [
+        "{actor} trân trọng ngày trang trọng thu nhận {target} kế thừa mạch truyền đạo",
+        "{actor} nhớ mãi chén trà bái sư của {target}, nối dài dòng chảy sư môn",
+        "{actor} mang niềm tự hào ấm áp khi dìu dắt {target} trên chặng đầu cầu đạo",
+        "{actor} ghi nhớ quyết định chọn {target} làm ái đồ nắm giữ tuyệt học bản thân",
+        "{actor} giữ sáng ký ức về mùa {target} chính thức bước vào môn hạ",
+        "{actor} mang trọng trách điềm đạm của bậc sư tôn kể từ ngày nhận {target}"
+      ],
+      "usurped_elder": [
+        "{actor} nhớ mãi khoảnh khắc toàn thắng trong kỳ tranh vị để ngồi lên ghế trưởng lão",
+        "{actor} mang niềm kiêu hãnh sắc bén từ ngày khoác lên đạo bào trưởng lão",
+        "{actor} ghi nhớ màn vượt mặt đối thủ lão luyện để bước vào tầng lớp lãnh đạo",
+        "{actor} trân trọng mùa bước ngoặt khi giành được trọng vị nơi nghị sự đường",
+        "{actor} giữ khí độ vững vàng tôi luyện qua cuộc tranh đoạt trưởng lão vị",
+        "{actor} khắc ghi trận khảo hạch lớn đã nâng tầm địa vị bản thân trong tông môn"
+      ],
+      "ruin_pilgrimage": [
+        "{actor} nhớ mãi chuyến bước qua điện đường đổ nát để nhặt nhạnh cảm ngộ tiền nhân",
+        "{actor} mang theo bài học sắc bén đọc được từ dấu tích thần thông xưa nơi di tích",
+        "{actor} ghi nhớ những bước đi thận trọng giữa tàn trận cổ trong lần thám hiểm",
+        "{actor} trân quý từng mảnh cổ văn mang về từ vùng phế tích hoang lạnh",
+        "{actor} giữ nỗi kính úy trầm mặc khi từng đứng nơi bậc đại năng xưa giao chiến",
+        "{actor} mang bản lĩnh cảnh giác tôi luyện qua chuyến hành hương cổ địa"
+      ],
+      "realm_breakthrough": [
+        "{actor} trân trọng giây phút sảng khoái khi tu vi phá vỡ bình cảnh lên tầng cao mới",
+        "{actor} nhớ như in luồng linh khí thiên địa cuồn cuộn đổ về lúc đột phá cảnh giới",
+        "{actor} mang sự trầm tĩnh vững vàng tôi luyện sau lần vượt ngưỡng đại cảnh giới",
+        "{actor} ghi nhớ ánh sáng minh ngộ lan tỏa khi cánh cửa cảnh giới mới mở ra",
+        "{actor} giữ mãi niềm vui sâu lắng của ngày bao năm khổ tu kết trái đột phá",
+        "{actor} mang khí độ khác biệt của căn cơ vừa bước sang tầm vóc mới"
+      ]
+    },
+    "cores_trait_shift": {
+      "default": [
+        "{actor} dần tôi luyện tâm tính trở nên {new_trait} dưới sức nặng năm tháng",
+        "{actor} ngày càng trở nên {new_trait} sau chuỗi biến cố định hình đạo tâm",
+        "{actor} bộc lộ rõ nét phong thái {new_trait} qua bao phen chạm mặt sóng gió",
+        "{actor} thay đổi hẳn sang hướng {new_trait}, để kinh nghiệm viết lại thói quen cũ",
+        "{actor} chuyển rõ khí chất bên ngoài về phía {new_trait} theo năm tháng tu hành",
+        "{actor} bước ra từ những thử thách gần đây với nét tính cách {new_trait} rõ rệt",
+        "{actor} định hình tâm tính {new_trait} từ những ký ức khó thể phai mờ",
+        "{actor} trầm ngâm chiêm nghiệm rồi rèn mình theo khuôn mẫu {new_trait}",
+        "{actor} mang lấy thái độ {new_trait} hiếm thấy hồi còn trẻ tuổi",
+        "{actor} lặng lẽ chuyển sang nét {new_trait}, khiến cố nhân không khỏi bất ngờ",
+        "tâm cảnh {actor} chín muồi theo chiều {new_trait} khi kỷ niệm chồng chất",
+        "{actor} bộc lộ sắc thái {new_trait} mới mẻ tôi luyện giữa chốn giang hồ"
+      ],
+      "with_old": [
+        "{actor} rũ bỏ nếp cũ {old_trait}, chuyển hẳn sang tâm tính {new_trait}",
+        "{actor} giã từ nét {old_trait} thời trẻ để khoác lên bản lĩnh {new_trait}",
+        "{actor} đánh đổi thói quen {old_trait} lấy phong thái {new_trait} từng trải",
+        "{actor} xoay chuyển tâm cảnh từ {old_trait} sang {new_trait} trước sức ép ký ức",
+        "{actor} vượt qua bản tính {old_trait} ngày xưa, trở nên rõ rệt {new_trait}",
+        "{actor} chuyển mình từ {old_trait} sang {new_trait} sau những bài học đắt giá",
+        "{actor} gác lại nét {old_trait} cũ kỹ để đi theo hướng {new_trait}",
+        "{actor} để phong ba cuộc đời biến tâm hồn {old_trait} thành sắc thái {new_trait}",
+        "{actor} từng bước rời xa khuynh hướng {old_trait} để hướng về vẻ {new_trait}",
+        "{actor} khiến đồng đạo ngạc nhiên khi đổi từ {old_trait} sang nét {new_trait}"
+      ]
+    },
+    "cores_lineage_founded": {
+      "blood": [
+        "{actor} khai lập huyết mạch thế gia {lineage}, cắm rễ một dòng họ mới",
+        "{actor} dựng lập bài vị tổ đường cho {lineage}, chính thức xướng danh tân tộc",
+        "{actor} thành lập {lineage} làm chốn che chở cho hậu duệ và giữ gìn gia phong",
+        "{actor} cử hành lễ tế tổ khai sinh {lineage} trước mặt thân quyến",
+        "{actor} khắc ghi tộc quy khai cơ cho {lineage}, mở đầu thế gia truyền đời",
+        "{actor} quy tụ con cháu dưới lá cờ mới mang danh hiệu {lineage}",
+        "{actor} gây dựng cơ nghiệp vững chắc cho {lineage}",
+        "{actor} thắp sáng hương hỏa tổ đường {lineage}, mở trang đầu gia phả",
+        "{actor} gắn kết huyết thống và thanh danh qua việc sáng lập {lineage}",
+        "{actor} trao cho đời sau một danh xưng kiêu hãnh khi dựng nên {lineage}"
+      ],
+      "su_mon": [
+        "{actor} khai lập đạo thống sư môn {lineage}, hệ thống hóa tâm đắc cả đời",
+        "{actor} chính thức mở mạch truyền thừa {lineage} đón người kế vị",
+        "{actor} sáng lập {lineage} để lưu truyền tinh hoa đại đạo qua nhiều thế hệ",
+        "{actor} tập hợp môn đồ trung kiên cử hành lễ khai môn cho {lineage}",
+        "{actor} định lập môn quy khai tông cho {lineage}, dựng nền truyền thừa bền vững",
+        "{actor} giương cao đạo hiệu {lineage}, nối liền thầy trò trong một mạch học thuật",
+        "{actor} biến lĩnh ngộ khổ tu thành đạo thống sống động mang tên {lineage}",
+        "{actor} mở rộng giảng đường {lineage}, đón chào những tu sĩ cầu đạo nghiêm cẩn",
+        "{actor} khắc dựng di sản học thuật và võ đạo khi lập nên {lineage}",
+        "{actor} bảo đảm tuyệt kỹ bản thân sống mãi vượt qua thọ nguyên nhờ sáng lập {lineage}"
+      ],
+      "default": [
+        "{actor} khai lập {lineage}, khắc dấu ấn dài lâu vào sử sách đại lục",
+        "{actor} sáng lập {lineage} nhằm đưa danh hiệu và tôn chỉ của mình vươn xa",
+        "{actor} dựng cao cờ hiệu {lineage}, mở đầu dòng truyền thừa đáng tự hào",
+        "{actor} đặt nền móng cho {lineage} trước sự chứng kiến tán đồng của đồng đạo",
+        "{actor} lập nên {lineage} làm điểm tựa vững chãi cho thế hệ kế tiếp",
+        "{actor} đóng ấn khai lập {lineage} với tâm nguyện trường tồn"
+      ]
+    },
+    "cores_coloc_duel": {
+      "lethal": [
+        "{actor} chém gục và lấy mạng {target} trong cuộc chạm trán khốc liệt không khoan nhượng",
+        "{actor} hạ sát {target} giữa trận tử chiến bất ngờ nơi địa bàn tranh chấp",
+        "{actor} giao chiến sinh tử và đoạt mạng {target}, chỉ một người bước ra toàn vẹn",
+        "{actor} xuyên thủng hộ thuẫn cuối cùng, hạ sát {target} trong trận đọ sức đẫm máu",
+        "{actor} kết thúc cuộc đụng độ nảy lửa bằng việc giết chết {target} ngay tại chỗ",
+        "{actor} áp đảo và đoạt mạng {target} trong màn quyết đấu tàn khốc",
+        "{actor} đáp trả sát ý của {target} bằng đòn phản công chí mạng lấy đi tính mạng đối thủ",
+        "{actor} đánh gục và hạ sát {target} giữa cơn mưa kiếm khí và linh hỏa chết chóc",
+        "{actor} khiến {target} vẫn lạc giữa tàn trận vỡ vụn sau cuộc va chạm sinh tử",
+        "{actor} sống sót qua trận tao ngộ nghiệt ngã khi chém chết {target}"
+      ],
+      "upset": [
+        "{actor} gây chấn động khi quật ngã đối thủ cửa trên {target} trong màn lật kèo ngoạn mục",
+        "{actor} phá tan mọi dự đoán, đánh bại {target} bằng thời cơ xuất chiêu táo bạo",
+        "{actor} cắt đứt tiết tấu hùng mạnh của {target}, lập nên chiến thắng vượt cấp lẫy lừng",
+        "{actor} xoay chuyển thế cờ trước {target} được đánh giá cao hơn hẳn",
+        "{actor} vượt qua {target} giữa tỷ lệ chênh lệch khiến đám đông xôn xao bàn tán",
+        "{actor} đảo lộn mọi phán đoán khi đánh bại đối thủ mạnh hơn là {target}",
+        "{actor} chớp lấy khe hở mong manh để thắng ngược {target} đầy bất ngờ",
+        "{actor} chứng minh thực chiến sắc bén đủ vượt qua danh tiếng lừng lẫy của {target}"
+      ],
+      "victory": [
+        "{actor} đánh bại {target} trong màn giao phong sắc bén mà không đẩy tới cửa tử",
+        "{actor} buộc {target} phải lùi bước sau cuộc tỷ thí dồn dập kiếm pháp và thần thông",
+        "{actor} chiếm thượng phong trước {target} trong trận đấu gay cấn rồi cả hai cùng thu chiêu",
+        "{actor} thắng thuyết phục trước {target} trong màn đọ sức bất chợt đầy kịch tính",
+        "{actor} bẻ gãy thế công của {target} chỉ trong vài hiệp giao thủ gọn gàng",
+        "{actor} ăn miếng trả miếng cùng {target} và giành phần thắng rõ rệt",
+        "{actor} chặn đứng khí thế của {target} bằng màn trình diễn võ đạo lão luyện",
+        "{actor} vượt qua {target} trong cuộc tỷ thí nảy lửa nhưng vẫn lưu lại đường sống",
+        "{actor} chứng tỏ khả năng vận chuyển linh lực sắc bén hơn hẳn trước {target}",
+        "{actor} đẩy lùi lời khiêu khích của {target} và giành chiến thắng trước mắt người qua đường"
+      ],
+      "nonlethal": [
+        "{actor} thắng thế trước {target} trong một trận tỷ thí điểm đến là dừng",
+        "{actor} buộc {target} chịu thua sau vài hiệp so tài kiếm pháp ôn hòa",
+        "{actor} chiếm ưu thế trước {target} trong màn luận võ bất chợt rồi thu kiếm đúng lúc",
+        "{actor} vượt qua {target} trong cuộc giao thủ cân tài cân sức không đổ máu",
+        "{actor} chặn đứng thế công của {target} bằng chiêu thức chừng mực đầy bản lĩnh",
+        "{actor} giành phần thắng gọn gàng trước {target} trong cuộc so kè võ đạo"
+      ],
+      "default": [
+        "{actor} giao phong kịch liệt và thắng thế trước {target} trong trận tỷ thí bất ngờ",
+        "{actor} chiếm ưu thế trước {target} sau màn va chạm ngắn ngủi mà sắc lạnh",
+        "{actor} giành phần thắng trong cuộc xung đột bất chợt với {target}",
+        "{actor} đáp trả sự khiêu khích của {target} bằng một trận giao thủ dứt khoát",
+        "{actor} đẩy lùi {target} giữa luồng kiếm khí khuấy động cả một góc trời",
+        "{actor} giải quyết tranh chấp bất ngờ cùng {target} bằng đao kiếm và pháp lực"
+      ]
+    },
+    "cores_coloc_bond": {
+      "dao_lu": [
+        "{actor} cùng {target} chính thức kết thành Đạo Lữ sau khi hai con đường giao hòa",
+        "{actor} trao lời thề Đạo Lữ trang trọng bên {target} dưới bầu trời thanh tĩnh",
+        "{actor} tìm thấy bạn đồng hành trọn đời nơi {target}, kết nên lương duyên bền chặt",
+        "{actor} và {target} gắn kết tâm ý cùng tiên lộ qua hôn ước Đạo Lữ",
+        "{actor} gửi trao lời hứa Đạo Lữ thủy chung bền vững tới {target}",
+        "{actor} nguyện sánh bước dài lâu trên con đường tu tiên cùng {target}",
+        "{actor} lập nên minh ước Đạo Lữ thắm thiết bên {target}",
+        "{actor} cùng {target} se duyên Đạo Lữ trong sự chúc phúc ấm áp"
+      ],
+      "sworn": [
+        "{actor} cùng {target} nâng chén kết nghĩa huynh đệ, thề đồng sinh cộng tử",
+        "{actor} lập minh ước kết nghĩa cùng {target} sau khi tâm đắc khí phách của nhau",
+        "{actor} kết giao nghĩa khí bền chặt với {target}, nguyện tương trợ lúc nguy nan",
+        "{actor} và {target} chính thức kết nghĩa kim lan khiến đồng đạo khen ngợi",
+        "{actor} nắm tay {target} lập lời thề chia ngọt sẻ bùi giữa giang hồ",
+        "{actor} dựng nên tình nghĩa huynh đệ kiên cố cùng {target}",
+        "{actor} thề luôn đứng sau tương trợ {target} qua bao mùa sóng gió",
+        "{actor} và {target} kết thành nghĩa huynh đệ sau cuộc tương phùng tâm đắc"
+      ],
+      "master_disciple": [
+        "{actor} chính thức thu nhận {target}, kết nên danh phận sư đồ trang trọng",
+        "{actor} đón {target} vào dưới trướng, mở ra mối duyên truyền đạo lâu dài",
+        "{actor} nhìn ra tư chất hiếm có nơi {target} và lập ước sư đồ",
+        "{actor} bắt đầu đích thân chỉ điểm tu hành cho {target} sau cuộc gặp hữu duyên",
+        "{actor} truyền thụ tâm pháp quý báu cho {target}, khai mở sợi dây sư môn",
+        "{actor} kết nối với {target} qua lễ bái sư nghiêm cẩn",
+        "{actor} đánh giá cao đạo tâm vững vàng của {target} và hứa dốc lòng dìu dắt",
+        "{actor} nhận {target} làm đệ tử thân tín nối tiếp bước đường cầu đạo"
+      ],
+      "reconcile": [
+        "{actor} cùng {target} gác lại hiềm khích xưa, chính thức giảng hòa",
+        "{actor} chủ động bắt tay hòa giải với {target}, xóa tan mối rạn nứt năm cũ",
+        "{actor} nâng chén cùng {target} để hóa giải bao mùa oán hận chất chồng",
+        "{actor} và {target} thẳng thắn trò chuyện, hóa thù thành bạn trong bất ngờ",
+        "{actor} bỏ qua lỗi cũ cho {target}, đưa hai bên trở lại thế hòa hảo",
+        "{actor} khép lại mối bất hòa kéo dài với {target} bằng thái độ khoan dung",
+        "{actor} và {target} thu kiếm làm hòa, khép lại trang thù hận cũ kỹ",
+        "{actor} nối lại giao tình cùng {target} sau nhiều năm lạnh nhạt xa cách"
+      ],
+      "friend": [
+        "{actor} kết nên tình bạn nồng hậu cùng {target} sau lần tình cờ tương ngộ",
+        "{actor} đàm đạo tu hành cùng {target}, nhanh chóng nảy sinh sự kính trọng lẫn nhau",
+        "{actor} đứng ra tương trợ {target} lúc khó khăn và thu về một bằng hữu tin cậy",
+        "{actor} đối ẩm bàn luận thế sự với {target}, thắt chặt mối thiện duyên mới",
+        "{actor} tìm thấy tiếng nói chung bất ngờ bên {target}",
+        "{actor} nhận được lòng cảm kích sâu sắc của {target} nhờ sự giúp đỡ kịp thời",
+        "{actor} cùng {target} chia tay trong hòa khí, để lại mối tin cậy bền vững",
+        "{actor} trò chuyện thâu đêm cùng {target}, gieo mầm cho tình bạn lâu bền",
+        "{actor} trao đổi tín vật kết giao cùng {target} trước lúc lên đường",
+        "{actor} hình thành tình bằng hữu đầy hứa hẹn với {target} giữa thời cuộc biến động"
+      ],
+      "default": [
+        "{actor} kết nên giao tình nồng hậu cùng {target} sau lần tình cờ tương ngộ",
+        "{actor} đàm đạo tu hành cùng {target}, nhanh chóng nảy sinh sự kính trọng lẫn nhau",
+        "{actor} đối ẩm bàn luận thế sự với {target}, thắt chặt mối thiện duyên mới",
+        "{actor} tìm thấy tiếng nói chung bất ngờ bên {target}",
+        "{actor} trao đổi tín vật kết giao cùng {target} trước lúc lên đường",
+        "{actor} xóa tan khoảng cách cũ với {target} qua một cuộc gặp thuận hòa"
+      ]
+    },
+    "cores_coloc_betrayal": {
+      "betrayal": [
+        "{actor} phụ bạc lòng tin của {target} bằng hành động phản bội cay nghiệt",
+        "{actor} đột ngột trở mặt với {target}, đập vỡ mối liên kết lâu năm",
+        "{actor} tiết lộ kế hoạch cơ mật của {target} cho phe đối địch",
+        "{actor} bỏ rơi {target} giữa thời khắc sinh tử để mưu cầu lợi ích riêng",
+        "{actor} ngang nhiên bội ước trước lời hứa đã trao cho {target}",
+        "{actor} đánh đổi niềm tin của {target} lấy món lợi lạnh lùng",
+        "{actor} giáng xuống {target} cú phản bội khiến mọi giao tình đổ vỡ",
+        "{actor} cắt đứt tình nghĩa cùng {target} bằng thủ đoạn hai mặt tinh vi",
+        "{actor} chọn tư lợi phũ phàng thay vì giữ trọn chữ tín với {target}",
+        "{actor} khiến {target} bàng hoàng trước nhát dao phản trắc không ai ngờ tới"
+      ],
+      "grudge": [
+        "{actor} va chạm gay gắt với {target}, kết thành mối oán thù sâu nặng",
+        "{actor} lời qua tiếng lại đầy cay nghiệt cùng {target}, gieo mầm hiềm khích khó gỡ",
+        "{actor} ôm lòng căm hận {target} sau một phen xung đột mất mặt",
+        "{actor} và {target} chia tay trong ánh mắt lạnh lẽo, từ đây kết oán lâu dài",
+        "{actor} thề sẽ không bỏ qua mối nhục vừa chịu trước mặt {target}",
+        "{actor} vạch rõ ranh giới thù địch với {target}, đẩy bất đồng thành ác cảm",
+        "{actor} quay bước khỏi {target} với nỗi hằn học hằn sâu trong lòng",
+        "{actor} cùng {target} ghim chặt mối hiềm khích mới, hứa hẹn ngày tái ngộ sóng gió"
+      ],
+      "ambush": [
+        "{actor} bất ngờ giáng đòn đánh lén đầy phản trắc xuống {target} không kịp phòng bị",
+        "{actor} giả vờ hòa nhã rồi lập tức ra tay tập kích {target} từ phía sau",
+        "{actor} dụ {target} sa vào cạm bẫy giăng sẵn, xé nát mọi lòng tin từng có",
+        "{actor} trở mặt vung kiếm nhắm vào {target} đúng khoảnh khắc sơ hở",
+        "{actor} bày sẵn độc kế hại {target} ngay dưới lớp vỏ ngoài thân thiện",
+        "{actor} chà đạp lời ước tạm hòa khi bất ngờ phục kích {target}",
+        "{actor} lợi dụng lúc {target} hạ thấp cảnh giác để tung đòn hiểm ác",
+        "{actor} đáp lại sự tin cậy của {target} bằng một pha đánh úp tàn nhẫn"
+      ],
+      "theft": [
+        "{actor} lén cuỗm sạch chiến lợi phẩm vốn thuộc phần của {target}",
+        "{actor} lật lọng cướp lấy bảo vật tranh chấp ngay trước mũi {target} lúc hỗn loạn",
+        "{actor} phá vỡ giao ước hợp tác và vơ vét thành quả khổ công của {target}",
+        "{actor} biến mất trong màn đêm sau khi khoắng sạch kho đồ quý của {target}",
+        "{actor} âm thầm giấu riêng kỳ vật sau lưng {target}, biến bạn thành thù",
+        "{actor} bán rẻ chữ tín với {target} chỉ vì món lợi linh thạch trước mắt"
+      ],
+      "default": [
+        "{actor} phụ bạc lòng tin của {target} bằng hành động phản bội cay nghiệt",
+        "{actor} đột ngột trở mặt với {target}, đập vỡ mối liên kết mong manh",
+        "{actor} ngầm phá hoại {target} từ bên trong, gieo mầm thù hận sâu sắc",
+        "{actor} âm thầm phá hỏng toàn bộ sắp xếp của {target} sau lưng",
+        "{actor} giáng xuống {target} cú phản bội khiến mọi giao tình hoàn toàn đổ vỡ",
+        "{actor} khiến {target} bàng hoàng trước nhát dao phản trắc không ai ngờ tới"
+      ]
+    },
+    "cores_dynamic_era_shift": {
+      "warring_sects": [
+        "xung đột biên giới và áp lực bá quyền đẩy toàn đại lục bước vào kỷ nguyên {era}",
+        "những mối thù tông môn xé rách hòa ước cũ, khai mở thời đại {era}",
+        "trống chiến rền vang khắp biên ải báo hiệu buổi đầu nghiệt ngã của {era}",
+        "huyết thù chồng chất và đại quân xuất chinh cuốn các châu quận vào {era}",
+        "minh ước đổ vỡ cùng tham vọng bành trướng mở màn thời kỳ {era}",
+        "chiến sự leo thang kéo mọi sơn môn lớn nhỏ vào vòng xoáy {era}"
+      ],
+      "immortal_ascendance": [
+        "làn sóng đột phá đỉnh cao và đạo thống hưng thịnh mở ra kỷ nguyên {era}",
+        "sự xuất hiện dồn dập của bậc Nguyên Anh và Hóa Thần khai mở thời đại {era}",
+        "thiên tượng rực rỡ cùng vô số kỳ tích tu luyện báo hiệu {era}",
+        "lớp thiên kiêu và trưởng lão đắc đạo nở rộ đưa đại lục tiến vào {era}",
+        "linh triều dồi dào và những lần độ kiếp vang dội mở màn {era}",
+        "toàn cõi hân hoan bước vào thời kỳ {era} khi đại năng liên tiếp xuất thế"
+      ],
+      "golden_trade": [
+        "các kỳ đấu giá sầm uất và tuyến quan đạo thông suốt mở ra kỷ nguyên {era}",
+        "hải lộ bình yên cùng bảo khố sung túc báo hiệu thời đại {era}",
+        "phường thị phồn hoa và vật giá ổn định khai mở thời kỳ {era}",
+        "dòng chảy linh thạch sôi động qua các trung tâm thương mại đánh dấu {era}",
+        "thương đội tấp nập và thịnh hội nối tiếp mở màn kỷ nguyên {era}",
+        "những thương ước thuận hòa đưa toàn đại lục vào thời thịnh trị {era}"
+      ],
+      "demon_tide": [
+        "thú triều dâng cao và kiếp nạn biên cương đẩy nhân gian vào kỷ nguyên {era}",
+        "hộ trận biên giới sụp đổ cùng tà khí lan tràn báo hiệu thời đại {era}",
+        "hiểm họa liên tiếp và ma chướng hoành hành nhấn chìm các châu vào {era}",
+        "tiền đồn tan vỡ và sóng dữ yêu ma khai mở thời kỳ đầy bất trắc {era}",
+        "điềm dữ dồn dập từ vùng hoang vu mở màn kỷ nguyên {era}",
+        "tai họa nối tiếp buộc chư phái phải gồng mình chống đỡ giữa {era}"
+      ],
+      "waning_qi": [
+        "linh mạch cạn dần và cảnh khan hiếm tài nguyên đẩy đại lục vào kỷ nguyên {era}",
+        "linh khí thiên địa suy giảm cùng làn sóng tích trữ báo hiệu thời đại {era}",
+        "mùa linh thảo thất bát và bình cảnh thêm khắc nghiệt khai mở {era}",
+        "nguồn linh tài thưa thớt kéo các tông môn vào cuộc tranh đoạt của {era}",
+        "cuộc giành giật từng mạch linh khí mở màn thời kỳ gian khó {era}",
+        "đợt thoái trào lặng lẽ của linh khí đưa giới tu sĩ bước vào {era}"
+      ],
+      "great_compact": [
+        "hòa bình bền vững và minh ước được tôn trọng mở ra kỷ nguyên {era}",
+        "sự kiềm chế ngoại giao cùng các đại công trình khởi sắc báo hiệu {era}",
+        "chuỗi năm yên ổn hiếm có trên toàn cõi khai mở thời đại {era}",
+        "mạng lưới đồng minh vững chắc và biên giới thanh bình đánh dấu {era}",
+        "quan hệ tông môn hòa hảo cùng dân sinh sung túc mở màn {era}",
+        "sự trị vì ổn định của các đại sơn môn đưa đại lục tiến vào {era}"
+      ],
+      "default": [
+        "dòng chảy đại lục đổi chiều đưa giới tu tiên bước sang kỷ nguyên {era}",
+        "bao thập niên tích tụ biến chuyển cuối cùng mở ra thời đại {era}",
+        "sử quan khắp nơi đồng loạt ghi nhận bình minh của {era}",
+        "toàn đại lục sang trang sử mới mang danh hiệu {era}",
+        "những làn sóng sâu xa về chính sự và linh khí báo hiệu {era}",
+        "một bầu không khí thời đại mới bao trùm khắp cõi khi {era} bắt đầu"
+      ]
+    },
+    "cores_great_power_shift": {
+      "hegemon_change": [
+        "{sect} xác lập ngôi vị bá chủ đại lục không thể tranh cãi, vượt qua {other_sect}",
+        "{sect} vươn lên đứng đầu thiên hạ, nắm giữ vị trí số một Đại Thế Lực",
+        "{sect} soán ngôi {other_sect} để độc chiếm đỉnh cao quyền lực toàn cõi",
+        "{sect} áp đặt uy thế bá chủ lên toàn bộ lục đại thế lực",
+        "{sect} bỏ xa quần hùng để trở thành thế lực cầm trịch đại lục",
+        "{sect} đoạt lấy ngôi minh chủ thiên hạ, kéo theo những lời xì xào liên minh đối trọng"
+      ],
+      "top6_enter": [
+        "{sect} chính thức lọt vào Lục Đại Thế Lực, làm đổi mới bàn cờ ngoại giao",
+        "{sect} vươn mình bước vào hàng ngũ sáu đại thế lực hàng đầu đại lục",
+        "{sect} giành được sự công nhận trong bảng Lục Đại Thế Lực",
+        "{sect} bứt phá vào nhóm sáu cường phái nhờ thực lực và cương thổ tăng vọt",
+        "{sect} đoạt lấy một ghế danh giá trong hàng ngũ Đại Thế Lực",
+        "{sect} buộc các cựu đại phái phải nhường chỗ trên bảng xếp hạng Lục Đại Thế Lực"
+      ],
+      "top6_exit": [
+        "{sect} rơi khỏi bảng Lục Đại Thế Lực khi các đối thủ đồng loạt vượt lên",
+        "{sect} đánh mất vị trí trong sáu đại thế lực sau nhiều mùa suy yếu",
+        "{sect} tụt khỏi nhóm sáu cường phái hàng đầu, làm mờ nhạt uy danh trăm năm",
+        "{sect} không giữ nổi ghế Đại Thế Lực giữa sức ép cạnh tranh gay gắt",
+        "{sect} ngậm ngùi nhìn danh hiệu mình rời khỏi bảng Lục Đại Thế Lực",
+        "{sect} thu hẹp tầm ảnh hưởng và chính thức rời hàng ngũ Lục Đại Thế Lực"
+      ],
+      "sect_promoted": [
+        "{sect} vươn lên từ tiểu tông môn để chính thức tấn phong Đại Tông Môn",
+        "{sect} tự lập cương thổ và bước lên vị thế một Đại Tông Môn mới nổi",
+        "{sect} khép lại bao năm mở mang bằng danh vị Đại Tông Môn xứng đáng",
+        "{sect} bước ra vũ đài đại lục với tư cách một Đại Tông Môn hùng mạnh",
+        "{sect} thoát khỏi thân phận tiểu phái để sánh vai cùng chư vị Đại Tông Môn",
+        "{sect} củng cố quyền làm chủ một phương, chính thức ghi danh Đại Tông Môn"
+      ],
+      "sect_demoted": [
+        "{sect} đánh mất danh vị Đại Tông Môn sau nhiều năm hao hụt đại năng và đất đai",
+        "{sect} buộc phải hạ xuống hàng tiểu tông môn trước thế cuộc suy tàn",
+        "{sect} buông bỏ danh xưng Đại Tông Môn để co cụm bảo toàn tàn lực",
+        "{sect} rời khỏi hàng ngũ Đại Tông Môn khi vắng bóng trụ cột Nguyên Anh suốt nhiều năm",
+        "{sect} chứng kiến sơn môn lẫy lừng một thời bị giáng xuống bậc tiểu phái",
+        "{sect} nhường lại vị trí Đại Tông Môn, bước vào giai đoạn cầm cự khiêm nhường"
+      ],
+      "sect_shattered": [
+        "{sect} sụp đổ hoàn toàn, sơn môn tan vỡ và cờ hiệu đứt gãy giữa khói lửa",
+        "{sect} bị xóa sổ khỏi bản đồ chính sự trong cơn đại nạn, môn đồ ly tán bốn phương",
+        "{sect} tan rã thảm khốc khi cứ điểm cuối cùng hóa thành đống đổ nát",
+        "{sect} chấm dứt tồn tại trên vũ đài đại lục khi tổ điện bị nghiền nát",
+        "{sect} đón nhận hồi kết bi thảm, chỉ để lại phế tích và số ít kẻ sống sót",
+        "{sect} diệt vong trong cơn phong ba dữ dội, khép lại một triều đại tông môn"
+      ],
+      "default": [
+        "{sect} tạo nên biến động lớn trên bảng xếp hạng Đại Thế Lực toàn đại lục",
+        "{sect} làm thay đổi tương quan bá quyền khắp giới tu tiên",
+        "{sect} khiến chư phái lân cận phải lập tức theo dõi sau phen biến chuyển thứ bậc",
+        "{sect} sắp xếp lại tầng lớp quyền lực đỉnh cao trong khu vực",
+        "{sect} buộc các thế lực xung quanh phải gấp rút điều chỉnh đồng minh",
+        "{sect} đánh dấu một bước ngoặt đáng chú ý trong cuộc tranh hùng Đại Thế Lực"
+      ]
+    },
+    "cores_ruin_formed": {
+      "fallen_great_sect": [
+        "sơn môn sụp đổ của {sect} hóa thành tòa di tích vĩnh viễn đầy tàn trận vỡ nát",
+        "tổ điện hoang tàn của {sect} khắc sâu thành một phế tích trường tồn trên đại lục",
+        "cứ điểm đổ nát của {sect} lắng vào tro bụi, hóa thành một tòa di tích u tịch",
+        "phần còn sót lại của {sect} chìm vào cảnh hoang phế lạnh lẽo",
+        "sự diệt vong của {sect} để lại một vùng di tích thê lương ngay giữa đất tổ xưa",
+        "những trụ đá cổ của {sect} đổ gục thành chứng tích vĩnh viễn của sự tàn lụi"
+      ],
+      "mega_battle": [
+        "trận đại chiến kinh thiên biến {place} thành cổ chiến trường hoang tàn vĩnh viễn",
+        "binh lửa tàn khốc cày nát {place}, để lại phế tích ngổn ngang chiến kỳ gãy vụn",
+        "cuộc quyết chiến dữ dội khắc lên {place} một vùng di tích khó thể phai mờ",
+        "máu xương của bao tu sĩ ngã xuống biến {place} thành bãi chiến trường ám ảnh",
+        "cơn cuồng nộ chiến tranh biến {place} thành chứng tích đổ nát lưu truyền hậu thế",
+        "đại trận tan vỡ và mặt đất cháy đen ấn định {place} thành phế tích chiến tranh"
+      ],
+      "hoa_than_fall": [
+        "sự vẫn lạc của đại năng Hóa Thần {actor} khắc lên {place} một vùng di tích chấn động",
+        "dư ba pháp tắc từ ngày chí tôn {actor} ngã xuống biến {place} thành phế tích cổ linh",
+        "chiến địa cuối cùng của {actor} tại {place} lưu lại uy áp trầm mặc và di tích bền lâu",
+        "dấu tích trận cuối rung chuyển thiên địa của {actor} biến {place} thành chốn hành hương hoang lạnh",
+        "sự ra đi của một vị Hóa Thần khiến {place} hóa thành di tích truyền kỳ cho hậu thế",
+        "dư uy kinh thế sau ngày {actor} vẫn lạc mãi mãi biến đổi diện mạo {place}"
+      ],
+      "monument": [
+        "chư vị trưởng lão còn sống dựng nên bia tưởng niệm trang nghiêm ghi nhớ {actor}",
+        "một tòa thạch bi trầm mặc được khắc lập nhằm tôn vinh di sản lớn lao của {actor}",
+        "các đại điện cùng lập nên di tích kỷ niệm nơi hành trình của {actor} khép lại",
+        "bia đá cổ được dựng lên như lời tri ân lặng lẽ trước cuộc đời phi thường của {actor}",
+        "một danh thắng tưởng niệm thành hình để lưu truyền danh tính {actor} qua nhiều thế kỷ",
+        "môn đồ bốn phương tụ hội dựng bia lưu danh cho bậc tiền bối {actor}"
+      ],
+      "default": [
+        "biến cố kinh thiên khắc lên {place} một tòa di tích vĩnh viễn",
+        "đá vỡ và linh khí tàn dư biến {place} thành vùng phế tích trường tồn",
+        "một chứng tích đổ nát hình thành ngay nơi điện đài từng đứng vững",
+        "vết sẹo của cơn phong ba vừa qua để lại một di tích mới trên đại lục",
+        "trận pháp vỡ nát và gỗ cháy biến {place} thành phế tích đầy ám ảnh",
+        "khách qua đường bắt đầu truyền tai nhau về vùng di tích mới xuất hiện tại {place}"
+      ]
+    },
+    "art_prefixes": [
+      "Thanh",
+      "Xích",
+      "Ngọc",
+      "Hư Không",
+      "Tinh Lạc",
+      "Vân",
+      "Hàn Sương",
+      "Cửu Lôi",
+      "Quang Minh",
+      "Huyền",
+      "Kim",
+      "Yên Vụ",
+      "Chu",
+      "Thiên Tinh",
+      "Tĩnh",
+      "Cửu Chuyển"
+    ],
+    "art_cores": [
+      "Liên",
+      "Long",
+      "Phượng",
+      "Hạc",
+      "Hổ",
+      "Hà",
+      "Sơn",
+      "Phong",
+      "Nguyệt",
+      "Nhật",
+      "Tùng",
+      "Mai",
+      "Liễu",
+      "Đào",
+      "Lĩnh",
+      "Linh"
+    ],
+    "art_suffixes": [
+      "Kiếm Điển",
+      "Chưởng Kinh",
+      "Thổ Nạp Quyết",
+      "Đạo Chân Ngôn",
+      "Thần Hồn Pháp",
+      "Quyền Phổ",
+      "Đao Thức",
+      "Tâm Kinh",
+      "Bộ Pháp",
+      "Ấn Quyết",
+      "Chỉ Pháp",
+      "Hành Khí Luận"
+    ],
+    "relic_prefixes": [
+      "Xích",
+      "Thanh",
+      "Tinh Quang",
+      "Hư Không",
+      "Hàn Băng",
+      "Thiên Lôi",
+      "Hoàng Kim",
+      "Minh Nguyệt",
+      "Huyền Thiết",
+      "Linh",
+      "Bạch Vân",
+      "Cửu Thiên",
+      "Bích",
+      "Hoàng Hôn",
+      "Triều Dương",
+      "Cổ"
+    ],
+    "relic_cores": [
+      "Ngọc",
+      "Liên",
+      "Phượng",
+      "Long",
+      "Thanh Đồng",
+      "Thủy Tinh",
+      "Hổ Phách",
+      "Chu Sa",
+      "Bạch Ngân",
+      "San Hô",
+      "Bạch Hạc",
+      "Huyền Quy",
+      "Linh Trúc",
+      "Minh Châu",
+      "Cổ Nghiên",
+      "Thiên Tàm"
+    ],
+    "relic_suffixes": [
+      "Bảo Kính",
+      "Linh Chung",
+      "Dược Đỉnh",
+      "Cổ Ấn",
+      "Thần Đao",
+      "Linh Kiếm",
+      "Bảo Tháp",
+      "Chiến Phiên",
+      "Linh Châu",
+      "Ngọc Tiêu",
+      "Phù Bút",
+      "Hồn Đăng"
+    ],
+    "lineage_blood_formats": [
+      "{founder} Huyết Mạch",
+      "{surname} Thị Thế Gia",
+      "{surname} Gia Chi Tộc",
+      "{surname} Thị Tông Tộc"
+    ],
+    "lineage_sumon_formats": [
+      "{founder} Đạo Thống",
+      "{founder} Sư Môn",
+      "{founder} Truyền Thừa",
+      "{founder} Nhất Mạch"
+    ],
+    "frame_banks": [
+      {
+        "id": "witness",
+        "join": " ",
+        "weight": 5,
+        "parts": [
+          [
+            "Sử quan",
+            "Thám tử",
+            "Trưởng lão",
+            "Tán tu",
+            "Thương khách",
+            "Chấp sự",
+            "Đệ tử",
+            "Sứ giả",
+            "Quần hùng",
+            "Đạo hữu",
+            "Tiền bối",
+            "Khách lữ",
+            "Môn nhân",
+            "Chiến tu",
+            "Ẩn sĩ",
+            "Lão bối",
+            "Tu sĩ",
+            "Kỳ nhân",
+            "Võ giả",
+            "Đan sư",
+            "Trận sư",
+            "Luyện sư",
+            "Lữ khách",
+            "Tuần tra",
+            "Hành giả",
+            "Mặc khách",
+            "Kiếm khách",
+            "Đao khách"
+          ],
+          [
+            "ghi nhận việc",
+            "loan tin rằng",
+            "chứng kiến cảnh",
+            "truyền tai rằng",
+            "kể lại việc",
+            "bàn tán khi",
+            "khắc ghi việc",
+            "chép lại chuyện",
+            "nhắc mãi chuyện",
+            "đồn đại rằng",
+            "xác nhận việc",
+            "đưa tin rằng",
+            "nhìn thấy cảnh",
+            "nghe nói rằng",
+            "dõi theo cảnh",
+            "tiết lộ rằng",
+            "tường thuật việc",
+            "báo tin rằng",
+            "lưu truyền chuyện",
+            "chuyển tin rằng"
+          ]
+        ]
+      },
+      {
+        "id": "winds",
+        "join": " ",
+        "weight": 2,
+        "parts": [
+          [
+            "Gió thu",
+            "Gió đông",
+            "Gió xuân",
+            "Gió hạ",
+            "Gió núi",
+            "Gió lạnh",
+            "Gió chiều",
+            "Gió sớm",
+            "Gió đêm",
+            "Gió bấc"
+          ],
+          [
+            "thổi qua khi",
+            "cuốn tới lúc",
+            "lướt nhẹ khi",
+            "rít khẽ lúc",
+            "tràn về khi",
+            "dịu lại lúc",
+            "nổi lên khi",
+            "xào xạc lúc",
+            "vờn quanh khi",
+            "lùa qua lúc",
+            "đưa hơi lạnh khi",
+            "mang tin tới lúc"
+          ]
+        ]
+      },
+      {
+        "id": "mists_rain",
+        "join": " ",
+        "weight": 2,
+        "parts": [
+          [
+            "Sương sớm",
+            "Sương chiều",
+            "Sương đêm",
+            "Sương núi",
+            "Mưa xuân",
+            "Mưa thu",
+            "Mưa bụi",
+            "Mây chiều",
+            "Mây trắng",
+            "Mây đen"
+          ],
+          [
+            "giăng mờ khi",
+            "tan dần lúc",
+            "phủ kín khi",
+            "kéo tới lúc",
+            "lắng xuống khi",
+            "trôi qua lúc",
+            "buông xuống khi",
+            "nhạt dần lúc",
+            "dâng lên khi",
+            "bao phủ lúc",
+            "che khuất ánh trăng khi",
+            "chậm rãi tản đi lúc"
+          ]
+        ]
+      },
+      {
+        "id": "sounds",
+        "join": " ",
+        "weight": 1,
+        "parts": [
+          [
+            "Chuông chiều",
+            "Chuông sớm",
+            "Chuông đồng",
+            "Trống chiến",
+            "Trống canh",
+            "Tiếng chuông",
+            "Tiếng trống",
+            "Tiếng hạc"
+          ],
+          [
+            "ngân vang khi",
+            "dội xa lúc",
+            "vọng lại khi",
+            "lắng dần lúc",
+            "rền vang khi",
+            "cất lên lúc",
+            "dừng lại khi",
+            "lan xa lúc",
+            "đổ hồi khi",
+            "vẳng tới lúc"
+          ]
+        ]
+      },
+      {
+        "id": "lights",
+        "join": " ",
+        "weight": 1,
+        "parts": [
+          [
+            "Trăng thu",
+            "Trăng lạnh",
+            "Trăng khuya",
+            "Trăng sáng",
+            "Đèn lồng",
+            "Đèn hoa",
+            "Ánh trăng",
+            "Ánh đèn"
+          ],
+          [
+            "soi tỏ lúc",
+            "hắt bóng khi",
+            "dịu nhẹ lúc",
+            "lấp lánh khi",
+            "mờ dần lúc",
+            "sáng tỏ khi",
+            "tỏa sáng lúc",
+            "nghiêng bóng khi",
+            "chập chờn lúc",
+            "rọi xuống khi"
+          ]
+        ]
+      },
+      {
+        "id": "temporal_markers",
+        "join": ", ",
+        "weight": 2,
+        "parts": [
+          [
+            "Đầu xuân",
+            "Cuối xuân",
+            "Đầu hạ",
+            "Cuối hạ",
+            "Đầu thu",
+            "Cuối thu",
+            "Đầu đông",
+            "Cuối đông",
+            "Canh ba",
+            "Canh tư",
+            "Sáng sớm",
+            "Chiều tà",
+            "Đêm khuya",
+            "Nửa đêm",
+            "Giao mùa",
+            "Cuối năm"
+          ],
+          [
+            "năm ấy",
+            "hôm ấy",
+            "mùa ấy",
+            "lặng lẽ",
+            "bất ngờ",
+            "không báo trước",
+            "giữa giang hồ",
+            "trong yên ắng",
+            "dưới trời cao",
+            "ngoài dự liệu",
+            "tưởng như tĩnh lặng",
+            "khi sương còn đọng"
+          ]
+        ]
+      },
+      {
+        "id": "clause_preps",
+        "join": ", ",
+        "weight": 2,
+        "parts": [
+          [
+            "Trước lúc",
+            "Sau khi",
+            "Ngay khi",
+            "Đúng lúc",
+            "Trong lúc",
+            "Giữa lúc"
+          ],
+          [
+            "bình minh ló rạng",
+            "sương chiều buông xuống",
+            "linh khí dao động",
+            "gió núi nổi lên",
+            "hồi chuông vừa dứt",
+            "thiên tượng đổi màu",
+            "trà lâu vắng khách",
+            "phiên chợ tan dần",
+            "đêm khuya tĩnh mịch",
+            "mây đen kéo tới",
+            "hương trầm vừa tàn",
+            "thương đội rời bến",
+            "ánh trăng lên đỉnh",
+            "khói chiều bảng lảng",
+            "trống canh vừa điểm",
+            "nắng sớm trải vàng",
+            "gió lạnh tràn về",
+            "mưa núi vừa tạnh",
+            "cửa thành vừa mở",
+            "đèn hoa vừa thắp",
+            "sứ giả vừa tới",
+            "tiếng hạc vang xa",
+            "mùa thu vừa sang",
+            "đông giá chưa tan"
+          ]
+        ]
+      },
+      {
+        "id": "when_clauses",
+        "join": ", ",
+        "weight": 1,
+        "parts": [
+          [
+            "Khi",
+            "Lúc"
+          ],
+          [
+            "gió thu nổi lên",
+            "sương sớm tan dần",
+            "chuông chiều ngân vang",
+            "linh mạch rung động",
+            "bình minh ló rạng",
+            "hoàng hôn buông xuống",
+            "trà lâu đông khách",
+            "phiên chợ vừa tan",
+            "hương trầm còn đượm",
+            "đèn hoa vừa thắp",
+            "mây chiều bảng lảng",
+            "trăng khuya lên đỉnh",
+            "thiên cơ biến động",
+            "sứ giả vừa tới",
+            "trống chiến ngừng vang",
+            "mưa xuân vừa tạnh",
+            "nắng sớm trải đều",
+            "gió đông se sắt",
+            "sương đêm phủ nhẹ",
+            "tiếng hạc vẳng qua"
+          ]
+        ]
+      },
+      {
+        "id": "amid_scenes",
+        "join": ", ",
+        "weight": 1,
+        "parts": [
+          [
+            "Giữa",
+            "Trong"
+          ],
+          [
+            "sương sớm mờ ảo",
+            "đêm khuya tĩnh mịch",
+            "cơn mưa núi nhẹ",
+            "làn khói hương mỏng",
+            "tiếng chuông chiều vẳng",
+            "khoảng lặng hiếm hoi",
+            "dòng chảy giang hồ",
+            "cảnh giao mùa lặng",
+            "ánh đèn vàng nhạt",
+            "khí trời thu lạnh",
+            "tiết đông se sắt",
+            "nắng xuân dịu nhẹ",
+            "cơn gió thu se",
+            "làn mây trắng trôi",
+            "bầu trời thu cao",
+            "màn đêm yên ả",
+            "ánh trăng bàng bạc",
+            "khung cảnh thanh tĩnh"
+          ]
+        ]
+      }
+    ]
+  }
+}

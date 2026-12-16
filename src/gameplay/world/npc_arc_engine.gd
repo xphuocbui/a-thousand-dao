@@ -23,6 +23,8 @@ extends RefCounted
 ##   or mortality (`observer_watched` is consulted strictly post-commit for `#50` replay capture).
 ## - ZERO UI signals emitted from this headless simulation kernel.
 
+const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
+
 const STATE_SEEDED := "SEEDED"
 const STATE_ABORTED := "ABORTED"
 const STATE_ACTIVE := "STAGE_ACTIVE"
@@ -59,18 +61,62 @@ const _DEFAULT_UPSET_THRESHOLD: float = 0.35
 const _DEFERRED_RIPPLES_CAP: int = 16
 const _DEFERRED_RIPPLE_MAX_AGE_SEASONS: int = 8
 
+const _DEFAULT_STAGE_MAX_SEASONS: int = 16
+const _DEFAULT_STAGE_SOFT_PIVOT_SEASON: int = 10
+
 const _DEFAULT_BASE_ADVANCE := {
-	"1": 0.45,
-	"2": 0.40,
-	"3": 0.35,
-	"4": 0.60,
+	"1": 0.30,
+	"2": 0.30,
+	"3": 0.28,
+	"4": 0.45,
 }
 
 const _DEFAULT_STAGE_COOLDOWNS := {
-	"1": 2,
-	"2": 2,
-	"3": 2,
-	"4": 2,
+	"1": 3,
+	"2": 4,
+	"3": 4,
+	"4": 3,
+}
+
+const _FAMILY_MOTIVE_TAGS := {
+	"blood_vendetta": "vengeance",
+	"forbidden_bond": "devotion",
+	"relic_scramble": "ambition",
+	"mentor_betrayal": "treachery",
+	"prodigy_rivalry": "pride",
+	"sect_schism": "doctrine",
+	"fallen_sect_revival": "restoration",
+	"hermit_inheritance": "enlightenment",
+}
+
+const _SOFT_PIVOT_OUTCOMES := {
+	"blood_vendetta": "soft_pivot_ambush",
+	"mentor_betrayal": "soft_pivot_ambush",
+	"forbidden_bond": "soft_pivot_letter",
+	"sect_schism": "soft_pivot_letter",
+	"relic_scramble": "soft_pivot_envoy",
+	"fallen_sect_revival": "soft_pivot_envoy",
+	"prodigy_rivalry": "soft_pivot_trial",
+	"hermit_inheritance": "soft_pivot_trial",
+}
+
+const _TIER01_SENIOR_RANKS := {
+	"tong_chu": true,
+	"truong_lao": true,
+	"thai_thuong": true,
+	"pho_tong": true,
+	"pho_tong_chu": true,
+	"retired_head": true,
+	"khach_khanh": true,
+	"chan_truyen": true,
+	"chap_su": true,
+	"sect_master": true,
+	"grand_elder": true,
+	"elder": true,
+	"peak_master": true,
+	"deacon_chief": true,
+	"core_disciple": true,
+	"successor": true,
 }
 
 const _DEFAULT_BASE_FATAL := {
@@ -107,6 +153,7 @@ const _TravelCostMatrix := preload("res://src/gameplay/world/npc_travel_cost_mat
 const _CastLifeEngine := preload("res://src/gameplay/world/cast_life_engine.gd")
 
 static var _cached_fam_doc_ref: Dictionary = {}
+static var _cached_agency_doc_ref: Dictionary = {}
 static var _cached_fam_idx: Dictionary = {}
 static var _trait_flag_cache: Dictionary = {}
 static var _fam_w_buf: PackedFloat64Array = PackedFloat64Array()
@@ -260,35 +307,43 @@ static func compute_family_seed_weight(
 	return base_w * ratio * eligible_mask
 
 
-## Formula G: evaluates stage advancement probability and timeout state for [param arc] at [param abs_season].
-## Returns `{p_advance: float, seasons_in_stage: int, timed_out: bool, stage: int}`.
+## Formula G: evaluates stage advancement probability, soft-pivot state, and timeout state for
+## [param arc] at [param abs_season], optionally scaled by [param arc_tempo_mult].
+## Returns `{p_advance: float, seasons_in_stage: int, timed_out: bool, should_soft_pivot: bool, stage: int}`.
 static func compute_stage_advance_prob(
-	arc: Dictionary, abs_season: int, precondition_met: bool, cfg: Dictionary = {}
+	arc: Dictionary,
+	abs_season: int,
+	precondition_met: bool,
+	cfg: Dictionary = {},
+	arc_tempo_mult: float = 1.0
 ) -> Dictionary:
 	var stage: int = clampi(int(arc.get("stage", 1)), 1, 4)
 	var entered: int = int(arc.get("stage_entered_season", abs_season))
 	var next_elig: int = int(arc.get("next_eligible_season", entered))
-	var default_max: int = maxi(1, int(cfg.get("stage_max_seasons", 12)))
+	var default_max: int = maxi(1, int(cfg.get("stage_max_seasons", _DEFAULT_STAGE_MAX_SEASONS)))
 	var stage_max: int = maxi(1, int(arc.get("stage_max_seasons", default_max)))
+	var soft_pivot_s: int = maxi(1, int(cfg.get("stage_soft_pivot_season", _DEFAULT_STAGE_SOFT_PIVOT_SEASON)))
 	var seasons_in_stage: int = maxi(0, abs_season - entered)
 	var timed_out: bool = seasons_in_stage >= stage_max
+	var should_soft_pivot: bool = (seasons_in_stage >= soft_pivot_s) and (not precondition_met) and (not timed_out)
 
 	var p_advance: float = 0.0
-	if abs_season >= next_elig and precondition_met:
-		var base_map_v: Variant = cfg.get("base_advance", null)
-		var base_map: Dictionary = base_map_v as Dictionary if base_map_v is Dictionary else _DEFAULT_BASE_ADVANCE
-		var base_p: float = float(
-			base_map.get(str(stage), base_map.get(stage, _DEFAULT_BASE_ADVANCE.get(str(stage), 0.40)))
-		)
+	if abs_season >= next_elig and (precondition_met or should_soft_pivot):
+		var base_p: float = _lookup_stage_float(cfg.get("base_advance", null), stage, float(_DEFAULT_BASE_ADVANCE.get(str(stage), 0.30)))
 		var urgency: float = float(cfg.get("urgency_per_season", 0.10))
 		var adv_floor: float = float(cfg.get("advance_floor", 0.15))
 		var adv_cap: float = float(cfg.get("advance_cap", 1.0))
-		p_advance = clampf(base_p + urgency * float(seasons_in_stage), adv_floor, adv_cap)
+		var raw_p: float = base_p + urgency * float(seasons_in_stage)
+		if is_equal_approx(arc_tempo_mult, 1.0):
+			p_advance = clampf(raw_p, adv_floor, adv_cap)
+		else:
+			p_advance = clampf(raw_p * maxf(0.0, arc_tempo_mult), 0.0, 0.95)
 
 	return {
 		"p_advance": p_advance,
 		"seasons_in_stage": seasons_in_stage,
 		"timed_out": timed_out,
+		"should_soft_pivot": should_soft_pivot,
 		"stage": stage,
 	}
 
@@ -307,8 +362,8 @@ static func bootstrap_y1200(
 	var doc: Dictionary = gd.npc_emergent_arcs()
 	if doc.is_empty():
 		return {"seeded": 0, "active_count": 0}
-	var cfg: Dictionary = doc.get("config", {}) as Dictionary if doc.get("config", null) is Dictionary else {}
-	var fam_idx: Dictionary = _index_families(doc)
+	var fam_idx: Dictionary = _index_families(doc, gd)
+	var cfg: Dictionary = fam_idx["cfg"] as Dictionary
 	var ordered_fams: Array[Dictionary] = fam_idx["ordered"] as Array[Dictionary]
 	if ordered_fams.is_empty():
 		return {"seeded": 0, "active_count": 0}
@@ -324,9 +379,9 @@ static func bootstrap_y1200(
 		arcs_rec["pair_cooldowns"] = {}
 	var claims: Dictionary = arcs_rec.get("actor_claims", {}) as Dictionary
 
-	var arc_hard_max: int = maxi(0, int(cfg.get("arc_hard_max", 80)))
+	var arc_hard_max: int = int(fam_idx["arc_hard_max"])
 	var boot_cfg_count: int = clampi(int(cfg.get("bootstrap_count", 60)), 0, arc_hard_max)
-	var stage_max: int = maxi(1, int(cfg.get("stage_max_seasons", 12)))
+	var stage_max: int = int(fam_idx["stage_max_default"])
 	var people_tbl: Dictionary = db.table_view("people")
 	var places_tbl: Dictionary = db.table_view("places")
 	var sects_tbl: Dictionary = db.table_view("sects")
@@ -538,7 +593,8 @@ static func seed_arc_for(
 		return plan
 
 	var doc: Dictionary = gd.npc_emergent_arcs()
-	var cfg: Dictionary = doc.get("config", {}) as Dictionary if doc.get("config", null) is Dictionary else {}
+	var fam_idx_s: Dictionary = _index_families(doc, gd)
+	var cfg: Dictionary = fam_idx_s["cfg"] as Dictionary
 	var spy: int = _seasons_per_year(gd)
 	var eff_abs: int = abs_season if abs_season >= 0 else _infer_abs_season(db, spy)
 	@warning_ignore("integer_division")
@@ -553,7 +609,7 @@ static func seed_arc_for(
 		arcs_rec["season_admitted_season"] = eff_abs
 
 	var active: Array = arcs_rec.get("active", []) as Array
-	var arc_hard_max: int = maxi(0, int(cfg.get("arc_hard_max", 80)))
+	var arc_hard_max: int = int(fam_idx_s["arc_hard_max"])
 	if active.size() >= arc_hard_max:
 		return {"ok": false, "reason": "arc_cap_reached"}
 
@@ -569,9 +625,10 @@ static func seed_arc_for(
 	var place_id: String = str(plan["place_id"])
 	var cause_ref: String = str(params.get("cause_ref", "")).strip_edges()
 
-	var stage_max: int = maxi(1, int(cfg.get("stage_max_seasons", 12)))
+	var stage_max: int = int(fam_idx_s["stage_max_default"])
+	var stage_cd_arr_s: PackedInt32Array = fam_idx_s["stage_cd_arr"] as PackedInt32Array
 	var stage_def: Dictionary = _find_stage_def(variant, 1)
-	var stage_cd: int = _stage_cooldown(stage_def, 1, cfg)
+	var stage_cd: int = stage_cd_arr_s[1] if stage_cd_arr_s.size() > 1 else _stage_cooldown(stage_def, 1, cfg)
 	var next_seq: int = maxi(1, int(arcs_rec.get("next_arc_seq", 1)))
 	var arc_id: String = "arc_%06d" % next_seq
 	var claim_until: int = eff_abs + stage_max + 2
@@ -628,6 +685,8 @@ static func seed_arc_for(
 		cause_ref,
 		{}
 	)
+	_reset_agent_life_beat_rec(db, people_tbl.get(pid_a, null), pid_a)
+	_reset_agent_life_beat_rec(db, people_tbl.get(pid_b, null), pid_b)
 
 	var tie_eff: String = str(stage_def.get("tie_effect", "")).strip_edges()
 	if tie_eff != "" and Ties.enabled(gd):
@@ -691,7 +750,7 @@ static func on_actor_possessed(
 
 	var doc: Dictionary = gd.npc_emergent_arcs() if gd != null else {}
 	var cfg: Dictionary = doc.get("config", {}) as Dictionary if doc.get("config", null) is Dictionary else {}
-	var fam_by_id: Dictionary = _index_families(doc)["by_id"] as Dictionary if not doc.is_empty() else {}
+	var fam_by_id: Dictionary = _index_families(doc, gd)["by_id"] as Dictionary if not doc.is_empty() else {}
 	var pair_cd: int = maxi(1, int(cfg.get("pair_arc_cooldown_seasons", 40)))
 	var closed_cap: int = maxi(1, int(cfg.get("recent_closed_cap", 64)))
 
@@ -755,7 +814,9 @@ static func on_actor_possessed(
 			lead_a,
 			lead_b,
 			place_id,
-			str(arc.get("last_event_id", arc.get("cause_ref", "")))
+			str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+			"",
+			clampi(int(arc.get("stage", 1)), 1, 4)
 		)
 		if fb_eid != "":
 			event_ids.append(fb_eid)
@@ -809,7 +870,7 @@ static func tick_season(
 			"promoted_pids": promoted_pids,
 		}
 
-	var fam_idx: Dictionary = _index_families(doc)
+	var fam_idx: Dictionary = _index_families(doc, gd)
 	var ordered_fams: Array[Dictionary] = fam_idx["ordered"] as Array[Dictionary]
 	if ordered_fams.is_empty():
 		return {
@@ -818,6 +879,7 @@ static func tick_season(
 			"advanced": 0,
 			"resolved": 0,
 			"fallback": 0,
+			"soft_pivots": 0,
 			"duels": 0,
 			"deaths": 0,
 			"event_ids": event_ids,
@@ -850,6 +912,11 @@ static func tick_season(
 	var max_new_arcs: int = int(fam_idx["max_new_arcs"])
 	var warmup_cap: int = int(fam_idx["warmup_cap"])
 	var stage_max_default: int = int(fam_idx["stage_max_default"])
+	var soft_pivot_s: int = int(fam_idx["soft_pivot_season"])
+	var arc_tempo_mult: float = StorytellerRules.mult(db, "arc_tempo_mult", gd)
+	var arc_tempo_is_default: bool = is_equal_approx(arc_tempo_mult, 1.0)
+	var mort_mult: float = StorytellerRules.mult(db, "mortality_mult", gd)
+	var mort_is_default: bool = is_equal_approx(mort_mult, 1.0)
 	var pair_cd: int = int(fam_idx["pair_cd"])
 	var closed_cap: int = int(fam_idx["closed_cap"])
 	var max_family_share: float = float(fam_idx["max_family_share"])
@@ -976,6 +1043,7 @@ static func tick_season(
 	var advanced_count: int = 0
 	var resolved_count: int = 0
 	var fallback_count: int = 0
+	var soft_pivot_count: int = 0
 	var duels_count: int = 0
 	var deaths_count: int = 0
 	var pending_ripples: Array[Dictionary] = []
@@ -1086,7 +1154,8 @@ static func tick_season(
 				lead_b,
 				place_id,
 				str(arc.get("last_event_id", arc.get("cause_ref", ""))),
-				str(title_fb_by_fam.get(fam_id, ""))
+				str(title_fb_by_fam.get(fam_id, "")),
+				clampi(int(arc.get("stage", 1)), 1, 4)
 			)
 			if fb_eid != "":
 				event_ids.append(fb_eid)
@@ -1177,8 +1246,9 @@ static func tick_season(
 			closed_in_p2 += 1
 			continue
 
-		# Strict co-location precondition: require both leads settled at the same place while
-		# `pursue_arc` travel converges them (up to `stage_max = 12` natural timeout fallback).
+		# Strict co-location precondition for seasons 0..(soft_pivot_s - 1); at seasons_in_stage >=
+		# stage_soft_pivot_season (default 10), execute Season-10 Soft-Pivot Local Resolution at the
+		# lead's current location_id rather than stalling cold until stage_max_seasons = 16 (#51 Rule 5, Formula G).
 		var loc_a_v: Variant = pa.get("location_id", "")
 		var loc_b_v: Variant = pb.get("location_id", "")
 		var loc_a: String = loc_a_v if loc_a_v is String else str(loc_a_v).strip_edges()
@@ -1187,6 +1257,81 @@ static func tick_season(
 		var lead_en_route: bool = _has_active_travel(pa) or _has_active_travel(pb)
 		var seasons_in_cur: int = maxi(0, abs_season - entered_s)
 		if not colocated or lead_en_route:
+			if seasons_in_cur < soft_pivot_s:
+				continue
+			var base_p_sp: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
+			var raw_p_sp: float = base_p_sp + urgency_per_s * float(seasons_in_cur)
+			var p_adv_sp: float = (
+				clampf(raw_p_sp, adv_floor, adv_cap)
+				if arc_tempo_is_default
+				else clampf(raw_p_sp * arc_tempo_mult, 0.0, 0.95)
+			)
+			if p_adv_sp <= 0.0:
+				continue
+			local_rng.seed = RngUtils.stable_hash_continue(adv_pfx_h, arc_id + ":pivot:" + str(cur_stage))
+			if local_rng.randf() >= p_adv_sp:
+				continue
+			var pivot_place: String = (
+				loc_a
+				if (loc_a != "" and (places_tbl.has(loc_a) or places_tbl.is_empty()))
+				else (loc_b if (loc_b != "" and (places_tbl.has(loc_b) or places_tbl.is_empty())) else place_id)
+			)
+			var fam_id_sp: String = str(arc.get("family", ""))
+			var vid_sp: String = str(arc.get("variant_id", ""))
+			var var_sp: Dictionary = _lookup_variant_fast(variants_by_fam, fam_id_sp, vid_sp)
+			var outcome_sp: String = _soft_pivot_outcome_tag(fam_id_sp)
+			var sp_eid: String = _log_arc_fallback_event(
+				db,
+				people_tbl,
+				places_tbl,
+				year,
+				season,
+				arc_id,
+				fam_id_sp,
+				var_sp,
+				"soft_pivot",
+				lead_a,
+				lead_b,
+				lead_a,
+				lead_b,
+				pivot_place,
+				str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+				str(title_fb_by_fam.get(fam_id_sp, "")),
+				cur_stage,
+				outcome_sp
+			)
+			if sp_eid != "":
+				event_ids.append(sp_eid)
+			if cur_stage >= 3:
+				_mark_milestone_if_unset(db, pa, lead_a)
+				_mark_milestone_if_unset(db, pb, lead_b)
+				_record_arc_in_world_ledgers(
+					db, arc, arc_id, fam_id_sp, lead_a, lead_b, pa, pb, pivot_place, year, season, spy, sp_eid
+				)
+				_record_arc_memories_and_drift(
+					db, gd, fam_id_sp, 4, false, false, false, "", "", lead_a, lead_b, pa, pb, pivot_place, sp_eid, year, season, abs_season
+				)
+				var pa_sp_ref: Variant = people_tbl.get(lead_a, null)
+				if pa_sp_ref is Dictionary:
+					pa = pa_sp_ref as Dictionary
+				var pb_sp_ref: Variant = people_tbl.get(lead_b, null)
+				if pb_sp_ref is Dictionary:
+					pb = pb_sp_ref as Dictionary
+			_release_pair_claims(claims, arc_id, lead_a, lead_b)
+			_clear_agent_arc_id_rec(db, pa, lead_a, arc_id)
+			_clear_agent_arc_id_rec(db, pb, lead_b, arc_id)
+			_reset_agent_life_beat_rec(db, pa, lead_a)
+			_reset_agent_life_beat_rec(db, pb, lead_b)
+			if lead_a != "" and lead_b != "":
+				var exp_sp: int = abs_season + pair_cd
+				pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_sp
+				if min_pcd <= 0 or exp_sp < min_pcd:
+					min_pcd = exp_sp
+			_push_recent_closed(recent_closed, arc_id, closed_cap)
+			soft_pivot_count += 1
+			fallback_count += 1
+			surv_arcs[s_idx] = null
+			closed_in_p2 += 1
 			continue
 
 		# Deferred Stage-1 opening beat (P1-A): once converging leads actually meet settled at the
@@ -1249,13 +1394,20 @@ static func tick_season(
 				arc["last_event_id"] = s1_eid
 			if s1_tie != "" and ties_on:
 				_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, s1_tie, lead_a, lead_b, s1_eid, abs_season, player_id, tie_queue_box, pa, pb)
+			_reset_agent_life_beat_rec(db, pa, lead_a)
+			_reset_agent_life_beat_rec(db, pb, lead_b)
 			arc["stage_entered_season"] = abs_season
 			arc["next_eligible_season"] = abs_season + s1_cd
 			continue
 
 		# Inline exact Formula G p_advance (zero Dictionary alloc on non-advancing arcs).
 		var base_p: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
-		var p_adv: float = clampf(base_p + urgency_per_s * float(seasons_in_cur), adv_floor, adv_cap)
+		var raw_p_adv: float = base_p + urgency_per_s * float(seasons_in_cur)
+		var p_adv: float = (
+			clampf(raw_p_adv, adv_floor, adv_cap)
+			if arc_tempo_is_default
+			else clampf(raw_p_adv * arc_tempo_mult, 0.0, 0.95)
+		)
 		if p_adv <= 0.0:
 			continue
 
@@ -1351,6 +1503,8 @@ static func tick_season(
 					mort_base_map, mort_realm_esc, mort_tal_val, mort_cautious_b, mort_reckless_p,
 					mort_severe_inj_p, mort_cast_buf_y, mort_esc_floor, mort_esc_cap, mort_fatal_floor, mort_fatal_cap
 				)
+				if not mort_is_default:
+					p_fatal_base = clampf(p_fatal_base * mort_mult, 0.0, 0.95)
 				var fatal_roll: float = local_rng.randf()
 				if fatal_roll < p_fatal_base:
 					var tal_item: Dictionary = _find_escape_or_shield_talisman(db, loser_id)
@@ -1360,6 +1514,8 @@ static func tick_season(
 							mort_base_map, mort_realm_esc, mort_tal_val, mort_cautious_b, mort_reckless_p,
 							mort_severe_inj_p, mort_cast_buf_y, mort_esc_floor, mort_esc_cap, mort_fatal_floor, mort_fatal_cap
 						)
+						if not mort_is_default:
+							p_fatal_tal = clampf(p_fatal_tal * mort_mult, 0.0, 0.95)
 						is_lethal = fatal_roll < p_fatal_tal
 						if not is_lethal:
 							talisman_saved = true
@@ -1433,6 +1589,18 @@ static func tick_season(
 		if not is_lethal and tie_eff != "" and ties_on:
 			_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, lead_a, lead_b, stage_eid, abs_season, player_id, tie_queue_box, pa, pb)
 
+		# Record structured memories & bounded trait evolution on climaxes, betrayals, relic claims, and duels.
+		_record_arc_memories_and_drift(
+			db, gd, fam_id, target_stage, has_duel, is_upset, is_lethal, winner_id, loser_id,
+			lead_a, lead_b, pa, pb, place_id, stage_eid, year, season, abs_season
+		)
+		var pa_ref: Variant = people_tbl.get(lead_a, null)
+		if pa_ref is Dictionary:
+			pa = pa_ref as Dictionary
+		var pb_ref: Variant = people_tbl.get(lead_b, null)
+		if pb_ref is Dictionary:
+			pb = pb_ref as Dictionary
+
 		# State transition after stage execution:
 		# - Any Stage-4 climax (lethal OR non-lethal) resolves cleanly to `RESOLVED` in ONE step,
 		#   recording the milestone in `WorldLedgers` and releasing claims immediately (zero limbo!).
@@ -1448,6 +1616,10 @@ static func tick_season(
 			_release_pair_claims(claims, arc_id, lead_a, lead_b)
 			_clear_agent_arc_id_rec(db, pa, lead_a, arc_id)
 			_clear_agent_arc_id_rec(db, pb, lead_b, arc_id)
+			if not is_lethal or winner_id == lead_a:
+				_reset_agent_life_beat_rec(db, pa, lead_a)
+			if not is_lethal or winner_id == lead_b:
+				_reset_agent_life_beat_rec(db, pb, lead_b)
 			var exp_r4: int = abs_season + pair_cd
 			pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_r4
 			if min_pcd <= 0 or exp_r4 < min_pcd:
@@ -1472,6 +1644,10 @@ static func tick_season(
 			_release_pair_claims(claims, arc_id, lead_a, lead_b)
 			_clear_agent_arc_id_rec(db, pa, lead_a, arc_id)
 			_clear_agent_arc_id_rec(db, pb, lead_b, arc_id)
+			if winner_id == lead_a:
+				_reset_agent_life_beat_rec(db, pa, lead_a)
+			elif winner_id == lead_b:
+				_reset_agent_life_beat_rec(db, pb, lead_b)
 			var exp_l: int = abs_season + pair_cd
 			pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_l
 			if min_pcd <= 0 or exp_l < min_pcd:
@@ -1494,7 +1670,8 @@ static func tick_season(
 				lead_b,
 				place_id,
 				stage_eid,
-				title_fb_s
+				title_fb_s,
+				target_stage
 			)
 			if mid_fb_eid != "":
 				event_ids.append(mid_fb_eid)
@@ -1513,6 +1690,8 @@ static func tick_season(
 			arc["next_eligible_season"] = abs_season + next_cd
 			if stage_eid != "":
 				arc["last_event_id"] = stage_eid
+			_reset_agent_life_beat_rec(db, pa, lead_a)
+			_reset_agent_life_beat_rec(db, pb, lead_b)
 
 	var next_active: Array
 	if closed_in_p2 == 0:
@@ -1852,6 +2031,7 @@ static func tick_season(
 		"advanced": advanced_count,
 		"resolved": resolved_count,
 		"fallback": fallback_count,
+		"soft_pivots": soft_pivot_count,
 		"duels": duels_count,
 		"deaths": deaths_count,
 		"event_ids": event_ids,
@@ -1878,7 +2058,7 @@ static func _validate_and_resolve_seed_request(
 	if fam_id == "":
 		return {"ok": false, "reason": "unknown_arc_family"}
 
-	var fam_by_id: Dictionary = _index_families(doc)["by_id"] as Dictionary
+	var fam_by_id: Dictionary = _index_families(doc, gd)["by_id"] as Dictionary
 	var fam_def: Dictionary = fam_by_id.get(fam_id, {}) as Dictionary
 	var variants: Array = fam_def.get("variants", []) as Array
 	if fam_def.is_empty() or variants.is_empty():
@@ -2179,7 +2359,7 @@ static func _commit_in_tick_arc(
 			_lookup_stage_fast(stages_by_vid, variant, 1) if not stages_by_vid.is_empty() else _find_stage_def(variant, 1)
 		)
 		stage_cd = (
-			(maxi(1, int(stage_def["cooldown_seasons"])) if stage_def.has("cooldown_seasons") else stage_cd_arr[1])
+			stage_cd_arr[1]
 			if stage_cd_arr.size() > 1
 			else _stage_cooldown(stage_def, 1, cfg)
 		)
@@ -2207,6 +2387,8 @@ static func _commit_in_tick_arc(
 		tie_eff = str(stage_def.get("tie_effect", "")).strip_edges()
 	if tie_eff != "" and ties_on:
 		_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, pid_a, pid_b, ev_id, abs_season, player_id, tie_queue_box, pa, pb)
+	_reset_agent_life_beat_rec(db, pa, pid_a)
+	_reset_agent_life_beat_rec(db, pb, pid_b)
 
 	active_out.append(
 		{
@@ -3790,6 +3972,9 @@ static func _log_arc_stage_event_fast(
 		data["resolved"] = true
 	if cause_ref != "":
 		data["cause_ref"] = cause_ref
+	data["prose"] = _build_arc_stage_prose(
+		fam_id, stage_num, variant_id, pa, pb, name_a, name_b, place_id, has_duel, lead_a, lead_b, winner_id
+	)
 
 	return db.log_event_owned(
 		year,
@@ -3924,6 +4109,24 @@ static func _log_arc_stage_event(
 	if has_dm:
 		for dk in duel_meta:
 			data[dk] = duel_meta[dk]
+	var pa_prose: Dictionary = pa_v as Dictionary if pa_v is Dictionary else {}
+	var pb_prose: Dictionary = pb_v as Dictionary if pb_v is Dictionary else {}
+	var has_duel_dm: bool = has_dm and bool(duel_meta.get("has_duel", false))
+	var dm_winner_id: String = str(duel_meta.get("winner_id", duel_meta.get("winner", ""))) if has_duel_dm else ""
+	data["prose"] = _build_arc_stage_prose(
+		fam_id,
+		stage_num,
+		variant_id,
+		pa_prose,
+		pb_prose,
+		name_a,
+		name_b,
+		place_id,
+		has_duel_dm,
+		lead_a,
+		lead_b,
+		dm_winner_id
+	)
 
 	return db.log_event_owned(
 		year,
@@ -3953,7 +4156,9 @@ static func _log_arc_fallback_event(
 	lead_b: String,
 	place_id: String,
 	cause_ref: String,
-	title_fb_opt: String = ""
+	title_fb_opt: String = "",
+	stage_num: int = 1,
+	outcome_tag_opt: String = ""
 ) -> String:
 	var surv_v: Variant = people_tbl.get(survivor_id, null) if survivor_id != "" else null
 	var fall_v: Variant = people_tbl.get(fallen_id, null) if fallen_id != "" else null
@@ -3964,8 +4169,11 @@ static func _log_arc_fallback_event(
 	var arc_title_fb: String = title_fb_opt if title_fb_opt != "" else fam_id.replace("_", " ").capitalize()
 
 	var fb_map: Dictionary = variant.get("fallback", {}) as Dictionary if variant.get("fallback", null) is Dictionary else {}
-	var fb_entry: Dictionary = fb_map.get(reason, {}) as Dictionary if fb_map.get(reason, null) is Dictionary else {}
+	var fb_lookup_key: String = reason if fb_map.has(reason) else ("timeout" if reason == "soft_pivot" else reason)
+	var fb_entry: Dictionary = fb_map.get(fb_lookup_key, {}) as Dictionary if fb_map.get(fb_lookup_key, null) is Dictionary else {}
 	var headline_key: String = str(fb_entry.get("headline_key", ""))
+	var outcome_tag: String = outcome_tag_opt if outcome_tag_opt != "" else reason
+	var eff_stage: int = clampi(stage_num, 1, 4)
 
 	var text_fb: String
 	if reason == "actor_died":
@@ -3977,6 +4185,8 @@ static func _log_arc_fallback_event(
 		text_fb = "An abrupt twist of fate ended \"%s\" at %s, leaving %s to walk away." % [arc_title_fb, place_name, surv_name]
 	elif reason == "player_courting":
 		text_fb = "A deeper mortal bond turned fate away from \"%s\" at %s, and %s stepped aside." % [arc_title_fb, place_name, surv_name]
+	elif reason == "soft_pivot":
+		text_fb = "Unable to meet directly, %s settled \"%s\" locally at %s regarding %s." % [surv_name, arc_title_fb, place_name, fall_name]
 	else:
 		text_fb = "Long seasons wore down \"%s\" at %s, and %s set the matter aside." % [arc_title_fb, place_name, surv_name]
 
@@ -3995,6 +4205,7 @@ static func _log_arc_fallback_event(
 		"arc_id": arc_id,
 		"family": fam_id,
 		"variant_id": str(variant.get("id", "")),
+		"stage": eff_stage,
 		"arc_title": arc_title_fb,
 		"arc_title_key": str(variant.get("title_key", "")),
 		"fallback_reason": reason,
@@ -4008,7 +4219,21 @@ static func _log_arc_fallback_event(
 			"arc_title": arc_title_fb,
 			"place": place_name,
 		},
+		"prose": _build_arc_fallback_prose(
+			fam_id,
+			eff_stage,
+			_canonical_fallback_outcome(reason),
+			surv_v as Dictionary if surv_v is Dictionary else {},
+			fall_v as Dictionary if fall_v is Dictionary else {},
+			surv_name,
+			fall_name,
+			place_id,
+			outcome_tag if reason == "soft_pivot" else ""
+		),
 	}
+	if reason == "soft_pivot":
+		data["soft_pivot"] = true
+		data["soft_pivot_outcome"] = outcome_tag
 	if cause_ref != "":
 		data["cause_ref"] = cause_ref
 
@@ -4164,6 +4389,12 @@ static func _is_default_idle_tier2_agent(ag: Dictionary) -> bool:
 		return false
 	if ag.has("travel") and ag["travel"] is Dictionary and not (ag["travel"] as Dictionary).is_empty():
 		return false
+	if ag.has("milestone") and ag["milestone"] is Dictionary and not (ag["milestone"] as Dictionary).is_empty():
+		return false
+	if int(ag.get("seasons_since_life_beat", 0)) > 0:
+		return false
+	if ag.has("last_trait_shift_season"):
+		return false
 	if ag.has("goal_cooldowns") and ag["goal_cooldowns"] is Dictionary and not (ag["goal_cooldowns"] as Dictionary).is_empty():
 		return false
 	if ag.has("visited_cycle_ids") and ag["visited_cycle_ids"] is Array and not (ag["visited_cycle_ids"] as Array).is_empty():
@@ -4175,6 +4406,328 @@ static func _is_default_idle_tier2_agent(ag: Dictionary) -> bool:
 	if goal_s != "" and goal_s != "cultivate_diligently":
 		return false
 	return true
+
+
+static func _is_tier01_life_beat_subject(p: Dictionary) -> bool:
+	if p.is_empty() or not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+		return false
+	var ag_v: Variant = p.get("agent", null)
+	if ag_v is Dictionary:
+		var ag: Dictionary = ag_v as Dictionary
+		if int(ag.get("tier", 2)) < 2 or int(ag.get("sticky_tier", 2)) < 2 or str(ag.get("arc_id", "")) != "":
+			return true
+	if int(p.get("realm_index", 0)) >= 2:
+		return true
+	if bool(p.get("prior_player", false)) or bool(p.get("evergreen_prodigy", false)):
+		return true
+	var ck_v: Variant = p.get("cast_key", null)
+	if ck_v != null and str(ck_v).strip_edges() != "":
+		return true
+	var rk_s: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
+	if rk_s != "" and _TIER01_SENIOR_RANKS.has(rk_s):
+		return true
+	var rk_a: String = str(p.get("authored_rank", "")).strip_edges().to_lower()
+	return rk_a != "" and _TIER01_SENIOR_RANKS.has(rk_a)
+
+
+static func _reset_agent_life_beat_rec(db: WorldDB, pv: Variant, pid: String) -> void:
+	if db == null or pid == "" or not (pv is Dictionary):
+		return
+	var p: Dictionary = pv as Dictionary
+	if not _is_tier01_life_beat_subject(p):
+		return
+	var ag_v: Variant = p.get("agent", null)
+	if ag_v is Dictionary:
+		var ag_ro: Dictionary = ag_v as Dictionary
+		if ag_ro.has("seasons_since_life_beat") and int(ag_ro["seasons_since_life_beat"]) == 0 and not ag_ro.has("lull_anchor_season"):
+			return
+		var ag: Dictionary = ag_ro.duplicate(false)
+		ag["seasons_since_life_beat"] = 0
+		ag.erase("lull_anchor_season")
+		db.set_person_agent_raw(pid, ag, false, false)
+	else:
+		db.set_person_agent_raw(pid, {"state": _AGENT_STATE_IDLE, "seasons_since_life_beat": 0}, false, true)
+
+
+static func _is_notable_memory_subject(p: Dictionary) -> bool:
+	if p.is_empty() or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+		return false
+	if int(p.get("realm_index", 0)) >= 3 or bool(p.get("prior_player", false)) or bool(p.get("evergreen_prodigy", false)):
+		return true
+	var ck_v: Variant = p.get("cast_key", null)
+	if ck_v != null and str(ck_v).strip_edges() != "":
+		return true
+	var rk_s: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
+	return rk_s == "tong_chu" or rk_s == "thai_thuong"
+
+
+## Records structured [NpcMemories] and triggers bounded trait evolution (`<= 1 / 15y`) on
+## Tier-0/1 cast NPCs across arc climaxes, betrayals, relic claims, bonds, and major duel upsets.
+static func _record_arc_memories_and_drift(
+	db: WorldDB,
+	gd: GameData,
+	fam_id: String,
+	stage_num: int,
+	has_duel: bool,
+	is_upset: bool,
+	is_lethal: bool,
+	winner_id: String,
+	loser_id: String,
+	lead_a: String,
+	lead_b: String,
+	pa: Dictionary,
+	pb: Dictionary,
+	place_id: String,
+	event_id: String,
+	year: int,
+	season: int,
+	abs_season: int
+) -> void:
+	if db == null or event_id == "":
+		return
+	var a_alive: bool = (not is_lethal or loser_id != lead_a) and bool(pa.get("alive", false)) and _is_notable_memory_subject(pa)
+	var b_alive: bool = (not is_lethal or loser_id != lead_b) and bool(pb.get("alive", false)) and _is_notable_memory_subject(pb)
+	if not a_alive and not b_alive:
+		return
+
+	var name_a: String = str(pa.get("name", lead_a))
+	var name_b: String = str(pb.get("name", lead_b))
+
+	# 1. Major duel win / defeat / upset memories.
+	if has_duel and (is_upset or stage_num >= 3):
+		if winner_id == lead_a and a_alive:
+			_NpcMemories.record_memory(
+				db, lead_a, "duel_win", event_id, "mem.duel_win",
+				{"target": name_b}, year, season
+			)
+			if is_upset:
+				_NpcMemories.maybe_evolve_trait(db, lead_a, "duel_win", abs_season, gd, year, season)
+		elif winner_id == lead_b and b_alive:
+			_NpcMemories.record_memory(
+				db, lead_b, "duel_win", event_id, "mem.duel_win",
+				{"target": name_a}, year, season
+			)
+			if is_upset:
+				_NpcMemories.maybe_evolve_trait(db, lead_b, "duel_win", abs_season, gd, year, season)
+
+		if not is_lethal:
+			if loser_id == lead_a and a_alive:
+				_NpcMemories.record_memory(
+					db, lead_a, "duel_defeat", event_id, "mem.duel_defeat",
+					{"target": name_b}, year, season
+				)
+				_NpcMemories.maybe_evolve_trait(db, lead_a, "duel_defeat", abs_season, gd, year, season)
+			elif loser_id == lead_b and b_alive:
+				_NpcMemories.record_memory(
+					db, lead_b, "duel_defeat", event_id, "mem.duel_defeat",
+					{"target": name_a}, year, season
+				)
+				_NpcMemories.maybe_evolve_trait(db, lead_b, "duel_defeat", abs_season, gd, year, season)
+
+	# 2. Climax & signature family beat memories + bounded trait evolution shocks.
+	var is_climax: bool = stage_num >= 4
+	var fam_mem_a: String = ""
+	var fam_mem_b: String = ""
+	var trigger_a: String = ""
+	var trigger_b: String = ""
+
+	if fam_id == "mentor_betrayal" and stage_num >= 2:
+		fam_mem_a = "betrayal"
+		fam_mem_b = "betrayal"
+		if stage_num >= 3:
+			trigger_a = "betrayal"
+			trigger_b = "betrayal"
+	elif (fam_id == "relic_scramble" or fam_id == "hermit_inheritance") and stage_num >= 3:
+		if has_duel and winner_id == lead_b:
+			fam_mem_b = "relic_claim"
+			fam_mem_a = "arc_climax" if is_climax else ""
+		else:
+			fam_mem_a = "relic_claim"
+			fam_mem_b = "arc_climax" if is_climax else ""
+		if is_climax:
+			trigger_a = "relic_claim" if fam_mem_a == "relic_claim" else "arc_climax"
+			trigger_b = "relic_claim" if fam_mem_b == "relic_claim" else "arc_climax"
+	elif fam_id == "forbidden_bond" and stage_num >= 3:
+		fam_mem_a = "dao_lu_bond"
+		fam_mem_b = "dao_lu_bond"
+		if is_climax:
+			trigger_a = "dao_lu_bond"
+			trigger_b = "dao_lu_bond"
+	elif is_climax:
+		fam_mem_a = "arc_climax"
+		fam_mem_b = "arc_climax"
+		trigger_a = "arc_climax"
+		trigger_b = "arc_climax"
+
+	if a_alive and fam_mem_a != "":
+		_NpcMemories.record_memory(
+			db, lead_a, fam_mem_a, event_id, "mem." + fam_mem_a,
+			{"target": name_b}, year, season
+		)
+		if trigger_a != "":
+			_NpcMemories.maybe_evolve_trait(db, lead_a, trigger_a, abs_season, gd, year, season)
+	if b_alive and fam_mem_b != "":
+		_NpcMemories.record_memory(
+			db, lead_b, fam_mem_b, event_id, "mem." + fam_mem_b,
+			{"target": name_a}, year, season
+		)
+		if trigger_b != "":
+			_NpcMemories.maybe_evolve_trait(db, lead_b, trigger_b, abs_season, gd, year, season)
+
+
+static func _soft_pivot_outcome_tag(fam_id: String) -> String:
+	return str(_SOFT_PIVOT_OUTCOMES.get(fam_id, "soft_pivot_envoy"))
+
+
+static func _parse_variant_idx(variant_id: String) -> int:
+	if variant_id == "":
+		return 1
+	var pos: int = variant_id.rfind("_v")
+	if pos >= 0:
+		var tail: String = variant_id.substr(pos + 2)
+		if tail.is_valid_int():
+			return maxi(1, tail.to_int())
+	return 1
+
+
+static func _lead_primary_trait(p: Dictionary) -> String:
+	if p.is_empty():
+		return "steady"
+	var nt_v: Variant = p.get("npc_traits", null)
+	if nt_v is Dictionary:
+		var nt_d: Dictionary = nt_v as Dictionary
+		var pers_v: Variant = nt_d.get("personality", null)
+		if pers_v is Array and not (pers_v as Array).is_empty():
+			var first_p: Variant = (pers_v as Array)[0]
+			var tid_p: String = (
+				str((first_p as Dictionary).get("id", "")) if first_p is Dictionary else str(first_p)
+			).strip_edges().to_lower()
+			if tid_p != "":
+				return tid_p
+		for raw_list in nt_d.values():
+			if raw_list is Array and not (raw_list as Array).is_empty():
+				var first_v: Variant = (raw_list as Array)[0]
+				var tid: String = (
+					str((first_v as Dictionary).get("id", "")) if first_v is Dictionary else str(first_v)
+				).strip_edges().to_lower()
+				if tid != "":
+					return tid
+	elif nt_v is Array and not (nt_v as Array).is_empty():
+		var first_a: Variant = (nt_v as Array)[0]
+		var tid_a: String = (
+			str((first_a as Dictionary).get("id", "")) if first_a is Dictionary else str(first_a)
+		).strip_edges().to_lower()
+		if tid_a != "":
+			return tid_a
+	var tr_v: Variant = p.get("traits", null)
+	if tr_v is Array and not (tr_v as Array).is_empty():
+		var first_t: Variant = (tr_v as Array)[0]
+		var tid_t: String = (
+			str((first_t as Dictionary).get("id", "")) if first_t is Dictionary else str(first_t)
+		).strip_edges().to_lower()
+		if tid_t != "":
+			return tid_t
+	return "steady"
+
+
+static func _canonical_fallback_outcome(reason: String) -> String:
+	match reason.strip_edges().to_lower():
+		"soft_pivot":
+			return "soft_pivot"
+		"actor_died":
+			return "actor_died"
+		"timeout":
+			return "timeout"
+		"actor_possessed", "possessed":
+			return "possessed"
+		"player_courting", "courting":
+			return "courting"
+		_:
+			return "closure"
+
+
+static func _build_arc_stage_prose(
+	fam_id: String,
+	stage_num: int,
+	variant_id: String,
+	pa: Dictionary,
+	pb: Dictionary,
+	name_a: String,
+	name_b: String,
+	place_id: String,
+	has_duel: bool,
+	lead_a: String = "",
+	lead_b: String = "",
+	winner_id: String = ""
+) -> Dictionary:
+	var b_won: bool = has_duel and winner_id != "" and lead_b != "" and winner_id == lead_b and winner_id != lead_a
+	var protag_rec: Dictionary = pb if b_won else pa
+	var foil_rec: Dictionary = pa if b_won else pb
+	var protag_name: String = name_b if b_won else name_a
+	var foil_name: String = name_a if b_won else name_b
+	var sect_id: String = str(protag_rec.get("sect_id", "")).strip_edges()
+	if sect_id == "":
+		sect_id = str(foil_rec.get("sect_id", "")).strip_edges()
+	var mem_kind: String = ""
+	if stage_num >= 4:
+		mem_kind = "arc_climax"
+	elif has_duel:
+		mem_kind = "duel_win"
+	elif fam_id == "mentor_betrayal":
+		mem_kind = "betrayal"
+	elif fam_id == "relic_scramble":
+		mem_kind = "relic_claim"
+	elif fam_id == "forbidden_bond":
+		mem_kind = "bond_formed"
+	return {
+		"comp_id": "arc_stage",
+		"slots": {
+			"family": fam_id,
+			"beat": clampi(stage_num, 1, 4),
+			"motive": str(_FAMILY_MOTIVE_TAGS.get(fam_id, "fate")),
+			"trait_tag": _lead_primary_trait(protag_rec),
+			"place_id": place_id,
+			"sect_id": sect_id,
+			"realm": clampi(int(protag_rec.get("realm_index", 0)), 0, 4),
+			"mem_kind": mem_kind,
+			"actor": protag_name,
+			"target": foil_name,
+			"variant_idx": _parse_variant_idx(variant_id),
+		},
+	}
+
+
+static func _build_arc_fallback_prose(
+	fam_id: String,
+	stage_num: int,
+	outcome_tag: String,
+	surv_rec: Dictionary,
+	fall_rec: Dictionary,
+	surv_name: String,
+	fall_name: String,
+	place_id: String,
+	pivot_style: String = ""
+) -> Dictionary:
+	var sect_id: String = str(surv_rec.get("sect_id", "")).strip_edges()
+	if sect_id == "":
+		sect_id = str(fall_rec.get("sect_id", "")).strip_edges()
+	var actor_s: String = surv_name if surv_name != "" else fall_name
+	var target_s: String = fall_name if surv_name != "" else ""
+	var slots := {
+		"family": fam_id,
+		"beat": clampi(stage_num, 1, 4),
+		"outcome": outcome_tag,
+		"place_id": place_id,
+		"sect_id": sect_id,
+		"actor": actor_s,
+		"target": target_s,
+	}
+	if pivot_style != "":
+		slots["pivot_style"] = pivot_style
+	return {
+		"comp_id": "arc_fallback",
+		"slots": slots,
+	}
 
 
 static func _logical_age_readonly(
@@ -4305,24 +4858,49 @@ static func _extract_trait_ids_lower(p: Dictionary) -> Array[String]:
 	return out
 
 
-static func _build_stage_cd_lut(cfg: Dictionary) -> PackedInt32Array:
+static func _lookup_stage_float(src: Variant, stage: int, fallback: float) -> float:
+	if src is Array:
+		var arr: Array = src as Array
+		var idx: int = clampi(stage - 1, 0, arr.size() - 1)
+		if not arr.is_empty():
+			return float(arr[idx])
+	elif src is Dictionary:
+		var d: Dictionary = src as Dictionary
+		var sk: String = str(stage)
+		if d.has(sk):
+			return float(d[sk])
+		if d.has(stage):
+			return float(d[stage])
+	return fallback
+
+
+static func _lookup_stage_int(src: Variant, stage: int, fallback: int) -> int:
+	if src is Array:
+		var arr: Array = src as Array
+		var idx: int = clampi(stage - 1, 0, arr.size() - 1)
+		if not arr.is_empty():
+			return maxi(1, int(arr[idx]))
+	elif src is Dictionary:
+		var d: Dictionary = src as Dictionary
+		var sk: String = str(stage)
+		if d.has(sk):
+			return maxi(1, int(d[sk]))
+		if d.has(stage):
+			return maxi(1, int(d[stage]))
+	return maxi(1, fallback)
+
+
+static func _build_stage_cd_lut(cfg: Dictionary, agency_doc: Dictionary = {}) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(5)
-	var cds_v: Variant = cfg.get("stage_cooldowns", null)
-	var cds: Dictionary = cds_v as Dictionary if cds_v is Dictionary else {}
-	var has_def: bool = cfg.has("stage_cooldown_default")
-	var def_cd: int = maxi(1, int(cfg.get("stage_cooldown_default", 2)))
+	var cds_v: Variant = agency_doc.get("stage_cooldowns", null) if agency_doc.has("stage_cooldowns") else cfg.get("stage_cooldowns", null)
+	var has_def: bool = cfg.has("stage_cooldown_default") and not agency_doc.has("stage_cooldowns")
+	var def_cd: int = maxi(1, int(cfg.get("stage_cooldown_default", 3)))
 	out[0] = def_cd
 	for s_i in range(1, 5):
 		var sk: String = str(s_i)
-		if cds.has(sk):
-			out[s_i] = maxi(1, int(cds[sk]))
-		elif cds.has(s_i):
-			out[s_i] = maxi(1, int(cds[s_i]))
-		elif has_def:
-			out[s_i] = def_cd
-		else:
-			out[s_i] = maxi(1, int(_DEFAULT_STAGE_COOLDOWNS.get(sk, 2)))
+		var fallback_cd: int = def_cd if has_def else int(_DEFAULT_STAGE_COOLDOWNS.get(sk, 3))
+		out[s_i] = _lookup_stage_int(cds_v, s_i, fallback_cd)
 	return out
 
 
@@ -4426,7 +5004,7 @@ static func _build_stage_meta(
 	var lc: String = str(stage_def.get("lethal_cause", "")).strip_edges()
 	if lc == "":
 		lc = def_lethal
-	var cd: int = maxi(1, int(stage_def["cooldown_seasons"])) if stage_def.has("cooldown_seasons") else stage_cd_arr[stage_num]
+	var cd: int = stage_cd_arr[stage_num] if stage_num < stage_cd_arr.size() else maxi(1, int(stage_def.get("cooldown_seasons", 3)))
 	return {
 		"ev_type": str(stage_def.get("event_type", "arc_climax" if stage_num >= 4 else "arc_stage_advance")),
 		"has_duel": bool(stage_def.get("has_duel", false)),
@@ -4460,11 +5038,20 @@ static func _lookup_stage_fast(stages_by_vid: Dictionary, variant: Dictionary, s
 	return _find_stage_def(variant, stage_num)
 
 
-static func _index_families(doc: Dictionary) -> Dictionary:
-	if is_same(doc, _cached_fam_doc_ref) and not _cached_fam_idx.is_empty():
+static func _index_families(doc: Dictionary, gd: GameData = null) -> Dictionary:
+	var agency_doc: Dictionary = (
+		gd.npc_agency()
+		if (gd != null and gd.registry != null and gd.registry.has_file("npc_agency"))
+		else {}
+	)
+	if (
+		is_same(doc, _cached_fam_doc_ref)
+		and is_same(agency_doc, _cached_agency_doc_ref)
+		and not _cached_fam_idx.is_empty()
+	):
 		return _cached_fam_idx
 	var cfg: Dictionary = doc.get("config", {}) as Dictionary if doc.get("config", null) is Dictionary else {}
-	var stage_cd_arr: PackedInt32Array = _build_stage_cd_lut(cfg)
+	var stage_cd_arr: PackedInt32Array = _build_stage_cd_lut(cfg, agency_doc)
 	var ordered: Array[Dictionary] = []
 	var by_id: Dictionary = {}
 	var variants_by_fam: Dictionary = {}
@@ -4535,10 +5122,28 @@ static func _index_families(doc: Dictionary) -> Dictionary:
 
 	var arc_hard_max: int = maxi(0, int(cfg.get("arc_hard_max", 80)))
 	var max_new_arcs: int = maxi(0, int(cfg.get("max_new_arcs_per_season", 6)))
-	var base_adv_map: Dictionary = (
-		cfg.get("base_advance", _DEFAULT_BASE_ADVANCE) as Dictionary
-		if cfg.get("base_advance", null) is Dictionary
-		else _DEFAULT_BASE_ADVANCE
+	var base_adv_src: Variant = (
+		agency_doc.get("base_advance", null)
+		if agency_doc.has("base_advance")
+		else cfg.get("base_advance", _DEFAULT_BASE_ADVANCE)
+	)
+	var stage_max_def: int = maxi(
+		1,
+		int(
+			agency_doc.get(
+				"stage_max_seasons",
+				cfg.get("stage_max_seasons", _DEFAULT_STAGE_MAX_SEASONS)
+			)
+		)
+	)
+	var soft_pivot_def: int = maxi(
+		1,
+		int(
+			agency_doc.get(
+				"stage_soft_pivot_season",
+				cfg.get("stage_soft_pivot_season", _DEFAULT_STAGE_SOFT_PIVOT_SEASON)
+			)
+		)
 	)
 	var mcfg: Dictionary = _mortality_cfg(cfg)
 	var mort_base_map_v: Variant = mcfg.get("base_fatal", null)
@@ -4567,17 +5172,18 @@ static func _index_families(doc: Dictionary) -> Dictionary:
 		"arc_band_min": maxi(0, int(cfg.get("arc_band_min", 60))),
 		"max_new_arcs": max_new_arcs,
 		"warmup_cap": maxi(max_new_arcs, int(cfg.get("arc_warmup_cap", 10))),
-		"stage_max_default": maxi(1, int(cfg.get("stage_max_seasons", 12))),
+		"stage_max_default": stage_max_def,
+		"soft_pivot_season": soft_pivot_def,
 		"pair_cd": maxi(1, int(cfg.get("pair_arc_cooldown_seasons", 40))),
 		"closed_cap": maxi(1, int(cfg.get("recent_closed_cap", 64))),
 		"max_family_share": float(cfg.get("max_family_share", 0.25)),
 		"share_floor": maxf(0.001, float(cfg.get("family_share_floor", 0.02))),
 		"min_mult": float(cfg.get("family_share_min_mult", 0.5)),
 		"max_mult": float(cfg.get("family_share_max_mult", 2.0)),
-		"base_adv_1": float(base_adv_map.get("1", base_adv_map.get(1, 0.45))),
-		"base_adv_2": float(base_adv_map.get("2", base_adv_map.get(2, 0.40))),
-		"base_adv_3": float(base_adv_map.get("3", base_adv_map.get(3, 0.35))),
-		"base_adv_4": float(base_adv_map.get("4", base_adv_map.get(4, 0.60))),
+		"base_adv_1": _lookup_stage_float(base_adv_src, 1, 0.30),
+		"base_adv_2": _lookup_stage_float(base_adv_src, 2, 0.30),
+		"base_adv_3": _lookup_stage_float(base_adv_src, 3, 0.28),
+		"base_adv_4": _lookup_stage_float(base_adv_src, 4, 0.45),
 		"urgency_per_s": float(cfg.get("urgency_per_season", 0.10)),
 		"adv_floor": float(cfg.get("advance_floor", 0.15)),
 		"adv_cap": float(cfg.get("advance_cap", 1.0)),
@@ -4597,6 +5203,7 @@ static func _index_families(doc: Dictionary) -> Dictionary:
 		"mort_span_years": maxf(1.0, float(mcfg.get("cast_early_buffer_span_years", 30.0))),
 	}
 	_cached_fam_doc_ref = doc
+	_cached_agency_doc_ref = agency_doc
 	_cached_fam_idx = res
 	return res
 
@@ -4642,16 +5249,12 @@ static func _find_stage_def(variant: Dictionary, stage_num: int) -> Dictionary:
 
 
 static func _stage_cooldown(stage_def: Dictionary, stage_num: int, cfg: Dictionary) -> int:
+	var cds_v: Variant = cfg.get("stage_cooldowns", null)
+	if cds_v != null:
+		return _lookup_stage_int(cds_v, stage_num, int(_DEFAULT_STAGE_COOLDOWNS.get(str(stage_num), 3)))
 	if stage_def.has("cooldown_seasons"):
 		return maxi(1, int(stage_def["cooldown_seasons"]))
-	var cds_v: Variant = cfg.get("stage_cooldowns", null)
-	if cds_v is Dictionary:
-		var cds: Dictionary = cds_v as Dictionary
-		if cds.has(str(stage_num)):
-			return maxi(1, int(cds[str(stage_num)]))
-		if cds.has(stage_num):
-			return maxi(1, int(cds[stage_num]))
-	return maxi(1, int(cfg.get("stage_cooldown_default", _DEFAULT_STAGE_COOLDOWNS.get(str(stage_num), 2))))
+	return maxi(1, int(cfg.get("stage_cooldown_default", _DEFAULT_STAGE_COOLDOWNS.get(str(stage_num), 3))))
 
 
 static func _is_eligible_actor(p: Dictionary, player_id: String) -> bool:

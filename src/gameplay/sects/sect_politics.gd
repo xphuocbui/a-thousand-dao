@@ -1196,7 +1196,9 @@ static func _attitudes(
 	var s_atts: Array = v.s_atts
 	var s_rels: Array = v.s_rels
 
-	if _WorldSimBackend.is_native_available():
+	var war_mult_att: float = StorytellerRules.mult(db, "war_mult", gd)
+	var has_custom_war_att: bool = not is_equal_approx(war_mult_att, 1.0)
+	if not has_custom_war_att and _WorldSimBackend.is_native_available():
 		var nn: int = n * n
 		if _att_mat_buf.size() != nn:
 			_att_mat_buf.resize(nn)
@@ -1390,7 +1392,7 @@ static func _attitudes(
 					bord = _borders_mat[mslot]
 					if bord > 0:
 						pull += br_i
-						fric = _fr_mat[mslot]
+						fric = _fr_mat[mslot] * war_mult_att if has_custom_war_att else _fr_mat[mslot]
 				tgt = (
 					al
 					+ b_k * bord
@@ -2789,6 +2791,15 @@ static func _maybe_compact_enforce(
 	]
 
 
+## Adjusts required war-declaration strength ratio [param pair_odds] by Storyteller `war_mult`.
+## Strictly returns [param pair_odds] verbatim at `1.0x`; higher `war_mult` lowers required odds
+## (more aggressive wars), while lower `war_mult` raises required odds (more peaceful).
+static func effective_war_odds(pair_odds: float, war_mult: float) -> float:
+	if is_equal_approx(war_mult, 1.0):
+		return pair_odds
+	return maxf(0.45, pair_odds / maxf(0.25, war_mult))
+
+
 static func _declare_wars(
 	gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int, greats_opt: Variant = null
 ) -> Array:
@@ -2796,6 +2807,11 @@ static func _declare_wars(
 	var ck_cfg: Dictionary = _ck_cfg(gd)
 	var no_conq: bool = bool(ck_cfg.get("no_conquest_wars", true))
 	var breach_decl: float = maxf(0.0, float(ck_cfg.get("breach_on_declare_weaker", 1.0)))
+	var war_mult: float = StorytellerRules.mult(db, "war_mult", gd)
+	var has_custom_war: bool = not is_equal_approx(war_mult, 1.0)
+	var min_readiness: int = int(c.war_readiness_min)
+	if has_custom_war and war_mult >= 1.5:
+		min_readiness = maxi(0, min_readiness - 1)
 	var news: Array = []
 	var rec: Dictionary = db.get_record("world", WARS)
 	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
@@ -2809,7 +2825,7 @@ static func _declare_wars(
 			news.append_array(_maybe_compact_enforce(gd, db, rec, s, greats, strength, year, season_i))
 			if no_conq or (s.get("wars") is Array and not (s.wars as Array).is_empty()):
 				continue
-		if int(s.dials.get("war_readiness", 2)) < int(c.war_readiness_min):
+		if int(s.dials.get("war_readiness", 2)) < min_readiness:
 			continue
 		var base_odds: float = float(pulls_of(gd, db, s).get("war_odds", c.war_odds))
 		var odds: float = maxf(
@@ -2830,6 +2846,8 @@ static func _declare_wars(
 			var pk: String = _war_pair_key(sid, oid)
 			var prior_truces: int = int(truce_counts.get(pk, 0))
 			var pair_odds: float = odds * (1.0 + float(prior_truces) * exh_mult)
+			if has_custom_war:
+				pair_odds = effective_war_odds(pair_odds, war_mult)
 			var so: float = _pact_strength(o, sid, greats, strength)
 			if ss / maxf(so, 1e-9) >= pair_odds and so < best_s:
 				best_s = so

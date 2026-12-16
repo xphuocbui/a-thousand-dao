@@ -131,6 +131,8 @@ const _ColocResolver := preload("res://src/gameplay/world/npc_colocation_resolve
 const _ArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
 const _CastLifeEngine := preload("res://src/gameplay/world/cast_life_engine.gd")
 const _EvergreenWorldCycles := preload("res://src/gameplay/world/evergreen_world_cycles.gd")
+const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
+const _NpcMilestones := preload("res://src/gameplay/world/npc_milestones.gd")
 
 const _GK_OTHER: int = 0
 const _GK_SERVE_SECT: int = 1
@@ -984,11 +986,12 @@ static func score_ambitions(
 			scores[gid] = 0.0
 			continue
 
-		# Trait + realm/life-stage + away-from-HQ bias clamped to [tb_min, tb_max].
+		# Trait + realm/life-stage + away-from-HQ bias clamped to [tb_min, tb_max], plus bounded memory bias.
 		var tb_raw: float = _compute_trait_and_stage_bias(p, amb, traits, realm_idx, snap)
 		var tb: float = clampf(tb_raw, tb_min, tb_max)
+		var mb: float = _NpcMemories.memory_bias(p, gid) if p.has("memories") else 0.0
 
-		var mult: float = maxf(0.0, 1.0 + tb + tp + wp)
+		var mult: float = maxf(0.0, 1.0 + tb + mb + tp + wp)
 		scores[gid] = base_w * mult * tier_gate
 
 	return scores
@@ -1151,13 +1154,31 @@ static func tick_season(
 	var t_snap0: int = Time.get_ticks_usec()
 	var use_fast_native: bool = WorldSimBackend.is_native_available() and bool(compiled_ambs["all_canonical"]) and db.count("places") > 0
 	var use_cached_native: bool = use_fast_native and WorldSimBackend.has_agency_cached_kernels()
+	# Collect living non-beast non-player NPCs with non-empty `memories` so native eval skips them
+	# and GDScript evaluates them with exact `NpcMemories.memory_bias()` (100% Native <-> GDScript parity).
+	var memory_pids: Dictionary = {}
+	if use_cached_native or use_fast_native:
+		var liv_mem_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
+		for raw_pm in liv_mem_src:
+			if raw_pm is Dictionary:
+				var pm: Dictionary = raw_pm as Dictionary
+				if pm.has("memories") and pm.get("alive") == true and pm.get("is_beast") != true and pm.get("is_player") != true:
+					var mv: Variant = pm["memories"]
+					if mv is Array and not (mv as Array).is_empty():
+						var mpid_v: Variant = pm.get("id", null)
+						if mpid_v is String and (mpid_v as String) != "":
+							memory_pids[mpid_v as String] = true
 	var snap: Dictionary = _NpcWorldPull.build_snapshot(db, gd, abs_season)
 	if use_cached_native:
 		var sr_sync: Dictionary = compiled_ambs["senior_rank_set"] as Dictionary
 		var ra_sync: Dictionary = compiled_ambs["rank_aliases"] as Dictionary
 		if not db.sync_agency_native_state(gd, compiled_ambs, sr_sync, ra_sync, str(compiled_ambs["cfg_sig"])):
 			use_cached_native = false
-	var tier_ctx: Dictionary = build_tier_context(db, gd, abs_season, cfg, ctx, use_fast_native)
+	# Small worlds (< 256 slots) force `need_full = true` inside C++ `agency_sync_state` (clearing
+	# `st.travelers` and `st.last_arr_slots`), so keep Step 1 sync fresh for Step 2 travel stepping
+	# and run Steps 3 & 4 via the < 0.1ms GDScript oracle path without a mid-tick second sync.
+	var small_world_mem_gd: bool = use_cached_native and not memory_pids.is_empty() and db.slot_records_view().size() < 256
+	var tier_ctx: Dictionary = build_tier_context(db, gd, abs_season, cfg, ctx, use_fast_native and not small_world_mem_gd)
 	var non_arc_claimed_pids: Dictionary = {}
 	var claimed_pids: Dictionary = _collect_claimed_pids(db, abs_season, ctx, non_arc_claimed_pids)
 	var has_claims: bool = not claimed_pids.is_empty()
@@ -1167,7 +1188,7 @@ static func tick_season(
 	# Step 2: Advance in-transit travelers in O(T_traveling).
 	var t_tr0: int = Time.get_ticks_usec()
 	var travel_res: Dictionary = _TravelResolver.step_season(
-		db, gd, abs_season, snap, matrix, not use_cached_native
+		db, gd, abs_season, snap, matrix, (not use_cached_native) or small_world_mem_gd
 	)
 	var arrivals: Array = travel_res.get("arrived", []) as Array
 	var arrived_count: int = int(travel_res.get("arrived_count", arrivals.size()))
@@ -1185,8 +1206,14 @@ static func tick_season(
 	var goal_seed_prefix_hash: int = RngUtils.stable_hash("agency:%s:%d:" % [str(game_seed), abs_season])
 	var snap_fast: Dictionary = _compile_snap_fast(snap)
 
+	var eval_claimed_pids: Dictionary = claimed_pids
+	if not memory_pids.is_empty():
+		eval_claimed_pids = claimed_pids.duplicate(false)
+		for mpid in memory_pids:
+			eval_claimed_pids[mpid] = true
+
 	var used_native_eval: bool = false
-	if use_cached_native and db.is_agency_native_ready():
+	if use_cached_native and not small_world_mem_gd and db.is_agency_native_ready():
 		var cached_eval_res: Dictionary = _run_eval_and_commit_native_cached(
 			db,
 			abs_season,
@@ -1201,7 +1228,7 @@ static func tick_season(
 			tier_ctx,
 			compiled_ambs,
 			traveling_idx,
-			claimed_pids,
+			eval_claimed_pids,
 			matrix
 		)
 		if not cached_eval_res.is_empty():
@@ -1262,7 +1289,7 @@ static func tick_season(
 		c_ttls = compiled_ambs["ttl_seasons"] as PackedInt32Array
 		c_req_tr = compiled_ambs["requires_travel"] as PackedByteArray
 
-	if not used_native_eval and use_fast_native:
+	if not used_native_eval and use_fast_native and not small_world_mem_gd:
 		var native_eval_res: Dictionary = _run_eval_due_native(
 			db,
 			gd,
@@ -1278,7 +1305,7 @@ static func tick_season(
 			tier_ctx,
 			compiled_ambs,
 			traveling_idx,
-			claimed_pids,
+			eval_claimed_pids,
 			matrix
 		)
 		if not native_eval_res.is_empty():
@@ -1455,6 +1482,33 @@ static func tick_season(
 
 			if not new_tr_pids.is_empty():
 				_TravelResolver.register_travelers_packed_batch(db, new_tr_pids, new_tr_slots, new_tr_dicts, matrix)
+
+	if used_native_eval and not memory_pids.is_empty():
+		var mem_eval_res: Dictionary = _eval_memory_pids_gdscript(
+			db,
+			gd,
+			abs_season,
+			cad_0,
+			cad_1,
+			cad_2,
+			demote_idle,
+			max_travel_seasons,
+			goal_seed_prefix_hash,
+			snap,
+			snap_fast,
+			tier_ctx,
+			compiled_ambs,
+			amb_by_id,
+			traveling_idx,
+			claimed_pids,
+			memory_pids,
+			matrix
+		)
+		eval_count += int(mem_eval_res.get("eval_count", 0))
+		traveled_started += int(mem_eval_res.get("traveled_started", 0))
+		var mem_upd_slots: PackedInt32Array = mem_eval_res.get("updated_slots", PackedInt32Array()) as PackedInt32Array
+		if use_cached_native and db.is_agency_native_ready() and not mem_upd_slots.is_empty():
+			_sync_memory_agent_slots_native(db, compiled_ambs, mem_upd_slots)
 
 	if not used_native_eval:
 		var living_src: Array = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
@@ -1686,7 +1740,8 @@ static func tick_season(
 	if arrived_count > 0 or db.count("places") > 1:
 		var ticker_obj: Object = ctx.get("ticker", null) as Object if ctx.get("ticker", null) is Object else null
 		var ratings_obj: Object = ctx.get("ratings", null) as Object if ctx.get("ratings", null) is Object else null
-		tier_ctx["_use_last_arrivals"] = bool(travel_res.get("_used_native_cached", false))
+		tier_ctx["_use_last_arrivals"] = bool(travel_res.get("_used_native_cached", false)) and not small_world_mem_gd
+		tier_ctx["_disable_cached_native"] = (not use_cached_native) or small_world_mem_gd
 		tier_ctx["_claimed_pids"] = claimed_pids
 		tier_ctx["_non_arc_claimed_pids"] = non_arc_claimed_pids
 		coloc_res = _ColocResolver.resolve_season(
@@ -1746,6 +1801,32 @@ static func tick_season(
 				if aup_pid != "":
 					promote_agent(db, aup_pid, 1, abs_season, false)
 	var arcs_us: int = Time.get_ticks_usec() - t_arc0
+
+	# Step 6: Lull-Breaker 2-Beat Personal Milestones (`#51` Rule 10, Formula M — zero arc-slot contention).
+	var t_ms0: int = Time.get_ticks_usec()
+	var ms_res: Dictionary = {"started": 0, "resolved": 0, "yielded": 0, "event_ids": []}
+	if not bool(ctx.get("skip_milestones", false)) and db.count("places") > 1:
+		var spy_ms: int = 4
+		if gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms"):
+			spy_ms = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+		@warning_ignore("integer_division")
+		var ms_year: int = int(ctx["year"]) if ctx.has("year") else (abs_season / spy_ms)
+		var ms_season: int = int(ctx["season"]) if ctx.has("season") else posmod(abs_season, spy_ms)
+		var recent_beat_pids: Dictionary = _collect_recent_beat_pids(db, event_ids)
+		ms_res = _NpcMilestones.step_season(
+			db,
+			tier_ctx,
+			abs_season,
+			ms_year,
+			ms_season,
+			ctx.get("money", null),
+			gd,
+			recent_beat_pids
+		)
+		var ms_eids_v: Variant = ms_res.get("event_ids", null)
+		if ms_eids_v is Array and not (ms_eids_v as Array).is_empty():
+			event_ids.append_array(ms_eids_v as Array)
+	var milestones_us: int = Time.get_ticks_usec() - t_ms0
 	var total_us: int = Time.get_ticks_usec() - t_total0
 
 	return {
@@ -1760,12 +1841,15 @@ static func tick_season(
 		"arcs_resolved": int(arc_res.get("resolved", 0)),
 		"arcs_fallback": int(arc_res.get("fallback", 0)),
 		"arc_deaths": int(arc_res.get("deaths", 0)),
+		"milestones_started": int(ms_res.get("started", 0)),
+		"milestones_resolved": int(ms_res.get("resolved", 0)),
 		"event_ids": event_ids,
 		"timing": {
 			"eval_ms": float(snap_us + eval_us) / 1000.0,
 			"travel_ms": float(travel_us) / 1000.0,
 			"coloc_ms": float(coloc_us) / 1000.0,
 			"arcs_ms": float(arcs_us) / 1000.0,
+			"milestones_ms": float(milestones_us) / 1000.0,
 			"total_s8_3_ms": float(total_us) / 1000.0,
 		},
 	}
@@ -3359,6 +3443,11 @@ static func _score_and_select_ambition_fast(
 
 	_fill_trait_ids_fast(p, traits_buf)
 	var has_traits: bool = not traits_buf.is_empty()
+	var has_mems: bool = p.has("memories") and p["memories"] is Array and not (p["memories"] as Array).is_empty()
+	var mem_biases := PackedFloat64Array()
+	if has_mems:
+		mem_biases.resize(n)
+		_NpcMemories.fill_memory_biases(p, ids, mem_biases)
 
 	var has_feud_field: bool = (p.has("has_feud") and bool(p["has_feud"])) or (p.has("feud_count") and int(p["feud_count"]) > 0)
 	var has_rival_field: bool = false
@@ -3606,7 +3695,8 @@ static func _score_and_select_ambition_fast(
 				tb_raw += 1.20
 
 		var tb: float = clampf(tb_raw, tb_min, tb_max)
-		var w: float = base_w * maxf(0.0, 1.0 + tb + tp + wp) * tier_gate
+		var mb: float = mem_biases[i] if has_mems else 0.0
+		var w: float = base_w * maxf(0.0, 1.0 + tb + mb + tp + wp) * tier_gate
 		weights_buf[i] = w
 		if w > 0.0:
 			total_w += w
@@ -4163,3 +4253,446 @@ static func _has_strong_mortal_player_tie_direct(db: WorldDB, p: Dictionary, cfg
 		):
 			return true
 	return false
+
+
+static func _collect_recent_beat_pids(db: WorldDB, event_ids: Array) -> Dictionary:
+	var out: Dictionary = {}
+	if db == null or event_ids.is_empty():
+		return out
+	var ev_tbl: Dictionary = db.table_view("events")
+	for raw_eid in event_ids:
+		var ev_v: Variant = ev_tbl.get(str(raw_eid), null)
+		if not (ev_v is Dictionary):
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var etype: String = str(ev.get("type", ""))
+		if etype == "npc_agency" or etype == "milestone_intent" or etype == "arc_seeded":
+			continue
+		if etype == "coloc_duel":
+			var d_v: Variant = ev.get("data", null)
+			if not (d_v is Dictionary) or (not bool((d_v as Dictionary).get("lethal", false)) and not bool((d_v as Dictionary).get("upset", false))):
+				continue
+		var ppl_v: Variant = ev.get("people", null)
+		if ppl_v is Array:
+			for raw_pid in ppl_v as Array:
+				var pid: String = str(raw_pid)
+				if pid != "":
+					out[pid] = true
+	return out
+
+
+## Exact GDScript parity evaluator strictly for the small subset of living NPCs holding non-empty
+## `people[pid]["memories"]` when native C++ eval handles all memoryless NPCs.
+static func _eval_memory_pids_gdscript(
+	db: WorldDB,
+	gd: GameData,
+	abs_season: int,
+	cad_0: int,
+	cad_1: int,
+	cad_2: int,
+	demote_idle: int,
+	max_travel_seasons: int,
+	goal_seed_prefix_hash: int,
+	snap: Dictionary,
+	snap_fast: Dictionary,
+	tier_ctx: Dictionary,
+	compiled_ambs: Dictionary,
+	amb_by_id: Dictionary,
+	traveling_idx: Dictionary,
+	claimed_pids: Dictionary,
+	memory_pids: Dictionary,
+	matrix: _TravelCostMatrix
+) -> Dictionary:
+	var eval_count: int = 0
+	var traveled_started: int = 0
+	var people_tbl: Dictionary = db.table_view("people")
+	var featured_cast_set: Dictionary = tier_ctx["featured_cast_set"] as Dictionary
+	var active_arc_pids: Dictionary = tier_ctx["active_arc_pids"] as Dictionary
+	var active_prodigy_pids: Dictionary = tier_ctx["active_prodigy_pids"] as Dictionary
+	var senior_rank_set: Dictionary = tier_ctx["senior_rank_set"] as Dictionary
+	var rank_aliases: Dictionary = tier_ctx["rank_aliases"] as Dictionary
+	var top50_rating_pids: Dictionary = tier_ctx["top50_rating_pids"] as Dictionary
+	var unique_relic_holders: Dictionary = tier_ctx["unique_relic_holders"] as Dictionary
+	var mortal_player_tie_pids: Dictionary = tier_ctx["mortal_player_tie_pids"] as Dictionary
+	var mortal_reloc_prot: Dictionary = tier_ctx["mortal_relocation_protected"] as Dictionary
+	var is_embodied: bool = bool(tier_ctx.get("is_embodied", false))
+	var reveal_att: int = int(tier_ctx.get("reveal_att", DEFAULT_AMBITION_REVEAL_ATTITUDE))
+	var rate_rival: int = int(tier_ctx.get("_rate_rival", 0))
+	var rate_enmity: int = int(tier_ctx.get("_rate_enmity", 0))
+	var has_tie_rates: bool = bool(tier_ctx.get("_has_tie_rates", false))
+	var has_claims: bool = not claimed_pids.is_empty()
+
+	var place_region: Dictionary = snap.get("_place_region", {}) as Dictionary
+	var crisis_regions: Dictionary = snap.get("_crisis_region_set", {}) as Dictionary
+	var has_crisis_regions: bool = not crisis_regions.is_empty()
+	var c_ids: Array[String] = compiled_ambs["ids"] as Array[String]
+	var c_defs: Array[Dictionary] = compiled_ambs["defs"] as Array[Dictionary]
+	var c_cds: PackedInt32Array = compiled_ambs["cd_seasons"] as PackedInt32Array
+	var c_ttls: PackedInt32Array = compiled_ambs["ttl_seasons"] as PackedInt32Array
+	var c_req_tr: PackedByteArray = compiled_ambs["requires_travel"] as PackedByteArray
+
+	# Compute exact per-pid strong_tie & tie_flags directly from db.ties_of_any(pid) for memory_pids
+	# so results are 100% bit-identical to Forced-GDScript regardless of fast_native_ties.
+	var local_tie_flags: Dictionary = {}
+	var due_pids: Array[String] = []
+	var due_meta: Dictionary = {}
+	var pslot_m: Dictionary = db.person_slots_view()
+	var updated_slots := PackedInt32Array()
+
+	for raw_mpid in memory_pids:
+		var pid: String = str(raw_mpid)
+		if pid == "" or traveling_idx.has(pid) or (has_claims and claimed_pids.has(pid)):
+			continue
+		var p_v: Variant = people_tbl.get(pid, null)
+		if not (p_v is Dictionary):
+			continue
+		var p_ro: Dictionary = p_v as Dictionary
+		if p_ro.get("alive") != true or p_ro.get("is_beast") == true or p_ro.get("is_player") == true:
+			continue
+
+		var agent_ro_v: Variant = p_ro.get("agent", null)
+		var has_agent: bool = agent_ro_v is Dictionary
+		var agent_ro: Dictionary = agent_ro_v as Dictionary if has_agent else {}
+
+		# Compute structural floor_tier FIRST so we avoid O(deg) `ties_of_any(pid)` scans on
+		# Tier-0/1 memory NPCs that are NOT due this season (~75-85% skip rate, 100% bit-identical).
+		var realm_idx: int = int(p_ro.get("realm_index", 0))
+		var floor_tier: int = 2
+		var sr_v: Variant = p_ro.get("sect_rank", "")
+		var raw_rank: String = sr_v as String if sr_v is String else str(sr_v).strip_edges().to_lower()
+		var norm_rank: String = str(rank_aliases.get(raw_rank, raw_rank)) if raw_rank != "" else ""
+		var has_arc_id: bool = has_agent and agent_ro.has("arc_id") and str(agent_ro["arc_id"]) != ""
+		if (
+			realm_idx >= 3
+			or norm_rank == "tong_chu"
+			or has_arc_id
+			or p_ro.get("prior_player") == true
+			or p_ro.get("evergreen_prodigy") == true
+			or active_arc_pids.has(pid)
+			or active_prodigy_pids.has(pid)
+		):
+			floor_tier = 0
+		else:
+			var ck_v: Variant = p_ro.get("cast_key", "")
+			var cast_key: String = ck_v as String if ck_v is String else str(ck_v).strip_edges()
+			if cast_key != "" and featured_cast_set.has(cast_key):
+				floor_tier = 0
+			elif (
+				cast_key != ""
+				or realm_idx >= 2
+				or (raw_rank != "" and (senior_rank_set.has(norm_rank) or senior_rank_set.has(raw_rank)))
+				or top50_rating_pids.has(pid)
+				or unique_relic_holders.has(pid)
+				or (is_embodied and (int(p_ro.get("attitude", 0)) >= reveal_att or mortal_player_tie_pids.has(pid)))
+			):
+				floor_tier = 1
+
+		var ties_scanned: bool = false
+		var t_mask_p: int = 0
+		if floor_tier == 2:
+			ties_scanned = true
+			var has_strong_tie_p: bool = false
+			for raw_t in db.ties_of_any(pid):
+				if not (raw_t is Dictionary):
+					continue
+				var t: Dictionary = raw_t as Dictionary
+				var fv: Variant = t.get("feud", null)
+				if (fv is Dictionary and not (fv as Dictionary).is_empty()) or (fv is bool and bool(fv)):
+					has_strong_tie_p = true
+					t_mask_p |= 1
+				var pv_t: Variant = t.get("pin", null)
+				if pv_t is Dictionary and not (pv_t as Dictionary).is_empty():
+					var pin: Dictionary = pv_t as Dictionary
+					if pin.get("dao_lu") == true:
+						has_strong_tie_p = true
+						t_mask_p |= 4
+					if pin.get("ket_nghia") == true:
+						has_strong_tie_p = true
+						t_mask_p |= 8
+					if pin.get("companion") == true:
+						t_mask_p |= 8
+					if pin.has("su_do"):
+						var sdv: Variant = pin["su_do"]
+						if (sdv is String and (sdv as String) != "") or (sdv != null and str(sdv).strip_edges() != ""):
+							has_strong_tie_p = true
+							t_mask_p |= 8
+				var sv: Variant = t.get("soft", null)
+				if sv is Dictionary and not (sv as Dictionary).is_empty():
+					var soft: Dictionary = sv as Dictionary
+					var sk_v: Variant = soft.get("kind", "")
+					var live_h: bool = false
+					if sk_v == "rival":
+						var s_cur: int = int(soft.get("s", 0))
+						if has_tie_rates:
+							s_cur -= rate_rival * maxi(0, abs_season - int(soft.get("set", abs_season)))
+						live_h = s_cur > 0
+					elif sk_v == "enmity":
+						var dir_v: Variant = soft.get("dir", null)
+						if dir_v is Dictionary:
+							for raw_part in (dir_v as Dictionary).values():
+								if raw_part is Dictionary and not (raw_part as Dictionary).is_empty():
+									var part: Dictionary = raw_part as Dictionary
+									var s_val: int = int(part.get("s", 0))
+									if has_tie_rates:
+										s_val -= rate_enmity * maxi(0, abs_season - int(part.get("set", abs_season)))
+									if s_val > 0:
+										live_h = true
+										break
+						else:
+							var s_cur_e: int = int(soft.get("s", 0))
+							if has_tie_rates:
+								s_cur_e -= rate_enmity * maxi(0, abs_season - int(soft.get("set", abs_season)))
+							live_h = s_cur_e > 0
+					if live_h:
+						has_strong_tie_p = true
+						t_mask_p |= 2
+			if has_strong_tie_p:
+				floor_tier = 1
+
+		var cur_sticky: int = clampi(int(agent_ro.get("sticky_tier", 2)), 0, 2) if has_agent else 2
+		var did_demote: bool = false
+		if has_agent and cur_sticky < 2 and cur_sticky < floor_tier:
+			var last_notable: int = int(agent_ro.get("last_notable_season", -1))
+			if last_notable >= 0 and (abs_season - last_notable) >= demote_idle:
+				cur_sticky = mini(2, cur_sticky + 1)
+				did_demote = true
+
+		var eff_tier: int = floor_tier if floor_tier < cur_sticky else cur_sticky
+		var is_due: bool = has_agent and int(agent_ro.get("promoted_season", -1)) == abs_season
+		if not is_due:
+			var cad: int = cad_0 if eff_tier == 0 else (cad_1 if eff_tier == 1 else cad_2)
+			is_due = posmod(abs_season + agent_phase_id(pid), cad) == 0
+		if not is_due:
+			if did_demote:
+				_commit_demotion_only(db, pid, floor_tier, cur_sticky, abs_season)
+				if pslot_m.has(pid):
+					updated_slots.append(int(pslot_m[pid]))
+			continue
+
+		eval_count += 1
+		if has_agent and not did_demote and _has_active_unexpired_ambition(agent_ro, amb_by_id, abs_season):
+			continue
+		if not ties_scanned:
+			for raw_t2 in db.ties_of_any(pid):
+				if not (raw_t2 is Dictionary):
+					continue
+				var t2: Dictionary = raw_t2 as Dictionary
+				var fv2: Variant = t2.get("feud", null)
+				if (fv2 is Dictionary and not (fv2 as Dictionary).is_empty()) or (fv2 is bool and bool(fv2)):
+					t_mask_p |= 1
+				var pv_t2: Variant = t2.get("pin", null)
+				if pv_t2 is Dictionary and not (pv_t2 as Dictionary).is_empty():
+					var pin2: Dictionary = pv_t2 as Dictionary
+					if pin2.get("dao_lu") == true:
+						t_mask_p |= 4
+					if pin2.get("ket_nghia") == true or pin2.get("companion") == true:
+						t_mask_p |= 8
+					if pin2.has("su_do"):
+						var sdv2: Variant = pin2["su_do"]
+						if (sdv2 is String and (sdv2 as String) != "") or (sdv2 != null and str(sdv2).strip_edges() != ""):
+							t_mask_p |= 8
+				var sv2: Variant = t2.get("soft", null)
+				if sv2 is Dictionary and not (sv2 as Dictionary).is_empty():
+					var soft2: Dictionary = sv2 as Dictionary
+					var sk_v2: Variant = soft2.get("kind", "")
+					var live_h2: bool = false
+					if sk_v2 == "rival":
+						var s_cur2: int = int(soft2.get("s", 0))
+						if has_tie_rates:
+							s_cur2 -= rate_rival * maxi(0, abs_season - int(soft2.get("set", abs_season)))
+						live_h2 = s_cur2 > 0
+					elif sk_v2 == "enmity":
+						var dir_v2: Variant = soft2.get("dir", null)
+						if dir_v2 is Dictionary:
+							for raw_part2 in (dir_v2 as Dictionary).values():
+								if raw_part2 is Dictionary and not (raw_part2 as Dictionary).is_empty():
+									var part2: Dictionary = raw_part2 as Dictionary
+									var s_val2: int = int(part2.get("s", 0))
+									if has_tie_rates:
+										s_val2 -= rate_enmity * maxi(0, abs_season - int(part2.get("set", abs_season)))
+									if s_val2 > 0:
+										live_h2 = true
+										break
+						else:
+							var s_cur_e2: int = int(soft2.get("s", 0))
+							if has_tie_rates:
+								s_cur_e2 -= rate_enmity * maxi(0, abs_season - int(soft2.get("set", abs_season)))
+							live_h2 = s_cur_e2 > 0
+					if live_h2:
+						t_mask_p |= 2
+		local_tie_flags[pid] = t_mask_p
+		due_pids.append(pid)
+		due_meta[pid] = [p_ro, eff_tier, cur_sticky, did_demote, has_agent, agent_ro]
+
+	due_pids.sort()
+	var local_rng := RandomNumberGenerator.new()
+	local_rng.seed = 0
+	var weights_buf := PackedFloat64Array()
+	weights_buf.resize(c_ids.size())
+	var traits_buf: Array[String] = []
+	var active_cyc_ids_g: Dictionary = snap.get("_active_cycle_ids", {}) as Dictionary
+	var new_tr_pids_m: Array[String] = []
+	var new_tr_slots_m := PackedInt32Array()
+	var new_tr_dicts_m: Array = []
+
+	for pid in due_pids:
+		var meta: Array = due_meta[pid] as Array
+		var p_ro: Dictionary = meta[0] as Dictionary
+		var eff_tier: int = int(meta[1])
+		var cur_sticky: int = int(meta[2])
+		var did_demote: bool = bool(meta[3])
+		var has_agent: bool = bool(meta[4])
+		var agent_ro: Dictionary = meta[5] as Dictionary
+
+		var chosen_idx: int = _score_and_select_ambition_fast(
+			p_ro,
+			pid,
+			eff_tier,
+			abs_season,
+			snap,
+			snap_fast,
+			compiled_ambs,
+			weights_buf,
+			traits_buf,
+			local_tie_flags,
+			is_embodied,
+			reveal_att,
+			mortal_reloc_prot,
+			goal_seed_prefix_hash,
+			local_rng,
+			db
+		)
+		var next_cooldowns: Dictionary = _prune_cooldowns(agent_ro.get("goal_cooldowns", null), abs_season)
+		var next_visited_g: Array = _prune_visited_cycles(agent_ro.get("visited_cycle_ids", null), active_cyc_ids_g) if has_agent else []
+
+		if chosen_idx < 0 or c_ids[chosen_idx] == GOAL_CULTIVATE_DILIGENTLY:
+			_commit_idle_cultivating(
+				db, pid, has_agent, agent_ro, eff_tier, cur_sticky, did_demote, abs_season, next_cooldowns, next_visited_g
+			)
+			if pslot_m.has(pid):
+				updated_slots.append(int(pslot_m[pid]))
+			continue
+
+		var chosen_goal: String = c_ids[chosen_idx]
+		var amb_def: Dictionary = c_defs[chosen_idx]
+		var cd_seasons: int = c_cds[chosen_idx]
+		var ttl_seasons: int = c_ttls[chosen_idx]
+		var loc_v: Variant = p_ro.get("location_id", "")
+		var cur_loc: String = loc_v as String if loc_v is String else str(loc_v).strip_edges()
+
+		var travel_mult: float = 1.0
+		if has_crisis_regions:
+			var cur_reg: String = str(place_region.get(cur_loc, ""))
+			if cur_reg != "" and crisis_regions.has(cur_reg):
+				travel_mult = 0.75
+		var visited_set_g: Dictionary = _visited_array_to_set(next_visited_g)
+		var dest_info: Dictionary = _resolve_goal_destination(
+			db, p_ro, chosen_goal, amb_def, snap, local_rng, tier_ctx,
+			matrix, abs_season, max_travel_seasons, travel_mult, visited_set_g
+		)
+		var dest_id: String = str(dest_info["dest_id"])
+		var hook_kind: String = str(dest_info["hook_kind"])
+		var dest_ref_id: String = str(dest_info["dest_ref_id"])
+
+		var started_trip: bool = false
+		var travel_dict: Dictionary = {}
+		if dest_id != "" and dest_id != cur_loc:
+			var tr_res: Dictionary = _TravelResolver.start_travel(
+				db,
+				gd,
+				pid,
+				dest_id,
+				chosen_goal,
+				hook_kind,
+				dest_ref_id,
+				travel_mult,
+				max_travel_seasons,
+				matrix,
+				false
+			)
+			started_trip = bool(tr_res.get("ok", false))
+			if started_trip:
+				travel_dict = tr_res["travel"] as Dictionary
+				traveled_started += 1
+
+		if not started_trip and dest_id != cur_loc and c_req_tr[chosen_idx] == 1:
+			_commit_idle_cultivating(
+				db, pid, has_agent, agent_ro, eff_tier, cur_sticky, did_demote, abs_season, next_cooldowns, next_visited_g
+			)
+			if pslot_m.has(pid):
+				updated_slots.append(int(pslot_m[pid]))
+			continue
+
+		if cd_seasons > 0:
+			next_cooldowns[chosen_goal] = abs_season + cd_seasons
+
+		var amb_entry := {
+			"id": chosen_goal,
+			"started_season": abs_season,
+			"expires_season": abs_season + ttl_seasons,
+			"hook_kind": hook_kind,
+			"dest_id": dest_id if dest_id != "" else cur_loc,
+		}
+		if dest_ref_id != "":
+			amb_entry["dest_ref_id"] = dest_ref_id
+
+		_commit_active_ambition_fast(
+			db,
+			pid,
+			has_agent,
+			agent_ro,
+			eff_tier,
+			cur_sticky,
+			did_demote,
+			started_trip,
+			travel_dict,
+			abs_season,
+			amb_entry,
+			next_cooldowns,
+			next_visited_g
+		)
+		if pslot_m.has(pid):
+			var sl_m: int = int(pslot_m[pid])
+			updated_slots.append(sl_m)
+			if started_trip:
+				new_tr_pids_m.append(pid)
+				new_tr_slots_m.append(sl_m)
+				new_tr_dicts_m.append(travel_dict)
+		elif started_trip:
+			_TravelResolver.register_traveler(db, pid)
+
+	if not new_tr_pids_m.is_empty():
+		_TravelResolver.register_travelers_packed_batch(db, new_tr_pids_m, new_tr_slots_m, new_tr_dicts_m, matrix)
+
+	return {"eval_count": eval_count, "traveled_started": traveled_started, "updated_slots": updated_slots}
+
+
+## Incrementally syncs ONLY agent fields for memory-bearing slots evaluated in GDScript without
+## copying `s2_place_idx` or disturbing Step 2's C++ arrival state.
+static func _sync_memory_agent_slots_native(
+	db: WorldDB, compiled_ambs: Dictionary, updated_slots: PackedInt32Array
+) -> void:
+	if db == null or updated_slots.is_empty() or not WorldSimBackend.has_agency_cached_kernels():
+		return
+	var slot_recs: Array = db.slot_records_view()
+	if slot_recs.size() < 256:
+		return
+	var ids_arr: Array[String] = compiled_ambs["ids"] as Array[String]
+	WorldSimBackend.agency_sync_state({
+		"db_id": db.get_instance_id(),
+		"epoch": int(db.get("_ag_epoch")),
+		"cfg_sig": str(compiled_ambs["cfg_sig"]),
+		"n_slots": slot_recs.size(),
+		"n_ambs": ids_arr.size(),
+		"n_places": (db.s2_place_to_idx_view() as Dictionary).size(),
+		"n_sects": (db.s2_sid_to_idx_view() as Dictionary).size(),
+		"n_regs": (db.get("_s2_ctx_reg_to_idx") as Dictionary).size(),
+		"has_s2_base": false,
+		"force_full": false,
+		"slot_recs": slot_recs,
+		"slot_ids": db.slot_ids_view(),
+		"person_slot": db.person_slots_view(),
+		"dirty_slots": PackedInt32Array(),
+		"agent_only_dirty_slots": updated_slots,
+		"ties_need_full": false,
+	})

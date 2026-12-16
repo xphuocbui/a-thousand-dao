@@ -377,11 +377,11 @@ func test_formula_g_stage_advance_prob_and_12_season_timeout_cleanup() -> void:
 	# Lock p3 & p4 so Phase 3 cannot organically seed them during the timeout tick.
 	assert_true(WorldTicker.try_claim_actors(db, ["p3", "p4"], "scripted", "test_pad", 4900, 4800), "padded p3/p4")
 
-	var tick_to: Dictionary = ArcEngine.tick_season(db, gd, 4812, 7105, {"year": 1203, "season": 0, "player_id": ""})
-	assert_eq(int(tick_to["fallback"]), 1, "12-season timeout transitions arc to FALLBACK_RESOLVED")
+	var tick_to: Dictionary = ArcEngine.tick_season(db, gd, 4816, 7105, {"year": 1204, "season": 0, "player_id": ""})
+	assert_eq(int(tick_to["fallback"]), 1, "16-season timeout transitions arc to FALLBACK_RESOLVED")
 	assert_eq(int(tick_to["active_count"]), 0, "timed-out arc removed from w_npc_arcs.active")
-	assert_false(WorldTicker.is_actor_claimed(db, "p1", 4812), "timeout released actor_claims for lead_a")
-	assert_false(WorldTicker.is_actor_claimed(db, "p2", 4812), "timeout released actor_claims for lead_b")
+	assert_false(WorldTicker.is_actor_claimed(db, "p1", 4816), "timeout released actor_claims for lead_a")
+	assert_false(WorldTicker.is_actor_claimed(db, "p2", 4816), "timeout released actor_claims for lead_b")
 	assert_eq(str(Dictionary(db.peek_record("people", "p1").get("agent", {})).get("arc_id", "")), "", "timeout cleared lead_a agent.arc_id")
 	assert_eq(str(Dictionary(db.peek_record("people", "p2").get("agent", {})).get("arc_id", "")), "", "timeout cleared lead_b agent.arc_id")
 
@@ -801,7 +801,7 @@ func test_strict_colocation_blocks_apart_beats_and_syncs_place_on_meeting() -> v
 	var arc_id: String = str(seeded["arc_id"])
 
 	# Across Stages 1->2, 2->3, and 3->4: while leads remain at different places (l_0 vs l_1),
-	# even with p_advance == 1.0 (10 seasons in stage), strictly ZERO apart beats advance!
+	# even with p_advance == 1.0 (9 seasons in stage, below v2 season-10 soft-pivot), strictly ZERO apart beats advance!
 	var apart_beats: int = 0
 	for stg in [1, 2, 3]:
 		var abs_t: int = 4810 + stg
@@ -819,7 +819,7 @@ func test_strict_colocation_blocks_apart_beats_and_syncs_place_on_meeting() -> v
 				var ad: Dictionary = raw_a as Dictionary
 				ad["stage"] = stg
 				ad["place_id"] = "l_0"
-				ad["stage_entered_season"] = abs_t - 10
+				ad["stage_entered_season"] = abs_t - 9
 				ad["next_eligible_season"] = abs_t
 		db.put("world", arcs_rec)
 

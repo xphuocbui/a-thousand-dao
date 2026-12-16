@@ -37,11 +37,12 @@ static func divine_mult(
 
 
 ## Resolves [param place]'s natural base density (D4) and scales it by [method divine_mult] when
-## [code]qi_mult_divine[/code] is present, returning the resolved natural base unchanged when absent.
-## When [param prefer_land_density] is [code]true[/code], checks [code]place.qi.land_density[/code]
-## before [code]place.density[/code]; otherwise checks [code]place.density[/code] before
-## [code]place.qi.land_density[/code] (defaulting to [code]1.0[/code]).
-static func effective_base_density(place: Dictionary, prefer_land_density: bool = false) -> float:
+## [code]qi_mult_divine[/code] is present, plus optional Storyteller [code]qi_mult[/code] when
+## [param db] is supplied and [code]qi_mult != 1.0[/code]. Returns the resolved natural base
+## unchanged when neither override is active.
+static func effective_base_density(
+	place: Dictionary, prefer_land_density: bool = false, db: WorldDB = null
+) -> float:
 	if place.is_empty():
 		return 1.0
 	var qi_v: Variant = place.get("qi", null)
@@ -59,9 +60,12 @@ static func effective_base_density(place: Dictionary, prefer_land_density: bool 
 			base_d = float(place["density"])
 		elif has_ld:
 			base_d = float(qi_d["land_density"])
-	if not place.has("qi_mult_divine"):
-		return base_d
-	return base_d * divine_mult(place)
+	var res_d: float = base_d * divine_mult(place) if place.has("qi_mult_divine") else base_d
+	if db != null:
+		var world_qi: float = StorytellerRules.mult(db, "qi_mult")
+		if not is_equal_approx(world_qi, 1.0):
+			res_d *= world_qi
+	return res_d
 
 
 static func _elem_q(lc: LinhCan, es: String, unowned: float) -> float:
@@ -264,6 +268,9 @@ static func stacked_density(
 		if (not qi.is_empty() or has_gp)
 		else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
 	)
+	var world_qi_mult: float = StorytellerRules.mult(db, "qi_mult", gd) if db != null else 1.0
+	var has_world_qi: bool = not is_equal_approx(world_qi_mult, 1.0)
+	var eff_d4: float = d4 * world_qi_mult if has_world_qi else d4
 	var cap: float = INF
 	var cap_lift: float = 0.0
 	var cap_lift_label: String = ""
@@ -276,8 +283,12 @@ static func stacked_density(
 				cap_lift_label = str(sl.label)
 				cap += cap_lift
 		if eff_mult > QI_MULT_DEFAULT:
-			cap = maxf(cap, d4)
-	var raw: float = d4 + l3 + float(w.l2) + float(w.l1) + density_bonus
+			cap = maxf(cap, eff_d4)
+		if has_world_qi and world_qi_mult > 1.0:
+			cap = maxf(cap, eff_d4)
+	var raw: float = eff_d4 + l3 + float(w.l2) + float(w.l1) + density_bonus
+	if has_world_qi:
+		lines.append("storyteller qi ×%.2f" % world_qi_mult)
 	if l3 > 0.0:
 		lines.append("layer 3 +%.2f" % l3)
 	if float(w.l2) > 0.0:

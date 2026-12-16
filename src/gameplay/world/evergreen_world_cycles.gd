@@ -222,10 +222,36 @@ static func _parse_season_index(raw_s: Variant) -> int:
 	return 0
 
 
+static func _effective_schedule_gaps(cfg: Dictionary, crisis_freq_mult: float) -> Dictionary:
+	var init_lo: int = int(cfg.initial_min)
+	var init_hi: int = int(cfg.initial_max)
+	var min_gap: int = int(cfg.min_gap)
+	var max_gap: int = int(cfg.max_gap)
+	if not is_equal_approx(crisis_freq_mult, 1.0):
+		var eff_m: float = clampf(crisis_freq_mult, 0.5, 2.5)
+		init_lo = maxi(1, roundi(float(init_lo) / eff_m))
+		init_hi = maxi(init_lo, roundi(float(init_hi) / eff_m))
+		min_gap = maxi(2, roundi(float(min_gap) / eff_m))
+		max_gap = maxi(min_gap, roundi(float(max_gap) / eff_m))
+	return {
+		"init_lo": init_lo,
+		"init_span": maxi(1, init_hi - init_lo + 1),
+		"min_gap": min_gap,
+		"gap_span": maxi(1, max_gap - min_gap + 1),
+	}
+
+
 ## Deterministic schedule lookup: returns the scheduled cycle index (`>= 0`) when [param year]
 ## matches a scheduled fire year for [param cycle_id] under [param seed_str], else `-1`.
+## Optional [param crisis_freq_mult] scales cycle cadence inversely when `!= 1.0` (strict no-op at `1.0`).
 ## Purely hashed; zero RNG draws.
-static func cycle_index_for_year(seed_str: String, cycle_id: String, year: int, gd: GameData = null) -> int:
+static func cycle_index_for_year(
+	seed_str: String,
+	cycle_id: String,
+	year: int,
+	gd: GameData = null,
+	crisis_freq_mult: float = 1.0
+) -> int:
 	if not CYCLE_SCHEDULE.has(cycle_id):
 		return -1
 	var cfg: Dictionary = _schedule_for(cycle_id, gd)
@@ -233,10 +259,11 @@ static func cycle_index_for_year(seed_str: String, cycle_id: String, year: int, 
 	if year < start_y:
 		return -1
 	var s_key: String = seed_str if seed_str != "" else "default"
-	var init_lo: int = int(cfg.initial_min)
-	var init_span: int = maxi(1, int(cfg.initial_max) - init_lo + 1)
-	var min_gap: int = int(cfg.min_gap)
-	var gap_span: int = maxi(1, int(cfg.max_gap) - min_gap + 1)
+	var gaps: Dictionary = _effective_schedule_gaps(cfg, crisis_freq_mult)
+	var init_lo: int = int(gaps.init_lo)
+	var init_span: int = int(gaps.init_span)
+	var min_gap: int = int(gaps.min_gap)
+	var gap_span: int = int(gaps.gap_span)
 	var cur_y: int = start_y + init_lo + int(RngUtils.stable_hash("%s:eg:%s:0" % [s_key, cycle_id]) % init_span)
 	var idx: int = 0
 	while cur_y < year:
@@ -246,16 +273,24 @@ static func cycle_index_for_year(seed_str: String, cycle_id: String, year: int, 
 
 
 ## Returns the next scheduled fire year strictly after [param after_year] for [param cycle_id].
-static func next_cycle_year(seed_str: String, cycle_id: String, after_year: int, gd: GameData = null) -> int:
+## Optional [param crisis_freq_mult] scales cycle cadence inversely when `!= 1.0` (strict no-op at `1.0`).
+static func next_cycle_year(
+	seed_str: String,
+	cycle_id: String,
+	after_year: int,
+	gd: GameData = null,
+	crisis_freq_mult: float = 1.0
+) -> int:
 	if not CYCLE_SCHEDULE.has(cycle_id):
 		return -1
 	var cfg: Dictionary = _schedule_for(cycle_id, gd)
 	var start_y: int = int(cfg.start_year)
 	var s_key: String = seed_str if seed_str != "" else "default"
-	var init_lo: int = int(cfg.initial_min)
-	var init_span: int = maxi(1, int(cfg.initial_max) - init_lo + 1)
-	var min_gap: int = int(cfg.min_gap)
-	var gap_span: int = maxi(1, int(cfg.max_gap) - min_gap + 1)
+	var gaps: Dictionary = _effective_schedule_gaps(cfg, crisis_freq_mult)
+	var init_lo: int = int(gaps.init_lo)
+	var init_span: int = int(gaps.init_span)
+	var min_gap: int = int(gaps.min_gap)
+	var gap_span: int = int(gaps.gap_span)
 	var cur_y: int = start_y + init_lo + int(RngUtils.stable_hash("%s:eg:%s:0" % [s_key, cycle_id]) % init_span)
 	var idx: int = 0
 	while cur_y <= after_year:
@@ -330,10 +365,11 @@ static func tick_season(
 		return logged_ns
 
 	var abs_season: int = MapChange.abs_season(year, season, gd)
+	var crisis_mult: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
 	var due_cycles: Array = []
 	if allow_natural:
 		for cid in CYCLE_ORDER:
-			var cidx: int = cycle_index_for_year(s_key, cid, year, gd)
+			var cidx: int = cycle_index_for_year(s_key, cid, year, gd, crisis_mult)
 			if cidx >= 0:
 				due_cycles.append({"id": cid, "idx": cidx})
 	if due_cycles.is_empty():

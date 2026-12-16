@@ -110,7 +110,9 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 		and _db.get_record("world", InteractionService.LOANS_REC).is_empty()
 	):
 		InteractionService.tick_world_season(_gd, _db, current_year * spy, current_year, 0, "")
+	StorytellerRules.ensure_default(_db, _gd)
 	WorldLedgers.seed_from_history(_db, _gd)
+	DaoLineages.bootstrap_initial_lineages(_db, current_year)
 	var arc_seed: int = int(_seed) if _seed.is_valid_int() else int(RngUtils.stable_hash(_seed))
 	_NpcArcEngine.bootstrap_y1200(_db, _gd, arc_seed, current_year * spy)
 	WorldTicker.warm_world_caches(_gd, _db)

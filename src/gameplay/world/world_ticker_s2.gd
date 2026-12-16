@@ -79,13 +79,37 @@ static func count_living_ht(living_list: Array) -> int:
 
 ## Reads Formula B2 HT dampener knobs (`bypass_caps`, `damp_at_5`, `damp_at_6`) for the current tick.
 func ht_dampener_config() -> Dictionary:
-	var rules_rec: Dictionary = _db.peek_record("world", "w_storyteller_rules") if _db != null else {}
 	var tick_cfg: Dictionary = _gd.world_gen().get("tick", {}) as Dictionary if _gd != null else {}
 	return {
-		"bypass_caps": bool(rules_rec.get("bypass_caps", false)),
+		"bypass_caps": StorytellerRules.is_bypass_caps(_db),
 		"damp_at_5": float(tick_cfg.get("ht_damp_at_5", 0.35)),
 		"damp_at_6": float(tick_cfg.get("ht_damp_at_6", 0.10)),
 	}
+
+
+## Scales [param base_p] by Storyteller `breakthrough_mult`, returning [param base_p] verbatim at `1.0x`.
+static func effective_fated_bt_prob(base_p: float, bt_mult: float) -> float:
+	if is_equal_approx(bt_mult, 1.0):
+		return base_p
+	return clampf(base_p * maxf(0.0, bt_mult), 0.0, 1.0)
+
+
+## Scales [param base_lifespan] gently by Storyteller `mortality_mult` (`+6%` at `0.5x`, `0%` at `1.0x`,
+## `-12%` at `2.0x`), returning [param base_lifespan] verbatim at `1.0x`.
+static func effective_lifespan_for_mortality(base_lifespan: float, mort_mult: float) -> float:
+	if is_equal_approx(mort_mult, 1.0):
+		return base_lifespan
+	var factor: float = clampf(1.0 - 0.12 * (mort_mult - 1.0), 0.75, 1.25)
+	return maxf(1.0, base_lifespan * factor)
+
+
+## Extra seasonal organic mortality hazard probability when Storyteller `mortality_mult > 1.0`
+## (`0.0` whenever `mort_mult <= 1.0`).
+static func organic_mortality_hazard_prob(mort_mult: float, is_waning: bool) -> float:
+	if mort_mult <= 1.0:
+		return 0.0
+	var base_rate: float = 0.015 if is_waning else 0.0025
+	return clampf((mort_mult - 1.0) * base_rate, 0.0, 0.25)
 
 
 ## S2 simulation helper `ensure_s2_luts` for [WorldTicker].
@@ -205,6 +229,8 @@ func npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_
 			var cv: Variant = cap_p_step_add.get(int(raw_c))
 			if cv != null:
 				total += float(cv)
+	if not bool(p.get("is_beast", false)):
+		total += _db.s2_lineage_bt_bonus(p)
 	if sid_p != "" and pe_med_step != 0.0:
 		var mb: Variant = sect_med_bonus.get(sid_p)
 		if mb == null:
@@ -213,7 +239,11 @@ func npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_
 			sect_med_bonus[sid_p] = mb
 		if float(mb) != 0.0:
 			total += float(mb)
-	return clampf(total, lo, hi)
+	var clamped: float = clampf(total, lo, hi)
+	var bt_mult: float = StorytellerRules.mult(_db, "breakthrough_mult", _gd)
+	if is_equal_approx(bt_mult, 1.0):
+		return clamped
+	return clampf(clamped * bt_mult, 0.0, 1.0)
 
 
 static func _find_positions_monotone(
@@ -328,12 +358,41 @@ func _s2_apply_breakthrough(
 		_builds.refresh_power(pid_s)
 	else:
 		_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
-	news.append(
-		_demographics.log_event(
-			year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[new_rl], "realm_index": new_rl}
-		)
+	var bt_eid: String = _demographics.log_event(
+		year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[new_rl], "realm_index": new_rl}
 	)
+	news.append(bt_eid)
+	record_breakthrough_memory(p, pid_s, new_rl, bt_eid, year, season)
 	_db.mark_s2_dirty_slot(sl)
+
+
+## Records a `"realm_breakthrough"` structured memory on Tier-0/1 (`realm >= 2`) NPC breakthroughs
+## and awards lineage renown (identical across Native, Forced-GDScript, and Storyteller S2 paths).
+func record_breakthrough_memory(
+	p: Dictionary, pid_s: String, new_rl: int, ev_id: String, year: int, season: int
+) -> void:
+	if new_rl < 2 or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+		return
+	var is_cast_or_titan: bool = new_rl >= 3 or str(p.get("cast_key", "")).strip_edges() != ""
+	if is_cast_or_titan:
+		var realm_lbl: String = realm_names[new_rl] if new_rl >= 0 and new_rl < realm_names.size() else str(new_rl)
+		NpcMemories.record_memory(
+			_db,
+			pid_s,
+			"realm_breakthrough",
+			ev_id,
+			"mem.realm_breakthrough",
+			{"realm": realm_lbl},
+			year,
+			season
+		)
+	var ren_delta: float = 10.0 if new_rl == 2 else (25.0 if new_rl == 3 else 50.0)
+	var d_lin: String = str(p.get("dao_lineage_id", "")).strip_edges()
+	if d_lin != "":
+		DaoLineages.add_renown(_db, d_lin, ren_delta)
+	var sm_lin: String = str(p.get("su_mon_lineage_id", "")).strip_edges()
+	if sm_lin != "" and sm_lin != d_lin:
+		DaoLineages.add_renown(_db, sm_lin, ren_delta)
 
 
 func _s2_process_sparse_events(
@@ -562,6 +621,47 @@ func run_s2_people_native(
 				s2_econ_by_slot[esl] = econ_mults[ei]
 		econ_by_slot = s2_econ_by_slot
 	var living_slots_snap: PackedInt32Array = _db.living_slots_view().duplicate()
+	var mort_mult: float = StorytellerRules.mult(_db, "mortality_mult", _gd)
+	var bt_mult: float = StorytellerRules.mult(_db, "breakthrough_mult", _gd)
+	if not batch_runner.is_valid() and (not is_equal_approx(mort_mult, 1.0) or not is_equal_approx(bt_mult, 1.0)):
+		return _run_s2_people_storyteller_gd(
+			rng,
+			year,
+			season,
+			abs_season,
+			season_years,
+			stage_chance_by_realm,
+			waning_share,
+			fated_bt_p,
+			tp_use_formula,
+			tp_gamma,
+			tp_inv_mean_raw,
+			tp_inv_mean_s,
+			tp_m_lo,
+			tp_m_hi,
+			tp_curve_lut,
+			place_q_arr,
+			sect_seat_q_arr,
+			has_traits_file,
+			waning_touches_slots,
+			update_power,
+			seed_str,
+			player_id,
+			texts,
+			news,
+			money,
+			n_sects,
+			n_regs,
+			has_econ_soa,
+			econ_by_slot,
+			slot_recs,
+			living_slots_snap,
+			fam_share_s2,
+			fam_min_age_s2,
+			tree_ref_s2,
+			mort_mult,
+			bt_mult
+		)
 	var n_living: int = living_slots_snap.size()
 	var track_families: bool = fam_share_s2 > 0.0
 	var seg_start: int = 0
@@ -771,6 +871,375 @@ func run_s2_people_native(
 		"soa_slot": soa_slot,
 		"soa_loose_recs": _gather_slots(slot_recs, acc_loose_slots),
 		"s6_npc_beasts": _gather_slots(slot_recs, acc_beast_slots),
+		"s4_fam_kids": s4_fam_kids,
+		"s4_fam_eligible": s4_fam_eligible,
+		"reg_heads_flat": reg_heads_flat,
+		"reg_np_heads_flat": reg_np_heads_flat,
+		"reg_pop_flat": reg_pop_flat,
+		"sect_heads_flat": sect_heads_flat,
+		"inh_idx": inh_box[0],
+	}
+
+
+func _run_s2_people_storyteller_gd(
+	rng: RandomNumberGenerator,
+	year: int,
+	season: int,
+	abs_season: int,
+	season_years: float,
+	stage_chance_by_realm: PackedFloat64Array,
+	waning_share: float,
+	fated_bt_p: float,
+	tp_use_formula: bool,
+	tp_gamma: float,
+	tp_inv_mean_raw: float,
+	tp_inv_mean_s: float,
+	tp_m_lo: float,
+	tp_m_hi: float,
+	tp_curve_lut: PackedFloat64Array,
+	place_q_arr: PackedFloat64Array,
+	sect_seat_q_arr: PackedFloat64Array,
+	has_traits_file: bool,
+	waning_touches_slots: bool,
+	update_power: bool,
+	seed_str: String,
+	player_id: String,
+	texts: Dictionary,
+	news: Array,
+	money: MoneyLedger,
+	n_sects: int,
+	n_regs: int,
+	has_econ_soa: bool,
+	econ_by_slot: PackedFloat64Array,
+	slot_recs: Array,
+	living_slots_snap: PackedInt32Array,
+	fam_share_s2: float,
+	fam_min_age_s2: float,
+	tree_ref_s2: DaoDoTree,
+	mort_mult: float,
+	bt_mult: float
+) -> Dictionary:
+	_db.flush_all_ages()
+	var soa_cols: Dictionary = {}
+	_db.fill_people_tick_soa_params(soa_cols)
+	var reg_idx_arr: PackedInt32Array = soa_cols["reg_idx"] as PackedInt32Array
+	var sect_idx_arr: PackedInt32Array = soa_cols["sect_idx"] as PackedInt32Array
+	var place_idx_arr: PackedInt32Array = soa_cols["place_idx"] as PackedInt32Array
+	var n_eff_arr: PackedInt32Array = soa_cols["n_eff"] as PackedInt32Array
+	var parent_slot_arr: PackedInt32Array = soa_cols["parent_slot"] as PackedInt32Array
+
+	var realm_count: int = realm_lifespans.size()
+	var r_count: int = maxi(1, realm_count)
+	var max_realm_idx: int = r_count - 1
+	var tp_is_sqrt: bool = is_equal_approx(tp_gamma, 0.5)
+	var has_perk_life: bool = not perk_life_pct.is_empty()
+	var track_families: bool = fam_share_s2 > 0.0
+	var ht_cfg: Dictionary = ht_dampener_config()
+	var ht_bypass: bool = bool(ht_cfg["bypass_caps"])
+	var ht_damp5: float = float(ht_cfg["damp_at_5"])
+	var ht_damp6: float = float(ht_cfg["damp_at_6"])
+	var eff_fated_bt_p: float = effective_fated_bt_prob(fated_bt_p, bt_mult)
+
+	var living_ht: int = 0
+	for sl in living_slots_snap:
+		var pv_ht: Variant = slot_recs[sl]
+		if pv_ht is Dictionary:
+			var p_ht: Dictionary = pv_ht as Dictionary
+			if (
+				bool(p_ht.get("alive", false))
+				and not bool(p_ht.get("is_player", false))
+				and not bool(p_ht.get("is_beast", false))
+				and int(p_ht.get("realm_index", 0)) >= 4
+			):
+				living_ht += 1
+
+	var reg_heads_flat := PackedInt32Array()
+	reg_heads_flat.resize(n_regs * r_count)
+	var reg_np_heads_flat := PackedInt32Array()
+	reg_np_heads_flat.resize(n_regs * r_count)
+	var reg_pop_flat := PackedInt32Array()
+	reg_pop_flat.resize(n_regs)
+	var sect_heads_flat := PackedInt32Array()
+	sect_heads_flat.resize(n_sects * r_count)
+
+	var cultivators: int = 0
+	var soa_recs: Array = []
+	var soa_rl := PackedInt32Array()
+	var soa_sect := PackedInt32Array()
+	var soa_reg := PackedInt32Array()
+	var soa_s5 := PackedInt32Array()
+	var soa_r5 := PackedInt32Array()
+	var soa_slot := PackedInt32Array()
+	var soa_loose_recs: Array = []
+	var s6_npc_beasts: Array = []
+	var s4_fam_kids: Dictionary = {}
+	var s4_fam_eligible: Array = []
+	var sect_med_bonus: Dictionary = {}
+	var inh_box: Array = [null]
+	var mort_rng := RandomNumberGenerator.new()
+	var mort_pfx_h: int = RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if mort_mult > 1.0 else 0
+
+	for sl in living_slots_snap:
+		var pv: Variant = slot_recs[sl]
+		if not (pv is Dictionary):
+			continue
+		var p: Dictionary = pv as Dictionary
+		if not bool(p.get("alive", false)):
+			continue
+		var is_beast: bool = bool(p.get("is_beast", false))
+		var r_idx: int = reg_idx_arr[sl] if sl < reg_idx_arr.size() else -1
+		var s_idx: int = sect_idx_arr[sl] if sl < sect_idx_arr.size() else -1
+		var pl_idx: int = place_idx_arr[sl] if sl < place_idx_arr.size() else -1
+		if bool(p.get("is_player", false)):
+			if not is_beast and r_idx >= 0 and r_idx < n_regs:
+				reg_heads_flat[r_idx * r_count + clampi(int(p.get("realm_index", 0)), 0, max_realm_idx)] += 1
+				reg_pop_flat[r_idx] += 1
+			continue
+		if is_beast and player_id != "" and str(p.get("owner_id", "")) == player_id:
+			continue
+
+		var new_age: float = float(p.get("age", 0.0)) + season_years
+		p["age"] = new_age
+
+		var nt_v: Variant = p.get("npc_traits")
+		var has_nt: bool = nt_v is Dictionary and not (nt_v as Dictionary).is_empty()
+		var nt: Dictionary = nt_v as Dictionary if has_nt else {}
+		if has_nt:
+			var need_fade: bool = false
+			var gained_v: Variant = nt.get("gained")
+			if gained_v is Array:
+				for ge in gained_v as Array:
+					if int((ge as Dictionary).get("expires", 0)) <= abs_season:
+						need_fade = true
+						break
+			if not need_fade:
+				var cop: Variant = nt.get("coping")
+				if cop is Dictionary and not (cop as Dictionary).is_empty():
+					var cd: Dictionary = cop as Dictionary
+					if not bool(cd.get("hardened", false)) and cd.has("expires") and int(cd["expires"]) <= abs_season:
+						need_fade = true
+			if need_fade:
+				NpcTraits.fade(p, abs_season, _gd, _db)
+
+		var pid_s: String = str(p["id"])
+		var realm_index: int = clampi(int(p.get("realm_index", 0)), 0, max_realm_idx)
+		var stage: int = int(p.get("stage", 0))
+		var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
+		if not is_beast and new_age >= 0.92 * maxf(1.0, base_life):
+			p["aged_old"] = true
+		var lb_v: Variant = p.get("lifespan_bonus")
+		var lifespan: float = (
+			base_life
+			if (lb_v == null or float(lb_v) == 0.0)
+			else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, float(lb_v)))
+		)
+		if has_perk_life and not is_beast:
+			var pk_v: Variant = p.get("perks")
+			if pk_v is Array and not (pk_v as Array).is_empty():
+				var life_pct: float = 0.0
+				for raw_pk in pk_v as Array:
+					var lpv: Variant = perk_life_pct.get(raw_pk)
+					if lpv != null:
+						life_pct += float(lpv)
+				if life_pct != 0.0:
+					lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
+
+		var eff_lifespan: float = effective_lifespan_for_mortality(lifespan, mort_mult)
+		var should_die: bool = new_age >= eff_lifespan
+		var is_waning: bool = (eff_lifespan - new_age) <= waning_share * eff_lifespan + 1e-6
+		if not should_die and not is_beast and mort_mult > 1.0:
+			var haz_p: float = organic_mortality_hazard_prob(mort_mult, is_waning)
+			if haz_p > 0.0:
+				mort_rng.seed = RngUtils.stable_hash_continue(mort_pfx_h, pid_s)
+				if mort_rng.randf() < haz_p:
+					should_die = true
+		if should_die:
+			if not is_beast and realm_index >= 4 and living_ht > 0:
+				living_ht -= 1
+			if inh_box[0] == null:
+				inh_box[0] = _db.inheritance_index()
+			news.append_array(_demographics.old_age_death(p, year, season, null, inh_box[0], money))
+			continue
+
+		if not is_beast and has_traits_file:
+			var raw_h: Variant = nt.get("health")
+			var has_waning: bool = (
+				(raw_h as Array).has("waning_years")
+				if raw_h is Array
+				else ((raw_h as String) == "waning_years" if raw_h is String else false)
+			)
+			if (
+				is_waning != has_waning
+				and NpcTraits.update_waning(_gd, p, new_age, eff_lifespan)
+				and waning_touches_slots
+				and realm_index >= 2
+				and str(p.get("natal_item_id", "")) != ""
+			):
+				BuildGenerator.sync_natal_pause(_db, _gd, tree_ref_s2, pid_s, abs_season)
+
+		var beast_owner_rec: Dictionary = {}
+		if not is_beast:
+			cultivators += 1
+		else:
+			var b_oid: String = str(p.get("owner_id", ""))
+			if b_oid == "":
+				continue
+			beast_owner_rec = _db.peek_record("people", b_oid)
+			if beast_owner_rec.is_empty() or not bool(beast_owner_rec.get("alive", false)):
+				p["owner_id"] = ""
+				p["is_natal"] = false
+				p["bond_years"] = 0.0
+				_db.put("people", p)
+				continue
+
+		var sid_v: Variant = p.get("sect_id")
+		var sid_p: String = sid_v if sid_v is String else ("" if sid_v == null else str(sid_v))
+		if stage < realm_max_stages[realm_index]:
+			var tie_pct: float = 0.0
+			var tr_v: Variant = p.get("tie_rows")
+			if tr_v is Array:
+				for r in tr_v as Array:
+					if (r as Dictionary).get("stat") == "cultivation_speed_pct":
+						tie_pct += float((r as Dictionary).get("value", 0.0))
+			if not is_beast:
+				tie_pct += _db.s2_extra_cult_pct(p)
+			var tp_mult: float = 1.0
+			if not is_beast:
+				if not tp_use_formula:
+					tp_mult = tp_inv_mean_s
+				else:
+					var n_eff: int = n_eff_arr[sl] if sl < n_eff_arr.size() else 0
+					var lut_idx: int = (n_eff * r_count + realm_index) * stage_stride + clampi(stage, 0, stage_stride - 1)
+					var root_f: float = tp_curve_lut[lut_idx] if (lut_idx >= 0 and lut_idx < tp_curve_lut.size()) else 1.0
+					var ssq_f: float = sect_seat_q_arr[s_idx] if (s_idx >= 0 and s_idx < sect_seat_q_arr.size()) else -1.0
+					var pq_f: float = place_q_arr[pl_idx] if (pl_idx >= 0 and pl_idx < place_q_arr.size()) else 1.0
+					var q_clamped: float = ssq_f if ssq_f >= 0.0 else maxf(pq_f, 0.1)
+					var ratio_tp: float = maxf(root_f * q_clamped, 1e-9) * tp_inv_mean_raw
+					tp_mult = (
+						clampf(sqrt(ratio_tp) if tp_is_sqrt else pow(ratio_tp, tp_gamma), tp_m_lo, tp_m_hi)
+						* tp_inv_mean_s
+					)
+			var p_stage: float = minf(stage_chance_by_realm[clampi(realm_index, 0, r_count - 1)] * tp_mult, 1.0)
+			var em_v: float = (
+				econ_by_slot[sl]
+				if (has_econ_soa and not is_beast and sl < econ_by_slot.size() and econ_by_slot[sl] >= 0.0)
+				else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
+			)
+			if rng.randf() < p_stage * em_v * (1.0 + tie_pct * 0.01):
+				if not p.has("level_peak"):
+					p["level_peak"] = int(
+						p.get("level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)])
+					)
+				var next_st: int = stage + 1
+				p["stage"] = next_st
+				p["level"] = stage_first_lv[realm_index * stage_stride + clampi(next_st, 0, stage_stride - 1)]
+				if is_beast:
+					_builds.refresh_power(pid_s)
+				else:
+					_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
+		elif (
+			realm_index
+			< (
+				mini(realm_count - 1, int(beast_owner_rec.get("realm_index", 0)) + 1)
+				if is_beast
+				else (realm_count - 1)
+			)
+		):
+			var fate_v: Variant = p.get("bt_fate")
+			var fate: Dictionary
+			if fate_v is Dictionary and int((fate_v as Dictionary).get("realm", -1)) == realm_index:
+				fate = fate_v as Dictionary
+			else:
+				var authored: Variant = null if is_beast else ProgressionEdges.authored_fate(p, realm_index)
+				fate = (
+					{"realm": realm_index, "ok": bool(authored), "authored": true}
+					if authored != null
+					else {
+						"realm": realm_index,
+						"ok": rng.randf() < npc_step_chance_total(p, realm_index, sid_p, sect_med_bonus),
+					}
+				)
+				p["bt_fate"] = fate
+			var eff_bt_p_cur: float = (
+				eff_fated_bt_p * ht_breakthrough_dampener(living_ht, ht_bypass, ht_damp5, ht_damp6)
+				if (not is_beast and realm_index == 3)
+				else eff_fated_bt_p
+			)
+			if bool(fate.ok) and rng.randf() < eff_bt_p_cur:
+				if not p.has("level_peak"):
+					p["level_peak"] = int(
+						p.get("level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)])
+					)
+				realm_index += 1
+				if not is_beast and realm_index == 4:
+					living_ht += 1
+				p["realm_index"] = realm_index
+				_db.mark_hook_dirty(pid_s)
+				p["stage"] = 0
+				p["level"] = stage_first_lv[realm_index * stage_stride]
+				if is_beast:
+					_builds.refresh_power(pid_s)
+				else:
+					_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
+				var bt_eid_st: String = _demographics.log_event(
+					year,
+					season,
+					"tick_breakthrough",
+					texts,
+					{"a": pid_s, "realm": realm_names[realm_index], "realm_index": realm_index}
+				)
+				news.append(bt_eid_st)
+				record_breakthrough_memory(p, pid_s, realm_index, bt_eid_st, year, season)
+
+		if is_beast:
+			s6_npc_beasts.append(p)
+		else:
+			var final_rl: int = clampi(realm_index, 0, max_realm_idx)
+			var r5_v: int = -1
+			if r_idx >= 0 and r_idx < n_regs:
+				r5_v = r_idx * r_count + final_rl
+				reg_heads_flat[r5_v] += 1
+				reg_np_heads_flat[r5_v] += 1
+				reg_pop_flat[r_idx] += 1
+			var s5_v: int = 0
+			if s_idx >= 0 and s_idx < n_sects:
+				var sb_i: int = s_idx * r_count + final_rl
+				sect_heads_flat[sb_i] += 1
+				s5_v = sb_i + 1
+			else:
+				soa_loose_recs.append(p)
+			soa_recs.append(p)
+			soa_rl.append(final_rl)
+			soa_sect.append(s_idx)
+			soa_reg.append(r_idx)
+			soa_s5.append(s5_v)
+			soa_r5.append(r5_v)
+			soa_slot.append(sl)
+			if track_families:
+				if new_age >= fam_min_age_s2 and not p.has("cast_key"):
+					s4_fam_eligible.append(p)
+				var par_sl: int = parent_slot_arr[sl] if sl < parent_slot_arr.size() else -1
+				if par_sl >= 0 and par_sl < slot_recs.size() and slot_recs[par_sl] is Dictionary:
+					var par_id: String = str((slot_recs[par_sl] as Dictionary)["id"])
+					var klist: Variant = s4_fam_kids.get(par_id)
+					if klist == null:
+						s4_fam_kids[par_id] = [pid_s]
+					else:
+						(klist as Array).append(pid_s)
+
+	_db.invalidate_people_soa()
+	return {
+		"ok": true,
+		"cultivators": cultivators,
+		"soa_recs": soa_recs,
+		"soa_rl": soa_rl,
+		"soa_sect": soa_sect,
+		"soa_reg": soa_reg,
+		"soa_s5": soa_s5,
+		"soa_r5": soa_r5,
+		"soa_slot": soa_slot,
+		"soa_loose_recs": soa_loose_recs,
+		"s6_npc_beasts": s6_npc_beasts,
 		"s4_fam_kids": s4_fam_kids,
 		"s4_fam_eligible": s4_fam_eligible,
 		"reg_heads_flat": reg_heads_flat,

@@ -277,6 +277,14 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		var text_vi: String = str(ev.get("text", ""))
 		var text_en: String = str(ev_data.get("text_en", ""))
 		var display_text: String = text_en if (is_en and text_en != "") else text_vi
+		if ProseComposer.has_composer_payload(ev):
+			var composed_bio: String = _compose_prose_event_ro(ev, db, opts, locale)
+			if composed_bio != "":
+				display_text = composed_bio
+				if is_en and text_en == "":
+					text_en = composed_bio
+				elif (not is_en) and text_vi == "":
+					text_vi = composed_bio
 		var cause_ref: String = str(ev_data.get("cause_ref", ev_data.get("intervention_id", ""))).strip_edges()
 		var breadcrumb: Dictionary = _resolve_cause_breadcrumb(db, cause_ref, is_en) if cause_ref != "" else {}
 		var is_divine: bool = bool(ev_data.get("divine", false)) or ev_type == "divine_intervention"
@@ -520,7 +528,7 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 
 	match tab_norm:
 		"eras":
-			rows = _build_eras_rows(s, db, gd, led, norm_query, filter_raw, exact_event_id, sort_norm, is_en, locale, omniscient)
+			rows = _build_eras_rows(s, db, gd, led, norm_query, filter_raw, exact_event_id, sort_norm, is_en, locale, omniscient, opts)
 		"wars":
 			rows = _build_wars_rows(db, led, norm_query, filter_raw, exact_event_id, sort_norm)
 		"dynasties":
@@ -624,12 +632,33 @@ static func _db_freshness_sig(db: WorldDB, pid: String) -> String:
 	var w_eras_n: int = Dictionary(w_eras.get("fired", {})).size() if not w_eras.is_empty() else 0
 	var ev_n: int = db.count("events")
 	var tie_n: int = db.count("ties")
+	var obs_arch_n: int = _observer_archived_count_ro(db, pid)
 	if pid != "":
 		var p: Dictionary = db.peek_record("people", pid)
 		var alive_i: int = 1 if bool(p.get("alive", true)) else 0
 		var r_i: int = int(p.get("realm_index", 0))
-		return "%d:%d:%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n, alive_i, r_i]
-	return "%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n]
+		return "%d:%d:%d:%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n, alive_i, r_i, obs_arch_n]
+	return "%d:%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n, obs_arch_n]
+
+
+static func _observer_archived_count_ro(db: WorldDB, pid: String) -> int:
+	var obs_v: Variant = db.table_view("world").get(GameSession.OBSERVER_STATE_RECORD_ID, null)
+	if not (obs_v is Dictionary):
+		return 0
+	var arch_v: Variant = (obs_v as Dictionary).get("archived_events", null)
+	if arch_v is Array:
+		return (arch_v as Array).size()
+	if arch_v is Dictionary:
+		var arch_d: Dictionary = arch_v as Dictionary
+		var cnt: int = arch_d.size()
+		if pid != "" and arch_d.has(pid):
+			var bucket_v: Variant = arch_d.get(pid, null)
+			if bucket_v is Array:
+				cnt += (bucket_v as Array).size() * 1000
+			elif bucket_v is Dictionary:
+				cnt += (bucket_v as Dictionary).size() * 1000
+		return cnt
+	return 0
 
 
 # --- Biography Builders -----------------------------------------------------------
@@ -673,19 +702,24 @@ static func _empty_biography(
 
 static func _collect_person_events(db: WorldDB, pid: String) -> Array:
 	var out: Array = []
+	var seen: Dictionary = {}
 	var ev_idx: Dictionary = db.event_index_view()
 	var ids_v: Variant = ev_idx.get(pid, null)
-	if not (ids_v is Array):
-		return out
-	var seen: Dictionary = {}
-	for raw_eid in ids_v as Array:
-		var eid: String = str(raw_eid)
-		if eid == "" or seen.has(eid):
-			continue
-		seen[eid] = true
-		var ev: Dictionary = db.peek_record("events", eid)
-		if not ev.is_empty():
-			out.append(ev)
+	if ids_v is Array:
+		for raw_eid in ids_v as Array:
+			var eid: String = str(raw_eid)
+			if eid == "" or seen.has(eid):
+				continue
+			seen[eid] = true
+			var ev: Dictionary = db.peek_record("events", eid)
+			if not ev.is_empty():
+				out.append(ev)
+
+	# Merge observer-only archived events stored in `world:w_observer_state["archived_events"]`
+	# (read-only deep copy, deduplicated by event_id) so watched-NPC biographies stay complete
+	# without retaining watched events in the live simulation `events` table (ADR-0002).
+	_append_observer_archived_events(db, pid, seen, out)
+
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ya: int = int(a.get("year", 0))
 		var yb: int = int(b.get("year", 0))
@@ -698,6 +732,79 @@ static func _collect_person_events(db: WorldDB, pid: String) -> Array:
 		return _event_id_num(str(a.get("id", ""))) < _event_id_num(str(b.get("id", "")))
 	)
 	return out
+
+
+static func _append_observer_archived_events(
+	db: WorldDB, pid: String, seen: Dictionary, out: Array
+) -> void:
+	if db == null or pid == "":
+		return
+	var obs_v: Variant = db.table_view("world").get(GameSession.OBSERVER_STATE_RECORD_ID, null)
+	if not (obs_v is Dictionary):
+		return
+	var arch_v: Variant = (obs_v as Dictionary).get("archived_events", null)
+	if arch_v == null:
+		return
+
+	var candidates: Array = []
+	if arch_v is Array:
+		candidates = arch_v as Array
+	elif arch_v is Dictionary:
+		var arch_d: Dictionary = arch_v as Dictionary
+		if arch_d.has(pid) and (arch_d[pid] is Array or (arch_d[pid] is Dictionary and not (arch_d[pid] as Dictionary).has("type"))):
+			var bucket_v: Variant = arch_d[pid]
+			if bucket_v is Array:
+				candidates = bucket_v as Array
+			elif bucket_v is Dictionary:
+				candidates = (bucket_v as Dictionary).values()
+		else:
+			for raw_k in arch_d:
+				var entry_v: Variant = arch_d[raw_k]
+				if entry_v is Dictionary:
+					var ed: Dictionary = entry_v as Dictionary
+					if ed.has("type") or ed.has("people") or ed.has("year"):
+						candidates.append(ed)
+					else:
+						for sub_v in ed.values():
+							if sub_v is Dictionary:
+								candidates.append(sub_v)
+				elif entry_v is Array:
+					for sub_a in entry_v as Array:
+						if sub_a is Dictionary:
+							candidates.append(sub_a)
+
+	for raw_ev in candidates:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		if not _event_mentions_person(ev, pid):
+			continue
+		var eid: String = str(ev.get("id", ev.get("event_id", ""))).strip_edges()
+		if eid != "":
+			if seen.has(eid):
+				continue
+			seen[eid] = true
+		var copy_ev: Dictionary = ev.duplicate(true)
+		if eid != "" and not copy_ev.has("id"):
+			copy_ev["id"] = eid
+		out.append(copy_ev)
+
+
+static func _event_mentions_person(ev: Dictionary, pid: String) -> bool:
+	if pid == "":
+		return false
+	var ppl_v: Variant = ev.get("people", null)
+	if ppl_v is Array:
+		for raw_p in ppl_v as Array:
+			if str(raw_p) == pid:
+				return true
+	var data_v: Variant = ev.get("data", null)
+	if data_v is Dictionary:
+		var d: Dictionary = data_v as Dictionary
+		for k in ["person_id", "a", "b", "winner", "winner_id", "loser", "loser_id", "actor_id", "target_id", "founder_id", "lead_a", "lead_b", "protege_id", "survivor_id", "fallen_id"]:
+			if str(d.get(k, "")) == pid:
+				return true
+	return false
 
 
 static func _extract_event_realm(ev_type: String, ev_data: Dictionary) -> int:
@@ -878,6 +985,21 @@ static func _resolve_cause_breadcrumb(db: WorldDB, cause_ref: String, is_en: boo
 	var ev: Dictionary = db.peek_record("events", cause_ref)
 	if not ev.is_empty():
 		var evd: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+		if ProseComposer.has_composer_payload(ev):
+			var prov_bc: Object = _l10n_provider_ro()
+			var loc_ov_bc: String = ""
+			if prov_bc == null:
+				loc_ov_bc = "en" if is_en else ""
+			var composed_bc: String = ProseComposer.compose_event(prov_bc, ev, db, loc_ov_bc)
+			if composed_bc != "":
+				return {
+					"kind": "event",
+					"ref_id": cause_ref,
+					"year": int(ev.get("year", 0)),
+					"season": int(ev.get("season", 0)),
+					"type": str(ev.get("type", "")),
+					"text": composed_bc,
+				}
 		var t_vi: String = str(ev.get("text", ""))
 		var t_en: String = str(evd.get("text_en", ""))
 		if is_en and t_en == "":
@@ -1398,7 +1520,7 @@ static func _matches_exact_era_event_id(r: Dictionary, exact_event_id: String) -
 
 
 static func _hydrate_static_era_rows(
-	db: WorldDB, gd: GameData, led: Dictionary, is_en: bool
+	db: WorldDB, gd: GameData, led: Dictionary, is_en: bool, opts: Dictionary = {}, locale: String = ""
 ) -> Dictionary:
 	var hist_text_map: Dictionary = _history_event_lookup(gd)
 	var hist_names: Dictionary = _history_entity_name_lookup(gd)
@@ -1464,6 +1586,13 @@ static func _hydrate_static_era_rows(
 			if eid != "":
 				var db_ev: Dictionary = db.peek_record("events", eid)
 				if not db_ev.is_empty():
+					if ProseComposer.has_composer_payload(db_ev):
+						var composed_st: String = _compose_prose_event_ro(db_ev, db, opts, locale)
+						if composed_st != "":
+							if is_en:
+								t_en = composed_st
+							else:
+								t_vi = composed_st
 					if t_vi == "":
 						t_vi = str(db_ev.get("text", ""))
 					var db_evd: Variant = db_ev.get("data", null)
@@ -1531,7 +1660,7 @@ static func _hydrate_static_era_rows(
 
 
 static func _make_live_era_row(
-	db: WorldDB, ev: Dictionary, is_living_era: bool, is_en: bool
+	db: WorldDB, ev: Dictionary, is_living_era: bool, is_en: bool, opts: Dictionary = {}, locale: String = ""
 ) -> Dictionary:
 	var eid: String = str(ev.get("id", "")).strip_edges()
 	var ev_type: String = str(ev.get("type", "")).strip_edges()
@@ -1540,6 +1669,15 @@ static func _make_live_era_row(
 	var yr: int = int(ev.get("year", 0))
 	var t_vi: String = str(ev.get("text", ""))
 	var t_en: String = str(evd.get("text_en", ""))
+	var display_text: String = t_en if (is_en and t_en != "") else t_vi
+	if ProseComposer.has_composer_payload(ev):
+		var composed_era: String = _compose_prose_event_ro(ev, db, opts, locale)
+		if composed_era != "":
+			display_text = composed_era
+			if is_en and t_en == "":
+				t_en = composed_era
+			elif (not is_en) and t_vi == "":
+				t_vi = composed_era
 	var src_id: String = ("living_era:" if is_living_era else "scripted_era:") + eid
 	return {
 		"seq": 1000000 + _event_id_num(eid),
@@ -1553,8 +1691,8 @@ static func _make_live_era_row(
 		"end_year": yr,
 		"name": ev_type,
 		"name_hv": ev_type,
-		"title": t_en if (is_en and t_en != "") else t_vi,
-		"text": t_en if (is_en and t_en != "") else t_vi,
+		"title": display_text,
+		"text": display_text,
 		"text_vi": t_vi,
 		"text_en": t_en,
 		"people": Array(ev.get("people", [])).duplicate(true),
@@ -1583,7 +1721,8 @@ static func _build_eras_rows(
 	sort_norm: String,
 	is_en: bool,
 	locale: String,
-	omniscient: bool
+	omniscient: bool,
+	opts: Dictionary = {}
 ) -> Array:
 	var store: Dictionary = _eras_base_store(s)
 	var led_eras_n: int = Array(led.get("eras", [])).size()
@@ -1598,7 +1737,7 @@ static func _build_eras_rows(
 		seen_source_ids = (store.get("seen_source_ids", {}) as Dictionary).duplicate()
 		seen_event_ids = (store.get("seen_event_ids", {}) as Dictionary).duplicate()
 	else:
-		var hyd: Dictionary = _hydrate_static_era_rows(db, gd, led, is_en)
+		var hyd: Dictionary = _hydrate_static_era_rows(db, gd, led, is_en, opts, locale)
 		static_rows = hyd["rows"] as Array
 		seen_source_ids = (hyd["seen_source_ids"] as Dictionary).duplicate()
 		seen_event_ids = (hyd["seen_event_ids"] as Dictionary).duplicate()
@@ -1681,7 +1820,7 @@ static func _build_eras_rows(
 			seen_event_ids[eid_k] = true
 			if is_living_era:
 				seen_living_yr_type["%d|%s" % [int(ev.get("year", 0)), ev_type]] = true
-			live_rows.append(_make_live_era_row(db, ev, is_living_era, is_en))
+			live_rows.append(_make_live_era_row(db, ev, is_living_era, is_en, opts, locale))
 		if s != null:
 			store["live_locale"] = locale
 			store["live_ev_count"] = ev_count
@@ -1762,7 +1901,7 @@ static func _build_eras_rows(
 			var devd: Dictionary = direct_ev.get("data", {}) as Dictionary if direct_ev.get("data") is Dictionary else {}
 			var dev_secret: bool = bool(devd.get("secret", false))
 			if omniscient or not dev_secret or (player_id != "" and Array(direct_ev.get("people", [])).has(player_id)):
-				var d_row: Dictionary = _make_live_era_row(db, direct_ev, false, is_en)
+				var d_row: Dictionary = _make_live_era_row(db, direct_ev, false, is_en, opts, locale)
 				d_row["kind"] = str(direct_ev.get("type", "event"))
 				d_row["tier"] = "event"
 				d_row["source_id"] = exact_event_id
@@ -2598,11 +2737,24 @@ static func _state_revision(s: Object) -> int:
 	return int(rev_v) if (rev_v is int or rev_v is float) else 0
 
 
+static func _compose_prose_event_ro(
+	ev: Dictionary, db: WorldDB, opts: Dictionary, resolved_locale: String
+) -> String:
+	var opt_loc: Variant = opts.get("loc", null)
+	var provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+	var explicit_loc: String = str(opts.get("locale", "")).strip_edges()
+	var loc_override: String = explicit_loc
+	if loc_override == "" and provider == null and resolved_locale != "":
+		loc_override = resolved_locale
+	return ProseComposer.compose_event(provider, ev, db, loc_override)
+
+
 static func _resolve_locale(opts: Dictionary) -> String:
 	var explicit: String = str(opts.get("locale", "")).strip_edges().to_lower()
 	if explicit != "":
 		return explicit
-	var provider: Object = _QCommon._active_l10n_provider(null)
+	var opt_loc: Variant = opts.get("loc", null)
+	var provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
 	if provider != null and provider.has_method(&"active_locale"):
 		var loc_s: String = str(provider.call(&"active_locale")).strip_edges().to_lower()
 		if loc_s != "":

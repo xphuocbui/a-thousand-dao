@@ -13,6 +13,37 @@ extends SceneTree
 const _ArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
 const _SessionPersistence := preload("res://src/gameplay/session/session_persistence.gd")
 const _Loc := preload("res://src/ui/l10n/loc.gd")
+const _ProseComposer := preload("res://src/gameplay/world/prose_composer.gd")
+
+const _RAW_ID_RE_PATTERN := "\\b(?:arc|ruin|lin|war|iv|evt|ev)_[A-Za-z0-9_]+\\b"
+
+const _VI_FORBIDDEN_BARE_PARTICLES := {
+	"chợt": true, "bỗng": true, "nay": true, "chính": true, "riêng": true, "tự": true,
+	"lại": true, "vừa": true, "sớm": true, "kịp": true, "càng": true, "vẫn": true,
+	"đích": true, "thẳng": true, "quyết": true, "lặng": true, "bèn": true, "liền": true,
+	"mới": true, "đã": true, "khẽ": true, "đoạn": true, "thoắt": true, "ngầm": true,
+	"hẳn": true, "tức": true, "đang": true, "cũng": true,
+}
+
+const _LIFE_BEAT_EVENT_TYPES := {
+	"arc_stage": true,
+	"arc_stage_advance": true,
+	"arc_duel": true,
+	"arc_climax": true,
+	"arc_resolved": true,
+	"arc_fallback_resolved": true,
+	"milestone_outcome": true,
+	"tick_duel_kill": true,
+	"tick_breakthrough": true,
+	"realm_breakthrough": true,
+	"tick_npc_marriage": true,
+	"sect_leader_changed": true,
+	"sect_succession": true,
+	"sect_promotion": true,
+	"lineage_founded": true,
+	"ruin_delve": true,
+	"ruin_formed": true,
+}
 
 const _FAMILIES: PackedStringArray = [
 	"blood_vendetta",
@@ -402,6 +433,341 @@ static func _check_ghost_text(
 	return issues
 
 
+static func _prefix_stem(text: String, max_words: int = 3) -> String:
+	var cleaned: String = (
+		text.to_lower()
+		.replace(",", " ")
+		.replace(";", " ")
+		.replace(":", " ")
+		.replace("—", " ")
+		.replace(".", " ")
+		.replace("(", " ")
+		.replace(")", " ")
+	)
+	var raw_words: PackedStringArray = cleaned.split(" ", false)
+	var take: PackedStringArray = PackedStringArray()
+	for w in raw_words:
+		if not w.is_empty():
+			take.append(w)
+			if take.size() >= max_words:
+				break
+	return " ".join(take)
+
+
+static func _shannon_entropy_bits(counts: Dictionary, total: int) -> float:
+	if total <= 1:
+		return 0.0
+	var h: float = 0.0
+	for raw_c in counts.values():
+		var p: float = float(raw_c) / float(total)
+		if p > 0.0:
+			h -= p * (log(p) / log(2.0))
+	return h
+
+
+static func _normalized_shannon_entropy(counts: Dictionary, total: int) -> float:
+	if total <= 1:
+		return 1.0
+	var log2_total: float = log(float(total)) / log(2.0)
+	if log2_total <= 0.0:
+		return 1.0
+	return _shannon_entropy_bits(counts, total) / log2_total
+
+
+static func _measure_prose_corpus(headlines: Array, masked_headlines: Array = []) -> Dictionary:
+	var n: int = headlines.size()
+	var use_masked: bool = masked_headlines.size() == n and n > 0
+	if n <= 1:
+		return {
+			"n": n,
+			"name_masked": use_masked,
+			"unique_headlines": n,
+			"unique_stems": n,
+			"h_headline": 1.0,
+			"h_stem": 1.0,
+			"h_stem_bits": 0.0,
+			"h_stem_evenness": 1.0,
+			"h_stem_2500": 1.0,
+			"top10_stem_share": 0.0,
+			"top10_stem_pct": 0.0,
+			"top10_stems": [],
+			"exact_dup_share": 0.0,
+			"exact_dup_pct": 0.0,
+			"pass_entropy_ge_0_85": true,
+			"pass_top10_stem_le_0_08": true,
+			"pass_exact_dup_le_0_015": true,
+		}
+	var exact_counts: Dictionary = {}
+	var stem_counts: Dictionary = {}
+	for i in n:
+		var h: String = str(headlines[i])
+		exact_counts[h] = int(exact_counts.get(h, 0)) + 1
+		var stem_src: String = str(masked_headlines[i]) if use_masked else h
+		var stem: String = _prefix_stem(stem_src, 3)
+		stem_counts[stem] = int(stem_counts.get(stem, 0)) + 1
+
+	var h_headline: float = _normalized_shannon_entropy(exact_counts, n)
+	var h_stem_bits: float = _shannon_entropy_bits(stem_counts, n)
+	var h_stem_evenness: float = (
+		h_stem_bits / (log(float(stem_counts.size())) / log(2.0))
+		if stem_counts.size() > 1
+		else 0.0
+	)
+	var h_stem_2500: float = _normalized_shannon_entropy(stem_counts, n)
+	if n > 2500:
+		var slice_counts: Dictionary = {}
+		for si in 2500:
+			var idx_s: int = int(floorf(float(si) * float(n) / 2500.0))
+			var s_src: String = str(masked_headlines[idx_s]) if use_masked else str(headlines[idx_s])
+			var st: String = _prefix_stem(s_src, 3)
+			slice_counts[st] = int(slice_counts.get(st, 0)) + 1
+		h_stem_2500 = _normalized_shannon_entropy(slice_counts, 2500)
+	var h_stem: float = h_stem_2500
+
+	var stem_pairs: Array = []
+	for sk in stem_counts:
+		stem_pairs.append({"stem": str(sk), "count": int(stem_counts[sk])})
+	stem_pairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ca: int = int(a["count"])
+		var cb: int = int(b["count"])
+		if ca != cb:
+			return ca > cb
+		return str(a["stem"]) < str(b["stem"])
+	)
+	var top10_sum: int = 0
+	var top10_list: Array = []
+	for idx in mini(10, stem_pairs.size()):
+		var item: Dictionary = stem_pairs[idx] as Dictionary
+		top10_sum += int(item["count"])
+		top10_list.append({
+			"stem": str(item["stem"]),
+			"count": int(item["count"]),
+			"share_pct": snappedf(100.0 * float(int(item["count"])) / float(n), 0.01),
+		})
+
+	var top10_share: float = float(top10_sum) / float(n)
+	var dup_share: float = float(n - exact_counts.size()) / float(n)
+	return {
+		"n": n,
+		"name_masked": use_masked,
+		"unique_headlines": exact_counts.size(),
+		"unique_stems": stem_counts.size(),
+		"h_headline": snappedf(h_headline, 0.0001),
+		"h_stem": snappedf(h_stem, 0.0001),
+		"h_stem_bits": snappedf(h_stem_bits, 0.001),
+		"h_stem_evenness": snappedf(h_stem_evenness, 0.0001),
+		"h_stem_2500": snappedf(h_stem_2500, 0.0001),
+		"top10_stem_share": snappedf(top10_share, 0.0001),
+		"top10_stem_pct": snappedf(top10_share * 100.0, 0.01),
+		"top10_stems": top10_list,
+		"exact_dup_share": snappedf(dup_share, 0.0001),
+		"exact_dup_pct": snappedf(dup_share * 100.0, 0.01),
+		"pass_entropy_ge_0_85": h_headline >= 0.85 and h_stem >= 0.85 and h_stem_evenness >= 0.85 and stem_counts.size() >= 250,
+		"pass_top10_stem_le_0_08": top10_share <= 0.08,
+		"pass_exact_dup_le_0_015": dup_share <= 0.015,
+	}
+
+
+static func _check_prose_grammar_lint(
+	text: String, locale: String, comp_id: String, ev: Dictionary, db: WorldDB, masked_text: String = ""
+) -> String:
+	var trimmed: String = text.strip_edges()
+	if trimmed.is_empty():
+		return ""
+	# 1. Explicit VI bare-particle check (zero broken "Càng <Name>", "Đích <Name>", "Vừa <Name>", etc.).
+	# Check the name-masked headline when supplied so legitimate Vietnamese NPC surnames (`Đoạn`, `Lại`, etc.)
+	# at sentence start (`<NAME> ...`) are not falsely flagged while genuine bare-particle frames (`Đoạn <NAME>`)
+	# are still strictly caught.
+	if locale == "vi":
+		var lead_src: String = masked_text.strip_edges() if not masked_text.strip_edges().is_empty() else trimmed
+		var cleaned: String = lead_src.replace(",", " ").replace(":", " ").replace(";", " ")
+		var words: PackedStringArray = cleaned.split(" ", false)
+		if not words.is_empty() and _VI_FORBIDDEN_BARE_PARTICLES.has(str(words[0]).to_lower()):
+			return "vi_bare_particle:" + str(words[0])
+	# 2. Explicit double-location / double-sect check (strictly <= 1 location/sect phrase per headline).
+	if comp_id != "ruin_formed" and comp_id != "great_power_shift":
+		var data_v: Variant = ev.get("data", null)
+		var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+		var prose_v: Variant = data_d.get("prose", null)
+		var slots: Dictionary = (prose_v as Dictionary).get("slots", {}) as Dictionary if prose_v is Dictionary and (prose_v as Dictionary).get("slots") is Dictionary else {}
+		var place_id: String = str(slots.get("place_id", "")).strip_edges()
+		if place_id.is_empty():
+			var pl_arr: Array = Array(ev.get("places", [])) if ev.get("places") is Array else []
+			if not pl_arr.is_empty():
+				place_id = str(pl_arr[0]).strip_edges()
+		var sect_id: String = str(slots.get("sect_id", data_d.get("sect_id", ""))).strip_edges()
+		var place_name: String = str(slots.get("place", "")).strip_edges()
+		if place_name.is_empty() and place_id != "" and db != null:
+			var prec: Dictionary = db.peek_record("places", place_id)
+			place_name = str(prec.get("name", "")).strip_edges()
+		var sect_name: String = str(slots.get("sect", "")).strip_edges()
+		if sect_name.is_empty() and sect_id != "" and db != null:
+			var srec: Dictionary = db.peek_record("sects", sect_id)
+			sect_name = str(srec.get("name", "")).strip_edges()
+		if place_name.length() >= 3 and trimmed.count(place_name) > 1:
+			return "double_place:" + place_name
+		if sect_name.length() >= 3 and trimmed.count(sect_name) > 1:
+			return "double_sect:" + sect_name
+		if (
+			place_name.length() >= 3
+			and sect_name.length() >= 3
+			and place_name != sect_name
+			and not place_name.contains(sect_name)
+			and not sect_name.contains(place_name)
+			and trimmed.contains(place_name)
+			and trimmed.contains(sect_name)
+		):
+			return "double_location_and_sect:%s+%s" % [place_name, sect_name]
+	return ""
+
+
+static func _check_prose_line_hygiene(text: String, token_re: RegEx, raw_id_re: RegEx) -> String:
+	if text.strip_edges().is_empty():
+		return "empty"
+	if text.contains("[MISSING:"):
+		return "missing_key"
+	if text.contains("{") or text.contains("}") or token_re.search(text) != null:
+		return "unfilled_token"
+	if raw_id_re.search(text) != null:
+		return "raw_id_leak"
+	return ""
+
+
+static func _collect_cast_memories_and_bios(db: WorldDB) -> Dictionary:
+	var people_tbl: Dictionary = db.table_view("people")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var w_led: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	var lins_tbl: Dictionary = w_led.get("dao_lineages", {}) as Dictionary if w_led.get("dao_lineages") is Dictionary else {}
+
+	var mem_counts: Array = []
+	var kind_counts: Array = []
+	var bio_cands: Array = []
+
+	var sorted_pids: Array[String] = []
+	for raw_pid in people_tbl:
+		sorted_pids.append(str(raw_pid))
+	sorted_pids.sort()
+
+	for pid in sorted_pids:
+		var pv: Variant = people_tbl.get(pid, null)
+		if not (pv is Dictionary):
+			continue
+		var p: Dictionary = pv as Dictionary
+		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		var ck: String = str(p.get("cast_key", "")).strip_edges()
+		if ck == "":
+			continue
+		var lived_age: float = float(p.get("age", 0.0))
+		if lived_age < 100.0 and p.has("death_age"):
+			lived_age = maxf(lived_age, float(p.get("death_age", 0.0)))
+		if lived_age < 100.0 and p.has("born_year") and p.has("dead_year"):
+			lived_age = maxf(lived_age, float(int(p.get("dead_year", 0)) - int(p.get("born_year", 0))))
+		if lived_age < 100.0:
+			continue
+
+		var mems_v: Variant = p.get("memories", [])
+		var mems: Array = mems_v as Array if mems_v is Array else []
+		var distinct_kinds: Dictionary = {}
+		for rm in mems:
+			if rm is Dictionary:
+				var mk: String = str((rm as Dictionary).get("kind", ""))
+				if mk != "":
+					distinct_kinds[mk] = true
+		mem_counts.append(float(mems.size()))
+		kind_counts.append(float(distinct_kinds.size()))
+
+		var has_shift: bool = int(p.get("last_trait_shift_season", -99999)) > -9999
+		var has_forged: bool = (
+			bool(p.get("milestone_forged", false))
+			or str(p.get("milestone_forged_name", "")).strip_edges() != ""
+			or (p.get("milestone_forged_parts") is Dictionary and not (p["milestone_forged_parts"] as Dictionary).is_empty())
+		)
+		var d_lin_id: String = str(p.get("dao_lineage_id", "")).strip_edges()
+		var sm_lin_id: String = str(p.get("su_mon_lineage_id", "")).strip_edges()
+		var has_lin: bool = d_lin_id != "" or sm_lin_id != ""
+		var has_pers: bool = p.get("npc_traits") is Dictionary and not Array((p["npc_traits"] as Dictionary).get("personality", [])).is_empty()
+		var score: int = (
+			mems.size() * 8
+			+ distinct_kinds.size() * 14
+			+ (50 if has_shift else 0)
+			+ (35 if has_forged else 0)
+			+ (45 if has_lin else 0)
+			+ (60 if has_pers else 0)
+			+ (40 if bool(p.get("alive", false)) else 0)
+		)
+		bio_cands.append({
+			"pid": pid,
+			"score": score,
+			"lived_age": lived_age,
+			"distinct_kinds": distinct_kinds.size(),
+		})
+
+	bio_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: int = int(a["score"])
+		var sb: int = int(b["score"])
+		if sa != sb:
+			return sa > sb
+		return str(a["pid"]) < str(b["pid"])
+	)
+
+	var sample_bios: Array = []
+	for bi in mini(3, bio_cands.size()):
+		var bpid: String = str((bio_cands[bi] as Dictionary)["pid"])
+		var bp: Dictionary = people_tbl[bpid] as Dictionary
+		var sid: String = str(bp.get("sect_id", ""))
+		var sname: String = str((sects_tbl.get(sid, {}) as Dictionary).get("name", sid)) if sects_tbl.get(sid) is Dictionary else ""
+		var d_lin_id2: String = str(bp.get("dao_lineage_id", "")).strip_edges()
+		var sm_lin_id2: String = str(bp.get("su_mon_lineage_id", "")).strip_edges()
+		var lin_info: Array = []
+		for lid in [d_lin_id2, sm_lin_id2]:
+			if lid != "" and lins_tbl.get(lid) is Dictionary:
+				var ld: Dictionary = lins_tbl[lid] as Dictionary
+				lin_info.append({
+					"id": lid,
+					"name": str(ld.get("name", "")),
+					"kind": str(ld.get("kind", "")),
+					"renown": int(ld.get("renown", 0)),
+					"cult_bonus": float(ld.get("cult_bonus", 0.0)),
+					"bt_bonus": float(ld.get("bt_bonus", 0.0)),
+				})
+		var nt_v: Variant = bp.get("npc_traits", {})
+		var pers_traits: Array = Array((nt_v as Dictionary).get("personality", [])) if nt_v is Dictionary else []
+		sample_bios.append({
+			"pid": bpid,
+			"name": str(bp.get("name", bpid)),
+			"cast_key": str(bp.get("cast_key", "")),
+			"alive": bool(bp.get("alive", false)),
+			"age": snappedf(float((bio_cands[bi] as Dictionary)["lived_age"]), 0.1),
+			"realm_index": int(bp.get("realm_index", 0)),
+			"sect_name": sname,
+			"sect_rank": str(bp.get("sect_rank", "")),
+			"personality_traits": pers_traits,
+			"last_trait_shift_season": int(bp.get("last_trait_shift_season", -1)),
+			"milestone_forged_name": str(bp.get("milestone_forged_name", "")),
+			"milestone_forged_parts": (bp["milestone_forged_parts"] as Dictionary).duplicate(true) if bp.get("milestone_forged_parts") is Dictionary else {},
+			"milestone_founded_clan": bool(bp.get("milestone_founded_clan", false)),
+			"milestone_cult_bonus": snappedf(float(bp.get("milestone_cult_bonus", 0.0)), 0.001),
+			"lineages": lin_info,
+			"memories_count": Array(bp.get("memories", [])).size(),
+			"distinct_memory_kinds": int((bio_cands[bi] as Dictionary)["distinct_kinds"]),
+			"memories": Array(bp.get("memories", [])).duplicate(true),
+		})
+
+	var mem_stats: Dictionary = _compute_float_stats(mem_counts)
+	var kind_stats: Dictionary = _compute_float_stats(kind_counts)
+	return {
+		"cast_100y_count": mem_counts.size(),
+		"memories_per_npc": mem_stats,
+		"distinct_kinds_per_npc": kind_stats,
+		"pass_memories_p50_ge_6": float(mem_stats["p50"]) >= 6.0,
+		"pass_memories_mean_ge_6": float(mem_stats["mean"]) >= 6.0,
+		"pass_distinct_kinds_p50_ge_6": float(kind_stats["p50"]) >= 6.0,
+		"pass_distinct_kinds_mean_ge_6": float(kind_stats["mean"]) >= 6.0,
+		"sample_biographies": sample_bios,
+	}
+
+
 func _run(cfg: Dictionary) -> int:
 	var t_wall0: int = Time.get_ticks_usec()
 	var seed_v: int = int(cfg["seed"])
@@ -443,6 +809,8 @@ func _run(cfg: Dictionary) -> int:
 
 	var token_re := RegEx.new()
 	token_re.compile("\\{[A-Za-z0-9_]+\\}")
+	var raw_id_re := RegEx.new()
+	raw_id_re.compile(_RAW_ID_RE_PATTERN)
 
 	# Record Y1200 cast members for early cast survival & watched-cast turn interval (read-only!).
 	var initial_cast_ids: Array[String] = []
@@ -466,6 +834,10 @@ func _run(cfg: Dictionary) -> int:
 	for i in mini(16, tracked_src.size()):
 		tracked_cast_16[tracked_src[i]] = true
 		tracked_cast_turns[tracked_src[i]] = []
+	var all_cast_turns: Dictionary = {}
+	for cid_all in initial_cast_ids:
+		all_cast_turns[cid_all] = []
+	var cast16_beat_types: Dictionary = {}
 
 	# Bootstrap snapshot (Y1200, before tick 0) — copy scalar fields before ticking!
 	var boot_arcs_rec: Dictionary = session.db.npc_arcs()
@@ -543,8 +915,26 @@ func _run(cfg: Dictionary) -> int:
 	var s8_3_travel_ms: Array = []
 	var s8_3_coloc_ms: Array = []
 	var s8_3_arcs_ms: Array = []
+	var s8_3_milestones_ms: Array = []
 	var s8_3_total_ms: Array = []
 	var obs_step_wall_ms: Array = []
+	var milestones_started_total: int = 0
+	var milestones_resolved_total: int = 0
+	var trait_shifts_total: int = 0
+	var prose_corpus_en: Array = []
+	var prose_corpus_vi: Array = []
+	var prose_masked_en: Array = []
+	var prose_masked_vi: Array = []
+	var prose_by_comp_id: Dictionary = {}
+	var prose_switch_failures: int = 0
+	var prose_hygiene_violations: int = 0
+	var prose_hygiene_samples: Array = []
+	var prose_grammar_lint_violations: int = 0
+	var prose_bare_particle_violations: int = 0
+	var prose_double_location_violations: int = 0
+	var prose_grammar_lint_samples: Array = []
+	var y1350_headline_samples: Array = []
+	var y1350_comp_sample_counts: Dictionary = {}
 
 	# Arc concurrency & lifecycle accumulators
 	var active_counts: Array = []
@@ -646,19 +1036,23 @@ func _run(cfg: Dictionary) -> int:
 		var tr_ms: float = float(td.get("travel_ms", float(int(step_prof.get("S8_3_travel_us", 0))) / 1000.0))
 		var co_ms: float = float(td.get("coloc_ms", float(int(step_prof.get("S8_3_coloc_us", 0))) / 1000.0))
 		var ar_ms: float = float(td.get("arcs_ms", float(int(step_prof.get("S8_3_arcs_us", 0))) / 1000.0))
+		var ms_ms: float = float(td.get("milestones_ms", 0.0))
 		var tot_s83: float = float(int(step_prof.get("S8_3_agency", 0))) / 1000.0
 		if tot_s83 <= 0.0:
-			tot_s83 = float(td.get("total_s8_3_ms", ev_ms + tr_ms + co_ms + ar_ms))
+			tot_s83 = float(td.get("total_s8_3_ms", ev_ms + tr_ms + co_ms + ar_ms + ms_ms))
 		s8_3_eval_ms.append(ev_ms)
 		s8_3_travel_ms.append(tr_ms)
 		s8_3_coloc_ms.append(co_ms)
 		s8_3_arcs_ms.append(ar_ms)
+		s8_3_milestones_ms.append(ms_ms)
 		s8_3_total_ms.append(tot_s83)
 
 		agency_arrivals_total += int(td.get("arrived_count", 0))
 		agency_encounters_total += int(td.get("encounters", 0))
 		agency_duels_total += int(td.get("duels", 0))
 		agency_deaths_total += int(td.get("deaths", 0))
+		milestones_started_total += int(td.get("milestones_started", 0))
+		milestones_resolved_total += int(td.get("milestones_resolved", 0))
 
 		# MoneyLedger conservation check every season
 		var sc: Dictionary = money.season_check()
@@ -738,17 +1132,84 @@ func _run(cfg: Dictionary) -> int:
 						if ghost_text_samples.size() < 12:
 							ghost_text_samples.append(iss)
 
-			# Read-only watched-cast meaningful turn tracking
-			var is_meaningful: bool = is_arc_ev or is_swe_ev or is_cl_ev or etype == "tick_duel" or etype == "tick_duel_kill" or etype == "tick_breakthrough"
+			if etype == "trait_shift":
+				trait_shifts_total += 1
+			if _ProseComposer.has_composer_payload(ev):
+				var p_meta: Dictionary = data_d.get("prose", {}) as Dictionary if data_d.get("prose") is Dictionary else {}
+				var p_cid: String = str(p_meta.get("comp_id", ""))
+				prose_by_comp_id[p_cid] = int(prose_by_comp_id.get(p_cid, 0)) + 1
+				var en_h: String = _ProseComposer.compose_event(loc_en, ev, session.db)
+				var vi_h: String = _ProseComposer.compose_event(loc_vi, ev, session.db)
+				var masked_en_h: String = _ProseComposer.mask_event_headline(en_h, loc_en, ev, session.db)
+				var masked_vi_h: String = _ProseComposer.mask_event_headline(vi_h, loc_vi, ev, session.db)
+				prose_corpus_en.append(en_h)
+				prose_corpus_vi.append(vi_h)
+				prose_masked_en.append(masked_en_h)
+				prose_masked_vi.append(masked_vi_h)
+				if en_h == vi_h or en_h.is_empty() or vi_h.is_empty():
+					prose_switch_failures += 1
+				var en_hyg: String = _check_prose_line_hygiene(en_h, token_re, raw_id_re)
+				var vi_hyg: String = _check_prose_line_hygiene(vi_h, token_re, raw_id_re)
+				if en_hyg != "":
+					prose_hygiene_violations += 1
+					if prose_hygiene_samples.size() < 12:
+						prose_hygiene_samples.append({"eid": eid, "comp_id": p_cid, "locale": "en", "reason": en_hyg, "text": en_h.left(140)})
+				if vi_hyg != "":
+					prose_hygiene_violations += 1
+					if prose_hygiene_samples.size() < 12:
+						prose_hygiene_samples.append({"eid": eid, "comp_id": p_cid, "locale": "vi", "reason": vi_hyg, "text": vi_h.left(140)})
+				var en_gl: String = _check_prose_grammar_lint(en_h, "en", p_cid, ev, session.db, masked_en_h)
+				var vi_gl: String = _check_prose_grammar_lint(vi_h, "vi", p_cid, ev, session.db, masked_vi_h)
+				if en_gl != "":
+					prose_grammar_lint_violations += 1
+					if en_gl.begins_with("double_"):
+						prose_double_location_violations += 1
+					if prose_grammar_lint_samples.size() < 12:
+						prose_grammar_lint_samples.append({"eid": eid, "comp_id": p_cid, "locale": "en", "reason": en_gl, "text": en_h.left(140)})
+				if vi_gl != "":
+					prose_grammar_lint_violations += 1
+					if vi_gl.begins_with("vi_bare_particle"):
+						prose_bare_particle_violations += 1
+					elif vi_gl.begins_with("double_"):
+						prose_double_location_violations += 1
+					if prose_grammar_lint_samples.size() < 12:
+						prose_grammar_lint_samples.append({"eid": eid, "comp_id": p_cid, "locale": "vi", "reason": vi_gl, "text": vi_h.left(140)})
+				if session.year >= 1350 and y1350_headline_samples.size() < 36 and p_cid != "milestone_intent":
+					var cc_n: int = int(y1350_comp_sample_counts.get(p_cid, 0))
+					if cc_n < 8:
+						y1350_comp_sample_counts[p_cid] = cc_n + 1
+						y1350_headline_samples.append({
+							"eid": eid,
+							"year": session.year,
+							"season": session.season,
+							"type": etype,
+							"comp_id": p_cid,
+							"en": en_h,
+							"vi": vi_h,
+						})
+
+			# Read-only watched-cast life-beat tracking (AC-NA-17: arc outcomes, milestone outcomes
+			# [excluding silent milestone_intent], major duels [lethal/upset], breakthroughs, marriages, sect office, ruins).
+			var is_major_coloc_duel: bool = etype == "coloc_duel" and (bool(data_d.get("lethal", false)) or bool(data_d.get("upset", false)))
+			var is_meaningful: bool = (
+				(is_swe_ev or is_cl_ev or is_major_coloc_duel or _LIFE_BEAT_EVENT_TYPES.has(etype))
+				and etype != "milestone_intent"
+				and etype != "arc_seeded"
+			)
 			if is_meaningful:
 				var ppl_v: Variant = ev.get("people", null)
 				if ppl_v is Array:
 					for raw_pid in ppl_v as Array:
 						var pid_s: String = str(raw_pid)
 						if tracked_cast_16.has(pid_s):
+							cast16_beat_types[etype] = int(cast16_beat_types.get(etype, 0)) + 1
 							var arr: Array = tracked_cast_turns[pid_s] as Array
 							if arr.is_empty() or int(arr[arr.size() - 1]) != abs_s:
 								arr.append(abs_s)
+						if all_cast_turns.has(pid_s):
+							var arr_all: Array = all_cast_turns[pid_s] as Array
+							if arr_all.is_empty() or int(arr_all[arr_all.size() - 1]) != abs_s:
+								arr_all.append(abs_s)
 
 		# Inspect w_npc_arcs active array & invariants
 		var arcs_rec: Dictionary = session.db.npc_arcs()
@@ -948,7 +1409,7 @@ func _run(cfg: Dictionary) -> int:
 			max_seeded_share = ss_pct
 			max_seeded_fam = f
 
-	# Compute watched-cast turn intervals (years)
+	# Compute watched-cast turn intervals (years) — both tracked_cast_16 and all initial cast.
 	var turn_intervals_yr: Array = []
 	for cid in tracked_cast_turns:
 		var arr: Array = tracked_cast_turns[cid] as Array
@@ -957,6 +1418,27 @@ func _run(cfg: Dictionary) -> int:
 			if diff_s > 0:
 				turn_intervals_yr.append(float(diff_s) / float(spy))
 	var turn_interval_stats: Dictionary = _compute_float_stats(turn_intervals_yr)
+
+	var all_cast_intervals_yr: Array = []
+	for cid_a in all_cast_turns:
+		var arr_a: Array = all_cast_turns[cid_a] as Array
+		for idx_a in range(1, arr_a.size()):
+			var diff_sa: int = int(arr_a[idx_a]) - int(arr_a[idx_a - 1])
+			if diff_sa > 0:
+				all_cast_intervals_yr.append(float(diff_sa) / float(spy))
+	var all_cast_interval_stats: Dictionary = _compute_float_stats(all_cast_intervals_yr)
+
+	# Phase 1 Hard Gate metrics: arc timeout rate, >=100y cast memories, real 200y ProseComposer corpus (EN & VI), DaoLineages.
+	var total_closed_arcs: int = resolved_total + fallback_total
+	var timeout_count: int = int(fallback_by_reason.get("timeout", 0))
+	var soft_pivot_count: int = int(fallback_by_reason.get("soft_pivot", 0))
+	var arc_timeout_rate_pct: float = snappedf(100.0 * float(timeout_count) / float(maxi(1, total_closed_arcs)), 0.02)
+	var cast_mem_report: Dictionary = _collect_cast_memories_and_bios(session.db)
+	var prose_en_stats: Dictionary = _measure_prose_corpus(prose_corpus_en, prose_masked_en)
+	var prose_vi_stats: Dictionary = _measure_prose_corpus(prose_corpus_vi, prose_masked_vi)
+	var w_led_end: Dictionary = session.db.peek_record("world", WorldLedgers.WORLD_ID)
+	var dao_lineages_end: int = (w_led_end.get("dao_lineages", {}) as Dictionary).size() if w_led_end.get("dao_lineages") is Dictionary else 0
+	var dyn_tech_end: int = int(w_led_end.get("dynamic_techniques_count", 0))
 
 	# Compute final state hash (flush SoA cleanly first)
 	session.db.to_dict(false)
@@ -1009,6 +1491,67 @@ func _run(cfg: Dictionary) -> int:
 			"p99": float(tick_tot_stats["p99"]),
 		},
 		"arc_climax_total": arc_climax_total,
+		"phase1_gates": {
+			"watched_cast_16_p50_yr": float(turn_interval_stats["p50"]),
+			"watched_cast_16_p95_yr": float(turn_interval_stats["p95"]),
+			"watched_cast_16_beat_types": cast16_beat_types,
+			"all_cast_p50_yr": float(all_cast_interval_stats["p50"]),
+			"all_cast_p95_yr": float(all_cast_interval_stats["p95"]),
+			"pass_watched_cast_pacing": (
+				float(turn_interval_stats["p50"]) >= 3.0
+				and float(turn_interval_stats["p50"]) <= 6.0
+				and float(turn_interval_stats["p95"]) <= 14.0
+			),
+			"pass_all_cast_pacing": (
+				float(all_cast_interval_stats["p50"]) >= 3.0
+				and float(all_cast_interval_stats["p50"]) <= 6.0
+				and float(all_cast_interval_stats["p95"]) <= 14.0
+			),
+			"arc_timeout_count": timeout_count,
+			"arc_soft_pivot_count": soft_pivot_count,
+			"arc_closed_total": total_closed_arcs,
+			"arc_timeout_rate_pct": arc_timeout_rate_pct,
+			"pass_arc_timeout_lt_10pct": arc_timeout_rate_pct < 10.0,
+			"cast_100y_count": int(cast_mem_report["cast_100y_count"]),
+			"cast_100y_memories_p50": float((cast_mem_report["memories_per_npc"] as Dictionary)["p50"]),
+			"cast_100y_memories_mean": float((cast_mem_report["memories_per_npc"] as Dictionary)["mean"]),
+			"cast_100y_distinct_kinds_p50": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["p50"]),
+			"cast_100y_distinct_kinds_mean": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["mean"]),
+			"pass_memories_ge_6": bool(cast_mem_report["pass_memories_p50_ge_6"]) and bool(cast_mem_report["pass_memories_mean_ge_6"]),
+			"pass_distinct_kinds_ge_6": bool(cast_mem_report["pass_distinct_kinds_p50_ge_6"]) and bool(cast_mem_report["pass_distinct_kinds_mean_ge_6"]),
+			"prose_total_events": prose_corpus_en.size(),
+			"prose_by_comp_id": prose_by_comp_id,
+			"prose_en_vi_switch_failures": prose_switch_failures,
+			"prose_hygiene_violations": prose_hygiene_violations,
+			"prose_hygiene_samples": prose_hygiene_samples,
+			"prose_grammar_lint_violations": prose_grammar_lint_violations,
+			"prose_bare_particle_violations": prose_bare_particle_violations,
+			"prose_double_location_violations": prose_double_location_violations,
+			"prose_grammar_lint_samples": prose_grammar_lint_samples,
+			"prose_en": prose_en_stats,
+			"prose_vi": prose_vi_stats,
+			"pass_prose_en": (
+				bool(prose_en_stats["pass_entropy_ge_0_85"])
+				and bool(prose_en_stats["pass_top10_stem_le_0_08"])
+				and bool(prose_en_stats["pass_exact_dup_le_0_015"])
+				and prose_switch_failures == 0
+				and prose_hygiene_violations == 0
+				and prose_grammar_lint_violations == 0
+			),
+			"pass_prose_vi": (
+				bool(prose_vi_stats["pass_entropy_ge_0_85"])
+				and bool(prose_vi_stats["pass_top10_stem_le_0_08"])
+				and bool(prose_vi_stats["pass_exact_dup_le_0_015"])
+				and prose_switch_failures == 0
+				and prose_hygiene_violations == 0
+				and prose_grammar_lint_violations == 0
+			),
+			"milestones_started_total": milestones_started_total,
+			"milestones_resolved_total": milestones_resolved_total,
+			"trait_shifts_total": trait_shifts_total,
+			"dao_lineages_end": dao_lineages_end,
+			"dynamic_techniques_end": dyn_tech_end,
+		},
 	}
 
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
@@ -1035,6 +1578,7 @@ func _run(cfg: Dictionary) -> int:
 			"s8_3_travel_ms": _compute_float_stats(s8_3_travel_ms),
 			"s8_3_coloc_ms": _compute_float_stats(s8_3_coloc_ms),
 			"s8_3_arcs_ms": _compute_float_stats(s8_3_arcs_ms),
+			"s8_3_milestones_ms": _compute_float_stats(s8_3_milestones_ms),
 			"step_breakdown_ms": step_stats,
 		},
 		"arcs_concurrency": {
@@ -1128,7 +1672,43 @@ func _run(cfg: Dictionary) -> int:
 			},
 		},
 		"save_checkpoints": save_samples,
+		"phase1_samples": {
+			"y1350_1400_headlines": y1350_headline_samples,
+			"cast_biographies": cast_mem_report["sample_biographies"],
+		},
 	}
+
+	print("[Gate2 Phase1] seed=%d | cast16 p50=%.2fy p95=%.2fy | all_cast p50=%.2fy p95=%.2fy | timeout=%.2f%% (%d/%d, soft_pivot=%d) | mem100y(n=%d) tot=%.1f/%.2f kinds=%.1f/%.2f | prose(n=%d, hyg=%d, lint=%d, sw=%d) EN(H=%.3f/%.3f top10=%.2f%% dup=%.2f%%) VI(H=%.3f/%.3f top10=%.2f%% dup=%.2f%%) | ms=%d/%d lin=%d" % [
+		seed_v,
+		float(turn_interval_stats["p50"]),
+		float(turn_interval_stats["p95"]),
+		float(all_cast_interval_stats["p50"]),
+		float(all_cast_interval_stats["p95"]),
+		arc_timeout_rate_pct,
+		timeout_count,
+		total_closed_arcs,
+		soft_pivot_count,
+		int(cast_mem_report["cast_100y_count"]),
+		float((cast_mem_report["memories_per_npc"] as Dictionary)["p50"]),
+		float((cast_mem_report["memories_per_npc"] as Dictionary)["mean"]),
+		float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["p50"]),
+		float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["mean"]),
+		prose_corpus_en.size(),
+		prose_hygiene_violations,
+		prose_grammar_lint_violations,
+		prose_switch_failures,
+		float(prose_en_stats["h_headline"]),
+		float(prose_en_stats["h_stem"]),
+		float(prose_en_stats["top10_stem_pct"]),
+		float(prose_en_stats["exact_dup_pct"]),
+		float(prose_vi_stats["h_headline"]),
+		float(prose_vi_stats["h_stem"]),
+		float(prose_vi_stats["top10_stem_pct"]),
+		float(prose_vi_stats["exact_dup_pct"]),
+		milestones_started_total,
+		milestones_resolved_total,
+		dao_lineages_end,
+	])
 
 	print("[Gate2 Grand-Sim v2] seed=%d | pool_min=%.3fs (dips=%d) | HT=%d/%d/%d/final=%d | cast_beat_yr p50=%.2f p95=%.2f p99=%.2f | arc_climax=%d | sav=%.2fMiB gz / %.2fMiB utf8 / %.0fms | tick=%.1fms (p99=%.1fms)" % [
 		seed_v,

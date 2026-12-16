@@ -588,7 +588,31 @@ static func add_pinned(
 	updated["pin"] = new_pin
 	updated["outside_cap"] = ""
 	_store(db, updated)
+	if kind == "su_do":
+		_enroll_disciple_su_mon_lineage(db, a, b)
 	return {"ok": true, "reason": ""}
+
+
+static func _enroll_disciple_su_mon_lineage(db: WorldDB, master_id: String, disciple_id: String) -> void:
+	if db == null or master_id == "" or disciple_id == "":
+		return
+	var m_rec: Dictionary = db.peek_record("people", master_id)
+	if m_rec.is_empty():
+		return
+	var w_rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	if w_rec.is_empty() or not (w_rec.get("dao_lineages") is Dictionary):
+		return
+	var lineages: Dictionary = w_rec["dao_lineages"] as Dictionary
+	if lineages.is_empty():
+		return
+	for lk in ["su_mon_lineage_id", "dao_lineage_id"]:
+		var lid: String = str(m_rec.get(lk, "")).strip_edges()
+		if lid == "":
+			continue
+		var lin_v: Variant = lineages.get(lid, null)
+		if lin_v is Dictionary and str((lin_v as Dictionary).get("kind", "")) == DaoLineages.KIND_SU_MON:
+			DaoLineages.enroll_member(db, lid, disciple_id)
+			return
 
 
 ## The one writer of sư đồ (rule 2): the tie and the disciple's `master_id` together, so the two never disagree.
@@ -604,6 +628,7 @@ static func set_master(gd: GameData, db: WorldDB, disciple_id: String, master_id
 		var d: Dictionary = db.get_record("people", disciple_id)
 		if not d.is_empty():
 			d["master_id"] = master_id
+		_enroll_disciple_su_mon_lineage(db, master_id, disciple_id)
 	return r
 
 

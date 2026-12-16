@@ -31,6 +31,7 @@ const DEFAULT_PROB_MAX: float = 0.85
 const DEFAULT_ENCOUNTER_CHANCE: float = 0.32
 
 const _TravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
+const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
 
 ## Reusable per-slot ELO scratch buffers for native coloc chunk resolution (avoids per-season 15k realloc/fill).
 static var _coloc_slot_elo := PackedFloat64Array()
@@ -359,6 +360,7 @@ static func resolve_season(
 		and db.is_agency_native_ready()
 		and WorldSimBackend.has_agency_cached_kernels()
 		and db.count("places") > 0
+		and not bool(tier_ctx.get("_disable_cached_native", false))
 	)
 	var feud_pids: Dictionary = {}
 	var feud_pair_set: Dictionary = {}
@@ -485,7 +487,7 @@ static func resolve_season(
 			prob_max,
 			max_per_place
 		)
-	if native_shortlists.is_empty():
+	if native_shortlists.is_empty() and not bool(tier_ctx.get("_disable_cached_native", false)):
 		if use_cached_native:
 			if tier_ctx.has("feud_pids") and tier_ctx.has("feud_pair_set"):
 				feud_pids = tier_ctx["feud_pids"] as Dictionary
@@ -856,6 +858,7 @@ static func resolve_season(
 			for tsl in _coloc_touched_elo_slots:
 				_coloc_slot_has_elo[tsl] = 0
 			_coloc_touched_elo_slots.resize(0)
+			_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl)
 			return {
 				"encounters": out_encounters,
 				"duels": out_duels,
@@ -974,6 +977,7 @@ static func resolve_season(
 					for eid in trade_out.get("event_ids", []):
 						event_ids.append(str(eid))
 
+		_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl)
 		return {
 			"encounters": out_encounters,
 			"duels": out_duels,
@@ -1242,6 +1246,7 @@ static func resolve_season(
 				for eid in trade_out.get("event_ids", []):
 					event_ids.append(str(eid))
 
+	_apply_v2_coloc_postpass(db, gd, event_ids, abs_season, year, season, people_tbl)
 	return {
 		"encounters": out_encounters,
 		"duels": out_duels,
@@ -1251,6 +1256,279 @@ static func resolve_season(
 		"promoted_pids": promoted_pids,
 		"pairs_evaluated": out_pairs_evaluated,
 	}
+
+
+static func _is_tier01_for_memory(p: Dictionary) -> bool:
+	if p.is_empty() or p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
+		return false
+	var ck_v: Variant = p.get("cast_key", null)
+	if ck_v != null and str(ck_v) != "":
+		return true
+	if int(p.get("realm_index", 0)) >= 3 or p.get("prior_player") == true or p.get("evergreen_prodigy") == true:
+		return true
+	var sr_v: Variant = p.get("sect_rank", null)
+	if sr_v != null:
+		var sr_s: String = sr_v if sr_v is String else str(sr_v)
+		if sr_s == "tong_chu" or sr_s == "thai_thuong":
+			return true
+	var ag_v: Variant = p.get("agent", null)
+	return ag_v is Dictionary and str((ag_v as Dictionary).get("arc_id", "")) != ""
+
+
+static func _first_personality_trait(p: Dictionary) -> String:
+	var nt_v: Variant = p.get("npc_traits", null)
+	if nt_v is Dictionary:
+		var pers_v: Variant = (nt_v as Dictionary).get("personality", null)
+		if pers_v is Array and not (pers_v as Array).is_empty():
+			var first: Variant = (pers_v as Array)[0]
+			return str((first as Dictionary).get("id", "")) if first is Dictionary else str(first)
+	return ""
+
+
+## Unified v2 post-pass running identically after BOTH native and GDScript co-location resolution
+## so `NpcMemories`, bounded trait evolution, and `data["prose"]` descriptors preserve 100%
+## bit-identical Native <-> GDScript parity with zero `observer_watched` branching.
+static func _apply_v2_coloc_postpass(
+	db: WorldDB,
+	gd: GameData,
+	event_ids: Array,
+	abs_season: int,
+	year: int,
+	season: int,
+	people_tbl: Dictionary
+) -> void:
+	if db == null or event_ids.is_empty():
+		return
+	var events_tbl: Dictionary = db.table_view("events")
+	var n_init: int = event_ids.size()
+	var extra_eids: Array[String] = []
+	for i in n_init:
+		var eid: String = str(event_ids[i])
+		var ev_v: Variant = events_tbl.get(eid, null)
+		if not (ev_v is Dictionary):
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var data_v: Variant = ev.get("data", null)
+		if not (data_v is Dictionary):
+			continue
+		var data: Dictionary = data_v as Dictionary
+		var ev_type: String = str(ev.get("type", ""))
+		var ev_kind: String = str(data.get("kind", ""))
+
+		if ev_type == "coloc_duel":
+			var winner_id: String = str(data.get("winner", ""))
+			var loser_id: String = str(data.get("loser", ""))
+			var place_id: String = str(data.get("place", ""))
+			var is_lethal: bool = bool(data.get("lethal", false))
+			var is_upset: bool = bool(data.get("upset", false))
+			var pw: Dictionary = people_tbl.get(winner_id, {}) as Dictionary
+			var pl: Dictionary = people_tbl.get(loser_id, {}) as Dictionary
+			var w_name: String = str(pw.get("name", winner_id))
+			var l_name: String = str(pl.get("name", loser_id))
+			var outcome_tag: String = "lethal" if is_lethal else ("upset" if is_upset else "victory")
+			var duel_slots := {
+				"actor": w_name,
+				"target": l_name,
+				"realm": int(pw.get("realm_index", 0)),
+				"outcome": outcome_tag,
+				"lethal": is_lethal,
+				"upset": is_upset,
+			}
+			if place_id != "":
+				duel_slots["place_id"] = place_id
+			var pw_sid: String = str(pw.get("sect_id", ""))
+			if pw_sid != "":
+				duel_slots["sect_id"] = pw_sid
+			var pw_tr: String = _first_personality_trait(pw)
+			if pw_tr != "":
+				duel_slots["trait_tag"] = pw_tr
+			data["prose"] = {
+				"comp_id": "coloc_duel",
+				"slots": duel_slots,
+			}
+			ev["text"] = ""
+			data.erase("text_params")
+			if (is_lethal or is_upset) and _is_tier01_for_memory(pw):
+				_NpcMemories.record_memory(
+					db, winner_id, "duel_win", eid, "mem.duel_win",
+					{"other": l_name}, year, season
+				)
+				var tr_w: Dictionary = _NpcMemories.maybe_evolve_trait(
+					db, winner_id, "duel_win", abs_season, gd, year, season
+				)
+				if bool(tr_w.get("shifted", false)) and str(tr_w.get("event_id", "")) != "":
+					extra_eids.append(str(tr_w["event_id"]))
+			if (is_lethal or is_upset) and _is_tier01_for_memory(pl):
+				_NpcMemories.record_memory(
+					db, loser_id, "duel_defeat", eid, "mem.duel_defeat",
+					{"other": w_name}, year, season
+				)
+				var tr_l: Dictionary = _NpcMemories.maybe_evolve_trait(
+					db, loser_id, "duel_defeat", abs_season, gd, year, season
+				)
+				if bool(tr_l.get("shifted", false)) and str(tr_l.get("event_id", "")) != "":
+					extra_eids.append(str(tr_l["event_id"]))
+
+		elif ev_type == "tie_formed":
+			var tie_kind: String = str(data.get("tie_kind", ""))
+			if tie_kind != "dao_lu" and tie_kind != "ket_nghia" and tie_kind != "su_do":
+				continue
+			var pid_a: String = str(data.get("a", ""))
+			var pid_b: String = str(data.get("b", ""))
+			var place_id: String = str(data.get("place", ""))
+			var pa: Dictionary = people_tbl.get(pid_a, {}) as Dictionary
+			var pb: Dictionary = people_tbl.get(pid_b, {}) as Dictionary
+			var a_name: String = str(pa.get("name", pid_a))
+			var b_name: String = str(pb.get("name", pid_b))
+			var bond_outcome: String = (
+				"dao_lu"
+				if tie_kind == "dao_lu"
+				else ("sworn" if tie_kind == "ket_nghia" else "master_disciple")
+			)
+			var bond_slots := {
+				"actor": a_name,
+				"target": b_name,
+				"realm": int(pa.get("realm_index", 0)),
+				"outcome": bond_outcome,
+				"tie_kind": tie_kind,
+			}
+			if place_id != "":
+				bond_slots["place_id"] = place_id
+			var pa_sid: String = str(pa.get("sect_id", ""))
+			if pa_sid != "":
+				bond_slots["sect_id"] = pa_sid
+			var pa_tr: String = _first_personality_trait(pa)
+			if pa_tr != "":
+				bond_slots["trait_tag"] = pa_tr
+			data["prose"] = {
+				"comp_id": "coloc_bond",
+				"slots": bond_slots,
+			}
+			ev["text"] = ""
+			data.erase("text_params")
+			if tie_kind == "dao_lu" or tie_kind == "ket_nghia":
+				if _is_tier01_for_memory(pa):
+					_NpcMemories.record_memory(
+						db, pid_a, "dao_lu_bond", eid, "mem.dao_lu_bond",
+						{"other": b_name, "tie_kind": tie_kind}, year, season
+					)
+					if tie_kind == "dao_lu":
+						var tr_a: Dictionary = _NpcMemories.maybe_evolve_trait(
+							db, pid_a, "dao_lu_bond", abs_season, gd, year, season
+						)
+						if bool(tr_a.get("shifted", false)) and str(tr_a.get("event_id", "")) != "":
+							extra_eids.append(str(tr_a["event_id"]))
+				if _is_tier01_for_memory(pb):
+					_NpcMemories.record_memory(
+						db, pid_b, "dao_lu_bond", eid, "mem.dao_lu_bond",
+						{"other": a_name, "tie_kind": tie_kind}, year, season
+					)
+					if tie_kind == "dao_lu":
+						var tr_b: Dictionary = _NpcMemories.maybe_evolve_trait(
+							db, pid_b, "dao_lu_bond", abs_season, gd, year, season
+						)
+						if bool(tr_b.get("shifted", false)) and str(tr_b.get("event_id", "")) != "":
+							extra_eids.append(str(tr_b["event_id"]))
+
+		elif ev_type == "npc_agency" and ev_kind == "coloc_bond":
+			var pid_a: String = str(data.get("a", ""))
+			var pid_b: String = str(data.get("b", ""))
+			var place_id: String = str(data.get("place", ""))
+			var hook_kind: String = str(data.get("hook_kind", ""))
+			var pa: Dictionary = people_tbl.get(pid_a, {}) as Dictionary
+			var pb: Dictionary = people_tbl.get(pid_b, {}) as Dictionary
+			var a_name: String = str(pa.get("name", pid_a))
+			var b_name: String = str(pb.get("name", pid_b))
+			var soft_bond_outcome: String = (
+				"reconcile"
+				if (hook_kind == "blood_feud" or hook_kind == "war_enemy" or hook_kind == "rival")
+				else "friend"
+			)
+			var sb_slots := {
+				"actor": a_name,
+				"target": b_name,
+				"realm": int(pa.get("realm_index", 0)),
+				"outcome": soft_bond_outcome,
+			}
+			if place_id != "":
+				sb_slots["place_id"] = place_id
+			var pas_sid: String = str(pa.get("sect_id", ""))
+			if pas_sid != "":
+				sb_slots["sect_id"] = pas_sid
+			var pas_tr: String = _first_personality_trait(pa)
+			if pas_tr != "":
+				sb_slots["trait_tag"] = pas_tr
+			data["prose"] = {
+				"comp_id": "coloc_bond",
+				"slots": sb_slots,
+			}
+			ev["text"] = ""
+			data.erase("text_params")
+
+		elif ev_type == "npc_agency" and ev_kind == "coloc_rivalry_spark":
+			var pid_a: String = str(data.get("a", ""))
+			var pid_b: String = str(data.get("b", ""))
+			var place_id: String = str(data.get("place", ""))
+			var hook_kind: String = str(data.get("hook_kind", ""))
+			var pa: Dictionary = people_tbl.get(pid_a, {}) as Dictionary
+			var pb: Dictionary = people_tbl.get(pid_b, {}) as Dictionary
+			var sect_a: String = str(pa.get("sect_id", ""))
+			var sect_b: String = str(pb.get("sect_id", ""))
+			var is_betrayal: bool = (
+				(sect_a != "" and sect_a == sect_b)
+				or hook_kind == "courtship"
+				or hook_kind == "sect_duty"
+			)
+			var bet_outcome: String = (
+				"betrayal"
+				if is_betrayal
+				else ("ambush" if (hook_kind == "blood_feud" or hook_kind == "war_enemy") else "grudge")
+			)
+			var a_name: String = str(pa.get("name", pid_a))
+			var b_name: String = str(pb.get("name", pid_b))
+			var bet_slots := {
+				"actor": a_name,
+				"target": b_name,
+				"realm": int(pa.get("realm_index", 0)),
+				"outcome": bet_outcome,
+			}
+			if place_id != "":
+				bet_slots["place_id"] = place_id
+			if sect_a != "":
+				bet_slots["sect_id"] = sect_a
+			var pab_tr: String = _first_personality_trait(pa)
+			if pab_tr != "":
+				bet_slots["trait_tag"] = pab_tr
+			data["prose"] = {
+				"comp_id": "coloc_betrayal",
+				"slots": bet_slots,
+			}
+			ev["text"] = ""
+			data.erase("text_params")
+			if is_betrayal:
+				if _is_tier01_for_memory(pa):
+					_NpcMemories.record_memory(
+						db, pid_a, "betrayal", eid, "mem.betrayal",
+						{"other": b_name}, year, season
+					)
+					var tr_ba: Dictionary = _NpcMemories.maybe_evolve_trait(
+						db, pid_a, "betrayal", abs_season, gd, year, season
+					)
+					if bool(tr_ba.get("shifted", false)) and str(tr_ba.get("event_id", "")) != "":
+						extra_eids.append(str(tr_ba["event_id"]))
+				if _is_tier01_for_memory(pb):
+					_NpcMemories.record_memory(
+						db, pid_b, "betrayal", eid, "mem.betrayal",
+						{"other": a_name}, year, season
+					)
+					var tr_bb: Dictionary = _NpcMemories.maybe_evolve_trait(
+						db, pid_b, "betrayal", abs_season, gd, year, season
+					)
+					if bool(tr_bb.get("shifted", false)) and str(tr_bb.get("event_id", "")) != "":
+						extra_eids.append(str(tr_bb["event_id"]))
+
+	for ex_eid in extra_eids:
+		event_ids.append(ex_eid)
 
 
 # --- Native C++ Shortlist Batch Helper ------------------------------------------------------------

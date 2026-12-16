@@ -1,0 +1,719 @@
+class_name NpcMemories
+extends RefCounted
+## Structured per-NPC Memories (`<= 16`), Bounded Trait Evolution (`<= 1 / 15y`), and Formula B
+## Memory Bias (`design/gdd/npc-agency-and-arcs.md` #51 Rule 9, Formulas B & L; `ADR-0011` v2).
+##
+## Guarantees:
+## - Zero `session.rng` draws (`ADR-0002`): deterministic keyed RNG via `RngUtils.stable_hash`.
+## - Strictly non-perturbing Read-Only Observer parity: NEVER reads `observer_watched` or `memorials`.
+## - Compact additive `SAVE_VERSION = 3` fields (`people[pid]["memories"]`, `people[pid]["last_trait_shift_season"]`),
+##   omitted completely when absent/empty (`0` bytes on memoryless Tier-2 strangers).
+
+## Maximum structured memory tuples retained per NPC (`#51` Rule 9).
+const MAX_MEMORIES: int = 16
+## Minimum cooldown between personality trait shifts (`60` seasons = `15` years; Formula L).
+const TRAIT_EVOLUTION_COOLDOWN_SEASONS: int = 60
+## Minimum congruent memories granting elevated trait-shift probability.
+const TRAIT_EVOLUTION_MIN_MEMORIES: int = 2
+## Formula B memory-bias clamp bounds.
+const MEMORY_BIAS_MIN: float = -0.15
+const MEMORY_BIAS_MAX: float = 0.25
+## Maximum personality traits held on `people[pid]["npc_traits"]["personality"]`.
+const MAX_PERSONALITY_TRAITS: int = 3
+
+## Canonical supported memory kinds (with legacy GDD aliases normalized cleanly).
+const VALID_KINDS := {
+	"betrayal": true,
+	"duel_win": true,
+	"duel_defeat": true,
+	"tribulation_scar": true,
+	"relic_claim": true,
+	"sect_fall": true,
+	"forged_art": true,
+	"forged_relic": true,
+	"founded_clan": true,
+	"took_protege": true,
+	"usurped_elder": true,
+	"ruin_pilgrimage": true,
+	"dao_lu_bond": true,
+	"arc_climax": true,
+	"realm_breakthrough": true,
+	"seclusion_insight": true,
+	"sought_protege": true,
+	"prestige_gain": true,
+}
+
+const _KIND_ALIASES := {
+	"duel_loss": "duel_defeat",
+	"bond_formed": "dao_lu_bond",
+}
+
+## High-salience / legendary memory kinds preserved ahead of ordinary memories when trimming past 16.
+const LEGENDARY_KINDS := {
+	"forged_art": true,
+	"forged_relic": true,
+	"founded_clan": true,
+	"sect_fall": true,
+	"tribulation_scar": true,
+	"usurped_elder": true,
+	"arc_climax": true,
+	"realm_breakthrough": true,
+	"relic_claim": true,
+}
+
+## Exact `assets/data/traits.json` personality trait -> mutual-exclusion set (`1..18`).
+## Verified 1:1 against `assets/data/traits.json` so no invalid or contradictory traits are ever written.
+const PERSONALITY_SET_MAP := {
+	"brave": 1, "cautious": 1,
+	"calm": 2, "wrathful": 2,
+	"content": 3, "ambitious": 3,
+	"diligent": 4, "lazy": 4,
+	"forgiving": 5, "vengeful": 5,
+	"generous": 6, "greedy": 6,
+	"gregarious": 7, "reclusive": 7,
+	"honest": 8, "deceitful": 8,
+	"humble": 9, "arrogant": 9,
+	"just": 10, "arbitrary": 10,
+	"patient": 11, "impatient": 11,
+	"temperate": 12, "indulgent": 12,
+	"trusting": 13, "paranoid": 13,
+	"devout": 14, "pragmatic": 14,
+	"stubborn": 15, "fickle": 15,
+	"compassionate": 16, "callous": 16, "cruel": 16,
+	"warlike": 17, "peaceable": 17,
+	"loyal": 18, "faithless": 18,
+}
+
+## Valid `traits.json` personality target candidates per shock / trigger kind.
+const _TRIGGER_TRAIT_POOL := {
+	"betrayal": ["paranoid", "vengeful", "cautious", "callous"],
+	"duel_win": ["brave", "warlike", "ambitious", "arrogant"],
+	"duel_defeat": ["cautious", "vengeful", "stubborn", "humble"],
+	"tribulation_scar": ["cautious", "calm", "patient", "reclusive"],
+	"sect_fall": ["vengeful", "paranoid", "pragmatic", "stubborn"],
+	"seclusion_trial": ["calm", "patient", "diligent", "reclusive"],
+	"dao_lu_bond": ["loyal", "trusting", "compassionate", "forgiving"],
+	"forged_art": ["diligent", "patient", "ambitious", "stubborn"],
+	"forged_relic": ["diligent", "ambitious", "greedy", "stubborn"],
+	"founded_clan": ["loyal", "generous", "patient", "just"],
+	"took_protege": ["patient", "generous", "loyal", "compassionate"],
+	"usurped_elder": ["ambitious", "pragmatic", "arrogant", "deceitful"],
+	"ruin_pilgrimage": ["brave", "pragmatic", "ambitious", "greedy"],
+	"relic_claim": ["brave", "greedy", "ambitious", "paranoid"],
+	"arc_climax": ["brave", "calm", "stubborn", "ambitious"],
+	"realm_breakthrough": ["calm", "ambitious", "patient", "diligent"],
+	"seclusion_insight": ["calm", "patient", "diligent", "reclusive"],
+	"sought_protege": ["patient", "generous", "humble", "calm"],
+	"prestige_gain": ["ambitious", "pragmatic", "arrogant", "loyal"],
+}
+
+## Congruent memory kinds counting toward each trigger family.
+const _CONGRUENT_MEMORY_KINDS := {
+	"betrayal": ["betrayal", "sect_fall", "duel_defeat"],
+	"duel_win": ["duel_win", "arc_climax", "usurped_elder"],
+	"duel_defeat": ["duel_defeat", "betrayal", "tribulation_scar"],
+	"tribulation_scar": ["tribulation_scar", "duel_defeat", "ruin_pilgrimage"],
+	"sect_fall": ["sect_fall", "betrayal"],
+	"seclusion_trial": ["seclusion_insight", "tribulation_scar", "realm_breakthrough", "forged_art"],
+	"seclusion_insight": ["seclusion_insight", "tribulation_scar", "realm_breakthrough", "forged_art"],
+	"dao_lu_bond": ["dao_lu_bond", "took_protege", "founded_clan"],
+	"forged_art": ["forged_art", "forged_relic", "realm_breakthrough"],
+	"forged_relic": ["forged_relic", "forged_art", "relic_claim"],
+	"founded_clan": ["founded_clan", "took_protege", "dao_lu_bond"],
+	"took_protege": ["took_protege", "sought_protege", "founded_clan", "dao_lu_bond"],
+	"sought_protege": ["sought_protege", "took_protege", "founded_clan"],
+	"usurped_elder": ["usurped_elder", "prestige_gain", "duel_win", "betrayal"],
+	"prestige_gain": ["prestige_gain", "usurped_elder", "duel_win"],
+	"ruin_pilgrimage": ["ruin_pilgrimage", "relic_claim", "tribulation_scar"],
+	"relic_claim": ["relic_claim", "ruin_pilgrimage", "forged_relic"],
+}
+
+const _MAJOR_SHOCK_TRIGGERS := {
+	"betrayal": true,
+	"sect_fall": true,
+	"tribulation_scar": true,
+	"duel_defeat": true,
+	"usurped_elder": true,
+}
+
+## Normalized goal alias map so both live `npc_agency.json` IDs and GDD aliases share one table.
+const _GOAL_CANON_MAP := {
+	"hunt_rival": "hunt_rival",
+	"pursue_vendetta": "hunt_rival",
+	"seek_breakthrough": "seek_breakthrough",
+	"seek_breakthrough_resource": "seek_breakthrough",
+	"cultivate_diligently": "cultivate_diligently",
+	"seek_treasure": "seek_treasure",
+	"hunt_lost_relic": "seek_treasure",
+	"explore_secret_realm": "explore_secret_realm",
+	"seek_master_or_dao_lu": "seek_master_or_dao_lu",
+	"court_dao_companion": "seek_master_or_dao_lu",
+	"serve_sect": "serve_sect",
+	"campaign_war_front": "serve_sect",
+	"wander_for_fate": "wander_for_fate",
+	"migrate_for_qi": "wander_for_fate",
+	"flee_danger": "flee_danger",
+	"trade_or_auction": "trade_or_auction",
+	"attend_grand_gathering": "trade_or_auction",
+}
+
+## Memory kind -> per-canonical-goal small bias weights (sum clamped strictly to `[-0.15, +0.25]`).
+const _MEMORY_GOAL_WEIGHTS := {
+	"betrayal": {
+		"hunt_rival": 0.12,
+		"seek_master_or_dao_lu": -0.08,
+		"serve_sect": -0.05,
+		"flee_danger": 0.04,
+	},
+	"duel_win": {
+		"hunt_rival": 0.06,
+		"serve_sect": 0.05,
+		"explore_secret_realm": 0.05,
+		"flee_danger": -0.06,
+	},
+	"duel_defeat": {
+		"hunt_rival": 0.07,
+		"seek_breakthrough": 0.06,
+		"cultivate_diligently": 0.05,
+		"flee_danger": 0.06,
+	},
+	"tribulation_scar": {
+		"seek_breakthrough": 0.10,
+		"cultivate_diligently": 0.09,
+		"flee_danger": 0.07,
+		"explore_secret_realm": -0.06,
+	},
+	"relic_claim": {
+		"seek_treasure": 0.09,
+		"explore_secret_realm": 0.07,
+		"trade_or_auction": 0.05,
+	},
+	"sect_fall": {
+		"wander_for_fate": 0.11,
+		"hunt_rival": 0.08,
+		"flee_danger": 0.06,
+		"serve_sect": -0.08,
+	},
+	"forged_art": {
+		"seek_breakthrough": 0.06,
+		"cultivate_diligently": 0.06,
+		"seek_master_or_dao_lu": 0.07,
+		"trade_or_auction": 0.04,
+	},
+	"forged_relic": {
+		"seek_treasure": 0.06,
+		"trade_or_auction": 0.07,
+		"seek_master_or_dao_lu": 0.05,
+	},
+	"founded_clan": {
+		"seek_master_or_dao_lu": 0.08,
+		"serve_sect": 0.04,
+		"wander_for_fate": -0.07,
+	},
+	"took_protege": {
+		"seek_master_or_dao_lu": 0.09,
+		"cultivate_diligently": 0.05,
+		"wander_for_fate": -0.04,
+	},
+	"usurped_elder": {
+		"serve_sect": 0.09,
+		"hunt_rival": 0.05,
+		"wander_for_fate": -0.06,
+	},
+	"ruin_pilgrimage": {
+		"explore_secret_realm": 0.09,
+		"seek_treasure": 0.08,
+		"wander_for_fate": 0.06,
+	},
+	"dao_lu_bond": {
+		"seek_master_or_dao_lu": 0.09,
+		"cultivate_diligently": 0.04,
+		"hunt_rival": -0.04,
+	},
+	"arc_climax": {
+		"explore_secret_realm": 0.06,
+		"seek_breakthrough": 0.05,
+		"hunt_rival": 0.04,
+	},
+	"realm_breakthrough": {
+		"seek_breakthrough": 0.06,
+		"cultivate_diligently": 0.05,
+		"explore_secret_realm": 0.05,
+	},
+	"seclusion_insight": {
+		"seek_breakthrough": 0.06,
+		"cultivate_diligently": 0.07,
+		"explore_secret_realm": 0.03,
+	},
+	"sought_protege": {
+		"seek_master_or_dao_lu": 0.06,
+		"wander_for_fate": 0.05,
+		"cultivate_diligently": 0.03,
+	},
+	"prestige_gain": {
+		"serve_sect": 0.07,
+		"seek_breakthrough": 0.04,
+		"hunt_rival": 0.03,
+	},
+}
+
+
+## Normalizes a memory kind string against canonical kinds and aliases (returns `""` if unknown).
+static func normalize_kind(kind: String) -> String:
+	var clean: String = kind.strip_edges().to_lower()
+	if _KIND_ALIASES.has(clean):
+		clean = str(_KIND_ALIASES[clean])
+	return clean if VALID_KINDS.has(clean) else ""
+
+
+## Appends a compact `{yr, s, kind, ref_id, key, params}` memory tuple to `people[pid]["memories"]`.
+## Deduplicates identical `(yr, s, kind, ref_id)` entries and enforces cap `<= 16`, dropping the
+## oldest non-legendary entry first when full. Returns `true` if a new memory was stored.
+static func record_memory(
+	db: WorldDB,
+	pid: String,
+	kind: String,
+	ref_id: String,
+	key: String,
+	params: Dictionary,
+	year: int,
+	season: int
+) -> bool:
+	if db == null or pid == "":
+		return false
+	var clean_kind: String = normalize_kind(kind)
+	if clean_kind == "":
+		return false
+	var people_tbl: Dictionary = db.table_view("people")
+	var rec_v: Variant = people_tbl.get(pid, null)
+	if not (rec_v is Dictionary):
+		return false
+	var rec: Dictionary = rec_v as Dictionary
+	if bool(rec.get("is_beast", false)):
+		return false
+
+	var mems: Array = []
+	var existing_v: Variant = rec.get("memories", null)
+	if existing_v is Array:
+		mems = existing_v as Array
+
+	var clean_ref: String = ref_id.strip_edges()
+	for raw_m in mems:
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		if (
+			int(m.get("yr", -99999)) == year
+			and int(m.get("s", -1)) == season
+			and str(m.get("kind", "")) == clean_kind
+			and str(m.get("ref_id", "")) == clean_ref
+		):
+			return false
+
+	var entry := {
+		"yr": year,
+		"s": season,
+		"kind": clean_kind,
+		"ref_id": clean_ref,
+	}
+	var clean_key: String = key.strip_edges()
+	if clean_key != "" and clean_key != ("mem." + clean_kind):
+		entry["key"] = clean_key
+	var c_params: Dictionary = _compact_params(params)
+	if not c_params.is_empty():
+		entry["params"] = c_params
+	mems.append(entry)
+
+	while mems.size() > MAX_MEMORIES:
+		var drop_idx: int = -1
+		for i in mems.size():
+			var mv: Variant = mems[i]
+			if not (mv is Dictionary):
+				drop_idx = i
+				break
+			var mk: String = str((mv as Dictionary).get("kind", ""))
+			if not LEGENDARY_KINDS.has(mk):
+				drop_idx = i
+				break
+		if drop_idx < 0:
+			drop_idx = 0
+		mems.remove_at(drop_idx)
+
+	rec["memories"] = mems
+	return true
+
+
+## Evaluates bounded personality trait evolution for living NPC [param pid] on [param trigger_kind]
+## at [param season_abs]. Enforces strictly `<= 1` shift per `60` seasons (`15` years) tracked on
+## `people[pid]["last_trait_shift_season"]`, deterministic keyed RNG via `RngUtils.stable_hash`,
+## valid `assets/data/traits.json` personality IDs with zero same-set/opposed contradictions,
+## and emits a `"trait_shift"` chronicle event carrying the shared `ProseComposer` payload.
+##
+## Returns `{"shifted": false, ...}` or `{"shifted": true, "old_trait": String, "new_trait": String, "trigger": String, "event_id": String}`.
+static func maybe_evolve_trait(
+	db: WorldDB,
+	pid: String,
+	trigger_kind: String,
+	season_abs: int,
+	gd: GameData = null,
+	year: int = -1,
+	season: int = -1,
+	force_roll_check: bool = false
+) -> Dictionary:
+	if db == null or pid == "":
+		return {"shifted": false, "reason": "invalid_args"}
+	var people_tbl: Dictionary = db.table_view("people")
+	var rec_v: Variant = people_tbl.get(pid, null)
+	if not (rec_v is Dictionary):
+		return {"shifted": false, "reason": "missing_person"}
+	var rec_ro: Dictionary = rec_v as Dictionary
+	if not bool(rec_ro.get("alive", false)) or bool(rec_ro.get("is_beast", false)) or bool(rec_ro.get("is_player", false)):
+		return {"shifted": false, "reason": "ineligible_person"}
+
+	var clean_trigger: String = trigger_kind.strip_edges().to_lower()
+	if _KIND_ALIASES.has(clean_trigger):
+		clean_trigger = str(_KIND_ALIASES[clean_trigger])
+
+	var last_shift: int = int(rec_ro.get("last_trait_shift_season", -99999))
+	if last_shift <= -99999:
+		var ag_v: Variant = rec_ro.get("agent", null)
+		if ag_v is Dictionary and (ag_v as Dictionary).has("last_trait_shift_season"):
+			last_shift = int((ag_v as Dictionary)["last_trait_shift_season"])
+	if (season_abs - last_shift) < TRAIT_EVOLUTION_COOLDOWN_SEASONS:
+		return {"shifted": false, "reason": "cooldown"}
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RngUtils.stable_hash("trait_shift:" + pid + ":" + str(season_abs) + ":" + clean_trigger)
+
+	var congruent_n: int = _count_congruent_memories(rec_ro, clean_trigger)
+	var chance: float = 0.15
+	if congruent_n >= 3:
+		chance = 0.75
+	elif congruent_n >= TRAIT_EVOLUTION_MIN_MEMORIES:
+		chance = 0.55
+	elif congruent_n >= 1 or _MAJOR_SHOCK_TRIGGERS.has(clean_trigger):
+		chance = 0.28
+	if not force_roll_check and rng.randf() >= chance:
+		return {"shifted": false, "reason": "roll_miss"}
+
+	# Build validated candidate pool against live GameData catalogue when supplied.
+	var cat: Dictionary = {}
+	var has_cat: bool = false
+	if gd != null and gd.registry != null and gd.registry.has_file(NpcTraits.FILE):
+		cat = NpcTraits.catalogue(gd)
+		has_cat = not cat.is_empty() and cat.has("by_id")
+
+	var raw_pool: Array = _TRIGGER_TRAIT_POOL.get(clean_trigger, ["calm", "cautious", "ambitious", "diligent"]) as Array
+	var cur_traits: Array[String] = _extract_personality_traits(rec_ro)
+	var cur_set: Dictionary = {}
+	for ct in cur_traits:
+		cur_set[ct] = true
+	var all_held: Dictionary = _extract_all_trait_set(rec_ro)
+
+	var candidates: Array[String] = []
+	for raw_cand in raw_pool:
+		var cid: String = str(raw_cand)
+		if cid == "" or cur_set.has(cid):
+			continue
+		if not _is_valid_personality_trait(cid, cat, has_cat):
+			continue
+		if _conflicts_with_non_personality_traits(cid, all_held, cur_set, cat, has_cat):
+			continue
+		candidates.append(cid)
+	if candidates.is_empty():
+		return {"shifted": false, "reason": "no_valid_candidate"}
+
+	var pick_idx: int = rng.randi_range(0, candidates.size() - 1) if candidates.size() > 1 else 0
+	var new_trait: String = candidates[pick_idx]
+	var new_set_id: int = _personality_set_id(new_trait, cat, has_cat)
+
+	# Mutate `npc_traits.personality` cleanly via `db.get_record` + `db.put` so C++ AgencyWorldState syncs.
+	var rec: Dictionary = db.get_record("people", pid)
+	var nt_v: Variant = rec.get("npc_traits", null)
+	var nt: Dictionary = (nt_v as Dictionary).duplicate(true) if nt_v is Dictionary else {}
+	var pers: Array = []
+	var p_raw: Variant = nt.get("personality", null)
+	if p_raw is Array:
+		for raw_pt in p_raw as Array:
+			var pts: String = str((raw_pt as Dictionary).get("id", "")) if raw_pt is Dictionary else str(raw_pt)
+			pts = pts.strip_edges()
+			if pts != "" and not pers.has(pts):
+				pers.append(pts)
+
+	var old_trait: String = ""
+	var conflict_idx: int = -1
+	for i in pers.size():
+		var existing_id: String = str(pers[i])
+		var ex_set: int = _personality_set_id(existing_id, cat, has_cat)
+		if (new_set_id > 0 and ex_set == new_set_id) or _are_opposed(existing_id, new_trait, cat, has_cat):
+			conflict_idx = i
+			break
+
+	if conflict_idx >= 0:
+		old_trait = str(pers[conflict_idx])
+		pers[conflict_idx] = new_trait
+	elif pers.size() >= MAX_PERSONALITY_TRAITS:
+		var rep_idx: int = pers.size() - 1
+		old_trait = str(pers[rep_idx])
+		pers[rep_idx] = new_trait
+	else:
+		pers.append(new_trait)
+
+	nt["personality"] = pers
+	rec["npc_traits"] = nt
+	rec["last_trait_shift_season"] = season_abs
+	db.put("people", rec)
+
+	# Emit compact chronicle event with shared ProseComposer contract.
+	@warning_ignore("integer_division")
+	var ev_year: int = year if year >= 0 else (season_abs / 4)
+	var ev_season: int = season if season >= 0 else posmod(season_abs, 4)
+	var actor_name: String = str(rec.get("name", pid))
+	var place_id: String = str(rec.get("location_id", ""))
+	var ev_places: Array = [place_id] if place_id != "" else []
+	var ev_slots := {
+		"new_trait": new_trait,
+		"trigger": clean_trigger,
+		"actor": actor_name,
+	}
+	if old_trait != "":
+		ev_slots["old_trait"] = old_trait
+	if place_id != "":
+		ev_slots["place_id"] = place_id
+	var ev_data := {
+		"person_id": pid,
+		"old_trait": old_trait,
+		"new_trait": new_trait,
+		"trigger": clean_trigger,
+		"prose": {
+			"comp_id": "trait_shift",
+			"slots": ev_slots,
+		},
+	}
+	var eid: String = db.log_event_owned(
+		ev_year,
+		ev_season,
+		"trait_shift",
+		"",
+		[pid],
+		ev_places,
+		[],
+		ev_data
+	)
+	return {
+		"shifted": true,
+		"old_trait": old_trait,
+		"new_trait": new_trait,
+		"trigger": clean_trigger,
+		"event_id": eid,
+	}
+
+
+## Formula B bounded memory modifier (`[-0.15, +0.25]`) biasing goal selection based on lived
+## `person["memories"]`. Returns `0.0` immediately in O(1) when `memories` is absent or empty.
+static func memory_bias(person: Dictionary, goal_kind: String) -> float:
+	if person.is_empty() or not person.has("memories"):
+		return 0.0
+	var mems_v: Variant = person["memories"]
+	if not (mems_v is Array):
+		return 0.0
+	var mems: Array = mems_v as Array
+	if mems.is_empty():
+		return 0.0
+	var canon_goal: String = str(_GOAL_CANON_MAP.get(goal_kind, goal_kind))
+	var total: float = 0.0
+	for raw_m in mems:
+		if not (raw_m is Dictionary):
+			continue
+		var mk: String = str((raw_m as Dictionary).get("kind", ""))
+		var w_map_v: Variant = _MEMORY_GOAL_WEIGHTS.get(mk, null)
+		if w_map_v is Dictionary:
+			var w_v: Variant = (w_map_v as Dictionary).get(canon_goal, null)
+			if w_v != null:
+				total += float(w_v)
+	return clampf(total, MEMORY_BIAS_MIN, MEMORY_BIAS_MAX)
+
+
+## Fills [param out_biases] for all [param goal_ids] in ONE single pass over `person["memories"]`
+## (100% bit-identical to calling [method memory_bias] per goal, ~9x faster in hot S8.3 scoring).
+static func fill_memory_biases(
+	person: Dictionary, goal_ids: Array[String], out_biases: PackedFloat64Array
+) -> void:
+	var n: int = goal_ids.size()
+	if out_biases.size() < n:
+		out_biases.resize(n)
+	for i in n:
+		out_biases[i] = 0.0
+	if person.is_empty() or not person.has("memories"):
+		return
+	var mems_v: Variant = person["memories"]
+	if not (mems_v is Array):
+		return
+	var mems: Array = mems_v as Array
+	if mems.is_empty():
+		return
+	var accum: Dictionary = {}
+	for raw_m in mems:
+		if not (raw_m is Dictionary):
+			continue
+		var mk_v: Variant = (raw_m as Dictionary).get("kind", null)
+		if mk_v == null:
+			continue
+		var w_map_v: Variant = _MEMORY_GOAL_WEIGHTS.get(mk_v, null)
+		if w_map_v is Dictionary:
+			var w_map: Dictionary = w_map_v as Dictionary
+			for gk in w_map:
+				accum[gk] = float(accum.get(gk, 0.0)) + float(w_map[gk])
+	if accum.is_empty():
+		return
+	for i in n:
+		var gid: String = goal_ids[i]
+		var cg: String = str(_GOAL_CANON_MAP.get(gid, gid))
+		var v: Variant = accum.get(cg, null)
+		if v != null:
+			out_biases[i] = clampf(float(v), MEMORY_BIAS_MIN, MEMORY_BIAS_MAX)
+
+
+## Returns the most recent memory kind string on [param person], or `""` if none.
+static func latest_memory_kind(person: Dictionary) -> String:
+	if person.is_empty() or not person.has("memories"):
+		return ""
+	var mems_v: Variant = person["memories"]
+	if not (mems_v is Array) or (mems_v as Array).is_empty():
+		return ""
+	var last_v: Variant = (mems_v as Array)[(mems_v as Array).size() - 1]
+	return str((last_v as Dictionary).get("kind", "")) if last_v is Dictionary else ""
+
+
+# --- Internal Helpers -------------------------------------------------------------
+
+
+static func _compact_params(params: Dictionary) -> Dictionary:
+	if params.is_empty():
+		return {}
+	var out: Dictionary = {}
+	var keys: Array = params.keys()
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+	for k in keys:
+		var v: Variant = params[k]
+		if v == null:
+			continue
+		if v is String:
+			var sv: String = (v as String).strip_edges()
+			if sv == "":
+				continue
+			out[str(k)] = sv
+		elif v is int or v is float or v is bool:
+			out[str(k)] = v
+		elif v is Dictionary:
+			var sub_in: Dictionary = v as Dictionary
+			var sub_out: Dictionary = {}
+			var skeys: Array = sub_in.keys()
+			skeys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+			for sk in skeys:
+				var sv_d: Variant = sub_in[sk]
+				if sv_d is String:
+					var s_clean: String = (sv_d as String).strip_edges()
+					if s_clean != "":
+						sub_out[str(sk)] = s_clean
+				elif sv_d is int or sv_d is float or sv_d is bool:
+					sub_out[str(sk)] = sv_d
+				if sub_out.size() >= 6:
+					break
+			if not sub_out.is_empty():
+				out[str(k)] = sub_out
+		if out.size() >= 6:
+			break
+	return out
+
+
+static func _count_congruent_memories(person: Dictionary, trigger_kind: String) -> int:
+	if not person.has("memories") or not (person["memories"] is Array):
+		return 0
+	var mems: Array = person["memories"] as Array
+	var match_list: Array = _CONGRUENT_MEMORY_KINDS.get(trigger_kind, [trigger_kind]) as Array
+	var count: int = 0
+	for raw_m in mems:
+		if raw_m is Dictionary and match_list.has(str((raw_m as Dictionary).get("kind", ""))):
+			count += 1
+	return count
+
+
+static func _extract_personality_traits(person: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var nt_v: Variant = person.get("npc_traits", null)
+	if nt_v is Dictionary:
+		var p_v: Variant = (nt_v as Dictionary).get("personality", null)
+		if p_v is Array:
+			for raw_t in p_v as Array:
+				var tid: String = str((raw_t as Dictionary).get("id", "")) if raw_t is Dictionary else str(raw_t)
+				tid = tid.strip_edges()
+				if tid != "":
+					out.append(tid)
+	return out
+
+
+static func _extract_all_trait_set(person: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var nt_v: Variant = person.get("npc_traits", null)
+	if nt_v is Dictionary:
+		for raw_list in (nt_v as Dictionary).values():
+			if raw_list is Array:
+				for raw_t in raw_list as Array:
+					var tid: String = str((raw_t as Dictionary).get("id", "")) if raw_t is Dictionary else str(raw_t)
+					tid = tid.strip_edges()
+					if tid != "":
+						out[tid] = true
+			elif raw_list is Dictionary:
+				var tid_d: String = str((raw_list as Dictionary).get("id", "")).strip_edges()
+				if tid_d != "":
+					out[tid_d] = true
+	return out
+
+
+static func _is_valid_personality_trait(tid: String, cat: Dictionary, has_cat: bool) -> bool:
+	if has_cat:
+		var kind_map: Dictionary = cat.get("kind", {}) as Dictionary
+		return str(kind_map.get(tid, "")) == "personality"
+	return PERSONALITY_SET_MAP.has(tid)
+
+
+static func _personality_set_id(tid: String, cat: Dictionary, has_cat: bool) -> int:
+	if has_cat:
+		var by_id: Dictionary = cat.get("by_id", {}) as Dictionary
+		var t_v: Variant = by_id.get(tid, null)
+		if t_v is Dictionary:
+			return int((t_v as Dictionary).get("set", 0))
+	return int(PERSONALITY_SET_MAP.get(tid, 0))
+
+
+static func _are_opposed(a: String, b: String, cat: Dictionary, has_cat: bool) -> bool:
+	if a == "" or b == "" or a == b:
+		return false
+	if has_cat:
+		var opp_set: Dictionary = cat.get("opposed_set", {}) as Dictionary
+		var oa: Variant = opp_set.get(a, null)
+		if oa is Dictionary and (oa as Dictionary).has(b):
+			return true
+		var ob: Variant = opp_set.get(b, null)
+		if ob is Dictionary and (ob as Dictionary).has(a):
+			return true
+	var sa: int = int(PERSONALITY_SET_MAP.get(a, 0))
+	var sb: int = int(PERSONALITY_SET_MAP.get(b, 0))
+	return sa > 0 and sa == sb
+
+
+static func _conflicts_with_non_personality_traits(
+	cand: String, all_held: Dictionary, pers_set: Dictionary, cat: Dictionary, has_cat: bool
+) -> bool:
+	if not has_cat:
+		return false
+	var opp_set: Dictionary = cat.get("opposed_set", {}) as Dictionary
+	var opp_v: Variant = opp_set.get(cand, null)
+	if not (opp_v is Dictionary):
+		return false
+	var opp_d: Dictionary = opp_v as Dictionary
+	for held_id in all_held:
+		if not pers_set.has(held_id) and opp_d.has(held_id):
+			return true
+	return false

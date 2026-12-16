@@ -1,0 +1,2516 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "prose_composer",
+  "records": {
+    "defaults": {
+      "unknown_actor": "a wandering cultivator",
+      "unknown_target": "a rival cultivator",
+      "unknown_relic": "an ancient relic",
+      "unknown_sect": "a neighboring sect",
+      "unknown_place": "a remote mountain valley",
+      "unknown_title": "an unspoken vow",
+      "unknown_era": "a turning age",
+      "unknown_trait": "hardened resolve",
+      "unknown_lineage": "a rising lineage"
+    },
+    "realms": {
+      "luyen_khi": "Qi Refining",
+      "truc_co": "Foundation Establishment",
+      "ket_dan": "Core Formation",
+      "nguyen_anh": "Nascent Soul",
+      "hoa_than": "Deity Transformation"
+    },
+    "elements": {
+      "kim": "Metal",
+      "moc": "Wood",
+      "thuy": "Water",
+      "hoa": "Fire",
+      "tho": "Earth",
+      "bang": "Ice",
+      "loi": "Thunder",
+      "phong": "Wind",
+      "quang": "Light",
+      "am": "Shadow"
+    },
+    "families": {
+      "blood_vendetta": "Blood Vendetta",
+      "forbidden_bond": "Forbidden Bond",
+      "relic_scramble": "Relic Scramble",
+      "mentor_betrayal": "Mentor Betrayal",
+      "prodigy_rivalry": "Prodigy Rivalry",
+      "sect_schism": "Sect Schism",
+      "fallen_sect_revival": "Fallen Sect Revival",
+      "hermit_inheritance": "Hermit Inheritance"
+    },
+    "milestones": {
+      "forge_signature_art_or_relic": "Signature Creation",
+      "take_protege": "Taking a Protégé",
+      "usurp_elder_seat": "Elder Seat Challenge",
+      "found_branch_clan": "Branch Clan Founding",
+      "seclusion_trial": "Seclusion Trial",
+      "ruin_pilgrimage": "Ruin Pilgrimage"
+    },
+    "eras": {
+      "warring_sects": "Age of Warring Sects",
+      "immortal_ascendance": "Age of Immortal Ascendance",
+      "golden_trade": "Age of Golden Trade",
+      "demon_tide": "Age of the Demon Tide",
+      "waning_qi": "Age of Waning Qi",
+      "great_compact": "Age of the Great Compact"
+    },
+    "grammars": {
+      "base": [
+        "{frame}{core}, {inflect}; {coda}.",
+        "{frame}{core}; {coda}.",
+        "{frame}{core}, {inflect}.",
+        "{frame}{core} — {coda}.",
+        "{frame}{core}, {inflect} — {coda}.",
+        "{open}, {core}, {inflect}; {coda}.",
+        "{open}, {core} — {coda}.",
+        "{core}, {inflect}; {coda}.",
+        "{core} — {inflect}, {coda}.",
+        "{core}; {coda}.",
+        "{inflect_cap}, {core}; {coda}.",
+        "{coda_lead}: {core}."
+      ],
+      "macro": [
+        "{frame}{core}; {coda}.",
+        "{frame}{core} — {coda}.",
+        "{frame}{core}.",
+        "{open}, {core}; {coda}.",
+        "{open}, {core} — {coda}.",
+        "{core}; {coda}.",
+        "{core} — {coda}.",
+        "{coda_lead}: {core}."
+      ],
+      "with_place": [
+        "{frame}{core} {loc_inline}, {inflect}; {coda}.",
+        "{frame}{core} {loc_inline}; {coda}.",
+        "{frame}{core} {loc_inline} — {coda}.",
+        "{frame}{core} {loc_inline}, {inflect}.",
+        "{frame}{core} {loc_inline}.",
+        "{open}, {core} {loc_inline}; {coda}.",
+        "{core} {loc_inline}, {inflect}; {coda}.",
+        "{core} {loc_inline} — {coda}.",
+        "{inflect_cap}, {core} {loc_inline}; {coda}.",
+        "{coda_lead}: {core} {loc_inline}.",
+        "{loc_lead}, {core} — {coda}."
+      ],
+      "with_sect": [
+        "{frame}{core} {sect_inline}, {inflect}; {coda}.",
+        "{frame}{core} {sect_inline}; {coda}.",
+        "{frame}{core} {sect_inline} — {coda}.",
+        "{frame}{core} {sect_inline}, {inflect}.",
+        "{frame}{core} {sect_inline}.",
+        "{open}, {core} {sect_inline}; {coda}.",
+        "{core} {sect_inline}, {inflect}; {coda}.",
+        "{core} {sect_inline} — {coda}.",
+        "{inflect_cap}, {core} {sect_inline}; {coda}.",
+        "{coda_lead}: {core} {sect_inline}.",
+        "{sect_lead}, {core} — {coda}."
+      ]
+    },
+    "loc_phrases": {
+      "inline": [
+        "at {place}",
+        "near {place}",
+        "within {place}",
+        "around {place}",
+        "outside {place}",
+        "beyond {place}",
+        "along the approaches to {place}",
+        "beneath the skies of {place}",
+        "across the grounds of {place}",
+        "beside {place}"
+      ],
+      "lead": [
+        "At {place}",
+        "Near {place}",
+        "Within {place}",
+        "Across {place}",
+        "Around {place}",
+        "Outside {place}",
+        "Beyond {place}",
+        "Along {place}",
+        "Beside {place}",
+        "Beneath {place}",
+        "Throughout {place}",
+        "Above {place}"
+      ]
+    },
+    "sect_phrases": {
+      "inline": [
+        "within {sect}",
+        "under the banner of {sect}",
+        "before the halls of {sect}",
+        "among the elders of {sect}",
+        "for the prestige of {sect}",
+        "inside the mountain gate of {sect}",
+        "alongside the disciples of {sect}",
+        "across the domains of {sect}"
+      ],
+      "lead": [
+        "Within {sect}",
+        "Across {sect}",
+        "Inside {sect}",
+        "Before the halls of {sect}",
+        "Among the elders of {sect}",
+        "Throughout {sect}",
+        "Outside the gate of {sect}",
+        "Beneath {sect}'s banner"
+      ]
+    },
+    "openings": {
+      "general": [
+        "Before dawn broke across the sky",
+        "After long seasons of patient calculation",
+        "When the ambient spirit veins shifted",
+        "Without fanfare or heraldic banner",
+        "Through a sudden turn of worldly karma",
+        "Against the cautious counsel of seniors",
+        "Following a restless omen in the clouds",
+        "While rival factions traded veiled glances",
+        "Beyond the watchful gaze of elders",
+        "Between shifting currents of the jianghu",
+        "Upon receiving word from frontier couriers",
+        "During a brief lull in regional unrest",
+        "Under an autumn sky heavy with mist",
+        "Out of long-kept silence",
+        "In defiance of longstanding custom",
+        "Once the season's tribute convoys departed",
+        "Just as evening bells echoed through the dusk",
+        "Long after onlookers expected the matter closed",
+        "Hardly had winter frost faded",
+        "Scarcely a fortnight after market day",
+        "Quietly away from prying stewards",
+        "Swiftly before rival scouts took notice",
+        "Shortly after dusk settled across the land",
+        "Abruptly breaking months of uneasy stillness",
+        "Unannounced at the turn of the season",
+        "With rumors already stirring along the trade roads",
+        "As spring winds warmed the outer hills",
+        "After months of guarded silence"
+      ],
+      "martial": [
+        "Beneath a gathering squall of sword intent",
+        "Where frost clung to iron boundary pillars",
+        "Before blood dried on the mountain road",
+        "When war drums echoed across the borderlands",
+        "With talisman ash still drifting in the wind",
+        "Along a wind-scoured gorge steeped in killing intent",
+        "Through drifting smoke from shattered formations",
+        "After a terse challenge sealed in crimson ink",
+        "Under a pale moon slicing through storm clouds",
+        "Beside a ravine scarred by older duels",
+        "While patrolling scouts held their breath",
+        "As blade-light flared over the courtyard tiles",
+        "Across ground trembling with unleashed Spirit Qi",
+        "Without waiting for formal duel writs",
+        "Against mounting pressure from hostile banners",
+        "Just before nightfall swallowed the pass"
+      ],
+      "bond": [
+        "Over shared tea after a mountain shower",
+        "When lantern light softened the night mist",
+        "After exchanging verses on the Way",
+        "Through a rare moment of unguarded candor",
+        "Amid the gentle toll of vesper bells",
+        "Under clear skies after spring rain",
+        "While incense curled from a bronze censer",
+        "Following a narrow escape from shared peril",
+        "Across seasons of quiet correspondence",
+        "During a moonlit vigil beneath calm skies",
+        "Before witnesses of few words and steady hearts",
+        "In the stillness after a contested trial",
+        "Once old suspicions gave way to trust",
+        "Under the calm light of a waning moon"
+      ],
+      "craft": [
+        "After months of refining spirit ore and ink",
+        "When the spirit array hummed in full resonance",
+        "Beneath a canopy of condensed starlight",
+        "Through three nights of unbroken concentration",
+        "Amid the sharp scent of tempering elixir",
+        "Before the hearth embers could fade",
+        "While spirit stones dissolved into pure radiance",
+        "Following years of studying forgotten slips",
+        "Under the steady pulse of a gathering array",
+        "Across quiet vigils spent honing a single stroke",
+        "As pale lightning danced across the crucible",
+        "Upon unlocking a stubborn principle of the Way"
+      ],
+      "sect": [
+        "When the bronze bell summoned all inner peaks",
+        "Beneath ancestral banners stirred by cold wind",
+        "After couriers bore sealed jade slips from afar",
+        "Under the solemn gaze of senior stewards",
+        "Through a decisive shift in allegiances",
+        "Across generations of accumulated prestige",
+        "Following a tense reckoning over doctrine",
+        "Upon the reading of formal decrees",
+        "During an uneasy truce along the border",
+        "As rumors swept through regional markets",
+        "After weeks of tense council deliberations",
+        "While tributary envoys waited for word"
+      ],
+      "era": [
+        "Across every province of the continent",
+        "As decades of quiet drift reached a tipping point",
+        "When ancient alignments shifted across the heavens",
+        "From the high peaks to the coastal trade ports",
+        "Through the slow turning of continental fortune",
+        "Under skies alive with restless spiritual tides",
+        "Before the chroniclers could close the previous volume",
+        "While great sects weighed war against prosperity",
+        "Along every trunk road and sea lane",
+        "After a generation of mounting pressures",
+        "Amid omens read by stargazers and elders alike",
+        "Over the span of a fateful spring convocation",
+        "Beyond the power of any single sect to halt",
+        "In the wake of sweeping geopolitical realignment",
+        "Throughout markets, mountain gates, and hermitages",
+        "Once the balance of heaven and earth tilted anew"
+      ],
+      "ruin": [
+        "Where proud towers once pierced the clouds",
+        "Amid blackened timber and fractured spirit stones",
+        "Beneath skies stained with lingering battle smoke",
+        "Over collapsed array pillars and silent halls",
+        "After the final defensive ward shattered",
+        "Through ash drifting across broken courtyards",
+        "When the roar of combat fell at last into stillness",
+        "Beside a crater hollowed by titanic techniques",
+        "Under mournful winds sweeping the ruined peak",
+        "Along terraces strewn with splintered banners",
+        "While survivors gathered what little remained",
+        "From the wreckage of shattered mountain gates",
+        "Across earth scorched bare of living spirit veins",
+        "In the hushed aftermath of calamity",
+        "Before scavengers could descend upon the site",
+        "As moss and silence began to claim the stone"
+      ]
+    },
+    "inflections_motive": {
+      "seek_breakthrough": [
+        "hungry to shatter a stubborn cultivation bottleneck",
+        "chasing the clarity needed for a higher realm",
+        "refusing to let lifespan ebb at a stagnant threshold",
+        "seeking denser Spirit Qi to temper the Dao Source",
+        "driven by an urgent thirst for realm advancement",
+        "determined to force open the next cultivation gate"
+      ],
+      "hunt_rival": [
+        "nursing an unquenched thirst for reckoning",
+        "refusing to let an old blood debt fade unavenged",
+        "tracking every rumor of a sworn enemy's trail",
+        "sharpening killing intent with every league crossed",
+        "bound by a bitter oath of retaliation",
+        "intent on settling an ancient slight by force"
+      ],
+      "vendetta": [
+        "consumed by an unforgiving grudge",
+        "carrying a crimson ledger that demanded payment",
+        "unwilling to let past bloodshed pass unanswered",
+        "driven by cold vengeance honed over years",
+        "sworn to answer old treachery with steel",
+        "pressing a feud neither side would yield"
+      ],
+      "explore_secret_realm": [
+        "drawn by whispers of an unsealed Secret Domain",
+        "hoping to wrest forgotten manuals from ancient perils",
+        "gambling life and cultivation on buried fortunes",
+        "eager to reach untouched chambers before rivals",
+        "tempted by the allure of primordial spirit herbs",
+        "ready to brave ancient arrays for a fortuitous encounter"
+      ],
+      "seek_treasure": [
+        "drawn by word of an unclaimed magic treasure",
+        "coveting a rare relic murmured of in frontier markets",
+        "hoping to claim a storied artifact before rivals arrived",
+        "following faint traces of a lost heirloom",
+        "intent on securing a decisive weapon for future battles",
+        "pursuing the gleam of an unowned treasure"
+      ],
+      "serve_sect": [
+        "answering the call of sect duty without hesitation",
+        "upholding the standing of their mountain gate",
+        "putting collective sect interests before private ease",
+        "carrying the mandate of senior elders",
+        "determined to strengthen their sect's hold on the region",
+        "acting to guard their lineage's hard-won authority"
+      ],
+      "trade_or_auction": [
+        "weighing spirit-stone margins with a keen eye",
+        "hoping to outbid rivals for scarce cultivation supplies",
+        "bartering rare materials for vital resources",
+        "leveraging market connections across distant hubs",
+        "seeking rare ingredients absent from local stalls",
+        "angling for an advantageous exchange at the pavilion"
+      ],
+      "seek_master_or_dao_lu": [
+        "hoping to forge a bond that might endure the centuries",
+        "searching for a kindred spirit along a lonely Dao",
+        "drawn by deep mutual resonance of temperament",
+        "seeking guidance and trust amid an unforgiving world",
+        "willing to risk sect censure for heartfelt devotion",
+        "hoping to walk the long cultivation road together"
+      ],
+      "flee_danger": [
+        "choosing survival over a hopeless stand",
+        "withdrawing quietly before converging enemies",
+        "preserving hard-won cultivation for a better day",
+        "slipping away from a storm too fierce to weather",
+        "valuing living breath above empty pride",
+        "seeking shelter far from contested borders"
+      ],
+      "wander_for_fate": [
+        "trusting the open road to reveal a fortuitous encounter",
+        "drifting where instinct and subtle omens led",
+        "testing their Dao heart against the breadth of the realm",
+        "leaving familiar walls behind in search of insight",
+        "following faint ripples of destiny across the continent",
+        "embracing the unpredictable currents of the jianghu"
+      ],
+      "cultivate_diligently": [
+        "steeping mind and breath in steady contemplation",
+        "guarding inner stillness against worldly distraction",
+        "refining Spirit Qi with unhurried discipline",
+        "polishing their foundation stroke by patient stroke",
+        "turning inward to harmonize meridian and Dao heart",
+        "prizing quiet mastery over noisy renown"
+      ],
+      "ambition": [
+        "aiming to carve an indelible name across the continent",
+        "refusing to remain a footnote in another's chronicle",
+        "reaching boldly for power few dared claim",
+        "measuring every rival as a stepping stone upward",
+        "spurred by grand designs for lasting authority",
+        "hungry to rise above the common tide of cultivators"
+      ],
+      "honor": [
+        "holding fast to a code that bent for no threat",
+        "answering challenge with open bearing and clear conscience",
+        "defending an oath sworn before heaven and earth",
+        "refusing to stain their name through cowardice",
+        "placing integrity above easy advantage",
+        "acting with the stern dignity of an elder path"
+      ],
+      "greed": [
+        "fixing eyes on spoils few others were ruthless enough to seize",
+        "unwilling to let rich spirit stones slip past their grasp",
+        "calculating the weight of every treasure in reach",
+        "driven by an insatiable appetite for rare wealth",
+        "ready to turn another's misfortune into profit",
+        "coveting every vein and vault within sight"
+      ],
+      "devotion": [
+        "moved by fierce loyalty to those held dear",
+        "putting a cherished vow ahead of personal safety",
+        "guided by quiet steadfastness of heart",
+        "shielding a treasured bond from hostile eyes",
+        "acting out of gratitude that years could not dim",
+        "anchored by unwavering faithfulness"
+      ],
+      "survival": [
+        "fighting with the clarity of one backed against a cliff",
+        "refusing to yield another inch to merciless fate",
+        "grasping the narrowest thread of endurance",
+        "doing whatever stern necessity demanded",
+        "clinging fiercely to hard-won years of life",
+        "navigating peril with razor-sharp vigilance"
+      ],
+      "legacy": [
+        "determined that their teachings would outlive mortal flesh",
+        "building a pillar for future generations to stand upon",
+        "hoping to leave an enduring mark upon the continent",
+        "passing distilled wisdom to worthy hands",
+        "thinking in centuries rather than fleeting seasons",
+        "laying stones for a house meant to last an age"
+      ],
+      "rivalry": [
+        "eager to prove whose Dao stood sharper",
+        "refusing to concede first place among their generation",
+        "testing hard-won arts against a worthy peer",
+        "spurred by fierce competitive pride",
+        "measuring every technique against a long-time foil",
+        "determined to claim undisputed preeminence"
+      ],
+      "default": [
+        "guided by a steady Dao heart",
+        "weighing risk against hard-won opportunity",
+        "moving in step with the shifting currents of fate",
+        "acting on quiet conviction honed over years",
+        "heeding an inner sense of timing",
+        "responding decisively to the turn of events",
+        "leaving little to idle chance",
+        "pressing forward along an uncertain path",
+        "bearing the weight of past choices",
+        "turning brief openings to lasting account",
+        "stepping boldly into the wider current of history",
+        "trusting seasoned judgment above rumor"
+      ]
+    },
+    "inflections_trait": {
+      "brave": [
+        "with fearless disregard for looming peril",
+        "stepping forward where lesser cultivators faltered",
+        "meeting danger head-on with steady breath",
+        "showing the bold heart of a seasoned vanguard"
+      ],
+      "cautious": [
+        "after checking every contingency and escape route",
+        "moving with measured prudence and quiet wards",
+        "refusing to expose a single careless flank",
+        "weighing each step with cool circumspection"
+      ],
+      "wrathful": [
+        "burning with barely restrained fury",
+        "letting fierce temper crackle through their Spirit Qi",
+        "refusing to swallow even the smallest slight",
+        "striking with thunderous indignation"
+      ],
+      "calm": [
+        "with unruffled composure like still mountain water",
+        "keeping breath and pulse level amid the storm",
+        "displaying cool detachment even under pressure",
+        "acting with serene clarity of mind"
+      ],
+      "ambitious": [
+        "with eyes fixed firmly on higher dominion",
+        "turning every encounter toward grander ascent",
+        "refusing to settle for modest standing",
+        "driven by restless hunger for eminence"
+      ],
+      "vengeful": [
+        "nursing every grievance like an ember in ash",
+        "determined to repay old injury tenfold",
+        "letting long-simmering malice guide the hand",
+        "remembering every slight with icy precision"
+      ],
+      "greedy": [
+        "with a sharp eye for every loose treasure",
+        "reluctant to share even a fraction of the spoils",
+        "measuring advantage in spirit stones and relics",
+        "grasping eagerly at every profitable opening"
+      ],
+      "generous": [
+        "extending an open hand rarely seen in the jianghu",
+        "sharing hard-won gains with disarming warmth",
+        "winning quiet goodwill through unstinting grace",
+        "putting fellowship above narrow hoarding"
+      ],
+      "deceitful": [
+        "veiling true intent behind honeyed courtesy",
+        "laying subtle misdirection beneath calm words",
+        "striking from behind a mask of cordiality",
+        "turning misplaced trust into a sharp lever"
+      ],
+      "honest": [
+        "speaking plainly without crooked subterfuge",
+        "standing openly behind every word and deed",
+        "refusing to stoop to underhanded tricks",
+        "earning reluctant respect through blunt candor"
+      ],
+      "arrogant": [
+        "with lofty disdain for lesser peers",
+        "convinced no rival on the ridge could match them",
+        "carrying the imperious air of an undisputed master",
+        "treating opposition as an insolent nuisance"
+      ],
+      "humble": [
+        "with quiet modesty that belied true strength",
+        "seeking neither applause nor loud acclaim",
+        "bowing courteously even in the hour of triumph",
+        "keeping a low profile amid grand affairs"
+      ],
+      "paranoid": [
+        "suspecting hidden traps behind every smiling face",
+        "doubling wards and trusting no one's bare word",
+        "watching every shadow for signs of treachery",
+        "assuming betrayal long before it could strike"
+      ],
+      "patient": [
+        "biding time with the stillness of weathered jade",
+        "waiting until the exact moment of ripeness",
+        "letting slow seasons wear down hastier foes",
+        "never rushing a stroke before the opening matured"
+      ],
+      "impatient": [
+        "unwilling to wait another season for resolution",
+        "forcing the pace before others could prepare",
+        "cutting straight through tedious formalities",
+        "acting with brisk, restless urgency"
+      ],
+      "reclusive": [
+        "preferring solitude to the clamor of sect politics",
+        "emerging briefly from quiet mountain retreat",
+        "avoiding crowds while tending private affairs",
+        "keeping distance from worldly entanglements"
+      ],
+      "devout": [
+        "holding fast to solemn lineage precepts",
+        "revering the ancient ordinances of the Dao",
+        "acting with quiet piety and disciplined restraint",
+        "honoring vows forged before ancestral shrines"
+      ],
+      "pragmatic": [
+        "favoring tangible results over empty rhetoric",
+        "discarding sentiment whenever cool utility prevailed",
+        "choosing the straightest path to practical gain",
+        "judging every option by its real-world yield"
+      ],
+      "stubborn": [
+        "refusing to yield an inch once decided",
+        "holding an unbending course against all persuasion",
+        "persisting through sheer iron-willed resolve",
+        "meeting every obstacle with granite obstinacy"
+      ],
+      "reckless": [
+        "throwing caution to the mountain winds",
+        "courting lethal odds with a fierce grin",
+        "staking everything on one audacious gamble",
+        "plunging ahead without looking back"
+      ],
+      "stoic": [
+        "enduring hardship without a single complaint",
+        "meeting triumph and loss with the same quiet face",
+        "bearing heavy burdens in tight-lipped silence",
+        "standing firm like pine in winter sleet"
+      ],
+      "default": [
+        "with seasoned composure",
+        "displaying quiet resolve",
+        "with measured determination",
+        "guided by hard-earned instincts",
+        "with steady focus",
+        "in characteristic fashion",
+        "with unmistakable intent",
+        "showing keen presence of mind"
+      ]
+    },
+    "inflections_realm": {
+      "luyen_khi": [
+        "drawing upon freshly tempered Qi Refining meridians",
+        "punching above modest Qi Refining standing",
+        "relying on grit and nimble Qi Refining arts",
+        "testing fledgling Qi Refining foundations in the wider world"
+      ],
+      "truc_co": [
+        "channeling solid Foundation Establishment Spirit Qi",
+        "bringing Foundation Establishment poise to bear",
+        "wielding the honed momentum of Foundation Establishment",
+        "moving with the confidence of a Foundation Establishment adept"
+      ],
+      "ket_dan": [
+        "radiating the condensed pressure of Core Formation",
+        "commanding formidable Core Formation techniques",
+        "speaking with the weight of a Core Formation master",
+        "exerting the refined aura of Core Formation"
+      ],
+      "nguyen_anh": [
+        "projecting Nascent Soul majesty across the valley",
+        "stirring the ambient qi with Nascent Soul authority",
+        "bearing the formidable gravitas of a Nascent Soul patriarch",
+        "moving as an apex Nascent Soul figure"
+      ],
+      "hoa_than": [
+        "shaking heaven and earth with Deity Transformation might",
+        "casting an overwhelming Deity Transformation presence",
+        "bending distant spirit veins under Deity Transformation law",
+        "wielding the transcendent stature of Deity Transformation"
+      ]
+    },
+    "inflections_memory": {
+      "betrayal": [
+        "still shadowed by the sting of an old betrayal",
+        "remembering how dearly blind trust once cost",
+        "carrying the cold lesson of past treachery",
+        "never forgetting the knife once turned by a confidant"
+      ],
+      "duel_win": [
+        "buoyed by confidence forged in past duel victories",
+        "drawing on the sharp instincts of an undefeated bout",
+        "carrying the poise of one who prevailed under lethal steel",
+        "emboldened by earlier triumph on the dueling ground"
+      ],
+      "duel_loss": [
+        "stung still by the memory of a bitter defeat",
+        "determined never to repeat an earlier humiliation",
+        "tempered by hard lessons paid in spilled blood",
+        "using the scar of past defeat as a whetstone"
+      ],
+      "tribulation_scar": [
+        "marked forever by lightning scars from Heavenly Tribulation",
+        "humbled and hardened by surviving heavenly thunder",
+        "bearing the tempered Dao heart of a tribulation survivor",
+        "remembering the searing roar of celestial judgment"
+      ],
+      "relic_claim": [
+        "emboldened by the fortune of claiming a prized relic",
+        "carrying the prestige of an ancient treasure's chosen bearer",
+        "knowing well how fiercely men covet rare artifacts",
+        "guided by the resonance of a claimed heirloom"
+      ],
+      "sect_fall": [
+        "haunted by the ashes of a fallen mountain gate",
+        "sworn to keep the ember of a shattered sect alive",
+        "carrying the grief of ruined ancestral halls",
+        "driven by memories of banners torn down in fire"
+      ],
+      "forged_art": [
+        "proud of a signature technique carved from personal insight",
+        "testing principles distilled in an original art",
+        "guided by hard-won mastery of self-forged methods",
+        "confident in a Dao path uniquely their own"
+      ],
+      "forged_relic": [
+        "sustained by the resonance of a self-forged heirloom",
+        "trusting the balance of a personally tempered treasure",
+        "bearing the artisan's pride of a signature creation",
+        "relying on craftsmanship annealed through long vigils"
+      ],
+      "founded_clan": [
+        "mindful of the young bloodline looking to them for shelter",
+        "guarding the prestige of a newly established clan",
+        "acting as patriarch of a growing lineage",
+        "weighing every risk against their kin's future"
+      ],
+      "bond_formed": [
+        "warmed by the quiet strength of a sworn bond",
+        "remembering vows exchanged in leaner seasons",
+        "steadied by the trust of a loyal companion",
+        "holding close a fellowship rare in the cultivation world"
+      ],
+      "bereavement": [
+        "carrying quiet grief for one lost to the ages",
+        "honoring a departed soul with stern resolve",
+        "weighed down by mourning that seasons could not erase",
+        "walking forward for the sake of a cherished memory"
+      ],
+      "arc_climax": [
+        "reshaped by the crucible of a past turning point",
+        "bearing the renown of surviving a storied upheaval",
+        "wise to the sudden turns of grand karmic dramas",
+        "tempered by an unforgettable clash of fates"
+      ],
+      "divine_touch": [
+        "stirred by an uncanny brush with Heaven's Will",
+        "marked by strange providence beyond mortal reckoning",
+        "sensing unseen threads guiding their destiny",
+        "changed forever since an inexplicable celestial omen"
+      ],
+      "seclusion_insight": [
+        "steadied by clear insight gained in silent seclusion",
+        "drawing on Dao clarity distilled behind sealed stone doors",
+        "carrying the calm focus of a fruitful closed-door retreat",
+        "guided by comprehension honed in unbroken solitude"
+      ],
+      "sought_protege": [
+        "still mindful of an unfulfilled search for a worthy heir",
+        "carrying quiet patience after postponing plans for a protégé",
+        "hoping a future season might yet yield a fitting successor",
+        "tempered by the solitude of holding unshared teachings"
+      ],
+      "prestige_gain": [
+        "buoyed by newly consolidated regional prestige",
+        "moving with the quiet authority of rising acclaim",
+        "backed by goodwill earned through disciplined deeds",
+        "bearing the confidence of growing stature among peers"
+      ],
+      "took_protege": [
+        "mindful of the young protégé looking to them for example",
+        "carrying the steady dignity of a mentor with a living line",
+        "inspired by the promise of passing down hard-won methods",
+        "acting with the patient foresight of a dedicated master"
+      ],
+      "usurped_elder": [
+        "speaking with the sharp confidence of one who won an elder chair",
+        "carrying the hard-won authority of a proven hall contender",
+        "mindful of rivals watching every move since their rise to elder rank",
+        "wielding the political weight claimed in seniority trials"
+      ],
+      "ruin_pilgrimage": [
+        "sharpened by lessons gleaned amid ancient ruins",
+        "carrying quiet perspective won from fallen monuments",
+        "alert with instincts honed along haunted stone corridors",
+        "guided by half-forgotten principles studied in old wreckage"
+      ],
+      "realm_breakthrough": [
+        "buoyed by the fresh momentum of a major realm breakthrough",
+        "radiating the crisp vigor of newly ascended cultivation",
+        "carrying the calm certainty forged in crossing a high threshold",
+        "emboldened by hard-won ascent to a loftier stage"
+      ]
+    },
+    "codas": {
+      "general": [
+        "leaving murmurs echoing through nearby teahouses",
+        "tilting quiet balances across the surrounding region",
+        "adding another striking page to local chronicles",
+        "drawing curious glances from wandering scouts",
+        "reminding observers that no season passes truly still",
+        "reshaping quiet expectations among regional elders",
+        "setting subtle ripples in motion across nearby hubs",
+        "confirming rumors that had circulated for months",
+        "catching seasoned chroniclers off guard",
+        "marking a subtle hinge in the season's affairs",
+        "giving market gossips fresh fare until winter",
+        "shifting unspoken standings among local peers",
+        "etching the moment into regional memory",
+        "stirring cautious debate among nearby sect stewards",
+        "hinting at deeper currents still gathering beneath",
+        "proving how swiftly fortunes turn in the cultivation world",
+        "opening a fresh chapter few had foreseen",
+        "leaving witnesses uncertain what the next season would bring",
+        "casting a long shadow over neighboring valleys",
+        "quietly rewriting old assumptions along the frontier"
+      ],
+      "martial": [
+        "sending shockwaves through nearby martial halls",
+        "forcing rival factions to reinforce their outer wards",
+        "leaving scorched earth and hushed awe in its wake",
+        "raising the price of healing pills across local markets",
+        "proving once more that steel settles what words cannot",
+        "putting frontier patrols on sharper alert",
+        "carving a fierce reputation along the mountain passes",
+        "prompting older grudges to stir across neighboring sects",
+        "leaving bystanders wary of crossing that blade",
+        "deepening the chill between contending banners",
+        "drawing grim nods from battle-scarred veterans",
+        "echoing like distant thunder through the borderlands",
+        "ensuring the clash would be recounted for decades",
+        "tipping the regional balance of martial deterrence",
+        "leaving a trail of broken stone and unspoken warnings",
+        "tightening tensions across the entire province"
+      ],
+      "bond": [
+        "offering a rare note of warmth in a harsh world",
+        "binding two paths more tightly against coming storms",
+        "earning quiet blessings from sympathetic onlookers",
+        "turning casual acquaintance into enduring fellowship",
+        "stirring both envy and admiration in nearby halls",
+        "proving that true resonance endures even amid rivalry",
+        "anchoring hearts against the long solitude of cultivation",
+        "leaving a gentle legend whispered among disciples",
+        "softening old hostilities along the way",
+        "weaving fresh threads into the continent's living tapestry",
+        "giving witnesses reason to toast enduring loyalty",
+        "marking an alliance others would hesitate to test",
+        "deepening ties that promised to shape future decades",
+        "bringing rare harmony to a turbulent season",
+        "reminding the jianghu that trust still carries weight",
+        "leaving both spirits steadier for the road ahead"
+      ],
+      "craft": [
+        "drawing admiring whispers from artisans and elders alike",
+        "enriching the continent's treasury of living Dao craft",
+        "setting a fresh benchmark for ambitious disciples",
+        "raising quiet interest among traveling collectors",
+        "proving that patient refinement still rivals brute force",
+        "leaving faint spiritual radiance lingering in the air",
+        "inspiring younger cultivators to study the craft anew",
+        "confirming the maker's rising stature in the realm",
+        "turning quiet workshop vigils into lasting renown",
+        "adding a prized work to regional lore",
+        "demonstrating rare harmony between theory and hand",
+        "echoing softly through the chambers of the sect",
+        "marking a personal summit of skill and insight",
+        "earning respectful nods from veteran refiners",
+        "laying down a legacy sure to outlast a single lifetime",
+        "proving that true mastery blooms in patient silence"
+      ],
+      "sect": [
+        "reordering seats of influence across the mountain gate",
+        "prompting swift recalculations in neighboring chancelleries",
+        "sending envoys hurrying along the trunk roads",
+        "redrawing lines of patronage and tribute",
+        "testing the cohesion of elder factions within the hall",
+        "reshaping how rival sects gauged the balance of power",
+        "signaling a decisive turn in continental politics",
+        "tightening discipline across outer and inner peaks",
+        "leaving tributary houses scrambling to adapt",
+        "echoing through council chambers for seasons to come",
+        "affirming that no throne remains unchallenged forever",
+        "shifting the diplomatic weather of the whole region",
+        "winning wary respect from watching Great Sects",
+        "setting fresh precedents for future successions",
+        "turning quiet factional murmurs into open policy",
+        "anchoring a new chapter in the sect's long annals"
+      ],
+      "era": [
+        "ushering the continent into a markedly different climate",
+        "altering the calculus of every great sect and loose cultivator",
+        "inscribing a bold new heading in the annals of history",
+        "shifting trade, war, and cultivation rhythms alike",
+        "proving that no golden age or dark tide endures unchanged",
+        "compelling elders from east to west to reassess their plans",
+        "reshaping the ambitions of an entire generation",
+        "leaving historians to debate what sparked the turn",
+        "casting new light and shadow over every province",
+        "binding the fortunes of thousands to a new historical current",
+        "echoing across markets, border forts, and hermit caves",
+        "marking a watershed remembered for centuries afterward",
+        "awakening dormant rivalries and fresh hopes alike",
+        "reminding mortals and patriarchs alike that heaven never stands still",
+        "setting the tone for decades of continental struggle",
+        "turning the grand wheel of the cultivation world once more"
+      ],
+      "ruin": [
+        "leaving a solemn scar etched permanently into the map",
+        "drawing treasure hunters and mourners alike in seasons to come",
+        "turning a once-proud landmark into a haunted monument",
+        "reminding travelers how swiftly mighty halls can crumble",
+        "scattering lingering remnants of spirit wealth among the stones",
+        "creating a perilous pilgrimage site for future generations",
+        "casting a somber hush over the surrounding province",
+        "sealing an unforgettable chapter of ruin into local memory",
+        "warning ambitious sects that even high walls can fall",
+        "leaving shattered arrays humming softly beneath the dust",
+        "transforming living stone into an enduring relic of the past",
+        "becoming a bleak signpost along the continent's chronicles",
+        "tempting bold explorers to brave its lingering hazards",
+        "standing as silent testimony to the cost of hubris and war",
+        "marking where power peaked and broke apart",
+        "preserving only echoes of the voices that once ruled there"
+      ],
+      "setback": [
+        "reminding onlookers how unforgiving the cultivation road remains",
+        "forcing a sober season of recovery and reassessment",
+        "leaving rivals quietly emboldened by the sudden check",
+        "tempering lofty ambition with a harsh dose of reality",
+        "showing that even veteran cultivators meet stubborn walls",
+        "prompting cautious whispers about shifting momentum",
+        "marking a bruised pause rather than the end of the road",
+        "casting doubt over plans once treated as inevitable",
+        "leaving behind hard lessons paid in pride and bruised spirit",
+        "serving as a quiet warning against overreaching too soon",
+        "drawing sympathetic murmurs from elders who knew similar trials",
+        "forcing allies to rethink their expectations for the coming season"
+      ]
+    },
+    "coda_leads": {
+      "general": [
+        "In a turn that surprised seasoned onlookers",
+        "Word spread quickly through the markets",
+        "Chroniclers noted a telling shift",
+        "Among travelers along the trunk road, rumors flew",
+        "Few anticipated how swiftly matters moved",
+        "Quiet observers marked the turning point",
+        "To the quiet astonishment of local elders",
+        "Across nearby pavilions, whispers gathered",
+        "Notably reshaping local expectations",
+        "Before the season's end, news broke",
+        "Far from idle gossip, a real shift unfolded",
+        "By dusk, word had already reached neighboring towns",
+        "Alert scouts quickly passed along the news",
+        "Local teahouses buzzed with fresh accounts",
+        "Sharp-eyed stewards recorded the outcome",
+        "Unexpectedly altering the season's rhythm",
+        "Seasoned wanderers paused to weigh the tidings",
+        "Regional ledgers soon noted the event",
+        "Sudden murmurs rippled through the outer halls",
+        "Without warning, the season's tide shifted"
+      ],
+      "martial": [
+        "Steel answered tension without delay",
+        "Shockwaves rolled through the martial halls",
+        "The air turned sharp with battle intent",
+        "Bystanders fell silent as combat erupted",
+        "Grim tidings raced across the border forts",
+        "A fierce reckoning broke the uneasy calm",
+        "Sparks of lethal intent lit the evening air",
+        "Veterans recognized the unmistakable sound of war",
+        "No truce could hold back the coming clash",
+        "Violence flared with sudden, decisive force"
+      ],
+      "bond": [
+        "A rare warmth cut through the jianghu's chill",
+        "Witnesses spoke warmly of an enduring oath",
+        "Two paths converged in unmistakable harmony",
+        "Quiet goodwill blossomed amid worldly strife",
+        "Disciples murmured of a fated meeting",
+        "Trust found firm footing despite the times",
+        "A memorable covenant took shape",
+        "Kindred spirits recognized one another",
+        "Fellowship shone bright against uncertain skies",
+        "An unexpected alliance warmed the courtyard"
+      ],
+      "craft": [
+        "A luminous breakthrough crowned long vigils",
+        "Artisans paused to admire a rare accomplishment",
+        "Patient refinement bore remarkable fruit",
+        "Spiritual radiance announced a notable creation",
+        "Years of study crystallized in one decisive work",
+        "Quiet mastery stepped into the light",
+        "A milestone of personal craft took form",
+        "The hum of balanced arrays hailed a fresh achievement",
+        "Insight and discipline converged cleanly",
+        "Refiners spoke with respect of a bold endeavor"
+      ],
+      "sect": [
+        "Council halls buzzed with sudden consequence",
+        "The political balance tilted unmistakably",
+        "Envoys hastened to report a major realignment",
+        "Authority shifted beneath the ancestral banners",
+        "A decisive turn reshaped sect affairs",
+        "Rival chancelleries took immediate notice",
+        "Hierarchy and prestige bent to new realities",
+        "Grand decrees echoed beyond the mountain gate",
+        "A new order asserted itself within the halls",
+        "Observers marked a pivotal shift in sect leadership"
+      ],
+      "era": [
+        "History turned a heavy, unmistakable page",
+        "A continental threshold passed into memory",
+        "The winds of the age shifted course",
+        "Chroniclers recorded the dawn of a new climate",
+        "Every great sect felt the ground tilt beneath it",
+        "The grand cadence of the continent changed key",
+        "A sweeping transformation settled over the realm",
+        "Stargazers and statesmen alike read the same sign",
+        "An old cycle yielded to an unfamiliar dawn",
+        "Across every region, a new chapter took hold"
+      ],
+      "ruin": [
+        "Silence settled where banners once flew",
+        "Ash and broken stone marked a solemn passage",
+        "A lasting ruin was carved into the continent",
+        "Mourners and scavengers alike turned toward the wreckage",
+        "What stood for generations broke in a single season",
+        "A bleak monument rose from the aftermath",
+        "The map itself bore a grim new scar",
+        "Only shattered wards remained to tell the tale",
+        "A storied landmark passed into haunting ruin",
+        "Smoke cleared to reveal a fallen monument"
+      ],
+      "setback": [
+        "Ambition met an unforgiving check",
+        "A sobering setback cooled eager expectations",
+        "Plans unraveled under stern resistance",
+        "Fortune turned cold at the decisive moment",
+        "An unexpected reverse halted steady momentum",
+        "Hard reality cut short a bold endeavor",
+        "Witnesses noted a stinging check in momentum",
+        "The season delivered a sharp, humbling lesson"
+      ]
+    },
+    "cores_arc_stage": {
+      "blood_vendetta.1": [
+        "{actor} publicly named {target} in a bitter denunciation, kindling a sworn blood vendetta",
+        "{actor} uncovered grim evidence linking {target} to an unforgivable slight and swore vengeance",
+        "{actor} nailed crimson challenge writs naming {target}, igniting a lethal feud",
+        "{actor} confronted {target} with cold accusations that shattered all pretense of peace",
+        "{actor} vowed before silent witnesses to make {target} answer for old bloodshed",
+        "{actor} broke every tie of civility with {target}, opening a merciless reckoning"
+      ],
+      "blood_vendetta.2": [
+        "{actor} ambushed {target}'s trail along a shadowed pass, escalating their feud into open pursuit",
+        "{actor} severed {target}'s local supply contacts and hunted the rival without respite",
+        "{actor} traded fierce opening volleys with {target}, leaving blood on the stones",
+        "{actor} cornered {target}'s allies to force the sworn enemy out into the open",
+        "{actor} sprang a sharp spirit-array snare aimed squarely at {target}",
+        "{actor} pressed relentlessly after {target}, turning rumors of a grudge into a running hunt"
+      ],
+      "blood_vendetta.3": [
+        "{actor} and {target} crossed blades in a scorching confrontation that rattled nearby wards",
+        "{actor} drove {target} into a desperate clash of sword intent and breaking shields",
+        "{actor} clashed headlong with {target} as lethal techniques tore across the ground",
+        "{actor} met {target} in a merciless showdown before stunned onlookers",
+        "{actor} unleashed a ferocious assault upon {target}, pushing the vendetta to the brink",
+        "{actor} locked killing intent with {target} in a ferocious trial of steel and spirit fire"
+      ],
+      "blood_vendetta.4": [
+        "{actor} and {target} fought the decisive reckoning of their blood vendetta to its bitter end",
+        "{actor} brought the long vendetta against {target} to a thunderous, final settlement",
+        "{actor} met {target} in an unforgiving final clash that closed their crimson ledger",
+        "{actor} resolved the blood feud with {target} in a stark duel beneath heavy skies",
+        "{actor} faced {target} one last time, ending seasons of pursuit in a decisive blow",
+        "{actor} closed the blood vendetta with {target}, leaving only dust and verdict behind"
+      ],
+      "forbidden_bond.1": [
+        "{actor} exchanged guarded confidences with {target}, sparking a bond stern elders would forbid",
+        "{actor} lingered in quiet conversation with {target} despite sharp divisions between their circles",
+        "{actor} crossed unspoken boundaries to meet {target} in secret fellowship",
+        "{actor} discovered unexpected kinship in {target}, defying long-held faction taboos",
+        "{actor} offered quiet aid to {target}, planting the seed of a perilous attachment",
+        "{actor} shared an unguarded vigil with {target}, drawing wary notice from rival stewards"
+      ],
+      "forbidden_bond.2": [
+        "{actor} continued clandestine meetings with {target} even as sharp rumors began to spread",
+        "{actor} shielded {target} from hostile scrutiny, deepening their taboo alliance",
+        "{actor} traded private jade slips with {target}, risking censure to sustain their bond",
+        "{actor} defied stern warnings to stand beside {target} under cover of mist",
+        "{actor} walked openly beside {target} long enough to alarm conservative elders",
+        "{actor} pledged quiet loyalty to {target} despite mounting pressure to sever ties"
+      ],
+      "forbidden_bond.3": [
+        "{actor} stood shoulder to shoulder with {target} as outraged rivals moved to force them apart",
+        "{actor} refused to renounce {target}, confronting disapproving seniors with steady resolve",
+        "{actor} braved open rebuke and hostile blades to protect {target}",
+        "{actor} risked exile and reputation rather than abandon {target} at the height of the storm",
+        "{actor} met fierce opposition alongside {target}, testing whether their bond could endure",
+        "{actor} defied formal censure for {target}'s sake, bringing the covert romance to a crisis"
+      ],
+      "forbidden_bond.4": [
+        "{actor} and {target} reached a poignant reckoning over their forbidden bond",
+        "{actor} sealed the fate of their perilous attachment with {target} in full view of witnesses",
+        "{actor} resolved the long trial beside {target}, accepting every consequence of their choice",
+        "{actor} and {target} brought their defied bond to a decisive, unforgettable conclusion",
+        "{actor} answered the final test of devotion with {target}, silencing lingering doubters",
+        "{actor} closed the turbulent chapter with {target}, their oath weighed against the world"
+      ],
+      "relic_scramble.1": [
+        "{actor} picked up the scent of {item} before {target}, launching a tense race for the prize",
+        "{actor} deciphered ancient clues pointing toward {item}, drawing the sharp gaze of {target}",
+        "{actor} contested early leads on {item} with {target}, turning rumor into fierce competition",
+        "{actor} uncovered a weathered map hinting at {item} while {target} closed in from behind",
+        "{actor} staked an audacious claim on rumors of {item}, sparking a scramble against {target}",
+        "{actor} raced ahead of {target} to verify whispers of {item}'s hiding place"
+      ],
+      "relic_scramble.2": [
+        "{actor} outmaneuvered {target} along narrow trails as both sides hunted {item}",
+        "{actor} clashed with {target}'s scouts while breaking outer wards guarding {item}",
+        "{actor} traded sharp feints and counter-traps with {target} in pursuit of {item}",
+        "{actor} bribed guides and cracked ancient seals to keep {target} away from {item}",
+        "{actor} shadowed {target} through treacherous terrain, waiting for an opening to seize {item}",
+        "{actor} disrupted {target}'s search party, tightening the contest over {item}"
+      ],
+      "relic_scramble.3": [
+        "{actor} collided with {target} directly before the inner sanctum housing {item}",
+        "{actor} fought {target} amid flaring guardian arrays as {item} pulsed within arm's reach",
+        "{actor} and {target} exchanged blistering blows while trying to wrest {item} free",
+        "{actor} shattered {target}'s bid to slip away with {item}, igniting a fierce melee",
+        "{actor} matched techniques against {target} in a desperate grab for {item}",
+        "{actor} drove {target} back from the pedestal of {item} in a storm of Spirit Qi"
+      ],
+      "relic_scramble.4": [
+        "{actor} brought the scramble for {item} against {target} to a decisive finish",
+        "{actor} and {target} settled possession of {item} in a stark final contest",
+        "{actor} closed the turbulent hunt for {item}, leaving {target} to reckon with the outcome",
+        "{actor} emerged from the final clash with {target} to seal the fate of {item}",
+        "{actor} ended the protracted race for {item} against {target} in dramatic fashion",
+        "{actor} resolved the bitter contention over {item} with {target} once and for all"
+      ],
+      "mentor_betrayal.1": [
+        "{actor} noticed troubling discrepancies in {target}'s teachings, sowing a chill of doubt",
+        "{actor} overheard veiled remarks from {target} that cracked years of reverence",
+        "{actor} uncovered a hidden slight in {target}'s ledger, straining the bond of lineage",
+        "{actor} questioned {target}'s motives for the first time, unsettling a long-trusted hierarchy",
+        "{actor} sensed quiet manipulation behind {target}'s favors, planting seeds of estrangement",
+        "{actor} glimpsed an unspoken rift opening between personal conviction and {target}'s decrees"
+      ],
+      "mentor_betrayal.2": [
+        "{actor} quietly gathered proof of {target}'s duplicity while keeping a calm outward face",
+        "{actor} broke with {target}'s instructions in secret, preparing for an inevitable rupture",
+        "{actor} intercepted a compromising message tied to {target}, confirming worst suspicions",
+        "{actor} drew sympathetic witnesses aside as tension with {target} curdled into distrust",
+        "{actor} guarded private manuals from {target}, realizing loyalty had turned hollow",
+        "{actor} tested {target}'s word and found cold calculation beneath familiar forms"
+      ],
+      "mentor_betrayal.3": [
+        "{actor} openly renounced {target}'s authority, turning years of mentorship into bitter hostility",
+        "{actor} confronted {target} over broken trust, drawing steel where bows were once exchanged",
+        "{actor} shattered the bond with {target} in a harsh exchange of accusations and qi",
+        "{actor} turned {target}'s own techniques back against them in a stinging confrontation",
+        "{actor} tore down the facade of lineage harmony, clashing fiercely with {target}",
+        "{actor} defied {target} before astonished onlookers as master-disciple grace collapsed"
+      ],
+      "mentor_betrayal.4": [
+        "{actor} and {target} settled their shattered mentorship in a stark, irreversible reckoning",
+        "{actor} brought the bitter rupture with {target} to a final verdict",
+        "{actor} faced {target} across an unbridgeable gulf, closing a tragic chapter of betrayal",
+        "{actor} resolved the long fallout with {target}, leaving old oaths broken in the dust",
+        "{actor} ended the feud born of {target}'s broken trust in a decisive final clash",
+        "{actor} sealed the final break with {target}, walking away from a ruined lineage bond"
+      ],
+      "prodigy_rivalry.1": [
+        "{actor} drew sharp comparisons with {target}, sparking a spirited generational rivalry",
+        "{actor} matched feats against {target}, setting elders debating which prodigy shone brighter",
+        "{actor} issued a crisp challenge to {target}'s rising fame among younger cultivators",
+        "{actor} eclipsed a benchmark held by {target}, drawing an immediate competitive glare",
+        "{actor} traded pointed demonstrations of Spirit Qi with {target} before a gathered crowd",
+        "{actor} staked a bold claim to preeminence directly opposite {target}"
+      ],
+      "prodigy_rivalry.2": [
+        "{actor} pressed relentlessly to outpace {target} in trials, deeds, and public renown",
+        "{actor} countered {target}'s latest triumph with an audacious display of cultivation skill",
+        "{actor} and {target} turned every regional gathering into an unspoken test of supremacy",
+        "{actor} studied {target}'s signature cadence closely, refining sharper answers of their own",
+        "{actor} answered {target}'s growing reputation with a bold feat that stirred the crowd",
+        "{actor} refused to concede an inch as their contest with {target} captured wide attention"
+      ],
+      "prodigy_rivalry.3": [
+        "{actor} met {target} in a dazzling duel of rising stars that shook the arena floor",
+        "{actor} unleashed hard-won arts against {target} in a fierce bid for generational mastery",
+        "{actor} and {target} pushed each other to the edge in a breathtaking clash of talent",
+        "{actor} collided with {target} in a high-stakes bout that tested every ounce of potential",
+        "{actor} traded razor-sharp exchanges with {target} while elders watched in rapt silence",
+        "{actor} forced {target} onto the defensive in a surging contest of prodigy pride"
+      ],
+      "prodigy_rivalry.4": [
+        "{actor} and {target} brought their storied rivalry to a defining verdict",
+        "{actor} settled the long debate against {target} in a memorable final trial",
+        "{actor} closed the generational contest with {target}, etching both names into local legend",
+        "{actor} faced {target} in a crowning clash that answered who led their peers",
+        "{actor} resolved the fierce rivalry with {target}, earning grudging respect across the region",
+        "{actor} brought the duel of prodigies against {target} to a resonant finish"
+      ],
+      "sect_schism.1": [
+        "{actor} voiced sharp dissent against {target}'s faction, exposing cracks within the hall",
+        "{actor} rallied dissatisfied disciples around a dispute with {target} over sect direction",
+        "{actor} challenged {target}'s handling of sect resources, sparking heated murmurs",
+        "{actor} drew a bold line against {target}'s orthodoxy, unsettling elder consensus",
+        "{actor} questioned {target}'s mandate in open assembly, sowing the seeds of schism",
+        "{actor} broke rank with {target}'s bloc, turning quiet policy friction into factional rivalry"
+      ],
+      "sect_schism.2": [
+        "{actor} courted wavering elders to counter {target}'s growing grip on the council",
+        "{actor} traded biting memorials and veiled threats with {target}'s supporters",
+        "{actor} withheld cooperation from {target}'s stewards, paralyzing routine hall business",
+        "{actor} organized a rival coalition opposing {target}, dividing inner peaks into two camps",
+        "{actor} outmaneuvered {target} in a tense council vote that hardened factional lines",
+        "{actor} fortified loyal courtyards as the ideological split with {target} widened"
+      ],
+      "sect_schism.3": [
+        "{actor} clashed openly with {target} as factional banners rose inside the mountain gate",
+        "{actor} confronted {target}'s partisans in a heated contest for control of the grand hall",
+        "{actor} drove the internal schism against {target} into direct, decisive confrontation",
+        "{actor} traded blows and decrees with {target} while stunned juniors chose sides",
+        "{actor} refused every compromise offered by {target}, pushing the sect to a breaking point",
+        "{actor} met {target} in a fierce trial of authority that shook the lineage to its roots"
+      ],
+      "sect_schism.4": [
+        "{actor} and {target} brought the bitter sect schism to a definitive resolution",
+        "{actor} settled the power struggle against {target}, remaking the hall's inner order",
+        "{actor} closed the factional crisis with {target}, leaving a changed hierarchy in its wake",
+        "{actor} emerged from the final reckoning with {target} to seal the sect's new course",
+        "{actor} ended the internal rupture against {target} with unmistakable finality",
+        "{actor} resolved the bruising schism with {target}, restoring stark clarity to the banners"
+      ],
+      "fallen_sect_revival.1": [
+        "{actor} uncovered charred relics of a vanished lineage and vowed to rekindle its flame",
+        "{actor} gathered surviving fragments of a fallen sect's doctrine, stirring old memories",
+        "{actor} stood amid forgotten tablets and swore to restore a shattered mountain gate",
+        "{actor} drew wary interest from {target} while rallying scattered remnants of a fallen house",
+        "{actor} unearthed lost foundation seals, taking the first bold step toward sect revival",
+        "{actor} began piecing together the broken heritage of a vanished order"
+      ],
+      "fallen_sect_revival.2": [
+        "{actor} recruited eager youths and reclaimed old spirit veins despite {target}'s skepticism",
+        "{actor} rebuilt weathered boundary arrays, proving the revival was no idle dream",
+        "{actor} secured vital resources and quiet patrons to shelter the reborn lineage",
+        "{actor} fended off probing interference from {target} while training fresh disciples",
+        "{actor} restored half-forgotten rites, drawing curious wanderers to the banner",
+        "{actor} rallied sympathetic elders to back the fledgling revival against jealous neighbors"
+      ],
+      "fallen_sect_revival.3": [
+        "{actor} defended the fledgling revival against a harsh test mounted by {target}",
+        "{actor} staked hard-won momentum in a fierce confrontation with {target} over ancestral ground",
+        "{actor} met hostile pressure from {target} head-on to keep the reborn flame alive",
+        "{actor} rallied disciples behind repaired wards as {target} challenged their right to endure",
+        "{actor} stood unyielding before {target}, proving the fallen lineage still had teeth",
+        "{actor} clashed with {target} in a pivotal trial that weighed the revival's survival"
+      ],
+      "fallen_sect_revival.4": [
+        "{actor} brought the long campaign of sect revival to a defining climax",
+        "{actor} sealed the fate of the reborn lineage after a decisive reckoning with {target}",
+        "{actor} answered every skeptic, bringing the revival struggle to its culminating verdict",
+        "{actor} closed the arduous crusade to restore a fallen heritage in memorable style",
+        "{actor} proved whether ancient embers could burn anew after facing down {target}",
+        "{actor} inscribed a bold final chapter onto the effort to raise a vanished house"
+      ],
+      "hermit_inheritance.1": [
+        "{actor} stumbled upon weathered clues pointing to a reclusive senior's hidden cave abode",
+        "{actor} recognized faint Dao marks left by a vanished hermit, sparking a quiet quest",
+        "{actor} deciphered a cryptic jade inscription hinting at an unclaimed hermit inheritance",
+        "{actor} noticed {target} following the same forgotten trail toward a secluded legacy",
+        "{actor} traced ancient formations deep into wild peaks in search of a hermit's bequest",
+        "{actor} unlocked the opening riddle of a reclusive master's long-sealed dwelling"
+      ],
+      "hermit_inheritance.2": [
+        "{actor} navigated layered spirit traps while staying a step ahead of {target}",
+        "{actor} decoded stubborn formation locks guarding the hermit's outer chambers",
+        "{actor} endured austere trials of mind and qi set by the vanished master",
+        "{actor} clashed briefly with {target} along the misty path toward the inner vault",
+        "{actor} pieced together fragments of the hermit's Dao notes amid crumbling stone",
+        "{actor} pressed deeper into the secluded sanctuary, testing patience and insight alike"
+      ],
+      "hermit_inheritance.3": [
+        "{actor} faced the hermit's sternest trial while contesting the inner chamber with {target}",
+        "{actor} braved surging legacy arrays and sharp rivalry from {target} inside the sanctum",
+        "{actor} matched comprehension against ancient inscriptions as {target} closed in",
+        "{actor} withstood a blistering test of Dao heart at the threshold of the inheritance",
+        "{actor} fought through guardian phantoms and {target}'s interference for the master's mantle",
+        "{actor} reached the heart of the sealed cave abode amid fierce contention"
+      ],
+      "hermit_inheritance.4": [
+        "{actor} brought the quest for the hermit's inheritance to a resonant conclusion",
+        "{actor} closed the ancient sanctuary's long vigil after a final reckoning with {target}",
+        "{actor} resolved the trial of the reclusive master, emerging forever altered by the legacy",
+        "{actor} sealed the final chapter of the hermit's bequest in decisive fashion",
+        "{actor} emerged from the hidden abode with the ancient trial settled at last",
+        "{actor} completed the arduous pursuit of the hermit's Dao, settling matters with {target}"
+      ],
+      "default.1": [
+        "{actor} set a fateful personal drama in motion alongside {target}",
+        "{actor} crossed paths with {target}, opening an unpredictable turn of karma",
+        "{actor} took an opening step that bound their course to {target}",
+        "{actor} stirred quiet currents into a deepening personal contest",
+        "{actor} sparked a notable entanglement that drew regional attention",
+        "{actor} initiated a bold personal endeavor with far-reaching ripples"
+      ],
+      "default.2": [
+        "{actor} pressed the unfolding drama forward, raising the stakes with {target}",
+        "{actor} deepened their entanglement with {target} through a decisive maneuver",
+        "{actor} refused to yield ground as tensions with {target} intensified",
+        "{actor} shifted the momentum of an ongoing struggle in striking fashion",
+        "{actor} drew rival eyes as events around {target} gathered speed",
+        "{actor} escalated a lingering contest into an unmistakable test of will"
+      ],
+      "default.3": [
+        "{actor} collided with {target} as their unfolding drama neared its zenith",
+        "{actor} faced a fierce turning point opposite {target}",
+        "{actor} forced a high-stakes confrontation that brooked no retreat",
+        "{actor} pushed an intense struggle with {target} to the edge of resolution",
+        "{actor} met a pivotal crisis head-on, testing every ounce of resolve",
+        "{actor} locked horns with {target} at the height of the storm"
+      ],
+      "default.4": [
+        "{actor} brought a long-running drama with {target} to its decisive close",
+        "{actor} reached a resonant final verdict in their contest with {target}",
+        "{actor} sealed the outcome of seasons of struggle in stark finality",
+        "{actor} closed a memorable personal chapter alongside {target}",
+        "{actor} settled an arduous karmic thread once and for all",
+        "{actor} saw a protracted drama through to its culminating beat"
+      ]
+    },
+    "cores_arc_fallback": {
+      "soft_pivot": [
+        "{actor} refused to let distance stall matters, forcing a decisive local turn on the spot",
+        "{actor} sent swift envoys and settled the stalled affair directly from familiar ground",
+        "{actor} pivoted cleanly from fruitless travel to a sharp local resolution",
+        "{actor} turned a prolonged standoff into immediate local action",
+        "{actor} adapted to shifting roads by resolving the pressing matter close to home",
+        "{actor} broke a ten-season impasse with a bold local gambit",
+        "{actor} drew the lingering drama to a head without waiting for distant arrivals",
+        "{actor} seized local initiative, bringing a delayed scheme back to vibrant life"
+      ],
+      "local_resolution": [
+        "{actor} brought the stalled affair to a crisp local settlement",
+        "{actor} resolved the lingering dispute before nearby witnesses rather than chasing shadows",
+        "{actor} closed the open thread through firm local action",
+        "{actor} answered lingering uncertainty with a direct local reckoning",
+        "{actor} turned patience into finality, wrapping up the matter where they stood",
+        "{actor} concluded the local impasse with quiet authority",
+        "{actor} settled old accounts close to home, refusing further delay",
+        "{actor} brought a winding personal thread to rest on local soil"
+      ],
+      "actor_died": [
+        "{actor} lowered their weapon in solemn silence after death claimed {target}",
+        "{actor} let the unfinished affair close in quiet reflection following {target}'s passing",
+        "{actor} poured a cup of funerary wine as {target}'s fall ended their shared drama",
+        "{actor} closed the karmic ledger upon learning that {target} had perished",
+        "{actor} stood silent before the finality of mortality after {target} fell",
+        "{actor} laid aside unresolved ambitions once {target} passed beyond reach",
+        "{actor} marked the abrupt end of their entanglement after {target}'s demise",
+        "{actor} let the wind carry away old vows following the death of {target}"
+      ],
+      "actor_possessed": [
+        "{actor} paused in puzzlement as an uncanny shift of fate redirected their path",
+        "{actor} saw long-laid plans unravel under a sudden, inexplicable twist of karma",
+        "{actor} set aside the disrupted scheme when destiny turned on an unseen hinge",
+        "{actor} stepped back from an unsettled affair after strange currents altered everything",
+        "{actor} relinquished a derailed ambition as heaven's threads shifted unexpectedly",
+        "{actor} closed the halted chapter amid whispers of mysterious providence"
+      ],
+      "player_courting": [
+        "{actor} turned away from turbulent entanglements as a deeper mortal bond took root",
+        "{actor} sheathed old passions to honor a nearer, more compelling affection",
+        "{actor} let a rival drama fade quietly in favor of a cherished courtship",
+        "{actor} chose warmth over strife, gently closing a contested affair",
+        "{actor} stepped back from lingering rivalry as heartfelt devotion reshaped their path",
+        "{actor} set aside former restlessness to tend a blossoming tie"
+      ],
+      "timeout": [
+        "{actor} let long seasons cool the urgency of an unresolved ambition",
+        "{actor} quietly folded away an affair that time itself had outgrown",
+        "{actor} moved on from a fading struggle after years slipped past without climax",
+        "{actor} set aside an old pursuit once changing seasons dulled its edge",
+        "{actor} allowed a weathered drama to drift peacefully into memory",
+        "{actor} closed a lingering chapter after patient years brought natural calm",
+        "{actor} stepped beyond an unfinished grudge that no longer commanded the heart",
+        "{actor} relinquished a stale pursuit to focus on fresher horizons"
+      ],
+      "closure": [
+        "{actor} brought a winding personal chapter to a quiet, dignified close",
+        "{actor} drew a firm line beneath past entanglements and looked ahead",
+        "{actor} settled lingering loose ends with measured finality",
+        "{actor} closed the book on an eventful span of seasons",
+        "{actor} set past turmoil to rest and steadied their Dao heart",
+        "{actor} folded an intricate drama into the calmer stream of memory",
+        "{actor} concluded a long personal journey with clear eyes",
+        "{actor} parted ways with an older chapter, ready for what awaited next"
+      ],
+      "default": [
+        "{actor} brought a lingering personal thread to an unexpected close",
+        "{actor} set aside an unfinished affair as circumstances shifted",
+        "{actor} concluded a paused drama with quiet composure",
+        "{actor} turned from an unresolved contest toward steadier cultivation",
+        "{actor} closed a weathered chapter without further fanfare",
+        "{actor} let changing tides settle an open matter",
+        "{actor} drew a quiet end to seasons of uncertainty",
+        "{actor} stepped cleanly out of a stalled entanglement"
+      ],
+      "possessed": [
+        "{actor} paused in puzzlement as an uncanny shift of fate redirected their path",
+        "{actor} saw long-laid plans unravel under a sudden, inexplicable twist of karma",
+        "{actor} set aside the disrupted scheme when destiny turned on an unseen hinge",
+        "{actor} stepped back from an unsettled affair after strange currents altered everything",
+        "{actor} relinquished a derailed ambition as heaven's threads shifted unexpectedly",
+        "{actor} closed the halted chapter amid whispers of mysterious providence"
+      ],
+      "courting": [
+        "{actor} turned away from turbulent entanglements as a deeper mortal bond took root",
+        "{actor} sheathed old passions to honor a nearer, more compelling affection",
+        "{actor} let a rival drama fade quietly in favor of a cherished courtship",
+        "{actor} chose warmth over strife, gently closing a contested affair",
+        "{actor} stepped back from lingering rivalry as heartfelt devotion reshaped their path",
+        "{actor} set aside former restlessness to tend a blossoming tie"
+      ]
+    },
+    "cores_milestone_intent": {
+      "forge_signature_art_or_relic": [
+        "{actor} sealed the workshop doors to begin crafting a personal signature masterpiece",
+        "{actor} gathered rare spirit materials, intent on forging an enduring signature art or treasure",
+        "{actor} withdrew into deep contemplation to distill a lifetime of insights into a signature creation",
+        "{actor} stoked the inner furnace and inscribed fresh Dao marks for a bespoke creation",
+        "{actor} set aside routine chores to shape a personal work worthy of their name",
+        "{actor} began weaving hard-won principles into a signature technique or heirloom treasure",
+        "{actor} committed spirit stones and quiet vigils toward birthing a personal masterpiece",
+        "{actor} embarked on an ambitious creation meant to carry their Dao mark forward"
+      ],
+      "take_protege": [
+        "{actor} began testing promising youths in hopes of taking a worthy protégé",
+        "{actor} scanned local ranks for a talented junior capable of inheriting true teachings",
+        "{actor} announced quiet trials to choose a personal disciple for their lineage",
+        "{actor} set out to mentor a gifted successor before hard-won wisdom went unshared",
+        "{actor} observed younger cultivators closely, preparing to pass on a prized mantle",
+        "{actor} resolved to take a protégé and extend their master-disciple line",
+        "{actor} weighed character and spiritual root alike while seeking a dedicated apprentice",
+        "{actor} opened a rare apprenticeship, looking for a successor of steady Dao heart"
+      ],
+      "usurp_elder_seat": [
+        "{actor} began maneuvering openly to claim a senior elder seat",
+        "{actor} prepared formal challenges to unseat an entrenched hall elder",
+        "{actor} rallied quiet backing within the ranks ahead of a bid for elder authority",
+        "{actor} sharpened arts and arguments alike to contest a coveted senior post",
+        "{actor} signaled bold intent to climb into the sect's inner ruling circle",
+        "{actor} measured the incumbent elder's standing, gearing up for a decisive seat challenge",
+        "{actor} laid careful groundwork to seize greater voice in sect governance",
+        "{actor} challenged stagnant seniority by staking a claim to an elder's chair"
+      ],
+      "found_branch_clan": [
+        "{actor} began surveying fertile ground to establish a named branch clan",
+        "{actor} pooled family wealth and prestige to lay the cornerstones of a new clan estate",
+        "{actor} drafted ancestral bylaws, preparing to found an enduring bloodline house",
+        "{actor} set plans in motion to raise a branch clan banner of their own",
+        "{actor} gathered kin and retainers around an ambitious vision for a new family seat",
+        "{actor} committed spirit stones and land deeds toward founding a lasting branch clan",
+        "{actor} began carving out a respected family estate to shelter future generations",
+        "{actor} announced intent to establish a distinct clan lineage in the region"
+      ],
+      "seclusion_trial": [
+        "{actor} entered closed-door seclusion to wrestle with a stubborn cultivation barrier",
+        "{actor} extinguished outer lanterns and sealed the meditation chamber for a stern trial",
+        "{actor} withdrew from worldly noise to test comprehension in unbroken seclusion",
+        "{actor} arranged spirit-gathering arrays around a quiet grotto for an arduous retreat",
+        "{actor} locked away distractions for seasons of solitary meditation and refinement",
+        "{actor} stepped into deep retreat, staking focus on a breakthrough of insight",
+        "{actor} committed to an austere seclusion trial to temper foundation and Dao heart",
+        "{actor} barred the chamber stone, plunging into intense closed-door cultivation"
+      ],
+      "ruin_pilgrimage": [
+        "{actor} packed travel wards and set sights on a pilgrimage to an ancient ruin",
+        "{actor} prepared an expedition to study weathered inscriptions amid fallen halls",
+        "{actor} charted a cautious route toward haunted ruins in search of forgotten insight",
+        "{actor} resolved to walk among shattered monuments to draw lessons from past eras",
+        "{actor} assembled protective talismans for a daring delve into storied ruins",
+        "{actor} turned toward distant wreckage, hoping ancient remnants still held secrets",
+        "{actor} embarked on a solemn pilgrimage to probe the quiet hazards of a famous ruin",
+        "{actor} set out to test nerve and perception among crumbling relics of a bygone age"
+      ],
+      "default": [
+        "{actor} set out on a focused personal undertaking meant to reshape their path",
+        "{actor} began quiet preparations for a defining personal milestone",
+        "{actor} committed time and focus to a cherished long-term ambition",
+        "{actor} stepped away from routine seasons to pursue a bold personal goal",
+        "{actor} laid deliberate foundations for a memorable turning point",
+        "{actor} embarked on a personal venture that drew quiet notice",
+        "{actor} directed seasoned energy toward an ambitious self-imposed trial",
+        "{actor} initiated a purposeful chapter of personal striving"
+      ]
+    },
+    "cores_milestone_outcome": {
+      "forged_art": [
+        "{actor} perfected the signature art {item}, binding hard-won insight into lasting form",
+        "{actor} authored {item}, a bespoke cultivation technique bearing unmistakable Dao marks",
+        "{actor} distilled years of solitary study into {item}, a newly completed signature art",
+        "{actor} unveiled {item}, an original martial scripture praised by discerning peers",
+        "{actor} crowned seasons of contemplation by finishing the signature technique {item}",
+        "{actor} inscribed the final verses of {item}, establishing a technique meant to endure",
+        "{actor} refined stroke and spirit cadence alike to complete {item}",
+        "{actor} brought the personal technique {item} to full fruition, elevating their renown"
+      ],
+      "forged_relic": [
+        "{actor} emerged from the crucible bearing {item}, a newly forged signature relic",
+        "{actor} quenched the final spiritual spark to complete {item}, a personally tempered treasure",
+        "{actor} unveiled {item}, an heirloom artifact wrought through seasons of patient refinement",
+        "{actor} forged {item} by hand, binding refined Spirit Qi into an enduring magic treasure",
+        "{actor} crowned long furnace vigils by finishing the signature relic {item}",
+        "{actor} drew {item} glowing from the hearth, marking a summit of personal craft",
+        "{actor} completed {item}, a bespoke treasure etched with personal Dao marks",
+        "{actor} shaped rare spirit ore into {item}, a signature artifact built to last ages"
+      ],
+      "took_protege": [
+        "{actor} formally accepted {target} as a personal protégé, extending a proud teaching line",
+        "{actor} poured tea of apprenticeship with {target}, binding master and disciple in solemn trust",
+        "{actor} took {target} under direct tutelage, passing down hard-earned principles of the Way",
+        "{actor} welcomed {target} into their lineage, ensuring prized insights would live on",
+        "{actor} chose {target} from hopeful candidates to inherit a personal mantle",
+        "{actor} sealed a master-disciple covenant with {target} before approving elders",
+        "{actor} raised {target} as an entrusted protégé to carry their Dao forward",
+        "{actor} initiated {target} into inner teachings, strengthening a living master-disciple branch"
+      ],
+      "sought_protege": [
+        "{actor} searched patiently for a worthy protégé yet found no fitting heir, returning to quiet cultivation",
+        "{actor} tested hopeful juniors in hopes of taking a disciple, only to postpone the mantle for another season",
+        "{actor} concluded a fruitless search for a protégé, keeping hard-won teachings sealed for now",
+        "{actor} found no apprentice equal to their exacting standards and turned back to solitary study",
+        "{actor} set aside plans to take a protégé after candidates fell short of the mark",
+        "{actor} walked away from apprentice trials without choosing an heir, refusing to lower their bar",
+        "{actor} deferred passing down their mantle after failing to find a suitable protégé",
+        "{actor} turned empty-handed from mentorship trials, channeling quiet patience back into personal refinement"
+      ],
+      "usurped_elder": [
+        "{actor} prevailed in the seniority trial and claimed a coveted elder seat",
+        "{actor} outmatched rival contenders to take a formal chair among the sect's elders",
+        "{actor} ascended to elder rank after a decisive showing of prowess and poise",
+        "{actor} won the right to wear senior robes, reshaping the hall's inner council",
+        "{actor} displaced an entrenched rival and secured an authoritative elder post",
+        "{actor} earned formal elevation to elder status through undeniable merit",
+        "{actor} stepped into the elder ranks, commanding newfound weight in sect affairs",
+        "{actor} triumphed in the hall contest, seizing a senior seat of lasting influence"
+      ],
+      "prestige_gain": [
+        "{actor} elevated their personal prestige through steady service and unmistakable poise",
+        "{actor} earned quiet acclaim and rising stature among regional peers",
+        "{actor} bolstered hard-won reputation without contesting a rival's seat",
+        "{actor} drew respectful nods from senior stewards, adding fresh weight to their name",
+        "{actor} deepened personal standing across the cultivation world through disciplined deeds",
+        "{actor} gained notable prestige and influence, strengthening their voice in regional affairs",
+        "{actor} turned careful stewardship into lasting renown among discerning cultivators",
+        "{actor} quietly raised their standing, proving merit needed no loud usurpation"
+      ],
+      "repelled": [
+        "{actor}'s bid to claim an elder seat was repelled by entrenched seniors, forcing a bitter retreat",
+        "{actor} fell short in the seniority challenge and withdrew to nurse wounded pride",
+        "{actor} met stiff resistance from veteran elders, seeing ambitions for high office foiled",
+        "{actor} yielded the elder seat trial empty-handed after fierce opposition turned back the bid",
+        "{actor} suffered a humbling rebuff in the hall contest, forced to step back from the elder chair",
+        "{actor} saw a bold push for elder authority repelled before watching disciples",
+        "{actor} was turned away from the senior ranks after incumbent rivals closed ranks decisively",
+        "{actor} endured a stinging defeat in the elder seat challenge, retreating with bruised standing"
+      ],
+      "founded_clan": [
+        "{actor} raised the ancestral tablet of {lineage}, rooting a proud new family house",
+        "{actor} consecrated the newly founded branch clan {lineage}, gathering kin beneath a fresh banner",
+        "{actor} established {lineage} with clear bylaws and sturdy protective wards",
+        "{actor} unveiled the founding seal of {lineage}, built to weather future centuries",
+        "{actor} celebrated the formal founding of {lineage}, marking a proud generational turn",
+        "{actor} secured land and lineage prestige by launching {lineage}",
+        "{actor} laid the enduring cornerstone of {lineage}, opening a new bloodline chronicle",
+        "{actor} brought kin together under the newly minted crest of {lineage}"
+      ],
+      "seclusion_insight": [
+        "{actor} emerged from closed-door seclusion with clearer insight and firmer foundations",
+        "{actor} unsealed the meditation chamber after shattering a long-standing inner barrier",
+        "{actor} concluded an arduous retreat with tempered Spirit Qi and sharpened comprehension",
+        "{actor} stepped back into daylight visibly steadier after seasons of silent refinement",
+        "{actor} completed the seclusion trial with a resonant breakthrough of Dao clarity",
+        "{actor} emerged from solitary meditation with meridians refined like polished jade",
+        "{actor} brought closed-door cultivation to triumphant fruition, surprising waiting peers",
+        "{actor} broke the chamber seal renewed in spirit and closer to a higher threshold"
+      ],
+      "scarred": [
+        "{actor} emerged from closed-door seclusion battered by qi backlash, bearing a sobering inner scar",
+        "{actor} broke off the seclusion trial after violent spiritual recoil strained their meridians",
+        "{actor} weathered a harrowing setback in solitary meditation, emerging pale and scarred",
+        "{actor} stepped out of retreat wounded by turbulent qi, forced to mend fractured focus",
+        "{actor} survived a dangerous bottleneck tremor during seclusion at heavy personal cost",
+        "{actor} abandoned the closed-door push after ruthless qi backlash left lasting scars",
+        "{actor} was forced out of meditation early by a painful meridian recoil",
+        "{actor} endured a bruising qi deviation scare during seclusion, retreating to heal in silence"
+      ],
+      "ruin_pilgrimage": [
+        "{actor} returned from the ancient ruins carrying salvaged lore and rare fragments of insight",
+        "{actor} navigated shattered wards to uncover forgotten inscriptions amid the wreckage",
+        "{actor} completed a daring ruin pilgrimage, emerging with weathered clues and deeper perspective",
+        "{actor} braved haunted stones and brought back hard-won insight from a bygone era",
+        "{actor} decoded weathered battle scars within the ruins, enriching their grasp of the Way",
+        "{actor} walked safely out of ancient rubble with sharpened comprehension in hand",
+        "{actor} concluded the ruin delve with both nerves tested and rare findings secured",
+        "{actor} gleaned quiet enlightenment from collapsed halls where earlier masters once stood"
+      ],
+      "ruin_pilgrimage.setback": [
+        "{actor} retreated from the ancient ruins empty-handed after dormant wards flared violently",
+        "{actor} escaped collapsing stones inside the ruin delve with bruised pride and fresh caution",
+        "{actor} abandoned the pilgrimage when lingering hazards proved fiercer than rumored",
+        "{actor} withdrew from the haunted wreckage after hostile traps blocked the inner vault",
+        "{actor} returned from the ruins dusted in ash, reminded why old monuments stay undisturbed",
+        "{actor} broke off the delve early after unstable arrays nearly sealed the passage behind them"
+      ],
+      "default": [
+        "{actor} brought a demanding personal milestone to a rewarding finish",
+        "{actor} completed a focused personal endeavor, earning quiet respect",
+        "{actor} emerged from seasons of striving with a notable personal achievement",
+        "{actor} saw a deliberate personal venture through to clear fruition",
+        "{actor} marked a meaningful turning point in their cultivation chronicle",
+        "{actor} concluded a self-imposed trial with steadier command of their path"
+      ]
+    },
+    "cores_memory_entry": {
+      "betrayal": [
+        "{actor} etched the sting of {target}'s betrayal deep into memory",
+        "{actor} remembered the cold shock when {target} turned traitor",
+        "{actor} carried an enduring scar from being deceived by {target}",
+        "{actor} vowed never to forget the broken faith left behind by {target}",
+        "{actor} marked the day {target} shattered hard-earned trust",
+        "{actor} bore the bitter memory of treachery suffered at {target}'s hand"
+      ],
+      "duel_win": [
+        "{actor} savored the decisive duel victory won over {target}",
+        "{actor} remembered the crisp moment steel prevailed against {target}",
+        "{actor} carried quiet pride from outmatching {target} in open combat",
+        "{actor} recalled besting {target} under the watchful eyes of peers",
+        "{actor} kept sharp memory of the technique that broke {target}'s guard",
+        "{actor} treasured the hard-fought triumph claimed over {target}"
+      ],
+      "duel_loss": [
+        "{actor} brooded over the bitter duel lost to {target}",
+        "{actor} remembered every flaw exposed during defeat at {target}'s hands",
+        "{actor} bore the stinging lesson of falling short against {target}",
+        "{actor} carried quiet resolve forged from bowing to {target} in combat",
+        "{actor} replayed the decisive exchange that handed victory to {target}",
+        "{actor} kept the memory of defeat by {target} as a fierce spur to improve"
+      ],
+      "tribulation_scar": [
+        "{actor} bore enduring lightning marks from surviving Heavenly Tribulation",
+        "{actor} remembered the blinding roar of celestial thunder overhead",
+        "{actor} carried deep reverence and grit forged beneath tribulation clouds",
+        "{actor} felt the lingering hum of heavenly lightning along their meridians",
+        "{actor} recalled standing firm when judgment rained from the sky",
+        "{actor} kept the searing trial of Heavenly Tribulation etched into spirit and bone"
+      ],
+      "relic_claim": [
+        "{actor} cherished the fateful season {item} answered their hand",
+        "{actor} remembered claiming {item} amid fierce contention",
+        "{actor} felt the steady weight of {item}, a relic won against stiff odds",
+        "{actor} recalled the first flash of resonance upon securing {item}",
+        "{actor} treasured the fortune that placed {item} into their keeping",
+        "{actor} marked the proud hour {item} became bound to their name"
+      ],
+      "sect_fall": [
+        "{actor} remembered smoke rising over a shattered mountain gate",
+        "{actor} carried the heavy sorrow of watching a proud sect crumble",
+        "{actor} held fast to memories of halls now reduced to ash and dust",
+        "{actor} could still hear the final bell tolling over a fallen lineage",
+        "{actor} vowed to remember the banners torn down in that dark season",
+        "{actor} bore the quiet grief of a survivor whose sect had vanished"
+      ],
+      "forged_art": [
+        "{actor} took quiet pride in perfecting an original signature technique",
+        "{actor} remembered the exact flash of insight that birthed a personal art",
+        "{actor} carried the lasting confidence of authoring a bespoke Dao method",
+        "{actor} recalled refining stroke after stroke until a new art came alive",
+        "{actor} cherished the breakthrough that turned private notes into true craft",
+        "{actor} bore the distinction of a master who carved their own technique"
+      ],
+      "forged_relic": [
+        "{actor} remembered quenching {item} in a blaze of refined Spirit Qi",
+        "{actor} took lasting satisfaction in crafting {item} by their own hand",
+        "{actor} recalled the long furnace vigils that gave shape to {item}",
+        "{actor} prized the quiet resonance of {item}, a treasure forged from scratch",
+        "{actor} cherished the artisan's triumph of completing {item}",
+        "{actor} carried steady pride in tempering an heirloom worthy of remembrance"
+      ],
+      "founded_clan": [
+        "{actor} remembered raising the first ancestral tablet of a new branch clan",
+        "{actor} carried the proud responsibility of founding a lasting family house",
+        "{actor} recalled gathering kin beneath a newly raised clan banner",
+        "{actor} treasured the season their bloodline claimed a seat of its own",
+        "{actor} bore the patriarch's resolve born on the day the clan took root",
+        "{actor} looked back fondly on laying the cornerstones of a family dynasty"
+      ],
+      "bond_formed": [
+        "{actor} remembered sealing a heartfelt bond with {target}",
+        "{actor} cherished the warm covenant formed beside {target}",
+        "{actor} held close the season trust took root with {target}",
+        "{actor} recalled the quiet oath that joined paths with {target}",
+        "{actor} treasured the rare kinship discovered in {target}",
+        "{actor} kept bright memory of the fellowship forged with {target}"
+      ],
+      "bereavement": [
+        "{actor} carried enduring sorrow for the loss of {target}",
+        "{actor} remembered lighting funerary incense in honor of {target}",
+        "{actor} walked forward bearing quiet grief over {target}'s passing",
+        "{actor} kept the memory of departed {target} close through lonely years",
+        "{actor} felt the long ache left behind when {target} departed the world",
+        "{actor} honored the silent absence of {target} with steadfast bearing"
+      ],
+      "arc_climax": [
+        "{actor} remembered the defining climax that reshaped their destiny",
+        "{actor} carried the indelible mark of a storied turning point",
+        "{actor} recalled standing at the center of a dramatic reckoning",
+        "{actor} bore the seasoned wisdom earned in a crowning clash of fates",
+        "{actor} kept vivid memory of the storm that tested every vow",
+        "{actor} looked back on an unforgettable drama that forged their name"
+      ],
+      "divine_touch": [
+        "{actor} remembered an inexplicable brush with transcendent providence",
+        "{actor} carried quiet awe since heaven's unseen hand brushed their fate",
+        "{actor} recalled a mysterious omen that bent ordinary rules aside",
+        "{actor} sensed lingering ripples from an uncanny turn of destiny",
+        "{actor} bore the subtle mark of one touched by higher providence",
+        "{actor} never forgot the breathless instant when fate itself intervened"
+      ],
+      "default": [
+        "{actor} etched a formative turning point deep into memory",
+        "{actor} remembered an unforgettable season that bent their course",
+        "{actor} carried lasting lessons from a pivotal life experience",
+        "{actor} held fast to a vivid recollection from earlier years",
+        "{actor} kept a sharp personal memory that continued to guide choices",
+        "{actor} bore the quiet imprint of lived experience"
+      ],
+      "seclusion_insight": [
+        "{actor} cherished the luminous Dao clarity won during solitary seclusion",
+        "{actor} remembered the quiet instant a stubborn inner bottleneck finally cracked",
+        "{actor} carried deep steadiness born from seasons of unbroken meditation",
+        "{actor} recalled unsealing the stone chamber with sharpened spiritual insight",
+        "{actor} treasured the serene breakthrough earned in silent closed-door study",
+        "{actor} bore the calm confidence of insights distilled alone in retreat"
+      ],
+      "sought_protege": [
+        "{actor} recalled searching in vain for a worthy apprentice to carry their teachings",
+        "{actor} remembered the quiet disappointment of finding no fitting heir among eager youths",
+        "{actor} carried a patient resolve to keep seeking a true successor",
+        "{actor} reflected on postponed mentorship plans after trials yielded no match",
+        "{actor} kept alive the unspoken wish to pass their Dao to capable hands",
+        "{actor} bore the sobering memory of shelving a protégé search for a later season"
+      ],
+      "prestige_gain": [
+        "{actor} took quiet satisfaction in the rising prestige earned through steady deeds",
+        "{actor} remembered the season senior peers began greeting their name with fresh respect",
+        "{actor} carried the poise of a reputation built brick by patient brick",
+        "{actor} recalled winning broad esteem across neighboring halls without bloodshed",
+        "{actor} treasured the hard-earned standing that lent weight to every word",
+        "{actor} bore the quiet pride of seeing long discipline rewarded with regional acclaim"
+      ],
+      "took_protege": [
+        "{actor} treasured the solemn day {target} bowed to accept their teaching mantle",
+        "{actor} remembered pouring apprentice tea for {target}, extending a living lineage",
+        "{actor} carried warm pride in guiding {target} along the early steps of the Way",
+        "{actor} recalled choosing {target} as a trusted protégé to inherit hard-won arts",
+        "{actor} kept bright memory of the season {target} entered their inner tutelage",
+        "{actor} bore the mentor's quiet duty born on the day {target} became their disciple"
+      ],
+      "usurped_elder": [
+        "{actor} remembered claiming an elder seat after outmatching entrenched rivals",
+        "{actor} carried the sharp pride of winning senior robes in open council contest",
+        "{actor} recalled displacing a veteran incumbent to step into high authority",
+        "{actor} treasured the pivotal season they rose into the sect's ruling circle",
+        "{actor} bore the commanding confidence forged in winning an elder chair",
+        "{actor} kept vivid memory of the hall trial that elevated their rank"
+      ],
+      "ruin_pilgrimage": [
+        "{actor} remembered walking among shattered ancient halls to glean forgotten insights",
+        "{actor} carried sharp lessons decoded from weathered battle scars in old ruins",
+        "{actor} recalled braving dormant wards during a perilous ruin pilgrimage",
+        "{actor} treasured the dusty fragments of ancient wisdom brought back from wreckage",
+        "{actor} kept quiet awe from standing where bygone masters once fought",
+        "{actor} bore the seasoned alertness honed inside haunted monuments"
+      ],
+      "realm_breakthrough": [
+        "{actor} cherished the exhilarating instant their cultivation shattered into a higher realm",
+        "{actor} remembered ambient Spirit Qi surging inward as a major threshold gave way",
+        "{actor} carried the deep poise forged by crossing a daunting realm barrier",
+        "{actor} recalled the radiant clarity that followed a successful realm breakthrough",
+        "{actor} treasured the season years of patient tempering culminated in ascent",
+        "{actor} bore the quiet majesty of a foundation elevated to a new plane"
+      ]
+    },
+    "cores_trait_shift": {
+      "default": [
+        "{actor}'s temperament hardened into {new_trait} under the weight of lived experience",
+        "{actor} grew distinctly {new_trait} as seasons of trial reshaped their Dao heart",
+        "{actor} embraced a more {new_trait} bearing after repeated brushes with fate",
+        "{actor} turned unmistakably {new_trait}, letting hard lessons rewrite old habits",
+        "{actor}'s outward demeanor shifted toward {new_trait} in quiet response to the years",
+        "{actor} emerged from recent trials noticeably more {new_trait}",
+        "{actor} settled into a {new_trait} outlook forged by unforgettable events",
+        "{actor} let long reflection temper their spirit into a {new_trait} mold",
+        "{actor} adopted a {new_trait} stance rarely seen in their younger seasons",
+        "{actor} quietly became {new_trait}, surprising acquaintances who remembered older ways",
+        "{actor}'s character matured toward {new_trait} as memories accumulated weight",
+        "{actor} showed a newly {new_trait} streak born from the crucible of the jianghu"
+      ],
+      "with_old": [
+        "{actor} shed earlier {old_trait} habits, growing unmistakably {new_trait}",
+        "{actor} left behind a {old_trait} youth to adopt a firmer {new_trait} outlook",
+        "{actor} traded {old_trait} impulses for a seasoned {new_trait} bearing",
+        "{actor}'s once {old_trait} heart turned {new_trait} under the press of memory",
+        "{actor} outgrew {old_trait} ways, becoming noticeably {new_trait}",
+        "{actor} shifted from {old_trait} to {new_trait} after hard-won lessons sank deep",
+        "{actor} set aside a {old_trait} streak and embraced a {new_trait} path",
+        "{actor} let lived trials transform a {old_trait} spirit into something far more {new_trait}",
+        "{actor} moved steadily away from {old_trait} tendencies toward {new_trait} resolve",
+        "{actor} surprised old peers by turning from {old_trait} to distinctly {new_trait}"
+      ]
+    },
+    "cores_lineage_founded": {
+      "blood": [
+        "{actor} founded the bloodline house {lineage}, rooting a new family dynasty",
+        "{actor} raised ancestral tablets for {lineage}, proclaiming a rising bloodline clan",
+        "{actor} established {lineage} to shelter descendants and preserve family honor",
+        "{actor} consecrated {lineage} before gathered kin and elders",
+        "{actor} inscribed the founding charter of {lineage}, launching an enduring clan",
+        "{actor} united kin under the fresh banner of {lineage}",
+        "{actor} carved out a lasting seat for {lineage}",
+        "{actor} lit the ancestral hearth of {lineage}, beginning a new generational record",
+        "{actor} bound blood and legacy together in founding {lineage}",
+        "{actor} gave descendants a proud name by establishing {lineage}"
+      ],
+      "su_mon": [
+        "{actor} established {lineage}, codifying treasured teachings for future disciples",
+        "{actor} formally opened the master-disciple transmission of {lineage}",
+        "{actor} founded {lineage} to pass distilled Dao insights across generations",
+        "{actor} gathered devoted disciples to inaugurate {lineage}",
+        "{actor} set down founding precepts for {lineage}, anchoring a fresh teaching tradition",
+        "{actor} raised the mantle of {lineage}, binding master and protégé in enduring craft",
+        "{actor} turned hard-won comprehension into the living lineage of {lineage}",
+        "{actor} consecrated the teaching hall of {lineage}, welcoming disciplined seekers",
+        "{actor} forged an intellectual and martial legacy by establishing {lineage}",
+        "{actor} ensured their methods would outlive one lifespan by founding {lineage}"
+      ],
+      "default": [
+        "{actor} founded {lineage}, staking a lasting claim in continental memory",
+        "{actor} inaugurated {lineage} to carry their name and principles forward",
+        "{actor} raised the banner of {lineage}, beginning a proud generational line",
+        "{actor} set the cornerstone of {lineage} before approving witnesses",
+        "{actor} established {lineage} as an enduring anchor for heirs and followers",
+        "{actor} laid down the founding seal of {lineage} with solemn purpose"
+      ]
+    },
+    "cores_coloc_duel": {
+      "lethal": [
+        "{actor} slew {target} in a fierce encounter that brooked no mercy",
+        "{actor} killed {target} in a sudden lethal duel along contested ground",
+        "{actor} struck {target} down fatally in a deadly clash of Spirit Qi",
+        "{actor} cut through {target}'s final ward and slew the rival outright",
+        "{actor} ended {target}'s life and cultivation road in an explosive duel",
+        "{actor} overpowered and killed {target} in an unforgiving battle to the death",
+        "{actor} answered {target}'s killing intent with a fatal counterstroke that claimed a life",
+        "{actor} slew {target} in a brutal exchange of blades and spirit fire",
+        "{actor} left {target} slain beneath broken arrays after a lethal collision",
+        "{actor} survived a merciless encounter by cutting {target} down to the death"
+      ],
+      "upset": [
+        "{actor} stunned onlookers by toppling the favored {target} in a dramatic upset duel",
+        "{actor} defied steep odds and overcame {target} through audacious timing",
+        "{actor} broke {target}'s formidable rhythm, scoring a remarkable upset victory",
+        "{actor} turned the tables on higher-touted {target} in an electrifying bout",
+        "{actor} outfought {target} against all expectations, sending murmurs through the crowd",
+        "{actor} overturned every wager by besting the favored {target} in open combat",
+        "{actor} seized a narrow opening to defeat {target} in a celebrated upset",
+        "{actor} proved raw resolve could pierce {target}'s lofty reputation in a fierce duel"
+      ],
+      "victory": [
+        "{actor} defeated {target} in a decisive test of sword and Spirit Qi",
+        "{actor} bested {target} in a crisp duel without pushing the bout to the death",
+        "{actor} forced {target} to yield ground in a sharp clash of martial arts",
+        "{actor} outmaneuvered {target} in a contested bout and claimed a clean victory",
+        "{actor} broke {target}'s momentum in a swift skirmish and took the upper hand",
+        "{actor} traded blistering volleys with {target}, emerging clearly victorious",
+        "{actor} checked {target}'s challenge with a composed display of martial poise",
+        "{actor} won a heated duel against {target}, sparing the beaten rival's life",
+        "{actor} demonstrated sharper command of Spirit Qi in overcoming {target}",
+        "{actor} prevailed over {target} in a spirited clash witnessed by locals"
+      ],
+      "nonlethal": [
+        "{actor} bested {target} in a sharp sparring bout without drawing fatal blood",
+        "{actor} forced {target} to concede after a disciplined exchange of sword and spell",
+        "{actor} outmaneuvered {target} in a brisk nonlethal contest before both drew back",
+        "{actor} prevailed over {target} in a measured bout that tested keen instincts",
+        "{actor} checked {target}'s advance in a controlled clash of martial skill",
+        "{actor} traded swift volleys with {target} before claiming a restrained victory"
+      ],
+      "default": [
+        "{actor} prevailed over {target} in an unscheduled clash of martial strength",
+        "{actor} gained the upper hand over {target} in a brisk encounter",
+        "{actor} answered {target}'s provocation with a swift, decisive victory",
+        "{actor} forced {target} back in a spirited clash of Spirit Qi",
+        "{actor} settled a sudden dispute with {target} through steel and spirit power",
+        "{actor} outmatched {target} when rival roads collided unexpectedly"
+      ]
+    },
+    "cores_coloc_bond": {
+      "dao_lu": [
+        "{actor} and {target} pledged themselves as Dao Companions after paths intertwined",
+        "{actor} exchanged solemn Dao Companion vows with {target} beneath quiet skies",
+        "{actor} found a lifelong partner in {target}, sealing a cherished union",
+        "{actor} and {target} joined hearts and cultivation paths in a sworn Dao bond",
+        "{actor} offered an enduring pledge of Dao Companion devotion to {target}",
+        "{actor} committed to walk the long cultivation road beside {target}",
+        "{actor} sealed a resonant Dao Companion covenant with {target}",
+        "{actor} and {target} bound their fates in quiet, unmistakable affection"
+      ],
+      "sworn": [
+        "{actor} and {target} raised wine cups to swear an oath of blood brotherhood",
+        "{actor} struck a sworn-kin covenant with {target} after testing mutual mettle",
+        "{actor} pledged loyal fellowship with {target}, vowing to stand together in peril",
+        "{actor} and {target} sealed a staunch sworn bond admired by onlookers",
+        "{actor} clasped hands with {target} in a solemn vow of shared fortune",
+        "{actor} forged an unshakable sworn brotherhood with {target}",
+        "{actor} swore to back {target} through thick and thin across coming seasons",
+        "{actor} and {target} became sworn kin after a memorable meeting of minds"
+      ],
+      "master_disciple": [
+        "{actor} accepted {target} in a formal bond of master and disciple",
+        "{actor} took {target} beneath their wing, initiating a dedicated teaching tie",
+        "{actor} recognized rare promise in {target} and sealed a master-disciple covenant",
+        "{actor} began guiding {target}'s cultivation after an auspicious meeting",
+        "{actor} offered prized instruction to {target}, opening a lasting teaching tie",
+        "{actor} bound {target} into a solemn covenant of mentorship and respect",
+        "{actor} saw steadfast potential in {target} and pledged careful guidance",
+        "{actor} welcomed {target} as a devoted disciple of the Way"
+      ],
+      "reconcile": [
+        "{actor} and {target} set aside an old feud, sealing a hard-won reconciliation",
+        "{actor} extended an olive branch to {target}, mending a bitter past rift",
+        "{actor} shared a quiet cup with {target} to bury seasons of lingering enmity",
+        "{actor} and {target} reconciled after candid words dissolved old grievances",
+        "{actor} forgave past slights with {target}, turning hostility back into wary peace",
+        "{actor} bridged a long-festering divide with {target} through calm restraint",
+        "{actor} and {target} laid old weapons aside, closing a strained chapter together",
+        "{actor} restored civil fellowship with {target} after years of cold estrangement"
+      ],
+      "friend": [
+        "{actor} struck up a warm friendship with {target} after crossing paths",
+        "{actor} traded cultivation insights with {target}, forging genuine mutual esteem",
+        "{actor} stood beside {target} during a tense moment and gained a firm friend",
+        "{actor} shared wine and candid counsel with {target}, cementing a new fellowship",
+        "{actor} discovered unexpected common ground with {target}",
+        "{actor} earned {target}'s warm gratitude through timely aid",
+        "{actor} and {target} parted on cordial terms, bound by fresh trust",
+        "{actor} spoke late into the evening with {target}, planting seeds of lasting friendship",
+        "{actor} exchanged parting tokens of goodwill with {target}",
+        "{actor} formed a promising friendship with {target} amid shifting currents"
+      ],
+      "default": [
+        "{actor} struck up a warm fellowship with {target} after crossing paths",
+        "{actor} traded cultivation insights with {target}, forging genuine mutual esteem",
+        "{actor} shared wine and candid counsel with {target}, cementing a new bond",
+        "{actor} discovered unexpected common ground with {target}",
+        "{actor} earned {target}'s warm gratitude through timely aid",
+        "{actor} exchanged parting tokens of goodwill with {target}"
+      ]
+    },
+    "cores_coloc_betrayal": {
+      "betrayal": [
+        "{actor} broke faith with {target} in a stinging act of betrayal",
+        "{actor} turned abruptly against {target}, shattering a hard-won trust",
+        "{actor} leaked {target}'s confidential plans to hostile rivals",
+        "{actor} abandoned {target} at a critical juncture to serve private ends",
+        "{actor} violated a solemn promise made to {target}",
+        "{actor} traded {target}'s trust for cold advantage",
+        "{actor} dealt {target} a treacherous blow that poisoned all future dealings",
+        "{actor} severed fellowship with {target} through calculated duplicity",
+        "{actor} chose ruthless self-interest over loyalty to {target}",
+        "{actor} left {target} reeling from an unexpected stab in the back"
+      ],
+      "grudge": [
+        "{actor} clashed bitterly with {target}, sparking a sharp new grudge",
+        "{actor} traded barbed words with {target} that hardened into lasting enmity",
+        "{actor} swore cold resentment against {target} after a stinging slight",
+        "{actor} and {target} parted in icy hostility, nursing an unforgiving grudge",
+        "{actor} vowed never to overlook the humiliation suffered before {target}",
+        "{actor} drew a harsh line against {target}, turning rivalry into open malice",
+        "{actor} walked away from {target} with bitter resentment etched deep",
+        "{actor} and {target} locked eyes in cold anger, seeding a dangerous feud"
+      ],
+      "ambush": [
+        "{actor} sprang a treacherous ambush upon unsuspecting {target}",
+        "{actor} struck {target} from behind after feigning peaceful passage",
+        "{actor} lured {target} into a covert snare, shattering every shred of trust",
+        "{actor} turned blades on {target} at an unguarded moment",
+        "{actor} laid a cold-blooded trap for {target} beneath a courteous facade",
+        "{actor} broke an unspoken truce by ambushing {target} without warning",
+        "{actor} exploited {target}'s lowered guard to launch a vicious surprise strike",
+        "{actor} repaid {target}'s civility with a sudden, ruthless ambush"
+      ],
+      "theft": [
+        "{actor} slipped away with spoils rightly claimed by {target}",
+        "{actor} double-crossed {target} to seize contested valuables during the confusion",
+        "{actor} broke a shared compact and plundered {target}'s hard-won gains",
+        "{actor} vanished into the night after stripping {target}'s stash of rare goods",
+        "{actor} pocketed prized findings behind {target}'s back, turning partner into foe",
+        "{actor} betrayed {target}'s trust for a swift grab of spirit wealth"
+      ],
+      "default": [
+        "{actor} broke faith with {target} in a stinging act of betrayal",
+        "{actor} turned abruptly against {target}, shattering a fragile understanding",
+        "{actor} undermined {target} from within, sowing bitter enmity",
+        "{actor} sabotaged {target}'s careful arrangements behind closed doors",
+        "{actor} dealt {target} a treacherous blow that poisoned all future dealings",
+        "{actor} left {target} reeling from an unexpected stab in the back"
+      ]
+    },
+    "cores_dynamic_era_shift": {
+      "warring_sects": [
+        "rising border clashes and hegemonic friction ushered the continent into the {era}",
+        "unbridled sect rivalries broke long truces, heralding the {era}",
+        "war drums and contested frontiers announced the grim dawn of the {era}",
+        "blood feuds and marching banners plunged the provinces into the {era}",
+        "broken treaties and sharp ambition inaugurated the turbulent {era}",
+        "escalating martial campaigns drew every major hall into the {era}"
+      ],
+      "immortal_ascendance": [
+        "a surge of apex breakthroughs and awakened Ways heralded the {era}",
+        "flourishing Nascent Soul and Deity Transformation masters ushered in the {era}",
+        "radiant omens and soaring cultivation achievements announced the {era}",
+        "an extraordinary wave of prodigies and ascendant elders opened the {era}",
+        "vibrant spirit tides and triumphant tribulations inaugurated the {era}",
+        "the continent entered the celebrated {era} as high-realm paragons multiplied"
+      ],
+      "golden_trade": [
+        "bustling auctions and thriving trunk routes ushered in the {era}",
+        "peaceful sea lanes and swelling market vaults heralded the {era}",
+        "flourishing merchant pavilions and steady prices opened the {era}",
+        "brisk spirit-stone commerce across regional hubs announced the {era}",
+        "expanding caravans and grand gatherings inaugurated the {era}",
+        "prosperous trade covenants carried the continent into the {era}"
+      ],
+      "demon_tide": [
+        "surging beast tides and frontier calamities cast the realm into the {era}",
+        "collapsing wards and spreading dark omens heralded the {era}",
+        "relentless crises and prowling horrors plunged borderlands into the {era}",
+        "shattered outposts and demonic unrest announced the perilous {era}",
+        "grim portents from wild wastes inaugurated the harrowing {era}",
+        "mounting catastrophes forced surviving sects to brace for the {era}"
+      ],
+      "waning_qi": [
+        "thinning spirit veins and growing scarcity ushered the continent into the {era}",
+        "fading ambient Spirit Qi and fierce resource hoarding heralded the {era}",
+        "austere harvests and stubborn bottlenecks announced the {era}",
+        "dwindling spiritual abundance cast rival sects into the {era}",
+        "tightening spirit-vein competition inaugurated the lean {era}",
+        "quiet spiritual ebb drew cultivators everywhere into the {era}"
+      ],
+      "great_compact": [
+        "sustained peace and respected covenants ushered the continent into the {era}",
+        "diplomatic restraint and grand construction works heralded the {era}",
+        "a rare stretch of continental accord opened the tranquil {era}",
+        "strong pact diplomacy and calm borders announced the {era}",
+        "harmonious sect relations and thriving commons inaugurated the {era}",
+        "steady stewardship across major mountain gates brought forth the {era}"
+      ],
+      "default": [
+        "shifting continental currents ushered the cultivation world into the {era}",
+        "decades of gathering change culminated in the dawn of the {era}",
+        "chroniclers marked the unmistakable arrival of the {era}",
+        "the continent turned a historic page into the {era}",
+        "deep geopolitical and spiritual tides announced the {era}",
+        "a fresh historical climate settled across the land as the {era} began"
+      ]
+    },
+    "cores_great_power_shift": {
+      "hegemon_change": [
+        "{sect} claimed undisputed primacy as continental hegemon, eclipsing {other_sect}",
+        "{sect} rose above all peers to seize the foremost Great Power seat",
+        "{sect} overtook {other_sect} to stand alone at the apex of continental might",
+        "{sect} asserted commanding hegemony over the Top-6 Great Powers",
+        "{sect} outstripped rival powers to become the realm's paramount arbiter",
+        "{sect} assumed the mantle of foremost hegemon, prompting wary coalition murmurs"
+      ],
+      "top6_enter": [
+        "{sect} broke into the Top-6 Great Powers, reshaping continental diplomacy",
+        "{sect} climbed into the elite ranks of the Top-6 Great Powers",
+        "{sect} earned recognition among the continent's six foremost powers",
+        "{sect} surged upward into the Top-6 ledger on surging strength and territory",
+        "{sect} claimed a coveted seat among the six Great Powers",
+        "{sect} forced older dynasties to make room among the Top-6 Great Powers"
+      ],
+      "top6_exit": [
+        "{sect} slipped from the Top-6 Great Powers as rivals surged past",
+        "{sect} yielded its place among the six foremost powers after seasons of decline",
+        "{sect} fell outside the Top-6 rankings, dimming centuries of proud standing",
+        "{sect} lost its Great Power seat amid tightening regional competition",
+        "{sect} watched its name drop from the continent's Top-6 roster",
+        "{sect} ceded ground in the grand rankings, exiting the Top-6 Great Powers"
+      ],
+      "sect_promoted": [
+        "{sect} ascended from minor standing to full Great Sect rank",
+        "{sect} carved out sovereign authority and rose as a newly recognized Great Sect",
+        "{sect} crowned years of steady expansion with elevation to Great Sect status",
+        "{sect} stepped onto the continental stage as a newly promoted Great Sect",
+        "{sect} broke free of minor status to stand beside the realm's Great Sects",
+        "{sect} secured lasting regional dominion, earning the mantle of a Great Sect"
+      ],
+      "sect_demoted": [
+        "{sect} lost its Great Sect standing after prolonged erosion of elders and lands",
+        "{sect} bowed to diminished fortunes and stepped down to minor sect rank",
+        "{sect} relinquished Great Sect status as surviving halls consolidated under pressure",
+        "{sect} faded from Great Sect rank following years without apex leadership",
+        "{sect} saw its proud mountain gate demoted to minor standing",
+        "{sect} yielded its Great Sect seat, entering a humbler chapter of survival"
+      ],
+      "sect_shattered": [
+        "{sect} collapsed completely, its mountain gate shattered and its banner broken",
+        "{sect} fell from the map in catastrophic ruin, scattering surviving disciples",
+        "{sect} suffered utter dissolution as its last seat crumbled into wreckage",
+        "{sect} vanished from active politics when its ancestral halls were broken apart",
+        "{sect} met a devastating end, leaving only ruins and scattered survivors behind",
+        "{sect} broke apart in calamitous downfall, ending a storied dynastic run"
+      ],
+      "default": [
+        "{sect} triggered a decisive shift in the continental Great Power ledger",
+        "{sect} altered the balance of hegemony across the cultivation world",
+        "{sect} drew urgent attention from rival chancelleries after a major shift in rank",
+        "{sect} reshaped the upper hierarchy of regional powers",
+        "{sect} forced neighboring realms to recalibrate their alliances",
+        "{sect} marked a memorable turn in the grand contest of Great Powers"
+      ]
+    },
+    "cores_ruin_formed": {
+      "fallen_great_sect": [
+        "the collapsed seat of {sect} became a permanent ruin haunted by shattered wards",
+        "the fallen halls of {sect} were scarred into an enduring ruin on the continent",
+        "smoke cleared over {sect}'s broken stronghold to reveal a solemn permanent ruin",
+        "what remained of {sect}'s grand terraces passed into desolate ruin",
+        "the downfall of {sect} carved a stark new ruin across its former heartland",
+        "ancient pillars of {sect} tumbled into a permanent landmark of ruin"
+      ],
+      "mega_battle": [
+        "a devastating mega-battle scorched {place} into a permanent battlefield ruin",
+        "fierce armies tore {place} apart, leaving a scarred ruin of splintered banners",
+        "titanic combat carved an unforgettable field of ruin across {place}",
+        "countless fallen cultivators left {place} transformed into a haunted battleground",
+        "the fury of a continental clash turned {place} into an enduring monument of ruin",
+        "shattered formations and cratered earth sealed {place} as a grim battlefield ruin"
+      ],
+      "hoa_than_fall": [
+        "the fall of Deity Transformation master {actor} scarred {place} into a resonant ruin",
+        "unleashed laws from apex master {actor}'s demise etched a lasting ruin upon {place}",
+        "the passing of {actor} left {place} steeped in lingering aura and solemn ruin",
+        "heaven-shaking remnants of {actor}'s final stand marked {place} as an enduring ruin",
+        "a mighty Deity Transformation demise turned {place} into a storied site of pilgrimage and ruin",
+        "lingering pressure from {actor}'s fall forever transformed {place} into a mythic ruin"
+      ],
+      "monument": [
+        "surviving elders raised a solemn monument honoring {actor}'s passing",
+        "a quiet memorial stele was carved to commemorate {actor}'s towering legacy",
+        "grateful halls consecrated a lasting monument where {actor}'s journey concluded",
+        "stone tablets were set in silent tribute to {actor}'s extraordinary life",
+        "a revered landmark took form to keep {actor}'s memory alive across centuries",
+        "disciples gathered to dedicate an enduring monument to {actor}"
+      ],
+      "default": [
+        "cataclysmic upheaval carved a permanent ruin across {place}",
+        "shattered stone and lingering qi turned {place} into an enduring ruin",
+        "a grim landmark of ruin took root where proud structures once stood",
+        "the scars of recent turmoil etched a lasting ruin into the continent",
+        "broken arrays and fallen timber marked {place} as a solemn new ruin",
+        "travelers began speaking in hushed tones of the newly formed ruin at {place}"
+      ]
+    },
+    "art_prefixes": [
+      "Azure",
+      "Crimson",
+      "Jade",
+      "Void",
+      "Starfall",
+      "Cloud",
+      "Frost",
+      "Thunder",
+      "Radiant",
+      "Obsidian",
+      "Gilded",
+      "Misty",
+      "Scarlet",
+      "Astral",
+      "Silent",
+      "Ninefold"
+    ],
+    "art_cores": [
+      "Lotus",
+      "Dragon",
+      "Phoenix",
+      "Crane",
+      "Tiger",
+      "River",
+      "Mountain",
+      "Gale",
+      "Moon",
+      "Sun",
+      "Pine",
+      "Plum",
+      "Willow",
+      "Wave",
+      "Peak",
+      "Spirit"
+    ],
+    "art_suffixes": [
+      "Sword Scripture",
+      "Palm Canon",
+      "Breath Sutra",
+      "Dao Mantra",
+      "Soul Method",
+      "Fist Manual",
+      "Sabre Form",
+      "Mind Codex",
+      "Step Art",
+      "Seal Verse",
+      "Finger Technique",
+      "Qi Treatise"
+    ],
+    "relic_prefixes": [
+      "Crimson",
+      "Azure",
+      "Starlight",
+      "Void",
+      "Frost",
+      "Thunder",
+      "Gilded",
+      "Moonlit",
+      "Obsidian",
+      "Spirit",
+      "Cloud",
+      "Celestial",
+      "Verdant",
+      "Dusk",
+      "Dawn",
+      "Ancient"
+    ],
+    "relic_cores": [
+      "Jade",
+      "Lotus",
+      "Phoenix",
+      "Dragon",
+      "Bronze",
+      "Crystal",
+      "Amber",
+      "Cinnabar",
+      "Silver",
+      "Coral",
+      "Crane",
+      "Tortoise",
+      "Bamboo",
+      "Pearl",
+      "Inkstone",
+      "Silk"
+    ],
+    "relic_suffixes": [
+      "Mirror",
+      "Bell",
+      "Cauldron",
+      "Seal",
+      "Blade",
+      "Sword",
+      "Pagoda",
+      "Banner",
+      "Orb",
+      "Flute",
+      "Brush",
+      "Lamp"
+    ],
+    "lineage_blood_formats": [
+      "House of {founder}",
+      "{surname} Bloodline Clan",
+      "{surname} Branch Clan",
+      "Ancestral House of {surname}"
+    ],
+    "lineage_sumon_formats": [
+      "{founder} Dao Lineage",
+      "School of {founder}",
+      "{founder} Teaching Line",
+      "{founder} Inheritance"
+    ],
+    "frame_banks": [
+      {
+        "id": "witness",
+        "join": " ",
+        "weight": 4,
+        "parts": [
+          [
+            "Seasoned",
+            "Wandering",
+            "Local",
+            "Alert",
+            "Veteran",
+            "Quiet",
+            "Frontier",
+            "Traveling",
+            "Shrewd",
+            "Watchful",
+            "Weary",
+            "Keen",
+            "Grizzled",
+            "Solemn",
+            "Sharp",
+            "Patient",
+            "Cautious",
+            "Vigilant",
+            "Sober",
+            "Wary"
+          ],
+          [
+            "chroniclers",
+            "scouts",
+            "stewards",
+            "elders",
+            "wanderers",
+            "merchants",
+            "disciples",
+            "observers",
+            "envoys",
+            "wayfarers",
+            "scribes",
+            "guards",
+            "scholars",
+            "couriers",
+            "keepers",
+            "artisans",
+            "patrols",
+            "travelers"
+          ],
+          [
+            "noted that",
+            "recounted how",
+            "recorded how",
+            "whispered that",
+            "witnessed how",
+            "reported that",
+            "marked how",
+            "recalled how",
+            "learned that",
+            "saw how",
+            "heard that",
+            "observed how",
+            "confirmed that",
+            "chronicled how",
+            "murmured that",
+            "related how"
+          ]
+        ]
+      },
+      {
+        "id": "winds",
+        "join": " ",
+        "weight": 2,
+        "parts": [
+          [
+            "Autumn",
+            "Winter",
+            "Spring",
+            "Summer",
+            "Mountain",
+            "Chilly",
+            "Evening",
+            "Morning",
+            "Distant",
+            "Bitter",
+            "Gentle",
+            "Restless",
+            "Brisk",
+            "Night"
+          ],
+          [
+            "winds",
+            "gales",
+            "breezes",
+            "gusts",
+            "drafts",
+            "squalls"
+          ],
+          [
+            "swept past as",
+            "drifted by while",
+            "blew softly as",
+            "rolled past while",
+            "whispered as",
+            "stirred the pines as",
+            "rose sharply while",
+            "died down as",
+            "curled overhead while",
+            "carried rumor as"
+          ]
+        ]
+      },
+      {
+        "id": "mists",
+        "join": " ",
+        "weight": 2,
+        "parts": [
+          [
+            "Autumn",
+            "Winter",
+            "Spring",
+            "Morning",
+            "Evening",
+            "Pale",
+            "Heavy",
+            "Silver",
+            "Cold",
+            "Grey",
+            "Thin",
+            "Drifting"
+          ],
+          [
+            "mists",
+            "rains",
+            "clouds",
+            "showers",
+            "fogs",
+            "hazes"
+          ],
+          [
+            "settled while",
+            "lingered as",
+            "gathered when",
+            "cleared as",
+            "drifted past while",
+            "rolled in as",
+            "lifted slowly when",
+            "hung low while",
+            "veiled the ridges as",
+            "thinned out when"
+          ]
+        ]
+      },
+      {
+        "id": "sounds",
+        "join": " ",
+        "weight": 1,
+        "parts": [
+          [
+            "Evening",
+            "Morning",
+            "Distant",
+            "Bronze",
+            "Solemn",
+            "Faint",
+            "Deep",
+            "Clear",
+            "Temple",
+            "Watch",
+            "Muffled",
+            "Echoing"
+          ],
+          [
+            "bells",
+            "drums",
+            "gongs",
+            "chimes",
+            "horns"
+          ],
+          [
+            "rang out as",
+            "echoed while",
+            "sounded when",
+            "faded as",
+            "tolled while",
+            "reverberated as",
+            "fell silent when",
+            "carried afar as"
+          ]
+        ]
+      },
+      {
+        "id": "lights",
+        "join": " ",
+        "weight": 1,
+        "parts": [
+          [
+            "Pale",
+            "Warm",
+            "Dim",
+            "Flickering",
+            "Soft",
+            "Golden",
+            "Fading",
+            "Quiet",
+            "Amber",
+            "Crimson",
+            "Silver",
+            "Distant"
+          ],
+          [
+            "lanterns",
+            "embers",
+            "torches",
+            "lamps",
+            "candles"
+          ],
+          [
+            "glowed as",
+            "lingered while",
+            "dimmed as",
+            "shimmered while",
+            "swayed softly as",
+            "burned low while",
+            "cast long shadows as",
+            "wavered when"
+          ]
+        ]
+      },
+      {
+        "id": "temporal",
+        "join": ", ",
+        "weight": 2,
+        "parts": [
+          [
+            "Before",
+            "After",
+            "During",
+            "Through",
+            "Amid"
+          ],
+          [
+            "quiet",
+            "misty",
+            "frosty",
+            "restless",
+            "solemn",
+            "moonlit",
+            "chilly",
+            "still",
+            "stormy",
+            "hushed",
+            "pale",
+            "golden"
+          ],
+          [
+            "twilight",
+            "dusk",
+            "nightfall",
+            "daybreak",
+            "evenings",
+            "mornings",
+            "nights",
+            "watches"
+          ]
+        ]
+      }
+    ]
+  }
+}

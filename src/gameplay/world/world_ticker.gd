@@ -491,6 +491,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 
 	# --- S2: Spring lost-item decay & TalentPlace recompute, then People pass ---
 	var use_native_s2: bool = _WorldSimBackend.is_native_available()
+	var s2_mort_mult: float = StorytellerRules.mult(_db, "mortality_mult", _gd)
+	var s2_bt_mult: float = StorytellerRules.mult(_db, "breakthrough_mult", _gd)
+	var s2_storyteller_custom: bool = (
+		not is_equal_approx(s2_mort_mult, 1.0) or not is_equal_approx(s2_bt_mult, 1.0)
+	)
 	var living_list: Array = [] if use_native_s2 else _db.living_raw()
 	if season == 0:
 		for item in ItemRarity.decay_lost(_gd, _db, year):
@@ -550,6 +555,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var has_perk_life: bool = not perk_life_pct.is_empty()
 	var waning_touches_slots: bool = _s2.waning_touches_slots
 	var fated_bt_p: float = float(ProgressionEdges.config(_gd).npc.fated_breakthrough_per_season)
+	var eff_fated_bt_p_gd: float = _S2.effective_fated_bt_prob(fated_bt_p, s2_bt_mult)
 	var update_power: bool = ratings == null or not ratings.enabled()
 	if tp_ctx.is_empty():
 		tp_ctx = TalentPlace.season_ctx(_gd, _db, null)
@@ -628,7 +634,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var ran_native_s2: bool = false
 	var nat_s2: Dictionary = {}
 	var soa_has_deaths: bool = false
-	if use_native_s2:
+	if use_native_s2 or s2_storyteller_custom:
 		nat_s2 = _s2.run_s2_people_native(
 			rng,
 			year,
@@ -904,6 +910,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					for r in tr_v as Array:
 						if (r as Dictionary).get("stat") == "cultivation_speed_pct":
 							tie_pct += float((r as Dictionary).get("value", 0.0))
+				if not is_beast:
+					tie_pct += _db.s2_extra_cult_pct(p)
 				var tp_mult: float = 1.0
 				if not is_beast:
 					if not tp_use_formula:
@@ -980,9 +988,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					)
 					p["bt_fate"] = fate
 				var eff_bt_p_gd: float = (
-					fated_bt_p * _S2.ht_breakthrough_dampener(living_ht_gd, ht_bypass_gd, ht_damp5_gd, ht_damp6_gd)
+					eff_fated_bt_p_gd * _S2.ht_breakthrough_dampener(living_ht_gd, ht_bypass_gd, ht_damp5_gd, ht_damp6_gd)
 					if (not is_beast and realm_index == 3)
-					else fated_bt_p
+					else eff_fated_bt_p_gd
 				)
 				if bool(fate.ok) and rng.randf() < eff_bt_p_gd:
 					if not p.has("level_peak"):
@@ -1002,15 +1010,15 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 						_builds.refresh_power(pid_s)
 					else:
 						_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
-					news.append(
-						_demographics.log_event(
-							year,
-							season,
-							"tick_breakthrough",
-							texts,
-							{"a": pid_s, "realm": realm_names[realm_index], "realm_index": realm_index}
-						)
+					var bt_eid_gd: String = _demographics.log_event(
+						year,
+						season,
+						"tick_breakthrough",
+						texts,
+						{"a": pid_s, "realm": realm_names[realm_index], "realm_index": realm_index}
 					)
+					news.append(bt_eid_gd)
+					_s2.record_breakthrough_memory(p, pid_s, realm_index, bt_eid_gd, year, season)
 			if is_beast:
 				s6_npc_beasts.append(p)
 			else:
@@ -1538,6 +1546,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		last_s8_3_timing["encounters"] = int(s8_3_res.get("encounters", 0))
 		last_s8_3_timing["duels"] = int(s8_3_res.get("duels", 0))
 		last_s8_3_timing["deaths"] = int(s8_3_res.get("deaths", 0))
+		last_s8_3_timing["milestones_started"] = int(s8_3_res.get("milestones_started", 0))
+		last_s8_3_timing["milestones_resolved"] = int(s8_3_res.get("milestones_resolved", 0))
 		if do_prof:
 			prof["S8_3_agency"] = Time.get_ticks_usec() - s8_t0
 			prof["S8_3_eval_us"] = int(roundf(float(last_s8_3_timing.get("eval_ms", 0.0)) * 1000.0))
@@ -2585,11 +2595,15 @@ static func _record_s11_watch_retained(
 				continue
 			dead_watch_cands.append(w_pid)
 
-	# Pre-filter events strictly older than max(cutoff_year, agency_cutoff_year) before scanning ties/world tables.
+	# Pre-filter events strictly older than max(intent_cutoff_year, cutoff_year, agency_cutoff_year) before scanning ties/world tables.
 	var events_view: Dictionary = db.table_view("events")
 	var cutoff_year: int = year - news_keep_years
 	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
-	var max_cutoff: int = maxi(cutoff_year, agency_cutoff_year) if news_keep_years > 0 else agency_cutoff_year
+	var intent_cutoff_year: int = year - _Pruning._TRANSIENT_INTENT_KEEP_YEARS
+	var max_cutoff: int = maxi(
+		intent_cutoff_year,
+		maxi(cutoff_year, agency_cutoff_year) if news_keep_years > 0 else agency_cutoff_year
+	)
 	var old_event_cands: Array = []
 	for raw_eid in events_view:
 		var ev_v: Variant = events_view[raw_eid]

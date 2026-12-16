@@ -98,6 +98,8 @@ static func ensure(db: WorldDB) -> Dictionary:
 			"wars": [],
 			"dynasties": {},
 			"artifacts": {},
+			"dao_lineages": {},
+			"dynamic_techniques_count": 0,
 			"next_seq": 1,
 			"seeded_history_ids": {},
 		}
@@ -117,6 +119,12 @@ static func ensure(db: WorldDB) -> Dictionary:
 			dirty = true
 		if not (rec.get("artifacts") is Dictionary):
 			rec["artifacts"] = {}
+			dirty = true
+		if not (rec.get("dao_lineages") is Dictionary):
+			rec["dao_lineages"] = {}
+			dirty = true
+		if not rec.has("dynamic_techniques_count") or int(rec.get("dynamic_techniques_count", 0)) < 0:
+			rec["dynamic_techniques_count"] = maxi(0, int(rec.get("dynamic_techniques_count", 0)))
 			dirty = true
 		if int(rec.get("next_seq", 0)) < 1:
 			rec["next_seq"] = _recompute_next_seq(rec)
@@ -1314,6 +1322,18 @@ static func referenced_person_ids(db: WorldDB) -> Dictionary:
 						var fpid: String = str(evd.get("from_person_id", "")).strip_edges()
 						if fpid != "":
 							out[fpid] = true
+	var lins: Variant = rec.get("dao_lineages", null)
+	if lins is Dictionary:
+		for lid in (lins as Dictionary):
+			var lv: Variant = (lins as Dictionary)[lid]
+			if lv is Dictionary:
+				var ld: Dictionary = lv as Dictionary
+				var fid: String = str(ld.get("founder_id", "")).strip_edges()
+				if fid != "":
+					out[fid] = true
+				var hid: String = str(ld.get("heir_id", "")).strip_edges()
+				if hid != "":
+					out[hid] = true
 	return out
 
 

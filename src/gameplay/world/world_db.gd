@@ -618,6 +618,66 @@ func mark_s2_dirty_slot(sl: int) -> void:
 		_mark_ag_nat_dirty_slot(sl)
 
 
+## Computes non-stacking DaoLineages + bounded milestone cultivation speed bonus (in pct points)
+## for S2 people ticks without cyclic preloads (100% identical between Native and Forced-GDScript).
+func s2_extra_cult_pct(p: Dictionary) -> float:
+	if p.is_empty() or p.get("is_beast") == true:
+		return 0.0
+	var extra: float = 0.0
+	if p.has("dao_lineage_id") or p.has("su_mon_lineage_id"):
+		var w_tbl_v: Variant = _tables.get("world", null)
+		if w_tbl_v is Dictionary:
+			var led_v: Variant = (w_tbl_v as Dictionary).get("w_world_ledgers", null)
+			if led_v is Dictionary:
+				var lins_v: Variant = (led_v as Dictionary).get("dao_lineages", null)
+				if lins_v is Dictionary and not (lins_v as Dictionary).is_empty():
+					var lins: Dictionary = lins_v as Dictionary
+					var max_cb: float = 0.0
+					for k_lin in ["dao_lineage_id", "su_mon_lineage_id"]:
+						var lid_v: Variant = p.get(k_lin, null)
+						if lid_v is String and (lid_v as String) != "":
+							var lv: Variant = lins.get(lid_v as String, null)
+							if lv is Dictionary:
+								var cb: float = clampf(float((lv as Dictionary).get("cult_bonus", 0.0)), 0.0, 0.08)
+								if cb > max_cb:
+									max_cb = cb
+					extra += max_cb
+	var ms_v: Variant = p.get("milestone_cult_bonus", null)
+	if ms_v != null:
+		var ms_f: float = float(ms_v)
+		if ms_f > 0.0:
+			extra += clampf(ms_f, 0.0, 0.08)
+	return extra * 100.0
+
+
+## Computes non-stacking DaoLineages breakthrough chance bonus (`<= +0.03`) for S2 people ticks.
+func s2_lineage_bt_bonus(p: Dictionary) -> float:
+	if p.is_empty() or p.get("is_beast") == true:
+		return 0.0
+	if not p.has("dao_lineage_id") and not p.has("su_mon_lineage_id"):
+		return 0.0
+	var w_tbl_v: Variant = _tables.get("world", null)
+	if not (w_tbl_v is Dictionary):
+		return 0.0
+	var led_v: Variant = (w_tbl_v as Dictionary).get("w_world_ledgers", null)
+	if not (led_v is Dictionary):
+		return 0.0
+	var lins_v: Variant = (led_v as Dictionary).get("dao_lineages", null)
+	if not (lins_v is Dictionary) or (lins_v as Dictionary).is_empty():
+		return 0.0
+	var lins: Dictionary = lins_v as Dictionary
+	var max_bb: float = 0.0
+	for k_lin in ["dao_lineage_id", "su_mon_lineage_id"]:
+		var lid_v: Variant = p.get(k_lin, null)
+		if lid_v is String and (lid_v as String) != "":
+			var lv: Variant = lins.get(lid_v as String, null)
+			if lv is Dictionary:
+				var bb: float = clampf(float((lv as Dictionary).get("bt_bonus", 0.0)), 0.0, 0.03)
+				if bb > max_bb:
+					max_bb = bb
+	return max_bb
+
+
 ## Updates [member _s2_tie_cult_pct] in place in O(1) when only `tie_rows` changed.
 func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
 	if not _s2_soa_ready or pid == "":
@@ -626,7 +686,11 @@ func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
 	if sl_v != null:
 		var sl: int = int(sl_v)
 		if sl >= 0 and sl < _s2_tie_cult_pct.size():
-			_s2_tie_cult_pct[sl] = pct
+			var extra_pct: float = 0.0
+			var pv: Variant = _tables.people.get(pid, null)
+			if pv is Dictionary:
+				extra_pct = s2_extra_cult_pct(pv as Dictionary)
+			_s2_tie_cult_pct[sl] = pct + extra_pct
 
 
 ## Forces a full People Sim SoA rebuild on the next [method ensure_people_soa].
@@ -1455,12 +1519,15 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 			var lb_f: float = float(p["lifespan_bonus"])
 			if lb_f != 0.0:
 				s2_lifespan_bonus[sl] = lb_f
+		var tie_pct_init: float = 0.0
 		if "tie_rows" in p:
 			var tr_v: Variant = p["tie_rows"]
 			if tr_v is Array and not (tr_v as Array).is_empty():
-				var tie_pct: float = _s2_tie_cult_sum(tr_v as Array)
-				if tie_pct != 0.0:
-					s2_tie_cult_pct[sl] = tie_pct
+				tie_pct_init = _s2_tie_cult_sum(tr_v as Array)
+		if not is_beast:
+			tie_pct_init += s2_extra_cult_pct(p)
+		if tie_pct_init != 0.0:
+			s2_tie_cult_pct[sl] = tie_pct_init
 		if "prov" in p or "stone_boost" in p:
 			var pv_f: float = float(p["prov"]) if ("prov" in p and p["prov"] != null) else 0.0
 			var sb_f: float = float(p["stone_boost"]) if ("stone_boost" in p and p["stone_boost"] != null) else 0.0
@@ -1511,12 +1578,15 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 				if life_pct != 0.0:
 					s2_perk_life_mult[sl] = maxf(0.0, 1.0 + life_pct / 100.0)
 		s2_edge_score_base[sl] = score_total
+		var cap_add_init: float = 0.0
 		if has_cap_add and "capabilities" in p:
 			var caps_v: Variant = p["capabilities"]
 			if caps_v is Array and not (caps_v as Array).is_empty():
-				var cap_add: float = _s2_eval_caps(caps_v as Array, cap_p_step_add)
-				if cap_add != 0.0:
-					s2_cap_p_step_add[sl] = cap_add
+				cap_add_init = _s2_eval_caps(caps_v as Array, cap_p_step_add)
+		if not is_beast:
+			cap_add_init += s2_lineage_bt_bonus(p)
+		if cap_add_init != 0.0:
+			s2_cap_p_step_add[sl] = cap_add_init
 	_s2_age = s2_age
 	_s2_flags = s2_flags
 	_s2_realm = s2_realm
@@ -1670,7 +1740,8 @@ func _sync_s2_slot(
 	)
 	var tr_v: Variant = p.get("tie_rows")
 	_s2_tie_cult_pct[sl] = (
-		_s2_tie_cult_sum(tr_v as Array) if (tr_v is Array and not (tr_v as Array).is_empty()) else 0.0
+		(_s2_tie_cult_sum(tr_v as Array) if (tr_v is Array and not (tr_v as Array).is_empty()) else 0.0)
+		+ (0.0 if is_beast else s2_extra_cult_pct(p))
 	)
 	var pv_f: float = float(p["prov"]) if ("prov" in p and p["prov"] != null) else 0.0
 	var sb_f: float = float(p["stone_boost"]) if ("stone_boost" in p and p["stone_boost"] != null) else 0.0
@@ -1731,9 +1802,12 @@ func _sync_s2_slot(
 	_s2_edge_score_base[sl] = score_total
 	var caps_v: Variant = p.get("capabilities")
 	_s2_cap_p_step_add[sl] = (
-		_s2_eval_caps(caps_v as Array, _s2_ctx_cap_p_step_add)
-		if (not _s2_ctx_cap_p_step_add.is_empty() and caps_v is Array and not (caps_v as Array).is_empty())
-		else 0.0
+		(
+			_s2_eval_caps(caps_v as Array, _s2_ctx_cap_p_step_add)
+			if (not _s2_ctx_cap_p_step_add.is_empty() and caps_v is Array and not (caps_v as Array).is_empty())
+			else 0.0
+		)
+		+ (0.0 if is_beast else s2_lineage_bt_bonus(p))
 	)
 
 
@@ -2411,7 +2485,7 @@ func set_person_flag_raw(pid: String, key: String, val: Variant) -> bool:
 ## `_tables["people"][pid]` in O(1) without flushing `_s2_age`, dirtying People Sim SoA, or
 ## updating unrelated secondary indices (`ADR-0017`). Erases `"agent"` when [param agent] is `null`.
 ## Returns `false` if [param pid] is absent.
-func set_person_agent_raw(pid: String, agent: Variant, mark_milestone: bool = false) -> bool:
+func set_person_agent_raw(pid: String, agent: Variant, mark_milestone: bool = false, sync_native: bool = true) -> bool:
 	if pid == "":
 		return false
 	var tbl_v: Variant = _tables.get("people")
@@ -2427,7 +2501,7 @@ func set_person_agent_raw(pid: String, agent: Variant, mark_milestone: bool = fa
 		rec["agent"] = agent
 	if mark_milestone:
 		rec["has_ledger_or_biography_milestone"] = true
-	if (_ag_soa_ready or _ag_native_synced) and _slots_on:
+	if sync_native and (_ag_soa_ready or _ag_native_synced) and _slots_on:
 		var sl_v: Variant = _person_slot.get(pid)
 		if sl_v != null:
 			var sl_i: int = int(sl_v)
@@ -6283,6 +6357,8 @@ static func _compact_people_table(
 					var lc_c: Dictionary = lc_src if copy_tables else lc_src.duplicate(false)
 					lc_c.erase("variants")
 					out_p["linh_can"] = lc_c
+		if out_p.has("memories") and out_p["memories"] is Array and not (out_p["memories"] as Array).is_empty():
+			out_p["memories"] = _pack_person_memories(out_p["memories"] as Array, copy_tables)
 		if not is_dead_stub and out_p.has("techniques") and out_p["techniques"] is Dictionary and not (out_p["techniques"] as Dictionary).is_empty():
 			var src_techs: Dictionary = out_p["techniques"] as Dictionary
 			var any_dedup: bool = false
@@ -6696,7 +6772,74 @@ static func _hydrate_tech_defs_map(raw_td: Dictionary, td_shared: Array, share_d
 	return out
 
 
+static func _pack_person_memories(mems: Array, copy_tables: bool) -> Array:
+	var out: Array = []
+	out.resize(mems.size())
+	for i in mems.size():
+		var mv: Variant = mems[i]
+		if mv is Dictionary:
+			var md: Dictionary = mv as Dictionary
+			if md.has("yr") and md.has("s") and md.has("kind"):
+				var known_sz: int = 3
+				var has_ref: bool = md.has("ref_id")
+				if has_ref:
+					known_sz += 1
+				var has_params: bool = md.has("params")
+				if has_params:
+					known_sz += 1
+				var has_key: bool = md.has("key")
+				if has_key:
+					known_sz += 1
+				if md.size() == known_sz:
+					var yr_v: Variant = md["yr"]
+					var s_v: Variant = md["s"]
+					var k_v: Variant = md["kind"]
+					if has_key:
+						var p_v: Variant = md["params"] if has_params else null
+						if copy_tables and p_v is Dictionary:
+							p_v = (p_v as Dictionary).duplicate(true)
+						out[i] = [yr_v, s_v, k_v, md["ref_id"] if has_ref else null, p_v, md["key"]]
+					elif has_params:
+						var p_v2: Variant = md["params"]
+						if copy_tables and p_v2 is Dictionary:
+							p_v2 = (p_v2 as Dictionary).duplicate(true)
+						out[i] = [yr_v, s_v, k_v, md["ref_id"] if has_ref else null, p_v2]
+					elif has_ref:
+						out[i] = [yr_v, s_v, k_v, md["ref_id"]]
+					else:
+						out[i] = [yr_v, s_v, k_v]
+					continue
+		out[i] = mv.duplicate(true) if (copy_tables and (mv is Dictionary or mv is Array)) else mv
+	return out
+
+
+static func _hydrate_person_memories(person: Dictionary) -> void:
+	var mems_v: Variant = person.get("memories", null)
+	if not (mems_v is Array):
+		return
+	var mems: Array = mems_v as Array
+	for i in mems.size():
+		var mv: Variant = mems[i]
+		if mv is Array:
+			var a: Array = mv as Array
+			var sz: int = a.size()
+			if sz >= 3 and sz <= 6:
+				var d: Dictionary = {
+					"yr": int(a[0]),
+					"s": int(a[1]),
+					"kind": str(a[2]),
+				}
+				if sz >= 4 and a[3] != null:
+					d["ref_id"] = str(a[3])
+				if sz >= 5 and a[4] is Dictionary:
+					d["params"] = a[4]
+				if sz >= 6 and a[5] != null:
+					d["key"] = str(a[5])
+				mems[i] = d
+
+
 static func _hydrate_person_compact_fields(person: Dictionary) -> void:
+	_hydrate_person_memories(person)
 	var tp_v: Variant = person.get("thien_phu", null)
 	if tp_v is Array and (tp_v as Array).size() == 6:
 		var tp_arr: Array = tp_v as Array
@@ -6804,6 +6947,7 @@ static func _hydrate_compacted_dead_person(person: Dictionary) -> void:
 		return
 	if not bool(person.get("compacted", false)) and not bool(person.get("cast_compacted", false)):
 		return
+	_hydrate_person_memories(person)
 	# Prevent SessionPersistence.load_dict() from running legacy ladder/tech/tree reallocation
 	# migrations across thousands of dead compacted stubs on every load.
 	if not person.has("level"):

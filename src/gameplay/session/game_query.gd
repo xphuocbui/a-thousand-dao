@@ -8984,6 +8984,15 @@ static func _classify_news_category(s: GameSession, ev: Dictionary) -> String:
 static func _enrich_news_event(s: GameSession, ev: Dictionary) -> Dictionary:
 	var copy: Dictionary = ev.duplicate(true)
 	var data: Dictionary = Dictionary(copy.get("data", {}))
+	if ProseComposer.has_composer_payload(copy):
+		var composed_news: String = ProseComposer.compose_event(
+			_active_l10n_provider(null), copy, s.db if s != null else null
+		)
+		if composed_news != "":
+			copy["text"] = composed_news
+			copy.erase("text_key")
+			if copy.get("data") is Dictionary:
+				(copy["data"] as Dictionary).erase("text_key")
 	var player_id: String = s.player.id if (s != null and s.player != null) else ""
 	var cat: String = _classify_news_category(s, copy)
 	var gp_id: String = _news_gp_id(copy)
@@ -9786,7 +9795,15 @@ static func person_last_event(s: GameSession, person_id: String) -> Dictionary:
 	var evs: Array = s.db.events_of(person_id)
 	if evs.is_empty() or not (evs[-1] is Dictionary):
 		return {}
-	return (evs[-1] as Dictionary).duplicate(true)
+	var copy: Dictionary = (evs[-1] as Dictionary).duplicate(true)
+	if ProseComposer.has_composer_payload(copy):
+		var composed_last: String = ProseComposer.compose_event(_active_l10n_provider(null), copy, s.db)
+		if composed_last != "":
+			copy["text"] = composed_last
+			copy.erase("text_key")
+			if copy.get("data") is Dictionary:
+				(copy["data"] as Dictionary).erase("text_key")
+	return copy
 
 
 # --- Wave B2: Combat Sustain Telemetry, Pre-Commit Build Delta, 24-Fight Realm Benchmark,
@@ -15827,6 +15844,12 @@ static func _format_divine_summary_fallback(
 static func _localize_ripple_title_ro(
 	db: WorldDB, ev: Dictionary, ev_data: Dictionary, provider: Object, is_en: bool
 ) -> String:
+	if ProseComposer.has_composer_payload(ev):
+		var composed_rip: String = ProseComposer.compose_event(
+			provider, ev, db, "en" if (is_en and provider == null) else ""
+		)
+		if composed_rip != "":
+			return composed_rip
 	var ev_type: String = str(ev.get("type", "")).strip_edges()
 	var tkey: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
 	var raw_tp: Variant = ev_data.get("text_params", ev.get("text_params", null))
@@ -17532,9 +17555,26 @@ static func active_arcs(s: GameSession, opts: Dictionary = {}) -> Dictionary:
 			lead_a_name = str(participants[0].get("name", "")).strip_edges()
 		if lead_b_name == "" and participants.size() >= 2:
 			lead_b_name = str(participants[1].get("name", "")).strip_edges()
-		var latest_headline: String = _resolve_arc_headline(
-			provider, vid, fam, stg, max_stg, variants_by_id, lead_a_name, lead_b_name, place_name
-		)
+		var live_last_event_id: String = str(arc.get("last_event_id", "")).strip_edges()
+		if not omniscient and live_last_event_id != "" and not redacted_pids.is_empty():
+			var last_ev_v: Variant = events_tbl.get(live_last_event_id, null)
+			if last_ev_v is Dictionary and _event_references_any_pid(last_ev_v as Dictionary, redacted_pids):
+				live_last_event_id = ""
+
+		var latest_headline: String = ""
+		if live_last_event_id != "":
+			var latest_ev_v: Variant = events_tbl.get(live_last_event_id, null)
+			if latest_ev_v is Dictionary and ProseComposer.has_composer_payload(latest_ev_v as Dictionary):
+				latest_headline = ProseComposer.compose_event(
+					provider,
+					latest_ev_v as Dictionary,
+					db,
+					str(opts.get("locale", "")).strip_edges()
+				)
+		if latest_headline == "":
+			latest_headline = _resolve_arc_headline(
+				provider, vid, fam, stg, max_stg, variants_by_id, lead_a_name, lead_b_name, place_name
+			)
 
 		var raw_cause_ref: String = str(arc.get("cause_ref", "")).strip_edges()
 		var live_cause_ref: String = (
@@ -17550,12 +17590,6 @@ static func active_arcs(s: GameSession, opts: Dictionary = {}) -> Dictionary:
 				var cause_iv_v: Variant = live_divine_causes.get(live_cause_ref, null)
 				if cause_iv_v is Dictionary and _variant_references_any_pid(cause_iv_v, redacted_pids, 4):
 					live_cause_ref = ""
-
-		var live_last_event_id: String = str(arc.get("last_event_id", "")).strip_edges()
-		if not omniscient and live_last_event_id != "" and not redacted_pids.is_empty():
-			var last_ev_v: Variant = events_tbl.get(live_last_event_id, null)
-			if last_ev_v is Dictionary and _event_references_any_pid(last_ev_v as Dictionary, redacted_pids):
-				live_last_event_id = ""
 
 		if search_folded != "":
 			var hay_parts: PackedStringArray = PackedStringArray([

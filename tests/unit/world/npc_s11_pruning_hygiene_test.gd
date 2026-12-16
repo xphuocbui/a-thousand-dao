@@ -176,8 +176,13 @@ func test_old_npc_agency_events_retained_for_tie_cause_active_arc_divine_player_
 	db.put("world", arcs)
 
 	var pruned: int = _Pruning.prune_old_events(db, 1220, "p_player", 50, {}, [], {}, {}, 10)
-	assert_eq(pruned, 1, "only the closed-arc old npc_agency event is pruned")
+	assert_eq(pruned, 2, "closed-arc and watched-only old npc_agency events are both pruned from live events")
 	assert_false(db.has_record("events", ev_closed_arc), "closed-arc old npc_agency event pruned")
+	assert_false(db.has_record("events", ev_watched), "observer_watched participant old npc_agency pruned from live events (P0 isolation)")
+
+	var obs_arch: Array = Array(db.peek_record("world", "w_observer_state").get("archived_events", []))
+	assert_eq(obs_arch.size(), 1, "watched expired event snapshotted into w_observer_state.archived_events")
+	assert_eq(str((obs_arch[0] as Dictionary).get("id", "")), ev_watched, "archived snapshot matches pruned watched event id")
 
 	assert_true(db.has_record("events", ev_tie), "tie_cause old npc_agency retained")
 	assert_true(db.has_record("events", ev_arc_id), "active arc_id old npc_agency retained")
@@ -186,7 +191,6 @@ func test_old_npc_agency_events_retained_for_tie_cause_active_arc_divine_player_
 	assert_true(db.has_record("events", ev_divine), "data.divine == true old npc_agency retained")
 	assert_true(db.has_record("events", ev_player), "is_player participant old npc_agency retained")
 	assert_true(db.has_record("events", ev_prior), "prior_player participant old npc_agency retained")
-	assert_true(db.has_record("events", ev_watched), "observer_watched participant old npc_agency retained")
 
 
 func test_divine_touched_ledger_milestone_and_divine_events_survive_s11_compaction() -> void:
@@ -432,20 +436,39 @@ func test_watched_and_memorial_fast_prune_arc_coloc_and_death_events_retained_pa
 	)
 
 	var pruned: int = _Pruning.prune_old_events(db, 1220, "", 50, {}, [], {}, {}, 10)
-	assert_eq(pruned, event_types.size(), "only the 6 unwatched stranger old events are pruned past 10y")
-	assert_true(
+	assert_eq(pruned, event_types.size() * 3 + 1, "all expired watched, memorial, and stranger events pruned from live events (P0 isolation)")
+	assert_false(
 		db.has_record("events", ev_data_key_watched),
-		"old arc_climax referencing observer_watched via data.lead_a is retained"
+		"old arc_climax referencing observer_watched via data.lead_a is pruned from live events"
 	)
 
+	var arch_list: Array = Array(db.peek_record("world", "w_observer_state").get("archived_events", []))
+	var arch_ids: Dictionary = {}
+	for raw_a in arch_list:
+		if raw_a is Dictionary:
+			arch_ids[str((raw_a as Dictionary).get("id", ""))] = true
+	assert_true(arch_ids.has(ev_data_key_watched), "watched data.lead_a event archived into w_observer_state.archived_events")
+
 	for etype in event_types:
-		assert_true(
+		assert_false(
 			db.has_record("events", str(watched_eids[etype])),
-			"observer_watched old %s event retained past npc_agency_keep_years" % etype
+			"observer_watched old %s event pruned from live events past npc_agency_keep_years" % etype
+		)
+		assert_false(
+			db.has_record("events", str(memorial_eids[etype])),
+			"memorial cultivator old %s event pruned from live events past npc_agency_keep_years" % etype
 		)
 		assert_true(
-			db.has_record("events", str(memorial_eids[etype])),
-			"memorial cultivator old %s event retained past npc_agency_keep_years" % etype
+			arch_ids.has(str(watched_eids[etype])),
+			"observer_watched old %s event archived into w_observer_state.archived_events" % etype
+		)
+		assert_true(
+			arch_ids.has(str(memorial_eids[etype])),
+			"memorial cultivator old %s event archived into w_observer_state.archived_events" % etype
+		)
+		assert_false(
+			arch_ids.has(str(stranger_eids[etype])),
+			"unwatched stranger old %s event NOT archived into w_observer_state" % etype
 		)
 		assert_false(
 			db.has_record("events", str(stranger_eids[etype])),

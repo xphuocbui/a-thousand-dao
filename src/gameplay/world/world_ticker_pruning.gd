@@ -3,6 +3,17 @@ extends RefCounted
 ## and non-news event pruning (`ADR-0014` Rule 19) for [WorldTicker].
 
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
+const _TRANSIENT_INTENT_EVENT_TYPES := {
+	"milestone_intent": true,
+}
+const _TRANSIENT_INTENT_KEEP_YEARS := 1
+const _SHORT_RETENTION_LIFE_EVENT_TYPES := {
+	"milestone_outcome": true,
+	"trait_shift": true,
+	"lineage_founded": true,
+}
+const _SHORT_RETENTION_LIFE_KEEP_YEARS := 2
+const _ROUTINE_COLOC_DUEL_KEEP_YEARS := 2
 const _FAST_PRUNE_AGENCY_EVENT_TYPES := {
 	"npc_agency": true,
 	"arc_seeded": true,
@@ -24,6 +35,10 @@ const _FAST_PRUNE_AGENCY_EVENT_TYPES := {
 	"province_beast_tide": true,
 	"sect_works": true,
 	"tick_item_decay": true,
+	"milestone_intent": true,
+	"milestone_outcome": true,
+	"trait_shift": true,
+	"lineage_founded": true,
 }
 const _EXPIRING_NEWS_EVENT_TYPES := {
 	"npc_event": true,
@@ -40,6 +55,7 @@ const _EXPIRED_NON_NEWS_TICK_EVENT_TYPES := {
 }
 const _DEAD_CAST_RETAIN_YEARS := 30
 const _DEAD_CAST_MAX_MEMORIES := 16
+const _OBSERVER_ARCHIVED_EVENTS_CAP := 256
 const _DEAD_CAST_STRIP_KEYS: PackedStringArray = [
 	"techniques",
 	"main_tech",
@@ -99,6 +115,10 @@ const _DEAD_CAST_STRIP_KEYS: PackedStringArray = [
 	"last_talk_season",
 	"blink_year",
 	"quest_gain_total_w",
+	"milestone_cult_bonus",
+	"milestone_forged",
+	"milestone_founded_clan",
+	"last_trait_shift_season",
 	"quest_tree_points_used",
 	"met_list",
 	"gp_st_season",
@@ -601,20 +621,36 @@ static func compact_dead_cast_records(
 			or int(p.get("attitude", 0)) != 0
 		):
 			continue
-		# Explicit allow-list: only cast/fixed/history records are eligible for cast slimming.
-		var is_cast_or_history: bool = (
+		# Explicit allow-list: cast/fixed/history records — plus dead non-cast records retained
+		# solely for `has_ledger_or_biography_milestone` (excluding hoa_than_root_tier / player_milestones) —
+		# are eligible for legend slimming past 30y (preserves identity, lineage, death metadata,
+		# milestone flags, and <= 16 memories; strips heavy combat/build/diagram/agent blobs).
+		var pm_v: Variant = p.get("player_milestones", null)
+		var has_pl_ms: bool = pm_v is Dictionary and not (pm_v as Dictionary).is_empty()
+		var is_biography_ms_only: bool = (
+			bool(p.get("has_ledger_or_biography_milestone", false))
+			and int(p.get("hoa_than_root_tier", 0)) <= 0
+			and not has_pl_ms
+		)
+		var is_true_cast_or_history: bool = (
 			str(p.get("cast_key", "")).strip_edges() != ""
 			or bool(p.get("fixed", false))
 			or bool(p.get("history", false))
 			or str(p.get("created_by", "")) in ["cast", "history"]
 		)
+		var is_cast_or_history: bool = is_true_cast_or_history or is_biography_ms_only
 		if not is_cast_or_history:
 			continue
 		var ag_v: Variant = p.get("agent", null)
 		if ag_v is Dictionary and str((ag_v as Dictionary).get("arc_id", "")).strip_edges() != "":
 			continue
 		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
-		if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= retain_cast_years:
+		var eff_retain_yrs: int = (
+			mini(retain_cast_years, 10)
+			if not is_true_cast_or_history
+			else retain_cast_years
+		)
+		if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= eff_retain_yrs:
 			continue
 		# Exempt dead records still tied to any living person.
 		var tied_to_living: bool = false
@@ -633,13 +669,47 @@ static func compact_dead_cast_records(
 		for strip_k in _DEAD_CAST_STRIP_KEYS:
 			if p.has(strip_k):
 				p.erase(strip_k)
-		var mem_v: Variant = p.get("memories", null)
-		if mem_v is Array:
-			var mem_arr: Array = mem_v as Array
-			if mem_arr.is_empty():
-				p.erase("memories")
-			elif mem_arr.size() > _DEAD_CAST_MAX_MEMORIES:
-				p["memories"] = mem_arr.slice(mem_arr.size() - _DEAD_CAST_MAX_MEMORIES)
+		if not is_true_cast_or_history:
+			p.erase("memories")
+		else:
+			var mem_v: Variant = p.get("memories", null)
+			if mem_v is Array:
+				var mem_arr: Array = mem_v as Array
+				if mem_arr.is_empty():
+					p.erase("memories")
+				else:
+					if mem_arr.size() > _DEAD_CAST_MAX_MEMORIES:
+						mem_arr = mem_arr.slice(mem_arr.size() - _DEAD_CAST_MAX_MEMORIES)
+					var slim_mems: Array = []
+					for raw_m in mem_arr:
+						if not (raw_m is Dictionary):
+							continue
+						var md: Dictionary = raw_m as Dictionary
+						var sm := {
+							"yr": int(md.get("yr", 0)),
+							"s": int(md.get("s", 0)),
+							"kind": str(md.get("kind", "")),
+						}
+						var rid_s: String = str(md.get("ref_id", ""))
+						if rid_s != "":
+							sm["ref_id"] = rid_s
+						var pv_m: Variant = md.get("params", null)
+						if pv_m is Dictionary:
+							var pd_m: Dictionary = pv_m as Dictionary
+							var kept_p: Dictionary = {}
+							var cn_v: Variant = pd_m.get("created_name", null)
+							if cn_v is String and (cn_v as String) != "":
+								kept_p["created_name"] = cn_v as String
+							var np_v: Variant = pd_m.get("name_parts", null)
+							if np_v is Dictionary and not (np_v as Dictionary).is_empty():
+								kept_p["name_parts"] = (np_v as Dictionary).duplicate(true)
+							var lp_v: Variant = pd_m.get("lineage_parts", null)
+							if lp_v is Dictionary and not (lp_v as Dictionary).is_empty():
+								kept_p["lineage_parts"] = (lp_v as Dictionary).duplicate(true)
+							if not kept_p.is_empty():
+								sm["params"] = kept_p
+						slim_mems.append(sm)
+					p["memories"] = slim_mems
 		p["cast_compacted"] = true
 		db.erase_dead_uncompacted(pid)
 		if db.has_record("ratings", pid):
@@ -730,16 +800,25 @@ static func is_event_past_retention_and_unprotected_header(
 	var ev_year: int = int(ev.get("year", cur_year))
 	var ev_type_v: Variant = ev.get("type", "")
 	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
+	var data_v: Variant = ev.get("data", null)
+	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
 	var cutoff_year: int = cur_year - keep_years
 	var agency_cutoff_year: int = cur_year - maxi(1, npc_agency_keep_years)
-	if _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
+	if _TRANSIENT_INTENT_EVENT_TYPES.has(ev_type):
+		if ev_year >= cur_year - _TRANSIENT_INTENT_KEEP_YEARS:
+			return false
+	elif _SHORT_RETENTION_LIFE_EVENT_TYPES.has(ev_type):
+		if ev_year >= cur_year - mini(maxi(1, npc_agency_keep_years), _SHORT_RETENTION_LIFE_KEEP_YEARS):
+			return false
+	elif ev_type == "coloc_duel" and not bool(data.get("lethal", false)) and not bool(data.get("upset", false)):
+		if ev_year >= cur_year - mini(maxi(1, npc_agency_keep_years), _ROUTINE_COLOC_DUEL_KEEP_YEARS):
+			return false
+	elif _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
 		if ev_year >= agency_cutoff_year:
 			return false
 	else:
 		if keep_years <= 0 or ev_year >= cutoff_year:
 			return false
-	var data_v: Variant = ev.get("data", null)
-	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
 	var news_v: Variant = data.get("news", false)
 	var is_immortal_news: bool = _is_truthy(news_v)
 	if is_immortal_news:
@@ -861,38 +940,103 @@ static func _is_event_exempt_without_watch(
 
 ## Returns true iff [param ev] would be pruned on an unwatched world under [method prune_old_events]
 ## and is retained *solely* because a participant is in [param watched_ids] / `observer_watched`.
-## Used by `WorldTicker.sim_projection_hash` to guarantee `ADR-0002` watchlist hash invariance.
+## Always returns `false`: expired events involving watched NPCs are archived into
+## `world:w_observer_state["archived_events"]` and pruned from `events` identically to unwatched worlds,
+## guaranteeing zero simulation-table perturbation (`ADR-0002` / `ADR-0017`).
 static func is_watch_only_retained_event(
-	ev: Dictionary,
-	eid: String,
-	cur_year: int,
-	news_keep_years: int,
-	npc_agency_keep_years: int,
-	player_id: String,
-	watched_ids: Dictionary,
-	people_view: Dictionary,
-	tie_cause_events: Dictionary = {},
-	non_watch_protected: Dictionary = {},
-	active_arc_ids: Dictionary = {},
-	active_arc_event_ids: Dictionary = {}
+	_ev: Dictionary,
+	_eid: String,
+	_cur_year: int,
+	_news_keep_years: int,
+	_npc_agency_keep_years: int,
+	_player_id: String,
+	_watched_ids: Dictionary,
+	_people_view: Dictionary,
+	_tie_cause_events: Dictionary = {},
+	_non_watch_protected: Dictionary = {},
+	_active_arc_ids: Dictionary = {},
+	_active_arc_event_ids: Dictionary = {}
 ) -> bool:
-	if watched_ids.is_empty() or eid == "":
-		return false
-	if not is_event_past_retention_and_unprotected_header(
-		ev, cur_year, news_keep_years, npc_agency_keep_years, player_id
-	):
-		return false
-	if tie_cause_events.has(eid):
-		return false
+	return false
+
+
+static func _make_archived_event_snapshot(ev: Dictionary, eid: String) -> Dictionary:
+	var snap := {
+		"id": eid,
+		"year": int(ev.get("year", 0)),
+		"season": int(ev.get("season", 0)),
+		"type": str(ev.get("type", "")),
+	}
+	var txt_v: Variant = ev.get("text", "")
+	if txt_v is String and not (txt_v as String).is_empty():
+		snap["text"] = txt_v as String
+	for arr_k in ["people", "places", "sects", "items"]:
+		var av: Variant = ev.get(arr_k, null)
+		if av is Array and not (av as Array).is_empty():
+			snap[arr_k] = (av as Array).duplicate()
 	var data_v: Variant = ev.get("data", null)
-	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-	if not _event_has_watched_participant(ev, data, people_view, watched_ids):
-		return false
-	var ev_type_v: Variant = ev.get("type", "")
-	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-	return not _is_event_exempt_without_watch(
-		ev, eid, ev_type, data, people_view, non_watch_protected, active_arc_ids, active_arc_event_ids
+	if data_v is Dictionary and not (data_v as Dictionary).is_empty():
+		var src_d: Dictionary = data_v as Dictionary
+		var snap_d: Dictionary = {}
+		for dk in [
+			"prose", "kind", "outcome", "arc_id", "family", "stage", "lineage_id",
+			"text_key", "text_params", "a", "b", "winner", "loser", "lead_a", "lead_b",
+			"person_id", "place", "place_id", "sect_id", "lethal", "upset", "tie_kind",
+			"fallback_reason", "lineage_parts", "name_parts",
+		]:
+			if src_d.has(dk):
+				var dv: Variant = src_d[dk]
+				snap_d[dk] = (
+					(dv as Dictionary).duplicate(true)
+					if dv is Dictionary
+					else ((dv as Array).duplicate(true) if dv is Array else dv)
+				)
+		if not snap_d.is_empty():
+			snap["data"] = snap_d
+	return snap
+
+
+static func _archive_watched_events(db: WorldDB, to_archive: Array) -> void:
+	if db == null or to_archive.is_empty():
+		return
+	to_archive.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var da: Dictionary = a as Dictionary
+		var db_d: Dictionary = b as Dictionary
+		var ya: int = int(da.get("year", 0))
+		var yb: int = int(db_d.get("year", 0))
+		if ya != yb:
+			return ya < yb
+		var sa: int = int(da.get("season", 0))
+		var sb: int = int(db_d.get("season", 0))
+		if sa != sb:
+			return sa < sb
+		return str(da.get("id", "")) < str(db_d.get("id", ""))
 	)
+	var existing_obs_v: Variant = db.table_view("world").get("w_observer_state", null)
+	var obs: Dictionary = (
+		(existing_obs_v as Dictionary).duplicate()
+		if existing_obs_v is Dictionary
+		else {"id": "w_observer_state"}
+	)
+	obs["id"] = "w_observer_state"
+	var archived: Array = Array(obs.get("archived_events", [])).duplicate()
+	var seen_ids: Dictionary = {}
+	for raw_ex in archived:
+		if raw_ex is Dictionary:
+			var ex_id: String = str((raw_ex as Dictionary).get("id", ""))
+			if ex_id != "":
+				seen_ids[ex_id] = true
+	for raw_snap in to_archive:
+		var snap: Dictionary = raw_snap as Dictionary
+		var sid: String = str(snap.get("id", ""))
+		if sid == "" or seen_ids.has(sid):
+			continue
+		seen_ids[sid] = true
+		archived.append(snap)
+	if archived.size() > _OBSERVER_ARCHIVED_EVENTS_CAP:
+		archived = archived.slice(archived.size() - _OBSERVER_ARCHIVED_EVENTS_CAP)
+	obs["archived_events"] = archived
+	db.put("world", obs)
 
 
 ## S11 Spring-only log pruning for non-news events older than [param keep_years]
@@ -910,7 +1054,8 @@ static func prune_old_events(
 ) -> int:
 	var cutoff_year: int = year - keep_years
 	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
-	var max_cutoff: int = maxi(cutoff_year, agency_cutoff_year) if keep_years > 0 else agency_cutoff_year
+	var intent_cutoff_year: int = year - _TRANSIENT_INTENT_KEEP_YEARS
+	var max_cutoff: int = maxi(intent_cutoff_year, maxi(cutoff_year, agency_cutoff_year) if keep_years > 0 else agency_cutoff_year)
 	var events_tbl: Dictionary = db.table_view("events")
 	if events_tbl.is_empty():
 		return 0
@@ -948,6 +1093,7 @@ static func prune_old_events(
 	var people_tbl: Dictionary = db.table_view("people")
 	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
 	var to_prune: Array = []
+	var to_archive: Array = []
 	for ev in candidates:
 		var eid_v: Variant = ev.get("id", "")
 		var eid: String = eid_v as String if eid_v is String else str(eid_v)
@@ -957,14 +1103,15 @@ static func prune_old_events(
 		var ev_type: String = ev_type_v2 as String if ev_type_v2 is String else str(ev_type_v2)
 		var data_v: Variant = ev.get("data", null)
 		var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-		var exempt: bool = (
-			_is_event_exempt_without_watch(
-				ev, eid, ev_type, data, people_tbl, protected_entities, active_arc_ids, active_arc_event_ids
-			)
-			or _event_has_watched_participant(ev, data, people_tbl, obs_watched_ids)
+		var exempt: bool = _is_event_exempt_without_watch(
+			ev, eid, ev_type, data, people_tbl, protected_entities, active_arc_ids, active_arc_event_ids
 		)
 		if not exempt:
+			if _event_has_watched_participant(ev, data, people_tbl, obs_watched_ids):
+				to_archive.append(_make_archived_event_snapshot(ev, eid))
 			to_prune.append(eid)
+	if not to_archive.is_empty():
+		_archive_watched_events(db, to_archive)
 	return 0 if to_prune.is_empty() else db.prune_events(to_prune)
 
 
