@@ -57,6 +57,9 @@ const DEFAULT_PAGE_SIZE := 20
 ## Maximum causal Back stack depth.
 const MAX_BACK_STACK := 32
 
+static var _art_cache: Dictionary = {}
+static var _banner_scrim_tex: GradientTexture2D = null
+
 
 ## Custom rosewood/brass century density sparkline rendered via [method Control._draw].
 ## Clicking a century bar emits [signal century_selected] with `[start_year, end_year]`.
@@ -204,6 +207,13 @@ var _sub_filter: String = "all"
 var _era_year_range: Dictionary = {}  # {} or {min_year: int, max_year: int, era_id: String}
 var _era_spans: Array[Dictionary] = []
 var _last_payload: Dictionary = {}
+var _era_meta_session_ref: WeakRef = null
+var _era_meta_rev: int = -1
+var _era_meta_locale: String = ""
+var _era_meta_buckets: Array[Dictionary] = []
+var _scrubber_meta_session_ref: WeakRef = null
+var _scrubber_meta_rev: int = -1
+var _arc_person_cache: Dictionary = {}  # pid -> lightweight GameQuery.person dict per refresh
 
 # Tab 5 (Live Dramas / Arc Board) state & pure-presentation provider/DTO overrides
 var _active_arcs_provider: Callable = Callable()
@@ -240,6 +250,10 @@ var _new_entries_btn: Button = null
 var _close_btn: Button = null
 var _tab_row: HBoxContainer = null
 var _tab_buttons: Dictionary = {}
+var _banner_panel: PanelContainer = null
+var _banner_art: TextureRect = null
+var _banner_title_lbl: Label = null
+var _banner_count_lbl: Label = null
 var _search_edit: LineEdit = null
 var _era_jump_opt: OptionButton = null
 var _sort_box: HBoxContainer = null
@@ -329,6 +343,13 @@ func reset_session() -> void:
 	_era_sort = "newest"
 	_era_year_range.clear()
 	_era_spans.clear()
+	_era_meta_session_ref = null
+	_era_meta_rev = -1
+	_era_meta_locale = ""
+	_era_meta_buckets.clear()
+	_scrubber_meta_session_ref = null
+	_scrubber_meta_rev = -1
+	_arc_person_cache.clear()
 	_arc_family_filter = ""
 	_arc_stage_filter = 0
 	_arc_sort = "stage"
@@ -400,10 +421,6 @@ func refresh_from_session(session: GameSession) -> void:
 			if _tab == "arcs"
 			else _t("ui.legends.search_placeholder", "Search names, sects, places, relics...")
 		)
-	if _tab == "eras":
-		_refresh_era_metadata()
-	elif _tab == "wars":
-		_refresh_scrubber_bounds()
 	_rebuild_filter_chips()
 	_filter_row.visible = _tab != "arcs"
 	if _arcs_toolbar != null:
@@ -452,6 +469,10 @@ func refresh_from_session(session: GameSession) -> void:
 	if _loc != null:
 		opts["locale"] = _loc.active_locale()
 	var payload: Dictionary = GameQuery.world_ledgers(_session, _tab, opts)
+	if _tab == "eras":
+		_refresh_era_metadata(payload)
+	elif _tab == "wars":
+		_refresh_scrubber_bounds(payload)
 	var items_arr: Array = Array(payload.get("items", []))
 	if _tab == "eras" and _cause_event_id_filter != "":
 		var exact_matches: Array = _filter_items_by_event_id(items_arr, _cause_event_id_filter)
@@ -482,6 +503,7 @@ func refresh_from_session(session: GameSession) -> void:
 		_total_items = int(payload.get("total", 0))
 		_total_pages = int(payload.get("total_pages", 0))
 
+	_update_tab_banner(str(_total_items))
 	_render_rows(items_arr)
 	_update_pagination_ui()
 	_sync_back_button()
@@ -655,12 +677,135 @@ func _is_vi() -> bool:
 	return l != null and l.active_locale() == "vi"
 
 
+static func _load_png_cached(res_path: String) -> Texture2D:
+	if res_path == "":
+		return null
+	if _art_cache.has(res_path):
+		return _art_cache[res_path] as Texture2D
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(res_path, "Texture2D"):
+		loaded = load(res_path) as Texture2D
+	if loaded == null and FileAccess.file_exists(res_path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(res_path))
+		if img != null and not img.is_empty():
+			loaded = ImageTexture.create_from_image(img)
+	if loaded != null:
+		_art_cache[res_path] = loaded
+	return loaded
+
+
+static func _banner_tex(banner_name: String) -> Texture2D:
+	if banner_name == "":
+		return null
+	return _load_png_cached("res://assets/art/ui_banners/%s.png" % banner_name)
+
+
+static func _scrim_texture() -> GradientTexture2D:
+	if _banner_scrim_tex == null:
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(0.06, 0.03, 0.02, 0.08), Color(0.06, 0.03, 0.02, 0.88)])
+		grad.offsets = PackedFloat32Array([0.0, 1.0])
+		_banner_scrim_tex = GradientTexture2D.new()
+		_banner_scrim_tex.gradient = grad
+		_banner_scrim_tex.width = 4
+		_banner_scrim_tex.height = 64
+		_banner_scrim_tex.fill_from = Vector2(0.5, 0.0)
+		_banner_scrim_tex.fill_to = Vector2(0.5, 1.0)
+	return _banner_scrim_tex
+
+
 static func _ui_tex(ids: Array) -> Texture2D:
 	for raw_sid in ids:
-		var t: Texture2D = UiSymbols.tex(str(raw_sid))
+		var sid: String = str(raw_sid)
+		var t: Texture2D = UiSymbols.tex(sid)
 		if t != null:
 			return t
+		var direct: Texture2D = _load_png_cached("res://assets/icons/ui/%s.png" % sid)
+		if direct != null:
+			return direct
 	return null
+
+
+static func _make_medallion_socket(ids: Array, px: float = 36.0, ctl_name: String = "MedallionSocket") -> PanelContainer:
+	var sock := PanelContainer.new()
+	sock.name = ctl_name
+	sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sock.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#24150E"), Illustrated.BRASS_DIM, 1, 4, 2.0, 2.0)
+	)
+	var t: Texture2D = _ui_tex(ids)
+	var tr := _UI.tex_rect(
+		sock,
+		t if t != null else PlaceholderArt.texture(),
+		Vector2(px, px),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"MedallionIcon"
+	)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return sock
+
+
+static func _era_medallion_ids(e: Dictionary) -> Array:
+	var kind_s: String = str(e.get("kind", "")).to_lower()
+	var ev_type: String = str(e.get("event_type", e.get("type", ""))).to_lower()
+	var combined: String = kind_s + " " + ev_type
+	if combined.contains("death") or combined.contains("fall") or combined.contains("execution"):
+		return ["medallion_legend_death", "badge_cat_death", "badge_cat_era"]
+	if combined.contains("war") or combined.contains("duel") or combined.contains("battle") or combined.contains("siege") or combined.contains("raid"):
+		return ["medallion_battle_clash", "badge_war_banner", "badge_cat_duel"]
+	if combined.contains("breakthrough") or combined.contains("ascension") or combined.contains("tribulation"):
+		return ["medallion_breakthrough", "badge_cat_realm", "badge_cat_era"]
+	if combined.contains("artifact") or combined.contains("relic") or combined.contains("treasure") or combined.contains("forge") or combined.contains("item_"):
+		return ["medallion_relic_spark", "badge_cat_relic", "badge_cat_era"]
+	if combined.contains("sect") or combined.contains("headship") or combined.contains("pact") or combined.contains("council") or combined.contains("compact"):
+		return ["medallion_sect_politics", "win_sect", "badge_cat_era"]
+	if combined.contains("divine") or combined.contains("intervention") or combined.contains("edict"):
+		return ["medallion_divine_decree", "seal_thien_dao", "badge_cat_era"]
+	return ["medallion_world_happenings", "badge_cat_era", "badge_biography_scroll"]
+
+
+static func _make_stage_track(stage_i: int, climax: bool, aid: String) -> HBoxContainer:
+	var track := HBoxContainer.new()
+	track.name = "ArcStageTrack_" + aid
+	track.add_theme_constant_override(&"separation", 2)
+	track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	const ROMANS := ["I", "II", "III", "IV"]
+	for i in 4:
+		var lit: bool = (i + 1) <= stage_i
+		var is_climax_pip: bool = climax and (i + 1) == stage_i
+		var bg: Color = (
+			Illustrated.CINNABAR
+			if is_climax_pip
+			else (Color("#5E3D1E") if lit else Color("#CBB994"))
+		)
+		var bd: Color = (
+			Color("#F0C86B")
+			if is_climax_pip
+			else (Illustrated.BRASS if lit else Color(Illustrated.SEPIA, 0.55))
+		)
+		var pip := PanelContainer.new()
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.custom_minimum_size = Vector2(20.0, 18.0)
+		pip.add_theme_stylebox_override(&"panel", _UI.sb(bg, bd, 1, 2, 3.0, 0.0))
+		var pl := Label.new()
+		pl.text = ROMANS[i]
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pl.add_theme_font_size_override(&"font_size", 10)
+		pl.add_theme_color_override(&"font_color", Color("#FFF4D4") if lit else Color("#6C5840"))
+		pip.add_child(pl)
+		track.add_child(pip)
+		if i < 3:
+			var dash := ColorRect.new()
+			dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dash.custom_minimum_size = Vector2(6.0, 2.0)
+			dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dash.color = Illustrated.BRASS if (i + 1) < stage_i else Color(Illustrated.SEPIA, 0.45)
+			track.add_child(dash)
+	return track
 
 
 static func _set_btn_icon(btn: Button, ids: Array, px: int = 16) -> void:
@@ -791,6 +936,95 @@ func _build_shell() -> void:
 		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_set_btn_icon(tb, tab_icons[tid], 15)
 		_tab_buttons[tid] = tb
+
+	# 2b. Illustrated Tab Header Banner (76 px painted banner + bottom scrim + gilt title & live count pill)
+	_banner_panel = PanelContainer.new()
+	_banner_panel.name = "LegendsTabBanner"
+	_banner_panel.clip_contents = true
+	_banner_panel.custom_minimum_size = Vector2(0.0, 76.0)
+	_banner_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_panel.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#1A110B"), Illustrated.BRASS, 2, 3, 0.0, 0.0)
+	)
+	root.add_child(_banner_panel)
+
+	var b_host := Control.new()
+	b_host.name = "BannerArtHost"
+	b_host.clip_contents = true
+	b_host.custom_minimum_size = Vector2(0.0, 72.0)
+	b_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_panel.add_child(b_host)
+
+	_banner_art = TextureRect.new()
+	_banner_art.name = "BannerArtTex"
+	_banner_art.texture = _banner_tex("observer_chronicle_header")
+	_banner_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_banner_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_banner_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_banner_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b_host.add_child(_banner_art)
+
+	var b_scrim := TextureRect.new()
+	b_scrim.name = "BannerScrim"
+	b_scrim.texture = _scrim_texture()
+	b_scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	b_scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	b_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_scrim.anchor_left = 0.0
+	b_scrim.anchor_right = 1.0
+	b_scrim.anchor_top = 0.28
+	b_scrim.anchor_bottom = 1.0
+	b_scrim.offset_left = 0.0
+	b_scrim.offset_right = 0.0
+	b_scrim.offset_top = 0.0
+	b_scrim.offset_bottom = 0.0
+	b_host.add_child(b_scrim)
+
+	var b_pad := MarginContainer.new()
+	b_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b_pad.add_theme_constant_override(&"margin_left", 12)
+	b_pad.add_theme_constant_override(&"margin_right", 12)
+	b_pad.add_theme_constant_override(&"margin_bottom", 7)
+	b_host.add_child(b_pad)
+
+	var b_row := HBoxContainer.new()
+	b_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	b_row.size_flags_vertical = Control.SIZE_SHRINK_END
+	b_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_row.add_theme_constant_override(&"separation", 8)
+	b_pad.add_child(b_row)
+
+	_banner_title_lbl = Label.new()
+	_banner_title_lbl.name = "BannerTabTitle"
+	_banner_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_title_lbl.clip_text = true
+	_banner_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_banner_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_title_lbl.add_theme_font_size_override(&"font_size", 17)
+	_banner_title_lbl.add_theme_color_override(&"font_color", Color("#FFF3D0"))
+	_banner_title_lbl.add_theme_color_override(&"font_outline_color", Color("#140B07"))
+	_banner_title_lbl.add_theme_constant_override(&"outline_size", 3)
+	b_row.add_child(_banner_title_lbl)
+
+	var b_pill := PanelContainer.new()
+	b_pill.name = "BannerCountPill"
+	b_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_pill.add_theme_stylebox_override(
+		&"panel", _UI.sb(Color("#2A1A12", 0.92), Illustrated.BRASS, 1, 4, 8.0, 2.0)
+	)
+	b_row.add_child(b_pill)
+
+	_banner_count_lbl = Label.new()
+	_banner_count_lbl.name = "BannerCountLabel"
+	_banner_count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_count_lbl.add_theme_font_size_override(&"font_size", 12)
+	_banner_count_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	b_pill.add_child(_banner_count_lbl)
 
 	# 3. Era Century Density Sparkline (Eras tab only)
 	_sparkline_box = _UI.panel(
@@ -983,7 +1217,7 @@ func _build_shell() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	ground_panel.add_child(_scroll)
 	_list_box = _UI.vbox(_scroll, 6, "LegendsListBox", true)
-	_UI.add_scroll_fade(_scroll)
+	_UI.add_scroll_fade(_scroll, Illustrated.GROUND)
 
 	# 8. Pagination Footer Bar
 	_pag_bar = _UI.hbox(root, 10, "LegendsPaginationBar", true)
@@ -1217,6 +1451,45 @@ func _is_arcs_mortal_fog_empty() -> bool:
 	return mortal_fog and _total_items == 0 and tot_all == 0
 
 
+func _banner_name_for_current_tab() -> String:
+	match _tab:
+		"eras":
+			return "observer_chronicle_header"
+		"wars":
+			return "observer_war_header"
+		"dynasties":
+			return "event_sect"
+		"artifacts":
+			return "arc_relic_scramble"
+		"arcs":
+			if _arc_family_filter != "":
+				var fam_tex: Texture2D = _banner_tex("arc_" + _arc_family_filter)
+				if fam_tex != null:
+					return "arc_" + _arc_family_filter
+			return "arc_prodigy_rivalry"
+	return "observer_chronicle_header"
+
+
+func _update_tab_banner(count_text: String = "") -> void:
+	if _banner_art != null:
+		var tex: Texture2D = _banner_tex(_banner_name_for_current_tab())
+		if tex != null:
+			_banner_art.texture = tex
+	if _banner_title_lbl != null:
+		var t_lbl: String = _tab_title(_tab)
+		if _tab == "arcs" and _arc_family_filter != "":
+			t_lbl = "%s — %s" % [t_lbl, _arc_family_label(_arc_family_filter)]
+		_banner_title_lbl.text = t_lbl
+	if _banner_count_lbl != null:
+		var c_str: String = count_text.strip_edges()
+		if c_str == "":
+			if _is_arcs_mortal_fog_empty():
+				c_str = _t("ui.arcs.veiled_count", "Veiled")
+			else:
+				c_str = str(_total_items)
+		_banner_count_lbl.text = c_str
+
+
 func _apply_arcs_payload(payload: Dictionary, restore_anchor: String, restore_scroll: int) -> void:
 	_last_payload = payload.duplicate(true)
 	var rows_arr: Array = Array(payload.get("rows", []))
@@ -1225,12 +1498,16 @@ func _apply_arcs_payload(payload: Dictionary, restore_anchor: String, restore_sc
 	var cur_p: int = int(payload.get("page", _page))
 	if _total_pages > 0:
 		_page = clampi(cur_p, 1, _total_pages)
+	var count_banner_txt: String = ""
 	if _arc_count_lbl != null:
 		if _is_arcs_mortal_fog_empty():
-			_arc_count_lbl.text = _t("ui.arcs.veiled_count", "Veiled")
+			count_banner_txt = _t("ui.arcs.veiled_count", "Veiled")
+			_arc_count_lbl.text = count_banner_txt
 		else:
 			var tot_all: int = int(payload.get("total_all", _total_items))
-			_arc_count_lbl.text = _t("ui.arcs.count_fmt", "{count} Active Dramas", {"count": tot_all})
+			count_banner_txt = _t("ui.arcs.count_fmt", "{count} Active Dramas", {"count": tot_all})
+			_arc_count_lbl.text = count_banner_txt
+	_update_tab_banner(count_banner_txt)
 	_render_rows(rows_arr)
 	_update_pagination_ui()
 	_sync_back_button()
@@ -1276,53 +1553,119 @@ func _update_snapshot_label() -> void:
 	_snapshot_lbl.text = _t("ui.legends.snapshot_date", "Snapshot: {date}", {"date": date_txt})
 
 
-func _refresh_era_metadata() -> void:
+func _refresh_era_metadata(payload: Dictionary = {}) -> void:
 	if _session == null or _is_busy():
 		return
+	var cur_yr: int = maxi(1200, int(_session.season_index() / 4))
+	var sel_start: int = int(_era_year_range.get("min_year", -1)) if not _era_year_range.is_empty() else -1
+
+	# Fast path (zero extra queries, zero 12-page loop): consume precomputed histogram / chapters from payload.
+	var has_precomputed: bool = payload.has("year_histogram") or payload.has("era_chapters")
+	if has_precomputed:
+		var counts_by_century: Dictionary = {}
+		var min_yr: int = int(payload.get("min_year", 0))
+		var max_yr: int = maxi(cur_yr, int(payload.get("max_year", 1200)))
+		var hist_v: Variant = payload.get("year_histogram", null)
+		if hist_v is Dictionary:
+			for k in (hist_v as Dictionary):
+				var yk: int = int(str(k))
+				var c_st: int = int(floorf(float(yk) / 100.0)) * 100
+				min_yr = mini(min_yr, c_st)
+				max_yr = maxi(max_yr, c_st)
+				counts_by_century[c_st] = int(counts_by_century.get(c_st, 0)) + int((hist_v as Dictionary)[k])
+		elif hist_v is Array:
+			for raw_b in hist_v as Array:
+				if raw_b is Dictionary:
+					var bd: Dictionary = raw_b as Dictionary
+					var sy_b: int = int(bd.get("start_year", bd.get("year", 0)))
+					var c_st2: int = int(floorf(float(sy_b) / 100.0)) * 100
+					min_yr = mini(min_yr, c_st2)
+					max_yr = maxi(max_yr, c_st2)
+					counts_by_century[c_st2] = int(counts_by_century.get(c_st2, 0)) + int(bd.get("count", 0))
+		var spans_fast: Array[Dictionary] = []
+		var seen_fast: Dictionary = {}
+		for raw_ch in Array(payload.get("era_chapters", [])):
+			if not (raw_ch is Dictionary):
+				continue
+			var ch: Dictionary = raw_ch as Dictionary
+			var sp_id: String = str(ch.get("era_id", ch.get("source_id", ch.get("id", ""))))
+			if sp_id != "" and seen_fast.has(sp_id):
+				continue
+			if sp_id != "":
+				seen_fast[sp_id] = true
+			var sy_c: int = int(ch.get("start_year", ch.get("year", 0)))
+			var ey_c: int = maxi(sy_c, int(ch.get("end_year", sy_c)))
+			min_yr = mini(min_yr, sy_c)
+			max_yr = maxi(max_yr, ey_c)
+			spans_fast.append({
+				"era_id": sp_id,
+				"title": str(ch.get("title", ch.get("name", ""))),
+				"start_year": sy_c,
+				"end_year": ey_c,
+			})
+		var buckets_fast: Array[Dictionary] = _build_century_buckets(min_yr, max_yr, counts_by_century)
+		_era_meta_buckets = buckets_fast
+		_era_spans = spans_fast
+		_apply_era_metadata_ui(buckets_fast, spans_fast, sel_start)
+		return
+
+	# Cached fallback path when backend has not yet embedded year_histogram: run at most 1 query per revision.
+	var cur_rev: int = _session.get_state_revision()
+	var cur_loc: String = _loc.active_locale() if _loc != null else ""
+	var same_era_session: bool = _era_meta_session_ref != null and is_same(_era_meta_session_ref.get_ref(), _session)
+	if (
+		same_era_session
+		and cur_rev == _era_meta_rev
+		and cur_loc == _era_meta_locale
+		and not _era_meta_buckets.is_empty()
+	):
+		_apply_era_metadata_ui(_era_meta_buckets, _era_spans, sel_start)
+		return
+
 	var base_opts := {"page": 1, "page_size": 200, "sort": "oldest"}
 	if _loc != null:
-		base_opts["locale"] = _loc.active_locale()
+		base_opts["locale"] = cur_loc
 
-	# Build Century Density Sparkline buckets across ALL pages (not capped at first 200 entries).
-	var min_yr: int = 0
-	var max_yr: int = 1200
-	var cur_yr: int = maxi(1200, int(_session.season_index() / 4))
-	max_yr = maxi(max_yr, cur_yr)
-	var counts_by_century: Dictionary = {}
-	var spans: Array[Dictionary] = []
+	var min_yr2: int = 0
+	var max_yr2: int = maxi(1200, cur_yr)
+	var counts_by_century2: Dictionary = {}
+	var spans2: Array[Dictionary] = []
 	var seen_span_ids: Dictionary = {}
 
 	var first_page: Dictionary = GameQuery.world_ledgers(_session, "eras", base_opts)
-	var total_pages: int = maxi(1, int(first_page.get("total_pages", 1)))
-	for pg in range(1, mini(total_pages, 12) + 1):
-		var pg_data: Dictionary = first_page
-		if pg > 1:
-			var next_opts: Dictionary = base_opts.duplicate()
-			next_opts["page"] = pg
-			pg_data = GameQuery.world_ledgers(_session, "eras", next_opts)
-		for raw_e in Array(pg_data.get("items", [])):
-			if not (raw_e is Dictionary):
+	for raw_e in Array(first_page.get("items", [])):
+		if not (raw_e is Dictionary):
+			continue
+		var e: Dictionary = raw_e as Dictionary
+		var y: int = int(e.get("start_year", e.get("year", 0)))
+		var ey: int = int(e.get("end_year", y))
+		min_yr2 = mini(min_yr2, y)
+		max_yr2 = maxi(max_yr2, maxi(y, ey))
+		var c_start: int = int(floorf(float(y) / 100.0)) * 100
+		counts_by_century2[c_start] = int(counts_by_century2.get(c_start, 0)) + 1
+		var k: String = str(e.get("kind", "")).to_lower()
+		if k == "boundary" or k == "living_era" or k == "scripted_era":
+			var sp_id2: String = str(e.get("era_id", e.get("source_id", "")))
+			if sp_id2 != "" and seen_span_ids.has(sp_id2):
 				continue
-			var e: Dictionary = raw_e as Dictionary
-			var y: int = int(e.get("start_year", e.get("year", 0)))
-			var ey: int = int(e.get("end_year", y))
-			min_yr = mini(min_yr, y)
-			max_yr = maxi(max_yr, maxi(y, ey))
-			var c_start: int = int(floorf(float(y) / 100.0)) * 100
-			counts_by_century[c_start] = int(counts_by_century.get(c_start, 0)) + 1
-			var k: String = str(e.get("kind", "")).to_lower()
-			if k == "boundary" or k == "living_era" or k == "scripted_era":
-				var sp_id: String = str(e.get("era_id", e.get("source_id", "")))
-				if sp_id != "" and seen_span_ids.has(sp_id):
-					continue
-				if sp_id != "":
-					seen_span_ids[sp_id] = true
-				spans.append({
-					"era_id": sp_id,
-					"title": str(e.get("title", e.get("name", ""))),
-					"start_year": y,
-					"end_year": maxi(y, ey),
-				})
+			if sp_id2 != "":
+				seen_span_ids[sp_id2] = true
+			spans2.append({
+				"era_id": sp_id2,
+				"title": str(e.get("title", e.get("name", ""))),
+				"start_year": y,
+				"end_year": maxi(y, ey),
+			})
+	var buckets2: Array[Dictionary] = _build_century_buckets(min_yr2, max_yr2, counts_by_century2)
+	_era_meta_session_ref = weakref(_session)
+	_era_meta_rev = cur_rev
+	_era_meta_locale = cur_loc
+	_era_meta_buckets = buckets2
+	_era_spans = spans2
+	_apply_era_metadata_ui(buckets2, spans2, sel_start)
+
+
+static func _build_century_buckets(min_yr: int, max_yr: int, counts_by_century: Dictionary) -> Array[Dictionary]:
 	var start_c: int = int(floorf(float(min_yr) / 100.0)) * 100
 	var end_c: int = int(floorf(float(max_yr) / 100.0)) * 100
 	var buckets: Array[Dictionary] = []
@@ -1334,11 +1677,11 @@ func _refresh_era_metadata() -> void:
 			"count": int(counts_by_century.get(c, 0)),
 		})
 		c += 100
-	var sel_start: int = int(_era_year_range.get("min_year", -1)) if not _era_year_range.is_empty() else -1
-	_sparkline.set_buckets(buckets, sel_start)
+	return buckets
 
-	# Populate data-driven Era Jump dropdown.
-	_era_spans = spans
+
+func _apply_era_metadata_ui(buckets: Array[Dictionary], spans: Array[Dictionary], sel_start: int) -> void:
+	_sparkline.set_buckets(buckets, sel_start)
 	_era_jump_opt.clear()
 	_era_jump_opt.add_item(_t("ui.legends.era_all", "All Eras"), 0)
 	_era_jump_opt.set_item_metadata(0, {})
@@ -1356,14 +1699,32 @@ func _refresh_era_metadata() -> void:
 	_era_jump_opt.select(sel_idx)
 
 
-func _refresh_scrubber_bounds() -> void:
+func _refresh_scrubber_bounds(payload: Dictionary = {}) -> void:
 	if _session == null or _is_busy():
 		return
 	var cur_yr: int = maxi(1200, int(_session.season_index() / 4))
+	if payload.has("min_year") and payload.has("max_year"):
+		_scrubber_min_year = mini(1200, int(payload.get("min_year", 1200)))
+		_scrubber_max_year = maxi(_scrubber_min_year, maxi(cur_yr, int(payload.get("max_year", cur_yr))))
+		_scrubber_year = clampi(_scrubber_year, _scrubber_min_year, _scrubber_max_year)
+		_sync_scrubber_controls()
+		return
+	var cur_rev: int = _session.get_state_revision()
+	var same_scrubber_session: bool = (
+		_scrubber_meta_session_ref != null and is_same(_scrubber_meta_session_ref.get_ref(), _session)
+	)
+	if same_scrubber_session and cur_rev == _scrubber_meta_rev:
+		_sync_scrubber_controls()
+		return
 	var min_y: int = 1200
 	var max_y: int = cur_yr
-	var wars_all: Dictionary = GameQuery.world_ledgers(_session, "wars", {"page": 1, "page_size": 200})
-	for raw_w in Array(wars_all.get("items", [])):
+	var scan_items: Array = []
+	if _sub_filter == "all" and _search_query == "" and payload.has("items"):
+		scan_items = Array(payload.get("items", []))
+	else:
+		var wars_all: Dictionary = GameQuery.world_ledgers(_session, "wars", {"page": 1, "page_size": 200})
+		scan_items = Array(wars_all.get("items", []))
+	for raw_w in scan_items:
 		if raw_w is Dictionary:
 			var w: Dictionary = raw_w as Dictionary
 			var sy: int = int(w.get("start_year", 1200))
@@ -1373,6 +1734,8 @@ func _refresh_scrubber_bounds() -> void:
 				max_y = maxi(max_y, sy)
 			if ey > 0:
 				max_y = maxi(max_y, ey)
+	_scrubber_meta_session_ref = weakref(_session)
+	_scrubber_meta_rev = cur_rev
 	_scrubber_min_year = min_y
 	_scrubber_max_year = maxi(min_y, max_y)
 	_scrubber_year = clampi(_scrubber_year, _scrubber_min_year, _scrubber_max_year)
@@ -1559,6 +1922,7 @@ func _render_rows(items: Array) -> void:
 			"EmptyLedgerLabel",
 			true
 		)
+		_UI.sync_scroll_fade(_scroll)
 		return
 
 	match _tab:
@@ -1579,6 +1943,7 @@ func _render_rows(items: Array) -> void:
 				if raw_a is Dictionary:
 					_render_artifact_card(raw_a as Dictionary)
 		"arcs":
+			_arc_person_cache.clear()
 			var is_obs: bool = bool(_last_payload.get("is_observer", false))
 			var w_cnt: int = int(_last_payload.get("watched_count", 0))
 			var w_cap: int = maxi(1, int(_last_payload.get("watched_cap", 16)))
@@ -1586,6 +1951,7 @@ func _render_rows(items: Array) -> void:
 				if raw_arc is Dictionary:
 					_render_arc_card(raw_arc as Dictionary, is_obs, w_cnt, w_cap)
 			_apply_busy_to_arc_buttons()
+	_UI.sync_scroll_fade(_scroll)
 
 
 func _empty_state_text() -> String:
@@ -1664,7 +2030,10 @@ func _render_era_row(e: Dictionary) -> void:
 	var card := _make_parchment_card("EraRow_" + (eid if eid != "" else str(_row_anchors.size())))
 	if eid != "":
 		_row_anchors[eid] = card.get_parent() as Control
-	var top := _UI.hbox(card, 6, "", true)
+	var outer := _UI.hbox(card, 10, "", true)
+	outer.add_child(_make_medallion_socket(_era_medallion_ids(e), 36.0, "EraMedallion"))
+	var body_col := _UI.vbox(outer, 3, "", true)
+	var top := _UI.hbox(body_col, 6, "", true)
 	var yr: int = int(e.get("year", e.get("start_year", 0)))
 	var sy: int = int(e.get("start_year", yr))
 	var ey: int = int(e.get("end_year", sy))
@@ -1678,18 +2047,6 @@ func _render_era_row(e: Dictionary) -> void:
 		date_s = _format_year_season(yr, season_i)
 	_UI.lbl(top, date_s, 12, Illustrated.GILT, false, &"HeadingLabel", "", false)
 
-	var kind_s: String = str(e.get("kind", "")).to_lower()
-	var ic_ids: Array = (
-		["badge_cat_era", "badge_world_legends", "win_news"]
-		if kind_s in ["boundary", "living_era", "scripted_era"]
-		else ["badge_biography_scroll", "badge_cat_era", "win_news"]
-	)
-	var ic_tex: Texture2D = _ui_tex(ic_ids)
-	if ic_tex != null:
-		var ic := _UI.tex_rect(top, ic_tex, Vector2(15, 15))
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 	var title_s: String = str(e.get("title", e.get("headline", e.get("name", "")))).strip_edges()
 	var text_s: String = str(e.get("text", "")).strip_edges()
 	if _looks_like_raw_id(title_s, era_id, src_id):
@@ -1699,10 +2056,10 @@ func _render_era_row(e: Dictionary) -> void:
 	if title_s != "":
 		_UI.wlbl(top, title_s, 13, Illustrated.INK, &"HeadingLabel", "", true)
 	if text_s != "" and text_s != title_s:
-		_UI.wlbl(card, text_s, 12, Illustrated.INK, &"", "", true)
+		_UI.wlbl(body_col, text_s, 12, Illustrated.INK, &"", "", true)
 
 	# Clickable entity links (people, sects, places)
-	var link_flow := _UI.hflow(card, 8, 2)
+	var link_flow := _UI.hflow(body_col, 8, 2)
 	var added_links: bool = false
 	added_links = _append_entity_links(
 		link_flow, "person", Array(e.get("people", [])), Array(e.get("resolved_people", []))
@@ -1729,12 +2086,12 @@ func _render_war_row(w: Dictionary) -> void:
 	var card := _make_parchment_card("WarRow_" + (wid if wid != "" else str(_row_anchors.size())))
 	if wid != "":
 		_row_anchors[wid] = card.get_parent() as Control
-	var top := _UI.hbox(card, 8, "", true)
-	var w_tex: Texture2D = _ui_tex(["badge_war_banner", "badge_combat_jian", "status_combat"])
-	if w_tex != null:
-		var ic := _UI.tex_rect(top, w_tex, Vector2(16, 16))
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var outer := _UI.hbox(card, 10, "", true)
+	outer.add_child(
+		_make_medallion_socket(["medallion_battle_clash", "badge_war_banner", "badge_combat_jian"], 36.0, "WarMedallion")
+	)
+	var body_col := _UI.vbox(outer, 3, "", true)
+	var top := _UI.hbox(body_col, 8, "", true)
 	var wname: String = str(w.get("ordinal_name", wid))
 	_UI.wlbl(top, wname, 14, Illustrated.INK, &"HeadingLabel", "", true)
 	var st: String = str(w.get("status", "ended")).to_lower()
@@ -1761,9 +2118,9 @@ func _render_war_row(w: Dictionary) -> void:
 		meta_parts.append(_t("ui.legends.treaty_label", "Treaty: {t}", {"t": treaty}))
 	if cas > 0:
 		meta_parts.append(_t("ui.legends.casualties_label", "Casualties: {n}", {"n": cas}))
-	_UI.wlbl(card, " · ".join(meta_parts), 12, Illustrated.GILT, &"RowLabel", "", true)
+	_UI.wlbl(body_col, " · ".join(meta_parts), 12, Illustrated.GILT, &"RowLabel", "", true)
 
-	var sides_row := _UI.hflow(card, 6, 2)
+	var sides_row := _UI.hflow(body_col, 6, 2)
 	var aid: String = str(w.get("attacker_id", ""))
 	var aname: String = str(w.get("attacker_name", aid))
 	var did: String = str(w.get("defender_id", ""))
@@ -1779,7 +2136,7 @@ func _render_war_row(w: Dictionary) -> void:
 	var cmd_ids: Array = Array(w.get("commanders", []))
 	var cmd_names: Array = Array(w.get("commander_names", []))
 	if not cmd_ids.is_empty():
-		var crow := _UI.hflow(card, 6, 2)
+		var crow := _UI.hflow(body_col, 6, 2)
 		_UI.lbl(crow, _t("ui.legends.commanders", "Commanders:"), 12, Illustrated.GILT, false, &"RowLabel")
 		_append_entity_links(crow, "person", cmd_ids, cmd_names)
 
@@ -1805,14 +2162,14 @@ func _render_war_row(w: Dictionary) -> void:
 			if pl_nm != "" and not _looks_like_raw_place_id(pl_nm):
 				resolved_places.append({"id": pl_id, "name": pl_nm})
 		if not resolved_places.is_empty():
-			var prow := _UI.hflow(card, 6, 2)
+			var prow := _UI.hflow(body_col, 6, 2)
 			_UI.lbl(prow, _t("ui.legends.places_flipped", "Territory:"), 12, Illustrated.GILT, false, &"RowLabel")
 			for rp in resolved_places:
 				prow.add_child(_make_entity_link("place", str(rp["id"]), str(rp["name"])))
 
 	var cause_ref: String = str(w.get("cause_ref", "")).strip_edges()
 	if cause_ref != "":
-		var cbox := _UI.hbox(card, 6)
+		var cbox := _UI.hbox(body_col, 6)
 		cbox.add_child(_make_cause_breadcrumb_btn(cause_ref, wid))
 
 
@@ -1824,12 +2181,16 @@ func _render_dynasty_card(d: Dictionary) -> void:
 	var card := _make_parchment_card("DynastyCard_" + (sid if sid != "" else str(_row_anchors.size())))
 	if sid != "":
 		_row_anchors[sid] = card.get_parent() as Control
-	var top := _UI.hbox(card, 8, "", true)
-	var stex: Texture2D = _ui_tex(["win_sect", "sect_members"])
-	if stex != null:
-		var ic := _UI.tex_rect(top, stex, Vector2(18, 18))
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head_row := _UI.hbox(card, 10, "", true)
+	head_row.add_child(
+		_make_medallion_socket(
+			["medallion_legend_death", "badge_cat_death"] if is_fallen else ["medallion_sect_politics", "win_sect", "sect_members"],
+			36.0,
+			"DynastyMedallion"
+		)
+	)
+	var head_col := _UI.vbox(head_row, 2, "", true)
+	var top := _UI.hbox(head_col, 8, "", true)
 	top.add_child(_make_entity_link("sect", sid, sname))
 	if is_fallen:
 		var fpill := _UI.panel(
@@ -1854,7 +2215,7 @@ func _render_dynasty_card(d: Dictionary) -> void:
 		if (is_fallen and fell_y >= 0)
 		else _t("ui.legends.founded_only", "Founded Y{f}", {"f": fy})
 	)
-	_UI.wlbl(card, span_txt, 12, Illustrated.GILT, &"RowLabel", "", true)
+	_UI.wlbl(head_col, span_txt, 12, Illustrated.GILT, &"RowLabel", "", true)
 	_UI.rule(card, Color(Illustrated.BRASS_DIM, 0.45), 1.0)
 
 	var tenures: Array = Array(d.get("tenures", []))
@@ -1901,12 +2262,12 @@ func _render_artifact_card(a: Dictionary) -> void:
 	var card := _make_parchment_card("ArtifactCard_" + (iid if iid != "" else str(_row_anchors.size())))
 	if iid != "":
 		_row_anchors[iid] = card.get_parent() as Control
-	var top := _UI.hbox(card, 8, "", true)
-	var atex: Texture2D = _ui_tex(["badge_cat_relic", "win_inventory"])
-	if atex != null:
-		var ic := _UI.tex_rect(top, atex, Vector2(18, 18))
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head_row := _UI.hbox(card, 10, "", true)
+	head_row.add_child(
+		_make_medallion_socket(["medallion_relic_spark", "badge_cat_relic", "win_inventory"], 36.0, "ArtifactMedallion")
+	)
+	var head_col := _UI.vbox(head_row, 2, "", true)
+	var top := _UI.hbox(head_col, 8, "", true)
 	var head_txt: String = ("%s (%s)" % [aname, han]) if han != "" else aname
 	_UI.wlbl(top, head_txt, 14, Illustrated.INK, &"HeadingLabel", "", true)
 
@@ -1923,7 +2284,7 @@ func _render_artifact_card(a: Dictionary) -> void:
 	_UI.lbl(st_pill, st_lbl, 11, Illustrated.BONE, false, &"WoodLabel")
 
 	# Current Holder / Place row
-	var cur_row := _UI.hflow(card, 8, 2)
+	var cur_row := _UI.hflow(head_col, 8, 2)
 	var hid: String = str(a.get("current_holder_id", ""))
 	var hname: String = str(a.get("current_holder_name", hid))
 	var plid: String = str(a.get("current_place_id", ""))
@@ -1980,17 +2341,46 @@ func _render_artifact_card(a: Dictionary) -> void:
 				note_lbl.custom_minimum_size.x = 0.0
 
 
+func _resolve_arc_lead_info(pd: Dictionary) -> Dictionary:
+	var pid: String = str(pd.get("id", "")).strip_edges()
+	var cached_p: Dictionary = {}
+	if pid != "":
+		if _arc_person_cache.has(pid):
+			cached_p = _arc_person_cache[pid] as Dictionary
+		elif _session != null and not _is_busy():
+			cached_p = GameQuery.person(_session, pid)
+			_arc_person_cache[pid] = cached_p
+	var p_tex: Texture2D = null
+	var raw_port: Variant = cached_p.get("portrait", pd.get("portrait", null))
+	if raw_port is Texture2D:
+		p_tex = raw_port as Texture2D
+	elif raw_port is Dictionary and not (raw_port as Dictionary).is_empty():
+		p_tex = PortraitPicker.texture_for(raw_port as Dictionary)
+	var r_idx: int = UiSymbols.realm_index_of(cached_p, UiSymbols.realm_index_of(pd, -1))
+	if p_tex == null and pid != "":
+		var sex_raw: String = str(cached_p.get("gender", pd.get("gender", "m"))).strip_edges().to_lower()
+		var sex_s: String = "f" if sex_raw in ["f", "female", "nu", "nữ", "woman"] else "m"
+		p_tex = PortraitPicker.texture_for({
+			"id": pid,
+			"sex": sex_s,
+			"look": "prime",
+			"dress": "loose",
+			"tier": "high" if r_idx >= 2 else "low",
+			"realm": maxi(0, r_idx),
+		})
+	var realm_lbl: String = str(cached_p.get("realm_label", pd.get("realm_label", ""))).strip_edges()
+	return {
+		"tex": p_tex,
+		"realm_index": r_idx,
+		"realm_label": realm_lbl,
+	}
+
+
 func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, watched_cap: int) -> void:
 	var aid: String = str(arc.get("arc_id", arc.get("id", ""))).strip_edges()
 	var card := _make_parchment_card("ArcCard_" + (aid if aid != "" else str(_row_anchors.size())))
 	if aid != "":
 		_row_anchors[aid] = card.get_parent() as Control
-	var top := _UI.hbox(card, 6, "", true)
-	var seal_tex: Texture2D = _ui_tex(["seal_thien_dao", "badge_observer_eye", "win_news"])
-	if seal_tex != null:
-		var ic := _UI.tex_rect(top, seal_tex, Vector2(16, 16))
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fam: String = str(arc.get("family", "")).strip_edges().to_lower()
 	var fam_lbl: String = str(arc.get("family_label", "")).strip_edges()
 	if fam_lbl == "" and fam != "":
@@ -1998,10 +2388,54 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 	var title_s: String = str(arc.get("title", "")).strip_edges()
 	if title_s == "":
 		title_s = fam_lbl if fam_lbl != "" else aid
-	_UI.wlbl(top, title_s, 14, Illustrated.INK, &"HeadingLabel", "", true)
-
 	var stg_i: int = clampi(int(arc.get("stage", 1)), 1, 4)
 	var climax: bool = bool(arc.get("climax_imminent", stg_i == 3))
+
+	# Outer 2-column Xianxia Drama Card: Left framed family illustration (112x64, or 48x48 compact), Right details
+	var outer := _UI.hbox(card, 10, "ArcCardRow", true)
+	var compact_card: bool = size.x > 1.0 and size.x < 680.0
+	var fam_banner: Texture2D = _banner_tex("arc_" + fam) if fam != "" else null
+	if not compact_card and fam_banner != null:
+		var art_frame := PanelContainer.new()
+		art_frame.name = "ArcIllustration_" + aid
+		art_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		art_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_frame.add_theme_stylebox_override(
+			&"panel",
+			_UI.sb(
+				Color("#1A110B"),
+				Illustrated.CINNABAR if climax else Illustrated.BRASS,
+				2,
+				3,
+				2.0,
+				2.0
+			)
+		)
+		var art_rect := _UI.tex_rect(
+			art_frame,
+			fam_banner,
+			Vector2(112, 64),
+			TextureRect.STRETCH_KEEP_ASPECT_COVERED,
+			"ArcArtImg"
+		)
+		art_rect.clip_contents = true
+		art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outer.add_child(art_frame)
+	else:
+		var med_sock := _make_medallion_socket(
+			["medallion_drama_climax", "seal_thien_dao", "badge_observer_eye"], 48.0, "ArcIllustration_" + aid
+		)
+		med_sock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		outer.add_child(med_sock)
+
+	var body := _UI.vbox(outer, 4, "ArcCardBody", true)
+
+	# Header row: Bold drama title + Stage Visual Progress Track (I — II — III — IV) + Stage/Climax pill
+	var top := _UI.hbox(body, 6, "", true)
+	_UI.wlbl(top, title_s, 14, Illustrated.INK, &"HeadingLabel", "", true)
+
+	top.add_child(_make_stage_track(stg_i, climax, aid))
+
 	var st_pill := _UI.panel(
 		top,
 		_UI.sb(
@@ -2022,8 +2456,8 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 	)
 	_UI.lbl(st_pill, st_txt, 11, Illustrated.BONE, false, &"WoodLabel")
 
-	# Family badge + Place link
-	var meta_flow := _UI.hflow(card, 8, 2)
+	# Family badge + clickable Place chip
+	var meta_flow := _UI.hflow(body, 8, 2)
 	if fam_lbl != "":
 		var fam_pill := _UI.panel(
 			meta_flow,
@@ -2039,12 +2473,12 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 	elif pl_name != "":
 		_UI.lbl(meta_flow, _t("ui.arcs.place_fmt", "At {place}", {"place": pl_name}), 12, Illustrated.GILT, false, &"RowLabel")
 
-	# Clickable Participant links
+	# Lead Cultivators row: Real 44x44 framed portraits beside clickable lead names + realm badge
 	var parts: Array = Array(arc.get("participants", []))
 	var unwatched_leads: Array = []
 	var living_leads: int = 0
 	if not parts.is_empty():
-		var p_flow := _UI.hflow(card, 8, 2)
+		var p_flow := _UI.hflow(body, 10, 4)
 		for raw_p in parts:
 			if not (raw_p is Dictionary):
 				continue
@@ -2058,7 +2492,27 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 					living_leads += 1
 					if not pwatched:
 						unwatched_leads.append(pid)
-				p_flow.add_child(_make_entity_link("person", pid, pnm))
+				var lead_info: Dictionary = _resolve_arc_lead_info(pd)
+				var lead_box := _UI.panel(
+					p_flow,
+					_UI.sb(Color("#D9C9A3"), Color(Illustrated.SEPIA, 0.55), 1, 4, 6.0, 3.0)
+				)
+				var lrow := _UI.hbox(lead_box, 6)
+				var lmed: Control = Illustrated.medallion(
+					lead_info["tex"] as Texture2D,
+					44.0,
+					not palive,
+					_loc_ref(),
+					int(lead_info["realm_index"])
+				)
+				lmed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				lrow.add_child(lmed)
+				var lcol := _UI.vbox(lrow, 1)
+				lcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				lcol.add_child(_make_entity_link("person", pid, pnm))
+				var r_txt: String = str(lead_info["realm_label"])
+				if r_txt != "":
+					_UI.lbl(lcol, r_txt, 10, Illustrated.GILT, false, &"RowLabel")
 			elif pnm != "":
 				_UI.lbl(p_flow, pnm, 12, Illustrated.GILT, false, &"RowLabel")
 
@@ -2066,7 +2520,7 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 	var headline_s: String = str(arc.get("latest_headline", "")).strip_edges()
 	if headline_s != "":
 		var hl_lbl := _UI.lbl(
-			card,
+			body,
 			headline_s,
 			12,
 			Color(Illustrated.INK, 0.82),
@@ -2086,7 +2540,7 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 	var beat_s: String = str(arc.get("next_beat_label", "")).strip_edges()
 	if beat_s != "":
 		_UI.wlbl(
-			card,
+			body,
 			_t("ui.arcs.next_beat_fmt", "Next: {beat}", {"beat": beat_s}),
 			12,
 			Illustrated.GILT,
@@ -2095,12 +2549,28 @@ func _render_arc_card(arc: Dictionary, is_observer: bool, watched_count: int, wa
 			true
 		)
 
-	# Action bar: Watch Arc + Watch All Leads (Observer Mode) + Causal Why breadcrumb
+	# Action bar: Fly to Map + Watch Arc + Watch All Leads (Observer Mode) + Causal Why breadcrumb
 	var cause_ref: String = str(arc.get("cause_ref", "")).strip_edges()
 	if cause_ref == "bootstrap_y1200":
 		cause_ref = ""
-	if is_observer or cause_ref != "":
-		var act_flow := _UI.hflow(card, 6, 4)
+	if is_observer or pl_id != "" or cause_ref != "":
+		var act_flow := _UI.hflow(body, 6, 4)
+		if pl_id != "":
+			var cap_pl: String = pl_id
+			var fly_btn := _UI.btn(
+				act_flow,
+				_t("ui.arcs.fly_to_map", "Fly to Map"),
+				func(): entity_clicked.emit("place", cap_pl),
+				"BtnLegendsFlyMap_" + aid,
+				&"",
+				Vector2(94, 32)
+			)
+			_UI.style_wood_btn(fly_btn, false)
+			_set_btn_icon(fly_btn, ["win_places", "badge_observer_eye"], 14)
+			TooltipLayer.set_tip(
+				fly_btn,
+				_t("ui.arcs.locate_place_tip", "Locate on map: {place}", {"place": pl_name if pl_name != "" else pl_id})
+			)
 		if is_observer and aid != "":
 			var is_watched: bool = bool(arc.get("watched", false))
 			var cap_locked: bool = (not is_watched) and (watched_count >= watched_cap)

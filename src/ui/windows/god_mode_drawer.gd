@@ -51,11 +51,11 @@ const TAB_INCARNATE: int = 3
 const TAB_RIPPLES: int = 4
 
 const TAB_SPECS := [
-	{"idx": TAB_SCULPT, "id": "sculpt", "key": "ui.god.tab_sculpt", "fb": "Sculpt", "icon": "badge_star_dao"},
-	{"idx": TAB_WEAVE, "id": "weave", "key": "ui.god.tab_weave", "fb": "Weave", "icon": "badge_cat_bond"},
-	{"idx": TAB_WORLD, "id": "world", "key": "ui.god.tab_world", "fb": "World", "icon": "badge_cat_era"},
-	{"idx": TAB_INCARNATE, "id": "incarnate", "key": "ui.god.tab_incarnate", "fb": "Incarnate", "icon": "badge_observer_eye"},
-	{"idx": TAB_RIPPLES, "id": "ripples", "key": "ui.god.tab_ripples", "fb": "Ripples", "icon": "badge_world_legends"},
+	{"idx": TAB_SCULPT, "id": "sculpt", "key": "ui.god.tab_sculpt", "fb": "Sculpt", "icon": "medallion_divine_decree", "fb_icon": "badge_star_dao"},
+	{"idx": TAB_WEAVE, "id": "weave", "key": "ui.god.tab_weave", "fb": "Weave", "icon": "medallion_battle_clash", "fb_icon": "badge_cat_bond"},
+	{"idx": TAB_WORLD, "id": "world", "key": "ui.god.tab_world", "fb": "World", "icon": "medallion_world_happenings", "fb_icon": "badge_cat_era"},
+	{"idx": TAB_INCARNATE, "id": "incarnate", "key": "ui.god.tab_incarnate", "fb": "Incarnate", "icon": "medallion_realm_power", "fb_icon": "badge_observer_eye"},
+	{"idx": TAB_RIPPLES, "id": "ripples", "key": "ui.god.tab_ripples", "fb": "Ripples", "icon": "medallion_drama_climax", "fb_icon": "badge_world_legends"},
 ]
 
 const TIE_KINDS: Array[String] = [
@@ -243,12 +243,35 @@ const DEFAULT_STORY_SEEDS: Array = [
 
 const RIPPLES_PAGE_SIZE: int = 8
 
+# Process-wide static caches (eliminates repeated JSON & PNG loads across instances)
+static var _art_cache: Dictionary = {}
+static var _scrim_tex_cache: Texture2D = null
+static var _static_catalog_loaded: bool = false
+static var _static_catalog_locale: String = ""
+static var _static_catalog_items: Array[Dictionary] = []
+static var _static_catalog_techs: Array[Dictionary] = []
+static var _static_catalog_traits: Array[Dictionary] = []
+static var _static_catalog_events: Array[Dictionary] = []
+static var _static_catalog_realms: Array[String] = []
+static var _static_catalog_realm_stage_counts: Array[int] = []
+static var _static_catalog_story_seeds: Array[Dictionary] = []
+static var _static_interventions_cfg: Dictionary = {}
+
 # Session & localization references
 var _session: GameSession = null
 var _loc_ref: Loc = null
 var _busy: bool = false
 var _deferred_refresh: bool = false
 var _active_tab: int = TAB_SCULPT
+var _cached_session_ref: WeakRef = null
+var _cached_revision: int = -1
+var _cached_is_sandbox: bool = false
+var _cached_intervention_count: int = 0
+var _npc_candidates_rev: int = -1
+var _event_candidates_rev: int = -1
+var _target_person_cache: Dictionary = {}
+var _rebuilding_tab: bool = false
+var _in_open_call: bool = false
 
 # Persistent per-tab working selections
 var _target_npc_id: String = ""
@@ -325,6 +348,7 @@ var _cached_places: Array[Dictionary] = []
 var _cached_regions: Array[Dictionary] = []
 var _cached_sects: Array[Dictionary] = []
 var _catalog_loaded: bool = false
+var _catalog_locale: String = ""
 var _catalog_items: Array[Dictionary] = []
 var _catalog_techs: Array[Dictionary] = []
 var _catalog_traits: Array[Dictionary] = []
@@ -339,6 +363,7 @@ var _mutating_buttons: Array[Dictionary] = []  # [{btn: BaseButton, tip: Variant
 
 # Persistent chrome widgets
 var _title_lbl: Label = null
+var _banner_sub_lbl: Label = null
 var _sandbox_ic: TextureRect = null
 var _btn_branch_save: Button = null
 var _btn_journal: Button = null
@@ -399,6 +424,19 @@ func _init() -> void:
 	_rebuild_active_tab()
 	resized.connect(_enforce_drawer_width)
 	minimum_size_changed.connect(_enforce_drawer_width)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _is_same_cached_session() -> bool:
+	return _cached_session_ref != null and is_same(_cached_session_ref.get_ref(), _session)
+
+
+func _on_visibility_changed() -> void:
+	if not visible or _in_open_call or _session == null or _busy:
+		return
+	var cur_rev: int = _session.get_state_revision()
+	if not _is_same_cached_session() or _cached_revision != cur_rev:
+		refresh_from_session(_session)
 
 
 func _enforce_drawer_width() -> void:
@@ -418,7 +456,8 @@ func _enforce_drawer_width() -> void:
 		_clamping_width = false
 
 
-## Injects [param session_ref] ([GameSession]) and optional [param loc_ref] ([Loc]), then refreshes the drawer.
+## Injects [param session_ref] ([GameSession]) and optional [param loc_ref] ([Loc]).
+## Strictly lazy when hidden so boot/session swaps pay zero query cost until opened.
 func setup(session_ref: Object, loc_ref: Object = null) -> void:
 	_session = session_ref as GameSession if session_ref is GameSession else null
 	if _loc_ref != null and _loc_ref.locale_changed.is_connected(_on_locale_changed):
@@ -426,8 +465,20 @@ func setup(session_ref: Object, loc_ref: Object = null) -> void:
 	_loc_ref = loc_ref as Loc if loc_ref is Loc else null
 	if _loc_ref != null and not _loc_ref.locale_changed.is_connected(_on_locale_changed):
 		_loc_ref.locale_changed.connect(_on_locale_changed)
+	_cached_session_ref = null
+	_cached_revision = -1
+	_cached_is_sandbox = false
+	_cached_intervention_count = 0
+	_npc_candidates_rev = -1
+	_event_candidates_rev = -1
+	_target_person_cache.clear()
+	_ensure_static_catalogs()
 	_update_chrome_labels()
-	refresh_from_session(_session)
+	if visible and _session != null:
+		if _busy:
+			_deferred_refresh = true
+		else:
+			refresh_from_session(_session)
 
 
 ## Toggles busy state while a season simulation job is running.
@@ -492,12 +543,14 @@ func open_for_target(tab_index: int, target_kind: String, target_id: String) -> 
 				_relocate_place_id = clean_id
 				_fold_states["world_qi"] = false
 	_active_tab = norm_tab
+	_in_open_call = true
 	visible = true
 	_update_tab_styles()
 	if not _busy:
 		refresh_from_session(_session)
 	else:
 		_rebuild_active_tab()
+	_in_open_call = false
 
 
 ## Switches to the Ripples tab, filters to [param intervention_id], refreshes from session,
@@ -510,12 +563,14 @@ func open_for_ripple(intervention_id: String) -> void:
 	_ripples_page = 0
 	if clean_iv != "":
 		_ripples_expanded[clean_iv] = true
+	_in_open_call = true
 	visible = true
 	_update_tab_styles()
 	if not _busy:
 		refresh_from_session(_session)
 	else:
 		_rebuild_active_tab()
+	_in_open_call = false
 
 
 ## Rebuilds previews and the active tab strictly from [GameQuery] DTOs when `not _busy`.
@@ -601,6 +656,13 @@ func reset_session() -> void:
 	_cached_places.clear()
 	_cached_regions.clear()
 	_cached_sects.clear()
+	_cached_session_ref = null
+	_cached_revision = -1
+	_cached_is_sandbox = false
+	_cached_intervention_count = 0
+	_npc_candidates_rev = -1
+	_event_candidates_rev = -1
+	_target_person_cache.clear()
 	_reply_link_kind = ""
 	_reply_link_id = ""
 	if _picker_popup != null and _picker_popup.visible:
@@ -647,20 +709,140 @@ func _busy_text() -> String:
 	return _t("ui.observer.finishing_season", {}, "Finishing current season...")
 
 
+static func _load_png_cached(res_path: String) -> Texture2D:
+	if res_path == "":
+		return null
+	if _art_cache.has(res_path):
+		return _art_cache[res_path] as Texture2D
+	var tex: Texture2D = null
+	if ResourceLoader.exists(res_path, "Texture2D"):
+		tex = load(res_path) as Texture2D
+	if tex == null and FileAccess.file_exists(res_path):
+		var img := Image.new()
+		if img.load(ProjectSettings.globalize_path(res_path)) == OK and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	_art_cache[res_path] = tex
+	return tex
+
+
+static func _banner_tex(banner_name: String) -> Texture2D:
+	var direct: Texture2D = _load_png_cached("res://assets/art/ui_banners/%s.png" % banner_name)
+	if direct != null:
+		return direct
+	return PlaceholderArt.texture()
+
+
+static func _scrim_texture() -> Texture2D:
+	if _scrim_tex_cache != null:
+		return _scrim_tex_cache
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.08, 0.04, 0.02, 0.14),
+		Color(0.09, 0.05, 0.03, 0.48),
+		Color(0.11, 0.06, 0.03, 0.88),
+	])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 4
+	gt.height = 64
+	gt.fill = GradientTexture2D.FILL_LINEAR
+	gt.fill_from = Vector2(0.0, 0.0)
+	gt.fill_to = Vector2(0.0, 1.0)
+	_scrim_tex_cache = gt
+	return _scrim_tex_cache
+
+
 static func _icon(primary_id: String, fallback_id: String = "") -> Texture2D:
 	var t: Texture2D = UiSymbols.tex(primary_id)
 	if t != null:
 		return t
+	var direct: Texture2D = _load_png_cached("res://assets/icons/ui/%s.png" % primary_id)
+	if direct != null:
+		return direct
 	if fallback_id != "":
 		var fb: Texture2D = UiSymbols.tex(fallback_id)
 		if fb != null:
 			return fb
-	var direct: String = "res://assets/icons/ui/%s.png" % primary_id
-	if ResourceLoader.exists(direct):
-		var loaded: Texture2D = load(direct) as Texture2D
+		var fb_direct: Texture2D = _load_png_cached("res://assets/icons/ui/%s.png" % fallback_id)
+		if fb_direct != null:
+			return fb_direct
+	return PlaceholderArt.texture()
+
+
+static func _op_medallion_id(op_id: String) -> String:
+	match op_id:
+		"force_duel", "trigger_tribulation":
+			return "medallion_battle_clash"
+		"edit_sect_politics", "edit_sect_treasury":
+			return "medallion_sect_politics"
+		"advance_realm", "grant_technique", "restore_vitality", "edit_trait":
+			return "medallion_breakthrough"
+		"spawn_item", "transfer_artifact":
+			return "medallion_relic_spark"
+		"grant_stones", "drain_stones":
+			return "medallion_trade_flow"
+		"trigger_arc", "trigger_event", "edit_tie":
+			return "medallion_drama_climax"
+		"trigger_world_cycle", "shift_land_qi":
+			return "medallion_world_happenings"
+		"adjust_lifespan":
+			return "medallion_legend_death"
+		_:
+			return "medallion_divine_decree"
+
+
+static func _resolve_portrait_texture(person_dto: Dictionary) -> Texture2D:
+	if person_dto.is_empty():
+		return _icon("medallion_realm_power", "badge_observer_eye")
+	var raw_p: Variant = person_dto.get("portrait", null)
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		var pt: Texture2D = PortraitPicker.texture_for(raw_p as Dictionary)
+		if pt != null:
+			return pt
+	var p_path: String = str(person_dto.get("portrait_path", "")).strip_edges()
+	if p_path != "":
+		var loaded: Texture2D = _load_png_cached(p_path)
 		if loaded != null:
 			return loaded
-	return PlaceholderArt.texture()
+	return _icon("medallion_realm_power", "badge_observer_eye")
+
+
+func _person_summary(pid: String) -> Dictionary:
+	var cid: String = pid.strip_edges()
+	if cid == "":
+		return {}
+	if _target_person_cache.has(cid):
+		return _target_person_cache[cid] as Dictionary
+	if _session == null or _busy:
+		return {}
+	var pd: Dictionary = GameQuery.person(_session, cid)
+	_target_person_cache[cid] = pd
+	return pd
+
+
+func _make_medallion_socket(
+	parent: Control, icon_id: String, fallback_id: String = "seal_thien_dao", sz: int = 26
+) -> PanelContainer:
+	var sock := PanelContainer.new()
+	sock.custom_minimum_size = Vector2(float(sz), float(sz))
+	sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sock.add_theme_stylebox_override(
+		&"panel",
+		_W.sb(Color("#24150E"), Illustrated.BRASS, 1, sz / 2, 2.0, 2.0)
+	)
+	parent.add_child(sock)
+	var tr := TextureRect.new()
+	tr.texture = _icon(icon_id, fallback_id)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sock.add_child(tr)
+	return sock
 
 
 static func _focus_ring() -> StyleBoxTexture:
@@ -672,6 +854,9 @@ func _expected_rev() -> int:
 
 
 func _on_locale_changed(_new_locale: String) -> void:
+	_ensure_static_catalogs()
+	if not _busy:
+		_event_candidates_rev = -1
 	_update_chrome_labels()
 	_rebuild_active_tab()
 
@@ -809,6 +994,92 @@ func _style_chip_toggle(
 	b.add_theme_font_size_override(&"font_size", 11)
 
 
+func _style_header_util_btn(b: Button, icon_px: int = 18, min_sz: Vector2 = Vector2(32, 32)) -> void:
+	b.custom_minimum_size = min_sz
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.focus_mode = Control.FOCUS_ALL
+	var norm: StyleBoxFlat = _W.sb(
+		Color("#3A2417"), Color("#E0BA6A"), 1, 3, 4.0, 2.0, 1, Color(0.05, 0.02, 0.01, 0.42)
+	)
+	var hov: StyleBoxFlat = _W.sb_dup(norm, Color("#4E3220"), Color("#F5D684"))
+	var prs: StyleBoxFlat = _W.sb_dup(norm, Color("#24160E"), Illustrated.BRASS)
+	var dis: StyleBoxFlat = _W.sb_dup(norm, Color("#281A12"), Color("#7A5E36"))
+	dis.shadow_size = 0
+	_W.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		false,
+		{
+			"c": Color("#FFF6DE"),
+			"h": Color("#FFFFFF"),
+			"f": Color("#FFF6DE"),
+			"p": Color("#F5D684"),
+			"hp": Color("#F5D684"),
+			"d": Color("#9E8E72"),
+		}
+	)
+	b.add_theme_stylebox_override(&"focus", _focus_ring())
+	if b.icon != null:
+		b.add_theme_constant_override(&"icon_max_width", icon_px)
+		b.add_theme_color_override(&"icon_normal_color", Color("#FFF6DE"))
+		b.add_theme_color_override(&"icon_hover_color", Color("#FFFFFF"))
+		b.add_theme_color_override(&"icon_focus_color", Color("#FFF6DE"))
+		b.add_theme_color_override(&"icon_pressed_color", Color("#F5D684"))
+		b.add_theme_color_override(&"icon_disabled_color", Color("#9E8E72"))
+
+
+func _style_duel_mode_toggle(b: Button, active: bool, is_lethal: bool) -> void:
+	b.focus_mode = Control.FOCUS_ALL
+	b.toggle_mode = true
+	b.button_pressed = active
+	b.custom_minimum_size = Vector2(0.0, 30.0)
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var norm: StyleBoxFlat
+	var hov: StyleBoxFlat
+	var prs: StyleBoxFlat
+	var cols: Dictionary
+	if active:
+		if is_lethal:
+			norm = _W.sb(Color("#84191B"), Color("#E8C166"), 2, 3, 7.0, 4.0)
+			hov = _W.sb_dup(norm, Color("#9D2224"), Color("#F5D684"))
+			prs = _W.sb_dup(norm, Color("#661113"), Color("#E8C166"))
+			cols = {
+				"c": Color("#FFF6DE"),
+				"h": Color("#FFFFFF"),
+				"f": Color("#FFF6DE"),
+				"p": Color("#FFF6DE"),
+				"hp": Color("#FFFFFF"),
+			}
+		else:
+			norm = _W.sb(Color("#C99E44"), Color("#F5D684"), 2, 3, 7.0, 4.0)
+			hov = _W.sb_dup(norm, Color("#DCB25A"), Color("#FFF0B8"))
+			prs = _W.sb_dup(norm, Color("#B58932"), Color("#F5D684"))
+			cols = {
+				"c": Color("#1A0F0A"),
+				"h": Color("#1A0F0A"),
+				"f": Color("#1A0F0A"),
+				"p": Color("#1A0F0A"),
+				"hp": Color("#1A0F0A"),
+			}
+	else:
+		norm = _W.sb(Color("#20140E"), Color("#5C4830"), 1, 3, 7.0, 4.0)
+		hov = _W.sb_dup(norm, Color("#301E15"), Illustrated.BRASS_DIM)
+		prs = _W.sb_dup(norm, Color("#1A100B"), Illustrated.BRASS_DIM)
+		cols = {
+			"c": Color("#9E8D72"),
+			"h": Color("#D8C7A6"),
+			"f": Color("#B8A686"),
+			"p": Color("#D8C7A6"),
+			"hp": Color("#D8C7A6"),
+		}
+	_W.apply_btn_styles(b, norm, hov, prs, null, false, cols, 11, hov)
+	b.add_theme_stylebox_override(&"focus", _focus_ring())
+
+
 func _style_foldable(fc: FoldableContainer, section_key: String, title_txt: String) -> VBoxContainer:
 	fc.name = "Fold_" + section_key
 	fc.title = title_txt
@@ -838,6 +1109,10 @@ func _style_foldable(fc: FoldableContainer, section_key: String, title_txt: Stri
 	fc.folding_changed.connect(
 		func(is_folded: bool) -> void:
 			_fold_states[cap_key] = is_folded
+			if not is_folded and not _rebuilding_tab:
+				if cap_key == "weave_seeds" and not _busy:
+					_ensure_npc_candidates_loaded()
+				_rebuild_active_tab.call_deferred()
 	)
 	var content := VBoxContainer.new()
 	content.name = "Body_" + section_key
@@ -1077,10 +1352,11 @@ func _build_shell() -> void:
 	_sandbox_ic = _W.tex_rect(
 		header,
 		_icon("badge_sandbox_shield", "seal_sandbox"),
-		Vector2(18, 18),
+		Vector2(20, 20),
 		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
 		"SandboxIndicator"
 	)
+	_sandbox_ic.modulate = Color(1.18, 1.12, 1.02, 1.0)
 	_sandbox_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	_btn_branch_save = Button.new()
@@ -1088,10 +1364,7 @@ func _build_shell() -> void:
 	_btn_branch_save.text = ""
 	_btn_branch_save.icon = _icon("badge_branch_save", "badge_war_banner")
 	_btn_branch_save.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_btn_branch_save.focus_mode = Control.FOCUS_ALL
-	_W.style_chrome_btn(_btn_branch_save, Vector2(30, 30))
-	_btn_branch_save.add_theme_constant_override(&"icon_max_width", 15)
-	_btn_branch_save.add_theme_stylebox_override(&"focus", _focus_ring())
+	_style_header_util_btn(_btn_branch_save, 18, Vector2(32, 32))
 	_btn_branch_save.pressed.connect(
 		func() -> void:
 			if _busy:
@@ -1105,24 +1378,90 @@ func _build_shell() -> void:
 	_btn_journal.text = ""
 	_btn_journal.icon = _icon("badge_biography_scroll")
 	_btn_journal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_btn_journal.focus_mode = Control.FOCUS_ALL
-	_W.style_chrome_btn(_btn_journal, Vector2(30, 30))
-	_btn_journal.add_theme_constant_override(&"icon_max_width", 15)
-	_btn_journal.add_theme_stylebox_override(&"focus", _focus_ring())
+	_style_header_util_btn(_btn_journal, 18, Vector2(32, 32))
 	_btn_journal.pressed.connect(func() -> void: open_journal_requested.emit())
 	header.add_child(_btn_journal)
 
 	_btn_close = Button.new()
 	_btn_close.name = "BtnClose"
-	_btn_close.text = ""
-	_btn_close.icon = _icon("badge_verdict_no")
-	_btn_close.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_btn_close.focus_mode = Control.FOCUS_ALL
-	_W.style_chrome_btn(_btn_close, Vector2(30, 30))
-	_btn_close.add_theme_constant_override(&"icon_max_width", 14)
-	_btn_close.add_theme_stylebox_override(&"focus", _focus_ring())
+	_btn_close.text = "×"
+	_btn_close.icon = null
+	_style_header_util_btn(_btn_close, 18, Vector2(32, 32))
+	_btn_close.add_theme_font_size_override(&"font_size", 18)
 	_btn_close.pressed.connect(func() -> void: close_requested.emit())
 	header.add_child(_btn_close)
+
+	# Illustrated Thiên Đạo Header Banner (h = 68 px, strictly clipped inside 340 px drawer)
+	var hero_frame := PanelContainer.new()
+	hero_frame.name = "DrawerHeroBanner"
+	hero_frame.clip_contents = true
+	hero_frame.custom_minimum_size = Vector2(0.0, 68.0)
+	hero_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_frame.add_theme_stylebox_override(
+		&"panel",
+		_W.sb(Color("#1A0F0A"), Illustrated.BRASS, 2, 4, 0.0, 0.0)
+	)
+	root_col.add_child(hero_frame)
+
+	var hero_overlay := Control.new()
+	hero_overlay.name = "DrawerHeroOverlay"
+	hero_overlay.clip_contents = true
+	hero_overlay.custom_minimum_size = Vector2(0.0, 64.0)
+	hero_overlay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_overlay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_frame.add_child(hero_overlay)
+
+	var hero_art := TextureRect.new()
+	hero_art.name = "DrawerHeroArt"
+	hero_art.texture = _banner_tex("thien_dao_header")
+	hero_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	hero_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_overlay.add_child(hero_art)
+
+	var hero_scrim := TextureRect.new()
+	hero_scrim.name = "DrawerHeroScrim"
+	hero_scrim.texture = _scrim_texture()
+	hero_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	hero_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_overlay.add_child(hero_scrim)
+
+	var hero_caption_pad := MarginContainer.new()
+	hero_caption_pad.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hero_caption_pad.offset_top = -34.0
+	hero_caption_pad.offset_bottom = 0.0
+	hero_caption_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_caption_pad.add_theme_constant_override(&"margin_left", 8)
+	hero_caption_pad.add_theme_constant_override(&"margin_right", 8)
+	hero_caption_pad.add_theme_constant_override(&"margin_bottom", 5)
+	hero_overlay.add_child(hero_caption_pad)
+
+	var hero_cap_row := HBoxContainer.new()
+	hero_cap_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_cap_row.add_theme_constant_override(&"separation", 6)
+	hero_cap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_caption_pad.add_child(hero_cap_row)
+
+	_make_medallion_socket(hero_cap_row, "medallion_divine_decree", "seal_thien_dao", 24)
+
+	_banner_sub_lbl = Label.new()
+	_banner_sub_lbl.name = "DrawerHeroSubtitle"
+	_banner_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_sub_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_banner_sub_lbl.clip_text = true
+	_banner_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_banner_sub_lbl.add_theme_font_size_override(&"font_size", 11)
+	_banner_sub_lbl.add_theme_color_override(&"font_color", Color("#FFF3D0"))
+	_banner_sub_lbl.add_theme_color_override(&"font_shadow_color", Color(0.04, 0.02, 0.01, 0.9))
+	_banner_sub_lbl.add_theme_constant_override(&"shadow_offset_x", 1)
+	_banner_sub_lbl.add_theme_constant_override(&"shadow_offset_y", 1)
+	hero_cap_row.add_child(_banner_sub_lbl)
 
 	# Inline busy status banner (visible strictly when _busy == true)
 	_busy_banner = _W.panel(
@@ -1196,13 +1535,13 @@ func _build_shell() -> void:
 		var b := Button.new()
 		b.name = "Tab_" + str(spec["id"])
 		b.focus_mode = Control.FOCUS_ALL
-		b.custom_minimum_size = Vector2(0.0, 30.0)
+		b.custom_minimum_size = Vector2(0.0, 32.0)
 		b.clip_text = false
 		b.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		b.icon = _icon(str(spec["icon"]))
+		b.icon = _icon(str(spec["icon"]), str(spec.get("fb_icon", "")))
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		b.add_theme_constant_override(&"icon_max_width", 13)
-		b.add_theme_constant_override(&"h_separation", 4)
+		b.add_theme_constant_override(&"icon_max_width", 22)
+		b.add_theme_constant_override(&"h_separation", 5)
 		var cap_idx: int = tidx
 		b.pressed.connect(
 			func() -> void:
@@ -1444,10 +1783,17 @@ func _commit_picker_selection() -> void:
 func _update_chrome_labels() -> void:
 	if _title_lbl != null:
 		_title_lbl.text = _t("ui.god.title", {}, "Thiên Đạo")
+	if _banner_sub_lbl != null:
+		_banner_sub_lbl.text = _t(
+			"ui.god.banner_subtitle", {}, "Heavenly Mandate & World Weaving"
+		)
+	if _session != null and not _busy:
+		_cached_is_sandbox = _session.is_sandbox_mode()
+		var obs_sum: Dictionary = _session.observer_state_summary()
+		_cached_intervention_count = int(obs_sum.get("intervention_count", 0))
 	if _sandbox_ic != null:
-		var is_sb: bool = _session != null and _session.is_sandbox_mode()
-		var obs_sum: Dictionary = _session.observer_state_summary() if _session != null else {}
-		var cnt: int = int(obs_sum.get("intervention_count", 0))
+		var is_sb: bool = _session != null and _cached_is_sandbox
+		var cnt: int = _cached_intervention_count if _session != null else 0
 		TooltipLayer.set_tip(
 			_sandbox_ic,
 			_t(
@@ -1483,7 +1829,7 @@ func _update_chrome_labels() -> void:
 	if _busy_lbl != null:
 		_busy_lbl.text = _busy_text()
 	if _readonly_banner != null and _readonly_lbl != null:
-		var show_ro: bool = _session != null and not _session.is_sandbox_mode()
+		var show_ro: bool = _session != null and not _cached_is_sandbox
 		_readonly_banner.visible = show_ro
 		_readonly_lbl.text = _t(
 			"ui.god.readonly_sandbox_banner",
@@ -1517,16 +1863,54 @@ func _update_tab_styles() -> void:
 # Static Data Catalogs & Read-Only GameQuery Caches (Zero Private Session Access)
 # ==============================================================================
 
+func _current_locale_code() -> String:
+	var l: Loc = _loc()
+	return l.active_locale() if l != null else "en"
+
+
 func _ensure_static_catalogs() -> void:
-	if _catalog_loaded:
+	var cur_loc: String = _current_locale_code()
+	if _catalog_loaded and _catalog_locale == cur_loc:
 		return
 	_catalog_loaded = true
+	_catalog_locale = cur_loc
+	if _static_catalog_loaded and _static_catalog_locale == cur_loc:
+		_interventions_cfg = _static_interventions_cfg
+		_catalog_story_seeds = _static_catalog_story_seeds
+		_catalog_realms = _static_catalog_realms
+		_catalog_realm_stage_counts = _static_catalog_realm_stage_counts
+		_catalog_items = _static_catalog_items
+		_catalog_techs = _static_catalog_techs
+		_catalog_traits = _static_catalog_traits
+		_catalog_events = _static_catalog_events.duplicate()
+		if _selected_seed_id == "" and not _catalog_story_seeds.is_empty():
+			_selected_seed_id = str(_catalog_story_seeds[0].get("id", ""))
+		if _selected_item_id == "" and not _catalog_items.is_empty():
+			_selected_item_id = str(_catalog_items[0]["id"])
+			_selected_item_unique = bool(_catalog_items[0]["unique"])
+		if _selected_tech_id == "" and not _catalog_techs.is_empty():
+			_selected_tech_id = str(_catalog_techs[0]["id"])
+		if _selected_trait_id == "" and not _catalog_traits.is_empty():
+			_selected_trait_id = str(_catalog_traits[0]["id"])
+		if _selected_event_id == "" and not _catalog_events.is_empty():
+			_selected_event_id = str(_catalog_events[0]["id"])
+		return
 	_load_observer_cfg()
 	_load_realms_catalog()
 	_load_items_catalog()
 	_load_techs_catalog()
 	_load_traits_catalog()
 	_load_events_catalog()
+	_static_interventions_cfg = _interventions_cfg
+	_static_catalog_story_seeds = _catalog_story_seeds
+	_static_catalog_realms = _catalog_realms
+	_static_catalog_realm_stage_counts = _catalog_realm_stage_counts
+	_static_catalog_items = _catalog_items
+	_static_catalog_techs = _catalog_techs
+	_static_catalog_traits = _catalog_traits
+	_static_catalog_events = _catalog_events.duplicate()
+	_static_catalog_locale = cur_loc
+	_static_catalog_loaded = true
 
 
 static func _read_json_dict(res_path: String) -> Dictionary:
@@ -1625,7 +2009,7 @@ func _op_display_label(op_id: String) -> String:
 
 
 func _call_picker_candidates(kind: String, query: String = "", limit: int = 300) -> Array:
-	if _session == null:
+	if _session == null or _busy:
 		return []
 	return GameQuery.god_mode_picker_candidates(_session, kind, query, limit)
 
@@ -1776,112 +2160,178 @@ func _load_events_catalog() -> void:
 		_selected_event_id = str(_catalog_events[0]["id"]) if not _catalog_events.is_empty() else ""
 
 
-func _refresh_session_caches() -> void:
-	_cached_npcs.clear()
-	_cached_places.clear()
-	_cached_regions.clear()
-	_cached_sects.clear()
-	if _session == null:
+func _append_cached_npc(
+	seen_npc: Dictionary,
+	pid: String,
+	nm: String,
+	realm_lbl: String,
+	sect_nm: String,
+	sect_id_v: String = "",
+	loc_id_v: String = "",
+	r_idx_v: int = -1,
+	stg_v: int = -1,
+	explicit_sub: String = ""
+) -> void:
+	var cid: String = pid.strip_edges()
+	if cid == "" or seen_npc.has(cid):
 		return
-
-	# Refresh traits via GameQuery DTO when session is live
-	var tr_dto: Dictionary = GameQuery.traits_data(_session)
-	if not tr_dto.is_empty():
-		_load_traits_catalog(tr_dto)
-
-	# Refresh npc_capable event templates via GameQuery.god_mode_picker_candidates when available
-	var ev_cands: Array = _call_picker_candidates("event", "", 200)
-	if not ev_cands.is_empty():
-		_catalog_events.clear()
-		var seen_ev: Dictionary = {}
-		for raw_ec in ev_cands:
-			if not (raw_ec is Dictionary):
-				continue
-			var ecd: Dictionary = raw_ec as Dictionary
-			var ecid: String = str(ecd.get("id", "")).strip_edges()
-			if ecid == "" or seen_ev.has(ecid):
-				continue
-			seen_ev[ecid] = true
-			_catalog_events.append({
-				"id": ecid,
-				"label": str(ecd.get("label", ecd.get("title", ecd.get("name", ecid)))),
-				"sub": str(ecd.get("sub", _t("ui.god.event_kind_template", {}, "Event"))),
-			})
-		var ev_ok: bool = false
-		for ev_it in _catalog_events:
-			if str(ev_it.get("id", "")) == _selected_event_id:
-				ev_ok = true
-				break
-		if not ev_ok:
-			_selected_event_id = str(_catalog_events[0]["id"]) if not _catalog_events.is_empty() else ""
-
-	# Gather full living cultivators roster: prefer GameQuery.god_mode_picker_candidates (300+), fallback to full GameQuery roster
-	var seen_npc: Dictionary = {}
-	var add_npc := func(
-		pid: String,
-		nm: String,
-		realm_lbl: String,
-		sect_nm: String,
-		sect_id_v: String = "",
-		loc_id_v: String = "",
-		r_idx_v: int = -1,
-		stg_v: int = -1
-	) -> void:
-		var cid: String = pid.strip_edges()
-		if cid == "" or seen_npc.has(cid):
-			return
-		seen_npc[cid] = true
+	seen_npc[cid] = true
+	var sub_txt: String = explicit_sub.strip_edges()
+	if sub_txt == "":
 		var sub_parts: PackedStringArray = PackedStringArray()
 		if realm_lbl != "":
 			sub_parts.append(realm_lbl)
 		if sect_nm != "":
 			sub_parts.append(sect_nm)
-		_cached_npcs.append({
-			"id": cid,
-			"label": nm if nm != "" else cid,
-			"sub": " · ".join(sub_parts),
-			"sect_id": sect_id_v.strip_edges(),
-			"location_id": loc_id_v.strip_edges(),
-			"realm_index": r_idx_v,
-			"stage": stg_v,
-		})
+		sub_txt = " · ".join(sub_parts)
+	_cached_npcs.append({
+		"id": cid,
+		"label": nm if nm != "" else cid,
+		"sub": sub_txt,
+		"sect_id": sect_id_v.strip_edges(),
+		"location_id": loc_id_v.strip_edges(),
+		"realm_index": r_idx_v,
+		"stage": stg_v,
+	})
 
+
+func _ensure_npc_candidates_loaded() -> void:
+	if _session == null or _busy:
+		return
+	var cur_rev: int = _session.get_state_revision()
+	if _npc_candidates_rev == cur_rev and _cached_npcs.size() >= 10:
+		return
+	_npc_candidates_rev = cur_rev
+	var seen_npc: Dictionary = {}
+	for existing in _cached_npcs:
+		var eid: String = str(existing.get("id", "")).strip_edges()
+		if eid != "":
+			seen_npc[eid] = true
 	var npc_cands: Array = _call_picker_candidates("npc", "", 300)
-	if not npc_cands.is_empty():
-		for raw_nc in npc_cands:
-			if not (raw_nc is Dictionary):
-				continue
-			var ncd: Dictionary = raw_nc as Dictionary
-			var ncid: String = str(ncd.get("id", ncd.get("pid", ""))).strip_edges()
-			if ncid == "" or seen_npc.has(ncid):
-				continue
-			var sub_v: String = str(ncd.get("sub", "")).strip_edges()
-			if sub_v != "":
-				seen_npc[ncid] = true
-				_cached_npcs.append({
-					"id": ncid,
-					"label": str(ncd.get("label", ncd.get("name", ncid))),
-					"sub": sub_v,
-					"sect_id": str(ncd.get("sect_id", "")).strip_edges(),
-					"location_id": str(ncd.get("location_id", ncd.get("place_id", ""))).strip_edges(),
-					"realm_index": int(ncd.get("realm_index", -1)),
-					"stage": int(ncd.get("stage", -1)),
-				})
-			else:
-				add_npc.call(
-					ncid,
-					str(ncd.get("label", ncd.get("name", ncid))),
-					str(ncd.get("realm_label", "")),
-					str(ncd.get("sect_name", ncd.get("sect", ""))),
-					str(ncd.get("sect_id", "")),
-					str(ncd.get("location_id", ncd.get("place_id", ""))),
-					int(ncd.get("realm_index", -1)),
-					int(ncd.get("stage", -1))
+	for raw_nc in npc_cands:
+		if not (raw_nc is Dictionary):
+			continue
+		var ncd: Dictionary = raw_nc as Dictionary
+		var ncid: String = str(ncd.get("id", ncd.get("pid", ""))).strip_edges()
+		if ncid == "" or seen_npc.has(ncid):
+			continue
+		_append_cached_npc(
+			seen_npc,
+			ncid,
+			str(ncd.get("label", ncd.get("name", ncid))),
+			str(ncd.get("realm_label", "")),
+			str(ncd.get("sect_name", ncd.get("sect", ""))),
+			str(ncd.get("sect_id", "")),
+			str(ncd.get("location_id", ncd.get("place_id", ""))),
+			int(ncd.get("realm_index", -1)),
+			int(ncd.get("stage", -1)),
+			str(ncd.get("sub", ""))
+		)
+
+
+func _ensure_event_candidates_loaded() -> void:
+	if _session == null or _busy:
+		return
+	var cur_rev: int = _session.get_state_revision()
+	if _event_candidates_rev == cur_rev:
+		return
+	_event_candidates_rev = cur_rev
+	var ev_cands: Array = _call_picker_candidates("event", "", 200)
+	if ev_cands.is_empty():
+		return
+	_catalog_events.clear()
+	var seen_ev: Dictionary = {}
+	for raw_ec in ev_cands:
+		if not (raw_ec is Dictionary):
+			continue
+		var ecd: Dictionary = raw_ec as Dictionary
+		var ecid: String = str(ecd.get("id", "")).strip_edges()
+		if ecid == "" or seen_ev.has(ecid):
+			continue
+		seen_ev[ecid] = true
+		_catalog_events.append({
+			"id": ecid,
+			"label": str(ecd.get("label", ecd.get("title", ecd.get("name", ecid)))),
+			"sub": str(ecd.get("sub", _t("ui.god.event_kind_template", {}, "Event"))),
+		})
+	var ev_ok: bool = false
+	for ev_it in _catalog_events:
+		if str(ev_it.get("id", "")) == _selected_event_id:
+			ev_ok = true
+			break
+	if not ev_ok:
+		_selected_event_id = str(_catalog_events[0]["id"]) if not _catalog_events.is_empty() else ""
+
+
+func _refresh_session_caches() -> void:
+	if _session == null:
+		_cached_npcs.clear()
+		_cached_places.clear()
+		_cached_regions.clear()
+		_cached_sects.clear()
+		_target_person_cache.clear()
+		_cached_session_ref = null
+		_cached_revision = -1
+		_npc_candidates_rev = -1
+		_event_candidates_rev = -1
+		return
+	if _busy:
+		return
+
+	var cur_rev: int = _session.get_state_revision()
+	if _is_same_cached_session() and _cached_revision == cur_rev:
+		# Ensure any newly targeted explicit NPC is hydrated without rebuilding full caches.
+		var seen_existing: Dictionary = {}
+		for ex in _cached_npcs:
+			seen_existing[str(ex.get("id", ""))] = true
+		for explicit_pid in [_target_npc_id, _fighter_a_id, _fighter_b_id, _tie_a_id, _tie_b_id, _sect_successor_id]:
+			if explicit_pid != "" and not seen_existing.has(explicit_pid):
+				var p_ex: Dictionary = _person_summary(explicit_pid)
+				if not p_ex.is_empty():
+					_append_cached_npc(
+						seen_existing,
+						explicit_pid,
+						str(p_ex.get("name", explicit_pid)),
+						str(p_ex.get("realm_label", "")),
+						str(p_ex.get("sect", "")),
+						str(p_ex.get("sect_id", "")),
+						str(p_ex.get("place_id", "")),
+						int(p_ex.get("realm_index", -1))
+					)
+		return
+
+	_cached_session_ref = weakref(_session)
+	_cached_revision = cur_rev
+	_npc_candidates_rev = -1
+	_event_candidates_rev = -1
+	_target_person_cache.clear()
+	_cached_npcs.clear()
+	_cached_places.clear()
+	_cached_regions.clear()
+	_cached_sects.clear()
+
+	# Hydrate ONLY currently targeted NPCs + current player + 2 fast defaults on open;
+	# full 300-NPC and 200-Event candidate rosters load on-demand when a Picker button is clicked.
+	var seen_npc: Dictionary = {}
+	for explicit_pid in [_target_npc_id, _fighter_a_id, _fighter_b_id, _tie_a_id, _tie_b_id, _sect_successor_id]:
+		if explicit_pid != "" and not seen_npc.has(explicit_pid):
+			var p_ex: Dictionary = _person_summary(explicit_pid)
+			if not p_ex.is_empty():
+				_append_cached_npc(
+					seen_npc,
+					explicit_pid,
+					str(p_ex.get("name", explicit_pid)),
+					str(p_ex.get("realm_label", "")),
+					str(p_ex.get("sect", "")),
+					str(p_ex.get("sect_id", "")),
+					str(p_ex.get("place_id", "")),
+					int(p_ex.get("realm_index", -1))
 				)
 
 	var pl_dto: Dictionary = GameQuery.player(_session)
 	if not pl_dto.is_empty():
-		add_npc.call(
+		_append_cached_npc(
+			seen_npc,
 			str(pl_dto.get("id", "")),
 			str(pl_dto.get("name", "")),
 			str(pl_dto.get("realm_label", "")),
@@ -1892,80 +2342,27 @@ func _refresh_session_caches() -> void:
 			int(pl_dto.get("stage", -1))
 		)
 
-	var obs_sum: Dictionary = _session.observer_state_summary()
-	for raw_w in Array(obs_sum.get("watchlist_npcs", [])):
-		var wid: String = (
-			str((raw_w as Dictionary).get("pid", (raw_w as Dictionary).get("id", "")))
-			if raw_w is Dictionary
-			else str(raw_w)
-		).strip_edges()
-		if wid == "" or seen_npc.has(wid):
-			continue
-		var p_info: Dictionary = GameQuery.person(_session, wid)
-		if not p_info.is_empty():
-			add_npc.call(
-				wid,
-				str(p_info.get("name", wid)),
-				str(p_info.get("realm_label", "")),
-				str(p_info.get("sect", "")),
-				str(p_info.get("sect_id", "")),
-				str(p_info.get("place_id", "")),
-				int(p_info.get("realm_index", -1))
+	if _cached_npcs.size() < 2:
+		var quick_cands: Array = _call_picker_candidates("npc", "", 4)
+		for raw_nc in quick_cands:
+			if not (raw_nc is Dictionary):
+				continue
+			var ncd: Dictionary = raw_nc as Dictionary
+			var ncid: String = str(ncd.get("id", ncd.get("pid", ""))).strip_edges()
+			if ncid == "" or seen_npc.has(ncid):
+				continue
+			_append_cached_npc(
+				seen_npc,
+				ncid,
+				str(ncd.get("label", ncd.get("name", ncid))),
+				str(ncd.get("realm_label", "")),
+				str(ncd.get("sect_name", ncd.get("sect", ""))),
+				str(ncd.get("sect_id", "")),
+				str(ncd.get("location_id", ncd.get("place_id", ""))),
+				int(ncd.get("realm_index", -1)),
+				int(ncd.get("stage", -1)),
+				str(ncd.get("sub", ""))
 			)
-
-	if _cached_npcs.size() < 200:
-		for raw_o in GameQuery.ones_to_watch(_session, 500):
-			if raw_o is Dictionary:
-				var od: Dictionary = raw_o as Dictionary
-				add_npc.call(
-					str(od.get("pid", od.get("id", ""))),
-					str(od.get("name", "")),
-					str(od.get("realm_label", "")),
-					str(od.get("sect_name", "")),
-					str(od.get("sect_id", "")),
-					str(od.get("place_id", "")),
-					int(od.get("realm_index", -1))
-				)
-
-	if _session.ratings_on():
-		var top_rk: Dictionary = GameQuery.rankings(_session, "top")
-		for raw_row in Array(top_rk.get("rows", [])):
-			if raw_row is Dictionary:
-				var rd: Dictionary = raw_row as Dictionary
-				add_npc.call(
-					str(rd.get("id", "")),
-					str(rd.get("name", "")),
-					str(rd.get("realm_label", rd.get("stage", ""))),
-					str(rd.get("sect", "")),
-					str(rd.get("sect_id", ""))
-				)
-
-	for raw_kp in GameQuery.known_people(_session):
-		if raw_kp is Dictionary:
-			var kd: Dictionary = raw_kp as Dictionary
-			add_npc.call(
-				str(kd.get("id", "")),
-				str(kd.get("name", "")),
-				str(kd.get("realm_label", "")),
-				str(kd.get("place", "")),
-				str(kd.get("sect_id", "")),
-				str(kd.get("place_id", ""))
-			)
-
-	# Ensure any explicitly pre-targeted NPC is present in the cache
-	for explicit_pid in [_target_npc_id, _fighter_a_id, _fighter_b_id, _tie_a_id, _tie_b_id, _sect_successor_id]:
-		if explicit_pid != "" and not seen_npc.has(explicit_pid):
-			var p_ex: Dictionary = GameQuery.person(_session, explicit_pid)
-			if not p_ex.is_empty():
-				add_npc.call(
-					explicit_pid,
-					str(p_ex.get("name", explicit_pid)),
-					str(p_ex.get("realm_label", "")),
-					str(p_ex.get("sect", "")),
-					str(p_ex.get("sect_id", "")),
-					str(p_ex.get("place_id", "")),
-					int(p_ex.get("realm_index", -1))
-				)
 
 	# Places via GameQuery.known_places
 	for raw_pl in GameQuery.known_places(_session):
@@ -2066,7 +2463,11 @@ func _npc_name(pid: String) -> String:
 	for it in _cached_npcs:
 		if str(it.get("id", "")) == pid:
 			return str(it.get("label", pid))
-	if _session != null:
+	if _target_person_cache.has(pid):
+		var cached_pd: Dictionary = _target_person_cache[pid] as Dictionary
+		if not cached_pd.is_empty():
+			return str(cached_pd.get("name", pid))
+	if _session != null and not _busy:
 		var pd: Dictionary = GameQuery.person(_session, pid)
 		if not pd.is_empty():
 			return str(pd.get("name", pid))
@@ -2247,36 +2648,37 @@ func _sect_member_candidates(sect_id: String) -> Array[Dictionary]:
 			"sub": "",
 		}
 	]
-	if sect_id == "" or _session == null:
+	if sect_id == "":
 		return out
 	var seen: Dictionary = {}
 	var leader_id: String = ""
-	var s_view: Dictionary = GameQuery.sect(_session, sect_id, 64)
-	var sv_sect: Variant = s_view.get("sect", null)
-	if sv_sect is Dictionary:
-		var head_v: Variant = (sv_sect as Dictionary).get("head", null)
-		if head_v is Dictionary:
-			leader_id = str((head_v as Dictionary).get("id", "")).strip_edges()
-		for raw_n in Array((sv_sect as Dictionary).get("notables", [])):
-			if not (raw_n is Dictionary):
-				continue
-			var nd: Dictionary = raw_n as Dictionary
-			var nid: String = str(nd.get("id", "")).strip_edges()
-			if nid == "" or nid == leader_id or seen.has(nid):
-				continue
-			seen[nid] = true
-			var rnk: String = str(nd.get("rank_name", nd.get("rank", "")))
-			var rlm: String = str(nd.get("realm_label", nd.get("realm", "")))
-			var sub_p: PackedStringArray = PackedStringArray()
-			if rlm != "":
-				sub_p.append(rlm)
-			if rnk != "":
-				sub_p.append(rnk)
-			out.append({
-				"id": nid,
-				"label": str(nd.get("name", nid)),
-				"sub": " · ".join(sub_p),
-			})
+	if _session != null and not _busy:
+		var s_view: Dictionary = GameQuery.sect(_session, sect_id, 64)
+		var sv_sect: Variant = s_view.get("sect", null)
+		if sv_sect is Dictionary:
+			var head_v: Variant = (sv_sect as Dictionary).get("head", null)
+			if head_v is Dictionary:
+				leader_id = str((head_v as Dictionary).get("id", "")).strip_edges()
+			for raw_n in Array((sv_sect as Dictionary).get("notables", [])):
+				if not (raw_n is Dictionary):
+					continue
+				var nd: Dictionary = raw_n as Dictionary
+				var nid: String = str(nd.get("id", "")).strip_edges()
+				if nid == "" or nid == leader_id or seen.has(nid):
+					continue
+				seen[nid] = true
+				var rnk: String = str(nd.get("rank_name", nd.get("rank", "")))
+				var rlm: String = str(nd.get("realm_label", nd.get("realm", "")))
+				var sub_p: PackedStringArray = PackedStringArray()
+				if rlm != "":
+					sub_p.append(rlm)
+				if rnk != "":
+					sub_p.append(rnk)
+				out.append({
+					"id": nid,
+					"label": str(nd.get("name", nid)),
+					"sub": " · ".join(sub_p),
+				})
 	for npc in _cached_npcs:
 		var cid: String = str(npc.get("id", "")).strip_edges()
 		if cid == "" or cid == leader_id or seen.has(cid):
@@ -2296,6 +2698,7 @@ func _sect_member_candidates(sect_id: String) -> Array[Dictionary]:
 # ==============================================================================
 
 func _rebuild_active_tab() -> void:
+	_rebuilding_tab = true
 	_mutating_buttons.clear()
 	_W.clear(_body_col)
 	match _active_tab:
@@ -2309,6 +2712,7 @@ func _rebuild_active_tab() -> void:
 			_build_tab_incarnate()
 		TAB_RIPPLES:
 			_build_tab_ripples()
+	_rebuilding_tab = false
 	_apply_busy_state()
 
 
@@ -2318,7 +2722,8 @@ func _add_picker_selector(
 	current_txt: String,
 	items: Array[Dictionary],
 	on_picked: Callable,
-	ctl_name: String = "PickerBtn"
+	ctl_name: String = "PickerBtn",
+	lazy_loader: Callable = Callable()
 ) -> Button:
 	var btn := Button.new()
 	btn.name = ctl_name
@@ -2327,13 +2732,121 @@ func _add_picker_selector(
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_style_wood_action(btn, "badge_search_lens", 0.0, 32.0)
 	var cap_items: Array[Dictionary] = items
+	var cap_loader: Callable = lazy_loader
 	btn.pressed.connect(
 		func() -> void:
-			_open_picker(title_txt, cap_items, on_picked)
+			var resolved_items: Array[Dictionary] = cap_items
+			if cap_loader.is_valid():
+				var ret: Variant = cap_loader.call()
+				if ret is Array:
+					resolved_items = []
+					for raw_it in ret as Array:
+						if raw_it is Dictionary:
+							resolved_items.append(raw_it as Dictionary)
+			_open_picker(title_txt, resolved_items, on_picked)
 	)
 	TooltipLayer.set_tip(btn, "%s: %s" % [title_txt, current_txt])
 	parent.add_child(btn)
 	return btn
+
+
+func _add_target_portrait_card(
+	parent: Control, pid: String, card_name: String, poss_target: Dictionary = {}
+) -> void:
+	var p_dto: Dictionary = _person_summary(pid) if pid != "" else {}
+	var r_idx: int = int(
+		p_dto.get("realm_index", poss_target.get("realm_index", 0))
+	)
+	var nm_txt: String = str(
+		p_dto.get("name", poss_target.get("name", _npc_name(pid)))
+	).strip_edges()
+	if nm_txt == "":
+		nm_txt = _t("ui.god.none_selected", {}, "None")
+	var rlm_txt: String = str(
+		p_dto.get("realm_label", poss_target.get("realm_label", poss_target.get("realm_name", "")))
+	).strip_edges()
+	var sect_txt: String = str(
+		p_dto.get("sect", poss_target.get("sect_name", ""))
+	).strip_edges()
+	var age_n: int = int(round(float(p_dto.get("age", poss_target.get("age", 0.0)))))
+	var life_n: int = int(round(float(p_dto.get("lifespan", poss_target.get("lifespan", 0.0)))))
+	var power_n: int = int(round(float(p_dto.get("power", poss_target.get("power", 0.0)))))
+
+	var card := PanelContainer.new()
+	card.name = card_name
+	card.clip_contents = true
+	card.custom_minimum_size = Vector2.ZERO
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override(
+		&"panel",
+		_W.sb(Color("#24150E"), Illustrated.BRASS_DIM, 1, 4, 6.0, 5.0)
+	)
+	parent.add_child(card)
+
+	var row := HBoxContainer.new()
+	row.clip_contents = true
+	row.custom_minimum_size = Vector2.ZERO
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override(&"separation", 8)
+	card.add_child(row)
+
+	var med: Control = Illustrated.medallion(_resolve_portrait_texture(p_dto), 56, false, _loc(), r_idx)
+	med.name = card_name + "_Portrait"
+	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(med)
+
+	var info := VBoxContainer.new()
+	info.clip_contents = true
+	info.custom_minimum_size = Vector2.ZERO
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info.add_theme_constant_override(&"separation", 2)
+	row.add_child(info)
+
+	var name_l := Label.new()
+	name_l.text = nm_txt
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_l.custom_minimum_size = Vector2.ZERO
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.add_theme_font_size_override(&"font_size", 13)
+	name_l.add_theme_color_override(&"font_color", Color("#FFF4D8"))
+	info.add_child(name_l)
+
+	var sub_parts: PackedStringArray = PackedStringArray()
+	if rlm_txt != "":
+		sub_parts.append(rlm_txt)
+	if sect_txt != "":
+		sub_parts.append(sect_txt)
+	if not sub_parts.is_empty():
+		var sub_l := Label.new()
+		sub_l.text = " · ".join(sub_parts)
+		sub_l.clip_text = true
+		sub_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub_l.custom_minimum_size = Vector2.ZERO
+		sub_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_l.add_theme_font_size_override(&"font_size", 11)
+		sub_l.add_theme_color_override(&"font_color", Illustrated.BRASS)
+		info.add_child(sub_l)
+
+	var chip_parts: PackedStringArray = PackedStringArray()
+	if life_n > 0:
+		chip_parts.append("%d/%d" % [age_n, life_n])
+	elif age_n > 0:
+		chip_parts.append("%d" % age_n)
+	if power_n > 0:
+		chip_parts.append(_W.fmt_int(power_n, _loc()))
+	if not chip_parts.is_empty():
+		var chip_l := Label.new()
+		chip_l.text = " · ".join(chip_parts)
+		chip_l.clip_text = true
+		chip_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		chip_l.custom_minimum_size = Vector2.ZERO
+		chip_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip_l.add_theme_font_size_override(&"font_size", 10)
+		chip_l.add_theme_color_override(&"font_color", Color("#D8C5A0"))
+		info.add_child(chip_l)
 
 
 # ------------------------------------------------------------------------------
@@ -2361,6 +2874,29 @@ func _build_tab_sculpt() -> void:
 	tgt_hdr.add_theme_color_override(&"font_color", Illustrated.BRASS)
 	tgt_col.add_child(tgt_hdr)
 
+	var has_npc: bool = _target_npc_id != ""
+	var need_char_dto: bool = (
+		not bool(_fold_states.get("sculpt_cult", true))
+		or not bool(_fold_states.get("sculpt_body", true))
+	)
+	var char_dto: Dictionary = (
+		GameQuery.character(_session, _target_npc_id)
+		if (_session != null and not _busy and has_npc and need_char_dto)
+		else {}
+	)
+	var poss_dto: Dictionary = (
+		GameQuery.possession_compare(_session, _target_npc_id)
+		if (_session != null and not _busy and has_npc)
+		else {}
+	)
+	var tgt_summary: Dictionary = (
+		poss_dto.get("target", {}) as Dictionary
+		if poss_dto.get("target", null) is Dictionary
+		else {}
+	)
+
+	_add_target_portrait_card(tgt_col, _target_npc_id, "SculptTargetPortraitCard", tgt_summary)
+
 	var cur_npc_txt: String = _label_for_id(
 		_cached_npcs, _target_npc_id, _t("ui.god.pick_npc", {}, "Select Cultivator...")
 	)
@@ -2373,7 +2909,8 @@ func _build_tab_sculpt() -> void:
 			_target_npc_id = str(item.get("id", ""))
 			_armed_confirm.clear()
 			_rebuild_active_tab(),
-		"BtnPickTargetNpc"
+		"BtnPickTargetNpc",
+		_ensure_npc_candidates_loaded
 	)
 
 	var act_row := HBoxContainer.new()
@@ -2399,23 +2936,6 @@ func _build_tab_sculpt() -> void:
 	TooltipLayer.set_tip(btn_map, _t("ui.god.pick_npc_map_tip", {}, "Select a cultivator from the map"))
 	act_row.add_child(btn_map)
 
-	var has_npc: bool = _target_npc_id != ""
-	var char_dto: Dictionary = (
-		GameQuery.character(_session, _target_npc_id)
-		if (_session != null and not _busy and has_npc)
-		else {}
-	)
-	var poss_dto: Dictionary = (
-		GameQuery.possession_compare(_session, _target_npc_id)
-		if (_session != null and not _busy and has_npc)
-		else {}
-	)
-	var tgt_summary: Dictionary = (
-		poss_dto.get("target", {}) as Dictionary
-		if poss_dto.get("target", null) is Dictionary
-		else {}
-	)
-
 	# --- Foldable 1 (folded = false): Spirit Stones ---
 	var fc_stones := FoldableContainer.new()
 	_body_col.add_child(fc_stones)
@@ -2423,141 +2943,142 @@ func _build_tab_sculpt() -> void:
 		fc_stones, "sculpt_stones", _t("ui.god.sec_stones", {}, "Spirit Stones")
 	)
 
-	var cur_lt: int = int(tgt_summary.get("linh_thach_floor", 0))
-	var max_stones: int = int(_interventions_cfg.get("max_divine_stones_per_op", 1000000))
-	_paper_lbl(
-		col_stones,
-		_t(
-			"ui.god.current_purse",
-			{"lt": _W.fmt_int(cur_lt, _loc()), "max": _W.fmt_int(max_stones, _loc())},
-			"Current Purse: {lt} LT (Limit: 1..{max})"
-		),
-		12,
-		Illustrated.INK
-	)
-
-	var sp_stones := SpinBox.new()
-	sp_stones.name = "SpinStonesAmount"
-	sp_stones.min_value = 1
-	sp_stones.max_value = max_stones
-	sp_stones.step = 1
-	sp_stones.rounded = true
-	sp_stones.value = clampi(_stones_amount, 1, max_stones)
-	_style_spinbox(sp_stones)
-	col_stones.add_child(sp_stones)
-
-	var preset_flow := HFlowContainer.new()
-	preset_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preset_flow.add_theme_constant_override(&"h_separation", 4)
-	preset_flow.add_theme_constant_override(&"v_separation", 4)
-	col_stones.add_child(preset_flow)
-
-	var stones_prev_lbl := _paper_lbl(col_stones, "", 11, Illustrated.GILT)
-	var update_stones_preview := func() -> void:
-		var amt: int = clampi(_stones_amount, 1, max_stones)
-		var gp: Dictionary = _safe_preview("grant_stones", {"target_id": _target_npc_id, "amount": amt})
-		var dp: Dictionary = _safe_preview("drain_stones", {"target_id": _target_npc_id, "amount": amt})
-		if not bool(gp.get("ok", false)) or not bool(dp.get("ok", false)):
-			var err_p: Dictionary = gp if not bool(gp.get("ok", false)) else dp
-			stones_prev_lbl.text = _format_preview_error(err_p)
-			stones_prev_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-			return
-		stones_prev_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-		var before_lt: int = int(round(float(gp.get("before", cur_lt))))
-		var after_grant: int = int(round(float(gp.get("after", before_lt))))
-		var after_drain: int = int(round(float(dp.get("after", before_lt))))
-		stones_prev_lbl.text = _t(
-			"ui.god.stones_preview",
-			{
-				"cur": _W.fmt_int(before_lt, _loc()),
-				"grant_after": _W.fmt_int(after_grant, _loc()),
-				"drain_after": _W.fmt_int(after_drain, _loc()),
-			},
-			"Preview: Grant {cur} -> {grant_after} LT | Drain {cur} -> {drain_after} LT"
+	if not fc_stones.folded:
+		var cur_lt: int = int(tgt_summary.get("linh_thach_floor", 0))
+		var max_stones: int = int(_interventions_cfg.get("max_divine_stones_per_op", 1000000))
+		_paper_lbl(
+			col_stones,
+			_t(
+				"ui.god.current_purse",
+				{"lt": _W.fmt_int(cur_lt, _loc()), "max": _W.fmt_int(max_stones, _loc())},
+				"Current Purse: {lt} LT (Limit: 1..{max})"
+			),
+			12,
+			Illustrated.INK
 		)
-	update_stones_preview.call()
 
-	sp_stones.value_changed.connect(
-		func(val: float) -> void:
-			_stones_amount = clampi(int(round(val)), 1, max_stones)
-			update_stones_preview.call()
-	)
+		var sp_stones := SpinBox.new()
+		sp_stones.name = "SpinStonesAmount"
+		sp_stones.min_value = 1
+		sp_stones.max_value = max_stones
+		sp_stones.step = 1
+		sp_stones.rounded = true
+		sp_stones.value = clampi(_stones_amount, 1, max_stones)
+		_style_spinbox(sp_stones)
+		col_stones.add_child(sp_stones)
 
-	for pr in STONE_PRESETS:
-		var plbl: String = str(pr[0])
-		var pval: int = int(pr[1])
-		var pb := Button.new()
-		pb.name = "Preset_" + plbl
-		pb.text = plbl
-		_style_chip_toggle(pb, _stones_amount == pval, 48.0, false)
-		var cap_v: int = pval
-		pb.pressed.connect(
-			func() -> void:
-				_stones_amount = clampi(cap_v, 1, max_stones)
-				sp_stones.value = _stones_amount
+		var preset_flow := HFlowContainer.new()
+		preset_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		preset_flow.add_theme_constant_override(&"h_separation", 4)
+		preset_flow.add_theme_constant_override(&"v_separation", 4)
+		col_stones.add_child(preset_flow)
+
+		var stones_prev_lbl := _paper_lbl(col_stones, "", 11, Illustrated.GILT)
+		var update_stones_preview := func() -> void:
+			var amt: int = clampi(_stones_amount, 1, max_stones)
+			var gp: Dictionary = _safe_preview("grant_stones", {"target_id": _target_npc_id, "amount": amt})
+			var dp: Dictionary = _safe_preview("drain_stones", {"target_id": _target_npc_id, "amount": amt})
+			if not bool(gp.get("ok", false)) or not bool(dp.get("ok", false)):
+				var err_p: Dictionary = gp if not bool(gp.get("ok", false)) else dp
+				stones_prev_lbl.text = _format_preview_error(err_p)
+				stones_prev_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+				return
+			stones_prev_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+			var before_lt: int = int(round(float(gp.get("before", cur_lt))))
+			var after_grant: int = int(round(float(gp.get("after", before_lt))))
+			var after_drain: int = int(round(float(dp.get("after", before_lt))))
+			stones_prev_lbl.text = _t(
+				"ui.god.stones_preview",
+				{
+					"cur": _W.fmt_int(before_lt, _loc()),
+					"grant_after": _W.fmt_int(after_grant, _loc()),
+					"drain_after": _W.fmt_int(after_drain, _loc()),
+				},
+				"Preview: Grant {cur} -> {grant_after} LT | Drain {cur} -> {drain_after} LT"
+			)
+		update_stones_preview.call()
+
+		sp_stones.value_changed.connect(
+			func(val: float) -> void:
+				_stones_amount = clampi(int(round(val)), 1, max_stones)
 				update_stones_preview.call()
 		)
-		TooltipLayer.set_tip(pb, _t("ui.god.preset_lt_tip", {"n": _W.fmt_int(pval, _loc())}, "Set amount to {n} LT"))
-		preset_flow.add_child(pb)
 
-	var stones_btns := HBoxContainer.new()
-	stones_btns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stones_btns.add_theme_constant_override(&"separation", 6)
-	col_stones.add_child(stones_btns)
-
-	var btn_grant := Button.new()
-	btn_grant.name = "BtnGrantStones"
-	btn_grant.text = _t("ui.god.btn_grant", {}, "+ Grant")
-	btn_grant.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_grant, "", 0.0, 32.0)
-	btn_grant.pressed.connect(
-		func() -> void:
-			if _busy or _target_npc_id == "":
-				return
-			op_requested.emit(
-				"grant_stones",
-				{
-					"target_id": _target_npc_id,
-					"amount": clampi(_stones_amount, 1, max_stones),
-					"expected_state_revision": _expected_rev(),
-				},
-				false
+		for pr in STONE_PRESETS:
+			var plbl: String = str(pr[0])
+			var pval: int = int(pr[1])
+			var pb := Button.new()
+			pb.name = "Preset_" + plbl
+			pb.text = plbl
+			_style_chip_toggle(pb, _stones_amount == pval, 48.0, false)
+			var cap_v: int = pval
+			pb.pressed.connect(
+				func() -> void:
+					_stones_amount = clampi(cap_v, 1, max_stones)
+					sp_stones.value = _stones_amount
+					update_stones_preview.call()
 			)
-	)
-	_register_mutating_button(
-		btn_grant,
-		_t("ui.god.grant_stones_tip", {}, "Grant Spirit Stones (conserved in world ledger)"),
-		not has_npc,
-		_t("ui.god.reason.select_npc", {}, "Select a living cultivator first.")
-	)
-	stones_btns.add_child(btn_grant)
+			TooltipLayer.set_tip(pb, _t("ui.god.preset_lt_tip", {"n": _W.fmt_int(pval, _loc())}, "Set amount to {n} LT"))
+			preset_flow.add_child(pb)
 
-	var btn_drain := Button.new()
-	btn_drain.name = "BtnDrainStones"
-	btn_drain.text = _t("ui.god.btn_drain", {}, "- Drain")
-	btn_drain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_drain, "", 0.0, 32.0)
-	btn_drain.pressed.connect(
-		func() -> void:
-			if _busy or _target_npc_id == "":
-				return
-			op_requested.emit(
-				"drain_stones",
-				{
-					"target_id": _target_npc_id,
-					"amount": clampi(_stones_amount, 1, max_stones),
-					"expected_state_revision": _expected_rev(),
-				},
-				false
-			)
-	)
-	_register_mutating_button(
-		btn_drain,
-		_t("ui.god.drain_stones_tip", {}, "Drain Spirit Stones clamped to available purse"),
-		not has_npc,
-		_t("ui.god.reason.select_npc", {}, "Select a living cultivator first.")
-	)
-	stones_btns.add_child(btn_drain)
+		var stones_btns := HBoxContainer.new()
+		stones_btns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stones_btns.add_theme_constant_override(&"separation", 6)
+		col_stones.add_child(stones_btns)
+
+		var btn_grant := Button.new()
+		btn_grant.name = "BtnGrantStones"
+		btn_grant.text = _t("ui.god.btn_grant", {}, "+ Grant")
+		btn_grant.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_wood_action(btn_grant, "", 0.0, 32.0)
+		btn_grant.pressed.connect(
+			func() -> void:
+				if _busy or _target_npc_id == "":
+					return
+				op_requested.emit(
+					"grant_stones",
+					{
+						"target_id": _target_npc_id,
+						"amount": clampi(_stones_amount, 1, max_stones),
+						"expected_state_revision": _expected_rev(),
+					},
+					false
+				)
+		)
+		_register_mutating_button(
+			btn_grant,
+			_t("ui.god.grant_stones_tip", {}, "Grant Spirit Stones (conserved in world ledger)"),
+			not has_npc,
+			_t("ui.god.reason.select_npc", {}, "Select a living cultivator first.")
+		)
+		stones_btns.add_child(btn_grant)
+
+		var btn_drain := Button.new()
+		btn_drain.name = "BtnDrainStones"
+		btn_drain.text = _t("ui.god.btn_drain", {}, "- Drain")
+		btn_drain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_wood_action(btn_drain, "", 0.0, 32.0)
+		btn_drain.pressed.connect(
+			func() -> void:
+				if _busy or _target_npc_id == "":
+					return
+				op_requested.emit(
+					"drain_stones",
+					{
+						"target_id": _target_npc_id,
+						"amount": clampi(_stones_amount, 1, max_stones),
+						"expected_state_revision": _expected_rev(),
+					},
+					false
+				)
+		)
+		_register_mutating_button(
+			btn_drain,
+			_t("ui.god.drain_stones_tip", {}, "Drain Spirit Stones clamped to available purse"),
+			not has_npc,
+			_t("ui.god.reason.select_npc", {}, "Select a living cultivator first.")
+		)
+		stones_btns.add_child(btn_drain)
 
 	# --- Foldable 2 (folded = true): Items & Artifacts ---
 	var fc_items := FoldableContainer.new()
@@ -2565,6 +3086,31 @@ func _build_tab_sculpt() -> void:
 	var col_items := _style_foldable(
 		fc_items, "sculpt_items", _t("ui.god.sec_items", {}, "Items & Artifacts")
 	)
+	if not fc_items.folded:
+		_build_sculpt_items_body(col_items, has_npc, tgt_summary)
+
+	# --- Foldable 3 (folded = true): Cultivation & Realm ---
+	var fc_cult := FoldableContainer.new()
+	_body_col.add_child(fc_cult)
+	var col_cult := _style_foldable(
+		fc_cult, "sculpt_cult", _t("ui.god.sec_cultivation", {}, "Cultivation & Realm")
+	)
+	if not fc_cult.folded:
+		_build_sculpt_cult_body(col_cult, has_npc, char_dto, tgt_summary)
+
+	# --- Foldable 4 (folded = true): Body, Lifespan & Traits ---
+	var fc_body := FoldableContainer.new()
+	_body_col.add_child(fc_body)
+	var col_body := _style_foldable(
+		fc_body, "sculpt_body", _t("ui.god.sec_body", {}, "Body, Lifespan & Traits")
+	)
+	if not fc_body.folded:
+		_build_sculpt_body_section(col_body, has_npc, char_dto, tgt_summary)
+
+
+func _build_sculpt_items_body(
+	col_items: VBoxContainer, has_npc: bool, tgt_summary: Dictionary
+) -> void:
 
 	var cur_item_txt: String = _label_for_id(
 		_catalog_items, _selected_item_id, _t("ui.god.pick_item", {}, "Select Item...")
@@ -2749,12 +3295,9 @@ func _build_tab_sculpt() -> void:
 			op_requested.emit("transfer_artifact", xfer_params, true)
 	)
 
-	# --- Foldable 3 (folded = true): Cultivation & Realm ---
-	var fc_cult := FoldableContainer.new()
-	_body_col.add_child(fc_cult)
-	var col_cult := _style_foldable(
-		fc_cult, "sculpt_cult", _t("ui.god.sec_cultivation", {}, "Cultivation & Realm")
-	)
+func _build_sculpt_cult_body(
+	col_cult: VBoxContainer, has_npc: bool, char_dto: Dictionary, tgt_summary: Dictionary
+) -> void:
 
 	var cur_realm_lbl: String = str(
 		char_dto.get("realm_label", tgt_summary.get("realm_label", ""))
@@ -2928,12 +3471,9 @@ func _build_tab_sculpt() -> void:
 	)
 	col_cult.add_child(btn_grant_tech)
 
-	# --- Foldable 4 (folded = true): Body, Lifespan & Traits ---
-	var fc_body := FoldableContainer.new()
-	_body_col.add_child(fc_body)
-	var col_body := _style_foldable(
-		fc_body, "sculpt_body", _t("ui.god.sec_body", {}, "Body, Lifespan & Traits")
-	)
+func _build_sculpt_body_section(
+	col_body: VBoxContainer, has_npc: bool, char_dto: Dictionary, tgt_summary: Dictionary
+) -> void:
 
 	var btn_vit := Button.new()
 	btn_vit.name = "BtnRestoreVitality"
@@ -3171,16 +3711,12 @@ func _build_tab_sculpt() -> void:
 		Illustrated.GILT if trib_ok else Color(Illustrated.SEPIA, 0.72)
 	)
 	var trib_hdr_row := HBoxContainer.new()
-	trib_hdr_row.add_theme_constant_override(&"separation", 5)
+	trib_hdr_row.add_theme_constant_override(&"separation", 6)
 	trib_card.add_child(trib_hdr_row)
-	var trib_ic := _W.tex_rect(
-		trib_hdr_row,
-		_icon("badge_cat_tribulation"),
-		Vector2(16, 16),
-		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
-		"TribIcon"
+	var trib_ic := _make_medallion_socket(
+		trib_hdr_row, "medallion_breakthrough", "badge_cat_tribulation", 26
 	)
-	trib_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trib_ic.name = "TribIcon"
 	_paper_lbl(
 		trib_hdr_row,
 		_t("ui.god.trib_card_title", {}, "Pre-Tribulation Survival Odds"),
@@ -3275,7 +3811,49 @@ func _build_tab_weave() -> void:
 	var col_duel := _style_foldable(
 		fc_duel, "weave_duel", _t("ui.god.sec_duel", {}, "Force Duel")
 	)
+	if not fc_duel.folded:
+		_build_weave_duel_body(col_duel)
 
+	# --- Foldable 2 (folded = true): Manipulate Ties ---
+	var fc_ties := FoldableContainer.new()
+	_body_col.add_child(fc_ties)
+	var col_ties := _style_foldable(
+		fc_ties, "weave_ties", _t("ui.god.sec_ties", {}, "Manipulate Ties")
+	)
+	if not fc_ties.folded:
+		_build_weave_ties_body(col_ties)
+
+	# --- Foldable 3 (folded = true): Relocate NPC ---
+	var fc_reloc := FoldableContainer.new()
+	_body_col.add_child(fc_reloc)
+	var col_reloc := _style_foldable(
+		fc_reloc, "weave_relocate", _t("ui.god.sec_relocate", {}, "Relocate NPC")
+	)
+	if not fc_reloc.folded:
+		_build_weave_relocate_body(col_reloc)
+
+	# --- Foldable 4 (folded = true): Trigger Event / Emergent Arc ---
+	var fc_ev := FoldableContainer.new()
+	_body_col.add_child(fc_ev)
+	var col_ev := _style_foldable(
+		fc_ev, "weave_event", _t("ui.god.sec_event", {}, "Trigger Event / Arc")
+	)
+	if not fc_ev.folded:
+		_build_weave_event_body(col_ev)
+
+	# --- Foldable 5 (folded = true): Story Seeds (1-Click Presets) ---
+	var fc_seeds := FoldableContainer.new()
+	_body_col.add_child(fc_seeds)
+	var col_seeds := _style_foldable(
+		fc_seeds, "weave_seeds", _t("ui.god.sec_seeds", {}, "Story Seeds (1-Click Presets)")
+	)
+	if not fc_seeds.folded:
+		if not _busy:
+			_ensure_npc_candidates_loaded()
+		_build_weave_seeds_body(col_seeds)
+
+
+func _build_weave_duel_body(col_duel: VBoxContainer) -> void:
 	_add_picker_selector(
 		col_duel,
 		_t("ui.god.pick_fighter_a", {}, "Choose Fighter A"),
@@ -3285,7 +3863,8 @@ func _build_tab_weave() -> void:
 			_fighter_a_id = str(item.get("id", ""))
 			_armed_confirm.clear()
 			_rebuild_active_tab(),
-		"BtnPickFighterA"
+		"BtnPickFighterA",
+		_ensure_npc_candidates_loaded
 	)
 
 	_add_picker_selector(
@@ -3297,7 +3876,8 @@ func _build_tab_weave() -> void:
 			_fighter_b_id = str(item.get("id", ""))
 			_armed_confirm.clear()
 			_rebuild_active_tab(),
-		"BtnPickFighterB"
+		"BtnPickFighterB",
+		_ensure_npc_candidates_loaded
 	)
 
 	var odds: Dictionary = (
@@ -3314,20 +3894,141 @@ func _build_tab_weave() -> void:
 	if odds_ok:
 		var fa: Dictionary = odds.get("a", {}) as Dictionary
 		var fb: Dictionary = odds.get("b", {}) as Dictionary
-		var a_pct: int = int(round(float(odds.get("a_win_chance", 0.5)) * 100.0))
-		var b_pct: int = int(round(float(odds.get("b_win_chance", 0.5)) * 100.0))
-		_paper_lbl(
+		var pa_dto: Dictionary = _person_summary(_fighter_a_id)
+		var pb_dto: Dictionary = _person_summary(_fighter_b_id)
+		var a_pct: int = clampi(int(round(float(odds.get("a_win_chance", 0.5)) * 100.0)), 0, 100)
+		var b_pct: int = clampi(int(round(float(odds.get("b_win_chance", 0.5)) * 100.0)), 0, 100)
+		var a_realm_idx: int = int(pa_dto.get("realm_index", fa.get("realm_index", 0)))
+		var b_realm_idx: int = int(pb_dto.get("realm_index", fb.get("realm_index", 0)))
+
+		# Head-to-Head VS Portrait Row (strictly clipped inside 340 px drawer)
+		var vs_row := HBoxContainer.new()
+		vs_row.name = "DuelVsRow"
+		vs_row.clip_contents = true
+		vs_row.custom_minimum_size = Vector2.ZERO
+		vs_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vs_row.add_theme_constant_override(&"separation", 4)
+		matchup_box.add_child(vs_row)
+
+		var col_a := VBoxContainer.new()
+		col_a.clip_contents = true
+		col_a.custom_minimum_size = Vector2.ZERO
+		col_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col_a.add_theme_constant_override(&"separation", 2)
+		vs_row.add_child(col_a)
+		var med_a: Control = Illustrated.medallion(_resolve_portrait_texture(pa_dto), 52, false, _loc(), a_realm_idx)
+		med_a.name = "FighterAPortrait"
+		med_a.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		med_a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col_a.add_child(med_a)
+		var nm_a := Label.new()
+		nm_a.text = str(fa.get("name", _npc_name(_fighter_a_id)))
+		nm_a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm_a.clip_text = true
+		nm_a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm_a.custom_minimum_size = Vector2.ZERO
+		nm_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm_a.add_theme_font_size_override(&"font_size", 11)
+		nm_a.add_theme_color_override(&"font_color", Illustrated.INK)
+		col_a.add_child(nm_a)
+		var rlm_a := Label.new()
+		rlm_a.text = str(fa.get("realm_name", pa_dto.get("realm_label", "")))
+		rlm_a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rlm_a.clip_text = true
+		rlm_a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		rlm_a.custom_minimum_size = Vector2.ZERO
+		rlm_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rlm_a.add_theme_font_size_override(&"font_size", 10)
+		rlm_a.add_theme_color_override(&"font_color", Illustrated.GILT)
+		col_a.add_child(rlm_a)
+
+		var mid_vs := VBoxContainer.new()
+		mid_vs.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		mid_vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mid_vs.alignment = BoxContainer.ALIGNMENT_CENTER
+		mid_vs.add_theme_constant_override(&"separation", 2)
+		vs_row.add_child(mid_vs)
+		_make_medallion_socket(mid_vs, "medallion_battle_clash", "badge_cat_duel", 26)
+		var vs_lbl := Label.new()
+		vs_lbl.text = "VS"
+		vs_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vs_lbl.add_theme_font_size_override(&"font_size", 11)
+		vs_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+		mid_vs.add_child(vs_lbl)
+
+		var col_b := VBoxContainer.new()
+		col_b.clip_contents = true
+		col_b.custom_minimum_size = Vector2.ZERO
+		col_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col_b.add_theme_constant_override(&"separation", 2)
+		vs_row.add_child(col_b)
+		var med_b: Control = Illustrated.medallion(_resolve_portrait_texture(pb_dto), 52, false, _loc(), b_realm_idx)
+		med_b.name = "FighterBPortrait"
+		med_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		med_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col_b.add_child(med_b)
+		var nm_b := Label.new()
+		nm_b.text = str(fb.get("name", _npc_name(_fighter_b_id)))
+		nm_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm_b.clip_text = true
+		nm_b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm_b.custom_minimum_size = Vector2.ZERO
+		nm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm_b.add_theme_font_size_override(&"font_size", 11)
+		nm_b.add_theme_color_override(&"font_color", Illustrated.INK)
+		col_b.add_child(nm_b)
+		var rlm_b := Label.new()
+		rlm_b.text = str(fb.get("realm_name", pb_dto.get("realm_label", "")))
+		rlm_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rlm_b.clip_text = true
+		rlm_b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		rlm_b.custom_minimum_size = Vector2.ZERO
+		rlm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rlm_b.add_theme_font_size_override(&"font_size", 10)
+		rlm_b.add_theme_color_override(&"font_color", Illustrated.GILT)
+		col_b.add_child(rlm_b)
+
+		# Brass-vs-Cinnabar Win Odds Gauge Bar
+		var gauge_frame := PanelContainer.new()
+		gauge_frame.name = "DuelOddsGauge"
+		gauge_frame.clip_contents = true
+		gauge_frame.custom_minimum_size = Vector2(0.0, 14.0)
+		gauge_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gauge_frame.add_theme_stylebox_override(
+			&"panel",
+			_W.sb(Color("#2B1C12"), Illustrated.BRASS_DIM, 1, 3, 1.0, 1.0)
+		)
+		matchup_box.add_child(gauge_frame)
+
+		var gauge_bar := HBoxContainer.new()
+		gauge_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gauge_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gauge_bar.add_theme_constant_override(&"separation", 0)
+		gauge_frame.add_child(gauge_bar)
+
+		var bar_a := ColorRect.new()
+		bar_a.color = Color("#C9A25A")
+		bar_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar_a.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		bar_a.size_flags_stretch_ratio = maxf(2.0, float(a_pct))
+		bar_a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gauge_bar.add_child(bar_a)
+
+		var bar_b := ColorRect.new()
+		bar_b.color = Color("#9B2426")
+		bar_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar_b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		bar_b.size_flags_stretch_ratio = maxf(2.0, float(b_pct))
+		bar_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gauge_bar.add_child(bar_b)
+
+		var pct_lbl := _paper_lbl(
 			matchup_box,
-			"%s (%s) — %d%%" % [str(fa.get("name", "")), str(fa.get("realm_name", "")), a_pct],
-			12,
+			_t("ui.god.duel_vs_odds", {"a": a_pct, "b": b_pct}, "{a}% vs {b}%"),
+			11,
 			Illustrated.INK
 		)
-		_paper_lbl(
-			matchup_box,
-			"%s (%s) — %d%%" % [str(fb.get("name", "")), str(fb.get("realm_name", "")), b_pct],
-			12,
-			Illustrated.INK
-		)
+		pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var r_note: String = str(odds.get("lethal_risk_note", ""))
 		if r_note != "":
 			_paper_lbl(
@@ -3360,7 +4061,7 @@ func _build_tab_weave() -> void:
 	btn_spar.name = "BtnDuelSparMode"
 	btn_spar.text = _t("ui.god.duel_spar", {}, "Non-Lethal Spar")
 	btn_spar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_chip_toggle(btn_spar, not _duel_lethal)
+	_style_duel_mode_toggle(btn_spar, not _duel_lethal, false)
 	btn_spar.pressed.connect(
 		func() -> void:
 			_duel_lethal = false
@@ -3373,7 +4074,7 @@ func _build_tab_weave() -> void:
 	btn_lethal.name = "BtnDuelLethalMode"
 	btn_lethal.text = _t("ui.god.duel_lethal", {}, "Fight to the Death")
 	btn_lethal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_chip_toggle(btn_lethal, _duel_lethal)
+	_style_duel_mode_toggle(btn_lethal, _duel_lethal, true)
 	btn_lethal.pressed.connect(
 		func() -> void:
 			_duel_lethal = true
@@ -3448,13 +4149,7 @@ func _build_tab_weave() -> void:
 			)
 	)
 
-	# --- Foldable 2 (folded = true): Manipulate Ties ---
-	var fc_ties := FoldableContainer.new()
-	_body_col.add_child(fc_ties)
-	var col_ties := _style_foldable(
-		fc_ties, "weave_ties", _t("ui.god.sec_ties", {}, "Manipulate Ties")
-	)
-
+func _build_weave_ties_body(col_ties: VBoxContainer) -> void:
 	_add_picker_selector(
 		col_ties,
 		_t("ui.god.pick_actor_a", {}, "Choose Actor A"),
@@ -3463,7 +4158,8 @@ func _build_tab_weave() -> void:
 		func(item: Dictionary) -> void:
 			_tie_a_id = str(item.get("id", ""))
 			_rebuild_active_tab(),
-		"BtnPickTieA"
+		"BtnPickTieA",
+		_ensure_npc_candidates_loaded
 	)
 
 	_add_picker_selector(
@@ -3474,7 +4170,8 @@ func _build_tab_weave() -> void:
 		func(item: Dictionary) -> void:
 			_tie_b_id = str(item.get("id", ""))
 			_rebuild_active_tab(),
-		"BtnPickTieB"
+		"BtnPickTieB",
+		_ensure_npc_candidates_loaded
 	)
 
 	var tie_opt := OptionButton.new()
@@ -3593,13 +4290,7 @@ func _build_tab_weave() -> void:
 			)
 	)
 
-	# --- Foldable 3 (folded = true): Relocate NPC ---
-	var fc_reloc := FoldableContainer.new()
-	_body_col.add_child(fc_reloc)
-	var col_reloc := _style_foldable(
-		fc_reloc, "weave_relocate", _t("ui.god.sec_relocate", {}, "Relocate NPC")
-	)
-
+func _build_weave_relocate_body(col_reloc: VBoxContainer) -> void:
 	_add_picker_selector(
 		col_reloc,
 		_t("ui.god.pick_npc_title", {}, "Choose Cultivator"),
@@ -3608,7 +4299,8 @@ func _build_tab_weave() -> void:
 		func(item: Dictionary) -> void:
 			_target_npc_id = str(item.get("id", ""))
 			_rebuild_active_tab(),
-		"BtnPickRelocateNpc"
+		"BtnPickRelocateNpc",
+		_ensure_npc_candidates_loaded
 	)
 
 	var reloc_place_row := HBoxContainer.new()
@@ -3682,12 +4374,7 @@ func _build_tab_weave() -> void:
 	)
 	col_reloc.add_child(btn_reloc)
 
-	# --- Foldable 4 (folded = true): Trigger Event / Emergent Arc ---
-	var fc_ev := FoldableContainer.new()
-	_body_col.add_child(fc_ev)
-	var col_ev := _style_foldable(
-		fc_ev, "weave_event", _t("ui.god.sec_event", {}, "Trigger Event / Arc")
-	)
+func _build_weave_event_body(col_ev: VBoxContainer) -> void:
 
 	var ev_mode_row := HBoxContainer.new()
 	ev_mode_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3726,7 +4413,8 @@ func _build_tab_weave() -> void:
 		func(item: Dictionary) -> void:
 			_target_npc_id = str(item.get("id", ""))
 			_rebuild_active_tab(),
-		"BtnPickEventNpc"
+		"BtnPickEventNpc",
+		_ensure_npc_candidates_loaded
 	)
 
 	if _event_trigger_mode == "arc":
@@ -3778,7 +4466,14 @@ func _build_tab_weave() -> void:
 			func(item: Dictionary) -> void:
 				_arc_secondary_actor_id = str(item.get("id", "")).strip_edges()
 				_rebuild_active_tab(),
-			"BtnPickArcSecondaryNpc"
+			"BtnPickArcSecondaryNpc",
+			func() -> Array[Dictionary]:
+				_ensure_npc_candidates_loaded()
+				var out_sec: Array[Dictionary] = [{"id": "", "label": auto_label, "search": auto_label}]
+				for raw_npc2 in _cached_npcs:
+					if str(raw_npc2.get("id", "")) != _target_npc_id:
+						out_sec.append(raw_npc2)
+				return out_sec
 		)
 
 		var arc_pv_params: Dictionary = {
@@ -3869,7 +4564,8 @@ func _build_tab_weave() -> void:
 			func(item: Dictionary) -> void:
 				_selected_event_id = str(item.get("id", ""))
 				_rebuild_active_tab(),
-			"BtnPickEvent"
+			"BtnPickEvent",
+			_ensure_event_candidates_loaded
 		)
 
 		var ev_prev: Dictionary = _safe_preview(
@@ -3920,12 +4616,7 @@ func _build_tab_weave() -> void:
 		)
 		col_ev.add_child(btn_trig_ev)
 
-	# --- Foldable 5 (folded = true): Story Seeds (1-Click Presets) ---
-	var fc_seeds := FoldableContainer.new()
-	_body_col.add_child(fc_seeds)
-	var col_seeds := _style_foldable(
-		fc_seeds, "weave_seeds", _t("ui.god.sec_seeds", {}, "Story Seeds (1-Click Presets)")
-	)
+func _build_weave_seeds_body(col_seeds: VBoxContainer) -> void:
 
 	for seed_def in _catalog_story_seeds:
 		var sid: String = str(seed_def.get("id", ""))
@@ -4421,6 +5112,29 @@ func _build_tab_world() -> void:
 	var col_qi := _style_foldable(
 		fc_qi, "world_qi", _t("ui.god.sec_land_qi", {}, "Land Spirit Qi")
 	)
+	if not fc_qi.folded:
+		_build_world_qi_body(col_qi)
+
+	# --- Foldable 2 (folded = true): World Cycles & Crises ---
+	var fc_cyc := FoldableContainer.new()
+	_body_col.add_child(fc_cyc)
+	var col_cyc := _style_foldable(
+		fc_cyc, "world_cycles", _t("ui.god.sec_cycles", {}, "World Cycles & Crises")
+	)
+	if not fc_cyc.folded:
+		_build_world_cycles_body(col_cyc)
+
+	# --- Foldable 3 (folded = true): Sect Geopolitics & Treasury ---
+	var fc_sects := FoldableContainer.new()
+	_body_col.add_child(fc_sects)
+	var col_sects := _style_foldable(
+		fc_sects, "world_sects", _t("ui.god.sec_sects", {}, "Sect Geopolitics & Treasury")
+	)
+	if not fc_sects.folded:
+		_build_world_sects_body(col_sects)
+
+
+func _build_world_qi_body(col_qi: VBoxContainer) -> void:
 
 	var qi_place_row := HBoxContainer.new()
 	qi_place_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4606,12 +5320,7 @@ func _build_tab_world() -> void:
 	)
 	qi_btns.add_child(btn_qi_apply)
 
-	# --- Foldable 2 (folded = true): World Cycles & Crises ---
-	var fc_cyc := FoldableContainer.new()
-	_body_col.add_child(fc_cyc)
-	var col_cyc := _style_foldable(
-		fc_cyc, "world_cycles", _t("ui.god.sec_cycles", {}, "World Cycles & Crises")
-	)
+func _build_world_cycles_body(col_cyc: VBoxContainer) -> void:
 
 	var cyc_opt := OptionButton.new()
 	cyc_opt.name = "OptWorldCycle"
@@ -4717,12 +5426,7 @@ func _build_tab_world() -> void:
 			)
 	)
 
-	# --- Foldable 3 (folded = true): Sect Geopolitics & Treasury ---
-	var fc_sects := FoldableContainer.new()
-	_body_col.add_child(fc_sects)
-	var col_sects := _style_foldable(
-		fc_sects, "world_sects", _t("ui.god.sec_sects", {}, "Sect Geopolitics & Treasury")
-	)
+func _build_world_sects_body(col_sects: VBoxContainer) -> void:
 
 	_add_picker_selector(
 		col_sects,
@@ -5129,18 +5833,6 @@ func _build_tab_incarnate() -> void:
 	plbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
 	pcol.add_child(plbl)
 
-	_add_picker_selector(
-		pcol,
-		_t("ui.god.pick_npc_title", {}, "Choose Cultivator"),
-		_label_for_id(_cached_npcs, _target_npc_id, _t("ui.god.pick_npc", {}, "Select Cultivator...")),
-		_cached_npcs,
-		func(item: Dictionary) -> void:
-			_target_npc_id = str(item.get("id", ""))
-			_armed_confirm.clear()
-			_rebuild_active_tab(),
-		"BtnPickIncarnateNpc"
-	)
-
 	var cmp: Dictionary = (
 		GameQuery.possession_compare(_session, _target_npc_id)
 		if (_session != null and not _busy)
@@ -5163,6 +5855,21 @@ func _build_tab_incarnate() -> void:
 	var prev_host_id: String = str(cmp.get("previous_host_id", ""))
 	var can_return_prev: bool = bool(cmp.get("can_return_to_previous_host", false))
 	var is_embodied: bool = not current_d.is_empty()
+
+	_add_target_portrait_card(pcol, _target_npc_id, "IncarnateTargetPortraitCard", target_d)
+
+	_add_picker_selector(
+		pcol,
+		_t("ui.god.pick_npc_title", {}, "Choose Cultivator"),
+		_label_for_id(_cached_npcs, _target_npc_id, _t("ui.god.pick_npc", {}, "Select Cultivator...")),
+		_cached_npcs,
+		func(item: Dictionary) -> void:
+			_target_npc_id = str(item.get("id", ""))
+			_armed_confirm.clear()
+			_rebuild_active_tab(),
+		"BtnPickIncarnateNpc",
+		_ensure_npc_candidates_loaded
+	)
 
 	# Host Comparison Card (Parchment inset)
 	var card_wrap := PanelContainer.new()
@@ -5572,18 +6279,13 @@ func _build_tab_ripples() -> void:
 
 			var card := _make_paper_box(rcol, "Decree_" + iv_id)
 			var hdr := HBoxContainer.new()
-			hdr.add_theme_constant_override(&"separation", 5)
+			hdr.add_theme_constant_override(&"separation", 6)
 			card.add_child(hdr)
 
-			var ic := _W.tex_rect(
-				hdr,
-				_icon("seal_thien_dao"),
-				Vector2(15, 15),
-				TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
-				"DecreeIcon"
+			var ic := _make_medallion_socket(
+				hdr, _op_medallion_id(op_s), "seal_thien_dao", 26
 			)
-			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.name = "DecreeIcon"
 
 			_paper_lbl(
 				hdr,

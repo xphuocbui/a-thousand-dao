@@ -628,7 +628,7 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				qv["focus_id"] = subject
 			return qv
 		"news":
-			var nv: Dictionary = GameQuery.event_news(session)
+			var nv: Dictionary = GameQuery.event_news(session, 250)
 			if not nv.is_empty() and session != null:
 				nv["observer_mode"] = is_obs
 				nv["sandbox_mode"] = session.is_sandbox_mode()
@@ -638,6 +638,7 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 		"economy":
 			var ev: Dictionary = GameQuery.economy_view(session)
 			if not ev.is_empty():
+				# net_arbitrage_view(session) hits the session _read_cache populated during economy_view(session).
 				ev = EconomyWindow.enrich_from_wave_b(
 					ev,
 					GameQuery.net_arbitrage_view(session),

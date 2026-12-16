@@ -25008,3 +25008,339 @@ msgstr "Biến cục \"{arc_title}\" đã khép lại tại {place} giữa {lead
 
 msgid "history.arc_fallback_resolved"
 msgstr "{arc_title} — {headline}"
+
+msgid "ui.arcs.details"
+msgstr "Chi Tiết"
+
+msgid "ui.arcs.fly_to_map"
+msgstr "Xem Trên Bản Đồ"
+
+msgid "ui.arcs.page_short"
+msgstr "Trang {page}/{pages} ({total})"
+
+msgid "ui.god.banner_subtitle"
+msgstr "Thiên Mệnh & Dệt Nên Thế Cục"
+
+msgid "ui.god.duel_vs_odds"
+msgstr "{a}% vs {b}%"
+
+msgid "ui.observer_pulse.journal_banner_sub"
+msgstr "{unlocked} / {total} Cột Mốc Thiên Đạo"
+
+msgid "ui.observer_pulse.map_fly_tip"
+msgstr "Định vị trên bản đồ"
+
+msgid "ui.observer_pulse.spotlight_auto"
+msgstr "Tự Động"
+
+msgid "ui.observer_pulse.spotlight_pin_tip"
+msgstr "Ghim {name} vào Danh Sách Theo Dõi"
+
+msgid "ui.pulse.btn_legends"
+msgstr "Ký Sự"
+
+msgid "ui.pulse.btn_legends_tip"
+msgstr "Mở Thiên Hạ Ký Sự & các biến cục đang diễn ra."
+
+msgid "ui.pulse.btn_map"
+msgstr "Bản Đồ"
+
+msgid "ui.pulse.btn_map_tip"
+msgstr "Đưa góc nhìn tới địa điểm này."
+
+msgid "ui.pulse.btn_open"
+msgstr "Mở"
+
+msgid "ui.pulse.btn_open_tip"
+msgstr "Xem chi tiết biến cục hoặc nhân vật này."
+
+msgid "ui.pulse.collapse_tip"
+msgstr "Thu gọn Mạch Động Thiên Hạ"
+
+msgid "ui.pulse.date_chip"
+msgstr "{season} · Năm {year}"
+
+msgid "ui.pulse.expand_tip"
+msgstr "Mở rộng Mạch Động Thiên Hạ"
+
+msgid "ui.pulse.feed_empty"
+msgstr "Chưa có biến cố nào khớp với bộ lọc này."
+
+msgid "ui.pulse.feed_row_tip"
+msgstr "Nhấn để đưa góc nhìn tới {place}."
+
+msgid "ui.pulse.feed_title"
+msgstr "Nhật Báo Thiên Hạ"
+
+msgid "ui.pulse.stories_empty"
+msgstr "Thiên hạ tạm lắng thanh bình — hãy chuyển mùa để chứng kiến biến cục mới nhen nhóm."
+
+msgid "ui.pulse.stories_title"
+msgstr "Biến Cục Đáng Xem"
+
+msgid "ui.pulse.tab_label"
+msgstr "Mạch Động"
+
+msgid "ui.pulse.title"
+msgstr "Mạch Động Thiên Hạ"
+
+msgid "ui.pulse.vital_auctions_sub"
+msgstr "{n} đấu giá"
+
+msgid "ui.pulse.vital_climax_badge"
+msgstr "{n} cao trào"
+
+msgid "ui.pulse.vital_dramas"
+msgstr "Biến Cục"
+
+msgid "ui.pulse.vital_dramas_tip"
+msgstr "Biến cục đang diễn ra ({climax} sắp tới cao trào). Nhấn để mở lăng kính Biến Cục Thiên Hạ."
+
+msgid "ui.pulse.vital_living"
+msgstr "Tại Thế"
+
+msgid "ui.pulse.vital_living_tip"
+msgstr "Tu sĩ còn sống khắp đại lục. Nhấn để mở lăng kính Cường Giả Cảnh Giới."
+
+msgid "ui.pulse.vital_trade"
+msgstr "Thương Mại"
+
+msgid "ui.pulse.vital_trade_tip"
+msgstr "Lưu thông thương lộ đại lục và {n} phiên đấu giá đang mở. Nhấn để mở lăng kính Kinh Tế & Thương Lộ."
+
+msgid "ui.pulse.vital_wars"
+msgstr "Chiến Sự"
+
+msgid "ui.pulse.vital_wars_tip"
+msgstr "Chiến tranh tông môn và các trận giao phong gần đây. Nhấn để mở lăng kính Chiến Sự."
+
+msgid "ui.common.pager_showing"
+msgstr "Trang {page} / {pages} — hiển thị {start}–{end} / {total}"
+
+msgid "ui.god_mode.action.force_rebellion"
+msgstr "Khơi Mào Phản Loạn"
+
+msgid "ui.god_mode.action.force_succession"
+msgstr "Thay Đổi Chưởng Môn"
+
+msgid "ui.god_mode.action.set_relation"
+msgstr "Đổi Quan Hệ"
+
+msgid "ui.god_mode.action.set_vassal_loyalty"
+msgstr "Điều Chỉnh Trung Thành"
+
+msgid "ui.happenings.arc_stage_summary"
+msgstr "{family} · Hồi {stage}/{max}"
+
+msgid "ui.happenings.grand_auction"
+msgstr "Đại Đấu Giá Hội"
+
+msgid "ui.happenings.kind_battle"
+msgstr "Tông Môn Chiến Sự"
+
+msgid "ui.happenings.kind_breakthrough"
+msgstr "Đột Phá Cảnh Giới"
+
+msgid "ui.happenings.kind_divine"
+msgstr "Thiên Đạo Pháp Chỉ"
+
+msgid "ui.happenings.kind_legend_death"
+msgstr "Cường Giả Vẫn Lạc"
+
+msgid "ui.happenings.kind_relic"
+msgstr "Dị Bảo Xuất Thế"
+
+msgid "ui.map.lens.btn_economy_trade"
+msgstr "Kinh Tế"
+
+msgid "ui.map.lens.btn_realm_power"
+msgstr "Thực Lực"
+
+msgid "ui.map.lens.btn_sect_influence"
+msgstr "Tông Môn"
+
+msgid "ui.map.lens.btn_world_happenings"
+msgstr "Biến Cố"
+
+msgid "ui.map.lens.econ_output"
+msgstr "Sản lượng: {lt} Linh Thạch"
+
+msgid "ui.map.lens.econ_price_mult"
+msgstr "Giá thị trường: x{mult}"
+
+msgid "ui.map.lens.econ_prosperity"
+msgstr "Phồn vinh: {pct}%"
+
+msgid "ui.map.lens.econ_severed"
+msgstr "Bị cắt đứt"
+
+msgid "ui.map.lens.econ_status_balanced"
+msgstr "Trạng thái: Cân bằng"
+
+msgid "ui.map.lens.econ_status_shortage"
+msgstr "Trạng thái: Thiếu hụt kéo dài"
+
+msgid "ui.map.lens.econ_status_surplus"
+msgstr "Trạng thái: Dư thừa giao thương"
+
+msgid "ui.map.lens.econ_treasury"
+msgstr "Ngân khố: {lt} Linh Thạch"
+
+msgid "ui.map.lens.economy_trade_short"
+msgstr "Kinh Tế & Thương Lộ"
+
+msgid "ui.map.lens.happenings_heat"
+msgstr "Mức độ sôi động: {val}"
+
+msgid "ui.map.lens.legend_apex_power"
+msgstr "HT · Hóa Thần"
+
+msgid "ui.map.lens.legend_battle"
+msgstr "Chiến Sự"
+
+msgid "ui.map.lens.legend_breakthrough"
+msgstr "Đột Phá"
+
+msgid "ui.map.lens.legend_climax"
+msgstr "Cao Trào Biến Cục"
+
+msgid "ui.map.lens.legend_contested"
+msgstr "Tranh Chấp"
+
+msgid "ui.map.lens.legend_divine"
+msgstr "Thiên Đạo Pháp Chỉ"
+
+msgid "ui.map.lens.legend_great_seat"
+msgstr "Đại Tông Môn"
+
+msgid "ui.map.lens.legend_high_power"
+msgstr "NA · Nguyên Anh"
+
+msgid "ui.map.lens.legend_low_power"
+msgstr "Mật Độ Thấp"
+
+msgid "ui.map.lens.legend_mid_power"
+msgstr "KD · Kết Đan"
+
+msgid "ui.map.lens.legend_moderate"
+msgstr "Trung Bình"
+
+msgid "ui.map.lens.legend_rival"
+msgstr "Kình Địch"
+
+msgid "ui.map.lens.legend_shortage"
+msgstr "Thiếu Hụt"
+
+msgid "ui.map.lens.legend_struggling"
+msgstr "Khó Khăn"
+
+msgid "ui.map.lens.legend_terrain_seats"
+msgstr "Sơn Môn & Thành Thị"
+
+msgid "ui.map.lens.legend_terrain_wilds"
+msgstr "Hoang Dã & Bí Cảnh"
+
+msgid "ui.map.lens.legend_thriving"
+msgstr "Phồn Thịnh"
+
+msgid "ui.map.lens.legend_trade_flow"
+msgstr "Luồng Giao Thương"
+
+msgid "ui.map.lens.legend_vassal"
+msgstr "Phụ Thuộc"
+
+msgid "ui.map.lens.legend_war_front"
+msgstr "Chiến Tuyến"
+
+msgid "ui.map.lens.power_counts"
+msgstr "HT: {ht} · NA: {na} · KD: {kd}"
+
+msgid "ui.map.lens.power_master_line"
+msgstr "Cường giả: {name} ({realm})"
+
+msgid "ui.map.lens.power_total"
+msgstr "Tu sĩ tại thế: {n} (Thực lực {idx})"
+
+msgid "ui.map.lens.realm_power_short"
+msgstr "Cường Giả Cảnh Giới"
+
+msgid "ui.map.lens.sect_influence_short"
+msgstr "Thế Lực Tông Môn"
+
+msgid "ui.map.lens.sect_rank_members"
+msgstr "Hạng #{rank} · {n} đệ tử"
+
+msgid "ui.map.lens.sect_vassal"
+msgstr "Lãnh địa phụ thuộc"
+
+msgid "ui.map.lens.terrain_short"
+msgstr "Địa Hình"
+
+msgid "ui.map.lens.unexplored_fog"
+msgstr "Vùng Chưa Khám Phá"
+
+msgid "ui.map.lens.war_battle_badge"
+msgstr "GIAO PHONG"
+
+msgid "ui.map.lens.war_casualties"
+msgstr "{n} tử trận"
+
+msgid "ui.map.lens.war_contested"
+msgstr "Chiến tuyến đang tranh chấp"
+
+msgid "ui.map.lens.world_happenings_short"
+msgstr "Biến Cục Thiên Hạ"
+
+msgid "ui.map.mode_tip.economy_trade"
+msgstr "Lăng kính Kinh Tế & Thương Lộ: hiển thị độ phồn vinh từng châu, trung tâm giao thương và các tuyến buôn bán đang thông thương hoặc bị chiến sự cắt đứt."
+
+msgid "ui.map.mode_tip.realm_power"
+msgstr "Lăng kính Cường Giả Cảnh Giới: làm nổi bật mật độ cao thủ cảnh giới cao (Hóa Thần / Nguyên Anh / Kết Đan)."
+
+msgid "ui.map.mode_tip.sect_influence"
+msgstr "Lăng kính Thế Lực Tông Môn: hiển thị lãnh địa tông môn, đại sơn môn và quan hệ đồng minh hoặc kình địch."
+
+msgid "ui.map.mode_tip.world_happenings"
+msgstr "Lăng kính Biến Cục Thiên Hạ: hé lộ các biến cục đang diễn ra, chiến sự, đột phá, dị bảo và thiên đạo pháp chỉ."
+
+msgid "ui.observer.in_transit_to"
+msgstr "Đang đến {place}"
+
+msgid "ui.observer.spotlight_less_tip"
+msgstr "Thu gọn còn 2 tiêu điểm"
+
+msgid "ui.observer.spotlight_more_tip"
+msgstr "Xem thêm {n} tiêu điểm"
+
+msgid "ui.pulse.filter_all"
+msgstr "Tất Cả"
+
+msgid "ui.pulse.filter_cast"
+msgstr "Nhân Vật"
+
+msgid "ui.pulse.filter_divine"
+msgstr "Thiên Đạo"
+
+msgid "ui.pulse.filter_dramas"
+msgstr "Biến Cố"
+
+msgid "ui.pulse.filter_economy"
+msgstr "Kinh Tế"
+
+msgid "ui.pulse.filter_wars"
+msgstr "Chiến Tranh"
+
+msgid "ui.pulse.tab_label_short"
+msgstr "Mạch"
+
+msgid "ui.spotlight.hook_apex_cultivation"
+msgstr "Bế Quan Tiềm Tu"
+
+msgid "ui.spotlight.hook_sect_leader"
+msgstr "Chưởng Quản {sect}"
+
+msgid "ui.spotlight.hook_wandering_dao"
+msgstr "Du Lịch Tầm Đạo"
+
+msgid "ui.spotlight.traveling_to"
+msgstr "Đang tới {place}"

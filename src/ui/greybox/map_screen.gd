@@ -357,6 +357,9 @@ var _reminder_pip_sb_hov: StyleBoxFlat = null
 var _z3 := PanelContainer.new()
 var _z4 := BoxContainer.new()
 var _z4_modes_row := HBoxContainer.new()
+var _z4_modes_row_2: HBoxContainer = null
+var _z4_mode_btn_order: Array[Button] = []
+var _z4_modes_split: bool = false
 var _z4_controls_row := HBoxContainer.new()
 var _z5 := PanelContainer.new()
 var _mode_buttons: Dictionary = {}  # map mode key ("", "development", "goods") -> Button
@@ -444,6 +447,7 @@ const OBSERVER_WATCHLIST_SCRIPT := "res://src/ui/hud/observer_watchlist_popover.
 const OBSERVER_SPOTLIGHT_SCRIPT := "res://src/ui/hud/observer_spotlight_strip.gd"
 const SEASON_PAUSE_BANNER_SCRIPT := "res://src/ui/hud/season_pause_banner.gd"
 const _GodModeDrawer := preload("res://src/ui/windows/god_mode_drawer.gd")
+const _ObserverWorldPulseDock := preload("res://src/ui/hud/observer_world_pulse_dock.gd")
 const _ObserverJournalWindow := preload("res://src/ui/windows/observer_journal_window.gd")
 const _ObserverJournalStore := preload("res://src/gameplay/meta/observer_journal_store.gd")
 
@@ -455,6 +459,13 @@ var _sandbox_menu_popup: PopupMenu = null
 var _observer_clock_bar: Control = null
 var _observer_watchlist_popover: Node = null
 var _observer_spotlight_strip: Control = null
+var _observer_pulse_dock: _ObserverWorldPulseDock = null
+var _observer_pulse_user_collapsed: int = -1
+var _last_callout_event_ids: Dictionary = {}
+var _observer_pulse_last_dto: Dictionary = {}
+var _observer_pulse_last_rev: int = -1
+var _observer_pulse_last_session: WeakRef = null
+var _observer_last_suggested_sig: String = ""
 var _season_pause_banner: Control = null
 var _world_legends_win: Control = null
 var _god_drawer: _GodModeDrawer = null
@@ -1477,6 +1488,8 @@ func _build_layout() -> void:
 		_map.connect(&"traveler_follow_requested", _on_observer_follow_requested)
 	if _map.has_signal(&"traveler_focus_changed"):
 		_map.connect(&"traveler_focus_changed", _on_map_traveler_focus_changed)
+	if _map.has_signal(&"happening_clicked"):
+		_map.connect(&"happening_clicked", _on_map_happening_clicked)
 	add_child(_map)
 	var desk_vignette := Control.new()
 	desk_vignette.name = "MapTableVignette"
@@ -1762,19 +1775,30 @@ func _build_layout() -> void:
 	_z4_modes_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_z4_modes_row.add_theme_constant_override("separation", 4)
 	_z4.add_child(_z4_modes_row)
+	_z4_modes_row_2 = HBoxContainer.new()
+	_z4_modes_row_2.name = "Z4ModesRow2"
+	_z4_modes_row_2.alignment = BoxContainer.ALIGNMENT_CENTER
+	_z4_modes_row_2.add_theme_constant_override("separation", 4)
+	_z4_modes_row_2.visible = false
+	_z4.add_child(_z4_modes_row_2)
 	_z4_controls_row.name = "Z4ControlsRow"
 	_z4_controls_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_z4_controls_row.add_theme_constant_override("separation", 4)
 	_z4.add_child(_z4_controls_row)
 	var modes := ButtonGroup.new()
 	_mode_buttons = {}
+	_z4_mode_btn_order.clear()
 	for m in [
-		["Terrain", true, "", "win_places"],
-		["War", true, MapView.MODE_DIPLO_WAR, "win_sect"],
-		["Auctions", true, MapView.MODE_MARKET_AUCTIONS, "win_economy"],
+		["Terrain", true, MapView.MODE_TERRAIN, "win_places"],
+		["Economy", true, MapView.MODE_ECONOMY_TRADE, "medallion_prosperity"],
+		["War", true, MapView.MODE_DIPLO_WAR, "medallion_battle_clash"],
+		["Dramas", true, MapView.MODE_HAPPENINGS, "medallion_drama_climax"],
+		["Sects", true, MapView.MODE_SECT_INFLUENCE, "medallion_sect_politics"],
+		["Power", true, MapView.MODE_REALM_POWER, "medallion_realm_power"],
+		["Auctions", true, MapView.MODE_MARKET_AUCTIONS, "medallion_auction_bell"],
 		["Qi & Danger", true, MapView.MODE_QI_DANGER, "sym_qi"],
-		["Development", true, "development", "prov_dev"],
-		["Goods", true, "goods", "good:class_herb1"]
+		["Development", true, MapView.MODE_DEV, "prov_dev"],
+		["Goods", true, MapView.MODE_GOODS, "good:class_herb1"],
 	]:
 		var b := Button.new()
 		b.text = _mode_button_label(str(m[2]), str(m[0]))
@@ -1783,7 +1807,7 @@ func _build_layout() -> void:
 		b.button_pressed = m[0] == "Terrain"
 		b.disabled = not m[1]
 		b.visible = m[1] or _args.has("--show-unbuilt")
-		_apply_z4_icon(b, str(m[3]), "win_economy" if str(m[2]) == "goods" else "")
+		_apply_z4_icon(b, str(m[3]), "win_economy" if str(m[2]) == "goods" else "", 20)
 		_style_z4_button(b, true, true)
 		if m[1]:
 			b.button_group = modes
@@ -1793,6 +1817,7 @@ func _build_layout() -> void:
 			b.pressed.connect(func(): _set_province_mode(mode))
 		TooltipLayer.set_tip(b, _mode_tip_text(str(m[0])))
 		_mode_btn_tips.append([b, str(m[0])])
+		_z4_mode_btn_order.append(b)
 		_z4_modes_row.add_child(b)
 	_zoom_button.text = _t("ui.map.region_view")
 	_apply_z4_icon(_zoom_button, "sym_travel")
@@ -2838,6 +2863,8 @@ func _refresh() -> void:
 		_refresh_observer_hud_from_session(clock)
 		_refresh_map("")
 		_refresh_news_unread_badge()
+		_layout_observer_hud()
+		_update_map_safe_margins()
 		_layout_bottom_toolbar()
 		_layout_bottom_toolbar.call_deferred()
 		_position_music_player.call_deferred()
@@ -3139,7 +3166,7 @@ static func _focus_icon_id(focus_id: String) -> String:
 			return "cultivation"
 
 
-static func _apply_z4_icon(b: Button, sym_id: String, fallback_id: String = "") -> void:
+static func _apply_z4_icon(b: Button, sym_id: String, fallback_id: String = "", icon_px: int = 16) -> void:
 	var t: Texture2D = UiSymbols.tex(sym_id)
 	if t == null and fallback_id != "":
 		t = UiSymbols.tex(fallback_id)
@@ -3147,7 +3174,7 @@ static func _apply_z4_icon(b: Button, sym_id: String, fallback_id: String = "") 
 		b.icon = t
 		b.expand_icon = false
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		b.add_theme_constant_override(&"icon_max_width", 16)
+		b.add_theme_constant_override(&"icon_max_width", icon_px)
 		b.add_theme_constant_override(&"h_separation", 4)
 
 
@@ -3508,7 +3535,19 @@ func _sync_map_blocked_rects() -> void:
 	):
 		if z is Control and (z as Control).visible:
 			rects.append((z as Control).get_global_rect())
+	if _observer_pulse_dock != null and _observer_pulse_dock.visible:
+		var pulse_r: Rect2 = _observer_pulse_dock.active_panel_rect()
+		if pulse_r.size.x > 0.0 and pulse_r.size.y > 0.0:
+			rects.append(pulse_r)
 	_map.set_blocked_rects(rects)
+	if _map.has_method(&"set_modal_occluded"):
+		var occluded: bool = (
+			_is_z6_open()
+			or (_full != null and _full.visible and not _full.is_exiting())
+			or (_fight != null and _fight.visible)
+			or (_menu != null and _menu.visible)
+		)
+		_map.set_modal_occluded(occluded)
 
 
 ## The --relationships-fixture view: the first people of the world (real records, so real portraits) with one sample
@@ -4924,12 +4963,39 @@ func _set_province_mode(mode: String) -> void:
 				}
 	var lens_trade_links: Array = []
 	var lens_prov_borders: Dictionary = {}
-	if mode == MapView.MODE_DIPLO_WAR:
+	if mode == MapView.MODE_ECONOMY_TRADE:
+		var econ_data: Dictionary = _build_economy_trade_lens(provs, cb_on)
+		colours = Dictionary(econ_data.get("colours", {}))
+		lens_markers = Array(econ_data.get("markers", []))
+		lens_meta = Dictionary(econ_data.get("meta", {}))
+		lens_trade_links = Array(econ_data.get("trade_links", []))
+		lens_prov_borders = Dictionary(econ_data.get("borders", {}))
+	elif mode == MapView.MODE_DIPLO_WAR:
 		var war_data: Dictionary = _build_diplo_war_lens(provs, cb_on)
 		colours = Dictionary(war_data.get("colours", {}))
 		lens_markers = Array(war_data.get("markers", []))
 		lens_meta = Dictionary(war_data.get("meta", {}))
+		lens_trade_links = Array(war_data.get("trade_links", []))
 		lens_prov_borders = Dictionary(war_data.get("borders", {}))
+	elif mode == MapView.MODE_HAPPENINGS:
+		var wh_data: Dictionary = _build_world_happenings_lens(provs, cb_on)
+		colours = Dictionary(wh_data.get("colours", {}))
+		lens_markers = Array(wh_data.get("markers", []))
+		lens_meta = Dictionary(wh_data.get("meta", {}))
+		lens_prov_borders = Dictionary(wh_data.get("borders", {}))
+	elif mode == MapView.MODE_SECT_INFLUENCE:
+		var si_data: Dictionary = _build_sect_influence_lens(provs, cb_on)
+		colours = Dictionary(si_data.get("colours", {}))
+		lens_markers = Array(si_data.get("markers", []))
+		lens_meta = Dictionary(si_data.get("meta", {}))
+		lens_trade_links = Array(si_data.get("trade_links", []))
+		lens_prov_borders = Dictionary(si_data.get("borders", {}))
+	elif mode == MapView.MODE_REALM_POWER:
+		var rp_data: Dictionary = _build_realm_power_lens(provs, cb_on)
+		colours = Dictionary(rp_data.get("colours", {}))
+		lens_markers = Array(rp_data.get("markers", []))
+		lens_meta = Dictionary(rp_data.get("meta", {}))
+		lens_prov_borders = Dictionary(rp_data.get("borders", {}))
 	elif mode == MapView.MODE_MARKET_AUCTIONS:
 		var mkt_data: Dictionary = _build_market_auctions_lens(provs, cb_on)
 		colours = Dictionary(mkt_data.get("colours", {}))
@@ -4943,6 +5009,8 @@ func _set_province_mode(mode: String) -> void:
 		lens_meta = Dictionary(qd_data.get("meta", {}))
 		lens_prov_borders = Dictionary(qd_data.get("borders", {}))
 	_active_map_mode = mode
+	if mode != MapView.MODE_TERRAIN and _map != null and _map.has_method(&"clear_season_event_callouts"):
+		_map.clear_season_event_callouts()
 	for k in _mode_buttons:
 		var mb: Button = _mode_buttons[k] as Button
 		mb.set_pressed_no_signal(k == mode)
@@ -4960,11 +5028,157 @@ func _set_province_mode(mode: String) -> void:
 	_layout_bottom_toolbar.call_deferred()
 
 
+static func _compact_lt(val: float) -> String:
+	var av: float = absf(val)
+	if av >= 1_000_000.0:
+		return "%.1fM" % (val / 1_000_000.0)
+	if av >= 1_000.0:
+		return "%.1fk" % (val / 1_000.0)
+	return "%d" % roundi(val)
+
+
+func _build_economy_trade_lens(provs: Array, cb_on: bool) -> Dictionary:
+	var colours: Dictionary = {}
+	var markers: Array = []
+	var meta: Dictionary = {}
+	var trade_links: Array = []
+	var borders: Dictionary = {}
+	var econ_d: Dictionary = GameQuery.economy_trade_lens(session)
+	var prov_map: Dictionary = Dictionary(econ_d.get("provinces", {}))
+	var thriving_col: Color = Color("#009E73") if cb_on else Color("#2F9E68")
+	var peak_gold: Color = Color("#F0E442") if cb_on else Color("#E5BA41")
+	var mod_col: Color = Color("#E69F00") if cb_on else Color("#C78F35")
+	var low_col: Color = Color("#4B6073") if cb_on else Color("#4C5A68")
+	var short_bd: Color = Color("#D55E00") if cb_on else Color("#C93A2B")
+
+	for raw_r in provs:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var pid_i: int = int(r.get("id", 0))
+		var pd: Dictionary = Dictionary(prov_map.get(pid_i, {}))
+		var prosp: float = clampf(float(pd.get("prosperity_score", 0.0)), 0.0, 1.0)
+		var out_lt: float = float(pd.get("output_lt", 0.0))
+		var treas_lt: float = float(pd.get("treasury_lt", 0.0))
+		var p_mult: float = float(pd.get("price_mult", 1.0))
+		var status_s: String = str(pd.get("surplus_status", "balanced"))
+		var fill_c: Color
+		if prosp >= 0.65:
+			fill_c = thriving_col.lerp(peak_gold, clampf((prosp - 0.65) / 0.35, 0.0, 1.0))
+		elif prosp >= 0.30:
+			fill_c = mod_col.lerp(thriving_col, clampf((prosp - 0.30) / 0.35, 0.0, 1.0))
+		else:
+			fill_c = low_col.lerp(mod_col, clampf(prosp / 0.30, 0.0, 1.0))
+		colours[pid_i] = Color(fill_c, 0.46 + prosp * 0.28)
+		if status_s == "shortage":
+			borders[pid_i] = Color(short_bd, 0.94)
+		elif prosp >= 0.78:
+			borders[pid_i] = Color(peak_gold, 0.92)
+		var status_line: String = (
+			_tf("ui.map.lens.econ_status_shortage", "Status: Chronic shortage")
+			if status_s == "shortage"
+			else (
+				_tf("ui.map.lens.econ_status_surplus", "Status: Trade surplus")
+				if status_s == "surplus"
+				else _tf("ui.map.lens.econ_status_balanced", "Status: Balanced")
+			)
+		)
+		var lines: Array = [
+			_tf("ui.map.lens.econ_prosperity", "Prosperity: {pct}%", {"pct": roundi(prosp * 100.0)}),
+			_tf("ui.map.lens.econ_output", "Output: {lt} LT", {"lt": _compact_lt(out_lt)}),
+			_tf("ui.map.lens.econ_price_mult", "Market price: x{mult}", {"mult": "%.2f" % p_mult}),
+			status_line,
+		]
+		if treas_lt > 0.0:
+			lines.append(_tf("ui.map.lens.econ_treasury", "Treasury: {lt} LT", {"lt": _compact_lt(treas_lt)}))
+		meta[pid_i] = {
+			"title": str(r.get("name", "")),
+			"fact": _tf("ui.map.lens.economy_trade_short", "Economy & Trade"),
+			"lines": lines,
+		}
+
+	for raw_m in Array(econ_d.get("markets", [])):
+		if not (raw_m is Dictionary):
+			continue
+		var md: Dictionary = raw_m as Dictionary
+		var htile: Variant = md.get("hub_tile", Vector2i.ZERO)
+		if htile is Vector2i and (htile as Vector2i) == Vector2i.ZERO and str(md.get("hub_place_id", "")) == "":
+			continue
+		var auc_open: bool = bool(md.get("auction_open", false))
+		var m_out: float = float(md.get("output_lt", 0.0))
+		var m_name: String = str(md.get("region_name", md.get("market_id", "")))
+		var hub_pid: String = str(md.get("hub_place_id", ""))
+		markers.append({
+			"tile": htile,
+			"place_id": hub_pid,
+			"kind": "auction" if auc_open else "prosperity",
+			"medallion": "medallion_auction_bell" if auc_open else "medallion_prosperity",
+			"radius": 21.0 if auc_open else 19.0,
+			"pulse": auc_open,
+			"label": m_name,
+			"badge": "%s LT" % _compact_lt(m_out),
+			"ring_color": Color(peak_gold if auc_open else thriving_col, 0.94),
+			"color": Color(peak_gold if auc_open else thriving_col, 0.25),
+		})
+
+	var raw_flows: Array = Array(econ_d.get("trade_flows", []))
+	var max_flow_lt: float = 1.0
+	for raw_f0 in raw_flows:
+		if raw_f0 is Dictionary:
+			var f0_lt: float = float((raw_f0 as Dictionary).get("flow_lt", 0.0))
+			if f0_lt > max_flow_lt:
+				max_flow_lt = f0_lt
+	for raw_f in raw_flows:
+		if not (raw_f is Dictionary):
+			continue
+		var fd: Dictionary = raw_f as Dictionary
+		var is_sev: bool = bool(fd.get("severed", false))
+		var is_arr: bool = bool(fd.get("is_array", false))
+		var flow_lt: float = float(fd.get("flow_lt", 0.0))
+		var flow_w: float = 0.0 if is_sev else clampf(sqrt(maxf(0.0, flow_lt) / max_flow_lt), 0.12, 1.0)
+		var top_g: String = str(fd.get("top_good_name", "")).strip_edges()
+		var lbl_s: String = (
+			_tf("ui.map.lens.econ_severed", "Severed")
+			if is_sev
+			else (
+				("%s LT · %s" % [_compact_lt(flow_lt), top_g])
+				if top_g != ""
+				else ("%s LT" % _compact_lt(flow_lt))
+			)
+		)
+		trade_links.append({
+			"kind": "trade",
+			"from_tile": fd.get("from_tile", Vector2i.ZERO),
+			"to_tile": fd.get("to_tile", Vector2i.ZERO),
+			"from_place_id": str(fd.get("from_place_id", fd.get("from_hub_place_id", ""))),
+			"to_place_id": str(fd.get("to_place_id", fd.get("to_hub_place_id", ""))),
+			"from_name": str(fd.get("from_name", "")),
+			"to_name": str(fd.get("to_name", "")),
+			"flow_lt": flow_lt,
+			"flow_weight": flow_w,
+			"direction": int(fd.get("direction", 0)),
+			"is_array": is_arr,
+			"severed": is_sev,
+			"label": lbl_s,
+			"color": Color(short_bd, 0.90) if is_sev else (Color("#56B4E9", 0.92) if is_arr else Color("#E8BC4A", 0.92)),
+		})
+	trade_links.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var sa: bool = bool(a.get("severed", false))
+			var sb: bool = bool(b.get("severed", false))
+			if sa != sb:
+				return not sa
+			return float(a.get("flow_lt", 0.0)) > float(b.get("flow_lt", 0.0))
+	)
+	return {"colours": colours, "markers": markers, "meta": meta, "trade_links": trade_links, "borders": borders}
+
+
 func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 	var colours: Dictionary = {}
 	var markers: Array = []
 	var meta: Dictionary = {}
 	var borders: Dictionary = {}
+	var war_links: Array = []
 	var lens_d: Dictionary = GameQuery.diplo_war_lens(session)
 	var war_sects_raw: Dictionary = Dictionary(lens_d.get("war_sects", {}))
 	var war_sects: Dictionary = {}  # sect_id -> Array[String] summary lines
@@ -4988,6 +5202,11 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 	var feud_sects: Dictionary = {}
 	var truce_sects: Dictionary = {}
 	var breach_sects: Dictionary = {}
+	var cached_breaches: Dictionary = Dictionary(lens_d.get("compact_breach_by_sect", {}))
+	for bsid in cached_breaches:
+		var bv: float = float(cached_breaches[bsid])
+		if bv >= 0.5:
+			breach_sects[str(bsid)] = bv
 	if player_sect_id != "":
 		var sv_p: Dictionary = GameQuery.sect(session, player_sect_id)
 		var diplo_p: Dictionary = Dictionary(sv_p.get("diplomacy", {}))
@@ -5006,28 +5225,12 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 				var tid_s: String = str((raw_tr as Dictionary).get("id", (raw_tr as Dictionary).get("sect_id", "")))
 				if tid_s != "":
 					truce_sects[tid_s] = int((raw_tr as Dictionary).get("seasons_left", (raw_tr as Dictionary).get("seasons", 0)))
-		var pol_p: Dictionary = GameQuery.sect_politics_detail(session, player_sect_id)
-		var pet_d: Dictionary = Dictionary(Dictionary(pol_p.get("levers", {})).get(SectPolitics.LEVER_PETITION_THIEN_XU, {}))
-		for raw_pt in Array(pet_d.get("eligible_targets", [])):
-			if raw_pt is Dictionary:
-				var pt_id: String = str((raw_pt as Dictionary).get("id", ""))
-				if pt_id != "":
-					breach_sects[pt_id] = float((raw_pt as Dictionary).get("compact_breach", 0.0))
 	var reg_by_grid: Dictionary = Dictionary(lens_d.get("regions_by_grid", {}))
-	var seen_holders: Dictionary = {}
-	for gid_k in reg_by_grid.keys():
-		var hid_chk: String = str(Dictionary(reg_by_grid[gid_k]).get("holder_id", ""))
-		if hid_chk != "" and not seen_holders.has(hid_chk):
-			seen_holders[hid_chk] = true
-			if not breach_sects.has(hid_chk):
-				var pol_h: Dictionary = GameQuery.sect_politics_detail(session, hid_chk)
-				var cb_v: float = float(pol_h.get("compact_breach", 0.0))
-				var cb_thr: float = float(pol_h.get("compact_intervene_threshold", 1.0))
-				if cb_v >= maxf(0.5, cb_thr * 0.75):
-					breach_sects[hid_chk] = cb_v
+	var contested_map: Dictionary = Dictionary(lens_d.get("contested_provinces", {}))
 	var own_col: Color = Color("#009E73") if cb_on else Color("#2E8B57")
 	var ally_col: Color = Color("#56B4E9") if cb_on else Color("#2E6FA3")
 	var war_col: Color = Color("#D55E00") if cb_on else Color("#A62626")
+	var contested_bd: Color = Color("#F0E442") if cb_on else Color("#E5392E")
 	var feud_col: Color = Color("#E69F00") if cb_on else Color("#C25E2A")
 	var truce_col: Color = Color("#0072B2") if cb_on else Color("#5C8F8B")
 	var breach_col: Color = Color("#CC79A7") if cb_on else Color("#8B3A8B")
@@ -5044,6 +5247,7 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 		var hname: String = str(rg.get("holder_name", ""))
 		var is_own: bool = hid != "" and hid == player_sect_id
 		var is_at_war: bool = hid != "" and war_sects.has(hid)
+		var is_contested: bool = contested_map.has(pid_i)
 		var is_ally: bool = hid != "" and ally_sects.has(hid)
 		var is_feud: bool = hid != "" and feud_sects.has(hid)
 		var is_truce: bool = hid != "" and truce_sects.has(hid)
@@ -5053,7 +5257,7 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 		var state_line: String = ""
 		if is_at_war:
 			base_c = war_col
-			a_val = 0.72
+			a_val = 0.74
 		elif is_breach:
 			base_c = breach_col
 			a_val = 0.64
@@ -5086,7 +5290,9 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 			base_c = peace_col
 			a_val = 0.36
 		colours[pid_i] = Color(base_c, a_val)
-		if is_own and is_at_war:
+		if is_contested:
+			borders[pid_i] = Color(contested_bd, 0.96)
+		elif is_own and is_at_war:
 			borders[pid_i] = Color(own_col, 0.92)
 		elif is_breach and is_at_war:
 			borders[pid_i] = Color(breach_col, 0.92)
@@ -5095,6 +5301,8 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 			lines.append(_tf("ui.map.lens.territory_of", "Territory: {sect}", {"sect": hname}))
 		else:
 			lines.append(_tf("ui.map.lens.unclaimed_territory", "Unclaimed frontier"))
+		if is_contested:
+			lines.append(_tf("ui.map.lens.war_contested", "Contested war front"))
 		if state_line != "":
 			lines.append(state_line)
 		if is_at_war:
@@ -5113,24 +5321,487 @@ func _build_diplo_war_lens(provs: Array, cb_on: bool) -> Dictionary:
 			"fact": _tf("ui.map.lens.diplo_war_short", "Diplomatic / War"),
 			"lines": lines,
 		}
-	# Add war-front rings on belligerent great-sect seats.
+
+	# Animated pulsing war frontlines between belligerent sect seats.
+	for raw_wf in Array(lens_d.get("war_fronts", [])):
+		if not (raw_wf is Dictionary):
+			continue
+		var wf: Dictionary = raw_wf as Dictionary
+		var ws_i: int = roundi(float(wf.get("ws", 0.0)))
+		var sign_s: String = "+%d" % ws_i if ws_i >= 0 else str(ws_i)
+		war_links.append({
+			"kind": "war_front",
+			"from_tile": wf.get("a_tile", Vector2i.ZERO),
+			"to_tile": wf.get("d_tile", Vector2i.ZERO),
+			"from_name": str(wf.get("a_name", "")),
+			"to_name": str(wf.get("d_name", "")),
+			"medallion": "medallion_battle_clash",
+			"war_id": str(wf.get("war_id", "")),
+			"label": "%s vs %s (%s)" % [str(wf.get("a_name", "")), str(wf.get("d_name", "")), sign_s],
+			"color": Color(war_col, 0.94),
+		})
+
+	# Recent battle clash medallions (with combatants & casualties).
+	for raw_b in Array(lens_d.get("recent_battles", [])):
+		if not (raw_b is Dictionary):
+			continue
+		var bd: Dictionary = raw_b as Dictionary
+		var btile: Variant = bd.get("tile", Vector2i.ZERO)
+		if btile is Vector2i and (btile as Vector2i) == Vector2i.ZERO and str(bd.get("place_id", "")) == "":
+			continue
+		var cas_n: int = int(bd.get("casualties", 0))
+		var b_lbl: String = str(bd.get("place_name", "")).strip_edges()
+		if b_lbl == "":
+			b_lbl = "%s vs %s" % [str(bd.get("a_name", "")), str(bd.get("d_name", ""))]
+		var b_badge: String = (
+			_tf("ui.map.lens.war_casualties", "{n} fallen", {"n": cas_n})
+			if cas_n > 0
+			else _tf("ui.map.lens.war_battle_badge", "CLASH")
+		)
+		markers.append({
+			"tile": btile,
+			"place_id": str(bd.get("place_id", "")),
+			"event_id": str(bd.get("event_id", "")),
+			"kind": "battle",
+			"medallion": "medallion_battle_clash",
+			"radius": 19.0,
+			"pulse": true,
+			"label": b_lbl,
+			"badge": b_badge,
+			"summary": str(bd.get("summary", "")),
+			"ring_color": Color(contested_bd, 0.96),
+			"color": Color(war_col, 0.30),
+		})
+
+	# War-front emblems on belligerent great-sect seats.
 	for raw_hq in Array(lens_d.get("belligerent_hqs", [])):
 		if not (raw_hq is Dictionary):
 			continue
 		var hq_d: Dictionary = raw_hq as Dictionary
 		var t_arr: Array = Array(hq_d.get("tile", []))
 		if t_arr.size() >= 2:
-			markers.append(
-				{
-					"tile": Vector2i(int(t_arr[0]), int(t_arr[1])),
-					"kind": "war",
-					"label": str(hq_d.get("sect_name", hq_d.get("sect_id", ""))),
-					"badge": _tf("ui.map.lens.badge_war", "WAR"),
-					"ring_color": Color(war_col, 0.92),
-					"color": Color(war_col, 0.24),
-					"radius_px": 18.0,
-				}
+			markers.append({
+				"tile": Vector2i(int(t_arr[0]), int(t_arr[1])),
+				"place_id": str(hq_d.get("hq_place_id", "")),
+				"sect_id": str(hq_d.get("sect_id", "")),
+				"kind": "war",
+				"medallion": "medallion_battle_clash",
+				"radius": 18.0,
+				"pulse": true,
+				"label": str(hq_d.get("sect_name", hq_d.get("sect_id", ""))),
+				"badge": _tf("ui.map.lens.badge_war", "WAR"),
+				"ring_color": Color(war_col, 0.92),
+				"color": Color(war_col, 0.24),
+				"radius_px": 18.0,
+			})
+	return {"colours": colours, "markers": markers, "meta": meta, "trade_links": war_links, "borders": borders}
+
+
+func _mortal_known_fog_sets(provs: Array) -> Dictionary:
+	var known_place_ids: Dictionary = {}
+	var known_cids: Dictionary = {}
+	var known_prov_ids: Dictionary = {}
+	if session == null:
+		return {"places": known_place_ids, "provs": known_prov_ids}
+	for raw_kp in GameQuery.known_places(session):
+		if raw_kp is Dictionary:
+			var kp: Dictionary = raw_kp as Dictionary
+			var pid_s: String = str(kp.get("id", "")).strip_edges()
+			if pid_s != "":
+				known_place_ids[pid_s] = true
+			var cid_i: int = int(kp.get("continent_id", -1))
+			if cid_i >= 0:
+				known_cids[cid_i] = true
+	for raw_r in provs:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var pid_i: int = int(r.get("id", 0))
+		if pid_i <= 0:
+			continue
+		for raw_pl in Array(r.get("places", [])):
+			var pcid: int = int((raw_pl as Dictionary).get("id", -1)) if raw_pl is Dictionary else int(raw_pl)
+			if known_cids.has(pcid):
+				known_prov_ids[pid_i] = true
+				break
+	return {"places": known_place_ids, "provs": known_prov_ids}
+
+
+func _build_world_happenings_lens(provs: Array, cb_on: bool) -> Dictionary:
+	var colours: Dictionary = {}
+	var markers: Array = []
+	var meta: Dictionary = {}
+	var borders: Dictionary = {}
+	var is_omni: bool = _is_omniscient_lens_allowed()
+	var fog_sets: Dictionary = {} if is_omni else _mortal_known_fog_sets(provs)
+	var known_places_set: Dictionary = Dictionary(fog_sets.get("places", {}))
+	var known_provs_set: Dictionary = Dictionary(fog_sets.get("provs", {}))
+	var wh: Dictionary = GameQuery.world_happenings_lens(session, 4)
+	var prov_heat: Dictionary = Dictionary(wh.get("prov_heat", {}))
+	var hotspots: Array = Array(wh.get("hotspots", []))
+	if not is_omni:
+		var filtered_hotspots: Array = []
+		var filtered_heat: Dictionary = {}
+		for raw_hf in hotspots:
+			if not (raw_hf is Dictionary):
+				continue
+			var hf: Dictionary = raw_hf as Dictionary
+			var hpl: String = str(hf.get("place_id", "")).strip_edges()
+			var hpid_f: int = int(hf.get("province_id", 0))
+			if (hpl != "" and known_places_set.has(hpl)) or (hpid_f > 0 and known_provs_set.has(hpid_f)):
+				filtered_hotspots.append(hf)
+				if hpid_f > 0 and prov_heat.has(hpid_f):
+					filtered_heat[hpid_f] = prov_heat[hpid_f]
+		hotspots = filtered_hotspots
+		prov_heat = filtered_heat
+	var max_heat: float = 80.0
+	for hk in prov_heat:
+		max_heat = maxf(max_heat, float(prov_heat[hk]))
+	var low_tint: Color = Color("#56B4E9") if cb_on else Color("#D4A74A")
+	var hot_tint: Color = Color("#D55E00") if cb_on else Color("#D94A2B")
+	var titles_by_prov: Dictionary = {}
+	for raw_h in hotspots:
+		if not (raw_h is Dictionary):
+			continue
+		var hd: Dictionary = raw_h as Dictionary
+		var hpid: int = int(hd.get("province_id", 0))
+		if hpid > 0:
+			var arr: Array = Array(titles_by_prov.get(hpid, []))
+			if arr.size() < 3:
+				arr.append(str(hd.get("title", "")))
+				titles_by_prov[hpid] = arr
+
+	for raw_r in provs:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var pid_i: int = int(r.get("id", 0))
+		var heat_v: float = float(prov_heat.get(pid_i, 0.0)) if (is_omni or known_provs_set.has(pid_i)) else 0.0
+		if heat_v > 0.0:
+			var t: float = clampf(heat_v / max_heat, 0.0, 1.0)
+			var c: Color = low_tint.lerp(hot_tint, t)
+			colours[pid_i] = Color(c, 0.45 + t * 0.28)
+			if t >= 0.60:
+				borders[pid_i] = Color(hot_tint, 0.92)
+		else:
+			colours[pid_i] = Color(0.22, 0.19, 0.16, 0.24)
+		var lines: Array = []
+		if heat_v > 0.0:
+			lines.append(_tf("ui.map.lens.happenings_heat", "Activity heat: {val}", {"val": roundi(heat_v)}))
+		for tl in Array(titles_by_prov.get(pid_i, [])):
+			lines.append(str(tl))
+		meta[pid_i] = {
+			"title": str(r.get("name", "")),
+			"fact": _tf("ui.map.lens.world_happenings_short", "World Happenings"),
+			"lines": lines,
+		}
+
+	# Group co-located hotspots so each site shows a crisp large medallion with a count badge when > 1.
+	var grouped: Dictionary = {}  # key -> {top: Dict, count: int, titles: Array}
+	var group_order: Array[String] = []
+	for raw_h2 in hotspots:
+		if not (raw_h2 is Dictionary):
+			continue
+		var h: Dictionary = raw_h2 as Dictionary
+		var pl_id: String = str(h.get("place_id", "")).strip_edges()
+		var t_v: Variant = h.get("tile", Vector2i.ZERO)
+		var gkey: String = pl_id if pl_id != "" else str(t_v)
+		if gkey == "" or gkey == "(0, 0)":
+			continue
+		var ht: String = str(h.get("title", "")).strip_edges()
+		if not grouped.has(gkey):
+			grouped[gkey] = {"top": h, "count": 1, "titles": [ht] if ht != "" else []}
+			group_order.append(gkey)
+		else:
+			var g_d: Dictionary = grouped[gkey] as Dictionary
+			g_d["count"] = int(g_d["count"]) + 1
+			var ts: Array = g_d["titles"] as Array
+			if ht != "" and not ts.has(ht) and ts.size() < 5:
+				ts.append(ht)
+
+	for gk in group_order:
+		var g_rec: Dictionary = grouped[gk] as Dictionary
+		var top_h: Dictionary = g_rec["top"] as Dictionary
+		var cnt: int = int(g_rec["count"])
+		var h_kind: String = str(top_h.get("kind", ""))
+		var actors_a: Array = Array(top_h.get("actor_ids", []))
+		var actor0: String = str(actors_a[0]) if not actors_a.is_empty() else ""
+		var is_hot: bool = h_kind in ["arc_climax", "battle", "divine"]
+		var m_dict: Dictionary = {
+			"tile": top_h.get("tile", Vector2i.ZERO),
+			"place_id": str(top_h.get("place_id", "")),
+			"actor_id": actor0,
+			"arc_id": str(top_h.get("arc_id", "")),
+			"event_id": str(top_h.get("id", "")),
+			"kind": h_kind,
+			"medallion": str(top_h.get("medallion", "medallion_world_happenings")),
+			"radius": 22.0 if is_hot else 19.0,
+			"pulse": is_hot,
+			"count_badge": str(cnt) if cnt > 1 else "",
+			"_count": cnt,
+			"hover_label": true,
+			"label": str(top_h.get("title", "")),
+			"summary": str(top_h.get("summary", "")),
+		}
+		if cnt > 1:
+			m_dict["lines"] = Array(g_rec["titles"]).duplicate()
+		markers.append(m_dict)
+	return {"colours": colours, "markers": markers, "meta": meta, "borders": borders}
+
+
+func _build_sect_influence_lens(provs: Array, cb_on: bool) -> Dictionary:
+	var colours: Dictionary = {}
+	var markers: Array = []
+	var meta: Dictionary = {}
+	var diplo_links_out: Array = []
+	var borders: Dictionary = {}
+	var si: Dictionary = GameQuery.sect_influence_lens(session)
+	var prov_sect: Dictionary = Dictionary(si.get("prov_sect", {}))
+	for raw_r in provs:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var pid_i: int = int(r.get("id", 0))
+		var ps: Dictionary = Dictionary(prov_sect.get(pid_i, {}))
+		var lines: Array = []
+		var ps_sid: String = ""
+		if not ps.is_empty():
+			ps_sid = str(ps.get("sect_id", "")).strip_edges()
+			var scol: Color = ps.get("color", Color("#9C6B4E")) as Color
+			var is_vas: bool = bool(ps.get("is_vassal", false))
+			colours[pid_i] = Color(scol, 0.48 if is_vas else 0.64)
+			if is_vas:
+				borders[pid_i] = Color("#C9A25A", 0.86)
+			else:
+				borders[pid_i] = Color(scol.lightened(0.22), 0.78)
+			lines.append(_tf("ui.map.lens.territory_of", "Territory: {sect}", {"sect": str(ps.get("sect_name", ""))}))
+			lines.append(
+				_tf(
+					"ui.map.lens.sect_rank_members",
+					"Rank #{rank} · {n} disciples",
+					{"rank": int(ps.get("strength_rank", 0)), "n": int(ps.get("member_count", 0))}
+				)
 			)
+			if is_vas:
+				lines.append(_tf("ui.map.lens.sect_vassal", "Vassal domain"))
+		else:
+			colours[pid_i] = Color(0.42, 0.38, 0.32, 0.22)
+			lines.append(_tf("ui.map.lens.unclaimed_territory", "Unclaimed frontier"))
+		meta[pid_i] = {
+			"title": str(r.get("name", "")),
+			"fact": _tf("ui.map.lens.sect_influence_short", "Sect Influence"),
+			"sect_id": ps_sid,
+			"lines": lines,
+		}
+
+	var rank_by_sect: Dictionary = {}
+	var raw_seats: Array = Array(si.get("seats", []))
+	var sorted_seats: Array = []
+	for raw_seat in raw_seats:
+		if raw_seat is Dictionary:
+			sorted_seats.append(raw_seat)
+	sorted_seats.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a.get("rank", 99)) < int(b.get("rank", 99))
+	)
+	for raw_seat in sorted_seats:
+		var sd: Dictionary = raw_seat as Dictionary
+		var rank_i: int = int(sd.get("rank", 99))
+		var sid_s: String = str(sd.get("sect_id", "")).strip_edges()
+		if sid_s != "":
+			rank_by_sect[sid_s] = rank_i
+		var st_tile: Variant = sd.get("tile", Vector2i.ZERO)
+		if st_tile is Vector2i and (st_tile as Vector2i) == Vector2i.ZERO and str(sd.get("place_id", "")) == "":
+			continue
+		var scol2: Color = sd.get("color", Color("#C9A25A")) as Color
+		markers.append({
+			"tile": st_tile,
+			"place_id": str(sd.get("place_id", "")),
+			"sect_id": sid_s,
+			"rank": rank_i,
+			"min_near_weight": 0.45 if rank_i > 12 else 0.0,
+			"kind": "sect_politics",
+			"medallion": "medallion_sect_politics",
+			"radius": 20.0 if rank_i <= 6 else 16.0,
+			"pulse": rank_i <= 3,
+			"label": str(sd.get("name", "")),
+			"badge": "#%d" % rank_i,
+			"ring_color": Color(scol2, 0.95),
+			"color": Color(scol2, 0.25),
+		})
+
+	var ally_c: Color = Color("#56B4E9") if cb_on else Color("#3E98D4")
+	var rival_c: Color = Color("#E69F00") if cb_on else Color("#E07A2F")
+	var war_c: Color = Color("#D55E00") if cb_on else Color("#D83B2D")
+	var vassal_c: Color = Color("#CC79A7") if cb_on else Color("#B484D6")
+	var idle_war_candidates: Array = []
+	var idle_ally_candidates: Array = []
+	for raw_dl in Array(si.get("diplo_links", [])):
+		if not (raw_dl is Dictionary):
+			continue
+		var dl: Dictionary = raw_dl as Dictionary
+		var raw_k: String = str(dl.get("kind", "ally")).strip_edges().to_lower()
+		var map_k: String = "war_front" if raw_k == "war" else raw_k
+		var fid_s: String = str(dl.get("from_id", "")).strip_edges()
+		var tid_s: String = str(dl.get("to_id", "")).strip_edges()
+		var f_rank: int = int(rank_by_sect.get(fid_s, 99))
+		var t_rank: int = int(rank_by_sect.get(tid_s, 99))
+		var lcol: Color = (
+			war_c
+			if map_k == "war_front"
+			else (ally_c if map_k == "ally" else (rival_c if map_k == "rival" else vassal_c))
+		)
+		var entry: Dictionary = {
+			"lens": "sect_influence",
+			"kind": map_k,
+			"from_id": fid_s,
+			"to_id": tid_s,
+			"from_rank": f_rank,
+			"to_rank": t_rank,
+			"from_tile": dl.get("from_tile", Vector2i.ZERO),
+			"to_tile": dl.get("to_tile", Vector2i.ZERO),
+			"from_name": str(dl.get("from_name", "")),
+			"to_name": str(dl.get("to_name", "")),
+			"label": "%s — %s" % [str(dl.get("from_name", "")), str(dl.get("to_name", ""))],
+			"color": Color(lcol, 0.90),
+			"default_visible": false,
+		}
+		var idx_out: int = diplo_links_out.size()
+		diplo_links_out.append(entry)
+		if map_k == "war_front":
+			idle_war_candidates.append([f_rank + t_rank, idx_out])
+		elif map_k == "ally" and f_rank <= 7 and t_rank <= 7:
+			idle_ally_candidates.append([f_rank + t_rank, idx_out])
+	idle_war_candidates.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	idle_ally_candidates.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	var idle_cap: int = 8
+	var idle_used: int = 0
+	for wc in idle_war_candidates:
+		if idle_used >= idle_cap:
+			break
+		(diplo_links_out[int((wc as Array)[1])] as Dictionary)["default_visible"] = true
+		idle_used += 1
+	for ac in idle_ally_candidates:
+		if idle_used >= idle_cap:
+			break
+		(diplo_links_out[int((ac as Array)[1])] as Dictionary)["default_visible"] = true
+		idle_used += 1
+	return {"colours": colours, "markers": markers, "meta": meta, "trade_links": diplo_links_out, "borders": borders}
+
+
+func _build_realm_power_lens(provs: Array, cb_on: bool) -> Dictionary:
+	var colours: Dictionary = {}
+	var markers: Array = []
+	var meta: Dictionary = {}
+	var borders: Dictionary = {}
+	var is_omni: bool = _is_omniscient_lens_allowed()
+	var fog_sets: Dictionary = {} if is_omni else _mortal_known_fog_sets(provs)
+	var known_places_set: Dictionary = Dictionary(fog_sets.get("places", {}))
+	var known_provs_set: Dictionary = Dictionary(fog_sets.get("provs", {}))
+	var rp: Dictionary = GameQuery.realm_power_lens(session)
+	var prov_map: Dictionary = Dictionary(rp.get("provinces", {}))
+	var max_pwr: float = 40.0
+	for pk in prov_map:
+		var pk_i: int = int(pk)
+		if not is_omni and not known_provs_set.has(pk_i):
+			continue
+		var pd0: Dictionary = Dictionary(prov_map[pk])
+		max_pwr = maxf(max_pwr, float(pd0.get("power_index", 0.0)))
+	var low_col: Color = Color("#2C3E58") if cb_on else Color("#283652")
+	var mid_col: Color = Color("#0072B2") if cb_on else Color("#3E5BA9")
+	var high_col: Color = Color("#CC79A7") if cb_on else Color("#7B42B0")
+	var apex_col: Color = Color("#F0E442") if cb_on else Color("#E8BC4A")
+
+	for raw_r in provs:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var pid_i: int = int(r.get("id", 0))
+		if not is_omni and not known_provs_set.has(pid_i):
+			colours[pid_i] = Color(0.24, 0.22, 0.19, 0.22)
+			meta[pid_i] = {
+				"title": str(r.get("name", "")),
+				"fact": _tf("ui.map.lens.realm_power_short", "Realm Power"),
+				"lines": [_tf("ui.map.lens.unexplored_fog", "Unexplored territory")],
+			}
+			continue
+		var pd: Dictionary = Dictionary(prov_map.get(pid_i, {}))
+		var ht_n: int = int(pd.get("hoa_than_n", 0))
+		var na_n: int = int(pd.get("nguyen_anh_n", 0))
+		var kd_n: int = int(pd.get("ket_dan_n", 0))
+		var tot_c: int = int(pd.get("total_cultivators", 0))
+		var pwr: float = float(pd.get("power_index", 0.0))
+		var t: float = clampf(sqrt(maxf(0.0, pwr) / max_pwr), 0.0, 1.0)
+		var fill_c: Color
+		if ht_n > 0 or t >= 0.80:
+			fill_c = high_col.lerp(apex_col, clampf((t - 0.55) / 0.45, 0.25, 1.0))
+		elif t >= 0.42:
+			fill_c = mid_col.lerp(high_col, (t - 0.42) / 0.38)
+		else:
+			fill_c = low_col.lerp(mid_col, t / 0.42)
+		colours[pid_i] = Color(fill_c, 0.45 + t * 0.29)
+		if ht_n > 0:
+			borders[pid_i] = Color(apex_col, 0.94)
+		elif na_n >= 2:
+			borders[pid_i] = Color(high_col, 0.88)
+		var lines: Array = [
+			_tf("ui.map.lens.power_counts", "HT: {ht} · NA: {na} · KD: {kd}", {"ht": ht_n, "na": na_n, "kd": kd_n}),
+			_tf("ui.map.lens.power_total", "Living cultivators: {n} (Power {idx})", {"n": tot_c, "idx": roundi(pwr)}),
+		]
+		for raw_m in Array(pd.get("top_masters", [])):
+			if raw_m is Dictionary:
+				var md: Dictionary = raw_m as Dictionary
+				lines.append(
+					_tf(
+						"ui.map.lens.power_master_line",
+						"Master: {name} ({realm})",
+						{"name": str(md.get("name", "")), "realm": str(md.get("realm_label", ""))}
+					)
+				)
+		meta[pid_i] = {
+			"title": str(r.get("name", "")),
+			"fact": _tf("ui.map.lens.realm_power_short", "Realm Power"),
+			"lines": lines,
+		}
+
+	var seat_cap: int = 0
+	for raw_s in Array(rp.get("seats", [])):
+		if seat_cap >= 18:
+			break
+		if not (raw_s is Dictionary):
+			continue
+		var sd: Dictionary = raw_s as Dictionary
+		var seat_pl_id: String = str(sd.get("place_id", "")).strip_edges()
+		if not is_omni and (seat_pl_id == "" or not known_places_set.has(seat_pl_id)):
+			continue
+		var ht_s: int = int(sd.get("hoa_than_n", 0))
+		var na_s: int = int(sd.get("nguyen_anh_n", 0))
+		var kd_s: int = int(sd.get("ket_dan_n", 0))
+		if ht_s + na_s + kd_s <= 0:
+			continue
+		var parts: PackedStringArray = PackedStringArray()
+		if ht_s > 0:
+			parts.append("%d HT" % ht_s)
+		if na_s > 0:
+			parts.append("%d NA" % na_s)
+		if kd_s > 0 and parts.size() < 2:
+			parts.append("%d KD" % kd_s)
+		var top_ms: Array = Array(sd.get("top_masters", []))
+		var top_pid: String = str((top_ms[0] as Dictionary).get("id", "")) if (not top_ms.is_empty() and top_ms[0] is Dictionary) else ""
+		markers.append({
+			"tile": sd.get("tile", Vector2i.ZERO),
+			"place_id": seat_pl_id,
+			"actor_id": top_pid,
+			"kind": "realm_power",
+			"medallion": "medallion_realm_power",
+			"radius": 21.0 if ht_s > 0 else (19.0 if na_s > 0 else 17.0),
+			"pulse": ht_s > 0,
+			"label": str(sd.get("place_name", "")),
+			"badge": " · ".join(parts),
+			"ring_color": Color(apex_col if ht_s > 0 else high_col, 0.94),
+			"color": Color(high_col, 0.28),
+		})
+		seat_cap += 1
 	return {"colours": colours, "markers": markers, "meta": meta, "borders": borders}
 
 
@@ -5301,13 +5972,13 @@ func _build_market_auctions_lens(provs: Array, cb_on: bool) -> Dictionary:
 				)
 			)
 		if best_tier == 3:
-			colours[pid_i] = Color(open_col, 0.78)
+			colours[pid_i] = Color(open_col, 0.72)
 		elif best_tier == 2:
 			colours[pid_i] = Color(ann_col, 0.62)
 		elif best_tier == 1:
-			colours[pid_i] = Color(hub_col, 0.42)
+			colours[pid_i] = Color(hub_col, 0.48)
 		else:
-			colours[pid_i] = Color(0.75, 0.72, 0.62, 0.14)
+			colours[pid_i] = Color(0.55, 0.52, 0.44, 0.20)
 		meta[pid_i] = {
 			"title": str(r.get("name", "")),
 			"fact": _tf("ui.map.lens.market_auctions_short", "Market / Auctions"),
@@ -5384,7 +6055,7 @@ func _build_qi_danger_lens(provs: Array, cb_on: bool) -> Dictionary:
 		var has_good_root: bool = root_m >= 0.65
 		if has_good_root:
 			fill_c = fill_c.lerp(root_match_col, clampf((root_m - 0.65) * 0.85, 0.0, 0.45))
-		colours[pid_i] = Color(fill_c, 0.30 + qi_t * 0.36)
+		colours[pid_i] = Color(fill_c, 0.45 + qi_t * 0.27)
 		if has_bt or danger_v >= 4:
 			borders[pid_i] = Color(high_danger_col, 0.94)
 		elif danger_v >= 3:
@@ -5422,8 +6093,16 @@ func _build_qi_danger_lens(provs: Array, cb_on: bool) -> Dictionary:
 
 func _mode_button_label(mode_key: String, fallback_raw: String) -> String:
 	match mode_key:
+		MapView.MODE_ECONOMY_TRADE:
+			return _tf("ui.map.lens.btn_economy_trade", "Economy")
 		MapView.MODE_DIPLO_WAR:
 			return _tf("ui.map.lens.btn_diplo_war", "War")
+		MapView.MODE_HAPPENINGS:
+			return _tf("ui.map.lens.btn_world_happenings", "Dramas")
+		MapView.MODE_SECT_INFLUENCE:
+			return _tf("ui.map.lens.btn_sect_influence", "Sects")
+		MapView.MODE_REALM_POWER:
+			return _tf("ui.map.lens.btn_realm_power", "Power")
 		MapView.MODE_MARKET_AUCTIONS:
 			return _tf("ui.map.lens.btn_market_auctions", "Auctions")
 		MapView.MODE_QI_DANGER:
@@ -5433,53 +6112,118 @@ func _mode_button_label(mode_key: String, fallback_raw: String) -> String:
 
 func _update_mode_legend(mode: String) -> void:
 	_W.clear(_mode_legend)
-	if mode != "development" and mode != "goods" and not MapView.is_strategic_lens(mode):
-		_mode_legend.visible = false
-		return
 	var row := _W.hbox(_mode_legend, 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cb_on: bool = _map.is_colourblind()
-	if MapView.is_strategic_lens(mode):
-		var hdr_txt: String = (
-			_tf("ui.map.lens.diplo_war_short", "Diplomatic / War")
-			if mode == MapView.MODE_DIPLO_WAR
-			else (
-				_tf("ui.map.lens.market_auctions_short", "Market / Auctions")
-				if mode == MapView.MODE_MARKET_AUCTIONS
-				else _tf("ui.map.lens.qi_danger_short", "Qi Density / Danger")
-			)
+	if mode == MapView.MODE_TERRAIN:
+		_W.lbl(row, _tf("ui.map.lens.terrain_short", "Terrain"), 11, Color("#E8C87A")).mouse_filter = (
+			Control.MOUSE_FILTER_IGNORE
 		)
-		_W.lbl(row, hdr_txt, 11, Color("#E8C87A")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t_items: Array = (
+			[
+				["medallion_battle_clash", _tf("ui.map.lens.legend_battle", "Battle")],
+				["medallion_drama_climax", _tf("ui.map.lens.legend_climax", "Drama Climax")],
+				["medallion_auction_bell", _tf("ui.map.lens.legend_auction_open", "Auction Open")],
+				["medallion_divine_decree", _tf("ui.map.lens.legend_divine", "Divine Decree")],
+			]
+			if _is_observer_mode()
+			else [
+				["win_sect", _tf("ui.map.lens.legend_terrain_seats", "Seats & Cities")],
+				["bubble_market", _tf("ui.map.lens.legend_trade_hub", "Trade Hub")],
+				["bubble_explore", _tf("ui.map.lens.legend_terrain_wilds", "Wilds & Realms")],
+			]
+		)
+		for ti in t_items:
+			var item_t := _W.hbox(row, 4)
+			item_t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ic_t: Texture2D = UiSymbols.tex(str(ti[0]))
+			if ic_t != null:
+				_W.ctl(
+					_W.tex_rect(item_t, ic_t, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+					{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				)
+			_W.lbl(item_t, str(ti[1]), 11, Color("#E8D9B5")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mode_legend.visible = not (_full != null and _full.visible and not _full.is_exiting())
+		return
+	if MapView.is_strategic_lens(mode):
+		var hdr_txt: String = ""
 		var swatches: Array = []
-		if mode == MapView.MODE_DIPLO_WAR:
-			swatches = [
-				[Color("#009E73") if cb_on else Color("#2E8B57"), _tf("ui.map.lens.legend_own_sect", "Own Sect")],
-				[Color("#56B4E9") if cb_on else Color("#2E6FA3"), _tf("ui.map.lens.legend_ally", "Pact / Ally")],
-				[Color("#D55E00") if cb_on else Color("#A62626"), _tf("ui.map.lens.legend_at_war", "At War")],
-				[Color("#E69F00") if cb_on else Color("#C25E2A"), _tf("ui.map.lens.legend_feud", "Feud")],
-				[Color("#0072B2") if cb_on else Color("#5C8F8B"), _tf("ui.map.lens.legend_truce", "Truce")],
-				[Color("#CC79A7") if cb_on else Color("#8B3A8B"), _tf("ui.map.lens.legend_breach", "Compact Breach")],
-			]
-		elif mode == MapView.MODE_MARKET_AUCTIONS:
-			swatches = [
-				[Color("#009E73") if cb_on else Color("#C9962B"), _tf("ui.map.lens.legend_auction_open", "Auction Open")],
-				[Color("#E69F00") if cb_on else Color("#D4AF5A"), _tf("ui.map.lens.legend_auction_soon", "Announced")],
-				[Color("#56B4E9") if cb_on else Color("#9D8247"), _tf("ui.map.lens.legend_trade_hub", "Trade Hub")],
-				[Color("#D55E00") if cb_on else Color("#C93A2B"), _tf("ui.map.lens.legend_severed_link", "Severed Link")],
-			]
-		else:
-			swatches = [
-				[Color("#009E73") if cb_on else Color("#2C8A6D"), _tf("ui.map.lens.legend_rich_qi", "Rich Qi (Fill)")],
-				[Color("#56B4E9") if cb_on else Color("#3CA6D4"), _tf("ui.map.lens.legend_root_match", "Root Match")],
-				[Color("#D55E00") if cb_on else Color("#A62626"), _tf("ui.map.lens.legend_danger_tide", "High Danger (Border)")],
-			]
+		match mode:
+			MapView.MODE_ECONOMY_TRADE:
+				hdr_txt = _tf("ui.map.lens.economy_trade_short", "Economy & Trade")
+				swatches = [
+					[Color("#009E73") if cb_on else Color("#2F9E68"), _tf("ui.map.lens.legend_thriving", "Thriving"), ""],
+					[Color("#E69F00") if cb_on else Color("#C78F35"), _tf("ui.map.lens.legend_moderate", "Moderate"), ""],
+					[Color("#4B6073") if cb_on else Color("#4C5A68"), _tf("ui.map.lens.legend_struggling", "Struggling"), ""],
+					[Color("#E8BC4A"), _tf("ui.map.lens.legend_trade_flow", "Trade Flow"), "medallion_trade_flow"],
+					[Color("#D55E00") if cb_on else Color("#C93A2B"), _tf("ui.map.lens.legend_shortage", "Shortage"), ""],
+				]
+			MapView.MODE_DIPLO_WAR:
+				hdr_txt = _tf("ui.map.lens.diplo_war_short", "Diplomatic / War")
+				swatches = [
+					[Color("#D55E00") if cb_on else Color("#A62626"), _tf("ui.map.lens.legend_at_war", "At War"), "medallion_battle_clash"],
+					[Color("#F0E442") if cb_on else Color("#E5392E"), _tf("ui.map.lens.legend_contested", "Contested"), ""],
+					[Color("#009E73") if cb_on else Color("#2E8B57"), _tf("ui.map.lens.legend_own_sect", "Own Sect"), ""],
+					[Color("#56B4E9") if cb_on else Color("#2E6FA3"), _tf("ui.map.lens.legend_ally", "Pact / Ally"), ""],
+					[Color("#E69F00") if cb_on else Color("#C25E2A"), _tf("ui.map.lens.legend_feud", "Feud"), ""],
+					[Color("#CC79A7") if cb_on else Color("#8B3A8B"), _tf("ui.map.lens.legend_breach", "Compact Breach"), ""],
+				]
+			MapView.MODE_HAPPENINGS:
+				hdr_txt = _tf("ui.map.lens.world_happenings_short", "World Happenings")
+				swatches = [
+					[Color("#D55E00") if cb_on else Color("#D94A2B"), _tf("ui.map.lens.legend_climax", "Drama Climax"), "medallion_drama_climax"],
+					[Color("#D83B2D"), _tf("ui.map.lens.legend_battle", "Battle"), "medallion_battle_clash"],
+					[Color("#56B4E9") if cb_on else Color("#36C99B"), _tf("ui.map.lens.legend_breakthrough", "Breakthrough"), "medallion_breakthrough"],
+					[Color("#E8BC4A"), _tf("ui.map.lens.legend_divine", "Divine Decree"), "medallion_divine_decree"],
+				]
+			MapView.MODE_SECT_INFLUENCE:
+				hdr_txt = _tf("ui.map.lens.sect_influence_short", "Sect Influence")
+				swatches = [
+					[Color("#C9A25A"), _tf("ui.map.lens.legend_great_seat", "Great Seat"), "medallion_sect_politics"],
+					[Color("#56B4E9") if cb_on else Color("#3E98D4"), _tf("ui.map.lens.legend_ally", "Pact / Ally"), ""],
+					[Color("#E69F00") if cb_on else Color("#E07A2F"), _tf("ui.map.lens.legend_rival", "Rival"), ""],
+					[Color("#D55E00") if cb_on else Color("#D83B2D"), _tf("ui.map.lens.legend_war_front", "War Front"), ""],
+					[Color("#CC79A7") if cb_on else Color("#B484D6"), _tf("ui.map.lens.legend_vassal", "Vassal"), ""],
+				]
+			MapView.MODE_REALM_POWER:
+				hdr_txt = _tf("ui.map.lens.realm_power_short", "Realm Power")
+				swatches = [
+					[Color("#F0E442") if cb_on else Color("#E8BC4A"), _tf("ui.map.lens.legend_apex_power", "HT · Hóa Thần"), "medallion_realm_power"],
+					[Color("#CC79A7") if cb_on else Color("#7B42B0"), _tf("ui.map.lens.legend_high_power", "NA · Nguyên Anh"), ""],
+					[Color("#0072B2") if cb_on else Color("#3E5BA9"), _tf("ui.map.lens.legend_mid_power", "KD · Kết Đan"), ""],
+					[Color("#2C3E58") if cb_on else Color("#283652"), _tf("ui.map.lens.legend_low_power", "Low Density"), ""],
+				]
+			MapView.MODE_MARKET_AUCTIONS:
+				hdr_txt = _tf("ui.map.lens.market_auctions_short", "Market / Auctions")
+				swatches = [
+					[Color("#009E73") if cb_on else Color("#C9962B"), _tf("ui.map.lens.legend_auction_open", "Auction Open"), "medallion_auction_bell"],
+					[Color("#E69F00") if cb_on else Color("#D4AF5A"), _tf("ui.map.lens.legend_auction_soon", "Announced"), ""],
+					[Color("#56B4E9") if cb_on else Color("#9D8247"), _tf("ui.map.lens.legend_trade_hub", "Trade Hub"), ""],
+					[Color("#D55E00") if cb_on else Color("#C93A2B"), _tf("ui.map.lens.legend_severed_link", "Severed Link"), ""],
+				]
+			_:
+				hdr_txt = _tf("ui.map.lens.qi_danger_short", "Qi Density / Danger")
+				swatches = [
+					[Color("#009E73") if cb_on else Color("#2C8A6D"), _tf("ui.map.lens.legend_rich_qi", "Rich Qi (Fill)"), ""],
+					[Color("#56B4E9") if cb_on else Color("#3CA6D4"), _tf("ui.map.lens.legend_root_match", "Root Match"), ""],
+					[Color("#D55E00") if cb_on else Color("#A62626"), _tf("ui.map.lens.legend_danger_tide", "High Danger (Border)"), ""],
+				]
+		_W.lbl(row, hdr_txt, 11, Color("#E8C87A")).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for sw in swatches:
 			var item := _W.hbox(row, 4)
 			item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_W.ctl(
-				_W.panel(item, _W.sb(sw[0] as Color, Color("#C9A25A", 0.78), 1, 2)),
-				{"min": Vector2(10, 10), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
-			)
+			var ic_id: String = str(sw[2]) if sw.size() > 2 else ""
+			var ic_tex: Texture2D = UiSymbols.tex(ic_id) if ic_id != "" else null
+			if ic_tex != null:
+				_W.ctl(
+					_W.tex_rect(item, ic_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED),
+					{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				)
+			else:
+				_W.ctl(
+					_W.panel(item, _W.sb(sw[0] as Color, Color("#C9A25A", 0.78), 1, 2)),
+					{"min": Vector2(10, 10), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				)
 			_W.lbl(item, str(sw[1]), 11, Color("#E8D9B5")).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mode_legend.visible = not (_full != null and _full.visible and not _full.is_exiting())
 		return
@@ -7757,7 +8501,7 @@ func _setup_windows() -> void:
 	_music_player.configure(_audio, _settings, loc)
 	for lc in [_full, _win, _hint_banner, _alert_row, _toast_stack, _music_player]:
 		lc.refresh_locale()
-	for obs_w in [_observer_clock_bar, _observer_watchlist_popover, _observer_spotlight_strip, _season_pause_banner, _world_legends_win]:
+	for obs_w in [_observer_clock_bar, _observer_watchlist_popover, _observer_spotlight_strip, _observer_pulse_dock, _season_pause_banner, _world_legends_win]:
 		if obs_w != null and is_instance_valid(obs_w) and obs_w.has_method(&"setup"):
 			obs_w.call(&"setup", loc)
 	_apply_settings.call_deferred()
@@ -7993,6 +8737,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 		_layout_observer_hud()
 		_layout_bottom_toolbar()
 		_push_observer_clock_state()
+	_sync_map_blocked_rects()
 	_update_hint_banner_visibility()
 	_refresh_onboarding_hint()
 	_sync_music_context()
@@ -9201,6 +9946,41 @@ func _layout_full_screen_hint_banner(vw: float, compact_h: bool, base_top_y: flo
 	return maxf(base_top_y, _hint_banner.offset_bottom + 6.0)
 
 
+func _measure_z4_modes_slice(start_idx: int, end_idx: int, sep: float) -> Vector2:
+	var total_w: float = 0.0
+	var max_h: float = 0.0
+	var vis_n: int = 0
+	for i in range(maxi(0, start_idx), mini(end_idx, _z4_mode_btn_order.size())):
+		var b: Button = _z4_mode_btn_order[i]
+		if b != null and is_instance_valid(b) and b.visible:
+			var bsz: Vector2 = b.get_combined_minimum_size()
+			total_w += bsz.x
+			max_h = maxf(max_h, bsz.y)
+			vis_n += 1
+	if vis_n > 1:
+		total_w += sep * float(vis_n - 1)
+	return Vector2(total_w, max_h)
+
+
+func _sync_z4_mode_rows(split_two_rows: bool) -> void:
+	if _z4_modes_row_2 == null or _z4_mode_btn_order.is_empty():
+		return
+	if _z4_modes_split == split_two_rows and _z4_modes_row_2.visible == split_two_rows:
+		return
+	_z4_modes_split = split_two_rows
+	var split_at: int = int(ceil(float(_z4_mode_btn_order.size()) * 0.5))
+	for i in _z4_mode_btn_order.size():
+		var b: Button = _z4_mode_btn_order[i]
+		if b == null or not is_instance_valid(b):
+			continue
+		var want_parent: HBoxContainer = _z4_modes_row_2 if (split_two_rows and i >= split_at) else _z4_modes_row
+		if b.get_parent() != want_parent:
+			if b.get_parent() != null:
+				b.get_parent().remove_child(b)
+			want_parent.add_child(b)
+	_z4_modes_row_2.visible = split_two_rows
+
+
 ## Centres Z4 along the bottom edge while keeping at least a 16 px clear gap from Z3 (left) and Z5 End Turn (right).
 ## When a full screen is open, docks allowed onboarding hints and gameplay toasts clear of workbench tabs,
 ## bottom workbench/auction/succession commit footers, and top-right controls.
@@ -9232,53 +10012,93 @@ func _layout_bottom_toolbar() -> void:
 		_sync_map_blocked_rects()
 		return
 	var is_obs_now: bool = _is_observer_mode()
+	var right_dock_open: bool = _observer_drawer_open or _is_pulse_dock_expanded()
 	var min_x: float = _z3.offset_right + 16.0
 	var max_x: float = vw + _z5.offset_left - 16.0
+	var total_modes_n: int = _z4_mode_btn_order.size()
+	var split_at: int = int(ceil(float(total_modes_n) * 0.5))
 	if is_obs_now:
-		var z2_w_obs: float = 52.0 if (_observer_drawer_open and vw < 1600.0) else (107.0 if vw < 1500.0 else 220.0)
-		max_x = (vw - BAR_TOP - z2_w_obs - 8.0 - 340.0 - 12.0) if _observer_drawer_open else (vw - BAR_TOP)
+		var z2_w_obs: float = 52.0 if (right_dock_open and vw < 1600.0) else (107.0 if vw < 1500.0 else 220.0)
+		max_x = (vw - BAR_TOP - z2_w_obs - 8.0 - 340.0 - 12.0) if right_dock_open else (vw - BAR_TOP)
 		min_x = BAR_TOP
 		if _observer_spotlight_strip != null and not _is_z6_open():
 			var sp_min_w: float = maxf(280.0, _observer_spotlight_strip.get_combined_minimum_size().x)
 			var side_min_x: float = BAR_TOP + sp_min_w + 12.0
-			_z4_modes_row.add_theme_constant_override("separation", 2)
 			_z4_controls_row.add_theme_constant_override("separation", 2)
+			var half1_min_w: float = _measure_z4_modes_slice(0, split_at, 2.0).x
+			var half2_min_w: float = _measure_z4_modes_slice(split_at, total_modes_n, 2.0).x
 			var min_row_w: float = maxf(
-				_z4_modes_row.get_combined_minimum_size().x, _z4_controls_row.get_combined_minimum_size().x
+				maxf(half1_min_w, half2_min_w),
+				_z4_controls_row.get_combined_minimum_size().x
 			)
 			if max_x - side_min_x >= min_row_w:
 				min_x = side_min_x
 	var avail_z4: float = maxf(0.0, max_x - min_x)
-	_z4_modes_row.add_theme_constant_override("separation", 4)
 	_z4_controls_row.add_theme_constant_override("separation", 4)
-	var modes_sz: Vector2 = _z4_modes_row.get_combined_minimum_size()
+	var modes_sz: Vector2 = _measure_z4_modes_slice(0, total_modes_n, 4.0)
+	var modes2_sz := Vector2.ZERO
 	var ctrl_sz: Vector2 = _z4_controls_row.get_combined_minimum_size()
 	var single_w_4: float = modes_sz.x + 4.0 + ctrl_sz.x
 	var use_two_rows: bool = false
+	var split_modes: bool = false
+	var modes_sep: int = 4
+	var ctrl_sep: int = 4
 	if avail_z4 > 0.0 and single_w_4 > avail_z4:
-		_z4_modes_row.add_theme_constant_override("separation", 2)
+		modes_sep = 2
+		ctrl_sep = 2
 		_z4_controls_row.add_theme_constant_override("separation", 2)
-		modes_sz = _z4_modes_row.get_combined_minimum_size()
+		modes_sz = _measure_z4_modes_slice(0, total_modes_n, 2.0)
 		ctrl_sz = _z4_controls_row.get_combined_minimum_size()
 		if modes_sz.x + 2.0 + ctrl_sz.x > avail_z4:
 			use_two_rows = true
-			_z4_modes_row.add_theme_constant_override("separation", 4)
-			_z4_controls_row.add_theme_constant_override("separation", 4)
-			modes_sz = _z4_modes_row.get_combined_minimum_size()
-			ctrl_sz = _z4_controls_row.get_combined_minimum_size()
-			if maxf(modes_sz.x, ctrl_sz.x) > avail_z4:
-				_z4_modes_row.add_theme_constant_override("separation", 2)
-				_z4_controls_row.add_theme_constant_override("separation", 2)
-				modes_sz = _z4_modes_row.get_combined_minimum_size()
+			if modes_sz.x > avail_z4:
+				split_modes = true
+				modes_sep = 4
+				ctrl_sep = 4
+				_z4_controls_row.add_theme_constant_override("separation", 4)
+				modes_sz = _measure_z4_modes_slice(0, split_at, 4.0)
+				modes2_sz = _measure_z4_modes_slice(split_at, total_modes_n, 4.0)
 				ctrl_sz = _z4_controls_row.get_combined_minimum_size()
-	var z4_sep: int = 4 if (use_two_rows or single_w_4 <= avail_z4 or avail_z4 <= 0.0) else 2
+				if maxf(maxf(modes_sz.x, modes2_sz.x), ctrl_sz.x) > avail_z4:
+					modes_sep = 2
+					ctrl_sep = 2
+					_z4_controls_row.add_theme_constant_override("separation", 2)
+					modes_sz = _measure_z4_modes_slice(0, split_at, 2.0)
+					modes2_sz = _measure_z4_modes_slice(split_at, total_modes_n, 2.0)
+					ctrl_sz = _z4_controls_row.get_combined_minimum_size()
+			else:
+				modes_sep = 3
+				ctrl_sep = 4
+				_z4_controls_row.add_theme_constant_override("separation", 4)
+				modes_sz = _measure_z4_modes_slice(0, total_modes_n, 3.0)
+				ctrl_sz = _z4_controls_row.get_combined_minimum_size()
+				if maxf(modes_sz.x, ctrl_sz.x) > avail_z4:
+					modes_sep = 2
+					ctrl_sep = 2
+					_z4_controls_row.add_theme_constant_override("separation", 2)
+					modes_sz = _measure_z4_modes_slice(0, total_modes_n, 2.0)
+					ctrl_sz = _z4_controls_row.get_combined_minimum_size()
+	_sync_z4_mode_rows(split_modes)
+	_z4_modes_row.add_theme_constant_override("separation", modes_sep)
+	if _z4_modes_row_2 != null:
+		_z4_modes_row_2.add_theme_constant_override("separation", modes_sep)
+	_z4_controls_row.add_theme_constant_override("separation", ctrl_sep)
+	var z4_sep: int = 3 if split_modes else (4 if (use_two_rows or single_w_4 <= avail_z4 or avail_z4 <= 0.0) else 2)
 	_z4.vertical = use_two_rows
 	_z4.add_theme_constant_override("separation", z4_sep)
-	var z4_w: float = maxf(modes_sz.x, ctrl_sz.x) if use_two_rows else (modes_sz.x + float(z4_sep) + ctrl_sz.x)
-	var z4_h: float = (
-		(modes_sz.y + float(z4_sep) + ctrl_sz.y)
+	var z4_w: float = (
+		maxf(maxf(modes_sz.x, modes2_sz.x), ctrl_sz.x)
 		if use_two_rows
-		else maxf(38.0, maxf(modes_sz.y, ctrl_sz.y))
+		else (modes_sz.x + float(z4_sep) + ctrl_sz.x)
+	)
+	var z4_h: float = (
+		(modes_sz.y + float(z4_sep) + modes2_sz.y + float(z4_sep) + ctrl_sz.y)
+		if split_modes
+		else (
+			(modes_sz.y + float(z4_sep) + ctrl_sz.y)
+			if use_two_rows
+			else maxf(38.0, maxf(modes_sz.y, ctrl_sz.y))
+		)
 	)
 	if z4_w <= 0.0:
 		return
@@ -9415,7 +10235,7 @@ func _layout_right_rail() -> void:
 	var is_obs: bool = _is_observer_mode()
 	_sync_z2_observer_visibility()
 	var compact_rail: bool = vw < float(_wcfg.get("compact_width", 1500))
-	var slim_drawer_rail: bool = _observer_drawer_open and vw < 1600.0
+	var slim_drawer_rail: bool = (_observer_drawer_open or _is_pulse_dock_expanded()) and vw < 1600.0
 	_rail_compact = compact_rail or slim_drawer_rail
 	var cols_n: int = 1 if slim_drawer_rail else (2 if compact_rail else 1)
 	var btn_w: float = 52.0 if _rail_compact else 220.0
@@ -9583,16 +10403,22 @@ func _on_music_player_layout_changed(_expanded: bool) -> void:
 	_sync_map_blocked_rects.call_deferred()
 
 
-## Sends exact HUD safe insets (top bar + cartouche overhang, right nav rail, bottom toolbar, left margin) to MapView
-## so continent fit zoom keeps Băng Tâm Các clear below Z1 and the eastern coast clear of the right rail.
+## Sends exact HUD safe insets (top bar + cartouche overhang, right nav rail + optional right dock, bottom toolbar, left margin) to MapView
+## so continent fit zoom keeps Băng Tâm Các clear below Z1 and the eastern coast clear of the right rail & Observer World Pulse dock.
 func _update_map_safe_margins() -> void:
 	if _map == null:
 		return
+	var right_rail_w: float = 52.0 if ((_observer_drawer_open or _is_pulse_dock_expanded()) and get_viewport_rect().size.x < 1600.0) else (107.0 if _rail_compact else 220.0)
+	var extra_right: float = 0.0
+	if _observer_drawer_open or _is_pulse_dock_expanded():
+		extra_right = _ObserverWorldPulseDock.DOCK_WIDTH + 8.0
+	elif _is_pulse_dock_tab_visible():
+		extra_right = _ObserverWorldPulseDock.TAB_WIDTH + 8.0
 	_map.set_safe_margins(
 		16.0,
 		BAR_TOP + _bar_h + float(_cfg.get("cartouche_overhang", 12)) + 6.0,
-		(107.0 if _rail_compact else 220.0) + 24.0,
-		64.0
+		right_rail_w + extra_right + 24.0,
+		72.0
 	)
 
 
@@ -9832,8 +10658,16 @@ func _mode_tip_text(mode_name: String) -> String:
 	match mode_name:
 		"Terrain":
 			return _t("ui.map.mode_tip.terrain")
+		"Economy":
+			return _tf("ui.map.mode_tip.economy_trade", "Economy & Trade lens: shows province prosperity, market hubs, and live or war-severed trade flows.")
 		"War":
 			return _tf("ui.map.mode_tip.diplo_war", "Diplomatic / War lens: highlights active sect wars and territory control.")
+		"Dramas":
+			return _tf("ui.map.mode_tip.world_happenings", "World Happenings lens: reveals active emergent dramas, battles, breakthroughs, relics, and divine decrees.")
+		"Sects":
+			return _tf("ui.map.mode_tip.sect_influence", "Sect Influence lens: displays sovereign sect domains, great seats, and diplomatic alliances or rivalries.")
+		"Power":
+			return _tf("ui.map.mode_tip.realm_power", "Realm Power lens: highlights high-realm cultivator concentrations (Hóa Thần / Nguyên Anh / Kết Đan).")
 		"Auctions":
 			return _tf("ui.map.mode_tip.market_auctions", "Market / Auctions lens: highlights open or announced auctions and trade hubs.")
 		"Qi & Danger":
@@ -9995,10 +10829,16 @@ func _on_locale_changed(new_locale: String) -> void:
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
 	_map.refresh_locale()
-	if _active_map_mode != "" and live_s:
+	_observer_pulse_last_rev = -1
+	_observer_pulse_last_session = null
+	_observer_last_suggested_sig = ""
+	if _active_map_mode != "" and (live_s or (_is_observer_mode() and session != null and not _is_any_job_busy())):
 		_set_province_mode(_active_map_mode)
 	elif _active_map_mode != "":
 		_update_mode_legend(_active_map_mode)
+	if session != null and not _is_any_job_busy() and _is_observer_mode():
+		_refresh_observer_world_pulse(false)
+		_refresh_observer_spotlight_from_state(session.observer_state())
 	if live_s and _outliner.is_open() and _pins != null and not _pins.pins(_world_key()).is_empty():
 		_refresh_outliner()
 	else:
@@ -11338,6 +12178,15 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 		_journal_win.close_dialog()
 	if _map != null and _map.has_method(&"clear_historical_border_override"):
 		_map.clear_historical_border_override()
+	if _map != null and _map.has_method(&"clear_season_event_callouts"):
+		_map.clear_season_event_callouts()
+	_last_callout_event_ids.clear()
+	_observer_pulse_last_dto.clear()
+	_observer_pulse_last_rev = -1
+	_observer_pulse_last_session = null
+	_observer_last_suggested_sig = ""
+	if _observer_pulse_dock != null:
+		_observer_pulse_dock.reset_session()
 	if _observer_watchlist_popover != null:
 		if _observer_watchlist_popover.has_method(&"reset_session"):
 			_observer_watchlist_popover.call(&"reset_session")
@@ -15265,6 +16114,8 @@ func _set_zones_shown(on: bool) -> void:
 			(z as Control).visible = on
 	if _observer_spotlight_strip != null and is_instance_valid(_observer_spotlight_strip):
 		_observer_spotlight_strip.visible = on and is_obs and not _is_z6_open()
+	if _observer_pulse_dock != null and is_instance_valid(_observer_pulse_dock):
+		_observer_pulse_dock.visible = on and is_obs and not _observer_drawer_open
 	if _turn_note_panel != null and is_instance_valid(_turn_note_panel):
 		_turn_note_panel.visible = on and not is_obs and _turn_note.text != ""
 	if on:
@@ -15273,11 +16124,7 @@ func _set_zones_shown(on: bool) -> void:
 	var note: Node = get_node_or_null("GreyboxNote")
 	if note is Control:
 		(note as Control).visible = on and _show_dev_hud() and (note as Label).text != ""
-	_mode_legend.visible = on and (
-		_active_map_mode == "development"
-		or _active_map_mode == "goods"
-		or MapView.is_strategic_lens(_active_map_mode)
-	)
+	_mode_legend.visible = on and _mode_legend.get_child_count() > 0
 	if _gp_banner != null and is_instance_valid(_gp_banner):
 		_gp_banner.visible = on and not _gp_banner_active.is_empty()
 
@@ -18240,6 +19087,10 @@ func _is_possessed_sandbox() -> bool:
 	return _cached_is_sandbox_mode and not _cached_is_observer_mode
 
 
+func _is_omniscient_lens_allowed() -> bool:
+	return _is_observer_mode() or _is_sandbox_mode()
+
+
 ## Returns the canonical detached-Observer Z2 window button classification (`8` world/reference shown,
 ## `6` player-only hidden; in mortal / `POSSESSED_SANDBOX`, all `14` window buttons are shown).
 static func classify_z2_buttons(observer_detached: bool) -> Dictionary:
@@ -18277,6 +19128,9 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 	var z6_open: bool = bool(opts.get("z6_open", false))
 	var z6_kind: String = str(opts.get("z6_kind", "")).strip_edges().to_lower()
 	var drawer_open: bool = bool(opts.get("drawer_open", false))
+	var pulse_dock_open: bool = bool(opts.get("pulse_dock_open", false)) and not drawer_open
+	var pulse_dock_tab: bool = bool(opts.get("pulse_dock_tab", false)) and not drawer_open and not pulse_dock_open
+	var right_panel_open: bool = drawer_open or pulse_dock_open
 	var banner_open: bool = bool(opts.get("banner_open", false))
 	var z5_visible: bool = bool(opts.get("z5_visible", not is_obs))
 	var compact_fold_below: float = float(opts.get("compact_fold_below", 1360.0))
@@ -18312,8 +19166,8 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 		else Rect2()
 	)
 
-	# 3. Z2 Right Column (1-col slim rail < 1600 px when Drawer open; 32 px h / 2 px sep in POSSESSED_SANDBOX above Z5)
-	var z2_slim_rail: bool = drawer_open and vw < 1600.0
+	# 3. Z2 Right Column (1-col slim rail < 1600 px when Drawer or World Pulse Dock open; 32 px h / 2 px sep in POSSESSED_SANDBOX above Z5)
+	var z2_slim_rail: bool = right_panel_open and vw < 1600.0
 	var z2_compact_2col: bool = (not z2_slim_rail) and vw < 1500.0
 	var z2_cols: int = 1 if z2_slim_rail else (2 if z2_compact_2col else 1)
 	var z2_w: float = 52.0 if z2_slim_rail else (107.0 if z2_compact_2col else 220.0)
@@ -18327,19 +19181,32 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 		z2_h = maxf(0.0, z5_rect.position.y - 8.0 - z2_top)
 	var z2_rect := Rect2(vw - edge - z2_w, z2_top, z2_w, z2_h)
 
-	# 4. God-Mode Drawer (340 px right dock immediately left of Z2, clearing Z1 cartouche overhang)
+	# 4. Right Dock: God-Mode Drawer OR ObserverWorldPulseDock (mutually exclusive, 340 px wide immediately left of Z2)
 	var drawer_w: float = 340.0
 	var drawer_gap: float = 8.0
 	var drawer_top: float = maxf(z2_top, bar_top + bar_h + cartouche_overhang + 4.0)
 	var drawer_bottom: float = (z5_rect.position.y - 8.0) if z5_visible else (vh - edge)
-	var drawer_rect := (
-		Rect2(z2_rect.position.x - drawer_gap - drawer_w, drawer_top, drawer_w, maxf(0.0, drawer_bottom - drawer_top))
-		if drawer_open
-		else Rect2()
+	var right_panel_rect := Rect2(
+		z2_rect.position.x - drawer_gap - drawer_w, drawer_top, drawer_w, maxf(0.0, drawer_bottom - drawer_top)
 	)
-	var right_dock_left: float = drawer_rect.position.x if drawer_open else z2_rect.position.x
+	var drawer_rect := right_panel_rect if drawer_open else Rect2()
+	var pulse_dock_rect := Rect2()
+	if pulse_dock_open:
+		pulse_dock_rect = right_panel_rect
+	elif pulse_dock_tab:
+		pulse_dock_rect = Rect2(
+			z2_rect.position.x - drawer_gap - _ObserverWorldPulseDock.TAB_WIDTH,
+			drawer_top,
+			_ObserverWorldPulseDock.TAB_WIDTH,
+			_ObserverWorldPulseDock.TAB_HEIGHT
+		)
+	var right_dock_left: float = (
+		drawer_rect.position.x
+		if drawer_open
+		else (pulse_dock_rect.position.x if (pulse_dock_open or pulse_dock_tab) else z2_rect.position.x)
+	)
 
-	# 5. Z6 Side Panel (clamps <= 540 px or tab-swaps < 1600 px w/ Drawer to preserve >= 300 px map corridor)
+	# 5. Z6 Side Panel (clamps <= 540 px or tab-swaps < 1600 px w/ right dock to preserve >= 300 px map corridor)
 	var z6_rect := Rect2()
 	var z6_tab_swapped: bool = false
 	if z6_open:
@@ -18347,7 +19214,7 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 		var z6_bottom: float = vh - 134.0
 		var desired_z6_w: float = 392.0 if z6_kind == "provinces" else roundf(vw * 0.62)
 		var max_z6_w: float = right_dock_left - edge - 8.0 - 300.0
-		if drawer_open and vw < 1600.0:
+		if right_panel_open and vw < 1600.0:
 			desired_z6_w = minf(desired_z6_w, 392.0 if z6_kind == "provinces" else 540.0)
 		var actual_z6_w: float = minf(desired_z6_w, max_z6_w)
 		if actual_z6_w < 360.0:
@@ -18363,7 +19230,7 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 	var corridor_w: float = maxf(0.0, corridor_right - corridor_left)
 	var z1a_rect := Rect2()
 	if banner_open and corridor_w > 0.0:
-		if not z6_open and not drawer_open:
+		if not z6_open and not right_panel_open:
 			var exp_w: float = minf(clampf(vw * 0.54, 480.0, 780.0), corridor_w)
 			var exp_h: float = minf(220.0, maxf(36.0, vh - fallback_y - 140.0))
 			var exp_x: float = corridor_left + (corridor_w - exp_w) * 0.5
@@ -18385,7 +19252,7 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 	var z4_max_x: float = (
 		(z5_rect.position.x - 16.0)
 		if z5_visible
-		else ((drawer_rect.position.x - 16.0) if drawer_open else (vw - edge))
+		else ((right_panel_rect.position.x - 16.0) if right_panel_open else (vw - edge))
 	)
 	var z3_rect := Rect2()
 	var z4_rect := Rect2()
@@ -18439,6 +19306,7 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 		"z5": z5_rect,
 		"z6": z6_rect,
 		"drawer": drawer_rect,
+		"pulse_dock": pulse_dock_rect,
 		"corridor_left": corridor_left,
 		"corridor_right": corridor_right,
 		"z1a_top_y": top_y,
@@ -18702,6 +19570,14 @@ func _mount_observer_overlay_widgets() -> void:
 	add_child(_god_drawer)
 	_wire_god_mode_drawer(_god_drawer)
 
+	_observer_pulse_dock = _ObserverWorldPulseDock.new()
+	_observer_pulse_dock.name = "ObserverWorldPulseDock"
+	_observer_pulse_dock.visible = false
+	_observer_pulse_dock.z_index = 36
+	add_child(_observer_pulse_dock)
+	_observer_pulse_dock.setup(_loc())
+	_wire_observer_pulse_dock(_observer_pulse_dock)
+
 	_journal_win = _ObserverJournalWindow.new()
 	_journal_win.name = "ObserverJournalWindow"
 	_journal_win.visible = false
@@ -18763,9 +19639,229 @@ func _wire_observer_watchlist_popover(w: Node) -> void:
 func _wire_observer_spotlight_strip(w: Control) -> void:
 	if w.has_signal(&"follow_toggled"):
 		w.connect(&"follow_toggled", _on_observer_follow_toggled)
+	if w.has_signal(&"watch_requested"):
+		w.connect(&"watch_requested", _on_observer_spotlight_watch_requested)
 	if w.has_signal(&"minimum_size_changed"):
 		w.connect(&"minimum_size_changed", _on_observer_spotlight_size_changed)
 	_WindowRouter.wire_entity_navigation(w, _on_observer_entity_clicked, _on_observer_locate_requested)
+
+
+func _wire_observer_pulse_dock(dock: _ObserverWorldPulseDock) -> void:
+	if dock == null:
+		return
+	dock.collapsed_changed.connect(_on_pulse_dock_collapsed_changed)
+	dock.fly_to_place_requested.connect(_on_pulse_dock_fly_to_place)
+	dock.entity_clicked.connect(_on_observer_entity_clicked)
+	dock.map_mode_requested.connect(_on_pulse_dock_map_mode_requested)
+	dock.open_window_requested.connect(_on_pulse_dock_open_window_requested)
+
+
+func _is_pulse_dock_expanded() -> bool:
+	return (
+		_is_observer_mode()
+		and not _observer_drawer_open
+		and _observer_pulse_dock != null
+		and _observer_pulse_dock.visible
+		and not _observer_pulse_dock.is_collapsed()
+	)
+
+
+func _is_pulse_dock_tab_visible() -> bool:
+	return (
+		_is_observer_mode()
+		and not _observer_drawer_open
+		and _observer_pulse_dock != null
+		and _observer_pulse_dock.visible
+		and _observer_pulse_dock.is_collapsed()
+	)
+
+
+func _sync_pulse_dock_auto_collapse(vp_sz: Vector2) -> void:
+	if _observer_pulse_dock == null or _observer_pulse_user_collapsed != -1:
+		return
+	var want_collapsed: bool = vp_sz.x < 1440.0
+	if _observer_pulse_dock.is_collapsed() != want_collapsed:
+		_observer_pulse_dock.set_collapsed(want_collapsed, false)
+
+
+func _on_pulse_dock_collapsed_changed(collapsed: bool) -> void:
+	_observer_pulse_user_collapsed = 1 if collapsed else 0
+	if not collapsed and _observer_drawer_open:
+		_close_god_drawer()
+		return
+	_sync_observer_chrome()
+	_layout_right_rail()
+	_layout_observer_hud()
+	_layout_bottom_toolbar()
+	_update_map_safe_margins()
+	_sync_map_blocked_rects()
+
+
+func _on_pulse_dock_fly_to_place(place_id: String, tile: Vector2i) -> void:
+	if _map == null:
+		return
+	var clean_pid: String = place_id.strip_edges()
+	if not _busy() and clean_pid != "" and _center_camera_on_place(clean_pid):
+		return
+	if tile != Vector2i.ZERO:
+		_map.centre_on(tile)
+	elif clean_pid != "":
+		_map.jump_to_place(clean_pid)
+
+
+func _on_pulse_dock_map_mode_requested(mode_id: String) -> void:
+	if session == null or _busy():
+		return
+	_set_province_mode(mode_id)
+
+
+func _on_pulse_dock_open_window_requested(window_id: String) -> void:
+	if session == null or _busy():
+		return
+	var wid: String = window_id.strip_edges().to_lower()
+	if wid == "world_legends":
+		_open_world_legends_at("arcs", "", _observer_pulse_dock)
+	elif wid != "":
+		_open_window(wid, "", "", _observer_pulse_dock)
+
+
+func _on_observer_spotlight_watch_requested(pid: String) -> void:
+	var clean_pid: String = pid.strip_edges()
+	if clean_pid == "" or session == null or _busy():
+		return
+	var obs_st: Dictionary = session.observer_state()
+	var already_watched: bool = false
+	for raw_w in Array(obs_st.get("watchlist_npcs", [])):
+		var wid: String = str((raw_w as Dictionary).get("id", (raw_w as Dictionary).get("pid", ""))) if raw_w is Dictionary else str(raw_w)
+		if wid.strip_edges() == clean_pid:
+			already_watched = true
+			break
+	_on_observer_watch_changed("npc", clean_pid, not already_watched, 2)
+
+
+func _on_map_happening_clicked(hotspot: Dictionary) -> void:
+	if session == null or _busy() or hotspot.is_empty():
+		return
+	var place_id: String = str(hotspot.get("place_id", "")).strip_edges()
+	var t_v: Variant = hotspot.get("tile", Vector2i.ZERO)
+	if place_id != "":
+		_center_camera_on_place(place_id)
+	elif t_v is Vector2i and (t_v as Vector2i) != Vector2i.ZERO and _map != null:
+		_map.centre_on(t_v as Vector2i)
+	elif t_v is Vector2 and (t_v as Vector2) != Vector2.ZERO and _map != null:
+		_map.centre_on(Vector2i(roundi((t_v as Vector2).x), roundi((t_v as Vector2).y)))
+	elif t_v is Array and (t_v as Array).size() >= 2 and _map != null:
+		_map.centre_on(Vector2i(int((t_v as Array)[0]), int((t_v as Array)[1])))
+
+	var kind: String = str(hotspot.get("kind", "")).strip_edges().to_lower()
+	var arc_id: String = str(hotspot.get("arc_id", "")).strip_edges()
+	var actor_id: String = str(hotspot.get("actor_id", "")).strip_edges()
+	if actor_id == "":
+		var aids: Array = Array(hotspot.get("actor_ids", []))
+		if not aids.is_empty():
+			actor_id = str(aids[0]).strip_edges()
+	var sect_id: String = str(hotspot.get("sect_id", "")).strip_edges()
+	var prov_id: int = int(hotspot.get("province_id", 0))
+	var event_id: String = str(hotspot.get("event_id", hotspot.get("id", ""))).strip_edges()
+
+	if arc_id != "" or kind in ["arc_climax", "arc_active", "arc", "drama"]:
+		_open_world_legends_at("arcs", arc_id, _map)
+	elif actor_id != "" and kind in ["breakthrough", "legend_death", "duel", "realm_power"]:
+		_on_observer_entity_clicked("person", actor_id)
+	elif kind == "war_front":
+		_open_world_legends_at("wars", "", _map)
+	elif sect_id != "" and kind in ["sect", "politics", "sect_politics", "war"]:
+		_on_observer_entity_clicked("sect", sect_id)
+	elif place_id != "":
+		_open_place_details(place_id, _map)
+	elif prov_id > 0:
+		_open_window("provinces", str(prov_id), "", _map)
+	elif event_id != "":
+		_open_world_legends_at("eras", event_id, _map, true)
+
+
+func _refresh_observer_world_pulse(is_season_advance: bool = false) -> void:
+	if session == null or _is_any_job_busy() or not _is_observer_mode():
+		return
+	var same_session: bool = _observer_pulse_last_session != null and _observer_pulse_last_session.get_ref() == session
+	var rev_i: int = session.get_state_revision()
+	if not is_season_advance and same_session and rev_i == _observer_pulse_last_rev:
+		return
+	_observer_pulse_last_session = weakref(session)
+	_observer_pulse_last_rev = rev_i
+	var pulse: Dictionary = GameQuery.observer_world_pulse(session)
+	var happenings: Dictionary = GameQuery.world_happenings_lens(session, 4)
+	_observer_pulse_last_dto = pulse
+	if _observer_pulse_dock != null:
+		_observer_pulse_dock.update_pulse(pulse)
+	if _observer_spotlight_strip != null and _observer_spotlight_strip.has_method(&"set_suggested_spotlights"):
+		var sug_rows: Array = Array(pulse.get("suggested_spotlights", []))
+		var sug_sig_parts := PackedStringArray()
+		for raw_sr in sug_rows:
+			if raw_sr is Dictionary:
+				var srd: Dictionary = raw_sr as Dictionary
+				sug_sig_parts.append(
+					"%s:%s:%s"
+					% [str(srd.get("pid", srd.get("id", ""))), str(srd.get("place_id", "")), str(srd.get("goal_label", ""))]
+				)
+		var sug_sig: String = "|".join(sug_sig_parts)
+		if sug_sig != _observer_last_suggested_sig:
+			_observer_last_suggested_sig = sug_sig
+			_observer_spotlight_strip.call(&"set_suggested_spotlights", sug_rows)
+	var hotspots: Array = Array(happenings.get("hotspots", []))
+	if _map != null and _map.has_method(&"set_world_happenings"):
+		_map.set_world_happenings(hotspots, true)
+	if (
+		is_season_advance
+		and _active_map_mode == MapView.MODE_TERRAIN
+		and _map != null
+		and _map.has_method(&"push_season_event_callouts")
+	):
+		var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+		var cur_y: int = int(pulse.get("year", 0))
+		var cur_s: int = int(pulse.get("season", 0))
+		var cur_abs: int = cur_y * spy + cur_s
+		var fresh_callouts: Array = []
+		for raw_h in hotspots:
+			if fresh_callouts.size() >= 4:
+				break
+			if not (raw_h is Dictionary):
+				continue
+			var h: Dictionary = raw_h as Dictionary
+			var hid: String = str(h.get("id", "")).strip_edges()
+			if hid == "" or _last_callout_event_ids.has(hid):
+				continue
+			var hy: int = int(h.get("year", 0))
+			var hs: int = int(h.get("season", 0))
+			var h_abs: int = hy * spy + hs
+			# Only pop transient callouts for newly occurred events (within 1 season of current tick).
+			if cur_y > 0 and hy > 0 and abs(cur_abs - h_abs) > 1:
+				continue
+			_last_callout_event_ids[hid] = true
+			var actors_c: Array = Array(h.get("actor_ids", []))
+			var c_actor: String = str(actors_c[0]) if not actors_c.is_empty() else ""
+			var pl_name: String = str(h.get("place_name", "")).strip_edges()
+			var sub_txt: String = pl_name if pl_name != "" else str(h.get("summary", "")).substr(0, 48)
+			fresh_callouts.append({
+				"id": hid,
+				"event_id": hid,
+				"kind": str(h.get("kind", "")),
+				"medallion": str(h.get("medallion", "medallion_world_happenings")),
+				"tile": h.get("tile", Vector2i.ZERO),
+				"place_id": str(h.get("place_id", "")),
+				"place_name": pl_name,
+				"province_id": int(h.get("province_id", 0)),
+				"actor_id": c_actor,
+				"arc_id": str(h.get("arc_id", "")),
+				"title": str(h.get("title", "")),
+				"subtitle": sub_txt,
+			})
+		if _last_callout_event_ids.size() > 256:
+			_last_callout_event_ids.clear()
+			for fc in fresh_callouts:
+				_last_callout_event_ids[str((fc as Dictionary).get("id", ""))] = true
+		if not fresh_callouts.is_empty():
+			_map.push_season_event_callouts(fresh_callouts)
 
 
 func _on_observer_spotlight_size_changed() -> void:
@@ -18973,6 +20069,9 @@ func _sync_observer_chrome() -> void:
 		_alert_row.visible = false
 	if _observer_spotlight_strip != null:
 		_observer_spotlight_strip.visible = is_obs and not _is_z6_open()
+	if _observer_pulse_dock != null:
+		var full_open_now: bool = _full != null and _full.visible and not _full.is_exiting()
+		_observer_pulse_dock.visible = is_obs and not _observer_drawer_open and not full_open_now
 	if not is_obs:
 		if _observer_watchlist_popover != null:
 			if _observer_watchlist_popover is Popup:
@@ -18981,6 +20080,18 @@ func _sync_observer_chrome() -> void:
 				(_observer_watchlist_popover as Control).visible = false
 		if _season_pause_banner != null and _season_pause_banner.has_method(&"hide_banner"):
 			_season_pause_banner.call(&"hide_banner")
+		if _map != null:
+			if _map.has_method(&"set_world_happenings"):
+				_map.set_world_happenings([], false)
+			if _map.has_method(&"clear_season_event_callouts"):
+				_map.clear_season_event_callouts()
+	var allow_omni_lenses: bool = _is_omniscient_lens_allowed()
+	for omni_mode in [MapView.MODE_HAPPENINGS, MapView.MODE_REALM_POWER]:
+		var om_btn: Button = _mode_buttons.get(omni_mode, null) as Button
+		if om_btn != null and is_instance_valid(om_btn):
+			om_btn.visible = allow_omni_lenses or _args.has("--show-unbuilt")
+	if not allow_omni_lenses and _active_map_mode in [MapView.MODE_HAPPENINGS, MapView.MODE_REALM_POWER]:
+		_set_province_mode(MapView.MODE_TERRAIN)
 	_sync_travelers_button()
 	_layout_right_rail()
 
@@ -18995,6 +20106,9 @@ func _layout_observer_hud() -> void:
 	if session != null and not _is_any_job_busy():
 		_refresh_cached_session_flags()
 		mode_str = _cached_session_mode
+	_sync_pulse_dock_auto_collapse(vp_sz)
+	var pulse_open_now: bool = _is_pulse_dock_expanded()
+	var pulse_tab_now: bool = _is_pulse_dock_tab_visible()
 	var layout: Dictionary = compute_observer_layout_rects(
 		vp_sz,
 		{
@@ -19002,6 +20116,8 @@ func _layout_observer_hud() -> void:
 			"z6_open": _is_z6_open(),
 			"z6_kind": _active_z6_kind(),
 			"drawer_open": _observer_drawer_open,
+			"pulse_dock_open": pulse_open_now,
+			"pulse_dock_tab": pulse_tab_now,
 			"banner_open": _is_pause_banner_showing(),
 		}
 	)
@@ -19013,8 +20129,14 @@ func _layout_observer_hud() -> void:
 				_god_drawer.set_anchors_preset(Control.PRESET_TOP_LEFT)
 				_god_drawer.position = d_rect.position
 				_god_drawer.size = d_rect.size
+	if _observer_pulse_dock != null and _observer_pulse_dock.visible:
+		var p_rect: Rect2 = layout.get("pulse_dock", Rect2())
+		if p_rect.size.x > 0.0 and p_rect.size.y > 0.0:
+			_observer_pulse_dock.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			_observer_pulse_dock.position = p_rect.position
+			_observer_pulse_dock.size = p_rect.size
 	if _win != null and _win.visible and not _win.is_exiting():
-		if _observer_drawer_open and vp_sz.x < 1600.0:
+		if (_observer_drawer_open or pulse_open_now) and vp_sz.x < 1600.0:
 			var z6_clamp: Rect2 = layout.get("z6", Rect2())
 			if z6_clamp.size.x > 0.0:
 				var max_r_anchor: float = clampf(z6_clamp.end.x / vp_sz.x, 0.25, 0.96)
@@ -19127,6 +20249,7 @@ func _refresh_observer_hud_from_session(clock: Dictionary = {}) -> void:
 	var obs_st: Dictionary = session.observer_state()
 	_push_observer_clock_state(obs_st, clock)
 	_refresh_observer_spotlight_from_state(obs_st)
+	_refresh_observer_world_pulse(false)
 	if _is_watchlist_popover_open():
 		_refresh_observer_watchlist_from_state(obs_st)
 
@@ -19262,6 +20385,32 @@ func _enrich_observer_person_entry(raw_entry: Variant, default_star: int = 2) ->
 			var dc: String = str(pinfo.get("death_cause", "")).strip_edges()
 			if str(rec.get("death_cause", "")).strip_edges() == "" and dc != "":
 				rec["death_cause"] = dc
+			var ag_v: Variant = pinfo.get("agency_readout", null)
+			if ag_v is Dictionary:
+				var ag: Dictionary = ag_v as Dictionary
+				if bool(ag.get("visible", false)):
+					var glbl: String = str(ag.get("goal_label", "")).strip_edges()
+					if glbl != "":
+						rec["goal_label"] = glbl
+					var ag_arc: String = str(ag.get("arc_id", "")).strip_edges()
+					if ag_arc != "":
+						rec["arc_id"] = ag_arc
+					var tr_v: Variant = ag.get("travel", null)
+					if tr_v is Dictionary and bool((tr_v as Dictionary).get("active", false)):
+						var dnm: String = str((tr_v as Dictionary).get("dest_name", "")).strip_edges()
+						if dnm != "":
+							rec["transit_label"] = _tf("ui.observer.in_transit_to", "En route to {place}", {"place": dnm})
+			if str(rec.get("drama_status", "")).strip_edges() == "" and str(rec.get("active_drama", "")).strip_edges() == "":
+				for raw_sp in Array(_observer_pulse_last_dto.get("suggested_spotlights", [])):
+					if raw_sp is Dictionary and str((raw_sp as Dictionary).get("pid", (raw_sp as Dictionary).get("id", ""))) == pid:
+						var sp_d: Dictionary = raw_sp as Dictionary
+						var sp_arc: String = str(sp_d.get("arc_title", "")).strip_edges()
+						var sp_goal: String = str(sp_d.get("goal_label", "")).strip_edges()
+						if sp_arc != "":
+							rec["active_drama"] = sp_arc
+						if str(rec.get("goal_label", "")).strip_edges() == "" and sp_goal != "":
+							rec["goal_label"] = sp_goal
+						break
 	if str(rec.get("name", "")).strip_edges() == "":
 		rec["name"] = pid
 	return rec
@@ -19454,8 +20603,10 @@ func _refresh_observer_spotlight_from_state(obs_st: Dictionary) -> void:
 		_layout_bottom_toolbar.call_deferred()
 
 
-func _refresh_observer_watchlist_from_state(obs_st: Dictionary) -> void:
+func _refresh_observer_watchlist_from_state(obs_st: Dictionary, force: bool = false) -> void:
 	if _observer_watchlist_popover == null or not _observer_watchlist_popover.has_method(&"refresh"):
+		return
+	if not force and not _is_watchlist_popover_open():
 		return
 	var data: Dictionary = obs_st.duplicate(true)
 	var watched_set: Dictionary = {}
@@ -19619,6 +20770,27 @@ func _on_observer_frame_ready(snapshot: Dictionary) -> void:
 	if _observer_spotlight_strip != null:
 		if pre_spotlights is Array:
 			var spot_arr: Array = (pre_spotlights as Array).duplicate(true)
+			var pulse_spots: Dictionary = {}
+			for raw_ps in Array(_observer_pulse_last_dto.get("suggested_spotlights", [])):
+				if raw_ps is Dictionary:
+					var psd: Dictionary = raw_ps as Dictionary
+					var pspid: String = str(psd.get("pid", psd.get("id", ""))).strip_edges()
+					if pspid != "":
+						pulse_spots[pspid] = psd
+			for raw_sr in spot_arr:
+				if raw_sr is Dictionary:
+					var srd: Dictionary = raw_sr as Dictionary
+					var spid: String = str(srd.get("pid", srd.get("id", ""))).strip_edges()
+					if spid != "" and pulse_spots.has(spid):
+						var ps_match: Dictionary = pulse_spots[spid] as Dictionary
+						if str(srd.get("goal_label", "")).strip_edges() == "":
+							var g_m: String = str(ps_match.get("goal_label", "")).strip_edges()
+							if g_m != "":
+								srd["goal_label"] = g_m
+						if str(srd.get("active_drama", "")).strip_edges() == "" and str(srd.get("drama_status", "")).strip_edges() == "":
+							var a_m: String = str(ps_match.get("arc_title", "")).strip_edges()
+							if a_m != "":
+								srd["active_drama"] = a_m
 			_observer_last_spotlight_rows = spot_arr
 			if spot_arr.is_empty():
 				_observer_spotlight_cycle_started = false
@@ -19665,6 +20837,7 @@ func _on_observer_frame_ready(snapshot: Dictionary) -> void:
 			_sync_map_world_markers(_observer_cached_places(), Vector2i(-1, -1))
 		if not _is_any_job_busy():
 			_refresh_map_traveler_overlay()
+			_refresh_observer_world_pulse(true)
 
 	# Z2 News unread badge from snapshot (zero main-thread full event_news scan).
 	var new_news_n: int = Array(snapshot.get("news", [])).size()
@@ -19719,6 +20892,8 @@ func _on_observer_frame_ready(snapshot: Dictionary) -> void:
 func _on_observer_speed_changed(speed_id: String) -> void:
 	if _audio != null and _audio.cues != null:
 		_audio.cues.play_observer_speed_switch(speed_id)
+	if speed_id == TurnController.OBSERVER_SPEED_PAUSE and not _is_any_job_busy():
+		_refresh_observer_world_pulse(false)
 	_push_observer_clock_state()
 
 
@@ -19767,6 +20942,8 @@ func _on_observer_auto_paused(banner_payload: Dictionary) -> void:
 			bool(_observer_auto_pause_prefs.get("spoiler_safe_duels", true))
 		)
 	_layout_observer_hud()
+	if not _is_any_job_busy():
+		_refresh_observer_world_pulse(false)
 	_push_observer_clock_state()
 	_sync_map_blocked_rects()
 
@@ -19804,6 +20981,8 @@ func _toggle_observer_pause() -> void:
 	if turn == null or not _is_observer_mode():
 		return
 	turn.toggle_observer_pause()
+	if not turn.observer_running and not _is_any_job_busy():
+		_refresh_observer_world_pulse(false)
 	_push_observer_clock_state()
 
 
@@ -19846,7 +21025,7 @@ func _toggle_observer_watchlist() -> void:
 	var opening: bool = not _is_watchlist_popover_open()
 	if opening:
 		if session != null and not _busy():
-			_refresh_observer_watchlist_from_state(session.observer_state())
+			_refresh_observer_watchlist_from_state(session.observer_state(), true)
 		if _observer_watchlist_popover is Popup:
 			var vp_sz: Vector2 = get_viewport_rect().size
 			var pop_w: int = int(roundf(minf(480.0, maxf(320.0, vp_sz.x - 32.0))))
@@ -19860,6 +21039,8 @@ func _toggle_observer_watchlist() -> void:
 		elif _observer_watchlist_popover is Control:
 			(_observer_watchlist_popover as Control).visible = false
 	_layout_observer_hud()
+	if not _is_any_job_busy():
+		_refresh_observer_world_pulse(false)
 	_push_observer_clock_state()
 	_sync_map_blocked_rects()
 
@@ -20040,6 +21221,8 @@ func _open_god_drawer(tab_index: int = -1, target_kind: String = "", target_id: 
 	if _is_observer_mode() and turn != null:
 		turn.pause_observer(true)
 	_observer_drawer_open = true
+	if _observer_pulse_dock != null:
+		_observer_pulse_dock.visible = false
 	if tab_index >= 0:
 		_god_drawer.open_for_target(tab_index, target_kind, target_id)
 	else:
@@ -20142,6 +21325,8 @@ func _on_window_open_ripple_requested(intervention_id: String) -> void:
 		if _is_observer_mode() and turn != null:
 			turn.pause_observer(true)
 		_observer_drawer_open = true
+		if _observer_pulse_dock != null:
+			_observer_pulse_dock.visible = false
 		_god_drawer.call(&"open_for_ripple", clean_id)
 		_god_drawer.set_busy(_is_any_job_busy())
 		_sync_observer_chrome()
@@ -21625,9 +22810,11 @@ func _on_observer_entity_clicked(kind: String, entity_id: String) -> void:
 			_open_window("provinces", target_id, "", _map)
 		"world_legends":
 			var target_tab: String = str(nav.get("tab", "eras"))
-			if kind.strip_edges().to_lower() in ["arc", "drama"]:
+			var norm_k: String = kind.strip_edges().to_lower()
+			if norm_k in ["arc", "drama"]:
 				target_tab = "arcs"
-			_open_world_legends_at(target_tab, str(nav.get("query", target_id)), _map)
+			var is_exact_ev: bool = norm_k == "event" and target_tab == "eras"
+			_open_world_legends_at(target_tab, str(nav.get("query", target_id)), _map, is_exact_ev)
 
 
 func _on_legends_border_scrubber_changed(year: int, season_idx: int) -> void:

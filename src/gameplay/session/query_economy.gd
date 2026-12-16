@@ -788,6 +788,100 @@ static func _is_observer_mode_obj(s: Object) -> bool:
 	return false
 
 
+static func _is_sandbox_mode_obj(s: Object) -> bool:
+	if s == null:
+		return false
+	if s.has_method(&"is_sandbox_mode"):
+		return bool(s.call(&"is_sandbox_mode"))
+	return false
+
+
+static func _active_locale_tag() -> String:
+	if Engine.has_meta(&"_game_query_l10n_provider"):
+		var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+		if ref_v is WeakRef:
+			var inst: Variant = (ref_v as WeakRef).get_ref()
+			if inst != null and inst is Object and (inst as Object).has_method(&"active_locale"):
+				var aloc: String = str((inst as Object).call(&"active_locale")).strip_edges()
+				if aloc != "":
+					return aloc
+	return TranslationServer.get_locale().strip_edges()
+
+
+static func _economy_table_sig(db: WorldDB) -> Array:
+	if db == null:
+		return [0, 0, 0.0]
+	var econ_tbl: Dictionary = db.table_view(WorldEconomy.TABLE)
+	var mk_season_sum: int = 0
+	for raw_v in econ_tbl.values():
+		if raw_v is Dictionary:
+			var d: Dictionary = raw_v as Dictionary
+			if str(d.get("id", "")).begins_with("mk:"):
+				mk_season_sum += int(d.get("season", 0))
+	var flow_sum: float = 0.0
+	var mk_links_v: Variant = econ_tbl.get("mk_links", null)
+	if mk_links_v is Dictionary:
+		for raw_l in Array((mk_links_v as Dictionary).get("links", [])):
+			if raw_l is Dictionary:
+				var ld: Dictionary = raw_l as Dictionary
+				flow_sum += float(ld.get("flow_ab", 0.0)) + float(ld.get("flow_ba", 0.0))
+	return [econ_tbl.size(), mk_season_sum, snappedf(flow_sum, 0.01)]
+
+
+static func _player_craft_sig(s: Object, db: WorldDB) -> Array:
+	if s == null or not (s.player is Character):
+		return []
+	var c: Character = s.player as Character
+	var skill_pairs: Array = []
+	for sk in c.skills:
+		var sk_s: String = str(sk)
+		skill_pairs.append("%s:%d" % [sk_s, c.skill_level(sk_s)])
+	skill_pairs.sort()
+	var rec_ids: Array = []
+	var kr: Variant = c.get("known_recipes")
+	if kr is Array:
+		for rid_v in kr as Array:
+			var rids: String = str(rid_v).strip_edges()
+			if rids != "":
+				rec_ids.append(rids)
+	elif kr is Dictionary:
+		for rid_k in kr as Dictionary:
+			if bool((kr as Dictionary)[rid_k]):
+				rec_ids.append(str(rid_k))
+	rec_ids.sort()
+	var tal_pats: Array = []
+	for pat_v in c.known_talisman_patterns:
+		var ps: String = str(pat_v).strip_edges()
+		if ps != "":
+			tal_pats.append(ps)
+	tal_pats.sort()
+	var bps: Array = []
+	for bp_v in c.known_blueprints:
+		var bs: String = str(bp_v).strip_edges()
+		if bs != "":
+			bps.append(bs)
+	if db != null and c.id != "":
+		for raw_it in db.items_of(c.id):
+			if not (raw_it is Dictionary):
+				continue
+			var it_d: Dictionary = raw_it as Dictionary
+			if it_d.has("destroyed_year") and it_d.get("destroyed_year", null) != null:
+				continue
+			var ik: String = str(it_d.get("kind", ""))
+			if ik == "artifact_blueprint" or ik == "blueprint":
+				var bpid: String = str(it_d.get("template", "")).strip_edges()
+				if bpid != "":
+					bps.append(bpid)
+	bps.sort()
+	var roots: int = 0
+	if c.linh_can != null:
+		var els := ["kim", "moc", "thuy", "hoa", "tho"]
+		for ei in els.size():
+			if c.linh_can.purity(els[ei]) > 0.0:
+				roots |= (1 << ei)
+	return [c.realm_index, roots, skill_pairs, rec_ids, tal_pats, bps]
+
+
 static func _pure_world_money_m(db: WorldDB) -> float:
 	if db == null:
 		return 0.0
@@ -878,8 +972,28 @@ static func economy_view(s: Object) -> Dictionary:
 	if s == null:
 		return _empty_economy_view(0, 0, "", "", "", false)
 	var is_obs: bool = _is_observer_mode_obj(s)
+	var is_sb: bool = _is_sandbox_mode_obj(s)
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
+	var loc_id_k: String = str(s.player.location_id) if s.player != null else ""
+	var rev_k: int = int(s.get("state_revision")) if s.get("state_revision") != null else 0
+	var s_idx_k: int = int(s.call("season_index")) if s.has_method("season_index") else (int(s.year) * 4 + int(s.season))
+	var econ_cache_key: Array = [
+		rev_k,
+		s_idx_k,
+		loc_id_k,
+		is_obs,
+		is_sb,
+		_active_locale_tag(),
+		s.player.linh_thach if s.player != null else 0,
+		_player_craft_sig(s, db),
+		_economy_table_sig(db),
+		db.count(Provinces.TABLE) if db != null else 0,
+	]
+	if s.has_method(&"cache_get"):
+		var hit_ev: Variant = s.call(&"cache_get", "economy_view", null)
+		if hit_ev is Dictionary and (hit_ev as Dictionary).get("key", null) == econ_cache_key:
+			return ((hit_ev as Dictionary)["data"] as Dictionary).duplicate(true)
 	var player_region_id: String = ""
 	var player_region_name: String = ""
 	var player_market_id: String = ""
@@ -1679,7 +1793,7 @@ static func economy_view(s: Object) -> Dictionary:
 	var cont_avg_price_idx: float = (cont_price_sum / float(markets_out.size())) if not markets_out.is_empty() else 1.0
 	var world_money_m: float = _pure_world_money_m(db)
 
-	return {
+	var out_view := {
 		"observer_mode": is_obs,
 		"season": s.season,
 		"year": s.year,
@@ -1705,6 +1819,386 @@ static func economy_view(s: Object) -> Dictionary:
 		"markets": markets_out,
 		"classes": classes_out,
 	}
+	if s.has_method(&"cache_put"):
+		s.call(&"cache_put", "economy_view", {"key": econ_cache_key, "data": out_view})
+	return out_view.duplicate(true)
+
+
+## Pure read-only, cached Economy & Trade Map Lens DTO (ADR-0006, `< 8 ms`, zero `net_arbitrage_view()`,
+## zero DB writes, zero RNG). Returns per-province prosperity & pricing, continental market hubs, active and
+## war-severed trade flow arcs, and a summary header for the Grand-Strategy Economy & Trade map mode.
+static func economy_trade_lens(s: Object) -> Dictionary:
+	var empty := {
+		"provinces": {},
+		"markets": [],
+		"trade_flows": [],
+		"summary": {
+			"total_output_lt": 0.0,
+			"total_flow_lt": 0.0,
+			"active_routes": 0,
+			"severed_routes": 0,
+			"richest_market": "",
+		},
+	}
+	if s == null or s.db == null:
+		return empty
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var is_obs: bool = _is_observer_mode_obj(s)
+	var omniscient: bool = is_obs or _is_sandbox_mode_obj(s)
+	var rev_k: int = int(s.get("state_revision")) if s.get("state_revision") != null else 0
+	var s_idx_k: int = int(s.call("season_index")) if s.has_method("season_index") else (int(s.year) * 4 + int(s.season))
+	var cache_key: Array = [
+		rev_k,
+		s_idx_k,
+		is_obs,
+		omniscient,
+		_active_locale_tag(),
+		_economy_table_sig(db),
+		db.count(Provinces.TABLE),
+		db.count("auctions"),
+		db.count("sects"),
+	]
+	if s.has_method(&"cache_get"):
+		var hit_v: Variant = s.call(&"cache_get", "economy_trade_lens", null)
+		if hit_v is Dictionary and (hit_v as Dictionary).get("key", null) == cache_key:
+			return ((hit_v as Dictionary)["data"] as Dictionary).duplicate(true)
+
+	var places_tbl: Dictionary = db.table_view("places")
+	var regions_tbl: Dictionary = db.table_view("regions")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var econ_tbl: Dictionary = db.table_view(WorldEconomy.TABLE)
+	var prov_tbl: Dictionary = db.table_view(Provinces.TABLE)
+	var auc_tbl: Dictionary = db.table_view("auctions")
+
+	# 1. Index open auctions by place_id and region_id.
+	var open_auc_place: Dictionary = {}
+	var open_auc_region: Dictionary = {}
+	for raw_a in auc_tbl.values():
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var st_a: String = str(a.get("status", "")).strip_edges().to_lower()
+		if st_a == "open" or st_a == "active" or st_a == "bidding":
+			var apid: String = str(a.get("place_id", ""))
+			if apid != "":
+				open_auc_place[apid] = true
+				var ap_rec: Variant = places_tbl.get(apid, null)
+				if ap_rec is Dictionary:
+					var arid: String = str((ap_rec as Dictionary).get("region_id", ""))
+					if arid != "":
+						open_auc_region[arid] = true
+
+	# 2. Index active markets, region -> market mapping, hub tiles, average prices, and chronic shortages.
+	var reg_to_market: Dictionary = {}
+	var market_by_id: Dictionary = {}
+	var market_ids: Array[String] = []
+	var market_hub_pid: Dictionary = {}
+	var market_hub_tile: Dictionary = {}
+	var market_reg_name: Dictionary = {}
+	var market_avg_price: Dictionary = {}
+	var market_chronic: Dictionary = {}
+	var market_auc_open: Dictionary = {}
+	var market_output: Dictionary = {}
+	var market_good_out: Dictionary = {}
+	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE) if gd != null else {}
+	var streak_thr: int = maxi(1, int(_QCommon.as_dict(econ_cfg.get("price", null)).get("shortage_streak_seasons", 4)))
+
+	for raw_mk in econ_tbl.values():
+		if not (raw_mk is Dictionary):
+			continue
+		var m_rec: Dictionary = raw_mk as Dictionary
+		var mid: String = str(m_rec.get("id", ""))
+		if not mid.begins_with("mk:"):
+			continue
+		market_by_id[mid] = m_rec
+		market_ids.append(mid)
+	market_ids.sort()
+
+	for mid in market_ids:
+		var m_rec: Dictionary = market_by_id[mid] as Dictionary
+		var m_regs: Dictionary = _QCommon.as_dict(m_rec.get("regions", null))
+		var hub_pid: String = str(m_rec.get("hub_place_id", ""))
+		var hub_tile := Vector2i.ZERO
+		var hub_rid: String = ""
+		if hub_pid != "" and places_tbl.get(hub_pid) is Dictionary:
+			var hp: Dictionary = places_tbl[hub_pid] as Dictionary
+			hub_rid = str(hp.get("region_id", ""))
+			var t_arr: Array = Array(hp.get("tile", []))
+			if t_arr.size() >= 2:
+				hub_tile = Vector2i(int(t_arr[0]), int(t_arr[1]))
+		if hub_rid == "" or (not m_regs.is_empty() and not m_regs.has(hub_rid)):
+			var rkeys: Array = m_regs.keys()
+			rkeys.sort()
+			if not rkeys.is_empty():
+				hub_rid = str(rkeys[0])
+		if hub_tile == Vector2i.ZERO and hub_rid != "" and regions_tbl.get(hub_rid) is Dictionary:
+			var hr: Dictionary = regions_tbl[hub_rid] as Dictionary
+			var ct: Array = Array(hr.get("centre_tile", []))
+			if ct.size() >= 2:
+				hub_tile = Vector2i(int(ct[0]), int(ct[1]))
+		var r_disp: String = ""
+		if hub_rid != "" and regions_tbl.get(hub_rid) is Dictionary:
+			r_disp = str((regions_tbl[hub_rid] as Dictionary).get("name", ""))
+		if r_disp == "":
+			var m_sid: String = str(m_rec.get("sect_id", ""))
+			if m_sid != "" and sects_tbl.get(m_sid) is Dictionary:
+				r_disp = str((sects_tbl[m_sid] as Dictionary).get("name", mid))
+			else:
+				r_disp = mid
+
+		var has_auc: bool = hub_pid != "" and open_auc_place.has(hub_pid)
+		for rid_k in m_regs:
+			var rid_s: String = str(rid_k)
+			reg_to_market[rid_s] = mid
+			if open_auc_region.has(rid_s):
+				has_auc = true
+
+		var m_cls: Dictionary = _QCommon.as_dict(m_rec.get("classes", null))
+		var m_streaks: Dictionary = _QCommon.as_dict(m_rec.get("shortage_streaks", null))
+		var m_active_short: Array = Array(m_rec.get("active_shortages", []))
+		var p_sum: float = 0.0
+		var chronic_list: Array[String] = []
+		for cid_k in m_cls:
+			var cid_s: String = str(cid_k)
+			var c_rec: Dictionary = _QCommon.as_dict(m_cls[cid_k])
+			p_sum += float(c_rec.get("p", 1.0))
+			if m_active_short.has(cid_s) or int(m_streaks.get(cid_s, 0)) >= streak_thr:
+				chronic_list.append(cid_s)
+		chronic_list.sort()
+		var avg_p: float = (p_sum / float(m_cls.size())) if not m_cls.is_empty() else 1.0
+
+		market_hub_pid[mid] = hub_pid
+		market_hub_tile[mid] = hub_tile
+		market_reg_name[mid] = r_disp
+		market_avg_price[mid] = snappedf(avg_p, 0.001)
+		market_chronic[mid] = chronic_list
+		market_auc_open[mid] = has_auc
+		market_output[mid] = 0.0
+		market_good_out[mid] = {}
+
+	# 3. Single read-only pass over provinces for prosperity, output_lt, treasury_lt, access, and market output.
+	var provinces_out: Dictionary = {}
+	var total_output_lt: float = 0.0
+	var reg_has_prov_output: Dictionary = {}
+	for raw_v in prov_tbl.values():
+		if not (raw_v is Dictionary):
+			continue
+		var v: Dictionary = raw_v as Dictionary
+		var vid_s: String = str(v.get("id", ""))
+		var pid_num: int = (
+			int(vid_s.substr(1))
+			if vid_s.begins_with("v") and vid_s.substr(1).is_valid_int()
+			else int(v.get("province_id", 0))
+		)
+		if pid_num <= 0:
+			continue
+		var rid: String = str(v.get("region_id", ""))
+		var mid_v: String = str(reg_to_market.get(rid, ""))
+		var pv: Dictionary = _QCommon.as_dict(v.get("production_value", null))
+		if pv.is_empty():
+			pv = _QCommon.as_dict(v.get("own_value", null))
+		var out_lt: float = 0.0
+		var mg_d: Dictionary = market_good_out[mid_v] as Dictionary if (mid_v != "" and market_good_out.has(mid_v)) else {}
+		for g_k in pv:
+			var gv: float = float(pv[g_k])
+			if gv > 0.0:
+				out_lt += gv
+				if mid_v != "" and market_good_out.has(mid_v):
+					var gs: String = str(g_k)
+					mg_d[gs] = float(mg_d.get(gs, 0.0)) + gv
+		if out_lt > 0.0:
+			total_output_lt += out_lt
+			if rid != "":
+				reg_has_prov_output[rid] = true
+			if mid_v != "":
+				market_output[mid_v] = float(market_output.get(mid_v, 0.0)) + out_lt
+		var access_f: float = float(v.get("access", 1.0))
+		var treas_f: float = float(v.get("treasury", v.get("wealth", 0.0)))
+		var dev_f: float = float(v.get("development", v.get("dev", 0.0)))
+		var p_mult: float = float(market_avg_price.get(mid_v, 1.0))
+		var m_chr: Array = market_chronic.get(mid_v, []) as Array if mid_v != "" else []
+		var surplus_s: String = (
+			"shortage"
+			if (p_mult >= 1.25 or not m_chr.is_empty())
+			else ("surplus" if p_mult <= 0.85 else "balanced")
+		)
+		var out_norm: float = clampf(log(1.0 + maxf(0.0, out_lt)) / 7.5, 0.0, 1.0)
+		var acc_norm: float = clampf(access_f / 1.25, 0.0, 1.0)
+		var dev_norm: float = clampf(dev_f / 100.0, 0.0, 1.0)
+		var prosp: float = snappedf(clampf(out_norm * 0.60 + acc_norm * 0.25 + dev_norm * 0.15, 0.0, 1.0), 0.001)
+		provinces_out[pid_num] = {
+			"prosperity_score": prosp,
+			"output_lt": snappedf(out_lt, 0.1),
+			"treasury_lt": snappedf(treas_f, 0.1),
+			"access": snappedf(access_f, 0.001),
+			"market_id": mid_v,
+			"price_mult": p_mult,
+			"surplus_status": surplus_s,
+		}
+
+	# Fallback for regions without settlement-level production_value records.
+	for raw_rg in regions_tbl.values():
+		if not (raw_rg is Dictionary):
+			continue
+		var rg: Dictionary = raw_rg as Dictionary
+		var rid_r: String = str(rg.get("id", ""))
+		if rid_r == "" or reg_has_prov_output.has(rid_r):
+			continue
+		var rpv: Dictionary = _QCommon.as_dict(rg.get("production_value", null))
+		if rpv.is_empty():
+			continue
+		var mid_r: String = str(reg_to_market.get(rid_r, ""))
+		var r_out: float = 0.0
+		for g_k in rpv:
+			var gv: float = float(rpv[g_k])
+			if gv > 0.0:
+				r_out += gv
+				if mid_r != "" and market_good_out.has(mid_r):
+					var mg_d2: Dictionary = market_good_out[mid_r] as Dictionary
+					mg_d2[str(g_k)] = float(mg_d2.get(str(g_k), 0.0)) + gv
+		total_output_lt += r_out
+		if mid_r != "":
+			market_output[mid_r] = float(market_output.get(mid_r, 0.0)) + r_out
+
+	# 4. Build markets summary array and top good name per market.
+	var market_top_good_name: Dictionary = {}
+	var markets_out: Array = []
+	var richest_market: String = ""
+	var richest_out: float = -1.0
+	for mid in market_ids:
+		var m_out_lt: float = snappedf(float(market_output.get(mid, 0.0)), 0.1)
+		if m_out_lt > richest_out:
+			richest_out = m_out_lt
+			richest_market = str(market_reg_name.get(mid, mid))
+		var top_gid: String = ""
+		var top_gv: float = -1.0
+		var mg_map: Dictionary = market_good_out.get(mid, {}) as Dictionary
+		for gk in mg_map:
+			var gv2: float = float(mg_map[gk])
+			if gv2 > top_gv:
+				top_gv = gv2
+				top_gid = str(gk)
+		var top_gname: String = ""
+		if top_gid != "":
+			if gd != null:
+				var hdef: Dictionary = gd.herb(top_gid)
+				if not hdef.is_empty():
+					top_gname = str(hdef.get("name", top_gid))
+				else:
+					var mdef: Dictionary = gd.material(top_gid)
+					top_gname = str(mdef.get("name", top_gid)) if not mdef.is_empty() else top_gid
+			else:
+				top_gname = top_gid
+		market_top_good_name[mid] = top_gname
+		markets_out.append({
+			"market_id": mid,
+			"hub_place_id": str(market_hub_pid.get(mid, "")),
+			"hub_tile": market_hub_tile.get(mid, Vector2i.ZERO),
+			"region_name": str(market_reg_name.get(mid, mid)),
+			"output_lt": m_out_lt,
+			"avg_price_mult": float(market_avg_price.get(mid, 1.0)),
+			"chronic_shortages": (market_chronic.get(mid, []) as Array).duplicate(),
+			"auction_open": bool(market_auc_open.get(mid, false)),
+		})
+	markets_out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if absf(float(a.output_lt) - float(b.output_lt)) > 1e-6:
+				return float(a.output_lt) > float(b.output_lt)
+			return str(a.market_id) < str(b.market_id)
+	)
+
+	# 5. Build active & war-severed trade_flows.
+	var trade_flows: Array = []
+	var seen_pairs: Dictionary = {}
+	var total_flow_lt: float = 0.0
+	var active_routes_n: int = 0
+	var severed_routes_n: int = 0
+	var open_links: Array = WorldEconomy.links(gd, db) if gd != null else []
+	for raw_l in open_links:
+		if not (raw_l is Dictionary):
+			continue
+		var l: Dictionary = raw_l as Dictionary
+		var aid: String = str(l.get("a", ""))
+		var bid: String = str(l.get("b", ""))
+		if not market_by_id.has(aid) or not market_by_id.has(bid):
+			continue
+		var pair_k: String = "%s|%s" % [aid, bid] if aid < bid else "%s|%s" % [bid, aid]
+		seen_pairs[pair_k] = true
+		var ab_flow: float = float(l.get("flow_ab", 0.0))
+		var ba_flow: float = float(l.get("flow_ba", 0.0))
+		var tot_flow: float = snappedf(ab_flow + ba_flow, 0.1)
+		var dir_i: int = 1 if (ab_flow > ba_flow * 1.1 and ab_flow > 0.0) else (-1 if (ba_flow > ab_flow * 1.1 and ba_flow > 0.0) else 0)
+		var exporter_id: String = aid if dir_i >= 0 else bid
+		total_flow_lt += tot_flow
+		active_routes_n += 1
+		trade_flows.append({
+			"from_id": aid,
+			"to_id": bid,
+			"from_name": str(market_reg_name.get(aid, aid)),
+			"to_name": str(market_reg_name.get(bid, bid)),
+			"from_tile": market_hub_tile.get(aid, Vector2i.ZERO),
+			"to_tile": market_hub_tile.get(bid, Vector2i.ZERO),
+			"flow_lt": tot_flow,
+			"direction": dir_i,
+			"is_array": bool(l.get("array", false)),
+			"severed": false,
+			"top_good_name": str(market_top_good_name.get(exporter_id, "")),
+		})
+
+	var mk_links_rec: Dictionary = db.peek_record(WorldEconomy.TABLE, "mk_links")
+	for raw_ml in Array(mk_links_rec.get("links", [])):
+		if not (raw_ml is Dictionary):
+			continue
+		var ml: Dictionary = raw_ml as Dictionary
+		var aid2: String = str(ml.get("a", ""))
+		var bid2: String = str(ml.get("b", ""))
+		if not market_by_id.has(aid2) or not market_by_id.has(bid2):
+			continue
+		var pair_k2: String = "%s|%s" % [aid2, bid2] if aid2 < bid2 else "%s|%s" % [bid2, aid2]
+		if seen_pairs.has(pair_k2):
+			continue
+		var sa_id: String = str((market_by_id[aid2] as Dictionary).get("sect_id", ""))
+		var sb_id: String = str((market_by_id[bid2] as Dictionary).get("sect_id", ""))
+		var sa_rec: Dictionary = sects_tbl.get(sa_id, {}) as Dictionary if (sa_id != "" and sects_tbl.get(sa_id) is Dictionary) else {}
+		var sb_rec: Dictionary = sects_tbl.get(sb_id, {}) as Dictionary if (sb_id != "" and sects_tbl.get(sb_id) is Dictionary) else {}
+		var at_war_ab: bool = (
+			str(sa_rec.get("status", "")) == "active"
+			and str(sb_rec.get("status", "")) == "active"
+			and (Array(sa_rec.get("wars", [])).has(sb_id) or Array(sb_rec.get("wars", [])).has(sa_id))
+		)
+		if at_war_ab:
+			seen_pairs[pair_k2] = true
+			severed_routes_n += 1
+			trade_flows.append({
+				"from_id": aid2,
+				"to_id": bid2,
+				"from_name": str(market_reg_name.get(aid2, aid2)),
+				"to_name": str(market_reg_name.get(bid2, bid2)),
+				"from_tile": market_hub_tile.get(aid2, Vector2i.ZERO),
+				"to_tile": market_hub_tile.get(bid2, Vector2i.ZERO),
+				"flow_lt": 0.0,
+				"direction": 0,
+				"is_array": bool(ml.get("array", false)),
+				"severed": true,
+				"top_good_name": str(market_top_good_name.get(aid2, "")),
+			})
+
+	var out := {
+		"provinces": provinces_out,
+		"markets": markets_out,
+		"trade_flows": trade_flows,
+		"summary": {
+			"total_output_lt": snappedf(total_output_lt, 0.1),
+			"total_flow_lt": snappedf(total_flow_lt, 0.1),
+			"active_routes": active_routes_n,
+			"severed_routes": severed_routes_n,
+			"richest_market": richest_market,
+		},
+	}
+	if s.has_method(&"cache_put"):
+		s.call(&"cache_put", "economy_trade_lens", {"key": cache_key, "data": out})
+	return out.duplicate(true)
 
 
 ## Provinces Stage 8: what the player could fund in province [param province_id] for their sect now (its candidates

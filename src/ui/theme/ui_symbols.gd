@@ -5,6 +5,7 @@ extends RefCounted
 ## and all paths are verified with [method ResourceLoader.exists] before use so broken paths never leak into BBCode.
 
 const REGISTRY_PATH := "res://assets/data/ui_symbols.json"
+const KIT_PATH := "res://assets/ui/kit.json"
 const REALM_IDS := ["realm_luyen_khi", "realm_truc_co", "realm_ket_dan", "realm_nguyen_anh", "realm_hoa_than"]
 
 const WINDOW_ICON_MAP := {
@@ -111,6 +112,90 @@ const OBSERVER_UI_ICONS := {
 	"medal_observer_elite": "res://assets/icons/ui/medal_observer_elite.png",
 }
 
+## 12 circular carved-brass strategic map & observer medallions (256x256 RGBA, registered in `assets/ui/kit.json`).
+const MEDALLION_UI_ICONS := {
+	"medallion_battle_clash": "res://assets/icons/ui/medallion_battle_clash.png",
+	"medallion_trade_flow": "res://assets/icons/ui/medallion_trade_flow.png",
+	"medallion_prosperity": "res://assets/icons/ui/medallion_prosperity.png",
+	"medallion_drama_climax": "res://assets/icons/ui/medallion_drama_climax.png",
+	"medallion_breakthrough": "res://assets/icons/ui/medallion_breakthrough.png",
+	"medallion_realm_power": "res://assets/icons/ui/medallion_realm_power.png",
+	"medallion_divine_decree": "res://assets/icons/ui/medallion_divine_decree.png",
+	"medallion_sect_politics": "res://assets/icons/ui/medallion_sect_politics.png",
+	"medallion_legend_death": "res://assets/icons/ui/medallion_legend_death.png",
+	"medallion_relic_spark": "res://assets/icons/ui/medallion_relic_spark.png",
+	"medallion_auction_bell": "res://assets/icons/ui/medallion_auction_bell.png",
+	"medallion_world_happenings": "res://assets/icons/ui/medallion_world_happenings.png",
+}
+
+## 12 wide painterly header & emergent-arc banners (960x260 RGBA, registered in `assets/ui/kit.json`).
+const UI_BANNERS := {
+	"thien_dao_header": "res://assets/art/ui_banners/thien_dao_header.png",
+	"observer_chronicle_header": "res://assets/art/ui_banners/observer_chronicle_header.png",
+	"observer_war_header": "res://assets/art/ui_banners/observer_war_header.png",
+	"observer_economy_header": "res://assets/art/ui_banners/observer_economy_header.png",
+	"arc_blood_vendetta": "res://assets/art/ui_banners/arc_blood_vendetta.png",
+	"arc_forbidden_bond": "res://assets/art/ui_banners/arc_forbidden_bond.png",
+	"arc_relic_scramble": "res://assets/art/ui_banners/arc_relic_scramble.png",
+	"arc_mentor_betrayal": "res://assets/art/ui_banners/arc_mentor_betrayal.png",
+	"arc_prodigy_rivalry": "res://assets/art/ui_banners/arc_prodigy_rivalry.png",
+	"arc_sect_schism": "res://assets/art/ui_banners/arc_sect_schism.png",
+	"arc_fallen_sect_revival": "res://assets/art/ui_banners/arc_fallen_sect_revival.png",
+	"arc_hermit_inheritance": "res://assets/art/ui_banners/arc_hermit_inheritance.png",
+}
+
+## Maps emergent-arc family IDs (and common short aliases) to their painted 960x260 banner key.
+const ARC_FAMILY_BANNER_MAP := {
+	"blood_vendetta": "arc_blood_vendetta",
+	"vendetta": "arc_blood_vendetta",
+	"revenge": "arc_blood_vendetta",
+	"forbidden_bond": "arc_forbidden_bond",
+	"bond": "arc_forbidden_bond",
+	"romance": "arc_forbidden_bond",
+	"relic_scramble": "arc_relic_scramble",
+	"relic": "arc_relic_scramble",
+	"treasure_hunt": "arc_relic_scramble",
+	"mentor_betrayal": "arc_mentor_betrayal",
+	"betrayal": "arc_mentor_betrayal",
+	"prodigy_rivalry": "arc_prodigy_rivalry",
+	"rivalry": "arc_prodigy_rivalry",
+	"sect_schism": "arc_sect_schism",
+	"schism": "arc_sect_schism",
+	"civil_war": "arc_sect_schism",
+	"fallen_sect_revival": "arc_fallen_sect_revival",
+	"sect_revival": "arc_fallen_sect_revival",
+	"revival": "arc_fallen_sect_revival",
+	"hermit_inheritance": "arc_hermit_inheritance",
+	"inheritance": "arc_hermit_inheritance",
+	"legacy": "arc_hermit_inheritance",
+}
+
+## Maps emergent-arc family IDs (and common short aliases) to their circular brass medallion key.
+const ARC_FAMILY_MEDALLION_MAP := {
+	"blood_vendetta": "medallion_battle_clash",
+	"vendetta": "medallion_battle_clash",
+	"revenge": "medallion_battle_clash",
+	"forbidden_bond": "medallion_drama_climax",
+	"bond": "medallion_drama_climax",
+	"romance": "medallion_drama_climax",
+	"relic_scramble": "medallion_relic_spark",
+	"relic": "medallion_relic_spark",
+	"treasure_hunt": "medallion_relic_spark",
+	"mentor_betrayal": "medallion_drama_climax",
+	"betrayal": "medallion_drama_climax",
+	"prodigy_rivalry": "medallion_breakthrough",
+	"rivalry": "medallion_breakthrough",
+	"sect_schism": "medallion_sect_politics",
+	"schism": "medallion_sect_politics",
+	"civil_war": "medallion_sect_politics",
+	"fallen_sect_revival": "medallion_sect_politics",
+	"sect_revival": "medallion_sect_politics",
+	"revival": "medallion_sect_politics",
+	"hermit_inheritance": "medallion_relic_spark",
+	"inheritance": "medallion_relic_spark",
+	"legacy": "medallion_relic_spark",
+}
+
 const PLACE_KIND_MAP := {
 	"sect": "win_sect",
 	"sect_seat": "win_sect",
@@ -139,6 +224,8 @@ static var _symbols: Dictionary = {}
 static var _cb_variants: Dictionary = {}
 static var _term_icons: Dictionary = {}
 static var _ornaments: Dictionary = {}
+static var _medallions: Dictionary = {}
+static var _banners: Dictionary = {}
 static var _tex_cache: Dictionary = {}
 
 static var _re_sym_colon: RegEx = null
@@ -163,6 +250,36 @@ static func _ensure_loaded() -> void:
 	for k in OBSERVER_UI_ICONS:
 		if not _symbols.has(k):
 			_symbols[k] = OBSERVER_UI_ICONS[k]
+	if FileAccess.file_exists(KIT_PATH):
+		var kit_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(KIT_PATH))
+		if kit_parsed is Dictionary:
+			var kd: Dictionary = kit_parsed as Dictionary
+			var med_raw: Variant = kd.get("medallions", {})
+			if med_raw is Dictionary:
+				for mk in med_raw:
+					var mv: Variant = (med_raw as Dictionary)[mk]
+					var mp: String = str(mv.get("file", "")) if mv is Dictionary else str(mv)
+					if mp != "":
+						var mkey: String = str(mk).strip_edges().to_lower()
+						_medallions[mkey] = mp
+						if ResourceLoader.exists(mp):
+							_symbols[mkey] = mp
+			var ban_raw: Variant = kd.get("banners", {})
+			if ban_raw is Dictionary:
+				for bk in ban_raw:
+					var bv: Variant = (ban_raw as Dictionary)[bk]
+					var bp: String = str(bv.get("file", "")) if bv is Dictionary else str(bv)
+					if bp != "":
+						_banners[str(bk).strip_edges().to_lower()] = bp
+	for mk in MEDALLION_UI_ICONS:
+		var mp: String = str(MEDALLION_UI_ICONS[mk])
+		if not _medallions.has(mk):
+			_medallions[mk] = mp
+		if not _symbols.has(mk) and ResourceLoader.exists(mp):
+			_symbols[mk] = mp
+	for bk in UI_BANNERS:
+		if not _banners.has(bk):
+			_banners[bk] = UI_BANNERS[bk]
 
 
 static func _ensure_regexes() -> void:
@@ -263,6 +380,9 @@ static func path(id: String, cb: Variant = null) -> String:
 	if _symbols.has(key):
 		var sp: String = str(_symbols[key])
 		return sp if _asset_exists(sp) else ""
+	if _medallions.has(key):
+		var mp: String = str(_medallions[key])
+		return mp if _asset_exists(mp) else ""
 	var colon: int = key.find(":")
 	if colon > 0:
 		var prefix: String = key.substr(0, colon)
@@ -375,6 +495,97 @@ static func observer_icon_ids() -> PackedStringArray:
 	for k in OBSERVER_UI_ICONS:
 		out.append(str(k))
 	return out
+
+
+## Returns the canonical list of all 12 circular brass strategic medallion IDs registered in [UiSymbols].
+static func medallion_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in MEDALLION_UI_ICONS:
+		out.append(str(k))
+	return out
+
+
+## Returns the canonical list of all 12 wide painterly UI header and emergent-arc banner IDs registered in [UiSymbols].
+static func banner_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in UI_BANNERS:
+		out.append(str(k))
+	return out
+
+
+## Resolves a wide painterly banner [param banner_id] (e.g. `"thien_dao_header"`, `"arc_blood_vendetta"`) to a
+## verified `res://assets/art/ui_banners/*.png` path, or `""` when missing.
+static func banner_path(banner_id: String) -> String:
+	_ensure_loaded()
+	var key: String = banner_id.strip_edges().to_lower().replace("-", "_")
+	if key == "":
+		return ""
+	if _banners.has(key):
+		var bp: String = str(_banners[key])
+		if _asset_exists(bp):
+			return bp
+	if not key.begins_with("arc_") and _banners.has("arc_" + key):
+		var ap: String = str(_banners["arc_" + key])
+		if _asset_exists(ap):
+			return ap
+	var direct: String = "res://assets/art/ui_banners/%s.png" % key
+	if _asset_exists(direct):
+		return direct
+	return ""
+
+
+## Returns the statically cached wide painterly [Texture2D] for [param banner_id], falling back cleanly to
+## [param fallback_id] (default `"observer_chronicle_header"`) and [method PlaceholderArt.texture] if unavailable.
+static func banner_tex(banner_id: String, fallback_id: String = "observer_chronicle_header") -> Texture2D:
+	var p: String = banner_path(banner_id)
+	if p == "" and fallback_id != "":
+		p = banner_path(fallback_id)
+	var loaded: Texture2D = _load_texture(p) if p != "" else null
+	if loaded == null and fallback_id != "":
+		var fp: String = banner_path(fallback_id)
+		if fp != "" and fp != p:
+			loaded = _load_texture(fp)
+	if loaded == null and fallback_id != "":
+		return PlaceholderArt.texture()
+	return loaded
+
+
+static func _normalize_arc_family_key(family_id: String) -> String:
+	var key: String = family_id.strip_edges().to_lower().replace("-", "_").replace(" ", "_")
+	if key.begins_with("arc_"):
+		key = key.substr(4)
+	return key
+
+
+## Returns the statically cached wide painterly banner [Texture2D] for emergent arc family [param family_id]
+## (e.g. `"blood_vendetta"`, `"sect_schism"`), falling back cleanly to `"observer_chronicle_header"`.
+static func arc_family_banner_tex(family_id: String) -> Texture2D:
+	var key: String = _normalize_arc_family_key(family_id)
+	var mapped: String = str(ARC_FAMILY_BANNER_MAP.get(key, "arc_" + key if key != "" else ""))
+	return banner_tex(mapped, "observer_chronicle_header")
+
+
+## Returns the statically cached circular carved-brass medallion [Texture2D] for emergent arc family [param family_id],
+## falling back cleanly to `"medallion_world_happenings"` and [method PlaceholderArt.texture] if unavailable.
+static func arc_family_medallion_tex(family_id: String) -> Texture2D:
+	var key: String = _normalize_arc_family_key(family_id)
+	var med_id: String = str(ARC_FAMILY_MEDALLION_MAP.get(key, "medallion_drama_climax" if key != "" else "medallion_world_happenings"))
+	var loaded: Texture2D = tex(med_id, null, false)
+	if loaded != null:
+		return loaded
+	return tex_or_placeholder("medallion_world_happenings")
+
+
+## Returns a shallow copy of all registered medallion paths (`id -> res:// path`) for test validation.
+static func all_medallion_paths() -> Dictionary:
+	_ensure_loaded()
+	return _medallions.duplicate()
+
+
+## Returns a shallow copy of all registered banner paths (`id -> res:// path`) for test validation.
+static func all_banner_paths() -> Dictionary:
+	_ensure_loaded()
+	return _banners.duplicate()
 
 
 ## Resolves the verified `res://` path for ornament [param id] (supports both 1x/2x kit dicts and single-scale

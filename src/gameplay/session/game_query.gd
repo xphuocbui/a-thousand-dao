@@ -1399,6 +1399,12 @@ static func economy_view(s: GameSession) -> Dictionary:
 	return _QueryEconomy.economy_view(s)
 
 
+## Pure read-only, cached Economy & Trade Map Lens DTO (ADR-0006, `< 8 ms`, zero `net_arbitrage_view()`,
+## zero DB writes, zero RNG). Delegates to [_QueryEconomy.economy_trade_lens].
+static func economy_trade_lens(s: GameSession) -> Dictionary:
+	return _QueryEconomy.economy_trade_lens(s)
+
+
 ## Provinces Stage 8: what the player could fund in province [param province_id] for their sect now (its candidates
 ## there: kind, name, level, cost, repair, the player's purse against it). [] with no sect or nothing to order. A copy.
 static func province_orders(s: GameSession, province_id: int) -> Array:
@@ -2471,16 +2477,61 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 	var is_me: bool = person_id == "" or (s.player != null and person_id == s.player.id)
 	if is_me and s.player == null:
 		return {}
+	var target_pid: String = s.player.id if is_me else person_id
+	var char_cache_slot: String = "character:" + target_pid
+	var char_cache_key: Array = []
 	var c: Character = s.player
 	var sh: StatSheet = null
+	var rec0: Dictionary = {}
 	if is_me:
-		sh = s.sheet()
+		char_cache_key = [
+			s.state_revision,
+			target_pid,
+			true,
+			s.season_index(),
+			s.has_pending_event(),
+			c.realm_index,
+			c.level,
+			c.stage,
+			c.tu_vi,
+			c.linh_thach,
+			c.location_id,
+			c.sect_id,
+			c.sect_rank,
+			c.vitality,
+			c.dan_doc,
+			c.tam_ma,
+			c.equipped.size(),
+			c.techniques.size(),
+			c.tree_points,
+			c.alive,
+		]
 	else:
-		var rec0: Dictionary = s.db.peek_record("people", person_id)
+		rec0 = s.db.peek_record("people", person_id)
 		if rec0.is_empty():  # a history entry about someone no longer in the world: the window says so
 			return {"gone": true, "id": person_id, "is_player": false}
 		if s.builds == null:
 			return {}
+		char_cache_key = [
+			s.state_revision,
+			target_pid,
+			false,
+			s.season_index(),
+			s.has_pending_event(),
+			int(rec0.get("realm_index", 0)),
+			int(rec0.get("level", 0)),
+			int(rec0.get("stage", 0)),
+			bool(rec0.get("alive", true)),
+			str(rec0.get("location_id", "")),
+			str(rec0.get("sect_id", "")),
+			int(rec0.get("attitude", 0)),
+		]
+	var char_hit: Variant = s.cache_get(char_cache_slot, null)
+	if char_hit is Dictionary and (char_hit as Dictionary).get("key", null) == char_cache_key:
+		return ((char_hit as Dictionary)["data"] as Dictionary).duplicate(true)
+	if is_me:
+		sh = s.sheet()
+	else:
 		c = Character.from_dict(rec0.duplicate(true))
 		sh = s.builds.sheet_of(c)
 	var gd: GameData = s.gd
@@ -2904,7 +2955,8 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 			out.breakdowns["breakthrough"] = bd.call(quote.breakdown)
 	if is_me:  # the Combat tab's formation editor (design/ux/diagram-editor.md)
 		out["formations"] = formations(s)
-	return out
+	s.cache_put(char_cache_slot, {"key": char_cache_key, "data": out})
+	return out.duplicate(true)
 
 
 ## The inventory window's view (design/ux/inventory.md): every item the player owns (planted herbs excepted) with its
@@ -3351,6 +3403,45 @@ static func _rank_tuple_less(x: Array, y: Array) -> bool:
 	return x[4] < y[4]
 
 
+static func _has_champion_flags(rec: Dictionary) -> bool:
+	if (
+		bool(rec.get("tournament_champion", false))
+		or int(rec.get("tournament_wins", 0)) > 0
+		or int(rec.get("tournament_renown", 0)) > 0
+	):
+		return true
+	var f_v: Variant = rec.get("interaction_flags", null)
+	if f_v is Dictionary:
+		var fd: Dictionary = f_v as Dictionary
+		if (
+			bool(fd.get("tournament_champion", false))
+			or int(fd.get("tournament_wins", 0)) > 0
+			or int(fd.get("tournament_renown", 0)) > 0
+		):
+			return true
+	var m_v: Variant = rec.get("player_milestones", null)
+	if m_v is Dictionary and bool((m_v as Dictionary).get("evergreen_tournament_champion", false)):
+		return true
+	return false
+
+
+static func _preindex_tournament_champions(db: WorldDB) -> Dictionary:
+	var out: Dictionary = {}
+	if db == null:
+		return out
+	var cyc: Dictionary = db.peek_record("world", "w_evergreen_cycles")
+	for list_k in ["history", "completed", "champions", "active"]:
+		var lv: Variant = cyc.get(list_k, null)
+		if lv is Array:
+			for raw_e in lv as Array:
+				if raw_e is Dictionary:
+					var ed: Dictionary = raw_e as Dictionary
+					var cpid: String = str(ed.get("champion_id", ed.get("winner_id", ""))).strip_edges()
+					if cpid != "" and not out.has(cpid):
+						out[cpid] = EvergreenWorldCycles.tournament_champion_summary(db, cpid)
+	return out
+
+
 ## The rankings window's view (design/ux/rankings.md; power-rankings.md rule 9): [param which] a realm index 0-4, or
 ## "top" for the Vấn Đỉnh Bảng (Nguyên Anh and Hóa Thần together). Rows are ordered as rule 9 orders them (rating,
 ## rated fights, age, id; Provisional mixed in by their estimate, user 2026-11-24) but each person is read with RatingService.peek_person, which never
@@ -3416,7 +3507,17 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 
 	var me: Dictionary = c.to_dict() if c != null else {}
 	var cid: String = c.id if c != null else ""
-	var sort_tuples: Array = []  # [rating, n, age, id_len, id_str, row_dict]
+	var champ_by_pid: Dictionary = _preindex_tournament_champions(db)
+	var empty_champ: Dictionary = {
+		"is_champion": false,
+		"renown": 0,
+		"wins": 0,
+		"title": "",
+		"last_year": 0,
+		"host_sect_id": "",
+		"relic_id": "",
+	}
+	var sort_tuples: Array = []  # [rating, n, age, id_len, id_str, row_dict, p_src, sect_id]
 	var any_prev: bool = false
 	var any_prev_diff: bool = false
 	for p in db.living_raw():
@@ -3493,7 +3594,12 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 				p_src["born_year"] = p["born_year"]
 			if p.has("visual_age_band"):
 				p_src["visual_age_band"] = p["visual_age_band"]
-		var sect_rec: Dictionary = (sect_map[sect_id] as Dictionary) if (sect_id != "" and sect_map.has(sect_id)) else {}
+		var champ_d: Dictionary = empty_champ
+		if champ_by_pid.has(pid):
+			champ_d = champ_by_pid[pid] as Dictionary
+		elif _has_champion_flags(src):
+			champ_d = EvergreenWorldCycles.tournament_champion_summary(db, pid)
+			champ_by_pid[pid] = champ_d
 		var row: Dictionary = {
 			"id": pid,
 			"name": str(src.get("name", pid)),
@@ -3512,10 +3618,10 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 			"prev": prev_v,
 			"prev_realm": int(stored.get("prev_realm", -1)) if not stored.is_empty() else -1,
 			"has_prev": has_p,
-			"portrait": _QCommon.portrait_fields(gd, p_src, sect_rec),
-			"tournament_champion": EvergreenWorldCycles.tournament_champion_summary(db, pid),
+			"portrait": {},
+			"tournament_champion": champ_d,
 		}
-		sort_tuples.append([r, n_v, age_v, pid.length(), pid, row])
+		sort_tuples.append([r, n_v, age_v, pid.length(), pid, row, p_src, sect_id])
 
 	sort_tuples.sort_custom(_rank_tuple_less)
 	var n_rows: int = sort_tuples.size()
@@ -3528,6 +3634,19 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		if bool(row.you):
 			mine = i + 1
 		rows[i] = row
+	# Materialize full portrait dictionaries only for the sorted top slice and player neighborhood.
+	var portrait_top_cap: int = mini(n_rows, 100)
+	for i in n_rows:
+		var need_portrait: bool = (
+			i < portrait_top_cap
+			or (mine > 0 and absi((i + 1) - mine) <= 20)
+			or bool((rows[i] as Dictionary).you)
+		)
+		if need_portrait:
+			var t_i: Array = sort_tuples[i]
+			var sid_i: String = str(t_i[7])
+			var srec_i: Dictionary = (sect_map[sid_i] as Dictionary) if (sid_i != "" and sect_map.has(sid_i)) else {}
+			(rows[i] as Dictionary)["portrait"] = _QCommon.portrait_fields(gd, t_i[6] as Dictionary, srec_i)
 
 	if not any_prev:
 		for i in n_rows:
@@ -9063,29 +9182,47 @@ static func event_news(
 		}
 	var player_id: String = s.player.id if s.player != null else ""
 	var is_obs: bool = _is_observer_mode(s)
-	var matched_news: Array = []
-	var all_annals: Array = []
-	var cat_counts: Dictionary = empty_counts.duplicate()
-	var latest_id: String = ""
-	var all_ev: Array = s.db.all("events")
-	for i in range(all_ev.size() - 1, -1, -1):
-		var ev: Dictionary = all_ev[i]
-		if _EventEngine.is_hidden_chronicle(ev):
-			continue
-		var ev_data: Dictionary = Dictionary(ev.get("data", {}))
-		if bool(ev_data.get("uncovered", false)):
-			all_annals.append(ev.duplicate(true))
-		var is_divine_ev: bool = bool(ev_data.get("divine", false)) or str(ev.get("type", "")) == "divine_intervention"
-		if _EventEngine.is_news_for_player(s.db, ev, player_id) or (is_obs and is_divine_ev):
-			if latest_id == "":
-				latest_id = str(ev.get("id", ""))
-			var ev_cat: String = _classify_news_category(s, ev)
-			cat_counts["all"] = int(cat_counts["all"]) + 1
-			cat_counts[ev_cat] = int(cat_counts.get(ev_cat, 0)) + 1
-			if cat_norm == "all" or ev_cat == cat_norm:
-				matched_news.append(ev)
+	var news_idx_key: Array = [s.state_revision, s.db.count("events"), player_id, is_obs]
+	var news_idx: Dictionary = {}
+	var cached_idx: Variant = s.cache_get("event_news_index", null)
+	if cached_idx is Dictionary and (cached_idx as Dictionary).get("key", null) == news_idx_key:
+		news_idx = (cached_idx as Dictionary)["data"] as Dictionary
+	else:
+		var by_cat: Dictionary = {"all": [], "world": [], "sects": [], "cast": [], "personal": []}
+		var all_annals: Array = []
+		var cat_counts_b: Dictionary = empty_counts.duplicate()
+		var latest_id_b: String = ""
+		var all_ev: Array = s.db.all("events")
+		for i in range(all_ev.size() - 1, -1, -1):
+			var ev: Dictionary = all_ev[i]
+			if _EventEngine.is_hidden_chronicle(ev):
+				continue
+			var ev_data: Dictionary = Dictionary(ev.get("data", {}))
+			if bool(ev_data.get("uncovered", false)):
+				all_annals.append(ev)
+			var is_divine_ev: bool = bool(ev_data.get("divine", false)) or str(ev.get("type", "")) == "divine_intervention"
+			if _EventEngine.is_news_for_player(s.db, ev, player_id) or (is_obs and is_divine_ev):
+				if latest_id_b == "":
+					latest_id_b = str(ev.get("id", ""))
+				var ev_cat: String = _classify_news_category(s, ev)
+				cat_counts_b["all"] = int(cat_counts_b["all"]) + 1
+				cat_counts_b[ev_cat] = int(cat_counts_b.get(ev_cat, 0)) + 1
+				(by_cat["all"] as Array).append(ev)
+				if by_cat.has(ev_cat):
+					(by_cat[ev_cat] as Array).append(ev)
+		news_idx = {
+			"by_cat": by_cat,
+			"annals": all_annals,
+			"cat_counts": cat_counts_b,
+			"latest_id": latest_id_b,
+		}
+		s.cache_put("event_news_index", {"key": news_idx_key, "data": news_idx})
+	var matched_news: Array = (news_idx["by_cat"] as Dictionary).get(cat_norm, []) as Array
+	var all_annals_ref: Array = news_idx["annals"] as Array
+	var cat_counts: Dictionary = (news_idx["cat_counts"] as Dictionary).duplicate()
+	var latest_id: String = str(news_idx["latest_id"])
 	var total_news: int = matched_news.size()
-	var total_annals: int = all_annals.size()
+	var total_annals: int = all_annals_ref.size()
 	var sliced_news: Array = []
 	var total_pages: int = 1
 	if limit < 0:
@@ -9097,7 +9234,10 @@ static func event_news(
 		var end_idx: int = mini(total_news, start_idx + limit)
 		for idx in range(start_idx, end_idx):
 			sliced_news.append(_enrich_news_event(s, matched_news[idx] as Dictionary))
-	var sliced_annals: Array = all_annals if limit < 0 else all_annals.slice(0, maxi(0, limit))
+	var sliced_annals: Array = []
+	var annal_end: int = total_annals if limit < 0 else mini(total_annals, maxi(0, limit))
+	for ai in annal_end:
+		sliced_annals.append((all_annals_ref[ai] as Dictionary).duplicate(true))
 	return {
 		"news": sliced_news,
 		"annals_uncovered": sliced_annals,
@@ -11906,10 +12046,364 @@ static func modal_action_preflight(s: GameSession, action_id: String, opts: Dict
 	)
 
 
+const _HAPPENING_BATTLE_TYPES := {
+	"sect_war": true,
+	"sect_war_won": true,
+	"sect_war_failed": true,
+	"sect_war_rally": true,
+	"war_start": true,
+	"battle": true,
+	"siege": true,
+	"raid": true,
+	"skirmish": true,
+	"war_battle": true,
+	"sect_battle": true,
+	"border_raid": true,
+	"border_clash": true,
+}
+
+const _HAPPENING_DEATH_TYPES := {
+	"death": true,
+	"died": true,
+	"tribulation_death": true,
+	"tick_death": true,
+	"tick_duel_kill": true,
+	"duel_death": true,
+	"npc_death": true,
+	"execution": true,
+	"slain": true,
+	"fallen": true,
+	"divine_death": true,
+	"legend_death": true,
+	"killed": true,
+}
+
+const _HAPPENING_BREAKTHROUGH_TYPES := {
+	"breakthrough": true,
+	"tick_breakthrough": true,
+	"tribulation_breakthrough": true,
+	"tribulation_survived": true,
+	"ascension": true,
+	"realm_breakthrough": true,
+	"npc_breakthrough": true,
+}
+
+const _HAPPENING_RELIC_TYPES := {
+	"relic": true,
+	"relic_found": true,
+	"relic_claimed": true,
+	"relic_stolen": true,
+	"relic_lost": true,
+	"artifact": true,
+	"artifact_found": true,
+	"artifact_forged": true,
+	"item_found": true,
+	"item_taken": true,
+	"item_made": true,
+	"treasure": true,
+}
+
+const _DECREE_SECT_ACTION_FALLBACKS := {
+	"set_relation": {"en": "Diplomatic Shift", "vi": "Đổi Quan Hệ"},
+	"force_succession": {"en": "Forced Succession", "vi": "Thay Đổi Chưởng Môn"},
+	"force_rebellion": {"en": "Incited Rebellion", "vi": "Khơi Mào Phản Loạn"},
+	"set_vassal_loyalty": {"en": "Vassal Loyalty Decree", "vi": "Điều Chỉnh Trung Thành"},
+}
+
+
+static func _active_locale_code(provider: Object) -> String:
+	if provider != null and provider.has_method(&"active_locale"):
+		var aloc: String = str(provider.call(&"active_locale")).strip_edges()
+		if aloc != "":
+			return aloc
+	return TranslationServer.get_locale().strip_edges()
+
+
+static func _localized_decree_action_label(provider: Object, raw_action: String, is_en: bool) -> String:
+	var norm: String = raw_action.strip_edges().to_lower()
+	if norm == "":
+		return ""
+	if _DECREE_SECT_ACTION_FALLBACKS.has(norm):
+		var key: String = "ui.god_mode.action." + norm
+		var entry: Dictionary = _DECREE_SECT_ACTION_FALLBACKS[norm] as Dictionary
+		var fb: String = str(entry.get("en" if is_en else "vi", norm))
+		return _l10n_t(provider, key, fb)
+	return raw_action.strip_edges()
+
+
+static func _recent_events_ro(db: WorldDB, spy: int, min_abs: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if db == null:
+		return out
+	var events_tbl: Dictionary = db.table_view("events")
+	if events_tbl.is_empty():
+		return out
+	var next_n: int = db.next_id_of("events")
+	if next_n > 0 and events_tbl.size() > 256 and events_tbl.has("e" + str(next_n - 1)):
+		var misses: int = 0
+		var seen_any: bool = false
+		for idx in range(next_n - 1, -1, -1):
+			var ev_v: Variant = events_tbl.get("e" + str(idx), null)
+			if not (ev_v is Dictionary):
+				misses += 1
+				if seen_any and misses >= 64:
+					break
+				continue
+			misses = 0
+			var ev: Dictionary = ev_v as Dictionary
+			var ev_abs: int = int(ev.get("year", 0)) * spy + int(ev.get("season", 0))
+			if ev_abs < min_abs:
+				break
+			seen_any = true
+			out.append(ev)
+		return out
+	for eid_k in events_tbl:
+		var ev_v2: Variant = events_tbl[eid_k]
+		if not (ev_v2 is Dictionary):
+			continue
+		var ev2: Dictionary = ev_v2 as Dictionary
+		var ev_abs2: int = int(ev2.get("year", 0)) * spy + int(ev2.get("season", 0))
+		if ev_abs2 >= min_abs:
+			out.append(ev2)
+	out.reverse()
+	return out
+
+
+static func _extract_war_ordinal_ro(db: WorldDB, ev: Dictionary, edata: Dictionary) -> int:
+	for raw_v in [
+		edata.get("war_ordinal", null),
+		ev.get("war_ordinal", null),
+		edata.get("war_num", null),
+		ev.get("war_num", null),
+	]:
+		if raw_v != null and str(raw_v).strip_edges().is_valid_int():
+			var n: int = int(raw_v)
+			if n > 0:
+				return n
+	var wid: String = str(edata.get("war", edata.get("war_id", ev.get("war_id", "")))).strip_edges()
+	if wid != "" and db != null:
+		var wars_rec: Dictionary = db.peek_record("world", "w_wars")
+		for list_key in ["active", "history", "ended"]:
+			for raw_w in Array(wars_rec.get(list_key, [])):
+				if raw_w is Dictionary and str((raw_w as Dictionary).get("id", "")).strip_edges() == wid:
+					var wn: int = int((raw_w as Dictionary).get("war_ordinal", 0))
+					if wn > 0:
+						return wn
+	return 0
+
+
+static func _hydrate_event_text_params_ro(
+	db: WorldDB, ev: Dictionary, edata: Dictionary, tkey: String, tp: Dictionary
+) -> void:
+	var ev_type: String = str(ev.get("type", "")).strip_edges().to_lower()
+	var tkey_low: String = tkey.strip_edges().to_lower()
+	var is_war_ev: bool = tkey_low.contains("war") or ev_type.contains("war")
+	if not tp.has("war_ordinal") or str(tp.get("war_ordinal", "")).strip_edges() == "":
+		var ord_n: int = _extract_war_ordinal_ro(db, ev, edata)
+		if ord_n <= 0 and is_war_ev:
+			ord_n = 1
+		if ord_n > 0:
+			tp["war_ordinal"] = ord_n
+	if not tp.has("war_ordinal_label") or str(tp.get("war_ordinal_label", "")).strip_edges() == "":
+		var ord_lbl: String = str(edata.get("war_ordinal_label", ev.get("war_ordinal_label", ""))).strip_edges()
+		if ord_lbl != "":
+			tp["war_ordinal_label"] = ord_lbl
+	if not tp.has("goal") or str(tp.get("goal", "")).strip_edges() == "":
+		var raw_goal: Variant = edata.get("goal", ev.get("goal", null))
+		if raw_goal is Dictionary:
+			var gname: String = str((raw_goal as Dictionary).get("name", "")).strip_edges()
+			if gname != "":
+				tp["goal"] = gname
+		elif raw_goal != null and str(raw_goal).strip_edges() != "":
+			tp["goal"] = str(raw_goal).strip_edges()
+	if not tp.has("amount") and edata.has("amount") and edata.get("amount") != null:
+		tp["amount"] = edata.get("amount")
+	if (not tp.has("s1") or not tp.has("s2")) and db != null:
+		var sects_tbl: Dictionary = db.table_view("sects")
+		var sids: Array[String] = []
+		for raw_list in [edata.get("sects", []), ev.get("sects", []), ev.get("people", [])]:
+			if raw_list is Array:
+				for raw_id in raw_list as Array:
+					var sid_s: String = str(raw_id).strip_edges()
+					if sid_s != "" and sects_tbl.has(sid_s) and not sids.has(sid_s):
+						sids.append(sid_s)
+		if (not tp.has("s1") or str(tp.get("s1", "")).strip_edges() == "") and sids.size() >= 1:
+			tp["s1"] = str((sects_tbl[sids[0]] as Dictionary).get("name", sids[0]))
+		if (not tp.has("s2") or str(tp.get("s2", "")).strip_edges() == "") and sids.size() >= 2:
+			tp["s2"] = str((sects_tbl[sids[1]] as Dictionary).get("name", sids[1]))
+
+
+static func _token_fallback_value_ro(tok: String, ev_data: Dictionary, ev: Dictionary, tp: Dictionary) -> String:
+	for src in [tp, ev_data, ev]:
+		if src.has(tok) and src[tok] != null:
+			var v: Variant = src[tok]
+			if v is Dictionary:
+				var dn: String = str((v as Dictionary).get("name", (v as Dictionary).get("title", ""))).strip_edges()
+				if dn != "":
+					return dn
+			else:
+				var vs: String = str(v).strip_edges()
+				if vs != "" and vs != "<null>":
+					return vs
+	if tok == "war_ordinal":
+		return "1"
+	return ""
+
+
+static func _sanitize_unresolved_placeholders_ro(
+	text: String, ev_data: Dictionary, ev: Dictionary, tp: Dictionary
+) -> String:
+	if not text.contains("{") or not text.contains("}"):
+		return text
+	var out: String = text
+	var guard: int = 0
+	var search_from: int = 0
+	while guard < 16:
+		guard += 1
+		var open_i: int = out.find("{", search_from)
+		if open_i < 0:
+			break
+		var close_i: int = out.find("}", open_i + 1)
+		if close_i < 0:
+			break
+		var tok: String = out.substr(open_i + 1, close_i - open_i - 1)
+		var is_tok: bool = tok.length() > 0 and tok.length() <= 40
+		if is_tok:
+			for ci in tok.length():
+				var ch: int = tok.unicode_at(ci)
+				var ok_c: bool = (
+					(ch >= 65 and ch <= 90)
+					or (ch >= 97 and ch <= 122)
+					or (ch >= 48 and ch <= 57)
+					or ch == 95
+				)
+				if not ok_c:
+					is_tok = false
+					break
+		if not is_tok:
+			search_from = open_i + 1
+			continue
+		var repl: String = _token_fallback_value_ro(tok, ev_data, ev, tp)
+		if repl != "":
+			out = out.substr(0, open_i) + repl + out.substr(close_i + 1)
+			search_from = open_i + repl.length()
+			continue
+		# Strip parenthetical wrapping an unresolved placeholder (e.g. " (War #{foo})") or strip token cleanly.
+		var p_open: int = out.rfind("(", open_i)
+		var p_close: int = out.find(")", close_i)
+		if p_open >= 0 and p_close > close_i and (p_close - p_open) <= 48 and out.find(")", p_open) == p_close:
+			var cut_start: int = p_open - 1 if (p_open > 0 and out.substr(p_open - 1, 1) == " ") else p_open
+			out = out.substr(0, cut_start) + out.substr(p_close + 1)
+			search_from = maxi(0, cut_start)
+		else:
+			out = out.substr(0, open_i) + out.substr(close_i + 1)
+			search_from = open_i
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	out = out.replace(" ,", ",").replace(" .", ".").replace("()", "").strip_edges()
+	return out
+
+
+static func _localize_happening_event_text_ro(
+	db: WorldDB, ev: Dictionary, edata: Dictionary, provider: Object, is_en: bool
+) -> String:
+	var tkey: String = str(edata.get("text_key", edata.get("text_id", ev.get("text_key", "")))).strip_edges()
+	var raw_tp: Variant = edata.get("text_params", ev.get("text_params", null))
+	var tp: Dictionary = (raw_tp as Dictionary).duplicate(true) if raw_tp is Dictionary else {}
+	_hydrate_event_text_params_ro(db, ev, edata, tkey, tp)
+	var ev_op: String = str(edata.get("op", "")).strip_edges().to_lower()
+	if ev_op == "edit_sect_politics" or tkey == "history.divine_edit_sect_politics" or tp.has("action_id"):
+		var raw_act: String = str(tp.get("action_id", tp.get("action", edata.get("action", "")))).strip_edges()
+		if _DECREE_SECT_ACTION_FALLBACKS.has(raw_act.to_lower()):
+			tp["action"] = _localized_decree_action_label(provider, raw_act, is_en)
+	if (ev_op == "trigger_arc" or tkey == "history.divine_trigger_arc") and tp.has("family"):
+		var raw_fam: String = str(tp.get("family_id", tp.get("family", ""))).strip_edges().to_lower()
+		if raw_fam != "" and _ARC_FAMILY_KEYS.has(raw_fam):
+			tp["family"] = _arc_family_display_label(provider, raw_fam)
+	var patched_data: Dictionary = edata
+	if not tp.is_empty():
+		patched_data = edata.duplicate(false)
+		patched_data["text_params"] = tp
+	if tkey != "":
+		var resolved_direct: String = _sanitize_unresolved_placeholders_ro(
+			_localize_ripple_title_ro(db, ev, patched_data, provider, is_en), patched_data, ev, tp
+		)
+		var raw_fallback: String = str(ev.get("text", "")).strip_edges()
+		if resolved_direct != "" and resolved_direct != raw_fallback:
+			return resolved_direct
+		if not is_en and resolved_direct != "":
+			return resolved_direct
+	if bool(edata.get("divine", false)) or str(ev.get("type", "")).strip_edges().to_lower() == "divine_intervention":
+		var op_lbl: String = _god_op_label_fallback(ev_op, is_en)
+		var tname: String = str(edata.get("target_name", tp.get("name", tp.get("person", tp.get("sect", ""))))).strip_edges()
+		var pname: String = str(tp.get("place", "")).strip_edges()
+		var sname: String = str(tp.get("sect", "")).strip_edges()
+		var div_fb: String = _format_divine_summary_fallback(ev_op, op_lbl, tp, tname, pname, sname, edata, is_en)
+		if div_fb != "":
+			return _sanitize_unresolved_placeholders_ro(div_fb, patched_data, ev, tp)
+	return _sanitize_unresolved_placeholders_ro(
+		_localize_ripple_title_ro(db, ev, patched_data, provider, is_en), patched_data, ev, tp
+	)
+
+
+static func _tile_vec2i(arr_v: Variant) -> Vector2i:
+	if arr_v is Vector2i:
+		return arr_v as Vector2i
+	if arr_v is Array and (arr_v as Array).size() >= 2:
+		var a: Array = arr_v as Array
+		return Vector2i(int(a[0]), int(a[1]))
+	return Vector2i.ZERO
+
+
+static func _parse_prov_num(v_rec: Dictionary) -> int:
+	var vid: String = str(v_rec.get("id", ""))
+	if vid.begins_with("v") and vid.substr(1).is_valid_int():
+		return int(vid.substr(1))
+	return int(v_rec.get("province_id", v_rec.get("id", 0))) if str(v_rec.get("province_id", "")).is_valid_int() else 0
+
+
+static func _build_place_to_prov_index(db: WorldDB) -> Dictionary:
+	var out: Dictionary = {}
+	if db == null:
+		return out
+	var prov_tbl: Dictionary = db.table_view(Provinces.TABLE)
+	for raw_v in prov_tbl.values():
+		if not (raw_v is Dictionary):
+			continue
+		var v: Dictionary = raw_v as Dictionary
+		var pnum: int = _parse_prov_num(v)
+		if pnum <= 0:
+			continue
+		var sp: String = str(v.get("seat_place", ""))
+		if sp != "":
+			out[sp] = pnum
+		for raw_pl in Array(v.get("places", [])):
+			var pls: String = str(raw_pl)
+			if pls != "":
+				out[pls] = pnum
+	return out
+
+
+static func _sect_hq_tile(
+	srec: Dictionary, places_tbl: Dictionary, reg_by_holder: Dictionary
+) -> Vector2i:
+	var hq_id: String = str(srec.get("hq_place_id", srec.get("seat_place_id", "")))
+	if hq_id != "" and places_tbl.get(hq_id) is Dictionary:
+		var tv: Vector2i = _tile_vec2i((places_tbl[hq_id] as Dictionary).get("tile", null))
+		if tv != Vector2i.ZERO:
+			return tv
+	var sid: String = str(srec.get("id", ""))
+	if sid != "" and reg_by_holder.has(sid):
+		var rg: Dictionary = reg_by_holder[sid] as Dictionary
+		return _tile_vec2i(rg.get("centre_tile", rg.get("centre", null)))
+	return Vector2i.ZERO
+
+
 ## Pure-peek Diplomatic / War map lens projection (`Codex #05`, `WC-P1-09`, `Codex #16`, ADR-0006):
 ## reads `world:w_wars` via `peek_record`, skips ended/non-active wars, projects signed live `ws`
-## (`+ws` attacker, `-ws` defender), belligerent HQ markers, and visibility-filtered sect territory
-## ownership per place and province. Zero DB writes and zero RNG draws.
+## (`+ws` attacker, `-ws` defender), belligerent HQ markers, war-goal/border/battle contested
+## provinces, and visibility-filtered sect territory ownership per place and province. Zero DB writes
+## and zero RNG draws.
 static func diplo_war_lens(s: GameSession) -> Dictionary:
 	if s == null or s.db == null:
 		return {
@@ -11921,20 +12415,61 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 			"regions_by_grid": {},
 			"place_ownership": {},
 			"province_ownership": {},
+			"compact_breach_by_sect": {},
+			"contested_provinces": {},
+			"war_fronts": [],
+			"recent_battles": [],
 		}
 	var db: WorldDB = s.db
+	var is_obs: bool = _is_observer_mode(s)
+	var omniscient: bool = is_obs or _is_sandbox_mode(s)
+	var provider: Object = _active_l10n_provider(null)
+	var locale_code: String = _active_locale_code(provider)
+	var is_en: bool = _is_god_l10n_en(provider, {})
+	var cur_abs: int = s.season_index()
+	var diplo_cache_key: Array = [
+		s.state_revision,
+		cur_abs,
+		is_obs,
+		omniscient,
+		locale_code,
+		db.count("sects"),
+		db.count("events"),
+		db.count("regions"),
+	]
+	var diplo_hit: Variant = s.cache_get("diplo_war_lens", null)
+	if diplo_hit is Dictionary and (diplo_hit as Dictionary).get("key", null) == diplo_cache_key:
+		return ((diplo_hit as Dictionary)["data"] as Dictionary).duplicate(true)
+
+	var places_tbl: Dictionary = db.table_view("places")
+	var regions_tbl: Dictionary = db.table_view("regions")
+	var place_to_prov: Dictionary = _build_place_to_prov_index(db)
 	var sect_names: Dictionary = {}
 	var sect_by_id: Dictionary = {}
-	for raw_s in db.all("sects"):
+	var compact_breach_by_sect: Dictionary = {}
+	for raw_s in db.table_view("sects").values():
 		if raw_s is Dictionary:
 			var sd_rec: Dictionary = raw_s as Dictionary
 			var sid: String = str(sd_rec.get("id", ""))
 			if sid != "":
 				sect_names[sid] = str(sd_rec.get("name", sid))
 				sect_by_id[sid] = sd_rec
+				var br: float = float(sd_rec.get("compact_breach", 0.0))
+				if br > 0.0:
+					compact_breach_by_sect[sid] = snappedf(br, 0.01)
+
+	var reg_by_holder: Dictionary = {}
+	for raw_r0 in regions_tbl.values():
+		if raw_r0 is Dictionary:
+			var r0: Dictionary = raw_r0 as Dictionary
+			var h0: String = str(r0.get("holder", ""))
+			if h0 != "" and not reg_by_holder.has(h0):
+				reg_by_holder[h0] = r0
+
 	var wars_rec: Dictionary = db.peek_record("world", SectPolitics.WARS) if db.has_record("world", SectPolitics.WARS) else {}
 	var active_wars: Array = []
 	var war_sects: Dictionary = {}  # sect_id -> Array[{war_id, foe_id, foe_name, ws, score, role, goal}]
+	var war_fronts: Array = []
 	for raw_w in Array(wars_rec.get("wars", [])):
 		if not (raw_w is Dictionary):
 			continue
@@ -11949,7 +12484,25 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 		var na: String = str(sect_names.get(sa, sa))
 		var nd: String = str(sect_names.get(sd, sd))
 		var wid: String = str(wd.get("id", ""))
+		var seasons_i: int = int(wd.get("seasons", 0))
 		var goal_d: Dictionary = Dictionary(wd.get("goal", {})).duplicate(true) if wd.get("goal", null) is Dictionary else {}
+		var goal_str: String = str(goal_d.get("name", goal_d.get("kind", "")))
+		var srec_a: Dictionary = sect_by_id.get(sa, {}) as Dictionary if sect_by_id.has(sa) else {}
+		var srec_d: Dictionary = sect_by_id.get(sd, {}) as Dictionary if sect_by_id.has(sd) else {}
+		var a_tile: Vector2i = _sect_hq_tile(srec_a, places_tbl, reg_by_holder)
+		var d_tile: Vector2i = _sect_hq_tile(srec_d, places_tbl, reg_by_holder)
+		war_fronts.append({
+			"war_id": wid,
+			"a_id": sa,
+			"d_id": sd,
+			"a_name": na,
+			"d_name": nd,
+			"a_tile": a_tile,
+			"d_tile": d_tile,
+			"ws": float(ws_val),
+			"seasons": seasons_i,
+			"goal": goal_str,
+		})
 		active_wars.append(
 			{
 				"id": wid,
@@ -11960,7 +12513,7 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 				"ws": ws_val,
 				"attacker_score": ws_val,
 				"defender_score": -ws_val,
-				"seasons": int(wd.get("seasons", 0)),
+				"seasons": seasons_i,
 				"goal": goal_d,
 			}
 		)
@@ -11992,6 +12545,77 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 				}
 			)
 			war_sects[sd] = arr_d
+
+	# Scan recent war/battle/raid/siege events within the last 8 seasons (zero full-table copy).
+	var recent_battles: Array = []
+	var battle_provs: Dictionary = {}
+	var spy: int = maxi(1, int(s.gd.cultivation_rules().get("seasons_per_year", 4))) if s.gd != null else 4
+	var min_abs_b: int = cur_abs - 8
+	for ev in _recent_events_ro(db, spy, min_abs_b):
+		var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
+		if not _HAPPENING_BATTLE_TYPES.has(etype):
+			continue
+		var ey: int = int(ev.get("year", 0))
+		var es: int = int(ev.get("season", 0))
+		var edata: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data") is Dictionary else {}
+		var s_arr: Array = []
+		for raw_sv in Array(ev.get("sects", [])):
+			var s_id_s: String = str(raw_sv).strip_edges()
+			if s_id_s != "" and not s_arr.has(s_id_s):
+				s_arr.append(s_id_s)
+		for raw_sv2 in Array(edata.get("sects", [])):
+			var s_id_s2: String = str(raw_sv2).strip_edges()
+			if s_id_s2 != "" and not s_arr.has(s_id_s2):
+				s_arr.append(s_id_s2)
+		if s_arr.is_empty():
+			for raw_pv in Array(ev.get("people", [])):
+				var p_or_s: String = str(raw_pv).strip_edges()
+				if p_or_s != "" and sect_by_id.has(p_or_s) and not s_arr.has(p_or_s):
+					s_arr.append(p_or_s)
+		var sa_b: String = str(s_arr[0]) if s_arr.size() >= 1 else str(edata.get("attacker_id", edata.get("a", edata.get("sect_id", "")))).strip_edges()
+		var sd_b: String = str(s_arr[1]) if s_arr.size() >= 2 else str(edata.get("defender_id", edata.get("d", ""))).strip_edges()
+		var pl_arr: Array = Array(ev.get("places", []))
+		var b_pid: String = str(pl_arr[0]).strip_edges() if not pl_arr.is_empty() else str(edata.get("place_id", "")).strip_edges()
+		if b_pid == "":
+			for cand_sid in [sa_b, sd_b]:
+				if cand_sid != "" and sect_by_id.has(cand_sid):
+					var csrec: Dictionary = sect_by_id[cand_sid] as Dictionary
+					var hq_cand: String = str(csrec.get("hq_place_id", csrec.get("seat_place_id", ""))).strip_edges()
+					if hq_cand != "":
+						b_pid = hq_cand
+						break
+		var b_pname: String = ""
+		var b_tile := Vector2i.ZERO
+		if b_pid != "" and places_tbl.get(b_pid) is Dictionary:
+			var bp: Dictionary = places_tbl[b_pid] as Dictionary
+			b_pname = str(bp.get("name", b_pid))
+			b_tile = _tile_vec2i(bp.get("tile", null))
+		if b_tile == Vector2i.ZERO:
+			for cand_sid2 in [sa_b, sd_b]:
+				if cand_sid2 != "" and sect_by_id.has(cand_sid2):
+					var ct_v: Vector2i = _sect_hq_tile(sect_by_id[cand_sid2] as Dictionary, places_tbl, reg_by_holder)
+					if ct_v != Vector2i.ZERO:
+						b_tile = ct_v
+						if b_pname == "" and reg_by_holder.has(cand_sid2):
+							b_pname = str((reg_by_holder[cand_sid2] as Dictionary).get("name", ""))
+						break
+		var b_pnum: int = int(place_to_prov.get(b_pid, 0)) if b_pid != "" else 0
+		if b_pnum > 0:
+			battle_provs[b_pnum] = true
+		recent_battles.append({
+			"event_id": str(ev.get("id", "")),
+			"tile": b_tile,
+			"place_id": b_pid,
+			"place_name": b_pname,
+			"year": ey,
+			"season": es,
+			"a_name": str(sect_names.get(sa_b, sa_b)),
+			"d_name": str(sect_names.get(sd_b, sd_b)),
+			"casualties": int(edata.get("casualties", edata.get("deaths", 0))),
+			"summary": _localize_happening_event_text_ro(db, ev, edata, provider, is_en),
+		})
+		if recent_battles.size() >= 24:
+			break
 
 	var regs_list: Array = regions(s)
 	var reg_by_grid: Dictionary = {}
@@ -12036,32 +12660,124 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 			"wars": Array(war_sects.get(holder_id, [])).duplicate(true) if at_war_p else [],
 		}
 
+	var provs_list: Array = provinces(s)
 	var province_ownership: Dictionary = {}
-	for raw_pr in provinces(s):
+	var prov_holder_by_key: Dictionary = {}
+	var prov_meta_rows: Array = []
+	for raw_pr in provs_list:
 		if not (raw_pr is Dictionary):
 			continue
 		var pr: Dictionary = raw_pr as Dictionary
 		var prid: int = int(pr.get("id", 0))
 		var grid_id: int = int(pr.get("region", 0))
 		var rg_pr: Dictionary = Dictionary(reg_by_grid.get(grid_id, {}))
+		var rid_pr: String = str(rg_pr.get("id", ""))
 		var hid_pr: String = str(rg_pr.get("holder_id", ""))
 		var hname_pr: String = str(rg_pr.get("holder_name", ""))
 		var at_war_pr: bool = hid_pr != "" and war_sects.has(hid_pr)
+		var pr_wars: Array = Array(war_sects.get(hid_pr, [])).duplicate(true) if at_war_pr else []
+		var pkey: String = str(pr.get("key", "")).strip_edges()
+		if pkey != "":
+			prov_holder_by_key[pkey] = hid_pr
 		province_ownership[prid] = {
 			"province_id": prid,
 			"name": str(pr.get("name", "")),
 			"grid_id": grid_id,
-			"region_id": str(rg_pr.get("id", "")),
+			"region_id": rid_pr,
 			"holder_id": hid_pr,
 			"holder_name": hname_pr,
 			"at_war": at_war_pr,
-			"wars": Array(war_sects.get(hid_pr, [])).duplicate(true) if at_war_pr else [],
+			"wars": pr_wars,
 		}
+		if at_war_pr and not pr_wars.is_empty():
+			prov_meta_rows.append({
+				"pr": pr,
+				"prid": prid,
+				"rid_pr": rid_pr,
+				"pkey": pkey,
+				"hid_pr": hid_pr,
+				"pr_wars": pr_wars,
+			})
+
+	var contested_provinces: Dictionary = {}
+	for row_v in prov_meta_rows:
+		var row_d: Dictionary = row_v as Dictionary
+		var pr: Dictionary = row_d["pr"] as Dictionary
+		var prid: int = int(row_d["prid"])
+		var rid_pr: String = str(row_d["rid_pr"])
+		var pkey: String = str(row_d["pkey"])
+		var hid_pr: String = str(row_d["hid_pr"])
+		var pr_wars: Array = row_d["pr_wars"] as Array
+		var matched_war: Dictionary = {}
+		var contest_reason: String = ""
+		for raw_we in pr_wars:
+			if not (raw_we is Dictionary):
+				continue
+			var we: Dictionary = raw_we as Dictionary
+			var foe_id: String = str(we.get("foe_id", "")).strip_edges()
+			var g_d: Dictionary = Dictionary(we.get("goal", {})) if we.get("goal") is Dictionary else {}
+			var gkind: String = str(g_d.get("kind", "")).strip_edges().to_lower()
+			var gid_s: String = str(g_d.get("id", "")).strip_edges()
+			var is_goal_hit: bool = false
+			if gid_s != "":
+				if gkind == "region" and gid_s == rid_pr:
+					is_goal_hit = true
+				elif (gkind == "site" or gkind == "place") and int(place_to_prov.get(gid_s, 0)) == prid:
+					is_goal_hit = true
+				elif gkind == "vassal" and sect_by_id.has(gid_s):
+					var vrec: Dictionary = sect_by_id[gid_s] as Dictionary
+					var vhq: String = str(vrec.get("hq_place_id", vrec.get("seat_place_id", ""))).strip_edges()
+					if (vhq != "" and int(place_to_prov.get(vhq, 0)) == prid) or str(vrec.get("region_id", "")) == rid_pr:
+						is_goal_hit = true
+				elif gkind == "province" and (gid_s == str(prid) or gid_s == "v" + str(prid) or (pkey != "" and gid_s == pkey)):
+					is_goal_hit = true
+			if is_goal_hit:
+				matched_war = we
+				contest_reason = "war_goal"
+				break
+			if foe_id != "":
+				var is_border: bool = false
+				for raw_nb in Array(pr.get("neighbours", [])):
+					var nb_k: String = (
+						str((raw_nb as Dictionary).get("province", (raw_nb as Dictionary).get("key", ""))).strip_edges()
+						if raw_nb is Dictionary
+						else str(raw_nb).strip_edges()
+					)
+					if nb_k != "" and str(prov_holder_by_key.get(nb_k, "")) == foe_id:
+						is_border = true
+						break
+				if not is_border:
+					for raw_pass in Array(pr.get("passes_to", [])):
+						var pass_k: String = (
+							str((raw_pass as Dictionary).get("province", (raw_pass as Dictionary).get("key", ""))).strip_edges()
+							if raw_pass is Dictionary
+							else str(raw_pass).strip_edges()
+						)
+						if pass_k != "" and str(prov_holder_by_key.get(pass_k, "")) == foe_id:
+							is_border = true
+							break
+				if is_border:
+					matched_war = we
+					contest_reason = "border"
+					break
+		if matched_war.is_empty() and battle_provs.has(prid):
+			matched_war = pr_wars[0] as Dictionary
+			contest_reason = "battle"
+		if not matched_war.is_empty():
+			var g0: Dictionary = Dictionary(matched_war.get("goal", {})) if matched_war.get("goal") is Dictionary else {}
+			contested_provinces[prid] = {
+				"war_id": str(matched_war.get("war_id", "")),
+				"holder_id": hid_pr,
+				"foe_id": str(matched_war.get("foe_id", "")),
+				"ws": float(matched_war.get("ws", 0)),
+				"goal": str(g0.get("name", g0.get("kind", ""))),
+				"reason": contest_reason,
+			}
 
 	var belligerent_hqs: Array = []
 	for sid_w in war_sects:
 		var srec: Dictionary = Dictionary(sect_by_id.get(str(sid_w), {}))
-		var hq_id: String = str(srec.get("hq_place_id", ""))
+		var hq_id: String = str(srec.get("hq_place_id", srec.get("seat_place_id", "")))
 		if hq_id == "":
 			continue
 		var hq_p: Dictionary = db.peek_record("places", hq_id)
@@ -12073,23 +12789,1205 @@ static func diplo_war_lens(s: GameSession) -> Dictionary:
 					"sect_name": str(srec.get("name", sid_w)),
 					"hq_place_id": hq_id,
 					"tile": [int(t_arr[0]), int(t_arr[1])],
-					"known": _is_observer_mode(s) or s.knowledge == null or s.knowledge.places.has(hq_id),
+					"known": omniscient or s.knowledge == null or s.knowledge.places.has(hq_id),
 				}
 			)
 
-	return (
-		{
-			"active_wars": active_wars,
-			"war_sects": war_sects,
-			"belligerent_hqs": belligerent_hqs,
-			"sect_names": sect_names,
-			"regions": regs_list,
-			"regions_by_grid": reg_by_grid,
-			"place_ownership": place_ownership,
-			"province_ownership": province_ownership,
-		}
-		. duplicate(true)
+	var out_diplo := {
+		"active_wars": active_wars,
+		"war_sects": war_sects,
+		"belligerent_hqs": belligerent_hqs,
+		"sect_names": sect_names,
+		"regions": regs_list,
+		"regions_by_grid": reg_by_grid,
+		"place_ownership": place_ownership,
+		"province_ownership": province_ownership,
+		"compact_breach_by_sect": compact_breach_by_sect,
+		"contested_provinces": contested_provinces,
+		"war_fronts": war_fronts,
+		"recent_battles": recent_battles,
+	}
+	s.cache_put("diplo_war_lens", {"key": diplo_cache_key, "data": out_diplo})
+	return out_diplo.duplicate(true)
+
+
+## Pure read-only, cached World Happenings Map Lens DTO (ADR-0006, zero DB writes, zero RNG).
+## Aggregates imminent/active arcs, battles/wars, high-realm breakthroughs (Kết Đan+), legend/cast deaths,
+## grand auctions, relic events, and divine interventions into map hotspots, province heat, and a live feed.
+## Enforces Mortal Fog-of-War (`AC-NA-16`) when neither Observer Mode nor Sandbox Mode is active.
+static func world_happenings_lens(s: GameSession, lookback_seasons: int = 4) -> Dictionary:
+	var lb: int = maxi(1, lookback_seasons)
+	var empty := {
+		"hotspots": [],
+		"prov_heat": {},
+		"feed_items": [],
+		"counts": {
+			"total": 0,
+			"arcs": 0,
+			"climaxes": 0,
+			"battles": 0,
+			"breakthroughs": 0,
+			"deaths": 0,
+			"auctions": 0,
+			"relics": 0,
+			"divine": 0,
+		},
+	}
+	if s == null or s.db == null:
+		return empty
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var is_obs: bool = _is_observer_mode(s)
+	var is_sb: bool = _is_sandbox_mode(s)
+	var omniscient: bool = is_obs or is_sb
+	var provider: Object = _active_l10n_provider(null)
+	var locale_code: String = _active_locale_code(provider)
+	var is_en: bool = _is_god_l10n_en(provider, {})
+	var cur_abs: int = s.season_index()
+	var arcs_rec: Dictionary = db.peek_record("world", "w_npc_arcs")
+	var raw_active_arcs: Array = Array(arcs_rec.get("active", []))
+	var mortal_loc: String = str(s.player.location_id) if (not omniscient and s.player != null) else ""
+	var mortal_known_n: int = s.knowledge.places.size() if (not omniscient and s.knowledge != null) else 0
+	var cache_slot: String = "world_happenings_lens:" + str(lb)
+	var cache_key: Array = [
+		s.state_revision,
+		cur_abs,
+		lb,
+		is_obs,
+		omniscient,
+		locale_code,
+		mortal_loc,
+		mortal_known_n,
+		db.count("events"),
+		db.count("auctions"),
+		db.count("sects"),
+		raw_active_arcs.size(),
+	]
+	var hit: Variant = s.cache_get(cache_slot, null)
+	if hit is Dictionary and (hit as Dictionary).get("key", null) == cache_key:
+		return ((hit as Dictionary)["data"] as Dictionary).duplicate(true)
+
+	var places_tbl: Dictionary = db.table_view("places")
+	var people_tbl: Dictionary = db.table_view("people")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var regions_tbl: Dictionary = db.table_view("regions")
+	var events_tbl: Dictionary = db.table_view("events")
+	var place_to_prov: Dictionary = _build_place_to_prov_index(db)
+	var reg_by_holder: Dictionary = {}
+	for raw_rg in regions_tbl.values():
+		if raw_rg is Dictionary:
+			var rg: Dictionary = raw_rg as Dictionary
+			var hid: String = str(rg.get("holder", ""))
+			if hid != "" and not reg_by_holder.has(hid):
+				reg_by_holder[hid] = rg
+
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	var min_abs: int = cur_abs - lb
+	var hotspots: Array = []
+	var seen_ids: Dictionary = {}
+	var counts := {
+		"total": 0,
+		"arcs": 0,
+		"climaxes": 0,
+		"battles": 0,
+		"breakthroughs": 0,
+		"deaths": 0,
+		"auctions": 0,
+		"relics": 0,
+		"divine": 0,
+	}
+
+	var build_actor_portraits := func(actor_ids: Array) -> Array:
+		var ps: Array = []
+		if gd == null:
+			return ps
+		for raw_aid in actor_ids:
+			if ps.size() >= 2:
+				break
+			var aid: String = str(raw_aid).strip_edges()
+			if aid == "" or not (people_tbl.get(aid) is Dictionary):
+				continue
+			var prec: Dictionary = people_tbl[aid] as Dictionary
+			var psid: String = str(prec.get("sect_id", ""))
+			var srec: Dictionary = sects_tbl.get(psid, {}) as Dictionary if (psid != "" and sects_tbl.get(psid) is Dictionary) else {}
+			ps.append(_QCommon.portrait_fields(gd, prec, srec))
+		return ps
+
+	var resolve_place := func(pid_in: String, actor_ids: Array, sect_ids: Array) -> Dictionary:
+		var pl_id: String = pid_in.strip_edges()
+		if pl_id == "" and not actor_ids.is_empty():
+			for raw_aid in actor_ids:
+				var aid: String = str(raw_aid).strip_edges()
+				if aid != "" and people_tbl.get(aid) is Dictionary:
+					var lp: String = str((people_tbl[aid] as Dictionary).get("location_id", "")).strip_edges()
+					if lp != "":
+						pl_id = lp
+						break
+		if pl_id == "" and not sect_ids.is_empty():
+			for raw_sid in sect_ids:
+				var sid0: String = str(raw_sid).strip_edges()
+				if sid0 != "" and sects_tbl.get(sid0) is Dictionary:
+					var srec0: Dictionary = sects_tbl[sid0] as Dictionary
+					var hq0: String = str(srec0.get("hq_place_id", srec0.get("seat_place_id", ""))).strip_edges()
+					if hq0 != "":
+						pl_id = hq0
+						break
+		var pl_name: String = ""
+		var tile_v := Vector2i.ZERO
+		var prov_i: int = 0
+		if pl_id != "" and places_tbl.get(pl_id) is Dictionary:
+			var p_rec: Dictionary = places_tbl[pl_id] as Dictionary
+			pl_name = str(p_rec.get("name", pl_id))
+			tile_v = _tile_vec2i(p_rec.get("tile", null))
+			prov_i = int(place_to_prov.get(pl_id, 0))
+		if tile_v == Vector2i.ZERO and not sect_ids.is_empty():
+			for raw_sid1 in sect_ids:
+				var sid1: String = str(raw_sid1).strip_edges()
+				if sid1 != "" and sects_tbl.get(sid1) is Dictionary:
+					var st_v: Vector2i = _sect_hq_tile(sects_tbl[sid1] as Dictionary, places_tbl, reg_by_holder)
+					if st_v != Vector2i.ZERO:
+						tile_v = st_v
+						if pl_name == "" and reg_by_holder.has(sid1):
+							pl_name = str((reg_by_holder[sid1] as Dictionary).get("name", ""))
+						break
+		return {"place_id": pl_id, "place_name": pl_name, "tile": tile_v, "province_id": prov_i}
+
+	var is_place_visible_mortal := func(pl_id: String) -> bool:
+		if omniscient or pl_id == "":
+			return true
+		var pl_v: Variant = places_tbl.get(pl_id, null)
+		return pl_v is Dictionary and _QCommon.shown(s, pl_v as Dictionary)
+
+	# 1. Active emergent NPC arcs (Stage 3-4 imminent climaxes + active arcs).
+	var cfg_idx: Dictionary = _arc_config_indexes(gd)
+	var variants_by_id: Dictionary = cfg_idx["variants_by_id"] as Dictionary
+	var default_var_by_fam: Dictionary = cfg_idx["default_variant_by_family"] as Dictionary
+	var unknown_cult_lbl: String = _l10n_t(provider, "ui.arcs.unknown_cultivator", "Unknown Cultivator")
+	for raw_arc in raw_active_arcs:
+		if not (raw_arc is Dictionary):
+			continue
+		var arc_d: Dictionary = raw_arc as Dictionary
+		var arc_id: String = str(arc_d.get("arc_id", arc_d.get("id", ""))).strip_edges()
+		var fam_id: String = str(arc_d.get("family", "")).strip_edges().to_lower()
+		var fam_lbl: String = _arc_family_display_label(provider, fam_id)
+		var vid: String = str(arc_d.get("variant_id", "")).strip_edges()
+		if vid == "" and fam_id != "" and default_var_by_fam.has(fam_id):
+			vid = str(default_var_by_fam[fam_id])
+		var max_stg: int = 4
+		if vid != "" and variants_by_id.has(vid):
+			max_stg = maxi(1, int((variants_by_id[vid] as Dictionary).get("max_stage", 4)))
+		var stg_i: int = clampi(int(arc_d.get("stage", 1)), 1, max_stg)
+		var dedupe_k: String = ("%s:%d" % [arc_id, stg_i]) if arc_id != "" else ("idx_%d:%d" % [hotspots.size(), stg_i])
+		var hid: String = "arc:" + dedupe_k
+		if seen_ids.has(hid):
+			continue
+
+		var role_pairs: Array = _extract_arc_role_pairs(arc_d.get("roles", null))
+		var actors: Array = []
+		var redacted_pids: Dictionary = {}
+		var any_visible: bool = omniscient
+		var lead_a_name: String = ""
+		var lead_b_name: String = ""
+		var fallback_arc_pid: String = ""
+		for rp_v in role_pairs:
+			var rp: Dictionary = rp_v as Dictionary
+			var apid: String = str(rp.get("pid", "")).strip_edges()
+			var rkey: String = str(rp.get("role", "lead"))
+			var prec_v: Variant = people_tbl.get(apid, null)
+			var prec: Dictionary = prec_v as Dictionary if prec_v is Dictionary else {"id": apid}
+			var p_visible: bool = omniscient or bool(can_see_npc_agency(s, prec).get("visible", false))
+			var disp_name: String = unknown_cult_lbl
+			if p_visible:
+				any_visible = true
+				if apid != "" and not actors.has(apid):
+					actors.append(apid)
+				disp_name = str(prec.get("name", apid)).strip_edges()
+				if disp_name == "":
+					disp_name = apid
+				var pl_c: String = str(prec.get("location_id", "")).strip_edges()
+				if fallback_arc_pid == "" and pl_c != "":
+					fallback_arc_pid = pl_c
+			elif apid != "":
+				redacted_pids[apid] = true
+			if rkey == "lead_a" and lead_a_name == "":
+				lead_a_name = disp_name
+			elif rkey == "lead_b" and lead_b_name == "":
+				lead_b_name = disp_name
+			elif lead_a_name == "":
+				lead_a_name = disp_name
+			elif lead_b_name == "":
+				lead_b_name = disp_name
+
+		if not omniscient and not any_visible:
+			continue
+		seen_ids[hid] = true
+
+		var raw_arc_pl: String = str(arc_d.get("place_id", "")).strip_edges()
+		if raw_arc_pl == "":
+			raw_arc_pl = fallback_arc_pid
+		var loc_info: Dictionary = resolve_place.call(raw_arc_pl, actors, [])
+		if not omniscient and not bool(is_place_visible_mortal.call(str(loc_info["place_id"]))):
+			loc_info = {"place_id": "", "place_name": "", "tile": Vector2i.ZERO, "province_id": 0}
+
+		var is_climax: bool = stg_i >= 3
+		counts["arcs"] = int(counts["arcs"]) + 1
+		if is_climax:
+			counts["climaxes"] = int(counts["climaxes"]) + 1
+
+		var arc_title: String = ""
+		if vid != "":
+			arc_title = _resolve_provider_opt_field(provider, "npc_emergent_arcs", vid, "title")
+		if arc_title == "":
+			arc_title = str(arc_d.get("title", "")).strip_edges()
+		if arc_title == "":
+			arc_title = fam_lbl if fam_lbl != "" else arc_id
+
+		var arc_summary: String = _resolve_arc_headline(
+			provider, vid, fam_id, stg_i, max_stg, variants_by_id, lead_a_name, lead_b_name, str(loc_info["place_name"])
+		)
+		if arc_summary == "":
+			arc_summary = str(arc_d.get("summary", "")).strip_edges()
+		if arc_summary == "":
+			arc_summary = _l10n_t(
+				provider,
+				"ui.happenings.arc_stage_summary",
+				"{family} · Stage {stage}/{max}",
+				{"family": fam_lbl, "stage": stg_i, "max": max_stg}
+			)
+
+		var entered_abs: int = int(arc_d.get("stage_entered_season", arc_d.get("seeded_season", -1)))
+		var arc_year: int = int(arc_d.get("last_year", s.year))
+		var arc_season: int = int(arc_d.get("last_season", s.season))
+		if entered_abs >= 0:
+			arc_year = int(entered_abs / spy)
+			arc_season = posmod(entered_abs, spy)
+
+		var arc_last_eid: String = str(arc_d.get("last_event_id", "")).strip_edges()
+		if not omniscient and arc_last_eid != "" and not redacted_pids.is_empty():
+			var last_ev_v: Variant = events_tbl.get(arc_last_eid, null)
+			if last_ev_v is Dictionary and _event_references_any_pid(last_ev_v as Dictionary, redacted_pids):
+				arc_last_eid = ""
+
+		hotspots.append({
+			"id": hid,
+			"event_id": arc_last_eid,
+			"dedupe_key": dedupe_k,
+			"kind": "arc_climax" if is_climax else "arc_active",
+			"tile": loc_info["tile"],
+			"place_id": str(loc_info["place_id"]),
+			"place_name": str(loc_info["place_name"]),
+			"province_id": int(loc_info["province_id"]),
+			"title": arc_title,
+			"summary": arc_summary,
+			"actor_ids": actors,
+			"actor_portraits": build_actor_portraits.call(actors),
+			"arc_id": arc_id,
+			"arc_family": fam_id,
+			"stage": stg_i,
+			"weight": 100.0 if stg_i >= 4 else (85.0 if stg_i == 3 else 45.0),
+			"year": arc_year,
+			"season": arc_season,
+			"medallion": "medallion_drama_climax" if is_climax else "medallion_world_happenings",
+		})
+
+	# 2. Active & upcoming grand auctions.
+	var default_auc_title: String = _l10n_t(provider, "ui.happenings.grand_auction", "Grand Auction")
+	for raw_a in db.table_view("auctions").values():
+		if not (raw_a is Dictionary):
+			continue
+		var auc: Dictionary = raw_a as Dictionary
+		var st_a: String = str(auc.get("status", "")).strip_edges().to_lower()
+		if st_a != "open" and st_a != "active" and st_a != "bidding" and st_a != "announced":
+			continue
+		var aid_s: String = str(auc.get("id", "")).strip_edges()
+		var hid_a: String = "auc:" + (aid_s if aid_s != "" else str(hotspots.size()))
+		if seen_ids.has(hid_a):
+			continue
+		var loc_a: Dictionary = resolve_place.call(str(auc.get("place_id", "")), [], [str(auc.get("sect_id", ""))])
+		if not omniscient and str(loc_a["place_id"]) != "" and not bool(is_place_visible_mortal.call(str(loc_a["place_id"]))):
+			continue
+		seen_ids[hid_a] = true
+		counts["auctions"] = int(counts["auctions"]) + 1
+		var auc_title: String = str(auc.get("name", auc.get("title", ""))).strip_edges()
+		if auc_title == "":
+			auc_title = default_auc_title
+		var auc_pl_name: String = str(loc_a["place_name"]).strip_edges()
+		hotspots.append({
+			"id": hid_a,
+			"event_id": "",
+			"dedupe_key": hid_a,
+			"kind": "auction",
+			"tile": loc_a["tile"],
+			"place_id": str(loc_a["place_id"]),
+			"place_name": auc_pl_name,
+			"province_id": int(loc_a["province_id"]),
+			"title": auc_title,
+			"summary": ("%s (%s)" % [auc_title, auc_pl_name]) if auc_pl_name != "" else auc_title,
+			"actor_ids": [],
+			"actor_portraits": [],
+			"arc_id": "",
+			"arc_family": "",
+			"stage": 0,
+			"weight": 68.0 if (st_a == "open" or st_a == "active" or st_a == "bidding") else 48.0,
+			"year": s.year,
+			"season": s.season,
+			"medallion": "medallion_auction_bell",
+		})
+
+	# 3. Recent world events within lookback_seasons (zero-copy scan, explicit type sets).
+	var ev_seq: int = 0
+	for ev in _recent_events_ro(db, spy, min_abs):
+		ev_seq += 1
+		if _EventEngine.is_hidden_chronicle(ev):
+			continue
+		var ey: int = int(ev.get("year", 0))
+		var es: int = int(ev.get("season", 0))
+		var eid: String = str(ev.get("id", "")).strip_edges()
+		var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
+		var edata: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data") is Dictionary else {}
+
+		# Extract sect IDs cleanly (including sect_war events that store sect IDs inside `people`).
+		var sects_e: Array = []
+		for raw_s in Array(ev.get("sects", [])):
+			var ss: String = str(raw_s).strip_edges()
+			if ss != "" and not sects_e.has(ss):
+				sects_e.append(ss)
+		for raw_sd in Array(edata.get("sects", [])):
+			var ssd: String = str(raw_sd).strip_edges()
+			if ssd != "" and not sects_e.has(ssd):
+				sects_e.append(ssd)
+		var actors_e: Array = []
+		for raw_p in Array(ev.get("people", [])):
+			var ps: String = str(raw_p).strip_edges()
+			if ps == "":
+				continue
+			if sects_tbl.has(ps):
+				if not sects_e.has(ps):
+					sects_e.append(ps)
+			elif not actors_e.has(ps):
+				actors_e.append(ps)
+		if sects_e.is_empty():
+			for sk in ["sect_id", "attacker_id", "a", "defender_id", "d"]:
+				var cand_s: String = str(edata.get(sk, "")).strip_edges()
+				if cand_s != "" and sects_tbl.has(cand_s) and not sects_e.has(cand_s):
+					sects_e.append(cand_s)
+		var pl_e: Array = Array(ev.get("places", []))
+		var pl_id_e: String = str(pl_e[0]).strip_edges() if not pl_e.is_empty() else str(edata.get("place_id", "")).strip_edges()
+
+		# Classify with explicit type sets; check deaths BEFORE breakthroughs so tribulation_death is never a breakthrough.
+		var h_kind: String = ""
+		var h_medallion: String = "medallion_world_happenings"
+		var h_weight: float = 0.0
+		var is_divine: bool = bool(edata.get("divine", false)) or etype == "divine_intervention"
+		if is_divine:
+			h_kind = "divine"
+			h_medallion = "medallion_divine_decree"
+			h_weight = 92.0
+		elif _HAPPENING_BATTLE_TYPES.has(etype):
+			h_kind = "battle"
+			h_medallion = "medallion_battle_clash"
+			h_weight = 82.0
+		elif _HAPPENING_DEATH_TYPES.has(etype):
+			var is_legend: bool = bool(edata.get("legend", false)) or bool(edata.get("cast", false)) or int(edata.get("realm_index", 0)) >= 2
+			if not is_legend and not actors_e.is_empty() and people_tbl.get(actors_e[0]) is Dictionary:
+				var dp: Dictionary = people_tbl[actors_e[0]] as Dictionary
+				is_legend = (
+					int(dp.get("realm_index", 0)) >= 2
+					or str(dp.get("cast_key", "")).strip_edges() != ""
+					or str(dp.get("sect_rank", "")) == "tong_chu"
+				)
+			if is_legend:
+				h_kind = "legend_death"
+				h_medallion = "medallion_legend_death"
+				h_weight = 72.0
+		elif _HAPPENING_BREAKTHROUGH_TYPES.has(etype):
+			var r_idx: int = int(edata.get("realm_index", edata.get("new_realm", -1)))
+			if r_idx < 0 and not actors_e.is_empty() and people_tbl.get(actors_e[0]) is Dictionary:
+				r_idx = int((people_tbl[actors_e[0]] as Dictionary).get("realm_index", 0))
+			if r_idx >= 2:
+				h_kind = "breakthrough"
+				h_medallion = "medallion_breakthrough"
+				h_weight = 74.0 + float(r_idx) * 4.0
+		elif _HAPPENING_RELIC_TYPES.has(etype) or str(edata.get("artifact_id", "")).strip_edges() != "" or str(edata.get("relic_id", "")).strip_edges() != "":
+			h_kind = "relic"
+			h_medallion = "medallion_relic_spark"
+			h_weight = 66.0
+
+		if h_kind == "":
+			continue
+
+		var loc_e: Dictionary = resolve_place.call(pl_id_e, actors_e, sects_e)
+		if not omniscient:
+			var pl_vis_e: bool = str(loc_e["place_id"]) != "" and bool(is_place_visible_mortal.call(str(loc_e["place_id"])))
+			if h_kind in ["breakthrough", "legend_death", "relic"]:
+				var any_actor_vis: bool = false
+				for aid_chk in actors_e:
+					var pv_chk: Variant = people_tbl.get(str(aid_chk), null)
+					if pv_chk is Dictionary and bool(can_see_npc_agency(s, pv_chk as Dictionary).get("visible", false)):
+						any_actor_vis = true
+						break
+				if not any_actor_vis and not (pl_vis_e and bool(edata.get("newsworthy", false))):
+					continue
+			if str(loc_e["place_id"]) != "" and not pl_vis_e:
+				loc_e = {"place_id": "", "place_name": "", "tile": Vector2i.ZERO, "province_id": 0}
+
+		var hid_e: String = eid if eid != "" else ("ev:" + str(ev_seq))
+		if seen_ids.has(hid_e):
+			continue
+		seen_ids[hid_e] = true
+
+		match h_kind:
+			"divine":
+				counts["divine"] = int(counts["divine"]) + 1
+			"battle":
+				counts["battles"] = int(counts["battles"]) + 1
+			"breakthrough":
+				counts["breakthroughs"] = int(counts["breakthroughs"]) + 1
+			"legend_death":
+				counts["deaths"] = int(counts["deaths"]) + 1
+			"relic":
+				counts["relics"] = int(counts["relics"]) + 1
+
+		var ev_txt: String = _localize_happening_event_text_ro(db, ev, edata, provider, is_en).strip_edges()
+		var ev_title: String = str(edata.get("title", edata.get("name", ""))).strip_edges()
+		if ev_title == "":
+			if h_kind == "battle" and sects_e.size() >= 2:
+				var s1_nm: String = str((sects_tbl.get(sects_e[0], {}) as Dictionary).get("name", sects_e[0])).strip_edges()
+				var s2_nm: String = str((sects_tbl.get(sects_e[1], {}) as Dictionary).get("name", sects_e[1])).strip_edges()
+				if s1_nm != "" and s2_nm != "":
+					ev_title = "%s vs %s" % [s1_nm, s2_nm]
+			if ev_title == "":
+				const KIND_FB := {
+					"divine": "Divine Decree",
+					"battle": "Sect Clash",
+					"breakthrough": "Realm Breakthrough",
+					"legend_death": "Passing of a Legend",
+					"relic": "Relic Uncovered",
+				}
+				ev_title = _l10n_t(provider, "ui.happenings.kind_" + h_kind, str(KIND_FB.get(h_kind, h_kind.capitalize())))
+		hotspots.append({
+			"id": hid_e,
+			"event_id": eid,
+			"dedupe_key": hid_e,
+			"kind": h_kind,
+			"tile": loc_e["tile"],
+			"place_id": str(loc_e["place_id"]),
+			"place_name": str(loc_e["place_name"]),
+			"province_id": int(loc_e["province_id"]),
+			"title": ev_title,
+			"summary": ev_txt,
+			"actor_ids": actors_e,
+			"actor_portraits": build_actor_portraits.call(actors_e),
+			"arc_id": str(edata.get("arc_id", "")),
+			"arc_family": str(edata.get("arc_family", "")),
+			"stage": int(edata.get("stage", 0)),
+			"weight": h_weight,
+			"year": ey,
+			"season": es,
+			"medallion": h_medallion,
+		})
+
+	hotspots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var wa: float = float(a.get("weight", 0.0))
+		var wb: float = float(b.get("weight", 0.0))
+		if absf(wa - wb) > 1e-6:
+			return wa > wb
+		var ta: int = int(a.get("year", 0)) * spy + int(a.get("season", 0))
+		var tb: int = int(b.get("year", 0)) * spy + int(b.get("season", 0))
+		if ta != tb:
+			return ta > tb
+		return str(a.get("id", "")) < str(b.get("id", ""))
 	)
+	if hotspots.size() > 60:
+		hotspots = hotspots.slice(0, 60)
+
+	var prov_heat: Dictionary = {}
+	for h_v in hotspots:
+		var hd: Dictionary = h_v as Dictionary
+		var hpid: int = int(hd.get("province_id", 0))
+		if hpid > 0:
+			prov_heat[hpid] = snappedf(float(prov_heat.get(hpid, 0.0)) + float(hd.get("weight", 0.0)), 0.1)
+
+	counts["total"] = hotspots.size()
+	var feed_items: Array = hotspots.slice(0, mini(30, hotspots.size()))
+	var out_wh := {
+		"hotspots": hotspots,
+		"prov_heat": prov_heat,
+		"feed_items": feed_items,
+		"counts": counts,
+	}
+	s.cache_put(cache_slot, {"key": cache_key, "data": out_wh})
+	return out_wh.duplicate(true)
+
+
+## Deterministic distinct heraldic palette for sect influence mapping (high contrast + colorblind-friendly hue separation).
+const _SECT_HERALDIC_PALETTE: Array[Color] = [
+	Color("#C83E3B"),  # Cinnabar Crimson
+	Color("#2C6E91"),  # Cerulean Ink
+	Color("#D49B2A"),  # Imperial Ochre
+	Color("#2F7D57"),  # Jade Pine
+	Color("#7B4EA3"),  # Xuan Violet
+	Color("#C86D2D"),  # Persimmon Bronze
+	Color("#2F8E9B"),  # Peacock Teal
+	Color("#9E3B68"),  # Plum Lacquer
+	Color("#5B7F2E"),  # Bamboo Olive
+	Color("#4B5DB5"),  # Indigo Slate
+	Color("#B0533C"),  # Terracotta Seal
+	Color("#3C8D7B"),  # Celadon Glaze
+	Color("#A67C37"),  # Antique Brass
+	Color("#7A4988"),  # Wisteria Silk
+	Color("#2A5C6A"),  # Deep Abyss
+	Color("#9C6B4E"),  # Sandalwood Umber
+]
+
+
+## Pure read-only, cached Sect Influence Map Lens DTO (ADR-0006, zero DB writes, zero RNG).
+## Assigns deterministic heraldic colors per active sect and projects per-province territory, sect seats,
+## and inter-sect diplomatic links (`"ally"`, `"rival"`, `"war"`, `"vassal"`).
+static func sect_influence_lens(s: GameSession) -> Dictionary:
+	var empty := {"prov_sect": {}, "seats": [], "diplo_links": []}
+	if s == null or s.db == null:
+		return empty
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var is_obs: bool = _is_observer_mode(s)
+	var omniscient: bool = is_obs or _is_sandbox_mode(s)
+	var locale_code: String = _active_locale_code(_active_l10n_provider(null))
+	var cache_key: Array = [
+		s.state_revision,
+		is_obs,
+		omniscient,
+		locale_code,
+		db.count("sects"),
+		db.count(Provinces.TABLE),
+		db.count("regions"),
+	]
+	var hit: Variant = s.cache_get("sect_influence_lens", null)
+	if hit is Dictionary and (hit as Dictionary).get("key", null) == cache_key:
+		return ((hit as Dictionary)["data"] as Dictionary).duplicate(true)
+
+	var places_tbl: Dictionary = db.table_view("places")
+	var regions_tbl: Dictionary = db.table_view("regions")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var prov_tbl: Dictionary = db.table_view(Provinces.TABLE)
+
+	var active_sects: Array[Dictionary] = []
+	var sect_by_id: Dictionary = {}
+	for raw_s in sects_tbl.values():
+		if not (raw_s is Dictionary):
+			continue
+		var sr: Dictionary = raw_s as Dictionary
+		var sid: String = str(sr.get("id", "")).strip_edges()
+		if sid == "" or str(sr.get("status", "active")) == "fallen":
+			continue
+		active_sects.append(sr)
+		sect_by_id[sid] = sr
+
+	var reg_by_holder: Dictionary = {}
+	var region_holder_by_id: Dictionary = {}
+	for raw_rg in regions_tbl.values():
+		if not (raw_rg is Dictionary):
+			continue
+		var rg: Dictionary = raw_rg as Dictionary
+		var rid: String = str(rg.get("id", ""))
+		var hid: String = str(rg.get("holder", ""))
+		if rid != "":
+			region_holder_by_id[rid] = hid
+		if hid != "" and not reg_by_holder.has(hid):
+			reg_by_holder[hid] = rg
+
+	# Deterministic color assignment by sorted sect_id.
+	var sorted_sids: Array = sect_by_id.keys()
+	sorted_sids.sort()
+	var color_by_sect: Dictionary = {}
+	var pal_n: int = _SECT_HERALDIC_PALETTE.size()
+	for idx in sorted_sids.size():
+		var sid_c: String = str(sorted_sids[idx])
+		if idx < pal_n:
+			color_by_sect[sid_c] = _SECT_HERALDIC_PALETTE[idx]
+		else:
+			var h_val: float = fmod(float(idx) * 0.61803398875, 1.0)
+			color_by_sect[sid_c] = Color.from_hsv(h_val, 0.58, 0.72, 1.0)
+
+	# Strength & rank computation.
+	var str_map: Dictionary = {}
+	if gd != null and not active_sects.is_empty():
+		str_map = SectPolitics.strengths(gd, db, active_sects)
+	var seat_entries: Array = []
+	var tile_by_sect: Dictionary = {}
+	for sr in active_sects:
+		var sid: String = str(sr.get("id", ""))
+		var st_v: float = float(str_map.get(sid, float(Array(sr.get("members", [])).size()) * 10.0 + float(sr.get("treasury", 0.0)) * 0.01))
+		var hq_id: String = str(sr.get("hq_place_id", sr.get("seat_place_id", "")))
+		var s_tile: Vector2i = _sect_hq_tile(sr, places_tbl, reg_by_holder)
+		tile_by_sect[sid] = s_tile
+		seat_entries.append({
+			"sect_id": sid,
+			"name": str(sr.get("name", sid)),
+			"place_id": hq_id,
+			"tile": s_tile,
+			"rank": 0,
+			"strength": snappedf(st_v, 0.1),
+			"alignment": str(sr.get("alignment", sr.get("doctrine", "neutral"))),
+			"member_count": Array(sr.get("members", [])).size(),
+			"color": color_by_sect.get(sid, Color("#9C6B4E")),
+		})
+	seat_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if absf(float(a["strength"]) - float(b["strength"])) > 1e-6:
+			return float(a["strength"]) > float(b["strength"])
+		return str(a["sect_id"]) < str(b["sect_id"])
+	)
+	var rank_by_sect: Dictionary = {}
+	for i in seat_entries.size():
+		(seat_entries[i] as Dictionary)["rank"] = i + 1
+		rank_by_sect[str((seat_entries[i] as Dictionary)["sect_id"])] = i + 1
+
+	# Map provinces -> holding sect.
+	var prov_sect: Dictionary = {}
+	for raw_v in prov_tbl.values():
+		if not (raw_v is Dictionary):
+			continue
+		var v: Dictionary = raw_v as Dictionary
+		var pnum: int = _parse_prov_num(v)
+		if pnum <= 0:
+			continue
+		var sid_p: String = str(v.get("sect_id", v.get("holder", "")))
+		if sid_p == "":
+			var sp_id: String = str(v.get("seat_place", ""))
+			if sp_id != "" and places_tbl.get(sp_id) is Dictionary:
+				sid_p = str((places_tbl[sp_id] as Dictionary).get("sect_id", ""))
+		if sid_p == "":
+			var rid_p: String = str(v.get("region_id", ""))
+			sid_p = str(region_holder_by_id.get(rid_p, ""))
+		if sid_p == "" or not sect_by_id.has(sid_p):
+			continue
+		var sr_p: Dictionary = sect_by_id[sid_p] as Dictionary
+		var lord_id: String = str(sr_p.get("lord_id", "")).strip_edges()
+		prov_sect[pnum] = {
+			"sect_id": sid_p,
+			"sect_name": str(sr_p.get("name", sid_p)),
+			"color": color_by_sect.get(sid_p, Color("#9C6B4E")),
+			"is_vassal": lord_id != "",
+			"lord_id": lord_id,
+			"strength_rank": int(rank_by_sect.get(sid_p, 0)),
+			"member_count": Array(sr_p.get("members", [])).size(),
+		}
+
+	# Diplomatic links (ally, rival, war, vassal).
+	var diplo_links: Array = []
+	var seen_links: Dictionary = {}
+	for sr in active_sects:
+		var sid: String = str(sr.get("id", ""))
+		var sname: String = str(sr.get("name", sid))
+		var stile: Vector2i = tile_by_sect.get(sid, Vector2i.ZERO)
+		# Vassal link (lord -> vassal)
+		var lord_id: String = str(sr.get("lord_id", "")).strip_edges()
+		if lord_id != "" and sect_by_id.has(lord_id):
+			var lk_v: String = "vassal|%s|%s" % [lord_id, sid]
+			if not seen_links.has(lk_v):
+				seen_links[lk_v] = true
+				var lrec: Dictionary = sect_by_id[lord_id] as Dictionary
+				diplo_links.append({
+					"from_id": lord_id,
+					"to_id": sid,
+					"from_name": str(lrec.get("name", lord_id)),
+					"to_name": sname,
+					"from_tile": tile_by_sect.get(lord_id, Vector2i.ZERO),
+					"to_tile": stile,
+					"kind": "vassal",
+				})
+		# Wars
+		for raw_w in Array(sr.get("wars", [])):
+			var wid_s: String = str(raw_w).strip_edges()
+			if wid_s == "" or wid_s == sid or not sect_by_id.has(wid_s):
+				continue
+			var pk_w: String = "war|%s|%s" % ([sid, wid_s] if sid < wid_s else [wid_s, sid])
+			if not seen_links.has(pk_w):
+				seen_links[pk_w] = true
+				var wrec: Dictionary = sect_by_id[wid_s] as Dictionary
+				diplo_links.append({
+					"from_id": sid,
+					"to_id": wid_s,
+					"from_name": sname,
+					"to_name": str(wrec.get("name", wid_s)),
+					"from_tile": stile,
+					"to_tile": tile_by_sect.get(wid_s, Vector2i.ZERO),
+					"kind": "war",
+				})
+		# Allies & Rivals (from `relation` dict and/or `allies`/`rivals` arrays)
+		var rel_v: Variant = sr.get("relation", null)
+		if rel_v is Dictionary:
+			for oid_k in (rel_v as Dictionary):
+				var oid_s: String = str(oid_k).strip_edges()
+				if oid_s == "" or oid_s == sid or not sect_by_id.has(oid_s):
+					continue
+				var rval: String = str((rel_v as Dictionary)[oid_k]).strip_edges().to_lower()
+				var kind_r: String = "ally" if (rval == "ally" or rval == "allied" or rval == "pact") else ("rival" if (rval == "rival" or rval == "feud" or rval == "hostile") else "")
+				if kind_r == "":
+					continue
+				var pk_r: String = "%s|%s|%s" % [kind_r, sid if sid < oid_s else oid_s, oid_s if sid < oid_s else sid]
+				if not seen_links.has(pk_r):
+					seen_links[pk_r] = true
+					var orec: Dictionary = sect_by_id[oid_s] as Dictionary
+					diplo_links.append({
+						"from_id": sid,
+						"to_id": oid_s,
+						"from_name": sname,
+						"to_name": str(orec.get("name", oid_s)),
+						"from_tile": stile,
+						"to_tile": tile_by_sect.get(oid_s, Vector2i.ZERO),
+						"kind": kind_r,
+					})
+		for list_spec in [["allies", "ally"], ["rivals", "rival"]]:
+			var lkey: String = str(list_spec[0])
+			var lkind: String = str(list_spec[1])
+			for raw_o in Array(sr.get(lkey, [])):
+				var oid_s2: String = str(raw_o).strip_edges()
+				if oid_s2 == "" or oid_s2 == sid or not sect_by_id.has(oid_s2):
+					continue
+				var pk_r2: String = "%s|%s|%s" % [lkind, sid if sid < oid_s2 else oid_s2, oid_s2 if sid < oid_s2 else sid]
+				if not seen_links.has(pk_r2):
+					seen_links[pk_r2] = true
+					var orec2: Dictionary = sect_by_id[oid_s2] as Dictionary
+					diplo_links.append({
+						"from_id": sid,
+						"to_id": oid_s2,
+						"from_name": sname,
+						"to_name": str(orec2.get("name", oid_s2)),
+						"from_tile": stile,
+						"to_tile": tile_by_sect.get(oid_s2, Vector2i.ZERO),
+						"kind": lkind,
+					})
+
+	var out_si := {
+		"prov_sect": prov_sect,
+		"seats": seat_entries,
+		"diplo_links": diplo_links,
+	}
+	s.cache_put("sect_influence_lens", {"key": cache_key, "data": out_si})
+	return out_si.duplicate(true)
+
+
+## Pure read-only, cached Realm Power Distribution Map Lens DTO (ADR-0006, single O(living) pass `< 3 ms`,
+## zero DB writes, zero RNG). Projects per-province and per-seat Hóa Thần / Nguyên Anh / Kết Đan densities
+## and top resident masters across the continent. Enforces Mortal Fog-of-War (`AC-NA-16`) when neither
+## Observer Mode nor Sandbox Mode is active so unrevealed apex masters' locations are never leaked.
+static func realm_power_lens(s: GameSession) -> Dictionary:
+	var empty := {
+		"provinces": {},
+		"seats": [],
+		"totals": {"hoa_than": 0, "nguyen_anh": 0, "ket_dan": 0, "living": 0},
+	}
+	if s == null or s.db == null:
+		return empty
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var is_obs: bool = _is_observer_mode(s)
+	var omniscient: bool = is_obs or _is_sandbox_mode(s)
+	var locale_code: String = _active_locale_code(_active_l10n_provider(null))
+	var mortal_loc: String = str(s.player.location_id) if (not omniscient and s.player != null) else ""
+	var mortal_known_n: int = s.knowledge.places.size() if (not omniscient and s.knowledge != null) else 0
+	var cache_key: Array = [
+		s.state_revision,
+		s.season_index(),
+		is_obs,
+		omniscient,
+		locale_code,
+		mortal_loc,
+		mortal_known_n,
+		db.count("people"),
+		db.count("places"),
+		db.count(Provinces.TABLE),
+	]
+	var hit: Variant = s.cache_get("realm_power_lens", null)
+	if hit is Dictionary and (hit as Dictionary).get("key", null) == cache_key:
+		return ((hit as Dictionary)["data"] as Dictionary).duplicate(true)
+
+	var places_tbl: Dictionary = db.table_view("places")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var place_to_prov: Dictionary = _build_place_to_prov_index(db)
+	var realm_lbl_cache: Dictionary = {}
+
+	var prov_acc: Dictionary = {}  # pid_int -> {hoa_than_n, nguyen_anh_n, ket_dan_n, total_cultivators, power_index, top_masters}
+	var seat_acc: Dictionary = {}  # place_id -> {place_id, place_name, tile, hoa_than_n, nguyen_anh_n, ket_dan_n, power_index, top_masters}
+	var tot_ht: int = 0
+	var tot_na: int = 0
+	var tot_kd: int = 0
+	var tot_living: int = 0
+
+	var insert_top_master := func(list: Array, entry: Dictionary) -> void:
+		var score_new: int = int(entry["realm_index"]) * 16 + int(entry.get("stage", 0))
+		var sz: int = list.size()
+		if sz >= 3:
+			var last_d: Dictionary = list[sz - 1] as Dictionary
+			var score_last: int = int(last_d["realm_index"]) * 16 + int(last_d.get("stage", 0))
+			if score_new <= score_last:
+				return
+		var pos: int = sz
+		while pos > 0:
+			var prev_d: Dictionary = list[pos - 1] as Dictionary
+			var score_prev: int = int(prev_d["realm_index"]) * 16 + int(prev_d.get("stage", 0))
+			if score_new > score_prev:
+				pos -= 1
+			else:
+				break
+		list.insert(pos, entry)
+		if list.size() > 3:
+			list.resize(3)
+
+	for raw_p in db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
+			continue
+		var loc_id: String = str(p.get("location_id", "")).strip_edges()
+		if not omniscient:
+			if loc_id == "":
+				continue
+			var pl_vis_v: Variant = places_tbl.get(loc_id, null)
+			if not (pl_vis_v is Dictionary) or not _QCommon.shown(s, pl_vis_v as Dictionary):
+				continue
+			var at_player_loc: bool = mortal_loc != "" and loc_id == mortal_loc
+			if not at_player_loc and not bool(can_see_npc_agency(s, p).get("visible", false)):
+				continue
+		tot_living += 1
+		var ri: int = int(p.get("realm_index", 0))
+		var stg: int = int(p.get("stage", 0))
+		var w_pwr: float = 50.0 if ri >= 4 else (16.0 if ri == 3 else (5.0 if ri == 2 else (1.5 if ri == 1 else 0.25)))
+		if ri >= 4:
+			tot_ht += 1
+		elif ri == 3:
+			tot_na += 1
+		elif ri == 2:
+			tot_kd += 1
+
+		if loc_id == "":
+			continue
+		var pnum: int = int(place_to_prov.get(loc_id, 0))
+		var master_entry: Dictionary = {}
+		if ri >= 2:
+			var rlk: int = ri * 16 + stg
+			var rlbl: String
+			if realm_lbl_cache.has(rlk):
+				rlbl = str(realm_lbl_cache[rlk])
+			else:
+				rlbl = gd.realm_label(ri, stg) if gd != null else ("Realm %d" % ri)
+				realm_lbl_cache[rlk] = rlbl
+			var psid: String = str(p.get("sect_id", ""))
+			var psname: String = str((sects_tbl[psid] as Dictionary).get("name", "")) if (psid != "" and sects_tbl.get(psid) is Dictionary) else ""
+			master_entry = {
+				"id": str(p.get("id", "")),
+				"name": str(p.get("name", "")),
+				"realm_index": ri,
+				"stage": stg,
+				"realm_label": rlbl,
+				"sect_name": psname,
+			}
+
+		if pnum > 0:
+			if not prov_acc.has(pnum):
+				prov_acc[pnum] = {
+					"hoa_than_n": 0,
+					"nguyen_anh_n": 0,
+					"ket_dan_n": 0,
+					"total_cultivators": 0,
+					"power_index": 0.0,
+					"top_masters": [],
+				}
+			var pa: Dictionary = prov_acc[pnum] as Dictionary
+			pa["total_cultivators"] = int(pa["total_cultivators"]) + 1
+			pa["power_index"] = float(pa["power_index"]) + w_pwr
+			if ri >= 4:
+				pa["hoa_than_n"] = int(pa["hoa_than_n"]) + 1
+			elif ri == 3:
+				pa["nguyen_anh_n"] = int(pa["nguyen_anh_n"]) + 1
+			elif ri == 2:
+				pa["ket_dan_n"] = int(pa["ket_dan_n"]) + 1
+			if not master_entry.is_empty():
+				insert_top_master.call(pa["top_masters"] as Array, master_entry)
+
+		if ri >= 2 and places_tbl.get(loc_id) is Dictionary:
+			if not seat_acc.has(loc_id):
+				var pl_r: Dictionary = places_tbl[loc_id] as Dictionary
+				seat_acc[loc_id] = {
+					"place_id": loc_id,
+					"place_name": str(pl_r.get("name", loc_id)),
+					"tile": _tile_vec2i(pl_r.get("tile", null)),
+					"hoa_than_n": 0,
+					"nguyen_anh_n": 0,
+					"ket_dan_n": 0,
+					"_power": 0.0,
+					"top_masters": [],
+				}
+			var sa: Dictionary = seat_acc[loc_id] as Dictionary
+			sa["_power"] = float(sa["_power"]) + w_pwr
+			if ri >= 4:
+				sa["hoa_than_n"] = int(sa["hoa_than_n"]) + 1
+			elif ri == 3:
+				sa["nguyen_anh_n"] = int(sa["nguyen_anh_n"]) + 1
+			elif ri == 2:
+				sa["ket_dan_n"] = int(sa["ket_dan_n"]) + 1
+			insert_top_master.call(sa["top_masters"] as Array, master_entry)
+
+	for pk in prov_acc:
+		(prov_acc[pk] as Dictionary)["power_index"] = snappedf(float((prov_acc[pk] as Dictionary)["power_index"]), 0.1)
+
+	var seats_out: Array = seat_acc.values()
+	seats_out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa_v: float = float(a.get("_power", 0.0))
+		var pb_v: float = float(b.get("_power", 0.0))
+		if absf(pa_v - pb_v) > 1e-6:
+			return pa_v > pb_v
+		return str(a.get("place_id", "")) < str(b.get("place_id", ""))
+	)
+	for s_item in seats_out:
+		(s_item as Dictionary).erase("_power")
+
+	var out_rp := {
+		"provinces": prov_acc,
+		"seats": seats_out,
+		"totals": {
+			"hoa_than": tot_ht,
+			"nguyen_anh": tot_na,
+			"ket_dan": tot_kd,
+			"living": tot_living,
+		},
+	}
+	s.cache_put("realm_power_lens", {"key": cache_key, "data": out_rp})
+	return out_rp.duplicate(true)
+
+
+## Pure read-only, cached Observer World Pulse dashboard DTO (ADR-0006, `< 8 ms`, zero DB writes, zero RNG).
+## Unifies live continent KPIs, curated highlights, live feed, and top 4 auto-suggested spotlights so the
+## Observer World Pulse Dock and [ObserverSpotlightStrip] are rich and never empty on start.
+static func observer_world_pulse(s: GameSession) -> Dictionary:
+	var empty := {
+		"year": 0,
+		"season": 0,
+		"living_count": 0,
+		"active_wars_n": 0,
+		"active_arcs_n": 0,
+		"climax_arcs_n": 0,
+		"active_auctions_n": 0,
+		"trade_volume_lt": 0.0,
+		"recent_breakthroughs_n": 0,
+		"recent_deaths_n": 0,
+		"highlights": [],
+		"feed": [],
+		"suggested_spotlights": [],
+	}
+	if s == null or s.db == null:
+		return empty
+	var db: WorldDB = s.db
+	var gd: GameData = s.gd
+	var is_obs: bool = _is_observer_mode(s)
+	var omniscient: bool = is_obs or _is_sandbox_mode(s)
+	var provider: Object = _active_l10n_provider(null)
+	var locale_code: String = _active_locale_code(provider)
+	var mortal_loc: String = str(s.player.location_id) if (not omniscient and s.player != null) else ""
+	var mortal_known_n: int = s.knowledge.places.size() if (not omniscient and s.knowledge != null) else 0
+	var cache_key: Array = [
+		s.state_revision,
+		s.season_index(),
+		is_obs,
+		omniscient,
+		locale_code,
+		mortal_loc,
+		mortal_known_n,
+		db.count("people"),
+		db.count("events"),
+		db.count("auctions"),
+		db.count("sects"),
+	]
+	var hit: Variant = s.cache_get("observer_world_pulse", null)
+	if hit is Dictionary and (hit as Dictionary).get("key", null) == cache_key:
+		return ((hit as Dictionary)["data"] as Dictionary).duplicate(true)
+
+	var wh: Dictionary = world_happenings_lens(s, 4)
+	var et: Dictionary = economy_trade_lens(s)
+	var dw: Dictionary = diplo_war_lens(s)
+	var rp: Dictionary = realm_power_lens(s)
+
+	var wh_counts: Dictionary = Dictionary(wh.get("counts", {}))
+	var et_sum: Dictionary = Dictionary(et.get("summary", {}))
+	var rp_tot: Dictionary = Dictionary(rp.get("totals", {}))
+	var hotspots: Array = Array(wh.get("hotspots", []))
+	var highlights: Array = hotspots.slice(0, mini(8, hotspots.size()))
+	var feed: Array = Array(wh.get("feed_items", []))
+
+	# Index active arc title & stage hook per participating cultivator for rich spotlight cards.
+	var arc_title_by_pid: Dictionary = {}
+	var arc_hook_by_pid: Dictionary = {}
+	var arcs_rec: Dictionary = db.peek_record("world", "w_npc_arcs")
+	var people_tbl: Dictionary = db.table_view("people")
+	var cfg_idx_p: Dictionary = _arc_config_indexes(gd)
+	var variants_by_id_p: Dictionary = cfg_idx_p["variants_by_id"] as Dictionary
+	var default_var_by_fam_p: Dictionary = cfg_idx_p["default_variant_by_family"] as Dictionary
+	for raw_arc in Array(arcs_rec.get("active", [])):
+		if not (raw_arc is Dictionary):
+			continue
+		var ad: Dictionary = raw_arc as Dictionary
+		var aid_p: String = str(ad.get("arc_id", ad.get("id", ""))).strip_edges()
+		var fam_s: String = str(ad.get("family", "")).strip_edges().to_lower()
+		var vid_p: String = str(ad.get("variant_id", "")).strip_edges()
+		if vid_p == "" and fam_s != "" and default_var_by_fam_p.has(fam_s):
+			vid_p = str(default_var_by_fam_p[fam_s])
+		var max_stg_p: int = 4
+		if vid_p != "" and variants_by_id_p.has(vid_p):
+			max_stg_p = maxi(1, int((variants_by_id_p[vid_p] as Dictionary).get("max_stage", 4)))
+		var stg_p: int = clampi(int(ad.get("stage", 1)), 1, max_stg_p)
+		var atitle: String = ""
+		if vid_p != "":
+			atitle = _resolve_provider_opt_field(provider, "npc_emergent_arcs", vid_p, "title")
+		if atitle == "":
+			atitle = str(ad.get("title", "")).strip_edges()
+		if atitle == "":
+			atitle = _arc_family_display_label(provider, fam_s)
+		if atitle == "":
+			atitle = aid_p
+		var ahook: String = (
+			_l10n_t(provider, "ui.arcs.travel_goal_climax_fmt", "{title} — Climax", {"title": atitle})
+			if stg_p >= 3
+			else _l10n_t(provider, "ui.arcs.travel_goal_fmt", "{title} (Stage {stage}/4)", {"title": atitle, "stage": stg_p})
+		)
+		for rp_v in _extract_arc_role_pairs(ad.get("roles", null)):
+			var apid: String = str((rp_v as Dictionary).get("pid", "")).strip_edges()
+			if apid == "" or arc_title_by_pid.has(apid):
+				continue
+			if not omniscient:
+				var prec_a: Variant = people_tbl.get(apid, null)
+				if not (prec_a is Dictionary) or not bool(can_see_npc_agency(s, prec_a as Dictionary).get("visible", false)):
+					continue
+			arc_title_by_pid[apid] = atitle
+			arc_hook_by_pid[apid] = ahook
+
+	var places_tbl: Dictionary = db.table_view("places")
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var suggested: Array = []
+	var seen_spot: Dictionary = {}
+
+	var make_spotlight := func(prec: Dictionary, fallback_reason: String = "") -> Dictionary:
+		var pid_s: String = str(prec.get("id", "")).strip_edges()
+		var ri: int = int(prec.get("realm_index", 0))
+		var stg: int = int(prec.get("stage", 0))
+		var rname: String = gd.realm_label(ri, stg) if gd != null else ("Realm %d" % ri)
+		var sid_s: String = str(prec.get("sect_id", "")).strip_edges()
+		var srec: Dictionary = sects_tbl.get(sid_s, {}) as Dictionary if (sid_s != "" and sects_tbl.get(sid_s) is Dictionary) else {}
+		var sname: String = str(srec.get("name", ""))
+		var loc_id: String = str(prec.get("location_id", "")).strip_edges()
+		var pl_name: String = str((places_tbl[loc_id] as Dictionary).get("name", loc_id)) if (loc_id != "" and places_tbl.get(loc_id) is Dictionary) else ""
+		var atitle_s: String = str(arc_title_by_pid.get(pid_s, ""))
+		var ahook_s: String = str(arc_hook_by_pid.get(pid_s, ""))
+		var goal_lbl: String = ""
+		var ag_d: Dictionary = _build_agency_readout(s, prec)
+		if not ag_d.is_empty():
+			goal_lbl = str(ag_d.get("goal_label", ag_d.get("goal_title", ag_d.get("short_label", "")))).strip_edges()
+			if goal_lbl == "":
+				var tr_v: Variant = ag_d.get("travel", null)
+				if tr_v is Dictionary and bool((tr_v as Dictionary).get("active", false)):
+					var dest_nm: String = str((tr_v as Dictionary).get("dest_name", "")).strip_edges()
+					if dest_nm != "":
+						goal_lbl = _l10n_t(provider, "ui.spotlight.traveling_to", "Traveling to {place}", {"place": dest_nm})
+		if goal_lbl == "" and ahook_s != "":
+			goal_lbl = ahook_s
+		if goal_lbl == "" and fallback_reason.strip_edges() != "":
+			goal_lbl = fallback_reason.strip_edges()
+		if goal_lbl == "":
+			goal_lbl = str(prec.get("goal", "")).strip_edges()
+		if goal_lbl == "":
+			if str(prec.get("sect_rank", "")) == "tong_chu" and sname != "":
+				goal_lbl = _l10n_t(provider, "ui.spotlight.hook_sect_leader", "Leading {sect}", {"sect": sname})
+			elif ri >= 3:
+				goal_lbl = _l10n_t(provider, "ui.spotlight.hook_apex_cultivation", "Secluded Cultivation")
+			else:
+				goal_lbl = _l10n_t(provider, "ui.spotlight.hook_wandering_dao", "Seeking the Dao")
+		var is_live_pl: bool = s.player != null and pid_s == str(s.player.id)
+		var pwr_d: Dictionary = _person_rating_and_power_ro(s, prec, is_live_pl)
+		var pwr_v: float = float(pwr_d.get("power", prec.get("power", 0.0)))
+		if pwr_v <= 0.0:
+			pwr_v = float(prec.get("power", (ri + 1) * 1000.0 + stg * 150.0))
+		return {
+			"id": pid_s,
+			"pid": pid_s,
+			"name": str(prec.get("name", pid_s)),
+			"realm_name": rname,
+			"realm_label": rname,
+			"realm_index": ri,
+			"sect_name": sname,
+			"place_id": loc_id,
+			"place_name": pl_name,
+			"goal_label": goal_lbl,
+			"drama_status": ahook_s,
+			"arc_title": atitle_s,
+			"age": int(float(prec.get("age", 0.0))),
+			"power": snappedf(pwr_v, 0.1),
+			"alive": true,
+			"portrait": _QCommon.portrait_fields(gd, prec, srec) if gd != null else {},
+		}
+
+	# Prefer ones_to_watch candidates first (already ranked across prodigies, arc_leads, relics, successors).
+	for raw_otw in ones_to_watch(s, 12):
+		if suggested.size() >= 4:
+			break
+		if not (raw_otw is Dictionary):
+			continue
+		var od: Dictionary = raw_otw as Dictionary
+		var opid: String = str(od.get("pid", od.get("id", ""))).strip_edges()
+		if opid == "" or seen_spot.has(opid):
+			continue
+		var prec: Dictionary = db.peek_record("people", opid)
+		if prec.is_empty() or not bool(prec.get("alive", true)) or bool(prec.get("is_beast", false)):
+			continue
+		seen_spot[opid] = true
+		suggested.append(make_spotlight.call(prec, str(od.get("reason", ""))))
+
+	# Fallback to highest-realm living cultivators if fewer than 4 spotlights were found.
+	if suggested.size() < 4:
+		var top_liv: Array = []
+		for raw_p in db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			var pid_f: String = str(p.get("id", "")).strip_edges()
+			if pid_f == "" or seen_spot.has(pid_f) or not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
+				continue
+			top_liv.append(p)
+		top_liv.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ra: int = int(a.get("realm_index", 0))
+			var rb: int = int(b.get("realm_index", 0))
+			if ra != rb:
+				return ra > rb
+			var sa: int = int(a.get("stage", 0))
+			var sb: int = int(b.get("stage", 0))
+			if sa != sb:
+				return sa > sb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+		)
+		for p_f in top_liv:
+			if suggested.size() >= 4:
+				break
+			var pid_f2: String = str((p_f as Dictionary).get("id", ""))
+			seen_spot[pid_f2] = true
+			suggested.append(make_spotlight.call(p_f as Dictionary, ""))
+
+	var out_pulse := {
+		"year": s.year,
+		"season": s.season,
+		"living_count": int(rp_tot.get("living", 0)),
+		"active_wars_n": Array(dw.get("active_wars", [])).size(),
+		"active_arcs_n": int(wh_counts.get("arcs", 0)),
+		"climax_arcs_n": int(wh_counts.get("climaxes", 0)),
+		"active_auctions_n": int(wh_counts.get("auctions", 0)),
+		"trade_volume_lt": float(et_sum.get("total_flow_lt", 0.0)),
+		"recent_breakthroughs_n": int(wh_counts.get("breakthroughs", 0)),
+		"recent_deaths_n": int(wh_counts.get("deaths", 0)),
+		"highlights": highlights,
+		"feed": feed,
+		"suggested_spotlights": suggested,
+	}
+	s.cache_put("observer_world_pulse", {"key": cache_key, "data": out_pulse})
+	return out_pulse.duplicate(true)
 
 
 ## Pure-peek Qi Density / Danger map lens projection (`Codex #05`, ADR-0006): returns ambient Qi,
@@ -13178,6 +15076,7 @@ static func sect_hegemony_rankings(s: GameSession) -> Dictionary:
 	# Index living Tournament Champions by sect and globally (strictly read-only).
 	var champs_by_sect: Dictionary = {}
 	var all_champs: Array = []
+	var pre_champs: Dictionary = _preindex_tournament_champions(db)
 	for raw_p in db.living_raw():
 		if not (raw_p is Dictionary):
 			continue
@@ -13187,7 +15086,13 @@ static func sect_hegemony_rankings(s: GameSession) -> Dictionary:
 		var pid: String = str(p.get("id", ""))
 		if pid == "":
 			continue
-		var cs: Dictionary = EvergreenWorldCycles.tournament_champion_summary(db, pid)
+		if not pre_champs.has(pid) and not _has_champion_flags(p):
+			continue
+		var cs: Dictionary = (
+			pre_champs[pid] as Dictionary
+			if pre_champs.has(pid)
+			else EvergreenWorldCycles.tournament_champion_summary(db, pid)
+		)
 		if bool(cs.get("is_champion", false)):
 			var psid: String = str(p.get("sect_id", ""))
 			var entry := {
@@ -14590,10 +16495,15 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 	var db: WorldDB = s.db
 	var gd: GameData = s.gd
 	var player_id: String = s.player.id if s.player != null else ""
+	var otw_slot: String = "ones_to_watch:" + str(max_n)
+	var otw_key: Array = [s.state_revision, max_n, player_id, db.count("people"), db.count("sects")]
+	var otw_hit: Variant = s.cache_get(otw_slot, null)
+	if otw_hit is Dictionary and (otw_hit as Dictionary).get("key", null) == otw_key:
+		return ((otw_hit as Dictionary)["data"] as Array).duplicate(true)
 
 	var living_people: Array = []
 	var living_by_id: Dictionary = {}
-	for raw_p in db.all("people"):
+	for raw_p in db.living_raw():
 		if not (raw_p is Dictionary):
 			continue
 		var p: Dictionary = raw_p as Dictionary
@@ -14853,6 +16763,7 @@ static func ones_to_watch(s: GameSession, limit: int = 24) -> Array:
 					continue
 				used_pids[pid] = true
 				out.append(_otw_person_entry(s, cd["prec"] as Dictionary, cat, str(cd["reason"])))
+	s.cache_put(otw_slot, {"key": otw_key, "data": out})
 	return out.duplicate(true)
 
 
@@ -15647,6 +17558,10 @@ static func _hydrate_intervention_entry_ro(
 		var raw_fam_id: String = str(sparams.get("family_id", sparams.get("family", ""))).strip_edges().to_lower()
 		if raw_fam_id != "" and _ARC_FAMILY_KEYS.has(raw_fam_id):
 			sparams["family"] = _arc_family_display_label(provider, raw_fam_id)
+	if op_s == "edit_sect_politics":
+		var raw_act_id: String = str(sparams.get("action_id", sparams.get("action", ""))).strip_edges()
+		if _DECREE_SECT_ACTION_FALLBACKS.has(raw_act_id.to_lower()):
+			sparams["action"] = _localized_decree_action_label(provider, raw_act_id, is_en)
 
 	var sum_key: String = str(out.get("summary_key", "")).strip_edges()
 	var existing_sum: String = str(out.get("summary", "")).strip_edges()
@@ -15805,9 +17720,14 @@ static func _format_divine_summary_fallback(
 				else "Thiên đạo cải biến linh mạch tại %s (%.2fx)." % [pl, mlt]
 			)
 		"edit_sect_politics":
-			var act: String = str(p.get("action", ""))
+			var raw_act_fb: String = str(p.get("action_id", p.get("action", ""))).strip_edges()
+			var act: String = (
+				str((_DECREE_SECT_ACTION_FALLBACKS[raw_act_fb.to_lower()] as Dictionary).get("en" if is_en else "vi", raw_act_fb))
+				if _DECREE_SECT_ACTION_FALLBACKS.has(raw_act_fb.to_lower())
+				else raw_act_fb
+			)
 			return (
-				"Decreed sect politics for %s (%s)." % [sc, act]
+				"The unseen hand of Thiên Đạo reshaped the politics of %s (%s)." % [sc, act]
 				if is_en
 				else "Thiên đạo can thiệp chính sự tông môn %s (%s)." % [sc, act]
 			)
@@ -15831,6 +17751,7 @@ static func _localize_ripple_title_ro(
 	var tkey: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
 	var raw_tp: Variant = ev_data.get("text_params", ev.get("text_params", null))
 	var tp: Dictionary = (raw_tp as Dictionary).duplicate(true) if raw_tp is Dictionary else {}
+	_hydrate_event_text_params_ro(db, ev, ev_data, tkey, tp)
 	var ppl_view: Dictionary = db.table_view("people")
 	var sec_view: Dictionary = db.table_view("sects")
 	var pl_view: Dictionary = db.table_view("places")
@@ -15850,7 +17771,7 @@ static func _localize_ripple_title_ro(
 				tp[k] = str((pl_view[vs] as Dictionary).get("name", vs))
 	var hit: String = _resolve_event_text_key_ro(provider, tkey, tp)
 	if hit != "":
-		return hit
+		return _sanitize_unresolved_placeholders_ro(hit, ev_data, ev, tp)
 	if is_en:
 		var t_en: String = str(ev_data.get("text_en", "")).strip_edges()
 		if t_en != "":

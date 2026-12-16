@@ -512,7 +512,8 @@ static func medallion(
 	tex: Texture2D, d: float, faded: bool = false, loc_override: Loc = null, realm_index: int = -1
 ) -> Control:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var r := _icon_rect(_square(tex), TextureRect.STRETCH_SCALE, Vector2(d, d))
+	var sq_tex: Texture2D = _square(tex)
+	var r := _icon_rect(sq_tex, TextureRect.STRETCH_SCALE, Vector2(d, d))
 	if tex == null:
 		r.texture = PlaceholderArt.texture()
 		r.stretch_mode = TextureRect.STRETCH_TILE
@@ -531,22 +532,40 @@ static func medallion(
 		_round.code = """shader_type canvas_item;
 uniform vec4 ring : source_color = vec4(0.79, 0.64, 0.35, 1.0);
 uniform float fade = 0.0;
+uniform vec4 uv_rect = vec4(0.0, 0.0, 1.0, 1.0);
 void fragment() {
-	float d = length(vec2(UV.x - 0.5, UV.y - 0.5));
+	vec2 luv = (UV - uv_rect.xy) / max(uv_rect.zw, vec2(0.0001));
+	float d = length(luv - vec2(0.5));
 	vec4 c = texture(TEXTURE, UV);
 	c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), fade);
 	float edge = smoothstep(0.5, 0.48, d);
 	float band = smoothstep(0.43, 0.45, d) * edge;
 	COLOR = vec4(mix(c.rgb, ring.rgb, band), edge);
 }"""
+	var uv_rect := Vector4(0.0, 0.0, 1.0, 1.0)
+	if sq_tex is AtlasTexture:
+		var at := sq_tex as AtlasTexture
+		if at.atlas != null:
+			var aw: float = float(at.atlas.get_width())
+			var ah: float = float(at.atlas.get_height())
+			if aw > 0.0 and ah > 0.0:
+				uv_rect = Vector4(
+					at.region.position.x / aw,
+					at.region.position.y / ah,
+					at.region.size.x / aw,
+					at.region.size.y / ah
+				)
 	var norm_realm: int = clampi(realm_index, 0, REALM_RING_COLORS.size() - 1) if realm_index >= 0 else -1
-	var mat_key: String = "%d:%d" % [norm_realm, 1 if faded else 0]
+	var mat_key: String = "%d:%d:%.3f:%.3f:%.3f:%.3f" % [
+		norm_realm, 1 if faded else 0, uv_rect.x, uv_rect.y, uv_rect.z, uv_rect.w
+	]
 	var m: ShaderMaterial = _round_mats.get(mat_key, null) as ShaderMaterial
 	if m == null:
 		m = ShaderMaterial.new()
 		m.shader = _round
 		m.set_shader_parameter("fade", 0.6 if faded else 0.0)
 		m.set_shader_parameter("ring", realm_ring_color(norm_realm))
+		m.set_shader_parameter("uv_rect", uv_rect)
 		_round_mats[mat_key] = m
 	if norm_realm >= 0:
 		r.set_meta("realm_ring_index", norm_realm)
@@ -555,25 +574,29 @@ void fragment() {
 
 
 static func _square(t: Texture2D) -> Texture2D:
-	if t == null or t.get_height() <= t.get_width():
+	if t == null:
+		return t
+	var w: float = float(t.get_width())
+	var h: float = float(t.get_height())
+	if w <= 0.0 or h <= 0.0 or is_equal_approx(w, h):
 		return t
 	var key: String = t.resource_path if t.resource_path != "" else str(t.get_instance_id())
 	if not _squares.has(key):
-		var img: Image = t.get_image()
-		if img == null:
-			return t
-		if img.is_compressed():
-			img.decompress()
-		var w: int = img.get_width()
-		var y_off: int = clampi(int(img.get_height() * 0.06), 0, maxi(0, img.get_height() - w))
-		var sq: Image = img.get_region(Rect2i(0, y_off, w, w))
-		if sq.get_width() > _SQUARE_MAX_DIM or sq.get_height() > _SQUARE_MAX_DIM:
-			sq.resize(_SQUARE_MAX_DIM, _SQUARE_MAX_DIM, Image.INTERPOLATE_LANCZOS)
-		sq.generate_mipmaps()
+		var side: float = minf(w, h)
+		var top: float = clampf(h * 0.06, 0.0, maxf(0.0, h - side))
+		var left: float = maxf(0.0, (w - side) * 0.5)
+		var at := AtlasTexture.new()
+		if t is AtlasTexture:
+			var src := t as AtlasTexture
+			at.atlas = src.atlas
+			at.region = Rect2(src.region.position.x + left, src.region.position.y + top, side, side)
+		else:
+			at.atlas = t
+			at.region = Rect2(left, top, side, side)
 		while _squares.size() >= _SQUARES_CACHE_CAP:
 			var oldest: Variant = _squares_order.pop_front() if not _squares_order.is_empty() else _squares.keys()[0]
 			_squares.erase(oldest)
-		_squares[key] = ImageTexture.create_from_image(sq)
+		_squares[key] = at
 		_squares_order.append(key)
 	return _squares[key]
 

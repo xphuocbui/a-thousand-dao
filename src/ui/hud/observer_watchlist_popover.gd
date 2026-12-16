@@ -37,6 +37,9 @@ const TAB_ARCS := "arcs"
 const TAB_MEMORIALS := "memorials"
 const TAB_ONES := "ones_to_watch"
 const TAB_AUTO_PAUSE := "auto_pause"
+const ARCS_PAGE_SIZE: int = 15
+
+static var _art_cache: Dictionary = {}
 
 const ARC_FAMILIES: Array[String] = [
 	"blood_vendetta",
@@ -182,12 +185,14 @@ var _ones_filter: String = "all"
 var _arc_scope_watched_only: bool = false
 var _arc_family_filter: String = ""
 var _arc_climax_only: bool = false
+var _arcs_page: int = 1
 var _active_arcs_dto: Dictionary = {}
 var _data: Dictionary = {}
 var _auto_pause: Dictionary = {}
 var _mutating_controls: Array[BaseButton] = []
 
 var _shell: PanelContainer = null
+var _header_bar: HBoxContainer = null
 var _title_lbl: Label = null
 var _btn_close: Button = null
 var _busy_banner: PanelContainer = null
@@ -197,19 +202,22 @@ var _tab_buttons: Dictionary = {}  # tab_id -> Button
 var _search_row: HBoxContainer = null
 var _search_edit: LineEdit = null
 var _btn_clear_search: Button = null
+var _body_panel: PanelContainer = null
 var _body_scroll: ScrollContainer = null
 var _body_list: VBoxContainer = null
 var _footer_lbl: Label = null
 var _live_polite: Label = null
+var _fitting_bounds: bool = false
+var _fit_deferred_queued: bool = false
 
 
 func _init() -> void:
 	name = "ObserverWatchlistPopover"
 	borderless = true
 	transparent_bg = false
-	size = Vector2i(480, 500)
-	min_size = Vector2i(420, 320)
-	max_size = Vector2i(480, 720)
+	size = Vector2i(480, 420)
+	min_size = Vector2i(420, 200)
+	max_size = Vector2i(480, 620)
 	add_theme_stylebox_override(
 		&"panel",
 		_W.sb(Color("#2A1A12"), Illustrated.BRASS, 2, 4, 0.0, 0.0, 8, Color(0.03, 0.01, 0.01, 0.6))
@@ -217,17 +225,58 @@ func _init() -> void:
 	_auto_pause = _default_auto_pause()
 	_build_ui()
 	_rebuild_active_tab()
-	about_to_popup.connect(_clamp_to_viewport_above_toolbar)
+	about_to_popup.connect(_on_about_to_popup)
 	size_changed.connect(_clamp_to_viewport_above_toolbar)
 	visibility_changed.connect(_on_visibility_changed)
+
+
+func _on_about_to_popup() -> void:
+	_clamp_to_viewport_above_toolbar()
+	_queue_deferred_fit()
 
 
 func _on_visibility_changed() -> void:
 	if visible:
 		_clamp_to_viewport_above_toolbar()
+		_queue_deferred_fit()
+
+
+func _queue_deferred_fit() -> void:
+	if _fit_deferred_queued or not is_inside_tree():
+		return
+	_fit_deferred_queued = true
+	call_deferred(&"_run_deferred_fit")
+
+
+func _run_deferred_fit() -> void:
+	_fit_deferred_queued = false
+	if is_inside_tree() and visible:
+		_clamp_to_viewport_above_toolbar()
+
+
+func _measure_desired_height(max_h: int) -> int:
+	var chrome_h: float = 20.0  # 4 px outer border + 16 px shell top/bottom margin
+	if _header_bar != null:
+		chrome_h += maxf(32.0, _header_bar.get_combined_minimum_size().y) + 6.0
+	if _busy_banner != null and _busy_banner.visible:
+		chrome_h += maxf(26.0, _busy_banner.get_combined_minimum_size().y) + 6.0
+	if _tabs_flow != null:
+		var tabs_min_h: float = _tabs_flow.get_combined_minimum_size().y
+		var tabs_cur_h: float = _tabs_flow.size.y if _tabs_flow.size.x > 100.0 else 0.0
+		chrome_h += maxf(68.0 if tabs_cur_h <= 1.0 else tabs_cur_h, tabs_min_h) + 6.0
+	if _search_row != null and _search_row.visible:
+		chrome_h += maxf(32.0, _search_row.get_combined_minimum_size().y) + 6.0
+	if _footer_lbl != null:
+		chrome_h += maxf(18.0, _footer_lbl.get_combined_minimum_size().y) + 6.0
+	chrome_h += 18.0  # ParchmentBody 8 px top/bottom recess + 2 px border
+	var list_h: float = _body_list.get_combined_minimum_size().y if _body_list != null else 0.0
+	var content_h: float = maxf(64.0, list_h + 10.0)
+	return clampi(int(ceilf(chrome_h + content_h)), mini(200, max_h), max_h)
 
 
 func _clamp_to_viewport_above_toolbar() -> void:
+	if _fitting_bounds:
+		return
 	var vp_sz: Vector2 = Vector2.ZERO
 	var p: Node = get_parent()
 	if p is Control and (p as Control).is_inside_tree():
@@ -236,19 +285,46 @@ func _clamp_to_viewport_above_toolbar() -> void:
 		vp_sz = Vector2(get_tree().root.size)
 	if vp_sz.x <= 0.0 or vp_sz.y <= 0.0:
 		return
+	_fitting_bounds = true
 	var max_w: int = mini(480, maxi(320, int(floorf(vp_sz.x - 32.0))))
-	var max_h: int = maxi(260, int(floorf(vp_sz.y - 160.0)))
-	var top_y: float = maxf(76.0, float(position.y))
-	var above_z4_h: int = maxi(260, int(floorf(vp_sz.y - top_y - 84.0)))
-	max_h = mini(max_h, above_z4_h)
-	var target_min := Vector2i(mini(420, max_w), mini(320, max_h))
+	var target_w: int = max_w
+	var pos_x: int = clampi(position.x, 16, maxi(16, int(floorf(vp_sz.x - 16.0)) - target_w))
+	var pos_y: int = maxi(16, position.y if position.y > 0 else 80)
+
+	var bottom_ceiling: float = vp_sz.y - 16.0
+	var found_z4: bool = false
+	if p != null:
+		for sib_name in ["Z4BottomToolbar", "ObserverSpotlightStrip"]:
+			var sib: Node = p.find_child(sib_name, true, false)
+			if sib is Control and (sib as Control).is_visible_in_tree():
+				var sr: Rect2 = (sib as Control).get_global_rect()
+				if sr.size.x > 0.5 and sr.size.y > 0.5 and sr.position.y > float(pos_y) + 120.0:
+					if sib_name == "Z4BottomToolbar":
+						found_z4 = true
+					if float(pos_x) < sr.end.x + 2.0 and float(pos_x + target_w) > sr.position.x - 2.0:
+						bottom_ceiling = minf(bottom_ceiling, sr.position.y - 8.0)
+	if not found_z4:
+		bottom_ceiling = minf(bottom_ceiling, vp_sz.y - 132.0)
+
+	var max_h: int = clampi(int(floorf(bottom_ceiling - float(pos_y))), 180, mini(620, int(floorf(vp_sz.y - 96.0))))
+	if float(pos_y) + float(max_h) > bottom_ceiling:
+		pos_y = maxi(16, int(floorf(bottom_ceiling)) - max_h)
+		max_h = maxi(180, int(floorf(bottom_ceiling - float(pos_y))))
+
+	var desired_h: int = _measure_desired_height(max_h)
+	var target_min := Vector2i(mini(420, target_w), mini(200, max_h))
 	if min_size != target_min:
 		min_size = target_min
-	var target_max := Vector2i(max_w, max_h)
+	var target_max := Vector2i(target_w, max_h)
 	if max_size != target_max:
 		max_size = target_max
-	if size.x > max_w or size.y > max_h:
-		size = Vector2i(mini(size.x, max_w), mini(size.y, max_h))
+	var target_pos := Vector2i(pos_x, pos_y)
+	if position != target_pos:
+		position = target_pos
+	var target_sz := Vector2i(target_w, desired_h)
+	if size != target_sz:
+		size = target_sz
+	_fitting_bounds = false
 
 
 ## Injects the localization service [param loc] and refreshes all visible tabs, headers, and tooltips.
@@ -274,7 +350,7 @@ func set_busy(busy: bool) -> void:
 func refresh(data: Dictionary) -> void:
 	_data = data.duplicate(true)
 	if _data.has("active_arcs") and _data["active_arcs"] is Dictionary:
-		_active_arcs_dto = (_data["active_arcs"] as Dictionary).duplicate(true)
+		_active_arcs_dto = _data["active_arcs"] as Dictionary
 	if _data.has("auto_pause") and _data["auto_pause"] is Dictionary:
 		_auto_pause = _normalize_auto_pause(_data["auto_pause"] as Dictionary)
 	if _data.has("busy"):
@@ -288,6 +364,7 @@ func refresh(data: Dictionary) -> void:
 ## without touching [GameSession].
 func set_active_arcs(dto: Dictionary) -> void:
 	_active_arcs_dto = dto.duplicate(true)
+	_arcs_page = 1
 	_update_chrome_labels()
 	if _active_tab == TAB_ARCS:
 		_rebuild_active_tab()
@@ -314,16 +391,116 @@ func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	return tpl
 
 
-static func _resolve_icon(sym_id: String) -> Texture2D:
+static func _resolve_icon(sym_id: String, fallback_id: String = "") -> Texture2D:
 	var t: Texture2D = UiSymbols.tex(sym_id)
 	if t != null:
 		return t
 	var direct_path: String = "res://assets/icons/ui/%s.png" % sym_id
-	if ResourceLoader.exists(direct_path):
-		var loaded: Texture2D = load(direct_path) as Texture2D
-		if loaded != null:
-			return loaded
+	var cached: Texture2D = _load_png_cached(direct_path)
+	if cached != null:
+		return cached
+	if fallback_id != "":
+		var fb: Texture2D = UiSymbols.tex(fallback_id)
+		if fb != null:
+			return fb
+		var fb_cached: Texture2D = _load_png_cached("res://assets/icons/ui/%s.png" % fallback_id)
+		if fb_cached != null:
+			return fb_cached
 	return PlaceholderArt.texture()
+
+
+static func _load_png_cached(res_path: String) -> Texture2D:
+	if res_path == "":
+		return null
+	if _art_cache.has(res_path):
+		return _art_cache[res_path] as Texture2D
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(res_path, "Texture2D"):
+		loaded = load(res_path) as Texture2D
+	if loaded == null and FileAccess.file_exists(res_path):
+		var img: Image = Image.load_from_file(ProjectSettings.globalize_path(res_path))
+		if img != null and not img.is_empty():
+			loaded = ImageTexture.create_from_image(img)
+	if loaded != null:
+		_art_cache[res_path] = loaded
+	return loaded
+
+
+static func _load_banner_tex(banner_name: String) -> Texture2D:
+	if banner_name == "":
+		return null
+	return _load_png_cached("res://assets/art/ui_banners/%s.png" % banner_name)
+
+
+static func _resolve_portrait_texture(rec: Dictionary) -> Texture2D:
+	var raw_p: Variant = rec.get("portrait", null)
+	if raw_p is Texture2D:
+		return raw_p as Texture2D
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		var t_dict: Texture2D = PortraitPicker.texture_for(raw_p as Dictionary)
+		if t_dict != null:
+			return t_dict
+	var portrait_path: String = str(rec.get("portrait_path", "")).strip_edges()
+	if portrait_path != "":
+		var t_path: Texture2D = PortraitPicker.texture_for({"path": portrait_path})
+		if t_path != null:
+			return t_path
+	var pid: String = str(rec.get("pid", rec.get("id", ""))).strip_edges()
+	if pid == "":
+		return _resolve_icon("badge_observer_eye")
+	var r_idx: int = UiSymbols.realm_index_of(rec, 0)
+	var age_v: float = float(rec.get("age", 28.0))
+	var look_s: String = str(rec.get("look", "")).strip_edges()
+	if look_s == "":
+		look_s = "youth" if age_v < 24.0 else "prime"
+	var sex_raw: String = str(rec.get("sex", rec.get("gender", "m"))).strip_edges().to_lower()
+	var sex_s: String = "f" if sex_raw in ["f", "female", "nu", "nữ", "woman", "girl"] else "m"
+	var t_q: Texture2D = PortraitPicker.texture_for({
+		"id": pid,
+		"cast": str(rec.get("cast", rec.get("cast_key", ""))).strip_edges(),
+		"sex": sex_s,
+		"look": look_s,
+		"dress": str(rec.get("dress", "loose")).strip_edges(),
+		"tier": str(rec.get("tier", "high" if r_idx >= 2 else "low")).strip_edges(),
+		"realm": r_idx,
+		"age": int(age_v),
+	})
+	return t_q if t_q != null else _resolve_icon("badge_observer_eye")
+
+
+static func _make_stage_pips(stage_i: int, climax: bool) -> HBoxContainer:
+	var pips := HBoxContainer.new()
+	pips.name = "StagePips"
+	pips.add_theme_constant_override(&"separation", 2)
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	const ROMANS := ["I", "II", "III", "IV"]
+	for i in 4:
+		var lit: bool = (i + 1) <= stage_i
+		var is_climax_pip: bool = climax and (i + 1) == stage_i
+		var bg: Color = (
+			Illustrated.CINNABAR
+			if is_climax_pip
+			else (Color("#5E3D1E") if lit else Color("#CBB994"))
+		)
+		var bd: Color = (
+			Color("#F0C86B")
+			if is_climax_pip
+			else (Illustrated.BRASS if lit else Color(Illustrated.SEPIA, 0.55))
+		)
+		var pip := PanelContainer.new()
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.custom_minimum_size = Vector2(18.0, 16.0)
+		pip.add_theme_stylebox_override(&"panel", _W.sb(bg, bd, 1, 2, 3.0, 0.0))
+		var pl := Label.new()
+		pl.text = ROMANS[i]
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pl.add_theme_font_size_override(&"font_size", 9)
+		pl.add_theme_color_override(&"font_color", Color("#FFF4D4") if lit else Color("#6C5840"))
+		pip.add_child(pl)
+		pips.add_child(pip)
+	return pips
 
 
 static func _focus_ring() -> StyleBoxTexture:
@@ -407,13 +584,13 @@ func _build_ui() -> void:
 	_shell.add_child(vbox)
 
 	# Header bar
-	var header := HBoxContainer.new()
-	header.name = "HeaderBar"
-	header.add_theme_constant_override(&"separation", 6)
-	vbox.add_child(header)
+	_header_bar = HBoxContainer.new()
+	_header_bar.name = "HeaderBar"
+	_header_bar.add_theme_constant_override(&"separation", 6)
+	vbox.add_child(_header_bar)
 
 	var header_ic := _W.tex_rect(
-		header, _resolve_icon("badge_watch_star_double"), Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderIcon"
+		_header_bar, _resolve_icon("badge_watch_star_double"), Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "HeaderIcon"
 	)
 	header_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -425,19 +602,22 @@ func _build_ui() -> void:
 	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.add_theme_font_size_override(&"font_size", 15)
 	_title_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
-	header.add_child(_title_lbl)
+	_header_bar.add_child(_title_lbl)
 
 	_btn_close = Button.new()
 	_btn_close.name = "BtnClose"
-	_btn_close.text = ""
-	_btn_close.icon = _resolve_icon("badge_verdict_no")
-	_btn_close.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_btn_close.text = "×"
+	_btn_close.icon = null
 	_btn_close.focus_mode = Control.FOCUS_ALL
 	_W.style_chrome_btn(_btn_close, Vector2(30, 30))
-	_btn_close.add_theme_constant_override(&"icon_max_width", 14)
+	_btn_close.add_theme_font_size_override(&"font_size", 18)
+	_btn_close.add_theme_color_override(&"font_color", Color("#F6E6BF"))
+	_btn_close.add_theme_color_override(&"font_hover_color", Color("#FFF8E1"))
+	_btn_close.add_theme_color_override(&"font_focus_color", Color("#FFF8E1"))
+	_btn_close.add_theme_color_override(&"font_pressed_color", Illustrated.BRASS)
 	_btn_close.add_theme_stylebox_override(&"focus", _focus_ring())
 	_btn_close.pressed.connect(func() -> void: hide())
-	header.add_child(_btn_close)
+	_header_bar.add_child(_btn_close)
 
 	# Inline header busy status banner (visible strictly when _busy == true)
 	_busy_banner = _W.panel(
@@ -517,6 +697,7 @@ func _build_ui() -> void:
 	_search_edit.text_changed.connect(
 		func(new_text: String) -> void:
 			_search_query = new_text
+			_arcs_page = 1
 			_rebuild_active_tab()
 	)
 	_search_row.add_child(_search_edit)
@@ -531,19 +712,20 @@ func _build_ui() -> void:
 		func() -> void:
 			_search_edit.text = ""
 			_search_query = ""
+			_arcs_page = 1
 			_rebuild_active_tab()
 	)
 	_search_row.add_child(_btn_clear_search)
 
 	# Parchment body scroll container
-	var body_panel := PanelContainer.new()
-	body_panel.name = "ParchmentBody"
-	body_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_panel.add_theme_stylebox_override(
+	_body_panel = PanelContainer.new()
+	_body_panel.name = "ParchmentBody"
+	_body_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body_panel.add_theme_stylebox_override(
 		&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 3)
 	)
-	vbox.add_child(body_panel)
+	vbox.add_child(_body_panel)
 
 	_body_scroll = ScrollContainer.new()
 	_body_scroll.name = "BodyScroll"
@@ -553,7 +735,7 @@ func _build_ui() -> void:
 	_body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_body_scroll.follow_focus = true
 	_W.style_scrollbar(_body_scroll.get_v_scroll_bar())
-	body_panel.add_child(_body_scroll)
+	_body_panel.add_child(_body_scroll)
 
 	_body_list = VBoxContainer.new()
 	_body_list.name = "BodyList"
@@ -781,6 +963,80 @@ func _make_action_btn(ctl_name: String, label: String, icon_id: String = "", min
 	return b
 
 
+func _make_remove_glyph_btn(ctl_name: String, btn_h: float = 26.0) -> Button:
+	var b := Button.new()
+	b.name = ctl_name
+	b.text = "×"
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(28.0, btn_h)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var norm: StyleBoxFlat = _W.sb(Color("#2D1C14"), Illustrated.BRASS_DIM, 1, 3, 4.0, 1.0)
+	var hov: StyleBoxFlat = _W.sb_dup(norm, Color("#56211A"), Color("#E6C67A"), 1)
+	var prs: StyleBoxFlat = _W.sb_dup(norm, Color("#1D120C"), Illustrated.BRASS, 1)
+	var dis: StyleBoxFlat = _W.sb(Color("#3B3126"), Color(Illustrated.SEPIA, 0.5), 1, 3, 4.0, 1.0)
+	_W.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		false,
+		{
+			"c": Color("#F6E6BF"),
+			"h": Color("#FFF8E1"),
+			"f": Color("#F6E6BF"),
+			"p": Illustrated.BRASS,
+			"hp": Illustrated.BRASS,
+			"d": Color("#9E8E72"),
+		},
+		15
+	)
+	b.add_theme_stylebox_override(&"focus", _focus_ring())
+	return b
+
+
+func _make_compact_strip_btn(
+	ctl_name: String, label: String, icon_id: String = "", active_rim: bool = false
+) -> Button:
+	var b := Button.new()
+	b.name = ctl_name
+	b.text = label
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(0.0, 26.0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if icon_id != "":
+		b.icon = _resolve_icon(icon_id)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b.add_theme_constant_override(&"icon_max_width", 13)
+		b.add_theme_constant_override(&"h_separation", 4)
+	var bg: Color = Color("#4B2F1D") if active_rim else Color("#2D1C14")
+	var border: Color = Illustrated.BRASS if active_rim else Illustrated.BRASS_DIM
+	var bw: int = 2 if active_rim else 1
+	var norm: StyleBoxFlat = _W.sb(bg, border, bw, 3, 7.0, 2.0)
+	var hov: StyleBoxFlat = _W.sb_dup(norm, Color("#583823") if active_rim else Color("#40281C"), Illustrated.BRASS, bw)
+	var prs: StyleBoxFlat = _W.sb_dup(norm, Color("#1D120C"), Illustrated.BRASS, bw)
+	var dis: StyleBoxFlat = _W.sb(Color("#3B3126"), Color(Illustrated.SEPIA, 0.5), 1, 3, 7.0, 2.0)
+	_W.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		false,
+		{
+			"c": Color("#FFF4D4") if active_rim else Illustrated.BONE,
+			"h": Color("#FFF8E1"),
+			"f": Color("#FFF4D4") if active_rim else Illustrated.BONE,
+			"p": Illustrated.BRASS,
+			"hp": Illustrated.BRASS,
+			"d": Color("#9E8E72"),
+		},
+		11
+	)
+	b.add_theme_stylebox_override(&"focus", _focus_ring())
+	return b
+
+
 func _rebuild_active_tab() -> void:
 	_mutating_controls.clear()
 	_W.clear(_body_list)
@@ -799,6 +1055,9 @@ func _rebuild_active_tab() -> void:
 		TAB_AUTO_PAUSE:
 			_build_auto_pause_tab()
 	_apply_busy_state()
+	if visible:
+		_clamp_to_viewport_above_toolbar()
+		_queue_deferred_fit()
 
 
 func _add_empty_note(text: String) -> void:
@@ -820,24 +1079,143 @@ func _build_npcs_tab() -> void:
 		if pid == "":
 			continue
 		var nm: String = str(rec.get("name", pid))
-		var realm_txt: String = str(rec.get("realm_label", rec.get("realm", "")))
-		var sect_txt: String = str(rec.get("sect_name", ""))
-		var place_txt: String = str(rec.get("place_name", rec.get("location_name", "")))
-		var activity_txt: String = str(rec.get("activity", rec.get("status", "")))
-		if not _matches_search([nm, realm_txt, sect_txt, place_txt, activity_txt]):
+		var alive: bool = bool(rec.get("alive", true))
+		var r_idx: int = UiSymbols.realm_index_of(rec, -1)
+		var realm_txt: String = str(rec.get("realm_label", rec.get("realm", ""))).strip_edges()
+		var sect_txt: String = str(rec.get("sect_name", rec.get("sect", ""))).strip_edges()
+		var place_txt: String = str(rec.get("place_name", rec.get("location_name", ""))).strip_edges()
+		var goal_txt: String = ""
+		for gk in ["drama_status", "active_drama", "arc_title", "goal_label", "transit_label", "activity", "status"]:
+			var gv: Variant = rec.get(gk, null)
+			if gv == null:
+				continue
+			var gs: String = str(gv).strip_edges()
+			var gs_low: String = gs.to_lower()
+			if gs != "" and gs_low != "null" and gs != "<null>":
+				goal_txt = gs
+				break
+		if not _matches_search([nm, realm_txt, sect_txt, place_txt, goal_txt]):
 			continue
 		shown += 1
 		var star_lv: int = clampi(int(rec.get("star_level", rec.get("star", 2))), 1, 2)
 		var card: PanelContainer = _make_paper_card("NpcRow_" + pid)
 		_body_list.add_child(card)
-		var hbox := _W.hbox(card, 6, "RowHBox")
+		var card_col := VBoxContainer.new()
+		card_col.name = "NpcCardCol"
+		card_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_col.add_theme_constant_override(&"separation", 5)
+		card.add_child(card_col)
+
+		var hbox := _W.hbox(card_col, 8, "RowHBox")
+
+		# 42x42 real realm-framed cultivator portrait
+		var p_tex: Texture2D = _resolve_portrait_texture(rec)
+		var med: Control = Illustrated.medallion(p_tex, 42.0, not alive, _loc(), r_idx)
+		med.name = "NpcPortrait_" + pid
+		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(med)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		info.add_theme_constant_override(&"separation", 2)
+		hbox.add_child(info)
+
+		var title_parts: PackedStringArray = PackedStringArray([nm])
+		if bool(rec.get("prior_player", false)):
+			title_parts.append(_t("ui.observer.prior_host_tag", {}, "(Prior Host)"))
+		var name_lbl := Label.new()
+		name_lbl.text = " ".join(title_parts)
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.add_theme_font_size_override(&"font_size", 13)
+		name_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		info.add_child(name_lbl)
+
+		var sub_parts: PackedStringArray = PackedStringArray()
+		if realm_txt != "":
+			sub_parts.append(realm_txt)
+		if sect_txt != "":
+			sub_parts.append(sect_txt)
+		if place_txt != "" and TextNorm.fold(place_txt) != TextNorm.fold(sect_txt):
+			sub_parts.append(place_txt)
+		if not sub_parts.is_empty():
+			var sub_lbl := Label.new()
+			sub_lbl.text = " · ".join(sub_parts)
+			sub_lbl.clip_text = true
+			sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sub_lbl.add_theme_font_size_override(&"font_size", 11)
+			sub_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+			info.add_child(sub_lbl)
+
+		var clean_goal_txt: String = goal_txt.strip_edges()
+		if clean_goal_txt != "":
+			var goal_pill := PanelContainer.new()
+			goal_pill.name = "GoalBadge_" + pid
+			goal_pill.add_theme_stylebox_override(
+				&"panel", _W.sb(Color("#352216"), Illustrated.BRASS_DIM, 1, 3, 6.0, 1.0)
+			)
+			var g_lbl := Label.new()
+			g_lbl.text = clean_goal_txt
+			g_lbl.custom_minimum_size = Vector2(0.0, 14.0)
+			g_lbl.add_theme_font_size_override(&"font_size", 10)
+			g_lbl.add_theme_color_override(&"font_color", Color("#F5DFB0"))
+			var g_font: Font = g_lbl.get_theme_font(&"font")
+			if g_font == null:
+				g_font = get_theme_default_font()
+			var g_text_w: float = (
+				g_font.get_string_size(clean_goal_txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x
+				if g_font != null
+				else 0.0
+			)
+			# Never set clip_text=true inside SIZE_SHRINK_BEGIN: Godot collapses Label min-width to 0px (blank 12x16 pill).
+			if g_text_w > 300.0:
+				goal_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				g_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				g_lbl.clip_text = true
+				g_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			else:
+				goal_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				g_lbl.clip_text = false
+			goal_pill.add_child(g_lbl)
+			TooltipLayer.set_tip(goal_pill, clean_goal_txt)
+			info.add_child(goal_pill)
+
+		# Clean, legible 1-row action strip: Follow | Inspect | Priority Star | Remove (×)
+		var act_row := HBoxContainer.new()
+		act_row.name = "RowActions_" + pid
+		act_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		act_row.add_theme_constant_override(&"separation", 5)
+		card_col.add_child(act_row)
+
+		var follow_btn: Button = _make_compact_strip_btn(
+			"BtnFollow_" + pid,
+			_t("ui.observer.follow", {}, "Follow"),
+			"badge_observer_eye",
+			false
+		)
+		follow_btn.accessibility_name = _t("ui.observer.follow_tip", {"name": nm}, "Follow {name} on the map")
+		follow_btn.pressed.connect(func() -> void: follow_requested.emit(pid))
+		TooltipLayer.set_tip(follow_btn, _t("ui.observer.follow_tip", {"name": nm}, "Follow {name} on the map"))
+		act_row.add_child(follow_btn)
+
+		var inspect_btn: Button = _make_compact_strip_btn(
+			"BtnInspect_" + pid,
+			_t("ui.observer.inspect", {}, "Inspect"),
+			"badge_biography_scroll",
+			false
+		)
+		inspect_btn.accessibility_name = _t("ui.observer.inspect_tip", {"name": nm}, "Open {name}'s biography")
+		inspect_btn.pressed.connect(func() -> void: entity_selected.emit("npc", pid))
+		TooltipLayer.set_tip(inspect_btn, _t("ui.observer.inspect_tip", {"name": nm}, "Open {name}'s biography"))
+		act_row.add_child(inspect_btn)
 
 		# Star priority toggle (2-star lit brass rim = Auto-Pause, 1-star dim rim = Notify only)
-		var star_btn: Button = _make_icon_btn(
+		var star_btn: Button = _make_compact_strip_btn(
 			"BtnStar_" + pid,
+			_t("ui.observer.star_2", {}, "Pause") if star_lv >= 2 else _t("ui.observer.star_1", {}, "Notify"),
 			"badge_watch_star_double" if star_lv >= 2 else "badge_watch_star",
-			star_lv >= 2,
-			18
+			star_lv >= 2
 		)
 		star_btn.accessibility_name = (
 			_t("ui.observer.star_2_a11y", {"name": nm}, "{name}: Auto-Pause priority (2-star)")
@@ -867,55 +1245,14 @@ func _build_npcs_tab() -> void:
 				),
 			}
 		)
-		hbox.add_child(star_btn)
+		act_row.add_child(star_btn)
 
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override(&"separation", 2)
-		hbox.add_child(info)
+		var act_spacer := Control.new()
+		act_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		act_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		act_row.add_child(act_spacer)
 
-		var title_parts: PackedStringArray = PackedStringArray([nm])
-		if bool(rec.get("prior_player", false)):
-			title_parts.append(_t("ui.observer.prior_host_tag", {}, "(Prior Host)"))
-		if realm_txt != "":
-			title_parts.append(realm_txt)
-		var name_lbl := Label.new()
-		name_lbl.text = " · ".join(title_parts)
-		name_lbl.clip_text = true
-		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name_lbl.add_theme_font_size_override(&"font_size", 13)
-		name_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		info.add_child(name_lbl)
-
-		var sub_parts: PackedStringArray = PackedStringArray()
-		if sect_txt != "":
-			sub_parts.append(sect_txt)
-		if place_txt != "":
-			sub_parts.append(place_txt)
-		if activity_txt != "":
-			sub_parts.append(activity_txt)
-		if not sub_parts.is_empty():
-			var sub_lbl := Label.new()
-			sub_lbl.text = " · ".join(sub_parts)
-			sub_lbl.clip_text = true
-			sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			sub_lbl.add_theme_font_size_override(&"font_size", 11)
-			sub_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-			info.add_child(sub_lbl)
-
-		var follow_btn: Button = _make_icon_btn("BtnFollow_" + pid, "badge_observer_eye", false, 18)
-		follow_btn.accessibility_name = _t("ui.observer.follow_tip", {"name": nm}, "Follow {name} on the map")
-		follow_btn.pressed.connect(func() -> void: follow_requested.emit(pid))
-		TooltipLayer.set_tip(follow_btn, _t("ui.observer.follow_tip", {"name": nm}, "Follow {name} on the map"))
-		hbox.add_child(follow_btn)
-
-		var inspect_btn: Button = _make_icon_btn("BtnInspect_" + pid, "badge_biography_scroll", false, 18)
-		inspect_btn.accessibility_name = _t("ui.observer.inspect_tip", {"name": nm}, "Open {name}'s biography")
-		inspect_btn.pressed.connect(func() -> void: entity_selected.emit("npc", pid))
-		TooltipLayer.set_tip(inspect_btn, _t("ui.observer.inspect_tip", {"name": nm}, "Open {name}'s biography"))
-		hbox.add_child(inspect_btn)
-
-		var rm_btn: Button = _make_icon_btn("BtnUnwatch_" + pid, "badge_verdict_no", false, 14)
+		var rm_btn: Button = _make_remove_glyph_btn("BtnUnwatch_" + pid, 26.0)
 		rm_btn.accessibility_name = _t("ui.observer.unwatch_a11y", {"name": nm}, "Remove {name} from Watchlist")
 		rm_btn.pressed.connect(
 			func() -> void:
@@ -926,7 +1263,7 @@ func _build_npcs_tab() -> void:
 		_register_mutating_button(
 			rm_btn, _t("ui.observer.unwatch_tip", {"name": nm}, "Stop watching {name}")
 		)
-		hbox.add_child(rm_btn)
+		act_row.add_child(rm_btn)
 
 	if shown == 0:
 		if rows.is_empty():
@@ -961,7 +1298,23 @@ func _build_sects_tab() -> void:
 		shown += 1
 		var card: PanelContainer = _make_paper_card("SectRow_" + sid)
 		_body_list.add_child(card)
-		var hbox := _W.hbox(card, 6, "SectRowHBox")
+		var hbox := _W.hbox(card, 7, "SectRowHBox")
+
+		var sect_socket := PanelContainer.new()
+		sect_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sect_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sect_socket.add_theme_stylebox_override(
+			&"panel", _W.sb(Color("#24150E"), Illustrated.BRASS_DIM, 1, 4, 2.0, 2.0)
+		)
+		var sect_med := _W.tex_rect(
+			sect_socket,
+			_resolve_icon("medallion_sect_politics", "badge_war_banner"),
+			Vector2(38, 38),
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+			"SectMedallion"
+		)
+		sect_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(sect_socket)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -996,7 +1349,7 @@ func _build_sects_tab() -> void:
 		TooltipLayer.set_tip(inspect_btn, _t("ui.observer.inspect_sect_tip", {"name": nm}, "Open {name} sect window"))
 		hbox.add_child(inspect_btn)
 
-		var rm_btn: Button = _make_icon_btn("BtnUnwatchSect_" + sid, "badge_verdict_no", false, 14)
+		var rm_btn: Button = _make_remove_glyph_btn("BtnUnwatchSect_" + sid, 30.0)
 		rm_btn.accessibility_name = _t("ui.observer.unwatch_tip", {"name": nm}, "Stop watching {name}")
 		rm_btn.pressed.connect(
 			func() -> void:
@@ -1140,6 +1493,7 @@ func _build_arcs_tab() -> void:
 	btn_all.pressed.connect(
 		func() -> void:
 			_arc_scope_watched_only = false
+			_arcs_page = 1
 			_rebuild_active_tab()
 	)
 	TooltipLayer.set_tip(btn_all, btn_all.text)
@@ -1156,6 +1510,7 @@ func _build_arcs_tab() -> void:
 	btn_watched.pressed.connect(
 		func() -> void:
 			_arc_scope_watched_only = true
+			_arcs_page = 1
 			_rebuild_active_tab()
 	)
 	TooltipLayer.set_tip(btn_watched, btn_watched.text)
@@ -1172,6 +1527,7 @@ func _build_arcs_tab() -> void:
 	btn_climax.pressed.connect(
 		func() -> void:
 			_arc_climax_only = not _arc_climax_only
+			_arcs_page = 1
 			_rebuild_active_tab()
 	)
 	TooltipLayer.set_tip(btn_climax, btn_climax.text)
@@ -1206,6 +1562,7 @@ func _build_arcs_tab() -> void:
 				_arc_family_filter = ""
 			elif idx - 1 < ARC_FAMILIES.size():
 				_arc_family_filter = ARC_FAMILIES[idx - 1]
+			_arcs_page = 1
 			_rebuild_active_tab()
 	)
 	TooltipLayer.set_tip(fam_opt, _t("ui.arcs.filter_all_families", {}, "All Families"))
@@ -1247,10 +1604,21 @@ func _build_arcs_tab() -> void:
 		return str(a["arc_id"]) < str(b["arc_id"])
 	)
 
+	# Paginate AFTER filtering & sorting all rows so search/filters match the full set without node bloat.
+	var total_filtered: int = filtered.size()
+	var total_pages: int = maxi(1, int(ceili(float(total_filtered) / float(ARCS_PAGE_SIZE))))
+	_arcs_page = clampi(_arcs_page, 1, total_pages)
+	var slice_start: int = (_arcs_page - 1) * ARCS_PAGE_SIZE
+	var slice_end: int = mini(total_filtered, slice_start + ARCS_PAGE_SIZE)
+	var page_rows: Array[Dictionary] = (
+		filtered.slice(slice_start, slice_end) if slice_start < total_filtered else []
+	)
+
 	var shown: int = 0
-	for rec in filtered:
+	for rec in page_rows:
 		shown += 1
 		var aid: String = str(rec["arc_id"])
+		var fam_slug: String = str(rec["family"])
 		var title_s: String = str(rec["title"])
 		var fam_lbl: String = str(rec["family_label"])
 		var stg_i: int = int(rec["stage"])
@@ -1270,17 +1638,51 @@ func _build_arcs_tab() -> void:
 		col.add_theme_constant_override(&"separation", 4)
 		card.add_child(col)
 
-		# Line 1: Painted seal + Title + Stage / Climax badge
+		# Top row: 44x44 painted arc-family thumbnail/medallion + Title + Stage pips & badge
 		var head := HBoxContainer.new()
 		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_theme_constant_override(&"separation", 6)
+		head.add_theme_constant_override(&"separation", 7)
 		col.add_child(head)
 
-		var seal_ic := _W.tex_rect(
-			head, _resolve_icon("seal_thien_dao"), Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ArcSealIcon"
+		var thumb_frame := PanelContainer.new()
+		thumb_frame.name = "ArcThumb_" + aid
+		thumb_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		thumb_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thumb_frame.add_theme_stylebox_override(
+			&"panel",
+			_W.sb(
+				Color("#1D120C"),
+				Illustrated.CINNABAR if climax else Illustrated.BRASS,
+				2 if climax else 1,
+				4,
+				2.0,
+				2.0
+			)
 		)
-		seal_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		seal_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var fam_art: Texture2D = (
+			_load_banner_tex("arc_" + fam_slug) if fam_slug != "" else null
+		)
+		var thumb_tex: Texture2D = (
+			fam_art
+			if fam_art != null
+			else _resolve_icon("medallion_drama_climax", "seal_thien_dao")
+		)
+		var thumb_rect := _W.tex_rect(
+			thumb_frame,
+			thumb_tex,
+			Vector2(44, 44),
+			TextureRect.STRETCH_KEEP_ASPECT_COVERED if fam_art != null else TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+			"ArcThumbImg"
+		)
+		thumb_rect.clip_contents = true
+		thumb_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(thumb_frame)
+
+		var head_info := VBoxContainer.new()
+		head_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head_info.add_theme_constant_override(&"separation", 3)
+		head.add_child(head_info)
 
 		var title_lbl := Label.new()
 		title_lbl.text = title_s
@@ -1289,11 +1691,19 @@ func _build_arcs_tab() -> void:
 		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		title_lbl.add_theme_font_size_override(&"font_size", 13)
 		title_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		head.add_child(title_lbl)
+		head_info.add_child(title_lbl)
+
+		var stage_row := HFlowContainer.new()
+		stage_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stage_row.add_theme_constant_override(&"h_separation", 5)
+		stage_row.add_theme_constant_override(&"v_separation", 2)
+		head_info.add_child(stage_row)
+
+		stage_row.add_child(_make_stage_pips(stg_i, climax))
 
 		var badge_bg: Color = Illustrated.CINNABAR if climax else Color("#2A1A12")
 		var badge_bd: Color = Illustrated.BRASS if climax else Illustrated.BRASS_DIM
-		var stg_pill := _W.panel(head, _W.sb(badge_bg, badge_bd, 1, 3, 6.0, 2.0), "ArcStagePill_" + aid)
+		var stg_pill := _W.panel(stage_row, _W.sb(badge_bg, badge_bd, 1, 3, 6.0, 1.0), "ArcStagePill_" + aid)
 		stg_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var stg_lbl := Label.new()
 		stg_lbl.text = (
@@ -1301,7 +1711,7 @@ func _build_arcs_tab() -> void:
 			if climax
 			else _t("ui.arcs.stage_badge", {"stage": stg_i}, "Stage {stage}/4")
 		)
-		stg_lbl.add_theme_font_size_override(&"font_size", 11)
+		stg_lbl.add_theme_font_size_override(&"font_size", 10)
 		stg_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 		stg_pill.add_child(stg_lbl)
 
@@ -1333,14 +1743,14 @@ func _build_arcs_tab() -> void:
 			pl_static.add_theme_color_override(&"font_color", Illustrated.GILT)
 			meta_flow.add_child(pl_static)
 
-		# Line 3: Clickable Participant ink-links
+		# Line 3: Clickable Participant ink-links with mini 28x28 framed portraits
 		var unwatched_leads: Array = []
 		var living_leads_count: int = 0
 		if not parts.is_empty():
 			var p_flow := HFlowContainer.new()
 			p_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			p_flow.add_theme_constant_override(&"h_separation", 8)
-			p_flow.add_theme_constant_override(&"v_separation", 2)
+			p_flow.add_theme_constant_override(&"v_separation", 3)
 			col.add_child(p_flow)
 			for raw_p in parts:
 				if not (raw_p is Dictionary):
@@ -1350,11 +1760,19 @@ func _build_arcs_tab() -> void:
 				var pnm: String = str(pd.get("name", ppid)).strip_edges()
 				var palive: bool = bool(pd.get("alive", true))
 				var pwatched: bool = bool(pd.get("watched", false))
+				var pr_idx: int = UiSymbols.realm_index_of(pd, -1)
 				if ppid != "":
 					if palive:
 						living_leads_count += 1
 						if not pwatched:
 							unwatched_leads.append(ppid)
+					var lead_chip := HBoxContainer.new()
+					lead_chip.add_theme_constant_override(&"separation", 4)
+					lead_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					var ptex: Texture2D = _resolve_portrait_texture(pd)
+					var pmed: Control = Illustrated.medallion(ptex, 28.0, not palive, _loc(), pr_idx)
+					pmed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					lead_chip.add_child(pmed)
 					var plink: LinkButton = _make_paper_link(
 						"ArcLeadLink_%s_%s" % [aid, ppid],
 						pnm,
@@ -1362,7 +1780,8 @@ func _build_arcs_tab() -> void:
 						ppid,
 						_t("ui.observer.inspect_tip", {"name": pnm}, "Open {name}'s biography")
 					)
-					p_flow.add_child(plink)
+					lead_chip.add_child(plink)
+					p_flow.add_child(lead_chip)
 				elif pnm != "":
 					var red_lbl := Label.new()
 					red_lbl.text = pnm
@@ -1394,10 +1813,10 @@ func _build_arcs_tab() -> void:
 			beat_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
 			col.add_child(beat_lbl)
 
-		# Line 5: Watch Arc + Watch All Leads + Locate + Inspect (>= 32x32 hit areas)
+		# Line 5: Watch Arc + Watch All Leads + Map + Details (>= 32x32 hit areas)
 		var act_flow := HFlowContainer.new()
 		act_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		act_flow.add_theme_constant_override(&"h_separation", 6)
+		act_flow.add_theme_constant_override(&"h_separation", 5)
 		act_flow.add_theme_constant_override(&"v_separation", 4)
 		col.add_child(act_flow)
 
@@ -1406,9 +1825,9 @@ func _build_arcs_tab() -> void:
 			"BtnToggleArc_" + aid,
 			_t("ui.arcs.unwatch_arc", {}, "Watching Arc") if is_watched else _t("ui.arcs.watch_arc", {}, "Watch Arc"),
 			"badge_watch_star_double" if is_watched else "badge_watch_star",
-			96.0
+			92.0
 		)
-		toggle_btn.custom_minimum_size = Vector2(96.0, 32.0)
+		toggle_btn.custom_minimum_size = Vector2(92.0, 32.0)
 		if is_watched:
 			_W.style_tab_active(toggle_btn, true, 8.0, 3.0, false)
 			toggle_btn.add_theme_stylebox_override(&"focus", _focus_ring())
@@ -1443,9 +1862,9 @@ func _build_arcs_tab() -> void:
 			"BtnWatchLeads_" + aid,
 			_t("ui.arcs.watch_all_leads", {}, "Watch All Leads"),
 			"badge_observer_eye",
-			116.0
+			108.0
 		)
-		watch_leads_btn.custom_minimum_size = Vector2(116.0, 32.0)
+		watch_leads_btn.custom_minimum_size = Vector2(108.0, 32.0)
 		var cap_leads: Array = unwatched_leads.duplicate()
 		watch_leads_btn.pressed.connect(
 			func() -> void:
@@ -1468,19 +1887,78 @@ func _build_arcs_tab() -> void:
 				{"place": pl_name if pl_name != "" else pl_id},
 				"Locate on map: {place}"
 			)
-			var locate_btn: Button = _make_icon_btn("BtnLocateArc_" + aid, "win_places", false, 16)
-			locate_btn.custom_minimum_size = Vector2(32.0, 32.0)
+			var locate_btn: Button = _make_action_btn(
+				"BtnLocateArc_" + aid,
+				_t("ui.god.pick_map", {}, "Map"),
+				"win_places",
+				56.0
+			)
+			locate_btn.custom_minimum_size = Vector2(56.0, 32.0)
 			locate_btn.accessibility_name = loc_tip
 			locate_btn.pressed.connect(func() -> void: entity_selected.emit("place", cap_pl_id))
 			TooltipLayer.set_tip(locate_btn, loc_tip)
 			act_flow.add_child(locate_btn)
 
-		var inspect_btn: Button = _make_icon_btn("BtnInspectArc_" + aid, "badge_biography_scroll", false, 18)
-		inspect_btn.custom_minimum_size = Vector2(32.0, 32.0)
+		var inspect_btn: Button = _make_action_btn(
+			"BtnInspectArc_" + aid,
+			_t("ui.arcs.details", {}, "Details"),
+			"badge_biography_scroll",
+			68.0
+		)
+		inspect_btn.custom_minimum_size = Vector2(68.0, 32.0)
 		inspect_btn.accessibility_name = title_s
 		inspect_btn.pressed.connect(func() -> void: entity_selected.emit("arc", cap_aid))
 		TooltipLayer.set_tip(inspect_btn, title_s)
 		act_flow.add_child(inspect_btn)
+
+	if total_pages > 1:
+		var pager_row := HBoxContainer.new()
+		pager_row.name = "ArcsPagerBar"
+		pager_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pager_row.add_theme_constant_override(&"separation", 6)
+		_body_list.add_child(pager_row)
+
+		var btn_prev: Button = _make_action_btn(
+			"BtnArcsPrev", _t("ui.common.prev", {}, "Prev"), "", 64.0
+		)
+		btn_prev.disabled = _arcs_page <= 1
+		btn_prev.pressed.connect(
+			func() -> void:
+				_arcs_page = maxi(1, _arcs_page - 1)
+				_rebuild_active_tab()
+				if _body_scroll != null:
+					_body_scroll.scroll_vertical = 0
+		)
+		TooltipLayer.set_tip(btn_prev, _t("ui.common.prev_page", {}, "Previous page"))
+		pager_row.add_child(btn_prev)
+
+		var page_lbl := Label.new()
+		page_lbl.name = "ArcsPageLabel"
+		page_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		page_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		page_lbl.text = _t(
+			"ui.arcs.page_short",
+			{"page": _arcs_page, "pages": total_pages, "total": total_filtered},
+			"Page {page}/{pages} ({total})"
+		)
+		page_lbl.add_theme_font_size_override(&"font_size", 11)
+		page_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+		pager_row.add_child(page_lbl)
+
+		var btn_next: Button = _make_action_btn(
+			"BtnArcsNext", _t("ui.common.next", {}, "Next"), "", 64.0
+		)
+		btn_next.disabled = _arcs_page >= total_pages
+		btn_next.pressed.connect(
+			func() -> void:
+				_arcs_page = mini(total_pages, _arcs_page + 1)
+				_rebuild_active_tab()
+				if _body_scroll != null:
+					_body_scroll.scroll_vertical = 0
+		)
+		TooltipLayer.set_tip(btn_next, _t("ui.common.next_page", {}, "Next page"))
+		pager_row.add_child(btn_next)
 
 	if shown == 0:
 		if normalized_rows.is_empty():
@@ -1510,13 +1988,39 @@ func _build_memorials_tab() -> void:
 		shown += 1
 		var card: PanelContainer = _make_paper_card("MemorialRow_" + pid)
 		_body_list.add_child(card)
-		var hbox := _W.hbox(card, 6, "MemRowHBox")
+		var hbox := _W.hbox(card, 7, "MemRowHBox")
 
-		var tablet_ic := _W.tex_rect(
-			hbox, _resolve_icon("badge_memorial_tablet"), Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "MemorialTabletIcon"
-		)
+		# 48x48 desaturated sepia memorial portrait with corner memorial tablet crest
+		var mem_r_idx: int = UiSymbols.realm_index_of(rec, -1)
+		var mem_holder := Control.new()
+		mem_holder.custom_minimum_size = Vector2(48.0, 48.0)
+		mem_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mem_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(mem_holder)
+
+		var mem_med: Control = Illustrated.medallion(_resolve_portrait_texture(rec), 48.0, true, _loc(), mem_r_idx)
+		mem_med.name = "MemorialPortrait_" + pid
+		mem_med.modulate = Color(0.95, 0.87, 0.76, 0.92)
+		mem_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mem_med.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mem_holder.add_child(mem_med)
+
+		var tablet_ic := TextureRect.new()
+		tablet_ic.name = "MemorialTabletIcon"
+		tablet_ic.texture = _resolve_icon("badge_memorial_tablet")
+		tablet_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tablet_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tablet_ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tablet_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tablet_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tablet_ic.anchor_left = 1.0
+		tablet_ic.anchor_top = 1.0
+		tablet_ic.anchor_right = 1.0
+		tablet_ic.anchor_bottom = 1.0
+		tablet_ic.offset_left = -18.0
+		tablet_ic.offset_top = -18.0
+		tablet_ic.offset_right = 0.0
+		tablet_ic.offset_bottom = 0.0
+		mem_holder.add_child(tablet_ic)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1577,7 +2081,7 @@ func _build_memorials_tab() -> void:
 		TooltipLayer.set_tip(bio_btn, _t("ui.observer.inspect_tip", {"name": nm}, "Open {name}'s biography"))
 		hbox.add_child(bio_btn)
 
-		var rm_btn: Button = _make_icon_btn("BtnRemoveMem_" + pid, "badge_verdict_no", false, 14)
+		var rm_btn: Button = _make_remove_glyph_btn("BtnRemoveMem_" + pid, 30.0)
 		rm_btn.accessibility_name = _t("ui.observer.remove_memorial_tip", {"name": nm}, "Remove {name} from Memorials")
 		rm_btn.pressed.connect(
 			func() -> void:
@@ -1692,10 +2196,18 @@ func _append_one_to_watch_card(rec: Dictionary, prefix: String) -> void:
 
 	var card: PanelContainer = _make_paper_card("%s_%s" % [prefix, pid])
 	_body_list.add_child(card)
-	var hbox := _W.hbox(card, 6, "OnesCardHBox")
+	var hbox := _W.hbox(card, 7, "OnesCardHBox")
+
+	# 48x48 real realm-framed cultivator portrait
+	var ones_r_idx: int = UiSymbols.realm_index_of(rec, -1)
+	var ones_med: Control = Illustrated.medallion(_resolve_portrait_texture(rec), 48.0, false, _loc(), ones_r_idx)
+	ones_med.name = "OnesPortrait_" + pid
+	ones_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(ones_med)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info.add_theme_constant_override(&"separation", 2)
 	hbox.add_child(info)
 
@@ -1706,6 +2218,22 @@ func _append_one_to_watch_card(rec: Dictionary, prefix: String) -> void:
 	head_lbl.add_theme_font_size_override(&"font_size", 13)
 	head_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 	info.add_child(head_lbl)
+
+	var ones_sect: String = str(rec.get("sect_name", rec.get("sect", ""))).strip_edges()
+	var ones_place: String = str(rec.get("place_name", rec.get("location_name", ""))).strip_edges()
+	if ones_sect != "" or ones_place != "":
+		var loc_p: PackedStringArray = PackedStringArray()
+		if ones_sect != "":
+			loc_p.append(ones_sect)
+		if ones_place != "" and TextNorm.fold(ones_place) != TextNorm.fold(ones_sect):
+			loc_p.append(ones_place)
+		var loc_lbl := Label.new()
+		loc_lbl.text = " · ".join(loc_p)
+		loc_lbl.clip_text = true
+		loc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		loc_lbl.add_theme_font_size_override(&"font_size", 10)
+		loc_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.72))
+		info.add_child(loc_lbl)
 
 	if reason != "":
 		var reason_lbl := Label.new()

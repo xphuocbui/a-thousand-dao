@@ -555,6 +555,58 @@ static func _derive_audit_target_meta(
 	}
 
 
+static func _active_l10n_provider_ro() -> Object:
+	if not Engine.has_meta(&"_game_query_l10n_provider"):
+		return null
+	var ref_v: Variant = Engine.get_meta(&"_game_query_l10n_provider", null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object:
+			return inst as Object
+	return null
+
+
+static func _is_en_locale_ro(provider: Object) -> bool:
+	if provider != null and provider.has_method(&"active_locale"):
+		var aloc: String = str(provider.call(&"active_locale")).strip_edges().to_lower()
+		if aloc != "":
+			return aloc.begins_with("en")
+	var ts_loc: String = TranslationServer.get_locale().strip_edges().to_lower()
+	if ts_loc.begins_with("vi"):
+		return false
+	return true
+
+
+static func _resolve_l10n_key_ro(provider: Object, key: String, params: Dictionary = {}) -> String:
+	if provider == null or key == "":
+		return ""
+	if provider.has_method(&"has_key") and not bool(provider.call(&"has_key", key)):
+		return ""
+	if provider.has_method(&"t"):
+		var hit: String = str(provider.call(&"t", key, params))
+		if hit != "" and hit != key and not hit.begins_with("[MISSING:"):
+			return hit
+	return ""
+
+
+static func _localized_sect_politics_action(action: String, provider: Object, is_en: bool) -> String:
+	var norm: String = action.strip_edges().to_lower()
+	var key: String = "ui.god_mode.action." + norm
+	var hit: String = _resolve_l10n_key_ro(provider, key, {})
+	if hit != "":
+		return hit
+	const FALLBACKS := {
+		"set_relation": {"en": "Diplomatic Shift", "vi": "Đổi Quan Hệ"},
+		"force_succession": {"en": "Forced Succession", "vi": "Thay Đổi Chưởng Môn"},
+		"force_rebellion": {"en": "Incited Rebellion", "vi": "Khơi Mào Phản Loạn"},
+		"set_vassal_loyalty": {"en": "Vassal Loyalty Decree", "vi": "Điều Chỉnh Trung Thành"},
+	}
+	var entry: Variant = FALLBACKS.get(norm, null)
+	if entry is Dictionary:
+		return str((entry as Dictionary).get("en" if is_en else "vi", norm))
+	return norm.replace("_", " ").capitalize()
+
+
 static func _commit_audit(
 	s: GameSession,
 	op_id: String,
@@ -643,11 +695,14 @@ static func _commit_audit(
 	}
 	for ek in extra_ev_data:
 		ev_data[ek] = extra_ev_data[ek]
+	var provider_au: Object = _active_l10n_provider_ro()
+	var resolved_ev_text: String = _resolve_l10n_key_ro(provider_au, canon_key, enriched_params)
+	var final_ev_text: String = resolved_ev_text if resolved_ev_text != "" else summary_text
 	var ev_id: String = s.db.log_event(
 		s.year,
 		s.season,
 		"divine_intervention",
-		summary_text,
+		final_ev_text,
 		ev_people,
 		ev_places,
 		[],
@@ -4266,6 +4321,18 @@ static func _apply_edit_sect_politics(s: GameSession, params: Dictionary) -> Dic
 
 	var win_check: Dictionary = _check_conservation_window(wctx)
 	var sname: String = str(_peek_pure(s.db, "sects", sid).get("name", sid))
+	var provider_pol: Object = _active_l10n_provider_ro()
+	var is_en_pol: bool = _is_en_locale_ro(provider_pol)
+	var action_label: String = _localized_sect_politics_action(action, provider_pol, is_en_pol)
+	var action_key: String = "ui.god_mode.action." + action
+	var pol_params := {"sect": sname, "action": action_label, "action_id": action, "action_key": action_key}
+	var pol_summary: String = _resolve_l10n_key_ro(provider_pol, "history.divine_edit_sect_politics", pol_params)
+	if pol_summary == "":
+		pol_summary = (
+			"The unseen hand of Thiên Đạo reshaped the politics of %s (%s)." % [sname, action_label]
+			if is_en_pol
+			else "Thiên đạo can thiệp chính sự tông môn %s (%s)." % [sname, action_label]
+		)
 	var audit: Dictionary = _commit_audit(
 		s,
 		"edit_sect_politics",
@@ -4273,12 +4340,12 @@ static func _apply_edit_sect_politics(s: GameSession, params: Dictionary) -> Dic
 		targets,
 		touched_ppl,
 		"history.divine_edit_sect_politics",
-		{"sect": sname, "action": action},
-		"Thiên đạo can thiệp chính sự tông môn %s (%s)." % [sname, action],
+		pol_params,
+		pol_summary,
 		pv.before,
 		pv.after,
 		action,
-		{"action": action, "sect_id": sid},
+		{"action": action, "action_key": action_key, "sect_id": sid},
 		[],
 		false
 	)
@@ -4454,12 +4521,18 @@ static func picker_candidates(
 	if s == null or s.db == null:
 		return []
 	var k: String = kind.strip_edges().to_lower()
+	var k_norm: String = "npc" if (k == "npc" or k == "person" or k == "character") else k
 	var q_fold: String = TextNorm.fold(query.strip_edges())
 	var cap: int = limit if limit > 0 else 1000000
+	var cache_key: String = ""
+	if q_fold == "":
+		cache_key = "god_picker:%d:%s:%d" % [s.state_revision, k_norm, cap]
+		var cached: Variant = s.cache_get(cache_key, null)
+		if cached is Array:
+			return (cached as Array).duplicate(true)
 	var out: Array = []
 
-	if k == "npc" or k == "person" or k == "character":
-		var ppl_v: Dictionary = s.db.table_view("people")
+	if k_norm == "npc":
 		var sec_v: Dictionary = s.db.table_view("sects")
 		var pl_v: Dictionary = s.db.table_view("places")
 		var obs_v: Dictionary = _peek_pure(s.db, "world", OBSERVER_STATE_ID)
@@ -4467,7 +4540,9 @@ static func picker_candidates(
 		for raw_w in Array(obs_v.get("watchlist_npcs", [])):
 			watch_set[str(raw_w)] = true
 		var pl_id: String = s.player.id if s.player != null else ""
-		for raw_p in ppl_v.values():
+		var realm_lbl_cache: Dictionary = {}
+		var fold_by_id: Dictionary = {}
+		for raw_p in s.db.living_raw():
 			if not (raw_p is Dictionary):
 				continue
 			var rec: Dictionary = raw_p as Dictionary
@@ -4483,7 +4558,13 @@ static func picker_candidates(
 				continue
 			var r_idx: int = s.player.realm_index if (is_pl and s.player != null) else int(rec.get("realm_index", 0))
 			var stg: int = s.player.stage if (is_pl and s.player != null) else int(rec.get("stage", 0))
-			var r_name: String = s.gd.realm_label(r_idx, stg) if s.gd != null else ("Realm %d" % r_idx)
+			var rl_k: int = r_idx * 16 + stg
+			var r_name: String
+			if realm_lbl_cache.has(rl_k):
+				r_name = str(realm_lbl_cache[rl_k])
+			else:
+				r_name = s.gd.realm_label(r_idx, stg) if s.gd != null else ("Realm %d" % r_idx)
+				realm_lbl_cache[rl_k] = r_name
 			var sid: String = s.player.sect_id if (is_pl and s.player != null) else str(rec.get("sect_id", ""))
 			var sname: String = str((sec_v.get(sid, {}) as Dictionary).get("name", "")) if (sid != "" and sec_v.get(sid) is Dictionary) else ""
 			var loc_id: String = s.player.location_id if (is_pl and s.player != null) else str(rec.get("location_id", ""))
@@ -4493,6 +4574,7 @@ static func picker_candidates(
 				if not hay.contains(q_fold):
 					continue
 			var watched: bool = watch_set.has(pid) or bool(rec.get("observer_watched", false))
+			fold_by_id[pid] = TextNorm.fold(pname)
 			out.append({
 				"id": pid,
 				"name": pname,
@@ -4525,16 +4607,22 @@ static func picker_candidates(
 			var pb: float = float(b.get("power", 0.0))
 			if not is_equal_approx(pa, pb):
 				return pa > pb
-			var na: String = TextNorm.fold(str(a.get("name", "")))
-			var nb: String = TextNorm.fold(str(b.get("name", "")))
+			var ida: String = str(a.get("id", ""))
+			var idb: String = str(b.get("id", ""))
+			var na: String = str(fold_by_id.get(ida, ""))
+			var nb: String = str(fold_by_id.get(idb, ""))
 			if na != nb:
 				return na < nb
-			return str(a.get("id", "")) < str(b.get("id", ""))
+			return ida < idb
 		)
-		return out.slice(0, cap) if out.size() > cap else out
+		var res_npc: Array = out.slice(0, cap) if out.size() > cap else out
+		if cache_key != "":
+			s.cache_put(cache_key, res_npc.duplicate(true))
+		return res_npc
 
-	if k == "sect":
+	if k_norm == "sect":
 		var sec_v2: Dictionary = s.db.table_view("sects")
+		var fold_by_sid: Dictionary = {}
 		for raw_s in sec_v2.values():
 			if not (raw_s is Dictionary):
 				continue
@@ -4547,6 +4635,7 @@ static func picker_candidates(
 				var hay_s: String = TextNorm.fold("%s %s %s" % [sname2, sid2, str(sr.get("kind", ""))])
 				if not hay_s.contains(q_fold):
 					continue
+			fold_by_sid[sid2] = TextNorm.fold(sname2)
 			out.append({
 				"id": sid2,
 				"name": sname2,
@@ -4562,16 +4651,22 @@ static func picker_candidates(
 			var tb: int = int(b.get("tier", 0))
 			if ta != tb:
 				return ta > tb
-			var na: String = TextNorm.fold(str(a.get("name", "")))
-			var nb: String = TextNorm.fold(str(b.get("name", "")))
+			var ida: String = str(a.get("id", ""))
+			var idb: String = str(b.get("id", ""))
+			var na: String = str(fold_by_sid.get(ida, ""))
+			var nb: String = str(fold_by_sid.get(idb, ""))
 			if na != nb:
 				return na < nb
-			return str(a.get("id", "")) < str(b.get("id", ""))
+			return ida < idb
 		)
-		return out.slice(0, cap) if out.size() > cap else out
+		var res_sect: Array = out.slice(0, cap) if out.size() > cap else out
+		if cache_key != "":
+			s.cache_put(cache_key, res_sect.duplicate(true))
+		return res_sect
 
-	if k == "place":
+	if k_norm == "place":
 		var pl_v2: Dictionary = s.db.table_view("places")
+		var fold_by_plid: Dictionary = {}
 		for raw_pl in pl_v2.values():
 			if not (raw_pl is Dictionary):
 				continue
@@ -4587,6 +4682,7 @@ static func picker_candidates(
 				var hay_pl: String = TextNorm.fold("%s %s %s %s" % [plname, plid, str(pr.get("kind", "")), ptype])
 				if not hay_pl.contains(q_fold):
 					continue
+			fold_by_plid[plid] = TextNorm.fold(plname)
 			out.append({
 				"id": plid,
 				"name": plname,
@@ -4597,15 +4693,20 @@ static func picker_candidates(
 				"qi_mult_divine": LandQi.divine_mult(pr),
 			})
 		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var na: String = TextNorm.fold(str(a.get("name", "")))
-			var nb: String = TextNorm.fold(str(b.get("name", "")))
+			var ida: String = str(a.get("id", ""))
+			var idb: String = str(b.get("id", ""))
+			var na: String = str(fold_by_plid.get(ida, ""))
+			var nb: String = str(fold_by_plid.get(idb, ""))
 			if na != nb:
 				return na < nb
-			return str(a.get("id", "")) < str(b.get("id", ""))
+			return ida < idb
 		)
-		return out.slice(0, cap) if out.size() > cap else out
+		var res_place: Array = out.slice(0, cap) if out.size() > cap else out
+		if cache_key != "":
+			s.cache_put(cache_key, res_place.duplicate(true))
+		return res_place
 
-	if k == "event":
+	if k_norm == "event":
 		var evs: Array = list_npc_eligible_events(s, "")
 		for raw_e in evs:
 			if not (raw_e is Dictionary):
@@ -4616,6 +4717,9 @@ static func picker_candidates(
 				if not hay_e.contains(q_fold):
 					continue
 			out.append(ed)
-		return out.slice(0, cap) if out.size() > cap else out
+		var res_ev: Array = out.slice(0, cap) if out.size() > cap else out
+		if cache_key != "":
+			s.cache_put(cache_key, res_ev.duplicate(true))
+		return res_ev
 
 	return out
