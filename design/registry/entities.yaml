@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-14"
+last_updated: "2026-12-16"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -126,10 +126,12 @@ entities:
       - design/gdd/world-database.md
       - design/gdd/achievements.md
       - design/gdd/codex-karmic-carryover.md
+      - design/gdd/dynamic-ages-and-lineages.md
       - design/ux/observer-and-chronicle.md
-    notes: "Persisted WorldDB singleton world:w_observer_state under SAVE_VERSION = 3 (zero version bump; zero new tables beyond the live 22 shipped WorldDB.TABLES at world_db.gd:12-35): {id, session_mode in {MORTAL_PLAY, POST_DEATH_OBSERVER, OBSERVER_READONLY, OBSERVER_GOD, POSSESSED_SANDBOX}, detached_origin in {'', 'start', 'detach', 'post_death'}, sandbox_latched: bool, watchlist_npcs (max 32, star_level 1|2), watchlist_sects (max 8), watchlist_arcs (max 16), memorials (max 64 FIFO), spotlight_npcs (max 4), replay_descriptors (max 32 pre-settlement FIFO), pinned_replays (max 8), intervention_count, intervention_log (max 128), divine_checkpoints (1..3), rating_cursor {observer_rating_anchor, planned_season, pending_season, applied_season} (observer_rating_anchor initialized once on initial Observer entry or when absent, persisted across save/load, and NEVER reset or re-based on load, resume, or subsequent Possess -> Detach / Possess -> Death transitions)}. Unified observer_watched lifecycle: observer_watched = true represents membership in watchlist_npcs OR memorials (retained automatically on death into memorials until explicit unpin or FIFO-64 eviction via WorldDB.set_person_flag_raw(evicted_pid, 'observer_watched', false)); WorldTicker.sim_projection_hash(db) excludes dead records and events retained solely for observer_watched (including memorials). Prior hosts reuse shipped w_meta.prior_player_ids, ticker.protected_person_ids, and top-level people[pid].prior_player."
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "Persisted WorldDB singleton world:w_observer_state under SAVE_VERSION = 3 (zero version bump; zero new tables beyond the live 22 shipped WorldDB.TABLES at world_db.gd:12-35): {id, session_mode in {MORTAL_PLAY, POST_DEATH_OBSERVER, OBSERVER_READONLY, OBSERVER_GOD, POSSESSED_SANDBOX}, detached_origin in {'', 'start', 'detach', 'post_death'}, sandbox_latched: bool, watchlist_npcs (max 32, star_level 1|2), watchlist_sects (max 8), watchlist_arcs (max 16), memorials (max 64 FIFO), spotlight_npcs (max 4), replay_descriptors (max 32 pre-settlement FIFO), pinned_replays (max 8), intervention_count, god_created_count (max 32), intervention_log (max 128), divine_checkpoints (1..3), rating_cursor {observer_rating_anchor, planned_season, pending_season, applied_season} (observer_rating_anchor initialized once on initial Observer entry or when absent, persisted across save/load, and NEVER reset or re-based on load, resume, or subsequent Possess -> Detach / Possess -> Death transitions)}. Unified observer_watched lifecycle: observer_watched = true represents membership in watchlist_npcs OR memorials (retained automatically on death into memorials until explicit unpin or FIFO-64 eviction via WorldDB.set_person_flag_raw(evicted_pid, 'observer_watched', false)); WorldTicker.sim_projection_hash(db) excludes dead records and events retained solely for observer_watched (including memorials). Prior hosts reuse shipped w_meta.prior_player_ids, ticker.protected_person_ids, and top-level people[pid].prior_player."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: w_npc_arcs
     status: active
     source: design/gdd/npc-agency-and-arcs.md
@@ -147,36 +149,162 @@ entities:
     source: design/gdd/npc-agency-and-arcs.md
     referenced_by:
       - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/living-world-tick.md
       - design/gdd/save-load.md
       - design/gdd/world-database.md
       - design/gdd/observer-god-mode.md
       - design/gdd/sects.md
       - design/gdd/item-database.md
       - design/gdd/world-generation.md
-    notes: "Persisted WorldDB singleton world:w_world_ledgers under SAVE_VERSION = 3 maintained strictly by headless WorldLedgers service (src/gameplay/world/world_ledgers.gd; never hooked inside WorldDB.set_owner()): {id: 'w_world_ledgers', eras (pre-1200 era spans from data-driven era_boundaries in assets/data/observer_mode.json + Y0-1200 static world_history.json merged once by source_id, merged with live Y1200+ eras from WorldTicker._tick_living_era_chronicle() [world:w_living_eras] and ScriptedWorldEvents), wars (append-only historical archive seeded from w_wars on legacy v3 load, while SectPolitics world:w_wars remains operational active war state), dynasties (honest Y1200 founders/masters with unknown-gap markers), artifacts (capped at max_provenance_per_item = 32 per relic: origin + latest 31)}."
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "Persisted WorldDB singleton world:w_world_ledgers under SAVE_VERSION = 3 maintained strictly by headless WorldLedgers service (src/gameplay/world/world_ledgers.gd; never hooked inside WorldDB.set_owner(); Spring annual hook S10b WorldLedgers.tick_annual_spring()): {id: 'w_world_ledgers', active_era_id, eras (pre-1200 era spans from era_boundaries + Y0-1200 static world_history.json merged once by source_id + live Y1200+ Dynamic Named Ages across 6 archetypes on 35-75y cadence), wars (append-only historical archive seeded from w_wars on legacy v3 load, while SectPolitics world:w_wars remains operational active war state), dynasties (honest Y1200 founders/masters with unknown-gap markers), artifacts (capped at max_provenance_per_item = 32 per relic: origin + latest 31), great_powers (Top-6 ranked Great Sects, <=9 global cap, hegemon_id, hegemony_ratio, streaks {sect_id: {promote, demote}}, history cap 128), annual_accum (4-season rolling accumulator + high_bt_4s persisted across reloads), ruins (permanent fallen-sect/mega-battle/Hoa Than ruins, <=64 map / <=128 ledger), dao_lineages (Blood & Su Mon dynasties, <=128 cap), annual_series (14 global columns + integer-quantized Top-8 Sects 5-tuples, <=250 stored points: 200y annual + older 5y downsampled, <=25 KiB gz at Y1400 / <=35 KiB ceiling at 500y)}. Legacy v3 saves backfill additive Grand-Sim v2 defaults cleanly (<250 KiB gz added total)."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: observer_frontend_save_keys
     status: active
     source: design/gdd/save-load.md
     referenced_by:
       - design/gdd/save-load.md
       - design/gdd/observer-god-mode.md
+      - design/gdd/dynamic-ages-and-lineages.md
       - design/ux/observer-and-chronicle.md
-    notes: "Canonical 4 optional Observer/Agency UI keys inside ADR-0007 save['frontend'] — extends the shipped 4-key save['frontend'] block to 8 keys (enforced consistently across both MapSaveCoordinator.parse_frontend_block() and shipped static GameSession.validate_frontend_block() / clear_frontend_life_block() at game_session.gd:718-766, preserving all 4 Observer keys across Continue-mode succession): (1) observer_last_run_speed in {'1x', '4x', '10x'} (default '1x'; saves always load paused, Space resumes at this speed), (2) observer_auto_pause (Dictionary allowlisting the canonical 13 boolean trigger keys PLUS 2 declared non-trigger UI preference sub-keys: 'preset' in {'quiet', 'story', 'everything', 'custom'} default 'story', and 'spoiler_safe_duels': bool default true = 15 validated sub-keys matching ADR-0007), (3) observer_drawer_open (bool, default false; restored only when sandbox_mode == true), (4) map_traveler_filter ({mortal, observer} in {'off', 'watched', 'arc_leads', 'elites'}; defaults mortal='off', observer='watched')."
+      - docs/architecture/adr-0007-frontend-block-in-saves.md
+    notes: "Canonical 4 optional Observer/Agency UI keys inside ADR-0007 save['frontend'] — extends the shipped 4-key save['frontend'] block to 8 keys (enforced consistently across both MapSaveCoordinator.parse_frontend_block() and shipped static GameSession.validate_frontend_block() / clear_frontend_life_block() at game_session.gd:718-766, preserving all 4 Observer keys across Continue-mode succession): (1) observer_last_run_speed in {'1x', '4x', '10x'} (default '1x'; saves always load paused, Space resumes at this speed), (2) observer_auto_pause (Dictionary allowlisting the canonical 15 boolean trigger keys [13 baseline + era_shift default true across presets + great_power_shift default true in standard/story & dramatic/everything presets and legacy upgrades, false under quiet preset] PLUS 2 declared non-trigger UI preference sub-keys: 'preset' in {'quiet', 'story', 'everything', 'custom'} default 'story', and 'spoiler_safe_duels': bool default true = 17 validated sub-keys matching ADR-0007 2026-12-16 amendment), (3) observer_drawer_open (bool, default false; restored only when sandbox_mode == true), (4) map_traveler_filter ({mortal, observer} in {'off', 'watched', 'arc_leads', 'elites'}; defaults mortal='off', observer='watched'; Observer launch strategic lens defaults to 'sect_realms', hotkeys Shift+1..0 across all modes + Z4 [Lenses] popover click)."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: person_observer_agency_fields
     status: active
     source: design/gdd/npc-agency-and-arcs.md
     referenced_by:
       - design/gdd/npc-agency-and-arcs.md
       - design/gdd/observer-god-mode.md
+      - design/gdd/dynamic-ages-and-lineages.md
       - design/gdd/save-load.md
       - design/gdd/living-world-tick.md
-    notes: "Optional top-level booleans on people[pid] (NEVER nested inside agent; omitted when false): observer_watched (reporting/replay/auto-pause/S11 only; non-perturbing, excluded from canonical-age WorldTicker.sim_projection_hash(db) reading _s2_age[sl] when _s2_age_dirty[sl] == 1 without mutating live dicts; toggling writes via WorldDB.set_person_flag_raw(pid, 'observer_watched', val) mutating _tables['people'].get(pid) directly with zero age-flush or dirty marks), divine_touched (S11 retention while divine:true events exist), prior_player (shipped SessionSuccession flag reusing w_meta.prior_player_ids / ticker.protected_person_ids), has_ledger_or_biography_milestone (S11 retention). Compact optional people[pid].agent sub-dict (omitted for idle Tier-2): {state, tier, sticky_tier, ambitions, travel: {origin_id, dest_id, route_step_id, eta_seasons, total_seasons}, last_notable_season, arc_id, goal_cooldowns, promoted_season?}."
+    notes: "Optional top-level fields on people[pid] (NEVER nested inside agent; omitted when false/empty): observer_watched (reporting/replay/auto-pause/S11 only; non-perturbing, excluded from canonical-age WorldTicker.sim_projection_hash(db) reading _s2_age[sl] when _s2_age_dirty[sl] == 1 without mutating live dicts; toggling writes via WorldDB.set_person_flag_raw(pid, 'observer_watched', val) mutating _tables['people'].get(pid) directly with zero age-flush or dirty marks), divine_touched (S11 retention while divine:true events exist), prior_player (shipped SessionSuccession flag reusing w_meta.prior_player_ids / ticker.protected_person_ids), has_ledger_or_biography_milestone (S11 retention), memories (Array <= 16 compact {yr, s, kind, ref_id, key, params} tuples; omitted when empty; S11-stripped on compacted dead strangers), and created_by ('god_spawn' + born_year on God-forged cultivators). Compact optional people[pid].agent sub-dict (omitted for idle Tier-2): {state, tier, sticky_tier, ambitions, travel: {origin_id, dest_id, route_step_id, eta_seasons, total_seasons}, last_notable_season, arc_id, goal_cooldowns, promoted_season?, seasons_since_life_beat?, milestone?, last_trait_shift_season?}."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
+  - name: w_storyteller_rules
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/ux/observer-and-chronicle.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "Persisted WorldDB singleton world:w_storyteller_rules under SAVE_VERSION = 3 (additive default on legacy saves; mutated strictly via GodModeOps.set_storyteller_rules bumping state_revision): {id: 'w_storyteller_rules', preset_id in {'standard', 'peaceful_dao', 'turbulent_jianghu', 'cataclysmic_chaos', 'custom'}, mortality_mult [0.5, 2.0] (1.0), breakthrough_mult [0.5, 2.0] (1.0), qi_mult [0.5, 2.0] (1.0), war_mult [0.5, 2.0] (1.0), arc_tempo_mult [0.5, 2.5] (1.0), crisis_freq_mult [0.5, 2.5] (1.0), bypass_caps: bool (default false; true latches sandbox_latched)}. S4 world_cultivators_min=5000 anchor and HT>=5 NPC dampener stay active unless bypass_caps == true."
+    added: 2026-12-16
+    revised: ""
+  - name: dynamic_ages
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/sects.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "System #52 Dynamic Named Ages stored in world:w_world_ledgers.eras + active_era_id (Y1200+ open active record end_year == -1; default Y1200 seed great_compact). 6 archetypes (warring_sects, immortal_ascendance, golden_trade, demon_tide, waning_qi, great_compact) evaluated on Spring hook S10b (35-75y cadence, min 30y, repeat penalty 0.65, zero session.rng draws via RngUtils.stable_hash) with bounded modifiers in [-0.20, +0.20] and zero cash minted. Transitions emit dynamic_era_shift and trigger observer_auto_pause.era_shift."
+    added: 2026-12-16
+    revised: ""
+  - name: great_powers
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/sects.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "System #52 Top-6 Great Power ranking & hegemony ledger stored in world:w_world_ledgers.great_powers: {rankings: Top-6 [{rank, sect_id, power_score, realms_score, treasury_score, territory_score, prestige_score, prev_rank, years_in_top6}], hegemon_id, hegemony_ratio, streaks: {sect_id: {promote, demote}}, history (cap 128)}. Evaluated each Spring; minor-to-Great promotion (3y) and Great-Sect demotion (5y) persist streaks across reloads and enforce global cap <= 9 active Great Sects; hegemony ratio #1 > 1.5x #2 activates coalition friction. Shifts (#1 hegemon change, Great Power promotion into Top-6, or Great Sect demotion/collapse out of Top-6) emit great_power_shift and trigger observer_auto_pause.great_power_shift."
+    added: 2026-12-16
+    revised: ""
+  - name: ruins
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/travel-map.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "System #52 Permanent Ruins & Landmarks stored in world:w_world_ledgers.ruins (cap 64 map_active / 128 ledger) from fallen_great_sect, mega_battle (>=40 casualties or >=2 realm>=3 casualties), and violent hoa_than_fall (thriving capitals log 'monument' without ruining seat). Sets places[place_id]['status'] = 'ruined' and detaches markets/mk_links while enforcing min_active_markets = 1 (else 'scarred_landmark', market_detached = false). Delve payouts fund stash:ruin:<ruin_id> strictly via MoneyLedger.transfer() or floored pool: transfer_above_floor (|gap| == 0)."
+    added: 2026-12-16
+    revised: ""
+  - name: dao_lineages
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/npc-relationships.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "System #52 Named Blood ('blood' via Families parent_id) & Master-Disciple ('su_mon' via master_id / Ties 'su_do') lineages stored in world:w_world_ledgers.dao_lineages (global cap 128; prunes lowest-renown extinct lineages while protecting player, observer_watched, and renown>=100). 4 Dynasty Renown tiers (0-24, 25-99, 100-249, >=250) grant non-stacking max() bonuses capped at <= +8% cultivation speed and <= +3% breakthrough chance (including GodModeOps.bless_bloodline); powers 3-Gen Lineage Tree in CharacterWindow."
+    added: 2026-12-16
+    revised: ""
+  - name: annual_series
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/save-load.md
+      - design/ux/observer-and-chronicle.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "System #52 Compact columnar Spring time-series inside world:w_world_ledgers.annual_series (paired with persisted world:w_world_ledgers.annual_accum 4-season rolling accumulator + high_bt_4s): {format_version: 1, resolution_years, 14 global columns (year, living_pop, realm_counts[5], births, deaths_nat, deaths_viol, money_supply, gdp_turnover, avg_price_idx, commons_min_cover, auction_vol, active_wars, active_arcs, era_id), top_sects (<=8 integer-quantized 5-tuples [sect_id, treasury, members, power_score, regions]/yr)}. Enforces <= 250 stored points (200y annual + older 5y downsampled, preserving min() on commons_min_cover) and <= 25 KiB gz at Y1400 / <= 35 KiB ceiling at 500y; powers GameQuery.world_ledgers(s, {'tab': 'ledger'}) (< 3 ms)."
+    added: 2026-12-16
+    revised: ""
+  - name: GodModeOps
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+      - design/ux/observer-and-chronicle.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "Headless sandbox intervention facade (25 total ops: 19 baseline + 6 Grand-Sim v2 ops: set_storyteller_rules, create_cultivator, drop_relic_lure, found_sect, shatter_sect, bless_bloodline). Every op requires sandbox_latched == true, bumps state_revision, validates expected_state_revision on map-click ops, enforces MoneyLedger |gap_w| < 1e-5 (mint 'divine'/'god_spawn', burn 'divine'/'sect_shatter', zero cash on drop_relic_lure/bless_bloodline), and logs 'divine_intervention' with cause_ref. shatter_sect rejects with zero mutation on the last active market (only organic collapse uses scarred_landmark), settles MarketAuctions escrows (reserved_listing_fee), splits sect: 50% to conqueror/nearest active pool:/burn and 50% to stash:ruin:<id>, and sweeps detached market pool:/stash: to conqueror/nearest active pool:/burn."
+    added: 2026-12-16
+    revised: ""
+  - name: god_mode_story_seeds
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/ux/observer-and-chronicle.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+    notes: "10 curated one-click xianxia Story Seeds in God-Mode Drawer (5 baseline: Anoint an Underdog, Spark Great Sect War, Awaken Rival Prodigies, Ancient Relic Awakening, Heavenly Tribulation Storm + 5 Grand-Sim v2: Spark Coalition [cinnabar], Rise of a New Dynasty, Shatter the Hegemon [cinnabar], Relic Bloodbath, Age of Cataclysm [cinnabar]). Each expands target preview, arms Cancel-first Confirm, and executes strictly via composed GodModeOps + NpcAgencyEngine.seed_arc_for() / SectPolitics with cause_ref."
+    added: 2026-12-16
+    revised: ""
+  - name: ProseComposer
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/localization.md
+      - design/ux/observer-and-chronicle.md
+      - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
+      - production/plans/living-world-grand-sim-v2.md
+    notes: "Pure stateless lazy compositional prose resolver (src/gameplay/world/prose_composer.gd, ADR-0010). Events persist only compact {comp_id, slots} descriptors (allowed slots: family, beat, motive, trait_tag, place_id, relic_id, mem_kind, realm, sect_id — zero baked localized strings). ProseComposer.compose(loc, comp_id, slots, event_id) expands EN/VI clause banks deterministically at GameQuery read time via RngUtils.stable_hash('prose:' + event_id + ':' + comp_id), achieving 200y Shannon entropy >= 0.85, top-10 stem share <= 8%, exact dupes <= 1.5%, and live EN<->VI switching."
+    added: 2026-12-16
+    revised: ""
 
 # Example (remove when first real entry is added):
 #
@@ -4270,14 +4398,17 @@ formulas:
     source: design/gdd/observer-god-mode.md
     referenced_by:
       - design/gdd/observer-god-mode.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/ux/observer-and-chronicle.md
     variables:
       - matched_triggers
       - max_banner_rows
     output_range: [0, 8]
     expression: "min(matched_triggers.size(), max_banner_rows)"
-    notes: "Observer Mode Formula D1: coalesces all same-season triggers across the canonical 13-key Auto-Pause catalog into at most 1 pause/season showing up to 8 priority-sorted rows and retaining overflow event_ids/titles."
+    # was: 13-key Auto-Pause catalog before 2026-12-16 Grand-Sim v2 addendum
+    notes: "Observer Mode Formula D1: coalesces all same-season triggers across the canonical 15-key Auto-Pause catalog (13 baseline + era_shift + great_power_shift) into at most 1 pause/season showing up to 8 priority-sorted rows and retaining overflow event_ids/titles."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: clamped_qi_density
     status: active
     source: design/gdd/observer-god-mode.md
@@ -4322,15 +4453,17 @@ formulas:
     variables:
       - base_weight
       - trait_bias
+      - memory_bias
       - tie_pressure
       - world_pull
       - tier_gate
       - cooldown_gate
     output_range: [0.0, 85.0]
-    expression: "base_weight[g] * max(0.0, 1.0 + clamp(trait_bias(p, g), -0.8, 2.0) + clamp(tie_pressure(p, g), 0.0, 3.0) + clamp(world_pull(p, g), 0.0, 2.5)) * tier_gate(tier, g) * cooldown_gate(p, g)"
-    notes: "All-Agent NPC Agency Formula B: weighted roulette draw without replacement over canonical sorted goals with goal_cooldowns / visited_cycle_ids, Y1200+ world_pull, mortal-play relocation protection, Tier-0 max 1 travel goal, and cultivate_diligently fallback."
+    # was: without memory_bias term before 2026-12-16 Grand-Sim v2 addendum
+    expression: "base_weight[g] * max(0.0, 1.0 + clamp(trait_bias(p, g), -0.8, 2.0) + clamp(memory_bias(p, g), -0.3, 0.6) + clamp(tie_pressure(p, g), 0.0, 3.0) + clamp(world_pull(p, g), 0.0, 2.5)) * tier_gate(tier, g) * cooldown_gate(p, g)"
+    notes: "All-Agent NPC Agency Formula B: weighted roulette draw without replacement over canonical sorted goals with memory_bias [-0.3, 0.6] from people[pid].memories (<=16), goal_cooldowns / visited_cycle_ids, Y1200+ world_pull, mortal-play relocation protection, Tier-0 max 1 travel goal, and cultivate_diligently fallback."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: travel_seasons
     status: active
     source: design/gdd/npc-agency-and-arcs.md
@@ -4424,9 +4557,9 @@ formulas:
       - max_provenance_per_item
     output_range: [0, 32]
     expression: "raw if len(raw) <= max_provenance_per_item else ([origin_of(raw)] + raw[-(max_provenance_per_item - 1):])"
-    notes: "All-Agent NPC Agency Formula E: WorldLedgers.record_artifact_event() caps legendary artifact provenance chains to origin + latest 31 transfers (<=32, ordered by immutable seq) protecting SAVE_VERSION=3 25 MiB cap."
+    notes: "All-Agent NPC Agency Formula E: WorldLedgers.record_artifact_event() caps legendary artifact provenance chains to origin + latest 31 transfers (<=32, ordered by immutable seq) protecting SAVE_VERSION=3 <= 25 MiB (<= 12 MiB gz / <= 45 MiB UTF-8 Y1400) save caps."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: p_coloc_trigger
     status: active
     source: design/gdd/npc-agency-and-arcs.md
@@ -4443,6 +4576,194 @@ formulas:
     notes: "All-Agent NPC Agency Formula H: place/faction/hook-indexed arrival x (arrival U resident) shortlist capped at 16 evaluations and max_coloc_encounters_per_place = 3 disjoint commits per season; shortlist priority is purely world-derived (active_arc > tier_0_spotlight > blood_feud / war_enemy > canonical (pid_a, pid_b) -- NEVER watched); observer_watched is consulted strictly post-commit where O(1) world_fight captures #50 pre-settlement replay descriptors and auto-pause matches."
     added: 2026-12-14
     revised: "2026-12-14"
+  - name: dynamic_age_transition_score
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/observer-god-mode.md
+    variables:
+      - idx_war
+      - idx_asc
+      - idx_trd
+      - idx_dem
+      - idx_wan
+      - idx_cmp
+      - era_repeat_penalty
+      - era_margin_hi
+      - era_margin_lo
+      - era_min_years
+      - era_soft_min_years
+      - era_max_years
+      - era_score_floor
+      - age_years
+    output_range: [0.0, 1.5]
+    expression: "S(a) = idx(a) * (era_repeat_penalty if a == prev_archetype else 1.0); margin(y) = era_margin_hi - (era_margin_hi - era_margin_lo) * clamp((y - era_soft_min_years) / (era_max_years - era_soft_min_years), 0, 1); shift iff y >= era_max_years or (y >= era_min_years and S(a*) >= max(era_score_floor, S(current) + margin(y)))"
+    notes: "Dynamic Ages Formula A: Spring telemetry scoring across 6 archetypes (35-75y cadence, min 30y, repeat penalty 0.65, zero session.rng draws via RngUtils.stable_hash tie-break, bounded world modifiers in [-0.20, +0.20])."
+    added: 2026-12-16
+    revised: ""
+  - name: great_power_score
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/sects.md
+      - design/gdd/living-world-tick.md
+    variables:
+      - w_realms
+      - w_treasury
+      - w_territory
+      - w_prestige
+      - p_r
+      - treasury_s
+      - regions_held
+      - active_sites
+      - completed_great_projects
+      - sect_dynasty_renown
+    output_range: "[0.0, inf)"
+    expression: "w_realms * (sum(n_{s,r} * p_r) + 0.25 * sum_vassal(R_v)) + w_treasury * 100.0 * ln(1.0 + max(0.0, treasury_s) / 10000.0) + w_territory * (350.0 * regions_held + 45.0 * active_sites + 180.0 * completed_great_projects) + w_prestige * (30.0 * (H_s + I_s + M_s + Tr_s) + 80.0 * pacts + 50.0 * recent_war_wins_20y + 0.5 * sect_dynasty_renown)"
+    notes: "Dynamic Ages Formula B: Spring composite Great Power ranking across Top-6 Great Sects (<=9 active Great Sects global cap) using canonical realm weights p_r = [1, 8, 60, 400, 3000] from sects.md F8 and log-scaled treasury."
+    added: 2026-12-16
+    revised: ""
+  - name: hegemony_coalition_friction
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/sects.md
+      - design/gdd/observer-god-mode.md
+    variables:
+      - score_1
+      - score_2
+      - hegemony_ratio_threshold
+      - coalition_friction_slope
+      - coalition_friction_cap
+      - coalition_pact_bonus
+    output_range: [0.0, 35.0]
+    expression: "rho = score_1 / max(score_2, 1.0); coalition_friction = 0.0 if rho <= hegemony_ratio_threshold else min(coalition_friction_cap, round(coalition_friction_slope * (rho - 1.50))); coalition_pact_bonus = 15.0 among #2..#6 rivals with attitude(self, #1) <= -15"
+    notes: "Dynamic Ages Formula C & sects.md F23: when #1 > 1.5x #2, applies coalition attitude target penalty toward #1 and +15 mutual defensive-pact bonus among threatened rivals."
+    added: 2026-12-16
+    revised: ""
+  - name: ruin_delve_conservation
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/npc-agency-and-arcs.md
+    variables:
+      - req_amt
+      - ruin_delve_cap
+      - ruin_pool_salvage_cap
+      - pool_reserve_floor
+    output_range: [0.0, 2500.0]
+    expression: "from_stash = MoneyLedger.transfer('stash:ruin:' + u.ruin_id, actor_acct, min(req_amt, ruin_delve_cap), 'ruin_delve'); rem = max(0.0, min(req_amt, ruin_delve_cap) - from_stash); from_pool = MoneyLedger.transfer_above_floor('pool:' + s_enc, actor_acct, min(rem, ruin_pool_salvage_cap), pool_reserve_floor[s_enc], 'ruin_delve_salvage') if (rem > 0 and u.salvage_eligible) else 0.0; total_paid = from_stash + from_pool; |gap| == 0.0"
+    notes: "Dynamic Ages Formula D: strictly zero-minting Ruin delve payouts drawing first from stash:ruin:<id> and second via MoneyLedger.transfer_above_floor() respecting enclosing pool_reserve_floor (>= 2.02x comm)."
+    added: 2026-12-16
+    revised: ""
+  - name: dao_lineage_renown_and_bonus
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/npc-relationships.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/observer-god-mode.md
+    variables:
+      - renown
+      - deeds
+      - living_members
+      - lineage_cult_bonus_cap
+      - lineage_bt_bonus_cap
+      - bless
+    output_range: "[0.0, 0.08] cult / [0.0, 0.03] bt"
+    expression: "renown' = max(0.0, renown + sum(deeds) - (0.02 * renown if living_members == 0 else 0.0)); cult_bonus = min(lineage_cult_bonus_cap, max({tier_cult(L.renown)} U {bless.cult_bonus})); bt_bonus = min(lineage_bt_bonus_cap, max({tier_bt(L.renown)} U {bless.bt_bonus}))"
+    notes: "Dynamic Ages Formula E: non-stacking max() inheritable bonuses across Blood ('blood') and Master-Disciple ('su_mon') lineages plus optional GodModeOps.bless_bloodline strictly clamped to <= +8% cultivation speed (0.08) and <= +3% breakthrough (0.03), with zero spirit stones minted."
+    added: 2026-12-16
+    revised: ""
+  - name: ht_asymptotic_npc_dampener
+    status: active
+    source: design/gdd/living-world-tick.md
+    referenced_by:
+      - design/gdd/living-world-tick.md
+      - design/gdd/observer-god-mode.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/dynamic-ages-and-lineages.md
+    variables:
+      - p_bt
+      - living_ht
+      - bypass_caps
+    output_range: [0.0, 1.0]
+    expression: "ht_damp(n) = 1.0 if bypass_caps else (1.0 if n <= 4 else (0.35 if n == 5 else (0.10 if n == 6 else max(0.01, 0.10 * 0.25^(n - 6))))); p_bt_ht_eff = p_bt * ht_damp(living_ht)"
+    notes: "Living World Tick Rule 23 / Formulas B2 (Grand-Sim v2 S0.2): gentle asymptotic NPC Nascent Soul -> Soul Formation dampener holding HT 2-5 across 200y soaks. Strictly excludes player mortal breakthrough (ape5 Gate 3 untouched); bypassed only when world:w_storyteller_rules.bypass_caps == true (which latches sandbox_latched)."
+    added: 2026-12-16
+    revised: ""
+  - name: commons_pool_three_part_floor
+    status: active
+    source: design/gdd/living-world-tick.md
+    referenced_by:
+      - design/gdd/living-world-tick.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/event-engine.md
+      - design/gdd/quests.md
+    variables:
+      - reserve_mult_f
+      - comm_actual
+      - comm_pre_est
+      - comm_est
+      - last_comm_paid
+      - req_amt
+    output_range: [0.0, "inf"]
+    expression: "m['pool_reserve_floor'] = reserve_mult_f * max(comm_actual, comm_pre_est); flow_floor(m) = (reserve_mult_f + 1.0) * max(comm_est, m.last_comm_paid); out_of_tick = MoneyLedger.transfer_above_floor('pool:' + s, dst, req_amt, m['pool_reserve_floor'], cause)"
+    notes: "Living World Tick Rule 22 / Formulas F2 (Grand-Sim v2 S0.2): 3-part commons-pool reserve floor enforcing pool_min_seasons_cover >= 2.0s (0 dips): (1) persisted m['pool_reserve_floor'] (2.02x default) in WorldMoney.season(), (2) raised (reserve_mult_f + 1.0) = 3.02x import affordability floor in WorldEconomy._flows() & native world_economy_solver.hpp, (3) MoneyLedger.transfer_above_floor() on EventResolver & QuestService pool: debits (|gap| < 1e-5)."
+    added: 2026-12-16
+    revised: ""
+  - name: p_stage_advance
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/observer-god-mode.md
+    variables:
+      - abs_season
+      - stage
+      - stage_entered_season
+      - next_eligible_season
+      - stage_cooldowns
+      - base_advance
+      - arc_tempo_mult
+      - urgency_per_season
+      - stage_soft_pivot_season
+      - stage_max_seasons
+    output_range: [0.0, 1.0]
+    expression: "seasons_in_stage = max(0, abs_season - stage_entered_season); arc_stage_timed_out = seasons_in_stage >= stage_max_seasons; should_soft_pivot = (seasons_in_stage >= stage_soft_pivot_season) and (not stage_precondition_met) and (not arc_stage_timed_out); 0.0 if (abs_season < next_eligible_season or (not stage_precondition_met and not should_soft_pivot)) else clamp(base_advance[stage] * arc_tempo_mult + urgency_per_season * seasons_in_stage, 0.15, 1.0)"
+    notes: "All-Agent NPC Agency Formula G (Grand-Sim v2 arc pacing retune): stage_cooldowns=[3,4,4,3], base_advance=[0.30,0.30,0.28,0.45], season-10 soft-pivot local resolution, stage_max_seasons=16 hard timeout; yields watched-cast p50 3.0-6.0 yr, p95 <= 14.0 yr, timeout < 10%, scaled by w_storyteller_rules.arc_tempo_mult."
+    added: 2026-12-16
+    revised: ""
+  - name: p_personal_milestone
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/dynamic-ages-and-lineages.md
+    variables:
+      - tier
+      - in_arc
+      - has_active_milestone
+      - seasons_since_life_beat
+      - milestone_lull_start_seasons
+      - milestone_lull_ceiling_seasons
+      - arc_tempo_mult
+      - milestone_dur_min
+      - milestone_dur_max
+    output_range: [0.0, 0.95]
+    expression: "0.0 if (tier > 1 or in_arc or has_active_milestone or seasons_since_life_beat < milestone_lull_start_seasons) else clamp(((seasons_since_life_beat - (milestone_lull_start_seasons - 1)) / float(milestone_lull_ceiling_seasons - milestone_lull_start_seasons + 1)) * 0.95 * arc_tempo_mult, 0.0, 0.95); dur = milestone_dur_min + (rng_u32 % (milestone_dur_max - milestone_dur_min + 1))"
+    notes: "All-Agent NPC Agency Formula M (Grand-Sim v2): Tier 0/1 lull-breaker 2-beat mini-schemes (Intent -> Outcome, 3-6 seasons) ramping from 12 to 28 quiet seasons without consuming w_npc_arcs slots or actor_claims; burns forge/clan costs via MoneyLedger.burn(..., 'milestone_forge')."
+    added: 2026-12-16
+    revised: ""
 constants:
   - name: root_count_weights
     status: active
@@ -9630,12 +9951,16 @@ constants:
     referenced_by:
       - design/gdd/save-load.md
       - design/gdd/world-database.md
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/dynamic-ages-and-lineages.md
       - design/ux/game-menu.md
-    value: {snapshot_target_mib: 25, soft_warn_mib: 16, read_cap_mib: 64, slot_stem_max_utf8_bytes: 64, save_load_p95_s: 2.0}
-    unit: MiB, bytes, seconds
-    notes: "5,000+ cultivator full-snapshot JSON budget (<= 25 MiB, <= 2.0 s p95 excluding in-flight batch drain), SaveStore.read() 64 MiB defensive cap, and 64-byte UTF-8 slot stem cap."
+    # was: {snapshot_target_mib: 25, soft_warn_mib: 16, read_cap_mib: 64, slot_stem_max_utf8_bytes: 64, save_load_p95_s: 2.0} before 2026-12-16 Grand-Sim v2 Y1400 compaction target
+    value: {snapshot_target_mib: 25, soft_warn_mib: 16, read_cap_mib: 64, slot_stem_max_utf8_bytes: 64, save_load_p95_s: 2.0, y1400_gz_mib: 12, y1400_utf8_mib: 45, grand_sim_v2_added_gz_kib: 250}
+    unit: MiB, KiB, bytes, seconds
+    notes: "5,000+ cultivator full-snapshot JSON budget (<= 25 MiB uncompressed baseline, <= 2.0 s p95 excluding in-flight batch drain), SaveStore.read() 64 MiB defensive cap, 64-byte UTF-8 slot stem cap, plus hardened Grand-Sim v2 AC-NA-12 / AC-LW-49 Y1400 (800-season) compaction gate (<= 12 MiB gz / <= 45 MiB uncompressed UTF-8 / < 250 KiB gz added across v2 schemas)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-12-16"
   - name: outliner_pins_max
     status: active
     source: design/gdd/save-load.md
@@ -10041,3 +10366,182 @@ constants:
     notes: "Dedicated S11 pruning retention window (10 years = 40 seasons, independent of news_keep_years = 50) for routine non-news/non-chronicle/non-milestone type == 'npc_agency' events via a dedicated world_ticker_pruning.gd:317-335 exemption branch (exempting only tie causes, active w_npc_arcs, divine: true, and is_player / prior_player / observer_watched -- not protected_entities met_list/event_flags, met_player/attitude != 0, or cast_key/fixed)."
     added: 2026-12-14
     revised: ""
+  - name: pool_reserve_floor
+    status: active
+    source: design/gdd/living-world-tick.md
+    referenced_by:
+      - design/gdd/living-world-tick.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/event-engine.md
+      - design/gdd/quests.md
+    value: {reserve_mult_f: 2.02, flow_floor_mult: 3.02}
+    unit: seasonal commons payout multiplier
+    notes: "Living World Tick Rule 22 / Formulas F2 & Dynamic Ages Formula D: persisted m['pool_reserve_floor'] = 2.02 * max(comm_actual, comm_pre_est) in WorldMoney.season(), raised (reserve_mult_f + 1.0) = 3.02x import affordability floor in WorldEconomy._flows() & world_economy_solver.hpp, and MoneyLedger.transfer_above_floor() floor for EventResolver, QuestService, and Ruin salvage debits."
+    added: 2026-12-16
+    revised: ""
+  - name: max_god_created_cultivators
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    value: 32
+    unit: forged cultivators per save
+    notes: "observer_mode.json hard cap on GodModeOps.create_cultivator() forged NPCs per save (tracked in w_observer_state.god_created_count)."
+    added: 2026-12-16
+    revised: ""
+  - name: max_unowned_map_relics
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    value: 64
+    unit: unowned map relic lures
+    notes: "observer_mode.json hard cap on concurrent unowned map relic lures dropped via GodModeOps.drop_relic_lure() (0 cash minted; excluded from market basket supply)."
+    added: 2026-12-16
+    revised: ""
+  - name: bloodline_blessing_caps
+    status: active
+    source: design/gdd/observer-god-mode.md
+    referenced_by:
+      - design/gdd/observer-god-mode.md
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/ux/observer-and-chronicle.md
+      - production/plans/living-world-grand-sim-v2.md
+    value: {cult_bonus_cap: 0.08, bt_bonus_cap: 0.03}
+    unit: fractional bonus ceiling (+8% cult / +3% bt)
+    notes: "Non-stacking max() hard ceiling across Blood/Su Mon dao_lineages and GodModeOps.bless_bloodline() (0 cash minted; never stacks above +8% cultivation rate / +3% breakthrough)."
+    added: 2026-12-16
+    revised: ""
+  - name: max_npc_memories
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/living-world-tick.md
+      - design/ux/observer-and-chronicle.md
+    value: 16
+    unit: memory tuples per living NPC
+    notes: "npc_agency.json cap on people[pid]['memories'] ({yr, s, kind, ref_id, key, params}; S11-stripped on compacted dead strangers; evicts lowest-salience oldest non-unique entries when >16)."
+    added: 2026-12-16
+    revised: ""
+  - name: trait_evolution_cooldown_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/npc-traits.md
+    value: 60
+    unit: seasons (15 years)
+    notes: "npc_agency.json Formula L minimum cooldown between bounded personality trait shifts per NPC (<= 1 shift per 15 years, gated on >= 2 congruent memories and traits.json mutual exclusions)."
+    added: 2026-12-16
+    revised: ""
+  - name: stage_cooldowns
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: [3, 4, 4, 3]
+    unit: seasons per stage (Stages 1..4)
+    notes: "npc_emergent_arcs.json Formula G retuned per-stage minimum cooldowns (Grand-Sim v2 pacing retune alongside base_advance [0.30, 0.30, 0.28, 0.45] and stage_soft_pivot_season = 10)."
+    added: 2026-12-16
+    revised: ""
+  - name: stage_max_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 16
+    unit: seasons per arc stage
+    notes: "npc_emergent_arcs.json Formula G hard per-stage timeout forcing clean transition to FALLBACK_RESOLVED (after season-10 soft-pivot local resolution)."
+    added: 2026-12-16
+    revised: ""
+  - name: milestone_lull_start_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 12
+    unit: quiet seasons (3 years)
+    notes: "npc_agency.json Formula M quiet threshold on Tier 0/1 seasons_since_life_beat before 2-beat personal milestones begin ramping."
+    added: 2026-12-16
+    revised: ""
+  - name: milestone_lull_ceiling_seasons
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+    value: 28
+    unit: quiet seasons (7 years)
+    notes: "npc_agency.json Formula M quiet duration by which 2-beat personal milestone launch reaches near-certainty (0.95, duration 3-6 seasons)."
+    added: 2026-12-16
+    revised: ""
+  - name: max_dynamic_techniques_global
+    status: active
+    source: design/gdd/npc-agency-and-arcs.md
+    referenced_by:
+      - design/gdd/npc-agency-and-arcs.md
+      - design/gdd/cong-phap.md
+    value: 128
+    unit: dynamic forged techniques globally
+    notes: "npc_agency.json Rule 10 global cap on dynamic NPC-forged signature techniques (max_forged_per_npc = 1; cultivation bonus strictly <= +8%; falls back to relic forging or seclusion_trial when full)."
+    added: 2026-12-16
+    revised: ""
+  - name: dynamic_age_cadence_bounds
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/living-world-tick.md
+    value: {era_min_years: 30, era_soft_min_years: 35, era_max_years: 75, era_modifier_cap: 0.20, era_repeat_penalty: 0.65, era_score_floor: 0.45, gdp_baseline: 250000.0, auc_baseline: 50000.0}
+    unit: years, multiplier, spirit stones
+    notes: "dynamic_ages.json cadence, hysteresis, modifier clamp, and trade telemetry baseline constants (gdp_baseline = 250000.0, auc_baseline = 50000.0) for System #52 Dynamic Named Ages (6 archetypes, target 35-75y, min 30y, modifiers bounded inside [-0.20, +0.20])."
+    added: 2026-12-16
+    revised: "2026-12-16"
+  - name: gdp_baseline
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+    value: 250000.0
+    unit: spirit stones per 4 seasons
+    notes: "dynamic_ages.json Formula A Golden Trade telemetry normalization denominator for 4-season continental market cash turnover (gdp_turnover / max(gdp_baseline, 1.0))."
+    added: 2026-12-16
+    revised: ""
+  - name: auc_baseline
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+    value: 50000.0
+    unit: spirit stones per 4 seasons
+    notes: "dynamic_ages.json Formula A Golden Trade telemetry normalization denominator for 4-season MarketAuctions clearing volume (auction_vol / max(auc_baseline, 1.0))."
+    added: 2026-12-16
+    revised: ""
+  - name: great_power_caps
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/sects.md
+    value: {great_power_slots: 6, great_sect_global_cap: 9, hegemony_ratio_threshold: 1.50, promote_score_ratio: 0.85, promote_score_floor: 1800.0, promote_sustain_years: 3, demote_score_ratio: 0.35, demote_sustain_years: 5}
+    unit: slots, sects, ratio, score, years
+    notes: "dynamic_ages.json Great Power Top-6 ranking, <= 9 global Great Sect cap, minor-to-Great promotion/demotion thresholds, and #1 > 1.5x #2 hegemony coalition trigger."
+    added: 2026-12-16
+    revised: ""
+  - name: ruin_and_lineage_caps
+    status: active
+    source: design/gdd/dynamic-ages-and-lineages.md
+    referenced_by:
+      - design/gdd/dynamic-ages-and-lineages.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/save-load.md
+    value: {ruin_map_cap: 64, ruin_ledger_cap: 128, min_active_markets: 1, ruin_delve_cap: 2500.0, ruin_pool_salvage_cap: 300.0, dao_lineage_cap: 128, annual_series_max_points: 250, annual_series_annual_window_years: 200, annual_series_max_gz_bytes_y1400: 25600, annual_series_max_gz_bytes_500y: 35840}
+    unit: count, spirit stones, points, years, bytes
+    notes: "dynamic_ages.json caps for permanent Ruins (64 map / 128 ledger, >=1 active market floor, delve caps), Dao Lineages (128), and annual_series compaction (<=250 stored points: 200y annual + older 5y downsampled, integer-quantized Top-8 columns, <=25 KiB gz at Y1400 / <=35 KiB ceiling at 500y)."
+    added: 2026-12-16
+    revised: "2026-12-16"

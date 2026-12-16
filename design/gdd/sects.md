@@ -2,11 +2,12 @@
 
 > **Status**: In Design (redesign of the thin built system, started 2026-11-14; **F3 revised 2026-11-14** for Regional Economy & Trade #43: income reads its Formula I, the market tax applies to cash turnover; consistency check 2026-11-14)
 > **Author**: user + Claude
-> **Last Updated**: 2026-12-05 (Act V Scripted Geopolitics Backfill: `SectPolitics.set_diplomatic_state`, `open_scripted_war`, `close_scripted_war`, canonical non-positive `grudge` updates, and safe `"border_clash"` war resolution)
+> **Last Updated**: 2026-12-16 (Living World Grand-Sim v2 Addendum: Great Power Top-6 ranking & minor-to-Great promotion/demotion cap `<= 9` Great Sects, `#1 > 1.5× #2` coalition friction, Shattered Sect ruin conversion & atomic escrow/treasury conservation, reciprocal `#52` dependency)
 > **Last Verified**: 2026-11-14
 > **Implements Pillar**: A fixed world with a written history; Living world tick
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 2, 3, 4 and 7; proposals `design/world/depth/rules-proposals.md` R2, R3, R5): **every sect teaches its own công pháp lineage and admits only roots that can absorb it** (rules 2, 19b, 20b-20d, F17, F20, F21); eleven minor sects teach no element and recruit by talent or kin; moved seats carry a founder's array (rule 3a, F22). **Group 12** (2026-11-25): Băng Tâm's and Lạc Hà's arrays re-sized to +0.75 and +0.5 (F22, AC-SM-66).
 > **Amended 2026-12-05** (Act V Scripted Geopolitics Backfill): Adds `SectPolitics.set_diplomatic_state`, `open_scripted_war`, `close_scripted_war`, canonical non-positive `grudge` updates, and safe `"border_clash"` war resolution (`5%` treasury border indemnity via `money.transfer`, strictly Formula H conserved, never collapses a Great Sect) for S8 `ScriptedWorldEvents` (`living-world-tick.md` § S8.1, `AC-SM-69`).
+> **Amended 2026-12-16** (Living World Grand-Sim v2 — Dynamic Ages, Great Powers, Ruins & Dao Lineages `#52`, `dynamic-ages-and-lineages.md`): Adds Great Power Top-6 ranking & minor-to-Great Sect promotion/demotion (global cap `<= 9` active Great Sects), coalition friction when `#1 > 1.5× #2`, atomic Shattered Sect ruin conversion & escrow/treasury conservation (`sect:`/`pool:`/`stash:` sweep or `MoneyLedger.burn(..., "sect_shatter")`, enforcing `>= 1` active market continent-wide), and reciprocal dependency on `#52` (`Rules 34–37`, `F23`, `AC-SM-70..72`).
 
 ## Summary
 
@@ -358,6 +359,28 @@ Added in `src/gameplay/sects/sect_politics.gd` so S8 `ScriptedWorldEvents` (`liv
 33. **Safe `"border_clash"` War Resolution (`SectPolitics._conclude`):**
     - When a `"border_clash"` war concludes by reaching threshold (`30`), the loser pays a **5% treasury border indemnity** (`fine_amt = clampf(d_tr * 0.05, 0.0, d_tr)`) routed strictly via `money.transfer("sect:" + d.id, "sect:" + a.id, fine_amt, "border_indemnity")` — strictly Formula H conserved (`|gap| == 0`, zero spirit stones minted or burned).
     - Transfers **zero regions or sites** and never invokes `_check_fall`, guaranteeing a scripted `"border_clash"` never collapses a Great Sect. Logs `"sect_war_won"` with `{"war": w.id, "goal": w.goal, "border_indemnity": fine_paid}`.
+
+### Living World Grand-Sim v2 Addendum: Great Powers, Coalition Friction & Shattered Sect Conservation (2026-12-16)
+
+Added for System `#52` (`design/gdd/dynamic-ages-and-lineages.md`) and `GodModeOps.shatter_sect` / `found_sect` (`#50`), keeping post-1350 geopolitics fluid while strictly preserving `MoneyLedger` Formula H conservation (`|gap| < 1e-5`) and zero `session.rng` draws (`ADR-0002`):
+
+34. **Great Power Top-6 Ranking & Promotion/Demotion (Global Cap `<= 9` Active Great Sects):**
+    - Every Spring (`season == 0`), `WorldLedgers.tick_annual_spring()` (`#52` Formula B) scores all active sects by composite **`power_score`** (realms + log treasury + controlled regions/sites/Great Projects + development/pacts/victories/renown) and ranks the **Top-6** active Great Sects (*đại tông môn*) as continental **Great Powers** (*Đại Thế Lực*, `#1..#6`) inside `world:w_world_ledgers.great_powers`.
+    - **Hard Global Cap (`great_sect_global_cap = 9`):** At most **`9`** active Great Sects may exist simultaneously (including the starting `7` authored Great Sects plus any promoted minor sects or God-Mode founded Great Sects).
+    - **Minor-to-Great Sect Rise (Organic Promotion):** Alongside rebel region conquest (`AC-SM-47`, which also respects the `<= 9` cap), an active minor sect (*tiểu tông môn*) ascends to a Tier-2 Great Sect in Spring when: (a) active Great Sects `< 9`, (b) its head is at least Nascent Soul (*Nguyên Anh*, `realm_index >= 3`), (c) its `power_score` satisfies `score >= max(promote_score_floor, promote_score_ratio * lowest_gp_score)` (`1800.0` / `0.85×`) for `promote_sustain_years = 3` consecutive Springs, and (d) it is independent (`loyalty_state == "independent"`) OR its lord is Strained/Collapsing or its loyalty is `< 30` (Defiant). On promotion, its vassal bond dissolves cleanly, its seat province/region transfers cleanly to its control, and `WorldLedgers` logs `"sect_promoted"`.
+    - **Great Sect Demotion:** An active Great Sect whose `power_score` falls below `0.35×` the `#6` Great Power and that has `0` living Nascent Soul+ elders for `demote_sustain_years = 5` consecutive Springs demotes to a minor sect under the highest-attitude bordering Great Power (or independent if none border), freeing a Great Sect slot and logging `"sect_demoted"`.
+35. **Hegemony Coalition Friction (`#1 > 1.5× #2`):**
+    - Extends Formula F7's `bp` balance-of-power damper whenever ranked `#1` Great Power's `power_score` exceeds **`1.5 ×`** ranked `#2`'s `power_score` (`hegemony_ratio_threshold = 1.5`, `#52` Formula C):
+      - Every rival active Great Sect applies an additional **`coalition_friction`** (`min(35, round(40 * (rho - 1.5)))`) attitude target penalty toward `#1` in F7 (`A_tgt = ... - bp - coalition_friction - fr`).
+      - Threatened Great Powers (`#2..#6` with `attitude(self, #1) <= -15`) gain **`coalition_pact_bonus = +15`** mutual attitude target toward each other, organically accelerating defensive-pact coalitions against a snowballing hegemon and nominating `#1` for God Mode's *Spark Coalition* Story Seed (`#50`).
+36. **Shattered Sect Ruin Conversion & Atomic Escrow / Treasury Conservation:**
+    - Whenever a Great Sect falls organically (losing its last region/seat) OR is shattered via `GodModeOps.shatter_sect`, `SectPolitics` executes atomic settlement in strict order (`|gap| < 1e-5`, zero stones minted or silently deleted) — subject first to the last-active-market guard: **`GodModeOps.shatter_sect` rejects with zero mutation** when the target sect owns the continent's last active market (`active_market_count <= 1`):
+      1. **Auction Escrow Settlement:** Cancel/refund all active consigned lots and `reserved_listing_fee` escrows held by the shattered sect or its seat auction house (`MarketAuctions`), restoring bound items cleanly before treasury sweep.
+      2. **Atomic Treasury / Pool / Stash Sweep:** After refunding/settling `MarketAuctions` escrows (`reserved_listing_fee`), split the remaining `sect:<id>` balance **`50%`** to the conqueror (or if no conqueror, to the nearest active `pool:`, else `MoneyLedger.burn(..., "sect_shatter")`) and **`50%`** into **`stash:ruin:<id>`** when `status == "ruined"` (if `status == "scarred_landmark"` on organic collapse of the sole active market, route that second `50%` to the market's own surviving `pool:` instead of a ruin stash; `#52` Rule 9). Sweep any orphaned `pool:` / `stash:` accounts of a detached ruined market to the conqueror or nearest active `pool:`, else explicitly destroy any unroutable remainder via **`MoneyLedger.burn(acct, rem, "sect_shatter")`** (never zeroing fields off-ledger).
+      3. **Region / Vassal Migration & `>= 1` Active Market Floor:** **`GodModeOps.shatter_sect` rejects with zero mutation** when the target sect owns the continent's last active market; only **organic** Great Sect collapse converts a sole remaining active market seat to `status = "scarred_landmark"` (`market_detached = false`), keeping the market alive until another active market exists. Otherwise, migrate surviving regions and vassals per `AC-SM-15`, detach the seat's market (`active_market_count > 1`, `min_active_markets = 1`), and rebuild `mk_links`.
+      4. **Permanent Ruin Conversion:** Set `places[seat_id]["status"] = "ruined"` (or `"scarred_landmark"` exclusively on organic collapse of the sole active market) and register a `fallen_great_sect` Ruin in `world:w_world_ledgers.ruins` (`#52` Rules 7–9).
+37. **Reciprocal Integration with `#52` Dynamic Ages:**
+    - `SectPolitics` reads the active Dynamic Age's mild bounded modifiers (`±10–20%`, `#52` Rule 2) on war declaration willingness, war weariness gain, peace convergence, and trade/tariff friction without overriding hard war/truce/pact invariants, and reports annual roster, treasury, territory, and war telemetry to `WorldLedgers`.
 
 ### States and Transitions
 
@@ -1075,6 +1098,12 @@ difference the array makes does not (Open Questions 13).
 `lineage_share_min` 0.80 (rule 20b: a content check on authored members, safe 0.7-0.95; lower lets more outside
 methods in); `array_round` 0.05 (F22). All live in `sects.json`.
 
+### F23. Great Power Coalition Friction & Shattered Sect Conservation (new, 2026-12-16)
+
+- **Coalition Friction extension to F7:** With `rho = power_score(#1) / max(power_score(#2), 1.0)` from `#52` Formula B, whenever `rho > 1.50`, F7's target attitude toward `#1` subtracts `coalition_friction = min(35, round(40.0 * (rho - 1.50)))` (`#52` Formula C), and pairs of non-hegemon Great Powers (`#2..#6`) that both have `attitude(self, #1) <= -15` add `+15.0` to mutual `A_tgt` for defensive pacts.
+- **Shattered Sect conservation identity (Rule 36):**
+  `bal_before(sect:<id> + pool:<id> + stash:<id>) = escrow_refunds + to_conqueror + to_ruin_stash + to_market_or_nearest_pool + burned("sect_shatter")`, with `MoneyLedger |gap| < 1e-5` and `active_markets_after >= 1` (`GodModeOps.shatter_sect` rejects with zero mutation when the target owns the continent's last active market; only organic collapse uses `scarred_landmark`).
+
 **Highest risks** (from the specialists): the F3 money flow (mission fees and V_own depend on #43); F9 wars ending in
 truce too often or chính–ma feuds never ending; minor-sect solvency; the contribution stock at the top realms (a Hóa Thần
 earns contribution faster than a sect's stock refills). Each needs the 400-season simulation run.
@@ -1220,6 +1249,7 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 | Living World Tick (#28) (intake, new 2026-11-25) | Hard | The season's pool, each member with a birthplace and root; the claims of its Formulas D (F21) | Yes (`living-world-tick.md`) | Owed (claims filled under admission) |
 | NPC Relationships (#46) (kin, new 2026-11-25) | Soft | Families (parent, grandparent) for F21's kin term | Yes | Owed |
 | Provinces (#48) (new, 2026-11-25) | Soft | Seat provinces of moved seats, Phượng Minh's in `prov_phan_vu` (rule 3a; Provinces rule 2a) | Yes (`provinces.md`) | Yes (rule 2a, 2026-11-25) |
+| Dynamic Ages, Great Powers, Ruins & Dao Lineages (#52) (new, 2026-12-16) | Soft | Spring `power_score` Top-6 Great Power ranking, `<= 9` Great Sect cap promotion/demotion, `#1 > 1.5× #2` coalition friction (`F23`), and active Dynamic Age mild modifiers (`±10–20%`) | Yes (`dynamic-ages-and-lineages.md`) | Yes (`#52` lists `#26`) |
 
 **Downstream (they read this system)**
 
@@ -1240,6 +1270,7 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 | Great Projects (#49) | Soft | `free_level = ceil(I / 2)` (F2), `npc_alloc` bounded inside `_treasury_rule`'s clamped `burned` & `works_due` last-priority billing in `SectWorks.upkeep` (`ADR-0008` D7) (F3), `ho_thanh_dai_tran` `def` lift (F8), `tang_kinh_cac` Institutions equivalent & member-only pledge `cp_gain` (F12), `St`, `open_out[1..4]`, `great_project_fee` | Yes (`great-projects.md` lists `#26`) |
 | Observer & God Mode (#50) | Soft | Invokes `SectPolitics` sandbox decrees (`force_succession`, `set_relation`, `force_rebellion`, `set_vassal_loyalty`) and archives dynasties/wars in `WorldLedgers` (`w_world_ledgers`, keeping `w_wars` operational) | Yes (`design/gdd/observer-god-mode.md`) |
 | All-Agent NPC Agency, Travel & Emergent Arcs (#51) | Soft | Tracks senior ranks (`SENIOR_AND_CORE_RANKS`), sect admissions, and rivalries | Yes (`design/gdd/npc-agency-and-arcs.md`) |
+| Dynamic Ages, Great Powers, Ruins & Dao Lineages (#52) (new, 2026-12-16) | Soft | Reads sect rosters, treasuries, regions/sites, development tracks, wars, and Shattered Sect atomic ruin-conversion hooks (Rules 34–37) to drive `great_powers`, `ruins`, `dao_lineages`, and `annual_series.top_sects` | Yes (`design/gdd/dynamic-ages-and-lineages.md`) |
 
 **Back-links:** Realms (`canh-gioi.md`), Combat (`combat.md`), Quests, Cultivation Techniques and Item Database already list Sects.
 *(Amended 2026-11-25.)* Character Stats now needs a line: Sects reads realm and, for no-lean sects, one talent
@@ -1517,6 +1548,12 @@ seed, season, record id). Evidence goes to `tests/unit/sects/`, `tests/integrati
   winner via `money.transfer(..., "border_indemnity")` with `MoneyLedger` Formula H `|gap| == 0`, zero regions or sites change
   hands, and neither great sect collapses; **WHEN** (c) `SectPolitics.close_scripted_war` closes an active war with `"truce"`
   or `"pact"`, **THEN** `world:w_wars` and both sects' `wars`/`relation`/`truce` update cleanly (`attitude >= 45.0` on `"pact"`).
+- **AC-SM-70** [Logic / Integration] Rule 34 (Great Power Top-6 Ranking & `<= 9` Cap Promotion/Demotion, *2026-12-16*).
+  **GIVEN** an active minor sect with a Nascent Soul (`realm_index >= 3`) head, independent or Defiant/Strained-lord standing, and sustained `power_score` above promotion thresholds for 3 consecutive Springs, **WHEN** active Great Sects `< 9`, **THEN** it promotes cleanly to a Tier-2 Great Sect and enters `world:w_world_ledgers.great_powers` rankings; **WHEN** `9` active Great Sects already exist, **THEN** promotion defers and global active Great Sects never exceed `9`; **AND GIVEN** an active Great Sect below `0.35× #6` with `0` Nascent Soul+ elders for 5 consecutive Springs, **THEN** it demotes cleanly to a minor sect, freeing a Great Sect slot.
+- **AC-SM-71** [Logic] Rule 35, F23 (Hegemony Coalition Friction `#1 > 1.5× #2`, *2026-12-16*).
+  **GIVEN** ranked `#1` Great Power with `power_score > 1.5 × #2` (`rho = 1.90`), **WHEN** F7 attitude targets evaluate, **THEN** every rival Great Sect applies `-coalition_friction` (`-16`) toward `#1`, and pairs of threatened Great Powers (`#2..#6` with `attitude <= -15` toward `#1`) receive `+15` mutual defensive-pact attitude bonus; **WHEN** `rho <= 1.50`, **THEN** `coalition_friction == 0`.
+- **AC-SM-72** [Property / Integration] Rule 36, F23 (Shattered Sect Ruin Conversion & Atomic Escrow/Treasury Conservation, *2026-12-16*).
+  **GIVEN** a Great Sect holding consigned auction lots (`reserved_listing_fee`), non-zero `sect:`, `pool:`, and `stash:` balances, and an active regional market, **WHEN** it falls organically or is shattered via `GodModeOps.shatter_sect`, **THEN** (a) all auction escrows settle/refund first, (b) `sect:` splits `50%` to conqueror (or nearest active `pool:`, else `MoneyLedger.burn(..., "sect_shatter")`) and `50%` into `stash:ruin:<id>` when `status == "ruined"` (or into the market's own `pool:` when `status == "scarred_landmark"`), and orphaned `pool:`/`stash:` of a detached ruined market sweep to conqueror or nearest active `pool:`, else `MoneyLedger.burn(..., "sect_shatter")`, with `|gap| < 1e-5` (zero stones minted or dropped off-ledger), (c) `places[seat_id]["status"]` transitions to `"ruined"` and registers a `fallen_great_sect` Ruin in `world:w_world_ledgers.ruins`, and (d) when the target sect owns the continent's last active market, `GodModeOps.shatter_sect` **rejects with zero mutation**, whereas only **organic** Great Sect collapse converts the seat to `status = "scarred_landmark"` (`market_detached = false`) keeping the market alive (`active_markets_after >= 1`).
 
 ## Open Questions
 

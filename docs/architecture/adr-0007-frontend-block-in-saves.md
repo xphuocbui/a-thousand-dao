@@ -1,13 +1,13 @@
 # ADR-0007: The Frontend's Own Block in Save Files
 
 ## Status
-Accepted (the user's decision 2026-11-24: outliner pins "Save them"; amended 2026-11-29 for pre-job snapshot + off-main-thread write and expanded 4-key typed `"frontend"` schema aligned with `ADR-0011` Decision 5 & `save-load.md` Rules 11–12; amended 2026-12-14 for the 8-key Observer/Map `"frontend"` schema aligned with `ADR-0017`, effective on `ADR-0017` acceptance).
+Accepted (the user's decision 2026-11-24: outliner pins "Save them"; amended 2026-11-29 for pre-job snapshot + off-main-thread write and expanded 4-key typed `"frontend"` schema aligned with `ADR-0011` Decision 5 & `save-load.md` Rules 11–12; amended 2026-12-14 for the 8-key Observer/Map `"frontend"` schema aligned with `ADR-0017`; **amended 2026-12-16 — Living World Grand-Sim v2 Addendum for `era_shift` & `great_power_shift` auto-pause toggles and default `sect_realms` Observer launch lens**).
 
 ## Date
 2026-11-24
 
 ## Last Verified
-2026-12-14 (Godot 4.7.1; verified against `tests/unit/ui/ui_outliner_test.gd`, `design/gdd/save-load.md` Rules 11–12, `design/gdd/guidance-layer.md:144` Ruling A3, `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` Decisions 5 & 6.4 + 2026-12-14 Amendment, `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md`, `src/ui/greybox/map_save_coordinator.gd`, and `src/gameplay/session/game_session.gd:718-766`)
+2026-12-16 (Godot 4.7.1; amended for Living World Grand-Sim v2 against `production/plans/living-world-grand-sim-v2.md`, `design/gdd/dynamic-ages-and-lineages.md` `#52`, `design/gdd/observer-god-mode.md` `#50`, `design/gdd/npc-agency-and-arcs.md` `#51`, `design/gdd/sects.md` `#26`, `design/gdd/living-world-tick.md` `#28`, `tests/unit/ui/ui_outliner_test.gd`, `design/gdd/save-load.md` Rules 11–12, `design/gdd/guidance-layer.md:144` Ruling A3, `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` Decisions 5 & 6.4 + 2026-12-14/2026-12-16 Amendments, `docs/architecture/adr-0014-world-scale-and-simulation-budget.md`, `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md`, `src/ui/greybox/map_save_coordinator.gd`, and `src/gameplay/session/game_session.gd:718-766`)
 
 ## Decision Makers
 The user ("Save them", 2026-11-24, when asked whether outliner pins should survive a reload; 2026-11-29 ratifications of `save-load.md` Rules 11–12, `guidance-layer.md` Locked Ruling A3, and `ADR-0011` off-thread save & 4-key `"frontend"` schema), with the assistant drafting.
@@ -160,12 +160,36 @@ Preserving all prior accepted decisions above verbatim, Systems `#50 Observer & 
 4. **Amendment Validation Criteria:**
    - Unit tests in `tests/unit/ui/` and `tests/unit/session/` verify both `MapSaveCoordinator.parse_frontend_block()` and `GameSession.validate_frontend_block()` / `clear_frontend_life_block()` across all 8 keys (including all 15 allowlisted `observer_auto_pause` sub-keys: 13 canonical boolean triggers + `"preset"` + `"spoiler_safe_duels"`): valid round-trip, legacy 4-key saves, Continue-mode succession preserving all 4 Observer keys alongside `outliner_pins`, malformed `observer_last_run_speed` (`"pause"`, `10`, `null`), unknown keys / non-bool trigger values / invalid `"preset"` / non-bool `"spoiler_safe_duels"` in `observer_auto_pause`, `observer_drawer_open: true` suppressed when `sandbox_mode == false`, partial/mistyped `map_traveler_filter`, zero impact on mortal `outliner_pins`, and zero `GameSession` / `session.rng` drift.
 
+## 2026-12-16 Amendment (Living World Grand-Sim v2 Addendum — Smart Auto-Pause Toggles & Default Observer Launch Lens)
+
+Preserving all prior accepted decisions and the 2026-12-14 8-key schema above verbatim, **Living World Grand-Sim v2** (`production/plans/living-world-grand-sim-v2.md`, cross-referenced with `#52` `design/gdd/dynamic-ages-and-lineages.md`, `#50` `design/gdd/observer-god-mode.md`, `#51` `design/gdd/npc-agency-and-arcs.md`, `#26` `design/gdd/sects.md`, `#28` `design/gdd/living-world-tick.md`, `ADR-0011`, `ADR-0014`, and `ADR-0017`) extends `save["frontend"]` with zero `SAVE_VERSION` bump and zero `GameSession` / `WorldTicker` / `session.rng` coupling:
+
+1. **Additive Smart Auto-Pause Toggles (`save["frontend"].observer_auto_pause`, `15 -> 17` Allowlisted Sub-Keys):**
+   - Adds two strictly UI-only boolean trigger toggles inside `save["frontend"].observer_auto_pause` (extending the strict allowlist from 15 to **17 sub-keys**: the 13 existing trigger keys + `era_shift` + `great_power_shift` + `"preset"` + `"spoiler_safe_duels"`):
+     - **`era_shift`** (`bool`, default **`true`** across all presets and legacy upgrades): pauses Observer playback when the world transitions into a new Dynamic Named Age (`#52`).
+     - **`great_power_shift`** (`bool`, default **`true`** in standard/`"story"` and dramatic/`"everything"` presets and legacy upgrades; **`false`** under the `"quiet"` preset): pauses Observer playback on `#1` Continental Hegemon change, Great Power promotion into Top-6, or Great Sect demotion/collapse out of Top-6 (`#52:87`, `#50:109`, `#26`).
+   - **Zero Z1 Width Overhead (`0 px`):** Both toggles render strictly inside the existing Z1 Auto-Pause popover (**`0 px` extra Z1 horizontal width**), keeping the Z1 Observer `1280×720` chrome budget intact (`994 px <= 1,228 px`, leaving `234 px` free alongside the `<= 140 px` Dynamic Era Pill).
+   - **Backward-Compatible Per-Field Typed Load Guards:** Both `MapSaveCoordinator.parse_frontend_block()` and static `GameSession.validate_frontend_block()` / `clear_frontend_life_block()` validate `era_shift` and `great_power_shift` independently (`is bool`):
+     - Legacy `SAVE_VERSION = 3` saves omitting either key (or containing non-bool values) cleanly default `era_shift = true` and `great_power_shift = true` (or `great_power_shift = false` when `"preset" == "quiet"`) without aborting other `observer_auto_pause` or mortal keys.
+     - Continue-mode succession (`clear_frontend_life_block()`) preserves both keys alongside the rest of `observer_auto_pause`.
+
+2. **Default Observer Launch Map Lens (`sect_realms`):**
+   - When launching or entering detached Observer Mode without a previously saved strategic map lens preference (fresh `new_game(start_mode = "observer")`, first Observer entry, or legacy save with unset/invalid lens), `MapView` / `MapScreen` defaults to **`sect_realms`** (Political Realms lens, `#50`/`#52`/`#26`), paired with the Z4 4-pinned Observer bar (`sect_realms | live_dramas | titans_relics | terrain`) + `64 px` `[Lenses]` popover (`legacy_ruins` + the 5 existing lenses; `10` total, hotkeys `Shift+1..0` across all modes + Z4 `[Lenses]` popover click so bare `1/2/3` stay Observer speeds and bare `0` stays Mortal camera zoom-fit, `Z4 <= 480 px` at `720p`).
+   - Any optional persisted UI lens preference lives strictly inside `save["frontend"]` (never in `WorldDB` or `GameSession`), validated against the 10 allowlisted lens IDs (`sect_realms`, `live_dramas`, `titans_relics`, `legacy_ruins`, `terrain`, `development`, `goods`, `diplomatic_war`, `market_auctions`, `qi_danger`), degrading to `"sect_realms"` in Observer Mode when absent or mistyped.
+
+3. **Grand-Sim v2 Validation Criteria:**
+   - Unit tests in `tests/unit/ui/` and `tests/unit/session/` verify 17-key `observer_auto_pause` JSON round-trip, legacy 15-key and 4-key save hydration (`era_shift == true`, `great_power_shift == true`), mistyped-value fallback (`era_shift: "yes"`, `great_power_shift: 1` -> `true`), Continue-mode preservation, `0 px` extra Z1 width in `crawl_ui.gd` at `1280×720`, and default `sect_realms` Observer launch lens when saved lens is unset.
+
 ## Related
 - `docs/architecture/adr-0006-game-session-facade.md` (Decision 6: off-main-thread jobs; narrow facade)
-- `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` (Decisions 5 & 6.4 + 2026-12-14 Amendment: expanded 8-key `"frontend"` schema, typed load guards, and off-main-thread backup-swap save execution)
-- `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md` (Systems `#50` / `#51` Observer & God-Mode facade and canonical 13-key auto-pause trigger catalog)
+- `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md` (Decisions 5 & 6.4 + 2026-12-14 & 2026-12-16 Amendments: `"frontend"` schema, typed load guards, and off-main-thread backup-swap save execution)
+- `docs/architecture/adr-0014-world-scale-and-simulation-budget.md` (2026-12-14 & 2026-12-16 Amendments)
+- `docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md` (Accepted; amended 2026-12-16 — Observer & God-Mode facade, 17-key `observer_auto_pause` catalog, and `map_lens_data` strategic lenses)
 - `design/gdd/save-load.md` (Rules 11–12), `design/gdd/guidance-layer.md` (Rule 7 / Locked Ruling A3),
   `design/gdd/time-and-turn.md` (Rule 7), `design/gdd/debug-terminal.md` (OQ-5 Option A),
+  `design/gdd/sects.md` (`#26`), `design/gdd/living-world-tick.md` (`#28`),
   `design/gdd/observer-god-mode.md` (`#50`), `design/gdd/npc-agency-and-arcs.md` (`#51`),
-  `design/ux/outliner.md`, `design/ux/hud.md`, `design/ux/observer-and-chronicle.md`
+  `design/gdd/dynamic-ages-and-lineages.md` (`#52`),
+  `design/ux/outliner.md`, `design/ux/hud.md`, `design/ux/observer-and-chronicle.md`,
+  `production/plans/living-world-grand-sim-v2.md`
 - `src/ui/greybox/map_save_coordinator.gd` (`parse_frontend_block()`), `src/gameplay/session/game_session.gd` (`validate_frontend_block()`, `clear_frontend_life_block()`)
