@@ -4696,10 +4696,10 @@ formulas:
       - living_ht
       - bypass_caps
     output_range: [0.0, 1.0]
-    expression: "ht_damp(n) = 1.0 if bypass_caps else (1.0 if n <= 4 else (0.35 if n == 5 else (0.10 if n == 6 else max(0.01, 0.10 * 0.25^(n - 6))))); p_bt_ht_eff = p_bt * ht_damp(living_ht)"
-    notes: "Living World Tick Rule 23 / Formulas B2 (Grand-Sim v2 S0.2): gentle asymptotic NPC Nascent Soul -> Soul Formation dampener holding HT 2-5 across 200y soaks. Strictly excludes player mortal breakthrough (ape5 Gate 3 untouched); bypassed only when world:w_storyteller_rules.bypass_caps == true (which latches sandbox_latched)."
+    expression: "d5 = clamp(ht_damp_at_5, 0, 1); d6 = clamp(ht_damp_at_6, 0, d5); ht_damp(n) = 1.0 if bypass_caps else (1.0 if n <= 4 else (d5 if n == 5 else (d6 if n == 6 else max(min(0.01, d6 * 0.1), d6 * 0.25^(n - 6))))); p_bt_ht_eff = p_bt * ht_damp(living_ht)"
+    notes: "Living World Tick Rule 23 / Formulas B2 (Grand-Sim v2 S0.2): strictly monotone asymptotic NPC Nascent Soul -> Soul Formation dampener holding HT 2-5 across 200y soaks (calibrated world_generation.json values: ht_damp_at_5 = 0.001, ht_damp_at_6 = 0.0002 -> n=7: 0.00005, n>=8: 0.00002). Strictly excludes player mortal breakthrough (ape5 Gate 3 untouched); bypassed only when world:w_storyteller_rules.bypass_caps == true (which latches sandbox_latched)."
     added: 2026-12-16
-    revised: ""
+    revised: "2026-12-16"
   - name: commons_pool_three_part_floor
     status: active
     source: design/gdd/living-world-tick.md
@@ -4717,10 +4717,10 @@ formulas:
       - last_comm_paid
       - req_amt
     output_range: [0.0, "inf"]
-    expression: "m['pool_reserve_floor'] = reserve_mult_f * max(comm_actual, comm_pre_est); flow_floor(m) = (reserve_mult_f + 1.0) * max(comm_est, m.last_comm_paid); out_of_tick = MoneyLedger.transfer_above_floor('pool:' + s, dst, req_amt, m['pool_reserve_floor'], cause)"
-    notes: "Living World Tick Rule 22 / Formulas F2 (Grand-Sim v2 S0.2): 3-part commons-pool reserve floor enforcing pool_min_seasons_cover >= 2.0s (0 dips): (1) persisted m['pool_reserve_floor'] (2.02x default) in WorldMoney.season(), (2) raised (reserve_mult_f + 1.0) = 3.02x import affordability floor in WorldEconomy._flows() & native world_economy_solver.hpp, (3) MoneyLedger.transfer_above_floor() on EventResolver & QuestService pool: debits (|gap| < 1e-5)."
+    expression: "m['pool_reserve_floor'] = reserve_mult_f * max(comm_actual, comm_pre_est, prev_comm_paid); flow_floor(m) = (reserve_mult_f + 1.0) * max(comm_est, m.last_comm_paid); out_of_tick = MoneyLedger.transfer_above_floor('pool:' + s, dst, req_amt, m['pool_reserve_floor'], cause)"
+    notes: "Living World Tick Rule 22 / Formulas F2 (Grand-Sim v2 S0.2): 3-part commons-pool reserve floor enforcing pool_min_seasons_cover >= 2.0s (0 dips): (1) persisted m['pool_reserve_floor'] (2.06x calibrated default) in WorldMoney.season(), (2) raised (reserve_mult_f + 1.0) = 3.06x import affordability floor in WorldEconomy._flows() & native world_economy_solver.hpp, (3) MoneyLedger.transfer_above_floor() on EventResolver, QuestService, Market shop_sell/fence, and MarketPavilion pawn pool: debits (|gap| < 1e-5)."
     added: 2026-12-16
-    revised: ""
+    revised: "2026-12-16"
   - name: p_stage_advance
     status: active
     source: design/gdd/npc-agency-and-arcs.md
@@ -10220,11 +10220,11 @@ constants:
       - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
       - docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md
       - production/plans/living-world-observer-god-mode.md
-    value: 6000
+    value: 2400
     unit: fights per stride-4 Observer rating batch
-    notes: "Fight budget per stride-4 Observer rating batch in assets/data/observer_mode.json (10x-safe operating range 2,000-8,000, configurable up to 20,000 with graceful 10x throttling, default 6,000; power-rankings.md Formula J; ~250 ms on 8 workers so 10x sustains ~5.0-7.5 seasons/s with ratings ON while staying 100% speed- and pause-invariant; AC-OG-25 ranking-quality benchmark >= 42/50 top-50 overlap over 40 Observer seasons)."
+    notes: "Fight budget per stride-4 Observer rating batch in assets/data/observer_mode.json (10x-safe operating range 2,000-8,000, configurable up to 20,000 with graceful 10x throttling, calibrated Phase 0 default 2,400; power-rankings.md Formula J; sustains >= 4.0 seasons/s release 10x with ratings ON while staying 100% speed- and pause-invariant; AC-OG-25 ranking-quality benchmark >= 42/50 top-50 overlap over 40 Observer seasons)."
     added: 2026-12-14
-    revised: "2026-12-14"
+    revised: "2026-12-16"
   - name: observer_autosave_interval_sec
     status: active
     source: design/gdd/observer-god-mode.md
@@ -10375,11 +10375,11 @@ constants:
       - design/gdd/dynamic-ages-and-lineages.md
       - design/gdd/event-engine.md
       - design/gdd/quests.md
-    value: {reserve_mult_f: 2.02, flow_floor_mult: 3.02}
+    value: {reserve_mult_f: 2.06, flow_floor_mult: 3.06}
     unit: seasonal commons payout multiplier
-    notes: "Living World Tick Rule 22 / Formulas F2 & Dynamic Ages Formula D: persisted m['pool_reserve_floor'] = 2.02 * max(comm_actual, comm_pre_est) in WorldMoney.season(), raised (reserve_mult_f + 1.0) = 3.02x import affordability floor in WorldEconomy._flows() & world_economy_solver.hpp, and MoneyLedger.transfer_above_floor() floor for EventResolver, QuestService, and Ruin salvage debits."
+    notes: "Living World Tick Rule 22 / Formulas F2 & Dynamic Ages Formula D: persisted m['pool_reserve_floor'] = 2.06 * max(comm_actual, comm_pre_est, prev_comm_paid) in WorldMoney.season(), raised (reserve_mult_f + 1.0) = 3.06x import affordability floor in WorldEconomy._flows() & world_economy_solver.hpp, and MoneyLedger.transfer_above_floor() floor for EventResolver, QuestService, Market, MarketPavilion, and Ruin salvage debits."
     added: 2026-12-16
-    revised: ""
+    revised: "2026-12-16"
   - name: max_god_created_cultivators
     status: active
     source: design/gdd/observer-god-mode.md

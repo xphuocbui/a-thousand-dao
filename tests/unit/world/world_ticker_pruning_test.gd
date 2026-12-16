@@ -86,9 +86,7 @@ func test_compact_dead_strangers_preserves_all_protected_person_categories() -> 
 		"p_att_pos",
 		"p_att_neg",
 		"p_ms_player",
-		"p_ms_bt_ages",
 		"p_ms_hoa_than",
-		"p_ms_ever_sect",
 		"p_prior_player",
 		"p_prior_life",
 		"p_was_player",
@@ -151,8 +149,18 @@ func test_compact_dead_strangers_preserves_all_protected_person_categories() -> 
 		[{"other_id": "p_past_tie"}],
 		{"p_explicit_prot": true}
 	)
-	assert_eq(compacted, 1, "only unprotected control stranger compacted")
+	# S0.2: dead strangers with only `breakthrough_ages` or `ever_joined_sect` compact to stubs
+	# while preserving those two fields inside `_STUB_KEEP_KEYS`.
+	assert_eq(compacted, 3, "unprotected control + bt_ages/ever_sect strangers compacted to stubs")
 	assert_true(bool(db.get_record("people", "p_unprotected_control").get("compacted", false)), "control stranger compacted")
+	var bt_stub: Dictionary = db.get_record("people", "p_ms_bt_ages")
+	assert_true(bool(bt_stub.get("compacted", false)), "p_ms_bt_ages dead stranger compacted to stub")
+	assert_false(bt_stub.has("heavy_blob"), "p_ms_bt_ages strips non-stub heavy_blob")
+	assert_eq(bt_stub.get("breakthrough_ages", {}), {"1": 35}, "p_ms_bt_ages preserves breakthrough_ages in stub")
+	var sect_stub: Dictionary = db.get_record("people", "p_ms_ever_sect")
+	assert_true(bool(sect_stub.get("compacted", false)), "p_ms_ever_sect dead stranger compacted to stub")
+	assert_false(sect_stub.has("heavy_blob"), "p_ms_ever_sect strips non-stub heavy_blob")
+	assert_true(bool(sect_stub.get("ever_joined_sect", false)), "p_ms_ever_sect preserves ever_joined_sect in stub")
 
 	for pid in protected_ids:
 		var rec: Dictionary = db.get_record("people", pid)

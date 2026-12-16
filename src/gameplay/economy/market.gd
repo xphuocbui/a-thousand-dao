@@ -1773,10 +1773,11 @@ func _book_trade(c: Character, ctx: Dictionary, value: float, price: int, buy: b
 	var money := MoneyLedger.new(_db, c)
 	var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
 	var pool: String = "pool:%s" % str(m_rec.sect_id)
+	var pool_floor: float = maxf(0.0, float(m_rec.get("pool_reserve_floor", 0.0)))
 	var moved: int = (
 		int(money.transfer("player", pool, price, "shop_buy"))
 		if buy
-		else int(money.transfer(pool, "player", price, "shop_sell"))
+		else int(money.transfer_above_floor(pool, "player", price, pool_floor, "shop_sell"))
 	)
 	if buy and moved > 0:
 		m_rec["turnover_player"] = float(m_rec.get("turnover_player", 0.0)) + moved
@@ -1954,8 +1955,10 @@ func sell_bulk_quote(c: Character, sheet: StatSheet, place_id: String, item_id: 
 	var pool_avail: int = -1
 	var capped_offer: int = total
 	if not ctx.is_empty():
-		var pool: String = "pool:%s" % str(_db.get_record(WorldEconomy.TABLE, str(ctx.market)).sect_id)
-		pool_avail = int(floorf(MoneyLedger.new(_db, c).balance(pool)))
+		var m_q: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
+		var pool: String = "pool:%s" % str(m_q.sect_id)
+		var pool_floor_q: float = maxf(0.0, float(m_q.get("pool_reserve_floor", 0.0)))
+		pool_avail = maxi(0, int(floorf(maxf(0.0, MoneyLedger.new(_db, c).balance(pool) - pool_floor_q))))
 		if is_single_crafted and pool_avail < total:
 			capped_offer = maxi(0, pool_avail)
 	return {
@@ -2152,7 +2155,8 @@ func phu_bao_collector_quote(c: Character, item: Dictionary, place_id: String = 
 			cfg, "talisman", float(m.get("player", {}).get("sold_at", {}).get(eff_pid, {}).get("talisman4", 0.0)), dp_t4
 		)
 	var offer_raw: int = maxi(1, int(floor(float(v_pb) * ratio * slip_eff)))
-	var pool_avail: int = int(floorf(MoneyLedger.new(_db, c).balance("pool:%s" % sect_id)))
+	var pb_floor: float = maxf(0.0, float(m.get("pool_reserve_floor", 0.0)))
+	var pool_avail: int = maxi(0, int(floorf(maxf(0.0, MoneyLedger.new(_db, c).balance("pool:%s" % sect_id) - pb_floor))))
 	if pool_avail < 1:
 		return _pb_quote(false, "pool_empty", 3, v_pb, slip_eff, offer_raw, 0, 0, true, offer_raw, sect_id)
 	var capped_offer: int = mini(pool_avail, offer_raw)
@@ -2255,13 +2259,17 @@ func sell_phu_bao_collector(c: Character, place_id: String, item_id: String, opt
 				"paid": 0,
 			}
 		)
-	var paid: int = MoneyLedger.player_take(
-		_db,
-		c,
-		"" if branch == 1 else ("pool:%s" % str(q.get("sect_id", ""))),
-		float(offer_raw if branch == 1 else capped_offer),
-		"phu_bao_sell"
-	)
+	var paid: int
+	if branch == 1:
+		paid = MoneyLedger.player_take(_db, c, "", float(offer_raw), "phu_bao_sell")
+	else:
+		var pb_sid: String = str(q.get("sect_id", ""))
+		var pb_floor: float = MoneyLedger.pool_reserve_floor_of(_db, pb_sid)
+		paid = int(
+			MoneyLedger.new(_db, c).transfer_above_floor(
+				"pool:%s" % pb_sid, MoneyLedger.PLAYER, float(capped_offer), pb_floor, "phu_bao_sell"
+			)
+		)
 	var iname: String = str(item.get("name", item_id))
 	_db.remove("items", item_id)
 	clear_natal_on_voluntary_outbound(c, item_id)
@@ -2788,12 +2796,14 @@ func _fence_pool_cap_status(pool_id: String, pool_bal: int, bm_cfg: Dictionary) 
 	var pl_v: Variant = m_rec.get("player", null) if not m_rec.is_empty() else null
 	var paid_so_far: int = int((pl_v as Dictionary).get("fence_paid_season", 0)) if pl_v is Dictionary else 0
 	var cap_rem: int = maxi(0, season_cap - paid_so_far)
+	var floor_f: float = maxf(0.0, float(m_rec.get("pool_reserve_floor", 0.0))) if not m_rec.is_empty() else 0.0
+	var spendable_bal: int = maxi(0, int(floorf(maxf(0.0, float(pool_bal) - floor_f))))
 	return {
 		"market": m_rec,
 		"season_cap": season_cap,
 		"paid_so_far": paid_so_far,
 		"cap_remaining": cap_rem,
-		"avail": mini(pool_bal, cap_rem),
+		"avail": mini(spendable_bal, cap_rem),
 	}
 
 
@@ -3005,8 +3015,11 @@ func fence_item(c: Character, place_id: String, item_id: String, opts: Dictionar
 	var was_split: bool = unit_id != item_id
 	var payout: int = int(q.capped_offer)
 	var ledger := MoneyLedger.new(_db, c)
-	var paid: int = int(ledger.transfer(str(q.pool_id), MoneyLedger.PLAYER, float(payout), "black_market_fence"))
 	var m_sid: String = str(q.pool_id).trim_prefix("pool:")
+	var floor_f: float = MoneyLedger.pool_reserve_floor_of(_db, m_sid)
+	var paid: int = int(
+		ledger.transfer_above_floor(str(q.pool_id), MoneyLedger.PLAYER, float(payout), floor_f, "black_market_fence")
+	)
 	if m_sid != "" and paid > 0:
 		var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(m_sid))
 		if not m_rec.is_empty():

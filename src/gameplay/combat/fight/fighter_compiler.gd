@@ -882,8 +882,11 @@ static func character_build_file(
 		if (sheet != null and sheet.has_valid_cached_control(c))
 		else CombatPower.controlled(c, gd, db, sheet)
 	)
+	var art_for_ranking: bool = bool(fight_prep.get("for_ranking", false))
 	var art_nums: Array = (
-		CombatPower.artifact_numbers(c, gd, db, sheet, control) if not (control.used as Array).is_empty() else []
+		CombatPower.artifact_numbers(c, gd, db, sheet, control, art_for_ranking)
+		if not (control.used as Array).is_empty()
+		else []
 	)
 	var pools: Dictionary = pool_sizes(c, gd, sheet, r)
 	var layers: Array = Array(base.layers).duplicate()
@@ -1722,8 +1725,9 @@ static func build_swap_baseline(
 	):
 		if to_engine.has(str(el)) and c_base.linh_can.purity(str(el)) > 0.0:
 			purity[to_engine[str(el)]] = c_base.linh_can.purity(str(el))
+	var eff_tree: DaoDoTree = tree if tree != null else DaoDoTree.load_map(gd)
 	var build_held: Array = _merge_held_effects_list(
-		DaoDoTree.load_map(gd).held_effects(c_base),
+		eff_tree.held_effects(c_base),
 		DaoWay.held_effects(c_base, gd),
 		DaoDoMastery.held_effects(c_base, gd)
 	)
@@ -1902,8 +1906,9 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 		if sheet_swap.has_valid_cached_control(c_swap)
 		else CombatPower.controlled(c_swap, gd, db, sheet_swap)
 	)
+	var art_for_ranking_swap: bool = bool(eff_opts.get("for_ranking", false))
 	var art_nums: Array = (
-		CombatPower.artifact_numbers(c_swap, gd, db, sheet_swap, control)
+		CombatPower.artifact_numbers(c_swap, gd, db, sheet_swap, control, art_for_ranking_swap)
 		if not (control.used as Array).is_empty()
 		else []
 	)

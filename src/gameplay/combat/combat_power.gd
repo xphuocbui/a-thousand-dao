@@ -453,7 +453,8 @@ static func _collect_artifact_numbers(
 	ccfg: Dictionary,
 	used_arts: Array,
 	want_records: bool,
-	collect_arrays: bool
+	collect_arrays: bool,
+	for_ranking: bool = false
 ) -> Array:
 	var single: bool = sheet.has_flag("single_artifact")
 	var art_cfg: Dictionary = ccfg.art_f
@@ -462,9 +463,14 @@ static func _collect_artifact_numbers(
 	var single_mult: float = float(art_eq.single_artifact_keystone_mult)
 	var base_mult: float = 1.0 + sheet.total("artifact_power_pct") / 100.0
 	var natal_id: String = c.natal_item_id if not c.natal_paused else ""
-	var active_natal_mult: float = (
-		BuildGenerator.natal_mult(gd, c, Ties.now(db) if db != null else 0) if natal_id != "" else 1.0
-	)
+	var active_natal_mult: float = 1.0
+	if natal_id != "":
+		var now_s: int = Ties.now(db) if db != null else 0
+		active_natal_mult = (
+			BuildGenerator.natal_mult_for_ranking(gd, c, now_s)
+			if for_ranking
+			else BuildGenerator.natal_mult(gd, c, now_s)
+		)
 	var has_cap1: bool = not c.capabilities.is_empty() and c.has_capability(1)
 	var cap1_atk_pct: float = float(ccfg.cap1_attack_pct) if has_cap1 else 0.0
 	var base_counts: Dictionary = {}
@@ -550,11 +556,11 @@ static func _collect_artifact_numbers(
 
 ## The attack and defence of each artifact [param c] controls, as built: the piece's numbers times uncapped
 static func artifact_numbers(
-	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, control: Dictionary = {}
+	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, control: Dictionary = {}, for_ranking: bool = false
 ) -> Array:
 	if control.is_empty():
 		control = controlled(c, gd, db, sheet)
-	return _collect_artifact_numbers(c, gd, db, sheet, control, _cp_cfg(gd), [], true, false)
+	return _collect_artifact_numbers(c, gd, db, sheet, control, _cp_cfg(gd), [], true, false, for_ranking)
 
 
 ## Resolves a duel. Win chance = A^k / (A^k + B^k) + (Khí vận A - Khí vận B) x k2, clamped.

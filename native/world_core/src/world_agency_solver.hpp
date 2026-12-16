@@ -161,6 +161,28 @@ inline int32_t hook_severity(uint8_t hk) {
 	}
 }
 
+// Exact mirror of RatingService.world_fight_chance_fast() + PanelSearch.expected() (Formulas F, ADR-0014).
+inline double agency_elo_win_chance(
+		double r_a,
+		double r_b,
+		double vit_a_raw,
+		double vit_b_raw,
+		double r_floor_v,
+		double r_he,
+		double ln10,
+		double kv_a,
+		double kv_b,
+		double kv_per_pt,
+		double min_c,
+		double max_c) {
+	const double vit_a = vit_a_raw > r_floor_v ? vit_a_raw : r_floor_v;
+	const double vit_b = vit_b_raw > r_floor_v ? vit_b_raw : r_floor_v;
+	const double roll_a = r_a + r_he * std::log(vit_a) / ln10;
+	const double roll_b = r_b + r_he * std::log(vit_b) / ln10;
+	const double expected_a = 1.0 / (1.0 + std::pow(10.0, (roll_b - roll_a) / 400.0));
+	return clamp_d(expected_a + (kv_a - kv_b) * kv_per_pt, min_c, max_c);
+}
+
 } // namespace ag_detail
 
 // =================================================================================================

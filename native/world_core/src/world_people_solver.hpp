@@ -39,6 +39,24 @@ inline int32_t ppl_clamp_i32(int32_t v, int32_t lo, int32_t hi) {
 	return v < lo ? lo : (v > hi ? hi : v);
 }
 
+// Living World Tick Rule 23 / Formula B2: strictly monotone asymptotic NPC NA->HT breakthrough dampener (player-exempt).
+inline double ht_breakthrough_dampener(int32_t living_ht, bool bypass_caps, double damp_at_5, double damp_at_6) {
+	if (bypass_caps || living_ht < 5) {
+		return 1.0;
+	}
+	const double d5 = ppl_clamp_d(damp_at_5, 0.0, 1.0);
+	if (living_ht == 5) {
+		return d5;
+	}
+	const double d6 = ppl_clamp_d(damp_at_6, 0.0, d5);
+	if (living_ht == 6) {
+		return d6;
+	}
+	const double floor_v = std::min(0.01, d6 * 0.1);
+	const double v = d6 * std::pow(0.25, static_cast<double>(living_ht - 6));
+	return v > floor_v ? v : floor_v;
+}
+
 } // namespace detail
 
 // =================================================================================================
@@ -112,6 +130,10 @@ struct S2PeopleInputs {
 	double tp_m_hi = 2.0;
 	double fam_min_age = 34.0;
 	int32_t start_idx = 0;
+	int32_t living_ht = -1; // < 0 => count living non-player non-beast realm>=4 before loop
+	double ht_damp_at_5 = 0.35;
+	double ht_damp_at_6 = 0.10;
+	bool ht_bypass_caps = false;
 	bool tp_use_formula = true;
 	bool has_traits_file = true;
 	bool track_families = true;
@@ -139,6 +161,8 @@ struct S2PeopleOutputs {
 	std::vector<uint8_t> new_bt_fate_authored;
 	std::vector<int32_t> stage_up_slots;
 	std::vector<int32_t> breakthrough_slots;
+	// Packed visitation-order op stream: (sub_idx << 3) | kind (0=fade..6=bt).
+	std::vector<int32_t> sparse_ops;
 
 	// Pre-packed downstream SoA arrays for S3/S4/S5/S6/S7.
 	std::vector<int32_t> soa_slot;
@@ -158,6 +182,7 @@ struct S2PeopleOutputs {
 	std::vector<int32_t> sect_heads_flat;    // [n_sects * n_realms]
 
 	int32_t cultivators = 0;
+	int32_t out_living_ht = 0;
 	uint64_t out_rng_state = 0;
 	int32_t resume_idx = -1; // -1 = finished; >= 0 = next living_slots index after sect-leader death
 };
@@ -180,6 +205,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	out.new_bt_fate_authored.clear();
 	out.stage_up_slots.clear();
 	out.breakthrough_slots.clear();
+	out.sparse_ops.clear();
 
 	out.soa_slot.clear();
 	out.soa_rl.clear();
@@ -194,6 +220,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	out.fam_parent_slots.clear();
 
 	out.cultivators = 0;
+	out.out_living_ht = in.living_ht >= 0 ? in.living_ht : 0;
 	out.out_rng_state = in.rng_state;
 	out.resume_idx = -1;
 
@@ -294,6 +321,23 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	int32_t *bt_r_w = out.bt_fate_realm.data();
 	uint8_t *bt_ok_w = out.bt_fate_ok.data();
 
+	int32_t living_ht = in.living_ht;
+	if (living_ht < 0) {
+		living_ht = 0;
+		for (int32_t hi = 0; hi < n_living; ++hi) {
+			const int32_t hsl = in.living_slots[hi];
+			if (hsl < 0 || hsl >= n_slots) {
+				continue;
+			}
+			const uint8_t hfl = flags_w[hsl];
+			if ((hfl & PPL_FLAG_ALIVE) != 0u && (hfl & PPL_FLAG_IS_PLAYER) == 0u &&
+					(hfl & PPL_FLAG_IS_BEAST) == 0u && realm_w[hsl] >= 4) {
+				living_ht += 1;
+			}
+		}
+	}
+	out.out_living_ht = living_ht;
+
 	for (int32_t i = start; i < n_living; ++i) {
 		const int32_t sl = in.living_slots[i];
 		if (sl < 0 || sl >= n_slots) {
@@ -339,7 +383,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 
 		// NPC Traits fade trigger check (exact match to world_ticker.gd:478-493).
 		if (in.min_trait_expire != nullptr && in.min_trait_expire[sl] <= in.abs_season) {
+			const int32_t sub_idx = static_cast<int32_t>(out.fade_slots.size());
 			out.fade_slots.push_back(sl);
+			out.sparse_ops.push_back((sub_idx << 3) | 0);
 		}
 
 		// Lifespan calculation (base + curved lifespan_bonus + perk lifespan_pct multiplier).
@@ -366,10 +412,16 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 		// Old-age death check.
 		if (new_age >= lifespan) {
 			flags_w[sl] = static_cast<uint8_t>(fl & ~PPL_FLAG_ALIVE);
+			const int32_t sub_idx = static_cast<int32_t>(out.death_slots.size());
 			out.death_slots.push_back(sl);
+			out.sparse_ops.push_back((sub_idx << 3) | 1);
+			if (!is_beast && realm_index >= 4 && living_ht > 0) {
+				living_ht -= 1;
+			}
 			if (!is_beast && (fl & PPL_FLAG_IS_SECT_LEADER) != 0u) {
 				// Sect leader died: checkpoint PCG32 state so GDScript promotes successor before later rolls.
 				out.out_rng_state = pcg.state;
+				out.out_living_ht = living_ht;
 				out.resume_idx = (i + 1 < n_living) ? (i + 1) : -1;
 				return;
 			}
@@ -387,9 +439,11 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					fl = static_cast<uint8_t>(fl & ~PPL_FLAG_HAS_WANING);
 				}
 				flags_w[sl] = fl;
+				const int32_t sub_idx = static_cast<int32_t>(out.waning_slots.size());
 				out.waning_slots.push_back(sl);
 				out.waning_new_bit.push_back(should_wane ? 1u : 0u);
 				out.waning_lifespan.push_back(lifespan);
+				out.sparse_ops.push_back((sub_idx << 3) | 2);
 			}
 		}
 
@@ -402,7 +456,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 				continue;
 			}
 			if (o_slot < 0 || o_slot >= n_slots || (flags_w[o_slot] & PPL_FLAG_ALIVE) == 0u) {
+				const int32_t sub_idx = static_cast<int32_t>(out.beast_orphan_slots.size());
 				out.beast_orphan_slots.push_back(sl);
+				out.sparse_ops.push_back((sub_idx << 3) | 3);
 				continue;
 			}
 			beast_owner_realm = realm_w[o_slot];
@@ -449,7 +505,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			// RNG draw site #1: stage progression roll.
 			if (static_cast<double>(pcg.randf()) < p_stage * em_v * (1.0 + tie_pct * 0.01)) {
 				stage_w[sl] = stage + 1;
+				const int32_t sub_idx = static_cast<int32_t>(out.stage_up_slots.size());
 				out.stage_up_slots.push_back(sl);
+				out.sparse_ops.push_back((sub_idx << 3) | 5);
 			}
 		} else if (realm_index < in.n_realms - 1) {
 			const int32_t max_r_allowed = is_beast
@@ -499,17 +557,28 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					}
 					bt_r_w[sl] = realm_index;
 					bt_ok_w[sl] = fate_ok ? 1u : 0u;
+					const int32_t sub_idx = static_cast<int32_t>(out.new_bt_fate_slots.size());
 					out.new_bt_fate_slots.push_back(sl);
 					out.new_bt_fate_realm.push_back(realm_index);
 					out.new_bt_fate_ok.push_back(fate_ok ? 1u : 0u);
 					out.new_bt_fate_authored.push_back(is_auth);
+					out.sparse_ops.push_back((sub_idx << 3) | 4);
 				}
 				// RNG draw site #3: fated breakthrough attempt (short-circuited when !fate_ok).
-				if (fate_ok && static_cast<double>(pcg.randf()) < in.fated_bt_p) {
+				// Living World Tick Rule 23 / Formula B2: asymptotic HT >= 5 NPC dampener (player-exempt).
+				const double eff_bt_p = (!is_beast && realm_index == 3)
+						? (in.fated_bt_p * detail::ht_breakthrough_dampener(living_ht, in.ht_bypass_caps, in.ht_damp_at_5, in.ht_damp_at_6))
+						: in.fated_bt_p;
+				if (fate_ok && static_cast<double>(pcg.randf()) < eff_bt_p) {
 					realm_index += 1;
 					realm_w[sl] = realm_index;
 					stage_w[sl] = 0;
+					const int32_t sub_idx = static_cast<int32_t>(out.breakthrough_slots.size());
 					out.breakthrough_slots.push_back(sl);
+					out.sparse_ops.push_back((sub_idx << 3) | 6);
+					if (!is_beast && realm_index == 4) {
+						living_ht += 1;
+					}
 				}
 			}
 		}
@@ -559,6 +628,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	}
 
 	out.out_rng_state = pcg.state;
+	out.out_living_ht = living_ht;
 	out.resume_idx = -1;
 }
 

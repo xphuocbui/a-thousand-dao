@@ -2061,14 +2061,22 @@ func _pay_player_cash(player: Character, quest: Dictionary, amount: int, cause: 
 			paid += got_b
 			remaining -= float(got_b)
 		if remaining > 0.0 and market_sect != "":
-			var got_p: int = int(money.transfer("pool:%s" % market_sect, MoneyLedger.PLAYER, remaining, cause))
+			var floor_b: float = MoneyLedger.pool_reserve_floor_of(_db, market_sect)
+			var got_p: int = int(
+				money.transfer_above_floor("pool:%s" % market_sect, MoneyLedger.PLAYER, remaining, floor_b, cause)
+			)
 			paid += got_p
 			remaining -= float(got_p)
+			if remaining > 0.0:
+				var got_st_b: int = int(money.transfer("stash:%s" % market_sect, MoneyLedger.PLAYER, remaining, cause))
+				paid += got_st_b
+				remaining -= float(got_st_b)
 		if remaining > 0.0 and _db.count(WorldEconomy.TABLE) == 0:
 			var got_m2: int = int(money.mint(MoneyLedger.PLAYER, remaining, cause))
 			paid += got_m2
 		return paid
-	# Standard stage / final cash reward: draw from offerer -> offerer_sect -> market pool -> fallback mint.
+	# Standard stage / final cash reward: draw from offerer -> offerer_sect -> floored market pool -> stash -> truncate
+	# (living-world-tick.md Rule 22 / Formulas F2: no silent on-continent mint fallback when floored).
 	if offer_kind != "board" and off_root != "":
 		var orec: Dictionary = _db.get_record("people", off_root)
 		if not orec.is_empty() and bool(orec.get("alive", false)):
@@ -2090,10 +2098,17 @@ func _pay_player_cash(player: Character, quest: Dictionary, amount: int, cause: 
 		paid += got_s
 		remaining -= float(got_s)
 	if remaining > 0.0 and market_sect != "":
-		var got_p: int = int(money.transfer("pool:%s" % market_sect, MoneyLedger.PLAYER, remaining, cause))
+		var floor_m: float = MoneyLedger.pool_reserve_floor_of(_db, market_sect)
+		var got_p: int = int(
+			money.transfer_above_floor("pool:%s" % market_sect, MoneyLedger.PLAYER, remaining, floor_m, cause)
+		)
 		paid += got_p
 		remaining -= float(got_p)
-	if remaining > 0.0:
+		if remaining > 0.0:
+			var got_st_m: int = int(money.transfer("stash:%s" % market_sect, MoneyLedger.PLAYER, remaining, cause))
+			paid += got_st_m
+			remaining -= float(got_st_m)
+	if remaining > 0.0 and _db.count(WorldEconomy.TABLE) == 0:
 		var got_m: int = int(money.mint(MoneyLedger.PLAYER, remaining, cause))
 		paid += got_m
 	return paid
@@ -2125,7 +2140,9 @@ func _orphan_has_solvent_payer(quest: Dictionary) -> bool:
 		if place_id != "" and _db.has_record("places", place_id):
 			var ms: String = MoneyLedger.market_sect_of(_db, place_id)
 			if ms != "":
-				return MoneyLedger.new(_db, null).balance("pool:%s" % ms) > 0.0
+				var led_o := MoneyLedger.new(_db, null)
+				var floor_o: float = MoneyLedger.pool_reserve_floor_of(_db, ms)
+				return (led_o.balance("pool:%s" % ms) - floor_o) > 0.0 or led_o.balance("stash:%s" % ms) > 0.0
 			# Town in a minimal non-market fixture still pays for its own board.
 			return _db.count(WorldEconomy.TABLE) == 0
 		return false

@@ -45,6 +45,49 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, demographics: _Dem
 	_demographics = demographics
 
 
+## Living World Tick Rule 23 / Formula B2: strictly monotone asymptotic NPC NA->HT (`realm 3 -> 4`) breakthrough dampener.
+## Strictly player-exempt; bypassed only when `world:w_storyteller_rules.bypass_caps == true`.
+static func ht_breakthrough_dampener(
+	living_ht: int, bypass_caps: bool = false, damp_at_5: float = 0.35, damp_at_6: float = 0.10
+) -> float:
+	if bypass_caps or living_ht < 5:
+		return 1.0
+	var d5: float = clampf(damp_at_5, 0.0, 1.0)
+	if living_ht == 5:
+		return d5
+	var d6: float = clampf(damp_at_6, 0.0, d5)
+	if living_ht == 6:
+		return d6
+	var floor_v: float = minf(0.01, d6 * 0.1)
+	return maxf(floor_v, d6 * pow(0.25, float(living_ht - 6)))
+
+
+## Counts living non-player, non-beast Soul Formation (`realm_index >= 4`) cultivators in [param living_list].
+static func count_living_ht(living_list: Array) -> int:
+	var n: int = 0
+	for raw_p in living_list:
+		var p: Dictionary = raw_p as Dictionary
+		if (
+			bool(p.get("alive", false))
+			and not bool(p.get("is_player", false))
+			and not bool(p.get("is_beast", false))
+			and int(p.get("realm_index", 0)) >= 4
+		):
+			n += 1
+	return n
+
+
+## Reads Formula B2 HT dampener knobs (`bypass_caps`, `damp_at_5`, `damp_at_6`) for the current tick.
+func ht_dampener_config() -> Dictionary:
+	var rules_rec: Dictionary = _db.peek_record("world", "w_storyteller_rules") if _db != null else {}
+	var tick_cfg: Dictionary = _gd.world_gen().get("tick", {}) as Dictionary if _gd != null else {}
+	return {
+		"bypass_caps": bool(rules_rec.get("bypass_caps", false)),
+		"damp_at_5": float(tick_cfg.get("ht_damp_at_5", 0.35)),
+		"damp_at_6": float(tick_cfg.get("ht_damp_at_6", 0.10)),
+	}
+
+
 ## S2 simulation helper `ensure_s2_luts` for [WorldTicker].
 func ensure_s2_luts() -> void:
 	var gid: int = _gd.get_instance_id()
@@ -321,7 +364,7 @@ func _s2_process_sparse_events(
 	var seg_new_bt_auth: PackedByteArray = res.new_bt_fate_authored
 	var seg_stage: PackedInt32Array = res.stage_up_slots
 	var seg_bt: PackedInt32Array = res.breakthrough_slots
-	if seg_death.is_empty() and (seg_stage.is_empty() or seg_bt.is_empty()):
+	if seg_death.is_empty():
 		for sl in seg_fade:
 			_s2_apply_fade(sl, slot_recs, abs_season)
 		for wi in seg_waning.size():
@@ -338,6 +381,42 @@ func _s2_process_sparse_events(
 			_s2_apply_stage_up(sl, slot_recs, seed_str, abs_season, update_power)
 		for sl in seg_bt:
 			_s2_apply_breakthrough(sl, slot_recs, year, season, seed_str, abs_season, update_power, texts, news)
+		return
+	if res.has("sparse_ops"):
+		var sparse_ops: PackedInt32Array = res.sparse_ops
+		for op in sparse_ops:
+			var op_kind: int = op & 7
+			var op_idx: int = op >> 3
+			match op_kind:
+				0:
+					_s2_apply_fade(seg_fade[op_idx], slot_recs, abs_season)
+				1:
+					_s2_apply_death(seg_death[op_idx], slot_recs, year, season, money, news, inh_box)
+				2:
+					_s2_apply_waning(
+						seg_waning[op_idx],
+						seg_waning_life[op_idx],
+						slot_recs,
+						waning_touches_slots,
+						tree_ref_s2,
+						abs_season
+					)
+				3:
+					_s2_apply_beast_orphan(seg_orphan[op_idx], slot_recs)
+				4:
+					_s2_apply_new_bt_fate(
+						seg_new_bt[op_idx],
+						seg_new_bt_r[op_idx],
+						seg_new_bt_ok[op_idx] != 0,
+						seg_new_bt_auth[op_idx] != 0,
+						slot_recs
+					)
+				5:
+					_s2_apply_stage_up(seg_stage[op_idx], slot_recs, seed_str, abs_season, update_power)
+				6:
+					_s2_apply_breakthrough(
+						seg_bt[op_idx], slot_recs, year, season, seed_str, abs_season, update_power, texts, news
+					)
 		return
 	var pos_lists: Array = [
 		_find_positions_monotone(living_slots_snap, seg_fade, seg_start),
@@ -506,6 +585,11 @@ func run_s2_people_native(
 	var reg_np_heads_flat := PackedInt32Array()
 	var reg_pop_flat := PackedInt32Array()
 	var sect_heads_flat := PackedInt32Array()
+	var ht_cfg: Dictionary = ht_dampener_config()
+	var ht_bypass_caps: bool = bool(ht_cfg["bypass_caps"])
+	var ht_damp_at_5: float = float(ht_cfg["damp_at_5"])
+	var ht_damp_at_6: float = float(ht_cfg["damp_at_6"])
+	var cur_living_ht: int = -1
 	while true:
 		var s2_params := {
 			"living_slots": living_slots_snap,
@@ -539,6 +623,10 @@ func run_s2_people_native(
 			"tp_use_formula": tp_use_formula,
 			"fam_min_age": fam_min_age_s2,
 			"start_idx": seg_start,
+			"living_ht": cur_living_ht,
+			"ht_damp_at_5": ht_damp_at_5,
+			"ht_damp_at_6": ht_damp_at_6,
+			"ht_bypass_caps": ht_bypass_caps,
 			"has_traits_file": has_traits_file,
 			"track_families": track_families,
 		}
@@ -580,8 +668,11 @@ func run_s2_people_native(
 				"sect_heads_flat": sect_heads_flat,
 				"inh_idx": inh_box[0],
 				"living_slots_snap": living_slots_snap,
+				"living_ht": cur_living_ht,
 			}
 		var resume_idx: int = int(res.resume_idx)
+		if res.has("living_ht"):
+			cur_living_ht = int(res.living_ht)
 		var seg_end_excl: int = resume_idx if resume_idx >= 0 else n_living
 		var single_fast: bool = seg_count == 0 and resume_idx < 0
 		var seg_soa_slot: PackedInt32Array = res.soa_slot
@@ -647,7 +738,8 @@ func run_s2_people_native(
 			_add_i32(sect_heads_flat, res.sect_heads_flat)
 		if resume_idx < 0 or resume_idx >= n_living:
 			break
-		_db.ensure_people_soa()
+		if not _db.flush_s2_dirty_queue(player_id):
+			slot_recs = _db.slot_records_view()
 		seg_start = resume_idx
 		seg_count += 1
 	if multi_seg:

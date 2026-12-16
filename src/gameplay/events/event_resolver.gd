@@ -2098,7 +2098,10 @@ func _apply(
 			if amt < 0:
 				amt = -MoneyLedger.player_pay(_db, c, payee, mini(-amt, c.linh_thach), "event")
 			else:
-				amt = MoneyLedger.player_take(_db, c, payee, amt, "event")
+				if payee.begins_with("pool:") and _db.count(WorldEconomy.TABLE) > 0:
+					amt = _take_from_pool_or_stash_player(c, payee.substr(5), float(amt), "event")
+				else:
+					amt = MoneyLedger.player_take(_db, c, payee, amt, "event")
 				rctx["paid"] = int(rctx.get("paid", 0)) + amt
 				if req_amt > 0 and amt <= 0:
 					rctx["had_zero_grant"] = true
@@ -3423,7 +3426,17 @@ func _apply_npc_effect(
 				return
 			var ledger := MoneyLedger.new(_db)
 			if amt > 0.0:
-				ledger.transfer(counter, "npc:%s" % pid, amt, "npc_event")
+				if counter.begins_with("pool:"):
+					var pool_sid: String = counter.substr(5)
+					var floor_bal: float = MoneyLedger.pool_reserve_floor_of(_db, pool_sid)
+					var paid_p: float = ledger.transfer_above_floor(
+						counter, "npc:%s" % pid, amt, floor_bal, "npc_event"
+					)
+					var rem_p: float = maxf(0.0, amt - paid_p)
+					if rem_p > 0.0:
+						ledger.transfer("stash:%s" % pool_sid, "npc:%s" % pid, rem_p, "npc_event")
+				else:
+					ledger.transfer(counter, "npc:%s" % pid, amt, "npc_event")
 			else:
 				ledger.transfer("npc:%s" % pid, counter, -amt, "npc_event")
 		"tu_vi":
@@ -3623,6 +3636,21 @@ func _mark_co_duyen_if_granted(fx: Dictionary, line: String, rctx: Dictionary) -
 	var key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
 	if Array(_gd.budgets().get("co_duyen_effects", [])).has(key):
 		rctx["co_duyen_granted"] = true
+
+
+func _take_from_pool_or_stash_player(c: Character, m_sect: String, amount: float, cause: String) -> int:
+	if m_sect == "" or not is_finite(amount) or amount <= 0.0:
+		return 0
+	var ledger := MoneyLedger.new(_db, c)
+	var floor_bal: float = MoneyLedger.pool_reserve_floor_of(_db, m_sect)
+	var paid_pool: int = int(
+		ledger.transfer_above_floor("pool:%s" % m_sect, MoneyLedger.PLAYER, amount, floor_bal, cause)
+	)
+	var rem: float = maxf(0.0, amount - float(paid_pool))
+	var paid_stash: int = 0
+	if rem > 0.0:
+		paid_stash = int(ledger.transfer("stash:%s" % m_sect, MoneyLedger.PLAYER, rem, cause))
+	return paid_pool + paid_stash
 
 
 func _money_holder(source: String, c: Character, event: Dictionary, fx: Dictionary, amt: int) -> String:

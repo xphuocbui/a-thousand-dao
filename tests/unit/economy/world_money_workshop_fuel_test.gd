@@ -278,9 +278,9 @@ func test_ac1_unified_workshop_fuel_order_clamping_and_fused_unfused_parity() ->
 				},
 				"regions": {rid: {"d": 0.0, "acc": 1.0}},
 				"fill": [1.0, 1.0, 1.0, 1.0, 1.0],
-				"turnover": 0.0, "turnover_player": 0.0, "pool_start_of_season": 500.0 if si == 0 else 150.0,
+				"turnover": 0.0, "turnover_player": 0.0, "pool_start_of_season": 550.0 if si == 0 else 150.0,
 			})
-			target_db.put(MoneyLedger.TABLE, {"id": "pool:" + sid, "balance": 500.0 if si == 0 else 150.0})
+			target_db.put(MoneyLedger.TABLE, {"id": "pool:" + sid, "balance": 550.0 if si == 0 else 150.0})
 			target_db.put(MoneyLedger.TABLE, {"id": "stash:" + sid, "balance": 100.0})
 			for ni in 6:
 				target_db.put("people", {
@@ -389,7 +389,8 @@ func _make_ac2_world(gd: GameData, r: RandomNumberGenerator) -> Dictionary:
 	var items := ItemFactory.new(gd)
 	var s1_treasury: float = float(r.randi_range(60000, 180000))
 	var s2_treasury: float = float(r.randi_range(40000, 120000))
-	var pool1_init: float = float(r.randi_range(8000, 30000))
+	# Keep mk:s1 funded above its 2.02s pool_reserve_floor (Rule 22) after s0 flows so s1 Pawn exercises cleanly on all 50 seeds.
+	var pool1_init: float = float(r.randi_range(16000, 35000))
 	var pool2_init: float = float(r.randi_range(80, 1500))   # deliberately tight on many seeds for _workshop_fuel clamping!
 
 	db.put("sects", {

@@ -37,6 +37,110 @@ const PLAYER_COURT_ATTITUDE_THRESHOLD := 35
 
 ## Per-WorldDB index cache for large worlds (> 256 people), keyed by `db.get_instance_id()`.
 static var _idx_cache: Dictionary = {}
+## Precompiled static scenario metadata cache, keyed by `scenarios` Array identity.
+static var _sc_meta_src: Array = []
+static var _sc_meta_list: Array = []
+
+
+static func _compile_scenarios_meta(scenarios: Array) -> Array:
+	if is_same(_sc_meta_src, scenarios) and _sc_meta_list.size() == scenarios.size():
+		return _sc_meta_list
+	var out: Array = []
+	out.resize(scenarios.size())
+	for i in scenarios.size():
+		var sc_v: Variant = scenarios[i]
+		if not (sc_v is Dictionary):
+			out[i] = {}
+			continue
+		var sc: Dictionary = sc_v as Dictionary
+		var sc_regions_raw: Array = _arr(sc, "regions")
+		var sc_reg_cids: Dictionary = {}
+		var sc_reg_ids: Dictionary = {}
+		for rv in sc_regions_raw:
+			if typeof(rv) == TYPE_INT or typeof(rv) == TYPE_FLOAT:
+				sc_reg_cids[int(rv)] = true
+			else:
+				var rs: String = str(rv).strip_edges()
+				if rs != "":
+					sc_reg_ids[rs] = true
+					if rs.is_valid_int():
+						sc_reg_cids[int(rs)] = true
+		var req_war_sc: bool = bool(sc.get("requires_sect_war", false))
+		var same_region_sc: bool = bool(sc.get("same_region", false))
+		var actor_slots: Array = _arr(sc, "actors")
+		var n_slots: int = actor_slots.size()
+		var slots_meta: Array = []
+		slots_meta.resize(n_slots)
+		var ck_slot_indices: PackedInt32Array = PackedInt32Array()
+		var any_slot_needs_tie: bool = false
+		for s_i in n_slots:
+			var slot_v: Variant = actor_slots[s_i]
+			if not (slot_v is Dictionary):
+				slots_meta[s_i] = {}
+				continue
+			var slot: Dictionary = slot_v as Dictionary
+			var cks_raw: Array = _arr(slot, "cast_keys")
+			var cks_list: PackedStringArray = PackedStringArray()
+			var cks_set: Dictionary = {}
+			for ckv in cks_raw:
+				var cks: String = str(ckv)
+				if not cks_set.has(cks):
+					cks_set[cks] = true
+					cks_list.append(cks)
+			var has_cks: bool = not cks_list.is_empty()
+			if has_cks:
+				ck_slot_indices.append(s_i)
+			var sects_raw: Array = _arr(slot, "sects")
+			var sects_set: Dictionary = {}
+			for sv in sects_raw:
+				var ss: String = str(sv).strip_edges()
+				if ss != "":
+					sects_set[ss] = true
+			var tr_any_raw: Array = _arr(slot, "traits_any")
+			var tr_any_clean: PackedStringArray = PackedStringArray()
+			for tv in tr_any_raw:
+				var ts: String = str(tv).strip_edges()
+				if ts != "":
+					tr_any_clean.append(ts)
+			var ws_s: String = _str(slot, "war_side").to_lower() if req_war_sc else ""
+			var check_war0: bool = req_war_sc and (s_i == 0 or (ws_s != "same" and ws_s != "enemy"))
+			var toks: Array = _parse_tie_tokens(slot) if s_i > 0 else []
+			var parsed_toks: Array = _compile_tie_tokens(toks) if s_i > 0 else []
+			var needs_tie: bool = _tie_tokens_require_existing_tie(toks) if s_i > 0 else false
+			if needs_tie:
+				any_slot_needs_tie = true
+			var use_sect_idx: bool = (bool(slot.get("same_sect", sc.get("same_sect", false))) or ws_s == "same") if s_i > 0 else false
+			slots_meta[s_i] = {
+				"cks_list": cks_list,
+				"cks_set": cks_set,
+				"has_cks": has_cks,
+				"sects_set": sects_set,
+				"has_sects": not sects_set.is_empty(),
+				"rmin": int(slot.get("realm_min", 0)),
+				"rmax": int(slot.get("realm_max", 99)),
+				"req_gender": _str(slot, "gender"),
+				"tr_any_clean": tr_any_clean,
+				"has_tr_any": not tr_any_clean.is_empty(),
+				"check_reg0": s_i == 0 and not sc_regions_raw.is_empty(),
+				"check_war0": check_war0,
+				"toks": toks,
+				"parsed_toks": parsed_toks,
+				"needs_tie": needs_tie,
+				"use_sect_idx": use_sect_idx,
+			}
+		out[i] = {
+			"sc_reg_cids": sc_reg_cids,
+			"sc_reg_ids": sc_reg_ids,
+			"req_war": req_war_sc,
+			"same_region": same_region_sc,
+			"once_flag": bool(sc.get("once_per_pair", false)),
+			"slots": slots_meta,
+			"ck_slot_indices": ck_slot_indices,
+			"any_slot_needs_tie": any_slot_needs_tie,
+		}
+	_sc_meta_src = scenarios
+	_sc_meta_list = out
+	return out
 
 
 ## Evicts cached lookup tables for [param db_id].
@@ -1110,11 +1214,21 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 
 	var n_sc: int = scenarios.size()
 	var sc_rot: int = RngUtils.keyed_index("cl_sc_rot:%s:%d:%d" % [seed_str, year, season], n_sc) if n_sc > 1 else 0
+	var sc_metas: Array = _compile_scenarios_meta(scenarios)
+	var cand_idx_by_ck: Dictionary = {}
+	var feat_pid_set: Dictionary = {}
+	for ci_ck in candidates.size():
+		var cd_ck: Dictionary = candidates[ci_ck] as Dictionary
+		cand_idx_by_ck[str(cd_ck.ck)] = ci_ck
+		feat_pid_set[str(cd_ck.pid)] = true
+	ctx["_cand_idx_by_ck"] = cand_idx_by_ck
+	ctx["_feat_pid_set"] = feat_pid_set
 
 	for step_i in n_sc:
 		if fired_count >= max_per_season:
 			break
-		var sc_v: Variant = scenarios[(sc_rot + step_i) % n_sc]
+		var sc_idx: int = (sc_rot + step_i) % n_sc
+		var sc_v: Variant = scenarios[sc_idx]
 		if not (sc_v is Dictionary):
 			continue
 		var sc: Dictionary = sc_v as Dictionary
@@ -1154,17 +1268,18 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 		if actor_slots.is_empty() or outcomes.is_empty():
 			continue
 
-		var pairs_done: Array = _arr(hist, "pairs_done").duplicate()
+		var pairs_done_raw: Array = _arr(hist, "pairs_done")
 		var pairs_done_set: Dictionary = {}
-		for pk in pairs_done:
-			pairs_done_set[str(pk)] = true
+		if not pairs_done_raw.is_empty():
+			for pk in pairs_done_raw:
+				pairs_done_set[str(pk)] = true
 
 		var cand_rot: int = RngUtils.keyed_index(
 			"cl_rot:%s:%d:%d:%s" % [seed_str, year, season, sc_id], candidates.size()
 		)
 		var scen_ref_id: String = "scenario:" + sc_id + ":" + str(abs_season)
 		var picked: Array = _match_scenario_actors(
-			ctx, sc, actor_slots, candidates, cand_rot, busy_pids, pairs_done_set, claimed_cand_pids, scen_ref_id
+			ctx, sc, actor_slots, candidates, cand_rot, busy_pids, pairs_done_set, claimed_cand_pids, scen_ref_id, sc_metas[sc_idx] as Dictionary
 		)
 		if picked.is_empty():
 			continue
@@ -1190,6 +1305,7 @@ static func _tick_scenarios(ctx: Dictionary, scenarios: Array) -> bool:
 		_execute_scenario_outcome(ctx, sc, sc_id, outcome, picked)
 		for apid in picked_pids:
 			busy_pids[str(apid)] = true
+		var pairs_done: Array = pairs_done_raw.duplicate()
 		if pair_key != "" and not pairs_done_set.has(pair_key):
 			pairs_done.append(pair_key)
 		history_map[sc_id] = {"fires": fires + 1, "last_season": abs_season, "pairs_done": pairs_done}
@@ -1203,29 +1319,31 @@ static func _build_featured_candidates(db: WorldDB, roster: Array, idx: Dictiona
 	var cast_by_key: Dictionary = idx.cast_by_key as Dictionary
 	var sect_key_by_id: Dictionary = idx.sect_key_by_id as Dictionary
 	var region_cid_by_id: Dictionary = idx.region_cid_by_id as Dictionary
+	var people_tbl: Dictionary = db.table_view("people")
+	var places_tbl: Dictionary = db.table_view("places")
 	var out: Array = []
 	for ck_v in roster:
-		var ck: String = str(ck_v)
-		var pid: String = str(cast_by_key.get(ck, ""))
-		var prec: Dictionary = _alive_record(db, pid)
-		if prec.is_empty() or bool(prec.get("is_player", false)):
+		var ck: String = ck_v as String if ck_v is String else str(ck_v)
+		var pid_v: Variant = cast_by_key.get(ck, null)
+		if pid_v == null:
 			continue
-		var sid: String = str(prec.get("sect_id", ""))
-		var pl_id: String = str(prec.get("location_id", ""))
-		var pl_rec: Dictionary = db.peek_record("places", pl_id) if pl_id != "" else {}
-		var rid: String = str(pl_rec.get("region_id", ""))
-		var tr_set: Dictionary = {}
-		var ntd: Dictionary = _dict(prec, "npc_traits")
-		if not ntd.is_empty():
-			for tk in ["personality", "fate", "gained", "path", "lifestyle", "health"]:
-				for item in _arr(ntd, tk):
-					if item is String and not (item as String).is_empty():
-						tr_set[item as String] = true
-					elif item is Dictionary and str((item as Dictionary).get("id", "")) != "":
-						tr_set[str((item as Dictionary)["id"])] = true
-			var call_s: String = _str(ntd, "calling")
-			if call_s != "":
-				tr_set[call_s] = true
+		var pid: String = pid_v as String if pid_v is String else str(pid_v)
+		var prec_v: Variant = people_tbl.get(pid, null)
+		if not (prec_v is Dictionary):
+			continue
+		var prec: Dictionary = prec_v as Dictionary
+		if prec.get("alive") != true or prec.get("is_player") == true:
+			continue
+		var sid_v: Variant = prec.get("sect_id", "")
+		var sid: String = sid_v as String if sid_v is String else str(sid_v)
+		var pl_v: Variant = prec.get("location_id", "")
+		var pl_id: String = pl_v as String if pl_v is String else str(pl_v)
+		var pl_rec_v: Variant = places_tbl.get(pl_id, null) if pl_id != "" else null
+		var pl_rec: Dictionary = pl_rec_v as Dictionary if pl_rec_v is Dictionary else {}
+		var rid_v: Variant = pl_rec.get("region_id", "")
+		var rid: String = rid_v as String if rid_v is String else str(rid_v)
+		var tp_v: Variant = prec.get("thien_phu", null)
+		var kv_val: float = float((tp_v as Dictionary).get("khi_van", 50.0)) if tp_v is Dictionary else 50.0
 		(
 			out
 			. append(
@@ -1241,12 +1359,45 @@ static func _build_featured_candidates(db: WorldDB, roster: Array, idx: Dictiona
 					"place_name": str(pl_rec.get("name", "")),
 					"region_id": rid,
 					"region_cid": int(region_cid_by_id.get(rid, -1)),
-					"khi_van": float(_dict(prec, "thien_phu").get("khi_van", 50.0)),
-					"traits": tr_set,
+					"khi_van": kv_val,
+					"_prec": prec,
 				}
 			)
 		)
 	return out
+
+
+const _TRAIT_BUCKET_KEYS: PackedStringArray = ["personality", "fate", "gained", "path", "lifestyle", "health"]
+
+
+static func _cand_traits(cand: Dictionary) -> Dictionary:
+	var cached: Variant = cand.get("traits", null)
+	if cached is Dictionary:
+		return cached as Dictionary
+	var tr_set: Dictionary = {}
+	var prec_v: Variant = cand.get("_prec", null)
+	if prec_v is Dictionary:
+		var ntd_v: Variant = (prec_v as Dictionary).get("npc_traits", null)
+		if ntd_v is Dictionary and not (ntd_v as Dictionary).is_empty():
+			var ntd: Dictionary = ntd_v as Dictionary
+			for tk in _TRAIT_BUCKET_KEYS:
+				var arr_v: Variant = ntd.get(tk, null)
+				if arr_v is Array:
+					for item in arr_v as Array:
+						if item is String:
+							if not (item as String).is_empty():
+								tr_set[item] = true
+						elif item is Dictionary:
+							var tid_v: Variant = (item as Dictionary).get("id", "")
+							if tid_v != null and tid_v != "":
+								tr_set[str(tid_v)] = true
+			var call_v: Variant = ntd.get("calling", null)
+			if call_v != null and call_v != "":
+				var call_s: String = (call_v as String if call_v is String else str(call_v)).strip_edges()
+				if call_s != "":
+					tr_set[call_s] = true
+	cand["traits"] = tr_set
+	return tr_set
 
 
 static func _has_active_market_shock(db: WorldDB, abs_season: int) -> bool:
@@ -1268,51 +1419,230 @@ static func _match_scenario_actors(
 	busy_pids: Dictionary,
 	pairs_done_set: Dictionary,
 	claimed_cand_pids: Dictionary = {},
-	scen_ref_id: String = ""
+	scen_ref_id: String = "",
+	sc_meta: Dictionary = {}
 ) -> Array:
 	var n_slots: int = actor_slots.size()
 	var n_cands: int = candidates.size()
 	if n_slots == 0 or n_cands < n_slots:
 		return []
 
-	# Pre-filter unary slot constraints once in exact rotated order so impossible slots fail in O(N)
-	# instead of O(N^k) Cartesian backtracking, while visiting tuples in the exact same order.
 	var db_ref: WorldDB = ctx.db as WorldDB
 	var abs_season: int = int(ctx.abs_season)
 	var has_claimed_cands: bool = not claimed_cand_pids.is_empty()
-	var rotated: Array = []
-	for i in n_cands:
-		var cand: Dictionary = candidates[(cand_rot + i) % n_cands] as Dictionary
-		var cpid: String = str(cand.pid)
-		if busy_pids.has(cpid):
-			continue
-		if (
-			has_claimed_cands
-			and claimed_cand_pids.has(cpid)
-			and WorldTicker.is_actor_claimed(db_ref, cpid, abs_season, CLAIM_OWNER, scen_ref_id)
-		):
-			continue
-		rotated.append(cand)
-	if rotated.size() < n_slots:
-		return []
+	var use_meta: bool = not sc_meta.is_empty() and (sc_meta.get("slots", []) as Array).size() == n_slots
+	var req_war_unary_sc: bool = bool(sc_meta["req_war"]) if use_meta else bool(sc.get("requires_sect_war", false))
+	var war_enemies_map: Dictionary = (
+		((ctx.war_lookup as Dictionary).enemies as Dictionary) if req_war_unary_sc else {}
+	)
+	var sc_reg_cids: Dictionary
+	var sc_reg_ids: Dictionary
+	var has_sc_regions: bool
+	if use_meta:
+		sc_reg_cids = sc_meta["sc_reg_cids"] as Dictionary
+		sc_reg_ids = sc_meta["sc_reg_ids"] as Dictionary
+		has_sc_regions = not sc_reg_cids.is_empty() or not sc_reg_ids.is_empty()
+	else:
+		var sc_regions_raw: Array = _arr(sc, "regions")
+		has_sc_regions = not sc_regions_raw.is_empty()
+		sc_reg_cids = {}
+		sc_reg_ids = {}
+		if has_sc_regions:
+			for rv in sc_regions_raw:
+				if typeof(rv) == TYPE_INT or typeof(rv) == TYPE_FLOAT:
+					sc_reg_cids[int(rv)] = true
+				else:
+					var rs: String = str(rv).strip_edges()
+					if rs != "":
+						sc_reg_ids[rs] = true
+						if rs.is_valid_int():
+							sc_reg_cids[int(rs)] = true
 
 	var unary_pools: Array = []
 	unary_pools.resize(n_slots)
+
+	# Fast O(1) pre-pass over cast_keys-constrained slots BEFORE building the full 150-element rotated array.
+	var cand_idx_by_ck: Dictionary = ctx.get("_cand_idx_by_ck", {}) as Dictionary
+	var slots_meta_arr: Array = sc_meta["slots"] as Array if use_meta else []
+	if use_meta and not cand_idx_by_ck.is_empty():
+		var ck_s_idxs: PackedInt32Array = sc_meta["ck_slot_indices"] as PackedInt32Array
+		for s_i in ck_s_idxs:
+			var sm: Dictionary = slots_meta_arr[s_i] as Dictionary
+			var cks_list: PackedStringArray = sm["cks_list"] as PackedStringArray
+			var has_sects: bool = bool(sm["has_sects"])
+			var sects_set: Dictionary = sm["sects_set"] as Dictionary
+			var rmin: int = int(sm["rmin"])
+			var rmax: int = int(sm["rmax"])
+			var req_gender: String = sm["req_gender"] as String
+			var has_tr_any: bool = bool(sm["has_tr_any"])
+			var tr_any_clean: PackedStringArray = sm["tr_any_clean"] as PackedStringArray
+			var check_reg0: bool = bool(sm["check_reg0"])
+			var check_war0: bool = bool(sm["check_war0"])
+			var keyed_hits: Array = []
+			for ck_s in cks_list:
+				var idx_v: Variant = cand_idx_by_ck.get(ck_s, null)
+				if idx_v == null:
+					continue
+				var raw_idx: int = int(idx_v)
+				var cand: Dictionary = candidates[raw_idx] as Dictionary
+				var cpid: String = str(cand.pid)
+				if busy_pids.has(cpid):
+					continue
+				if (
+					has_claimed_cands
+					and claimed_cand_pids.has(cpid)
+					and WorldTicker.is_actor_claimed(db_ref, cpid, abs_season, CLAIM_OWNER, scen_ref_id)
+				):
+					continue
+				if has_sects and not (sects_set.has(cand.sect_key) or sects_set.has(cand.sect_id)):
+					continue
+				var crl: int = int(cand.realm)
+				if crl < rmin or crl > rmax:
+					continue
+				if req_gender != "" and cand.gender != req_gender:
+					continue
+				if has_tr_any:
+					var cand_tr: Dictionary = _cand_traits(cand)
+					var ok_tr: bool = false
+					for ts in tr_any_clean:
+						if cand_tr.has(ts):
+							ok_tr = true
+							break
+					if not ok_tr:
+						continue
+				if check_reg0 and not (sc_reg_cids.has(int(cand.region_cid)) or sc_reg_ids.has(cand.region_id)):
+					continue
+				if check_war0:
+					var csid: String = cand.sect_id as String
+					if csid == "" or not war_enemies_map.has(csid):
+						continue
+				var rot_pos: int = (raw_idx - cand_rot) % n_cands
+				if rot_pos < 0:
+					rot_pos += n_cands
+				keyed_hits.append([rot_pos, cand])
+			if keyed_hits.is_empty():
+				return []
+			if keyed_hits.size() > 1:
+				keyed_hits.sort()
+			var pool_ck: Array = []
+			pool_ck.resize(keyed_hits.size())
+			for hi_ck in keyed_hits.size():
+				pool_ck[hi_ck] = (keyed_hits[hi_ck] as Array)[1]
+			unary_pools[s_i] = pool_ck
+
+	var rotated: Array = []
+	var rotated_built: bool = false
 	for s_i in n_slots:
+		if unary_pools[s_i] != null:
+			continue
+		if not rotated_built:
+			rotated_built = true
+			for i in n_cands:
+				var cand_r: Dictionary = candidates[(cand_rot + i) % n_cands] as Dictionary
+				var cpid_r: String = str(cand_r.pid)
+				if busy_pids.has(cpid_r):
+					continue
+				if (
+					has_claimed_cands
+					and claimed_cand_pids.has(cpid_r)
+					and WorldTicker.is_actor_claimed(db_ref, cpid_r, abs_season, CLAIM_OWNER, scen_ref_id)
+				):
+					continue
+				rotated.append(cand_r)
+			if rotated.size() < n_slots:
+				return []
 		var slot_v: Variant = actor_slots[s_i]
 		if not (slot_v is Dictionary):
 			return []
 		var slot: Dictionary = slot_v as Dictionary
+		var has_cks: bool
+		var cks_set: Dictionary
+		var has_sects: bool
+		var sects_set: Dictionary
+		var rmin: int
+		var rmax: int
+		var req_gender: String
+		var has_tr_any: bool
+		var tr_any_clean: PackedStringArray
+		var check_reg0: bool
+		var check_war0: bool
+		if use_meta:
+			var sm2: Dictionary = slots_meta_arr[s_i] as Dictionary
+			has_cks = bool(sm2["has_cks"])
+			cks_set = sm2["cks_set"] as Dictionary
+			has_sects = bool(sm2["has_sects"])
+			sects_set = sm2["sects_set"] as Dictionary
+			rmin = int(sm2["rmin"])
+			rmax = int(sm2["rmax"])
+			req_gender = sm2["req_gender"] as String
+			has_tr_any = bool(sm2["has_tr_any"])
+			tr_any_clean = sm2["tr_any_clean"] as PackedStringArray
+			check_reg0 = bool(sm2["check_reg0"])
+			check_war0 = bool(sm2["check_war0"])
+		else:
+			var cks_raw: Array = _arr(slot, "cast_keys")
+			has_cks = not cks_raw.is_empty()
+			cks_set = {}
+			if has_cks:
+				for ckv in cks_raw:
+					cks_set[str(ckv)] = true
+			var sects_raw: Array = _arr(slot, "sects")
+			has_sects = not sects_raw.is_empty()
+			sects_set = {}
+			if has_sects:
+				for sv in sects_raw:
+					var ss: String = str(sv).strip_edges()
+					if ss != "":
+						sects_set[ss] = true
+			rmin = int(slot.get("realm_min", 0))
+			rmax = int(slot.get("realm_max", 99))
+			req_gender = _str(slot, "gender")
+			var tr_any_raw: Array = _arr(slot, "traits_any")
+			tr_any_clean = PackedStringArray()
+			if not tr_any_raw.is_empty():
+				for tv in tr_any_raw:
+					var ts: String = str(tv).strip_edges()
+					if ts != "":
+						tr_any_clean.append(ts)
+			has_tr_any = not tr_any_clean.is_empty()
+			check_reg0 = s_i == 0 and has_sc_regions
+			check_war0 = false
+			if req_war_unary_sc:
+				var ws_u: String = _str(slot, "war_side").to_lower() if s_i > 0 else ""
+				check_war0 = ws_u != "same" and ws_u != "enemy"
 		var pool: Array = []
 		for c_v in rotated:
 			var cand: Dictionary = c_v as Dictionary
-			if _candidate_matches_slot_unary(ctx, sc, slot, s_i, cand):
-				pool.append(cand)
+			if has_cks and not cks_set.has(cand.ck):
+				continue
+			if has_sects and not (sects_set.has(cand.sect_key) or sects_set.has(cand.sect_id)):
+				continue
+			var crl: int = int(cand.realm)
+			if crl < rmin or crl > rmax:
+				continue
+			if req_gender != "" and cand.gender != req_gender:
+				continue
+			if has_tr_any:
+				var cand_tr: Dictionary = _cand_traits(cand)
+				var ok_tr: bool = false
+				for ts in tr_any_clean:
+					if cand_tr.has(ts):
+						ok_tr = true
+						break
+				if not ok_tr:
+					continue
+			if check_reg0 and not (sc_reg_cids.has(int(cand.region_cid)) or sc_reg_ids.has(cand.region_id)):
+				continue
+			if check_war0:
+				var csid: String = cand.sect_id as String
+				if csid == "" or not war_enemies_map.has(csid):
+					continue
+			pool.append(cand)
 		if pool.is_empty():
 			return []
 		unary_pools[s_i] = pool
 
-	var once_flag: bool = bool(sc.get("once_per_pair", false))
+	var once_flag: bool = bool(sc_meta["once_flag"]) if use_meta else bool(sc.get("once_per_pair", false))
 	var fallback: Array = []
 	var pool0: Array = unary_pools[0] as Array
 
@@ -1325,26 +1655,40 @@ static func _match_scenario_actors(
 				fallback = picked1
 		return fallback
 
-	# Every pairwise constraint in `_candidate_matches_slot` depends strictly on actor 0 (`a0`),
-	# so pre-indexing slots 1..k-1 by sect/region and narrowing via `db.ties_of(pid0)` turns
-	# O(N^2) tie/sect/region scans into O(N * deg) while preserving exact rotated order.
-	var same_region_sc: bool = bool(sc.get("same_region", false))
-	var req_war_sc: bool = bool(sc.get("requires_sect_war", false))
+	var same_region_sc: bool = bool(sc_meta["same_region"]) if use_meta else bool(sc.get("same_region", false))
+	var req_war_sc: bool = req_war_unary_sc
 	var slot_tie_tokens: Array = []
+	var slot_parsed_tokens: Array = []
 	var slot_needs_tie: Array[bool] = []
 	var slot_by_sect: Array = []
 	var slot_by_region: Array = []
 	var slot_pos_by_pid: Array = []
 	slot_tie_tokens.resize(n_slots)
+	slot_parsed_tokens.resize(n_slots)
 	slot_needs_tie.resize(n_slots)
 	slot_by_sect.resize(n_slots)
 	slot_by_region.resize(n_slots)
 	slot_pos_by_pid.resize(n_slots)
 	for s_i in range(1, n_slots):
 		var slot: Dictionary = actor_slots[s_i] as Dictionary
-		var toks: Array = _parse_tie_tokens(slot)
+		var toks: Array
+		var ptoks: Array
+		var needs_tie: bool
+		var use_sect_idx: bool
+		if use_meta:
+			var sm3: Dictionary = slots_meta_arr[s_i] as Dictionary
+			toks = sm3["toks"] as Array
+			ptoks = sm3["parsed_toks"] as Array
+			needs_tie = bool(sm3["needs_tie"])
+			use_sect_idx = bool(sm3["use_sect_idx"])
+		else:
+			toks = _parse_tie_tokens(slot)
+			ptoks = _compile_tie_tokens(toks)
+			needs_tie = _tie_tokens_require_existing_tie(toks)
+			var ws_s: String = _str(slot, "war_side").to_lower() if req_war_sc else ""
+			use_sect_idx = bool(slot.get("same_sect", sc.get("same_sect", false))) or ws_s == "same"
 		slot_tie_tokens[s_i] = toks
-		var needs_tie: bool = _tie_tokens_require_existing_tie(toks)
+		slot_parsed_tokens[s_i] = ptoks
 		slot_needs_tie[s_i] = needs_tie
 		var upool: Array = unary_pools[s_i] as Array
 		if needs_tie:
@@ -1352,8 +1696,6 @@ static func _match_scenario_actors(
 			for ui in upool.size():
 				pos_map[str((upool[ui] as Dictionary).pid)] = ui
 			slot_pos_by_pid[s_i] = pos_map
-		var ws_s: String = _str(slot, "war_side").to_lower() if req_war_sc else ""
-		var use_sect_idx: bool = bool(slot.get("same_sect", sc.get("same_sect", false))) or ws_s == "same"
 		if use_sect_idx:
 			var bsect: Dictionary = {}
 			for c_v in upool:
@@ -1373,11 +1715,34 @@ static func _match_scenario_actors(
 				(breg[rid_k] as Array).append(c_v)
 			slot_by_region[s_i] = breg
 
-	var any_slot_needs_tie: bool = false
-	for s_i in range(1, n_slots):
-		if slot_needs_tie[s_i]:
-			any_slot_needs_tie = true
-			break
+	var any_slot_needs_tie: bool = bool(sc_meta["any_slot_needs_tie"]) if use_meta else false
+	if not use_meta:
+		for s_i in range(1, n_slots):
+			if slot_needs_tie[s_i]:
+				any_slot_needs_tie = true
+				break
+
+	var gd_ref: GameData = ctx.gd as GameData
+	var ties_on_sc: bool = Ties.enabled(gd_ref) if gd_ref != null else false
+	var ties_cfg_sc: Dictionary = Ties.cfg(gd_ref) if ties_on_sc else {}
+	if any_slot_needs_tie and not ties_on_sc:
+		return []
+
+	var ties_others_cache: Dictionary
+	if ctx.has("_ties_others_cache"):
+		ties_others_cache = ctx["_ties_others_cache"] as Dictionary
+	else:
+		ties_others_cache = {}
+		ctx["_ties_others_cache"] = ties_others_cache
+	var feat_pid_set_m: Dictionary = ctx.get("_feat_pid_set", {}) as Dictionary
+	var has_feat_pid_set: bool = not feat_pid_set_m.is_empty()
+	var tie_ix_view: Dictionary = {}
+	var ties_tbl_view: Dictionary = {}
+	if any_slot_needs_tie:
+		if not db_ref.is_tie_index_ready():
+			db_ref.ties_of("")
+		tie_ix_view = db_ref.tie_index_view()
+		ties_tbl_view = db_ref.table_view("ties")
 
 	var a0_pools: Array = []
 	a0_pools.resize(n_slots)
@@ -1386,15 +1751,24 @@ static func _match_scenario_actors(
 		var pid0: String = str(a0.pid)
 		var a0_tie_others: Array = []
 		if any_slot_needs_tie:
-			var ties_arr: Array = db_ref.ties_of(pid0)
-			if ties_arr.is_empty():
-				continue
-			for tr_v in ties_arr:
-				var trd: Dictionary = tr_v as Dictionary
-				var ta: String = str(trd.get("a", ""))
-				var other_pid: String = str(trd.get("b", "")) if ta == pid0 else ta
-				if other_pid != "" and other_pid != pid0:
-					a0_tie_others.append(other_pid)
+			var cached_to: Variant = ties_others_cache.get(pid0, null)
+			if cached_to is Array:
+				a0_tie_others = cached_to as Array
+			else:
+				var rmap_v: Variant = tie_ix_view.get(pid0, null)
+				if rmap_v is Dictionary:
+					for rid_t in rmap_v as Dictionary:
+						var tr_v: Variant = ties_tbl_view.get(rid_t, null)
+						if not (tr_v is Dictionary):
+							continue
+						var trd: Dictionary = tr_v as Dictionary
+						var ta_v: Variant = trd.get("a", "")
+						var ta: String = ta_v as String if ta_v is String else str(ta_v)
+						var other_v: Variant = trd.get("b", "") if ta == pid0 else ta
+						var other_pid: String = other_v as String if other_v is String else str(other_v)
+						if other_pid != "" and other_pid != pid0 and (not has_feat_pid_set or feat_pid_set_m.has(other_pid)):
+							a0_tie_others.append([other_pid, trd])
+				ties_others_cache[pid0] = a0_tie_others
 			if a0_tie_others.is_empty():
 				continue
 
@@ -1402,15 +1776,22 @@ static func _match_scenario_actors(
 		for s_i in range(1, n_slots):
 			var slot: Dictionary = actor_slots[s_i] as Dictionary
 			var toks: Array = slot_tie_tokens[s_i] as Array
+			var ptoks: Array = slot_parsed_tokens[s_i] as Array
 			var src_pool: Array
+			var ties_already_checked: bool = false
 			if slot_needs_tie[s_i]:
 				var pos_map: Dictionary = slot_pos_by_pid[s_i] as Dictionary
 				var upool: Array = unary_pools[s_i] as Array
 				var hit_indices: Array[int] = []
-				for other_pid in a0_tie_others:
+				for pair_to in a0_tie_others:
+					var pa_arr: Array = pair_to as Array
+					var other_pid: String = pa_arr[0] as String
 					var pi_v: Variant = pos_map.get(other_pid, null)
-					if pi_v != null:
-						hit_indices.append(int(pi_v))
+					if pi_v == null:
+						continue
+					if not _matches_parsed_tie_tokens_rec(ties_cfg_sc, ties_on_sc, pa_arr[1] as Dictionary, pid0, ptoks, abs_season):
+						continue
+					hit_indices.append(int(pi_v))
 				if hit_indices.is_empty():
 					feasible = false
 					break
@@ -1419,6 +1800,7 @@ static func _match_scenario_actors(
 				src_pool = []
 				for hi in hit_indices:
 					src_pool.append(upool[hi])
+				ties_already_checked = true
 			elif slot_by_sect[s_i] != null:
 				var sid0: String = str(a0.sect_id)
 				if sid0 == "":
@@ -1438,12 +1820,32 @@ static func _match_scenario_actors(
 			else:
 				src_pool = unary_pools[s_i] as Array
 
+			var eff_toks: Array = [] if ties_already_checked else toks
+			if n_slots == 2:
+				var ck0: String = str(a0.ck)
+				for c_v in src_pool:
+					var cand: Dictionary = c_v as Dictionary
+					var cpid2: String = str(cand.pid)
+					if cpid2 == pid0:
+						continue
+					if not _candidate_matches_slot_pair(ctx, sc, slot, cand, a0, eff_toks):
+						continue
+					var pair2: Array = [a0, cand]
+					var cck2: String = str(cand.ck)
+					var pk2: String = (ck0 + "|" + cck2) if ck0 < cck2 else (cck2 + "|" + ck0)
+					if not pairs_done_set.has(pk2):
+						return pair2
+					if not once_flag and fallback.is_empty():
+						fallback = pair2
+				feasible = false
+				break
+
 			var filtered: Array = []
 			for c_v in src_pool:
 				var cand: Dictionary = c_v as Dictionary
 				if str(cand.pid) == pid0:
 					continue
-				if _candidate_matches_slot_pair(ctx, sc, slot, cand, a0, toks):
+				if _candidate_matches_slot_pair(ctx, sc, slot, cand, a0, eff_toks):
 					filtered.append(cand)
 			if filtered.is_empty():
 				feasible = false
@@ -1629,6 +2031,60 @@ static func _parse_tie_tokens(slot: Dictionary) -> Array:
 		if nps != "":
 			tokens.append("not_pinned:%s" % nps)
 	return tokens
+
+
+static func _compile_tie_tokens(tokens: Array) -> Array:
+	var out: Array = []
+	for tok_v in tokens:
+		var tok: String = str(tok_v)
+		if tok == "friend" or tok == "rival" or tok == "enmity":
+			out.append([0, tok, 0.0])
+		elif tok == "debt":
+			out.append([1, "", 0.0])
+		elif tok.begins_with("min_friend:") or tok.begins_with("min_rival:"):
+			var parts: PackedStringArray = tok.split(":", true, 1)
+			out.append([4, parts[0].substr(4), float(parts[1].strip_edges()) - 1e-6])
+		elif tok.begins_with("pinned:"):
+			out.append([2, tok.substr(7).strip_edges(), 0.0])
+		elif tok.begins_with("not_pinned:"):
+			out.append([3, tok.substr(11).strip_edges(), 0.0])
+	return out
+
+
+static func _matches_parsed_tie_tokens_rec(
+	ties_cfg: Dictionary, ties_on: bool, rec: Dictionary, pid0: String, ptoks: Array, abs_season: int
+) -> bool:
+	for pt_v in ptoks:
+		var pt: Array = pt_v as Array
+		var kind_i: int = int(pt[0])
+		if kind_i == 0:
+			if not ties_on:
+				return false
+			var sv: Variant = rec.get("soft", null)
+			if not (sv is Dictionary) or (sv as Dictionary).get("kind") != pt[1]:
+				return false
+			if Ties.soft_s(ties_cfg, rec, pid0, abs_season) <= 0:
+				return false
+		elif kind_i == 4:
+			if not ties_on:
+				return false
+			var sv4: Variant = rec.get("soft", null)
+			if not (sv4 is Dictionary) or (sv4 as Dictionary).get("kind") != pt[1]:
+				return false
+			if float(Ties.soft_s(ties_cfg, rec, pid0, abs_season)) / 100.0 < float(pt[2]):
+				return false
+		elif kind_i == 1:
+			if not ties_on or Ties.debt_s(ties_cfg, rec, abs_season) <= 0:
+				return false
+		elif kind_i == 2:
+			var pv2: Variant = rec.get("pin", null)
+			if not (pv2 is Dictionary) or not (pv2 as Dictionary).has(pt[1]):
+				return false
+		elif kind_i == 3:
+			var pv3: Variant = rec.get("pin", null)
+			if pv3 is Dictionary and (pv3 as Dictionary).has(pt[1]):
+				return false
+	return true
 
 
 static func _matches_tie_tokens(

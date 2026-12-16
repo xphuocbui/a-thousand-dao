@@ -333,6 +333,7 @@ var fated_continue_generation: int = 0
 var heir_baselines: Dictionary = {}
 ## Transient CLI --set override latch (never serialized): forces cheated = true before _check_achievements() on new_game/load_dict.
 var force_cheated: bool = false
+var _ap_cat_cache: Dictionary = {}
 
 
 func _init(
@@ -14644,11 +14645,20 @@ func _has_t2_announced_auction(abs_s: int) -> bool:
 	if db == null or db.count(_MarketAuctions.TABLE) <= 0:
 		return false
 	var target_fire: int = abs_s + 2
-	for raw_auc in db.all(_MarketAuctions.TABLE):
+	var auc_tbl: Dictionary = db.table_view(_MarketAuctions.TABLE)
+	var items_tbl: Dictionary = db.table_view("items")
+	for raw_k in auc_tbl:
+		var raw_auc: Variant = auc_tbl[raw_k]
 		if raw_auc is Dictionary:
 			var auc: Dictionary = raw_auc as Dictionary
 			if str(auc.get("status", "")) == "announced" and int(auc.get("fire_season", -1)) == target_fire:
-				return true
+				var lots_v: Variant = auc.get("lots", null)
+				if lots_v is Array:
+					for raw_lot in lots_v as Array:
+						if raw_lot is Dictionary and str((raw_lot as Dictionary).get("status", "pending")) == "pending":
+							var it_v: Variant = items_tbl.get(str((raw_lot as Dictionary).get("item_id", "")), null)
+							if it_v is Dictionary and str((it_v as Dictionary).get("kind", "")) == "artifact":
+								return true
 	return false
 
 
@@ -15035,30 +15045,36 @@ func _event_matches_auto_pause(
 	watched_sects: Dictionary,
 	watched_arcs: Dictionary
 ) -> Dictionary:
-	var tkey: String = str(cat.get("key", ""))
-	var ev_type: String = str(ev.get("type", ""))
-	var types: Array = Array(cat.get("event_types", []))
-	var data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data", null) is Dictionary else {}
-	var refs: Dictionary = Dictionary(data.get("refs", {})) if data.get("refs", null) is Dictionary else {}
-	var ppl: Array = Array(ev.get("people", []))
-
-	var is_era_scripted: bool = tkey == "world_era_change" and _has_world_eras_payload(data)
-	var is_arc_lethal_death: bool = (
-		tkey == "watched_npc_death"
-		and ev_type in ["arc_duel", "arc_climax"]
-		and bool(data.get("lethal", false))
-	)
-	var is_arc_climax_duel: bool = (
-		tkey == "watched_npc_duel"
-		and ev_type == "arc_climax"
-		and (
-			bool(data.get("has_duel", false))
-			or bool(data.get("duel", false))
-			or str(data.get("winner", data.get("winner_id", ""))) != ""
+	var tkey_v: Variant = cat.get("key", "")
+	var tkey: String = tkey_v as String if tkey_v is String else str(tkey_v)
+	var ev_type_v: Variant = ev.get("type", "")
+	var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
+	var types_v: Variant = cat.get("event_types", null)
+	var has_type: bool = types_v is Array and (types_v as Array).has(ev_type)
+	var data_v: Variant = ev.get("data", null)
+	var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	if not has_type:
+		var is_era_scripted: bool = tkey == "world_era_change" and _has_world_eras_payload(data)
+		var is_arc_lethal_death: bool = (
+			tkey == "watched_npc_death"
+			and (ev_type == "arc_duel" or ev_type == "arc_climax")
+			and bool(data.get("lethal", false))
 		)
-	)
-	if not types.has(ev_type) and not is_era_scripted and not is_arc_lethal_death and not is_arc_climax_duel:
-		return {}
+		var is_arc_climax_duel: bool = (
+			tkey == "watched_npc_duel"
+			and ev_type == "arc_climax"
+			and (
+				bool(data.get("has_duel", false))
+				or bool(data.get("duel", false))
+				or str(data.get("winner", data.get("winner_id", ""))) != ""
+			)
+		)
+		if not is_era_scripted and not is_arc_lethal_death and not is_arc_climax_duel:
+			return {}
+	var refs_v: Variant = data.get("refs", null)
+	var refs: Dictionary = refs_v as Dictionary if refs_v is Dictionary else {}
+	var ppl_v: Variant = ev.get("people", null)
+	var ppl: Array = ppl_v as Array if ppl_v is Array else []
 
 	match tkey:
 		"watched_npc_death":
@@ -15538,6 +15554,62 @@ func _auto_pause_catalog() -> Array:
 	]
 
 
+func _auto_pause_catalog_index() -> Dictionary:
+	var raw_cat: Array = _auto_pause_catalog()
+	if not _ap_cat_cache.is_empty() and is_same(_ap_cat_cache.get("_src", null), raw_cat):
+		return _ap_cat_cache
+	var sorted_cat: Array = raw_cat.duplicate()
+	sorted_cat.sort_custom(
+		func(a: Variant, b: Variant) -> bool:
+			return int((a as Dictionary).get("priority", 99)) < int((b as Dictionary).get("priority", 99))
+	)
+	var cat_by_key: Dictionary = {}
+	var by_type: Dictionary = {}
+	var era_cat: Variant = null
+	for entry_v in sorted_cat:
+		if not (entry_v is Dictionary):
+			continue
+		var entry: Dictionary = entry_v as Dictionary
+		var ck: String = str(entry.get("key", ""))
+		if ck != "":
+			cat_by_key[ck] = entry
+		if bool(entry.get("synthetic", false)):
+			continue
+		if ck == "world_era_change":
+			era_cat = entry
+		var ev_types_v: Variant = entry.get("event_types", null)
+		var seen_t: Dictionary = {}
+		if ev_types_v is Array:
+			for et_v in ev_types_v as Array:
+				var et: String = et_v as String if et_v is String else str(et_v)
+				if et != "" and not seen_t.has(et):
+					seen_t[et] = true
+					if not by_type.has(et):
+						by_type[et] = []
+					(by_type[et] as Array).append(entry)
+		if ck == "watched_npc_death":
+			for et_ex in ["arc_duel", "arc_climax"]:
+				if not seen_t.has(et_ex):
+					seen_t[et_ex] = true
+					if not by_type.has(et_ex):
+						by_type[et_ex] = []
+					(by_type[et_ex] as Array).append(entry)
+		elif ck == "watched_npc_duel":
+			if not seen_t.has("arc_climax"):
+				seen_t["arc_climax"] = true
+				if not by_type.has("arc_climax"):
+					by_type["arc_climax"] = []
+				(by_type["arc_climax"] as Array).append(entry)
+	_ap_cat_cache = {
+		"_src": raw_cat,
+		"sorted": sorted_cat,
+		"by_key": cat_by_key,
+		"by_type": by_type,
+		"era_cat": era_cat,
+	}
+	return _ap_cat_cache
+
+
 func _evaluate_run_until(
 	run_until: Dictionary,
 	season_events: Array,
@@ -15781,11 +15853,10 @@ func _collect_observer_auto_pause(
 		if aa != "":
 			watched_arcs[aa] = true
 
-	var catalog: Array = _auto_pause_catalog().duplicate()
-	catalog.sort_custom(
-		func(a: Variant, b: Variant) -> bool:
-			return int((a as Dictionary).get("priority", 99)) < int((b as Dictionary).get("priority", 99))
-	)
+	var cat_idx: Dictionary = _auto_pause_catalog_index()
+	var by_type_ap: Dictionary = cat_idx["by_type"] as Dictionary
+	var era_cat_ap: Variant = cat_idx["era_cat"]
+	var era_enabled_ap: bool = era_cat_ap is Dictionary and bool(eff_prefs.get("world_era_change", false))
 
 	var matches: Array = []
 	var seen_event_ids: Dictionary = {}
@@ -15796,20 +15867,30 @@ func _collect_observer_auto_pause(
 		if not (raw_ev is Dictionary):
 			continue
 		var ev: Dictionary = raw_ev as Dictionary
-		var eid: String = str(ev.get("id", ""))
+		var eid_v: Variant = ev.get("id", "")
+		var eid: String = eid_v as String if eid_v is String else str(eid_v)
 		if eid != "" and seen_event_ids.has(eid):
 			continue
-		var ev_type: String = str(ev.get("type", ""))
-		var ev_data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data", null) is Dictionary else {}
-		var ev_refs: Dictionary = Dictionary(ev_data.get("refs", {})) if ev_data.get("refs", null) is Dictionary else {}
-		var ev_ppl: Array = Array(ev.get("people", []))
-		for raw_cat in catalog:
-			if not (raw_cat is Dictionary):
-				continue
+		var ev_type_v: Variant = ev.get("type", "")
+		var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
+		var cands_v: Variant = by_type_ap.get(ev_type, null)
+		var ev_data_v: Variant = ev.get("data", null)
+		var ev_data: Dictionary = ev_data_v as Dictionary if ev_data_v is Dictionary else {}
+		var has_era_extra: bool = era_enabled_ap and _has_world_eras_payload(ev_data)
+		if cands_v == null and not has_era_extra:
+			continue
+		var cands: Array = cands_v as Array if cands_v is Array else []
+		if has_era_extra and not cands.has(era_cat_ap):
+			cands = cands.duplicate()
+			cands.append(era_cat_ap)
+		var ev_refs_v: Variant = ev_data.get("refs", null)
+		var ev_refs: Dictionary = ev_refs_v as Dictionary if ev_refs_v is Dictionary else {}
+		var ev_ppl_v: Variant = ev.get("people", null)
+		var ev_ppl: Array = ev_ppl_v as Array if ev_ppl_v is Array else []
+		for raw_cat in cands:
 			var cat: Dictionary = raw_cat as Dictionary
-			if bool(cat.get("synthetic", false)):
-				continue
-			var tkey: String = str(cat.get("key", ""))
+			var tkey_v: Variant = cat.get("key", "")
+			var tkey: String = tkey_v as String if tkey_v is String else str(tkey_v)
 			if not bool(eff_prefs.get(tkey, false)):
 				continue
 			# Under spoiler_safe_duels, let fatal arc_duel/arc_climax match watched_npc_duel (which
@@ -16163,17 +16244,10 @@ func _build_observer_recap_delta(
 		if aa != "":
 			watched_arcs[aa] = true
 
-	var catalog: Array = _auto_pause_catalog().duplicate()
-	catalog.sort_custom(
-		func(a: Variant, b: Variant) -> bool:
-			return int((a as Dictionary).get("priority", 99)) < int((b as Dictionary).get("priority", 99))
-	)
-	var cat_by_key: Dictionary = {}
-	for raw_cat in catalog:
-		if raw_cat is Dictionary:
-			var ck: String = str((raw_cat as Dictionary).get("key", ""))
-			if ck != "":
-				cat_by_key[ck] = raw_cat as Dictionary
+	var cat_idx_r: Dictionary = _auto_pause_catalog_index()
+	var cat_by_key: Dictionary = cat_idx_r["by_key"] as Dictionary
+	var by_type_r: Dictionary = cat_idx_r["by_type"] as Dictionary
+	var era_cat_r: Variant = cat_idx_r["era_cat"]
 
 	var event_by_id: Dictionary = {}
 	for raw_ev in season_events:
@@ -16229,23 +16303,30 @@ func _build_observer_recap_delta(
 		if not (raw_ev is Dictionary):
 			continue
 		var ev: Dictionary = raw_ev as Dictionary
-		var eid: String = str(ev.get("id", ""))
+		var eid_v: Variant = ev.get("id", "")
+		var eid: String = eid_v as String if eid_v is String else str(eid_v)
 		var rec_id: String = eid if eid != "" else ("recap:%d:%d" % [abs_s, seq])
 		if seen_ids.has(rec_id):
 			continue
+		var ev_type_r_v: Variant = ev.get("type", "")
+		var ev_type_r: String = ev_type_r_v as String if ev_type_r_v is String else str(ev_type_r_v)
 		var matched_cat: Dictionary = {}
 		var matched_meta: Dictionary = {}
-		for raw_cat in catalog:
-			if not (raw_cat is Dictionary):
-				continue
-			var cat: Dictionary = raw_cat as Dictionary
-			if bool(cat.get("synthetic", false)):
-				continue
-			var m: Dictionary = _event_matches_auto_pause(ev, cat, watched_npcs_star, watched_sects, watched_arcs)
-			if bool(m.get("matched", false)):
-				matched_cat = cat
-				matched_meta = m
-				break
+		var rcands_v: Variant = by_type_r.get(ev_type_r, null)
+		var ev_data_rv: Variant = ev.get("data", null)
+		var has_era_r: bool = era_cat_r is Dictionary and ev_data_rv is Dictionary and _has_world_eras_payload(ev_data_rv as Dictionary)
+		if rcands_v != null or has_era_r:
+			var rcands: Array = rcands_v as Array if rcands_v is Array else []
+			if has_era_r and not rcands.has(era_cat_r):
+				rcands = rcands.duplicate()
+				rcands.append(era_cat_r)
+			for raw_cat in rcands:
+				var cat: Dictionary = raw_cat as Dictionary
+				var m: Dictionary = _event_matches_auto_pause(ev, cat, watched_npcs_star, watched_sects, watched_arcs)
+				if bool(m.get("matched", false)):
+					matched_cat = cat
+					matched_meta = m
+					break
 		if not matched_cat.is_empty():
 			seen_ids[rec_id] = true
 			var tkey: String = str(matched_cat.get("key", ""))

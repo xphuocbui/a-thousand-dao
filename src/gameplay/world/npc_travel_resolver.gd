@@ -32,6 +32,7 @@ static var _packed_by_db: Dictionary = {}
 ## Dirty / removed slot hints for C++ `AgencyWorldState` traveler table per `db_instance_id`.
 static var _native_tr_dirty_by_db: Dictionary = {}
 static var _native_tr_removed_by_db: Dictionary = {}
+static var _native_tr_added_by_db: Dictionary = {}
 ## Tracks PIDs whose stale travel was auto-cleared by `WorldDB.put("people", rec)` so an immediate
 ## follow-up `clear_travel(db, pid)` call still reports `true` once and `false` thereafter (`CL-P0-1`).
 static var _auto_cleared_by_db: Dictionary = {}
@@ -72,6 +73,10 @@ static func _on_world_db_travel_cleared(db: WorldDB, pid: String, from_auto_put:
 			_auto_cleared_by_db[db_id] = {pid: true}
 	elif _auto_cleared_by_db.has(db_id):
 		(_auto_cleared_by_db[db_id] as Dictionary).erase(pid)
+
+static var _sr_mask_buf := PackedByteArray()
+static var _auc_mask_buf := PackedByteArray()
+static var _war_mask_buf := PackedByteArray()
 
 const _PERSON_HOOK_KINDS := {
 	"vendetta": true,
@@ -148,6 +153,7 @@ static func evict_db_cache(db_id: int = -1) -> void:
 		_packed_by_db.clear()
 		_native_tr_dirty_by_db.clear()
 		_native_tr_removed_by_db.clear()
+		_native_tr_added_by_db.clear()
 		_auto_cleared_by_db.clear()
 		return
 	_traveling_ids_by_db.erase(db_id)
@@ -155,6 +161,7 @@ static func evict_db_cache(db_id: int = -1) -> void:
 	_packed_by_db.erase(db_id)
 	_native_tr_dirty_by_db.erase(db_id)
 	_native_tr_removed_by_db.erase(db_id)
+	_native_tr_added_by_db.erase(db_id)
 	_auto_cleared_by_db.erase(db_id)
 
 
@@ -168,7 +175,16 @@ static func register_traveler(db: WorldDB, pid: String) -> void:
 	if _packed_by_db.has(db_id):
 		(_packed_by_db[db_id] as Dictionary)["dirty"] = true
 	if db.is_agency_native_ready():
-		_native_tr_dirty_by_db[db_id] = true
+		var sl_v: Variant = db.person_slots_view().get(pid, null)
+		if sl_v != null:
+			if _native_tr_added_by_db.has(db_id):
+				var arr_a: PackedInt32Array = _native_tr_added_by_db[db_id] as PackedInt32Array
+				arr_a.append(int(sl_v))
+				_native_tr_added_by_db[db_id] = arr_a
+			else:
+				_native_tr_added_by_db[db_id] = PackedInt32Array([int(sl_v)])
+		else:
+			_native_tr_dirty_by_db[db_id] = true
 
 
 ## Fast-path batch registration called once per season from `NpcAgencyEngine` after committing new
@@ -384,7 +400,16 @@ static func start_travel(
 	if _packed_by_db.has(db_id_st):
 		(_packed_by_db[db_id_st] as Dictionary)["dirty"] = true
 	if db.is_agency_native_ready():
-		_native_tr_dirty_by_db[db_id_st] = true
+		var sl_v_st: Variant = db.person_slots_view().get(pid, null)
+		if sl_v_st != null:
+			if _native_tr_added_by_db.has(db_id_st):
+				var arr_a_st: PackedInt32Array = _native_tr_added_by_db[db_id_st] as PackedInt32Array
+				arr_a_st.append(int(sl_v_st))
+				_native_tr_added_by_db[db_id_st] = arr_a_st
+			else:
+				_native_tr_added_by_db[db_id_st] = PackedInt32Array([int(sl_v_st)])
+		else:
+			_native_tr_dirty_by_db[db_id_st] = true
 	return {"ok": true, "travel": travel.duplicate(true)}
 
 
@@ -1175,35 +1200,47 @@ static func _step_season_native_cached(
 			if not sc_d.is_empty():
 				sc_d["_hidden_mask"] = hidden_mask
 
-	var sr_mask := PackedByteArray()
+	var sr_mask: PackedByteArray
 	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
 	if has_sr_snap:
-		sr_mask.resize(n_s2_places)
-		sr_mask.fill(0)
+		if _sr_mask_buf.size() != n_s2_places:
+			_sr_mask_buf.resize(n_s2_places)
+		_sr_mask_buf.fill(0)
 		for sp in vsets["sr_place_set"] as Dictionary:
 			var si_v: Variant = s2_p2i.get(sp, null)
 			if si_v != null:
-				sr_mask[int(si_v)] = 1
+				_sr_mask_buf[int(si_v)] = 1
+		sr_mask = _sr_mask_buf
+	else:
+		sr_mask = PackedByteArray()
 
-	var auc_mask := PackedByteArray()
+	var auc_mask: PackedByteArray
 	var has_auc_snap: bool = bool(vsets["has_auc_snap"])
 	if has_auc_snap:
-		auc_mask.resize(n_s2_places)
-		auc_mask.fill(0)
+		if _auc_mask_buf.size() != n_s2_places:
+			_auc_mask_buf.resize(n_s2_places)
+		_auc_mask_buf.fill(0)
 		for ap in vsets["auc_place_set"] as Dictionary:
 			var ai_v: Variant = s2_p2i.get(ap, null)
 			if ai_v != null:
-				auc_mask[int(ai_v)] = 1
+				_auc_mask_buf[int(ai_v)] = 1
+		auc_mask = _auc_mask_buf
+	else:
+		auc_mask = PackedByteArray()
 
-	var war_mask := PackedByteArray()
+	var war_mask: PackedByteArray
 	var has_war_places: bool = bool(vsets["has_war_places"])
 	if has_war_places:
-		war_mask.resize(n_s2_places)
-		war_mask.fill(0)
+		if _war_mask_buf.size() != n_s2_places:
+			_war_mask_buf.resize(n_s2_places)
+		_war_mask_buf.fill(0)
 		for wp in vsets["war_place_set"] as Dictionary:
 			var wi_v: Variant = s2_p2i.get(wp, null)
 			if wi_v != null:
-				war_mask[int(wi_v)] = 1
+				_war_mask_buf[int(wi_v)] = 1
+		war_mask = _war_mask_buf
+	else:
+		war_mask = PackedByteArray()
 
 	var tr_dirty: bool = bool(_native_tr_dirty_by_db.get(db_id, false))
 	if tr_dirty:
@@ -1212,6 +1249,10 @@ static func _step_season_native_cached(
 	if _native_tr_removed_by_db.has(db_id):
 		rem_slots = _native_tr_removed_by_db[db_id] as PackedInt32Array
 		_native_tr_removed_by_db.erase(db_id)
+	var add_slots := PackedInt32Array()
+	if _native_tr_added_by_db.has(db_id):
+		add_slots = _native_tr_added_by_db[db_id] as PackedInt32Array
+		_native_tr_added_by_db.erase(db_id)
 
 	var res: Dictionary = WorldSimBackend.agency_step_travelers_cached({
 		"db_id": db_id,
@@ -1229,6 +1270,7 @@ static func _step_season_native_cached(
 		"items_tbl": items_tbl,
 		"tr_dirty": tr_dirty,
 		"tr_removed_slots": rem_slots,
+		"tr_added_slots": add_slots,
 		"has_places": has_places,
 		"has_hidden_places": has_hidden_places,
 		"has_sr_snap": has_sr_snap,
@@ -1353,35 +1395,47 @@ static func _step_season_native_packed(
 			if not sc_d.is_empty():
 				sc_d["_hidden_mask"] = hidden_mask
 
-	var sr_mask := PackedByteArray()
+	var sr_mask: PackedByteArray
 	var has_sr_snap: bool = bool(vsets["has_sr_snap"])
 	if has_sr_snap:
-		sr_mask.resize(n_s2_places)
-		sr_mask.fill(0)
+		if _sr_mask_buf.size() != n_s2_places:
+			_sr_mask_buf.resize(n_s2_places)
+		_sr_mask_buf.fill(0)
 		for sp in vsets["sr_place_set"] as Dictionary:
 			var si_v: Variant = s2_p2i.get(sp, null)
 			if si_v != null:
-				sr_mask[int(si_v)] = 1
+				_sr_mask_buf[int(si_v)] = 1
+		sr_mask = _sr_mask_buf
+	else:
+		sr_mask = PackedByteArray()
 
-	var auc_mask := PackedByteArray()
+	var auc_mask: PackedByteArray
 	var has_auc_snap: bool = bool(vsets["has_auc_snap"])
 	if has_auc_snap:
-		auc_mask.resize(n_s2_places)
-		auc_mask.fill(0)
+		if _auc_mask_buf.size() != n_s2_places:
+			_auc_mask_buf.resize(n_s2_places)
+		_auc_mask_buf.fill(0)
 		for ap in vsets["auc_place_set"] as Dictionary:
 			var ai_v: Variant = s2_p2i.get(ap, null)
 			if ai_v != null:
-				auc_mask[int(ai_v)] = 1
+				_auc_mask_buf[int(ai_v)] = 1
+		auc_mask = _auc_mask_buf
+	else:
+		auc_mask = PackedByteArray()
 
-	var war_mask := PackedByteArray()
+	var war_mask: PackedByteArray
 	var has_war_places: bool = bool(vsets["has_war_places"])
 	if has_war_places:
-		war_mask.resize(n_s2_places)
-		war_mask.fill(0)
+		if _war_mask_buf.size() != n_s2_places:
+			_war_mask_buf.resize(n_s2_places)
+		_war_mask_buf.fill(0)
 		for wp in vsets["war_place_set"] as Dictionary:
 			var wi_v: Variant = s2_p2i.get(wp, null)
 			if wi_v != null:
-				war_mask[int(wi_v)] = 1
+				_war_mask_buf[int(wi_v)] = 1
+		war_mask = _war_mask_buf
+	else:
+		war_mask = PackedByteArray()
 
 	var soa: Dictionary = db.agency_soa_view()
 	var res: Dictionary = WorldSimBackend.agency_step_active_travelers({

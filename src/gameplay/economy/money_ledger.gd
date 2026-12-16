@@ -96,6 +96,24 @@ func transfer(from: String, to: String, amount: float, cause: String = "") -> fl
 	return n
 
 
+## Moves up to [param amount] from [param from] to [param to] strictly above [param floor_bal]
+## (living-world-tick.md Rule 22 / Formulas F2). Clamps transfer to [code]maxf(0.0, balance(from) - floor_bal)[/code]
+## and delegates to [method transfer], preserving Formula H conservation ([code]|gap| == 0[/code]) by construction.
+func transfer_above_floor(
+	from: String, to: String, amount: float, floor_bal: float, cause: String = ""
+) -> float:
+	if from == to or not is_finite(amount) or amount <= 0.0:
+		return 0.0
+	var eff_floor: float = maxf(0.0, floor_bal) if is_finite(floor_bal) else 0.0
+	var avail: float = maxf(0.0, balance(from) - eff_floor)
+	var req: float = minf(amount, avail)
+	if from == PLAYER or to == PLAYER:
+		req = floorf(req)
+	if req <= 0.0:
+		return 0.0
+	return transfer(from, to, req, cause)
+
+
 ## Pays many holders from one in a batch ([param pays]: [[holder, amount], ...], in order, each limited by what
 ## [param from] has left; neither side may be the player). The same books as one transfer each; returns what moved.
 func pay_out(from: String, pays: Array, cause: String) -> float:
@@ -379,6 +397,15 @@ static func market_sect_of(db: WorldDB, place_id: String) -> String:
 	var place: Dictionary = db.get_record("places", place_id)
 	var mid: String = WorldEconomy.market_of_region(db, db.get_record("regions", str(place.get("region_id", ""))))
 	return "" if mid == "" else str(db.get_record(WorldEconomy.TABLE, mid).get("sect_id", ""))
+
+
+## Returns the persisted commons-pool reserve floor (`m["pool_reserve_floor"]`) for [param sect_id]'s market
+## (0.0 if absent or backward-compatible legacy save without persisted floor).
+static func pool_reserve_floor_of(db: WorldDB, sect_id: String) -> float:
+	if db == null or sect_id == "":
+		return 0.0
+	var m: Dictionary = db.peek_record(WorldEconomy.TABLE, WorldEconomy.market_id(sect_id))
+	return 0.0 if m.is_empty() else maxf(0.0, float(m.get("pool_reserve_floor", 0.0)))
 
 
 ## Sums living non-sentinel purses from a packed buffer via native [code]WorldSimCore.sum_living_purses[/code]

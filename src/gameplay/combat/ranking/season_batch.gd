@@ -496,6 +496,16 @@ func _run_mirrors(threaded: bool) -> void:
 		_run_mirrors_native(left, threaded)
 
 
+func _effective_native_threads(threaded: bool) -> int:
+	if not threaded:
+		return 1
+	@warning_ignore("integer_division")
+	var cap: int = mini(6, maxi(1, OS.get_processor_count() / 2))
+	if batch_threads > 0:
+		return mini(batch_threads, cap)
+	return cap
+
+
 func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 	if _cancelled or jobs.is_empty():
 		return
@@ -513,7 +523,7 @@ func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 			"coarse": p.coarse,
 			"counts": p.counts
 		}
-	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
+	var n_threads: int = _effective_native_threads(threaded)
 	var out: Array = FightBackend.run_panels_batch(
 		job_dicts, _service.ladder, _service._knobs, game_seed, season, _service._k, n_threads, _cancel_token
 	)
@@ -552,7 +562,7 @@ func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
 		b_profs[i] = profiles.get(f.b, null)
 		seeds[i] = f.seed
 		as_a[i] = 1
-	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
+	var n_threads: int = _effective_native_threads(threaded)
 	var scores: PackedFloat64Array = FightBackend.run_pairs_batch(
 		a_profs, b_profs, seeds, as_a, _service._k, n_threads, _cancel_token
 	)
@@ -591,7 +601,7 @@ func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
 	var m_count: int = valid_indices.size()
 	if m_count == 0:
 		return
-	var n_threads: int = (batch_threads if batch_threads > 0 else 0) if threaded else 1
+	var n_threads: int = _effective_native_threads(threaded)
 	var res: Dictionary = FightBackend.run_mirrors_batch(
 		a_profs, b_profs, seeds, swaps, _service._k, n_threads, _cancel_token
 	)

@@ -15,6 +15,7 @@ const PROC_MARRIAGE_TARGET_SHARE := 0.30
 const PROC_MARRIAGE_MAX_AGE_GAP := 45.0
 const PROC_MARRIAGE_MAX_REALM_GAP := 1
 const _MARITAL_BLOCKED := ["married", "vowed", "vowed_widow", "solitary"]
+const _MARITAL_BLOCKED_SET := {"married": true, "vowed": true, "vowed_widow": true, "solitary": true}
 const _STORY_DL_PROTECTED_KEYS := {
 	"to_cam_loan": true,
 	"ve_tinh_han": true,
@@ -983,6 +984,53 @@ func _birth_to_parent(
 	return rec
 
 
+static var _surname_gd_ref: WeakRef = null
+static var _surname_compound_set: Dictionary = {}
+static var _surname_max_words: int = 2
+
+
+static func _ensure_surname_cache(gd: GameData) -> void:
+	if (
+		_surname_gd_ref != null
+		and is_same(_surname_gd_ref.get_ref(), gd)
+		and not _surname_compound_set.is_empty()
+	):
+		return
+	_surname_compound_set.clear()
+	_surname_max_words = 2
+	if gd != null:
+		for raw_s in gd.names().get("surnames", []):
+			var sn: String = str(raw_s).strip_edges()
+			if sn.find(" ") >= 0:
+				_surname_compound_set[sn] = true
+				var wc: int = sn.count(" ") + 1
+				if wc > _surname_max_words:
+					_surname_max_words = wc
+	for raw_cs in Families._COMPOUND_SURNAMES:
+		var cs: String = str(raw_cs).strip_edges()
+		if cs.find(" ") >= 0:
+			_surname_compound_set[cs] = true
+	_surname_gd_ref = weakref(gd) if gd != null else null
+
+
+static func _fast_surname_low(gd: GameData, name: String) -> String:
+	var trimmed: String = name.strip_edges()
+	if trimmed == "":
+		return ""
+	var sp1: int = trimmed.find(" ")
+	if sp1 < 0:
+		return trimmed.to_lower()
+	if _surname_max_words > 2:
+		# Rare fallback if a 3+ word surname exists in GameData.
+		return Families.surname_of(gd, trimmed).strip_edges().to_lower()
+	var sp2: int = trimmed.find(" ", sp1 + 1)
+	if sp2 > sp1:
+		var two_w: String = trimmed.substr(0, sp2)
+		if _surname_compound_set.has(two_w):
+			return two_w.to_lower()
+	return trimmed.substr(0, sp1).to_lower()
+
+
 static func _collect_courtship_arc_keys(gd: GameData) -> Dictionary:
 	var out: Dictionary = _COURTSHIP_ARC_PROTECTED_KEYS.duplicate()
 	if gd == null:
@@ -1024,8 +1072,6 @@ func tick_procedural_marriages(
 		return logged
 	if max_pairs_override < 0 and season != 0:
 		return logged
-	if _db.has_dirty_ages():
-		_db.flush_all_ages()
 	var abs_season: int = MapChange.abs_season(year, season, _gd)
 	var eff_player_id: String = tick_player_id if tick_player_id != "" else _db.player_id()
 
@@ -1036,52 +1082,161 @@ func tick_procedural_marriages(
 	var max_age_gap: float = float(m_cfg.get("proc_max_age_gap", PROC_MARRIAGE_MAX_AGE_GAP))
 	var max_realm_gap: int = maxi(0, int(m_cfg.get("proc_max_realm_gap", PROC_MARRIAGE_MAX_REALM_GAP)))
 
+	var use_s2_age: bool = _db.has_dirty_ages() and _db.is_people_soa_ready() and _db.are_person_slots_ready()
+	var pslot_view: Dictionary = _db.person_slots_view() if use_s2_age else {}
+	var s2_ages: PackedFloat64Array = _db.s2_age_view() if use_s2_age else PackedFloat64Array()
+	var s2_ages_len: int = s2_ages.size()
+	var realms_arr: Array = _gd.realms()
+	var n_realms: int = realms_arr.size()
+	var realm_lifespans := PackedFloat64Array()
+	realm_lifespans.resize(n_realms)
+	for ri_i in n_realms:
+		var rd_v: Variant = realms_arr[ri_i]
+		var ls_v: float = float((rd_v as Dictionary).get("lifespan", 120.0)) if rd_v is Dictionary else 120.0
+		realm_lifespans[ri_i] = maxf(1.0, ls_v)
+
+	# Single pass over ties table builds living dao_lu membership, su_do master map, and
+	# blocked (su_do + kin) pair/endpoint sets so the O(M*F) candidate loop never calls tie_between().
+	var liv_tbl: Dictionary = _db.living_table_view()
+	var dao_lu_set: Dictionary = {}
+	var blocked_tie_pairs: Dictionary = {}
+	var blocked_endpoints: Dictionary = {}
+	var su_do_masters: Dictionary = {}
+	var ties_tbl: Dictionary = _db.table_view("ties")
+	for tid_k in ties_tbl:
+		var t_v: Variant = ties_tbl[tid_k]
+		if not (t_v is Dictionary):
+			continue
+		var t: Dictionary = t_v as Dictionary
+		var pin_v: Variant = t.get("pin", null)
+		if not (pin_v is Dictionary) or (pin_v as Dictionary).is_empty():
+			continue
+		var pin: Dictionary = pin_v as Dictionary
+		var is_dl: bool = pin.has("dao_lu")
+		var is_su_do: bool = pin.has("su_do")
+		var is_kin: bool = pin.has("kin")
+		if not is_dl and not is_su_do and not is_kin:
+			continue
+		var ta_v: Variant = t.get("a", "")
+		var tb_v: Variant = t.get("b", "")
+		var ta: String = ta_v as String if ta_v is String else str(ta_v)
+		var tb: String = tb_v as String if tb_v is String else str(tb_v)
+		if ta == "" or tb == "":
+			continue
+		if is_dl:
+			if liv_tbl.has(ta) and liv_tbl.has(tb):
+				dao_lu_set[ta] = true
+				dao_lu_set[tb] = true
+		if is_su_do or is_kin:
+			var pk: String = (ta + "|" + tb) if ta < tb else (tb + "|" + ta)
+			blocked_tie_pairs[pk] = true
+			blocked_endpoints[ta] = true
+			blocked_endpoints[tb] = true
+			if is_su_do:
+				var m_v: Variant = pin["su_do"]
+				var m_id: String = m_v as String if m_v is String else str(m_v)
+				if m_id != "" and liv_tbl.has(m_id):
+					if ta != m_id:
+						su_do_masters[ta] = m_id
+					if tb != m_id:
+						su_do_masters[tb] = m_id
+
 	var protected_courtship: Dictionary = _collect_courtship_arc_keys(_gd)
 	var arcs_v: Variant = _db.table_view("world").get(WorldDB.NPC_ARCS_RECORD_ID, null)
 	var claims_v: Variant = (arcs_v as Dictionary).get("actor_claims", null) if arcs_v is Dictionary else null
 	var actor_claims: Dictionary = claims_v as Dictionary if claims_v is Dictionary else {}
 	var has_actor_claims: bool = not actor_claims.is_empty()
-	var sect_policy := {}
-	for raw_s in _db.all("sects"):
+	var celibate_sects := {}
+	for raw_s in _db.table_view("sects").values():
 		if raw_s is Dictionary:
 			var s: Dictionary = raw_s as Dictionary
-			sect_policy[str(s.get("id", ""))] = str(s.get("marriage_policy", "open")).strip_edges().to_lower()
+			var mp_v: Variant = s.get("marriage_policy", null)
+			if mp_v != null:
+				var mp_s: String = mp_v as String if mp_v is String else str(mp_v)
+				if mp_s == "celibate_strict" or mp_s.strip_edges().to_lower() == "celibate_strict":
+					var sid_c_v: Variant = s.get("id", "")
+					var sid_c: String = sid_c_v as String if sid_c_v is String else str(sid_c_v)
+					if sid_c != "":
+						celibate_sects[sid_c] = true
+	var has_celibate_sects: bool = not celibate_sects.is_empty()
 
 	var buckets := {}
+	var age_by_pid := {}
 	var adult_pool_total: int = 0
 	var adult_married_total: int = 0
+	var old_frac: float = _QCommon.PORTRAIT_OLD_LIFESPAN_FRAC
+	var canon_old: Dictionary = _QCommon.CANON_OLD_CAST
+	var has_eff_player: bool = eff_player_id != ""
 
 	for raw_p in _db.living_raw():
 		if not (raw_p is Dictionary):
 			continue
 		var p: Dictionary = raw_p as Dictionary
-		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+		if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
 			continue
-		var pid: String = str(p.get("id", ""))
-		if pid == "" or pid == eff_player_id:
+		var pid_v: Variant = p.get("id", "")
+		var pid: String = pid_v as String if pid_v is String else str(pid_v)
+		if pid == "" or (has_eff_player and pid == eff_player_id):
 			continue
-		if float(p.get("age", 0.0)) < min_age:
+		var age_raw: Variant = p.get("age", null)
+		var has_age_field: bool = age_raw != null
+		var age_val: float = float(age_raw) if has_age_field else 0.0
+		if use_s2_age:
+			var sl_v: Variant = pslot_view.get(pid, null)
+			if sl_v != null:
+				var sl_i: int = int(sl_v)
+				if sl_i >= 0 and sl_i < s2_ages_len:
+					var s2_a: float = s2_ages[sl_i]
+					if s2_a > age_val:
+						age_val = s2_a
+						has_age_field = true
+		if age_val < min_age:
 			continue
-		var sid: String = str(p.get("sect_id", ""))
-		if sid != "" and str(sect_policy.get(sid, "open")) == "celibate_strict":
+		var sid_v: Variant = p.get("sect_id", "")
+		var sid: String = sid_v as String if sid_v is String else str(sid_v)
+		if has_celibate_sects and sid != "" and celibate_sects.has(sid):
 			continue
-		var vab: String = str(p.get("visual_age_band", "")).strip_edges().to_lower()
-		if vab == "elderly" or _QCommon.is_elderly_visage(_gd, p):
+		var vab_v: Variant = p.get("visual_age_band", null)
+		if vab_v != null and vab_v != "":
+			var vab_s: String = vab_v as String if vab_v is String else str(vab_v)
+			if vab_s == "elderly" or vab_s.strip_edges().to_lower() == "elderly":
+				continue
+		if p.get("aged_old") == true:
 			continue
+		var ck_v: Variant = p.get("cast_key", null)
+		var has_ck: bool = ck_v != null
+		if not has_ck:
+			ck_v = p.get("key", null)
+		if ck_v != null and ck_v != "":
+			var ck_s: String = ck_v as String if ck_v is String else str(ck_v)
+			if canon_old.has(ck_s) or canon_old.has(ck_s.strip_edges()):
+				continue
+		if has_age_field:
+			var ri_e: int = int(p.get("realm_index", 0))
+			var ls_e: float = (
+				realm_lifespans[ri_e]
+				if (ri_e >= 0 and ri_e < n_realms)
+				else maxf(1.0, float(_gd.realm(ri_e).get("lifespan", 120.0)))
+			)
+			if age_val / ls_e >= old_frac:
+				continue
 		adult_pool_total += 1
-		var ms: String = str(p.get("marital_status", "")).strip_edges().to_lower()
-		var sp_now: String = Ties.dao_lu_of(_db, pid)
-		if ms == "married" and sp_now == "":
+		var ms_v: Variant = p.get("marital_status", null)
+		var ms: String = ""
+		if ms_v != null and ms_v != "":
+			var ms_raw: String = ms_v as String if ms_v is String else str(ms_v)
+			ms = ms_raw if (ms_raw == "married" or ms_raw == "single" or ms_raw == "widowed_open" or ms_raw == "vowed_widow") else ms_raw.strip_edges().to_lower()
+		var has_spouse: bool = dao_lu_set.has(pid)
+		if ms == "married" and not has_spouse:
 			# Stale married flag with no living dao_lu spouse: recover cleanly to widowed_open.
 			ms = "widowed_open"
 			p["marital_status"] = ms
-		var has_spouse: bool = sp_now != ""
 		if has_spouse:
 			adult_married_total += 1
 			continue
-		if ms in _MARITAL_BLOCKED:
+		if ms != "" and _MARITAL_BLOCKED_SET.has(ms):
 			continue
-		if _is_story_dl_protected(p, protected_courtship):
+		if (has_ck or p.has("story_id")) and _is_story_dl_protected(p, protected_courtship):
 			continue
 		if has_actor_claims and actor_claims.has(pid):
 			var claim_v: Variant = actor_claims[pid]
@@ -1091,21 +1246,53 @@ func tick_procedural_marriages(
 				and int((claim_v as Dictionary)["until_season"]) < abs_season
 			):
 				continue
-		var rk: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
-		if rk in ["thai_thuong", "retired_head"]:
+		if sid != "":
+			var rk_v: Variant = p.get("sect_rank", null)
+			if rk_v != null and rk_v != "":
+				var rk_raw: String = rk_v as String if rk_v is String else str(rk_v)
+				if rk_raw == "thai_thuong" or rk_raw == "retired_head":
+					continue
+				if rk_raw != "ngoai_mon" and rk_raw != "noi_mon" and rk_raw != "chan_truyen" and rk_raw != "truong_lao" and rk_raw != "tong_chu":
+					var rk: String = rk_raw.strip_edges().to_lower()
+					if rk == "thai_thuong" or rk == "retired_head":
+						continue
+		if has_eff_player and _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
 			continue
-		if eff_player_id != "" and _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
+		var g_v: Variant = p.get("gender", "")
+		var g_idx: int = -1
+		if g_v is String:
+			var gs: String = g_v as String
+			if gs == "male":
+				g_idx = 0
+			elif gs == "female":
+				g_idx = 1
+			else:
+				var gl: String = gs.strip_edges().to_lower()
+				if gl == "male":
+					g_idx = 0
+				elif gl == "female":
+					g_idx = 1
+		else:
+			var gl2: String = str(g_v).strip_edges().to_lower()
+			if gl2 == "male":
+				g_idx = 0
+			elif gl2 == "female":
+				g_idx = 1
+		if g_idx < 0:
 			continue
-		var g: String = str(p.get("gender", "")).strip_edges().to_lower()
-		if g != "male" and g != "female":
-			continue
-		var loc_id: String = str(p.get("location_id", ""))
+		var loc_v: Variant = p.get("location_id", "")
+		var loc_id: String = loc_v as String if loc_v is String else str(loc_v)
 		if loc_id == "":
 			continue
-		var bkey: String = "%s|%s" % [sid, loc_id]
-		if not buckets.has(bkey):
-			buckets[bkey] = {"male": [], "female": []}
-		(buckets[bkey][g] as Array).append(p)
+		age_by_pid[pid] = age_val
+		var bkey: String = sid + "|" + loc_id
+		var bpair_v: Variant = buckets.get(bkey, null)
+		if bpair_v == null:
+			var nbpair: Array = [[], []]
+			(nbpair[g_idx] as Array).append(p)
+			buckets[bkey] = nbpair
+		else:
+			((bpair_v as Array)[g_idx] as Array).append(p)
 
 	if buckets.is_empty():
 		return logged
@@ -1124,114 +1311,272 @@ func tick_procedural_marriages(
 	if cap_pairs <= 0:
 		return logged
 
-	var bkeys: Array = buckets.keys()
-	bkeys.sort()
-	var candidate_pairs: Array = []
-	for bk in bkeys:
-		var grp: Dictionary = buckets[bk] as Dictionary
-		var males: Array = grp.male as Array
-		var females: Array = grp.female as Array
-		if males.is_empty() or females.is_empty():
-			continue
-		males.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
-		females.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
-		var used_f := {}
-		for m_v in males:
-			var m: Dictionary = m_v as Dictionary
-			var mid: String = str(m.id)
-			var m_age: float = float(m.get("age", 24.0))
-			var m_rl: int = int(m.get("realm_index", 0))
-			for fi in females.size():
-				if used_f.has(fi):
-					continue
-				var f: Dictionary = females[fi] as Dictionary
-				var fid: String = str(f.id)
-				var f_age: float = float(f.get("age", 24.0))
-				var f_rl: int = int(f.get("realm_index", 0))
-				var min_rl: int = mini(m_rl, f_rl)
-				var eff_max_age_gap: float = (
-					max_age_gap if (min_rl <= 1 or minf(m_age, f_age) < 60.0) else max_age_gap * float(min_rl)
-				)
-				if absi(m_rl - f_rl) > max_realm_gap or absf(m_age - f_age) > eff_max_age_gap:
-					continue
-				if (
-					InteractionRules.shares_kin_relation(_db, mid, m, fid, f)
-					or InteractionRules.shares_su_do_relation(_db, mid, m, fid, f)
-					or Families.shares_surname(_gd, m, f)
-				):
-					continue
-				used_f[fi] = true
-				candidate_pairs.append([m, f])
-				break
-
-	if candidate_pairs.is_empty():
+	var kids_ready: bool = _db.is_kids_index_ready()
+	var kids_view: Dictionary = _db.kids_index_view() if kids_ready else {}
+	_ensure_surname_cache(_gd)
+	var bkeys: Array = []
+	for bk in buckets:
+		var grp_chk: Array = buckets[bk] as Array
+		if not (grp_chk[0] as Array).is_empty() and not (grp_chk[1] as Array).is_empty():
+			bkeys.append(bk)
+	if bkeys.is_empty():
 		return logged
+	bkeys.sort()
 
 	var s_key: String = seed_str
 	if s_key == "" and _db.has_record("world", "w_meta"):
 		s_key = str(_db.get_record("world", "w_meta").get("seed", ""))
 	var mrng: RandomNumberGenerator = RngUtils.keyed_rng("proc_marriage:%s:%d:%d" % [s_key, year, season])
-	var shuffled: Array = RngUtils.shuffled(mrng, candidate_pairs)
+	var active_bkeys: Array = RngUtils.shuffled(mrng, bkeys)
+	var bucket_states: Dictionary = {}
 	var formed: int = 0
-	for pair_v in shuffled:
-		if formed >= cap_pairs:
-			break
-		var pair: Array = pair_v as Array
-		var a: Dictionary = pair[0] as Dictionary
-		var b: Dictionary = pair[1] as Dictionary
-		var aid: String = str(a.id)
-		var bid: String = str(b.id)
-		var res: Dictionary = Ties.add_pinned(_gd, _db, aid, bid, "dao_lu", abs_season, true)
-		if not bool(res.get("ok", false)):
-			continue
-		_db.sync_purse(aid)
-		_db.sync_purse(bid)
-		a["marital_status"] = "married"
-		b["marital_status"] = "married"
-		_db.put("people", a)
-		_db.put("people", b)
-		formed += 1
-		var a_name: String = str(a.get("name", aid))
-		var b_name: String = str(b.get("name", bid))
-		var loc_id: String = str(a.get("location_id", ""))
-		var loc_rec: Dictionary = _db.get_record("places", loc_id) if loc_id != "" else {}
-		var pl_name: String = str(loc_rec.get("name", loc_id)) if not loc_rec.is_empty() else "Cửu Châu"
-		var is_news: bool = (
-			tick_met_set.has(aid)
-			or tick_met_set.has(bid)
-			or int(a.get("realm_index", 0)) >= 2
-			or int(b.get("realm_index", 0)) >= 2
-			or str(a.get("cast_key", "")) != ""
-			or str(b.get("cast_key", "")) != ""
-		)
-		var tparams := {
-			"year": year,
-			"season": season,
-			"a": a_name,
-			"a_id": aid,
-			"b": b_name,
-			"b_id": bid,
-			"place": pl_name,
-			"place_id": loc_id,
-		}
-		var eid: String = _db.log_event(
-			year,
-			season,
-			"tick_npc_marriage",
-			"%s và %s kết thành đạo lữ tại %s." % [a_name, b_name, pl_name],
-			[aid, bid],
-			[loc_id] if loc_id != "" else [],
-			[],
-			{
-				"news": is_news,
-				"newsworthy": is_news,
-				"text_key": "history.tick_npc_marriage",
-				"text_params": tparams,
-			}
-		)
-		logged.append(eid)
-		if is_news and news is Array:
-			(news as Array).append(eid)
+
+	# Round-robin across deterministically shuffled buckets, lazily preparing only the ~cap_pairs
+	# buckets needed and exiting immediately once `cap_pairs` couples are formed.
+	while formed < cap_pairs and not active_bkeys.is_empty():
+		var next_active: Array = []
+		for bk_v in active_bkeys:
+			if formed >= cap_pairs:
+				break
+			var bk: String = str(bk_v)
+			var st: Dictionary
+			if bucket_states.has(bk):
+				st = bucket_states[bk] as Dictionary
+			else:
+				var grp: Array = buckets[bk] as Array
+				var males: Array = grp[0] as Array
+				var females: Array = grp[1] as Array
+				var nm: int = males.size()
+				if nm > 1:
+					var m_keys: Array[String] = []
+					m_keys.resize(nm)
+					var m_by_id: Dictionary = {}
+					for mi0 in nm:
+						var m_id0_v: Variant = (males[mi0] as Dictionary).get("id", "")
+						var m_id0: String = m_id0_v as String if m_id0_v is String else str(m_id0_v)
+						m_keys[mi0] = m_id0
+						m_by_id[m_id0] = males[mi0]
+					m_keys.sort()
+					for mi0 in nm:
+						males[mi0] = m_by_id[m_keys[mi0]]
+				var nf: int = females.size()
+				if nf > 1:
+					var f_keys: Array[String] = []
+					f_keys.resize(nf)
+					var f_by_id: Dictionary = {}
+					for fi0 in nf:
+						var f_id0_v: Variant = (females[fi0] as Dictionary).get("id", "")
+						var f_id0: String = f_id0_v as String if f_id0_v is String else str(f_id0_v)
+						f_keys[fi0] = f_id0
+						f_by_id[f_id0] = females[fi0]
+					f_keys.sort()
+					for fi0 in nf:
+						females[fi0] = f_by_id[f_keys[fi0]]
+				var s_males: Array = RngUtils.shuffled(mrng, males)
+				var s_females: Array = RngUtils.shuffled(mrng, females)
+				var f_ids: Array[String] = []
+				var f_ages := PackedFloat64Array()
+				var f_rls := PackedInt32Array()
+				var f_pars: Array[String] = []
+				var f_mass: Array[String] = []
+				var f_clans: Array[String] = []
+				var f_surs: Array[String] = []
+				var f_meta_init := PackedByteArray()
+				var next_free := PackedInt32Array()
+				f_ids.resize(nf)
+				f_ages.resize(nf)
+				f_rls.resize(nf)
+				f_pars.resize(nf)
+				f_mass.resize(nf)
+				f_clans.resize(nf)
+				f_surs.resize(nf)
+				f_meta_init.resize(nf)
+				next_free.resize(nf)
+				for fi0 in nf:
+					var f0: Dictionary = s_females[fi0] as Dictionary
+					var fid0_v: Variant = f0.get("id", "")
+					var fid0: String = fid0_v as String if fid0_v is String else str(fid0_v)
+					f_ids[fi0] = fid0
+					f_ages[fi0] = float(age_by_pid.get(fid0, f0.get("age", 24.0)))
+					f_rls[fi0] = int(f0.get("realm_index", 0))
+					next_free[fi0] = fi0 + 1 if fi0 + 1 < nf else -1
+				st = {
+					"males": s_males,
+					"females": s_females,
+					"f_ids": f_ids,
+					"f_ages": f_ages,
+					"f_rls": f_rls,
+					"f_pars": f_pars,
+					"f_mass": f_mass,
+					"f_clans": f_clans,
+					"f_surs": f_surs,
+					"f_meta_init": f_meta_init,
+					"next_free": next_free,
+					"head_free": 0 if nf > 0 else -1,
+					"mi": 0,
+				}
+				bucket_states[bk] = st
+			var s_males: Array = st["males"] as Array
+			var s_females: Array = st["females"] as Array
+			var f_ids: Array[String] = st["f_ids"] as Array[String]
+			var f_ages: PackedFloat64Array = st["f_ages"] as PackedFloat64Array
+			var f_rls: PackedInt32Array = st["f_rls"] as PackedInt32Array
+			var f_pars: Array[String] = st["f_pars"] as Array[String]
+			var f_mass: Array[String] = st["f_mass"] as Array[String]
+			var f_clans: Array[String] = st["f_clans"] as Array[String]
+			var f_surs: Array[String] = st["f_surs"] as Array[String]
+			var f_meta_init: PackedByteArray = st["f_meta_init"] as PackedByteArray
+			var next_free: PackedInt32Array = st["next_free"] as PackedInt32Array
+			var head_free: int = int(st["head_free"])
+			var mi: int = int(st["mi"])
+			var matched_here: bool = false
+			while mi < s_males.size() and head_free >= 0 and not matched_here:
+				var m: Dictionary = s_males[mi] as Dictionary
+				mi += 1
+				var mid_v: Variant = m.get("id", "")
+				var mid: String = mid_v as String if mid_v is String else str(mid_v)
+				var m_age: float = float(age_by_pid.get(mid, m.get("age", 24.0)))
+				var m_rl: int = int(m.get("realm_index", 0))
+				var m_par: String = ""
+				var m_mas: String = ""
+				var m_sudo_m: String = ""
+				var m_clan: String = ""
+				var m_sur: String = ""
+				var m_kids: Variant = null
+				var m_has_blocked: bool = false
+				var m_init: bool = false
+				var prev_fi: int = -1
+				var fi: int = head_free
+				while fi >= 0:
+					var next_fi: int = next_free[fi]
+					var f_rl: int = f_rls[fi]
+					if absi(m_rl - f_rl) > max_realm_gap:
+						prev_fi = fi
+						fi = next_fi
+						continue
+					var f_age: float = f_ages[fi]
+					var min_rl: int = mini(m_rl, f_rl)
+					var eff_max_age_gap: float = (
+						max_age_gap if (min_rl <= 1 or minf(m_age, f_age) < 60.0) else max_age_gap * float(min_rl)
+					)
+					if absf(m_age - f_age) > eff_max_age_gap:
+						prev_fi = fi
+						fi = next_fi
+						continue
+					if not m_init:
+						m_init = true
+						m_par = str(m.get("parent_id", ""))
+						m_mas = str(m.get("master_id", ""))
+						m_sudo_m = str(su_do_masters.get(mid, ""))
+						var m_clan_raw: Variant = m.get("clan_id", "")
+						m_clan = str(m_clan_raw).strip_edges().to_lower() if (m_clan_raw != null and m_clan_raw != "") else ""
+						m_sur = _fast_surname_low(_gd, str(m.get("name", "")))
+						m_kids = kids_view.get(mid, null) if kids_ready else null
+						m_has_blocked = blocked_endpoints.has(mid)
+					if f_meta_init[fi] == 0:
+						f_meta_init[fi] = 1
+						var f_d: Dictionary = s_females[fi] as Dictionary
+						f_pars[fi] = str(f_d.get("parent_id", ""))
+						f_mass[fi] = str(f_d.get("master_id", ""))
+						var f_clan_raw: Variant = f_d.get("clan_id", "")
+						f_clans[fi] = str(f_clan_raw).strip_edges().to_lower() if (f_clan_raw != null and f_clan_raw != "") else ""
+						f_surs[fi] = _fast_surname_low(_gd, str(f_d.get("name", "")))
+					if (m_clan != "" and m_clan == f_clans[fi]) or (m_sur != "" and m_sur == f_surs[fi]):
+						prev_fi = fi
+						fi = next_fi
+						continue
+					var fid: String = f_ids[fi]
+					if m_par == fid or f_pars[fi] == mid or m_mas == fid or f_mass[fi] == mid:
+						prev_fi = fi
+						fi = next_fi
+						continue
+					if m_sudo_m == fid or str(su_do_masters.get(fid, "")) == mid:
+						prev_fi = fi
+						fi = next_fi
+						continue
+					if m_has_blocked and blocked_endpoints.has(fid):
+						var pk: String = (mid + "|" + fid) if mid < fid else (fid + "|" + mid)
+						if blocked_tie_pairs.has(pk):
+							prev_fi = fi
+							fi = next_fi
+							continue
+					if kids_ready:
+						if m_kids is Array and (m_kids as Array).has(fid):
+							prev_fi = fi
+							fi = next_fi
+							continue
+						var f_kids: Variant = kids_view.get(fid, null)
+						if f_kids is Array and (f_kids as Array).has(mid):
+							prev_fi = fi
+							fi = next_fi
+							continue
+					var b: Dictionary = s_females[fi] as Dictionary
+					var res: Dictionary = Ties.add_pinned(_gd, _db, mid, fid, "dao_lu", abs_season, true)
+					if not bool(res.get("ok", false)):
+						prev_fi = fi
+						fi = next_fi
+						continue
+					if prev_fi < 0:
+						head_free = next_fi
+					else:
+						next_free[prev_fi] = next_fi
+					_db.sync_age(mid)
+					_db.sync_age(fid)
+					_db.sync_purse(mid)
+					_db.sync_purse(fid)
+					m["marital_status"] = "married"
+					b["marital_status"] = "married"
+					_db.put("people", m)
+					_db.put("people", b)
+					formed += 1
+					matched_here = true
+					var a_name: String = str(m.get("name", mid))
+					var b_name: String = str(b.get("name", fid))
+					var loc_id: String = str(m.get("location_id", ""))
+					var loc_rec: Dictionary = _db.get_record("places", loc_id) if loc_id != "" else {}
+					var pl_name: String = str(loc_rec.get("name", loc_id)) if not loc_rec.is_empty() else "Cửu Châu"
+					var is_news: bool = (
+						tick_met_set.has(mid)
+						or tick_met_set.has(fid)
+						or m_rl >= 2
+						or f_rl >= 2
+						or str(m.get("cast_key", "")) != ""
+						or str(b.get("cast_key", "")) != ""
+					)
+					var tparams := {
+						"year": year,
+						"season": season,
+						"a": a_name,
+						"a_id": mid,
+						"b": b_name,
+						"b_id": fid,
+						"place": pl_name,
+						"place_id": loc_id,
+					}
+					var eid: String = _db.log_event(
+						year,
+						season,
+						"tick_npc_marriage",
+						"%s và %s kết thành đạo lữ tại %s." % [a_name, b_name, pl_name],
+						[mid, fid],
+						[loc_id] if loc_id != "" else [],
+						[],
+						{
+							"news": is_news,
+							"newsworthy": is_news,
+							"text_key": "history.tick_npc_marriage",
+							"text_params": tparams,
+						}
+					)
+					logged.append(eid)
+					if is_news and news is Array:
+						(news as Array).append(eid)
+					break
+			st["mi"] = mi
+			st["head_free"] = head_free
+			if matched_here and mi < s_males.size() and head_free >= 0:
+				next_active.append(bk)
+		active_bkeys = next_active
 	return logged
 
 

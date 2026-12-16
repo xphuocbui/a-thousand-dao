@@ -771,6 +771,17 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			if qv_s != null:
 				sect_seat_q_arr[si_q] = float(qv_s)
 		var sect_med_bonus := {}
+		var ht_cfg_gd: Dictionary = _s2.ht_dampener_config()
+		var ht_bypass_gd: bool = bool(ht_cfg_gd["bypass_caps"])
+		var ht_damp5_gd: float = float(ht_cfg_gd["damp_at_5"])
+		var ht_damp6_gd: float = float(ht_cfg_gd["damp_at_6"])
+		var living_ht_gd: int = (
+			int(nat_s2.get("living_ht", -1))
+			if (use_native_s2 and str(nat_s2.get("error", "")) == "s2_native_segment_failed")
+			else -1
+		)
+		if living_ht_gd < 0:
+			living_ht_gd = _S2.count_living_ht(living_list)
 		for raw_p in living_list:
 			var p: Dictionary = raw_p as Dictionary
 			if not p.get("alive", false):
@@ -844,6 +855,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					if life_pct != 0.0:
 						lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
 			if new_age >= lifespan:
+				if not is_beast and realm_index >= 4 and living_ht_gd > 0:
+					living_ht_gd -= 1
 				if inh_idx == null:
 					inh_idx = _db.inheritance_index(living_list)
 				news.append_array(old_age_death(p, year, season, living_list, inh_idx, money))
@@ -966,7 +979,12 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 						}
 					)
 					p["bt_fate"] = fate
-				if bool(fate.ok) and rng.randf() < fated_bt_p:
+				var eff_bt_p_gd: float = (
+					fated_bt_p * _S2.ht_breakthrough_dampener(living_ht_gd, ht_bypass_gd, ht_damp5_gd, ht_damp6_gd)
+					if (not is_beast and realm_index == 3)
+					else fated_bt_p
+				)
+				if bool(fate.ok) and rng.randf() < eff_bt_p_gd:
 					if not p.has("level_peak"):
 						p["level_peak"] = int(
 							p.get(
@@ -974,6 +992,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 							)
 						)
 					realm_index += 1
+					if not is_beast and realm_index == 4:
+						living_ht_gd += 1
 					p["realm_index"] = realm_index
 					_db.mark_hook_dirty(pid_s)
 					p["stage"] = 0
@@ -1585,6 +1605,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	last_pruned_auctions = 0
 	if season == 0:
 		var s11_ctx := {}
+		var lost_decay_yrs: int = 30
+		if _gd != null and _gd.registry != null and _gd.registry.has_file("items_rarity"):
+			lost_decay_yrs = maxi(1, int(_gd.file("items_rarity").get("lost_decay_years", 30)))
 		last_compacted_people = _Pruning.compact_dead_strangers(
 			_db,
 			year,
@@ -1593,7 +1616,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			_demographics.tick_met_set,
 			past_ties,
 			protected_person_ids,
-			s11_ctx
+			s11_ctx,
+			lost_decay_yrs
 		)
 		var agency_keep_years: int = int(cfg.get("npc_agency_keep_years", 10))
 		if _gd != null and _gd.registry != null and _gd.registry.has_file("npc_agency"):
@@ -2527,21 +2551,12 @@ static func _record_s11_watch_retained(
 	if watched_or_memorial.is_empty():
 		_s11_watch_retained_by_db.erase(db_id)
 		return
-	var events_view: Dictionary = db.table_view("events")
-	var tie_cause_events: Dictionary = _collect_tie_cause_events_readonly(db)
-	var non_watch_protected: Dictionary = _collect_non_watch_protected_entities_readonly(
-		db, world_view, people_view, player_id
-	)
-	var arc_refs: Dictionary = _collect_active_arc_refs_readonly(world_view)
-	var active_arc_ids: Dictionary = arc_refs.get("arc_ids", {}) as Dictionary
-	var active_arc_event_ids: Dictionary = arc_refs.get("event_ids", {}) as Dictionary
 
-	var watch_dead: Dictionary = {}
+	# Pre-filter dead watched candidates (O(|watched|)) before scanning ties/events/world tables.
+	var dead_watch_cands: Array[String] = []
 	if dead_retain_full_years > 0:
-		var tied_people: Dictionary = _collect_tied_people_readonly(db)
-		var chronicle_bio_people: Dictionary = _collect_chronicle_or_bio_people_readonly(events_view, player_id)
 		for w_pid_v in watched_or_memorial:
-			var w_pid: String = str(w_pid_v)
+			var w_pid: String = w_pid_v as String if w_pid_v is String else str(w_pid_v)
 			var prec_v: Variant = people_view.get(w_pid, null)
 			if not (prec_v is Dictionary):
 				continue
@@ -2566,7 +2581,44 @@ static func _record_s11_watch_retained(
 				or int(prec.get("attitude", 0)) != 0
 				or bool(prec.get("divine_touched", false))
 				or _Pruning._has_durable_milestones(prec)
-				or non_watch_protected.has(w_pid)
+			):
+				continue
+			dead_watch_cands.append(w_pid)
+
+	# Pre-filter events strictly older than max(cutoff_year, agency_cutoff_year) before scanning ties/world tables.
+	var events_view: Dictionary = db.table_view("events")
+	var cutoff_year: int = year - news_keep_years
+	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
+	var max_cutoff: int = maxi(cutoff_year, agency_cutoff_year) if news_keep_years > 0 else agency_cutoff_year
+	var old_event_cands: Array = []
+	for raw_eid in events_view:
+		var ev_v: Variant = events_view[raw_eid]
+		if not (ev_v is Dictionary):
+			continue
+		var ev_d: Dictionary = ev_v as Dictionary
+		if int(ev_d.get("year", year)) >= max_cutoff:
+			continue
+		old_event_cands.append([raw_eid as String if raw_eid is String else str(raw_eid), ev_d])
+
+	if dead_watch_cands.is_empty() and old_event_cands.is_empty():
+		_s11_watch_retained_by_db[db_id] = {
+			"ref": weakref(db),
+			"year": year,
+			"dead": {},
+			"events": {},
+		}
+		return
+
+	var non_watch_protected: Dictionary = _collect_non_watch_protected_entities_readonly(
+		db, world_view, people_view, player_id
+	)
+	var watch_dead: Dictionary = {}
+	if not dead_watch_cands.is_empty():
+		var tied_people: Dictionary = _collect_tied_people_readonly(db)
+		var chronicle_bio_people: Dictionary = _collect_chronicle_or_bio_people_readonly(events_view, player_id)
+		for w_pid in dead_watch_cands:
+			if (
+				non_watch_protected.has(w_pid)
 				or tied_people.has(w_pid)
 				or chronicle_bio_people.has(w_pid)
 			):
@@ -2574,26 +2626,29 @@ static func _record_s11_watch_retained(
 			watch_dead[w_pid] = true
 
 	var watch_events: Dictionary = {}
-	for raw_eid in events_view:
-		var eid: String = str(raw_eid)
-		var ev_v: Variant = events_view[raw_eid]
-		if not (ev_v is Dictionary):
-			continue
-		if _is_watch_only_retained_event(
-			ev_v as Dictionary,
-			eid,
-			year,
-			news_keep_years,
-			npc_agency_keep_years,
-			player_id,
-			watched_or_memorial,
-			people_view,
-			tie_cause_events,
-			non_watch_protected,
-			active_arc_ids,
-			active_arc_event_ids
-		):
-			watch_events[eid] = true
+	if not old_event_cands.is_empty():
+		var tie_cause_events: Dictionary = _collect_tie_cause_events_readonly(db)
+		var arc_refs: Dictionary = _collect_active_arc_refs_readonly(world_view)
+		var active_arc_ids: Dictionary = arc_refs.get("arc_ids", {}) as Dictionary
+		var active_arc_event_ids: Dictionary = arc_refs.get("event_ids", {}) as Dictionary
+		for pair_v in old_event_cands:
+			var pair: Array = pair_v as Array
+			var eid: String = pair[0] as String
+			if _is_watch_only_retained_event(
+				pair[1] as Dictionary,
+				eid,
+				year,
+				news_keep_years,
+				npc_agency_keep_years,
+				player_id,
+				watched_or_memorial,
+				people_view,
+				tie_cause_events,
+				non_watch_protected,
+				active_arc_ids,
+				active_arc_event_ids
+			):
+				watch_events[eid] = true
 
 	_s11_watch_retained_by_db[db_id] = {
 		"ref": weakref(db),

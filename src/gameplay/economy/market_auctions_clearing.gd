@@ -1001,7 +1001,11 @@ static func resolve_auction_npc_only(
 	var active_lot_idx: int = int(ls.get("lot_idx", -1)) if bool(ls.get("active", false)) else -1
 	var auc_pool: Variant = null
 	var budget_idx: Variant = null
-	var reserve_arr: Array = _MarketEval.reserve_by_realm(gd)
+	var reserve_arr: Array = (
+		(pool_ctx as Dictionary)["_reserve_arr"] as Array
+		if (pool_ctx is Dictionary and (pool_ctx as Dictionary).has("_reserve_arr"))
+		else _MarketEval.reserve_by_realm(gd)
+	)
 	var npc_tags_cache: Dictionary = {}
 	var npc_combat_cache: Dictionary = {}
 	if pool_ctx is Dictionary:
@@ -1012,6 +1016,17 @@ static func resolve_auction_npc_only(
 			pcd["npc_combat"] = {}
 		npc_tags_cache = pcd["npc_tags"] as Dictionary
 		npc_combat_cache = pcd["npc_combat"] as Dictionary
+	var eval_cache_v: Variant = auc.get("eval_cache", null)
+	var eval_by_item: Variant = (
+		_Bidding.index_eval_cache_by_item(eval_cache_v as Dictionary)
+		if (eval_cache_v is Dictionary and not (eval_cache_v as Dictionary).is_empty())
+		else null
+	)
+	var pre_gs_visitors: Variant = (
+		_Bidding.great_seat_visitor_pool_cached(db, auc, 3, pool_ctx)
+		if bool(auc.get("is_great_seat", false))
+		else null
+	)
 
 	for i in lots.size():
 		if not (lots[i] is Dictionary):
@@ -1047,6 +1062,14 @@ static func resolve_auction_npc_only(
 						else _Pool.regional_bidder_pool(db, auc, "")
 					)
 					budget_idx = _Pool.build_auction_budget_idx(gd, db, auc, lots, i, auc_pool as Array, reserve_arr)
+				if budget_idx is Dictionary:
+					var bidx_d: Dictionary = budget_idx as Dictionary
+					_Pool.ensure_place_cache(db)
+					var a_place_id: String = str(auc.get("place_id", ""))
+					bidx_d["_place_id"] = a_place_id
+					bidx_d["_allowed_regs"] = _Pool._allowed_regs_map(
+						db, a_place_id, str(auc.get("region_id", "")), str(auc.get("market_sect_id", ""))
+					)
 			var finalists: Array = _Bidding.select_lot_finalists(
 				gd,
 				db,
@@ -1059,7 +1082,9 @@ static func resolve_auction_npc_only(
 				reserve_arr,
 				npc_tags_cache,
 				npc_combat_cache,
-				budget_idx
+				budget_idx,
+				eval_by_item,
+				pre_gs_visitors
 			)
 			clr = _clear_npc_only(gd, finalists, reserve)
 

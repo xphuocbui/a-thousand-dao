@@ -16,7 +16,7 @@
   },
   "ratings": {
     "observer_rating_stride": 4,
-    "observer_season_fight_budget": 6000,
+    "observer_season_fight_budget": 2400,
     "budget_min": 2000,
     "budget_safe_10x_max": 8000,
     "budget_max": 20000,

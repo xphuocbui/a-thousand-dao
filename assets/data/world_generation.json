@@ -616,7 +616,9 @@
     "talent_min": 0.5,
     "talent_max": 2.0,
     "npc_aging": true,
-    "npc_breakthrough_pill_chance_factor": 0.5
+    "npc_breakthrough_pill_chance_factor": 0.5,
+    "ht_damp_at_5": 0.001,
+    "ht_damp_at_6": 0.0002
   },
   "season_names": [
     "Xuân",

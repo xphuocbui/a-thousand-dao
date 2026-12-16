@@ -784,7 +784,39 @@ static func write_debt(
 ## Rule 4: removes the faded parts (current strength 0) of every record of [param pid], and records left empty.
 ## Returns the number of parts removed.
 static func sweep(gd: GameData, db: WorldDB, pid: String, season: int) -> int:
+	var tie_ix: Dictionary = db.tie_index_view()
+	var bucket_v: Variant = tie_ix.get(pid, null)
+	if not (bucket_v is Dictionary) or (bucket_v as Dictionary).is_empty():
+		return 0
 	var c: Dictionary = cfg(gd)
+	var ties_tbl: Dictionary = db.table_view(TABLE)
+	var any_faded: bool = false
+	for rid in bucket_v as Dictionary:
+		var rv: Variant = ties_tbl.get(rid, null)
+		if not (rv is Dictionary):
+			continue
+		var r0: Dictionary = rv as Dictionary
+		var sv0: Variant = r0.get("soft", null)
+		if sv0 is Dictionary and not (sv0 as Dictionary).is_empty():
+			var s0: Dictionary = sv0 as Dictionary
+			if s0.get("kind", "") == "enmity":
+				var dir0_v: Variant = s0.get("dir", null)
+				if dir0_v is Dictionary:
+					for h0 in dir0_v as Dictionary:
+						if soft_s(c, r0, str(h0), season) <= 0:
+							any_faded = true
+							break
+					if any_faded:
+						break
+			elif soft_s(c, r0, str(r0["a"]), season) <= 0:
+				any_faded = true
+				break
+		var dv0: Variant = r0.get("debt", null)
+		if dv0 is Dictionary and not (dv0 as Dictionary).is_empty() and debt_s(c, r0, season) <= 0:
+			any_faded = true
+			break
+	if not any_faded:
+		return 0
 	var n: int = 0
 	for rec in db.ties_of(pid):
 		var soft: Dictionary = rec.get("soft", {})

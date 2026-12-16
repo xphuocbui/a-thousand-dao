@@ -103,15 +103,16 @@ static func validate_db_dict(raw_db: Dictionary) -> String:
 			continue
 		if not (raw_tables[t] is Dictionary):
 			return "Save table '%s' must be a Dictionary." % t
-		var tbl: Dictionary = raw_tables[t]
+		var tbl: Dictionary = raw_tables[t] as Dictionary
 		for k in tbl:
-			if not (k is String) or str(k) == "":
+			if not (k is String) or (k as String).is_empty():
 				return "Save table '%s' contains an invalid record key." % t
-			if not (tbl[k] is Dictionary):
-				return "Save record '%s' in table '%s' must be a Dictionary." % [str(k), t]
-			var rid_v: Variant = (tbl[k] as Dictionary).get("id", null)
-			if not (rid_v is String) or str(rid_v) != str(k):
-				return "Save record '%s' in table '%s' has mismatched or missing id." % [str(k), t]
+			var rec_v: Variant = tbl[k]
+			if not (rec_v is Dictionary):
+				return "Save record '%s' in table '%s' must be a Dictionary." % [k as String, t]
+			var rid_v: Variant = (rec_v as Dictionary).get("id", null)
+			if not (rid_v is String) or (rid_v as String) != (k as String):
+				return "Save record '%s' in table '%s' has mismatched or missing id." % [k as String, t]
 	return ""
 
 
@@ -525,7 +526,13 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	var tree_baseline: String = DaoDoTree.BASELINE
 	var tree_nodes_map: Dictionary = s.tree.nodes
 	var any_tree_realloc: bool = false
-	for rec in s.db.all("people"):
+	var people_tbl_mig: Dictionary = s.db.table_view("people")
+	for raw_pk_mig in people_tbl_mig:
+		var rec: Dictionary = people_tbl_mig[raw_pk_mig] as Dictionary
+		if not bool(rec.get("alive", true)) and (
+			bool(rec.get("compacted", false)) or bool(rec.get("cast_compacted", false))
+		):
+			continue
 		var lc_v: Variant = rec.get("linh_can", null)
 		if lc_v is Dictionary and not ((lc_v as Dictionary).has("variants") and (lc_v as Dictionary).has("rolled")):
 			rec["linh_can"] = LinhCan.migrate_record(lc_v as Dictionary, s.gd)
@@ -546,7 +553,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 			var raw_tn: Variant = rec.get("tree_nodes", null)
 			if raw_tn is Array and not (raw_tn as Array).is_empty():
 				for n in raw_tn as Array:
-					if not tree_nodes_map.has(int(n)):
+					if not tree_nodes_map.has(n):
 						prune_removed_tree_nodes(s, rec)
 						break
 			var raw_ic: Variant = rec.get("insect_colonies", null)
@@ -843,21 +850,44 @@ static func migrate_and_sanitize_natal_record(s: Object, rec: Dictionary, spy: i
 static func migrate_and_sanitize_talismans(s: Object, data: Dictionary, pid: String, load_warnings: Array) -> void:
 	if s.db == null or s.gd == null:
 		return
-	var has_any_talisman: bool = false
+	var talisman_items: Array = []
 	var owners_with_reserved: Dictionary = {}
-	for it in s.db.all("items"):
-		if not has_any_talisman and str(it.get("kind", "")) == "talisman":
-			has_any_talisman = true
-		if bool(it.get("reserved", false)) and str(it.get("owner_id", "")) != "":
-			owners_with_reserved[str(it.get("owner_id", ""))] = true
-	if has_any_talisman:
-		Talismans.migrate_legacy_talisman_items(s.gd, s.db, s.items)
+	var items_view: Dictionary = s.db.table_view("items")
+	for raw_ik in items_view:
+		var it_v: Variant = items_view[raw_ik]
+		if not (it_v is Dictionary):
+			continue
+		var it: Dictionary = it_v as Dictionary
+		var kind_v: Variant = it.get("kind", "")
+		if kind_v is String and (kind_v as String) == "talisman":
+			talisman_items.append(it)
+		if bool(it.get("reserved", false)):
+			var oid_v: Variant = it.get("owner_id", "")
+			if oid_v is String and not (oid_v as String).is_empty():
+				owners_with_reserved[oid_v as String] = true
+	if not talisman_items.is_empty():
+		Talismans.migrate_legacy_talisman_items(s.gd, s.db, s.items, talisman_items)
 	var top_stray_ink: int = maxi(0, int(data.get("reserved_ink", 0)))
-	for rec in s.db.all("people"):
+	var has_reserved_owners: bool = not owners_with_reserved.is_empty()
+	var people_view: Dictionary = s.db.table_view("people")
+	for raw_pk in people_view:
+		var rec_v: Variant = people_view[raw_pk]
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
 		if bool(rec.get("is_beast", false)):
 			continue
-		var rec_id: String = str(rec.get("id", ""))
+		var rec_id: String = raw_pk as String if raw_pk is String else str(rec.get("id", ""))
 		var is_player_rec: bool = rec_id == pid
+		if (
+			not is_player_rec
+			and not bool(rec.get("alive", true))
+			and (bool(rec.get("compacted", false)) or bool(rec.get("cast_compacted", false)))
+			and not (has_reserved_owners and owners_with_reserved.has(rec_id))
+			and not rec.has("reserved_ink")
+			and rec.get("sealing_job", null) == null
+		):
+			continue
 		if is_player_rec:
 			if not rec.has("known_talisman_patterns") or not (rec["known_talisman_patterns"] is Array):
 				rec["known_talisman_patterns"] = []
@@ -873,7 +903,7 @@ static func migrate_and_sanitize_talismans(s: Object, data: Dictionary, pid: Str
 			extra_ink > 0
 			or rec.has("reserved_ink")
 			or rec.get("sealing_job", null) != null
-			or owners_with_reserved.has(rec_id)
+			or (has_reserved_owners and owners_with_reserved.has(rec_id))
 		):
 			var w: String = str(Talismans.sanitize_orphaned_sealing(s.db, rec, extra_ink).get("warning", ""))
 			if w != "":

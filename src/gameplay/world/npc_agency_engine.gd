@@ -151,6 +151,7 @@ static var _phase_id_cache: Dictionary = {}
 static var _phase_prefix_hash: int = -1
 const _MAX_PHASE_CACHE := 32768
 static var _last_compiled_cfg_ref: Dictionary = {}
+static var _last_compiled_cfg_hash: int = 0
 static var _last_compiled_ambs: Dictionary = {}
 static var _cfg_sig_seq: int = 0
 
@@ -1157,7 +1158,8 @@ static func tick_season(
 		if not db.sync_agency_native_state(gd, compiled_ambs, sr_sync, ra_sync, str(compiled_ambs["cfg_sig"])):
 			use_cached_native = false
 	var tier_ctx: Dictionary = build_tier_context(db, gd, abs_season, cfg, ctx, use_fast_native)
-	var claimed_pids: Dictionary = _collect_claimed_pids(db, abs_season, ctx)
+	var non_arc_claimed_pids: Dictionary = {}
+	var claimed_pids: Dictionary = _collect_claimed_pids(db, abs_season, ctx, non_arc_claimed_pids)
 	var has_claims: bool = not claimed_pids.is_empty()
 	var matrix: _TravelCostMatrix = _TravelCostMatrix.get_or_build(gd, db)
 	var snap_us: int = Time.get_ticks_usec() - t_snap0
@@ -1686,6 +1688,7 @@ static func tick_season(
 		var ratings_obj: Object = ctx.get("ratings", null) as Object if ctx.get("ratings", null) is Object else null
 		tier_ctx["_use_last_arrivals"] = bool(travel_res.get("_used_native_cached", false))
 		tier_ctx["_claimed_pids"] = claimed_pids
+		tier_ctx["_non_arc_claimed_pids"] = non_arc_claimed_pids
 		coloc_res = _ColocResolver.resolve_season(
 			db, gd, abs_season, game_seed, arrivals, ticker_obj, ratings_obj, cfg, tier_ctx
 		)
@@ -2277,8 +2280,13 @@ static func _find_rival_pid_at(
 
 
 static func _compile_ambitions_for_season(cfg: Dictionary) -> Dictionary:
-	if not _last_compiled_ambs.is_empty() and is_same(cfg, _last_compiled_cfg_ref):
-		return _last_compiled_ambs
+	if not _last_compiled_ambs.is_empty():
+		if is_same(cfg, _last_compiled_cfg_ref):
+			return _last_compiled_ambs
+		var h_cfg: int = cfg.hash()
+		if h_cfg == _last_compiled_cfg_hash and cfg == _last_compiled_cfg_ref:
+			_last_compiled_cfg_ref = cfg
+			return _last_compiled_ambs
 	var fb_v: Variant = cfg.get("formula_b", null)
 	var fb: Dictionary = fb_v as Dictionary if fb_v is Dictionary else {}
 	var tb_min: float = float(fb.get("trait_bias_min", -0.8))
@@ -2422,6 +2430,7 @@ static func _compile_ambitions_for_season(cfg: Dictionary) -> Dictionary:
 		"rank_aliases": _build_rank_alias_map(cfg),
 	}
 	_last_compiled_cfg_ref = cfg
+	_last_compiled_cfg_hash = cfg.hash()
 	_last_compiled_ambs = compiled_out
 	return compiled_out
 
@@ -2719,16 +2728,29 @@ static func _run_eval_and_commit_native_cached(
 		"purse_dirty": db.purse_dirty_view(),
 	}
 
-	var sect_hq_pidx_c := PackedInt32Array()
-	sect_hq_pidx_c.resize(n_sects)
-	sect_hq_pidx_c.fill(-1)
 	var sect_hq_map_c: Dictionary = snap.get("_sect_hq", {}) as Dictionary
-	for sk in sect_hq_map_c:
-		var si_v: Variant = sid_to_idx.get(sk, null)
-		if si_v != null:
-			var pi_v: Variant = place_to_idx.get(sect_hq_map_c[sk], null)
-			if pi_v != null:
-				sect_hq_pidx_c[int(si_v)] = int(pi_v)
+	var sect_hq_pidx_c: PackedInt32Array
+	if (
+		ec_cache.has("sect_hq_pidx")
+		and int(ec_cache.get("sect_hq_n_sects", -1)) == n_sects
+		and int(ec_cache.get("sect_hq_n_places", -1)) == n_places
+		and is_same(ec_cache.get("sect_hq_src", null), sect_hq_map_c)
+	):
+		sect_hq_pidx_c = ec_cache["sect_hq_pidx"] as PackedInt32Array
+	else:
+		sect_hq_pidx_c = PackedInt32Array()
+		sect_hq_pidx_c.resize(n_sects)
+		sect_hq_pidx_c.fill(-1)
+		for sk in sect_hq_map_c:
+			var si_v: Variant = sid_to_idx.get(sk, null)
+			if si_v != null:
+				var pi_v: Variant = place_to_idx.get(sect_hq_map_c[sk], null)
+				if pi_v != null:
+					sect_hq_pidx_c[int(si_v)] = int(pi_v)
+		ec_cache["sect_hq_pidx"] = sect_hq_pidx_c
+		ec_cache["sect_hq_n_sects"] = n_sects
+		ec_cache["sect_hq_n_places"] = n_places
+		ec_cache["sect_hq_src"] = sect_hq_map_c
 	params["sect_hq_pidx"] = sect_hq_pidx_c
 
 	if matrix != null and WorldSimBackend.ensure_travel_matrix_registered(matrix):
@@ -2743,16 +2765,27 @@ static func _run_eval_and_commit_native_cached(
 			var hub_pr: Array = _pack_entry_list_to_mat(snap["scripted_hubs"] as Array, place_to_idx, reg_to_idx, place_region)
 
 			var sp_arr: Array = snap.get("_sect_places", []) as Array
-			var sect_places_pidx := PackedInt32Array()
-			sect_places_pidx.resize(sp_arr.size())
-			var sp_k: int = 0
-			for sp_id in sp_arr:
-				var pi_v: Variant = place_to_idx.get(sp_id, null)
-				if pi_v != null:
-					sect_places_pidx[sp_k] = int(pi_v)
-					sp_k += 1
-			if sp_k != sect_places_pidx.size():
-				sect_places_pidx.resize(sp_k)
+			var sect_places_pidx: PackedInt32Array
+			if (
+				ec_cache.has("sect_places_pidx")
+				and int(ec_cache.get("sect_places_n_places", -1)) == n_places
+				and is_same(ec_cache.get("sect_places_src", null), sp_arr)
+			):
+				sect_places_pidx = ec_cache["sect_places_pidx"] as PackedInt32Array
+			else:
+				sect_places_pidx = PackedInt32Array()
+				sect_places_pidx.resize(sp_arr.size())
+				var sp_k: int = 0
+				for sp_id in sp_arr:
+					var pi_v: Variant = place_to_idx.get(sp_id, null)
+					if pi_v != null:
+						sect_places_pidx[sp_k] = int(pi_v)
+						sp_k += 1
+				if sp_k != sect_places_pidx.size():
+					sect_places_pidx.resize(sp_k)
+				ec_cache["sect_places_pidx"] = sect_places_pidx
+				ec_cache["sect_places_n_places"] = n_places
+				ec_cache["sect_places_src"] = sp_arr
 
 			var wf_offsets := PackedInt32Array()
 			wf_offsets.resize(n_sects + 1)
@@ -3796,7 +3829,9 @@ static func _collect_story_npc_ids(st: Dictionary, people_tbl: Dictionary, out: 
 					out[sid] = true
 
 
-static func _collect_claimed_pids(db: WorldDB, abs_season: int, ctx: Dictionary) -> Dictionary:
+static func _collect_claimed_pids(
+	db: WorldDB, abs_season: int, ctx: Dictionary, non_arc_out: Variant = null
+) -> Dictionary:
 	var out: Dictionary = {}
 	var claims_v: Variant = ctx.get("actor_claims", null)
 	if not (claims_v is Dictionary):
@@ -3805,6 +3840,8 @@ static func _collect_claimed_pids(db: WorldDB, abs_season: int, ctx: Dictionary)
 			claims_v = (arcs_v as Dictionary).get("actor_claims", null)
 	if not (claims_v is Dictionary):
 		return out
+	var fill_non_arc: bool = non_arc_out is Dictionary
+	var na_d: Dictionary = non_arc_out as Dictionary if fill_non_arc else {}
 	for raw_pid in claims_v as Dictionary:
 		var entry_v: Variant = (claims_v as Dictionary)[raw_pid]
 		if not (entry_v is Dictionary):
@@ -3815,7 +3852,10 @@ static func _collect_claimed_pids(db: WorldDB, abs_season: int, ctx: Dictionary)
 		var owner_s: String = str(entry.get("owner", ""))
 		var ref_s: String = str(entry.get("ref_id", "")).strip_edges()
 		if _ACTOR_CLAIM_OWNERS.has(owner_s) and ref_s != "":
-			out[str(raw_pid)] = true
+			var spid: String = raw_pid as String if raw_pid is String else str(raw_pid)
+			out[spid] = true
+			if fill_non_arc and owner_s != "arc":
+				na_d[spid] = true
 	return out
 
 

@@ -344,7 +344,10 @@ static func _measure_save_checkpoint(
 		"compression_ratio": snappedf(float(full_json_bytes) / maxf(1.0, float(gzip_bytes_store)), 0.01),
 		"save_s": snappedf(save_s, 0.001),
 		"load_s": snappedf(load_s, 0.001),
+		"load_ms": snappedf(load_s * 1000.0, 0.1),
 		"pass_utf8_le_25mib": utf8_mib <= 25.0,
+		"pass_utf8_le_45mib": utf8_mib <= 45.0,
+		"pass_gzip_le_12mib": gzip_mib <= 12.0,
 		"pass_load_le_2s": load_s <= 2.0,
 		"sections_bytes": {
 			"people": b_people,
@@ -479,10 +482,12 @@ func _run(cfg: Dictionary) -> int:
 	var seeded_by_family: Dictionary = {}
 	var active_arc_seasons_by_family: Dictionary = {}
 	var resolved_by_family: Dictionary = {}
+	var arc_climax_by_family: Dictionary = {}
 	for f in _FAMILIES:
 		seeded_by_family[f] = 0
 		active_arc_seasons_by_family[f] = 0
 		resolved_by_family[f] = 0
+		arc_climax_by_family[f] = 0
 
 	var pair_last_closed_season: Dictionary = {}
 	var pair_last_seeded_season: Dictionary = {}
@@ -548,6 +553,8 @@ func _run(cfg: Dictionary) -> int:
 	var below_60_seasons: int = 0
 	var invariant_violations: int = 0
 	var resolved_total: int = 0
+	var arc_climax_total: int = 0
+	var resolved_arc_ids: Dictionary = {}
 	var fallback_total: int = 0
 	var fallback_by_reason: Dictionary = {
 		"actor_died": 0,
@@ -581,6 +588,8 @@ func _run(cfg: Dictionary) -> int:
 	var na_max: int = na_min
 	var ht_min: int = int(census_samples["Y1200"]["hoa_than"])
 	var ht_max: int = ht_min
+	var ht_samples: Array = [ht_min]
+	var ht_final: int = ht_min
 
 	# Cast survival snapshots (both all cast_key cultivators and fixed featured cast)
 	var cast_survival: Dictionary = {
@@ -688,14 +697,24 @@ func _run(cfg: Dictionary) -> int:
 
 			if is_arc_ev:
 				arc_events_checked += 1
-				if etype == "arc_resolved" or (etype == "arc_climax" and bool(data_d.get("resolved", false))):
-					resolved_total += 1
-					var rfam: String = str(data_d.get("family", ""))
-					resolved_by_family[rfam] = int(resolved_by_family.get(rfam, 0)) + 1
-					var ra: String = str(data_d.get("a", ""))
-					var rb: String = str(data_d.get("b", ""))
-					if ra != "" and rb != "":
-						pair_last_closed_season[_pair_key(ra, rb)] = abs_s
+				var rfam: String = str(data_d.get("family", ""))
+				if etype == "arc_climax":
+					arc_climax_total += 1
+					arc_climax_by_family[rfam] = int(arc_climax_by_family.get(rfam, 0)) + 1
+				if etype == "arc_resolved" or etype == "arc_climax":
+					var r_arc_id: String = str(data_d.get("arc_id", ""))
+					if r_arc_id == "" or not resolved_arc_ids.has(r_arc_id):
+						if r_arc_id != "":
+							resolved_arc_ids[r_arc_id] = true
+						resolved_total += 1
+						resolved_by_family[rfam] = int(resolved_by_family.get(rfam, 0)) + 1
+						var ra: String = str(data_d.get("a", ""))
+						var rb: String = str(data_d.get("b", ""))
+						if ra != "" and rb != "":
+							pair_last_closed_season[_pair_key(ra, rb)] = abs_s
+						elif r_arc_id != "" and arcs_seen.has(r_arc_id):
+							var meta_r: Dictionary = arcs_seen[r_arc_id] as Dictionary
+							pair_last_closed_season[_pair_key(str(meta_r["lead_a"]), str(meta_r["lead_b"]))] = abs_s
 				elif etype == "arc_fallback_resolved":
 					fallback_total += 1
 					var fbr: String = str(data_d.get("fallback_reason", "unknown"))
@@ -832,8 +851,11 @@ func _run(cfg: Dictionary) -> int:
 			living_max = maxi(living_max, int(c_yr["living_cultivators"]))
 			na_min = mini(na_min, int(c_yr["nguyen_anh"]))
 			na_max = maxi(na_max, int(c_yr["nguyen_anh"]))
-			ht_min = mini(ht_min, int(c_yr["hoa_than"]))
-			ht_max = maxi(ht_max, int(c_yr["hoa_than"]))
+			var cur_ht: int = int(c_yr["hoa_than"])
+			ht_min = mini(ht_min, cur_ht)
+			ht_max = maxi(ht_max, cur_ht)
+			ht_final = cur_ht
+			ht_samples.append(cur_ht)
 
 			if s_i == 120 or s_i == 240 or s_i == 400 or s_i == 600 or s_i == 700 or s_i == 800 or s_i == seasons:
 				var y_key: String = "Y%d" % session.year
@@ -946,6 +968,49 @@ func _run(cfg: Dictionary) -> int:
 	for k in _TICK_STEPS:
 		step_stats[k] = _compute_float_stats(step_samples[k])
 
+	var ht_stats: Dictionary = _compute_int_stats(ht_samples)
+	var y1400_ckpt: Dictionary = {}
+	if save_samples.has("Y200_s800") and save_samples["Y200_s800"] is Dictionary:
+		y1400_ckpt = save_samples["Y200_s800"] as Dictionary
+	else:
+		var last_ckpt_key: String = "Y%d_s%d" % [int(seasons / spy), seasons]
+		if save_samples.has(last_ckpt_key) and save_samples[last_ckpt_key] is Dictionary:
+			y1400_ckpt = save_samples[last_ckpt_key] as Dictionary
+	var pool_min_snapped: float = snappedf(pool_min_cover, 0.001) if pool_min_cover < INF else 0.0
+	var tick_tot_stats: Dictionary = step_stats["TOTAL"] as Dictionary
+	var grand_sim_v2_gates := {
+		"pool_min_seasons_cover": pool_min_snapped,
+		"pool_below_2s_dips": pool_below_2s_count,
+		"pass_pool_cover_ge_2s": pool_below_2s_count == 0 and (pool_min_cover >= 2.0 - 1e-6 or pool_min_cover == INF),
+		"living_ht": {
+			"min": int(ht_stats["min"]),
+			"median": int(ht_stats["p50"]),
+			"max": int(ht_stats["max"]),
+			"final": ht_final,
+			"samples": int(ht_stats["n"]),
+		},
+		"watched_cast_life_beat_interval_yr": {
+			"n": int(turn_interval_stats["n"]),
+			"p50": float(turn_interval_stats["p50"]),
+			"p95": float(turn_interval_stats["p95"]),
+			"p99": float(turn_interval_stats["p99"]),
+		},
+		"y1400_save": {
+			"present": not y1400_ckpt.is_empty(),
+			"gzip_mib": float(y1400_ckpt.get("gzip_mib", 0.0)),
+			"utf8_mib": float(y1400_ckpt.get("utf8_mib", 0.0)),
+			"load_ms": float(y1400_ckpt.get("load_ms", snappedf(float(y1400_ckpt.get("load_s", 0.0)) * 1000.0, 0.1))),
+			"pass_gzip_le_12mib": not y1400_ckpt.is_empty() and float(y1400_ckpt.get("gzip_mib", 999.0)) <= 12.0,
+			"pass_utf8_le_45mib": not y1400_ckpt.is_empty() and float(y1400_ckpt.get("utf8_mib", 999.0)) <= 45.0,
+			"pass_load_le_2s": not y1400_ckpt.is_empty() and float(y1400_ckpt.get("load_s", 999.0)) <= 2.0,
+		},
+		"world_ticker_tick_ms": {
+			"mean": float(tick_tot_stats["mean"]),
+			"p99": float(tick_tot_stats["p99"]),
+		},
+		"arc_climax_total": arc_climax_total,
+	}
+
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
 	var result := {
 		"probe": "phase4_gate2_soak",
@@ -961,6 +1026,7 @@ func _run(cfg: Dictionary) -> int:
 		"wall_s": snappedf(wall_s, 0.01),
 		"sim_projection_hash": sim_hash,
 		"w_npc_arcs_hash": arcs_hash,
+		"grand_sim_v2_gates": grand_sim_v2_gates,
 		"performance": {
 			"world_ticker_total_ms": step_stats["TOTAL"],
 			"observer_step_wall_ms": _compute_float_stats(obs_step_wall_ms),
@@ -985,6 +1051,8 @@ func _run(cfg: Dictionary) -> int:
 			"active_at_end": end_active.size(),
 			"resolved_total": resolved_total,
 			"resolved_by_family": resolved_by_family,
+			"arc_climax_total": arc_climax_total,
+			"arc_climax_by_family": arc_climax_by_family,
 			"fallback_total": fallback_total,
 			"fallback_by_reason": fallback_by_reason,
 			"arc_duels_total": arc_duels_total,
@@ -1061,6 +1129,25 @@ func _run(cfg: Dictionary) -> int:
 		},
 		"save_checkpoints": save_samples,
 	}
+
+	print("[Gate2 Grand-Sim v2] seed=%d | pool_min=%.3fs (dips=%d) | HT=%d/%d/%d/final=%d | cast_beat_yr p50=%.2f p95=%.2f p99=%.2f | arc_climax=%d | sav=%.2fMiB gz / %.2fMiB utf8 / %.0fms | tick=%.1fms (p99=%.1fms)" % [
+		seed_v,
+		pool_min_snapped,
+		pool_below_2s_count,
+		int(ht_stats["min"]),
+		int(ht_stats["p50"]),
+		int(ht_stats["max"]),
+		ht_final,
+		float(turn_interval_stats["p50"]),
+		float(turn_interval_stats["p95"]),
+		float(turn_interval_stats["p99"]),
+		arc_climax_total,
+		float(y1400_ckpt.get("gzip_mib", 0.0)),
+		float(y1400_ckpt.get("utf8_mib", 0.0)),
+		float(y1400_ckpt.get("load_ms", 0.0)),
+		float(tick_tot_stats["mean"]),
+		float(tick_tot_stats["p99"]),
+	])
 
 	var out_json: String = str(cfg["out_json"])
 	if out_json != "":
@@ -1271,7 +1358,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		"godot_version": str(Engine.get_version_info().get("string", "")),
 	}
 
-	var gd_on: GameData = _load_gd(data_dir, true, 4, 6000)
+	var gd_on: GameData = _load_gd(data_dir, true, 4, -1)
 	if gd_on == null:
 		return 1
 	var tree: DaoDoTree = DaoDoTree.load_map(gd_on)

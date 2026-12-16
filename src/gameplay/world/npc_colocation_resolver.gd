@@ -32,6 +32,11 @@ const DEFAULT_ENCOUNTER_CHANCE: float = 0.32
 
 const _TravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
 
+## Reusable per-slot ELO scratch buffers for native coloc chunk resolution (avoids per-season 15k realloc/fill).
+static var _coloc_slot_elo := PackedFloat64Array()
+static var _coloc_slot_has_elo := PackedByteArray()
+static var _coloc_touched_elo_slots := PackedInt32Array()
+
 const _ACTOR_CLAIM_OWNERS := {
 	"cast_life": true,
 	"scripted": true,
@@ -335,7 +340,11 @@ static func resolve_season(
 
 	# 1. Pre-index non-arc exclusive claims (`cast_life`/`scripted`/`evergreen`), active arc participants
 	#    (which participate in co-location with top shortlist priority), active sect wars, and tie indices.
-	var claimed_pids: Dictionary = _collect_claimed_pids(db, abs_season)
+	var claimed_pids: Dictionary = (
+		tier_ctx["_non_arc_claimed_pids"] as Dictionary
+		if tier_ctx.has("_non_arc_claimed_pids") and tier_ctx["_non_arc_claimed_pids"] is Dictionary
+		else _collect_claimed_pids(db, abs_season)
+	)
 	var has_claims: bool = not claimed_pids.is_empty()
 	var active_arc_pids: Dictionary = (
 		tier_ctx["active_arc_pids"] as Dictionary
@@ -520,11 +529,12 @@ static func resolve_season(
 			var stm_coloc: PackedByteArray = PackedByteArray() if has_pf else db.ensure_agency_slot_tie_static_mask()
 			var n_stm_c: int = stm_coloc.size()
 			var n_trig: int = trig_pidx.size()
+			var ratings_fast_native: bool = bool(duel_ctx["ratings_fast"])
 			var use_chunk_native: bool = (
 				use_cached_native
 				and has_pf
 				and n_trig > 0
-				and not ratings_active
+				and (not ratings_active or ratings_fast_native)
 				and not db.has_event_signal_listeners()
 				and WorldSimBackend.has_agency_coloc_chunk_kernel()
 			)
@@ -544,7 +554,70 @@ static func resolve_season(
 					outcome_w[bi + 2] = maxf(0.0, float(ws.get("bond", 0.28)))
 					outcome_w[bi + 3] = maxf(0.0, float(ws.get("trade", 0.26)))
 			var chunk_params: Dictionary = {}
+			_coloc_touched_elo_slots.resize(0)
 			if use_chunk_native:
+				if ratings_fast_native:
+					var n_slots_e: int = slot_recs.size()
+					if _coloc_slot_elo.size() < n_slots_e:
+						_coloc_slot_elo.resize(n_slots_e)
+					if _coloc_slot_has_elo.size() < n_slots_e:
+						var old_sz_e: int = _coloc_slot_has_elo.size()
+						_coloc_slot_has_elo.resize(n_slots_e)
+						for zi in range(old_sz_e, n_slots_e):
+							_coloc_slot_has_elo[zi] = 0
+					var r_svc_e: RatingService = duel_ctx["ratings_svc"] as RatingService
+					var r_tbl_e: Dictionary = duel_ctx["ratings_tbl"] as Dictionary
+					var prov_st: String = RatingService.PROVISIONAL
+					var gone_st: String = RatingService.GONE
+					var prov_cache_e: Dictionary = r_svc_e._provisional_cache
+					var max_rl_e: int = r_svc_e._max_realm()
+					for eti in n_trig:
+						var esl_a: int = trig_asl[eti]
+						if esl_a >= 0 and esl_a < n_slots_e and _coloc_slot_has_elo[esl_a] == 0:
+							var pa_e: Dictionary = slot_recs[esl_a] as Dictionary
+							var rra_v: Variant = r_tbl_e.get(pa_e["id"], null)
+							var rl_a: int = clampi(int(pa_e.get("realm_index", 0)), 0, max_rl_e)
+							if rra_v is Dictionary and not (rra_v as Dictionary).is_empty():
+								var rra: Dictionary = rra_v as Dictionary
+								var sta: Variant = rra.get("state", "")
+								if sta != prov_st and int(rra.get("realm", -1)) == rl_a:
+									_coloc_slot_elo[esl_a] = float(rra.get("base", 0.0)) + float(rra.get("offset", 0.0))
+								elif pa_e.get("alive") != true or sta == gone_st:
+									_coloc_slot_elo[esl_a] = float(rra.get("base", 0.0)) + float(rra.get("offset", 0.0))
+								else:
+									var pka: int = rl_a * 32 + int(pa_e.get("stage", 0))
+									var pba_v: Variant = prov_cache_e.get(pka, null)
+									var pba: float = float(pba_v) if pba_v != null else r_svc_e._provisional_base(rl_a, int(pa_e.get("stage", 0)))
+									_coloc_slot_elo[esl_a] = pba + float(rra.get("offset", 0.0))
+							else:
+								var pka0: int = rl_a * 32 + int(pa_e.get("stage", 0))
+								var pba0_v: Variant = prov_cache_e.get(pka0, null)
+								_coloc_slot_elo[esl_a] = float(pba0_v) if pba0_v != null else r_svc_e._provisional_base(rl_a, int(pa_e.get("stage", 0)))
+							_coloc_slot_has_elo[esl_a] = 1
+							_coloc_touched_elo_slots.append(esl_a)
+						var esl_b: int = trig_bsl[eti]
+						if esl_b >= 0 and esl_b < n_slots_e and _coloc_slot_has_elo[esl_b] == 0:
+							var pb_e: Dictionary = slot_recs[esl_b] as Dictionary
+							var rrb_v: Variant = r_tbl_e.get(pb_e["id"], null)
+							var rl_b: int = clampi(int(pb_e.get("realm_index", 0)), 0, max_rl_e)
+							if rrb_v is Dictionary and not (rrb_v as Dictionary).is_empty():
+								var rrb: Dictionary = rrb_v as Dictionary
+								var stb: Variant = rrb.get("state", "")
+								if stb != prov_st and int(rrb.get("realm", -1)) == rl_b:
+									_coloc_slot_elo[esl_b] = float(rrb.get("base", 0.0)) + float(rrb.get("offset", 0.0))
+								elif pb_e.get("alive") != true or stb == gone_st:
+									_coloc_slot_elo[esl_b] = float(rrb.get("base", 0.0)) + float(rrb.get("offset", 0.0))
+								else:
+									var pkb: int = rl_b * 32 + int(pb_e.get("stage", 0))
+									var pbb_v: Variant = prov_cache_e.get(pkb, null)
+									var pbb: float = float(pbb_v) if pbb_v != null else r_svc_e._provisional_base(rl_b, int(pb_e.get("stage", 0)))
+									_coloc_slot_elo[esl_b] = pbb + float(rrb.get("offset", 0.0))
+							else:
+								var pkb0: int = rl_b * 32 + int(pb_e.get("stage", 0))
+								var pbb0_v: Variant = prov_cache_e.get(pkb0, null)
+								_coloc_slot_elo[esl_b] = float(pbb0_v) if pbb0_v != null else r_svc_e._provisional_base(rl_b, int(pb_e.get("stage", 0)))
+							_coloc_slot_has_elo[esl_b] = 1
+							_coloc_touched_elo_slots.append(esl_b)
 				var re_arr: Array = duel_ctx["realm_escape"] as Array
 				var re_packed := PackedFloat64Array()
 				re_packed.resize(re_arr.size())
@@ -566,6 +639,11 @@ static func resolve_season(
 					"season": season,
 					"ties_on": ties_on,
 					"upset_threshold": upset_threshold,
+					"ratings_fast": ratings_fast_native,
+					"r_floor_v": float(duel_ctx["r_floor_v"]),
+					"r_he": float(duel_ctx["r_he"]),
+					"slot_elo": _coloc_slot_elo if ratings_fast_native else PackedFloat64Array(),
+					"slot_has_elo": _coloc_slot_has_elo if ratings_fast_native else PackedByteArray(),
 					"has_rules": bool(duel_ctx["has_rules"]),
 					"k": float(duel_ctx["k"]),
 					"kv": float(duel_ctx["kv"]),
@@ -707,6 +785,15 @@ static func resolve_season(
 					)
 					if bool(duel_out["died"]):
 						out_deaths += 1
+					if use_chunk_native and ratings_fast_native:
+						var r_svc_d: RatingService = duel_ctx["ratings_svc"] as RatingService
+						var r_tbl_d: Dictionary = duel_ctx["ratings_tbl"] as Dictionary
+						chunk_params.erase("slot_elo")
+						if sl_a >= 0 and sl_a < _coloc_slot_elo.size():
+							_coloc_slot_elo[sl_a] = r_svc_d._peek_world_fight_rating(pa_ro, r_tbl_d)
+						if sl_b >= 0 and sl_b < _coloc_slot_elo.size():
+							_coloc_slot_elo[sl_b] = r_svc_d._peek_world_fight_rating(pb_ro, r_tbl_d)
+						chunk_params["slot_elo"] = _coloc_slot_elo
 					var up_pid: String = duel_out["promoted_pid"] as String
 					if up_pid != "" and not promoted_seen.has(up_pid):
 						promoted_seen[up_pid] = true
@@ -765,6 +852,10 @@ static func resolve_season(
 					if bool(trade_out["tie_formed"]):
 						out_ties_formed += 1
 				ti += 1
+			chunk_params.clear()
+			for tsl in _coloc_touched_elo_slots:
+				_coloc_slot_has_elo[tsl] = 0
+			_coloc_touched_elo_slots.resize(0)
 			return {
 				"encounters": out_encounters,
 				"duels": out_duels,

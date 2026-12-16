@@ -2543,14 +2543,22 @@ static func _set_default(it: Dictionary, key: String, val: Variant) -> bool:
 ## fixed-tier stacks (`than_hanh -> 1`, `an_than -> 1`, `suc_dia -> 2`, `pha_canh -> 2`) to their
 ## authored `fixed_tier`, preserves exact `qty`, coerces integer fields, and defaults `blind_auto_arm = true`
 ## on migrated/looted `is_phu_bao: true` instances. Returns the count of migrated item records.
-static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_factory: ItemFactory) -> int:
+static func migrate_legacy_talisman_items(
+	gd: GameData, db: WorldDB, items_factory: ItemFactory, prefiltered_items: Variant = null
+) -> int:
 	if gd == null or db == null:
 		return 0
 	const _INT_KEYS := ["tier", "rarity", "max_charges", "charges", "sealed_l4_pts", "qty", "quality", "v_q0", "value"]
 	var max_t_mig: int = _max_realm_of(gd, 4)
 	var max_pb_mig: int = maxi(2, max_t_mig)
 	var migrated: int = 0
-	for it in db.all("items"):
+	var src_items: Array = (
+		prefiltered_items as Array if prefiltered_items is Array else db.table_view("items").values()
+	)
+	for raw_it in src_items:
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
 		if str(it.get("kind", "")) != "talisman":
 			continue
 		for k in _INT_KEYS:

@@ -264,6 +264,7 @@ static func pawn_pool_status(gd: GameData, db: WorldDB, place_id: String) -> Dic
 		"sect_id": sect_id,
 		"pool_id": pool_id,
 		"pool_balance": peek_pool_balance(db, pool_id),
+		"pool_reserve_floor": maxf(0.0, float(m.get("pool_reserve_floor", 0.0))),
 		"pool_start_of_season": pool_start,
 		"pawn_season_cap": season_cap,
 		"pawn_paid_season": paid_so_far,
@@ -362,7 +363,9 @@ static func pawn_quote(
 			return _pawn_quote_fail(
 				"no_regional_market", "no_regional_market", "No regional Pavilion Desk operates here.", v_app, offer_raw
 			)
-		pool_avail = int(floorf(float(pstat.pool_balance)))
+		pool_avail = maxi(
+			0, int(floorf(maxf(0.0, float(pstat.pool_balance) - float(pstat.get("pool_reserve_floor", 0.0)))))
+		)
 		var cap_rem: int = int(pstat.pawn_cap_remaining)
 		payout = mini(mini(pool_avail, cap_rem), offer_raw)
 		if payout < 1:
@@ -574,8 +577,13 @@ static func pawn_item(
 	var paid: int = payout
 	var new_pawn_paid_season: int = int(q.get("pawn_paid_season", 0))
 	if bool(q.on_continent):
-		paid = int(MoneyLedger.new(db, c).transfer(str(q.pool_id), MoneyLedger.PLAYER, float(payout), "pavilion_pawn"))
 		var m_rec: Dictionary = db.get_record(WorldEconomy.TABLE, str(q.market_id))
+		var floor_p: float = maxf(0.0, float(m_rec.get("pool_reserve_floor", 0.0))) if not m_rec.is_empty() else 0.0
+		paid = int(
+			MoneyLedger.new(db, c).transfer_above_floor(
+				str(q.pool_id), MoneyLedger.PLAYER, float(payout), floor_p, "pavilion_pawn"
+			)
+		)
 		if not (m_rec.get("player") is Dictionary):
 			m_rec["player"] = {}
 		new_pawn_paid_season = int((m_rec["player"] as Dictionary).get("pawn_paid_season", 0)) + paid
@@ -1313,7 +1321,8 @@ static func _pure_phu_bao_quote(
 			cfg, "talisman", q_sold, maxf(1.0, d_t4 * w_p / maxf(1.0, tot_w if tot_w > 0.0 else w_p))
 		)
 	var offer_raw: int = maxi(1, int(floor(float(v_pb) * ratio * slip_eff)))
-	var pool_avail: int = int(floorf(peek_pool_balance(db, "pool:%s" % sect_id)))
+	var pb_floor: float = maxf(0.0, float(m.get("pool_reserve_floor", 0.0)))
+	var pool_avail: int = maxi(0, int(floorf(maxf(0.0, peek_pool_balance(db, "pool:%s" % sect_id) - pb_floor))))
 	if pool_avail < 1:
 		return _pb_res(false, "pool_empty", 3, v_pb, slip_eff, offer_raw, 0, 0, true, offer_raw)
 	var capped_offer: int = mini(pool_avail, offer_raw)

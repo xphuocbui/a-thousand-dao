@@ -36,8 +36,9 @@ const TABLES := {
 
 var _tables: Dictionary = {}
 var _next_id: Dictionary = {}
-## Entity id -> Array of event ids that mention it.
+## Entity id -> Array of event ids that mention it (lazily built after from_dict).
 var _event_index: Dictionary = {}
+var _event_index_ok: bool = true
 ## Living people (id -> record) in table insertion order; lazily rebuilt when stale.
 var _living: Dictionary = {}
 var _living_ok: bool = true
@@ -54,6 +55,7 @@ var _ix_on: bool = false
 var _tie_ix: Dictionary = {}
 var _tie_pair: Dictionary = {}
 var _tie_hook: Dictionary = {}
+var _tie_hook_ix: Dictionary = {}
 var _tie_meta: Dictionary = {}
 var _hook_dirty: Dictionary = {}
 var _kids_ix: Dictionary = {}
@@ -549,6 +551,11 @@ func get_s2_age_slot(sl: int) -> float:
 	return _s2_age[sl] if (sl >= 0 and sl < _s2_age.size()) else 0.0
 
 
+## Zero-copy view of the People Sim SoA `age` array for hot read loops.
+func s2_age_view() -> PackedFloat64Array:
+	return _s2_age
+
+
 ## Marks person [param pid]'s People Sim SoA slot dirty so the next [method ensure_people_soa] resyncs it.
 func mark_s2_dirty(pid: String) -> void:
 	if (not _s2_soa_ready and not _ag_native_synced) or pid == "":
@@ -588,6 +595,15 @@ func _mark_ag_nat_dirty_slot(sl: int) -> void:
 	if _ag_nat_dirty[sl] == 0:
 		_ag_nat_dirty[sl] = 1
 		_ag_nat_dirty_queue.append(sl)
+
+
+## Marks Agency SoA and native Agency slot [param sl] dirty without triggering a People Sim SoA resync.
+func mark_ag_dirty_slot(sl: int) -> void:
+	if _ag_soa_ready and sl >= 0 and sl < _ag_dirty.size() and _ag_dirty[sl] == 0:
+		_ag_dirty[sl] = 1
+		_ag_dirty_queue.append(sl)
+	if _ag_native_synced:
+		_mark_ag_nat_dirty_slot(sl)
 
 
 ## Marks People Sim SoA slot [param sl] dirty (deduplicated via [member _s2_dirty]).
@@ -812,6 +828,25 @@ func refresh_s2_prov_sb_from_econ() -> void:
 		var fsl: int = _econ_slots[fi] if has_slots else int(_person_slot.get(fp.id, -1))
 		if fsl >= 0 and fsl < n_sl:
 			_s2_prov_sb_mult[fsl] = (1.0 + float(fp.get("prov", 0.0))) * (1.0 + float(fp.get("stone_boost", 0.0)))
+
+
+## Flushes pending People Sim SoA dirty slots in place when the SoA dimensions and context still match
+## [param cur_player_id] (skipping [method ensure_living_slots] mid-tick); otherwise falls back to
+## [method ensure_people_soa]. Returns true when the fast in-place flush ran.
+func flush_s2_dirty_queue(cur_player_id: Variant = null) -> bool:
+	var eff_pid: String = str(cur_player_id) if cur_player_id != null else player_id()
+	if (
+		_s2_soa_ready
+		and _s2_age.size() == _slot_recs.size()
+		and _s2_player_id == eff_pid
+		and _s2_last_counts[0] == _tables.places.size()
+		and _s2_last_counts[1] == _tables.sects.size()
+		and _s2_last_counts[2] == _tables.regions.size()
+	):
+		_flush_s2_dirty_queue(eff_pid, _tables.sects, _tables.people, _person_slot)
+		return true
+	ensure_people_soa()
+	return false
 
 
 func _flush_s2_dirty_queue(cur_pl_id: String, sects_tbl: Dictionary, people_tbl: Dictionary, pslot: Dictionary) -> void:
@@ -2051,7 +2086,7 @@ func _note_person(rid: String, record: Dictionary) -> void:
 		if is_pl:
 			_dead_players[rid] = true
 			_dead_uncompacted.erase(rid)
-		elif not alive and not bool(record.get("compacted", false)):
+		elif not alive and not bool(record.get("compacted", false)) and not bool(record.get("cast_compacted", false)):
 			_dead_uncompacted[rid] = true
 		else:
 			_dead_uncompacted.erase(rid)
@@ -2116,7 +2151,7 @@ func mark_dead(rid: String) -> void:
 			var rd: Dictionary = r as Dictionary
 			if bool(rd.get("is_player", false)):
 				_dead_players[rid] = true
-			elif not bool(rd.get("compacted", false)):
+			elif not bool(rd.get("compacted", false)) and not bool(rd.get("cast_compacted", false)):
 				_dead_uncompacted[rid] = true
 	if _colony_ix_on:
 		_colony_holder_ids.erase(rid)
@@ -2192,7 +2227,11 @@ func ensure_dead_index() -> void:
 		var rd: Dictionary = r as Dictionary
 		if bool(rd.get("is_player", false)):
 			_dead_players[str(key)] = true
-		elif not bool(rd.get("alive", true)) and not bool(rd.get("compacted", false)):
+		elif (
+			not bool(rd.get("alive", true))
+			and not bool(rd.get("compacted", false))
+			and not bool(rd.get("cast_compacted", false))
+		):
 			_dead_uncompacted[str(key)] = true
 	_dead_ix_on = true
 
@@ -2604,7 +2643,8 @@ func remove(table: String, record_id: String) -> void:
 	elif table == "places":
 		_places_ver += 1
 	elif table == "events":
-		_unindex_event(record_id)
+		if _event_index_ok:
+			_unindex_event(record_id)
 	_tables[table].erase(record_id)
 	if table == "people":
 		_living.erase(record_id)
@@ -3158,21 +3198,584 @@ func give_item(item_id: String, owner_id: String) -> bool:
 	return true
 
 
-## Moves a dead person's items to killer, heir, or Lost at [param place_id]; clears `equipped`.
+const _ESTATE_SINK_CUSTODY_PREFIXES: Array[String] = ["claim:", "vault:", "showcase:", "auction:", "market:"]
+const _COMPACT_EMPTY_ITEM_ARRAY_KEYS: PackedStringArray = [
+	"seal_clusters",
+	"bonuses",
+	"passives",
+	"abilities",
+	"affixes",
+]
+const _COMPACT_FALSE_ITEM_BOOL_KEYS: PackedStringArray = [
+	"bound",
+	"reserved",
+	"consigned",
+	"lost",
+	"shelf_protected",
+]
+const _COMPACT_FALSE_PERSON_BOOL_KEYS: PackedStringArray = [
+	"ever_joined_sect",
+	"is_beast",
+	"aged_old",
+	"is_player",
+]
+const _COMPACT_ZERO_PERSON_INT_KEYS: PackedStringArray = [
+	"sealing_exhaustion_seasons",
+	"attitude",
+]
+const _COMPACT_EMPTY_PERSON_STRING_KEYS: PackedStringArray = [
+	"parent_id",
+	"master_id",
+	"co_parent_id",
+	"dao_lineage_id",
+	"nickname",
+]
+const _COMPACT_EMPTY_DEAD_STUB_STRING_KEYS: PackedStringArray = [
+	"location_id",
+	"sect_id",
+	"sect_rank",
+]
+const _COMPACT_EMPTY_PERSON_DICT_KEYS: PackedStringArray = [
+	"diagram_preset_foreseen",
+	"diagram_preset_ambush",
+	"pill_uses",
+	"stone_boost",
+	"quest_boons",
+	"interaction_flags",
+	"active_visits",
+	"interaction_buffs",
+	"tribulation_buffs",
+	"gp_access_toggles",
+	"breakthrough_ages",
+]
+const _COMPACT_EMPTY_PERSON_ARRAY_KEYS: PackedStringArray = [
+	"slotted_talismans",
+	"slotted_phu_bao",
+	"known_diagrams",
+	"known_blueprints",
+	"known_talisman_patterns",
+	"beasts",
+	"insect_colonies",
+	"formations",
+	"met_list",
+	"visited",
+	"memories",
+	"aux_tech",
+]
+const _THIEN_PHU_PACK_KEYS: PackedStringArray = [
+	"ngo_tinh",
+	"can_cot",
+	"than_hon",
+	"khi_van",
+	"dao_tam",
+	"mi_luc",
+]
+const _NPC_TRAITS_EMPTY_ARR_KEYS: PackedStringArray = [
+	"fate",
+	"gained",
+	"talent",
+	"path",
+	"health",
+]
+const _CP_DEF_FIELDS: PackedStringArray = [
+	"tier",
+	"tier_name",
+	"tech_kind",
+	"names",
+	"layers",
+	"bonuses",
+	"passives",
+	"abilities",
+	"effects",
+	"seal_clusters",
+	"origin",
+	"value",
+]
+const _ART_DEF_FIELDS: PackedStringArray = [
+	"base",
+	"grade",
+	"tier",
+	"element",
+	"attack",
+	"defense",
+	"affixes",
+	"value",
+	"arts",
+	"name",
+]
+const _CONG_PHAP_EMPTY_ARRS: PackedStringArray = [
+	"bonuses",
+	"passives",
+	"abilities",
+	"seal_clusters",
+]
+const _TD_SHARED_FIELDS: PackedStringArray = [
+	"tier",
+	"tech_kind",
+	"names",
+	"layers",
+	"bonuses",
+	"passives",
+	"abilities",
+	"seal_clusters",
+	"origin",
+]
+const _ERA_ARC_KEYS: PackedStringArray = [
+	"seq",
+	"era_id",
+	"source_id",
+	"kind",
+	"year",
+	"season",
+	"start_year",
+	"end_year",
+	"people",
+	"sects",
+	"places",
+	"event_id",
+	"tier",
+	"cause_ref",
+]
+
+
+func _collect_player_and_prior_ids() -> Dictionary:
+	var out: Dictionary = {}
+	var live_pl: String = player_id()
+	if live_pl != "":
+		out[live_pl] = true
+	if _dead_ix_on:
+		for pl_id in _dead_players:
+			var spl: String = str(pl_id)
+			if spl != "":
+				out[spl] = true
+	else:
+		var people_tbl: Dictionary = _tables.people
+		for raw_pid in people_tbl:
+			var pv: Variant = people_tbl[raw_pid]
+			if pv is Dictionary:
+				var pd: Dictionary = pv as Dictionary
+				if (
+					bool(pd.get("is_player", false))
+					or bool(pd.get("prior_player", false))
+					or bool(pd.get("prior_life", false))
+					or bool(pd.get("was_player", false))
+				):
+					out[str(raw_pid)] = true
+	for wk in ["w_meta", "w_codex", "w_lives", "codex"]:
+		var wv: Variant = _tables.world.get(wk, null)
+		if not (wv is Dictionary):
+			continue
+		var wd: Dictionary = wv as Dictionary
+		var ld_id: String = str(wd.get("last_death_player_id", "")).strip_edges()
+		if ld_id != "":
+			out[ld_id] = true
+		for pk in ["prior_player_ids", "prior_lives", "lives"]:
+			var pv: Variant = wd.get(pk, null)
+			if pv is Array:
+				for entry in pv as Array:
+					if entry is String or entry is StringName:
+						var es: String = str(entry).strip_edges()
+						if es != "":
+							out[es] = true
+					elif entry is Dictionary:
+						var ed: Dictionary = entry as Dictionary
+						for fk in ["id", "person_id", "player_id"]:
+							var fv: String = str(ed.get(fk, "")).strip_edges()
+							if fv != "":
+								out[fv] = true
+	return out
+
+
+func _collect_open_quest_refs() -> Dictionary:
+	var open_qids: Dictionary = {}
+	var closed_qids: Dictionary = {}
+	var item_ids: Dictionary = {}
+	var quests_tbl: Dictionary = _tables.quests
+	for raw_qid in quests_tbl:
+		var qv: Variant = quests_tbl[raw_qid]
+		if not (qv is Dictionary):
+			continue
+		var q: Dictionary = qv as Dictionary
+		var qid: String = str(q.get("id", raw_qid)).strip_edges()
+		var st: String = str(q.get("status", ""))
+		if st in ["completed", "failed", "expired", "abandoned", "cancelled"]:
+			if qid != "":
+				closed_qids[qid] = true
+			continue
+		if qid != "":
+			open_qids[qid] = true
+		for ik in ["item_id", "target_item_id", "unique_item_id", "relic_id", "artifact_id"]:
+			var iv: String = str(q.get(ik, "")).strip_edges()
+			if iv != "":
+				item_ids[iv] = true
+		var steps_v: Variant = q.get("steps", null)
+		if steps_v is Array:
+			for raw_s in steps_v as Array:
+				if raw_s is Dictionary:
+					var sd: Dictionary = raw_s as Dictionary
+					for sik in ["item_id", "unique_item_id", "target_item_id", "relic_id", "artifact_id"]:
+						var siv: String = str(sd.get(sik, "")).strip_edges()
+						if siv != "":
+							item_ids[siv] = true
+		var sc_v: Variant = q.get("scopes", null)
+		if sc_v is Dictionary:
+			for sv in (sc_v as Dictionary).values():
+				var s_id: String = str(sv).strip_edges()
+				if s_id != "" and _tables.items.has(s_id):
+					item_ids[s_id] = true
+	return {"open_qids": open_qids, "closed_qids": closed_qids, "items": item_ids}
+
+
+func _collect_active_arc_estate_refs() -> Dictionary:
+	var pids: Dictionary = {}
+	var item_ids: Dictionary = {}
+	var arcs_v: Variant = _tables.world.get(NPC_ARCS_RECORD_ID, null)
+	if not (arcs_v is Dictionary):
+		return {"pids": pids, "items": item_ids}
+	var arcs: Dictionary = arcs_v as Dictionary
+	var claims_v: Variant = arcs.get("actor_claims", null)
+	if claims_v is Dictionary:
+		for raw_pid in claims_v as Dictionary:
+			var spid: String = str(raw_pid).strip_edges()
+			if spid != "":
+				pids[spid] = true
+	var active_v: Variant = arcs.get("active", null)
+	if active_v is Array:
+		for raw_arc in active_v as Array:
+			if not (raw_arc is Dictionary):
+				continue
+			var arc: Dictionary = raw_arc as Dictionary
+			var roles_v: Variant = arc.get("roles", null)
+			if roles_v is Dictionary:
+				for rk in roles_v as Dictionary:
+					var rpid: String = str((roles_v as Dictionary)[rk]).strip_edges()
+					if rpid != "":
+						pids[rpid] = true
+			for ik in ["item_id", "relic_id", "target_item_id", "artifact_id"]:
+				var iv: String = str(arc.get(ik, "")).strip_edges()
+				if iv != "":
+					item_ids[iv] = true
+			var iarr_v: Variant = arc.get("items", null)
+			if iarr_v is Array:
+				for raw_i in iarr_v as Array:
+					var si: String = str(raw_i).strip_edges()
+					if si != "":
+						item_ids[si] = true
+	return {"pids": pids, "items": item_ids}
+
+
+func _collect_ledger_artifact_ids() -> Dictionary:
+	var ledgers_v: Variant = _tables.world.get("w_world_ledgers", null)
+	if ledgers_v is Dictionary:
+		var arts_v: Variant = (ledgers_v as Dictionary).get("artifacts", null)
+		if arts_v is Dictionary:
+			return arts_v as Dictionary
+	return {}
+
+
+static func _is_estate_sink_exempt_person(
+	pid: String, person: Dictionary, active_arc_pids: Dictionary, player_ids: Dictionary = {}
+) -> bool:
+	if pid != "" and (active_arc_pids.has(pid) or player_ids.has(pid)):
+		return true
+	if person.is_empty():
+		return false
+	if (
+		bool(person.get("is_player", false))
+		or bool(person.get("prior_player", false))
+		or bool(person.get("prior_life", false))
+		or bool(person.get("was_player", false))
+		or bool(person.get("divine_touched", false))
+		or bool(person.get("fixed", false))
+		or bool(person.get("history", false))
+		or str(person.get("cast_key", "")).strip_edges() != ""
+		or str(person.get("created_by", "")) in ["cast", "history"]
+	):
+		return true
+	var ag_v: Variant = person.get("agent", null)
+	if ag_v is Dictionary and str((ag_v as Dictionary).get("arc_id", "")).strip_edges() != "":
+		return true
+	return false
+
+
+## Returns true when [param item] MUST be preserved from the mundane estate sink (pure item GC).
+## Strictly exempts: `bound`, `consigned`, `claim:`/`vault:`/custody prefixes, `reserved`/`shelf_protected`,
+## `talisman`/`pill`, `tier >= 2`/`grade >= 2`, untiered/synthetic items, unique/legendary/named/
+## provenance/divine items, open-quest items, player-origin/prior-player items, and items belonging
+## to player/prior-player/cast/active-arc entities. Never reads `observer_watched` or `memorials`.
+static func is_estate_sink_exempt_item(
+	item: Dictionary,
+	owner_person: Dictionary = {},
+	taker_person: Dictionary = {},
+	active_arc_pids: Dictionary = {},
+	ledger_art_ids: Dictionary = {},
+	active_arc_item_ids: Dictionary = {},
+	player_ids: Dictionary = {},
+	open_quest_refs: Dictionary = {}
+) -> bool:
+	if item.is_empty():
+		return true
+	var iid: String = _str_field(item, "id")
+	if iid == "":
+		return true
+	if (
+		bool(item.get("bound", false))
+		or bool(item.get("consigned", false))
+		or bool(item.get("reserved", false))
+		or bool(item.get("shelf_protected", false))
+		or bool(item.get("divine_touched", false))
+		or bool(item.get("player_origin", false))
+		or bool(item.get("player_crafted", false))
+	):
+		return true
+	if str(item.get("origin", "")) == "player":
+		return true
+	if not player_ids.is_empty():
+		for pk in ["maker_id", "creator_id", "crafter_id", "forger_id", "origin_holder_id", "prev_owner_id", "last_player_owner_id"]:
+			var pv: String = str(item.get(pk, "")).strip_edges()
+			if pv != "" and player_ids.has(pv):
+				return true
+	var qid_on_item: String = str(item.get("quest_id", "")).strip_edges()
+	if qid_on_item != "":
+		var closed_qids: Dictionary = open_quest_refs.get("closed_qids", {}) as Dictionary
+		if not closed_qids.has(qid_on_item):
+			return true
+	var open_q_items: Dictionary = open_quest_refs.get("items", {}) as Dictionary
+	if not open_q_items.is_empty() and open_q_items.has(iid):
+		return true
+	var owner_id: String = _str_field(item, "owner_id")
+	if owner_id.contains(":"):
+		return true
+	for pref in _ESTATE_SINK_CUSTODY_PREFIXES:
+		if owner_id.begins_with(pref):
+			return true
+	var kind: String = _str_field(item, "kind")
+	if kind == "talisman" or kind == "pill":
+		return true
+	if _is_relic_record(item):
+		return true
+	if not ledger_art_ids.is_empty() and ledger_art_ids.has(iid):
+		return true
+	if not active_arc_item_ids.is_empty() and active_arc_item_ids.has(iid):
+		return true
+	if str(item.get("arc_id", "")).strip_edges() != "":
+		return true
+	if item.has("provenance"):
+		var pv: Variant = item["provenance"]
+		if (
+			(pv is Array and not (pv as Array).is_empty())
+			or (pv is Dictionary and not (pv as Dictionary).is_empty())
+			or (pv is String and (pv as String).strip_edges() != "")
+		):
+			return true
+	var has_tier: bool = item.has("tier") and (item["tier"] is int or item["tier"] is float)
+	var has_grade: bool = item.has("grade") and (item["grade"] is int or item["grade"] is float)
+	if not has_tier and not has_grade:
+		return true
+	if (has_tier and int(item["tier"]) >= 2) or (has_grade and int(item["grade"]) >= 2):
+		return true
+	if not taker_person.is_empty() and (bool(taker_person.get("is_player", false)) or bool(taker_person.get("alive", false))):
+		return true
+	var owner_pid: String = _str_field(owner_person, "id") if not owner_person.is_empty() else owner_id
+	if _is_estate_sink_exempt_person(owner_pid, owner_person, active_arc_pids, player_ids):
+		return true
+	return false
+
+
+## Moves a dead person's items to killer, heir, or Lost at [param place_id]; clears `equipped` (Rule 14).
+## Applies a pure-GC estate sink (zero cash minted/burned) ONLY on heirless/orphan mundane (`tier < 2` /
+## `grade < 2`) estates of dead strangers (never when a living killer or living heir takes the item, and
+## never on `bound`, player-origin, open-quest, `consigned`, `claim:*`/`vault:*`, `talisman`/`pill`,
+## `tier >= 2`, unique/legendary/provenance, or player/prior-player/cast/active-arc items).
+## Never reads `observer_watched` or `memorials` (zero watchlist perturbation).
 func items_on_death(person_id: String, place_id: String, killer_id: String = "", heir_id: String = "") -> Array:
 	var moved: Array = []
 	var taker: String = killer_id if killer_id != "" else heir_id
+	var person: Dictionary = get_record("people", person_id)
+	var taker_rec: Dictionary = get_record("people", taker) if taker != "" else {}
+	var taker_alive: bool = taker != "" and not taker_rec.is_empty() and bool(taker_rec.get("alive", false))
+	var taker_is_player: bool = not taker_rec.is_empty() and bool(taker_rec.get("is_player", false))
+	var player_ids: Dictionary = _collect_player_and_prior_ids()
+	var open_quest_refs: Dictionary = _collect_open_quest_refs()
+	var arc_refs: Dictionary = _collect_active_arc_estate_refs()
+	var active_arc_pids: Dictionary = arc_refs["pids"] as Dictionary
+	var active_arc_item_ids: Dictionary = arc_refs["items"] as Dictionary
+	var ledger_art_ids: Dictionary = _collect_ledger_artifact_ids()
+	var person_exempt: bool = _is_estate_sink_exempt_person(person_id, person, active_arc_pids, player_ids)
 	for item in items_of(person_id):
-		var to_taker: bool = taker != "" and not bool(item.get("bound", false))
+		var iid: String = _str_field(item, "id")
+		var is_bound: bool = bool(item.get("bound", false))
+		var to_taker: bool = taker != "" and not is_bound
+		if (
+			not taker_alive
+			and not taker_is_player
+			and not person_exempt
+			and not is_estate_sink_exempt_item(
+				item,
+				person,
+				taker_rec,
+				active_arc_pids,
+				ledger_art_ids,
+				active_arc_item_ids,
+				player_ids,
+				open_quest_refs
+			)
+		):
+			remove("items", iid)
+			continue
 		set_owner(item, taker if to_taker else place_id)
 		item.erase("lost_since")
 		mark_lost(item, not to_taker)
-		moved.append(_str_field(item, "id"))
-	var person: Dictionary = get_record("people", person_id)
+		moved.append(iid)
 	if not person.is_empty():
 		person["equipped"] = []
 		person["equip_slots"] = {}
 	return moved
+
+
+## Pure item-record GC sweep (zero cash minted/burned) invoked during S11 compaction to remove
+## mundane (`tier < 2` / `grade < 2`) unowned or dead-stranger items, and bare-place Lost items
+## ONLY once they have reached `lost_decay_years` (honoring `item-database.md` Rule 14 / `AC-ID-92`
+## and emitting standard `"tick_item_decay"` logs when expired). Strictly preserves every category
+## guarded by [method is_estate_sink_exempt_item] and never reads `observer_watched` or `memorials`.
+func gc_mundane_dead_and_unowned_items(year: int = -1, lost_decay_years: int = 30) -> int:
+	var items_tbl: Dictionary = _tables.items
+	if items_tbl.is_empty():
+		return 0
+	var people_tbl: Dictionary = _tables.people
+	var living_tbl: Dictionary = living_table_view()
+	var places_tbl: Dictionary = _tables.places
+	var player_ids: Dictionary = _collect_player_and_prior_ids()
+	var open_quest_refs: Dictionary = _collect_open_quest_refs()
+	var arc_refs: Dictionary = _collect_active_arc_estate_refs()
+	var active_arc_pids: Dictionary = arc_refs["pids"] as Dictionary
+	var active_arc_item_ids: Dictionary = arc_refs["items"] as Dictionary
+	var ledger_art_ids: Dictionary = _collect_ledger_artifact_ids()
+	var to_remove: Array[String] = []
+	var decayed_lost: Array = []
+	var decay_wait: int = maxi(1, lost_decay_years)
+	if _ix_on:
+		for raw_oid in _owner_ix:
+			var owner_id: String = raw_oid as String if raw_oid is String else str(raw_oid)
+			if owner_id != "" and living_tbl.has(owner_id):
+				continue
+			if owner_id.contains(":"):
+				continue
+			var owner_rec: Dictionary = {}
+			var is_place_lost: bool = false
+			var eligible_owner: bool = false
+			if owner_id == "":
+				eligible_owner = true
+			elif places_tbl.has(owner_id):
+				if year < 0:
+					continue
+				eligible_owner = true
+				is_place_lost = true
+			elif table_of(owner_id) == "people":
+				var pv: Variant = people_tbl.get(owner_id, null)
+				if not (pv is Dictionary):
+					eligible_owner = true
+				else:
+					owner_rec = pv as Dictionary
+					if not bool(owner_rec.get("alive", true)):
+						eligible_owner = true
+			if not eligible_owner:
+				continue
+			var bucket_v: Variant = _owner_ix[raw_oid]
+			if not (bucket_v is Dictionary):
+				continue
+			for raw_iid in bucket_v as Dictionary:
+				var it_v: Variant = items_tbl.get(raw_iid, null)
+				if not (it_v is Dictionary):
+					continue
+				var it: Dictionary = it_v as Dictionary
+				if is_place_lost:
+					if not bool(it.get("lost", false)):
+						continue
+					if not it.has("lost_since"):
+						it["lost_since"] = year
+						continue
+					if year - int(it["lost_since"]) < decay_wait:
+						continue
+				if not is_estate_sink_exempt_item(
+					it,
+					owner_rec,
+					{},
+					active_arc_pids,
+					ledger_art_ids,
+					active_arc_item_ids,
+					player_ids,
+					open_quest_refs
+				):
+					var iid_s: String = raw_iid as String if raw_iid is String else str(raw_iid)
+					to_remove.append(iid_s)
+					if is_place_lost:
+						decayed_lost.append([iid_s, str(it.get("name", iid_s)), owner_id])
+	else:
+		for raw_iid in items_tbl:
+			var it_v: Variant = items_tbl[raw_iid]
+			if not (it_v is Dictionary):
+				continue
+			var it: Dictionary = it_v as Dictionary
+			var owner_id: String = _str_field(it, "owner_id")
+			if owner_id != "" and living_tbl.has(owner_id):
+				continue
+			if owner_id.contains(":"):
+				continue
+			var owner_rec: Dictionary = {}
+			var is_place_lost: bool = false
+			var eligible_owner: bool = false
+			if owner_id == "":
+				eligible_owner = true
+			elif places_tbl.has(owner_id):
+				if year < 0 or not bool(it.get("lost", false)):
+					continue
+				if not it.has("lost_since"):
+					it["lost_since"] = year
+					continue
+				if year - int(it["lost_since"]) < decay_wait:
+					continue
+				eligible_owner = true
+				is_place_lost = true
+			elif table_of(owner_id) == "people":
+				var pv: Variant = people_tbl.get(owner_id, null)
+				if not (pv is Dictionary):
+					eligible_owner = true
+				else:
+					owner_rec = pv as Dictionary
+					if not bool(owner_rec.get("alive", true)):
+						eligible_owner = true
+			if not eligible_owner:
+				continue
+			if not is_estate_sink_exempt_item(
+				it,
+				owner_rec,
+				{},
+				active_arc_pids,
+				ledger_art_ids,
+				active_arc_item_ids,
+				player_ids,
+				open_quest_refs
+			):
+				var iid_s: String = raw_iid as String if raw_iid is String else str(raw_iid)
+				to_remove.append(iid_s)
+				if is_place_lost:
+					decayed_lost.append([iid_s, str(it.get("name", iid_s)), owner_id])
+	for iid in to_remove:
+		remove("items", iid)
+	for dl in decayed_lost:
+		var dl_arr: Array = dl as Array
+		log_event(
+			year,
+			0,
+			"tick_item_decay",
+			"",
+			[],
+			[str(dl_arr[2])],
+			[],
+			{"item": str(dl_arr[1]), "place": str(dl_arr[2]), "item_id": str(dl_arr[0])}
+		)
+	return to_remove.size()
 
 
 ## Releases every surviving Spirit Beast listed under a dying NPC's `beasts` array back to the wilds.
@@ -3249,12 +3852,27 @@ func ties_of_any(person_id: String) -> Array:
 
 ## Hook ties (`su_do` or `dao_lu`) involving [param person_id] in no set order.
 func hook_ties_of(person_id: String) -> Array:
-	return _ties_from_map(person_id, _tie_hook)
+	if not _tie_on:
+		_build_tie_index()
+	var bucket: Variant = _tie_hook_ix.get(person_id, null)
+	if bucket == null:
+		return []
+	return (bucket as Dictionary).values()
+
+
+## Zero-allocation read-only Dictionary (`{tie_id: tie_rec}`) of hook ties (`su_do` or `dao_lu`) for [param person_id].
+func hook_ties_view_of(person_id: String) -> Dictionary:
+	if not _tie_on:
+		_build_tie_index()
+	var bucket: Variant = _tie_hook_ix.get(person_id, null)
+	return bucket as Dictionary if bucket is Dictionary else {}
 
 
 ## O(1) check whether [param person_id] has any hook tie (`su_do` or `dao_lu`).
 func has_hook_ties(person_id: String) -> bool:
-	var b: Variant = _tie_hook.get(person_id, null)
+	if not _tie_on:
+		_build_tie_index()
+	var b: Variant = _tie_hook_ix.get(person_id, null)
 	return b is Dictionary and not (b as Dictionary).is_empty()
 
 
@@ -3563,9 +4181,16 @@ func hook_ties() -> Array:
 	return _tie_hook.values()
 
 
+## Zero-copy view of the internal hook-tie map (`{tie_id: tie_rec}`) for read-only hot passes.
+func hook_ties_dict_view() -> Dictionary:
+	if not _tie_on:
+		_build_tie_index()
+	return _tie_hook
+
+
 ## The pair key of a tie record: the two ids, the lower first.
 static func tie_key(a: String, b: String) -> String:
-	return "%s|%s" % ([a, b] if a < b else [b, a])
+	return (a + "|" + b) if a < b else (b + "|" + a)
 
 
 ## Marks [param pid]'s master and đạo lữ rows for an incremental hook recompute.
@@ -3674,6 +4299,7 @@ func _build_tie_index() -> void:
 	_tie_ix = {}
 	_tie_pair = {}
 	_tie_hook = {}
+	_tie_hook_ix = {}
 	_tie_meta = {}
 	for key in _tables.ties:
 		var r: Variant = _tables.ties[key]
@@ -3696,6 +4322,18 @@ func _tie_set(rid: String, r: Dictionary, mark_dirty: bool = true) -> void:
 	var is_hook: bool = _is_hook_tie(r)
 	if is_hook:
 		_tie_hook[rid] = r
+		if a != "":
+			var ba: Variant = _tie_hook_ix.get(a, null)
+			if ba == null:
+				_tie_hook_ix[a] = {rid: r}
+			else:
+				(ba as Dictionary)[rid] = r
+		if b != "" and b != a:
+			var bb: Variant = _tie_hook_ix.get(b, null)
+			if bb == null:
+				_tie_hook_ix[b] = {rid: r}
+			else:
+				(bb as Dictionary)[rid] = r
 		if mark_dirty:
 			_mark_hook_endpoints(a, b)
 	_tie_meta[rid] = [a, b, is_hook]
@@ -3723,6 +4361,17 @@ func _tie_drop(rid: String, mark_dirty: bool = true) -> void:
 			_tie_ix[pid].erase(rid)
 			if Dictionary(_tie_ix[pid]).is_empty():
 				_tie_ix.erase(pid)
+	if was_hook:
+		if oa != "" and _tie_hook_ix.has(oa):
+			var ha: Dictionary = _tie_hook_ix[oa] as Dictionary
+			ha.erase(rid)
+			if ha.is_empty():
+				_tie_hook_ix.erase(oa)
+		if ob != "" and ob != oa and _tie_hook_ix.has(ob):
+			var hb: Dictionary = _tie_hook_ix[ob] as Dictionary
+			hb.erase(rid)
+			if hb.is_empty():
+				_tie_hook_ix.erase(ob)
 	if oa != "" or ob != "":
 		var pk: String = tie_key(oa, ob)
 		if str(_tie_pair.get(pk, "")) == rid:
@@ -4903,36 +5552,37 @@ func log_event_owned(
 	(_tables["events"] as Dictionary)[eid] = rec
 	if record_added.has_connections():
 		record_added.emit("events", eid)
-	var ev_ix: Dictionary = _event_index
-	if items.is_empty() and places.size() <= 1 and people.size() <= 2:
-		var r0: String = ""
-		if people.size() >= 1:
-			r0 = people[0] if people[0] is String else str(people[0])
-			if r0 != "":
-				var b0: Variant = ev_ix.get(r0, null)
-				if b0 == null:
-					ev_ix[r0] = [eid]
-				else:
-					(b0 as Array).append(eid)
-		var r1: String = ""
-		if people.size() == 2:
-			r1 = people[1] if people[1] is String else str(people[1])
-			if r1 != "" and r1 != r0:
-				var b1: Variant = ev_ix.get(r1, null)
-				if b1 == null:
-					ev_ix[r1] = [eid]
-				else:
-					(b1 as Array).append(eid)
-		if places.size() == 1:
-			var pl0: String = places[0] if places[0] is String else str(places[0])
-			if pl0 != "" and pl0 != r0 and pl0 != r1:
-				var bp: Variant = ev_ix.get(pl0, null)
-				if bp == null:
-					ev_ix[pl0] = [eid]
-				else:
-					(bp as Array).append(eid)
-	else:
-		_index_event_refs(eid, people, places, items)
+	if _event_index_ok:
+		var ev_ix: Dictionary = _event_index
+		if items.is_empty() and places.size() <= 1 and people.size() <= 2:
+			var r0: String = ""
+			if people.size() >= 1:
+				r0 = people[0] if people[0] is String else str(people[0])
+				if r0 != "":
+					var b0: Variant = ev_ix.get(r0, null)
+					if b0 == null:
+						ev_ix[r0] = [eid]
+					else:
+						(b0 as Array).append(eid)
+			var r1: String = ""
+			if people.size() == 2:
+				r1 = people[1] if people[1] is String else str(people[1])
+				if r1 != "" and r1 != r0:
+					var b1: Variant = ev_ix.get(r1, null)
+					if b1 == null:
+						ev_ix[r1] = [eid]
+					else:
+						(b1 as Array).append(eid)
+			if places.size() == 1:
+				var pl0: String = places[0] if places[0] is String else str(places[0])
+				if pl0 != "" and pl0 != r0 and pl0 != r1:
+					var bp: Variant = ev_ix.get(pl0, null)
+					if bp == null:
+						ev_ix[pl0] = [eid]
+					else:
+						(bp as Array).append(eid)
+		else:
+			_index_event_refs(eid, people, places, items)
 	if event_logged.has_connections():
 		event_logged.emit(eid)
 	return eid
@@ -4960,25 +5610,98 @@ func log_event(
 		"data": {} if data.is_empty() else data.duplicate(true),
 	}
 	var eid: String = add("events", rec)
-	_index_event_refs(eid, people, places, items)
+	if _event_index_ok:
+		_index_event_refs(eid, people, places, items)
 	if event_logged.has_connections():
 		event_logged.emit(eid)
 	return eid
 
 
-## True when at least one stored event mentions [param entity_id] (O(1), zero allocations).
+func _ensure_event_index() -> void:
+	if _event_index_ok:
+		return
+	_event_index.clear()
+	var ev_ix: Dictionary = _event_index
+	var ev_tbl: Dictionary = _tables.events
+	for raw_k in ev_tbl:
+		var ev_v: Variant = ev_tbl[raw_k]
+		if not (ev_v is Dictionary):
+			continue
+		var ed: Dictionary = ev_v as Dictionary
+		var eid: String = raw_k as String if raw_k is String else str(raw_k)
+		var ppl: Variant = ed.get("people", null)
+		var pls: Variant = ed.get("places", null)
+		var its: Variant = ed.get("items", null)
+		var n_p: int = (ppl as Array).size() if ppl is Array else 0
+		var n_pl: int = (pls as Array).size() if pls is Array else 0
+		var n_i: int = (its as Array).size() if its is Array else 0
+		if n_i == 0 and n_pl <= 1 and n_p <= 2:
+			var r0: String = ""
+			if n_p >= 1:
+				var v0: Variant = (ppl as Array)[0]
+				if v0 != null:
+					r0 = v0 as String if v0 is String else str(v0)
+					if r0 != "":
+						var b0: Variant = ev_ix.get(r0, null)
+						if b0 == null:
+							ev_ix[r0] = [eid]
+						else:
+							(b0 as Array).append(eid)
+			var r1: String = ""
+			if n_p == 2:
+				var v1: Variant = (ppl as Array)[1]
+				if v1 != null:
+					r1 = v1 as String if v1 is String else str(v1)
+					if r1 != "" and r1 != r0:
+						var b1: Variant = ev_ix.get(r1, null)
+						if b1 == null:
+							ev_ix[r1] = [eid]
+						else:
+							(b1 as Array).append(eid)
+			if n_pl == 1:
+				var vp: Variant = (pls as Array)[0]
+				if vp != null:
+					var pl0: String = vp as String if vp is String else str(vp)
+					if pl0 != "" and pl0 != r0 and pl0 != r1:
+						var bp: Variant = ev_ix.get(pl0, null)
+						if bp == null:
+							ev_ix[pl0] = [eid]
+						else:
+							(bp as Array).append(eid)
+		else:
+			_index_event_refs(
+				eid,
+				ppl as Array if ppl is Array else [],
+				pls as Array if pls is Array else [],
+				its as Array if its is Array else []
+			)
+	_event_index_ok = true
+
+
+## True when `_event_index` is already built and current (read-only; never triggers lazy rebuild).
+func is_event_index_ready() -> bool:
+	return _event_index_ok
+
+
+## True when at least one stored event mentions [param entity_id] (O(1) once indexed, zero allocations).
 func has_events(entity_id: String) -> bool:
+	if not _event_index_ok:
+		_ensure_event_index()
 	var bucket: Variant = _event_index.get(entity_id, null)
 	return bucket is Array and not (bucket as Array).is_empty()
 
 
-## Read-only reference to `_event_index` (`{entity_id: Array[event_id]}`, zero allocation).
+## Read-only reference to `_event_index` (`{entity_id: Array[event_id]}`, zero allocation once built).
 func event_index_view() -> Dictionary:
+	if not _event_index_ok:
+		_ensure_event_index()
 	return _event_index
 
 
 ## Events mentioning an entity, oldest first.
 func events_of(entity_id: String) -> Array:
+	if not _event_index_ok:
+		_ensure_event_index()
 	var out: Array = []
 	for eid in _event_index.get(entity_id, []):
 		var e: Dictionary = get_record("events", str(eid))
@@ -5020,8 +5743,8 @@ func prune_events(event_ids: Array) -> int:
 		events_tbl.erase(eid)
 		pruned_set[eid] = true
 		pruned_count += 1
-	if pruned_count == 0:
-		return 0
+	if pruned_count == 0 or not _event_index_ok:
+		return pruned_count
 	for ent_id in affected_entities:
 		if not _event_index.has(ent_id):
 			continue
@@ -5040,7 +5763,566 @@ func prune_events(event_ids: Array) -> int:
 # --- Serialization ----------------------------------------------------------------
 
 
+const _TECH_DEF_ITEM_FIELDS: PackedStringArray = [
+	"name",
+	"tier",
+	"tier_name",
+	"tech_kind",
+	"names",
+	"layers",
+	"bonuses",
+	"passives",
+	"abilities",
+	"seal_clusters",
+	"origin",
+]
+const _TECH_DEF_ITEM_FIELD_SET := {
+	"name": true,
+	"tier": true,
+	"tier_name": true,
+	"tech_kind": true,
+	"names": true,
+	"layers": true,
+	"bonuses": true,
+	"passives": true,
+	"abilities": true,
+	"seal_clusters": true,
+	"origin": true,
+}
+
+
+static func _val_eq(a: Variant, b: Variant) -> bool:
+	var ta: int = typeof(a)
+	var tb: int = typeof(b)
+	if ta != tb:
+		if (ta == TYPE_INT or ta == TYPE_FLOAT) and (tb == TYPE_INT or tb == TYPE_FLOAT):
+			return float(a) == float(b)
+		return false
+	return a == b
+
+
+static func _compact_event_record(
+	ev: Dictionary, copy_tables: bool, ev_tk_list: Array, ev_tk_map: Dictionary
+) -> Dictionary:
+	var out: Dictionary = ev.duplicate(true) if copy_tables else ev.duplicate(false)
+	for ak in ["items", "places", "people"]:
+		if out.has(ak) and out[ak] is Array and (out[ak] as Array).is_empty():
+			out.erase(ak)
+	if out.has("text") and out["text"] is String and (out["text"] as String) == "":
+		out.erase("text")
+	var data_v: Variant = out.get("data", null)
+	if data_v is Dictionary:
+		var dd_src: Dictionary = data_v as Dictionary
+		var dup_tk: bool = out.has("text_key") and dd_src.has("text_key") and _val_eq(out["text_key"], dd_src["text_key"])
+		var dup_tp: bool = out.has("text_params") and dd_src.has("text_params") and _val_eq(out["text_params"], dd_src["text_params"])
+		if dup_tk and dup_tp:
+			out.erase("text_key")
+			out.erase("text_params")
+			out["_dt"] = 3
+		elif dup_tk:
+			out.erase("text_key")
+			out["_dt"] = 1
+		elif dup_tp:
+			out.erase("text_params")
+			out["_dt"] = 2
+		var dd_mut: Dictionary = dd_src if copy_tables else dd_src.duplicate(false)
+		var dd_changed: bool = false
+		if dd_mut.has("text_key") and dd_mut["text_key"] is String and (dd_mut["text_key"] as String) != "":
+			var tks: String = dd_mut["text_key"] as String
+			var tki: int = int(ev_tk_map.get(tks, -1))
+			if tki < 0:
+				tki = ev_tk_list.size()
+				ev_tk_list.append(tks)
+				ev_tk_map[tks] = tki
+			dd_mut.erase("text_key")
+			dd_mut["_tk"] = tki
+			dd_changed = true
+		var tp_v: Variant = dd_mut.get("text_params", null)
+		var refs_v: Variant = dd_mut.get("refs", null)
+		var tp_for_refs: Dictionary = tp_v as Dictionary if tp_v is Dictionary else {}
+		if refs_v is Dictionary and not (refs_v as Dictionary).is_empty() and not tp_for_refs.is_empty():
+			var rf_src: Dictionary = refs_v as Dictionary
+			var rm_rf: Array = []
+			for rk in rf_src:
+				if tp_for_refs.has(rk) and _val_eq(rf_src[rk], tp_for_refs[rk]):
+					rm_rf.append(rk)
+			if not rm_rf.is_empty():
+				var rf_mut: Dictionary = rf_src if copy_tables else rf_src.duplicate(false)
+				for rk in rm_rf:
+					rf_mut.erase(rk)
+				dd_mut["refs"] = rf_mut
+				dd_mut["_rf_d"] = rm_rf
+				dd_changed = true
+		if tp_v is Dictionary and not (tp_v as Dictionary).is_empty():
+			var tp_src: Dictionary = tp_v as Dictionary
+			var rm_tp: Array = []
+			for tk in tp_src:
+				var tks_k: String = str(tk)
+				if tks_k == "year" and out.has("year") and _val_eq(tp_src[tk], out["year"]):
+					rm_tp.append(tk)
+				elif tks_k == "season" and out.has("season") and _val_eq(tp_src[tk], out["season"]):
+					rm_tp.append(tk)
+				elif (
+					dd_src.has(tk)
+					and tks_k != "text_key"
+					and tks_k != "text_params"
+					and tks_k != "refs"
+					and _val_eq(dd_src[tk], tp_src[tk])
+				):
+					rm_tp.append(tk)
+				elif tks_k.ends_with("_name"):
+					var base_k: String = tks_k.substr(0, tks_k.length() - 5)
+					if tp_src.has(base_k) and _val_eq(tp_src[base_k], tp_src[tk]):
+						rm_tp.append(tk)
+			if not rm_tp.is_empty():
+				var tp_mut: Dictionary = tp_src if copy_tables else tp_src.duplicate(false)
+				for tk in rm_tp:
+					tp_mut.erase(tk)
+				dd_mut["text_params"] = tp_mut
+				dd_mut["_tp_d"] = rm_tp
+				dd_changed = true
+		if dd_changed:
+			out["data"] = dd_mut
+	return out
+
+
+static func _compact_item_record(
+	it: Dictionary, copy_tables: bool, tech_defs: Dictionary, tid_counts: Dictionary
+) -> Dictionary:
+	var is_cp: bool = _str_field(it, "kind") == "cong_phap"
+	var tid: String = _str_field(it, "tech_id") if is_cp else ""
+	var use_tref: bool = is_cp and tid != "" and int(tid_counts.get(tid, 0)) >= 2
+	var cdef: Dictionary = {}
+	var tref_mask: int = 0
+	var cdef_mask: int = 0
+	if use_tref:
+		if not tech_defs.has(tid):
+			var seeded: Dictionary = {}
+			for fk in _TECH_DEF_ITEM_FIELDS:
+				if it.has(fk):
+					var fv: Variant = it[fk]
+					seeded[fk] = fv.duplicate(true) if (copy_tables and (fv is Dictionary or fv is Array)) else fv
+			if not seeded.is_empty():
+				seeded["tech_id"] = tid
+				tech_defs[tid] = seeded
+		if tech_defs.has(tid) and tech_defs[tid] is Dictionary:
+			cdef = tech_defs[tid] as Dictionary
+			# Exact-field guard: every field present in BOTH `it` and `cdef` must match identically,
+			# and any field in `cdef` absent from `it` may ONLY be an empty `_CONG_PHAP_EMPTY_ARRS`
+			# array (which `cong_phap` hydration always restores to `[]`). Any non-empty missing field
+			# (e.g. `origin`) refuses `_tref` so `from_dict()` NEVER synthesizes fields `it` did not have.
+			for idx in _TECH_DEF_ITEM_FIELDS.size():
+				var fk: String = _TECH_DEF_ITEM_FIELDS[idx]
+				if not cdef.has(fk):
+					continue
+				cdef_mask |= (1 << idx)
+				var cv_f: Variant = cdef[fk]
+				if not it.has(fk):
+					if (
+						(fk == "bonuses" or fk == "passives" or fk == "abilities" or fk == "seal_clusters")
+						and cv_f is Array
+						and (cv_f as Array).is_empty()
+					):
+						continue
+					use_tref = false
+					break
+				var iv_f: Variant = it[fk]
+				if not _val_eq(iv_f, cv_f):
+					use_tref = false
+					break
+				if (
+					(iv_f is Dictionary or iv_f is Array)
+					and JSON.stringify(iv_f, "", true, true) != JSON.stringify(cv_f, "", true, true)
+				):
+					use_tref = false
+					break
+				tref_mask |= (1 << idx)
+			if tref_mask == 0:
+				use_tref = false
+		else:
+			use_tref = false
+
+	var out: Dictionary = it.duplicate(true) if copy_tables else it.duplicate(false)
+	var stripped_via_tref: bool = false
+	if use_tref:
+		for idx in _TECH_DEF_ITEM_FIELDS.size():
+			if (tref_mask & (1 << idx)) != 0:
+				out.erase(_TECH_DEF_ITEM_FIELDS[idx])
+				stripped_via_tref = true
+		if stripped_via_tref:
+			out["_tref"] = tid
+			out.erase("kind")
+			if out.has("tech_id") and str(out["tech_id"]) == tid:
+				out.erase("tech_id")
+	for ak in _COMPACT_EMPTY_ITEM_ARRAY_KEYS:
+		if stripped_via_tref and _TECH_DEF_ITEM_FIELD_SET.has(ak) and cdef.has(ak):
+			continue
+		if out.has(ak) and out[ak] is Array and (out[ak] as Array).is_empty():
+			out.erase(ak)
+	for bk in _COMPACT_FALSE_ITEM_BOOL_KEYS:
+		if out.has(bk) and typeof(out[bk]) == TYPE_BOOL and not bool(out[bk]):
+			out.erase(bk)
+	return out
+
+
+static func _dedup_item_payloads_table(it_out: Dictionary, copy_tables: bool) -> Dictionary:
+	# Content-addressed lossless dedup for non-_tref cong_phap (`_cp_defs`) and non-unique/non-named
+	# artifacts (`_art_defs`) when identical payloads appear >= 2 times.
+	var cp_counts: Dictionary = {}
+	var cp_subs: Dictionary = {}
+	var cp_item_sig: Dictionary = {}
+	var art_counts: Dictionary = {}
+	var art_subs: Dictionary = {}
+	var art_item_sig: Dictionary = {}
+	for raw_ik in it_out:
+		var iv: Variant = it_out[raw_ik]
+		if not (iv is Dictionary):
+			continue
+		var it: Dictionary = iv as Dictionary
+		var kind: String = _str_field(it, "kind")
+		if kind == "cong_phap" and not it.has("_tref"):
+			var sub_cp: Dictionary = {}
+			for fk in _CP_DEF_FIELDS:
+				if it.has(fk):
+					sub_cp[fk] = it[fk]
+			if not sub_cp.is_empty():
+				var sig_cp: String = JSON.stringify(sub_cp, "", true, true)
+				cp_counts[sig_cp] = int(cp_counts.get(sig_cp, 0)) + 1
+				if not cp_subs.has(sig_cp):
+					cp_subs[sig_cp] = sub_cp
+				cp_item_sig[raw_ik] = sig_cp
+		elif kind == "artifact" and not bool(it.get("unique", false)) and _str_field(it, "named") == "":
+			var sub_art: Dictionary = {}
+			for fk in _ART_DEF_FIELDS:
+				if it.has(fk):
+					sub_art[fk] = it[fk]
+			if not sub_art.is_empty():
+				var sig_art: String = JSON.stringify(sub_art, "", true, true)
+				art_counts[sig_art] = int(art_counts.get(sig_art, 0)) + 1
+				if not art_subs.has(sig_art):
+					art_subs[sig_art] = sub_art
+				art_item_sig[raw_ik] = sig_art
+
+	var cp_defs: Array = []
+	var cp_s2i: Dictionary = {}
+	for sig_cp in cp_counts:
+		if int(cp_counts[sig_cp]) >= 2:
+			cp_s2i[sig_cp] = cp_defs.size()
+			var s_d: Dictionary = cp_subs[sig_cp] as Dictionary
+			cp_defs.append(s_d.duplicate(true) if copy_tables else s_d)
+	for raw_ik in cp_item_sig:
+		var sig_cp: String = cp_item_sig[raw_ik] as String
+		if cp_s2i.has(sig_cp):
+			var it: Dictionary = it_out[raw_ik] as Dictionary
+			for fk in _CP_DEF_FIELDS:
+				it.erase(fk)
+			it.erase("kind")
+			it["_cp"] = int(cp_s2i[sig_cp])
+
+	var art_defs: Array = []
+	var art_s2i: Dictionary = {}
+	for sig_art in art_counts:
+		if int(art_counts[sig_art]) >= 2:
+			art_s2i[sig_art] = art_defs.size()
+			var a_d: Dictionary = art_subs[sig_art] as Dictionary
+			art_defs.append(a_d.duplicate(true) if copy_tables else a_d)
+	for raw_ik in art_item_sig:
+		var sig_art: String = art_item_sig[raw_ik] as String
+		if art_s2i.has(sig_art):
+			var it: Dictionary = it_out[raw_ik] as Dictionary
+			for fk in _ART_DEF_FIELDS:
+				it.erase(fk)
+			it.erase("kind")
+			it["_ad"] = int(art_s2i[sig_art])
+
+	return {"cp_defs": cp_defs, "art_defs": art_defs}
+
+
+static func _compact_tech_defs_map(tech_defs: Dictionary, copy_tables: bool) -> Dictionary:
+	if tech_defs.is_empty():
+		return {"tech_defs": {}, "td_shared": []}
+	var sig_counts: Dictionary = {}
+	var sig_subs: Dictionary = {}
+	var tid_sig: Dictionary = {}
+	for raw_tid in tech_defs:
+		var dv: Variant = tech_defs[raw_tid]
+		if not (dv is Dictionary):
+			continue
+		var d: Dictionary = dv as Dictionary
+		var sub: Dictionary = {}
+		for fk in _TD_SHARED_FIELDS:
+			if d.has(fk):
+				sub[fk] = d[fk]
+		if not sub.is_empty():
+			var sig: String = JSON.stringify(sub, "", true, true)
+			sig_counts[sig] = int(sig_counts.get(sig, 0)) + 1
+			if not sig_subs.has(sig):
+				sig_subs[sig] = sub
+			tid_sig[raw_tid] = sig
+	var td_shared: Array = []
+	var s2i: Dictionary = {}
+	for sig in sig_counts:
+		if int(sig_counts[sig]) >= 2:
+			s2i[sig] = td_shared.size()
+			var sd: Dictionary = sig_subs[sig] as Dictionary
+			td_shared.append(sd.duplicate(true) if copy_tables else sd)
+	var out_td: Dictionary = {}
+	for raw_tid in tech_defs:
+		var dv: Variant = tech_defs[raw_tid]
+		if not (dv is Dictionary):
+			out_td[raw_tid] = dv
+			continue
+		var d: Dictionary = dv as Dictionary
+		var out_d: Dictionary = d.duplicate(true) if copy_tables else d.duplicate(false)
+		if out_d.has("tech_id") and str(out_d["tech_id"]) == str(raw_tid):
+			out_d.erase("tech_id")
+		if tid_sig.has(raw_tid):
+			var sig: String = tid_sig[raw_tid] as String
+			if s2i.has(sig):
+				for fk in _TD_SHARED_FIELDS:
+					out_d.erase(fk)
+				out_d["_s"] = int(s2i[sig])
+		out_td[raw_tid] = out_d
+	return {"tech_defs": out_td, "td_shared": td_shared}
+
+
+static func _compact_world_table(src_world: Dictionary, copy_tables: bool) -> Dictionary:
+	var out: Dictionary = src_world.duplicate(true) if copy_tables else src_world.duplicate(false)
+	var wl_v: Variant = out.get("w_world_ledgers", null)
+	if wl_v is Dictionary:
+		var wl_src: Dictionary = wl_v as Dictionary
+		var eras_v: Variant = wl_src.get("eras", null)
+		if eras_v is Array and (eras_v as Array).size() >= 16:
+			var packed_eras: Array = []
+			var any_packed: bool = false
+			for raw_e in eras_v as Array:
+				if raw_e is Dictionary:
+					var ed: Dictionary = raw_e as Dictionary
+					if (
+						ed.size() == 14
+						and str(ed.get("kind", "")) == "arc_resolved"
+						and str(ed.get("tier", "")) == "emergent_arc"
+						and str(ed.get("source_id", "")) == "npc_arc:" + str(ed.get("era_id", ""))
+						and ed.has("cause_ref")
+						and ed.has("seq")
+						and ed.has("year")
+						and ed.has("season")
+						and ed.has("start_year")
+						and ed.has("end_year")
+						and ed.has("people")
+						and ed.has("sects")
+						and ed.has("places")
+						and ed.has("event_id")
+					):
+						packed_eras.append([
+							ed["seq"],
+							ed["era_id"],
+							ed["year"],
+							ed["season"],
+							ed["start_year"],
+							ed["end_year"],
+							ed["people"],
+							ed["sects"],
+							ed["places"],
+							ed["event_id"],
+							ed["cause_ref"],
+						])
+						any_packed = true
+						continue
+				packed_eras.append(raw_e)
+			if any_packed:
+				var wl_out: Dictionary = wl_src if copy_tables else wl_src.duplicate(false)
+				wl_out["eras"] = packed_eras
+				out["w_world_ledgers"] = wl_out
+	return out
+
+
+static func _hydrate_world_ledgers_eras(world_tbl: Dictionary) -> void:
+	var wl_v: Variant = world_tbl.get("w_world_ledgers", null)
+	if not (wl_v is Dictionary):
+		return
+	var wl: Dictionary = wl_v as Dictionary
+	var eras_v: Variant = wl.get("eras", null)
+	if not (eras_v is Array):
+		return
+	var eras: Array = eras_v as Array
+	for i in eras.size():
+		var e: Variant = eras[i]
+		if e is Array and (e as Array).size() == 11:
+			var a: Array = e as Array
+			var eid: String = str(a[1])
+			eras[i] = {
+				"seq": int(a[0]),
+				"era_id": eid,
+				"source_id": "npc_arc:" + eid,
+				"kind": "arc_resolved",
+				"year": int(a[2]),
+				"season": int(a[3]),
+				"start_year": int(a[4]),
+				"end_year": int(a[5]),
+				"people": a[6],
+				"sects": a[7],
+				"places": a[8],
+				"event_id": str(a[9]),
+				"tier": "emergent_arc",
+				"cause_ref": str(a[10]),
+			}
+
+
+static func _count_shared_tech_ids(people_tbl: Dictionary, items_tbl: Dictionary) -> Dictionary:
+	var tid_counts: Dictionary = {}
+	for raw_pid in people_tbl:
+		var pv: Variant = people_tbl[raw_pid]
+		if not (pv is Dictionary):
+			continue
+		var p: Dictionary = pv as Dictionary
+		if bool(p.get("is_player", false)):
+			continue
+		var tv_map: Variant = p.get("techniques", null)
+		if not (tv_map is Dictionary) or (tv_map as Dictionary).is_empty():
+			continue
+		for raw_tk in tv_map as Dictionary:
+			var entry_v: Variant = (tv_map as Dictionary)[raw_tk]
+			if entry_v is Dictionary:
+				var def_v: Variant = (entry_v as Dictionary).get("def", null)
+				if def_v is Dictionary:
+					var tid_v: Variant = (def_v as Dictionary).get("tech_id", null)
+					if tid_v is String and (tid_v as String) != "":
+						var tid: String = tid_v as String
+						tid_counts[tid] = int(tid_counts.get(tid, 0)) + 1
+	for raw_iid in items_tbl:
+		var iv: Variant = items_tbl[raw_iid]
+		if iv is Dictionary and _str_field(iv as Dictionary, "kind") == "cong_phap":
+			var tid_v: Variant = (iv as Dictionary).get("tech_id", null)
+			if tid_v is String and (tid_v as String) != "":
+				var tid: String = tid_v as String
+				tid_counts[tid] = int(tid_counts.get(tid, 0)) + 1
+	return tid_counts
+
+
+static func _compact_people_table(
+	people_tbl: Dictionary, copy_tables: bool, tech_defs_out: Dictionary, tid_counts: Dictionary
+) -> Dictionary:
+	var canon_json: Dictionary = {}
+	var out_people: Dictionary = {}
+	for raw_pid in people_tbl:
+		var pv: Variant = people_tbl[raw_pid]
+		if not (pv is Dictionary):
+			out_people[raw_pid] = pv
+			continue
+		var p: Dictionary = pv as Dictionary
+		if bool(p.get("is_player", false)):
+			out_people[raw_pid] = p.duplicate(true) if copy_tables else p
+			continue
+		var is_dead_stub: bool = (
+			not bool(p.get("alive", true))
+			and (bool(p.get("compacted", false)) or bool(p.get("cast_compacted", false)))
+		)
+		var out_p: Dictionary = p.duplicate(true) if copy_tables else p.duplicate(false)
+		for bk in _COMPACT_FALSE_PERSON_BOOL_KEYS:
+			if out_p.has(bk) and typeof(out_p[bk]) == TYPE_BOOL and not bool(out_p[bk]):
+				out_p.erase(bk)
+		for ik in _COMPACT_ZERO_PERSON_INT_KEYS:
+			if out_p.has(ik) and typeof(out_p[ik]) in [TYPE_INT, TYPE_FLOAT] and int(out_p[ik]) == 0:
+				out_p.erase(ik)
+		for sk in _COMPACT_EMPTY_PERSON_STRING_KEYS:
+			if out_p.has(sk) and out_p[sk] is String and (out_p[sk] as String) == "":
+				out_p.erase(sk)
+		if out_p.has("sealing_job") and out_p["sealing_job"] == null:
+			out_p.erase("sealing_job")
+		for dk in _COMPACT_EMPTY_PERSON_DICT_KEYS:
+			if out_p.has(dk) and out_p[dk] is Dictionary and (out_p[dk] as Dictionary).is_empty():
+				out_p.erase(dk)
+		for ak in _COMPACT_EMPTY_PERSON_ARRAY_KEYS:
+			if out_p.has(ak) and out_p[ak] is Array and (out_p[ak] as Array).is_empty():
+				out_p.erase(ak)
+		if is_dead_stub:
+			for dsk in _COMPACT_EMPTY_DEAD_STUB_STRING_KEYS:
+				if out_p.has(dsk) and out_p[dsk] is String and (out_p[dsk] as String) == "":
+					out_p.erase(dsk)
+			if out_p.has("techniques") and out_p["techniques"] is Dictionary and (out_p["techniques"] as Dictionary).is_empty():
+				out_p.erase("techniques")
+			if out_p.has("tree_baseline") and str(out_p["tree_baseline"]) == "v5":
+				out_p.erase("tree_baseline")
+			if out_p.has("level"):
+				out_p.erase("level")
+		else:
+			if out_p.has("thien_phu") and out_p["thien_phu"] is Dictionary:
+				var tp_d: Dictionary = out_p["thien_phu"] as Dictionary
+				if tp_d.size() == 6:
+					var tp_ok: bool = true
+					var tp_arr: Array = []
+					for tpk in _THIEN_PHU_PACK_KEYS:
+						if not tp_d.has(tpk):
+							tp_ok = false
+							break
+						tp_arr.append(tp_d[tpk])
+					if tp_ok:
+						out_p["thien_phu"] = tp_arr
+			if out_p.has("npc_traits") and out_p["npc_traits"] is Dictionary:
+				var nt_src: Dictionary = out_p["npc_traits"] as Dictionary
+				var nm: int = 0
+				for nti in _NPC_TRAITS_EMPTY_ARR_KEYS.size():
+					var ntk: String = _NPC_TRAITS_EMPTY_ARR_KEYS[nti]
+					if nt_src.has(ntk) and nt_src[ntk] is Array and (nt_src[ntk] as Array).is_empty():
+						nm |= (1 << nti)
+				if nt_src.has("coping") and nt_src["coping"] is Dictionary and (nt_src["coping"] as Dictionary).is_empty():
+					nm |= (1 << 5)
+				if nm != 0:
+					var nt_c: Dictionary = nt_src if copy_tables else nt_src.duplicate(false)
+					for nti in _NPC_TRAITS_EMPTY_ARR_KEYS.size():
+						if (nm & (1 << nti)) != 0:
+							nt_c.erase(_NPC_TRAITS_EMPTY_ARR_KEYS[nti])
+					if (nm & (1 << 5)) != 0:
+						nt_c.erase("coping")
+					nt_c["_nm"] = nm
+					out_p["npc_traits"] = nt_c
+			if out_p.has("linh_can") and out_p["linh_can"] is Dictionary:
+				var lc_src: Dictionary = out_p["linh_can"] as Dictionary
+				if lc_src.has("variants") and lc_src["variants"] is Dictionary and (lc_src["variants"] as Dictionary).is_empty():
+					var lc_c: Dictionary = lc_src if copy_tables else lc_src.duplicate(false)
+					lc_c.erase("variants")
+					out_p["linh_can"] = lc_c
+		if not is_dead_stub and out_p.has("techniques") and out_p["techniques"] is Dictionary and not (out_p["techniques"] as Dictionary).is_empty():
+			var src_techs: Dictionary = out_p["techniques"] as Dictionary
+			var any_dedup: bool = false
+			for raw_tk in src_techs:
+				var ev: Variant = src_techs[raw_tk]
+				if ev is Dictionary and (ev as Dictionary).get("def", null) is Dictionary:
+					var tid_s: String = str(((ev as Dictionary)["def"] as Dictionary).get("tech_id", ""))
+					if tid_s != "" and int(tid_counts.get(tid_s, 0)) >= 2:
+						any_dedup = true
+						break
+			if any_dedup:
+				var compact_techs: Dictionary = {}
+				for raw_tk in src_techs:
+					var ev: Variant = src_techs[raw_tk]
+					if ev is Dictionary and (ev as Dictionary).get("def", null) is Dictionary:
+						var ed: Dictionary = ev as Dictionary
+						var def_d: Dictionary = ed["def"] as Dictionary
+						var tid_s: String = str(def_d.get("tech_id", ""))
+						if tid_s != "" and int(tid_counts.get(tid_s, 0)) >= 2:
+							var dj: String = JSON.stringify(def_d, "", true, true)
+							if not canon_json.has(tid_s):
+								canon_json[tid_s] = dj
+								tech_defs_out[tid_s] = def_d.duplicate(true) if copy_tables else def_d
+							if canon_json[tid_s] == dj:
+								var ce: Dictionary = ed.duplicate(false)
+								ce.erase("def")
+								ce["def_ref"] = tid_s
+								compact_techs[raw_tk] = ce
+								continue
+					compact_techs[raw_tk] = ev
+				out_p["techniques"] = compact_techs
+		out_people[raw_pid] = out_p
+	return out_people
+
+
 ## Whole database as a JSON-safe Dictionary (`copy_tables = false` avoids peak RAM duplication on disk save).
+## Applies backward-compatible `SAVE_VERSION = 3` compaction (omitting default-empty keys on
+## `people`/`items`/`events` and deduplicating repeated non-player technique definitions across
+## `people` and `cong_phap` `items` into `_tech_defs`) without adding any new `WorldDB.TABLES`
+## entry or mutating live records.
 func to_dict(copy_tables: bool = true) -> Dictionary:
 	flush_econ_fields()
 	flush_all_purses()
@@ -5052,9 +6334,63 @@ func to_dict(copy_tables: bool = true) -> Dictionary:
 	for fn_v in flush_fns:
 		if fn_v is Callable and (fn_v as Callable).is_valid():
 			(fn_v as Callable).call(self)
-	if not copy_tables:
-		return {"tables": _tables, "next_id": _next_id}
-	return {"tables": _tables.duplicate(true), "next_id": _next_id.duplicate()}
+	var out_tables: Dictionary = {}
+	var tech_defs: Dictionary = {}
+	var tid_counts: Dictionary = _count_shared_tech_ids(_tables.people, _tables.items)
+	# Compact people first so canonical `_tech_defs` entries come from `people.techniques[*].def`,
+	# then compact `items` reusing those shared `_tech_defs` entries across `cong_phap` manuals.
+	out_tables["people"] = _compact_people_table(_tables.people, copy_tables, tech_defs, tid_counts)
+	var it_out: Dictionary = {}
+	var src_items: Dictionary = _tables.items
+	for ik in src_items:
+		var it_v: Variant = src_items[ik]
+		it_out[ik] = (
+			_compact_item_record(it_v as Dictionary, copy_tables, tech_defs, tid_counts)
+			if it_v is Dictionary
+			else it_v
+		)
+	var item_dedup: Dictionary = _dedup_item_payloads_table(it_out, copy_tables)
+	out_tables["items"] = it_out
+	var ev_tk_list: Array = []
+	var ev_tk_map: Dictionary = {}
+	for t in TABLES.keys():
+		if t == "people" or t == "items":
+			continue
+		var src_tbl: Dictionary = _tables[t]
+		if t == "events":
+			var ev_out: Dictionary = {}
+			for ek in src_tbl:
+				var ev_v: Variant = src_tbl[ek]
+				ev_out[ek] = (
+					_compact_event_record(ev_v as Dictionary, copy_tables, ev_tk_list, ev_tk_map)
+					if ev_v is Dictionary
+					else ev_v
+				)
+			out_tables[t] = ev_out
+		elif t == "world":
+			out_tables[t] = _compact_world_table(src_tbl, copy_tables)
+		else:
+			out_tables[t] = src_tbl.duplicate(true) if copy_tables else src_tbl
+	var td_pack: Dictionary = _compact_tech_defs_map(tech_defs, copy_tables)
+	var out: Dictionary = {
+		"tables": out_tables,
+		"next_id": _next_id.duplicate() if copy_tables else _next_id,
+	}
+	var compact_td: Dictionary = td_pack["tech_defs"] as Dictionary
+	var td_shared: Array = td_pack["td_shared"] as Array
+	if not compact_td.is_empty():
+		out["_tech_defs"] = compact_td
+	if not td_shared.is_empty():
+		out["_td_shared"] = td_shared
+	var cp_defs: Array = item_dedup["cp_defs"] as Array
+	var art_defs: Array = item_dedup["art_defs"] as Array
+	if not cp_defs.is_empty():
+		out["_cp_defs"] = cp_defs
+	if not art_defs.is_empty():
+		out["_art_defs"] = art_defs
+	if not ev_tk_list.is_empty():
+		out["_ev_tk"] = ev_tk_list
+	return out
 
 
 ## Restores from [method to_dict] output, validates records unless [param skip_validation], and rebuilds indexes.
@@ -5095,22 +6431,216 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 	var nid: Dictionary = nid_v if nid_v is Dictionary else {}
 	for t in TABLES.keys():
 		db._next_id[t] = maxi(1, _coerce_int(nid.get(t, 1), 1))
+	_hydrate_world_ledgers_eras(db._tables.world)
 	for key in db._tables.ties:
 		var tr: Variant = db._tables.ties[key]
 		if tr is Dictionary and _is_hook_tie(tr as Dictionary):
 			var td: Dictionary = tr
 			db._tie_meta[str(key)] = [_str_field(td, "a"), _str_field(td, "b"), true]
+	var share_defs: bool = not copy_tables
+	var tech_defs_v: Variant = d.get("_tech_defs", null)
+	var raw_tech_defs: Dictionary = tech_defs_v as Dictionary if tech_defs_v is Dictionary else {}
+	var td_shared_v: Variant = d.get("_td_shared", null)
+	var td_shared: Array = td_shared_v as Array if td_shared_v is Array else []
+	var tech_defs: Dictionary = _hydrate_tech_defs_map(raw_tech_defs, td_shared, share_defs)
+	var cp_defs_v: Variant = d.get("_cp_defs", null)
+	var cp_defs: Array = cp_defs_v as Array if cp_defs_v is Array else []
+	var art_defs_v: Variant = d.get("_art_defs", null)
+	var art_defs: Array = art_defs_v as Array if art_defs_v is Array else []
+	var ev_tk_v: Variant = d.get("_ev_tk", null)
+	var ev_tk: Array = ev_tk_v as Array if ev_tk_v is Array else []
+	var has_ev_tk: bool = not ev_tk.is_empty()
+	var ev_tk_sz: int = ev_tk.size()
 	for key in db._tables.events:
 		var ev: Variant = db._tables.events[key]
 		if not (ev is Dictionary):
 			continue
 		var ed: Dictionary = ev
-		db._index_event_refs(
-			str(key),
-			ed.get("people", []) if ed.get("people", null) is Array else [],
-			ed.get("places", []) if ed.get("places", null) is Array else [],
-			ed.get("items", []) if ed.get("items", null) is Array else []
-		)
+		if not ed.has("people"):
+			ed["people"] = []
+		if not ed.has("places"):
+			ed["places"] = []
+		if not ed.has("items"):
+			ed["items"] = []
+		if not ed.has("text"):
+			ed["text"] = ""
+		var ed_data_v: Variant = ed.get("data", null)
+		if ed_data_v is Dictionary:
+			var ed_data: Dictionary = ed_data_v as Dictionary
+			if has_ev_tk and ed_data.has("_tk"):
+				var tki: int = int(ed_data["_tk"])
+				ed_data.erase("_tk")
+				if tki >= 0 and tki < ev_tk_sz and not ed_data.has("text_key"):
+					ed_data["text_key"] = ev_tk[tki]
+			if ed_data.has("_tp_d"):
+				var rm_tp_v: Variant = ed_data["_tp_d"]
+				ed_data.erase("_tp_d")
+				var tp_v0: Variant = ed_data.get("text_params", null)
+				if rm_tp_v is Array and tp_v0 is Dictionary:
+					var tp_d: Dictionary = tp_v0 as Dictionary
+					for raw_k in rm_tp_v as Array:
+						var ks: String = raw_k as String if raw_k is String else str(raw_k)
+						if tp_d.has(ks):
+							continue
+						if ks == "year" and ed.has("year"):
+							tp_d[ks] = ed["year"]
+						elif ks == "season" and ed.has("season"):
+							tp_d[ks] = ed["season"]
+						elif ed_data.has(ks) and ks != "text_key" and ks != "text_params" and ks != "refs":
+							tp_d[ks] = ed_data[ks]
+						elif ks.ends_with("_name"):
+							var base_k: String = ks.substr(0, ks.length() - 5)
+							if tp_d.has(base_k):
+								tp_d[ks] = tp_d[base_k]
+			if ed_data.has("_rf_d"):
+				var rm_rf_v: Variant = ed_data["_rf_d"]
+				ed_data.erase("_rf_d")
+				var rf_v0: Variant = ed_data.get("refs", null)
+				var tp_v1: Variant = ed_data.get("text_params", null)
+				if rm_rf_v is Array and rf_v0 is Dictionary and tp_v1 is Dictionary:
+					var rf_d: Dictionary = rf_v0 as Dictionary
+					var tp_d2: Dictionary = tp_v1 as Dictionary
+					for raw_k in rm_rf_v as Array:
+						var ks: String = raw_k as String if raw_k is String else str(raw_k)
+						if not rf_d.has(ks) and tp_d2.has(ks):
+							rf_d[ks] = tp_d2[ks]
+		if ed.has("_dt"):
+			var dt_mask: int = int(ed["_dt"])
+			ed.erase("_dt")
+			if ed_data_v is Dictionary:
+				var ed_data2: Dictionary = ed_data_v as Dictionary
+				if (dt_mask & 1) != 0 and not ed.has("text_key") and ed_data2.has("text_key"):
+					ed["text_key"] = ed_data2["text_key"]
+				if (dt_mask & 2) != 0 and not ed.has("text_params") and ed_data2.has("text_params"):
+					var tp_v: Variant = ed_data2["text_params"]
+					ed["text_params"] = tp_v.duplicate(true) if (tp_v is Dictionary or tp_v is Array) else tp_v
+	db._event_index_ok = db._tables.events.is_empty()
+	var has_tech_defs: bool = not tech_defs.is_empty()
+	var has_cp_defs: bool = not cp_defs.is_empty()
+	var has_art_defs: bool = not art_defs.is_empty()
+	var cp_defs_sz: int = cp_defs.size()
+	var art_defs_sz: int = art_defs.size()
+	# Pre-build merge-ready templates once for share_defs=true so 32k+ deduped items hydrate in
+	# a single native C++ Dictionary.merge(tpl, false) call with zero per-item key loops.
+	var cp_merge_tpls: Array = []
+	var art_merge_tpls: Array = []
+	var tref_merge_tpls: Dictionary = {}
+	if share_defs:
+		if has_cp_defs:
+			cp_merge_tpls.resize(cp_defs_sz)
+			for ci in cp_defs_sz:
+				var cpd_v: Variant = cp_defs[ci]
+				if cpd_v is Dictionary:
+					var m_cp: Dictionary = (cpd_v as Dictionary).duplicate(false)
+					m_cp["kind"] = "cong_phap"
+					for ak in _CONG_PHAP_EMPTY_ARRS:
+						if not m_cp.has(ak):
+							m_cp[ak] = []
+					cp_merge_tpls[ci] = m_cp
+		if has_art_defs:
+			art_merge_tpls.resize(art_defs_sz)
+			for ai in art_defs_sz:
+				var ard_v: Variant = art_defs[ai]
+				if ard_v is Dictionary:
+					var m_art: Dictionary = (ard_v as Dictionary).duplicate(false)
+					m_art["kind"] = "artifact"
+					if not m_art.has("affixes"):
+						m_art["affixes"] = []
+					art_merge_tpls[ai] = m_art
+	var items_tbl_h: Dictionary = db._tables.items
+	for key in items_tbl_h:
+		var it_v: Variant = items_tbl_h[key]
+		if not (it_v is Dictionary):
+			continue
+		var it: Dictionary = it_v as Dictionary
+		if has_cp_defs and it.has("_cp"):
+			var cpi: int = int(it["_cp"])
+			it.erase("_cp")
+			if share_defs and cpi >= 0 and cpi < cp_defs_sz and cp_merge_tpls[cpi] is Dictionary:
+				it.merge(cp_merge_tpls[cpi] as Dictionary, false)
+				continue
+			if not it.has("kind"):
+				it["kind"] = "cong_phap"
+			if cpi >= 0 and cpi < cp_defs_sz and cp_defs[cpi] is Dictionary:
+				var cpd: Dictionary = cp_defs[cpi] as Dictionary
+				for fk in cpd:
+					if not it.has(fk):
+						var cv: Variant = cpd[fk]
+						it[fk] = cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv
+			for ak in _CONG_PHAP_EMPTY_ARRS:
+				if not it.has(ak):
+					it[ak] = []
+			continue
+		if has_art_defs and it.has("_ad"):
+			var adi: int = int(it["_ad"])
+			it.erase("_ad")
+			if share_defs and adi >= 0 and adi < art_defs_sz and art_merge_tpls[adi] is Dictionary:
+				it.merge(art_merge_tpls[adi] as Dictionary, false)
+				continue
+			if not it.has("kind"):
+				it["kind"] = "artifact"
+			if adi >= 0 and adi < art_defs_sz and art_defs[adi] is Dictionary:
+				var ard: Dictionary = art_defs[adi] as Dictionary
+				for fk in ard:
+					if not it.has(fk):
+						var av: Variant = ard[fk]
+						it[fk] = av.duplicate(true) if (av is Dictionary or av is Array) else av
+			if not it.has("affixes"):
+				it["affixes"] = []
+			continue
+		if has_tech_defs and it.has("_tref"):
+			var tref_id: String = str(it["_tref"])
+			it.erase("_tref")
+			var tm: int = -1
+			if it.has("_tm"):
+				tm = int(it["_tm"])
+				it.erase("_tm")
+			if share_defs and tm < 0:
+				var mt_v: Variant = tref_merge_tpls.get(tref_id, null)
+				if mt_v == null:
+					var cdef_v0: Variant = tech_defs.get(tref_id, null)
+					if cdef_v0 is Dictionary:
+						var cdef0: Dictionary = cdef_v0 as Dictionary
+						var mt_d: Dictionary = {"kind": "cong_phap", "tech_id": tref_id}
+						for fk in _TECH_DEF_ITEM_FIELDS:
+							if cdef0.has(fk):
+								mt_d[fk] = cdef0[fk]
+						for ak in _CONG_PHAP_EMPTY_ARRS:
+							if not mt_d.has(ak):
+								mt_d[ak] = []
+						tref_merge_tpls[tref_id] = mt_d
+						mt_v = mt_d
+				if mt_v is Dictionary:
+					it.merge(mt_v as Dictionary, false)
+					continue
+			if not it.has("kind"):
+				it["kind"] = "cong_phap"
+			if not it.has("tech_id"):
+				it["tech_id"] = tref_id
+			var cdef_v: Variant = tech_defs.get(tref_id, null)
+			if cdef_v is Dictionary:
+				var cdef: Dictionary = cdef_v as Dictionary
+				for idx in _TECH_DEF_ITEM_FIELDS.size():
+					if tm >= 0 and (tm & (1 << idx)) == 0:
+						continue
+					var fk: String = _TECH_DEF_ITEM_FIELDS[idx]
+					if not it.has(fk) and cdef.has(fk):
+						var cv: Variant = cdef[fk]
+						it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
+			for ak in _CONG_PHAP_EMPTY_ARRS:
+				if not it.has(ak):
+					it[ak] = []
+			continue
+		var kind_v: Variant = it.get("kind", "")
+		if kind_v is String:
+			var kind_s: String = kind_v as String
+			if kind_s == "cong_phap":
+				for ak in _CONG_PHAP_EMPTY_ARRS:
+					if not it.has(ak):
+						it[ak] = []
+			elif kind_s == "artifact":
+				if not it.has("affixes"):
+					it["affixes"] = []
 	for key in db._tables.auctions:
 		if db._tables.auctions[key] is Dictionary:
 			_normalize_auction_record(db._tables.auctions[key] as Dictionary)
@@ -5118,13 +6648,170 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 		if db._tables.great_projects[key] is Dictionary:
 			_normalize_great_project_record(db._tables.great_projects[key] as Dictionary, str(key))
 	for key in db._tables.people:
-		if db._tables.people[key] is Dictionary:
-			var person: Dictionary = db._tables.people[key] as Dictionary
+		var pv: Variant = db._tables.people[key]
+		if pv is Dictionary:
+			var person: Dictionary = pv as Dictionary
+			if not bool(person.get("alive", true)) and (
+				bool(person.get("compacted", false)) or bool(person.get("cast_compacted", false))
+			):
+				_hydrate_compacted_dead_person(person)
+				continue
+			_hydrate_person_compact_fields(person)
+			if has_tech_defs and person.has("techniques"):
+				_hydrate_person_tech_defs(person, tech_defs, share_defs)
 			_normalize_person_gp_fields(person)
 			_normalize_person_int_fields(person)
 	if db._tables.world.has(NPC_ARCS_RECORD_ID) and db._tables.world[NPC_ARCS_RECORD_ID] is Dictionary:
 		_normalize_npc_arcs_record(db._tables.world[NPC_ARCS_RECORD_ID] as Dictionary)
 	return db
+
+
+static func _hydrate_tech_defs_map(raw_td: Dictionary, td_shared: Array, share_defs: bool) -> Dictionary:
+	if raw_td.is_empty():
+		return {}
+	var has_shared: bool = not td_shared.is_empty()
+	var shared_sz: int = td_shared.size()
+	var out: Dictionary = {}
+	for raw_tid in raw_td:
+		var dv: Variant = raw_td[raw_tid]
+		if not (dv is Dictionary):
+			continue
+		var d: Dictionary = (dv as Dictionary) if share_defs else (dv as Dictionary).duplicate(true)
+		if has_shared and d.has("_s"):
+			var si: int = int(d["_s"])
+			d.erase("_s")
+			if si >= 0 and si < shared_sz and td_shared[si] is Dictionary:
+				var sd: Dictionary = td_shared[si] as Dictionary
+				if share_defs:
+					d.merge(sd, false)
+				else:
+					for fk in sd:
+						if not d.has(fk):
+							var sv: Variant = sd[fk]
+							d[fk] = sv.duplicate(true) if (sv is Dictionary or sv is Array) else sv
+		var tid_s: String = raw_tid as String if raw_tid is String else str(raw_tid)
+		if not d.has("tech_id"):
+			d["tech_id"] = tid_s
+		out[tid_s] = d
+	return out
+
+
+static func _hydrate_person_compact_fields(person: Dictionary) -> void:
+	var tp_v: Variant = person.get("thien_phu", null)
+	if tp_v is Array and (tp_v as Array).size() == 6:
+		var tp_arr: Array = tp_v as Array
+		person["thien_phu"] = {
+			"ngo_tinh": tp_arr[0],
+			"can_cot": tp_arr[1],
+			"than_hon": tp_arr[2],
+			"khi_van": tp_arr[3],
+			"dao_tam": tp_arr[4],
+			"mi_luc": tp_arr[5],
+		}
+	var nt_v: Variant = person.get("npc_traits", null)
+	if nt_v is Dictionary and (nt_v as Dictionary).has("_nm"):
+		var nt_d: Dictionary = nt_v as Dictionary
+		var nm: int = int(nt_d["_nm"])
+		nt_d.erase("_nm")
+		for i in _NPC_TRAITS_EMPTY_ARR_KEYS.size():
+			if (nm & (1 << i)) != 0 and not nt_d.has(_NPC_TRAITS_EMPTY_ARR_KEYS[i]):
+				nt_d[_NPC_TRAITS_EMPTY_ARR_KEYS[i]] = []
+		if (nm & (1 << 5)) != 0 and not nt_d.has("coping"):
+			nt_d["coping"] = {}
+	var lc_v: Variant = person.get("linh_can", null)
+	if lc_v is Dictionary:
+		var lc_d: Dictionary = lc_v as Dictionary
+		if lc_d.has("rolled") and not lc_d.has("variants"):
+			lc_d["variants"] = {}
+
+
+static func _restore_item_defaults(
+	it: Dictionary,
+	tech_defs: Dictionary = {},
+	share_defs: bool = false,
+	cp_defs: Array = [],
+	art_defs: Array = []
+) -> void:
+	if it.has("_cp"):
+		var cpi: int = int(it["_cp"])
+		it.erase("_cp")
+		if not it.has("kind"):
+			it["kind"] = "cong_phap"
+		if cpi >= 0 and cpi < cp_defs.size() and cp_defs[cpi] is Dictionary:
+			var cpd: Dictionary = cp_defs[cpi] as Dictionary
+			for fk in cpd:
+				if not it.has(fk):
+					var cv: Variant = cpd[fk]
+					it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
+	if it.has("_ad"):
+		var adi: int = int(it["_ad"])
+		it.erase("_ad")
+		if not it.has("kind"):
+			it["kind"] = "artifact"
+		if adi >= 0 and adi < art_defs.size() and art_defs[adi] is Dictionary:
+			var ard: Dictionary = art_defs[adi] as Dictionary
+			for fk in ard:
+				if not it.has(fk):
+					var av: Variant = ard[fk]
+					it[fk] = av if share_defs else (av.duplicate(true) if (av is Dictionary or av is Array) else av)
+	if it.has("_tref"):
+		var tref_id: String = str(it["_tref"])
+		it.erase("_tref")
+		if not it.has("kind"):
+			it["kind"] = "cong_phap"
+		var tm: int = int(it["_tm"]) if it.has("_tm") else -1
+		if it.has("_tm"):
+			it.erase("_tm")
+		if not it.has("tech_id"):
+			it["tech_id"] = tref_id
+		if not tech_defs.is_empty() and tech_defs.has(tref_id) and tech_defs[tref_id] is Dictionary:
+			var cdef: Dictionary = tech_defs[tref_id] as Dictionary
+			for idx in _TECH_DEF_ITEM_FIELDS.size():
+				if tm >= 0 and (tm & (1 << idx)) == 0:
+					continue
+				var fk: String = _TECH_DEF_ITEM_FIELDS[idx]
+				if not it.has(fk) and cdef.has(fk):
+					var cv: Variant = cdef[fk]
+					it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
+	var kind: String = _str_field(it, "kind")
+	if kind == "cong_phap":
+		for ak in ["bonuses", "passives", "abilities", "seal_clusters"]:
+			if not it.has(ak):
+				it[ak] = []
+	elif kind == "artifact":
+		if not it.has("affixes"):
+			it["affixes"] = []
+
+
+static func _hydrate_person_tech_defs(person: Dictionary, tech_defs: Dictionary, share_defs: bool = false) -> void:
+	var techs_v: Variant = person.get("techniques", null)
+	if not (techs_v is Dictionary):
+		return
+	var techs: Dictionary = techs_v as Dictionary
+	for tk in techs:
+		var entry_v: Variant = techs[tk]
+		if entry_v is Dictionary:
+			var ed: Dictionary = entry_v as Dictionary
+			if ed.has("def_ref") and not ed.has("def"):
+				var ref_id: String = str(ed["def_ref"])
+				if tech_defs.has(ref_id) and tech_defs[ref_id] is Dictionary:
+					ed["def"] = tech_defs[ref_id] if share_defs else (tech_defs[ref_id] as Dictionary).duplicate(true)
+					ed.erase("def_ref")
+
+
+static func _hydrate_compacted_dead_person(person: Dictionary) -> void:
+	if bool(person.get("alive", true)):
+		return
+	if not bool(person.get("compacted", false)) and not bool(person.get("cast_compacted", false)):
+		return
+	# Prevent SessionPersistence.load_dict() from running legacy ladder/tech/tree reallocation
+	# migrations across thousands of dead compacted stubs on every load.
+	if not person.has("level"):
+		person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
+	if not person.has("techniques"):
+		person["techniques"] = {}
+	if not person.has("tree_baseline"):
+		person["tree_baseline"] = "v5"
 
 
 const _GREAT_PROJECT_INT_FIELDS: Array[String] = [
@@ -5224,14 +6911,19 @@ static func _normalize_person_gp_fields(rec: Dictionary) -> void:
 
 
 static func _normalize_person_int_fields(rec: Dictionary) -> void:
-	for k in ["capabilities", "tree_nodes"]:
-		if rec.has(k) and rec[k] is Array:
-			_coerce_float_arr_to_int(rec[k] as Array)
-	if rec.has("way_nodes_open") and rec["way_nodes_open"] is Dictionary:
-		var wno_d: Dictionary = rec["way_nodes_open"] as Dictionary
-		for wk in wno_d.keys():
-			if wno_d[wk] is Array:
-				_coerce_float_arr_to_int(wno_d[wk] as Array)
+	var cap_v: Variant = rec.get("capabilities", null)
+	if cap_v is Array and not (cap_v as Array).is_empty():
+		_coerce_float_arr_to_int(cap_v as Array)
+	var tn_v: Variant = rec.get("tree_nodes", null)
+	if tn_v is Array and not (tn_v as Array).is_empty():
+		_coerce_float_arr_to_int(tn_v as Array)
+	var wno_v: Variant = rec.get("way_nodes_open", null)
+	if wno_v is Dictionary and not (wno_v as Dictionary).is_empty():
+		var wno_d: Dictionary = wno_v as Dictionary
+		for wk in wno_d:
+			var w_arr: Variant = wno_d[wk]
+			if w_arr is Array and not (w_arr as Array).is_empty():
+				_coerce_float_arr_to_int(w_arr as Array)
 
 
 static func _coerce_num_fields(d: Dictionary, fields: Array[String]) -> void:

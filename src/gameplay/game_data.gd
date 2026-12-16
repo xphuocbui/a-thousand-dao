@@ -27,7 +27,9 @@ var _origins: Dictionary = {}
 var _archetypes: Dictionary = {}
 var _place_types: Dictionary = {}
 var _npc_agency: Dictionary = {}
+var _npc_agency_raw_ref: Variant = null
 var _npc_emergent_arcs: Dictionary = {}
+var _npc_emergent_arcs_raw_ref: Variant = null
 var _frozen: bool = false
 
 
@@ -62,7 +64,9 @@ func setup(reg: DataRegistry) -> void:
 	_archetypes = {}
 	_place_types = {}
 	_npc_agency = {}
+	_npc_agency_raw_ref = null
 	_npc_emergent_arcs = {}
+	_npc_emergent_arcs_raw_ref = null
 	if registry == null:
 		return
 	if registry.has_file("cultivation_realms"):
@@ -98,9 +102,13 @@ func setup(reg: DataRegistry) -> void:
 		_archetypes = _index(wg.get("archetypes", []), "world_generation.archetypes")
 		_place_types = _index(wg.get("place_types", []), "world_generation.place_types")
 	if registry.has_file("npc_agency"):
-		_npc_agency = _validate_npc_agency(registry.get_file("npc_agency"), true)
+		var raw_ag: Dictionary = registry.get_file("npc_agency")
+		_npc_agency = _validate_npc_agency(raw_ag, true)
+		_npc_agency_raw_ref = raw_ag
 	if registry.has_file("npc_emergent_arcs"):
-		_npc_emergent_arcs = _validate_npc_emergent_arcs(registry.get_file("npc_emergent_arcs"), true)
+		var raw_arcs: Dictionary = registry.get_file("npc_emergent_arcs")
+		_npc_emergent_arcs = _validate_npc_emergent_arcs(raw_arcs, true)
+		_npc_emergent_arcs_raw_ref = raw_arcs
 
 
 ## Recursively freezes the underlying [DataRegistry] and seals all eager ID index maps read-only.
@@ -534,7 +542,12 @@ func npc_agency() -> Dictionary:
 		return {}
 	if _frozen:
 		return _npc_agency
-	return _validate_npc_agency(file("npc_agency"), false)
+	var raw_ag: Dictionary = file("npc_agency")
+	if is_same(raw_ag, _npc_agency_raw_ref) and not _npc_agency.is_empty():
+		return _npc_agency
+	_npc_agency = _validate_npc_agency(raw_ag, false)
+	_npc_agency_raw_ref = raw_ag
+	return _npc_agency
 
 
 ## Validated npc_emergent_arcs.json content (#51 Formulas D/F/G), or {} when absent
@@ -545,7 +558,12 @@ func npc_emergent_arcs() -> Dictionary:
 		return {}
 	if _frozen:
 		return _npc_emergent_arcs
-	return _validate_npc_emergent_arcs(file("npc_emergent_arcs"), false)
+	var raw_arcs: Dictionary = file("npc_emergent_arcs")
+	if is_same(raw_arcs, _npc_emergent_arcs_raw_ref) and not _npc_emergent_arcs.is_empty():
+		return _npc_emergent_arcs
+	_npc_emergent_arcs = _validate_npc_emergent_arcs(raw_arcs, false)
+	_npc_emergent_arcs_raw_ref = raw_arcs
+	return _npc_emergent_arcs
 
 
 ## Archetype by id.

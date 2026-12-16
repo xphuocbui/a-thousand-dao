@@ -1163,7 +1163,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 			var r_c: Dictionary = pre[mid][cid]
 			r_c["avail"] = maxf(0.0, float(r_c.avail) - float(r_c.get("craft_in", 0.0)))
 	if bool(cfg.links.get("enabled", true)):
-		_flows(gd, db, money, pre)
+		var heads_np_flows: Dictionary = idx_d.get("nonplayer_heads_by_region", heads_all)
+		_flows(gd, db, money, pre, heads_np_flows)
 	else:
 		for l_off in db.get_record(TABLE, "mk_links").get("links", []):
 			if l_off is Dictionary:
@@ -2281,8 +2282,20 @@ static func _openness(sect: Dictionary) -> int:
 	return int(sect.get("dials", {}).get("openness", 2))
 
 
-static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionary) -> void:
+static func _flows(
+	gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionary, heads_by_reg: Dictionary = {}
+) -> void:
 	var cfg: Dictionary = gd.file(FILE)
+	var m_cfg: Dictionary = cfg.get("money", {}) as Dictionary
+	var band_f: Array = m_cfg.get("pool_band", [3, 5]) as Array
+	var mid_band_f: float = maxf(1.0, (float(band_f[0]) + float(band_f[1])) * 0.5)
+	var reserve_mult_f: float = maxf(
+		0.0, float(m_cfg.get("pool_reserve_seasons", WorldMoney._DEFAULT_POOL_RESERVE_SEASONS))
+	)
+	var flow_reserve_mult_f: float = (reserve_mult_f + 1.0) if reserve_mult_f > 0.0 else 0.0
+	var m_base_f: float = float(m_cfg.get("mission_base", 10.0))
+	var m_scale_f: Array = m_cfg.get("mission_scale", [1, 8, 60, 400, 3000]) as Array
+	var m_scale_max: int = maxi(0, m_scale_f.size() - 1)
 	var d_reach_f: float = float(cfg.access.d_reach)
 	var lam_road_f: float = float(cfg.access.lambda_road)
 	var road_d_f: float = float(cfg.access.road_danger)
@@ -2296,6 +2309,7 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 	var c_ref_map: Dictionary = cfg.classes.c_ref
 	var pool_slots := {}
 	var sect_slots := {}
+	var flow_floors := {}
 	var market_cache := {}
 	var has_gp: bool = db.count(GreatProjects.TABLE) > 0
 	for mid in pre:
@@ -2324,8 +2338,29 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 			1.0 - tar_v,
 			Array(s_r.get("wars", []))
 		]
-		pool_slots[s_id] = money.slot_of("pool:%s" % s_id)
+		var pslot: Array = money.slot_of("pool:%s" % s_id)
+		pool_slots[s_id] = pslot
 		sect_slots[s_id] = money.slot_of("sect:%s" % s_id)
+		if flow_reserve_mult_f > 0.0:
+			var pool_now: float = float(pslot[0].get(pslot[1], 0.0)) if not pslot.is_empty() else 0.0
+			var pool_ref: float = maxf(pool_now, float(m_r.get("pool_start_of_season", 0.0)))
+			var comm_est: float = 0.0
+			if not heads_by_reg.is_empty() and pool_ref > 0.0 and not m_scale_f.is_empty():
+				var want_m: float = 0.0
+				for rid_m in m_r.get("regions", {}):
+					var hr_v: Variant = heads_by_reg.get(rid_m)
+					if hr_v is Array:
+						var hr_a: Array = hr_v as Array
+						for rl_m in hr_a.size():
+							want_m += float(int(hr_a[rl_m])) * m_base_f * float(m_scale_f[mini(rl_m, m_scale_max)])
+				if want_m > 0.0:
+					comm_est = minf(pool_ref / mid_band_f, want_m)
+			elif pool_ref > 0.0:
+				comm_est = pool_ref / mid_band_f
+			var last_paid: float = maxf(0.0, float(m_r.get("last_comm_paid", 0.0)))
+			var floor_m: float = flow_reserve_mult_f * maxf(comm_est, last_paid)
+			var persisted_floor: float = maxf(0.0, float(m_r.get("pool_reserve_floor", 0.0)))
+			flow_floors[s_id] = maxf(floor_m, persisted_floor)
 	var tot_link_goods: float = 0.0
 	var tot_tariff: float = 0.0
 	for l in db.get_record(TABLE, "mk_links").get("links", []):
@@ -2418,10 +2453,13 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 				var p_a: float = float(c_lo.p)
 				var p_b: float = float(c_hi.p)
 				var tar: float = tar_b if a_is_lo else tar_a
-				var sl_imp: Array = pool_slots[sb_id] if a_is_lo else pool_slots[sa_id]
+				var imp_sid: String = sb_id if a_is_lo else sa_id
+				var sl_imp: Array = pool_slots[imp_sid]
 				var sl_exp: Array = pool_slots[sa_id] if a_is_lo else pool_slots[sb_id]
-				var sl_sect: Array = sect_slots[sb_id] if a_is_lo else sect_slots[sa_id]
-				var can: float = float(sl_imp[0].get(sl_imp[1], 0.0)) if not sl_imp.is_empty() else 0.0
+				var sl_sect: Array = sect_slots[imp_sid]
+				var raw_bal: float = float(sl_imp[0].get(sl_imp[1], 0.0)) if not sl_imp.is_empty() else 0.0
+				var imp_floor: float = float(flow_floors.get(imp_sid, 0.0))
+				var can: float = maxf(0.0, raw_bal - imp_floor)
 				var unit_cost: float = p_a + tar * p_b
 				if can < q * unit_cost:
 					q = can / maxf(unit_cost, 1e-9)
@@ -2430,7 +2468,8 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 				var pay_g: float = minf(maxf(0.0, p_a * q), can)
 				if pay_g > 0.0 and not sl_imp.is_empty() and not sl_exp.is_empty():
 					can -= pay_g
-					sl_imp[0][sl_imp[1]] = can
+					raw_bal -= pay_g
+					sl_imp[0][sl_imp[1]] = raw_bal
 					sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g
 					tot_link_goods += pay_g
 				if pay_g > 0.0:
@@ -2439,7 +2478,8 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 				var pay_t: float = minf(maxf(0.0, tar * p_b * q), can)
 				if pay_t > 0.0 and not sl_imp.is_empty() and not sl_sect.is_empty():
 					can -= pay_t
-					sl_imp[0][sl_imp[1]] = can
+					raw_bal -= pay_t
+					sl_imp[0][sl_imp[1]] = raw_bal
 					sl_sect[0][sl_sect[1]] = float(sl_sect[0].get(sl_sect[1], 0.0)) + pay_t
 					tot_tariff += pay_t
 				c_hi["tariff_in"] = float(c_hi.get("tariff_in", 0.0)) + tar * p_b * q
@@ -2518,10 +2558,13 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 					var p_a_c: float = float(c_lo_c.p)
 					var p_b_c: float = float(c_hi_c.p)
 					var tar_c: float = tar_b if a_is_lo_c else tar_a
-					var sl_imp_c: Array = pool_slots[sb_id] if a_is_lo_c else pool_slots[sa_id]
+					var imp_sid_c: String = sb_id if a_is_lo_c else sa_id
+					var sl_imp_c: Array = pool_slots[imp_sid_c]
 					var sl_exp_c: Array = pool_slots[sa_id] if a_is_lo_c else pool_slots[sb_id]
-					var sl_sect_c: Array = sect_slots[sb_id] if a_is_lo_c else sect_slots[sa_id]
-					var can_c: float = float(sl_imp_c[0].get(sl_imp_c[1], 0.0)) if not sl_imp_c.is_empty() else 0.0
+					var sl_sect_c: Array = sect_slots[imp_sid_c]
+					var raw_bal_c: float = float(sl_imp_c[0].get(sl_imp_c[1], 0.0)) if not sl_imp_c.is_empty() else 0.0
+					var imp_floor_c: float = float(flow_floors.get(imp_sid_c, 0.0))
+					var can_c: float = maxf(0.0, raw_bal_c - imp_floor_c)
 					var unit_cost_c: float = p_a_c + tar_c * p_b_c
 					if can_c < q_c * unit_cost_c:
 						q_c = can_c / maxf(unit_cost_c, 1e-9)
@@ -2530,7 +2573,8 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 					var pay_gc: float = minf(maxf(0.0, p_a_c * q_c), can_c)
 					if pay_gc > 0.0 and not sl_imp_c.is_empty() and not sl_exp_c.is_empty():
 						can_c -= pay_gc
-						sl_imp_c[0][sl_imp_c[1]] = can_c
+						raw_bal_c -= pay_gc
+						sl_imp_c[0][sl_imp_c[1]] = raw_bal_c
 						sl_exp_c[0][sl_exp_c[1]] = float(sl_exp_c[0].get(sl_exp_c[1], 0.0)) + pay_gc
 						tot_link_goods += pay_gc
 						var fk_c: String = "flow_ab" if a_is_lo_c else "flow_ba"
@@ -2538,7 +2582,8 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 					var pay_tc: float = minf(maxf(0.0, tar_c * p_b_c * q_c), can_c)
 					if pay_tc > 0.0 and not sl_imp_c.is_empty() and not sl_sect_c.is_empty():
 						can_c -= pay_tc
-						sl_imp_c[0][sl_imp_c[1]] = can_c
+						raw_bal_c -= pay_tc
+						sl_imp_c[0][sl_imp_c[1]] = raw_bal_c
 						sl_sect_c[0][sl_sect_c[1]] = float(sl_sect_c[0].get(sl_sect_c[1], 0.0)) + pay_tc
 						tot_tariff += pay_tc
 					c_lo_c["exp_flow"] = float(c_lo_c.get("exp_flow", 0.0)) + q_c

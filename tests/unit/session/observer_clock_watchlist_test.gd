@@ -188,7 +188,7 @@ func test_formula_a_wait_bounds_and_observer_config() -> void:
 
 	var rat: Dictionary = obs_cfg.get("ratings", {}) as Dictionary
 	assert_eq(int(rat.get("observer_rating_stride", -1)), 4, "observer_rating_stride == 4")
-	assert_eq(int(rat.get("observer_season_fight_budget", -1)), 6000, "observer_season_fight_budget == 6000")
+	assert_eq(int(rat.get("observer_season_fight_budget", -1)), 2400, "observer_season_fight_budget == 2400")
 	assert_eq(int(rat.get("budget_min", -1)), 2000, "budget_min == 2000")
 	assert_eq(int(rat.get("budget_safe_10x_max", -1)), 8000, "budget_safe_10x_max == 8000")
 	assert_eq(int(rat.get("budget_max", -1)), 20000, "budget_max == 20000")

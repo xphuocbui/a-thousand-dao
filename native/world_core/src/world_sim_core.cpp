@@ -1615,6 +1615,10 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	in.tp_m_hi = dict_get_double(params, "tp_m_hi", 2.0);
 	in.fam_min_age = dict_get_double(params, "fam_min_age", 34.0);
 	in.start_idx = dict_get_i32(params, "start_idx", 0);
+	in.living_ht = dict_get_i32(params, "living_ht", -1);
+	in.ht_damp_at_5 = dict_get_double(params, "ht_damp_at_5", 0.35);
+	in.ht_damp_at_6 = dict_get_double(params, "ht_damp_at_6", 0.10);
+	in.ht_bypass_caps = dict_get_bool(params, "ht_bypass_caps", false);
 	in.has_traits_file = dict_get_bool(params, "has_traits_file", true);
 	in.track_families = dict_get_bool(params, "track_families", true);
 
@@ -1659,6 +1663,7 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	res["new_bt_fate_authored"] = to_packed_u8(out.new_bt_fate_authored);
 	res["stage_up_slots"] = to_packed_i32(out.stage_up_slots);
 	res["breakthrough_slots"] = to_packed_i32(out.breakthrough_slots);
+	res["sparse_ops"] = to_packed_i32(out.sparse_ops);
 
 	res["soa_slot"] = to_packed_i32(out.soa_slot);
 	res["soa_rl"] = to_packed_i32(out.soa_rl);
@@ -1676,6 +1681,7 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	res["reg_pop_flat"] = to_packed_i32(out.reg_pop_flat);
 	res["sect_heads_flat"] = to_packed_i32(out.sect_heads_flat);
 	res["cultivators"] = out.cultivators;
+	res["living_ht"] = out.out_living_ht;
 	res["out_rng_state"] = static_cast<int64_t>(out.out_rng_state);
 	res["resume_idx"] = out.resume_idx;
 	return res;
@@ -2965,6 +2971,7 @@ struct WorldSimCore::AgencyKeyPool {
 	Variant authored = String::utf8("authored");
 	Variant events = String::utf8("events");
 	Variant power = String::utf8("power");
+	Variant vitality = String::utf8("vitality");
 	Variant thien_phu = String::utf8("thien_phu");
 	Variant khi_van = String::utf8("khi_van");
 	Variant observer_watched = String::utf8("observer_watched");
@@ -4398,6 +4405,69 @@ Dictionary WorldSimCore::agency_step_travelers_cached(const Dictionary &params) 
 	const PackedStringArray mat_pids = dict_get_str_arr(params, "mat_place_ids");
 	const PackedStringArray s2_pids = dict_get_str_arr(params, "s2_place_ids");
 
+	auto upsert_traveler_slot = [&](int32_t sl) -> bool {
+		if (sl < 0 || sl >= st.n_slots || sl >= slot_recs.size()) {
+			return false;
+		}
+		const Variant pv = slot_recs[sl];
+		if (pv.get_type() != Variant::DICTIONARY) {
+			return false;
+		}
+		const Variant av = static_cast<Dictionary>(pv).get(K.agent, K.nil);
+		if (av.get_type() != Variant::DICTIONARY) {
+			return false;
+		}
+		const Variant tv = static_cast<Dictionary>(av).get(K.travel, K.nil);
+		if (tv.get_type() != Variant::DICTIONARY || static_cast<Dictionary>(tv).is_empty()) {
+			return false;
+		}
+		const Dictionary tr = static_cast<Dictionary>(tv);
+		const Variant orig_v = tr.get(K.origin_id, K.empty_str);
+		const Variant dest_v = tr.get(K.dest_id, K.empty_str);
+		const Variant step_v = tr.get(K.route_step_id, orig_v);
+		const int32_t oi = var_to_i32(mat_p2i.get(orig_v, K.nil), -1);
+		const int32_t di = var_to_i32(mat_p2i.get(dest_v, K.nil), -1);
+		const int32_t si = var_to_i32(mat_p2i.get(step_v, K.nil), -1);
+		int32_t ds2 = -1;
+		if (dest_v.get_type() == Variant::STRING) {
+			auto pit = st.place_to_idx.find(var_to_std_str(dest_v));
+			if (pit != st.place_to_idx.end()) {
+				ds2 = pit->second;
+			}
+		}
+		const int32_t eta_v = var_to_i32(tr.get(K.eta_seasons, K.nil), 1);
+		const int32_t tot_v = std::max<int32_t>(1, var_to_i32(tr.get(K.total_seasons, K.nil), eta_v));
+		const std::string hk_s = var_to_std_str(tr.get(K.hook_kind, K.nil));
+		const uint8_t cat_v = lookup_hook_valid_cat(K.hook_valid_cat, hk_s);
+		const Variant ref_v = tr.get(K.dest_ref_id, K.empty_str);
+		const std::string ref_s = trim_std_str(var_to_std_str(ref_v));
+		const uint8_t href = ref_s.empty() ? 0u : 1u;
+		int32_t rsl = -1;
+		if (href && cat_v == 1u) {
+			const Variant rsl_v = person_slot.get(ref_v, K.nil);
+			if (rsl_v.get_type() == Variant::INT) {
+				rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v));
+			}
+		}
+		const std::string goal_s = var_to_std_str(tr.get(K.goal_id, K.nil));
+		const uint8_t arr_hk_raw = norm_coloc_hook_cpp(K.coloc_hook_codes, hk_s, goal_s);
+		const uint8_t arr_hk_c = arr_hk_raw <= 8u ? arr_hk_raw : uint8_t{ 0 };
+		int32_t arr_rsl = -1;
+		if (ref_v.get_type() == Variant::STRING && !static_cast<String>(ref_v).is_empty()) {
+			if (cat_v == 1u) {
+				arr_rsl = rsl;
+			} else {
+				const Variant rsl_v2 = person_slot.get(ref_v, K.nil);
+				if (rsl_v2.get_type() == Variant::INT) {
+					arr_rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v2));
+				}
+			}
+		}
+		const size_t tpos = st.tr_upsert(sl, oi, di, ds2, eta_v, tot_v, si, cat_v, rsl, href, ref_s, arr_hk_c, arr_rsl);
+		gd_cache.tr_set(tpos, tr);
+		return true;
+	};
+
 	const bool tr_dirty = dict_get_bool(params, "tr_dirty", false);
 	const PackedInt32Array removed_slots = dict_get_i32_arr(params, "tr_removed_slots");
 	if (removed_slots.size() > 0 && st.travelers_ready && st.travel_mat_key == mat_key_s) {
@@ -4406,6 +4476,19 @@ Dictionary WorldSimCore::agency_step_travelers_cached(const Dictionary &params) 
 			const int32_t rpos = st.tr_remove_slot(rp[i]);
 			if (rpos >= 0) {
 				gd_cache.tr_remove_pos(static_cast<size_t>(rpos));
+			}
+		}
+	}
+	const PackedInt32Array added_slots = dict_get_i32_arr(params, "tr_added_slots");
+	if (added_slots.size() > 0 && !tr_dirty && st.travelers_ready && st.travel_mat_key == mat_key_s) {
+		const int32_t *ap = added_slots.ptr();
+		const int32_t n_sids = static_cast<int32_t>(slot_ids.size());
+		for (int64_t i = 0; i < added_slots.size(); ++i) {
+			const int32_t sl = ap[i];
+			if (sl >= 0 && sl < n_sids && traveling_idx.has(slot_ids[sl])) {
+				if (!upsert_traveler_slot(sl)) {
+					traveling_idx.erase(slot_ids[sl]);
+				}
 			}
 		}
 	}
@@ -4428,69 +4511,9 @@ Dictionary WorldSimCore::agency_step_travelers_cached(const Dictionary &params) 
 				continue;
 			}
 			const int32_t sl = static_cast<int32_t>(static_cast<int64_t>(sl_v));
-			if (sl < 0 || sl >= st.n_slots || sl >= slot_recs.size()) {
+			if (!upsert_traveler_slot(sl)) {
 				stale_keys.push_back(pid_v);
-				continue;
 			}
-			const Variant pv = slot_recs[sl];
-			if (pv.get_type() != Variant::DICTIONARY) {
-				stale_keys.push_back(pid_v);
-				continue;
-			}
-			const Variant av = static_cast<Dictionary>(pv).get(K.agent, K.nil);
-			if (av.get_type() != Variant::DICTIONARY) {
-				stale_keys.push_back(pid_v);
-				continue;
-			}
-			const Variant tv = static_cast<Dictionary>(av).get(K.travel, K.nil);
-			if (tv.get_type() != Variant::DICTIONARY || static_cast<Dictionary>(tv).is_empty()) {
-				stale_keys.push_back(pid_v);
-				continue;
-			}
-			const Dictionary tr = static_cast<Dictionary>(tv);
-			const Variant orig_v = tr.get(K.origin_id, K.empty_str);
-			const Variant dest_v = tr.get(K.dest_id, K.empty_str);
-			const Variant step_v = tr.get(K.route_step_id, orig_v);
-			const int32_t oi = var_to_i32(mat_p2i.get(orig_v, K.nil), -1);
-			const int32_t di = var_to_i32(mat_p2i.get(dest_v, K.nil), -1);
-			const int32_t si = var_to_i32(mat_p2i.get(step_v, K.nil), -1);
-			int32_t ds2 = -1;
-			if (dest_v.get_type() == Variant::STRING) {
-				auto pit = st.place_to_idx.find(var_to_std_str(dest_v));
-				if (pit != st.place_to_idx.end()) {
-					ds2 = pit->second;
-				}
-			}
-			const int32_t eta_v = var_to_i32(tr.get(K.eta_seasons, K.nil), 1);
-			const int32_t tot_v = std::max<int32_t>(1, var_to_i32(tr.get(K.total_seasons, K.nil), eta_v));
-			const std::string hk_s = var_to_std_str(tr.get(K.hook_kind, K.nil));
-			const uint8_t cat_v = lookup_hook_valid_cat(K.hook_valid_cat, hk_s);
-			const Variant ref_v = tr.get(K.dest_ref_id, K.empty_str);
-			const std::string ref_s = trim_std_str(var_to_std_str(ref_v));
-			const uint8_t href = ref_s.empty() ? 0u : 1u;
-			int32_t rsl = -1;
-			if (href && cat_v == 1u) {
-				const Variant rsl_v = person_slot.get(ref_v, K.nil);
-				if (rsl_v.get_type() == Variant::INT) {
-					rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v));
-				}
-			}
-			const std::string goal_s = var_to_std_str(tr.get(K.goal_id, K.nil));
-			const uint8_t arr_hk_raw = norm_coloc_hook_cpp(K.coloc_hook_codes, hk_s, goal_s);
-			const uint8_t arr_hk_c = arr_hk_raw <= 8u ? arr_hk_raw : uint8_t{ 0 };
-			int32_t arr_rsl = -1;
-			if (ref_v.get_type() == Variant::STRING && !static_cast<String>(ref_v).is_empty()) {
-				if (cat_v == 1u) {
-					arr_rsl = rsl;
-				} else {
-					const Variant rsl_v2 = person_slot.get(ref_v, K.nil);
-					if (rsl_v2.get_type() == Variant::INT) {
-						arr_rsl = static_cast<int32_t>(static_cast<int64_t>(rsl_v2));
-					}
-				}
-			}
-			const size_t tpos = st.tr_upsert(sl, oi, di, ds2, eta_v, tot_v, si, cat_v, rsl, href, ref_s, arr_hk_c, arr_rsl);
-			gd_cache.tr_set(tpos, tr);
 		}
 		for (const Variant &sk : stale_keys) {
 			traveling_idx.erase(sk);
@@ -5988,6 +6011,10 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 	const int32_t season = dict_get_i32(params, "season", 0);
 	const bool ties_on = dict_get_bool(params, "ties_on", false);
 	const double upset_threshold = dict_get_double(params, "upset_threshold", 0.25);
+	const bool ratings_fast = dict_get_bool(params, "ratings_fast", false);
+	const double r_floor_v = dict_get_double(params, "r_floor_v", 0.4);
+	const double r_he = dict_get_double(params, "r_he", 400.0);
+	const double ln10 = std::log(10.0);
 	const bool has_rules = dict_get_bool(params, "has_rules", false);
 	const double k_exp = dict_get_double(params, "k", 1.0);
 	const double kv_per_pt = dict_get_double(params, "kv", 0.0);
@@ -6014,6 +6041,11 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 
 	const PackedFloat64Array realm_escape = dict_get_f64(params, "realm_escape");
 	const PackedFloat64Array outcome_w = dict_get_f64(params, "outcome_w");
+	const PackedFloat64Array slot_elo = ratings_fast ? dict_get_f64(params, "slot_elo") : PackedFloat64Array();
+	const PackedByteArray slot_has_elo = ratings_fast ? dict_get_u8_arr(params, "slot_has_elo") : PackedByteArray();
+	const int32_t elo_n = static_cast<int32_t>(slot_elo.size());
+	const double *elo_p = (elo_n > 0) ? slot_elo.ptr() : nullptr;
+	const uint8_t *has_elo_p = (static_cast<int32_t>(slot_has_elo.size()) >= elo_n && elo_n > 0) ? slot_has_elo.ptr() : nullptr;
 	const PackedInt32Array trig_pidx = dict_get_i32_arr(params, "trig_place_idx");
 	const PackedInt32Array trig_asl = dict_get_i32_arr(params, "trig_a_slot");
 	const PackedInt32Array trig_bsl = dict_get_i32_arr(params, "trig_b_slot");
@@ -6250,7 +6282,39 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 			}
 
 			double chance_a = 0.5;
-			if (has_rules) {
+			if (ratings_fast) {
+				const bool ok_a = (elo_p != nullptr && sl_a >= 0 && sl_a < elo_n) && (has_elo_p == nullptr || has_elo_p[sl_a] != 0u);
+				const bool ok_b = (elo_p != nullptr && sl_b >= 0 && sl_b < elo_n) && (has_elo_p == nullptr || has_elo_p[sl_b] != 0u);
+				if (!ok_a || !ok_b) {
+					stop_ti = ti;
+					break;
+				}
+				double kv_a = 50.0;
+				const Variant tp_a = pa.get(K.thien_phu, K.nil);
+				if (tp_a.get_type() == Variant::DICTIONARY) {
+					kv_a = var_to_f64(static_cast<Dictionary>(tp_a).get(K.khi_van, K.nil), 50.0);
+				}
+				double kv_b = 50.0;
+				const Variant tp_b = pb.get(K.thien_phu, K.nil);
+				if (tp_b.get_type() == Variant::DICTIONARY) {
+					kv_b = var_to_f64(static_cast<Dictionary>(tp_b).get(K.khi_van, K.nil), 50.0);
+				}
+				const double vit_a_raw = var_to_f64(pa.get(K.vitality, K.nil), 1.0);
+				const double vit_b_raw = var_to_f64(pb.get(K.vitality, K.nil), 1.0);
+				chance_a = wc::ag_detail::agency_elo_win_chance(
+						elo_p[sl_a],
+						elo_p[sl_b],
+						vit_a_raw,
+						vit_b_raw,
+						r_floor_v,
+						r_he,
+						ln10,
+						kv_a,
+						kv_b,
+						kv_per_pt,
+						min_c,
+						max_c);
+			} else if (has_rules) {
 				double kv_a = 50.0;
 				const Variant tp_a = pa.get(K.thien_phu, K.nil);
 				if (tp_a.get_type() == Variant::DICTIONARY) {
