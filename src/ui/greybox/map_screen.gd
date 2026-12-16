@@ -356,8 +356,8 @@ var _reminder_pip_sb_norm: StyleBoxFlat = null
 var _reminder_pip_sb_hov: StyleBoxFlat = null
 var _z3 := PanelContainer.new()
 var _z4 := BoxContainer.new()
-var _z4_modes_row := HBoxContainer.new()
-var _z4_controls_row := HBoxContainer.new()
+var _z4_modes_row := HFlowContainer.new()
+var _z4_controls_row := HFlowContainer.new()
 var _z5 := PanelContainer.new()
 var _mode_buttons: Dictionary = {}  # map mode key ("", "development", "goods") -> Button
 var _active_map_mode: String = ""
@@ -471,12 +471,18 @@ var _sandbox_consent_accept_btn: Button = null
 var _consent_modal_cancelled: bool = false
 var _consent_modal_saving: bool = false
 var _consent_just_wrote_checkpoint: bool = false
+var _last_consent_rev_before: int = -1
+var _last_consent_rev_after: int = -1
 var _cached_is_observer_mode: bool = false
 var _cached_is_sandbox_mode: bool = false
 var _cached_session_mode: String = "MORTAL_PLAY"
 var _cached_has_player: bool = true
 var _observer_seasons_watched: int = 0
 var _god_pick_on_map_kind: String = ""
+var _god_pick_on_map_rev: int = -1
+var _map_click_target_banner: PanelContainer = null
+var _map_click_target_lbl: Label = null
+var _map_click_target_cancel_btn: Button = null
 var _pending_god_op_req: Dictionary = {}
 var _pending_checkpoint_followup: Callable = Callable()
 var _pending_checkpoint_meta: Dictionary = {}
@@ -1753,18 +1759,21 @@ func _build_layout() -> void:
 	_z4.anchor_right = 0.0
 	_z4.anchor_top = 1.0
 	_z4.anchor_bottom = 1.0
+	_z4.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_z4.offset_bottom = -16
 	_z4.offset_top = -54
 	_z4.add_theme_constant_override("separation", 4)
 	add_child(_z4)
 	_zones.append(_z4)
 	_z4_modes_row.name = "Z4ModesRow"
-	_z4_modes_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_z4_modes_row.add_theme_constant_override("separation", 4)
+	_z4_modes_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	_z4_modes_row.add_theme_constant_override(&"h_separation", 4)
+	_z4_modes_row.add_theme_constant_override(&"v_separation", 4)
 	_z4.add_child(_z4_modes_row)
 	_z4_controls_row.name = "Z4ControlsRow"
-	_z4_controls_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_z4_controls_row.add_theme_constant_override("separation", 4)
+	_z4_controls_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	_z4_controls_row.add_theme_constant_override(&"h_separation", 4)
+	_z4_controls_row.add_theme_constant_override(&"v_separation", 4)
 	_z4.add_child(_z4_controls_row)
 	var modes := ButtonGroup.new()
 	_mode_buttons = {}
@@ -3504,6 +3513,7 @@ func _sync_map_blocked_rects() -> void:
 			_observer_watchlist_popover,
 			_world_legends_win,
 			_god_drawer,
+			_map_click_target_banner,
 		]
 	):
 		if z is Control and (z as Control).visible:
@@ -9204,6 +9214,47 @@ func _layout_full_screen_hint_banner(vw: float, compact_h: bool, base_top_y: flo
 ## Centres Z4 along the bottom edge while keeping at least a 16 px clear gap from Z3 (left) and Z5 End Turn (right).
 ## When a full screen is open, docks allowed onboarding hints and gameplay toasts clear of workbench tabs,
 ## bottom workbench/auction/succession commit footers, and top-right controls.
+static func _z4_row_natural_size(row: Control, h_sep: float) -> Vector2:
+	var total_w: float = 0.0
+	var max_h: float = 0.0
+	var vis_n: int = 0
+	for ch in row.get_children():
+		if ch is Control and (ch as Control).visible:
+			var sz: Vector2 = (ch as Control).get_combined_minimum_size()
+			if vis_n > 0:
+				total_w += h_sep
+			total_w += sz.x
+			max_h = maxf(max_h, sz.y)
+			vis_n += 1
+	return Vector2(total_w, max_h)
+
+
+static func _z4_row_wrapped_height(row: Control, max_w: float, h_sep: float, v_sep: float) -> float:
+	if max_w <= 0.0:
+		return _z4_row_natural_size(row, h_sep).y
+	var cur_x: float = 0.0
+	var line_h: float = 0.0
+	var total_h: float = 0.0
+	var line_n: int = 0
+	for ch in row.get_children():
+		if not (ch is Control) or not (ch as Control).visible:
+			continue
+		var sz: Vector2 = (ch as Control).get_combined_minimum_size()
+		var add_w: float = sz.x if line_n == 0 else (h_sep + sz.x)
+		if line_n > 0 and cur_x + add_w > max_w + 0.5:
+			total_h += line_h + v_sep
+			cur_x = sz.x
+			line_h = sz.y
+			line_n = 1
+		else:
+			cur_x += add_w
+			line_h = maxf(line_h, sz.y)
+			line_n += 1
+	if line_n > 0:
+		total_h += line_h
+	return total_h
+
+
 func _layout_bottom_toolbar() -> void:
 	if not is_inside_tree():
 		return
@@ -9241,45 +9292,58 @@ func _layout_bottom_toolbar() -> void:
 		if _observer_spotlight_strip != null and not _is_z6_open():
 			var sp_min_w: float = maxf(280.0, _observer_spotlight_strip.get_combined_minimum_size().x)
 			var side_min_x: float = BAR_TOP + sp_min_w + 12.0
-			_z4_modes_row.add_theme_constant_override("separation", 2)
-			_z4_controls_row.add_theme_constant_override("separation", 2)
 			var min_row_w: float = maxf(
-				_z4_modes_row.get_combined_minimum_size().x, _z4_controls_row.get_combined_minimum_size().x
+				_z4_row_natural_size(_z4_modes_row, 2.0).x, _z4_row_natural_size(_z4_controls_row, 2.0).x
 			)
 			if max_x - side_min_x >= min_row_w:
 				min_x = side_min_x
 	var avail_z4: float = maxf(0.0, max_x - min_x)
-	_z4_modes_row.add_theme_constant_override("separation", 4)
-	_z4_controls_row.add_theme_constant_override("separation", 4)
-	var modes_sz: Vector2 = _z4_modes_row.get_combined_minimum_size()
-	var ctrl_sz: Vector2 = _z4_controls_row.get_combined_minimum_size()
+	var row_sep: int = 4
+	var modes_sz: Vector2 = _z4_row_natural_size(_z4_modes_row, 4.0)
+	var ctrl_sz: Vector2 = _z4_row_natural_size(_z4_controls_row, 4.0)
 	var single_w_4: float = modes_sz.x + 4.0 + ctrl_sz.x
 	var use_two_rows: bool = false
 	if avail_z4 > 0.0 and single_w_4 > avail_z4:
-		_z4_modes_row.add_theme_constant_override("separation", 2)
-		_z4_controls_row.add_theme_constant_override("separation", 2)
-		modes_sz = _z4_modes_row.get_combined_minimum_size()
-		ctrl_sz = _z4_controls_row.get_combined_minimum_size()
+		row_sep = 2
+		modes_sz = _z4_row_natural_size(_z4_modes_row, 2.0)
+		ctrl_sz = _z4_row_natural_size(_z4_controls_row, 2.0)
 		if modes_sz.x + 2.0 + ctrl_sz.x > avail_z4:
 			use_two_rows = true
-			_z4_modes_row.add_theme_constant_override("separation", 4)
-			_z4_controls_row.add_theme_constant_override("separation", 4)
-			modes_sz = _z4_modes_row.get_combined_minimum_size()
-			ctrl_sz = _z4_controls_row.get_combined_minimum_size()
+			row_sep = 4
+			modes_sz = _z4_row_natural_size(_z4_modes_row, 4.0)
+			ctrl_sz = _z4_row_natural_size(_z4_controls_row, 4.0)
 			if maxf(modes_sz.x, ctrl_sz.x) > avail_z4:
-				_z4_modes_row.add_theme_constant_override("separation", 2)
-				_z4_controls_row.add_theme_constant_override("separation", 2)
-				modes_sz = _z4_modes_row.get_combined_minimum_size()
-				ctrl_sz = _z4_controls_row.get_combined_minimum_size()
+				row_sep = 2
+				modes_sz = _z4_row_natural_size(_z4_modes_row, 2.0)
+				ctrl_sz = _z4_row_natural_size(_z4_controls_row, 2.0)
+	_z4_modes_row.add_theme_constant_override(&"h_separation", row_sep)
+	_z4_modes_row.add_theme_constant_override(&"v_separation", 4)
+	_z4_controls_row.add_theme_constant_override(&"h_separation", row_sep)
+	_z4_controls_row.add_theme_constant_override(&"v_separation", 4)
 	var z4_sep: int = 4 if (use_two_rows or single_w_4 <= avail_z4 or avail_z4 <= 0.0) else 2
 	_z4.vertical = use_two_rows
 	_z4.add_theme_constant_override("separation", z4_sep)
-	var z4_w: float = maxf(modes_sz.x, ctrl_sz.x) if use_two_rows else (modes_sz.x + float(z4_sep) + ctrl_sz.x)
-	var z4_h: float = (
-		(modes_sz.y + float(z4_sep) + ctrl_sz.y)
-		if use_two_rows
-		else maxf(38.0, maxf(modes_sz.y, ctrl_sz.y))
-	)
+	var z4_w: float = 0.0
+	var z4_h: float = 0.0
+	if use_two_rows:
+		var nat_max_w: float = maxf(modes_sz.x, ctrl_sz.x)
+		z4_w = minf(nat_max_w, avail_z4) if avail_z4 > 0.0 else nat_max_w
+		_z4_modes_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_z4_controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_z4_modes_row.custom_minimum_size = Vector2.ZERO
+		_z4_controls_row.custom_minimum_size = Vector2.ZERO
+		var modes_h: float = _z4_row_wrapped_height(_z4_modes_row, z4_w, float(row_sep), 4.0)
+		var ctrl_h: float = _z4_row_wrapped_height(_z4_controls_row, z4_w, float(row_sep), 4.0)
+		z4_h = modes_h + float(z4_sep) + ctrl_h
+	else:
+		var mw: float = ceilf(modes_sz.x)
+		var cw: float = ceilf(ctrl_sz.x)
+		_z4_modes_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_z4_controls_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_z4_modes_row.custom_minimum_size = Vector2(mw, 0.0)
+		_z4_controls_row.custom_minimum_size = Vector2(cw, 0.0)
+		z4_w = mw + float(z4_sep) + cw
+		z4_h = maxf(38.0, maxf(modes_sz.y, ctrl_sz.y))
 	if z4_w <= 0.0:
 		return
 	var left_x: float = maxf(min_x, minf((vw - z4_w) * 0.5, max_x - z4_w))
@@ -10005,6 +10069,8 @@ func _on_locale_changed(new_locale: String) -> void:
 		_outliner.refresh_locale()
 		_refresh_first_steps_card()
 	_refresh_gp_banner_locale()
+	_refresh_map_click_target_banner_locale()
+	_layout_bottom_toolbar()
 	if _win.visible:
 		_in_locale_refresh = true
 		_win.refresh_locale()
@@ -11326,6 +11392,9 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 	_last_observer_recap = {}
 	_pending_observer_watch_req.clear()
 	_god_pick_on_map_kind = ""
+	_god_pick_on_map_rev = -1
+	if _map_click_target_banner != null:
+		_map_click_target_banner.visible = false
 	_pending_god_op_req.clear()
 	_pending_checkpoint_followup = Callable()
 	_pending_checkpoint_meta.clear()
@@ -12131,6 +12200,9 @@ func _on_panel_visibility() -> void:
 
 
 func _on_escape(owner_ctl: Control) -> void:
+	if _god_pick_on_map_kind != "" and not InputGuards.is_text_input_active(get_viewport()):
+		cancel_map_click_target_mode(true)
+		return
 	if _context_menu != null and _context_menu.is_open():
 		_context_menu.close_menu()
 		return
@@ -12180,6 +12252,7 @@ func _on_escape(owner_ctl: Control) -> void:
 		var obs_esc: String = pick_observer_escape_action(
 			{
 				"text_input_active": InputGuards.is_text_input_active(get_viewport()),
+				"map_click_target_active": _god_pick_on_map_kind != "",
 				"modal_open": (
 					_comparison.visible
 					or mp_open
@@ -18524,6 +18597,8 @@ static func classify_observer_key_action(ke: InputEventKey, state: Dictionary) -
 static func pick_observer_escape_action(s: Dictionary) -> String:
 	if bool(s.get("text_input_active", false)):
 		return "text_blur"
+	if bool(s.get("map_click_target_active", false)):
+		return "cancel_map_pick"
 	if bool(s.get("modal_open", false)):
 		return "modal"
 	if bool(s.get("tooltip_open", false)):
@@ -18701,6 +18776,8 @@ func _mount_observer_overlay_widgets() -> void:
 	_observer_god_drawer = _god_drawer
 	add_child(_god_drawer)
 	_wire_god_mode_drawer(_god_drawer)
+
+	_mount_map_click_target_banner()
 
 	_journal_win = _ObserverJournalWindow.new()
 	_journal_win.name = "ObserverJournalWindow"
@@ -19079,6 +19156,7 @@ func _layout_observer_hud() -> void:
 			float(layout.get("z1a_top_y", 78.0)),
 			float(layout.get("z1a_fallback_y", 90.0))
 		)
+	_layout_map_click_target_banner(layout, vp_sz)
 	_position_observer_spotlight(vp_sz)
 	if _is_watchlist_popover_open():
 		var pop_w: float = minf(480.0, vp_sz.x - 32.0)
@@ -20056,7 +20134,7 @@ func _open_god_drawer(tab_index: int = -1, target_kind: String = "", target_id: 
 
 func _close_god_drawer() -> void:
 	_observer_drawer_open = false
-	_god_pick_on_map_kind = ""
+	cancel_map_click_target_mode(false)
 	if _god_drawer != null:
 		_god_drawer.visible = false
 	_sync_observer_chrome()
@@ -20065,6 +20143,18 @@ func _close_god_drawer() -> void:
 	_layout_bottom_toolbar()
 	_push_observer_clock_state()
 	_sync_map_blocked_rects()
+
+
+## Opens `GodModeDrawer` (if hidden) and selects [param tab_id] (`"sculpt".."rules_forge"` or `0..5`).
+func open_god_drawer_tab(tab_id: Variant) -> bool:
+	if _god_drawer == null or session == null:
+		return false
+	if not _observer_drawer_open or not _god_drawer.visible:
+		_open_god_drawer()
+	var ok: bool = _god_drawer.select_tab(tab_id)
+	_layout_observer_hud()
+	_sync_map_blocked_rects()
+	return ok
 
 
 func _request_god_drawer_for_target(tab_index: int, target_kind: String, target_id: String) -> void:
@@ -20187,28 +20277,333 @@ func _on_observer_journal_closed() -> void:
 	_sync_map_blocked_rects()
 
 
-func _on_god_drawer_pick_on_map_requested(kind: String) -> void:
-	_god_pick_on_map_kind = kind.strip_edges().to_lower()
+func _om_text(record_id: String, field: String = "text", params: Dictionary = {}, fallback: String = "") -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("observer_mode", record_id, field)
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback if fallback != "" else record_id
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
+	return tpl
+
+
+func _mount_map_click_target_banner() -> void:
+	if _map_click_target_banner != null and is_instance_valid(_map_click_target_banner):
+		return
+	var pill := PanelContainer.new()
+	pill.name = "MapClickTargetBanner"
+	pill.visible = false
+	pill.z_index = 42
+	pill.clip_contents = true
+	pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	pill.custom_minimum_size = Vector2(220.0, 36.0)
+	pill.add_theme_stylebox_override(
+		&"panel",
+		_W.sb(Color("#2A1A12"), Illustrated.BRASS, 2, 4, 10.0, 4.0, 6, Color(0.03, 0.01, 0.01, 0.55))
+	)
+	add_child(pill)
+
+	var row := HBoxContainer.new()
+	row.name = "MapClickTargetRow"
+	row.clip_contents = true
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override(&"separation", 8)
+	pill.add_child(row)
+
+	var ic_tex: Texture2D = UiSymbols.tex("badge_observer_eye")
+	if ic_tex == null and ResourceLoader.exists("res://assets/icons/ui/badge_observer_eye.png"):
+		ic_tex = load("res://assets/icons/ui/badge_observer_eye.png") as Texture2D
+	var ic := _W.tex_rect(
+		row,
+		ic_tex,
+		Vector2(16, 16),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"MapClickTargetIcon"
+	)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var lbl := Label.new()
+	lbl.name = "MapClickTargetLabel"
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lbl.add_theme_font_size_override(&"font_size", 12)
+	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
+	row.add_child(lbl)
+
+	var cancel_btn := Button.new()
+	cancel_btn.name = "BtnMapClickCancel"
+	cancel_btn.text = _t("ui.common.cancel")
+	cancel_btn.focus_mode = Control.FOCUS_ALL
+	cancel_btn.custom_minimum_size = Vector2(68.0, 26.0)
+	cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var c_norm: StyleBoxFlat = _W.sb(Color("#3C2618"), Illustrated.BRASS_DIM, 1, 3, 8.0, 2.0)
+	var c_hov: StyleBoxFlat = _W.sb_dup(c_norm, Color("#4D311E"), Illustrated.BRASS)
+	var c_prs: StyleBoxFlat = _W.sb_dup(c_norm, Color("#24160E"), Illustrated.BRASS)
+	_W.apply_btn_styles(
+		cancel_btn,
+		c_norm,
+		c_hov,
+		c_prs,
+		c_norm,
+		false,
+		{"c": Illustrated.BONE, "h": Color("#FFF5D6"), "f": Illustrated.BONE, "p": Illustrated.BRASS, "hp": Illustrated.BRASS},
+		11
+	)
+	cancel_btn.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, Illustrated.INK))
+	cancel_btn.pressed.connect(func() -> void: cancel_map_click_target_mode(true))
+	TooltipLayer.set_tip(cancel_btn, _t("ui.common.cancel"))
+	row.add_child(cancel_btn)
+
+	_map_click_target_banner = pill
+	_map_click_target_lbl = lbl
+	_map_click_target_cancel_btn = cancel_btn
+
+
+func _map_pick_prompt_for_kind(kind: String) -> String:
+	match kind:
+		"province":
+			return _om_text(
+				"map_pick_province",
+				"text",
+				{},
+				"Click a province on the map to pick a location — Esc to cancel"
+			)
+		"tile_drop":
+			return _om_text(
+				"map_pick_tile_drop",
+				"text",
+				{},
+				"Click a province on the map to place the Relic Lure — Esc to cancel"
+			)
+		"sect":
+			return _om_text(
+				"map_pick_sect",
+				"text",
+				{},
+				"Click a sect territory on the map to target — Esc to cancel"
+			)
+		"npc":
+			return _om_text(
+				"map_pick_npc",
+				"text",
+				{},
+				"Click a site on the map to pick a cultivator — Esc to cancel"
+			)
+		_:
+			return _om_text(
+				"map_pick_place",
+				"text",
+				{},
+				"Click a site on the map to pick a place — Esc to cancel"
+			)
+
+
+func _refresh_map_click_target_banner_locale() -> void:
+	if _map_click_target_cancel_btn != null and is_instance_valid(_map_click_target_cancel_btn):
+		var c_lbl: String = _t("ui.common.cancel")
+		_map_click_target_cancel_btn.text = c_lbl
+		TooltipLayer.set_tip(_map_click_target_cancel_btn, c_lbl)
+	if _map_click_target_lbl != null and is_instance_valid(_map_click_target_lbl) and _god_pick_on_map_kind != "":
+		var prompt: String = _map_pick_prompt_for_kind(_god_pick_on_map_kind)
+		_map_click_target_lbl.text = prompt
+		TooltipLayer.set_tip(_map_click_target_lbl, prompt)
+
+
+func _layout_map_click_target_banner(layout: Dictionary, vp_sz: Vector2) -> void:
+	if _map_click_target_banner == null or not is_instance_valid(_map_click_target_banner):
+		return
+	var active: bool = _god_pick_on_map_kind != ""
+	_map_click_target_banner.visible = active
+	if not active:
+		return
+	var corridor_left: float = float(layout.get("corridor_left", 16.0))
+	var corridor_right: float = float(layout.get("corridor_right", vp_sz.x - 16.0))
+	var corridor_w: float = maxf(0.0, corridor_right - corridor_left)
+	if corridor_w <= 1.0:
+		corridor_left = 16.0
+		corridor_right = maxf(236.0, vp_sz.x - 16.0)
+		corridor_w = corridor_right - corridor_left
+	var pill_h: float = 36.0
+	var desired_w: float = clampf(corridor_w - 16.0, 220.0, 560.0)
+	var pill_w: float = minf(desired_w, corridor_w)
+	var pill_x: float = corridor_left + maxf(0.0, (corridor_w - pill_w) * 0.5)
+	var top_y: float = float(layout.get("z1a_top_y", 78.0))
+	var fallback_y: float = float(layout.get("z1a_fallback_y", 90.0))
+	var cart_rect: Rect2 = layout.get("z1_cartouche", Rect2())
+	var hits_cart: bool = (
+		cart_rect.size.x > 0.0
+		and (pill_x + pill_w) > cart_rect.position.x
+		and pill_x < cart_rect.end.x
+	)
+	var pill_y: float = fallback_y if hits_cart else top_y
+	if _season_pause_banner != null and is_instance_valid(_season_pause_banner) and _season_pause_banner.visible:
+		var pb_r: Rect2 = _season_pause_banner.get_global_rect()
+		if pb_r.size.y > 0.5 and (pill_x + pill_w) > pb_r.position.x and pill_x < pb_r.end.x:
+			pill_y = maxf(pill_y, pb_r.end.y + 4.0)
+	_map_click_target_banner.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_map_click_target_banner.position = Vector2(pill_x, pill_y)
+	_map_click_target_banner.size = Vector2(pill_w, pill_h)
+
+
+## Enters Map-Click Cursor Mode (`"province" | "tile_drop" | "sect" | "npc" | "place"`),
+## latching Observer Pause, capturing `state_revision`, and showing the `36 px` Z1a targeting pill.
+func begin_map_click_target_mode(kind: String) -> bool:
+	var norm_kind: String = kind.strip_edges().to_lower()
+	if norm_kind == "":
+		return false
+	if _is_observer_mode() and turn != null:
+		turn.pause_observer(true)
+		_push_observer_clock_state()
+	_god_pick_on_map_kind = norm_kind
+	_god_pick_on_map_rev = session.get_state_revision() if session != null else -1
+	_mount_map_click_target_banner()
+	_refresh_map_click_target_banner_locale()
+	if _map_click_target_banner != null:
+		_map_click_target_banner.visible = true
 	if _god_drawer != null:
-		_god_drawer.show_reply(_tf("ui.god.btn_pick_map", "Pick on Map"), "", "", false)
+		_god_drawer.show_reply(_map_pick_prompt_for_kind(norm_kind), "", "", false)
+	if DisplayServer.get_name() != "headless":
+		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
+	_layout_observer_hud()
+	_sync_map_blocked_rects()
+	return true
+
+
+## Cancels Map-Click Cursor Mode cleanly without closing `GodModeDrawer` or other windows.
+func cancel_map_click_target_mode(announce: bool = true) -> bool:
+	if _god_pick_on_map_kind == "":
+		if _map_click_target_banner != null:
+			_map_click_target_banner.visible = false
+		return false
+	_god_pick_on_map_kind = ""
+	_god_pick_on_map_rev = -1
+	if _map_click_target_banner != null:
+		_map_click_target_banner.visible = false
+	if DisplayServer.get_name() != "headless":
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	if announce and _god_drawer != null:
+		_god_drawer.show_reply(
+			_om_text("map_pick_cancelled", "text", {}, "Map targeting cancelled."),
+			"",
+			"",
+			false
+		)
+	_layout_observer_hud()
+	_sync_map_blocked_rects()
+	return true
+
+
+## Returns true while Map-Click Cursor Mode is actively awaiting a map click.
+func is_map_click_target_mode_active() -> bool:
+	return _god_pick_on_map_kind != ""
+
+
+## Returns the `36 px` Z1a Map-Click Target Banner control for inspection in tests and `crawl_ui.gd`.
+func get_map_click_target_banner() -> Control:
+	return _map_click_target_banner
+
+
+func _resolve_sect_for_place(place_id: String, place_info: Dictionary) -> Dictionary:
+	if session == null:
+		return {}
+	var sid: String = str(
+		place_info.get("sect_id", place_info.get("holder_id", place_info.get("owner_sect_id", "")))
+	).strip_edges()
+	var sname: String = str(place_info.get("holder_name", place_info.get("sect_name", ""))).strip_edges()
+	if sid == "":
+		var reg_id: String = str(place_info.get("region_id", "")).strip_edges()
+		if reg_id != "":
+			for raw_rg in GameQuery.regions(session):
+				if raw_rg is Dictionary:
+					var rg: Dictionary = raw_rg as Dictionary
+					if str(rg.get("id", "")).strip_edges() == reg_id:
+						sid = str(rg.get("holder_id", rg.get("holder", rg.get("sect_id", "")))).strip_edges()
+						if sname == "":
+							sname = str(rg.get("holder_name", "")).strip_edges()
+						break
+	if sid == "":
+		var lens_d: Dictionary = GameQuery.map_lens_data(session, "sect_realms")
+		var lp: Variant = lens_d.get("places", null)
+		if lp is Dictionary and (lp as Dictionary).has(place_id):
+			var pe: Variant = (lp as Dictionary)[place_id]
+			if pe is Dictionary:
+				sid = str((pe as Dictionary).get("ref_id", "")).strip_edges()
+				if sname == "":
+					sname = str((pe as Dictionary).get("label", "")).strip_edges()
+	if sid == "":
+		return {}
+	if sname == "":
+		var sq: Dictionary = GameQuery.sect(session, sid, 0, _loc())
+		var sv: Variant = sq.get("sect", null)
+		if sv is Dictionary:
+			sname = str((sv as Dictionary).get("name", sid)).strip_edges()
+	return {"id": sid, "name": sname if sname != "" else sid}
+
+
+func _on_god_drawer_pick_on_map_requested(kind: String) -> void:
+	begin_map_click_target_mode(kind)
 
 
 func _handle_god_pick_on_map(place_id: String) -> void:
 	var kind: String = _god_pick_on_map_kind
-	_god_pick_on_map_kind = ""
+	var captured_rev: int = _god_pick_on_map_rev
 	if _god_drawer == null or session == null or _busy():
+		cancel_map_click_target_mode(false)
 		return
 	var clean_pl: String = place_id.strip_edges()
 	if clean_pl == "":
 		return
+	var pl_info: Dictionary = GameQuery.place(session, clean_pl)
+	var pl_lbl: String = str(pl_info.get("name", clean_pl)).strip_edges()
+	if pl_lbl == "":
+		pl_lbl = clean_pl
+	if kind == "sect":
+		var sec_hit: Dictionary = _resolve_sect_for_place(clean_pl, pl_info)
+		if sec_hit.is_empty():
+			_god_drawer.show_reply(
+				_om_text(
+					"err_no_sect_at_place",
+					"text",
+					{},
+					"No living sect controls that territory. Click a sect-held province."
+				),
+				"",
+				"",
+				true
+			)
+			return
+		cancel_map_click_target_mode(false)
+		_god_drawer.set_picked_map_target("sect", str(sec_hit["id"]), str(sec_hit["name"]), captured_rev)
+		return
+	if kind in ["province", "tile_drop"]:
+		cancel_map_click_target_mode(false)
+		_god_drawer.set_picked_map_target(kind, clean_pl, pl_lbl, captured_rev)
+		return
+	cancel_map_click_target_mode(false)
 	if kind == "npc":
 		var ppl: Array = GameQuery.people_at(session, clean_pl)
 		for raw_p in ppl:
 			if raw_p is Dictionary:
 				var pid: String = str((raw_p as Dictionary).get("id", "")).strip_edges()
 				if pid != "":
+					var pnm: String = str((raw_p as Dictionary).get("name", pid)).strip_edges()
+					_god_drawer.set_picked_map_target("npc", pid, pnm, captured_rev)
 					_god_drawer.open_for_target(_god_drawer.active_tab_index(), "npc", pid)
 					return
+	_god_drawer.set_picked_map_target("place", clean_pl, pl_lbl, captured_rev)
 	_god_drawer.open_for_target(_god_drawer.active_tab_index(), "place", clean_pl)
 
 
@@ -20522,9 +20917,13 @@ func _on_sandbox_consent_accept_pressed() -> void:
 			var started: bool = _start_host_job(
 				"enable_sandbox_mode",
 				func() -> Dictionary:
+					var rev_pre_en: int = session.get_state_revision()
 					if cp_saved:
 						session.record_divine_checkpoint_meta(str(cp_meta["slot"]), cp_meta)
-					return session.run(session.enable_sandbox_mode),
+					var en_res: Dictionary = session.run(session.enable_sandbox_mode)
+					en_res["consent_rev_before"] = rev_pre_en
+					en_res["consent_rev_after"] = session.get_state_revision()
+					return en_res,
 				true
 			)
 			if not started:
@@ -20549,6 +20948,8 @@ func _on_enable_sandbox_mode_done(res: Dictionary) -> void:
 			_sandbox_consent_status_lbl.text = err_msg
 			_sandbox_consent_status_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 		return
+	_last_consent_rev_before = int(res.get("consent_rev_before", -1))
+	_last_consent_rev_after = int(res.get("consent_rev_after", -1))
 	var pending_cb: Callable = _sandbox_consent_pending_action
 	_close_sandbox_consent_modal(true)
 	_consent_modal_cancelled = false
@@ -20622,6 +21023,69 @@ func _refresh_active_map_lens_after_decree() -> void:
 		_set_province_mode(_active_map_mode)
 
 
+func _localize_god_error_params(res: Dictionary, l: Loc) -> Dictionary:
+	var out: Dictionary = {}
+	var src: Dictionary = res
+	if res.get("failed_preview", null) is Dictionary and not (res["failed_preview"] as Dictionary).is_empty():
+		src = (res["failed_preview"] as Dictionary).duplicate(true)
+		for k_top in res.keys():
+			if not src.has(k_top):
+				src[k_top] = res[k_top]
+	var gen_place: String = l.resolve_optional_data("observer_mode", "err_generic_place", "name") if l != null else ""
+	if gen_place == "":
+		gen_place = "This site"
+	var gen_sect: String = l.resolve_optional_data("observer_mode", "err_generic_sect", "name") if l != null else ""
+	if gen_sect == "":
+		gen_sect = "a living sect"
+	var gen_person: String = l.resolve_optional_data("observer_mode", "err_generic_person", "name") if l != null else ""
+	if gen_person == "":
+		gen_person = "This cultivator"
+
+	var pl_id: String = str(src.get("place_id", "")).strip_edges()
+	var pl_lbl: String = gen_place
+	if pl_id != "" and session != null and not _is_any_job_busy():
+		var pd: Dictionary = GameQuery.place(session, pl_id)
+		var pname: String = str(pd.get("name", "")).strip_edges()
+		if pname != "":
+			pl_lbl = pname
+	out["place"] = pl_lbl
+
+	var sec_id: String = str(src.get("existing_sect_id", src.get("sect_id", ""))).strip_edges()
+	var sec_lbl: String = gen_sect
+	if sec_id != "" and session != null and not _is_any_job_busy():
+		var sd: Dictionary = GameQuery.sect(session, sec_id, 0)
+		var s_inner: Dictionary = sd.get("sect", {}) as Dictionary if sd.get("sect", null) is Dictionary else sd
+		var sname: String = str(s_inner.get("name", "")).strip_edges()
+		if sname != "":
+			sec_lbl = sname
+	out["sect"] = sec_lbl
+
+	var pid: String = str(src.get("founder_id", src.get("target_id", ""))).strip_edges()
+	var p_lbl: String = gen_person
+	if pid != "" and session != null and not _is_any_job_busy():
+		var prd: Dictionary = GameQuery.person(session, pid)
+		var prname: String = str(prd.get("name", "")).strip_edges()
+		if prname != "":
+			p_lbl = prname
+	out["person"] = p_lbl
+
+	var reason_s: String = str(src.get("reason", src.get("error", ""))).strip_edges()
+	var default_cap: int = 32
+	if reason_s == "relic_lure_cap_exceeded" or reason_s == "relic_lure_cap" or reason_s == "relic_lure_cap_reached":
+		default_cap = 64
+	elif reason_s == "dao_lineage_cap_exceeded":
+		default_cap = 128
+	var cap_v: int = int(
+		src.get(
+			"max_god_created_cultivators",
+			src.get("max_unowned_map_relics", src.get("max_lineages", src.get("cap", default_cap)))
+		)
+	)
+	out["cap"] = cap_v
+	out["count"] = int(src.get("count", src.get("current_count", cap_v)))
+	return out
+
+
 func _localize_god_error(res: Dictionary, fallback_default: String = "") -> String:
 	if bool(res.get("noop", false)):
 		return _tf("ui.god.err_noop", "No change was needed for this decree.")
@@ -20651,6 +21115,17 @@ func _localize_god_error(res: Dictionary, fallback_default: String = "") -> Stri
 			if reason == "arc_cap_reached":
 				return l.t(reason_key, {"count": int(res.get("count", res.get("cap", 80)))})
 			return l.t(reason_key)
+		const OM_REASON_ALIASES := {
+			"god_spawn_cap": "err_god_created_cap_exceeded",
+			"god_spawn_cap_reached": "err_god_created_cap_exceeded",
+			"relic_lure_cap": "err_relic_lure_cap_exceeded",
+			"relic_lure_cap_reached": "err_relic_lure_cap_exceeded",
+		}
+		var om_rec: String = str(OM_REASON_ALIASES.get(reason, "err_" + reason))
+		var om_err: String = l.resolve_optional_data("observer_mode", om_rec, "text")
+		if om_err != "":
+			var err_params: Dictionary = _localize_god_error_params(res, l)
+			return l.substitute_tokens(om_err, err_params)
 	var localized_line: String = _localize_action_line(res, "")
 	if localized_line != "":
 		return localized_line
@@ -20749,6 +21224,12 @@ func _localize_god_success(op: String, res: Dictionary, fallback_key: String = "
 			var raw_fk: String = str(_ARC_FAMILY_KEYS.get(raw_f, ""))
 			if raw_fk != "" and l.has_key(raw_fk):
 				safe_params["family"] = l.t(raw_fk)
+		if (op == "set_storyteller_rules" or sum_key == "history.divine_set_storyteller_rules") and safe_params.has("preset"):
+			var raw_pr: String = str(safe_params.get("preset", "")).strip_edges().to_lower()
+			if raw_pr != "":
+				var loc_pr: String = l.resolve_optional_data("observer_mode", "preset_" + raw_pr, "name")
+				if loc_pr != "":
+					safe_params["preset"] = loc_pr
 		return l.t(sum_key, safe_params)
 	var summary_str: String = str(res.get("summary", "")).strip_edges()
 	if summary_str != "":
@@ -20762,8 +21243,17 @@ func _localize_god_success(op: String, res: Dictionary, fallback_key: String = "
 		return line_txt
 	if l != null and op != "" and l.has_key("ui.god.op." + op):
 		return l.t("ui.god.op." + op)
+	if l != null and op != "":
+		var om_op: String = l.resolve_optional_data("observer_mode", "divine_" + op, "name")
+		if om_op != "":
+			return om_op
 	if l != null and fallback_key != "" and l.has_key(fallback_key):
 		return l.t(fallback_key)
+	if l != null and fallback_key.begins_with("ui.god.seed.") and fallback_key.ends_with(".title"):
+		var sd_id: String = fallback_key.trim_prefix("ui.god.seed.").trim_suffix(".title")
+		var om_seed: String = l.resolve_optional_data("observer_mode", sd_id, "name")
+		if om_seed != "":
+			return om_seed
 	return _tf("ui.god.op." + op, op.replace("_", " ").capitalize())
 
 
@@ -20773,9 +21263,21 @@ func _on_god_drawer_op_requested(op: String, params: Dictionary, is_cinnabar: bo
 	var p_copy: Dictionary = params.duplicate(true)
 	_refresh_cached_session_flags()
 	if not _cached_is_sandbox_mode:
+		var rev_before_consent: int = session.get_state_revision() if session != null else -1
 		_open_sandbox_consent_modal(
 			func() -> void:
-				_on_god_drawer_op_requested(op, p_copy, is_cinnabar)
+				var post_consent_params: Dictionary = p_copy.duplicate(true)
+				if post_consent_params.has("expected_state_revision") and session != null:
+					var orig_exp: int = int(post_consent_params["expected_state_revision"])
+					var cur_rev: int = session.get_state_revision()
+					if (
+						rev_before_consent >= 0
+						and orig_exp == rev_before_consent
+						and rev_before_consent == _last_consent_rev_before
+						and cur_rev == _last_consent_rev_after
+					):
+						post_consent_params["expected_state_revision"] = cur_rev
+				_on_god_drawer_op_requested(op, post_consent_params, is_cinnabar)
 		)
 		return
 	var skip_dup_cp: bool = _consent_just_wrote_checkpoint
@@ -20792,14 +21294,16 @@ func _on_god_drawer_op_requested(op: String, params: Dictionary, is_cinnabar: bo
 			var cp_meta: Dictionary = _pending_checkpoint_meta.duplicate(true)
 			_pending_checkpoint_meta.clear()
 			var req_params: Dictionary = p_copy.duplicate(true)
-			req_params["expected_state_revision"] = session.get_state_revision()
+			if not req_params.has("expected_state_revision") or int(req_params.get("expected_state_revision", -1)) < 0:
+				req_params["expected_state_revision"] = session.get_state_revision()
 			_pending_god_op_req = {"op": op, "params": req_params, "is_cinnabar": is_cinnabar}
 			var started: bool = _start_host_job(
 				"god_mode_op",
 				func() -> Dictionary:
 					if bool(cp_meta.get("saved", false)) and str(cp_meta.get("slot", "")) != "":
 						session.record_divine_checkpoint_meta(str(cp_meta["slot"]), cp_meta)
-					req_params["expected_state_revision"] = session.get_state_revision()
+					if not req_params.has("expected_state_revision") or int(req_params.get("expected_state_revision", -1)) < 0:
+						req_params["expected_state_revision"] = session.get_state_revision()
 					var op_res: Dictionary = session.run(session.god_mode_op.bind(op, req_params))
 					if (
 						op == "force_duel"
@@ -20884,6 +21388,7 @@ func _on_god_mode_op_done(res: Dictionary) -> void:
 	if _world_legends_win != null and _is_world_legends_open() and _world_legends_win.has_method(&"refresh_from_session"):
 		_world_legends_win.call(&"refresh_from_session", session)
 	if _god_drawer != null:
+		_god_drawer.on_op_committed(op)
 		_god_drawer.refresh_from_session(session)
 
 	if op == "force_duel":
@@ -20925,9 +21430,18 @@ func _record_god_op_journal_milestones(op: String, params: Dictionary, res: Dict
 
 
 static func _resolve_god_op_reply_link(op: String, params: Dictionary, res: Dictionary) -> Dictionary:
-	var non_npc_ops: bool = op in ["shift_land_qi", "edit_sect_politics", "edit_sect_treasury", "trigger_world_cycle"]
+	var non_npc_ops: bool = op in [
+		"shift_land_qi",
+		"edit_sect_politics",
+		"edit_sect_treasury",
+		"trigger_world_cycle",
+		"set_storyteller_rules",
+		"drop_relic_lure",
+		"found_sect",
+		"shatter_sect",
+	]
 	if not non_npc_ops:
-		for k in ["target_id", "pid", "person_id", "a_id", "fighter_a", "actor_a", "b_id"]:
+		for k in ["target_id", "pid", "person_id", "cultivator_id", "a_id", "fighter_a", "actor_a", "b_id"]:
 			var v: String = str(res.get(k, params.get(k, ""))).strip_edges()
 			if v != "":
 				return {"kind": "npc", "id": v}
@@ -20946,6 +21460,11 @@ func _on_god_drawer_story_seed_requested(seed_id: String, steps: Array, is_cinna
 	if not _latch_observer_pause_for_god_action():
 		return
 	var steps_copy: Array = steps.duplicate(true)
+	var overrides_copy: Dictionary = (
+		_god_drawer.get_story_seed_overrides(seed_id)
+		if (_god_drawer != null and _god_drawer.has_method(&"get_story_seed_overrides"))
+		else {}
+	)
 	_refresh_cached_session_flags()
 	if not _cached_is_sandbox_mode:
 		_open_sandbox_consent_modal(
@@ -20972,60 +21491,9 @@ func _on_god_drawer_story_seed_requested(seed_id: String, steps: Array, is_cinna
 				func() -> Dictionary:
 					if bool(cp_meta.get("saved", false)) and str(cp_meta.get("slot", "")) != "":
 						session.record_divine_checkpoint_meta(str(cp_meta["slot"]), cp_meta)
-					var lines: Array = []
-					var executed_ops: Array = []
-					var ok_count: int = 0
-					var fail_count: int = 0
-					var total_steps: int = 0
-					var replay_id: String = ""
-					var sandbox_death: bool = false
-					var last_err: Dictionary = {}
-					for raw_step in steps_copy:
-						if not (raw_step is Dictionary):
-							continue
-						var st_d: Dictionary = raw_step as Dictionary
-						var st_op: String = str(st_d.get("op", "")).strip_edges()
-						if st_op == "":
-							continue
-						total_steps += 1
-						var st_params: Dictionary = Dictionary(st_d.get("params", {})).duplicate(true)
-						st_params["expected_state_revision"] = session.get_state_revision()
-						var r: Dictionary = session.run(session.god_mode_op.bind(st_op, st_params))
-						if bool(r.get("ok", false)):
-							ok_count += 1
-							if not bool(r.get("noop", false)):
-								executed_ops.append(st_op)
-								if st_op == "force_duel" and bool(st_params.get("watch_both", false)):
-									var wa: String = str(r.get("a_id", st_params.get("a_id", ""))).strip_edges()
-									var wb: String = str(r.get("b_id", st_params.get("b_id", ""))).strip_edges()
-									if wa != "":
-										session.run(session.observer_set_watch.bind("npc", wa, true, 2))
-									if wb != "" and wb != wa:
-										session.run(session.observer_set_watch.bind("npc", wb, true, 2))
-							for ln in Array(r.get("lines", [])):
-								lines.append(str(ln))
-							var rid: String = str(r.get("replay_id", "")).strip_edges()
-							if rid != "":
-								replay_id = rid
-							if bool(r.get("sandbox_death", false)) or (bool(r.get("fatal", false)) and bool(r.get("finalized", false))):
-								sandbox_death = true
-						else:
-							fail_count += 1
-							last_err = r
-					var all_ok: bool = fail_count == 0 and ok_count > 0
-					return {
-						"ok": all_ok,
-						"partial": fail_count > 0 and ok_count > 0,
-						"completed": ok_count,
-						"failed": fail_count,
-						"total": total_steps,
-						"executed_ops": executed_ops,
-						"replay_id": replay_id,
-						"sandbox_death": sandbox_death,
-						"reason": str(last_err.get("reason", "")) if fail_count > 0 else "",
-						"message": str(last_err.get("message", "")) if fail_count > 0 else "",
-						"lines": lines if (all_ok and not lines.is_empty()) else Array(last_err.get("lines", lines)),
-					},
+					var run_params: Dictionary = overrides_copy.duplicate(true)
+					run_params["expected_state_revision"] = session.get_state_revision()
+					return session.run(session.run_story_seed.bind(seed_id, run_params)),
 				true
 			)
 			if not started:
@@ -21074,6 +21542,7 @@ func _on_god_story_seed_done(res: Dictionary) -> void:
 			if _world_legends_win != null and _is_world_legends_open() and _world_legends_win.has_method(&"refresh_from_session"):
 				_world_legends_win.call(&"refresh_from_session", session)
 			if _god_drawer != null:
+				_god_drawer.on_op_committed("seed:" + seed_id)
 				_god_drawer.refresh_from_session(session)
 		return
 	if _god_drawer != null:
@@ -21101,6 +21570,7 @@ func _on_god_story_seed_done(res: Dictionary) -> void:
 	if _world_legends_win != null and _is_world_legends_open() and _world_legends_win.has_method(&"refresh_from_session"):
 		_world_legends_win.call(&"refresh_from_session", session)
 	if _god_drawer != null:
+		_god_drawer.on_op_committed("seed:" + seed_id)
 		_god_drawer.refresh_from_session(session)
 	var rid: String = str(res.get("replay_id", "")).strip_edges()
 	if rid != "":
@@ -22148,6 +22618,9 @@ func _execute_observer_escape_action(
 			InputGuards.cancel_text_input(get_viewport())
 			if owner_ctl != null and is_instance_valid(owner_ctl) and owner_ctl.has_focus():
 				owner_ctl.release_focus()
+			return true
+		"cancel_map_pick":
+			cancel_map_click_target_mode(true)
 			return true
 		"modal":
 			if _is_sandbox_consent_open():

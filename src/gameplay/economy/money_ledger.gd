@@ -284,7 +284,11 @@ func _note(cause: String, n: float) -> void:
 func mint(to: String, amount: float, cause: String = "mine") -> float:
 	if db == null or not is_finite(amount) or amount <= 0.0:
 		return 0.0
-	var eff_amount: float = minf(amount, MAX_DIVINE_STONES_PER_OP) if cause == "divine" else amount
+	var eff_amount: float = (
+		minf(amount, MAX_DIVINE_STONES_PER_OP)
+		if (cause == "divine" or cause == "god_spawn")
+		else amount
+	)
 	var to_is_player: bool = to == PLAYER
 	if to_is_player and player == null:
 		return 0.0
@@ -313,7 +317,11 @@ func mint(to: String, amount: float, cause: String = "mine") -> float:
 func burn(from: String, amount: float, cause: String) -> float:
 	if db == null or not is_finite(amount) or amount <= 0.0:
 		return 0.0
-	var eff_amount: float = minf(amount, MAX_DIVINE_STONES_PER_OP) if cause == "divine" else amount
+	var eff_amount: float = (
+		minf(amount, MAX_DIVINE_STONES_PER_OP)
+		if (cause == "divine" or cause == "god_spawn")
+		else amount
+	)
 	var from_is_player: bool = from == PLAYER
 	if from_is_player and player == null:
 		return 0.0

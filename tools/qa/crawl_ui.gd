@@ -1571,8 +1571,15 @@ func _run() -> void:
 	await _crawl_emergent_arcs(ms)
 	_record_orphan("after_emergent_arcs_idle")
 
+	# Phase 10: Living World Grand-Sim v2 (Story S3.2) GodModeDrawer Tab 6 (Rules & Forge) & Z1a Map-Click Target Banner
+	_phase("god_mode_v2_rules_forge_pass")
+	await _crawl_god_mode_v2_rules_forge(ms)
+	_record_orphan("after_god_mode_v2_idle")
+
 	# Close everything & check orphans
 	_phase("teardown")
+	if ms.has_method(&"cancel_map_click_target_mode"):
+		ms.call(&"cancel_map_click_target_mode", false)
 	if ms.turn != null:
 		ms.turn.stop_observer()
 	if ms._map != null and ms._map.has_method(&"close_traveler_cluster_picker"):
@@ -2161,6 +2168,10 @@ func _audit_god_arbitration_overlaps(ms: Control, ctx: String, vp_size: Vector2,
 		zones.append(["Z6_WorldLegends", ms._world_legends_win.get_global_rect()])
 	if ms._god_drawer != null and is_instance_valid(ms._god_drawer) and ms._god_drawer.is_visible_in_tree():
 		zones.append(["GodModeDrawer", ms._god_drawer.get_global_rect()])
+	if ms.has_method(&"get_map_click_target_banner"):
+		var mcb: Control = ms.call(&"get_map_click_target_banner") as Control
+		if mcb != null and is_instance_valid(mcb) and mcb.is_visible_in_tree():
+			zones.append(["Z1a_MapClickTargetBanner", mcb.get_global_rect()])
 
 	for i in zones.size():
 		var na: String = str(zones[i][0])
@@ -2356,7 +2367,12 @@ func _crawl_god_drawer_all_tabs(
 		var tab_ctx := "%s/GodDrawer:%s" % [tag, tab_slug]
 		_audit_tree(ms, drawer, tab_ctx, vp)
 		_audit_god_drawer_geometry(ms, drawer, tab_ctx)
-		if expand_accordions and tab_idx in [_GodModeDrawer.TAB_SCULPT, _GodModeDrawer.TAB_WEAVE, _GodModeDrawer.TAB_WORLD]:
+		if expand_accordions and tab_idx in [
+			_GodModeDrawer.TAB_SCULPT,
+			_GodModeDrawer.TAB_WEAVE,
+			_GodModeDrawer.TAB_WORLD,
+			_GodModeDrawer.TAB_RULES_FORGE,
+		]:
 			for fk in drawer._fold_states.keys():
 				drawer._fold_states[fk] = false
 			drawer._rebuild_active_tab()
@@ -3874,5 +3890,121 @@ func _crawl_emergent_arcs(ms: Control) -> void:
 			wl_m.close_window()
 			await _frames(2)
 
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+
+## Phase 10 (Story S3.2): Audits `god_mode_drawer:tab_rules_forge` (collapsed & expanded accordions)
+## and `map_click_target_banner` (`province`, `tile_drop`, `sect` + `Esc` cancel) across
+## `1920x1080` and `1280x720` in `en`, `vi`, and `en_PSEUDO` with zero text/layout/runtime/orphan findings.
+func _crawl_god_mode_v2_rules_forge(ms: Control) -> void:
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	if ms._world_legends_win != null and ms._world_legends_win.visible:
+		ms._world_legends_win.visible = false
+	if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+		ms._season_pause_banner.call(&"hide_banner")
+	await _frames(2)
+
+	# Boot clean Observer + Sandbox session for Phase 10
+	if ms.session == null or not ms.session.is_observer_mode():
+		ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+		var waited: int = 0
+		while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		ms._reap_shutdown_jobs(true)
+		await _frames(4)
+	if ms.session == null or not ms.session.is_observer_mode():
+		_add_runtime_finding("god_mode_v2/boot", "Failed to start Observer Mode session for Phase 10")
+		return
+	if not ms.session.is_sandbox_mode():
+		ms.session.enable_sandbox_mode()
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	await _frames(2)
+
+	var drawer: _GodModeDrawer = ms._god_drawer as _GodModeDrawer
+	if drawer == null:
+		_add_runtime_finding("god_mode_v2/drawer", "GodModeDrawer is null on MapScreen")
+		return
+	var saved_folds: Dictionary = drawer._fold_states.duplicate(true)
+
+	for res in [RES_1080, RES_720]:
+		for loc_code in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_code)
+			await _frames(2)
+			var vp: Vector2 = await _resize_and_settle(ms, res)
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+
+			var base_tag := "god_mode_v2_%s/%dx%d" % [loc_code, res.x, res.y]
+
+			# 1. god_mode_drawer:tab_rules_forge (default collapsed Forge accordions)
+			var opened_ok: bool = ms.open_god_drawer_tab("rules_forge")
+			await _frames(2)
+			if not opened_ok or not drawer.is_visible_in_tree() or drawer.active_tab_index() != _GodModeDrawer.TAB_RULES_FORGE:
+				_add_runtime_finding(base_tag + "/god_mode_drawer:tab_rules_forge", "Failed to open GodModeDrawer Tab 6 (rules_forge)")
+				continue
+			_audit_tree(ms, drawer, base_tag + "/god_mode_drawer:tab_rules_forge", vp)
+			_audit_god_drawer_geometry(ms, drawer, base_tag + "/god_mode_drawer:tab_rules_forge")
+			_audit_god_arbitration_overlaps(ms, base_tag + "/god_mode_drawer:tab_rules_forge:overlaps", vp, false)
+
+			# 2. god_mode_drawer:tab_rules_forge (all Tab 6 accordions expanded)
+			for fk in [
+				"rf_storyteller",
+				"rf_create_cultivator",
+				"rf_drop_relic",
+				"rf_found_sect",
+				"rf_bless_bloodline",
+				"rf_shatter_sect",
+			]:
+				drawer._fold_states[fk] = false
+			drawer._rebuild_active_tab()
+			await _frames(2)
+			_audit_tree(ms, drawer, base_tag + "/god_mode_drawer:tab_rules_forge:expanded", vp)
+			_audit_god_drawer_geometry(ms, drawer, base_tag + "/god_mode_drawer:tab_rules_forge:expanded")
+
+			# 3. map_click_target_banner for province, tile_drop, and sect + Esc cancel verification
+			for pick_mode in ["province", "tile_drop", "sect"]:
+				var started_pick: bool = ms.begin_map_click_target_mode(pick_mode)
+				await _frames(2)
+				var b_ctx := "%s/map_click_target_banner:%s" % [base_tag, pick_mode]
+				var banner: Control = ms.get_map_click_target_banner()
+				if not started_pick or banner == null or not banner.is_visible_in_tree():
+					_add_runtime_finding(b_ctx, "MapClickTargetBanner failed to become visible for mode '%s'" % pick_mode)
+					continue
+				var br: Rect2 = banner.get_global_rect()
+				if br.size.y > 40.0 or br.size.y < 28.0:
+					_add_layout_finding(
+						b_ctx,
+						"MapClickTargetBanner",
+						"map_click_banner_height_unexpected",
+						"height=%.1f expected~36.0 rect=%s" % [br.size.y, str(br)]
+					)
+				_audit_tree(ms, banner, b_ctx, vp)
+				_audit_god_arbitration_overlaps(ms, b_ctx + ":overlaps", vp, false)
+
+				# Press Esc: must cancel cursor mode cleanly without closing GodModeDrawer
+				var esc_ev := InputEventKey.new()
+				esc_ev.pressed = true
+				esc_ev.keycode = KEY_ESCAPE
+				esc_ev.physical_keycode = KEY_ESCAPE
+				ms._unhandled_key_input(esc_ev)
+				await _frames(2)
+				if ms.is_map_click_target_mode_active() or banner.is_visible_in_tree():
+					_add_runtime_finding(b_ctx, "Esc failed to cancel map-click target mode '%s'" % pick_mode)
+				if not drawer.is_visible_in_tree():
+					_add_runtime_finding(b_ctx, "Esc closed GodModeDrawer instead of only cancelling map-click mode '%s'" % pick_mode)
+
+	drawer._fold_states = saved_folds
+	ms.cancel_map_click_target_mode(false)
+	ms._close_god_drawer()
 	ms.loc.set_locale("en")
 	await _frames(2)

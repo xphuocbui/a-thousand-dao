@@ -19,6 +19,8 @@ extends RefCounted
 const CAUSE_CONQUEST := "conquest"
 ## Legacy Vietnamese cause string retained strictly for saved-data compatibility.
 const LEGACY_CAUSE_CONQUEST := "chiến thắng"
+## Canonical cause code for divine sect-shatter territory transfers (P1-11 / R-12).
+const CAUSE_GOD_SHATTER := "god_shatter"
 
 static var _cycle_db_id: int = 0
 static var _cycle_n_places: int = -1
@@ -188,26 +190,41 @@ static func transfer(
 	GreatProjects.on_holder_changed(gd, db, target_id, before, sect_id, is_conquest_cause(cause), year, season_i)
 	var rec_name: String = str(rec.get("name", target_id))
 	var sect_name: String = str(db.get_record("sects", sect_id).get("name", sect_id))
+	var clean_cause: String = cause.strip_edges()
+	var is_god_shatter: bool = clean_cause == CAUSE_GOD_SHATTER
 	var tc_key: String = (
 		"history.territory_change_conquest"
-		if is_conquest_cause(cause)
-		else ("history.territory_change_simple" if cause.strip_edges() == "" else "history.territory_change")
+		if is_conquest_cause(clean_cause)
+		else (
+			"history.territory_change_god_shatter"
+			if is_god_shatter
+			else ("history.territory_change_simple" if clean_cause == "" else "history.territory_change")
+		)
 	)
 	var tc_params: Dictionary = {"place": rec_name, "sect": sect_name}
 	if tc_key == "history.territory_change":
-		tc_params["cause"] = cause
+		tc_params["cause"] = clean_cause
+	var fallback_vi: String = (
+		"%s về tay %s sau khi tông môn bị phá diệt." % [rec_name, sect_name]
+		if is_god_shatter
+		else (
+			"%s về tay %s." % [rec_name, sect_name]
+			if clean_cause == ""
+			else "%s về tay %s (%s)." % [rec_name, sect_name, clean_cause]
+		)
+	)
 	db.log_event(
 		year,
 		season_i,
 		"territory_change",
-		"%s về tay %s (%s)." % [rec_name, sect_name, cause],
+		fallback_vi,
 		[sect_id] + ([before] if before != "" else []),
 		places.map(func(x): return str(x)),
 		[],
 		{
 			"from": before,
 			"to": sect_id,
-			"cause": cause,
+			"cause": clean_cause,
 			"newsworthy": true,
 			"text_key": tc_key,
 			"text_params": tc_params,

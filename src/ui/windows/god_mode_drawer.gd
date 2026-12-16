@@ -27,7 +27,8 @@ signal possess_requested(pid: String)
 signal detach_requested()
 ## Emitted when the user clicks `[Branch Save]` in the drawer header.
 signal quick_branch_save_requested()
-## Emitted when the user requests picking an entity directly on the continent map (`"npc" | "place"`).
+## Emitted when the user requests picking an entity directly on the continent map
+## (`"npc" | "place" | "province" | "tile_drop" | "sect"`).
 signal pick_on_map_requested(kind: String)
 ## Emitted when the user clicks `[Open Sheet]` to sync target from the currently open character sheet.
 signal pick_open_sheet_requested()
@@ -49,6 +50,7 @@ const TAB_WEAVE: int = 1
 const TAB_WORLD: int = 2
 const TAB_INCARNATE: int = 3
 const TAB_RIPPLES: int = 4
+const TAB_RULES_FORGE: int = 5
 
 const TAB_SPECS := [
 	{"idx": TAB_SCULPT, "id": "sculpt", "key": "ui.god.tab_sculpt", "fb": "Sculpt", "icon": "badge_star_dao"},
@@ -56,7 +58,68 @@ const TAB_SPECS := [
 	{"idx": TAB_WORLD, "id": "world", "key": "ui.god.tab_world", "fb": "World", "icon": "badge_cat_era"},
 	{"idx": TAB_INCARNATE, "id": "incarnate", "key": "ui.god.tab_incarnate", "fb": "Incarnate", "icon": "badge_observer_eye"},
 	{"idx": TAB_RIPPLES, "id": "ripples", "key": "ui.god.tab_ripples", "fb": "Ripples", "icon": "badge_world_legends"},
+	{"idx": TAB_RULES_FORGE, "id": "rules_forge", "key": "ui.god.tab_rules_forge", "om_id": "god_tab_rules_forge", "fb": "Rules & Forge", "icon": "badge_auto_pause_gear"},
 ]
+
+const STORYTELLER_PRESET_IDS: Array[String] = [
+	"standard",
+	"peaceful_dao",
+	"turbulent_jianghu",
+	"cataclysmic_chaos",
+]
+
+const STORYTELLER_DIAL_SPECS := [
+	{"key": "mortality_mult", "om_id": "dial_mortality_mult", "fb": "Mortality", "min": 0.5, "max": 2.0, "step": 0.05},
+	{"key": "breakthrough_mult", "om_id": "dial_breakthrough_mult", "fb": "Breakthrough", "min": 0.5, "max": 2.0, "step": 0.05},
+	{"key": "qi_mult", "om_id": "dial_qi_mult", "fb": "World Qi", "min": 0.5, "max": 2.0, "step": 0.05},
+	{"key": "war_mult", "om_id": "dial_war_mult", "fb": "Sect War", "min": 0.5, "max": 2.0, "step": 0.05},
+	{"key": "arc_tempo_mult", "om_id": "dial_arc_tempo_mult", "fb": "Arc Tempo", "min": 0.5, "max": 2.5, "step": 0.05},
+	{"key": "crisis_freq_mult", "om_id": "dial_crisis_freq_mult", "fb": "Crisis Freq", "min": 0.5, "max": 2.5, "step": 0.05},
+]
+
+const DEFAULT_STORYTELLER_PRESETS := {
+	"standard": {
+		"mortality_mult": 1.0,
+		"breakthrough_mult": 1.0,
+		"qi_mult": 1.0,
+		"war_mult": 1.0,
+		"arc_tempo_mult": 1.0,
+		"crisis_freq_mult": 1.0,
+		"bypass_caps": false,
+	},
+	"peaceful_dao": {
+		"mortality_mult": 0.7,
+		"breakthrough_mult": 1.15,
+		"qi_mult": 1.15,
+		"war_mult": 0.6,
+		"arc_tempo_mult": 0.85,
+		"crisis_freq_mult": 0.6,
+		"bypass_caps": false,
+	},
+	"turbulent_jianghu": {
+		"mortality_mult": 1.25,
+		"breakthrough_mult": 1.1,
+		"qi_mult": 1.0,
+		"war_mult": 1.4,
+		"arc_tempo_mult": 1.5,
+		"crisis_freq_mult": 1.4,
+		"bypass_caps": false,
+	},
+	"cataclysmic_chaos": {
+		"mortality_mult": 1.75,
+		"breakthrough_mult": 1.35,
+		"qi_mult": 1.3,
+		"war_mult": 1.9,
+		"arc_tempo_mult": 2.2,
+		"crisis_freq_mult": 2.2,
+		"bypass_caps": false,
+	},
+}
+
+const FORGE_ELEMENTS: Array[String] = ["kim", "moc", "thuy", "hoa", "tho"]
+const FORGE_ALIGNMENTS: Array[String] = ["chinh", "trung", "ma"]
+const FORGE_CULTIVATOR_CAP: int = 32
+const FORGE_RELIC_LURE_CAP: int = 64
 
 const TIE_KINDS: Array[String] = [
 	"friend",
@@ -163,6 +226,12 @@ const OP_FALLBACKS := {
 	"shift_land_qi": "Shift Land Qi",
 	"edit_sect_politics": "Sect Politics",
 	"edit_sect_treasury": "Sect Treasury",
+	"set_storyteller_rules": "Storyteller World Rules",
+	"create_cultivator": "Forge Cultivator",
+	"drop_relic_lure": "Drop Relic Lure",
+	"found_sect": "Found Sect",
+	"shatter_sect": "Shatter Sect",
+	"bless_bloodline": "Bless Bloodline",
 }
 
 const STONE_PRESETS: Array[Array] = [
@@ -239,6 +308,68 @@ const DEFAULT_STORY_SEEDS: Array = [
 			{"op": "trigger_tribulation", "target_role": "primary_npc"},
 		],
 	},
+	{
+		"id": "spark_coalition",
+		"title_key": "ui.god.seed.spark_coalition.title",
+		"title_fb": "Spark Coalition",
+		"desc_key": "ui.god.seed.spark_coalition.desc",
+		"desc_fb": "Unite rival sects against the continent's foremost hegemon and ignite a grand coalition war.",
+		"is_cinnabar": true,
+		"ops_template": [
+			{"op": "edit_sect_politics", "action": "set_relation", "sect_id": "$primary_sect", "other_sect_id": "$secondary_sect", "relation": "war"},
+			{"op": "edit_sect_treasury", "sect_id": "$primary_sect", "delta_stones": 150000},
+		],
+	},
+	{
+		"id": "rise_of_new_dynasty",
+		"title_key": "ui.god.seed.rise_of_new_dynasty.title",
+		"title_fb": "Rise of a New Dynasty",
+		"desc_key": "ui.god.seed.rise_of_new_dynasty.desc",
+		"desc_fb": "Found a fresh sect at a chosen province, bless its bloodline, and endow its founder with Spirit Stones.",
+		"is_cinnabar": false,
+		"ops_template": [
+			{"op": "grant_stones", "target_id": "$primary_npc", "amount": 50000},
+			{"op": "found_sect", "name": "New Dawn Sect", "place_id": "$primary_place", "founder_id": "$primary_npc", "alignment": "chinh", "treasury_lt": 80000},
+			{"op": "bless_bloodline", "lineage_id": "", "person_id": "$primary_npc"},
+		],
+	},
+	{
+		"id": "shatter_the_hegemon",
+		"title_key": "ui.god.seed.shatter_the_hegemon.title",
+		"title_fb": "Shatter the Hegemon",
+		"desc_key": "ui.god.seed.shatter_the_hegemon.desc",
+		"desc_fb": "Shatter a dominant sect into permanent ruins and scatter its legacy across the realm.",
+		"is_cinnabar": true,
+		"ops_template": [
+			{"op": "shatter_sect", "sect_id": "$primary_sect", "conqueror_sect_id": "$secondary_sect"},
+		],
+	},
+	{
+		"id": "relic_bloodbath",
+		"title_key": "ui.god.seed.relic_bloodbath.title",
+		"title_fb": "Relic Bloodbath",
+		"desc_key": "ui.god.seed.relic_bloodbath.desc",
+		"desc_fb": "Drop a Heaven-tier Relic Lure at a storied site and draw two fierce rivals to its gates.",
+		"is_cinnabar": false,
+		"ops_template": [
+			{"op": "drop_relic_lure", "place_id": "$primary_place", "tier": 3, "element": "hoa"},
+			{"op": "relocate_npc", "target_id": "$primary_npc", "place_id": "$primary_place"},
+			{"op": "relocate_npc", "target_id": "$secondary_npc", "place_id": "$primary_place"},
+			{"op": "edit_tie", "a_id": "$primary_npc", "b_id": "$secondary_npc", "tie_kind": "feud"},
+		],
+	},
+	{
+		"id": "age_of_cataclysm",
+		"title_key": "ui.god.seed.age_of_cataclysm.title",
+		"title_fb": "Age of Cataclysm",
+		"desc_key": "ui.god.seed.age_of_cataclysm.desc",
+		"desc_fb": "Shift world rules to Cataclysmic Chaos and unleash a continental crisis across the chosen region.",
+		"is_cinnabar": true,
+		"ops_template": [
+			{"op": "set_storyteller_rules", "preset": "cataclysmic_chaos", "mortality_mult": 1.75, "breakthrough_mult": 1.35, "qi_mult": 1.3, "war_mult": 1.9, "arc_tempo_mult": 2.2, "crisis_freq_mult": 2.2, "bypass_caps": false},
+			{"op": "trigger_world_cycle", "cycle_id": "beast_tide", "region_id": "$primary_place_region"},
+		],
+	},
 ]
 
 const RIPPLES_PAGE_SIZE: int = 8
@@ -300,6 +431,45 @@ var _ripples_page: int = 0
 var _ripples_expanded: Dictionary = {}  # intervention_id -> bool
 var _last_ripples_payload: Dictionary = {}
 
+# Tab 6 (Rules & Forge) persistent working state
+var _storyteller_cfg: Dictionary = {}
+var _rules_preset: String = "standard"
+var _rules_dials: Dictionary = {
+	"mortality_mult": 1.0,
+	"breakthrough_mult": 1.0,
+	"qi_mult": 1.0,
+	"war_mult": 1.0,
+	"arc_tempo_mult": 1.0,
+	"crisis_freq_mult": 1.0,
+}
+var _rules_bypass_caps: bool = false
+var _rules_dirty: bool = false
+var _rules_synced_rev: int = -1
+var _story_seed_overrides: Dictionary = {}  # seed_id -> Dictionary overrides
+var _forge_cult_name: String = ""
+var _forge_cult_realm: int = 0
+var _forge_cult_element: String = "kim"
+var _forge_cult_sect_id: String = ""
+var _forge_cult_place_id: String = ""
+var _forge_cult_purse: int = 1000
+var _forge_cult_trait_id: String = ""
+var _forge_relic_place_id: String = ""
+var _forge_relic_tier: int = 2
+var _forge_relic_element: String = "kim"
+var _forge_sect_name: String = ""
+var _forge_sect_place_id: String = ""
+var _forge_sect_founder_id: String = ""
+var _forge_sect_alignment: String = "chinh"
+var _forge_sect_treasury: int = 50000
+var _forge_bless_lineage_id: String = ""
+var _forge_bless_person_id: String = ""
+var _forge_shatter_sect_id: String = ""
+var _forge_shatter_conqueror_id: String = ""
+var _pending_map_pick_slot: String = ""
+var _map_pick_rev_by_slot: Dictionary = {}
+var _map_pick_label_by_slot: Dictionary = {}
+var _cached_lineages: Array[Dictionary] = []
+
 # Accordion folded state memory (section_key -> bool folded)
 var _fold_states: Dictionary = {
 	"sculpt_stones": false,
@@ -314,6 +484,12 @@ var _fold_states: Dictionary = {
 	"world_qi": false,
 	"world_cycles": true,
 	"world_sects": true,
+	"rf_storyteller": false,
+	"rf_create_cultivator": true,
+	"rf_drop_relic": true,
+	"rf_found_sect": true,
+	"rf_bless_bloodline": true,
+	"rf_shatter_sect": true,
 }
 
 # Active inline Cancel-first confirmation state: {key, title, lines, confirm_label, is_cinnabar, payload}
@@ -470,9 +646,9 @@ func set_busy(busy: bool) -> void:
 		refresh_from_session(_session)
 
 
-## Opens/switches the drawer to [param tab_index] (`0..4`) pre-targeted to an NPC, Sect, or Place.
+## Opens/switches the drawer to [param tab_index] (`0..5`) pre-targeted to an NPC, Sect, or Place.
 func open_for_target(tab_index: int, target_kind: String, target_id: String) -> void:
-	var norm_tab: int = clampi(tab_index, TAB_SCULPT, TAB_RIPPLES)
+	var norm_tab: int = clampi(tab_index, TAB_SCULPT, TAB_RULES_FORGE)
 	var clean_kind: String = target_kind.strip_edges().to_lower()
 	var clean_id: String = target_id.strip_edges()
 	_armed_confirm.clear()
@@ -482,15 +658,24 @@ func open_for_target(tab_index: int, target_kind: String, target_id: String) -> 
 				_target_npc_id = clean_id
 				_fighter_a_id = clean_id
 				_tie_a_id = clean_id
+				_forge_sect_founder_id = clean_id
+				_forge_bless_person_id = clean_id
 		"sect":
 			if clean_id != "":
 				_sect_a_id = clean_id
+				_forge_shatter_sect_id = clean_id
 				_fold_states["world_sects"] = false
 		"place", "province":
 			if clean_id != "":
 				_target_place_id = clean_id
 				_relocate_place_id = clean_id
+				_forge_cult_place_id = clean_id
+				_forge_sect_place_id = clean_id
 				_fold_states["world_qi"] = false
+		"tile_drop":
+			if clean_id != "":
+				_forge_relic_place_id = clean_id
+				_target_place_id = clean_id
 	_active_tab = norm_tab
 	visible = true
 	_update_tab_styles()
@@ -498,6 +683,224 @@ func open_for_target(tab_index: int, target_kind: String, target_id: String) -> 
 		refresh_from_session(_session)
 	else:
 		_rebuild_active_tab()
+
+
+## Switches directly to a drawer tab by string ID (`"sculpt" | "weave" | "world" | "incarnate" | "ripples" | "rules_forge"`)
+## or integer index (`0..5`). Returns `true` when matched.
+func select_tab(tab_id: Variant) -> bool:
+	var target_idx: int = -1
+	if tab_id is int:
+		var iv: int = int(tab_id)
+		if iv >= TAB_SCULPT and iv <= TAB_RULES_FORGE:
+			target_idx = iv
+	else:
+		var sid: String = str(tab_id).strip_edges().to_lower()
+		for spec_v in TAB_SPECS:
+			var spec: Dictionary = spec_v as Dictionary
+			if str(spec.get("id", "")).to_lower() == sid:
+				target_idx = int(spec.get("idx", -1))
+				break
+	if target_idx < 0:
+		return false
+	_active_tab = target_idx
+	_armed_confirm.clear()
+	_update_tab_styles()
+	_rebuild_active_tab()
+	return true
+
+
+## Applies a target resolved from Map-Click Cursor Mode (`"province" | "tile_drop" | "sect" | "npc" | "place"`),
+## stamping the revision captured at pick time for server-side `expected_state_revision` staleness checks.
+func set_picked_map_target(
+	kind: String, target_id: String, label: String = "", captured_revision: int = -1
+) -> void:
+	var clean_kind: String = kind.strip_edges().to_lower()
+	var clean_id: String = target_id.strip_edges()
+	if clean_id == "":
+		return
+	var rev: int = captured_revision if captured_revision >= 0 else _expected_rev()
+	var disp_lbl: String = label.strip_edges()
+	var slot: String = _pending_map_pick_slot
+	_pending_map_pick_slot = ""
+	match clean_kind:
+		"province":
+			if disp_lbl == "":
+				disp_lbl = _place_name(clean_id)
+			_target_place_id = clean_id
+			if slot == "cult_place":
+				_forge_cult_place_id = clean_id
+				_map_pick_rev_by_slot["cult_place"] = rev
+				_map_pick_label_by_slot["cult_place"] = disp_lbl
+			elif slot == "sect_place":
+				_forge_sect_place_id = clean_id
+				_map_pick_rev_by_slot["sect_place"] = rev
+				_map_pick_label_by_slot["sect_place"] = disp_lbl
+			else:
+				_forge_cult_place_id = clean_id
+				_forge_sect_place_id = clean_id
+				_map_pick_rev_by_slot["cult_place"] = rev
+				_map_pick_rev_by_slot["sect_place"] = rev
+				_map_pick_label_by_slot["cult_place"] = disp_lbl
+				_map_pick_label_by_slot["sect_place"] = disp_lbl
+			_map_pick_rev_by_slot["province"] = rev
+			_map_pick_label_by_slot["province"] = disp_lbl
+		"tile_drop":
+			if disp_lbl == "":
+				disp_lbl = _place_name(clean_id)
+			_forge_relic_place_id = clean_id
+			_target_place_id = clean_id
+			_map_pick_rev_by_slot["relic_place"] = rev
+			_map_pick_rev_by_slot["tile_drop"] = rev
+			_map_pick_label_by_slot["relic_place"] = disp_lbl
+			_map_pick_label_by_slot["tile_drop"] = disp_lbl
+		"sect":
+			if disp_lbl == "":
+				disp_lbl = _sect_name(clean_id)
+			_forge_shatter_sect_id = clean_id
+			_sect_a_id = clean_id
+			_map_pick_rev_by_slot["shatter_sect"] = rev
+			_map_pick_rev_by_slot["sect"] = rev
+			_map_pick_label_by_slot["shatter_sect"] = disp_lbl
+			_map_pick_label_by_slot["sect"] = disp_lbl
+		"npc", "person", "character":
+			if disp_lbl == "":
+				disp_lbl = _npc_name(clean_id)
+			_target_npc_id = clean_id
+			_fighter_a_id = clean_id
+			_tie_a_id = clean_id
+			_forge_sect_founder_id = clean_id
+			_forge_bless_person_id = clean_id
+			_map_pick_rev_by_slot["npc"] = rev
+			_map_pick_label_by_slot["npc"] = disp_lbl
+		_:
+			if disp_lbl == "":
+				disp_lbl = _place_name(clean_id)
+			_target_place_id = clean_id
+			_relocate_place_id = clean_id
+			_map_pick_rev_by_slot["place"] = rev
+			_map_pick_label_by_slot["place"] = disp_lbl
+	_armed_confirm.clear()
+	show_reply(
+		_om("map_pick_selected", "text", {"label": disp_lbl}, "Map target set: {label}"),
+		"",
+		"",
+		false
+	)
+	_rebuild_active_tab()
+
+
+## Returns the currently picked map target and captured revision for [param kind].
+func get_picked_map_target(kind: String) -> Dictionary:
+	var k: String = kind.strip_edges().to_lower()
+	match k:
+		"province", "cult_place":
+			return {
+				"id": _forge_cult_place_id,
+				"label": str(_map_pick_label_by_slot.get(k, _place_name(_forge_cult_place_id))),
+				"expected_state_revision": int(_map_pick_rev_by_slot.get(k, _map_pick_rev_by_slot.get("cult_place", _expected_rev()))),
+			}
+		"sect_place":
+			return {
+				"id": _forge_sect_place_id,
+				"label": str(_map_pick_label_by_slot.get("sect_place", _place_name(_forge_sect_place_id))),
+				"expected_state_revision": int(_map_pick_rev_by_slot.get("sect_place", _expected_rev())),
+			}
+		"tile_drop", "relic_place":
+			return {
+				"id": _forge_relic_place_id,
+				"label": str(_map_pick_label_by_slot.get("relic_place", _place_name(_forge_relic_place_id))),
+				"expected_state_revision": int(_map_pick_rev_by_slot.get("relic_place", _expected_rev())),
+			}
+		"sect", "shatter_sect":
+			return {
+				"id": _forge_shatter_sect_id,
+				"label": str(_map_pick_label_by_slot.get("shatter_sect", _sect_name(_forge_shatter_sect_id))),
+				"expected_state_revision": int(_map_pick_rev_by_slot.get("shatter_sect", _expected_rev())),
+			}
+		_:
+			return {
+				"id": _target_place_id,
+				"label": _place_name(_target_place_id),
+				"expected_state_revision": int(_map_pick_rev_by_slot.get(k, _expected_rev())),
+			}
+
+
+## Returns a read-only copy of the active Tab 6 Storyteller World Rules state.
+func get_storyteller_rules_state() -> Dictionary:
+	var out: Dictionary = _rules_dials.duplicate(true)
+	out["preset"] = _rules_preset
+	out["bypass_caps"] = _rules_bypass_caps
+	return out
+
+
+## Applies one of the 4 named Storyteller presets (`standard`, `peaceful_dao`, `turbulent_jianghu`, `cataclysmic_chaos`).
+func apply_storyteller_preset(preset_id: String) -> bool:
+	var pid: String = preset_id.strip_edges().to_lower()
+	var presets_map: Dictionary = _storyteller_presets_map()
+	if not presets_map.has(pid) or not (presets_map[pid] is Dictionary):
+		return false
+	var pdict: Dictionary = presets_map[pid] as Dictionary
+	_rules_preset = pid
+	for spec_v in STORYTELLER_DIAL_SPECS:
+		var dk: String = str((spec_v as Dictionary)["key"])
+		_rules_dials[dk] = _clamp_dial(dk, float(pdict.get(dk, 1.0)))
+	_rules_bypass_caps = bool(pdict.get("bypass_caps", false))
+	_rules_dirty = true
+	_armed_confirm.clear()
+	if _active_tab == TAB_RULES_FORGE:
+		_rebuild_active_tab()
+	return true
+
+
+## Clamps and updates a single Storyteller dial value, switching the preset tag to `"custom"`.
+func set_storyteller_dial_value(dial_key: String, value: float) -> float:
+	var dk: String = dial_key.strip_edges()
+	if not _rules_dials.has(dk):
+		return 1.0
+	var clamped: float = _clamp_dial(dk, value)
+	_rules_dials[dk] = clamped
+	_rules_preset = "custom"
+	_rules_dirty = true
+	return clamped
+
+
+## Clears stale map-pick revisions and re-arms Storyteller rule re-sync after a committed op or seed.
+func on_op_committed(op: String) -> void:
+	_map_pick_rev_by_slot.clear()
+	if op == "set_storyteller_rules" or op.begins_with("seed:"):
+		_rules_dirty = false
+		_rules_synced_rev = -1
+
+
+## Sets optional per-seed target overrides passed into `session.story_seed_preview()` and `session.run_story_seed()`.
+func set_story_seed_overrides(seed_id: String, overrides: Dictionary) -> void:
+	var sid: String = seed_id.strip_edges()
+	if sid == "":
+		return
+	if overrides.is_empty():
+		_story_seed_overrides.erase(sid)
+	else:
+		_story_seed_overrides[sid] = overrides.duplicate(true)
+	if _active_tab == TAB_WEAVE:
+		_rebuild_active_tab()
+
+
+## Clears stored overrides for [param seed_id] (or all seeds when empty).
+func clear_story_seed_overrides(seed_id: String = "") -> void:
+	var sid: String = seed_id.strip_edges()
+	if sid == "":
+		_story_seed_overrides.clear()
+	else:
+		_story_seed_overrides.erase(sid)
+	if _active_tab == TAB_WEAVE:
+		_rebuild_active_tab()
+
+
+## Returns active overrides for [param seed_id] (empty dictionary when none are set).
+func get_story_seed_overrides(seed_id: String) -> Dictionary:
+	var sid: String = seed_id.strip_edges()
+	var ov_v: Variant = _story_seed_overrides.get(sid, null)
+	return (ov_v as Dictionary).duplicate(true) if ov_v is Dictionary else {}
 
 
 ## Switches to the Ripples tab, filters to [param intervention_id], refreshes from session,
@@ -596,6 +999,42 @@ func reset_session() -> void:
 	_ripples_page = 0
 	_ripples_expanded.clear()
 	_last_ripples_payload = {}
+	_rules_preset = "standard"
+	_rules_dials = {
+		"mortality_mult": 1.0,
+		"breakthrough_mult": 1.0,
+		"qi_mult": 1.0,
+		"war_mult": 1.0,
+		"arc_tempo_mult": 1.0,
+		"crisis_freq_mult": 1.0,
+	}
+	_rules_bypass_caps = false
+	_rules_dirty = false
+	_rules_synced_rev = -1
+	_story_seed_overrides.clear()
+	_forge_cult_name = ""
+	_forge_cult_realm = 0
+	_forge_cult_element = "kim"
+	_forge_cult_sect_id = ""
+	_forge_cult_place_id = ""
+	_forge_cult_purse = 1000
+	_forge_cult_trait_id = ""
+	_forge_relic_place_id = ""
+	_forge_relic_tier = 2
+	_forge_relic_element = "kim"
+	_forge_sect_name = ""
+	_forge_sect_place_id = ""
+	_forge_sect_founder_id = ""
+	_forge_sect_alignment = "chinh"
+	_forge_sect_treasury = 50000
+	_forge_bless_lineage_id = ""
+	_forge_bless_person_id = ""
+	_forge_shatter_sect_id = ""
+	_forge_shatter_conqueror_id = ""
+	_pending_map_pick_slot = ""
+	_map_pick_rev_by_slot.clear()
+	_map_pick_label_by_slot.clear()
+	_cached_lineages.clear()
 	_armed_confirm.clear()
 	_cached_npcs.clear()
 	_cached_places.clear()
@@ -614,7 +1053,7 @@ func reset_session() -> void:
 	_rebuild_active_tab()
 
 
-## Returns the currently active tab index (`0..4`).
+## Returns the currently active tab index (`0..5`).
 func active_tab_index() -> int:
 	return _active_tab
 
@@ -641,6 +1080,77 @@ func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	for pk in params:
 		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
 	return tpl
+
+
+## Resolves a localized record field from `assets/data/l10n/{en,vi}/observer_mode.json`
+## (supporting `en`, `vi`, and `+40%` `en_PSEUDO` automatically) with safe token substitution.
+func _om(record_id: String, field: String = "name", params: Dictionary = {}, fallback: String = "") -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("observer_mode", record_id, field)
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback if fallback != "" else record_id
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
+	return tpl
+
+
+func _storyteller_presets_map() -> Dictionary:
+	var raw_p: Variant = _storyteller_cfg.get("presets", null)
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		return raw_p as Dictionary
+	return DEFAULT_STORYTELLER_PRESETS
+
+
+func _dial_bounds(dial_key: String) -> Vector2:
+	var raw_b: Variant = _storyteller_cfg.get("bounds", null)
+	if raw_b is Dictionary and (raw_b as Dictionary).has(dial_key):
+		var pair_v: Variant = (raw_b as Dictionary)[dial_key]
+		if pair_v is Array and (pair_v as Array).size() >= 2:
+			return Vector2(float((pair_v as Array)[0]), float((pair_v as Array)[1]))
+	for spec_v in STORYTELLER_DIAL_SPECS:
+		var sp: Dictionary = spec_v as Dictionary
+		if str(sp.get("key", "")) == dial_key:
+			return Vector2(float(sp.get("min", 0.5)), float(sp.get("max", 2.0)))
+	return Vector2(0.5, 2.0)
+
+
+func _clamp_dial(dial_key: String, raw_val: float) -> float:
+	var b: Vector2 = _dial_bounds(dial_key)
+	var v: float = clampf(raw_val, b.x, b.y)
+	return snappedf(v, 0.05)
+
+
+func _forge_target_rev(slot: String) -> int:
+	if _map_pick_rev_by_slot.has(slot):
+		var r: int = int(_map_pick_rev_by_slot[slot])
+		if r >= 0:
+			return r
+	return _expected_rev()
+
+
+func _style_paper_line_edit(le: LineEdit) -> void:
+	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	le.custom_minimum_size = Vector2(0.0, 30.0)
+	le.focus_mode = Control.FOCUS_ALL
+	var le_sb: StyleBoxFlat = _W.sb(Color("#FBF5E4"), Color("#6E5436"), 1, 3, 6.0, 3.0)
+	var le_ro: StyleBoxFlat = _W.sb(Color("#EAE0C2"), Color("#8A7456"), 1, 3, 6.0, 3.0)
+	le.add_theme_stylebox_override(&"normal", le_sb)
+	le.add_theme_stylebox_override(&"read_only", le_ro)
+	le.add_theme_stylebox_override(&"focus", _focus_ring())
+	le.add_theme_color_override(&"font_color", Illustrated.INK)
+	le.add_theme_color_override(&"font_placeholder_color", Color("#6B5A45"))
+	le.add_theme_color_override(&"font_uneditable_color", Color("#5B4A38"))
+	le.add_theme_color_override(&"caret_color", Illustrated.INK)
+	le.add_theme_color_override(&"selection_color", Color("#C9A25A", 0.45))
+	le.add_theme_font_size_override(&"font_size", 12)
 
 
 func _busy_text() -> String:
@@ -1498,9 +2008,17 @@ func _update_chrome_labels() -> void:
 	for i in mini(_tab_buttons.size(), TAB_SPECS.size()):
 		var spec: Dictionary = TAB_SPECS[i] as Dictionary
 		var b: Button = _tab_buttons[i]
-		b.text = _t(str(spec["key"]), {}, str(spec["fb"]))
-		b.accessibility_name = b.text
-		TooltipLayer.set_tip(b, b.text)
+		var tab_key: String = str(spec.get("key", ""))
+		var om_id: String = str(spec.get("om_id", ""))
+		var loc_ref_cur: Loc = _loc()
+		if om_id != "" and (loc_ref_cur == null or not loc_ref_cur.has_key(tab_key)):
+			b.text = _om(om_id, "name", {}, str(spec.get("fb", "")))
+			b.accessibility_name = b.text
+			TooltipLayer.set_tip(b, _om(om_id, "tip", {}, b.text))
+		else:
+			b.text = _t(tab_key, {}, str(spec.get("fb", "")))
+			b.accessibility_name = b.text
+			TooltipLayer.set_tip(b, b.text)
 	_update_tab_styles()
 
 
@@ -1540,15 +2058,26 @@ func _load_observer_cfg() -> void:
 	var cfg: Dictionary = _read_json_dict("res://assets/data/observer_mode.json")
 	if cfg.get("interventions", null) is Dictionary:
 		_interventions_cfg = (cfg["interventions"] as Dictionary).duplicate(true)
+	if cfg.get("storyteller_rules", null) is Dictionary:
+		_storyteller_cfg = (cfg["storyteller_rules"] as Dictionary).duplicate(true)
 	_catalog_story_seeds.clear()
+	var seen_seed_ids: Dictionary = {}
 	var raw_seeds: Variant = cfg.get("story_seeds", null)
 	if raw_seeds is Array and not (raw_seeds as Array).is_empty():
 		for raw_s in raw_seeds as Array:
 			if raw_s is Dictionary:
-				_catalog_story_seeds.append((raw_s as Dictionary).duplicate(true))
-	if _catalog_story_seeds.is_empty():
-		for raw_def in DEFAULT_STORY_SEEDS:
-			_catalog_story_seeds.append((raw_def as Dictionary).duplicate(true))
+				var sd_copy: Dictionary = (raw_s as Dictionary).duplicate(true)
+				var s_id: String = str(sd_copy.get("id", "")).strip_edges()
+				if s_id != "" and not seen_seed_ids.has(s_id):
+					seen_seed_ids[s_id] = true
+					_catalog_story_seeds.append(sd_copy)
+	# Ensure all 10 canonical Story Seeds (5 original + 5 Grand-Sim v2) are present without duplicates.
+	for raw_def in DEFAULT_STORY_SEEDS:
+		var def_d: Dictionary = (raw_def as Dictionary).duplicate(true)
+		var def_id: String = str(def_d.get("id", "")).strip_edges()
+		if def_id != "" and not seen_seed_ids.has(def_id):
+			seen_seed_ids[def_id] = true
+			_catalog_story_seeds.append(def_d)
 	if _selected_seed_id == "" and not _catalog_story_seeds.is_empty():
 		_selected_seed_id = str(_catalog_story_seeds[0].get("id", ""))
 
@@ -1621,7 +2150,14 @@ func _op_display_label(op_id: String) -> String:
 	var clean_op: String = op_id.strip_edges()
 	if clean_op == "":
 		return _t("ui.god.title", {}, "Thiên Đạo")
-	return _t("ui.god.op." + clean_op, {}, str(OP_FALLBACKS.get(clean_op, clean_op.replace("_", " ").capitalize())))
+	var l: Loc = _loc()
+	var po_key: String = "ui.god.op." + clean_op
+	if l != null and l.has_key(po_key):
+		return l.t(po_key)
+	var om_hit: String = _om("divine_" + clean_op, "name", {}, "")
+	if om_hit != "" and om_hit != ("divine_" + clean_op):
+		return om_hit
+	return _t(po_key, {}, str(OP_FALLBACKS.get(clean_op, clean_op.replace("_", " ").capitalize())))
 
 
 func _call_picker_candidates(kind: String, query: String = "", limit: int = 300) -> Array:
@@ -2016,7 +2552,74 @@ func _refresh_session_caches() -> void:
 			"label": str(sd.get("name", sid)),
 			"sub": str(sd.get("kind", "")).capitalize(),
 			"treasury": int(sd.get("treasury", 0)),
+			"hq_place_id": str(sd.get("hq_place_id", sd.get("seat_place_id", sd.get("place_id", "")))).strip_edges(),
 		})
+
+	# Dao Lineages via GameQuery picker candidates + GameQuery.map_lens_data("legacy_ruins") (read-only facade)
+	_cached_lineages.clear()
+	var seen_lin: Dictionary = {}
+	for raw_lc in _call_picker_candidates("lineage", "", 200):
+		if not (raw_lc is Dictionary):
+			continue
+		var lcd: Dictionary = raw_lc as Dictionary
+		var lid: String = str(lcd.get("id", lcd.get("lineage_id", ""))).strip_edges()
+		if lid == "" or seen_lin.has(lid):
+			continue
+		seen_lin[lid] = true
+		_cached_lineages.append({
+			"id": lid,
+			"label": str(lcd.get("label", lcd.get("name", lid))),
+			"sub": str(lcd.get("sub", "")),
+		})
+	var ruins_lens: Dictionary = GameQuery.map_lens_data(_session, "legacy_ruins")
+	var lens_places: Variant = ruins_lens.get("places", null)
+	if lens_places is Dictionary:
+		for raw_plk in (lens_places as Dictionary).keys():
+			var lentry_v: Variant = (lens_places as Dictionary)[raw_plk]
+			if not (lentry_v is Dictionary):
+				continue
+			var lentry: Dictionary = lentry_v as Dictionary
+			if str(lentry.get("pin_kind", "")) != "lineage_seat":
+				continue
+			var lid2: String = str(lentry.get("ref_id", "")).strip_edges()
+			if lid2 == "" or seen_lin.has(lid2):
+				continue
+			seen_lin[lid2] = true
+			_cached_lineages.append({
+				"id": lid2,
+				"label": str(lentry.get("label", lid2)),
+				"sub": _place_name(str(raw_plk)),
+			})
+
+	# Sync Storyteller World Rules from live session whenever state_revision changes and
+	# the user has no unsaved local dial edits (`_rules_dirty == false`).
+	var rules_src: Dictionary = {}
+	if _session != null and not _busy:
+		var live_r: Dictionary = _session.storyteller_rules()
+		if not live_r.is_empty():
+			rules_src = live_r
+	if rules_src.is_empty() and obs_sum.get("storyteller_rules", null) is Dictionary:
+		rules_src = obs_sum["storyteller_rules"] as Dictionary
+	if rules_src.is_empty():
+		var pv_rules: Dictionary = _safe_preview("set_storyteller_rules", {})
+		if pv_rules.get("before", null) is Dictionary:
+			rules_src = pv_rules["before"] as Dictionary
+		elif pv_rules.get("current", null) is Dictionary:
+			rules_src = pv_rules["current"] as Dictionary
+		elif pv_rules.get("rules", null) is Dictionary:
+			rules_src = pv_rules["rules"] as Dictionary
+	var cur_rev: int = _expected_rev()
+	if not rules_src.is_empty() and not _rules_dirty and (_rules_synced_rev != cur_rev or _rules_synced_rev < 0):
+		_rules_synced_rev = cur_rev
+		var p_in: String = str(rules_src.get("preset", _rules_preset)).strip_edges().to_lower()
+		if p_in != "":
+			_rules_preset = p_in
+		for spec_v in STORYTELLER_DIAL_SPECS:
+			var dk: String = str((spec_v as Dictionary)["key"])
+			if rules_src.has(dk):
+				_rules_dials[dk] = _clamp_dial(dk, float(rules_src.get(dk, 1.0)))
+		if rules_src.has("bypass_caps"):
+			_rules_bypass_caps = bool(rules_src.get("bypass_caps", false))
 
 
 func _sync_default_targets() -> void:
@@ -2047,6 +2650,20 @@ func _sync_default_targets() -> void:
 			if str(srec["id"]) != _sect_a_id:
 				_sect_b_id = str(srec["id"])
 				break
+	if _forge_cult_place_id == "":
+		_forge_cult_place_id = _target_place_id
+	if _forge_relic_place_id == "":
+		_forge_relic_place_id = _target_place_id
+	if _forge_sect_place_id == "":
+		_forge_sect_place_id = _target_place_id
+	if _forge_sect_founder_id == "":
+		_forge_sect_founder_id = _target_npc_id
+	if _forge_bless_person_id == "":
+		_forge_bless_person_id = _target_npc_id
+	if _forge_bless_lineage_id == "" and not _cached_lineages.is_empty():
+		_forge_bless_lineage_id = str(_cached_lineages[0]["id"])
+	if _forge_shatter_sect_id == "":
+		_forge_shatter_sect_id = _sect_a_id
 
 
 func _label_for_id(items: Array[Dictionary], target_id: String, empty_fb: String) -> String:
@@ -2066,7 +2683,7 @@ func _npc_name(pid: String) -> String:
 	for it in _cached_npcs:
 		if str(it.get("id", "")) == pid:
 			return str(it.get("label", pid))
-	if _session != null:
+	if _session != null and not _busy:
 		var pd: Dictionary = GameQuery.person(_session, pid)
 		if not pd.is_empty():
 			return str(pd.get("name", pid))
@@ -2079,6 +2696,10 @@ func _place_name(plid: String) -> String:
 	for it in _cached_places:
 		if str(it.get("id", "")) == plid:
 			return str(it.get("label", plid))
+	if _session != null and not _busy:
+		var pd: Dictionary = GameQuery.place(_session, plid)
+		if not pd.is_empty():
+			return str(pd.get("name", plid))
 	return plid
 
 
@@ -2088,6 +2709,12 @@ func _sect_name(sid: String) -> String:
 	for it in _cached_sects:
 		if str(it.get("id", "")) == sid:
 			return str(it.get("label", sid))
+	if _session != null and not _busy:
+		var sd: Dictionary = GameQuery.sect(_session, sid, 0)
+		var s_inner: Dictionary = sd.get("sect", {}) as Dictionary if sd.get("sect", null) is Dictionary else sd
+		var sname: String = str(s_inner.get("name", "")).strip_edges()
+		if sname != "":
+			return sname
 	return sid
 
 
@@ -2097,7 +2724,7 @@ func _safe_preview(op: String, params: Dictionary) -> Dictionary:
 	return GameQuery.god_mode_preview(_session, op, params)
 
 
-func _format_reason_copy(reason: String) -> String:
+func _format_reason_copy(reason: String, ctx: Dictionary = {}) -> String:
 	match reason:
 		"target_dead", "dead_target":
 			return _t("ui.god.reason.target_dead", {}, "Unavailable: cultivator has already fallen.")
@@ -2173,28 +2800,127 @@ func _format_reason_copy(reason: String) -> String:
 			return _t("ui.god.reason.not_sect_member", {}, "Successor must be a living member of this sect.")
 		"sect_fallen":
 			return _t("ui.god.reason.sect_fallen", {}, "Selected sect has already fallen.")
+		"stale_target":
+			return _om("err_stale_target", "text", {}, "The world shifted after this target was selected. Pick again to confirm.")
+		"last_active_market":
+			return _om("err_last_active_market", "text", {}, "Blocked: shattering this sect would leave zero active markets across the continent.")
+		"god_created_cap_exceeded", "god_spawn_cap", "god_spawn_cap_reached":
+			var cap_c: int = int(ctx.get("max_god_created_cultivators", ctx.get("cap", FORGE_CULTIVATOR_CAP)))
+			return _om("err_god_created_cap_exceeded", "text", {"cap": cap_c}, "Maximum forged cultivators ({cap}) reached.")
+		"relic_lure_cap_exceeded", "relic_lure_cap", "relic_lure_cap_reached":
+			var cap_r: int = int(ctx.get("max_unowned_map_relics", ctx.get("cap", FORGE_RELIC_LURE_CAP)))
+			return _om("err_relic_lure_cap_exceeded", "text", {"cap": cap_r}, "Maximum unowned map relics ({cap}) reached.")
+		"place_occupied_by_sect":
+			var pl_id_occ: String = str(ctx.get("place_id", "")).strip_edges()
+			var sec_id_occ: String = str(ctx.get("existing_sect_id", ctx.get("sect_id", ""))).strip_edges()
+			var pl_lbl_occ: String = _place_name(pl_id_occ) if pl_id_occ != "" else _om("err_generic_place", "name", {}, "This site")
+			var sec_lbl_occ: String = _sect_name(sec_id_occ) if sec_id_occ != "" else _om("err_generic_sect", "name", {}, "a living sect")
+			if pl_lbl_occ == pl_id_occ and pl_id_occ != "":
+				pl_lbl_occ = _om("err_generic_place", "name", {}, "This site")
+			if sec_lbl_occ == sec_id_occ and sec_id_occ != "":
+				sec_lbl_occ = _om("err_generic_sect", "name", {}, "a living sect")
+			return _om(
+				"err_place_occupied_by_sect",
+				"text",
+				{"place": pl_lbl_occ, "sect": sec_lbl_occ},
+				"{place} already hosts the living sect {sect}."
+			)
+		"founder_already_sect_leader":
+			var f_id_occ: String = str(ctx.get("founder_id", ctx.get("target_id", ""))).strip_edges()
+			var f_sec_occ: String = str(ctx.get("sect_id", "")).strip_edges()
+			var f_lbl_occ: String = _npc_name(f_id_occ) if f_id_occ != "" else _om("err_generic_person", "name", {}, "This cultivator")
+			var fs_lbl_occ: String = _sect_name(f_sec_occ) if f_sec_occ != "" else _om("err_generic_sect", "name", {}, "a living sect")
+			if f_lbl_occ == f_id_occ and f_id_occ != "":
+				f_lbl_occ = _om("err_generic_person", "name", {}, "This cultivator")
+			if fs_lbl_occ == f_sec_occ and f_sec_occ != "":
+				fs_lbl_occ = _om("err_generic_sect", "name", {}, "a living sect")
+			return _om(
+				"err_founder_already_sect_leader",
+				"text",
+				{"person": f_lbl_occ, "sect": fs_lbl_occ},
+				"{person} already leads the living sect {sect}."
+			)
+		"player_cannot_found_sect":
+			return _om("err_player_cannot_found_sect", "text", {}, "Detach from your embodied host before founding a sect via God Mode.")
+		"place_ruined":
+			var r_pl_id: String = str(ctx.get("place_id", "")).strip_edges()
+			var r_pl_lbl: String = _place_name(r_pl_id) if r_pl_id != "" else _om("err_generic_place", "name", {}, "This site")
+			if r_pl_lbl == r_pl_id and r_pl_id != "":
+				r_pl_lbl = _om("err_generic_place", "name", {}, "This site")
+			return _om("err_place_ruined", "text", {"place": r_pl_lbl}, "{place} is a permanent ruin and cannot host a new sect.")
+		"dao_lineage_cap_exceeded":
+			var cap_l: int = int(ctx.get("max_lineages", ctx.get("cap", 128)))
+			return _om("err_dao_lineage_cap_exceeded", "text", {"cap": cap_l}, "Maximum Dao lineages ({cap}) reached.")
+		"dao_lineage_create_failed":
+			return _om("err_dao_lineage_create_failed", "text", {}, "Could not register a Dao lineage for this cultivator.")
+		"invalid_alignment":
+			return _om("err_invalid_alignment", "text", {}, "Sect alignment must be Orthodox, Neutral, or Unorthodox.")
+		"no_matching_relic_element":
+			return _om("err_no_matching_relic_element", "text", {}, "No available relic template matches the chosen element.")
+		"invalid_preset":
+			return _om("err_invalid_preset", "text", {}, "Unknown Storyteller rule preset.")
+		"invalid_dial_value":
+			return _om("err_invalid_dial_value", "text", {}, "Storyteller rule dial value must be a valid number.")
+		"great_sect_cap_exceeded":
+			return _om("err_great_sect_cap_exceeded", "text", {}, "Active Great Sect limit (9) reached across the continent.")
+		"invalid_sect_kind":
+			return _om("err_invalid_sect_kind", "text", {}, "Sect tier must be Minor or Great.")
+		"invalid_funding_mode":
+			return _om("err_invalid_funding_mode", "text", {}, "Treasury funding mode must be divine mint or founder transfer.")
+		"invalid_conqueror":
+			return _om("err_invalid_conqueror", "text", {}, "Conqueror sect must be a different living sect.")
+		"unknown_lord":
+			return _om("err_unknown_lord", "text", {}, "Selected suzerain sect is missing or has fallen.")
+		"unknown_lineage", "lineage_not_found":
+			return _om("err_lineage_not_found", "text", {}, "Select an existing Dao lineage or a living cultivator first.")
+		"invalid_lineage_kind":
+			return _om("err_invalid_lineage_kind", "text", {}, "Lineage kind must be Bloodline or Sect Transmission.")
+		"invalid_renown_bonus":
+			return _om("err_invalid_renown_bonus", "text", {}, "Lineage renown bonus must be a non-negative number.")
+		"missing_place_id":
+			return _om("err_missing_place_id", "text", {}, "Select a target place first.")
+		"unknown_place":
+			return _om("err_unknown_place", "text", {}, "Selected place could not be found.")
+		"missing_sect_id":
+			return _om("err_missing_sect_id", "text", {}, "Select a living sect first.")
+		"unknown_sect":
+			return _om("err_unknown_sect", "text", {}, "Selected sect could not be found.")
+		"shatter_rejected":
+			return _om("err_shatter_rejected", "text", {}, "This sect cannot be shattered in the current world state.")
+		"unknown_story_seed":
+			return _om("err_unknown_story_seed", "text", {}, "Unknown Story Seed preset.")
+		"missing_name":
+			return _om("err_missing_name", "text", {}, "Enter a name before enacting this decree.")
 		"unavailable", "missing_context", "no_session":
 			return _t("ui.god.reason.preview_unavailable", {}, "Preview unavailable right now.")
 		_:
+			var om_any: String = _om("err_" + reason, "text", {}, "")
+			if om_any != "" and om_any != ("err_" + reason):
+				return om_any
 			return reason.replace("_", " ").capitalize()
 
 
 func _format_preview_error(prev: Dictionary) -> String:
-	var reason: String = str(prev.get("reason", prev.get("error", ""))).strip_edges()
+	var eff: Dictionary = prev
+	if prev.get("failed_preview", null) is Dictionary and not (prev["failed_preview"] as Dictionary).is_empty():
+		eff = (prev["failed_preview"] as Dictionary).duplicate(true)
+		if not eff.has("reason") and prev.has("reason"):
+			eff["reason"] = prev["reason"]
+	var reason: String = str(eff.get("reason", eff.get("error", prev.get("reason", "")))).strip_edges()
 	if reason == "arc_cap_reached":
-		var cap_n: int = int(prev.get("count", prev.get("cap", 80)))
+		var cap_n: int = int(eff.get("count", eff.get("cap", 80)))
 		return _t(
 			"ui.god.reason.arc_cap_reached",
 			{"count": cap_n},
 			"Maximum active continent dramas ({count}) reached."
 		)
 	if reason != "":
-		var mapped: String = _format_reason_copy(reason)
-		var raw_msg: String = str(prev.get("message", "")).strip_edges()
+		var mapped: String = _format_reason_copy(reason, eff)
+		var raw_msg: String = str(eff.get("message", "")).strip_edges()
 		if mapped == reason.replace("_", " ").capitalize() and raw_msg != "":
 			return raw_msg
 		return mapped
-	var fallback_msg: String = str(prev.get("message", "")).strip_edges()
+	var fallback_msg: String = str(eff.get("message", prev.get("message", ""))).strip_edges()
 	return fallback_msg if fallback_msg != "" else _t("ui.god.reason.preview_unavailable", {}, "Preview unavailable.")
 
 
@@ -2309,6 +3035,8 @@ func _rebuild_active_tab() -> void:
 			_build_tab_incarnate()
 		TAB_RIPPLES:
 			_build_tab_ripples()
+		TAB_RULES_FORGE:
+			_build_tab_rules_forge()
 	_apply_busy_state()
 
 
@@ -3929,20 +4657,25 @@ func _build_tab_weave() -> void:
 
 	for seed_def in _catalog_story_seeds:
 		var sid: String = str(seed_def.get("id", ""))
-		var stitle: String = _t(
-			str(seed_def.get("title_key", "")),
-			{},
-			str(seed_def.get("title_fb", seed_def.get("name", sid)))
+		var title_k: String = str(seed_def.get("title_key", ""))
+		var desc_k: String = str(seed_def.get("desc_key", ""))
+		var l_cur: Loc = _loc()
+		var stitle: String = (
+			_t(title_k, {}, str(seed_def.get("title_fb", seed_def.get("name", sid))))
+			if (l_cur != null and title_k != "" and l_cur.has_key(title_k))
+			else _om(sid, "name", {}, str(seed_def.get("title_fb", seed_def.get("name", sid))))
 		)
-		var sdesc: String = _t(
-			str(seed_def.get("desc_key", "")),
-			{},
-			str(seed_def.get("desc_fb", seed_def.get("desc", "")))
+		var sdesc: String = (
+			_t(desc_k, {}, str(seed_def.get("desc_fb", seed_def.get("desc", ""))))
+			if (l_cur != null and desc_k != "" and l_cur.has_key(desc_k))
+			else _om(sid, "desc", {}, str(seed_def.get("desc_fb", seed_def.get("desc", ""))))
 		)
 		var is_cin: bool = bool(seed_def.get("is_cinnabar", false))
 		var resolved: Dictionary = _compose_story_seed(seed_def)
 		var steps: Array = Array(resolved.get("steps", []))
 		var preview_line: String = str(resolved.get("preview", ""))
+		var seed_ready: bool = bool(resolved.get("ok", false)) and not steps.is_empty()
+		var disabled_reason: String = str(resolved.get("disabled_reason", ""))
 
 		var scard := _make_paper_box(col_seeds, "Seed_" + sid)
 		_paper_lbl(scard, stitle, 12, Illustrated.INK)
@@ -3950,6 +4683,9 @@ func _build_tab_weave() -> void:
 			_paper_lbl(scard, sdesc, 11, Color("#4D3D2B"))
 		if preview_line != "":
 			_paper_lbl(scard, preview_line, 11, Illustrated.GILT)
+		if not seed_ready and disabled_reason != "":
+			var dis_lbl := _paper_lbl(scard, disabled_reason, 11, RosewoodTheme.semantic_bad_paper())
+			dis_lbl.name = "LblSeedDisabled_" + sid
 
 		var sbtn := Button.new()
 		sbtn.name = "BtnSeed_" + sid
@@ -3961,9 +4697,10 @@ func _build_tab_weave() -> void:
 		var cap_cin: bool = is_cin
 		var cap_title: String = stitle
 		var cap_prev: String = preview_line
+		var cap_ready: bool = seed_ready
 		sbtn.pressed.connect(
 			func() -> void:
-				if _busy or cap_steps.is_empty():
+				if _busy or not cap_ready or cap_steps.is_empty():
 					return
 				_selected_seed_id = cap_sid
 				_armed_confirm = {
@@ -3985,8 +4722,8 @@ func _build_tab_weave() -> void:
 		_register_mutating_button(
 			sbtn,
 			_t("ui.god.seed_tip", {"title": stitle}, "Preview and confirm {title}"),
-			steps.is_empty(),
-			_t("ui.god.reason.seed_targets_missing", {}, "Required cultivators or sects are unavailable.")
+			not seed_ready,
+			disabled_reason if disabled_reason != "" else _t("ui.god.reason.seed_targets_missing", {}, "Required cultivators or sects are unavailable.")
 		)
 		scard.add_child(sbtn)
 
@@ -4087,327 +4824,139 @@ func _pick_auto_tier_technique(target_realm: int) -> String:
 	return _selected_tech_id
 
 
-func _compose_story_seed(seed_def: Dictionary) -> Dictionary:
-	var sid: String = str(seed_def.get("id", "")).strip_edges()
-	var primary_npc: String = _pick_story_seed_primary_npc(sid)
-	var secondary_npc: String = _fighter_b_id if (_fighter_b_id != "" and _fighter_b_id != primary_npc) else ""
-	if secondary_npc == "":
-		for npc in _cached_npcs:
-			var cid: String = str(npc.get("id", "")).strip_edges()
-			if cid != "" and cid != primary_npc:
-				secondary_npc = cid
-				break
-	var primary_sect: String = _sect_a_id if _sect_a_id != "" else (str(_cached_sects[0].get("id", "")).strip_edges() if not _cached_sects.is_empty() else "")
-	var secondary_sect: String = _sect_b_id if (_sect_b_id != "" and _sect_b_id != primary_sect) else ""
-	if secondary_sect == "":
-		for srec in _cached_sects:
-			var scid: String = str(srec.get("id", "")).strip_edges()
-			if scid != "" and scid != primary_sect:
-				secondary_sect = scid
-				break
-	var primary_place: String = _target_place_id if _target_place_id != "" else (str(_cached_places[0].get("id", "")).strip_edges() if not _cached_places.is_empty() else "")
-	var primary_place_region: String = _place_region_id(primary_place)
-	if primary_place_region == "" and not _cached_regions.is_empty():
-		primary_place_region = str(_cached_regions[0].get("id", "")).strip_edges()
-	var primary_npc_loc: String = _npc_location_id(primary_npc)
-	if primary_npc_loc == "":
-		primary_npc_loc = primary_place
+func _format_story_seed_preview_copy(sid: String, bindings: Dictionary) -> String:
+	var primary_npc: String = str(bindings.get("$primary_npc", "")).strip_edges()
+	var secondary_npc: String = str(bindings.get("$secondary_npc", "")).strip_edges()
+	var primary_sect: String = str(bindings.get("$primary_sect", "")).strip_edges()
+	var secondary_sect: String = str(bindings.get("$secondary_sect", "")).strip_edges()
+	var hegemon_sect: String = str(bindings.get("$hegemon_sect", primary_sect)).strip_edges()
+	var coal_a: String = str(bindings.get("$coalition_sect_a", secondary_sect)).strip_edges()
+	var coal_b: String = str(bindings.get("$coalition_sect_b", "")).strip_edges()
+	var primary_place: String = str(bindings.get("$primary_place", "")).strip_edges()
+	var frontier_place: String = str(bindings.get("$frontier_place", primary_place)).strip_edges()
+	var contested_place: String = str(bindings.get("$contested_place", primary_place)).strip_edges()
+	var primary_place_region: String = str(bindings.get("$primary_place_region", "")).strip_edges()
 
-	var resolve_role := func(role_s: String) -> String:
-		match role_s:
-			"primary_npc":
-				return primary_npc
-			"secondary_npc":
-				return secondary_npc
-			"primary_sect":
-				return primary_sect
-			"secondary_sect":
-				return secondary_sect
-			"primary_place":
-				return primary_place
-			"primary_place_region":
-				return primary_place_region
-			"primary_npc_location":
-				return primary_npc_loc
-			_:
-				return ""
-
-	var raw_tpl: Variant = seed_def.get("ops_template", null)
-	var tpl_arr: Array = Array(raw_tpl) if raw_tpl is Array else []
-	if tpl_arr.is_empty():
-		for def_s in DEFAULT_STORY_SEEDS:
-			if str((def_s as Dictionary).get("id", "")) == sid:
-				tpl_arr = Array((def_s as Dictionary).get("ops_template", []))
-				break
-
-	# Build canonical God Mode step dicts from ops_template.
-	# IMPORTANT: Do NOT stamp one frozen expected_state_revision onto steps 2..N (MapScreen refreshes per step).
-	var steps: Array = []
-	var missing_required: bool = false
-	var max_r: int = maxi(0, _catalog_realms.size() - 1)
-	var eff_realm_by_npc: Dictionary = {}
-	var eff_stage_by_npc: Dictionary = {}
-	for raw_st in tpl_arr:
-		if not (raw_st is Dictionary):
-			continue
-		var st: Dictionary = raw_st as Dictionary
-		var op_id: String = str(st.get("op", "")).strip_edges()
-		if op_id == "":
-			continue
-
-		var is_legacy_role: bool = (
-			st.has("target_role") or st.has("other_role") or st.has("place_role")
-		)
-		if not is_legacy_role:
-			# Canonical observer_mode.json format with "$"-placeholder values and literal params.
-			var step_npc_id: String = primary_npc
-			if st.has("target_id"):
-				var raw_tid: String = str(st.get("target_id", "")).strip_edges()
-				if raw_tid == "$primary_npc":
-					step_npc_id = primary_npc
-				elif raw_tid == "$secondary_npc":
-					step_npc_id = secondary_npc
-				elif not raw_tid.begins_with("$"):
-					step_npc_id = raw_tid
-			var cur_rs: Vector2i = _npc_realm_stage(step_npc_id)
-			var eff_r: int = int(eff_realm_by_npc.get(step_npc_id, cur_rs.x))
-			var eff_st: int = int(eff_stage_by_npc.get(step_npc_id, cur_rs.y))
-			var next_r_val: int = mini(max_r, eff_r + 1)
-			var next_st_d: Dictionary = _compute_next_stage(eff_r, eff_st)
-
-			var params: Dictionary = {}
-			var step_invalid: bool = false
-			for raw_k in st.keys():
-				var k: String = str(raw_k)
-				if k == "op":
-					continue
-				var raw_v: Variant = st[raw_k]
-				if raw_v is String and (raw_v as String).begins_with("$"):
-					var ph: String = (raw_v as String).strip_edges()
-					var resolved_v: Variant = ""
-					match ph:
-						"$primary_npc":
-							resolved_v = primary_npc
-						"$secondary_npc":
-							resolved_v = secondary_npc
-						"$primary_sect":
-							resolved_v = primary_sect
-						"$secondary_sect":
-							resolved_v = secondary_sect
-						"$primary_place":
-							resolved_v = primary_place
-						"$primary_place_region":
-							resolved_v = primary_place_region
-						"$primary_npc_location":
-							resolved_v = primary_npc_loc
-						"$next_realm":
-							resolved_v = next_r_val
-						"$next_stage_realm":
-							resolved_v = int(next_st_d["realm_index"])
-						"$next_stage":
-							resolved_v = int(next_st_d["stage"])
-						"$auto_tier_technique":
-							resolved_v = _pick_auto_tier_technique(eff_r)
-						_:
-							resolved_v = ""
-					if resolved_v is String and str(resolved_v) == "" and k != "region_id":
-						step_invalid = true
-					params[k] = resolved_v
-				elif (raw_v is float or raw_v is int) and k in ["amount", "delta_stones", "stage", "realm_index"]:
-					params[k] = int(round(float(raw_v)))
-				else:
-					params[k] = raw_v
-
-			if op_id == "edit_tie":
-				var a_v: String = str(params.get("a_id", "")).strip_edges()
-				var b_v: String = str(params.get("b_id", "")).strip_edges()
-				if a_v == "" or b_v == "" or a_v == b_v:
-					step_invalid = true
-			elif op_id == "edit_sect_politics" and str(params.get("action", "")).strip_edges() == "set_relation":
-				var sa_v: String = str(params.get("sect_id", "")).strip_edges()
-				var sb_v: String = str(params.get("other_sect_id", "")).strip_edges()
-				if sa_v == "" or sb_v == "" or sa_v == sb_v:
-					step_invalid = true
-			if step_invalid:
-				missing_required = true
-				continue
-			if op_id == "advance_realm" and step_npc_id != "":
-				eff_realm_by_npc[step_npc_id] = int(params.get("realm_index", eff_r))
-				eff_stage_by_npc[step_npc_id] = int(params.get("stage", eff_st))
-			steps.append({"op": op_id, "params": params})
-			continue
-
-		var t_role: String = str(st.get("target_role", "")).strip_edges()
-		var o_role: String = str(st.get("other_role", "")).strip_edges()
-		var p_role: String = str(st.get("place_role", "")).strip_edges()
-		var tid: String = str(resolve_role.call(t_role))
-		var oid: String = str(resolve_role.call(o_role))
-		var plid: String = str(resolve_role.call(p_role))
-		match op_id:
-			"grant_stones", "drain_stones":
-				if tid == "":
-					missing_required = true
-					continue
-				steps.append({
-					"op": op_id,
-					"params": {"target_id": tid, "amount": int(st.get("amount", 50000))},
-				})
-			"advance_realm":
-				if tid == "":
-					missing_required = true
-					continue
-				var rs: Vector2i = _npc_realm_stage(tid)
-				var mode_s: String = str(st.get("mode", "advance_stage")).strip_edges().to_lower()
-				var dst_r: int = rs.x
-				var dst_st: int = rs.y
-				if mode_s == "breakthrough":
-					dst_r = mini(max_r, rs.x + 1)
-					dst_st = 0
-				else:
-					var nxt: Dictionary = _compute_next_stage(rs.x, rs.y)
-					dst_r = int(nxt["realm_index"])
-					dst_st = int(nxt["stage"])
-				eff_realm_by_npc[tid] = dst_r
-				eff_stage_by_npc[tid] = dst_st
-				steps.append({
-					"op": "advance_realm",
-					"params": {"target_id": tid, "realm_index": dst_r, "stage": dst_st},
-				})
-			"grant_technique":
-				if tid == "":
-					missing_required = true
-					continue
-				var tech_r: int = int(eff_realm_by_npc.get(tid, _npc_realm_stage(tid).x))
-				var tech_id: String = _pick_auto_tier_technique(tech_r)
-				if tech_id != "":
-					steps.append({
-						"op": "grant_technique",
-						"params": {"target_id": tid, "technique_id": tech_id},
-					})
-			"restore_vitality":
-				if tid == "":
-					missing_required = true
-					continue
-				steps.append({
-					"op": "restore_vitality",
-					"params": {"target_id": tid},
-				})
-			"trigger_tribulation":
-				if tid == "":
-					missing_required = true
-					continue
-				steps.append({
-					"op": "trigger_tribulation",
-					"params": {"target_id": tid},
-				})
-			"edit_tie":
-				if tid == "" or oid == "" or tid == oid:
-					missing_required = true
-					continue
-				steps.append({
-					"op": "edit_tie",
-					"params": {
-						"a_id": tid,
-						"b_id": oid,
-						"tie_kind": str(st.get("tie_kind", "rival")),
-						"override_vows": false,
-					},
-				})
-			"relocate_npc":
-				if tid == "" or plid == "":
-					missing_required = true
-					continue
-				steps.append({
-					"op": "relocate_npc",
-					"params": {"target_id": tid, "place_id": plid},
-				})
-			"shift_land_qi":
-				var qi_pl: String = tid if tid != "" else plid
-				if qi_pl == "":
-					missing_required = true
-					continue
-				steps.append({
-					"op": "shift_land_qi",
-					"params": {
-						"place_id": qi_pl,
-						"qi_mult_divine": float(st.get("qi_mult_divine", 2.5)),
-					},
-				})
-			"trigger_world_cycle":
-				var cyc_id: String = str(st.get("cycle_id", "secret_realm")).strip_edges()
-				var reg_id: String = _place_region_id(plid if plid != "" else primary_place)
-				if reg_id == "":
-					reg_id = primary_place_region
-				steps.append({
-					"op": "trigger_world_cycle",
-					"params": {"cycle_id": cyc_id, "region_id": reg_id},
-				})
-			"edit_sect_politics":
-				if tid == "" or oid == "" or tid == oid:
-					missing_required = true
-					continue
-				steps.append({
-					"op": "edit_sect_politics",
-					"params": {
-						"action": str(st.get("action", "set_relation")),
-						"sect_id": tid,
-						"other_sect_id": oid,
-						"relation": str(st.get("relation", "war")),
-					},
-				})
-			"edit_sect_treasury":
-				if tid == "":
-					missing_required = true
-					continue
-				var delta_v: int = int(st.get("delta_stones", st.get("delta", st.get("amount", 100000))))
-				steps.append({
-					"op": "edit_sect_treasury",
-					"params": {
-						"sect_id": tid,
-						"delta_stones": delta_v,
-					},
-				})
-	if missing_required:
-		steps.clear()
-
-	var preview: String = ""
 	match sid:
 		"anoint_underdog":
 			if primary_npc != "":
-				preview = _t(
+				return _t(
 					"ui.god.seed_prev.underdog",
 					{"name": _npc_name(primary_npc)},
 					"Target: {name} (+50,000 LT, Breakthrough, Technique)"
 				)
 		"spark_great_war", "spark_great_sect_war":
 			if primary_sect != "" and secondary_sect != "":
-				preview = _t(
+				return _t(
 					"ui.god.seed_prev.sect_war",
 					{"a": _sect_name(primary_sect), "b": _sect_name(secondary_sect)},
 					"Sects: {a} vs {b} (War + 100,000 LT War Chests)"
 				)
 		"awaken_rival_prodigies":
 			if primary_npc != "" and secondary_npc != "":
-				preview = _t(
+				return _t(
 					"ui.god.seed_prev.rivals",
 					{"a": _npc_name(primary_npc), "b": _npc_name(secondary_npc)},
 					"Rivals: {a} & {b} (+1 Stage, Rival Tie, Converge)"
 				)
 		"ancient_relic_awakening":
 			if primary_place != "" and primary_npc != "":
-				preview = _t(
+				return _t(
 					"ui.god.seed_prev.relic",
 					{"place": _place_name(primary_place), "name": _npc_name(primary_npc)},
 					"Site: {place} (3.0x Qi, Secret Realm) · Seeker: {name}"
 				)
 		"heavenly_tribulation_storm":
 			if primary_npc != "" and primary_place != "":
-				preview = _t(
+				return _t(
 					"ui.god.seed_prev.trib",
 					{"name": _npc_name(primary_npc), "place": _place_name(primary_place)},
 					"Target: {name} at {place} (2.5x Qi, Restore Vitality + Heavenly Tribulation)"
 				)
-	return {"steps": steps, "preview": preview}
+		"spark_coalition":
+			if coal_a != "" and hegemon_sect != "":
+				var coal_lbl: String = (
+					"%s & %s" % [_sect_name(coal_a), _sect_name(coal_b)]
+					if (coal_b != "" and coal_b != coal_a)
+					else _sect_name(coal_a)
+				)
+				return _om(
+					"seed_prev_spark_coalition",
+					"text",
+					{"a": coal_lbl, "b": _sect_name(hegemon_sect)},
+					"Coalition: {a} rally against {b} (Grand Coalition War)"
+				)
+		"rise_of_new_dynasty":
+			if frontier_place != "":
+				return _om(
+					"seed_prev_rise_of_new_dynasty",
+					"text",
+					{"place": _place_name(frontier_place)},
+					"Forge a new founder at {place}, establish a new sect & bless their dynasty"
+				)
+		"shatter_the_hegemon":
+			if hegemon_sect != "":
+				return _om(
+					"seed_prev_shatter_the_hegemon",
+					"text",
+					{"sect": _sect_name(hegemon_sect)},
+					"Irreversible: Shatter {sect} into permanent ruins"
+				)
+		"relic_bloodbath":
+			if contested_place != "" and primary_npc != "" and secondary_npc != "":
+				return _om(
+					"seed_prev_relic_bloodbath",
+					"text",
+					{
+						"place": _place_name(contested_place),
+						"a": _npc_name(primary_npc),
+						"b": _npc_name(secondary_npc),
+					},
+					"Relic Lure at {place} · Contenders: {a} & {b}"
+				)
+		"age_of_cataclysm":
+			var reg_lbl: String = _label_for_id(
+				_cached_regions,
+				primary_place_region,
+				_place_name(primary_place)
+			)
+			return _om(
+				"seed_prev_age_of_cataclysm",
+				"text",
+				{"region": reg_lbl},
+				"Rules: Cataclysmic Chaos + Beast Tide in {region}"
+			)
+	return ""
+
+
+func _compose_story_seed(seed_def: Dictionary) -> Dictionary:
+	var sid: String = str(seed_def.get("id", "")).strip_edges()
+	if _session != null and not _busy:
+		var overrides: Dictionary = get_story_seed_overrides(sid)
+		var pv: Dictionary = _session.story_seed_preview(sid, overrides)
+		if not pv.is_empty():
+			var steps_pv: Array = Array(pv.get("steps", []))
+			var bindings_pv: Dictionary = (
+				pv.get("bindings", {}) as Dictionary if pv.get("bindings", null) is Dictionary else {}
+			)
+			var ok_pv: bool = bool(pv.get("ok", false)) and not steps_pv.is_empty()
+			var prev_txt: String = _format_story_seed_preview_copy(sid, bindings_pv)
+			var dis_txt: String = "" if ok_pv else _format_preview_error(pv)
+			return {
+				"ok": ok_pv,
+				"steps": steps_pv,
+				"bindings": bindings_pv,
+				"preview": prev_txt,
+				"disabled_reason": dis_txt,
+				"raw_preview": pv,
+			}
+	return {
+		"ok": false,
+		"steps": [],
+		"bindings": {},
+		"preview": "",
+		"disabled_reason": _t("ui.god.reason.preview_unavailable", {}, "Preview unavailable right now."),
+	}
 
 
 # ------------------------------------------------------------------------------
@@ -5752,3 +6301,839 @@ func _build_tab_ripples() -> void:
 	)
 	TooltipLayer.set_tip(btn_next, _t("ui.common.next_page", {}, "Next page"))
 	pag_row.add_child(btn_next)
+
+
+# ------------------------------------------------------------------------------
+# TAB 5: RULES & FORGE (`Living World Grand-Sim v2` — Story S3.2)
+# ------------------------------------------------------------------------------
+
+func _forge_element_label(elem_id: String) -> String:
+	var ek: String = elem_id.strip_edges().to_lower()
+	return _om("elem_" + ek, "name", {}, ek.capitalize())
+
+
+func _forge_alignment_label(align_id: String) -> String:
+	var ak: String = align_id.strip_edges().to_lower()
+	match ak:
+		"chinh", "orthodox":
+			return _om("god_align_orthodox", "name", {}, "Orthodox")
+		"trung", "neutral":
+			return _om("god_align_neutral", "name", {}, "Neutral")
+		"ma", "unorthodox":
+			return _om("god_align_unorthodox", "name", {}, "Unorthodox")
+		_:
+			return _om("god_align_" + ak, "name", {}, ak.capitalize())
+
+
+func _forge_tier_label(tier_v: int) -> String:
+	var t_clamped: int = clampi(tier_v, 1, 4)
+	return _om("god_tier_%d" % t_clamped, "name", {}, "Tier %d" % t_clamped)
+
+
+func _build_storyteller_rules_payload() -> Dictionary:
+	return {
+		"preset": _rules_preset,
+		"mortality_mult": _clamp_dial("mortality_mult", float(_rules_dials.get("mortality_mult", 1.0))),
+		"breakthrough_mult": _clamp_dial("breakthrough_mult", float(_rules_dials.get("breakthrough_mult", 1.0))),
+		"qi_mult": _clamp_dial("qi_mult", float(_rules_dials.get("qi_mult", 1.0))),
+		"war_mult": _clamp_dial("war_mult", float(_rules_dials.get("war_mult", 1.0))),
+		"arc_tempo_mult": _clamp_dial("arc_tempo_mult", float(_rules_dials.get("arc_tempo_mult", 1.0))),
+		"crisis_freq_mult": _clamp_dial("crisis_freq_mult", float(_rules_dials.get("crisis_freq_mult", 1.0))),
+		"bypass_caps": _rules_bypass_caps,
+		"expected_state_revision": _expected_rev(),
+	}
+
+
+func _build_tab_rules_forge() -> void:
+	# --- Foldable 1 (expanded by default): Storyteller World Rules ---
+	var fc_rules := FoldableContainer.new()
+	_body_col.add_child(fc_rules)
+	var col_rules := _style_foldable(
+		fc_rules, "rf_storyteller", _om("god_sec_storyteller", "name", {}, "Storyteller World Rules")
+	)
+
+	var preset_box := _make_paper_box(col_rules, "StorytellerPresetsBox")
+	_paper_lbl(preset_box, _om("god_presets_lbl", "name", {}, "Rule Presets"), 11, Illustrated.GILT)
+	var preset_flow := HFlowContainer.new()
+	preset_flow.name = "StorytellerPresetsFlow"
+	preset_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preset_flow.add_theme_constant_override(&"h_separation", 4)
+	preset_flow.add_theme_constant_override(&"v_separation", 4)
+	preset_box.add_child(preset_flow)
+
+	for pid in STORYTELLER_PRESET_IDS:
+		var pbtn := Button.new()
+		pbtn.name = "BtnPreset_" + pid
+		pbtn.text = _om("preset_" + pid, "name", {}, pid.replace("_", " ").capitalize())
+		_style_chip_toggle(pbtn, _rules_preset == pid, 0.0, false)
+		var cap_pid: String = pid
+		pbtn.pressed.connect(
+			func() -> void:
+				if _busy:
+					return
+				apply_storyteller_preset(cap_pid)
+		)
+		TooltipLayer.set_tip(pbtn, _om("preset_" + pid, "desc", {}, pbtn.text))
+		preset_flow.add_child(pbtn)
+
+	var preset_desc: String = _om("preset_" + _rules_preset, "desc", {}, "")
+	if preset_desc != "":
+		_paper_lbl(preset_box, preset_desc, 11, Color("#4D3D2B"))
+
+	# 6 Clamped Scalar Dials
+	var dials_box := _make_paper_box(col_rules, "StorytellerDialsBox")
+	for spec_v in STORYTELLER_DIAL_SPECS:
+		var spec: Dictionary = spec_v as Dictionary
+		var dkey: String = str(spec["key"])
+		var om_id: String = str(spec["om_id"])
+		var bnd: Vector2 = _dial_bounds(dkey)
+		var cur_v: float = _clamp_dial(dkey, float(_rules_dials.get(dkey, 1.0)))
+		_rules_dials[dkey] = cur_v
+
+		var hdr_row := HBoxContainer.new()
+		hdr_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hdr_row.add_theme_constant_override(&"separation", 4)
+		dials_box.add_child(hdr_row)
+
+		var d_lbl := _paper_lbl(hdr_row, _om(om_id, "name", {}, str(spec["fb"])), 11, Illustrated.INK)
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		d_lbl.clip_text = true
+		d_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+		var val_lbl := Label.new()
+		val_lbl.name = "DialVal_" + dkey
+		val_lbl.text = "%.2f×" % cur_v
+		val_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
+		val_lbl.add_theme_font_size_override(&"font_size", 11)
+		val_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+		hdr_row.add_child(val_lbl)
+
+		var ctl_row := HBoxContainer.new()
+		ctl_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ctl_row.add_theme_constant_override(&"separation", 6)
+		dials_box.add_child(ctl_row)
+
+		var sl := HSlider.new()
+		sl.name = "DialSlider_" + dkey
+		sl.min_value = bnd.x
+		sl.max_value = bnd.y
+		sl.step = float(spec.get("step", 0.05))
+		sl.value = cur_v
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.focus_mode = Control.FOCUS_ALL
+		TooltipLayer.set_tip(sl, _om(om_id, "tip", {}, str(spec["fb"])))
+		ctl_row.add_child(sl)
+
+		var sp := SpinBox.new()
+		sp.name = "DialSpin_" + dkey
+		sp.min_value = bnd.x
+		sp.max_value = bnd.y
+		sp.step = float(spec.get("step", 0.05))
+		sp.value = cur_v
+		sp.suffix = "x"
+		_style_spinbox(sp)
+		sp.size_flags_horizontal = Control.SIZE_SHRINK_END
+		sp.custom_minimum_size = Vector2(78.0, 28.0)
+		TooltipLayer.set_tip(sp, _om(om_id, "tip", {}, str(spec["fb"])))
+		ctl_row.add_child(sp)
+
+		var cap_dk: String = dkey
+		var syncing: Array[bool] = [false]
+		sl.value_changed.connect(
+			func(nv: float) -> void:
+				if syncing[0]:
+					return
+				syncing[0] = true
+				var cl: float = set_storyteller_dial_value(cap_dk, nv)
+				sp.value = cl
+				val_lbl.text = "%.2f×" % cl
+				syncing[0] = false
+		)
+		sp.value_changed.connect(
+			func(nv: float) -> void:
+				if syncing[0]:
+					return
+				syncing[0] = true
+				var cl: float = set_storyteller_dial_value(cap_dk, nv)
+				sl.value = cl
+				val_lbl.text = "%.2f×" % cl
+				syncing[0] = false
+		)
+
+	# Bypass Caps (Sandbox) checkbox
+	var chk_bypass := _make_checkbox(
+		col_rules,
+		_om("god_bypass_caps", "name", {}, "Bypass Caps (Sandbox)"),
+		_rules_bypass_caps,
+		func(on: bool) -> void:
+			_rules_bypass_caps = on
+			_rules_dirty = true
+	)
+	chk_bypass.name = "ChkBypassCaps"
+	TooltipLayer.set_tip(chk_bypass, _om("god_bypass_caps", "tip", {}, chk_bypass.text))
+	_paper_lbl(
+		col_rules,
+		_om("god_bypass_caps_note", "text", {}, "When unchecked, continent population balance and apex realm dampeners remain active."),
+		11,
+		Color("#4D3D2B")
+	)
+
+	var rules_btns := HBoxContainer.new()
+	rules_btns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rules_btns.add_theme_constant_override(&"separation", 6)
+	col_rules.add_child(rules_btns)
+
+	var btn_reset_rules := Button.new()
+	btn_reset_rules.name = "BtnResetRules"
+	btn_reset_rules.text = _om("god_btn_reset_rules", "name", {}, "Reset 1.0×")
+	btn_reset_rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_reset_rules, "", 0.0, 30.0)
+	btn_reset_rules.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			apply_storyteller_preset("standard")
+	)
+	TooltipLayer.set_tip(btn_reset_rules, _om("god_btn_reset_rules", "tip", {}, btn_reset_rules.text))
+	rules_btns.add_child(btn_reset_rules)
+
+	var btn_apply_rules := Button.new()
+	btn_apply_rules.name = "BtnApplyRules"
+	btn_apply_rules.text = _om("god_btn_apply_rules", "name", {}, "Apply Rules")
+	btn_apply_rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_apply_rules, "seal_thien_dao", 0.0, 30.0)
+	btn_apply_rules.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			if _rules_bypass_caps:
+				_armed_confirm = {
+					"key": "rf_storyteller_bypass",
+					"title": _om("god_confirm_bypass_title", "name", {}, "Confirm Bypass Safety Caps"),
+					"lines": [
+						_om("god_confirm_bypass_body", "text", {}, "Enabling Bypass Caps removes continent population and apex realm dampeners for this sandbox world.")
+					],
+					"confirm_label": _om("god_btn_apply_rules", "name", {}, "Apply Rules"),
+					"is_cinnabar": false,
+				}
+				_rebuild_active_tab()
+				return
+			op_requested.emit("set_storyteller_rules", _build_storyteller_rules_payload(), false)
+	)
+	_register_mutating_button(
+		btn_apply_rules,
+		_om("god_btn_apply_rules", "tip", {}, btn_apply_rules.text)
+	)
+	rules_btns.add_child(btn_apply_rules)
+
+	_render_inline_confirm(
+		col_rules,
+		"rf_storyteller_bypass",
+		func() -> void:
+			op_requested.emit("set_storyteller_rules", _build_storyteller_rules_payload(), false)
+	)
+
+	# --- Foldable 2: Create Cultivator ---
+	var fc_cult := FoldableContainer.new()
+	_body_col.add_child(fc_cult)
+	var col_cult := _style_foldable(
+		fc_cult, "rf_create_cultivator", _om("god_sec_create_cultivator", "name", {}, "Create Cultivator")
+	)
+
+	var cult_box := _make_paper_box(col_cult, "ForgeCultivatorBox")
+	_paper_lbl(cult_box, _om("god_field_name", "name", {}, "Name"), 11, Illustrated.GILT)
+	var le_cult_name := LineEdit.new()
+	le_cult_name.name = "InputForgeCultName"
+	le_cult_name.text = _forge_cult_name
+	le_cult_name.placeholder_text = _om("god_placeholder_cultivator_name", "text", {}, "Enter cultivator name...")
+	_style_paper_line_edit(le_cult_name)
+	le_cult_name.text_changed.connect(func(nt: String) -> void: _forge_cult_name = nt)
+	cult_box.add_child(le_cult_name)
+
+	_paper_lbl(cult_box, _om("god_field_realm", "name", {}, "Realm"), 11, Illustrated.GILT)
+	var opt_cult_realm := OptionButton.new()
+	opt_cult_realm.name = "OptForgeCultRealm"
+	_style_option_btn(opt_cult_realm)
+	for ri in _catalog_realms.size():
+		opt_cult_realm.add_item(_catalog_realms[ri], ri)
+	_forge_cult_realm = clampi(_forge_cult_realm, 0, maxi(0, _catalog_realms.size() - 1))
+	if opt_cult_realm.item_count > 0:
+		opt_cult_realm.select(_forge_cult_realm)
+	opt_cult_realm.item_selected.connect(func(idx: int) -> void: _forge_cult_realm = idx)
+	cult_box.add_child(opt_cult_realm)
+
+	_paper_lbl(cult_box, _om("god_field_element", "name", {}, "Element"), 11, Illustrated.GILT)
+	var opt_cult_elem := OptionButton.new()
+	opt_cult_elem.name = "OptForgeCultElement"
+	_style_option_btn(opt_cult_elem)
+	var sel_ce_idx: int = 0
+	for ei in FORGE_ELEMENTS.size():
+		var ek: String = FORGE_ELEMENTS[ei]
+		opt_cult_elem.add_item(_forge_element_label(ek), ei)
+		if ek == _forge_cult_element:
+			sel_ce_idx = ei
+	opt_cult_elem.select(sel_ce_idx)
+	opt_cult_elem.item_selected.connect(
+		func(idx: int) -> void:
+			if idx >= 0 and idx < FORGE_ELEMENTS.size():
+				_forge_cult_element = FORGE_ELEMENTS[idx]
+	)
+	cult_box.add_child(opt_cult_elem)
+
+	_paper_lbl(cult_box, _om("god_field_purse", "name", {}, "Starting Stones"), 11, Illustrated.GILT)
+	var sp_cult_purse := SpinBox.new()
+	sp_cult_purse.name = "SpinForgeCultPurse"
+	sp_cult_purse.min_value = 0
+	sp_cult_purse.max_value = int(_interventions_cfg.get("max_divine_stones_per_op", 1000000))
+	sp_cult_purse.step = 500
+	sp_cult_purse.value = clampi(_forge_cult_purse, 0, int(sp_cult_purse.max_value))
+	_style_spinbox(sp_cult_purse)
+	sp_cult_purse.value_changed.connect(func(nv: float) -> void: _forge_cult_purse = int(round(nv)))
+	cult_box.add_child(sp_cult_purse)
+
+	_paper_lbl(cult_box, _om("god_field_sect_optional", "name", {}, "Sect (Optional)"), 11, Illustrated.GILT)
+	var cult_sect_items: Array[Dictionary] = [
+		{"id": "", "label": _om("god_sect_none", "name", {}, "Rogue Cultivator (No Sect)"), "sub": ""}
+	]
+	cult_sect_items.append_array(_cached_sects)
+	var cult_sect_lbl: String = (
+		_sect_name(_forge_cult_sect_id)
+		if _forge_cult_sect_id != ""
+		else _om("god_sect_none", "name", {}, "Rogue Cultivator (No Sect)")
+	)
+	_add_picker_selector(
+		cult_box,
+		_om("god_field_sect_optional", "name", {}, "Sect (Optional)"),
+		cult_sect_lbl,
+		cult_sect_items,
+		func(ch: Dictionary) -> void:
+			_forge_cult_sect_id = str(ch.get("id", ""))
+			_rebuild_active_tab(),
+		"BtnPickForgeCultSect"
+	)
+
+	_paper_lbl(cult_box, _om("god_field_trait_optional", "name", {}, "Trait (Optional)"), 11, Illustrated.GILT)
+	var cult_trait_items: Array[Dictionary] = [
+		{"id": "", "label": _om("god_trait_none", "name", {}, "None"), "sub": ""}
+	]
+	cult_trait_items.append_array(_catalog_traits)
+	var cult_trait_lbl: String = _label_for_id(
+		cult_trait_items,
+		_forge_cult_trait_id,
+		_om("god_trait_none", "name", {}, "None")
+	)
+	_add_picker_selector(
+		cult_box,
+		_om("god_field_trait_optional", "name", {}, "Trait (Optional)"),
+		cult_trait_lbl,
+		cult_trait_items,
+		func(ch: Dictionary) -> void:
+			_forge_cult_trait_id = str(ch.get("id", ""))
+			_rebuild_active_tab(),
+		"BtnPickForgeCultTrait"
+	)
+
+	_paper_lbl(cult_box, _om("god_field_place", "name", {}, "Spawn Place"), 11, Illustrated.GILT)
+	_add_picker_selector(
+		cult_box,
+		_om("god_field_place", "name", {}, "Spawn Place"),
+		_place_name(_forge_cult_place_id),
+		_cached_places,
+		func(ch: Dictionary) -> void:
+			_forge_cult_place_id = str(ch.get("id", ""))
+			_map_pick_rev_by_slot.erase("cult_place")
+			_rebuild_active_tab(),
+		"BtnPickForgeCultPlace"
+	)
+
+	var btn_map_cult_place := Button.new()
+	btn_map_cult_place.name = "BtnPickMapForgeCultPlace"
+	btn_map_cult_place.text = _om("god_btn_pick_place_map", "name", {}, "Pick Place on Map")
+	btn_map_cult_place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_map_cult_place, "badge_observer_eye", 0.0, 30.0)
+	btn_map_cult_place.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			_pending_map_pick_slot = "cult_place"
+			pick_on_map_requested.emit("province")
+	)
+	TooltipLayer.set_tip(btn_map_cult_place, _om("god_btn_pick_place_map", "tip", {}, btn_map_cult_place.text))
+	cult_box.add_child(btn_map_cult_place)
+
+	var pv_cult: Dictionary = _safe_preview("create_cultivator", {"place_id": _forge_cult_place_id})
+	var cult_count: int = int(
+		pv_cult.get("before", pv_cult.get("current_count", pv_cult.get("spawned_count", pv_cult.get("count", 0))))
+	)
+	var cult_cap: int = maxi(
+		1, int(pv_cult.get("cap", pv_cult.get("max_god_created_cultivators", FORGE_CULTIVATOR_CAP)))
+	)
+	var lbl_cult_cap := _paper_lbl(
+		cult_box,
+		_om("god_cap_cultivators", "text", {"count": cult_count, "cap": cult_cap}, "{count} / {cap} forged cultivators"),
+		11,
+		Color("#4D3D2B")
+	)
+	lbl_cult_cap.name = "LblForgeCultCap"
+
+	var btn_forge_cult := Button.new()
+	btn_forge_cult.name = "BtnForgeCultivator"
+	btn_forge_cult.text = _om("god_btn_create_cultivator", "name", {}, "Forge Cultivator")
+	btn_forge_cult.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_forge_cult, "seal_thien_dao", 0.0, 32.0)
+	btn_forge_cult.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			var payload := {
+				"name": _forge_cult_name.strip_edges(),
+				"realm_index": clampi(_forge_cult_realm, 0, maxi(0, _catalog_realms.size() - 1)),
+				"element": _forge_cult_element,
+				"sect_id": _forge_cult_sect_id,
+				"place_id": _forge_cult_place_id,
+				"purse_lt": clampi(_forge_cult_purse, 0, int(_interventions_cfg.get("max_divine_stones_per_op", 1000000))),
+				"traits": [_forge_cult_trait_id] if _forge_cult_trait_id != "" else [],
+				"expected_state_revision": _forge_target_rev("cult_place"),
+			}
+			op_requested.emit("create_cultivator", payload, false)
+	)
+	var cult_at_cap: bool = str(pv_cult.get("reason", "")) == "god_created_cap_exceeded"
+	_register_mutating_button(
+		btn_forge_cult,
+		_om("god_btn_create_cultivator", "tip", {}, btn_forge_cult.text),
+		_forge_cult_place_id == "" or cult_at_cap,
+		_format_preview_error(pv_cult) if cult_at_cap else _om("err_missing_place_id", "text", {}, "Select a target place first.")
+	)
+	cult_box.add_child(btn_forge_cult)
+
+	# --- Foldable 3: Drop Relic Lure ---
+	var fc_relic := FoldableContainer.new()
+	_body_col.add_child(fc_relic)
+	var col_relic := _style_foldable(
+		fc_relic, "rf_drop_relic", _om("god_sec_drop_relic", "name", {}, "Drop Relic Lure")
+	)
+
+	var relic_box := _make_paper_box(col_relic, "ForgeRelicBox")
+	_paper_lbl(relic_box, _om("god_field_tier", "name", {}, "Relic Tier"), 11, Illustrated.GILT)
+	var opt_relic_tier := OptionButton.new()
+	opt_relic_tier.name = "OptForgeRelicTier"
+	_style_option_btn(opt_relic_tier)
+	for ti in range(1, 5):
+		opt_relic_tier.add_item(_forge_tier_label(ti), ti)
+	_forge_relic_tier = clampi(_forge_relic_tier, 1, 4)
+	opt_relic_tier.select(_forge_relic_tier - 1)
+	opt_relic_tier.item_selected.connect(func(idx: int) -> void: _forge_relic_tier = clampi(idx + 1, 1, 4))
+	relic_box.add_child(opt_relic_tier)
+
+	_paper_lbl(relic_box, _om("god_field_element", "name", {}, "Element"), 11, Illustrated.GILT)
+	var opt_relic_elem := OptionButton.new()
+	opt_relic_elem.name = "OptForgeRelicElement"
+	_style_option_btn(opt_relic_elem)
+	var sel_re_idx: int = 0
+	for ei in FORGE_ELEMENTS.size():
+		var ek: String = FORGE_ELEMENTS[ei]
+		opt_relic_elem.add_item(_forge_element_label(ek), ei)
+		if ek == _forge_relic_element:
+			sel_re_idx = ei
+	opt_relic_elem.select(sel_re_idx)
+	opt_relic_elem.item_selected.connect(
+		func(idx: int) -> void:
+			if idx >= 0 and idx < FORGE_ELEMENTS.size():
+				_forge_relic_element = FORGE_ELEMENTS[idx]
+	)
+	relic_box.add_child(opt_relic_elem)
+
+	_paper_lbl(relic_box, _om("god_field_drop_site", "name", {}, "Drop Site"), 11, Illustrated.GILT)
+	_add_picker_selector(
+		relic_box,
+		_om("god_field_drop_site", "name", {}, "Drop Site"),
+		_place_name(_forge_relic_place_id),
+		_cached_places,
+		func(ch: Dictionary) -> void:
+			_forge_relic_place_id = str(ch.get("id", ""))
+			_map_pick_rev_by_slot.erase("relic_place")
+			_rebuild_active_tab(),
+		"BtnPickForgeRelicPlace"
+	)
+
+	var btn_map_relic_tile := Button.new()
+	btn_map_relic_tile.name = "BtnPickMapForgeRelicTile"
+	btn_map_relic_tile.text = _om("god_btn_pick_tile_map", "name", {}, "Pick Drop Tile on Map")
+	btn_map_relic_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_map_relic_tile, "badge_observer_eye", 0.0, 30.0)
+	btn_map_relic_tile.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			_pending_map_pick_slot = "relic_place"
+			pick_on_map_requested.emit("tile_drop")
+	)
+	TooltipLayer.set_tip(btn_map_relic_tile, _om("god_btn_pick_tile_map", "tip", {}, btn_map_relic_tile.text))
+	relic_box.add_child(btn_map_relic_tile)
+
+	var pv_relic: Dictionary = _safe_preview(
+		"drop_relic_lure", {"place_id": _forge_relic_place_id, "element": _forge_relic_element}
+	)
+	var relic_count: int = int(
+		pv_relic.get("before", pv_relic.get("current_count", pv_relic.get("relic_count", pv_relic.get("count", 0))))
+	)
+	var relic_cap: int = maxi(
+		1, int(pv_relic.get("cap", pv_relic.get("max_unowned_map_relics", FORGE_RELIC_LURE_CAP)))
+	)
+	var lbl_relic_cap := _paper_lbl(
+		relic_box,
+		_om("god_cap_relics", "text", {"count": relic_count, "cap": relic_cap}, "{count} / {cap} unowned map relics"),
+		11,
+		Illustrated.GILT
+	)
+	lbl_relic_cap.name = "LblForgeRelicCap"
+	_paper_lbl(
+		relic_box,
+		_om("god_relic_note", "text", {}, "Zero Spirit Stones minted; excluded from regional market supply."),
+		11,
+		Color("#4D3D2B")
+	)
+
+	var btn_drop_relic := Button.new()
+	btn_drop_relic.name = "BtnDropRelicLure"
+	btn_drop_relic.text = _om("god_btn_drop_relic", "name", {}, "Drop Relic Lure")
+	btn_drop_relic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_drop_relic, "badge_cat_relic", 0.0, 32.0)
+	btn_drop_relic.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			var payload := {
+				"place_id": _forge_relic_place_id,
+				"tier": clampi(_forge_relic_tier, 1, 4),
+				"element": _forge_relic_element,
+				"expected_state_revision": _forge_target_rev("relic_place"),
+			}
+			op_requested.emit("drop_relic_lure", payload, false)
+	)
+	var relic_at_cap: bool = str(pv_relic.get("reason", "")) == "relic_lure_cap_exceeded"
+	_register_mutating_button(
+		btn_drop_relic,
+		_om("god_btn_drop_relic", "tip", {}, btn_drop_relic.text),
+		_forge_relic_place_id == "" or relic_at_cap,
+		_format_preview_error(pv_relic) if relic_at_cap else _om("map_pick_tile_drop", "text", {}, "Pick a drop site first.")
+	)
+	relic_box.add_child(btn_drop_relic)
+
+	# --- Foldable 4: Found Sect ---
+	var fc_fsect := FoldableContainer.new()
+	_body_col.add_child(fc_fsect)
+	var col_fsect := _style_foldable(
+		fc_fsect, "rf_found_sect", _om("god_sec_found_sect", "name", {}, "Found Sect")
+	)
+
+	var fsect_box := _make_paper_box(col_fsect, "ForgeFoundSectBox")
+	_paper_lbl(fsect_box, _om("god_field_name", "name", {}, "Name"), 11, Illustrated.GILT)
+	var le_sect_name := LineEdit.new()
+	le_sect_name.name = "InputForgeSectName"
+	le_sect_name.text = _forge_sect_name
+	le_sect_name.placeholder_text = _om("god_placeholder_sect_name", "text", {}, "Enter new sect name...")
+	_style_paper_line_edit(le_sect_name)
+	le_sect_name.text_changed.connect(func(nt: String) -> void: _forge_sect_name = nt)
+	fsect_box.add_child(le_sect_name)
+
+	_paper_lbl(fsect_box, _om("god_field_founder", "name", {}, "Founder"), 11, Illustrated.GILT)
+	_add_picker_selector(
+		fsect_box,
+		_om("god_field_founder", "name", {}, "Founder"),
+		_npc_name(_forge_sect_founder_id),
+		_cached_npcs,
+		func(ch: Dictionary) -> void:
+			_forge_sect_founder_id = str(ch.get("id", ""))
+			_rebuild_active_tab(),
+		"BtnPickForgeSectFounder"
+	)
+
+	_paper_lbl(fsect_box, _om("god_field_alignment", "name", {}, "Alignment"), 11, Illustrated.GILT)
+	var opt_sect_align := OptionButton.new()
+	opt_sect_align.name = "OptForgeSectAlignment"
+	_style_option_btn(opt_sect_align)
+	var sel_al_idx: int = 0
+	for ai in FORGE_ALIGNMENTS.size():
+		var ak: String = FORGE_ALIGNMENTS[ai]
+		opt_sect_align.add_item(_forge_alignment_label(ak), ai)
+		if ak == _forge_sect_alignment:
+			sel_al_idx = ai
+	opt_sect_align.select(sel_al_idx)
+	opt_sect_align.item_selected.connect(
+		func(idx: int) -> void:
+			if idx >= 0 and idx < FORGE_ALIGNMENTS.size():
+				_forge_sect_alignment = FORGE_ALIGNMENTS[idx]
+	)
+	fsect_box.add_child(opt_sect_align)
+
+	_paper_lbl(fsect_box, _om("god_field_treasury", "name", {}, "Starting Treasury"), 11, Illustrated.GILT)
+	var sp_sect_treas := SpinBox.new()
+	sp_sect_treas.name = "SpinForgeSectTreasury"
+	sp_sect_treas.min_value = 0
+	sp_sect_treas.max_value = int(_interventions_cfg.get("max_divine_stones_per_op", 1000000))
+	sp_sect_treas.step = 5000
+	sp_sect_treas.value = clampi(_forge_sect_treasury, 0, int(sp_sect_treas.max_value))
+	_style_spinbox(sp_sect_treas)
+	sp_sect_treas.value_changed.connect(func(nv: float) -> void: _forge_sect_treasury = int(round(nv)))
+	fsect_box.add_child(sp_sect_treas)
+
+	_paper_lbl(fsect_box, _om("god_field_seat", "name", {}, "Sect Seat"), 11, Illustrated.GILT)
+	_add_picker_selector(
+		fsect_box,
+		_om("god_field_seat", "name", {}, "Sect Seat"),
+		_place_name(_forge_sect_place_id),
+		_cached_places,
+		func(ch: Dictionary) -> void:
+			_forge_sect_place_id = str(ch.get("id", ""))
+			_map_pick_rev_by_slot.erase("sect_place")
+			_rebuild_active_tab(),
+		"BtnPickForgeSectPlace"
+	)
+
+	var btn_map_sect_place := Button.new()
+	btn_map_sect_place.name = "BtnPickMapForgeSectPlace"
+	btn_map_sect_place.text = _om("god_btn_pick_province_map", "name", {}, "Pick Province on Map")
+	btn_map_sect_place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_map_sect_place, "badge_observer_eye", 0.0, 30.0)
+	btn_map_sect_place.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			_pending_map_pick_slot = "sect_place"
+			pick_on_map_requested.emit("province")
+	)
+	TooltipLayer.set_tip(btn_map_sect_place, _om("god_btn_pick_province_map", "tip", {}, btn_map_sect_place.text))
+	fsect_box.add_child(btn_map_sect_place)
+
+	var btn_found_sect := Button.new()
+	btn_found_sect.name = "BtnFoundSect"
+	btn_found_sect.text = _om("god_btn_found_sect", "name", {}, "Found Sect")
+	btn_found_sect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_found_sect, "sect_founded", 0.0, 32.0)
+	btn_found_sect.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			var payload := {
+				"name": _forge_sect_name.strip_edges(),
+				"place_id": _forge_sect_place_id,
+				"founder_id": _forge_sect_founder_id,
+				"alignment": _forge_sect_alignment,
+				"treasury_lt": clampi(_forge_sect_treasury, 0, int(_interventions_cfg.get("max_divine_stones_per_op", 1000000))),
+				"expected_state_revision": _forge_target_rev("sect_place"),
+			}
+			op_requested.emit("found_sect", payload, false)
+	)
+	_register_mutating_button(
+		btn_found_sect,
+		_om("god_btn_found_sect", "tip", {}, btn_found_sect.text),
+		_forge_sect_place_id == "",
+		_om("map_pick_province", "text", {}, "Select a province first.")
+	)
+	fsect_box.add_child(btn_found_sect)
+
+	# --- Foldable 5: Bless Bloodline ---
+	var fc_bless := FoldableContainer.new()
+	_body_col.add_child(fc_bless)
+	var col_bless := _style_foldable(
+		fc_bless, "rf_bless_bloodline", _om("god_sec_bless_bloodline", "name", {}, "Bless Bloodline")
+	)
+
+	var bless_box := _make_paper_box(col_bless, "ForgeBlessBox")
+	_paper_lbl(bless_box, _om("god_field_lineage", "name", {}, "Dao Lineage"), 11, Illustrated.GILT)
+	var lin_items: Array[Dictionary] = [
+		{"id": "", "label": _om("god_lineage_auto", "name", {}, "From Selected Cultivator"), "sub": ""}
+	]
+	lin_items.append_array(_cached_lineages)
+	var lin_lbl: String = _label_for_id(
+		lin_items,
+		_forge_bless_lineage_id,
+		_om("god_lineage_auto", "name", {}, "From Selected Cultivator")
+	)
+	_add_picker_selector(
+		bless_box,
+		_om("god_field_lineage", "name", {}, "Dao Lineage"),
+		lin_lbl,
+		lin_items,
+		func(ch: Dictionary) -> void:
+			_forge_bless_lineage_id = str(ch.get("id", ""))
+			_rebuild_active_tab(),
+		"BtnPickForgeLineage"
+	)
+
+	_paper_lbl(bless_box, _om("god_field_recipient", "name", {}, "Lineage Bearer"), 11, Illustrated.GILT)
+	_add_picker_selector(
+		bless_box,
+		_om("god_field_recipient", "name", {}, "Lineage Bearer"),
+		_npc_name(_forge_bless_person_id),
+		_cached_npcs,
+		func(ch: Dictionary) -> void:
+			_forge_bless_person_id = str(ch.get("id", ""))
+			_rebuild_active_tab(),
+		"BtnPickForgeBlessPerson"
+	)
+
+	_paper_lbl(
+		bless_box,
+		_om("god_bless_note", "text", {}, "Inheritable blessing capped at +8% cultivation and +3% breakthrough (zero Spirit Stones minted)."),
+		11,
+		Color("#4D3D2B")
+	)
+
+	var btn_bless := Button.new()
+	btn_bless.name = "BtnBlessBloodline"
+	btn_bless.text = _om("god_btn_bless_bloodline", "name", {}, "Bless Bloodline")
+	btn_bless.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_bless, "badge_star_dao", 0.0, 32.0)
+	btn_bless.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			var payload := {
+				"lineage_id": _forge_bless_lineage_id,
+				"person_id": _forge_bless_person_id,
+				"expected_state_revision": _expected_rev(),
+			}
+			op_requested.emit("bless_bloodline", payload, false)
+	)
+	_register_mutating_button(
+		btn_bless,
+		_om("god_btn_bless_bloodline", "tip", {}, btn_bless.text),
+		_forge_bless_lineage_id == "" and _forge_bless_person_id == "",
+		_om("err_lineage_not_found", "text", {}, "Select an existing Dao lineage or a living cultivator first.")
+	)
+	bless_box.add_child(btn_bless)
+
+	# --- Foldable 6: Shatter Sect (IRREVERSIBLE CINNABAR CONFIRM) ---
+	var fc_shatter := FoldableContainer.new()
+	_body_col.add_child(fc_shatter)
+	var col_shatter := _style_foldable(
+		fc_shatter, "rf_shatter_sect", _om("god_sec_shatter_sect", "name", {}, "Shatter Sect")
+	)
+
+	var shatter_box := _make_paper_box(col_shatter, "ForgeShatterBox")
+	_paper_lbl(shatter_box, _om("god_field_target_sect", "name", {}, "Target Sect"), 11, Illustrated.GILT)
+	_add_picker_selector(
+		shatter_box,
+		_om("god_field_target_sect", "name", {}, "Target Sect"),
+		_sect_name(_forge_shatter_sect_id),
+		_cached_sects,
+		func(ch: Dictionary) -> void:
+			_forge_shatter_sect_id = str(ch.get("id", ""))
+			if _forge_shatter_conqueror_id == _forge_shatter_sect_id:
+				_forge_shatter_conqueror_id = ""
+			_map_pick_rev_by_slot.erase("shatter_sect")
+			_armed_confirm.clear()
+			_rebuild_active_tab(),
+		"BtnPickForgeShatterSect"
+	)
+
+	var btn_map_shatter_sect := Button.new()
+	btn_map_shatter_sect.name = "BtnPickMapForgeShatterSect"
+	btn_map_shatter_sect.text = _om("god_btn_pick_sect_map", "name", {}, "Pick Sect on Map")
+	btn_map_shatter_sect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_map_shatter_sect, "badge_observer_eye", 0.0, 30.0)
+	btn_map_shatter_sect.pressed.connect(
+		func() -> void:
+			if _busy:
+				return
+			_pending_map_pick_slot = "shatter_sect"
+			pick_on_map_requested.emit("sect")
+	)
+	TooltipLayer.set_tip(btn_map_shatter_sect, _om("god_btn_pick_sect_map", "tip", {}, btn_map_shatter_sect.text))
+	shatter_box.add_child(btn_map_shatter_sect)
+
+	_paper_lbl(shatter_box, _om("god_field_conqueror_sect", "name", {}, "Conqueror (Optional)"), 11, Illustrated.GILT)
+	var conq_items: Array[Dictionary] = [
+		{"id": "", "label": _om("god_conqueror_none", "name", {}, "None (Auto-Assign Lands)"), "sub": ""}
+	]
+	for s_it in _cached_sects:
+		if str(s_it.get("id", "")) != _forge_shatter_sect_id:
+			conq_items.append(s_it)
+	var conq_lbl: String = (
+		_sect_name(_forge_shatter_conqueror_id)
+		if _forge_shatter_conqueror_id != ""
+		else _om("god_conqueror_none", "name", {}, "None (Auto-Assign Lands)")
+	)
+	_add_picker_selector(
+		shatter_box,
+		_om("god_field_conqueror_sect", "name", {}, "Conqueror (Optional)"),
+		conq_lbl,
+		conq_items,
+		func(ch: Dictionary) -> void:
+			_forge_shatter_conqueror_id = str(ch.get("id", ""))
+			_armed_confirm.clear()
+			_rebuild_active_tab(),
+		"BtnPickForgeConquerorSect"
+	)
+
+	var shatter_blocked: bool = _forge_shatter_sect_id == ""
+	var shatter_block_msg: String = ""
+	if _forge_shatter_sect_id != "":
+		var pv_shatter: Dictionary = _safe_preview(
+			"shatter_sect",
+			{"sect_id": _forge_shatter_sect_id, "conqueror_sect_id": _forge_shatter_conqueror_id}
+		)
+		var sh_reason: String = str(pv_shatter.get("reason", "")).strip_edges()
+		if not bool(pv_shatter.get("ok", false)) and sh_reason != "" and sh_reason not in [
+			"unavailable",
+			"unknown_op",
+			"unsupported_op",
+			"missing_context",
+			"god_mode_ops_unavailable",
+			"god_mode_ops_invalid_preview",
+		]:
+			shatter_blocked = true
+			shatter_block_msg = _format_preview_error(pv_shatter)
+			_paper_lbl(shatter_box, shatter_block_msg, 11, RosewoodTheme.semantic_bad_paper())
+
+	# Launcher stays wood/brass (R-3); cinnabar #84191B appears ONLY on final confirmation commit button!
+	var btn_arm_shatter := Button.new()
+	btn_arm_shatter.name = "BtnArmShatterSect"
+	btn_arm_shatter.text = _om("god_btn_arm_shatter", "name", {}, "Prepare Sect Shatter...")
+	btn_arm_shatter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_wood_action(btn_arm_shatter, "badge_warn_brass", 0.0, 32.0)
+	var cap_sname: String = _sect_name(_forge_shatter_sect_id)
+	btn_arm_shatter.pressed.connect(
+		func() -> void:
+			if _busy or _forge_shatter_sect_id == "":
+				return
+			_armed_confirm = {
+				"key": "rf_shatter_sect",
+				"title": _om("god_confirm_shatter_title", "name", {}, "Irreversible: Shatter Sect"),
+				"lines": [
+					_om(
+						"god_confirm_shatter_warn",
+						"text",
+						{"sect": cap_sname},
+						"Shattering {sect} settles open auctions, transfers its regions and vassals to the conqueror or nearest surviving sect, splits half its treasury into the ruin stash, and permanently turns its seat into a Ruin either way."
+					)
+				],
+				"confirm_label": _om("god_btn_confirm_shatter", "name", {}, "Shatter Sect"),
+				"is_cinnabar": true,
+				"expected_state_revision": _forge_target_rev("shatter_sect"),
+			}
+			_rebuild_active_tab()
+	)
+	_register_mutating_button(
+		btn_arm_shatter,
+		_om("god_btn_arm_shatter", "tip", {}, btn_arm_shatter.text),
+		shatter_blocked,
+		shatter_block_msg if shatter_block_msg != "" else _om("map_pick_sect", "text", {}, "Select a living sect first.")
+	)
+	shatter_box.add_child(btn_arm_shatter)
+
+	var armed_shatter_rev: int = int(_armed_confirm.get("expected_state_revision", _forge_target_rev("shatter_sect")))
+	_render_inline_confirm(
+		shatter_box,
+		"rf_shatter_sect",
+		func() -> void:
+			var payload := {
+				"sect_id": _forge_shatter_sect_id,
+				"conqueror_sect_id": _forge_shatter_conqueror_id,
+				"expected_state_revision": armed_shatter_rev,
+			}
+			op_requested.emit("shatter_sect", payload, true)
+	)

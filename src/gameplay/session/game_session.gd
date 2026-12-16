@@ -13882,6 +13882,7 @@ func _default_observer_state() -> Dictionary:
 		"pinned_replays": [],
 		"intervention_log": [],
 		"intervention_count": 0,
+		"god_created_count": 0,
 		"divine_checkpoints": [],
 	}
 
@@ -13918,6 +13919,7 @@ func _normalize_observer_state(raw: Dictionary) -> Dictionary:
 		if av is Array:
 			out[ak] = (av as Array).duplicate(true)
 	out["intervention_count"] = maxi(0, int(raw.get("intervention_count", 0)))
+	out["god_created_count"] = maxi(0, int(raw.get("god_created_count", 0)))
 	return out
 
 
@@ -14009,6 +14011,7 @@ func observer_state_summary() -> Dictionary:
 		"memorials": [],
 		"spotlight_npcs": [],
 		"intervention_count": 0,
+		"god_created_count": 0,
 		"replay_count": 0,
 		"pinned_replay_count": 0,
 	}
@@ -14036,6 +14039,7 @@ func observer_state_summary() -> Dictionary:
 		if av is Array:
 			out[ak] = (av as Array).duplicate(true)
 	out["intervention_count"] = maxi(0, int(raw.get("intervention_count", 0)))
+	out["god_created_count"] = maxi(0, int(raw.get("god_created_count", 0)))
 	var rd_v: Variant = raw.get("replay_descriptors", null)
 	out["replay_count"] = (rd_v as Array).size() if rd_v is Array else 0
 	var pr_v: Variant = raw.get("pinned_replays", null)
@@ -14133,8 +14137,35 @@ func _god_mode_ops_script() -> Script:
 	return _god_mode_ops_cache
 
 
-## Action. Applies a sandbox deity intervention via [GodModeOps] (`ADR-0017` Decision 2).
-## Rejects with `needs_sandbox_consent` when `sandbox_latched == false` (zero taint, zero revision bump).
+## Read-only. Returns the clamped `world:w_storyteller_rules` snapshot without mutating WorldDB.
+func storyteller_rules() -> Dictionary:
+	return StorytellerRules.get_rules(db, gd).duplicate(true)
+
+
+## Read-only. Returns all 25 supported sandbox deity operation IDs from [GodModeOps].
+func god_mode_supported_ops() -> PackedStringArray:
+	var ops_script: Script = _god_mode_ops_script()
+	if ops_script != null and ops_script.has_method("supported_ops"):
+		var raw_ops: Variant = ops_script.call("supported_ops")
+		if raw_ops is PackedStringArray:
+			return (raw_ops as PackedStringArray).duplicate()
+	return PackedStringArray()
+
+
+## Read-only. Previews a curated Story Seed composition without mutating WorldDB or RNG.
+func story_seed_preview(seed_id: String, params: Dictionary = {}) -> Dictionary:
+	if db == null:
+		return _fail("No game in progress.", "no_game")
+	var ops_script: Script = _god_mode_ops_script()
+	if ops_script == null or not ops_script.has_method("compose_story_seed"):
+		return _fail("God Mode operations module is unavailable.", "god_mode_unavailable")
+	var raw_res: Variant = ops_script.call("compose_story_seed", self, seed_id, params)
+	return (raw_res as Dictionary).duplicate(true) if raw_res is Dictionary else _fail("Invalid Story Seed preview.", "invalid_result")
+
+
+## Action. Applies a sandbox deity intervention via [GodModeOps] (`ADR-0017` Decision 2, 25 ops).
+## Rejects with `needs_sandbox_consent` when `sandbox_latched == false` and `stale_target` on
+## mismatched `expected_state_revision` (zero taint, zero mutation, zero revision bump).
 func god_mode_op(op: String, params: Dictionary = {}) -> Dictionary:
 	if db == null:
 		return _fail("No game in progress.", "no_game")
@@ -14143,6 +14174,13 @@ func god_mode_op(op: String, params: Dictionary = {}) -> Dictionary:
 			"Sandbox mode consent is required before using God Mode interventions.",
 			"needs_sandbox_consent"
 		)
+	if params.has("expected_state_revision"):
+		var expected_rev: int = int(params["expected_state_revision"])
+		if expected_rev != state_revision:
+			var stale := _fail("Session state changed before intervention could apply.", "stale_target")
+			stale["expected_state_revision"] = expected_rev
+			stale["actual_state_revision"] = state_revision
+			return stale
 	var ops_script: Script = _god_mode_ops_script()
 	if ops_script == null:
 		return _fail("God Mode operations module is unavailable.", "god_mode_unavailable")
@@ -14189,6 +14227,59 @@ func god_mode_op(op: String, params: Dictionary = {}) -> Dictionary:
 				res["session_mode"] = get_session_mode()
 			if not res.has("playthrough_status"):
 				res["playthrough_status"] = playthrough_status
+		if state_revision == rev_before:
+			_bump_state_revision()
+		else:
+			_read_cache.clear()
+	return res
+
+
+## Action. Executes one of the 10 curated Story Seeds via [GodModeOps] (`ADR-0017` Addendum).
+## Rejects with `needs_sandbox_consent` when `sandbox_latched == false` and `stale_target` on
+## mismatched `expected_state_revision` (zero mutation).
+func run_story_seed(seed_id: String, params: Dictionary = {}) -> Dictionary:
+	if db == null:
+		return _fail("No game in progress.", "no_game")
+	if not is_sandbox_mode():
+		return _fail(
+			"Sandbox mode consent is required before running Story Seeds.",
+			"needs_sandbox_consent"
+		)
+	if params.has("expected_state_revision"):
+		var expected_rev: int = int(params["expected_state_revision"])
+		if expected_rev != state_revision:
+			var stale := _fail("Session state changed before Story Seed could execute.", "stale_target")
+			stale["expected_state_revision"] = expected_rev
+			stale["actual_state_revision"] = state_revision
+			return stale
+	var ops_script: Script = _god_mode_ops_script()
+	if ops_script == null or not ops_script.has_method("run_story_seed"):
+		return _fail("God Mode operations module is unavailable.", "god_mode_unavailable")
+	var rev_before: int = state_revision
+	var ev_start: int = _events.size()
+	var raw_res: Variant = ops_script.call("run_story_seed", self, seed_id, params)
+	var res: Dictionary = (
+		raw_res as Dictionary
+		if raw_res is Dictionary
+		else _fail("Invalid Story Seed result.", "invalid_result")
+	)
+	if int(res.get("completed", 0)) > 0:
+		var existing_ev_sigs: Dictionary = {}
+		for i in range(ev_start, _events.size()):
+			var ex_v: Variant = _events[i]
+			if ex_v is Dictionary:
+				existing_ev_sigs[JSON.stringify(ex_v, "", false, true)] = true
+		var raw_ret_events: Variant = res.get("events", null)
+		if raw_ret_events is Array:
+			for raw_ev in raw_ret_events as Array:
+				if raw_ev is Dictionary:
+					var ev_d: Dictionary = (raw_ev as Dictionary).duplicate(true)
+					if not ev_d.has("kind") and ev_d.has("type"):
+						ev_d["kind"] = str(ev_d.get("type", ""))
+					var sig: String = JSON.stringify(ev_d, "", false, true)
+					if not existing_ev_sigs.has(sig):
+						existing_ev_sigs[sig] = true
+						_events.append(ev_d)
 		if state_revision == rev_before:
 			_bump_state_revision()
 		else:

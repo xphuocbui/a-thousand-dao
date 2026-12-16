@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Observer & God Mode (Thiên Đạo Mode) configuration (design/gdd/observer-god-mode.md, docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md). Data-driven clock intervals, speed-invariant rating stride and fight budget, watchlist/memorial/replay caps, pre-1200 era boundaries aligned to world_history.json, canonical 13-key auto-pause catalog and presets, God-Mode intervention clamps, curated Story Seeds, and isolated Thiên Đạo Journal milestones.",
+  "_doc": "Observer & God Mode (Thiên Đạo Mode) configuration (design/gdd/observer-god-mode.md, docs/architecture/adr-0017-observer-mode-and-sandbox-interventions.md). Data-driven clock intervals, speed-invariant rating stride and fight budget, watchlist/memorial/replay caps, pre-1200 era boundaries aligned to world_history.json, canonical 15-key auto-pause catalog and presets, 25 God-Mode interventions & clamps, 10 curated Story Seeds, and isolated Thiên Đạo Journal milestones.",
   "clock": {
     "base_interval_ms": {
       "1x": 1200,
@@ -36,7 +36,9 @@
     "intervention_log": 128,
     "divine_checkpoint_slots": 3,
     "divine_checkpoint_min_interval_sec": 120,
-    "max_provenance_per_item": 32
+    "max_provenance_per_item": 32,
+    "max_god_created_cultivators": 32,
+    "max_unowned_map_relics": 64
   },
   "era_boundaries": [
     {
@@ -366,8 +368,39 @@
     "lifespan_bonus_min": -500,
     "lifespan_bonus_max": 2000,
     "lifespan_floor": 1.0,
-    "max_npc_items": 64
+    "max_npc_items": 64,
+    "bloodline_cult_bonus_cap": 0.08,
+    "bloodline_bt_bonus_cap": 0.03,
+    "bloodline_blessing_renown_bonus": 25.0,
+    "found_sect_default_treasury": 50000
   },
+  "god_mode_ops": [
+    {"id": "grant_stones", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "drain_stones", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "spawn_item", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "transfer_artifact", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "advance_realm", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "grant_technique", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "restore_vitality", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "adjust_lifespan", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "edit_trait", "group": "sculpt_npc", "is_cinnabar": false},
+    {"id": "trigger_tribulation", "group": "sculpt_npc", "is_cinnabar": true},
+    {"id": "trigger_event", "group": "weave_fate", "is_cinnabar": false},
+    {"id": "trigger_arc", "group": "weave_fate", "is_cinnabar": false},
+    {"id": "edit_tie", "group": "weave_fate", "is_cinnabar": false},
+    {"id": "relocate_npc", "group": "weave_fate", "is_cinnabar": false},
+    {"id": "force_duel", "group": "weave_fate", "is_cinnabar": true},
+    {"id": "trigger_world_cycle", "group": "world_sects", "is_cinnabar": false},
+    {"id": "shift_land_qi", "group": "world_sects", "is_cinnabar": false},
+    {"id": "edit_sect_politics", "group": "world_sects", "is_cinnabar": false},
+    {"id": "edit_sect_treasury", "group": "world_sects", "is_cinnabar": false},
+    {"id": "set_storyteller_rules", "group": "rules_forge", "is_cinnabar": false},
+    {"id": "create_cultivator", "group": "rules_forge", "is_cinnabar": false},
+    {"id": "drop_relic_lure", "group": "rules_forge", "is_cinnabar": false},
+    {"id": "found_sect", "group": "rules_forge", "is_cinnabar": false},
+    {"id": "shatter_sect", "group": "rules_forge", "is_cinnabar": true},
+    {"id": "bless_bloodline", "group": "rules_forge", "is_cinnabar": false}
+  ],
   "storyteller_rules": {
     "default_preset": "standard",
     "bounds": {
@@ -539,6 +572,145 @@
         {
           "op": "trigger_tribulation",
           "target_id": "$primary_npc"
+        }
+      ]
+    },
+    {
+      "id": "spark_coalition",
+      "title_key": "ui.god.seed.spark_coalition.title",
+      "desc_key": "ui.god.seed.spark_coalition.desc",
+      "is_cinnabar": true,
+      "ops_template": [
+        {
+          "op": "edit_sect_politics",
+          "action": "set_relation",
+          "sect_id": "$coalition_sect_a",
+          "other_sect_id": "$coalition_sect_b",
+          "relation": "pact"
+        },
+        {
+          "op": "edit_sect_politics",
+          "action": "set_relation",
+          "sect_id": "$coalition_sect_a",
+          "other_sect_id": "$hegemon_sect",
+          "relation": "war"
+        },
+        {
+          "op": "edit_sect_politics",
+          "action": "set_relation",
+          "sect_id": "$coalition_sect_b",
+          "other_sect_id": "$hegemon_sect",
+          "relation": "war"
+        },
+        {
+          "op": "edit_sect_treasury",
+          "sect_id": "$coalition_sect_a",
+          "delta_stones": 100000
+        },
+        {
+          "op": "edit_sect_treasury",
+          "sect_id": "$coalition_sect_b",
+          "delta_stones": 100000
+        }
+      ]
+    },
+    {
+      "id": "rise_of_new_dynasty",
+      "title_key": "ui.god.seed.rise_of_new_dynasty.title",
+      "desc_key": "ui.god.seed.rise_of_new_dynasty.desc",
+      "is_cinnabar": false,
+      "ops_template": [
+        {
+          "op": "create_cultivator",
+          "place_id": "$frontier_place",
+          "realm_index": 2,
+          "stage": 3,
+          "starting_stones": 50000
+        },
+        {
+          "op": "found_sect",
+          "place_id": "$frontier_place",
+          "founder_id": "$created_npc",
+          "treasury": 75000
+        },
+        {
+          "op": "bless_bloodline",
+          "target_id": "$created_npc",
+          "kind": "blood",
+          "renown_bonus": 35
+        }
+      ]
+    },
+    {
+      "id": "shatter_the_hegemon",
+      "title_key": "ui.god.seed.shatter_the_hegemon.title",
+      "desc_key": "ui.god.seed.shatter_the_hegemon.desc",
+      "is_cinnabar": true,
+      "ops_template": [
+        {
+          "op": "shatter_sect",
+          "sect_id": "$hegemon_sect"
+        },
+        {
+          "op": "drop_relic_lure",
+          "place_id": "$hegemon_seat_place"
+        },
+        {
+          "op": "trigger_arc",
+          "family": "relic_scramble",
+          "target_id": "$primary_npc",
+          "place_id": "$hegemon_seat_place"
+        }
+      ]
+    },
+    {
+      "id": "relic_bloodbath",
+      "title_key": "ui.god.seed.relic_bloodbath.title",
+      "desc_key": "ui.god.seed.relic_bloodbath.desc",
+      "is_cinnabar": true,
+      "ops_template": [
+        {
+          "op": "drop_relic_lure",
+          "place_id": "$contested_place"
+        },
+        {
+          "op": "relocate_npc",
+          "target_id": "$primary_npc",
+          "place_id": "$contested_place"
+        },
+        {
+          "op": "relocate_npc",
+          "target_id": "$secondary_npc",
+          "place_id": "$contested_place"
+        },
+        {
+          "op": "trigger_arc",
+          "family": "relic_scramble",
+          "target_id": "$primary_npc",
+          "secondary_id": "$secondary_npc",
+          "place_id": "$contested_place"
+        }
+      ]
+    },
+    {
+      "id": "age_of_cataclysm",
+      "title_key": "ui.god.seed.age_of_cataclysm.title",
+      "desc_key": "ui.god.seed.age_of_cataclysm.desc",
+      "is_cinnabar": true,
+      "ops_template": [
+        {
+          "op": "set_storyteller_rules",
+          "preset": "cataclysmic_chaos"
+        },
+        {
+          "op": "trigger_world_cycle",
+          "cycle_id": "beast_tide",
+          "region_id": "$primary_place_region"
+        },
+        {
+          "op": "trigger_world_cycle",
+          "cycle_id": "demonic_incursion",
+          "region_id": "$secondary_place_region"
         }
       ]
     }

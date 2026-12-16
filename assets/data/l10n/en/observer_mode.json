@@ -251,6 +251,446 @@
     "divine_edit_sect_treasury": {
       "name": "Divine Treasury Decree",
       "text": "By decree of Thiên Đạo, the treasury of {sect} shifted by {delta} Spirit Stones."
+    },
+    "divine_set_storyteller_rules": {
+      "name": "Storyteller World Rules",
+      "text": "Thiên Đạo reshaped the laws of the continent ({preset})."
+    },
+    "divine_create_cultivator": {
+      "name": "Forge Cultivator",
+      "text": "By decree of Thiên Đạo, {person} stepped into the world at {place}."
+    },
+    "divine_drop_relic_lure": {
+      "name": "Drop Relic Lure",
+      "text": "Thiên Đạo veiled a radiant relic at {place}, stirring ambition across the realm."
+    },
+    "divine_found_sect": {
+      "name": "Found Sect",
+      "text": "Under the gaze of Thiên Đạo, {sect} opened its mountain gates at {place}."
+    },
+    "divine_shatter_sect": {
+      "name": "Shatter Sect",
+      "text": "By an irreversible decree of Thiên Đạo, {sect} shattered into permanent ruin."
+    },
+    "divine_bless_bloodline": {
+      "name": "Bless Bloodline",
+      "text": "Thiên Đạo blessed the lineage of {lineage}, quickening its heirs' cultivation."
+    },
+    "spark_coalition": {
+      "name": "Spark Coalition",
+      "desc": "Unite rival sects against the continent's foremost hegemon and ignite a grand coalition war."
+    },
+    "rise_of_new_dynasty": {
+      "name": "Rise of a New Dynasty",
+      "desc": "Forge a new cultivator at an open province, found a fresh sect under them, and bless their bloodline."
+    },
+    "shatter_the_hegemon": {
+      "name": "Shatter the Hegemon",
+      "desc": "Shatter a dominant sect into permanent ruins and scatter its legacy across the realm."
+    },
+    "relic_bloodbath": {
+      "name": "Relic Bloodbath",
+      "desc": "Drop a Heaven-tier Relic Lure at a storied site and draw two fierce rivals to its gates."
+    },
+    "age_of_cataclysm": {
+      "name": "Age of Cataclysm",
+      "desc": "Shift world rules to Cataclysmic Chaos and unleash a continental crisis across the chosen region."
+    },
+    "seed_prev_spark_coalition": {
+      "text": "Coalition: {a} rally against {b} (Grand Coalition War)"
+    },
+    "seed_prev_rise_of_new_dynasty": {
+      "text": "Forge a new founder at {place}, establish a new sect & bless their dynasty"
+    },
+    "seed_prev_shatter_the_hegemon": {
+      "text": "Irreversible: Shatter {sect} into permanent ruins"
+    },
+    "seed_prev_relic_bloodbath": {
+      "text": "Relic Lure at {place} · Contenders: {a} & {b}"
+    },
+    "seed_prev_age_of_cataclysm": {
+      "text": "Rules: Cataclysmic Chaos + Beast Tide in {region}"
+    },
+    "god_tab_rules_forge": {
+      "name": "Rules & Forge",
+      "tip": "Storyteller world rules and World Forge tools"
+    },
+    "god_sec_storyteller": {
+      "name": "Storyteller World Rules"
+    },
+    "god_presets_lbl": {
+      "name": "Rule Presets"
+    },
+    "preset_standard": {
+      "name": "Standard",
+      "desc": "Balanced default continent pace and mortality."
+    },
+    "preset_peaceful_dao": {
+      "name": "Peaceful Dao",
+      "desc": "Lower mortality and sect wars with a gentler cultivation climate."
+    },
+    "preset_turbulent_jianghu": {
+      "name": "Turbulent Jianghu",
+      "desc": "Heightened rivalries, swifter dramas, and bolder sect campaigns."
+    },
+    "preset_cataclysmic_chaos": {
+      "name": "Cataclysmic Chaos",
+      "desc": "Relentless wars, frequent crises, and fierce mortal peril."
+    },
+    "preset_custom": {
+      "name": "Custom",
+      "desc": "Manually tuned world rule multipliers."
+    },
+    "dial_mortality_mult": {
+      "name": "Mortality",
+      "tip": "Scales lethal peril in duels, tribulations, and crises (0.5×–2.0×)."
+    },
+    "dial_breakthrough_mult": {
+      "name": "Breakthrough",
+      "tip": "Scales cultivator realm breakthrough rate (0.5×–2.0×)."
+    },
+    "dial_qi_mult": {
+      "name": "World Qi",
+      "tip": "Scales ambient Spirit Qi across the continent (0.5×–2.0×)."
+    },
+    "dial_war_mult": {
+      "name": "Sect War",
+      "tip": "Scales sect war declarations and campaign tempo (0.5×–2.0×)."
+    },
+    "dial_arc_tempo_mult": {
+      "name": "Arc Tempo",
+      "tip": "Scales how swiftly emergent dramas advance (0.5×–2.5×)."
+    },
+    "dial_crisis_freq_mult": {
+      "name": "Crisis Freq",
+      "tip": "Scales frequency of world cycles and crises (0.5×–2.5×)."
+    },
+    "god_bypass_caps": {
+      "name": "Bypass Caps (Sandbox)",
+      "tip": "Unlocks population anchor and apex breakthrough dampeners for unbounded sandbox play."
+    },
+    "god_bypass_caps_note": {
+      "text": "When unchecked, continent population balance and apex realm dampeners remain active."
+    },
+    "god_btn_apply_rules": {
+      "name": "Apply Rules",
+      "tip": "Commit the current Storyteller World Rules to this world."
+    },
+    "god_btn_reset_rules": {
+      "name": "Reset 1.0×",
+      "tip": "Restore all six world dials to Standard 1.0×."
+    },
+    "god_confirm_bypass_title": {
+      "name": "Confirm Bypass Safety Caps"
+    },
+    "god_confirm_bypass_body": {
+      "text": "Enabling Bypass Caps removes continent population and apex realm dampeners for this sandbox world."
+    },
+    "god_sec_create_cultivator": {
+      "name": "Create Cultivator"
+    },
+    "god_field_name": {
+      "name": "Name"
+    },
+    "god_placeholder_cultivator_name": {
+      "text": "Enter cultivator name..."
+    },
+    "god_field_realm": {
+      "name": "Realm"
+    },
+    "god_field_element": {
+      "name": "Element"
+    },
+    "god_field_sect_optional": {
+      "name": "Sect (Optional)"
+    },
+    "god_sect_none": {
+      "name": "Rogue Cultivator (No Sect)"
+    },
+    "god_field_purse": {
+      "name": "Starting Stones"
+    },
+    "god_field_trait_optional": {
+      "name": "Trait (Optional)"
+    },
+    "god_trait_none": {
+      "name": "None"
+    },
+    "god_field_place": {
+      "name": "Spawn Place"
+    },
+    "god_btn_pick_place_map": {
+      "name": "Pick Place on Map",
+      "tip": "Click a province or site on the continent map to set the spawn place."
+    },
+    "god_btn_create_cultivator": {
+      "name": "Forge Cultivator",
+      "tip": "Create a living cultivator at the chosen place (cap 32 forged)."
+    },
+    "god_cap_cultivators": {
+      "text": "{count} / {cap} forged cultivators"
+    },
+    "god_sec_drop_relic": {
+      "name": "Drop Relic Lure"
+    },
+    "god_field_tier": {
+      "name": "Relic Tier"
+    },
+    "god_tier_1": {
+      "name": "Tier 1 · Spirit"
+    },
+    "god_tier_2": {
+      "name": "Tier 2 · Earth"
+    },
+    "god_tier_3": {
+      "name": "Tier 3 · Heaven"
+    },
+    "god_tier_4": {
+      "name": "Tier 4 · Immortal"
+    },
+    "god_field_drop_site": {
+      "name": "Drop Site"
+    },
+    "god_btn_pick_tile_map": {
+      "name": "Pick Drop Tile on Map",
+      "tip": "Click a site on the continent map to place the unowned Relic Lure."
+    },
+    "god_btn_drop_relic": {
+      "name": "Drop Relic Lure",
+      "tip": "Place an unowned relic on the map (zero Spirit Stones minted, cap 64)."
+    },
+    "god_relic_note": {
+      "text": "Zero Spirit Stones minted; excluded from regional market supply."
+    },
+    "god_cap_relics": {
+      "text": "{count} / {cap} unowned map relics"
+    },
+    "god_sec_found_sect": {
+      "name": "Found Sect"
+    },
+    "god_placeholder_sect_name": {
+      "text": "Enter new sect name..."
+    },
+    "god_field_founder": {
+      "name": "Founder"
+    },
+    "god_field_alignment": {
+      "name": "Alignment"
+    },
+    "god_align_orthodox": {
+      "name": "Orthodox"
+    },
+    "god_align_neutral": {
+      "name": "Neutral"
+    },
+    "god_align_unorthodox": {
+      "name": "Unorthodox"
+    },
+    "god_field_treasury": {
+      "name": "Starting Treasury"
+    },
+    "god_field_seat": {
+      "name": "Sect Seat"
+    },
+    "god_btn_pick_province_map": {
+      "name": "Pick Province on Map",
+      "tip": "Click a province on the continent map to set the new sect's seat."
+    },
+    "god_btn_found_sect": {
+      "name": "Found Sect",
+      "tip": "Establish a new living sect at the chosen province."
+    },
+    "god_sec_bless_bloodline": {
+      "name": "Bless Bloodline"
+    },
+    "god_field_lineage": {
+      "name": "Dao Lineage"
+    },
+    "god_lineage_auto": {
+      "name": "From Selected Cultivator"
+    },
+    "god_field_recipient": {
+      "name": "Lineage Bearer"
+    },
+    "god_bless_note": {
+      "text": "Inheritable blessing capped at +8% cultivation and +3% breakthrough (zero Spirit Stones minted)."
+    },
+    "god_btn_bless_bloodline": {
+      "name": "Bless Bloodline",
+      "tip": "Bestow a bounded inheritable cultivation blessing upon this lineage."
+    },
+    "god_sec_shatter_sect": {
+      "name": "Shatter Sect"
+    },
+    "god_field_target_sect": {
+      "name": "Target Sect"
+    },
+    "god_field_conqueror_sect": {
+      "name": "Conqueror (Optional)"
+    },
+    "god_conqueror_none": {
+      "name": "None (Auto-Assign Lands)"
+    },
+    "god_btn_pick_sect_map": {
+      "name": "Pick Sect on Map",
+      "tip": "Click any sect territory on the continent map to target that sect."
+    },
+    "god_btn_arm_shatter": {
+      "name": "Prepare Sect Shatter...",
+      "tip": "Review consequences and arm the irreversible confirmation."
+    },
+    "god_confirm_shatter_title": {
+      "name": "Irreversible: Shatter Sect"
+    },
+    "god_confirm_shatter_warn": {
+      "text": "Shattering {sect} settles open auctions, transfers its regions and vassals to the conqueror or nearest surviving sect, splits half its treasury into the ruin stash, and permanently turns its seat into a Ruin either way."
+    },
+    "god_btn_confirm_shatter": {
+      "name": "Shatter Sect"
+    },
+    "elem_kim": {
+      "name": "Metal"
+    },
+    "elem_moc": {
+      "name": "Wood"
+    },
+    "elem_thuy": {
+      "name": "Water"
+    },
+    "elem_hoa": {
+      "name": "Fire"
+    },
+    "elem_tho": {
+      "name": "Earth"
+    },
+    "map_pick_province": {
+      "text": "Click a province on the map to pick a location — Esc to cancel"
+    },
+    "map_pick_tile_drop": {
+      "text": "Click a province on the map to place the Relic Lure — Esc to cancel"
+    },
+    "map_pick_sect": {
+      "text": "Click a sect territory on the map to target — Esc to cancel"
+    },
+    "map_pick_npc": {
+      "text": "Click a site on the map to pick a cultivator — Esc to cancel"
+    },
+    "map_pick_place": {
+      "text": "Click a site on the map to pick a place — Esc to cancel"
+    },
+    "map_pick_cancelled": {
+      "text": "Map targeting cancelled."
+    },
+    "map_pick_selected": {
+      "text": "Map target set: {label}"
+    },
+    "err_stale_target": {
+      "text": "The world shifted after this target was selected. Pick again to confirm."
+    },
+    "err_last_active_market": {
+      "text": "Blocked: shattering this sect would leave zero active markets across the continent."
+    },
+    "err_god_spawn_cap": {
+      "text": "Maximum forged cultivators (32) reached."
+    },
+    "err_relic_lure_cap": {
+      "text": "Maximum unowned map relics (64) reached."
+    },
+    "err_lineage_not_found": {
+      "text": "Select an existing Dao lineage or a living cultivator first."
+    },
+    "err_missing_name": {
+      "text": "Enter a name before enacting this decree."
+    },
+    "err_no_sect_at_place": {
+      "text": "No living sect controls that territory. Click a sect-held province."
+    },
+    "err_god_created_cap_exceeded": {
+      "text": "Maximum forged cultivators ({cap}) reached."
+    },
+    "err_relic_lure_cap_exceeded": {
+      "text": "Maximum unowned map relics ({cap}) reached."
+    },
+    "err_place_occupied_by_sect": {
+      "text": "{place} already hosts the living sect {sect}."
+    },
+    "err_founder_already_sect_leader": {
+      "text": "{person} already leads the living sect {sect}."
+    },
+    "err_player_cannot_found_sect": {
+      "text": "Detach from your embodied host before founding a sect via God Mode."
+    },
+    "err_place_ruined": {
+      "text": "{place} is a permanent ruin and cannot host a new sect."
+    },
+    "err_dao_lineage_cap_exceeded": {
+      "text": "Maximum Dao lineages ({cap}) reached."
+    },
+    "err_dao_lineage_create_failed": {
+      "text": "Could not register a Dao lineage for this cultivator."
+    },
+    "err_invalid_alignment": {
+      "text": "Sect alignment must be Orthodox, Neutral, or Unorthodox."
+    },
+    "err_no_matching_relic_element": {
+      "text": "No available relic template matches the chosen element."
+    },
+    "err_invalid_preset": {
+      "text": "Unknown Storyteller rule preset."
+    },
+    "err_invalid_dial_value": {
+      "text": "Storyteller rule dial value must be a valid number."
+    },
+    "err_great_sect_cap_exceeded": {
+      "text": "Active Great Sect limit (9) reached across the continent."
+    },
+    "err_invalid_sect_kind": {
+      "text": "Sect tier must be Minor or Great."
+    },
+    "err_invalid_funding_mode": {
+      "text": "Treasury funding mode must be divine mint or founder transfer."
+    },
+    "err_invalid_conqueror": {
+      "text": "Conqueror sect must be a different living sect."
+    },
+    "err_unknown_lord": {
+      "text": "Selected suzerain sect is missing or has fallen."
+    },
+    "err_unknown_lineage": {
+      "text": "Selected Dao lineage does not exist."
+    },
+    "err_invalid_lineage_kind": {
+      "text": "Lineage kind must be Bloodline or Sect Transmission."
+    },
+    "err_invalid_renown_bonus": {
+      "text": "Lineage renown bonus must be a non-negative number."
+    },
+    "err_missing_place_id": {
+      "text": "Select a target place first."
+    },
+    "err_unknown_place": {
+      "text": "Selected place could not be found."
+    },
+    "err_missing_sect_id": {
+      "text": "Select a living sect first."
+    },
+    "err_unknown_sect": {
+      "text": "Selected sect could not be found."
+    },
+    "err_shatter_rejected": {
+      "text": "This sect cannot be shattered in the current world state."
+    },
+    "err_unknown_story_seed": {
+      "text": "Unknown Story Seed preset."
+    },
+    "err_generic_place": {
+      "name": "This site"
+    },
+    "err_generic_sect": {
+      "name": "a living sect"
+    },
+    "err_generic_person": {
+      "name": "This cultivator"
     }
   }
 }

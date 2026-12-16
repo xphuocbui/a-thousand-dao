@@ -251,6 +251,446 @@
     "divine_edit_sect_treasury": {
       "name": "Thiên Ý Biến Động Bảo Khố",
       "text": "Theo chiếu chỉ Thiên Đạo, bảo khố của {sect} biến động {delta} linh thạch."
+    },
+    "divine_set_storyteller_rules": {
+      "name": "Quy Tắc Thiên Đạo",
+      "text": "Thiên Đạo đã định lại quy tắc vận hành của đại lục ({preset})."
+    },
+    "divine_create_cultivator": {
+      "name": "Tạo Tu Sĩ Mới",
+      "text": "Theo chiếu chỉ Thiên Đạo, tu sĩ {person} đã giáng thế tại {place}."
+    },
+    "divine_drop_relic_lure": {
+      "name": "Thả Mồi Cổ Bảo",
+      "text": "Thiên Đạo giấu một kiện cổ bảo phát quang tại {place}, khuấy động dã tâm khắp thiên hạ."
+    },
+    "divine_found_sect": {
+      "name": "Khai Sơn Lập Phái",
+      "text": "Dưới ánh nhìn của Thiên Đạo, {sect} đã khai sơn lập phái tại {place}."
+    },
+    "divine_shatter_sect": {
+      "name": "Phá Diệt Tông Môn",
+      "text": "Theo chiếu chỉ không thể đảo ngược của Thiên Đạo, {sect} đã sụp đổ thành phế tích vĩnh viễn."
+    },
+    "divine_bless_bloodline": {
+      "name": "Chúc Phúc Huyết Mạch",
+      "text": "Thiên Đạo đã chúc phúc đạo thống {lineage}, giúp hậu duệ tinh tiến tu vi."
+    },
+    "spark_coalition": {
+      "name": "Nhóm Lửa Liên Minh",
+      "desc": "Kết nối các tông môn kình địch chống lại bá chủ hàng đầu đại lục và châm ngòi đại chiến liên minh."
+    },
+    "rise_of_new_dynasty": {
+      "name": "Tân Triều Quật Khởi",
+      "desc": "Tạo một tu sĩ mới tại châu quận còn trống, khai sơn lập phái dưới trướng và chúc phúc huyết mạch."
+    },
+    "shatter_the_hegemon": {
+      "name": "Đập Tan Bá Chủ",
+      "desc": "Phá diệt một đại tông bá chủ thành phế tích vĩnh viễn và phân tán cơ nghiệp khắp đại lục."
+    },
+    "relic_bloodbath": {
+      "name": "Huyết Chiến Đoạt Bảo",
+      "desc": "Thả một kiện Thiên Phẩm Cổ Bảo tại danh địa và dẫn hai kỳ phùng địch thủ tới trước cổng tranh đoạt."
+    },
+    "age_of_cataclysm": {
+      "name": "Kỷ Nguyên Đại Kiếp",
+      "desc": "Chuyển quy tắc thế giới sang Đại Kiếp Hỗn Loạn và giáng xuống một đại họa khắp vùng đã chọn."
+    },
+    "seed_prev_spark_coalition": {
+      "text": "Liên minh: {a} hợp lực chống lại {b} (Đại Chiến Liên Minh)"
+    },
+    "seed_prev_rise_of_new_dynasty": {
+      "text": "Tạo tổ sư mới tại {place}, khai sơn lập phái & chúc phúc huyết mạch"
+    },
+    "seed_prev_shatter_the_hegemon": {
+      "text": "Không thể hoàn tác: Phá diệt {sect} thành phế tích vĩnh viễn"
+    },
+    "seed_prev_relic_bloodbath": {
+      "text": "Mồi Cổ Bảo tại {place} · Tranh đoạt: {a} & {b}"
+    },
+    "seed_prev_age_of_cataclysm": {
+      "text": "Quy tắc: Đại Kiếp Hỗn Loạn + Thú Triều tại {region}"
+    },
+    "god_tab_rules_forge": {
+      "name": "Quy Tắc & Tạo Thế",
+      "tip": "Quy tắc thế giới và công cụ Tạo Thế Thiên Đạo"
+    },
+    "god_sec_storyteller": {
+      "name": "Quy Tắc Thiên Đạo"
+    },
+    "god_presets_lbl": {
+      "name": "Bộ Quy Tắc Mẫu"
+    },
+    "preset_standard": {
+      "name": "Chuẩn Mực",
+      "desc": "Nhịp điệu đại lục và tỷ lệ tử vong cân bằng mặc định."
+    },
+    "preset_peaceful_dao": {
+      "name": "Thái Bình Đạo",
+      "desc": "Giảm tử vong và tông chiến với khí hậu tu luyện ôn hòa hơn."
+    },
+    "preset_turbulent_jianghu": {
+      "name": "Giang Hồ Loạn Thế",
+      "desc": "Tăng cường tranh đấu, biến cục dồn dập và chiến dịch tông môn quyết liệt."
+    },
+    "preset_cataclysmic_chaos": {
+      "name": "Đại Kiếp Hỗn Loạn",
+      "desc": "Chiến hỏa liên miên, đại kiếp dày đặc và hiểm họa tứ bề."
+    },
+    "preset_custom": {
+      "name": "Tùy Chỉnh",
+      "desc": "Các hệ số quy tắc thế giới được tinh chỉnh thủ công."
+    },
+    "dial_mortality_mult": {
+      "name": "Tỷ Lệ Tử Vong",
+      "tip": "Điều chỉnh mức độ hiểm nguy tử vong trong tỷ thí, thiên kiếp và đại họa (0.5×–2.0×)."
+    },
+    "dial_breakthrough_mult": {
+      "name": "Đột Phá",
+      "tip": "Điều chỉnh tốc độ đột phá cảnh giới của tu sĩ (0.5×–2.0×)."
+    },
+    "dial_qi_mult": {
+      "name": "Linh Khí Thế Giới",
+      "tip": "Điều chỉnh nồng độ linh khí toàn đại lục (0.5×–2.0×)."
+    },
+    "dial_war_mult": {
+      "name": "Tông Môn Chiến",
+      "tip": "Điều chỉnh tần suất khai chiến và cường độ chiến dịch tông môn (0.5×–2.0×)."
+    },
+    "dial_arc_tempo_mult": {
+      "name": "Nhịp Biến Cục",
+      "tip": "Điều chỉnh tốc độ diễn tiến của các biến cục giang hồ (0.5×–2.5×)."
+    },
+    "dial_crisis_freq_mult": {
+      "name": "Tần Suất Đại Kiếp",
+      "tip": "Điều chỉnh tần suất chu kỳ thế giới và đại kiếp (0.5×–2.5×)."
+    },
+    "god_bypass_caps": {
+      "name": "Bỏ Giới Hạn (Tự Do)",
+      "tip": "Mở khóa neo dân số và điều tiết đột phá đỉnh phong cho chế độ tự do."
+    },
+    "god_bypass_caps_note": {
+      "text": "Khi không chọn, cân bằng dân số đại lục và điều tiết đột phá đỉnh phong vẫn có hiệu lực."
+    },
+    "god_btn_apply_rules": {
+      "name": "Áp Dụng Quy Tắc",
+      "tip": "Ban hành bộ Quy Tắc Thiên Đạo hiện tại lên thế giới này."
+    },
+    "god_btn_reset_rules": {
+      "name": "Đặt Lại 1.0×",
+      "tip": "Khôi phục cả sáu thanh trượt về mức Chuẩn Mực 1.0×."
+    },
+    "god_confirm_bypass_title": {
+      "name": "Xác Nhận Bỏ Giới Hạn An Toàn"
+    },
+    "god_confirm_bypass_body": {
+      "text": "Bật Bỏ Giới Hạn sẽ gỡ bỏ bộ điều tiết dân số đại lục và cảnh giới đỉnh phong của thế giới tự do này."
+    },
+    "god_sec_create_cultivator": {
+      "name": "Tạo Tu Sĩ Mới"
+    },
+    "god_field_name": {
+      "name": "Danh Tính"
+    },
+    "god_placeholder_cultivator_name": {
+      "text": "Nhập tên tu sĩ..."
+    },
+    "god_field_realm": {
+      "name": "Cảnh Giới"
+    },
+    "god_field_element": {
+      "name": "Ngũ Hành"
+    },
+    "god_field_sect_optional": {
+      "name": "Tông Môn (Tùy Chọn)"
+    },
+    "god_sect_none": {
+      "name": "Tán Tu (Không Tông Môn)"
+    },
+    "god_field_purse": {
+      "name": "Linh Thạch Khởi Đầu"
+    },
+    "god_field_trait_optional": {
+      "name": "Mệnh Cách (Tùy Chọn)"
+    },
+    "god_trait_none": {
+      "name": "Không Chọn"
+    },
+    "god_field_place": {
+      "name": "Nơi Giáng Thế"
+    },
+    "god_btn_pick_place_map": {
+      "name": "Chọn Địa Điểm Trên Bản Đồ",
+      "tip": "Nhấp vào một châu quận hoặc địa danh trên bản đồ để đặt nơi giáng thế."
+    },
+    "god_btn_create_cultivator": {
+      "name": "Tạo Tu Sĩ",
+      "tip": "Tạo một tu sĩ đang sống tại địa điểm đã chọn (giới hạn 32)."
+    },
+    "god_cap_cultivators": {
+      "text": "{count} / {cap} tu sĩ tự tạo"
+    },
+    "god_sec_drop_relic": {
+      "name": "Thả Mồi Cổ Bảo"
+    },
+    "god_field_tier": {
+      "name": "Phẩm Giai Bảo Vật"
+    },
+    "god_tier_1": {
+      "name": "Bậc 1 · Linh Phẩm"
+    },
+    "god_tier_2": {
+      "name": "Bậc 2 · Địa Phẩm"
+    },
+    "god_tier_3": {
+      "name": "Bậc 3 · Thiên Phẩm"
+    },
+    "god_tier_4": {
+      "name": "Bậc 4 · Tiên Phẩm"
+    },
+    "god_field_drop_site": {
+      "name": "Vị Trí Thả Bảo"
+    },
+    "god_btn_pick_tile_map": {
+      "name": "Chọn Ô Thả Trên Bản Đồ",
+      "tip": "Nhấp vào một địa điểm trên bản đồ để thả mồi Cổ Bảo vô chủ."
+    },
+    "god_btn_drop_relic": {
+      "name": "Thả Mồi Cổ Bảo",
+      "tip": "Đặt một kiện cổ bảo vô chủ lên bản đồ (không phát sinh linh thạch, giới hạn 64)."
+    },
+    "god_relic_note": {
+      "text": "Không phát sinh linh thạch; không tính vào nguồn cung thị trường vùng."
+    },
+    "god_cap_relics": {
+      "text": "{count} / {cap} cổ bảo vô chủ trên bản đồ"
+    },
+    "god_sec_found_sect": {
+      "name": "Khai Sơn Lập Phái"
+    },
+    "god_placeholder_sect_name": {
+      "text": "Nhập tên tông môn mới..."
+    },
+    "god_field_founder": {
+      "name": "Khai Sơn Tổ Sư"
+    },
+    "god_field_alignment": {
+      "name": "Đạo Thống"
+    },
+    "god_align_orthodox": {
+      "name": "Chính Đạo"
+    },
+    "god_align_neutral": {
+      "name": "Trung Lập"
+    },
+    "god_align_unorthodox": {
+      "name": "Ma Đạo"
+    },
+    "god_field_treasury": {
+      "name": "Tông Khố Khởi Đầu"
+    },
+    "god_field_seat": {
+      "name": "Sơn Môn"
+    },
+    "god_btn_pick_province_map": {
+      "name": "Chọn Châu Quận Trên Bản Đồ",
+      "tip": "Nhấp vào một châu quận trên bản đồ để đặt sơn môn cho tông mới."
+    },
+    "god_btn_found_sect": {
+      "name": "Lập Tông Môn",
+      "tip": "Thành lập một tông môn mới tại châu quận đã chọn."
+    },
+    "god_sec_bless_bloodline": {
+      "name": "Chúc Phúc Huyết Mạch"
+    },
+    "god_field_lineage": {
+      "name": "Đạo Thống"
+    },
+    "god_lineage_auto": {
+      "name": "Theo Tu Sĩ Đang Chọn"
+    },
+    "god_field_recipient": {
+      "name": "Người Kế Thừa"
+    },
+    "god_bless_note": {
+      "text": "Chúc phúc kế thừa giới hạn tối đa +8% tu luyện và +3% đột phá (không phát sinh linh thạch)."
+    },
+    "god_btn_bless_bloodline": {
+      "name": "Ban Phúc Huyết Mạch",
+      "tip": "Ban chúc phúc tu luyện kế thừa cho đạo thống hoặc huyết mạch này."
+    },
+    "god_sec_shatter_sect": {
+      "name": "Phá Diệt Tông Môn"
+    },
+    "god_field_target_sect": {
+      "name": "Tông Môn Mục Tiêu"
+    },
+    "god_field_conqueror_sect": {
+      "name": "Tông Thâu Tóm (Tùy Chọn)"
+    },
+    "god_conqueror_none": {
+      "name": "Không (Tự Phân Bổ Lãnh Địa)"
+    },
+    "god_btn_pick_sect_map": {
+      "name": "Chọn Tông Môn Trên Bản Đồ",
+      "tip": "Nhấp vào lãnh địa của một tông môn trên bản đồ để chọn mục tiêu."
+    },
+    "god_btn_arm_shatter": {
+      "name": "Chuẩn Bị Phá Diệt Tông Môn...",
+      "tip": "Xem trước hệ quả và mở xác nhận không thể hoàn tác."
+    },
+    "god_confirm_shatter_title": {
+      "name": "Không Thể Hoàn Tác: Phá Diệt Tông Môn"
+    },
+    "god_confirm_shatter_warn": {
+      "text": "Phá diệt {sect} sẽ tất toán đấu giá đang mở, chuyển lãnh địa và chư hầu sang tông thâu tóm hoặc tông lân cận, chia một nửa tông khố vào kho di tích và vĩnh viễn biến sơn môn thành phế tích trong mọi trường hợp."
+    },
+    "god_btn_confirm_shatter": {
+      "name": "Phá Diệt Tông Môn"
+    },
+    "elem_kim": {
+      "name": "Kim"
+    },
+    "elem_moc": {
+      "name": "Mộc"
+    },
+    "elem_thuy": {
+      "name": "Thủy"
+    },
+    "elem_hoa": {
+      "name": "Hỏa"
+    },
+    "elem_tho": {
+      "name": "Thổ"
+    },
+    "map_pick_province": {
+      "text": "Nhấp vào một châu quận trên bản đồ để chọn địa điểm — Esc để hủy"
+    },
+    "map_pick_tile_drop": {
+      "text": "Nhấp vào một châu quận trên bản đồ để thả Mồi Cổ Bảo — Esc để hủy"
+    },
+    "map_pick_sect": {
+      "text": "Nhấp vào lãnh địa tông môn trên bản đồ để chọn mục tiêu — Esc để hủy"
+    },
+    "map_pick_npc": {
+      "text": "Nhấp vào địa điểm trên bản đồ để chọn tu sĩ — Esc để hủy"
+    },
+    "map_pick_place": {
+      "text": "Nhấp vào địa điểm trên bản đồ để chọn địa danh — Esc để hủy"
+    },
+    "map_pick_cancelled": {
+      "text": "Đã hủy chọn mục tiêu trên bản đồ."
+    },
+    "map_pick_selected": {
+      "text": "Đã chọn mục tiêu: {label}"
+    },
+    "err_stale_target": {
+      "text": "Thế giới đã biến chuyển sau khi chọn mục tiêu này. Hãy chọn lại để xác nhận."
+    },
+    "err_last_active_market": {
+      "text": "Bị chặn: phá diệt tông môn này sẽ khiến toàn đại lục không còn thương hội hoạt động."
+    },
+    "err_god_spawn_cap": {
+      "text": "Đã đạt giới hạn tu sĩ tự tạo (32)."
+    },
+    "err_relic_lure_cap": {
+      "text": "Đã đạt giới hạn cổ bảo vô chủ trên bản đồ (64)."
+    },
+    "err_lineage_not_found": {
+      "text": "Hãy chọn một đạo thống sẵn có hoặc một tu sĩ đang sống trước."
+    },
+    "err_missing_name": {
+      "text": "Hãy nhập tên trước khi ban hành chiếu chỉ."
+    },
+    "err_no_sect_at_place": {
+      "text": "Không có tông môn nào đang cai quản địa phận này. Hãy nhấp vào lãnh địa thuộc tông môn."
+    },
+    "err_god_created_cap_exceeded": {
+      "text": "Đã đạt giới hạn tu sĩ tự tạo ({cap})."
+    },
+    "err_relic_lure_cap_exceeded": {
+      "text": "Đã đạt giới hạn cổ bảo vô chủ trên bản đồ ({cap})."
+    },
+    "err_place_occupied_by_sect": {
+      "text": "{place} hiện đã là sơn môn của {sect}."
+    },
+    "err_founder_already_sect_leader": {
+      "text": "{person} hiện đã là tông chủ của {sect}."
+    },
+    "err_player_cannot_found_sect": {
+      "text": "Hãy thoát khỏi phàm thân đang nhập thể trước khi lập tông qua Thiên Đạo."
+    },
+    "err_place_ruined": {
+      "text": "{place} đã trở thành phế tích vĩnh viễn và không thể khai sơn lập phái."
+    },
+    "err_dao_lineage_cap_exceeded": {
+      "text": "Đã đạt giới hạn đạo thống ({cap})."
+    },
+    "err_dao_lineage_create_failed": {
+      "text": "Không thể lập đạo thống cho tu sĩ này."
+    },
+    "err_invalid_alignment": {
+      "text": "Đạo thống tông môn phải là Chính Đạo, Trung Lập hoặc Ma Đạo."
+    },
+    "err_no_matching_relic_element": {
+      "text": "Không còn mẫu cổ bảo nào phù hợp với thuộc tính ngũ hành đã chọn."
+    },
+    "err_invalid_preset": {
+      "text": "Bộ quy tắc mẫu không hợp lệ."
+    },
+    "err_invalid_dial_value": {
+      "text": "Giá trị thanh trượt quy tắc phải là số hợp lệ."
+    },
+    "err_great_sect_cap_exceeded": {
+      "text": "Toàn đại lục đã đạt giới hạn tối đa 9 Đại Tông Môn."
+    },
+    "err_invalid_sect_kind": {
+      "text": "Cấp bậc tông môn phải là Tiểu Tông hoặc Đại Tông."
+    },
+    "err_invalid_funding_mode": {
+      "text": "Phương thức cấp vốn phải là ban phát hoặc chuyển từ tổ sư."
+    },
+    "err_invalid_conqueror": {
+      "text": "Tông thâu tóm phải là một tông môn khác đang tồn tại."
+    },
+    "err_unknown_lord": {
+      "text": "Tông chủ mẫu đã chọn không tồn tại hoặc đã diệt vong."
+    },
+    "err_unknown_lineage": {
+      "text": "Đạo thống đã chọn không tồn tại."
+    },
+    "err_invalid_lineage_kind": {
+      "text": "Loại đạo thống phải là Huyết Mạch hoặc Sư Môn."
+    },
+    "err_invalid_renown_bonus": {
+      "text": "Điểm danh vọng gia trì phải là số không âm."
+    },
+    "err_missing_place_id": {
+      "text": "Hãy chọn một địa điểm mục tiêu trước."
+    },
+    "err_unknown_place": {
+      "text": "Không tìm thấy địa điểm đã chọn."
+    },
+    "err_missing_sect_id": {
+      "text": "Hãy chọn một tông môn đang tồn tại trước."
+    },
+    "err_unknown_sect": {
+      "text": "Không tìm thấy tông môn đã chọn."
+    },
+    "err_shatter_rejected": {
+      "text": "Không thể phá diệt tông môn này trong trạng thái thế giới hiện tại."
+    },
+    "err_unknown_story_seed": {
+      "text": "Thế cục mẫu không tồn tại."
+    },
+    "err_generic_place": {
+      "name": "Địa điểm này"
+    },
+    "err_generic_sect": {
+      "name": "một tông môn đang tồn tại"
+    },
+    "err_generic_person": {
+      "name": "Tu sĩ này"
     }
   }
 }

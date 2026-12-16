@@ -902,17 +902,46 @@ static func _l10n_provider_ro() -> Object:
 	return null
 
 
-static func _loc_try(provider: Object, key: String, params: Dictionary = {}) -> String:
+static func _storyteller_preset_label(provider: Object, preset_id: String, is_en: bool) -> String:
+	var pid: String = preset_id.strip_edges().to_lower()
+	if pid == "":
+		return ""
+	if provider != null and provider.has_method(&"resolve_optional_data"):
+		var hit: String = str(provider.call(&"resolve_optional_data", "observer_mode", "preset_" + pid, "name")).strip_edges()
+		if hit != "" and not hit.begins_with("[MISSING:"):
+			return hit
+	const PRESET_FB := {
+		"standard": {"en": "Standard", "vi": "Chuẩn Mực"},
+		"peaceful_dao": {"en": "Peaceful Dao", "vi": "Thái Bình Đạo"},
+		"turbulent_jianghu": {"en": "Turbulent Jianghu", "vi": "Giang Hồ Loạn Thế"},
+		"cataclysmic_chaos": {"en": "Cataclysmic Chaos", "vi": "Đại Kiếp Hỗn Loạn"},
+		"custom": {"en": "Custom", "vi": "Tùy Chỉnh"},
+	}
+	var entry: Variant = PRESET_FB.get(pid, null)
+	if entry is Dictionary:
+		return str((entry as Dictionary).get("en" if is_en else "vi", pid))
+	return preset_id
+
+
+static func _loc_try(provider: Object, key: String, params: Dictionary = {}, is_en: bool = true) -> String:
 	if provider == null or key == "":
 		return ""
-	var hit: String = str(provider.call(&"t", key, params))
+	var eff_params: Dictionary = params
+	if key == "history.divine_set_storyteller_rules" and params.has("preset"):
+		var raw_p: String = str(params.get("preset", "")).strip_edges()
+		if raw_p != "":
+			var loc_p: String = _storyteller_preset_label(provider, raw_p, is_en)
+			if loc_p != "" and loc_p != raw_p:
+				eff_params = params.duplicate()
+				eff_params["preset"] = loc_p
+	var hit: String = str(provider.call(&"t", key, eff_params))
 	if hit.is_empty() or hit == key or hit.begins_with("[MISSING:"):
 		return ""
 	return hit
 
 
 static func _divine_op_display_label(op_s: String, is_en: bool, provider: Object) -> String:
-	var hit: String = _loc_try(provider, "ui.god.op." + op_s, {})
+	var hit: String = _loc_try(provider, "ui.god.op." + op_s, {}, is_en)
 	if hit != "":
 		return hit
 	const LABELS := {
@@ -935,6 +964,12 @@ static func _divine_op_display_label(op_s: String, is_en: bool, provider: Object
 		"shift_land_qi": {"en": "Shift Land Spirit Qi", "vi": "Cải Biến Linh Mạch"},
 		"edit_sect_politics": {"en": "Decree Sect Politics", "vi": "Can Thiệp Chính Sự Tông Môn"},
 		"edit_sect_treasury": {"en": "Alter Sect Treasury", "vi": "Điều Chỉnh Tông Khố"},
+		"set_storyteller_rules": {"en": "Storyteller World Rules", "vi": "Quy Tắc Thiên Đạo"},
+		"create_cultivator": {"en": "Forge Cultivator", "vi": "Tạo Tu Sĩ"},
+		"drop_relic_lure": {"en": "Drop Relic Lure", "vi": "Thả Mồi Cổ Bảo"},
+		"found_sect": {"en": "Found Sect", "vi": "Khai Sơn Lập Phái"},
+		"shatter_sect": {"en": "Shatter Sect", "vi": "Phá Diệt Tông Môn"},
+		"bless_bloodline": {"en": "Bless Bloodline", "vi": "Chúc Phúc Huyết Mạch"},
 	}
 	var entry: Variant = LABELS.get(op_s, null)
 	if entry is Dictionary:
@@ -951,7 +986,7 @@ static func _divine_breadcrumb_text(db: WorldDB, iv: Dictionary, cause_ref: Stri
 		if iv.get("summary_params") is Dictionary
 		else {}
 	)
-	var localized: String = _loc_try(provider, skey, sparams)
+	var localized: String = _loc_try(provider, skey, sparams, is_en)
 	if localized != "":
 		return localized
 	var explicit_sum: String = str(iv.get("summary", "")).strip_edges()
@@ -1009,7 +1044,7 @@ static func _resolve_cause_breadcrumb(db: WorldDB, cause_ref: String, is_en: boo
 				if evd.get("text_params") is Dictionary
 				else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
 			)
-			var loc_ev: String = _loc_try(_l10n_provider_ro(), tk, tp)
+			var loc_ev: String = _loc_try(_l10n_provider_ro(), tk, tp, is_en)
 			if loc_ev != "":
 				t_en = loc_ev
 		return {

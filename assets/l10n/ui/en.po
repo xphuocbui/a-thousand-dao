@@ -16180,6 +16180,9 @@ msgstr "{place} passed into the hands of {sect}."
 msgid "history.territory_change"
 msgstr "{place} passed to {sect} ({cause})."
 
+msgid "history.territory_change_god_shatter"
+msgstr "{place} passed to {sect} after a sect shattering."
+
 msgid "history.land_scar_simple"
 msgstr "The spirit veins of {place} were permanently scarred."
 
@@ -24418,6 +24421,24 @@ msgstr "By decree of Thiên Đạo, the treasury of {sect} shifted by {delta} Sp
 msgid "history.divine_edit_sect_treasury"
 msgstr "By decree of Thiên Đạo, the treasury of {sect} shifted by {delta} Spirit Stones."
 
+msgid "history.divine_set_storyteller_rules"
+msgstr "Thiên Đạo reshaped the laws of the continent ({preset})."
+
+msgid "history.divine_create_cultivator"
+msgstr "By decree of Thiên Đạo, {person} stepped into the world at {place}."
+
+msgid "history.divine_drop_relic_lure"
+msgstr "Thiên Đạo veiled the relic {item} at {place}, stirring ambition across the realm."
+
+msgid "history.divine_found_sect"
+msgstr "Under the gaze of Thiên Đạo, {founder} founded {sect} at {place}."
+
+msgid "history.divine_shatter_sect"
+msgstr "By an irreversible decree of Thiên Đạo, {sect} shattered into permanent ruin."
+
+msgid "history.divine_bless_bloodline"
+msgstr "Thiên Đạo blessed the lineage of {lineage}, quickening its heirs' cultivation."
+
 msgid "history.divine_intervention"
 msgstr "The unseen hand of Thiên Đạo intervened in the mortal realm."
 
@@ -24501,6 +24522,24 @@ msgstr "Edit Sect Politics"
 
 msgid "ui.god.op.edit_sect_treasury"
 msgstr "Edit Sect Treasury"
+
+msgid "ui.god.op.set_storyteller_rules"
+msgstr "Storyteller World Rules"
+
+msgid "ui.god.op.create_cultivator"
+msgstr "Forge Cultivator"
+
+msgid "ui.god.op.drop_relic_lure"
+msgstr "Drop Relic Lure"
+
+msgid "ui.god.op.found_sect"
+msgstr "Found Sect"
+
+msgid "ui.god.op.shatter_sect"
+msgstr "Shatter Sect"
+
+msgid "ui.god.op.bless_bloodline"
+msgstr "Bless Bloodline"
 
 msgid "ui.god.tie.friend"
 msgstr "Friend"

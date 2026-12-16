@@ -16180,6 +16180,9 @@ msgstr "{place} về tay {sect}."
 msgid "history.territory_change"
 msgstr "{place} về tay {sect} ({cause})."
 
+msgid "history.territory_change_god_shatter"
+msgstr "{place} về tay {sect} sau khi tông môn bị phá diệt."
+
 msgid "history.land_scar_simple"
 msgstr "Linh mạch tại {place} biến đổi vĩnh viễn."
 
@@ -24418,6 +24421,24 @@ msgstr "Theo sắc lệnh Thiên Đạo, bảo khố của {sect} biến động
 msgid "history.divine_edit_sect_treasury"
 msgstr "Theo sắc lệnh Thiên Đạo, bảo khố của {sect} biến động {delta} linh thạch."
 
+msgid "history.divine_set_storyteller_rules"
+msgstr "Thiên Đạo đã định lại quy tắc vận hành của đại lục ({preset})."
+
+msgid "history.divine_create_cultivator"
+msgstr "Theo sắc lệnh Thiên Đạo, tu sĩ {person} đã giáng thế tại {place}."
+
+msgid "history.divine_drop_relic_lure"
+msgstr "Thiên Đạo giáng di bảo {item} xuống {place}, khuấy động dã tâm khắp thiên hạ."
+
+msgid "history.divine_found_sect"
+msgstr "Dưới chiếu chỉ Thiên Đạo, {founder} khai sơn lập {sect} tại {place}."
+
+msgid "history.divine_shatter_sect"
+msgstr "Theo sắc lệnh không thể hoàn tác của Thiên Đạo, {sect} bị phá diệt thành phế tích vĩnh viễn."
+
+msgid "history.divine_bless_bloodline"
+msgstr "Thiên Đạo gia trì đạo thống {lineage}, giúp hậu duệ tinh tiến tu vi."
+
 msgid "history.divine_intervention"
 msgstr "Bàn tay vô hình của Thiên Đạo đã can thiệp vào phàm giới."
 
@@ -24501,6 +24522,24 @@ msgstr "Can Thiệp Chính Sự Tông Môn"
 
 msgid "ui.god.op.edit_sect_treasury"
 msgstr "Điều Chỉnh Bảo Khố Tông Môn"
+
+msgid "ui.god.op.set_storyteller_rules"
+msgstr "Quy Tắc Thiên Đạo"
+
+msgid "ui.god.op.create_cultivator"
+msgstr "Tạo Tu Sĩ"
+
+msgid "ui.god.op.drop_relic_lure"
+msgstr "Thả Mồi Cổ Bảo"
+
+msgid "ui.god.op.found_sect"
+msgstr "Khai Sơn Lập Phái"
+
+msgid "ui.god.op.shatter_sect"
+msgstr "Phá Diệt Tông Môn"
+
+msgid "ui.god.op.bless_bloodline"
+msgstr "Chúc Phúc Huyết Mạch"
 
 msgid "ui.god.tie.friend"
 msgstr "Hảo Hữu"

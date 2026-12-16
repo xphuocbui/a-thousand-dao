@@ -21,6 +21,12 @@ const DEFAULT_LIFESPAN_FLOOR: float = 1.0
 const DEFAULT_MAX_NPC_ITEMS: int = 64
 const DEFAULT_INTERVENTION_LOG_CAP: int = 128
 const DEFAULT_REPLAY_RING_CAP: int = 32
+const DEFAULT_MAX_GOD_CREATED: int = 32
+const DEFAULT_MAX_UNOWNED_MAP_RELICS: int = 64
+const DEFAULT_BLOODLINE_CULT_CAP: float = 0.08
+const DEFAULT_BLOODLINE_BT_CAP: float = 0.03
+const DEFAULT_BLOODLINE_RENOWN_BONUS: float = 25.0
+const DEFAULT_FOUND_SECT_TREASURY: float = 50000.0
 
 const _SUPPORTED_OPS: PackedStringArray = [
 	# Sculpt NPC (10)
@@ -45,6 +51,26 @@ const _SUPPORTED_OPS: PackedStringArray = [
 	"shift_land_qi",
 	"edit_sect_politics",
 	"edit_sect_treasury",
+	# Rules & Creative Forge (6 — Grand-Sim v2, ADR-0017 Addendum)
+	"set_storyteller_rules",
+	"create_cultivator",
+	"drop_relic_lure",
+	"found_sect",
+	"shatter_sect",
+	"bless_bloodline",
+]
+
+const _SUPPORTED_STORY_SEEDS: PackedStringArray = [
+	"anoint_underdog",
+	"spark_great_war",
+	"awaken_rival_prodigies",
+	"ancient_relic_awakening",
+	"heavenly_tribulation_storm",
+	"spark_coalition",
+	"rise_of_new_dynasty",
+	"shatter_the_hegemon",
+	"relic_bloodbath",
+	"age_of_cataclysm",
 ]
 
 const _VALID_TIE_KINDS: PackedStringArray = [
@@ -89,9 +115,14 @@ const _NpcAgencyEngine := preload("res://src/gameplay/world/npc_agency_engine.gd
 const _MarketAuctionsPool := preload("res://src/gameplay/economy/market_auctions_pool.gd")
 
 
-## Returns all 19 supported sandbox deity operation identifiers.
+## Returns all 25 supported sandbox deity operation identifiers.
 static func supported_ops() -> PackedStringArray:
 	return _SUPPORTED_OPS.duplicate()
+
+
+## Returns all 10 supported curated Story Seed identifiers.
+static func supported_story_seeds() -> PackedStringArray:
+	return _SUPPORTED_STORY_SEEDS.duplicate()
 
 
 ## Pure read-only pre-commit preview of operation [param op] with [param params] on [param s].
@@ -140,6 +171,18 @@ static func preview(s: GameSession, op: String, params: Dictionary = {}) -> Dict
 			return _preview_edit_sect_politics(s, params)
 		"edit_sect_treasury":
 			return _preview_edit_sect_treasury(s, params)
+		"set_storyteller_rules":
+			return _preview_set_storyteller_rules(s, params)
+		"create_cultivator":
+			return _preview_create_cultivator(s, params)
+		"drop_relic_lure":
+			return _preview_drop_relic_lure(s, params)
+		"found_sect":
+			return _preview_found_sect(s, params)
+		"shatter_sect":
+			return _preview_shatter_sect(s, params)
+		"bless_bloodline":
+			return _preview_bless_bloodline(s, params)
 	return _err("unsupported_op", "Unsupported divine operation '%s'." % op, {"op": op})
 
 
@@ -210,6 +253,18 @@ static func apply(s: GameSession, op: String, params: Dictionary = {}) -> Dictio
 			return _apply_edit_sect_politics(s, params)
 		"edit_sect_treasury":
 			return _apply_edit_sect_treasury(s, params)
+		"set_storyteller_rules":
+			return _apply_set_storyteller_rules(s, params)
+		"create_cultivator":
+			return _apply_create_cultivator(s, params)
+		"drop_relic_lure":
+			return _apply_drop_relic_lure(s, params)
+		"found_sect":
+			return _apply_found_sect(s, params)
+		"shatter_sect":
+			return _apply_shatter_sect(s, params)
+		"bless_bloodline":
+			return _apply_bless_bloodline(s, params)
 	return _err("unsupported_op", "Unsupported divine operation '%s'." % op, {"op": op})
 
 
@@ -284,6 +339,30 @@ static func _log_cap(s: GameSession) -> int:
 
 static func _replay_ring_cap(s: GameSession) -> int:
 	return maxi(1, int(_caps_cfg(s).get("replay_ring", DEFAULT_REPLAY_RING_CAP)))
+
+
+static func _max_god_created(s: GameSession) -> int:
+	return maxi(1, int(_caps_cfg(s).get("max_god_created_cultivators", DEFAULT_MAX_GOD_CREATED)))
+
+
+static func _max_unowned_map_relics(s: GameSession) -> int:
+	return maxi(1, int(_caps_cfg(s).get("max_unowned_map_relics", DEFAULT_MAX_UNOWNED_MAP_RELICS)))
+
+
+static func _bloodline_cult_cap(s: GameSession) -> float:
+	return clampf(float(_interventions_cfg(s).get("bloodline_cult_bonus_cap", DEFAULT_BLOODLINE_CULT_CAP)), 0.0, DaoLineages.CULT_BONUS_CAP)
+
+
+static func _bloodline_bt_cap(s: GameSession) -> float:
+	return clampf(float(_interventions_cfg(s).get("bloodline_bt_bonus_cap", DEFAULT_BLOODLINE_BT_CAP)), 0.0, DaoLineages.BT_BONUS_CAP)
+
+
+static func _bloodline_default_renown_bonus(s: GameSession) -> float:
+	return maxf(0.0, float(_interventions_cfg(s).get("bloodline_blessing_renown_bonus", DEFAULT_BLOODLINE_RENOWN_BONUS)))
+
+
+static func _found_sect_default_treasury(s: GameSession) -> float:
+	return clampf(float(_interventions_cfg(s).get("found_sect_default_treasury", DEFAULT_FOUND_SECT_TREASURY)), 0.0, float(_max_stones(s)))
 
 
 static func _is_embodied_player(s: GameSession, pid: String) -> bool:
@@ -419,6 +498,7 @@ static func _ensure_observer_state_for_write(db: WorldDB) -> Dictionary:
 			"pinned_replays": [],
 			"intervention_log": [],
 			"intervention_count": 0,
+			"god_created_count": 0,
 			"divine_checkpoints": [],
 			"rating_cursor": {
 				"observer_rating_anchor": -1,
@@ -493,22 +573,26 @@ static func _derive_audit_target_meta(
 	var sect_id: String = str(extra_ev_data.get("sect_id", "")).strip_edges()
 	var sect_name: String = ""
 
-	if op_id == "shift_land_qi":
+	if op_id == "shift_land_qi" or op_id == "drop_relic_lure":
 		target_kind = "place"
 		if target_id == "":
 			target_id = place_id
 		if place_id == "":
 			place_id = target_id
-	elif op_id == "edit_sect_politics" or op_id == "edit_sect_treasury":
+	elif op_id == "edit_sect_politics" or op_id == "edit_sect_treasury" or op_id == "found_sect" or op_id == "shatter_sect":
 		target_kind = "sect"
 		if target_id == "":
 			target_id = sect_id
 		if sect_id == "":
 			sect_id = target_id
-	elif op_id == "trigger_world_cycle":
+	elif op_id == "trigger_world_cycle" or op_id == "set_storyteller_rules":
 		target_kind = "world"
 		if target_id == "":
-			target_id = str(extra_ev_data.get("cycle_id", "")).strip_edges()
+			target_id = str(extra_ev_data.get("cycle_id", extra_ev_data.get("preset", ""))).strip_edges()
+	elif op_id == "bless_bloodline":
+		target_kind = "lineage"
+		if target_id == "":
+			target_id = str(extra_ev_data.get("lineage_id", "")).strip_edges()
 	else:
 		target_kind = "npc"
 
@@ -4442,6 +4526,2552 @@ static func _apply_edit_sect_treasury(s: GameSession, params: Dictionary) -> Dic
 	}
 
 
+# --- Op 20: set_storyteller_rules (Grand-Sim v2, ADR-0017 Addendum) --------------
+
+
+static func _parse_storyteller_request_pure(s: GameSession, params: Dictionary) -> Dictionary:
+	var before: Dictionary = StorytellerRules.get_rules(s.db, s.gd)
+	var req_preset_raw: Variant = params.get("preset", params.get("preset_id", null))
+	var req_preset: String = ""
+	if req_preset_raw != null:
+		req_preset = str(req_preset_raw).strip_edges().to_lower()
+		if req_preset != "" and req_preset != StorytellerRules.CUSTOM_PRESET and not StorytellerRules.has_preset(req_preset, s.gd):
+			return _err(
+				"invalid_preset",
+				"Unknown Storyteller preset '%s'." % str(req_preset_raw),
+				{"preset": str(req_preset_raw)}
+			)
+
+	var merged: Dictionary
+	var applied_named_preset: bool = false
+	if req_preset != "" and StorytellerRules.has_preset(req_preset, s.gd):
+		merged = StorytellerRules.preset_rules(req_preset, s.gd)
+		merged["bypass_caps"] = bool(before.get("bypass_caps", false))
+		applied_named_preset = true
+	else:
+		merged = before.duplicate(true)
+		if req_preset == StorytellerRules.CUSTOM_PRESET:
+			merged["preset"] = StorytellerRules.CUSTOM_PRESET
+
+	var clean_updates: Dictionary = {}
+	if req_preset != "":
+		clean_updates["preset"] = req_preset
+
+	var warnings: Array = []
+	var any_dial_override: bool = false
+	for dial_k in StorytellerRules.DIAL_KEYS:
+		if not params.has(dial_k):
+			continue
+		var chk: Dictionary = _parse_finite_float(params[dial_k])
+		if not bool(chk.ok):
+			return _err(
+				"invalid_dial_value",
+				"Storyteller dial '%s' must be a finite number." % dial_k,
+				{"dial": dial_k}
+			)
+		var raw_f: float = float(chk.value)
+		var b: Vector2 = StorytellerRules.bounds_for(dial_k, s.gd)
+		var clamped_f: float = clampf(raw_f, b.x, b.y)
+		if not is_equal_approx(raw_f, clamped_f):
+			warnings.append("clamped_" + dial_k)
+		merged[dial_k] = clamped_f
+		clean_updates[dial_k] = clamped_f
+		any_dial_override = true
+
+	var bypass_toggled_on: bool = false
+	if params.has("bypass_caps"):
+		var bp: bool = bool(params["bypass_caps"])
+		merged["bypass_caps"] = bp
+		clean_updates["bypass_caps"] = bp
+		if bp:
+			bypass_toggled_on = true
+			warnings.append("bypass_caps_enabled")
+
+	if any_dial_override:
+		if not applied_named_preset and req_preset == "":
+			merged["preset"] = StorytellerRules.CUSTOM_PRESET
+			clean_updates["preset"] = StorytellerRules.CUSTOM_PRESET
+		elif applied_named_preset:
+			var ref_p: Dictionary = StorytellerRules.preset_rules(req_preset, s.gd)
+			var diverges: bool = false
+			for dk in StorytellerRules.DIAL_KEYS:
+				if not is_equal_approx(float(merged.get(dk, 1.0)), float(ref_p.get(dk, 1.0))):
+					diverges = true
+					break
+			if diverges:
+				merged["preset"] = StorytellerRules.CUSTOM_PRESET
+				clean_updates["preset"] = StorytellerRules.CUSTOM_PRESET
+
+	var after: Dictionary = StorytellerRules.clamp_rules(merged, s.gd)
+	var changed: bool = false
+	if str(before.get("preset", "")) != str(after.get("preset", "")):
+		changed = true
+	if bool(before.get("bypass_caps", false)) != bool(after.get("bypass_caps", false)):
+		changed = true
+	for dk2 in StorytellerRules.DIAL_KEYS:
+		if not is_equal_approx(float(before.get(dk2, 1.0)), float(after.get(dk2, 1.0))):
+			changed = true
+			break
+
+	return {
+		"ok": true,
+		"before": before,
+		"after": after,
+		"updates": clean_updates,
+		"noop": not changed,
+		"warnings": warnings,
+		"bypass_toggled_on": bypass_toggled_on,
+	}
+
+
+static func _preview_set_storyteller_rules(s: GameSession, params: Dictionary) -> Dictionary:
+	var parsed: Dictionary = _parse_storyteller_request_pure(s, params)
+	if not bool(parsed.ok):
+		return parsed
+	var after: Dictionary = parsed.after as Dictionary
+	return {
+		"ok": true,
+		"op": "set_storyteller_rules",
+		"preset": str(after.get("preset", StorytellerRules.DEFAULT_PRESET)),
+		"before": parsed.before,
+		"after": after,
+		"delta": 0 if bool(parsed.noop) else 1,
+		"noop": bool(parsed.noop),
+		"warnings": parsed.warnings,
+		"irreversible": bool(parsed.bypass_toggled_on),
+	}
+
+
+static func _apply_set_storyteller_rules(s: GameSession, params: Dictionary) -> Dictionary:
+	var parsed: Dictionary = _parse_storyteller_request_pure(s, params)
+	if not bool(parsed.ok):
+		return parsed
+	var before: Dictionary = parsed.before as Dictionary
+	var after_plan: Dictionary = parsed.after as Dictionary
+	if bool(parsed.noop):
+		return _noop("set_storyteller_rules", before, after_plan, {"preset": str(after_plan.get("preset", ""))})
+
+	var pre_count: int = _pre_intervention_count(s.db)
+	var stored: Dictionary = StorytellerRules.apply_rules(s.db, parsed.updates as Dictionary, s.gd)
+
+	# Monotonically ensure sandbox_latched remains latched (especially on bypass_caps = true).
+	if bool(stored.get("bypass_caps", false)):
+		var obs_b: Dictionary = _ensure_observer_state_for_write(s.db)
+		obs_b["sandbox_latched"] = true
+		s.db.put("world", obs_b)
+		s.cheated = true
+
+	# Refresh Qi caches if continental qi_mult changed.
+	if not is_equal_approx(float(before.get("qi_mult", 1.0)), float(stored.get("qi_mult", 1.0))):
+		WorldSimBackend.invalidate_geo_bundle_cache(s.db)
+		MapProduction.invalidate_prod_places_cache(s.db)
+
+	var preset_s: String = str(stored.get("preset", StorytellerRules.CUSTOM_PRESET))
+	var audit: Dictionary = _commit_audit(
+		s,
+		"set_storyteller_rules",
+		pre_count,
+		[StorytellerRules.RECORD_ID],
+		[],
+		"history.divine_set_storyteller_rules",
+		{
+			"preset": preset_s,
+			"bypass_caps": bool(stored.get("bypass_caps", false)),
+		},
+		"Thiên đạo điều chỉnh quy luật thiên địa (%s)." % preset_s,
+		before,
+		stored,
+		preset_s,
+		{
+			"preset": preset_s,
+			"rules": stored.duplicate(true),
+			"bypass_caps": bool(stored.get("bypass_caps", false)),
+		},
+		[],
+		false
+	)
+	return {
+		"ok": true,
+		"op": "set_storyteller_rules",
+		"preset": preset_s,
+		"rules": stored.duplicate(true),
+		"before": before,
+		"after": stored.duplicate(true),
+		"intervention_id": audit.intervention_id,
+		"event_id": audit.event_id,
+		"events": audit.events,
+	}
+
+
+# --- Op 21: create_cultivator (Grand-Sim v2, ADR-0017 Addendum) ------------------
+
+
+static func _count_god_created_pure(db: WorldDB) -> int:
+	if db == null:
+		return 0
+	var obs: Dictionary = _peek_pure(db, "world", OBSERVER_STATE_ID)
+	var tracked: int = maxi(0, int(obs.get("god_created_count", 0)))
+	var scanned: int = 0
+	var ppl_v: Dictionary = db.table_view("people")
+	for raw_p in ppl_v.values():
+		if raw_p is Dictionary and str((raw_p as Dictionary).get("created_by", "")) == "god_spawn":
+			scanned += 1
+	return maxi(tracked, scanned)
+
+
+static func _parse_linh_can_param_pure(raw: Variant) -> Variant:
+	if raw == null:
+		return null
+	if raw is LinhCan:
+		return raw
+	if raw is Dictionary:
+		var d: Dictionary = raw as Dictionary
+		if d.is_empty():
+			return null
+		if d.has("elements") and d["elements"] is Dictionary:
+			return LinhCan.from_dict(d)
+		var elem_map: Dictionary = {}
+		for k in d:
+			var fv: Dictionary = _parse_finite_float(d[k])
+			if bool(fv.ok) and float(fv.value) > 0.0:
+				elem_map[str(k).strip_edges().to_lower()] = float(fv.value)
+		if not elem_map.is_empty():
+			return LinhCan.from_dict({"elements": elem_map})
+		return null
+	if raw is Array:
+		var arr: Array = raw as Array
+		var clean_elems: Array[String] = []
+		for item in arr:
+			var es: String = str(item).strip_edges().to_lower()
+			if es != "" and not clean_elems.has(es):
+				clean_elems.append(es)
+		if clean_elems.is_empty():
+			return null
+		var share: float = 100.0 / float(clean_elems.size())
+		var elem_d: Dictionary = {}
+		for es2 in clean_elems:
+			elem_d[es2] = share
+		return LinhCan.from_dict({"elements": elem_d})
+	if raw is String:
+		var s_in: String = (raw as String).strip_edges()
+		if s_in == "":
+			return null
+		var parts: PackedStringArray = s_in.split(",", false)
+		var clean_p: Array[String] = []
+		for p in parts:
+			var ps: String = p.strip_edges().to_lower()
+			if ps != "" and not clean_p.has(ps):
+				clean_p.append(ps)
+		if clean_p.is_empty():
+			return null
+		var share2: float = 100.0 / float(clean_p.size())
+		var elem_d2: Dictionary = {}
+		for ps2 in clean_p:
+			elem_d2[ps2] = share2
+		return LinhCan.from_dict({"elements": elem_d2})
+	return null
+
+
+static func _validate_passable_place_pure(s: GameSession, place_id: String, reject_ruined: bool = false) -> Dictionary:
+	var pid: String = place_id.strip_edges()
+	if pid == "":
+		return _err("missing_place_id", "Missing target place_id.")
+	var pl: Dictionary = _peek_pure(s.db, "places", pid)
+	if pl.is_empty():
+		return _err("unknown_place", "Unknown place '%s'." % pid, {"place_id": pid})
+	var ptype: String = str(pl.get("type", "")).strip_edges().to_lower()
+	if ptype == "sea" or bool(pl.get("impassable", false)):
+		return _err("impassable_place", "Place '%s' is impassable." % pid, {"place_id": pid})
+	if reject_ruined and str(pl.get("status", "")).strip_edges().to_lower() == "ruined":
+		return _err("place_ruined", "Place '%s' is a permanent ruin." % pid, {"place_id": pid})
+	return {"ok": true, "place_id": pid, "place": pl}
+
+
+static func _preview_create_cultivator(s: GameSession, params: Dictionary) -> Dictionary:
+	var cur_count: int = _count_god_created_pure(s.db)
+	var cap: int = _max_god_created(s)
+	if cur_count >= cap:
+		return _err(
+			"god_created_cap_exceeded",
+			"Maximum god-created cultivators reached (%d/%d)." % [cur_count, cap],
+			{"current_count": cur_count, "max_god_created_cultivators": cap}
+		)
+	var place_chk: Dictionary = _validate_passable_place_pure(
+		s, str(params.get("place_id", params.get("location_id", ""))), false
+	)
+	if not bool(place_chk.ok):
+		return place_chk
+	var place_id: String = str(place_chk.place_id)
+	var place: Dictionary = place_chk.place as Dictionary
+
+	var max_r: int = maxi(0, s.gd.realms().size() - 1) if (s.gd != null and not s.gd.realms().is_empty()) else 4
+	var realm_idx: int = int(params.get("realm_index", 0))
+	if realm_idx < 0 or realm_idx > max_r:
+		return _err("invalid_realm", "Realm index %d out of range [0..%d]." % [realm_idx, max_r])
+	var max_st: int = maxi(0, s.gd.stage_count(realm_idx) - 1) if s.gd != null else 3
+	var stage_i: int = int(params.get("stage", 0))
+	if stage_i < 0 or stage_i > max_st:
+		return _err("invalid_stage", "Stage %d out of range [0..%d]." % [stage_i, max_st])
+
+	if params.has("age") and params["age"] != null:
+		var a_chk: Dictionary = _parse_finite_float(params["age"])
+		if not bool(a_chk.ok) or float(a_chk.value) < 12.0:
+			return _err("invalid_age", "age must be a finite number >= 12.0.")
+
+	var raw_stones_v: Variant = params.get(
+		"starting_stones", params.get("purse_lt", params.get("linh_thach", params.get("stones", 0.0)))
+	)
+	var st_chk: Dictionary = _parse_finite_float(raw_stones_v)
+	if not bool(st_chk.ok) or float(st_chk.value) < 0.0:
+		return _err("invalid_amount", "starting_stones must be a finite non-negative number.")
+	var max_s: float = float(_max_stones(s))
+	var raw_stones: float = float(st_chk.value)
+	var clamped_stones: float = clampf(raw_stones, 0.0, max_s)
+	var warnings: Array = []
+	if raw_stones > max_s:
+		warnings.append("clamped_to_max_divine_stones")
+
+	var sect_id: String = str(params.get("sect_id", "")).strip_edges()
+	if sect_id != "":
+		var srec: Dictionary = _peek_pure(s.db, "sects", sect_id)
+		if srec.is_empty():
+			return _err("unknown_sect", "Unknown sect '%s'." % sect_id, {"sect_id": sect_id})
+		if str(srec.get("status", "active")) == "fallen":
+			return _err("sect_fallen", "Sect '%s' has already fallen." % sect_id, {"sect_id": sect_id})
+
+	var lineage_id: String = str(params.get("dao_lineage_id", "")).strip_edges()
+	if lineage_id != "":
+		var w_led: Dictionary = _peek_pure(s.db, "world", WorldLedgers.WORLD_ID)
+		var lins_v: Variant = w_led.get("dao_lineages", null)
+		if not (lins_v is Dictionary) or not (lins_v as Dictionary).has(lineage_id):
+			return _err("unknown_lineage", "Unknown Dao lineage '%s'." % lineage_id, {"dao_lineage_id": lineage_id})
+
+	var traits_clean: Array[String] = []
+	if params.has("traits") and params["traits"] is Array:
+		var cat: Dictionary = NpcTraits.catalogue(s.gd) if s.gd != null else {}
+		var by_id: Dictionary = cat.get("by_id", {}) as Dictionary
+		for raw_t in params["traits"] as Array:
+			var tid: String = str(raw_t).strip_edges()
+			if tid == "":
+				continue
+			if not by_id.is_empty() and not by_id.has(tid):
+				return _err("unknown_trait", "Unknown trait '%s'." % tid, {"trait_id": tid})
+			if not traits_clean.has(tid):
+				traits_clean.append(tid)
+
+	var gender_s: String = str(params.get("gender", "")).strip_edges().to_lower()
+	if gender_s != "" and gender_s != "male" and gender_s != "female":
+		return _err("invalid_gender", "gender must be 'male' or 'female'.")
+
+	return {
+		"ok": true,
+		"op": "create_cultivator",
+		"place_id": place_id,
+		"place_name": str(place.get("name", place_id)),
+		"name": str(params.get("name", "")).strip_edges(),
+		"gender": gender_s,
+		"realm_index": realm_idx,
+		"stage": stage_i,
+		"sect_id": sect_id,
+		"dao_lineage_id": lineage_id,
+		"traits": traits_clean,
+		"starting_stones": clamped_stones,
+		"before": cur_count,
+		"after": cur_count + 1,
+		"delta": 1,
+		"cap": cap,
+		"warnings": warnings,
+		"irreversible": false,
+	}
+
+
+static func _apply_create_cultivator(s: GameSession, params: Dictionary) -> Dictionary:
+	var pv: Dictionary = _preview_create_cultivator(s, params)
+	if not bool(pv.ok):
+		return pv
+
+	var pre_count: int = _pre_intervention_count(s.db)
+	var intervention_id: String = _next_intervention_id(s, pre_count)
+	var place_id: String = str(pv.place_id)
+	var place: Dictionary = _peek_pure(s.db, "places", place_id)
+	var local_rng: RandomNumberGenerator = _make_rng(s, pre_count, "create_cultivator", place_id)
+	var builds: BuildGenerator = s.builds if s.builds != null else BuildGenerator.new(s.gd, s.tree, s.db)
+
+	var sect_id: String = str(pv.sect_id)
+	var sect_rank: String = ""
+	if sect_id != "":
+		sect_rank = str(params.get("sect_rank", "")).strip_edges()
+		if sect_rank == "":
+			sect_rank = "noi_mon" if int(pv.realm_index) >= 1 else "ngoai_mon"
+		if sect_rank == "tong_chu":
+			sect_rank = "truong_lao"
+
+	var opts := {
+		"realm_index": int(pv.realm_index),
+		"stage": int(pv.stage),
+		"location_id": place_id,
+		"birthplace": place_id,
+		"sect_id": sect_id,
+		"sect_rank": sect_rank,
+		"created_by": "god_spawn",
+		"game_seed": str(s.seed_value),
+		"skip_power": false,
+		"land": LinhCan.province_land(s.gd, place) if s.gd != null else {},
+	}
+	if str(pv.gender) != "":
+		opts["gender"] = str(pv.gender)
+	if str(pv.name) != "":
+		opts["name"] = str(pv.name)
+	if params.has("age") and params["age"] != null:
+		opts["age"] = float(params["age"])
+	var arch_s: String = str(params.get("archetype", "")).strip_edges()
+	if arch_s != "":
+		opts["archetype"] = arch_s
+	var parsed_lc: Variant = _parse_linh_can_param_pure(params.get("linh_can", params.get("element", null)))
+	if parsed_lc is LinhCan:
+		opts["linh_can"] = parsed_lc
+		opts["take_linh_can"] = true
+
+	var wctx: Dictionary = _open_conservation_window(s, false)
+	var pid: String = builds.create_person(local_rng, opts)
+	if pid == "":
+		return _err("create_cultivator_failed", "Failed to create cultivator.")
+
+	_sync_person_before_write(s.db, pid, true)
+	var rec: Dictionary = s.db.get_record("people", pid)
+	var age_f: float = maxf(12.0, float(rec.get("age", 16.0)))
+	rec["born_year"] = s.year - int(floor(age_f))
+	rec["created_by"] = "god_spawn"
+	rec["divine_touched"] = true
+	rec["has_ledger_or_biography_milestone"] = true
+	rec["cause_ref"] = intervention_id
+	rec["linh_thach"] = 0.0
+
+	var req_traits: Array = pv.traits as Array
+	if not req_traits.is_empty() and s.gd != null:
+		var cat: Dictionary = NpcTraits.catalogue(s.gd)
+		for raw_tid in req_traits:
+			_add_any_trait(s.gd, s.db, rec, cat, str(raw_tid), s.season_index(), 1)
+
+	s.db.put("people", rec)
+	s.db.mark_hook_dirty(pid)
+	s.db.mark_s2_dirty(pid)
+
+	if sect_id != "":
+		var srec: Dictionary = s.db.get_record("sects", sect_id)
+		if not srec.is_empty():
+			var mems: Array = Array(srec.get("members", [])).duplicate()
+			if not mems.has(pid):
+				mems.append(pid)
+				srec["members"] = mems
+				s.db.put("sects", srec)
+
+	var lineage_id: String = str(pv.dao_lineage_id)
+	if lineage_id != "":
+		DaoLineages.enroll_member(s.db, lineage_id, pid)
+
+	var req_stones: float = float(pv.starting_stones)
+	var minted_stones: float = 0.0
+	if req_stones > 0.0:
+		var ledger_v: Variant = wctx.get("ledger", null)
+		if ledger_v is MoneyLedger:
+			minted_stones = (ledger_v as MoneyLedger).mint("npc:" + pid, req_stones, "god_spawn")
+		else:
+			_sync_person_before_write(s.db, pid, false)
+			var rec_m: Dictionary = s.db.get_record("people", pid)
+			rec_m["linh_thach"] = req_stones
+			s.db.put("people", rec_m)
+			minted_stones = req_stones
+
+	builds.refresh_power(pid)
+	if s.ratings != null and s.ratings.enabled():
+		var c_reg: Character = Character.from_dict(s.db.peek_record("people", pid))
+		s.ratings.ensure(c_reg)
+
+	var obs_w: Dictionary = _ensure_observer_state_for_write(s.db)
+	var next_god_count: int = int(pv.before) + 1
+	obs_w["god_created_count"] = next_god_count
+	s.db.put("world", obs_w)
+
+	var win_check: Dictionary = _check_conservation_window(wctx)
+	var final_rec: Dictionary = _peek_pure(s.db, "people", pid)
+	var pname: String = str(final_rec.get("name", pid))
+	var pl_name: String = str(place.get("name", place_id))
+	var audit: Dictionary = _commit_audit(
+		s,
+		"create_cultivator",
+		pre_count,
+		[pid, place_id],
+		[pid],
+		"history.divine_create_cultivator",
+		{"person": pname, "place": pl_name},
+		"Thiên đạo giáng hóa tu sĩ %s tại %s." % [pname, pl_name],
+		int(pv.before),
+		next_god_count,
+		pid,
+		{
+			"person_id": pid,
+			"place_id": place_id,
+			"sect_id": sect_id,
+			"realm_index": int(final_rec.get("realm_index", pv.realm_index)),
+			"starting_stones": minted_stones,
+		},
+		[],
+		false,
+		[place_id]
+	)
+	return {
+		"ok": true,
+		"op": "create_cultivator",
+		"person_id": pid,
+		"target_id": pid,
+		"name": pname,
+		"place_id": place_id,
+		"sect_id": sect_id,
+		"born_year": int(final_rec.get("born_year", s.year)),
+		"starting_stones": minted_stones,
+		"god_created_count": next_god_count,
+		"conservation": win_check,
+		"intervention_id": audit.intervention_id,
+		"event_id": audit.event_id,
+		"events": audit.events,
+	}
+
+
+# --- Op 22: drop_relic_lure (Grand-Sim v2, ADR-0017 Addendum) --------------------
+
+
+static func _count_unowned_map_relics_pure(db: WorldDB) -> int:
+	if db == null:
+		return 0
+	var places_tbl: Dictionary = db.table_view("places")
+	var items_tbl: Dictionary = db.table_view("items")
+	var n: int = 0
+	for raw_it in items_tbl.values():
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		if _is_item_destroyed_pure(it):
+			continue
+		var owner_id: String = str(it.get("owner_id", "")).strip_edges()
+		var pl_id: String = str(it.get("place_id", it.get("location_id", ""))).strip_edges()
+		var is_on_map_unowned: bool = owner_id == "" and pl_id != "" and places_tbl.has(pl_id)
+		if not is_on_map_unowned:
+			continue
+		var is_relic: bool = (
+			bool(it.get("lure", false))
+			or bool(it.get("divine_touched", false))
+			or bool(it.get("legendary", false))
+			or bool(it.get("unique", false))
+			or str(it.get("named", "")).strip_edges() != ""
+		)
+		if is_relic:
+			n += 1
+	return n
+
+
+static func _preview_drop_relic_lure(s: GameSession, params: Dictionary) -> Dictionary:
+	var cur_count: int = _count_unowned_map_relics_pure(s.db)
+	var cap: int = _max_unowned_map_relics(s)
+	if cur_count >= cap:
+		return _err(
+			"relic_lure_cap_exceeded",
+			"Maximum unowned map relics reached (%d/%d)." % [cur_count, cap],
+			{"current_count": cur_count, "max_unowned_map_relics": cap}
+		)
+	var place_chk: Dictionary = _validate_passable_place_pure(
+		s, str(params.get("place_id", params.get("target_id", ""))), false
+	)
+	if not bool(place_chk.ok):
+		return place_chk
+	var place_id: String = str(place_chk.place_id)
+	var place: Dictionary = place_chk.place as Dictionary
+
+	var template_id: String = str(params.get("template_id", "")).strip_edges()
+	var resolved_kind: String = "auto_relic"
+	var preview_name: String = str(params.get("name", "")).strip_edges()
+	var req_elem: String = str(params.get("element", "")).strip_edges().to_lower()
+	if req_elem == "any":
+		req_elem = ""
+	if template_id != "":
+		var existing_u: Dictionary = _find_existing_unique_pure(s, template_id)
+		if not existing_u.is_empty():
+			return _err(
+				"unique_artifact_already_exists",
+				"Unique artifact '%s' already exists in the world." % template_id,
+				{"template_id": template_id, "existing_item_id": str(existing_u.get("id", ""))}
+			)
+		var cat: Dictionary = _resolve_catalog_template_kind(s, template_id, str(params.get("kind", "")))
+		if not bool(cat.ok):
+			return _err("unknown_template", "Unknown relic template '%s'." % template_id, {"template_id": template_id})
+		resolved_kind = str(cat.resolved_kind)
+		if resolved_kind == "named" and req_elem != "" and s.gd != null:
+			var nt: Dictionary = s.gd.named_item(template_id)
+			var nt_elem: String = str(nt.get("element", "")).strip_edges().to_lower()
+			if nt_elem != req_elem:
+				return _err(
+					"no_matching_relic_element",
+					"Named relic template '%s' does not match element '%s'." % [template_id, req_elem],
+					{"template_id": template_id, "element": req_elem}
+				)
+		if preview_name == "":
+			preview_name = str(cat.name)
+	elif req_elem != "" and s.gd != null and not s.gd.named_items().is_empty():
+		var matched_any: bool = false
+		for raw_ni_p in s.gd.named_items():
+			if not (raw_ni_p is Dictionary):
+				continue
+			var nid_p: String = str((raw_ni_p as Dictionary).get("id", "")).strip_edges()
+			var nelem_p: String = str((raw_ni_p as Dictionary).get("element", "")).strip_edges().to_lower()
+			if nid_p != "" and nelem_p == req_elem and _find_existing_unique_pure(s, nid_p).is_empty():
+				matched_any = true
+				break
+		if not matched_any:
+			return _err(
+				"no_matching_relic_element",
+				"No unspawned relic template matches element '%s'." % req_elem,
+				{"element": req_elem}
+			)
+
+	var tier: int = clampi(int(params.get("realm_tier", params.get("tier", 3))), 0, 4)
+	var grade: int = clampi(int(params.get("grade", 3)), 0, 4)
+	return {
+		"ok": true,
+		"op": "drop_relic_lure",
+		"place_id": place_id,
+		"place_name": str(place.get("name", place_id)),
+		"template_id": template_id,
+		"resolved_kind": resolved_kind,
+		"item_name": preview_name,
+		"element": req_elem,
+		"realm_tier": tier,
+		"grade": grade,
+		"before": cur_count,
+		"after": cur_count + 1,
+		"delta": 1,
+		"cap": cap,
+		"warnings": [],
+		"irreversible": false,
+	}
+
+
+static func _apply_drop_relic_lure(s: GameSession, params: Dictionary) -> Dictionary:
+	var pv: Dictionary = _preview_drop_relic_lure(s, params)
+	if not bool(pv.ok):
+		return pv
+
+	var pre_count: int = _pre_intervention_count(s.db)
+	var intervention_id: String = _next_intervention_id(s, pre_count)
+	var place_id: String = str(pv.place_id)
+	var place: Dictionary = _peek_pure(s.db, "places", place_id)
+	var local_rng: RandomNumberGenerator = _make_rng(s, pre_count, "drop_relic_lure", place_id)
+	var fac: ItemFactory = s.items if s.items != null else ItemFactory.new(s.gd)
+	var wctx: Dictionary = _open_conservation_window(s, false)
+
+	var template_id: String = str(pv.template_id)
+	var rkind: String = str(pv.resolved_kind)
+	var tier: int = int(pv.realm_tier)
+	var grade: int = int(pv.grade)
+	var elem: String = str(pv.get("element", "")).strip_edges().to_lower()
+	var item: Dictionary = {}
+
+	if template_id != "":
+		match rkind:
+			"named":
+				item = fac.named_artifact(template_id, tier, s.db, s.year)
+			"treasure":
+				item = fac.treasure(template_id)
+			"artifact_base":
+				item = fac.artifact(local_rng, tier, grade, elem, template_id)
+			"herb":
+				item = fac.herb(template_id, maxf(100.0, float(params.get("age", 1000.0))))
+			"pill":
+				item = fac.pill(template_id, clampi(int(params.get("quality", 3)), 0, 4), 1)
+			"material":
+				item = fac.material(template_id, 1)
+			"talisman":
+				item = fac.talisman(template_id, tier, 1)
+			"cong_phap":
+				var cp_tpl: Dictionary = _find_cong_phap_template(s.gd, template_id)
+				if not cp_tpl.is_empty():
+					item = fac.manual_from_template(cp_tpl)
+			"storage":
+				item = fac.storage(clampi(int(params.get("rarity", 5)), 1, 6))
+	else:
+		# Deterministically pick an unspawned named relic matching requested element (when specified),
+		# or synthesize an artifact when named catalog is absent.
+		var chosen_named: String = ""
+		if s.gd != null and not s.gd.named_items().is_empty():
+			var unspawned: Array[String] = []
+			for raw_ni in s.gd.named_items():
+				if not (raw_ni is Dictionary):
+					continue
+				var ni_d: Dictionary = raw_ni as Dictionary
+				var nid: String = str(ni_d.get("id", "")).strip_edges()
+				if nid == "":
+					continue
+				if elem != "":
+					var ni_elem: String = str(ni_d.get("element", "")).strip_edges().to_lower()
+					if ni_elem != elem:
+						continue
+				if _find_existing_unique_pure(s, nid).is_empty():
+					unspawned.append(nid)
+			unspawned.sort()
+			if elem != "" and unspawned.is_empty():
+				return _err(
+					"no_matching_relic_element",
+					"No unspawned relic template matches element '%s'." % elem,
+					{"element": elem}
+				)
+			if not unspawned.is_empty():
+				chosen_named = unspawned[local_rng.randi() % unspawned.size()]
+		if chosen_named != "":
+			item = fac.named_artifact(chosen_named, tier, s.db, s.year)
+			template_id = chosen_named
+		if item.is_empty():
+			if elem != "" and s.gd != null and not s.gd.named_items().is_empty():
+				return _err(
+					"no_matching_relic_element",
+					"No unspawned relic template matches element '%s'." % elem,
+					{"element": elem}
+				)
+			item = fac.artifact(local_rng, tier, grade, elem)
+
+	if item.is_empty():
+		return _err("drop_relic_failed", "Failed to instantiate relic lure.")
+
+	var custom_name: String = str(params.get("name", "")).strip_edges()
+	if custom_name != "":
+		item["name"] = custom_name
+	item["owner_id"] = ""
+	item["place_id"] = place_id
+	item["location_id"] = place_id
+	item["divine_touched"] = true
+	item["lure"] = true
+	item["legendary"] = true
+	item["market_basket_excluded"] = true
+	item["rarity"] = maxi(5, int(item.get("rarity", 5)))
+	item["dropped_year"] = s.year
+	item["dropped_season"] = s.season
+	item["cause_ref"] = intervention_id
+
+	var new_iid: String = s.db.add("items", item)
+	var iname: String = str(item.get("name", new_iid))
+	var pl_name: String = str(place.get("name", place_id))
+
+	WorldLedgers.record_artifact_event(
+		s.db,
+		new_iid,
+		{
+			"kind": "lost",
+			"year": s.year,
+			"season": s.season,
+			"place_id": place_id,
+			"place_name": pl_name,
+			"item_name": iname,
+			"item_kind": str(item.get("kind", "artifact")),
+			"named_key": str(item.get("named", "")),
+			"cause_ref": intervention_id,
+		}
+	)
+
+	var win_check: Dictionary = _check_conservation_window(wctx)
+	var after_count: int = _count_unowned_map_relics_pure(s.db)
+	var audit: Dictionary = _commit_audit(
+		s,
+		"drop_relic_lure",
+		pre_count,
+		[place_id, new_iid],
+		[],
+		"history.divine_drop_relic_lure",
+		{"item": iname, "place": pl_name},
+		"Thiên đạo giáng di bảo %s xuống %s." % [iname, pl_name],
+		int(pv.before),
+		after_count,
+		new_iid,
+		{
+			"item_id": new_iid,
+			"place_id": place_id,
+			"template_id": template_id,
+			"lure": true,
+			"market_basket_excluded": true,
+		},
+		[],
+		false,
+		[place_id]
+	)
+	return {
+		"ok": true,
+		"op": "drop_relic_lure",
+		"item_id": new_iid,
+		"item_name": iname,
+		"element": str(item.get("element", "")),
+		"tier": int(item.get("tier", tier)),
+		"place_id": place_id,
+		"unowned_map_relic_count": after_count,
+		"conservation": win_check,
+		"intervention_id": audit.intervention_id,
+		"event_id": audit.event_id,
+		"events": audit.events,
+	}
+
+
+# --- Op 23: found_sect (Grand-Sim v2, ADR-0017 Addendum) -------------------------
+
+
+static func _place_has_active_sect_pure(db: WorldDB, place_id: String) -> String:
+	if db == null or place_id == "":
+		return ""
+	var pl: Dictionary = _peek_pure(db, "places", place_id)
+	var p_sid: String = str(pl.get("sect_id", "")).strip_edges()
+	if p_sid != "":
+		var ps: Dictionary = _peek_pure(db, "sects", p_sid)
+		if not ps.is_empty() and str(ps.get("status", "active")) != "fallen":
+			return p_sid
+	for raw_s in db.table_view("sects").values():
+		if not (raw_s is Dictionary):
+			continue
+		var sr: Dictionary = raw_s as Dictionary
+		if str(sr.get("status", "active")) == "fallen":
+			continue
+		if str(sr.get("hq_place_id", "")).strip_edges() == place_id:
+			return str(sr.get("id", ""))
+	return ""
+
+
+static func _active_sect_led_by_pure(db: WorldDB, pid: String) -> String:
+	if db == null or pid == "":
+		return ""
+	for raw_s in db.table_view("sects").values():
+		if not (raw_s is Dictionary):
+			continue
+		var sr: Dictionary = raw_s as Dictionary
+		if str(sr.get("status", "active")) == "fallen":
+			continue
+		if str(sr.get("leader_id", "")).strip_edges() == pid:
+			return str(sr.get("id", ""))
+	return ""
+
+
+static func _preview_found_sect(s: GameSession, params: Dictionary) -> Dictionary:
+	var place_chk: Dictionary = _validate_passable_place_pure(
+		s, str(params.get("place_id", "")), true
+	)
+	if not bool(place_chk.ok):
+		return place_chk
+	var place_id: String = str(place_chk.place_id)
+	var place: Dictionary = place_chk.place as Dictionary
+	var occ_sid: String = _place_has_active_sect_pure(s.db, place_id)
+	if occ_sid != "":
+		return _err(
+			"place_occupied_by_sect",
+			"Place '%s' already hosts active sect '%s'." % [place_id, occ_sid],
+			{"place_id": place_id, "existing_sect_id": occ_sid}
+		)
+
+	var founder_id: String = str(params.get("founder_id", params.get("target_id", ""))).strip_edges()
+	var f_chk: Dictionary = _validate_living_person_pure(s, founder_id)
+	if not bool(f_chk.ok):
+		return f_chk
+	founder_id = str(f_chk.id)
+	if _is_embodied_player(s, founder_id):
+		return _err("player_cannot_found_sect", "Detach from embodied host before founding a sect via God Mode.")
+	var led_sid: String = _active_sect_led_by_pure(s.db, founder_id)
+	if led_sid != "":
+		return _err(
+			"founder_already_sect_leader",
+			"Cultivator '%s' already leads active sect '%s'." % [founder_id, led_sid],
+			{"founder_id": founder_id, "sect_id": led_sid}
+		)
+
+	var kind_s: String = str(params.get("kind", "minor")).strip_edges().to_lower()
+	if kind_s != "minor" and kind_s != "great":
+		return _err("invalid_sect_kind", "Sect kind must be 'minor' or 'great'.")
+	if kind_s == "great":
+		var great_cnt: int = 0
+		for raw_s in s.db.table_view("sects").values():
+			if (
+				raw_s is Dictionary
+				and str((raw_s as Dictionary).get("status", "active")) != "fallen"
+				and str((raw_s as Dictionary).get("kind", "")) == "great"
+			):
+				great_cnt += 1
+		if great_cnt >= 9:
+			return _err("great_sect_cap_exceeded", "Active Great Sect global cap (9) reached.")
+
+	var raw_align: String = str(params.get("alignment", "trung")).strip_edges().to_lower()
+	var align_s: String = raw_align if raw_align != "" else "trung"
+	if not (align_s in ["chinh", "trung", "ma"]):
+		return _err(
+			"invalid_alignment",
+			"Sect alignment must be 'chinh', 'trung', or 'ma'.",
+			{"alignment": align_s}
+		)
+
+	var funding_mode: String = str(params.get("funding_mode", "mint")).strip_edges().to_lower()
+	if funding_mode != "mint" and funding_mode != "transfer":
+		return _err("invalid_funding_mode", "funding_mode must be 'mint' or 'transfer'.")
+
+	var default_tr: float = _found_sect_default_treasury(s)
+	var raw_tr_v: Variant = params.get(
+		"treasury", params.get("treasury_lt", params.get("starting_treasury", params.get("amount", default_tr)))
+	)
+	var tr_chk: Dictionary = _parse_finite_float(raw_tr_v)
+	if not bool(tr_chk.ok) or float(tr_chk.value) < 0.0:
+		return _err("invalid_amount", "treasury must be a finite non-negative number.")
+	var max_s: float = float(_max_stones(s))
+	var raw_tr: float = float(tr_chk.value)
+	var clamped_tr: float = clampf(raw_tr, 0.0, max_s)
+	var warnings: Array = []
+	if raw_tr > max_s:
+		warnings.append("clamped_to_max_divine_stones")
+	if funding_mode == "transfer":
+		var f_avail: float = _peek_balance(s, founder_id)
+		if clamped_tr > f_avail:
+			warnings.append("clamped_to_founder_balance")
+			clamped_tr = maxf(0.0, f_avail)
+
+	var lord_id: String = str(params.get("lord_id", "")).strip_edges()
+	if lord_id != "":
+		var lrec: Dictionary = _peek_pure(s.db, "sects", lord_id)
+		if lrec.is_empty() or str(lrec.get("status", "active")) == "fallen":
+			return _err("unknown_lord", "Specified suzerain sect '%s' is missing or fallen." % lord_id)
+
+	return {
+		"ok": true,
+		"op": "found_sect",
+		"place_id": place_id,
+		"place_name": str(place.get("name", place_id)),
+		"founder_id": founder_id,
+		"founder_name": str((f_chk.rec as Dictionary).get("name", founder_id)),
+		"name": str(params.get("name", "")).strip_edges(),
+		"kind": kind_s,
+		"alignment": align_s,
+		"lord_id": lord_id,
+		"funding_mode": funding_mode,
+		"treasury": clamped_tr,
+		"before": 0,
+		"after": 1,
+		"delta": 1,
+		"warnings": warnings,
+		"irreversible": false,
+	}
+
+
+static func _attach_region_to_active_market(s: GameSession, region_id: String, preferred_sect_id: String = "") -> String:
+	if s == null or s.db == null or region_id == "" or s.db.count(WorldEconomy.TABLE) <= 0:
+		return ""
+	var reg: Dictionary = s.db.get_record("regions", region_id)
+	if reg.is_empty():
+		return ""
+	var active_markets: Array = DynamicAgesEngine._active_market_records(s.db)
+	if active_markets.is_empty():
+		return ""
+
+	var target_mid: String = ""
+	if preferred_sect_id != "":
+		var pref_mid: String = WorldEconomy.market_id(preferred_sect_id)
+		if s.db.has_record(WorldEconomy.TABLE, pref_mid):
+			target_mid = pref_mid
+
+	if target_mid == "":
+		var existing_mid: String = WorldEconomy.market_of_region(s.db, reg)
+		if existing_mid != "" and s.db.has_record(WorldEconomy.TABLE, existing_mid):
+			target_mid = existing_mid
+
+	if target_mid == "":
+		var r_tile: Array = Array(reg.get("centre_tile", [0, 0]))
+		var rx: float = float(r_tile[0]) if r_tile.size() >= 1 else 0.0
+		var ry: float = float(r_tile[1]) if r_tile.size() >= 2 else 0.0
+		var best_d: float = INF
+		for raw_m in active_markets:
+			var m: Dictionary = raw_m as Dictionary
+			var ht: Array = Array(m.get("hub_tile", [0, 0]))
+			var hx: float = float(ht[0]) if ht.size() >= 1 else 0.0
+			var hy: float = float(ht[1]) if ht.size() >= 2 else 0.0
+			var d2: float = (rx - hx) * (rx - hx) + (ry - hy) * (ry - hy)
+			if target_mid == "" or d2 < best_d:
+				best_d = d2
+				target_mid = str(m.get("id", ""))
+
+	if target_mid == "":
+		return ""
+
+	var changed_any: bool = false
+	for raw_m2 in active_markets:
+		var m2: Dictionary = s.db.get_record(WorldEconomy.TABLE, str((raw_m2 as Dictionary).get("id", "")))
+		var m2_id: String = str(m2.get("id", ""))
+		var regs_d: Dictionary = m2.get("regions", {}) as Dictionary if m2.get("regions") is Dictionary else {}
+		if m2_id == target_mid:
+			if not regs_d.has(region_id):
+				regs_d[region_id] = {"d": WorldEconomy._hub_distance(reg, m2, null), "p_loc": {}}
+				m2["regions"] = regs_d
+				s.db.put(WorldEconomy.TABLE, m2)
+				changed_any = true
+		else:
+			if regs_d.has(region_id):
+				regs_d.erase(region_id)
+				m2["regions"] = regs_d
+				s.db.put(WorldEconomy.TABLE, m2)
+				changed_any = true
+
+	if changed_any and s.gd != null:
+		WorldEconomy._build_links(s.gd, s.db, null)
+		WorldEconomy.invalidate_wset(s.db)
+	return target_mid
+
+
+static func _apply_found_sect(s: GameSession, params: Dictionary) -> Dictionary:
+	var pv: Dictionary = _preview_found_sect(s, params)
+	if not bool(pv.ok):
+		return pv
+
+	var pre_count: int = _pre_intervention_count(s.db)
+	var intervention_id: String = _next_intervention_id(s, pre_count)
+	var place_id: String = str(pv.place_id)
+	var founder_id: String = str(pv.founder_id)
+	var local_rng: RandomNumberGenerator = _make_rng(s, pre_count, "found_sect", "%s:%s" % [place_id, founder_id])
+	var wctx: Dictionary = _open_conservation_window(s, false)
+
+	var place: Dictionary = s.db.get_record("places", place_id)
+	var reg_id: String = str(place.get("region_id", "")).strip_edges()
+	var reg_rec: Dictionary = s.db.peek_record("regions", reg_id) if reg_id != "" else {}
+
+	var kind_s: String = str(pv.kind)
+	var lord_id: String = str(pv.lord_id)
+	if lord_id == "" and kind_s == "minor" and not reg_rec.is_empty():
+		var reg_holder: String = str(reg_rec.get("holder", "")).strip_edges()
+		if reg_holder != "":
+			var hrec: Dictionary = _peek_pure(s.db, "sects", reg_holder)
+			if not hrec.is_empty() and str(hrec.get("status", "active")) != "fallen" and str(hrec.get("kind", "")) == "great":
+				lord_id = reg_holder
+
+	var sect_name: String = str(pv.name)
+	if sect_name == "":
+		var taken := {}
+		for raw_ex in s.db.table_view("sects").values():
+			if raw_ex is Dictionary:
+				taken[str((raw_ex as Dictionary).get("name", ""))] = true
+		var names_d: Dictionary = s.gd.file("world_names") if (s.gd != null and s.gd.registry != null and s.gd.registry.has_file("world_names")) else {}
+		var first_arr: Array = Array(names_d.get("sect_first", ["Thiên", "Huyền", "Thanh", "Linh"]))
+		var suff_arr: Array = Array(names_d.get("sect_suffix", ["Tông", "Môn", "Các", "Phái"]))
+		for _attempt in 24:
+			sect_name = "%s %s" % [str(RngUtils.pick(local_rng, first_arr)), str(RngUtils.pick(local_rng, suff_arr))]
+			if not taken.has(sect_name):
+				break
+		if sect_name == "" or taken.has(sect_name):
+			sect_name = "Tân Tông %d" % (s.db.count("sects") + 1)
+
+	var pol_cfg: Dictionary = s.gd.file("sects_members") if (s.gd != null and s.gd.registry != null and s.gd.registry.has_file("sects_members")) else {}
+	var found_levels: Dictionary = Dictionary(pol_cfg.get("found_levels", {"trade": 1, "military": 1, "holdings": 1, "institutions": 1})).duplicate(true)
+	var inv := {}
+	var spend := {}
+	for tr in SectEconomy.TRACKS:
+		inv[tr] = SectEconomy.total_cost(s.gd, tr, float(found_levels.get(tr, 0))) if s.gd != null else 0.0
+		spend[tr] = 0.0
+	var default_dials: Dictionary = Dictionary(pol_cfg.get("default_dials", {"openness": 2, "tax": 2})).duplicate(true)
+
+	var srec := {
+		"name": sect_name,
+		"key": "god_founded_%d_%d_%d" % [s.year, s.season, pre_count + 1],
+		"kind": kind_s,
+		"alignment": str(pv.alignment),
+		"specialty": "",
+		"hq_place_id": place_id,
+		"region_id": reg_id,
+		"leader_id": founder_id,
+		"members": [founder_id],
+		"status": "active",
+		"state": "active",
+		"founded_year": s.year,
+		"levels": found_levels,
+		"invested": inv,
+		"spend": spend,
+		"treasury": 0.0,
+		"lord_id": lord_id,
+		"loyalty": 60.0 if lord_id != "" else 100.0,
+		"loyalty_state": "loyal" if lord_id != "" else "independent",
+		"attitude": {},
+		"grudge": {},
+		"relation": {},
+		"truce": {},
+		"wars": [],
+		"dials": default_dials,
+		"divine_touched": true,
+		"created_by": "god_spawn",
+		"cause_ref": intervention_id,
+	}
+	var sid: String = s.db.add("sects", srec)
+
+	# Move founder out of any previous sect and install as Sect Master (`tong_chu`).
+	_sync_person_before_write(s.db, founder_id, false)
+	var f_rec: Dictionary = s.db.get_record("people", founder_id)
+	var old_sid: String = str(f_rec.get("sect_id", "")).strip_edges()
+	if old_sid != "" and old_sid != sid and s.db.has_record("sects", old_sid):
+		var old_s: Dictionary = s.db.get_record("sects", old_sid)
+		var old_mems: Array = Array(old_s.get("members", [])).duplicate()
+		old_mems.erase(founder_id)
+		old_s["members"] = old_mems
+		s.db.put("sects", old_s)
+
+	var top_rank: String = "tong_chu"
+	if s.gd != null:
+		var rl_arr: Array = Array(Dictionary(s.gd.world_gen().get("sects", {})).get("rank_ladder", []))
+		if not rl_arr.is_empty():
+			top_rank = str(rl_arr[-1])
+	f_rec["sect_id"] = sid
+	f_rec["sect_rank"] = top_rank
+	f_rec["location_id"] = place_id
+	f_rec["divine_touched"] = true
+	f_rec["has_ledger_or_biography_milestone"] = true
+	var ag_v: Variant = f_rec.get("agent", null)
+	if ag_v is Dictionary and (ag_v as Dictionary).has("travel"):
+		var ag_d: Dictionary = (ag_v as Dictionary).duplicate(true)
+		ag_d.erase("travel")
+		f_rec["agent"] = ag_d
+	s.db.put("people", f_rec)
+	s.db.mark_hook_dirty(founder_id)
+	s.db.mark_s2_dirty(founder_id)
+
+	# Ensure SectMembers standing record exists for founder.
+	if s.gd != null:
+		var sm := SectMembers.new(s.gd, s.db)
+		sm.record(sid, founder_id)
+
+	# Fund starting treasury strictly through MoneyLedger.
+	var req_tr: float = float(pv.treasury)
+	var funding_mode: String = str(pv.funding_mode)
+	var funded_amt: float = 0.0
+	if req_tr > 0.0:
+		var ledger_v: Variant = wctx.get("ledger", null)
+		if ledger_v is MoneyLedger:
+			var ldg: MoneyLedger = ledger_v as MoneyLedger
+			if funding_mode == "transfer":
+				funded_amt = ldg.transfer("npc:" + founder_id, "sect:" + sid, req_tr, "sect_founding")
+			else:
+				funded_amt = ldg.mint("sect:" + sid, req_tr, "divine")
+		else:
+			var sm_rec: Dictionary = s.db.get_record("sects", sid)
+			if funding_mode == "transfer":
+				_sync_person_before_write(s.db, founder_id, false)
+				var fm: Dictionary = s.db.get_record("people", founder_id)
+				var avail_m: float = maxf(0.0, float(fm.get("linh_thach", 0.0)))
+				funded_amt = minf(avail_m, req_tr)
+				fm["linh_thach"] = maxf(0.0, avail_m - funded_amt)
+				s.db.put("people", fm)
+			else:
+				funded_amt = req_tr
+			sm_rec["treasury"] = float(sm_rec.get("treasury", 0.0)) + funded_amt
+			s.db.put("sects", sm_rec)
+
+	# Anchor seat place & ensure regional market attachment / mk_links connectivity.
+	place["sect_id"] = sid
+	place["holder"] = sid
+	s.db.put("places", place)
+	var attached_mid: String = _attach_region_to_active_market(s, reg_id, lord_id)
+	if s.db.count(WorldEconomy.TABLE) > 0 and s.gd != null:
+		WorldEconomy._build_links(s.gd, s.db, null)
+		WorldEconomy.invalidate_wset(s.db)
+	ProvinceBuildings.invalidate_bills(s.db)
+
+	var f_name: String = str(f_rec.get("name", founder_id))
+	var pl_name: String = str(place.get("name", place_id))
+	WorldLedgers.record_succession(
+		s.db,
+		sid,
+		{
+			"sect_name": sect_name,
+			"leader_id": founder_id,
+			"leader_name": f_name,
+			"start_year": s.year,
+			"start_season": s.season,
+			"role": "founder",
+			"reign_cause_ref": intervention_id,
+			"skip_close_prev": true,
+		}
+	)
+	var lord_name: String = str(_peek_pure(s.db, "sects", lord_id).get("name", "")) if lord_id != "" else ""
+	var founded_eid: String = s.db.log_event(
+		s.year,
+		s.season,
+		"sect_founded_new",
+		"%s khai sơn lập %s tại %s." % [f_name, sect_name, pl_name],
+		[founder_id, sid],
+		[place_id],
+		[sid],
+		{
+			"newsworthy": true,
+			"news": true,
+			"divine": true,
+			"category": "sects",
+			"sect_id": sid,
+			"cause_ref": intervention_id,
+			"text_key": "history.sect_founded_new",
+			"text_params": {
+				"founder": f_name,
+				"sect": sect_name,
+				"place": pl_name,
+				"lord": lord_name,
+			},
+		}
+	)
+
+	var win_check: Dictionary = _check_conservation_window(wctx)
+	var audit: Dictionary = _commit_audit(
+		s,
+		"found_sect",
+		pre_count,
+		[sid, founder_id, place_id],
+		[founder_id],
+		"history.divine_found_sect",
+		{"sect": sect_name, "founder": f_name, "place": pl_name},
+		"Thiên đạo giáng chiếu lập %s do %s chấp chưởng tại %s." % [sect_name, f_name, pl_name],
+		"",
+		sid,
+		funded_amt,
+		{
+			"sect_id": sid,
+			"founder_id": founder_id,
+			"place_id": place_id,
+			"treasury": funded_amt,
+			"funding_mode": funding_mode,
+			"attached_market_id": attached_mid,
+			"founded_event_id": founded_eid,
+		},
+		[],
+		false,
+		[place_id]
+	)
+	return {
+		"ok": true,
+		"op": "found_sect",
+		"sect_id": sid,
+		"sect_name": sect_name,
+		"founder_id": founder_id,
+		"place_id": place_id,
+		"lord_id": lord_id,
+		"treasury": funded_amt,
+		"attached_market_id": attached_mid,
+		"conservation": win_check,
+		"intervention_id": audit.intervention_id,
+		"event_id": audit.event_id,
+		"events": audit.events,
+	}
+
+
+# --- Op 24: shatter_sect (Grand-Sim v2, ADR-0017 Addendum) -----------------------
+
+
+static func _sect_seat_place_id_pure(db: WorldDB, srec: Dictionary, sid: String) -> String:
+	var hq: String = str(srec.get("hq_place_id", "")).strip_edges()
+	if hq != "" and db.has_record("places", hq):
+		return hq
+	for raw_pl in db.table_view("places").values():
+		if raw_pl is Dictionary:
+			var pl: Dictionary = raw_pl as Dictionary
+			if str(pl.get("sect_id", "")).strip_edges() == sid:
+				return str(pl.get("id", ""))
+	return ""
+
+
+static func _shatter_anchored_market_pure(db: WorldDB, sid: String, hq_id: String, active_markets: Array) -> Dictionary:
+	for m_v in active_markets:
+		var m: Dictionary = m_v as Dictionary
+		var msid: String = str(m.get("sect_id", "")).strip_edges()
+		if (
+			(sid != "" and msid == sid)
+			or (hq_id != "" and (str(m.get("hub_place_id", "")) == hq_id or str(m.get("primary_market_place_id", "")) == hq_id))
+		):
+			return m
+	return {}
+
+
+static func _preview_shatter_sect(s: GameSession, params: Dictionary) -> Dictionary:
+	var sid: String = str(params.get("sect_id", params.get("target_id", ""))).strip_edges()
+	if sid == "":
+		return _err("missing_sect_id", "Missing target sect_id.")
+	var srec: Dictionary = _peek_pure(s.db, "sects", sid)
+	if srec.is_empty():
+		return _err("unknown_sect", "Unknown sect '%s'." % sid, {"sect_id": sid})
+	if str(srec.get("status", "active")) == "fallen":
+		return _err("sect_fallen", "Sect '%s' has already fallen." % sid, {"sect_id": sid})
+
+	var conqueror_id: String = str(params.get("conqueror_id", params.get("conqueror_sect_id", ""))).strip_edges()
+	if conqueror_id != "":
+		if conqueror_id == sid:
+			return _err("invalid_conqueror", "Conqueror sect must differ from target sect.")
+		var crec: Dictionary = _peek_pure(s.db, "sects", conqueror_id)
+		if crec.is_empty() or str(crec.get("status", "active")) == "fallen":
+			return _err("invalid_conqueror", "Conqueror sect '%s' is missing or fallen." % conqueror_id)
+
+	var hq_id: String = _sect_seat_place_id_pure(s.db, srec, sid)
+	var active_markets: Array = DynamicAgesEngine._active_market_records(s.db)
+	var anchored_m: Dictionary = _shatter_anchored_market_pure(s.db, sid, hq_id, active_markets)
+	var detaches_market: bool = not anchored_m.is_empty()
+	if detaches_market and active_markets.size() <= 1:
+		return _err(
+			"last_active_market",
+			"Cannot shatter '%s': it owns the continent's last active market." % str(srec.get("name", sid)),
+			{
+				"sect_id": sid,
+				"active_markets": active_markets.size(),
+				"market_id": str(anchored_m.get("id", "")),
+			}
+		)
+
+	var warnings: Array = ["irreversible_sect_shatter", "creates_permanent_ruin"]
+	if detaches_market:
+		warnings.append("detaches_regional_market")
+	return {
+		"ok": true,
+		"op": "shatter_sect",
+		"sect_id": sid,
+		"sect_name": str(srec.get("name", sid)),
+		"hq_place_id": hq_id,
+		"conqueror_id": conqueror_id,
+		"detaches_market": detaches_market,
+		"active_markets_before": active_markets.size(),
+		"active_markets_after": active_markets.size() - (1 if detaches_market else 0),
+		"treasury": float(srec.get("treasury", 0.0)),
+		"before": "active",
+		"after": "fallen",
+		"delta": -1,
+		"warnings": warnings,
+		"irreversible": true,
+	}
+
+
+static func _close_wars_for_shattered_sect(s: GameSession, sid: String, intervention_id: String) -> void:
+	var w_rec: Dictionary = s.db.get_record("world", SectPolitics.WARS)
+	var kept_wars: Array = []
+	var closed_war_ids: Array[String] = []
+	var opp_sids: Array[String] = []
+	if not w_rec.is_empty():
+		for raw_w in Array(w_rec.get("wars", [])):
+			if not (raw_w is Dictionary):
+				continue
+			var wd: Dictionary = raw_w as Dictionary
+			var wa: String = str(wd.get("a", ""))
+			var wdef: String = str(wd.get("d", ""))
+			if wa == sid or wdef == sid:
+				var wid: String = str(wd.get("id", ""))
+				if wid != "":
+					closed_war_ids.append(wid)
+				var opp: String = wdef if wa == sid else wa
+				if opp != "" and not opp_sids.has(opp):
+					opp_sids.append(opp)
+			else:
+				kept_wars.append(wd)
+		w_rec["wars"] = kept_wars
+		s.db.put("world", w_rec)
+
+	for wid in closed_war_ids:
+		WorldLedgers.record_war(
+			s.db,
+			{
+				"war_id": wid,
+				"end_year": s.year,
+				"end_season": s.season,
+				"outcome": "sect_shattered",
+				"cause_ref": intervention_id,
+			}
+		)
+
+	for raw_os in s.db.table_view("sects").keys():
+		var osid: String = str(raw_os)
+		if osid == sid:
+			continue
+		var os_peek: Dictionary = _peek_pure(s.db, "sects", osid)
+		var owars: Array = Array(os_peek.get("wars", []))
+		var orel: Dictionary = os_peek.get("relation", {}) as Dictionary if os_peek.get("relation") is Dictionary else {}
+		if owars.has(sid) or str(orel.get(sid, "")) == "war" or opp_sids.has(osid):
+			var os_rec: Dictionary = s.db.get_record("sects", osid)
+			var nw: Array = Array(os_rec.get("wars", [])).duplicate()
+			nw.erase(sid)
+			os_rec["wars"] = nw
+			if os_rec.get("relation") is Dictionary:
+				var rel_d: Dictionary = (os_rec["relation"] as Dictionary).duplicate()
+				if str(rel_d.get(sid, "")) == "war":
+					rel_d[sid] = "peace"
+				os_rec["relation"] = rel_d
+			s.db.put("sects", os_rec)
+
+
+static func _sect_lord_chain_contains_pure(db: WorldDB, start_sid: String, needle_sid: String) -> bool:
+	if db == null or start_sid == "" or needle_sid == "":
+		return false
+	var cur: String = start_sid.strip_edges()
+	var visited: Dictionary = {}
+	var hops: int = 0
+	while cur != "" and hops < 64 and not visited.has(cur):
+		if cur == needle_sid:
+			return true
+		visited[cur] = true
+		var crec: Dictionary = _peek_pure(db, "sects", cur)
+		if crec.is_empty():
+			break
+		cur = str(crec.get("lord_id", "")).strip_edges()
+		hops += 1
+	return false
+
+
+static func _apply_shatter_sect(s: GameSession, params: Dictionary) -> Dictionary:
+	var pv: Dictionary = _preview_shatter_sect(s, params)
+	if not bool(pv.ok):
+		return pv
+
+	var sid: String = str(pv.sect_id)
+	var hq_id: String = str(pv.hq_place_id)
+	var conqueror_id: String = str(pv.conqueror_id)
+	var pre_count: int = _pre_intervention_count(s.db)
+	var intervention_id: String = _next_intervention_id(s, pre_count)
+	var wctx: Dictionary = _open_conservation_window(s, false)
+	var ledger: MoneyLedger = wctx.get("ledger", null) as MoneyLedger if wctx.get("ledger") is MoneyLedger else null
+
+	# 1. Determine surviving destination sect for migrated regions/vassals.
+	var active_markets_pre: Array = DynamicAgesEngine._active_market_records(s.db)
+	var anchored_m: Dictionary = _shatter_anchored_market_pure(s.db, sid, hq_id, active_markets_pre)
+	var exclude_sid: String = str(anchored_m.get("sect_id", sid))
+	if exclude_sid == "":
+		exclude_sid = sid
+	var dest_sid: String = conqueror_id
+	if dest_sid == "":
+		dest_sid = DynamicAgesEngine._nearest_active_market_sect(s.db, hq_id, exclude_sid, active_markets_pre)
+	if dest_sid == "":
+		var border_map: Dictionary = DynamicAgesEngine._bordering_great_sects(s.db, sid, s.gd)
+		var bkeys: Array = border_map.keys()
+		bkeys.sort()
+		for bk in bkeys:
+			var bsid: String = str(bk)
+			if bsid != "" and bsid != sid:
+				dest_sid = bsid
+				break
+
+	# 2. Delegate escrow settlement, 50/50 sect: sweep, detached pool:/stash: sweep,
+	#    market detachment, and permanent Ruin stamping to DynamicAgesEngine.form_ruin()
+	#    BEFORE mutating war state so any rejection leaves ZERO mutated wars!
+	var ruin_res: Dictionary = {}
+	var ruin_handled: bool = false
+	if hq_id != "" and s.db.has_record("places", hq_id):
+		ruin_res = DynamicAgesEngine.form_ruin(
+			s.db,
+			hq_id,
+			"god_shatter",
+			s.year,
+			ledger,
+			{
+				"source_sect_id": sid,
+				"conqueror_id": conqueror_id,
+				"season": s.season,
+				"gd": s.gd,
+				"player": s.player,
+			}
+		)
+		if bool(ruin_res.get("rejected", false)) or not bool(ruin_res.get("ok", false)):
+			return _err(
+				str(ruin_res.get("reason", "shatter_rejected")),
+				"Cannot shatter sect '%s'." % sid,
+				ruin_res
+			)
+		ruin_handled = true
+		var hq_rec: Dictionary = s.db.get_record("places", hq_id)
+		if str(hq_rec.get("sect_id", "")) == sid:
+			hq_rec["sect_id"] = ""
+			s.db.put("places", hq_rec)
+	else:
+		# Fallback when minimal fixture sect has no valid hq_place_id.
+		DynamicAgesEngine._cancel_sect_and_place_auctions(s.db, sid, "", s.player)
+		if ledger != null:
+			var bal_fb: float = maxf(0.0, ledger.balance("sect:" + sid))
+			if bal_fb > 0.0:
+				var dst_acct: String = ("sect:" + dest_sid) if dest_sid != "" else ""
+				if dst_acct != "":
+					ledger.transfer("sect:" + sid, dst_acct, bal_fb, "sect_shatter")
+				else:
+					ledger.burn("sect:" + sid, bal_fb, "sect_shatter")
+
+	# 3. Close active wars referencing this sect (strictly after form_ruin succeeded).
+	_close_wars_for_shattered_sect(s, sid, intervention_id)
+
+	# 4. Migrate controlled regions, residual places, and vassal sects cleanly.
+	var migrated_regions: Array[String] = []
+	var reg_ids: Array = s.db.table_view("regions").keys()
+	reg_ids.sort()
+	for raw_rid in reg_ids:
+		var rid: String = str(raw_rid)
+		var rpeek: Dictionary = _peek_pure(s.db, "regions", rid)
+		if str(rpeek.get("holder", "")) != sid:
+			continue
+		if dest_sid != "":
+			MapChange.transfer(s.db, rid, dest_sid, s.year, s.season, MapChange.CAUSE_GOD_SHATTER, s.gd)
+			migrated_regions.append(rid)
+		else:
+			var rrec: Dictionary = s.db.get_record("regions", rid)
+			rrec["holder"] = ""
+			s.db.put("regions", rrec)
+
+	var pl_ids: Array = s.db.table_view("places").keys()
+	pl_ids.sort()
+	for raw_plid in pl_ids:
+		var plid: String = str(raw_plid)
+		var pl_peek: Dictionary = _peek_pure(s.db, "places", plid)
+		if str(pl_peek.get("holder", "")) == sid or str(pl_peek.get("territory", "")) == sid or str(pl_peek.get("sect_id", "")) == sid:
+			if plid != hq_id and dest_sid != "" and str(pl_peek.get("holder", "")) == sid:
+				MapChange.transfer(s.db, plid, dest_sid, s.year, s.season, MapChange.CAUSE_GOD_SHATTER, s.gd)
+			var pl_rec: Dictionary = s.db.get_record("places", plid)
+			if str(pl_rec.get("sect_id", "")) == sid:
+				pl_rec["sect_id"] = ""
+			if str(pl_rec.get("holder", "")) == sid:
+				pl_rec["holder"] = dest_sid
+			if str(pl_rec.get("territory", "")) == sid:
+				pl_rec["territory"] = dest_sid
+			s.db.put("places", pl_rec)
+
+	# Re-attach migrated regions to surviving active markets & rebuild mk_links cleanly.
+	if s.db.count(WorldEconomy.TABLE) > 0:
+		for m_rid in migrated_regions:
+			_attach_region_to_active_market(s, m_rid, dest_sid)
+		if s.gd != null:
+			WorldEconomy._build_links(s.gd, s.db, null)
+		WorldEconomy.invalidate_wset(s.db)
+
+	var all_sect_ids: Array = s.db.table_view("sects").keys()
+	all_sect_ids.sort()
+	for raw_vsid in all_sect_ids:
+		var vsid: String = str(raw_vsid)
+		if vsid == sid:
+			continue
+		var vpeek: Dictionary = _peek_pure(s.db, "sects", vsid)
+		if str(vpeek.get("lord_id", "")) == sid and str(vpeek.get("status", "active")) != "fallen":
+			var vrec: Dictionary = s.db.get_record("sects", vsid)
+			var creates_cycle: bool = (
+				dest_sid == ""
+				or vsid == dest_sid
+				or _sect_lord_chain_contains_pure(s.db, dest_sid, vsid)
+			)
+			if creates_cycle:
+				vrec["lord_id"] = ""
+				vrec["loyalty_state"] = "independent"
+			else:
+				vrec["lord_id"] = dest_sid
+			s.db.put("sects", vrec)
+
+	# 5. Disperse surviving members cleanly (mandatory sync_purse before put!).
+	var srec: Dictionary = s.db.get_record("sects", sid)
+	var prev_leader_id: String = str(srec.get("leader_id", "")).strip_edges()
+	var sname: String = str(srec.get("name", sid))
+	var member_set: Dictionary = {}
+	for raw_mp in Array(srec.get("members", [])):
+		var mpid: String = str(raw_mp).strip_edges()
+		if mpid != "":
+			member_set[mpid] = true
+	for raw_pid in s.db.table_view("people").keys():
+		var p_peek: Dictionary = _peek_pure(s.db, "people", str(raw_pid))
+		if str(p_peek.get("sect_id", "")) == sid:
+			member_set[str(raw_pid)] = true
+
+	var member_ids: Array = member_set.keys()
+	member_ids.sort()
+	var bumped_rev: bool = false
+	var dispersed_count: int = 0
+	for raw_mpid in member_ids:
+		var mpid: String = str(raw_mpid)
+		if not s.db.has_record("people", mpid):
+			continue
+		if _is_embodied_player(s, mpid):
+			s.player.former_sect_id = sid
+			s.player.sect_id = ""
+			s.player.sect_rank = ""
+			s.sync_player(true)
+			bumped_rev = true
+			dispersed_count += 1
+		else:
+			_sync_person_before_write(s.db, mpid, false)
+			var prec: Dictionary = s.db.get_record("people", mpid)
+			if str(prec.get("sect_id", "")) == sid:
+				prec["former_sect_id"] = sid
+				prec["sect_id"] = ""
+				prec["sect_rank"] = ""
+				s.db.put("people", prec)
+				s.db.mark_hook_dirty(mpid)
+				s.db.mark_s2_dirty(mpid)
+				dispersed_count += 1
+
+	# 6. Mark sect fallen & close dynasty leadership reign.
+	srec["status"] = "fallen"
+	srec["state"] = "fallen"
+	srec["fell_year"] = s.year
+	srec["fell_season"] = s.season
+	srec["fell_abs_season"] = s.season_index()
+	srec["conquered_by"] = conqueror_id
+	srec["leader_id"] = ""
+	srec["members"] = []
+	srec["wars"] = []
+	srec["divine_touched"] = true
+	srec["cause_ref"] = intervention_id
+	s.db.put("sects", srec)
+	ProvinceBuildings.invalidate_bills(s.db)
+
+	var ripple_eids: Array = []
+	if ruin_handled:
+		var r_eid: String = str(ruin_res.get("event_id", ""))
+		if r_eid != "":
+			ripple_eids.append(r_eid)
+		var gp_eid: String = str(ruin_res.get("gp_event_id", ""))
+		if gp_eid != "":
+			ripple_eids.append(gp_eid)
+	var succ_eid: String = SectPolitics.record_sect_succession_change(
+		s.db, sid, prev_leader_id, "", "sect_dissolution", s.year, s.season, true, intervention_id
+	)
+	if succ_eid != "":
+		ripple_eids.append(succ_eid)
+	var fallen_eid: String = s.db.log_event(
+		s.year,
+		s.season,
+		"sect_fallen",
+		"%s bị thiên đạo phá diệt." % sname,
+		[sid] + ([conqueror_id] if conqueror_id != "" else []),
+		[hq_id] if hq_id != "" else [],
+		[sid],
+		{
+			"newsworthy": true,
+			"news": true,
+			"divine": true,
+			"category": "sects",
+			"sect_id": sid,
+			"cause_ref": intervention_id,
+			"text_key": "history.sect_fallen",
+			"text_params": {"s1": sname},
+		}
+	)
+	if fallen_eid != "":
+		ripple_eids.append(fallen_eid)
+	_stamp_events_cause_ref(s.db, ripple_eids, intervention_id)
+
+	var win_check: Dictionary = _check_conservation_window(wctx)
+	var touched_ppl: Array = [prev_leader_id] if prev_leader_id != "" else []
+	var audit: Dictionary = _commit_audit(
+		s,
+		"shatter_sect",
+		pre_count,
+		[sid] + ([hq_id] if hq_id != "" else []),
+		touched_ppl,
+		"history.divine_shatter_sect",
+		{"sect": sname},
+		"Thiên đạo giáng kiếp phá diệt %s." % sname,
+		"active",
+		"fallen",
+		str(Dictionary(ruin_res.get("ruin", {})).get("id", sid)),
+		{
+			"sect_id": sid,
+			"place_id": hq_id,
+			"conqueror_id": conqueror_id,
+			"dest_sect_id": dest_sid,
+			"ruin_id": str(Dictionary(ruin_res.get("ruin", {})).get("id", "")),
+			"market_detached": bool(ruin_res.get("market_detached", false)),
+			"dispersed_members": dispersed_count,
+		},
+		[],
+		bumped_rev,
+		[hq_id] if hq_id != "" else []
+	)
+	return {
+		"ok": true,
+		"op": "shatter_sect",
+		"sect_id": sid,
+		"sect_name": sname,
+		"hq_place_id": hq_id,
+		"dest_sect_id": dest_sid,
+		"ruin": ruin_res.get("ruin", {}),
+		"market_detached": bool(ruin_res.get("market_detached", false)),
+		"dispersed_members": dispersed_count,
+		"migrated_regions": migrated_regions,
+		"conservation": win_check,
+		"intervention_id": audit.intervention_id,
+		"event_id": audit.event_id,
+		"events": audit.events,
+	}
+
+
+# --- Op 25: bless_bloodline (Grand-Sim v2, ADR-0017 Addendum) --------------------
+
+
+static func _preview_bless_bloodline(s: GameSession, params: Dictionary) -> Dictionary:
+	var lin_id: String = str(params.get("lineage_id", "")).strip_edges()
+	var target_id: String = str(params.get("target_id", params.get("person_id", params.get("founder_id", "")))).strip_edges()
+	var kind_s: String = str(params.get("kind", DaoLineages.KIND_BLOOD)).strip_edges().to_lower()
+	if kind_s != DaoLineages.KIND_BLOOD and kind_s != DaoLineages.KIND_SU_MON:
+		return _err("invalid_lineage_kind", "Lineage kind must be 'blood' or 'su_mon'.")
+
+	var default_rb: float = _bloodline_default_renown_bonus(s)
+	var rb_chk: Dictionary = _parse_finite_float(params.get("renown_bonus", default_rb))
+	if not bool(rb_chk.ok) or float(rb_chk.value) < 0.0:
+		return _err("invalid_renown_bonus", "renown_bonus must be a finite non-negative number.")
+	var renown_bonus: float = clampf(float(rb_chk.value), 0.0, 250.0)
+
+	var w_led: Dictionary = _peek_pure(s.db, "world", WorldLedgers.WORLD_ID)
+	var lineages: Dictionary = w_led.get("dao_lineages", {}) as Dictionary if w_led.get("dao_lineages") is Dictionary else {}
+	var existing: Dictionary = {}
+	var creating_new: bool = false
+
+	if lin_id != "":
+		if not lineages.has(lin_id) or not (lineages[lin_id] is Dictionary):
+			return _err("unknown_lineage", "Unknown Dao lineage '%s'." % lin_id, {"lineage_id": lin_id})
+		existing = lineages[lin_id] as Dictionary
+		kind_s = str(existing.get("kind", kind_s))
+	else:
+		var p_chk: Dictionary = _validate_living_person_pure(s, target_id)
+		if not bool(p_chk.ok):
+			return p_chk
+		target_id = str(p_chk.id)
+		var prec: Dictionary = p_chk.rec as Dictionary
+		var field_k: String = "dao_lineage_id" if kind_s == DaoLineages.KIND_BLOOD else "su_mon_lineage_id"
+		var bound_lid: String = str(prec.get(field_k, "")).strip_edges()
+		if bound_lid != "" and lineages.has(bound_lid) and lineages[bound_lid] is Dictionary:
+			lin_id = bound_lid
+			existing = lineages[bound_lid] as Dictionary
+		else:
+			var guess_lid: String = "lin_%s_%s" % [kind_s, target_id]
+			if lineages.has(guess_lid) and lineages[guess_lid] is Dictionary:
+				lin_id = guess_lid
+				existing = lineages[guess_lid] as Dictionary
+			else:
+				creating_new = true
+				if lineages.size() >= DaoLineages.MAX_LINEAGES:
+					return _err(
+						"dao_lineage_cap_exceeded",
+						"Maximum Dao lineages reached (%d/%d)." % [lineages.size(), DaoLineages.MAX_LINEAGES],
+						{"current_count": lineages.size(), "max_lineages": DaoLineages.MAX_LINEAGES}
+					)
+
+	var cult_cap: float = _bloodline_cult_cap(s)
+	var bt_cap: float = _bloodline_bt_cap(s)
+	var prev_blessed: bool = bool(existing.get("blessed", false)) if not creating_new else false
+	var prev_pts: float = (
+		float(existing.get("renown_points", DaoLineages.TIER_THRESHOLDS[clampi(int(existing.get("renown", 0)), 0, 3)]))
+		if not creating_new
+		else 0.0
+	)
+	var next_pts: float = (maxf(15.0, renown_bonus) if creating_new else (prev_pts + renown_bonus))
+	var next_tier: int = DaoLineages.renown_tier_for_points(next_pts)
+	var next_b: Dictionary = DaoLineages.bonuses_for_tier(next_tier, true)
+	var next_cult: float = minf(float(next_b["cult_bonus"]), cult_cap)
+	var next_bt: float = minf(float(next_b["bt_bonus"]), bt_cap)
+	var prev_cult: float = float(existing.get("cult_bonus", 0.0)) if not creating_new else 0.0
+	var prev_bt: float = float(existing.get("bt_bonus", 0.0)) if not creating_new else 0.0
+	var noop_v: bool = (
+		not creating_new
+		and prev_blessed
+		and is_zero_approx(renown_bonus)
+		and is_equal_approx(prev_cult, next_cult)
+		and is_equal_approx(prev_bt, next_bt)
+	)
+	return {
+		"ok": true,
+		"op": "bless_bloodline",
+		"lineage_id": lin_id,
+		"target_id": target_id if target_id != "" else str(existing.get("founder_id", "")),
+		"kind": kind_s,
+		"creating_new": creating_new,
+		"renown_bonus": renown_bonus,
+		"before": {"blessed": prev_blessed, "cult_bonus": prev_cult, "bt_bonus": prev_bt, "renown_points": prev_pts},
+		"after": {"blessed": true, "cult_bonus": next_cult, "bt_bonus": next_bt, "renown_points": next_pts, "renown": next_tier},
+		"delta": 0 if noop_v else 1,
+		"noop": noop_v,
+		"warnings": [],
+		"irreversible": false,
+	}
+
+
+static func _apply_bless_bloodline(s: GameSession, params: Dictionary) -> Dictionary:
+	var pv: Dictionary = _preview_bless_bloodline(s, params)
+	if not bool(pv.ok):
+		return pv
+	if bool(pv.get("noop", false)):
+		return _noop("bless_bloodline", pv.before, pv.after, {"lineage_id": str(pv.lineage_id)})
+
+	var pre_count: int = _pre_intervention_count(s.db)
+	var intervention_id: String = _next_intervention_id(s, pre_count)
+	var wctx: Dictionary = _open_conservation_window(s, false)
+	var lin_id: String = str(pv.lineage_id)
+	var target_id: String = str(pv.target_id)
+	var kind_s: String = str(pv.kind)
+	var renown_bonus: float = float(pv.renown_bonus)
+	var created_new: bool = bool(pv.creating_new)
+
+	if created_new:
+		var custom_lname: String = str(params.get("lineage_name", params.get("name", ""))).strip_edges()
+		var reg_res: Dictionary = DaoLineages.register_lineage(
+			s.db,
+			target_id,
+			kind_s,
+			custom_lname,
+			s.year,
+			"",
+			maxf(15.0, renown_bonus),
+			true,
+			s.season
+		)
+		if reg_res.is_empty():
+			return _err("dao_lineage_create_failed", "Failed to register Dao lineage for target.")
+		lin_id = str(reg_res.get("id", ""))
+	elif renown_bonus > 0.0:
+		DaoLineages.add_renown(s.db, lin_id, renown_bonus)
+
+	DaoLineages.set_blessed(s.db, lin_id, true)
+
+	# Strictly enforce hard caps + divine metadata + S2 dirty marking on all holders.
+	var cult_cap: float = _bloodline_cult_cap(s)
+	var bt_cap: float = _bloodline_bt_cap(s)
+	var led_rec: Dictionary = WorldLedgers.ensure(s.db)
+	var lins: Dictionary = led_rec["dao_lineages"] as Dictionary
+	var lin_entry: Dictionary = lins.get(lin_id, {}) as Dictionary
+	if lin_entry.is_empty():
+		return _err("unknown_lineage", "Lineage '%s' missing after bless." % lin_id)
+	lin_entry["blessed"] = true
+	lin_entry["cult_bonus"] = clampf(float(lin_entry.get("cult_bonus", 0.0)), 0.0, cult_cap)
+	lin_entry["bt_bonus"] = clampf(float(lin_entry.get("bt_bonus", 0.0)), 0.0, bt_cap)
+	lin_entry["divine_touched"] = true
+	lin_entry["cause_ref"] = intervention_id
+	lins[lin_id] = lin_entry
+	led_rec["dao_lineages"] = lins
+	s.db.put("world", led_rec)
+
+	DaoLineages._mark_all_lineage_holders_s2_dirty(s.db, lin_id, Array(lin_entry.get("member_ids", [])))
+
+	var win_check: Dictionary = _check_conservation_window(wctx)
+	var lname: String = str(lin_entry.get("name", lin_id))
+	var founder_id: String = str(lin_entry.get("founder_id", target_id))
+	var touched_ppl: Array = [founder_id] if founder_id != "" else []
+	if target_id != "" and not touched_ppl.has(target_id):
+		touched_ppl.append(target_id)
+	var audit: Dictionary = _commit_audit(
+		s,
+		"bless_bloodline",
+		pre_count,
+		[lin_id] + touched_ppl,
+		touched_ppl,
+		"history.divine_bless_bloodline",
+		{"lineage": lname, "name": lname},
+		"Thiên đạo gia trì huyết mạch %s." % lname,
+		pv.before,
+		{
+			"blessed": true,
+			"cult_bonus": float(lin_entry["cult_bonus"]),
+			"bt_bonus": float(lin_entry["bt_bonus"]),
+			"renown": int(lin_entry.get("renown", 0)),
+			"renown_points": float(lin_entry.get("renown_points", 0.0)),
+		},
+		lin_id,
+		{
+			"lineage_id": lin_id,
+			"lineage_name": lname,
+			"kind": kind_s,
+			"cult_bonus": float(lin_entry["cult_bonus"]),
+			"bt_bonus": float(lin_entry["bt_bonus"]),
+			"created_new": created_new,
+		},
+		[],
+		false
+	)
+	return {
+		"ok": true,
+		"op": "bless_bloodline",
+		"lineage_id": lin_id,
+		"lineage": lin_entry.duplicate(true),
+		"created_new": created_new,
+		"cult_bonus": float(lin_entry["cult_bonus"]),
+		"bt_bonus": float(lin_entry["bt_bonus"]),
+		"conservation": win_check,
+		"intervention_id": audit.intervention_id,
+		"event_id": audit.event_id,
+		"events": audit.events,
+	}
+
+
+# --- Curated Story Seeds (10 Presets: 5 Classic + 5 Grand-Sim v2) ----------------
+
+
+## Returns all curated Story Seed definitions from `observer_mode.json` (10 seeds).
+static func story_seed_catalog(s: GameSession) -> Array:
+	var cfg: Dictionary = _obs_cfg(s)
+	var raw_v: Variant = cfg.get("story_seeds", null)
+	var out: Array = []
+	if raw_v is Array:
+		for item in raw_v as Array:
+			if item is Dictionary:
+				out.append((item as Dictionary).duplicate(true))
+	return out
+
+
+static func _story_seed_def_pure(s: GameSession, seed_id: String) -> Dictionary:
+	var clean: String = seed_id.strip_edges().to_lower()
+	for raw_sd in story_seed_catalog(s):
+		if raw_sd is Dictionary and str((raw_sd as Dictionary).get("id", "")).strip_edges().to_lower() == clean:
+			return (raw_sd as Dictionary).duplicate(true)
+	return {}
+
+
+static func _pick_hegemon_and_rivals_pure(s: GameSession, require_shatterable: bool = false) -> Dictionary:
+	var active_markets: Array = DynamicAgesEngine._active_market_records(s.db)
+	var ranked_ids: Array[String] = []
+	var w_led: Dictionary = _peek_pure(s.db, "world", WorldLedgers.WORLD_ID)
+	var gp_v: Variant = w_led.get("great_powers", null)
+	if gp_v is Dictionary:
+		var gp: Dictionary = gp_v as Dictionary
+		var heg_id: String = str(gp.get("hegemon_id", "")).strip_edges()
+		if heg_id != "":
+			var hrec: Dictionary = _peek_pure(s.db, "sects", heg_id)
+			if not hrec.is_empty() and str(hrec.get("status", "active")) != "fallen":
+				ranked_ids.append(heg_id)
+		for raw_r in Array(gp.get("ranked", [])):
+			if raw_r is Dictionary:
+				var rsid: String = str((raw_r as Dictionary).get("sect_id", "")).strip_edges()
+				if rsid != "" and not ranked_ids.has(rsid):
+					var rr: Dictionary = _peek_pure(s.db, "sects", rsid)
+					if not rr.is_empty() and str(rr.get("status", "active")) != "fallen":
+						ranked_ids.append(rsid)
+
+	var all_active: Array[Dictionary] = []
+	for raw_s in s.db.table_view("sects").values():
+		if not (raw_s is Dictionary):
+			continue
+		var sr: Dictionary = raw_s as Dictionary
+		var sid: String = str(sr.get("id", "")).strip_edges()
+		if sid == "" or str(sr.get("status", "active")) == "fallen":
+			continue
+		var score: float = (
+			(10000.0 if str(sr.get("kind", "")) == "great" else 0.0)
+			+ float(Array(sr.get("members", [])).size()) * 10.0
+			+ float(sr.get("treasury", 0.0)) * 0.001
+		)
+		all_active.append({"id": sid, "score": score, "kind": str(sr.get("kind", ""))})
+	all_active.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: float = float(a["score"])
+		var sb: float = float(b["score"])
+		if not is_equal_approx(sa, sb):
+			return sa > sb
+		return str(a["id"]) < str(b["id"])
+	)
+	for entry in all_active:
+		var esid: String = str(entry["id"])
+		if not ranked_ids.has(esid):
+			ranked_ids.append(esid)
+
+	var hegemon_id: String = ""
+	for cand in ranked_ids:
+		if require_shatterable:
+			var crec: Dictionary = _peek_pure(s.db, "sects", cand)
+			var hq_c: String = _sect_seat_place_id_pure(s.db, crec, cand)
+			var anch: Dictionary = _shatter_anchored_market_pure(s.db, cand, hq_c, active_markets)
+			if not anch.is_empty() and active_markets.size() <= 1:
+				continue
+		hegemon_id = cand
+		break
+
+	var rivals: Array[String] = []
+	for cand2 in ranked_ids:
+		if cand2 != hegemon_id:
+			rivals.append(cand2)
+	var heg_seat: String = ""
+	if hegemon_id != "":
+		heg_seat = _sect_seat_place_id_pure(s.db, _peek_pure(s.db, "sects", hegemon_id), hegemon_id)
+	return {
+		"hegemon_sect": hegemon_id,
+		"hegemon_seat_place": heg_seat,
+		"coalition_sect_a": rivals[0] if rivals.size() >= 1 else "",
+		"coalition_sect_b": rivals[1] if rivals.size() >= 2 else "",
+		"coalition_sect_c": rivals[2] if rivals.size() >= 3 else "",
+	}
+
+
+static func _pick_unclaimed_npcs_pure(s: GameSession, max_n: int = 4) -> Array[String]:
+	var claimed: Dictionary = {}
+	var arcs_rec: Dictionary = _peek_pure(s.db, "world", "w_npc_arcs")
+	if arcs_rec.get("actor_claims") is Dictionary:
+		claimed = arcs_rec["actor_claims"] as Dictionary
+	var cands: Array = picker_candidates(s, "npc", "", 200)
+	var out: Array[String] = []
+	for raw_c in cands:
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		if bool(cd.get("is_player", false)):
+			continue
+		var pid: String = str(cd.get("id", "")).strip_edges()
+		if pid == "" or claimed.has(pid):
+			continue
+		out.append(pid)
+		if out.size() >= max_n:
+			break
+	if out.size() < max_n:
+		for raw_c2 in cands:
+			if not (raw_c2 is Dictionary):
+				continue
+			var cd2: Dictionary = raw_c2 as Dictionary
+			if bool(cd2.get("is_player", false)):
+				continue
+			var pid2: String = str(cd2.get("id", "")).strip_edges()
+			if pid2 != "" and not out.has(pid2):
+				out.append(pid2)
+				if out.size() >= max_n:
+					break
+	return out
+
+
+static func _pick_seed_places_pure(s: GameSession) -> Dictionary:
+	var frontier_place: String = ""
+	var contested_place: String = ""
+	var primary_place: String = ""
+	var primary_region: String = ""
+	var secondary_region: String = ""
+	var pl_ids: Array = s.db.table_view("places").keys()
+	pl_ids.sort()
+	for raw_pid in pl_ids:
+		var plid: String = str(raw_pid)
+		var pl: Dictionary = _peek_pure(s.db, "places", plid)
+		var ptype: String = str(pl.get("type", "")).strip_edges().to_lower()
+		if ptype == "sea" or bool(pl.get("impassable", false)):
+			continue
+		var rid: String = str(pl.get("region_id", "")).strip_edges()
+		if primary_place == "":
+			primary_place = plid
+			primary_region = rid
+		elif secondary_region == "" and rid != "" and rid != primary_region:
+			secondary_region = rid
+		var is_ruined: bool = str(pl.get("status", "")).strip_edges().to_lower() == "ruined"
+		var has_sect: bool = _place_has_active_sect_pure(s.db, plid) != ""
+		if frontier_place == "" and not is_ruined and not has_sect and not bool(pl.get("market", false)):
+			frontier_place = plid
+		if contested_place == "" and not is_ruined and not has_sect:
+			contested_place = plid
+	if frontier_place == "":
+		frontier_place = contested_place if contested_place != "" else primary_place
+	if contested_place == "":
+		contested_place = primary_place
+	if secondary_region == "":
+		secondary_region = primary_region
+	return {
+		"primary_place": primary_place,
+		"frontier_place": frontier_place,
+		"contested_place": contested_place,
+		"primary_place_region": primary_region,
+		"secondary_place_region": secondary_region,
+	}
+
+
+static func _pick_auto_tier_technique_pure(s: GameSession, target_realm: int) -> String:
+	if s == null or s.gd == null:
+		return ""
+	var cfg: Dictionary = s.gd.cong_phap_file()
+	if cfg.is_empty():
+		return ""
+	var want_tier: int = clampi(target_realm, 0, 3)
+	var fallback_id: String = ""
+	var best_diff: int = 999
+	for raw_cp in Array(cfg.get("templates", [])):
+		if not (raw_cp is Dictionary):
+			continue
+		var cpd: Dictionary = raw_cp as Dictionary
+		var tid_c: String = str(cpd.get("id", "")).strip_edges()
+		if tid_c == "":
+			continue
+		var t_tier: int = int(cpd.get("tier", -1))
+		if t_tier == want_tier:
+			return tid_c
+		var diff: int = absi(t_tier - want_tier)
+		if fallback_id == "" or diff < best_diff:
+			fallback_id = tid_c
+			best_diff = diff
+	return fallback_id
+
+
+static func _pick_seed_underdog_npc_pure(s: GameSession, max_r: int) -> String:
+	var cands: Array = picker_candidates(s, "npc", "", 200)
+	var best_id: String = ""
+	var best_r: int = 999
+	var best_st: int = 999
+	for raw_c in cands:
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		if bool(cd.get("is_player", false)):
+			continue
+		var pid: String = str(cd.get("id", "")).strip_edges()
+		if pid == "":
+			continue
+		var rv: int = int(cd.get("realm_index", 0))
+		if rv >= max_r:
+			continue
+		var stv: int = int(cd.get("stage", 0))
+		if best_id == "" or rv < best_r or (rv == best_r and stv < best_st):
+			best_id = pid
+			best_r = rv
+			best_st = stv
+	return best_id
+
+
+static func _pick_seed_tribulation_npc_pure(s: GameSession) -> String:
+	var cands: Array = picker_candidates(s, "npc", "", 120)
+	var checked: int = 0
+	for raw_c in cands:
+		if checked >= 64:
+			break
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		if bool(cd.get("is_player", false)):
+			continue
+		var pid: String = str(cd.get("id", "")).strip_edges()
+		if pid == "":
+			continue
+		checked += 1
+		var pv: Dictionary = _preview_trigger_tribulation(s, {"target_id": pid})
+		if bool(pv.get("ok", false)):
+			return pid
+	return ""
+
+
+static func _pick_seed_arc_npcs_pure(
+	s: GameSession, family_id: String, place_id: String, need_two: bool
+) -> Array[String]:
+	var pool: Array[String] = _pick_unclaimed_npcs_pure(s, 20)
+	if pool.is_empty():
+		return []
+	if not need_two:
+		for cand_a in pool:
+			var pv_a: Dictionary = _preview_trigger_arc(
+				s, {"family": family_id, "target_id": cand_a, "place_id": place_id}
+			)
+			if bool(pv_a.get("ok", false)):
+				return [cand_a]
+		return [pool[0]]
+	var lim: int = mini(pool.size(), 12)
+	for i in lim:
+		for j in range(i + 1, lim):
+			var pv_pair: Dictionary = _preview_trigger_arc(
+				s,
+				{
+					"family": family_id,
+					"target_id": pool[i],
+					"secondary_id": pool[j],
+					"place_id": place_id,
+				}
+			)
+			if bool(pv_pair.get("ok", false)):
+				return [pool[i], pool[j]]
+	return [pool[0], pool[1]] if pool.size() >= 2 else [pool[0]]
+
+
+static func _preflight_found_sect_for_created_npc_pure(s: GameSession, params: Dictionary) -> Dictionary:
+	var place_chk: Dictionary = _validate_passable_place_pure(
+		s, str(params.get("place_id", "")), true
+	)
+	if not bool(place_chk.ok):
+		return place_chk
+	var place_id: String = str(place_chk.place_id)
+	var occ_sid: String = _place_has_active_sect_pure(s.db, place_id)
+	if occ_sid != "":
+		return _err(
+			"place_occupied_by_sect",
+			"Place '%s' already hosts active sect '%s'." % [place_id, occ_sid],
+			{"place_id": place_id, "existing_sect_id": occ_sid}
+		)
+	var kind_s: String = str(params.get("kind", "minor")).strip_edges().to_lower()
+	if kind_s != "minor" and kind_s != "great":
+		return _err("invalid_sect_kind", "Sect kind must be 'minor' or 'great'.")
+	if kind_s == "great":
+		var great_cnt: int = 0
+		for raw_s in s.db.table_view("sects").values():
+			if (
+				raw_s is Dictionary
+				and str((raw_s as Dictionary).get("status", "active")) != "fallen"
+				and str((raw_s as Dictionary).get("kind", "")) == "great"
+			):
+				great_cnt += 1
+		if great_cnt >= 9:
+			return _err("great_sect_cap_exceeded", "Active Great Sect global cap (9) reached.")
+	var raw_align: String = str(params.get("alignment", "trung")).strip_edges().to_lower()
+	var align_s: String = raw_align if raw_align != "" else "trung"
+	if not (align_s in ["chinh", "trung", "ma"]):
+		return _err("invalid_alignment", "Sect alignment must be 'chinh', 'trung', or 'ma'.", {"alignment": align_s})
+	var funding_mode: String = str(params.get("funding_mode", "mint")).strip_edges().to_lower()
+	if funding_mode != "mint" and funding_mode != "transfer":
+		return _err("invalid_funding_mode", "funding_mode must be 'mint' or 'transfer'.")
+	var default_tr: float = _found_sect_default_treasury(s)
+	var raw_tr_v: Variant = params.get(
+		"treasury", params.get("treasury_lt", params.get("starting_treasury", params.get("amount", default_tr)))
+	)
+	var tr_chk: Dictionary = _parse_finite_float(raw_tr_v)
+	if not bool(tr_chk.ok) or float(tr_chk.value) < 0.0:
+		return _err("invalid_amount", "treasury must be a finite non-negative number.")
+	var lord_id: String = str(params.get("lord_id", "")).strip_edges()
+	if lord_id != "":
+		var lrec: Dictionary = _peek_pure(s.db, "sects", lord_id)
+		if lrec.is_empty() or str(lrec.get("status", "active")) == "fallen":
+			return _err("unknown_lord", "Specified suzerain sect '%s' is missing or fallen." % lord_id)
+	return {"ok": true, "op": "found_sect", "place_id": place_id}
+
+
+static func _preflight_bless_bloodline_for_created_npc_pure(s: GameSession, params: Dictionary) -> Dictionary:
+	var kind_s: String = str(params.get("kind", DaoLineages.KIND_BLOOD)).strip_edges().to_lower()
+	if kind_s != DaoLineages.KIND_BLOOD and kind_s != DaoLineages.KIND_SU_MON:
+		return _err("invalid_lineage_kind", "Lineage kind must be 'blood' or 'su_mon'.")
+	var default_rb: float = _bloodline_default_renown_bonus(s)
+	var rb_chk: Dictionary = _parse_finite_float(params.get("renown_bonus", default_rb))
+	if not bool(rb_chk.ok) or float(rb_chk.value) < 0.0:
+		return _err("invalid_renown_bonus", "renown_bonus must be a finite non-negative number.")
+	var w_led: Dictionary = _peek_pure(s.db, "world", WorldLedgers.WORLD_ID)
+	var lineages: Dictionary = w_led.get("dao_lineages", {}) as Dictionary if w_led.get("dao_lineages") is Dictionary else {}
+	if lineages.size() >= DaoLineages.MAX_LINEAGES:
+		return _err(
+			"dao_lineage_cap_exceeded",
+			"Maximum Dao lineages reached (%d/%d)." % [lineages.size(), DaoLineages.MAX_LINEAGES],
+			{"current_count": lineages.size(), "max_lineages": DaoLineages.MAX_LINEAGES}
+		)
+	return {"ok": true, "op": "bless_bloodline"}
+
+
+static func _preflight_story_seed_step_pure(
+	s: GameSession, op_id: String, st_params: Dictionary, sim_state: Dictionary
+) -> Dictionary:
+	var has_created_npc_ref: bool = false
+	for pv_v in st_params.values():
+		if pv_v is String and str(pv_v).strip_edges() == "$created_npc":
+			has_created_npc_ref = true
+			break
+	if has_created_npc_ref:
+		if not bool(sim_state.get("has_created_npc", false)):
+			return _err("missing_target", "Dynamic founder '$created_npc' has no preceding create_cultivator step.")
+		if op_id == "found_sect":
+			return _preflight_found_sect_for_created_npc_pure(s, st_params)
+		if op_id == "bless_bloodline":
+			return _preflight_bless_bloodline_for_created_npc_pure(s, st_params)
+		return {"ok": true, "op": op_id}
+	if op_id == "shatter_sect" and str(st_params.get("sect_id", "")).strip_edges() == "":
+		var active_mk: Array = DynamicAgesEngine._active_market_records(s.db)
+		if active_mk.size() <= 1 and s.db.count("sects") > 0:
+			return _err(
+				"last_active_market",
+				"Cannot shatter any sect: only one active market remains on the continent.",
+				{"active_markets": active_mk.size()}
+			)
+	var pv: Dictionary = preview(s, op_id, st_params)
+	return pv
+
+
+## Pure read-only Story Seed resolver: expands [param seed_id] from `observer_mode.json` into
+## concrete `{op, params}` steps using deterministic world candidates plus any [param overrides],
+## and preflights EVERY step so occupied places, already-claimed actors, or cap limits fail cleanly
+## with zero partial execution.
+static func compose_story_seed(s: GameSession, seed_id: String, overrides: Dictionary = {}) -> Dictionary:
+	if s == null or s.db == null:
+		return _err("no_session", "No active session.")
+	var sd: Dictionary = _story_seed_def_pure(s, seed_id)
+	if sd.is_empty():
+		return _err("unknown_story_seed", "Unknown Story Seed '%s'." % seed_id, {"seed_id": seed_id})
+	var clean_sid: String = str(sd.get("id", seed_id))
+	var max_r: int = maxi(0, s.gd.realms().size() - 1) if (s.gd != null and not s.gd.realms().is_empty()) else 4
+
+	var pol_pick: Dictionary = _pick_hegemon_and_rivals_pure(s, clean_sid == "shatter_the_hegemon")
+	var hegemon_sect: String = str(overrides.get("hegemon_sect", pol_pick["hegemon_sect"])).strip_edges()
+	var coal_a: String = str(overrides.get("coalition_sect_a", pol_pick["coalition_sect_a"])).strip_edges()
+	var coal_b: String = str(overrides.get("coalition_sect_b", pol_pick["coalition_sect_b"])).strip_edges()
+	var primary_sect: String = str(overrides.get("primary_sect", hegemon_sect)).strip_edges()
+	var secondary_sect: String = str(overrides.get("secondary_sect", coal_a)).strip_edges()
+	var hegemon_seat_place: String = str(overrides.get("hegemon_seat_place", pol_pick["hegemon_seat_place"])).strip_edges()
+	if hegemon_seat_place == "" and hegemon_sect != "":
+		hegemon_seat_place = _sect_seat_place_id_pure(s.db, _peek_pure(s.db, "sects", hegemon_sect), hegemon_sect)
+
+	var pl_pick: Dictionary = _pick_seed_places_pure(s)
+	var primary_place: String = str(overrides.get("primary_place", pl_pick["primary_place"])).strip_edges()
+	var frontier_place: String = str(overrides.get("frontier_place", pl_pick["frontier_place"])).strip_edges()
+	var contested_place: String = str(overrides.get("contested_place", pl_pick["contested_place"])).strip_edges()
+	var primary_place_region: String = str(overrides.get("primary_place_region", pl_pick["primary_place_region"])).strip_edges()
+	var secondary_place_region: String = str(overrides.get("secondary_place_region", pl_pick["secondary_place_region"])).strip_edges()
+
+	var npcs: Array[String] = _pick_unclaimed_npcs_pure(s, 8)
+	var primary_npc: String = str(overrides.get("primary_npc", "")).strip_edges()
+	var secondary_npc: String = str(overrides.get("secondary_npc", "")).strip_edges()
+	if primary_npc == "":
+		if clean_sid == "anoint_underdog":
+			primary_npc = _pick_seed_underdog_npc_pure(s, max_r)
+		elif clean_sid == "heavenly_tribulation_storm":
+			primary_npc = _pick_seed_tribulation_npc_pure(s)
+		elif clean_sid == "shatter_the_hegemon":
+			var arc_pair_sh: Array[String] = _pick_seed_arc_npcs_pure(s, "relic_scramble", hegemon_seat_place, false)
+			if not arc_pair_sh.is_empty():
+				primary_npc = arc_pair_sh[0]
+		elif clean_sid == "relic_bloodbath" and secondary_npc == "":
+			var arc_pair_rb: Array[String] = _pick_seed_arc_npcs_pure(s, "relic_scramble", contested_place, true)
+			if arc_pair_rb.size() >= 1:
+				primary_npc = arc_pair_rb[0]
+			if arc_pair_rb.size() >= 2:
+				secondary_npc = arc_pair_rb[1]
+		if primary_npc == "" and npcs.size() >= 1:
+			primary_npc = npcs[0]
+	if secondary_npc == "" or secondary_npc == primary_npc:
+		for n_cand in npcs:
+			if n_cand != primary_npc:
+				secondary_npc = n_cand
+				break
+
+	var primary_npc_loc: String = str(_peek_pure(s.db, "people", primary_npc).get("location_id", primary_place)).strip_edges()
+	if primary_npc_loc == "":
+		primary_npc_loc = primary_place
+
+	var p_rec: Dictionary = _peek_pure(s.db, "people", primary_npc)
+	var p_r: int = int(p_rec.get("realm_index", 0))
+	var p_st: int = int(p_rec.get("stage", 0))
+	var next_r: int = mini(max_r, p_r + 1)
+	var max_st_cur: int = maxi(0, s.gd.stage_count(p_r) - 1) if s.gd != null else 3
+	var next_st_r: int = p_r if p_st < max_st_cur else mini(max_r, p_r + 1)
+	var next_st_v: int = (p_st + 1) if p_st < max_st_cur else 0
+	var auto_tech: String = _pick_auto_tier_technique_pure(s, p_r)
+
+	var bindings := {
+		"$primary_npc": primary_npc,
+		"$secondary_npc": secondary_npc,
+		"$primary_sect": primary_sect,
+		"$secondary_sect": secondary_sect,
+		"$hegemon_sect": hegemon_sect,
+		"$hegemon_seat_place": hegemon_seat_place,
+		"$coalition_sect_a": coal_a,
+		"$coalition_sect_b": coal_b,
+		"$primary_place": primary_place,
+		"$frontier_place": frontier_place,
+		"$contested_place": contested_place,
+		"$primary_place_region": primary_place_region,
+		"$secondary_place_region": secondary_place_region,
+		"$primary_npc_location": primary_npc_loc,
+		"$next_realm": next_r,
+		"$next_stage_realm": next_st_r,
+		"$next_stage": next_st_v,
+		"$auto_tier_technique": auto_tech,
+	}
+
+	var eff_realm_by_npc: Dictionary = {}
+	var eff_stage_by_npc: Dictionary = {}
+	var steps: Array = []
+	for raw_st in Array(sd.get("ops_template", [])):
+		if not (raw_st is Dictionary):
+			continue
+		var st: Dictionary = raw_st as Dictionary
+		var op_id: String = str(st.get("op", "")).strip_edges()
+		if op_id == "":
+			continue
+
+		# Compute per-step NPC realm/stage progression based on the step's resolved target_id.
+		var step_npc_id: String = primary_npc
+		if st.has("target_id"):
+			var raw_tid_s: String = str(st.get("target_id", "")).strip_edges()
+			if bindings.has(raw_tid_s):
+				step_npc_id = str(bindings[raw_tid_s])
+			elif not raw_tid_s.begins_with("$"):
+				step_npc_id = raw_tid_s
+		var sn_rec: Dictionary = _peek_pure(s.db, "people", step_npc_id) if step_npc_id != "" else {}
+		var cur_r: int = int(eff_realm_by_npc.get(step_npc_id, int(sn_rec.get("realm_index", 0))))
+		var cur_st: int = int(eff_stage_by_npc.get(step_npc_id, int(sn_rec.get("stage", 0))))
+		var step_next_r: int = mini(max_r, cur_r + 1)
+		var step_max_st: int = maxi(0, s.gd.stage_count(cur_r) - 1) if s.gd != null else 3
+		var step_next_st_r: int = cur_r if cur_st < step_max_st else mini(max_r, cur_r + 1)
+		var step_next_st_v: int = (cur_st + 1) if cur_st < step_max_st else (0 if cur_r < max_r else step_max_st)
+		var step_auto_tech: String = _pick_auto_tier_technique_pure(s, cur_r)
+
+		var p_out: Dictionary = {}
+		for raw_k in st:
+			var k: String = str(raw_k)
+			if k == "op":
+				continue
+			var rv: Variant = st[raw_k]
+			if rv is String and (rv as String).begins_with("$"):
+				var ph: String = (rv as String).strip_edges()
+				match ph:
+					"$next_realm":
+						p_out[k] = step_next_r
+					"$next_stage_realm":
+						p_out[k] = step_next_st_r
+					"$next_stage":
+						p_out[k] = step_next_st_v
+					"$auto_tier_technique":
+						p_out[k] = step_auto_tech
+					_:
+						if bindings.has(ph):
+							p_out[k] = bindings[ph]
+						else:
+							p_out[k] = ph
+			else:
+				p_out[k] = rv
+		if op_id == "advance_realm" and step_npc_id != "":
+			eff_realm_by_npc[step_npc_id] = int(p_out.get("realm_index", cur_r))
+			eff_stage_by_npc[step_npc_id] = int(p_out.get("stage", cur_st))
+		steps.append({"op": op_id, "params": p_out})
+
+	if steps.is_empty():
+		return _err("empty_story_seed", "Story Seed '%s' has no executable steps." % clean_sid, {"seed_id": clean_sid})
+
+	# Preflight EVERY step before marking the seed ready so occupied places, claimed actors,
+	# or cap limits disable the card & block run_story_seed() with ZERO partial execution!
+	var sim_state := {"has_created_npc": false, "has_created_sect": false, "has_dropped_relic": false}
+	for si in steps.size():
+		var st_d: Dictionary = steps[si] as Dictionary
+		var st_op: String = str(st_d.get("op", ""))
+		var st_p: Dictionary = st_d.get("params", {}) as Dictionary
+		var pv_step: Dictionary = _preflight_story_seed_step_pure(s, st_op, st_p, sim_state)
+		if not bool(pv_step.get("ok", false)):
+			var err_out := {
+				"ok": false,
+				"preflight_ok": false,
+				"seed_id": clean_sid,
+				"is_cinnabar": bool(sd.get("is_cinnabar", false)),
+				"title_key": str(sd.get("title_key", "")),
+				"desc_key": str(sd.get("desc_key", "")),
+				"steps": steps,
+				"bindings": bindings,
+				"reason": str(pv_step.get("reason", "step_invalid")),
+				"message": str(pv_step.get("message", "Story Seed step preflight failed.")),
+				"failed_step_index": si,
+				"failed_step_op": st_op,
+				"failed_preview": pv_step.duplicate(true),
+				"completed": 0,
+				"failed": 1,
+				"total": steps.size(),
+			}
+			for ctx_k in [
+				"place_id",
+				"existing_sect_id",
+				"founder_id",
+				"sect_id",
+				"target_id",
+				"current_count",
+				"cap",
+				"max_god_created_cultivators",
+				"max_unowned_map_relics",
+				"max_lineages",
+				"element",
+				"alignment",
+			]:
+				if pv_step.has(ctx_k) and not err_out.has(ctx_k):
+					err_out[ctx_k] = pv_step[ctx_k]
+			return err_out
+		if st_op == "create_cultivator":
+			sim_state["has_created_npc"] = true
+		elif st_op == "found_sect":
+			sim_state["has_created_sect"] = true
+		elif st_op == "drop_relic_lure":
+			sim_state["has_dropped_relic"] = true
+
+	return {
+		"ok": true,
+		"preflight_ok": true,
+		"seed_id": clean_sid,
+		"is_cinnabar": bool(sd.get("is_cinnabar", false)),
+		"title_key": str(sd.get("title_key", "")),
+		"desc_key": str(sd.get("desc_key", "")),
+		"steps": steps,
+		"bindings": bindings,
+	}
+
+
+## Executes curated Story Seed [param seed_id] through canonical `GodModeOps.apply()` steps,
+## enforcing explicit sandbox consent, `expected_state_revision`, and full step preflight before
+## step 1, then chaining dynamic step outputs (`$created_npc`, `$created_sect`, `$dropped_relic`).
+static func run_story_seed(s: GameSession, seed_id: String, params: Dictionary = {}) -> Dictionary:
+	if s == null or s.db == null:
+		return _err("no_session", "No active session.")
+	if not s.is_sandbox_mode():
+		return _err(
+			"needs_sandbox_consent",
+			"Sandbox mode must be explicitly enabled before running a Story Seed."
+		)
+	if params.has("expected_state_revision"):
+		var exp_rev: int = int(params["expected_state_revision"])
+		if exp_rev != s.state_revision:
+			return _err(
+				"stale_target",
+				"Session state changed before Story Seed could execute.",
+				{"expected_state_revision": exp_rev, "actual_state_revision": s.state_revision}
+			)
+
+	var composed: Dictionary = compose_story_seed(s, seed_id, params)
+	if not bool(composed.get("ok", false)):
+		return composed
+
+	var dyn_bindings: Dictionary = {}
+	var step_results: Array = []
+	var executed_ops: Array = []
+	var all_events: Array = []
+	var all_lines: Array = []
+	var replay_id: String = ""
+	var sandbox_death: bool = false
+	var completed: int = 0
+	var failed: int = 0
+	var last_err: Dictionary = {}
+
+	for raw_step in Array(composed.get("steps", [])):
+		if not (raw_step is Dictionary):
+			continue
+		var st: Dictionary = raw_step as Dictionary
+		var op_id: String = str(st.get("op", "")).strip_edges()
+		var st_params: Dictionary = (st.get("params", {}) as Dictionary).duplicate(true)
+		for k in st_params.keys():
+			var v: Variant = st_params[k]
+			if v is String and (v as String).begins_with("$"):
+				var ph: String = (v as String).strip_edges()
+				if dyn_bindings.has(ph):
+					st_params[k] = dyn_bindings[ph]
+		st_params["expected_state_revision"] = s.state_revision
+
+		var r: Dictionary = apply(s, op_id, st_params)
+		step_results.append(r)
+		if bool(r.get("ok", false)):
+			completed += 1
+			if not bool(r.get("noop", false)):
+				executed_ops.append(op_id)
+			if op_id == "create_cultivator" and str(r.get("person_id", "")) != "":
+				dyn_bindings["$created_npc"] = str(r["person_id"])
+			elif op_id == "found_sect" and str(r.get("sect_id", "")) != "":
+				dyn_bindings["$created_sect"] = str(r["sect_id"])
+			elif op_id == "drop_relic_lure" and str(r.get("item_id", "")) != "":
+				dyn_bindings["$dropped_relic"] = str(r["item_id"])
+			var rid: String = str(r.get("replay_id", "")).strip_edges()
+			if rid != "":
+				replay_id = rid
+			if bool(r.get("sandbox_death", false)) or (bool(r.get("fatal", false)) and bool(r.get("finalized", false))):
+				sandbox_death = true
+			for ln in Array(r.get("lines", [])):
+				all_lines.append(str(ln))
+			for raw_ev in Array(r.get("events", [])):
+				if raw_ev is Dictionary:
+					all_events.append((raw_ev as Dictionary).duplicate(true))
+		else:
+			failed += 1
+			last_err = r
+
+	var res_out := {
+		"ok": failed == 0 and completed > 0,
+		"partial": failed > 0 and completed > 0,
+		"seed_id": str(composed.get("seed_id", seed_id)),
+		"completed": completed,
+		"failed": failed,
+		"total": completed + failed,
+		"executed_ops": executed_ops,
+		"results": step_results,
+		"dynamic_bindings": dyn_bindings,
+		"replay_id": replay_id,
+		"sandbox_death": sandbox_death,
+		"reason": str(last_err.get("reason", "")) if failed > 0 else "",
+		"message": str(last_err.get("message", "")) if failed > 0 else "",
+		"lines": all_lines if (failed == 0 and not all_lines.is_empty()) else Array(last_err.get("lines", all_lines)),
+		"events": all_events,
+	}
+	if failed > 0:
+		for ctx_k in ["place_id", "existing_sect_id", "founder_id", "sect_id", "target_id", "cap", "element", "alignment"]:
+			if last_err.has(ctx_k) and not res_out.has(ctx_k):
+				res_out[ctx_k] = last_err[ctx_k]
+	return res_out
+
+
 # --- Pure Read-Only Entity Picker Helpers (lifts 48-NPC cap) ---------------------
 
 
@@ -4601,6 +7231,41 @@ static func picker_candidates(
 			var nb: String = TextNorm.fold(str(b.get("name", "")))
 			if na != nb:
 				return na < nb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+		)
+		return out.slice(0, cap) if out.size() > cap else out
+
+	if k == "lineage" or k == "bloodline" or k == "dao_lineage":
+		var w_led: Dictionary = _peek_pure(s.db, "world", WorldLedgers.WORLD_ID)
+		var lins_v: Variant = w_led.get("dao_lineages", null)
+		if lins_v is Dictionary:
+			for raw_lid in (lins_v as Dictionary):
+				var lv: Variant = (lins_v as Dictionary)[raw_lid]
+				if not (lv is Dictionary):
+					continue
+				var ld: Dictionary = lv as Dictionary
+				var lid: String = str(ld.get("id", raw_lid)).strip_edges()
+				var lname: String = str(ld.get("name", lid))
+				if q_fold != "":
+					var hay_l: String = TextNorm.fold("%s %s %s" % [lname, lid, str(ld.get("kind", ""))])
+					if not hay_l.contains(q_fold):
+						continue
+				out.append({
+					"id": lid,
+					"name": lname,
+					"kind": str(ld.get("kind", "blood")),
+					"founder_id": str(ld.get("founder_id", "")),
+					"renown": int(ld.get("renown", 0)),
+					"renown_points": float(ld.get("renown_points", 0.0)),
+					"blessed": bool(ld.get("blessed", false)),
+					"cult_bonus": float(ld.get("cult_bonus", 0.0)),
+					"bt_bonus": float(ld.get("bt_bonus", 0.0)),
+				})
+		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ra: float = float(a.get("renown_points", 0.0))
+			var rb: float = float(b.get("renown_points", 0.0))
+			if not is_equal_approx(ra, rb):
+				return ra > rb
 			return str(a.get("id", "")) < str(b.get("id", ""))
 		)
 		return out.slice(0, cap) if out.size() > cap else out

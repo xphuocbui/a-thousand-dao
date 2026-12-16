@@ -1486,33 +1486,61 @@ static func _substitute_l10n_tokens_ro(provider: Object, tpl: String, params: Di
 ## warnings: checks Tier-1 `.po` via `has_key()` first, then Tier-2 3-part `<domain>.<id>.<field>`
 ## overlays (e.g. `npc_emergent_arcs.<stage_id>.headline`) and `world_generation` overlays via
 ## `resolve_optional_data()`.
+static func _storyteller_preset_label_ro(provider: Object, preset_id: String, is_en: bool) -> String:
+	var pid: String = preset_id.strip_edges().to_lower()
+	if pid == "":
+		return ""
+	var hit: String = _resolve_provider_opt_field(provider, "observer_mode", "preset_" + pid, "name")
+	if hit != "":
+		return hit
+	const PRESET_FB := {
+		"standard": {"en": "Standard", "vi": "Chuẩn Mực"},
+		"peaceful_dao": {"en": "Peaceful Dao", "vi": "Thái Bình Đạo"},
+		"turbulent_jianghu": {"en": "Turbulent Jianghu", "vi": "Giang Hồ Loạn Thế"},
+		"cataclysmic_chaos": {"en": "Cataclysmic Chaos", "vi": "Đại Kiếp Hỗn Loạn"},
+		"custom": {"en": "Custom", "vi": "Tùy Chỉnh"},
+	}
+	var entry: Variant = PRESET_FB.get(pid, null)
+	if entry is Dictionary:
+		return str((entry as Dictionary).get("en" if is_en else "vi", pid))
+	return preset_id
+
+
 static func _resolve_event_text_key_ro(
 	provider: Object, key: String, params: Dictionary = {}, ctx: String = ""
 ) -> String:
 	if provider == null or key == "":
 		return ""
+	var eff_params: Dictionary = params
+	if key == "history.divine_set_storyteller_rules" and params.has("preset"):
+		var raw_p: String = str(params.get("preset", "")).strip_edges()
+		if raw_p != "":
+			var loc_p: String = _storyteller_preset_label_ro(provider, raw_p, _is_god_l10n_en(provider, {}))
+			if loc_p != "" and loc_p != raw_p:
+				eff_params = params.duplicate()
+				eff_params["preset"] = loc_p
 	if provider.has_method(&"has_key"):
 		var has_t1: bool = bool(provider.call(&"has_key", key)) if ctx == "" else bool(provider.call(&"has_key", key, ctx))
 		if has_t1 and provider.has_method(&"t"):
-			var hit: String = str(provider.call(&"t", key, params) if ctx == "" else provider.call(&"t", key, params, ctx))
+			var hit: String = str(provider.call(&"t", key, eff_params) if ctx == "" else provider.call(&"t", key, eff_params, ctx))
 			if not hit.is_empty() and hit != key and not hit.begins_with("[MISSING:"):
 				return hit
 	else:
 		var parts_chk: PackedStringArray = key.split(".")
 		if parts_chk.size() != 3 and provider.has_method(&"t"):
-			var hit_m: String = str(provider.call(&"t", key, params))
+			var hit_m: String = str(provider.call(&"t", key, eff_params))
 			if not hit_m.is_empty() and hit_m != key and not hit_m.begins_with("[MISSING:"):
 				return hit_m
 	var parts: PackedStringArray = key.split(".")
 	if parts.size() == 3 and parts[0] != "" and parts[1] != "" and parts[2] != "":
 		var tpl_t2: String = _resolve_provider_opt_field(provider, parts[0], parts[1], parts[2])
 		if tpl_t2 != "":
-			var rendered_t2: String = _substitute_l10n_tokens_ro(provider, tpl_t2, params)
+			var rendered_t2: String = _substitute_l10n_tokens_ro(provider, tpl_t2, eff_params)
 			if rendered_t2 != "":
 				return rendered_t2
 	var tpl_wg: String = _resolve_provider_opt_field(provider, "world_generation", key, "text")
 	if tpl_wg != "":
-		var rendered_wg: String = _substitute_l10n_tokens_ro(provider, tpl_wg, params)
+		var rendered_wg: String = _substitute_l10n_tokens_ro(provider, tpl_wg, eff_params)
 		if rendered_wg != "":
 			return rendered_wg
 	return ""
@@ -13278,6 +13306,7 @@ static func sect_hegemony_rankings(s: GameSession) -> Dictionary:
 			{
 				"id": sid,
 				"name": str(srec.get("name", sid)),
+				"hq_place_id": str(srec.get("hq_place_id", srec.get("seat_place_id", ""))).strip_edges(),
 				"kind": kind_s,
 				"tier": tier_rank,
 				"doctrine": str(srec.get("doctrine", "")),
@@ -15594,6 +15623,12 @@ static func _god_op_label_fallback(op_s: String, is_en: bool) -> String:
 		"shift_land_qi": {"en": "Shift Land Spirit Qi", "vi": "Cải Biến Linh Mạch"},
 		"edit_sect_politics": {"en": "Decree Sect Politics", "vi": "Can Thiệp Chính Sự Tông Môn"},
 		"edit_sect_treasury": {"en": "Alter Sect Treasury", "vi": "Điều Chỉnh Tông Khố"},
+		"set_storyteller_rules": {"en": "Storyteller World Rules", "vi": "Quy Tắc Thiên Đạo"},
+		"create_cultivator": {"en": "Forge Cultivator", "vi": "Tạo Tu Sĩ"},
+		"drop_relic_lure": {"en": "Drop Relic Lure", "vi": "Thả Mồi Cổ Bảo"},
+		"found_sect": {"en": "Found Sect", "vi": "Khai Sơn Lập Phái"},
+		"shatter_sect": {"en": "Shatter Sect", "vi": "Phá Diệt Tông Môn"},
+		"bless_bloodline": {"en": "Bless Bloodline", "vi": "Chúc Phúc Huyết Mạch"},
 	}
 	var entry: Variant = LABELS.get(op_s, null)
 	if entry is Dictionary:
@@ -15630,11 +15665,13 @@ static func _hydrate_intervention_entry_ro(
 	if target_id == "" and not targets.is_empty():
 		target_id = str(targets[0]).strip_edges()
 	if target_kind == "":
-		if op_s == "shift_land_qi":
+		if op_s == "shift_land_qi" or op_s == "drop_relic_lure":
 			target_kind = "place"
-		elif op_s == "edit_sect_politics" or op_s == "edit_sect_treasury":
+		elif op_s == "edit_sect_politics" or op_s == "edit_sect_treasury" or op_s == "found_sect" or op_s == "shatter_sect":
 			target_kind = "sect"
-		elif op_s == "trigger_world_cycle":
+		elif op_s == "create_cultivator":
+			target_kind = "npc"
+		elif op_s == "trigger_world_cycle" or op_s == "set_storyteller_rules":
 			target_kind = "world"
 		elif target_id != "":
 			if ppl_view.has(target_id):
@@ -15709,6 +15746,10 @@ static func _hydrate_intervention_entry_ro(
 		var raw_fam_id: String = str(sparams.get("family_id", sparams.get("family", ""))).strip_edges().to_lower()
 		if raw_fam_id != "" and _ARC_FAMILY_KEYS.has(raw_fam_id):
 			sparams["family"] = _arc_family_display_label(provider, raw_fam_id)
+	elif op_s == "set_storyteller_rules":
+		var raw_pre_id: String = str(sparams.get("preset", "")).strip_edges()
+		if raw_pre_id != "":
+			sparams["preset"] = _storyteller_preset_label_ro(provider, raw_pre_id, is_en)
 
 	var sum_key: String = str(out.get("summary_key", "")).strip_edges()
 	var existing_sum: String = str(out.get("summary", "")).strip_edges()
@@ -15879,6 +15920,46 @@ static func _format_divine_summary_fallback(
 				"Altered treasury of %s (%+.0f Spirit Stones)." % [sc, d_t]
 				if is_en
 				else "Thiên đạo điều chỉnh tông khố %s (%+.0f linh thạch)." % [sc, d_t]
+			)
+		"set_storyteller_rules":
+			var pre_lbl: String = _storyteller_preset_label_ro(null, str(p.get("preset", "standard")), is_en)
+			return (
+				"Thiên Đạo reshaped the laws of the continent (%s)." % pre_lbl
+				if is_en
+				else "Thiên Đạo đã định lại quy tắc vận hành của đại lục (%s)." % pre_lbl
+			)
+		"create_cultivator":
+			return (
+				"By decree of Thiên Đạo, %s stepped into the world at %s." % [who, pl]
+				if is_en
+				else "Theo sắc lệnh Thiên Đạo, tu sĩ %s đã giáng thế tại %s." % [who, pl]
+			)
+		"drop_relic_lure":
+			var it_lure: String = str(p.get("item", "relic"))
+			return (
+				"Thiên Đạo veiled the relic %s at %s." % [it_lure, pl]
+				if is_en
+				else "Thiên Đạo giáng di bảo %s xuống %s." % [it_lure, pl]
+			)
+		"found_sect":
+			var fdr: String = str(p.get("founder", who))
+			return (
+				"Under the gaze of Thiên Đạo, %s founded %s at %s." % [fdr, sc, pl]
+				if is_en
+				else "Dưới chiếu chỉ Thiên Đạo, %s khai sơn lập %s tại %s." % [fdr, sc, pl]
+			)
+		"shatter_sect":
+			return (
+				"By an irreversible decree of Thiên Đạo, %s shattered into permanent ruin." % sc
+				if is_en
+				else "Theo sắc lệnh không thể hoàn tác của Thiên Đạo, %s bị phá diệt thành phế tích." % sc
+			)
+		"bless_bloodline":
+			var lin_lbl: String = str(p.get("lineage", p.get("name", target_name)))
+			return (
+				"Thiên Đạo blessed the lineage of %s." % lin_lbl
+				if is_en
+				else "Thiên Đạo gia trì đạo thống %s." % lin_lbl
 			)
 	var existing_sum: String = str(item.get("summary", "")).strip_edges()
 	if existing_sum != "" and existing_sum != op_s:
