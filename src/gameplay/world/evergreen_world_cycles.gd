@@ -365,11 +365,16 @@ static func tick_season(
 		return logged_ns
 
 	var abs_season: int = MapChange.abs_season(year, season, gd)
-	var crisis_mult: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
+	var base_crisis_mult: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
+	var era_crisis_mult: float = DynamicAgesEngine.active_modifier(db, "crisis_mult", gd)
+	var era_sr_mult: float = DynamicAgesEngine.active_modifier(db, "secret_realm_mult", gd)
 	var due_cycles: Array = []
 	if allow_natural:
 		for cid in CYCLE_ORDER:
-			var cidx: int = cycle_index_for_year(s_key, cid, year, gd, crisis_mult)
+			var cid_mult: float = base_crisis_mult * (
+				era_sr_mult if cid == CYCLE_SECRET_REALM else era_crisis_mult
+			)
+			var cidx: int = cycle_index_for_year(s_key, cid, year, gd, cid_mult)
 			if cidx >= 0:
 				due_cycles.append({"id": cid, "idx": cidx})
 	if due_cycles.is_empty():

@@ -713,7 +713,36 @@ static func attitude_target(gd: GameData, db: WorldDB, a: Dictionary, b: Diction
 		+ (float(bd.get("opposite", 0.0)) if opp else 0.0)
 		+ (float(pb.get("bias_dir", {}).get("from_righteous", 0.0)) if aa == "chinh" else 0.0)
 	)
-	return al + float(c.b_k) * bord + pact + g + pull - _balance_of_power(db, b, strength) - friction(gd, db, a, b)
+	return (
+		al
+		+ float(c.b_k) * bord
+		+ pact
+		+ g
+		+ pull
+		- _balance_of_power(db, b, strength)
+		- friction(gd, db, a, b)
+		+ _coalition_attitude_delta(gd, db, a, b)
+	)
+
+
+static func _coalition_attitude_delta(gd: GameData, db: WorldDB, a: Dictionary, b: Dictionary) -> float:
+	var coal: Dictionary = DynamicAgesEngine.coalition_terms(db, gd)
+	if not bool(coal.get("active", false)):
+		return 0.0
+	var aid: String = str(a.get("id", ""))
+	var bid: String = str(b.get("id", ""))
+	var heg_id: String = str(coal.get("hegemon_id", ""))
+	if heg_id == "" or aid == "" or bid == "" or aid == bid:
+		return 0.0
+	if str(a.get("kind", "")) == "great" and bid == heg_id and aid != heg_id:
+		return -float(coal.get("coalition_friction", 0.0))
+	var top6: Dictionary = coal.get("top6_set", {}) as Dictionary
+	if aid != heg_id and bid != heg_id and top6.has(aid) and top6.has(bid):
+		var att_a: float = float((a.get("attitude", {}) as Dictionary).get(heg_id, 0.0)) if a.get("attitude") is Dictionary else 0.0
+		var att_b: float = float((b.get("attitude", {}) as Dictionary).get(heg_id, 0.0)) if b.get("attitude") is Dictionary else 0.0
+		if att_a <= -15.0 and att_b <= -15.0:
+			return float(coal.get("coalition_pact_bonus", 15.0))
+	return 0.0
 
 
 static func _balance_of_power(db: WorldDB, b: Dictionary, strength: Dictionary) -> float:
@@ -1196,9 +1225,15 @@ static func _attitudes(
 	var s_atts: Array = v.s_atts
 	var s_rels: Array = v.s_rels
 
-	var war_mult_att: float = StorytellerRules.mult(db, "war_mult", gd)
+	var war_mult_att: float = (
+		StorytellerRules.mult(db, "war_mult", gd) * DynamicAgesEngine.active_modifier(db, "war_mult", gd)
+	)
 	var has_custom_war_att: bool = not is_equal_approx(war_mult_att, 1.0)
-	if not has_custom_war_att and _WorldSimBackend.is_native_available():
+	var coal_att: Dictionary = DynamicAgesEngine.coalition_terms(db, gd)
+	var has_coal_att: bool = bool(coal_att.get("active", false))
+	var era_peace_mult: float = DynamicAgesEngine.active_modifier(db, "peace_mult", gd)
+	var has_era_peace: bool = not is_equal_approx(era_peace_mult, 1.0)
+	if not has_custom_war_att and not has_coal_att and not has_era_peace and _WorldSimBackend.is_native_available():
 		var nn: int = n * n
 		if _att_mat_buf.size() != nn:
 			_att_mat_buf.resize(nn)
@@ -1352,6 +1387,18 @@ static func _attitudes(
 					)
 			return news
 
+	var coal_heg_id: String = str(coal_att.get("hegemon_id", "")) if has_coal_att else ""
+	var coal_fric_pen: float = float(coal_att.get("coalition_friction", 0.0)) if has_coal_att else 0.0
+	var coal_pact_b: float = float(coal_att.get("coalition_pact_bonus", 0.0)) if has_coal_att else 0.0
+	var coal_top6: Dictionary = (coal_att.get("top6_set", {}) as Dictionary) if has_coal_att else {}
+	var threatened_gp := PackedByteArray()
+	if has_coal_att and coal_pact_b > 0.0:
+		threatened_gp.resize(n)
+		threatened_gp.fill(0)
+		for ti in n:
+			var tid: String = ids[ti]
+			if tid != coal_heg_id and coal_top6.has(tid) and float((s_atts[ti] as Dictionary).get(coal_heg_id, 0.0)) <= -15.0:
+				threatened_gp[ti] = 1
 	for i in n:
 		var s: Dictionary = sects[i]
 		var ac_i: int = v.align_code[i]
@@ -1359,8 +1406,9 @@ static func _attitudes(
 		var br_i: float = v.bias_rivals[i]
 		var bo_i: float = v.bias_opp[i]
 		var sh_i: float = v.spd_hostile[i]
-		var sf_i: float = v.spd_friendly[i]
+		var sf_i: float = v.spd_friendly[i] * era_peace_mult
 		var gi_i: int = v.great_gidx[i]
+		var is_great_i: bool = str(s.get("kind", "")) == "great"
 		var gi_row: int = gi_i * _great_n
 		var s_rel: Dictionary = s_rels[i]
 		var s_grudge: Dictionary = s.get("grudge", {})
@@ -1393,6 +1441,12 @@ static func _attitudes(
 					if bord > 0:
 						pull += br_i
 						fric = _fr_mat[mslot] * war_mult_att if has_custom_war_att else _fr_mat[mslot]
+				var coal_d: float = 0.0
+				if has_coal_att:
+					if is_great_i and oid == coal_heg_id and ids[i] != coal_heg_id:
+						coal_d = -coal_fric_pen
+					elif coal_pact_b > 0.0 and threatened_gp[i] == 1 and threatened_gp[j] == 1:
+						coal_d = coal_pact_b
 				tgt = (
 					al
 					+ b_k * bord
@@ -1401,6 +1455,7 @@ static func _attitudes(
 					+ pull
 					- v.bp_vals[j]
 					- fric
+					+ coal_d
 				)
 			var a_now: float = float(s_att.get(oid, 0.0))
 			var d: float = tgt - a_now
@@ -2807,7 +2862,7 @@ static func _declare_wars(
 	var ck_cfg: Dictionary = _ck_cfg(gd)
 	var no_conq: bool = bool(ck_cfg.get("no_conquest_wars", true))
 	var breach_decl: float = maxf(0.0, float(ck_cfg.get("breach_on_declare_weaker", 1.0)))
-	var war_mult: float = StorytellerRules.mult(db, "war_mult", gd)
+	var war_mult: float = StorytellerRules.mult(db, "war_mult", gd) * DynamicAgesEngine.active_modifier(db, "war_mult", gd)
 	var has_custom_war: bool = not is_equal_approx(war_mult, 1.0)
 	var min_readiness: int = int(c.war_readiness_min)
 	if has_custom_war and war_mult >= 1.5:
@@ -3001,9 +3056,17 @@ static func _resolve_wars(
 		var la: float = float(c.loss_k) * sd / denom_s
 		var ld: float = float(c.loss_k) * sa / denom_s
 		var pre_deaths: int = last_war_deaths
+		var pre_dead_n: int = last_war_dead_recs.size()
 		news.append_array(_war_losses(gd, db, money, a, la, year, season_i, members.get(str(a.id), [])))
 		news.append_array(_war_losses(gd, db, money, d, ld, year, season_i, members.get(str(d.id), [])))
 		var delta_cas: int = last_war_deaths - pre_deaths
+		var delta_hi_rl: int = 0
+		for di in range(pre_dead_n, last_war_dead_recs.size()):
+			var drec_w: Variant = last_war_dead_recs[di]
+			if drec_w is Dictionary and int((drec_w as Dictionary).get("realm_index", 0)) >= 3:
+				delta_hi_rl += 1
+		if delta_hi_rl > 0:
+			w["high_realm_casualties"] = int(w.get("high_realm_casualties", 0)) + delta_hi_rl
 		if delta_cas > 0:
 			w["casualties"] = int(w.get("casualties", 0)) + delta_cas
 			WorldLedgers.record_war(db, {
@@ -3013,22 +3076,51 @@ static func _resolve_wars(
 				"add_casualties": true,
 				"commanders": _war_commanders(a, d),
 			})
+		if (
+			not bool(w.get("_mega_ruin_stamped", false))
+			and (
+				int(w.get("casualties", 0)) >= DynamicAgesEngine.megabattle_casualty_threshold(gd)
+				or int(w.get("high_realm_casualties", 0)) >= DynamicAgesEngine.megabattle_high_realm_threshold(gd)
+			)
+		):
+			var mb_place_id: String = _pick_megabattle_place_id(db, w, a, d)
+			if mb_place_id != "":
+				var mb_res: Dictionary = DynamicAgesEngine.form_ruin(
+					db,
+					mb_place_id,
+					"mega_battle",
+					year,
+					money,
+					{"source_sect_id": str(d.id), "conqueror_id": str(a.id), "season": season_i, "gd": gd}
+				)
+				if bool(mb_res.get("ok", false)):
+					w["_mega_ruin_stamped"] = true
+					var mb_eid: String = str(mb_res.get("event_id", ""))
+					if mb_eid != "":
+						news.append(mb_eid)
 		var pa: Dictionary = pulls_of(gd, db, a)
 		var pd: Dictionary = pulls_of(gd, db, d)
 		var w_base: float = float(c.get("weariness_base", 1.0))
 		var w_lk: float = float(c.get("weariness_loss_k", 50.0))
 		var w_sk: float = float(c.get("weariness_score_k", 0.5))
+		var era_wear_mult: float = DynamicAgesEngine.active_modifier(db, "weariness_mult", gd)
 		w.w_a = (
 			float(w.w_a)
-			+ w_base
-			+ w_lk * la * (0.5 if bool(pa.get("half_loss_weariness", false)) else 1.0)
-			+ maxf(0.0, -dws) * w_sk
+			+ (
+				w_base
+				+ w_lk * la * (0.5 if bool(pa.get("half_loss_weariness", false)) else 1.0)
+				+ maxf(0.0, -dws) * w_sk
+			)
+			* era_wear_mult
 		)
 		w.w_d = (
 			float(w.w_d)
-			+ w_base
-			+ w_lk * ld * (0.5 if bool(pd.get("half_loss_weariness", false)) else 1.0)
-			+ maxf(0.0, dws) * w_sk
+			+ (
+				w_base
+				+ w_lk * ld * (0.5 if bool(pd.get("half_loss_weariness", false)) else 1.0)
+				+ maxf(0.0, dws) * w_sk
+			)
+			* era_wear_mult
 		)
 		for s in [a, d]:
 			var ms: String = str(s.id) if str(s.get("kind", "")) == "great" else str(s.get("lord_id", ""))
@@ -3127,7 +3219,7 @@ static func _war_losses(
 		MarketAuctions.on_person_death(db, pid, null)
 		db.sync_purse(pid)
 		p["estate_at_death"] = float(p.get("linh_thach", 0.0))
-		WorldMoney.settle_death(gd, db, money, p, "")
+		WorldMoney.settle_death(gd, db, money, p, "", true)
 		p["alive"] = false
 		db.mark_dead(pid)
 		p["death_cause"] = "Tử trận"
@@ -3586,6 +3678,79 @@ static func _end_war(_db: WorldDB, _w: Dictionary, a: Dictionary, d: Dictionary,
 	d.truce[str(a.id)] = truce
 
 
+static func _pick_megabattle_place_id(db: WorldDB, w: Dictionary, a: Dictionary, d: Dictionary) -> String:
+	# Protect ALL active sect HQs (great & vassal/minor) and active market hubs from becoming ruined.
+	var protected_places: Dictionary = {}
+	for raw_s in db.table_view("sects").values():
+		if raw_s is Dictionary and str((raw_s as Dictionary).get("status", "")) == "active":
+			var hq_s: String = str((raw_s as Dictionary).get("hq_place_id", "")).strip_edges()
+			if hq_s != "":
+				protected_places[hq_s] = true
+	for raw_m in db.table_view(WorldEconomy.TABLE).values():
+		if raw_m is Dictionary:
+			var m: Dictionary = raw_m as Dictionary
+			var mid_s: String = str(m.get("id", ""))
+			if mid_s.begins_with("mk:") and mid_s != "mk_links" and not bool(m.get("detached", false)):
+				var hp: String = str(m.get("hub_place_id", "")).strip_edges()
+				var pm: String = str(m.get("primary_market_place_id", "")).strip_edges()
+				if hp != "":
+					protected_places[hp] = true
+				if pm != "":
+					protected_places[pm] = true
+
+	var g: Dictionary = w.get("goal", {}) if w.get("goal") is Dictionary else {}
+	var gkind: String = str(g.get("kind", ""))
+	var gid: String = str(g.get("id", ""))
+	if gkind == "site" and gid != "" and db.has_record("places", gid):
+		var gpl: Dictionary = db.peek_record("places", gid)
+		if not protected_places.has(gid) and not bool(gpl.get("market", false)):
+			return gid
+	var target_rid: String = _war_target_region_id(db, w, d)
+	var cands: Array[String] = []
+	var fallback: Array[String] = []
+	for raw_pl in db.table_view("places").values():
+		if not (raw_pl is Dictionary):
+			continue
+		var pl: Dictionary = raw_pl as Dictionary
+		if bool(pl.get("hidden", false)):
+			continue
+		if target_rid != "" and str(pl.get("region_id", "")) != target_rid:
+			continue
+		var pid: String = str(pl.get("id", ""))
+		if pid == "":
+			continue
+		if not protected_places.has(pid) and not bool(pl.get("market", false)):
+			cands.append(pid)
+		else:
+			fallback.append(pid)
+	if not cands.is_empty():
+		cands.sort()
+		return cands[0]
+	# Search any other non-protected place held by either belligerent before falling back to a protected hub.
+	var a_id: String = str(a.get("id", ""))
+	var d_id: String = str(d.get("id", ""))
+	var alt_cands: Array[String] = []
+	for raw_pl2 in db.table_view("places").values():
+		if not (raw_pl2 is Dictionary):
+			continue
+		var pl2: Dictionary = raw_pl2 as Dictionary
+		if bool(pl2.get("hidden", false)):
+			continue
+		var pid2: String = str(pl2.get("id", ""))
+		if pid2 == "" or protected_places.has(pid2) or bool(pl2.get("market", false)):
+			continue
+		var ph2: String = str(pl2.get("holder", ""))
+		if ph2 == d_id or ph2 == a_id:
+			alt_cands.append(pid2)
+	if not alt_cands.is_empty():
+		alt_cands.sort()
+		return alt_cands[0]
+	if not fallback.is_empty():
+		fallback.sort()
+		return fallback[0]
+	return ""
+
+
 static func _check_fall(
 	gd: GameData, db: WorldDB, money: MoneyLedger, d: Dictionary, victor: Dictionary, year: int, season_i: int
 ) -> Array:
@@ -3604,13 +3769,11 @@ static func _check_fall(
 		elif str(pl.get("territory", "")) == did:
 			pl["territory"] = vid
 			db.put("places", pl)
-	if money != null:
-		money.transfer("sect:%s" % did, "sect:%s" % vid, 0.5 * money.balance("sect:%s" % did), "spoils")
-		money.transfer("sect:%s" % did, "stash:%s" % vid, money.balance("sect:%s" % did), "spoils")
 	for v in SectEconomy.vassals(db, d):
 		v["lord_id"] = vid
 	# User ruling: keep surviving loyalist NPCs attached on conquest fall; they drift over subsequent seasons.
 	var prev_leader_id: String = str(d.get("leader_id", "")).strip_edges()
+	var hq_id: String = str(d.get("hq_place_id", "")).strip_edges()
 	d["status"] = "fallen"
 	d["state"] = "fallen"
 	d["fell_year"] = year
@@ -3620,7 +3783,35 @@ static func _check_fall(
 	_sanitize_fallen_sect_roster(db, d)
 	db.put("sects", d)
 	ProvinceBuildings.invalidate_bills(db)
-	var fall_events: Array = [
+	var fall_events: Array = []
+	var ruin_handled_sweep: bool = false
+	if hq_id != "" and db.has_record("places", hq_id):
+		var ruin_res: Dictionary = DynamicAgesEngine.form_ruin(
+			db,
+			hq_id,
+			"sect_fall",
+			year,
+			money,
+			{"source_sect_id": did, "conqueror_id": vid, "season": season_i, "gd": gd}
+		)
+		if bool(ruin_res.get("ok", false)):
+			ruin_handled_sweep = true
+			var r_eid: String = str(ruin_res.get("event_id", ""))
+			if r_eid != "":
+				fall_events.append(r_eid)
+			var gp_eid: String = str(ruin_res.get("gp_event_id", ""))
+			if gp_eid != "":
+				fall_events.append(gp_eid)
+	if not ruin_handled_sweep and money != null:
+		var bal_rem: float = maxf(0.0, money.balance("sect:%s" % did))
+		if bal_rem > 0.0:
+			money.transfer("sect:%s" % did, "sect:%s" % vid, 0.5 * bal_rem, "sect_shatter")
+			var rem2: float = maxf(0.0, money.balance("sect:%s" % did))
+			if rem2 > 0.0:
+				var moved2: float = money.transfer("sect:%s" % did, "stash:%s" % vid, rem2, "sect_shatter")
+				if moved2 < rem2:
+					money.burn("sect:%s" % did, rem2 - moved2, "sect_shatter")
+	fall_events.append(
 		db.log_event(
 			year,
 			season_i,
@@ -3637,7 +3828,7 @@ static func _check_fall(
 				"text_params": {"s1": str(d.name)},
 			}
 		)
-	]
+	)
 	var succ_eid: String = record_sect_succession_change(
 		db, did, prev_leader_id, "", "sect_dissolution", year, season_i, true, "conquest"
 	)

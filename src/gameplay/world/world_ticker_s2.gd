@@ -240,7 +240,9 @@ func npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_
 		if float(mb) != 0.0:
 			total += float(mb)
 	var clamped: float = clampf(total, lo, hi)
-	var bt_mult: float = StorytellerRules.mult(_db, "breakthrough_mult", _gd)
+	var bt_mult: float = (
+		StorytellerRules.mult(_db, "breakthrough_mult", _gd) * DynamicAgesEngine.active_modifier(_db, "bt_mult", _gd)
+	)
 	if is_equal_approx(bt_mult, 1.0):
 		return clamped
 	return clampf(clamped * bt_mult, 0.0, 1.0)
@@ -622,7 +624,9 @@ func run_s2_people_native(
 		econ_by_slot = s2_econ_by_slot
 	var living_slots_snap: PackedInt32Array = _db.living_slots_view().duplicate()
 	var mort_mult: float = StorytellerRules.mult(_db, "mortality_mult", _gd)
-	var bt_mult: float = StorytellerRules.mult(_db, "breakthrough_mult", _gd)
+	var bt_mult: float = (
+		StorytellerRules.mult(_db, "breakthrough_mult", _gd) * DynamicAgesEngine.active_modifier(_db, "bt_mult", _gd)
+	)
 	if not batch_runner.is_valid() and (not is_equal_approx(mort_mult, 1.0) or not is_equal_approx(bt_mult, 1.0)):
 		return _run_s2_people_storyteller_gd(
 			rng,

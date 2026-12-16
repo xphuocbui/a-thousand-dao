@@ -255,7 +255,15 @@ func npc_death(
 	if not is_beast_rec or float(p.get("linh_thach", 0.0)) > 0.0:
 		heir = killer if killer != "" else Inheritance.heir_of(_db, _gd, p, living_list, inh_idx)
 		if _db.count(WorldEconomy.TABLE) > 0:
-			WorldMoney.settle_death(_gd, _db, money_opt if money_opt != null else MoneyLedger.new(_db, player), p, heir)
+			var defer_ht: bool = (
+				not is_beast_rec
+				and int(p.get("realm_index", 0)) >= 4
+				and cause_key != "old_age"
+				and _db.has_record("world", "w_meta")
+			)
+			WorldMoney.settle_death(
+				_gd, _db, money_opt if money_opt != null else MoneyLedger.new(_db, player), p, heir, defer_ht
+			)
 	p["alive"] = false
 	_db.mark_dead(pid_s)
 	p["death_cause"] = cause

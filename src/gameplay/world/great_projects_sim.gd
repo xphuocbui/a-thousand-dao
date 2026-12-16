@@ -55,14 +55,15 @@ static func _retarget_work(rec: Dictionary, mode: String, tc: int, seas: int, fo
 
 ## Pure Formula F3 bounded allocation math (`npc_alloc`, `gp_cash`, `gp_kind`, `funded_track`).
 static func compute_npc_allocation(
-	gd: GameData, t_track: float, burned: float, goods_frac: float, rem_lt: int
+	gd: GameData, t_track: float, burned: float, goods_frac: float, rem_lt: int, era_mult: float = 1.0
 ) -> Dictionary:
 	if rem_lt <= 0 or t_track <= 0.0 or burned <= 0.0:
 		return {"npc_alloc": 0, "gp_cash": 0, "gp_kind": 0, "funded_track": 0.0}
 	var cash_frac: float = maxf(1.0 - goods_frac, 1e-9)
 	var funded_track: float = minf(t_track, burned / cash_frac)
+	var share: float = float(_Catalog.constants(gd).get("gp_invest_share", 0.25)) * maxf(0.1, era_mult)
 	var npc_alloc_raw: int = mini(
-		rem_lt, int(floor(float(_Catalog.constants(gd).get("gp_invest_share", 0.25)) * funded_track))
+		rem_lt, int(floor(share * funded_track))
 	)
 	if npc_alloc_raw <= 0:
 		return {"npc_alloc": 0, "gp_cash": 0, "gp_kind": 0, "funded_track": funded_track}
@@ -426,7 +427,8 @@ static func plan_sect_allocation(
 	var rem_lt: int = maxi(
 		0, int(funding_rec.get("target_cost", 0)) - int(funding_rec.get("pool_lt", 0)) - pending_prev
 	)
-	var calc: Dictionary = compute_npc_allocation(gd, t_track, burned, goods_frac, rem_lt)
+	var era_gp_mult: float = DynamicAgesEngine.active_modifier(db, "great_project_mult", gd)
+	var calc: Dictionary = compute_npc_allocation(gd, t_track, burned, goods_frac, rem_lt, era_gp_mult)
 	var npc_alloc: int = int(calc.npc_alloc)
 	if npc_alloc <= 0:
 		return zero
@@ -1935,7 +1937,7 @@ static func season_step(gd: GameData, db: WorldDB, year: int, season_i: int) -> 
 		rec["pool_lt"] = mini(tc, int(rec.get("pool_lt", 0)) + alloc)
 		if int(rec["pool_lt"]) >= tc:
 			rec["work_phase"] = _Catalog.PHASE_BUILDING
-			rec["seasons_left"] = _work_seasons_for(gd, rec)
+			rec["seasons_left"] = _work_seasons_for(gd, rec, db)
 	# 4: Decrement seasons_left on building orders
 	for rec_v in recs:
 		if not (rec_v is Dictionary):
@@ -2055,14 +2057,20 @@ static func _complete_work(gd: GameData, db: WorldDB, rec: Dictionary, year: int
 		_emit_chronicle_event(gd, db, rec, ev_type, year, season_i, is_news)
 
 
-static func _work_seasons_for(gd: GameData, rec: Dictionary) -> int:
+static func _work_seasons_for(gd: GameData, rec: Dictionary, db: WorldDB = null) -> int:
 	var wm: String = str(rec.get("work_mode", _Catalog.MODE_NONE))
 	var kind: String = str(rec.get("kind", ""))
+	var base_s: int
 	if wm == _Catalog.MODE_REPAIR:
-		return repair_seasons(gd, kind, maxi(1, int(rec.get("damaged_stage", 1))))
-	if wm == _Catalog.MODE_REFINEMENT:
-		return _Catalog.build_seasons(gd, kind, _Catalog.stage_count(gd, kind) + int(rec.get("refinement", 0)) + 1)
-	return _Catalog.build_seasons(gd, kind, int(rec.get("stage", 0)) + 1)
+		base_s = repair_seasons(gd, kind, maxi(1, int(rec.get("damaged_stage", 1))))
+	elif wm == _Catalog.MODE_REFINEMENT:
+		base_s = _Catalog.build_seasons(gd, kind, _Catalog.stage_count(gd, kind) + int(rec.get("refinement", 0)) + 1)
+	else:
+		base_s = _Catalog.build_seasons(gd, kind, int(rec.get("stage", 0)) + 1)
+	var era_gp_mult: float = DynamicAgesEngine.active_modifier(db, "great_project_mult", gd) if db != null else 1.0
+	if is_equal_approx(era_gp_mult, 1.0):
+		return base_s
+	return maxi(1, roundi(float(base_s) / era_gp_mult))
 
 
 static func _notify_province_changed(

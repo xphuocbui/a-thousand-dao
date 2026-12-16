@@ -84,6 +84,24 @@ const DEFAULT_ERA_BOUNDARIES: Array = [
 ]
 
 
+static func _infer_current_year(db: WorldDB) -> int:
+	if db == null:
+		return 1200
+	var world_v: Dictionary = db.table_view("world")
+	var clock_v: Variant = world_v.get("w_clock", null)
+	if clock_v is Dictionary and int((clock_v as Dictionary).get("season", 0)) > 0:
+		@warning_ignore("integer_division")
+		return int(int((clock_v as Dictionary).get("season", 0)) / 4)
+	var meta_v: Variant = world_v.get("w_meta", null)
+	if meta_v is Dictionary and int((meta_v as Dictionary).get("year", 0)) > 0:
+		return int((meta_v as Dictionary).get("year", 1200))
+	var ties_v: Variant = world_v.get("w_ties", null)
+	if ties_v is Dictionary and int((ties_v as Dictionary).get("now", 0)) > 0:
+		@warning_ignore("integer_division")
+		return int(int((ties_v as Dictionary).get("now", 0)) / 4)
+	return 1200
+
+
 ## Returns or initializes `world:w_world_ledgers`. On legacy v3 loads where `wars` is empty and
 ## operational `world:w_wars` already holds active wars, seeds those active wars into the archive once.
 static func ensure(db: WorldDB) -> Dictionary:
@@ -91,6 +109,7 @@ static func ensure(db: WorldDB) -> Dictionary:
 		return {}
 	var rec: Dictionary = db.get_record("world", WORLD_ID)
 	var dirty: bool = false
+	var inferred_year: int = _infer_current_year(db)
 	if rec.is_empty():
 		rec = {
 			"id": WORLD_ID,
@@ -100,6 +119,13 @@ static func ensure(db: WorldDB) -> Dictionary:
 			"artifacts": {},
 			"dao_lineages": {},
 			"dynamic_techniques_count": 0,
+			"active_era_id": "great_compact",
+			"active_era_start_year": inferred_year,
+			"dynamic_eras": [],
+			"great_powers": _default_great_powers(),
+			"ruins": [],
+			"annual_accum": _default_annual_accum(inferred_year),
+			"annual_series": _default_annual_series(),
 			"next_seq": 1,
 			"seeded_history_ids": {},
 		}
@@ -125,6 +151,24 @@ static func ensure(db: WorldDB) -> Dictionary:
 			dirty = true
 		if not rec.has("dynamic_techniques_count") or int(rec.get("dynamic_techniques_count", 0)) < 0:
 			rec["dynamic_techniques_count"] = maxi(0, int(rec.get("dynamic_techniques_count", 0)))
+			dirty = true
+		if not (rec.get("active_era_id") is String) or str(rec.get("active_era_id", "")).strip_edges() == "":
+			rec["active_era_id"] = "great_compact"
+			dirty = true
+		if not rec.has("active_era_start_year"):
+			rec["active_era_start_year"] = inferred_year
+			dirty = true
+		if not (rec.get("dynamic_eras") is Array):
+			rec["dynamic_eras"] = []
+			dirty = true
+		if _ensure_great_powers_defaults(rec):
+			dirty = true
+		if not (rec.get("ruins") is Array):
+			rec["ruins"] = []
+			dirty = true
+		if _ensure_annual_accum_defaults(rec):
+			dirty = true
+		if _ensure_annual_series_defaults(rec):
 			dirty = true
 		if int(rec.get("next_seq", 0)) < 1:
 			rec["next_seq"] = _recompute_next_seq(rec)
@@ -1334,7 +1378,113 @@ static func referenced_person_ids(db: WorldDB) -> Dictionary:
 				var hid: String = str(ld.get("heir_id", "")).strip_edges()
 				if hid != "":
 					out[hid] = true
+	for raw_r in Array(rec.get("ruins", [])):
+		if raw_r is Dictionary:
+			var spid: String = str((raw_r as Dictionary).get("source_person_id", "")).strip_edges()
+			if spid != "":
+				out[spid] = true
 	return out
+
+
+## Allocates and returns a monotonically increasing sequence number on [param rec] (`w_world_ledgers`).
+static func alloc_seq(rec: Dictionary) -> int:
+	return _alloc_seq(rec)
+
+
+static func _default_great_powers() -> Dictionary:
+	return {
+		"ranked": [],
+		"streaks": {},
+		"hegemon_id": "",
+		"hegemony_ratio": 1.0,
+		"history": [],
+	}
+
+
+static func _default_annual_accum(start_year: int = 1200) -> Dictionary:
+	return {
+		"year": start_year,
+		"births": 0,
+		"deaths_nat": 0,
+		"deaths_viol": 0,
+		"gdp_turnover": 0.0,
+		"auction_vol": 0.0,
+		"commons_min_cover": -1.0,
+		"high_bt_4s": 0,
+	}
+
+
+static func _default_annual_series() -> Dictionary:
+	return {
+		"years": [],
+		"living_pop": [],
+		"realm_counts": [],
+		"births": [],
+		"deaths_nat": [],
+		"deaths_viol": [],
+		"money_supply": [],
+		"gdp_turnover": [],
+		"avg_price_idx": [],
+		"commons_min_cover": [],
+		"auction_vol": [],
+		"active_wars": [],
+		"active_arcs": [],
+		"era_ids": [],
+		"top_sects": [],
+		"resolution_years": [],
+	}
+
+
+static func _ensure_great_powers_defaults(rec: Dictionary) -> bool:
+	var dirty: bool = false
+	if not (rec.get("great_powers") is Dictionary):
+		rec["great_powers"] = _default_great_powers()
+		return true
+	var gp: Dictionary = rec["great_powers"] as Dictionary
+	if not (gp.get("ranked") is Array):
+		gp["ranked"] = []
+		dirty = true
+	if not (gp.get("streaks") is Dictionary):
+		gp["streaks"] = {}
+		dirty = true
+	if not (gp.get("hegemon_id") is String):
+		gp["hegemon_id"] = ""
+		dirty = true
+	if not gp.has("hegemony_ratio"):
+		gp["hegemony_ratio"] = 1.0
+		dirty = true
+	if not (gp.get("history") is Array):
+		gp["history"] = []
+		dirty = true
+	return dirty
+
+
+static func _ensure_annual_accum_defaults(rec: Dictionary) -> bool:
+	var dirty: bool = false
+	if not (rec.get("annual_accum") is Dictionary):
+		rec["annual_accum"] = _default_annual_accum(int(rec.get("active_era_start_year", 1200)))
+		return true
+	var acc: Dictionary = rec["annual_accum"] as Dictionary
+	var def: Dictionary = _default_annual_accum(int(rec.get("active_era_start_year", 1200)))
+	for k in def:
+		if not acc.has(k):
+			acc[k] = def[k]
+			dirty = true
+	return dirty
+
+
+static func _ensure_annual_series_defaults(rec: Dictionary) -> bool:
+	var dirty: bool = false
+	if not (rec.get("annual_series") is Dictionary):
+		rec["annual_series"] = _default_annual_series()
+		return true
+	var ser: Dictionary = rec["annual_series"] as Dictionary
+	var def: Dictionary = _default_annual_series()
+	for k in def:
+		if not (ser.get(k) is Array):
+			ser[k] = []
+			dirty = true
+	return dirty
 
 
 # --- Internal Helpers -------------------------------------------------------------

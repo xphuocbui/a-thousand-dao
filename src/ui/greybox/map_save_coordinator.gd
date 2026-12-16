@@ -15,7 +15,22 @@ const OBSERVER_RUN_SPEEDS := ["1x", "4x", "10x"]
 const OBSERVER_AUTO_PAUSE_PRESETS := ["quiet", "story", "everything", "custom"]
 ## Canonical allowlisted `map_traveler_filter` mode values (`ADR-0007` / `ADR-0017`).
 const MAP_TRAVELER_FILTERS := ["off", "watched", "arc_leads", "elites"]
-## Canonical 13 boolean auto-pause trigger keys with `"story"` defaults (`observer_mode.json`).
+## Canonical 10 allowlisted strategic map lens IDs (`ADR-0007` 2026-12-16 Addendum).
+const MAP_LENSES := [
+	"sect_realms",
+	"live_dramas",
+	"titans_relics",
+	"legacy_ruins",
+	"terrain",
+	"development",
+	"goods",
+	"diplomatic_war",
+	"market_auctions",
+	"qi_danger",
+]
+## Default Observer launch strategic map lens when unset or invalid (`ADR-0007` 2026-12-16 Addendum).
+const DEFAULT_OBSERVER_MAP_LENS := "sect_realms"
+## Canonical 15 boolean auto-pause trigger keys with `"story"` defaults (`observer_mode.json` / `ADR-0007`).
 const OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS := {
 	"watched_npc_death": true,
 	"watched_npc_duel": true,
@@ -30,6 +45,8 @@ const OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS := {
 	"world_artifact_forged_or_claimed": false,
 	"world_era_change": true,
 	"run_until_target_reached": true,
+	"era_shift": true,
+	"great_power_shift": true,
 }
 ## Default rolling ring size for pre-intervention `divine_checkpoint_1..3` saves (`observer_mode.json`).
 const DEFAULT_DIVINE_CHECKPOINT_SLOTS := 3
@@ -272,9 +289,10 @@ static func delete_save_slot(saves_dir_path: String, slot: String) -> int:
 	return err
 
 
-## Validates all 8 ADR-0007 `"frontend"` keys independently with per-field typed guards (4 mortal
-## keys + 4 canonical Observer/Map keys, including the 15-sub-key `observer_auto_pause` allowlist)
-## so missing or malformed payloads never crash on the main thread or deadlock `GameMenu`.
+## Validates all ADR-0007 `"frontend"` keys independently with per-field typed guards (4 mortal
+## keys + canonical Observer/Map keys, including the 17-sub-key `observer_auto_pause` allowlist
+## with `era_shift` & `great_power_shift` and the 10-lens `observer_map_lens` defaulting to
+## `"sect_realms"`) so missing or malformed payloads never crash on the main thread or deadlock `GameMenu`.
 static func parse_frontend_block(block: Variant, observer_cfg: Dictionary = {}) -> Dictionary:
 	var default_ap: Dictionary = default_observer_auto_pause(observer_cfg)
 	var out := {
@@ -287,6 +305,7 @@ static func parse_frontend_block(block: Variant, observer_cfg: Dictionary = {}) 
 		"observer_auto_pause": default_ap,
 		"observer_drawer_open": false,
 		"map_traveler_filter": {"mortal": "off", "observer": "watched"},
+		"observer_map_lens": DEFAULT_OBSERVER_MAP_LENS,
 	}
 	if not (block is Dictionary):
 		return out
@@ -315,6 +334,8 @@ static func parse_frontend_block(block: Variant, observer_cfg: Dictionary = {}) 
 		var raw_preset: Variant = ap_in.get("preset", null)
 		if raw_preset is String and str(raw_preset) in OBSERVER_AUTO_PAUSE_PRESETS:
 			clean_ap["preset"] = str(raw_preset)
+		if str(clean_ap["preset"]) == "quiet":
+			clean_ap["great_power_shift"] = false
 		if ap_in.get("spoiler_safe_duels", null) is bool:
 			clean_ap["spoiler_safe_duels"] = bool(ap_in["spoiler_safe_duels"])
 		for tk in OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS.keys():
@@ -334,11 +355,14 @@ static func parse_frontend_block(block: Variant, observer_cfg: Dictionary = {}) 
 		if o_val is String and str(o_val) in MAP_TRAVELER_FILTERS:
 			clean_tf["observer"] = str(o_val)
 		out["map_traveler_filter"] = clean_tf
+	var raw_lens: Variant = d.get("observer_map_lens", d.get("map_lens", null))
+	if raw_lens is String and str(raw_lens) in MAP_LENSES:
+		out["observer_map_lens"] = str(raw_lens)
 	return out
 
 
-## Builds a clean, deep-copied 8-key ADR-0007 `"frontend"` snapshot on the main thread before
-## dispatching an off-thread save job (`ADR-0007` 2026-12-14 amendment).
+## Builds a clean, deep-copied ADR-0007 `"frontend"` snapshot on the main thread before
+## dispatching an off-thread save job (`ADR-0007` 2026-12-14 & 2026-12-16 amendments).
 static func build_frontend_snapshot(
 	outliner_pins: Array,
 	focus_baselines: Dictionary,
@@ -356,6 +380,7 @@ static func build_frontend_snapshot(
 		"observer_auto_pause": observer_prefs.get("observer_auto_pause", {}),
 		"observer_drawer_open": observer_prefs.get("observer_drawer_open", false),
 		"map_traveler_filter": observer_prefs.get("map_traveler_filter", {}),
+		"observer_map_lens": observer_prefs.get("observer_map_lens", observer_prefs.get("map_lens", DEFAULT_OBSERVER_MAP_LENS)),
 	}
 	var parsed: Dictionary = parse_frontend_block(raw, observer_cfg)
 	parsed.erase("has_pins")
@@ -621,6 +646,7 @@ static func execute_save_job(session: GameSession, req: Dictionary) -> Dictionar
 		merged_fe["observer_auto_pause"] = parsed_fe["observer_auto_pause"]
 		merged_fe["observer_drawer_open"] = bool(parsed_fe["observer_drawer_open"]) and is_sandbox_save
 		merged_fe["map_traveler_filter"] = parsed_fe["map_traveler_filter"]
+		merged_fe["observer_map_lens"] = parsed_fe["observer_map_lens"]
 		out["frontend"] = merged_fe
 	var store := SaveStore.new(saves_dir_path)
 	var err: int = store.write(actual_slot, out)

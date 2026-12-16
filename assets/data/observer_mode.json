@@ -280,6 +280,26 @@
       "default_enabled": true,
       "synthetic": true,
       "event_types": []
+    },
+    {
+      "key": "era_shift",
+      "priority": 14,
+      "category": "world",
+      "scope": "world",
+      "default_enabled": true,
+      "event_types": [
+        "dynamic_era_shift"
+      ]
+    },
+    {
+      "key": "great_power_shift",
+      "priority": 15,
+      "category": "world",
+      "scope": "world",
+      "default_enabled": true,
+      "event_types": [
+        "great_power_shift"
+      ]
     }
   ],
   "presets": {
@@ -296,7 +316,9 @@
       "watched_arc_stage_advance": false,
       "world_artifact_forged_or_claimed": false,
       "world_era_change": true,
-      "run_until_target_reached": true
+      "run_until_target_reached": true,
+      "era_shift": true,
+      "great_power_shift": true
     },
     "quiet": {
       "watched_npc_death": true,
@@ -311,7 +333,9 @@
       "watched_arc_stage_advance": false,
       "world_artifact_forged_or_claimed": false,
       "world_era_change": false,
-      "run_until_target_reached": true
+      "run_until_target_reached": true,
+      "era_shift": true,
+      "great_power_shift": false
     },
     "everything": {
       "watched_npc_death": true,
@@ -326,7 +350,9 @@
       "watched_arc_stage_advance": true,
       "world_artifact_forged_or_claimed": true,
       "world_era_change": true,
-      "run_until_target_reached": true
+      "run_until_target_reached": true,
+      "era_shift": true,
+      "great_power_shift": true
     }
   },
   "interventions": {

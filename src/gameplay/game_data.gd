@@ -30,6 +30,8 @@ var _npc_agency: Dictionary = {}
 var _npc_agency_raw_ref: Variant = null
 var _npc_emergent_arcs: Dictionary = {}
 var _npc_emergent_arcs_raw_ref: Variant = null
+var _dynamic_ages: Dictionary = {}
+var _dynamic_ages_raw_ref: Variant = null
 var _frozen: bool = false
 
 
@@ -67,6 +69,8 @@ func setup(reg: DataRegistry) -> void:
 	_npc_agency_raw_ref = null
 	_npc_emergent_arcs = {}
 	_npc_emergent_arcs_raw_ref = null
+	_dynamic_ages = {}
+	_dynamic_ages_raw_ref = null
 	if registry == null:
 		return
 	if registry.has_file("cultivation_realms"):
@@ -109,6 +113,10 @@ func setup(reg: DataRegistry) -> void:
 		var raw_arcs: Dictionary = registry.get_file("npc_emergent_arcs")
 		_npc_emergent_arcs = _validate_npc_emergent_arcs(raw_arcs, true)
 		_npc_emergent_arcs_raw_ref = raw_arcs
+	if registry.has_file("dynamic_ages"):
+		var raw_da: Dictionary = registry.get_file("dynamic_ages")
+		_dynamic_ages = _validate_dynamic_ages(raw_da, true)
+		_dynamic_ages_raw_ref = raw_da
 
 
 ## Recursively freezes the underlying [DataRegistry] and seals all eager ID index maps read-only.
@@ -121,6 +129,8 @@ func freeze() -> void:
 			_npc_agency = _validate_npc_agency(registry.get_file("npc_agency"), false)
 		if registry.has_file("npc_emergent_arcs"):
 			_npc_emergent_arcs = _validate_npc_emergent_arcs(registry.get_file("npc_emergent_arcs"), false)
+		if registry.has_file("dynamic_ages"):
+			_dynamic_ages = _validate_dynamic_ages(registry.get_file("dynamic_ages"), false)
 		registry.freeze()
 	for idx in [
 		_realm_index,
@@ -139,6 +149,7 @@ func freeze() -> void:
 			d.make_read_only()
 	_freeze_deep(_npc_agency)
 	_freeze_deep(_npc_emergent_arcs)
+	_freeze_deep(_dynamic_ages)
 	_frozen = true
 
 
@@ -564,6 +575,21 @@ func npc_emergent_arcs() -> Dictionary:
 	_npc_emergent_arcs = _validate_npc_emergent_arcs(raw_arcs, false)
 	_npc_emergent_arcs_raw_ref = raw_arcs
 	return _npc_emergent_arcs
+
+
+## Validated dynamic_ages.json content (#52), or {} when absent (graceful fallback for isolated test fixtures).
+## Clamps era cadence, modifier bounds (`<= 0.20`), Great Power caps, ruin caps, and series bounds.
+func dynamic_ages() -> Dictionary:
+	if registry == null or not registry.has_file("dynamic_ages"):
+		return {}
+	if _frozen:
+		return _dynamic_ages
+	var raw_da: Dictionary = file("dynamic_ages")
+	if is_same(raw_da, _dynamic_ages_raw_ref) and not _dynamic_ages.is_empty():
+		return _dynamic_ages
+	_dynamic_ages = _validate_dynamic_ages(raw_da, false)
+	_dynamic_ages_raw_ref = raw_da
+	return _dynamic_ages
 
 
 ## Archetype by id.
@@ -1045,4 +1071,94 @@ static func _validate_npc_emergent_arcs(raw: Dictionary, warn: bool) -> Dictiona
 			norm_fams.append(fam)
 	out["families"] = norm_fams
 
+	return out
+
+
+static func _validate_dynamic_ages(raw: Dictionary, warn: bool) -> Dictionary:
+	const LBL := "GameData.dynamic_ages"
+	var out: Dictionary = raw.duplicate(true)
+	out["version"] = _validate_int_range(out, "version", 1, 1, 999, warn, LBL)
+	var init_era: String = str(out.get("initial_era_id", "great_compact")).strip_edges()
+	if init_era == "":
+		init_era = "great_compact"
+	out["initial_era_id"] = init_era
+	var min_y: int = _validate_int_range(out, "era_min_years", 30, 20, 50, warn, LBL)
+	var soft_y: int = _validate_int_range(out, "era_soft_min_years", 35, min_y, 60, warn, LBL)
+	var max_y: int = _validate_int_range(out, "era_max_years", 75, maxi(soft_y + 1, 50), 120, warn, LBL)
+	out["era_min_years"] = min_y
+	out["era_soft_min_years"] = soft_y
+	out["era_max_years"] = max_y
+	out["era_margin_hi"] = _validate_float_range(out, "era_margin_hi", 0.30, 0.0, 0.60, warn, LBL)
+	out["era_margin_lo"] = _validate_float_range(out, "era_margin_lo", 0.05, 0.0, float(out["era_margin_hi"]), warn, LBL)
+	out["era_score_floor"] = _validate_float_range(out, "era_score_floor", 0.45, 0.20, 0.80, warn, LBL)
+	out["era_repeat_penalty"] = _validate_float_range(out, "era_repeat_penalty", 0.65, 0.30, 1.0, warn, LBL)
+	var mod_cap: float = _validate_float_range(out, "era_modifier_cap", 0.20, 0.05, 0.20, warn, LBL)
+	out["era_modifier_cap"] = mod_cap
+	out["gdp_baseline"] = _validate_float_range(out, "gdp_baseline", 250000.0, 1000.0, 1e9, warn, LBL)
+	out["auc_baseline"] = _validate_float_range(out, "auc_baseline", 50000.0, 1000.0, 1e9, warn, LBL)
+	out["great_power_slots"] = _validate_int_range(out, "great_power_slots", 6, 4, 8, warn, LBL)
+	out["great_sect_global_cap"] = _validate_int_range(out, "great_sect_global_cap", 9, 7, 12, warn, LBL)
+	out["promote_score_ratio"] = _validate_float_range(out, "promote_score_ratio", 0.50, 0.35, 1.20, warn, LBL)
+	out["promote_score_floor"] = _validate_float_range(out, "promote_score_floor", 1800.0, 100.0, 1e6, warn, LBL)
+	out["promote_sustain_years"] = _validate_int_range(out, "promote_sustain_years", 3, 1, 10, warn, LBL)
+	out["demote_score_ratio"] = _validate_float_range(out, "demote_score_ratio", 0.35, 0.10, 0.80, warn, LBL)
+	out["demote_sustain_years"] = _validate_int_range(out, "demote_sustain_years", 5, 1, 10, warn, LBL)
+	out["hegemony_ratio_threshold"] = _validate_float_range(out, "hegemony_ratio_threshold", 1.50, 1.25, 2.00, warn, LBL)
+	out["coalition_friction_slope"] = _validate_float_range(out, "coalition_friction_slope", 40.0, 10.0, 80.0, warn, LBL)
+	out["coalition_friction_cap"] = _validate_int_range(out, "coalition_friction_cap", 35, 10, 50, warn, LBL)
+	out["coalition_pact_bonus"] = _validate_float_range(out, "coalition_pact_bonus", 15.0, 0.0, 30.0, warn, LBL)
+	out["ruin_map_cap"] = _validate_int_range(out, "ruin_map_cap", 64, 16, 128, warn, LBL)
+	out["ruin_ledger_cap"] = _validate_int_range(out, "ruin_ledger_cap", 128, int(out["ruin_map_cap"]), 256, warn, LBL)
+	out["ruin_megabattle_casualties"] = _validate_int_range(out, "ruin_megabattle_casualties", 30, 15, 100, warn, LBL)
+	out["ruin_megabattle_high_realm_casualties"] = _validate_int_range(out, "ruin_megabattle_high_realm_casualties", 2, 1, 10, warn, LBL)
+	out["ruin_delve_cap"] = _validate_float_range(out, "ruin_delve_cap", 2500.0, 100.0, 50000.0, warn, LBL)
+	out["ruin_pool_salvage_cap"] = _validate_float_range(out, "ruin_pool_salvage_cap", 300.0, 10.0, 5000.0, warn, LBL)
+	out["min_active_markets"] = _validate_int_range(out, "min_active_markets", 1, 1, 16, warn, LBL)
+	out["dao_lineage_cap"] = _validate_int_range(out, "dao_lineage_cap", 128, 32, 256, warn, LBL)
+	out["lineage_cult_bonus_cap"] = _validate_float_range(out, "lineage_cult_bonus_cap", 0.08, 0.0, 0.08, warn, LBL)
+	out["lineage_bt_bonus_cap"] = _validate_float_range(out, "lineage_bt_bonus_cap", 0.03, 0.0, 0.03, warn, LBL)
+	out["annual_series_recent_annual_years"] = _validate_int_range(out, "annual_series_recent_annual_years", 200, 100, 250, warn, LBL)
+	out["annual_series_max_points"] = _validate_int_range(out, "annual_series_max_points", 250, 200, 300, warn, LBL)
+	out["annual_series_max_gz_bytes"] = _validate_int_range(out, "annual_series_max_gz_bytes", 25600, 4096, 35840, warn, LBL)
+
+	var raw_pw: Dictionary = out.get("power_weights", {}) as Dictionary if out.get("power_weights") is Dictionary else {}
+	var pw_norm: Dictionary = {
+		"w_realms": _validate_float_range(raw_pw, "w_realms", 1.0, 0.1, 10.0, warn, LBL),
+		"w_treasury": _validate_float_range(raw_pw, "w_treasury", 2.0, 0.1, 10.0, warn, LBL),
+		"w_territory": _validate_float_range(raw_pw, "w_territory", 1.6, 0.1, 10.0, warn, LBL),
+		"w_prestige": _validate_float_range(raw_pw, "w_prestige", 1.25, 0.1, 10.0, warn, LBL),
+		"p_r": [1, 8, 60, 400, 3000],
+	}
+	if raw_pw.get("p_r") is Array and (raw_pw["p_r"] as Array).size() >= 5:
+		var pr_out: Array = []
+		for i in 5:
+			pr_out.append(maxi(1, int((raw_pw["p_r"] as Array)[i])))
+		pw_norm["p_r"] = pr_out
+	out["power_weights"] = pw_norm
+
+	var lo_m: float = 1.0 - mod_cap
+	var hi_m: float = 1.0 + mod_cap
+	var arch_by_id: Dictionary = {}
+	var norm_archs: Array = []
+	var raw_archs_v: Variant = out.get("archetypes", null)
+	if raw_archs_v is Array:
+		for raw_a in raw_archs_v as Array:
+			if not (raw_a is Dictionary):
+				continue
+			var ad: Dictionary = (raw_a as Dictionary).duplicate(true)
+			var aid: String = str(ad.get("id", "")).strip_edges()
+			if aid == "" or arch_by_id.has(aid):
+				continue
+			var mods_raw: Dictionary = ad.get("modifiers", {}) as Dictionary if ad.get("modifiers") is Dictionary else {}
+			var mods_norm: Dictionary = {}
+			for mk in mods_raw:
+				var mks: String = str(mk).strip_edges()
+				if mks != "":
+					mods_norm[mks] = _validate_float_range(mods_raw, mks, 1.0, lo_m, hi_m, warn, LBL)
+			ad["id"] = aid
+			ad["modifiers"] = mods_norm
+			arch_by_id[aid] = ad
+			norm_archs.append(ad)
+	out["archetypes"] = norm_archs
+	out["archetypes_by_id"] = arch_by_id
 	return out

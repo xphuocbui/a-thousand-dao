@@ -75,6 +75,7 @@ const _TICK_STEPS: PackedStringArray = [
 	"S8b_ties",
 	"S9_traits",
 	"S10_news",
+	"S10b_ages",
 	"S11_prune",
 	"TOTAL",
 ]
@@ -768,6 +769,222 @@ static func _collect_cast_memories_and_bios(db: WorldDB) -> Dictionary:
 	}
 
 
+static func _collect_phase2_telemetry(
+	db: WorldDB, end_year: int, max_active_great_sects: int
+) -> Dictionary:
+	var w_led: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	var sects_tbl: Dictionary = db.table_view("sects")
+	var places_tbl: Dictionary = db.table_view("places")
+	var people_tbl: Dictionary = db.table_view("people")
+
+	var sect_name_of := func(sid: String) -> String:
+		if sid == "":
+			return ""
+		var sv: Variant = sects_tbl.get(sid, null)
+		return str((sv as Dictionary).get("name", sid)) if sv is Dictionary else sid
+
+	var place_name_of := func(plid: String) -> String:
+		if plid == "":
+			return ""
+		var pv: Variant = places_tbl.get(plid, null)
+		return str((pv as Dictionary).get("name", plid)) if pv is Dictionary else plid
+
+	var person_name_of := func(pid: String) -> String:
+		if pid == "":
+			return ""
+		var pv: Variant = people_tbl.get(pid, null)
+		return str((pv as Dictionary).get("name", pid)) if pv is Dictionary else pid
+
+	# 1. Dynamic Ages (`dynamic_eras`)
+	var raw_eras: Array = Array(w_led.get("dynamic_eras", []))
+	var dyn_eras_out: Array = []
+	var distinct_archetypes: Dictionary = {}
+	var eras_post_1350: int = 0
+	var short_lt_30y: int = 0
+	var over_75y: int = 0
+	for raw_e in raw_eras:
+		if not (raw_e is Dictionary):
+			continue
+		var de: Dictionary = raw_e as Dictionary
+		var aid: String = str(de.get("archetype_id", ""))
+		var sy: int = int(de.get("start_year", 0))
+		var ey: int = int(de.get("end_year", -1))
+		if aid != "":
+			distinct_archetypes[aid] = true
+		if sy >= 1350:
+			eras_post_1350 += 1
+		var dur: int = (ey - sy) if ey >= 0 else (end_year - sy)
+		if ey >= 0 and dur < 30:
+			short_lt_30y += 1
+		if dur > 75:
+			over_75y += 1
+		dyn_eras_out.append({
+			"id": str(de.get("id", "")),
+			"archetype_id": aid,
+			"ordinal": int(de.get("ordinal", 1)),
+			"start_year": sy,
+			"end_year": ey,
+			"duration_years": dur,
+			"trigger_reason": str(de.get("trigger_reason", "")),
+		})
+
+	# 2. Great Powers & Hegemony (`great_powers`)
+	var gp_v: Variant = w_led.get("great_powers", {})
+	var gp: Dictionary = gp_v as Dictionary if gp_v is Dictionary else {}
+	var raw_ranked: Array = Array(gp.get("ranked", []))
+	var top6_out: Array = []
+	for raw_r in raw_ranked:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var rsid: String = str(r.get("sect_id", ""))
+		top6_out.append({
+			"rank": int(r.get("rank", 0)),
+			"sect_id": rsid,
+			"sect_name": sect_name_of.call(rsid),
+			"power_score": snappedf(float(r.get("power_score", 0.0)), 0.01),
+			"regions": int(r.get("regions", 0)),
+			"members": int(r.get("members", 0)),
+			"treasury": snappedf(float(r.get("treasury", 0.0)), 0.01),
+		})
+
+	var raw_hist: Array = Array(gp.get("history", []))
+	var shifts_out: Array = []
+	var shifts_by_kind: Dictionary = {
+		"hegemon_change": 0,
+		"top6_enter": 0,
+		"top6_exit": 0,
+		"sect_promoted": 0,
+		"sect_demoted": 0,
+		"sect_shattered": 0,
+	}
+	for raw_h in raw_hist:
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h as Dictionary
+		var hk: String = str(h.get("kind", ""))
+		var hsid: String = str(h.get("sect_id", ""))
+		var hpsid: String = str(h.get("prev_sect_id", ""))
+		shifts_by_kind[hk] = int(shifts_by_kind.get(hk, 0)) + 1
+		shifts_out.append({
+			"year": int(h.get("year", 0)),
+			"kind": hk,
+			"sect_id": hsid,
+			"sect_name": sect_name_of.call(hsid),
+			"prev_sect_id": hpsid,
+			"prev_sect_name": sect_name_of.call(hpsid),
+			"rank": int(h.get("rank", 0)),
+		})
+	var heg_id: String = str(gp.get("hegemon_id", ""))
+	var heg_ratio: float = snappedf(float(gp.get("hegemony_ratio", 1.0)), 0.0001)
+
+	# 3. Permanent Ruins & Landmarks (`ruins`)
+	var raw_ruins: Array = Array(w_led.get("ruins", []))
+	var ruins_by_kind: Dictionary = {
+		"sect_fall": 0,
+		"mega_battle": 0,
+		"ht_fall": 0,
+		"god_shatter": 0,
+	}
+	var ruins_by_status: Dictionary = {
+		"ruined": 0,
+		"scarred_landmark": 0,
+	}
+	var ruins_map_active: int = 0
+	var ruins_out: Array = []
+	for raw_u in raw_ruins:
+		if not (raw_u is Dictionary):
+			continue
+		var u: Dictionary = raw_u as Dictionary
+		var rk: String = str(u.get("kind", ""))
+		var rs: String = str(u.get("status", "ruined"))
+		var rpl: String = str(u.get("place_id", ""))
+		var rsid2: String = str(u.get("source_sect_id", ""))
+		var rpid2: String = str(u.get("source_person_id", ""))
+		var ma: bool = bool(u.get("map_active", true))
+		ruins_by_kind[rk] = int(ruins_by_kind.get(rk, 0)) + 1
+		ruins_by_status[rs] = int(ruins_by_status.get(rs, 0)) + 1
+		if ma:
+			ruins_map_active += 1
+		ruins_out.append({
+			"id": str(u.get("id", "")),
+			"year": int(u.get("year", 0)),
+			"kind": rk,
+			"status": rs,
+			"place_id": rpl,
+			"place_name": place_name_of.call(rpl),
+			"source_sect_id": rsid2,
+			"source_sect_name": sect_name_of.call(rsid2),
+			"source_person_id": rpid2,
+			"source_person_name": person_name_of.call(rpid2),
+			"delve_count": int(u.get("delve_count", 0)),
+			"map_active": ma,
+			"market_detached": bool(u.get("market_detached", false)),
+		})
+
+	# 4. Historical Annual Series (`annual_series`)
+	var ser_v: Variant = w_led.get("annual_series", {})
+	var ser: Dictionary = ser_v as Dictionary if ser_v is Dictionary else {}
+	var ser_points: int = Array(ser.get("years", [])).size()
+	var ser_raw_buf: PackedByteArray = JSON.stringify(ser, "", false, true).to_utf8_buffer()
+	var ser_gz_buf: PackedByteArray = ser_raw_buf.compress(FileAccess.COMPRESSION_GZIP)
+	var ser_raw_bytes: int = ser_raw_buf.size()
+	var ser_gz_bytes: int = ser_gz_buf.size()
+	var ser_min_cov: float = INF
+	for cv in Array(ser.get("commons_min_cover", [])):
+		var fcv: float = float(cv)
+		if is_finite(fcv) and fcv >= 0.0:
+			ser_min_cov = minf(ser_min_cov, fcv)
+	var ser_min_cov_out: float = snappedf(ser_min_cov, 0.001) if ser_min_cov < INF else 0.0
+
+	var active_great_end: int = 0
+	for sv in sects_tbl.values():
+		if sv is Dictionary and str((sv as Dictionary).get("status", "")) == "active" and str((sv as Dictionary).get("kind", "")) == "great":
+			active_great_end += 1
+	var max_greats: int = maxi(max_active_great_sects, active_great_end)
+
+	var pass_eras: bool = dyn_eras_out.size() >= 3 and eras_post_1350 >= 1 and short_lt_30y == 0 and over_75y == 0
+	var pass_gp: bool = shifts_out.size() >= 2 and max_greats <= 9
+	var pass_ruins: bool = ruins_out.size() >= 2
+	var pass_series: bool = ser_points >= 200 and ser_gz_bytes < 25600
+	return {
+		"active_era_id": str(w_led.get("active_era_id", "")),
+		"dynamic_eras_total": dyn_eras_out.size(),
+		"dynamic_eras_distinct": distinct_archetypes.size(),
+		"dynamic_eras_post_1350": eras_post_1350,
+		"dynamic_eras_short_lt_30y": short_lt_30y,
+		"dynamic_eras_over_75y": over_75y,
+		"dynamic_eras": dyn_eras_out,
+		"great_power_shifts_total": shifts_out.size(),
+		"great_power_shifts_by_kind": shifts_by_kind,
+		"great_power_shifts": shifts_out,
+		"great_powers_top6": top6_out,
+		"hegemon_id": heg_id,
+		"hegemon_name": sect_name_of.call(heg_id),
+		"hegemony_ratio": heg_ratio,
+		"active_great_sects_end": active_great_end,
+		"max_active_great_sects": max_greats,
+		"permanent_ruins_total": ruins_out.size(),
+		"permanent_ruins_map_active": ruins_map_active,
+		"permanent_ruins_by_kind": ruins_by_kind,
+		"permanent_ruins_by_status": ruins_by_status,
+		"permanent_ruins": ruins_out,
+		"annual_series_points": ser_points,
+		"annual_series_raw_bytes": ser_raw_bytes,
+		"annual_series_gz_bytes": ser_gz_bytes,
+		"annual_series_commons_min_cover": ser_min_cov_out,
+		"pass_dynamic_eras_ge_3": dyn_eras_out.size() >= 3,
+		"pass_dynamic_eras_distinct_ge_3": distinct_archetypes.size() >= 3,
+		"pass_dynamic_eras_post_1350_ge_1": eras_post_1350 >= 1,
+		"pass_dynamic_eras_cadence": short_lt_30y == 0 and over_75y == 0,
+		"pass_great_power_shifts_ge_2": shifts_out.size() >= 2,
+		"pass_great_sect_cap_le_9": max_greats <= 9,
+		"pass_permanent_ruins_ge_2": ruins_out.size() >= 2,
+		"pass_annual_series_gz_lt_25600": ser_gz_bytes < 25600,
+		"pass_all_phase2_gates": pass_eras and pass_gp and pass_ruins and pass_series,
+	}
+
+
 func _run(cfg: Dictionary) -> int:
 	var t_wall0: int = Time.get_ticks_usec()
 	var seed_v: int = int(cfg["seed"])
@@ -980,6 +1197,10 @@ func _run(cfg: Dictionary) -> int:
 	var ht_max: int = ht_min
 	var ht_samples: Array = [ht_min]
 	var ht_final: int = ht_min
+	var max_active_great_sects: int = 0
+	for sv0 in session.db.table_view("sects").values():
+		if sv0 is Dictionary and str((sv0 as Dictionary).get("status", "")) == "active" and str((sv0 as Dictionary).get("kind", "")) == "great":
+			max_active_great_sects += 1
 
 	# Cast survival snapshots (both all cast_key cultivators and fixed featured cast)
 	var cast_survival: Dictionary = {
@@ -1305,6 +1526,13 @@ func _run(cfg: Dictionary) -> int:
 					if born_a_inf >= 1350 or born_b_inf >= 1350:
 						late1370_arcs_any_inferred += 1
 
+		# Track active Great Sect cap invariant every season (`<= 9`, AC-DA-05).
+		var active_greats_s: int = 0
+		for sv_s in session.db.table_view("sects").values():
+			if sv_s is Dictionary and str((sv_s as Dictionary).get("status", "")) == "active" and str((sv_s as Dictionary).get("kind", "")) == "great":
+				active_greats_s += 1
+		max_active_great_sects = maxi(max_active_great_sects, active_greats_s)
+
 		# Sample census bounds annually (every 4 seasons) and at exact milestone seasons
 		if s_i % spy == 0:
 			var c_yr: Dictionary = _collect_census(gd, session.db, session.year)
@@ -1439,6 +1667,7 @@ func _run(cfg: Dictionary) -> int:
 	var w_led_end: Dictionary = session.db.peek_record("world", WorldLedgers.WORLD_ID)
 	var dao_lineages_end: int = (w_led_end.get("dao_lineages", {}) as Dictionary).size() if w_led_end.get("dao_lineages") is Dictionary else 0
 	var dyn_tech_end: int = int(w_led_end.get("dynamic_techniques_count", 0))
+	var phase2_gates: Dictionary = _collect_phase2_telemetry(session.db, session.year, max_active_great_sects)
 
 	# Compute final state hash (flush SoA cleanly first)
 	session.db.to_dict(false)
@@ -1552,6 +1781,7 @@ func _run(cfg: Dictionary) -> int:
 			"dao_lineages_end": dao_lineages_end,
 			"dynamic_techniques_end": dyn_tech_end,
 		},
+		"phase2_gates": phase2_gates,
 	}
 
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
@@ -1708,6 +1938,43 @@ func _run(cfg: Dictionary) -> int:
 		milestones_started_total,
 		milestones_resolved_total,
 		dao_lineages_end,
+	])
+
+	var p2_eras_str_parts: PackedStringArray = PackedStringArray()
+	for raw_pe in Array(phase2_gates["dynamic_eras"]):
+		var pe: Dictionary = raw_pe as Dictionary
+		var pey: String = str(pe["end_year"]) if int(pe["end_year"]) >= 0 else "open"
+		p2_eras_str_parts.append("%s(%d-%s)" % [str(pe["archetype_id"]), int(pe["start_year"]), pey])
+	var p2_ruins_k: Dictionary = phase2_gates["permanent_ruins_by_kind"] as Dictionary
+	var p2_ruins_s: Dictionary = phase2_gates["permanent_ruins_by_status"] as Dictionary
+	var p2_top6_parts: PackedStringArray = PackedStringArray()
+	for raw_t6 in Array(phase2_gates["great_powers_top6"]):
+		var t6: Dictionary = raw_t6 as Dictionary
+		p2_top6_parts.append("#%d:%s(%.0f)" % [int(t6["rank"]), str(t6["sect_id"]), float(t6["power_score"])])
+	print("[Gate2 Phase2] seed=%d | eras=%d (distinct=%d, post1350=%d, lt30=%d, gt75=%d) [%s] | gp_shifts=%d (max_greats=%d, heg=%s ratio=%.3f) [%s] | ruins=%d (map=%d | sect_fall=%d mega=%d ht=%d | ruined=%d scarred=%d) | series=%d pts (%d B gz / %d B raw) | pass_all=%s" % [
+		seed_v,
+		int(phase2_gates["dynamic_eras_total"]),
+		int(phase2_gates["dynamic_eras_distinct"]),
+		int(phase2_gates["dynamic_eras_post_1350"]),
+		int(phase2_gates["dynamic_eras_short_lt_30y"]),
+		int(phase2_gates["dynamic_eras_over_75y"]),
+		", ".join(p2_eras_str_parts),
+		int(phase2_gates["great_power_shifts_total"]),
+		int(phase2_gates["max_active_great_sects"]),
+		str(phase2_gates["hegemon_id"]) if str(phase2_gates["hegemon_id"]) != "" else "none",
+		float(phase2_gates["hegemony_ratio"]),
+		", ".join(p2_top6_parts),
+		int(phase2_gates["permanent_ruins_total"]),
+		int(phase2_gates["permanent_ruins_map_active"]),
+		int(p2_ruins_k.get("sect_fall", 0)),
+		int(p2_ruins_k.get("mega_battle", 0)),
+		int(p2_ruins_k.get("ht_fall", 0)),
+		int(p2_ruins_s.get("ruined", 0)),
+		int(p2_ruins_s.get("scarred_landmark", 0)),
+		int(phase2_gates["annual_series_points"]),
+		int(phase2_gates["annual_series_gz_bytes"]),
+		int(phase2_gates["annual_series_raw_bytes"]),
+		str(phase2_gates["pass_all_phase2_gates"]),
 	])
 
 	print("[Gate2 Grand-Sim v2] seed=%d | pool_min=%.3fs (dips=%d) | HT=%d/%d/%d/final=%d | cast_beat_yr p50=%.2f p95=%.2f p99=%.2f | arc_climax=%d | sav=%.2fMiB gz / %.2fMiB utf8 / %.0fms | tick=%.1fms (p99=%.1fms)" % [

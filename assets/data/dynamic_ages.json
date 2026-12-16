@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "initial_era_id": "great_compact",
+  "era_min_years": 30,
+  "era_soft_min_years": 35,
+  "era_max_years": 75,
+  "era_margin_hi": 0.30,
+  "era_margin_lo": 0.05,
+  "era_score_floor": 0.45,
+  "era_repeat_penalty": 0.65,
+  "era_modifier_cap": 0.20,
+  "gdp_baseline": 250000.0,
+  "auc_baseline": 50000.0,
+  "great_power_slots": 6,
+  "great_sect_global_cap": 9,
+  "promote_score_ratio": 0.35,
+  "promote_score_floor": 1500.0,
+  "promote_sustain_years": 3,
+  "demote_score_ratio": 0.35,
+  "demote_sustain_years": 5,
+  "hegemony_ratio_threshold": 1.50,
+  "coalition_friction_slope": 40.0,
+  "coalition_friction_cap": 35,
+  "coalition_pact_bonus": 15.0,
+  "power_weights": {
+    "w_realms": 1.0,
+    "w_treasury": 2.0,
+    "w_territory": 1.6,
+    "w_prestige": 1.25,
+    "p_r": [1, 8, 60, 400, 3000]
+  },
+  "ruin_map_cap": 64,
+  "ruin_ledger_cap": 128,
+  "ruin_megabattle_casualties": 20,
+  "ruin_megabattle_high_realm_casualties": 2,
+  "ruin_delve_cap": 2500.0,
+  "ruin_pool_salvage_cap": 300.0,
+  "min_active_markets": 1,
+  "dao_lineage_cap": 128,
+  "lineage_cult_bonus_cap": 0.08,
+  "lineage_bt_bonus_cap": 0.03,
+  "annual_series_recent_annual_years": 200,
+  "annual_series_max_points": 250,
+  "annual_series_max_gz_bytes": 25600,
+  "annual_series_max_gz_bytes_500y": 35840,
+  "archetypes": [
+    {
+      "id": "warring_sects",
+      "modifiers": {
+        "war_mult": 1.15,
+        "weariness_mult": 0.85,
+        "trade_mult": 0.90,
+        "bt_mult": 1.0,
+        "qi_mult": 1.0,
+        "crisis_mult": 1.05,
+        "cult_mult": 1.0,
+        "peace_mult": 0.90,
+        "arc_martial_mult": 1.20
+      }
+    },
+    {
+      "id": "immortal_ascendance",
+      "modifiers": {
+        "war_mult": 1.0,
+        "weariness_mult": 1.0,
+        "trade_mult": 1.0,
+        "bt_mult": 1.15,
+        "qi_mult": 1.10,
+        "crisis_mult": 1.0,
+        "cult_mult": 1.10,
+        "peace_mult": 1.0,
+        "secret_realm_mult": 1.15
+      }
+    },
+    {
+      "id": "golden_trade",
+      "modifiers": {
+        "war_mult": 0.90,
+        "weariness_mult": 1.05,
+        "trade_mult": 1.15,
+        "bt_mult": 1.0,
+        "qi_mult": 1.0,
+        "crisis_mult": 0.95,
+        "cult_mult": 1.0,
+        "peace_mult": 1.05,
+        "auction_mult": 1.20
+      }
+    },
+    {
+      "id": "demon_tide",
+      "modifiers": {
+        "war_mult": 1.10,
+        "weariness_mult": 0.95,
+        "trade_mult": 0.90,
+        "bt_mult": 1.0,
+        "qi_mult": 0.95,
+        "crisis_mult": 1.20,
+        "cult_mult": 1.0,
+        "peace_mult": 0.90,
+        "hazard_mult": 1.15
+      }
+    },
+    {
+      "id": "waning_qi",
+      "modifiers": {
+        "war_mult": 1.05,
+        "weariness_mult": 1.05,
+        "trade_mult": 0.90,
+        "bt_mult": 0.90,
+        "qi_mult": 0.85,
+        "crisis_mult": 1.05,
+        "cult_mult": 0.90,
+        "peace_mult": 0.95,
+        "ruin_pilgrimage_mult": 1.20
+      }
+    },
+    {
+      "id": "great_compact",
+      "modifiers": {
+        "war_mult": 0.85,
+        "weariness_mult": 1.10,
+        "trade_mult": 1.05,
+        "bt_mult": 1.0,
+        "qi_mult": 1.0,
+        "crisis_mult": 0.90,
+        "cult_mult": 1.0,
+        "peace_mult": 1.15,
+        "great_project_mult": 1.15
+      }
+    }
+  ]
+}

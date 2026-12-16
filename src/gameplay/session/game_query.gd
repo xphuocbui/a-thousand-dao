@@ -14,6 +14,7 @@ const _QueryCompanions := preload("res://src/gameplay/session/query_companions.g
 const _QueryTalismans := preload("res://src/gameplay/session/query_talismans.gd")
 const _QueryGreatProjects := preload("res://src/gameplay/session/query_great_projects.gd")
 const _QueryChronicle := preload("res://src/gameplay/session/query_chronicle.gd")
+const _QueryGrandSim := preload("res://src/gameplay/session/query_grand_sim.gd")
 const _WorldLedgers := preload("res://src/gameplay/world/world_ledgers.gd")
 const _AdvisorFocus := preload("res://src/gameplay/session/advisor_focus.gd")
 const _SessionSuccession := preload("res://src/gameplay/session/session_succession.gd")
@@ -14217,11 +14218,55 @@ static func biography(s: GameSession, pid: String, opts: Dictionary = {}) -> Dic
 
 
 ## Read-only. Paginated reads for unified World History Ledgers across
-## `tab in ["eras", "wars", "dynasties", "artifacts"]`. Delegates to [QueryChronicle.world_ledgers],
-## returning deep copies with live era merge, diacritic-folded search (`TextNorm.fold()`),
-## filter/sort/pagination, and bounded session-scoped caching. Safe when `s.player == null`.
-static func world_ledgers(s: GameSession, tab: String, opts: Dictionary = {}) -> Dictionary:
-	return _QueryChronicle.world_ledgers(s, tab, opts)
+## `tab in ["eras", "wars", "dynasties", "artifacts", "ledger"]`. Accepts either
+## `world_ledgers(s, "eras", opts)` or `world_ledgers(s, {"tab": "ledger", ...})`
+## (`ADR-0017` 2026-12-16 Addendum). Delegates `"ledger"` to [QueryGrandSim.world_ledgers_ledger_tab]
+## (`< 3 ms`) and historical tabs to [QueryChronicle.world_ledgers], returning deep copies.
+## Safe when `s.player == null`.
+static func world_ledgers(s: GameSession, tab_or_opts: Variant = "eras", opts: Dictionary = {}) -> Dictionary:
+	var tab_s: String = "eras"
+	var eff_opts: Dictionary = opts
+	if tab_or_opts is Dictionary:
+		eff_opts = (tab_or_opts as Dictionary).duplicate(false)
+		if not opts.is_empty():
+			for ok in opts:
+				if not eff_opts.has(ok):
+					eff_opts[ok] = opts[ok]
+		tab_s = str(eff_opts.get("tab", "eras")).strip_edges().to_lower()
+	else:
+		tab_s = str(tab_or_opts).strip_edges().to_lower()
+	if tab_s == "":
+		tab_s = "eras"
+	if tab_s == "ledger":
+		return _QueryGrandSim.world_ledgers_ledger_tab(s, eff_opts)
+	return _QueryChronicle.world_ledgers(s, tab_s, eff_opts)
+
+
+## Read-only. High-speed cached continent-wide cultivator finder (`CharacterFinderWindow`,
+## `< 8 ms` cold / `< 0.5 ms` cached on 5,000+ living NPCs, `50`-row pages, `TextNorm.fold()`
+## Vietnamese/English diacritic-insensitive search, 4 Quick Preset Chips; `ADR-0006`, `ADR-0010`,
+## `ADR-0017` 2026-12-16 Addendum). Always returns a deep copy; safe when `s.player == null`.
+static func find_characters(
+	s: GameSession, filters: Dictionary = {}, sort: Dictionary = {}, page: int = 0
+) -> Dictionary:
+	return _QueryGrandSim.find_characters(s, filters, sort, page)
+
+
+## Read-only. Cached strategic map lens overlay DTO (`< 5 ms` per lens; `ADR-0006`, `ADR-0017`
+## 2026-12-16 Addendum) for Grand-Sim v2 lenses `"sect_realms"`, `"live_dramas"`,
+## `"titans_relics"`, and `"legacy_ruins"`. Always returns a deep copy; safe when `s.player == null`.
+static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}) -> Dictionary:
+	return _QueryGrandSim.map_lens_data(s, lens_id, opts)
+
+
+## Read-only. Grand-Sim v2 Character Biography enrichment DTO for [param pid]: localized structured
+## `memories` (`<= 16` via `ProseComposer`), live 2-beat `active_milestone` Ambition strip,
+## clickable 3-generation Blood / Sư Môn `lineage_tree`, and `dao_lineage` summary (`ADR-0006`,
+## `ADR-0010`, `ADR-0017` 2026-12-16 Addendum). Always returns a deep copy; safe when `s.player == null`.
+static func character_biography_v2(
+	s: GameSession, pid: String, opts: Dictionary = {}
+) -> Dictionary:
+	return _QueryGrandSim.character_biography_v2(s, pid, opts)
 
 
 const _HISTORICAL_BORDER_PALETTE: Array[String] = [

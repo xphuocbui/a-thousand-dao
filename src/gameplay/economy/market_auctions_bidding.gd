@@ -1669,6 +1669,9 @@ static func create_announced_auction(
 	var arng := RandomNumberGenerator.new()
 	arng.seed = RngUtils.stable_hash("mkt_auc_lots:%d:%s:%d" % [game_seed, place_id, fire_s])
 	var target_lots: int = arng.randi_range(min_lots, maxi(min_lots, int(cfg.get("max_lots", 8))))
+	var era_auc_mult: float = DynamicAgesEngine.active_modifier(db, "auction_mult", gd)
+	if not is_equal_approx(era_auc_mult, 1.0):
+		target_lots = maxi(1, roundi(float(target_lots) * era_auc_mult))
 	var lots: Array = []
 	var lot_seq: int = 0
 	var auc_owner_id: String = _Pool.auction_owner(auc_id)

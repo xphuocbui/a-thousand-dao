@@ -113,6 +113,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	StorytellerRules.ensure_default(_db, _gd)
 	WorldLedgers.seed_from_history(_db, _gd)
 	DaoLineages.bootstrap_initial_lineages(_db, current_year)
+	DynamicAgesEngine.bootstrap_y1200(_db, _gd)
 	var arc_seed: int = int(_seed) if _seed.is_valid_int() else int(RngUtils.stable_hash(_seed))
 	_NpcArcEngine.bootstrap_y1200(_db, _gd, arc_seed, current_year * spy)
 	WorldTicker.warm_world_caches(_gd, _db)

@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "dynamic_ages",
+  "records": {
+    "warring_sects": {
+      "name": "Loạn Thế Tông Môn",
+      "short_name": "Loạn Thế",
+      "subtitle": "Loạn Thế Tông Môn",
+      "desc": "Tranh chấp biên cảnh, huyết hải thâm thù và dã tâm bá quyền đẩy toàn đại lục vào vòng xoáy chiến hỏa liên miên.",
+      "modifier_summary": "Ý chí khai chiến +15%, mỏi mệt chiến tranh -15%, thương mậu biên giới -10%, biến cục võ đạo +20%."
+    },
+    "immortal_ascendance": {
+      "name": "Tiên Đạo Hưng Thịnh",
+      "short_name": "Tiên Đạo",
+      "subtitle": "Tiên Đạo Hưng Thịnh",
+      "desc": "Cao thủ Nguyên Anh và Hóa Thần lớp lớp xuất hiện khi linh triều dâng cao và bình cảnh dễ dàng bị phá vỡ.",
+      "modifier_summary": "Tốc độ tu luyện +10%, đà đột phá +15%, linh khí thiên địa +10%, hoạt động Bí Cảnh +15%."
+    },
+    "golden_trade": {
+      "name": "Thương Đạo Phồn Vinh",
+      "short_name": "Thương Đạo",
+      "subtitle": "Thương Đạo Phồn Vinh",
+      "desc": "Hải lộ thái bình, thương hội tấp nập và các đại hội đấu giá gắn kết phường thị khắp các châu trong phồn hoa.",
+      "modifier_summary": "Lưu thông thương mậu +15%, quy mô đấu giá +20%, ý chí khai chiến -10%, xu hướng hòa bình +5%."
+    },
+    "demon_tide": {
+      "name": "Ma Triều Xâm Lấn",
+      "short_name": "Ma Triều",
+      "subtitle": "Ma Triều Xâm Lấn",
+      "desc": "Thú triều bùng phát, biên cảnh đại loạn và ma khí lan tràn thử thách mọi sơn môn cùng tiền đồn biên ải.",
+      "modifier_summary": "Áp lực kiếp nạn +20%, hiểm họa biên giới +15%, ý chí khai chiến +10%, thương mậu -10%."
+    },
+    "waning_qi": {
+      "name": "Linh Khí Suy Vi",
+      "short_name": "Linh Khí Suy",
+      "subtitle": "Linh Khí Suy Vi",
+      "desc": "Linh mạch cạn dần và tài nguyên khan hiếm thúc đẩy tu sĩ đổ xô tầm bảo tại các di tích cổ xưa.",
+      "modifier_summary": "Tốc độ tu luyện -10%, đà đột phá -10%, linh khí thiên địa -15%, tầm bảo di tích +20%."
+    },
+    "great_compact": {
+      "name": "Đại Ước Thái Bình",
+      "short_name": "Đại Ước",
+      "subtitle": "Đại Ước Thái Bình",
+      "desc": "Hòa bình bền vững, minh ước được tôn trọng và công khố vững mạnh giúp các tông môn kiến tạo đại công trình lưu danh.",
+      "modifier_summary": "Xu hướng hòa bình +15%, tiến độ Đại Công Trình +15%, ý chí khai chiến -15%, áp lực kiếp nạn -10%."
+    },
+    "great_powers_title": {
+      "name": "Lục Đại Thế Lực",
+      "desc": "Sáu Đại Tông Môn hàng đầu đại lục xếp hạng theo thực lực tu sĩ, quốc khố, lãnh thổ và uy vọng."
+    },
+    "hegemon_badge": {
+      "name": "Bá Chủ Đại Lục",
+      "desc": "Thực lực tông môn vượt quá 1,5 lần đối thủ đứng nhì, khơi dậy tâm lý liên minh kiềm chế từ các Đại Thế Lực khác."
+    },
+    "coalition_warning": {
+      "name": "Áp Lực Liên Minh Phản Bá",
+      "desc": "Các Đại Thế Lực đối địch siết chặt minh ước phòng thủ mỗi khi một bá chủ vượt trội xuất hiện."
+    },
+    "shift_hegemon_change": {
+      "name": "Bá Chủ Đăng Đỉnh",
+      "desc": "{sect} đã vươn lên chiếm giữ ngôi vị đứng đầu không thể tranh cãi giữa các Đại Thế Lực."
+    },
+    "shift_top6_enter": {
+      "name": "Gia Nhập Lục Đại Thế Lực",
+      "desc": "{sect} đã tiến vào hàng ngũ sáu Đại Thế Lực hàng đầu đại lục."
+    },
+    "shift_top6_exit": {
+      "name": "Rời Khỏi Lục Đại Thế Lực",
+      "desc": "{sect} đã rơi khỏi bảng xếp hạng sáu Đại Thế Lực hàng đầu đại lục."
+    },
+    "shift_sect_promoted": {
+      "name": "Thăng Hạng Đại Tông Môn",
+      "desc": "{sect} đã từ tiểu tông môn quật khởi, chính thức tấn thăng hàng ngũ Đại Tông Môn."
+    },
+    "shift_sect_demoted": {
+      "name": "Giáng Hạng Khỏi Đại Tông",
+      "desc": "{sect} đã mất vị thế Đại Tông Môn sau thời gian dài suy yếu."
+    },
+    "shift_sect_shattered": {
+      "name": "Đại Tông Môn Diệt Vong",
+      "desc": "{sect} đã hoàn toàn sụp đổ, chỉ còn lại phế tích trường tồn trên đại lục."
+    },
+    "ruin_kind_sect_fall": {
+      "name": "Di Tích Tông Môn Diệt Vong",
+      "desc": "Điện các đổ nát và trận trụ vỡ vụn nơi một Đại Tông Môn từng sừng sững."
+    },
+    "ruin_kind_mega_battle": {
+      "name": "Cổ Chiến Trường",
+      "desc": "Đất cháy sém và chiến kỳ gãy nát ghi dấu một đại chiến kinh thiên động địa."
+    },
+    "ruin_kind_ht_fall": {
+      "name": "Nơi Hóa Thần Vẫn Lạc",
+      "desc": "Vùng đất mãi mang đạo vận dư ba từ phút vẫn lạc của một bậc đại năng Hóa Thần."
+    },
+    "ruin_kind_god_shatter": {
+      "name": "Thánh Địa Tan Vỡ",
+      "desc": "Phế tích kinh hoàng lưu lại khi một Đại Tông Môn bị nghiền nát trong chớp mắt."
+    },
+    "ruin_status_ruined": {
+      "name": "Di Tích Vĩnh Viễn",
+      "desc": "Phường thị và thương lộ đã đứt gãy; tu sĩ thám hiểm có thể tìm kiếm bảo khố còn sót lại."
+    },
+    "ruin_status_scarred_landmark": {
+      "name": "Địa Danh Mang Sẹo",
+      "desc": "Dù tông môn xưa đã sụp đổ, thương nhân sống sót vẫn giữ phường thị trọng yếu của đại lục tiếp tục vận hành."
+    },
+    "ruin_title_sect_fall": {
+      "name": "Di Chỉ {sect}",
+      "desc": "Cựu sơn môn của {sect} tại {place}."
+    },
+    "ruin_title_mega_battle": {
+      "name": "Chiến Trường {place}",
+      "desc": "Cổ chiến trường hình thành sau trận đại chiến tại {place}."
+    },
+    "ruin_title_ht_fall": {
+      "name": "Nơi {actor} Vẫn Lạc",
+      "desc": "Di tích lưu lại sau khi {actor} vẫn lạc tại {place}."
+    },
+    "ruin_title_god_shatter": {
+      "name": "Phế Tích Sơn Môn {sect}",
+      "desc": "Sơn môn tan vỡ của {sect} tại {place}."
+    }
+  }
+}

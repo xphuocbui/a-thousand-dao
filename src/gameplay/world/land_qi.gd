@@ -62,7 +62,7 @@ static func effective_base_density(
 			base_d = float(qi_d["land_density"])
 	var res_d: float = base_d * divine_mult(place) if place.has("qi_mult_divine") else base_d
 	if db != null:
-		var world_qi: float = StorytellerRules.mult(db, "qi_mult")
+		var world_qi: float = StorytellerRules.mult(db, "qi_mult") * DynamicAgesEngine.active_modifier(db, "qi_mult")
 		if not is_equal_approx(world_qi, 1.0):
 			res_d *= world_qi
 	return res_d
@@ -268,7 +268,9 @@ static func stacked_density(
 		if (not qi.is_empty() or has_gp)
 		else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
 	)
-	var world_qi_mult: float = StorytellerRules.mult(db, "qi_mult", gd) if db != null else 1.0
+	var world_qi_mult: float = (
+		StorytellerRules.mult(db, "qi_mult", gd) * DynamicAgesEngine.active_modifier(db, "qi_mult", gd)
+	) if db != null else 1.0
 	var has_world_qi: bool = not is_equal_approx(world_qi_mult, 1.0)
 	var eff_d4: float = d4 * world_qi_mult if has_world_qi else d4
 	var cap: float = INF

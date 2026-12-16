@@ -51,6 +51,19 @@ const OBSERVER_STATE_RECORD_ID := "w_observer_state"
 const FRONTEND_OBSERVER_SPEEDS := ["1x", "4x", "10x"]
 const FRONTEND_AUTO_PAUSE_PRESETS := ["quiet", "story", "everything", "custom"]
 const FRONTEND_TRAVELER_FILTERS := ["off", "watched", "arc_leads", "elites"]
+const FRONTEND_MAP_LENSES := [
+	"sect_realms",
+	"live_dramas",
+	"titans_relics",
+	"legacy_ruins",
+	"terrain",
+	"development",
+	"goods",
+	"diplomatic_war",
+	"market_auctions",
+	"qi_danger",
+]
+const DEFAULT_OBSERVER_MAP_LENS := "sect_realms"
 const FRONTEND_AUTO_PAUSE_TRIGGER_KEYS := [
 	"watched_npc_death",
 	"watched_npc_duel",
@@ -65,6 +78,8 @@ const FRONTEND_AUTO_PAUSE_TRIGGER_KEYS := [
 	"world_artifact_forged_or_claimed",
 	"world_era_change",
 	"run_until_target_reached",
+	"era_shift",
+	"great_power_shift",
 ]
 const FRONTEND_AUTO_PAUSE_DEFAULTS := {
 	"watched_npc_death": true,
@@ -80,6 +95,8 @@ const FRONTEND_AUTO_PAUSE_DEFAULTS := {
 	"world_artifact_forged_or_claimed": false,
 	"world_era_change": true,
 	"run_until_target_reached": true,
+	"era_shift": true,
+	"great_power_shift": true,
 	"preset": "story",
 	"spoiler_safe_duels": true,
 }
@@ -826,12 +843,14 @@ func cache_put(key: String, value: Variant) -> void:
 	_read_cache[key] = value
 
 
-## Validates the unified 8-key ADR-0007 `"frontend"` save block (4 shipped mortal keys: `outliner_pins`,
-## `focus_baselines`, `once_per_bottleneck`, `once_per_lifespan`; 4 canonical observer keys:
-## `observer_last_run_speed`, `observer_auto_pause` [15 allowlisted sub-keys], `observer_drawer_open`,
-## `map_traveler_filter`) independently per field with safe typed fallbacks so missing or corrupted
-## keys never crash load (ADR-0007, ADR-0017 Decision 6.2, AC-GL-23, AC-OG-26). Pure static helper;
-## never stored on `GameSession` or serialized by `to_dict()`.
+## Validates the unified ADR-0007 `"frontend"` save block (4 shipped mortal keys: `outliner_pins`,
+## `focus_baselines`, `once_per_bottleneck`, `once_per_lifespan`; canonical observer/map keys:
+## `observer_last_run_speed`, `observer_auto_pause` [17 allowlisted sub-keys: 15 triggers incl.
+## `era_shift` & `great_power_shift` + `preset` + `spoiler_safe_duels`], `observer_drawer_open`,
+## `map_traveler_filter`, `observer_map_lens` [10 allowlisted lenses, default `"sect_realms"`])
+## independently per field with safe typed fallbacks so missing or corrupted keys never crash load
+## (ADR-0007 2026-12-16 Addendum, ADR-0017 Decision 6.2, AC-GL-23, AC-OG-26, AC-OG-29). Pure static
+## helper; never stored on `GameSession` or serialized by `to_dict()`.
 ## Read-only.
 static func validate_frontend_block(block: Variant) -> Dictionary:
 	var out: Dictionary = {
@@ -843,6 +862,7 @@ static func validate_frontend_block(block: Variant) -> Dictionary:
 		"observer_auto_pause": FRONTEND_AUTO_PAUSE_DEFAULTS.duplicate(true),
 		"observer_drawer_open": false,
 		"map_traveler_filter": {"mortal": "off", "observer": "watched"},
+		"observer_map_lens": DEFAULT_OBSERVER_MAP_LENS,
 	}
 	if not (block is Dictionary):
 		return out
@@ -881,11 +901,13 @@ static func validate_frontend_block(block: Variant) -> Dictionary:
 	if raw_ap is Dictionary:
 		var ap_d: Dictionary = raw_ap as Dictionary
 		var clean_ap: Dictionary = FRONTEND_AUTO_PAUSE_DEFAULTS.duplicate(true)
+		if ap_d.has("preset") and ap_d["preset"] is String and FRONTEND_AUTO_PAUSE_PRESETS.has(str(ap_d["preset"])):
+			clean_ap["preset"] = str(ap_d["preset"])
+		if str(clean_ap["preset"]) == "quiet":
+			clean_ap["great_power_shift"] = false
 		for tk in FRONTEND_AUTO_PAUSE_TRIGGER_KEYS:
 			if ap_d.has(tk) and ap_d[tk] is bool:
 				clean_ap[tk] = bool(ap_d[tk])
-		if ap_d.has("preset") and ap_d["preset"] is String and FRONTEND_AUTO_PAUSE_PRESETS.has(str(ap_d["preset"])):
-			clean_ap["preset"] = str(ap_d["preset"])
 		if ap_d.has("spoiler_safe_duels") and ap_d["spoiler_safe_duels"] is bool:
 			clean_ap["spoiler_safe_duels"] = bool(ap_d["spoiler_safe_duels"])
 		out["observer_auto_pause"] = clean_ap
@@ -905,6 +927,9 @@ static func validate_frontend_block(block: Variant) -> Dictionary:
 		):
 			clean_tf["observer"] = str(tf_d["observer"])
 		out["map_traveler_filter"] = clean_tf
+	var raw_lens: Variant = d.get("observer_map_lens", d.get("map_lens", null))
+	if raw_lens is String and FRONTEND_MAP_LENSES.has(str(raw_lens)):
+		out["observer_map_lens"] = str(raw_lens)
 	return out
 
 
@@ -14968,6 +14993,9 @@ func _effective_auto_pause_prefs(raw_prefs: Dictionary) -> Dictionary:
 	if not FRONTEND_AUTO_PAUSE_PRESETS.has(preset_name):
 		preset_name = "story"
 	out["preset"] = preset_name
+	if preset_name == "quiet":
+		out["era_shift"] = true
+		out["great_power_shift"] = false
 	if gd != null and preset_name != "custom":
 		var presets_v: Variant = gd.observer_mode().get("presets", null)
 		if presets_v is Dictionary and (presets_v as Dictionary).has(preset_name):
@@ -15188,6 +15216,24 @@ func _event_matches_auto_pause(
 			return {"matched": true}
 		"world_era_change":
 			return {"matched": true}
+		"era_shift":
+			return {"matched": true}
+		"great_power_shift":
+			var gp_kind: String = str(data.get("kind", data.get("shift_kind", ""))).strip_edges().to_lower()
+			if gp_kind == "":
+				var prose_v: Variant = data.get("prose", null)
+				if prose_v is Dictionary and (prose_v as Dictionary).get("slots") is Dictionary:
+					gp_kind = str(((prose_v as Dictionary)["slots"] as Dictionary).get("kind", "")).strip_edges().to_lower()
+			var gp_triggers: bool = (
+				bool(data.get("is_hegemon_change", false))
+				or bool(data.get("was_top6", false))
+				or bool(data.get("is_top6", false))
+				or gp_kind in ["hegemon_change", "top6_enter", "top6_exit"]
+			)
+			if not gp_triggers:
+				return {}
+			var gp_sid: String = str(data.get("sect_id", refs.get("s1", "")))
+			return {"matched": true, "sect_id": gp_sid}
 		_:
 			return {}
 
@@ -15502,10 +15548,22 @@ func _format_observer_event_headline(ev: Dictionary, tkey: String, m: Dictionary
 				return "%s · %s" % [p0, arc_nm]
 			if arc_nm != "":
 				return arc_nm
-		"era_dao_congress", "era_apex_cultivator", "era_spirit_vein_surge", "era_frontier_omen":
-			var era_nm: String = str(ev_data.get("era_name", ev_data.get("title", ""))).strip_edges()
+		"era_dao_congress", "era_apex_cultivator", "era_spirit_vein_surge", "era_frontier_omen", "dynamic_era_shift":
+			if ProseComposer.has_composer_payload(ev):
+				var comp_era: String = ProseComposer.compose_event(null, ev, db, "vi" if is_vi else "en")
+				if not comp_era.is_empty():
+					return comp_era
+			var era_nm: String = str(ev_data.get("era_name", ev_data.get("title", ev_data.get("archetype_id", "")))).strip_edges()
 			if era_nm != "":
 				return ("Kỷ nguyên mới: %s" % era_nm) if is_vi else ("New era began: %s" % era_nm)
+		"great_power_shift":
+			if ProseComposer.has_composer_payload(ev):
+				var comp_gp: String = ProseComposer.compose_event(null, ev, db, "vi" if is_vi else "en")
+				if not comp_gp.is_empty():
+					return comp_gp
+			if s0 != "":
+				return ("Biến động Đại Thế Lực: %s" % s0) if is_vi else ("Great Power shift: %s" % s0)
+			return "Biến động Đại Thế Lực" if is_vi else "Great Power shift"
 
 	var subj: String = p0 if p0 != "" else (s0 if s0 != "" else pl0)
 	var ev_lbl: String = ev_type.replace("_", " ").capitalize() if ev_type != "" else tkey.replace("_", " ").capitalize()
@@ -15551,6 +15609,8 @@ func _auto_pause_catalog() -> Array:
 		{"key": "world_artifact_forged_or_claimed", "priority": 11, "event_types": ["artifact_forged", "artifact_claimed", "artifact_looted", "artifact_transferred"]},
 		{"key": "world_era_change", "priority": 12, "event_types": ["era_dao_congress", "era_apex_cultivator", "era_spirit_vein_surge", "era_frontier_omen"]},
 		{"key": "run_until_target_reached", "priority": 13, "synthetic": true, "event_types": []},
+		{"key": "era_shift", "priority": 14, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["dynamic_era_shift"]},
+		{"key": "great_power_shift", "priority": 15, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["great_power_shift"]},
 	]
 
 
@@ -15559,6 +15619,14 @@ func _auto_pause_catalog_index() -> Dictionary:
 	if not _ap_cat_cache.is_empty() and is_same(_ap_cat_cache.get("_src", null), raw_cat):
 		return _ap_cat_cache
 	var sorted_cat: Array = raw_cat.duplicate()
+	var seen_keys: Dictionary = {}
+	for existing_v in sorted_cat:
+		if existing_v is Dictionary:
+			seen_keys[str((existing_v as Dictionary).get("key", ""))] = true
+	if not seen_keys.has("era_shift"):
+		sorted_cat.append({"key": "era_shift", "priority": 14, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["dynamic_era_shift"]})
+	if not seen_keys.has("great_power_shift"):
+		sorted_cat.append({"key": "great_power_shift", "priority": 15, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["great_power_shift"]})
 	sorted_cat.sort_custom(
 		func(a: Variant, b: Variant) -> bool:
 			return int((a as Dictionary).get("priority", 99)) < int((b as Dictionary).get("priority", 99))
@@ -15691,7 +15759,7 @@ func _evaluate_run_until(
 				var et: String = str(ev.get("type", ""))
 				var data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data", null) is Dictionary else {}
 				if (
-					et in ["era_dao_congress", "era_apex_cultivator", "era_spirit_vein_surge", "era_frontier_omen"]
+					et in ["era_dao_congress", "era_apex_cultivator", "era_spirit_vein_surge", "era_frontier_omen", "dynamic_era_shift"]
 					or _has_world_eras_payload(data)
 				):
 					reached = true

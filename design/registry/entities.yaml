@@ -4623,9 +4623,9 @@ formulas:
       - sect_dynasty_renown
     output_range: "[0.0, inf)"
     expression: "w_realms * (sum(n_{s,r} * p_r) + 0.25 * sum_vassal(R_v)) + w_treasury * 100.0 * ln(1.0 + max(0.0, treasury_s) / 10000.0) + w_territory * (350.0 * regions_held + 45.0 * active_sites + 180.0 * completed_great_projects) + w_prestige * (30.0 * (H_s + I_s + M_s + Tr_s) + 80.0 * pacts + 50.0 * recent_war_wins_20y + 0.5 * sect_dynasty_renown)"
-    notes: "Dynamic Ages Formula B: Spring composite Great Power ranking across Top-6 Great Sects (<=9 active Great Sects global cap) using canonical realm weights p_r = [1, 8, 60, 400, 3000] from sects.md F8 and log-scaled treasury."
+    notes: "Dynamic Ages Formula B: Spring composite Great Power ranking across Top-6 Great Sects (<=9 active Great Sects global cap) using canonical realm weights p_r = [1, 8, 60, 400, 3000] from sects.md F8, calibrated weights w_realms=1.0, w_treasury=2.0, w_territory=1.6, w_prestige=1.25, and log-scaled treasury."
     added: 2026-12-16
-    revised: ""
+    revised: "2026-12-16"
   - name: hegemony_coalition_friction
     status: active
     source: design/gdd/dynamic-ages-and-lineages.md
@@ -10528,11 +10528,11 @@ constants:
     referenced_by:
       - design/gdd/dynamic-ages-and-lineages.md
       - design/gdd/sects.md
-    value: {great_power_slots: 6, great_sect_global_cap: 9, hegemony_ratio_threshold: 1.50, promote_score_ratio: 0.85, promote_score_floor: 1800.0, promote_sustain_years: 3, demote_score_ratio: 0.35, demote_sustain_years: 5}
+    value: {great_power_slots: 6, great_sect_global_cap: 9, hegemony_ratio_threshold: 1.50, promote_score_ratio: 0.50, promote_score_floor: 1800.0, promote_sustain_years: 3, demote_score_ratio: 0.35, demote_sustain_years: 5}
     unit: slots, sects, ratio, score, years
-    notes: "dynamic_ages.json Great Power Top-6 ranking, <= 9 global Great Sect cap, minor-to-Great promotion/demotion thresholds, and #1 > 1.5x #2 hegemony coalition trigger."
+    notes: "dynamic_ages.json Great Power Top-6 ranking, <= 9 global Great Sect cap, minor-to-Great promotion/demotion thresholds (calibrated promote_score_ratio = 0.50; HT-led non-loyal minor sects use promote_score_floor = 1800.0), and #1 > 1.5x #2 hegemony coalition trigger."
     added: 2026-12-16
-    revised: ""
+    revised: "2026-12-16"
   - name: ruin_and_lineage_caps
     status: active
     source: design/gdd/dynamic-ages-and-lineages.md
@@ -10540,7 +10540,7 @@ constants:
       - design/gdd/dynamic-ages-and-lineages.md
       - design/gdd/regional-economy-trade.md
       - design/gdd/save-load.md
-    value: {ruin_map_cap: 64, ruin_ledger_cap: 128, min_active_markets: 1, ruin_delve_cap: 2500.0, ruin_pool_salvage_cap: 300.0, dao_lineage_cap: 128, annual_series_max_points: 250, annual_series_annual_window_years: 200, annual_series_max_gz_bytes_y1400: 25600, annual_series_max_gz_bytes_500y: 35840}
+    value: {ruin_map_cap: 64, ruin_ledger_cap: 128, ruin_megabattle_casualties: 30, min_active_markets: 1, ruin_delve_cap: 2500.0, ruin_pool_salvage_cap: 300.0, dao_lineage_cap: 128, annual_series_max_points: 250, annual_series_annual_window_years: 200, annual_series_max_gz_bytes_y1400: 25600, annual_series_max_gz_bytes_500y: 35840}
     unit: count, spirit stones, points, years, bytes
     notes: "dynamic_ages.json caps for permanent Ruins (64 map / 128 ledger, >=1 active market floor, delve caps), Dao Lineages (128), and annual_series compaction (<=250 stored points: 200y annual + older 5y downsampled, integer-quantized Top-8 columns, <=25 KiB gz at Y1400 / <=35 KiB ceiling at 500y)."
     added: 2026-12-16

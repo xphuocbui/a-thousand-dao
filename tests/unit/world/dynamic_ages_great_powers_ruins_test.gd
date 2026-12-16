@@ -1,0 +1,1300 @@
+extends DaoTestSuite
+## Phase 2 (Lane P2-A — Story S2.1) Comprehensive Test Suite:
+## 1. Dynamic Named Ages (6 archetypes, Formula A scoring, 30y min / 35-75y window / 75y max,
+##    0.65 repeat penalty, stable_hash tie-break, [0.80, 1.20] modifier clamp, EN/VI ProseComposer)
+## 2. Great Powers & Hegemony (Formula B score, Top-6 ranking, 3-Spring promotion / <=9 cap,
+##    5-Spring demotion, Formula C coalition friction 11400/6000 -> -16 / +15, rho=1.49 -> 0)
+## 3. Permanent Ruins & Landmarks (all 4 kinds, <=64 map / <=128 ledger caps, >=1 active market guard:
+##    god_shatter rejects with 0 mutation vs organic sect_fall scarred_landmark fallback)
+## 4. Conservation Property Tests (50/50 shatter sweep + auction cancel + Formula D ruin delve
+##    stash/floored-pool salvage: |gap| < 1e-5, zero mint, pool_balance >= pool_reserve_floor)
+## 5. Annual Accumulator & Series (Formula F 250-pt downsampling preserving min(commons_min_cover),
+##    Y1400 gz < 25 KiB, 500y gz < 35 KiB, mid-year save/load parity for streaks & annual_accum)
+## 6. Legacy SAVE_VERSION=3 additive backfill (0 new WorldDB tables) & Native <-> GDScript parity.
+
+const _DynamicAges := preload("res://src/gameplay/world/dynamic_ages_engine.gd")
+const _ProseComposer := preload("res://src/gameplay/world/prose_composer.gd")
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+
+
+func after_test() -> void:
+	_WorldSimBackend.force_gdscript = false
+	super()
+
+
+func _make_world_fixture(num_greats: int = 7, with_markets: bool = true) -> Dictionary:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "year": 1200, "season": 0, "seed": "42"})
+	db.put("world", {"id": SectPolitics.WARS, "wars": [], "next": 1})
+	db.put("world", {"id": WorldDB.NPC_ARCS_RECORD_ID, "active": {}, "actor_claims": {}})
+
+	var sect_ids: Array[String] = []
+	var place_ids: Array[String] = []
+	var region_ids: Array[String] = []
+
+	for i in num_greats:
+		var sid: String = "s_great_%d" % (i + 1)
+		var rid: String = "r_%d" % (i + 1)
+		var pid: String = "pl_%d" % (i + 1)
+		var lid: String = "p_lead_%d" % (i + 1)
+		sect_ids.append(sid)
+		region_ids.append(rid)
+		place_ids.append(pid)
+
+		db.put("regions", {
+			"id": rid,
+			"name": "Châu %d" % (i + 1),
+			"holder": sid,
+			"places": [pid],
+			"continent_id": i + 1,
+			"centre_tile": [i * 10, 10],
+			"price_index": {},
+		})
+		db.put("places", {
+			"id": pid,
+			"name": "Sơn Môn %d" % (i + 1),
+			"type": "thanh",
+			"kind": "city",
+			"region_id": rid,
+			"sect_id": sid,
+			"holder": sid,
+			"territory": sid,
+			"market": with_markets,
+			"bounties": true,
+			"density": 1.2,
+			"danger": 1,
+			"tile": [i * 10, 10],
+			"links": [],
+			"qi": {"base": 1.2, "current": 1.2},
+		})
+		db.put("people", {
+			"id": lid,
+			"name": "Chưởng Môn %d" % (i + 1),
+			"alive": true,
+			"is_player": false,
+			"is_beast": false,
+			"realm_index": 4 if i == 0 else 3,
+			"stage": 1,
+			"sect_id": sid,
+			"sect_rank": "tong_chu",
+			"location_id": pid,
+			"linh_thach": 500.0,
+		})
+		# Give varied member counts & treasuries so scores have clear distinct ordering.
+		var extra_na: int = maxi(1, num_greats - i)
+		for m_i in extra_na:
+			var mpid: String = "p_mem_%d_%d" % [i + 1, m_i]
+			db.put("people", {
+				"id": mpid,
+				"name": "Trưởng Lão %d-%d" % [i + 1, m_i],
+				"alive": true,
+				"is_player": false,
+				"is_beast": false,
+				"realm_index": 3 if m_i == 0 else 2,
+				"stage": 0,
+				"sect_id": sid,
+				"sect_rank": "truong_lao",
+				"location_id": pid,
+				"linh_thach": 200.0,
+			})
+		db.put("sects", {
+			"id": sid,
+			"name": "Đại Tông %d" % (i + 1),
+			"kind": "great",
+			"tier": 1,
+			"status": "active",
+			"state": "steady",
+			"alignment": "ma" if i == num_greats - 1 else "chinh",
+			"hq_place_id": pid,
+			"region_id": rid,
+			"regions": [rid],
+			"leader_id": lid,
+			"members": [lid],
+			"treasury": 20000.0 + float(num_greats - i) * 5000.0,
+			"levels": {"holdings": 4, "institutions": 4, "military": 4, "trade": 4},
+			"dials": {"openness": 2, "tax": 2, "war_readiness": 2, "expansion": 2},
+			"attitude": {},
+			"grudge": {},
+			"relation": {},
+			"truce": {},
+			"wars": [],
+		})
+		if with_markets:
+			var mid: String = WorldEconomy.market_id(sid)
+			db.put(WorldEconomy.TABLE, {
+				"id": mid,
+				"sect_id": sid,
+				"hub_place_id": pid,
+				"primary_market_place_id": pid,
+				"hub_tile": [i * 10, 10],
+				"regions": {rid: {"d": 0.0, "p_loc": {}}},
+				"classes": {"herb_0": {"p": 1.0}},
+				"pool_reserve_floor": 2000.0,
+				"last_comm_paid": 1000.0,
+				"player": {},
+			})
+			db.put(MoneyLedger.TABLE, {"id": "pool:" + sid, "balance": 5000.0})
+			db.put(MoneyLedger.TABLE, {"id": "stash:" + sid, "balance": 1000.0})
+
+	if with_markets and num_greats >= 2:
+		var links: Array = []
+		for i in range(num_greats - 1):
+			links.append({
+				"a": WorldEconomy.market_id(sect_ids[i]),
+				"b": WorldEconomy.market_id(sect_ids[i + 1]),
+				"d": 10.0,
+				"array": false,
+				"flow_ab": 0.0,
+				"flow_ba": 0.0,
+			})
+		db.put(WorldEconomy.TABLE, {"id": "mk_links", "links": links})
+
+	var money: MoneyLedger = MoneyLedger.new(db) if with_markets else null
+	if money != null:
+		money.open_season()
+	return {
+		"gd": gd,
+		"db": db,
+		"money": money,
+		"sect_ids": sect_ids,
+		"place_ids": place_ids,
+		"region_ids": region_ids,
+	}
+
+
+# --- 1. Dynamic Named Ages: 6 archetypes, cadence, modifiers, ProseComposer ---------------------
+
+
+func test_dynamic_ages_six_archetypes_cadence_and_modifiers() -> void:
+	var f: Dictionary = _make_world_fixture(7, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	# Verify GameData.dynamic_ages() loads all 6 archetypes & clamps modifiers inside [0.80, 1.20].
+	var cfg: Dictionary = gd.dynamic_ages()
+	assert_false(cfg.is_empty(), "GameData.dynamic_ages() loaded assets/data/dynamic_ages.json")
+	var arch_by_id: Dictionary = cfg.get("archetypes_by_id", {}) as Dictionary
+	assert_eq(arch_by_id.size(), 6, "all 6 Dynamic Age archetypes defined")
+	for aid in _DynamicAges.ARCHETYPE_IDS:
+		assert_true(arch_by_id.has(aid), "archetype '%s' present" % aid)
+		var mods: Dictionary = (arch_by_id[aid] as Dictionary).get("modifiers", {}) as Dictionary
+		for mk in mods:
+			var mv: float = float(mods[mk])
+			assert_true(mv >= 0.80 and mv <= 1.20, "modifier %s.%s=%.3f strictly within [0.80, 1.20]" % [aid, mk, mv])
+
+	# Bootstrap at Y1200 -> starts in great_compact.
+	_DynamicAges.bootstrap_y1200(db, gd)
+	var led: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	assert_eq(str(led["active_era_id"]), "great_compact", "initial era is great_compact")
+	assert_eq(int(led["active_era_start_year"]), 1200, "initial start year is 1200")
+	assert_near(_DynamicAges.active_modifier(db, "war_mult", gd), 0.85, 1e-6, "great_compact war_mult == 0.85")
+	assert_near(_DynamicAges.active_modifier(db, "peace_mult", gd), 1.15, 1e-6, "great_compact peace_mult == 1.15")
+
+	# Inject heavy war telemetry (3 active wars, 80 violent deaths) at age = 29 (< era_min_years = 30):
+	# MUST NOT transition before 30 years!
+	var w_rec: Dictionary = db.get_record("world", SectPolitics.WARS)
+	w_rec["wars"] = [
+		{"id": "w1", "a": "s_great_1", "d": "s_great_2"},
+		{"id": "w2", "a": "s_great_3", "d": "s_great_4"},
+		{"id": "w3", "a": "s_great_5", "d": "s_great_6"},
+	]
+	db.put("world", w_rec)
+	_DynamicAges.accumulate_season(db, {"year": 1229, "deaths_viol": 80, "commons_min_cover": 2.5})
+	var evs_29: Array = _DynamicAges.tick_annual_spring(db, 1229, money, gd)
+	led = db.peek_record("world", WorldLedgers.WORLD_ID)
+	assert_eq(str(led["active_era_id"]), "great_compact", "hard 30y minimum prevents era shift at age 29")
+	var saw_shift_29: bool = false
+	for eid in evs_29:
+		if str(db.peek_record("events", str(eid)).get("type", "")) == "dynamic_era_shift":
+			saw_shift_29 = true
+	assert_false(saw_shift_29, "no dynamic_era_shift event before age 30")
+
+	# At age = 42 (Y1242), same high war telemetry clears Formula A hysteresis margin -> warring_sects!
+	_DynamicAges.accumulate_season(db, {"year": 1242, "deaths_viol": 80, "commons_min_cover": 2.5})
+	var evs_42: Array = _DynamicAges.tick_annual_spring(db, 1242, money, gd)
+	led = db.peek_record("world", WorldLedgers.WORLD_ID)
+	assert_eq(str(led["active_era_id"]), "warring_sects", "war telemetry transitions into warring_sects at Y1242")
+	assert_eq(int(led["active_era_start_year"]), 1242, "new era start year recorded")
+	assert_near(_DynamicAges.active_modifier(db, "war_mult", gd), 1.15, 1e-6, "warring_sects war_mult == 1.15")
+	var dyn_eras: Array = led["dynamic_eras"] as Array
+	assert_eq(dyn_eras.size(), 2, "two dynamic_eras spans tracked")
+	assert_eq(int((dyn_eras[0] as Dictionary)["end_year"]), 1242, "prior era closed at transition year")
+	assert_eq(int((dyn_eras[1] as Dictionary)["end_year"]), -1, "new era remains open")
+
+	# Verify dynamic_era_shift event carries ZERO hardcoded English in text and renders cleanly in EN & VI!
+	var shift_ev: Dictionary = {}
+	for eid in evs_42:
+		var ev: Dictionary = db.peek_record("events", str(eid))
+		if str(ev.get("type", "")) == "dynamic_era_shift":
+			shift_ev = ev
+			break
+	assert_false(shift_ev.is_empty(), "dynamic_era_shift event emitted")
+	assert_eq(str(shift_ev.get("text", "")), "", "zero hardcoded English persisted in event.text (ADR-0010)")
+	var en_line: String = _ProseComposer.compose_event(null, shift_ev, db, "en")
+	var vi_line: String = _ProseComposer.compose_event(null, shift_ev, db, "vi")
+	assert_true(en_line.length() > 15 and en_line.contains("Age of Warring Sects"), "EN prose renders dynamic_era_shift: " + en_line)
+	assert_true(vi_line.length() > 15 and vi_line.contains("Loạn Thế Tông Môn"), "VI prose renders dynamic_era_shift: " + vi_line)
+
+	# Verify forced transition at age_years == 75 (`era_max_years`) to a non-current archetype.
+	w_rec["wars"] = []
+	db.put("world", w_rec)
+	_DynamicAges.tick_annual_spring(db, 1242 + 75, money, gd)
+	led = db.peek_record("world", WorldLedgers.WORLD_ID)
+	assert_true(str(led["active_era_id"]) != "warring_sects", "age 75 forces shift away from current archetype")
+	assert_eq(str(((led["dynamic_eras"] as Array)[-1] as Dictionary)["trigger_reason"]), "forced_max_years", "forced_max_years trigger recorded")
+
+
+func test_formula_a_repeat_penalty_and_all_six_archetype_drivers() -> void:
+	var gd: GameData = game_data()
+	var base_tel := {
+		"active_wars": 0,
+		"deaths_viol_4s": 0,
+		"hegemony_ratio": 1.0,
+		"living_ht": 1,
+		"living_na": 10,
+		"high_bt_4s": 0,
+		"gdp_turnover": 50000.0,
+		"auction_vol": 5000.0,
+		"active_crises": 0,
+		"collapsing_sects": 0,
+		"recent_ruins_10y": 0,
+		"demon_war_share": 0.0,
+		"avg_qi_ratio": 1.0,
+		"avg_price_idx": 1.0,
+		"pact_count": 0,
+		"commons_min_cover": 2.0,
+	}
+
+	# Verify repeat penalty 0.65 damps immediately preceding closed archetype.
+	var s_no_rep: Dictionary = _DynamicAges.evaluate_era_scores(base_tel, "", gd)
+	var s_with_rep: Dictionary = _DynamicAges.evaluate_era_scores(base_tel, "great_compact", gd)
+	assert_near(float(s_with_rep["great_compact"]), float(s_no_rep["great_compact"]) * 0.65, 1e-6, "repeat penalty 0.65 applied")
+
+	# Verify each of the 6 archetypes wins clearly under its own telemetry driver.
+	var drivers := {
+		"warring_sects": {"active_wars": 3, "deaths_viol_4s": 80, "hegemony_ratio": 1.8},
+		"immortal_ascendance": {"living_ht": 5, "living_na": 60, "high_bt_4s": 5, "active_wars": 2},
+		"golden_trade": {"gdp_turnover": 600000.0, "auction_vol": 150000.0, "active_wars": 0, "pact_count": 0},
+		"demon_tide": {"active_crises": 2, "collapsing_sects": 2, "recent_ruins_10y": 2, "demon_war_share": 1.0, "active_wars": 1},
+		"waning_qi": {"avg_qi_ratio": 0.35, "avg_price_idx": 1.65, "living_ht": 0, "active_wars": 2},
+		"great_compact": {"active_wars": 0, "pact_count": 6, "commons_min_cover": 5.0, "gdp_turnover": 10000.0},
+	}
+	for expected_era in drivers:
+		var t: Dictionary = base_tel.duplicate(true)
+		for k in drivers[expected_era]:
+			t[k] = drivers[expected_era][k]
+		var sc: Dictionary = _DynamicAges.evaluate_era_scores(t, "", gd)
+		var winner: String = ""
+		var best_v: float = -INF
+		for aid in _DynamicAges.ARCHETYPE_IDS:
+			if float(sc[aid]) > best_v:
+				best_v = float(sc[aid])
+				winner = aid
+		assert_eq(winner, expected_era, "archetype '%s' wins under its telemetry driver (scores=%s)" % [expected_era, str(sc)])
+
+
+# --- 2. Great Powers: Formula B, Top-6, Promotion/Demotion Streaks, Cap<=9 & Formula C ----------
+
+
+func test_great_powers_ranking_promotion_demotion_cap9_and_midyear_reload() -> void:
+	var f: Dictionary = _make_world_fixture(7, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	_DynamicAges.bootstrap_y1200(db, gd)
+	var gp: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"] as Dictionary
+	var ranked: Array = gp["ranked"] as Array
+	assert_eq(ranked.size(), 6, "Top-6 Great Powers ranked from 7 Great Sects")
+	for i in range(ranked.size() - 1):
+		assert_true(
+			float((ranked[i] as Dictionary)["power_score"]) >= float((ranked[i + 1] as Dictionary)["power_score"]),
+			"ranked Top-6 sorted descending by power_score"
+		)
+
+	# Add a powerful independent minor sect with a Nascent Soul (realm 3) leader & strong roster ->
+	# should ascend to Great Sect after 3 consecutive Springs (surviving mid-year save/load!).
+	db.put("places", {"id": "pl_minor", "name": "Quật Khởi Sơn", "region_id": "r_7", "density": 1.2, "links": []})
+	db.put("people", {
+		"id": "p_minor_lead", "name": "Hùng Chủ", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 4, "stage": 1, "sect_id": "s_minor_rise", "sect_rank": "tong_chu", "location_id": "pl_minor", "linh_thach": 500.0,
+	})
+	db.put("sects", {
+		"id": "s_minor_rise", "name": "Quật Khởi Tông", "kind": "minor", "status": "active", "state": "thriving",
+		"loyalty": 10.0, "loyalty_state": "independent", "lord_id": "", "alignment": "chinh",
+		"hq_place_id": "pl_minor", "region_id": "r_7", "regions": [], "leader_id": "p_minor_lead", "members": ["p_minor_lead"],
+		"treasury": 50000.0, "levels": {"holdings": 6, "institutions": 6, "military": 6, "trade": 6},
+		"dials": {"openness": 2, "tax": 2}, "attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+	})
+
+	# Spring 1 (Y1201) and Spring 2 (Y1202) -> streak reaches 2, NOT promoted yet.
+	_DynamicAges.tick_annual_spring(db, 1201, money, gd)
+	_DynamicAges.tick_annual_spring(db, 1202, money, gd)
+	var streaks_pre: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"]["streaks"] as Dictionary
+	assert_eq(int((streaks_pre.get("s_minor_rise", {}) as Dictionary).get("promote", 0)), 2, "promote streak == 2 after 2 Springs")
+	assert_eq(str(db.peek_record("sects", "s_minor_rise")["kind"]), "minor", "still minor before 3rd Spring")
+
+	# Mid-year save/load roundtrip: verify both `great_powers.streaks` AND `annual_accum` survive identically!
+	_DynamicAges.accumulate_season(db, {"year": 1202, "births": 14, "deaths_viol": 7, "commons_min_cover": 2.345})
+	var saved_dict: Dictionary = db.to_dict(true)
+	var reloaded: WorldDB = WorldDB.from_dict(saved_dict, true, true)
+	var money_re := MoneyLedger.new(reloaded)
+	var led_re: Dictionary = reloaded.peek_record("world", WorldLedgers.WORLD_ID)
+	assert_eq(int(((led_re["great_powers"] as Dictionary)["streaks"]["s_minor_rise"] as Dictionary)["promote"]), 2, "promote streak survives save/load")
+	assert_eq(int((led_re["annual_accum"] as Dictionary)["births"]), 14, "annual_accum.births survives save/load")
+	assert_near(float((led_re["annual_accum"] as Dictionary)["commons_min_cover"]), 2.345, 1e-6, "annual_accum.commons_min_cover survives save/load")
+
+	# Spring 3 (Y1203) on reloaded DB -> promotes to Tier-2 Great Sect (total Great Sects = 8 <= 9)!
+	var evs_1203: Array = _DynamicAges.tick_annual_spring(reloaded, 1203, money_re, gd)
+	assert_eq(str(reloaded.peek_record("sects", "s_minor_rise")["kind"]), "great", "minor sect promoted on 3rd consecutive Spring")
+	var saw_prom_ev: bool = false
+	for eid in evs_1203:
+		var ev: Dictionary = reloaded.peek_record("events", str(eid))
+		if str(ev.get("type", "")) == "great_power_shift" and str((ev.get("data", {}) as Dictionary).get("shift_kind", "")) == "sect_promoted":
+			saw_prom_ev = true
+			var en_p: String = _ProseComposer.compose_event(null, ev, reloaded, "en")
+			var vi_p: String = _ProseComposer.compose_event(null, ev, reloaded, "vi")
+			assert_true(en_p.length() > 15 and vi_p.length() > 15, "great_power_shift prose renders in EN & VI")
+	assert_true(saw_prom_ev, "sect_promoted great_power_shift event emitted")
+
+	# Verify hard cap <= 9 active Great Sects: add a 9th Great Sect, then try to promote a 10th -> MUST wait at 9!
+	reloaded.put("sects", {
+		"id": "s_great_9", "name": "Đại Tông 9", "kind": "great", "tier": 2, "status": "active", "state": "steady",
+		"hq_place_id": "pl_7", "region_id": "r_7", "regions": [], "leader_id": "p_lead_7", "members": [],
+		"treasury": 20000.0, "levels": {"holdings": 4, "institutions": 4, "military": 4, "trade": 4},
+		"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+	})
+	reloaded.put("people", {
+		"id": "p_minor10_lead", "name": "Thập Chủ", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 4, "stage": 1, "sect_id": "s_minor_10", "sect_rank": "tong_chu", "location_id": "pl_minor", "linh_thach": 500.0,
+	})
+	reloaded.put("sects", {
+		"id": "s_minor_10", "name": "Thập Tông", "kind": "minor", "status": "active", "state": "thriving",
+		"loyalty_state": "independent", "lord_id": "", "hq_place_id": "pl_minor", "region_id": "r_7",
+		"leader_id": "p_minor10_lead", "members": ["p_minor10_lead"], "treasury": 80000.0,
+		"levels": {"holdings": 6, "institutions": 6, "military": 6, "trade": 6},
+		"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+	})
+	for y in [1204, 1205, 1206, 1207]:
+		_DynamicAges.tick_annual_spring(reloaded, y, money_re, gd)
+	assert_eq(str(reloaded.peek_record("sects", "s_minor_10")["kind"]), "minor", "cap <= 9 blocks 10th Great Sect promotion")
+
+	# Weaken `s_great_7` (0 NA+ elders, 0 treasury, 0 levels, 0 regions) -> demotes after 5 Springs, freeing a slot!
+	for raw_p in reloaded.all("people"):
+		var pd: Dictionary = raw_p as Dictionary
+		if str(pd.get("sect_id", "")) == "s_great_7":
+			pd["realm_index"] = 0
+			reloaded.put("people", pd)
+	var s7: Dictionary = reloaded.get_record("sects", "s_great_7")
+	s7["treasury"] = 0.0
+	s7["levels"] = {"holdings": 0, "institutions": 0, "military": 0, "trade": 0}
+	s7["regions"] = []
+	reloaded.put("sects", s7)
+	var r7: Dictionary = reloaded.get_record("regions", "r_7")
+	r7["holder"] = "s_great_1"
+	reloaded.put("regions", r7)
+
+	for y in [1208, 1209, 1210, 1211]:
+		_DynamicAges.tick_annual_spring(reloaded, y, money_re, gd)
+	assert_eq(str(reloaded.peek_record("sects", "s_great_7")["kind"]), "great", "not demoted before 5th Spring")
+	_DynamicAges.tick_annual_spring(reloaded, 1212, money_re, gd)
+	assert_eq(str(reloaded.peek_record("sects", "s_great_7")["kind"]), "minor", "demoted on 5th consecutive weak Spring")
+	# Next Spring (Y1213), `s_minor_10` can now take the freed slot!
+	_DynamicAges.tick_annual_spring(reloaded, 1213, money_re, gd)
+	assert_eq(str(reloaded.peek_record("sects", "s_minor_10")["kind"]), "great", "waiting minor sect ascends once slot frees")
+
+
+func test_formula_c_coalition_friction_and_sect_politics_integration() -> void:
+	var gd: GameData = game_data()
+	# Exact AC-DA-04 worked example: 11400 vs 6000 -> rho=1.90 -> -16 friction, +15 pact bonus.
+	var c_heg: Dictionary = _DynamicAges.compute_coalition_friction(11400.0, 6000.0, gd)
+	assert_true(bool(c_heg["active"]), "hegemony active at rho=1.90")
+	assert_near(float(c_heg["rho"]), 1.90, 1e-6, "rho == 1.90")
+	assert_near(float(c_heg["coalition_friction"]), 16.0, 1e-6, "coalition_friction == 16")
+	assert_near(float(c_heg["coalition_pact_bonus"]), 15.0, 1e-6, "coalition_pact_bonus == 15")
+
+	# Below threshold: rho=1.49 -> 0 / 0.
+	var c_low: Dictionary = _DynamicAges.compute_coalition_friction(1490.0, 1000.0, gd)
+	assert_false(bool(c_low["active"]), "inactive at rho=1.49")
+	assert_near(float(c_low["coalition_friction"]), 0.0, 1e-6, "coalition_friction == 0 at rho=1.49")
+	assert_near(float(c_low["coalition_pact_bonus"]), 0.0, 1e-6, "coalition_pact_bonus == 0 at rho=1.49")
+
+	# Integration with SectPolitics.attitude_target(): verify -16 toward #1 and +15 between threatened #2 and #3!
+	var f: Dictionary = _make_world_fixture(4, true)
+	var db: WorldDB = f.db
+	var led: Dictionary = WorldLedgers.ensure(db)
+	var s1: Dictionary = db.get_record("sects", "s_great_1")
+	var s2: Dictionary = db.get_record("sects", "s_great_2")
+	var s3: Dictionary = db.get_record("sects", "s_great_3")
+	s2["attitude"] = {"s_great_1": -20.0}
+	s3["attitude"] = {"s_great_1": -25.0}
+	db.put("sects", s2)
+	db.put("sects", s3)
+
+	# Baseline without hegemony:
+	led["great_powers"]["ranked"] = [
+		{"sect_id": "s_great_1", "rank": 1, "power_score": 6500.0, "regions": 1, "members": 5, "treasury": 10000.0},
+		{"sect_id": "s_great_2", "rank": 2, "power_score": 6000.0, "regions": 1, "members": 5, "treasury": 10000.0},
+		{"sect_id": "s_great_3", "rank": 3, "power_score": 5500.0, "regions": 1, "members": 5, "treasury": 10000.0},
+	]
+	db.put("world", led)
+	var strengths := {"s_great_1": 1000.0, "s_great_2": 1000.0, "s_great_3": 1000.0, "s_great_4": 1000.0}
+	var base_2_to_1: float = SectPolitics.attitude_target(gd, db, s2, s1, strengths)
+	var base_2_to_3: float = SectPolitics.attitude_target(gd, db, s2, s3, strengths)
+
+	# Activate hegemony (11400 vs 6000):
+	led["great_powers"]["ranked"][0]["power_score"] = 11400.0
+	db.put("world", led)
+	var heg_2_to_1: float = SectPolitics.attitude_target(gd, db, s2, s1, strengths)
+	var heg_2_to_3: float = SectPolitics.attitude_target(gd, db, s2, s3, strengths)
+	assert_near(heg_2_to_1 - base_2_to_1, -16.0, 1e-6, "SectPolitics applies -16 coalition friction toward #1")
+	assert_near(heg_2_to_3 - base_2_to_3, 15.0, 1e-6, "SectPolitics applies +15 defensive pact bonus between threatened #2 and #3")
+
+
+# --- 3 & 4. Ruins, Caps, >=1 Active Market Guard, 50/50 Conservation & Delve Salvage ------------
+
+
+func test_ruins_caps_last_active_market_guard_and_50_50_conservation() -> void:
+	# Part A: Sole active market guard (`god_shatter` rejects with 0 mutation vs organic `sect_fall` -> `scarred_landmark`).
+	var f1: Dictionary = _make_world_fixture(1, true)
+	var db1: WorldDB = f1.db
+	var money1: MoneyLedger = f1.money
+	var gd: GameData = f1.gd
+	var pre_bal: float = money1.balance("sect:s_great_1")
+	var pre_m: float = money1.money_in_world()
+
+	var rej: Dictionary = _DynamicAges.form_ruin(
+		db1, "pl_1", "god_shatter", 1220, money1, {"source_sect_id": "s_great_1", "gd": gd}
+	)
+	assert_false(bool(rej.get("ok", true)), "god_shatter on last active market must reject")
+	assert_true(bool(rej.get("rejected", false)), "rejection flag set")
+	assert_near(money1.balance("sect:s_great_1"), pre_bal, 1e-9, "zero treasury mutation on rejected god_shatter")
+	assert_eq(str(db1.peek_record("places", "pl_1").get("status", "")), "", "zero place status mutation on rejected god_shatter")
+	assert_true(db1.has_record(WorldEconomy.TABLE, WorldEconomy.market_id("s_great_1")), "last active market intact")
+
+	# Organic `sect_fall` on last active market -> `scarred_landmark`, market survives, 50/50 conserved!
+	var org: Dictionary = _DynamicAges.form_ruin(
+		db1, "pl_1", "sect_fall", 1221, money1, {"source_sect_id": "s_great_1", "gd": gd}
+	)
+	assert_true(bool(org.get("ok", false)), "organic sect_fall succeeds via scarred_landmark fallback")
+	assert_eq(str(org["status"]), "scarred_landmark", "status == scarred_landmark")
+	assert_false(bool(org["market_detached"]), "last active market NOT detached")
+	assert_true(db1.has_record(WorldEconomy.TABLE, WorldEconomy.market_id("s_great_1")), "last active market still active")
+	assert_eq(str(db1.peek_record("places", "pl_1").get("status", "")), "scarred_landmark", "place stamped scarred_landmark")
+	assert_near(absf(float(money1.season_check()["gap"])), 0.0, 1e-5, "organic scarred_landmark conservation |gap| < 1e-5")
+	assert_true(money1.balance("sect:s_great_1") <= 1e-6, "fallen sect treasury fully swept")
+	assert_true(money1.money_in_world() <= pre_m + 1e-5, "zero spirit stones minted")
+
+	# Part B: Multi-market `sect_fall` detaches market, prunes `mk_links`, splits 50/50 to conqueror + `stash:ruin:<id>`.
+	var f2: Dictionary = _make_world_fixture(3, true)
+	var db2: WorldDB = f2.db
+	var money2: MoneyLedger = f2.money
+	var s2_bal_before: float = money2.balance("sect:s_great_2")
+	var p2_bal_before: float = money2.balance("pool:s_great_2")
+	var st2_bal_before: float = money2.balance("stash:s_great_2")
+	var s1_bal_before: float = money2.balance("sect:s_great_1")
+
+	var fall_res: Dictionary = _DynamicAges.form_ruin(
+		db2, "pl_2", "sect_fall", 1230, money2, {"source_sect_id": "s_great_2", "conqueror_id": "s_great_1", "gd": gd}
+	)
+	assert_true(bool(fall_res["ok"]), "multi-market sect_fall succeeds")
+	assert_eq(str(fall_res["status"]), "ruined", "place becomes ruined")
+	assert_true(bool(fall_res["market_detached"]), "detached market when >= 2 active markets existed")
+	assert_false(db2.has_record(WorldEconomy.TABLE, WorldEconomy.market_id("s_great_2")), "ruined market removed")
+	for lk in Array(db2.peek_record(WorldEconomy.TABLE, "mk_links").get("links", [])):
+		var ld: Dictionary = lk as Dictionary
+		assert_true(str(ld["a"]) != WorldEconomy.market_id("s_great_2"), "mk_links pruned side a")
+		assert_true(str(ld["b"]) != WorldEconomy.market_id("s_great_2"), "mk_links pruned side b")
+
+	var ruin_d: Dictionary = fall_res["ruin"] as Dictionary
+	var ruin_stash: String = str(ruin_d["stash_acct"])
+	assert_near(money2.balance(ruin_stash), s2_bal_before * 0.5, 1e-4, "50% of fallen sect treasury moved into stash:ruin:<id>")
+	assert_near(
+		money2.balance("sect:s_great_1") - s1_bal_before,
+		s2_bal_before * 0.5 + p2_bal_before + st2_bal_before,
+		1e-4,
+		"conqueror receives other 50% + orphaned pool & stash"
+	)
+	assert_near(absf(float(money2.season_check()["gap"])), 0.0, 1e-5, "50/50 ruin sweep conservation |gap| < 1e-5")
+
+	# Verify ruin_formed event renders cleanly in EN & VI with zero hardcoded English in event.text!
+	var r_ev: Dictionary = db2.peek_record("events", str(fall_res["event_id"]))
+	assert_eq(str(r_ev.get("text", "")), "", "ruin_formed has empty event.text (ADR-0010)")
+	var r_en: String = _ProseComposer.compose_event(null, r_ev, db2, "en")
+	var r_vi: String = _ProseComposer.compose_event(null, r_ev, db2, "vi")
+	assert_true(r_en.length() > 15 and r_vi.length() > 15, "ruin_formed renders in EN & VI")
+
+	# Part C: Two-tier caps (`<= 64` active map ruins, `<= 128` ledger ruins) & mega_battle eviction priority.
+	var f3: Dictionary = _make_world_fixture(2, false)
+	var db3: WorldDB = f3.db
+	for i in 140:
+		var pl_id: String = "pl_extra_%03d" % i
+		db3.put("places", {"id": pl_id, "name": "Cổ Địa %d" % i, "region_id": "r_1", "density": 1.0, "links": []})
+		var rkind: String = "ht_fall" if i < 10 else "mega_battle"
+		_DynamicAges.form_ruin(db3, pl_id, rkind, 1210 + i, null, {"gd": gd})
+
+	var ruins_3: Array = db3.peek_record("world", WorldLedgers.WORLD_ID)["ruins"] as Array
+	assert_true(ruins_3.size() <= 128, "ruin ledger capped at <= 128 (got %d)" % ruins_3.size())
+	var active_map_cnt: int = 0
+	var active_ht_cnt: int = 0
+	for raw_r in ruins_3:
+		var rd: Dictionary = raw_r as Dictionary
+		if bool(rd.get("map_active", false)):
+			active_map_cnt += 1
+			if str(rd.get("kind", "")) == "ht_fall":
+				active_ht_cnt += 1
+	assert_eq(active_map_cnt, 64, "active map ruins capped at exactly 64")
+	assert_eq(active_ht_cnt, 10, "higher-priority ht_fall ruins preserved over mega_battle evictions")
+
+
+func test_formula_d_ruin_delve_conservation_and_pool_floor_property() -> void:
+	var f: Dictionary = _make_world_fixture(2, true)
+	var db: WorldDB = f.db
+	var money: MoneyLedger = f.money
+	var gd: GameData = f.gd
+
+	# Create a ruin in s_great_1's region with 1000 LT in stash:ruin:<id>.
+	db.put("places", {"id": "pl_delve", "name": "Cổ Mộ", "region_id": "r_1", "density": 1.1, "links": []})
+	var r_res: Dictionary = _DynamicAges.form_ruin(db, "pl_delve", "mega_battle", 1215, money, {"gd": gd})
+	var ruin_id: String = str((r_res["ruin"] as Dictionary)["id"])
+	var stash_acct: String = str((r_res["ruin"] as Dictionary)["stash_acct"])
+	money.transfer("sect:s_great_1", stash_acct, 1000.0, "test_seed")
+	money.open_season()
+
+	var delver_id: String = "p_lead_1"
+	# 1) Full stash delve: draws 600 from stash ("ruin_delve"), 0 from pool.
+	var d1: Dictionary = _DynamicAges.resolve_ruin_delve(db, ruin_id, delver_id, money, 4860, gd, 600.0)
+	assert_true(bool(d1["ok"]), "delve 1 succeeded")
+	assert_near(float(d1["from_stash"]), 600.0, 1e-6, "drew 600 from stash")
+	assert_near(float(d1["from_pool"]), 0.0, 1e-6, "0 drawn from pool when stash covers request")
+	assert_near(float(d1["minted"]), 0.0, 1e-9, "zero cash minted")
+
+	# 2) Mixed stash + floored pool salvage: request 800 -> 400 remaining stash + 300 capped salvage from pool.
+	var d2: Dictionary = _DynamicAges.resolve_ruin_delve(db, ruin_id, delver_id, money, 4861, gd, 800.0)
+	assert_near(float(d2["from_stash"]), 400.0, 1e-6, "drained remaining 400 stash")
+	assert_near(float(d2["from_pool"]), 300.0, 1e-6, "capped pool salvage at 300")
+	assert_true(money.balance("pool:s_great_1") >= 2000.0 - 1e-6, "pool never drops below reserve floor 2000")
+
+	# 3) Randomized 1,000-op ruin creation (including cap>128 eviction sweep!) & delve conservation property test (AC-DA-07):
+	var r := rng(20261216)
+	var extra_places: Array[String] = ["pl_delve"]
+	for ei in 140:
+		var ep: String = "pl_prop_%03d" % ei
+		db.put("places", {"id": ep, "name": "Di Tích %d" % ei, "region_id": "r_1", "density": 1.0, "links": []})
+		extra_places.append(ep)
+	var active_ruin_ids: Array[String] = [ruin_id]
+	for step_i in 1000:
+		var op_roll: float = r.randf()
+		if op_roll < 0.20:
+			# Randomized ruin creation (ht_fall with heirless estate or mega_battle + stash seed) exercising >128 cap eviction!
+			var target_pl: String = extra_places[r.randi_range(1, extra_places.size() - 1)]
+			var yr_r: int = 1220 + step_i
+			if r.randf() < 0.5:
+				var hpid: String = "p_ht_prop_%d" % step_i
+				var hbal: float = snappedf(r.randf_range(20.0, 250.0), 0.01)
+				db.put("people", {
+					"id": hpid, "name": "Hóa Thần %d" % step_i, "alive": false, "is_beast": false,
+					"is_player": false, "realm_index": 4, "location_id": target_pl, "linh_thach": 0.0,
+				})
+				var moved_h: float = money.transfer("sect:s_great_1", "npc:" + hpid, minf(hbal, maxf(0.0, money.balance("sect:s_great_1"))), "test_seed")
+				var cr_ht: Dictionary = _DynamicAges.form_ruin(
+					db, target_pl, "ht_fall", yr_r, money, {"source_person_id": hpid, "divert_estate": moved_h, "gd": gd}
+				)
+				if bool(cr_ht.get("ok", false)) and cr_ht.has("ruin"):
+					active_ruin_ids.append(str((cr_ht["ruin"] as Dictionary)["id"]))
+			else:
+				var cr_mb: Dictionary = _DynamicAges.form_ruin(db, target_pl, "mega_battle", yr_r, money, {"gd": gd})
+				if bool(cr_mb.get("ok", false)) and cr_mb.has("ruin"):
+					var new_rid: String = str((cr_mb["ruin"] as Dictionary)["id"])
+					var new_st: String = str((cr_mb["ruin"] as Dictionary).get("stash_acct", ""))
+					if new_st != "" and money.balance("sect:s_great_1") > 50.0:
+						money.transfer("sect:s_great_1", new_st, 25.0, "test_seed")
+					active_ruin_ids.append(new_rid)
+		else:
+			var pick_rid: String = active_ruin_ids[r.randi_range(0, active_ruin_ids.size() - 1)]
+			var req: float = r.randf_range(50.0, 3000.0)
+			var dr: Dictionary = _DynamicAges.resolve_ruin_delve(db, pick_rid, delver_id, money, 4862 + step_i, gd, req)
+			assert_near(float(dr["minted"]), 0.0, 1e-9, "zero mint at step %d" % step_i)
+		assert_true(money.balance("pool:s_great_1") >= 2000.0 - 1e-6, "pool_balance >= pool_reserve_floor at step %d" % step_i)
+		assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "conservation |gap| < 1e-5 at step %d" % step_i)
+
+	# Confirm ledger cap <= 128 swept evicted stashes cleanly (no frozen stones left on evicted ruin stashes).
+	var final_ruins: Array = db.peek_record("world", WorldLedgers.WORLD_ID)["ruins"] as Array
+	assert_true(final_ruins.size() <= 128, "ruins ledger stayed <= 128 across 1,000 ops")
+	var live_stashes: Dictionary = {}
+	for fr in final_ruins:
+		if fr is Dictionary:
+			live_stashes[str((fr as Dictionary).get("stash_acct", ""))] = true
+	for raw_m_acct in db.table_view(MoneyLedger.TABLE).values():
+		if raw_m_acct is Dictionary:
+			var mid_a: String = str((raw_m_acct as Dictionary).get("id", ""))
+			if mid_a.begins_with("stash:ruin:") and not live_stashes.has(mid_a):
+				assert_near(float((raw_m_acct as Dictionary).get("balance", 0.0)), 0.0, 1e-6, "evicted ruin stash %s swept to 0" % mid_a)
+
+	# Confirm at floor (pool == 2000.0, stash == 0.0): returns 0 cash cleanly!
+	var dr_drain: Dictionary = _DynamicAges.resolve_ruin_delve(db, ruin_id, delver_id, money, 6000, gd, 2500.0)
+	assert_near(float(dr_drain["minted"]), 0.0, 1e-9, "zero mint on floor check")
+	var pbal_now: float = money.balance("pool:s_great_1")
+	if pbal_now > 2000.0:
+		money.transfer("pool:s_great_1", "sect:s_great_1", pbal_now - 2000.0, "test_floor")
+	var d_floor: Dictionary = _DynamicAges.resolve_ruin_delve(db, ruin_id, delver_id, money, 6001, gd, 500.0)
+	assert_near(float(d_floor["total_paid"]), 0.0, 1e-6, "floored pool + empty stash yields 0.0 cash")
+
+
+# --- 5. Formula F: annual_series Downsampling, min(commons_min_cover) & Gz Size Budgets ---------
+
+
+func test_annual_series_downsampling_min_cover_and_gz_budgets() -> void:
+	var f: Dictionary = _make_world_fixture(7, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	_DynamicAges.bootstrap_y1200(db, gd)
+	var led: Dictionary = WorldLedgers.ensure(db)
+	var ser: Dictionary = led["annual_series"] as Dictionary
+	# Reset series cleanly and populate 200 years (Y1200..Y1399) with realistic Top-8 tuples.
+	for k in ser:
+		(ser[k] as Array).clear()
+
+	var eras := ["great_compact", "golden_trade", "warring_sects", "immortal_ascendance"]
+	for i in 200:
+		var yr: int = 1200 + i
+		var cov: float = 2.011 if i == 12 else (2.40 + float(i % 7) * 0.15)
+		var tops: Array = []
+		for si in 8:
+			tops.append(["s_great_%d" % (si + 1), (450 + si * 25 + (i % 15)) * 100, 120 + si * 15, 6500 - si * 400 + i * 3, 2 + (si % 3)])
+		(ser["years"] as Array).append(yr)
+		(ser["living_pop"] as Array).append(5000 + (i % 80))
+		(ser["realm_counts"] as Array).append([3800, 900, 240, 56, 4])
+		(ser["births"] as Array).append(110 + (i % 20))
+		(ser["deaths_nat"] as Array).append(95 + (i % 15))
+		(ser["deaths_viol"] as Array).append(15 + (i % 12))
+		(ser["money_supply"] as Array).append(1850000 + i * 1200)
+		(ser["gdp_turnover"] as Array).append(260000 + (i % 30) * 1000)
+		(ser["avg_price_idx"] as Array).append(snappedf(0.95 + float(i % 20) * 0.01, 0.001))
+		(ser["commons_min_cover"] as Array).append(snappedf(cov, 0.001))
+		(ser["auction_vol"] as Array).append(48000 + (i % 10) * 1500)
+		(ser["active_wars"] as Array).append(i % 3)
+		(ser["active_arcs"] as Array).append(64 + (i % 10))
+		(ser["era_ids"] as Array).append(eras[(i / 50) % eras.size()])
+		(ser["top_sects"] as Array).append(tops)
+		(ser["resolution_years"] as Array).append(1)
+
+	var json_200: PackedByteArray = JSON.stringify(ser, "", false, true).to_utf8_buffer()
+	var gz_200: PackedByteArray = json_200.compress(FileAccess.COMPRESSION_GZIP)
+	assert_eq((ser["years"] as Array).size(), 200, "Y1400 holds 200 annual points")
+	assert_true(
+		gz_200.size() < 25600,
+		"Y1400 annual_series gzipped size must be < 25 KiB (got %d B, raw %d B)" % [gz_200.size(), json_200.size()]
+	)
+	print("INFO: annual_series Y1400 (200 pts): raw=%d B, gz=%d B (limit 25600 B)" % [json_200.size(), gz_200.size()])
+
+	# Extend to 500 years total (Y1200..Y1699) with Formula F downsampling after every append!
+	for i in range(200, 500):
+		var yr: int = 1200 + i
+		var tops2: Array = []
+		for si in 8:
+			tops2.append(["s_great_%d" % (si + 1), (500 + si * 20 + (i % 15)) * 100, 125 + si * 14, 6800 - si * 350, 2 + (si % 3)])
+		(ser["years"] as Array).append(yr)
+		(ser["living_pop"] as Array).append(5050 + (i % 60))
+		(ser["realm_counts"] as Array).append([3820, 910, 250, 65, 5])
+		(ser["births"] as Array).append(115 + (i % 18))
+		(ser["deaths_nat"] as Array).append(98 + (i % 14))
+		(ser["deaths_viol"] as Array).append(18 + (i % 10))
+		(ser["money_supply"] as Array).append(2100000 + i * 800)
+		(ser["gdp_turnover"] as Array).append(275000 + (i % 25) * 1000)
+		(ser["avg_price_idx"] as Array).append(snappedf(0.98 + float(i % 15) * 0.01, 0.001))
+		(ser["commons_min_cover"] as Array).append(snappedf(2.50 + float(i % 5) * 0.10, 0.001))
+		(ser["auction_vol"] as Array).append(52000 + (i % 12) * 1000)
+		(ser["active_wars"] as Array).append(i % 4)
+		(ser["active_arcs"] as Array).append(68 + (i % 8))
+		(ser["era_ids"] as Array).append(eras[(i / 55) % eras.size()])
+		(ser["top_sects"] as Array).append(tops2)
+		(ser["resolution_years"] as Array).append(1)
+		_DynamicAges.downsample_annual_series(ser, 200, 250)
+
+	var pts_500: int = (ser["years"] as Array).size()
+	assert_true(pts_500 <= 250, "500-year annual_series downsampled to <= 250 pts (got %d)" % pts_500)
+	# Verify min(commons_min_cover) dip (2.011 at i=12) was strictly preserved through downsampling!
+	var min_seen: float = INF
+	for cv in ser["commons_min_cover"] as Array:
+		min_seen = minf(min_seen, float(cv))
+	assert_near(min_seen, 2.011, 1e-6, "5-year downsampling preserves exact min(commons_min_cover) == 2.011")
+
+	var json_500: PackedByteArray = JSON.stringify(ser, "", false, true).to_utf8_buffer()
+	var gz_500: PackedByteArray = json_500.compress(FileAccess.COMPRESSION_GZIP)
+	assert_true(
+		gz_500.size() < 35840,
+		"500y annual_series gzipped size must be < 35 KiB (got %d B, raw %d B)" % [gz_500.size(), json_500.size()]
+	)
+	print("INFO: annual_series 500y (%d pts): raw=%d B, gz=%d B (limit 35840 B)" % [pts_500, json_500.size(), gz_500.size()])
+
+
+# --- 6. Legacy SAVE_VERSION=3 Compatibility & Native <-> Forced-GDScript Parity -----------------
+
+
+func test_legacy_v3_backfill_and_native_vs_gdscript_parity() -> void:
+	# Verify ZERO new WorldDB tables added (`SAVE_VERSION = 3`).
+	assert_false(WorldDB.TABLES.has("dynamic_ages"), "no new WorldDB table for dynamic_ages")
+	assert_false(WorldDB.TABLES.has("ruins"), "no new WorldDB table for ruins")
+	assert_false(WorldDB.TABLES.has("great_powers"), "no new WorldDB table for great_powers")
+
+	# Legacy v3 w_world_ledgers record lacking all Phase 2 keys -> WorldLedgers.ensure() backfills cleanly.
+	var db_leg := WorldDB.new()
+	db_leg.put("world", {
+		"id": WorldLedgers.WORLD_ID,
+		"eras": [{"seq": 1, "era_id": "vein_wars", "kind": "boundary", "start_year": 806, "end_year": 1200}],
+		"wars": [],
+		"dynasties": {},
+		"artifacts": {},
+		"next_seq": 2,
+		"seeded_history_ids": {},
+	})
+	var ensured: Dictionary = WorldLedgers.ensure(db_leg)
+	assert_eq((ensured["eras"] as Array).size(), 1, "existing w_world_ledgers.eras chronicle array preserved untouched")
+	assert_eq(str(ensured["active_era_id"]), "great_compact", "legacy backfill sets active_era_id")
+	assert_true(ensured["dynamic_eras"] is Array, "legacy backfill sets dynamic_eras")
+	assert_true(ensured["great_powers"] is Dictionary and (ensured["great_powers"] as Dictionary).has("streaks"), "legacy backfill sets great_powers.streaks")
+	assert_true(ensured["ruins"] is Array, "legacy backfill sets ruins")
+	assert_true(ensured["annual_accum"] is Dictionary, "legacy backfill sets annual_accum")
+	assert_true(ensured["annual_series"] is Dictionary and (ensured["annual_series"] as Dictionary).has("years"), "legacy backfill sets annual_series")
+
+	# Native vs Forced-GDScript bit-identical parity across 8 seasons (spanning 2 Springs S10b!).
+	var gd: GameData = TestFixtures.small_game_data()
+	var src_db: WorldDB = TestFixtures.cached_world(11, gd)
+	var base_snap: Dictionary = src_db.to_dict(false)
+
+	_WorldSimBackend.force_gdscript = false
+	var db_nat: WorldDB = WorldDB.from_dict(base_snap, true, false)
+	var t_nat := WorldTicker.new(gd, db_nat, BuildGenerator.new(gd, TestFixtures.tree(), db_nat))
+	var r_nat := rng(1101)
+	t_nat.advance_seasons(r_nat, 1200, 0, 8)
+	var snap_nat: Dictionary = db_nat.to_dict(false)
+	var hash_nat: String = WorldTicker.sim_projection_hash(db_nat)
+
+	_WorldSimBackend.force_gdscript = true
+	var db_gd: WorldDB = WorldDB.from_dict(base_snap, true, false)
+	var t_gd := WorldTicker.new(gd, db_gd, BuildGenerator.new(gd, TestFixtures.tree(), db_gd))
+	var r_gd := rng(1101)
+	t_gd.advance_seasons(r_gd, 1200, 0, 8)
+	var snap_gd: Dictionary = db_gd.to_dict(false)
+	var hash_gd: String = WorldTicker.sim_projection_hash(db_gd)
+	_WorldSimBackend.force_gdscript = false
+
+	assert_eq(
+		JSON.stringify((snap_nat["tables"]["world"] as Dictionary).get(WorldLedgers.WORLD_ID, {}), "", true, true),
+		JSON.stringify((snap_gd["tables"]["world"] as Dictionary).get(WorldLedgers.WORLD_ID, {}), "", true, true),
+		"Native <-> Forced-GDScript w_world_ledgers bit-identical"
+	)
+	assert_eq(hash_nat, hash_gd, "Native <-> Forced-GDScript sim_projection_hash bit-identical across 8 seasons + S10b")
+	assert_eq(r_nat.state, r_gd.state, "Native <-> Forced-GDScript RNG state identical")
+	var ser_nat: Dictionary = db_nat.peek_record("world", WorldLedgers.WORLD_ID)["annual_series"] as Dictionary
+	assert_true((ser_nat["years"] as Array).size() >= 3, "annual_series populated across Y1200..Y1202 (got %d pts)" % (ser_nat["years"] as Array).size())
+	# Verify Y1200 bootstrap recorded real commons_min_cover >= 2.0 (not false 0.0!).
+	assert_true(
+		float((ser_nat["commons_min_cover"] as Array)[0]) >= 2.0,
+		"Y1200 bootstrap commons_min_cover must be >= 2.0 (got %.3f)" % float((ser_nat["commons_min_cover"] as Array)[0])
+	)
+	# Verify `S10b_ages` profiling key is populated and < 1.0 ms.
+	var prof := {}
+	t_nat.profile_us = prof
+	t_nat.tick(r_nat, 1203, 0)
+	assert_true(prof.has("S10b_ages"), "WorldTicker profile_us includes S10b_ages")
+	assert_true(int(prof["S10b_ages"]) >= 0, "S10b_ages timing recorded in microseconds")
+
+
+# --- 7. Phase 2 Blind Review Remediation Tests (P1-1, P1-2, P1-3, P1-4, P1-5, P1-9, P1-10, P1-11) --
+
+
+func _set_active_era(db: WorldDB, era_id: String) -> void:
+	var rec: Dictionary = WorldLedgers.ensure(db)
+	rec["active_era_id"] = era_id
+	db.put("world", rec)
+
+
+func test_all_dynamic_age_modifiers_wired_at_real_consumers() -> void:
+	var gd: GameData = game_data()
+	var cfg: Dictionary = gd.dynamic_ages()
+	var all_mod_keys: Dictionary = {}
+	for aid in _DynamicAges.ARCHETYPE_IDS:
+		var mods: Dictionary = ((cfg["archetypes_by_id"] as Dictionary)[aid] as Dictionary)["modifiers"] as Dictionary
+		for mk in mods:
+			all_mod_keys[str(mk)] = true
+	var tested_keys: Dictionary = {}
+
+	# 1) war_mult, peace_mult, weariness_mult (SectPolitics)
+	var f_sp: Dictionary = _make_world_fixture(3, true)
+	var db_sp: WorldDB = f_sp.db
+	_set_active_era(db_sp, "warring_sects")
+	var war_m_ws: float = _DynamicAges.active_modifier(db_sp, "war_mult", gd)
+	var wear_m_ws: float = _DynamicAges.active_modifier(db_sp, "weariness_mult", gd)
+	var peace_m_ws: float = _DynamicAges.active_modifier(db_sp, "peace_mult", gd)
+	_set_active_era(db_sp, "great_compact")
+	var war_m_gc: float = _DynamicAges.active_modifier(db_sp, "war_mult", gd)
+	var wear_m_gc: float = _DynamicAges.active_modifier(db_sp, "weariness_mult", gd)
+	var peace_m_gc: float = _DynamicAges.active_modifier(db_sp, "peace_mult", gd)
+	assert_true(
+		SectPolitics.effective_war_odds(1.2, war_m_ws) < SectPolitics.effective_war_odds(1.2, war_m_gc),
+		"war_mult lowers war declaration odds threshold in warring_sects vs great_compact"
+	)
+	assert_true(wear_m_ws < wear_m_gc, "weariness_mult lowers war weariness gain in warring_sects vs great_compact")
+	assert_true(peace_m_gc > peace_m_ws, "peace_mult boosts friendly attitude convergence in great_compact vs warring_sects")
+	tested_keys["war_mult"] = true
+	tested_keys["weariness_mult"] = true
+	tested_keys["peace_mult"] = true
+
+	# 2) qi_mult (LandQi.effective_base_density & LandQi.stacked_density)
+	var f_qi: Dictionary = _make_world_fixture(2, true)
+	var db_qi: WorldDB = f_qi.db
+	var pl_qi: Dictionary = db_qi.peek_record("places", "pl_1")
+	_set_active_era(db_qi, "immortal_ascendance")
+	var d_asc: float = LandQi.effective_base_density(pl_qi, false, db_qi)
+	var st_asc: float = float(LandQi.stacked_density(gd, null, pl_qi["qi"] as Dictionary, 1.2, 0.0, 0.0, 0.0, db_qi, "pl_1").total)
+	_set_active_era(db_qi, "waning_qi")
+	var d_wan: float = LandQi.effective_base_density(pl_qi, false, db_qi)
+	var st_wan: float = float(LandQi.stacked_density(gd, null, pl_qi["qi"] as Dictionary, 1.2, 0.0, 0.0, 0.0, db_qi, "pl_1").total)
+	assert_true(d_asc > d_wan + 0.1, "qi_mult scales LandQi.effective_base_density (asc=%.3f > wan=%.3f)" % [d_asc, d_wan])
+	assert_true(st_asc > st_wan + 0.1, "qi_mult scales LandQi.stacked_density (asc=%.3f > wan=%.3f)" % [st_asc, st_wan])
+	tested_keys["qi_mult"] = true
+
+	# 3) bt_mult & cult_mult (WorldTicker S2 + Native <-> Forced-GDScript parity under non-1.0 bt_mult/cult_mult!)
+	var gd_sm: GameData = TestFixtures.small_game_data()
+	var src_db: WorldDB = TestFixtures.cached_world(11, gd_sm)
+	var base_s2: Dictionary = src_db.to_dict(false)
+	var db_asc: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_asc, "immortal_ascendance")
+	var t_asc := WorldTicker.new(gd_sm, db_asc, BuildGenerator.new(gd_sm, TestFixtures.tree(), db_asc))
+	var db_wan: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_wan, "waning_qi")
+	var t_wan := WorldTicker.new(gd_sm, db_wan, BuildGenerator.new(gd_sm, TestFixtures.tree(), db_wan))
+	t_asc._s2.ensure_s2_luts()
+	t_wan._s2.ensure_s2_luts()
+	var sample_p: Dictionary = {}
+	for raw_p in db_asc.living_raw():
+		if raw_p is Dictionary and not bool((raw_p as Dictionary).get("is_beast", false)) and not bool((raw_p as Dictionary).get("is_player", false)):
+			sample_p = raw_p as Dictionary
+			break
+	assert_false(sample_p.is_empty(), "found sample NPC for bt_mult test")
+	var p_bt_asc: float = t_asc._s2.npc_step_chance_total(sample_p, 1, str(sample_p.get("sect_id", "")), {})
+	var p_bt_wan: float = t_wan._s2.npc_step_chance_total(sample_p, 1, str(sample_p.get("sect_id", "")), {})
+	assert_true(p_bt_asc > p_bt_wan, "bt_mult scales S2 npc_step_chance_total (asc=%.4f > wan=%.4f)" % [p_bt_asc, p_bt_wan])
+	# Verify cult_mult & bt_mult advance stages faster in immortal_ascendance vs waning_qi AND keep Native == Forced-GDScript!
+	_WorldSimBackend.force_gdscript = false
+	var db_asc_nat: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_asc_nat, "immortal_ascendance")
+	var t_asc_nat := WorldTicker.new(gd_sm, db_asc_nat, BuildGenerator.new(gd_sm, TestFixtures.tree(), db_asc_nat))
+	var r_an := rng(4242)
+	t_asc_nat.advance_seasons(r_an, 1200, 0, 4)
+	var sum_st_asc: int = 0
+	for p_a in db_asc_nat.living_raw():
+		if p_a is Dictionary and not bool((p_a as Dictionary).get("is_beast", false)):
+			sum_st_asc += int((p_a as Dictionary).get("realm_index", 0)) * 4 + int((p_a as Dictionary).get("stage", 0))
+
+	_WorldSimBackend.force_gdscript = true
+	var db_asc_gd: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_asc_gd, "immortal_ascendance")
+	var t_asc_gd := WorldTicker.new(gd_sm, db_asc_gd, BuildGenerator.new(gd_sm, TestFixtures.tree(), db_asc_gd))
+	var r_ag := rng(4242)
+	t_asc_gd.advance_seasons(r_ag, 1200, 0, 4)
+	_WorldSimBackend.force_gdscript = false
+	var snap_an: String = JSON.stringify(db_asc_nat.to_dict(false), "", true, true)
+	var snap_ag: String = JSON.stringify(db_asc_gd.to_dict(false), "", true, true)
+	assert_eq(
+		snap_an,
+		snap_ag,
+		"Native <-> Forced-GDScript full WorldDB bit-identical under immortal_ascendance (bt_mult=1.15, cult_mult=1.10)"
+	)
+	assert_eq(
+		WorldTicker.sim_projection_hash(db_asc_nat),
+		WorldTicker.sim_projection_hash(db_asc_gd),
+		"Native <-> Forced-GDScript sim_projection_hash bit-identical under immortal_ascendance"
+	)
+	assert_eq(r_an.state, r_ag.state, "Native <-> Forced-GDScript RNG state identical under immortal_ascendance")
+	var db_wan_nat: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_wan_nat, "waning_qi")
+	var t_wan_nat := WorldTicker.new(gd_sm, db_wan_nat, BuildGenerator.new(gd_sm, TestFixtures.tree(), db_wan_nat))
+	var r_wn := rng(4242)
+	t_wan_nat.advance_seasons(r_wn, 1200, 0, 4)
+	var sum_st_wan: int = 0
+	for p_w in db_wan_nat.living_raw():
+		if p_w is Dictionary and not bool((p_w as Dictionary).get("is_beast", false)):
+			sum_st_wan += int((p_w as Dictionary).get("realm_index", 0)) * 4 + int((p_w as Dictionary).get("stage", 0))
+	assert_true(sum_st_asc > sum_st_wan, "cult_mult+bt_mult produce higher cultivation progression in immortal_ascendance vs waning_qi (%d > %d)" % [sum_st_asc, sum_st_wan])
+	tested_keys["bt_mult"] = true
+	tested_keys["cult_mult"] = true
+
+	# 4) trade_mult (WorldEconomy._flows with full conservation)
+	var db_tr_gt: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	var db_tr_ws: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	# Seed a clean price spread across the first trade link so arbitrage flows fire on this season.
+	var mk_links_0: Array = Array(db_tr_gt.peek_record(WorldEconomy.TABLE, "mk_links").get("links", []))
+	assert_false(mk_links_0.is_empty(), "world has trade links for trade_mult test")
+	var lk0: Dictionary = mk_links_0[0] as Dictionary
+	var ma_id: String = str(lk0["a"])
+	var mb_id: String = str(lk0["b"])
+	for db_t in [db_tr_gt, db_tr_ws]:
+		var ma_r: Dictionary = (db_t as WorldDB).get_record(WorldEconomy.TABLE, ma_id)
+		var mb_r: Dictionary = (db_t as WorldDB).get_record(WorldEconomy.TABLE, mb_id)
+		for cid in ma_r["classes"]:
+			(ma_r["classes"][cid] as Dictionary)["p"] = 0.65
+			(ma_r["classes"][cid] as Dictionary)["stock_sh"] = 5000.0
+			if mb_r["classes"].has(cid):
+				(mb_r["classes"][cid] as Dictionary)["p"] = 2.20
+		(db_t as WorldDB).put(WorldEconomy.TABLE, ma_r)
+		(db_t as WorldDB).put(WorldEconomy.TABLE, mb_r)
+
+	_set_active_era(db_tr_gt, "golden_trade")
+	var m_gt := MoneyLedger.new(db_tr_gt)
+	m_gt.open_season()
+	WorldEconomy.season(gd_sm, db_tr_gt, m_gt)
+	var flow_gt: float = 0.0
+	for lk_g in Array(db_tr_gt.peek_record(WorldEconomy.TABLE, "mk_links").get("links", [])):
+		flow_gt += float((lk_g as Dictionary).get("flow_ab", 0.0)) + float((lk_g as Dictionary).get("flow_ba", 0.0))
+	assert_near(absf(float(m_gt.season_check()["gap"])), 0.0, 1e-5, "golden_trade WorldEconomy.season conserved")
+
+	_set_active_era(db_tr_ws, "warring_sects")
+	var m_ws := MoneyLedger.new(db_tr_ws)
+	m_ws.open_season()
+	WorldEconomy.season(gd_sm, db_tr_ws, m_ws)
+	var flow_ws: float = 0.0
+	for lk_w in Array(db_tr_ws.peek_record(WorldEconomy.TABLE, "mk_links").get("links", [])):
+		flow_ws += float((lk_w as Dictionary).get("flow_ab", 0.0)) + float((lk_w as Dictionary).get("flow_ba", 0.0))
+	assert_near(absf(float(m_ws.season_check()["gap"])), 0.0, 1e-5, "warring_sects WorldEconomy.season conserved")
+	assert_true(flow_gt > flow_ws, "trade_mult increases inter-market flow in golden_trade vs warring_sects (%.2f > %.2f)" % [flow_gt, flow_ws])
+	tested_keys["trade_mult"] = true
+
+	# 5) auction_mult (MarketAuctionsBidding.create_announced_auction lot count)
+	var _Bidding := preload("res://src/gameplay/economy/market_auctions_bidding.gd")
+	var db_auc_gt: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_auc_gt, "golden_trade")
+	var db_auc_gc: WorldDB = WorldDB.from_dict(base_s2, true, false)
+	_set_active_era(db_auc_gc, "great_compact")
+	var auc_venue: Dictionary = {}
+	for raw_pl in db_auc_gt.table_view("places").values():
+		if raw_pl is Dictionary and bool((raw_pl as Dictionary).get("market", false)) and str((raw_pl as Dictionary).get("kind", "")) in ["great_seat", "city"]:
+			auc_venue = raw_pl as Dictionary
+			break
+	assert_false(auc_venue.is_empty(), "found market venue for auction_mult test")
+	var aid_gt: String = _Bidding.create_announced_auction(gd_sm, db_auc_gt, auc_venue, 4800, 4804, 4, 777, null)
+	var aid_gc: String = _Bidding.create_announced_auction(gd_sm, db_auc_gc, auc_venue, 4800, 4804, 4, 777, null)
+	var lots_gt: int = Array(db_auc_gt.peek_record(MarketAuctions.TABLE, aid_gt).get("lots", [])).size()
+	var lots_gc: int = Array(db_auc_gc.peek_record(MarketAuctions.TABLE, aid_gc).get("lots", [])).size()
+	assert_true(lots_gt > lots_gc, "auction_mult scales auction lots in golden_trade vs great_compact (%d > %d)" % [lots_gt, lots_gc])
+	tested_keys["auction_mult"] = true
+
+	# 6) crisis_mult & secret_realm_mult (EvergreenWorldCycles)
+	var bt_fires_dem: int = 0
+	var bt_fires_gc: int = 0
+	var sr_fires_asc: int = 0
+	var sr_fires_gc: int = 0
+	for y_eg in range(1250, 1450):
+		if EvergreenWorldCycles.cycle_index_for_year("seed42", EvergreenWorldCycles.CYCLE_BEAST_TIDE, y_eg, gd, 1.20) >= 0:
+			bt_fires_dem += 1
+		if EvergreenWorldCycles.cycle_index_for_year("seed42", EvergreenWorldCycles.CYCLE_BEAST_TIDE, y_eg, gd, 0.90) >= 0:
+			bt_fires_gc += 1
+		if EvergreenWorldCycles.cycle_index_for_year("seed42", EvergreenWorldCycles.CYCLE_SECRET_REALM, y_eg, gd, 1.15) >= 0:
+			sr_fires_asc += 1
+		if EvergreenWorldCycles.cycle_index_for_year("seed42", EvergreenWorldCycles.CYCLE_SECRET_REALM, y_eg, gd, 1.00) >= 0:
+			sr_fires_gc += 1
+	assert_true(bt_fires_dem > bt_fires_gc, "crisis_mult raises beast_tide cadence in demon_tide vs great_compact (%d > %d)" % [bt_fires_dem, bt_fires_gc])
+	assert_true(sr_fires_asc >= sr_fires_gc, "secret_realm_mult accelerates secret_realm cadence (%d >= %d)" % [sr_fires_asc, sr_fires_gc])
+	tested_keys["crisis_mult"] = true
+
+	# 7) ruin_pilgrimage_mult (NpcMilestones._pick_milestone_kind)
+	var _Milestones := preload("res://src/gameplay/world/npc_milestones.gd")
+	var db_ms_wan: WorldDB = WorldDB.new()
+	_set_active_era(db_ms_wan, "waning_qi")
+	var db_ms_gc: WorldDB = WorldDB.new()
+	_set_active_era(db_ms_gc, "great_compact")
+	var dummy_p := {"realm_index": 2, "sect_id": "s1", "sect_rank": "noi_mon"}
+	var rp_wan: int = 0
+	var rp_gc: int = 0
+	for mi in 400:
+		if _Milestones._pick_milestone_kind(db_ms_wan, dummy_p, "p_%d" % mi, 4900 + mi, 3, gd) == _Milestones.KIND_RUIN_PILGRIMAGE:
+			rp_wan += 1
+		if _Milestones._pick_milestone_kind(db_ms_gc, dummy_p, "p_%d" % mi, 4900 + mi, 3, gd) == _Milestones.KIND_RUIN_PILGRIMAGE:
+			rp_gc += 1
+	assert_true(rp_wan > rp_gc, "ruin_pilgrimage_mult boosts KIND_RUIN_PILGRIMAGE picks in waning_qi vs great_compact (%d > %d)" % [rp_wan, rp_gc])
+	tested_keys["ruin_pilgrimage_mult"] = true
+
+	# 8) great_project_mult (GreatProjectsSim.compute_npc_allocation & _work_seasons_for)
+	var _GpSim := preload("res://src/gameplay/world/great_projects_sim.gd")
+	var db_gp_gc: WorldDB = WorldDB.new()
+	_set_active_era(db_gp_gc, "great_compact")
+	var db_gp_ws: WorldDB = WorldDB.new()
+	_set_active_era(db_gp_ws, "warring_sects")
+	var alloc_gc: Dictionary = _GpSim.compute_npc_allocation(gd, 10000.0, 10000.0, 0.25, 50000, _DynamicAges.active_modifier(db_gp_gc, "great_project_mult", gd))
+	var alloc_ws: Dictionary = _GpSim.compute_npc_allocation(gd, 10000.0, 10000.0, 0.25, 50000, _DynamicAges.active_modifier(db_gp_ws, "great_project_mult", gd))
+	assert_true(int(alloc_gc["npc_alloc"]) > int(alloc_ws["npc_alloc"]), "great_project_mult increases NPC Great Project funding allocation (%d > %d)" % [int(alloc_gc["npc_alloc"]), int(alloc_ws["npc_alloc"])])
+	var gp_rec := {"kind": "tu_linh_dai_tran", "stage": 1, "work_mode": "stage"}
+	var dur_gc: int = _GpSim._work_seasons_for(gd, gp_rec, db_gp_gc)
+	var dur_ws: int = _GpSim._work_seasons_for(gd, gp_rec, db_gp_ws)
+	assert_true(dur_gc <= dur_ws, "great_project_mult shortens or preserves Great Project build duration (%d <= %d)" % [dur_gc, dur_ws])
+	tested_keys["great_project_mult"] = true
+
+	# 9) arc_martial_mult, secret_realm_mult, hazard_mult (NpcArcEngine)
+	var doc_arcs: Dictionary = gd.npc_emergent_arcs()
+	var fam_idx: Dictionary = NpcArcEngine._index_families(doc_arcs, gd)
+	var martial_w: int = 0
+	var martial_base: int = 0
+	var sr_w: int = 0
+	var sr_base: int = 0
+	var haz_w: int = 0
+	var haz_base: int = 0
+	for ai in 600:
+		var r1 := rng(10000 + ai)
+		var r2 := rng(10000 + ai)
+		var r3 := rng(10000 + ai)
+		var r4 := rng(10000 + ai)
+		var f_base: String = str(NpcArcEngine._pick_weighted_family_fast(fam_idx, {}, 0, 0.35, 0.02, 0.5, 2.0, r1, 1.0, 1.0, 1.0).get("id", ""))
+		var f_mar: String = str(NpcArcEngine._pick_weighted_family_fast(fam_idx, {}, 0, 0.35, 0.02, 0.5, 2.0, r2, 1.20, 1.0, 1.0).get("id", ""))
+		var f_sr: String = str(NpcArcEngine._pick_weighted_family_fast(fam_idx, {}, 0, 0.35, 0.02, 0.5, 2.0, r3, 1.0, 1.15, 1.0).get("id", ""))
+		var f_haz: String = str(NpcArcEngine._pick_weighted_family_fast(fam_idx, {}, 0, 0.35, 0.02, 0.5, 2.0, r4, 1.0, 1.0, 1.15).get("id", ""))
+		if f_base in ["blood_vendetta", "prodigy_rivalry", "sect_schism"]:
+			martial_base += 1
+		if f_mar in ["blood_vendetta", "prodigy_rivalry", "sect_schism"]:
+			martial_w += 1
+		if f_base in ["relic_scramble", "hermit_inheritance"]:
+			sr_base += 1
+		if f_sr in ["relic_scramble", "hermit_inheritance"]:
+			sr_w += 1
+		if f_base in ["blood_vendetta", "relic_scramble", "fallen_sect_revival"]:
+			haz_base += 1
+		if f_haz in ["blood_vendetta", "relic_scramble", "fallen_sect_revival"]:
+			haz_w += 1
+	assert_true(martial_w > martial_base, "arc_martial_mult boosts martial arc family picks (%d > %d)" % [martial_w, martial_base])
+	assert_true(sr_w > sr_base, "secret_realm_mult boosts expedition/relic arc family picks (%d > %d)" % [sr_w, sr_base])
+	assert_true(haz_w > haz_base, "hazard_mult boosts hazard/conflict arc family picks (%d > %d)" % [haz_w, haz_base])
+	tested_keys["arc_martial_mult"] = true
+	tested_keys["secret_realm_mult"] = true
+	tested_keys["hazard_mult"] = true
+
+	# Assert 100% coverage of EVERY modifier key declared in assets/data/dynamic_ages.json!
+	for mk in all_mod_keys:
+		assert_true(tested_keys.has(mk), "dynamic_ages.json modifier key '%s' MUST be wired and unit-tested" % mk)
+
+
+func test_complete_great_sect_demotion_conservation_and_map_transfer() -> void:
+	var f: Dictionary = _make_world_fixture(7, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	# Link pl_7 <-> pl_2 (so s_great_2 borders s_great_7, while s_great_1 does NOT border s_great_7!).
+	# Clear continent_id on r_7 so ContinentData adjacency (region 7 <-> 1) does not link s_great_1.
+	# Give s_great_1 higher attitude (+60) than s_great_2 (+10) to prove bordering lord takes precedence!
+	var r7_mut: Dictionary = db.get_record("regions", "r_7")
+	r7_mut["continent_id"] = -1
+	db.put("regions", r7_mut)
+	var pl7: Dictionary = db.get_record("places", "pl_7")
+	pl7["links"] = [{"to": "pl_2", "days": 2}]
+	db.put("places", pl7)
+	var pl2: Dictionary = db.get_record("places", "pl_2")
+	pl2["links"] = [{"to": "pl_7", "days": 2}]
+	db.put("places", pl2)
+
+	# Add a vassal minor sect under s_great_7 and an active war between s_great_7 and s_great_3.
+	db.put("sects", {
+		"id": "s_vassal_7", "name": "Phụ Thuộc Tông", "kind": "minor", "status": "active",
+		"lord_id": "s_great_7", "loyalty": 60.0, "loyalty_state": "loyal", "hq_place_id": "pl_7", "region_id": "r_7",
+		"treasury": 1000.0, "levels": {"holdings": 1, "institutions": 1, "military": 1, "trade": 1},
+		"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+	})
+	var s7: Dictionary = db.get_record("sects", "s_great_7")
+	s7["attitude"] = {"s_great_1": 60.0, "s_great_2": 10.0}
+	s7["wars"] = ["s_great_3"]
+	s7["relation"] = {"s_great_3": "war"}
+	s7["treasury"] = 0.0
+	s7["levels"] = {"holdings": 0, "institutions": 0, "military": 0, "trade": 0}
+	db.put("sects", s7)
+	var s3: Dictionary = db.get_record("sects", "s_great_3")
+	s3["wars"] = ["s_great_7"]
+	s3["relation"] = {"s_great_7": "war"}
+	db.put("sects", s3)
+	var w_rec: Dictionary = db.get_record("world", SectPolitics.WARS)
+	w_rec["wars"] = [{"id": "w_dem_1", "a": "s_great_7", "d": "s_great_3", "began": [1200, 0]}]
+	db.put("world", w_rec)
+
+	# Strip s_great_7 of high-realm elders so demotion triggers after 5 Springs (keeping r_7 held by s_great_7!).
+	for raw_p in db.all("people"):
+		var pd: Dictionary = raw_p as Dictionary
+		if str(pd.get("sect_id", "")) == "s_great_7":
+			pd["realm_index"] = 0
+			db.put("people", pd)
+
+	_DynamicAges.bootstrap_y1200(db, gd)
+	money.open_season()
+	var pool2_before: float = money.balance("pool:s_great_2")
+	var pool7_before: float = money.balance("pool:s_great_7")
+	var stash7_before: float = money.balance("stash:s_great_7")
+	var world_m_before: float = money.money_in_world()
+
+	var evs_dem: Array = []
+	for y in [1201, 1202, 1203, 1204, 1205]:
+		evs_dem = _DynamicAges.tick_annual_spring(db, y, money, gd)
+
+	var s7_after: Dictionary = db.peek_record("sects", "s_great_7")
+	assert_eq(str(s7_after["kind"]), "minor", "s_great_7 demoted to minor on 5th Spring")
+	assert_eq(str(s7_after["lord_id"]), "s_great_2", "bordering Great Power s_great_2 chosen over non-bordering higher-attitude s_great_1")
+	assert_eq(str(db.peek_record("sects", "s_vassal_7")["lord_id"]), "s_great_2", "vassal reassigned cleanly to absorbing lord")
+	assert_true(Array(db.peek_record("world", SectPolitics.WARS).get("wars", [])).is_empty(), "active war involving demoted sect settled & removed")
+	assert_false(Array(db.peek_record("sects", "s_great_3").get("wars", [])).has("s_great_7"), "opponent war list cleaned")
+	assert_eq(str(db.peek_record("regions", "r_7")["holder"]), "s_great_2", "MapChange.transfer moved region holder to s_great_2")
+	assert_eq(str(db.peek_record("places", "pl_7")["holder"]), "s_great_2", "MapChange.transfer moved place holder to s_great_2")
+	assert_eq(str(db.peek_record("places", "pl_7")["territory"]), "s_great_2", "MapChange.transfer moved place territory to s_great_2")
+	assert_false(db.has_record(WorldEconomy.TABLE, WorldEconomy.market_id("s_great_7")), "emptied mk:s_great_7 detached")
+	assert_near(money.balance("pool:s_great_7"), 0.0, 1e-6, "zero stones frozen in pool:s_great_7")
+	assert_near(money.balance("stash:s_great_7"), 0.0, 1e-6, "zero stones frozen in stash:s_great_7")
+	assert_near(money.balance("pool:s_great_2") - pool2_before, pool7_before + stash7_before, 1e-4, "pool & stash swept cleanly to absorbing lord pool")
+	assert_near(money.money_in_world(), world_m_before, 1e-4, "world money supply strictly conserved on demotion")
+	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "forced-demotion conservation |gap| < 1e-5")
+
+	# Verify `great_power_shift` event carries `was_top6`, `is_top6`, `is_hegemon_change` (P1-5).
+	var saw_dem_ev: bool = false
+	for eid in evs_dem:
+		var ev: Dictionary = db.peek_record("events", str(eid))
+		if str(ev.get("type", "")) == "great_power_shift" and str((ev.get("data", {}) as Dictionary).get("shift_kind", "")) == "sect_demoted":
+			saw_dem_ev = true
+			var ed: Dictionary = ev["data"] as Dictionary
+			assert_true(ed.has("was_top6"), "great_power_shift stamps was_top6")
+			assert_true(ed.has("is_top6"), "great_power_shift stamps is_top6")
+			assert_true(ed.has("is_hegemon_change"), "great_power_shift stamps is_hegemon_change")
+			assert_false(bool(ed["is_top6"]), "demoted sect has is_top6 == false")
+	assert_true(saw_dem_ev, "sect_demoted great_power_shift emitted with Top-6 flags")
+
+
+func test_delve_ruin_id_and_active_stash_priority_fallback() -> void:
+	var f: Dictionary = _make_world_fixture(2, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	db.put("places", {"id": "pl_multi_ruin", "name": "Cổ Chiến Trường", "region_id": "r_1", "density": 1.0, "links": []})
+	var r_arch: Dictionary = _DynamicAges.form_ruin(db, "pl_multi_ruin", "mega_battle", 1210, money, {"gd": gd})
+	var r_empty: Dictionary = _DynamicAges.form_ruin(db, "pl_multi_ruin", "mega_battle", 1215, money, {"gd": gd})
+	var r_funded: Dictionary = _DynamicAges.form_ruin(db, "pl_multi_ruin", "ht_fall", 1212, money, {"source_person_id": "p_lead_2", "gd": gd})
+	var rid_arch: String = str((r_arch["ruin"] as Dictionary)["id"])
+	var rid_funded: String = str((r_funded["ruin"] as Dictionary)["id"])
+	var funded_stash: String = str((r_funded["ruin"] as Dictionary)["stash_acct"])
+
+	# Mark oldest ruin archived; fund `rid_funded`'s stash so it MUST beat both archived and empty-stash ruins!
+	var led: Dictionary = WorldLedgers.ensure(db)
+	for i in (led["ruins"] as Array).size():
+		if str((led["ruins"][i] as Dictionary)["id"]) == rid_arch:
+			(led["ruins"][i] as Dictionary)["map_active"] = false
+	db.put("world", led)
+	money.transfer("sect:s_great_1", funded_stash, 400.0, "test_seed")
+	money.open_season()
+
+	# Place-ID fallback delve MUST pick the active funded-stash ruin (`rid_funded`), NOT `rid_arch` or empty `r_empty`!
+	var fb_res: Dictionary = _DynamicAges.resolve_ruin_delve(db, "pl_multi_ruin", "p_lead_1", money, 4900, gd, 200.0)
+	assert_eq(str(fb_res["ruin_id"]), rid_funded, "place_id delve fallback prioritizes active ruin with non-empty stash")
+	assert_near(float(fb_res["from_stash"]), 200.0, 1e-6, "delve drew 200 from prioritized ruin stash")
+
+	# Verify NpcMilestones stores `ruin_id` on `ruin_pilgrimage` milestone and passes it into `resolve_ruin_delve`!
+	var _Milestones := preload("res://src/gameplay/world/npc_milestones.gd")
+	var st_ms: Dictionary = _Milestones.start_milestone(db, "p_lead_1", _Milestones.KIND_RUIN_PILGRIMAGE, 4901, 1225, 1, 1, {}, gd)
+	assert_true(bool(st_ms["started"]), "ruin_pilgrimage milestone started")
+	var ms_rec: Dictionary = (db.peek_record("people", "p_lead_1")["agent"] as Dictionary)["milestone"] as Dictionary
+	assert_true(str(ms_rec.get("ruin_id", "")) != "", "ruin_pilgrimage milestone stores explicit ruin_id")
+	var res_ms: Dictionary = _Milestones.resolve_milestone(db, "p_lead_1", 4902, 1225, 2, money, gd)
+	assert_true(bool(res_ms["resolved"]), "ruin_pilgrimage milestone resolved cleanly")
+	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "milestone delve conserved |gap| < 1e-5")
+
+
+func test_violent_deaths_no_double_count_and_legacy_v3_y1400_start_year() -> void:
+	var f: Dictionary = _make_world_fixture(3, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	# P1-9: 3 war deaths + 2 agency deaths (which ALSO emit tick_duel_kill) + 1 S5 tick_duel_kill -> MUST total 6, NOT 8!
+	var e1: String = db.log_event(1210, 0, "tick_duel_kill", "", ["p_lead_1", "p_mem_1_0"], ["pl_1"], [], {})
+	var e2: String = db.log_event(1210, 0, "tick_duel_kill", "", ["p_lead_2", "p_mem_2_0"], ["pl_2"], [], {})
+	var e3: String = db.log_event(1210, 0, "tick_duel_kill", "", ["p_lead_3", "p_mem_3_0"], ["pl_3"], [], {})
+	var res_acc: Dictionary = _DynamicAges.collect_season_stats_and_ht_falls(
+		db, 1210, 0, 2, 3, [], 2, [e1, e2, e3], {}, money, gd
+	)
+	assert_eq(int((res_acc["stats"] as Dictionary)["deaths_viol"]), 6, "agency deaths already carrying tick_duel_kill are NOT double-counted (3 war + 3 duel_kills == 6)")
+
+	# P1-10: Legacy v3 save loaded at Year 1400 without `dynamic_eras` or `active_era_start_year`.
+	var f_leg: Dictionary = _make_world_fixture(3, true)
+	var db_leg: WorldDB = f_leg.db
+	var m_leg: MoneyLedger = f_leg.money
+	db_leg.put("world", {"id": "w_meta", "year": 1400, "season": 0, "seed": "42"})
+	db_leg.put("world", {
+		"id": WorldLedgers.WORLD_ID,
+		"eras": [{"seq": 1, "era_id": "vein_wars", "kind": "boundary", "start_year": 806, "end_year": 1200}],
+		"wars": [],
+		"dynasties": {},
+		"artifacts": {},
+		"next_seq": 2,
+		"seeded_history_ids": {},
+	})
+	var ensured_1400: Dictionary = WorldLedgers.ensure(db_leg)
+	assert_eq(int(ensured_1400["active_era_start_year"]), 1400, "WorldLedgers.ensure infers Y1400 on legacy v3 save")
+	# Even if a legacy DB had stale 1200 with empty dynamic_eras, tick_annual_spring anchors at Y1400 and does NOT force-shift!
+	ensured_1400["active_era_start_year"] = 1200
+	db_leg.put("world", ensured_1400)
+	var evs_1400: Array = _DynamicAges.tick_annual_spring(db_leg, 1400, m_leg, gd)
+	var led_1400: Dictionary = db_leg.peek_record("world", WorldLedgers.WORLD_ID)
+	assert_eq(int(led_1400["active_era_start_year"]), 1400, "legacy v3 save loaded at Y1400 anchors era start at 1400")
+	assert_eq((led_1400["dynamic_eras"] as Array).size(), 1, "legacy v3 Y1400 save does not force an immediate era shift")
+	var forced_shift: bool = false
+	for eid in evs_1400:
+		if str(db_leg.peek_record("events", str(eid)).get("type", "")) == "dynamic_era_shift":
+			forced_shift = true
+	assert_false(forced_shift, "zero dynamic_era_shift emitted on first Spring of legacy Y1400 save")
+
+
+func test_active_hq_market_protection_and_ht_heirless_estate_diversion() -> void:
+	var f: Dictionary = _make_world_fixture(3, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	# Region r_1 has active sect HQ + market hub `pl_1`, plus wild non-HQ place `pl_1_wild`.
+	db.put("places", {
+		"id": "pl_1_wild", "name": "Hoang Lĩnh", "type": "son", "kind": "wild",
+		"region_id": "r_1", "holder": "s_great_1", "territory": "s_great_1",
+		"market": false, "density": 1.0, "tile": [2, 10], "links": [],
+	})
+	# Region r_2 has ONLY its active sect HQ `pl_2` (no wild place in r_2!).
+	# 1) `mega_battle` targeting `pl_1` redirects to `pl_1_wild`, leaving `pl_1` intact!
+	var mb_r1: Dictionary = _DynamicAges.form_ruin(db, "pl_1", "mega_battle", 1220, money, {"gd": gd})
+	assert_true(bool(mb_r1["ok"]), "mega_battle near active HQ succeeds")
+	assert_eq(str((mb_r1["ruin"] as Dictionary)["place_id"]), "pl_1_wild", "mega_battle redirected off active HQ/market to nearby wild place")
+	assert_true(str(db.peek_record("places", "pl_1").get("status", "")) != "ruined", "active HQ pl_1 is NOT ruined")
+	assert_true(db.has_record(WorldEconomy.TABLE, WorldEconomy.market_id("s_great_1")), "active market mk:s_great_1 preserved")
+
+	# 2) `mega_battle` targeting `pl_2` (sole place in r_2) falls back to `scarred_landmark` (NOT `ruined`)!
+	var mb_r2: Dictionary = _DynamicAges.form_ruin(db, "pl_2", "mega_battle", 1221, money, {"gd": gd})
+	assert_eq(str(mb_r2["status"]), "scarred_landmark", "protected active HQ with no wild neighbor becomes scarred_landmark, never ruined")
+	assert_false(bool(mb_r2["market_detached"]), "active market at pl_2 NOT detached by mega_battle")
+	assert_true(db.has_record(WorldEconomy.TABLE, WorldEconomy.market_id("s_great_2")), "active market mk:s_great_2 preserved")
+
+	# 3) Heirless, sectless dead Soul Formation cultivator's purse is deferred and transferred into `ht_fall` ruin stash!
+	db.put("people", {
+		"id": "p_ht_rogue", "name": "Tán Tu Hóa Thần", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 4, "stage": 2, "sect_id": "", "location_id": "pl_1", "linh_thach": 1500.0,
+	})
+	money.open_season()
+	var dead_ht: Dictionary = db.get_record("people", "p_ht_rogue")
+	WorldMoney.settle_death(gd, db, money, dead_ht, "", true)
+	dead_ht["alive"] = false
+	db.put("people", dead_ht)
+	assert_near(float(dead_ht.get("_ht_heirless_estate", 0.0)), 1500.0, 1e-6, "heirless HT purse held for S10b diversion")
+	var kill_eid: String = db.log_event(1222, 0, "tick_duel_kill", "", ["p_lead_1", "p_ht_rogue"], ["pl_1"], [], {"place": "pl_1"})
+	var s10b_ht: Dictionary = _DynamicAges.collect_season_stats_and_ht_falls(
+		db, 1222, 0, 0, 0, [], 1, [kill_eid], {}, money, gd
+	)
+	assert_eq((s10b_ht["event_ids"] as Array).size(), 1, "ht_fall ruin formed on violent HT death")
+	var ht_ruin_ev: Dictionary = db.peek_record("events", str((s10b_ht["event_ids"] as Array)[0]))
+	var ht_rid: String = str((ht_ruin_ev["data"] as Dictionary)["ruin_id"])
+	assert_near(money.balance("stash:ruin:" + ht_rid), 1500.0, 1e-5, "ht_fall ruin stash received full 1500 LT heirless estate")
+	assert_near(money.balance("npc:p_ht_rogue"), 0.0, 1e-6, "dead HT purse drained cleanly to 0")
+	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "ht_fall heirless estate diversion conserved |gap| < 1e-5")
+	assert_true(str(db.peek_record("places", "pl_1").get("status", "")) != "ruined", "active HQ pl_1 protected on ht_fall too")

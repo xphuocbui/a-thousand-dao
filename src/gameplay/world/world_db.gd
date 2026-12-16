@@ -5879,6 +5879,15 @@ static func _compact_event_record(
 	ev: Dictionary, copy_tables: bool, ev_tk_list: Array, ev_tk_map: Dictionary
 ) -> Dictionary:
 	var out: Dictionary = ev.duplicate(true) if copy_tables else ev.duplicate(false)
+	if out.has("type") and out["type"] is String and (out["type"] as String) != "":
+		var tys: String = out["type"] as String
+		var tyi: int = int(ev_tk_map.get(tys, -1))
+		if tyi < 0:
+			tyi = ev_tk_list.size()
+			ev_tk_list.append(tys)
+			ev_tk_map[tys] = tyi
+		out.erase("type")
+		out["_ty"] = tyi
 	for ak in ["items", "places", "people"]:
 		if out.has(ak) and out[ak] is Array and (out[ak] as Array).is_empty():
 			out.erase(ak)
@@ -5955,6 +5964,124 @@ static func _compact_event_record(
 				dd_mut["text_params"] = tp_mut
 				dd_mut["_tp_d"] = rm_tp
 				dd_changed = true
+		var pr_v: Variant = dd_mut.get("prose", null)
+		if pr_v is Dictionary:
+			var pr_d: Dictionary = pr_v as Dictionary
+			if (
+				pr_d.size() == 2
+				and pr_d.has("comp_id")
+				and pr_d.has("slots")
+				and pr_d["comp_id"] is String
+				and (pr_d["comp_id"] as String) != ""
+				and pr_d["slots"] is Dictionary
+			):
+				var cids: String = pr_d["comp_id"] as String
+				var cidi: int = int(ev_tk_map.get(cids, -1))
+				if cidi < 0:
+					cidi = ev_tk_list.size()
+					ev_tk_list.append(cids)
+					ev_tk_map[cids] = cidi
+				var sl_src: Dictionary = pr_d["slots"] as Dictionary
+				var sl_out: Dictionary = sl_src
+				var sl_need_copy: bool = false
+				if sl_src.has("outcome") and sl_src["outcome"] is String and (sl_src["outcome"] as String) != "":
+					sl_need_copy = true
+				elif sl_src.has("trait_tag") and sl_src["trait_tag"] is String and (sl_src["trait_tag"] as String) != "":
+					sl_need_copy = true
+				elif sl_src.has("place_id") and out.has("places") and out["places"] is Array and not (out["places"] as Array).is_empty() and _val_eq(sl_src["place_id"], (out["places"] as Array)[0]):
+					sl_need_copy = true
+				if sl_need_copy:
+					sl_out = sl_src if copy_tables else sl_src.duplicate(false)
+					if sl_out.has("outcome") and sl_out["outcome"] is String and (sl_out["outcome"] as String) != "":
+						var ocs: String = sl_out["outcome"] as String
+						var oci: int = int(ev_tk_map.get(ocs, -1))
+						if oci < 0:
+							oci = ev_tk_list.size()
+							ev_tk_list.append(ocs)
+							ev_tk_map[ocs] = oci
+						sl_out.erase("outcome")
+						sl_out["_oc"] = oci
+					if sl_out.has("trait_tag") and sl_out["trait_tag"] is String and (sl_out["trait_tag"] as String) != "":
+						var tts: String = sl_out["trait_tag"] as String
+						var tti: int = int(ev_tk_map.get(tts, -1))
+						if tti < 0:
+							tti = ev_tk_list.size()
+							ev_tk_list.append(tts)
+							ev_tk_map[tts] = tti
+						sl_out.erase("trait_tag")
+						sl_out["_tt"] = tti
+					if sl_out.has("place_id") and out.has("places") and out["places"] is Array and not (out["places"] as Array).is_empty() and _val_eq(sl_out["place_id"], (out["places"] as Array)[0]):
+						sl_out.erase("place_id")
+						sl_out["_p0"] = 1
+				dd_mut.erase("prose")
+				dd_mut["_pr"] = [cidi, sl_out]
+				dd_changed = true
+		var nf_mask: int = 0
+		if dd_mut.has("news") and typeof(dd_mut["news"]) == TYPE_BOOL and bool(dd_mut["news"]):
+			nf_mask |= 1
+		if dd_mut.has("newsworthy") and typeof(dd_mut["newsworthy"]) == TYPE_BOOL and bool(dd_mut["newsworthy"]):
+			nf_mask |= 2
+		if dd_mut.has("chronicle") and typeof(dd_mut["chronicle"]) == TYPE_BOOL and bool(dd_mut["chronicle"]):
+			nf_mask |= 4
+		if nf_mask != 0:
+			if (nf_mask & 1) != 0:
+				dd_mut.erase("news")
+			if (nf_mask & 2) != 0:
+				dd_mut.erase("newsworthy")
+			if (nf_mask & 4) != 0:
+				dd_mut.erase("chronicle")
+			dd_mut["_nf"] = nf_mask
+			dd_changed = true
+		if dd_mut.has("kind") and dd_mut["kind"] is String and (dd_mut["kind"] as String) != "":
+			var dks: String = dd_mut["kind"] as String
+			var dki: int = int(ev_tk_map.get(dks, -1))
+			if dki < 0:
+				dki = ev_tk_list.size()
+				ev_tk_list.append(dks)
+				ev_tk_map[dks] = dki
+			dd_mut.erase("kind")
+			dd_mut["_dk"] = dki
+			dd_changed = true
+		if dd_mut.has("family") and dd_mut["family"] is String and (dd_mut["family"] as String) != "":
+			var dfs: String = dd_mut["family"] as String
+			var dfi: int = int(ev_tk_map.get(dfs, -1))
+			if dfi < 0:
+				dfi = ev_tk_list.size()
+				ev_tk_list.append(dfs)
+				ev_tk_map[dfs] = dfi
+			dd_mut.erase("family")
+			dd_mut["_df"] = dfi
+			dd_changed = true
+		if dd_mut.has("hook_kind") and dd_mut["hook_kind"] is String and (dd_mut["hook_kind"] as String) != "":
+			var hks: String = dd_mut["hook_kind"] as String
+			var hki: int = int(ev_tk_map.get(hks, -1))
+			if hki < 0:
+				hki = ev_tk_list.size()
+				ev_tk_list.append(hks)
+				ev_tk_map[hks] = hki
+			dd_mut.erase("hook_kind")
+			dd_mut["_hk"] = hki
+			dd_changed = true
+		var er_mask: int = 0
+		var ev_ppl_v: Variant = out.get("people", null)
+		if ev_ppl_v is Array:
+			var ev_ppl: Array = ev_ppl_v as Array
+			if ev_ppl.size() >= 1 and dd_mut.has("a") and _val_eq(dd_mut["a"], ev_ppl[0]):
+				er_mask |= 1
+			if ev_ppl.size() >= 2 and dd_mut.has("b") and _val_eq(dd_mut["b"], ev_ppl[1]):
+				er_mask |= 2
+		var ev_pl_v: Variant = out.get("places", null)
+		if ev_pl_v is Array and not (ev_pl_v as Array).is_empty() and dd_mut.has("place") and _val_eq(dd_mut["place"], (ev_pl_v as Array)[0]):
+			er_mask |= 4
+		if er_mask != 0:
+			if (er_mask & 1) != 0:
+				dd_mut.erase("a")
+			if (er_mask & 2) != 0:
+				dd_mut.erase("b")
+			if (er_mask & 4) != 0:
+				dd_mut.erase("place")
+			dd_mut["_er"] = er_mask
+			dd_changed = true
 		if dd_changed:
 			out["data"] = dd_mut
 	return out
@@ -6353,10 +6480,67 @@ static func _compact_people_table(
 					out_p["npc_traits"] = nt_c
 			if out_p.has("linh_can") and out_p["linh_can"] is Dictionary:
 				var lc_src: Dictionary = out_p["linh_can"] as Dictionary
+				var lm: int = 0
 				if lc_src.has("variants") and lc_src["variants"] is Dictionary and (lc_src["variants"] as Dictionary).is_empty():
+					lm |= 1
+				if lc_src.has("declined") and lc_src["declined"] is Array and (lc_src["declined"] as Array).is_empty():
+					lm |= 2
+				if lc_src.has("rolled") and lc_src["rolled"] is Array and (lc_src["rolled"] as Array).is_empty():
+					lm |= 4
+				if lm != 0:
 					var lc_c: Dictionary = lc_src if copy_tables else lc_src.duplicate(false)
-					lc_c.erase("variants")
+					if (lm & 1) != 0:
+						lc_c.erase("variants")
+					if (lm & 2) != 0:
+						lc_c.erase("declined")
+					if (lm & 4) != 0:
+						lc_c.erase("rolled")
+					if lm != 1:
+						lc_c["_lm"] = lm
 					out_p["linh_can"] = lc_c
+			if out_p.has("agent") and out_p["agent"] is Dictionary:
+				var ag_src: Dictionary = out_p["agent"] as Dictionary
+				var am: int = 0
+				if ag_src.has("ambitions") and ag_src["ambitions"] is Array and (ag_src["ambitions"] as Array).is_empty():
+					am |= 1
+				if ag_src.has("arc_id") and ag_src["arc_id"] is String and (ag_src["arc_id"] as String) == "":
+					am |= 2
+				if ag_src.has("goal_cooldowns") and ag_src["goal_cooldowns"] is Dictionary and (ag_src["goal_cooldowns"] as Dictionary).is_empty():
+					am |= 4
+				if ag_src.has("visited_cycle_ids") and ag_src["visited_cycle_ids"] is Array and (ag_src["visited_cycle_ids"] as Array).is_empty():
+					am |= 8
+				if ag_src.has("last_notable_season") and typeof(ag_src["last_notable_season"]) in [TYPE_INT, TYPE_FLOAT] and int(ag_src["last_notable_season"]) == -1:
+					am |= 16
+				if ag_src.has("promoted_season") and typeof(ag_src["promoted_season"]) in [TYPE_INT, TYPE_FLOAT] and int(ag_src["promoted_season"]) == -1:
+					am |= 32
+				if ag_src.has("state") and ag_src["state"] is String and (ag_src["state"] as String) == "IDLE_CULTIVATING":
+					am |= 64
+				if ag_src.has("sticky_tier") and typeof(ag_src["sticky_tier"]) in [TYPE_INT, TYPE_FLOAT] and int(ag_src["sticky_tier"]) == 2:
+					am |= 128
+				if ag_src.has("tier") and typeof(ag_src["tier"]) in [TYPE_INT, TYPE_FLOAT] and int(ag_src["tier"]) == 2:
+					am |= 256
+				if am != 0:
+					var ag_c: Dictionary = ag_src if copy_tables else ag_src.duplicate(false)
+					if (am & 1) != 0:
+						ag_c.erase("ambitions")
+					if (am & 2) != 0:
+						ag_c.erase("arc_id")
+					if (am & 4) != 0:
+						ag_c.erase("goal_cooldowns")
+					if (am & 8) != 0:
+						ag_c.erase("visited_cycle_ids")
+					if (am & 16) != 0:
+						ag_c.erase("last_notable_season")
+					if (am & 32) != 0:
+						ag_c.erase("promoted_season")
+					if (am & 64) != 0:
+						ag_c.erase("state")
+					if (am & 128) != 0:
+						ag_c.erase("sticky_tier")
+					if (am & 256) != 0:
+						ag_c.erase("tier")
+					ag_c["_am"] = am
+					out_p["agent"] = ag_c
 		if out_p.has("memories") and out_p["memories"] is Array and not (out_p["memories"] as Array).is_empty():
 			out_p["memories"] = _pack_person_memories(out_p["memories"] as Array, copy_tables)
 		if not is_dead_stub and out_p.has("techniques") and out_p["techniques"] is Dictionary and not (out_p["techniques"] as Dictionary).is_empty():
@@ -6532,6 +6716,11 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 		if not (ev is Dictionary):
 			continue
 		var ed: Dictionary = ev
+		if has_ev_tk and ed.has("_ty"):
+			var tyi: int = int(ed["_ty"])
+			ed.erase("_ty")
+			if tyi >= 0 and tyi < ev_tk_sz and not ed.has("type"):
+				ed["type"] = ev_tk[tyi]
 		if not ed.has("people"):
 			ed["people"] = []
 		if not ed.has("places"):
@@ -6548,6 +6737,67 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 				ed_data.erase("_tk")
 				if tki >= 0 and tki < ev_tk_sz and not ed_data.has("text_key"):
 					ed_data["text_key"] = ev_tk[tki]
+			if has_ev_tk and ed_data.has("_pr"):
+				var pr_arr_v: Variant = ed_data["_pr"]
+				ed_data.erase("_pr")
+				if pr_arr_v is Array and (pr_arr_v as Array).size() == 2:
+					var pr_arr: Array = pr_arr_v as Array
+					var cidi: int = int(pr_arr[0])
+					if cidi >= 0 and cidi < ev_tk_sz and not ed_data.has("prose"):
+						var sl_v: Variant = pr_arr[1]
+						if sl_v is Dictionary:
+							var sl_d: Dictionary = sl_v as Dictionary
+							if sl_d.has("_oc"):
+								var oci: int = int(sl_d["_oc"])
+								sl_d.erase("_oc")
+								if oci >= 0 and oci < ev_tk_sz and not sl_d.has("outcome"):
+									sl_d["outcome"] = ev_tk[oci]
+							if sl_d.has("_tt"):
+								var tti: int = int(sl_d["_tt"])
+								sl_d.erase("_tt")
+								if tti >= 0 and tti < ev_tk_sz and not sl_d.has("trait_tag"):
+									sl_d["trait_tag"] = ev_tk[tti]
+							if sl_d.has("_p0"):
+								sl_d.erase("_p0")
+								var ed_pls0: Array = ed["places"] as Array
+								if not ed_pls0.is_empty() and not sl_d.has("place_id"):
+									sl_d["place_id"] = ed_pls0[0]
+						ed_data["prose"] = {"comp_id": ev_tk[cidi], "slots": sl_v}
+			if ed_data.has("_nf"):
+				var nf_m: int = int(ed_data["_nf"])
+				ed_data.erase("_nf")
+				if (nf_m & 1) != 0 and not ed_data.has("news"):
+					ed_data["news"] = true
+				if (nf_m & 2) != 0 and not ed_data.has("newsworthy"):
+					ed_data["newsworthy"] = true
+				if (nf_m & 4) != 0 and not ed_data.has("chronicle"):
+					ed_data["chronicle"] = true
+			if has_ev_tk and ed_data.has("_dk"):
+				var dki: int = int(ed_data["_dk"])
+				ed_data.erase("_dk")
+				if dki >= 0 and dki < ev_tk_sz and not ed_data.has("kind"):
+					ed_data["kind"] = ev_tk[dki]
+			if has_ev_tk and ed_data.has("_df"):
+				var dfi: int = int(ed_data["_df"])
+				ed_data.erase("_df")
+				if dfi >= 0 and dfi < ev_tk_sz and not ed_data.has("family"):
+					ed_data["family"] = ev_tk[dfi]
+			if has_ev_tk and ed_data.has("_hk"):
+				var hki: int = int(ed_data["_hk"])
+				ed_data.erase("_hk")
+				if hki >= 0 and hki < ev_tk_sz and not ed_data.has("hook_kind"):
+					ed_data["hook_kind"] = ev_tk[hki]
+			if ed_data.has("_er"):
+				var er_m: int = int(ed_data["_er"])
+				ed_data.erase("_er")
+				var ed_ppl_r: Array = ed["people"] as Array
+				var ed_pls_r: Array = ed["places"] as Array
+				if (er_m & 1) != 0 and ed_ppl_r.size() >= 1 and not ed_data.has("a"):
+					ed_data["a"] = ed_ppl_r[0]
+				if (er_m & 2) != 0 and ed_ppl_r.size() >= 2 and not ed_data.has("b"):
+					ed_data["b"] = ed_ppl_r[1]
+				if (er_m & 4) != 0 and ed_pls_r.size() >= 1 and not ed_data.has("place"):
+					ed_data["place"] = ed_pls_r[0]
 			if ed_data.has("_tp_d"):
 				var rm_tp_v: Variant = ed_data["_tp_d"]
 				ed_data.erase("_tp_d")
@@ -6864,8 +7114,40 @@ static func _hydrate_person_compact_fields(person: Dictionary) -> void:
 	var lc_v: Variant = person.get("linh_can", null)
 	if lc_v is Dictionary:
 		var lc_d: Dictionary = lc_v as Dictionary
-		if lc_d.has("rolled") and not lc_d.has("variants"):
+		if lc_d.has("_lm"):
+			var lm: int = int(lc_d["_lm"])
+			lc_d.erase("_lm")
+			if (lm & 1) != 0 and not lc_d.has("variants"):
+				lc_d["variants"] = {}
+			if (lm & 2) != 0 and not lc_d.has("declined"):
+				lc_d["declined"] = []
+			if (lm & 4) != 0 and not lc_d.has("rolled"):
+				lc_d["rolled"] = []
+		elif lc_d.has("rolled") and not lc_d.has("variants"):
 			lc_d["variants"] = {}
+	var ag_v: Variant = person.get("agent", null)
+	if ag_v is Dictionary and (ag_v as Dictionary).has("_am"):
+		var ag_d: Dictionary = ag_v as Dictionary
+		var am: int = int(ag_d["_am"])
+		ag_d.erase("_am")
+		if (am & 1) != 0 and not ag_d.has("ambitions"):
+			ag_d["ambitions"] = []
+		if (am & 2) != 0 and not ag_d.has("arc_id"):
+			ag_d["arc_id"] = ""
+		if (am & 4) != 0 and not ag_d.has("goal_cooldowns"):
+			ag_d["goal_cooldowns"] = {}
+		if (am & 8) != 0 and not ag_d.has("visited_cycle_ids"):
+			ag_d["visited_cycle_ids"] = []
+		if (am & 16) != 0 and not ag_d.has("last_notable_season"):
+			ag_d["last_notable_season"] = -1
+		if (am & 32) != 0 and not ag_d.has("promoted_season"):
+			ag_d["promoted_season"] = -1
+		if (am & 64) != 0 and not ag_d.has("state"):
+			ag_d["state"] = "IDLE_CULTIVATING"
+		if (am & 128) != 0 and not ag_d.has("sticky_tier"):
+			ag_d["sticky_tier"] = 2
+		if (am & 256) != 0 and not ag_d.has("tier"):
+			ag_d["tier"] = 2
 
 
 static func _restore_item_defaults(

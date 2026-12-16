@@ -232,13 +232,34 @@ static func market_id(sect_id: String) -> String:
 
 
 ## The market a region belongs to ("" when its holder is no active great sect).
+## Promoted Tier-2 Great Sects without a standalone `mk:<sid>` market stay attached to their
+## hosting or nearest active continental market so regions never orphan or dereference `{}`.
 static func market_of_region(db: WorldDB, region: Dictionary) -> String:
 	var s: Dictionary = db.get_record("sects", str(region.get("holder", "")))
-	return (
-		market_id(str(s.id))
-		if (not s.is_empty() and str(s.get("kind", "")) == "great" and str(s.get("status", "")) == "active")
-		else ""
-	)
+	if not s.is_empty() and str(s.get("kind", "")) == "great" and str(s.get("status", "")) == "active":
+		var mid: String = market_id(str(s.id))
+		if db.has_record(TABLE, mid):
+			return mid
+		var rid: String = str(region.get("id", ""))
+		if rid != "":
+			for m in _sorted_markets(db):
+				if (m.get("regions", {}) as Dictionary).has(rid):
+					return str(m.id)
+		var best_mid: String = ""
+		var best_d: float = INF
+		var r_tile: Array = Array(region.get("centre_tile", [0, 0]))
+		var rx: float = float(r_tile[0]) if r_tile.size() >= 1 else 0.0
+		var ry: float = float(r_tile[1]) if r_tile.size() >= 2 else 0.0
+		for cand_m in _sorted_markets(db):
+			var ht: Array = Array(cand_m.get("hub_tile", [0, 0]))
+			var hx: float = float(ht[0]) if ht.size() >= 1 else 0.0
+			var hy: float = float(ht[1]) if ht.size() >= 2 else 0.0
+			var d2: float = (rx - hx) * (rx - hx) + (ry - hy) * (ry - hy)
+			if d2 < best_d:
+				best_d = d2
+				best_mid = str(cand_m.id)
+		return best_mid
+	return ""
 
 
 ## Creates the markets (rule 1), works out each region's distance to its market's hub, and calibrates each class's
@@ -2364,6 +2385,8 @@ static func _flows(
 			flow_floors[s_id] = maxf(floor_m, persisted_floor)
 	var tot_link_goods: float = 0.0
 	var tot_tariff: float = 0.0
+	var era_trade_mult: float = DynamicAgesEngine.active_modifier(db, "trade_mult", gd)
+	var has_era_trade: bool = not is_equal_approx(era_trade_mult, 1.0)
 	for l in db.get_record(TABLE, "mk_links").get("links", []):
 		l["flow_ab"] = 0.0
 		l["flow_ba"] = 0.0
@@ -2391,6 +2414,8 @@ static func _flows(
 			1.0 - lam_road_f * pow(road_d_f, (float(a_arr[4]) + float(b_arr[4])) * 0.5) * (1.0 - reach), 0.0, 1.0
 		)
 		var cap_left: float = EconomyRules.link_capacity(cfg, tm_a, tm_b, safe)
+		if has_era_trade:
+			cap_left *= era_trade_mult
 		var tar_a: float = float(a_arr[6])
 		var tar_b: float = float(b_arr[6])
 		var one_m_tar_a: float = float(a_arr[7])
@@ -2398,6 +2423,8 @@ static func _flows(
 		var tau_raw: float = tau0_f + (tau_arr_f if l_arr else tau_tile_f * l_d / tm_avg)
 		if not l_arr and has_gp:
 			tau_raw *= GreatProjects.water_link_tau_mult(gd, db, la_id, lb_id)
+		if has_era_trade:
+			tau_raw /= era_trade_mult
 		var one_p_tau: float = 1.0 + tau_raw
 		var ma_cls: Dictionary = ma.classes
 		var mb_cls: Dictionary = mb.classes

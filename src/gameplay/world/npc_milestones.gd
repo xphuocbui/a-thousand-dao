@@ -15,6 +15,7 @@ extends RefCounted
 
 const _NpcMemories := preload("res://src/gameplay/world/npc_memories.gd")
 const _DaoLineages := preload("res://src/gameplay/world/dao_lineages.gd")
+const _DynamicAges := preload("res://src/gameplay/world/dynamic_ages_engine.gd")
 
 ## Quiet threshold before 2-beat lull-breakers begin ramping (`12` seasons = `3` years).
 const LULL_START_SEASONS: int = 12
@@ -339,7 +340,7 @@ static func step_season(
 			var pl_v: Variant = people_tbl.get(lpid_c, null)
 			if pl_v is Dictionary:
 				var pl_d: Dictionary = pl_v as Dictionary
-				var ck_l: String = _pick_milestone_kind(db, pl_d, lpid_c, season_abs, max_forged_npc)
+				var ck_l: String = _pick_milestone_kind(db, pl_d, lpid_c, season_abs, max_forged_npc, gd)
 				chosen_launch_kinds[lpid_c] = ck_l
 				if ck_l == KIND_TAKE_PROTEGE:
 					var ps_l: String = str(pl_d.get("sect_id", "")).strip_edges()
@@ -430,7 +431,14 @@ static func start_milestone(
 	var sect_id: String = str(p.get("sect_id", ""))
 	var realm_idx: int = int(p.get("realm_index", 0))
 	var actor_name: String = str(p.get("name", pid))
-	var target_id: String = _pick_intent_target(db, p, pid, eff_kind, rng, season_cache)
+	var target_id: String = ""
+	var ruin_id: String = ""
+	if eff_kind == KIND_RUIN_PILGRIMAGE:
+		var rinfo: Dictionary = _pick_ruin_or_landmark_info(db, p, rng, season_cache)
+		target_id = str(rinfo.get("place_id", ""))
+		ruin_id = str(rinfo.get("ruin_id", ""))
+	else:
+		target_id = _pick_intent_target(db, p, pid, eff_kind, rng, season_cache)
 	var target_name: String = _entity_name(db, target_id)
 	var creation_kind: String = ""
 	var name_parts: Dictionary = {}
@@ -457,6 +465,8 @@ static func start_milestone(
 		"target_id": target_id,
 		"cost_lt": cost_lt,
 	}
+	if ruin_id != "":
+		ms_payload["ruin_id"] = ruin_id
 	if creation_kind != "":
 		ms_payload["creation_kind"] = creation_kind
 	if not name_parts.is_empty():
@@ -582,6 +592,7 @@ static func resolve_milestone(
 
 	var prev_cult_bonus: float = float(p.get("milestone_cult_bonus", 0.0))
 	var burned_lt: float = 0.0
+	var delve_lt: float = 0.0
 	var mem_kind_recorded: String = ""
 	var outcome_tag: String = "seclusion_insight"
 	var lineage_id: String = ""
@@ -735,8 +746,18 @@ static func resolve_milestone(
 				_NpcMemories.maybe_evolve_trait(db, pid, "tribulation_scar", season_abs, gd, year, s_idx)
 
 		KIND_RUIN_PILGRIMAGE:
-			# Zero cash minted — insight/memory + bounded cultivation bonus only.
+			# Strictly conserved delve against real `w_world_ledgers["ruins"]` (zero cash minted!) + bounded bonus.
 			p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.025, 0.0, cult_cap)
+			var ms_ruin_id: String = str(ms.get("ruin_id", "")).strip_edges()
+			var ruin_target: String = (
+				ms_ruin_id if ms_ruin_id != "" else (target_id if target_id != "" else place_id)
+			)
+			if ruin_target != "" and money != null:
+				var delve_res: Dictionary = _DynamicAges.resolve_ruin_delve(
+					db, ruin_target, pid, money, season_abs, gd
+				)
+				if bool(delve_res.get("ok", false)):
+					delve_lt = float(delve_res.get("total_paid", 0.0))
 			mem_kind_recorded = "ruin_pilgrimage"
 			outcome_tag = "ruin_pilgrimage"
 
@@ -803,6 +824,8 @@ static func resolve_milestone(
 		ev_data["lineage_parts"] = lineage_parts.duplicate(true)
 	if burned_lt > 0.0:
 		ev_data["cost_lt"] = burned_lt
+	if delve_lt > 0.0:
+		ev_data["delve_lt"] = delve_lt
 	if lineage_id != "":
 		ev_data["lineage_id"] = lineage_id
 	var eid: String = db.log_event_owned(
@@ -889,7 +912,7 @@ static func _planned_cost_lt(db: WorldDB, pid: String, realm_idx: int, kind: Str
 
 
 static func _pick_milestone_kind(
-	_db: WorldDB, p: Dictionary, pid: String, season_abs: int, max_forged_npc: int = MAX_FORGED_PER_NPC
+	db: WorldDB, p: Dictionary, pid: String, season_abs: int, max_forged_npc: int = MAX_FORGED_PER_NPC, gd: GameData = null
 ) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RngUtils.stable_hash("milestone_kind:" + pid + ":" + str(season_abs))
@@ -912,7 +935,8 @@ static func _pick_milestone_kind(
 	if can_clan:
 		weighted.append([KIND_FOUND_BRANCH_CLAN, 1.4])
 	weighted.append([KIND_SECLUSION_TRIAL, 2.2])
-	weighted.append([KIND_RUIN_PILGRIMAGE, 2.0])
+	var ruin_pilg_w: float = 2.0 * _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
+	weighted.append([KIND_RUIN_PILGRIMAGE, ruin_pilg_w])
 
 	var total_w: float = 0.0
 	for item in weighted:
@@ -989,15 +1013,19 @@ static func _build_season_lookup_cache(
 					protege_by_loc[c_loc] = []
 				(protege_by_loc[c_loc] as Array).append(c)
 	var ruin_places: Array[String] = []
+	var ruin_entries: Array = []
 	if need_ruin:
 		var w_rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
 		var ruins_v: Variant = w_rec.get("ruins", null) if not w_rec.is_empty() else null
 		if ruins_v is Array:
 			for raw_r in ruins_v as Array:
-				if raw_r is Dictionary:
-					var pl_id: String = str((raw_r as Dictionary).get("place_id", "")).strip_edges()
+				if raw_r is Dictionary and bool((raw_r as Dictionary).get("map_active", true)):
+					var rd: Dictionary = raw_r as Dictionary
+					var pl_id: String = str(rd.get("place_id", "")).strip_edges()
+					var r_id: String = str(rd.get("id", "")).strip_edges()
 					if pl_id != "":
 						ruin_places.append(pl_id)
+						ruin_entries.append({"ruin_id": r_id, "place_id": pl_id})
 		if ruin_places.is_empty():
 			for raw_pl in db.table_view("places").values():
 				if raw_pl is Dictionary:
@@ -1007,12 +1035,21 @@ static func _build_season_lookup_cache(
 						var pl_id2: String = str(pl.get("id", ""))
 						if pl_id2 != "":
 							ruin_places.append(pl_id2)
+							ruin_entries.append({"ruin_id": "", "place_id": pl_id2})
 		ruin_places.sort()
+		ruin_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: String = str(a["place_id"])
+			var pb: String = str(b["place_id"])
+			if pa != pb:
+				return pa < pb
+			return str(a["ruin_id"]) < str(b["ruin_id"])
+		)
 	return {
 		"protege_by_sect": protege_by_sect,
 		"protege_by_loc": protege_by_loc,
 		"elder_rivals_by_sect": elder_rivals_by_sect,
 		"ruin_places": ruin_places,
+		"ruin_entries": ruin_entries,
 		"has_dirty_age": has_dirty_age,
 		"s2_ages": s2_ages,
 		"s2_dirty": s2_dirty,
@@ -1224,23 +1261,28 @@ static func _find_elder_rival(
 	return cands[0] if cands.size() == 1 else cands[rng.randi_range(0, cands.size() - 1)]
 
 
-static func _pick_ruin_or_landmark(
+static func _pick_ruin_or_landmark_info(
 	db: WorldDB, p: Dictionary, rng: RandomNumberGenerator, season_cache: Dictionary = {}
-) -> String:
-	if not season_cache.is_empty():
-		var cached_r: Array = season_cache.get("ruin_places", []) as Array
-		if cached_r.is_empty():
-			return str(p.get("location_id", ""))
-		return str(cached_r[0]) if cached_r.size() == 1 else str(cached_r[rng.randi_range(0, cached_r.size() - 1)])
+) -> Dictionary:
+	if not season_cache.is_empty() and season_cache.has("ruin_entries"):
+		var cached_e: Array = season_cache.get("ruin_entries", []) as Array
+		if cached_e.is_empty():
+			return {"ruin_id": "", "place_id": str(p.get("location_id", ""))}
+		var picked_c: Dictionary = (
+			cached_e[0] as Dictionary if cached_e.size() == 1 else cached_e[rng.randi_range(0, cached_e.size() - 1)] as Dictionary
+		)
+		return {"ruin_id": str(picked_c.get("ruin_id", "")), "place_id": str(picked_c.get("place_id", ""))}
 	var w_rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
 	var ruins_v: Variant = w_rec.get("ruins", null) if not w_rec.is_empty() else null
-	var cands: Array[String] = []
+	var cands: Array = []
 	if ruins_v is Array:
 		for raw_r in ruins_v as Array:
-			if raw_r is Dictionary:
-				var pl_id: String = str((raw_r as Dictionary).get("place_id", "")).strip_edges()
+			if raw_r is Dictionary and bool((raw_r as Dictionary).get("map_active", true)):
+				var rd: Dictionary = raw_r as Dictionary
+				var pl_id: String = str(rd.get("place_id", "")).strip_edges()
+				var r_id: String = str(rd.get("id", "")).strip_edges()
 				if pl_id != "":
-					cands.append(pl_id)
+					cands.append({"ruin_id": r_id, "place_id": pl_id})
 	if cands.is_empty():
 		for raw_pl in db.table_view("places").values():
 			if raw_pl is Dictionary:
@@ -1249,11 +1291,24 @@ static func _pick_ruin_or_landmark(
 				if st == "ruined" or st == "scarred_landmark" or bool(pl.get("ancient", false)):
 					var pl_id: String = str(pl.get("id", ""))
 					if pl_id != "":
-						cands.append(pl_id)
+						cands.append({"ruin_id": "", "place_id": pl_id})
 	if cands.is_empty():
-		return str(p.get("location_id", ""))
-	cands.sort()
-	return cands[0] if cands.size() == 1 else cands[rng.randi_range(0, cands.size() - 1)]
+		return {"ruin_id": "", "place_id": str(p.get("location_id", ""))}
+	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa: String = str(a["place_id"])
+		var pb: String = str(b["place_id"])
+		if pa != pb:
+			return pa < pb
+		return str(a["ruin_id"]) < str(b["ruin_id"])
+	)
+	var picked: Dictionary = cands[0] as Dictionary if cands.size() == 1 else cands[rng.randi_range(0, cands.size() - 1)] as Dictionary
+	return {"ruin_id": str(picked.get("ruin_id", "")), "place_id": str(picked.get("place_id", ""))}
+
+
+static func _pick_ruin_or_landmark(
+	db: WorldDB, p: Dictionary, rng: RandomNumberGenerator, season_cache: Dictionary = {}
+) -> String:
+	return str(_pick_ruin_or_landmark_info(db, p, rng, season_cache).get("place_id", ""))
 
 
 static func _extract_surname(actor_name: String) -> String:

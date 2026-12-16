@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "dynamic_ages",
+  "records": {
+    "warring_sects": {
+      "name": "Age of Warring Sects",
+      "short_name": "Warring Sects",
+      "subtitle": "Loạn Thế Tông Môn",
+      "desc": "Border disputes, blood feuds, and hegemonic ambitions plunge the continent into prolonged martial campaigns.",
+      "modifier_summary": "War willingness +15%, war weariness -15%, border trade -10%, martial rivalries +20%."
+    },
+    "immortal_ascendance": {
+      "name": "Age of Immortal Ascendance",
+      "short_name": "Ascendance",
+      "subtitle": "Tiên Đạo Hưng Thịnh",
+      "desc": "High-realm masters multiply across the continent as spirit tides surge and bottlenecks yield more readily.",
+      "modifier_summary": "Cultivation pace +10%, breakthrough momentum +15%, ambient Spirit Qi +10%, Secret Domain activity +15%."
+    },
+    "golden_trade": {
+      "name": "Age of Golden Trade",
+      "short_name": "Golden Trade",
+      "subtitle": "Thương Đạo Phồn Vinh",
+      "desc": "Calm sea lanes, thriving merchant pavilions, and grand auctions bind regional markets in brisk prosperity.",
+      "modifier_summary": "Market trade flow +15%, auction volume +20%, war willingness -10%, diplomatic peace +5%."
+    },
+    "demon_tide": {
+      "name": "Age of the Demon Tide",
+      "short_name": "Demon Tide",
+      "subtitle": "Ma Triều Xâm Lấn",
+      "desc": "Beast tides, frontier calamities, and demonic upheaval test every mountain gate and outlying outpost.",
+      "modifier_summary": "Crisis pressure +20%, frontier hazard +15%, war willingness +10%, trade flow -10%."
+    },
+    "waning_qi": {
+      "name": "Age of Waning Qi",
+      "short_name": "Waning Qi",
+      "subtitle": "Linh Khí Suy Vi",
+      "desc": "Thinning spirit veins and rising resource scarcity push cultivators to scour ancient ruins for forgotten wealth.",
+      "modifier_summary": "Cultivation pace -10%, breakthrough momentum -10%, ambient Spirit Qi -15%, ruin pilgrimage +20%."
+    },
+    "great_compact": {
+      "name": "Age of the Great Compact",
+      "short_name": "Great Compact",
+      "subtitle": "Đại Ước Thái Bình",
+      "desc": "Sustained peace, respected covenants, and steady commons stewardship allow sects to raise enduring grand works.",
+      "modifier_summary": "Peace convergence +15%, Great Project progress +15%, war willingness -15%, crisis pressure -10%."
+    },
+    "great_powers_title": {
+      "name": "Continental Great Powers",
+      "desc": "The six foremost Great Sects ranked by martial strength, treasury depth, territory, and institutional prestige."
+    },
+    "hegemon_badge": {
+      "name": "Continental Hegemon",
+      "desc": "This sect's power exceeds 1.5x its closest rival, drawing coalition friction from other Great Powers."
+    },
+    "coalition_warning": {
+      "name": "Anti-Hegemon Coalition Tension",
+      "desc": "Rival Great Powers close ranks through defensive pacts whenever a single hegemon towers over the continent."
+    },
+    "shift_hegemon_change": {
+      "name": "Hegemon Ascendant",
+      "desc": "{sect} has seized undisputed primacy among the continental Great Powers."
+    },
+    "shift_top6_enter": {
+      "name": "Entered Great Powers",
+      "desc": "{sect} has climbed into the Top-6 Great Powers of the continent."
+    },
+    "shift_top6_exit": {
+      "name": "Exited Great Powers",
+      "desc": "{sect} has slipped out of the continental Top-6 Great Powers."
+    },
+    "shift_sect_promoted": {
+      "name": "Ascended to Great Sect",
+      "desc": "{sect} has risen from minor standing to become a recognized Great Sect."
+    },
+    "shift_sect_demoted": {
+      "name": "Demoted from Great Sect",
+      "desc": "{sect} has relinquished Great Sect standing after prolonged decline."
+    },
+    "shift_sect_shattered": {
+      "name": "Great Sect Shattered",
+      "desc": "{sect} has collapsed completely, leaving permanent ruins behind."
+    },
+    "ruin_kind_sect_fall": {
+      "name": "Fallen Sect Ruin",
+      "desc": "Shattered halls and broken array pillars where a fallen Great Sect once stood."
+    },
+    "ruin_kind_mega_battle": {
+      "name": "Ancient Battlefield",
+      "desc": "Scorched earth and splintered banners marking a devastating continental clash."
+    },
+    "ruin_kind_ht_fall": {
+      "name": "Ascendant Fall Site",
+      "desc": "Resonant ground permanently scarred by the demise of a Deity Transformation master."
+    },
+    "ruin_kind_god_shatter": {
+      "name": "Shattered Sanctuary",
+      "desc": "Cataclysmic wreckage left behind when a Great Sect was torn apart in a single stroke."
+    },
+    "ruin_status_ruined": {
+      "name": "Permanent Ruin",
+      "desc": "Active markets and trade links have been severed; wandering delvers may salvage remaining stashes."
+    },
+    "ruin_status_scarred_landmark": {
+      "name": "Scarred Landmark",
+      "desc": "Though its ancient halls fell, surviving merchants keep the continent's vital market square open."
+    },
+    "ruin_title_sect_fall": {
+      "name": "Ruins of {sect}",
+      "desc": "Former stronghold of {sect} at {place}."
+    },
+    "ruin_title_mega_battle": {
+      "name": "Battlefield of {place}",
+      "desc": "Scarred battleground forged during a great clash at {place}."
+    },
+    "ruin_title_ht_fall": {
+      "name": "Fall of {actor}",
+      "desc": "Resonant ruin left by the demise of {actor} at {place}."
+    },
+    "ruin_title_god_shatter": {
+      "name": "Shattered Gate of {sect}",
+      "desc": "Broken seat of {sect} at {place}."
+    }
+  }
+}

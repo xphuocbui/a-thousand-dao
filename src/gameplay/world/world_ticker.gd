@@ -9,6 +9,7 @@ const _ScriptedWorldEvents = preload("res://src/gameplay/world/scripted_world_ev
 const _CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
 const _EvergreenWorldCycles = preload("res://src/gameplay/world/evergreen_world_cycles.gd")
 const _NpcAgencyEngine = preload("res://src/gameplay/world/npc_agency_engine.gd")
+const _DynamicAges = preload("res://src/gameplay/world/dynamic_ages_engine.gd")
 const _WorldSimBackend = preload("res://src/gameplay/world/world_sim_backend.gd")
 const _Demographics = preload("res://src/gameplay/world/world_ticker_demographics.gd")
 const _S2 = preload("res://src/gameplay/world/world_ticker_s2.gd")
@@ -492,7 +493,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	# --- S2: Spring lost-item decay & TalentPlace recompute, then People pass ---
 	var use_native_s2: bool = _WorldSimBackend.is_native_available()
 	var s2_mort_mult: float = StorytellerRules.mult(_db, "mortality_mult", _gd)
-	var s2_bt_mult: float = StorytellerRules.mult(_db, "breakthrough_mult", _gd)
+	var s2_bt_mult: float = (
+		StorytellerRules.mult(_db, "breakthrough_mult", _gd) * _DynamicAges.active_modifier(_db, "bt_mult", _gd)
+	)
+	var s2_cult_mult: float = _DynamicAges.active_modifier(_db, "cult_mult", _gd)
 	var s2_storyteller_custom: bool = (
 		not is_equal_approx(s2_mort_mult, 1.0) or not is_equal_approx(s2_bt_mult, 1.0)
 	)
@@ -545,6 +549,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				stage_chance_by_realm[rl] = 1.0 / maxf(1.0, float(ns_arr[mini(rl, last_ns_i)]))
 	else:
 		stage_chance_by_realm.fill(1.0 / maxf(1.0, float(raw_ns)))
+	if not is_equal_approx(s2_cult_mult, 1.0):
+		for rl_c in r_count:
+			stage_chance_by_realm[rl_c] = clampf(stage_chance_by_realm[rl_c] * s2_cult_mult, 0.0, 1.0)
 	var stage_chance: float = stage_chance_by_realm[0]
 	var realm_lifespans: PackedFloat64Array = _s2.realm_lifespans
 	var beast_lifespans: PackedFloat64Array = _s2.beast_lifespans
@@ -1607,6 +1614,43 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		trace.append("S10_news")
 	if do_prof:
 		prof["S10_news"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
+
+	# --- S10b: Dynamic Ages, Great Powers, Ruins & Annual Series (#52 Rule 24) ---
+	if has_meta:
+		var season_eids: Array = []
+		season_eids.append_array(news)
+		season_eids.append_array(s8_events)
+		var s10b_acc: Dictionary = _DynamicAges.collect_season_stats_and_ht_falls(
+			_db,
+			year,
+			season,
+			s4_born.size(),
+			SectPolitics.last_war_deaths,
+			SectPolitics.last_war_dead_recs,
+			int(last_s8_3_timing.get("deaths", 0)),
+			season_eids,
+			last_money,
+			money,
+			_gd
+		)
+		var ht_ruin_eids: Array = s10b_acc.get("event_ids", []) as Array
+		if not ht_ruin_eids.is_empty():
+			news.append_array(ht_ruin_eids)
+		_DynamicAges.accumulate_season(_db, s10b_acc.get("stats", {}) as Dictionary)
+		if season == 0:
+			var s10b_pre := {
+				"heads_by_region": heads_by_region,
+				"sect_realm_counts": sect_realm_counts,
+				"s8_events": s8_events,
+			}
+			var s10b_events: Array = _DynamicAges.tick_annual_spring(_db, year, money, _gd, s10b_pre)
+			if not s10b_events.is_empty():
+				news.append_array(s10b_events)
+	if do_prof:
+		var s10b_us: int = Time.get_ticks_usec() - t0
+		prof["S10b_ages"] = s10b_us
+		prof["S10b_dynamic_ages"] = s10b_us
 		t0 = Time.get_ticks_usec()
 
 	# --- S11: Spring-only dead-stranger compaction, log/auction pruning, and _kids_ix sweep ---

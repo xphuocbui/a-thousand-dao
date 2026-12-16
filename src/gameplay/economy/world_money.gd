@@ -2145,7 +2145,12 @@ static func _treasury_rule(
 
 ## Settles a dead NPC's purse (Formula H's heirless burn): to the heir (Inheritance.heir_of) if any; else to the sect's
 ## treasury if a member; else lost_frac burns and the rest goes to the lost-stash pool of the market where they died.
-static func settle_death(gd: GameData, db: WorldDB, money: MoneyLedger, dead: Dictionary, heir_id: String) -> void:
+## When [param defer_ht_estate] is true and a non-beast Soul Formation (`realm_index >= 4`) cultivator dies heirless
+## and sectless, holds the purse on `npc:<id>` with `_ht_heirless_estate` so S10b `DynamicAgesEngine` can divert it
+## strictly via `MoneyLedger.transfer()` into the resulting `ht_fall` ruin stash (zero stones minted).
+static func settle_death(
+	gd: GameData, db: WorldDB, money: MoneyLedger, dead: Dictionary, heir_id: String, defer_ht_estate: bool = false
+) -> void:
 	db.sync_purse(str(dead.get("id", "")))
 	var purse: float = float(dead.get("linh_thach", 0.0))
 	if purse <= 0.0:
@@ -2168,6 +2173,9 @@ static func settle_death(gd: GameData, db: WorldDB, money: MoneyLedger, dead: Di
 	var sid: String = str(dead.get("sect_id", ""))
 	if sid != "" and not _sect(db, sid).is_empty():
 		money.transfer(who, "sect:%s" % sid, rem, "inheritance")
+		return
+	if defer_ht_estate and not bool(dead.get("is_beast", false)) and int(dead.get("realm_index", 0)) >= 4:
+		dead["_ht_heirless_estate"] = rem
 		return
 	money.burn(who, rem * float(_cfg(gd).money.lost_frac), "heirless")
 	var ms: String = _market_sect(db, db.get_record("places", str(dead.get("location_id", ""))))

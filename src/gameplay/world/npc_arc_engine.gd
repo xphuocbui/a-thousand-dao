@@ -915,7 +915,10 @@ static func tick_season(
 	var soft_pivot_s: int = int(fam_idx["soft_pivot_season"])
 	var arc_tempo_mult: float = StorytellerRules.mult(db, "arc_tempo_mult", gd)
 	var arc_tempo_is_default: bool = is_equal_approx(arc_tempo_mult, 1.0)
-	var mort_mult: float = StorytellerRules.mult(db, "mortality_mult", gd)
+	var era_hazard_mult: float = DynamicAgesEngine.active_modifier(db, "hazard_mult", gd)
+	var era_martial_mult: float = DynamicAgesEngine.active_modifier(db, "arc_martial_mult", gd)
+	var era_sr_mult: float = DynamicAgesEngine.active_modifier(db, "secret_realm_mult", gd)
+	var mort_mult: float = StorytellerRules.mult(db, "mortality_mult", gd) * era_hazard_mult
 	var mort_is_default: bool = is_equal_approx(mort_mult, 1.0)
 	var pair_cd: int = int(fam_idx["pair_cd"])
 	var closed_cap: int = int(fam_idx["closed_cap"])
@@ -1945,7 +1948,17 @@ static func tick_season(
 				break
 			local_rng.seed = ((seed_pfx_h ^ slot_i) * 16777619) & 0xFFFFFFFF
 			var fam_def: Dictionary = _pick_weighted_family_fast(
-				fam_idx, fam_counts, next_active.size(), max_family_share, share_floor_f, min_mult_f, max_mult_f, local_rng
+				fam_idx,
+				fam_counts,
+				next_active.size(),
+				max_family_share,
+				share_floor_f,
+				min_mult_f,
+				max_mult_f,
+				local_rng,
+				era_martial_mult,
+				era_sr_mult,
+				era_hazard_mult
 			)
 			if fam_def.is_empty():
 				break
@@ -2413,6 +2426,23 @@ static func _commit_in_tick_arc(
 # --- Fast Deterministic Candidate Selection (O(1) Probes on Large Worlds) -------------------------
 
 
+static func _era_family_weight_mult(
+	fam_id: String, martial_mult: float, secret_realm_mult: float, hazard_mult: float
+) -> float:
+	match fam_id:
+		"blood_vendetta":
+			return martial_mult * hazard_mult
+		"prodigy_rivalry", "sect_schism":
+			return martial_mult
+		"relic_scramble":
+			return secret_realm_mult * hazard_mult
+		"hermit_inheritance":
+			return secret_realm_mult
+		"fallen_sect_revival":
+			return hazard_mult
+	return 1.0
+
+
 static func _pick_weighted_family_fast(
 	fam_idx: Dictionary,
 	fam_counts: Dictionary,
@@ -2421,7 +2451,10 @@ static func _pick_weighted_family_fast(
 	share_floor: float,
 	min_mult: float,
 	max_mult: float,
-	rng: RandomNumberGenerator
+	rng: RandomNumberGenerator,
+	martial_mult: float = 1.0,
+	secret_realm_mult: float = 1.0,
+	hazard_mult: float = 1.0
 ) -> Dictionary:
 	var ordered_fams: Array[Dictionary] = fam_idx["ordered"] as Array[Dictionary]
 	var fam_ids: PackedStringArray = fam_idx["fam_ids"] as PackedStringArray
@@ -2435,6 +2468,11 @@ static func _pick_weighted_family_fast(
 	var any_under_cap: bool = false
 	var inv_denom: float = 1.0 / float(maxi(1, active_total))
 	var cap_thresh: float = max_family_share - 0.01
+	var has_era_w: bool = (
+		not is_equal_approx(martial_mult, 1.0)
+		or not is_equal_approx(secret_realm_mult, 1.0)
+		or not is_equal_approx(hazard_mult, 1.0)
+	)
 
 	for i in n:
 		var obs_share: float = float(int(fam_counts.get(fam_ids[i], 0))) * inv_denom if active_total > 0 else 0.0
@@ -2445,7 +2483,8 @@ static func _pick_weighted_family_fast(
 			weights[i] = 0.0
 		else:
 			var ratio: float = clampf(fam_target_s[i] / maxf(share_floor, obs_share), min_mult, max_mult)
-			weights[i] = bw * ratio
+			var ew: float = _era_family_weight_mult(fam_ids[i], martial_mult, secret_realm_mult, hazard_mult) if has_era_w else 1.0
+			weights[i] = bw * ratio * ew
 
 	if active_total >= 8 and any_under_cap:
 		for i in n:

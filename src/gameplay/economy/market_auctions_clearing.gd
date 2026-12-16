@@ -150,7 +150,13 @@ static func tick_world_season(
 	if gd == null or db == null or db.count(WorldEconomy.TABLE) == 0:
 		return news
 	var cfg: Dictionary = _Pool.config(gd)
-	var stagger_mod: int = maxi(1, int(cfg.get("stagger_mod", 16)))
+	var base_stagger: int = maxi(1, int(cfg.get("stagger_mod", 16)))
+	var era_auc_mult: float = DynamicAgesEngine.active_modifier(db, "auction_mult", gd)
+	var stagger_mod: int = (
+		base_stagger
+		if is_equal_approx(era_auc_mult, 1.0)
+		else maxi(4, roundi(float(base_stagger) / era_auc_mult))
+	)
 	var announce_lead: int = maxi(1, int(cfg.get("auction_announce_seasons", 4)))
 	var s_abs: int = MapChange.abs_season(year, season, gd)
 	var pool_ctx: Dictionary = {}

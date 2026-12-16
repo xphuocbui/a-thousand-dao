@@ -136,7 +136,19 @@
         "Bên {place}",
         "Giữa {place}",
         "Trên {place}",
-        "Dưới {place}"
+        "Dưới {place}",
+        "Kề cận {place}",
+        "Quanh vùng {place}",
+        "Bên ngoài {place}",
+        "Sâu trong {place}",
+        "Ven rìa {place}",
+        "Phía trước {place}",
+        "Gần kề {place}",
+        "Ở địa giới {place}",
+        "Dọc lối {place}",
+        "Nơi địa bàn {place}",
+        "Khắp vùng {place}",
+        "Dưới trời {place}"
       ]
     },
     "sect_phrases": {
@@ -1027,7 +1039,7 @@
       "forbidden_bond.1": [
         "{actor} trao đổi tâm sự kín đáo cùng {target}, nhen nhóm mối tình duyên bị tông môn cấm kỵ",
         "{actor} nán lại chuyện trò lặng lẽ bên {target} bất chấp ranh giới sâu sắc giữa hai phe",
-        "{actor} vượt qua điều kiêng kỵ để bí mật gặp gỡ {target}",
+        "{actor} phá bỏ điều kiêng kỵ để bí mật gặp gỡ {target}",
         "{actor} tìm thấy sự đồng cảm bất ngờ nơi {target}, thách thức quy củ lâu đời",
         "{actor} lặng lẽ ra tay tương trợ {target}, gieo mầm cho mối dây ràng buộc hiểm nguy",
         "{actor} cùng {target} chia sẻ một đêm đàm đạo chân thành dưới ánh mắt dè chừng của kẻ ngoài"
@@ -1053,7 +1065,7 @@
         "{actor} định đoạt kết cục cho mối duyên hiểm nguy cùng {target} trước mặt quần hùng",
         "{actor} khép lại chặng đường thử thách bên {target}, bình thản đón nhận mọi hệ quả",
         "{actor} cùng {target} đưa mối tình vượt lễ giáo tới cái kết khó phai trong ký ức giang hồ",
-        "{actor} vượt qua phép thử cuối cùng của chữ tình bên {target}, khiến kẻ dị nghị phải lặng thinh",
+        "{actor} bước qua phép thử cuối cùng của chữ tình bên {target}, khiến kẻ dị nghị phải lặng thinh",
         "{actor} khép lại chương sóng gió cùng {target}, cân đong lời thề trước ánh nhìn thiên hạ"
       ],
       "relic_scramble.1": [
@@ -1765,7 +1777,7 @@
         "{actor} giã từ nét {old_trait} thời trẻ để khoác lên bản lĩnh {new_trait}",
         "{actor} đánh đổi thói quen {old_trait} lấy phong thái {new_trait} từng trải",
         "{actor} xoay chuyển tâm cảnh từ {old_trait} sang {new_trait} trước sức ép ký ức",
-        "{actor} vượt qua bản tính {old_trait} ngày xưa, trở nên rõ rệt {new_trait}",
+        "{actor} rũ bỏ bản tính {old_trait} ngày xưa, trở nên rõ rệt {new_trait}",
         "{actor} chuyển mình từ {old_trait} sang {new_trait} sau những bài học đắt giá",
         "{actor} gác lại nét {old_trait} cũ kỹ để đi theo hướng {new_trait}",
         "{actor} để phong ba cuộc đời biến tâm hồn {old_trait} thành sắc thái {new_trait}",
@@ -1825,7 +1837,7 @@
         "{actor} phá tan mọi dự đoán, đánh bại {target} bằng thời cơ xuất chiêu táo bạo",
         "{actor} cắt đứt tiết tấu hùng mạnh của {target}, lập nên chiến thắng vượt cấp lẫy lừng",
         "{actor} xoay chuyển thế cờ trước {target} được đánh giá cao hơn hẳn",
-        "{actor} vượt qua {target} giữa tỷ lệ chênh lệch khiến đám đông xôn xao bàn tán",
+        "{actor} hạ gục {target} giữa tỷ lệ chênh lệch khiến đám đông xôn xao bàn tán",
         "{actor} đảo lộn mọi phán đoán khi đánh bại đối thủ mạnh hơn là {target}",
         "{actor} chớp lấy khe hở mong manh để thắng ngược {target} đầy bất ngờ",
         "{actor} chứng minh thực chiến sắc bén đủ vượt qua danh tiếng lừng lẫy của {target}"
@@ -1838,7 +1850,7 @@
         "{actor} bẻ gãy thế công của {target} chỉ trong vài hiệp giao thủ gọn gàng",
         "{actor} ăn miếng trả miếng cùng {target} và giành phần thắng rõ rệt",
         "{actor} chặn đứng khí thế của {target} bằng màn trình diễn võ đạo lão luyện",
-        "{actor} vượt qua {target} trong cuộc tỷ thí nảy lửa nhưng vẫn lưu lại đường sống",
+        "{actor} đánh bại {target} trong cuộc tỷ thí nảy lửa nhưng vẫn lưu lại đường sống",
         "{actor} chứng tỏ khả năng vận chuyển linh lực sắc bén hơn hẳn trước {target}",
         "{actor} đẩy lùi lời khiêu khích của {target} và giành chiến thắng trước mắt người qua đường"
       ],
@@ -1846,7 +1858,7 @@
         "{actor} thắng thế trước {target} trong một trận tỷ thí điểm đến là dừng",
         "{actor} buộc {target} chịu thua sau vài hiệp so tài kiếm pháp ôn hòa",
         "{actor} chiếm ưu thế trước {target} trong màn luận võ bất chợt rồi thu kiếm đúng lúc",
-        "{actor} vượt qua {target} trong cuộc giao thủ cân tài cân sức không đổ máu",
+        "{actor} thắng thuyết phục trước {target} trong cuộc giao thủ cân tài cân sức không đổ máu",
         "{actor} chặn đứng thế công của {target} bằng chiêu thức chừng mực đầy bản lĩnh",
         "{actor} giành phần thắng gọn gàng trước {target} trong cuộc so kè võ đạo"
       ],

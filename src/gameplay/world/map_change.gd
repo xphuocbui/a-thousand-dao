@@ -168,7 +168,12 @@ static func transfer(
 	ProvinceBuildings.invalidate_bills(db)
 	var table: String = db.table_of(target_id)
 	if table != "places" and table != "regions":
-		return false
+		if db.has_record("regions", target_id):
+			table = "regions"
+		elif db.has_record("places", target_id):
+			table = "places"
+		else:
+			return false
 	var rec: Dictionary = db.get_record(table, target_id)
 	if rec.is_empty():
 		return false

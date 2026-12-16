@@ -594,6 +594,19 @@ func season_check() -> Dictionary:
 	}
 
 
+## O(1) expected money in world from current season books (`season_start_m + minted - burned - player_net`).
+## Matches [method money_in_world] within float precision (`< 1e-5`) whenever books are open;
+## falls back to [method money_in_world] before the first [method open_season].
+func expected_money_in_world() -> float:
+	var b: Dictionary = _books()
+	var m0: float = float(b.get("season_start_m", 0.0))
+	if m0 <= 0.0:
+		return money_in_world()
+	var minted: float = _dict_sum(b.get("minted", {}) as Dictionary) if b.get("minted") is Dictionary else 0.0
+	var burned: float = _dict_sum(b.get("burned", {}) as Dictionary) if b.get("burned") is Dictionary else 0.0
+	return m0 + minted - burned - float(b.get("player_net", 0.0))
+
+
 ## Formula H conservation reconciliation for the current season (`AC-RE-07`): alias for [method season_check],
 ## returning `{m_start, m_now, minted, burned, player_net, gap}` where `gap = ΔM − (minted − burned − player_net)`.
 func reconcile() -> Dictionary:
