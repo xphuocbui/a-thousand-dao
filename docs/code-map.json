@@ -1,0 +1,707 @@
+{
+  "schema_version": 1,
+  "systems": [
+    {
+      "id": "app_bootstrap",
+      "name": "App Startup Bootstrap",
+      "code_dirs": [
+        "src/app"
+      ],
+      "design_docs": [],
+      "design_exempt_reason": "Minimal engine startup dispatcher (ADR-0003 D13a) selecting between MapScreen and headless rating-worker mode; no standalone GDD.",
+      "test_dirs": [
+        "tests/unit/ranking"
+      ],
+      "key_entry_points": [
+        "src/app/bootstrap.gd"
+      ],
+      "summary": "Headless-safe startup dispatcher choosing between the main map scene and rating-worker processes."
+    },
+    {
+      "id": "character",
+      "name": "Character Stats, Roots, Traits & Companions",
+      "code_dirs": [
+        "src/gameplay/character"
+      ],
+      "design_docs": [
+        "design/gdd/character-stats.md",
+        "design/gdd/linh-can.md",
+        "design/gdd/modifiers.md",
+        "design/gdd/npc-traits.md",
+        "design/gdd/npc-traits-catalogue.md",
+        "design/gdd/spirit-beasts.md"
+      ],
+      "test_dirs": [
+        "tests/unit/character",
+        "tests/unit/beasts",
+        "tests/integration/beasts"
+      ],
+      "key_entry_points": [
+        "src/gameplay/character/character.gd",
+        "src/gameplay/character/stat_sheet.gd",
+        "src/gameplay/character/linh_can.gd",
+        "src/gameplay/character/npc_traits.gd"
+      ],
+      "summary": "Character model, spiritual roots (linh can), StatSheet modifier aggregation, NPC traits, and spirit beast/insect keepers."
+    },
+    {
+      "id": "combat",
+      "name": "Combat Engine & Native FightCore Bridge",
+      "code_dirs": [
+        "src/gameplay/combat",
+        "src/gameplay/combat/fight",
+        "src/gameplay/combat/fight/native"
+      ],
+      "design_docs": [
+        "design/gdd/combat.md",
+        "design/gdd/combat-defence.md",
+        "design/gdd/combat-damage-types.md",
+        "design/gdd/modifiers.md",
+        "design/gdd/effects.md"
+      ],
+      "test_dirs": [
+        "tests/unit/combat",
+        "tests/integration/combat",
+        "tests/parity",
+        "tests/performance/combat"
+      ],
+      "key_entry_points": [
+        "src/gameplay/combat/fight/combat_service.gd",
+        "src/gameplay/combat/fight/fight.gd",
+        "src/gameplay/combat/fight/fighter_compiler.gd",
+        "src/gameplay/combat/fight/native/fight_backend.gd"
+      ],
+      "summary": "Deterministic combat simulation, fighter compilation, effect rules, defence/damage-type layers, and C++ FightCore GDExtension bridge."
+    },
+    {
+      "id": "core_foundation",
+      "name": "Core Foundation (Data, Math, RNG, Save, TextNorm)",
+      "code_dirs": [
+        "src/core",
+        "src/core/data",
+        "src/core/math",
+        "src/core/random",
+        "src/core/save"
+      ],
+      "design_docs": [
+        "design/gdd/data-driven-config.md",
+        "design/gdd/deterministic-sim-core.md",
+        "design/gdd/save-load.md",
+        "design/gdd/localization.md"
+      ],
+      "test_dirs": [
+        "tests/unit/core"
+      ],
+      "key_entry_points": [
+        "src/core/data/data_registry.gd",
+        "src/core/math/breakdown.gd",
+        "src/core/random/rng_utils.gd",
+        "src/core/save/save_store.gd"
+      ],
+      "summary": "Zero-dependency foundation utilities for JSON data loading, explainable Breakdown numbers, seeded RNG, atomic saves, and Unicode/Vietnamese text normalization."
+    },
+    {
+      "id": "crafting",
+      "name": "Crafting (Alchemy, Herbs, Refining, Formations, Talismans)",
+      "code_dirs": [
+        "src/gameplay/crafting"
+      ],
+      "design_docs": [
+        "design/gdd/alchemy.md",
+        "design/gdd/artifact-refining.md",
+        "design/gdd/formations.md",
+        "design/gdd/spirit-herbs.md",
+        "design/gdd/talismans.md"
+      ],
+      "test_dirs": [
+        "tests/unit/crafting",
+        "tests/integration/crafting"
+      ],
+      "key_entry_points": [
+        "src/gameplay/crafting/alchemy.gd",
+        "src/gameplay/crafting/refinery.gd",
+        "src/gameplay/crafting/formations.gd",
+        "src/gameplay/crafting/talismans.gd"
+      ],
+      "summary": "All cultivation craft subsystems: spirit herb fields, alchemy brewing, artifact refining, combat/home formation diagrams, and talismans."
+    },
+    {
+      "id": "cultivation",
+      "name": "Cultivation Realms, Techniques & Progression Edges",
+      "code_dirs": [
+        "src/gameplay/cultivation"
+      ],
+      "design_docs": [
+        "design/gdd/canh-gioi.md",
+        "design/gdd/cong-phap.md",
+        "design/gdd/progression-edges.md"
+      ],
+      "test_dirs": [
+        "tests/unit/cultivation",
+        "tests/integration/cultivation"
+      ],
+      "key_entry_points": [
+        "src/gameplay/cultivation/cultivation_rules.gd",
+        "src/gameplay/cultivation/cong_phap.gd",
+        "src/gameplay/cultivation/ladder.gd",
+        "src/gameplay/cultivation/progression_edges.gd"
+      ],
+      "summary": "Realm ladder and bottleneck breakthroughs (canh gioi), cultivation techniques (cong phap), and destiny perk / fortuitous encounter edges."
+    },
+    {
+      "id": "dao",
+      "name": "The Way (Dao)",
+      "code_dirs": [
+        "src/gameplay/dao"
+      ],
+      "design_docs": [
+        "design/gdd/dao.md"
+      ],
+      "test_dirs": [
+        "tests/unit/dao",
+        "tests/integration/dao"
+      ],
+      "key_entry_points": [
+        "src/gameplay/dao/dao_way.gd"
+      ],
+      "summary": "The 301-Way constellation graph loader, node allocation, capstones, Way trials, and glimpse progression."
+    },
+    {
+      "id": "dao_do",
+      "name": "Dao Do Skill Tree",
+      "code_dirs": [
+        "src/gameplay/dao_do"
+      ],
+      "design_docs": [
+        "design/gdd/dao-do.md"
+      ],
+      "test_dirs": [
+        "tests/unit/dao_do",
+        "tests/integration/dao_do",
+        "tests/performance/dao_do"
+      ],
+      "key_entry_points": [
+        "src/gameplay/dao_do/dao_do_tree.gd",
+        "src/gameplay/dao_do/dao_do_mastery.gd",
+        "src/gameplay/dao_do/side_tree.gd"
+      ],
+      "summary": "Frozen v5 Dao Do passive graph, cluster masteries, side-tree allocations, and native NPC allocator bridge."
+    },
+    {
+      "id": "debug_terminal",
+      "name": "Debug Terminal & In-Game Debug Console",
+      "code_dirs": [
+        "src/debug_terminal",
+        "src/ui/debug"
+      ],
+      "design_docs": [
+        "design/gdd/debug-terminal.md"
+      ],
+      "test_dirs": [
+        "tests/unit/debug_terminal",
+        "tests/integration/debug_terminal"
+      ],
+      "key_entry_points": [
+        "src/debug_terminal/terminal_app.gd",
+        "src/debug_terminal/terminal_main.gd",
+        "src/ui/debug/debug_console.gd"
+      ],
+      "summary": "Headless CLI debug terminal and in-game backtick developer console (ADR-0006 exempted raw state access)."
+    },
+    {
+      "id": "economy",
+      "name": "Regional Economy, Markets, Auctions & Trade Goods",
+      "code_dirs": [
+        "src/gameplay/economy"
+      ],
+      "design_docs": [
+        "design/gdd/market.md",
+        "design/gdd/regional-economy-trade.md",
+        "design/gdd/trade-goods.md"
+      ],
+      "test_dirs": [
+        "tests/unit/economy",
+        "tests/integration/economy"
+      ],
+      "key_entry_points": [
+        "src/gameplay/economy/world_economy.gd",
+        "src/gameplay/economy/market.gd",
+        "src/gameplay/economy/money_ledger.gd",
+        "src/gameplay/economy/trade_goods.gd"
+      ],
+      "summary": "Spirit stone conservation ledger (MoneyLedger), regional supply/demand economy, markets, pavilions, barter, and auctions."
+    },
+    {
+      "id": "events",
+      "name": "Event Engine",
+      "code_dirs": [
+        "src/gameplay/events"
+      ],
+      "design_docs": [
+        "design/gdd/event-engine.md"
+      ],
+      "test_dirs": [
+        "tests/unit/events",
+        "tests/integration/events"
+      ],
+      "key_entry_points": [
+        "src/gameplay/events/event_engine.gd",
+        "src/gameplay/events/event_resolver.gd",
+        "src/gameplay/events/event_conditions.gd",
+        "src/gameplay/events/event_store.gd"
+      ],
+      "summary": "Deterministic event templates, stories, hooks, seasonal budgets, condition evaluation, validation, and resolution."
+    },
+    {
+      "id": "game_data",
+      "name": "Typed Game Data Facade",
+      "code_dirs": [
+        "src/gameplay"
+      ],
+      "design_docs": [
+        "design/gdd/data-driven-config.md"
+      ],
+      "test_dirs": [
+        "tests/unit/core"
+      ],
+      "key_entry_points": [
+        "src/gameplay/game_data.gd"
+      ],
+      "summary": "Typed, indexed gameplay facade over assets/data/*.json consumed via dependency injection across all systems (ADR-0012)."
+    },
+    {
+      "id": "interaction",
+      "name": "NPC Interaction & Dialogue",
+      "code_dirs": [
+        "src/gameplay/interaction"
+      ],
+      "design_docs": [
+        "design/gdd/npc-interaction-dialogue.md"
+      ],
+      "test_dirs": [
+        "tests/unit/interaction",
+        "tests/integration/interaction"
+      ],
+      "key_entry_points": [
+        "src/gameplay/interaction/interaction_service.gd",
+        "src/gameplay/interaction/dialogue_voice.gd",
+        "src/gameplay/interaction/interaction_rules.gd"
+      ],
+      "summary": "Trait-driven NPC interaction verbs, reactive world-flag/bond/rumour dialogue voice lines, and validation."
+    },
+    {
+      "id": "items",
+      "name": "Item Database, Generation & Sets",
+      "code_dirs": [
+        "src/gameplay/items"
+      ],
+      "design_docs": [
+        "design/gdd/item-database.md"
+      ],
+      "test_dirs": [
+        "tests/unit/items"
+      ],
+      "key_entry_points": [
+        "src/gameplay/items/item_factory.gd",
+        "src/gameplay/items/item_stats.gd",
+        "src/gameplay/items/item_sets.gd",
+        "src/gameplay/items/equip_slots.gd"
+      ],
+      "summary": "Item generation, equipment slots, rarity tiers, named set bonuses, pill/treasure effects, and material bags."
+    },
+    {
+      "id": "meta",
+      "name": "Meta Progression (Achievements, Codex, Karma, Observer Journal)",
+      "code_dirs": [
+        "src/gameplay/meta"
+      ],
+      "design_docs": [
+        "design/gdd/achievements.md",
+        "design/gdd/codex-karmic-carryover.md",
+        "design/gdd/observer-god-mode.md"
+      ],
+      "test_dirs": [
+        "tests/unit/meta",
+        "tests/integration/meta",
+        "tests/unit/codex",
+        "tests/integration/codex"
+      ],
+      "key_entry_points": [
+        "src/gameplay/meta/achievements.gd",
+        "src/gameplay/meta/codex.gd",
+        "src/gameplay/meta/karmic_rules.gd",
+        "src/gameplay/meta/observer_journal_store.gd"
+      ],
+      "summary": "Cross-life Codex unlocks, karmic carryover and succession rules, profile achievements, and observer journal persistence."
+    },
+    {
+      "id": "narrative_llm",
+      "name": "LLM Narrator & Client (Parked System #29)",
+      "code_dirs": [
+        "src/core/llm",
+        "src/gameplay/narrative"
+      ],
+      "design_docs": [],
+      "design_exempt_reason": "System #29 (LLM Game Master) is parked (2026-11-15); dormant mock-tested fallback code only (see design/gdd/systems-index.md).",
+      "test_dirs": [
+        "tests/unit/narrative"
+      ],
+      "key_entry_points": [
+        "src/gameplay/narrative/narrator.gd",
+        "src/gameplay/narrative/llm_service.gd",
+        "src/core/llm/llm_client.gd"
+      ],
+      "summary": "Dormant OpenAI-compatible LLM client and templated narrator fallback kept offline-safe after System #29 was parked."
+    },
+    {
+      "id": "npc_builds",
+      "name": "NPC Build Generation",
+      "code_dirs": [
+        "src/gameplay/build"
+      ],
+      "design_docs": [
+        "design/gdd/npc-builds.md"
+      ],
+      "test_dirs": [
+        "tests/unit/build",
+        "tests/integration/build"
+      ],
+      "key_entry_points": [
+        "src/gameplay/build/build_generator.gd"
+      ],
+      "summary": "Constructs legal NPC builds (techniques, Dao Do, items, ways) under the player's own mechanical rules."
+    },
+    {
+      "id": "power_rankings",
+      "name": "Fight-Based Power Rankings",
+      "code_dirs": [
+        "src/gameplay/combat/ranking"
+      ],
+      "design_docs": [
+        "design/gdd/power-rankings.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ranking"
+      ],
+      "key_entry_points": [
+        "src/gameplay/combat/ranking/rating_service.gd",
+        "src/gameplay/combat/ranking/rating_ladder.gd",
+        "src/gameplay/combat/ranking/season_batch.gd"
+      ],
+      "summary": "Elo-style fight-based power rating service, realm ladder search, seasonal batches, and parallel rating worker pool."
+    },
+    {
+      "id": "quests",
+      "name": "Quests & Quest Board",
+      "code_dirs": [
+        "src/gameplay/quests"
+      ],
+      "design_docs": [
+        "design/gdd/quests.md"
+      ],
+      "test_dirs": [
+        "tests/unit/quests",
+        "tests/integration/quests"
+      ],
+      "key_entry_points": [
+        "src/gameplay/quests/quest_service.gd",
+        "src/gameplay/quests/quest_generator.gd",
+        "src/gameplay/quests/quest_board.gd"
+      ],
+      "summary": "Template quest generation, quest board lifecycle, quest validation, and Event Engine story execution."
+    },
+    {
+      "id": "relationships",
+      "name": "NPC Relationships & Families",
+      "code_dirs": [
+        "src/gameplay/relationships"
+      ],
+      "design_docs": [
+        "design/gdd/npc-relationships.md"
+      ],
+      "test_dirs": [
+        "tests/unit/relationships"
+      ],
+      "key_entry_points": [
+        "src/gameplay/relationships/ties.gd",
+        "src/gameplay/relationships/tie_tick.gd",
+        "src/gameplay/relationships/families.gd"
+      ],
+      "summary": "Sparse directional ties (bonds, grudges, dao_lu, feuds, debts), seasonal S8b TieTick, and family lineage links."
+    },
+    {
+      "id": "sects",
+      "name": "Sects, Politics & Missions",
+      "code_dirs": [
+        "src/gameplay/sects"
+      ],
+      "design_docs": [
+        "design/gdd/sects.md"
+      ],
+      "test_dirs": [
+        "tests/unit/sects",
+        "tests/integration/sects"
+      ],
+      "key_entry_points": [
+        "src/gameplay/sects/sect_politics.gd",
+        "src/gameplay/sects/sect_economy.gd",
+        "src/gameplay/sects/sect_admission.gd",
+        "src/gameplay/sects/sect_members.gd"
+      ],
+      "summary": "Sect membership, admission rules, diplomacy/wars, treasury economy, development works, and policy dials."
+    },
+    {
+      "id": "session",
+      "name": "Game Session Facade, Queries, Advisor & God Mode Ops",
+      "code_dirs": [
+        "src/gameplay/session"
+      ],
+      "design_docs": [
+        "design/gdd/time-and-turn.md",
+        "design/gdd/save-load.md",
+        "design/gdd/guidance-layer.md",
+        "design/gdd/observer-god-mode.md"
+      ],
+      "test_dirs": [
+        "tests/unit/session",
+        "tests/integration/session"
+      ],
+      "key_entry_points": [
+        "src/gameplay/session/game_session.gd",
+        "src/gameplay/session/game_query.gd",
+        "src/gameplay/session/advisor.gd",
+        "src/gameplay/session/god_mode_ops.gd"
+      ],
+      "summary": "Top-level gameplay facade (GameSession), read-only UI query layer (GameQuery, ADR-0006), Advisor/StateSnapshot guidance, persistence, succession, and God Mode interventions."
+    },
+    {
+      "id": "tribulation",
+      "name": "Heavenly Tribulation (Thien Kiep)",
+      "code_dirs": [
+        "src/gameplay/tribulation"
+      ],
+      "design_docs": [
+        "design/gdd/thien-kiep.md"
+      ],
+      "test_dirs": [
+        "tests/unit/tribulation",
+        "tests/integration/tribulation"
+      ],
+      "key_entry_points": [
+        "src/gameplay/tribulation/tribulation_runner.gd",
+        "src/gameplay/tribulation/tribulation_rules.gd",
+        "src/gameplay/tribulation/tribulation_harness.gd"
+      ],
+      "summary": "Heavenly Tribulation breakthrough wave orchestration, strike rules, survival checks, and test harness."
+    },
+    {
+      "id": "ui_audio",
+      "name": "Audio System (Music, Foley & Combat SFX)",
+      "code_dirs": [
+        "src/ui/audio"
+      ],
+      "design_docs": [
+        "design/audio/music-direction.md",
+        "design/audio/music-generation-process.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ui",
+        "tests/integration/ui"
+      ],
+      "key_entry_points": [
+        "src/ui/audio/audio_manager.gd",
+        "src/ui/audio/music_director.gd",
+        "src/ui/audio/audio_cue_router.gd",
+        "src/ui/audio/combat_sfx_mixer.gd"
+      ],
+      "summary": "Five-bus audio controller, adaptive music director, UI/event cue router, combat SFX mixer, and in-game music widget."
+    },
+    {
+      "id": "ui_dao_do",
+      "name": "Dao Do & The Way UI Screens",
+      "code_dirs": [
+        "src/ui/dao_do"
+      ],
+      "design_docs": [
+        "design/ux/dao-do-view.md",
+        "design/gdd/dao-do.md",
+        "design/gdd/dao.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ui",
+        "tests/integration/ui"
+      ],
+      "key_entry_points": [
+        "src/ui/dao_do/dao_do_screen.gd",
+        "src/ui/dao_do/dao_do_canvas.gd",
+        "src/ui/dao_do/way_graph_view.gd",
+        "src/ui/dao_do/side_tree_view.gd"
+      ],
+      "summary": "PoE-style zoomable Dao Do canvas, minimap, cluster mastery picker, side-tree view, and The Way constellation screen."
+    },
+    {
+      "id": "ui_fight",
+      "name": "Fight Screen, Combat VFX & Formation Board UI",
+      "code_dirs": [
+        "src/ui/fight",
+        "src/ui/formations"
+      ],
+      "design_docs": [
+        "design/ux/fight-screen.md",
+        "design/ux/diagram-editor.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ui",
+        "tests/integration/ui"
+      ],
+      "key_entry_points": [
+        "src/ui/fight/fight_screen.gd",
+        "src/ui/fight/fight_vfx_layer.gd",
+        "src/ui/fight/fight_playback.gd",
+        "src/ui/formations/formation_board.gd"
+      ],
+      "summary": "Interactive B2 fight screen, playback timeline, combat VFX/shader layer, HUD telegraphs, and formation diagram editor board."
+    },
+    {
+      "id": "ui_l10n",
+      "name": "Localization Runtime & Accessibility Input Guards",
+      "code_dirs": [
+        "src/ui/l10n",
+        "src/ui/input"
+      ],
+      "design_docs": [
+        "design/gdd/localization.md",
+        "design/accessibility-requirements.md"
+      ],
+      "test_dirs": [
+        "tests/unit/l10n",
+        "tests/integration/l10n"
+      ],
+      "key_entry_points": [
+        "src/ui/l10n/loc.gd",
+        "src/ui/l10n/locale_format.gd",
+        "src/ui/input/input_guards.gd"
+      ],
+      "summary": "Dependency-injected Gettext localization runtime (ADR-0010), locale number/date formatting, Vietnamese IME guards, and AccessKit checks."
+    },
+    {
+      "id": "ui_map_shell",
+      "name": "Map Shell, Campaign Map View, HUD, Tooltips & Turn Controller",
+      "code_dirs": [
+        "src/ui/greybox",
+        "src/ui/map",
+        "src/ui/hud",
+        "src/ui/turn",
+        "src/ui/tooltip",
+        "src/ui/settings"
+      ],
+      "design_docs": [
+        "design/ux/hud.md",
+        "design/ux/interaction-patterns.md",
+        "design/ux/outliner.md",
+        "design/ux/game-menu.md",
+        "design/ux/observer-and-chronicle.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ui",
+        "tests/integration/ui"
+      ],
+      "key_entry_points": [
+        "src/ui/greybox/map_screen.gd",
+        "src/ui/map/map_view.gd",
+        "src/ui/turn/turn_controller.gd",
+        "src/ui/tooltip/tooltip_layer.gd"
+      ],
+      "summary": "Root MapScreen shell, painted paper/relief campaign map and alive layer, HUD/outliner/observer bars, nested lockable tooltip layer, turn controller, and player settings."
+    },
+    {
+      "id": "ui_theme_assets",
+      "name": "UI Rosewood Theme, Portraits & Missing-Art Placeholders",
+      "code_dirs": [
+        "src/ui",
+        "src/ui/theme",
+        "src/ui/portraits"
+      ],
+      "design_docs": [
+        "design/art/art-bible.md",
+        "design/ux/interaction-patterns.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ui"
+      ],
+      "key_entry_points": [
+        "src/ui/theme/rosewood_theme.gd",
+        "src/ui/portraits/portrait_picker.gd",
+        "src/ui/placeholder_art.gd"
+      ],
+      "summary": "Carved-hardwood and brass RosewoodTheme builder, UI motion/symbols, cast/type-set PortraitPicker, and PlaceholderArt fallback."
+    },
+    {
+      "id": "ui_windows",
+      "name": "Illustrated Game Windows & Fullscreen Screens",
+      "code_dirs": [
+        "src/ui/windows"
+      ],
+      "design_docs": [
+        "design/ux/abode-screen.md",
+        "design/ux/beasts-window.md",
+        "design/ux/birth-creation.md",
+        "design/ux/character-sheet.md",
+        "design/ux/codex-achievements-book.md",
+        "design/ux/economy-window.md",
+        "design/ux/game-menu.md",
+        "design/ux/inventory.md",
+        "design/ux/market-window.md",
+        "design/ux/observer-and-chronicle.md",
+        "design/ux/person.md",
+        "design/ux/province-panel.md",
+        "design/ux/rankings.md",
+        "design/ux/refining-window.md",
+        "design/ux/relationships-page.md",
+        "design/ux/sect-window.md",
+        "design/ux/talisman-screen.md",
+        "design/ux/wiki.md"
+      ],
+      "test_dirs": [
+        "tests/unit/ui",
+        "tests/integration/ui"
+      ],
+      "key_entry_points": [
+        "src/ui/windows/window_host.gd",
+        "src/ui/windows/character_window.gd",
+        "src/ui/windows/province_window.gd",
+        "src/ui/windows/economy_window.gd"
+      ],
+      "summary": "WindowHost/FullScreenHost managers and all domain UI windows (character, province, sect, abode, market, economy, crafting, beasts, wiki, god-mode drawer, observer journal)."
+    },
+    {
+      "id": "world",
+      "name": "World Database, Continent, Provinces, Living World & NPC Agency",
+      "code_dirs": [
+        "src/gameplay/world"
+      ],
+      "design_docs": [
+        "design/gdd/world-database.md",
+        "design/gdd/world-generation.md",
+        "design/gdd/living-world-tick.md",
+        "design/gdd/travel-map.md",
+        "design/gdd/provinces.md",
+        "design/gdd/cave-abode.md",
+        "design/gdd/great-projects.md",
+        "design/gdd/npc-agency-and-arcs.md"
+      ],
+      "test_dirs": [
+        "tests/unit/world",
+        "tests/integration/world",
+        "tests/performance/world"
+      ],
+      "key_entry_points": [
+        "src/gameplay/world/world_db.gd",
+        "src/gameplay/world/world_ticker.gd",
+        "src/gameplay/world/world_builder.gd",
+        "src/gameplay/world/npc_agency_engine.gd"
+      ],
+      "summary": "WorldDB persistence layer, continent/province simulation, travel, cave abodes, great projects, seasonal living-world tick, scripted events, cast life, and all-agent NPC agency/arcs."
+    }
+  ]
+}
