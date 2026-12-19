@@ -353,7 +353,8 @@ def main():
                    "index, not in the GDD). Each province also carries land_qi (mean tile base element shares) and "
                    "variant_max (strongest tile per variant, 0-100 scale), and top-level land_element_means (Provinces rule 3a).",
            "schema_version": 1, "land_element_means": land_element_means, "provinces": out}
-    json.dump(doc, open(os.path.join(ROOT, "assets/data/world_provinces.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(ROOT, "assets/data/world_provinces.json"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
     # the map's drawing file gets each province's name too, for the names drawn at mid zoom
     gp = os.path.join(ROOT, "assets/map/continent_11_provinces.json")
     g = json.load(open(gp, encoding="utf-8"))

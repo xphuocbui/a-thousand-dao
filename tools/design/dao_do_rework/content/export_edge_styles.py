@@ -220,7 +220,28 @@ def build_payload() -> dict:
 
 
 def serialize_payload(payload: dict) -> str:
-    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+    """Deterministic multi-line JSON: one edge entry per line for readable diffs."""
+    lines = [
+        "{",
+        f'  "schema_version": {json.dumps(payload["schema_version"], ensure_ascii=False)},',
+        f'  "_doc": {json.dumps(payload["_doc"], ensure_ascii=False)},',
+        '  "colors": {',
+    ]
+    colors = list(payload["colors"].items())
+    for i, (k, v) in enumerate(colors):
+        comma = "," if i + 1 < len(colors) else ""
+        lines.append(f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}{comma}")
+    lines.append("  },")
+    lines.append('  "arcs": {')
+    arcs = list(payload["arcs"].items())
+    for i, (k, v) in enumerate(arcs):
+        comma = "," if i + 1 < len(arcs) else ""
+        lines.append(
+            f'    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False, separators=(", ", ": "))}{comma}'
+        )
+    lines.append("  }")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str]) -> int:

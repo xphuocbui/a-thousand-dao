@@ -1,0 +1,469 @@
+{
+  "schema_version": 1,
+  "_doc": "Registry of exported assets/data/*.json files, their owning exporters, verification commands, and non-regression guards. Managed by tools/qa/check_exported_data.py. Statuses: 'clean' (exporter --check passes on HEAD; hand-edits blocked), 'drifted' (live data carries newer content than exporter; blind re-export would delete live content, guarded by non-regression floors), 'expensive' (heavy simulation/Godot precompute; skipped in fast --check, guarded by JSON validity and floors).",
+  "entries": [
+    {
+      "path": "assets/data/combat_library.json",
+      "status": "clean",
+      "exporter": "tools/design/combat_sim/export_combat_library.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/combat_sim/export_combat_library.py",
+        "--check"
+      ],
+      "also_in_check_py": "combat_library",
+      "notes": "Canonical combat library (arts, named item combat records, technique effects, bases, constants). Never edit by hand; update source data and re-export.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["arts"],
+          "min": 668,
+          "label": "combat library arts"
+        },
+        {
+          "kind": "min_len",
+          "path": ["items"],
+          "min": 754,
+          "label": "combat library named items"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/combat_reference_fighters.json",
+      "status": "clean",
+      "exporter": "tools/design/combat_sim/export_reference_fighters.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/combat_sim/export_reference_fighters.py",
+        "--check"
+      ],
+      "notes": "Compiled reference fighters by kind and realm (0-4). Never edit by hand; re-export via export_reference_fighters.py.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["fighters"],
+          "min": 3,
+          "label": "reference fighter kinds"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/dao_do_edge_styles.json",
+      "status": "clean",
+      "exporter": "tools/design/dao_do_rework/content/export_edge_styles.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/dao_do_rework/content/export_edge_styles.py",
+        "--check"
+      ],
+      "notes": "Display-only Đạo Đồ motif edge colors and smooth circular arcs derived from v5 frozen map and layout overrides. Never edit by hand; re-export via export_edge_styles.py.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["colors"],
+          "min": 1887,
+          "label": "colored motif edges"
+        },
+        {
+          "kind": "min_len",
+          "path": ["arcs"],
+          "min": 5802,
+          "label": "curved arc edges"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/world_continent.json",
+      "status": "clean",
+      "exporter": "tools/design/map/export_continent.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/map/export_continent.py",
+        "--check"
+      ],
+      "notes": "Authored continent regions, sects, places, and routes; export_continent.py --check audits origins, 636-node route graph, 28 named routes, and grid parity, and protects hand-authored features/black_market keys.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["places"],
+          "min": 1494,
+          "label": "continent places"
+        },
+        {
+          "kind": "min_len",
+          "path": ["features"],
+          "min": 19,
+          "label": "hand-authored map features"
+        },
+        {
+          "kind": "min_count_where",
+          "path": ["places"],
+          "field": "black_market",
+          "min": 3,
+          "label": "hand-authored black_market places"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/dao.json",
+      "status": "drifted",
+      "exporter": "tools/design/dao/export_dao.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/dao/export_dao.py",
+        "--check"
+      ],
+      "drift_reason": "Live dao.json carries 301 per-Way dao_quote entries, tuned constants (dao_offer_size=5 vs 3, dao_open_min=8 vs 6), and updated nodes_pack/mods_pack/theme_stats across 272 Ways. Blindly re-running export_dao.py would delete all 301 Dao quotes and revert the tuned constants and Way packs.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["ways"],
+          "min": 301,
+          "label": "Dao Ways"
+        },
+        {
+          "kind": "min_count_where",
+          "path": ["ways"],
+          "field": "dao_quote",
+          "min": 301,
+          "label": "Ways with non-empty dao_quote"
+        },
+        {
+          "kind": "equals",
+          "path": ["constants", "dao_offer_size"],
+          "expected": 5,
+          "label": "tuned constant dao_offer_size (exporter has 3)"
+        },
+        {
+          "kind": "equals",
+          "path": ["constants", "dao_open_min"],
+          "expected": 8,
+          "label": "tuned constant dao_open_min (exporter has 6)"
+        },
+        {
+          "kind": "min_len",
+          "path": ["prep_choices"],
+          "min": 13,
+          "label": "Dao prep_choices"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/dao_do_map.json",
+      "status": "drifted",
+      "exporter": "tools/design/dao_do_rework/content/export_game.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/dao_do_rework/content/export_game.py",
+        "--check"
+      ],
+      "drift_reason": "Live dao_do_map.json has 8,066 nodes and 8,933 edges vs export_game.py's 8,051 nodes and 8,918 edges. Blindly re-running export_game.py would delete 15 live Đạo Đồ nodes and 15 edges.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["nodes"],
+          "min": 8066,
+          "label": "Đạo Đồ nodes (prevents losing 15 live nodes)"
+        },
+        {
+          "kind": "min_len",
+          "path": ["edges"],
+          "min": 8933,
+          "label": "Đạo Đồ edges (prevents losing 15 live edges)"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/items_named.json",
+      "status": "drifted",
+      "exporter": "tools/design/items/export_named.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/items/export_named.py",
+        "--check"
+      ],
+      "drift_reason": "Live items_named.json has 754 named items vs export_named.py's 663. Blindly re-running export_named.py would delete 91 named items.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["named"],
+          "min": 754,
+          "label": "named items (prevents losing 91 live items)"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/items_sets.json",
+      "status": "drifted",
+      "exporter": "tools/design/items/export_named.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/items/export_named.py",
+        "--check"
+      ],
+      "drift_reason": "Live items_sets.json has 173 item sets vs export_named.py's 166. Blindly re-running export_named.py would delete 7 item sets.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["sets"],
+          "min": 173,
+          "label": "item sets (prevents losing 7 live sets)"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/items_cong_phap.json",
+      "status": "drifted",
+      "exporter": "tools/design/items/export_techniques.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/items/export_techniques.py",
+        "--check"
+      ],
+      "drift_reason": "Live items_cong_phap.json has 272 technique templates vs export_techniques.py's 267 plus live updates across 123 templates. Blindly re-running export_techniques.py would delete 5 techniques and revert 123 templates.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["templates"],
+          "min": 272,
+          "label": "công pháp templates (prevents losing 5 live techniques)"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/traits.json",
+      "status": "drifted",
+      "exporter": "tools/design/traits/export_traits.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/traits/export_traits.py",
+        "--check"
+      ],
+      "drift_reason": "Live traits.json carries tuned constant seed_fade_mult (-1.0) not emitted by export_traits.py. Blindly re-running export_traits.py would delete seed_fade_mult.",
+      "guards": [
+        {
+          "kind": "equals",
+          "path": ["seed_fade_mult"],
+          "expected": -1.0,
+          "label": "tuned constant seed_fade_mult"
+        },
+        {
+          "kind": "min_len",
+          "path": ["personality"],
+          "min": 37,
+          "label": "personality traits"
+        },
+        {
+          "kind": "min_len",
+          "path": ["gained"],
+          "min": 16,
+          "label": "gained traits"
+        },
+        {
+          "kind": "min_len",
+          "path": ["path"],
+          "min": 24,
+          "label": "path traits"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/combat_effects.json",
+      "status": "drifted",
+      "exporter": "tools/design/dao_do_rework/content/tree_effects.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/dao_do_rework/content/tree_effects.py",
+        "--check"
+      ],
+      "drift_reason": "Live combat_effects.json has 6,051 effects including 7 balance-patched / dual-host Đạo Đồ effects (Ageless Pine, Thousand Talismans, Called Blow, Wildfire, Nirvana, Flowing Water, Heaven's Verdict) newer than tree_effects.py. Blindly re-running tree_effects.py would revert those 7 effects.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["effects"],
+          "min": 6051,
+          "label": "combat effects"
+        },
+        {
+          "kind": "exists",
+          "path": ["effects", "Called Blow", "hosts"],
+          "label": "Called Blow dual-host metadata"
+        },
+        {
+          "kind": "exists",
+          "path": ["effects", "Wildfire", "hosts"],
+          "label": "Wildfire dual-host metadata"
+        },
+        {
+          "kind": "equals",
+          "path": ["effects", "Nirvana", "records", 0, "do", 0, "refuse_down", "hp_share"],
+          "expected": 0.2,
+          "label": "Nirvana patched hp_share (exporter has 0.3)"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/world_history.json",
+      "status": "drifted",
+      "exporter": "tools/design/world/export_world.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/world/export_world.py",
+        "--check"
+      ],
+      "drift_reason": "Live world_history.json carries Phases A-D world-polish content merged directly into the file (2,014 people, 1,011 events, 1,851 cast_builds, 2,517 ties, 44 beasts, 9 clans). export_world.py --check fails against older design/world inputs and guards against overwrites.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["sects"],
+          "min": 50,
+          "label": "living sects"
+        },
+        {
+          "kind": "min_len",
+          "path": ["people"],
+          "min": 2014,
+          "label": "authored people"
+        },
+        {
+          "kind": "min_len",
+          "path": ["events"],
+          "min": 1011,
+          "label": "chronicle events"
+        },
+        {
+          "kind": "min_len",
+          "path": ["cast_builds"],
+          "min": 1851,
+          "label": "compiled cast builds"
+        },
+        {
+          "kind": "min_len",
+          "path": ["ties"],
+          "min": 2517,
+          "label": "authored NPC ties"
+        },
+        {
+          "kind": "min_len",
+          "path": ["beasts"],
+          "min": 44,
+          "label": "authored spirit beasts"
+        },
+        {
+          "kind": "min_len",
+          "path": ["clans"],
+          "min": 9,
+          "label": "authored clans"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/world_place_lore.json",
+      "status": "drifted",
+      "exporter": "tools/design/world/export_place_lore.py",
+      "check_cmd": null,
+      "drift_reason": "Live world_place_lore.json has 1,494 place entries updated in Phases A-D (including history fields on all 1,494 places and VI scrub). export_place_lore.py has no --check mode and blindly re-running it would overwrite all 1,494 entries.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["places"],
+          "min": 1494,
+          "label": "place lore entries"
+        },
+        {
+          "kind": "min_count_where",
+          "path": ["places"],
+          "field": "history",
+          "min": 1494,
+          "label": "places with non-empty history"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/world_provinces.json",
+      "status": "drifted",
+      "exporter": "tools/design/map/province_stats_v2.py",
+      "check_cmd": null,
+      "drift_reason": "Live world_provinces.json has 705 provinces with Phases A-D lore, seat updates, and VI scrub not backported into design/world/provinces-v2/. province_stats_v2.py has no --check mode and blindly re-running it would overwrite live province prose and stats.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["provinces"],
+          "min": 705,
+          "label": "provinces"
+        },
+        {
+          "kind": "min_len",
+          "path": ["land_element_means"],
+          "min": 5,
+          "label": "land_element_means entries"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/combat_rankings.json",
+      "status": "expensive",
+      "exporter": "tools/design/combat_sim/export_rankings_calibration.py",
+      "check_cmd": [
+        "python",
+        "-I",
+        "tools/design/combat_sim/export_rankings_calibration.py",
+        "--check"
+      ],
+      "notes": "Measured Elo anchors and ladders computed via full combat-sim calibration fights (too slow for fast --check). Do not hand-edit measured fields (anchors, ladders, health_elo, data_version); re-calibrate after combat data changes.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["anchors"],
+          "min": 5,
+          "label": "realm ranking anchors"
+        },
+        {
+          "kind": "min_len",
+          "path": ["ladders"],
+          "min": 5,
+          "label": "realm ranking ladders"
+        }
+      ]
+    },
+    {
+      "path": "assets/data/cast_ratings.json",
+      "status": "expensive",
+      "exporter": "tools/design/ranking/export_cast_ratings.gd",
+      "check_cmd": null,
+      "notes": "Offline Godot headless precomputed Power Rankings bases for every living authored cast member and spirit beast. Too slow/Godot-dependent for fast --check; do not edit by hand.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["entries"],
+          "min": 1895,
+          "label": "precomputed rating entries"
+        },
+        {
+          "kind": "min_value",
+          "path": ["cast_count"],
+          "min": 1851,
+          "label": "cast_count"
+        },
+        {
+          "kind": "min_value",
+          "path": ["beast_count"],
+          "min": 44,
+          "label": "beast_count"
+        }
+      ]
+    }
+  ]
+}
