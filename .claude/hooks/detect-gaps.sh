@@ -279,31 +279,143 @@ if [ "$DOC_CHECKS" = true ] && [ -n "$CODE_ROOT" ] && { [ -d "$CODE_ROOT/core" ]
   fi
 fi
 
-# --- Check 4: Gameplay systems without design docs ---
-if [ "$DOC_CHECKS" = true ] && [ -n "$CODE_ROOT" ] && [ -d "$CODE_ROOT/gameplay" ]; then
-  # Find major gameplay subdirectories (those with 5+ files)
-  GAMEPLAY_SYSTEMS=$(find "$CODE_ROOT/gameplay" -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
-
-  if [ -n "$GAMEPLAY_SYSTEMS" ]; then
-    while IFS= read -r system_dir; do
-      system_dir=$(echo "$system_dir" | sed 's|\\|/|g')
-      system_name=$(basename "$system_dir")
-      file_count=$(find "$system_dir" -type f 2>/dev/null | wc -l)
-      file_count=$(echo "$file_count" | tr -d ' ')
-
-      # If system has 5+ files, check for corresponding design doc
-      if [ "$file_count" -ge 5 ]; then
-        # Check for design doc (allow variations: combat-system.md, combat.md)
-        design_doc_1="design/gdd/${system_name}-system.md"
-        design_doc_2="design/gdd/${system_name}.md"
-
-        if [ ! -f "$design_doc_1" ] && [ ! -f "$design_doc_2" ]; then
-          echo "⚠️  GAP: Gameplay system '$CODE_ROOT/gameplay/$system_name/' ($file_count files) has no design doc"
-          echo "    Expected: design/gdd/${system_name}-system.md or design/gdd/${system_name}.md"
-          echo "    Suggested action: /reverse-document design $CODE_ROOT/gameplay/$system_name"
-        fi
+# --- Check 4: Code / gameplay systems without design docs ---
+if [ "$DOC_CHECKS" = true ] && [ -n "$CODE_ROOT" ] && [ -d "$CODE_ROOT" ]; then
+  _CM_DONE=0
+  if [ -f "docs/code-map.json" ]; then
+    _DG_PY=""
+    for _cand in python python3 py; do
+      if command -v "$_cand" >/dev/null 2>&1 && "$_cand" -I -c "import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
+        _DG_PY="$_cand"
+        break
       fi
-    done <<< "$GAMEPLAY_SYSTEMS"
+    done
+    if [ -n "$_DG_PY" ]; then
+      _CM_OUT=$("$_DG_PY" -I - "$CODE_ROOT" <<'PYEOF'
+import json
+import sys
+from pathlib import Path
+
+root = Path.cwd()
+code_root = sys.argv[1].strip().replace("\\", "/").lstrip("./").rstrip("/")
+cm_path = root / "docs" / "code-map.json"
+try:
+    data = json.loads(cm_path.read_text(encoding="utf-8"))
+except Exception:
+    sys.exit(2)
+
+# Reuse tools/qa/validate_code_map.py lookup_dir when present; fall back inline.
+CONTAINER_DIRS = frozenset({"src", "src/core", "src/gameplay", "src/ui"})
+
+def norm(p: str) -> str:
+    p = p.strip().replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    return p.rstrip("/")
+
+dir_to_system = {}
+for s in data.get("systems", []):
+    if not isinstance(s, dict):
+        continue
+    for cd in s.get("code_dirs", []) or []:
+        if isinstance(cd, str):
+            dir_to_system[norm(cd)] = s
+
+def lookup(rel_dir: str):
+    q = norm(rel_dir)
+    if q in dir_to_system:
+        return dir_to_system[q]
+    parts = q.split("/") if q else []
+    for end in range(len(parts) - 1, 0, -1):
+        cand = "/".join(parts[:end])
+        if cand in CONTAINER_DIRS:
+            break
+        if cand in dir_to_system:
+            return dir_to_system[cand]
+    return None
+
+candidates: dict[str, int] = {}
+base = root / code_root
+
+# 1) Original Check 4 scope: direct subdirectories of <code_root>/gameplay/ with 5+ files
+gp = base / "gameplay"
+if gp.is_dir():
+    for sub in sorted(gp.iterdir()):
+        if not sub.is_dir() or sub.name.startswith("."):
+            continue
+        fcount = sum(1 for p in sub.rglob("*") if p.is_file())
+        if fcount >= 5:
+            candidates[norm(sub.relative_to(root).as_posix())] = fcount
+
+# 2) Any directory under <code_root>/ directly containing .gd source files
+if base.is_dir():
+    gd_dirs: dict[str, int] = {}
+    for gd in base.rglob("*.gd"):
+        if not gd.is_file():
+            continue
+        rel = norm(gd.parent.relative_to(root).as_posix())
+        gd_dirs[rel] = gd_dirs.get(rel, 0) + 1
+    for rel, cnt in gd_dirs.items():
+        if rel not in candidates:
+            candidates[rel] = cnt
+
+print("CODE_MAP_CHECKED")
+for rel in sorted(candidates):
+    cnt = candidates[rel]
+    sys_entry = lookup(rel)
+    if sys_entry is not None:
+        docs = [d for d in (sys_entry.get("design_docs") or []) if isinstance(d, str) and d.strip()]
+        exempt = str(sys_entry.get("design_exempt_reason") or "").strip()
+        if not docs and exempt:
+            continue
+        if docs and any((root / norm(d)).is_file() for d in docs):
+            continue
+        print(f"MISSING_DOC\t{rel}\t{cnt}\t{', '.join(docs)}")
+    else:
+        print(f"UNMAPPED\t{rel}\t{cnt}\t")
+PYEOF
+      )
+      if [ "$(printf '%s\n' "$_CM_OUT" | head -1 | tr -d '\r')" = "CODE_MAP_CHECKED" ]; then
+        _CM_DONE=1
+        printf '%s\n' "$_CM_OUT" | tail -n +2 | tr -d '\r' | while IFS=$'\t' read -r _kind _rel _cnt _docs; do
+          [ -n "$_kind" ] || continue
+          if [ "$_kind" = "UNMAPPED" ]; then
+            echo "⚠️  GAP: Code directory '${_rel}/' (${_cnt} files) is not mapped in docs/code-map.json"
+            echo "    Suggested action: map it in docs/code-map.json or run /reverse-document design ${_rel}"
+          elif [ "$_kind" = "MISSING_DOC" ]; then
+            echo "⚠️  GAP: Code directory '${_rel}/' (${_cnt} files) has missing mapped design doc(s): ${_docs}"
+            echo "    Suggested action: restore the doc(s) or run /reverse-document design ${_rel}"
+          fi
+        done
+      fi
+    fi
+  fi
+
+  # Fallback when docs/code-map.json is absent or unreadable: legacy filename heuristic
+  if [ "$_CM_DONE" = "0" ] && [ -d "$CODE_ROOT/gameplay" ]; then
+    GAMEPLAY_SYSTEMS=$(find "$CODE_ROOT/gameplay" -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
+
+    if [ -n "$GAMEPLAY_SYSTEMS" ]; then
+      while IFS= read -r system_dir; do
+        system_dir=$(echo "$system_dir" | sed 's|\\|/|g')
+        system_name=$(basename "$system_dir")
+        file_count=$(find "$system_dir" -type f 2>/dev/null | wc -l)
+        file_count=$(echo "$file_count" | tr -d ' ')
+
+        # If system has 5+ files, check for corresponding design doc
+        if [ "$file_count" -ge 5 ]; then
+          # Check for design doc (allow variations: combat-system.md, combat.md)
+          design_doc_1="design/gdd/${system_name}-system.md"
+          design_doc_2="design/gdd/${system_name}.md"
+
+          if [ ! -f "$design_doc_1" ] && [ ! -f "$design_doc_2" ]; then
+            echo "⚠️  GAP: Gameplay system '$CODE_ROOT/gameplay/$system_name/' ($file_count files) has no design doc"
+            echo "    Expected: design/gdd/${system_name}-system.md or design/gdd/${system_name}.md"
+            echo "    Suggested action: /reverse-document design $CODE_ROOT/gameplay/$system_name"
+          fi
+        fi
+      done <<< "$GAMEPLAY_SYSTEMS"
+    fi
   fi
 fi
 

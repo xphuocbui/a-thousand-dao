@@ -9,7 +9,7 @@ changing, updating or debugging either copy.
 |---|---|---|
 | Entry file (always loaded) | `CLAUDE.md` | `AGENTS.md` + `GEMINI.md` |
 | Skills, agents, rules, docs, scripts | `.claude/` | `.agents/` |
-| Hooks | `.claude/settings.json` + `.claude/hooks/` (17 hooks) | `.agents/hooks.json` + `.agents/hooks/guard_shell.py` (one: blocks destructive shell commands) |
+| Hooks | `.claude/settings.json` + `.claude/hooks/` (18 hooks) | `.agents/hooks.json` + `.agents/hooks/guard_shell.py` (one: blocks destructive shell commands) |
 | Comes from | [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios), remote `template` | [Antigravity Game Studios](https://github.com/ammarsufyan/Antigravity-Game-Studios), remote `ag-studio`, a port of the same releases |
 | Version record | merge-base with `template/main` | `.agents/studio-upstream.json` |
 
@@ -17,8 +17,15 @@ changing, updating or debugging either copy.
 `production/session-state/active.md`, `design/`, `docs/`, `src/`, `assets/`, `tests/`.
 
 Local edits that must survive every update:
-- `CLAUDE.md` and `AGENTS.md`: Godot 4.7.1 / GDScript stack and the engine-reference pointer.
-- `rules/ui-code.md` in both layers: the `PlaceholderArt` rule.
+- `CLAUDE.md` and `AGENTS.md`: Godot 4.7.1 / GDScript stack, the engine-reference pointer, `run-tests-balanced.py` default test runner, and (in `CLAUDE.md`) the Headless / Unattended Jobs waiver plus pointers to `tools/check.py`, `docs/code-map.md`, `docs/cli-flags.md`, and `tools/dev/setup_worktree.py`.
+- `src/CLAUDE.md` and `src/AGENTS.md`: project-specific pointers (`GameSession`/`GameQuery`, `docs/code-map.md`, `how-to-drive-this-game.md`, `tools/check.py --scripts`, `tools/qa/check_file_sizes.py`, `tools/qa/check_exported_data.py`).
+- `rules/how-to-drive-this-game.md` in both layers: dense cheat sheet for repo tooling (`tools/check.py`, `run-tests-balanced.py`, `setup_worktree.py`, debug terminal `--json`/`--stay-open`, UI crawler/fuzzers/autoplay, `docs/cli-flags.md`, `capture_screen.gd`/`run_log.py`, `docs/code-map.md`, file-size ratchet, exported-data guard).
+- `rules/subagent-routing.md` in both layers: provider-scoped model routing (Claude Opus 5.5 in Claude Code sessions; Gemini 4 Neon / Hydrogen in Antigravity sessions), orchestrator boundary, `/swarm` vs `delegate_task`, Windows shell hygiene, and resume rules.
+- `rules/test-runner.md` and `rules/ui-code.md` in both layers: `run-tests-balanced.py` rule and the `PlaceholderArt` rule.
+- `docs/coding-standards.md` in both layers: Godot CI command uses `python -I tools/run-tests-balanced.py` instead of raw `GdUnitCmdTool.gd`.
+- `.claude/hooks/session-start.sh`: previews the latest entries from the end of `production/session-state/active.md` whenever appended notes are newer than the top `<!-- CHECKPOINT -->` block (or when no block exists), with clean fallback when `active.md` is absent.
+- `.claude/hooks/detect-gaps.sh`: Check 4 resolves `src/` directories against `docs/code-map.json` (covering mapped docs and `design_exempt_reason` entries while still catching genuinely unmapped directories).
+- `.claude/hooks/guard-exported-data.py` + its `Edit|Write|MultiEdit` entry in `.claude/settings.json`: PreToolUse guard blocking hand-edits to `clean` exported JSONs and warning on `drifted`/`expensive` JSONs from `tools/qa/exported_data_manifest.json`.
 - `GEMINI.md`: project rules for Antigravity (memory pointer, headless waiver, shared-repo rules).
 - `.agents/hooks.json`, `.agents/hooks/guard_shell.py`.
 

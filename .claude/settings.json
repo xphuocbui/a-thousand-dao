@@ -225,6 +225,16 @@
         ]
       },
       {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; if command -v python >/dev/null 2>&1; then python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-exported-data.py\"; else python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-exported-data.py\"; fi; exit $? #> ; exit 0",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "Read",
         "hooks": [
           {
