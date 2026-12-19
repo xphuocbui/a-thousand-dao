@@ -1278,7 +1278,7 @@ static func stop_entrance_fade(ctrl: Control) -> void:
 	ctrl.offset_transform_enabled = false
 
 
-## Plays a crisp `0.12–0.16 s` `modulate.a` fade-in (with optional container-safe `offset_transform_position`
+## Plays a crisp `0.12–0.16 s` `modulate.a` fade-in with the shared [method UiMotion.ease_out] curve (with optional container-safe `offset_transform_position`
 ## settle that never alters layout rects). Strictly `0 ms` instant (`modulate.a = 1.0`, zero [Tween] created)
 ## whenever [param reduced_motion] is true, OS reduce-animation is enabled, or running headless / screenshot /
 ## outside the scene tree. Set [param force_animate] only in unit tests exercising the live tween path under
@@ -1308,12 +1308,36 @@ static func play_entrance_fade(
 	var tw: Tween = ctrl.create_tween()
 	ctrl.set_meta(META_ENTRANCE_TWEEN, tw)
 	tw.set_parallel(true)
-	tw.tween_property(ctrl, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ctrl, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 	if use_settle:
-		tw.tween_property(ctrl, "offset_transform_position", Vector2.ZERO, dur).set_trans(
-			Tween.TRANS_CUBIC
-		).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ctrl, "offset_transform_position", Vector2.ZERO, dur).set_custom_interpolator(UiMotion.ease_out)
 	tw.chain().tween_callback(
+		WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id())
+	)
+	return tw
+
+
+## Re-opens [param ctrl] while its exit fade was running: fades from [param from_alpha] (its alpha when the exit was
+## stopped) back to 1 with the shared ease-out instead of restarting the entrance from 0, so a quick close-reopen or a
+## window switch never blinks (ui-motion-review-2026-12-19 finding 3). Same instant rules as [method play_entrance_fade]
+## ([param force_animate] only for unit tests under headless runners; never bypasses [param reduced_motion]).
+static func resume_entrance_fade(
+	ctrl: Control, from_alpha: float, reduced_motion: bool = false, force_animate: bool = false
+) -> Tween:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return null
+	stop_entrance_fade(ctrl)
+	if is_reduced_motion(reduced_motion):
+		return null
+	if not force_animate and (is_headless_runtime() or _is_screenshot_run()):
+		return null
+	if not ctrl.is_inside_tree() or from_alpha >= 0.999:
+		return null
+	ctrl.modulate.a = clampf(from_alpha, 0.0, 1.0)
+	var tw: Tween = ctrl.create_tween()
+	ctrl.set_meta(META_ENTRANCE_TWEEN, tw)
+	tw.tween_property(ctrl, "modulate:a", 1.0, UiMotion.ENTER_SEC).set_custom_interpolator(UiMotion.ease_out)
+	tw.tween_callback(
 		WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id())
 	)
 	return tw

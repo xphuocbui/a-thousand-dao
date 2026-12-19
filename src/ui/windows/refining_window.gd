@@ -595,14 +595,11 @@ func play_screen_enter() -> void:
 	_workbench_root.offset_transform_position = Vector2(0.0, 2.0)
 	_enter_tween = create_tween()
 	_enter_tween.set_parallel(true)
-	_enter_tween.tween_property(_workbench_root, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(
-		Tween.EASE_OUT
-	)
+	_enter_tween.tween_property(_workbench_root, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 	(
 		_enter_tween
 		. tween_property(_workbench_root, "offset_transform_position", Vector2.ZERO, dur)
-		. set_trans(Tween.TRANS_SINE)
-		. set_ease(Tween.EASE_OUT)
+		. set_custom_interpolator(UiMotion.ease_out)
 	)
 	_enter_tween.chain().tween_callback(
 		func():
@@ -623,9 +620,7 @@ func play_screen_exit() -> void:
 		_workbench_root.modulate.a = 1.0
 		return
 	_exit_tween = create_tween()
-	_exit_tween.tween_property(_workbench_root, "modulate:a", 0.0, dur).set_trans(Tween.TRANS_SINE).set_ease(
-		Tween.EASE_IN
-	)
+	_exit_tween.tween_property(_workbench_root, "modulate:a", 0.0, dur).set_custom_interpolator(UiMotion.ease_out)
 	_exit_tween.tween_callback(
 		func():
 			if is_instance_valid(_workbench_root):
@@ -4204,12 +4199,11 @@ func _play_confirm_enter(cbox: PanelContainer) -> void:
 	cbox.offset_transform_position = Vector2(0.0, 2.0)
 	_confirm_tween = create_tween()
 	_confirm_tween.set_parallel(true)
-	_confirm_tween.tween_property(cbox, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_confirm_tween.tween_property(cbox, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 	(
 		_confirm_tween
 		. tween_property(cbox, "offset_transform_position", Vector2.ZERO, dur)
-		. set_trans(Tween.TRANS_SINE)
-		. set_ease(Tween.EASE_OUT)
+		. set_custom_interpolator(UiMotion.ease_out)
 	)
 	_confirm_tween.chain().tween_callback(
 		func():
@@ -4231,8 +4225,8 @@ func _play_r6_enter(dim: ColorRect, card: PanelContainer) -> void:
 	card.modulate.a = 0.0
 	_r6_enter_tween = create_tween()
 	_r6_enter_tween.set_parallel(true)
-	_r6_enter_tween.tween_property(dim, "color:a", 0.35, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_r6_enter_tween.tween_property(card, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_r6_enter_tween.tween_property(dim, "color:a", 0.35, dur).set_custom_interpolator(UiMotion.ease_out)
+	_r6_enter_tween.tween_property(card, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 
 
 func _play_crit_highlight(card: PanelContainer, seal: PanelContainer = null) -> void:
@@ -4486,14 +4480,16 @@ func _show_refusal(msg: String) -> void:
 	if _refusal_strip != null and is_instance_valid(_refusal_strip) and _refusal_label != null:
 		_kill_tween(_refusal_tween)
 		_refusal_tween = null
+		# A refusal while one is showing (or fading out) continues from its alpha: no blink (motion review F4).
+		var from_a: float = _refusal_strip.modulate.a if _refusal_strip.visible else 0.0
 		_refusal_label.text = msg
 		_refusal_strip.visible = true
 		var dur: float = motion_duration(MOTION_BANNER_IN_SEC)
 		_record_motion("refusal_in", MOTION_BANNER_IN_SEC, dur, 0.0)
-		if dur > 0.0 and is_inside_tree():
-			_refusal_strip.modulate.a = 0.0
+		if dur > 0.0 and is_inside_tree() and from_a < 0.999:
+			_refusal_strip.modulate.a = from_a
 			_refusal_tween = create_tween()
-			_refusal_tween.tween_property(_refusal_strip, "modulate:a", 1.0, dur)
+			_refusal_tween.tween_property(_refusal_strip, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 		else:
 			_refusal_strip.modulate.a = 1.0
 		if _refusal_timer != null and is_inside_tree():
@@ -4508,7 +4504,7 @@ func _fade_out_refusal() -> void:
 	var dur: float = motion_duration(MOTION_BANNER_OUT_SEC)
 	if dur > 0.0 and is_inside_tree():
 		_refusal_tween = create_tween()
-		_refusal_tween.tween_property(_refusal_strip, "modulate:a", 0.0, dur)
+		_refusal_tween.tween_property(_refusal_strip, "modulate:a", 0.0, dur).set_custom_interpolator(UiMotion.ease_out)
 		_refusal_tween.tween_callback(
 			func():
 				if is_instance_valid(_refusal_strip):
@@ -4525,14 +4521,16 @@ func _show_toast(msg: String) -> void:
 	if _toast_strip != null and is_instance_valid(_toast_strip) and _toast_label != null:
 		_kill_tween(_toast_tween)
 		_toast_tween = null
+		# A toast while one is showing (or fading out) continues from its alpha: no blink (motion review F4).
+		var from_a: float = _toast_strip.modulate.a if _toast_strip.visible else 0.0
 		_toast_label.text = msg
 		_toast_strip.visible = true
 		var dur: float = motion_duration(MOTION_BANNER_IN_SEC)
 		_record_motion("toast_in", MOTION_BANNER_IN_SEC, dur, 0.0)
-		if dur > 0.0 and is_inside_tree():
-			_toast_strip.modulate.a = 0.0
+		if dur > 0.0 and is_inside_tree() and from_a < 0.999:
+			_toast_strip.modulate.a = from_a
 			_toast_tween = create_tween()
-			_toast_tween.tween_property(_toast_strip, "modulate:a", 1.0, dur)
+			_toast_tween.tween_property(_toast_strip, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 		else:
 			_toast_strip.modulate.a = 1.0
 		if _toast_timer != null and is_inside_tree():
@@ -4547,7 +4545,7 @@ func _fade_out_toast() -> void:
 	var dur: float = motion_duration(MOTION_BANNER_OUT_SEC)
 	if dur > 0.0 and is_inside_tree():
 		_toast_tween = create_tween()
-		_toast_tween.tween_property(_toast_strip, "modulate:a", 0.0, dur)
+		_toast_tween.tween_property(_toast_strip, "modulate:a", 0.0, dur).set_custom_interpolator(UiMotion.ease_out)
 		_toast_tween.tween_callback(
 			func():
 				if is_instance_valid(_toast_strip):

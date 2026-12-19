@@ -209,19 +209,20 @@ var _footer_lbl: Label = null
 var _live_polite: Label = null
 var _fitting_bounds: bool = false
 var _fit_deferred_queued: bool = false
+var _open_motion_armed: bool = false
+var _open_tween: Tween = null
 
 
 func _init() -> void:
 	name = "ObserverWatchlistPopover"
 	borderless = true
-	transparent_bg = false
+	# The frame lives on the shell (not the window) so the whole popover can fade and grow in from its trigger corner;
+	# a Window has no modulate or scale (motion review, missed opportunity B).
+	transparent_bg = true
 	size = Vector2i(480, 420)
 	min_size = Vector2i(420, 200)
 	max_size = Vector2i(480, 620)
-	add_theme_stylebox_override(
-		&"panel",
-		_W.sb(Color("#2A1A12"), Illustrated.BRASS, 2, 4, 0.0, 0.0, 8, Color(0.03, 0.01, 0.01, 0.6))
-	)
+	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	_auto_pause = _default_auto_pause()
 	_build_ui()
 	_rebuild_active_tab()
@@ -233,9 +234,55 @@ func _init() -> void:
 func _on_about_to_popup() -> void:
 	_clamp_to_viewport_above_toolbar()
 	_queue_deferred_fit()
+	if _open_motion_armed:
+		_open_motion_armed = false
+		_play_open_motion()
+
+
+## Arms the next popup to fade in from [constant UiMotion.POPOVER_FROM_SCALE] at its top-left (trigger) corner. The
+## map screen arms it only for pointer opens with motion allowed; the O hotkey and reduced motion open it instantly.
+func arm_open_motion(on: bool) -> void:
+	_open_motion_armed = on
+
+
+## True while the open motion is playing (tests and the map screen).
+func is_open_motion_playing() -> bool:
+	return _open_tween != null and _open_tween.is_valid()
+
+
+func _play_open_motion() -> void:
+	_stop_open_motion()
+	if _shell == null or not is_inside_tree():
+		return
+	if _W.is_headless_runtime() or _W._is_screenshot_run():
+		return
+	_shell.modulate.a = 0.0
+	_shell.offset_transform_enabled = true
+	_shell.offset_transform_pivot_ratio = Vector2.ZERO
+	_shell.offset_transform_scale = Vector2.ONE * UiMotion.POPOVER_FROM_SCALE
+	_open_tween = _shell.create_tween()
+	_open_tween.set_parallel(true)
+	_open_tween.tween_property(_shell, "modulate:a", 1.0, UiMotion.POPOVER_SEC).set_custom_interpolator(UiMotion.ease_out)
+	_open_tween.tween_property(_shell, "offset_transform_scale", Vector2.ONE, UiMotion.POPOVER_SEC).set_custom_interpolator(
+		UiMotion.ease_out
+	)
+	_open_tween.chain().tween_callback(_stop_open_motion)
+
+
+func _stop_open_motion() -> void:
+	if _open_tween != null and _open_tween.is_valid():
+		_open_tween.kill()
+	_open_tween = null
+	if _shell != null:
+		_shell.modulate.a = 1.0
+		_shell.offset_transform_scale = Vector2.ONE
+		_shell.offset_transform_enabled = false
 
 
 func _on_visibility_changed() -> void:
+	if not visible:
+		_open_motion_armed = false
+		_stop_open_motion()
 	if visible:
 		_clamp_to_viewport_above_toolbar()
 		_queue_deferred_fit()
@@ -568,11 +615,7 @@ func _build_ui() -> void:
 	_shell = PanelContainer.new()
 	_shell.name = "WatchlistShell"
 	_shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shell_sb := StyleBoxEmpty.new()
-	shell_sb.content_margin_left = 10.0
-	shell_sb.content_margin_right = 10.0
-	shell_sb.content_margin_top = 8.0
-	shell_sb.content_margin_bottom = 8.0
+	var shell_sb: StyleBoxFlat = _W.sb(Color("#2A1A12"), Illustrated.BRASS, 2, 4, 10.0, 8.0, 8, Color(0.03, 0.01, 0.01, 0.6))
 	_shell.add_theme_stylebox_override(&"panel", shell_sb)
 	add_child(_shell)
 

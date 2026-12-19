@@ -738,6 +738,7 @@ func _ready() -> void:
 		win.size_changed.connect(_apply_scale)
 		_connected_window = win
 	_build_layout()
+	_install_button_press_feedback()
 	# FP-55b: show branded Rosewood splash immediately on frame 1; defer heavy JSON/map cold boot by 1 rendered frame
 	# strictly on live interactive launches (headless, --shots, tests, and injected gd/session stay synchronous).
 	_show_loading("…")
@@ -11775,6 +11776,21 @@ func _is_reduced_motion_now() -> bool:
 	return (_settings != null and bool(_settings.value("reduced_motion"))) or InputGuards.should_reduce_animation()
 
 
+## Adds pointer press feedback (0.97 scale) to every button, except in headless and screenshot runs so captures stay
+## deterministic (ui-motion-review-2026-12-19, missed opportunity A).
+func _install_button_press_feedback() -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("headless") or _W._is_screenshot_run():
+		return
+	if _arg_value("--shots", "") != "" or _arg_value("--shot-and-quit", "") != "":
+		return
+	if get_node_or_null(^"ButtonPressFeedback") != null:
+		return
+	var fb := ButtonPressFeedback.new()
+	fb.name = "ButtonPressFeedback"
+	fb.reduced_motion_probe = _is_reduced_motion_now
+	add_child(fb)
+
+
 ## Plays the Golden Dao-Lotus celebration burst over the Map HUD on realm breakthroughs (`T1-03`).
 func _trigger_map_breakthrough_vfx() -> void:
 	if not is_inside_tree():
@@ -21017,7 +21033,8 @@ func _on_observer_refresh_ratings_requested() -> void:
 	_push_observer_clock_state()
 
 
-func _toggle_observer_watchlist() -> void:
+## Opens or closes the Watchlist popover; [param animate] false for the O hotkey (keyboard actions never animate).
+func _toggle_observer_watchlist(animate: bool = true) -> void:
 	if not _is_observer_mode():
 		return
 	if _observer_watchlist_popover == null:
@@ -21030,6 +21047,8 @@ func _toggle_observer_watchlist() -> void:
 			var vp_sz: Vector2 = get_viewport_rect().size
 			var pop_w: int = int(roundf(minf(480.0, maxf(320.0, vp_sz.x - 32.0))))
 			var pop_h: int = int(roundf(minf(560.0, maxf(240.0, vp_sz.y - 104.0))))
+			if _observer_watchlist_popover.has_method(&"arm_open_motion"):
+				_observer_watchlist_popover.call(&"arm_open_motion", animate and not _is_reduced_motion_now())
 			(_observer_watchlist_popover as Popup).popup(Rect2i(16, int(BAR_TOP + _bar_h + 8.0), pop_w, pop_h))
 		elif _observer_watchlist_popover is Control:
 			(_observer_watchlist_popover as Control).visible = true
@@ -23307,7 +23326,7 @@ func _dispatch_observer_key_action(act: String, shift_pressed: bool = false) -> 
 			_on_observer_speed_selected(TurnController.OBSERVER_SPEED_10X)
 			return true
 		"watchlist_toggle":
-			_toggle_observer_watchlist()
+			_toggle_observer_watchlist(false)
 			return true
 		"world_legends_toggle":
 			_toggle_world_legends(_win_buttons.get("world_legends", _menu_button))

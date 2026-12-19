@@ -79,7 +79,7 @@ var _exiting: bool = false
 var _exit_blocker := Control.new()
 
 const BACKDROP := Color("#1A0F0A")
-const EXIT_FADE_SEC: float = 0.10
+const EXIT_FADE_SEC: float = UiMotion.EXIT_SEC
 const ROSEWOOD_TEX_PATH := "res://assets/ui/textures/tex_rosewood.png"
 const BACKDROP_WOOD_MODULATE := Color(0.32, 0.25, 0.20, 0.96)
 const SEASON_SYM_IDS := ["season_spring", "season_summer", "season_autumn", "season_winter"]
@@ -608,6 +608,10 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 	if v.is_empty():
 		return false
 	var was_visible: bool = visible and not _exiting
+	# Re-opened during the exit fade: resume from the current alpha instead of blinking back to 0 (motion review F3).
+	var was_exiting: bool = _exiting
+	var resume_alpha: float = modulate.a
+	var resume_backdrop_alpha: float = _backdrop.modulate.a if _backdrop != null and is_instance_valid(_backdrop) else 1.0
 	_stop_exit_fade()
 	set_back_visible(true)
 	_apply_full_bleed()
@@ -616,7 +620,11 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 	visible = true
 	_sync_backdrop()
 	var rm: bool = _is_reduced_motion()
-	if not was_visible:
+	if was_exiting:
+		_UI.resume_entrance_fade(self, resume_alpha, rm)
+		if _backdrop != null and is_instance_valid(_backdrop):
+			_UI.resume_entrance_fade(_backdrop, resume_backdrop_alpha, rm)
+	elif not was_visible:
 		# FP-48: fade FullScreenBackdrop in lockstep with the screen so no opaque black flash precedes the fade.
 		_UI.play_entrance_fade(self, rm)
 		if _backdrop != null and is_instance_valid(_backdrop):
@@ -742,13 +750,9 @@ func close_screen() -> void:
 		return
 	_exit_tween = create_tween()
 	_exit_tween.set_parallel(true)
-	_exit_tween.tween_property(self, "modulate:a", 0.0, EXIT_FADE_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(
-		Tween.EASE_IN
-	)
+	_exit_tween.tween_property(self, "modulate:a", 0.0, EXIT_FADE_SEC).set_custom_interpolator(UiMotion.ease_out)
 	if _backdrop != null and is_instance_valid(_backdrop) and _backdrop.visible:
-		_exit_tween.tween_property(_backdrop, "modulate:a", 0.0, EXIT_FADE_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(
-			Tween.EASE_IN
-		)
+		_exit_tween.tween_property(_backdrop, "modulate:a", 0.0, EXIT_FADE_SEC).set_custom_interpolator(UiMotion.ease_out)
 	_exit_tween.chain().tween_callback(_finish_exit_fade)
 
 
