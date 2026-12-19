@@ -235,8 +235,9 @@ jobs:
           echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
           "$godot_bin" --version
 
-      - name: Cache Godot Imported Resources
-        uses: actions/cache@v4
+      - name: Restore Godot Imported Resources Cache
+        id: restore-godot-imported
+        uses: actions/cache/restore@v4
         with:
           path: .godot/imported
           key: godot-imported-${{ env.GODOT_RELEASE }}-${{ hashFiles('assets/**/*.import') }}
@@ -253,6 +254,13 @@ jobs:
           test -f .godot/extension_list.cfg
           grep -F "res://bin/fight_core.gdextension" .godot/extension_list.cfg
           grep -F "res://bin/world_core.gdextension" .godot/extension_list.cfg
+
+      - name: Save Godot Imported Resources Cache
+        if: steps.restore-godot-imported.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .godot/imported
+          key: ${{ steps.restore-godot-imported.outputs.cache-primary-key }}
 
       - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
         shell: bash
