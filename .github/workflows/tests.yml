@@ -279,40 +279,13 @@ jobs:
           fi
           test -f "$lib_a"
 
-      - name: Build Native FightCore (.so template_debug)
+      - name: Build Native FightCore & WorldCore (.so template_debug)
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p bin/linux "${RUNNER_TEMP}/fc_obj"
-          cxx_flags=(
-            -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
-            -ffp-contract=off -O2 -pthread
-            -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
-            -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
-          )
-          objs=()
-          for src in native/fight_core/src/*.cpp; do
-            base="$(basename "$src" .cpp)"
-            obj="${RUNNER_TEMP}/fc_obj/${base}.o"
-            g++ -c "${cxx_flags[@]}" "$src" -o "$obj"
-            objs+=("$obj")
-          done
-          g++ -shared -fPIC -fvisibility=hidden -pthread -Wl,-R,'$ORIGIN' \
-            -o bin/linux/libfight_core.linux.template_debug.x86_64.so \
-            "${objs[@]}" \
-            native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a
-          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
-          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
-
-      - name: Build Native WorldCore (.so template_debug)
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p bin/linux "$HOME/.cache/scons-godot-cpp"
-          SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
-            python3 -m SCons -C native/world_core platform=linux target=template_debug -j"$(nproc)"
-          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
-          ls -lh bin/linux/libworld_core.linux.template_debug.x86_64.so
+          bash native/fight_core/build.sh debug
+          bash native/world_core/build.sh debug
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so bin/linux/libworld_core.linux.template_debug.x86_64.so
 
       - name: Cache Godot 4.7.1 Linux Binary
         id: cache-godot
