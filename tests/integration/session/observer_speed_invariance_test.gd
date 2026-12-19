@@ -48,7 +48,7 @@ static func _canonical_table_json(db: WorldDB, table: String) -> String:
 	return JSON.stringify(ordered, "", false, true)
 
 
-static func _inject_announced_t2_auction(
+func _inject_announced_t2_auction(
 	gd: GameData, db: WorldDB, auc_id: String, fire_season: int
 ) -> Dictionary:
 	# Pick a real market-enabled place + holding sect + 2 wealthy realm-2+ sword bidders so
@@ -66,7 +66,7 @@ static func _inject_announced_t2_auction(
 				region_id = rid
 				holder_sect_id = sid
 				break
-	assert(place_id != "", "must find a market-enabled place in small world")
+	assert_true(place_id != "", "must find a market-enabled place in small world")
 
 	var items := ItemFactory.new(gd)
 	for b_idx in range(2):
