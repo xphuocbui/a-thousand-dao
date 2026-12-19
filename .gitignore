@@ -84,6 +84,8 @@ dist/
 !**/.godot/global_script_class_cache.cfg
 *.translation
 export_presets.cfg
+# Per-worktree Godot user:// isolation (written by tools/dev/setup_worktree.py)
+override.cfg
 # Uncomment if using Godot:
 # *.import
 
