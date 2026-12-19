@@ -1,0 +1,21 @@
+; PROTOTYPE - NOT FOR PRODUCTION. Standalone throwaway project (prototypes/ is .gdignore'd by the game).
+config_version=5
+
+[application]
+
+config/name="UI Motion Demo (throwaway)"
+run/main_scene="res://main.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[editor]
+
+movie_writer/fps=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
