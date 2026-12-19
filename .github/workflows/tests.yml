@@ -39,19 +39,6 @@ jobs:
           set -euo pipefail
           python3 -I -c "import PIL" 2>/dev/null || python3 -I -m pip install --no-user pillow
 
-      - name: Validate Studio Registries
-        shell: bash
-        run: |
-          set -euo pipefail
-          out="$(bash .agents/scripts/registry.sh validate)"
-          printf '%s\n' "$out"
-          bad="$(printf '%s\n' "$out" | awk -F'\t' '$1 ~ /^(duplicate|tr_unknown|path_missing|status|layout)$/ && $2 != "0" { print }')"
-          if [ -n "$bad" ]; then
-            echo "::error::Registry validation reported non-zero issues"
-            printf '%s\n' "$bad"
-            exit 1
-          fi
-
       - name: Build Python Combat C ABI Library (libfight_core_py.so)
         shell: bash
         run: |
@@ -60,81 +47,12 @@ jobs:
           test -f bin/linux/libfight_core_py.so
           ls -lh bin/linux/libfight_core_py.so
 
-      - name: Run Python Combat Engine, Parity & Library Checks
+      # The same command the pre-push hook runs. Add a gate there (GATES in tools/check.py), not as a step here.
+      - name: Run Every Godot-Free Gate (tools/check.py)
         shell: bash
         run: |
           set -euo pipefail
-          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py
-          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick
-          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/export_combat_library.py --check
-
-      - name: Run Python Tooling & Runner Unit Tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/run-tests-balanced.py --selftest
-          FC_NO_AUTOBUILD=1 python3 -I -m unittest discover -s tests/unit/tools -p "test_*.py" -v
-
-      - name: Verify Event Hooks Static Parity
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/qa/check_event_hooks.py
-
-      - name: Verify World Flags Static Parity
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/qa/check_world_flags.py
-
-      - name: Run L10n Static CI Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f export_presets.cfg ]; then
-            python3 -I tools/l10n/run_l10n_ci.py --skip-godot
-          else
-            # export_presets.cfg is gitignored on clean CI checkouts; enforce every other L10n gate strictly.
-            python3 -I - <<'PY'
-          import json, subprocess, sys
-          proc = subprocess.run(
-              [sys.executable, "-I", "tools/l10n/run_l10n_ci.py", "--skip-godot", "--json"],
-              capture_output=True, text=True, encoding="utf-8",
-          )
-          if not proc.stdout.strip():
-              print(proc.stderr, file=sys.stderr)
-              sys.exit(proc.returncode or 1)
-          rep = json.loads(proc.stdout)
-          viols = [v for v in rep.get("violations", []) if v.get("rule") != "EXPORT_PRESETS_MISSING"]
-          print(
-              f"L10N STATIC CI GATE: C_ui={rep['C_ui_vi']:.4f}/{rep['C_ui_en']:.4f} "
-              f"P0={rep['C_data_vi_p0']:.4f}/{rep['C_data_en_p0']:.4f} "
-              f"P1={rep['C_data_vi_p1']:.4f}/{rep['C_data_en_p1']:.4f} "
-              f"K_collision={rep['K_collision']} violations={len(viols)}"
-          )
-          for v in viols:
-              print(f"FAIL [{v['gate']}:{v.get('rule', '?')}] {v.get('location', '')}: {v.get('message', '')}", file=sys.stderr)
-          sys.exit(0 if not viols else 1)
-          PY
-          fi
-
-      - name: Run Compiled Build Linter Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I tools/design/world/lint_compiled_builds.py --check --fail-on-p0
-
-      - name: Run WASM Combat Parity Gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          FC_NO_AUTOBUILD=1 node native/fight_core/wasm/verify_wasm.cjs
-
-      - name: Run Compendium JS Unit Tests (node:test + coverage)
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --test --experimental-test-coverage tests/unit/site/*.test.cjs
+          python3 -I tools/check.py --ci
 
       - name: Run On-Demand GDScript Test Density Audit (Informational)
         if: github.event_name == 'workflow_dispatch'
