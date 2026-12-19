@@ -18,19 +18,26 @@ if not exist "%GODOT_CONSOLE%" (
   pause
   exit /b 1
 )
+set "GODOT_EXTRA="
+for %%A in (%*) do (
+  if "%%~A"=="--json" set "GODOT_EXTRA=--no-header"
+  if "%%~A"=="--stay-open" set "GODOT_EXTRA=--no-header"
+  if "%%~A"=="--repl" set "GODOT_EXTRA=--no-header"
+  if "%%~A"=="--batch-stdin" set "GODOT_EXTRA=--no-header"
+)
 if "%DEBUG_TERMINAL_EDITOR%"=="1" goto editor
 set "BENCH=%ROOT%\build\bench\combat_bench.console.exe"
 powershell -NoProfile -Command "$r = '%ROOT%'; $p = Join-Path $r 'build\bench\combat_bench.pck'; $e = Join-Path $r 'build\bench\combat_bench.console.exe'; if (-not (Test-Path $p) -or -not (Test-Path $e)) { exit 1 }; $t = (Get-Item $p).LastWriteTime; $n = Get-ChildItem -Recurse -File (Join-Path $r 'src'), (Join-Path $r 'assets\data') | Where-Object { $_.LastWriteTime -gt $t } | Select-Object -First 1; if ($n -or (Get-Item (Join-Path $r 'project.godot')).LastWriteTime -gt $t) { exit 1 }; exit 0"
 if errorlevel 1 (
-  echo Building the release terminal ^(about a minute, only after code or data changed^)...
+  echo Building the release terminal ^(about a minute, only after code or data changed^)... 1>&2
   "%GODOT_CONSOLE%" --headless --path "%ROOT%" --export-release "Windows Combat Bench" "%ROOT%\build\bench\combat_bench.exe" >nul 2>&1
 )
 if not exist "%BENCH%" (
-  echo The release export failed ^(are the Godot 4.7.1 export templates installed?^); using the editor binary.
+  echo The release export failed ^(are the Godot 4.7.1 export templates installed?^); using the editor binary. 1>&2
   goto editor
 )
-"%BENCH%" --headless -- --terminal %*
+"%BENCH%" --headless %GODOT_EXTRA% -- --terminal %*
 exit /b %errorlevel%
 
 :editor
-"%GODOT_CONSOLE%" --headless --path "%ROOT%" -s res://src/debug_terminal/terminal_main.gd -- %*
+"%GODOT_CONSOLE%" --headless %GODOT_EXTRA% --path "%ROOT%" -s res://src/debug_terminal/terminal_main.gd -- %*

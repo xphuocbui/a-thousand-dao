@@ -34,15 +34,75 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://src/
 
 | Option | Effect |
 |---|---|
-| `--seed N` | world seed for the next `new` |
-| `--color` | ANSI colours (elements, headings) |
-| `--commands file.txt` | run commands from a file first (echoed) |
-| `--exit-after-commands` | quit when the file ends (scripts, CI) |
+| `--seed N` / `--seed=N` | world seed for the next `new` |
+| `--color` / `--no-color` | force ANSI colours on or off (always off in `--json` mode) |
+| `--commands file.txt` | run commands from a file first (echoed in human mode) |
+| `--commands "cmd1; cmd2"` | run a semicolon-separated inline command list in one world boot (exits when done unless `--stay-open` is set) |
+| `--cmd "command"` | queue one verbatim command (repeatable; exits when done unless `--stay-open` is set) |
+| `--exit-after-commands` | quit when queued commands end (scripts, CI) |
+| `--json` | structured NDJSON output (one JSON object per event/command, no ANSI/borders/spinners) |
+| `--stay-open` / `--repl` / `--batch-stdin` | stay open reading newline-delimited commands (plain text or JSON `{"id": 1, "cmd": "..."}`) from stdin against one live world until `quit`/`exit` or EOF |
 | `--no-llm` | templates only, this run |
 | `--llm-url URL` / `--llm-model M` | point at another OpenAI-compatible endpoint, this run only |
 | `--set file.key=value` | override a data value for this run only, in memory (e.g. `--set combat_rankings.enabled=false`); an unknown file or key is refused |
 
-Set `GODOT_CONSOLE` if Godot is not at `C:\Godot\`.
+Set `GODOT_CONSOLE` if Godot is not at `C:\Godot\`. For the complete generated catalog of all runtime, screenshot, balance, and test flags across the repo, see [docs/cli-flags.md](cli-flags.md).
+
+## Agent & Automation Modes (`--json`, `--stay-open`, `--commands` / `--cmd`)
+
+Cold-booting Godot and generating a fresh world for each separate command takes ~25–30 s per invocation. For automated QA, agents, and scripted checks, run multiple commands in **one world boot** using either one-shot batch flags or persistent `--stay-open` mode.
+
+### 1. One-shot multi-command NDJSON (`--json --commands` / `--cmd`)
+
+Pass `--no-header` to Godot (added automatically by `tools/debug-terminal.sh` and `tools/debug-terminal.bat` whenever `--json` or `--stay-open` is present) so stdout is 100% pure NDJSON from line 1:
+
+```bash
+# Semicolon-separated inline commands in a single world boot (exits cleanly when finished)
+C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
+  -s res://src/debug_terminal/terminal_main.gd -- \
+  --json --no-llm --set combat_rankings.enabled=false \
+  --commands "new quick AgentHero 42; status; look; sect; db stats; cul 1"
+
+# Repeatable --cmd (preserves semicolons inside individual commands)
+DEBUG_TERMINAL_EDITOR=1 tools/debug-terminal.sh --json --no-llm \
+  --set combat_rankings.enabled=false \
+  --cmd "new quick AgentHero 42" --cmd "status" --cmd "cul 2"
+```
+
+### 2. Persistent server-pipe mode (`--stay-open`, aliases `--repl`, `--batch-stdin`)
+
+Keep one live world alive across many rounds of commands over stdin/stdout. Each stdin line may be plain text (`status`) **or** a JSON request object (`{"id": 1, "cmd": "status"}`). Each response is emitted and flushed immediately on stdout:
+
+```bash
+printf '%s\n' \
+  '{"id": 1, "cmd": "new quick StayHero 77"}' \
+  '{"id": 2, "cmd": "status"}' \
+  '{"id": 3, "cmd": "cul 1"}' \
+  '{"id": 4, "cmd": "quit"}' \
+| C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
+    -s res://src/debug_terminal/terminal_main.gd -- \
+    --json --stay-open --no-llm --set combat_rankings.enabled=false
+```
+
+You can also pre-boot a world with `--cmd` and then stay open reading stdin:
+
+```bash
+C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
+  -s res://src/debug_terminal/terminal_main.gd -- \
+  --json --stay-open --no-llm --cmd "new quick StayHero 77"
+```
+
+Without `--json`, `--stay-open` emits plain text framed by `---READY---` on startup, `---END---` after each command, and `---BYE---` on exit.
+
+### NDJSON event schema
+
+Every stdout line in `--json` mode is one valid JSON object (ANSI codes, ASCII borders, prompts, echo, and LLM spinner lines are suppressed; profile achievements/codex default to in-memory isolation unless `--achievements-file` / `--codex-file` is passed):
+
+- Startup: `{"type": "ready", "seed": 0, "year": 0, "season": 0, "clock": "", "mode": "stay_open", "has_session": false, "overrides": [...]}`
+- Per command: `{"type": "result", "id": 1, "command": "status", "ok": true, "output": "...", "data": {...}, "error": ""}` (`"id"` is echoed whenever the request line provided `"id"`)
+- Shutdown (on `quit`/`exit` or EOF): `{"type": "bye"}`
+
+Key inspection commands populate structured `"data"` alongside plain-text `"output"`: `status`/`hud`, `sheet`, `look`/`here`, `map`, `sect`, `inv`, `field`, `recipes`, `goals`, `event`, `tree`, `db stats|sects|people|show`, `new`, `load`, `saves`, `llm`, and `help`. State-changing commands (such as `cul`, `bequan`, `go`, `choose`, `craft`, `plant`, `harvest`, `debug ...`) automatically include `"changes"` (from `StateSnapshot.diff`) in `"data"`.
 
 ## Connect DeepSeek
 

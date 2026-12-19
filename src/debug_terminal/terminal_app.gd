@@ -2,6 +2,8 @@ class_name TerminalApp
 extends RefCounted
 ## The debug terminal: parses commands, calls [GameSession] and prints [TerminalViews].
 
+const _TerminalJson := preload("res://src/debug_terminal/terminal_json.gd")
+
 const HELP := [
 	[
 		"General",
@@ -189,11 +191,19 @@ var next_seed: int = 0
 var show_menu: bool = true
 ## Set by terminal_main when CLI --set overrides were applied (achievements.md Rule 2 / Q2c).
 var force_cheated: bool = false
+## Structured NDJSON output mode (--json): emits one JSON object per event/command response.
+var json_mode: bool = false
+## Persistent stdin server-pipe mode (--stay-open / --repl / --batch-stdin).
+var stay_open: bool = false
+## Data override descriptions applied at startup via CLI --set (surfaced in JSON ready payload).
+var cli_overrides: Array[String] = []
 
 ## Commands behind the numbers of the last menu shown.
 var _menu_commands: Array = []
 ## Set when the last command started an event; the card is shown after the HUD.
 var _event_started: bool = false
+## Per-command protocol state & NDJSON snapshot helper.
+var _proto := _TerminalJson.new()
 
 
 func _init(game_data: GameData, llm_service: LlmService, terminal_io: TerminalIO) -> void:
@@ -206,15 +216,57 @@ func _init(game_data: GameData, llm_service: LlmService, terminal_io: TerminalIO
 
 ## Read-eval-print loop. Always shuts down any active session before returning.
 func run() -> void:
-	_welcome()
-	while not quit_requested:
-		var line: Variant = io.read_line(io.paint("> ", "1"))
-		if line == null:
-			io.out("(end of input)")
-			break
-		execute(str(line))
+	if json_mode:
+		var ready: Dictionary = _TerminalJson.ready_payload(
+			session, next_seed, stay_open, io.scripted_only, cli_overrides
+		)
+		_proto.run_json_loop(io, ready, execute_protocol_line, func() -> bool: return quit_requested)
+	elif stay_open:
+		_proto.run_stay_open_loop(io, execute, func() -> bool: return quit_requested)
+	else:
+		_welcome()
+		while not quit_requested:
+			var line: Variant = io.read_line(io.paint("> ", "1"))
+			if line == null:
+				io.out("(end of input)")
+				break
+			execute(str(line))
 	if session != null:
 		session.shutdown()
+
+
+## Parses one raw stdin/script line for protocol mode: skips blanks/# comments and unwraps JSON requests
+## like [code]{"id": 1, "cmd": "status"}[/code] or plain-text commands.
+static func parse_protocol_line(raw_line: String) -> Dictionary:
+	return _TerminalJson.parse_protocol_line(raw_line)
+
+
+## Parses and executes one line in [member json_mode], emitting a single NDJSON [code]result[/code] line.
+func execute_protocol_line(raw_line: String) -> void:
+	_proto.execute_protocol_line(io, raw_line, execute_json)
+
+
+## Executes one command in structured JSON mode and returns the NDJSON response dictionary without printing it.
+func execute_json(line: String, has_id: bool = false, req_id: Variant = null) -> Dictionary:
+	var prev_json: bool = json_mode
+	var prev_io_json: bool = io.json_mode
+	var prev_color: bool = io.color
+	json_mode = true
+	io.json_mode = true
+	io.color = false
+	_proto.reset()
+	io.begin_command_capture()
+	execute(line)
+	var raw_lines: PackedStringArray = io.end_command_capture()
+	json_mode = prev_json
+	io.json_mode = prev_io_json
+	io.color = prev_color
+	return _proto.build_response(line, raw_lines, session, gd, llm, store, HELP, has_id, req_id)
+
+
+func _fail(msg: String, ansi: String = "") -> void:
+	_proto.mark_error(msg)
+	io.out(io.paint(msg, ansi) if ansi != "" else msg)
 
 
 ## Executes one command line.
@@ -223,6 +275,8 @@ func execute(line: String) -> void:
 	if text.begins_with("#"):
 		return
 	if text == "":
+		if json_mode:
+			return
 		if session != null and session.player != null:
 			_show_turn(true)
 		else:
@@ -251,9 +305,10 @@ func execute(line: String) -> void:
 				_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
 			picked = _menu_command(int(text))
 		if picked == "":
-			io.out("No menu entry %s. Enter shows the menu." % text)
+			_fail("No menu entry %s. Enter shows the menu." % text)
 			return
-		io.out(io.paint("» " + picked, "2"))
+		if not json_mode:
+			io.out(io.paint("» " + picked, "2"))
 		text = picked
 	var before_session: GameSession = session
 	var before: Dictionary = StateSnapshot.take(session)
@@ -266,6 +321,7 @@ func _dispatch(text: String) -> void:
 	var parts: PackedStringArray = text.split(" ", false)
 	var cmd: String = parts[0].to_lower()
 	var args: Array = Array(parts.slice(1))
+	_proto.record_dispatch(cmd, args)
 	match cmd:
 		"help", "?":
 			_help(args)
@@ -277,10 +333,10 @@ func _dispatch(text: String) -> void:
 			if args.is_empty():
 				io.out("Colour %s." % ("on" if io.color else "off"))
 			elif str(args[0]).to_lower() in ["on", "off"]:
-				io.color = str(args[0]).to_lower() == "on"
+				io.color = (str(args[0]).to_lower() == "on") and not json_mode
 				io.out("Colour %s." % ("on" if io.color else "off"))
 			else:
-				io.out("Usage: color [on|off]")
+				_fail("Usage: color [on|off]")
 		"menu":
 			if args.is_empty():
 				if session != null and session.player != null:
@@ -291,7 +347,7 @@ func _dispatch(text: String) -> void:
 				show_menu = str(args[0]).to_lower() == "on"
 				io.out("Menu after each turn: %s." % ("on" if show_menu else "off"))
 			else:
-				io.out("Usage: menu [on|off]")
+				_fail("Usage: menu [on|off]")
 		"new":
 			_new(args)
 		"save":
@@ -308,7 +364,7 @@ func _dispatch(text: String) -> void:
 			io.out_lines(TerminalViews.achievements(session, achievements, io))
 		_:
 			if session == null or session.player == null:
-				io.out("No life in progress. 'new' to begin, 'load' to continue, 'help' for commands.")
+				_fail("No life in progress. 'new' to begin, 'load' to continue, 'help' for commands.")
 				return
 			_game_command(cmd, args, text)
 
@@ -440,45 +496,19 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			or (is_succ_mutator and s.playthrough_status != KarmicRules.STATUS_SUCCESSION)
 		):
 			if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
-				(
-					io
-					. out(
-						(
-							io
-							. paint(
-								"This life has ended; succession awaits ('succession', 'heir <id>', 'rebirth', or 'end_playthrough').",
-								"1;33"
-							)
-						)
-					)
-				)
+				_fail("This life has ended; succession awaits ('succession', 'heir <id>', 'rebirth', or 'end_playthrough').", "1;33")
 			else:
-				io.out(io.paint("This life has ended. Use 'new' to begin another.", "1;33"))
+				_fail("This life has ended. Use 'new' to begin another.", "1;33")
 			return
 	# 2. pending_perk_offer (blocks time-passing & competing modal commands)
 	elif not s.pending_perk_offer.is_empty():
 		if _is_time_command(cmd, args) or cmd in ["choose", "ch", "mercy", "choose_mercy", "way_pick", "way_glimpse"]:
-			io.out(
-				io.paint(
-					"A Destiny Perk offer is waiting: choose one first ('commit_perk <id>' or pick a number).", "33"
-				)
-			)
+			_fail("A Destiny Perk offer is waiting: choose one first ('commit_perk <id>' or pick a number).", "33")
 			return
 	# 3. pending_way_glimpse (blocks time-passing & lower-priority modal commands)
 	elif s.has_pending_way_glimpse():
 		if _is_time_command(cmd, args) or cmd in ["choose", "ch", "mercy", "choose_mercy"]:
-			(
-				io
-				. out(
-					(
-						io
-						. paint(
-							"A Way Glimpse (Ngộ Đạo) offer is waiting: choose or decline first ('way_pick <id|decline>' or pick a number).",
-							"33"
-						)
-					)
-				)
-			)
+			_fail("A Way Glimpse (Ngộ Đạo) offer is waiting: choose or decline first ('way_pick <id|decline>' or pick a number).", "33")
 			return
 	# 4. pending_event (blocks time-passing commands & mercy unless interaction:mercy_choice)
 	elif s.has_pending_event():
@@ -486,23 +516,11 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			cmd in ["mercy", "choose_mercy"] and str(s.pending_event.get("source", "")) != "interaction:mercy_choice"
 		)
 		if _is_time_command(cmd, args) or is_mercy_cmd:
-			io.out(
-				io.paint(
-					(
-						"An event is waiting: answer it first (type 1-%d, or event to read it)."
-						% s.pending_event.choices.size()
-					),
-					"33"
-				)
-			)
+			_fail("An event is waiting: answer it first (type 1-%d, or event to read it)." % s.pending_event.choices.size(), "33")
 			return
 	# 5. pending_mercy (blocks time-passing commands before pickers open)
 	elif s.has_pending_mercy() and _is_time_command(cmd, args):
-		io.out(
-			io.paint(
-				"A mercy decision is waiting: resolve it first (type 'mercy', 'mercy spare', or 'mercy kill').", "33"
-			)
-		)
+		_fail("A mercy decision is waiting: resolve it first (type 'mercy', 'mercy spare', or 'mercy kill').", "33")
 		return
 	match cmd:
 		"status", "st", "hud":
@@ -844,7 +862,7 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			if args.size() == 0:
 				var said_in: Variant = io.read_line("What do you say? (Enter = a polite greeting): ")
 				said = str(said_in).strip_edges() if said_in != null else ""
-			if llm.use("talk"):
+			if llm.use("talk") and not json_mode:
 				io.out(io.paint("(thinking...)", "2"))
 			_r(s.talk(who, said))
 		"event":
@@ -853,7 +871,7 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			if args.is_empty() or not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 1:
 				io.out("Usage: choose <1-N> (choice must be a positive integer).")
 				return
-			if llm.use("narration"):
+			if llm.use("narration") and not json_mode:
 				io.out("(the story unfolds...)")
 			_r(s.choose(int(str(args[0]).strip_edges()) - 1))
 		"mercy", "choose_mercy":
@@ -901,7 +919,7 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 		"debug":
 			_debug(args)
 		_:
-			io.out("Unknown command '%s'. 'help' lists commands." % cmd)
+			_fail("Unknown command '%s'. 'help' lists commands." % cmd)
 
 
 ## Structured line kind/tag -> ANSI colour code map (localization.md Rule 9 / L10N-B10).
@@ -923,6 +941,7 @@ const LINE_KIND_ANSI := {
 
 
 func _r(result: Dictionary) -> void:
+	_proto.record_result_error(result)
 	var line_meta: Array = Array(result.get("line_meta", []))
 	var lines: Array = Array(result.get("lines", []))
 	var line_kinds: Array = Array(result.get("line_kinds", []))
@@ -981,6 +1000,13 @@ func _style(entry: Variant, kind_override: String = "") -> String:
 ## After a command: what changed, then the HUD and the menu when anything changed.
 func _after(before_session: GameSession, before: Dictionary) -> void:
 	if session == null or session.player == null or quit_requested:
+		return
+	if json_mode:
+		if session != before_session:
+			_proto.last_diff = []
+			return
+		_show_new_achievements(session.check_achievements())
+		_proto.last_diff = StateSnapshot.diff(before, StateSnapshot.take(session), gd)
 		return
 	if session != before_session:
 		_show_turn(session.has_pending_event())
@@ -1559,15 +1585,16 @@ func _start(seed_v: int, spec: Dictionary) -> void:
 		session.cheated = true
 	io.out_lines(r.lines)
 	_show_new_achievements(Array(r.get("newly_earned_achievements", [])))
-	io.out("")
-	io.out_lines(TerminalViews.sheet(session, io))
-	io.out("")
-	io.out_lines(TerminalViews.here(session))
+	if not json_mode:
+		io.out("")
+		io.out_lines(TerminalViews.sheet(session, io))
+		io.out("")
+		io.out_lines(TerminalViews.here(session))
 
 
 func _save(args: Array) -> void:
 	if session == null or session.player == null:
-		io.out("Nothing to save.")
+		_fail("Nothing to save.")
 		return
 	var slot: String = _arg(args, 0, "autosave")
 	var err: int = store.write(slot, session.to_dict(false))
@@ -1576,14 +1603,16 @@ func _save(args: Array) -> void:
 		# never leave stale UI metadata behind for GameMenu.
 		var meta_store := SaveStore.new(store.root.path_join("meta"))
 		meta_store.delete(SaveStore.normalize_slot(slot))
-	io.out("Saved to %s" % store.describe_path(slot) if err == OK else "Save failed (error %d)." % err)
+		io.out("Saved to %s" % store.describe_path(slot))
+	else:
+		_fail("Save failed (error %d)." % err)
 
 
 func _load(args: Array) -> void:
 	var slot: String = _arg(args, 0, "autosave")
 	var d: Variant = store.read(slot)
 	if typeof(d) != TYPE_DICTIONARY:
-		io.out("No save '%s'." % slot)
+		_fail("No save '%s'." % slot)
 		return
 	var s := GameSession.new(gd, llm, null, codex_store, achievements)
 	s.force_cheated = force_cheated
@@ -1598,6 +1627,7 @@ func _load(args: Array) -> void:
 			old.shutdown()
 		_show_new_achievements(Array(r.get("newly_earned_achievements", [])))
 	else:
+		_proto.mark_error(str(r.lines[0]) if not Array(r.get("lines", [])).is_empty() else "Load failed.")
 		s.shutdown()
 
 
