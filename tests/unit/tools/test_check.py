@@ -75,6 +75,30 @@ class GateListTest(unittest.TestCase):
                 for name in files:
                     self.assertTrue((REPO_ROOT / name).is_file(), name)
 
+    def test_gate_names_are_unique_and_fit_column_width(self) -> None:
+        names = [gate.name for gate in check.GATES]
+        self.assertEqual(len(names), len(set(names)), "duplicate gate names in GATES")
+        for name in names:
+            self.assertLess(len(name), 15, f"gate name {name!r} would run into the next column in --list/status output")
+
+    def test_workflow_qa_gates_are_registered_for_ci(self) -> None:
+        by_name = {gate.name: gate for gate in check.GATES}
+        expected = {
+            "combat_library": ("tools/design/combat_sim/export_combat_library.py", "--check"),
+            "code_map": ("tools/qa/validate_code_map.py", "--check"),
+            "file_sizes": ("tools/qa/check_file_sizes.py", "--check"),
+            "cli_flags": ("tools/qa/export_cli_flags.py", "--check"),
+            "exported_data": ("tools/qa/check_exported_data.py", "--check"),
+        }
+        for name, (script, flag) in expected.items():
+            with self.subTest(gate=name):
+                self.assertIn(name, by_name)
+                gate = by_name[name]
+                self.assertEqual(gate.local_only, "", f"{name} must run in CI as well as locally")
+                cmd = gate.command()
+                self.assertIn(script, cmd)
+                self.assertIn(flag, cmd)
+
     def test_ci_runs_this_list(self) -> None:
         workflow = (REPO_ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
         self.assertIn("python3 -I tools/check.py --ci", workflow)

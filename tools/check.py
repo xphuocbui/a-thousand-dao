@@ -170,6 +170,14 @@ GATES: list[Gate] = [
          python("tools/l10n/run_l10n_ci.py", "--skip-godot", "--json"), judge_l10n),
     Gate("builds_lint", "compiled builds name real arts, items and Effects",
          python("tools/design/world/lint_compiled_builds.py", "--check", "--fail-on-p0")),
+    Gate("code_map", "docs/code-map.json maps every src/ folder, GDD and test dir, and matches code-map.md",
+         python("tools/qa/validate_code_map.py", "--check")),
+    Gate("file_sizes", "no new oversized src/*.gd files and no grandfathered monolith grew",
+         python("tools/qa/check_file_sizes.py", "--check")),
+    Gate("cli_flags", "docs/cli-flags.md matches every custom CLI flag parsed in src/ and tools/",
+         python("tools/qa/export_cli_flags.py", "--check")),
+    Gate("exported_data", "clean exported JSONs match their exporters and drifted JSONs keep their content floors",
+         python("tools/qa/check_exported_data.py", "--check")),
 ]
 
 
