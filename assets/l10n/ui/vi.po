@@ -25299,3 +25299,30 @@ msgstr "Phản Bội Gần Đây"
 
 msgid "ui.finder.drama.recent_clash"
 msgstr "Giao Tranh Gần Đây"
+
+msgid "history.era_dao_congress_seat"
+msgstr "Năm {year}, {sect} mở Đại Hội Luận Đạo Toàn Châu tại sơn môn, quy tụ trưởng lão khắp Cửu Châu cùng biện luận đại đạo."
+
+msgid "ui.finder.momentum.breakthrough_prodigy"
+msgstr "Thiên Kiêu Đột Phá"
+
+msgid "ui.finder.momentum.rapid_realm_gain"
+msgstr "Đột Phá Thần Tốc"
+
+msgid "ui.finder.momentum.active_drama_rising"
+msgstr "Tâm Điểm Biến Cố"
+
+msgid "ui.finder.momentum.rating_surge"
+msgstr "Thanh Danh Tăng Vọt"
+
+msgid "ui.finder.momentum.young_prodigy"
+msgstr "Thiếu Niên Anh Kiệt"
+
+msgid "ui.finder.momentum.recent_feats"
+msgstr "Chiến Tích Gần Đây"
+
+msgid "ui.finder.momentum.steady_cultivator"
+msgstr "Tu Hành Ổn Định"
+
+msgid "ui.finder.momentum.rising_contender"
+msgstr "Hậu Bối Trỗi Dậy"

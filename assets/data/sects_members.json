@@ -552,6 +552,23 @@
       "trade": 2
     },
     "hereditary_clan_kin_realm_bonus": 1,
+    "organic_macro": {
+      "_doc": "Data-driven organic Great Sect shatter & schism cooldowns, jitter (±30%), Storyteller scaling floors, and post-promotion grace guards.",
+      "min_year": 1215,
+      "initial_schism_delay_max_years": 20,
+      "schism_cooldown_years": 45,
+      "global_shatter_cooldown_years": 20,
+      "global_schism_cooldown_years": 24,
+      "overextended_schism_cooldown_years": 24,
+      "overextended_global_schism_cooldown_years": 14,
+      "cooldown_jitter_pct": 0.3,
+      "shatter_min_greats": 5,
+      "promotion_shatter_grace_seasons": 40,
+      "shatter_min_members": 50,
+      "shatter_threshold_small": 90.0,
+      "shatter_threshold_large": 120.0,
+      "schism_threshold": 100.0
+    },
     "compact_keeper": {
       "_doc": "World Police doctrine (doctrine == 'compact_keeper', e.g. Thien Xu Tong): caps Expansion, forbids land-grab conquest wars, softens hostile attitude drift, collects seasonal Compact Dues from non-hostile Great Sects, and intervenes via compact_enforce wars (zero land taken; imposes truce + fine) against aggressors.",
       "expansion_max": 1,

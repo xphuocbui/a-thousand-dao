@@ -275,6 +275,15 @@
     },
     "mortal_watch_locked_tip": {
       "text": "Theo dõi danh sách chỉ khả dụng trong chế độ Quan Sát hoặc Thiên Đạo."
+    },
+    "momentum_reason_tip_fmt": {
+      "text": "Đà thăng tiến: {reason}"
+    },
+    "momentum_reason_young_realm": {
+      "text": "Thiên kiêu {realm} trẻ tuổi"
+    },
+    "momentum_reason_score_fmt": {
+      "text": "Đà tăng tiến +{score}"
     }
   }
 }

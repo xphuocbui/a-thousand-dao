@@ -587,3 +587,75 @@ func test_god_mode_drawer_rollback_button_and_map_screen_cooldown_warning_ui() -
 	ms._reap_shutdown_jobs(true)
 	remove_child(ms)
 	ms.free()
+
+
+func test_list_divine_checkpoints_3_rotating_slots_and_rollback_by_slot() -> void:
+	var s: GameSession = _make_observer_session(5251)
+	assert_true(bool(s.enable_sandbox_mode().get("ok", false)), "sandbox mode enabled")
+	var pid: String = _first_living_npc(s)
+	assert_true(pid != "", "found living cultivator")
+
+	var tmp_saves := "user://saves_test_c3d_3slots"
+	var store := SaveStore.new(tmp_saves)
+
+	# 1. Create 3 distinct world-scoped rotating checkpoints past cooldown, mutating world between each
+	var h1: String = s.compute_state_hash()
+	var cp1: Dictionary = s.create_divine_checkpoint(tmp_saves, "Grant Stones", "grant_stones", true, 40000)
+	assert_true(bool(cp1.get("ok", false)) and bool(cp1.get("created", false)), "slot 1 checkpoint created")
+	var slot1_name: String = str(Dictionary(cp1.get("checkpoint", {})).get("slot", ""))
+	assert_true(bool(s.god_mode_op("grant_stones", {"target_id": pid, "amount": 11000}).get("ok", false)))
+	s.year += 3
+
+	var h2: String = s.compute_state_hash()
+	assert_true(h2 != h1, "state changed between slot 1 and slot 2")
+	var cp2: Dictionary = s.create_divine_checkpoint(tmp_saves, "Shift Land Qi", "shift_land_qi", false, 40200)
+	assert_true(bool(cp2.get("ok", false)) and bool(cp2.get("created", false)), "slot 2 checkpoint created")
+	var slot2_name: String = str(Dictionary(cp2.get("checkpoint", {})).get("slot", ""))
+	assert_true(bool(s.god_mode_op("grant_stones", {"target_id": pid, "amount": 22000}).get("ok", false)))
+	s.year += 4
+
+	var h3: String = s.compute_state_hash()
+	assert_true(h3 != h2 and h3 != h1, "state changed between slot 2 and slot 3")
+	var cp3: Dictionary = s.create_divine_checkpoint(tmp_saves, "Drop Relic Lure", "drop_relic_lure", false, 40400)
+	assert_true(bool(cp3.get("ok", false)) and bool(cp3.get("created", false)), "slot 3 checkpoint created")
+	var slot3_name: String = str(Dictionary(cp3.get("checkpoint", {})).get("slot", ""))
+	assert_true(bool(s.god_mode_op("grant_stones", {"target_id": pid, "amount": 33000}).get("ok", false)))
+	s.year += 5
+	var h4: String = s.compute_state_hash()
+
+	# 2. list_divine_checkpoints() returns all 3 valid world-scoped checkpoints newest-first
+	var listed: Array = s.list_divine_checkpoints()
+	assert_eq(listed.size(), 3, "list_divine_checkpoints returns all 3 rotating slots")
+	assert_eq(int((listed[0] as Dictionary).get("slot", 0)), 3, "newest checkpoint is slot 3")
+	assert_eq(int((listed[1] as Dictionary).get("slot", 0)), 2, "second checkpoint is slot 2")
+	assert_eq(int((listed[2] as Dictionary).get("slot", 0)), 1, "oldest checkpoint is slot 1")
+	assert_eq(str((listed[0] as Dictionary).get("decree_label", "")), "Drop Relic Lure")
+	assert_eq(str((listed[1] as Dictionary).get("decree_label", "")), "Shift Land Qi")
+	assert_eq(str((listed[2] as Dictionary).get("decree_label", "")), "Grant Stones")
+	assert_eq(str((listed[0] as Dictionary).get("state_hash", "")), h3)
+	assert_eq(str((listed[1] as Dictionary).get("state_hash", "")), h2)
+	assert_eq(str((listed[2] as Dictionary).get("state_hash", "")), h1)
+
+	# 3. Pre-load SHA-256 tamper rejection on slot 2 MUST leave live state 100% unmutated!
+	var s_foreign: GameSession = _make_observer_session(5259)
+	assert_eq(store.write(slot2_name, s_foreign.to_dict(false)), OK, "tampered slot 2 file on disk")
+	var bad_slot2: Dictionary = s.rollback_divine_checkpoint_by_slot(2, tmp_saves)
+	assert_false(bool(bad_slot2.get("ok", true)), "tampered slot 2 rejected before load_dict")
+	assert_false(bool(bad_slot2.get("hash_matched", true)), "hash_matched == false on tampered slot 2")
+	assert_eq(str(bad_slot2.get("reason", "")), "checkpoint_hash_mismatch")
+	assert_eq(s.compute_state_hash(), h4, "live state untouched after rejected slot 2 rollback")
+
+	# 4. Roll back cleanly to slot 1 by slot index and verify bit-identical hash h1!
+	var rb1: Dictionary = s.rollback_divine_checkpoint_by_slot(1, tmp_saves)
+	assert_true(bool(rb1.get("ok", false)) and bool(rb1.get("hash_matched", false)), "rollback_divine_checkpoint_by_slot(1) succeeded")
+	assert_eq(int(rb1.get("slot_index", 0)), 1)
+	assert_eq(str(rb1.get("state_hash", "")), h1, "slot 1 rollback restores exact bit-identical h1")
+	assert_eq(s.compute_state_hash(), h1, "live session hash matches h1 bit-for-bit")
+
+	# Invalid slot returns clean failure
+	var bad_idx: Dictionary = s.rollback_divine_checkpoint_by_slot(9, tmp_saves)
+	assert_false(bool(bad_idx.get("ok", true)), "out-of-range slot 9 fails cleanly")
+
+	store.delete(slot1_name)
+	store.delete(slot2_name)
+	store.delete(slot3_name)

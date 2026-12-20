@@ -275,6 +275,15 @@
     },
     "mortal_watch_locked_tip": {
       "text": "Watchlist tracking is available in Observer or Sandbox mode."
+    },
+    "momentum_reason_tip_fmt": {
+      "text": "Why Rising: {reason}"
+    },
+    "momentum_reason_young_realm": {
+      "text": "Young {realm} prodigy"
+    },
+    "momentum_reason_score_fmt": {
+      "text": "Rising momentum +{score}"
     }
   }
 }

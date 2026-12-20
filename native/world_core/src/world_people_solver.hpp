@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fnv1a.hpp"
 #include "pcg32.hpp"
 
 #include <algorithm>
@@ -37,6 +38,46 @@ inline double ppl_clamp_d(double v, double lo, double hi) {
 
 inline int32_t ppl_clamp_i32(int32_t v, int32_t lo, int32_t hi) {
 	return v < lo ? lo : (v > hi ? hi : v);
+}
+
+// Bit-identical to Godot Math::is_equal_approx(a, 1.0) with CMP_EPSILON = 1e-5.
+inline bool ppl_approx_one(double a) {
+	if (a == 1.0) {
+		return true;
+	}
+	double tol = 1e-5 * std::fabs(a);
+	if (tol < 1e-5) {
+		tol = 1e-5;
+	}
+	return std::fabs(a - 1.0) < tol;
+}
+
+// Mirrors WorldTickerS2.effective_fated_bt_prob(base_p, bt_mult).
+inline double effective_fated_bt_prob(double base_p, double bt_mult) {
+	if (ppl_approx_one(bt_mult)) {
+		return base_p;
+	}
+	const double bm = bt_mult > 0.0 ? bt_mult : 0.0;
+	return ppl_clamp_d(base_p * bm, 0.0, 1.0);
+}
+
+// Mirrors WorldTickerS2.effective_lifespan_for_mortality(base_lifespan, mort_mult).
+inline double effective_lifespan_for_mortality(double base_lifespan, double mort_mult) {
+	if (ppl_approx_one(mort_mult)) {
+		return base_lifespan;
+	}
+	const double factor = ppl_clamp_d(1.0 - 0.12 * (mort_mult - 1.0), 0.75, 1.25);
+	const double scaled = base_lifespan * factor;
+	return scaled > 1.0 ? scaled : 1.0;
+}
+
+// Mirrors WorldTickerS2.organic_mortality_hazard_prob(mort_mult, is_waning).
+inline double organic_mortality_hazard_prob(double mort_mult, bool is_waning) {
+	if (mort_mult <= 1.0) {
+		return 0.0;
+	}
+	const double base_rate = is_waning ? 0.015 : 0.0025;
+	return ppl_clamp_d((mort_mult - 1.0) * base_rate, 0.0, 0.25);
 }
 
 // Living World Tick Rule 23 / Formula B2: strictly monotone asymptotic NPC NA->HT breakthrough dampener (player-exempt).
@@ -137,6 +178,15 @@ struct S2PeopleInputs {
 	bool tp_use_formula = true;
 	bool has_traits_file = true;
 	bool track_families = true;
+
+	// Storyteller & Dynamic Age S2 dials (1.0 => exact legacy fast path).
+	double mort_mult = 1.0;
+	double bt_mult = 1.0;
+	uint32_t mort_pfx_h = 0u;
+	// Optional UTF-8 person ID table (populated only when mort_mult > 1.0).
+	const uint8_t *pid_bytes = nullptr;
+	const int32_t *pid_off = nullptr;            // [n_slots] (-1 if unset)
+	const int32_t *pid_len = nullptr;            // [n_slots]
 };
 
 struct S2PeopleOutputs {
@@ -314,6 +364,18 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	pcg.inc = (Pcg32::DEFAULT_INC << 1u) | 1u;
 
 	const bool tp_is_sqrt = std::fabs(in.tp_gamma - 0.5) < 1e-9;
+	const bool mort_is_one = detail::ppl_approx_one(in.mort_mult);
+	const bool mort_gt_one = in.mort_mult > 1.0;
+	const double mort_life_factor = mort_is_one
+			? 1.0
+			: detail::ppl_clamp_d(1.0 - 0.12 * (in.mort_mult - 1.0), 0.75, 1.25);
+	const double haz_p_waning = mort_gt_one ? detail::organic_mortality_hazard_prob(in.mort_mult, true) : 0.0;
+	const double haz_p_normal = mort_gt_one ? detail::organic_mortality_hazard_prob(in.mort_mult, false) : 0.0;
+	const bool has_mort_pid_tbl =
+			mort_gt_one && in.pid_bytes != nullptr && in.pid_off != nullptr && in.pid_len != nullptr;
+	const bool bt_is_one = detail::ppl_approx_one(in.bt_mult);
+	const double eff_fated_bt_p = detail::effective_fated_bt_prob(in.fated_bt_p, in.bt_mult);
+
 	double *age_w = out.age.data();
 	uint8_t *flags_w = out.flags.data();
 	int32_t *realm_w = out.realm.data();
@@ -409,8 +471,30 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			}
 		}
 
-		// Old-age death check.
-		if (new_age >= lifespan) {
+		// Effective lifespan & organic mortality hazard (Storyteller mortality_mult).
+		const double eff_lifespan = mort_is_one
+				? lifespan
+				: ((lifespan * mort_life_factor) > 1.0 ? (lifespan * mort_life_factor) : 1.0);
+		const bool should_wane = (eff_lifespan - new_age) <= in.waning_share * eff_lifespan + 1e-6;
+		bool should_die = (new_age >= eff_lifespan);
+		if (!should_die && !is_beast && has_mort_pid_tbl) {
+			const double haz_p = should_wane ? haz_p_waning : haz_p_normal;
+			if (haz_p > 0.0) {
+				const int32_t poff = in.pid_off[sl];
+				const int32_t plen = in.pid_len[sl];
+				if (poff >= 0 && plen >= 0) {
+					const uint32_t h = fnv1a_continue(in.mort_pfx_h, in.pid_bytes + poff, static_cast<size_t>(plen));
+					Pcg32 mort_rng;
+					mort_rng.seed(static_cast<uint64_t>(h));
+					if (static_cast<double>(mort_rng.randf()) < haz_p) {
+						should_die = true;
+					}
+				}
+			}
+		}
+
+		// Old-age / organic-mortality death check.
+		if (should_die) {
 			flags_w[sl] = static_cast<uint8_t>(fl & ~PPL_FLAG_ALIVE);
 			const int32_t sub_idx = static_cast<int32_t>(out.death_slots.size());
 			out.death_slots.push_back(sl);
@@ -430,7 +514,6 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 
 		// Waning years check (exact match to world_ticker.gd:516-527).
 		if (!is_beast && in.has_traits_file) {
-			const bool should_wane = (lifespan - new_age) <= in.waning_share * lifespan + 1e-6;
 			const bool has_waning = (fl & PPL_FLAG_HAS_WANING) != 0u;
 			if (should_wane != has_waning) {
 				if (should_wane) {
@@ -442,7 +525,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 				const int32_t sub_idx = static_cast<int32_t>(out.waning_slots.size());
 				out.waning_slots.push_back(sl);
 				out.waning_new_bit.push_back(should_wane ? 1u : 0u);
-				out.waning_lifespan.push_back(lifespan);
+				out.waning_lifespan.push_back(eff_lifespan);
 				out.sparse_ops.push_back((sub_idx << 3) | 2);
 			}
 		}
@@ -552,6 +635,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 							}
 							step_p = detail::ppl_clamp_d(total, lo, hi);
 						}
+						if (!bt_is_one) {
+							step_p = detail::ppl_clamp_d(step_p * in.bt_mult, 0.0, 1.0);
+						}
 						// RNG draw site #2: fresh bt_fate roll.
 						fate_ok = (static_cast<double>(pcg.randf()) < step_p);
 					}
@@ -567,8 +653,8 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 				// RNG draw site #3: fated breakthrough attempt (short-circuited when !fate_ok).
 				// Living World Tick Rule 23 / Formula B2: asymptotic HT >= 5 NPC dampener (player-exempt).
 				const double eff_bt_p = (!is_beast && realm_index == 3)
-						? (in.fated_bt_p * detail::ht_breakthrough_dampener(living_ht, in.ht_bypass_caps, in.ht_damp_at_5, in.ht_damp_at_6))
-						: in.fated_bt_p;
+						? (eff_fated_bt_p * detail::ht_breakthrough_dampener(living_ht, in.ht_bypass_caps, in.ht_damp_at_5, in.ht_damp_at_6))
+						: eff_fated_bt_p;
 				if (fate_ok && static_cast<double>(pcg.randf()) < eff_bt_p) {
 					realm_index += 1;
 					realm_w[sl] = realm_index;

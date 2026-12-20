@@ -155,6 +155,24 @@ func test_observer_launch_defaults_finder_lenses_era_pill_meddle_and_compact_cor
 		ms._z4.size.x <= 480.5,
 		"Z4 bottom toolbar width (%.1f px) fits <= 480 px at 720p" % ms._z4.size.x
 	)
+	# Verify 720p VI Z4 toolbar sits cleanly on 2 rows (zero lonely 3rd-row wrap for "Tên gọi")
+	var prev_loc: String = ms._loc().active_locale()
+	ms._loc().set_locale("vi")
+	ms._sync_hud_chrome_locale()
+	ms._layout_bottom_toolbar()
+	await get_tree().process_frame
+	assert_true(
+		ms._z4.size.x <= 480.5,
+		"VI Z4 bottom toolbar width (%.1f px) fits <= 480 px at 720p" % ms._z4.size.x
+	)
+	assert_true(
+		ms._z4_controls_row.size.y <= 32.0,
+		"VI 720p Z4 controls row stays strictly single-line (no 3rd-row wrap for 'Tên gọi'; got h=%.1f)" % ms._z4_controls_row.size.y
+	)
+	ms._loc().set_locale(prev_loc)
+	ms._sync_hud_chrome_locale()
+	ms._layout_bottom_toolbar()
+	await get_tree().process_frame
 
 	# 3. Clicking [Lenses] opens MapLensesPopover (all 10 lenses), Esc closes it cleanly (without opening GameMenu)
 	ms._lenses_popover_btn.pressed.emit()

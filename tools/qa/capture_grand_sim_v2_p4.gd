@@ -11,6 +11,11 @@ extends SceneTree
 ##   6. `p4-06-character-finder-compact-vi-720p.png` — 1280x720 VI `CharacterFinderWindow` compact beside `GodModeDrawer` (`>= 300 px` corridor)
 ##   7. `p4-07-world-ledger-charts-en-1080p.png` — 1920x1080 EN `WorldLegendsWindow` Tab 6 `"ledger"` (Okabe-Ito charts + Great Powers + Active Era after ~15y)
 ##   8. `p4-08-character-biography-v2-vi-1080p.png` — 1920x1080 VI `CharacterWindow` Biography v2 (2-Beat Ambition + `[Meddle]`, Memories, clickable 3-Gen `LineageTreeCanvas`)
+##   9. `p4-09-late-game-y1380-sect-realms-en-1080p.png` — 1920x1080 EN Y1380+ `sect_realms` continent
+##  10. `p4-10-late-game-high-realms-chart-en-1080p.png` — 1920x1080 EN Y1380+ High Realms dual-axis chart
+##  11. `p4-11-god-mode-rollback-and-cooldown-en-1080p.png` — 1920x1080 EN God Mode real rollback & cooldown banner
+##  12. `p4-12-watched-follow-loop-y1380-en-1080p.png` — 1920x1080 EN Y1380+ Watch 3 + Spotlight 3/4 + Biography v2 live follow loop
+##  13. `p4-13-late-game-y1380-ruins-vi-1080p.png` — 1920x1080 VI Y1380+ organic Permanent Ruins & Ancestral Lineage Seats (`legacy_ruins`)
 ##
 ## Usage:
 ##   "C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=1080 --locale=en
@@ -68,6 +73,55 @@ static func _count_tree_generations(tree_d: Dictionary) -> Dictionary:
 		gens += 1
 	var total_relatives: int = top_n + mid_n + bot_n + ext_n
 	return {"gens": gens, "relatives": total_relatives, "top": top_n, "mid": mid_n, "bot": bot_n, "ext": ext_n}
+
+
+func _pick_active_late_game_watch_cast(session: GameSession, loc_svc: Loc, count: int = 3) -> Array[String]:
+	var picked: Array[String] = []
+	var seen: Dictionary = {}
+	var scored: Array[Dictionary] = []
+
+	for q_opts in [
+		{"living_only": true, "preset": "in_active_drama", "page": 0, "page_size": 30, "loc": loc_svc},
+		{"living_only": true, "sort_by": "memories", "page": 0, "page_size": 40, "loc": loc_svc},
+		{"living_only": true, "preset": "top_titans", "page": 0, "page_size": 30, "loc": loc_svc},
+	]:
+		var res: Dictionary = GameQuery.find_characters(session, q_opts)
+		for raw_r in Array(res.get("rows", [])):
+			if not (raw_r is Dictionary):
+				continue
+			var rd: Dictionary = raw_r as Dictionary
+			if not bool(rd.get("alive", true)):
+				continue
+			var pid_c: String = str(rd.get("id", rd.get("person_id", ""))).strip_edges()
+			if pid_c == "" or seen.has(pid_c):
+				continue
+			seen[pid_c] = true
+			var sc: int = mini(int(rd.get("memory_count", 0)), 16) * 6
+			if str(rd.get("cast_key", "")).strip_edges() != "":
+				sc += 120
+			if bool(rd.get("has_drama", false)) or bool(rd.get("in_arc", false)):
+				sc += 45
+			if bool(rd.get("has_milestone", false)):
+				sc += 35
+			sc += int(rd.get("realm_index", 0)) * 18
+			var b2: Dictionary = GameQuery.character_biography_v2(session, pid_c, {"loc": loc_svc})
+			if bool(b2.get("found", false)):
+				var td: Dictionary = b2.get("lineage_tree", {}) as Dictionary if b2.get("lineage_tree") is Dictionary else {}
+				var ts: Dictionary = _count_tree_generations(td)
+				sc += int(ts["gens"]) * 35 + mini(int(ts["relatives"]), 10) * 8
+			scored.append({"pid": pid_c, "score": sc})
+
+	scored.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var sa: int = int(a["score"])
+			var sb: int = int(b["score"])
+			return sa > sb if sa != sb else str(a["pid"]) < str(b["pid"])
+	)
+	for entry in scored:
+		if picked.size() >= count:
+			break
+		picked.append(str(entry["pid"]))
+	return picked
 
 
 func _pick_richest_bio_v2_npc(session: GameSession, loc_svc: Loc) -> String:
@@ -322,6 +376,17 @@ func _run() -> void:
 			var w0_end: int = Time.get_ticks_msec() + 10000
 			while Time.get_ticks_msec() < w0_end and (ms._is_any_job_busy() or ms._pending_checkpoint_followup.is_valid()):
 				await _frames(1)
+			# Seed a real earlier checkpoint (Slot 1, 5 min prior) so Decree #1 writes real Slot 2 (activating the
+			# 3-slot Rollback picker dropdown) and Decree #2 triggers the real 120s cooldown warning banner.
+			session.create_divine_checkpoint(
+				ms._saves_dir(),
+				"Bless Bloodline",
+				"bless_bloodline",
+				true,
+				int(Time.get_unix_time_from_system()) - 300
+			)
+			ms._god_drawer.set_checkpoints(session.list_divine_checkpoints())
+			await _frames(2)
 			ms._on_god_drawer_op_requested("drop_relic_lure", {"place_id": dec_pl1, "tier": 2, "element": "moc"}, true)
 			await _frames(2)
 			var w1_end: int = Time.get_ticks_msec() + 15000
@@ -341,9 +406,13 @@ func _run() -> void:
 			and rb_btn.icon != null
 			and rb_btn.icon != PlaceholderArt.texture()
 		)
+		var all_cps: Array = session.list_divine_checkpoints()
 		var real_cp_meta: Dictionary = ms.get_latest_divine_checkpoint_meta()
-		var real_cp_slot: String = str(real_cp_meta.get("slot", "")).strip_edges()
-		print("P4_QA_INFO p4-11 rollback_disabled=%s rollback_icon_real=%s warn_visible=%s slot=%s rollback_text=%s" % [
+		var real_cp_slot: String = str(real_cp_meta.get("slot_name", real_cp_meta.get("slot", ""))).strip_edges()
+		var picker_ctrl: Control = ms._god_drawer.find_child("RollbackSlotPicker", true, false) as Control
+		print("P4_QA_INFO p4-11 checkpoints=%d picker_vis=%s rollback_disabled=%s rollback_icon_real=%s warn_visible=%s slot=%s rollback_text=%s" % [
+			all_cps.size(),
+			str(picker_ctrl.visible if picker_ctrl != null else false),
 			str(rb_btn.disabled if rb_btn != null else true),
 			str(rb_icon_real),
 			str(warn_banner.visible if warn_banner != null else false),
@@ -351,8 +420,11 @@ func _run() -> void:
 			str(rb_btn.text if rb_btn != null else ""),
 		])
 		await _save_shot("p4-11-god-mode-rollback-and-cooldown-en-1080p.png")
-		if real_cp_slot != "":
-			ms.delete_save_slot(ms._saves_dir(), real_cp_slot)
+		for raw_cp_clean in all_cps:
+			if raw_cp_clean is Dictionary:
+				var cslot: String = str((raw_cp_clean as Dictionary).get("slot_name", (raw_cp_clean as Dictionary).get("slot", ""))).strip_edges()
+				if cslot != "":
+					ms.delete_save_slot(ms._saves_dir(), cslot)
 		ms._close_god_drawer()
 		await _frames(3)
 
@@ -396,6 +468,54 @@ func _run() -> void:
 		await _save_shot("p4-10-late-game-high-realms-chart-en-1080p.png")
 		if ms_late._world_legends_win.has_method(&"close_window"):
 			ms_late._world_legends_win.call(&"close_window")
+		await _frames(3)
+
+		# Shot 12: p4-12-watched-follow-loop-y1380-en-1080p.png (Live Watch & Follow loop on Y1380 S11 save:
+		# watch 3 active late-game cast members so Z1 shows Watch 3 & Spotlight 3/4, plus open one watched
+		# character's Biography v2 alongside the active Observer HUD!)
+		ms_late._set_province_mode("sect_realms", true)
+		var existing_obs: Dictionary = ms_late.session.observer_state_summary()
+		for raw_wn in Array(existing_obs.get("watchlist_npcs", [])):
+			var old_wpid: String = str((raw_wn as Dictionary).get("pid", "")) if raw_wn is Dictionary else str(raw_wn)
+			if old_wpid != "":
+				ms_late.session.observer_set_watch("npc", old_wpid, false, 0)
+		var watch_cast: Array[String] = _pick_active_late_game_watch_cast(ms_late.session, ms_late._loc(), 3)
+		for wpid in watch_cast:
+			ms_late.session.observer_set_watch("npc", wpid, true, 2)
+		ms_late._refresh()
+		ms_late._sync_observer_chrome()
+		ms_late._sync_observer_active_era()
+		ms_late._layout_observer_hud()
+		ms_late._layout_bottom_toolbar()
+		await _frames(4)
+		var opened_wpid: String = watch_cast[0] if not watch_cast.is_empty() else ""
+		if opened_wpid != "":
+			ms_late._open_window("character", opened_wpid, "biography", null)
+			await _frames(4)
+			var cw_follow: CharacterWindow = ms_late._win.window("character") as CharacterWindow
+			if cw_follow != null:
+				cw_follow._bio_lineage_expanded = true
+				cw_follow._bio_lineage_user_toggled = true
+				if cw_follow.has_method(&"open_tab"):
+					cw_follow.call(&"open_tab", "biography")
+				await _frames(4)
+		var sp_cards_n: int = 0
+		var sp_vis: bool = false
+		if ms_late._observer_spotlight_strip != null:
+			sp_vis = ms_late._observer_spotlight_strip.is_visible_in_tree()
+			var cp_dict: Variant = ms_late._observer_spotlight_strip.get("_card_panels")
+			if cp_dict is Dictionary:
+				sp_cards_n = (cp_dict as Dictionary).size()
+		var w_btn_txt: String = ""
+		if ms_late._observer_clock_bar != null:
+			var wb_ctrl: Button = ms_late._observer_clock_bar.find_child("WatchlistBtn", true, false) as Button
+			if wb_ctrl != null:
+				w_btn_txt = wb_ctrl.text
+		print("P4_QA_INFO p4-12 year=%d watched=%d watch_btn='%s' spotlight_cards=%d spotlight_vis=%s opened_pid=%s" % [
+			ms_late.session.year, watch_cast.size(), w_btn_txt, sp_cards_n, str(sp_vis), opened_wpid
+		])
+		await _save_shot("p4-12-watched-follow-loop-y1380-en-1080p.png")
+		ms_late._win.close_panel()
 
 		if session_late != null:
 			_unmount_map_screen(ms_late)
@@ -463,6 +583,49 @@ func _run() -> void:
 			await _frames(4)
 			await _save_shot("p4-08-character-biography-v2-vi-1080p.png")
 			ms._win.close_panel()
+
+		# Shot 13: p4-13-late-game-y1380-ruins-vi-1080p.png (Fresh Y1380 S11 save in Vietnamese on legacy_ruins lens
+		# showing continent-wide organic Permanent Ruins & Ancestral Lineage Seats!)
+		var session_late_vi: GameSession = null
+		var ms_late_vi: Control = ms
+		if late_save_slot != "":
+			var lstore_vi := SaveStore.new(late_save_dir)
+			var loader_vi := GameSession.new(gd, null)
+			loader_vi.ratings_background = false
+			var lres_vi: Dictionary = loader_vi.load_from_store(lstore_vi, late_save_slot)
+			if bool(lres_vi.get("ok", false)) and loader_vi.db != null:
+				session_late_vi = loader_vi
+				session_late_vi.enable_sandbox_mode()
+				print("P4_QA_INFO loaded late-game VI save %s/%s at Y%d" % [late_save_dir, late_save_slot, session_late_vi.year])
+				_unmount_map_screen(ms)
+				ms = null
+				ms_late_vi = await _mount_map_screen(gd, grid, session_late_vi, "vi", vp_size)
+			else:
+				loader_vi.shutdown()
+				print("P4_QA_WARN late-game VI save %s/%s not found (%s); using current Y%d session" % [late_save_dir, late_save_slot, str(lres_vi), session.year])
+		ms_late_vi._set_province_mode("legacy_ruins", true)
+		await _frames(6)
+		var lr13_pins: Array = ms_late_vi._map.get_strategic_lens_pins()
+		var r13_ruin: int = 0
+		var r13_scar: int = 0
+		var r13_lin: int = 0
+		for lp13 in lr13_pins:
+			var lpk13: String = str((lp13 as Dictionary).get("pin_kind", ""))
+			var lst13: String = str((lp13 as Dictionary).get("status", ""))
+			if lpk13 == "lineage_seat":
+				r13_lin += 1
+			elif lst13 == "scarred_landmark" or lpk13 == "scarred_landmark":
+				r13_scar += 1
+			else:
+				r13_ruin += 1
+		print(
+			"P4_QA_INFO p4-13 year=%d active_lens=%s pins=%d ruins=%d scarred=%d lineages=%d"
+			% [ms_late_vi.session.year, ms_late_vi._map.get_active_strategic_lens(), lr13_pins.size(), r13_ruin, r13_scar, r13_lin]
+		)
+		await _save_shot("p4-13-late-game-y1380-ruins-vi-1080p.png")
+		if session_late_vi != null:
+			_unmount_map_screen(ms_late_vi)
+			session_late_vi.shutdown()
 
 	elif res_tag == "720" and locale_code == "vi":
 		# Shot 2: p4-02-live-dramas-and-popover-vi-720p.png (1280x720 VI live_dramas lens + open [Lenses] popover, Z4 <= 480 px & zero overlap)

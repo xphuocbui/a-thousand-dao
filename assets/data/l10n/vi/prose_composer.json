@@ -95,8 +95,8 @@
         "{frame}{core}; {coda}.",
         "{frame}{core} — {coda}.",
         "{frame}{core}.",
-        "{frame}{core}, {inflect}; {coda}.",
-        "{frame}{core}, {inflect}.",
+        "{open}, {core} — {coda}.",
+        "{open}, {core}.",
         "{open}, {core}; {coda}.",
         "{core}; {coda}.",
         "{coda_lead}: {core}."
@@ -3802,7 +3802,8 @@
             "tận mắt thấy",
             "kiểm chứng rằng"
           ]
-        ]
+        ],
+        "exterior_rumor": true
       },
       {
         "weight": 2,
@@ -3841,7 +3842,7 @@
             "cắt ngang sống núi lúc",
             "xào xạc mái hiên khi",
             "tràn xuống sườn dốc lúc",
-            "cuốn theo lời đồn khi",
+            "vọng qua rừng thông khi",
             "đổi hướng khắp khe sâu lúc",
             "lùa qua đường đá khi",
             "dâng lên vách núi lúc"
@@ -4007,32 +4008,63 @@
             "Lúc",
             "Ngay khi",
             "Đúng lúc",
-            "Một khi",
+            "Mỗi khi",
             "Mỗi lúc"
           ],
           [
             "linh khí",
-            "mật báo",
-            "chư lão",
-            "cờ hiệu",
+            "sương núi",
             "khói hương",
-            "lối núi",
-            "đèn sông",
-            "sương biên",
-            "thuyền buôn",
-            "tuần sơn",
-            "sấm xa",
-            "hạc hoang"
+            "sương biên ải",
+            "ráng chiều",
+            "tiếng sấm xa",
+            "sương thung lũng",
+            "gió sơn lĩnh"
           ],
           [
             "xao động khắp đồi núi,",
-            "dịch chuyển dọc sườn núi,",
-            "lắng xuống khắp thung lũng,",
-            "qua khỏi sơn môn ngoài,",
-            "xoay theo ngọn gió chiều,",
-            "vượt qua tuyến biên đạo,",
-            "tụ lại quanh thạch đài,",
+            "dịch chuyển dọc sống núi,",
+            "buông phủ khắp thung lũng,",
+            "trôi qua ngoài sơn môn,",
+            "vờn quanh rừng thông,",
+            "cuốn qua tuyến biên đạo,",
+            "vấn vương trên thạch đài,",
             "lướt qua nhịp cầu đá,"
+          ]
+        ]
+      },
+      {
+        "weight": 1,
+        "join": " ",
+        "exterior_rumor": true,
+        "parts": [
+          [
+            "Khi",
+            "Lúc",
+            "Ngay khi",
+            "Đúng lúc",
+            "Mỗi khi",
+            "Mỗi lúc"
+          ],
+          [
+            "chư lão thận trọng",
+            "tuần sơn đệ tử",
+            "sứ giả biên cương",
+            "tu sĩ du lịch",
+            "chấp sự nội điện",
+            "thương khách đường sông",
+            "kiếm khách giang hồ",
+            "người canh giữ lão luyện"
+          ],
+          [
+            "tụ lại quanh thạch đài,",
+            "đi qua ngoài sơn môn,",
+            "vượt qua tuyến biên đạo,",
+            "dừng chân bên nhịp cầu đá,",
+            "canh chừng dọc sống núi,",
+            "bàn bạc dưới mái hiên,",
+            "từ các thung lũng xa tìm tới,",
+            "hướng mắt nhìn về đỉnh núi,"
           ]
         ]
       },
@@ -4397,6 +4429,78 @@
         "những liên minh lâu năm trong {sect} đứt đoạn giữa cơn sóng gió phân liệt kế vị",
         "một nửa trưởng lão hội rời khỏi đỉnh sơn môn {sect} để phản đối vị chưởng môn mới",
         "cuộc tranh chấp ngôi đầu của {sect} để lại vết chia cắt sâu hoắm khắp lãnh địa cũ"
+      ],
+      "doctrine_splinter": [
+        "mối rạn nứt đạo thống sâu sắc đã chia cắt {sect}, khiến nhóm trưởng lão bất đồng tách ra lập nên {other_sect}",
+        "{sect} tan rã vì tranh chấp tông chỉ cốt lõi khi {other_sect} dựng cờ hiệu độc lập",
+        "những cuộc tranh biện gay gắt về chính thống đã xé đôi {sect}, khai sinh tông môn ly khai {other_sect}",
+        "khước từ điển tịch chính thống của {sect}, các bậc sư trưởng bất đồng rời núi lập nên {other_sect}",
+        "cuộc phân liệt đường lối phá vỡ sự thống nhất của {sect}, sinh ra thế lực đối trọng {other_sect}",
+        "{sect} chia làm hai ngả vì xung đột đạo lý khi {other_sect} chính thức ly khai khỏi tổ sơn",
+        "mâu thuẫn không thể hòa giải về tổ huấn đã đẩy {other_sect} cắt đứt mọi ràng buộc với {sect}",
+        "đợt thanh lọc đạo thống bên trong {sect} phản tác dụng thành đại phân liệt, để {other_sect} đứng riêng một cõi",
+        "không thể dung hòa khác biệt sâu sắc về pháp môn tu luyện, {other_sect} tách hẳn khỏi {sect}",
+        "các đường chủ bất đồng quan điểm rời bỏ {sect} vì tranh chấp giáo nghĩa và tuyên cáo lập nên {other_sect}",
+        "tàng kinh các của {sect} bùng phát phân liệt khi {other_sect} tự định lập tông chỉ riêng",
+        "{sect} đánh mất một phe phái giáo nghĩa lớn khi nhóm trưởng lão phản đối tách ra dựng nên {other_sect}",
+        "những pháp chỉ chỉnh đốn đạo thống tại {sect} châm ngòi cho cuộc chia rẽ, đưa {other_sect} bước ra đại lục",
+        "bất đồng về chính đạo tu hành, {other_sect} dứt khoát thoát khỏi quyền kiềm chế của {sect}",
+        "nhiều năm cọ xát về giáo lý trong lòng {sect} kết thúc bằng việc {other_sect} công khai tuyên bố ly khai",
+        "gạt bỏ tân huấn của {sect}, các trưởng lão phản kháng lập nên {other_sect} dưới ngọn cờ riêng biệt"
+      ],
+      "succession_splinter": [
+        "cuộc tranh chấp kế vị chưởng môn đã chia đôi {sect}, đẩy phe đối lập tách ra lập nên {other_sect}",
+        "{sect} rạn vỡ vì chưởng môn ấn khi các ứng viên thất thế ly khai để dựng nên {other_sect}",
+        "mâu thuẫn kế vị gay gắt làm vỡ nứt sơn môn {sect}, khai sinh thế lực mới {other_sect}",
+        "khước từ phục tùng vị tân chưởng môn của {sect}, phe tranh ngôi dẫn các điện trung thành lập ra {other_sect}",
+        "hội đồng kế vị rơi vào bế tắc đã xé {sect} làm đôi, để lại tông môn ly khai {other_sect}",
+        "tranh cãi về tính chính danh của ngôi vị lãnh đạo khiến {other_sect} dứt áo ly khai khỏi {sect}",
+        "khủng hoảng kế vị dữ dội phá tan hàng trăm năm đoàn kết của {sect} và sản sinh {other_sect}",
+        "sau khi các truyền nhân tranh giành ngôi đầu {sect}, phe thua cuộc rút khỏi sơn môn lập nên {other_sect}",
+        "những tuyên bố đối chọi quanh chưởng môn ấn đã tách {sect} thành bản tông và nhánh ly khai {other_sect}",
+        "lòng trung thành trên các nội phong của {sect} rạn nứt giữa cơn tranh vị, đúc nên {other_sect}",
+        "cuộc chuyển giao quyền lực đầy tranh cãi tại {sect} khép lại bằng phân liệt vĩnh viễn cùng sự ra đời của {other_sect}",
+        "nghi vấn tính chính danh trong lễ kế vị của {sect}, nhiều môn đồ kỳ cựu kéo ra ngoài tuyên lập {other_sect}",
+        "mối bất hòa kế vị không lối thoát đã cắt lìa {other_sect} khỏi tổ đình {sect}",
+        "bế tắc kế vị ở {sect} tràn ra ngoài sơn môn khi {other_sect} tuyên bố tự chủ hoàn toàn",
+        "không thể thống nhất một người nối nghiệp, {sect} phân liệt và nhìn {other_sect} tự lập sơn môn",
+        "các phe cánh tranh ngôi chia đôi cơ nghiệp của {sect}, để {other_sect} vươn lên thành thế lực độc lập"
+      ],
+      "elder_revolt_splinter": [
+        "cuộc binh biến của nhóm trưởng lão đầy tham vọng đã chia cắt {sect}, tách ra lập nên {other_sect}",
+        "các trưởng lão bất mãn nổi dậy rời khỏi nghị sự đường {sect} và dựng cờ độc lập {other_sect}",
+        "{sect} hứng chịu cuộc phản loạn lớn của tầng lớp trưởng lão, khai sinh nhánh ly khai {other_sect}",
+        "công khai chống lại đại điện {sect}, nhóm trưởng lão phản kháng dẫn môn đồ ra ngoài lập nên {other_sect}",
+        "cuộc binh biến phe phái trong trưởng lão hội {sect} bùng phát thành đại phân liệt, tạo ra {other_sect}",
+        "nỗi bất mãn âm ỉ lâu ngày giữa các trưởng lão kỳ cựu của {sect} bùng nổ thành cuộc ly khai mang tên {other_sect}",
+        "cuộc chính biến táo bạo của các trưởng lão bất phục đã tách {other_sect} khỏi quyền chỉ huy của {sect}",
+        "dứt khoát đoạn tuyệt với thượng tầng {sect}, nhóm trưởng lão ly khai quy tụ các nội phong lập nên {other_sect}",
+        "trưởng lão hội của {sect} tan vỡ trong cơn phản loạn công khai, sản sinh tông môn đối địch {other_sect}",
+        "khước từ cống nạp và kỷ luật của {sect}, nhóm trưởng lão khởi loạn tuyên cáo sự trỗi dậy của {other_sect}",
+        "cuộc nổi dậy ngay trong nội viện đã cắt lìa {other_sect} khỏi {sect} qua một phen phân liệt chấn động",
+        "{sect} không kịp dập tắt cuộc binh biến trưởng lão trước khi phe nổi dậy rời núi khai lập {other_sect}",
+        "các điện chủ bất mãn đồng loạt rời bỏ {sect}, tái tổ chức lực lượng dưới danh hiệu {other_sect}",
+        "cuộc đấu đá quyền lực trên ghế trưởng lão {sect} lên tới đỉnh điểm thành phản loạn và khai sinh {other_sect}",
+        "khi nửa trưởng lão hội công khai chống đối, {sect} bất lực nhìn phe phản kháng dựng nên {other_sect}",
+        "cuộc binh biến võ lực của nhóm trưởng lão đã phá vỡ sự gắn kết của {sect}, để {other_sect} tự cát cứ một phương"
+      ],
+      "default_splinter": [
+        "nội loạn sâu sắc đã chia cắt {sect}, khiến một phe cánh lớn tách ra sáng lập {other_sect}",
+        "{sect} rạn vỡ trong cơn đại phân liệt lịch sử khi {other_sect} ly khai để tự lập một cõi",
+        "xung đột phe phái không thể hàn gắn đã tách rời {other_sect} khỏi tổ địa của {sect}",
+        "nhiều năm bất hòa chồng chất bên trong {sect} kết thúc bằng cuộc phân liệt công khai và sự ra đời của {other_sect}",
+        "{sect} đánh mất thống nhất trong cơn phân liệt lớn lúc các trưởng lão bất mãn lập nên {other_sect}",
+        "cuộc đứt gãy nội bộ dứt khoát đã tách {other_sect} khỏi {sect}, vẽ lại bản đồ thế lực trong vùng",
+        "những oán khí âm ỉ trong lòng {sect} bùng nổ thành cuộc ly khai chính thức dưới cờ hiệu {other_sect}",
+        "sự rạn nứt bên trong các điện đường {sect} mở đường cho {other_sect} tách thành tông môn độc lập",
+        "{sect} trải qua cơn phân liệt cay đắng khi phe đối lập rút khỏi sơn môn để dựng nên {other_sect}",
+        "những vết nứt nội bộ xé toạc {sect}, đưa {other_sect} vươn lên như một thế lực riêng biệt",
+        "mâu thuẫn kéo dài bên trong {sect} lên đỉnh điểm khi {other_sect} dứt khoát tách khỏi bản tông",
+        "cuộc phân liệt đầy kịch tính chia đôi cơ nghiệp {sect}, để {other_sect} tự mở ra vận mệnh mới",
+        "rạn nứt giấu kín bấy lâu trong {sect} bùng phát công khai lúc {other_sect} tuyên bố độc lập",
+        "{sect} bất lực nhìn một khối lực lượng hùng hậu rời sơn môn để khai lập {other_sect}",
+        "sự chia rẽ nghiêm trọng phá vỡ quyền thống lĩnh duy nhất của {sect} và khai sinh {other_sect}",
+        "sử quan ghi nhận bước ngoặt lớn khi cuộc phân liệt chia đôi {sect} và sinh ra thế lực đối địch {other_sect}"
       ]
     },
     "cores_war_declared": {
@@ -4499,6 +4603,24 @@
         "{sect} dốc toàn lực cờ chiến nhằm đoạt lại những dãy núi biên giới tranh chấp từ {other_sect}",
         "tù và chiến trận vang vọng từ đỉnh này sang đỉnh khác khi {sect} xuất quân đánh {other_sect}",
         "mọi nỗ lực ngoại giao chấm dứt tại bia biên giới khi {sect} tuyên chiến với {other_sect}"
+      ],
+      "compact_enforce": [
+        "{sect} giương cờ trừng phạt tiến quân đánh {other_sect} để thi hành Đại Ước",
+        "{sect} viện dẫn Đại Ước và điều động chấp pháp đại quân tiến đánh {other_sect}",
+        "lấy cớ liên tiếp vi phạm minh ước, {sect} huy động trưởng lão xuất chinh răn đe {other_sect}",
+        "{sect} khai ấn chiến lệnh Đại Ước và đẩy quân áp sát biên cảnh {other_sect}",
+        "các đạo hộ pháp của {sect} ra trận đối đầu {other_sect} nhằm giữ vững Đại Ước",
+        "{sect} phát động chiến dịch trừng phạt theo Đại Ước để kiềm chế sự ngang tàng của {other_sect}",
+        "sau khi {other_sect} khinh nhờn minh ước toàn châu, {sect} lập tức khởi binh chấp pháp",
+        "{sect} phái kiếm trưởng lão dẫn quân thẳng tiến {other_sect} nhằm bảo vệ điều khoản Đại Ước",
+        "chấp pháp đường của {sect} ban bố chiến lệnh trừng trị nhằm vào {other_sect}",
+        "{sect} nổi trống minh ước và mở cuộc viễn chinh chấp pháp nhắm vào {other_sect}",
+        "không còn nhượng bộ, {sect} dốc quân buộc {other_sect} quy phục trước kỷ cương Đại Ước",
+        "{sect} mang ấn tín Đại Ước vượt biên giới để truy cứu tội vi phạm của {other_sect}",
+        "chiến thuyền cờ hiệu của {sect} hội tụ hướng về {other_sect} để đòi món nợ Đại Ước",
+        "{sect} tuyên cáo {other_sect} phản bội minh ước và chính thức khai chiến trừng phạt",
+        "mang trọng trách giữ trật tự đại lục, {sect} xuất quân khuất phục {other_sect} theo Đại Ước",
+        "{sect} ra tay trước dưới danh nghĩa Đại Ước, đụng độ quân lực {other_sect} dọc tuyến biên ải"
       ]
     },
     "cores_war_ended": {

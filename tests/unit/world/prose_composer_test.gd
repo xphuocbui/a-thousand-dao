@@ -1508,3 +1508,138 @@ func test_en_vi_echo_parity_and_prose_contradiction_fixes() -> void:
 	var gp_en: String = ProseComposer.compose_event(null, gp_ev, null, "en")
 	assert_true(gp_en.contains("Thanh Phong Các"), "Great Power schism headline names splinter sect (%s)" % gp_en)
 	assert_true(gp_en.to_lower().contains("schism") or gp_en.to_lower().contains("splinter") or gp_en.to_lower().contains("seceded"), "Great Power schism headline states schism (%s)" % gp_en)
+
+
+## Cycle 3 Lane C3-C regression:
+## 1) Peaceful beats (marriage/dao_lu, coloc_bond, alchemy, pilgrimage, seclusion, forge, protege)
+##    NEVER receive generic conflict `cause_phrases.general` or ruin/sect-fall codas.
+## 2) Impersonal macro/ruin/sect/era events NEVER receive person-inflections (`"showing keen presence of mind"`).
+## 3) `frame_banks` NEVER emit semantic mismatches (`"cautious elders settled over the valley"`) and
+##    subjective `memory_entry` items NEVER get exterior rumor frames.
+## 4) `sect_schism` consumes `parent_sect_name`, `splinter_sect_name`, `cause` explicitly in EN & VI.
+func test_cycle3_category_gated_prose_zero_cause_spam_inflections_ruin_codas_and_frames() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	var conflict_spam_en: Array[String] = [
+		"long-brewing tensions",
+		"veiled maneuvering",
+		"scarce cultivation resources",
+		"ambitions long concealed",
+		"crossed the point of no return",
+	]
+	var conflict_spam_vi: Array[String] = [
+		"căng thẳng âm ỉ",
+		"tài nguyên tu luyện khan hiếm",
+		"tham vọng giấu kín",
+		"ngưỡng không thể vãn hồi",
+	]
+	var ruin_codas_en: Array[String] = [
+		"solemn scar etched permanently into the map",
+		"even high walls can fall",
+		"haunted monument",
+		"mighty halls can crumble",
+		"bleak signpost",
+	]
+	var ruin_codas_vi: Array[String] = [
+		"vết sẹo bi tráng khó phai",
+		"thành cao vẫn có thể tan",
+		"di tích u tịch đầy ám ảnh",
+		"điện ngọc cũng có ngày sụp đổ",
+	]
+	var person_inflects_en: Array[String] = [
+		"showing keen presence of mind",
+		"without breaking stride",
+		"guided by a steady dao heart",
+		"displaying quiet resolve",
+		"with seasoned composure",
+		"with measured determination",
+		"guided by hard-earned instincts",
+		"in characteristic fashion",
+		"with unmistakable intent",
+	]
+	var person_inflects_vi: Array[String] = [
+		"bộc lộ sự tỉnh táo sắc bén",
+		"giữ vững đạo tâm kiên định",
+		"tỏ rõ quyết tâm trầm tĩnh",
+		"với phong thái lão luyện",
+		"nương theo trực giác tôi luyện",
+	]
+
+	# 1. Peaceful beats: ZERO generic conflict causes AND ZERO ruin/sect-fall codas across 40 seeds each!
+	var peaceful_cases: Array[Dictionary] = [
+		{"cid": "coloc_bond", "slots": {"actor": "Tần Mộng Dao", "target": "Hứa Thanh Phong", "place": "Mai Hoa Đàm", "outcome": "dao_lu", "tie_kind": "dao_lu"}},
+		{"cid": "coloc_bond", "slots": {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "place": "Thanh Hà Trấn", "outcome": "sworn"}},
+		{"cid": "bond_formed", "slots": {"actor": "Tần Mộng Dao", "target": "Hứa Thanh Phong", "outcome": "friend"}},
+		{"cid": "milestone_outcome", "slots": {"actor": "Cố Trường Thanh", "place": "Ngọc Tuyền Cốc", "kind": "alchemy_grand_concoction", "outcome": "grand_concoction"}},
+		{"cid": "milestone_outcome", "slots": {"actor": "Cố Trường Thanh", "place": "Thánh Phong", "kind": "pilgrimage_holy_peak", "outcome": "holy_pilgrimage"}},
+		{"cid": "milestone_outcome", "slots": {"actor": "Cố Trường Thanh", "place": "Cổ Tháp", "kind": "ruin_pilgrimage", "outcome": "ruin_pilgrimage"}},
+		{"cid": "milestone_outcome", "slots": {"actor": "Cố Trường Thanh", "place": "Linh Vụ Sơn", "kind": "seclusion_trial", "outcome": "seclusion_insight"}},
+		{"cid": "milestone_outcome", "slots": {"actor": "Biện Vãn Tình", "place": "Ngọc Tuyền Cốc", "kind": "forge_signature_art_or_relic", "outcome": "forged_art", "name_parts": {"p": 1, "c": 2, "s": 3, "k": "art", "surname": "Biện"}}},
+		{"cid": "milestone_outcome", "slots": {"actor": "Cố Trường Thanh", "target": "Mục Tiểu Lục", "kind": "take_protege", "outcome": "took_protege"}},
+		{"cid": "memory_entry", "slots": {"actor": "Lâm Thanh Hư", "place": "Thanh Hà Trấn", "mem_kind": "realm_breakthrough", "realm": "ket_dan"}},
+	]
+	for pc in peaceful_cases:
+		var cid: String = str(pc["cid"])
+		var sl: Dictionary = pc["slots"] as Dictionary
+		for i in 40:
+			var eid: String = "c3_peace_%s_%d" % [cid, i]
+			var en_s: String = ProseComposer.compose(loc_en, cid, sl, eid)
+			var vi_s: String = ProseComposer.compose(loc_vi, cid, sl, eid)
+			_assert_prose_clean(en_s, "c3 peace EN %s" % eid)
+			_assert_prose_clean(vi_s, "c3 peace VI %s" % eid)
+			assert_false(_contains_any_ci(en_s, conflict_spam_en), "peaceful %s EN leaked conflict cause: %s" % [cid, en_s])
+			assert_false(_contains_any_ci(vi_s, conflict_spam_vi), "peaceful %s VI leaked conflict cause: %s" % [cid, vi_s])
+			assert_false(_contains_any_ci(en_s, ruin_codas_en), "peaceful %s EN leaked ruin coda: %s" % [cid, en_s])
+			assert_false(_contains_any_ci(vi_s, ruin_codas_vi), "peaceful %s VI leaked ruin coda: %s" % [cid, vi_s])
+
+	# 2. Impersonal macro/ruin/sect/era events NEVER receive person-inflections!
+	var macro_cases: Array[Dictionary] = [
+		{"cid": "ruin_formed", "slots": {"sect": "Huyền Minh Tông", "place": "Cổ Chiến Trường", "kind": "fallen_great_sect", "trait_tag": "brave", "motive": "legacy"}},
+		{"cid": "ruin_deepened", "slots": {"place": "Cổ Chiến Trường", "kind": "mega_battle"}},
+		{"cid": "dynamic_era_shift", "slots": {"archetype": "warring_sects", "trait_tag": "ambitious", "motive": "ambition"}},
+		{"cid": "great_power_shift", "slots": {"sect": "Thiên Xu Tông", "other_sect": "Băng Tâm Cung", "kind": "hegemon_change", "place": "Thanh Hà Trấn"}},
+		{"cid": "sect_shattered", "slots": {"sect": "Huyền Minh Tông", "other_sect": "Thiên Xu Tông", "place": "Cổ Chiến Trường"}},
+		{"cid": "sect_schism", "slots": {"parent_sect_name": "Lạc Hà Tông", "splinter_sect_name": "Thanh Phong Các", "cause": "doctrine", "place": "Thanh Hà Trấn"}},
+		{"cid": "war_declared", "slots": {"sect": "Thiên Xu Tông", "other_sect": "Lạc Hà Tông", "kind": "compact_enforce", "place": "Biên Cương"}},
+		{"cid": "war_ended", "slots": {"sect": "Thiên Xu Tông", "other_sect": "Lạc Hà Tông", "outcome": "truce", "place": "Biên Cương"}},
+	]
+	for mc in macro_cases:
+		var cid_m: String = str(mc["cid"])
+		var sl_m: Dictionary = mc["slots"] as Dictionary
+		for i in 40:
+			var eid_m: String = "c3_macro_%s_%d" % [cid_m, i]
+			var en_m: String = ProseComposer.compose(loc_en, cid_m, sl_m, eid_m)
+			var vi_m: String = ProseComposer.compose(loc_vi, cid_m, sl_m, eid_m)
+			_assert_prose_clean(en_m, "c3 macro EN %s" % eid_m)
+			_assert_prose_clean(vi_m, "c3 macro VI %s" % eid_m)
+			assert_false(_contains_any_ci(en_m, person_inflects_en), "macro %s EN leaked person inflection: %s" % [cid_m, en_m])
+			assert_false(_contains_any_ci(vi_m, person_inflects_vi), "macro %s VI leaked person inflection: %s" % [cid_m, vi_m])
+
+	# 3. Subjective memory_entry NEVER gets exterior rumor frames, and frame_banks NEVER mix people/trails with weather verbs.
+	var rumor_frames_en: Array[String] = [
+		"scribes noted", "scribes recounted", "boatmen whispered", "innkeepers noted",
+		"scouts reported", "couriers spread word", "with rumors already stirring",
+		"upon receiving word from frontier couriers", "cautious elders gathered",
+		"cautious elders settled over", "mountain trails settled over",
+	]
+	for i in 80:
+		var mem_en: String = ProseComposer.compose(
+			loc_en, "memory_entry",
+			{"actor": "Lâm Thanh Hư", "place": "Thanh Hà Trấn", "mem_kind": "seclusion_insight"},
+			"c3_mem_frame_%d" % i
+		)
+		assert_false(_contains_any_ci(mem_en, rumor_frames_en), "memory_entry EN got exterior rumor frame: %s" % mem_en)
+		assert_false(mem_en.to_lower().contains("whispered that") or mem_en.to_lower().contains("noted that") or mem_en.to_lower().contains("spread word that"), "memory_entry EN leaked chronicler rumor lead: %s" % mem_en)
+
+	# 4. sect_schism explicitly names parent_sect_name, splinter_sect_name, and cause in both EN & VI!
+	for cause_k in ["doctrine", "succession", "elder_revolt"]:
+		var sch_slots := {
+			"parent_sect_name": "Lạc Hà Tông",
+			"splinter_sect_name": "Thanh Phong Các",
+			"cause": cause_k,
+		}
+		var sch_en: String = ProseComposer.compose(loc_en, "sect_schism", sch_slots, "c3_sch_%s" % cause_k)
+		var sch_vi: String = ProseComposer.compose(loc_vi, "sect_schism", sch_slots, "c3_sch_%s" % cause_k)
+		assert_true(sch_en.contains("Lạc Hà Tông") and sch_en.contains("Thanh Phong Các"), "sect_schism EN names both parent & splinter (%s): %s" % [cause_k, sch_en])
+		assert_true(sch_vi.contains("Lạc Hà Tông") and sch_vi.contains("Thanh Phong Các"), "sect_schism VI names both parent & splinter (%s): %s" % [cause_k, sch_vi])

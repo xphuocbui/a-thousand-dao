@@ -631,3 +631,53 @@ func test_titans_relics_pin_clustering_reduces_129_pins_prioritizes_tiers_and_bu
 	assert_true(p_ht > p_leg and p_leg > p_lure and p_lure > p_na, "cluster priority strictly HT > Legendary Relic > Relic Lure > Nascent Soul")
 
 	remove_child(mv)
+
+
+func test_sect_realms_assigns_distinct_cartographic_colours_to_neighbouring_great_powers() -> void:
+	var s: GameSession = _make_live_observer_session(4409)
+	var mv: MapView = _make_map_view_for_session(s)
+
+	# Synthesize 4 adjacent neighbouring Great Powers placed close together so graph-colouring runs
+	var dto := {
+		"lens_id": "sect_realms",
+		"places": {
+			"pl_gp_1": {"tint": "#4A6B3E", "score": 1.0, "pin_kind": "great_power", "ref_id": "s_thien_xu", "label": "#1 Thiên Xu", "count": 1, "tile": [60, 60]},
+			"pl_gp_2": {"tint": "#3E6B4F", "score": 0.85, "pin_kind": "great_power", "ref_id": "s_thinh_vu", "label": "#2 Thính Vũ", "count": 1, "tile": [74, 60]},
+			"pl_gp_3": {"tint": "#007B5F", "score": 0.70, "pin_kind": "great_power", "ref_id": "s_bach_thao", "label": "#3 Bách Thảo", "count": 1, "tile": [60, 74]},
+			"pl_gp_4": {"tint": "#6B5A32", "score": 0.55, "pin_kind": "great_power", "ref_id": "s_thuy_vi", "label": "#4 Thúy Vi", "count": 1, "tile": [74, 74]},
+		},
+		"legend": [
+			{"id": "s_thien_xu", "label": "#1 Thiên Xu", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+			{"id": "s_thinh_vu", "label": "#2 Thính Vũ", "color": Color("#3E6B4F"), "cb_color": Color("#3E6B4F")},
+			{"id": "s_bach_thao", "label": "#3 Bách Thảo", "color": Color("#007B5F"), "cb_color": Color("#007B5F")},
+			{"id": "s_thuy_vi", "label": "#4 Thúy Vi", "color": Color("#6B5A32"), "cb_color": Color("#6B5A32")},
+		],
+	}
+	mv.set_strategic_lens_data("sect_realms", dto)
+	var cols: Dictionary = mv.get_sect_realm_colours()
+	assert_eq(cols.size(), 4, "all 4 neighbouring Great Powers receive graph-coloured territory hues")
+
+	var sids := ["s_thien_xu", "s_thinh_vu", "s_bach_thao", "s_thuy_vi"]
+	for i in sids.size():
+		for j in range(i + 1, sids.size()):
+			var ca: Color = cols[sids[i]] as Color
+			var cb: Color = cols[sids[j]] as Color
+			var dh_raw: float = absf(ca.h - cb.h)
+			var dh: float = minf(dh_raw, 1.0 - dh_raw)
+			assert_false(ca.is_equal_approx(cb), "neighbouring sects %s and %s have distinct colours" % [sids[i], sids[j]])
+			assert_true(
+				dh >= 0.08,
+				"neighbouring sects %s (#%s) and %s (#%s) have well-separated hues (dh=%.3f)"
+				% [sids[i], ca.to_html(false), sids[j], cb.to_html(false), dh]
+			)
+
+	# Verify legend swatches synced with resolved graph-coloured territory palette
+	var leg: Array = mv.get_strategic_lens_legend()
+	for le in leg:
+		var ld: Dictionary = le as Dictionary
+		var lid: String = str(ld.get("id", ""))
+		if cols.has(lid):
+			assert_true((ld["color"] as Color).is_equal_approx(cols[lid] as Color), "legend swatch for %s matches map territory colour" % lid)
+
+	remove_child(mv)
+	s.shutdown()

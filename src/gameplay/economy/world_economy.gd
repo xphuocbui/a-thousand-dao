@@ -315,6 +315,53 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	snapshot_pool_starts(db)
 
 
+## Quantizes a price index / market price float to 4 decimal places (`round(v * 10000.0) / 10000.0`)
+## so in-memory floats and JSON-reloaded floats remain 100% bit-identical across save/reload/continue.
+static func _quantize_price_index(v: float) -> float:
+	return round(v * 10000.0) / 10000.0
+
+
+## Quantizes all persisted region `price_index` / `p_loc` dictionaries and market class/crafted prices
+## at write time across both the native and GDScript economy paths (preserving 100% Native <-> GDScript parity).
+static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
+	for m_v in markets:
+		if not (m_v is Dictionary):
+			continue
+		var m: Dictionary = m_v as Dictionary
+		var m_cls_v: Variant = m.get("classes", null)
+		if m_cls_v is Dictionary:
+			for c_v in (m_cls_v as Dictionary).values():
+				if c_v is Dictionary:
+					var c: Dictionary = c_v as Dictionary
+					c["p"] = _quantize_price_index(float(c.get("p", 1.0)))
+		var m_cr_v: Variant = m.get("crafted", null)
+		if m_cr_v is Dictionary:
+			for cc_v in (m_cr_v as Dictionary).values():
+				if cc_v is Dictionary:
+					var cc: Dictionary = cc_v as Dictionary
+					cc["p"] = _quantize_price_index(float(cc.get("p", 1.0)))
+		var m_regs_v: Variant = m.get("regions", null)
+		if m_regs_v is Dictionary:
+			var m_regs: Dictionary = m_regs_v as Dictionary
+			for rid in m_regs:
+				var rm_v: Variant = m_regs[rid]
+				if not (rm_v is Dictionary):
+					continue
+				var rm: Dictionary = rm_v as Dictionary
+				var pl_v: Variant = rm.get("p_loc", null)
+				if pl_v is Dictionary:
+					var pl: Dictionary = pl_v as Dictionary
+					for pk in pl.keys():
+						pl[pk] = _quantize_price_index(float(pl[pk]))
+				var r_rec: Dictionary = db.peek_record("regions", str(rid))
+				if not r_rec.is_empty():
+					var rpi_v: Variant = r_rec.get("price_index", null)
+					if rpi_v is Dictionary and not is_same(rpi_v, pl_v):
+						var rpi: Dictionary = rpi_v as Dictionary
+						for pk2 in rpi.keys():
+							rpi[pk2] = _quantize_price_index(float(rpi[pk2]))
+
+
 ## Snapshots each market's current commons-pool balance into `m["pool_start_of_season"]`
 ## (market.md Rule 10 Ch. 2A, Formula F6, AC-MK-12b). Called strictly after both
 ## `WorldBuilder._step_money()` and `WorldEconomy.build()`, and at the end of `WorldMoney.season()`.
@@ -1274,6 +1321,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		m["player"] = {}
 		m.season = int(m.season) + 1
 	_world_shares(db, markets)
+	_quantize_market_prices(db, markets)
 	_sync_sect_price_indices(db)
 	_track_chronic_shortages(gd, db, cfg, markets)
 	_decay_black_market_heat(gd, db)
@@ -1935,6 +1983,7 @@ static func _season_native_tail(
 		m["player_last"] = m.get("player", {})
 		m["player"] = {}
 		m.season = int(m.season) + 1
+	_quantize_market_prices(db, markets)
 	_sync_sect_price_indices(db)
 	_track_chronic_shortages(gd, db, cfg, markets)
 	_decay_black_market_heat(gd, db)

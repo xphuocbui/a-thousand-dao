@@ -97,6 +97,36 @@ const _GSL_ICON_RELIC := "res://assets/icons/ui/badge_cat_relic.png"
 const _GSL_ICON_RUIN := "res://assets/icons/ui/badge_memorial_tablet.png"
 const _GSL_ICON_SCARRED := "res://assets/icons/ui/badge_cat_era.png"
 const _GSL_ICON_LINEAGE := "res://assets/icons/ui/badge_world_legends.png"
+## High-contrast maximally hue-separated cartographic palette for neighbouring Great Power realms
+## (`sect_realms` lens — avoids adjacent muddy/similar olive greens).
+const _SECT_REALM_CARTO_PALETTE: Array[Color] = [
+	Color("#B8332A"),  # Cinnabar Crimson
+	Color("#1F5F99"),  # Cobalt Blue
+	Color("#C9921A"),  # Imperial Ochre Gold
+	Color("#7A3B8C"),  # Royal Amethyst
+	Color("#1D8A6E"),  # Deep Jade Teal
+	Color("#C96428"),  # Burnt Terracotta
+	Color("#3B4D96"),  # Indigo Slate
+	Color("#A83B68"),  # Mulberry Rose
+	Color("#4E7F2E"),  # Leaf Emerald (single green)
+	Color("#2489A8"),  # Cerulean Cyan
+	Color("#8C4B2A"),  # Bronze Sienna
+	Color("#6B2D4A"),  # Plum Burgundy
+]
+const _SECT_REALM_CARTO_PALETTE_CB: Array[Color] = [
+	Color("#0072B2"),
+	Color("#E69F00"),
+	Color("#CC79A7"),
+	Color("#56B4E9"),
+	Color("#D55E00"),
+	Color("#009E73"),
+	Color("#F0E442"),
+	Color("#332288"),
+	Color("#882255"),
+	Color("#44AA99"),
+	Color("#AA4499"),
+	Color("#999933"),
+]
 const LABEL_EDGE_MARGIN := 8.0
 const HUD_TOP_BAR_EXCLUSION_Y := 78.0
 const GP_SYMBOL_DIR := "res://assets/map/symbols"
@@ -316,6 +346,7 @@ var _gsl_style := PackedByteArray()
 var _gsl_tex: Array[Texture2D] = []
 var _gsl_badge := PackedStringArray()
 var _gsl_pins: Array[Dictionary] = []
+var _gsl_sect_colours: Dictionary = {}  # sect_id -> Color (graph-coloured distinct territory palette)
 var _hover_lens_pin_idx: int = -1
 var _gsl_has_pulsing_pins: bool = false
 var _gsl_pulse_phase: float = 0.0
@@ -610,6 +641,12 @@ func get_strategic_lens_pins() -> Array[Dictionary]:
 func get_strategic_lens_legend() -> Array:
 	var raw_leg: Variant = _gsl_dto.get("legend", [])
 	return (raw_leg as Array).duplicate(true) if raw_leg is Array else []
+
+
+## Returns a read-only copy of the graph-coloured territory palette (`sect_id -> Color`) resolved
+## for the active `sect_realms` lens (empty for other lenses).
+func get_sect_realm_colours() -> Dictionary:
+	return _gsl_sect_colours.duplicate(true)
 
 
 ## True when the active strategic lens is running a non-static pulse animation (strictly false under Reduced Motion).
@@ -4538,6 +4575,7 @@ func _clear_grand_sim_lens_cache() -> void:
 	_gsl_tex.clear()
 	_gsl_badge.clear()
 	_gsl_pins.clear()
+	_gsl_sect_colours.clear()
 	_hover_lens_pin_idx = -1
 	_gsl_has_pulsing_pins = false
 	_gsl_pulse_phase = 0.0
@@ -4578,6 +4616,7 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	_gsl_tex.clear()
 	_gsl_badge.clear()
 	_gsl_pins.clear()
+	_gsl_sect_colours.clear()
 	_hover_lens_pin_idx = -1
 	_gsl_has_pulsing_pins = false
 	_lens_meta_by_prov.clear()
@@ -4591,8 +4630,12 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	var cb_on: bool = is_colourblind()
 	var prov_colours: Dictionary = {}  # prov_id -> Color
 	var prov_scores: Dictionary = {}  # prov_id -> float
+	var prov_sect: Dictionary = {}  # prov_id -> sect_id (sect_realms)
 	var region_colours: Dictionary = {}  # region_grid_id -> Color
 	var region_scores: Dictionary = {}  # region_grid_id -> float
+	var region_sect: Dictionary = {}  # region_grid_id -> sect_id (sect_realms)
+	var sect_scores: Dictionary = {}  # sect_id -> max score (sect_realms)
+	var sect_tiles: Dictionary = {}  # sect_id -> Vector2 centroid accum (sect_realms)
 	var sorted_pids: Array[String] = []
 	for raw_pid in places_map.keys():
 		sorted_pids.append(str(raw_pid))
@@ -4649,6 +4692,8 @@ func _rebuild_grand_sim_lens_cache() -> void:
 				if score >= prev_sc:
 					prov_scores[prov_id] = score
 					prov_colours[prov_id] = Color(tint_c.r, tint_c.g, tint_c.b, 1.0)
+					if lens_id == MODE_SECT_REALMS and ref_id != "":
+						prov_sect[prov_id] = ref_id
 				if not _lens_meta_by_prov.has(prov_id) or score >= prev_sc:
 					var kind_label: String = _gsl_pin_kind_label(pin_kind, str(place_rec.get("status", "")), tint_c)
 					var lines_arr: Array[String] = []
@@ -4668,6 +4713,17 @@ func _rebuild_grand_sim_lens_cache() -> void:
 					if score >= prev_rsc:
 						region_scores[reg_id] = score
 						region_colours[reg_id] = Color(tint_c.r, tint_c.g, tint_c.b, 1.0)
+						if ref_id != "":
+							region_sect[reg_id] = ref_id
+			if lens_id == MODE_SECT_REALMS and ref_id != "":
+				sect_scores[ref_id] = maxf(float(sect_scores.get(ref_id, 0.0)), score)
+				if not sect_tiles.has(ref_id):
+					sect_tiles[ref_id] = [tile_v2.x, tile_v2.y, 1.0]
+				else:
+					var st_arr: Array = sect_tiles[ref_id] as Array
+					st_arr[0] = float(st_arr[0]) + tile_v2.x
+					st_arr[1] = float(st_arr[1]) + tile_v2.y
+					st_arr[2] = float(st_arr[2]) + 1.0
 
 		if pin_kind == "":
 			continue
@@ -4702,6 +4758,33 @@ func _rebuild_grand_sim_lens_cache() -> void:
 			"prov_id": prov_id,
 			"priority": _gsl_pin_cluster_priority(lens_id, pin_kind, status_s, score),
 		})
+
+	# Graph-colour neighbouring sect realms with maximally separated cartographic hues so
+	# adjacent Great Powers never share similar olive/sage greens, and sync legend swatches.
+	if lens_id == MODE_SECT_REALMS and not sect_scores.is_empty():
+		_gsl_sect_colours = _assign_distinct_sect_realm_colours(
+			sect_scores, prov_sect, region_sect, sect_tiles, cb_on
+		)
+		for pv_id in prov_sect:
+			var psid: String = str(prov_sect[pv_id])
+			if _gsl_sect_colours.has(psid):
+				prov_colours[pv_id] = _gsl_sect_colours[psid]
+		for rg_id in region_sect:
+			var rsid: String = str(region_sect[rg_id])
+			if _gsl_sect_colours.has(rsid):
+				region_colours[rg_id] = _gsl_sect_colours[rsid]
+		for rp in raw_pins:
+			var rpsid: String = str(rp.get("ref_id", ""))
+			if _gsl_sect_colours.has(rpsid):
+				rp["tint"] = _gsl_sect_colours[rpsid]
+		var leg_v: Variant = _gsl_dto.get("legend", null)
+		if leg_v is Array:
+			for leg_e in leg_v as Array:
+				if leg_e is Dictionary:
+					var lsid: String = str((leg_e as Dictionary).get("id", "")).strip_edges()
+					if _gsl_sect_colours.has(lsid):
+						(leg_e as Dictionary)["color"] = _gsl_sect_colours[lsid]
+						(leg_e as Dictionary)["cb_color"] = _gsl_sect_colours[lsid]
 
 	var final_pins: Array[Dictionary] = _cluster_grand_sim_pins(lens_id, raw_pins)
 	for fp in final_pins:
@@ -4767,6 +4850,134 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	else:
 		_gsl_pulse_phase = 0.0
 		_gsl_pulse_accum = 0.0
+
+
+func _assign_distinct_sect_realm_colours(
+	sect_scores: Dictionary,
+	prov_sect: Dictionary,
+	region_sect: Dictionary,
+	sect_tiles: Dictionary,
+	cb_on: bool
+) -> Dictionary:
+	var palette: Array[Color] = _SECT_REALM_CARTO_PALETTE_CB if cb_on else _SECT_REALM_CARTO_PALETTE
+	var sect_ids: Array[String] = []
+	for raw_sid in sect_scores:
+		var s_str: String = str(raw_sid).strip_edges()
+		if s_str != "":
+			sect_ids.append(s_str)
+	if sect_ids.is_empty():
+		return {}
+
+	# Order Great Powers (#1..#6, highest score) first so continental powers claim the boldest hues.
+	sect_ids.sort_custom(
+		func(a: String, b: String) -> bool:
+			var sa: float = float(sect_scores.get(a, 0.0))
+			var sb: float = float(sect_scores.get(b, 0.0))
+			if not is_equal_approx(sa, sb):
+				return sa > sb
+			return a < b
+	)
+
+	var adj: Dictionary = {}
+	for sid in sect_ids:
+		adj[sid] = {}
+
+	var link_pair := func(sa: String, sb: String) -> void:
+		if sa != "" and sb != "" and sa != sb and adj.has(sa) and adj.has(sb):
+			(adj[sa] as Dictionary)[sb] = true
+			(adj[sb] as Dictionary)[sa] = true
+
+	# 1. Exact province-border adjacency from continent_11_provinces.json
+	for ln in _prov_lines:
+		var pa: int = int(ln.a)
+		var pb: int = int(ln.b)
+		var sa: String = str(prov_sect.get(pa, ""))
+		if sa == "" and _prov_region.has(pa):
+			sa = str(region_sect.get(int(_prov_region[pa]), ""))
+		var sb: String = str(prov_sect.get(pb, ""))
+		if sb == "" and _prov_region.has(pb):
+			sb = str(region_sect.get(int(_prov_region[pb]), ""))
+		link_pair.call(sa, sb)
+
+	# 2. Region-grid adjacency scan (step 2 for fast single-pass coverage)
+	var gw: int = _grid_size.x
+	var gh: int = _grid_size.y
+	if not _regn.is_empty() and not region_sect.is_empty() and gw > 2 and gh > 2:
+		for y in range(0, gh - 2, 2):
+			var row_off: int = y * gw
+			var row_next: int = (y + 2) * gw
+			for x in range(0, gw - 2, 2):
+				var ra: int = _regn[row_off + x]
+				if ra <= 0 or not region_sect.has(ra):
+					continue
+				var sa_r: String = str(region_sect[ra])
+				var rb_x: int = _regn[row_off + x + 2]
+				if rb_x > 0 and rb_x != ra and region_sect.has(rb_x):
+					link_pair.call(sa_r, str(region_sect[rb_x]))
+				var rb_y: int = _regn[row_next + x]
+				if rb_y > 0 and rb_y != ra and region_sect.has(rb_y):
+					link_pair.call(sa_r, str(region_sect[rb_y]))
+
+	# 3. Spatial proximity fallback for nearby sect seats sharing a frontier
+	var centroids: Dictionary = {}
+	for sid_c in sect_tiles:
+		var st_arr: Array = sect_tiles[sid_c] as Array
+		var denom: float = maxf(1.0, float(st_arr[2]))
+		centroids[sid_c] = Vector2(float(st_arr[0]) / denom, float(st_arr[1]) / denom)
+	for i in sect_ids.size():
+		var si: String = sect_ids[i]
+		if not centroids.has(si):
+			continue
+		var ci: Vector2 = centroids[si] as Vector2
+		for j in range(i + 1, sect_ids.size()):
+			var sj: String = sect_ids[j]
+			if not centroids.has(sj):
+				continue
+			if ci.distance_to(centroids[sj] as Vector2) <= 34.0:
+				link_pair.call(si, sj)
+
+	var assigned: Dictionary = {}
+	var usage: Array[int] = []
+	usage.resize(palette.size())
+	usage.fill(0)
+
+	for sid in sect_ids:
+		var nb_cols: Array[Color] = []
+		var nb_map: Dictionary = adj[sid] as Dictionary
+		for n_sid in nb_map:
+			if assigned.has(n_sid):
+				nb_cols.append(assigned[n_sid] as Color)
+
+		var best_idx: int = 0
+		var best_score: float = -1e9
+		for pi in palette.size():
+			var cand: Color = palette[pi]
+			var score_c: float = 0.0
+			if nb_cols.is_empty():
+				score_c = 1.0 - float(usage[pi]) * 0.35 - float(pi) * 0.001
+			else:
+				var min_sep: float = 999.0
+				for nbc in nb_cols:
+					var dh_raw: float = absf(cand.h - nbc.h)
+					var dh: float = minf(dh_raw, 1.0 - dh_raw)  # 0.0..0.5
+					var dr: float = cand.r - nbc.r
+					var dg: float = cand.g - nbc.g
+					var db_c: float = cand.b - nbc.b
+					var drgb: float = sqrt(dr * dr + dg * dg + db_c * db_c)
+					var sep: float = dh * 2.5 + drgb * 0.85
+					if cand.is_equal_approx(nbc):
+						sep -= 10.0
+					elif dh < 0.085:
+						sep -= 1.8
+					min_sep = minf(min_sep, sep)
+				score_c = min_sep - float(usage[pi]) * 0.12 - float(pi) * 0.0005
+			if score_c > best_score:
+				best_score = score_c
+				best_idx = pi
+		assigned[sid] = palette[best_idx]
+		usage[best_idx] += 1
+
+	return assigned
 
 
 static func _gsl_pin_cluster_priority(

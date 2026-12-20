@@ -1303,7 +1303,14 @@ static func _apply_v2_coloc_postpass(
 			var op_other: String = op[3] as String if typeof(op[3]) == TYPE_STRING else str(op[3])
 			var op_tk: String = op[4] as String
 			var op_ev: String = op[5] as String
-			var mem_p: Dictionary = {"other": op_other, "tie_kind": op_tk} if op_tk != "" else {"other": op_other}
+			var op_other_id: String = (
+				op[6] as String if typeof(op[6]) == TYPE_STRING else str(op[6])
+			) if op.size() > 6 else ""
+			var mem_p: Dictionary = {"other": op_other, "other_name": op_other}
+			if op_other_id != "":
+				mem_p["other_id"] = op_other_id
+			if op_tk != "":
+				mem_p["tie_kind"] = op_tk
 			_NpcMemories.record_memory(db, op_pid, op_kind, op_eid, "mem." + op_kind, mem_p, year, season)
 			if op_ev != "":
 				var tr_n: Dictionary = _NpcMemories.maybe_evolve_trait(db, op_pid, op_ev, abs_season, gd, year, season)
@@ -1363,7 +1370,7 @@ static func _apply_v2_coloc_postpass(
 			if (is_lethal or is_upset) and _is_tier01_for_memory(pw):
 				_NpcMemories.record_memory(
 					db, winner_id, "duel_win", eid, "mem.duel_win",
-					{"other": l_name}, year, season
+					{"other": l_name, "other_id": loser_id, "other_name": l_name}, year, season
 				)
 				var tr_w: Dictionary = _NpcMemories.maybe_evolve_trait(
 					db, winner_id, "duel_win", abs_season, gd, year, season
@@ -1373,7 +1380,7 @@ static func _apply_v2_coloc_postpass(
 			if (is_lethal or is_upset) and _is_tier01_for_memory(pl):
 				_NpcMemories.record_memory(
 					db, loser_id, "duel_defeat", eid, "mem.duel_defeat",
-					{"other": w_name}, year, season
+					{"other": w_name, "other_id": winner_id, "other_name": w_name}, year, season
 				)
 				var tr_l: Dictionary = _NpcMemories.maybe_evolve_trait(
 					db, loser_id, "duel_defeat", abs_season, gd, year, season
@@ -1422,7 +1429,7 @@ static func _apply_v2_coloc_postpass(
 				if _is_tier01_for_memory(pa):
 					_NpcMemories.record_memory(
 						db, pid_a, "dao_lu_bond", eid, "mem.dao_lu_bond",
-						{"other": b_name, "tie_kind": tie_kind}, year, season
+						{"other": b_name, "other_id": pid_b, "other_name": b_name, "tie_kind": tie_kind}, year, season
 					)
 					if tie_kind == "dao_lu":
 						var tr_a: Dictionary = _NpcMemories.maybe_evolve_trait(
@@ -1433,7 +1440,7 @@ static func _apply_v2_coloc_postpass(
 				if _is_tier01_for_memory(pb):
 					_NpcMemories.record_memory(
 						db, pid_b, "dao_lu_bond", eid, "mem.dao_lu_bond",
-						{"other": a_name, "tie_kind": tie_kind}, year, season
+						{"other": a_name, "other_id": pid_a, "other_name": a_name, "tie_kind": tie_kind}, year, season
 					)
 					if tie_kind == "dao_lu":
 						var tr_b: Dictionary = _NpcMemories.maybe_evolve_trait(
@@ -1521,7 +1528,7 @@ static func _apply_v2_coloc_postpass(
 				if _is_tier01_for_memory(pa):
 					_NpcMemories.record_memory(
 						db, pid_a, "betrayal", eid, "mem.betrayal",
-						{"other": b_name}, year, season
+						{"other": b_name, "other_id": pid_b, "other_name": b_name}, year, season
 					)
 					var tr_ba: Dictionary = _NpcMemories.maybe_evolve_trait(
 						db, pid_a, "betrayal", abs_season, gd, year, season
@@ -1531,7 +1538,7 @@ static func _apply_v2_coloc_postpass(
 				if _is_tier01_for_memory(pb):
 					_NpcMemories.record_memory(
 						db, pid_b, "betrayal", eid, "mem.betrayal",
-						{"other": a_name}, year, season
+						{"other": a_name, "other_id": pid_a, "other_name": a_name}, year, season
 					)
 					var tr_bb: Dictionary = _NpcMemories.maybe_evolve_trait(
 						db, pid_b, "betrayal", abs_season, gd, year, season

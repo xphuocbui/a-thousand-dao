@@ -29,6 +29,8 @@ signal detach_requested()
 signal quick_branch_save_requested()
 ## Emitted when the user clicks `[Rollback Last Decree]` in the drawer chrome.
 signal rollback_checkpoint_requested()
+## Emitted alongside [signal rollback_checkpoint_requested] with the selected 1..3 checkpoint slot.
+signal rollback_checkpoint_slot_requested(slot: int)
 ## Emitted when the user requests picking an entity directly on the continent map
 ## (`"npc" | "place" | "province" | "tile_drop" | "sect"`).
 signal pick_on_map_requested(kind: String)
@@ -519,11 +521,16 @@ var _mutating_buttons: Array[Dictionary] = []  # [{btn: BaseButton, tip: Variant
 var _title_lbl: Label = null
 var _sandbox_ic: TextureRect = null
 var _btn_branch_save: Button = null
+var _rollback_row: HBoxContainer = null
+var _opt_checkpoint_slot: OptionButton = null
 var _btn_rollback_decree: Button = null
 var _rollback_confirm_host: VBoxContainer = null
 var _checkpoint_warn_banner: PanelContainer = null
 var _checkpoint_warn_lbl: Label = null
 var _latest_checkpoint_meta: Dictionary = {}
+var _checkpoints_list: Array[Dictionary] = []
+var _selected_checkpoint_slot: int = -1
+var _syncing_cp_selector: bool = false
 var _cp_cooldown_warn_msg: String = ""
 var _cp_cooldown_warn_sec: int = 0
 var _btn_journal: Button = null
@@ -943,9 +950,18 @@ func refresh_from_session(session_ref: Object = null) -> void:
 		return
 	_deferred_refresh = false
 	if _session != null:
-		var sess_cp: Dictionary = _session.get_latest_divine_checkpoint_meta()
-		if not sess_cp.is_empty():
-			_latest_checkpoint_meta = sess_cp.duplicate(true)
+		var sess_cps: Array = _session.list_divine_checkpoints()
+		if not sess_cps.is_empty():
+			_set_checkpoints_internal(sess_cps)
+		else:
+			var sess_cp: Dictionary = _session.get_latest_divine_checkpoint_meta()
+			if not sess_cp.is_empty():
+				_latest_checkpoint_meta = sess_cp.duplicate(true)
+				_set_checkpoints_internal([sess_cp])
+			else:
+				_checkpoints_list.clear()
+				_selected_checkpoint_slot = -1
+				_latest_checkpoint_meta.clear()
 	_refresh_session_caches()
 	_sync_default_targets()
 	_update_chrome_labels()
@@ -955,7 +971,103 @@ func refresh_from_session(session_ref: Object = null) -> void:
 ## Updates the active divine checkpoint metadata shown on the one-click `[Rollback Last Decree]` button.
 func set_latest_checkpoint(meta: Dictionary) -> void:
 	_latest_checkpoint_meta = meta.duplicate(true) if meta is Dictionary else {}
+	var merged: Array = []
+	if _session != null:
+		merged = _session.list_divine_checkpoints()
+	if not _latest_checkpoint_meta.is_empty():
+		var latest_slot_name: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", ""))).strip_edges()
+		var found_in_merged: bool = false
+		for raw_m in merged:
+			if raw_m is Dictionary and str((raw_m as Dictionary).get("slot_name", (raw_m as Dictionary).get("slot", ""))).strip_edges() == latest_slot_name:
+				found_in_merged = true
+				break
+		if not found_in_merged:
+			merged.push_front(_latest_checkpoint_meta.duplicate(true))
+	_set_checkpoints_internal(merged)
 	_update_rollback_controls()
+
+
+## Updates the full list of stored rotating world-scoped divine checkpoints (up to 3, newest first).
+## Shows the compact Checkpoint Selector dropdown beside `[Rollback]` whenever `> 1` checkpoint exists.
+func set_checkpoints(checkpoints: Array) -> void:
+	_set_checkpoints_internal(checkpoints)
+	_update_rollback_controls()
+
+
+func _set_checkpoints_internal(checkpoints: Array) -> void:
+	var prev_sel: int = _selected_checkpoint_slot
+	_checkpoints_list.clear()
+	var seen_slots: Dictionary = {}
+	for raw_cp in checkpoints:
+		if not (raw_cp is Dictionary):
+			continue
+		var cp: Dictionary = (raw_cp as Dictionary).duplicate(true)
+		var slot_name: String = str(cp.get("slot_name", cp.get("slot", ""))).strip_edges()
+		var slot_idx: int = (
+			int(cp.get("slot", 0))
+			if cp.get("slot") is int
+			else GameSession.parse_divine_checkpoint_slot_index(slot_name)
+		)
+		if slot_name == "" and str(cp.get("path", "")).strip_edges() == "" and slot_idx <= 0:
+			continue
+		if slot_idx <= 0:
+			slot_idx = _checkpoints_list.size() + 1
+		if seen_slots.has(slot_idx):
+			continue
+		seen_slots[slot_idx] = true
+		cp["slot"] = slot_idx
+		if slot_name != "":
+			cp["slot_name"] = slot_name
+		_checkpoints_list.append(cp)
+		if _checkpoints_list.size() >= 3:
+			break
+	if _checkpoints_list.is_empty():
+		_selected_checkpoint_slot = -1
+		return
+	_latest_checkpoint_meta = (_checkpoints_list[0] as Dictionary).duplicate(true)
+	if prev_sel > 0 and seen_slots.has(prev_sel):
+		_selected_checkpoint_slot = prev_sel
+	else:
+		_selected_checkpoint_slot = int((_checkpoints_list[0] as Dictionary).get("slot", -1))
+
+
+## Selects a specific rotating checkpoint slot (`1..3`) in the rollback picker; returns `true` when matched.
+func select_checkpoint_slot(slot: int) -> bool:
+	for cp in _checkpoints_list:
+		if int(cp.get("slot", -1)) == slot:
+			_selected_checkpoint_slot = slot
+			if str(_armed_confirm.get("key", "")) == "rollback_checkpoint":
+				_armed_confirm.clear()
+			_update_rollback_controls()
+			return true
+	return false
+
+
+## Returns the currently selected checkpoint slot index (`1..3`), or `-1` when none exist.
+func get_selected_checkpoint_slot() -> int:
+	if _selected_checkpoint_slot > 0:
+		return _selected_checkpoint_slot
+	if not _checkpoints_list.is_empty():
+		return int((_checkpoints_list[0] as Dictionary).get("slot", -1))
+	if not _latest_checkpoint_meta.is_empty():
+		var sl_v: Variant = _latest_checkpoint_meta.get("slot", "")
+		return int(sl_v) if sl_v is int else GameSession.parse_divine_checkpoint_slot_index(str(sl_v))
+	return -1
+
+
+## Returns the metadata dictionary for the currently selected rollback checkpoint, or `{}` if none.
+func get_selected_checkpoint_meta() -> Dictionary:
+	for cp in _checkpoints_list:
+		if int(cp.get("slot", -1)) == _selected_checkpoint_slot:
+			return cp.duplicate(true)
+	if not _checkpoints_list.is_empty():
+		return (_checkpoints_list[0] as Dictionary).duplicate(true)
+	return _latest_checkpoint_meta.duplicate(true)
+
+
+## Returns the compact Checkpoint Selector dropdown (`OptionButton`) beside `[Rollback]` (for tests & focus wiring).
+func get_checkpoint_selector() -> OptionButton:
+	return _opt_checkpoint_slot
 
 
 ## Displays a visible cooldown warning strip when a decree skipped creating a new divine checkpoint.
@@ -1046,6 +1158,8 @@ func reset_session() -> void:
 	_pre_busy_reply_custom = false
 	_reply_updated_while_busy = false
 	_latest_checkpoint_meta.clear()
+	_checkpoints_list.clear()
+	_selected_checkpoint_slot = -1
 	_cp_cooldown_warn_msg = ""
 	_cp_cooldown_warn_sec = 0
 	_update_rollback_controls()
@@ -1306,36 +1420,88 @@ func _gl(record_id: String, fallback: String, params: Dictionary = {}) -> String
 
 
 func _update_rollback_controls() -> void:
+	var sel_cp: Dictionary = get_selected_checkpoint_meta()
 	var has_cp: bool = (
-		not _latest_checkpoint_meta.is_empty()
+		not sel_cp.is_empty()
 		and (
-			str(_latest_checkpoint_meta.get("slot", "")).strip_edges() != ""
-			or str(_latest_checkpoint_meta.get("path", "")).strip_edges() != ""
+			str(sel_cp.get("slot_name", sel_cp.get("slot", ""))).strip_edges() != ""
+			or str(sel_cp.get("path", "")).strip_edges() != ""
 		)
 	)
-	var cp_yr: int = int(_latest_checkpoint_meta.get("year", 0))
-	var cp_slot: String = str(_latest_checkpoint_meta.get("slot", ""))
+	var multi_cp: bool = _checkpoints_list.size() > 1
+	var cp_yr: int = int(sel_cp.get("year", 0))
+	var cp_slot_name: String = str(sel_cp.get("slot_name", sel_cp.get("slot", "")))
 	var cp_decree: String = str(
-		_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", cp_slot))
+		sel_cp.get("decree_label", sel_cp.get("reason", cp_slot_name))
 	).strip_edges()
 	if cp_decree == "":
-		cp_decree = cp_slot
+		cp_decree = cp_slot_name
+
+	if _opt_checkpoint_slot != null and is_instance_valid(_opt_checkpoint_slot):
+		_syncing_cp_selector = true
+		_opt_checkpoint_slot.clear()
+		_opt_checkpoint_slot.visible = multi_cp
+		_opt_checkpoint_slot.disabled = _busy or not multi_cp
+		_opt_checkpoint_slot.accessibility_name = _gl(
+			"god_rollback_slot_picker_a11y",
+			"Select divine rollback checkpoint"
+		)
+		var picker_tip: String = _gl(
+			"god_rollback_slot_picker_tip",
+			"Choose which stored divine checkpoint (up to 3) to restore."
+		)
+		TooltipLayer.set_tip(_opt_checkpoint_slot, _busy_text() if _busy else picker_tip)
+		if multi_cp:
+			var sel_item_idx: int = 0
+			for i in _checkpoints_list.size():
+				var entry: Dictionary = _checkpoints_list[i]
+				var e_slot: int = int(entry.get("slot", i + 1))
+				var e_yr: int = int(entry.get("year", 0))
+				var e_sn: String = str(entry.get("slot_name", str(e_slot)))
+				var e_dec: String = str(entry.get("decree_label", entry.get("reason", e_sn))).strip_edges()
+				if e_dec == "":
+					e_dec = e_sn
+				var item_lbl: String = _gl(
+					"god_rollback_slot_item_fmt",
+					"#{slot} · Y{year} · {decree}",
+					{"slot": e_slot, "year": e_yr, "decree": e_dec}
+				)
+				_opt_checkpoint_slot.add_item(item_lbl, e_slot)
+				_opt_checkpoint_slot.set_item_metadata(i, e_slot)
+				if e_slot == _selected_checkpoint_slot:
+					sel_item_idx = i
+			_opt_checkpoint_slot.select(sel_item_idx)
+		_syncing_cp_selector = false
+
 	if _btn_rollback_decree != null and is_instance_valid(_btn_rollback_decree):
 		_btn_rollback_decree.disabled = _busy or not has_cp
 		if has_cp:
-			_btn_rollback_decree.text = _gl(
+			if multi_cp:
+				_btn_rollback_decree.size_flags_horizontal = Control.SIZE_SHRINK_END
+				_btn_rollback_decree.custom_minimum_size = Vector2(90.0, 28.0)
+				_btn_rollback_decree.text = _gl("god_rollback_btn_short", "Rollback")
+			else:
+				_btn_rollback_decree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				_btn_rollback_decree.custom_minimum_size = Vector2(0.0, 28.0)
+				_btn_rollback_decree.text = _gl(
+					"god_rollback_btn_with_meta",
+					"Rollback (Y{year} · {decree})",
+					{"year": cp_yr, "decree": cp_decree}
+				)
+			_btn_rollback_decree.accessibility_name = _gl(
 				"god_rollback_btn_with_meta",
 				"Rollback (Y{year} · {decree})",
 				{"year": cp_yr, "decree": cp_decree}
 			)
-			_btn_rollback_decree.accessibility_name = _btn_rollback_decree.text
 			var ready_tip: String = _gl(
 				"god_rollback_tip_ready",
 				"Restore world state prior to {decree} (Year {year}, {slot}).",
-				{"decree": cp_decree, "year": cp_yr, "slot": cp_slot}
+				{"decree": cp_decree, "year": cp_yr, "slot": cp_slot_name}
 			)
 			TooltipLayer.set_tip(_btn_rollback_decree, _busy_text() if _busy else ready_tip)
 		else:
+			_btn_rollback_decree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_btn_rollback_decree.custom_minimum_size = Vector2(0.0, 28.0)
 			_btn_rollback_decree.text = _gl("god_rollback_btn", "Rollback Last Decree")
 			_btn_rollback_decree.accessibility_name = _btn_rollback_decree.text
 			var none_tip: String = _gl(
@@ -1347,11 +1513,14 @@ func _update_rollback_controls() -> void:
 		var show_warn: bool = _cp_cooldown_warn_msg != ""
 		_checkpoint_warn_banner.visible = show_warn
 		if show_warn and _checkpoint_warn_lbl != null:
+			var lat_yr: int = int(_latest_checkpoint_meta.get("year", cp_yr))
+			var lat_slot: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", cp_slot_name)))
+			var lat_dec: String = str(_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))).strip_edges()
 			if _cp_cooldown_warn_sec > 0 and has_cp:
 				_checkpoint_warn_lbl.text = _gl(
 					"god_cp_cooldown_badge",
 					"No new checkpoint ({sec}s cooldown) · Rollback: Y{year} ({decree})",
-					{"sec": _cp_cooldown_warn_sec, "year": cp_yr, "decree": cp_decree}
+					{"sec": _cp_cooldown_warn_sec, "year": lat_yr, "decree": lat_dec}
 				)
 			else:
 				_checkpoint_warn_lbl.text = _cp_cooldown_warn_msg
@@ -1360,16 +1529,17 @@ func _update_rollback_controls() -> void:
 
 
 func _arm_rollback_confirm() -> void:
-	if _busy or _latest_checkpoint_meta.is_empty():
+	var sel_cp: Dictionary = get_selected_checkpoint_meta()
+	if _busy or sel_cp.is_empty():
 		return
-	var cp_yr: int = int(_latest_checkpoint_meta.get("year", 0))
-	var cp_sn: int = int(_latest_checkpoint_meta.get("season", 0))
-	var cp_slot: String = str(_latest_checkpoint_meta.get("slot", ""))
+	var cp_yr: int = int(sel_cp.get("year", 0))
+	var cp_sn: int = int(sel_cp.get("season", 0))
+	var cp_slot_name: String = str(sel_cp.get("slot_name", sel_cp.get("slot", "")))
 	var cp_decree: String = str(
-		_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", cp_slot))
+		sel_cp.get("decree_label", sel_cp.get("reason", cp_slot_name))
 	).strip_edges()
 	if cp_decree == "":
-		cp_decree = cp_slot
+		cp_decree = cp_slot_name
 	var cur_yr: int = cp_yr
 	var cur_sn: int = cp_sn
 	if _session != null:
@@ -1410,7 +1580,7 @@ func _arm_rollback_confirm() -> void:
 		"lines": [impact_line],
 		"confirm_label": _gl("god_rollback_confirm_btn", "Confirm Rollback"),
 		"is_cinnabar": true,
-		"payload": _latest_checkpoint_meta.duplicate(true),
+		"payload": sel_cp.duplicate(true),
 	}
 	_update_rollback_controls()
 
@@ -1432,7 +1602,10 @@ func _sync_rollback_confirm_host(has_cp: bool) -> void:
 			_rollback_confirm_host,
 			"rollback_checkpoint",
 			func() -> void:
+				var sel_slot: int = get_selected_checkpoint_slot()
 				rollback_checkpoint_requested.emit()
+				if sel_slot > 0:
+					rollback_checkpoint_slot_requested.emit(sel_slot)
 		)
 
 
@@ -1979,6 +2152,30 @@ func _build_shell() -> void:
 	_checkpoint_warn_lbl.add_theme_color_override(&"font_color", Color("#FFE5A8"))
 	cpw_row.add_child(_checkpoint_warn_lbl)
 
+	_rollback_row = _W.hbox(root_col, 4, "RollbackRow", true)
+
+	_opt_checkpoint_slot = OptionButton.new()
+	_opt_checkpoint_slot.name = "OptCheckpointSlot"
+	_opt_checkpoint_slot.visible = false
+	_opt_checkpoint_slot.focus_mode = Control.FOCUS_ALL
+	_opt_checkpoint_slot.clip_text = true
+	_opt_checkpoint_slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_opt_checkpoint_slot.custom_minimum_size = Vector2(128.0, 28.0)
+	_opt_checkpoint_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_opt_checkpoint_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_opt_checkpoint_slot.add_theme_font_size_override(&"font_size", 11)
+	_opt_checkpoint_slot.get_popup().max_size = Vector2i(316, 220)
+	_W.style_wood_btn(_opt_checkpoint_slot, false)
+	_opt_checkpoint_slot.item_selected.connect(
+		func(idx: int) -> void:
+			if _syncing_cp_selector or _busy:
+				return
+			var slot_meta: int = int(_opt_checkpoint_slot.get_item_metadata(idx))
+			if slot_meta > 0:
+				select_checkpoint_slot(slot_meta)
+	)
+	_rollback_row.add_child(_opt_checkpoint_slot)
+
 	_btn_rollback_decree = Button.new()
 	_btn_rollback_decree.name = "BtnRollbackDecree"
 	_btn_rollback_decree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1988,11 +2185,11 @@ func _build_shell() -> void:
 	_btn_rollback_decree.add_theme_font_size_override(&"font_size", 11)
 	_btn_rollback_decree.pressed.connect(
 		func() -> void:
-			if _busy or _latest_checkpoint_meta.is_empty():
+			if _busy or get_selected_checkpoint_meta().is_empty():
 				return
 			_arm_rollback_confirm()
 	)
-	root_col.add_child(_btn_rollback_decree)
+	_rollback_row.add_child(_btn_rollback_decree)
 
 	_rollback_confirm_host = VBoxContainer.new()
 	_rollback_confirm_host.name = "RollbackConfirmHost"

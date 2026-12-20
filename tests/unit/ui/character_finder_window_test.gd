@@ -725,3 +725,54 @@ func test_renders_drama_label_accent_pill_instead_of_quiet_when_has_drama() -> v
 	assert_true(drama_lbl != null and drama_lbl.text == "Blood Feud", "renders drama_label ('Blood Feud') instead of 'Quiet' (got '%s')" % (drama_lbl.text if drama_lbl else "null"))
 	var quiet_lbl: Label = row_quiet.find_child("ArcLabel", true, false) as Label
 	assert_true(quiet_lbl != null and quiet_lbl.text == "Quiet", "row with has_drama=false renders 'Quiet' (got '%s')" % (quiet_lbl.text if quiet_lbl else "null"))
+
+
+func test_momentum_reason_sublabel_tooltip_and_widened_arc_column_fit() -> void:
+	var w := _mount_finder("en", Vector2(1180, 680))
+	w.set_sort("momentum")
+	w._apply_query_payload({
+		"total_count": 1,
+		"total_pages": 1,
+		"page": 0,
+		"rows": [
+			{
+				"person_id": "npc_rising_1",
+				"name": "Lâm Thanh Phong",
+				"alive": true,
+				"realm_index": 2,
+				"stage": 2,
+				"sect_id": "s_tx",
+				"sect_name": "Thiên Xu Kiếm Tông",
+				"age": 38.0,
+				"lifespan": 400.0,
+				"active_arc_label": "",
+				"active_milestone_label": "",
+				"has_drama": true,
+				"drama_label": "Claim Sect Elder Seat",
+				"momentum_score": 84.5,
+				"momentum_reason": "Broke into Core Formation at age 38",
+				"memory_count": 6,
+			},
+		],
+	})
+	await get_tree().process_frame
+	assert_eq(w._row_controls.size(), 1)
+	var row0: Control = w._row_controls[0]
+	var mom_lbl: Label = row0.find_child("MomentumReasonLabel", true, false) as Label
+	assert_true(mom_lbl != null, "Rising Fastest sort renders compact MomentumReasonLabel sub-label")
+	assert_eq(mom_lbl.text, "Broke into Core Formation at age 38")
+
+	var name_btn: Button = row0.find_child("NameBtn_npc_rising_1", true, false) as Button
+	var name_tip: Variant = name_btn.get_meta(TooltipLayer.META, null) if name_btn != null else null
+	assert_true(name_tip is Dictionary, "row name button registers TooltipLayer metadata")
+	if name_tip is Dictionary:
+		assert_true(
+			str((name_tip as Dictionary).get("summary", "")).contains("Broke into Core Formation at age 38"),
+			"row tooltip includes momentum_reason: %s" % str((name_tip as Dictionary).get("summary", ""))
+		)
+
+	# Widened COL_W_ARC >= 180 px ensures 'Claim Sect Elder Seat' fits without mid-word clipping
+	var arc_hdr: Control = w.find_child("ColHead_arc", true, false) as Control
+	var drama_pill: Control = row0.find_child("DramaPill", true, false) as Control
+	assert_true(arc_hdr != null and arc_hdr.custom_minimum_size.x >= 180.0, "COL_W_ARC widened >= 180 px (got %.1f)" % (arc_hdr.custom_minimum_size.x if arc_hdr else 0.0))
+	assert_true(drama_pill != null and drama_pill.custom_minimum_size.x >= 180.0, "DramaPill widened >= 180 px so 'Claim Sect Elder Seat' never clips")

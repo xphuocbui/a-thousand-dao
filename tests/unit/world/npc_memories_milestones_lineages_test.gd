@@ -1121,3 +1121,313 @@ func test_avenge_fallen_kin_gate_and_cadence_floor() -> void:
 	assert_eq(ll_lin.size(), 1, "same-season lineage_founded entries deduplicate to 1 row")
 	assert_eq(str((ll_lin[0] as Dictionary).get("detail", "")), "Trương Gia Chi Mạch", "dedup upgrades generic detail to real lineage name")
 
+
+# ---------------------------------------------------------------------------
+# C3-B: Named Spouses/Betrayers via NpcColocationResolver, Lineage Kind in
+# life_ledger.detail, Milestone Repeat Cap & Elder Rank Sync, Rising Prodigy
+# Eligibility, and Dead-Cast Header Preservation (GDScript & Native C++).
+# ---------------------------------------------------------------------------
+
+
+func test_c3b_colocation_resolver_persists_named_spouse_and_betrayer_in_life_ledger() -> void:
+	var gd: GameData = TestFixtures.small_game_data(false, 20, 10, 20)
+	var coloc_script: GDScript = preload("res://src/gameplay/world/npc_colocation_resolver.gd")
+
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var mode_lbl: String = "GDScript" if force_gd else "Native C++"
+
+		# 1. End-to-end through NpcColocationResolver.resolve_season for marriage (dao_lu).
+		var cfg_marry: Dictionary = gd.npc_agency().duplicate(true)
+		cfg_marry["coloc_prob_min"] = 1.0
+		cfg_marry["coloc_prob_max"] = 1.0
+		cfg_marry["coloc_outcome_weights_by_hook"] = {
+			"courtship": {"lethal": 0.0, "spar": 0.0, "bond": 1.0, "trade": 0.0},
+		}
+		var married_found: bool = false
+		for attempt in 40:
+			var db_m := WorldDB.new()
+			db_m.put("places", {"id": "l1", "name": "Azure Peak"})
+			db_m.put("sects", {"id": "s1", "name": "Azure Sect"})
+			db_m.ensure_npc_arcs()
+			db_m.put("people", _make_person("p_bride", {
+				"name": "Lâm Tuyết Nhi",
+				"gender": "female",
+				"age": 24.0,
+				"cast_key": "ck_bride",
+				"realm_index": 2,
+				"sect_id": "s1",
+				"location_id": "l1",
+				"agent": {"tier": 0, "sticky_tier": 0},
+			}))
+			db_m.put("people", _make_person("p_groom", {
+				"name": "Hàn Lập",
+				"gender": "male",
+				"age": 26.0,
+				"cast_key": "ck_groom",
+				"realm_index": 2,
+				"sect_id": "s1",
+				"location_id": "l1",
+				"agent": {"tier": 0, "sticky_tier": 0},
+			}))
+			var arrs_m: Array = [
+				{"pid": "p_bride", "origin_id": "l0", "dest_id": "l1", "goal_id": "seek_master_or_dao_lu", "hook_kind": "courtship", "dest_ref_id": "p_groom"},
+				{"pid": "p_groom", "origin_id": "l0", "dest_id": "l1", "goal_id": "seek_master_or_dao_lu", "hook_kind": "courtship", "dest_ref_id": "p_bride"},
+			]
+			coloc_script.resolve_season(db_m, gd, 4800 + attempt, 7700 + attempt, arrs_m, null, null, cfg_marry)
+			var ll_b: Array = db_m.peek_record("people", "p_bride").get("life_ledger", []) as Array
+			var ll_g: Array = db_m.peek_record("people", "p_groom").get("life_ledger", []) as Array
+			for raw_e in ll_b:
+				var e: Dictionary = raw_e as Dictionary
+				if str(e.get("kind", "")) == "marriage":
+					assert_eq(str(e.get("other_id", "")), "p_groom", "%s: bride marriage ledger stores real other_id" % mode_lbl)
+					assert_eq(str(e.get("other_name", "")), "Hàn Lập", "%s: bride marriage ledger stores real other_name" % mode_lbl)
+					married_found = true
+					break
+			if married_found:
+				var groom_ok: bool = false
+				for raw_eg in ll_g:
+					var eg: Dictionary = raw_eg as Dictionary
+					if str(eg.get("kind", "")) == "marriage":
+						assert_eq(str(eg.get("other_id", "")), "p_bride", "%s: groom marriage ledger stores real other_id" % mode_lbl)
+						assert_eq(str(eg.get("other_name", "")), "Lâm Tuyết Nhi", "%s: groom marriage ledger stores real other_name" % mode_lbl)
+						groom_ok = true
+						break
+				assert_true(groom_ok, "%s: groom also received named marriage ledger entry" % mode_lbl)
+				break
+		assert_true(married_found, "%s: NpcColocationResolver produced named dao_lu marriage in life_ledger" % mode_lbl)
+
+		# 2. End-to-end through NpcColocationResolver.resolve_season for betrayal (coloc_rivalry_spark -> coloc_betrayal).
+		var cfg_bet: Dictionary = gd.npc_agency().duplicate(true)
+		cfg_bet["coloc_prob_min"] = 1.0
+		cfg_bet["coloc_prob_max"] = 1.0
+		cfg_bet["coloc_outcome_weights_by_hook"] = {
+			"sect_duty": {"lethal": 0.0, "spar": 0.0, "bond": 0.0, "trade": 1.0},
+		}
+		var betrayal_found: bool = false
+		for attempt in 60:
+			var db_b := WorldDB.new()
+			db_b.put("places", {"id": "l1", "name": "Azure Peak"})
+			db_b.put("sects", {"id": "s1", "name": "Azure Sect"})
+			db_b.ensure_npc_arcs()
+			db_b.put("people", _make_person("p_bet_a", {
+				"name": "Trần Minh",
+				"cast_key": "ck_bet_a",
+				"realm_index": 2,
+				"sect_id": "s1",
+				"location_id": "l1",
+				"agent": {"tier": 0, "sticky_tier": 0},
+			}))
+			db_b.put("people", _make_person("p_bet_b", {
+				"name": "Lục Vô Song",
+				"cast_key": "ck_bet_b",
+				"realm_index": 2,
+				"sect_id": "s1",
+				"location_id": "l1",
+				"agent": {"tier": 0, "sticky_tier": 0},
+			}))
+			var arrs_b: Array = [
+				{"pid": "p_bet_a", "origin_id": "l0", "dest_id": "l1", "goal_id": "serve_sect", "hook_kind": "sect_duty", "dest_ref_id": "p_bet_b"},
+				{"pid": "p_bet_b", "origin_id": "l0", "dest_id": "l1", "goal_id": "serve_sect", "hook_kind": "sect_duty", "dest_ref_id": "p_bet_a"},
+			]
+			coloc_script.resolve_season(db_b, gd, 4900 + attempt, 8800 + attempt, arrs_b, null, null, cfg_bet)
+			var ll_a: Array = db_b.peek_record("people", "p_bet_a").get("life_ledger", []) as Array
+			var ll_b2: Array = db_b.peek_record("people", "p_bet_b").get("life_ledger", []) as Array
+			for raw_e in ll_a:
+				var e: Dictionary = raw_e as Dictionary
+				if str(e.get("kind", "")) == "betrayal":
+					assert_eq(str(e.get("other_id", "")), "p_bet_b", "%s: actor A betrayal ledger stores real other_id" % mode_lbl)
+					assert_eq(str(e.get("other_name", "")), "Lục Vô Song", "%s: actor A betrayal ledger stores real other_name" % mode_lbl)
+					betrayal_found = true
+					break
+			if betrayal_found:
+				var b_ok: bool = false
+				for raw_eb in ll_b2:
+					var eb: Dictionary = raw_eb as Dictionary
+					if str(eb.get("kind", "")) == "betrayal":
+						assert_eq(str(eb.get("other_id", "")), "p_bet_a", "%s: actor B betrayal ledger stores real other_id" % mode_lbl)
+						assert_eq(str(eb.get("other_name", "")), "Trần Minh", "%s: actor B betrayal ledger stores real other_name" % mode_lbl)
+						b_ok = true
+						break
+				assert_true(b_ok, "%s: actor B also received named betrayal ledger entry" % mode_lbl)
+				break
+		assert_true(betrayal_found, "%s: NpcColocationResolver produced named betrayal in life_ledger" % mode_lbl)
+
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c3b_lineage_founded_stores_lineage_kind_in_life_ledger_detail() -> void:
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db.put("sects", {"id": "s1", "name": "Azure Sect"})
+	db.put("people", _make_person("p_blood_f", {"name": "Mộ Dung Thanh", "cast_key": "ck_bf", "realm_index": 3}))
+	db.put("people", _make_person("p_sumon_f", {"name": "Bạch Vân Tử", "cast_key": "ck_sf", "realm_index": 3}))
+
+	_Lineages.register_lineage(db, "p_blood_f", _Lineages.KIND_BLOOD, "Mộ Dung Thế Gia", 1215, "s1", 25.0, true, 1)
+	_Lineages.register_lineage(db, "p_sumon_f", _Lineages.KIND_SU_MON, "Bạch Vân Nhất Mạch", 1216, "s1", 25.0, true, 2)
+
+	var ll_blood: Array = db.peek_record("people", "p_blood_f").get("life_ledger", []) as Array
+	var ll_sumon: Array = db.peek_record("people", "p_sumon_f").get("life_ledger", []) as Array
+	assert_eq(ll_blood.size(), 1, "blood lineage founder has 1 life_ledger entry")
+	assert_eq(ll_sumon.size(), 1, "su_mon lineage founder has 1 life_ledger entry")
+	assert_true(str((ll_blood[0] as Dictionary).get("detail", "")).begins_with("blood:"), "blood lineage_founded stores 'blood:' in life_ledger.detail (got '%s')" % str((ll_blood[0] as Dictionary).get("detail", "")))
+	assert_true(str((ll_sumon[0] as Dictionary).get("detail", "")).begins_with("su_mon:"), "su_mon lineage_founded stores 'su_mon:' in life_ledger.detail (got '%s')" % str((ll_sumon[0] as Dictionary).get("detail", "")))
+
+	# Also verify NpcMemories.record_memory fallback stores lineage_kind ("blood" vs "su_mon") in detail.
+	db.put("people", _make_person("p_mem_bl", {"name": "Tiêu Viêm", "cast_key": "ck_mbl", "realm_index": 2}))
+	db.put("people", _make_person("p_mem_sm", {"name": "Dược Lão", "cast_key": "ck_msm", "realm_index": 3}))
+	_Memories.record_memory(db, "p_mem_bl", "founded_clan", "e_mbl", "mem.founded_clan", {"lineage_parts": {"kind": "blood", "founder": "Tiêu"}}, 1220, 0)
+	_Memories.record_memory(db, "p_mem_sm", "founded_clan", "e_msm", "mem.founded_clan", {"lineage_kind": "su_mon", "lineage_name": "Dược Trần Sư Môn"}, 1221, 1)
+	var det_mbl: String = str((db.peek_record("people", "p_mem_bl")["life_ledger"] as Array)[0].get("detail", ""))
+	var det_msm: String = str((db.peek_record("people", "p_mem_sm")["life_ledger"] as Array)[0].get("detail", ""))
+	assert_eq(det_mbl, "blood", "record_memory founded_clan stores 'blood' in life_ledger.detail")
+	assert_eq(det_msm, "su_mon:Dược Trần Sư Môn", "record_memory su_mon stores 'su_mon:<name>' in life_ledger.detail")
+
+
+func test_c3b_milestone_repeat_cap_and_claim_sect_elder_seat_rank_sync() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var cfg: Dictionary = _Milestones._milestone_cfg(gd)
+	var kinds_cfg: Array = cfg["milestone_kinds"] as Array
+
+	# 1. Per-kind repeat cap (<= 2 per lifetime) enforced identically in BOTH GDScript and Native C++!
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Azure Peak"})
+	db.put("sects", {"id": "s1", "name": "Azure Sect"})
+	db.put("people", _make_person("p_cap", {
+		"name": "Hàn Thanh",
+		"realm_index": 2,
+		"sect_id": "s1",
+		"sect_rank": "noi_mon",
+		"npc_traits": {"personality": ["reclusive", "calm", "patient"], "gained": []},
+		"agent": {
+			"tier": 0,
+			"sticky_tier": 2,
+			"milestone_counts": {
+				_Milestones.KIND_SECLUSION_TRIAL: 2,
+				_Milestones.KIND_RUIN_PILGRIMAGE: 2,
+			},
+		},
+	}))
+	var people_tbl: Dictionary = db.table_view("people")
+	var pids := PackedStringArray(["p_cap"])
+	for s_i in 60:
+		var sa: int = 5000 + s_i
+		var k_gd: String = _Milestones._pick_milestone_kind(db, people_tbl["p_cap"] as Dictionary, "p_cap", sa, 1, gd, 1.0)
+		assert_true(k_gd != _Milestones.KIND_SECLUSION_TRIAL, "GDScript never picks capped seclusion_trial (count=2)")
+		assert_true(k_gd != _Milestones.KIND_RUIN_PILGRIMAGE, "GDScript never picks capped ruin_pilgrimage (count=2)")
+		var nat_pk: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(people_tbl, pids, sa, 1, 1.0, kinds_cfg)
+		assert_false(nat_pk.is_empty(), "native milestone_pick_kinds_batch succeeded")
+		assert_eq(str((nat_pk["chosen_kinds"] as Dictionary)["p_cap"]), k_gd, "Native C++ <-> GDScript repeat-cap parity at s=%d" % sa)
+
+	# 2. When ALL eligible kinds reach 2 completions, picker returns "" (strict <= 2 per kind per lifetime).
+	var all_capped := {}
+	for k in _Milestones.ALL_KINDS:
+		all_capped[k] = 2
+	(db.peek_record("people", "p_cap")["agent"] as Dictionary)["milestone_counts"] = all_capped
+	var k_none_gd: String = _Milestones._pick_milestone_kind(db, people_tbl["p_cap"] as Dictionary, "p_cap", 5100, 1, gd, 1.0)
+	assert_eq(k_none_gd, "", "GDScript returns '' when all milestone kinds reached lifetime cap of 2")
+	var nat_none: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(people_tbl, pids, 5100, 1, 1.0, kinds_cfg)
+	assert_eq(str((nat_none["chosen_kinds"] as Dictionary)["p_cap"]), "", "Native C++ returns '' when all milestone kinds reached lifetime cap of 2")
+
+	# 3. claim_sect_elder_seat promotes a noi_mon active sect member cleanly to truong_lao (and increments milestone_counts)!
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db_e := WorldDB.new()
+		db_e.put("places", {"id": "l1", "name": "Azure Peak"})
+		db_e.put("sects", {"id": "s1", "name": "Azure Sect"})
+		db_e.put("people", _make_person("p_claim", {
+			"name": "Lý Thanh Phong",
+			"realm_index": 3,
+			"sect_id": "s1",
+			"sect_rank": "noi_mon",
+			"power": 5000.0,
+			"agent": {"tier": 0, "sticky_tier": 2},
+		}))
+		db_e.put("people", _make_person("p_old_elder", {
+			"name": "Tôn Trưởng Lão",
+			"realm_index": 1,
+			"sect_id": "s1",
+			"sect_rank": "truong_lao",
+			"power": 100.0,
+		}))
+		var promoted: bool = false
+		for sa_off in 20:
+			var sa0: int = 5200 + sa_off * 10
+			db_e.peek_record("people", "p_claim")["sect_rank"] = "noi_mon"
+			_Milestones.start_milestone(db_e, "p_claim", _Milestones.KIND_CLAIM_SECT_ELDER_SEAT, sa0, 1300 + sa_off, 0, 3, {}, gd)
+			var r_out: Dictionary = _Milestones.resolve_milestone(db_e, "p_claim", sa0 + 3, 1300 + sa_off, 3, null, gd)
+			if str(r_out.get("outcome", "")) == "usurped_elder":
+				assert_eq(str(db_e.peek_record("people", "p_claim").get("sect_rank", "")), "truong_lao", "claim_sect_elder_seat promotes noi_mon directly to truong_lao (force_gd=%s)" % str(force_gd))
+				var mc_e: Dictionary = (db_e.peek_record("people", "p_claim")["agent"] as Dictionary).get("milestone_counts", {}) as Dictionary
+				assert_true(int(mc_e.get(_Milestones.KIND_CLAIM_SECT_ELDER_SEAT, 0)) >= 1, "milestone_counts incremented on completion")
+				promoted = true
+				break
+		assert_true(promoted, "claim_sect_elder_seat succeeded and promoted sect_rank to truong_lao (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c3b_rising_foundation_prodigy_ledger_eligibility_and_dead_cast_header_preservation() -> void:
+	# 1. Rising Foundation prodigy (realm == 1, potential >= 0.72 / is_prodigy / active arc / active milestone) is eligible,
+	#    while generic Luyện Khí (realm == 0) and stagnant Trúc Cơ (realm == 1, potential < 0.72) farmers stay excluded!
+	var p_prodigy := {"id": "p_prod", "alive": true, "realm_index": 1, "potential": 0.78}
+	var p_is_prod := {"id": "p_ispr", "alive": true, "realm_index": 1, "is_prodigy": true}
+	var p_arc_fnd := {"id": "p_arcf", "alive": true, "realm_index": 1, "agent": {"tier": 2, "arc_id": "arc_1"}}
+	var p_ms_fnd := {"id": "p_msf", "alive": true, "realm_index": 1, "agent": {"tier": 2, "milestone": {"kind": "seclusion_trial"}}}
+	var p_farmer_lk := {"id": "p_flk", "alive": true, "realm_index": 0, "potential": 0.90}
+	var p_farmer_tc := {"id": "p_ftc", "alive": true, "realm_index": 1, "potential": 0.45}
+
+	assert_true(_Memories.is_life_ledger_eligible(p_prodigy), "realm==1 with potential>=0.72 is life_ledger eligible")
+	assert_true(_Memories.is_life_ledger_eligible(p_is_prod), "realm==1 with is_prodigy==true is life_ledger eligible")
+	assert_true(_Memories.is_life_ledger_eligible(p_arc_fnd), "realm==1 active arc participant is life_ledger eligible")
+	assert_true(_Memories.is_life_ledger_eligible(p_ms_fnd), "realm==1 active milestone participant is life_ledger eligible")
+	assert_false(_Memories.is_life_ledger_eligible(p_farmer_lk), "generic Luyện Khí (realm==0) stays excluded from life_ledger")
+	assert_false(_Memories.is_life_ledger_eligible(p_farmer_tc), "stagnant ordinary Trúc Cơ (realm==1, potential<0.72) stays excluded")
+
+	# 2. Dead cast record carrying life_ledger preserves npc_traits.personality, milestone_founded_clan,
+	#    and signature_forged_item_name across cast_compacted AND SAVE_VERSION = 3 save/load roundtrip!
+	var pruning_script: GDScript = preload("res://src/gameplay/world/world_ticker_pruning.gd")
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Azure Peak"})
+	db.put("people", {
+		"id": "p_dead_legend",
+		"name": "Cố Trường Thanh",
+		"alive": false,
+		"is_player": false,
+		"is_beast": false,
+		"cast_key": "ck_co",
+		"fixed": true,
+		"created_by": "cast",
+		"realm_index": 3,
+		"death_year": 1220,
+		"npc_traits": {"personality": ["ambitious", "loyal", "calm"], "gained": [], "fate": []},
+		"milestone_founded_clan": true,
+		"signature_forged_item_name": "Co Azure Lotus Blade",
+		"agent": {"state": "IDLE", "tier": 0},
+		"techniques": {"t1": {}},
+		"tree_nodes": [1, 2, 3],
+		"life_ledger": [
+			{"y": 1208, "sn": 1, "kind": "lineage_founded", "other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "blood:Cố Gia Chi Mạch", "ev_id": "e_lin"},
+			{"y": 1212, "sn": 2, "kind": "relic_forged", "other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1", "item_name": "Co Azure Lotus Blade", "detail": "forged_relic", "ev_id": "e_rel"},
+		],
+	})
+	var slimmed: int = pruning_script.compact_dead_cast_records(db, 1260, 30, {})
+	assert_eq(slimmed, 1, "dead legend cast record was cast-compacted")
+	var rec: Dictionary = db.peek_record("people", "p_dead_legend")
+	assert_true(bool(rec.get("cast_compacted", false)), "dead legend marked cast_compacted=true")
+	assert_false(rec.has("tree_nodes"), "heavy tree_nodes stripped on dead legend")
+	assert_true(rec.get("npc_traits") is Dictionary, "dead legend preserved npc_traits")
+	assert_eq(Array((rec["npc_traits"] as Dictionary).get("personality", [])), ["ambitious", "loyal", "calm"], "dead legend preserved personality traits")
+	assert_true(bool(rec.get("milestone_founded_clan", false)), "dead legend preserved milestone_founded_clan == true")
+	assert_eq(str(rec.get("signature_forged_item_name", "")), "Co Azure Lotus Blade", "dead legend preserved signature_forged_item_name")
+
+	# Verify SAVE_VERSION = 3 save/load roundtrip preserves all three on BOTH Native C++ and GDScript!
+	var snap: Dictionary = db.to_dict(true)
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var rel: WorldDB = WorldDB.from_dict(snap.duplicate(true), true, false)
+		var r2: Dictionary = rel.peek_record("people", "p_dead_legend")
+		assert_eq(Array((r2.get("npc_traits", {}) as Dictionary).get("personality", [])), ["ambitious", "loyal", "calm"], "roundtrip preserved personality traits (force_gd=%s)" % str(force_gd))
+		assert_true(bool(r2.get("milestone_founded_clan", false)), "roundtrip preserved milestone_founded_clan (force_gd=%s)" % str(force_gd))
+		assert_eq(str(r2.get("signature_forged_item_name", "")), "Co Azure Lotus Blade", "roundtrip preserved signature_forged_item_name (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+

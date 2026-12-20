@@ -81,6 +81,8 @@ const _DEAD_CAST_MAX_MEMORIES := 16
 const _OBSERVER_ARCHIVED_EVENTS_CAP := 256
 const _LIVING_NPC_UNEQUIPPED_CAP := 1
 const _LIVING_CAST_UNEQUIPPED_CAP := 3
+const _S11_SHARD_BUCKETS := 4
+const _S11_SHARD_MIN_SIZE := 64
 const _DEAD_CAST_STRIP_KEYS: PackedStringArray = [
 	"techniques",
 	"main_tech",
@@ -252,6 +254,30 @@ const _STUB_KEEP_KEYS: PackedStringArray = [
 	"ever_joined_sect",
 	"player_milestones",
 ]
+
+
+## O(1) allocation-free deterministic shard bucket in `[0, shard_count - 1]` for a person id
+## (identical across Native, GDScript, and save/reload; NEVER reads `observer_watched`).
+static func _pid_shard_bucket(pid: String, shard_count: int = _S11_SHARD_BUCKETS) -> int:
+	if shard_count <= 1 or pid.is_empty():
+		return 0
+	var n_len: int = pid.length()
+	if n_len >= 2 and pid.unicode_at(0) == 112:  # 'p' + integer suffix (standard "p1234" IDs)
+		var val: int = 0
+		var all_digits: bool = true
+		for i in range(1, n_len):
+			var c: int = pid.unicode_at(i)
+			if c >= 48 and c <= 57:
+				val = val * 10 + (c - 48)
+			else:
+				all_digits = false
+				break
+		if all_digits:
+			return posmod(val, shard_count)
+	var acc: int = 2166136261
+	for i in n_len:
+		acc = ((acc ^ pid.unicode_at(i)) * 16777619) & 0x7FFFFFFF
+	return posmod(acc, shard_count)
 
 
 static func _get_s11_protected_entities(
@@ -502,20 +528,38 @@ static func compact_dead_strangers(
 				BuildGenerator.evict_people_from_power_cache(db_id_c, compacted_ids)
 				TalentPlace.evict_people_from_n_eff_cache(db_id_c, compacted_ids)
 				MarketEval.evict_people_from_npc_caches(db_id_c, compacted_ids)
-	# Always run dead cast/history slimming and mundane dead/unowned item GC deterministically every Spring,
-	# and run living-NPC excess unequipped clutter compaction biennially (`year % 2 == 0`) to cut S11 overhead
-	# in half while keeping Y1400 saves comfortably below budget.
-	compact_dead_cast_records(db, year, maxi(retain_full_years, _DEAD_CAST_RETAIN_YEARS), s11_ctx)
+	# Amortize dead cast/history slimming and living-NPC item clutter compaction cleanly across
+	# 4 deterministic annual shard buckets (`posmod(year, 4)`) once tables exceed `_S11_SHARD_MIN_SIZE`,
+	# eliminating late-game Y1380 even-year Spring spikes while preserving 100% Native <-> GDScript parity
+	# and keeping Y1400 saves comfortably below 39 MiB.
+	var cast_shard: int = posmod(year, _S11_SHARD_BUCKETS) if dead_uncompacted.size() >= _S11_SHARD_MIN_SIZE else -1
+	compact_dead_cast_records(
+		db,
+		year,
+		maxi(retain_full_years, _DEAD_CAST_RETAIN_YEARS),
+		s11_ctx,
+		cast_shard,
+		_S11_SHARD_BUCKETS if cast_shard >= 0 else 1
+	)
 	db.gc_mundane_dead_and_unowned_items(year, lost_decay_years)
-	if year % 2 == 0:
-		compact_living_npc_item_clutter(db, player_id, _LIVING_NPC_UNEQUIPPED_CAP, _LIVING_CAST_UNEQUIPPED_CAP)
+	var clutter_shard: int = posmod(year, _S11_SHARD_BUCKETS)
+	compact_living_npc_item_clutter(
+		db,
+		player_id,
+		_LIVING_NPC_UNEQUIPPED_CAP,
+		_LIVING_CAST_UNEQUIPPED_CAP,
+		clutter_shard,
+		_S11_SHARD_BUCKETS
+	)
 	return compacted_ids.size()
 
 
-## S11 Spring-only conservation-safe living-NPC item clutter compaction (`Backlog #12`, Rule 14):
-## Runs biennially (`year % 2 == 0`) to recycle excess low-tier unequipped mundane clutter inherited/hoarded
-## above per-NPC caps (`<= 1` ordinary NPCs / `0` for Qi Refining & Foundation Establishment, `<= 3` cast/history NPCs),
-## keeping the highest-tier / highest-value items.
+## S11 conservation-safe living-NPC item clutter compaction (`Backlog #12`, Rule 14):
+## Amortizes across 4 deterministic shard buckets (`shard_idx in [0, shard_count - 1]`) in Spring S11
+## (or scans all owners when `shard_idx < 0` or `owner_ix.size() < _S11_SHARD_MIN_SIZE`) to recycle
+## excess low-tier unequipped mundane clutter inherited/hoarded above per-NPC caps (`<= 1` ordinary NPCs /
+## `0` for Qi Refining & Foundation Establishment, `<= 3` cast/history NPCs), keeping the highest-tier /
+## highest-value items.
 ## Strictly preserves: player/prior-player items, equipped/natal/slotted items, `bound`, `consigned`,
 ## `reserved`, `shelf_protected`, `divine_touched`, `player_origin`/`player_crafted`, open-quest items,
 ## unique/legendary/named/relic/provenance/ledger/active-arc items, and tier >= 3 / grade >= 4 / Thiên giai.
@@ -525,7 +569,9 @@ static func compact_living_npc_item_clutter(
 	db: WorldDB,
 	player_id: String = "",
 	npc_cap: int = _LIVING_NPC_UNEQUIPPED_CAP,
-	cast_cap: int = _LIVING_CAST_UNEQUIPPED_CAP
+	cast_cap: int = _LIVING_CAST_UNEQUIPPED_CAP,
+	shard_idx: int = -1,
+	shard_count: int = 1
 ) -> int:
 	if db == null or npc_cap < 0:
 		return 0
@@ -538,15 +584,18 @@ static func compact_living_npc_item_clutter(
 	if owner_ix.is_empty():
 		return 0
 
+	var use_shard: bool = shard_idx >= 0 and shard_count > 1 and owner_ix.size() >= _S11_SHARD_MIN_SIZE
 	var people_tbl: Dictionary = db.table_view("people")
 	var living_tbl: Dictionary = db.living_table_view()
 	var eff_player_id: String = player_id if player_id != "" else db.player_id()
 
-	# Fast scan: collect only living non-player NPC owners whose raw item count exceeds their cap.
+	# Fast scan: collect only living non-player NPC owners in this shard whose raw item count exceeds their cap.
 	var hoarder_ids: Array[String] = []
 	for raw_oid in owner_ix:
 		var oid: String = raw_oid as String if raw_oid is String else str(raw_oid)
 		if oid == "" or oid == eff_player_id or oid.contains(":"):
+			continue
+		if use_shard and _pid_shard_bucket(oid, shard_count) != shard_idx:
 			continue
 		if not living_tbl.has(oid):
 			continue
@@ -804,7 +853,9 @@ static func compact_dead_cast_records(
 	db: WorldDB,
 	year: int,
 	retain_cast_years: int = _DEAD_CAST_RETAIN_YEARS,
-	s11_ctx: Dictionary = {}
+	s11_ctx: Dictionary = {},
+	shard_idx: int = -1,
+	shard_count: int = 1
 ) -> int:
 	if db == null or retain_cast_years <= 0:
 		return 0
@@ -812,6 +863,7 @@ static func compact_dead_cast_records(
 	var dead_uncompacted: Dictionary = db.dead_uncompacted_view()
 	if dead_uncompacted.is_empty():
 		return 0
+	var use_shard: bool = shard_idx >= 0 and shard_count > 1 and dead_uncompacted.size() >= _S11_SHARD_MIN_SIZE
 	var people_tbl: Dictionary = db.table_view("people")
 	var living_tbl: Dictionary = db.living_table_view()
 	var world_view: Dictionary = db.table_view("world")
@@ -819,85 +871,15 @@ static func compact_dead_cast_records(
 	if player_id == "":
 		player_id = db.player_id()
 
-	# Build Rule 19 exemption set (player, prior players, met-by-player, past ties, protected ids,
-	# open quests/stories/flags, and active NPC arcs), using s11_ctx whenever available.
-	var exempt_ids: Dictionary = {}
-	if player_id != "":
-		exempt_ids[player_id] = true
-		_add_met_list(exempt_ids, people_tbl.get(player_id, null))
-	var tick_met_v: Variant = s11_ctx.get("tick_met_set", null)
-	if tick_met_v is Dictionary:
-		for mid in tick_met_v as Dictionary:
-			var sm: String = str(mid)
-			if sm != "":
-				exempt_ids[sm] = true
-	var prot_v: Variant = s11_ctx.get("protected_person_ids", null)
-	if prot_v is Dictionary:
-		for ppid in prot_v as Dictionary:
-			var sp: String = str(ppid)
-			if sp != "":
-				exempt_ids[sp] = true
-	var pt_v: Variant = s11_ctx.get("past_ties", null)
-	if pt_v is Array:
-		for pt in pt_v as Array:
-			_mark_past_tie_entity(exempt_ids, pt)
-	for pl_id in db.dead_players_view():
-		var spl: String = str(pl_id)
-		if spl != "":
-			exempt_ids[spl] = true
-			_add_met_list(exempt_ids, people_tbl.get(spl, null))
-	var prior_ids_for_met: Dictionary = {}
-	for wk in ["w_meta", "w_codex", "w_lives", "codex"]:
-		var wrec: Dictionary = db.peek_record("world", wk)
-		if wrec.is_empty():
-			continue
-		var ld_id: String = str(wrec.get("last_death_player_id", ""))
-		if ld_id != "":
-			exempt_ids[ld_id] = true
-			prior_ids_for_met[ld_id] = true
-		for pk in ["prior_player_ids", "prior_lives", "lives"]:
-			if wrec.get(pk, null) is Array:
-				for entry in wrec[pk] as Array:
-					_mark_past_tie_entity(exempt_ids, entry)
-					_mark_past_tie_entity(prior_ids_for_met, entry)
-		if wrec.get("past_ties", null) is Array:
-			for entry in wrec["past_ties"] as Array:
-				_mark_past_tie_entity(exempt_ids, entry)
-	for ppid in prior_ids_for_met:
-		_add_met_list(exempt_ids, people_tbl.get(ppid, null))
-	for raw_q in db.all("quests"):
-		if not (raw_q is Dictionary):
-			continue
-		var q: Dictionary = raw_q as Dictionary
-		if str(q.get("status", "")) in ["completed", "failed", "expired", "abandoned", "cancelled"]:
-			continue
-		for fk in ["offerer_id", "target_id", "npc_id", "root_id"]:
-			var fv: String = str(q.get(fk, ""))
-			if fv != "":
-				exempt_ids[fv] = true
-		_add_scopes(exempt_ids, q)
-	for raw_st in db.all("event_stories"):
-		if not (raw_st is Dictionary) or str((raw_st as Dictionary).get("status", "")) != "active":
-			continue
-		var srec: Dictionary = raw_st as Dictionary
-		var rid: String = str(srec.get("root_id", ""))
-		if rid != "":
-			exempt_ids[rid] = true
-		_add_scopes(exempt_ids, srec)
-	for raw_fl in db.all("event_flags"):
-		if not (raw_fl is Dictionary):
-			continue
-		var sc_id: String = str((raw_fl as Dictionary).get("scope_id", ""))
-		if sc_id != "" and sc_id != "world":
-			exempt_ids[sc_id] = true
-	var active_arc_pids: Dictionary = _collect_active_arc_person_ids(world_view)
-	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(world_view)
-
-	var slimmed_ids: Array = []
+	# Cheap shard pre-filter BEFORE building Rule 19 exemption maps: eliminates work on empty shards
+	# and avoids scanning quests/stories/flags/event_index for recently dead records.
+	var pre_candidates: Array = []
 	var dead_keys: Array = dead_uncompacted.keys()
 	for raw_pid in dead_keys:
 		var pid: String = raw_pid as String if raw_pid is String else str(raw_pid)
-		if pid == "" or exempt_ids.has(pid) or active_arc_pids.has(pid):
+		if pid == "":
+			continue
+		if use_shard and _pid_shard_bucket(pid, shard_count) != shard_idx:
 			continue
 		var rec_v: Variant = people_tbl.get(pid, null)
 		if not (rec_v is Dictionary):
@@ -916,10 +898,6 @@ static func compact_dead_cast_records(
 			or int(p.get("attitude", 0)) != 0
 		):
 			continue
-		# Explicit allow-list: cast/fixed/history records — plus dead non-cast records retained
-		# solely for `has_ledger_or_biography_milestone` (excluding hoa_than_root_tier / player_milestones) —
-		# are eligible for legend slimming past 30y (preserves identity, lineage, death metadata,
-		# milestone flags, and <= 16 memories; strips heavy combat/build/diagram/agent blobs).
 		var pm_v: Variant = p.get("player_milestones", null)
 		var has_pl_ms: bool = pm_v is Dictionary and not (pm_v as Dictionary).is_empty()
 		var is_biography_ms_only: bool = (
@@ -939,17 +917,7 @@ static func compact_dead_cast_records(
 			and int(p.get("hoa_than_root_tier", 0)) <= 0
 			and not has_pl_ms
 		)
-		# Preserve dead strangers retained solely by Observer memorials (`watch_only_retained_dead`
-		# in `sim_projection_hash`) so memorial retention & FIFO-64 compaction release work cleanly
-		# while keeping watched vs unwatched `sim_projection_hash` 100% bit-identical.
-		if is_long_dead_noncast and (bool(p.get("observer_watched", false)) or obs_watched_ids.has(pid)):
-			if not _has_chronicle_or_biography_event(db, pid, player_id):
-				continue
-		var is_cast_or_history: bool = is_true_cast_or_history or is_biography_ms_only or is_long_dead_noncast
-		if not is_cast_or_history:
-			continue
-		var ag_v: Variant = p.get("agent", null)
-		if ag_v is Dictionary and str((ag_v as Dictionary).get("arc_id", "")).strip_edges() != "":
+		if not (is_true_cast_or_history or is_biography_ms_only or is_long_dead_noncast):
 			continue
 		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
 		var eff_retain_yrs: int = (
@@ -959,6 +927,45 @@ static func compact_dead_cast_records(
 		)
 		if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= eff_retain_yrs:
 			continue
+		var ag_v: Variant = p.get("agent", null)
+		if ag_v is Dictionary and str((ag_v as Dictionary).get("arc_id", "")).strip_edges() != "":
+			continue
+		pre_candidates.append([pid, p, is_true_cast_or_history, is_long_dead_noncast])
+	if pre_candidates.is_empty():
+		return 0
+
+	# Build Rule 19 exemption set (reusing cached s11_ctx["protected_entities"] whenever available!).
+	var tick_met_v: Variant = s11_ctx.get("tick_met_set", null)
+	var tick_met_d: Dictionary = tick_met_v as Dictionary if tick_met_v is Dictionary else {}
+	var prot_v: Variant = s11_ctx.get("protected_person_ids", null)
+	var prot_d: Dictionary = prot_v as Dictionary if prot_v is Dictionary else {}
+	var pt_v: Variant = s11_ctx.get("past_ties", null)
+	var pt_a: Array = pt_v as Array if pt_v is Array else []
+	var exempt_ids: Dictionary = _get_s11_protected_entities(db, player_id, tick_met_d, pt_a, prot_d, s11_ctx)
+	var dead_player_exempt: Dictionary = {}
+	for pl_id in db.dead_players_view():
+		var spl: String = str(pl_id)
+		if spl != "":
+			dead_player_exempt[spl] = true
+			_add_met_list(dead_player_exempt, people_tbl.get(spl, null))
+	var active_arc_pids: Dictionary = _collect_active_arc_person_ids(world_view)
+	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(world_view)
+
+	var slimmed_ids: Array = []
+	for cand_row in pre_candidates:
+		var row: Array = cand_row as Array
+		var pid: String = row[0] as String
+		if exempt_ids.has(pid) or dead_player_exempt.has(pid) or active_arc_pids.has(pid):
+			continue
+		var p: Dictionary = row[1] as Dictionary
+		var is_true_cast_or_history: bool = bool(row[2])
+		var is_long_dead_noncast: bool = bool(row[3])
+		# Preserve dead strangers retained solely by Observer memorials (`watch_only_retained_dead`
+		# in `sim_projection_hash`) so memorial retention & FIFO-64 compaction release work cleanly
+		# while keeping watched vs unwatched `sim_projection_hash` 100% bit-identical.
+		if is_long_dead_noncast and (bool(p.get("observer_watched", false)) or obs_watched_ids.has(pid)):
+			if not _has_chronicle_or_biography_event(db, pid, player_id):
+				continue
 		# Exempt dead records still tied to any living person.
 		var tied_to_living: bool = false
 		for t_v in db.ties_of_any(pid):

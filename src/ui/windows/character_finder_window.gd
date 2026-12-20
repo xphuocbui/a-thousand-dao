@@ -31,13 +31,13 @@ const SECT_LOOSE_FILTER := "__loose__"
 # Shared wide-mode column widths so header labels align 1-to-1 over every table row cell.
 const COL_W_PORTRAIT: float = 34.0
 const COL_W_NAME_MIN: float = 110.0
-const COL_W_REALM: float = 228.0
-const COL_W_SECT: float = 144.0
-const COL_W_AGE: float = 72.0
-const COL_W_ARC: float = 128.0
-const COL_W_MEMORIES: float = 62.0
-const COL_W_ACTIONS_OBS: float = 276.0
-const COL_W_ACTIONS_MORTAL: float = 180.0
+const COL_W_REALM: float = 178.0
+const COL_W_SECT: float = 132.0
+const COL_W_AGE: float = 64.0
+const COL_W_ARC: float = 196.0
+const COL_W_MEMORIES: float = 66.0
+const COL_W_ACTIONS_OBS: float = 272.0
+const COL_W_ACTIONS_MORTAL: float = 172.0
 
 const PRESET_IDS: Array[String] = [
 	"top_titans",
@@ -1187,6 +1187,20 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		drama_disp = _cf("drama_active_fallback")
 	var drama_text: String = drama_disp if has_drama else _cf("arc_none")
 	var mem_cnt: int = maxi(0, int(r.get("memory_count", 0)))
+	var mom_reason: String = str(r.get("momentum_reason", "")).strip_edges()
+	if mom_reason == "" and _sort_by == "momentum":
+		if arc_label != "":
+			mom_reason = arc_label
+		elif ms_label != "":
+			mom_reason = ms_label
+		elif extra_drama_label != "":
+			mom_reason = extra_drama_label
+		elif r_idx >= 2 and age_i < 60:
+			mom_reason = _cf("momentum_reason_young_realm", {"realm": _realm_name(r_idx, true)})
+		else:
+			var m_sc: float = float(r.get("momentum_score", 0.0))
+			if m_sc > 0.0:
+				mom_reason = _cf("momentum_reason_score_fmt", {"score": _fmt_int(int(roundf(m_sc)))})
 	var is_watched: bool = bool(r.get("watched", false))
 	var pf_v: Variant = r.get("portrait_fields", r.get("portrait", {}))
 	var pf: Dictionary = pf_v as Dictionary if pf_v is Dictionary else {}
@@ -1232,19 +1246,22 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	)
 	h.add_child(med)
 
+	var tip_summary: String = _cf(
+		"row_tip_summary",
+		{
+			"place": place_name if place_name != "" else _cf("unknown_place"),
+			"memories": _fmt_int(mem_cnt),
+		}
+	)
+	if mom_reason != "":
+		tip_summary += "\n" + _cf("momentum_reason_tip_fmt", {"reason": mom_reason})
 	var tip_dict: Dictionary = {
 		"title": pname,
 		"fact": _cf(
 			"row_tip_fact",
 			{"realm": realm_full, "sect": sect_disp, "age": _fmt_int(age_i), "lifespan": _fmt_int(span_i)}
 		),
-		"summary": _cf(
-			"row_tip_summary",
-			{
-				"place": place_name if place_name != "" else _cf("unknown_place"),
-				"memories": _fmt_int(mem_cnt),
-			}
-		),
+		"summary": tip_summary,
 	}
 
 	if compact:
@@ -1267,20 +1284,30 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		sub1.clip_text = true
 		sub1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
+		var compact_sec_lead: String = mom_reason if (_sort_by == "momentum" and mom_reason != "") else drama_text
 		var sub2_txt: String = _cf(
 			"compact_sub_arc_fmt",
-			{"arc": drama_text, "memories_lbl": _cf("col_memories"), "memories": _fmt_int(mem_cnt)}
+			{"arc": compact_sec_lead, "memories_lbl": _cf("col_memories"), "memories": _fmt_int(mem_cnt)}
 		)
-		var sub2_col: Color = RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT
+		var sub2_col: Color = (
+			Color("#235D43")
+			if (_sort_by == "momentum" and mom_reason != "")
+			else (RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT)
+		)
 		var sub2 := _UI.lbl(sub_row, sub2_txt, 10, sub2_col, false, &"RowLabel", "CompactSubSecondary", true)
 		sub2.size_flags_stretch_ratio = 1.0
 		sub2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		sub2.clip_text = true
 		sub2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if mom_reason != "":
+			sub2.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(sub2, {"title": _cf("sort_momentum"), "summary": mom_reason})
 	else:
 		# Wide desktop mode (1080p): full multi-column directory row aligned 1-to-1 with headers
-		var name_wrap := _UI.hbox(h, 4, "NameCol", true)
-		name_wrap.custom_minimum_size = Vector2(COL_W_NAME_MIN, 0.0)
+		var name_col := _UI.vbox(h, 0, "NameCol", true)
+		name_col.custom_minimum_size = Vector2(COL_W_NAME_MIN, 0.0)
+		name_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var name_wrap := _UI.hbox(name_col, 4, "NameTopRow", true)
 		name_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var name_btn_w: Button = _make_person_link(pname, is_dead, pid, 14, tip_dict)
 		name_wrap.add_child(name_btn_w)
@@ -1291,6 +1318,12 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			fallen_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var f_lbl := _UI.lbl(fallen_badge, _cf("fallen_tag"), 11, Illustrated.BONE, false, &"WoodLabel", "FallenLbl")
 			f_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _sort_by == "momentum" and mom_reason != "":
+			var mom_lbl := _UI.lbl(name_col, mom_reason, 10, Color("#235D43"), false, &"RowLabel", "MomentumReasonLabel", true)
+			mom_lbl.clip_text = true
+			mom_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			mom_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(mom_lbl, {"title": _cf("sort_momentum"), "summary": mom_reason})
 
 		# Realm cell with painted realm crest (>= 164 px wide so realm names never truncate at 1080p)
 		var realm_cell := _UI.hbox(h, 4, "RealmCol")
@@ -1409,7 +1442,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			if _is_busy() or not _can_watch():
 				return
 			watch_toggled.emit(pid),
-		84.0
+		80.0
 	)
 	watch_btn.toggle_mode = true
 	watch_btn.button_pressed = is_watched
@@ -1435,7 +1468,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		_cf("btn_locate") + " " + pname,
 		func() -> void:
 			locate_requested.emit(pid),
-		80.0
+		84.0
 	)
 
 	# [Intervene] button (quiet wood/brass launcher — NEVER cinnabar; hidden in pure Mortal without sandbox)
@@ -1455,7 +1488,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			if _is_busy() or not _can_intervene():
 				return
 			intervene_requested.emit(pid),
-		104.0
+		98.0
 	)
 	int_btn.visible = show_intervene
 	int_btn.set_meta(&"base_disabled", not show_intervene)

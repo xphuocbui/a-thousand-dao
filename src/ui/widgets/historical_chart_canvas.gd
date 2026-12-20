@@ -87,6 +87,9 @@ var _downsample_caption: String = ""
 var _hover_hint_caption: String = ""
 var _y_axis_header: String = ""
 var _y2_axis_header: String = ""
+var _y_axis_header_end_x: float = 0.0
+var _top_note_x: float = 0.0
+var _top_note_max_w: float = 0.0
 
 # Cached hover state (updated only when _hover_idx changes; zero alloc in _draw)
 var _hover_idx: int = -1
@@ -224,6 +227,17 @@ func get_series_y_span(series_id: String) -> Dictionary:
 				"right_axis": bool(s["right_axis"]),
 			}
 	return {"found": false, "peak_height_ratio": 0.0, "span_ratio": 0.0, "right_axis": false}
+
+
+## Returns header spacing metrics (`{y_axis_header, y_axis_header_end_x, top_note_x, gap_px}`)
+## for verifying clear `12–16 px` horizontal separation between left axis header and hover hint.
+func get_header_layout_metrics() -> Dictionary:
+	return {
+		"y_axis_header": _y_axis_header,
+		"y_axis_header_end_x": _y_axis_header_end_x,
+		"top_note_x": _top_note_x,
+		"gap_px": (_top_note_x - _y_axis_header_end_x) if _y_axis_header != "" else 0.0,
+	}
 
 
 ## Returns true if the loaded annual series contains any 5-year downsampled historical buckets.
@@ -409,6 +423,21 @@ func _rebuild_geometry() -> void:
 	var plot_h: float = maxf(60.0, h - pad_top - x_axis_h - legend_h)
 	_plot_rect = Rect2(pad_left, pad_top, plot_w, plot_h)
 	_legend_top_y = _plot_rect.end.y + x_axis_h + 4.0
+
+	var hdr_font: Font = get_theme_default_font()
+	var y_hdr_w: float = 0.0
+	if _y_axis_header != "":
+		y_hdr_w = (
+			hdr_font.get_string_size(_y_axis_header, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x
+			if hdr_font != null
+			else float(_y_axis_header.length()) * 5.6
+		)
+		_y_axis_header_end_x = 4.0 + y_hdr_w
+		_top_note_x = maxf(_plot_rect.position.x + 14.0, _y_axis_header_end_x + 14.0)
+	else:
+		_y_axis_header_end_x = 0.0
+		_top_note_x = _plot_rect.position.x + 2.0
+	_top_note_max_w = maxf(40.0, _plot_rect.end.x - _top_note_x - 6.0)
 
 	if n <= 0:
 		_hover_idx = -1
@@ -981,16 +1010,16 @@ func _draw() -> void:
 	# Top subtle helper / 5-yr bucket legend caption + optional dual-axis headers
 	if font != null:
 		if _y_axis_header != "":
-			draw_string(font, Vector2(4.0, 14.0), _y_axis_header, HORIZONTAL_ALIGNMENT_RIGHT, _plot_rect.position.x - 8.0, 9, AXIS_INK)
+			draw_string(font, Vector2(4.0, 14.0), _y_axis_header, HORIZONTAL_ALIGNMENT_LEFT, _y_axis_header_end_x - 2.0, 9, AXIS_INK)
 		if _y2_axis_header != "":
-			draw_string(font, Vector2(_plot_rect.end.x + 2.0, 14.0), _y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, 44.0, 9, OKABE_ITO_PALETTE[1])
+			draw_string(font, Vector2(_plot_rect.end.x + 4.0, 14.0), _y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, 44.0, 9, OKABE_ITO_PALETTE[1])
 		var top_note: String = _downsample_caption if _has_downsampled else _hover_hint_caption
 		draw_string(
 			font,
-			Vector2(_plot_rect.position.x + 2.0, 14.0),
+			Vector2(_top_note_x, 14.0),
 			top_note,
 			HORIZONTAL_ALIGNMENT_LEFT,
-			_plot_rect.size.x,
+			_top_note_max_w,
 			10,
 			GILT_INK
 		)

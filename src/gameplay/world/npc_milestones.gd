@@ -32,6 +32,8 @@ const MAX_FORGED_PER_NPC: int = 1
 const MAX_FOUNDED_CLANS_PER_NPC: int = 1
 const MAX_DYNAMIC_TECHNIQUES_GLOBAL: int = 128
 const CULT_BONUS_CAP: float = 0.08
+const DEFAULT_REPEAT_DECAY: float = 0.25
+const DEFAULT_MAX_PER_KIND: int = 2
 const _NAME_PREFIX_MOD: int = 12
 const _NAME_CORE_MOD: int = 12
 const _NAME_SUFFIX_MOD: int = 8
@@ -93,8 +95,8 @@ const _DEFAULT_DEADZONE_END: int = 56
 const _NPC_AGENCY_JSON_PATH: String = "res://assets/data/npc_agency.json"
 
 const _ELDER_USURP_PROMOTION := {
-	"ngoai_mon": "noi_mon",
-	"noi_mon": "chap_su",
+	"ngoai_mon": "truong_lao",
+	"noi_mon": "truong_lao",
 	"chap_su": "truong_lao",
 	"chan_truyen": "truong_lao",
 }
@@ -306,7 +308,26 @@ static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 	var max_forged: int = maxi(1, int(ag.get("max_forged_per_npc", MAX_FORGED_PER_NPC)))
 	var max_dyn: int = maxi(0, int(ag.get("max_dynamic_techniques_global", MAX_DYNAMIC_TECHNIQUES_GLOBAL)))
 	var cult_cap: float = clampf(float(ag.get("milestone_cult_bonus_cap", CULT_BONUS_CAP)), 0.0, 0.5)
-	var kinds_cfg: Array = ag.get("milestone_kinds", []) as Array if ag.get("milestone_kinds", null) is Array else []
+	var repeat_decay: float = clampf(float(ag.get("milestone_repeat_decay", DEFAULT_REPEAT_DECAY)), 0.0, 1.0)
+	var max_per_kind: int = maxi(0, int(ag.get("milestone_max_per_kind", DEFAULT_MAX_PER_KIND)))
+	var raw_kinds: Array = ag.get("milestone_kinds", []) as Array if ag.get("milestone_kinds", null) is Array else []
+	var kinds_cfg: Array = []
+	kinds_cfg.resize(raw_kinds.size())
+	for ki in raw_kinds.size():
+		var kv: Variant = raw_kinds[ki]
+		if kv is Dictionary:
+			var kd: Dictionary = kv as Dictionary
+			if kd.has("repeat_decay") and kd.has("max_per_kind"):
+				kinds_cfg[ki] = kd
+			else:
+				var kc: Dictionary = kd.duplicate(false)
+				if not kc.has("repeat_decay"):
+					kc["repeat_decay"] = repeat_decay
+				if not kc.has("max_per_kind"):
+					kc["max_per_kind"] = max_per_kind
+				kinds_cfg[ki] = kc
+		else:
+			kinds_cfg[ki] = kv
 	var out_cfg := {
 		"lull_start": start_s,
 		"lull_ceiling": ceil_s,
@@ -318,6 +339,8 @@ static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 		"max_forged_per_npc": max_forged,
 		"max_dynamic_techniques_global": max_dyn,
 		"cult_bonus_cap": cult_cap,
+		"repeat_decay": repeat_decay,
+		"max_per_kind": max_per_kind,
 		"milestone_kinds": kinds_cfg,
 	}
 	if gd != null:
@@ -1375,17 +1398,19 @@ static func step_season(
 				while fb_st_idx < n_lgd and to_launch[fb_st_idx] != fb_st_pid:
 					fb_st_idx += 1
 				if chosen_launch_kinds.has(fb_st_pid):
-					var st_res_fb: Dictionary = start_milestone(db, fb_st_pid, str(chosen_launch_kinds[fb_st_pid]), season_abs, year, s_idx, -1, season_cache, gd)
-					if bool(st_res_fb.get("started", false)):
-						started_n += 1
-						if use_bucket_cache:
-							_erase_ready_bucket(ready_b_l, int(tracked_l.get(fb_st_pid, 0)), fb_st_pid)
-							var rs_fb: int = int(st_res_fb.get("resolve_season", season_abs + 3))
-							active_ms_l[fb_st_pid] = rs_fb
-							_schedule_resolve(resolve_b_l, rs_fb, fb_st_pid)
-						var seid_fb: String = str(st_res_fb.get("event_id", ""))
-						if seid_fb != "":
-							out_events.append(seid_fb)
+					var fb_ck: String = str(chosen_launch_kinds[fb_st_pid])
+					if fb_ck != "":
+						var st_res_fb: Dictionary = start_milestone(db, fb_st_pid, fb_ck, season_abs, year, s_idx, -1, season_cache, gd)
+						if bool(st_res_fb.get("started", false)):
+							started_n += 1
+							if use_bucket_cache:
+								_erase_ready_bucket(ready_b_l, int(tracked_l.get(fb_st_pid, 0)), fb_st_pid)
+								var rs_fb: int = int(st_res_fb.get("resolve_season", season_abs + 3))
+								active_ms_l[fb_st_pid] = rs_fb
+								_schedule_resolve(resolve_b_l, rs_fb, fb_st_pid)
+							var seid_fb: String = str(st_res_fb.get("event_id", ""))
+							if seid_fb != "":
+								out_events.append(seid_fb)
 				p_st = fb_st_idx + 1
 				idx_l = p_st
 			lch_p.clear()
@@ -1395,6 +1420,8 @@ static func step_season(
 			if not chosen_launch_kinds.has(lpid):
 				continue
 			var chosen_kind: String = str(chosen_launch_kinds[lpid])
+			if chosen_kind == "":
+				continue
 			var st_res: Dictionary = start_milestone(db, lpid, chosen_kind, season_abs, year, s_idx, -1, season_cache, gd)
 			if bool(st_res.get("started", false)):
 				started_n += 1
@@ -1452,6 +1479,8 @@ static func start_milestone(
 	var dur_max: int = int(ms_cfg["dur_max"])
 	var max_dyn_tech: int = int(ms_cfg["max_dynamic_techniques_global"])
 
+	if kind == "":
+		return {"started": false, "reason": "all_kinds_capped"}
 	var eff_kind: String = kind if kind in ALL_KINDS else KIND_SECLUSION_TRIAL
 	var rng: RandomNumberGenerator = (
 		season_cache["_rng"] as RandomNumberGenerator
@@ -1947,6 +1976,10 @@ static func resolve_milestone(
 	ag_final["seasons_since_life_beat"] = 0
 	ag_final["lull_anchor_season"] = season_abs
 	ag_final["last_notable_season"] = season_abs
+	var mc_v: Variant = ag_final.get("milestone_counts", null)
+	var mc_d: Dictionary = mc_v as Dictionary if mc_v is Dictionary else {}
+	mc_d[kind] = int(mc_d.get(kind, 0)) + 1
+	ag_final["milestone_counts"] = mc_d
 	if ag_cur_v is Dictionary:
 		p["has_ledger_or_biography_milestone"] = true
 	else:
@@ -2019,6 +2052,10 @@ static func resolve_milestone(
 
 	if mem_kind_recorded != "":
 		var mem_params: Dictionary = {}
+		if target_id != "" and target_id != pid and people_tbl.has(target_id):
+			mem_params["other_id"] = target_id
+			if target_name != "":
+				mem_params["other_name"] = target_name
 		if target_name != "":
 			mem_params["target"] = target_name
 		if not name_parts.is_empty():
@@ -2200,12 +2237,21 @@ static func _pick_milestone_kind(
 	var mem_counts: Dictionary = _extract_person_mem_counts(p)
 	var has_traits: bool = not trait_set.is_empty()
 	var has_mems: bool = not mem_counts.is_empty()
+	var ms_counts: Dictionary = {}
+	var ag_mc_v: Variant = p.get("agent", null)
+	if ag_mc_v is Dictionary and (ag_mc_v as Dictionary).get("milestone_counts", null) is Dictionary:
+		ms_counts = (ag_mc_v as Dictionary)["milestone_counts"] as Dictionary
+	elif p.get("milestone_counts", null) is Dictionary:
+		ms_counts = p["milestone_counts"] as Dictionary
+	var has_ms_counts: bool = not ms_counts.is_empty()
+	var def_repeat_decay: float = float(ms_cfg.get("repeat_decay", DEFAULT_REPEAT_DECAY))
+	var def_max_per_kind: int = int(ms_cfg.get("max_per_kind", DEFAULT_MAX_PER_KIND))
 
 	var n_k: int = kinds_cfg.size()
 	var weights := PackedFloat64Array()
 	weights.resize(n_k)
 	var total_w: float = 0.0
-	var last_valid_id: String = KIND_SECLUSION_TRIAL
+	var last_valid_id: String = ""
 	for i in n_k:
 		var kd_v: Variant = kinds_cfg[i]
 		if not (kd_v is Dictionary):
@@ -2215,6 +2261,11 @@ static func _pick_milestone_kind(
 		var kid: String = str(kd.get("id", ""))
 		var min_r: int = int(kd.get("min_realm", 0))
 		if kid == "" or realm_idx < min_r:
+			weights[i] = 0.0
+			continue
+		var done_cnt: int = int(ms_counts.get(kid, 0)) if has_ms_counts else 0
+		var max_pk: int = int(kd.get("max_per_kind", def_max_per_kind))
+		if max_pk > 0 and done_cnt >= max_pk:
 			weights[i] = 0.0
 			continue
 		var gate: String = str(kd.get("gate", "none"))
@@ -2251,12 +2302,18 @@ static func _pick_milestone_kind(
 					if mw_d.has(mk):
 						w += float(mw_d[mk]) * float(int(mem_counts[mk]))
 		w = maxf(0.05, w)
+		if done_cnt >= 1:
+			var rep_dec: float = float(kd.get("repeat_decay", def_repeat_decay))
+			w *= rep_dec
+		if w <= 0.0:
+			weights[i] = 0.0
+			continue
 		weights[i] = w
 		total_w += w
 		last_valid_id = kid
 
 	if total_w <= 0.0:
-		return KIND_SECLUSION_TRIAL
+		return ""
 	var roll: float = rng.randf() * total_w
 	var acc: float = 0.0
 	for i in n_k:
@@ -2265,7 +2322,7 @@ static func _pick_milestone_kind(
 			continue
 		acc += wi
 		if roll < acc:
-			return str((kinds_cfg[i] as Dictionary).get("id", KIND_SECLUSION_TRIAL))
+			return str((kinds_cfg[i] as Dictionary).get("id", last_valid_id))
 	return last_valid_id
 
 

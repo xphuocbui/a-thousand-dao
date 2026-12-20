@@ -314,17 +314,25 @@ func test_great_powers_ranking_promotion_demotion_cap9_and_midyear_reload() -> v
 			"ranked Top-6 sorted descending by power_score"
 		)
 
-	# Add a powerful independent minor sect with a Nascent Soul (realm 3) leader & strong roster ->
+	# Add a powerful independent minor sect with a Nascent Soul (realm 3) leader & >= 50 active members ->
 	# should ascend to Great Sect after 3 consecutive Springs (surviving mid-year save/load!).
 	db.put("places", {"id": "pl_minor", "name": "Quật Khởi Sơn", "region_id": "r_7", "density": 1.2, "links": []})
 	db.put("people", {
 		"id": "p_minor_lead", "name": "Hùng Chủ", "alive": true, "is_beast": false, "is_player": false,
 		"realm_index": 4, "stage": 1, "sect_id": "s_minor_rise", "sect_rank": "tong_chu", "location_id": "pl_minor", "linh_thach": 500.0,
 	})
+	var minor_rise_mems: Array = ["p_minor_lead"]
+	for mr_i in 49:
+		var mr_pid: String = "p_minor_rise_m_%02d" % mr_i
+		db.put("people", {
+			"id": mr_pid, "name": "Môn Đồ %d" % mr_i, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 1, "stage": 0, "sect_id": "s_minor_rise", "sect_rank": "ngoai_mon", "location_id": "pl_minor", "linh_thach": 50.0,
+		})
+		minor_rise_mems.append(mr_pid)
 	db.put("sects", {
 		"id": "s_minor_rise", "name": "Quật Khởi Tông", "kind": "minor", "status": "active", "state": "thriving",
 		"loyalty": 10.0, "loyalty_state": "independent", "lord_id": "", "alignment": "chinh",
-		"hq_place_id": "pl_minor", "region_id": "r_7", "regions": [], "leader_id": "p_minor_lead", "members": ["p_minor_lead"],
+		"hq_place_id": "pl_minor", "region_id": "r_7", "regions": [], "leader_id": "p_minor_lead", "members": minor_rise_mems,
 		"treasury": 50000.0, "levels": {"holdings": 6, "institutions": 6, "military": 6, "trade": 6},
 		"dials": {"openness": 2, "tax": 2}, "attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
 	})
@@ -370,10 +378,18 @@ func test_great_powers_ranking_promotion_demotion_cap9_and_midyear_reload() -> v
 		"id": "p_minor10_lead", "name": "Thập Chủ", "alive": true, "is_beast": false, "is_player": false,
 		"realm_index": 4, "stage": 1, "sect_id": "s_minor_10", "sect_rank": "tong_chu", "location_id": "pl_minor", "linh_thach": 500.0,
 	})
+	var minor10_mems: Array = ["p_minor10_lead"]
+	for m10_i in 49:
+		var m10_pid: String = "p_minor10_m_%02d" % m10_i
+		reloaded.put("people", {
+			"id": m10_pid, "name": "Thập Đệ %d" % m10_i, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 1, "stage": 0, "sect_id": "s_minor_10", "sect_rank": "ngoai_mon", "location_id": "pl_minor", "linh_thach": 50.0,
+		})
+		minor10_mems.append(m10_pid)
 	reloaded.put("sects", {
 		"id": "s_minor_10", "name": "Thập Tông", "kind": "minor", "status": "active", "state": "thriving",
 		"loyalty_state": "independent", "lord_id": "", "hq_place_id": "pl_minor", "region_id": "r_7",
-		"leader_id": "p_minor10_lead", "members": ["p_minor10_lead"], "treasury": 80000.0,
+		"leader_id": "p_minor10_lead", "members": minor10_mems, "treasury": 80000.0,
 		"levels": {"holdings": 6, "institutions": 6, "military": 6, "trade": 6},
 		"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
 	})
@@ -1600,3 +1616,314 @@ func test_shatter_and_schism_protect_active_minor_sect_hq_and_treasury() -> void
 			has_rem_ev = true
 			break
 	assert_true(has_rem_ev, "remnant sect founding emits chronicle event")
+
+
+# --- 9. Cycle 3 Lane C3-A Tests (Seed-Varied Openings, Presets, GP Min-50/Demote, Schism Headline, Economy Quantization, S11 Sharding) ---
+
+
+func test_c3_seed_varied_opening_era_and_politics_timing() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+
+	# 1. Verify initial era soft duration varies across seeds (breaks identical Y1230 clockwork!).
+	var soft_durs: Dictionary = {}
+	var opening_winners: Dictionary = {}
+	var neutral_tel := {
+		"active_wars": 1,
+		"recent_wars_5y": 1,
+		"deaths_viol_4s": 14,
+		"hegemony_ratio": 1.15,
+		"living_ht": 3,
+		"living_na": 32,
+		"high_bt_4s": 2,
+		"gdp_turnover": 520000.0,
+		"auction_vol": 65000.0,
+		"active_crises": 1,
+		"collapsing_sects": 0,
+		"recent_ruins_10y": 1,
+		"total_ruins": 2,
+		"demon_war_share": 0.25,
+		"avg_qi_ratio": 0.94,
+		"avg_price_idx": 1.06,
+		"pact_count": 3,
+		"commons_min_cover": 2.4,
+		"qi_tide_ebb": 0.12,
+		"qi_tide_surge": 0.12,
+		"epoch_bucket": 1,
+	}
+	for s_i in [11, 23, 37, 41, 53, 67, 79, 89, 101, 131]:
+		var ss: String = str(s_i)
+		var dur: int = _DynamicAges.era_soft_duration_for_seed(ss, 1200, "great_compact", gd)
+		assert_true(dur >= 30 and dur <= 48, "seed %s soft duration %d within [30, 48]" % [ss, dur])
+		soft_durs[dur] = true
+		var t_s: Dictionary = neutral_tel.duplicate(true)
+		t_s["world_seed"] = ss
+		var sc: Dictionary = _DynamicAges.evaluate_era_scores(t_s, "", gd)
+		var best_aid: String = ""
+		var best_v: float = -INF
+		for aid in _DynamicAges.ARCHETYPE_IDS:
+			if aid == "great_compact":
+				continue
+			if float(sc[aid]) > best_v:
+				best_v = float(sc[aid])
+				best_aid = aid
+		opening_winners[best_aid] = true
+	assert_true(soft_durs.size() >= 4, "seeds produce varied initial era soft durations across decades (got %s)" % str(soft_durs.keys()))
+	assert_true(opening_winners.size() >= 3, "different seeds naturally open into >= 3 distinct 2nd eras (got %s)" % str(opening_winners.keys()))
+
+	# 2. Verify organic politics cooldowns come from sects_members.json with deterministic ±30% per-sect/seed jitter!
+	var om_json: Dictionary = gd.file("sects_members").get("politics", {}).get("organic_macro", {}) as Dictionary
+	assert_eq(int(om_json.get("schism_cooldown_years", 0)), 45, "sects_members.json defines schism_cooldown_years=45")
+	assert_eq(int(om_json.get("global_shatter_cooldown_years", 0)), 20, "sects_members.json defines global_shatter_cooldown_years=20")
+	assert_eq(int(om_json.get("global_schism_cooldown_years", 0)), 24, "sects_members.json defines global_schism_cooldown_years=24")
+	assert_near(float(om_json.get("cooldown_jitter_pct", 0.0)), 0.30, 1e-6, "sects_members.json defines ±30% jitter")
+
+	var first_years: Dictionary = {}
+	var schism_cds: Dictionary = {}
+	var schism_thrs: Dictionary = {}
+	for s_i2 in [11, 23, 37, 41, 53, 71, 97]:
+		var tun: Dictionary = SectPolitics.organic_macro_tuning(gd, db, str(s_i2), "s_great_1", 1230)
+		first_years[int(tun["first_schism_min_year"])] = true
+		schism_cds[int(tun["sect_schism_cd"])] = true
+		schism_thrs[snappedf(float(tun["schism_thr"]), 0.1)] = true
+		assert_true(int(tun["sect_schism_cd"]) >= 31 and int(tun["sect_schism_cd"]) <= 59, "sect_schism_cd within ±30% of 45")
+		assert_true(int(tun["global_shatter_cd"]) >= 14 and int(tun["global_shatter_cd"]) <= 26, "global_shatter_cd within ±30% of 20")
+		assert_true(int(tun["global_schism_cd"]) >= 16 and int(tun["global_schism_cd"]) <= 32, "global_schism_cd within ±30% of 24")
+	assert_true(first_years.size() >= 4, "first schism opening year varies across seeds (got %s)" % str(first_years.keys()))
+	assert_true(schism_cds.size() >= 4, "jittered schism cooldown varies across seeds (got %s)" % str(schism_cds.keys()))
+	assert_true(schism_thrs.size() >= 4, "jittered schism threshold varies across seeds (got %s)" % str(schism_thrs.keys()))
+
+
+func test_c3_storyteller_presets_steer_eras_shatters_schisms_and_cataclysmic_anti_monopoly() -> void:
+	var gd: GameData = game_data()
+
+	# 1. StorytellerRules steering inside evaluate_era_scores:
+	var shared_tel := {
+		"active_wars": 1,
+		"recent_wars_5y": 1,
+		"deaths_viol_4s": 18,
+		"hegemony_ratio": 1.15,
+		"living_ht": 3,
+		"living_na": 40,
+		"high_bt_4s": 2,
+		"gdp_turnover": 550000.0,
+		"auction_vol": 75000.0,
+		"active_crises": 1,
+		"collapsing_sects": 0,
+		"recent_ruins_10y": 1,
+		"total_ruins": 2,
+		"demon_war_share": 0.30,
+		"avg_qi_ratio": 1.0,
+		"avg_price_idx": 1.0,
+		"pact_count": 3,
+		"commons_min_cover": 2.5,
+	}
+	var tel_peace: Dictionary = shared_tel.duplicate(true)
+	tel_peace["storyteller_rules"] = StorytellerRules.preset_rules("peaceful_dao", gd)
+	var sc_peace: Dictionary = _DynamicAges.evaluate_era_scores(tel_peace, "", gd)
+
+	var tel_chaos: Dictionary = shared_tel.duplicate(true)
+	tel_chaos["storyteller_rules"] = StorytellerRules.preset_rules("cataclysmic_chaos", gd)
+	var sc_chaos: Dictionary = _DynamicAges.evaluate_era_scores(tel_chaos, "", gd)
+
+	var win_peace: String = ""
+	var best_p: float = -INF
+	var win_chaos: String = ""
+	var best_c: float = -INF
+	for aid in _DynamicAges.ARCHETYPE_IDS:
+		if float(sc_peace[aid]) > best_p:
+			best_p = float(sc_peace[aid])
+			win_peace = aid
+		if float(sc_chaos[aid]) > best_c:
+			best_c = float(sc_chaos[aid])
+			win_chaos = aid
+	assert_true(
+		win_peace in ["golden_trade", "immortal_ascendance", "great_compact"],
+		"peaceful_dao steers era winner to golden_trade/immortal_ascendance/great_compact (got %s: %s)" % [win_peace, str(sc_peace)]
+	)
+	assert_true(
+		win_chaos in ["demon_tide", "warring_sects"],
+		"cataclysmic_chaos steers era winner to demon_tide/warring_sects (got %s: %s)" % [win_chaos, str(sc_chaos)]
+	)
+	assert_true(float(sc_peace["golden_trade"]) > float(sc_chaos["golden_trade"]) + 0.4, "peaceful_dao boosts golden_trade well above cataclysmic_chaos")
+	assert_true(float(sc_chaos["demon_tide"]) > float(sc_peace["demon_tide"]) + 0.4, "cataclysmic_chaos boosts demon_tide well above peaceful_dao")
+
+	# 2. StorytellerRules scaling of organic shatter & schism rates/thresholds/cooldowns:
+	var db_p := WorldDB.new()
+	StorytellerRules.apply_rules(db_p, {"preset": "peaceful_dao"}, gd)
+	var db_s := WorldDB.new()
+	StorytellerRules.apply_rules(db_s, {"preset": "standard"}, gd)
+	var db_c := WorldDB.new()
+	StorytellerRules.apply_rules(db_c, {"preset": "cataclysmic_chaos"}, gd)
+
+	var tp: Dictionary = SectPolitics.organic_macro_tuning(gd, db_p, "11", "s_great_1", 1230)
+	var ts: Dictionary = SectPolitics.organic_macro_tuning(gd, db_s, "11", "s_great_1", 1230)
+	var tc: Dictionary = SectPolitics.organic_macro_tuning(gd, db_c, "11", "s_great_1", 1230)
+	assert_true(float(tp["st_shatter_rate"]) < float(ts["st_shatter_rate"]) and float(ts["st_shatter_rate"]) < float(tc["st_shatter_rate"]), "shatter rate strictly monotonic: peaceful < standard < cataclysmic")
+	assert_true(float(tp["shatter_thr_large"]) > float(ts["shatter_thr_large"]) and float(ts["shatter_thr_large"]) > float(tc["shatter_thr_large"]), "shatter threshold strictly decreasing: peaceful > standard > cataclysmic")
+	assert_true(float(tp["schism_thr"]) > float(ts["schism_thr"]) and float(ts["schism_thr"]) > float(tc["schism_thr"]), "schism threshold strictly decreasing: peaceful > standard > cataclysmic")
+	assert_true(int(tp["global_shatter_cd"]) > int(ts["global_shatter_cd"]) and int(ts["global_shatter_cd"]) > int(tc["global_shatter_cd"]), "global shatter cooldown strictly decreasing: peaceful > standard > cataclysmic")
+	assert_true(int(tp["global_schism_cd"]) > int(ts["global_schism_cd"]) and int(ts["global_schism_cd"]) > int(tc["global_schism_cd"]), "global schism cooldown strictly decreasing: peaceful > standard > cataclysmic")
+
+	# 3. Cataclysmic (`war_mult > 1.3`) stronger anti-monopoly coalition friction & contested-hegemony jealousy:
+	var f_cm: Dictionary = _make_world_fixture(4, true)
+	var db_cm: WorldDB = f_cm.db
+	var led_cm: Dictionary = WorldLedgers.ensure(db_cm)
+	led_cm["great_powers"]["ranked"] = [
+		{"sect_id": "s_great_1", "rank": 1, "power_score": 8100.0, "regions": 5, "members": 200, "treasury": 20000.0},
+		{"sect_id": "s_great_2", "rank": 2, "power_score": 6000.0, "regions": 2, "members": 150, "treasury": 15000.0},
+		{"sect_id": "s_great_3", "rank": 3, "power_score": 5500.0, "regions": 2, "members": 140, "treasury": 14000.0},
+	]
+	led_cm["great_powers"]["rank1_id"] = "s_great_1"
+	led_cm["great_powers"]["rank1_tenure_years"] = 14
+	led_cm["great_powers"]["hegemony_ratio"] = 1.35
+	db_cm.put("world", led_cm)
+
+	# Under standard (rho=1.35 < 1.50, tenure=14 < 25), coalition is inactive; under cataclysmic_chaos, it activates strongly!
+	StorytellerRules.apply_rules(db_cm, {"preset": "standard"}, gd)
+	var coal_std: Dictionary = _DynamicAges.coalition_terms(db_cm, gd)
+	assert_false(bool(coal_std["active"]), "standard preset does not trigger coalition at rho=1.35")
+
+	StorytellerRules.apply_rules(db_cm, {"preset": "cataclysmic_chaos"}, gd)
+	var coal_cat: Dictionary = _DynamicAges.coalition_terms(db_cm, gd)
+	assert_true(bool(coal_cat["active"]), "cataclysmic_chaos activates anti-monopoly coalition at rho=1.35")
+	assert_true(float(coal_cat["coalition_friction"]) >= 12.0, "cataclysmic coalition applies strong anti-hegemon friction")
+
+
+func test_c3_gp_min_50_members_post_promotion_grace_and_organic_sect_demoted() -> void:
+	var f: Dictionary = _make_world_fixture(7, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+	_DynamicAges.bootstrap_y1200(db, gd)
+
+	# 1. A 16-member micro-sect with massive treasury & HT leader MUST NOT promote to Great Power!
+	db.put("places", {"id": "pl_micro", "name": "Vi Môn", "region_id": "r_7", "density": 1.2, "links": []})
+	db.put("people", {
+		"id": "p_micro_lead", "name": "Vi Chủ", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 4, "stage": 1, "sect_id": "s_micro_16", "sect_rank": "tong_chu", "location_id": "pl_micro",
+	})
+	var micro_mems: Array = ["p_micro_lead"]
+	for mi in 15:
+		var mpid: String = "p_micro_%02d" % mi
+		db.put("people", {
+			"id": mpid, "name": "Vi Đệ %d" % mi, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 1, "stage": 0, "sect_id": "s_micro_16", "sect_rank": "ngoai_mon", "location_id": "pl_micro",
+		})
+		micro_mems.append(mpid)
+	db.put("sects", {
+		"id": "s_micro_16", "name": "Vi Tiểu Tông", "kind": "minor", "status": "active", "state": "thriving",
+		"loyalty_state": "independent", "lord_id": "", "hq_place_id": "pl_micro", "region_id": "r_7",
+		"leader_id": "p_micro_lead", "members": micro_mems, "treasury": 120000.0,
+		"levels": {"holdings": 6, "institutions": 6, "military": 6, "trade": 6},
+		"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+	})
+	for y in [1201, 1202, 1203, 1204]:
+		_DynamicAges.tick_annual_spring(db, y, money, gd)
+	assert_eq(str(db.peek_record("sects", "s_micro_16")["kind"]), "minor", "16-member micro-sect MUST NOT become a Great Power")
+
+	# 2. A 50-member minor sect promotes cleanly on 3rd Spring and gets 10y (40s) post-promotion shatter grace!
+	for mi2 in range(15, 49):
+		var mpid2: String = "p_micro_%02d" % mi2
+		db.put("people", {
+			"id": mpid2, "name": "Vi Đệ %d" % mi2, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 1, "stage": 0, "sect_id": "s_micro_16", "sect_rank": "ngoai_mon", "location_id": "pl_micro",
+		})
+		micro_mems.append(mpid2)
+	var s_up: Dictionary = db.get_record("sects", "s_micro_16")
+	s_up["members"] = micro_mems
+	db.put("sects", s_up)
+	for y2 in [1205, 1206, 1207]:
+		_DynamicAges.tick_annual_spring(db, y2, money, gd)
+	var promoted_rec: Dictionary = db.peek_record("sects", "s_micro_16")
+	assert_eq(str(promoted_rec["kind"]), "great", "50-member minor sect promotes cleanly on 3rd Spring")
+	assert_eq(int(promoted_rec.get("promoted_abs_season", -1)), 1207 * 4, "promoted_abs_season stamped at promotion")
+
+	# Even under extreme collapse_pressure=200 & active losing war during the 40-season grace window,
+	# the newly promoted Great Power MUST NOT shatter!
+	var prom_mut: Dictionary = db.get_record("sects", "s_micro_16")
+	prom_mut["collapse_pressure"] = 200.0
+	prom_mut["state"] = "collapsing"
+	db.put("sects", prom_mut)
+	var w_rec: Dictionary = db.get_record("world", SectPolitics.WARS)
+	w_rec["wars"] = [{"id": "w_grace", "a": "s_great_1", "d": "s_micro_16", "ws": 25, "w_a": 10.0, "w_d": 38.0}]
+	db.put("world", w_rec)
+	SectPolitics._tick_organic_great_sect_politics(gd, db, money, {"s_micro_16": 10.0}, 1216, 0, "11")
+	assert_eq(str(db.peek_record("sects", "s_micro_16")["status"]), "active", "newly promoted Great Power protected from shattering during 40-season grace period")
+
+	# 3. Organic `sect_demoted` fires cleanly on a weakened Great Sect even if it still has 1 elderly NA patriarch
+	#    (below power & member/region thresholds for 5 sustained Springs without shattering!).
+	var w_clear: Dictionary = db.get_record("world", SectPolitics.WARS)
+	w_clear["wars"] = []
+	db.put("world", w_clear)
+	var s7: Dictionary = db.get_record("sects", "s_great_7")
+	s7["treasury"] = 0.0
+	s7["levels"] = {"holdings": 0, "institutions": 0, "military": 0, "trade": 0}
+	s7["regions"] = []
+	db.put("sects", s7)
+	var r7: Dictionary = db.get_record("regions", "r_7")
+	r7["holder"] = "s_great_1"
+	db.put("regions", r7)
+	# Keep p_lead_7 at realm_index=3 (1 NA elder!) — weakened Great Sect with 0 regions & low score MUST STILL demote!
+	for raw_p in db.all("people"):
+		var pd: Dictionary = raw_p as Dictionary
+		if str(pd.get("sect_id", "")) == "s_great_7" and str(pd.get("id", "")) != "p_lead_7":
+			pd["realm_index"] = 0
+			db.put("people", pd)
+	var dem_evs: Array = []
+	for yd in [1220, 1221, 1222, 1223, 1224]:
+		dem_evs = _DynamicAges.tick_annual_spring(db, yd, money, gd)
+	assert_eq(str(db.peek_record("sects", "s_great_7")["kind"]), "minor", "weakened Great Sect with 1 NA elder still demotes cleanly to minor")
+	var saw_dem: bool = false
+	for eid in dem_evs:
+		var ev: Dictionary = db.peek_record("events", str(eid))
+		if str(ev.get("type", "")) == "great_power_shift" and str((ev.get("data", {}) as Dictionary).get("shift_kind", "")) == "sect_demoted":
+			saw_dem = true
+	assert_true(saw_dem, "sect_demoted chronicle event emitted cleanly")
+
+
+func test_c3_sect_schism_explicit_headline_slots_and_economy_price_quantization() -> void:
+	var f: Dictionary = _make_world_fixture(3, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+
+	# 1. Explicit `sect_schism` headline slots (NEVER default fallback!):
+	var sc_eid: String = _DynamicAges.record_sect_schism(db, "s_great_1", "s_great_2", 1245, 1, "hegemon_overextension")
+	assert_true(sc_eid != "", "record_sect_schism emitted event")
+	var ev: Dictionary = db.peek_record("events", sc_eid)
+	var ed: Dictionary = ev.get("data", {}) as Dictionary
+	var slots: Dictionary = (ed.get("prose", {}) as Dictionary).get("slots", {}) as Dictionary
+	assert_eq(str(ed.get("shift_kind", "")), "sect_schism", "data.shift_kind == sect_schism")
+	assert_eq(str(slots.get("kind", "")), "sect_schism", "prose.slots.kind == sect_schism (NEVER default!)")
+	assert_eq(str(slots.get("parent_sect_name", "")), "Đại Tông 1", "parent_sect_name populated")
+	assert_eq(str(slots.get("splinter_sect_name", "")), "Đại Tông 2", "splinter_sect_name populated")
+	assert_eq(str(slots.get("sect_name", "")), "Đại Tông 1", "sect_name == parent_name")
+	assert_eq(str(slots.get("other_sect_name", "")), "Đại Tông 2", "other_sect_name == splinter_name")
+	assert_eq(str(slots.get("cause", "")), "hegemon_overextension", "concrete cause slot populated")
+	var en_h: String = _ProseComposer.compose_event(null, ev, db, "en")
+	var vi_h: String = _ProseComposer.compose_event(null, ev, db, "vi")
+	assert_true(en_h.contains("Đại Tông 1") and en_h.contains("Đại Tông 2"), "EN schism headline names BOTH parent and splinter: " + en_h)
+	assert_true(vi_h.contains("Đại Tông 1") and vi_h.contains("Đại Tông 2"), "VI schism headline names BOTH parent and splinter: " + vi_h)
+
+	# 2. WorldEconomy price_index quantization round-trips 100% bit-identically through JSON!
+	for raw_v in [1.0, 0.87654321, 1.23456789, 2.99994999, 1.00005001, 0.61803398]:
+		var qv: float = WorldEconomy._quantize_price_index(float(raw_v))
+		var js: String = JSON.stringify({"p": qv}, "", false, true)
+		var parsed: Dictionary = JSON.parse_string(js) as Dictionary
+		assert_eq(float(parsed["p"]), qv, "quantized price_index %.6f round-trips bit-identically through JSON" % qv)
+
+	# 3. WorldTickerPruning 4-bucket sharding partitions living & dead NPCs deterministically across 4 shards!
+	var _Pruning := preload("res://src/gameplay/world/world_ticker_pruning.gd")
+	var db_sh := WorldDB.new()
+	db_sh.put("people", {"id": "p_player", "name": "P", "alive": true, "is_player": true})
+	for i in 80:
+		var pid: String = "p%d" % (100 + i)
+		db_sh.put("people", {"id": pid, "name": "H%d" % i, "alive": true, "is_player": false, "is_beast": false, "realm_index": 2})
+		for j in 3:
+			db_sh.put("items", {"id": "it_%d_%d" % [i, j], "kind": "cong_phap", "tier": 0, "owner_id": pid, "value": 10 + j})
+	var pruned_total: int = 0
+	for sh in 4:
+		var p_sh: int = _Pruning.compact_living_npc_item_clutter(db_sh, "p_player", 1, 3, sh, 4)
+		assert_true(p_sh > 0, "shard %d compacted non-empty slice (%d items)" % [sh, p_sh])
+		pruned_total += p_sh
+	assert_eq(pruned_total, 160, "all 4 shards together compact exactly 80 * 2 = 160 excess items with zero overlap")

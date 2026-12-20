@@ -715,5 +715,35 @@ func test_high_realms_dedicated_dual_axis_chart_mode_readable_never_squashed_fla
 	var btn_hi_vi: Button = wl.find_child("BtnChartMode_high_realms", true, false) as Button
 	assert_true(btn_hi_vi != null and btn_hi_vi.text.contains("KĐ / NA / HT"), "VI High Realms button localized: %s" % (btn_hi_vi.text if btn_hi_vi else "null"))
 
+	# Verify >= 12 px horizontal gap between CF/NS (L) header and top hover/downsample hint (Neon #6)
+	wl.setup(_make_loc("en"))
+	wl.set_ledger_chart_mode(_ChartCanvas.MODE_HIGH_REALMS)
+	await get_tree().process_frame
+	var hdr_metrics: Dictionary = wl.get_ledger_chart_canvas().call(&"get_header_layout_metrics") as Dictionary
+	assert_true(
+		float(hdr_metrics.get("gap_px", 0.0)) >= 12.0,
+		"High Realms chart header keeps >= 12 px horizontal gap between CF / NS (L) and hover hint (got %.1f px)" % float(hdr_metrics.get("gap_px", 0.0))
+	)
+
 	remove_child(wl)
 	wl.free()
+
+
+func test_lineage_tree_canvas_renders_real_character_portraits_without_silhouette_fallback() -> void:
+	var tree: Control = auto_free(_LineageCanvas.new())
+	tree.size = Vector2(680.0, 320.0)
+	add_child(tree)
+	var bio_dto: Dictionary = _make_synthetic_bio_v2_dto("p_subject_real", true, 4)
+	# Notice synthetic DTO intentionally omits portrait_fields (matching DaoLineages.build_3gen_tree)
+	tree.call(&"set_lineage_tree", bio_dto["lineage_tree"] as Dictionary, _make_loc("en"))
+	await get_tree().process_frame
+
+	var descs: Array = tree.call(&"get_node_descriptors") as Array
+	assert_true(descs.size() >= 7, "lineage tree renders grandparent, grandmaster, parent, master, subject, child, disciple")
+	for raw_d in descs:
+		var dd: Dictionary = raw_d as Dictionary
+		assert_true(
+			bool(dd.get("has_real_portrait", false)),
+			"lineage tree node '%s' (%s) MUST resolve a real painted portrait (not generic silhouette fallback)"
+			% [str(dd.get("name", "")), str(dd.get("role", ""))]
+		)

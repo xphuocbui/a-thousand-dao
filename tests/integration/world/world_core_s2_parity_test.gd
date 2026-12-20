@@ -693,3 +693,71 @@ func test_8_per_realm_stage_chance_array_and_scalar_compat_parity() -> void:
 	assert_eq(int(nat_s.db.get_record("people", s_r0).get("stage", 0)), 1, "scalar=1 advances R0 stage 0 -> 1")
 	assert_eq(int(nat_s.db.get_record("people", s_r3).get("stage", 0)), 1, "scalar=1 advances R3 stage 0 -> 1")
 	_assert_snapshots_equal(gd_s.db.to_dict(true), nat_s.db.to_dict(true), "p1_2_scalar_compat", 1e-12)
+
+
+# =================================================================================================
+# Test 9 (Cycle 3 Wave 3C): Native S2 mort_mult & bt_mult parity + zero PeopleSoA invalidation
+# =================================================================================================
+
+func test_9_storyteller_mort_mult_and_bt_mult_native_parity() -> void:
+	assert_true(_WorldSimBackend.is_native_available(), "native world_core extension must be available")
+	var gd: GameData = _make_gd(500, false, -1.0, TestFixtures.small_game_data())
+	var tree := TestFixtures.tree()
+	var base: Dictionary = _build_base_sim(gd, tree, 909)
+
+	# Case A: mort_mult = 1.3 (triggers shortened lifespan + organic mortality hazard), bt_mult = 1.2
+	# (matches immortal_ascendance + elevated mortality). Verify 100% Native <-> Forced-GDScript parity
+	# AND verify PeopleSoA is built once and NEVER invalidated across all 12 seasons!
+	var snap_a: Dictionary = (base.snap as Dictionary).duplicate(true)
+	var db_seed_a: WorldDB = WorldDB.from_dict(snap_a, true, true)
+	StorytellerRules.apply_rules(db_seed_a, {
+		"preset": "custom",
+		"mortality_mult": 1.3,
+		"breakthrough_mult": 1.2,
+	}, gd)
+	var base_a := {
+		"snap": db_seed_a.to_dict(false),
+		"year": base.year,
+		"rng_state": base.rng_state,
+	}
+
+	var res_gd_a: Dictionary = _run_sim_from_base(gd, tree, base_a, 909, 12, false, true)
+	var res_nat_a: Dictionary = _run_sim_from_base(gd, tree, base_a, 909, 12, false, false)
+
+	assert_eq(int(res_nat_a.full_builds), 1, "mort=1.3/bt=1.2: PeopleSoA built once and NEVER invalidated across 12 seasons")
+	assert_eq(res_nat_a.digest, res_gd_a.digest, "mort=1.3/bt=1.2: _world_digest() bit-identical")
+	assert_eq(res_nat_a.news_total, res_gd_a.news_total, "mort=1.3/bt=1.2: news_total identical")
+	assert_eq(res_nat_a.death_events, res_gd_a.death_events, "mort=1.3/bt=1.2: death_events identical")
+	assert_true(int(res_nat_a.death_events) > 0, "mort=1.3/bt=1.2: organic mortality produced deaths (%d)" % int(res_nat_a.death_events))
+	assert_eq(res_nat_a.bt_events, res_gd_a.bt_events, "mort=1.3/bt=1.2: bt_events identical")
+	assert_eq(res_nat_a.sum_stage, res_gd_a.sum_stage, "mort=1.3/bt=1.2: sum_stage identical")
+	assert_eq(res_nat_a.sum_realm, res_gd_a.sum_realm, "mort=1.3/bt=1.2: sum_realm identical")
+	assert_eq(res_nat_a.living_count, res_gd_a.living_count, "mort=1.3/bt=1.2: living_count identical")
+	for i in 12:
+		assert_eq(res_nat_a.rng_states[i], res_gd_a.rng_states[i], "mort=1.3/bt=1.2 season %d: bit-identical rng.state" % i)
+	_assert_snapshots_equal(res_gd_a.snap, res_nat_a.snap, "mort_1_3_bt_1_2_12s", 1e-9)
+
+	# Case B: mort_mult = 0.7 (extended lifespan, no extra hazard), bt_mult = 1.5 (high breakthrough boost).
+	var snap_b: Dictionary = (base.snap as Dictionary).duplicate(true)
+	var db_seed_b: WorldDB = WorldDB.from_dict(snap_b, true, true)
+	StorytellerRules.apply_rules(db_seed_b, {
+		"preset": "custom",
+		"mortality_mult": 0.7,
+		"breakthrough_mult": 1.5,
+	}, gd)
+	var base_b := {
+		"snap": db_seed_b.to_dict(false),
+		"year": base.year,
+		"rng_state": base.rng_state,
+	}
+
+	var res_gd_b: Dictionary = _run_sim_from_base(gd, tree, base_b, 909, 12, false, true)
+	var res_nat_b: Dictionary = _run_sim_from_base(gd, tree, base_b, 909, 12, false, false)
+
+	assert_eq(int(res_nat_b.full_builds), 1, "mort=0.7/bt=1.5: PeopleSoA built once and NEVER invalidated across 12 seasons")
+	assert_eq(res_nat_b.digest, res_gd_b.digest, "mort=0.7/bt=1.5: _world_digest() bit-identical")
+	assert_eq(res_nat_b.death_events, res_gd_b.death_events, "mort=0.7/bt=1.5: death_events identical")
+	assert_eq(res_nat_b.bt_events, res_gd_b.bt_events, "mort=0.7/bt=1.5: bt_events identical")
+	for i in 12:
+		assert_eq(res_nat_b.rng_states[i], res_gd_b.rng_states[i], "mort=0.7/bt=1.5 season %d: bit-identical rng.state" % i)
+	_assert_snapshots_equal(res_gd_b.snap, res_nat_b.snap, "mort_0_7_bt_1_5_12s", 1e-9)

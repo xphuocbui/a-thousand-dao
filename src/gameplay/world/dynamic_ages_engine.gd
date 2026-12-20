@@ -61,7 +61,9 @@ static var _places_cache_base_qi_cnt: int = 0
 const _DEFAULT_CONFIG := {
 	"initial_era_id": "great_compact",
 	"era_min_years": 30,
-	"era_soft_min_years": 32,
+	"era_soft_min_years": 38,
+	"era_soft_jitter_min": -8,
+	"era_soft_jitter_max": 10,
 	"era_max_years": 75,
 	"era_margin_hi": 0.18,
 	"era_margin_lo": 0.02,
@@ -78,8 +80,11 @@ const _DEFAULT_CONFIG := {
 	"gp_entry_hysteresis_margin": 0.12,
 	"promote_score_ratio": 0.35,
 	"promote_score_floor": 1500.0,
+	"promote_min_members": 50,
 	"promote_sustain_years": 3,
-	"demote_score_ratio": 0.35,
+	"promotion_shatter_grace_seasons": 40,
+	"demote_score_ratio": 0.45,
+	"demote_min_members": 45,
 	"demote_sustain_years": 5,
 	"hegemony_ratio_threshold": 1.50,
 	"coalition_friction_slope": 40.0,
@@ -612,7 +617,24 @@ static func tick_annual_spring(
 	return out_events
 
 
-## Formula A pure scorer: evaluates raw and repeat-damped telemetry scores for all 6 Dynamic Age archetypes.
+## Deterministic seed-varied soft era duration (`soft_min_years + [-8..+10]` clamped to `[min_y, max_y - 10]`)
+## so different world seeds open their 2nd era across different decades instead of clockwork Y1230.
+static func era_soft_duration_for_seed(
+	seed_str: String, start_year: int, era_id: String, gd: GameData = null
+) -> int:
+	var cfg: Dictionary = config(gd)
+	var min_y: int = int(cfg.get("era_min_years", 30))
+	var soft_y: int = int(cfg.get("era_soft_min_years", 38))
+	var max_y: int = maxi(soft_y + 1, int(cfg.get("era_max_years", 75)))
+	var j_lo: int = int(cfg.get("era_soft_jitter_min", -8))
+	var j_hi: int = int(cfg.get("era_soft_jitter_max", 10))
+	var span: int = maxi(1, j_hi - j_lo + 1)
+	var h: int = int(RngUtils.stable_hash("era_dur_jitter:%s:%d:%s" % [seed_str, start_year, era_id]) % span)
+	return clampi(soft_y + j_lo + h, min_y, maxi(min_y, max_y - 10))
+
+
+## Formula A pure scorer: evaluates raw, Storyteller-steered, seed-biased, and repeat-damped
+## telemetry scores for all 6 Dynamic Age archetypes.
 static func evaluate_era_scores(
 	telemetry: Dictionary, prev_closed_era: String = "", gd: GameData = null
 ) -> Dictionary:
@@ -668,10 +690,10 @@ static func evaluate_era_scores(
 			1.5
 		),
 		"demon_tide": clampf(
-			active_crises * 0.45
-			+ collapsing_sects * 0.30
-			+ minf(recent_ruins_10y, 3.0) * 0.22
-			+ demon_war_share * 0.35,
+			active_crises * 0.36
+			+ collapsing_sects * 0.26
+			+ minf(recent_ruins_10y, 3.0) * 0.16
+			+ demon_war_share * 0.30,
 			0.0,
 			1.5
 		),
@@ -694,6 +716,90 @@ static func evaluate_era_scores(
 		),
 	}
 
+	# Deterministic seed-driven continental macro pressure biases (ZERO session.rng draws):
+	# when `world_seed` is supplied, each seed+epoch leans toward distinct continental currents so
+	# seeds naturally open into varied 2nd eras (`warring_sects`, `golden_trade`, `immortal_ascendance`,
+	# `demon_tide`, `waning_qi`) instead of locking onto a single archetype.
+	var world_seed: String = str(telemetry.get("world_seed", "")).strip_edges()
+	if world_seed != "":
+		var epoch_b: int = int(telemetry.get("epoch_bucket", 0))
+		var non_init := ["warring_sects", "immortal_ascendance", "golden_trade", "demon_tide", "waning_qi"]
+		var primary_idx: int = int(RngUtils.stable_hash("era_seed_primary:%s:%d" % [world_seed, epoch_b]) % non_init.size())
+		var sec_off: int = 1 + int(RngUtils.stable_hash("era_seed_secondary:%s:%d" % [world_seed, epoch_b]) % (non_init.size() - 1))
+		var secondary_idx: int = (primary_idx + sec_off) % non_init.size()
+		var primary_era: String = non_init[primary_idx]
+		var secondary_era: String = non_init[secondary_idx]
+		for aid in ARCHETYPE_IDS:
+			var bias: float = 0.0
+			if aid == primary_era:
+				bias += 0.28
+			elif aid == secondary_era:
+				bias += 0.12
+			var fine_h: int = int(RngUtils.stable_hash("era_seed_fine:%s:%d:%s" % [world_seed, epoch_b, aid]) % 1000)
+			bias += (float(fine_h) / 999.0 - 0.5) * 0.16
+			raw_idx[aid] = clampf(float(raw_idx[aid]) + bias, 0.0, 1.65)
+
+	# StorytellerRules preset steering (identity at standard 1.0x across all dials):
+	# steers `peaceful_dao` toward `golden_trade` / `immortal_ascendance` / `great_compact`
+	# and `cataclysmic_chaos` strongly toward `demon_tide` / `warring_sects`.
+	var st_v: Variant = telemetry.get("storyteller_rules", null)
+	var st: Dictionary = st_v as Dictionary if st_v is Dictionary else {}
+	var st_war: float = float(st.get("war_mult", telemetry.get("war_mult", 1.0)))
+	var st_crisis: float = float(st.get("crisis_freq_mult", telemetry.get("crisis_freq_mult", 1.0)))
+	var st_qi: float = float(st.get("qi_mult", telemetry.get("qi_mult", 1.0)))
+	var st_bt: float = float(st.get("breakthrough_mult", telemetry.get("breakthrough_mult", 1.0)))
+	if (
+		not is_equal_approx(st_war, 1.0)
+		or not is_equal_approx(st_crisis, 1.0)
+		or not is_equal_approx(st_qi, 1.0)
+		or not is_equal_approx(st_bt, 1.0)
+	):
+		raw_idx["warring_sects"] = clampf(
+			float(raw_idx["warring_sects"]) * (0.45 + 0.55 * st_war)
+			+ maxf(0.0, st_war - 1.0) * 0.45
+			- maxf(0.0, 1.0 - st_war) * 0.25,
+			0.0,
+			1.8
+		)
+		raw_idx["demon_tide"] = clampf(
+			float(raw_idx["demon_tide"]) * (0.40 + 0.60 * st_crisis)
+			+ maxf(0.0, st_crisis - 1.0) * 0.42
+			- maxf(0.0, 1.0 - st_crisis) * 0.28,
+			0.0,
+			1.8
+		)
+		raw_idx["golden_trade"] = clampf(
+			float(raw_idx["golden_trade"]) * (1.0 + 0.50 * (1.0 - st_war))
+			+ maxf(0.0, 1.0 - st_war) * 0.45
+			+ maxf(0.0, 1.0 - st_crisis) * 0.25
+			- maxf(0.0, st_war - 1.0) * 0.35,
+			0.0,
+			1.8
+		)
+		raw_idx["immortal_ascendance"] = clampf(
+			float(raw_idx["immortal_ascendance"]) * (0.60 + 0.20 * st_qi + 0.20 * st_bt)
+			+ ((st_qi - 1.0) + (st_bt - 1.0)) * 0.45
+			+ maxf(0.0, 1.0 - st_war) * 0.30
+			- maxf(0.0, st_crisis - 1.0) * 0.25,
+			0.0,
+			1.8
+		)
+		raw_idx["great_compact"] = clampf(
+			float(raw_idx["great_compact"]) * (1.0 + 0.35 * (1.0 - st_war) + 0.25 * (1.0 - st_crisis))
+			+ maxf(0.0, 1.0 - st_war) * 0.35
+			+ maxf(0.0, 1.0 - st_crisis) * 0.20
+			- maxf(0.0, st_war - 1.0) * 0.35,
+			0.0,
+			1.8
+		)
+		raw_idx["waning_qi"] = clampf(
+			float(raw_idx["waning_qi"]) * (1.0 + 0.50 * (1.0 - st_qi))
+			+ maxf(0.0, 1.0 - st_qi) * 0.40
+			- maxf(0.0, st_qi - 1.0) * 0.25,
+			0.0,
+			1.8
+		)
+
 	var scores: Dictionary = {}
 	for aid in ARCHETYPE_IDS:
 		var mult: float = rep_pen if (prev_closed_era != "" and aid == prev_closed_era) else 1.0
@@ -702,9 +808,9 @@ static func evaluate_era_scores(
 
 
 ## Formula A hysteresis margin at era age [param age_years].
-static func era_transition_margin(age_years: int, gd: GameData = null) -> float:
+static func era_transition_margin(age_years: int, gd: GameData = null, soft_years_override: int = -1) -> float:
 	var cfg: Dictionary = config(gd)
-	var soft_y: int = int(cfg.get("era_soft_min_years", 35))
+	var soft_y: int = soft_years_override if soft_years_override > 0 else int(cfg.get("era_soft_min_years", 38))
 	var max_y: int = maxi(soft_y + 1, int(cfg.get("era_max_years", 75)))
 	var m_hi: float = float(cfg.get("era_margin_hi", 0.30))
 	var m_lo: float = float(cfg.get("era_margin_lo", 0.05))
@@ -861,8 +967,23 @@ static func coalition_terms(db: WorldDB, gd: GameData = null) -> Dictionary:
 	var r1: Dictionary = ranked[1] as Dictionary
 	var s1: float = float(r0.get("power_score", 0.0))
 	var s2: float = float(r1.get("power_score", 0.0))
+	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
 	var calc: Dictionary = compute_coalition_friction(s1, s2, gd)
-	if not bool(calc["active"]):
+	var active_coal: bool = bool(calc["active"])
+	var cf_val: float = float(calc["coalition_friction"])
+	var pact_val: float = float(calc["coalition_pact_bonus"])
+	var rho_val: float = float(calc["rho"])
+	# Stronger anti-monopoly coalition pressure in turbulent/cataclysmic presets (`war_mult > 1.3`)
+	# so a dominant #1 hegemon cannot stay locked uncontested for centuries.
+	if st_war > 1.3 and rho_val > 1.25:
+		var cfg: Dictionary = config(gd)
+		var slope: float = float(cfg.get("coalition_friction_slope", 40.0))
+		var boost: float = 1.0 + clampf((st_war - 1.3) * 1.25, 0.0, 0.90)
+		var base_cf: float = maxf(cf_val, float(roundi(slope * (rho_val - 1.25))))
+		cf_val = minf(55.0, maxf(12.0, base_cf * boost))
+		pact_val = maxf(pact_val, float(cfg.get("coalition_pact_bonus", 15.0))) * 1.40
+		active_coal = true
+	if not active_coal:
 		return empty
 	var top6: Dictionary = {}
 	for entry_v in ranked:
@@ -873,9 +994,9 @@ static func coalition_terms(db: WorldDB, gd: GameData = null) -> Dictionary:
 	return {
 		"active": true,
 		"hegemon_id": str(r0.get("sect_id", "")),
-		"rho": float(calc["rho"]),
-		"coalition_friction": float(calc["coalition_friction"]),
-		"coalition_pact_bonus": float(calc["coalition_pact_bonus"]),
+		"rho": rho_val,
+		"coalition_friction": cf_val,
+		"coalition_pact_bonus": pact_val,
 		"top6_set": top6,
 	}
 
@@ -908,9 +1029,15 @@ static func rank1_info(db: WorldDB) -> Dictionary:
 
 
 ## Records an organic Great Schism event in `great_powers.history` and emits a canonical
-## `great_power_shift` chronicle event (`kind = "sect_schism"`, `is_major = true`).
+## `great_power_shift` chronicle event (`kind = "sect_schism"`, `is_major = true`) with explicit
+## parent sect, splinter sect, and concrete cause slots.
 static func record_sect_schism(
-	db: WorldDB, parent_sect_id: String, splinter_sect_id: String, year: int, season_i: int = 0
+	db: WorldDB,
+	parent_sect_id: String,
+	splinter_sect_id: String,
+	year: int,
+	season_i: int = 0,
+	cause: String = ""
 ) -> String:
 	if db == null or parent_sect_id == "":
 		return ""
@@ -923,12 +1050,16 @@ static func record_sect_schism(
 		or str(gp.get("rank1_id", "")) == parent_sect_id
 		or (not ranked.is_empty() and ranked[0] is Dictionary and str((ranked[0] as Dictionary).get("sect_id", "")) == parent_sect_id)
 	)
+	var eff_cause: String = cause.strip_edges()
+	if eff_cause == "":
+		eff_cause = "hegemon_overextension" if was_r1 else "doctrinal_rift"
 	var hist: Array = Array(gp.get("history", [])).duplicate()
 	hist.append({
 		"year": year,
 		"kind": "sect_schism",
 		"sect_id": parent_sect_id,
 		"prev_sect_id": splinter_sect_id,
+		"cause": eff_cause,
 		"rank": 1 if was_r1 else (2 if was_t6 else 0),
 	})
 	if hist.size() > GREAT_POWER_HISTORY_CAP:
@@ -937,7 +1068,7 @@ static func record_sect_schism(
 	rec["great_powers"] = gp
 	db.put("world", rec)
 	return _emit_great_power_shift_event(
-		db, year, season_i, "sect_schism", parent_sect_id, splinter_sect_id, 1 if was_r1 else 0, was_t6, was_t6, was_r1
+		db, year, season_i, "sect_schism", parent_sect_id, splinter_sect_id, 1 if was_r1 else 0, was_t6, was_t6, was_r1, eff_cause
 	)
 
 
@@ -1547,6 +1678,7 @@ static func _step_dynamic_age(
 	var qi_wave: float = sin(2.0 * PI * float(year - 1200) / 92.0 + qi_phase)
 	var qi_tide_ebb: float = maxf(0.0, -qi_wave) * 0.72
 	var qi_tide_surge: float = maxf(0.0, qi_wave) * 0.34
+	var epoch_bucket: int = int(floorf(float(maxi(0, year - 1200)) / 32.0))
 	var telemetry := {
 		"active_wars": int(snap["active_wars"]),
 		"recent_wars_5y": recent_wars_5y,
@@ -1568,11 +1700,13 @@ static func _step_dynamic_age(
 		"commons_min_cover": cov_val,
 		"qi_tide_ebb": qi_tide_ebb,
 		"qi_tide_surge": qi_tide_surge,
+		"world_seed": seed_str,
+		"epoch_bucket": epoch_bucket,
+		"storyteller_rules": StorytellerRules.get_rules(db, gd),
 	}
 
 	var scores: Dictionary = evaluate_era_scores(telemetry, prev_closed, gd)
-	# Apply mild recent-century diversity damping and seed-keyed macro epoch resonance so all 6 eras
-	# trigger organically from telemetry across seeds instead of oscillating between 2 eras.
+	# Apply mild recent-century diversity damping so all 6 eras surface across centuries.
 	var recent_pen: float = clampf(float(cfg.get("era_recent_penalty", 0.85)), 0.50, 1.0)
 	var recent_eras: Dictionary = {}
 	for raw_re in dyn_eras:
@@ -1581,7 +1715,6 @@ static func _step_dynamic_age(
 			var re_end: int = int(rd.get("end_year", -1))
 			if re_end >= 0 and year - re_end <= 100:
 				recent_eras[str(rd.get("archetype_id", ""))] = true
-	var epoch_bucket: int = int(floorf(float(maxi(0, year - 1200)) / 32.0))
 	var best_aid: String = ""
 	var best_score: float = -INF
 	var best_tie: int = 0
@@ -1591,9 +1724,6 @@ static func _step_dynamic_age(
 		var sc: float = float(scores.get(aid, 0.0))
 		if recent_eras.has(aid) and aid != prev_closed:
 			sc *= recent_pen
-		# Deterministic seed-specific macro pressure nudge (±0.14) keyed on (seed, 32y epoch, archetype).
-		var res_h: int = int(RngUtils.stable_hash("era_macro:%s:%d:%s" % [seed_str, epoch_bucket, aid]) % 1000)
-		sc += (float(res_h) / 999.0 - 0.35) * 0.22
 		var tie_h: int = int(RngUtils.stable_hash("era_tie:%s:%d:%s" % [seed_str, year, aid]) & 0x7FFFFFFFFFFFFFFF)
 		if best_aid == "" or sc > best_score + 1e-6 or (absf(sc - best_score) <= 1e-6 and tie_h > best_tie):
 			best_aid = aid
@@ -1608,12 +1738,15 @@ static func _step_dynamic_age(
 		trigger_reason = "forced_max_years"
 	else:
 		var cur_score: float = float(scores.get(cur_era, 0.0))
-		var soft_y: int = int(cfg.get("era_soft_min_years", 32))
+		var eff_soft_y: int = era_soft_duration_for_seed(seed_str, start_yr, cur_era, gd)
 		var fatigue_max: float = clampf(float(cfg.get("era_fatigue_max", 0.38)), 0.0, 0.70)
-		var fatigue_t: float = clampf(float(age_years - soft_y) / float(maxi(1, max_y - soft_y)), 0.0, 1.0)
+		var fatigue_t: float = clampf(float(age_years - eff_soft_y) / float(maxi(1, max_y - eff_soft_y)), 0.0, 1.0)
 		var eff_cur_score: float = cur_score * (1.0 - fatigue_max * fatigue_t)
-		var margin: float = era_transition_margin(age_years, gd)
-		if best_score >= maxf(score_floor, eff_cur_score + margin):
+		var margin: float = era_transition_margin(age_years, gd, eff_soft_y)
+		var early_inertia: float = (
+			0.55 * float(eff_soft_y - age_years) / 10.0 if age_years < eff_soft_y else 0.0
+		)
+		if best_score >= maxf(score_floor, eff_cur_score + margin + early_inertia):
 			trigger_reason = "telemetry_shift"
 
 	if trigger_reason == "":
@@ -1712,8 +1845,11 @@ static func _step_great_powers(
 	var entry_hyst: float = maxf(0.0, float(cfg.get("gp_entry_hysteresis_margin", 0.12)))
 	var prom_ratio: float = float(cfg.get("promote_score_ratio", 0.50))
 	var prom_floor: float = float(cfg.get("promote_score_floor", 1800.0))
+	var prom_min_mems: int = maxi(1, int(cfg.get("promote_min_members", 50)))
 	var prom_years: int = maxi(1, int(cfg.get("promote_sustain_years", 3)))
-	var dem_ratio: float = float(cfg.get("demote_score_ratio", 0.35))
+	var prom_grace_seasons: int = maxi(0, int(cfg.get("promotion_shatter_grace_seasons", 40)))
+	var dem_ratio: float = float(cfg.get("demote_score_ratio", 0.45))
+	var dem_min_mems: int = maxi(1, int(cfg.get("demote_min_members", 45)))
 	var dem_years: int = maxi(1, int(cfg.get("demote_sustain_years", 5)))
 	var heg_thresh: float = float(cfg.get("hegemony_ratio_threshold", 1.50))
 
@@ -1736,7 +1872,7 @@ static func _step_great_powers(
 	var changed_membership: bool = false
 	var pending_shift_events: Array = []
 
-	# 2a. Minor-to-Great Sect promotion streaks (respecting global cap <= 9).
+	# 2a. Minor-to-Great Sect promotion streaks (respecting global cap <= 9 & minimum active members >= 50).
 	# Collect only sects reaching promotion threshold and sort that tiny subset (0-2 sects)
 	# by sect_id instead of sorting all ~70 minor sects every Spring.
 	var promotable_minors: Array = []
@@ -1747,8 +1883,9 @@ static func _step_great_powers(
 			continue
 		var srec: Dictionary = srec_v as Dictionary
 		var score_m: float = float(m_entry["power_score"])
+		var mems_m: int = int(m_entry.get("members", 0))
 		var qualified_m: bool = false
-		if score_m >= prom_floor:
+		if score_m >= prom_floor and mems_m >= prom_min_mems:
 			var lid_v: Variant = srec.get("leader_id", "")
 			var lid: String = lid_v as String if lid_v is String else ""
 			if lid != "":
@@ -1794,13 +1931,36 @@ static func _step_great_powers(
 			else:
 				streaks[msid] = {"promote": prom_years, "demote": 0}
 
-	# 2b. Great Sect demotion streaks (never demote last remaining Great Sect).
+	# 2b. Great Sect demotion streaks (never demote last remaining Great Sect; respect post-promotion grace).
 	var demotable_greats: Array = []
 	for g_entry in pre_greats:
 		var gsid: String = g_entry["sect_id"] as String
 		var score_g: float = float(g_entry["power_score"])
 		var n_high_elders: int = int(high_elders_by_sect.get(gsid, 0))
-		if active_great_count > 1 and lowest_gp_score > 0.0 and score_g < dem_thresh and n_high_elders == 0:
+		var n_regs_g: int = int(g_entry.get("regions", 0))
+		var n_mems_g: int = int(g_entry.get("members", 0))
+		var gsrec_v: Variant = sects_tbl.get(gsid, null)
+		var prom_abs_g: int = -1
+		if gsrec_v is Dictionary:
+			var gsd: Dictionary = gsrec_v as Dictionary
+			if gsd.has("promoted_abs_season"):
+				prom_abs_g = int(gsd.get("promoted_abs_season", -1))
+			elif gsd.has("promoted_year"):
+				prom_abs_g = int(gsd.get("promoted_year", -1)) * 4
+		var in_prom_grace: bool = prom_abs_g >= 0 and (cur_abs_season - prom_abs_g) < prom_grace_seasons
+		var weak_for_demote: bool = (
+			not in_prom_grace
+			and active_great_count > 1
+			and lowest_gp_score > 0.0
+			and score_g < dem_thresh
+			and (
+				n_high_elders == 0
+				or n_regs_g == 0
+				or (n_mems_g < dem_min_mems and n_high_elders <= 1)
+				or (n_regs_g <= 1 and score_g < dem_thresh * 0.80)
+			)
+		)
+		if weak_for_demote:
 			var prev_g_v: Variant = streaks.get(gsid, null)
 			var prev_d: int = int((prev_g_v as Dictionary).get("demote", 0)) if prev_g_v is Dictionary else 0
 			var next_d: int = prev_d + 1
@@ -2016,6 +2176,9 @@ static func _promote_minor_to_great_sect(
 	srec["tier"] = maxi(2, int(srec.get("tier", 2)))
 	srec["lord_id"] = ""
 	srec["loyalty_state"] = "independent"
+	srec["promoted_year"] = year
+	srec["promoted_abs_season"] = year * 4
+	srec["collapse_pressure"] = 0.0
 	for fk in ["attitude", "grudge", "relation", "truce"]:
 		if not (srec.get(fk) is Dictionary):
 			srec[fk] = {}
@@ -2187,7 +2350,8 @@ static func _emit_great_power_shift_event(
 	rank: int,
 	was_top6: bool = false,
 	is_top6: bool = false,
-	is_hegemon_change: bool = false
+	is_hegemon_change: bool = false,
+	cause: String = ""
 ) -> String:
 	var canonical_kind: String = kind
 	var prose_kind: String = kind
@@ -2211,7 +2375,7 @@ static func _emit_great_power_shift_event(
 			is_major = true
 		"sect_schism":
 			canonical_kind = "sect_schism"
-			prose_kind = "default"
+			prose_kind = "sect_schism"
 			is_major = true
 		"sect_promoted":
 			canonical_kind = "sect_promoted"
@@ -2225,6 +2389,7 @@ static func _emit_great_power_shift_event(
 			is_major = false
 	var slots := {
 		"kind": prose_kind,
+		"shift_kind": kind,
 		"sect_id": sect_id,
 	}
 	var ev_sects: Array = []
@@ -2234,6 +2399,44 @@ static func _emit_great_power_shift_event(
 		slots["other_sect_id"] = prev_sect_id
 		if not ev_sects.has(prev_sect_id):
 			ev_sects.append(prev_sect_id)
+	var ev_data := {
+		"news": true,
+		"newsworthy": true,
+		"chronicle": true,
+		"kind": canonical_kind,
+		"shift_kind": kind,
+		"is_major": is_major,
+		"sect_id": sect_id,
+		"prev_sect_id": prev_sect_id,
+		"rank": rank,
+		"was_top6": was_top6,
+		"is_top6": is_top6,
+		"is_hegemon_change": is_hegemon_change,
+	}
+	if kind == "sect_schism":
+		var parent_name: String = str(db.peek_record("sects", sect_id).get("name", sect_id)).strip_edges()
+		var splinter_name: String = str(db.peek_record("sects", prev_sect_id).get("name", prev_sect_id)).strip_edges()
+		var eff_cause: String = cause.strip_edges()
+		if eff_cause == "":
+			eff_cause = "hegemon_overextension" if is_hegemon_change else "doctrinal_rift"
+		ev_data["parent_sect_id"] = sect_id
+		ev_data["splinter_sect_id"] = prev_sect_id
+		ev_data["parent_sect_name"] = parent_name
+		ev_data["splinter_sect_name"] = splinter_name
+		ev_data["sect_name"] = parent_name
+		ev_data["other_sect_name"] = splinter_name
+		ev_data["cause"] = eff_cause
+		ev_data["cause_kind"] = "sect_schism"
+		slots["parent_sect_name"] = parent_name
+		slots["splinter_sect_name"] = splinter_name
+		slots["sect_name"] = parent_name
+		slots["other_sect_name"] = splinter_name
+		slots["cause"] = eff_cause
+		slots["cause_kind"] = "sect_schism"
+	ev_data["prose"] = {
+		"comp_id": "great_power_shift",
+		"slots": slots,
+	}
 	return db.log_event_owned(
 		year,
 		season_i,
@@ -2242,24 +2445,7 @@ static func _emit_great_power_shift_event(
 		[],
 		[],
 		ev_sects,
-		{
-			"news": true,
-			"newsworthy": true,
-			"chronicle": true,
-			"kind": canonical_kind,
-			"shift_kind": kind,
-			"is_major": is_major,
-			"sect_id": sect_id,
-			"prev_sect_id": prev_sect_id,
-			"rank": rank,
-			"was_top6": was_top6,
-			"is_top6": is_top6,
-			"is_hegemon_change": is_hegemon_change,
-			"prose": {
-				"comp_id": "great_power_shift",
-				"slots": slots,
-			},
-		}
+		ev_data
 	)
 
 

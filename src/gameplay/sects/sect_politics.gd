@@ -168,6 +168,89 @@ static func _ck_cfg(gd: GameData) -> Dictionary:
 	return _cfg(gd).get("compact_keeper", {})
 
 
+static func _organic_macro_cfg(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var raw: Variant = _cfg(gd).get("organic_macro", null)
+	return raw as Dictionary if raw is Dictionary else {}
+
+
+static func _jitter_float(base_val: float, jitter_pct: float, key: String) -> float:
+	if jitter_pct <= 0.0:
+		return base_val
+	var h: int = int(RngUtils.stable_hash(key) % 1001)
+	var u: float = (float(h) / 500.0) - 1.0  # [-1.0, +1.0]
+	return base_val * (1.0 + u * jitter_pct)
+
+
+static func _jitter_int_cd(base_val: int, jitter_pct: float, key: String) -> int:
+	return maxi(1, int(roundf(_jitter_float(float(base_val), jitter_pct, key))))
+
+
+## Pure deterministic organic Great Sect shatter/schism tuning helper combining
+## `sects_members.json:politics.organic_macro`, ±30% per-sect/seed jitter, and `StorytellerRules`.
+static func organic_macro_tuning(
+	gd: GameData, db: WorldDB, game_seed: String, sid: String = "", last_event_year: int = -9999
+) -> Dictionary:
+	var om: Dictionary = _organic_macro_cfg(gd)
+	var min_year: int = int(om.get("min_year", ORGANIC_MACRO_MIN_YEAR))
+	var init_delay_max: int = maxi(0, int(om.get("initial_schism_delay_max_years", 20)))
+	var base_sect_schism_cd: int = maxi(1, int(om.get("schism_cooldown_years", ORGANIC_SCHISM_COOLDOWN_YEARS)))
+	var base_global_shatter_cd: int = maxi(1, int(om.get("global_shatter_cooldown_years", ORGANIC_GLOBAL_SHATTER_COOLDOWN_YEARS)))
+	var base_global_schism_cd: int = maxi(1, int(om.get("global_schism_cooldown_years", ORGANIC_GLOBAL_SCHISM_COOLDOWN_YEARS)))
+	var base_overext_sect_cd: int = maxi(1, int(om.get("overextended_schism_cooldown_years", 24)))
+	var base_overext_global_cd: int = maxi(1, int(om.get("overextended_global_schism_cooldown_years", 14)))
+	var jitter_pct: float = clampf(float(om.get("cooldown_jitter_pct", 0.30)), 0.0, 0.50)
+	var base_min_greats: int = maxi(2, int(om.get("shatter_min_greats", ORGANIC_SHATTER_MIN_GREATS)))
+	var grace_seasons: int = maxi(0, int(om.get("promotion_shatter_grace_seasons", 40)))
+	var shatter_min_members: int = maxi(1, int(om.get("shatter_min_members", 50)))
+	var base_shatter_small: float = float(om.get("shatter_threshold_small", 90.0))
+	var base_shatter_large: float = float(om.get("shatter_threshold_large", 120.0))
+	var base_schism_thr: float = float(om.get("schism_threshold", 100.0))
+
+	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
+	var st_crisis: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
+	var st_shatter_rate: float = clampf(0.55 * st_war + 0.45 * st_crisis, 0.25, 3.0)
+	var st_schism_rate: float = clampf(0.50 * st_war + 0.50 * st_crisis, 0.25, 3.0)
+	var shatter_cd_scale: float = clampf(1.0 / pow(st_shatter_rate, 0.85), 0.45, 2.20)
+	var schism_cd_scale: float = clampf(1.0 / pow(st_schism_rate, 0.85), 0.45, 2.20)
+	var shatter_thr_scale: float = 1.0 / clampf(pow(st_shatter_rate, 0.55), 0.55, 1.55)
+	var schism_thr_scale: float = 1.0 / clampf(pow(st_schism_rate, 0.55), 0.55, 1.55)
+
+	var init_off: int = (
+		int(RngUtils.stable_hash("first_schism_open:%s" % game_seed) % (init_delay_max + 1))
+		if init_delay_max > 0
+		else 0
+	)
+	var first_schism_min_year: int = min_year + int(roundf(float(init_off) * clampf(schism_cd_scale, 0.50, 1.60)))
+	var shatter_min_greats: int = (
+		base_min_greats + 1
+		if st_shatter_rate < 0.80
+		else (maxi(3, base_min_greats - 1) if st_shatter_rate > 1.30 else base_min_greats)
+	)
+	var k_tag: String = "%s:%s:%d" % [game_seed, sid, last_event_year]
+	return {
+		"min_year": min_year,
+		"first_schism_min_year": first_schism_min_year,
+		"jitter_pct": jitter_pct,
+		"st_war_mult": st_war,
+		"st_crisis_mult": st_crisis,
+		"st_shatter_rate": st_shatter_rate,
+		"st_schism_rate": st_schism_rate,
+		"global_shatter_cd": _jitter_int_cd(int(roundf(float(base_global_shatter_cd) * shatter_cd_scale)), jitter_pct, "cd_gshat:" + k_tag),
+		"global_schism_cd": _jitter_int_cd(int(roundf(float(base_global_schism_cd) * schism_cd_scale)), jitter_pct, "cd_gsch:" + k_tag),
+		"sect_schism_cd": _jitter_int_cd(int(roundf(float(base_sect_schism_cd) * schism_cd_scale)), jitter_pct, "cd_ssch:" + k_tag),
+		"overext_global_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_global_cd) * schism_cd_scale)), jitter_pct, "cd_ogsch:" + k_tag),
+		"overext_sect_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_sect_cd) * schism_cd_scale)), jitter_pct, "cd_ossch:" + k_tag),
+		"shatter_thr_small": _jitter_float(base_shatter_small * shatter_thr_scale, jitter_pct * 0.65, "thr_shs:" + k_tag),
+		"shatter_thr_large": _jitter_float(base_shatter_large * shatter_thr_scale, jitter_pct * 0.65, "thr_shl:" + k_tag),
+		"schism_thr": _jitter_float(base_schism_thr * schism_thr_scale, jitter_pct, "thr_sch:" + k_tag),
+		"grace_seasons": grace_seasons,
+		"shatter_min_members": shatter_min_members,
+		"shatter_min_greats": shatter_min_greats,
+	}
+
+
 static func _emergent_cfg(gd: GameData) -> Dictionary:
 	if gd == null:
 		return {}
@@ -747,14 +830,24 @@ static func _coalition_attitude_delta(gd: GameData, db: WorldDB, a: Dictionary, 
 				var att_b: float = float((b.get("attitude", {}) as Dictionary).get(heg_id, 0.0)) if b.get("attitude") is Dictionary else 0.0
 				if att_a <= -15.0 and att_b <= -15.0:
 					return float(coal.get("coalition_pact_bonus", 15.0))
-	# Contested Hegemony (Backlog #1): a long-reigning #1 Great Power (>= 25y continuous primacy,
-	# ratio >= 1.15) draws modest jealousy friction from rival Great Sects even below the 1.50x threshold.
+	# Contested Hegemony (Backlog #1): a long-reigning #1 Great Power draws jealousy friction from
+	# rival Great Sects even below the 1.50x threshold; when `war_mult > 1.3` (`cataclysmic_chaos`),
+	# anti-monopoly pressure triggers earlier (12y tenure / 1.08 ratio) and adds rival solidarity.
 	var r1: Dictionary = DynamicAgesEngine.rank1_info(db)
 	var r1_id: String = str(r1.get("rank1_id", ""))
 	var r1_ten: int = int(r1.get("tenure_years", 0))
 	var r1_ratio: float = float(r1.get("ratio", 1.0))
-	if r1_id != "" and r1_ten >= 25 and r1_ratio >= 1.15 and str(a.get("kind", "")) == "great" and bid == r1_id and aid != r1_id:
-		return -clampf(10.0 + float(r1_ten - 25) * 0.25, 10.0, 18.0)
+	var st_war_c: float = StorytellerRules.mult(db, "war_mult", gd)
+	var high_chaos: bool = st_war_c > 1.3
+	var ten_gate: int = 12 if high_chaos else 25
+	var ratio_gate: float = 1.08 if high_chaos else 1.15
+	if r1_id != "" and r1_ten >= ten_gate and r1_ratio >= ratio_gate:
+		if str(a.get("kind", "")) == "great" and bid == r1_id and aid != r1_id:
+			if high_chaos:
+				return -clampf(18.0 + float(r1_ten - ten_gate) * 0.45, 18.0, 28.0)
+			return -clampf(10.0 + float(r1_ten - 25) * 0.25, 10.0, 18.0)
+		if high_chaos and str(a.get("kind", "")) == "great" and str(b.get("kind", "")) == "great" and aid != r1_id and bid != r1_id:
+			return 10.0
 	return 0.0
 
 
@@ -856,7 +949,7 @@ static func season(
 					if not wlist.is_empty():
 						pre_war_members[wsid] = wlist
 	news.append_array(_resolve_wars(gd, db, money, strength, year, season_i, game_seed, pre_war_members))
-	if year >= ORGANIC_MACRO_MIN_YEAR:
+	if year >= int(_organic_macro_cfg(gd).get("min_year", ORGANIC_MACRO_MIN_YEAR)):
 		news.append_array(
 			_tick_organic_great_sect_politics(gd, db, money, strength, year, season_i, game_seed, sect_realm_counts)
 		)
@@ -1242,9 +1335,8 @@ static func _attitudes(
 	var s_atts: Array = v.s_atts
 	var s_rels: Array = v.s_rels
 
-	var war_mult_att: float = (
-		StorytellerRules.mult(db, "war_mult", gd) * DynamicAgesEngine.active_modifier(db, "war_mult", gd)
-	)
+	var st_war_att: float = StorytellerRules.mult(db, "war_mult", gd)
+	var war_mult_att: float = st_war_att * DynamicAgesEngine.active_modifier(db, "war_mult", gd)
 	var has_custom_war_att: bool = not is_equal_approx(war_mult_att, 1.0)
 	var coal_att: Dictionary = DynamicAgesEngine.coalition_terms(db, gd)
 	var has_coal_att: bool = bool(coal_att.get("active", false))
@@ -1252,8 +1344,16 @@ static func _attitudes(
 	var r1_att_id: String = str(r1_att.get("rank1_id", ""))
 	var r1_att_ten: int = int(r1_att.get("tenure_years", 0))
 	var r1_att_ratio: float = float(r1_att.get("ratio", 1.0))
-	var has_r1_jealousy: bool = (not has_coal_att) and r1_att_id != "" and r1_att_ten >= 25 and r1_att_ratio >= 1.15
-	var r1_jealousy_pen: float = clampf(10.0 + float(r1_att_ten - 25) * 0.25, 10.0, 18.0) if has_r1_jealousy else 0.0
+	var high_chaos_att: bool = st_war_att > 1.3
+	var r1_ten_gate: int = 12 if high_chaos_att else 25
+	var r1_ratio_gate: float = 1.08 if high_chaos_att else 1.15
+	var has_r1_jealousy: bool = (not has_coal_att) and r1_att_id != "" and r1_att_ten >= r1_ten_gate and r1_att_ratio >= r1_ratio_gate
+	var r1_jealousy_pen: float = (
+		(clampf(18.0 + float(r1_att_ten - r1_ten_gate) * 0.45, 18.0, 28.0) if high_chaos_att else clampf(10.0 + float(r1_att_ten - 25) * 0.25, 10.0, 18.0))
+		if has_r1_jealousy
+		else 0.0
+	)
+	var r1_solidarity_b: float = 10.0 if (has_r1_jealousy and high_chaos_att) else 0.0
 	var era_peace_mult: float = DynamicAgesEngine.active_modifier(db, "peace_mult", gd)
 	var has_era_peace: bool = not is_equal_approx(era_peace_mult, 1.0)
 	if not has_coal_att and not has_r1_jealousy and _WorldSimBackend.is_native_available():
@@ -1482,8 +1582,11 @@ static func _attitudes(
 						coal_d = -coal_fric_pen
 					elif coal_pact_b > 0.0 and threatened_gp[i] == 1 and threatened_gp[j] == 1:
 						coal_d = coal_pact_b
-				elif has_r1_jealousy and is_great_i and oid == r1_att_id and ids[i] != r1_att_id:
-					coal_d = -r1_jealousy_pen
+				elif has_r1_jealousy and is_great_i:
+					if oid == r1_att_id and ids[i] != r1_att_id:
+						coal_d = -r1_jealousy_pen
+					elif r1_solidarity_b > 0.0 and ids[i] != r1_att_id and oid != r1_att_id and str((sects[j] as Dictionary).get("kind", "")) == "great":
+						coal_d = r1_solidarity_b
 				tgt = (
 					al
 					+ b_k * bord
@@ -4792,7 +4895,8 @@ static func trigger_organic_great_schism(
 	year: int,
 	season_i: int,
 	game_seed: String = "",
-	sect_realm_counts: Dictionary = {}
+	sect_realm_counts: Dictionary = {},
+	cause: String = ""
 ) -> Dictionary:
 	if db == null or parent_sect.is_empty():
 		return {"ok": false, "reason": "invalid_args", "events": []}
@@ -4839,8 +4943,10 @@ static func trigger_organic_great_schism(
 	if splinter_leader.is_empty():
 		return {"ok": false, "reason": "no_rival_elder", "events": []}
 
-	# Pick ~35-45% of parent's total regions (45% for overextended hegemons >= 6 regions, strictly non-seat).
-	var take_share: float = 0.45 if held_rids.size() >= 6 else 0.40
+	# Pick ~35-50% of parent's total regions (50% for cataclysmic overextended hegemons, 45% for >= 6 regions, strictly non-seat).
+	var st_war_sc: float = StorytellerRules.mult(db, "war_mult", gd)
+	var is_cataclysmic_heg: bool = st_war_sc > 1.3 and held_rids.size() >= 5
+	var take_share: float = 0.50 if is_cataclysmic_heg else (0.45 if held_rids.size() >= 6 else 0.40)
 	var take_n: int = clampi(int(roundf(float(held_rids.size()) * take_share)), 1, non_seat_rids.size())
 	non_seat_rids.sort_custom(func(a: String, b: String) -> bool:
 		var ha: int = int(RngUtils.stable_hash("schism_reg:%s:%s:%d:%s" % [game_seed, pid_s, year, a]) & 0x7FFFFFFFFFFFFFFF)
@@ -4986,7 +5092,8 @@ static func trigger_organic_great_schism(
 			parent_members_new.append(mpid)
 		else:
 			var split_h: int = int(RngUtils.stable_hash("schism_mem:%s:%d:%s" % [game_seed, year, mpid]) % 100)
-			if split_h < 38:
+			var split_cut: int = 45 if is_cataclysmic_heg else 38
+			if split_h < split_cut:
 				db.sync_purse(mpid)
 				m_p["sect_id"] = sp_id
 				db.put("people", m_p)
@@ -5043,7 +5150,10 @@ static func trigger_organic_great_schism(
 		w_rec["last_organic_schism_year"] = year
 		db.put("world", w_rec)
 
-	var gp_eid: String = DynamicAgesEngine.record_sect_schism(db, pid_s, sp_id, year, season_i)
+	var eff_schism_cause: String = cause.strip_edges()
+	if eff_schism_cause == "":
+		eff_schism_cause = "hegemon_overextension" if held_rids.size() >= 5 else "doctrinal_rift"
+	var gp_eid: String = DynamicAgesEngine.record_sect_schism(db, pid_s, sp_id, year, season_i, eff_schism_cause)
 	if gp_eid != "":
 		events_out.append(gp_eid)
 
@@ -5098,7 +5208,10 @@ static func _tick_organic_great_sect_politics(
 	sect_realm_counts: Dictionary = {}
 ) -> Array:
 	var news: Array = []
-	if db == null or gd == null or year < ORGANIC_MACRO_MIN_YEAR:
+	if db == null or gd == null:
+		return news
+	var base_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed)
+	if year < int(base_tuning["min_year"]):
 		return news
 	var greats: Array = _greats(db)
 	if greats.size() < 2:
@@ -5106,6 +5219,15 @@ static func _tick_organic_great_sect_politics(
 
 	var era_id: String = str(db.peek_record("world", WorldLedgers.WORLD_ID).get("active_era_id", "")).strip_edges()
 	var era_turmoil_mult: float = 1.45 if era_id == "warring_sects" else (1.25 if era_id == "demon_tide" else (0.70 if era_id == "great_compact" else 1.0))
+	var st_war: float = float(base_tuning["st_war_mult"])
+	var st_shatter_rate: float = float(base_tuning["st_shatter_rate"])
+	var st_schism_rate: float = float(base_tuning["st_schism_rate"])
+	var grace_seasons: int = int(base_tuning["grace_seasons"])
+	var shatter_min_mems: int = int(base_tuning["shatter_min_members"])
+	var shatter_min_greats: int = int(base_tuning["shatter_min_greats"])
+	var first_schism_min_year: int = int(base_tuning["first_schism_min_year"])
+	var cur_abs_season: int = year * 4 + season_i
+
 	var r1_info: Dictionary = DynamicAgesEngine.rank1_info(db)
 	var r1_id: String = str(r1_info.get("rank1_id", ""))
 	var r1_tenure: int = int(r1_info.get("tenure_years", 0))
@@ -5164,37 +5286,63 @@ static func _tick_organic_great_sect_politics(
 		var cur_wear: float = float(active_war_w.get(sid, 0.0))
 		var st_s: String = str(s.get("state", "steady"))
 
+		# Post-promotion 10-year (40-season) grace guard: newly promoted Great Sects CANNOT shatter
+		# during their grace window or while below `shatter_min_members` (50) — stops promote-and-shatter churn!
+		var prom_abs: int = -1
+		if s.has("promoted_abs_season"):
+			prom_abs = int(s.get("promoted_abs_season", -1))
+		elif s.has("promoted_year"):
+			prom_abs = int(s.get("promoted_year", -1)) * 4
+		var is_promoted_great: bool = prom_abs >= 0
+		var in_prom_grace: bool = is_promoted_great and (cur_abs_season - prom_abs) < grace_seasons
+		var blocked_small_promoted: bool = is_promoted_great and n_mems < shatter_min_mems
+
 		# --- A. Update Organic Collapse / Shatter Pressure ---
 		var cp: float = float(s.get("collapse_pressure", 0.0))
 		var cp_delta: float = 0.0
-		if at_war:
-			if losing_war_opp.has(sid):
-				cp_delta += (7.5 if n_regs <= 1 else 3.0)
-			if cur_wear >= 32.0:
-				cp_delta += 3.5
-			if n_na == 0:
-				cp_delta += 6.0
-			var s0_v: float = maxf(1.0, float(s.get("s0", 1.0)))
-			if float(strength.get(sid, s0_v)) < 0.55 * s0_v:
-				cp_delta += 3.0
-		if st_s == "collapsing":
-			cp_delta += 5.0
-		elif st_s == "strained" and at_war:
-			cp_delta += 1.5
-		if n_regs == 0:
-			cp_delta += 50.0
+		if not in_prom_grace and not blocked_small_promoted:
+			if at_war:
+				if losing_war_opp.has(sid):
+					cp_delta += (7.5 if n_regs <= 1 else 3.0)
+				if cur_wear >= 32.0:
+					cp_delta += 3.5
+				if n_na == 0:
+					cp_delta += 6.0
+				var s0_v: float = maxf(1.0, float(s.get("s0", 1.0)))
+				if float(strength.get(sid, s0_v)) < 0.55 * s0_v:
+					cp_delta += 3.0
+				if n_regs == 0:
+					cp_delta += 40.0
+			elif st_s == "collapsing" and st_shatter_rate >= 1.0 and n_regs > 0 and n_mems >= shatter_min_mems:
+				cp_delta += 4.0
+			if st_s == "collapsing" and at_war:
+				cp_delta += 5.0
+			elif st_s == "strained" and at_war:
+				cp_delta += 1.5
 		if cp_delta > 0.0:
-			cp += cp_delta * era_turmoil_mult
+			cp += cp_delta * era_turmoil_mult * st_shatter_rate
 		else:
-			cp = maxf(0.0, cp - 2.5)
+			cp = maxf(0.0, cp - 2.5 / maxf(0.5, st_shatter_rate))
 		s["collapse_pressure"] = cp
 
-		var shatter_thr: float = 90.0 if n_regs <= 1 else 120.0
-		var shatter_cd_ok: bool = n_regs == 0 or (year - last_global_shatter_y) >= ORGANIC_GLOBAL_SHATTER_COOLDOWN_YEARS
+		var sh_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, sid, last_global_shatter_y)
+		var shatter_thr: float = (
+			float(sh_tuning["shatter_thr_small"]) if n_regs <= 1 else float(sh_tuning["shatter_thr_large"])
+		)
+		var eff_global_shatter_cd: int = int(sh_tuning["global_shatter_cd"])
+		var shatter_cd_ok: bool = (n_regs == 0 and at_war) or (year - last_global_shatter_y) >= eff_global_shatter_cd
+		# Peaceful weakened Great Sects (< 50 members or 0 regions outside war) demote cleanly via
+		# DynamicAgesEngine (`sect_demoted`) instead of insta-shattering!
+		var can_shatter_this: bool = (
+			not in_prom_grace
+			and not blocked_small_promoted
+			and (at_war or n_mems >= shatter_min_mems)
+		)
 		if (
 			not did_macro_event_this_season
+			and can_shatter_this
 			and shatter_cd_ok
-			and (active_great_n >= ORGANIC_SHATTER_MIN_GREATS or n_regs == 0)
+			and (active_great_n >= shatter_min_greats or (n_regs == 0 and at_war))
 			and cp >= shatter_thr
 		):
 			var conq: String = str(losing_war_opp.get(sid, str(s.get("last_war_victor_id", ""))))
@@ -5212,13 +5360,17 @@ static func _tick_organic_great_sect_politics(
 		var sp: float = float(s.get("schism_pressure", 0.0))
 		var cur_lead: String = str(s.get("leader_id", "")).strip_edges()
 		var prev_lead: String = str(s.get("_last_schism_leader_id", "")).strip_edges()
+		var succession_triggered: bool = false
 		if prev_lead != "" and cur_lead != "" and cur_lead != prev_lead and n_na >= 2 and n_regs >= 3:
 			# Patriarch succession vacuum with 2+ ambitious Nguyên Anh elders!
-			sp += 22.0 * era_turmoil_mult
+			sp += 22.0 * era_turmoil_mult * st_schism_rate
+			succession_triggered = true
 		s["_last_schism_leader_id"] = cur_lead
 
+		var is_cataclysmic_overext: bool = st_war > 1.3 and ((sid == r1_id and r1_tenure >= 10) or n_regs >= 5)
+		var min_schism_mems: int = 120 if is_cataclysmic_overext else 180
 		var sp_delta: float = 0.0
-		if n_regs >= 3 and n_mems >= 180:
+		if n_regs >= 3 and n_mems >= min_schism_mems:
 			if sid == r1_id and r1_tenure >= 15:
 				sp_delta += 1.1 + minf(1.2, float(r1_tenure - 15) * 0.05)
 			if n_regs >= 5:
@@ -5229,29 +5381,53 @@ static func _tick_organic_great_sect_politics(
 				sp_delta += 1.2
 			if st_s == "strained" or st_s == "collapsing":
 				sp_delta += 1.2
+			# Cataclysmic anti-monopoly overextension schism pressure (`war_mult > 1.3`):
+			# prevents any single hegemon from staying locked at #1 from Y1243 to Y1400!
+			if st_war > 1.3:
+				if sid == r1_id and r1_tenure >= 10:
+					sp_delta += (2.2 + minf(2.8, float(r1_tenure - 10) * 0.15)) * (st_war - 1.0)
+				if n_regs >= 5:
+					sp_delta += 1.6 * float(n_regs - 4) * (st_war - 1.0)
 			# Seed-sensitive internal faction turbulence so different seeds fracture different dynasties.
 			var f_h: int = int(RngUtils.stable_hash("schism_turb:%s:%s:%d" % [game_seed, sid, year]) % 100)
 			if f_h < 22:
 				sp_delta += 0.5
 		if sp_delta > 0.0:
-			sp += sp_delta * era_turmoil_mult
+			sp += sp_delta * era_turmoil_mult * st_schism_rate
 		else:
-			sp = maxf(0.0, sp - 1.2)
+			sp = maxf(0.0, sp - 1.2 / maxf(0.5, st_schism_rate))
 		s["schism_pressure"] = sp
 
 		var last_schism_y: int = int(s.get("last_schism_year", -9999))
-		var eff_global_schism_cd: int = 14 if n_regs >= 6 else ORGANIC_GLOBAL_SCHISM_COOLDOWN_YEARS
-		var eff_sect_schism_cd: int = 24 if n_regs >= 6 else ORGANIC_SCHISM_COOLDOWN_YEARS
+		var sc_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, sid, last_schism_y)
+		var gsc_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, "_global", last_global_schism_y)
+		var overext_cd: bool = n_regs >= 6 or is_cataclysmic_overext
+		var eff_global_schism_cd: int = (
+			int(gsc_tuning["overext_global_schism_cd"]) if overext_cd else int(gsc_tuning["global_schism_cd"])
+		)
+		var eff_sect_schism_cd: int = (
+			int(sc_tuning["overext_sect_schism_cd"]) if overext_cd else int(sc_tuning["sect_schism_cd"])
+		)
+		var eff_schism_thr: float = float(sc_tuning["schism_thr"])
+		var first_open_ok: bool = last_global_schism_y >= 0 or year >= first_schism_min_year
 		if (
 			not did_macro_event_this_season
-			and sp >= 100.0
+			and first_open_ok
+			and sp >= eff_schism_thr
 			and n_regs >= 3
-			and n_mems >= 180
+			and n_mems >= min_schism_mems
 			and (year - last_schism_y) >= eff_sect_schism_cd
 			and (year - last_global_schism_y) >= eff_global_schism_cd
 		):
+			var schism_cause: String = "doctrinal_rift"
+			if succession_triggered:
+				schism_cause = "succession_rift"
+			elif sid == r1_id or n_regs >= 5:
+				schism_cause = "hegemon_overextension"
+			elif at_war and cur_wear >= 24.0:
+				schism_cause = "war_exhaustion"
 			var sc_res: Dictionary = trigger_organic_great_schism(
-				gd, db, money, s, year, season_i, game_seed, sect_realm_counts
+				gd, db, money, s, year, season_i, game_seed, sect_realm_counts, schism_cause
 			)
 			if bool(sc_res.get("ok", false)):
 				news.append_array(sc_res.get("events", []) as Array)

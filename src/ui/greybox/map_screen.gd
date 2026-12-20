@@ -9426,10 +9426,10 @@ func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
 
 ## Styles a bottom Z4 toolbar button so active map modes show a vivid 2 px bright antique-gold underline (`#F0C96E`)
 ## distinct from inactive buttons and overlay toggles.
-func _style_z4_button(b: Button, is_toggle: bool, is_map_mode: bool = false) -> void:
+func _style_z4_button(b: Button, is_toggle: bool, is_map_mode: bool = false, extra_tight: bool = false) -> void:
 	var compact_z4: bool = _is_compact()
-	var pad_x: float = 4.0 if compact_z4 else 7.0
-	var pad_y: float = 2.0 if compact_z4 else 4.0
+	var pad_x: float = 2.0 if extra_tight else (3.5 if compact_z4 else 7.0)
+	var pad_y: float = 1.5 if extra_tight else (2.0 if compact_z4 else 4.0)
 	var norm := _W.sb(Color("#22140D"), Color("#7D5F33"), 1, 3, pad_x, pad_y)
 	var prs_bg: Color = Color("#52321A") if is_map_mode else (Color("#362115") if is_toggle else Color("#1C100B"))
 	var prs_bd: Color = Color("#F0C96E") if is_map_mode else (Color("#B68F48") if is_toggle else Color("#F6DC8A"))
@@ -9689,32 +9689,46 @@ func _layout_bottom_toolbar() -> void:
 	if vw < 1600.0 and avail_z4 > 480.0:
 		avail_z4 = 480.0
 	var compact_z4_now: bool = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
-	for mk_z in _mode_buttons:
-		var mb_z: Button = _mode_buttons[mk_z] as Button
-		if mb_z != null and is_instance_valid(mb_z):
-			_style_z4_button(mb_z, true, true)
-			mb_z.custom_minimum_size = Vector2(0.0, 26.0 if compact_z4_now else 32.0)
-			mb_z.add_theme_font_size_override(&"font_size", 11 if compact_z4_now else 13)
-			mb_z.add_theme_constant_override(&"icon_max_width", 14 if compact_z4_now else 16)
-			mb_z.add_theme_constant_override(&"h_separation", 3 if compact_z4_now else 4)
-	if _lenses_popover_btn != null and is_instance_valid(_lenses_popover_btn):
-		_style_z4_button(_lenses_popover_btn, true, false)
-		_lenses_popover_btn.custom_minimum_size = Vector2(64.0, 26.0 if compact_z4_now else 32.0)
-		_lenses_popover_btn.text = _lenses_popover_button_label()
-		_lenses_popover_btn.add_theme_font_size_override(&"font_size", 11 if compact_z4_now else 13)
-		_lenses_popover_btn.add_theme_constant_override(&"icon_max_width", 14 if compact_z4_now else 16)
-		_lenses_popover_btn.add_theme_constant_override(&"h_separation", 3 if compact_z4_now else 4)
-	for c_child in _z4_controls_row.get_children():
-		if c_child is Button:
-			var cb_z: Button = c_child as Button
-			_style_z4_button(cb_z, cb_z.toggle_mode, cb_z == _zoom_button)
-			cb_z.add_theme_font_size_override(&"font_size", 11 if compact_z4_now else 13)
-			cb_z.add_theme_constant_override(&"icon_max_width", 14 if compact_z4_now else 16)
-			cb_z.add_theme_constant_override(&"h_separation", 3 if compact_z4_now else 4)
-			if cb_z.custom_minimum_size.x > 0.0 and cb_z.text == "":
-				cb_z.custom_minimum_size = Vector2(26.0 if compact_z4_now else 30.0, 26.0 if compact_z4_now else 30.0)
-			else:
-				cb_z.custom_minimum_size = Vector2(0.0, 26.0 if compact_z4_now else 32.0)
+	var narrow_z4_now: bool = vw <= 1280.5
+	var z4_apply_density := func(tight: bool) -> void:
+		var z4_fs: int = 10 if tight else (11 if compact_z4_now else 13)
+		var z4_ic: int = 12 if tight else (14 if compact_z4_now else 16)
+		var z4_hs: int = 2 if tight else (3 if compact_z4_now else 4)
+		var z4_bh: float = 25.0 if tight else (26.0 if compact_z4_now else 32.0)
+		for mk_z in _mode_buttons:
+			var mb_z: Button = _mode_buttons[mk_z] as Button
+			if mb_z != null and is_instance_valid(mb_z):
+				_style_z4_button(mb_z, true, true, tight)
+				mb_z.custom_minimum_size = Vector2(0.0, z4_bh)
+				mb_z.add_theme_font_size_override(&"font_size", z4_fs)
+				mb_z.add_theme_constant_override(&"icon_max_width", z4_ic)
+				mb_z.add_theme_constant_override(&"h_separation", z4_hs)
+		if _lenses_popover_btn != null and is_instance_valid(_lenses_popover_btn):
+			_style_z4_button(_lenses_popover_btn, true, false, tight)
+			_lenses_popover_btn.custom_minimum_size = Vector2(56.0 if tight else 64.0, z4_bh)
+			_lenses_popover_btn.text = _lenses_popover_button_label()
+			_lenses_popover_btn.add_theme_font_size_override(&"font_size", z4_fs)
+			_lenses_popover_btn.add_theme_constant_override(&"icon_max_width", z4_ic)
+			_lenses_popover_btn.add_theme_constant_override(&"h_separation", z4_hs)
+		for c_child in _z4_controls_row.get_children():
+			if c_child is Button:
+				var cb_z: Button = c_child as Button
+				_style_z4_button(cb_z, cb_z.toggle_mode, cb_z == _zoom_button, tight)
+				cb_z.add_theme_font_size_override(&"font_size", z4_fs)
+				cb_z.add_theme_constant_override(&"icon_max_width", z4_ic)
+				cb_z.add_theme_constant_override(&"h_separation", z4_hs)
+				if cb_z.custom_minimum_size.x > 0.0 and cb_z.text == "":
+					var sq_w: float = 22.0 if tight else (26.0 if compact_z4_now else 30.0)
+					cb_z.custom_minimum_size = Vector2(sq_w, z4_bh if tight else sq_w)
+				elif cb_z.text in ["−", "+"]:
+					cb_z.custom_minimum_size = Vector2(20.0 if tight else 0.0, z4_bh)
+				else:
+					cb_z.custom_minimum_size = Vector2(0.0, z4_bh)
+			elif c_child is MarginContainer and c_child.name == "Z4ModeZoomDivider":
+				var div_m: int = 1 if tight else 3
+				(c_child as MarginContainer).add_theme_constant_override(&"margin_left", div_m)
+				(c_child as MarginContainer).add_theme_constant_override(&"margin_right", div_m)
+	z4_apply_density.call(narrow_z4_now)
 	var row_sep: int = 4
 	var v_sep_z4: int = 2 if compact_z4_now else 4
 	var modes_sz: Vector2 = _z4_row_natural_size(_z4_modes_row, 4.0)
@@ -9734,6 +9748,12 @@ func _layout_bottom_toolbar() -> void:
 				row_sep = 2
 				modes_sz = _z4_row_natural_size(_z4_modes_row, 2.0)
 				ctrl_sz = _z4_row_natural_size(_z4_controls_row, 2.0)
+				# If either row still exceeds avail_z4 (e.g. VI 720p "Tên gọi" wrap), tighten Z4 density so
+				# both rows fit cleanly in 2 rows (zero 3rd-row wrap).
+				if not narrow_z4_now and maxf(modes_sz.x, ctrl_sz.x) > avail_z4:
+					z4_apply_density.call(true)
+					modes_sz = _z4_row_natural_size(_z4_modes_row, 2.0)
+					ctrl_sz = _z4_row_natural_size(_z4_controls_row, 2.0)
 	_z4_modes_row.add_theme_constant_override(&"h_separation", row_sep)
 	_z4_modes_row.add_theme_constant_override(&"v_separation", v_sep_z4)
 	_z4_controls_row.add_theme_constant_override(&"h_separation", row_sep)
@@ -21631,7 +21651,54 @@ func get_last_checkpoint_cooldown_warning() -> Dictionary:
 
 
 func _on_god_drawer_rollback_checkpoint_requested() -> void:
+	if _god_drawer != null and is_instance_valid(_god_drawer):
+		var sel_slot: int = _god_drawer.get_selected_checkpoint_slot()
+		if sel_slot > 0 and session != null and session.list_divine_checkpoints().size() > 1:
+			rollback_divine_checkpoint_by_slot(sel_slot)
+			return
 	rollback_last_divine_checkpoint()
+
+
+## Reloads a specific rotating world-scoped divine checkpoint slot (`1..3`) asynchronously via
+## the host job gate (`ADR-0006`) with strict pre-load SHA-256 verification.
+func rollback_divine_checkpoint_by_slot(slot: int) -> bool:
+	if session == null:
+		return false
+	if _is_any_job_busy():
+		var busy_msg: String = _gl_ledger(
+			"god_rollback_err_busy",
+			"Wait for the current season or job to finish before rolling back."
+		)
+		if _god_drawer != null:
+			_god_drawer.show_reply(busy_msg, "", "", true)
+		_toast_or_note(busy_msg)
+		if _toast_stack != null:
+			_toast_stack.push_toast({"text": busy_msg, "kind": "warning"})
+		if _audio != null:
+			_audio.play_ui("refusal")
+		return false
+	var target_cp: Dictionary = {}
+	for raw_cp in session.list_divine_checkpoints():
+		if raw_cp is Dictionary and int((raw_cp as Dictionary).get("slot", 0)) == slot:
+			target_cp = (raw_cp as Dictionary).duplicate(true)
+			break
+	if target_cp.is_empty():
+		var no_cp_msg: String = _gl_ledger(
+			"god_rollback_err_none",
+			"No divine checkpoint available to roll back to."
+		)
+		if _god_drawer != null:
+			_god_drawer.show_reply(no_cp_msg, "", "", true)
+		_toast_or_note(no_cp_msg)
+		return false
+	if turn != null:
+		turn.stop_observer()
+	var keep_drawer_open: bool = _god_drawer != null and _god_drawer.visible
+	return _start_host_job(
+		"rollback_checkpoint",
+		_load_divine_checkpoint_job.bind(target_cp, _loc().active_locale(), keep_drawer_open),
+		true
+	)
 
 
 ## Reloads the latest divine checkpoint asynchronously via the host job gate (`ADR-0006`) and
@@ -21677,7 +21744,7 @@ func rollback_last_divine_checkpoint() -> bool:
 func _load_divine_checkpoint_job(
 	cp_meta: Dictionary, locale_code: String, keep_drawer_open: bool
 ) -> Dictionary:
-	var cp_slot: String = str(cp_meta.get("slot", "")).strip_edges()
+	var cp_slot: String = str(cp_meta.get("slot_name", cp_meta.get("slot", ""))).strip_edges()
 	var cp_path: String = str(cp_meta.get("path", "")).strip_edges()
 	var expected_hash: String = str(cp_meta.get("state_hash", "")).strip_edges()
 	if expected_hash == "":
@@ -21817,7 +21884,7 @@ func _on_rollback_checkpoint_done(out: Dictionary) -> void:
 		_observer_drawer_open = true
 		_god_drawer.visible = true
 		_god_drawer.refresh_from_session(session)
-		_god_drawer.set_latest_checkpoint(_last_divine_checkpoint_meta)
+		_god_drawer.set_checkpoints(session.list_divine_checkpoints() if session != null else [])
 		_god_drawer.clear_checkpoint_cooldown_warning()
 		_layout_observer_hud()
 	var cp_yr: int = int(cp_meta.get("year", GameQuery.clock(session).get("year", 0) if session != null else 0))

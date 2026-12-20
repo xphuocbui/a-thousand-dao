@@ -315,8 +315,9 @@ static func normalize_kind(kind: String) -> String:
 
 
 ## Returns `true` when [param person] belongs to Cast / Tier-0 / notable cultivators (`realm >= 2`,
-## lineage members, sect high ranks, or player/prior_player) and should retain permanent compact
-## `life_ledger` entries. Excludes generic Luyện Khí / Trúc Cơ Tier-1/2 farmers from save bloat.
+## rising Foundation-realm `realm >= 1` prodigies / arc / milestone participants, lineage members,
+## sect high ranks, or player/prior_player) and should retain permanent compact `life_ledger`
+## entries. Excludes stagnant generic Luyện Khí / ordinary Trúc Cơ farmers from save bloat.
 static func is_life_ledger_eligible(person: Dictionary) -> bool:
 	if person.is_empty() or person.get("is_beast") == true:
 		return false
@@ -327,8 +328,26 @@ static func is_life_ledger_eligible(person: Dictionary) -> bool:
 		or person.get("fixed") == true
 	):
 		return true
-	if int(person.get("realm_index", 0)) >= 2:
+	var r_idx: int = int(person.get("realm_index", 0))
+	if r_idx >= 2:
 		return true
+	if r_idx >= 1:
+		if person.get("is_prodigy") == true or person.get("has_ledger_or_biography_milestone") == true:
+			return true
+		var pot_v: Variant = person.get("potential", person.get("talent_score", null))
+		if (typeof(pot_v) == TYPE_FLOAT or typeof(pot_v) == TYPE_INT) and float(pot_v) >= 0.72:
+			return true
+		var ag1_v: Variant = person.get("agent", null)
+		if ag1_v is Dictionary:
+			var ag1: Dictionary = ag1_v as Dictionary
+			if int(ag1.get("tier", 2)) <= 0:
+				return true
+			var aid_v: Variant = ag1.get("arc_id", "")
+			if aid_v is String and not (aid_v as String).strip_edges().is_empty():
+				return true
+			var ms_v: Variant = ag1.get("milestone", null)
+			if ms_v is Dictionary and not (ms_v as Dictionary).is_empty():
+				return true
 	var ck_v: Variant = person.get("cast_key", "")
 	if ck_v is String and not (ck_v as String).strip_edges().is_empty():
 		return true
@@ -394,9 +413,9 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 			return false
 		var same_ys: bool = int(e.get("y", -99999)) == y_val and int(e.get("sn", -1)) == sn_val
 		if same_ys and (kind_s == "lineage_founded" or kind_s == "death"):
-			if kind_s == "lineage_founded" and detail_s != "" and detail_s != "founded_clan":
+			if kind_s == "lineage_founded" and detail_s != "" and not (detail_s in ["founded_clan", "blood", "su_mon"]):
 				var ex_det: String = str(e.get("detail", "")).strip_edges()
-				if ex_det == "" or ex_det == "founded_clan":
+				if ex_det == "" or ex_det == "founded_clan" or ex_det == "blood" or ex_det == "su_mon":
 					e["detail"] = detail_s
 			return false
 		if (
@@ -564,13 +583,41 @@ static func record_memory(
 
 	# Automatically mirror defining memories into Cast/Tier-0/1 permanent `life_ledger`.
 	var ledger_kind: String = str(_MEMORY_TO_LEDGER_KIND.get(clean_kind, ""))
+	if clean_kind == "dao_lu_bond" and str(c_params.get("tie_kind", "")).strip_edges().to_lower() == "ket_nghia":
+		ledger_kind = "sworn_bond"
 	if ledger_kind != "" and is_life_ledger_eligible(rec):
-		var l_other_id: String = str(c_params.get("other_id", c_params.get("target_id", c_params.get("betrayer_id", c_params.get("master_id", ""))))).strip_edges()
-		var l_other_name: String = str(c_params.get("other_name", c_params.get("target", ""))).strip_edges()
+		var l_other_id: String = str(c_params.get(
+			"other_id",
+			c_params.get("target_id", c_params.get("partner_id", c_params.get("betrayer_id", c_params.get("master_id", ""))))
+		)).strip_edges()
+		var l_other_name: String = str(c_params.get(
+			"other_name",
+			c_params.get("other", c_params.get("target_name", c_params.get("partner_name", c_params.get("target", ""))))
+		)).strip_edges()
+		if l_other_name == "" and l_other_id != "":
+			var other_rec_v: Variant = people_tbl.get(l_other_id, null)
+			if other_rec_v is Dictionary:
+				l_other_name = str((other_rec_v as Dictionary).get("name", "")).strip_edges()
 		var l_place_id: String = str(c_params.get("place_id", rec.get("location_id", ""))).strip_edges()
 		var l_sect_id: String = str(c_params.get("sect_id", rec.get("sect_id", ""))).strip_edges()
 		var l_item_name: String = str(c_params.get("item_name", c_params.get("item", ""))).strip_edges()
 		var l_detail: String = str(c_params.get("detail", c_params.get("milestone_kind", c_params.get("realm", clean_kind)))).strip_edges()
+		if ledger_kind == "lineage_founded":
+			var lp_v: Variant = c_params.get("lineage_parts", null)
+			var lk_s: String = str(c_params.get("lineage_kind", "")).strip_edges().to_lower()
+			if lk_s == "" and lp_v is Dictionary:
+				lk_s = str((lp_v as Dictionary).get("kind", "")).strip_edges().to_lower()
+			if lk_s != "blood" and lk_s != "su_mon":
+				lk_s = "blood" if clean_kind == "founded_clan" else "su_mon"
+			var lname_s: String = str(c_params.get("lineage_name", "")).strip_edges()
+			if lname_s == "" and l_detail != "" and not (l_detail in ["founded_clan", "lineage_founded", "blood", "su_mon"]):
+				lname_s = l_detail
+			if lname_s != "" and not lname_s.begins_with("blood:") and not lname_s.begins_with("su_mon:"):
+				l_detail = lk_s + ":" + lname_s
+			elif lname_s != "":
+				l_detail = lname_s
+			else:
+				l_detail = lk_s
 		append_life_ledger_on_record(rec, {
 			"y": year,
 			"sn": season,

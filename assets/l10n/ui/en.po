@@ -25299,3 +25299,30 @@ msgstr "Recent Betrayal"
 
 msgid "ui.finder.drama.recent_clash"
 msgstr "Recent Clash"
+
+msgid "history.era_dao_congress_seat"
+msgstr "In Year {year}, {sect} convened a Continental Dao Congress at its mountain gate, drawing elders from across the nine provinces to debate the Way."
+
+msgid "ui.finder.momentum.breakthrough_prodigy"
+msgstr "Breakthrough Prodigy"
+
+msgid "ui.finder.momentum.rapid_realm_gain"
+msgstr "Rapid Realm Gain"
+
+msgid "ui.finder.momentum.active_drama_rising"
+msgstr "Active Drama · Rising"
+
+msgid "ui.finder.momentum.rating_surge"
+msgstr "Soaring Renown"
+
+msgid "ui.finder.momentum.young_prodigy"
+msgstr "Young Prodigy"
+
+msgid "ui.finder.momentum.recent_feats"
+msgstr "Recent Exploits"
+
+msgid "ui.finder.momentum.steady_cultivator"
+msgstr "Steady Cultivator"
+
+msgid "ui.finder.momentum.rising_contender"
+msgstr "Rising Contender"

@@ -157,9 +157,13 @@ func _run() -> void:
 		printerr("P3_QA_ERR GameData load errors")
 		quit(1)
 		return
+	var rk: Dictionary = gd.file("combat_rankings")
+	if rk.has("enabled"):
+		rk["enabled"] = false
 	gd.freeze()
 
 	var session := GameSession.new(gd, null)
+	session.ratings_background = false
 	var boot_r: Dictionary = session.new_game(seed_v, {"start_mode": "observer"}, null, "observer")
 	if not bool(boot_r.get("ok", false)) or not session.is_observer_mode():
 		printerr("P3_QA_ERR failed to boot Observer session: %s" % str(boot_r))
@@ -173,6 +177,7 @@ func _run() -> void:
 	var ms: Control = scene.instantiate() as Control
 	ms._args = PackedStringArray([
 		"--windowed-run",
+		"--ratings-off",
 		"--locale=" + locale_code,
 		"--observer-journal-file=" + TMP_JOURNAL_FILE,
 	])
@@ -184,8 +189,8 @@ func _run() -> void:
 	root.add_child(ms)
 	await _frames(4)
 
-	# Advance 2 real seasons so world telemetry & standings populate cleanly
-	for _si in 2:
+	# Advance 4 real seasons so world telemetry, active era, and Great Power standings populate cleanly
+	for _si in 4:
 		session.observer_step("1x", {}, {})
 
 	if grid != null and grid.errors.is_empty():
@@ -194,8 +199,10 @@ func _run() -> void:
 		ms._map.setup(grid, ms._greybox(), float(ms._bubble_cfg().get("region_zoom", 4.0)))
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	ms._map.zoom_fit()
+	ms._set_province_mode("sect_realms", true)
 	ms._refresh()
 	ms._sync_observer_chrome()
+	ms._sync_observer_active_era()
 	ms._layout_observer_hud()
 	ms._layout_bottom_toolbar()
 	await _frames(6)
@@ -205,6 +212,15 @@ func _run() -> void:
 		printerr("P3_QA_ERR GodModeDrawer is null")
 		quit(1)
 		return
+
+	var ph_icons: int = 0
+	for nd_ic in drawer.find_children("*", "Button", true, false):
+		var btn_ic: Button = nd_ic as Button
+		if btn_ic != null and btn_ic.icon != null and btn_ic.icon == PlaceholderArt.texture():
+			ph_icons += 1
+	print("P3_QA_ICONS res=%s locale=%s active_lens=%s placeholder_icons=%d" % [
+		res_tag, locale_code, ms._map.get_active_strategic_lens(), ph_icons
+	])
 
 	# Shot 1: 1920x1080 EN — Tab 6 (Rules & Forge) expanded with Storyteller presets, dials & Forge accordions
 	if res_tag == "1080" and locale_code == "en":

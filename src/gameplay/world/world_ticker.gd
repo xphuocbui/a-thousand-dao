@@ -499,9 +499,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		StorytellerRules.mult(_db, "breakthrough_mult", _gd) * _DynamicAges.active_modifier(_db, "bt_mult", _gd)
 	)
 	var s2_cult_mult: float = _DynamicAges.active_modifier(_db, "cult_mult", _gd)
-	var s2_storyteller_custom: bool = (
-		not is_equal_approx(s2_mort_mult, 1.0) or not is_equal_approx(s2_bt_mult, 1.0)
-	)
 	var living_list: Array = [] if use_native_s2 else _db.living_raw()
 	if season == 0:
 		for item in ItemRarity.decay_lost(_gd, _db, year):
@@ -643,7 +640,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var ran_native_s2: bool = false
 	var nat_s2: Dictionary = {}
 	var soa_has_deaths: bool = false
-	if use_native_s2 or s2_storyteller_custom:
+	if use_native_s2:
 		nat_s2 = _s2.run_s2_people_native(
 			rng,
 			year,
@@ -797,6 +794,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		)
 		if living_ht_gd < 0:
 			living_ht_gd = _S2.count_living_ht(living_list)
+		var mort_rng_gd := RandomNumberGenerator.new()
+		var mort_pfx_h_gd: int = (
+			RngUtils.stable_hash("s2_mort:%s:%d:" % [seed_str, abs_season]) if s2_mort_mult > 1.0 else 0
+		)
 		for raw_p in living_list:
 			var p: Dictionary = raw_p as Dictionary
 			if not p.get("alive", false):
@@ -869,7 +870,16 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 							life_pct += float(lpv)
 					if life_pct != 0.0:
 						lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
-			if new_age >= lifespan:
+			var eff_lifespan: float = _S2.effective_lifespan_for_mortality(lifespan, s2_mort_mult)
+			var should_wane: bool = (eff_lifespan - new_age) <= waning_share * eff_lifespan + 1e-6
+			var should_die: bool = new_age >= eff_lifespan
+			if not should_die and not is_beast and s2_mort_mult > 1.0:
+				var haz_p: float = _S2.organic_mortality_hazard_prob(s2_mort_mult, should_wane)
+				if haz_p > 0.0:
+					mort_rng_gd.seed = RngUtils.stable_hash_continue(mort_pfx_h_gd, pid_s)
+					if mort_rng_gd.randf() < haz_p:
+						should_die = true
+			if should_die:
 				if not is_beast and realm_index >= 4 and living_ht_gd > 0:
 					living_ht_gd -= 1
 				if inh_idx == null:
@@ -877,7 +887,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				news.append_array(old_age_death(p, year, season, living_list, inh_idx, money))
 				continue
 			if not is_beast and has_traits_file:
-				var should_wane: bool = (lifespan - new_age) <= waning_share * lifespan + 1e-6
 				var raw_h: Variant = nt.get("health")
 				var has_waning: bool = (
 					(raw_h as Array).has("waning_years")
@@ -886,7 +895,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				)
 				if (
 					should_wane != has_waning
-					and NpcTraits.update_waning(_gd, p, new_age, lifespan)
+					and NpcTraits.update_waning(_gd, p, new_age, eff_lifespan)
 					and waning_touches_slots
 					and realm_index >= 2
 					and str(p.get("natal_item_id", "")) != ""

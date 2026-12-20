@@ -319,8 +319,20 @@
     "god_rollback_btn": {
       "name": "Hoàn Tác Thiên Mệnh"
     },
+    "god_rollback_btn_short": {
+      "name": "Hoàn Tác"
+    },
     "god_rollback_btn_with_meta": {
       "name": "Hoàn Tác (Năm {year} · {decree})"
+    },
+    "god_rollback_slot_item_fmt": {
+      "name": "#{slot} · Năm {year} · {decree}"
+    },
+    "god_rollback_slot_picker_a11y": {
+      "name": "Chọn mốc hoàn tác Thiên Đạo"
+    },
+    "god_rollback_slot_picker_tip": {
+      "name": "Chọn mốc lưu Thiên Đạo muốn khôi phục (tối đa 3 mốc xoay vòng)."
     },
     "god_rollback_tip_none": {
       "name": "Chưa có điểm lưu Thiên Đạo. Hãy ban hành một thánh dụ lớn để tạo mốc hoàn tác."

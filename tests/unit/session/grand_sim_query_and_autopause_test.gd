@@ -1518,3 +1518,262 @@ func test_life_ledger_prose_tick_duel_en_dedupe_and_finder_drama_label() -> void
 			break
 	assert_eq(str(hero_row_vi.get("drama_label", "")), "Thù Oán", "VI finder row exposes concise drama_label 'Thù Oán'")
 
+
+## Cycle 3 Lane C3-C regression:
+## 1) `world_headlines()` spreads 50 headlines across a 50-year window (max <= 3/year, covering all decades).
+## 2) `sect_war` Great Compact marches vary prose via ProseComposer (0 verbatim repeats across distinct marches).
+## 3) `era_dao_congress` NEVER repeats `"{sect} ... at {sect}"` when HQ place matches host sect name.
+## 4) `sect_schism` raw event names parent sect, splinter sect, and cause.
+## 5) Biography deduplicates adjacent same-(year, season) `tick_succession` + `sect_succession` and distinguishes
+##    `life_ledger` `lineage_founded` `su_mon` vs `blood`.
+## 6) ZERO Vietnamese realm leaks (`"Hóa Thần Đại viên mãn"`) in EN headlines, eras ledger, news, bios, and Finder.
+## 7) `find_characters` returns non-empty localized `momentum_reason` in both EN and VI.
+func test_cycle3_year_spread_headlines_varied_war_congress_venue_schism_bio_realms_and_momentum_reason() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.rng = RandomNumberGenerator.new()
+	s.rng.seed = 777
+	var loc_en: Loc = TestFixtures.test_loc("en", gd)
+	var loc_vi: Loc = TestFixtures.test_loc("vi", gd)
+
+	s.db.put("places", {"id": "l_tx", "name": "Thiên Xu Tông", "region_id": ""})
+	s.db.put("places", {"id": "l_lh", "name": "Lạc Hà Phong", "region_id": "r_lh"})
+	s.db.put("regions", {"id": "r_lh", "name": "Lạc Hà Châu"})
+	s.db.put("sects", {"id": "s_tx", "name": "Thiên Xu Tông", "kind": "great", "status": "active", "hq_place_id": "l_tx"})
+	s.db.put("sects", {"id": "s_lh", "name": "Lạc Hà Tông", "kind": "great", "status": "active", "hq_place_id": "l_lh"})
+
+	s.db.put("people", {
+		"id": "p_apex",
+		"name": "Từ Nhật Minh",
+		"alive": true,
+		"realm_index": 4,
+		"stage": 3,
+		"age": 310.0,
+		"sect_id": "s_tx",
+		"location_id": "l_tx",
+		"life_ledger": [
+			{"y": 1365, "sn": 1, "kind": "lineage_founded", "detail": "su_mon", "place_id": "l_lh", "sect_id": "s_tx"},
+		],
+	})
+	s.db.put("people", {
+		"id": "p_prodigy",
+		"name": "Lâm Thanh Hư",
+		"alive": true,
+		"realm_index": 2,
+		"stage": 1,
+		"age": 26.0,
+		"potential": 0.95,
+		"evergreen_prodigy": true,
+		"last_breakthrough_year": 1399,
+		"sect_id": "s_lh",
+		"location_id": "l_lh",
+	})
+	s.db.put("people", {
+		"id": "p_drama",
+		"name": "Mạc Vũ Hiên",
+		"alive": true,
+		"realm_index": 1,
+		"stage": 2,
+		"age": 55.0,
+		"sect_id": "s_lh",
+		"location_id": "l_lh",
+		"last_feud_year": 1399,
+	})
+
+	# 1. Populate 50-year history (Y1350..Y1400) with heavy clumping in Y1399-1400 (35 events in Y1399-1400)
+	#    plus macro & drama events across every decade Y1350..Y1398.
+	for yr in range(1350, 1399):
+		var ev_t: String = "great_power_shift" if (yr % 4 == 0) else ("arc_climax" if (yr % 2 == 0) else "marriage")
+		s.db.log_event(
+			yr, yr % 4, ev_t, "",
+			["p_prodigy"] if ev_t != "great_power_shift" else [],
+			["l_lh"], [],
+			{
+				"news": true,
+				"prose": {
+					"comp_id": "great_power_shift" if ev_t == "great_power_shift" else ("arc_climax" if ev_t == "arc_climax" else "coloc_bond"),
+					"slots": {
+						"sect": "Thiên Xu Tông",
+						"other_sect": "Lạc Hà Tông",
+						"kind": "hegemon_change",
+						"actor": "Lâm Thanh Hư",
+						"target": "Mạc Vũ Hiên",
+						"family": "prodigy_rivalry",
+						"outcome": "dao_lu",
+					},
+				},
+			}
+		)
+	for cl in 35:
+		var cyr: int = 1399 + (cl % 2)
+		s.db.log_event(
+			cyr, cl % 4, "arc_climax", "", ["p_prodigy", "p_drama"], ["l_lh"], [],
+			{"news": true, "prose": {"comp_id": "arc_climax", "slots": {"actor": "Lâm Thanh Hư", "target": "Mạc Vũ Hiên", "family": "blood_vendetta"}}}
+		)
+
+	# 2. Log 4 Great Compact enforcement `sect_war` marches (different years/IDs).
+	var war_eids: Array[String] = []
+	for wi in 4:
+		var weid: String = s.db.log_event(
+			1355 + wi * 10, wi % 4, "sect_war",
+			"Thiên Xu Tông xuất quân trừng phạt Lạc Hà Tông để giữ minh ước.",
+			["s_tx", "s_lh"], [], [],
+			{
+				"goal": {"kind": "compact_enforce", "id": "s_lh", "name": "Lạc Hà Tông"},
+				"newsworthy": true,
+				"text_key": "history.sect_war_compact_enforce",
+				"text_params": {"s1": "Thiên Xu Tông", "s2": "Lạc Hà Tông", "war_ordinal": wi + 1},
+			}
+		)
+		war_eids.append(weid)
+
+	# 3. Log `era_dao_congress` with duplicate host/venue (`sect == place == "Thiên Xu Tông"`).
+	var cong_eid: String = s.db.log_event(
+		1372, 0, "era_dao_congress",
+		"Năm 1372, Thiên Xu Tông mở Đại Hội Luận Đạo tại Thiên Xu Tông, quy tụ trưởng lão khắp Cửu Châu cùng biện luận đại đạo.",
+		[], ["l_tx"], [],
+		{
+			"text_key": "history.era_dao_congress",
+			"text_params": {"year": 1372, "season": 0, "sect": "Thiên Xu Tông", "sect_id": "s_tx", "place": "Thiên Xu Tông", "place_id": "l_tx"},
+		}
+	)
+
+	# 4. Log `era_apex_cultivator` with raw Vietnamese `"Hóa Thần Đại viên mãn"` in text_params & text!
+	var apex_eid: String = s.db.log_event(
+		1384, 1, "era_apex_cultivator",
+		"Năm 1384, uy áp chấn động thiên hạ của Từ Nhật Minh (Hóa Thần Đại viên mãn) dâng trào tại Lạc Hà Phong, khai mở khí tượng một bậc trụ cột mới.",
+		["p_apex"], ["l_lh"], [],
+		{
+			"text_key": "history.era_apex_cultivator",
+			"text_params": {"year": 1384, "season": 1, "actor": "Từ Nhật Minh", "actor_id": "p_apex", "realm": "Hóa Thần Đại viên mãn", "place": "Lạc Hà Phong", "place_id": "l_lh"},
+		}
+	)
+
+	# 5. Log raw `sect_schism` event with Lane C3-A slots (`parent_sect_name`, `splinter_sect_name`, `cause`).
+	var sch_eid: String = s.db.log_event(
+		1391, 2, "sect_schism", "", [], ["l_lh"], [],
+		{"news": true, "parent_sect_name": "Lạc Hà Tông", "splinter_sect_name": "Thanh Phong Các", "cause": "succession"}
+	)
+
+	# 6. Log adjacent same-year/season `tick_succession` + `sect_succession` for p_apex.
+	s.db.log_event(1375, 2, "tick_succession", "Từ Nhật Minh kế vị chưởng môn.", ["p_apex"], ["l_tx"], [], {"sect_id": "s_tx"})
+	s.db.log_event(1375, 2, "sect_succession", "Từ Nhật Minh kế vị chưởng môn Thiên Xu Tông.", ["p_apex"], ["l_tx"], [], {"sect_id": "s_tx", "new_leader_id": "p_apex", "cause": "old_age"})
+
+	# --- Assertions ---
+
+	# A. Year-spread headlines (max <= 3 per calendar year across 50-year feed & every decade represented!).
+	var hl_en: Dictionary = GameQuery.world_headlines(s, {"limit": 50, "loc": loc_en, "locale": "en"})
+	var hl_items: Array = Array(hl_en.get("items", []))
+	assert_eq(hl_items.size(), 50, "world_headlines returns full 50 headlines")
+	var per_yr: Dictionary = {}
+	var decades_seen: Dictionary = {}
+	for it_v in hl_items:
+		var it: Dictionary = it_v as Dictionary
+		var y: int = int(it.get("year", 0))
+		per_yr[y] = int(per_yr.get(y, 0)) + 1
+		decades_seen[int(floor(float(y) / 10.0)) * 10] = true
+		var htxt: String = str(it.get("text", ""))
+		assert_false(htxt.contains("Hóa Thần") or htxt.contains("Đại viên mãn"), "EN headline must never leak Vietnamese realm: %s" % htxt)
+	var max_in_one_year: int = 0
+	for cnt_v in per_yr.values():
+		max_in_one_year = maxi(max_in_one_year, int(cnt_v))
+	assert_true(max_in_one_year <= 3, "world_headlines must cap clumping at <= 3/year across multi-year history (got max=%d)" % max_in_one_year)
+	assert_true(decades_seen.size() >= 5, "world_headlines must spread across >= 5 decades of the 50-year history (got %d)" % decades_seen.size())
+
+	# B. Varied `sect_war` Great Compact prose (EN & VI).
+	var war_texts_en: Dictionary = {}
+	var war_texts_vi: Dictionary = {}
+	for weid in war_eids:
+		var wev: Dictionary = s.db.peek_record("events", weid)
+		var wt_en: String = QueryChronicle._render_event_display_text(s.db, wev, {"loc": loc_en, "locale": "en"}, "en", true)
+		var wt_vi: String = QueryChronicle._render_event_display_text(s.db, wev, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+		assert_true(wt_en.contains("Thiên Xu Tông") and wt_en.contains("Lạc Hà Tông"), "EN compact war names both sects: %s" % wt_en)
+		assert_true(wt_vi.contains("Thiên Xu Tông") and wt_vi.contains("Lạc Hà Tông"), "VI compact war names both sects: %s" % wt_vi)
+		war_texts_en[wt_en] = true
+		war_texts_vi[wt_vi] = true
+	assert_true(war_texts_en.size() >= 3, "4 Great Compact marches must produce varied EN headlines (got %d distinct)" % war_texts_en.size())
+	assert_true(war_texts_vi.size() >= 3, "4 Great Compact marches must produce varied VI headlines (got %d distinct)" % war_texts_vi.size())
+
+	# C. `era_dao_congress` never repeats "{sect} ... at {sect}" in EN or VI!
+	var cong_ev: Dictionary = s.db.peek_record("events", cong_eid)
+	var cong_en: String = QueryChronicle._render_event_display_text(s.db, cong_ev, {"loc": loc_en, "locale": "en"}, "en", true)
+	var cong_vi: String = QueryChronicle._render_event_display_text(s.db, cong_ev, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_eq(cong_en.count("Thiên Xu Tông"), 1, "era_dao_congress EN must not repeat host sect as venue: %s" % cong_en)
+	assert_true(cong_en.contains("mountain gate"), "era_dao_congress EN falls back cleanly to mountain gate: %s" % cong_en)
+	assert_eq(cong_vi.count("Thiên Xu Tông"), 1, "era_dao_congress VI must not repeat host sect as venue: %s" % cong_vi)
+	assert_true(cong_vi.contains("sơn môn"), "era_dao_congress VI falls back cleanly to sơn môn: %s" % cong_vi)
+
+	# D. `sect_schism` raw event explicitly names parent, splinter, and cause!
+	var sch_ev: Dictionary = s.db.peek_record("events", sch_eid)
+	var sch_en: String = QueryChronicle._render_event_display_text(s.db, sch_ev, {"loc": loc_en, "locale": "en"}, "en", true)
+	var sch_vi: String = QueryChronicle._render_event_display_text(s.db, sch_ev, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_true(sch_en.contains("Lạc Hà Tông") and sch_en.contains("Thanh Phong Các"), "raw sect_schism EN names parent & splinter: %s" % sch_en)
+	assert_true(sch_vi.contains("Lạc Hà Tông") and sch_vi.contains("Thanh Phong Các"), "raw sect_schism VI names parent & splinter: %s" % sch_vi)
+
+	# E. Zero VI-in-EN realm leak (`"Từ Nhật Minh (Hóa Thần Đại viên mãn)"` -> `"Deity Transformation · Peak"`).
+	var apex_ev: Dictionary = s.db.peek_record("events", apex_eid)
+	var apex_en: String = QueryChronicle._render_event_display_text(s.db, apex_ev, {"loc": loc_en, "locale": "en"}, "en", true)
+	assert_true(apex_en.contains("Từ Nhật Minh"), "apex EN names cultivator: %s" % apex_en)
+	assert_true(apex_en.contains("Deity Transformation · Peak"), "apex EN translates 'Hóa Thần Đại viên mãn' -> 'Deity Transformation · Peak': %s" % apex_en)
+	assert_false(apex_en.contains("Hóa Thần") or apex_en.contains("Đại viên mãn"), "apex EN has zero VI realm leak: %s" % apex_en)
+
+	# Also verify `world_ledgers("eras")` & `biography()` in EN have zero VI realm leaks, dedupe succession, and render su_mon Dao lineage!
+	var eras_en: Dictionary = GameQuery.world_ledgers(s, "eras", {"loc": loc_en, "locale": "en", "event_id": apex_eid})
+	assert_eq(Array(eras_en.get("items", [])).size(), 1)
+	var era_apex_txt: String = str((eras_en["items"][0] as Dictionary).get("text", ""))
+	assert_true(era_apex_txt.contains("Deity Transformation · Peak"), "world_ledgers(eras) EN translates apex realm: %s" % era_apex_txt)
+	assert_false(era_apex_txt.contains("Hóa Thần"), "world_ledgers(eras) EN has zero VI realm leak: %s" % era_apex_txt)
+
+	var bio_en: Dictionary = GameQuery.biography(s, "p_apex", {"loc": loc_en, "locale": "en", "page_size": 50})
+	var bio_vi: Dictionary = GameQuery.biography(s, "p_apex", {"loc": loc_vi, "locale": "vi", "page_size": 50})
+	assert_eq(str(bio_en.get("realm_label", "")), "Deity Transformation · Peak", "EN biography realm_label is pure EN")
+	var succ_1375_cnt: int = 0
+	var su_mon_en_txt: String = ""
+	for row_v in Array(bio_en.get("events", [])):
+		var r: Dictionary = row_v as Dictionary
+		var rtxt: String = str(r.get("text", ""))
+		assert_false(rtxt.contains("Hóa Thần") or rtxt.contains("Đại viên mãn"), "EN bio event has zero VI realm leak: %s" % rtxt)
+		if int(r.get("year", 0)) == 1375 and str(r.get("type", "")) in ["tick_succession", "sect_succession"]:
+			succ_1375_cnt += 1
+		if str(r.get("type", "")) == "lineage_founded":
+			su_mon_en_txt = rtxt
+	assert_eq(succ_1375_cnt, 1, "adjacent same-year/season tick_succession + sect_succession must deduplicate to 1 row")
+	assert_true(su_mon_en_txt != "" and not su_mon_en_txt.to_lower().contains("blood"), "su_mon life_ledger lineage_founded EN must NOT read as blood clan: %s" % su_mon_en_txt)
+	assert_true(su_mon_en_txt.contains("Dao Lineage") or su_mon_en_txt.to_lower().contains("master-disciple") or su_mon_en_txt.to_lower().contains("dao"), "su_mon lineage EN renders Dao lineage: %s" % su_mon_en_txt)
+
+	var su_mon_vi_txt: String = ""
+	for row_vi_v in Array(bio_vi.get("events", [])):
+		var rvi: Dictionary = row_vi_v as Dictionary
+		if str(rvi.get("type", "")) == "lineage_founded":
+			su_mon_vi_txt = str(rvi.get("text", ""))
+	assert_true(su_mon_vi_txt.contains("đạo thống") or su_mon_vi_txt.contains("Đạo Thống") or su_mon_vi_txt.contains("sư môn") or su_mon_vi_txt.contains("truyền thừa"), "su_mon lineage VI renders đạo thống: %s" % su_mon_vi_txt)
+	assert_false(su_mon_vi_txt.to_lower().contains("huyết mạch"), "su_mon lineage VI must NOT read as blood clan: %s" % su_mon_vi_txt)
+
+	# F. Finder `find_characters` returns non-empty localized `momentum_reason` in both EN & VI + clean EN realm_label!
+	var cf_en: Dictionary = GameQuery.find_characters(s, {"loc": loc_en, "locale": "en", "page_size": 50}, {"by": "momentum", "dir": "desc"}, 0)
+	var cf_vi: Dictionary = GameQuery.find_characters(s, {"loc": loc_vi, "locale": "vi", "page_size": 50}, {"by": "momentum", "dir": "desc"}, 0)
+	var en_by_id: Dictionary = {}
+	for r_v in Array(cf_en.get("rows", [])):
+		var rd: Dictionary = r_v as Dictionary
+		var mr: String = str(rd.get("momentum_reason", "")).strip_edges()
+		assert_true(mr != "", "EN finder row must expose non-empty momentum_reason for %s" % str(rd.get("id", "")))
+		assert_false(str(rd.get("realm_label", "")).contains("Hóa Thần"), "EN finder realm_label must not leak VI realm: %s" % str(rd.get("realm_label", "")))
+		en_by_id[str(rd.get("id", ""))] = rd
+	var vi_by_id: Dictionary = {}
+	for r_v2 in Array(cf_vi.get("rows", [])):
+		var rd2: Dictionary = r_v2 as Dictionary
+		var mr2: String = str(rd2.get("momentum_reason", "")).strip_edges()
+		assert_true(mr2 != "", "VI finder row must expose non-empty momentum_reason for %s" % str(rd2.get("id", "")))
+		vi_by_id[str(rd2.get("id", ""))] = rd2
+	assert_eq(str((en_by_id["p_prodigy"] as Dictionary)["momentum_reason"]), "Breakthrough Prodigy")
+	assert_eq(str((vi_by_id["p_prodigy"] as Dictionary)["momentum_reason"]), "Thiên Kiêu Đột Phá")
+	assert_eq(str((en_by_id["p_drama"] as Dictionary)["momentum_reason"]), "Active Drama · Rising")
+	assert_eq(str((vi_by_id["p_drama"] as Dictionary)["momentum_reason"]), "Tâm Điểm Biến Cố")
+	assert_eq(str((en_by_id["p_apex"] as Dictionary)["realm_label"]), "Deity Transformation · Peak")
+

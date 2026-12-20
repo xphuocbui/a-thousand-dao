@@ -14562,6 +14562,103 @@ func compute_state_hash() -> String:
 	return compute_dict_state_hash(to_dict(false))
 
 
+## Parses the 1-based rotating slot index (`1..3`) from a divine checkpoint slot name
+## (e.g., `divine_checkpoint_<scope>_2` -> `2`, `divine_checkpoint_1` -> `1`, else `0`).
+static func parse_divine_checkpoint_slot_index(slot_name: String) -> int:
+	var clean: String = slot_name.strip_edges().to_lower()
+	if clean == "":
+		return 0
+	var last_u: int = clean.rfind("_")
+	if last_u >= 0 and last_u + 1 < clean.length():
+		var suf: String = clean.substr(last_u + 1)
+		if suf.is_valid_int():
+			return maxi(0, int(suf))
+	if clean.is_valid_int():
+		return maxi(0, int(clean))
+	return 0
+
+
+## Read-only. Returns all valid world-scoped divine checkpoints (up to 3), sorted newest first.
+## Each entry contains `{slot: int (1..3), slot_name: String, path: String, year: int, season: int,
+## unix: int, created_at_ms: int, reason: String, decree_label: String, state_hash: String}`.
+func list_divine_checkpoints() -> Array:
+	if db == null:
+		return []
+	var cap: int = maxi(1, _observer_cap("divine_checkpoint_slots", 3))
+	var scope_tag: String = divine_checkpoint_world_scope().to_lower()
+	var scoped_pref: String = "divine_checkpoint_%s_" % scope_tag
+	var st: Dictionary = observer_state()
+	var raw_list: Array = []
+	for raw_e in Array(st.get("divine_checkpoints", [])):
+		if raw_e is Dictionary:
+			raw_list.append(raw_e as Dictionary)
+	if not last_divine_checkpoint_meta.is_empty():
+		raw_list.append(last_divine_checkpoint_meta)
+
+	var by_slot_name: Dictionary = {}
+	for ed in raw_list:
+		var slot_s: String = str(ed.get("slot_name", ed.get("slot", ""))).strip_edges()
+		if slot_s == "":
+			continue
+		var slot_low: String = slot_s.to_lower()
+		# Keep world-scoped checkpoints matching this world OR legacy unscoped `divine_checkpoint_<N>`
+		# recorded directly on this session; filter out foreign-world scoped slots.
+		if slot_low.begins_with("divine_checkpoint_") and not slot_low.begins_with(scoped_pref):
+			var rest: String = slot_low.substr("divine_checkpoint_".length())
+			if not rest.is_valid_int():
+				continue
+		var slot_idx: int = parse_divine_checkpoint_slot_index(slot_s)
+		if slot_idx <= 0:
+			continue
+		var cur_u: int = int(ed.get("unix", 0))
+		var cur_ms: int = int(ed.get("created_at_ms", 0))
+		if by_slot_name.has(slot_s):
+			var prev: Dictionary = by_slot_name[slot_s] as Dictionary
+			var prev_u: int = int(prev.get("unix", 0))
+			var prev_ms: int = int(prev.get("created_at_ms", 0))
+			if cur_u < prev_u or (cur_u == prev_u and cur_ms < prev_ms):
+				continue
+		var reason_s: String = str(ed.get("reason", ""))
+		var decree_s: String = str(ed.get("decree_label", reason_s)).strip_edges()
+		if decree_s == "":
+			decree_s = slot_s
+		by_slot_name[slot_s] = {
+			"slot": slot_idx,
+			"slot_name": slot_s,
+			"path": sanitize_divine_checkpoint_path(str(ed.get("path", "")), slot_s),
+			"year": int(ed.get("year", 0)),
+			"season": int(ed.get("season", 0)),
+			"unix": cur_u,
+			"created_at_ms": cur_ms,
+			"reason": reason_s,
+			"decree_label": decree_s,
+			"state_hash": str(ed.get("state_hash", "")).strip_edges(),
+		}
+
+	var out: Array = []
+	for k in by_slot_name:
+		out.append((by_slot_name[k] as Dictionary).duplicate(true))
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var ua: int = int(a.get("unix", 0))
+			var ub: int = int(b.get("unix", 0))
+			if ua != ub:
+				return ua > ub
+			var ma: int = int(a.get("created_at_ms", 0))
+			var mb: int = int(b.get("created_at_ms", 0))
+			if ma != mb:
+				return ma > mb
+			var sa: int = int(a.get("year", 0)) * 4 + int(a.get("season", 0))
+			var sb: int = int(b.get("year", 0)) * 4 + int(b.get("season", 0))
+			if sa != sb:
+				return sa > sb
+			return int(a.get("slot", 0)) > int(b.get("slot", 0))
+	)
+	if out.size() > cap:
+		out = out.slice(0, cap)
+	return out
+
+
 ## Read-only. Returns the most recent divine checkpoint metadata dictionary (`{slot, path, year,
 ## season, unix, created_at_ms, reason, decree_label, state_hash}`), or `{}` when none exists.
 func get_latest_divine_checkpoint_meta() -> Dictionary:
@@ -14772,15 +14869,49 @@ func rollback_last_divine_checkpoint(saves_dir: String = "") -> Dictionary:
 	var latest: Dictionary = get_latest_divine_checkpoint_meta()
 	if latest.is_empty():
 		return _fail("No divine checkpoint available for rollback.", "no_checkpoint")
-	var slot_name: String = str(latest.get("slot", "")).strip_edges()
-	var cp_path: String = str(latest.get("path", "")).strip_edges()
-	var expected_hash: String = str(latest.get("state_hash", "")).strip_edges()
+	return _rollback_divine_checkpoint_entry(latest, saves_dir)
+
+
+## Action. Reloads the specific rotating world-scoped divine checkpoint slot (`1..3`) from disk
+## cleanly into this session, strictly verifying `expected_state_hash` BEFORE calling `load_dict()`.
+func rollback_divine_checkpoint_by_slot(slot: int, saves_dir: String = "") -> Dictionary:
+	if db == null:
+		return _fail("No game in progress.", "no_game")
+	if slot < 1:
+		var bad_slot_r: Dictionary = _fail("Invalid divine checkpoint slot %d." % slot, "no_checkpoint")
+		bad_slot_r["slot_index"] = slot
+		bad_slot_r["hash_matched"] = false
+		return bad_slot_r
+	var cps: Array = list_divine_checkpoints()
+	var target: Dictionary = {}
+	for raw_cp in cps:
+		if raw_cp is Dictionary and int((raw_cp as Dictionary).get("slot", 0)) == slot:
+			target = raw_cp as Dictionary
+			break
+	if target.is_empty():
+		var miss_slot_r: Dictionary = _fail("No divine checkpoint found for slot %d." % slot, "no_checkpoint")
+		miss_slot_r["slot_index"] = slot
+		miss_slot_r["hash_matched"] = false
+		return miss_slot_r
+	return _rollback_divine_checkpoint_entry(target, saves_dir)
+
+
+func _rollback_divine_checkpoint_entry(cp_entry: Dictionary, saves_dir: String = "") -> Dictionary:
+	var slot_name: String = str(cp_entry.get("slot_name", cp_entry.get("slot", ""))).strip_edges()
+	var slot_idx: int = (
+		int(cp_entry.get("slot", 0))
+		if cp_entry.get("slot") is int
+		else parse_divine_checkpoint_slot_index(slot_name)
+	)
+	var cp_path: String = str(cp_entry.get("path", "")).strip_edges()
+	var expected_hash: String = str(cp_entry.get("state_hash", "")).strip_edges()
 	if expected_hash == "":
 		var miss_r: Dictionary = _fail(
 			"Rollback aborted: checkpoint belongs to a different timeline or was overwritten.",
 			"checkpoint_hash_missing"
 		)
 		miss_r["slot"] = slot_name
+		miss_r["slot_index"] = slot_idx
 		miss_r["path"] = cp_path
 		miss_r["expected_state_hash"] = ""
 		miss_r["state_hash"] = ""
@@ -14796,6 +14927,7 @@ func rollback_last_divine_checkpoint(saves_dir: String = "") -> Dictionary:
 	if not (parsed is Dictionary):
 		var read_r: Dictionary = _fail("Could not read divine checkpoint '%s'." % slot_name, "checkpoint_read_failed")
 		read_r["slot"] = slot_name
+		read_r["slot_index"] = slot_idx
 		read_r["path"] = cp_path
 		read_r["expected_state_hash"] = expected_hash
 		read_r["state_hash"] = ""
@@ -14808,6 +14940,7 @@ func rollback_last_divine_checkpoint(saves_dir: String = "") -> Dictionary:
 			"checkpoint_hash_mismatch"
 		)
 		bad_r["slot"] = slot_name
+		bad_r["slot_index"] = slot_idx
 		bad_r["path"] = cp_path
 		bad_r["expected_state_hash"] = expected_hash
 		bad_r["state_hash"] = parsed_hash
@@ -14824,10 +14957,11 @@ func rollback_last_divine_checkpoint(saves_dir: String = "") -> Dictionary:
 	return {
 		"ok": true,
 		"slot": slot_name,
+		"slot_index": slot_idx,
 		"path": cp_path,
 		"year": year,
 		"season": season,
-		"decree_label": str(latest.get("decree_label", latest.get("reason", slot_name))),
+		"decree_label": str(cp_entry.get("decree_label", cp_entry.get("reason", slot_name))),
 		"expected_state_hash": expected_hash,
 		"state_hash": restored_hash,
 		"hash_matched": expected_hash != "" and restored_hash == expected_hash,
@@ -16429,14 +16563,16 @@ func _collect_observer_auto_pause(
 	auto_pause_prefs: Dictionary,
 	run_until: Dictionary,
 	abs_s: int,
-	pre_tick_alive_watched: Dictionary = {}
+	pre_tick_alive_watched: Dictionary = {},
+	watchlist_override: Dictionary = {}
 ) -> Dictionary:
 	var eff_prefs: Dictionary = _effective_auto_pause_prefs(auto_pause_prefs)
 	var spoiler_safe: bool = bool(eff_prefs.get("spoiler_safe_duels", false))
 	var obs_raw_v: Variant = db.table_view("world").get(OBSERVER_STATE_RECORD_ID, null) if db != null else null
 	var obs_raw: Dictionary = obs_raw_v as Dictionary if obs_raw_v is Dictionary else {}
+	var watch_src: Dictionary = watchlist_override if not watchlist_override.is_empty() else obs_raw
 	var watched_npcs_star: Dictionary = {}
-	var watchlist_snap: Array = Array(obs_raw.get("watchlist_npcs", [])).duplicate(true)
+	var watchlist_snap: Array = Array(watch_src.get("watchlist_npcs", [])).duplicate(true)
 	for raw_e in watchlist_snap:
 		if raw_e is Dictionary:
 			var ed: Dictionary = raw_e as Dictionary
@@ -16446,19 +16582,19 @@ func _collect_observer_auto_pause(
 		elif raw_e is String and str(raw_e) != "":
 			watched_npcs_star[str(raw_e)] = 2
 	var death_watch_star: Dictionary = watched_npcs_star.duplicate(false)
-	for raw_m in Array(obs_raw.get("memorials", [])):
+	for raw_m in Array(watch_src.get("memorials", [])):
 		if raw_m is Dictionary:
 			var md: Dictionary = raw_m as Dictionary
 			var mpid: String = str(md.get("pid", ""))
 			if mpid != "" and not death_watch_star.has(mpid) and int(md.get("death_year", -1)) == year:
 				death_watch_star[mpid] = int(md.get("star_level", 2))
 	var watched_sects: Dictionary = {}
-	for raw_s in Array(obs_raw.get("watchlist_sects", [])):
+	for raw_s in Array(watch_src.get("watchlist_sects", [])):
 		var ss: String = str(raw_s)
 		if ss != "":
 			watched_sects[ss] = true
 	var watched_arcs: Dictionary = {}
-	for raw_a in Array(obs_raw.get("watchlist_arcs", [])):
+	for raw_a in Array(watch_src.get("watchlist_arcs", [])):
 		var aa: String = str(raw_a)
 		if aa != "":
 			watched_arcs[aa] = true

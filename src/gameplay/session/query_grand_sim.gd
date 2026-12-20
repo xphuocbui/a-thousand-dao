@@ -666,7 +666,7 @@ static func find_characters(
 
 		var mems_v: Variant = p.get("memories", null)
 		var mem_cnt: int = (mems_v as Array).size() if mems_v is Array else 0
-		var r_label: String = s.gd.realm_label(r_idx, stg) if s.gd != null else ("Realm %d" % r_idx)
+		var r_label: String = _QueryChronicle.format_realm_label(s.gd, r_idx, stg, not is_vi_fc)
 		var traits_out: Array[String] = _extract_trait_ids(p)
 		var pf: Dictionary = _QCommon.portrait_fields(s.gd, p, srec) if s.gd != null else {}
 		var is_watched: bool = star_map.has(pid) or p.get("observer_watched") == true
@@ -684,6 +684,10 @@ static func find_characters(
 			if has_feud_dto_map
 			else _person_has_drama_indexed(p, pid, now_y, arc_info_map, s.db)
 		)
+		var mom_reason: String = _compute_momentum_reason(
+			p, pid, r_idx, age_v, now_y, ratings_tbl_dto, has_ratings_dto, arc_info_map,
+			has_arc, has_ms, has_dr, provider, locale_code
+		)
 		var drama_label: String = ""
 		if has_dr and arc_label == "" and ms_label == "":
 			drama_label = _compute_drama_label(
@@ -700,6 +704,7 @@ static func find_characters(
 			"realm_label": r_label,
 			"power_score": p_pow,
 			"momentum_score": mom_score,
+			"momentum_reason": mom_reason,
 			"has_drama": has_dr,
 			"drama_label": drama_label,
 			"rating_rank": int(rank_map.get(ci, -1)),
@@ -1893,31 +1898,32 @@ static func character_biography_v2(
 
 	# 3. 3-Generation Blood / Su Mon Tree via DaoLineages.build_3gen_tree + enrichment.
 	var tree_dto: Dictionary = _DaoLineages.build_3gen_tree(db, clean_pid)
-	_enrich_tree_node(tree_dto.get("subject", null), s.gd, sects_tbl)
+	var is_en_bio: bool = not is_vi
+	_enrich_tree_node(tree_dto.get("subject", null), s.gd, sects_tbl, is_en_bio)
 	var blood_d: Dictionary = tree_dto.get("blood", {}) as Dictionary
 	for bk in ["grandparents", "parents", "siblings", "children", "grandchildren"]:
 		var arr_v: Variant = blood_d.get(bk, null)
 		if arr_v is Array:
 			for nd in arr_v as Array:
-				_enrich_tree_node(nd, s.gd, sects_tbl)
+				_enrich_tree_node(nd, s.gd, sects_tbl, is_en_bio)
 	var sm_d: Dictionary = tree_dto.get("su_mon", {}) as Dictionary
 	for sk in ["grandmasters", "masters", "disciples", "granddisciples"]:
 		var arr_v2: Variant = sm_d.get(sk, null)
 		if arr_v2 is Array:
 			for nd2 in arr_v2 as Array:
-				_enrich_tree_node(nd2, s.gd, sects_tbl)
+				_enrich_tree_node(nd2, s.gd, sects_tbl, is_en_bio)
 
 	var primary_lin: Dictionary = _enrich_lineage_summary(tree_dto.get("lineage", {}) as Dictionary, people_tbl, sects_tbl, prose_bank)
 	var sumon_lin: Dictionary = _enrich_lineage_summary(tree_dto.get("su_mon_lineage", {}) as Dictionary, people_tbl, sects_tbl, prose_bank)
 	var bonus_dto: Dictionary = (tree_dto.get("bonus", {"cult_bonus": 0.0, "bt_bonus": 0.0}) as Dictionary).duplicate(true)
 
 	# 4. Merged Permanent Life Ledger + Live Biography Timeline (Backlog #3: gap-free, deduped,
-	#    no noisy passive `faded` tie stubs, bare `npc_event` stubs expanded, localized item names).
+	#    no noisy passive `faded` tie stubs, adjacent succession dedupe, bare `npc_event` stubs expanded, localized item names).
 	var raw_live_evs: Array = _QueryChronicle._collect_person_events(db, clean_pid)
 	var merged_evs: Array = _QueryChronicle._merge_life_ledger_into_events(db, p, clean_pid, raw_live_evs)
+	merged_evs = _QueryChronicle._dedupe_adjacent_succession_events(merged_evs)
 	var timeline_out: Array[Dictionary] = []
 	var omitted_faded_count: int = 0
-	var is_en_bio: bool = not is_vi
 	var opts_with_loc: Dictionary = opts.duplicate(false)
 	if not opts_with_loc.has("locale"):
 		opts_with_loc["locale"] = locale_code
@@ -2516,6 +2522,112 @@ static func _compute_momentum_score(
 	if eff_age > 200.0 and recent_bonus <= 0.0 and agency_bonus <= 0.0:
 		total *= 0.35
 	return round(maxf(0.0, total) * 10.0) * 0.1
+
+
+## Computes a concise, localized `"Why Rising"` explanation badge (`momentum_reason`, Cycle 3 C3-C / Claude #10)
+## directly from the same momentum signals used by [method _compute_momentum_score] (zero extra DB scans).
+static func _compute_momentum_reason(
+	p: Dictionary,
+	pid: String,
+	r_idx: int,
+	age_v: float,
+	now_y: int,
+	ratings_tbl: Dictionary,
+	has_ratings: bool,
+	arc_info_by_pid: Dictionary,
+	has_arc: bool,
+	has_ms: bool,
+	has_dr: bool,
+	provider: Object,
+	locale_code: String
+) -> String:
+	var eff_age: float = maxf(16.0, age_v)
+	var stg: float = clampf(float(p.get("stage", 0)), 0.0, 3.0)
+	var velocity: float = (float(r_idx) + 0.5 + stg * 0.22) * (65.0 / eff_age) * 22.0
+	var pot: float = clampf(float(p.get("potential", p.get("talent_score", 0.0))), 0.0, 1.5)
+	var is_prodigy: bool = p.get("evergreen_prodigy") == true or (eff_age <= 55.0 and r_idx >= 1) or pot >= 0.80
+
+	var saw_recent_bt: bool = false
+	var saw_recent_feat: bool = false
+	var ll_v: Variant = p.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if not (raw_e is Dictionary):
+				continue
+			var ed: Dictionary = raw_e as Dictionary
+			var ey: int = int(ed.get("y", ed.get("year", -9999)))
+			if now_y - ey > 15 or ey > now_y + 1:
+				continue
+			var ek: String = str(ed.get("kind", "")).strip_edges().to_lower()
+			if ek in ["breakthrough", "realm_breakthrough", "tick_breakthrough", "ht_ascended"]:
+				saw_recent_bt = true
+			elif ek in [
+				"relic_forged", "forged_relic", "forged_art", "relic_claimed", "lineage_founded",
+				"arc_climax", "elder_coup", "usurped_elder", "claim_sect_elder_seat",
+				"avenge_fallen_kin", "alchemy_grand_concoction", "pilgrimage_holy_peak",
+				"duel_upset", "duel_lethal",
+			]:
+				saw_recent_feat = true
+	if not saw_recent_bt:
+		var mem_v: Variant = p.get("memories", null)
+		if mem_v is Array:
+			for raw_m in mem_v as Array:
+				if not (raw_m is Dictionary):
+					continue
+				var md: Dictionary = raw_m as Dictionary
+				var my: int = int(md.get("yr", -9999))
+				if now_y - my > 15 or my > now_y + 1:
+					continue
+				var mk: String = str(md.get("kind", "")).strip_edges().to_lower()
+				if mk == "realm_breakthrough":
+					saw_recent_bt = true
+				elif mk in ["relic_claim", "arc_climax", "milestone_complete", "duel_upset"]:
+					saw_recent_feat = true
+	var last_bt_y: int = int(p.get("last_breakthrough_year", -9999))
+	if not saw_recent_bt and last_bt_y > 0 and (now_y - last_bt_y) <= 12:
+		saw_recent_bt = true
+
+	var rating_surge: float = maxf(0.0, float(p.get("rating_delta", p.get("recent_rating_delta", 0.0))))
+	if has_ratings:
+		var r_rec_v: Variant = ratings_tbl.get(pid)
+		if r_rec_v is Dictionary:
+			var r_rec: Dictionary = r_rec_v as Dictionary
+			rating_surge = maxf(rating_surge, float(r_rec.get("delta", 0.0)))
+			rating_surge = maxf(rating_surge, float(r_rec.get("offset", 0.0)) * 0.7)
+
+	var in_active_drama: bool = has_arc or has_ms or has_dr or arc_info_by_pid.has(pid)
+
+	if saw_recent_bt and is_prodigy:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.breakthrough_prodigy", locale_code, "Breakthrough Prodigy", "Thiên Kiêu Đột Phá"
+		)
+	if saw_recent_bt:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.rapid_realm_gain", locale_code, "Rapid Realm Gain", "Đột Phá Thần Tốc"
+		)
+	if in_active_drama:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.active_drama_rising", locale_code, "Active Drama · Rising", "Tâm Điểm Biến Cố"
+		)
+	if rating_surge >= 18.0:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.rating_surge", locale_code, "Soaring Renown", "Thanh Danh Tăng Vọt"
+		)
+	if is_prodigy or velocity >= 55.0:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.young_prodigy", locale_code, "Young Prodigy", "Thiếu Niên Anh Kiệt"
+		)
+	if saw_recent_feat:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.recent_feats", locale_code, "Recent Exploits", "Chiến Tích Gần Đây"
+		)
+	if eff_age > 200.0:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.momentum.steady_cultivator", locale_code, "Steady Cultivator", "Tu Hành Ổn Định"
+		)
+	return _l10n_t_for_locale(
+		provider, "ui.finder.momentum.rising_contender", locale_code, "Rising Contender", "Hậu Bối Trỗi Dậy"
+	)
 
 
 static func _person_has_drama_core(
@@ -3520,12 +3632,12 @@ static func _localized_lineage_name(
 	return str(ld.get("id", ""))
 
 
-static func _enrich_tree_node(nd_v: Variant, gd: GameData, sects_tbl: Dictionary) -> void:
+static func _enrich_tree_node(nd_v: Variant, gd: GameData, sects_tbl: Dictionary, is_en: bool = false) -> void:
 	if not (nd_v is Dictionary):
 		return
 	var nd: Dictionary = nd_v as Dictionary
 	var r_idx: int = int(nd.get("realm_index", 0))
-	nd["realm_label"] = gd.realm_label(r_idx, 0) if gd != null else ("Realm %d" % r_idx)
+	nd["realm_label"] = _QueryChronicle.format_realm_label(gd, r_idx, 0, is_en)
 	var sid: String = str(nd.get("sect_id", "")).strip_edges()
 	if sid != "" and sects_tbl.get(sid) is Dictionary:
 		nd["sect_name"] = str((sects_tbl[sid] as Dictionary).get("name", sid))

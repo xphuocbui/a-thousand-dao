@@ -137,6 +137,57 @@ const _MACRO_COMP_IDS := {
 	"ht_fallen": true,
 }
 
+const _IMPERSONAL_MACRO_COMP_IDS := {
+	"dynamic_era_shift": true,
+	"ruin_formed": true,
+	"ruin_deepened": true,
+	"great_power_shift": true,
+	"sect_shattered": true,
+	"sect_schism": true,
+	"war_declared": true,
+	"war_ended": true,
+}
+
+const _RUIN_CODA_ALLOWED_COMP_IDS := {
+	"ruin_formed": true,
+	"ruin_deepened": true,
+	"sect_shattered": true,
+	"sect_schism": true,
+}
+
+const _PEACEFUL_MILESTONE_KINDS := {
+	"seclusion_trial": true,
+	"seclusion_insight": true,
+	"enlightened": true,
+	"scarred": true,
+	"alchemy_grand_concoction": true,
+	"grand_concoction": true,
+	"cauldron_ruined": true,
+	"alchemy_setback": true,
+	"pilgrimage_holy_peak": true,
+	"holy_pilgrimage": true,
+	"pilgrimage_repelled": true,
+	"ruin_pilgrimage": true,
+	"pilgrimage_insight": true,
+	"forge_signature_art_or_relic": true,
+	"forged_art": true,
+	"forged_relic": true,
+	"take_protege": true,
+	"took_protege": true,
+	"sought_protege": true,
+	"found_branch_clan": true,
+	"founded_clan": true,
+	"prestige_gain": true,
+}
+
+const _MEMORY_EXCLUDED_GENERAL_OPENINGS := {
+	10: true,
+	17: true,
+	20: true,
+	21: true,
+	25: true,
+}
+
 const _CAUSE_ELIGIBLE_COMP_IDS := {
 	"coloc_duel": true,
 	"duel_win": true,
@@ -249,14 +300,20 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 		if items_arr.size() >= 1:
 			slots["relic_id"] = str(items_arr[0]).strip_edges()
 
-	if not _has_any_nonempty(slots, ["sect_name", "sect", "sect_id"]):
-		var ev_sid: String = str(ev_data.get("sect_id", "")).strip_edges()
+	if not _has_any_nonempty(slots, ["sect_name", "sect", "sect_id", "parent_sect_name", "parent_sect", "parent_sect_id"]):
+		var ev_sid: String = _first_nonempty(ev_data, ["parent_sect_name", "parent_sect", "parent_sect_id", "sect_id"])
 		if ev_sid != "":
-			slots["sect_id"] = ev_sid
-	if not _has_any_nonempty(slots, ["other_sect_name", "other_sect", "other_sect_id"]):
-		var ev_psid: String = str(ev_data.get("prev_sect_id", "")).strip_edges()
+			if _is_raw_id(ev_sid):
+				slots["sect_id"] = ev_sid
+			else:
+				slots["sect"] = ev_sid
+	if not _has_any_nonempty(slots, ["other_sect_name", "other_sect", "other_sect_id", "splinter_sect_name", "splinter_sect", "splinter_sect_id"]):
+		var ev_psid: String = _first_nonempty(ev_data, ["splinter_sect_name", "splinter_sect", "splinter_sect_id", "prev_sect_id"])
 		if ev_psid != "":
-			slots["other_sect_id"] = ev_psid
+			if _is_raw_id(ev_psid):
+				slots["other_sect_id"] = ev_psid
+			else:
+				slots["other_sect"] = ev_psid
 
 	# Preserve concrete Great Power shift kind when event data specifies a concrete shift (e.g. `sect_schism`)
 	# even if compact slots stored `"default"` or omitted `kind`.
@@ -279,7 +336,7 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 		var ev_oc: String = str(ev_data.get("outcome", ev_data.get("fallback_reason", ""))).strip_edges()
 		if ev_oc != "":
 			slots["outcome"] = ev_oc
-	for ck in ["hook_kind", "arc_kind", "tie_kind", "memory_trigger", "rival_reason", "cause_kind", "trigger_reason", "named_key", "ruin_name", "title"]:
+	for ck in ["hook_kind", "arc_kind", "tie_kind", "memory_trigger", "rival_reason", "cause_kind", "cause", "trigger_reason", "named_key", "ruin_name", "title"]:
 		if not slots.has(ck) and ev_data.has(ck):
 			var cv: String = str(ev_data.get(ck, "")).strip_edges()
 			if cv != "":
@@ -299,8 +356,8 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 		_resolve_db_person_into(db_obj, slots, "actor", ["actor_id", "person_id", "lead_a_id", "lead_a", "founder_id", "survivor_id", "winner_id", "a", "actor"])
 		_resolve_db_person_into(db_obj, slots, "target", ["target_id", "other_id", "partner_id", "lead_b_id", "lead_b", "foil_id", "fallen_id", "loser_id", "protege_id", "b", "target", "other", "partner"])
 		_resolve_db_record_into(db_obj, "places", slots, "place", ["place_id", "place"])
-		_resolve_db_record_into(db_obj, "sects", slots, "sect", ["sect_id", "sect"])
-		_resolve_db_record_into(db_obj, "sects", slots, "other_sect", ["other_sect_id", "other_sect"])
+		_resolve_db_record_into(db_obj, "sects", slots, "sect", ["parent_sect_name", "parent_sect_id", "parent_sect", "sect_id", "sect"])
+		_resolve_db_record_into(db_obj, "sects", slots, "other_sect", ["splinter_sect_name", "splinter_sect_id", "splinter_sect", "other_sect_id", "other_sect"])
 		_resolve_db_item_into(db_obj, slots, ["relic_id", "item_id", "item"])
 		# Also inherit realm from actor record if omitted in slots.
 		if not slots.has("realm") and not slots.has("realm_index"):
@@ -448,7 +505,7 @@ static func _compose_single_try(
 
 	# Dimension 1: Natural literary Opening & Combinatorial Frame Lead (ZERO bare particles!).
 	var open_cat: String = "general" if cat == "setback" else cat
-	var open_pool: Array = _merged_pools(_dict(records.get("openings")), open_cat, "general")
+	var open_pool: Array = _merged_opening_pools(_dict(records.get("openings")), open_cat, cid)
 	var open_str: String = _pick_str(open_pool, seed_eid, cid, "open")
 	var open_low: String = _lowercase_first(open_str)
 	var frame_str: String = _build_frame_lead(records, seed_eid, cid)
@@ -456,28 +513,35 @@ static func _compose_single_try(
 		frame_str = open_str + ", "
 
 	# Dimension 2: Motive / Trait / Realm / Memory inflection clause.
-	var inflect_pool: Array = _build_inflection_pool(records, tokens)
-	var inflect_str: String = _pick_str(inflect_pool, seed_eid, cid, "inflect")
-	var inflect_cap: String = _capitalize_first(inflect_str)
+	# Strictly forbidden on impersonal macro/ruin/sect/era events (never "showing keen presence of mind" on a ruin/era/war!).
+	var is_impersonal_macro: bool = _IMPERSONAL_MACRO_COMP_IDS.has(cid)
+	var inflect_str: String = ""
+	var inflect_cap: String = ""
+	if not is_impersonal_macro:
+		var inflect_pool: Array = _build_inflection_pool(records, tokens)
+		inflect_str = _pick_str(inflect_pool, seed_eid, cid, "inflect")
+		inflect_cap = _capitalize_first(inflect_str)
 
 	# Dimension 4: Strictly non-locational Resonance / Aftermath coda + lead-in coda.
 	# Mood-gated deterministically by locale-independent IDs so EN & VI share identical mood & index:
 	# - Lethal/death/ruin/grief -> somber codas (NEVER celebratory!)
 	# - Setbacks -> setback codas (NEVER triumphant!)
 	# - Reclusive/cautious/paranoid/stoic/humble traits -> guarded codas (NEVER extroverted!)
+	# - Ruin & sect-fall codas strictly gated to ruin_formed / ruin_deepened / sect_shattered / sect_schism!
 	var mood_cat: String = _coda_mood_category(cid, cat, tokens)
+	var coda_cat: String = "general" if (cat == "ruin" and not _RUIN_CODA_ALLOWED_COMP_IDS.has(cid)) else cat
 	var codas_bank: Dictionary = _dict(records.get("codas"))
 	var coda_leads_bank: Dictionary = _dict(records.get("coda_leads"))
 	var coda_pool: Array = (
 		_arr(codas_bank.get(mood_cat))
 		if (mood_cat != "" and not _arr(codas_bank.get(mood_cat)).is_empty())
-		else _merged_pools(codas_bank, cat, "general")
+		else _merged_pools(codas_bank, coda_cat, "general")
 	)
 	var coda_str: String = _pick_str(coda_pool, seed_eid, cid, "coda")
 	var coda_lead_pool: Array = (
 		_arr(coda_leads_bank.get(mood_cat))
 		if (mood_cat != "" and not _arr(coda_leads_bank.get(mood_cat)).is_empty())
-		else _merged_pools(coda_leads_bank, cat, "general")
+		else _merged_pools(coda_leads_bank, coda_cat, "general")
 	)
 	var coda_lead_str: String = _pick_str(coda_lead_pool, seed_eid, cid, "coda_lead")
 
@@ -558,9 +622,19 @@ static func _compose_single_try(
 		g_pool = _arr(grammars.get("base"))
 	if g_pool.is_empty():
 		g_pool = _arr(grammars.get("base"))
+	if is_impersonal_macro:
+		var no_inflect_pool: Array = []
+		for gt_v in g_pool:
+			var gt_s: String = str(gt_v)
+			if not gt_s.contains("{inflect}") and not gt_s.contains("{inflect_cap}"):
+				no_inflect_pool.append(gt_s)
+		if not no_inflect_pool.is_empty():
+			g_pool = no_inflect_pool
+		elif not _arr(grammars.get("macro")).is_empty():
+			g_pool = _arr(grammars.get("macro"))
 	var grammar_tpl: String = _pick_str(g_pool, seed_eid, cid, "grammar")
 	if grammar_tpl.is_empty():
-		grammar_tpl = "{open}, {core}, {inflect}; {coda}."
+		grammar_tpl = "{open}, {core}; {coda}." if is_impersonal_macro else "{open}, {core}, {inflect}; {coda}."
 
 	# Step A: Expand structural clause slots while preserving dynamic entity tokens.
 	var clause_subs: Dictionary = {
@@ -733,11 +807,11 @@ static func _build_resolved_tokens(
 	)
 
 	var sect: String = _clean_display_name(
-		_first_nonempty(slots, ["sect_name", "sect", "sect_id"])
+		_first_nonempty(slots, ["parent_sect_name", "parent_sect", "sect_name", "sect", "parent_sect_id", "sect_id"])
 	)
 
 	var other_sect: String = _clean_display_name(
-		_first_nonempty(slots, ["other_sect_name", "other_sect", "other_sect_id"])
+		_first_nonempty(slots, ["splinter_sect_name", "splinter_sect", "other_sect_name", "other_sect", "splinter_sect_id", "other_sect_id"])
 	)
 
 	# Localized forged art/relic name resolution (`name_parts`) takes top priority over raw strings (P1-4),
@@ -836,7 +910,7 @@ static func _build_resolved_tokens(
 	var motive_id: String = str(slots.get("motive", "")).strip_edges().to_lower()
 	var mem_kind: String = str(slots.get("mem_kind", "")).strip_edges().to_lower()
 	var kind: String = str(
-		slots.get("kind", slots.get("reason", slots.get("lineage_kind", slots.get("shift_kind", slots.get("ruin_kind", "")))))
+		slots.get("kind", slots.get("reason", slots.get("lineage_kind", slots.get("shift_kind", slots.get("ruin_kind", slots.get("cause", ""))))))
 	).strip_edges().to_lower()
 	var reason: String = str(slots.get("reason", slots.get("fallback_reason", ""))).strip_edges().to_lower()
 	var outcome: String = str(slots.get("outcome", slots.get("result", ""))).strip_edges().to_lower()
@@ -845,7 +919,7 @@ static func _build_resolved_tokens(
 	var tie_kind: String = str(slots.get("tie_kind", "")).strip_edges().to_lower()
 	var hook_kind: String = str(slots.get("hook_kind", slots.get("arc_kind", ""))).strip_edges().to_lower()
 	var cause_kind: String = str(
-		slots.get("cause_kind", slots.get("rival_reason", slots.get("memory_trigger", slots.get("trigger_reason", ""))))
+		slots.get("cause_kind", slots.get("cause", slots.get("rival_reason", slots.get("memory_trigger", slots.get("trigger_reason", "")))))
 	).strip_edges().to_lower()
 	var name_part_kind: String = ""
 	if np_v is Dictionary:
@@ -903,14 +977,12 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			return "general"
 		"milestone_intent":
 			var mk: String = str(tokens["kind"])
-			if mk in ["forge_signature_art_or_relic", "seclusion_trial", "alchemy_grand_concoction"]:
+			if mk in ["forge_signature_art_or_relic", "seclusion_trial", "alchemy_grand_concoction", "ruin_pilgrimage", "pilgrimage_holy_peak"]:
 				return "craft"
 			if mk == "take_protege":
 				return "bond"
 			if mk in ["usurp_elder_seat", "found_branch_clan", "claim_sect_elder_seat"]:
 				return "sect"
-			if mk in ["ruin_pilgrimage", "pilgrimage_holy_peak"]:
-				return "ruin"
 			if mk == "avenge_fallen_kin":
 				return "martial"
 			return "general"
@@ -918,25 +990,21 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			var oc: String = str(tokens["outcome"])
 			if _SETBACK_OUTCOMES.has(oc):
 				return "setback"
-			if oc in ["forged_art", "forged_relic", "seclusion_insight", "enlightened", "grand_concoction"]:
+			if oc in ["forged_art", "forged_relic", "seclusion_insight", "enlightened", "grand_concoction", "ruin_pilgrimage", "pilgrimage_insight", "holy_pilgrimage"]:
 				return "craft"
 			if oc == "took_protege":
 				return "bond"
 			if oc in ["usurped_elder", "usurped", "prestige_gain", "founded_clan", "claimed_elder_seat"]:
 				return "sect"
-			if oc in ["ruin_pilgrimage", "pilgrimage_insight", "holy_pilgrimage"]:
-				return "ruin"
 			if oc == "avenged_kin":
 				return "martial"
 			var mk2: String = str(tokens["kind"])
-			if mk2 in ["forge_signature_art_or_relic", "seclusion_trial", "alchemy_grand_concoction"]:
+			if mk2 in ["forge_signature_art_or_relic", "seclusion_trial", "alchemy_grand_concoction", "ruin_pilgrimage", "pilgrimage_holy_peak"]:
 				return "craft"
 			if mk2 == "take_protege":
 				return "bond"
 			if mk2 in ["usurp_elder_seat", "found_branch_clan", "claim_sect_elder_seat"]:
 				return "sect"
-			if mk2 in ["ruin_pilgrimage", "pilgrimage_holy_peak"]:
-				return "ruin"
 			if mk2 == "avenge_fallen_kin":
 				return "martial"
 			return "general"
@@ -950,12 +1018,10 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 				return "martial"
 			if mkind in ["bond_formed", "dao_lu_bond", "bereavement", "took_protege"]:
 				return "bond"
-			if mkind in ["forged_art", "forged_relic", "relic_claim", "seclusion_insight", "realm_breakthrough", "grand_concoction"]:
+			if mkind in ["forged_art", "forged_relic", "relic_claim", "seclusion_insight", "realm_breakthrough", "grand_concoction", "ruin_pilgrimage", "holy_pilgrimage"]:
 				return "craft"
 			if mkind in ["sect_fall", "founded_clan", "usurped_elder", "prestige_gain", "claimed_elder_seat", "sect_join", "sect_defect"]:
 				return "sect"
-			if mkind in ["ruin_pilgrimage", "holy_pilgrimage"]:
-				return "ruin"
 			if mkind == "death":
 				return "general"
 			return "general"
@@ -1031,6 +1097,8 @@ static func _resolve_cause_phrase(
 
 	# Determine the canonical cause category from explicit event context slots first.
 	var ckey: String = _infer_cause_key(cid, tokens, eff_eid)
+	if ckey.is_empty():
+		return ""
 	if can_anchor_sect and ckey in ["sect_standing", "border_claim", "sect_schism"]:
 		var sect_pool: Array = _arr(records.get("cause_phrases_with_sect"))
 		if not sect_pool.is_empty() and RngUtils.keyed_index("prose:%s:%s:c_anch" % [eff_eid, cid], 2) == 0:
@@ -1042,11 +1110,37 @@ static func _resolve_cause_phrase(
 
 	var pool: Array = _arr(plain_bank.get(ckey))
 	if pool.is_empty():
-		pool = _arr(plain_bank.get("general"))
+		return ""
 	return _pick_str(pool, eff_eid, cid, "cause")
 
 
 static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -> String:
+	var fam: String = str(tokens["family_id"])
+	# Peaceful beats NEVER receive generic conflict cause spam (Claude #3 / Neon #2):
+	# 1) Bonds / Marriages / Dao Unions only carry a cause for explicit reconciliation or forbidden_bond arcs.
+	if cid in ["coloc_bond", "bond_formed", "marriage", "dao_lu_bond"]:
+		var b_oc_pre: String = str(tokens["outcome"])
+		if b_oc_pre.is_empty():
+			b_oc_pre = str(tokens["tie_kind"])
+		if b_oc_pre.is_empty():
+			b_oc_pre = str(tokens["kind"])
+		if b_oc_pre in ["reconcile", "reconciliation"]:
+			return "blood_feud"
+		if fam == "forbidden_bond":
+			return "forbidden_bond"
+		return ""
+
+	# 2) Peaceful cultivation / craft / pilgrimage / forge / protege / lineage milestones omit conflict cause cleanly!
+	if cid in ["milestone_intent", "milestone_outcome", "milestone_complete"]:
+		var mk_p: String = str(tokens["kind"])
+		var oc_p: String = str(tokens["outcome"])
+		if _PEACEFUL_MILESTONE_KINDS.has(oc_p) or (oc_p.is_empty() and _PEACEFUL_MILESTONE_KINDS.has(mk_p)):
+			return ""
+
+	# 3) Breakthroughs & personal memories without explicit conflict cause omit cause cleanly.
+	if cid in ["breakthrough", "memory_entry"]:
+		return ""
+
 	var explicit: String = str(tokens.get("cause_kind", ""))
 	if explicit != "":
 		if explicit.contains("blood") or explicit.contains("vendetta") or explicit.contains("feud") or explicit.contains("revenge") or explicit.contains("kin"):
@@ -1059,31 +1153,19 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 			return "border_claim"
 		if explicit.contains("elder") or explicit.contains("sect") or explicit.contains("standing"):
 			return "sect_standing"
-		if explicit.contains("trade") or explicit.contains("auction") or explicit.contains("debt"):
+		if explicit.contains("trade") or explicit.contains("auction") or explicit.contains("debt") or explicit.contains("tribute"):
 			return "trade_dispute"
 		if explicit.contains("war"):
 			return "war_enemy"
 		if explicit.contains("rival"):
 			return "rivalry"
 
-	# Resolve explicit betrayal & non-romance bond causes BEFORE `hook_kind == "courtship"`
-	# so betrayals and sworn oaths NEVER claim `"a secret devotion"` / forbidden love!
+	# Resolve explicit betrayal causes BEFORE `hook_kind == "courtship"` so betrayals NEVER claim forbidden love!
 	var memk_pre: String = str(tokens["mem_kind"])
 	if cid in ["coloc_betrayal", "betrayal"] or memk_pre == "betrayal" or str(tokens["outcome"]) == "betrayal":
 		var x_opts_pre: Array[String] = ["broken_oath", "sect_standing", "relic_claim", "blood_feud", "trade_dispute"]
 		return x_opts_pre[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], x_opts_pre.size())]
-	if cid in ["coloc_bond", "bond_formed"]:
-		var b_oc_pre: String = str(tokens["outcome"])
-		if b_oc_pre.is_empty():
-			b_oc_pre = str(tokens["tie_kind"])
-		if b_oc_pre.is_empty():
-			b_oc_pre = str(tokens["kind"])
-		if b_oc_pre in ["reconcile", "reconciliation"]:
-			return "blood_feud"
-		if b_oc_pre in ["sworn", "sworn_bond", "ket_nghia", "master_disciple", "su_do", "friend", "friendship"]:
-			return ""
 
-	var fam: String = str(tokens["family_id"])
 	match fam:
 		"blood_vendetta":
 			return "blood_feud"
@@ -1115,49 +1197,38 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 		return "forbidden_bond"
 
 	var mk: String = str(tokens["kind"])
-	if mk == "avenge_fallen_kin":
+	var oc_m: String = str(tokens["outcome"])
+	if mk == "avenge_fallen_kin" or oc_m in ["avenged_kin", "avenge_failed"]:
 		return "blood_feud"
-	if mk in ["usurp_elder_seat", "claim_sect_elder_seat"]:
+	if mk in ["usurp_elder_seat", "claim_sect_elder_seat"] or oc_m in ["usurped_elder", "usurped", "repelled", "claimed_elder_seat", "elder_claim_repelled"]:
 		return "sect_standing"
-	if mk == "alchemy_grand_concoction":
-		return "alchemy"
-	if mk == "pilgrimage_holy_peak":
-		return "pilgrimage"
-	if mk == "ruin_pilgrimage":
-		return "ruin_delve"
-
-	var memk: String = str(tokens["mem_kind"])
-	if memk == "betrayal":
-		return "broken_oath"
-	if memk == "bereavement":
-		return "blood_feud"
-	if memk == "relic_claim":
-		return "relic_claim"
 
 	if cid in ["war_declared", "war_ended"]:
 		var wk: String = str(tokens["kind"])
+		if wk == "compact_enforce":
+			return ""
 		if wk == "vendetta":
 			return "blood_feud"
 		if wk == "relic":
 			return "relic_claim"
 		return "border_claim"
-	if cid in ["sect_schism", "sect_shattered"]:
+	if cid == "sect_schism":
+		# When core already names a concrete schism cause + splinter sect, avoid redundant cause phrase.
+		var sck_n: String = _normalize_schism_kind(str(tokens["kind"]), explicit)
+		if not str(tokens["other_sect"]).is_empty() and sck_n in ["doctrine", "succession", "elder_revolt"]:
+			return ""
 		return "sect_schism"
-	if cid in ["coloc_betrayal", "betrayal"]:
-		var x_opts: Array[String] = ["broken_oath", "sect_standing", "relic_claim", "blood_feud", "trade_dispute"]
-		return x_opts[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], x_opts.size())]
+	if cid == "sect_shattered":
+		return "sect_schism"
 	if cid in ["coloc_duel", "duel_win", "duel_spar", "duel_lethal"]:
 		if bool(tokens["lethal"]) or str(tokens["outcome"]) == "lethal" or cid == "duel_lethal":
 			var l_opts: Array[String] = ["blood_feud", "broken_oath", "border_claim", "relic_claim", "war_enemy"]
 			return l_opts[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], l_opts.size())]
 		var d_opts: Array[String] = ["duel_honor", "rivalry", "sect_standing", "border_claim", "relic_claim", "trade_dispute"]
 		return d_opts[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], d_opts.size())]
-	if cid in ["coloc_bond", "bond_formed"]:
-		var b_oc: String = str(tokens["outcome"])
-		if b_oc == "reconcile":
-			return "blood_feud"
-		return ""
-	return "general"
+	if cid in ["arc_stage", "arc_climax"]:
+		return "general"
+	return ""
 
 
 static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, eff_eid: String) -> String:
@@ -1362,8 +1433,16 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 			pool = _arr(bank_ss.get(ssk)) if (ssk != "" and bank_ss.has(ssk)) else _arr(bank_ss.get("default"))
 		"sect_schism":
 			var bank_sc: Dictionary = _dict(records.get("cores_sect_schism"))
-			var sck: String = str(tokens["kind"])
-			pool = _arr(bank_sc.get(sck)) if (sck != "" and bank_sc.has(sck)) else _arr(bank_sc.get("default"))
+			var sck: String = _normalize_schism_kind(str(tokens["kind"]), str(tokens.get("cause_kind", "")))
+			var has_splinter: bool = not str(tokens["other_sect"]).is_empty()
+			if has_splinter:
+				var sp_key: String = sck + "_splinter"
+				if sck != "" and bank_sc.has(sp_key):
+					pool = _arr(bank_sc.get(sp_key))
+				elif bank_sc.has("default_splinter"):
+					pool = _arr(bank_sc.get("default_splinter"))
+			if pool.is_empty():
+				pool = _arr(bank_sc.get(sck)) if (sck != "" and bank_sc.has(sck)) else _arr(bank_sc.get("default"))
 		"war_declared":
 			var bank_wd: Dictionary = _dict(records.get("cores_war_declared"))
 			var wdk: String = str(tokens["kind"])
@@ -1409,15 +1488,32 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 	return _pick_str(pool, eff_eid, cid, "core")
 
 
+static func _normalize_schism_kind(kind_s: String, cause_s: String) -> String:
+	for raw in [kind_s, cause_s]:
+		var s: String = raw.strip_edges().to_lower()
+		if s.is_empty() or s == "default":
+			continue
+		if s in ["doctrine", "doctrinal", "ideology", "orthodoxy"] or s.contains("doctrin") or s.contains("ideolog"):
+			return "doctrine"
+		if s in ["succession", "leadership", "headship", "heir"] or s.contains("success") or s.contains("headship"):
+			return "succession"
+		if s in ["elder_revolt", "revolt", "coup", "elder_coup", "mutiny", "faction", "rebellion"] or s.contains("revolt") or s.contains("coup") or s.contains("mutin"):
+			return "elder_revolt"
+	return "default"
+
+
 static func _build_frame_lead(records: Dictionary, eff_eid: String, cid: String) -> String:
 	var banks: Array = _arr(records.get("frame_banks"))
 	if banks.is_empty():
 		return ""
+	var exclude_rumor: bool = (cid == "memory_entry")
 	var weighted: Array = []
 	for bv in banks:
 		if not (bv is Dictionary):
 			continue
 		var bd: Dictionary = bv as Dictionary
+		if exclude_rumor and bool(bd.get("exterior_rumor", false)):
+			continue
 		var parts_arr: Array = _arr(bd.get("parts"))
 		if parts_arr.is_empty():
 			continue
@@ -1671,6 +1767,19 @@ static func _merged_pools(bank: Dictionary, cat: String, fallback_cat: String) -
 		out.append_array(_arr(bank.get(cat)))
 	if bank.has(fallback_cat):
 		out.append_array(_arr(bank.get(fallback_cat)))
+	return out
+
+
+static func _merged_opening_pools(bank: Dictionary, cat: String, cid: String) -> Array:
+	if cid != "memory_entry":
+		return _merged_pools(bank, cat, "general")
+	var out: Array = []
+	if cat != "" and cat != "general" and bank.has(cat):
+		out.append_array(_arr(bank.get(cat)))
+	var gen_arr: Array = _arr(bank.get("general"))
+	for gi in gen_arr.size():
+		if not _MEMORY_EXCLUDED_GENERAL_OPENINGS.has(gi):
+			out.append(gen_arr[gi])
 	return out
 
 

@@ -906,3 +906,68 @@ func test_rollback_button_requires_armed_confirmation_with_years_lost_and_uses_r
 
 	drawer.rollback_checkpoint_requested.disconnect(rb_spy)
 	drawer.rollback_checkpoint_requested.connect(ms._on_god_drawer_rollback_checkpoint_requested)
+
+
+func test_three_slot_checkpoint_picker_dropdown_arms_selected_slot_and_emits_slot() -> void:
+	var ms: Control = await _ensure_booted()
+	var s: GameSession = _shared_session
+	assert_true(ms.open_god_drawer_tab("rules_forge"), "Rules & Forge opens cleanly")
+	var drawer: _GodModeDrawer = ms._god_drawer as _GodModeDrawer
+	var sel_opt: OptionButton = drawer.get_checkpoint_selector()
+	var rb_btn: Button = drawer.get_rollback_button()
+	assert_true(sel_opt != null and rb_btn != null, "checkpoint selector dropdown and rollback button exist")
+
+	# With only 1 checkpoint, selector dropdown stays hidden and button shows inline metadata
+	drawer.set_checkpoints([
+		{"slot": 1, "slot_name": "divine_checkpoint_23_abc_1", "year": s.year - 2, "season": s.season, "decree_label": "Grant Stones", "state_hash": "a"},
+	])
+	await get_tree().process_frame
+	assert_false(sel_opt.visible, "checkpoint selector stays hidden when <= 1 checkpoint exists")
+
+	# With 3 checkpoints, selector dropdown becomes visible beside [Rollback] showing all 3 slots
+	drawer.set_checkpoints([
+		{"slot": 3, "slot_name": "divine_checkpoint_23_abc_3", "year": s.year - 2, "season": s.season, "decree_label": "Drop Relic Lure", "state_hash": "c"},
+		{"slot": 2, "slot_name": "divine_checkpoint_23_abc_2", "year": s.year - 8, "season": s.season, "decree_label": "Shift Land Qi", "state_hash": "b"},
+		{"slot": 1, "slot_name": "divine_checkpoint_23_abc_1", "year": s.year - 15, "season": s.season, "decree_label": "Shatter Sect", "state_hash": "a"},
+	])
+	await get_tree().process_frame
+	assert_true(sel_opt.visible, "checkpoint selector becomes visible when > 1 checkpoint exists")
+	assert_eq(sel_opt.item_count, 3, "checkpoint selector lists all 3 stored rollback points")
+	assert_true(sel_opt.get_item_text(0).contains("Drop Relic Lure"), "newest item shows decree: %s" % sel_opt.get_item_text(0))
+	assert_true(sel_opt.get_item_text(1).contains("Shift Land Qi"), "slot 2 item shows decree: %s" % sel_opt.get_item_text(1))
+	assert_true(sel_opt.get_item_text(2).contains("Shatter Sect"), "slot 1 item shows decree: %s" % sel_opt.get_item_text(2))
+
+	# Select slot 1 (15 years earlier) and verify Cancel-first confirmation states 15 yr & emits slot 1
+	assert_true(drawer.select_checkpoint_slot(1), "select_checkpoint_slot(1) succeeds")
+	assert_eq(drawer.get_selected_checkpoint_slot(), 1)
+
+	var emitted_slots: Array[int] = []
+	var slot_spy := func(sl: int) -> void: emitted_slots.append(sl)
+	var rb_noop := func() -> void: pass
+	drawer.rollback_checkpoint_requested.disconnect(ms._on_god_drawer_rollback_checkpoint_requested)
+	drawer.rollback_checkpoint_requested.connect(rb_noop)
+	drawer.rollback_checkpoint_slot_requested.connect(slot_spy)
+
+	rb_btn.pressed.emit()
+	await get_tree().process_frame
+	var confirm_box: Control = drawer.find_child("InlineConfirm_rollback_checkpoint", true, false) as Control
+	assert_true(confirm_box != null and confirm_box.visible, "Cancel-first confirmation armed for selected slot 1")
+	var joined: String = ""
+	for l_nd in confirm_box.find_children("*", "Label", true, false):
+		joined += " | " + (l_nd as Label).text
+	assert_true(joined.contains("15 yr") and joined.contains("Shatter Sect"), "confirmation cites exact years lost & decree for slot 1: %s" % joined)
+
+	var commit_btn: Button = confirm_box.find_child("BtnConfirmCommit", true, false) as Button
+	commit_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(emitted_slots, [1], "confirm emits rollback_checkpoint_slot_requested(1)")
+
+	# Busy lock disables selector dropdown cleanly
+	drawer.set_busy(true)
+	assert_true(sel_opt.disabled, "checkpoint selector disables while busy")
+	drawer.set_busy(false)
+	assert_false(sel_opt.disabled, "checkpoint selector re-enables when idle")
+
+	drawer.rollback_checkpoint_slot_requested.disconnect(slot_spy)
+	drawer.rollback_checkpoint_requested.disconnect(rb_noop)
+	drawer.rollback_checkpoint_requested.connect(ms._on_god_drawer_rollback_checkpoint_requested)

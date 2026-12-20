@@ -319,8 +319,20 @@
     "god_rollback_btn": {
       "name": "Rollback Last Decree"
     },
+    "god_rollback_btn_short": {
+      "name": "Rollback"
+    },
     "god_rollback_btn_with_meta": {
       "name": "Rollback (Y{year} · {decree})"
+    },
+    "god_rollback_slot_item_fmt": {
+      "name": "#{slot} · Y{year} · {decree}"
+    },
+    "god_rollback_slot_picker_a11y": {
+      "name": "Select divine rollback checkpoint"
+    },
+    "god_rollback_slot_picker_tip": {
+      "name": "Choose which stored divine checkpoint (up to 3) to restore."
     },
     "god_rollback_tip_none": {
       "name": "No divine checkpoint saved yet. Enact a major decree to create a rollback point."

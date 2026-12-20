@@ -95,8 +95,8 @@
         "{frame}{core}; {coda}.",
         "{frame}{core} — {coda}.",
         "{frame}{core}.",
-        "{frame}{core}, {inflect}; {coda}.",
-        "{frame}{core}, {inflect}.",
+        "{open}, {core} — {coda}.",
+        "{open}, {core}.",
         "{open}, {core}; {coda}.",
         "{core}; {coda}.",
         "{coda_lead}: {core}."
@@ -3802,7 +3802,8 @@
             "observed how",
             "verified that"
           ]
-        ]
+        ],
+        "exterior_rumor": true
       },
       {
         "weight": 2,
@@ -3841,7 +3842,7 @@
             "cut across the crest as",
             "rustled the eaves while",
             "rolled down the slope as",
-            "carried distant rumors as",
+            "echoed through the pines as",
             "shifted across the hollow as",
             "brushed the stone road while",
             "rose along the cliffs as"
@@ -4007,32 +4008,63 @@
             "While",
             "Just as",
             "Even as",
-            "Once",
+            "When",
             "Whenever"
           ],
           [
             "Spirit Qi",
-            "fresh dispatches",
-            "cautious elders",
-            "rival banners",
+            "mountain mist",
             "incense smoke",
-            "mountain trails",
-            "river lanterns",
             "boundary frost",
-            "merchant barges",
-            "sect sentries",
+            "evening haze",
             "distant thunder",
-            "wild cranes"
+            "valley fog",
+            "highland wind"
           ],
           [
             "stirred across the hills,",
             "shifted along the ridge,",
             "settled over the valley,",
-            "moved past the outer gate,",
-            "turned with the dusk wind,",
-            "crossed the border road,",
-            "gathered near the terrace,",
+            "drifted past the outer gate,",
+            "curled through the pines,",
+            "rolled across the border road,",
+            "lingered above the terrace,",
             "swept past the stone bridge,"
+          ]
+        ]
+      },
+      {
+        "weight": 1,
+        "join": " ",
+        "exterior_rumor": true,
+        "parts": [
+          [
+            "As",
+            "While",
+            "Just as",
+            "Even as",
+            "When",
+            "Whenever"
+          ],
+          [
+            "cautious elders",
+            "sect sentries",
+            "frontier envoys",
+            "traveling cultivators",
+            "inner-hall stewards",
+            "riverboat merchants",
+            "wandering swordsmen",
+            "seasoned watchers"
+          ],
+          [
+            "gathered near the terrace,",
+            "passed through the outer gate,",
+            "crossed the border road,",
+            "paused along the stone bridge,",
+            "kept watch along the ridge,",
+            "conferred beneath the eaves,",
+            "arrived from distant valleys,",
+            "turned their gaze toward the peak,"
           ]
         ]
       },
@@ -4397,6 +4429,78 @@
         "old alliances within {sect} snapped during a fierce succession schism",
         "half the elder council walked down from {sect}'s peak in protest of the new rule",
         "{sect}'s disputed crown left an indelible schism across its former domains"
+      ],
+      "doctrine_splinter": [
+        "a bitter doctrinal rift split {sect}, with dissenting elders breaking away to establish {other_sect}",
+        "{sect} fractured over irreconcilable core teachings as {other_sect} raised an independent banner",
+        "fierce disputes over orthodoxy tore {sect} apart, giving birth to the splinter sect {other_sect}",
+        "rejecting the orthodox canon of {sect}, dissident masters marched out to found {other_sect}",
+        "an ideological schism broke {sect}'s unity, birthing {other_sect} as a rival house of doctrine",
+        "{sect} divided along clashing Dao philosophies when {other_sect} seceded from the ancestral mountain",
+        "irreconcilable arguments over ancestral scripture drove {other_sect} to sever all ties with {sect}",
+        "doctrinal purges within {sect} backfired into open schism, leaving {other_sect} standing apart",
+        "unable to bridge a deep rift in Dao interpretation, {other_sect} split off from {sect}",
+        "rival hall-masters abandoned {sect} over doctrinal orthodoxy and proclaimed {other_sect}",
+        "the scripture halls of {sect} erupted in schism as {other_sect} carved out its own creed",
+        "{sect} lost a major doctrinal faction when dissenting elders broke away to form {other_sect}",
+        "orthodox edicts at {sect} provoked a decisive split, launching {other_sect} onto the continental stage",
+        "divided over the true path of cultivation, {other_sect} broke free from {sect}'s authority",
+        "years of doctrinal friction within {sect} culminated in {other_sect} declaring formal secession",
+        "casting aside {sect}'s revised teachings, rebel elders established {other_sect} under a separate standard"
+      ],
+      "succession_splinter": [
+        "a contested headship succession split {sect}, driving the rival faction out to form {other_sect}",
+        "{sect} ruptured over the heir's seal as disappointed contenders broke away to establish {other_sect}",
+        "bitter succession strife fractured {sect}'s mountain gate, giving rise to {other_sect}",
+        "refusing to kneel to {sect}'s new head, a rival claimant led loyal halls out to found {other_sect}",
+        "deadlocked succession councils tore {sect} in two, leaving {other_sect} as a breakaway sect",
+        "disputes over the rightful lineage of leadership drove {other_sect} to secede from {sect}",
+        "a fierce crisis of succession shattered centuries of unity in {sect} and birthed {other_sect}",
+        "after rival heirs clashed for {sect}'s throne, the losing bloc departed to raise {other_sect}",
+        "competing claims to the headmaster's seal split {sect} cleanly into parent house and splinter {other_sect}",
+        "loyalty fractured across {sect}'s inner peaks during the succession struggle, forging {other_sect}",
+        "the disputed handover of authority in {sect} ended in permanent schism with the birth of {other_sect}",
+        "challenging the legitimacy of {sect}'s succession, senior disciples marched out to proclaim {other_sect}",
+        "an unresolved headship quarrel severed {other_sect} from {sect}'s ancestral fold",
+        "the succession deadlock at {sect} spilled past the gates as {other_sect} claimed independent rule",
+        "unable to agree on a single successor, {sect} splintered and watched {other_sect} carve out its own seat",
+        "rival succession blocs divided {sect}'s legacy, leaving {other_sect} standing as an independent power"
+      ],
+      "elder_revolt_splinter": [
+        "an ambitious elder revolt split {sect}, with insurgent masters seceding to found {other_sect}",
+        "mutinous elders broke away from {sect}'s council and raised the independent banner of {other_sect}",
+        "{sect} suffered a sweeping elder rebellion that carved out the splinter sect {other_sect}",
+        "defying the high hall of {sect}, rebellious elders led their followers out to establish {other_sect}",
+        "factional mutiny inside {sect}'s elder council erupted into open schism, birthing {other_sect}",
+        "long-simmering resentment among {sect}'s senior elders boiled over into secession as {other_sect}",
+        "a bold coup by discontented elders tore {other_sect} away from {sect}'s command",
+        "breaking violently with {sect}'s leadership, rogue elders rallied disaffected peaks into {other_sect}",
+        "the elder council of {sect} shattered in open revolt, giving birth to rival sect {other_sect}",
+        "refusing tribute and discipline from {sect}, insurgent elders proclaimed the rise of {other_sect}",
+        "an inner-council uprising severed {other_sect} from {sect} in a dramatic sect schism",
+        "{sect} failed to quell an elder mutiny before the rebels departed to inaugurate {other_sect}",
+        "disaffected hall-elders staged a decisive walkout from {sect}, reorganizing under {other_sect}",
+        "power struggles inside {sect}'s elder seats culminated in open rebellion and the founding of {other_sect}",
+        "with half the council in defiance, {sect} watched rebel elders carve out {other_sect}",
+        "an armed elder rift broke {sect}'s cohesion, leaving {other_sect} to claim sovereign domains"
+      ],
+      "default_splinter": [
+        "deep internal strife split {sect} apart, with a breakaway faction founding {other_sect}",
+        "{sect} fractured in an historic schism as {other_sect} broke away to stand on its own",
+        "irreconcilable factional conflict tore {other_sect} out of {sect}'s ancestral domain",
+        "years of mounting discord inside {sect} ended in open schism and the birth of {other_sect}",
+        "{sect} lost unity in a sweeping schism when dissatisfied elders established {other_sect}",
+        "a decisive internal rupture severed {other_sect} from {sect}, redrawing regional loyalties",
+        "simmering grievances inside {sect} boiled over into formal secession under the banner of {other_sect}",
+        "broken cohesion within {sect}'s halls allowed {other_sect} to split off as an independent sect",
+        "{sect} endured a bitter schism that saw rival factions depart to build {other_sect}",
+        "internal fault-lines cracked {sect} wide open, launching {other_sect} as a separate power",
+        "unbridged rivalries inside {sect} culminated in {other_sect} breaking away from the parent gate",
+        "a dramatic schism divided {sect}'s patrimony, leaving {other_sect} to chart its own destiny",
+        "long-hidden rifts within {sect} erupted publicly as {other_sect} proclaimed independence",
+        "{sect} watched a powerful bloc march through its mountain gate to establish {other_sect}",
+        "severe internal division shattered {sect}'s single command and gave rise to {other_sect}",
+        "chroniclers marked a turning point as schism split {sect} and birthed the rival house {other_sect}"
       ]
     },
     "cores_war_declared": {
@@ -4499,6 +4603,24 @@
         "{sect} committed its banners to reclaiming disputed border ridges from {other_sect}",
         "war-horns echoed from peak to peak as {sect} marched against {other_sect}",
         "diplomacy died at the frontier stone when {sect} declared war upon {other_sect}"
+      ],
+      "compact_enforce": [
+        "{sect} marched its punitive banners against {other_sect} to enforce the Great Compact",
+        "{sect} invoked the Great Compact and dispatched enforcement hosts against {other_sect}",
+        "citing repeated Compact breaches, {sect} mobilized its elders to chastise {other_sect}",
+        "{sect} unsealed the Compact war-edict and advanced upon {other_sect}'s frontier",
+        "guardian battalions of {sect} took the field against {other_sect} in defense of the Great Compact",
+        "{sect} declared a punitive Compact campaign to rein in {other_sect}'s defiance",
+        "after {other_sect} flouted continental covenants, {sect} raised banners of enforcement",
+        "{sect} sent sword-elders marching toward {other_sect} to uphold the terms of the Great Compact",
+        "Compact tribunals at {sect} issued a war-warrant targeting {other_sect}",
+        "{sect} sounded the covenant drums and launched an enforcement expedition against {other_sect}",
+        "refusing further concessions, {sect} moved in force to compel {other_sect}'s submission to the Great Compact",
+        "{sect} crossed the border under the Compact seal to answer {other_sect}'s transgressions",
+        "banner-fleets of {sect} converged on {other_sect} to exact the penalties of the Great Compact",
+        "{sect} proclaimed {other_sect} in breach of the covenant and opened a punitive war",
+        "tasked with guarding continental order, {sect} marched out to bring {other_sect} to heel under the Great Compact",
+        "{sect} struck first under the mandate of the Great Compact, confronting {other_sect} along contested approaches"
       ]
     },
     "cores_war_ended": {

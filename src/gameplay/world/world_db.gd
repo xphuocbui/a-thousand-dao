@@ -127,6 +127,7 @@ var _inh_s_pos: Dictionary = {}
 var _inh_on: bool = false
 ## Lazy index of dead uncompacted non-player ids and all player-life ids for Spring S11 compaction.
 var _dead_uncompacted: Dictionary = {}
+var _dead_legend_meta: Dictionary = {}
 var _dead_players: Dictionary = {}
 var _dead_ix_on: bool = false
 ## Lazy index of living people with non-empty `insect_colonies` for O(k) S6 upkeep.
@@ -2492,10 +2493,13 @@ func _note_person(rid: String, record: Dictionary) -> void:
 		if is_pl:
 			_dead_players[rid] = true
 			_dead_uncompacted.erase(rid)
+			_dead_legend_meta.erase(rid)
 		elif not alive and not bool(record.get("compacted", false)) and not bool(record.get("cast_compacted", false)):
 			_dead_uncompacted[rid] = true
+			_capture_dead_legend_meta(rid, record)
 		else:
 			_dead_uncompacted.erase(rid)
+			_dead_legend_meta.erase(rid)
 	if _colony_ix_on:
 		_colony_dirty_ids.erase(rid)
 		if alive and _has_colonies(record):
@@ -2559,6 +2563,7 @@ func mark_dead(rid: String) -> void:
 				_dead_players[rid] = true
 			elif not bool(rd.get("compacted", false)) and not bool(rd.get("cast_compacted", false)):
 				_dead_uncompacted[rid] = true
+				_capture_dead_legend_meta(rid, rd)
 	if _colony_ix_on:
 		_colony_holder_ids.erase(rid)
 		_colony_dirty_ids.erase(rid)
@@ -2624,6 +2629,7 @@ func ensure_dead_index() -> void:
 	if _dead_ix_on:
 		return
 	_dead_uncompacted = {}
+	_dead_legend_meta = {}
 	_dead_players = {}
 	var people_tbl: Dictionary = _tables.people
 	for key in people_tbl:
@@ -2631,14 +2637,16 @@ func ensure_dead_index() -> void:
 		if not (r is Dictionary):
 			continue
 		var rd: Dictionary = r as Dictionary
+		var ks: String = str(key)
 		if bool(rd.get("is_player", false)):
-			_dead_players[str(key)] = true
+			_dead_players[ks] = true
 		elif (
 			not bool(rd.get("alive", true))
 			and not bool(rd.get("compacted", false))
 			and not bool(rd.get("cast_compacted", false))
 		):
-			_dead_uncompacted[str(key)] = true
+			_dead_uncompacted[ks] = true
+			_capture_dead_legend_meta(ks, rd)
 	_dead_ix_on = true
 
 
@@ -2653,8 +2661,98 @@ func dead_uncompacted_view() -> Dictionary:
 
 
 ## Removes stale/non-compactable entry [param pid] from `_dead_uncompacted`.
+## When [param pid] was just cast-compacted and carries a `life_ledger` (or was `tier <= 1` /
+## a lineage founder / signature forger), restores compact header fields (`npc_traits.personality`,
+## `milestone_founded_clan`, `signature_forged_item_name`) so dead legend headers never contradict
+## their own `life_ledger`.
 func erase_dead_uncompacted(pid: String) -> void:
 	_dead_uncompacted.erase(pid)
+	var meta_v: Variant = _dead_legend_meta.get(pid, null)
+	_dead_legend_meta.erase(pid)
+	var rec_v: Variant = (_tables["people"] as Dictionary).get(pid, null)
+	if rec_v is Dictionary:
+		var p: Dictionary = rec_v as Dictionary
+		if bool(p.get("cast_compacted", false)) and not bool(p.get("alive", true)):
+			_restore_dead_legend_header(p, meta_v as Dictionary if meta_v is Dictionary else {})
+
+
+func _capture_dead_legend_meta(pid: String, rec: Dictionary) -> void:
+	var pers: Array = []
+	var nt_v: Variant = rec.get("npc_traits", null)
+	if nt_v is Dictionary:
+		var pv: Variant = (nt_v as Dictionary).get("personality", null)
+		if pv is Array:
+			for raw_t in pv as Array:
+				var ts: String = (
+					str((raw_t as Dictionary).get("id", ""))
+					if raw_t is Dictionary
+					else str(raw_t)
+				).strip_edges()
+				if ts != "":
+					pers.append(ts)
+	var founded: bool = bool(rec.get("milestone_founded_clan", false))
+	var sig: String = str(rec.get("signature_forged_item_name", "")).strip_edges()
+	var ag_v: Variant = rec.get("agent", null)
+	var tier01: bool = ag_v is Dictionary and int((ag_v as Dictionary).get("tier", 2)) <= 1
+	if not pers.is_empty() or founded or sig != "" or tier01:
+		_dead_legend_meta[pid] = {
+			"pers": pers,
+			"founded": founded,
+			"sig": sig,
+			"tier01": tier01,
+		}
+
+
+static func _ledger_header_hints(p: Dictionary) -> Dictionary:
+	var has_ll: bool = false
+	var founded_from_ll: bool = false
+	var sig_from_ll: String = ""
+	var ll_v: Variant = p.get("life_ledger", null)
+	if ll_v is Array:
+		var ll_arr: Array = ll_v as Array
+		if ll_arr.size() >= 2:
+			has_ll = true
+		for raw_e in ll_arr:
+			if not (raw_e is Dictionary):
+				continue
+			var ed: Dictionary = raw_e as Dictionary
+			var ek: String = str(ed.get("kind", ""))
+			if ek != "" and ek != "death":
+				has_ll = true
+			if ek == "lineage_founded":
+				var det_l: String = str(ed.get("detail", "")).strip_edges().to_lower()
+				if not det_l.begins_with("su_mon:") and det_l != "su_mon":
+					founded_from_ll = true
+			elif ek == "relic_forged" and sig_from_ll == "":
+				var iname: String = str(ed.get("item_name", "")).strip_edges()
+				if iname != "":
+					sig_from_ll = iname
+	return {
+		"has_ll": has_ll,
+		"founded": founded_from_ll,
+		"sig": sig_from_ll,
+	}
+
+
+static func _restore_dead_legend_header(p: Dictionary, meta: Dictionary) -> void:
+	var hints: Dictionary = _ledger_header_hints(p)
+	var has_ll: bool = bool(hints["has_ll"])
+	var was_tier01: bool = bool(meta.get("tier01", false))
+	var was_founded: bool = bool(p.get("milestone_founded_clan", false)) or bool(meta.get("founded", false)) or bool(hints["founded"])
+	var sig_name: String = str(p.get("signature_forged_item_name", "")).strip_edges()
+	if sig_name == "":
+		sig_name = str(meta.get("sig", "")).strip_edges()
+	if sig_name == "":
+		sig_name = str(hints["sig"])
+	if not (has_ll or was_tier01 or was_founded or sig_name != ""):
+		return
+	var pers_v: Variant = meta.get("pers", null)
+	if pers_v is Array and not (pers_v as Array).is_empty() and not p.has("npc_traits"):
+		p["npc_traits"] = {"personality": (pers_v as Array).duplicate(false)}
+	if was_founded:
+		p["milestone_founded_clan"] = true
+	if sig_name != "":
+		p["signature_forged_item_name"] = sig_name
 
 
 ## Read-only reference to the recorded player-life id set `{pid: true}` (zero allocation).
@@ -3076,6 +3174,7 @@ func remove(table: String, record_id: String) -> void:
 			_player_id = ""
 		if _dead_ix_on:
 			_dead_uncompacted.erase(record_id)
+			_dead_legend_meta.erase(record_id)
 			_dead_players.erase(record_id)
 		if _colony_ix_on:
 			_colony_holder_ids.erase(record_id)
@@ -3681,6 +3780,7 @@ const _LIFE_LEDGER_EVENT_KIND := {
 	"dao_lu": "marriage",
 	"tick_npc_marriage": "marriage",
 	"ket_nghia": "sworn_bond",
+	"coloc_betrayal": "betrayal",
 	"sect_join": "sect_join",
 	"sect_defect": "sect_defect",
 	"war_declared": "great_war",
@@ -6278,15 +6378,23 @@ func _maybe_record_event_life_ledger(
 		})
 		return
 
-	if lkind == "marriage" or lkind == "sworn_bond":
-		if people.size() < 2:
+	if lkind == "marriage" or lkind == "sworn_bond" or lkind == "betrayal":
+		var pa_id: String = str(people[0]).strip_edges() if people.size() >= 1 else ""
+		var pb_id: String = str(people[1]).strip_edges() if people.size() >= 2 else ""
+		if pa_id == "":
+			pa_id = str(data.get("a", data.get("a_id", data.get("actor_id", "")))).strip_edges()
+		if pb_id == "":
+			pb_id = str(data.get("b", data.get("b_id", data.get("target_id", data.get("other_id", ""))))).strip_edges()
+		if pa_id == "" or pb_id == "" or pa_id == pb_id:
 			return
-		var pa_id: String = str(people[0])
-		var pb_id: String = str(people[1])
 		var pa_v: Variant = people_tbl.get(pa_id, null)
 		var pb_v: Variant = people_tbl.get(pb_id, null)
-		var na: String = str((pa_v as Dictionary).get("name", pa_id)) if pa_v is Dictionary else pa_id
-		var nb: String = str((pb_v as Dictionary).get("name", pb_id)) if pb_v is Dictionary else pb_id
+		var na: String = str((pa_v as Dictionary).get("name", "")).strip_edges() if pa_v is Dictionary else ""
+		if na == "":
+			na = str(data.get("a_name", data.get("actor", pa_id))).strip_edges()
+		var nb: String = str((pb_v as Dictionary).get("name", "")).strip_edges() if pb_v is Dictionary else ""
+		if nb == "":
+			nb = str(data.get("b_name", data.get("target", data.get("other_name", pb_id)))).strip_edges()
 		if pa_v is Dictionary and NpcMemories.is_life_ledger_eligible(pa_v as Dictionary):
 			var pa_d: Dictionary = pa_v as Dictionary
 			NpcMemories.append_life_ledger_on_record(pa_d, {
@@ -6349,7 +6457,12 @@ func _maybe_record_event_life_ledger(
 	if lkind == "breakthrough":
 		det_s = str(data.get("realm", data.get("realm_index", "")))
 	elif lkind == "lineage_founded":
-		det_s = str(data.get("lineage_name", data.get("lineage_id", "")))
+		var lk_ev: String = str(data.get("lineage_kind", "")).strip_edges().to_lower()
+		var ln_ev: String = str(data.get("lineage_name", data.get("lineage_id", ""))).strip_edges()
+		if lk_ev == "blood" or lk_ev == "su_mon":
+			det_s = (lk_ev + ":" + ln_ev) if ln_ev != "" else lk_ev
+		else:
+			det_s = ln_ev
 	else:
 		det_s = ev_type
 	NpcMemories.append_life_ledger_on_record(p0, {
@@ -7712,6 +7825,8 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 						_hydrate_person_memories(person)
 					if person.has("life_ledger"):
 						_hydrate_person_life_ledger(person)
+						if person.get("cast_compacted") == true:
+							_restore_dead_legend_header(person, {})
 					if not person.has("level"):
 						person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
 					if not person.has("techniques"):
@@ -8110,6 +8225,8 @@ static func _hydrate_compacted_dead_person(person: Dictionary) -> void:
 		return
 	_hydrate_person_memories(person)
 	_hydrate_person_life_ledger(person)
+	if bool(person.get("cast_compacted", false)) and person.has("life_ledger"):
+		_restore_dead_legend_header(person, {})
 	# Prevent SessionPersistence.load_dict() from running legacy ladder/tech/tree reallocation
 	# migrations across thousands of dead compacted stubs on every load.
 	if not person.has("level"):

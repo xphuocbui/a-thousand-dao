@@ -318,8 +318,11 @@ static func event_importance_tier(ev: Dictionary) -> int:
 	return 1
 
 
-## Selects up to [param limit] chronicle events using importance-ranked diversity budgets (`Backlog #2`):
+## Selects up to [param limit] chronicle events using importance-ranked diversity & year-spread budgets
+## (`Backlog #2`, Cycle 3 C3-C):
 ## - Surfaces Continental Macro (Tier 4) first, ensuring `>= 8` macro events per 50 when available.
+## - Spreads headlines chronologically across decades and caps calendar-year clumping at
+##   `<= 2–3` headlines per year when multi-year events exist (no 29/50 clumping in Y1399–1400!).
 ## - Surfaces Major Drama (Tier 3) and Notable Cast (Tier 2) next with per-kind spreading so no single
 ##   event kind dominates the feed.
 ## - Strictly caps Routine (Tier 1) events at `<= max_routine_share` (default `0.30` = 30%).
@@ -338,6 +341,7 @@ static func rank_chronicle_events(
 	# Bucket candidates by tier 4, 3, 2, 1 and sort newest-first deterministically within each tier.
 	var buckets: Dictionary = {4: [], 3: [], 2: [], 1: []}
 	var seen_ids: Dictionary = {}
+	var distinct_years: Dictionary = {}
 	for i in events.size():
 		var raw_v: Variant = events[i]
 		if not (raw_v is Dictionary):
@@ -349,10 +353,12 @@ static func rank_chronicle_events(
 				continue
 			seen_ids[eid] = true
 		var tier: int = event_importance_tier(ev)
+		var yr_i: int = int(ev.get("year", ev.get("start_year", 0)))
+		distinct_years[yr_i] = true
 		(buckets[tier] as Array).append({
 			"ev": ev,
 			"tier": tier,
-			"year": int(ev.get("year", ev.get("start_year", 0))),
+			"year": yr_i,
 			"season": int(ev.get("season", 0)),
 			"id_num": _event_id_num(eid),
 			"idx": i,
@@ -376,13 +382,84 @@ static func rank_chronicle_events(
 			return int(a["idx"]) > int(b["idx"])
 		)
 
+	var n_years: int = distinct_years.size()
+	var eff_max_per_year: int = 0
+	if opts.has("max_per_year"):
+		eff_max_per_year = maxi(0, int(opts.get("max_per_year", 0)))
+	elif n_years >= 25 and limit >= 30:
+		eff_max_per_year = 2
+	elif n_years >= 4:
+		eff_max_per_year = 3
+
 	var selected: Array = []
 	var selected_keys: Dictionary = {}
+	var year_counts: Dictionary = {}
+	var sig_counts: Dictionary = {}
 
-	# Helper to pick up to `quota` items from `bucket` with round-robin diversity across `sig`.
-	var pick_diverse := func(bucket: Array, quota: int) -> void:
+	# Helper to pick up to `quota` items from `bucket` with decade-spread + per-year cap + signature diversity.
+	var pick_diverse := func(bucket: Array, quota: int, enforce_year_cap: bool) -> void:
 		if quota <= 0 or bucket.is_empty():
 			return
+		var use_decade_rr: bool = n_years >= 4 and eff_max_per_year > 0
+		if use_decade_rr:
+			var dec_groups: Dictionary = {}
+			var dec_order: Array[int] = []
+			for item_v in bucket:
+				var item: Dictionary = item_v as Dictionary
+				var ikey: int = int(item["idx"])
+				if selected_keys.has(ikey):
+					continue
+				var dec_k: int = int(floor(float(int(item["year"])) / 10.0)) * 10
+				if not dec_groups.has(dec_k):
+					dec_groups[dec_k] = []
+					dec_order.append(dec_k)
+				(dec_groups[dec_k] as Array).append(item)
+			dec_order.sort()
+			dec_order.reverse()
+			var taken_d: int = 0
+			var prog_d: bool = true
+			while taken_d < quota and prog_d:
+				prog_d = false
+				for dec_k in dec_order:
+					if taken_d >= quota:
+						break
+					var d_arr: Array = dec_groups[dec_k] as Array
+					if d_arr.is_empty():
+						continue
+					var best_pos: int = -1
+					var best_sig_cnt: int = 999999
+					var best_yr_cnt: int = 999999
+					for pos in d_arr.size():
+						var cand: Dictionary = d_arr[pos] as Dictionary
+						var ckey: int = int(cand["idx"])
+						if selected_keys.has(ckey):
+							continue
+						var cyr: int = int(cand["year"])
+						var ycnt: int = int(year_counts.get(cyr, 0))
+						if enforce_year_cap and ycnt >= eff_max_per_year:
+							continue
+						var scnt: int = int(sig_counts.get(str(cand["sig"]), 0))
+						if best_pos < 0 or scnt < best_sig_cnt or (scnt == best_sig_cnt and ycnt < best_yr_cnt):
+							best_pos = pos
+							best_sig_cnt = scnt
+							best_yr_cnt = ycnt
+							if scnt == 0 and ycnt == 0:
+								break
+					if best_pos < 0:
+						continue
+					var picked: Dictionary = d_arr[best_pos] as Dictionary
+					d_arr.remove_at(best_pos)
+					var pkey: int = int(picked["idx"])
+					var pyr: int = int(picked["year"])
+					var psig: String = str(picked["sig"])
+					selected_keys[pkey] = true
+					year_counts[pyr] = int(year_counts.get(pyr, 0)) + 1
+					sig_counts[psig] = int(sig_counts.get(psig, 0)) + 1
+					selected.append(picked)
+					taken_d += 1
+					prog_d = true
+			return
+
 		var groups: Dictionary = {}
 		var group_order: Array[String] = []
 		for item_v in bucket:
@@ -403,44 +480,62 @@ static func rank_chronicle_events(
 				if taken >= quota:
 					break
 				var arr: Array = groups[sg] as Array
-				if arr.is_empty():
-					continue
-				var nxt: Dictionary = arr.pop_front() as Dictionary
-				var ikey2: int = int(nxt["idx"])
-				if selected_keys.has(ikey2):
-					continue
-				selected_keys[ikey2] = true
-				selected.append(nxt)
-				taken += 1
-				progressed = true
+				while not arr.is_empty():
+					var nxt: Dictionary = arr.pop_front() as Dictionary
+					var ikey2: int = int(nxt["idx"])
+					if selected_keys.has(ikey2):
+						continue
+					var nyr: int = int(nxt["year"])
+					if enforce_year_cap and eff_max_per_year > 0 and int(year_counts.get(nyr, 0)) >= eff_max_per_year:
+						continue
+					selected_keys[ikey2] = true
+					year_counts[nyr] = int(year_counts.get(nyr, 0)) + 1
+					sig_counts[sg] = int(sig_counts.get(sg, 0)) + 1
+					selected.append(nxt)
+					taken += 1
+					progressed = true
+					break
 
 	var t4: Array = buckets[4] as Array
 	var t3: Array = buckets[3] as Array
 	var t2: Array = buckets[2] as Array
 	var t1: Array = buckets[1] as Array
+	var cap_on: bool = eff_max_per_year > 0
 
 	# Stage 1: Guarantee Continental Macro quota first (at least min_macro_slots, up to ~40% initially).
 	var macro_q: int = mini(t4.size(), maxi(min_macro_slots, int(ceilf(float(limit) * 0.36))))
-	pick_diverse.call(t4, macro_q)
+	pick_diverse.call(t4, macro_q, cap_on)
 
 	# Stage 2: Major Drama (Tier 3) up to ~40% of remaining budget.
 	var drama_q: int = mini(t3.size(), maxi(1, int(ceilf(float(limit) * 0.40))))
-	pick_diverse.call(t3, mini(drama_q, limit - selected.size()))
+	pick_diverse.call(t3, mini(drama_q, limit - selected.size()), cap_on)
 
 	# Stage 3: Notable Cast (Tier 2) up to ~25% of budget.
 	var notable_q: int = mini(t2.size(), maxi(1, int(ceilf(float(limit) * 0.25))))
-	pick_diverse.call(t2, mini(notable_q, limit - selected.size()))
+	pick_diverse.call(t2, mini(notable_q, limit - selected.size()), cap_on)
 
 	# Stage 4: Backfill remaining capacity from Tier 4 -> Tier 3 -> Tier 2 before touching Routine!
 	for bt in [t4, t3, t2]:
 		if selected.size() >= limit:
 			break
-		pick_diverse.call(bt, limit - selected.size())
+		pick_diverse.call(bt, limit - selected.size(), cap_on)
 
 	# Stage 5: Only fill leftover slots with Routine (Tier 1), STRICTLY capped at <= max_routine_slots!
+	var routine_taken: int = 0
 	if selected.size() < limit and max_routine_slots > 0 and not t1.is_empty():
+		var before_r: int = selected.size()
 		var allow_t1: int = mini(max_routine_slots, limit - selected.size())
-		pick_diverse.call(t1, allow_t1)
+		pick_diverse.call(t1, allow_t1, cap_on)
+		routine_taken = selected.size() - before_r
+
+	# Stage 6: Soft relaxation ONLY when input spans too few distinct years to satisfy `limit` under `eff_max_per_year`.
+	if selected.size() < limit and cap_on and (n_years * eff_max_per_year) < limit:
+		for bt_relax in [t4, t3, t2]:
+			if selected.size() >= limit:
+				break
+			pick_diverse.call(bt_relax, limit - selected.size(), false)
+		if selected.size() < limit and routine_taken < max_routine_slots and not t1.is_empty():
+			pick_diverse.call(t1, mini(max_routine_slots - routine_taken, limit - selected.size()), false)
 
 	# Final ordering according to caller preference.
 	if order_mode == "newest" or order_mode == "desc":
@@ -767,10 +862,12 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 	var player_id: String = _player_id(s)
 
 	# 1. Collect ALL events mentioning `pid` (zero 5-event cap) + merge permanent `life_ledger`
-	#    beats (Backlog #3), omitting noisy passive `faded` tie_end decay stubs.
+	#    beats (Backlog #3), deduplicating adjacent same-year/season tick_succession + sect_succession
+	#    rows and omitting noisy passive `faded` tie_end decay stubs.
 	var include_faded_ties: bool = bool(opts.get("include_faded_ties", false))
 	var raw_events: Array = _collect_person_events(db, pid)
 	raw_events = _merge_life_ledger_into_events(db, p, pid, raw_events)
+	raw_events = _dedupe_adjacent_succession_events(raw_events, exact_event_id)
 	var omitted_faded_ties_count: int = 0
 	var enriched_events: Array = []
 	# Seed cur_realm from the first breakthrough's (realm_index - 1), or p.realm_index when no
@@ -852,7 +949,7 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 			"chapter": chapter_id,
 			"chapter_label": chapter_label,
 			"realm_index": cur_realm,
-			"realm_label": _realm_label(gd, cur_realm, 0),
+			"realm_label": _realm_label(gd, cur_realm, 0, is_en),
 			"importance_tier": event_importance_tier(ev),
 			"from_life_ledger": bool(ev_data.get("_from_life_ledger", false)),
 			"people": Array(ev.get("people", [])).duplicate(true),
@@ -906,10 +1003,10 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 	var has_more: bool = (start_idx + page_events.size()) < total_events
 
 	# 6. Collect ALL ties (zero 3-tie cap!) sorted deterministically.
-	var all_ties: Array = _collect_all_ties(db, gd, pid, player_id)
+	var all_ties: Array = _collect_all_ties(db, gd, pid, player_id, is_en)
 
 	# 7. Build 2-generation blood & master-disciple lineage tree.
-	var lineage: Dictionary = _build_lineage_tree(db, gd, pid, p)
+	var lineage: Dictionary = _build_lineage_tree(db, gd, pid, p, is_en)
 
 	# 8. Build Dead-Legend Epitaph when `alive == false`.
 	var epitaph: Dictionary = {}
@@ -930,7 +1027,7 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 			"death_year": inferred_death_year,
 			"lifespan_years": life_span,
 			"peak_realm_index": peak_r,
-			"peak_realm_label": _realm_label(gd, peak_r, stage if peak_r == realm_idx else 0),
+			"peak_realm_label": _realm_label(gd, peak_r, stage if peak_r == realm_idx else 0, is_en),
 			"death_cause": inferred_death_cause,
 			"killer_id": inferred_killer_id,
 			"killer_name": killer_name,
@@ -952,7 +1049,7 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		"born_year": int(p.get("born_year", 0)),
 		"realm_index": realm_idx,
 		"stage": stage,
-		"realm_label": _realm_label(gd, realm_idx, stage),
+		"realm_label": _realm_label(gd, realm_idx, stage, is_en),
 		"sect_id": sect_id,
 		"sect_name": str(sect_rec.get("name", "")) if not sect_rec.is_empty() else "",
 		"sect_rank": str(p.get("sect_rank", "")),
@@ -1742,7 +1839,7 @@ static func _matches_bio_query(db: WorldDB, row: Dictionary, norm_query: String)
 	return false
 
 
-static func _collect_all_ties(db: WorldDB, gd: GameData, pid: String, player_id: String) -> Array:
+static func _collect_all_ties(db: WorldDB, gd: GameData, pid: String, player_id: String, is_en: bool = false) -> Array:
 	var out: Array = []
 	for raw_t in db.ties_of_any(pid):
 		if not (raw_t is Dictionary):
@@ -1790,7 +1887,7 @@ static func _collect_all_ties(db: WorldDB, gd: GameData, pid: String, player_id:
 			"partner": str(prec.get("name", partner)) if not prec.is_empty() else partner,
 			"partner_alive": bool(prec.get("alive", false)) if not prec.is_empty() else false,
 			"partner_realm_index": prealm,
-			"partner_realm_label": _realm_label(gd, prealm, pstage),
+			"partner_realm_label": _realm_label(gd, prealm, pstage, is_en),
 			"kinds": kinds,
 			"is_pinned": is_pinned,
 			"strength": strength,
@@ -1815,7 +1912,7 @@ static func _collect_all_ties(db: WorldDB, gd: GameData, pid: String, player_id:
 	return out
 
 
-static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dictionary) -> Dictionary:
+static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dictionary, is_en: bool = false) -> Dictionary:
 	# 1. Blood lineage: parents -> grandparents; children -> grandchildren.
 	var parent_ids: Array = _direct_parent_ids(p)
 	var parents: Array = []
@@ -1823,7 +1920,7 @@ static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dicti
 	var gp_seen: Dictionary = {pid: true}
 	for par_id in parent_ids:
 		gp_seen[par_id] = true
-		parents.append(_person_stub(db, gd, par_id))
+		parents.append(_person_stub(db, gd, par_id, is_en))
 		var par_rec: Dictionary = db.peek_record("people", par_id)
 		if not par_rec.is_empty():
 			for gp_id in _direct_parent_ids(par_rec):
@@ -1832,7 +1929,7 @@ static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dicti
 					grandparent_ids.append(gp_id)
 	var grandparents: Array = []
 	for gp_id in grandparent_ids:
-		grandparents.append(_person_stub(db, gd, gp_id))
+		grandparents.append(_person_stub(db, gd, gp_id, is_en))
 
 	var child_ids: Array = _direct_child_ids(db, pid, p)
 	var children: Array = []
@@ -1840,7 +1937,7 @@ static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dicti
 	var gc_seen: Dictionary = {pid: true}
 	for ch_id in child_ids:
 		gc_seen[ch_id] = true
-		children.append(_person_stub(db, gd, ch_id))
+		children.append(_person_stub(db, gd, ch_id, is_en))
 		var ch_rec: Dictionary = db.peek_record("people", ch_id)
 		if not ch_rec.is_empty():
 			for gc_id in _direct_child_ids(db, ch_id, ch_rec):
@@ -1849,11 +1946,11 @@ static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dicti
 					grandchild_ids.append(gc_id)
 	var grandchildren: Array = []
 	for gc_id in grandchild_ids:
-		grandchildren.append(_person_stub(db, gd, gc_id))
+		grandchildren.append(_person_stub(db, gd, gc_id, is_en))
 
 	# 2. Master / Disciple lineage (2 generations up & down).
 	var master_id: String = _direct_master_id(db, pid, p)
-	var master_stub: Dictionary = _person_stub(db, gd, master_id) if master_id != "" else {}
+	var master_stub: Dictionary = _person_stub(db, gd, master_id, is_en) if master_id != "" else {}
 	var grandmaster_id: String = ""
 	if master_id != "":
 		var mrec: Dictionary = db.peek_record("people", master_id)
@@ -1861,7 +1958,7 @@ static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dicti
 			var cand_gm: String = _direct_master_id(db, master_id, mrec)
 			if cand_gm != "" and cand_gm != pid and cand_gm != master_id:
 				grandmaster_id = cand_gm
-	var grandmaster_stub: Dictionary = _person_stub(db, gd, grandmaster_id) if grandmaster_id != "" else {}
+	var grandmaster_stub: Dictionary = _person_stub(db, gd, grandmaster_id, is_en) if grandmaster_id != "" else {}
 
 	var disciple_ids: Array = _direct_disciple_ids(db, pid)
 	var disciples: Array = []
@@ -1869,14 +1966,14 @@ static func _build_lineage_tree(db: WorldDB, gd: GameData, pid: String, p: Dicti
 	var gd_seen: Dictionary = {pid: true}
 	for d_id in disciple_ids:
 		gd_seen[d_id] = true
-		disciples.append(_person_stub(db, gd, d_id))
+		disciples.append(_person_stub(db, gd, d_id, is_en))
 		for g_id in _direct_disciple_ids(db, d_id):
 			if not gd_seen.has(g_id):
 				gd_seen[g_id] = true
 				gd_ids.append(g_id)
 	var granddisciples: Array = []
 	for g_id in gd_ids:
-		granddisciples.append(_person_stub(db, gd, g_id))
+		granddisciples.append(_person_stub(db, gd, g_id, is_en))
 
 	return {
 		"parents": parents,
@@ -1967,7 +2064,7 @@ static func _direct_disciple_ids(db: WorldDB, pid: String) -> Array:
 	return out
 
 
-static func _person_stub(db: WorldDB, gd: GameData, pid: String) -> Dictionary:
+static func _person_stub(db: WorldDB, gd: GameData, pid: String, is_en: bool = false) -> Dictionary:
 	var rec: Dictionary = db.peek_record("people", pid)
 	if rec.is_empty():
 		return {"id": pid, "name": pid, "alive": false, "realm_index": 0, "realm_label": "", "sect_id": "", "sect_name": ""}
@@ -1980,10 +2077,54 @@ static func _person_stub(db: WorldDB, gd: GameData, pid: String) -> Dictionary:
 		"name": str(rec.get("name", pid)),
 		"alive": bool(rec.get("alive", true)),
 		"realm_index": ridx,
-		"realm_label": _realm_label(gd, ridx, stg),
+		"realm_label": _realm_label(gd, ridx, stg, is_en),
 		"sect_id": sid,
 		"sect_name": str(srec.get("name", "")) if not srec.is_empty() else "",
 	}
+
+
+## Deduplicates adjacent same-(year, season) `tick_succession` + `sect_succession` rows in a person's
+## biography timeline (Cycle 3 C3-C): retains the richer `sect_succession` row and suppresses redundant
+## same-season `tick_succession` or duplicate `sect_succession` stubs unless explicitly targeted by ID.
+static func _dedupe_adjacent_succession_events(events: Array, exact_event_id: String = "") -> Array:
+	if events.size() <= 1:
+		return events
+	var sect_succ_ys: Dictionary = {}
+	for ev_v in events:
+		if not (ev_v is Dictionary):
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var et: String = str(ev.get("type", "")).strip_edges().to_lower()
+		if et == "sect_succession":
+			var y: int = int(ev.get("year", 0))
+			var sn: int = clampi(int(ev.get("season", 0)), 0, 3)
+			sect_succ_ys["%d:%d" % [y, sn]] = true
+
+	var out: Array = []
+	var seen_succ_ys: Dictionary = {}
+	for ev_v in events:
+		if not (ev_v is Dictionary):
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var eid: String = str(ev.get("id", "")).strip_edges()
+		if exact_event_id != "" and eid == exact_event_id:
+			out.append(ev)
+			continue
+		var et: String = str(ev.get("type", "")).strip_edges().to_lower()
+		if et == "tick_succession" or et == "sect_succession":
+			var y: int = int(ev.get("year", 0))
+			var sn: int = clampi(int(ev.get("season", 0)), 0, 3)
+			var ysk: String = "%d:%d" % [y, sn]
+			if et == "tick_succession" and sect_succ_ys.has(ysk):
+				continue
+			var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+			var sid: String = str(ev_data.get("sect_id", "")).strip_edges()
+			var dkey: String = "%s:%s:%s" % [ysk, et, sid]
+			if seen_succ_ys.has(dkey):
+				continue
+			seen_succ_ys[dkey] = true
+		out.append(ev)
+	return out
 
 
 static func _is_noisy_faded_tie_end(ev: Dictionary) -> bool:
@@ -2246,9 +2387,33 @@ static func _life_ledger_to_prose_descriptor(
 			slots["mem_kind"] = "relic_claim"
 			return {"comp_id": "memory_entry", "slots": slots}
 		"lineage_founded", "founded_clan", "found_branch_clan":
-			slots["kind"] = str(entry.get("lineage_kind", "blood"))
-			if detail != "" and detail != "founded_clan" and not slots.has("lineage_parts"):
-				slots["lineage_name"] = detail
+			var lk_raw: String = str(entry.get("lineage_kind", "")).strip_edges().to_lower()
+			var det_trim: String = detail.strip_edges()
+			var det_low: String = det_trim.to_lower()
+			var resolved_lk: String = "blood"
+			if (
+				lk_raw in ["su_mon", "sumon", "dao", "dao_lineage", "master_disciple"]
+				or det_low in ["su_mon", "sumon", "dao", "dao_lineage", "master_disciple"]
+				or det_low.begins_with("su_mon:")
+				or det_low.begins_with("su_mon|")
+				or det_low.contains("su_mon")
+				or det_low.contains("đạo thống")
+				or det_low.contains("dao lineage")
+			):
+				resolved_lk = "su_mon"
+			slots["kind"] = resolved_lk
+			var clean_lin_name: String = det_trim
+			if det_low.begins_with("su_mon:") or det_low.begins_with("su_mon|"):
+				clean_lin_name = det_trim.substr(7).strip_edges()
+			elif det_low.begins_with("blood:") or det_low.begins_with("blood|"):
+				clean_lin_name = det_trim.substr(6).strip_edges()
+			var clean_lin_low: String = clean_lin_name.to_lower()
+			if clean_lin_low in ["", "su_mon", "sumon", "blood", "dao", "dao_lineage", "master_disciple", "founded_clan", "found_branch_clan", "lineage_founded"]:
+				slots.erase("title")
+				if not slots.has("lineage_parts"):
+					slots["lineage_parts"] = {"founder": actor_name, "kind": resolved_lk, "style": 0}
+			elif not slots.has("lineage_parts"):
+				slots["lineage_name"] = clean_lin_name
 			return {"comp_id": "lineage_founded", "slots": slots}
 		"sect_elder", "elder_coup", "usurped_elder", "claim_sect_elder_seat", "claimed_elder_seat":
 			var det_el: String = detail.strip_edges().to_lower()
@@ -2392,6 +2557,15 @@ static func compose_life_ledger_entry(
 static func _render_event_display_text(
 	db: WorldDB, ev: Dictionary, opts: Dictionary, locale: String, is_en: bool
 ) -> String:
+	var rendered: String = _render_event_display_text_core(db, ev, opts, locale, is_en)
+	if is_en and rendered != "":
+		return localize_inline_vi_realms_en(rendered)
+	return rendered
+
+
+static func _render_event_display_text_core(
+	db: WorldDB, ev: Dictionary, opts: Dictionary, locale: String, is_en: bool
+) -> String:
 	var ev_type: String = str(ev.get("type", "")).strip_edges()
 	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
 	if ProseComposer.has_composer_payload(ev):
@@ -2406,6 +2580,56 @@ static func _render_event_display_text(
 		else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
 	)
 
+	# Route `sect_war` Great Compact marches through varied `ProseComposer` templates (16 EN/VI variants)
+	# instead of verbatim static copies of `"{s1} marched against {s2} to enforce the Great Compact."`.
+	var goal_kind: String = str(Dictionary(ev_data.get("goal", {})).get("kind", "")).strip_edges().to_lower()
+	if ev_type == "sect_war" and (tk == "history.sect_war_compact_enforce" or goal_kind == "compact_enforce"):
+		var s1_nm: String = str(tp.get("s1", "")).strip_edges()
+		var s2_nm: String = str(tp.get("s2", "")).strip_edges()
+		if s1_nm != "" and s2_nm != "":
+			var war_slots: Dictionary = {
+				"kind": "compact_enforce",
+				"sect": s1_nm,
+				"other_sect": s2_nm,
+			}
+			var syn_war := {
+				"id": str(ev.get("id", "sect_war_ce:%s:%s:%d" % [s1_nm, s2_nm, int(ev.get("year", 0))])),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": "war_declared",
+				"people": [],
+				"places": [],
+				"items": [],
+				"data": {"prose": {"comp_id": "war_declared", "slots": war_slots}},
+			}
+			var war_composed: String = _compose_prose_event_ro(syn_war, db, opts, locale)
+			if war_composed != "":
+				return war_composed
+
+	# Render raw `sect_schism` events without a baked `prose` descriptor via ProseComposer
+	# consuming Lane C3-A's `parent_sect_name`, `splinter_sect_name`, and `cause` slots cleanly.
+	if ev_type == "sect_schism":
+		var sch_slots: Dictionary = {}
+		for k in ["parent_sect_name", "parent_sect_id", "sect_name", "sect", "sect_id", "splinter_sect_name", "splinter_sect_id", "other_sect_name", "other_sect", "other_sect_id", "cause", "kind", "place_id", "place"]:
+			if ev_data.has(k) and str(ev_data.get(k, "")).strip_edges() != "":
+				sch_slots[k] = ev_data[k]
+			elif tp.has(k) and str(tp.get(k, "")).strip_edges() != "":
+				sch_slots[k] = tp[k]
+		if not sch_slots.is_empty():
+			var syn_sch := {
+				"id": str(ev.get("id", "sect_schism:%d" % int(ev.get("year", 0)))),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": "sect_schism",
+				"people": Array(ev.get("people", [])),
+				"places": Array(ev.get("places", [])),
+				"items": [],
+				"data": {"prose": {"comp_id": "sect_schism", "slots": sch_slots}},
+			}
+			var sch_composed: String = _compose_prose_event_ro(syn_sch, db, opts, locale)
+			if sch_composed != "":
+				return sch_composed
+
 	# Expand bare `npc_event` / hook stubs (e.g., "Khổng Đương Quy: Old Grudge Erupts.") into full narrative prose!
 	if ev_type == "npc_event" or tk == "history.npc_event" or bool(ev_data.get("npc_event", false)):
 		var expanded_npc: String = _expand_npc_event_stub(db, ev, ev_data, tp, opts, locale)
@@ -2416,6 +2640,7 @@ static func _render_event_display_text(
 	# before rendering `history.artifact_*`, `history.tick_duel_kill`, `history.tick_breakthrough`, etc.
 	var eff_tp: Dictionary = tp
 	var tp_mutated: bool = false
+	var eff_tk: String = tk
 	if tp.has("item") or ev_data.has("item_name") or ev_data.has("named_key"):
 		var raw_it: String = str(tp.get("item", ev_data.get("item_name", ""))).strip_edges()
 		var nk: String = str(tp.get("named_key", ev_data.get("named_key", ""))).strip_edges()
@@ -2450,27 +2675,47 @@ static func _render_event_display_text(
 						eff_tp = eff_tp.duplicate()
 						tp_mutated = true
 					eff_tp["place"] = pl_nm
-		if is_en and eff_tp.has("realm"):
-			var r_raw: String = str(eff_tp["realm"]).strip_edges()
-			const REALM_VI_TO_EN := {
-				"Luyện Khí": "Qi Condensation",
-				"Trúc Cơ": "Foundation Establishment",
-				"Kết Đan": "Core Formation",
-				"Nguyên Anh": "Nascent Soul",
-				"Hóa Thần": "Deity Transformation",
-			}
-			if REALM_VI_TO_EN.has(r_raw):
-				if not tp_mutated:
-					eff_tp = eff_tp.duplicate()
-					tp_mutated = true
-				eff_tp["realm"] = str(REALM_VI_TO_EN[r_raw])
 
-	if tk != "":
+	# Prevent duplicate "{sect} ... at {sect}" on `era_dao_congress` events!
+	if ev_type == "era_dao_congress" or eff_tk == "history.era_dao_congress":
+		var cong_fix: Dictionary = resolve_dao_congress_venue_ro(db, ev, ev_data, eff_tp)
+		if bool(cong_fix.get("use_mountain_gate", false)):
+			if eff_tk == "history.era_dao_congress":
+				eff_tk = "history.era_dao_congress_seat"
+			if not tp_mutated:
+				eff_tp = eff_tp.duplicate()
+				tp_mutated = true
+			eff_tp["place"] = "its mountain gate" if is_en else "sơn môn"
+		elif str(cong_fix.get("place", "")) != "" and str(cong_fix.get("place", "")) != str(eff_tp.get("place", "")):
+			if not tp_mutated:
+				eff_tp = eff_tp.duplicate()
+				tp_mutated = true
+			eff_tp["place"] = str(cong_fix["place"])
+
+	# Translate Vietnamese realm + stage labels (e.g. "Hóa Thần Đại viên mãn" -> "Deity Transformation · Peak") in EN!
+	if is_en and eff_tp.has("realm"):
+		var r_raw: String = str(eff_tp["realm"]).strip_edges()
+		var r_loc: String = localize_realm_string(r_raw, true)
+		if r_loc != "" and r_loc != r_raw:
+			if not tp_mutated:
+				eff_tp = eff_tp.duplicate()
+				tp_mutated = true
+			eff_tp["realm"] = r_loc
+
+	if eff_tk != "":
 		var opt_loc2: Variant = opts.get("loc", null)
 		var prov2: Object = _QCommon._active_l10n_provider(opt_loc2 if opt_loc2 is Object else null)
-		var loc_hit: String = _loc_try(prov2, tk, eff_tp, is_en)
+		var loc_hit: String = _loc_try(prov2, eff_tk, eff_tp, is_en)
 		if loc_hit != "":
 			return loc_hit
+	if ev_type == "era_dao_congress":
+		var cong_txt: String = _format_era_dao_congress_text(db, ev, ev_data, eff_tp, is_en)
+		if cong_txt != "":
+			return cong_txt
+	if ev_type == "era_apex_cultivator":
+		var apex_txt: String = _format_era_apex_cultivator_text(db, ev, ev_data, eff_tp, is_en)
+		if apex_txt != "":
+			return apex_txt
 	if ev_type == "tie_end" or ev_type.begins_with("artifact_"):
 		var fb_txt: String = _fallback_tie_or_artifact_text(ev_type, ev_data, eff_tp, is_en, locale, db)
 		if fb_txt != "":
@@ -2506,6 +2751,112 @@ static func _render_event_display_text(
 			return en_fb
 		return text_vi
 	return text_vi if text_vi != "" else text_en
+
+
+## Pure read-only Dao Congress venue resolver preventing duplicate `"{sect} ... at {sect}"`.
+## Returns `{"place": String, "use_mountain_gate": bool}`.
+static func resolve_dao_congress_venue_ro(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, tp: Dictionary
+) -> Dictionary:
+	var sect_nm: String = str(tp.get("sect", ev_data.get("sect_name", ""))).strip_edges()
+	var sect_id: String = str(tp.get("sect_id", ev_data.get("sect_id", ""))).strip_edges()
+	if sect_nm == "" and db != null and sect_id != "":
+		var sr0: Dictionary = db.peek_record("sects", sect_id)
+		sect_nm = str(sr0.get("name", "")).strip_edges()
+	var place_nm: String = str(tp.get("place", ev_data.get("place_name", ""))).strip_edges()
+	if sect_nm == "":
+		return {"place": place_nm, "use_mountain_gate": false}
+	var sect_fold: String = TextNorm.fold(sect_nm)
+	var place_fold: String = TextNorm.fold(place_nm)
+	if place_nm != "" and place_fold != sect_fold:
+		return {"place": place_nm, "use_mountain_gate": false}
+	# Try distinct seat place or region from WorldDB before falling back to "its mountain gate" / "sơn môn".
+	if db != null:
+		var cand_pid: String = str(tp.get("place_id", ev_data.get("place_id", ""))).strip_edges()
+		if cand_pid == "":
+			var pls: Array = Array(ev.get("places", []))
+			if not pls.is_empty():
+				cand_pid = str(pls[0]).strip_edges()
+		var srec: Dictionary = db.peek_record("sects", sect_id) if sect_id != "" else {}
+		if cand_pid == "" and not srec.is_empty():
+			cand_pid = str(srec.get("hq_place_id", srec.get("seat_id", ""))).strip_edges()
+		if cand_pid != "":
+			var prec: Dictionary = db.peek_record("places", cand_pid)
+			if not prec.is_empty():
+				var pnm: String = str(prec.get("name", "")).strip_edges()
+				if pnm != "" and TextNorm.fold(pnm) != sect_fold:
+					return {"place": pnm, "use_mountain_gate": false}
+				var reg_id: String = str(prec.get("region_id", "")).strip_edges()
+				if reg_id != "":
+					var rrec: Dictionary = db.peek_record("regions", reg_id)
+					var rnm: String = str(rrec.get("name", "")).strip_edges() if not rrec.is_empty() else ""
+					if rnm != "" and TextNorm.fold(rnm) != sect_fold:
+						return {"place": rnm, "use_mountain_gate": false}
+		if not srec.is_empty():
+			var regs: Array = Array(srec.get("regions", []))
+			if not regs.is_empty():
+				var rrec2: Dictionary = db.peek_record("regions", str(regs[0]))
+				var rnm2: String = str(rrec2.get("name", "")).strip_edges() if not rrec2.is_empty() else ""
+				if rnm2 != "" and TextNorm.fold(rnm2) != sect_fold:
+					return {"place": rnm2, "use_mountain_gate": false}
+	return {"place": "", "use_mountain_gate": true}
+
+
+static func _format_era_dao_congress_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool
+) -> String:
+	var sect_nm: String = str(eff_tp.get("sect", ev_data.get("sect_name", ""))).strip_edges()
+	var sect_id: String = str(eff_tp.get("sect_id", ev_data.get("sect_id", ""))).strip_edges()
+	if sect_nm == "" and db != null and sect_id != "":
+		var sr: Dictionary = db.peek_record("sects", sect_id)
+		sect_nm = str(sr.get("name", "")).strip_edges()
+	if sect_nm == "":
+		return ""
+	var yr: int = int(eff_tp.get("year", ev.get("year", 0)))
+	var venue: Dictionary = resolve_dao_congress_venue_ro(db, ev, ev_data, eff_tp)
+	if bool(venue.get("use_mountain_gate", false)):
+		return (
+			"In Year %d, %s convened a Continental Dao Congress at its mountain gate, drawing elders from across the nine provinces to debate the Way." % [yr, sect_nm]
+			if is_en
+			else "Năm %d, %s mở Đại Hội Luận Đạo Toàn Châu tại sơn môn, quy tụ trưởng lão khắp Cửu Châu cùng biện luận đại đạo." % [yr, sect_nm]
+		)
+	var pl_nm: String = str(venue.get("place", "")).strip_edges()
+	return (
+		"In Year %d, %s convened a Continental Dao Congress at %s, drawing elders from across the nine provinces to debate the Way." % [yr, sect_nm, pl_nm]
+		if is_en
+		else "Năm %d, %s mở Đại Hội Luận Đạo tại %s, quy tụ trưởng lão khắp Cửu Châu cùng biện luận đại đạo." % [yr, sect_nm, pl_nm]
+	)
+
+
+static func _format_era_apex_cultivator_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool
+) -> String:
+	var actor_raw: String = str(eff_tp.get("actor", eff_tp.get("actor_id", ""))).strip_edges()
+	var actor_nm: String = _resolve_person_name_ro(db, actor_raw)
+	if actor_nm == "":
+		var ppl: Array = Array(ev.get("people", []))
+		if not ppl.is_empty():
+			actor_nm = _resolve_person_name_ro(db, str(ppl[0]))
+	if actor_nm == "":
+		return ""
+	var yr: int = int(eff_tp.get("year", ev.get("year", 0)))
+	var realm_raw: String = str(eff_tp.get("realm", ev_data.get("realm", ""))).strip_edges()
+	var realm_lbl: String = localize_realm_string(realm_raw, is_en)
+	var pl_raw: String = str(eff_tp.get("place", eff_tp.get("place_id", ""))).strip_edges()
+	var pl_nm: String = _resolve_place_name_ro(db, pl_raw)
+	if pl_nm == "":
+		pl_nm = "the Nine Provinces" if is_en else "Cửu Châu"
+	if realm_lbl != "":
+		return (
+			"In Year %d, the realm-shaking aura of %s (%s) surged across %s, heralding a new pillar of the age." % [yr, actor_nm, realm_lbl, pl_nm]
+			if is_en
+			else "Năm %d, uy áp chấn động thiên hạ của %s (%s) dâng trào tại %s, khai mở khí tượng một bậc trụ cột mới." % [yr, actor_nm, realm_lbl, pl_nm]
+		)
+	return (
+		"In Year %d, the realm-shaking aura of %s surged across %s, heralding a new pillar of the age." % [yr, actor_nm, pl_nm]
+		if is_en
+		else "Năm %d, uy áp chấn động thiên hạ của %s dâng trào tại %s, khai mở khí tượng một bậc trụ cột mới." % [yr, actor_nm, pl_nm]
+	)
 
 
 static func _resolve_person_name_ro(db: WorldDB, raw_val: String, fallback_name: String = "") -> String:
@@ -3194,15 +3545,14 @@ static func _make_live_era_row(
 	var yr: int = int(ev.get("year", 0))
 	var t_vi: String = str(ev.get("text", ""))
 	var t_en: String = str(evd.get("text_en", ""))
-	var display_text: String = t_en if (is_en and t_en != "") else t_vi
-	if ProseComposer.has_composer_payload(ev):
-		var composed_era: String = _compose_prose_event_ro(ev, db, opts, locale)
-		if composed_era != "":
-			display_text = composed_era
-			if is_en and t_en == "":
-				t_en = composed_era
-			elif (not is_en) and t_vi == "":
-				t_vi = composed_era
+	var eff_loc: String = locale if locale != "" else ("en" if is_en else "vi")
+	var rendered_era: String = _render_event_display_text(db, ev, opts, eff_loc, is_en)
+	var display_text: String = rendered_era if rendered_era != "" else (t_en if (is_en and t_en != "") else t_vi)
+	if rendered_era != "":
+		if is_en:
+			t_en = rendered_era
+		else:
+			t_vi = rendered_era
 	var src_id: String = ("living_era:" if is_living_era else "scripted_era:") + eid
 	return {
 		"seq": 1000000 + _event_id_num(eid),
@@ -4251,10 +4601,154 @@ static func _resolve_names_list(db: WorldDB, table: String, ids: Array, archived
 	return out
 
 
-static func _realm_label(gd: GameData, realm_idx: int, stage: int) -> String:
+const _EN_REALM_NAMES: PackedStringArray = [
+	"Qi Refining",
+	"Foundation Establishment",
+	"Core Formation",
+	"Nascent Soul",
+	"Deity Transformation",
+]
+const _VI_REALM_NAMES: PackedStringArray = [
+	"Luyện Khí",
+	"Trúc Cơ",
+	"Kết Đan",
+	"Nguyên Anh",
+	"Hóa Thần",
+]
+const _EN_STAGE_NAMES: PackedStringArray = ["Early", "Mid", "Late", "Peak"]
+const _VI_STAGE_NAMES: PackedStringArray = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"]
+
+const _VI_TO_EN_REALM_STAGES := [
+	["Hóa Thần Đại viên mãn", "Deity Transformation · Peak"],
+	["Hoá Thần Đại viên mãn", "Deity Transformation · Peak"],
+	["Hóa Thần Đại Viên Mãn", "Deity Transformation · Peak"],
+	["Hóa Thần Hậu kỳ", "Deity Transformation · Late"],
+	["Hoá Thần Hậu kỳ", "Deity Transformation · Late"],
+	["Hóa Thần Hậu Kỳ", "Deity Transformation · Late"],
+	["Hóa Thần Trung kỳ", "Deity Transformation · Mid"],
+	["Hoá Thần Trung kỳ", "Deity Transformation · Mid"],
+	["Hóa Thần Trung Kỳ", "Deity Transformation · Mid"],
+	["Hóa Thần Sơ kỳ", "Deity Transformation · Early"],
+	["Hoá Thần Sơ kỳ", "Deity Transformation · Early"],
+	["Hóa Thần Sơ Kỳ", "Deity Transformation · Early"],
+	["Nguyên Anh Đại viên mãn", "Nascent Soul · Peak"],
+	["Nguyên Anh Đại Viên Mãn", "Nascent Soul · Peak"],
+	["Nguyên Anh Hậu kỳ", "Nascent Soul · Late"],
+	["Nguyên Anh Hậu Kỳ", "Nascent Soul · Late"],
+	["Nguyên Anh Trung kỳ", "Nascent Soul · Mid"],
+	["Nguyên Anh Trung Kỳ", "Nascent Soul · Mid"],
+	["Nguyên Anh Sơ kỳ", "Nascent Soul · Early"],
+	["Nguyên Anh Sơ Kỳ", "Nascent Soul · Early"],
+	["Kết Đan Đại viên mãn", "Core Formation · Peak"],
+	["Kết Đan Đại Viên Mãn", "Core Formation · Peak"],
+	["Kết Đan Hậu kỳ", "Core Formation · Late"],
+	["Kết Đan Hậu Kỳ", "Core Formation · Late"],
+	["Kết Đan Trung kỳ", "Core Formation · Mid"],
+	["Kết Đan Trung Kỳ", "Core Formation · Mid"],
+	["Kết Đan Sơ kỳ", "Core Formation · Early"],
+	["Kết Đan Sơ Kỳ", "Core Formation · Early"],
+	["Kim Đan Đại viên mãn", "Core Formation · Peak"],
+	["Kim Đan Hậu kỳ", "Core Formation · Late"],
+	["Kim Đan Trung kỳ", "Core Formation · Mid"],
+	["Kim Đan Sơ kỳ", "Core Formation · Early"],
+	["Trúc Cơ Đại viên mãn", "Foundation Establishment · Peak"],
+	["Trúc Cơ Đại Viên Mãn", "Foundation Establishment · Peak"],
+	["Trúc Cơ Hậu kỳ", "Foundation Establishment · Late"],
+	["Trúc Cơ Hậu Kỳ", "Foundation Establishment · Late"],
+	["Trúc Cơ Trung kỳ", "Foundation Establishment · Mid"],
+	["Trúc Cơ Trung Kỳ", "Foundation Establishment · Mid"],
+	["Trúc Cơ Sơ kỳ", "Foundation Establishment · Early"],
+	["Trúc Cơ Sơ Kỳ", "Foundation Establishment · Early"],
+	["Luyện Khí Đại viên mãn", "Qi Refining · Peak"],
+	["Luyện Khí Đại Viên Mãn", "Qi Refining · Peak"],
+	["Luyện Khí Hậu kỳ", "Qi Refining · Late"],
+	["Luyện Khí Hậu Kỳ", "Qi Refining · Late"],
+	["Luyện Khí Trung kỳ", "Qi Refining · Mid"],
+	["Luyện Khí Trung Kỳ", "Qi Refining · Mid"],
+	["Luyện Khí Sơ kỳ", "Qi Refining · Early"],
+	["Luyện Khí Sơ Kỳ", "Qi Refining · Early"],
+]
+
+const _VI_TO_EN_BARE_REALMS := [
+	["Hóa Thần", "Deity Transformation"],
+	["Hoá Thần", "Deity Transformation"],
+	["Nguyên Anh", "Nascent Soul"],
+	["Kết Đan", "Core Formation"],
+	["Kim Đan", "Core Formation"],
+	["Trúc Cơ", "Foundation Establishment"],
+	["Luyện Khí", "Qi Refining"],
+]
+
+
+## Translates a realm or realm+stage string (e.g. `"Hóa Thần Đại viên mãn"`, `"hoa_than"`)
+## into clean EN (`"Deity Transformation · Peak"`) when [param is_en] is true (Cycle 3 C3-C).
+static func localize_realm_string(raw: String, is_en: bool) -> String:
+	var s: String = raw.strip_edges()
+	if s.is_empty() or not is_en:
+		return s
+	var low: String = s.to_lower()
+	match low:
+		"luyen_khi":
+			return "Qi Refining"
+		"truc_co":
+			return "Foundation Establishment"
+		"ket_dan":
+			return "Core Formation"
+		"nguyen_anh":
+			return "Nascent Soul"
+		"hoa_than":
+			return "Deity Transformation"
+	for pair in _VI_TO_EN_REALM_STAGES:
+		if s == str(pair[0]) or low == str(pair[0]).to_lower():
+			return str(pair[1])
+	for pair_b in _VI_TO_EN_BARE_REALMS:
+		if s == str(pair_b[0]) or low == str(pair_b[0]).to_lower():
+			return str(pair_b[1])
+	return localize_inline_vi_realms_en(s)
+
+
+## Replaces any embedded Vietnamese realm+stage or bare Vietnamese realm names inside an English
+## chronicle string (e.g. `"Từ Nhật Minh (Hóa Thần Đại viên mãn)"` -> `"Từ Nhật Minh (Deity Transformation · Peak)"`).
+static func localize_inline_vi_realms_en(text: String) -> String:
+	if text.is_empty():
+		return text
+	# Fast O(1) bailout when no Vietnamese realm keyword appears.
+	if (
+		not text.contains("Thần")
+		and not text.contains("Anh")
+		and not text.contains("Đan")
+		and not text.contains("Cơ")
+		and not text.contains("Khí")
+	):
+		return text
+	var out: String = text
+	for pair in _VI_TO_EN_REALM_STAGES:
+		var vi_s: String = str(pair[0])
+		if out.contains(vi_s):
+			out = out.replace(vi_s, str(pair[1]))
+	for pair_b in _VI_TO_EN_BARE_REALMS:
+		var vi_b: String = str(pair_b[0])
+		if out.contains(vi_b):
+			out = out.replace(vi_b, str(pair_b[1]))
+	return out
+
+
+## Locale-aware realm + stage formatter (returns `"Deity Transformation · Peak"` under EN,
+## `gd.realm_label(...)` under VI).
+static func format_realm_label(gd: GameData, realm_idx: int, stage: int, is_en: bool) -> String:
+	var ri: int = clampi(realm_idx, 0, _EN_REALM_NAMES.size() - 1)
+	var si: int = clampi(stage, 0, _EN_STAGE_NAMES.size() - 1)
+	if is_en:
+		return "%s · %s" % [_EN_REALM_NAMES[ri], _EN_STAGE_NAMES[si]]
 	if gd != null:
-		return gd.realm_label(realm_idx, stage)
-	return "Realm %d" % realm_idx
+		var lbl: String = gd.realm_label(ri, si)
+		if lbl != "":
+			return lbl
+	return "%s %s" % [_VI_REALM_NAMES[ri], _VI_STAGE_NAMES[si]]
+
+
+static func _realm_label(gd: GameData, realm_idx: int, stage: int, is_en: bool = false) -> String:
+	return format_realm_label(gd, realm_idx, stage, is_en)
 
 
 static func _player_id(s: Object) -> String:

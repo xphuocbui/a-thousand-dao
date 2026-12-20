@@ -32,7 +32,34 @@ const _VI_EN_ALLOWED_LOANWORDS := {
 	"đạo": true,
 	"đan": true,
 	"khí": true,
+	"protégé": true,
+	"protégés": true,
 }
+const _VI_EN_ALLOWED_PHRASES: PackedStringArray = [
+	"đạo lữ",
+	"Đạo lữ",
+	"Đạo Lữ",
+]
+const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
+	"hóa thần",
+	"nguyên anh",
+	"kết đan",
+	"trúc cơ",
+	"luyện khí",
+	"đại viên mãn",
+	"sơ kỳ",
+	"trung kỳ",
+	"hậu kỳ",
+	"đỉnh phong",
+	"tán tu",
+	"tông môn",
+	"đạo thống",
+	"linh thạch",
+	"cảnh giới",
+	"ký ức",
+	"bí cảnh",
+	"thiên kiếp",
+]
 
 const _VI_FORBIDDEN_BARE_PARTICLES := {
 	"chợt": true, "bỗng": true, "nay": true, "chính": true, "riêng": true, "tự": true,
@@ -681,6 +708,12 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 		var pn: String = str(raw_pn).strip_edges()
 		if pn.length() >= 2:
 			work = work.replace(pn, " ")
+	for allowed_phrase in _VI_EN_ALLOWED_PHRASES:
+		work = work.replace(allowed_phrase, " ")
+	var low_work: String = work.to_lower()
+	for leak_tok in _VI_REALM_AND_PROSE_LEAK_TOKENS:
+		if low_work.contains(leak_tok):
+			return true
 	var cur_word: String = ""
 	var n: int = work.length()
 	for i in range(n + 1):
@@ -696,7 +729,7 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 		elif cur_word != "":
 			var first_ch: String = cur_word.substr(0, 1)
 			var is_lower_start: bool = first_ch == first_ch.to_lower() and first_ch != first_ch.to_upper()
-			if is_lower_start and not _VI_EN_ALLOWED_LOANWORDS.has(cur_word):
+			if is_lower_start and not _VI_EN_ALLOWED_LOANWORDS.has(cur_word.to_lower()):
 				for ci in cur_word.length():
 					if _VI_LOWER_DIACRITICS.contains(cur_word.substr(ci, 1)):
 						return true
@@ -1927,6 +1960,21 @@ func _run(cfg: Dictionary) -> int:
 	var deaths_total: int = 0
 	var breakthroughs_total: int = 0
 
+	# Read-only Observer default-toggle auto-pause audit across 200y with 16 watched cast members.
+	var ap_watchlist_npcs: Array = []
+	for wpid_ap in tracked_cast_16:
+		ap_watchlist_npcs.append({"pid": str(wpid_ap), "star_level": 2})
+	var ap_watchlist_override := {
+		"watchlist_npcs": ap_watchlist_npcs,
+		"watchlist_sects": [],
+		"watchlist_arcs": [],
+		"memorials": [],
+	}
+	var ap_pauses_total: int = 0
+	var ap_triggers_total: int = 0
+	var ap_by_trigger_id: Dictionary = {}
+	var ap_by_50y_window: Dictionary = {}
+
 	# Timing accumulators
 	var step_samples: Dictionary = {}
 	for k in _TICK_STEPS:
@@ -2059,6 +2107,12 @@ func _run(cfg: Dictionary) -> int:
 			money = MoneyLedger.new(session.db, session.player)
 		var mission_est: Dictionary = _pre_tick_mission_est(gd, session.db, money)
 		var ev_next_before: int = session.db.next_id_of("events")
+		var pre_tick_alive_16: Dictionary = {}
+		var pre_people_tbl: Dictionary = session.db.table_view("people")
+		for wpid_pre in tracked_cast_16:
+			var wpv: Variant = pre_people_tbl.get(wpid_pre, null)
+			if wpv is Dictionary and bool((wpv as Dictionary).get("alive", false)):
+				pre_tick_alive_16[wpid_pre] = true
 
 		var step_prof: Dictionary = {}
 		session.ticker.profile_us = step_prof
@@ -2140,14 +2194,16 @@ func _run(cfg: Dictionary) -> int:
 		var abs_s: int = session.season_index()
 		var ev_next_after: int = session.db.next_id_of("events")
 		var ev_tbl: Dictionary = session.db.table_view("events")
+		var season_events_batch: Array = []
 		for eid_n in range(ev_next_before, ev_next_after):
 			var eid: String = "e%d" % eid_n
 			var ev_v: Variant = ev_tbl.get(eid, null)
 			if not (ev_v is Dictionary):
 				continue
 			var ev: Dictionary = ev_v as Dictionary
+			season_events_batch.append(ev)
 			var etype: String = str(ev.get("type", ""))
-			if etype == "war_declared":
+			if etype == "sect_war" or etype == "war_declared":
 				wars_declared_total += 1
 			elif etype == "tick_death" or etype == "tick_duel_kill" or etype == "npc_agency_death":
 				deaths_total += 1
@@ -2284,6 +2340,28 @@ func _run(cfg: Dictionary) -> int:
 							var arr_all: Array = all_cast_turns[pid_s] as Array
 							if arr_all.is_empty() or int(arr_all[arr_all.size() - 1]) != abs_s:
 								arr_all.append(abs_s)
+
+		# Read-only default-toggle ("story") Observer auto-pause audit with 16 watched cast members.
+		var ap_eval: Dictionary = session._collect_observer_auto_pause(
+			season_events_batch, {"preset": "story"}, {}, abs_s, pre_tick_alive_16, ap_watchlist_override
+		)
+		if bool(ap_eval.get("pause_triggered", false)):
+			ap_pauses_total += 1
+			var win_start_y: int = 1200 + maxi(0, (session.year - 1200) / 50) * 50
+			var win_key: String = "Y%d_%d" % [win_start_y, win_start_y + 50]
+			if not ap_by_50y_window.has(win_key):
+				ap_by_50y_window[win_key] = {"pauses": 0, "triggers": 0, "by_trigger_id": {}}
+			var wd: Dictionary = ap_by_50y_window[win_key] as Dictionary
+			wd["pauses"] = int(wd["pauses"]) + 1
+			var wd_by_t: Dictionary = wd["by_trigger_id"] as Dictionary
+			var ap_rows: Array = Array(Dictionary(ap_eval.get("pause_banner", {})).get("rows", []))
+			for raw_ar in ap_rows:
+				if raw_ar is Dictionary:
+					var tkey: String = str((raw_ar as Dictionary).get("trigger_key", "unknown"))
+					ap_triggers_total += 1
+					ap_by_trigger_id[tkey] = int(ap_by_trigger_id.get(tkey, 0)) + 1
+					wd["triggers"] = int(wd["triggers"]) + 1
+					wd_by_t[tkey] = int(wd_by_t.get(tkey, 0)) + 1
 
 		# Inspect w_npc_arcs active array & invariants
 		var arcs_rec: Dictionary = session.db.npc_arcs()
@@ -2693,8 +2771,30 @@ func _run(cfg: Dictionary) -> int:
 		"phase2_gates": phase2_gates,
 	}
 
+	var ap_windows_50y: float = maxf(0.25, float(seasons) / 200.0)
+	var ap_pauses_per_50y: float = snappedf(float(ap_pauses_total) / ap_windows_50y, 0.01)
+	var ap_triggers_per_50y: float = snappedf(float(ap_triggers_total) / ap_windows_50y, 0.01)
+	var ap_by_trigger_id_per_50y: Dictionary = {}
+	for tk_ap in ap_by_trigger_id:
+		ap_by_trigger_id_per_50y[tk_ap] = snappedf(float(ap_by_trigger_id[tk_ap]) / ap_windows_50y, 0.01)
+	var auto_pause_audit := {
+		"preset": "story",
+		"watched_cast_count": tracked_cast_16.size(),
+		"total_seasons_audited": seasons,
+		"total_years_audited": snappedf(float(seasons) / 4.0, 0.1),
+		"pauses_total": ap_pauses_total,
+		"pauses_per_50y": ap_pauses_per_50y,
+		"triggers_total": ap_triggers_total,
+		"triggers_per_50y": ap_triggers_per_50y,
+		"by_trigger_id": ap_by_trigger_id,
+		"by_trigger_id_per_50y": ap_by_trigger_id_per_50y,
+		"by_50y_window": ap_by_50y_window,
+	}
+
 	var cycle2_kpis := {
 		"preset": preset_name,
+		"auto_pause_pauses_total": ap_pauses_total,
+		"auto_pause_pauses_per_50y": ap_pauses_per_50y,
 		"hegemon_changes": int(phase2_gates["hegemon_changes"]),
 		"organic_sect_shatters": int(phase2_gates["organic_sect_shatters"]),
 		"organic_sect_schisms": int(phase2_gates["organic_sect_schisms"]),
@@ -2758,6 +2858,7 @@ func _run(cfg: Dictionary) -> int:
 		"w_npc_arcs_hash": arcs_hash,
 		"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
 		"cycle2_kpis": cycle2_kpis,
+		"auto_pause_audit": auto_pause_audit,
 		"headlines_audit": headlines_audit,
 		"random_cast_bios_audit": random_bios_audit,
 		"grand_sim_v2_gates": grand_sim_v2_gates,
