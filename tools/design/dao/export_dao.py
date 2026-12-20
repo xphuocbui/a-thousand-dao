@@ -38,6 +38,10 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_PATH = os.path.join(ROOT, "assets", "data", "dao.json")
 WAVES_DIR = os.path.join(HERE, "waves")
 PATTERNS_DIR = os.path.join(HERE, "patterns")
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 
 import pattern_shapes  # noqa: E402
 import silhouette_lib  # noqa: E402
@@ -4300,12 +4304,15 @@ def _run_only_module(module_arg: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Export assets/data/dao.json deterministically.")
     parser.add_argument("--check", action="store_true", help="Verify assets/data/dao.json matches generated output without writing.")
+    parser.add_argument("--force", action="store_true", help="Overwrite drifted assets/data/dao.json intentionally.")
     parser.add_argument("--only-module", default=None, help="Dry-run build + inline planarity/budget lint of a single wave module without writing dao.json.")
     parser.add_argument("--out", default=OUT_PATH, help="Output path (default: assets/data/dao.json).")
     args = parser.parse_args()
 
     if args.only_module:
         return _run_only_module(args.only_module)
+
+    refuse_if_drifted(args.out)
 
     catalog = build_catalog()
     text = serialize_catalog(catalog)

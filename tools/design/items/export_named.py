@@ -19,6 +19,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, "assets", "data", "items_named.json")
 SETS_OUT = os.path.join(ROOT, "assets", "data", "items_sets.json")   # Item Database rule 22 (ADR-0009, 2026-11-26)
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 
 # Design family -> Godot element or variant-root id (character_elements.json; user decision 2026-11-13: the variant
 # families map to their variant roots). Blade, body, general and soul-song-seal are not elements and get "".
@@ -117,6 +121,8 @@ def render_sets(data):
 
 
 def main():
+    refuse_if_drifted(OUT)
+    refuse_if_drifted(SETS_OUT)
     text = render(build())
     sets_text = render_sets(build_sets())
     if "--check" in sys.argv:

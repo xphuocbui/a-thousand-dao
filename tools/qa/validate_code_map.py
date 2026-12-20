@@ -319,6 +319,11 @@ def render_code_map_md(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _looks_like_file(segment: str) -> bool:
+    """Return True when a final path segment looks like a filename with an extension (e.g. game_data.gd)."""
+    return "." in segment and not segment.startswith(".") and not segment.endswith(".")
+
+
 def lookup_dir(data: dict[str, Any], raw_query: str) -> dict[str, Any]:
     """Look up design docs / exempt status for a repo-relative directory (or file under it)."""
     query = normalize_rel_path(raw_query)
@@ -327,18 +332,24 @@ def lookup_dir(data: dict[str, Any], raw_query: str) -> dict[str, Any]:
         for cd in s.get("code_dirs", []):
             dir_to_system[normalize_rel_path(cd)] = s
 
+    # Strip trailing filename so root files inside CONTAINER_DIRS (e.g. src/gameplay/game_data.gd)
+    # match their owning container directory, while unmapped sibling directories (and files inside
+    # them) still stop at CONTAINER_DIRS and return unmapped.
+    parts = query.split("/") if query else []
+    dir_query = "/".join(parts[:-1]) if len(parts) >= 2 and _looks_like_file(parts[-1]) else query
+
     matched_dir: str | None = None
     matched_system: dict[str, Any] | None = None
 
-    if query in dir_to_system:
-        matched_dir = query
-        matched_system = dir_to_system[query]
+    if dir_query in dir_to_system:
+        matched_dir = dir_query
+        matched_system = dir_to_system[dir_query]
     else:
         # Walk parents ONLY up to non-container directories so unmapped siblings under
         # src/gameplay/ or src/ui/ never silently inherit src/gameplay or src/ui.
-        parts = query.split("/") if query else []
-        for end in range(len(parts) - 1, 0, -1):
-            candidate = "/".join(parts[:end])
+        dir_parts = dir_query.split("/") if dir_query else []
+        for end in range(len(dir_parts) - 1, 0, -1):
+            candidate = "/".join(dir_parts[:end])
             if candidate in CONTAINER_DIRS:
                 break
             if candidate in dir_to_system:

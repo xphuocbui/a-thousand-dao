@@ -35,6 +35,10 @@ sys.path.insert(0, HERE)
 import provinces as P  # noqa: E402
 
 ROOT = P.ROOT
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 V2 = os.path.join(ROOT, "design/map/continent-11/provinces-v2")
 WV2 = os.path.join(ROOT, "design/world/provinces-v2")
 # the GDD's values (design/gdd/provinces.md, all marked guesses there)
@@ -124,6 +128,8 @@ def seat_place_of(r, p, moved):
 
 
 def main():
+    refuse_if_drifted(os.path.join(ROOT, "assets/data/world_provinces.json"))
+    refuse_if_drifted(os.path.join(ROOT, "assets/map/continent_11_provinces.json"))
     cont = json.load(open(os.path.join(ROOT, "assets/data/world_continent.json"), encoding="utf-8"))
     res = json.load(open(os.path.join(ROOT, "assets/data/map_resources.json"), encoding="utf-8"))
     w_size = res["settlement_output"]["w_size"]

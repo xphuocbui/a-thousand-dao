@@ -7,6 +7,7 @@ cannot be introduced.
 
 Usage:
   python -I tools/qa/check_file_sizes.py --check
+  python -I tools/qa/check_file_sizes.py --check-monotonic [--base main]
   python -I tools/qa/check_file_sizes.py --tighten
   python -I tools/qa/check_file_sizes.py --update-baseline
   python -I tools/qa/check_file_sizes.py --report [--json]
@@ -16,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -23,6 +26,8 @@ from typing import Any
 SCHEMA_VERSION = 1
 DEFAULT_MAX_LINES = 1500
 SHRINK_HINT_DELTA = 50
+SIBLING_SUGGESTION_LIMIT = 5
+GIT_TIMEOUT_SECONDS = 30
 BASELINE_REL = "tools/qa/file_size_baseline.json"
 SCOPE_LABEL = "src/**/*.gd"
 EXCLUDED_DIR_NAMES = frozenset({"addons", "prototypes", ".godot", ".git"})
@@ -49,9 +54,8 @@ def discover_source_files(root: Path) -> dict[str, int]:
     return counts
 
 
-def load_baseline(baseline_path: Path) -> dict[str, Any]:
-    """Load and validate tools/qa/file_size_baseline.json."""
-    raw = json.loads(baseline_path.read_text(encoding="utf-8"))
+def parse_baseline_data(raw: Any) -> dict[str, Any]:
+    """Validate and normalize a parsed file_size_baseline.json object."""
     if not isinstance(raw, dict):
         raise ValueError("baseline root must be a JSON object")
     if raw.get("schema_version") != SCHEMA_VERSION:
@@ -65,18 +69,244 @@ def load_baseline(baseline_path: Path) -> dict[str, Any]:
     if not isinstance(files, dict):
         raise ValueError("baseline 'files' must be a JSON object")
     normalized: dict[str, int] = {}
+    waivers: dict[str, str] = {}
     for key, val in files.items():
         if not isinstance(key, str) or not key.strip():
             raise ValueError(f"invalid baseline file key: {key!r}")
-        if not isinstance(val, int) or isinstance(val, bool) or val <= 0:
+        norm_key = key.replace("\\", "/")
+        if isinstance(val, dict):
+            lines_val = val.get("lines")
+            if not isinstance(lines_val, int) or isinstance(lines_val, bool) or lines_val <= 0:
+                raise ValueError(f"invalid baseline line count for {key}: {lines_val!r}")
+            normalized[norm_key] = lines_val
+            wr = val.get("waiver_reason")
+            if wr is not None:
+                if not isinstance(wr, str) or not wr.strip():
+                    raise ValueError(f"invalid waiver_reason for {key}: {wr!r}")
+                waivers[norm_key] = wr.strip()
+        elif isinstance(val, int) and not isinstance(val, bool) and val > 0:
+            normalized[norm_key] = val
+        else:
             raise ValueError(f"invalid baseline line count for {key}: {val!r}")
-        normalized[key.replace("\\", "/")] = val
+
+    raw_waivers = raw.get("waivers")
+    if raw_waivers is not None:
+        if not isinstance(raw_waivers, dict):
+            raise ValueError("baseline 'waivers' must be a JSON object")
+        for key, reason in raw_waivers.items():
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError(f"invalid waiver key: {key!r}")
+            if not isinstance(reason, str) or not reason.strip():
+                raise ValueError(f"invalid waiver_reason for {key}: {reason!r}")
+            waivers[key.replace("\\", "/")] = reason.strip()
+
+    top_waiver = raw.get("waiver_reason")
+    if top_waiver is not None:
+        if not isinstance(top_waiver, str) or not top_waiver.strip():
+            raise ValueError(f"invalid top-level waiver_reason: {top_waiver!r}")
+        top_waiver = top_waiver.strip()
+
     return {
         "schema_version": SCHEMA_VERSION,
         "max_lines": max_lines,
         "scope": str(raw.get("scope", SCOPE_LABEL)),
         "files": normalized,
+        "waivers": waivers,
+        "waiver_reason": top_waiver,
     }
+
+
+def load_baseline(baseline_path: Path) -> dict[str, Any]:
+    """Load and validate tools/qa/file_size_baseline.json."""
+    raw = json.loads(baseline_path.read_text(encoding="utf-8"))
+    return parse_baseline_data(raw)
+
+
+def find_under_budget_siblings(
+    rel_path: str,
+    counts: dict[str, int],
+    max_lines: int,
+    limit: int = SIBLING_SUGGESTION_LIMIT,
+) -> list[dict[str, Any]]:
+    """Return up to `limit` existing under-budget sibling *.gd files in the same directory."""
+    parent_dir = posixpath.dirname(rel_path)
+    target_stem = Path(rel_path).stem
+    target_tokens = {tok for tok in target_stem.split("_") if len(tok) >= 3}
+
+    candidates: list[tuple[int, int, str, str]] = []
+    for other_path, other_lines in counts.items():
+        if other_path == rel_path or other_lines > max_lines:
+            continue
+        if posixpath.dirname(other_path) != parent_dir:
+            continue
+        name = posixpath.basename(other_path)
+        other_tokens = {tok for tok in Path(name).stem.split("_") if len(tok) >= 3}
+        shared = len(target_tokens & other_tokens)
+        # Prefer siblings sharing a naming prefix/token (e.g. query_*.gd next to game_query.gd),
+        # then smallest files (most headroom), then alphabetical order.
+        candidates.append((0 if shared > 0 else 1, other_lines, name, other_path))
+
+    candidates.sort()
+    return [
+        {"path": other_path, "name": name, "lines": other_lines}
+        for _, other_lines, name, other_path in candidates[:limit]
+    ]
+
+
+def evaluate_monotonicity(
+    base_doc: dict[str, Any],
+    current_doc: dict[str, Any],
+    cli_waiver_reason: str | None = None,
+) -> dict[str, Any]:
+    """Verify baseline ratchet did not weaken compared to a base revision."""
+    violations: list[dict[str, Any]] = []
+    waived_additions: list[dict[str, Any]] = []
+
+    base_max = base_doc["max_lines"]
+    cur_max = current_doc["max_lines"]
+    if cur_max > base_max:
+        violations.append(
+            {
+                "kind": "max_lines_raised",
+                "old": base_max,
+                "new": cur_max,
+                "delta": cur_max - base_max,
+                "message": (
+                    f"FAIL: baseline max_lines was raised from {base_max} to {cur_max} "
+                    f"(+{cur_max - base_max}); the file-size budget must be monotonic"
+                ),
+            }
+        )
+
+    base_files: dict[str, int] = base_doc["files"]
+    cur_files: dict[str, int] = current_doc["files"]
+    cur_waivers: dict[str, str] = current_doc.get("waivers") or {}
+    top_waiver: str | None = current_doc.get("waiver_reason")
+    cli_waiver = cli_waiver_reason.strip() if isinstance(cli_waiver_reason, str) and cli_waiver_reason.strip() else None
+
+    for rel_path, cur_limit in sorted(cur_files.items()):
+        if rel_path in base_files:
+            base_limit = base_files[rel_path]
+            if cur_limit > base_limit:
+                delta = cur_limit - base_limit
+                violations.append(
+                    {
+                        "kind": "limit_raised",
+                        "path": rel_path,
+                        "old": base_limit,
+                        "new": cur_limit,
+                        "delta": delta,
+                        "message": (
+                            f"FAIL: baseline limit for {rel_path} was raised from {base_limit} to "
+                            f"{cur_limit} (+{delta}); extract code instead of loosening the baseline"
+                        ),
+                    }
+                )
+        else:
+            reason = cur_waivers.get(rel_path) or top_waiver or cli_waiver
+            if reason:
+                waived_additions.append(
+                    {"path": rel_path, "lines": cur_limit, "waiver_reason": reason}
+                )
+            else:
+                violations.append(
+                    {
+                        "kind": "new_file_added",
+                        "path": rel_path,
+                        "lines": cur_limit,
+                        "message": (
+                            f"FAIL: {rel_path} ({cur_limit} lines) was newly added to baseline 'files' "
+                            "without an explicit 'waiver_reason'"
+                        ),
+                    }
+                )
+
+    return {
+        "ok": len(violations) == 0,
+        "skipped": False,
+        "base_max_lines": base_max,
+        "current_max_lines": cur_max,
+        "violations": violations,
+        "waived_additions": waived_additions,
+    }
+
+
+def check_monotonic_git(
+    root: Path,
+    baseline_path: Path,
+    base_ref: str = "main",
+    cli_waiver_reason: str | None = None,
+) -> dict[str, Any]:
+    """Compare current baseline against `git show <base_ref>:<baseline_rel>`."""
+    current_doc = load_baseline(baseline_path)
+    try:
+        baseline_rel = baseline_path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        baseline_rel = BASELINE_REL
+
+    try:
+        verify = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", f"{base_ref}^{{commit}}"],
+            cwd=root,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {
+            "ok": True,
+            "skipped": True,
+            "base": base_ref,
+            "reason": f"unable to run git ({exc}); monotonicity check skipped",
+            "violations": [],
+            "waived_additions": [],
+        }
+
+    if verify.returncode != 0:
+        return {
+            "ok": True,
+            "skipped": True,
+            "base": base_ref,
+            "reason": f"git ref '{base_ref}' not found (shallow clone or missing branch); monotonicity check skipped",
+            "violations": [],
+            "waived_additions": [],
+        }
+
+    try:
+        show = subprocess.run(
+            ["git", "show", f"{base_ref}:{baseline_rel}"],
+            cwd=root,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {
+            "ok": True,
+            "skipped": True,
+            "base": base_ref,
+            "reason": f"unable to read {base_ref}:{baseline_rel} ({exc}); monotonicity check skipped",
+            "violations": [],
+            "waived_additions": [],
+        }
+
+    if show.returncode != 0:
+        return {
+            "ok": True,
+            "skipped": True,
+            "base": base_ref,
+            "reason": f"{baseline_rel} does not exist at git ref '{base_ref}'; monotonicity check skipped",
+            "violations": [],
+            "waived_additions": [],
+        }
+
+    base_raw = json.loads(show.stdout.decode("utf-8"))
+    base_doc = parse_baseline_data(base_raw)
+    result = evaluate_monotonicity(base_doc, current_doc, cli_waiver_reason=cli_waiver_reason)
+    result["base"] = base_ref
+    return result
 
 
 def write_baseline(baseline_path: Path, max_lines: int, files: dict[str, int]) -> None:
@@ -145,6 +375,12 @@ def evaluate_ratchet(
 
         if lines > base:
             delta = lines - base
+            siblings = find_under_budget_siblings(rel_path, counts, max_lines)
+            sibling_hint = ""
+            if siblings:
+                dir_label = posixpath.dirname(rel_path) or "."
+                sib_str = ", ".join(f"{s['name']} ({s['lines']}L)" for s in siblings)
+                sibling_hint = f"; under-budget siblings in {dir_label}/: {sib_str}"
             violations.append(
                 {
                     "kind": "grew",
@@ -153,9 +389,11 @@ def evaluate_ratchet(
                     "baseline_lines": base,
                     "delta": delta,
                     "max_lines": max_lines,
+                    "suggested_siblings": siblings,
                     "message": (
                         f"FAIL: {rel_path} grew from {base} to {lines} lines (+{delta}) "
                         "— extract new code to a sibling module instead of growing this monolith"
+                        + sibling_hint
                     ),
                 }
             )
@@ -318,8 +556,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     ap.add_argument("--baseline", default=None, help="Override path to file_size_baseline.json")
     ap.add_argument("--max-lines", type=int, default=None, help="Override maximum allowed lines per file")
+    ap.add_argument("--base", default="main", help="Git base ref for --check-monotonic (default: main)")
+    ap.add_argument(
+        "--waiver-reason",
+        default=None,
+        help="Explicit waiver reason allowing newly added baseline files during --check-monotonic",
+    )
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Enforce ratchet against baseline (default)")
+    mode.add_argument(
+        "--check-monotonic",
+        action="store_true",
+        help="Verify baseline did not raise max_lines, raise existing limits, or add unwaived files vs --base",
+    )
     mode.add_argument("--tighten", action="store_true", help="Lower baseline limits for shrunk files and prune compliant/deleted files")
     mode.add_argument("--update-baseline", action="store_true", help="Rewrite baseline to current oversized files and print diff")
     mode.add_argument("--report", action="store_true", help="Print top 20 largest files and summary statistics")
@@ -328,6 +577,38 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.root)
     baseline_path = Path(args.baseline) if args.baseline else (root / BASELINE_REL)
+
+    if args.check_monotonic:
+        try:
+            mono = check_monotonic_git(
+                root,
+                baseline_path,
+                base_ref=args.base,
+                cli_waiver_reason=args.waiver_reason,
+            )
+        except (OSError, ValueError) as exc:
+            err = {"ok": False, "error": f"cannot verify monotonicity for {baseline_path}: {exc}"}
+            if args.json:
+                print(json.dumps(err, indent=2))
+            else:
+                print(f"ERROR: {err['error']}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(mono, indent=2))
+        elif mono.get("skipped"):
+            print(f"check_file_sizes --check-monotonic: SKIP ({mono['reason']})")
+        else:
+            for w in mono["waived_additions"]:
+                print(f"NOTE: waived baseline addition {w['path']} ({w['lines']} lines): {w['waiver_reason']}")
+            for v in mono["violations"]:
+                print(v["message"])
+            status = "PASS" if mono["ok"] else "FAIL"
+            print(
+                f"check_file_sizes --check-monotonic (vs {mono['base']}): {status} "
+                f"({len(mono['violations'])} violation(s), {len(mono['waived_additions'])} waived)"
+            )
+        return 0 if mono["ok"] else 1
+
     counts = discover_source_files(root)
 
     if args.update_baseline:

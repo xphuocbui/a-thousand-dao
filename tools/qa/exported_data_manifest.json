@@ -12,7 +12,6 @@
         "tools/design/combat_sim/export_combat_library.py",
         "--check"
       ],
-      "also_in_check_py": "combat_library",
       "notes": "Canonical combat library (arts, named item combat records, technique effects, bases, constants). Never edit by hand; update source data and re-export.",
       "guards": [
         {
@@ -396,7 +395,7 @@
       "status": "drifted",
       "exporter": "tools/design/map/province_stats_v2.py",
       "check_cmd": null,
-      "drift_reason": "Live world_provinces.json has 705 provinces with Phases A-D lore, seat updates, and VI scrub not backported into design/world/provinces-v2/. province_stats_v2.py has no --check mode and blindly re-running it would overwrite live province prose and stats.",
+      "drift_reason": "Live world_provinces.json has 705 provinces with Phases A-D lore (137 rewritten province lores, ~19.5k extra chars), seat updates, and VI scrub not backported into design/world/provinces-v2/. province_stats_v2.py has no --check mode and blindly re-running it would overwrite live province prose and stats.",
       "guards": [
         {
           "kind": "min_len",
@@ -409,6 +408,73 @@
           "path": ["land_element_means"],
           "min": 5,
           "label": "land_element_means entries"
+        },
+        {
+          "kind": "min_count_where",
+          "path": ["provinces"],
+          "field": "lore",
+          "min": 705,
+          "label": "provinces with non-empty lore"
+        },
+        {
+          "kind": "min_total_str_len",
+          "path": ["provinces"],
+          "field": "lore",
+          "min": 175000,
+          "label": "total province lore length (stale exporter drops to ~160k)"
+        },
+        {
+          "kind": "contains",
+          "path": ["provinces", 180, "lore"],
+          "substring": "Phù Chử Đảo rises from the coastal shallows",
+          "label": "prov_r11_1 live-polished lore spot-check"
+        },
+        {
+          "kind": "contains",
+          "path": ["provinces", 285, "lore"],
+          "substring": "A mountain river leaps down sheer rock benches",
+          "label": "prov_r15_34 live-polished lore spot-check"
+        },
+        {
+          "kind": "contains",
+          "path": ["provinces", 702, "lore"],
+          "substring": "Cold grey fog rolls constantly off the sea",
+          "label": "prov_r9_7 live-polished lore spot-check"
+        }
+      ]
+    },
+    {
+      "path": "assets/map/continent_11_provinces.json",
+      "status": "drifted",
+      "exporter": "tools/design/map/province_stats_v2.py",
+      "check_cmd": null,
+      "drift_reason": "Updated alongside world_provinces.json by province_stats_v2.py; formatted multi-line LF JSON with 705 named provinces and 1,770 border polylines. Blindly re-running province_stats_v2.py would re-minify the file and overwrite province names from stale design inputs.",
+      "guards": [
+        {
+          "kind": "min_len",
+          "path": ["provinces"],
+          "min": 705,
+          "label": "map provinces"
+        },
+        {
+          "kind": "min_count_where",
+          "path": ["provinces"],
+          "field": "name",
+          "min": 705,
+          "label": "named map provinces"
+        },
+        {
+          "kind": "min_count_where",
+          "path": ["provinces"],
+          "field": "label_at",
+          "min": 705,
+          "label": "map provinces with label_at coordinates"
+        },
+        {
+          "kind": "min_len",
+          "path": ["lines"],
+          "min": 1770,
+          "label": "province border polylines"
         }
       ]
     },

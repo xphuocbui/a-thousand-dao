@@ -505,8 +505,9 @@
         "design/audio/music-generation-process.md"
       ],
       "test_dirs": [
-        "tests/unit/ui",
-        "tests/integration/ui"
+        "tests/unit/ui/*audio*_test.gd",
+        "tests/unit/ui/music_*_test.gd",
+        "tests/integration/ui/ui_audio_*_test.gd"
       ],
       "key_entry_points": [
         "src/ui/audio/audio_manager.gd",
@@ -528,8 +529,10 @@
         "design/gdd/dao.md"
       ],
       "test_dirs": [
-        "tests/unit/ui",
-        "tests/integration/ui"
+        "tests/unit/ui/*dao_do*_test.gd",
+        "tests/unit/ui/side_tree*_test.gd",
+        "tests/unit/ui/ui_way_*_test.gd",
+        "tests/integration/ui/ui_the_way_test.gd"
       ],
       "key_entry_points": [
         "src/ui/dao_do/dao_do_screen.gd",
@@ -551,8 +554,9 @@
         "design/ux/diagram-editor.md"
       ],
       "test_dirs": [
-        "tests/unit/ui",
-        "tests/integration/ui"
+        "tests/unit/ui/ui_fight_*_test.gd",
+        "tests/unit/ui/combat_status_*_test.gd",
+        "tests/unit/ui/ui_build_preflight_test.gd"
       ],
       "key_entry_points": [
         "src/ui/fight/fight_screen.gd",
@@ -603,8 +607,21 @@
         "design/ux/observer-and-chronicle.md"
       ],
       "test_dirs": [
-        "tests/unit/ui",
-        "tests/integration/ui"
+        "tests/unit/ui/ui_map_*_test.gd",
+        "tests/unit/ui/ui_hud_*_test.gd",
+        "tests/unit/ui/ui_outliner*_test.gd",
+        "tests/unit/ui/ui_turn_*_test.gd",
+        "tests/unit/ui/*tooltip*_test.gd",
+        "tests/unit/ui/observer_*_test.gd",
+        "tests/unit/ui/terrain_view_test.gd",
+        "tests/unit/ui/ui_*router*_test.gd",
+        "tests/unit/ui/ui_title_screen*_test.gd",
+        "tests/unit/ui/ui_bubble_model_test.gd",
+        "tests/unit/ui/ui_layout_and_reset_*_test.gd",
+        "tests/integration/ui/ui_map_*_test.gd",
+        "tests/integration/ui/ui_great_projects_map_test.gd",
+        "tests/integration/ui/guidance_ui_*_test.gd",
+        "tests/integration/ui/ui_multiturn_soak_test.gd"
       ],
       "key_entry_points": [
         "src/ui/greybox/map_screen.gd",
@@ -627,7 +644,17 @@
         "design/ux/interaction-patterns.md"
       ],
       "test_dirs": [
-        "tests/unit/ui"
+        "tests/unit/ui/ui_rosewood_*_test.gd",
+        "tests/unit/ui/ui_portraits*_test.gd",
+        "tests/unit/ui/ui_placeholder_art*_test.gd",
+        "tests/unit/ui/ui_motion*_test.gd",
+        "tests/unit/ui/ui_symbols*_test.gd",
+        "tests/unit/ui/ui_link_style*_test.gd",
+        "tests/unit/ui/ui_scale_rule*_test.gd",
+        "tests/unit/ui/ui_button_press*_test.gd",
+        "tests/unit/ui/ui_item_icons*_test.gd",
+        "tests/unit/ui/ui_non_combat_vfx*_test.gd",
+        "tests/integration/ui/ui_beast_portraits*_test.gd"
       ],
       "key_entry_points": [
         "src/ui/theme/rosewood_theme.gd",
@@ -663,8 +690,28 @@
         "design/ux/wiki.md"
       ],
       "test_dirs": [
-        "tests/unit/ui",
-        "tests/integration/ui"
+        "tests/unit/ui/*window*_test.gd",
+        "tests/unit/ui/ui_*_panel_test.gd",
+        "tests/unit/ui/ui_abode_*_test.gd",
+        "tests/unit/ui/ui_talisman_*_test.gd",
+        "tests/unit/ui/ui_auction_house_test.gd",
+        "tests/unit/ui/ui_economy_*_test.gd",
+        "tests/unit/ui/ui_*craft*_test.gd",
+        "tests/unit/ui/ui_achievements_test.gd",
+        "tests/unit/ui/ui_game_menu_test.gd",
+        "tests/unit/ui/ui_wiki_test.gd",
+        "tests/unit/ui/ui_quests_news_*_test.gd",
+        "tests/unit/ui/ui_world_sect_*_test.gd",
+        "tests/unit/ui/ui_focus_comparison_test.gd",
+        "tests/unit/ui/ui_item_card_test.gd",
+        "tests/unit/ui/ui_interact_tab_test.gd",
+        "tests/unit/ui/ui_perk_picker_*_test.gd",
+        "tests/unit/ui/ui_trade_goods_*_test.gd",
+        "tests/unit/ui/companion_material_picker_test.gd",
+        "tests/integration/ui/ui_all_screens_crawl_test.gd",
+        "tests/integration/ui/ui_barter_and_auction_house_test.gd",
+        "tests/integration/ui/ui_great_projects_windows_test.gd",
+        "tests/integration/ui/ui_market_window_test.gd"
       ],
       "key_entry_points": [
         "src/ui/windows/window_host.gd",

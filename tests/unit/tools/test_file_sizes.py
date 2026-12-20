@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -173,6 +174,152 @@ class RatchetBehaviorTest(unittest.TestCase):
             _write_lines(p_crlf, 42, newline="\r\n")
             self.assertEqual(cfs.count_file_lines(p_lf), 42)
             self.assertEqual(cfs.count_file_lines(p_crlf), 42)
+
+    def test_grew_violation_suggests_up_to_five_under_budget_siblings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            sess = root / "src" / "gameplay" / "session"
+            _write_lines(sess / "game_query.gd", 210)          # grew above baseline 200
+            _write_lines(sess / "query_chronicle.gd", 40)      # under budget, shares 'query'
+            _write_lines(sess / "query_economy.gd", 60)        # under budget, shares 'query'
+            _write_lines(sess / "query_market.gd", 80)         # under budget, shares 'query'
+            _write_lines(sess / "alpha_helper.gd", 30)         # under budget
+            _write_lines(sess / "beta_helper.gd", 50)          # under budget
+            _write_lines(sess / "gamma_helper.gd", 70)         # under budget (6th -> capped at 5)
+            _write_lines(sess / "other_monolith.gd", 150)      # over budget (> 100) -> excluded
+            _write_lines(root / "src" / "gameplay" / "other" / "query_other.gd", 20)  # other dir -> excluded
+
+            baseline = root / "tools" / "qa" / "file_size_baseline.json"
+            cfs.write_baseline(
+                baseline,
+                max_lines=100,
+                files={
+                    "src/gameplay/session/game_query.gd": 200,
+                    "src/gameplay/session/other_monolith.gd": 150,
+                },
+            )
+
+            rc, out, _ = _run_cli(["--root", str(root), "--check", "--json"])
+            self.assertEqual(rc, 1)
+            parsed = json.loads(out)
+            self.assertEqual(len(parsed["violations"]), 1)
+            v = parsed["violations"][0]
+            self.assertEqual(v["kind"], "grew")
+            sibs = v["suggested_siblings"]
+            self.assertEqual(len(sibs), 5)
+            sib_names = [s["name"] for s in sibs]
+            # Token-matching siblings come first, over-budget and other-dir files excluded
+            self.assertEqual(sib_names[:3], ["query_chronicle.gd", "query_economy.gd", "query_market.gd"])
+            self.assertNotIn("other_monolith.gd", sib_names)
+            self.assertNotIn("query_other.gd", sib_names)
+            self.assertIn("query_chronicle.gd (40L)", v["message"])
+            self.assertIn("query_economy.gd (60L)", v["message"])
+
+    def test_check_monotonic_git_and_waivers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            baseline = root / "tools" / "qa" / "file_size_baseline.json"
+            cfs.write_baseline(
+                baseline,
+                max_lines=1500,
+                files={"src/a.gd": 2000, "src/b.gd": 1800},
+            )
+
+            def _git(*args: str) -> None:
+                res = subprocess.run(
+                    ["git", *args],
+                    cwd=root,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                self.assertEqual(res.returncode, 0, res.stdout)
+
+            _git("init", "-b", "main")
+            _git("config", "user.email", "test@example.com")
+            _git("config", "user.name", "Test User")
+            _git("add", "tools/qa/file_size_baseline.json")
+            _git("commit", "-m", "initial baseline")
+
+            # 1. Missing base ref (shallow clone) skips cleanly with exit 0
+            rc_skip, out_skip, _ = _run_cli(
+                ["--root", str(root), "--check-monotonic", "--base", "nonexistent_ref", "--json"]
+            )
+            self.assertEqual(rc_skip, 0, out_skip)
+            self.assertTrue(json.loads(out_skip)["skipped"])
+
+            # 2. Lowering a limit & removing a file passes
+            cfs.write_baseline(baseline, max_lines=1500, files={"src/a.gd": 1900})
+            rc_ok, out_ok, _ = _run_cli(["--root", str(root), "--check-monotonic", "--base", "main", "--json"])
+            self.assertEqual(rc_ok, 0, out_ok)
+            parsed_ok = json.loads(out_ok)
+            self.assertTrue(parsed_ok["ok"])
+            self.assertFalse(parsed_ok["skipped"])
+
+            # 3. Raising max_lines, raising existing limit, or adding unwaived file -> FAIL
+            cfs.write_baseline(
+                baseline,
+                max_lines=1600,
+                files={"src/a.gd": 2100, "src/b.gd": 1800, "src/new_big.gd": 1700},
+            )
+            rc_fail, out_fail, _ = _run_cli(["--root", str(root), "--check-monotonic", "--base", "main", "--json"])
+            self.assertEqual(rc_fail, 1, out_fail)
+            parsed_fail = json.loads(out_fail)
+            self.assertEqual(
+                {v["kind"] for v in parsed_fail["violations"]},
+                {"max_lines_raised", "limit_raised", "new_file_added"},
+            )
+
+            # 4. New file with explicit inline waiver_reason passes
+            baseline.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "max_lines": 1500,
+                        "scope": "src/**/*.gd",
+                        "files": {
+                            "src/a.gd": 2000,
+                            "src/b.gd": 1800,
+                            "src/new_big.gd": {
+                                "lines": 1700,
+                                "waiver_reason": "Generated parser table pending split in EPIC-099",
+                            },
+                        },
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            rc_waived, out_waived, _ = _run_cli(
+                ["--root", str(root), "--check-monotonic", "--base", "main", "--json"]
+            )
+            self.assertEqual(rc_waived, 0, out_waived)
+            parsed_waived = json.loads(out_waived)
+            self.assertTrue(parsed_waived["ok"])
+            self.assertEqual(len(parsed_waived["waived_additions"]), 1)
+            self.assertEqual(parsed_waived["waived_additions"][0]["path"], "src/new_big.gd")
+
+            # 5. CLI --waiver-reason flag also waives a newly added file
+            cfs.write_baseline(
+                baseline,
+                max_lines=1500,
+                files={"src/a.gd": 2000, "src/b.gd": 1800, "src/new_big.gd": 1700},
+            )
+            rc_flag, out_flag, _ = _run_cli(
+                [
+                    "--root",
+                    str(root),
+                    "--check-monotonic",
+                    "--base",
+                    "main",
+                    "--waiver-reason",
+                    "Temporary waiver approved in review",
+                    "--json",
+                ]
+            )
+            self.assertEqual(rc_flag, 0, out_flag)
+            self.assertTrue(json.loads(out_flag)["ok"])
 
 
 if __name__ == "__main__":

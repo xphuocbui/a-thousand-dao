@@ -32,6 +32,10 @@ import depth_export  # noqa: E402  (the world-depth reader, ADR-0009 decision 5)
 import depth_seats   # noqa: E402  (World Generation Formula F seat fit check, AC-WG-50)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 WORLD = os.path.join(ROOT, "design", "world")
 MAP = os.path.join(ROOT, "design", "map", "continent-11")
 OUT = os.path.join(ROOT, "assets", "data", "world_history.json")
@@ -775,6 +779,10 @@ def main():
     a = ap.parse_args()
     depth_keys = depth_export.owners(a.sect) if a.sect else None
     if not a.check and not a.force:
+        try:
+            refuse_if_drifted(OUT, sys.argv[1:])
+        except SystemExit as exc:
+            return int(exc.code) if isinstance(exc.code, int) else 1
         ok, warn_msg = check_target_not_newer(OUT, _source_input_paths(depth_keys))
         if not ok:
             print(warn_msg, file=sys.stderr)

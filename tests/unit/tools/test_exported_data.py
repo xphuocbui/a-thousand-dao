@@ -20,6 +20,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -278,21 +279,152 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
             self.assertEqual(rc_bad, 2)
             self.assertIn("invalid status", err_bad)
 
+    def test_guard_path_api_msys_dotdot_and_windows_case(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="exp_guard_api_") as td:
+            root = pathlib.Path(td).resolve()
+            self._build_fixture(root)
+            (root / "tools" / "qa").mkdir(parents=True, exist_ok=True)
+            (root / "assets" / "map").mkdir(parents=True, exist_ok=True)
+
+            # 1. Canonical return schema & .. relative resolution with cwd
+            res_dotdot = ced.guard_path(
+                "../../assets/data/clean.json",
+                root=root,
+                cwd=root / "tools" / "qa",
+            )
+            self.assertEqual(
+                set(res_dotdot.keys()),
+                {"path", "known", "status", "blocked", "message", "entry"},
+            )
+            self.assertEqual(res_dotdot["path"], "assets/data/clean.json")
+            self.assertTrue(res_dotdot["known"])
+            self.assertEqual(res_dotdot["status"], "clean")
+            self.assertTrue(res_dotdot["blocked"])
+            self.assertIn("BLOCKED", res_dotdot["message"])
+            self.assertIsNotNone(res_dotdot["entry"])
+
+            # 2. Relative .. from repo root
+            res_rel = ced.guard_path("assets/map/../data/drifted_items.json", root=root)
+            self.assertEqual(res_rel["path"], "assets/data/drifted_items.json")
+            self.assertTrue(res_rel["known"])
+            self.assertEqual(res_rel["status"], "drifted")
+            self.assertFalse(res_rel["blocked"])
+            self.assertIn("WARNING", res_rel["message"])
+
+            # 3. Unknown path
+            res_unknown = ced.guard_path("assets/data/unknown.json", root=root)
+            self.assertEqual(res_unknown["path"], "assets/data/unknown.json")
+            self.assertFalse(res_unknown["known"])
+            self.assertIsNone(res_unknown["status"])
+            self.assertFalse(res_unknown["blocked"])
+            self.assertIsNone(res_unknown["entry"])
+
+            # 4. MSYS /c/... drive path normalization on Windows
+            if os.name == "nt":
+                abs_str = str((root / "assets" / "data" / "clean.json").resolve()).replace("\\", "/")
+                drive = abs_str[0].lower()
+                msys_path = f"/{drive}{abs_str[2:]}"
+                res_msys = ced.guard_path(msys_path, root=root)
+                self.assertEqual(res_msys["path"], "assets/data/clean.json")
+                self.assertTrue(res_msys["blocked"])
+
+                # 5. Case-insensitive lookup on Windows (mixed-case clean file -> blocked=True)
+                res_case = ced.guard_path("assets/data/Clean.JSON", root=root)
+                self.assertEqual(res_case["path"], "assets/data/clean.json")
+                self.assertTrue(res_case["known"])
+                self.assertTrue(res_case["blocked"])
+
+                # Also verify on real repo manifest: assets/data/Combat_Library.json
+                res_real = ced.guard_path("assets/data/Combat_Library.json", root=REPO_ROOT)
+                self.assertEqual(res_real["path"], "assets/data/combat_library.json")
+                self.assertTrue(res_real["known"])
+                self.assertEqual(res_real["status"], "clean")
+                self.assertTrue(res_real["blocked"])
+
+    def test_refuse_if_drifted_modes(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="exp_refuse_") as td:
+            root = pathlib.Path(td).resolve()
+            self._build_fixture(root)
+            drifted_file = root / "assets" / "data" / "drifted_items.json"
+
+            # Write run without --force -> exits 1 with REFUSED message on stderr
+            err_buf = io.StringIO()
+            with contextlib.redirect_stderr(err_buf):
+                with self.assertRaises(SystemExit) as cm:
+                    ced.refuse_if_drifted(drifted_file, argv=[], root=root)
+            self.assertEqual(cm.exception.code, 1)
+            self.assertIn("REFUSED", err_buf.getvalue())
+            self.assertIn("drifted_items.json", err_buf.getvalue())
+
+            # --force allows writing
+            ced.refuse_if_drifted(drifted_file, argv=["--force"], root=root)
+            # --check and --dry-run are read-only and allowed
+            ced.refuse_if_drifted(drifted_file, argv=["--check"], root=root)
+            ced.refuse_if_drifted(drifted_file, argv=["--dry-run"], root=root)
+            # Clean or unknown files are not refused by refuse_if_drifted
+            ced.refuse_if_drifted(root / "assets" / "data" / "clean.json", argv=[], root=root)
+            ced.refuse_if_drifted(root / "assets" / "data" / "not_in_manifest.json", argv=[], root=root)
+
+    def test_world_provinces_lore_guards_catch_reverted_prose(self) -> None:
+        manifest = ced.load_manifest(REPO_ROOT / "tools/qa/exported_data_manifest.json")
+        wp_entry = next(e for e in manifest["entries"] if e["path"] == "assets/data/world_provinces.json")
+        doc = json.loads((REPO_ROOT / "assets/data/world_provinces.json").read_text(encoding="utf-8"))
+
+        # Live document passes every guard
+        for g in wp_entry["guards"]:
+            ok, msg = ced.evaluate_guard(doc, g)
+            self.assertTrue(ok, msg)
+
+        # Reverting a spot-checked province lore string must fail
+        reverted_one = json.loads(json.dumps(doc))
+        reverted_one["provinces"][180]["lore"] = "The wooded isle of Phù Chử Đảo, stale design text."
+        failures_one = [msg for g in wp_entry["guards"] for ok, msg in [ced.evaluate_guard(reverted_one, g)] if not ok]
+        self.assertTrue(any("prov_r11_1" in f for f in failures_one), failures_one)
+
+        # Truncating lore across provinces must fail the total-length floor guard
+        reverted_len = json.loads(json.dumps(doc))
+        for p in reverted_len["provinces"]:
+            if len(p.get("lore", "")) > 200:
+                p["lore"] = p["lore"][:180]
+        failures_len = [msg for g in wp_entry["guards"] for ok, msg in [ced.evaluate_guard(reverted_len, g)] if not ok]
+        self.assertTrue(any("total 'lore' length" in f for f in failures_len), failures_len)
+
+    def test_subprocess_timeout_is_reported_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="exp_timeout_") as td:
+            root = pathlib.Path(td)
+            _write_text(root / "tools/slow.py", "import time\ntime.sleep(5)\n")
+            _write_json(root / "assets/data/slow.json", {"ok": True})
+            entry = {
+                "path": "assets/data/slow.json",
+                "status": "clean",
+                "exporter": "tools/slow.py",
+                "check_cmd": ["python", "-I", "tools/slow.py", "--check"],
+                "guards": [],
+            }
+            res = ced.check_entry(entry, root, timeout=0.2)
+            self.assertFalse(res.ok)
+            self.assertTrue(any("timed out" in e for e in res.errors), res.errors)
+
 
 class RealRepoManifestAndFormattedJsonsTest(unittest.TestCase):
     def test_repo_manifest_entries_and_exporters_exist(self) -> None:
         manifest_path = REPO_ROOT / "tools/qa/exported_data_manifest.json"
         manifest = ced.load_manifest(manifest_path)
-        self.assertGreaterEqual(len(manifest["entries"]), 12)
+        self.assertGreaterEqual(len(manifest["entries"]), 13)
+        paths = {e["path"]: e for e in manifest["entries"]}
+        self.assertIn("assets/map/continent_11_provinces.json", paths)
+        self.assertEqual(paths["assets/map/continent_11_provinces.json"]["status"], "drifted")
         for entry in manifest["entries"]:
+            self.assertNotIn("also_in_check_py", entry, f"dead key also_in_check_py in {entry['path']}")
             self.assertTrue((REPO_ROOT / entry["path"]).is_file(), f"missing data file: {entry['path']}")
             self.assertTrue((REPO_ROOT / entry["exporter"]).is_file(), f"missing exporter: {entry['exporter']}")
 
-    def test_three_formatted_jsons_are_multiline_lf_valid(self) -> None:
+    def test_formatted_jsons_are_multiline_lf_valid(self) -> None:
         for rel in (
             "assets/data/dao.json",
             "assets/data/world_provinces.json",
             "assets/data/dao_do_edge_styles.json",
+            "assets/map/continent_11_provinces.json",
         ):
             fp = REPO_ROOT / rel
             raw = fp.read_bytes()

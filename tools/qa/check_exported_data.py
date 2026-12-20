@@ -36,17 +36,22 @@ import dataclasses
 import json
 import os
 import posixpath
+import re
 import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional, Sequence
 
-DEFAULT_ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_ROOT = ROOT
 MANIFEST_REL = Path("tools/qa/exported_data_manifest.json")
 VALID_STATUSES = ("clean", "drifted", "expensive")
 MAX_WORKERS = 4
 TAIL_LINES = 12
+DEFAULT_SUBPROCESS_TIMEOUT = 60
+_MSYS_DRIVE_RE = re.compile(r"^/([A-Za-z])(?:/(.*))?$")
+_WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[/\\]")
 
 
 @dataclasses.dataclass
@@ -91,27 +96,89 @@ def load_manifest(manifest_path: Path) -> dict[str, Any]:
     return data
 
 
-def normalize_repo_path(raw_path: str, root: Path | None) -> str:
-    """Normalize a repo-relative, `res://`, Windows, or absolute path to POSIX repo-relative form."""
-    cleaned = raw_path.strip().strip('"').strip("'")
+def _relativize_to_root(p_resolved: Path, root_resolved: Path) -> Optional[str]:
+    """Return POSIX path of p_resolved relative to root_resolved, or None if outside root."""
+    try:
+        rel = p_resolved.relative_to(root_resolved).as_posix()
+        return "" if rel == "." else rel
+    except ValueError:
+        if os.name == "nt":
+            root_s = str(root_resolved).rstrip("\\/")
+            p_s = str(p_resolved)
+            root_nc = os.path.normcase(root_s)
+            p_nc = os.path.normcase(p_s)
+            if p_nc == root_nc:
+                return ""
+            prefix = root_nc + os.sep
+            if p_nc.startswith(prefix):
+                return p_s[len(root_s) + 1 :].replace("\\", "/")
+        return None
+
+
+def normalize_repo_path(
+    raw_path: str | Path,
+    root: Optional[Path] = ROOT,
+    cwd: Optional[Path] = None,
+) -> str:
+    """Normalize a repo-relative, `res://`, MSYS `/c/...`, Windows, `..`, or absolute path to POSIX repo-relative form."""
+    cleaned = str(raw_path).strip().strip('"').strip("'")
+    if not cleaned:
+        return ""
+
+    is_res = False
     if cleaned.startswith("res://"):
         cleaned = cleaned[len("res://") :]
+        is_res = True
+
+    if not is_res and (
+        os.name == "nt" or (root is not None and bool(_WIN_DRIVE_RE.match(str(root))))
+    ):
+        msys_match = _MSYS_DRIVE_RE.match(cleaned)
+        if msys_match:
+            rest = msys_match.group(2) or ""
+            cleaned = f"{msys_match.group(1).upper()}:/{rest}"
+
     if root is not None:
-        # Handle absolute paths (both POSIX and Windows drive paths).
+        root_resolved = Path(root).resolve()
+        if is_res:
+            p_resolved = (root_resolved / cleaned).resolve()
+            rel = _relativize_to_root(p_resolved, root_resolved)
+            if rel is not None:
+                return rel
+            return p_resolved.as_posix()
+
         p = Path(cleaned)
-        if p.is_absolute():
-            root_resolved = root.resolve()
+        if p.is_absolute() or bool(_WIN_DRIVE_RE.match(cleaned)):
             p_resolved = p.resolve()
-            try:
-                return p_resolved.relative_to(root_resolved).as_posix()
-            except ValueError:
-                # Windows drive-letter case mismatch fallback.
-                root_nc = os.path.normcase(str(root_resolved))
-                p_nc = os.path.normcase(str(p_resolved))
-                prefix = root_nc.rstrip("\\/") + os.sep
-                if p_nc.startswith(prefix):
-                    rel_part = str(p_resolved)[len(str(root_resolved).rstrip("\\/")) + 1 :]
-                    return rel_part.replace("\\", "/")
+            rel = _relativize_to_root(p_resolved, root_resolved)
+            if rel is not None:
+                return rel
+            return p_resolved.as_posix()
+
+        if cwd is not None:
+            base = Path(cwd).resolve()
+        else:
+            proc_cwd = Path.cwd().resolve()
+            if _relativize_to_root(proc_cwd, root_resolved) is not None:
+                if proc_cwd == root_resolved:
+                    base = root_resolved
+                else:
+                    cand_cwd = (proc_cwd / cleaned).resolve()
+                    if cleaned.replace("\\", "/").startswith("..") or cand_cwd.exists():
+                        base = proc_cwd
+                    elif (root_resolved / cleaned).resolve().exists():
+                        base = root_resolved
+                    else:
+                        base = proc_cwd
+            else:
+                base = root_resolved
+
+        p_resolved = (base / cleaned).resolve()
+        rel = _relativize_to_root(p_resolved, root_resolved)
+        if rel is not None:
+            return rel
+        return p_resolved.as_posix()
+
     posix = cleaned.replace("\\", "/")
     while posix.startswith("./"):
         posix = posix[2:]
@@ -207,6 +274,42 @@ def evaluate_guard(doc: Any, guard: dict[str, Any]) -> tuple[bool, str]:
             return False, f"{label}: value {val} < floor {minimum}"
         return True, f"{label}: {val} >= {minimum}"
 
+    if kind == "min_total_str_len":
+        field = str(guard.get("field", ""))
+        minimum = guard.get("min")
+        if isinstance(val, dict):
+            items = list(val.values())
+        elif isinstance(val, list):
+            items = val
+        else:
+            return False, f"{label}: expected list/dict at '{_format_path(segments)}', got {type(val).__name__}"
+        total = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            fv = item.get(field)
+            if isinstance(fv, str):
+                total += len(fv.strip())
+        if total < minimum:
+            return False, (
+                f"{label}: total '{field}' length {total} < floor {minimum} "
+                "(possible destructive re-export reverting live prose)"
+            )
+        return True, f"{label}: {total} >= {minimum}"
+
+    if kind == "contains":
+        needle = guard.get("substring")
+        if not isinstance(needle, str) or not needle:
+            return False, f"{label}: invalid 'substring' {needle!r}"
+        if not isinstance(val, str):
+            return False, f"{label}: expected string at '{_format_path(segments)}', got {type(val).__name__}"
+        if needle not in val:
+            return False, (
+                f"{label}: expected substring {needle!r} at '{_format_path(segments)}' "
+                "(possible destructive re-export reverting live content)"
+            )
+        return True, f"{label}: contains {needle!r}"
+
     return False, f"{label}: unknown guard kind {kind!r}"
 
 
@@ -218,7 +321,11 @@ def _build_command(raw_cmd: list[str]) -> list[str]:
     return list(raw_cmd)
 
 
-def check_entry(entry: dict[str, Any], root: Path) -> EntryResult:
+def check_entry(
+    entry: dict[str, Any],
+    root: Path,
+    timeout: float = DEFAULT_SUBPROCESS_TIMEOUT,
+) -> EntryResult:
     """Validate one manifest entry (JSON validity, guards, and exporter --check if clean)."""
     started = time.monotonic()
     rel = normalize_repo_path(entry["path"], None)
@@ -258,6 +365,7 @@ def check_entry(entry: dict[str, Any], root: Path) -> EntryResult:
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
+                timeout=timeout,
             )
             exporter_output = done.stdout.decode("utf-8", "replace").replace("\r\n", "\n").strip()
             if done.returncode != 0:
@@ -266,6 +374,15 @@ def check_entry(entry: dict[str, Any], root: Path) -> EntryResult:
                     f"exporter --check failed (exit {done.returncode}): run `{' '.join(entry['check_cmd'])}`"
                     + (f" [{tail}]" if tail else "")
                 )
+        except subprocess.TimeoutExpired as exc:
+            raw_out = exc.stdout or b""
+            if isinstance(raw_out, bytes):
+                exporter_output = raw_out.decode("utf-8", "replace").replace("\r\n", "\n").strip()
+            else:
+                exporter_output = str(raw_out).replace("\r\n", "\n").strip()
+            errors.append(
+                f"exporter --check timed out after {timeout}s: run `{' '.join(entry['check_cmd'])}`"
+            )
         except OSError as exc:
             errors.append(f"failed to run exporter check {' '.join(cmd)}: {exc}")
 
@@ -302,25 +419,43 @@ def run_all_checks(manifest: dict[str, Any], root: Path) -> list[EntryResult]:
     return [indexed_results[i] for i in range(len(entries))]
 
 
-def lookup_guard_path(
-    manifest: dict[str, Any], raw_path: str, root: Path
-) -> tuple[int, dict[str, Any], str]:
-    """Classify a candidate edit path for PreToolUse hooks.
-
-    Returns (exit_code, json_payload, human_message).
-    """
-    norm = normalize_repo_path(raw_path, root)
+def _lookup_manifest_entry(
+    manifest: dict[str, Any], norm: str
+) -> tuple[str, Optional[dict[str, Any]]]:
+    """Look up a normalized repo-relative path in the manifest (case-insensitive on Windows)."""
+    if os.name == "nt":
+        by_path = {
+            normalize_repo_path(e["path"], None).casefold(): (
+                normalize_repo_path(e["path"], None),
+                e,
+            )
+            for e in manifest["entries"]
+        }
+        hit = by_path.get(norm.casefold())
+        return hit if hit is not None else (norm, None)
     by_path = {normalize_repo_path(e["path"], None): e for e in manifest["entries"]}
     entry = by_path.get(norm)
+    return (norm, entry)
+
+
+def _classify_manifest_path(
+    manifest: dict[str, Any],
+    raw_path: str,
+    root: Path = ROOT,
+    cwd: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Classify a candidate path against a loaded manifest."""
+    norm = normalize_repo_path(raw_path, root=root, cwd=cwd)
+    canonical_path, entry = _lookup_manifest_entry(manifest, norm)
     if entry is None:
-        payload = {
-            "path": norm,
-            "exported": False,
-            "status": "not_exported",
+        return {
+            "path": canonical_path,
+            "known": False,
+            "status": None,
             "blocked": False,
             "message": "",
+            "entry": None,
         }
-        return 0, payload, ""
 
     status = entry["status"]
     exporter = entry["exporter"]
@@ -328,55 +463,131 @@ def lookup_guard_path(
 
     if status == "clean":
         msg = (
-            f"BLOCKED: '{norm}' is a clean exported file owned by '{exporter}'. "
+            f"BLOCKED: '{canonical_path}' is a clean exported file owned by '{exporter}'. "
             f"Do NOT hand-edit it; edit its upstream source and re-run '{exporter}'"
             + (f" (verify with: {check_cmd})." if check_cmd else ".")
         )
-        payload = {
-            "path": norm,
-            "exported": True,
+        return {
+            "path": canonical_path,
+            "known": True,
             "status": status,
             "blocked": True,
-            "exporter": exporter,
-            "check_cmd": entry.get("check_cmd"),
             "message": msg,
+            "entry": entry,
         }
-        return 1, payload, msg
 
     if status == "drifted":
         reason = entry.get("drift_reason") or "live data has diverged from its exporter"
         msg = (
-            f"WARNING: '{norm}' is a drifted exported file (stale exporter: '{exporter}'). "
+            f"WARNING: '{canonical_path}' is a drifted exported file (stale exporter: '{exporter}'). "
             f"Live edits are allowed here, but NEVER blindly re-run '{exporter}': {reason} "
             "Run `python -I tools/qa/check_exported_data.py --check` after editing."
         )
-        payload = {
-            "path": norm,
-            "exported": True,
+        return {
+            "path": canonical_path,
+            "known": True,
             "status": status,
             "blocked": False,
-            "exporter": exporter,
-            "drift_reason": reason,
             "message": msg,
+            "entry": entry,
         }
-        return 0, payload, msg
 
     # status == "expensive"
     notes = entry.get("notes") or "precomputed by an expensive exporter"
     msg = (
-        f"WARNING: '{norm}' is an expensive precomputed file owned by '{exporter}'. "
+        f"WARNING: '{canonical_path}' is an expensive precomputed file owned by '{exporter}'. "
         f"Do not hand-edit precomputed/measured fields. {notes}"
     )
-    payload = {
-        "path": norm,
-        "exported": True,
+    return {
+        "path": canonical_path,
+        "known": True,
         "status": status,
         "blocked": False,
-        "exporter": exporter,
-        "notes": notes,
         "message": msg,
+        "entry": entry,
     }
-    return 0, payload, msg
+
+
+def guard_path(
+    raw_path: str,
+    root: Path = ROOT,
+    manifest_path: Optional[Path] = None,
+    cwd: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Return {"path": str, "known": bool, "status": str | None, "blocked": bool, "message": str, "entry": dict | None}."""
+    root_path = Path(root)
+    mpath = Path(manifest_path) if manifest_path is not None else (root_path / MANIFEST_REL)
+    manifest = load_manifest(mpath)
+    return _classify_manifest_path(manifest, raw_path, root=root_path, cwd=cwd)
+
+
+def refuse_if_drifted(
+    out_path: str | Path,
+    argv: Optional[Sequence[str]] = None,
+    root: Path = ROOT,
+) -> None:
+    """Exit 1 with a clear message if out_path is marked 'drifted' in exported_data_manifest.json and '--force' is not in argv."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if any(flag in args for flag in ("--force", "--check", "--dry-run")):
+        return
+    manifest_path = Path(root) / MANIFEST_REL
+    if not manifest_path.is_file():
+        return
+    info = guard_path(str(out_path), root=Path(root), manifest_path=manifest_path)
+    if info["status"] == "drifted":
+        entry = info["entry"] or {}
+        reason = entry.get("drift_reason") or "live data has diverged from this exporter"
+        print(
+            f"REFUSED: '{info['path']}' is marked 'drifted' in {MANIFEST_REL.as_posix()}. "
+            f"{reason} "
+            "Pass --force to overwrite intentionally (or --check / --dry-run to validate without writing).",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+
+def lookup_guard_path(
+    manifest: dict[str, Any],
+    raw_path: str,
+    root: Path,
+    cwd: Optional[Path] = None,
+) -> tuple[int, dict[str, Any], str]:
+    """Classify a candidate edit path for PreToolUse hooks.
+
+    Returns (exit_code, json_payload, human_message).
+    """
+    info = _classify_manifest_path(manifest, raw_path, root=root, cwd=cwd)
+    if not info["known"]:
+        payload = {
+            "path": info["path"],
+            "known": False,
+            "exported": False,
+            "status": "not_exported",
+            "blocked": False,
+            "message": "",
+        }
+        return 0, payload, ""
+
+    entry = info["entry"]
+    assert entry is not None
+    status = info["status"]
+    payload: dict[str, Any] = {
+        "path": info["path"],
+        "known": True,
+        "exported": True,
+        "status": status,
+        "blocked": info["blocked"],
+        "exporter": entry["exporter"],
+        "message": info["message"],
+    }
+    if status == "clean":
+        payload["check_cmd"] = entry.get("check_cmd")
+        return 1, payload, info["message"]
+    if status == "drifted":
+        payload["drift_reason"] = entry.get("drift_reason") or "live data has diverged from its exporter"
+        return 0, payload, info["message"]
+    payload["notes"] = entry.get("notes") or "precomputed by an expensive exporter"
+    return 0, payload, info["message"]
 
 
 def _print_list(manifest: dict[str, Any], as_json: bool) -> int:

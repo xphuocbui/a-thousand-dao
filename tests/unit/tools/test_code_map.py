@@ -126,6 +126,44 @@ class RepoCodeMapTest(unittest.TestCase):
         self.assertEqual(parsed4["matched_dir"], "src/ui/fight")
         self.assertEqual(parsed4["systems"][0]["id"], "ui_fight")
 
+    def test_lookup_dir_files_inside_container_dirs_and_unmapped_sibling_files(self) -> None:
+        data = vcm.load_code_map(REPO_ROOT)
+
+        # Root .gd files directly inside CONTAINER_DIRS resolve to their owning container system.
+        for file_path, expected_dir, expected_sys in (
+            ("src/gameplay/game_data.gd", "src/gameplay", "game_data"),
+            ("src/core/text_norm.gd", "src/core", "core_foundation"),
+            ("src/ui/placeholder_art.gd", "src/ui", "ui_theme_assets"),
+        ):
+            res = vcm.lookup_dir(data, file_path)
+            with self.subTest(file=file_path):
+                self.assertTrue(res["found"], res)
+                self.assertEqual(res["matched_dir"], expected_dir)
+                self.assertEqual(res["systems"][0]["id"], expected_sys)
+                self.assertEqual(res["status"], "documented")
+
+        # Unmapped sibling subdirs (and files inside them) must STILL return unmapped.
+        for unmapped_path in (
+            "src/gameplay/new_unmapped_dir",
+            "src/gameplay/new_unmapped_dir/foo.gd",
+            "src/ui/new_unmapped_panel",
+            "src/ui/new_unmapped_panel/panel.gd",
+            "src/core/new_unmapped_util/helper.gd",
+        ):
+            res = vcm.lookup_dir(data, unmapped_path)
+            with self.subTest(unmapped=unmapped_path):
+                self.assertFalse(res["found"], res)
+                self.assertEqual(res["status"], "unmapped")
+
+    def test_ui_systems_use_targeted_test_globs_not_broad_bucket(self) -> None:
+        data = vcm.load_code_map(REPO_ROOT)
+        by_id = {s["id"]: s for s in data["systems"]}
+        for sys_id in ("ui_audio", "ui_dao_do", "ui_fight", "ui_map_shell", "ui_theme_assets", "ui_windows"):
+            test_dirs = by_id[sys_id]["test_dirs"]
+            self.assertTrue(test_dirs, f"{sys_id} must list targeted test globs")
+            self.assertNotIn("tests/unit/ui", test_dirs, f"{sys_id} should not use broad tests/unit/ui bucket")
+            self.assertNotIn("tests/integration/ui", test_dirs, f"{sys_id} should not use broad tests/integration/ui bucket")
+
 
 class SyntheticCodeMapTest(unittest.TestCase):
     def test_write_md_sync_and_drift_detection(self) -> None:

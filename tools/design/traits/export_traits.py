@@ -20,6 +20,10 @@ import sys
 import unicodedata
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 SRC = os.path.join(ROOT, "design", "gdd", "npc-traits-catalogue.md")
 V2_SRC = os.path.join(ROOT, "design", "world", "depth", "traits-v2.json")
 LABELS_SRC = os.path.join(ROOT, "assets", "data", "character_stat_labels.json")
@@ -889,7 +893,10 @@ def build():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="rebuild in memory, validate, and verify assets/data/traits.json is up to date")
+    ap.add_argument("--force", action="store_true", help="overwrite drifted assets/data/traits.json intentionally")
     args = ap.parse_args()
+
+    refuse_if_drifted(OUT)
 
     out, errs = build()
     if errs:

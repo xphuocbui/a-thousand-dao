@@ -18,6 +18,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, "assets", "data", "items_cong_phap.json")
+_QA_DIR = os.path.join(ROOT, "tools", "qa")
+if _QA_DIR not in sys.path:
+    sys.path.insert(0, _QA_DIR)
+from check_exported_data import refuse_if_drifted  # noqa: E402
 DOC = ("design/gdd/cong-phap.md Parameter keys. templates are the authored catalogue: the hand-written MVP templates "
        "and every design technique, which tools/design/items/export_techniques.py adds from "
        "design/techniques/catalogue-*.json (abilities with unlock layers; passives are fight-only combat lines with "
@@ -60,6 +64,7 @@ def build():
 
 
 def main():
+    refuse_if_drifted(OUT)
     text = json.dumps(build(), indent=2, ensure_ascii=False) + "\n"
     if "--check" in sys.argv:
         old = open(OUT, encoding="utf-8").read()
