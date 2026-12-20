@@ -152,13 +152,20 @@ func ensure_s2_luts() -> void:
 					perk_life_pct[pkid] = lpct
 	var npc_cfg: Dictionary = pe_cfg.npc
 	var steps: Array = npc_cfg.gate_steps
+	var gate_base_mults: Array = []
+	if _gd != null and _gd.registry != null and _gd.registry.has_file("dynamic_ages"):
+		var da_v: Variant = _gd.dynamic_ages().get("npc_gate_base_mult", null)
+		if da_v is Array:
+			gate_base_mults = da_v as Array
 	pe_gate_lo.resize(steps.size())
 	pe_gate_hi.resize(steps.size())
 	pe_gate_pow.resize(steps.size())
 	for i in steps.size():
 		var g: Dictionary = steps[i] as Dictionary
-		pe_gate_lo[i] = float(g.base)
-		pe_gate_hi[i] = float(g.max)
+		var bm: float = float(gate_base_mults[i]) if i < gate_base_mults.size() else 1.0
+		var hi_v: float = float(g.max)
+		pe_gate_lo[i] = clampf(float(g.base) * maxf(0.1, bm), 0.001, hi_v)
+		pe_gate_hi[i] = hi_v
 		pe_gate_pow[i] = float(g.edge_power)
 	var sr: Dictionary = npc_cfg.strong_root
 	pe_sr_from = float(sr.purity_from)

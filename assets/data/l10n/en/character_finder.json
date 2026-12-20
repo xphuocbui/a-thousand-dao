@@ -87,6 +87,9 @@
     "sort_realm_power": {
       "text": "Realm & Power"
     },
+    "sort_momentum": {
+      "text": "Rising Fastest"
+    },
     "sort_age": {
       "text": "Age"
     },
@@ -95,6 +98,42 @@
     },
     "sort_name": {
       "text": "Name"
+    },
+    "trait_filter_a11y": {
+      "text": "Filter by character trait"
+    },
+    "trait_filter_any": {
+      "text": "Any Trait"
+    },
+    "trait_ambitious": {
+      "text": "Ambitious"
+    },
+    "trait_reclusive": {
+      "text": "Reclusive"
+    },
+    "trait_vengeful": {
+      "text": "Vengeful"
+    },
+    "trait_righteous": {
+      "text": "Righteous"
+    },
+    "trait_greedy": {
+      "text": "Greedy"
+    },
+    "trait_scholarly": {
+      "text": "Scholarly"
+    },
+    "trait_martial": {
+      "text": "Martial"
+    },
+    "trait_craftsman": {
+      "text": "Craftsman"
+    },
+    "drama_only_label": {
+      "text": "Active Drama"
+    },
+    "drama_only_tip": {
+      "text": "Show only cultivators currently involved in an active drama arc or personal ambition"
     },
     "preset_top_titans": {
       "text": "Top Titans"
@@ -155,6 +194,9 @@
     },
     "arc_none": {
       "text": "Quiet"
+    },
+    "drama_active_fallback": {
+      "text": "Active Drama"
     },
     "age_span_fmt": {
       "text": "{age}/{lifespan}"

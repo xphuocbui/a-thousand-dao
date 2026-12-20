@@ -657,3 +657,63 @@ func test_p1_5_bio_v2_busy_cache_lineage_real_parentage_overflow_era_semantics_a
 	assert_eq(_ChartCanvas._fmt_compact(15000.0, "vi"), "15N", "VI compact ten-thousands uses N")
 	assert_eq(_ChartCanvas._fmt_compact(1450.0, "vi"), "1,5N", "VI compact thousands uses N & comma")
 	assert_eq(_ChartCanvas._fmt_compact(1.45, "vi"), "1,45", "VI compact decimal uses comma")
+
+
+func test_high_realms_dedicated_dual_axis_chart_mode_readable_never_squashed_flat() -> void:
+	var wl: WorldLegendsWindow = _WorldLegends.new()
+	add_child(wl)
+	wl.size = Vector2(794.0, 620.0)
+	wl.setup(_make_loc("en"))
+	wl.refresh_ledger_dto(_make_synthetic_ledger_dto())
+	wl.select_tab("ledger")
+	await get_tree().process_frame
+
+	var btn_hi: Button = wl.find_child("BtnChartMode_high_realms", true, false) as Button
+	assert_true(btn_hi != null, "WorldLegendsWindow Tab 6 mounts High Realms chart mode button")
+	assert_true(btn_hi.text.contains("High Realms"), "EN High Realms mode button label: %s" % btn_hi.text)
+
+	wl.set_ledger_chart_mode(_ChartCanvas.MODE_HIGH_REALMS)
+	await get_tree().process_frame
+
+	var chart: Control = wl.get_ledger_chart_canvas()
+	assert_eq(chart.get_mode(), _ChartCanvas.MODE_HIGH_REALMS, "Chart switches cleanly to high_realms mode")
+	assert_eq(chart.get_series_count(), 3, "high_realms plots exactly 3 high-realm tiers (KD, NA, HT)")
+
+	var span_kd: Dictionary = chart.call(&"get_series_y_span", "realm_2") as Dictionary
+	var span_na: Dictionary = chart.call(&"get_series_y_span", "realm_3") as Dictionary
+	var span_ht: Dictionary = chart.call(&"get_series_y_span", "realm_4") as Dictionary
+	assert_true(bool(span_kd.get("found", false)) and not bool(span_kd.get("right_axis", true)), "Kết Đan plots on left axis")
+	assert_true(bool(span_na.get("found", false)) and not bool(span_na.get("right_axis", true)), "Nguyên Anh plots on left axis")
+	assert_true(bool(span_ht.get("found", false)) and bool(span_ht.get("right_axis", false)), "Hóa Thần plots on dedicated right axis")
+
+	assert_true(float(span_kd.get("peak_height_ratio", 0.0)) >= 0.40, "Kết Đan spans >= 40%% chart height (got %.2f)" % float(span_kd.get("peak_height_ratio", 0.0)))
+	assert_true(float(span_na.get("peak_height_ratio", 0.0)) >= 0.12, "Nguyên Anh is clearly readable above y=0 (got %.2f)" % float(span_na.get("peak_height_ratio", 0.0)))
+	assert_true(float(span_ht.get("peak_height_ratio", 0.0)) >= 0.50, "Hóa Thần (4..7) spans >= 50%% chart height on right axis, NEVER squashed on y=0 (got %.2f)" % float(span_ht.get("peak_height_ratio", 0.0)))
+
+	# Right-axis DT (R) ticks MUST be crisp integers (step=2 for max=7 -> 0,2,4,6,8; step=1 for max=5 -> 0,1,2,3,4,5)
+	var r_ticks_7: PackedStringArray = chart.call(&"get_right_axis_tick_labels") as PackedStringArray
+	assert_eq(r_ticks_7, PackedStringArray(["0", "2", "4", "6", "8"]), "High Realms right axis uses integer step=2 for max=7 (got %s)" % str(r_ticks_7))
+	for tl in r_ticks_7:
+		assert_false(tl.contains(".") or tl.contains(","), "High Realms right axis tick '%s' must never be fractional" % tl)
+
+	var dto_5: Dictionary = _make_synthetic_ledger_dto()
+	var rc5: Array = []
+	for i in Array((dto_5["annual_series"] as Dictionary).get("years", [])).size():
+		rc5.append([400, 120, 45, 12, mini(5, 1 + i)])
+	(dto_5["annual_series"] as Dictionary)["realm_counts"] = rc5
+	wl.refresh_ledger_dto(dto_5)
+	wl.set_ledger_chart_mode(_ChartCanvas.MODE_HIGH_REALMS)
+	await get_tree().process_frame
+	chart = wl.get_ledger_chart_canvas()
+	var r_ticks_5: PackedStringArray = chart.call(&"get_right_axis_tick_labels") as PackedStringArray
+	assert_eq(r_ticks_5, PackedStringArray(["0", "1", "2", "3", "4", "5"]), "High Realms right axis uses integer step=1 for max=5, NEVER 1.25/2.50/3.75 (got %s)" % str(r_ticks_5))
+
+	# Verify VI localization of High Realms button
+	wl.setup(_make_loc("vi"))
+	wl.select_tab("ledger")
+	await get_tree().process_frame
+	var btn_hi_vi: Button = wl.find_child("BtnChartMode_high_realms", true, false) as Button
+	assert_true(btn_hi_vi != null and btn_hi_vi.text.contains("KĐ / NA / HT"), "VI High Realms button localized: %s" % (btn_hi_vi.text if btn_hi_vi else "null"))
+
+	remove_child(wl)
+	wl.free()

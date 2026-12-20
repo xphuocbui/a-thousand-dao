@@ -114,6 +114,44 @@ static func ensure_store(db: WorldDB) -> Dictionary:
 	return rec["dao_lineages"] as Dictionary
 
 
+## Enforces the hard global lineage ceiling (`<= max_cap`, default `128`) via deterministic
+## eviction (preferring extinct, lowest renown, lowest points, oldest year, lowest id; NEVER
+## consulting `observer_watched`). Fast-path O(1) no-op when already at or below cap.
+static func enforce_cap(db: WorldDB, max_cap: int = MAX_LINEAGES) -> int:
+	if db == null:
+		return 0
+	var lim: int = maxi(1, max_cap)
+	var w_peek: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	if w_peek.is_empty():
+		return 0
+	var lins_peek: Variant = w_peek.get("dao_lineages", null)
+	if not (lins_peek is Dictionary) or (lins_peek as Dictionary).size() <= lim:
+		return 0
+	var rec: Dictionary = WorldLedgers.ensure(db)
+	var lineages: Dictionary = rec["dao_lineages"] as Dictionary
+	var evicted: int = 0
+	while lineages.size() > lim:
+		if not _evict_one_lineage(db, lineages):
+			# Fallback deterministic eviction if every remaining lineage somehow had a living player.
+			var keys: Array = lineages.keys()
+			keys.sort()
+			if keys.is_empty():
+				break
+			var drop_id: String = str(keys[0])
+			var dv: Variant = lineages.get(drop_id, null)
+			var mems: Array = Array((dv as Dictionary).get("member_ids", [])) if dv is Dictionary else []
+			lineages.erase(drop_id)
+			_mark_all_lineage_holders_s2_dirty(db, drop_id, mems)
+			var idx_ev_v: Variant = _holders_by_db.get(db.get_instance_id(), null)
+			if idx_ev_v is Dictionary:
+				(idx_ev_v as Dictionary).erase(drop_id)
+		evicted += 1
+	if evicted > 0:
+		rec["dao_lineages"] = lineages
+		db.put("world", rec)
+	return evicted
+
+
 ## Converts cumulative [param renown_points] into one of the 4 discrete Renown tiers (`0..3`).
 static func renown_tier_for_points(renown_points: float) -> int:
 	if renown_points >= TIER_THRESHOLDS[3]:
@@ -174,7 +212,7 @@ static func register_lineage(
 		return (existing_v as Dictionary).duplicate(false)
 
 	# Enforce global cap <= 128 via deterministic eviction (NEVER consulting observer_watched).
-	if lineages.size() >= MAX_LINEAGES:
+	while lineages.size() >= MAX_LINEAGES:
 		if not _evict_one_lineage(db, lineages):
 			return {}
 

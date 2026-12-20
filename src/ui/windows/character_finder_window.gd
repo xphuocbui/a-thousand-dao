@@ -31,11 +31,11 @@ const SECT_LOOSE_FILTER := "__loose__"
 # Shared wide-mode column widths so header labels align 1-to-1 over every table row cell.
 const COL_W_PORTRAIT: float = 34.0
 const COL_W_NAME_MIN: float = 110.0
-const COL_W_REALM: float = 216.0
-const COL_W_SECT: float = 114.0
-const COL_W_AGE: float = 88.0
-const COL_W_ARC: float = 114.0
-const COL_W_MEMORIES: float = 68.0
+const COL_W_REALM: float = 228.0
+const COL_W_SECT: float = 144.0
+const COL_W_AGE: float = 72.0
+const COL_W_ARC: float = 128.0
+const COL_W_MEMORIES: float = 62.0
 const COL_W_ACTIONS_OBS: float = 276.0
 const COL_W_ACTIONS_MORTAL: float = 180.0
 
@@ -55,9 +55,22 @@ const PRESET_ICONS := {
 
 const SORT_IDS: Array[String] = [
 	"realm_power",
+	"momentum",
 	"age",
 	"memories",
 	"name",
+]
+
+const TRAIT_FILTER_IDS: Array[String] = [
+	"",
+	"ambitious",
+	"reclusive",
+	"vengeful",
+	"righteous",
+	"greedy",
+	"scholarly",
+	"martial",
+	"craftsman",
 ]
 
 ## Optional read-only busy-state probe (`func() -> bool`) checked before mutating actions or reads.
@@ -77,6 +90,8 @@ var _search_text: String = ""
 var _living_only: bool = true
 var _realm_filter: int = -1
 var _sect_filter: String = ""
+var _trait_filter: String = ""
+var _drama_only: bool = false
 var _sort_by: String = "realm_power"
 var _sort_dir: String = "desc"
 var _preset_id: String = ""
@@ -96,7 +111,9 @@ var _living_check: CheckBox = null
 var _filter_sort_row: HFlowContainer = null
 var _realm_opt: OptionButton = null
 var _sect_opt: OptionButton = null
+var _trait_opt: OptionButton = null
 var _sort_opt: OptionButton = null
+var _drama_chip: Button = null
 var _match_lbl: Label = null
 var _preset_row: HFlowContainer = null
 var _preset_buttons: Dictionary = {}  # preset_id -> Button
@@ -291,7 +308,36 @@ func set_sect_filter(sect_id: String) -> void:
 			_query_and_render()
 
 
-## Updates the active sort field (`"realm_power"`, `"age"`, `"memories"`, `"name"`) and optional direction.
+## Filters by character trait ID (`""` for any trait, or one of [constant TRAIT_FILTER_IDS]).
+func set_trait_filter(trait_id: String) -> void:
+	var norm: String = trait_id.strip_edges().to_lower()
+	if norm != "" and not (norm in TRAIT_FILTER_IDS):
+		norm = ""
+	_trait_filter = norm
+	_page = 0
+	_sync_controls_from_state()
+	if _session != null:
+		if _is_busy():
+			_pending_refresh = true
+		else:
+			_query_and_render()
+
+
+## Toggles Active Drama filtering (`drama_only: true`) showing only cultivators in an active arc or milestone.
+func set_drama_only(enabled: bool) -> void:
+	_drama_only = enabled
+	if _drama_only:
+		_living_only = true
+	_page = 0
+	_sync_controls_from_state()
+	if _session != null:
+		if _is_busy():
+			_pending_refresh = true
+		else:
+			_query_and_render()
+
+
+## Updates the active sort field (`"realm_power"`, `"momentum"`, `"age"`, `"memories"`, `"name"`) and optional direction.
 func set_sort(sort_by: String, sort_dir: String = "") -> void:
 	var norm: String = sort_by.strip_edges().to_lower()
 	if not (norm in SORT_IDS):
@@ -343,6 +389,27 @@ func get_visible_row_count() -> int:
 	return _row_controls.size()
 
 
+## Returns how many rendered cultivator rows fit completely inside the visible [member scroll]
+## viewport at the current control geometry (used by 720p compact density verification).
+func get_viewport_visible_row_count() -> int:
+	if scroll == null or not is_instance_valid(scroll) or _row_controls.is_empty():
+		return 0
+	var vp_h: float = scroll.size.y
+	if vp_h <= 0.0:
+		return 0
+	var vis_bottom: float = scroll.global_position.y + vp_h + 1.0
+	var vis_top: float = scroll.global_position.y - 1.0
+	var full_rows: int = 0
+	for rc in _row_controls:
+		if rc == null or not is_instance_valid(rc):
+			continue
+		var r_top: float = rc.global_position.y
+		var r_bot: float = r_top + rc.size.y
+		if rc.size.y > 0.0 and r_top >= vis_top and r_bot <= vis_bottom:
+			full_rows += 1
+	return full_rows
+
+
 ## Returns a read-only deep-copied summary of the finder's current filters, pagination, and mode
 ## for [MapScreen], [WindowHost], `crawl_ui.gd`, and automated verification.
 func get_state_summary() -> Dictionary:
@@ -352,6 +419,8 @@ func get_state_summary() -> Dictionary:
 		"living_only": _living_only,
 		"realm_filter": _realm_filter,
 		"sect_filter": _sect_filter,
+		"trait_filter": _trait_filter,
+		"drama_only": _drama_only,
 		"preset_id": _preset_id,
 		"sort_by": _sort_by,
 		"sort_dir": _sort_dir,
@@ -395,6 +464,8 @@ func reset_session() -> void:
 	_living_only = true
 	_realm_filter = -1
 	_sect_filter = ""
+	_trait_filter = ""
+	_drama_only = false
 	_sort_by = "realm_power"
 	_sort_dir = "desc"
 	_preset_id = ""
@@ -591,9 +662,29 @@ func _build_persistent_chrome() -> void:
 	_sect_opt.item_selected.connect(_on_sect_selected)
 	_filter_sort_row.add_child(_sect_opt)
 
+	_trait_opt = _make_option_button("FinderTraitFilter", 106.0)
+	_trait_opt.item_selected.connect(_on_trait_selected)
+	_filter_sort_row.add_child(_trait_opt)
+
 	_sort_opt = _make_option_button("FinderSortOption", 126.0)
 	_sort_opt.item_selected.connect(_on_sort_selected)
 	_filter_sort_row.add_child(_sort_opt)
+
+	_drama_chip = Button.new()
+	_drama_chip.name = "FinderActiveDramaToggle"
+	_drama_chip.toggle_mode = true
+	_drama_chip.button_pressed = _drama_only
+	_drama_chip.focus_mode = Control.FOCUS_ALL
+	_drama_chip.custom_minimum_size = Vector2(0.0, 32.0)
+	_drama_chip.add_theme_font_size_override(&"font_size", 12)
+	var dr_tex: Texture2D = UiSymbols.tex("badge_cat_duel")
+	if dr_tex != null:
+		_drama_chip.icon = dr_tex
+		_drama_chip.add_theme_constant_override(&"icon_max_width", 14)
+		_drama_chip.add_theme_constant_override(&"h_separation", 4)
+	_UI.style_active_tab(_drama_chip, false, true)
+	_drama_chip.toggled.connect(_on_drama_only_toggled)
+	_filter_sort_row.add_child(_drama_chip)
 
 	_match_lbl = _UI.lbl(_filter_sort_row, "", 13, Illustrated.GILT, false, &"RowLabel", "FinderMatchCounter")
 	_match_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -672,18 +763,57 @@ func _attach_persistent_chrome() -> void:
 
 
 func _apply_compact_layout_constraints() -> void:
+	var ctrl_h: float = 24.0 if compact else 32.0
+	var font_sz: int = 11 if compact else 13
+	header.add_theme_constant_override(&"separation", 2 if compact else 4)
+	if _controls_root != null and is_instance_valid(_controls_root):
+		_controls_root.add_theme_constant_override(&"separation", 2 if compact else 5)
+	if _filter_sort_row != null and is_instance_valid(_filter_sort_row):
+		_filter_sort_row.add_theme_constant_override(&"h_separation", 4 if compact else 6)
+		_filter_sort_row.add_theme_constant_override(&"v_separation", 2 if compact else 4)
+	if _preset_row != null and is_instance_valid(_preset_row):
+		_preset_row.add_theme_constant_override(&"h_separation", 4 if compact else 6)
+		_preset_row.add_theme_constant_override(&"v_separation", 2 if compact else 4)
 	if _search_edit != null and is_instance_valid(_search_edit):
-		_search_edit.custom_minimum_size = Vector2(SEARCH_MIN_WIDTH, 32.0)
+		_search_edit.custom_minimum_size = Vector2(SEARCH_MIN_WIDTH, ctrl_h)
+		_search_edit.add_theme_font_size_override(&"font_size", 12 if compact else 14)
+	if _living_check != null and is_instance_valid(_living_check):
+		_living_check.custom_minimum_size = Vector2(0.0, ctrl_h)
+		_living_check.add_theme_font_size_override(&"font_size", font_sz)
 	if _realm_opt != null and is_instance_valid(_realm_opt):
-		_realm_opt.custom_minimum_size = Vector2(108.0 if compact else 124.0, 32.0)
+		_realm_opt.custom_minimum_size = Vector2(84.0 if compact else 124.0, ctrl_h)
+		_realm_opt.add_theme_font_size_override(&"font_size", font_sz)
 	if _sect_opt != null and is_instance_valid(_sect_opt):
-		_sect_opt.custom_minimum_size = Vector2(108.0 if compact else 132.0, 32.0)
+		_sect_opt.custom_minimum_size = Vector2(84.0 if compact else 132.0, ctrl_h)
+		_sect_opt.add_theme_font_size_override(&"font_size", font_sz)
+	if _trait_opt != null and is_instance_valid(_trait_opt):
+		_trait_opt.custom_minimum_size = Vector2(82.0 if compact else 112.0, ctrl_h)
+		_trait_opt.add_theme_font_size_override(&"font_size", font_sz)
 	if _sort_opt != null and is_instance_valid(_sort_opt):
-		_sort_opt.custom_minimum_size = Vector2(114.0 if compact else 136.0, 32.0)
+		_sort_opt.custom_minimum_size = Vector2(92.0 if compact else 136.0, ctrl_h)
+		_sort_opt.add_theme_font_size_override(&"font_size", font_sz)
+	if _drama_chip != null and is_instance_valid(_drama_chip):
+		_drama_chip.custom_minimum_size = Vector2(0.0, ctrl_h)
+		_drama_chip.add_theme_font_size_override(&"font_size", font_sz)
+		_UI.style_active_tab(_drama_chip, _drama_only, true)
+	if _match_lbl != null and is_instance_valid(_match_lbl):
+		_match_lbl.add_theme_font_size_override(&"font_size", 11 if compact else 13)
+		var target_parent: Node = _search_row if compact else _filter_sort_row
+		if target_parent != null and is_instance_valid(target_parent) and _match_lbl.get_parent() != target_parent:
+			if _match_lbl.get_parent() != null:
+				_match_lbl.get_parent().remove_child(_match_lbl)
+			target_parent.add_child(_match_lbl)
 	for pid in PRESET_IDS:
 		var chip: Button = _preset_buttons.get(pid, null) as Button
 		if chip != null and is_instance_valid(chip):
+			chip.custom_minimum_size = Vector2(0.0, 20.0 if compact else 32.0)
+			chip.add_theme_font_size_override(&"font_size", 10 if compact else 13)
+			chip.add_theme_constant_override(&"icon_max_width", 12 if compact else 16)
 			_UI.style_active_tab(chip, _preset_id == pid, compact)
+	if _prev_btn != null and is_instance_valid(_prev_btn):
+		_prev_btn.custom_minimum_size = Vector2(60.0 if compact else 72.0, 24.0 if compact else 32.0)
+	if _next_btn != null and is_instance_valid(_next_btn):
+		_next_btn.custom_minimum_size = Vector2(60.0 if compact else 72.0, 24.0 if compact else 32.0)
 
 
 func _refresh_chrome_texts() -> void:
@@ -698,7 +828,16 @@ func _refresh_chrome_texts() -> void:
 
 	_rebuild_realm_dropdown()
 	_rebuild_sect_dropdown()
+	_rebuild_trait_dropdown()
 	_rebuild_sort_dropdown()
+
+	if _drama_chip != null and is_instance_valid(_drama_chip):
+		var dr_lbl: String = _cf("drama_only_label")
+		_drama_chip.text = dr_lbl
+		_drama_chip.accessibility_name = dr_lbl
+		_drama_chip.button_pressed = _drama_only
+		_UI.style_active_tab(_drama_chip, _drama_only, true)
+		TooltipLayer.set_tip(_drama_chip, _cf("drama_only_tip"))
 
 	for pid in PRESET_IDS:
 		var chip: Button = _preset_buttons.get(pid, null) as Button
@@ -767,6 +906,22 @@ func _rebuild_sect_dropdown() -> void:
 	_sect_opt.select(sel_idx)
 
 
+func _rebuild_trait_dropdown() -> void:
+	if _trait_opt == null or not is_instance_valid(_trait_opt):
+		return
+	_trait_opt.clear()
+	_trait_opt.accessibility_name = _cf("trait_filter_a11y")
+	var sel_idx: int = 0
+	for i in TRAIT_FILTER_IDS.size():
+		var tid: String = TRAIT_FILTER_IDS[i]
+		var lbl: String = _cf("trait_filter_any") if tid == "" else _cf("trait_" + tid)
+		_trait_opt.add_item(lbl, i)
+		_trait_opt.set_item_metadata(i, tid)
+		if _trait_filter == tid:
+			sel_idx = i
+	_trait_opt.select(sel_idx)
+
+
 func _rebuild_sort_dropdown() -> void:
 	if _sort_opt == null or not is_instance_valid(_sort_opt):
 		return
@@ -802,6 +957,14 @@ func _sync_controls_from_state() -> void:
 				break
 		if not matched_sect and _sect_opt.item_count > 0:
 			_sect_opt.select(0)
+	if _trait_opt != null and is_instance_valid(_trait_opt):
+		for i in _trait_opt.item_count:
+			if str(_trait_opt.get_item_metadata(i)) == _trait_filter:
+				_trait_opt.select(i)
+				break
+	if _drama_chip != null and is_instance_valid(_drama_chip):
+		_drama_chip.button_pressed = _drama_only
+		_UI.style_active_tab(_drama_chip, _drama_only, true)
 	if _sort_opt != null and is_instance_valid(_sort_opt):
 		for i in _sort_opt.item_count:
 			if str(_sort_opt.get_item_metadata(i)) == _sort_by:
@@ -855,11 +1018,15 @@ func _build_query_filters() -> Dictionary:
 	}
 	if _preset_id != "":
 		filters["preset"] = _preset_id
+	if _drama_only:
+		filters["drama_only"] = true
 	if _realm_filter >= 0:
 		filters["realm_min"] = _realm_filter
 		filters["realm_max"] = _realm_filter
 	if _sect_filter != "":
 		filters["sect_id"] = _sect_filter
+	if _trait_filter != "":
+		filters["trait"] = _trait_filter
 	if _search_text != "":
 		filters["search_text"] = _search_text
 	var l: Loc = _loc_svc()
@@ -915,7 +1082,7 @@ func _render_table() -> void:
 	_mutating_buttons.clear()
 	_UI.clear(body)
 
-	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 6)
+	var g: VBoxContainer = Illustrated.ground(body, 2 if compact else 6)
 	_table_col = Illustrated.inset(g, "")
 	_table_col.name = "FinderTableInset"
 	_table_col.add_theme_constant_override(&"separation", 2 if compact else 4)
@@ -1007,8 +1174,17 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	var place_name: String = str(r.get("place_name", "")).strip_edges()
 	var arc_label: String = str(r.get("active_arc_label", "")).strip_edges()
 	var ms_label: String = str(r.get("active_milestone_label", "")).strip_edges()
-	var drama_disp: String = arc_label if arc_label != "" else ms_label
-	var has_drama: bool = drama_disp != ""
+	var extra_drama_label: String = str(r.get("drama_label", "")).strip_edges()
+	var drama_disp: String = arc_label
+	if drama_disp == "":
+		drama_disp = ms_label
+	if drama_disp == "":
+		drama_disp = extra_drama_label
+	var row_has_drama: bool = bool(r.get("has_drama", false))
+	var has_drama: bool = drama_disp != "" or row_has_drama
+	var is_secondary_drama: bool = arc_label == "" and ms_label == "" and has_drama
+	if drama_disp == "" and row_has_drama:
+		drama_disp = _cf("drama_active_fallback")
 	var drama_text: String = drama_disp if has_drama else _cf("arc_none")
 	var mem_cnt: int = maxi(0, int(r.get("memory_count", 0)))
 	var is_watched: bool = bool(r.get("watched", false))
@@ -1019,7 +1195,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	if is_watched:
 		bg_col = Color("#E8D8AE")
 	var border_col: Color = Color(Illustrated.GILT, 0.55) if is_watched else Color(Illustrated.SEPIA, 0.25)
-	var row_sb := _UI.sb(bg_col, border_col, 1, 3, 6.0 if compact else 8.0, 4.0)
+	var row_sb := _UI.sb(bg_col, border_col, 1, 3, 5.0 if compact else 8.0, 2.0 if compact else 4.0)
 	var row_panel := _UI.panel(null, row_sb, "FinderRow_" + pid, true)
 	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row_panel.set_meta(&"person_id", pid)
@@ -1034,11 +1210,11 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		}
 	)
 
-	var h := _UI.hbox(row_panel, 6, "RowContent", true)
+	var h := _UI.hbox(row_panel, 5 if compact else 6, "RowContent", true)
 	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# 1. Painted Portrait Medallion (R-4, clickable -> character_selected)
-	var med_d: float = 30.0 if compact else COL_W_PORTRAIT
+	var med_d: float = 24.0 if compact else COL_W_PORTRAIT
 	var p_tex: Texture2D = PortraitPicker.texture_for(pf)
 	var med: Control = Illustrated.medallion(p_tex, med_d, is_dead, _loc_svc(), r_idx)
 	med.name = "RowPortraitMedallion"
@@ -1072,19 +1248,22 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	}
 
 	if compact:
-		# Compact clamped mode (<= 540 px): Name + 2-line folded subtitle (Realm · Sect · Age/Span; Arc · Memories)
-		var info_col := _UI.vbox(h, 1, "CompactInfoCol", true)
+		# Compact clamped mode (<= 540 px): tight 2-line row (<= 44 px tall) so >= 4 full rows fit at 720p beside GodModeDrawer
+		var info_col := _UI.vbox(h, 0, "CompactInfoCol", true)
 		info_col.custom_minimum_size = Vector2(120.0, 0.0)
 		info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-		var name_btn: Button = _make_person_link(pname, is_dead, pid, 13, tip_dict)
+		var name_btn: Button = _make_person_link(pname, is_dead, pid, 12, tip_dict)
+		name_btn.custom_minimum_size = Vector2(0.0, 18.0)
 		info_col.add_child(name_btn)
 
+		var sub_row := _UI.hbox(info_col, 6, "CompactSubRow", true)
 		var sub1_txt: String = _cf(
 			"compact_sub_fmt",
 			{"realm": realm_disp, "sect": sect_disp, "age": _fmt_int(age_i), "lifespan": _fmt_int(span_i)}
 		)
-		var sub1 := _UI.lbl(info_col, sub1_txt, 11, Illustrated.GILT, false, &"RowLabel", "CompactSubPrimary", true)
+		var sub1 := _UI.lbl(sub_row, sub1_txt, 10, Illustrated.GILT, false, &"RowLabel", "CompactSubPrimary", true)
+		sub1.size_flags_stretch_ratio = 1.6
 		sub1.clip_text = true
 		sub1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
@@ -1093,7 +1272,9 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			{"arc": drama_text, "memories_lbl": _cf("col_memories"), "memories": _fmt_int(mem_cnt)}
 		)
 		var sub2_col: Color = RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT
-		var sub2 := _UI.lbl(info_col, sub2_txt, 11, sub2_col, false, &"RowLabel", "CompactSubSecondary", true)
+		var sub2 := _UI.lbl(sub_row, sub2_txt, 10, sub2_col, false, &"RowLabel", "CompactSubSecondary", true)
+		sub2.size_flags_stretch_ratio = 1.0
+		sub2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		sub2.clip_text = true
 		sub2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	else:
@@ -1141,16 +1322,33 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		age_lbl.clip_text = true
 		age_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
-		# Active Arc / Ambition cell
+		# Active Arc / Ambition / Drama cell
 		var arc_col_c: Color = RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT
-		var arc_lbl := _UI.lbl(h, drama_text, 12, arc_col_c, false, &"RowLabel", "ArcLabel")
-		arc_lbl.custom_minimum_size = Vector2(COL_W_ARC, 0.0)
-		arc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		arc_lbl.clip_text = true
-		arc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		if has_drama:
-			arc_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-			TooltipLayer.set_tip(arc_lbl, {"title": _cf("col_arc"), "summary": drama_disp})
+		if is_secondary_drama:
+			var drama_pill := _UI.panel(
+				h,
+				_UI.sb(Color("#E6D4A8"), Color(Illustrated.GILT, 0.65), 1, 3, 6.0, 2.0),
+				"DramaPill"
+			)
+			drama_pill.custom_minimum_size = Vector2(COL_W_ARC, 22.0)
+			drama_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			drama_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(drama_pill, {"title": _cf("col_arc"), "summary": drama_disp})
+			var pill_lbl := _UI.lbl(drama_pill, drama_text, 11, arc_col_c, false, &"RowLabel", "ArcLabel")
+			pill_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pill_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pill_lbl.clip_text = true
+			pill_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			pill_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		else:
+			var arc_lbl := _UI.lbl(h, drama_text, 12, arc_col_c, false, &"RowLabel", "ArcLabel")
+			arc_lbl.custom_minimum_size = Vector2(COL_W_ARC, 0.0)
+			arc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			arc_lbl.clip_text = true
+			arc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			if has_drama:
+				arc_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+				TooltipLayer.set_tip(arc_lbl, {"title": _cf("col_arc"), "summary": drama_disp})
 
 		# Memories count badge (painted biography scroll + tabular count)
 		var mem_badge := _UI.panel(
@@ -1316,16 +1514,16 @@ func _make_row_action_btn(
 	b.text = label_txt
 	b.disabled = disabled_state
 	b.focus_mode = Control.FOCUS_ALL
-	b.custom_minimum_size = Vector2(34.0, 32.0) if compact else Vector2(wide_min_w, 32.0)
+	b.custom_minimum_size = Vector2(28.0, 24.0) if compact else Vector2(wide_min_w, 32.0)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.add_theme_font_size_override(&"font_size", 12)
+	b.add_theme_font_size_override(&"font_size", 11 if compact else 12)
 	var ic_tex: Texture2D = UiSymbols.tex(icon_id)
 	if ic_tex != null:
 		b.icon = ic_tex
-		b.add_theme_constant_override(&"icon_max_width", 15)
-		b.add_theme_constant_override(&"h_separation", 3 if compact else 4)
+		b.add_theme_constant_override(&"icon_max_width", 13 if compact else 15)
+		b.add_theme_constant_override(&"h_separation", 2 if compact else 4)
 	if active_style:
 		_UI.style_active_tab(b, true, true)
 	else:
@@ -1443,6 +1641,18 @@ func _on_sect_selected(idx: int) -> void:
 	if _syncing_controls or _sect_opt == null:
 		return
 	set_sect_filter(str(_sect_opt.get_item_metadata(idx)))
+
+
+func _on_trait_selected(idx: int) -> void:
+	if _syncing_controls or _trait_opt == null:
+		return
+	set_trait_filter(str(_trait_opt.get_item_metadata(idx)))
+
+
+func _on_drama_only_toggled(pressed_on: bool) -> void:
+	if _syncing_controls:
+		return
+	set_drama_only(pressed_on)
 
 
 func _on_sort_selected(idx: int) -> void:

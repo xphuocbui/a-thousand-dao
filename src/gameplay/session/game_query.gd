@@ -1583,6 +1583,30 @@ static func _resolve_event_text_key_ro(
 	var eff_key: String = key
 	var eff_params: Dictionary = params
 	var is_en_p: bool = _is_god_l10n_en(provider, {})
+	var loc_code_p: String = "en" if is_en_p else "vi"
+	if params.has("item") and str(params.get("item", "")).strip_edges() != "":
+		var raw_it_p: String = str(params.get("item", "")).strip_edges()
+		var nk_p: String = str(params.get("named_key", "")).strip_edges()
+		var loc_it_p: String = ItemFactory.localize_item_name(raw_it_p, provider, loc_code_p, nk_p)
+		if loc_it_p != "" and loc_it_p != raw_it_p:
+			eff_params = params.duplicate()
+			eff_params["item"] = loc_it_p
+	if key == "history.npc_event":
+		var npc_slots: Dictionary = {
+			"actor": str(eff_params.get("actor_name", eff_params.get("actor", ""))).strip_edges(),
+			"target": str(eff_params.get("target_name", eff_params.get("target", ""))).strip_edges(),
+			"place": str(eff_params.get("place_name", eff_params.get("place", ""))).strip_edges(),
+			"title": str(eff_params.get("title", "")).strip_edges(),
+			"outcome": "success" if bool(eff_params.get("success", true)) else "setback",
+		}
+		var npc_eid: String = "npc_ev:%s:%s:%s" % [
+			str(eff_params.get("actor_id", "")),
+			str(eff_params.get("template_id", "")),
+			str(eff_params.get("year", 0)),
+		]
+		var npc_composed: String = ProseComposer.compose_for_locale(provider, "npc_event", npc_slots, npc_eid, loc_code_p)
+		if npc_composed != "":
+			return npc_composed
 	if key == "history.divine_set_storyteller_rules" and params.has("preset"):
 		var raw_p: String = str(params.get("preset", "")).strip_edges()
 		if raw_p != "":
@@ -9098,15 +9122,36 @@ static func _classify_news_category(s: GameSession, ev: Dictionary) -> String:
 static func _enrich_news_event(s: GameSession, ev: Dictionary) -> Dictionary:
 	var copy: Dictionary = ev.duplicate(true)
 	var data: Dictionary = Dictionary(copy.get("data", {}))
+	var active_prov: Object = _active_l10n_provider(null)
+	var ev_type_n: String = str(copy.get("type", "")).strip_edges().to_lower()
 	if ProseComposer.has_composer_payload(copy):
 		var composed_news: String = ProseComposer.compose_event(
-			_active_l10n_provider(null), copy, s.db if s != null else null
+			active_prov, copy, s.db if s != null else null
 		)
 		if composed_news != "":
 			copy["text"] = composed_news
 			copy.erase("text_key")
 			if copy.get("data") is Dictionary:
 				(copy["data"] as Dictionary).erase("text_key")
+	elif ev_type_n == "npc_event" or str(data.get("text_key", "")) == "history.npc_event":
+		var loc_c: String = _QueryChronicle._resolve_locale({"loc": active_prov})
+		var tp_n: Dictionary = data.get("text_params", {}) as Dictionary if data.get("text_params") is Dictionary else {}
+		var expanded_n: String = _QueryChronicle._expand_npc_event_stub(
+			s.db if s != null else null, copy, data, tp_n, {"loc": active_prov}, loc_c
+		)
+		if expanded_n != "":
+			copy["text"] = expanded_n
+			copy.erase("text_key")
+			if copy.get("data") is Dictionary:
+				(copy["data"] as Dictionary).erase("text_key")
+	elif ev_type_n.begins_with("artifact_"):
+		var loc_a: String = _QueryChronicle._resolve_locale({"loc": active_prov})
+		var rendered_a: String = _QueryChronicle._render_event_display_text(
+			s.db if s != null else null, copy, {"loc": active_prov}, loc_a, loc_a.begins_with("en")
+		)
+		if rendered_a != "":
+			copy["text"] = rendered_a
+	copy["importance_tier"] = _QueryChronicle.event_importance_tier(copy)
 	var player_id: String = s.player.id if (s != null and s.player != null) else ""
 	var cat: String = _classify_news_category(s, copy)
 	var gp_id: String = _news_gp_id(copy)
@@ -9164,11 +9209,12 @@ static func _enrich_news_event(s: GameSession, ev: Dictionary) -> Dictionary:
 ## Strictly excludes hidden chronicles where [method EventEngine.is_hidden_chronicle] is true (AC-WG-56).
 ## Backward-compatible default signature: callers passing `(session)` receive up to 250 items on page 0.
 static func event_news(
-	s: GameSession, limit: int = 250, page: int = 0, category: String = "all"
+	s: GameSession, limit: int = 250, page: int = 0, category: String = "all", sort_mode: String = "newest"
 ) -> Dictionary:
 	var cat_norm: String = category.strip_edges().to_lower()
 	if not (cat_norm in ["all", "world", "sects", "cast", "personal"]):
 		cat_norm = "all"
+	var sort_norm: String = sort_mode.strip_edges().to_lower()
 	var eff_page: int = maxi(0, page)
 	var empty_counts: Dictionary = {"all": 0, "world": 0, "sects": 0, "cast": 0, "personal": 0}
 	if s == null or s.db == null:
@@ -9199,7 +9245,8 @@ static func event_news(
 		if bool(ev_data.get("uncovered", false)):
 			all_annals.append(ev.duplicate(true))
 		var is_divine_ev: bool = bool(ev_data.get("divine", false)) or str(ev.get("type", "")) == "divine_intervention"
-		if _EventEngine.is_news_for_player(s.db, ev, player_id) or (is_obs and is_divine_ev):
+		var is_macro_ev: bool = _QueryChronicle.event_importance_tier(ev) >= 4
+		if _EventEngine.is_news_for_player(s.db, ev, player_id) or (is_obs and is_divine_ev) or is_macro_ev:
 			if latest_id == "":
 				latest_id = str(ev.get("id", ""))
 			var ev_cat: String = _classify_news_category(s, ev)
@@ -9207,6 +9254,9 @@ static func event_news(
 			cat_counts[ev_cat] = int(cat_counts.get(ev_cat, 0)) + 1
 			if cat_norm == "all" or ev_cat == cat_norm:
 				matched_news.append(ev)
+	if sort_norm == "importance" and limit > 0:
+		var rank_cap: int = maxi(limit * (eff_page + 1), limit)
+		matched_news = _QueryChronicle.rank_chronicle_events(matched_news, rank_cap, {"order": "importance"})
 	var total_news: int = matched_news.size()
 	var total_annals: int = all_annals.size()
 	var sliced_news: Array = []
@@ -14356,6 +14406,26 @@ static func world_ledgers(s: GameSession, tab_or_opts: Variant = "eras", opts: D
 	return _QueryChronicle.world_ledgers(s, tab_s, eff_opts)
 
 
+## Read-only. Importance-ranked continental headline feed (`Backlog #2`): surfaces Continental
+## Macro (`>= 8` per 50 when available) and Major Drama first while capping Routine chatter
+## at `<= 30%`, expanding every entry cleanly through `ProseComposer` / localized resolvers.
+static func world_headlines(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	return _QueryChronicle.world_headlines(s, opts)
+
+
+## Read-only. Pure localized display name resolver for any artifact, named item, blueprint,
+## or beast-drop name (`Backlog #14`), guaranteeing zero English leaks in Vietnamese (`vi`).
+static func localized_item_name(
+	item_or_name: Variant,
+	loc: Variant = null,
+	locale_override: String = "",
+	named_key: String = "",
+	db: WorldDB = null
+) -> String:
+	var prov: Object = _active_l10n_provider(loc if loc is Object else null)
+	return ItemFactory.localize_item_name(item_or_name, prov, locale_override, named_key, db)
+
+
 ## Read-only. High-speed cached continent-wide cultivator finder (`CharacterFinderWindow`,
 ## `< 8 ms` cold / `< 0.5 ms` cached on 5,000+ living NPCs, `50`-row pages, `TextNorm.fold()`
 ## Vietnamese/English diacritic-insensitive search, 4 Quick Preset Chips; `ADR-0006`, `ADR-0010`,
@@ -16121,6 +16191,15 @@ static func _localize_ripple_title_ro(
 			"tick_breakthrough":
 				if an != "":
 					return "%s broke through to %s." % [an, rlm]
+			"tick_duel":
+				if an != "" and bn != "":
+					var wn_td: String = str(tp.get("winner_name", tp.get("winner", ""))).strip_edges()
+					var pl_td: String = str(tp.get("place_name", tp.get("place", ""))).strip_edges()
+					if pl_td != "" and wn_td != "":
+						return "%s and %s clashed in a duel at %s; %s prevailed." % [an, bn, pl_td, wn_td]
+					if wn_td != "":
+						return "%s and %s clashed in a duel; %s prevailed." % [an, bn, wn_td]
+					return "%s and %s clashed in a duel." % [an, bn]
 			"tick_duel_kill":
 				if an != "" and bn != "":
 					return "%s slew %s in combat." % [an, bn]
@@ -16195,9 +16274,19 @@ static func _localize_ripple_title_ro(
 
 
 static func _format_artifact_event_fallback_ro(
-	ev_type: String, ev_data: Dictionary, tp: Dictionary, is_en: bool
+	ev_type: String,
+	ev_data: Dictionary,
+	tp: Dictionary,
+	is_en: bool,
+	locale: String = "",
+	db: WorldDB = null
 ) -> String:
-	var item_n: String = str(tp.get("item", ev_data.get("item_name", ev_data.get("item_id", "")))).strip_edges()
+	var raw_item_n: String = str(tp.get("item", ev_data.get("item_name", ev_data.get("item_id", "")))).strip_edges()
+	var named_k: String = str(tp.get("named_key", ev_data.get("named_key", ""))).strip_edges()
+	var eff_loc: String = locale if locale != "" else ("en" if is_en else "vi")
+	var item_n: String = ItemFactory.localize_item_name(raw_item_n, _active_l10n_provider(null), eff_loc, named_k, db)
+	if item_n == "":
+		item_n = raw_item_n
 	var actor_n: String = str(tp.get("actor", tp.get("a_name", tp.get("a", ev_data.get("person_name", ""))))).strip_edges()
 	var from_n: String = str(tp.get("from", ev_data.get("from_person_name", ""))).strip_edges()
 	if item_n == "":

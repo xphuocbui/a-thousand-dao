@@ -1178,6 +1178,201 @@ func test_memory_other_name_bond_fallback_and_season_neutral_pools() -> void:
 	assert_false(str(vi_doc["loc_phrases"]["lead"][11]).begins_with("Dưới"))
 
 
+func _assert_paired_bank_shapes(en_node: Variant, vi_node: Variant, path: String) -> void:
+	if en_node is Dictionary:
+		assert_true(vi_node is Dictionary, "%s must be Dictionary in VI" % path)
+		var ed: Dictionary = en_node as Dictionary
+		var vd: Dictionary = vi_node as Dictionary
+		var ek: Array = ed.keys()
+		var vk: Array = vd.keys()
+		ek.sort()
+		vk.sort()
+		assert_eq(ek, vk, "EN/VI keys must match 1:1 at %s" % path)
+		for k in ek:
+			_assert_paired_bank_shapes(ed[k], vd[k], "%s.%s" % [path, str(k)])
+	elif en_node is Array:
+		assert_true(vi_node is Array, "%s must be Array in VI" % path)
+		var ea: Array = en_node as Array
+		var va: Array = vi_node as Array
+		assert_eq(ea.size(), va.size(), "EN/VI array lengths must match 1:1 at %s (%d vs %d)" % [path, ea.size(), va.size()])
+		for idx in ea.size():
+			if ea[idx] is Dictionary or ea[idx] is Array:
+				_assert_paired_bank_shapes(ea[idx], va[idx], "%s[%d]" % [path, idx])
+
+
+func test_en_vi_scene_parity_cause_stakes_word_echo_and_trait_mood_gating() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. Strict 1:1 EN <-> VI structural, array-length, and frame_bank parity across ALL prose_composer.json banks.
+	var en_doc: Dictionary = loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary
+	var vi_doc: Dictionary = loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary
+	_assert_paired_bank_shapes(en_doc, vi_doc, "prose_composer")
+	var en_fb: Array = en_doc["frame_banks"] as Array
+	var vi_fb: Array = vi_doc["frame_banks"] as Array
+	assert_eq(en_fb.size(), vi_fb.size(), "frame_banks count must match 1:1")
+	for bi in en_fb.size():
+		assert_eq(int((en_fb[bi] as Dictionary)["weight"]), int((vi_fb[bi] as Dictionary)["weight"]), "frame_banks[%d] weight must match" % bi)
+
+	# 2. Word-echo detector catches known clashes and ZERO composed headlines across all event types trigger echo.
+	assert_true(ProseComposer.has_word_echo("Echoing chimes echoed across the valley."), "word echo detector must catch Echoing...echoed")
+	assert_false(ProseComposer.has_word_echo("Hall bronze chimes rang out as Lâm Thanh Hư prevailed."), "clean sentence must pass word echo detector")
+
+	var extended_cases: Array[Dictionary] = [
+		{"cid": "duel_win", "slots": {"actor": "Lâm Thanh Hư", "target": "Trần Mặc Vân", "place": "Thanh Hà Trấn", "sect": "Lạc Hà Tông", "rival_reason": "blood_grudge"}},
+		{"cid": "duel_spar", "slots": {"actor": "Lâm Thanh Hư", "target": "Trần Mặc Vân", "place": "Thanh Hà Trấn", "rival_reason": "sect_standing"}},
+		{"cid": "duel_lethal", "slots": {"actor": "Lâm Thanh Hư", "target": "Trần Mặc Vân", "place": "Thanh Hà Trấn", "item": "Thanh Liên Cổ Ấn"}},
+		{"cid": "bond_formed", "slots": {"actor": "Tần Mộng Dao", "target": "Hứa Thanh Phong", "place": "Mai Hoa Đàm", "tie_kind": "sworn"}},
+		{"cid": "betrayal", "slots": {"actor": "Ôn Độc Tâm", "target": "Kỷ Vân Hạc", "place": "Hắc Phong Hạp", "memory_trigger": "broken_oath"}},
+		{"cid": "arc_climax", "slots": {"actor": "Tô Hàn Nguyệt", "target": "Bạch Diệc Phong", "place": "Linh Vụ Sơn", "family": "blood_vendetta", "beat": 4}},
+		{"cid": "milestone_complete", "slots": {"actor": "Cố Trường Thanh", "target": "Ôn Độc Tâm", "place": "Thánh Phong", "kind": "avenge_fallen_kin", "outcome": "avenged_kin"}},
+		{"cid": "milestone_complete", "slots": {"actor": "Cố Trường Thanh", "sect": "Thiên Xu Tông", "kind": "claim_sect_elder_seat", "outcome": "claimed_elder_seat"}},
+		{"cid": "milestone_complete", "slots": {"actor": "Cố Trường Thanh", "place": "Ngọc Tuyền Cốc", "kind": "alchemy_grand_concoction", "outcome": "grand_concoction"}},
+		{"cid": "milestone_complete", "slots": {"actor": "Cố Trường Thanh", "place": "Thánh Phong", "kind": "pilgrimage_holy_peak", "outcome": "holy_pilgrimage"}},
+		{"cid": "trait_drift", "slots": {"actor": "Lục Triều Ca", "old_trait": "trusting", "new_trait": "cautious", "mem_kind": "betrayal"}},
+		{"cid": "sect_shattered", "slots": {"sect": "Huyền Minh Tông", "other_sect": "Thiên Xu Tông", "place": "Cổ Chiến Trường"}},
+		{"cid": "sect_schism", "slots": {"sect": "Lạc Hà Tông", "actor": "Thẩm Uyên", "place": "Thanh Hà Trấn"}},
+		{"cid": "war_declared", "slots": {"sect": "Thiên Xu Tông", "other_sect": "Xích Diễm Môn", "place": "Biên Cương"}},
+		{"cid": "war_ended", "slots": {"sect": "Thiên Xu Tông", "other_sect": "Xích Diễm Môn", "place": "Biên Cương", "outcome": "victory"}},
+		{"cid": "ht_ascended", "slots": {"actor": "Lâm Thanh Hư", "place": "Vân Tiêu Phong", "sect": "Thiên Xu Tông"}},
+		{"cid": "ht_fallen", "slots": {"actor": "Lâm Thanh Hư", "place": "Vân Tiêu Phong", "sect": "Thiên Xu Tông"}},
+		{"cid": "npc_event", "slots": {"actor": "Khổng Đương Quy", "target": "Tạ Vô Khuyết", "place": "Thanh Hà Trấn", "title": "Old Grudge Erupts"}},
+	]
+	for ci in extended_cases.size():
+		var c: Dictionary = extended_cases[ci]
+		var cid: String = str(c["cid"])
+		var sl: Dictionary = c["slots"] as Dictionary
+		for rep in 6:
+			var eid: String = "e_ext_%d_%d" % [ci, rep]
+			var en_s: String = ProseComposer.compose(loc_en, cid, sl, eid)
+			var vi_s: String = ProseComposer.compose(loc_vi, cid, sl, eid)
+			_assert_prose_clean(en_s, "ext EN %s #%d" % [cid, rep])
+			_assert_prose_clean(vi_s, "ext VI %s #%d" % [cid, rep])
+			_assert_no_vi_bare_particle(vi_s, "ext VI %s #%d" % [cid, rep])
+			assert_false(ProseComposer.has_word_echo(en_s), "EN word echo in %s: %s" % [cid, en_s])
+			assert_false(ProseComposer.has_word_echo(vi_s), "VI word echo in %s: %s" % [cid, vi_s])
+
+	# 3. Trait/tone mood gating: reclusive characters NEVER get extroverted codas/inflections; deaths NEVER get celebratory codas.
+	for i in 60:
+		var rec_en: String = ProseComposer.compose(
+			loc_en, "milestone_outcome",
+			{"actor": "Cố Trường Thanh", "place": "Ngọc Tuyền Cốc", "outcome": "seclusion_insight", "trait_tag": "reclusive", "motive": "legacy"},
+			"e_rec_mood_%d" % i
+		)
+		var rec_vi: String = ProseComposer.compose(
+			loc_vi, "milestone_outcome",
+			{"actor": "Cố Trường Thanh", "place": "Ngọc Tuyền Cốc", "outcome": "seclusion_insight", "trait_tag": "reclusive", "motive": "legacy"},
+			"e_rec_mood_%d" % i
+		)
+		assert_false(_contains_any_ci(rec_en, ["stepping boldly", "wider current", "boasting", "thunderous cheers"]), "reclusive EN got extroverted tone: %s" % rec_en)
+		assert_false(_contains_any_ci(rec_vi, ["bước mạnh vào dòng chảy", "khoe khoang", "tiếng reo hò"]), "reclusive VI got extroverted tone: %s" % rec_vi)
+
+		var dth_en: String = ProseComposer.compose(
+			loc_en, "coloc_duel",
+			{"actor": "Diệp Cô Thành", "target": "Hàn Lập Quân", "place": "Kiếm Phong Thành", "outcome": "lethal", "trait_tag": "brave"},
+			"e_dth_mood_%d" % i
+		)
+		var dth_vi: String = ProseComposer.compose(
+			loc_vi, "coloc_duel",
+			{"actor": "Diệp Cô Thành", "target": "Hàn Lập Quân", "place": "Kiếm Phong Thành", "outcome": "lethal", "trait_tag": "brave"},
+			"e_dth_mood_%d" % i
+		)
+		assert_false(_contains_any_ci(dth_en, ["brightening the festival", "warm cheers", "toast across"]), "lethal duel EN got celebratory coda: %s" % dth_en)
+		assert_false(_contains_any_ci(dth_vi, ["tiếng reo hò", "mở tiệc ăn mừng", "nâng chén chúc mừng"]), "lethal duel VI got celebratory coda: %s" % dth_vi)
+
+	# 4. Cause-and-stakes presence + ZERO repeated headlines across 50 random duel/drama headlines!
+	var seen_en_50: Dictionary = {}
+	var seen_vi_50: Dictionary = {}
+	var cause_hits_en: int = 0
+	var cause_hits_vi: int = 0
+	var causes := ["blood_grudge", "relic_claim", "sect_standing", "broken_oath", "border_claim", "mentor_betrayal"]
+	for i in 50:
+		var cid50: String = "coloc_duel" if (i % 3 != 2) else "coloc_betrayal"
+		var sl50 := {
+			"actor": "Lâm Thanh Hư",
+			"target": "Trần Mặc Vân",
+			"place": "Thanh Hà Trấn",
+			"sect": "Lạc Hà Tông",
+			"item": "Thanh Liên Cổ Ấn",
+			"outcome": "victory" if (i % 3 == 0) else ("upset" if i % 3 == 1 else "betrayal"),
+			"rival_reason": causes[i % causes.size()],
+			"trait_tag": "ambitious",
+		}
+		var h_en: String = ProseComposer.compose(loc_en, cid50, sl50, "e_fifty_%d" % i)
+		var h_vi: String = ProseComposer.compose(loc_vi, cid50, sl50, "e_fifty_%d" % i)
+		assert_false(seen_en_50.has(h_en), "duplicate EN headline inside 50-sample feed: %s" % h_en)
+		assert_false(seen_vi_50.has(h_vi), "duplicate VI headline inside 50-sample feed: %s" % h_vi)
+		seen_en_50[h_en] = true
+		seen_vi_50[h_vi] = true
+		if _contains_any_ci(h_en, ["grudge", "oath", "relic", "standing", "border", "betray", "claim", "Thanh Liên", "Lạc Hà", "Thanh Hà"]):
+			cause_hits_en += 1
+		if _contains_any_ci(h_vi, ["huyết thù", "lời thề", "bảo vật", "địa vị", "biên giới", "phản bội", "tranh đoạt", "Thanh Liên", "Lạc Hà", "Thanh Hà"]):
+			cause_hits_vi += 1
+	assert_eq(seen_en_50.size(), 50, "50 random EN headlines must have 0 exact duplicates")
+	assert_eq(seen_vi_50.size(), 50, "50 random VI headlines must have 0 exact duplicates")
+	assert_true(cause_hits_en >= 35, "most EN duel/drama headlines must carry explicit cause/stakes (got %d/50)" % cause_hits_en)
+	assert_true(cause_hits_vi >= 35, "most VI duel/drama headlines must carry explicit cause/stakes (got %d/50)" % cause_hits_vi)
+
+
+func test_vietnamese_artifact_and_beast_drop_names_zero_english_leaks() -> void:
+	var loc_vi := _loc_vi()
+	var forbidden_en: Array[String] = ["hide of", "fang of", "scale of", "bone of", "tiger", "dragon", "wolf", "bear", "blueprint", "of the "]
+
+	# 1. Named item dict with bilingual name & named_key resolves to pure Vietnamese via items_named overlay.
+	var tiger_item := {
+		"id": "i_test_tiger",
+		"named": "ngt-thach-khau-tiger-hide",
+		"name": "Hide of the Thạch Khẩu Tiger (Thạch Khẩu Hổ Bì Giáp)",
+		"kind": "artifact",
+	}
+	var vi_tiger_dict: String = ItemFactory.localize_item_name(tiger_item, loc_vi, "vi")
+	assert_eq(vi_tiger_dict, "Thạch Khẩu Hổ Bì Giáp", "named tiger hide dict must resolve to pure VI overlay name")
+
+	# 2. Stripped raw English string `"Hide of the Thạch Khẩu Tiger"` (from legacy event text_params) resolves cleanly via reverse lookup!
+	var vi_tiger_raw: String = ItemFactory.localize_item_name("Hide of the Thạch Khẩu Tiger", loc_vi, "vi")
+	assert_eq(vi_tiger_raw, "Thạch Khẩu Hổ Bì Giáp", "raw English tiger hide title must reverse-resolve to pure VI name")
+
+	# 3. Procedural English beast-drop & blueprint names translate cleanly with ZERO English leaks.
+	var proc_inputs := [
+		"Hide of the Ngọc Sơn Tiger",
+		"Fang of the Azure Wolf",
+		"Scale of the Crimson Dragon",
+		"Bone of the Black Bear",
+		"Claw of the Iron Hawk",
+		"Hide of the Thạch Khẩu Tiger Blueprint (Đồ Phổ)",
+	]
+	for raw_in in proc_inputs:
+		var vi_out: String = ItemFactory.localize_item_name(raw_in, loc_vi, "vi")
+		assert_true(vi_out != "" and vi_out != raw_in, "VI must translate '%s' (got '%s')" % [raw_in, vi_out])
+		assert_false(_contains_any_ci(vi_out, forbidden_en), "VI artifact name leaked English word from '%s': '%s'" % [raw_in, vi_out])
+
+	# 4. End-to-end ProseComposer + GameQuery VI artifact event must NEVER output `"Trọng bảo Hide of the..."`.
+	var gd: GameData = TestFixtures.small_game_data(false)
+	var s: GameSession = TestFixtures.cached_session(
+		5260, {"mode": "roll", "name": "Quan Sát Giả", "gender": "male", "origin": "tan_tu"}, gd
+	)
+	var eid_art: String = s.db.log_event(
+		s.year, s.season, "artifact_claimed", "", [], [], [],
+		{
+			"newsworthy": true,
+			"text_key": "history.artifact_claimed_anon",
+			"text_params": {"item": "Hide of the Thạch Khẩu Tiger"},
+			"named_key": "ngt-thach-khau-tiger-hide",
+		}
+	)
+	GameQuery.register_l10n_provider(loc_vi)
+	var news_vi: Dictionary = GameQuery.event_news(s, 50, 0, "all")
+	var art_line_vi: String = ""
+	for row_v in Array(news_vi.get("news", [])):
+		if row_v is Dictionary and str((row_v as Dictionary).get("id", "")) == eid_art:
+			art_line_vi = str((row_v as Dictionary).get("text", ""))
+			break
+	assert_true(art_line_vi != "", "artifact event must appear in VI news feed")
+	assert_true(art_line_vi.contains("Thạch Khẩu Hổ Bì Giáp"), "VI artifact news must use pure VI item name: %s" % art_line_vi)
+	assert_false(_contains_any_ci(art_line_vi, forbidden_en), "VI artifact news must contain zero English words: %s" % art_line_vi)
+	s.shutdown()
+
+
 static func _measure_corpus_variety(headlines: Array[String], masked_headlines: Array[String] = []) -> Dictionary:
 	var n: int = headlines.size()
 	var use_masked: bool = masked_headlines.size() == n and n > 0
@@ -1246,3 +1441,70 @@ static func _prefix_stem(text: String, max_words: int = 3) -> String:
 			if take.size() >= max_words:
 				break
 	return " ".join(take)
+
+
+## Regression (P0-3): EN and VI MUST lock onto the exact same winning `echo_try`, `seed_eid`,
+## and location/sect wrap flags across 60 varied events, 3-word phrase repeats trigger echo,
+## betrayals/sworn bonds NEVER claim forbidden love under `hook_kind="courtship"`, and
+## `great_power_shift` (`sect_schism`) renders explicit schism headlines without duplicates.
+func test_en_vi_echo_parity_and_prose_contradiction_fixes() -> void:
+	assert_true(
+		ProseComposer.has_word_echo("Rivals argued, splitting the mountain gate, splitting the mountain gate over tribute."),
+		"has_word_echo must catch repeated 3-word phrases anywhere in the sentence"
+	)
+	assert_false(
+		ProseComposer.has_word_echo("Before the quiet of dawn, Elder Han forged a luminous sword."),
+		"clean literary sentence must not trip has_word_echo"
+	)
+
+	var test_specs: Array[Dictionary] = [
+		{"cid": "coloc_duel", "slots": {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "place": "Thanh Ngưu Trấn", "sect": "Thất Huyền Môn", "outcome": "victory"}},
+		{"cid": "coloc_betrayal", "slots": {"actor": "Mặc Cư Nhân", "target": "Hàn Lập", "place": "Thất Huyền Môn", "hook_kind": "courtship", "outcome": "betrayal"}},
+		{"cid": "coloc_bond", "slots": {"actor": "Hàn Lập", "target": "Trương Thiết", "place": "Gia Nguyên Thành", "hook_kind": "courtship", "outcome": "sworn"}},
+		{"cid": "sect_schism", "slots": {"sect": "Yểm Nguyệt Tông", "other_sect": "Thanh Lam Các", "kind": "succession"}},
+		{"cid": "great_power_shift", "slots": {"sect": "Hoàng Phong Cốc", "other_sect": "Linh Thú Sơn", "kind": "sect_schism"}},
+	]
+	for idx in 40:
+		var sp: Dictionary = test_specs[idx % test_specs.size()]
+		var eid: String = "ev_parity_%03d" % idx
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(null, str(sp["cid"]), sp["slots"] as Dictionary, eid, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(null, str(sp["cid"]), sp["slots"] as Dictionary, eid, "vi")
+		assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "EN & VI must select identical echo_try for %s" % eid)
+		assert_eq(str(en_m.get("seed_eid", "")), str(vi_m.get("seed_eid", "")), "EN & VI must share identical seed_eid for %s" % eid)
+		assert_eq(bool(en_m.get("use_place_wrap", false)), bool(vi_m.get("use_place_wrap", false)), "EN & VI must match use_place_wrap for %s" % eid)
+		assert_eq(bool(en_m.get("use_sect_wrap", false)), bool(vi_m.get("use_sect_wrap", false)), "EN & VI must match use_sect_wrap for %s" % eid)
+		var en_txt: String = str(en_m.get("text", ""))
+		var vi_txt: String = str(vi_m.get("text", ""))
+		assert_false(en_txt.contains("Toward crisp midnight"), "no nonsense 'Toward crisp midnight' opening")
+		assert_false(vi_txt.contains("Gần sáng nửa đêm") or vi_txt.contains("Gần đêm bình minh"), "no nonsense VI time-of-day opening")
+
+	# Betrayal & sworn_bond under hook_kind="courtship" must NEVER say "secret devotion" / "forbidden".
+	for bi in 20:
+		var bet_en: String = ProseComposer.compose_for_locale(
+			null, "coloc_betrayal",
+			{"actor": "A", "target": "B", "hook_kind": "courtship", "outcome": "betrayal"},
+			"bet_court_%d" % bi, "en"
+		).to_lower()
+		assert_false(bet_en.contains("secret devotion") or bet_en.contains("forbidden love"), "betrayal never claims secret devotion (%s)" % bet_en)
+		var sw_en: String = ProseComposer.compose_for_locale(
+			null, "coloc_bond",
+			{"actor": "A", "target": "B", "hook_kind": "courtship", "outcome": "sworn"},
+			"sworn_court_%d" % bi, "en"
+		).to_lower()
+		assert_false(sw_en.contains("secret devotion") or sw_en.contains("forbidden love"), "sworn bond never claims secret devotion (%s)" % sw_en)
+
+	# Great Power shift with `shift_kind="sect_schism"` (even if slot stored "default") must render schism prose.
+	var gp_ev := {
+		"id": "ev_gp_schism_1",
+		"type": "great_power_shift",
+		"data": {
+			"kind": "sect_schism",
+			"shift_kind": "sect_schism",
+			"sect_id": "s_parent",
+			"prev_sect_id": "s_split",
+			"prose": {"comp_id": "great_power_shift", "slots": {"kind": "default", "sect": "Hoàng Phong Cốc", "other_sect": "Thanh Phong Các"}},
+		},
+	}
+	var gp_en: String = ProseComposer.compose_event(null, gp_ev, null, "en")
+	assert_true(gp_en.contains("Thanh Phong Các"), "Great Power schism headline names splinter sect (%s)" % gp_en)
+	assert_true(gp_en.to_lower().contains("schism") or gp_en.to_lower().contains("splinter") or gp_en.to_lower().contains("seceded"), "Great Power schism headline states schism (%s)" % gp_en)

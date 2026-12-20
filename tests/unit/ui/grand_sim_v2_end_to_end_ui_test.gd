@@ -204,6 +204,13 @@ func test_observer_launch_defaults_finder_lenses_era_pill_meddle_and_compact_cor
 		drawer_left_x - win_right_x >= 300.0,
 		"Open map corridor between Finder (%.1f) and Drawer (%.1f) is %.1f px >= 300 px" % [win_right_x, drawer_left_x, drawer_left_x - win_right_x]
 	)
+	var compact_vis_rows: int = ms._character_finder_win.get_viewport_visible_row_count()
+	assert_true(
+		compact_vis_rows >= 4,
+		"720p compact CharacterFinderWindow beside GodModeDrawer shows >= 4 full rows (got %d)" % compact_vis_rows
+	)
+	var rb_btn_e2e: Button = ms._god_drawer.get_rollback_button()
+	assert_true(rb_btn_e2e != null and rb_btn_e2e.visible, "GodModeDrawer displays one-click Rollback button")
 	ms._close_god_drawer()
 
 	# 7. Clicking a live_dramas milestone pin opens CharacterWindow -> [Meddle] opens GodModeDrawer

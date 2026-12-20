@@ -38,7 +38,9 @@ const OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS := {
 	"watched_sect_war_or_treaty": true,
 	"watched_sect_succession_or_rebellion": true,
 	"world_catastrophe_or_cycle": true,
+	"watched_betrayal": true,
 	"watched_npc_arc_climax": true,
+	"watched_milestone": true,
 	"watched_npc_realm_breakthrough": true,
 	"watched_npc_major_bond": true,
 	"watched_arc_stage_advance": false,
@@ -336,6 +338,8 @@ static func parse_frontend_block(block: Variant, observer_cfg: Dictionary = {}) 
 			clean_ap["preset"] = str(raw_preset)
 		if str(clean_ap["preset"]) == "quiet":
 			clean_ap["great_power_shift"] = false
+			clean_ap["watched_betrayal"] = false
+			clean_ap["watched_milestone"] = false
 		if ap_in.get("spoiler_safe_duels", null) is bool:
 			clean_ap["spoiler_safe_duels"] = bool(ap_in["spoiler_safe_duels"])
 		for tk in OBSERVER_AUTO_PAUSE_TRIGGER_DEFAULTS.keys():
@@ -427,17 +431,34 @@ static func next_autosave_slot(saves_dir_path: String, ring_size: int, last_inde
 	return _next_ring_slot(saves_dir_path, "autosave_", ring_size, last_index)
 
 
+## Returns a portable `user://...` (or `res://...`) virtual save path for [param slot] under
+## [param saves_dir_path], NEVER leaking an OS absolute path or username into persisted metadata.
+static func virtual_save_path(saves_dir_path: String, slot: String) -> String:
+	var clean_slot: String = SaveStore.normalize_slot(slot)
+	var clean_dir: String = saves_dir_path.strip_edges()
+	if (
+		clean_dir == ""
+		or (not clean_dir.begins_with("user://") and not clean_dir.begins_with("res://"))
+		or clean_dir.contains("..")
+	):
+		clean_dir = "user://saves"
+	return clean_dir.path_join(clean_slot + ".json")
+
+
 ## Picks the next rotating pre-intervention God-Mode checkpoint slot in
-## `divine_checkpoint_1 -> divine_checkpoint_2 -> divine_checkpoint_3 -> divine_checkpoint_1`
-## based on [param observer_state]'s `divine_checkpoints` ring (`ADR-0017` §6.2).
-## Respects the wall-time throttle [param min_interval_sec] (default `120` s) unless
-## [param force_first] is true or no checkpoint exists yet; returns `""` when throttled.
+## `divine_checkpoint_<scope>_1 -> 2 -> 3 -> 1` (or legacy `divine_checkpoint_1..3` when
+## [param world_scope] is empty) based on [param observer_state]'s `divine_checkpoints` ring
+## (`ADR-0017` §6.2). Respects the wall-time throttle [param min_interval_sec] (default `120` s)
+## unless [param force_first] is true or no checkpoint exists yet; returns `""` when throttled.
 static func next_divine_checkpoint_slot(
 	observer_state: Dictionary,
 	now_unix: int = -1,
 	min_interval_sec: int = 120,
-	force_first: bool = false
+	force_first: bool = false,
+	world_scope: String = ""
 ) -> String:
+	var clean_scope: String = TextNorm.safe_slot_stem(world_scope.strip_edges(), 28) if world_scope.strip_edges() != "" else ""
+	var prefix: String = ("divine_checkpoint_%s_" % clean_scope) if clean_scope != "" else "divine_checkpoint_"
 	var raw_cps: Variant = observer_state.get("divine_checkpoints", [])
 	var cps: Array[Dictionary] = []
 	if raw_cps is Array:
@@ -445,7 +466,7 @@ static func next_divine_checkpoint_slot(
 			if raw_entry is Dictionary:
 				cps.append(raw_entry as Dictionary)
 	if cps.is_empty():
-		return "divine_checkpoint_1"
+		return "%s1" % prefix
 	var latest: Dictionary = cps[cps.size() - 1]
 	var latest_unix: int = int(latest.get("unix", 0))
 	for entry in cps:
@@ -458,15 +479,15 @@ static func next_divine_checkpoint_slot(
 	if not force_first and interval > 0 and latest_unix > 0 and (ts_now - latest_unix) < interval:
 		return ""
 	var latest_slot: String = str(latest.get("slot", "")).strip_edges().to_lower()
-	const PREFIX := "divine_checkpoint_"
-	if latest_slot.begins_with(PREFIX):
-		var suffix: String = latest_slot.substr(PREFIX.length())
+	var lower_prefix: String = prefix.to_lower()
+	if latest_slot.begins_with(lower_prefix):
+		var suffix: String = latest_slot.substr(lower_prefix.length())
 		if suffix.is_valid_int():
 			var idx: int = int(suffix)
 			if idx >= 1 and idx <= DEFAULT_DIVINE_CHECKPOINT_SLOTS:
 				var next_idx: int = (idx % DEFAULT_DIVINE_CHECKPOINT_SLOTS) + 1
-				return "%s%d" % [PREFIX, next_idx]
-	return "divine_checkpoint_1"
+				return "%s%d" % [prefix, next_idx]
+	return "%s1" % prefix
 
 
 ## Returns the canonical 1-click quick-branch save slot name (`"sandbox_branch_Y<year>S<season>"`).
@@ -636,6 +657,8 @@ static func execute_save_job(session: GameSession, req: Dictionary) -> Dictionar
 			"autosave": bool(req.get("autosave", false)),
 			"rows": build_save_rows(saves_dir_path, versions)
 		}
+	var is_divine_cp_req: bool = bool(req.get("divine_checkpoint", false))
+	var cp_state_hash: String = GameSession.compute_dict_state_hash(out) if is_divine_cp_req else ""
 	var sm_pre: Dictionary = Dictionary(req.get("sidecar_meta", {}))
 	var is_sandbox_save: bool = bool(sm_pre.get("sandbox_mode", false))
 	var frontend_snap: Variant = req.get("frontend", null)
@@ -687,6 +710,8 @@ static func execute_save_job(session: GameSession, req: Dictionary) -> Dictionar
 		"err": err,
 		"meta_err": meta_err,
 		"slot": actual_slot,
+		"path": virtual_save_path(saves_dir_path, actual_slot),
+		"state_hash": cp_state_hash,
 		"name": display_name,
 		"autosave": bool(req.get("autosave", false)),
 		"rows": build_save_rows(saves_dir_path, versions)

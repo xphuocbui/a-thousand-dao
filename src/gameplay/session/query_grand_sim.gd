@@ -12,6 +12,7 @@ extends RefCounted
 ## - Every returned Dictionary / Array is deep-copied before handoff to callers.
 
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
+const _QueryChronicle := preload("res://src/gameplay/session/query_chronicle.gd")
 const _DaoLineages := preload("res://src/gameplay/world/dao_lineages.gd")
 const _DynamicAges := preload("res://src/gameplay/world/dynamic_ages_engine.gd")
 const _WorldLedgers := preload("res://src/gameplay/world/world_ledgers.gd")
@@ -114,6 +115,10 @@ const _MILESTONE_LABELS := {
 		"found_branch_clan": "Branch Clan Founding",
 		"seclusion_trial": "Seclusion Trial",
 		"ruin_pilgrimage": "Ruin Pilgrimage",
+		"avenge_fallen_kin": "Avenge Fallen Kin",
+		"claim_sect_elder_seat": "Claim Sect Elder Seat",
+		"alchemy_grand_concoction": "Grand Alchemy Concoction",
+		"pilgrimage_holy_peak": "Holy Peak Pilgrimage",
 	},
 	"vi": {
 		"forge_signature_art_or_relic": "Tự Sáng Tuyệt Học Pháp Bảo",
@@ -122,6 +127,10 @@ const _MILESTONE_LABELS := {
 		"found_branch_clan": "Khai Lập Chi Tộc",
 		"seclusion_trial": "Bế Quan Lịch Luyện",
 		"ruin_pilgrimage": "Thám Hiểm Di Tích",
+		"avenge_fallen_kin": "Báo Thù Huyết Thân",
+		"claim_sect_elder_seat": "Tranh Vị Trưởng Lão",
+		"alchemy_grand_concoction": "Luyện Chế Cực Phẩm Linh Đan",
+		"pilgrimage_holy_peak": "Hành Hương Thánh Phong",
 	},
 }
 
@@ -193,6 +202,9 @@ static func find_characters(
 	var realm_max: int = int(filters.get("realm_max", -1))
 	var sect_filter: String = str(filters.get("sect_id", "")).strip_edges()
 	var trait_filter: String = str(filters.get("trait", "")).strip_edges().to_lower()
+	if trait_filter == "all" or trait_filter == "any":
+		trait_filter = ""
+	var drama_only: bool = bool(filters.get("drama_only", false))
 	var has_in_arc_f: bool = filters.has("in_arc")
 	var in_arc_f: bool = bool(filters.get("in_arc", false))
 	var has_unmarried_f: bool = filters.has("unmarried")
@@ -204,7 +216,9 @@ static func find_characters(
 	var sort_by: String = str(sort.get("by", sort.get("field", "realm_power"))).strip_edges().to_lower()
 	if sort_by == "" or sort_by == "power" or sort_by == "realm":
 		sort_by = "realm_power"
-	if not (sort_by in ["realm_power", "age", "memories", "name"]):
+	elif sort_by in ["rising", "rising_fastest", "momentum_score"]:
+		sort_by = "momentum"
+	if not (sort_by in ["realm_power", "age", "memories", "name", "momentum"]):
 		sort_by = "realm_power"
 	var default_dir: String = "asc" if sort_by == "name" else "desc"
 	var sort_dir: String = str(sort.get("dir", sort.get("order", default_dir))).strip_edges().to_lower()
@@ -221,13 +235,14 @@ static func find_characters(
 
 	var cache: Dictionary = _session_cache(s)
 	var page_cache: Dictionary = cache["pages"] as Dictionary
-	var page_key: String = "fc|%d|%s|%d|%d|%s|%s|%d|%d|%d|%d|%d|%s|%s|%s|%d|%d|%s|%d" % [
+	var page_key: String = "fc|%d|%s|%d|%d|%s|%s|%d|%d|%d|%d|%d|%d|%s|%s|%s|%d|%d|%s|%d" % [
 		1 if living_only else 0,
 		preset,
 		realm_min,
 		realm_max,
 		sect_filter,
 		trait_filter,
+		1 if drama_only else 0,
 		1 if has_in_arc_f else 0,
 		1 if in_arc_f else 0,
 		1 if has_unmarried_f else 0,
@@ -276,6 +291,7 @@ static func find_characters(
 		and realm_max < 0
 		and not has_sect_filter
 		and not need_trait
+		and not drama_only
 		and not has_in_arc_f
 		and not has_unmarried_f
 		and not watched_only
@@ -315,7 +331,8 @@ static func find_characters(
 					break
 	else:
 		# Lazy auxiliary structures built ONLY when a query actually needs them.
-		var arc_info_by_pid: Dictionary = _get_arc_info_map(s.db, cache) if (preset == "in_active_drama" or has_in_arc_f) else {}
+		var arc_info_by_pid: Dictionary = _get_arc_info_map(s.db, cache) if (preset == "in_active_drama" or has_in_arc_f or drama_only or sort_by == "momentum") else {}
+		var feud_by_pid: Dictionary = _get_recent_feud_set(s.db, cache, s.year) if drama_only else {}
 		var star_by_pid: Dictionary = _get_watched_star_map(s.db, cache) if watched_only else {}
 		if preset == "free_agents" or has_unmarried_f:
 			dao_lu_map = _get_dao_lu_set(s.db, cache)
@@ -341,7 +358,7 @@ static func find_characters(
 		var s2_ages: PackedFloat64Array = PackedFloat64Array()
 		var s2_dirty: PackedByteArray = PackedByteArray()
 		var pslot: Dictionary = {}
-		if preset == "rising_prodigies" or sort_by == "age":
+		if preset == "rising_prodigies" or sort_by == "age" or sort_by == "momentum":
 			has_dirty_age = s.db.has_dirty_ages()
 			if has_dirty_age:
 				s2_ages = s.db.s2_age_view()
@@ -361,9 +378,10 @@ static func find_characters(
 		var search_name_only_empty: bool = need_search and name_hits.is_empty() and not has_match_sects and not has_match_places
 
 		var matched_sk := PackedInt64Array()
-		var need_pid_in_loop: bool = is_prodigies or is_drama or is_free or has_in_arc_f or has_unmarried_f or watched_only
+		var need_pid_in_loop: bool = is_prodigies or is_drama or is_free or drama_only or has_in_arc_f or has_unmarried_f or watched_only
 		var r_lo: int = clampi(realm_min, 0, 7) if realm_min >= 0 else 0
 		var r_hi: int = clampi(realm_max, 0, 7) if realm_max >= 0 else 7
+		var cur_yr: int = s.year
 
 		if not search_name_only_empty:
 			if need_search and not has_match_sects and not has_match_places and name_hits.size() <= 256 and not is_top_titans:
@@ -384,12 +402,12 @@ static func find_characters(
 						continue
 					var pid: String = str(p["id"]) if need_pid_in_loop else ""
 					if not _row_passes_filters(
-						p, pid, r_i,
-						is_prodigies, is_drama, is_free,
+						p, pid, r_i, cur_yr,
+						is_prodigies, is_drama, is_free, drama_only,
 						has_sect_filter, sect_loose_only, sect_filter,
 						has_in_arc_f, in_arc_f, has_unmarried_f, unmarried_f,
 						watched_only, need_trait, trait_filter,
-						arc_info_by_pid, star_by_pid, dao_lu_map,
+						arc_info_by_pid, feud_by_pid, star_by_pid, dao_lu_map,
 						has_dirty_age, s2_ages, s2_dirty, pslot
 					):
 						continue
@@ -445,12 +463,12 @@ static func find_characters(
 										continue
 							var pid: String = str(p["id"]) if need_pid_in_loop else ""
 							if not _row_passes_filters(
-								p, pid, r,
-								is_prodigies, is_drama, is_free,
+								p, pid, r, cur_yr,
+								is_prodigies, is_drama, is_free, drama_only,
 								has_sect_filter, sect_loose_only, sect_filter,
 								has_in_arc_f, in_arc_f, has_unmarried_f, unmarried_f,
 								watched_only, need_trait, trait_filter,
-								arc_info_by_pid, star_by_pid, dao_lu_map,
+								arc_info_by_pid, feud_by_pid, star_by_pid, dao_lu_map,
 								has_dirty_age, s2_ages, s2_dirty, pslot
 							):
 								continue
@@ -482,12 +500,12 @@ static func find_characters(
 										continue
 							var pid: String = str(p["id"]) if need_pid_in_loop else ""
 							if not _row_passes_filters(
-								p, pid, r,
-								is_prodigies, is_drama, is_free,
+								p, pid, r, cur_yr,
+								is_prodigies, is_drama, is_free, drama_only,
 								has_sect_filter, sect_loose_only, sect_filter,
 								has_in_arc_f, in_arc_f, has_unmarried_f, unmarried_f,
 								watched_only, need_trait, trait_filter,
-								arc_info_by_pid, star_by_pid, dao_lu_map,
+								arc_info_by_pid, feud_by_pid, star_by_pid, dao_lu_map,
 								has_dirty_age, s2_ages, s2_dirty, pslot
 							):
 								continue
@@ -531,6 +549,22 @@ static func find_characters(
 							var aq: int = clampi(int(round(av * 10.0)), 0, 0x3FFFFFFF)
 							var k_age: int = aq if sort_asc else (0x3FFFFFFF - aq)
 							ikeys[mi] = (k_age << 22) | (mi & 0x3FFFFF)
+					elif sort_by == "momentum":
+						var ratings_tbl_m: Dictionary = s.db.table_view(RatingService.TABLE)
+						var has_r_m: bool = not ratings_tbl_m.is_empty()
+						for mi in total_count:
+							var sk_mo: int = matched_sk[mi]
+							var ci: int = sk_mo & 0x3FFFFF
+							var r_mo: int = 7 - ((sk_mo >> 54) & 7)
+							var p_mo: Dictionary = recs[ci] as Dictionary
+							var pid_mo: String = str(p_mo["id"])
+							var av_mo: float = _person_age_fast(p_mo, pid_mo, has_dirty_age, s2_ages, s2_dirty, pslot)
+							var m_score: float = _compute_momentum_score(
+								p_mo, pid_mo, r_mo, av_mo, cur_yr, ratings_tbl_m, has_r_m, arc_info_by_pid
+							)
+							var mq_i: int = clampi(int(round(m_score * 10.0)), 0, 0x3FFFFFFF)
+							var k_mo: int = mq_i if sort_asc else (0x3FFFFFFF - mq_i)
+							ikeys[mi] = (k_mo << 22) | (mi & 0x3FFFFF)
 					else:
 						for mi in total_count:
 							var sk_mi: int = matched_sk[mi]
@@ -576,6 +610,11 @@ static func find_characters(
 		"milestones": _MILESTONE_LABELS["vi" if is_vi_fc else "en"],
 	}
 	var now_s: int = s.season_index()
+	var now_y: int = s.year
+	var ratings_tbl_dto: Dictionary = s.db.table_view(RatingService.TABLE)
+	var has_ratings_dto: bool = not ratings_tbl_dto.is_empty()
+	var has_feud_dto_map: bool = drama_only or (cache.get("feud_by_pid", null) is Dictionary) or not tie_idx_ready
+	var feud_dto_map: Dictionary = _get_recent_feud_set(s.db, cache, now_y) if has_feud_dto_map else {}
 	var rows: Array[Dictionary] = []
 
 	for row_k in page_indices.size():
@@ -637,6 +676,19 @@ static func find_characters(
 			else _person_is_married_indexed(p, pid, s.db, people_tbl)
 		)
 
+		var mom_score: float = _compute_momentum_score(
+			p, pid, r_idx, age_v, now_y, ratings_tbl_dto, has_ratings_dto, arc_info_map
+		)
+		var has_dr: bool = (
+			_person_has_drama(p, pid, now_y, arc_info_map, feud_dto_map)
+			if has_feud_dto_map
+			else _person_has_drama_indexed(p, pid, now_y, arc_info_map, s.db)
+		)
+		var drama_label: String = ""
+		if has_dr and arc_label == "" and ms_label == "":
+			drama_label = _compute_drama_label(
+				p, pid, now_y, feud_dto_map, has_feud_dto_map, s.db, provider, locale_code, is_vi_fc
+			)
 		rows.append({
 			"id": pid,
 			"person_id": pid,
@@ -647,6 +699,9 @@ static func find_characters(
 			"stage": stg,
 			"realm_label": r_label,
 			"power_score": p_pow,
+			"momentum_score": mom_score,
+			"has_drama": has_dr,
+			"drama_label": drama_label,
 			"rating_rank": int(rank_map.get(ci, -1)),
 			"age": age_v,
 			"lifespan": span_v,
@@ -1394,7 +1449,9 @@ static func _build_lens_titans_relics(
 		if not omniscient and not _place_visible_fast(places_tbl[pl_r] as Dictionary, pl_r, know, p_loc):
 			continue
 		var iid: String = str(raw_iid)
-		var iname: String = str(it.get("name", it.get("named", iid))).strip_edges()
+		var iname: String = ItemFactory.localize_item_name(it, provider, locale_code, str(it.get("named", "")), db)
+		if iname == "":
+			iname = str(it.get("name", it.get("named", iid))).strip_edges()
 		var r_prio: int = 3 if is_unowned_lure else 1
 		var r_score: float = 0.9 if is_unowned_lure else 0.65
 		_merge_lens_pin(places_out, pl_r, _lens_color("#1E8E68", "#009E73", is_cb), r_score, "relic", iid, iname, r_prio)
@@ -1620,6 +1677,11 @@ static func character_biography_v2(
 		"found": false,
 		"person_id": clean_pid,
 		"memories": [],
+		"life_ledger": [],
+		"timeline": [],
+		"omitted_faded_ties_count": 0,
+		"signature_forged_item_name": "",
+		"founded_branch_clan": false,
 		"active_milestone": {
 			"active": false,
 			"visible": false,
@@ -1661,7 +1723,8 @@ static func character_biography_v2(
 
 	var cache: Dictionary = _session_cache(s)
 	var page_cache: Dictionary = cache["pages"] as Dictionary
-	var cache_key: String = "bio_v2|%s|%d|%s" % [clean_pid, 1 if omniscient else 0, locale_code]
+	var raw_ll_sz: int = (p["life_ledger"] as Array).size() if p.get("life_ledger") is Array else 0
+	var cache_key: String = "bio_v2|%s|%d|%s|%d|%d" % [clean_pid, 1 if omniscient else 0, locale_code, raw_ll_sz, db.count("events")]
 	var hit_v: Variant = page_cache.get(cache_key, null)
 	if hit_v is Dictionary:
 		return (hit_v as Dictionary).duplicate(true)
@@ -1736,7 +1799,12 @@ static func character_biography_v2(
 			elif sects_tbl.get(m_ref) is Dictionary and not slots.has("sect"):
 				slots["sect"] = str((sects_tbl[m_ref] as Dictionary).get("name", m_ref))
 			elif items_tbl.get(m_ref) is Dictionary and not slots.has("item"):
-				slots["item"] = str((items_tbl[m_ref] as Dictionary).get("name", m_ref))
+				var it_rec: Dictionary = items_tbl[m_ref] as Dictionary
+				slots["item"] = ItemFactory.localize_item_name(it_rec, provider, locale_code, str(it_rec.get("named_key", "")), db)
+		if slots.has("item"):
+			var raw_it_s: String = str(slots["item"]).strip_edges()
+			if raw_it_s != "":
+				slots["item"] = ItemFactory.localize_item_name(raw_it_s, provider, locale_code, str(slots.get("named_key", "")), db)
 		if slots.has("place_id") and not slots.has("place"):
 			var pl_r: String = str(slots["place_id"])
 			if places_tbl.get(pl_r) is Dictionary:
@@ -1843,10 +1911,72 @@ static func character_biography_v2(
 	var sumon_lin: Dictionary = _enrich_lineage_summary(tree_dto.get("su_mon_lineage", {}) as Dictionary, people_tbl, sects_tbl, prose_bank)
 	var bonus_dto: Dictionary = (tree_dto.get("bonus", {"cult_bonus": 0.0, "bt_bonus": 0.0}) as Dictionary).duplicate(true)
 
+	# 4. Merged Permanent Life Ledger + Live Biography Timeline (Backlog #3: gap-free, deduped,
+	#    no noisy passive `faded` tie stubs, bare `npc_event` stubs expanded, localized item names).
+	var raw_live_evs: Array = _QueryChronicle._collect_person_events(db, clean_pid)
+	var merged_evs: Array = _QueryChronicle._merge_life_ledger_into_events(db, p, clean_pid, raw_live_evs)
+	var timeline_out: Array[Dictionary] = []
+	var omitted_faded_count: int = 0
+	var is_en_bio: bool = not is_vi
+	var opts_with_loc: Dictionary = opts.duplicate(false)
+	if not opts_with_loc.has("locale"):
+		opts_with_loc["locale"] = locale_code
+	for raw_ev in merged_evs:
+		if not (raw_ev is Dictionary):
+			continue
+		var evd: Dictionary = raw_ev as Dictionary
+		if _QueryChronicle._is_noisy_faded_tie_end(evd):
+			omitted_faded_count += 1
+			continue
+		var ev_y: int = int(evd.get("year", 0))
+		var ev_sn: int = clampi(int(evd.get("season", 0)), 0, 3)
+		var ev_text: String = _QueryChronicle._render_event_display_text(db, evd, opts_with_loc, locale_code, is_en_bio)
+		if ev_text == "":
+			continue
+		var ev_data: Dictionary = evd.get("data", {}) as Dictionary if evd.get("data") is Dictionary else {}
+		var ev_places: Array = evd.get("places", []) as Array if evd.get("places") is Array else []
+		var ev_people: Array = evd.get("people", []) as Array if evd.get("people") is Array else []
+		var other_pid: String = ""
+		for pp_v in ev_people:
+			var pp_s: String = str(pp_v).strip_edges()
+			if pp_s != "" and pp_s != clean_pid:
+				other_pid = pp_s
+				break
+		var it_disp: String = ""
+		var raw_it_n: String = str(ev_data.get("item_name", "")).strip_edges()
+		if raw_it_n != "":
+			it_disp = ItemFactory.localize_item_name(raw_it_n, provider, locale_code, str(ev_data.get("named_key", "")), db)
+		var sn_lbl: String = _SEASON_LABELS_VI[ev_sn] if is_vi else _SEASON_LABELS_EN[ev_sn]
+		timeline_out.append({
+			"id": str(evd.get("id", "")),
+			"year": ev_y,
+			"season": ev_sn,
+			"season_label": sn_lbl,
+			"kind": str(evd.get("type", "")),
+			"text": ev_text,
+			"source": (
+				"life_ledger"
+				if bool(evd.get("_from_life_ledger", ev_data.get("_from_life_ledger", ev_data.get("from_life_ledger", false))))
+				else "event"
+			),
+			"importance_tier": _QueryChronicle.event_importance_tier(evd),
+			"place_id": str(ev_places[0]) if not ev_places.is_empty() else "",
+			"other_id": other_pid,
+			"item_name": it_disp,
+		})
+
+	var sig_forged_name: String = _QueryChronicle.resolve_signature_forged_item_name(db, p, clean_pid, opts_with_loc, locale_code)
+	var founded_branch: bool = _QueryChronicle.has_founded_branch_clan(db, p, clean_pid)
+
 	var out := {
 		"found": true,
 		"person_id": clean_pid,
 		"memories": memories_out,
+		"life_ledger": timeline_out,
+		"timeline": timeline_out.duplicate(true),
+		"omitted_faded_ties_count": omitted_faded_count,
+		"signature_forged_item_name": sig_forged_name,
+		"founded_branch_clan": founded_branch,
 		"active_milestone": active_ms,
 		"lineage_tree": tree_dto,
 		"dao_lineage": primary_lin,
@@ -1878,6 +2008,7 @@ static func _session_cache(s: GameSession) -> Dictionary:
 		"folded_sects": null,
 		"folded_places": null,
 		"arc_info_by_pid": null,
+		"feud_by_pid": null,
 		"star_by_pid": null,
 		"dao_lu_set": null,
 	}
@@ -2185,9 +2316,11 @@ static func _row_passes_filters(
 	p: Dictionary,
 	pid: String,
 	r_i: int,
+	cur_yr: int,
 	is_prodigies: bool,
 	is_drama: bool,
 	is_free: bool,
+	drama_only: bool,
 	has_sect_filter: bool,
 	sect_loose_only: bool,
 	sect_filter: String,
@@ -2199,6 +2332,7 @@ static func _row_passes_filters(
 	need_trait: bool,
 	trait_filter: String,
 	arc_info_by_pid: Dictionary,
+	feud_by_pid: Dictionary,
 	star_by_pid: Dictionary,
 	dao_lu_map: Dictionary,
 	has_dirty_age: bool,
@@ -2239,6 +2373,10 @@ static func _row_passes_filters(
 			if _person_is_married(p, pid, dao_lu_map):
 				return false
 
+	if drama_only:
+		if not _person_has_drama(p, pid, cur_yr, arc_info_by_pid, feud_by_pid):
+			return false
+
 	if has_sect_filter:
 		var sid_f: Variant = p.get("sect_id", "")
 		var sid_s: String = sid_f as String if sid_f is String else ""
@@ -2272,6 +2410,314 @@ static func _row_passes_filters(
 			return false
 
 	return true
+
+
+## Computes deterministic `"Rising Fastest"` momentum score (`Backlog #9`):
+## rewards young realm-for-age velocity, high potential/prodigy flags, recent breakthroughs &
+## defining `life_ledger` / memory beats, positive rating delta, and active arcs/milestones —
+## while dampening stagnant old titans so rising youths & breakout contenders surface first.
+static func _compute_momentum_score(
+	p: Dictionary,
+	pid: String,
+	r_idx: int,
+	age_v: float,
+	now_y: int,
+	ratings_tbl: Dictionary,
+	has_ratings: bool,
+	arc_info_by_pid: Dictionary
+) -> float:
+	var eff_age: float = maxf(16.0, age_v)
+	var stg: float = clampf(float(p.get("stage", 0)), 0.0, 3.0)
+	var realm_progress: float = float(r_idx) + 0.5 + stg * 0.22
+	var velocity: float = realm_progress * (65.0 / eff_age) * 22.0
+
+	var pot: float = clampf(float(p.get("potential", p.get("talent_score", 0.0))), 0.0, 1.5)
+	var talent_bonus: float = pot * 30.0
+	if p.get("evergreen_prodigy") == true:
+		talent_bonus += 18.0
+	if eff_age <= 45.0 and r_idx >= 1:
+		talent_bonus += 16.0
+	elif eff_age <= 90.0 and r_idx >= 2:
+		talent_bonus += 12.0
+
+	var rating_bonus: float = 0.0
+	if has_ratings:
+		var r_rec_v: Variant = ratings_tbl.get(pid)
+		if r_rec_v is Dictionary:
+			var r_rec: Dictionary = r_rec_v as Dictionary
+			rating_bonus += clampf(float(r_rec.get("offset", 0.0)), -15.0, 80.0) * 0.65
+			rating_bonus += clampf(float(r_rec.get("delta", 0.0)), 0.0, 60.0) * 0.85
+	var p_delta: float = float(p.get("rating_delta", p.get("recent_rating_delta", 0.0)))
+	if p_delta > 0.0:
+		rating_bonus += clampf(p_delta, 0.0, 60.0) * 0.85
+
+	var agency_bonus: float = 0.0
+	var has_arc: bool = arc_info_by_pid.has(pid)
+	var ag_v: Variant = p.get("agent", null)
+	if ag_v is Dictionary:
+		var ag_d: Dictionary = ag_v as Dictionary
+		var aid_v: Variant = ag_d.get("arc_id", "")
+		if not has_arc and aid_v is String and not (aid_v as String).is_empty():
+			has_arc = true
+		var ms_v: Variant = ag_d.get("milestone", null)
+		if ms_v is Dictionary and not (ms_v as Dictionary).is_empty():
+			agency_bonus += 18.0
+	if has_arc:
+		agency_bonus += 22.0
+
+	var recent_bonus: float = 0.0
+	var saw_recent_bt: bool = false
+	var ll_v: Variant = p.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if not (raw_e is Dictionary):
+				continue
+			var ed: Dictionary = raw_e as Dictionary
+			var ey: int = int(ed.get("y", ed.get("year", -9999)))
+			if now_y - ey > 15 or ey > now_y + 1:
+				continue
+			var ek: String = str(ed.get("kind", "")).strip_edges().to_lower()
+			if ek in ["breakthrough", "realm_breakthrough", "tick_breakthrough", "ht_ascended"]:
+				recent_bonus += 28.0
+				saw_recent_bt = true
+			elif ek in [
+				"relic_forged", "forged_relic", "forged_art", "relic_claimed", "lineage_founded",
+				"arc_climax", "elder_coup", "usurped_elder", "claim_sect_elder_seat",
+				"avenge_fallen_kin", "alchemy_grand_concoction", "pilgrimage_holy_peak",
+				"duel_upset", "duel_lethal",
+			]:
+				recent_bonus += 16.0
+			else:
+				recent_bonus += 6.0
+	var mem_v: Variant = p.get("memories", null)
+	if mem_v is Array:
+		for raw_m in mem_v as Array:
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			var my: int = int(md.get("yr", -9999))
+			if now_y - my > 15 or my > now_y + 1:
+				continue
+			var mk: String = str(md.get("kind", "")).strip_edges().to_lower()
+			if mk == "realm_breakthrough":
+				if not saw_recent_bt:
+					recent_bonus += 26.0
+					saw_recent_bt = true
+			elif mk in ["relic_claim", "arc_climax", "milestone_complete", "betrayal", "duel_upset"]:
+				recent_bonus += 12.0
+			else:
+				recent_bonus += 4.0
+	var last_bt_y: int = int(p.get("last_breakthrough_year", -9999))
+	if not saw_recent_bt and last_bt_y > 0 and (now_y - last_bt_y) <= 12:
+		recent_bonus += 26.0
+	recent_bonus = minf(recent_bonus, 95.0)
+
+	var total: float = velocity + talent_bonus + rating_bonus + agency_bonus + recent_bonus
+	if eff_age > 200.0 and recent_bonus <= 0.0 and agency_bonus <= 0.0:
+		total *= 0.35
+	return round(maxf(0.0, total) * 10.0) * 0.1
+
+
+static func _person_has_drama_core(
+	p: Dictionary, pid: String, now_y: int, arc_info_by_pid: Dictionary
+) -> bool:
+	if arc_info_by_pid.has(pid):
+		return true
+	var ag_v: Variant = p.get("agent", null)
+	if ag_v is Dictionary:
+		var ag_d: Dictionary = ag_v as Dictionary
+		var aid_v: Variant = ag_d.get("arc_id", "")
+		if aid_v is String and not (aid_v as String).is_empty():
+			return true
+		var ms_v: Variant = ag_d.get("milestone", null)
+		if ms_v is Dictionary and not (ms_v as Dictionary).is_empty():
+			return true
+	var lfy: int = int(p.get("last_feud_year", -9999))
+	if lfy > 0 and (now_y - lfy) <= 10:
+		return true
+	var lby: int = int(p.get("last_betrayal_year", -9999))
+	if lby > 0 and (now_y - lby) <= 10:
+		return true
+	var mem_v: Variant = p.get("memories", null)
+	if mem_v is Array:
+		for raw_m in mem_v as Array:
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			var my: int = int(md.get("yr", -9999))
+			if now_y - my > 10:
+				continue
+			var mk: String = str(md.get("kind", "")).strip_edges().to_lower()
+			if mk in ["betrayal", "mentor_betrayal", "feud", "blood_vendetta", "duel_loss", "bereavement", "arc_climax", "sect_expulsion"]:
+				return true
+	var ll_v: Variant = p.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if not (raw_e is Dictionary):
+				continue
+			var ed: Dictionary = raw_e as Dictionary
+			var ey: int = int(ed.get("y", ed.get("year", -9999)))
+			if now_y - ey > 10:
+				continue
+			var ek: String = str(ed.get("kind", "")).strip_edges().to_lower()
+			if ek in ["betrayal", "mentor_betrayal", "feud", "duel_lethal", "elder_coup", "arc_climax", "avenge_fallen_kin", "bereavement"]:
+				return true
+	return false
+
+
+static func _person_has_drama(
+	p: Dictionary, pid: String, now_y: int, arc_info_by_pid: Dictionary, feud_by_pid: Dictionary
+) -> bool:
+	if feud_by_pid.has(pid):
+		return true
+	return _person_has_drama_core(p, pid, now_y, arc_info_by_pid)
+
+
+static func _person_has_drama_indexed(
+	p: Dictionary, pid: String, now_y: int, arc_info_by_pid: Dictionary, db: WorldDB
+) -> bool:
+	if _person_has_drama_core(p, pid, now_y, arc_info_by_pid):
+		return true
+	var hooks: Dictionary = db.hook_ties_view_of(pid)
+	for raw_t in hooks.values():
+		if not (raw_t is Dictionary):
+			continue
+		if _tie_is_recent_feud(raw_t as Dictionary, now_y):
+			return true
+	return false
+
+
+static func _compute_drama_label(
+	p: Dictionary,
+	pid: String,
+	now_y: int,
+	feud_by_pid: Dictionary,
+	has_feud_map: bool,
+	db: WorldDB,
+	provider: Object,
+	locale_code: String,
+	is_vi: bool
+) -> String:
+	var has_betrayal: bool = false
+	var has_feud: bool = false
+	var lby: int = int(p.get("last_betrayal_year", -9999))
+	if lby > 0 and (now_y - lby) <= 10:
+		has_betrayal = true
+	var lfy: int = int(p.get("last_feud_year", -9999))
+	if lfy > 0 and (now_y - lfy) <= 10:
+		has_feud = true
+	if not has_betrayal:
+		var mem_v: Variant = p.get("memories", null)
+		if mem_v is Array:
+			for raw_m in mem_v as Array:
+				if not (raw_m is Dictionary):
+					continue
+				var md: Dictionary = raw_m as Dictionary
+				var my: int = int(md.get("yr", -9999))
+				if now_y - my > 10:
+					continue
+				var mk: String = str(md.get("kind", "")).strip_edges().to_lower()
+				if mk in ["betrayal", "mentor_betrayal"]:
+					has_betrayal = true
+					break
+				if mk in ["feud", "blood_vendetta"]:
+					has_feud = true
+	if not has_betrayal:
+		var ll_v: Variant = p.get("life_ledger", null)
+		if ll_v is Array:
+			for raw_e in ll_v as Array:
+				if not (raw_e is Dictionary):
+					continue
+				var ed: Dictionary = raw_e as Dictionary
+				var ey: int = int(ed.get("y", ed.get("year", -9999)))
+				if now_y - ey > 10:
+					continue
+				var ek: String = str(ed.get("kind", "")).strip_edges().to_lower()
+				if ek in ["betrayal", "mentor_betrayal"]:
+					has_betrayal = true
+					break
+				if ek in ["feud", "avenge_fallen_kin"]:
+					has_feud = true
+	if has_betrayal:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.drama.recent_betrayal", locale_code, "Recent Betrayal", "Phản Bội Gần Đây"
+		)
+	if not has_feud:
+		if has_feud_map:
+			has_feud = feud_by_pid.has(pid)
+		elif db != null:
+			var hooks: Dictionary = db.hook_ties_view_of(pid)
+			for raw_t in hooks.values():
+				if raw_t is Dictionary and _tie_is_recent_feud(raw_t as Dictionary, now_y):
+					has_feud = true
+					break
+	if has_feud:
+		return _l10n_t_for_locale(
+			provider, "ui.finder.drama.active_feud", locale_code, "Active Feud", "Thù Oán"
+		)
+	return _l10n_t_for_locale(
+		provider, "ui.finder.drama.recent_clash", locale_code, "Recent Clash", "Giao Tranh Gần Đây"
+	)
+
+
+static func _l10n_t_for_locale(
+	provider: Object, key: String, locale_code: String, fb_en: String, fb_vi: String
+) -> String:
+	var is_vi: bool = locale_code.begins_with("vi")
+	if provider != null and provider.has_method(&"has_key") and bool(provider.call(&"has_key", key)):
+		var active_loc: String = (
+			str(provider.call(&"active_locale")).strip_edges().to_lower()
+			if provider.has_method(&"active_locale")
+			else ""
+		)
+		var want_lang: String = locale_code.to_lower().get_slice("_", 0).get_slice("-", 0)
+		var active_lang: String = active_loc.get_slice("_", 0).get_slice("-", 0)
+		if active_loc == "" or active_lang == want_lang or (locale_code == "en_pseudo" and active_loc == "en_pseudo"):
+			var tr_v: String = str(provider.call(&"t", key)).strip_edges()
+			if tr_v != "" and not tr_v.begins_with("[MISSING:"):
+				return tr_v
+	return fb_vi if is_vi else fb_en
+
+
+static func _tie_is_recent_feud(td: Dictionary, now_y: int) -> bool:
+	var pin_v: Variant = td.get("pin", null)
+	var has_feud_pin: bool = false
+	if pin_v is Dictionary:
+		var pd: Dictionary = pin_v as Dictionary
+		if pd.has("feud") or pd.has("blood_feud") or pd.has("betrayed") or pd.has("nemesis"):
+			has_feud_pin = true
+	if not has_feud_pin:
+		var k_s: String = str(td.get("kind", "")).strip_edges().to_lower()
+		if k_s in ["feud", "blood_feud", "betrayal", "nemesis"]:
+			has_feud_pin = true
+	if not has_feud_pin:
+		return false
+	var fy: int = int(td.get("updated_year", td.get("created_year", td.get("year", -1))))
+	if fy > 0 and (now_y - fy) > 10:
+		return false
+	return true
+
+
+static func _get_recent_feud_set(db: WorldDB, cache: Dictionary, now_y: int) -> Dictionary:
+	var cached_v: Variant = cache.get("feud_by_pid", null)
+	if cached_v is Dictionary:
+		return cached_v as Dictionary
+	var feud_set: Dictionary = {}
+	var ties_tbl: Dictionary = db.table_view("ties")
+	for raw_t in ties_tbl.values():
+		if not (raw_t is Dictionary):
+			continue
+		var td: Dictionary = raw_t as Dictionary
+		if not _tie_is_recent_feud(td, now_y):
+			continue
+		var ta: String = str(td.get("a", "")).strip_edges()
+		var tb: String = str(td.get("b", "")).strip_edges()
+		if ta != "":
+			feud_set[ta] = true
+		if tb != "":
+			feud_set[tb] = true
+	cache["feud_by_pid"] = feud_set
+	return feud_set
 
 
 ## Builds the raw `"\n"`-joined name blob ONCE per revision (ZERO bulk lowercase/replace copies)

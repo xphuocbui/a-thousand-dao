@@ -2808,6 +2808,7 @@ func _render_ledger_chart_card(payload: Dictionary) -> void:
 	var mode_flow := _UI.hflow(card, 6, 4, "LedgerChartModeRow")
 	var mode_specs := [
 		[_ChartCanvas.MODE_POP_REALMS, _gl("chart_mode_pop", "Population & Realms")],
+		[_ChartCanvas.MODE_HIGH_REALMS, _gl("chart_mode_high_realms", "High Realms (CF / NS / DT)")],
 		[_ChartCanvas.MODE_TOP_SECTS, _gl("chart_mode_sects", "Great Power Sects")],
 		[_ChartCanvas.MODE_ECONOMY_WARS, _gl("chart_mode_economy", "Economy & Wars")],
 	]

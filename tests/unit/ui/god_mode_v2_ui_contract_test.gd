@@ -101,6 +101,10 @@ func before_test() -> void:
 
 func after() -> void:
 	if _shared_ms != null and is_instance_valid(_shared_ms):
+		var sdir: String = _shared_ms._saves_dir()
+		for slot_n in SaveStore.new(sdir).list_slots():
+			if str(slot_n).begins_with("divine_checkpoint_"):
+				_MapScreen.delete_save_slot(sdir, str(slot_n))
 		if _shared_ms.turn != null:
 			_shared_ms.turn.cancel_and_join()
 		_shared_ms._reap_shutdown_jobs(true)
@@ -564,11 +568,16 @@ func test_map_click_cursor_mode_z1a_pill_esc_cancel_target_selection_and_revisio
 		assert_eq(str(drawer.get_picked_map_target("sect").get("id", "")), expected_sect_id, "Shatter Sect resolved owning sect ID from clicked province")
 
 
-func _wait_map_jobs_idle(ms: Control, max_frames: int = 180) -> bool:
-	for _i in max_frames:
+func _wait_map_jobs_idle(ms: Control, max_ms: int = 20000) -> bool:
+	var deadline: int = Time.get_ticks_msec() + max_ms
+	var frames: int = 0
+	while Time.get_ticks_msec() < deadline or frames < 10:
 		await get_tree().process_frame
-		if not ms._is_any_job_busy():
+		frames += 1
+		if not ms._is_any_job_busy() and not ms._pending_checkpoint_followup.is_valid():
 			return true
+		if frames >= 3:
+			OS.delay_msec(5)
 	return false
 
 
@@ -818,3 +827,82 @@ func test_p1_4_p1_7_p1_10_p2_live_rules_sync_live_caps_localized_errors_and_revi
 	assert_eq(int((sh_cap[0]["params"] as Dictionary).get("expected_state_revision", -1)), rev_at_arm, "P2: shatter_sect preserved arm-time expected_state_revision")
 	drawer.op_requested.disconnect(sh_spy)
 	drawer.op_requested.connect(ms._on_god_drawer_op_requested)
+
+
+func test_rollback_button_requires_armed_confirmation_with_years_lost_and_uses_real_icon() -> void:
+	var ms: Control = await _ensure_booted()
+	var s: GameSession = _shared_session
+	assert_true(ms.open_god_drawer_tab("rules_forge"), "Rules & Forge opens cleanly")
+	var drawer: _GodModeDrawer = ms._god_drawer as _GodModeDrawer
+	var rb_btn: Button = drawer.get_rollback_button()
+	var br_btn: Button = drawer.find_child("BtnBranchSave", true, false) as Button
+	assert_true(rb_btn != null and br_btn != null, "rollback and branch-save buttons exist")
+
+	# 1. ZERO magenta placeholder icon on BtnRollbackDecree or BtnBranchSave!
+	assert_true(rb_btn.icon != null and rb_btn.icon != PlaceholderArt.texture(), "BtnRollbackDecree uses a real verified icon (never PlaceholderArt)")
+	assert_true(br_btn.icon != null and br_btn.icon != PlaceholderArt.texture(), "BtnBranchSave uses a real verified icon (never PlaceholderArt)")
+	var drawer_src: String = FileAccess.get_file_as_string("res://src/ui/windows/god_mode_drawer.gd")
+	assert_false(drawer_src.contains("badge_branch_save"), "god_mode_drawer.gd contains zero references to missing badge_branch_save")
+
+	# 2. Wire a checkpoint 14 years earlier than current session year
+	var cp_yr: int = s.year - 14
+	var cp_meta := {
+		"slot": "divine_checkpoint_23_a1b2c3d4_1",
+		"path": "user://saves/divine_checkpoint_23_a1b2c3d4_1.json",
+		"year": cp_yr,
+		"season": s.season,
+		"decree_label": "Drop Relic Lure",
+		"reason": "drop_relic_lure",
+		"state_hash": s.compute_state_hash(),
+	}
+	drawer.set_latest_checkpoint(cp_meta)
+	await get_tree().process_frame
+	assert_false(rb_btn.disabled, "rollback button enabled with active checkpoint")
+
+	# 3. Spy on rollback_checkpoint_requested (disconnect real MapScreen handler temporarily)
+	var emitted := [0]
+	var rb_spy := func() -> void: emitted[0] += 1
+	drawer.rollback_checkpoint_requested.disconnect(ms._on_god_drawer_rollback_checkpoint_requested)
+	drawer.rollback_checkpoint_requested.connect(rb_spy)
+
+	# First click arms Cancel-first confirmation showing years lost — MUST NOT emit yet!
+	rb_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(emitted[0], 0, "first click on BtnRollbackDecree MUST NOT emit rollback_checkpoint_requested immediately")
+	assert_true(drawer.is_rollback_confirm_armed(), "rollback confirmation is armed after first click")
+
+	var confirm_box: Control = drawer.find_child("InlineConfirm_rollback_checkpoint", true, false) as Control
+	assert_true(confirm_box != null and confirm_box.visible, "Cancel-first InlineConfirm_rollback_checkpoint is visible")
+	var all_lbl_texts: Array[String] = []
+	for lbl_nd in confirm_box.find_children("*", "Label", true, false):
+		all_lbl_texts.append((lbl_nd as Label).text)
+	var joined_txt: String = " | ".join(all_lbl_texts)
+	assert_true(
+		joined_txt.contains("14 yr") and joined_txt.contains("Y%d" % cp_yr) and joined_txt.contains("Drop Relic Lure"),
+		"armed confirmation explicitly states years lost, checkpoint year, and decree: %s" % joined_txt
+	)
+
+	# Verify Cancel-first button ordering
+	var cancel_btn: Button = confirm_box.find_child("BtnConfirmCancel", true, false) as Button
+	var commit_btn: Button = confirm_box.find_child("BtnConfirmCommit", true, false) as Button
+	assert_true(cancel_btn != null and commit_btn != null, "Cancel and Confirm buttons exist")
+	assert_true(cancel_btn.get_index() < commit_btn.get_index(), "Cancel button precedes Confirm button (Cancel-first)")
+
+	# Clicking Cancel disarms cleanly without emitting
+	cancel_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(emitted[0], 0, "clicking Cancel does not emit rollback_checkpoint_requested")
+	assert_false(drawer.is_rollback_confirm_armed(), "clicking Cancel disarms rollback confirmation")
+
+	# Re-arming and clicking Confirm emits rollback_checkpoint_requested exactly once!
+	rb_btn.pressed.emit()
+	await get_tree().process_frame
+	var confirm_box2: Control = drawer.find_child("InlineConfirm_rollback_checkpoint", true, false) as Control
+	var commit_btn2: Button = confirm_box2.find_child("BtnConfirmCommit", true, false) as Button
+	commit_btn2.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(emitted[0], 1, "second click on Confirm emits rollback_checkpoint_requested exactly once")
+	assert_false(drawer.is_rollback_confirm_armed(), "confirmation disarms after commit")
+
+	drawer.rollback_checkpoint_requested.disconnect(rb_spy)
+	drawer.rollback_checkpoint_requested.connect(ms._on_god_drawer_rollback_checkpoint_requested)

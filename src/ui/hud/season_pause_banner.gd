@@ -58,11 +58,15 @@ const TRIGGER_CATEGORY_META := {
 	"watched_sect_succession_or_rebellion": ["badge_cat_era", "ui.observer.cat_sect_fate", "Sect Fate"],
 	"world_catastrophe_or_cycle": ["badge_cat_relic", "ui.observer.cat_world_cycle", "World Cycle"],
 	"watched_npc_arc_climax": ["seal_thien_dao", "ui.observer.cat_arc_climax", "Drama Climax"],
+	"watched_betrayal": ["badge_cat_bond", "grand_sim_ledger.ap_cat_betrayal", "Betrayal"],
+	"watched_milestone": ["badge_cat_realm", "grand_sim_ledger.ap_cat_milestone", "Milestone"],
 	"watched_npc_realm_breakthrough": ["badge_cat_realm", "ui.observer.cat_breakthrough", "Breakthrough"],
 	"watched_npc_major_bond": ["badge_cat_bond", "ui.observer.cat_bond", "Bond"],
 	"watched_arc_stage_advance": ["seal_thien_dao", "ui.observer.cat_arc_stage", "Drama Beat"],
 	"world_artifact_forged_or_claimed": ["badge_cat_relic", "ui.observer.cat_relic", "Relic"],
 	"world_era_change": ["badge_cat_era", "ui.observer.cat_era", "Era"],
+	"era_shift": ["badge_cat_era", "grand_sim_ledger.ap_cat_era_shift", "Era Shift"],
+	"great_power_shift": ["medal_rank_1_gold", "grand_sim_ledger.ap_cat_great_power", "Great Power"],
 	"run_until_target_reached": ["badge_clock_run_until", "ui.observer.cat_target", "Target"],
 }
 
@@ -288,6 +292,11 @@ func _loc() -> Loc:
 
 func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	var l: Loc = _loc()
+	if l != null and key.begins_with("grand_sim_ledger."):
+		var rec_id: String = key.substr("grand_sim_ledger.".length())
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", rec_id, "name")
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
 	if l != null and l.has_key(key):
 		return l.t(key, params)
 	var tpl: String = fallback if fallback != "" else key

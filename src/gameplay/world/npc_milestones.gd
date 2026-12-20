@@ -37,13 +37,17 @@ const _NAME_CORE_MOD: int = 12
 const _NAME_SUFFIX_MOD: int = 8
 const _LINEAGE_STYLE_MOD: int = 4
 
-## Canonical 6 personal milestone kinds.
+## Canonical 10 personal milestone kinds (6 legacy + 4 personality-expressive additions).
 const KIND_FORGE_ART_OR_RELIC := "forge_signature_art_or_relic"
 const KIND_TAKE_PROTEGE := "take_protege"
 const KIND_USURP_ELDER := "usurp_elder_seat"
 const KIND_FOUND_BRANCH_CLAN := "found_branch_clan"
 const KIND_SECLUSION_TRIAL := "seclusion_trial"
 const KIND_RUIN_PILGRIMAGE := "ruin_pilgrimage"
+const KIND_AVENGE_FALLEN_KIN := "avenge_fallen_kin"
+const KIND_CLAIM_SECT_ELDER_SEAT := "claim_sect_elder_seat"
+const KIND_ALCHEMY_GRAND_CONCOCTION := "alchemy_grand_concoction"
+const KIND_PILGRIMAGE_HOLY_PEAK := "pilgrimage_holy_peak"
 
 const ALL_KINDS: PackedStringArray = [
 	KIND_FORGE_ART_OR_RELIC,
@@ -52,7 +56,41 @@ const ALL_KINDS: PackedStringArray = [
 	KIND_FOUND_BRANCH_CLAN,
 	KIND_SECLUSION_TRIAL,
 	KIND_RUIN_PILGRIMAGE,
+	KIND_AVENGE_FALLEN_KIN,
+	KIND_CLAIM_SECT_ELDER_SEAT,
+	KIND_ALCHEMY_GRAND_CONCOCTION,
+	KIND_PILGRIMAGE_HOLY_PEAK,
 ]
+
+const _FORGED_ART_PREFIXES: PackedStringArray = [
+	"Azure", "Crimson", "Jade", "Void", "Starfall", "Cloud", "Frost", "Thunder",
+	"Radiant", "Obsidian", "Gilded", "Misty",
+]
+const _FORGED_ART_CORES: PackedStringArray = [
+	"Lotus", "Dragon", "Phoenix", "Crane", "Tiger", "River", "Mountain", "Gale",
+	"Moon", "Sun", "Pine", "Plum",
+]
+const _FORGED_ART_SUFFIXES: PackedStringArray = [
+	"Sword Scripture", "Palm Canon", "Breath Sutra", "Dao Mantra",
+	"Soul Method", "Fist Manual", "Sabre Form", "Mind Codex",
+]
+const _FORGED_RELIC_PREFIXES: PackedStringArray = [
+	"Crimson", "Azure", "Starlight", "Void", "Frost", "Thunder", "Gilded", "Moonlit",
+	"Obsidian", "Spirit", "Cloud", "Celestial",
+]
+const _FORGED_RELIC_CORES: PackedStringArray = [
+	"Jade", "Lotus", "Phoenix", "Dragon", "Bronze", "Crystal", "Amber", "Cinnabar",
+	"Silver", "Coral", "Crane", "Tortoise",
+]
+const _FORGED_RELIC_SUFFIXES: PackedStringArray = [
+	"Mirror", "Bell", "Cauldron", "Seal", "Blade", "Sword",
+	"Pagoda", "Banner",
+]
+
+const _DEFAULT_CADENCE_SCALE: float = 0.48
+const _DEFAULT_DEADZONE_START: int = 32
+const _DEFAULT_DEADZONE_END: int = 56
+const _NPC_AGENCY_JSON_PATH: String = "res://assets/data/npc_agency.json"
 
 const _ELDER_USURP_PROMOTION := {
 	"ngoai_mon": "noi_mon",
@@ -99,6 +137,7 @@ const _TIER1_LULL_EXTRA_SEASONS: int = 0
 static var _ms_cache_by_db: Dictionary = {}
 static var _ms_cfg_gd_ref: Variant = null
 static var _ms_cfg_cached: Dictionary = {}
+static var _ms_fallback_json_cfg: Dictionary = {}
 
 
 ## Evicts per-WorldDB milestone scheduler caches for [param db_id] (or all DBs when `db_id < 0`).
@@ -107,6 +146,7 @@ static func evict_db_cache(db_id: int) -> void:
 		_ms_cache_by_db.clear()
 		_ms_cfg_gd_ref = null
 		_ms_cfg_cached.clear()
+		_ms_fallback_json_cfg.clear()
 	else:
 		_ms_cache_by_db.erase(db_id)
 
@@ -213,16 +253,32 @@ static func _track_candidate_cached(
 		return
 	var anchor: int = int(ag.get("lull_anchor_season", -999999))
 	if anchor <= -999999:
-		var sslb0: int = int(ag.get("seasons_since_life_beat", 0))
-		anchor = (season_abs + phase) if (sslb0 <= 0 and _INIT_PHASE_SPREAD_SEASONS > 1) else (season_abs - (sslb0 + 1))
-		ag["lull_anchor_season"] = anchor
+		# Defer missing anchor initialization to the ready-bucket evaluation loop so a cold
+		# post-reload `init_scan` never mutates `lull_anchor_season` early (AC-NA-14).
+		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
+		return
 	var elig: int = anchor + eff_lull_start
 	if elig <= season_abs:
 		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
 	else:
 		_schedule_wait(cache["wait_buckets"] as Dictionary, elig, pid)
 
-## Resolves data-driven milestone knobs from `GameData.npc_agency()` with safe defaults.
+## Loads `assets/data/npc_agency.json` once when `gd == null` so zero milestone weights are hardcoded.
+static func _load_fallback_agency_json() -> Dictionary:
+	if not _ms_fallback_json_cfg.is_empty():
+		return _ms_fallback_json_cfg
+	if not FileAccess.file_exists(_NPC_AGENCY_JSON_PATH):
+		return {}
+	var raw_txt: String = FileAccess.get_file_as_string(_NPC_AGENCY_JSON_PATH)
+	if raw_txt.is_empty():
+		return {}
+	var parsed: Variant = JSON.parse_string(raw_txt)
+	if parsed is Dictionary:
+		_ms_fallback_json_cfg = parsed as Dictionary
+	return _ms_fallback_json_cfg
+
+
+## Resolves data-driven milestone knobs and kind weights from `GameData.npc_agency()` (zero hardcoded weights).
 static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 	if gd != null and is_same(gd, _ms_cfg_gd_ref) and not _ms_cfg_cached.is_empty():
 		return _ms_cfg_cached
@@ -231,26 +287,75 @@ static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 		var raw_ag: Variant = gd.npc_agency()
 		if raw_ag is Dictionary:
 			ag = raw_ag as Dictionary
+	if ag.is_empty() or not (ag.get("milestone_kinds", null) is Array) or (ag["milestone_kinds"] as Array).is_empty():
+		var fb_ag: Dictionary = _load_fallback_agency_json()
+		if ag.is_empty():
+			ag = fb_ag
+		elif not fb_ag.is_empty():
+			var merged: Dictionary = fb_ag.duplicate(false)
+			for k in ag:
+				merged[k] = ag[k]
+			ag = merged
 	var start_s: int = maxi(1, int(ag.get("milestone_lull_start_seasons", LULL_START_SEASONS)))
 	var ceil_s: int = maxi(start_s, int(ag.get("milestone_lull_ceiling_seasons", LULL_CEILING_SEASONS)))
+	var cad_scale: float = clampf(float(ag.get("milestone_cadence_scale", _DEFAULT_CADENCE_SCALE)), 0.02, 2.0)
+	var dz_start: int = maxi(ceil_s, int(ag.get("milestone_deadzone_ramp_start", _DEFAULT_DEADZONE_START)))
+	var dz_end: int = maxi(dz_start + 1, int(ag.get("milestone_deadzone_ramp_end", _DEFAULT_DEADZONE_END)))
 	var dur_min: int = maxi(1, int(ag.get("milestone_dur_min", DUR_MIN)))
 	var dur_max: int = maxi(dur_min, int(ag.get("milestone_dur_max", DUR_MAX)))
 	var max_forged: int = maxi(1, int(ag.get("max_forged_per_npc", MAX_FORGED_PER_NPC)))
 	var max_dyn: int = maxi(0, int(ag.get("max_dynamic_techniques_global", MAX_DYNAMIC_TECHNIQUES_GLOBAL)))
 	var cult_cap: float = clampf(float(ag.get("milestone_cult_bonus_cap", CULT_BONUS_CAP)), 0.0, 0.5)
+	var kinds_cfg: Array = ag.get("milestone_kinds", []) as Array if ag.get("milestone_kinds", null) is Array else []
 	var out_cfg := {
 		"lull_start": start_s,
 		"lull_ceiling": ceil_s,
+		"cadence_scale": cad_scale,
+		"deadzone_start": dz_start,
+		"deadzone_end": dz_end,
 		"dur_min": dur_min,
 		"dur_max": dur_max,
 		"max_forged_per_npc": max_forged,
 		"max_dynamic_techniques_global": max_dyn,
 		"cult_bonus_cap": cult_cap,
+		"milestone_kinds": kinds_cfg,
 	}
 	if gd != null:
 		_ms_cfg_gd_ref = gd
 		_ms_cfg_cached = out_cfg
 	return out_cfg
+
+
+## Deterministically composes a clean display name from forged `name_parts` (`p`, `c`, `s`, `k`, `surname`).
+static func compose_forged_name(name_parts: Dictionary) -> String:
+	if name_parts.is_empty():
+		return ""
+	var is_relic: bool = str(name_parts.get("k", "art")).strip_edges().to_lower() == "relic"
+	var p_arr: PackedStringArray = _FORGED_RELIC_PREFIXES if is_relic else _FORGED_ART_PREFIXES
+	var c_arr: PackedStringArray = _FORGED_RELIC_CORES if is_relic else _FORGED_ART_CORES
+	var s_arr: PackedStringArray = _FORGED_RELIC_SUFFIXES if is_relic else _FORGED_ART_SUFFIXES
+	var p_txt: String = p_arr[posmod(int(name_parts.get("p", 0)), p_arr.size())]
+	var c_txt: String = c_arr[posmod(int(name_parts.get("c", 0)), c_arr.size())]
+	var s_txt: String = s_arr[posmod(int(name_parts.get("s", 0)), s_arr.size())]
+	if c_txt.to_lower() == p_txt.to_lower() or s_txt.to_lower().contains(c_txt.to_lower()):
+		c_txt = ""
+	var parts := PackedStringArray()
+	var sn: String = str(name_parts.get("surname", "")).strip_edges()
+	if sn != "":
+		parts.append(sn)
+	parts.append(p_txt)
+	if c_txt != "":
+		parts.append(c_txt)
+	parts.append(s_txt)
+	return " ".join(parts).strip_edges()
+
+
+static func _effective_cadence_scale(lull_seasons: int, cadence_scale: float, dz_start: int, dz_end: int) -> float:
+	if lull_seasons <= dz_start:
+		return cadence_scale
+	var span: float = float(maxi(1, dz_end - dz_start))
+	var t: float = clampf(float(lull_seasons - dz_start) / span, 0.0, 1.0)
+	return lerpf(cadence_scale, 1.0, t)
 
 
 ## Formula M (`design/gdd/npc-agency-and-arcs.md` #51): returns deterministic lull-breaker trigger
@@ -301,6 +406,10 @@ static func step_season(
 	var lull_start: int = int(ms_cfg["lull_start"])
 	var lull_ceil: int = maxi(lull_start, int(ms_cfg["lull_ceiling"]))
 	var lull_denom: float = float(maxi(1, lull_ceil - lull_start + 1))
+	var cadence_scale: float = float(ms_cfg["cadence_scale"])
+	var dz_start: int = int(ms_cfg["deadzone_start"])
+	var dz_end: int = int(ms_cfg["deadzone_end"])
+	var kinds_cfg: Array = ms_cfg["milestone_kinds"] as Array
 	var max_forged_npc: int = int(ms_cfg["max_forged_per_npc"])
 	var tempo_mult: float = clampf(_storyteller_arc_tempo_mult(db), 0.5, 2.5)
 	var ruin_pilg_mult: float = _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
@@ -397,6 +506,9 @@ static func step_season(
 			rp_m["tier1_extra"] = _TIER1_LULL_EXTRA_SEASONS
 			rp_m["lull_denom"] = lull_denom
 			rp_m["tempo_mult"] = tempo_mult
+			rp_m["cadence_scale"] = cadence_scale
+			rp_m["deadzone_start"] = dz_start
+			rp_m["deadzone_end"] = dz_end
 			rp_m["init_phase_spread"] = _INIT_PHASE_SPREAD_SEASONS
 			rp_m["db_id"] = db_id
 			rp_m["slot_recs"] = slot_recs
@@ -408,6 +520,7 @@ static func step_season(
 			rp_m["do_pick_kinds"] = true
 			rp_m["max_forged_npc"] = max_forged_npc
 			rp_m["ruin_pilg_mult"] = ruin_pilg_mult
+			rp_m["milestone_kinds"] = kinds_cfg
 			var nat_m: Dictionary = WorldSimBackend.milestone_eval_ready_bucket(rp_m)
 			rp_m.clear()
 			if not nat_m.is_empty():
@@ -494,25 +607,33 @@ static func step_season(
 				else:
 					var n_sp: int = mini(s2_rlm.size(), mini(s2_fl.size(), slot_ids_sp.size()))
 					for sl_sp in n_sp:
-						if s2_rlm[sl_sp] >= 3 and (s2_fl[sl_sp] & 7) == 1:
+						if (s2_fl[sl_sp] & 7) == 1:
 							var sp_id: String = slot_ids_sp[sl_sp]
 							if sp_id != "" and not tracked.has(sp_id):
 								var sp_rec: Variant = slot_recs[sl_sp]
 								if typeof(sp_rec) == TYPE_DICTIONARY:
 									var spd: Dictionary = sp_rec as Dictionary
-									if spd.get("alive") == true and spd.get("is_beast") != true and spd.get("is_player") != true and int(spd.get("realm_index", 0)) >= 3:
-										_track_candidate_cached(db_cache, db, sp_id, spd, 0, season_abs, lull_start)
+									if spd.get("alive") == true and spd.get("is_beast") != true and spd.get("is_player") != true:
+										var et_sp: int = _structural_tier01_of(
+											spd, sp_id, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+										)
+										if et_sp <= 1:
+											_track_candidate_cached(db_cache, db, sp_id, spd, et_sp, season_abs, lull_start)
 			else:
 				var liv_sp: Array = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
 				for raw_sp in liv_sp:
 					if typeof(raw_sp) != TYPE_DICTIONARY:
 						continue
 					var spd2: Dictionary = raw_sp as Dictionary
-					if int(spd2.get("realm_index", 0)) < 3 or spd2.get("alive") != true or spd2.get("is_beast") == true or spd2.get("is_player") == true:
+					if spd2.get("alive") != true or spd2.get("is_beast") == true or spd2.get("is_player") == true:
 						continue
 					var sp_id2_v: Variant = spd2.get("id", null)
 					if typeof(sp_id2_v) == TYPE_STRING and (sp_id2_v as String) != "" and not tracked.has(sp_id2_v):
-						_track_candidate_cached(db_cache, db, sp_id2_v as String, spd2, 0, season_abs, lull_start)
+						var et_sp2: int = _structural_tier01_of(
+							spd2, sp_id2_v as String, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+						)
+						if et_sp2 <= 1:
+							_track_candidate_cached(db_cache, db, sp_id2_v as String, spd2, et_sp2, season_abs, lull_start)
 			for raw_sk_ms in sects_tbl_ms:
 				var raw_srec: Variant = sects_tbl_ms[raw_sk_ms]
 				if typeof(raw_srec) != TYPE_DICTIONARY:
@@ -560,8 +681,10 @@ static func step_season(
 
 			# Merge small dynamic Tier-0/1 sets O(small) (never permanently track active_arc_pids: arc
 			# actors cannot launch milestones during an arc and drop back to Tier-2 once their arc ends!).
-			for dyn_set in [active_prodigy_pids, top50_pids, relic_holders]:
-				var ds: Dictionary = dyn_set as Dictionary
+			var dyn_specs: Array = [[active_prodigy_pids, 0], [top50_pids, 1], [relic_holders, 1]]
+			for dyn_spec in dyn_specs:
+				var ds: Dictionary = (dyn_spec as Array)[0] as Dictionary
+				var ds_tier: int = int((dyn_spec as Array)[1])
 				if ds.is_empty():
 					continue
 				for raw_dpid in ds:
@@ -572,7 +695,7 @@ static func step_season(
 					if dpv is Dictionary:
 						var dp: Dictionary = dpv as Dictionary
 						if dp.get("alive") == true and dp.get("is_beast") != true and dp.get("is_player") != true:
-							_track_candidate_cached(db_cache, db, dpid, dp, 1, season_abs, lull_start)
+							_track_candidate_cached(db_cache, db, dpid, dp, ds_tier, season_abs, lull_start)
 
 			# Yield active milestones when an emergent arc claimed the actor.
 			if has_active_arcs and not active_ms.is_empty():
@@ -768,7 +891,8 @@ static func step_season(
 						_schedule_wait(wait_buckets, anchor_r + b_lull_start, rpid)
 						continue
 					var base_p: float = minf(PROB_CEILING, (float(lull_r - b_lull_start + 1) / lull_denom) * PROB_CEILING)
-					var p_trig: float = clampf(base_p * tempo_mult, 0.0, PROB_CEILING)
+					var eff_cad: float = _effective_cadence_scale(lull_r, cadence_scale, dz_start, dz_end)
+					var p_trig: float = clampf(base_p * tempo_mult * eff_cad, 0.0, PROB_CEILING)
 					if p_trig > 0.0:
 						rng.seed = RngUtils.stable_hash("milestone:" + rpid + ":" + str(season_abs))
 						if rng.randf() < p_trig:
@@ -864,7 +988,8 @@ static func step_season(
 				lull = maxi(1, season_abs - anchor)
 			if lull >= lull_start:
 				var base_p2: float = minf(PROB_CEILING, (float(lull - lull_start + 1) / lull_denom) * PROB_CEILING)
-				var p_trig2: float = clampf(base_p2 * tempo_mult, 0.0, PROB_CEILING)
+				var eff_cad2: float = _effective_cadence_scale(lull, cadence_scale, dz_start, dz_end)
+				var p_trig2: float = clampf(base_p2 * tempo_mult * eff_cad2, 0.0, PROB_CEILING)
 				if p_trig2 > 0.0:
 					rng.seed = RngUtils.stable_hash("milestone:" + pid + ":" + str(season_abs))
 					if rng.randf() < p_trig2:
@@ -903,14 +1028,14 @@ static func step_season(
 								var pl_r: String = str(pr_d.get("location_id", "")).strip_edges()
 								if pl_r != "":
 									need_protege_locs[pl_r] = true
-						elif rk_c == KIND_USURP_ELDER:
+						elif rk_c == KIND_USURP_ELDER or rk_c == KIND_CLAIM_SECT_ELDER_SEAT:
 							var es_r: String = str(pr_d.get("sect_id", "")).strip_edges()
 							if es_r != "":
 								need_elder_sects[es_r] = true
 		if not to_launch.is_empty():
 			to_launch.sort()
 			var nat_pk: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(
-				people_tbl, PackedStringArray(to_launch), season_abs, max_forged_npc, ruin_pilg_mult
+				people_tbl, PackedStringArray(to_launch), season_abs, max_forged_npc, ruin_pilg_mult, kinds_cfg
 			)
 			if not nat_pk.is_empty():
 				chosen_launch_kinds = nat_pk["chosen_kinds"] as Dictionary
@@ -940,11 +1065,11 @@ static func step_season(
 								var pl_l: String = str(pl_d.get("location_id", "")).strip_edges()
 								if pl_l != "":
 									need_protege_locs[pl_l] = true
-						elif ck_l == KIND_USURP_ELDER:
+						elif ck_l == KIND_USURP_ELDER or ck_l == KIND_CLAIM_SECT_ELDER_SEAT:
 							var es_l: String = str(pl_d.get("sect_id", "")).strip_edges()
 							if es_l != "":
 								need_elder_sects[es_l] = true
-						elif ck_l == KIND_RUIN_PILGRIMAGE:
+						elif ck_l == KIND_RUIN_PILGRIMAGE or ck_l == KIND_PILGRIMAGE_HOLY_PEAK:
 							need_ruin = true
 
 	var season_cache: Dictionary = {}
@@ -1346,10 +1471,10 @@ static func start_milestone(
 	var actor_name: String = str(p.get("name", pid))
 	var target_id: String = ""
 	var ruin_id: String = ""
-	if eff_kind == KIND_RUIN_PILGRIMAGE:
+	if eff_kind == KIND_RUIN_PILGRIMAGE or eff_kind == KIND_PILGRIMAGE_HOLY_PEAK:
 		var rinfo: Dictionary = _pick_ruin_or_landmark_info(db, p, rng, season_cache)
 		target_id = str(rinfo.get("place_id", ""))
-		ruin_id = str(rinfo.get("ruin_id", ""))
+		ruin_id = str(rinfo.get("ruin_id", "")) if eff_kind == KIND_RUIN_PILGRIMAGE else ""
 	else:
 		target_id = _pick_intent_target(db, p, pid, eff_kind, rng, season_cache)
 	var target_name: String = _entity_name_fast(db, target_id, people_tbl, season_cache)
@@ -1539,6 +1664,8 @@ static func resolve_milestone(
 	var mem_kind_recorded: String = ""
 	var outcome_tag: String = "seclusion_insight"
 	var lineage_id: String = ""
+	var forged_item_id: String = ""
+	var forged_item_name: String = ""
 	var target_name: String = _entity_name_fast(db, target_id, people_tbl, season_cache)
 
 	match kind:
@@ -1576,11 +1703,15 @@ static func resolve_milestone(
 				else:
 					mem_kind_recorded = "forged_relic"
 					outcome_tag = "forged_relic"
+				forged_item_id = "sig_%s_%s_%d" % [creation_kind, pid, forged_cnt + 1]
+				forged_item_name = compose_forged_name(name_parts)
 				var add_bonus: float = 0.04 + float(mini(4, realm_idx)) * 0.01
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + add_bonus, 0.0, cult_cap)
 				p["milestone_forged"] = true
 				p["milestone_forged_count"] = forged_cnt + 1
 				p["milestone_forged_parts"] = name_parts.duplicate(false)
+				p["signature_forged_item_id"] = forged_item_id
+				p["signature_forged_item_name"] = forged_item_name
 				var own_lin: String = str(p.get("dao_lineage_id", "")).strip_edges()
 				if own_lin != "":
 					_DaoLineages.add_renown(db, own_lin, 15.0, false)
@@ -1674,9 +1805,15 @@ static func resolve_milestone(
 				lineage_id = str(clan_res.get("id", ""))
 				if clan_res.get("lineage_parts") is Dictionary:
 					lineage_parts = (clan_res["lineage_parts"] as Dictionary).duplicate(true)
-				p["milestone_founded_clan"] = true
-				mem_kind_recorded = "founded_clan"
-				outcome_tag = "founded_clan"
+				if lineage_id != "":
+					p["milestone_founded_clan"] = true
+					mem_kind_recorded = "founded_clan"
+					outcome_tag = "founded_clan"
+				else:
+					lineage_parts = {}
+					p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.02, 0.0, cult_cap)
+					mem_kind_recorded = "prestige_gain"
+					outcome_tag = "prestige_gain"
 
 		KIND_SECLUSION_TRIAL:
 			if rng.randf() < 0.72:
@@ -1705,6 +1842,94 @@ static func resolve_milestone(
 					delve_lt = float(delve_res.get("total_paid", 0.0))
 			mem_kind_recorded = "ruin_pilgrimage"
 			outcome_tag = "ruin_pilgrimage"
+
+		KIND_AVENGE_FALLEN_KIN:
+			var cul_id_a: String = target_id.strip_edges()
+			var has_cul_a: bool = cul_id_a != "" and cul_id_a != pid and people_tbl.has(cul_id_a)
+			if not has_cul_a:
+				cul_id_a = _find_avenge_culprit(db, p, pid)
+				has_cul_a = cul_id_a != "" and people_tbl.has(cul_id_a)
+			if has_cul_a:
+				target_id = cul_id_a
+				target_name = _entity_name(db, cul_id_a)
+				var my_pow_a: float = maxf(1.0, float(p.get("power", float(realm_idx + 1) * 100.0)))
+				var tgt_pow_a: float = my_pow_a
+				var cul_rv: Variant = people_tbl.get(cul_id_a, null)
+				if cul_rv is Dictionary:
+					var cul_d: Dictionary = cul_rv as Dictionary
+					tgt_pow_a = maxf(1.0, float(cul_d.get("power", float(int(cul_d.get("realm_index", 1)) + 1) * 100.0)))
+				var win_p_a: float = clampf(my_pow_a / (my_pow_a + tgt_pow_a) + 0.12, 0.25, 0.85)
+				if rng.randf() < win_p_a:
+					p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.025, 0.0, cult_cap)
+					mem_kind_recorded = "duel_win"
+					outcome_tag = "avenge_fallen_kin"
+					_NpcMemories.maybe_evolve_trait(db, pid, "duel_win", season_abs, gd, year, s_idx)
+				else:
+					mem_kind_recorded = "duel_defeat"
+					outcome_tag = "repelled"
+					_NpcMemories.maybe_evolve_trait(db, pid, "duel_defeat", season_abs, gd, year, s_idx)
+			else:
+				target_id = ""
+				target_name = ""
+				mem_kind_recorded = "duel_defeat"
+				outcome_tag = "repelled"
+				_NpcMemories.maybe_evolve_trait(db, pid, "duel_defeat", season_abs, gd, year, s_idx)
+
+		KIND_CLAIM_SECT_ELDER_SEAT:
+			var cur_rank_c: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
+			var next_rank_c: String = str(_ELDER_USURP_PROMOTION.get(cur_rank_c, ""))
+			if sect_id != "" and next_rank_c != "":
+				var rival_id_c: String = target_id
+				if rival_id_c == "" or not _is_valid_elder_rival(db, pid, sect_id, rival_id_c):
+					rival_id_c = _find_elder_rival(db, pid, sect_id, rng, season_cache)
+				target_id = rival_id_c
+				target_name = _entity_name(db, rival_id_c)
+				var my_pow_c: float = maxf(1.0, float(p.get("power", float(realm_idx + 1) * 100.0)))
+				var riv_pow_c: float = my_pow_c
+				if rival_id_c != "":
+					var rv_c: Dictionary = people_tbl.get(rival_id_c, {}) as Dictionary
+					riv_pow_c = maxf(1.0, float(rv_c.get("power", float(int(rv_c.get("realm_index", 1)) + 1) * 100.0)))
+				var win_p_c: float = clampf(my_pow_c / (my_pow_c + riv_pow_c) + 0.14, 0.25, 0.88)
+				if rng.randf() < win_p_c:
+					p["sect_rank"] = next_rank_c
+					db.mark_s2_dirty(pid)
+					if rival_id_c != "" and next_rank_c == "truong_lao":
+						var riv_vc: Variant = people_tbl.get(rival_id_c, null)
+						if typeof(riv_vc) == TYPE_DICTIONARY and str((riv_vc as Dictionary).get("sect_rank", "")) == "truong_lao":
+							(riv_vc as Dictionary)["sect_rank"] = "chap_su"
+							db.mark_s2_dirty(rival_id_c)
+					mem_kind_recorded = "usurped_elder"
+					outcome_tag = "usurped_elder"
+				else:
+					p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.02, 0.0, cult_cap)
+					mem_kind_recorded = "prestige_gain"
+					outcome_tag = "prestige_gain"
+			else:
+				mem_kind_recorded = "prestige_gain"
+				outcome_tag = "prestige_gain"
+				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.02, 0.0, cult_cap)
+
+		KIND_ALCHEMY_GRAND_CONCOCTION:
+			burned_lt = _burn_milestone_cost(db, pid, planned_cost, money)
+			if rng.randf() < 0.78:
+				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.035, 0.0, cult_cap)
+				mem_kind_recorded = "seclusion_insight"
+				outcome_tag = "alchemy_grand_concoction"
+			else:
+				mem_kind_recorded = "tribulation_scar"
+				outcome_tag = "scarred"
+				_NpcMemories.maybe_evolve_trait(db, pid, "tribulation_scar", season_abs, gd, year, s_idx)
+
+		KIND_PILGRIMAGE_HOLY_PEAK:
+			if rng.randf() < 0.80:
+				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.03, 0.0, cult_cap)
+				mem_kind_recorded = "seclusion_insight"
+				outcome_tag = "pilgrimage_holy_peak"
+				_NpcMemories.maybe_evolve_trait(db, pid, "seclusion_trial", season_abs, gd, year, s_idx)
+			else:
+				mem_kind_recorded = "tribulation_scar"
+				outcome_tag = "scarred"
+				_NpcMemories.maybe_evolve_trait(db, pid, "tribulation_scar", season_abs, gd, year, s_idx)
 
 		_:
 			mem_kind_recorded = "seclusion_insight"
@@ -1777,6 +2002,10 @@ static func resolve_milestone(
 		ev_data["delve_lt"] = delve_lt
 	if lineage_id != "":
 		ev_data["lineage_id"] = lineage_id
+	if forged_item_id != "":
+		ev_data["item_id"] = forged_item_id
+	if forged_item_name != "":
+		ev_data["item_name"] = forged_item_name
 	var eid: String = db.log_event_owned(
 		year,
 		s_idx,
@@ -1796,6 +2025,13 @@ static func resolve_milestone(
 			mem_params["name_parts"] = name_parts
 		if not lineage_parts.is_empty():
 			mem_params["lineage_parts"] = lineage_parts
+		if forged_item_id != "":
+			mem_params["item_id"] = forged_item_id
+		if forged_item_name != "":
+			mem_params["item_name"] = forged_item_name
+			mem_params["item"] = forged_item_name
+		if kind in [KIND_AVENGE_FALLEN_KIN, KIND_ALCHEMY_GRAND_CONCOCTION, KIND_PILGRIMAGE_HOLY_PEAK]:
+			mem_params["milestone_kind"] = kind
 		_NpcMemories.record_memory(
 			db,
 			pid,
@@ -1806,6 +2042,21 @@ static func resolve_milestone(
 			year,
 			s_idx
 		)
+	# Ensure defining milestone climaxes whose memory kind doesn't auto-mirror (e.g. avenge_fallen_kin duel_win)
+	# still record a compact life_ledger entry on Cast/Tier-0/1 characters.
+	if kind == KIND_AVENGE_FALLEN_KIN and outcome_tag == "avenge_fallen_kin" and _NpcMemories.is_life_ledger_eligible(p):
+		_NpcMemories.append_life_ledger_on_record(p, {
+			"y": year,
+			"sn": s_idx,
+			"kind": "milestone_climax",
+			"other_id": target_id if people_tbl.has(target_id) else "",
+			"other_name": target_name if people_tbl.has(target_id) else "",
+			"place_id": place_id,
+			"sect_id": sect_id,
+			"item_name": "",
+			"detail": KIND_AVENGE_FALLEN_KIN,
+			"ev_id": eid,
+		})
 
 	if season_cache.has("_fast_ret"):
 		return {
@@ -1857,15 +2108,65 @@ static func _burn_milestone_cost(db: WorldDB, pid: String, nominal_cost: float, 
 
 
 static func _planned_cost_lt(db: WorldDB, pid: String, realm_idx: int, kind: String) -> float:
-	if kind != KIND_FORGE_ART_OR_RELIC and kind != KIND_FOUND_BRANCH_CLAN:
+	if kind != KIND_FORGE_ART_OR_RELIC and kind != KIND_FOUND_BRANCH_CLAN and kind != KIND_ALCHEMY_GRAND_CONCOCTION:
 		return 0.0
-	var nominal: float = (
-		120.0 + 180.0 * float(maxi(0, realm_idx))
-		if kind == KIND_FORGE_ART_OR_RELIC
-		else 200.0 + 150.0 * float(maxi(0, realm_idx))
-	)
+	var nominal: float
+	var share_cap: float = 0.5
+	if kind == KIND_FORGE_ART_OR_RELIC:
+		nominal = 120.0 + 180.0 * float(maxi(0, realm_idx))
+	elif kind == KIND_ALCHEMY_GRAND_CONCOCTION:
+		nominal = 80.0 + 100.0 * float(maxi(0, realm_idx))
+		share_cap = 0.35
+	else:
+		nominal = 200.0 + 150.0 * float(maxi(0, realm_idx))
 	var avail: float = maxf(0.0, db.peek_purse(pid))
-	return floorf(minf(nominal, avail * 0.5))
+	return floorf(minf(nominal, avail * share_cap))
+
+
+static func _extract_person_trait_set(p: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var nt_v: Variant = p.get("npc_traits", null)
+	if nt_v is Dictionary:
+		for raw_list in (nt_v as Dictionary).values():
+			if raw_list is Array:
+				for raw_t in raw_list as Array:
+					var tid: String = str((raw_t as Dictionary).get("id", "")) if raw_t is Dictionary else str(raw_t)
+					tid = tid.strip_edges().to_lower()
+					if tid != "":
+						out[tid] = true
+			elif raw_list is Dictionary:
+				var tid_d: String = str((raw_list as Dictionary).get("id", "")).strip_edges().to_lower()
+				if tid_d != "":
+					out[tid_d] = true
+	elif nt_v is Array:
+		for raw_t2 in nt_v as Array:
+			var tid2: String = str((raw_t2 as Dictionary).get("id", "")) if raw_t2 is Dictionary else str(raw_t2)
+			tid2 = tid2.strip_edges().to_lower()
+			if tid2 != "":
+				out[tid2] = true
+	var tr_v: Variant = p.get("traits", null)
+	if tr_v is Array:
+		for raw_t3 in tr_v as Array:
+			var tid3: String = str((raw_t3 as Dictionary).get("id", "")) if raw_t3 is Dictionary else str(raw_t3)
+			tid3 = tid3.strip_edges().to_lower()
+			if tid3 != "":
+				out[tid3] = true
+	return out
+
+
+static func _extract_person_mem_counts(p: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var mems_v: Variant = p.get("memories", null)
+	if not (mems_v is Array):
+		return out
+	for raw_m in mems_v as Array:
+		if raw_m is Dictionary:
+			var mk: String = str((raw_m as Dictionary).get("kind", "")).strip_edges().to_lower()
+			if mk != "":
+				var cur: int = int(out.get(mk, 0))
+				if cur < 2:
+					out[mk] = cur + 1
+	return out
 
 
 static func _pick_milestone_kind(
@@ -1880,40 +2181,92 @@ static func _pick_milestone_kind(
 ) -> String:
 	var rng: RandomNumberGenerator = rng_in if rng_in != null else RandomNumberGenerator.new()
 	rng.seed = RngUtils.stable_hash("milestone_kind:" + pid + ":" + str(season_abs))
+	var ms_cfg: Dictionary = _milestone_cfg(gd)
+	var kinds_cfg: Array = ms_cfg.get("milestone_kinds", []) as Array
+	if kinds_cfg.is_empty():
+		return KIND_SECLUSION_TRIAL
+
 	var realm_idx: int = int(p.get("realm_index", 0))
 	var sect_id: String = str(p.get("sect_id", "")).strip_edges()
 	var sect_rank: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
 	var forged_cnt: int = int(p.get("milestone_forged_count", 1 if bool(p.get("milestone_forged", false)) else 0))
 	var can_forge: bool = forged_cnt < max_forged_npc
-	var can_clan: bool = not bool(p.get("milestone_founded_clan", false)) and realm_idx >= 1
-	var can_usurp: bool = sect_id != "" and realm_idx >= 1 and _ELDER_USURP_PROMOTION.has(sect_rank)
-	var can_protege: bool = realm_idx >= 1
-
+	var can_clan: bool = not bool(p.get("milestone_founded_clan", false))
+	var can_usurp: bool = sect_id != "" and _ELDER_USURP_PROMOTION.has(sect_rank)
+	var can_avenge: bool = _find_avenge_culprit(db, p, pid) != ""
 	var r_mult: float = ruin_pilg_mult if ruin_pilg_mult >= 0.0 else _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
-	var w_forge: float = 2.2 if can_forge else 0.0
-	var w_prot: float = 0.5 if can_protege else 0.0
-	var w_usurp: float = 1.5 if can_usurp else 0.0
-	var w_clan: float = 1.4 if can_clan else 0.0
-	var w_secl: float = 2.2
-	var w_ruin: float = 2.0 * r_mult
-	var total_w: float = w_forge + w_prot + w_usurp + w_clan + w_secl + w_ruin
-	var roll: float = rng.randf() * total_w
-	var acc: float = w_forge
-	if can_forge and roll < acc:
-		return KIND_FORGE_ART_OR_RELIC
-	acc += w_prot
-	if can_protege and roll < acc:
-		return KIND_TAKE_PROTEGE
-	acc += w_usurp
-	if can_usurp and roll < acc:
-		return KIND_USURP_ELDER
-	acc += w_clan
-	if can_clan and roll < acc:
-		return KIND_FOUND_BRANCH_CLAN
-	acc += w_secl
-	if roll < acc:
+
+	var trait_set: Dictionary = _extract_person_trait_set(p)
+	var mem_counts: Dictionary = _extract_person_mem_counts(p)
+	var has_traits: bool = not trait_set.is_empty()
+	var has_mems: bool = not mem_counts.is_empty()
+
+	var n_k: int = kinds_cfg.size()
+	var weights := PackedFloat64Array()
+	weights.resize(n_k)
+	var total_w: float = 0.0
+	var last_valid_id: String = KIND_SECLUSION_TRIAL
+	for i in n_k:
+		var kd_v: Variant = kinds_cfg[i]
+		if not (kd_v is Dictionary):
+			weights[i] = 0.0
+			continue
+		var kd: Dictionary = kd_v as Dictionary
+		var kid: String = str(kd.get("id", ""))
+		var min_r: int = int(kd.get("min_realm", 0))
+		if kid == "" or realm_idx < min_r:
+			weights[i] = 0.0
+			continue
+		var gate: String = str(kd.get("gate", "none"))
+		var w: float = float(kd.get("base_weight", 0.0))
+		if gate == "can_forge":
+			if not can_forge:
+				w = 0.0
+		elif gate == "can_clan":
+			if not can_clan:
+				w = 0.0
+		elif gate == "can_usurp":
+			if not can_usurp:
+				w = 0.0
+		elif gate == "ruin_mult":
+			w *= r_mult
+		elif gate == "can_avenge":
+			if not can_avenge:
+				w = 0.0
+		if w <= 0.0:
+			weights[i] = 0.0
+			continue
+		if has_traits:
+			var tw_v: Variant = kd.get("trait_weights", null)
+			if tw_v is Dictionary:
+				var tw_d: Dictionary = tw_v as Dictionary
+				for tk in trait_set:
+					if tw_d.has(tk):
+						w += float(tw_d[tk])
+		if has_mems:
+			var mw_v: Variant = kd.get("memory_weights", null)
+			if mw_v is Dictionary:
+				var mw_d: Dictionary = mw_v as Dictionary
+				for mk in mem_counts:
+					if mw_d.has(mk):
+						w += float(mw_d[mk]) * float(int(mem_counts[mk]))
+		w = maxf(0.05, w)
+		weights[i] = w
+		total_w += w
+		last_valid_id = kid
+
+	if total_w <= 0.0:
 		return KIND_SECLUSION_TRIAL
-	return KIND_RUIN_PILGRIMAGE
+	var roll: float = rng.randf() * total_w
+	var acc: float = 0.0
+	for i in n_k:
+		var wi: float = weights[i]
+		if wi <= 0.0:
+			continue
+		acc += wi
+		if roll < acc:
+			return str((kinds_cfg[i] as Dictionary).get("id", KIND_SECLUSION_TRIAL))
+	return last_valid_id
 
 
 static func _build_season_lookup_cache(
@@ -2152,16 +2505,64 @@ static func _build_season_lookup_cache(
 	return ret_cache
 
 
+static func _find_avenge_culprit(db: WorldDB, p: Dictionary, pid: String) -> String:
+	if db == null or p.is_empty():
+		return ""
+	var mems_v: Variant = p.get("memories", null)
+	if not (mems_v is Array):
+		return ""
+	var marr: Array = mems_v as Array
+	if marr.is_empty():
+		return ""
+	var people_tbl: Dictionary = db.table_view("people")
+	const CKEYS: PackedStringArray = ["killer_id", "culprit_id", "betrayer_id", "target_id", "other_id"]
+	for i in range(marr.size() - 1, -1, -1):
+		var mv: Variant = marr[i]
+		if not (mv is Dictionary):
+			continue
+		var md: Dictionary = mv as Dictionary
+		var mk: String = str(md.get("kind", "")).strip_edges().to_lower()
+		if not (mk in ["kin_slain", "mentor_slain", "bereavement", "betrayal", "betrayed"]):
+			continue
+		var pv: Variant = md.get("params", null)
+		if pv is Dictionary:
+			var pd: Dictionary = pv as Dictionary
+			for ck in CKEYS:
+				var cand: String = str(pd.get(ck, "")).strip_edges()
+				if _is_valid_avenge_culprit(people_tbl, pid, cand):
+					return cand
+		var ref_s: String = str(md.get("ref_id", "")).strip_edges()
+		if _is_valid_avenge_culprit(people_tbl, pid, ref_s):
+			return ref_s
+	return ""
+
+
+static func _is_valid_avenge_culprit(people_tbl: Dictionary, pid: String, cid: String) -> bool:
+	if cid == "" or cid == pid:
+		return false
+	var cv: Variant = people_tbl.get(cid, null)
+	if not (cv is Dictionary):
+		return false
+	var cr: Dictionary = cv as Dictionary
+	if cr.get("alive") != true:
+		return false
+	if cr.get("is_beast") == true or cr.get("is_player") == true:
+		return false
+	return true
+
+
 static func _pick_intent_target(
 	db: WorldDB, p: Dictionary, pid: String, kind: String, rng: RandomNumberGenerator, season_cache: Dictionary = {}
 ) -> String:
 	match kind:
 		KIND_TAKE_PROTEGE:
 			return _find_protege_candidate(db, pid, p, rng, season_cache)
-		KIND_USURP_ELDER:
+		KIND_USURP_ELDER, KIND_CLAIM_SECT_ELDER_SEAT:
 			return _find_elder_rival(db, pid, str(p.get("sect_id", "")), rng, season_cache)
-		KIND_RUIN_PILGRIMAGE:
+		KIND_RUIN_PILGRIMAGE, KIND_PILGRIMAGE_HOLY_PEAK:
 			return _pick_ruin_or_landmark(db, p, rng, season_cache)
+		KIND_AVENGE_FALLEN_KIN:
+			return _find_avenge_culprit(db, p, pid)
 		_:
 			return ""
 

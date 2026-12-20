@@ -38,6 +38,12 @@
     "pin_count_hint": {
       "name": "{count} active markers"
     },
+    "cluster_count_hint": {
+      "name": "{count} clustered markers (+{extra} more)"
+    },
+    "cluster_more_hint": {
+      "name": "+{count} more in this area"
+    },
     "lens_sect_realms": {
       "name": "Sect Realms",
       "short_name": "Realms",

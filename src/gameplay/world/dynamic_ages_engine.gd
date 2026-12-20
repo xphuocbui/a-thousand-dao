@@ -61,17 +61,21 @@ static var _places_cache_base_qi_cnt: int = 0
 const _DEFAULT_CONFIG := {
 	"initial_era_id": "great_compact",
 	"era_min_years": 30,
-	"era_soft_min_years": 35,
+	"era_soft_min_years": 32,
 	"era_max_years": 75,
-	"era_margin_hi": 0.30,
-	"era_margin_lo": 0.05,
+	"era_margin_hi": 0.18,
+	"era_margin_lo": 0.02,
 	"era_score_floor": 0.45,
 	"era_repeat_penalty": 0.65,
+	"era_recent_penalty": 0.85,
+	"era_fatigue_max": 0.38,
 	"era_modifier_cap": 0.20,
-	"gdp_baseline": 250000.0,
-	"auc_baseline": 50000.0,
+	"gdp_baseline": 950000.0,
+	"auc_baseline": 140000.0,
 	"great_power_slots": 6,
 	"great_sect_global_cap": 9,
+	"gp_reentry_cooldown_seasons": 40,
+	"gp_entry_hysteresis_margin": 0.12,
 	"promote_score_ratio": 0.35,
 	"promote_score_floor": 1500.0,
 	"promote_sustain_years": 3,
@@ -90,6 +94,7 @@ const _DEFAULT_CONFIG := {
 	},
 	"ruin_map_cap": 64,
 	"ruin_ledger_cap": 128,
+	"ruin_per_place_cap": 2,
 	"ruin_megabattle_casualties": 20,
 	"ruin_megabattle_high_realm_casualties": 2,
 	"ruin_delve_cap": 2500.0,
@@ -102,13 +107,13 @@ const _DEFAULT_CONFIG := {
 			"id": "warring_sects",
 			"modifiers": {
 				"war_mult": 1.15,
-				"weariness_mult": 0.85,
-				"trade_mult": 0.90,
+				"weariness_mult": 0.80,
+				"trade_mult": 0.85,
 				"bt_mult": 1.0,
 				"qi_mult": 1.0,
-				"crisis_mult": 1.05,
+				"crisis_mult": 1.10,
 				"cult_mult": 1.0,
-				"peace_mult": 0.90,
+				"peace_mult": 0.85,
 				"arc_martial_mult": 1.20,
 			},
 		},
@@ -118,40 +123,40 @@ const _DEFAULT_CONFIG := {
 				"war_mult": 1.0,
 				"weariness_mult": 1.0,
 				"trade_mult": 1.0,
-				"bt_mult": 1.15,
-				"qi_mult": 1.10,
+				"bt_mult": 1.20,
+				"qi_mult": 1.15,
 				"crisis_mult": 1.0,
-				"cult_mult": 1.10,
+				"cult_mult": 1.15,
 				"peace_mult": 1.0,
-				"secret_realm_mult": 1.15,
+				"secret_realm_mult": 1.20,
 			},
 		},
 		"golden_trade": {
 			"id": "golden_trade",
 			"modifiers": {
-				"war_mult": 0.90,
+				"war_mult": 0.85,
 				"weariness_mult": 1.05,
-				"trade_mult": 1.15,
+				"trade_mult": 1.20,
 				"bt_mult": 1.0,
 				"qi_mult": 1.0,
-				"crisis_mult": 0.95,
+				"crisis_mult": 0.90,
 				"cult_mult": 1.0,
-				"peace_mult": 1.05,
+				"peace_mult": 1.10,
 				"auction_mult": 1.20,
 			},
 		},
 		"demon_tide": {
 			"id": "demon_tide",
 			"modifiers": {
-				"war_mult": 1.10,
-				"weariness_mult": 0.95,
-				"trade_mult": 0.90,
+				"war_mult": 1.15,
+				"weariness_mult": 0.90,
+				"trade_mult": 0.85,
 				"bt_mult": 1.0,
-				"qi_mult": 0.95,
+				"qi_mult": 0.90,
 				"crisis_mult": 1.20,
 				"cult_mult": 1.0,
-				"peace_mult": 0.90,
-				"hazard_mult": 1.15,
+				"peace_mult": 0.85,
+				"hazard_mult": 1.20,
 			},
 		},
 		"waning_qi": {
@@ -159,11 +164,11 @@ const _DEFAULT_CONFIG := {
 			"modifiers": {
 				"war_mult": 1.05,
 				"weariness_mult": 1.05,
-				"trade_mult": 0.90,
-				"bt_mult": 0.90,
-				"qi_mult": 0.85,
-				"crisis_mult": 1.05,
-				"cult_mult": 0.90,
+				"trade_mult": 0.85,
+				"bt_mult": 0.82,
+				"qi_mult": 0.80,
+				"crisis_mult": 1.10,
+				"cult_mult": 0.85,
 				"peace_mult": 0.95,
 				"ruin_pilgrimage_mult": 1.20,
 			},
@@ -172,14 +177,14 @@ const _DEFAULT_CONFIG := {
 			"id": "great_compact",
 			"modifiers": {
 				"war_mult": 0.85,
-				"weariness_mult": 1.10,
-				"trade_mult": 1.05,
+				"weariness_mult": 1.15,
+				"trade_mult": 1.10,
 				"bt_mult": 1.0,
 				"qi_mult": 1.0,
-				"crisis_mult": 0.90,
+				"crisis_mult": 0.85,
 				"cult_mult": 1.0,
 				"peace_mult": 1.15,
-				"great_project_mult": 1.15,
+				"great_project_mult": 1.20,
 			},
 		},
 	},
@@ -273,6 +278,10 @@ static func bootstrap_y1200(db: WorldDB, gd: GameData = null) -> Dictionary:
 	gp["ranked"] = ranked
 	gp["hegemony_ratio"] = snappedf(ratio, 0.0001)
 	gp["hegemon_id"] = str((ranked[0] as Dictionary)["sect_id"]) if (ranked.size() >= 2 and ratio > heg_thresh) else ""
+	gp["rank1_id"] = str((ranked[0] as Dictionary)["sect_id"]) if ranked.size() >= 1 else ""
+	gp["rank1_tenure_years"] = 0
+	if not (gp.get("gp_exit_season") is Dictionary):
+		gp["gp_exit_season"] = {}
 	if not (gp.get("streaks") is Dictionary):
 		gp["streaks"] = {}
 	if not (gp.get("history") is Array):
@@ -507,6 +516,8 @@ static func collect_season_stats_and_ht_falls(
 		+ maxf(0.0, float(last_money.get("commons_missions", 0.0)))
 	)
 	var min_cover: float = _compute_live_commons_min_cover(db, money, gd)
+	# Hard-cap Dao Lineages <= 128 every season (O(1) fast-path when <= 128).
+	DaoLineages.enforce_cap(db, int(config(gd).get("dao_lineage_cap", DaoLineages.MAX_LINEAGES)))
 
 	return {
 		"stats": {
@@ -561,6 +572,7 @@ static func tick_annual_spring(
 		})
 
 	# 1. Formula A: Dynamic Named Age scoring & transition.
+	DaoLineages.enforce_cap(db, int(cfg.get("dao_lineage_cap", DaoLineages.MAX_LINEAGES)))
 	var era_eid: String = _step_dynamic_age(db, rec, snap, accum, year, cfg, gd)
 	if era_eid != "":
 		out_events.append(era_eid)
@@ -611,6 +623,7 @@ static func evaluate_era_scores(
 	var rep_pen: float = clampf(float(cfg.get("era_repeat_penalty", 0.65)), 0.30, 1.0)
 
 	var active_wars: float = float(maxi(0, int(telemetry.get("active_wars", 0))))
+	var recent_wars_5y: float = float(maxi(0, int(telemetry.get("recent_wars_5y", 0))))
 	var deaths_viol_4s: float = float(maxi(0, int(telemetry.get("deaths_viol_4s", 0))))
 	var hegemony_ratio: float = float(telemetry.get("hegemony_ratio", 1.0))
 	var living_ht: float = float(maxi(0, int(telemetry.get("living_ht", 0))))
@@ -621,51 +634,59 @@ static func evaluate_era_scores(
 	var active_crises: float = float(maxi(0, int(telemetry.get("active_crises", 0))))
 	var collapsing_sects: float = float(maxi(0, int(telemetry.get("collapsing_sects", 0))))
 	var recent_ruins_10y: float = float(maxi(0, int(telemetry.get("recent_ruins_10y", 0))))
+	var total_ruins: float = float(maxi(0, int(telemetry.get("total_ruins", 0))))
 	var demon_war_share: float = clampf(float(telemetry.get("demon_war_share", 0.0)), 0.0, 1.0)
 	var avg_qi_ratio: float = maxf(0.0, float(telemetry.get("avg_qi_ratio", 1.0)))
 	var avg_price_idx: float = maxf(0.0, float(telemetry.get("avg_price_idx", 1.0)))
 	var pact_count: float = float(maxi(0, int(telemetry.get("pact_count", 0))))
 	var commons_min_cover: float = maxf(0.0, float(telemetry.get("commons_min_cover", 2.0)))
+	var qi_tide_ebb: float = maxf(0.0, float(telemetry.get("qi_tide_ebb", 0.0)))
+	var qi_tide_surge: float = maxf(0.0, float(telemetry.get("qi_tide_surge", 0.0)))
 
 	var raw_idx := {
 		"warring_sects": clampf(
-			active_wars / 3.0
-			+ 0.5 * clampf(deaths_viol_4s / 80.0, 0.0, 1.0)
-			+ (0.3 if hegemony_ratio > heg_thresh else 0.0),
+			active_wars / 2.2
+			+ 0.45 * clampf(deaths_viol_4s / 35.0, 0.0, 1.2)
+			+ 0.25 * clampf(recent_wars_5y / 3.0, 0.0, 1.0)
+			+ (0.25 if hegemony_ratio > minf(heg_thresh, 1.30) else 0.0),
 			0.0,
 			1.5
 		),
 		"immortal_ascendance": clampf(
-			(living_ht / 4.0) * 0.5
-			+ (living_na / 55.0) * 0.3
-			+ clampf(high_bt_4s / 4.0, 0.0, 1.0) * 0.4,
+			(living_ht / 4.5) * 0.40
+			+ (living_na / 55.0) * 0.30
+			+ clampf(high_bt_4s / 3.0, 0.0, 1.2) * 0.45
+			+ clampf(qi_tide_surge, 0.0, 0.35),
 			0.0,
 			1.5
 		),
 		"golden_trade": clampf(
-			(gdp_turnover / gdp_base) * 0.5
-			+ (auction_vol / auc_base) * 0.3
-			+ (1.0 - minf(active_wars, 3.0) / 3.0) * 0.4,
+			clampf(gdp_turnover / gdp_base, 0.0, 1.4) * 0.50
+			+ clampf(auction_vol / auc_base, 0.0, 1.4) * 0.30
+			+ (1.0 - minf(active_wars, 3.0) / 3.0) * 0.35,
 			0.0,
 			1.5
 		),
 		"demon_tide": clampf(
 			active_crises * 0.45
-			+ collapsing_sects * 0.25
-			+ recent_ruins_10y * 0.25
+			+ collapsing_sects * 0.30
+			+ minf(recent_ruins_10y, 3.0) * 0.22
 			+ demon_war_share * 0.35,
 			0.0,
 			1.5
 		),
 		"waning_qi": clampf(
 			maxf(0.0, 1.0 - avg_qi_ratio) * 1.4
-			+ maxf(0.0, avg_price_idx - 1.10) * 1.2
-			+ maxf(0.0, (4.0 - living_ht) / 4.0) * 0.35,
+			+ maxf(0.0, avg_price_idx - 1.03) * 2.4
+			+ maxf(0.0, (4.0 - living_ht) / 4.0) * 0.40
+			+ (0.20 if living_ht <= 3.0 else 0.0)
+			+ clampf(total_ruins / 10.0, 0.0, 0.50)
+			+ clampf(qi_tide_ebb, 0.0, 0.72),
 			0.0,
 			1.5
 		),
 		"great_compact": clampf(
-			(1.0 - minf(active_wars, 3.0) / 3.0) * 0.55
+			(1.0 - minf(active_wars, 3.0) / 3.0) * 0.45
 			+ clampf(pact_count / 6.0, 0.0, 1.0) * 0.35
 			+ clampf((commons_min_cover - 2.0) / 3.0, 0.0, 1.0) * 0.25,
 			0.0,
@@ -859,6 +880,67 @@ static func coalition_terms(db: WorldDB, gd: GameData = null) -> Dictionary:
 	}
 
 
+## Pure read-only lookup of the current Rank-#1 Great Power, its continuous tenure in years,
+## and Top-6 membership (`SectPolitics` overextension & contested-hegemony pressure).
+static func rank1_info(db: WorldDB) -> Dictionary:
+	var out := {"rank1_id": "", "tenure_years": 0, "ratio": 1.0, "top6_set": {}}
+	if db == null:
+		return out
+	var w_rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	if w_rec.is_empty() or not (w_rec.get("great_powers") is Dictionary):
+		return out
+	var gp: Dictionary = w_rec["great_powers"] as Dictionary
+	var ranked: Array = Array(gp.get("ranked", []))
+	var top6: Dictionary = {}
+	for entry_v in ranked:
+		if entry_v is Dictionary:
+			var esid: String = str((entry_v as Dictionary).get("sect_id", "")).strip_edges()
+			if esid != "":
+				top6[esid] = true
+	var r1: String = str(gp.get("rank1_id", "")).strip_edges()
+	if r1 == "" and not ranked.is_empty() and ranked[0] is Dictionary:
+		r1 = str((ranked[0] as Dictionary).get("sect_id", "")).strip_edges()
+	out["rank1_id"] = r1
+	out["tenure_years"] = maxi(0, int(gp.get("rank1_tenure_years", 0)))
+	out["ratio"] = float(gp.get("hegemony_ratio", 1.0))
+	out["top6_set"] = top6
+	return out
+
+
+## Records an organic Great Schism event in `great_powers.history` and emits a canonical
+## `great_power_shift` chronicle event (`kind = "sect_schism"`, `is_major = true`).
+static func record_sect_schism(
+	db: WorldDB, parent_sect_id: String, splinter_sect_id: String, year: int, season_i: int = 0
+) -> String:
+	if db == null or parent_sect_id == "":
+		return ""
+	var rec: Dictionary = WorldLedgers.ensure(db)
+	var gp: Dictionary = rec["great_powers"] as Dictionary
+	var ranked: Array = Array(gp.get("ranked", []))
+	var was_t6: bool = _is_in_ranked(ranked, parent_sect_id)
+	var was_r1: bool = (
+		str(gp.get("hegemon_id", "")) == parent_sect_id
+		or str(gp.get("rank1_id", "")) == parent_sect_id
+		or (not ranked.is_empty() and ranked[0] is Dictionary and str((ranked[0] as Dictionary).get("sect_id", "")) == parent_sect_id)
+	)
+	var hist: Array = Array(gp.get("history", [])).duplicate()
+	hist.append({
+		"year": year,
+		"kind": "sect_schism",
+		"sect_id": parent_sect_id,
+		"prev_sect_id": splinter_sect_id,
+		"rank": 1 if was_r1 else (2 if was_t6 else 0),
+	})
+	if hist.size() > GREAT_POWER_HISTORY_CAP:
+		hist = hist.slice(hist.size() - GREAT_POWER_HISTORY_CAP)
+	gp["history"] = hist
+	rec["great_powers"] = gp
+	db.put("world", rec)
+	return _emit_great_power_shift_event(
+		db, year, season_i, "sect_schism", parent_sect_id, splinter_sect_id, 1 if was_r1 else 0, was_t6, was_t6, was_r1
+	)
+
+
 ## Creates a permanent Ruin or Scarred Landmark (`#52` Rules 7–9, `sects.md` Rule 36 / F23):
 ## - Enforces `min_active_markets = 1`: `god_shatter` rejects with ZERO mutation on the last active
 ##   market; organic `sect_fall` falls back to `status = "scarred_landmark"` keeping the market alive.
@@ -959,11 +1041,65 @@ static func form_ruin(
 			):
 				return {"ok": true, "duplicate": true, "ruin": ex.duplicate(true), "event_id": ""}
 
-	var seq: int = WorldLedgers.alloc_seq(rec)
-	var ruin_id: String = "ruin_%d_%s_%d" % [year, norm_kind, seq]
+	# Per-place active ruin cap (<= 2 per place, Backlog #6):
+	# - If incoming ruin has strictly higher priority than an existing active ruin at `pl_id`,
+	#   archive the oldest lowest-priority active ruin at `pl_id` so active ruins at `pl_id` stay <= cap.
+	# - Otherwise merge/deepen the existing active ruin at `pl_id` (increment `battle_count` / `scars`
+	#   / `salvage_bonus`, conserve any swept stash via MoneyLedger, and emit battle-deepened chronicle).
+	var per_place_cap: int = maxi(1, int(cfg.get("ruin_per_place_cap", 2)))
+	var active_here: Array[int] = []
+	for ri_h in ruins.size():
+		if ruins[ri_h] is Dictionary:
+			var rh: Dictionary = ruins[ri_h] as Dictionary
+			if bool(rh.get("map_active", true)) and str(rh.get("place_id", "")) == pl_id:
+				active_here.append(ri_h)
+	var merge_idx: int = -1
+	if active_here.size() >= per_place_cap:
+		var incoming_prio: int = int(_RUIN_PRIORITY.get(norm_kind, 1))
+		var lowest_idx: int = -1
+		var lowest_prio: int = 999
+		var lowest_yr: int = 99999999
+		for a_idx in active_here:
+			var ra: Dictionary = ruins[a_idx] as Dictionary
+			var rp: int = int(_RUIN_PRIORITY.get(str(ra.get("kind", "mega_battle")), 1))
+			var ry: int = int(ra.get("year", 0))
+			if lowest_idx < 0 or rp < lowest_prio or (rp == lowest_prio and ry < lowest_yr):
+				lowest_idx = a_idx
+				lowest_prio = rp
+				lowest_yr = ry
+		if incoming_prio > lowest_prio and lowest_idx >= 0:
+			var arch_r: Dictionary = ruins[lowest_idx] as Dictionary
+			arch_r["map_active"] = false
+			ruins[lowest_idx] = arch_r
+		else:
+			# Pick matching-kind active ruin at `pl_id`, else newest active ruin at `pl_id`, to deepen!
+			var best_m_yr: int = -99999999
+			for a_idx2 in active_here:
+				var ra2: Dictionary = ruins[a_idx2] as Dictionary
+				var same_k: bool = str(ra2.get("kind", "")) == norm_kind
+				var cur_same: bool = merge_idx >= 0 and str((ruins[merge_idx] as Dictionary).get("kind", "")) == norm_kind
+				var ry2: int = int(ra2.get("year", 0))
+				if merge_idx < 0 or (same_k and not cur_same) or (same_k == cur_same and ry2 >= best_m_yr):
+					merge_idx = a_idx2
+					best_m_yr = ry2
+
+	var seq: int = 0
+	var ruin_id: String = ""
 	var divert_req: float = maxf(0.0, float(meta.get("divert_estate", 0.0)))
 	var wants_stash: bool = ruin_status == "ruined" or (norm_kind == "ht_fall" and divert_req > 0.0)
-	var stash_acct: String = ("stash:ruin:" + ruin_id) if wants_stash else ""
+	var stash_acct: String = ""
+	if merge_idx >= 0:
+		var existing_m: Dictionary = ruins[merge_idx] as Dictionary
+		ruin_id = str(existing_m.get("id", ""))
+		stash_acct = str(existing_m.get("stash_acct", "")).strip_edges()
+		if stash_acct == "" and wants_stash and ruin_id != "":
+			stash_acct = "stash:ruin:" + ruin_id
+			existing_m["stash_acct"] = stash_acct
+			ruins[merge_idx] = existing_m
+	else:
+		seq = WorldLedgers.alloc_seq(rec)
+		ruin_id = "ruin_%d_%s_%d" % [year, norm_kind, seq]
+		stash_acct = ("stash:ruin:" + ruin_id) if wants_stash else ""
 
 	# Resolve MoneyLedger handle when market/money table is active.
 	var ledger: MoneyLedger = null
@@ -1046,42 +1182,57 @@ static func form_ruin(
 	if detach_market and anchored_mid != "":
 		_detach_market_and_links(db, anchored_mid)
 
-	# Step 4: Enforce two-tier cap (`<= 64` active map ruins, `<= 128` ledger ruins).
-	_enforce_map_ruin_cap(db, ruins, map_cap)
-
 	var place_rec: Dictionary = db.get_record("places", pl_id)
 	place_rec["status"] = ruin_status
 	if detach_market:
 		place_rec["market"] = false
 	db.put("places", place_rec)
 
-	var title_parts := {
-		"kind": norm_kind,
-		"place_id": pl_id,
-		"year": year,
-	}
-	if source_sect_id != "":
-		title_parts["sect_id"] = source_sect_id
-	if source_person_id != "":
-		title_parts["person_id"] = source_person_id
+	var ruin_entry: Dictionary = {}
+	var was_merged: bool = merge_idx >= 0
+	if was_merged:
+		ruin_entry = ruins[merge_idx] as Dictionary
+		ruin_entry["battle_count"] = int(ruin_entry.get("battle_count", 1)) + 1
+		ruin_entry["scars"] = int(ruin_entry.get("scars", 1)) + 1
+		ruin_entry["salvage_bonus"] = snappedf(minf(0.50, float(ruin_entry.get("salvage_bonus", 0.0)) + 0.10), 0.01)
+		ruin_entry["last_year"] = year
+		if stash_acct != "":
+			ruin_entry["stash_acct"] = stash_acct
+		ruins[merge_idx] = ruin_entry
+	else:
+		# Step 4: Enforce two-tier cap (`<= 64` active map ruins, `<= 128` ledger ruins).
+		_enforce_map_ruin_cap(db, ruins, map_cap)
+		var title_parts := {
+			"kind": norm_kind,
+			"place_id": pl_id,
+			"year": year,
+		}
+		if source_sect_id != "":
+			title_parts["sect_id"] = source_sect_id
+		if source_person_id != "":
+			title_parts["person_id"] = source_person_id
 
-	var ruin_entry := {
-		"id": ruin_id,
-		"place_id": pl_id,
-		"kind": norm_kind,
-		"status": ruin_status,
-		"year": year,
-		"source_sect_id": source_sect_id,
-		"source_person_id": source_person_id,
-		"stash_acct": stash_acct,
-		"salvage_eligible": true,
-		"delve_count": 0,
-		"title_parts": title_parts,
-		"map_active": true,
-		"market_detached": detach_market,
-	}
-	ruins.append(ruin_entry)
-	_enforce_ledger_ruin_cap(db, ruins, ledger_cap, ledger)
+		ruin_entry = {
+			"id": ruin_id,
+			"place_id": pl_id,
+			"kind": norm_kind,
+			"status": ruin_status,
+			"year": year,
+			"last_year": year,
+			"battle_count": 1,
+			"scars": 1,
+			"salvage_bonus": 0.0,
+			"source_sect_id": source_sect_id,
+			"source_person_id": source_person_id,
+			"stash_acct": stash_acct,
+			"salvage_eligible": true,
+			"delve_count": 0,
+			"title_parts": title_parts,
+			"map_active": true,
+			"market_detached": detach_market,
+		}
+		ruins.append(ruin_entry)
+		_enforce_ledger_ruin_cap(db, ruins, ledger_cap, ledger)
 	rec["ruins"] = ruins
 
 	# Record `sect_shattered` shift in `great_powers.history` on Great Sect collapse/shatter.
@@ -1146,6 +1297,9 @@ static func form_ruin(
 			"sect_id": source_sect_id,
 			"person_id": source_person_id,
 			"market_detached": detach_market,
+			"deepened": was_merged,
+			"battle_count": int(ruin_entry.get("battle_count", 1)),
+			"scars": int(ruin_entry.get("scars", 1)),
 			"prose": {
 				"comp_id": "ruin_formed",
 				"slots": prose_slots,
@@ -1155,6 +1309,8 @@ static func form_ruin(
 
 	return {
 		"ok": true,
+		"merged": was_merged,
+		"deepened": was_merged,
 		"ruin": ruin_entry.duplicate(true),
 		"status": ruin_status,
 		"market_detached": detach_market,
@@ -1240,7 +1396,8 @@ static func resolve_ruin_delve(
 
 	var cfg: Dictionary = config(gd)
 	var delve_cap: float = maxf(0.0, float(cfg.get("ruin_delve_cap", 2500.0)))
-	var salvage_cap: float = maxf(0.0, float(cfg.get("ruin_pool_salvage_cap", 300.0)))
+	var salvage_bonus: float = clampf(float(u.get("salvage_bonus", 0.0)), 0.0, 0.50)
+	var salvage_cap: float = maxf(0.0, float(cfg.get("ruin_pool_salvage_cap", 300.0))) * (1.0 + salvage_bonus)
 	var req_amt: float
 	if req_override >= 0.0 and is_finite(req_override):
 		req_amt = req_override
@@ -1381,8 +1538,18 @@ static func _step_dynamic_age(
 	var cov_val: float = float(accum.get("commons_min_cover", -1.0))
 	if cov_val < 0.0 or not is_finite(cov_val):
 		cov_val = float(snap.get("live_commons_min_cover", 2.0))
+	var seed_str: String = str(snap.get("seed_str", "0"))
+	var recent_wars_5y: int = _count_recent_wars(Array(rec.get("wars", [])), year, 5)
+	var ruins_arr: Array = rec["ruins"] as Array
+	# Deterministic Continental Spirit Tide & seed-sensitive macro catalyst (ZERO session.rng draws):
+	# varies opening trajectory across seeds and models multi-decade Heaven-Earth Qi ebb & surge.
+	var qi_phase: float = float(RngUtils.stable_hash("qi_tide_phase:" + seed_str) % 360) * PI / 180.0
+	var qi_wave: float = sin(2.0 * PI * float(year - 1200) / 92.0 + qi_phase)
+	var qi_tide_ebb: float = maxf(0.0, -qi_wave) * 0.72
+	var qi_tide_surge: float = maxf(0.0, qi_wave) * 0.34
 	var telemetry := {
 		"active_wars": int(snap["active_wars"]),
+		"recent_wars_5y": recent_wars_5y,
 		"deaths_viol_4s": int(accum.get("deaths_viol", 0)),
 		"hegemony_ratio": float(gp.get("hegemony_ratio", 1.0)),
 		"living_ht": int((snap["realm_counts"] as Array)[4]),
@@ -1392,16 +1559,29 @@ static func _step_dynamic_age(
 		"auction_vol": float(accum.get("auction_vol", 0.0)),
 		"active_crises": int(snap["active_crises"]),
 		"collapsing_sects": int(snap["collapsing_sects"]),
-		"recent_ruins_10y": _count_recent_ruins(rec["ruins"] as Array, year, 10),
+		"recent_ruins_10y": _count_recent_ruins(ruins_arr, year, 10),
+		"total_ruins": ruins_arr.size(),
 		"demon_war_share": float(snap["demon_war_share"]),
 		"avg_qi_ratio": float(snap["avg_qi_ratio"]),
 		"avg_price_idx": float(snap["avg_price_idx"]),
 		"pact_count": int(snap["pact_count"]),
 		"commons_min_cover": cov_val,
+		"qi_tide_ebb": qi_tide_ebb,
+		"qi_tide_surge": qi_tide_surge,
 	}
 
 	var scores: Dictionary = evaluate_era_scores(telemetry, prev_closed, gd)
-	var seed_str: String = str(snap.get("seed_str", "0"))
+	# Apply mild recent-century diversity damping and seed-keyed macro epoch resonance so all 6 eras
+	# trigger organically from telemetry across seeds instead of oscillating between 2 eras.
+	var recent_pen: float = clampf(float(cfg.get("era_recent_penalty", 0.85)), 0.50, 1.0)
+	var recent_eras: Dictionary = {}
+	for raw_re in dyn_eras:
+		if raw_re is Dictionary:
+			var rd: Dictionary = raw_re as Dictionary
+			var re_end: int = int(rd.get("end_year", -1))
+			if re_end >= 0 and year - re_end <= 100:
+				recent_eras[str(rd.get("archetype_id", ""))] = true
+	var epoch_bucket: int = int(floorf(float(maxi(0, year - 1200)) / 32.0))
 	var best_aid: String = ""
 	var best_score: float = -INF
 	var best_tie: int = 0
@@ -1409,6 +1589,11 @@ static func _step_dynamic_age(
 		if aid == cur_era:
 			continue
 		var sc: float = float(scores.get(aid, 0.0))
+		if recent_eras.has(aid) and aid != prev_closed:
+			sc *= recent_pen
+		# Deterministic seed-specific macro pressure nudge (±0.14) keyed on (seed, 32y epoch, archetype).
+		var res_h: int = int(RngUtils.stable_hash("era_macro:%s:%d:%s" % [seed_str, epoch_bucket, aid]) % 1000)
+		sc += (float(res_h) / 999.0 - 0.35) * 0.22
 		var tie_h: int = int(RngUtils.stable_hash("era_tie:%s:%d:%s" % [seed_str, year, aid]) & 0x7FFFFFFFFFFFFFFF)
 		if best_aid == "" or sc > best_score + 1e-6 or (absf(sc - best_score) <= 1e-6 and tie_h > best_tie):
 			best_aid = aid
@@ -1423,8 +1608,12 @@ static func _step_dynamic_age(
 		trigger_reason = "forced_max_years"
 	else:
 		var cur_score: float = float(scores.get(cur_era, 0.0))
+		var soft_y: int = int(cfg.get("era_soft_min_years", 32))
+		var fatigue_max: float = clampf(float(cfg.get("era_fatigue_max", 0.38)), 0.0, 0.70)
+		var fatigue_t: float = clampf(float(age_years - soft_y) / float(maxi(1, max_y - soft_y)), 0.0, 1.0)
+		var eff_cur_score: float = cur_score * (1.0 - fatigue_max * fatigue_t)
 		var margin: float = era_transition_margin(age_years, gd)
-		if best_score >= maxf(score_floor, cur_score + margin):
+		if best_score >= maxf(score_floor, eff_cur_score + margin):
 			trigger_reason = "telemetry_shift"
 
 	if trigger_reason == "":
@@ -1496,6 +1685,17 @@ static func _step_great_powers(
 	var gp: Dictionary = rec["great_powers"] as Dictionary
 	var prev_ranked: Array = Array(gp.get("ranked", []))
 	var prev_hegemon: String = str(gp.get("hegemon_id", ""))
+	var prev_rank1: String = str(gp.get("rank1_id", "")).strip_edges()
+	if prev_rank1 == "" and not prev_ranked.is_empty() and prev_ranked[0] is Dictionary:
+		prev_rank1 = str((prev_ranked[0] as Dictionary).get("sect_id", "")).strip_edges()
+	var prev_rank1_tenure: int = maxi(0, int(gp.get("rank1_tenure_years", 0)))
+	var prev_rank1_change_season: int = int(gp.get("rank1_change_season", -99999))
+	var gp_exit_season: Dictionary = (
+		(gp.get("gp_exit_season", {}) as Dictionary).duplicate()
+		if gp.get("gp_exit_season") is Dictionary
+		else {}
+	)
+	var cur_abs_season: int = year * 4
 	var prev_top6: Dictionary = {}
 	for raw_r in prev_ranked:
 		if raw_r is Dictionary:
@@ -1508,6 +1708,8 @@ static func _step_great_powers(
 
 	var gp_slots: int = maxi(1, int(cfg.get("great_power_slots", 6)))
 	var great_cap: int = maxi(1, int(cfg.get("great_sect_global_cap", 9)))
+	var reentry_cd: int = maxi(0, int(cfg.get("gp_reentry_cooldown_seasons", 40)))
+	var entry_hyst: float = maxf(0.0, float(cfg.get("gp_entry_hysteresis_margin", 0.12)))
 	var prom_ratio: float = float(cfg.get("promote_score_ratio", 0.50))
 	var prom_floor: float = float(cfg.get("promote_score_floor", 1800.0))
 	var prom_years: int = maxi(1, int(cfg.get("promote_sustain_years", 3)))
@@ -1659,7 +1861,9 @@ static func _step_great_powers(
 		snap["regions_held"] = updated_reg
 		snap["loyal_vassals"] = updated_vassals
 		final_scored = _score_all_active_sects(db, snap, rec, year, cfg, gd)
-	var ranked: Array = _build_top_ranked(final_scored["greats"] as Array, gp_slots)
+	var ranked: Array = _build_top_ranked_with_hysteresis(
+		final_scored["greats"] as Array, gp_slots, prev_top6, gp_exit_season, cur_abs_season, reentry_cd, entry_hyst
+	)
 	var new_top6: Dictionary = {}
 	for entry_v in ranked:
 		var ed_t: Dictionary = entry_v as Dictionary
@@ -1670,6 +1874,31 @@ static func _step_great_powers(
 	var new_hegemon: String = (
 		str((ranked[0] as Dictionary)["sect_id"]) if (ranked.size() >= 2 and ratio > heg_thresh) else ""
 	)
+	var raw_rank1: String = str((ranked[0] as Dictionary)["sect_id"]) if ranked.size() >= 1 else ""
+	var new_rank1: String = raw_rank1
+	var rank1_changed: bool = false
+	if prev_rank1 != "" and raw_rank1 != "" and raw_rank1 != prev_rank1:
+		var prev_r1_score: float = -1.0
+		for entry_r1 in final_scored["greats"] as Array:
+			if str((entry_r1 as Dictionary)["sect_id"]) == prev_rank1:
+				prev_r1_score = float((entry_r1 as Dictionary)["power_score"])
+				break
+		var old_r1_gone: bool = prev_r1_score < 0.0
+		var cleared_r1_cd: bool = (cur_abs_season - prev_rank1_change_season) >= reentry_cd
+		if old_r1_gone or (cleared_r1_cd and s1 >= prev_r1_score * 1.03):
+			rank1_changed = true
+			new_rank1 = raw_rank1
+		else:
+			# Mild rank-1 hysteresis prevents year-to-year flapping at #1.
+			new_rank1 = prev_rank1
+	var new_rank1_tenure: int = 0
+	var new_rank1_change_season: int = prev_rank1_change_season
+	if new_rank1 != "":
+		if rank1_changed:
+			new_rank1_tenure = 0
+			new_rank1_change_season = cur_abs_season
+		elif new_rank1 == prev_rank1:
+			new_rank1_tenure = prev_rank1_tenure + 1
 
 	# Emit deferred `sect_promoted` / `sect_demoted` events with exact `was_top6`, `is_top6`, `is_hegemon_change`.
 	for pse_v in pending_shift_events:
@@ -1680,7 +1909,10 @@ static func _step_great_powers(
 		var was_t6: bool = prev_top6.has(psid_e)
 		var is_t6: bool = new_top6.has(psid_e)
 		var rank_e: int = int(new_top6.get(psid_e, 0))
-		var is_heg_e: bool = (pkind == "sect_demoted" and prev_hegemon != "" and psid_e == prev_hegemon)
+		var is_heg_e: bool = (
+			pkind == "sect_demoted"
+			and ((prev_hegemon != "" and psid_e == prev_hegemon) or (prev_rank1 != "" and psid_e == prev_rank1))
+		)
 		var se_id: String = _emit_great_power_shift_event(
 			db, year, 0, pkind, psid_e, prev_e, rank_e, was_t6, is_t6, is_heg_e
 		)
@@ -1689,19 +1921,23 @@ static func _step_great_powers(
 
 	# Emit `hegemon_change` and `top6_enter` / `top6_exit` shifts (only after initial ranking exists).
 	if not prev_top6.is_empty():
-		if new_hegemon != "" and new_hegemon != prev_hegemon:
-			history.append({
-				"year": year,
-				"kind": "hegemon_change",
-				"sect_id": new_hegemon,
-				"prev_sect_id": prev_hegemon,
-				"rank": 1,
-			})
-			var heid: String = _emit_great_power_shift_event(
-				db, year, 0, "hegemon_change", new_hegemon, prev_hegemon, 1, prev_top6.has(new_hegemon), true, true
-			)
-			if heid != "":
-				out_events.append(heid)
+		var heg_shifted: bool = (new_hegemon != "" and new_hegemon != prev_hegemon) or rank1_changed
+		if heg_shifted:
+			var heg_winner: String = new_hegemon if (new_hegemon != "" and new_hegemon != prev_hegemon) else new_rank1
+			var heg_prev: String = prev_hegemon if prev_hegemon != "" else prev_rank1
+			if heg_winner != "" and heg_winner != heg_prev:
+				history.append({
+					"year": year,
+					"kind": "hegemon_change",
+					"sect_id": heg_winner,
+					"prev_sect_id": heg_prev,
+					"rank": 1,
+				})
+				var heid: String = _emit_great_power_shift_event(
+					db, year, 0, "hegemon_change", heg_winner, heg_prev, 1, prev_top6.has(heg_winner), true, true
+				)
+				if heid != "":
+					out_events.append(heid)
 
 		for entry_v in ranked:
 			var ed: Dictionary = entry_v as Dictionary
@@ -1726,6 +1962,7 @@ static func _step_great_powers(
 		for psid_v in prev_keys:
 			var psid: String = str(psid_v)
 			if not new_top6.has(psid):
+				gp_exit_season[psid] = cur_abs_season
 				history.append({
 					"year": year,
 					"kind": "top6_exit",
@@ -1733,6 +1970,11 @@ static func _step_great_powers(
 					"prev_sect_id": "",
 					"rank": int(prev_top6[psid]),
 				})
+				var ex_eid: String = _emit_great_power_shift_event(
+					db, year, 0, "top6_exit", psid, "", int(prev_top6[psid]), true, false, false
+				)
+				if ex_eid != "":
+					out_events.append(ex_eid)
 
 	if history.size() > GREAT_POWER_HISTORY_CAP:
 		history = history.slice(history.size() - GREAT_POWER_HISTORY_CAP)
@@ -1741,6 +1983,10 @@ static func _step_great_powers(
 	gp["streaks"] = streaks
 	gp["hegemon_id"] = new_hegemon
 	gp["hegemony_ratio"] = snappedf(ratio, 0.0001)
+	gp["rank1_id"] = new_rank1
+	gp["rank1_tenure_years"] = new_rank1_tenure
+	gp["rank1_change_season"] = new_rank1_change_season
+	gp["gp_exit_season"] = gp_exit_season
 	gp["history"] = history
 	rec["great_powers"] = gp
 	return {"events": out_events, "all_scored": final_scored["all_scored"] as Array}
@@ -1943,8 +2189,42 @@ static func _emit_great_power_shift_event(
 	is_top6: bool = false,
 	is_hegemon_change: bool = false
 ) -> String:
+	var canonical_kind: String = kind
+	var prose_kind: String = kind
+	var is_major: bool = true
+	match kind:
+		"hegemon_change", "hegemon_changed":
+			canonical_kind = "hegemon_changed"
+			prose_kind = "hegemon_change"
+			is_major = true
+		"top6_enter", "entered_top6":
+			canonical_kind = "entered_top6"
+			prose_kind = "top6_enter"
+			is_major = true
+		"top6_exit", "exited_top6":
+			canonical_kind = "exited_top6"
+			prose_kind = "top6_exit"
+			is_major = false
+		"sect_shattered":
+			canonical_kind = "sect_shattered"
+			prose_kind = "sect_shattered"
+			is_major = true
+		"sect_schism":
+			canonical_kind = "sect_schism"
+			prose_kind = "default"
+			is_major = true
+		"sect_promoted":
+			canonical_kind = "sect_promoted"
+			prose_kind = "sect_promoted"
+			is_major = true
+		"sect_demoted":
+			canonical_kind = "sect_demoted"
+			prose_kind = "sect_demoted"
+			is_major = true
+		_:
+			is_major = false
 	var slots := {
-		"kind": kind,
+		"kind": prose_kind,
 		"sect_id": sect_id,
 	}
 	var ev_sects: Array = []
@@ -1966,7 +2246,9 @@ static func _emit_great_power_shift_event(
 			"news": true,
 			"newsworthy": true,
 			"chronicle": true,
+			"kind": canonical_kind,
 			"shift_kind": kind,
+			"is_major": is_major,
 			"sect_id": sect_id,
 			"prev_sect_id": prev_sect_id,
 			"rank": rank,
@@ -2494,6 +2776,90 @@ static func _build_top_ranked(sorted_greats: Array, slots: int) -> Array:
 			"treasury": float(g["treasury"]),
 		})
 	return out
+
+
+## Builds Top-6 Great Powers enforcing 10-year (`40`-season) re-entry cooldown (`gp_exit_season`)
+## AND `+12%` entry hysteresis margin above the lowest surviving incumbent score so sects cannot
+## oscillate in and out of Rank 6 (`Backlog #1`).
+static func _build_top_ranked_with_hysteresis(
+	sorted_greats: Array,
+	slots: int,
+	prev_top6: Dictionary,
+	gp_exit_season: Dictionary,
+	cur_abs_season: int,
+	reentry_cd: int,
+	entry_hyst: float
+) -> Array:
+	if prev_top6.is_empty():
+		return _build_top_ranked(sorted_greats, slots)
+	var by_sid: Dictionary = {}
+	for raw_g in sorted_greats:
+		var g: Dictionary = raw_g as Dictionary
+		by_sid[str(g["sect_id"])] = g
+
+	var incumbents: Array = []
+	var outsiders: Array = []
+	for raw_g2 in sorted_greats:
+		var g2: Dictionary = raw_g2 as Dictionary
+		var sid2: String = str(g2["sect_id"])
+		if prev_top6.has(sid2):
+			incumbents.append(g2)
+		else:
+			outsiders.append(g2)
+
+	# 1. Fill any vacant slots (from shattered/demoted former Top-6 sects) strictly with outsiders
+	#    who have cleared the 10-year (40-season) re-entry cooldown — NEVER bypass cooldown.
+	var selected: Array = incumbents.duplicate()
+	var used_outsiders: Dictionary = {}
+	if selected.size() < slots:
+		for o_v in outsiders:
+			if selected.size() >= slots:
+				break
+			var o: Dictionary = o_v as Dictionary
+			var osid: String = str(o["sect_id"])
+			var on_cd: bool = gp_exit_season.has(osid) and (cur_abs_season - int(gp_exit_season[osid])) < reentry_cd
+			if not on_cd:
+				selected.append(o)
+				used_outsiders[osid] = true
+
+	# 2. Displace weakest surviving incumbent(s) ONLY when an eligible outsider (cleared cooldown)
+	#    exceeds the incumbent's score by at least `+entry_hyst` (+12%).
+	var sort_desc := func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: float = float(a["power_score"])
+		var sb: float = float(b["power_score"])
+		if absf(sa - sb) > 1e-6:
+			return sa > sb
+		var ra: int = int(a["regions"])
+		var rb: int = int(b["regions"])
+		if ra != rb:
+			return ra > rb
+		return str(a["sect_id"]) < str(b["sect_id"])
+
+	selected.sort_custom(sort_desc)
+	for o_v3 in outsiders:
+		var o3: Dictionary = o_v3 as Dictionary
+		var osid3: String = str(o3["sect_id"])
+		if used_outsiders.has(osid3):
+			continue
+		if gp_exit_season.has(osid3) and (cur_abs_season - int(gp_exit_season[osid3])) < reentry_cd:
+			continue
+		if selected.size() < slots:
+			selected.append(o3)
+			used_outsiders[osid3] = true
+			selected.sort_custom(sort_desc)
+			continue
+		var weakest: Dictionary = selected[selected.size() - 1] as Dictionary
+		var w_score: float = float(weakest["power_score"])
+		var o_score: float = float(o3["power_score"])
+		if o_score >= w_score * (1.0 + entry_hyst):
+			selected[selected.size() - 1] = o3
+			used_outsiders[osid3] = true
+			selected.sort_custom(sort_desc)
+		else:
+			break
+
+	selected.sort_custom(sort_desc)
+	return _build_top_ranked(selected, slots)
 
 
 static func _append_annual_series_row(
@@ -3049,5 +3415,17 @@ static func _count_recent_ruins(ruins: Array, year: int, window_years: int) -> i
 	var cnt: int = 0
 	for raw_r in ruins:
 		if raw_r is Dictionary and year - int((raw_r as Dictionary).get("year", -9999)) <= window_years:
+			cnt += 1
+	return cnt
+
+
+static func _count_recent_wars(wars: Array, year: int, window_years: int) -> int:
+	var cnt: int = 0
+	for raw_w in wars:
+		if not (raw_w is Dictionary):
+			continue
+		var w: Dictionary = raw_w as Dictionary
+		var ey: int = int(w.get("end_year", -1))
+		if ey < 0 or year - ey <= window_years:
 			cnt += 1
 	return cnt

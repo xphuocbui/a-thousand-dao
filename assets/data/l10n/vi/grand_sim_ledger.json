@@ -70,6 +70,15 @@
     "chart_mode_pop": {
       "name": "Dân Số & Cảnh Giới"
     },
+    "chart_mode_high_realms": {
+      "name": "Cảnh Giới Cao (KĐ / NA / HT)"
+    },
+    "chart_axis_kd_na": {
+      "name": "KĐ / NA (T)"
+    },
+    "chart_axis_ht": {
+      "name": "HT (P)"
+    },
     "chart_mode_sects": {
       "name": "Đại Tông & Cương Thổ"
     },
@@ -282,6 +291,81 @@
     },
     "bio_role_granddisciple": {
       "name": "Đồ tôn"
+    },
+    "ap_trig_watched_betrayal": {
+      "name": "Tu sĩ theo dõi bị hoặc gây phản bội"
+    },
+    "ap_trig_watched_milestone": {
+      "name": "Hoài bão cá nhân của tu sĩ hoàn thành"
+    },
+    "ap_trig_era_shift": {
+      "name": "Chuyển giao kỷ nguyên đại lục"
+    },
+    "ap_trig_great_power_shift": {
+      "name": "Biến động Đại Thế Lực trọng đại"
+    },
+    "ap_cat_betrayal": {
+      "name": "Phản Bội"
+    },
+    "ap_cat_milestone": {
+      "name": "Hoài Bão"
+    },
+    "ap_cat_era_shift": {
+      "name": "Đổi Kỷ"
+    },
+    "ap_cat_great_power": {
+      "name": "Đại Thế Lực"
+    },
+    "god_rollback_btn": {
+      "name": "Hoàn Tác Thiên Mệnh"
+    },
+    "god_rollback_btn_with_meta": {
+      "name": "Hoàn Tác (Năm {year} · {decree})"
+    },
+    "god_rollback_tip_none": {
+      "name": "Chưa có điểm lưu Thiên Đạo. Hãy ban hành một thánh dụ lớn để tạo mốc hoàn tác."
+    },
+    "god_rollback_tip_ready": {
+      "name": "Khôi phục thế giới về thời điểm trước {decree} (Năm {year}, {slot})."
+    },
+    "god_cp_cooldown_warn": {
+      "name": "Thời gian chờ mốc lưu ({sec}s): không tạo điểm lưu mới. Mốc hoàn tác hiện tại: Năm {year} ({decree})."
+    },
+    "god_cp_cooldown_badge": {
+      "name": "Chưa tạo mốc mới (chờ {sec}s) · Hoàn tác: Năm {year} ({decree})"
+    },
+    "god_rollback_ok_toast": {
+      "name": "Đã hoàn tác về Năm {year} ({decree})."
+    },
+    "god_rollback_err_none": {
+      "name": "Không có mốc lưu Thiên Đạo nào để hoàn tác."
+    },
+    "god_rollback_err_failed": {
+      "name": "Không thể tải mốc lưu Thiên Đạo '{slot}'."
+    },
+    "god_rollback_err_hash_mismatch": {
+      "name": "Hủy hoàn tác: mốc lưu thuộc dòng thời gian khác hoặc đã bị ghi đè."
+    },
+    "god_rollback_err_busy": {
+      "name": "Hãy đợi mùa hiện tại hoặc tác vụ hoàn tất trước khi hoàn tác."
+    },
+    "god_rollback_confirm_title": {
+      "name": "Xác nhận Hoàn tác?"
+    },
+    "god_rollback_confirm_btn": {
+      "name": "Xác nhận Hoàn tác"
+    },
+    "god_rollback_confirm_line_years": {
+      "name": "Hủy bỏ {years} năm kể từ Năm {year} · {decree}"
+    },
+    "god_rollback_confirm_line_yr_sn": {
+      "name": "Hủy bỏ {years} năm {seasons} mùa kể từ Năm {year} · {decree}"
+    },
+    "god_rollback_confirm_line_seasons": {
+      "name": "Hủy bỏ {seasons} mùa kể từ Năm {year} · {decree}"
+    },
+    "god_rollback_confirm_line_same_season": {
+      "name": "Hủy bỏ 0 năm (thay đổi từ Năm {year} · {decree})"
     }
   }
 }

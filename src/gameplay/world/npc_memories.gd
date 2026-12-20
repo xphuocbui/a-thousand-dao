@@ -11,6 +11,8 @@ extends RefCounted
 
 ## Maximum structured memory tuples retained per NPC (`#51` Rule 9).
 const MAX_MEMORIES: int = 16
+## Maximum permanent compact life-ledger entries retained per Cast/Tier-0/1 NPC.
+const MAX_LIFE_LEDGER: int = 24
 ## Minimum cooldown between personality trait shifts (`60` seasons = `15` years; Formula L).
 const TRAIT_EVOLUTION_COOLDOWN_SEASONS: int = 60
 ## Minimum congruent memories granting elevated trait-shift probability.
@@ -46,6 +48,50 @@ const VALID_KINDS := {
 const _KIND_ALIASES := {
 	"duel_loss": "duel_defeat",
 	"bond_formed": "dao_lu_bond",
+}
+
+## Canonical life-ledger kinds mapped to their importance rank (`5..10`) for cap trimming (`<= 24`).
+const LIFE_LEDGER_KINDS := {
+	"breakthrough": 8,
+	"sect_join": 5,
+	"sect_elder": 7,
+	"sect_defect": 7,
+	"marriage": 8,
+	"sworn_bond": 6,
+	"betrayal": 8,
+	"arc_climax": 9,
+	"relic_forged": 10,
+	"relic_claimed": 9,
+	"lineage_founded": 10,
+	"great_war": 8,
+	"milestone_climax": 6,
+	"death": 10,
+}
+
+## Memory kinds that automatically mirror into Cast/Tier-0/1 `life_ledger` (excluding routine spars/ties).
+const _MEMORY_TO_LEDGER_KIND := {
+	"realm_breakthrough": "breakthrough",
+	"usurped_elder": "sect_elder",
+	"dao_lu_bond": "marriage",
+	"betrayal": "betrayal",
+	"arc_climax": "arc_climax",
+	"forged_relic": "relic_forged",
+	"forged_art": "relic_forged",
+	"relic_claim": "relic_claimed",
+	"founded_clan": "lineage_founded",
+	"sect_fall": "great_war",
+	"ruin_pilgrimage": "milestone_climax",
+	"took_protege": "milestone_climax",
+	"seclusion_insight": "milestone_climax",
+	"tribulation_scar": "milestone_climax",
+}
+
+const _LEDGER_HIGH_RANKS := {
+	"tong_chu": true,
+	"thai_thuong": true,
+	"pho_tong": true,
+	"pho_tong_chu": true,
+	"retired_head": true,
 }
 
 ## High-salience / legendary memory kinds preserved ahead of ordinary memories when trimming past 16.
@@ -268,9 +314,165 @@ static func normalize_kind(kind: String) -> String:
 	return clean if VALID_KINDS.has(clean) else ""
 
 
+## Returns `true` when [param person] belongs to Cast / Tier-0 / notable cultivators (`realm >= 2`,
+## lineage members, sect high ranks, or player/prior_player) and should retain permanent compact
+## `life_ledger` entries. Excludes generic Luyện Khí / Trúc Cơ Tier-1/2 farmers from save bloat.
+static func is_life_ledger_eligible(person: Dictionary) -> bool:
+	if person.is_empty() or person.get("is_beast") == true:
+		return false
+	if (
+		person.get("is_player") == true
+		or person.get("prior_player") == true
+		or person.get("evergreen_prodigy") == true
+		or person.get("fixed") == true
+	):
+		return true
+	if int(person.get("realm_index", 0)) >= 2:
+		return true
+	var ck_v: Variant = person.get("cast_key", "")
+	if ck_v is String and not (ck_v as String).strip_edges().is_empty():
+		return true
+	var dlin_v: Variant = person.get("dao_lineage_id", "")
+	if dlin_v is String and not (dlin_v as String).strip_edges().is_empty():
+		return true
+	var slin_v: Variant = person.get("su_mon_lineage_id", "")
+	if slin_v is String and not (slin_v as String).strip_edges().is_empty():
+		return true
+	var sr_v: Variant = person.get("sect_rank", "")
+	if sr_v is String and _LEDGER_HIGH_RANKS.has((sr_v as String).strip_edges().to_lower()):
+		return true
+	var ag_v: Variant = person.get("agent", null)
+	if ag_v is Dictionary and int((ag_v as Dictionary).get("tier", 2)) <= 0:
+		return true
+	return false
+
+
+## Appends a normalized compact entry to `people[pid]["life_ledger"]` (strictly capped at `24`
+## highest-importance/newest entries, pruning-immune). Returns `true` if a new entry was added.
+static func append_life_ledger(db: WorldDB, pid: String, entry: Dictionary) -> bool:
+	if db == null or pid == "" or entry.is_empty():
+		return false
+	var people_tbl: Dictionary = db.table_view("people")
+	var rec_v: Variant = people_tbl.get(pid, null)
+	if not (rec_v is Dictionary):
+		return false
+	return append_life_ledger_on_record(rec_v as Dictionary, entry)
+
+
+## In-place helper appending a normalized compact entry to `rec["life_ledger"]` (`<= 24`).
+static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> bool:
+	if rec.is_empty() or rec.get("is_beast") == true or entry.is_empty():
+		return false
+	var kind_s: String = str(entry.get("kind", "")).strip_edges().to_lower()
+	if not LIFE_LEDGER_KINDS.has(kind_s):
+		return false
+
+	var y_val: int = int(entry.get("y", entry.get("year", 1200)))
+	var sn_val: int = clampi(int(entry.get("sn", entry.get("season", 0))), 0, 3)
+	var other_id_s: String = str(entry.get("other_id", "")).strip_edges()
+	var other_name_s: String = str(entry.get("other_name", "")).strip_edges()
+	var place_id_s: String = str(entry.get("place_id", "")).strip_edges()
+	var sect_id_s: String = str(entry.get("sect_id", "")).strip_edges()
+	var item_name_s: String = str(entry.get("item_name", "")).strip_edges()
+	var detail_s: String = str(entry.get("detail", "")).strip_edges()
+	var ev_id_s: String = str(entry.get("ev_id", "")).strip_edges()
+
+	var ledger: Array
+	var existing_v: Variant = rec.get("life_ledger", null)
+	if typeof(existing_v) == TYPE_ARRAY:
+		ledger = existing_v as Array
+	else:
+		ledger = []
+
+	for raw_e in ledger:
+		if typeof(raw_e) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = raw_e as Dictionary
+		if str(e.get("kind", "")) != kind_s:
+			continue
+		if ev_id_s != "" and str(e.get("ev_id", "")) == ev_id_s:
+			return false
+		var same_ys: bool = int(e.get("y", -99999)) == y_val and int(e.get("sn", -1)) == sn_val
+		if same_ys and (kind_s == "lineage_founded" or kind_s == "death"):
+			if kind_s == "lineage_founded" and detail_s != "" and detail_s != "founded_clan":
+				var ex_det: String = str(e.get("detail", "")).strip_edges()
+				if ex_det == "" or ex_det == "founded_clan":
+					e["detail"] = detail_s
+			return false
+		if (
+			same_ys
+			and str(e.get("other_id", "")) == other_id_s
+			and str(e.get("item_name", "")) == item_name_s
+			and str(e.get("detail", "")) == detail_s
+		):
+			return false
+
+	ledger.append({
+		"y": y_val,
+		"sn": sn_val,
+		"kind": kind_s,
+		"other_id": other_id_s,
+		"other_name": other_name_s,
+		"place_id": place_id_s,
+		"sect_id": sect_id_s,
+		"item_name": item_name_s,
+		"detail": detail_s,
+		"ev_id": ev_id_s,
+	})
+
+	while ledger.size() > MAX_LIFE_LEDGER:
+		var drop_idx: int = 0
+		var drop_score: int = 999999
+		var cur_sz: int = ledger.size()
+		for i in cur_sz:
+			var ev_i: Variant = ledger[i]
+			if typeof(ev_i) != TYPE_DICTIONARY:
+				drop_idx = i
+				break
+			var ed_i: Dictionary = ev_i as Dictionary
+			var ek: String = str(ed_i.get("kind", ""))
+			var pr: int = int(LIFE_LEDGER_KINDS.get(ek, 5))
+			# Preserve temporal continuity across a cultivator's life: heavily penalize dropping an
+			# interior entry whose neighbors are >20y apart so biographies stay free of >25y voids.
+			var gap_pen: int = 0
+			if i > 0 and i + 1 < cur_sz and typeof(ledger[i - 1]) == TYPE_DICTIONARY and typeof(ledger[i + 1]) == TYPE_DICTIONARY:
+				var prev_y: int = int((ledger[i - 1] as Dictionary).get("y", 0))
+				var next_y: int = int((ledger[i + 1] as Dictionary).get("y", 0))
+				if next_y - prev_y > 20:
+					gap_pen = 50
+			elif i == 0 and cur_sz >= 2 and typeof(ledger[1]) == TYPE_DICTIONARY:
+				var y0: int = int(ed_i.get("y", 0))
+				var y1: int = int((ledger[1] as Dictionary).get("y", 0))
+				if y1 - y0 > 15:
+					gap_pen = 20
+			var sc: int = pr + gap_pen
+			if sc < drop_score:
+				drop_score = sc
+				drop_idx = i
+		ledger.remove_at(drop_idx)
+
+	rec["life_ledger"] = ledger
+	return true
+
+
+## Alias for [method record_memory].
+static func append_memory(
+	db: WorldDB,
+	pid: String,
+	kind: String,
+	ref_id: String,
+	key: String,
+	params: Dictionary,
+	year: int,
+	season: int
+) -> bool:
+	return record_memory(db, pid, kind, ref_id, key, params, year, season)
+
+
 ## Appends a compact `{yr, s, kind, ref_id, key, params}` memory tuple to `people[pid]["memories"]`.
 ## Deduplicates identical `(yr, s, kind, ref_id)` entries and enforces cap `<= 16`, dropping the
-## oldest non-legendary entry first when full. Returns `true` if a new memory was stored.
+## oldest non-legendary entry first when full. Automatically mirrors defining memories onto
+## Cast/Tier-0/1 `life_ledger` (`<= 24`). Returns `true` if a new memory was stored.
 static func record_memory(
 	db: WorldDB,
 	pid: String,
@@ -302,17 +504,32 @@ static func record_memory(
 		mems = []
 
 	var clean_ref: String = ref_id.strip_edges()
+	var c_params: Dictionary = _compact_params(params)
+	var rc_arc_id: String = str(c_params.get("arc_id", "")).strip_edges() if clean_kind == "relic_claim" else ""
+	var rc_item_id: String = str(c_params.get("item_id", "")).strip_edges() if clean_kind == "relic_claim" else ""
+	var rc_item_name: String = str(c_params.get("item_name", c_params.get("item", ""))).strip_edges() if clean_kind == "relic_claim" else ""
 	for raw_m in mems:
 		if typeof(raw_m) != TYPE_DICTIONARY:
 			continue
 		var m: Dictionary = raw_m as Dictionary
+		if m.get("kind") != clean_kind:
+			continue
 		if (
 			int(m.get("yr", -99999)) == year
 			and int(m.get("s", -1)) == season
-			and m.get("kind") == clean_kind
 			and m.get("ref_id", "") == clean_ref
 		):
 			return false
+		if clean_kind == "relic_claim":
+			var mp_v: Variant = m.get("params", null)
+			if mp_v is Dictionary:
+				var mp: Dictionary = mp_v as Dictionary
+				if rc_arc_id != "" and str(mp.get("arc_id", "")) == rc_arc_id:
+					return false
+				if rc_item_id != "" and str(mp.get("item_id", "")) == rc_item_id:
+					return false
+				if rc_item_name != "" and str(mp.get("item_name", mp.get("item", ""))) == rc_item_name and absi(year - int(m.get("yr", -99999))) <= 12:
+					return false
 
 	var entry := {
 		"yr": year,
@@ -323,7 +540,6 @@ static func record_memory(
 	var clean_key: String = key.strip_edges()
 	if clean_key != "" and clean_key != ("mem." + clean_kind):
 		entry["key"] = clean_key
-	var c_params: Dictionary = _compact_params(params)
 	if not c_params.is_empty():
 		entry["params"] = c_params
 	mems.append(entry)
@@ -345,6 +561,28 @@ static func record_memory(
 
 	rec["memories"] = mems
 	db.mark_ag_memory_dirty(pid)
+
+	# Automatically mirror defining memories into Cast/Tier-0/1 permanent `life_ledger`.
+	var ledger_kind: String = str(_MEMORY_TO_LEDGER_KIND.get(clean_kind, ""))
+	if ledger_kind != "" and is_life_ledger_eligible(rec):
+		var l_other_id: String = str(c_params.get("other_id", c_params.get("target_id", c_params.get("betrayer_id", c_params.get("master_id", ""))))).strip_edges()
+		var l_other_name: String = str(c_params.get("other_name", c_params.get("target", ""))).strip_edges()
+		var l_place_id: String = str(c_params.get("place_id", rec.get("location_id", ""))).strip_edges()
+		var l_sect_id: String = str(c_params.get("sect_id", rec.get("sect_id", ""))).strip_edges()
+		var l_item_name: String = str(c_params.get("item_name", c_params.get("item", ""))).strip_edges()
+		var l_detail: String = str(c_params.get("detail", c_params.get("milestone_kind", c_params.get("realm", clean_kind)))).strip_edges()
+		append_life_ledger_on_record(rec, {
+			"y": year,
+			"sn": season,
+			"kind": ledger_kind,
+			"other_id": l_other_id,
+			"other_name": l_other_name,
+			"place_id": l_place_id,
+			"sect_id": l_sect_id,
+			"item_name": l_item_name,
+			"detail": l_detail,
+			"ev_id": clean_ref,
+		})
 	return true
 
 

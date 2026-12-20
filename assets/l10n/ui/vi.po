@@ -25272,3 +25272,30 @@ msgstr "Trọng bảo {item} thức tỉnh khí linh tiềm ẩn."
 
 msgid "history.artifact_shattered"
 msgstr "Trọng bảo {item} bị hủy diệt vỡ nát."
+
+msgid "history.npc_event"
+msgstr "{actor} bị cuốn vào biến cố {title}, để lại dư ba sâu rộng khắp phương này."
+
+msgid "ui.finder.sort.momentum"
+msgstr "Quật Khởi Nhanh Nhất"
+
+msgid "ui.finder.filter.drama_only"
+msgstr "Đang Có Biến Cố"
+
+msgid "ui.finder.filter.trait"
+msgstr "Tính Cách"
+
+msgid "ui.chronicle.sort.importance"
+msgstr "Trọng Đại Nhất"
+
+msgid "history.tick_duel"
+msgstr "{a} và {b} đại chiến tại {place}; {winner} thắng."
+
+msgid "ui.finder.drama.active_feud"
+msgstr "Thù Oán"
+
+msgid "ui.finder.drama.recent_betrayal"
+msgstr "Phản Bội Gần Đây"
+
+msgid "ui.finder.drama.recent_clash"
+msgstr "Giao Tranh Gần Đây"

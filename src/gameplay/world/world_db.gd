@@ -992,6 +992,12 @@ func places_version() -> int:
 	return _places_ver
 
 
+## Explicitly bumps the `places` version counter when callers mutate place records in place
+## (e.g. `MapChange.set_holder()` via `WorldSimBackend.invalidate_geo_cache()`).
+func bump_places_version() -> void:
+	_places_ver += 1
+
+
 ## Populates the 7 People Sim SoA input arrays required by [method TalentPlace.recompute] on [param params].
 func fill_talent_place_soa_params(params: Dictionary) -> void:
 	params["living_slots"] = _living_slots
@@ -3663,8 +3669,58 @@ const _COMPACT_EMPTY_PERSON_ARRAY_KEYS: PackedStringArray = [
 	"met_list",
 	"visited",
 	"memories",
+	"life_ledger",
 	"aux_tech",
 ]
+
+const _LIFE_LEDGER_EVENT_KIND := {
+	"tick_breakthrough": "breakthrough",
+	"tick_death": "death",
+	"tick_duel_kill": "death",
+	"npc_agency_death": "death",
+	"dao_lu": "marriage",
+	"tick_npc_marriage": "marriage",
+	"ket_nghia": "sworn_bond",
+	"sect_join": "sect_join",
+	"sect_defect": "sect_defect",
+	"war_declared": "great_war",
+	"great_war": "great_war",
+	"lineage_founded": "lineage_founded",
+}
+## Canonical SAVE_VERSION = 3 integer encoding for `life_ledger` kinds (`0..13`).
+## Must match `wc_hydrate_person_life_ledger` in `native/world_core/src/world_sim_core.cpp`.
+const _LIFE_LEDGER_PACK_KINDS: PackedStringArray = [
+	"breakthrough",
+	"sect_join",
+	"sect_elder",
+	"sect_defect",
+	"marriage",
+	"sworn_bond",
+	"betrayal",
+	"arc_climax",
+	"relic_forged",
+	"relic_claimed",
+	"lineage_founded",
+	"great_war",
+	"milestone_climax",
+	"death",
+]
+const _LIFE_LEDGER_KIND_TO_CODE := {
+	"breakthrough": 0,
+	"sect_join": 1,
+	"sect_elder": 2,
+	"sect_defect": 3,
+	"marriage": 4,
+	"sworn_bond": 5,
+	"betrayal": 6,
+	"arc_climax": 7,
+	"relic_forged": 8,
+	"relic_claimed": 9,
+	"lineage_founded": 10,
+	"great_war": 11,
+	"milestone_climax": 12,
+	"death": 13,
+}
 const _THIEN_PHU_PACK_KEYS: PackedStringArray = [
 	"ngo_tinh",
 	"can_cot",
@@ -6133,6 +6189,8 @@ func log_event_owned(
 						(bp as Array).append(eid)
 		else:
 			_index_event_refs(eid, people, places, items)
+	if _LIFE_LEDGER_EVENT_KIND.has(type):
+		_maybe_record_event_life_ledger(year, season, type, people, places, data, eid)
 	if event_logged.has_connections():
 		event_logged.emit(eid)
 	return eid
@@ -6162,9 +6220,150 @@ func log_event(
 	var eid: String = add("events", rec)
 	if _event_index_ok:
 		_index_event_refs(eid, people, places, items)
+	if _LIFE_LEDGER_EVENT_KIND.has(type):
+		_maybe_record_event_life_ledger(year, season, type, people, places, data, eid)
 	if event_logged.has_connections():
 		event_logged.emit(eid)
 	return eid
+
+
+func _maybe_record_event_life_ledger(
+	year: int,
+	season: int,
+	ev_type: String,
+	people: Array,
+	places: Array,
+	data: Dictionary,
+	eid: String
+) -> void:
+	var lkind: String = str(_LIFE_LEDGER_EVENT_KIND.get(ev_type, ""))
+	if lkind == "" or people.is_empty():
+		return
+	var people_tbl: Dictionary = _tables["people"] as Dictionary
+	var place_id: String = str(places[0]) if not places.is_empty() else str(data.get("place_id", data.get("place", "")))
+	if lkind == "death":
+		var victim_id: String = str(data.get("victim", data.get("loser", data.get("loser_id", "")))).strip_edges()
+		if victim_id == "":
+			for raw_p in people:
+				var ps: String = str(raw_p)
+				var pv_chk: Variant = people_tbl.get(ps, null)
+				if pv_chk is Dictionary and (pv_chk as Dictionary).get("alive") == false:
+					victim_id = ps
+					break
+		if victim_id == "":
+			victim_id = str(people[0])
+		var vrec_v: Variant = people_tbl.get(victim_id, null)
+		if not (vrec_v is Dictionary):
+			return
+		var vrec: Dictionary = vrec_v as Dictionary
+		if not NpcMemories.is_life_ledger_eligible(vrec):
+			return
+		var killer_id: String = str(data.get("killer", data.get("winner", data.get("winner_id", "")))).strip_edges()
+		if killer_id == victim_id:
+			killer_id = ""
+		var killer_name: String = ""
+		if killer_id != "" and people_tbl.get(killer_id) is Dictionary:
+			killer_name = str((people_tbl[killer_id] as Dictionary).get("name", killer_id))
+		NpcMemories.append_life_ledger_on_record(vrec, {
+			"y": year,
+			"sn": season,
+			"kind": "death",
+			"other_id": killer_id,
+			"other_name": killer_name,
+			"place_id": place_id if place_id != "" else str(vrec.get("location_id", "")),
+			"sect_id": str(vrec.get("sect_id", "")),
+			"item_name": "",
+			"detail": str(data.get("cause", data.get("death_cause", ev_type))),
+			"ev_id": eid,
+		})
+		return
+
+	if lkind == "marriage" or lkind == "sworn_bond":
+		if people.size() < 2:
+			return
+		var pa_id: String = str(people[0])
+		var pb_id: String = str(people[1])
+		var pa_v: Variant = people_tbl.get(pa_id, null)
+		var pb_v: Variant = people_tbl.get(pb_id, null)
+		var na: String = str((pa_v as Dictionary).get("name", pa_id)) if pa_v is Dictionary else pa_id
+		var nb: String = str((pb_v as Dictionary).get("name", pb_id)) if pb_v is Dictionary else pb_id
+		if pa_v is Dictionary and NpcMemories.is_life_ledger_eligible(pa_v as Dictionary):
+			var pa_d: Dictionary = pa_v as Dictionary
+			NpcMemories.append_life_ledger_on_record(pa_d, {
+				"y": year,
+				"sn": season,
+				"kind": lkind,
+				"other_id": pb_id,
+				"other_name": nb,
+				"place_id": place_id if place_id != "" else str(pa_d.get("location_id", "")),
+				"sect_id": str(pa_d.get("sect_id", "")),
+				"item_name": "",
+				"detail": ev_type,
+				"ev_id": eid,
+			})
+		if pb_v is Dictionary and NpcMemories.is_life_ledger_eligible(pb_v as Dictionary):
+			var pb_d: Dictionary = pb_v as Dictionary
+			NpcMemories.append_life_ledger_on_record(pb_d, {
+				"y": year,
+				"sn": season,
+				"kind": lkind,
+				"other_id": pa_id,
+				"other_name": na,
+				"place_id": place_id if place_id != "" else str(pb_d.get("location_id", "")),
+				"sect_id": str(pb_d.get("sect_id", "")),
+				"item_name": "",
+				"detail": ev_type,
+				"ev_id": eid,
+			})
+		return
+
+	if lkind == "great_war":
+		var cap_w: int = mini(people.size(), 4)
+		for wi in cap_w:
+			var wp_id: String = str(people[wi])
+			var wp_v: Variant = people_tbl.get(wp_id, null)
+			if wp_v is Dictionary and NpcMemories.is_life_ledger_eligible(wp_v as Dictionary):
+				var wp_d: Dictionary = wp_v as Dictionary
+				NpcMemories.append_life_ledger_on_record(wp_d, {
+					"y": year,
+					"sn": season,
+					"kind": "great_war",
+					"other_id": "",
+					"other_name": "",
+					"place_id": place_id if place_id != "" else str(wp_d.get("location_id", "")),
+					"sect_id": str(data.get("sect_id", wp_d.get("sect_id", ""))),
+					"item_name": "",
+					"detail": str(data.get("war_id", ev_type)),
+					"ev_id": eid,
+				})
+		return
+
+	var p0_id: String = str(people[0])
+	var p0_v: Variant = people_tbl.get(p0_id, null)
+	if not (p0_v is Dictionary):
+		return
+	var p0: Dictionary = p0_v as Dictionary
+	if not NpcMemories.is_life_ledger_eligible(p0):
+		return
+	var det_s: String = ""
+	if lkind == "breakthrough":
+		det_s = str(data.get("realm", data.get("realm_index", "")))
+	elif lkind == "lineage_founded":
+		det_s = str(data.get("lineage_name", data.get("lineage_id", "")))
+	else:
+		det_s = ev_type
+	NpcMemories.append_life_ledger_on_record(p0, {
+		"y": year,
+		"sn": season,
+		"kind": lkind,
+		"other_id": "",
+		"other_name": "",
+		"place_id": place_id if place_id != "" else str(p0.get("location_id", "")),
+		"sect_id": str(data.get("sect_id", p0.get("sect_id", ""))),
+		"item_name": "",
+		"detail": det_s,
+		"ev_id": eid,
+	})
 
 
 func _ensure_event_index() -> void:
@@ -6612,7 +6811,7 @@ static func _compact_item_record(
 					break
 				if (
 					(iv_f is Dictionary or iv_f is Array)
-					and JSON.stringify(iv_f, "", true, true) != JSON.stringify(cv_f, "", true, true)
+					and _canon_sig(iv_f) != _canon_sig(cv_f)
 				):
 					use_tref = false
 					break
@@ -6645,6 +6844,41 @@ static func _compact_item_record(
 	return out
 
 
+static func _canon_val_for_sig(v: Variant) -> Variant:
+	var t: int = typeof(v)
+	if t == TYPE_FLOAT:
+		var f: float = v as float
+		if not is_finite(f):
+			return 0
+		var af: float = absf(f)
+		if af < 1e9:
+			var scaled: float = round(f * 1000000.0)
+			if is_equal_approx(scaled, round(f) * 1000000.0):
+				return int(round(f))
+			return "%.6f" % (scaled / 1000000.0)
+		if af < 9007199254740992.0 and floor(f) == f:
+			return int(f)
+		return "%.6e" % f
+	if t == TYPE_DICTIONARY:
+		var d: Dictionary = v as Dictionary
+		var out_d: Dictionary = {}
+		for k in d:
+			out_d[k] = _canon_val_for_sig(d[k])
+		return out_d
+	if t == TYPE_ARRAY:
+		var a: Array = v as Array
+		var out_a: Array = []
+		out_a.resize(a.size())
+		for i in a.size():
+			out_a[i] = _canon_val_for_sig(a[i])
+		return out_a
+	return v
+
+
+static func _canon_sig(v: Variant) -> String:
+	return JSON.stringify(_canon_val_for_sig(v), "", true, true)
+
+
 static func _dedup_item_payloads_table(it_out: Dictionary, copy_tables: bool) -> Dictionary:
 	# Content-addressed lossless dedup for non-_tref cong_phap (`_cp_defs`) and non-unique/non-named
 	# artifacts (`_art_defs`) when identical payloads appear >= 2 times.
@@ -6666,7 +6900,7 @@ static func _dedup_item_payloads_table(it_out: Dictionary, copy_tables: bool) ->
 				if it.has(fk):
 					sub_cp[fk] = it[fk]
 			if not sub_cp.is_empty():
-				var sig_cp: String = JSON.stringify(sub_cp, "", true, true)
+				var sig_cp: String = _canon_sig(sub_cp)
 				cp_counts[sig_cp] = int(cp_counts.get(sig_cp, 0)) + 1
 				if not cp_subs.has(sig_cp):
 					cp_subs[sig_cp] = sub_cp
@@ -6677,7 +6911,7 @@ static func _dedup_item_payloads_table(it_out: Dictionary, copy_tables: bool) ->
 				if it.has(fk):
 					sub_art[fk] = it[fk]
 			if not sub_art.is_empty():
-				var sig_art: String = JSON.stringify(sub_art, "", true, true)
+				var sig_art: String = _canon_sig(sub_art)
 				art_counts[sig_art] = int(art_counts.get(sig_art, 0)) + 1
 				if not art_subs.has(sig_art):
 					art_subs[sig_art] = sub_art
@@ -6734,7 +6968,7 @@ static func _compact_tech_defs_map(tech_defs: Dictionary, copy_tables: bool) -> 
 			if d.has(fk):
 				sub[fk] = d[fk]
 		if not sub.is_empty():
-			var sig: String = JSON.stringify(sub, "", true, true)
+			var sig: String = _canon_sig(sub)
 			sig_counts[sig] = int(sig_counts.get(sig, 0)) + 1
 			if not sig_subs.has(sig):
 				sig_subs[sig] = sub
@@ -6892,7 +7126,12 @@ static func _compact_people_table(
 			continue
 		var p: Dictionary = pv as Dictionary
 		if bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
-			out_people[raw_pid] = p.duplicate(true) if copy_tables else p
+			if p.has("life_ledger") and p["life_ledger"] is Array and not (p["life_ledger"] as Array).is_empty():
+				var out_pl: Dictionary = p.duplicate(true) if copy_tables else p.duplicate(false)
+				out_pl["life_ledger"] = _pack_person_life_ledger(out_pl["life_ledger"] as Array)
+				out_people[raw_pid] = out_pl
+			else:
+				out_people[raw_pid] = p.duplicate(true) if copy_tables else p
 			continue
 		var is_dead_stub: bool = (
 			not bool(p.get("alive", true))
@@ -7022,6 +7261,12 @@ static func _compact_people_table(
 					out_p["agent"] = ag_c
 		if out_p.has("memories") and out_p["memories"] is Array and not (out_p["memories"] as Array).is_empty():
 			out_p["memories"] = _pack_person_memories(out_p["memories"] as Array, copy_tables)
+		if out_p.has("life_ledger") and out_p["life_ledger"] is Array:
+			var ll_arr: Array = out_p["life_ledger"] as Array
+			if ll_arr.is_empty() or not NpcMemories.is_life_ledger_eligible(p):
+				out_p.erase("life_ledger")
+			else:
+				out_p["life_ledger"] = _pack_person_life_ledger(ll_arr)
 		if not is_dead_stub and out_p.has("techniques") and out_p["techniques"] is Dictionary and not (out_p["techniques"] as Dictionary).is_empty():
 			var src_techs: Dictionary = out_p["techniques"] as Dictionary
 			var any_dedup: bool = false
@@ -7041,7 +7286,7 @@ static func _compact_people_table(
 						var def_d: Dictionary = ed["def"] as Dictionary
 						var tid_s: String = str(def_d.get("tech_id", ""))
 						if tid_s != "" and int(tid_counts.get(tid_s, 0)) >= 2:
-							var dj: String = JSON.stringify(def_d, "", true, true)
+							var dj: String = _canon_sig(def_d)
 							if not canon_json.has(tid_s):
 								canon_json[tid_s] = dj
 								tech_defs_out[tid_s] = def_d.duplicate(true) if copy_tables else def_d
@@ -7465,6 +7710,8 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 				):
 					if person.has("memories"):
 						_hydrate_person_memories(person)
+					if person.has("life_ledger"):
+						_hydrate_person_life_ledger(person)
 					if not person.has("level"):
 						person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
 					if not person.has("techniques"):
@@ -7624,9 +7871,104 @@ static func _hydrate_person_memories(person: Dictionary) -> void:
 				mems[i] = d6
 
 
+static func _pack_person_life_ledger(ledger: Array) -> Array:
+	var out: Array = []
+	out.resize(ledger.size())
+	for i in ledger.size():
+		var lv: Variant = ledger[i]
+		if lv is Dictionary:
+			var ld: Dictionary = lv as Dictionary
+			if ld.has("y") and ld.has("sn") and ld.has("kind"):
+				var kind_s: String = str(ld["kind"])
+				var row: Array
+				if _LIFE_LEDGER_KIND_TO_CODE.has(kind_s):
+					# Compact integer-coded format: frequently-populated fields first so
+					# trailing empty strings (`other_id`, `other_name`, `item_name`) trim away.
+					row = [
+						int(ld["y"]),
+						int(ld["sn"]),
+						int(_LIFE_LEDGER_KIND_TO_CODE[kind_s]),
+						str(ld.get("ev_id", "")),
+						str(ld.get("place_id", "")),
+						str(ld.get("sect_id", "")),
+						str(ld.get("detail", "")),
+						str(ld.get("other_id", "")),
+						str(ld.get("other_name", "")),
+						str(ld.get("item_name", "")),
+					]
+				else:
+					# Fallback legacy string-kind order for any custom/non-canonical kind.
+					row = [
+						int(ld["y"]),
+						int(ld["sn"]),
+						kind_s,
+						str(ld.get("other_id", "")),
+						str(ld.get("other_name", "")),
+						str(ld.get("place_id", "")),
+						str(ld.get("sect_id", "")),
+						str(ld.get("item_name", "")),
+						str(ld.get("detail", "")),
+						str(ld.get("ev_id", "")),
+					]
+				var end_sz: int = row.size()
+				while end_sz > 3 and str(row[end_sz - 1]) == "":
+					end_sz -= 1
+				if end_sz < row.size():
+					row.resize(end_sz)
+				out[i] = row
+				continue
+		out[i] = lv.duplicate(true) if (lv is Dictionary or lv is Array) else lv
+	return out
+
+
+static func _hydrate_person_life_ledger(person: Dictionary) -> void:
+	var ll_v: Variant = person.get("life_ledger")
+	if typeof(ll_v) != TYPE_ARRAY:
+		return
+	var ll: Array = ll_v as Array
+	var n_kinds: int = _LIFE_LEDGER_PACK_KINDS.size()
+	for i in ll.size():
+		var lv: Variant = ll[i]
+		if typeof(lv) == TYPE_ARRAY:
+			var a: Array = lv as Array
+			var sz: int = a.size()
+			if sz >= 3:
+				var k_raw: Variant = a[2]
+				if typeof(k_raw) == TYPE_INT or typeof(k_raw) == TYPE_FLOAT:
+					var ki: int = int(k_raw)
+					var k_str: String = _LIFE_LEDGER_PACK_KINDS[ki] if (ki >= 0 and ki < n_kinds) else str(ki)
+					ll[i] = {
+						"y": int(a[0]),
+						"sn": int(a[1]),
+						"kind": k_str,
+						"other_id": (a[7] if typeof(a[7]) == TYPE_STRING else str(a[7])) if sz > 7 and a[7] != null else "",
+						"other_name": (a[8] if typeof(a[8]) == TYPE_STRING else str(a[8])) if sz > 8 and a[8] != null else "",
+						"place_id": (a[4] if typeof(a[4]) == TYPE_STRING else str(a[4])) if sz > 4 and a[4] != null else "",
+						"sect_id": (a[5] if typeof(a[5]) == TYPE_STRING else str(a[5])) if sz > 5 and a[5] != null else "",
+						"item_name": (a[9] if typeof(a[9]) == TYPE_STRING else str(a[9])) if sz > 9 and a[9] != null else "",
+						"detail": (a[6] if typeof(a[6]) == TYPE_STRING else str(a[6])) if sz > 6 and a[6] != null else "",
+						"ev_id": (a[3] if typeof(a[3]) == TYPE_STRING else str(a[3])) if sz > 3 and a[3] != null else "",
+					}
+				else:
+					ll[i] = {
+						"y": int(a[0]),
+						"sn": int(a[1]),
+						"kind": k_raw if typeof(k_raw) == TYPE_STRING else str(k_raw),
+						"other_id": (a[3] if typeof(a[3]) == TYPE_STRING else str(a[3])) if sz > 3 and a[3] != null else "",
+						"other_name": (a[4] if typeof(a[4]) == TYPE_STRING else str(a[4])) if sz > 4 and a[4] != null else "",
+						"place_id": (a[5] if typeof(a[5]) == TYPE_STRING else str(a[5])) if sz > 5 and a[5] != null else "",
+						"sect_id": (a[6] if typeof(a[6]) == TYPE_STRING else str(a[6])) if sz > 6 and a[6] != null else "",
+						"item_name": (a[7] if typeof(a[7]) == TYPE_STRING else str(a[7])) if sz > 7 and a[7] != null else "",
+						"detail": (a[8] if typeof(a[8]) == TYPE_STRING else str(a[8])) if sz > 8 and a[8] != null else "",
+						"ev_id": (a[9] if typeof(a[9]) == TYPE_STRING else str(a[9])) if sz > 9 and a[9] != null else "",
+					}
+
+
 static func _hydrate_person_compact_fields(person: Dictionary) -> void:
 	if person.has("memories"):
 		_hydrate_person_memories(person)
+	if person.has("life_ledger"):
+		_hydrate_person_life_ledger(person)
 	var tp_v: Variant = person.get("thien_phu", null)
 	if tp_v is Array and (tp_v as Array).size() == 6:
 		var tp_arr: Array = tp_v as Array
@@ -7767,6 +8109,7 @@ static func _hydrate_compacted_dead_person(person: Dictionary) -> void:
 	if not bool(person.get("compacted", false)) and not bool(person.get("cast_compacted", false)):
 		return
 	_hydrate_person_memories(person)
+	_hydrate_person_life_ledger(person)
 	# Prevent SessionPersistence.load_dict() from running legacy ladder/tech/tree reallocation
 	# migrations across thousands of dead compacted stubs on every load.
 	if not person.has("level"):

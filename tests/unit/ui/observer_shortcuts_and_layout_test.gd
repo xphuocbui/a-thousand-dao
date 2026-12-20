@@ -1698,11 +1698,16 @@ func test_phase2_divine_checkpoint_rotation_throttle_and_quick_branch_slot() -> 
 # --- Phase 2 QA Re-Verification Lane 5A: 19-Op + 5-Seed Contract, Consent/Checkpoint & Layout Bounds ---
 
 
-func _wait_map_jobs_idle(ms: Control, max_frames: int = 300) -> bool:
-	for _i in max_frames:
+func _wait_map_jobs_idle(ms: Control, max_ms: int = 20000) -> bool:
+	var deadline: int = Time.get_ticks_msec() + max_ms
+	var frames: int = 0
+	while Time.get_ticks_msec() < deadline or frames < 10:
 		await get_tree().process_frame
+		frames += 1
 		if not ms._is_any_job_busy() and not ms._pending_checkpoint_followup.is_valid():
 			return true
+		if frames >= 3:
+			OS.delay_msec(5)
 	return false
 
 
@@ -1710,8 +1715,10 @@ func _cleanup_test_divine_checkpoints(ms: Control) -> void:
 	if ms == null:
 		return
 	var sdir: String = ms._saves_dir()
-	for slot_n in ["divine_checkpoint_1", "divine_checkpoint_2", "divine_checkpoint_3"]:
-		_MapScreen.delete_save_slot(sdir, slot_n)
+	var store := SaveStore.new(sdir)
+	for slot_n in store.list_slots():
+		if str(slot_n).begins_with("divine_checkpoint_"):
+			_MapScreen.delete_save_slot(sdir, str(slot_n))
 
 
 func _bind_temp_session_to_map(ms: Control, new_s: GameSession) -> void:

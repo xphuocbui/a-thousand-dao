@@ -29,12 +29,246 @@
   "trait_evolution_cooldown_seasons": 60,
   "milestone_lull_start_seasons": 12,
   "milestone_lull_ceiling_seasons": 28,
+  "milestone_cadence_scale": 0.068,
+  "milestone_deadzone_ramp_start": 32,
+  "milestone_deadzone_ramp_end": 56,
   "milestone_dur_min": 3,
   "milestone_dur_max": 6,
   "max_forged_per_npc": 1,
   "max_dynamic_techniques_global": 128,
   "milestone_cult_bonus_cap": 0.08,
-  "coloc_encounter_chance": 0.32,
+  "milestone_kinds": [
+    {
+      "id": "forge_signature_art_or_relic",
+      "base_weight": 1.6,
+      "min_realm": 0,
+      "gate": "can_forge",
+      "trait_weights": {
+        "refiner": 4.5,
+        "craftsman": 4.5,
+        "talisman_maker": 3.0,
+        "formation_master": 2.5,
+        "scholarly": 2.2,
+        "diligent": 1.8,
+        "stubborn": 1.2,
+        "ambitious": 0.9,
+        "lazy": -1.2
+      },
+      "memory_weights": {
+        "relic_claim": 2.0,
+        "ruin_pilgrimage": 1.4,
+        "realm_breakthrough": 1.2,
+        "seclusion_insight": 1.2
+      }
+    },
+    {
+      "id": "take_protege",
+      "base_weight": 0.6,
+      "min_realm": 1,
+      "gate": "none",
+      "trait_weights": {
+        "teacher": 4.5,
+        "generous": 2.5,
+        "compassionate": 2.2,
+        "patient": 1.6,
+        "loyal": 1.2,
+        "humble": 1.0,
+        "callous": -1.0,
+        "cruel": -1.2,
+        "reclusive": -0.8
+      },
+      "memory_weights": {
+        "forged_art": 2.5,
+        "founded_clan": 1.8,
+        "dao_lu_bond": 1.5,
+        "realm_breakthrough": 1.0
+      }
+    },
+    {
+      "id": "usurp_elder_seat",
+      "base_weight": 1.0,
+      "min_realm": 1,
+      "gate": "can_usurp",
+      "trait_weights": {
+        "deceitful": 3.5,
+        "schemer": 4.0,
+        "arrogant": 2.8,
+        "ambitious": 2.4,
+        "callous": 2.0,
+        "wrathful": 1.5,
+        "humble": -1.5,
+        "loyal": -1.2,
+        "peaceable": -1.2
+      },
+      "memory_weights": {
+        "betrayal": 2.2,
+        "duel_win": 1.8,
+        "prestige_gain": 1.5,
+        "sect_rival": 2.5
+      }
+    },
+    {
+      "id": "found_branch_clan",
+      "base_weight": 1.2,
+      "min_realm": 1,
+      "gate": "can_clan",
+      "trait_weights": {
+        "clan_heir": 4.0,
+        "mortal_noble": 3.0,
+        "ambitious": 2.2,
+        "loyal": 1.8,
+        "generous": 1.5,
+        "steward": 2.0,
+        "reclusive": -1.0,
+        "wanderer": -1.2
+      },
+      "memory_weights": {
+        "dao_lu_bond": 2.5,
+        "took_protege": 1.8,
+        "realm_breakthrough": 1.5,
+        "sect_fall": 2.0
+      }
+    },
+    {
+      "id": "seclusion_trial",
+      "base_weight": 1.5,
+      "min_realm": 0,
+      "gate": "none",
+      "trait_weights": {
+        "reclusive": 4.5,
+        "calm": 2.5,
+        "patient": 2.4,
+        "diligent": 1.8,
+        "cautious": 1.6,
+        "enlightened": 2.2,
+        "impatient": -1.2,
+        "gregarious": -1.2
+      },
+      "memory_weights": {
+        "tribulation_scar": 3.0,
+        "near_death": 3.5,
+        "duel_defeat": 2.2,
+        "seclusion_insight": 1.2
+      }
+    },
+    {
+      "id": "ruin_pilgrimage",
+      "base_weight": 1.4,
+      "min_realm": 0,
+      "gate": "ruin_mult",
+      "trait_weights": {
+        "wanderer": 4.0,
+        "brave": 2.5,
+        "greedy": 2.4,
+        "lucky": 2.0,
+        "battle_hardened": 1.6,
+        "cautious": -1.0,
+        "reclusive": -0.8
+      },
+      "memory_weights": {
+        "relic_claim": 2.5,
+        "ruin_pilgrimage": 1.2,
+        "sect_fall": 1.8
+      }
+    },
+    {
+      "id": "avenge_fallen_kin",
+      "base_weight": 0.9,
+      "min_realm": 0,
+      "gate": "can_avenge",
+      "trait_weights": {
+        "vengeful": 5.5,
+        "wrathful": 3.5,
+        "grudge": 4.5,
+        "grieving": 4.5,
+        "embittered": 3.5,
+        "warlike": 2.8,
+        "duelist": 2.5,
+        "cruel": 2.0,
+        "forgiving": -2.5,
+        "peaceable": -2.2
+      },
+      "memory_weights": {
+        "betrayal": 4.5,
+        "betrayed": 4.5,
+        "kin_slain": 5.5,
+        "sect_fall": 3.5,
+        "duel_defeat": 3.0
+      }
+    },
+    {
+      "id": "claim_sect_elder_seat",
+      "base_weight": 1.1,
+      "min_realm": 1,
+      "gate": "can_usurp",
+      "trait_weights": {
+        "ambitious": 4.2,
+        "steward": 3.5,
+        "strategist": 3.2,
+        "diplomat": 2.8,
+        "sect_raised": 2.6,
+        "loyal": 2.2,
+        "just": 1.8,
+        "renowned": 2.2,
+        "reclusive": -1.5,
+        "content": -1.5
+      },
+      "memory_weights": {
+        "prestige_gain": 3.0,
+        "sect_rival": 3.0,
+        "duel_win": 1.8,
+        "took_protege": 1.6
+      }
+    },
+    {
+      "id": "alchemy_grand_concoction",
+      "base_weight": 1.1,
+      "min_realm": 0,
+      "gate": "none",
+      "trait_weights": {
+        "alchemist": 5.5,
+        "herbalist": 4.5,
+        "craftsman": 4.0,
+        "scholarly": 3.5,
+        "refiner": 2.8,
+        "quick_minded": 2.2,
+        "patient": 1.8,
+        "diligent": 1.6,
+        "impatient": -1.4,
+        "lazy": -1.4
+      },
+      "memory_weights": {
+        "tribulation_scar": 2.0,
+        "forged_relic": 2.2,
+        "forged_art": 1.8,
+        "realm_breakthrough": 1.4
+      }
+    },
+    {
+      "id": "pilgrimage_holy_peak",
+      "base_weight": 1.1,
+      "min_realm": 0,
+      "gate": "none",
+      "trait_weights": {
+        "reclusive": 4.2,
+        "devout": 4.0,
+        "enlightened": 3.5,
+        "calm": 2.5,
+        "humble": 2.2,
+        "peaceable": 2.0,
+        "wanderer": 1.8,
+        "arrogant": -1.4,
+        "cruel": -1.6
+      },
+      "memory_weights": {
+        "near_death": 4.0,
+        "tribulation_scar": 3.2,
+        "seclusion_insight": 2.4,
+        "realm_breakthrough": 1.8
+      }
+    }
+  ],
+  "coloc_encounter_chance": 0.40,
   "coloc_crowd_dampener_ref": 6.0,
   "coloc_prob_min": 0.05,
   "coloc_prob_max": 0.85,
@@ -486,8 +720,8 @@
       "is_fallback": true,
       "is_relocation": false,
       "tier_gates": {
-        "0": 1.8,
-        "1": 5.0,
+        "0": 1.25,
+        "1": 4.0,
         "2": 18.0
       },
       "trait_weights": {

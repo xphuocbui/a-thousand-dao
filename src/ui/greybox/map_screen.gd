@@ -509,6 +509,8 @@ var _map_click_target_cancel_btn: Button = null
 var _pending_god_op_req: Dictionary = {}
 var _pending_checkpoint_followup: Callable = Callable()
 var _pending_checkpoint_meta: Dictionary = {}
+var _last_divine_checkpoint_meta: Dictionary = {}
+var _last_checkpoint_cooldown_warning: Dictionary = {}
 var _observer_drawer_open: bool = false
 var _observer_followed_pid: String = ""
 var _observer_selected_pid: String = ""
@@ -1300,6 +1302,8 @@ func _process(delta: float) -> void:
 			_on_save_done(out)
 		"load":
 			_on_load_done(out)
+		"rollback_checkpoint":
+			_on_rollback_checkpoint_done(out)
 		"start_new_game":
 			_on_start_new_game_done(out)
 		"commit_perk":
@@ -11121,6 +11125,8 @@ func _dispatch_save_job(
 	_save_target = {"name": display_name, "slot": slot, "autosave": is_autosave, "quicksave": is_quicksave}
 	for mk in extra_meta:
 		_save_target[mk] = extra_meta[mk]
+	if bool(extra_meta.get("divine_checkpoint", false)):
+		req["divine_checkpoint"] = true
 	if not _start_host_job("save", _save_game_job.bind(req), false):
 		_save_target = {}
 		return false
@@ -11299,6 +11305,15 @@ func _on_save_done(out: Dictionary) -> void:
 			_toast_or_note(cp_err)
 			return
 		_pending_checkpoint_meta["saved"] = true
+		_pending_checkpoint_meta["path"] = _SaveCoord.virtual_save_path(_saves_dir(), slot)
+		if str(out.get("state_hash", "")) != "":
+			_pending_checkpoint_meta["state_hash"] = str(out.get("state_hash", ""))
+		_pending_checkpoint_meta["created_at_ms"] = Time.get_ticks_msec()
+		_last_divine_checkpoint_meta = _pending_checkpoint_meta.duplicate(true)
+		_last_checkpoint_cooldown_warning.clear()
+		if _god_drawer != null:
+			_god_drawer.set_latest_checkpoint(_last_divine_checkpoint_meta)
+			_god_drawer.clear_checkpoint_cooldown_warning()
 		_toast_or_note(_t("ui.god.checkpoint_saved_toast", {"slot": slot}))
 		if _consent_modal_cancelled and _consent_modal_saving:
 			_consent_modal_saving = false
@@ -11847,6 +11862,8 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 	_pending_god_op_req.clear()
 	_pending_checkpoint_followup = Callable()
 	_pending_checkpoint_meta.clear()
+	_last_divine_checkpoint_meta.clear()
+	_last_checkpoint_cooldown_warning.clear()
 	_close_sandbox_consent_modal()
 	if _god_drawer != null:
 		NonCombatVfxFx.cleanup_vfx_in(_god_drawer)
@@ -19276,6 +19293,7 @@ func _wire_god_mode_drawer(d: _GodModeDrawer) -> void:
 	d.possess_requested.connect(_on_god_drawer_possess_requested)
 	d.detach_requested.connect(_on_god_drawer_detach_requested)
 	d.quick_branch_save_requested.connect(_on_god_drawer_quick_branch_save_requested)
+	d.rollback_checkpoint_requested.connect(_on_god_drawer_rollback_checkpoint_requested)
 	d.pick_on_map_requested.connect(_on_god_drawer_pick_on_map_requested)
 	d.pick_open_sheet_requested.connect(_on_god_drawer_pick_open_sheet_requested)
 	d.open_journal_requested.connect(_on_god_drawer_open_journal_requested)
@@ -21558,6 +21576,266 @@ func _on_enable_sandbox_mode_done(res: Dictionary) -> void:
 # --- Rolling Pre-Op Divine Checkpoint & God-Mode Execution (`_start_host_job` Gate) ---------------------------------
 
 
+func _gl_ledger(record_id: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", record_id, "name")
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{%s}" % str(pk), str(params[pk]))
+	return tpl
+
+
+func _localize_decree_label(reason: String) -> String:
+	var r: String = reason.strip_edges()
+	if r == "":
+		return _tf("ui.menu.badge_divine_checkpoint", "Divine Decree")
+	var l: Loc = _loc()
+	if r.begins_with("seed:"):
+		var sid: String = r.substr("seed:".length())
+		if l != null:
+			var om_seed: String = l.resolve_optional_data("observer_mode", sid, "name")
+			if om_seed != "":
+				return om_seed
+			var po_seed: String = "ui.god.seed.%s.title" % sid
+			if l.has_key(po_seed):
+				return l.t(po_seed)
+		return sid.replace("_", " ").capitalize()
+	if l != null:
+		var om_op: String = l.resolve_optional_data("observer_mode", "divine_" + r, "name")
+		if om_op != "":
+			return om_op
+	return r.replace("_", " ").capitalize()
+
+
+## Returns the most recent divine checkpoint metadata known to MapScreen / GameSession.
+func get_latest_divine_checkpoint_meta() -> Dictionary:
+	if not _last_divine_checkpoint_meta.is_empty() and str(_last_divine_checkpoint_meta.get("slot", "")) != "":
+		return _last_divine_checkpoint_meta.duplicate(true)
+	if session != null:
+		return session.get_latest_divine_checkpoint_meta()
+	return {}
+
+
+## Returns the most recent divine checkpoint cooldown warning payload (empty if none active).
+func get_last_checkpoint_cooldown_warning() -> Dictionary:
+	return _last_checkpoint_cooldown_warning.duplicate(true)
+
+
+func _on_god_drawer_rollback_checkpoint_requested() -> void:
+	rollback_last_divine_checkpoint()
+
+
+## Reloads the latest divine checkpoint asynchronously via the host job gate (`ADR-0006`) and
+## restores the exact pre-decree `state_hash`.
+func rollback_last_divine_checkpoint() -> bool:
+	if session == null:
+		return false
+	if _is_any_job_busy():
+		var busy_msg: String = _gl_ledger(
+			"god_rollback_err_busy",
+			"Wait for the current season or job to finish before rolling back."
+		)
+		if _god_drawer != null:
+			_god_drawer.show_reply(busy_msg, "", "", true)
+		_toast_or_note(busy_msg)
+		if _toast_stack != null:
+			_toast_stack.push_toast({"text": busy_msg, "kind": "warning"})
+		if _audio != null:
+			_audio.play_ui("refusal")
+		return false
+	var latest: Dictionary = get_latest_divine_checkpoint_meta()
+	var cp_slot: String = str(latest.get("slot", "")).strip_edges()
+	var cp_path: String = str(latest.get("path", "")).strip_edges()
+	if cp_slot == "" and cp_path == "":
+		var no_cp_msg: String = _gl_ledger(
+			"god_rollback_err_none",
+			"No divine checkpoint available to roll back to."
+		)
+		if _god_drawer != null:
+			_god_drawer.show_reply(no_cp_msg, "", "", true)
+		_toast_or_note(no_cp_msg)
+		return false
+	if turn != null:
+		turn.stop_observer()
+	var keep_drawer_open: bool = _god_drawer != null and _god_drawer.visible
+	return _start_host_job(
+		"rollback_checkpoint",
+		_load_divine_checkpoint_job.bind(latest.duplicate(true), _loc().active_locale(), keep_drawer_open),
+		true
+	)
+
+
+func _load_divine_checkpoint_job(
+	cp_meta: Dictionary, locale_code: String, keep_drawer_open: bool
+) -> Dictionary:
+	var cp_slot: String = str(cp_meta.get("slot", "")).strip_edges()
+	var cp_path: String = str(cp_meta.get("path", "")).strip_edges()
+	var expected_hash: String = str(cp_meta.get("state_hash", "")).strip_edges()
+	if expected_hash == "":
+		return {
+			"ok": false,
+			"reason": "checkpoint_hash_missing",
+			"slot": cp_slot,
+			"checkpoint": cp_meta,
+			"keep_drawer_open": keep_drawer_open,
+			"expected_state_hash": "",
+			"state_hash": "",
+			"hash_matched": false,
+			"lines": [],
+			"session": null,
+			"llm": null,
+		}
+	var d: Variant = null
+	if cp_slot != "":
+		d = SaveStore.new(_saves_dir()).read(cp_slot)
+	if not (d is Dictionary) and cp_path != "" and cp_slot != "":
+		var cp_dir: String = cp_path.get_base_dir()
+		if cp_dir != "":
+			d = SaveStore.new(cp_dir).read(cp_slot)
+	if not (d is Dictionary):
+		return {
+			"ok": false,
+			"reason": "checkpoint_read_failed",
+			"slot": cp_slot,
+			"checkpoint": cp_meta,
+			"keep_drawer_open": keep_drawer_open,
+			"expected_state_hash": expected_hash,
+			"state_hash": "",
+			"hash_matched": false,
+			"lines": [],
+			"session": null,
+			"llm": null,
+		}
+	var parsed_hash: String = GameSession.compute_dict_state_hash(d as Dictionary)
+	if parsed_hash != expected_hash:
+		return {
+			"ok": false,
+			"reason": "checkpoint_hash_mismatch",
+			"slot": cp_slot,
+			"checkpoint": cp_meta,
+			"keep_drawer_open": keep_drawer_open,
+			"expected_state_hash": expected_hash,
+			"state_hash": parsed_hash,
+			"hash_matched": false,
+			"lines": [],
+			"session": null,
+			"llm": null,
+		}
+	var llm := _make_llm(locale_code)
+	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
+	var r: Dictionary = s.load_dict(d, true)
+	var ok: bool = bool(r.get("ok", false))
+	var restored_hash: String = s.compute_state_hash() if ok else ""
+	var matched: bool = ok and expected_hash != "" and restored_hash == expected_hash
+	if not matched:
+		s.shutdown()
+		return {
+			"ok": false,
+			"reason": "checkpoint_hash_mismatch" if ok else "checkpoint_load_failed",
+			"slot": cp_slot,
+			"checkpoint": cp_meta,
+			"keep_drawer_open": keep_drawer_open,
+			"expected_state_hash": expected_hash,
+			"state_hash": restored_hash,
+			"hash_matched": false,
+			"lines": [],
+			"session": null,
+			"llm": null,
+		}
+	return {
+		"ok": true,
+		"slot": cp_slot,
+		"checkpoint": cp_meta,
+		"keep_drawer_open": keep_drawer_open,
+		"expected_state_hash": expected_hash,
+		"state_hash": restored_hash,
+		"hash_matched": true,
+		"lines": Array(r.get("lines", [])),
+		"newly_earned_achievements": Array(r.get("newly_earned_achievements", [])),
+		"session": s,
+		"llm": llm,
+		"frontend": (d as Dictionary).get("frontend", null),
+	}
+
+
+func _on_rollback_checkpoint_done(out: Dictionary) -> void:
+	var cp_meta: Dictionary = Dictionary(out.get("checkpoint", {}))
+	var cp_slot: String = str(out.get("slot", cp_meta.get("slot", "")))
+	var expected_hash: String = str(out.get("expected_state_hash", cp_meta.get("state_hash", ""))).strip_edges()
+	var hash_matched: bool = bool(out.get("hash_matched", false))
+	var reason_s: String = str(out.get("reason", "")).strip_edges()
+	var is_hash_failure: bool = (
+		expected_hash == ""
+		or not hash_matched
+		or reason_s in ["checkpoint_hash_mismatch", "checkpoint_hash_missing"]
+	)
+	if not bool(out.get("ok", false)) or out.get("session") == null or is_hash_failure:
+		var cand_s: Variant = out.get("session", null)
+		if cand_s is GameSession and cand_s != session:
+			(cand_s as GameSession).shutdown()
+		if turn != null:
+			turn.resolving = false
+			turn.observer_query_pending = false
+		_sync_observer_busy_targets(false)
+		var fail_msg: String = (
+			_gl_ledger(
+				"god_rollback_err_hash_mismatch",
+				"Rollback aborted: checkpoint belongs to a different timeline or was overwritten."
+			)
+			if is_hash_failure
+			else _gl_ledger(
+				"god_rollback_err_failed",
+				"Could not load divine checkpoint '{slot}'.",
+				{"slot": cp_slot}
+			)
+		)
+		if _god_drawer != null:
+			_god_drawer.show_reply(fail_msg, "", "", true)
+		_toast_or_note(fail_msg)
+		if _toast_stack != null:
+			_toast_stack.push_toast({"text": fail_msg, "kind": "warning"})
+		if _audio != null:
+			_audio.play_ui("refusal")
+		return
+	var keep_drawer_open: bool = bool(out.get("keep_drawer_open", true))
+	_swap_session(out, true)
+	consume_newly_earned_achievements(out)
+	if _is_observer_mode() and turn != null:
+		turn.stop_observer()
+	_last_divine_checkpoint_meta = session.get_latest_divine_checkpoint_meta() if session != null else {}
+	_last_checkpoint_cooldown_warning.clear()
+	if keep_drawer_open and _god_drawer != null and _is_sandbox_mode():
+		_observer_drawer_open = true
+		_god_drawer.visible = true
+		_god_drawer.refresh_from_session(session)
+		_god_drawer.set_latest_checkpoint(_last_divine_checkpoint_meta)
+		_god_drawer.clear_checkpoint_cooldown_warning()
+		_layout_observer_hud()
+	var cp_yr: int = int(cp_meta.get("year", GameQuery.clock(session).get("year", 0) if session != null else 0))
+	var cp_dec: String = str(cp_meta.get("decree_label", cp_meta.get("reason", cp_slot)))
+	var ok_msg: String = _gl_ledger(
+		"god_rollback_ok_toast",
+		"Rolled back to Year {year} ({decree}).",
+		{"year": cp_yr, "decree": cp_dec}
+	)
+	if _god_drawer != null:
+		_god_drawer.show_reply(ok_msg, "", "", false)
+	_toast_or_note(ok_msg)
+	if _toast_stack != null:
+		_toast_stack.push_toast({"text": ok_msg, "kind": "info"})
+	if _audio != null:
+		_audio.play_ui("save_ok")
+
+
 func _run_with_optional_divine_checkpoint(
 	is_cinnabar: bool, force_first: bool, reason: String, next_job: Callable
 ) -> void:
@@ -21568,18 +21846,45 @@ func _run_with_optional_divine_checkpoint(
 		return
 	var obs_st: Dictionary = session.observer_state()
 	var obs_cfg: Dictionary = gd.observer_mode() if gd != null else {}
-	var min_iv: int = int(Dictionary(obs_cfg.get("god_mode", {})).get("checkpoint_min_interval_sec", 120))
-	var cp_slot: String = _SaveCoord.next_divine_checkpoint_slot(obs_st, -1, min_iv, force_first)
+	var min_iv: int = GameSession.resolve_divine_checkpoint_min_interval_sec(obs_cfg)
+	var world_scope: String = session.divine_checkpoint_world_scope()
+	var cp_slot: String = _SaveCoord.next_divine_checkpoint_slot(obs_st, -1, min_iv, force_first, world_scope)
 	if cp_slot == "":
+		var latest_cp: Dictionary = get_latest_divine_checkpoint_meta()
+		var active_yr: int = int(latest_cp.get("year", GameQuery.clock(session).get("year", 0)))
+		var active_dec: String = str(
+			latest_cp.get("decree_label", latest_cp.get("reason", latest_cp.get("slot", "divine_checkpoint_1")))
+		)
+		var warn_msg: String = _gl_ledger(
+			"god_cp_cooldown_warn",
+			"Checkpoint cooldown ({sec}s): no new checkpoint created. Active rollback point: Year {year} ({decree}).",
+			{"sec": min_iv, "year": active_yr, "decree": active_dec}
+		)
+		_last_checkpoint_cooldown_warning = {
+			"cooldown_sec": min_iv,
+			"message": warn_msg,
+			"active_checkpoint": latest_cp.duplicate(true),
+		}
+		_toast_or_note(warn_msg)
+		if _toast_stack != null:
+			_toast_stack.push_toast({"text": warn_msg, "kind": "warning"})
+		if _god_drawer != null:
+			_god_drawer.set_latest_checkpoint(latest_cp)
+			_god_drawer.set_checkpoint_cooldown_warning(warn_msg, latest_cp, min_iv)
 		next_job.call()
 		return
 	var clk: Dictionary = GameQuery.clock(session)
+	var decree_lbl: String = _localize_decree_label(reason)
 	_pending_checkpoint_meta = {
 		"slot": cp_slot,
+		"path": _SaveCoord.virtual_save_path(_saves_dir(), cp_slot),
 		"year": int(clk.get("year", 0)),
 		"season": int(clk.get("season", 0)),
 		"unix": int(Time.get_unix_time_from_system()),
+		"created_at_ms": Time.get_ticks_msec(),
 		"reason": reason,
+		"decree_label": decree_lbl,
+		"state_hash": "",
 		"saved": false,
 	}
 	_pending_checkpoint_followup = next_job

@@ -475,3 +475,37 @@ func test_watched_and_memorial_fast_prune_arc_coloc_and_death_events_retained_pa
 			"unwatched stranger old %s event pruned past npc_agency_keep_years" % etype
 		)
 	assert_false(db.has_events("p_stranger"), "unwatched stranger event index cleaned after fast-prune")
+
+
+## Regression (P0-2): C++ vs GDScript pruning parity for `sect_feud`, `sect_pact`,
+## `sect_treaty_signed`, and `sect_war_battle` expiring news events.
+func test_sect_news_pruning_native_gdscript_parity() -> void:
+	var sect_types: PackedStringArray = ["sect_feud", "sect_pact", "sect_treaty_signed", "sect_war_battle"]
+	var results := {}
+	for mode in ["native", "gdscript"]:
+		WorldSimBackend.force_gdscript = (mode == "gdscript")
+		var db := WorldDB.new()
+		db.put("sects", {"id": "s1", "name": "Thanh Vân Tông", "status": "active"})
+		db.put("sects", {"id": "s2", "name": "Huyền Kiếm Môn", "status": "active"})
+		var old_eids: Array[String] = []
+		var fresh_eids: Array[String] = []
+		for et in sect_types:
+			old_eids.append(db.log_event(1200, 0, et, "", [], [], [], {"news": true, "s1": "s1", "s2": "s2"}))
+			fresh_eids.append(db.log_event(1228, 0, et, "", [], [], [], {"news": true, "s1": "s1", "s2": "s2"}))
+		var pruned: int = _Pruning.prune_old_events(db, 1230, "", 10, {}, [], {}, {}, 10)
+		var kept_old: int = 0
+		for oe in old_eids:
+			if db.has_record("events", oe):
+				kept_old += 1
+		var kept_fresh: int = 0
+		for fe in fresh_eids:
+			if db.has_record("events", fe):
+				kept_fresh += 1
+		results[mode] = {"pruned": pruned, "kept_old": kept_old, "kept_fresh": kept_fresh}
+	WorldSimBackend.force_gdscript = false
+	assert_eq(int(results["native"]["pruned"]), 4, "native prunes all 4 expired sect news types")
+	assert_eq(int(results["gdscript"]["pruned"]), 4, "gdscript prunes all 4 expired sect news types")
+	assert_eq(int(results["native"]["kept_old"]), 0, "native leaves 0 expired sect news events")
+	assert_eq(int(results["gdscript"]["kept_old"]), 0, "gdscript leaves 0 expired sect news events")
+	assert_eq(int(results["native"]["kept_fresh"]), 4, "native keeps all 4 fresh sect news events")
+	assert_eq(int(results["gdscript"]["kept_fresh"]), 4, "gdscript keeps all 4 fresh sect news events")

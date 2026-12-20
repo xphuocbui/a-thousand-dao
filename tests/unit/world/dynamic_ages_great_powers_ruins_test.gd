@@ -1298,3 +1298,305 @@ func test_active_hq_market_protection_and_ht_heirless_estate_diversion() -> void
 	assert_near(money.balance("npc:p_ht_rogue"), 0.0, 1e-6, "dead HT purse drained cleanly to 0")
 	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "ht_fall heirless estate diversion conserved |gap| < 1e-5")
 	assert_true(str(db.peek_record("places", "pl_1").get("status", "")) != "ruined", "active HQ pl_1 protected on ht_fall too")
+
+
+# --- 8. Cycle 2 Lane C2-A Tests (Hysteresis/Cooldown, Organic Shatter/Schism, Ruin Cap<=2, Lineage<=128, Item Clutter) ---
+
+
+func test_rank6_hysteresis_10y_cooldown_and_major_shift_payloads() -> void:
+	var f: Dictionary = _make_world_fixture(7, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	_DynamicAges.bootstrap_y1200(db, gd)
+	var gp0: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"] as Dictionary
+	var ranked0: Array = gp0["ranked"] as Array
+	assert_eq(ranked0.size(), 6, "Top-6 populated")
+	var r6_id: String = str((ranked0[5] as Dictionary)["sect_id"])
+	var r6_score: float = float((ranked0[5] as Dictionary)["power_score"])
+	assert_eq(r6_id, "s_great_6", "s_great_6 starts at rank 6")
+
+	# Boost outsider s_great_7 by only ~+4% above s_great_6 (< +12% hysteresis) -> MUST NOT displace s_great_6!
+	for ki in 2:
+		db.put("people", {
+			"id": "p_boost_7a_%d" % ki, "name": "Boost 7a %d" % ki, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 2, "stage": 0, "sect_id": "s_great_7", "sect_rank": "noi_mon", "location_id": "pl_7",
+		})
+	var s7_small: Dictionary = db.get_record("sects", "s_great_7")
+	s7_small["treasury"] = 30000.0
+	db.put("sects", s7_small)
+	_DynamicAges.tick_annual_spring(db, 1201, money, gd)
+	var gp1: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"] as Dictionary
+	var top6_1: Array = (gp1["ranked"] as Array).map(func(x): return str((x as Dictionary)["sect_id"]))
+	assert_true(top6_1.has("s_great_6"), "s_great_6 retains Top-6 under +12% hysteresis when challenger lead is small")
+	assert_false(top6_1.has("s_great_7"), "s_great_7 blocked below +12% entry hysteresis margin")
+
+	# Now boost s_great_7 decisively (+4000 realms > +12% above s_great_6) -> displaces s_great_6!
+	db.put("people", {
+		"id": "p_boost_7b", "name": "Boost 7b", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 4, "stage": 1, "sect_id": "s_great_7", "sect_rank": "thai_thuong", "location_id": "pl_7",
+	})
+	var evs_1202: Array = _DynamicAges.tick_annual_spring(db, 1202, money, gd)
+	var gp2: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"] as Dictionary
+	var top6_2: Array = (gp2["ranked"] as Array).map(func(x): return str((x as Dictionary)["sect_id"]))
+	assert_true(top6_2.has("s_great_7"), "s_great_7 enters Top-6 once exceeding +12% hysteresis")
+	assert_false(top6_2.has("s_great_6"), "s_great_6 exits Top-6")
+	assert_eq(int((gp2["gp_exit_season"] as Dictionary).get("s_great_6", -1)), 1202 * 4, "gp_exit_season stamps exit abs_season")
+
+	var saw_enter_major: bool = false
+	var saw_exit_minor: bool = false
+	for eid in evs_1202:
+		var ev: Dictionary = db.peek_record("events", str(eid))
+		if str(ev.get("type", "")) == "great_power_shift":
+			var ed: Dictionary = ev["data"] as Dictionary
+			if str(ed.get("kind", "")) == "entered_top6" and str(ed.get("sect_id", "")) == "s_great_7":
+				saw_enter_major = bool(ed.get("is_major", false))
+			if str(ed.get("kind", "")) == "exited_top6" and str(ed.get("sect_id", "")) == "s_great_6":
+				saw_exit_minor = not bool(ed.get("is_major", true))
+	assert_true(saw_enter_major, "entered_top6 emits kind='entered_top6' and is_major=true")
+	assert_true(saw_exit_minor, "exited_top6 emits kind='exited_top6' and is_major=false")
+
+	# Immediately boost s_great_6 massively (2 HT elders) at Y1205 (only 12 seasons < 40 cooldown!) -> BLOCKED!
+	for bi in 2:
+		db.put("people", {
+			"id": "p_boost_6_%d" % bi, "name": "Boost 6-%d" % bi, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 4, "stage": 1, "sect_id": "s_great_6", "sect_rank": "thai_thuong", "location_id": "pl_6",
+		})
+	_DynamicAges.tick_annual_spring(db, 1205, money, gd)
+	var gp5: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"] as Dictionary
+	var top6_5: Array = (gp5["ranked"] as Array).map(func(x): return str((x as Dictionary)["sect_id"]))
+	assert_false(top6_5.has("s_great_6"), "s_great_6 CANNOT re-enter Top-6 within 40-season (10y) cooldown")
+
+	# At Y1212 (10 years = 40 seasons after Y1202 exit), s_great_6 clears cooldown & re-enters AND seizes #1!
+	var evs_1212: Array = _DynamicAges.tick_annual_spring(db, 1212, money, gd)
+	var gp12: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)["great_powers"] as Dictionary
+	var top6_12: Array = (gp12["ranked"] as Array).map(func(x): return str((x as Dictionary)["sect_id"]))
+	assert_true(top6_12.has("s_great_6"), "s_great_6 re-enters Top-6 cleanly after 40-season cooldown")
+	var saw_heg_changed: bool = false
+	for eid12 in evs_1212:
+		var ev12: Dictionary = db.peek_record("events", str(eid12))
+		if str(ev12.get("type", "")) == "great_power_shift":
+			var ed12: Dictionary = ev12["data"] as Dictionary
+			if str(ed12.get("kind", "")) == "hegemon_changed" and bool(ed12.get("is_major", false)):
+				saw_heg_changed = true
+	assert_true(saw_heg_changed, "rank-1 takeover emits kind='hegemon_changed' with is_major=true")
+
+
+func test_organic_great_sect_shatter_and_great_schism_conservation() -> void:
+	var f: Dictionary = _make_world_fixture(4, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	# Give s_great_1 a second region (`r_extra`) + non-HQ place + extra disciples for Great Schism test!
+	db.put("regions", {
+		"id": "r_extra", "name": "Ngoại Châu", "holder": "s_great_1", "places": ["pl_extra"],
+		"continent_id": 99, "centre_tile": [5, 20], "price_index": {},
+	})
+	db.put("places", {
+		"id": "pl_extra", "name": "Ngoại Thành", "type": "thanh", "kind": "city", "region_id": "r_extra",
+		"sect_id": "", "holder": "s_great_1", "territory": "s_great_1", "market": false,
+		"density": 1.2, "danger": 1, "tile": [5, 20], "links": [], "qi": {"base": 1.2, "current": 1.2},
+	})
+	var s1_init: Dictionary = db.get_record("sects", "s_great_1")
+	s1_init["regions"] = ["r_1", "r_extra"]
+	var m_ids: Array = Array(s1_init.get("members", [])).duplicate()
+	for di in 12:
+		var dpid: String = "p_s1_disc_%d" % di
+		db.put("people", {
+			"id": dpid, "name": "Đệ Tử %d" % di, "alive": true, "is_beast": false, "is_player": false,
+			"realm_index": 3 if di == 0 else 1, "stage": 0, "sect_id": "s_great_1",
+			"sect_rank": "truong_lao" if di == 0 else "noi_mon", "location_id": "pl_1", "linh_thach": 100.0,
+		})
+		m_ids.append(dpid)
+	s1_init["members"] = m_ids
+	db.put("sects", s1_init)
+	_DynamicAges.bootstrap_y1200(db, gd)
+	money.open_season()
+	var world_m_pre: float = money.money_in_world()
+
+	# 1) Organic Great Schism on s_great_1:
+	var schism_res: Dictionary = SectPolitics.trigger_organic_great_schism(
+		gd, db, money, db.get_record("sects", "s_great_1"), 1235, 0, "seed11"
+	)
+	assert_true(bool(schism_res.get("ok", false)), "organic Great Schism succeeded")
+	var sp_id: String = str(schism_res["splinter_sect_id"])
+	assert_true(sp_id != "" and db.has_record("sects", sp_id), "splinter sect persisted")
+	assert_eq(str(db.peek_record("regions", "r_extra")["holder"]), sp_id, "splinter took non-HQ region r_extra")
+	assert_eq(str(db.peek_record("regions", "r_1")["holder"]), "s_great_1", "parent kept seat region r_1")
+	assert_true(money.balance("sect:" + sp_id) > 0.0, "splinter received 35% of parent treasury")
+	assert_near(money.money_in_world(), world_m_pre, 1e-4, "organic Great Schism strictly conserved money supply")
+	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "organic Great Schism |gap| < 1e-5")
+	var saw_schism_gp: bool = false
+	for eid in schism_res["events"] as Array:
+		var ev: Dictionary = db.peek_record("events", str(eid))
+		if str(ev.get("type", "")) == "great_power_shift" and str((ev["data"] as Dictionary).get("kind", "")) == "sect_schism":
+			saw_schism_gp = bool((ev["data"] as Dictionary).get("is_major", false))
+			var en_s: String = _ProseComposer.compose_event(null, ev, db, "en")
+			var vi_s: String = _ProseComposer.compose_event(null, ev, db, "vi")
+			assert_true(en_s.length() > 15 and vi_s.length() > 15, "sect_schism renders cleanly in EN & VI")
+	assert_true(saw_schism_gp, "sect_schism great_power_shift emitted with is_major=true")
+
+	# 2) Organic Great Sect Collapse / Shatter on s_great_3:
+	var sh_res: Dictionary = SectPolitics.organic_shatter_great_sect(
+		gd, db, money, db.get_record("sects", "s_great_3"), "s_great_2", 1240, 1, "seed11", "military_collapse"
+	)
+	assert_true(bool(sh_res.get("ok", false)), "organic Great Sect shatter succeeded")
+	assert_eq(str(db.peek_record("sects", "s_great_3")["status"]), "fallen", "shattered sect marked fallen")
+	assert_eq(str(db.peek_record("regions", "r_3")["holder"]), "s_great_2", "conqueror absorbed shattered sect region")
+	assert_eq(str(db.peek_record("places", "pl_3")["status"]), "ruined", "shattered HQ stamped permanent ruin")
+	assert_near(money.balance("sect:s_great_3"), 0.0, 1e-5, "shattered sect treasury fully swept 50/50")
+	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "organic shatter conserved |gap| < 1e-5")
+
+
+func test_ruin_per_place_cap_2_and_repeat_battle_deepening() -> void:
+	var f: Dictionary = _make_world_fixture(2, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	db.put("places", {"id": "pl_kiet_truc", "name": "Kiếp Trúc Lâm", "region_id": "r_1", "density": 1.1, "links": []})
+	var r1: Dictionary = _DynamicAges.form_ruin(db, "pl_kiet_truc", "mega_battle", 1210, money, {"gd": gd})
+	var r2: Dictionary = _DynamicAges.form_ruin(db, "pl_kiet_truc", "mega_battle", 1215, money, {"gd": gd})
+	var r3: Dictionary = _DynamicAges.form_ruin(db, "pl_kiet_truc", "mega_battle", 1220, money, {"gd": gd})
+	var r4: Dictionary = _DynamicAges.form_ruin(db, "pl_kiet_truc", "mega_battle", 1225, money, {"gd": gd})
+	assert_false(bool(r1.get("merged", false)), "1st ruin created fresh")
+	assert_false(bool(r2.get("merged", false)), "2nd ruin created fresh")
+	assert_true(bool(r3.get("merged", false)), "3rd ruin on same place merges/deepens instead of stacking")
+	assert_true(bool(r4.get("merged", false)), "4th ruin on same place merges/deepens instead of stacking")
+	assert_eq(int((r4["ruin"] as Dictionary).get("battle_count", 0)), 3, "battle_count incremented on deepened ruin")
+	assert_true(float((r4["ruin"] as Dictionary).get("salvage_bonus", 0.0)) > 0.0, "deepened ruin grants salvage_bonus")
+
+	var ruins: Array = db.peek_record("world", WorldLedgers.WORLD_ID)["ruins"] as Array
+	var active_at_pl: int = 0
+	for raw_r in ruins:
+		if raw_r is Dictionary and bool((raw_r as Dictionary).get("map_active", true)) and str((raw_r as Dictionary).get("place_id", "")) == "pl_kiet_truc":
+			active_at_pl += 1
+	assert_true(active_at_pl <= 2, "active ruins at a single place strictly capped <= 2 (got %d)" % active_at_pl)
+	var deep_ev: Dictionary = db.peek_record("events", str(r4["event_id"]))
+	assert_true(bool((deep_ev["data"] as Dictionary).get("deepened", false)), "deepened flag stamped on chronicle event")
+	assert_true(_ProseComposer.compose_event(null, deep_ev, db, "en").length() > 15, "deepened ruin renders cleanly in EN")
+	assert_true(_ProseComposer.compose_event(null, deep_ev, db, "vi").length() > 15, "deepened ruin renders cleanly in VI")
+
+
+func test_dao_lineage_hard_cap_128_and_living_item_clutter_compaction() -> void:
+	var db := WorldDB.new()
+	db.put("people", {"id": "p_player", "name": "Player", "alive": true, "is_player": true})
+	var rec: Dictionary = WorldLedgers.ensure(db)
+	var lins: Dictionary = rec["dao_lineages"] as Dictionary
+	# Force 130 lineages to simulate stale-cache overflow -> enforce_cap and register_lineage both clamp to <= 128!
+	for i in 130:
+		var fid: String = "p_f_%03d" % i
+		db.put("people", {"id": fid, "name": "Founder %d" % i, "alive": i >= 10, "is_player": false, "is_beast": false})
+		var lid: String = "lin_blood_%s" % fid
+		lins[lid] = {
+			"id": lid, "name": "Clan %d" % i, "kind": "blood", "founder_id": fid,
+			"founded_year": 1200 + i, "renown": 1, "renown_points": 25.0,
+			"member_ids": [fid], "heir_id": "",
+		}
+	rec["dao_lineages"] = lins
+	db.put("world", rec)
+	assert_eq((db.peek_record("world", WorldLedgers.WORLD_ID)["dao_lineages"] as Dictionary).size(), 130)
+	var trimmed: int = DaoLineages.enforce_cap(db, 128)
+	assert_eq(trimmed, 2, "enforce_cap evicted 2 excess lineages")
+	assert_eq((db.peek_record("world", WorldLedgers.WORLD_ID)["dao_lineages"] as Dictionary).size(), 128, "dao_lineages clamped to <= 128")
+
+	db.put("people", {"id": "p_f_new", "name": "New Founder", "alive": true, "is_player": false, "is_beast": false})
+	DaoLineages.register_lineage(db, "p_f_new", "blood", "New Clan", 1350, "", 30.0, false, 0)
+	assert_true((db.peek_record("world", WorldLedgers.WORLD_ID)["dao_lineages"] as Dictionary).size() <= 128, "register_lineage never exceeds 128")
+
+	# Living-NPC excess mundane item clutter compaction (Rule 14 exemptions strictly honored!).
+	var _Pruning := preload("res://src/gameplay/world/world_ticker_pruning.gd")
+	db.put("people", {
+		"id": "p_hoarder", "name": "Hoarder", "alive": true, "is_player": false, "is_beast": false,
+		"equipped": ["i_eq_1"], "equip_slots": {"i_eq_1": "weapon"},
+	})
+	db.put("quests", {"id": "q_open_1", "status": "active", "item_id": "i_quest_1"})
+	db.put("items", {"id": "i_eq_1", "kind": "artifact", "tier": 0, "owner_id": "p_hoarder", "value": 10})
+	db.put("items", {"id": "i_bound_1", "kind": "artifact", "tier": 0, "owner_id": "p_hoarder", "bound": true, "value": 10})
+	db.put("items", {"id": "i_pl_orig", "kind": "artifact", "tier": 0, "owner_id": "p_hoarder", "player_origin": true, "value": 10})
+	db.put("items", {"id": "i_quest_1", "kind": "artifact", "tier": 0, "owner_id": "p_hoarder", "value": 10})
+	db.put("items", {"id": "i_relic_4", "kind": "artifact", "tier": 4, "owner_id": "p_hoarder", "value": 100})
+	db.put("items", {"id": "i_prov_1", "kind": "artifact", "tier": 1, "owner_id": "p_hoarder", "provenance": [{"kind": "forged"}], "value": 50})
+	for ci in 15:
+		db.put("items", {"id": "i_clutter_%02d" % ci, "kind": "cong_phap", "tier": 0, "owner_id": "p_hoarder", "value": 10 + ci})
+	for pi in 10:
+		db.put("items", {"id": "i_pl_bag_%02d" % pi, "kind": "cong_phap", "tier": 0, "owner_id": "p_player", "value": 10})
+
+	var pruned_n: int = _Pruning.compact_living_npc_item_clutter(db, "p_player", 3, 6)
+	assert_eq(pruned_n, 12, "pruned exactly 12 excess mundane unequipped items above cap=3")
+	for keep_id in ["i_eq_1", "i_bound_1", "i_pl_orig", "i_quest_1", "i_relic_4", "i_prov_1", "i_clutter_14", "i_clutter_13", "i_clutter_12"]:
+		assert_true(db.has_record("items", keep_id), "protected/top item '%s' preserved" % keep_id)
+	assert_false(db.has_record("items", "i_clutter_00"), "lowest-value excess clutter pruned")
+	for pi2 in 10:
+		assert_true(db.has_record("items", "i_pl_bag_%02d" % pi2), "player inventory never touched")
+
+
+## Regression (P1 Neon + Claude): Organic sect shatter & Great Schism NEVER steal an active
+## minor sect's HQ, sweep treasury when `form_ruin()` fails, emit remnant founding chronicle,
+## and set splinter `region_id` from the chosen HQ place.
+func test_shatter_and_schism_protect_active_minor_sect_hq_and_treasury() -> void:
+	var _Politics := preload("res://src/gameplay/sects/sect_politics.gd")
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var money := MoneyLedger.new(db)
+	db.put("regions", {"id": "r1", "name": "Bắc Vực", "holder": "s_parent"})
+	db.put("regions", {"id": "r2", "name": "Nam Vực", "holder": "s_parent"})
+	db.put("regions", {"id": "r3", "name": "Đông Vực", "holder": "s_parent"})
+	db.put("regions", {"id": "r5", "name": "Trung Vực", "holder": "s_parent"})
+	db.put("regions", {"id": "r4", "name": "Tây Vực", "holder": "s_dest"})
+	# Place inside r2 owned by an active minor sect (must NEVER be stolen by schism or shatter remnant!).
+	db.put("places", {"id": "l_parent_hq", "name": "Tổ Sơn", "region_id": "r1", "kind": "sect_hall", "holder": "s_parent", "territory": "s_parent", "sect_id": "s_parent"})
+	db.put("places", {"id": "l_minor_hq", "name": "Tiểu Phái Phong", "region_id": "r2", "kind": "city", "holder": "s_parent", "territory": "s_parent", "sect_id": "s_minor_live"})
+	db.put("places", {"id": "l_free_r3", "name": "Bình An Trấn", "region_id": "r3", "kind": "village", "holder": "s_parent", "territory": "s_parent", "sect_id": ""})
+	db.put("places", {"id": "l_free_r5", "name": "Thanh Hà Thôn", "region_id": "r5", "kind": "village", "holder": "s_parent", "territory": "s_parent", "sect_id": ""})
+	db.put("places", {"id": "l_dest_hq", "name": "Đích Sơn", "region_id": "r4", "kind": "sect_hall", "holder": "s_dest", "territory": "s_dest", "sect_id": "s_dest"})
+
+	db.put("sects", {"id": "s_parent", "name": "Thái Thanh Tông", "kind": "great", "status": "active", "hq_place_id": "l_parent_hq", "region_id": "r1", "regions": ["r1", "r2", "r3", "r5"], "leader_id": "p_lead", "members": ["p_lead", "p_rebel", "p_m1", "p_m2", "p_m3", "p_m4", "p_m5", "p_m6"]})
+	db.put("sects", {"id": "s_minor_live", "name": "Thanh Khê Phái", "kind": "minor", "status": "active", "hq_place_id": "l_minor_hq", "region_id": "r2", "leader_id": "p_min_lead", "members": ["p_min_lead"]})
+	db.put("sects", {"id": "s_dest", "name": "Huyền Thiên Môn", "kind": "great", "status": "active", "hq_place_id": "l_dest_hq", "region_id": "r4", "regions": ["r4"], "leader_id": "p_dest_lead", "members": ["p_dest_lead"]})
+
+	db.put("people", {"id": "p_lead", "name": "Chưởng Môn", "alive": true, "realm_index": 3, "sect_id": "s_parent", "sect_rank": "tong_chu", "location_id": "l_parent_hq"})
+	db.put("people", {"id": "p_rebel", "name": "Trưởng Lão Phản", "alive": true, "realm_index": 3, "sect_id": "s_parent", "sect_rank": "truong_lao", "location_id": "l_free_r3"})
+	for mi in range(1, 7):
+		db.put("people", {"id": "p_m%d" % mi, "name": "Môn Đồ %d" % mi, "alive": true, "realm_index": 2, "sect_id": "s_parent", "sect_rank": "noi_mon", "location_id": "l_parent_hq"})
+	db.put("people", {"id": "p_min_lead", "name": "Tiểu Chưởng Môn", "alive": true, "realm_index": 2, "sect_id": "s_minor_live", "sect_rank": "tong_chu", "location_id": "l_minor_hq"})
+	db.put("people", {"id": "p_dest_lead", "name": "Đích Chưởng Môn", "alive": true, "realm_index": 3, "sect_id": "s_dest", "sect_rank": "tong_chu", "location_id": "l_dest_hq"})
+
+	money.mint("sect:s_parent", 10000.0, "test_seed")
+
+	# 1. Great Schism takes 2 of {r2, r3, r5}: must NEVER steal `l_minor_hq` (city in r2) and must
+	#    set splinter `region_id` from the chosen unoccupied HQ place (NOT blindly `taken_rids[0]`).
+	var schism_res: Dictionary = _Politics.trigger_organic_great_schism(gd, db, money, db.peek_record("sects", "s_parent"), 1250, 0, "seed_sch")
+	assert_true(bool(schism_res.get("ok", false)), "schism succeeds cleanly")
+	var sp_id: String = str(schism_res.get("splinter_sect_id", ""))
+	var sp_rec: Dictionary = db.peek_record("sects", sp_id)
+	var sp_hq_id: String = str(sp_rec.get("hq_place_id", ""))
+	assert_eq(str(db.peek_record("places", "l_minor_hq").get("sect_id", "")), "s_minor_live", "active minor sect HQ must NOT be stolen by schism")
+	assert_true(sp_hq_id in ["l_free_r3", "l_free_r5"], "schism picks unoccupied place (got: %s)" % sp_hq_id)
+	assert_eq(str(sp_rec.get("region_id", "")), str(db.peek_record("places", sp_hq_id).get("region_id", "")), "splinter sect region_id matches chosen HQ place's region_id")
+
+	# 2. Organic shatter with already-ruined HQ (so form_ruin fails) must STILL sweep treasury cleanly,
+	#    never steal `l_minor_hq`, and emit a remnant founding event when a free place exists.
+	db.put("places", {"id": "l_free_r1", "name": "Hồ Điệp Thôn", "region_id": "r1", "kind": "village", "holder": "s_parent", "territory": "s_parent", "sect_id": ""})
+	var hq_pre: Dictionary = db.get_record("places", "l_parent_hq")
+	hq_pre["status"] = "ruined"
+	db.put("places", hq_pre)
+	var bal_before: float = money.balance("sect:s_parent")
+	assert_true(bal_before > 0.0, "parent still has treasury before shatter")
+	var sh_res: Dictionary = _Politics.organic_shatter_great_sect(gd, db, money, db.peek_record("sects", "s_parent"), "s_dest", 1252, 0, "seed_sh")
+	assert_true(bool(sh_res.get("ok", false)), "organic shatter succeeds")
+	assert_eq(money.balance("sect:s_parent"), 0.0, "failed form_ruin() must NOT strand parent treasury")
+	assert_eq(str(db.peek_record("places", "l_minor_hq").get("sect_id", "")), "s_minor_live", "active minor sect HQ must NOT be stolen by shatter remnant")
+	var rem_sid: String = str(sh_res.get("remnant_sect_id", ""))
+	assert_true(rem_sid != "", "remnant sect founded on unoccupied l_free_r1")
+	assert_eq(str(db.peek_record("sects", rem_sid).get("hq_place_id", "")), "l_free_r1", "remnant HQ uses unoccupied place")
+	var sh_evs: Array = Array(sh_res.get("events", []))
+	var has_rem_ev: bool = false
+	for eid in sh_evs:
+		var evd: Dictionary = db.peek_record("events", str(eid))
+		if str(evd.get("type", "")) == "sect_founded_new" and str((evd.get("data", {}) as Dictionary).get("sect_id", "")) == rem_sid:
+			has_rem_ev = true
+			break
+	assert_true(has_rem_ev, "remnant sect founding emits chronicle event")

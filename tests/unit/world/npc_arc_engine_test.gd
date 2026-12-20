@@ -1114,3 +1114,47 @@ func test_causal_ripple_deferred_when_at_hard_max_and_seeded_when_slot_opens() -
 	assert_false(found_ripple_arc.is_empty(), "seeded deferred ripple arc present in w_npc_arcs.active")
 	assert_eq(str(found_ripple_arc.get("family", "")), "blood_vendetta", "seeded ripple arc has matching family")
 	assert_eq(str(Dictionary(found_ripple_arc.get("roles", {})).get("lead_a", "")), rip_primary, "seeded ripple arc binds original primary_pid")
+
+
+## Regression (P1 Claude): When `reason == "actor_died"` on a `mentor_betrayal` arc where the
+## disciple (`lead_b`) died and the master (`lead_a`) survived, `(actor, target)` MUST bind
+## `(living master, fallen disciple)` — NEVER `"After {living master} fell, {dead disciple}..."`.
+func test_mentor_betrayal_actor_died_binds_survivor_and_fallen_correctly() -> void:
+	var db := WorldDB.new()
+	db.put("places", {"id": "l_mb", "name": "Thanh Vân Phong", "region_id": "r1"})
+	var master := {"id": "p_master", "name": "Sư Tôn Thanh Hư", "alive": true, "realm_index": 3, "location_id": "l_mb"}
+	var disciple := {"id": "p_disciple", "name": "Đệ Tử Phản Đồ", "alive": false, "realm_index": 2, "location_id": "l_mb"}
+	db.put("people", master)
+	db.put("people", disciple)
+
+	var eid: String = ArcEngine._log_arc_pivot_climax_event(
+		db,
+		db.table_view("people"),
+		db.table_view("places"),
+		1220,
+		1,
+		"arc_mb_1",
+		"mentor_betrayal",
+		{"id": "v1"},
+		"actor_died",
+		"p_master",
+		"p_disciple",
+		"p_master",
+		"p_disciple",
+		master,
+		disciple,
+		"l_mb",
+		"ev_prev",
+		"Mentor Betrayal",
+		3
+	)
+	assert_true(eid != "", "pivot climax event logged")
+	var ev: Dictionary = db.peek_record("events", eid)
+	var data: Dictionary = ev.get("data", {}) as Dictionary
+	assert_eq(str(data.get("actor_id", "")), "p_master", "actor_id is the living survivor (master)")
+	assert_eq(str(data.get("target_id", "")), "p_disciple", "target_id is the fallen lead (disciple)")
+	var txt: String = str(ev.get("text", ""))
+	assert_true(txt.begins_with("After Đệ Tử Phản Đồ fell, Sư Tôn Thanh Hư"), "fallback text states fallen disciple first, living master as actor (got: %s)" % txt)
+	var p_slots: Dictionary = (data.get("prose", {}) as Dictionary).get("slots", {}) as Dictionary
+	assert_eq(str(p_slots.get("actor_id", "")), "p_master", "prose actor_id binds living survivor (master)")
+	assert_eq(str(p_slots.get("target_id", "")), "p_disciple", "prose target_id binds fallen lead (disciple)")

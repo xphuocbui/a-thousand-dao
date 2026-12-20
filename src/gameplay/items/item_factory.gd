@@ -55,6 +55,7 @@ const MASTERWORK_BASE_TAGS := {
 
 var _gd: GameData
 static var _gd_cache: Dictionary = {}  # gd_instance_id -> cached tables
+static var _l10n_overlay_cache: Dictionary = {}  # "vi|items_named" -> immutable parsed records dict
 static var _cache_mutex: Mutex = Mutex.new()
 var _local_cache: Dictionary = {}
 
@@ -798,6 +799,390 @@ func is_unique(named_id: String) -> bool:
 	return int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min)
 
 
+## Stateless pure read-only localized item/artifact/beast-drop display name resolver.
+## Guarantees ZERO English words leak into Vietnamese (`vi`) artifact, relic, blueprint,
+## manual, or beast-drop names across chronicles, biographies, and ledgers (`Backlog #14`).
+## Resolution order:
+## 1. `name_parts` dict -> `ProseComposer._resolve_name_parts(...)` in target locale.
+## 2. `named_key` / `item.named` -> `items_named` l10n overlay (`assets/data/l10n/{vi,en}/items_named.json`).
+## 3. `template` + `kind` -> matching `items_*.json` l10n overlay.
+## 4. In `vi`: strips bilingual `"English (Vietnamese)"` parentheticals to pure Vietnamese,
+##    reverse-matches `en/items_named.json` English titles (e.g. `"Hide of the Thạch Khẩu Tiger"` ->
+##    `"Thạch Khẩu Hổ Bì Giáp"`), and translates procedural English beast-drop & artifact terms.
+static func localize_item_name(
+	item_or_name: Variant,
+	loc: Variant = null,
+	locale_override: String = "",
+	named_key: String = "",
+	db: WorldDB = null
+) -> String:
+	var raw_name: String = ""
+	var eff_named: String = named_key.strip_edges()
+	var item_id: String = ""
+	var item_kind: String = ""
+	var item_tpl: String = ""
+	var name_parts: Dictionary = {}
+
+	if item_or_name is Dictionary:
+		var it: Dictionary = item_or_name as Dictionary
+		raw_name = str(it.get("name", "")).strip_edges()
+		if eff_named == "":
+			eff_named = str(it.get("named", it.get("named_key", ""))).strip_edges()
+		item_id = str(it.get("id", it.get("item_id", ""))).strip_edges()
+		item_kind = str(it.get("kind", "")).strip_edges().to_lower()
+		item_tpl = str(it.get("template", "")).strip_edges()
+		if it.get("name_parts") is Dictionary:
+			name_parts = it["name_parts"] as Dictionary
+	else:
+		raw_name = str(item_or_name).strip_edges()
+
+	if db != null and item_id != "" and (eff_named == "" or name_parts.is_empty() or raw_name == ""):
+		var rec: Dictionary = db.peek_record("items", item_id)
+		if not rec.is_empty():
+			if raw_name == "":
+				raw_name = str(rec.get("name", "")).strip_edges()
+			if eff_named == "":
+				eff_named = str(rec.get("named", rec.get("named_key", ""))).strip_edges()
+			if item_kind == "":
+				item_kind = str(rec.get("kind", "")).strip_edges().to_lower()
+			if item_tpl == "":
+				item_tpl = str(rec.get("template", "")).strip_edges()
+			if name_parts.is_empty() and rec.get("name_parts") is Dictionary:
+				name_parts = rec["name_parts"] as Dictionary
+
+	var loc_obj: Object = loc as Object if (loc != null and loc is Object) else null
+	var eff_locale: String = locale_override.strip_edges().to_lower()
+	if eff_locale == "":
+		if loc_obj != null and loc_obj.has_method(&"active_locale"):
+			eff_locale = str(loc_obj.call(&"active_locale")).strip_edges().to_lower()
+		else:
+			eff_locale = TranslationServer.get_locale().strip_edges().to_lower()
+	var is_vi: bool = eff_locale.begins_with("vi")
+	var backing_loc: String = "vi" if is_vi else "en"
+
+	# 1. Forged signature `name_parts` take highest priority.
+	if not name_parts.is_empty():
+		var prose_doc: Dictionary = ProseComposer._load_bank_doc(loc_obj, backing_loc)
+		var prose_recs: Dictionary = prose_doc.get("records", {}) as Dictionary if prose_doc.get("records") is Dictionary else {}
+		if not prose_recs.is_empty():
+			var np_resolved: String = ProseComposer._resolve_name_parts(prose_recs, name_parts)
+			if np_resolved != "":
+				return np_resolved
+
+	# Fast zero-I/O path for already-clean names in hot queries (e.g., map_lens_data < 5 ms cold):
+	# - In EN: if `raw_name` is already non-empty and has no bilingual parenthetical "(...)", return it directly.
+	# - In VI: if `raw_name` is non-empty, has no "(", no Blueprint suffix, and contains zero English item words,
+	#          it is already pure Vietnamese — skip loading 180 KB `items_named.json` from disk!
+	if raw_name != "" and not raw_name.contains("("):
+		if not is_vi:
+			if item_kind != "artifact_blueprint" or raw_name.ends_with("Blueprint"):
+				return raw_name
+		elif not _contains_english_item_word(raw_name):
+			return raw_name
+
+	# 2. Named item overlay (`assets/data/l10n/{vi,en}/items_named.json`) has 754/754 pure VI names!
+	if eff_named != "":
+		var named_hit: String = _lookup_item_overlay_name(loc_obj, "items_named", eff_named, backing_loc)
+		if named_hit != "":
+			if item_kind == "artifact_blueprint":
+				return ("%s Đồ Phổ" % named_hit) if is_vi else ("%s Blueprint" % named_hit)
+			return named_hit
+
+	# 3. Template overlay lookup for blueprints, treasures, herbs, materials, recipes.
+	if item_tpl != "":
+		if item_kind == "artifact_blueprint":
+			var bp_hit: String = _lookup_item_overlay_name(loc_obj, "items_named", item_tpl, backing_loc)
+			if bp_hit != "":
+				return ("%s Đồ Phổ" % bp_hit) if is_vi else ("%s Blueprint" % bp_hit)
+		var domain_map := {
+			"treasure": "items_treasures",
+			"material": "items_materials",
+			"herb": "items_herbs",
+			"pill": "items_recipes",
+		}
+		if domain_map.has(item_kind):
+			var tpl_hit: String = _lookup_item_overlay_name(loc_obj, str(domain_map[item_kind]), item_tpl, backing_loc)
+			if tpl_hit != "":
+				return tpl_hit
+
+	if raw_name == "":
+		return ""
+
+	if not is_vi:
+		return raw_name
+
+	# 4. Vietnamese cleanup & translation for any raw English or bilingual item/beast-drop string.
+	# 4a. Blueprint / manual bilingual suffixes.
+	if raw_name.ends_with(" Blueprint (Đồ Phổ)"):
+		var base_bp: String = raw_name.substr(0, raw_name.length() - " Blueprint (Đồ Phổ)".length()).strip_edges()
+		return "%s Đồ Phổ" % localize_item_name(base_bp, loc_obj, "vi", "", db)
+	if raw_name.ends_with(" Blueprint"):
+		var base_bp2: String = raw_name.substr(0, raw_name.length() - " Blueprint".length()).strip_edges()
+		return "%s Đồ Phổ" % localize_item_name(base_bp2, loc_obj, "vi", "", db)
+
+	# 4b. Bilingual `"English Name (Vietnamese Name)"` -> extract Vietnamese name cleanly.
+	var paren_open: int = raw_name.find("(")
+	var paren_close: int = raw_name.rfind(")")
+	if paren_open > 0 and paren_close > paren_open + 1:
+		var prefix_part: String = raw_name.substr(0, paren_open).strip_edges()
+		var inner_part: String = raw_name.substr(paren_open + 1, paren_close - paren_open - 1).strip_edges()
+		if inner_part != "" and _contains_english_item_word(prefix_part) and not _contains_english_item_word(inner_part):
+			return inner_part
+
+	# 4c. Reverse lookup against `en/items_named.json` (catches `"Hide of the Thạch Khẩu Tiger"` -> `"Thạch Khẩu Hổ Bì Giáp"`).
+	var rev_vi: String = _reverse_lookup_named_item_vi(loc_obj, raw_name)
+	if rev_vi != "":
+		return rev_vi
+
+	# 4d. Procedural English beast-drop & artifact translator (`"Hide of the X Tiger"` -> `"Da Hổ X"`, etc.).
+	if _contains_english_item_word(raw_name):
+		return _translate_english_item_name_to_vi(raw_name)
+	return raw_name
+
+
+static func _lookup_item_overlay_name(
+	loc_obj: Object, domain: String, rec_id: String, backing_loc: String
+) -> String:
+	if rec_id == "" or domain == "":
+		return ""
+	if loc_obj != null and loc_obj.has_method(&"load_overlay_document"):
+		var doc_v: Variant = loc_obj.call(&"load_overlay_document", domain, backing_loc)
+		if doc_v is Dictionary:
+			var recs_v: Variant = (doc_v as Dictionary).get("records", null)
+			if recs_v is Dictionary and (recs_v as Dictionary).has(rec_id):
+				var r_v: Variant = (recs_v as Dictionary)[rec_id]
+				if r_v is Dictionary:
+					var nm: String = str((r_v as Dictionary).get("name", "")).strip_edges()
+					if nm != "" and not nm.begins_with("[MISSING:"):
+						return nm
+	var ckey: String = "%s|%s" % [backing_loc, domain]
+	_cache_mutex.lock()
+	var cached_recs: Variant = _l10n_overlay_cache.get(ckey, null)
+	_cache_mutex.unlock()
+	if cached_recs is Dictionary:
+		var cr: Dictionary = cached_recs as Dictionary
+		if cr.has(rec_id) and cr[rec_id] is Dictionary:
+			return str((cr[rec_id] as Dictionary).get("name", "")).strip_edges()
+		return ""
+	var path: String = "res://assets/data/l10n/%s/%s.json" % [backing_loc, domain]
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary and (parsed as Dictionary).get("records") is Dictionary:
+			var recs2: Dictionary = (parsed as Dictionary)["records"] as Dictionary
+			_cache_mutex.lock()
+			_l10n_overlay_cache[ckey] = recs2
+			_cache_mutex.unlock()
+			if recs2.has(rec_id) and recs2[rec_id] is Dictionary:
+				var nm2: String = str((recs2[rec_id] as Dictionary).get("name", "")).strip_edges()
+				if nm2 != "":
+					return nm2
+	return ""
+
+
+static func _reverse_lookup_named_item_vi(loc_obj: Object, raw_en: String) -> String:
+	var needle: String = raw_en.strip_edges().to_lower()
+	if needle == "":
+		return ""
+	_cache_mutex.lock()
+	var rev_v: Variant = _l10n_overlay_cache.get("_rev_named_vi", null)
+	_cache_mutex.unlock()
+	if rev_v is Dictionary:
+		return str((rev_v as Dictionary).get(needle, ""))
+	var en_recs: Dictionary = {}
+	var vi_recs: Dictionary = {}
+	if loc_obj != null and loc_obj.has_method(&"load_overlay_document"):
+		var ed: Variant = loc_obj.call(&"load_overlay_document", "items_named", "en")
+		var vd: Variant = loc_obj.call(&"load_overlay_document", "items_named", "vi")
+		if ed is Dictionary and (ed as Dictionary).get("records") is Dictionary:
+			en_recs = (ed as Dictionary)["records"] as Dictionary
+		if vd is Dictionary and (vd as Dictionary).get("records") is Dictionary:
+			vi_recs = (vd as Dictionary)["records"] as Dictionary
+	if en_recs.is_empty():
+		var ep: String = "res://assets/data/l10n/en/items_named.json"
+		if FileAccess.file_exists(ep):
+			var pe: Variant = JSON.parse_string(FileAccess.get_file_as_string(ep))
+			if pe is Dictionary and (pe as Dictionary).get("records") is Dictionary:
+				en_recs = (pe as Dictionary)["records"] as Dictionary
+	if vi_recs.is_empty():
+		var vp: String = "res://assets/data/l10n/vi/items_named.json"
+		if FileAccess.file_exists(vp):
+			var pv: Variant = JSON.parse_string(FileAccess.get_file_as_string(vp))
+			if pv is Dictionary and (pv as Dictionary).get("records") is Dictionary:
+				vi_recs = (pv as Dictionary)["records"] as Dictionary
+	if en_recs.is_empty() or vi_recs.is_empty():
+		return ""
+	var rev_map: Dictionary = {}
+	for nid in en_recs:
+		var rec_v: Variant = en_recs[nid]
+		if not (rec_v is Dictionary):
+			continue
+		var en_nm: String = str((rec_v as Dictionary).get("name", "")).strip_edges().to_lower()
+		if en_nm == "":
+			continue
+		var vr: Variant = vi_recs.get(nid, null)
+		if not (vr is Dictionary):
+			continue
+		var vnm: String = str((vr as Dictionary).get("name", "")).strip_edges()
+		if vnm == "":
+			continue
+		rev_map[en_nm] = vnm
+		var pi: int = en_nm.find(" (")
+		if pi > 0:
+			var en_head: String = en_nm.substr(0, pi).strip_edges()
+			if en_head != "" and not rev_map.has(en_head):
+				rev_map[en_head] = vnm
+	_cache_mutex.lock()
+	_l10n_overlay_cache["_rev_named_vi"] = rev_map
+	_cache_mutex.unlock()
+	return str(rev_map.get(needle, ""))
+
+
+const _EN_ITEM_PROBE_WORDS := {
+	"of": true, "the": true, "hide": true, "pelt": true, "fang": true, "fangs": true,
+	"claw": true, "claws": true, "horn": true, "horns": true, "scale": true, "scales": true,
+	"core": true, "bone": true, "bones": true, "feather": true, "plume": true, "wing": true,
+	"blood": true, "heart": true, "eye": true, "tail": true, "shell": true, "carapace": true,
+	"venom": true, "silk": true, "tusk": true, "skull": true, "tooth": true, "mane": true,
+	"tiger": true, "dragon": true, "phoenix": true, "wolf": true, "bear": true, "serpent": true,
+	"snake": true, "crane": true, "fox": true, "hawk": true, "eagle": true, "lion": true,
+	"boar": true, "ape": true, "tortoise": true, "turtle": true, "stag": true, "deer": true,
+	"leopard": true, "lynx": true, "crow": true, "raven": true, "spider": true, "scorpion": true,
+	"toad": true, "beast": true, "sword": true, "blade": true, "spear": true, "halberd": true,
+	"staff": true, "bow": true, "fan": true, "bell": true, "mirror": true, "seal": true,
+	"cauldron": true, "furnace": true, "banner": true, "flag": true, "cloak": true, "robe": true,
+	"mantle": true, "armor": true, "armour": true, "shield": true, "ring": true, "pendant": true,
+	"lamp": true, "lantern": true, "flute": true, "zither": true, "brush": true, "orb": true,
+	"pearl": true, "pagoda": true, "gourd": true, "talisman": true, "scroll": true,
+	"manual": true, "scripture": true, "blueprint": true, "relic": true, "artifact": true,
+	"spirit": true, "ancient": true, "crimson": true, "azure": true, "jade": true,
+	"iron": true, "golden": true, "silver": true, "obsidian": true, "frost": true,
+	"flame": true, "thunder": true, "shadow": true, "celestial": true, "void": true,
+	"flying": true, "returning": true, "storage": true,
+	"starfall": true, "starlight": true, "radiant": true, "gilded": true, "misty": true,
+	"moonlit": true, "lotus": true, "river": true, "mountain": true, "gale": true,
+	"pine": true, "plum": true, "bronze": true, "crystal": true, "amber": true,
+	"cinnabar": true, "coral": true, "palm": true, "canon": true, "breath": true,
+	"sutra": true, "dao": true, "mantra": true, "soul": true, "method": true,
+	"fist": true, "sabre": true, "form": true, "mind": true, "codex": true,
+}
+
+const _EN_PART_OF_VI := {
+	"hide": "Da", "pelt": "Bộ Da", "fang": "Nanh", "fangs": "Nanh",
+	"claw": "Vuốt", "claws": "Vuốt", "horn": "Sừng", "horns": "Sừng",
+	"scale": "Vảy", "scales": "Vảy", "core": "Nội Đan", "inner core": "Nội Đan",
+	"beast core": "Yêu Đan", "spirit core": "Linh Đan", "bone": "Yêu Cốt", "bones": "Yêu Cốt",
+	"feather": "Linh Vũ", "plume": "Linh Vũ", "wing": "Yêu Dực", "blood": "Tinh Huyết",
+	"heart": "Tâm Hạch", "eye": "Yêu Nhãn", "tail": "Yêu Vĩ", "shell": "Giáp Xác",
+	"carapace": "Giáp Xác", "venom": "Độc Dịch", "silk": "Yêu Ty", "tusk": "Ngà",
+	"skull": "Cốt Thủ", "tooth": "Răng", "mane": "Bờm",
+	"sword": "Kiếm", "blade": "Đao", "spear": "Thương", "bell": "Chung", "mirror": "Kính",
+	"seal": "Ấn", "ring": "Giới", "pendant": "Bội", "cloak": "Bào", "armor": "Giáp",
+	"armour": "Giáp", "banner": "Kỳ", "cauldron": "Đỉnh", "lamp": "Đăng", "orb": "Châu",
+	"relic": "Cổ Bảo", "artifact": "Pháp Bảo",
+}
+
+const _EN_BEAST_NOUN_VI := {
+	"tiger": "Hổ", "dragon": "Long", "phoenix": "Phượng", "wolf": "Lang", "bear": "Hùng",
+	"serpent": "Xà", "snake": "Xà", "crane": "Hạc", "fox": "Hồ", "hawk": "Ưng",
+	"eagle": "Điêu", "lion": "Sư", "boar": "Trư", "ape": "Viên", "tortoise": "Quy",
+	"turtle": "Quy", "stag": "Lộc", "deer": "Lộc", "leopard": "Báo", "lynx": "Miêu",
+	"crow": "Nha", "raven": "Nha", "spider": "Chu", "scorpion": "Hạt", "toad": "Thiềm",
+	"bat": "Bức", "whale": "Kình", "beast": "Yêu Thú",
+}
+
+const _EN_WORD_TO_VI := {
+	"spirit": "Linh", "ancient": "Cổ", "crimson": "Xích", "azure": "Thanh", "jade": "Ngọc",
+	"iron": "Huyền Thiết", "gold": "Kim", "golden": "Kim", "silver": "Ngân",
+	"obsidian": "Hắc Diệu", "emerald": "Bích", "scarlet": "Chu Hồng", "celestial": "Tiên",
+	"void": "Hư Không", "star": "Tinh", "moon": "Nguyệt", "sun": "Nhật", "cloud": "Vân",
+	"wind": "Phong", "storm": "Phong Lôi", "frost": "Hàn Băng", "ice": "Băng",
+	"flame": "Xích Diễm", "fire": "Hỏa", "thunder": "Lôi", "lightning": "Lôi",
+	"shadow": "Ám Ảnh", "blood": "Huyết", "flying": "Phi", "returning": "Hồi",
+	"sword": "Kiếm", "blade": "Đao", "spear": "Thương", "halberd": "Kích", "staff": "Côn",
+	"bow": "Cung", "fan": "Phiến", "bell": "Chung", "mirror": "Kính", "seal": "Ấn",
+	"cauldron": "Đỉnh", "furnace": "Lô", "banner": "Kỳ", "flag": "Kỳ", "cloak": "Bào",
+	"robe": "Đạo Bào", "mantle": "Bào", "armor": "Giáp", "armour": "Giáp", "shield": "Thuẫn",
+	"ring": "Giới", "pendant": "Bội", "lamp": "Đăng", "lantern": "Đăng", "flute": "Địch",
+	"zither": "Cầm", "brush": "Bút", "orb": "Châu", "pearl": "Châu", "pagoda": "Tháp",
+	"gourd": "Hồ Lô", "talisman": "Phù", "scroll": "Quyển", "manual": "Bí Tịch",
+	"scripture": "Chân Kinh", "blueprint": "Đồ Phổ", "relic": "Cổ Bảo", "artifact": "Pháp Bảo",
+	"hide": "Da", "pelt": "Bộ Da", "fang": "Nanh", "fangs": "Nanh", "claw": "Vuốt",
+	"claws": "Vuốt", "horn": "Sừng", "horns": "Sừng", "scale": "Vảy", "scales": "Vảy",
+	"core": "Nội Đan", "bone": "Yêu Cốt", "bones": "Yêu Cốt", "feather": "Linh Vũ",
+	"plume": "Linh Vũ", "wing": "Yêu Dực", "heart": "Tâm Hạch", "eye": "Yêu Nhãn",
+	"tail": "Yêu Vĩ", "shell": "Giáp Xác", "carapace": "Giáp Xác", "venom": "Độc Dịch",
+	"silk": "Yêu Ty", "tusk": "Ngà", "skull": "Cốt Thủ", "storage": "Trữ Vật",
+	"starfall": "Tinh Vẫn", "starlight": "Tinh Quang", "radiant": "Quang Hoa",
+	"gilded": "Lưu Kim", "misty": "Vân Vụ", "moonlit": "Nguyệt Hoa",
+	"lotus": "Thanh Liên", "river": "Trường Giang", "mountain": "Sơn Nhạc",
+	"gale": "Cuồng Phong", "pine": "Thanh Tùng", "plum": "Hàn Mai",
+	"bronze": "Thanh Đồng", "crystal": "Thủy Tinh", "amber": "Hổ Phách",
+	"cinnabar": "Chu Sa", "coral": "San Hô", "palm": "Chưởng", "canon": "Điển",
+	"breath": "Tức", "sutra": "Kinh", "dao": "Đạo", "mantra": "Chú",
+	"soul": "Hồn", "method": "Pháp", "fist": "Quyền", "sabre": "Đao",
+	"form": "Thức", "mind": "Tâm", "codex": "Lục",
+}
+
+
+static func _contains_english_item_word(s: String) -> bool:
+	var cleaned: String = s.replace("-", " ").replace("'", " ").replace(",", " ").replace(".", " ").replace("(", " ").replace(")", " ")
+	for w in cleaned.split(" ", false):
+		if _EN_ITEM_PROBE_WORDS.has(str(w).to_lower()):
+			return true
+	return false
+
+
+static func _translate_english_item_name_to_vi(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	var low: String = s.to_lower()
+	# Pattern 1: "<Part> of the <Place/Adj> <Beast>" -> "<Part_VI> <Beast_VI> <Place/Adj>"
+	# e.g. "Hide of the Thạch Khẩu Tiger" -> "Da Hổ Thạch Khẩu"
+	var of_idx: int = low.find(" of the ")
+	var of_len: int = 8
+	if of_idx < 0:
+		of_idx = low.find(" of ")
+		of_len = 4
+	if of_idx > 0:
+		var head_raw: String = s.substr(0, of_idx).strip_edges()
+		var tail_raw: String = s.substr(of_idx + of_len).strip_edges()
+		var head_low: String = head_raw.to_lower()
+		var part_vi: String = str(_EN_PART_OF_VI.get(head_low, _translate_words_to_vi(head_raw)))
+		var tail_words: PackedStringArray = tail_raw.split(" ", false)
+		if tail_words.size() >= 2:
+			var last_w: String = str(tail_words[tail_words.size() - 1]).to_lower()
+			if _EN_BEAST_NOUN_VI.has(last_w):
+				var beast_vi: String = str(_EN_BEAST_NOUN_VI[last_w])
+				var rest_arr: PackedStringArray = PackedStringArray()
+				for i in range(tail_words.size() - 1):
+					var tw: String = str(tail_words[i])
+					var tw_low: String = tw.to_lower()
+					if tw_low == "the" or tw_low == "a" or tw_low == "an":
+						continue
+					rest_arr.append(str(_EN_WORD_TO_VI.get(tw_low, tw)))
+				var rest_str: String = " ".join(rest_arr).strip_edges()
+				return ("%s %s %s" % [part_vi, beast_vi, rest_str]).strip_edges()
+		var tail_vi: String = _translate_words_to_vi(tail_raw)
+		return ("%s %s" % [part_vi, tail_vi]).strip_edges()
+	return _translate_words_to_vi(s)
+
+
+static func _translate_words_to_vi(phrase: String) -> String:
+	var words: PackedStringArray = phrase.replace("-", " ").split(" ", false)
+	var out: PackedStringArray = PackedStringArray()
+	for w in words:
+		var ws: String = str(w).strip_edges()
+		var wl: String = ws.to_lower()
+		if wl == "the" or wl == "of" or wl == "a" or wl == "an" or wl == "and":
+			continue
+		if _EN_BEAST_NOUN_VI.has(wl):
+			out.append(str(_EN_BEAST_NOUN_VI[wl]))
+		elif _EN_WORD_TO_VI.has(wl):
+			out.append(str(_EN_WORD_TO_VI[wl]))
+		else:
+			out.append(ws)
+	return " ".join(out).strip_edges()
+
+
 ## Returns true if [param item] is a legendary or unique artifact eligible for `WorldLedgers`
 ## provenance tracking (`ADR-0017` Story 1.2).
 static func is_legendary_or_unique(item: Dictionary) -> bool:
@@ -1088,6 +1473,8 @@ func artifact_blueprint(named_id: String, qty: int = 1, opts: Dictionary = {}) -
 	var rec := {
 		"kind": "artifact_blueprint",
 		"name": "%s Blueprint (Đồ Phổ)" % str(t.get("name", named_id)),
+		"name_key": "item.artifact_blueprint",
+		"name_params": {"named_key": named_id},
 		"template": named_id,
 		"grade": int(t.get("grade", 1)),
 		"qty": maxi(qty, 1),

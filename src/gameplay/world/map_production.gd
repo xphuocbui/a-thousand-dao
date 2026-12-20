@@ -502,14 +502,12 @@ static func _gp_next_reserve(
 	dm: float
 ) -> float:
 	var s_b: float = sustain_f * base_out
-	return snappedf(
-		clampf(
-			prev_r - maxf(0.0, out_v - s_b) * dm + rec_rate * rmax * maxf(0.0, 1.0 - out_v / maxf(s_b, 0.0001)),
-			r_floor * rmax,
-			rmax
-		),
-		0.01
+	var raw_r: float = clampf(
+		prev_r - maxf(0.0, out_v - s_b) * dm + rec_rate * rmax * maxf(0.0, 1.0 - out_v / maxf(s_b, 0.0001)),
+		r_floor * rmax,
+		rmax
 	)
+	return floor(raw_r * 100.0 + 0.5 + 1e-9) / 100.0
 
 
 ## Invalidates the cached settlement labour grid for [param db] when place visibility/kinds change.

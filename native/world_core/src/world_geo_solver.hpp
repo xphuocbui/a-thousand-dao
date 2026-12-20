@@ -19,6 +19,12 @@ inline double snapped_d(double v, double step) {
 	return v;
 }
 
+// JSON-roundtrip-invariant cent rounding (`floor(v * 100 + 0.5 + 1e-9) / 100.0`) so in-memory
+// reserves match `JSON.parse_string()` bit-for-bit across save/reload boundaries.
+inline double round_cent_d(double v) {
+	return std::floor(v * 100.0 + 0.5 + 1e-9) / 100.0;
+}
+
 inline double clamp_d(double v, double lo, double hi) {
 	return v < lo ? lo : (v > hi ? hi : v);
 }
@@ -482,7 +488,7 @@ inline void solve_map_production(
 				rec_term = 0.0;
 			}
 			double hrr = reserve - over_ext + topo.herb_rec_rate * rmax * rec_term;
-			new_res = snapped_d(clamp_d(hrr, topo.r_floor * rmax, rmax), 0.01);
+			new_res = round_cent_d(clamp_d(hrr, topo.r_floor * rmax, rmax));
 		}
 		out.herb_reserve[si] = new_res;
 		out.place_reserve[si] = new_res;
@@ -566,7 +572,7 @@ inline void solve_map_production(
 				rec_term = 0.0;
 			}
 			double srr = reserve - over_ext + topo.site_rec_rate[si] * rmax * rec_term;
-			new_res = snapped_d(clamp_d(srr, topo.r_floor * rmax, rmax), 0.01);
+			new_res = round_cent_d(clamp_d(srr, topo.r_floor * rmax, rmax));
 			if (new_sp > 0) {
 				new_sp -= 1;
 			}

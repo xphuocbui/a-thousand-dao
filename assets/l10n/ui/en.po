@@ -25272,3 +25272,30 @@ msgstr "The legendary artifact {item} awakened its latent spirit."
 
 msgid "history.artifact_shattered"
 msgstr "The legendary artifact {item} was shattered."
+
+msgid "history.npc_event"
+msgstr "{actor} became embroiled in {title}, leaving lasting ripples across the region."
+
+msgid "ui.finder.sort.momentum"
+msgstr "Rising Fastest"
+
+msgid "ui.finder.filter.drama_only"
+msgstr "Active Drama"
+
+msgid "ui.finder.filter.trait"
+msgstr "Trait"
+
+msgid "ui.chronicle.sort.importance"
+msgstr "Most Historic"
+
+msgid "history.tick_duel"
+msgstr "{a} and {b} clashed in a duel at {place}; {winner} prevailed."
+
+msgid "ui.finder.drama.active_feud"
+msgstr "Active Feud"
+
+msgid "ui.finder.drama.recent_betrayal"
+msgstr "Recent Betrayal"
+
+msgid "ui.finder.drama.recent_clash"
+msgstr "Recent Clash"

@@ -770,31 +770,44 @@ func test_smart_auto_pause_era_shift_great_power_shift_and_adr_0007_guards() -> 
 	assert_eq(str((gp_rows[0] as Dictionary).get("trigger_key", "")), "great_power_shift")
 	assert_eq(str((gp_rows[0] as Dictionary).get("sect_id", "")), "s_tv")
 
-	var ev_gp_enter := {
-		"id": "ev_gp_enter_1",
+	var ev_gp_shatter := {
+		"id": "ev_gp_shatter_1",
 		"type": "great_power_shift",
 		"year": 1242,
 		"season": 1,
 		"people": [],
 		"places": [],
 		"sects": ["s_lh"],
-		"data": {"sect_id": "s_lh", "shift_kind": "top6_enter", "rank": 6, "is_top6": true},
+		"data": {"sect_id": "s_lh", "shift_kind": "sect_shattered", "is_major": true},
 	}
-	var ap_gp_enter: Dictionary = s._collect_observer_auto_pause([ev_gp_enter], {"preset": "story"}, {}, s.season_index())
-	assert_true(bool(ap_gp_enter.get("pause_triggered", false)), "great_power_shift pauses on top6_enter")
+	var ap_gp_shatter: Dictionary = s._collect_observer_auto_pause([ev_gp_shatter], {"preset": "story"}, {}, s.season_index())
+	assert_true(bool(ap_gp_shatter.get("pause_triggered", false)), "great_power_shift pauses on sect_shattered")
 
-	var ev_gp_exit := {
-		"id": "ev_gp_exit_1",
+	var ev_gp_schism := {
+		"id": "ev_gp_schism_1",
 		"type": "great_power_shift",
 		"year": 1242,
 		"season": 1,
 		"people": [],
 		"places": [],
 		"sects": ["s_td"],
-		"data": {"sect_id": "s_td", "shift_kind": "top6_exit", "rank": 7, "was_top6": true},
+		"data": {"sect_id": "s_td", "shift_kind": "sect_schism", "is_major": true},
 	}
-	var ap_gp_exit: Dictionary = s._collect_observer_auto_pause([ev_gp_exit], {"preset": "story"}, {}, s.season_index())
-	assert_true(bool(ap_gp_exit.get("pause_triggered", false)), "great_power_shift pauses on top6_exit")
+	var ap_gp_schism: Dictionary = s._collect_observer_auto_pause([ev_gp_schism], {"preset": "story"}, {}, s.season_index())
+	assert_true(bool(ap_gp_schism.get("pause_triggered", false)), "great_power_shift pauses on sect_schism")
+
+	var ev_gp_enter_routine := {
+		"id": "ev_gp_enter_routine_1",
+		"type": "great_power_shift",
+		"year": 1242,
+		"season": 1,
+		"people": [],
+		"places": [],
+		"sects": ["s_lh"],
+		"data": {"sect_id": "s_lh", "shift_kind": "top6_enter", "rank": 6, "is_top6": true, "is_major": false},
+	}
+	var ap_gp_enter_routine: Dictionary = s._collect_observer_auto_pause([ev_gp_enter_routine], {"preset": "story"}, {}, s.season_index())
+	assert_false(bool(ap_gp_enter_routine.get("pause_triggered", true)), "routine non-major top6_enter shuffle must not spam auto-pause")
 
 	var ev_gp_minor_prom := {
 		"id": "ev_gp_minor_prom_1",
@@ -868,7 +881,7 @@ func test_smart_auto_pause_era_shift_great_power_shift_and_adr_0007_guards() -> 
 	}
 	for parsed in [GameSession.validate_frontend_block(legacy_v3), _MapSaveCoordinator.parse_frontend_block(legacy_v3)]:
 		var ap_d: Dictionary = parsed["observer_auto_pause"] as Dictionary
-		assert_eq(ap_d.size(), 17, "observer_auto_pause has exact 17 allowlisted sub-keys")
+		assert_eq(ap_d.size(), 19, "observer_auto_pause has exact 19 allowlisted sub-keys")
 		assert_false(ap_d.has("bogus_key"), "unknown sub-key stripped")
 		assert_true(bool(ap_d["era_shift"]), "legacy upgrade defaults era_shift=true")
 		assert_true(bool(ap_d["great_power_shift"]), "legacy upgrade defaults great_power_shift=true under story")
@@ -942,7 +955,7 @@ func test_all_real_arc_families_and_milestones_localized_en_and_vi() -> void:
 	db.put("world", {"id": "w_npc_arcs", "active": active_arcs, "actor_claims": {}})
 
 	# Populate one active 2-beat personal milestone per REAL milestone kind in NpcMilestones.ALL_KINDS.
-	assert_eq(_NpcMilestones.ALL_KINDS.size(), 6, "NpcMilestones.ALL_KINDS defines exactly 6 real milestone kinds")
+	assert_eq(_NpcMilestones.ALL_KINDS.size(), 10, "NpcMilestones.ALL_KINDS defines 10 real milestone kinds")
 	var ms_pid_by_kind: Dictionary = {}
 	var ms_place_by_kind: Dictionary = {}
 	for mi in _NpcMilestones.ALL_KINDS.size():
@@ -1092,4 +1105,416 @@ func test_find_characters_handles_live_soa_packed_int32_realm_without_cast_error
 	for preset_id in ["top_titans", "rising_prodigies", "in_active_drama", "free_agents"]:
 		var pr: Dictionary = GameQuery.find_characters(s, {"preset": preset_id, "page": 0, "page_size": 25})
 		assert_true(pr.has("rows") and pr.has("total_count"), "SoA preset '%s' returns valid DTO" % preset_id)
+
+
+func test_importance_ranked_world_chronicle_and_headlines_diversity_budget() -> void:
+	# 1. Verify canonical 4-tier classification (Backlog #2).
+	for macro_t in ["dynamic_era_shift", "great_power_shift", "ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "war_declared", "war_ended", "ht_ascended", "ht_fallen"]:
+		assert_eq(QueryChronicle.event_importance_tier({"type": macro_t}), 4, "'%s' must classify as Tier 4 Continental Macro" % macro_t)
+	for drama_t in ["arc_climax", "betrayal", "mentor_betrayal", "duel_lethal", "relic_forged", "relic_claimed", "lineage_founded", "elder_coup", "divine_intervention"]:
+		assert_eq(QueryChronicle.event_importance_tier({"type": drama_t}), 3, "'%s' must classify as Tier 3 Major Drama" % drama_t)
+	assert_eq(QueryChronicle.event_importance_tier({"type": "tick_breakthrough", "data": {"realm": 2}}), 2, "KD breakthrough must classify as Tier 2 Notable Cast")
+	assert_eq(QueryChronicle.event_importance_tier({"type": "marriage"}), 2, "marriage must classify as Tier 2 Notable Cast")
+	assert_eq(QueryChronicle.event_importance_tier({"type": "tie_end", "data": {"reason": "faded"}}), 1, "passive faded tie_end must classify as Tier 1 Routine")
+	assert_eq(QueryChronicle.event_importance_tier({"type": "coloc_chat"}), 1, "routine chat must classify as Tier 1 Routine")
+
+	# 2. Verify importance-ranked selection guarantees >= 8 macro and <= 30% routine in a routine-heavy mixed feed!
+	var mixed: Array = []
+	var macro_types := ["dynamic_era_shift", "great_power_shift", "ruin_formed", "sect_shattered", "sect_schism", "war_declared", "war_ended", "ht_ascended", "ht_fallen", "ruin_deepened"]
+	for i in 12:
+		mixed.append({"id": "e_mac_%d" % i, "year": 1220 + i, "season": i % 4, "type": macro_types[i % macro_types.size()], "data": {}})
+	var drama_types := ["arc_climax", "betrayal", "duel_lethal", "relic_forged", "lineage_founded", "elder_coup"]
+	for i in 18:
+		mixed.append({"id": "e_drm_%d" % i, "year": 1215 + (i % 15), "season": i % 4, "type": drama_types[i % drama_types.size()], "data": {}})
+	for i in 12:
+		mixed.append({"id": "e_not_%d" % i, "year": 1222 + (i % 8), "season": i % 4, "type": "marriage", "data": {}})
+	for i in 100:
+		mixed.append({"id": "e_rtn_%d" % i, "year": 1230 + (i % 5), "season": i % 4, "type": "coloc_chat", "data": {}})
+
+	var ranked: Array = QueryChronicle.rank_chronicle_events(mixed, 50)
+	assert_eq(ranked.size(), 50, "rank_chronicle_events returns exact requested limit 50")
+	var macro_n: int = 0
+	var routine_n: int = 0
+	var seen_rids: Dictionary = {}
+	for ev_v in ranked:
+		var evd: Dictionary = ev_v as Dictionary
+		var eid: String = str(evd["id"])
+		assert_false(seen_rids.has(eid), "ranked headlines must have 0 duplicate IDs")
+		seen_rids[eid] = true
+		var t: int = QueryChronicle.event_importance_tier(evd)
+		if t == 4:
+			macro_n += 1
+		elif t == 1:
+			routine_n += 1
+	assert_true(macro_n >= 8, "continental feed must surface >= 8 macro events per 50 (got %d)" % macro_n)
+	assert_true(routine_n <= 15, "continental feed must cap routine events at <= 30%% (<= 15/50, got %d)" % routine_n)
+
+	# 3. End-to-end GameQuery.world_headlines() and event_news(..., "importance") with zero DB/RNG mutation.
+	var fix: Dictionary = _build_5k_observer_world()
+	var s: GameSession = fix["session"] as GameSession
+	for i in 10:
+		s.db.log_event(1225 + i, i % 4, macro_types[i % macro_types.size()], "", [], [], [], {"news": true, "prose": {"comp_id": "dynamic_era_shift", "slots": {"archetype": "warring_sects"}}})
+	for i in 60:
+		s.db.log_event(1235, i % 4, "coloc_chat", "Routine chat %d" % i, ["npc_00001", "npc_00002"], ["pl_0"], [], {"news": true})
+	s._bump_state_revision()
+
+	var digest_before: String = TestFixtures.state_digest(s)
+	var rng_before: int = s.rng.state
+	var hl: Dictionary = GameQuery.world_headlines(s, {"limit": 50, "locale": "en"})
+	assert_true(int(hl.get("macro_count", 0)) >= 8, "world_headlines surfaces >= 8 macro events (got %d)" % int(hl.get("macro_count", 0)))
+	assert_true(int(hl.get("routine_count", 99)) <= 15, "world_headlines caps routine events <= 30%% (got %d)" % int(hl.get("routine_count", 99)))
+	var news_imp: Dictionary = GameQuery.event_news(s, 50, 0, "all", "importance")
+	var news_macro: int = 0
+	for nr in Array(news_imp.get("news", [])):
+		if nr is Dictionary and int((nr as Dictionary).get("importance_tier", 1)) == 4:
+			news_macro += 1
+	assert_true(news_macro >= 8, "event_news(sort='importance') surfaces >= 8 macro events (got %d)" % news_macro)
+	assert_eq(TestFixtures.state_digest(s), digest_before, "world_headlines must never mutate WorldDB")
+	assert_eq(s.rng.state, rng_before, "world_headlines must consume 0 session.rng draws")
+
+
+func test_biography_v2_life_ledger_merge_faded_tie_cleanup_and_npc_event_expansion() -> void:
+	var fix: Dictionary = _build_5k_observer_world()
+	var s: GameSession = fix["session"] as GameSession
+	var db: WorldDB = s.db
+	var pid: String = "npc_00000"
+	var other_pid: String = "npc_00001"
+	var p: Dictionary = db.get_record("people", pid)
+	var other_name: String = str(db.peek_record("people", other_pid).get("name", other_pid))
+	var actor_name: String = str(p.get("name", pid))
+
+	# Create a signature forged artifact & a founded DaoLineage owned by `pid`.
+	var forged_item_id: String = "i_sig_forged_1"
+	db.put("items", {
+		"id": forged_item_id,
+		"name": "Hide of the Thạch Khẩu Tiger",
+		"named": "ngt-thach-khau-tiger-hide",
+		"kind": "artifact",
+		"owner_id": pid,
+		"creator_id": pid,
+	})
+	p["signature_forged_item_id"] = forged_item_id
+
+	# Log live events: one breakthrough (duplicated in life_ledger by ev_id), one passive faded tie_end,
+	# one meaningful betrayed tie_end, and one bare `npc_event` stub ("Name: Old Grudge Erupts.").
+	var live_bt_eid: String = db.log_event(
+		1210, 1, "tick_breakthrough", "", [pid], ["pl_0"], [],
+		{"realm": 2, "prose": {"comp_id": "memory_entry", "slots": {"actor_id": pid, "mem_kind": "realm_breakthrough", "place_id": "pl_0"}}}
+	)
+	db.log_event(
+		1214, 2, "tie_end", "All ties between %s and %s faded with time." % [actor_name, other_name],
+		[pid, other_pid], ["pl_0"], [],
+		{"reason": "faded", "text_key": "history.tie_end.faded", "text_params": {"a": actor_name, "b": other_name}}
+	)
+	db.log_event(
+		1216, 3, "tie_end", "All ties between %s and %s were severed by betrayal." % [actor_name, other_name],
+		[pid, other_pid], ["pl_0"], [],
+		{"reason": "betrayed", "text_key": "history.tie_end.betrayed", "text_params": {"a": actor_name, "b": other_name}}
+	)
+	var npc_ev_eid: String = db.log_event(
+		1218, 0, "npc_event", "%s: Old Grudge Erupts." % actor_name,
+		[pid, other_pid], ["pl_0"], [],
+		{"text_key": "history.npc_event", "text_params": {"actor": actor_name, "title": "Old Grudge Erupts"}}
+	)
+
+	# Attach permanent `life_ledger` entries (including one dup by ev_id and one unique early Y1204 entry).
+	p["life_ledger"] = [
+		{"y": 1204, "sn": 0, "kind": "duel_lethal", "other_id": other_pid, "other_name": other_name, "place_id": "pl_0", "sect_id": "s_ct", "item_name": "", "detail": "", "ev_id": "e_pruned_1204"},
+		{"y": 1210, "sn": 1, "kind": "breakthrough", "other_id": "", "other_name": "", "place_id": "pl_0", "sect_id": "s_ct", "item_name": "", "detail": "", "ev_id": live_bt_eid},
+		{"y": 1222, "sn": 2, "kind": "relic_forged", "other_id": "", "other_name": "", "place_id": "pl_0", "sect_id": "s_ct", "item_name": "Hide of the Thạch Khẩu Tiger", "detail": "", "ev_id": "e_pruned_1222"},
+	]
+	db.put("people", p)
+
+	# Register a DaoLineage founded by `pid` in `world:w_world_ledgers["dao_lineages"]`.
+	var w_led_rec: Dictionary = db.get_record("world", _WorldLedgers.WORLD_ID)
+	if w_led_rec.is_empty():
+		w_led_rec = {"id": _WorldLedgers.WORLD_ID}
+	var lins: Dictionary = (w_led_rec.get("dao_lineages", {}) as Dictionary).duplicate(true)
+	lins["lin_branch_test"] = {"id": "lin_branch_test", "founder_id": pid, "kind": "blood", "name": "Lâm Gia Chi Tộc"}
+	w_led_rec["dao_lineages"] = lins
+	db.put("world", w_led_rec)
+	s._bump_state_revision()
+
+	var bio_en: Dictionary = GameQuery.biography(s, pid, {"locale": "en", "page_size": 100})
+	var bio_vi: Dictionary = GameQuery.biography(s, pid, {"locale": "vi", "page_size": 100})
+	var v2_en: Dictionary = GameQuery.character_biography_v2(s, pid, {"locale": "en"})
+	var v2_vi: Dictionary = GameQuery.character_biography_v2(s, pid, {"locale": "vi"})
+
+	# Verify life_ledger merged cleanly and deduplicated by ev_id.
+	for bio_d in [bio_en, bio_vi]:
+		var evs: Array = Array(bio_d.get("events", []))
+		var saw_pruned_duel: bool = false
+		var saw_pruned_relic: bool = false
+		var live_bt_cnt: int = 0
+		var saw_betrayed_tie: bool = false
+		var expanded_npc_txt: String = ""
+		for rv in evs:
+			var r: Dictionary = rv as Dictionary
+			var rid: String = str(r.get("id", ""))
+			var rtxt: String = str(r.get("text", ""))
+			assert_false(rtxt.to_lower().contains("faded with time"), "passive faded tie_end must be hidden: %s" % rtxt)
+			assert_false(rtxt.to_lower().contains("phai nhạt theo thời gian"), "passive faded tie_end VI must be hidden: %s" % rtxt)
+			if rid == "e_pruned_1204":
+				saw_pruned_duel = true
+			elif rid == "e_pruned_1222":
+				saw_pruned_relic = true
+			elif rid == live_bt_eid:
+				live_bt_cnt += 1
+			elif rid == npc_ev_eid:
+				expanded_npc_txt = rtxt
+			if str(r.get("type", "")) == "tie_end" and (rtxt.to_lower().contains("betray") or rtxt.to_lower().contains("phản bội")):
+				saw_betrayed_tie = true
+		assert_true(saw_pruned_duel, "permanent life_ledger Y1204 lethal duel must appear in biography")
+		assert_true(saw_pruned_relic, "permanent life_ledger Y1222 relic_forged must appear in biography")
+		assert_eq(live_bt_cnt, 1, "life_ledger entry matching live ev_id must be deduplicated")
+		assert_true(saw_betrayed_tie, "meaningful betrayed tie_end must be retained")
+		assert_true(expanded_npc_txt != "" and expanded_npc_txt != "%s: Old Grudge Erupts." % actor_name, "bare npc_event stub must be expanded into full narrative: %s" % expanded_npc_txt)
+		assert_true(int(bio_d.get("omitted_faded_ties_count", 0)) >= 1, "omitted_faded_ties_count must track suppressed faded ties")
+
+	# Verify character_biography_v2 exposes merged timeline/life_ledger, localized signature_forged_item_name, and founded_branch_clan.
+	assert_true(Array(v2_en.get("life_ledger", [])).size() >= 4, "biography_v2 life_ledger includes merged permanent + live entries")
+	assert_true(int(v2_en.get("omitted_faded_ties_count", 0)) >= 1, "biography_v2 tracks omitted faded ties")
+	assert_true(bool(v2_en.get("founded_branch_clan", false)), "biography_v2 founded_branch_clan reflects DaoLineages ownership")
+	assert_eq(str(v2_vi.get("signature_forged_item_name", "")), "Thạch Khẩu Hổ Bì Giáp", "biography_v2 VI signature_forged_item_name must be pure Vietnamese")
+	for row_vi in Array(v2_vi.get("life_ledger", [])):
+		var txt_vi: String = str((row_vi as Dictionary).get("text", ""))
+		assert_false(txt_vi.to_lower().contains("hide of"), "biography_v2 VI timeline must never leak English artifact name: %s" % txt_vi)
+
+	# NPC without any DaoLineage has founded_branch_clan == false.
+	var v2_other: Dictionary = GameQuery.character_biography_v2(s, "npc_00500", {"locale": "en"})
+	assert_false(bool(v2_other.get("founded_branch_clan", true)), "NPC without founded lineage must report founded_branch_clan=false")
+
+
+func test_character_finder_momentum_sort_trait_and_drama_only_filters() -> void:
+	var fix: Dictionary = _build_5k_observer_world()
+	var s: GameSession = fix["session"] as GameSession
+	var db: WorldDB = s.db
+
+	# 1. Configure a young breakout contender (`npc_00401`) vs a stagnant ancient Hoa Than titan (`npc_00402`),
+	#    plus a recent-feud character (`npc_00403`) with trait `reclusive` and a calm peaceful NPC (`npc_00404`).
+	var youth: Dictionary = db.get_record("people", "npc_00401")
+	youth["age"] = 24.0
+	youth["realm_index"] = 2
+	youth["stage"] = 1
+	youth["potential"] = 0.96
+	youth["evergreen_prodigy"] = true
+	youth["last_breakthrough_year"] = s.year - 2
+	youth["rating_delta"] = 45.0
+	youth["life_ledger"] = [
+		{"y": s.year - 2, "sn": 1, "kind": "breakthrough", "place_id": "pl_0", "ev_id": "e_y_bt"},
+		{"y": s.year - 1, "sn": 2, "kind": "duel_upset", "other_id": "npc_00402", "place_id": "pl_0", "ev_id": "e_y_duel"},
+	]
+	youth["agent"] = {"state": "IDLE_CULTIVATING", "arc_id": "arc_mom_youth", "milestone": {"kind": "pilgrimage_holy_peak", "started_season": s.season_index() - 1, "resolve_season": s.season_index() + 3}}
+	youth["traits"] = ["ambitious", "brave"]
+	db.put("people", youth)
+
+	var titan: Dictionary = db.get_record("people", "npc_00402")
+	titan["age"] = 580.0
+	titan["realm_index"] = 4
+	titan["stage"] = 2
+	titan["potential"] = 0.20
+	titan["evergreen_prodigy"] = false
+	titan["life_ledger"] = []
+	titan["memories"] = []
+	titan["agent"] = {"state": "IDLE_CULTIVATING", "arc_id": ""}
+	titan["traits"] = ["calm"]
+	db.put("people", titan)
+
+	var feud_npc: Dictionary = db.get_record("people", "npc_00403")
+	feud_npc["age"] = 60.0
+	feud_npc["realm_index"] = 1
+	feud_npc["agent"] = {"state": "IDLE_CULTIVATING", "arc_id": ""}
+	feud_npc["traits"] = ["reclusive"]
+	feud_npc["last_feud_year"] = s.year - 3
+	db.put("people", feud_npc)
+
+	var calm_npc: Dictionary = db.get_record("people", "npc_00404")
+	calm_npc["age"] = 85.0
+	calm_npc["realm_index"] = 1
+	calm_npc["agent"] = {"state": "IDLE_CULTIVATING", "arc_id": ""}
+	calm_npc["memories"] = []
+	calm_npc["life_ledger"] = []
+	calm_npc["traits"] = ["calm"]
+	db.put("people", calm_npc)
+
+	# Ensure npc_00402/npc_00404 aren't accidentally in fixture arcs.
+	s._bump_state_revision()
+
+	var digest_before: String = TestFixtures.state_digest(s)
+	var rng_before: int = s.rng.state
+
+	# 2. `sort={"by": "momentum"}` surfaces rising youth well ahead of stagnant old Hoa Than titan!
+	var mom_res: Dictionary = GameQuery.find_characters(s, {"page_size": 200}, {"by": "momentum", "dir": "desc"}, 0)
+	var mom_rows: Array = Array(mom_res.get("rows", []))
+	assert_true(mom_rows.size() > 0, "momentum sort returns rows")
+	var youth_rank: int = -1
+	var youth_mom: float = -1.0
+	var titan_rank: int = -1
+	var titan_mom: float = -1.0
+	for ri in mom_rows.size():
+		var row: Dictionary = mom_rows[ri] as Dictionary
+		assert_true(row.has("momentum_score"), "every finder row exposes momentum_score")
+		assert_true(row.has("has_drama"), "every finder row exposes has_drama")
+		if ri > 0:
+			assert_true(
+				float((mom_rows[ri - 1] as Dictionary)["momentum_score"]) >= float(row["momentum_score"]),
+				"momentum sort must be descending"
+			)
+		if str(row["id"]) == "npc_00401":
+			youth_rank = ri
+			youth_mom = float(row["momentum_score"])
+		elif str(row["id"]) == "npc_00402":
+			titan_rank = ri
+			titan_mom = float(row["momentum_score"])
+	assert_true(youth_rank >= 0 and youth_rank < 20, "breakout rising youth must rank near the top under momentum sort (rank=%d)" % youth_rank)
+	assert_true(titan_rank < 0 or youth_rank < titan_rank, "rising youth (rank=%d) must beat stagnant old titan (rank=%d)" % [youth_rank, titan_rank])
+	if titan_mom >= 0.0:
+		assert_true(youth_mom > titan_mom, "rising youth momentum %.1f must exceed stagnant titan %.1f" % [youth_mom, titan_mom])
+
+	# 3. `trait` filter matches only characters carrying that trait.
+	var tr_res: Dictionary = GameQuery.find_characters(s, {"trait": "reclusive", "page_size": 200}, {}, 0)
+	var tr_rows: Array = Array(tr_res.get("rows", []))
+	assert_true(tr_rows.size() >= 1, "trait='reclusive' returns matching NPCs")
+	var found_feud_by_trait: bool = false
+	for row_t in tr_rows:
+		var rtd: Dictionary = row_t as Dictionary
+		assert_true(Array(rtd.get("traits", [])).has("reclusive"), "trait filter row must carry 'reclusive'")
+		if str(rtd["id"]) == "npc_00403":
+			found_feud_by_trait = true
+	assert_true(found_feud_by_trait, "npc_00403 must appear under trait='reclusive'")
+
+	# 4. `drama_only=true` returns active arcs/milestones + recent feuds/betrayals, excluding calm peaceful NPCs.
+	var dr_res: Dictionary = GameQuery.find_characters(s, {"drama_only": true, "page_size": 200}, {}, 0)
+	var dr_rows: Array = Array(dr_res.get("rows", []))
+	assert_true(dr_rows.size() >= 2, "drama_only=true returns active drama characters")
+	var dr_ids: Dictionary = {}
+	for row_d in dr_rows:
+		var rdd: Dictionary = row_d as Dictionary
+		assert_true(bool(rdd.get("has_drama", false)), "every drama_only row must have has_drama==true")
+		dr_ids[str(rdd["id"])] = true
+	assert_true(dr_ids.has("npc_00401"), "active-arc youth included in drama_only")
+	assert_true(dr_ids.has("npc_00403"), "recent-feud NPC included in drama_only")
+	assert_false(dr_ids.has("npc_00404"), "peaceful calm NPC excluded from drama_only")
+	assert_false(dr_ids.has("npc_00402"), "stagnant drama-free titan excluded from drama_only")
+
+	assert_eq(TestFixtures.state_digest(s), digest_before, "momentum/trait/drama_only queries must never mutate WorldDB")
+	assert_eq(s.rng.state, rng_before, "momentum/trait/drama_only queries must consume 0 session.rng draws")
+
+
+## Regression (P1 Neon + Claude): All 6 life_ledger kinds render specific prose (0 "pivotal life
+## experience" filler), breakthrough renders historical realm from `detail`, marriage resolves
+## partner name, `tick_duel` & `events_templates` render clean EN with 0 VI leaks, paired killings
+## deduplicate in `world_headlines()`, `character_biography_v2` reports `source == "life_ledger"`,
+## and Character Finder populates `drama_label` on feud/betrayal/clash rows without active arc/ms.
+func test_life_ledger_prose_tick_duel_en_dedupe_and_finder_drama_label() -> void:
+	var _QC := preload("res://src/gameplay/session/query_chronicle.gd")
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1240
+	s.season = 0
+	s.rng = RandomNumberGenerator.new()
+	s.rng.seed = 42
+
+	s.db.put("places", {"id": "l_01", "name": "Thanh Phong Thành", "region_id": "r1"})
+	s.db.put("sects", {"id": "s_01", "name": "Hoàng Phong Cốc", "kind": "great", "status": "active"})
+	s.db.put("people", {
+		"id": "p_partner", "name": "Nam Cung Uyển", "alive": true, "realm_index": 3,
+		"sect_id": "s_01", "location_id": "l_01",
+	})
+	s.db.put("people", {
+		"id": "p_killer", "name": "Huyết Ma Lão Tổ", "alive": true, "realm_index": 4,
+		"sect_id": "s_01", "location_id": "l_01",
+	})
+	s.db.put("people", {
+		"id": "p_hero", "name": "Hàn Lập", "alive": true, "realm_index": 4,
+		"sect_id": "s_01", "location_id": "l_01", "cast_key": "han_lap",
+		"last_feud_year": 1238,
+		"life_ledger": [
+			{"y": 1205, "sn": 0, "kind": "breakthrough", "detail": "Trúc Cơ", "place_id": "l_01", "sect_id": "s_01"},
+			{"y": 1210, "sn": 1, "kind": "sect_join", "detail": "sect_join", "place_id": "l_01", "sect_id": "s_01"},
+			{"y": 1215, "sn": 2, "kind": "sect_elder", "detail": "claimed_elder_seat", "place_id": "l_01", "sect_id": "s_01"},
+			{"y": 1218, "sn": 0, "kind": "milestone_climax", "detail": "alchemy_grand_concoction", "place_id": "l_01", "sect_id": "s_01"},
+			{"y": 1220, "sn": 3, "kind": "marriage", "other_id": "p_partner", "other_name": "Nam Cung Uyển", "place_id": "l_01"},
+			{"y": 1222, "sn": 1, "kind": "great_war", "detail": "war_1", "place_id": "l_01", "sect_id": "s_01"},
+			{"y": 1225, "sn": 2, "kind": "sect_defect", "detail": "sect_defect", "place_id": "l_01", "sect_id": "s_01"},
+			{"y": 1235, "sn": 0, "kind": "death", "detail": "tick_duel_kill", "other_id": "p_killer", "other_name": "Huyết Ma Lão Tổ", "place_id": "l_01"},
+		],
+	})
+
+	# 1. All life_ledger entries render specific prose (0 "pivotal life experience"), historical breakthrough realm,
+	#    real marriage partner name, and true `source == "life_ledger"` in character_biography_v2.
+	var bio: Dictionary = GameQuery.character_biography_v2(s, "p_hero", {"locale": "en"})
+	var tl: Array = Array(bio.get("timeline", []))
+	assert_eq(tl.size(), 8, "all 8 permanent life_ledger entries appear in biography timeline")
+	var bt_txt: String = ""
+	var mar_txt: String = ""
+	for row_v in tl:
+		var r: Dictionary = row_v as Dictionary
+		assert_eq(str(r.get("source", "")), "life_ledger", "ledger-sourced entry reports source=='life_ledger'")
+		var tx: String = str(r.get("text", ""))
+		assert_false(tx.to_lower().contains("pivotal life experience"), "no generic filler in ledger prose: %s" % tx)
+		assert_false(tx.to_lower().contains("formative turning point"), "no generic default memory filler in ledger prose: %s" % tx)
+		if str(r.get("kind", "")) == "breakthrough":
+			bt_txt = tx
+		elif str(r.get("kind", "")) == "marriage":
+			mar_txt = tx
+	assert_true(bt_txt.contains("Foundation Establishment"), "breakthrough ledger uses historical realm 'Trúc Cơ' -> 'Foundation Establishment', NOT current Deity Transformation (got: %s)" % bt_txt)
+	assert_false(bt_txt.contains("Deity Transformation"), "breakthrough ledger must NOT overwrite with current realm (got: %s)" % bt_txt)
+	assert_true(mar_txt.contains("Nam Cung Uyển"), "marriage ledger names real partner (got: %s)" % mar_txt)
+
+	# 2. `tick_duel` and `events_templates` (`dong_mon_nho_giup`) render clean EN with zero VI leaks,
+	#    and paired same-killing events deduplicate cleanly in `world_headlines()`.
+	var e_duel: String = s.db.log_event(
+		1239, 1, "tick_duel",
+		"Hàn Lập và Huyết Ma Lão Tổ đại chiến tại Thanh Phong Thành; Hàn Lập thắng.",
+		["p_hero", "p_killer"], ["l_01"], [],
+		{"news": true, "text_key": "history.tick_duel", "text_params": {"a": "p_hero", "b": "p_killer", "winner": "p_hero", "place": "l_01"}}
+	)
+	var e_tpl: String = s.db.log_event(
+		1239, 2, "npc_event",
+		"Hàn Lập: Đồng môn nhờ giúp.",
+		["p_hero"], ["l_01"], [],
+		{"news": true, "template": "dong_mon_nho_giup", "text_key": "history.npc_event", "text_params": {"actor": "Hàn Lập", "title": "Đồng môn nhờ giúp"}}
+	)
+	# Paired killing in same season (1238, season 0): tick_duel + tick_duel_kill + npc_agency_death for p_partner.
+	s.db.log_event(1238, 0, "tick_duel", "Huyết Ma Lão Tổ và Nam Cung Uyển đại chiến tại Thanh Phong Thành; Huyết Ma Lão Tổ thắng.", ["p_killer", "p_partner"], ["l_01"], [], {"news": true, "refs": {"a": "p_killer", "b": "p_partner", "winner": "p_killer", "place": "l_01"}})
+	s.db.log_event(1238, 0, "tick_duel_kill", "Huyết Ma Lão Tổ chém chết Nam Cung Uyển trong trận đại chiến tại Thanh Phong Thành.", ["p_killer", "p_partner"], ["l_01"], [], {"news": true, "refs": {"a": "p_killer", "b": "p_partner", "place": "l_01"}})
+	s.db.log_event(1238, 0, "npc_agency_death", "", ["p_partner", "p_killer"], ["l_01"], [], {"news": true, "victim_id": "p_partner", "killer_id": "p_killer"})
+
+	var duel_en: String = _QC._render_event_display_text(s.db, s.db.peek_record("events", e_duel), {"locale": "en"}, "en", true)
+	assert_false(duel_en.contains("đại chiến") or duel_en.contains("thắng"), "tick_duel renders clean EN without VI leak (got: %s)" % duel_en)
+	assert_true(duel_en.contains("clashed") or duel_en.contains("prevailed"), "tick_duel renders readable English (got: %s)" % duel_en)
+
+	var tpl_en: String = _QC._render_event_display_text(s.db, s.db.peek_record("events", e_tpl), {"locale": "en"}, "en", true)
+	assert_false(tpl_en.contains("Đồng môn nhờ giúp"), "events_templates npc_event expands EN title, zero VI leak (got: %s)" % tpl_en)
+	assert_true(tpl_en.contains("Fellow Disciple's Request"), "events_templates resolves EN title from events_templates.json (got: %s)" % tpl_en)
+
+	var hl: Dictionary = GameQuery.world_headlines(s, {"locale": "en", "limit": 20})
+	var kill_1238_cnt: int = 0
+	for it_v in Array(hl.get("items", [])):
+		var it: Dictionary = it_v as Dictionary
+		if int(it.get("year", 0)) == 1238 and int(it.get("season", -1)) == 0:
+			kill_1238_cnt += 1
+	assert_eq(kill_1238_cnt, 1, "paired same-killing events in Y1238 S0 deduplicate to exactly 1 headline")
+
+	# 3. Character Finder populates localized `drama_label` when `has_drama == true` and no active arc/milestone.
+	var cf_en: Dictionary = GameQuery.find_characters(s, {"drama_only": true, "page_size": 50, "locale": "en"}, {}, 0)
+	var hero_row_en: Dictionary = {}
+	for r_v in Array(cf_en.get("rows", [])):
+		if str((r_v as Dictionary).get("id", "")) == "p_hero":
+			hero_row_en = r_v as Dictionary
+			break
+	assert_false(hero_row_en.is_empty(), "p_hero returned under drama_only")
+	assert_eq(str(hero_row_en.get("drama_label", "")), "Active Feud", "EN finder row exposes concise drama_label 'Active Feud'")
+	var cf_vi: Dictionary = GameQuery.find_characters(s, {"drama_only": true, "page_size": 50, "locale": "vi"}, {}, 0)
+	var hero_row_vi: Dictionary = {}
+	for r_v2 in Array(cf_vi.get("rows", [])):
+		if str((r_v2 as Dictionary).get("id", "")) == "p_hero":
+			hero_row_vi = r_v2 as Dictionary
+			break
+	assert_eq(str(hero_row_vi.get("drama_label", "")), "Thù Oán", "VI finder row exposes concise drama_label 'Thù Oán'")
 

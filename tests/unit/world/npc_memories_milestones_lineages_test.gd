@@ -14,6 +14,7 @@ const _Lineages := preload("res://src/gameplay/world/dao_lineages.gd")
 const _Agency := preload("res://src/gameplay/world/npc_agency_engine.gd")
 const _TravelResolver := preload("res://src/gameplay/world/npc_travel_resolver.gd")
 const _TravelMatrix := preload("res://src/gameplay/world/npc_travel_cost_matrix.gd")
+const _ArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
 const _WorldPull := preload("res://src/gameplay/world/npc_world_pull.gd")
 
 
@@ -256,6 +257,7 @@ func test_npc_milestones_lull_ramp_all_6_kinds_caps_and_conservation() -> void:
 	var valid_outcomes: Array[String] = [
 		"forged_art", "forged_relic", "took_protege", "sought_protege", "usurped_elder",
 		"prestige_gain", "repelled", "founded_clan", "seclusion_insight", "scarred", "ruin_pilgrimage",
+		"avenge_fallen_kin", "alchemy_grand_concoction", "pilgrimage_holy_peak",
 	]
 	for k in kind_actors:
 		var actor_id: String = str(kind_actors[k])
@@ -666,3 +668,456 @@ func test_p1_7_lineage_growth_newborn_master_and_heir_succession_on_death() -> v
 	db.get_record("people", "p_cand_old_r2")["alive"] = false
 	ticker.npc_death(db.get_record("people", "p_blood_par"), 1206, 0, "Old age", "old_age", "", "tick_death", {"a": "p_blood_par", "realm": "Nguyen Anh", "realm_index": 3})
 	assert_eq(str((_Lineages.ensure_store(db)[lin_b_id] as Dictionary)["heir_id"]), "p_cand_young_r2", "founder death with no living heir elects highest-realm living member (p_cand_young_r2)")
+
+
+# ---------------------------------------------------------------------------
+# 4. Cycle 2 Lane C2-B Tests: Mentor Betrayal Roles, Relic Claim Dedup + Name,
+#    Forged Creation & Branch Clan Consistency, Trait/Memory Milestones, Life Ledger v3
+# ---------------------------------------------------------------------------
+
+
+func test_c2b_mentor_betrayal_roles_disciple_is_always_actor_and_master_target() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Jade Hall"})
+	db.put("sects", {"id": "s1", "name": "Azure Sect"})
+	db.put("people", _make_person("p_master", {
+		"name": "Elder Shen",
+		"realm_index": 3,
+		"age": 120.0,
+		"cast_key": "ck_master",
+		"location_id": "l1",
+		"sect_id": "s1",
+	}))
+	db.put("people", _make_person("p_disc", {
+		"name": "Disciple Han",
+		"realm_index": 1,
+		"age": 24.0,
+		"master_id": "p_master",
+		"cast_key": "ck_disc",
+		"location_id": "l1",
+		"sect_id": "s1",
+	}))
+	db.add("ties", {
+		"a": "p_master",
+		"b": "p_disc",
+		"pin": {"su_do": "p_master"},
+		"feud": {},
+		"debt": {},
+		"soft": {},
+	})
+
+	# Test both Native and Forced-GDScript paths.
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db_run: WorldDB = WorldDB.from_dict(db.to_dict(true), true, false)
+		var seeded: Dictionary = _ArcEngine.seed_arc_for(db_run, gd, 4800, 9101, {
+			"family": "mentor_betrayal",
+			"target_id": "p_disc",
+		})
+		assert_ok(seeded, "mentor_betrayal seeded cleanly (force_gd=%s)" % str(force_gd))
+		assert_eq(str(seeded["roles"]["lead_a"]), "p_master", "roles.lead_a is master")
+		assert_eq(str(seeded["roles"]["lead_b"]), "p_disc", "roles.lead_b is disciple")
+
+		# Stage 1 event: disciple MUST be actor and master MUST be target!
+		var ev1: Dictionary = db_run.peek_record("events", str(seeded["event_id"]))
+		assert_eq(str((ev1["people"] as Array)[0]), "p_disc", "Stage 1 chronicle people[0] is disciple")
+		assert_eq(str((ev1["people"] as Array)[1]), "p_master", "Stage 1 chronicle people[1] is master")
+		var d1: Dictionary = ev1["data"] as Dictionary
+		assert_eq(str(d1.get("actor_id", "")), "p_disc", "Stage 1 data.actor_id is disciple")
+		assert_eq(str(d1.get("target_id", "")), "p_master", "Stage 1 data.target_id is master")
+		var sl1: Dictionary = (d1["prose"] as Dictionary)["slots"] as Dictionary
+		assert_eq(str(sl1.get("actor", "")), "Disciple Han", "Stage 1 prose actor is Disciple Han (never Elder Shen)")
+		assert_eq(str(sl1.get("target", "")), "Elder Shen", "Stage 1 prose target is Elder Shen")
+
+		# Force-advance to Stage 3 (open renunciation) & Stage 4 (climax) and verify disciple stays actor.
+		var arcs_rec: Dictionary = db_run.ensure_npc_arcs()
+		var arc_d: Dictionary = (arcs_rec["active"] as Array)[0] as Dictionary
+		arc_d["stage"] = 2
+		arc_d["next_eligible_season"] = 4804
+		db_run.put("world", arcs_rec)
+		var tick3: Dictionary = _ArcEngine.tick_season(db_run, gd, 4812, 9101, {"year": 1203, "season": 0, "player_id": ""})
+		assert_true(int(tick3["advanced"]) >= 1, "advanced mentor_betrayal to stage 3 (force_gd=%s)" % str(force_gd))
+		var found_s3: bool = false
+		for raw_eid in Array(tick3["event_ids"]):
+			var ev3: Dictionary = db_run.peek_record("events", str(raw_eid))
+			var d3: Dictionary = ev3.get("data", {}) as Dictionary
+			if str(d3.get("family", "")) == "mentor_betrayal" and int(d3.get("stage", 0)) == 3:
+				found_s3 = true
+				assert_eq(str((ev3["people"] as Array)[0]), "p_disc", "Stage 3 chronicle people[0] is disciple")
+				assert_eq(str((ev3["people"] as Array)[1]), "p_master", "Stage 3 chronicle people[1] is master")
+				var sl3: Dictionary = (d3["prose"] as Dictionary)["slots"] as Dictionary
+				assert_eq(str(sl3.get("actor", "")), "Disciple Han", "Stage 3 prose actor is Disciple Han")
+				assert_eq(str(sl3.get("target", "")), "Elder Shen", "Stage 3 prose target is Elder Shen")
+		assert_true(found_s3, "verified Stage 3 mentor_betrayal event (force_gd=%s)" % str(force_gd))
+
+		# Verify betrayal memory payloads on master and disciple carry accurate roles and targets.
+		var m_mems: Array = Array(db_run.peek_record("people", "p_master").get("memories", []))
+		var d_mems: Array = Array(db_run.peek_record("people", "p_disc").get("memories", []))
+		var master_has_bet: bool = false
+		var disc_has_bet: bool = false
+		for mm in m_mems:
+			if mm is Dictionary and str((mm as Dictionary).get("kind", "")) == "betrayal":
+				var mp: Dictionary = (mm as Dictionary).get("params", {}) as Dictionary
+				assert_eq(str(mp.get("target", "")), "Disciple Han", "master betrayal memory names disciple")
+				assert_eq(str(mp.get("actor_role", "")), "master_betrayed", "master role == master_betrayed")
+				master_has_bet = true
+		for dm in d_mems:
+			if dm is Dictionary and str((dm as Dictionary).get("kind", "")) == "betrayal":
+				var dp: Dictionary = (dm as Dictionary).get("params", {}) as Dictionary
+				assert_eq(str(dp.get("target", "")), "Elder Shen", "disciple betrayal memory names master")
+				assert_eq(str(dp.get("actor_role", "")), "disciple_renounced", "disciple role == disciple_renounced")
+				disc_has_bet = true
+		assert_true(master_has_bet and disc_has_bet, "both master and disciple recorded accurate betrayal memories")
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c2b_relic_claim_records_exact_relic_name_once_no_stage3_4_duplicate() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var base_db := WorldDB.new()
+	base_db.put("places", {"id": "l1", "name": "Starfall Vault"})
+	base_db.put("items", {
+		"id": "i_relic_99",
+		"name": "Nine-Heavens Dragon Mirror",
+		"kind": "artifact",
+		"rarity": "legendary",
+		"unique": true,
+		"owner_id": "",
+		"location_id": "l1",
+	})
+	base_db.put("people", _make_person("p_a", {
+		"name": "Lin Zhen",
+		"realm_index": 3,
+		"cast_key": "ck_ra",
+		"power": 900.0,
+		"location_id": "l1",
+	}))
+	base_db.put("people", _make_person("p_b", {
+		"name": "Su Qing",
+		"realm_index": 3,
+		"cast_key": "ck_rb",
+		"power": 850.0,
+		"location_id": "l1",
+	}))
+
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db: WorldDB = WorldDB.from_dict(base_db.to_dict(true), true, false)
+		var seeded: Dictionary = _ArcEngine.seed_arc_for(db, gd, 4800, 9102, {
+			"family": "relic_scramble",
+			"target_id": "p_a",
+			"secondary_id": "p_b",
+			"place_id": "l1",
+		})
+		assert_ok(seeded, "relic_scramble seeded (force_gd=%s)" % str(force_gd))
+		# Advance through stage 2 -> stage 3 -> stage 4 climax deterministically.
+		var arcs_rec: Dictionary = db.ensure_npc_arcs()
+		var arc_d: Dictionary = (arcs_rec["active"] as Array)[0] as Dictionary
+		assert_eq(str(arc_d.get("item_id", "")), "i_relic_99", "arc resolved real relic item_id")
+		assert_eq(str(arc_d.get("item_name", "")), "Nine-Heavens Dragon Mirror", "arc resolved real relic item_name")
+		arc_d["stage"] = 2
+		arc_d["stage_entered_season"] = 4800
+		arc_d["next_eligible_season"] = 4804
+		db.put("world", arcs_rec)
+
+		# Tick at 4812 -> advances Stage 2 -> Stage 3 (must NOT double-record relic_claim!).
+		var t3: Dictionary = _ArcEngine.tick_season(db, gd, 4812, 9102, {"year": 1203, "season": 0, "player_id": ""})
+		assert_true(int(t3["advanced"]) >= 1, "advanced relic_scramble to stage 3")
+		# If non-lethal at stage 3, advance to stage 4 climax!
+		var arcs_after3: Dictionary = db.ensure_npc_arcs()
+		if not (arcs_after3["active"] as Array).is_empty():
+			var arc3: Dictionary = (arcs_after3["active"] as Array)[0] as Dictionary
+			arc3["stage_entered_season"] = 4812
+			arc3["next_eligible_season"] = 4815
+			db.put("world", arcs_after3)
+			var t4: Dictionary = _ArcEngine.tick_season(db, gd, 4824, 9102, {"year": 1206, "season": 0, "player_id": ""})
+			assert_true(int(t4["resolved"]) >= 1, "resolved relic_scramble at stage 4 climax")
+
+		var total_rc: int = 0
+		var found_relic_name: String = ""
+		var found_relic_id: String = ""
+		for pid in ["p_a", "p_b"]:
+			for raw_m in Array(db.peek_record("people", pid).get("memories", [])):
+				if raw_m is Dictionary and str((raw_m as Dictionary).get("kind", "")) == "relic_claim":
+					total_rc += 1
+					var mp: Dictionary = (raw_m as Dictionary).get("params", {}) as Dictionary
+					found_relic_name = str(mp.get("item_name", ""))
+					found_relic_id = str(mp.get("item_id", ""))
+		assert_eq(total_rc, 1, "relic_claim recorded EXACTLY ONCE across stage 3 + 4 (force_gd=%s)" % str(force_gd))
+		assert_eq(found_relic_name, "Nine-Heavens Dragon Mirror", "relic_claim memory records exact relic item_name")
+		assert_eq(found_relic_id, "i_relic_99", "relic_claim memory records exact relic item_id")
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c2b_forged_relic_sets_signature_creation_and_life_ledger_and_branch_clan_guard() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Furnace Peak"})
+	db.put("sects", {"id": "s1", "name": "Forge Sect", "treasury": 20000.0})
+	db.put(WorldEconomy.TABLE, {"id": WorldEconomy.market_id("s1"), "sect_id": "s1", "place_id": "l1"})
+	# Fill dynamic_techniques_count to 128 so forge deterministically creates a forged_relic.
+	var w_led: Dictionary = WorldLedgers.ensure(db)
+	w_led["dynamic_techniques_count"] = _Milestones.MAX_DYNAMIC_TECHNIQUES_GLOBAL
+	db.put("world", w_led)
+
+	db.put("people", _make_person("p_smith", {
+		"name": "Zhou Yan",
+		"realm_index": 3,
+		"cast_key": "ck_smith",
+		"linh_thach": 4000.0,
+		"agent": {"tier": 0, "sticky_tier": 0},
+	}))
+	var money := MoneyLedger.new(db)
+	money.open_season()
+
+	var st: Dictionary = _Milestones.start_milestone(db, "p_smith", _Milestones.KIND_FORGE_ART_OR_RELIC, 4800, 1200, 0, 3, {}, gd)
+	assert_true(bool(st.get("started", false)), "forge milestone started")
+	var res: Dictionary = _Milestones.resolve_milestone(db, "p_smith", 4803, 1200, 3, money, gd)
+	assert_true(bool(res.get("resolved", false)), "forge milestone resolved")
+	assert_eq(str(res.get("memory_kind", "")), "forged_relic", "resolved as forged_relic")
+
+	var p_smith: Dictionary = db.peek_record("people", "p_smith")
+	var sig_id: String = str(p_smith.get("signature_forged_item_id", ""))
+	var sig_name: String = str(p_smith.get("signature_forged_item_name", ""))
+	assert_true(sig_id != "", "signature_forged_item_id populated on person record")
+	assert_true(sig_name != "", "signature_forged_item_name populated on person record (never none)")
+	assert_true(sig_name.contains("Zhou"), "signature_forged_item_name incorporates founder surname")
+
+	# Verify forged_relic memory payload carries exact item_id & item_name.
+	var mem_has_name: bool = false
+	for raw_m in Array(p_smith.get("memories", [])):
+		if raw_m is Dictionary and str((raw_m as Dictionary).get("kind", "")) == "forged_relic":
+			var mp: Dictionary = (raw_m as Dictionary).get("params", {}) as Dictionary
+			assert_eq(str(mp.get("item_name", "")), sig_name, "forged_relic memory carries exact item_name")
+			assert_eq(str(mp.get("item_id", "")), sig_id, "forged_relic memory carries exact item_id")
+			mem_has_name = true
+	assert_true(mem_has_name, "forged_relic memory verified")
+
+	# Verify life_ledger recorded relic_forged with exact item_name.
+	var ll: Array = Array(p_smith.get("life_ledger", []))
+	var ll_has_forge: bool = false
+	for raw_e in ll:
+		if raw_e is Dictionary and str((raw_e as Dictionary).get("kind", "")) == "relic_forged":
+			assert_eq(str((raw_e as Dictionary).get("item_name", "")), sig_name, "life_ledger relic_forged carries exact item_name")
+			ll_has_forge = true
+	assert_true(ll_has_forge, "life_ledger contains relic_forged entry")
+
+	# Verify branch clan guard: if all 128 lineages are protected by living player, found_branch_clan MUST NOT set milestone_founded_clan = true!
+	var db_cap := WorldDB.new()
+	db_cap.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_cap.put("people", _make_person("p_player", {"is_player": true, "alive": true, "realm_index": 3}))
+	var lins_cap: Dictionary = _Lineages.ensure_store(db_cap)
+	for i in _Lineages.MAX_LINEAGES:
+		lins_cap["lin_blood_lock_%03d" % i] = {
+			"id": "lin_blood_lock_%03d" % i,
+			"name": "Locked %03d" % i,
+			"kind": "blood",
+			"founder_id": "p_player",
+			"founded_year": 1200,
+			"renown": 3,
+			"renown_points": 300.0,
+			"member_ids": ["p_player"],
+		}
+	db_cap.put("people", _make_person("p_no_clan", {"realm_index": 3, "cast_key": "ck_nc", "agent": {"tier": 0, "sticky_tier": 0}}))
+	_Milestones.start_milestone(db_cap, "p_no_clan", _Milestones.KIND_FOUND_BRANCH_CLAN, 4800, 1200, 0, 3, {}, gd)
+	var res_nc: Dictionary = _Milestones.resolve_milestone(db_cap, "p_no_clan", 4803, 1200, 3, null, gd)
+	assert_true(bool(res_nc.get("resolved", false)), "capped branch clan resolves gracefully")
+	assert_false(bool(db_cap.peek_record("people", "p_no_clan").get("milestone_founded_clan", false)), "milestone_founded_clan stays false when no Dao Lineage was created")
+	assert_eq(str(db_cap.peek_record("people", "p_no_clan").get("dao_lineage_id", "")), "", "no fake dao_lineage_id attached")
+
+
+func test_c2b_trait_and_memory_weighted_milestones_differentiate_archetypes_and_native_parity() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var kinds_cfg: Array = gd.npc_agency().get("milestone_kinds", []) as Array
+	assert_eq(kinds_cfg.size(), 10, "npc_agency.json defines all 10 data-driven milestone kinds")
+	assert_eq(_Milestones.ALL_KINDS.size(), 10, "NpcMilestones.ALL_KINDS exposes all 10 milestone kinds")
+
+	var db := WorldDB.new()
+	db.put("people", _make_person("p_nemesis", {
+		"name": "Ác Đồ",
+		"realm_index": 2,
+		"sect_id": "s2",
+	}))
+	db.put("people", _make_person("p_veng", {
+		"realm_index": 2,
+		"sect_id": "s1",
+		"sect_rank": "chap_su",
+		"npc_traits": {"personality": ["vengeful", "wrathful", "warlike"], "gained": ["grudge"]},
+		"memories": [
+			{"yr": 1201, "s": 0, "kind": "betrayal", "ref_id": "e1", "params": {"betrayer_id": "p_nemesis"}},
+			{"yr": 1202, "s": 1, "kind": "betrayal", "ref_id": "e2", "params": {"betrayer_id": "p_nemesis"}},
+			{"yr": 1203, "s": 2, "kind": "sect_fall", "ref_id": "e3"},
+		],
+	}))
+	db.put("people", _make_person("p_recl", {
+		"realm_index": 2,
+		"sect_id": "s1",
+		"sect_rank": "chap_su",
+		"npc_traits": {"personality": ["reclusive", "calm", "devout"], "gained": ["enlightened"]},
+		"memories": [
+			{"yr": 1201, "s": 0, "kind": "tribulation_scar", "ref_id": "e4"},
+			{"yr": 1202, "s": 1, "kind": "seclusion_insight", "ref_id": "e5"},
+		],
+	}))
+	db.put("people", _make_person("p_craft", {
+		"realm_index": 2,
+		"sect_id": "s1",
+		"sect_rank": "chap_su",
+		"npc_traits": {"personality": ["diligent", "patient"], "talent": ["alchemist", "refiner"]},
+		"memories": [
+			{"yr": 1201, "s": 0, "kind": "forged_relic", "ref_id": "e6"},
+			{"yr": 1202, "s": 1, "kind": "relic_claim", "ref_id": "e7"},
+		],
+	}))
+
+	var people_tbl: Dictionary = db.table_view("people")
+	var pids := PackedStringArray(["p_veng", "p_recl", "p_craft"])
+	var veng_counts: Dictionary = {}
+	var recl_counts: Dictionary = {}
+	var craft_counts: Dictionary = {}
+
+	# Sample 200 deterministic seasons and verify BOTH archetype differentiation AND 100% C++ <-> GDScript bit-identity!
+	for s_i in 200:
+		var season_abs: int = 4800 + s_i
+		WorldSimBackend.force_gdscript = false
+		var nat_res: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(people_tbl, pids, season_abs, 1, 1.0, kinds_cfg)
+		assert_false(nat_res.is_empty(), "native milestone_pick_kinds_batch returned results")
+		var nat_chosen: Dictionary = nat_res["chosen_kinds"] as Dictionary
+
+		for pid in pids:
+			var gd_pick: String = _Milestones._pick_milestone_kind(db, people_tbl[pid] as Dictionary, pid, season_abs, 1, gd, 1.0)
+			assert_eq(str(nat_chosen[pid]), gd_pick, "100%% C++ <-> GDScript parity for %s at s=%d" % [pid, season_abs])
+
+		var vk: String = str(nat_chosen["p_veng"])
+		var rk: String = str(nat_chosen["p_recl"])
+		var ck: String = str(nat_chosen["p_craft"])
+		veng_counts[vk] = int(veng_counts.get(vk, 0)) + 1
+		recl_counts[rk] = int(recl_counts.get(rk, 0)) + 1
+		craft_counts[ck] = int(craft_counts.get(ck, 0)) + 1
+
+	var veng_avenge: int = int(veng_counts.get(_Milestones.KIND_AVENGE_FALLEN_KIN, 0))
+	var recl_avenge: int = int(recl_counts.get(_Milestones.KIND_AVENGE_FALLEN_KIN, 0))
+	var recl_contemplative: int = int(recl_counts.get(_Milestones.KIND_SECLUSION_TRIAL, 0)) + int(recl_counts.get(_Milestones.KIND_PILGRIMAGE_HOLY_PEAK, 0))
+	var veng_contemplative: int = int(veng_counts.get(_Milestones.KIND_SECLUSION_TRIAL, 0)) + int(veng_counts.get(_Milestones.KIND_PILGRIMAGE_HOLY_PEAK, 0))
+	var craft_making: int = int(craft_counts.get(_Milestones.KIND_FORGE_ART_OR_RELIC, 0)) + int(craft_counts.get(_Milestones.KIND_ALCHEMY_GRAND_CONCOCTION, 0))
+	var veng_making: int = int(veng_counts.get(_Milestones.KIND_FORGE_ART_OR_RELIC, 0)) + int(veng_counts.get(_Milestones.KIND_ALCHEMY_GRAND_CONCOCTION, 0))
+
+	assert_true(veng_avenge >= 70 and veng_avenge > recl_avenge * 4, "vengeful character strongly favors avenge_fallen_kin (%d vs %d)" % [veng_avenge, recl_avenge])
+	assert_true(recl_contemplative >= 100 and recl_contemplative > veng_contemplative * 2, "reclusive character strongly favors seclusion_trial/pilgrimage_holy_peak (%d vs %d)" % [recl_contemplative, veng_contemplative])
+	assert_true(craft_making >= 90 and craft_making > veng_making * 2, "craftsman character strongly favors forge/alchemy (%d vs %d)" % [craft_making, veng_making])
+
+
+func test_c2b_life_ledger_v3_save_load_roundtrip_and_24_entry_cap() -> void:
+	assert_eq(WorldDB.TABLES.size(), 22, "zero new WorldDB tables added for life_ledger")
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Azure Peak"})
+	db.put("people", _make_person("p_led", {
+		"name": "Han Li",
+		"cast_key": "ck_han",
+		"realm_index": 3,
+		"location_id": "l1",
+		"sect_id": "s1",
+	}))
+
+	# Append 30 entries (mix of high-importance relic_forged/death/arc_climax and lower-importance sect_join/milestone_climax).
+	assert_true(_Memories.append_life_ledger(db, "p_led", {
+		"y": 1205, "sn": 0, "kind": "relic_forged",
+		"other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1",
+		"item_name": "Han Crimson Jade Mirror", "detail": "forged_relic", "ev_id": "e_forge_1",
+	}), "high-priority relic_forged appended")
+	assert_true(_Memories.append_life_ledger(db, "p_led", {
+		"y": 1210, "sn": 2, "kind": "lineage_founded",
+		"other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1",
+		"item_name": "", "detail": "Han Bloodline", "ev_id": "e_lin_1",
+	}), "high-priority lineage_founded appended")
+	for i in 28:
+		assert_true(_Memories.append_life_ledger(db, "p_led", {
+			"y": 1220 + i, "sn": i % 4, "kind": "sect_join" if (i % 2 == 0) else "milestone_climax",
+			"other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1",
+			"item_name": "", "detail": "beat_%d" % i, "ev_id": "e_ll_%d" % i,
+		}), "entry %d appended" % i)
+
+	var before_ll: Array = (db.peek_record("people", "p_led")["life_ledger"] as Array).duplicate(true)
+	assert_eq(before_ll.size(), _Memories.MAX_LIFE_LEDGER, "life_ledger strictly capped at 24 entries")
+
+	# High-importance entries (relic_forged, lineage_founded) MUST survive trimming!
+	var kept_forge: bool = false
+	var kept_lin: bool = false
+	for e in before_ll:
+		var ed: Dictionary = e as Dictionary
+		if str(ed.get("kind", "")) == "relic_forged" and str(ed.get("item_name", "")) == "Han Crimson Jade Mirror":
+			kept_forge = true
+		if str(ed.get("kind", "")) == "lineage_founded" and str(ed.get("detail", "")) == "Han Bloodline":
+			kept_lin = true
+	assert_true(kept_forge and kept_lin, "cap trimming keeps highest-importance defining entries ahead of lower-importance entries")
+
+	# Verify SAVE_VERSION = 3 compact positional array packing & lossless roundtrip on BOTH Native & Forced-GDScript!
+	var packed: Dictionary = db.to_dict(true)
+	var packed_ll: Array = (packed["tables"]["people"]["p_led"] as Dictionary)["life_ledger"] as Array
+	assert_eq(packed_ll.size(), 24, "packed life_ledger has 24 rows")
+	assert_true(packed_ll[0] is Array, "life_ledger packs as compact positional arrays in SAVE_VERSION = 3")
+
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var restored: WorldDB = WorldDB.from_dict(packed.duplicate(true), true, false)
+		var after_ll: Array = restored.peek_record("people", "p_led").get("life_ledger", []) as Array
+		assert_eq(after_ll.size(), before_ll.size(), "restored life_ledger size matches (force_gd=%s)" % str(force_gd))
+		assert_eq(
+			JSON.stringify(after_ll, "", true, true),
+			JSON.stringify(before_ll, "", true, true),
+			"life_ledger v3 save/reload roundtrip is 100%% lossless (force_gd=%s)" % str(force_gd)
+		)
+	WorldSimBackend.force_gdscript = false
+
+
+## Regression (P1 Claude): `avenge_fallen_kin` requires a real bereavement/slain-kin/betrayal
+## memory with a living culprit `target_id` (both GDScript & Native C++), and cadence floor
+## allows `< 0.10` (`0.02..2.0`).
+func test_avenge_fallen_kin_gate_and_cadence_floor() -> void:
+	var cfg: Dictionary = NpcMilestones._milestone_cfg(null)
+	var cad: float = float(cfg.get("cadence_scale", 1.0))
+	assert_true(cad >= 0.02 and cad < 0.10, "milestone_cadence_scale from npc_agency.json must honor <0.10 floor (got %.4f)" % cad)
+
+	var db := WorldDB.new()
+	db.put("places", {"id": "l_av", "name": "Thanh Khê", "region_id": "r1"})
+	db.put("people", {
+		"id": "p_peaceful", "name": "Peaceful", "alive": true, "realm_index": 2,
+		"location_id": "l_av", "traits": ["vengeful", "wrathful", "grudge"],
+		"memories": [],
+	})
+	db.put("people", {
+		"id": "p_culprit", "name": "Ác Bá", "alive": true, "realm_index": 2,
+		"location_id": "l_av", "power": 200.0,
+	})
+	db.put("people", {
+		"id": "p_bereaved", "name": "Trương Hiếu", "alive": true, "realm_index": 2,
+		"location_id": "l_av", "power": 400.0, "traits": ["vengeful", "wrathful", "grudge"],
+		"memories": [{"yr": 1205, "s": 0, "kind": "kin_slain", "ref_id": "ev_slain", "params": {"killer_id": "p_culprit"}}],
+	})
+
+	# Neither GDScript nor Native may pick `avenge_fallen_kin` for `p_peaceful` (no real bereavement/culprit).
+	var kinds_cfg: Array = cfg.get("milestone_kinds", []) as Array
+	for sa in range(4800, 4830):
+		var k_gd: String = NpcMilestones._pick_milestone_kind(db, db.peek_record("people", "p_peaceful"), "p_peaceful", sa, 1, null, 1.0)
+		assert_true(k_gd != "avenge_fallen_kin", "GDScript must NEVER pick avenge_fallen_kin without real bereavement/culprit")
+	var nat_pick: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(
+		db.table_view("people"), PackedStringArray(["p_peaceful", "p_bereaved"]), 4810, 1, 1.0, kinds_cfg
+	)
+	if not nat_pick.is_empty():
+		var ck: Dictionary = nat_pick.get("chosen_kinds", {}) as Dictionary
+		assert_true(str(ck.get("p_peaceful", "")) != "avenge_fallen_kin", "Native C++ must NEVER pick avenge_fallen_kin without real culprit")
+		var gd_b: String = NpcMilestones._pick_milestone_kind(db, db.peek_record("people", "p_bereaved"), "p_bereaved", 4810, 1, null, 1.0)
+		assert_eq(str(ck.get("p_bereaved", "")), gd_b, "Native C++ and GDScript must pick identical milestone kind for bereaved NPC")
+
+	# Culprit lookup resolves real killer_id, and intent target binds it cleanly.
+	assert_eq(NpcMilestones._find_avenge_culprit(db, db.peek_record("people", "p_peaceful"), "p_peaceful"), "", "peaceful NPC has no avenge culprit")
+	assert_eq(NpcMilestones._find_avenge_culprit(db, db.peek_record("people", "p_bereaved"), "p_bereaved"), "p_culprit", "bereaved NPC resolves real living killer_id")
+
+	# Duplicate same-season `lineage_founded` entries deduplicate cleanly and preserve the real clan name.
+	var p_lin: Dictionary = db.get_record("people", "p_bereaved")
+	assert_true(NpcMemories.append_life_ledger_on_record(p_lin, {"y": 1210, "sn": 1, "kind": "lineage_founded", "detail": "founded_clan", "ev_id": "e1"}))
+	assert_false(NpcMemories.append_life_ledger_on_record(p_lin, {"y": 1210, "sn": 1, "kind": "lineage_founded", "detail": "Trương Gia Chi Mạch", "ev_id": "e2"}))
+	var ll_lin: Array = p_lin.get("life_ledger", []) as Array
+	assert_eq(ll_lin.size(), 1, "same-season lineage_founded entries deduplicate to 1 row")
+	assert_eq(str((ll_lin[0] as Dictionary).get("detail", "")), "Trương Gia Chi Mạch", "dedup upgrades generic detail to real lineage name")
+

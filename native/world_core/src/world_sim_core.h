@@ -292,7 +292,8 @@ public:
 			const godot::PackedStringArray &to_launch,
 			int32_t season_abs,
 			int32_t max_forged_npc,
-			double ruin_pilg_mult);
+			double ruin_pilg_mult,
+			const godot::Array &milestone_kinds_cfg = godot::Array());
 	godot::Dictionary pack_agency_eval_inputs(const godot::Dictionary &params);
 	godot::Dictionary collect_top50_rating_pids(
 			const godot::Dictionary &ratings_tbl,

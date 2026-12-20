@@ -4600,6 +4600,7 @@ func _rebuild_grand_sim_lens_cache() -> void:
 
 	var gw: int = _grid_size.x
 	var gh: int = _grid_size.y
+	var raw_pins: Array[Dictionary] = []
 
 	for pid in sorted_pids:
 		var ev: Variant = places_map[pid]
@@ -4638,10 +4639,11 @@ func _rebuild_grand_sim_lens_cache() -> void:
 				has_tile = true
 
 		# Project tint onto province and (for sect_realms) region for contiguous territory shading.
+		var prov_id: int = 0
 		if has_tile and gw > 0 and gh > 0:
 			var tx: int = clampi(int(floor(tile_v2.x)), 0, gw - 1)
 			var ty: int = clampi(int(floor(tile_v2.y)), 0, gh - 1)
-			var prov_id: int = _prov_id_at(tx, ty)
+			prov_id = _prov_id_at(tx, ty)
 			if prov_id > 0:
 				var prev_sc: float = float(prov_scores.get(prov_id, -1.0))
 				if score >= prev_sc:
@@ -4684,9 +4686,42 @@ func _rebuild_grand_sim_lens_cache() -> void:
 					else "ruined"
 				)
 
-		var spec: Dictionary = _gsl_pin_visual_spec(lens_id, pin_kind, status_s, tint_c, score, lbl, cnt, cb_on)
-		_gsl_tile.append(tile_v2)
-		_gsl_has_tile.append(1 if has_tile else 0)
+		raw_pins.append({
+			"lens_id": lens_id,
+			"place_id": pid,
+			"place_name": place_name,
+			"pin_kind": pin_kind,
+			"ref_id": ref_id,
+			"label": lbl,
+			"score": score,
+			"count": cnt,
+			"status": status_s,
+			"tint": tint_c,
+			"tile_v2": tile_v2,
+			"has_tile": has_tile,
+			"prov_id": prov_id,
+			"priority": _gsl_pin_cluster_priority(lens_id, pin_kind, status_s, score),
+		})
+
+	var final_pins: Array[Dictionary] = _cluster_grand_sim_pins(lens_id, raw_pins)
+	for fp in final_pins:
+		var fp_kind: String = str(fp["pin_kind"])
+		var fp_status: String = str(fp["status"])
+		var fp_tint: Color = fp["tint"] as Color
+		var fp_score: float = float(fp["score"])
+		var fp_lbl: String = str(fp["label"])
+		var fp_cnt: int = maxi(1, int(fp["count"]))
+		var fp_has_tile: bool = bool(fp["has_tile"])
+		var fp_tile_v2: Vector2 = fp["tile_v2"] as Vector2
+		var cluster_members: Array = Array(fp.get("cluster_members", []))
+		var spec: Dictionary = _gsl_pin_visual_spec(
+			lens_id, fp_kind, fp_status, fp_tint, fp_score, fp_lbl, fp_cnt, cb_on
+		)
+		var badge_str: String = str(spec["badge"])
+		if cluster_members.size() > 1 or (lens_id != MODE_SECT_REALMS and fp_cnt > 1):
+			badge_str = "+%d" % maxi(1, fp_cnt - 1)
+		_gsl_tile.append(fp_tile_v2)
+		_gsl_has_tile.append(1 if fp_has_tile else 0)
 		_gsl_fill.append(spec["fill"] as Color)
 		_gsl_ring.append(spec["ring"] as Color)
 		_gsl_accent.append(spec["accent"] as Color)
@@ -4697,19 +4732,23 @@ func _rebuild_grand_sim_lens_cache() -> void:
 			_gsl_has_pulsing_pins = true
 		_gsl_style.append(int(spec["style"]))
 		_gsl_tex.append(_gsl_icon(str(spec["icon"])))
-		_gsl_badge.append(str(spec["badge"]))
+		_gsl_badge.append(badge_str)
 		_gsl_pins.append({
 			"lens_id": lens_id,
-			"place_id": pid,
-			"place_name": place_name,
-			"pin_kind": pin_kind,
-			"ref_id": ref_id,
-			"label": lbl,
-			"score": score,
-			"count": cnt,
-			"status": status_s,
-			"tile": Vector2i(int(floor(tile_v2.x)), int(floor(tile_v2.y))) if has_tile else Vector2i(-1, -1),
-			"has_tile": has_tile,
+			"place_id": str(fp["place_id"]),
+			"place_name": str(fp["place_name"]),
+			"pin_kind": fp_kind,
+			"ref_id": str(fp["ref_id"]),
+			"label": fp_lbl,
+			"score": fp_score,
+			"count": fp_cnt,
+			"cluster_size": fp_cnt,
+			"clustered_places": maxi(1, cluster_members.size()),
+			"cluster_members": cluster_members,
+			"badge": badge_str,
+			"status": fp_status,
+			"tile": Vector2i(int(floor(fp_tile_v2.x)), int(floor(fp_tile_v2.y))) if fp_has_tile else Vector2i(-1, -1),
+			"has_tile": fp_has_tile,
 		})
 
 	# For sect_realms, fill sibling wilderness provinces sharing the same region so political territory shading is contiguous.
@@ -4728,6 +4767,116 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	else:
 		_gsl_pulse_phase = 0.0
 		_gsl_pulse_accum = 0.0
+
+
+static func _gsl_pin_cluster_priority(
+	lens_id: String, pin_kind: String, status_s: String, score: float
+) -> int:
+	match lens_id:
+		MODE_TITANS_RELICS:
+			if pin_kind == "ht_titan" or pin_kind == "soul_formation_titan":
+				return 400
+			if pin_kind == "legendary_relic" or (pin_kind == "relic" and score < 0.85):
+				return 300
+			if pin_kind == "relic_lure" or pin_kind == "relic":
+				return 250
+			if pin_kind == "na_titan" or pin_kind == "nascent_soul":
+				return 150
+			return 100
+		MODE_LIVE_DRAMAS:
+			if pin_kind == "war":
+				return 400
+			if pin_kind == "arc" or pin_kind == "active_arc":
+				return 380 if score >= 0.95 else 320
+			if pin_kind == "duel_hotspot" or pin_kind == "duel":
+				return 260
+			return 160
+		MODE_LEGACY_RUINS:
+			if pin_kind == "ruin" or pin_kind == "permanent_ruin":
+				return 250 if status_s == "scarred_landmark" else 350
+			if pin_kind == "scarred_landmark":
+				return 250
+			if pin_kind == "lineage_seat":
+				return 180
+			return 120
+	return 100
+
+
+func _cluster_grand_sim_pins(lens_id: String, raw_pins: Array[Dictionary]) -> Array[Dictionary]:
+	if raw_pins.is_empty():
+		return []
+	if not (lens_id in [MODE_TITANS_RELICS, MODE_LIVE_DRAMAS, MODE_LEGACY_RUINS]):
+		return raw_pins
+	var min_side: float = float(mini(_grid_size.x, _grid_size.y)) if (_grid_size.x > 0 and _grid_size.y > 0) else 240.0
+	var cluster_radius: float
+	var merge_same_prov: bool = false
+	if lens_id == MODE_TITANS_RELICS:
+		cluster_radius = maxf(20.0, min_side * 0.145)
+		merge_same_prov = true
+	elif raw_pins.size() > 16:
+		cluster_radius = maxf(14.0, min_side * 0.075)
+		merge_same_prov = true
+	else:
+		# Sparse overlays (<= 16 pins in live_dramas / legacy_ruins): only merge overlapping pins at nearly identical tiles
+		cluster_radius = 4.0
+		merge_same_prov = false
+	var rad_sq: float = cluster_radius * cluster_radius
+
+	var sorted_pins: Array[Dictionary] = raw_pins.duplicate()
+	sorted_pins.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: int = int(a["priority"])
+			var pb: int = int(b["priority"])
+			if pa != pb:
+				return pa > pb
+			var sa: float = float(a["score"])
+			var sb: float = float(b["score"])
+			if not is_equal_approx(sa, sb):
+				return sa > sb
+			var ca: int = int(a["count"])
+			var cb: int = int(b["count"])
+			if ca != cb:
+				return ca > cb
+			return str(a["place_id"]) < str(b["place_id"])
+	)
+
+	var clusters: Array[Dictionary] = []
+	for pin in sorted_pins:
+		var has_t: bool = bool(pin["has_tile"])
+		var pt: Vector2 = pin["tile_v2"] as Vector2
+		var p_prov: int = int(pin["prov_id"])
+		var member_rec := {
+			"place_id": str(pin["place_id"]),
+			"place_name": str(pin["place_name"]),
+			"pin_kind": str(pin["pin_kind"]),
+			"ref_id": str(pin["ref_id"]),
+			"label": str(pin["label"]),
+			"count": int(pin["count"]),
+			"status": str(pin["status"]),
+			"priority": int(pin["priority"]),
+		}
+		var best_ci: int = -1
+		if has_t:
+			var best_d2: float = INF
+			for ci in clusters.size():
+				var cl: Dictionary = clusters[ci]
+				if not bool(cl["has_tile"]):
+					continue
+				var same_prov: bool = merge_same_prov and p_prov > 0 and int(cl["prov_id"]) == p_prov
+				var d2: float = pt.distance_squared_to(cl["tile_v2"] as Vector2)
+				if same_prov or d2 <= rad_sq:
+					if d2 < best_d2:
+						best_d2 = d2
+						best_ci = ci
+		if best_ci >= 0:
+			var target_cl: Dictionary = clusters[best_ci]
+			target_cl["count"] = int(target_cl["count"]) + int(pin["count"])
+			(target_cl["cluster_members"] as Array).append(member_rec)
+		else:
+			var rep: Dictionary = pin.duplicate(false)
+			rep["cluster_members"] = [member_rec]
+			clusters.append(rep)
+	return clusters
 
 
 func _bake_grand_sim_tint(prov_colours: Dictionary, region_colours: Dictionary) -> void:
@@ -5012,12 +5161,41 @@ func _lens_pin_hover_tooltip(pin: Dictionary) -> Dictionary:
 	var status_s: String = str(pin.get("status", ""))
 	var lbl: String = str(pin.get("label", ""))
 	var pname: String = str(pin.get("place_name", pid))
-	var cnt: int = int(pin.get("count", 1))
+	var cnt: int = maxi(1, int(pin.get("count", 1)))
+	var members: Array = Array(pin.get("cluster_members", []))
 	var kind_lbl: String = _gsl_pin_kind_label(pkind, status_s, Color.WHITE)
 	var lines: Array[String] = []
 	if pname != "" and pname != lbl:
 		lines.append(pname)
-	if cnt > 1:
+	if members.size() > 1:
+		lines.append(
+			_gsl_l10n("cluster_count_hint", "{count} clustered markers (+{extra} more)")
+			.replace("{count}", str(cnt))
+			.replace("{extra}", str(maxi(1, cnt - 1)))
+		)
+		var show_lim: int = mini(members.size(), 6)
+		for mi in show_lim:
+			var md: Dictionary = members[mi] as Dictionary
+			var mlbl: String = str(md.get("label", "")).strip_edges()
+			var mplace: String = str(md.get("place_name", "")).strip_edges()
+			var mkind: String = _gsl_pin_kind_label(
+				str(md.get("pin_kind", "")),
+				str(md.get("status", "")),
+				Color.WHITE
+			)
+			var head_s: String = mlbl if mlbl != "" else mplace
+			if mkind != "" and mplace != "" and mplace != head_s:
+				lines.append("%s — %s (%s)" % [head_s, mkind, mplace])
+			elif mkind != "":
+				lines.append("%s — %s" % [head_s, mkind])
+			else:
+				lines.append(head_s)
+		if members.size() > show_lim:
+			lines.append(
+				_gsl_l10n("cluster_more_hint", "+{count} more in this area")
+				.replace("{count}", str(members.size() - show_lim))
+			)
+	elif cnt > 1:
 		lines.append(_gsl_l10n("pin_count_hint", "{count} active markers").replace("{count}", str(cnt)))
 	lines.append(_gsl_l10n("click_inspect_hint", "Click marker to inspect"))
 	return {

@@ -71,7 +71,9 @@ const FRONTEND_AUTO_PAUSE_TRIGGER_KEYS := [
 	"watched_sect_war_or_treaty",
 	"watched_sect_succession_or_rebellion",
 	"world_catastrophe_or_cycle",
+	"watched_betrayal",
 	"watched_npc_arc_climax",
+	"watched_milestone",
 	"watched_npc_realm_breakthrough",
 	"watched_npc_major_bond",
 	"watched_arc_stage_advance",
@@ -88,7 +90,9 @@ const FRONTEND_AUTO_PAUSE_DEFAULTS := {
 	"watched_sect_war_or_treaty": true,
 	"watched_sect_succession_or_rebellion": true,
 	"world_catastrophe_or_cycle": true,
+	"watched_betrayal": true,
 	"watched_npc_arc_climax": true,
+	"watched_milestone": true,
 	"watched_npc_realm_breakthrough": true,
 	"watched_npc_major_bond": true,
 	"watched_arc_stage_advance": false,
@@ -118,6 +122,10 @@ const _Succession := preload("res://src/gameplay/session/session_succession.gd")
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 const _GOD_MODE_OPS_PATH := "res://src/gameplay/session/god_mode_ops.gd"
 var _god_mode_ops_cache: Script = null
+## Latest divine checkpoint runtime metadata (`{slot, path, year, season, unix, created_at_ms, reason, decree_label, state_hash}`).
+var last_divine_checkpoint_meta: Dictionary = {}
+var _divine_checkpoint_uid: String = ""
+static var _divine_cp_uid_seq: int = 0
 
 static var _pending_evict_mutex: Mutex = Mutex.new()
 static var _pending_evict_ids: Array[int] = []
@@ -399,6 +407,8 @@ func new_game(seed_v: int, spec: Dictionary, prebuilt_db: WorldDB = null, start_
 	_notices = []
 	_events = []
 	last_rating_batch = {}
+	last_divine_checkpoint_meta = {}
+	_divine_checkpoint_uid = ""
 	_pending_sandbox_death = false
 	seed_value = seed_v
 	rng.seed = seed_v
@@ -905,6 +915,8 @@ static func validate_frontend_block(block: Variant) -> Dictionary:
 			clean_ap["preset"] = str(ap_d["preset"])
 		if str(clean_ap["preset"]) == "quiet":
 			clean_ap["great_power_shift"] = false
+			clean_ap["watched_betrayal"] = false
+			clean_ap["watched_milestone"] = false
 		for tk in FRONTEND_AUTO_PAUSE_TRIGGER_KEYS:
 			if ap_d.has(tk) and ap_d[tk] is bool:
 				clean_ap[tk] = bool(ap_d[tk])
@@ -13352,7 +13364,12 @@ func load_from_store(store: SaveStore, slot: String) -> Dictionary:
 ## snapshots may pass true to skip redundant table validation.
 ## Job. One at a time, off the main thread (ADR-0006).
 func load_dict(d: Variant, owns_dict: bool = false, skip_validation: bool = false) -> Dictionary:
-	return _Persistence.load_dict(self, d, owns_dict, skip_validation)
+	last_divine_checkpoint_meta = {}
+	_divine_checkpoint_uid = ""
+	var res: Dictionary = _Persistence.load_dict(self, d, owns_dict, skip_validation)
+	if bool(res.get("ok", false)):
+		last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
+	return res
 
 
 ## Rule 19: a people record from the generated map (no `tree_baseline`) is migrated once: every open node but the old
@@ -13920,6 +13937,9 @@ func _normalize_observer_state(raw: Dictionary) -> Dictionary:
 			out[ak] = (av as Array).duplicate(true)
 	out["intervention_count"] = maxi(0, int(raw.get("intervention_count", 0)))
 	out["god_created_count"] = maxi(0, int(raw.get("god_created_count", 0)))
+	var cp_uid: String = str(raw.get("divine_checkpoint_uid", "")).strip_edges()
+	if cp_uid != "":
+		out["divine_checkpoint_uid"] = cp_uid
 	return out
 
 
@@ -14444,8 +14464,194 @@ func possess_npc(pid: String, confirm_sandbox: bool = false) -> Dictionary:
 	}
 
 
-## Action. Updates rolling Divine Checkpoint rotation metadata (`divine_checkpoint_1..3`) inside
-## `world:w_observer_state.divine_checkpoints` (`{slot, year, season, unix, reason}`) (`ADR-0017` Decision 6.2).
+## Resolves the minimum wall-clock interval (in seconds) between rolling divine checkpoints from
+## `assets/data/observer_mode.json` (`caps.divine_checkpoint_min_interval_sec`, with legacy fallback
+## to `god_mode.checkpoint_min_interval_sec` and default `120` s).
+static func resolve_divine_checkpoint_min_interval_sec(obs_cfg: Dictionary) -> int:
+	var caps_v: Variant = obs_cfg.get("caps", null)
+	if caps_v is Dictionary and (caps_v as Dictionary).has("divine_checkpoint_min_interval_sec"):
+		return maxi(0, int((caps_v as Dictionary).get("divine_checkpoint_min_interval_sec", 120)))
+	var gm_v: Variant = obs_cfg.get("god_mode", null)
+	if gm_v is Dictionary and (gm_v as Dictionary).has("checkpoint_min_interval_sec"):
+		return maxi(0, int((gm_v as Dictionary).get("checkpoint_min_interval_sec", 120)))
+	return 120
+
+
+static func _canonicalize_for_hash(v: Variant) -> Variant:
+	var t: int = typeof(v)
+	if t == TYPE_INT:
+		var iv: int = int(v)
+		if abs(iv) >= 9007199254740992:
+			return "%.6e" % float(iv)
+		return iv
+	if t == TYPE_FLOAT:
+		var f: float = float(v)
+		if not is_finite(f):
+			return 0
+		var af: float = absf(f)
+		if af < 1e9:
+			# Snap 1-ULP IEEE-754 drift around dyadic midpoints (e.g. 99.93749999999999 vs 99.9375)
+			# before rounding to 1e-3 so in-memory dicts and JSON-parsed saves hash bit-identically.
+			var f_clean: float = round(f * 1000000.0) / 1000000.0
+			var scaled: float = round(f_clean * 1000.0)
+			if is_equal_approx(scaled, round(f_clean) * 1000.0):
+				return int(round(f_clean))
+			return "%.3f" % (scaled / 1000.0)
+		if af < 9007199254740992.0 and floor(f) == f:
+			return int(f)
+		return "%.6e" % f
+	if t == TYPE_STRING_NAME:
+		return str(v)
+	if t == TYPE_DICTIONARY:
+		var d: Dictionary = v as Dictionary
+		var out_d: Dictionary = {}
+		for k in d.keys():
+			var ks: String = str(k)
+			var cv: Variant = _canonicalize_for_hash(d[k])
+			if (
+				ks == "tree_baseline"
+				or ks == "divine_checkpoint_uid"
+				or (ks == "natal_seasons" and typeof(cv) == TYPE_INT and int(cv) == 0)
+				or (ks == "natal_base_seasons" and typeof(cv) == TYPE_INT and int(cv) == 0)
+				or (ks == "natal_anchor_season" and typeof(cv) == TYPE_INT and int(cv) == -1)
+				or (ks == "natal_paused" and typeof(cv) == TYPE_BOOL and not bool(cv))
+				or (ks == "natal_item_id" and typeof(cv) == TYPE_STRING and str(cv) == "")
+			):
+				continue
+			out_d[ks] = cv
+		return out_d
+	if t == TYPE_ARRAY:
+		var a: Array = v as Array
+		var out_a: Array = []
+		out_a.resize(a.size())
+		for i in a.size():
+			out_a[i] = _canonicalize_for_hash(a[i])
+		return out_a
+	if t in [
+		TYPE_PACKED_BYTE_ARRAY,
+		TYPE_PACKED_INT32_ARRAY,
+		TYPE_PACKED_INT64_ARRAY,
+		TYPE_PACKED_FLOAT32_ARRAY,
+		TYPE_PACKED_FLOAT64_ARRAY,
+		TYPE_PACKED_STRING_ARRAY,
+	]:
+		var pa: Array = Array(v)
+		var out_pa: Array = []
+		out_pa.resize(pa.size())
+		for i in pa.size():
+			out_pa[i] = _canonicalize_for_hash(pa[i])
+		return out_pa
+	return v
+
+
+## Computes a deterministic canonical SHA-256 hash of a serialized session dictionary (normalizing
+## JSON float/int whole numbers so in-memory saves and reloaded JSON saves match bit-identically).
+static func compute_dict_state_hash(state_dict: Dictionary) -> String:
+	var clean: Dictionary = state_dict
+	if state_dict.has("frontend"):
+		clean = state_dict.duplicate(false)
+		clean.erase("frontend")
+	var canon: Variant = _canonicalize_for_hash(clean)
+	return JSON.stringify(canon, "", true, true).sha256_text()
+
+
+## Read-only. Computes the deterministic canonical SHA-256 `state_hash` of the current session state.
+func compute_state_hash() -> String:
+	if db == null:
+		return ""
+	return compute_dict_state_hash(to_dict(false))
+
+
+## Read-only. Returns the most recent divine checkpoint metadata dictionary (`{slot, path, year,
+## season, unix, created_at_ms, reason, decree_label, state_hash}`), or `{}` when none exists.
+func get_latest_divine_checkpoint_meta() -> Dictionary:
+	if not last_divine_checkpoint_meta.is_empty() and str(last_divine_checkpoint_meta.get("slot", "")) != "":
+		return last_divine_checkpoint_meta.duplicate(true)
+	if db == null:
+		return {}
+	var st: Dictionary = observer_state()
+	var cps: Array = Array(st.get("divine_checkpoints", []))
+	if cps.is_empty():
+		return {}
+	var latest: Dictionary = {}
+	var latest_unix: int = -1
+	for raw_e in cps:
+		if raw_e is Dictionary:
+			var ed: Dictionary = raw_e as Dictionary
+			var eu: int = int(ed.get("unix", 0))
+			if latest.is_empty() or eu >= latest_unix:
+				latest_unix = eu
+				latest = ed
+	return latest.duplicate(true)
+
+
+## Sanitizes a divine checkpoint path so ONLY portable `user://...` (or `res://...`) virtual paths
+## are ever persisted in save metadata — NEVER an OS absolute path containing a username.
+static func sanitize_divine_checkpoint_path(
+	raw_path: String, slot_name: String, saves_dir: String = "user://saves"
+) -> String:
+	var clean_raw: String = raw_path.strip_edges()
+	if (
+		(clean_raw.begins_with("user://") or clean_raw.begins_with("res://"))
+		and not clean_raw.contains("..")
+	):
+		return clean_raw
+	var clean_dir: String = saves_dir.strip_edges()
+	if (
+		clean_dir == ""
+		or (not clean_dir.begins_with("user://") and not clean_dir.begins_with("res://"))
+		or clean_dir.contains("..")
+	):
+		clean_dir = "user://saves"
+	var clean_slot: String = SaveStore.normalize_slot(slot_name)
+	return clean_dir.path_join(clean_slot + ".json")
+
+
+## Returns a stable per-world scope token (`<world_seed>_<uid8>`) used to isolate rolling divine
+## checkpoint filenames (`divine_checkpoint_<scope>_1..3`) across worlds and playthroughs.
+func divine_checkpoint_world_scope() -> String:
+	var raw_seed: String = str(seed_value)
+	if db != null and db.has_record("world", "w_meta"):
+		var ms: String = str(db.get_record("world", "w_meta").get("seed", "")).strip_edges()
+		if ms != "":
+			raw_seed = ms
+	var seed_clean: String = TextNorm.safe_slot_stem(raw_seed, 16)
+	if seed_clean == "":
+		seed_clean = "0"
+	if _divine_checkpoint_uid == "":
+		var st: Dictionary = observer_state() if db != null else {}
+		var persisted_uid: String = str(st.get("divine_checkpoint_uid", "")).strip_edges()
+		if persisted_uid != "":
+			_divine_checkpoint_uid = TextNorm.safe_slot_stem(persisted_uid, 12)
+	if _divine_checkpoint_uid == "" and db != null:
+		var st2: Dictionary = observer_state()
+		var cps2: Array = Array(st2.get("divine_checkpoints", []))
+		for raw_e in cps2:
+			if raw_e is Dictionary:
+				var sl: String = str((raw_e as Dictionary).get("slot", "")).strip_edges().to_lower()
+				var seed_pref: String = "divine_checkpoint_%s_" % seed_clean.to_lower()
+				if sl.begins_with(seed_pref):
+					var rest: String = sl.substr(seed_pref.length())
+					var last_u: int = rest.rfind("_")
+					if last_u > 0 and rest.substr(last_u + 1).is_valid_int():
+						_divine_checkpoint_uid = TextNorm.safe_slot_stem(rest.substr(0, last_u), 12)
+						break
+	if _divine_checkpoint_uid == "":
+		_divine_cp_uid_seq += 1
+		var uid_src: String = "%s:%d:%d:%d:%d" % [
+			seed_clean,
+			Time.get_unix_time_from_system(),
+			Time.get_ticks_usec(),
+			_divine_cp_uid_seq,
+			get_instance_id(),
+		]
+		_divine_checkpoint_uid = uid_src.sha256_text().substr(0, 8)
+	return TextNorm.safe_slot_stem("%s_%s" % [seed_clean, _divine_checkpoint_uid], 28)
+
+
+## Action. Updates rolling Divine Checkpoint rotation metadata (`divine_checkpoint_<scope>_1..3`) inside
+## `world:w_observer_state.divine_checkpoints` (`{slot, path, year, season, unix, created_at_ms,
+## reason, decree_label, state_hash}`) (`ADR-0017` Decision 6.2).
 func record_divine_checkpoint_meta(slot_name: String, meta: Dictionary = {}) -> void:
 	var clean_slot: String = slot_name.strip_edges()
 	if db == null or clean_slot == "":
@@ -14459,18 +14665,174 @@ func record_divine_checkpoint_meta(slot_name: String, meta: Dictionary = {}) -> 
 			var ed: Dictionary = raw_e as Dictionary
 			if str(ed.get("slot", "")) != clean_slot:
 				kept.append(ed.duplicate(true))
-	kept.append({
+	var reason_s: String = str(meta.get("reason", ""))
+	var decree_s: String = str(meta.get("decree_label", reason_s)).strip_edges()
+	if decree_s == "":
+		decree_s = clean_slot
+	var safe_path: String = sanitize_divine_checkpoint_path(str(meta.get("path", "")), clean_slot)
+	var entry := {
 		"slot": clean_slot,
+		"path": safe_path,
 		"year": int(meta.get("year", year)),
 		"season": int(meta.get("season", season)),
 		"unix": int(meta.get("unix", int(Time.get_unix_time_from_system()))),
-		"reason": str(meta.get("reason", "")),
-	})
+		"created_at_ms": int(meta.get("created_at_ms", Time.get_ticks_msec())),
+		"reason": reason_s,
+		"decree_label": decree_s,
+		"state_hash": str(meta.get("state_hash", "")),
+	}
+	kept.append(entry)
 	while kept.size() > cap:
 		kept.pop_front()
 	st["divine_checkpoints"] = kept
+	if _divine_checkpoint_uid != "":
+		st["divine_checkpoint_uid"] = _divine_checkpoint_uid
 	db.put("world", st)
+	last_divine_checkpoint_meta = entry.duplicate(true)
 	_read_cache.clear()
+
+
+## Action. Creates a rotating world-scoped divine checkpoint on disk respecting
+## `caps.divine_checkpoint_min_interval_sec` (returns `{ok, created, skipped_cooldown, cooldown_sec,
+## remaining_sec, active_checkpoint, checkpoint}`).
+func create_divine_checkpoint(
+	saves_dir: String,
+	decree_label: String,
+	reason: String = "",
+	force: bool = false,
+	now_unix: int = -1
+) -> Dictionary:
+	if db == null:
+		return _fail("No game in progress.", "no_game")
+	var obs_cfg: Dictionary = gd.observer_mode() if gd != null else {}
+	var min_iv: int = resolve_divine_checkpoint_min_interval_sec(obs_cfg)
+	var ts_now: int = now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
+	var latest: Dictionary = get_latest_divine_checkpoint_meta()
+	var slots_cap: int = maxi(1, _observer_cap("divine_checkpoint_slots", 3))
+	if not latest.is_empty():
+		var latest_unix: int = int(latest.get("unix", 0))
+		if not force and min_iv > 0 and latest_unix > 0 and (ts_now - latest_unix) < min_iv:
+			var rem: int = maxi(1, min_iv - (ts_now - latest_unix))
+			return {
+				"ok": true,
+				"created": false,
+				"skipped_cooldown": true,
+				"cooldown_sec": min_iv,
+				"remaining_sec": rem,
+				"active_checkpoint": latest.duplicate(true),
+				"checkpoint": {},
+				"lines": [],
+			}
+	var scope_tag: String = divine_checkpoint_world_scope()
+	var slot_prefix: String = "divine_checkpoint_%s_" % scope_tag
+	var next_idx: int = 1
+	if not latest.is_empty():
+		var lslot: String = str(latest.get("slot", "")).strip_edges().to_lower()
+		var lower_pref: String = slot_prefix.to_lower()
+		if lslot.begins_with(lower_pref):
+			var suf: String = lslot.substr(lower_pref.length())
+			if suf.is_valid_int():
+				next_idx = (int(suf) % slots_cap) + 1
+	var slot_name: String = "%s%d" % [slot_prefix, next_idx]
+	var store := SaveStore.new(saves_dir)
+	var snap_dict: Dictionary = to_dict(false)
+	var state_hash: String = compute_dict_state_hash(snap_dict)
+	var err: int = store.write(slot_name, snap_dict)
+	if err != OK:
+		return _fail("Could not write divine checkpoint '%s' (err %d)." % [slot_name, err], "checkpoint_write_failed")
+	var virtual_path: String = sanitize_divine_checkpoint_path("", slot_name, saves_dir)
+	var meta := {
+		"slot": slot_name,
+		"path": virtual_path,
+		"year": year,
+		"season": season,
+		"unix": ts_now,
+		"created_at_ms": Time.get_ticks_msec(),
+		"reason": reason if reason != "" else decree_label,
+		"decree_label": decree_label if decree_label != "" else reason,
+		"state_hash": state_hash,
+	}
+	record_divine_checkpoint_meta(slot_name, meta)
+	return {
+		"ok": true,
+		"created": true,
+		"skipped_cooldown": false,
+		"cooldown_sec": min_iv,
+		"remaining_sec": 0,
+		"active_checkpoint": meta.duplicate(true),
+		"checkpoint": meta.duplicate(true),
+		"lines": [],
+	}
+
+
+## Action. Reloads the most recent divine checkpoint from disk cleanly into this session, strictly
+## verifying `expected_state_hash` BEFORE calling `load_dict()` so corrupted or foreign-world slots
+## NEVER mutate the live session.
+func rollback_last_divine_checkpoint(saves_dir: String = "") -> Dictionary:
+	var latest: Dictionary = get_latest_divine_checkpoint_meta()
+	if latest.is_empty():
+		return _fail("No divine checkpoint available for rollback.", "no_checkpoint")
+	var slot_name: String = str(latest.get("slot", "")).strip_edges()
+	var cp_path: String = str(latest.get("path", "")).strip_edges()
+	var expected_hash: String = str(latest.get("state_hash", "")).strip_edges()
+	if expected_hash == "":
+		var miss_r: Dictionary = _fail(
+			"Rollback aborted: checkpoint belongs to a different timeline or was overwritten.",
+			"checkpoint_hash_missing"
+		)
+		miss_r["slot"] = slot_name
+		miss_r["path"] = cp_path
+		miss_r["expected_state_hash"] = ""
+		miss_r["state_hash"] = ""
+		miss_r["hash_matched"] = false
+		return miss_r
+	var parsed: Variant = null
+	if saves_dir.strip_edges() != "" and slot_name != "":
+		parsed = SaveStore.new(saves_dir).read(slot_name)
+	if not (parsed is Dictionary) and cp_path != "" and slot_name != "":
+		var cp_dir: String = cp_path.get_base_dir()
+		if cp_dir != "":
+			parsed = SaveStore.new(cp_dir).read(slot_name)
+	if not (parsed is Dictionary):
+		var read_r: Dictionary = _fail("Could not read divine checkpoint '%s'." % slot_name, "checkpoint_read_failed")
+		read_r["slot"] = slot_name
+		read_r["path"] = cp_path
+		read_r["expected_state_hash"] = expected_hash
+		read_r["state_hash"] = ""
+		read_r["hash_matched"] = false
+		return read_r
+	var parsed_hash: String = compute_dict_state_hash(parsed as Dictionary)
+	if parsed_hash != expected_hash:
+		var bad_r: Dictionary = _fail(
+			"Rollback aborted: checkpoint belongs to a different timeline or was overwritten.",
+			"checkpoint_hash_mismatch"
+		)
+		bad_r["slot"] = slot_name
+		bad_r["path"] = cp_path
+		bad_r["expected_state_hash"] = expected_hash
+		bad_r["state_hash"] = parsed_hash
+		bad_r["hash_matched"] = false
+		return bad_r
+	var load_res: Dictionary = load_dict(parsed, true)
+	if not bool(load_res.get("ok", false)):
+		return _fail(
+			"Could not restore divine checkpoint '%s'." % slot_name,
+			"checkpoint_load_failed"
+		)
+	var restored_hash: String = compute_state_hash()
+	last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
+	return {
+		"ok": true,
+		"slot": slot_name,
+		"path": cp_path,
+		"year": year,
+		"season": season,
+		"decree_label": str(latest.get("decree_label", latest.get("reason", slot_name))),
+		"expected_state_hash": expected_hash,
+		"state_hash": restored_hash,
+		"hash_matched": expected_hash != "" and restored_hash == expected_hash,
+		"lines": Array(load_res.get("lines", [])),
+	}
 
 
 ## Action. Transitions the session into detached Observer Mode (`reason` in `{"detach", "post_death"}`).
@@ -15087,6 +15449,8 @@ func _effective_auto_pause_prefs(raw_prefs: Dictionary) -> Dictionary:
 	if preset_name == "quiet":
 		out["era_shift"] = true
 		out["great_power_shift"] = false
+		out["watched_betrayal"] = false
+		out["watched_milestone"] = false
 	if gd != null and preset_name != "custom":
 		var presets_v: Variant = gd.observer_mode().get("presets", null)
 		if presets_v is Dictionary and (presets_v as Dictionary).has(preset_name):
@@ -15271,6 +15635,48 @@ func _event_matches_auto_pause(
 			if ev_type == "divine_intervention" and str(data.get("op", "")) != "trigger_world_cycle":
 				return {}
 			return {"matched": true}
+		"watched_betrayal":
+			if ev_type == "tie_end":
+				var b_reason: String = str(data.get("reason", data.get("end_reason", ""))).strip_edges().to_lower()
+				var b_tkey: String = str(data.get("text_key", "")).strip_edges().to_lower()
+				var is_betray_end: bool = (
+					b_reason in ["betrayed", "betrayal"]
+					or bool(data.get("betrayed", false))
+					or b_tkey.ends_with(".betrayed")
+					or b_tkey.ends_with(".betrayal")
+				)
+				if not is_betray_end:
+					return {}
+			elif ev_type in ["arc_climax", "arc_resolved"]:
+				var arc_fam_b: String = str(data.get("family", data.get("arc_family", ""))).strip_edges().to_lower()
+				if arc_fam_b != "mentor_betrayal" and not bool(data.get("betrayal", false)):
+					return {}
+			elif ev_type == "npc_agency":
+				var prose_v: Variant = data.get("prose", null)
+				var prose_d: Dictionary = prose_v as Dictionary if prose_v is Dictionary else {}
+				var comp_id: String = str(prose_d.get("comp_id", "")).strip_edges().to_lower()
+				var slots_v: Variant = prose_d.get("slots", null)
+				var slots_d: Dictionary = slots_v as Dictionary if slots_v is Dictionary else {}
+				var b_out: String = str(slots_d.get("outcome", data.get("outcome", ""))).strip_edges().to_lower()
+				var b_kind: String = str(data.get("kind", "")).strip_edges().to_lower()
+				var is_coloc_betrayal: bool = (
+					(comp_id == "coloc_betrayal" and b_out == "betrayal")
+					or (b_kind == "coloc_betrayal" and (b_out == "" or b_out == "betrayal"))
+				)
+				if not is_coloc_betrayal:
+					return {}
+			for pid in _event_person_ids(ppl, refs, data):
+				if int(watched_npcs_star.get(pid, 0)) >= 2:
+					return {"matched": true, "person_id": pid}
+			return {}
+		"watched_milestone":
+			var ms_out: String = str(data.get("outcome", data.get("reason", ""))).strip_edges().to_lower()
+			if ms_out in ["aborted", "cancelled", "canceled"]:
+				return {}
+			for pid in _event_person_ids(ppl, refs, data):
+				if int(watched_npcs_star.get(pid, 0)) >= 2:
+					return {"matched": true, "person_id": pid}
+			return {}
 		"watched_npc_arc_climax":
 			var aid: String = str(data.get("arc_id", ""))
 			if aid != "" and watched_arcs.has(aid):
@@ -15290,6 +15696,15 @@ func _event_matches_auto_pause(
 					return {"matched": true, "person_id": pid}
 			return {}
 		"watched_npc_major_bond":
+			if ev_type == "tie_end":
+				var te_reason: String = str(data.get("reason", data.get("end_reason", ""))).strip_edges().to_lower()
+				var te_tkey: String = str(data.get("text_key", "")).strip_edges().to_lower()
+				if (
+					te_reason in ["faded", "timeout", "decay", "decayed", "evicted"]
+					or te_tkey.ends_with(".faded")
+					or te_tkey.ends_with(".timeout")
+				):
+					return {}
 			if ev_type == "tie_formed":
 				var tk_s: String = str(data.get("tie_kind", ""))
 				if not (tk_s in ["dao_lu", "ket_nghia", "su_do", "feud"]):
@@ -15316,10 +15731,9 @@ func _event_matches_auto_pause(
 				if prose_v is Dictionary and (prose_v as Dictionary).get("slots") is Dictionary:
 					gp_kind = str(((prose_v as Dictionary)["slots"] as Dictionary).get("kind", "")).strip_edges().to_lower()
 			var gp_triggers: bool = (
-				bool(data.get("is_hegemon_change", false))
-				or bool(data.get("was_top6", false))
-				or bool(data.get("is_top6", false))
-				or gp_kind in ["hegemon_change", "top6_enter", "top6_exit"]
+				bool(data.get("is_major", false))
+				or bool(data.get("is_hegemon_change", false))
+				or gp_kind in ["hegemon_changed", "hegemon_change", "sect_shattered", "sect_schism"]
 			)
 			if not gp_triggers:
 				return {}
@@ -15342,7 +15756,7 @@ func _event_person_ids(ppl: Array, refs: Dictionary, data: Dictionary) -> Array:
 		if rv != "" and not seen.has(rv):
 			seen[rv] = true
 			out.append(rv)
-	for dk in ["person_id", "pid", "a_id", "b_id"]:
+	for dk in ["person_id", "pid", "a_id", "b_id", "betrayer", "betrayed", "victim_id", "actor_id", "target_id"]:
 		var dv: String = str(data.get(dk, ""))
 		if dv != "" and not seen.has(dv):
 			seen[dv] = true
@@ -15647,6 +16061,37 @@ func _format_observer_event_headline(ev: Dictionary, tkey: String, m: Dictionary
 			var era_nm: String = str(ev_data.get("era_name", ev_data.get("title", ev_data.get("archetype_id", "")))).strip_edges()
 			if era_nm != "":
 				return ("Kỷ nguyên mới: %s" % era_nm) if is_vi else ("New era began: %s" % era_nm)
+		"betrayal", "tie_betrayal", "npc_betrayal", "mentor_betrayal":
+			if p0 != "" and p1 != "":
+				return (
+					("%s phản bội %s%s" % [p0, p1, at_place])
+					if is_vi
+					else ("%s betrayed %s%s" % [p0, p1, at_place])
+				)
+			if p0 != "":
+				return (
+					("%s vướng vào biến cố phản bội%s" % [p0, at_place])
+					if is_vi
+					else ("%s suffered a betrayal%s" % [p0, at_place])
+				)
+		"milestone_outcome", "milestone_completed", "milestone_climax", "npc_milestone_completed", "npc_milestone_outcome":
+			if ProseComposer.has_composer_payload(ev):
+				var comp_ms: String = ProseComposer.compose_event(null, ev, db, "vi" if is_vi else "en")
+				if not comp_ms.is_empty():
+					return comp_ms
+			var ms_lbl: String = str(ev_data.get("milestone_title", ev_data.get("title", ev_data.get("kind", "")))).strip_edges().replace("_", " ")
+			if p0 != "" and ms_lbl != "":
+				return (
+					("%s hoàn thành hoài bão: %s" % [p0, ms_lbl])
+					if is_vi
+					else ("%s completed milestone: %s" % [p0, ms_lbl])
+				)
+			if p0 != "":
+				return (
+					("%s hoàn thành hoài bão lớn" % p0)
+					if is_vi
+					else ("%s completed a major milestone" % p0)
+				)
 		"great_power_shift":
 			if ProseComposer.has_composer_payload(ev):
 				var comp_gp: String = ProseComposer.compose_event(null, ev, db, "vi" if is_vi else "en")
@@ -15668,7 +16113,7 @@ static func _recap_category_for_trigger(tkey: String, cat: Dictionary = {}) -> S
 	if raw_cat != "":
 		return raw_cat
 	match tkey:
-		"watched_npc_death", "watched_npc_duel", "watched_npc_realm_breakthrough", "watched_npc_major_bond":
+		"watched_npc_death", "watched_npc_duel", "watched_betrayal", "watched_milestone", "watched_npc_realm_breakthrough", "watched_npc_major_bond":
 			return "npc"
 		"watched_sect_war_or_treaty", "watched_sect_succession_or_rebellion":
 			return "sect"
@@ -15702,6 +16147,8 @@ func _auto_pause_catalog() -> Array:
 		{"key": "run_until_target_reached", "priority": 13, "synthetic": true, "event_types": []},
 		{"key": "era_shift", "priority": 14, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["dynamic_era_shift"]},
 		{"key": "great_power_shift", "priority": 15, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["great_power_shift"]},
+		{"key": "watched_betrayal", "priority": 6, "category": "npc", "scope": "npc", "default_enabled": true, "event_types": ["betrayal", "tie_betrayal", "npc_betrayal", "mentor_betrayal", "tie_end", "arc_climax", "arc_resolved", "npc_agency"]},
+		{"key": "watched_milestone", "priority": 8, "category": "npc", "scope": "npc", "default_enabled": true, "event_types": ["milestone_outcome", "milestone_completed", "milestone_climax", "npc_milestone_completed", "npc_milestone_outcome"]},
 	]
 
 
@@ -15718,6 +16165,10 @@ func _auto_pause_catalog_index() -> Dictionary:
 		sorted_cat.append({"key": "era_shift", "priority": 14, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["dynamic_era_shift"]})
 	if not seen_keys.has("great_power_shift"):
 		sorted_cat.append({"key": "great_power_shift", "priority": 15, "category": "world", "scope": "world", "default_enabled": true, "event_types": ["great_power_shift"]})
+	if not seen_keys.has("watched_betrayal"):
+		sorted_cat.append({"key": "watched_betrayal", "priority": 6, "category": "npc", "scope": "npc", "default_enabled": true, "event_types": ["betrayal", "tie_betrayal", "npc_betrayal", "mentor_betrayal", "tie_end", "arc_climax", "arc_resolved", "npc_agency"]})
+	if not seen_keys.has("watched_milestone"):
+		sorted_cat.append({"key": "watched_milestone", "priority": 8, "category": "npc", "scope": "npc", "default_enabled": true, "event_types": ["milestone_outcome", "milestone_completed", "milestone_climax", "npc_milestone_completed", "npc_milestone_outcome"]})
 	sorted_cat.sort_custom(
 		func(a: Variant, b: Variant) -> bool:
 			return int((a as Dictionary).get("priority", 99)) < int((b as Dictionary).get("priority", 99))

@@ -532,3 +532,102 @@ func test_canonical_shared_palette_and_colourblind_relic_variants_in_map_view() 
 			is_equal_approx(rc.r, exp_cb.r) and is_equal_approx(rc.g, exp_cb.g) and is_equal_approx(rc.b, exp_cb.b),
 			"%s/%s colorblind ring matches %s (got #%s)" % [lens_id, pk, str(row[4]), rc.to_html(false)]
 		)
+
+
+func test_titans_relics_pin_clustering_reduces_129_pins_prioritizes_tiers_and_builds_cluster_tooltip() -> void:
+	var gd: GameData = game_data()
+	var mv: MapView = auto_free(_MapView.new())
+	mv.size = Vector2(1280.0, 720.0)
+	mv.loc = _make_loc("en")
+	var grid: ContinentGrid = ContinentGrid.from_continent(gd)
+	var gb_cfg: Dictionary = gd.file("ui_hud").get("greybox", {})
+	mv.setup(grid, {
+		"biome_colours": gb_cfg.get("biome_colours", {}),
+		"map_zoom": gb_cfg.get("map_zoom", {}),
+		"provinces_file": "",
+		"province_ids_file": "",
+	}, 4.0)
+	add_child(mv)
+
+	# Synthesize 129 overlapping titans & relics distributed across the 540x360 continent
+	var places_dto: Dictionary = {}
+	for i in 129:
+		var tx: int = 30 + (i % 13) * 37 + (i % 3) * 4
+		var ty: int = 30 + int(i / 13) * 30 + (i % 5) * 3
+		var pk: String = "na_titan"
+		var sc: float = 0.75
+		var lbl: String = "Nascent Elder %d" % i
+		if i == 0:
+			pk = "ht_titan"
+			sc = 1.0
+			lbl = "Deity Patriarch Alpha"
+		elif i == 1:
+			# Place right next to HT titan #0 to verify HT > Legendary Relic > Relic Lure > Nascent Soul
+			tx = 32
+			ty = 32
+			pk = "legendary_relic"
+			sc = 0.70
+			lbl = "Celestial Blade"
+		elif i == 2:
+			tx = 34
+			ty = 31
+			pk = "relic_lure"
+			sc = 0.90
+			lbl = "Ancient Seal Lure"
+		elif i == 3:
+			tx = 33
+			ty = 34
+			pk = "na_titan"
+			sc = 0.75
+			lbl = "Nearby Nascent Elder"
+		elif i % 17 == 0:
+			pk = "legendary_relic"
+			sc = 0.70
+			lbl = "Relic %d" % i
+		elif i % 11 == 0:
+			pk = "relic_lure"
+			sc = 0.90
+			lbl = "Lure %d" % i
+		places_dto["pl_syn_%03d" % i] = {
+			"tint": "#D48A1E" if pk == "ht_titan" else "#6E4898",
+			"score": sc,
+			"pin_kind": pk,
+			"ref_id": "ref_%d" % i,
+			"label": lbl,
+			"count": 1,
+			"tile": [tx, ty],
+		}
+
+	mv.set_strategic_lens_data("titans_relics", {"lens_id": "titans_relics", "places": places_dto})
+	var clustered: Array[Dictionary] = mv.get_strategic_lens_pins()
+	assert_true(
+		clustered.size() >= 12 and clustered.size() <= 45,
+		"129 overlapping titans_relics pins cluster cleanly into ~20-35 markers (got %d)" % clustered.size()
+	)
+
+	# Verify priority order: Deity Transformation rep wins over adjacent Legendary Relic / Relic Lure / Nascent Soul
+	var ht_cluster: Dictionary = {}
+	for cp in clustered:
+		if str(cp.get("pin_kind", "")) == "ht_titan":
+			ht_cluster = cp
+			break
+	assert_false(ht_cluster.is_empty(), "Deity Transformation pin preserved as top-priority cluster representative")
+	assert_eq(str(ht_cluster.get("label", "")), "Deity Patriarch Alpha")
+	assert_true(int(ht_cluster.get("cluster_size", 1)) >= 4, "adjacent pins merged into HT cluster (got %d)" % int(ht_cluster.get("cluster_size", 1)))
+	assert_true(str(ht_cluster.get("badge", "")).begins_with("+"), "clustered pin displays +N badge (got '%s')" % str(ht_cluster.get("badge", "")))
+
+	# Verify hover tooltip lists clustered members
+	var tip: Dictionary = mv._lens_pin_hover_tooltip(ht_cluster)
+	var tip_joined: String = "\n".join(Array(tip.get("lines", [])))
+	assert_true(tip_joined.contains("Celestial Blade"), "cluster hover tooltip lists merged Legendary Relic")
+	assert_true(tip_joined.contains("Ancient Seal Lure"), "cluster hover tooltip lists merged Relic Lure")
+	assert_true(tip_joined.contains("+"), "cluster hover tooltip includes cluster summary")
+
+	# Verify cluster priority ordering directly: HT > Legendary Relic > Relic Lure > Nascent Soul
+	var p_ht: int = _MapView._gsl_pin_cluster_priority("titans_relics", "ht_titan", "", 1.0)
+	var p_leg: int = _MapView._gsl_pin_cluster_priority("titans_relics", "legendary_relic", "", 0.65)
+	var p_lure: int = _MapView._gsl_pin_cluster_priority("titans_relics", "relic_lure", "", 0.90)
+	var p_na: int = _MapView._gsl_pin_cluster_priority("titans_relics", "na_titan", "", 0.75)
+	assert_true(p_ht > p_leg and p_leg > p_lure and p_lure > p_na, "cluster priority strictly HT > Legendary Relic > Relic Lure > Nascent Soul")
+
+	remove_child(mv)

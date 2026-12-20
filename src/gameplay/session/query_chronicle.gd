@@ -157,6 +157,553 @@ const _BREAKTHROUGH_EVENT_TYPES := {
 	"player_ascended": true,
 }
 
+## Tier-4 Continental Macro event types (Backlog #2).
+const _MACRO_EVENT_TYPES := {
+	"dynamic_era_shift": true,
+	"great_power_shift": true,
+	"ruin_formed": true,
+	"ruin_deepened": true,
+	"sect_shattered": true,
+	"sect_schism": true,
+	"war_declared": true,
+	"war_ended": true,
+	"sect_war": true,
+	"war_start": true,
+	"war_end": true,
+	"ht_ascended": true,
+	"ht_fallen": true,
+	"era_dao_congress": true,
+	"era_apex_cultivator": true,
+	"era_spirit_vein_surge": true,
+	"era_frontier_omen": true,
+	"scripted_world_event": true,
+	"sect_fall": true,
+	"sect_founded": true,
+	"city_ruined": true,
+	"city_burned": true,
+	"disaster": true,
+	"ascension": true,
+	"player_ascended": true,
+}
+
+## Tier-3 Major Drama event types (Backlog #2).
+const _DRAMA_EVENT_TYPES := {
+	"arc_climax": true,
+	"betrayal": true,
+	"mentor_betrayal": true,
+	"coloc_betrayal": true,
+	"duel_lethal": true,
+	"tick_duel_kill": true,
+	"relic_forged": true,
+	"relic_claimed": true,
+	"artifact_forged": true,
+	"artifact_claimed": true,
+	"artifact_looted": true,
+	"artifact_awakened": true,
+	"artifact_shattered": true,
+	"lineage_founded": true,
+	"elder_coup": true,
+	"sect_succession": true,
+	"sect_leader_changed": true,
+	"headship": true,
+	"rebellion_crushed": true,
+	"tribulation_death": true,
+}
+
+## Meaningful tie-end reasons retained in primary biography timelines (Backlog #3).
+const _MEANINGFUL_TIE_END_REASONS := {
+	"slain": true,
+	"betrayed": true,
+	"expelled": true,
+	"oath_broken": true,
+	"avenged": true,
+	"partner_died": true,
+	"target_died": true,
+	"holder_died": true,
+	"died": true,
+	"natural_death": true,
+}
+
+## Passive/noisy tie-end reasons hidden from primary biography timelines (Backlog #3).
+const _NOISY_TIE_END_REASONS := {
+	"faded": true,
+	"evicted": true,
+	"cancelled": true,
+	"replaced": true,
+	"dissolved": true,
+}
+
+
+## Classifies any WorldDB event or chronicle row into its canonical importance tier (`Backlog #2`):
+## - `4` = Continental Macro (`dynamic_era_shift`, `great_power_shift`, `ruin_formed`, `ruin_deepened`,
+##         `sect_shattered`, `sect_schism`, `war_declared`, `war_ended`, `ht_ascended`, `ht_fallen`, etc.)
+## - `3` = Major Drama (`arc_climax`, `betrayal`, `mentor_betrayal`, `duel_lethal`, `relic_forged`,
+##         `relic_claimed`, `lineage_founded`, `elder_coup`, `divine_*`, lethal/upset duels, NA breakthrough)
+## - `2` = Notable Cast (`breakthrough >= KD`, `milestone_climax`, `marriage`, `sworn_bond`, arc beats, etc.)
+## - `1` = Routine (friendly chat, non-lethal spar, minor trade, `tie_end`/faded decay, routine ticks)
+static func event_importance_tier(ev: Dictionary) -> int:
+	if ev.is_empty():
+		return 1
+	var ev_type: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var prose: Dictionary = {}
+	if ev_data.get("prose") is Dictionary:
+		prose = ev_data["prose"] as Dictionary
+	elif ev.get("prose") is Dictionary:
+		prose = ev["prose"] as Dictionary
+	var comp_id: String = str(prose.get("comp_id", "")).strip_edges().to_lower()
+	var p_slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	var outcome: String = str(p_slots.get("outcome", ev_data.get("outcome", ""))).strip_edges().to_lower()
+	var kind_s: String = str(p_slots.get("kind", ev_data.get("kind", ev.get("kind", "")))).strip_edges().to_lower()
+
+	# Tier 4: Continental Macro
+	if _MACRO_EVENT_TYPES.has(ev_type) or _MACRO_EVENT_TYPES.has(comp_id):
+		return 4
+	if kind_s in ["boundary", "living_era", "scripted_era", "dynamic_era_shift", "great_power_shift", "ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "war_declared", "war_ended", "ht_ascended", "ht_fallen"]:
+		return 4
+	if ev_data.get("world_eras") is Dictionary and not (ev_data["world_eras"] as Dictionary).is_empty():
+		return 4
+	var realm_i: int = _extract_event_realm(ev_type, ev_data)
+	if realm_i >= 4:
+		return 4
+	if _DEATH_EVENT_TYPES.has(ev_type) and int(ev_data.get("realm_index", p_slots.get("realm", 0))) >= 4:
+		return 4
+
+	# Tier 3: Major Drama
+	if ev_type.begins_with("divine_") or bool(ev_data.get("divine", false)):
+		return 3
+	if _DRAMA_EVENT_TYPES.has(ev_type) or _DRAMA_EVENT_TYPES.has(comp_id):
+		return 3
+	if comp_id in ["coloc_duel", "duel_win", "duel_lethal"] or ev_type == "tick_duel":
+		if outcome == "lethal" or bool(p_slots.get("lethal", ev_data.get("lethal", false))):
+			return 3
+		if outcome == "upset" or bool(p_slots.get("upset", ev_data.get("upset", false))):
+			return 3
+	if comp_id == "coloc_betrayal" or comp_id == "betrayal" or kind_s == "coloc_rivalry_spark":
+		return 3
+	if comp_id == "arc_stage" or ev_type in ["arc_stage", "arc_stage_advance", "arc_resolved"]:
+		var stg: int = int(p_slots.get("beat", p_slots.get("stage", ev_data.get("stage", 1))))
+		if stg >= 3:
+			return 3
+	if comp_id in ["milestone_outcome", "milestone_complete"] or ev_type == "milestone_outcome":
+		if outcome in ["forged_art", "forged_relic", "usurped_elder", "usurped", "founded_clan", "avenged_kin", "claimed_elder_seat", "grand_concoction", "holy_pilgrimage"]:
+			return 3
+	if realm_i >= 3:
+		return 3
+
+	# Tier 2: Notable Cast
+	if realm_i >= 2:
+		return 2
+	if ev_type in [
+		"milestone_climax", "milestone_outcome", "arc_stage", "arc_stage_advance", "arc_resolved",
+		"arc_fallback_resolved", "marriage", "tick_npc_marriage", "dao_lu", "sworn_bond",
+		"evergreen_sect_tournament", "tournament", "artifact_transferred", "artifact_found",
+		"artifact_lost", "artifact_auctioned", "trait_shift", "trait_drift", "ruin_delve",
+		"cast_life", "cast_courtship", "npc_event", "tick_death", "npc_agency_death", "death",
+	]:
+		return 2
+	if comp_id in ["arc_stage", "arc_fallback", "milestone_outcome", "milestone_complete", "trait_shift", "trait_drift", "npc_event"]:
+		return 2
+	if comp_id in ["coloc_bond", "bond_formed"] or ev_type == "tie_formed":
+		var tk: String = str(p_slots.get("tie_kind", ev_data.get("tie_kind", outcome))).strip_edges().to_lower()
+		if tk in ["dao_lu", "sworn", "ket_nghia", "master_disciple", "su_do", "marriage"]:
+			return 2
+	if ev_type == "tie_end":
+		var tp: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
+		var rsn: String = str(ev_data.get("reason", tp.get("reason", ""))).strip_edges().to_lower()
+		if _MEANINGFUL_TIE_END_REASONS.has(rsn):
+			return 2
+
+	# Tier 1: Routine
+	return 1
+
+
+## Selects up to [param limit] chronicle events using importance-ranked diversity budgets (`Backlog #2`):
+## - Surfaces Continental Macro (Tier 4) first, ensuring `>= 8` macro events per 50 when available.
+## - Surfaces Major Drama (Tier 3) and Notable Cast (Tier 2) next with per-kind spreading so no single
+##   event kind dominates the feed.
+## - Strictly caps Routine (Tier 1) events at `<= max_routine_share` (default `0.30` = 30%).
+static func rank_chronicle_events(
+	events: Array, limit: int = 50, opts: Dictionary = {}
+) -> Array:
+	if events.is_empty() or limit <= 0:
+		return []
+	var max_routine_share: float = clampf(float(opts.get("max_routine_share", 0.30)), 0.0, 1.0)
+	var min_macro_slots: int = maxi(0, int(opts.get("min_macro_slots", int(ceilf(float(limit) * 0.16)))))
+	if limit >= 50 and min_macro_slots < 8:
+		min_macro_slots = 8
+	var max_routine_slots: int = int(floorf(float(limit) * max_routine_share))
+	var order_mode: String = str(opts.get("order", opts.get("sort", "importance"))).strip_edges().to_lower()
+
+	# Bucket candidates by tier 4, 3, 2, 1 and sort newest-first deterministically within each tier.
+	var buckets: Dictionary = {4: [], 3: [], 2: [], 1: []}
+	var seen_ids: Dictionary = {}
+	for i in events.size():
+		var raw_v: Variant = events[i]
+		if not (raw_v is Dictionary):
+			continue
+		var ev: Dictionary = raw_v as Dictionary
+		var eid: String = str(ev.get("id", ev.get("event_id", ""))).strip_edges()
+		if eid != "":
+			if seen_ids.has(eid):
+				continue
+			seen_ids[eid] = true
+		var tier: int = event_importance_tier(ev)
+		(buckets[tier] as Array).append({
+			"ev": ev,
+			"tier": tier,
+			"year": int(ev.get("year", ev.get("start_year", 0))),
+			"season": int(ev.get("season", 0)),
+			"id_num": _event_id_num(eid),
+			"idx": i,
+			"sig": _diversity_signature(ev),
+		})
+
+	for t in [4, 3, 2, 1]:
+		(buckets[t] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ya: int = int(a["year"])
+			var yb: int = int(b["year"])
+			if ya != yb:
+				return ya > yb
+			var sa: int = int(a["season"])
+			var sb: int = int(b["season"])
+			if sa != sb:
+				return sa > sb
+			var na: int = int(a["id_num"])
+			var nb: int = int(b["id_num"])
+			if na != nb:
+				return na > nb
+			return int(a["idx"]) > int(b["idx"])
+		)
+
+	var selected: Array = []
+	var selected_keys: Dictionary = {}
+
+	# Helper to pick up to `quota` items from `bucket` with round-robin diversity across `sig`.
+	var pick_diverse := func(bucket: Array, quota: int) -> void:
+		if quota <= 0 or bucket.is_empty():
+			return
+		var groups: Dictionary = {}
+		var group_order: Array[String] = []
+		for item_v in bucket:
+			var item: Dictionary = item_v as Dictionary
+			var ikey: int = int(item["idx"])
+			if selected_keys.has(ikey):
+				continue
+			var sg: String = str(item["sig"])
+			if not groups.has(sg):
+				groups[sg] = []
+				group_order.append(sg)
+			(groups[sg] as Array).append(item)
+		var taken: int = 0
+		var progressed: bool = true
+		while taken < quota and progressed:
+			progressed = false
+			for sg in group_order:
+				if taken >= quota:
+					break
+				var arr: Array = groups[sg] as Array
+				if arr.is_empty():
+					continue
+				var nxt: Dictionary = arr.pop_front() as Dictionary
+				var ikey2: int = int(nxt["idx"])
+				if selected_keys.has(ikey2):
+					continue
+				selected_keys[ikey2] = true
+				selected.append(nxt)
+				taken += 1
+				progressed = true
+
+	var t4: Array = buckets[4] as Array
+	var t3: Array = buckets[3] as Array
+	var t2: Array = buckets[2] as Array
+	var t1: Array = buckets[1] as Array
+
+	# Stage 1: Guarantee Continental Macro quota first (at least min_macro_slots, up to ~40% initially).
+	var macro_q: int = mini(t4.size(), maxi(min_macro_slots, int(ceilf(float(limit) * 0.36))))
+	pick_diverse.call(t4, macro_q)
+
+	# Stage 2: Major Drama (Tier 3) up to ~40% of remaining budget.
+	var drama_q: int = mini(t3.size(), maxi(1, int(ceilf(float(limit) * 0.40))))
+	pick_diverse.call(t3, mini(drama_q, limit - selected.size()))
+
+	# Stage 3: Notable Cast (Tier 2) up to ~25% of budget.
+	var notable_q: int = mini(t2.size(), maxi(1, int(ceilf(float(limit) * 0.25))))
+	pick_diverse.call(t2, mini(notable_q, limit - selected.size()))
+
+	# Stage 4: Backfill remaining capacity from Tier 4 -> Tier 3 -> Tier 2 before touching Routine!
+	for bt in [t4, t3, t2]:
+		if selected.size() >= limit:
+			break
+		pick_diverse.call(bt, limit - selected.size())
+
+	# Stage 5: Only fill leftover slots with Routine (Tier 1), STRICTLY capped at <= max_routine_slots!
+	if selected.size() < limit and max_routine_slots > 0 and not t1.is_empty():
+		var allow_t1: int = mini(max_routine_slots, limit - selected.size())
+		pick_diverse.call(t1, allow_t1)
+
+	# Final ordering according to caller preference.
+	if order_mode == "newest" or order_mode == "desc":
+		selected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ya: int = int(a["year"])
+			var yb: int = int(b["year"])
+			if ya != yb:
+				return ya > yb
+			var sa: int = int(a["season"])
+			var sb: int = int(b["season"])
+			if sa != sb:
+				return sa > sb
+			return int(a["id_num"]) > int(b["id_num"])
+		)
+	elif order_mode == "oldest" or order_mode == "asc":
+		selected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ya: int = int(a["year"])
+			var yb: int = int(b["year"])
+			if ya != yb:
+				return ya < yb
+			var sa: int = int(a["season"])
+			var sb: int = int(b["season"])
+			if sa != sb:
+				return sa < sb
+			return int(a["id_num"]) < int(b["id_num"])
+		)
+	else:
+		# Default "importance": Tier 4 -> 3 -> 2 -> 1, newest-first within each tier.
+		selected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ta: int = int(a["tier"])
+			var tb: int = int(b["tier"])
+			if ta != tb:
+				return ta > tb
+			var ya: int = int(a["year"])
+			var yb: int = int(b["year"])
+			if ya != yb:
+				return ya > yb
+			var sa: int = int(a["season"])
+			var sb: int = int(b["season"])
+			if sa != sb:
+				return sa > sb
+			return int(a["id_num"]) > int(b["id_num"])
+		)
+
+	var out: Array = []
+	for item_v in selected:
+		var ev_copy: Dictionary = ((item_v as Dictionary)["ev"] as Dictionary).duplicate(true)
+		ev_copy["importance_tier"] = int((item_v as Dictionary)["tier"])
+		out.append(ev_copy)
+	return out
+
+
+static func _diversity_signature(ev: Dictionary) -> String:
+	var ev_type: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
+	var cid: String = str(prose.get("comp_id", "")).strip_edges().to_lower()
+	var slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	var oc: String = str(slots.get("outcome", slots.get("kind", ev_data.get("outcome", "")))).strip_edges().to_lower()
+	if cid != "":
+		return "%s:%s" % [cid, oc]
+	return "%s:%s" % [ev_type, oc]
+
+
+## Read-only. Importance-ranked continental headline feed (`Backlog #2`): surfaces Continental
+## Macro (`>= 8` per 50 when available) and Major Drama first while capping Routine chatter
+## at `<= 30%`, expanding every entry cleanly through `ProseComposer` / localized resolvers.
+static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
+	var limit: int = clampi(int(opts.get("limit", 50)), 1, MAX_PAGE_SIZE)
+	var locale: String = _resolve_locale(opts)
+	var is_en: bool = locale.begins_with("en")
+	if s == null or s.get("db") == null:
+		return {
+			"ok": true,
+			"items": [],
+			"total": 0,
+			"tier_counts": {4: 0, 3: 0, 2: 0, 1: 0},
+			"macro_count": 0,
+			"routine_count": 0,
+			"routine_share": 0.0,
+			"locale": locale,
+		}
+	var db: WorldDB = s.get("db") as WorldDB
+	if db == null:
+		return {
+			"ok": true,
+			"items": [],
+			"total": 0,
+			"tier_counts": {4: 0, 3: 0, 2: 0, 1: 0},
+			"macro_count": 0,
+			"routine_count": 0,
+			"routine_share": 0.0,
+			"locale": locale,
+		}
+	var has_ymin: bool = opts.has("year_min")
+	var ymin: int = int(opts.get("year_min", -999999))
+	var has_ymax: bool = opts.has("year_max")
+	var ymax: int = int(opts.get("year_max", 999999))
+	var all_evs: Array = db.all("events")
+	var candidates: Array = []
+	for raw_v in all_evs:
+		if not (raw_v is Dictionary):
+			continue
+		var ev: Dictionary = raw_v as Dictionary
+		if _is_noisy_faded_tie_end(ev):
+			continue
+		if has_ymin or has_ymax:
+			var ey: int = int(ev.get("year", ev.get("start_year", 0)))
+			if has_ymin and ey < ymin:
+				continue
+			if has_ymax and ey > ymax:
+				continue
+		candidates.append(ev)
+	candidates = _dedupe_paired_killing_events(candidates)
+	var ranked: Array = rank_chronicle_events(candidates, limit, opts)
+	var tier_counts: Dictionary = {4: 0, 3: 0, 2: 0, 1: 0}
+	var items_out: Array = []
+	for raw_r in ranked:
+		var ev: Dictionary = raw_r as Dictionary
+		var t: int = int(ev.get("importance_tier", event_importance_tier(ev)))
+		tier_counts[t] = int(tier_counts.get(t, 0)) + 1
+		var rendered: String = _render_event_display_text(db, ev, opts, locale, is_en)
+		ev["text"] = rendered
+		items_out.append(ev)
+	var n: int = items_out.size()
+	var macro_n: int = int(tier_counts[4])
+	var routine_n: int = int(tier_counts[1])
+	return {
+		"ok": true,
+		"items": items_out,
+		"total": n,
+		"tier_counts": tier_counts,
+		"macro_count": macro_n,
+		"routine_count": routine_n,
+		"routine_share": (float(routine_n) / float(n)) if n > 0 else 0.0,
+		"locale": locale,
+	}
+
+
+static func _killing_event_meta(ev: Dictionary) -> Dictionary:
+	var ev_type: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
+	var cid: String = str(prose.get("comp_id", "")).strip_edges().to_lower()
+	var slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	var oc: String = str(slots.get("outcome", ev_data.get("outcome", ""))).strip_edges().to_lower()
+	var is_lethal_flag: bool = bool(slots.get("lethal", ev_data.get("lethal", false))) or oc == "lethal"
+
+	var prio: int = -1
+	var is_lethal: bool = false
+	if cid == "arc_climax" and is_lethal_flag:
+		prio = 5
+		is_lethal = true
+	elif (cid in ["coloc_duel", "duel_lethal"] or ev_type in ["coloc_duel", "duel_lethal"]) and is_lethal_flag:
+		prio = 4
+		is_lethal = true
+	elif ev_type == "tick_duel_kill":
+		prio = 3
+		is_lethal = true
+	elif ev_type == "npc_agency_death":
+		prio = 2
+		is_lethal = true
+	elif ev_type in ["tick_death", "divine_death"]:
+		prio = 1
+		is_lethal = true
+	elif ev_type == "tick_duel":
+		prio = 0
+		is_lethal = false
+	else:
+		return {}
+
+	var ppl: Array = ev.get("people", []) as Array if ev.get("people") is Array else []
+	var refs: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+	var tp: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
+
+	var victim_id: String = str(
+		ev_data.get("loser_id", ev_data.get("loser", ev_data.get("victim_id", ev_data.get("victim", ev_data.get("fallen", "")))))
+	).strip_edges()
+	if victim_id == "" and is_lethal:
+		if ev_type == "tick_duel_kill":
+			victim_id = str(refs.get("b", tp.get("b", ppl[1] if ppl.size() >= 2 else ""))).strip_edges()
+		elif ev_type in ["npc_agency_death", "tick_death", "divine_death"]:
+			victim_id = str(ev_data.get("a", ev_data.get("person_id", refs.get("a", ppl[0] if ppl.size() >= 1 else "")))).strip_edges()
+		else:
+			victim_id = str(slots.get("target_id", ppl[1] if ppl.size() >= 2 else (ppl[0] if ppl.size() >= 1 else ""))).strip_edges()
+
+	var p_a: String = str(refs.get("a", ev_data.get("a", slots.get("actor_id", ppl[0] if ppl.size() >= 1 else "")))).strip_edges()
+	var p_b: String = str(refs.get("b", ev_data.get("b", slots.get("target_id", ppl[1] if ppl.size() >= 2 else "")))).strip_edges()
+	var pair_key: String = ""
+	if p_a != "" and p_b != "" and p_a != p_b:
+		pair_key = ("%s|%s" % [p_a, p_b]) if p_a < p_b else ("%s|%s" % [p_b, p_a])
+
+	return {
+		"prio": prio,
+		"is_lethal": is_lethal,
+		"year": int(ev.get("year", ev.get("start_year", 0))),
+		"season": clampi(int(ev.get("season", 0)), 0, 3),
+		"victim_id": victim_id,
+		"pair_key": pair_key,
+	}
+
+
+static func _dedupe_paired_killing_events(candidates: Array) -> Array:
+	if candidates.size() <= 1:
+		return candidates
+	var best_by_victim: Dictionary = {}
+	var best_by_pair_lethal: Dictionary = {}
+	var metas: Array = []
+	metas.resize(candidates.size())
+	for i in candidates.size():
+		var ev_v: Variant = candidates[i]
+		if not (ev_v is Dictionary):
+			metas[i] = {}
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var m: Dictionary = _killing_event_meta(ev)
+		metas[i] = m
+		if m.is_empty() or not bool(m.get("is_lethal", false)):
+			continue
+		var y: int = int(m["year"])
+		var sn: int = int(m["season"])
+		var pr: int = int(m["prio"])
+		var vid: String = str(m["victim_id"])
+		var pk: String = str(m["pair_key"])
+		var id_n: int = _event_id_num(str(ev.get("id", "")))
+		if vid != "":
+			var vk: String = "%d:%d:%s" % [y, sn, vid]
+			var prev_v: Variant = best_by_victim.get(vk, null)
+			if prev_v == null or pr > int((prev_v as Dictionary)["prio"]) or (pr == int((prev_v as Dictionary)["prio"]) and id_n > int((prev_v as Dictionary)["id_n"])):
+				best_by_victim[vk] = {"idx": i, "prio": pr, "id_n": id_n}
+		if pk != "":
+			var ppk: String = "%d:%d:%s" % [y, sn, pk]
+			var prev_p: Variant = best_by_pair_lethal.get(ppk, null)
+			if prev_p == null or pr > int((prev_p as Dictionary)["prio"]) or (pr == int((prev_p as Dictionary)["prio"]) and id_n > int((prev_p as Dictionary)["id_n"])):
+				best_by_pair_lethal[ppk] = {"idx": i, "prio": pr, "id_n": id_n}
+
+	var out: Array = []
+	for i in candidates.size():
+		var m: Dictionary = metas[i] as Dictionary
+		if m.is_empty():
+			out.append(candidates[i])
+			continue
+		var y: int = int(m["year"])
+		var sn: int = int(m["season"])
+		var vid: String = str(m["victim_id"])
+		var pk: String = str(m["pair_key"])
+		if not bool(m["is_lethal"]):
+			# Suppress non-lethal `tick_duel` when a paired lethal killing exists for the exact same combatants in the same season.
+			if pk != "" and best_by_pair_lethal.has("%d:%d:%s" % [y, sn, pk]):
+				continue
+			out.append(candidates[i])
+			continue
+		if vid != "":
+			var bv: Dictionary = best_by_victim["%d:%d:%s" % [y, sn, vid]] as Dictionary
+			if int(bv["idx"]) != i:
+				continue
+		if pk != "":
+			var bp: Dictionary = best_by_pair_lethal["%d:%d:%s" % [y, sn, pk]] as Dictionary
+			if int(bp["idx"]) != i:
+				continue
+		out.append(candidates[i])
+	return out
+
 
 ## Read-only. Unrestricted paginated full Character Biography for [param pid] (lifts the legacy
 ## 5-event / 3-tie display cap). Groups events into Realm / Life Chapters (`realm_chapters`),
@@ -219,8 +766,12 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 	var home_rec: Dictionary = db.peek_record("places", home_id) if home_id != "" else {}
 	var player_id: String = _player_id(s)
 
-	# 1. Collect ALL events mentioning `pid` (zero 5-event cap) and build chronological chapters.
+	# 1. Collect ALL events mentioning `pid` (zero 5-event cap) + merge permanent `life_ledger`
+	#    beats (Backlog #3), omitting noisy passive `faded` tie_end decay stubs.
+	var include_faded_ties: bool = bool(opts.get("include_faded_ties", false))
 	var raw_events: Array = _collect_person_events(db, pid)
+	raw_events = _merge_life_ledger_into_events(db, p, pid, raw_events)
+	var omitted_faded_ties_count: int = 0
 	var enriched_events: Array = []
 	# Seed cur_realm from the first breakthrough's (realm_index - 1), or p.realm_index when no
 	# breakthrough events exist, so Y1200 Golden Core / Nascent Soul elders are not misclassified under "youth".
@@ -246,6 +797,9 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		var ev_year: int = int(ev.get("year", 0))
 		var ev_season: int = int(ev.get("season", 0))
 		var ev_id: String = str(ev.get("id", ""))
+		if not include_faded_ties and exact_event_id == "" and _is_noisy_faded_tie_end(ev):
+			omitted_faded_ties_count += 1
+			continue
 		var bt_realm: int = _extract_event_realm(ev_type, ev_data)
 		if bt_realm >= 0:
 			cur_realm = maxi(cur_realm, bt_realm)
@@ -276,33 +830,14 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		var chapter_label: String = _chapter_label(chapter_id, is_en)
 		var text_vi: String = str(ev.get("text", ""))
 		var text_en: String = str(ev_data.get("text_en", ""))
-		var display_text: String = text_en if (is_en and text_en != "") else text_vi
-		if ProseComposer.has_composer_payload(ev):
-			var composed_bio: String = _compose_prose_event_ro(ev, db, opts, locale)
-			if composed_bio != "":
-				display_text = composed_bio
-				if is_en and text_en == "":
-					text_en = composed_bio
-				elif (not is_en) and text_vi == "":
-					text_vi = composed_bio
+		var display_text: String = _render_event_display_text(db, ev, opts, locale, is_en)
+		if display_text != "":
+			if is_en:
+				text_en = display_text
+			else:
+				text_vi = display_text
 		else:
-			var tk_bio: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
-			var tp_bio: Dictionary = (
-				(ev_data.get("text_params") as Dictionary)
-				if ev_data.get("text_params") is Dictionary
-				else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
-			)
-			var loc_bio: String = ""
-			if tk_bio != "":
-				loc_bio = _loc_try(_l10n_provider_ro(), tk_bio, tp_bio, is_en)
-			if loc_bio == "" and (ev_type == "tie_end" or ev_type.begins_with("artifact_")):
-				loc_bio = _fallback_tie_or_artifact_text(ev_type, ev_data, tp_bio, is_en)
-			if loc_bio != "":
-				display_text = loc_bio
-				if is_en:
-					text_en = loc_bio
-				elif text_vi == "":
-					text_vi = loc_bio
+			display_text = text_en if (is_en and text_en != "") else text_vi
 		var cause_ref: String = str(ev_data.get("cause_ref", ev_data.get("intervention_id", ""))).strip_edges()
 		var breadcrumb: Dictionary = _resolve_cause_breadcrumb(db, cause_ref, is_en) if cause_ref != "" else {}
 		var is_divine: bool = bool(ev_data.get("divine", false)) or ev_type == "divine_intervention"
@@ -318,6 +853,8 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 			"chapter_label": chapter_label,
 			"realm_index": cur_realm,
 			"realm_label": _realm_label(gd, cur_realm, 0),
+			"importance_tier": event_importance_tier(ev),
+			"from_life_ledger": bool(ev_data.get("_from_life_ledger", false)),
 			"people": Array(ev.get("people", [])).duplicate(true),
 			"places": Array(ev.get("places", [])).duplicate(true),
 			"items": Array(ev.get("items", [])).duplicate(true),
@@ -377,7 +914,7 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 	# 8. Build Dead-Legend Epitaph when `alive == false`.
 	var epitaph: Dictionary = {}
 	if not alive:
-		var relics_held: Array = _relics_held_by_person(db, pid)
+		var relics_held: Array = _relics_held_by_person(db, pid, opts, locale)
 		var killer_name: String = ""
 		if inferred_killer_id != "":
 			var krec: Dictionary = db.peek_record("people", inferred_killer_id)
@@ -402,6 +939,8 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 
 	# 9. Current agency ambition / travel readout (respecting mortal visibility predicate).
 	var agency_view: Dictionary = _project_agency_view(s, db, p, pid)
+	var sig_forged_name: String = resolve_signature_forged_item_name(db, p, pid, opts, locale)
+	var founded_branch: bool = has_founded_branch_clan(db, p, pid)
 
 	var out := {
 		"found": true,
@@ -427,6 +966,9 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		"observer_watched": bool(p.get("observer_watched", false)),
 		"divine_touched": bool(p.get("divine_touched", false)),
 		"has_ledger_or_biography_milestone": bool(p.get("has_ledger_or_biography_milestone", false)),
+		"signature_forged_item_name": sig_forged_name,
+		"founded_branch_clan": founded_branch,
+		"omitted_faded_ties_count": omitted_faded_ties_count,
 		"epitaph": epitaph,
 		"lineage": lineage,
 		"ties": all_ties,
@@ -552,7 +1094,7 @@ static func world_ledgers(s: Object, tab: String, opts: Dictionary = {}) -> Dict
 		"dynasties":
 			rows = _build_dynasties_rows(db, led, norm_query, filter_raw, sort_norm)
 		"artifacts":
-			rows = _build_artifacts_rows(s, db, led, norm_query, filter_raw, exact_event_id, sort_norm, omniscient)
+			rows = _build_artifacts_rows(s, db, led, norm_query, filter_raw, exact_event_id, sort_norm, omniscient, opts, locale)
 
 	var total: int = rows.size()
 	var total_pages: int = int(ceili(float(total) / float(page_size))) if total > 0 else 0
@@ -655,7 +1197,8 @@ static func _db_freshness_sig(db: WorldDB, pid: String) -> String:
 		var p: Dictionary = db.peek_record("people", pid)
 		var alive_i: int = 1 if bool(p.get("alive", true)) else 0
 		var r_i: int = int(p.get("realm_index", 0))
-		return "%d:%d:%d:%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n, alive_i, r_i, obs_arch_n]
+		var ll_n: int = Array(p.get("life_ledger", [])).size() if p.get("life_ledger") is Array else 0
+		return "%d:%d:%d:%d:%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n, alive_i, r_i, obs_arch_n, ll_n]
 	return "%d:%d:%d:%d:%d:%d" % [lseq, ev_n, tie_n, w_wars_n, w_eras_n, obs_arch_n]
 
 
@@ -831,6 +1374,10 @@ static func _extract_event_realm(ev_type: String, ev_data: Dictionary) -> int:
 			return -1
 	if ev_data.has("realm_index") and ev_data.get("realm_index") != null:
 		return int(ev_data.get("realm_index", -1))
+	if ev_data.has("realm") and ev_data.get("realm") != null:
+		return int(ev_data.get("realm", -1))
+	if ev_data.has("to_realm") and ev_data.get("to_realm") != null:
+		return int(ev_data.get("to_realm", -1))
 	var refs: Variant = ev_data.get("refs", null)
 	if refs is Dictionary and (refs as Dictionary).has("realm_index"):
 		return int((refs as Dictionary).get("realm_index", -1))
@@ -974,7 +1521,12 @@ static func _loc_try(provider: Object, key: String, params: Dictionary = {}, is_
 
 
 static func _fallback_tie_or_artifact_text(
-	ev_type: String, ev_data: Dictionary, tp: Dictionary, is_en: bool
+	ev_type: String,
+	ev_data: Dictionary,
+	tp: Dictionary,
+	is_en: bool,
+	locale: String = "",
+	db: WorldDB = null
 ) -> String:
 	if ev_type == "tie_end":
 		var an: String = str(tp.get("a_name", tp.get("a", ""))).strip_edges()
@@ -996,7 +1548,7 @@ static func _fallback_tie_or_artifact_text(
 			else "Mọi nhân duyên giữa %s và %s đã chấm dứt (%s)." % [an, bn, rsn]
 		)
 	if ev_type.begins_with("artifact_"):
-		return GameQuery._format_artifact_event_fallback_ro(ev_type, ev_data, tp, is_en)
+		return GameQuery._format_artifact_event_fallback_ro(ev_type, ev_data, tp, is_en, locale, db)
 	return ""
 
 
@@ -1434,12 +1986,886 @@ static func _person_stub(db: WorldDB, gd: GameData, pid: String) -> Dictionary:
 	}
 
 
-static func _relics_held_by_person(db: WorldDB, pid: String) -> Array:
+static func _is_noisy_faded_tie_end(ev: Dictionary) -> bool:
+	var ev_type: String = str(ev.get("type", "")).strip_edges().to_lower()
+	if ev_type != "tie_end":
+		return false
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var tp: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
+	var rsn: String = str(ev_data.get("reason", tp.get("reason", ""))).strip_edges().to_lower()
+	if _MEANINGFUL_TIE_END_REASONS.has(rsn):
+		return false
+	if _NOISY_TIE_END_REASONS.has(rsn):
+		return true
+	var tkey: String = str(ev_data.get("text_key", ev.get("text_key", ""))).strip_edges().to_lower()
+	if tkey == "history.tie_end.faded" or tkey == "history.tie_end.evicted":
+		return true
+	var raw_txt: String = (str(ev.get("text", "")) + " " + str(ev_data.get("text_en", ""))).to_lower()
+	if raw_txt.contains("faded with time") or raw_txt.contains("phai nhạt theo năm tháng"):
+		return true
+	return rsn == ""
+
+
+static func _normalize_ledger_kind_bucket(raw_kind: String) -> String:
+	var k: String = raw_kind.strip_edges().to_lower()
+	if k in ["breakthrough", "tick_breakthrough", "realm_breakthrough", "tribulation_breakthrough", "ht_ascended"]:
+		return "breakthrough"
+	if k in ["duel_lethal", "tick_duel_kill"]:
+		return "duel_lethal"
+	if k in ["duel_win", "duel_upset", "coloc_duel", "tick_duel"]:
+		return "duel"
+	if k in ["marriage", "tick_npc_marriage", "dao_lu", "dao_lu_bond"]:
+		return "marriage"
+	if k in ["betrayal", "mentor_betrayal", "coloc_betrayal"]:
+		return "betrayal"
+	if k in ["relic_forged", "forged_relic", "artifact_forged"]:
+		return "relic_forged"
+	if k in ["relic_claimed", "relic_claim", "artifact_claimed"]:
+		return "relic_claimed"
+	if k in ["lineage_founded", "founded_clan", "found_branch_clan"]:
+		return "lineage_founded"
+	if k in ["death", "tick_death", "tribulation_death", "npc_agency_death", "divine_death", "ht_fallen"]:
+		return "death"
+	return k
+
+
+## Merges Lane C2-B permanent `person.get("life_ledger", [])` entries into chronological event list
+## with strict deduplication by `ev_id` or `(year, season, normalized_kind)` (`Backlog #3`).
+static func _merge_life_ledger_into_events(
+	db: WorldDB, p: Dictionary, pid: String, raw_events: Array
+) -> Array:
+	var ledger_v: Variant = p.get("life_ledger", null)
+	if not (ledger_v is Array) or (ledger_v as Array).is_empty():
+		return raw_events
+	var seen_eids: Dictionary = {}
+	var seen_ys_kind: Dictionary = {}
+	for ev_v in raw_events:
+		if not (ev_v is Dictionary):
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var eid: String = str(ev.get("id", "")).strip_edges()
+		if eid != "":
+			seen_eids[eid] = true
+		var y: int = int(ev.get("year", 0))
+		var sn: int = int(ev.get("season", 0))
+		var k_norm: String = _normalize_ledger_kind_bucket(str(ev.get("type", "")))
+		seen_ys_kind["%d:%d:%s" % [y, sn, k_norm]] = true
+
+	var out: Array = raw_events.duplicate()
+	var actor_name: String = str(p.get("name", pid)).strip_edges()
+	var ledger_arr: Array = ledger_v as Array
+	for idx in ledger_arr.size():
+		var lv: Variant = ledger_arr[idx]
+		if not (lv is Dictionary):
+			continue
+		var entry: Dictionary = lv as Dictionary
+		var l_eid: String = str(entry.get("ev_id", entry.get("event_id", ""))).strip_edges()
+		var ly: int = int(entry.get("y", entry.get("year", 0)))
+		var lsn: int = clampi(int(entry.get("sn", entry.get("season", 0))), 0, 3)
+		var lkind: String = str(entry.get("kind", "")).strip_edges().to_lower()
+		if lkind == "":
+			continue
+		var k_norm: String = _normalize_ledger_kind_bucket(lkind)
+		if l_eid != "" and seen_eids.has(l_eid):
+			continue
+		var ysk: String = "%d:%d:%s" % [ly, lsn, k_norm]
+		if seen_ys_kind.has(ysk):
+			continue
+		seen_ys_kind[ysk] = true
+		var syn_id: String = l_eid if l_eid != "" else ("ledger:%s:%d:%d:%s:%d" % [pid, ly, lsn, lkind, idx])
+		if seen_eids.has(syn_id):
+			continue
+		seen_eids[syn_id] = true
+
+		var other_id: String = str(entry.get("other_id", entry.get("partner_id", entry.get("target_id", "")))).strip_edges()
+		var other_name: String = str(entry.get("other_name", entry.get("partner_name", entry.get("target_name", "")))).strip_edges()
+		if other_id == "" and l_eid != "" and db != null:
+			var orig_ev: Dictionary = db.peek_record("events", l_eid)
+			if not orig_ev.is_empty():
+				var oppl: Array = orig_ev.get("people", []) as Array if orig_ev.get("people") is Array else []
+				for opp in oppl:
+					var opps: String = str(opp).strip_edges()
+					if opps != "" and opps != pid:
+						other_id = opps
+						break
+		if other_name == "" and other_id != "" and db != null:
+			var orec: Dictionary = db.peek_record("people", other_id)
+			if not orec.is_empty():
+				other_name = str(orec.get("name", other_id))
+		var place_id: String = str(entry.get("place_id", "")).strip_edges()
+		var sect_id: String = str(entry.get("sect_id", "")).strip_edges()
+		var item_name: String = str(entry.get("item_name", "")).strip_edges()
+		var detail: String = str(entry.get("detail", "")).strip_edges()
+
+		var ppl: Array = [pid]
+		if other_id != "" and other_id != pid:
+			ppl.append(other_id)
+		var pls: Array = [place_id] if place_id != "" else []
+		var prose_desc: Dictionary = _life_ledger_to_prose_descriptor(
+			entry, pid, actor_name, other_id, other_name, place_id, sect_id, item_name, detail, p
+		)
+		var ev_data: Dictionary = {
+			"_from_life_ledger": true,
+			"ledger_kind": lkind,
+			"detail": detail,
+			"item_name": item_name,
+			"sect_id": sect_id,
+			"place_id": place_id,
+			"other_id": other_id,
+			"other_name": other_name,
+		}
+		if entry.has("realm_index"):
+			ev_data["realm_index"] = int(entry.get("realm_index", 0))
+		if not prose_desc.is_empty():
+			ev_data["prose"] = prose_desc
+		out.append({
+			"id": syn_id,
+			"year": ly,
+			"season": lsn,
+			"type": lkind,
+			"text": "",
+			"people": ppl,
+			"places": pls,
+			"items": [],
+			"data": ev_data,
+		})
+
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ya: int = int(a.get("year", 0))
+		var yb: int = int(b.get("year", 0))
+		if ya != yb:
+			return ya < yb
+		var sa: int = int(a.get("season", 0))
+		var sb: int = int(b.get("season", 0))
+		if sa != sb:
+			return sa < sb
+		return _event_id_num(str(a.get("id", ""))) < _event_id_num(str(b.get("id", "")))
+	)
+	return out
+
+
+static func _parse_historical_realm_index(detail: String, fallback: int) -> int:
+	var d: String = detail.strip_edges()
+	if d.is_empty():
+		return clampi(fallback, 0, 4)
+	if d.is_valid_int():
+		return clampi(d.to_int(), 0, 4)
+	var dl: String = d.to_lower()
+	match dl:
+		"luyen_khi", "luyện khí", "qi condensation", "qi refining":
+			return 0
+		"truc_co", "trúc cơ", "foundation establishment":
+			return 1
+		"ket_dan", "kết đan", "kim đan", "core formation":
+			return 2
+		"nguyen_anh", "nguyên anh", "nascent soul":
+			return 3
+		"hoa_than", "hóa thần", "hoá thần", "deity transformation":
+			return 4
+	return clampi(fallback, 0, 4)
+
+
+static func _life_ledger_to_prose_descriptor(
+	entry: Dictionary,
+	pid: String,
+	actor_name: String,
+	other_id: String,
+	other_name: String,
+	place_id: String,
+	sect_id: String,
+	item_name: String,
+	detail: String,
+	p: Dictionary
+) -> Dictionary:
+	var lkind: String = str(entry.get("kind", "")).strip_edges().to_lower()
+	var slots: Dictionary = {
+		"actor_id": pid,
+		"actor": actor_name,
+		"realm_index": int(entry.get("realm_index", p.get("realm_index", 0))),
+	}
+	if other_id != "":
+		slots["target_id"] = other_id
+	if other_name != "":
+		slots["target"] = other_name
+	if place_id != "":
+		slots["place_id"] = place_id
+	if sect_id != "":
+		slots["sect_id"] = sect_id
+	if item_name != "":
+		slots["item"] = item_name
+	if entry.get("named_key", "") != "":
+		slots["named_key"] = str(entry.get("named_key", ""))
+	if entry.get("name_parts") is Dictionary:
+		slots["name_parts"] = (entry["name_parts"] as Dictionary).duplicate(true)
+	if entry.get("lineage_parts") is Dictionary:
+		slots["lineage_parts"] = (entry["lineage_parts"] as Dictionary).duplicate(true)
+	if detail != "":
+		slots["title"] = detail
+
+	match lkind:
+		"duel_lethal", "tick_duel_kill":
+			slots["outcome"] = "lethal"
+			slots["lethal"] = true
+			return {"comp_id": "coloc_duel", "slots": slots}
+		"duel_upset":
+			slots["outcome"] = "upset"
+			slots["upset"] = true
+			return {"comp_id": "coloc_duel", "slots": slots}
+		"duel_win", "coloc_duel":
+			slots["outcome"] = "victory"
+			return {"comp_id": "coloc_duel", "slots": slots}
+		"duel_loss", "duel_defeat":
+			slots["mem_kind"] = "duel_loss"
+			return {"comp_id": "memory_entry", "slots": slots}
+		"betrayal", "mentor_betrayal", "coloc_betrayal":
+			slots["outcome"] = "betrayal"
+			return {"comp_id": "coloc_betrayal", "slots": slots}
+		"marriage", "dao_lu", "dao_lu_bond", "tick_npc_marriage":
+			slots["outcome"] = "dao_lu"
+			slots["tie_kind"] = "dao_lu"
+			if other_name != "":
+				slots["target"] = other_name
+				slots["partner_name"] = other_name
+			elif other_id != "":
+				slots["target_id"] = other_id
+			return {"comp_id": "coloc_bond", "slots": slots}
+		"sworn_bond", "ket_nghia":
+			slots["outcome"] = "sworn"
+			slots["tie_kind"] = "sworn"
+			return {"comp_id": "coloc_bond", "slots": slots}
+		"master_disciple", "su_do", "took_protege":
+			slots["outcome"] = "master_disciple"
+			return {"comp_id": "coloc_bond", "slots": slots}
+		"relic_forged", "forged_relic", "artifact_forged":
+			slots["outcome"] = "forged_relic"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"forged_art":
+			slots["outcome"] = "forged_art"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"relic_claimed", "relic_claim", "artifact_claimed":
+			slots["mem_kind"] = "relic_claim"
+			return {"comp_id": "memory_entry", "slots": slots}
+		"lineage_founded", "founded_clan", "found_branch_clan":
+			slots["kind"] = str(entry.get("lineage_kind", "blood"))
+			if detail != "" and detail != "founded_clan" and not slots.has("lineage_parts"):
+				slots["lineage_name"] = detail
+			return {"comp_id": "lineage_founded", "slots": slots}
+		"sect_elder", "elder_coup", "usurped_elder", "claim_sect_elder_seat", "claimed_elder_seat":
+			var det_el: String = detail.strip_edges().to_lower()
+			slots["outcome"] = "usurped_elder" if det_el in ["usurped_elder", "usurp_elder_seat", "elder_coup"] else "claimed_elder_seat"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"sect_join":
+			slots["mem_kind"] = "sect_join"
+			return {"comp_id": "memory_entry", "slots": slots}
+		"sect_defect":
+			slots["mem_kind"] = "sect_defect"
+			return {"comp_id": "memory_entry", "slots": slots}
+		"great_war":
+			slots["mem_kind"] = "great_war"
+			return {"comp_id": "memory_entry", "slots": slots}
+		"death":
+			var det_d: String = detail.strip_edges().to_lower()
+			var died_in_combat: bool = (det_d in ["tick_duel_kill", "duel", "duel_kill", "npc_agency_death", "combat", "slain"]) and (other_name != "" or other_id != "")
+			slots["mem_kind"] = "death_duel" if died_in_combat else "death"
+			slots["lethal"] = true
+			return {"comp_id": "memory_entry", "slots": slots}
+		"milestone_climax":
+			var det_m: String = detail.strip_edges().to_lower()
+			match det_m:
+				"ruin_pilgrimage", "ruin_delve":
+					slots["outcome"] = "ruin_pilgrimage"
+				"took_protege", "take_protege":
+					slots["outcome"] = "took_protege"
+				"sought_protege":
+					slots["outcome"] = "sought_protege"
+				"seclusion_insight", "seclusion_trial":
+					slots["outcome"] = "seclusion_insight"
+				"tribulation_scar", "scarred":
+					slots["outcome"] = "scarred"
+				"avenge_fallen_kin", "avenged_kin":
+					slots["outcome"] = "avenged_kin"
+				"alchemy_grand_concoction", "grand_concoction":
+					slots["outcome"] = "grand_concoction"
+				"pilgrimage_holy_peak", "holy_pilgrimage":
+					slots["outcome"] = "holy_pilgrimage"
+				"claimed_elder_seat", "claim_sect_elder_seat":
+					slots["outcome"] = "claimed_elder_seat"
+				"usurped_elder", "usurp_elder_seat":
+					slots["outcome"] = "usurped_elder"
+				"forged_relic":
+					slots["outcome"] = "forged_relic"
+				"forged_art":
+					slots["outcome"] = "forged_art"
+				"founded_clan", "found_branch_clan":
+					slots["outcome"] = "founded_clan"
+				"prestige_gain":
+					slots["outcome"] = "prestige_gain"
+				_:
+					slots["outcome"] = "seclusion_insight"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"avenge_fallen_kin", "avenged_kin":
+			slots["outcome"] = "avenged_kin"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"alchemy_grand_concoction", "grand_concoction":
+			slots["outcome"] = "grand_concoction"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"pilgrimage_holy_peak", "holy_pilgrimage":
+			slots["outcome"] = "holy_pilgrimage"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"ruin_pilgrimage", "ruin_delve":
+			slots["outcome"] = "ruin_pilgrimage"
+			return {"comp_id": "milestone_outcome", "slots": slots}
+		"arc_climax":
+			slots["family"] = str(entry.get("family", entry.get("arc_family", "")))
+			slots["beat"] = 4
+			return {"comp_id": "arc_climax", "slots": slots}
+		"ht_ascended":
+			return {"comp_id": "ht_ascended", "slots": slots}
+		"ht_fallen":
+			return {"comp_id": "ht_fallen", "slots": slots}
+		"breakthrough", "realm_breakthrough", "tick_breakthrough":
+			var hist_rl: int = _parse_historical_realm_index(
+				detail, int(entry.get("realm_index", p.get("realm_index", 0)))
+			)
+			slots["realm_index"] = hist_rl
+			slots["realm"] = hist_rl
+			slots["mem_kind"] = "realm_breakthrough"
+			return {"comp_id": "memory_entry", "slots": slots}
+		"trait_shift", "trait_drift":
+			if detail != "":
+				slots["new_trait"] = detail
+			return {"comp_id": "trait_shift", "slots": slots}
+		"bereavement":
+			slots["mem_kind"] = "bereavement"
+			return {"comp_id": "memory_entry", "slots": slots}
+		_:
+			slots["mem_kind"] = lkind
+			return {"comp_id": "memory_entry", "slots": slots}
+
+
+## Composes a single life_ledger entry to localized EN/VI prose (shared by `QueryChronicle.biography`
+## and `QueryGrandSim.character_biography_v2`). Pure read-only.
+static func compose_life_ledger_entry(
+	db: WorldDB, p: Dictionary, pid: String, entry: Dictionary, opts: Dictionary, locale: String
+) -> String:
+	var actor_name: String = str(p.get("name", pid)).strip_edges()
+	var ly: int = int(entry.get("y", entry.get("year", 0)))
+	var lsn: int = clampi(int(entry.get("sn", entry.get("season", 0))), 0, 3)
+	var lkind: String = str(entry.get("kind", "")).strip_edges().to_lower()
+	var other_id: String = str(entry.get("other_id", entry.get("partner_id", entry.get("target_id", "")))).strip_edges()
+	var other_name: String = str(entry.get("other_name", entry.get("partner_name", entry.get("target_name", "")))).strip_edges()
+	if other_id == "" and db != null:
+		var ev_ref: String = str(entry.get("ev_id", entry.get("event_id", ""))).strip_edges()
+		if ev_ref != "":
+			var oev: Dictionary = db.peek_record("events", ev_ref)
+			if not oev.is_empty():
+				var oppl: Array = oev.get("people", []) as Array if oev.get("people") is Array else []
+				for opp in oppl:
+					var opps: String = str(opp).strip_edges()
+					if opps != "" and opps != pid:
+						other_id = opps
+						break
+	if other_name == "" and other_id != "" and db != null:
+		var orec: Dictionary = db.peek_record("people", other_id)
+		if not orec.is_empty():
+			other_name = str(orec.get("name", other_id))
+	var place_id: String = str(entry.get("place_id", "")).strip_edges()
+	var sect_id: String = str(entry.get("sect_id", "")).strip_edges()
+	var item_name: String = str(entry.get("item_name", "")).strip_edges()
+	var detail: String = str(entry.get("detail", "")).strip_edges()
+	var prose_desc: Dictionary = _life_ledger_to_prose_descriptor(
+		entry, pid, actor_name, other_id, other_name, place_id, sect_id, item_name, detail, p
+	)
+	var syn_ev := {
+		"id": str(entry.get("ev_id", "ledger:%s:%d:%d:%s" % [pid, ly, lsn, lkind])),
+		"year": ly,
+		"season": lsn,
+		"type": lkind,
+		"people": [pid, other_id] if (other_id != "" and other_id != pid) else [pid],
+		"places": [place_id] if place_id != "" else [],
+		"items": [],
+		"data": {"prose": prose_desc},
+	}
+	return _compose_prose_event_ro(syn_ev, db, opts, locale)
+
+
+static func _render_event_display_text(
+	db: WorldDB, ev: Dictionary, opts: Dictionary, locale: String, is_en: bool
+) -> String:
+	var ev_type: String = str(ev.get("type", "")).strip_edges()
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	if ProseComposer.has_composer_payload(ev):
+		var composed: String = _compose_prose_event_ro(ev, db, opts, locale)
+		if composed != "":
+			return composed
+
+	var tk: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
+	var tp: Dictionary = (
+		(ev_data.get("text_params") as Dictionary)
+		if ev_data.get("text_params") is Dictionary
+		else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
+	)
+
+	# Expand bare `npc_event` / hook stubs (e.g., "Khổng Đương Quy: Old Grudge Erupts.") into full narrative prose!
+	if ev_type == "npc_event" or tk == "history.npc_event" or bool(ev_data.get("npc_event", false)):
+		var expanded_npc: String = _expand_npc_event_stub(db, ev, ev_data, tp, opts, locale)
+		if expanded_npc != "":
+			return expanded_npc
+
+	# Localize any artifact/item name and resolve raw entity IDs (`a`, `b`, `place`, `realm`) in `tp`
+	# before rendering `history.artifact_*`, `history.tick_duel_kill`, `history.tick_breakthrough`, etc.
+	var eff_tp: Dictionary = tp
+	var tp_mutated: bool = false
+	if tp.has("item") or ev_data.has("item_name") or ev_data.has("named_key"):
+		var raw_it: String = str(tp.get("item", ev_data.get("item_name", ""))).strip_edges()
+		var nk: String = str(tp.get("named_key", ev_data.get("named_key", ""))).strip_edges()
+		var opt_loc: Variant = opts.get("loc", null)
+		var prov: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+		var loc_it: String = ItemFactory.localize_item_name(raw_it, prov, locale, nk, db)
+		if loc_it != "" and loc_it != raw_it:
+			eff_tp = tp.duplicate()
+			tp_mutated = true
+			eff_tp["item"] = loc_it
+	if db != null and not eff_tp.is_empty():
+		for pk in ["a", "b", "winner", "loser", "person", "actor"]:
+			if eff_tp.has(pk):
+				var rv: String = str(eff_tp[pk]).strip_edges()
+				if rv.length() >= 2 and rv[0] == "p" and rv.substr(1).is_valid_int():
+					var prec_r: Dictionary = db.peek_record("people", rv)
+					var rnm: String = str(prec_r.get("name", "")).strip_edges() if not prec_r.is_empty() else ""
+					if rnm == "":
+						rnm = str(eff_tp.get(pk + "_name", "")).strip_edges()
+					if rnm != "":
+						if not tp_mutated:
+							eff_tp = eff_tp.duplicate()
+							tp_mutated = true
+						eff_tp[pk] = rnm
+		if eff_tp.has("place"):
+			var pl_rv: String = str(eff_tp["place"]).strip_edges()
+			if pl_rv.length() >= 2 and pl_rv[0] == "l" and pl_rv.substr(1).is_valid_int():
+				var pl_r: Dictionary = db.peek_record("places", pl_rv)
+				var pl_nm: String = str(pl_r.get("name", "")).strip_edges() if not pl_r.is_empty() else ""
+				if pl_nm != "":
+					if not tp_mutated:
+						eff_tp = eff_tp.duplicate()
+						tp_mutated = true
+					eff_tp["place"] = pl_nm
+		if is_en and eff_tp.has("realm"):
+			var r_raw: String = str(eff_tp["realm"]).strip_edges()
+			const REALM_VI_TO_EN := {
+				"Luyện Khí": "Qi Condensation",
+				"Trúc Cơ": "Foundation Establishment",
+				"Kết Đan": "Core Formation",
+				"Nguyên Anh": "Nascent Soul",
+				"Hóa Thần": "Deity Transformation",
+			}
+			if REALM_VI_TO_EN.has(r_raw):
+				if not tp_mutated:
+					eff_tp = eff_tp.duplicate()
+					tp_mutated = true
+				eff_tp["realm"] = str(REALM_VI_TO_EN[r_raw])
+
+	if tk != "":
+		var opt_loc2: Variant = opts.get("loc", null)
+		var prov2: Object = _QCommon._active_l10n_provider(opt_loc2 if opt_loc2 is Object else null)
+		var loc_hit: String = _loc_try(prov2, tk, eff_tp, is_en)
+		if loc_hit != "":
+			return loc_hit
+	if ev_type == "tie_end" or ev_type.begins_with("artifact_"):
+		var fb_txt: String = _fallback_tie_or_artifact_text(ev_type, ev_data, eff_tp, is_en, locale, db)
+		if fb_txt != "":
+			return fb_txt
+	if ev_type == "sect_succession":
+		var succ_txt: String = _format_sect_succession_text(db, ev, ev_data, is_en)
+		if succ_txt != "":
+			return succ_txt
+	if ev_type == "tick_death":
+		var death_txt: String = _format_tick_death_text(db, ev, ev_data, is_en)
+		if death_txt != "":
+			return death_txt
+	if ev_type == "tick_duel":
+		var duel_txt: String = _format_tick_duel_text(db, ev, ev_data, eff_tp, is_en)
+		if duel_txt != "":
+			return duel_txt
+	if ev_type == "tick_duel_kill":
+		var dk_txt: String = _format_tick_duel_kill_text(db, ev, ev_data, eff_tp, is_en)
+		if dk_txt != "":
+			return dk_txt
+	if ev_type == "tick_breakthrough":
+		var bt_txt: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en)
+		if bt_txt != "":
+			return bt_txt
+
+	var text_vi: String = str(ev.get("text", ""))
+	var text_en: String = str(ev_data.get("text_en", ""))
+	if is_en:
+		if text_en != "":
+			return text_en
+		var en_fb: String = _format_generic_event_en_fallback(db, ev, ev_type, ev_data, eff_tp)
+		if en_fb != "":
+			return en_fb
+		return text_vi
+	return text_vi if text_vi != "" else text_en
+
+
+static func _resolve_person_name_ro(db: WorldDB, raw_val: String, fallback_name: String = "") -> String:
+	var s: String = raw_val.strip_edges()
+	if s == "":
+		return fallback_name.strip_edges()
+	if db != null and s.length() >= 2 and s[0] == "p" and s.substr(1).is_valid_int():
+		var rec: Dictionary = db.peek_record("people", s)
+		if not rec.is_empty():
+			var nm: String = str(rec.get("name", "")).strip_edges()
+			if nm != "":
+				return nm
+	return fallback_name.strip_edges() if fallback_name.strip_edges() != "" else s
+
+
+static func _resolve_place_name_ro(db: WorldDB, raw_val: String, fallback_name: String = "") -> String:
+	var s: String = raw_val.strip_edges()
+	if s == "":
+		return fallback_name.strip_edges()
+	if db != null and s.length() >= 2 and s[0] == "l" and s.substr(1).is_valid_int():
+		var rec: Dictionary = db.peek_record("places", s)
+		if not rec.is_empty():
+			var nm: String = str(rec.get("name", "")).strip_edges()
+			if nm != "":
+				return nm
+	return fallback_name.strip_edges() if fallback_name.strip_edges() != "" else s
+
+
+static func _format_tick_duel_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool
+) -> String:
+	var refs: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+	var ppl: Array = Array(ev.get("people", []))
+	var pls: Array = Array(ev.get("places", []))
+	var a_raw: String = str(eff_tp.get("a", refs.get("a", ppl[0] if ppl.size() >= 1 else ""))).strip_edges()
+	var b_raw: String = str(eff_tp.get("b", refs.get("b", ppl[1] if ppl.size() >= 2 else ""))).strip_edges()
+	var w_raw: String = str(eff_tp.get("winner", refs.get("winner", ""))).strip_edges()
+	var pl_raw: String = str(eff_tp.get("place", refs.get("place", pls[0] if pls.size() >= 1 else ""))).strip_edges()
+	var a_nm: String = _resolve_person_name_ro(db, a_raw, str(eff_tp.get("a_name", "")))
+	var b_nm: String = _resolve_person_name_ro(db, b_raw, str(eff_tp.get("b_name", "")))
+	var w_nm: String = _resolve_person_name_ro(db, w_raw, str(eff_tp.get("winner_name", "")))
+	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, str(eff_tp.get("place_name", "")))
+	if a_nm == "" or b_nm == "":
+		return ""
+	if is_en:
+		if pl_nm != "" and w_nm != "":
+			return "%s and %s clashed in a duel at %s; %s prevailed." % [a_nm, b_nm, pl_nm, w_nm]
+		if w_nm != "":
+			return "%s and %s clashed in a duel; %s prevailed." % [a_nm, b_nm, w_nm]
+		return "%s and %s clashed in a fierce duel." % [a_nm, b_nm]
+	if pl_nm != "" and w_nm != "":
+		return "%s và %s đại chiến tại %s; %s thắng." % [a_nm, b_nm, pl_nm, w_nm]
+	if w_nm != "":
+		return "%s và %s đại chiến; %s thắng." % [a_nm, b_nm, w_nm]
+	return "%s và %s giao chiến quyết liệt." % [a_nm, b_nm]
+
+
+static func _format_tick_duel_kill_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool
+) -> String:
+	var refs: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+	var ppl: Array = Array(ev.get("people", []))
+	var pls: Array = Array(ev.get("places", []))
+	var a_raw: String = str(eff_tp.get("a", refs.get("a", ppl[0] if ppl.size() >= 1 else ""))).strip_edges()
+	var b_raw: String = str(eff_tp.get("b", refs.get("b", ppl[1] if ppl.size() >= 2 else ""))).strip_edges()
+	var pl_raw: String = str(eff_tp.get("place", refs.get("place", pls[0] if pls.size() >= 1 else ""))).strip_edges()
+	var a_nm: String = _resolve_person_name_ro(db, a_raw, str(eff_tp.get("a_name", "")))
+	var b_nm: String = _resolve_person_name_ro(db, b_raw, str(eff_tp.get("b_name", "")))
+	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, str(eff_tp.get("place_name", "")))
+	if a_nm == "" or b_nm == "":
+		return ""
+	if is_en:
+		if pl_nm != "":
+			return "%s slew %s in a fierce duel at %s." % [a_nm, b_nm, pl_nm]
+		return "%s slew %s in combat." % [a_nm, b_nm]
+	if pl_nm != "":
+		return "%s chém chết %s trong trận đại chiến tại %s." % [a_nm, b_nm, pl_nm]
+	return "%s chém chết %s trong trận chiến." % [a_nm, b_nm]
+
+
+static func _format_tick_breakthrough_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, eff_tp: Dictionary, is_en: bool
+) -> String:
+	var refs: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+	var ppl: Array = Array(ev.get("people", []))
+	var a_raw: String = str(eff_tp.get("a", refs.get("a", ppl[0] if ppl.size() >= 1 else ""))).strip_edges()
+	var a_nm: String = _resolve_person_name_ro(db, a_raw, str(eff_tp.get("a_name", "")))
+	if a_nm == "":
+		return ""
+	var r_raw: String = str(eff_tp.get("realm", refs.get("realm", ""))).strip_edges()
+	var r_idx: int = _parse_historical_realm_index(r_raw, int(eff_tp.get("realm_index", refs.get("realm_index", 0))))
+	const REALM_EN: PackedStringArray = ["Qi Condensation", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
+	var r_lbl: String = REALM_EN[r_idx] if is_en else REALM_VI[r_idx]
+	return ("%s broke through to %s." % [a_nm, r_lbl]) if is_en else ("%s đột phá lên cảnh giới %s." % [a_nm, r_lbl])
+
+
+static func _format_generic_event_en_fallback(
+	db: WorldDB, ev: Dictionary, ev_type: String, ev_data: Dictionary, eff_tp: Dictionary
+) -> String:
+	var ppl: Array = Array(ev.get("people", []))
+	match ev_type:
+		"tick_npc_marriage":
+			var a_nm: String = _resolve_person_name_ro(db, str(eff_tp.get("a", ppl[0] if ppl.size() >= 1 else "")), str(eff_tp.get("a_name", "")))
+			var b_nm: String = _resolve_person_name_ro(db, str(eff_tp.get("b", ppl[1] if ppl.size() >= 2 else "")), str(eff_tp.get("b_name", "")))
+			if a_nm != "" and b_nm != "":
+				return "%s and %s formed a Dao Companion union." % [a_nm, b_nm]
+		"tick_succession":
+			var a_nm2: String = _resolve_person_name_ro(db, str(eff_tp.get("a", ppl[0] if ppl.size() >= 1 else "")), str(eff_tp.get("a_name", "")))
+			if a_nm2 != "":
+				return "%s succeeded to sect leadership." % a_nm2
+		"sect_founded_new":
+			var fnm: String = str(eff_tp.get("founder", "")).strip_edges()
+			var snm: String = str(eff_tp.get("sect", "")).strip_edges()
+			var pnm: String = str(eff_tp.get("place", "")).strip_edges()
+			if fnm != "" and snm != "" and pnm != "":
+				return "%s founded %s at %s." % [fnm, snm, pnm]
+	return ""
+
+
+static func _format_sect_succession_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, is_en: bool
+) -> String:
+	var sid: String = str(ev_data.get("sect_id", "")).strip_edges()
+	var sname: String = ""
+	if db != null and sid != "":
+		var srec: Dictionary = db.peek_record("sects", sid)
+		if not srec.is_empty():
+			sname = str(srec.get("name", sid)).strip_edges()
+	if sname == "":
+		sname = sid
+	var new_id: String = str(ev_data.get("new_leader_id", "")).strip_edges()
+	var new_name: String = ""
+	if db != null and new_id != "":
+		var nrec: Dictionary = db.peek_record("people", new_id)
+		if not nrec.is_empty():
+			new_name = str(nrec.get("name", new_id)).strip_edges()
+	var cause_raw: String = str(ev_data.get("cause", "succession")).strip_edges().to_lower()
+	const CAUSE_LABELS := {
+		"old_age": {"en": "after the former head passed from old age", "vi": "sau khi tiền nhiệm tọa hóa vì tuổi cao"},
+		"death": {"en": "following the former head's passing", "vi": "sau khi tiền nhiệm vẫn lạc"},
+		"duel": {"en": "after the former head fell in a duel", "vi": "sau khi tiền nhiệm bại trận tử vong"},
+		"tribulation": {"en": "after the former head fell to heavenly tribulation", "vi": "sau khi tiền nhiệm độ kiếp thất bại"},
+		"sect_dissolution": {"en": "as the sect's leadership line dissolved", "vi": "khi truyền thừa tông môn tan rã"},
+		"coup": {"en": "following an internal coup", "vi": "sau cuộc biến loạn nội bộ"},
+		"rebellion": {"en": "after an internal uprising", "vi": "sau cuộc nổi loạn trong tông"},
+		"abdication": {"en": "upon the former head's retirement", "vi": "sau khi tiền nhiệm thoái vị"},
+		"succession": {"en": "by formal succession", "vi": "theo lễ kế vị chính thức"},
+	}
+	var c_entry: Variant = CAUSE_LABELS.get(cause_raw, null)
+	var cause_lbl: String = (
+		str((c_entry as Dictionary).get("en" if is_en else "vi", ""))
+		if c_entry is Dictionary
+		else ("by formal succession" if is_en else "theo lễ kế vị")
+	)
+	if sname == "":
+		return ""
+	if new_name != "":
+		return (
+			"%s ascended as Sect Head of %s %s." % [new_name, sname, cause_lbl]
+			if is_en
+			else "%s kế vị chưởng môn %s %s." % [new_name, sname, cause_lbl]
+		)
+	var raw_vi: String = str(ev.get("text", ""))
+	if raw_vi.contains("chấm dứt"):
+		return (
+			"%s ended its Sect Head lineage %s." % [sname, cause_lbl]
+			if is_en
+			else "%s chấm dứt truyền thừa chưởng môn %s." % [sname, cause_lbl]
+		)
+	return (
+		"The Sect Head seat of %s fell vacant %s." % [sname, cause_lbl]
+		if is_en
+		else "%s khuyết vị chưởng môn %s." % [sname, cause_lbl]
+	)
+
+
+static func _format_tick_death_text(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, is_en: bool
+) -> String:
+	var pid: String = str(ev_data.get("a", ev_data.get("person_id", ""))).strip_edges()
+	if pid == "":
+		var ppl: Array = Array(ev.get("people", []))
+		if not ppl.is_empty():
+			pid = str(ppl[0]).strip_edges()
+	var pname: String = ""
+	var r_idx: int = int(ev_data.get("realm_index", -1))
+	if db != null and pid != "":
+		var prec: Dictionary = db.peek_record("people", pid)
+		if not prec.is_empty():
+			pname = str(prec.get("name", pid)).strip_edges()
+			if r_idx < 0:
+				r_idx = int(prec.get("realm_index", 0))
+	if pname == "":
+		return ""
+	const REALM_EN: PackedStringArray = ["Qi Condensation", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
+	var ri: int = clampi(r_idx if r_idx >= 0 else 0, 0, REALM_EN.size() - 1)
+	if is_en:
+		return "%s (%s) passed away peacefully." % [pname, REALM_EN[ri]]
+	return "%s (%s) đã tọa hóa." % [pname, REALM_VI[ri]]
+
+
+static func _expand_npc_event_stub(
+	db: WorldDB, ev: Dictionary, ev_data: Dictionary, tp: Dictionary, opts: Dictionary, locale: String
+) -> String:
+	var opt_loc: Variant = opts.get("loc", null)
+	var provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+	var tpl_id: String = str(
+		ev_data.get("template_id", tp.get("template_id", ev_data.get("template", ev_data.get("event_id", ""))))
+	).strip_edges()
+	var title_s: String = str(tp.get("title", ev_data.get("title", ""))).strip_edges()
+	var backing_loc: String = "en" if locale.begins_with("en") else "vi"
+	if tpl_id != "":
+		for dom in ["events_hooks", "events_stories", "events_templates"]:
+			var hit: String = _lookup_overlay_field_ro(provider, dom, tpl_id, "title", backing_loc)
+			if hit != "":
+				title_s = hit
+				break
+	if title_s == "":
+		var raw_t: String = str(ev.get("text", "")).strip_edges()
+		var colon_i: int = raw_t.find(":")
+		if colon_i > 0 and colon_i + 1 < raw_t.length():
+			title_s = raw_t.substr(colon_i + 1).strip_edges().trim_suffix(".")
+	if title_s == "":
+		title_s = "a sudden jianghu incident" if backing_loc == "en" else "biến cố giang hồ"
+
+	var actor_id: String = str(tp.get("actor_id", "")).strip_edges()
+	var target_id: String = str(tp.get("target_id", "")).strip_edges()
+	var place_id: String = str(tp.get("place_id", "")).strip_edges()
+	var ppl: Array = Array(ev.get("people", []))
+	if actor_id == "" and ppl.size() >= 1:
+		actor_id = str(ppl[0]).strip_edges()
+	if target_id == "" and ppl.size() >= 2:
+		target_id = str(ppl[1]).strip_edges()
+	var pls: Array = Array(ev.get("places", []))
+	if place_id == "" and pls.size() >= 1:
+		place_id = str(pls[0]).strip_edges()
+
+	var slots: Dictionary = {
+		"actor_id": actor_id,
+		"actor": str(tp.get("actor_name", "")).strip_edges(),
+		"target_id": target_id,
+		"place_id": place_id,
+		"title": title_s,
+		"outcome": "success" if bool(ev_data.get("success", tp.get("success", true))) else "setback",
+	}
+	var syn_ev := {
+		"id": str(ev.get("id", "npc_ev:%s:%s" % [actor_id, tpl_id])),
+		"year": int(ev.get("year", 0)),
+		"season": int(ev.get("season", 0)),
+		"type": "npc_event",
+		"people": ppl,
+		"places": pls,
+		"items": [],
+		"data": {"prose": {"comp_id": "npc_event", "slots": slots}},
+	}
+	return _compose_prose_event_ro(syn_ev, db, opts, locale)
+
+
+static func _lookup_overlay_field_ro(
+	provider: Object, domain: String, rec_id: String, field: String, backing_loc: String
+) -> String:
+	if domain == "" or rec_id == "" or field == "":
+		return ""
+	if provider != null and provider.has_method(&"load_overlay_document"):
+		var doc_v: Variant = provider.call(&"load_overlay_document", domain, backing_loc)
+		if doc_v is Dictionary and (doc_v as Dictionary).get("records") is Dictionary:
+			var recs: Dictionary = (doc_v as Dictionary)["records"] as Dictionary
+			if recs.has(rec_id) and recs[rec_id] is Dictionary:
+				var hit: String = str((recs[rec_id] as Dictionary).get(field, "")).strip_edges()
+				if hit != "" and not hit.begins_with("[MISSING:"):
+					return hit
+	var path: String = "res://assets/data/l10n/%s/%s.json" % [backing_loc, domain]
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary and (parsed as Dictionary).get("records") is Dictionary:
+			var recs2: Dictionary = (parsed as Dictionary)["records"] as Dictionary
+			if recs2.has(rec_id) and recs2[rec_id] is Dictionary:
+				var hit2: String = str((recs2[rec_id] as Dictionary).get(field, "")).strip_edges()
+				if hit2 != "":
+					return hit2
+	return ""
+
+
+## Pure read-only resolver for a cultivator's signature forged item name (`Backlog #3` & `#14`):
+## checks `signature_forged_item_name`, `milestone_forged_parts`, `milestone_forged_name`,
+## `signature_forged_item_id`, and forged items in `db.table_view("items")` owned/made by `pid`.
+static func resolve_signature_forged_item_name(
+	db: WorldDB, p: Dictionary, pid: String, opts: Dictionary = {}, locale: String = ""
+) -> String:
+	if p.is_empty():
+		return ""
+	var opt_loc: Variant = opts.get("loc", null)
+	var provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+	var eff_loc: String = locale if locale != "" else _resolve_locale(opts)
+	var backing_loc: String = "vi" if eff_loc.begins_with("vi") else "en"
+
+	var parts_v: Variant = p.get("milestone_forged_parts", p.get("signature_forged_parts", null))
+	if parts_v is Dictionary and not (parts_v as Dictionary).is_empty():
+		var np_res: String = ItemFactory.localize_item_name({"name_parts": parts_v}, provider, backing_loc, "", db)
+		if np_res != "":
+			return np_res
+
+	var direct_nm: String = str(p.get("signature_forged_item_name", "")).strip_edges()
+	if direct_nm != "":
+		return ItemFactory.localize_item_name(direct_nm, provider, backing_loc, "", db)
+
+	var ms_nm: String = str(p.get("milestone_forged_name", "")).strip_edges()
+	if ms_nm != "":
+		return ItemFactory.localize_item_name(ms_nm, provider, backing_loc, "", db)
+
+	if db != null:
+		var sig_id: String = str(p.get("signature_forged_item_id", "")).strip_edges()
+		if sig_id != "":
+			var irec: Dictionary = db.peek_record("items", sig_id)
+			if not irec.is_empty():
+				return ItemFactory.localize_item_name(irec, provider, backing_loc, "", db)
+		var items_tbl: Dictionary = db.table_view("items")
+		for raw_iv in items_tbl.values():
+			if not (raw_iv is Dictionary):
+				continue
+			var it: Dictionary = raw_iv as Dictionary
+			var mk_id: String = str(it.get("maker_id", "")).strip_edges()
+			var ow_id: String = str(it.get("owner_id", "")).strip_edges()
+			var is_sig: bool = bool(it.get("signature", it.get("forged_signature", false)))
+			if mk_id == pid or (ow_id == pid and is_sig):
+				var nm: String = ItemFactory.localize_item_name(it, provider, backing_loc, "", db)
+				if nm != "":
+					return nm
+	return ""
+
+
+## Pure read-only check whether [param pid] founded a branch clan or Dao Lineage (`Backlog #3`),
+## checking real `w_world_ledgers.dao_lineages` ownership in addition to person flags.
+static func has_founded_branch_clan(db: WorldDB, p: Dictionary, pid: String) -> bool:
+	if bool(p.get("founded_branch_clan", false)) or bool(p.get("milestone_founded_clan", false)):
+		return true
+	if db == null or pid == "":
+		return false
+	var led: Dictionary = db.peek_record("world", _WorldLedgers.WORLD_ID)
+	var lins_v: Variant = led.get("dao_lineages", null)
+	if lins_v is Dictionary:
+		for raw_lv in (lins_v as Dictionary).values():
+			if raw_lv is Dictionary and str((raw_lv as Dictionary).get("founder_id", "")).strip_edges() == pid:
+				return true
+	return false
+
+
+static func _relics_held_by_person(
+	db: WorldDB, pid: String, opts: Dictionary = {}, locale: String = ""
+) -> Array:
 	var out: Array = []
 	var led: Dictionary = db.peek_record("world", _WorldLedgers.WORLD_ID)
 	var arts: Variant = led.get("artifacts", null)
 	if not (arts is Dictionary):
 		return out
+	var opt_loc: Variant = opts.get("loc", null)
+	var provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+	var eff_loc: String = locale if locale != "" else _resolve_locale(opts)
 	for iid in (arts as Dictionary):
 		var art_v: Variant = (arts as Dictionary)[iid]
 		if not (art_v is Dictionary):
@@ -1451,10 +2877,14 @@ static func _relics_held_by_person(db: WorldDB, pid: String) -> Array:
 				held = true
 				break
 		if held:
+			var nkey: String = str(art.get("named_key", ""))
+			var disp_nm: String = ItemFactory.localize_item_name(
+				str(art.get("name", iid)), provider, eff_loc, nkey, db
+			)
 			out.append({
 				"item_id": str(art.get("item_id", iid)),
-				"name": str(art.get("name", iid)),
-				"named_key": str(art.get("named_key", "")),
+				"name": disp_nm if disp_nm != "" else str(art.get("name", iid)),
+				"named_key": nkey,
 			})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("item_id", "")) < str(b.get("item_id", ""))
@@ -1898,6 +3328,7 @@ static func _build_eras_rows(
 			var ev_type: String = str(ev.get("type", "")).strip_edges()
 			var evd: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
 			var is_living_era: bool = ev_type in LIVING_ERA_EVENT_TYPES
+			var is_macro_live: bool = _MACRO_EVENT_TYPES.has(ev_type) and not is_living_era
 			var is_scripted_era: bool = false
 			var we_v: Variant = evd.get("world_eras", null)
 			if we_v is Dictionary and not (we_v as Dictionary).is_empty():
@@ -1906,16 +3337,23 @@ static func _build_eras_rows(
 					if (wval is int and int(wval) > 0) or (wval is float and float(wval) > 0.0) or (wval is String and str(wval) != "") or (wval is bool and bool(wval)):
 						is_scripted_era = true
 						break
-			if not is_living_era and not is_scripted_era:
+			if not is_living_era and not is_scripted_era and not is_macro_live:
 				continue
-			var src_id: String = ("living_era:" if is_living_era else "scripted_era:") + eid_k
+			var src_id: String = (
+				"living_era:" if is_living_era else ("macro_era:" if is_macro_live else "scripted_era:")
+			) + eid_k
 			if seen_source_ids.has(src_id):
 				continue
 			seen_source_ids[src_id] = true
 			seen_event_ids[eid_k] = true
 			if is_living_era:
 				seen_living_yr_type["%d|%s" % [int(ev.get("year", 0)), ev_type]] = true
-			live_rows.append(_make_live_era_row(db, ev, is_living_era, is_en, opts, locale))
+			var lrow: Dictionary = _make_live_era_row(db, ev, is_living_era, is_en, opts, locale)
+			if is_macro_live:
+				lrow["source_id"] = src_id
+				lrow["kind"] = ev_type
+				lrow["tier"] = "continental_macro"
+			live_rows.append(lrow)
 		if s != null:
 			store["live_locale"] = locale
 			store["live_ev_count"] = ev_count
@@ -1987,7 +3425,9 @@ static func _build_eras_rows(
 			continue
 		if norm_query != "" and not _matches_era_query(r, norm_query):
 			continue
-		filtered.append(r.duplicate(true))
+		var r_copy: Dictionary = r.duplicate(true)
+		r_copy["importance_tier"] = event_importance_tier(r_copy)
+		filtered.append(r_copy)
 
 	# Direct O(1) lookup fallback when tracing an exact WorldDB event_id (e.g. "e12") via "Why did this happen?".
 	if exact_event_id != "" and filtered.is_empty():
@@ -2000,8 +3440,15 @@ static func _build_eras_rows(
 				d_row["kind"] = str(direct_ev.get("type", "event"))
 				d_row["tier"] = "event"
 				d_row["source_id"] = exact_event_id
+				d_row["importance_tier"] = event_importance_tier(direct_ev)
 				if _matches_era_filter(d_row, filter_raw) and (norm_query == "" or _matches_era_query(d_row, norm_query)):
 					filtered.append(d_row)
+
+	if sort_norm == "importance" or bool(opts.get("importance_ranked", false)):
+		var rank_lim: int = maxi(filtered.size(), int(opts.get("page_size", DEFAULT_PAGE_SIZE)))
+		if opts.has("rank_limit"):
+			rank_lim = clampi(int(opts.get("rank_limit", 50)), 1, MAX_PAGE_SIZE)
+		return rank_chronicle_events(filtered, rank_lim, opts)
 
 	var desc: bool = (sort_norm == "newest" or sort_norm == "desc")
 	filtered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -2229,12 +3676,17 @@ static func _build_artifacts_rows(
 	filter_raw: Variant,
 	exact_event_id: String,
 	sort_norm: String,
-	omniscient: bool
+	omniscient: bool,
+	opts: Dictionary = {},
+	locale: String = ""
 ) -> Array:
 	var rows: Array = []
 	var arts_v: Variant = led.get("artifacts", null)
 	if not (arts_v is Dictionary):
 		return rows
+	var opt_loc: Variant = opts.get("loc", null)
+	var art_provider: Object = _QCommon._active_l10n_provider(opt_loc if opt_loc is Object else null)
+	var eff_locale: String = locale if locale != "" else _resolve_locale(opts)
 	var player_id: String = _player_id(s)
 	var encountered: Dictionary = {} if omniscient else _encountered_people_set(s, db, player_id)
 	var arts: Dictionary = arts_v as Dictionary
@@ -2330,10 +3782,15 @@ static func _build_artifacts_rows(
 							last_m["place_name"] = "Unknown / Unencountered"
 
 		var last_seq: int = int((events[events.size() - 1] as Dictionary).get("seq", 0)) if not events.is_empty() else 0
+		var named_k: String = str(art.get("named_key", rt_item.get("named", "")))
+		var raw_art_name: String = str(art.get("name", rt_item.get("name", iid)))
+		var loc_art_name: String = ItemFactory.localize_item_name(
+			raw_art_name, art_provider, eff_locale, named_k, db
+		)
 		var item := {
 			"item_id": iid,
-			"named_key": str(art.get("named_key", rt_item.get("named", ""))),
-			"name": str(art.get("name", rt_item.get("name", iid))),
+			"named_key": named_k,
+			"name": loc_art_name if loc_art_name != "" else raw_art_name,
 			"name_han": str(art.get("name_han", rt_item.get("name_han", ""))),
 			"kind": str(art.get("kind", rt_item.get("kind", "artifact"))),
 			"current_holder_id": cur_holder_id,

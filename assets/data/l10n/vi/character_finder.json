@@ -87,6 +87,9 @@
     "sort_realm_power": {
       "text": "Cảnh giới & Thực lực"
     },
+    "sort_momentum": {
+      "text": "Thăng Tiến Nhanh Nhất"
+    },
     "sort_age": {
       "text": "Tuổi tác"
     },
@@ -95,6 +98,42 @@
     },
     "sort_name": {
       "text": "Danh tính"
+    },
+    "trait_filter_a11y": {
+      "text": "Lọc theo tính cách tu sĩ"
+    },
+    "trait_filter_any": {
+      "text": "Mọi tính cách"
+    },
+    "trait_ambitious": {
+      "text": "Dã Tâm"
+    },
+    "trait_reclusive": {
+      "text": "Ẩn Dật"
+    },
+    "trait_vengeful": {
+      "text": "Thù Dai"
+    },
+    "trait_righteous": {
+      "text": "Chính Nghĩa"
+    },
+    "trait_greedy": {
+      "text": "Tham Lam"
+    },
+    "trait_scholarly": {
+      "text": "Nho Nhã"
+    },
+    "trait_martial": {
+      "text": "Hiếu Chiến"
+    },
+    "trait_craftsman": {
+      "text": "Khéo Tay"
+    },
+    "drama_only_label": {
+      "text": "Có Biến Cục"
+    },
+    "drama_only_tip": {
+      "text": "Chỉ hiển thị các tu sĩ đang trong biến cục nổi bật hoặc hoài bão cá nhân"
     },
     "preset_top_titans": {
       "text": "Đại Năng Đỉnh Cao"
@@ -155,6 +194,9 @@
     },
     "arc_none": {
       "text": "Bình lặng"
+    },
+    "drama_active_fallback": {
+      "text": "Đang có biến cục"
     },
     "age_span_fmt": {
       "text": "{age}/{lifespan}"

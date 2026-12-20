@@ -27,6 +27,8 @@ signal possess_requested(pid: String)
 signal detach_requested()
 ## Emitted when the user clicks `[Branch Save]` in the drawer header.
 signal quick_branch_save_requested()
+## Emitted when the user clicks `[Rollback Last Decree]` in the drawer chrome.
+signal rollback_checkpoint_requested()
 ## Emitted when the user requests picking an entity directly on the continent map
 ## (`"npc" | "place" | "province" | "tile_drop" | "sect"`).
 signal pick_on_map_requested(kind: String)
@@ -517,6 +519,13 @@ var _mutating_buttons: Array[Dictionary] = []  # [{btn: BaseButton, tip: Variant
 var _title_lbl: Label = null
 var _sandbox_ic: TextureRect = null
 var _btn_branch_save: Button = null
+var _btn_rollback_decree: Button = null
+var _rollback_confirm_host: VBoxContainer = null
+var _checkpoint_warn_banner: PanelContainer = null
+var _checkpoint_warn_lbl: Label = null
+var _latest_checkpoint_meta: Dictionary = {}
+var _cp_cooldown_warn_msg: String = ""
+var _cp_cooldown_warn_sec: int = 0
 var _btn_journal: Button = null
 var _btn_close: Button = null
 var _busy_banner: PanelContainer = null
@@ -678,6 +687,7 @@ func open_for_target(tab_index: int, target_kind: String, target_id: String) -> 
 				_target_place_id = clean_id
 	_active_tab = norm_tab
 	visible = true
+	_update_rollback_controls()
 	_update_tab_styles()
 	if not _busy:
 		refresh_from_session(_session)
@@ -704,6 +714,7 @@ func select_tab(tab_id: Variant) -> bool:
 		return false
 	_active_tab = target_idx
 	_armed_confirm.clear()
+	_update_rollback_controls()
 	_update_tab_styles()
 	_rebuild_active_tab()
 	return true
@@ -914,6 +925,7 @@ func open_for_ripple(intervention_id: String) -> void:
 	if clean_iv != "":
 		_ripples_expanded[clean_iv] = true
 	visible = true
+	_update_rollback_controls()
 	_update_tab_styles()
 	if not _busy:
 		refresh_from_session(_session)
@@ -930,10 +942,48 @@ func refresh_from_session(session_ref: Object = null) -> void:
 		_apply_busy_state()
 		return
 	_deferred_refresh = false
+	if _session != null:
+		var sess_cp: Dictionary = _session.get_latest_divine_checkpoint_meta()
+		if not sess_cp.is_empty():
+			_latest_checkpoint_meta = sess_cp.duplicate(true)
 	_refresh_session_caches()
 	_sync_default_targets()
 	_update_chrome_labels()
 	_rebuild_active_tab()
+
+
+## Updates the active divine checkpoint metadata shown on the one-click `[Rollback Last Decree]` button.
+func set_latest_checkpoint(meta: Dictionary) -> void:
+	_latest_checkpoint_meta = meta.duplicate(true) if meta is Dictionary else {}
+	_update_rollback_controls()
+
+
+## Displays a visible cooldown warning strip when a decree skipped creating a new divine checkpoint.
+func set_checkpoint_cooldown_warning(
+	warn_msg: String, active_cp: Dictionary = {}, cooldown_sec: int = 120
+) -> void:
+	if not active_cp.is_empty():
+		_latest_checkpoint_meta = active_cp.duplicate(true)
+	_cp_cooldown_warn_msg = warn_msg.strip_edges()
+	_cp_cooldown_warn_sec = maxi(0, cooldown_sec)
+	_update_rollback_controls()
+
+
+## Clears any active divine checkpoint cooldown warning banner.
+func clear_checkpoint_cooldown_warning() -> void:
+	_cp_cooldown_warn_msg = ""
+	_cp_cooldown_warn_sec = 0
+	_update_rollback_controls()
+
+
+## Returns the `[Rollback Last Decree]` button (for tests & focus wiring).
+func get_rollback_button() -> Button:
+	return _btn_rollback_decree
+
+
+## True when the Cancel-first armed rollback confirmation box is currently open.
+func is_rollback_confirm_armed() -> bool:
+	return str(_armed_confirm.get("key", "")) == "rollback_checkpoint"
 
 
 ## Updates the pinned Reply Strip footer, optional `[View]` link button, and AccessKit live announcement.
@@ -995,6 +1045,10 @@ func reset_session() -> void:
 	_pre_busy_reply_is_error = false
 	_pre_busy_reply_custom = false
 	_reply_updated_while_busy = false
+	_latest_checkpoint_meta.clear()
+	_cp_cooldown_warn_msg = ""
+	_cp_cooldown_warn_sec = 0
+	_update_rollback_controls()
 	_ripples_search = ""
 	_ripples_page = 0
 	_ripples_expanded.clear()
@@ -1228,8 +1282,158 @@ func _apply_busy_state() -> void:
 				_btn_branch_save,
 				_t("ui.god.branch_save_tip", {}, "Save an instant named sandbox branch copy")
 			)
+	_update_rollback_controls()
 	for entry in _mutating_buttons:
 		_apply_busy_to_entry(entry)
+
+
+func _gl(record_id: String, fallback: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", record_id, "name")
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{%s}" % str(pk), str(params[pk]))
+	return tpl
+
+
+func _update_rollback_controls() -> void:
+	var has_cp: bool = (
+		not _latest_checkpoint_meta.is_empty()
+		and (
+			str(_latest_checkpoint_meta.get("slot", "")).strip_edges() != ""
+			or str(_latest_checkpoint_meta.get("path", "")).strip_edges() != ""
+		)
+	)
+	var cp_yr: int = int(_latest_checkpoint_meta.get("year", 0))
+	var cp_slot: String = str(_latest_checkpoint_meta.get("slot", ""))
+	var cp_decree: String = str(
+		_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", cp_slot))
+	).strip_edges()
+	if cp_decree == "":
+		cp_decree = cp_slot
+	if _btn_rollback_decree != null and is_instance_valid(_btn_rollback_decree):
+		_btn_rollback_decree.disabled = _busy or not has_cp
+		if has_cp:
+			_btn_rollback_decree.text = _gl(
+				"god_rollback_btn_with_meta",
+				"Rollback (Y{year} · {decree})",
+				{"year": cp_yr, "decree": cp_decree}
+			)
+			_btn_rollback_decree.accessibility_name = _btn_rollback_decree.text
+			var ready_tip: String = _gl(
+				"god_rollback_tip_ready",
+				"Restore world state prior to {decree} (Year {year}, {slot}).",
+				{"decree": cp_decree, "year": cp_yr, "slot": cp_slot}
+			)
+			TooltipLayer.set_tip(_btn_rollback_decree, _busy_text() if _busy else ready_tip)
+		else:
+			_btn_rollback_decree.text = _gl("god_rollback_btn", "Rollback Last Decree")
+			_btn_rollback_decree.accessibility_name = _btn_rollback_decree.text
+			var none_tip: String = _gl(
+				"god_rollback_tip_none",
+				"No divine checkpoint saved yet. Enact a major decree to create a rollback point."
+			)
+			TooltipLayer.set_tip(_btn_rollback_decree, _busy_text() if _busy else none_tip)
+	if _checkpoint_warn_banner != null and is_instance_valid(_checkpoint_warn_banner):
+		var show_warn: bool = _cp_cooldown_warn_msg != ""
+		_checkpoint_warn_banner.visible = show_warn
+		if show_warn and _checkpoint_warn_lbl != null:
+			if _cp_cooldown_warn_sec > 0 and has_cp:
+				_checkpoint_warn_lbl.text = _gl(
+					"god_cp_cooldown_badge",
+					"No new checkpoint ({sec}s cooldown) · Rollback: Y{year} ({decree})",
+					{"sec": _cp_cooldown_warn_sec, "year": cp_yr, "decree": cp_decree}
+				)
+			else:
+				_checkpoint_warn_lbl.text = _cp_cooldown_warn_msg
+			TooltipLayer.set_tip(_checkpoint_warn_banner, _cp_cooldown_warn_msg)
+	_sync_rollback_confirm_host(has_cp)
+
+
+func _arm_rollback_confirm() -> void:
+	if _busy or _latest_checkpoint_meta.is_empty():
+		return
+	var cp_yr: int = int(_latest_checkpoint_meta.get("year", 0))
+	var cp_sn: int = int(_latest_checkpoint_meta.get("season", 0))
+	var cp_slot: String = str(_latest_checkpoint_meta.get("slot", ""))
+	var cp_decree: String = str(
+		_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", cp_slot))
+	).strip_edges()
+	if cp_decree == "":
+		cp_decree = cp_slot
+	var cur_yr: int = cp_yr
+	var cur_sn: int = cp_sn
+	if _session != null:
+		var clk: Dictionary = GameQuery.clock(_session)
+		cur_yr = int(clk.get("year", cp_yr))
+		cur_sn = int(clk.get("season", cp_sn))
+	var total_seasons_lost: int = maxi(0, (cur_yr * 4 + cur_sn) - (cp_yr * 4 + cp_sn))
+	var years_lost: int = total_seasons_lost / 4
+	var rem_seasons_lost: int = total_seasons_lost % 4
+	var impact_line: String
+	if years_lost > 0 and rem_seasons_lost > 0:
+		impact_line = _gl(
+			"god_rollback_confirm_line_yr_sn",
+			"Discards {years} yr {seasons} seasons since Y{year} · {decree}",
+			{"years": years_lost, "seasons": rem_seasons_lost, "year": cp_yr, "decree": cp_decree}
+		)
+	elif years_lost > 0:
+		impact_line = _gl(
+			"god_rollback_confirm_line_years",
+			"Discards {years} yr since Y{year} · {decree}",
+			{"years": years_lost, "year": cp_yr, "decree": cp_decree}
+		)
+	elif rem_seasons_lost > 0:
+		impact_line = _gl(
+			"god_rollback_confirm_line_seasons",
+			"Discards {seasons} seasons since Y{year} · {decree}",
+			{"seasons": rem_seasons_lost, "year": cp_yr, "decree": cp_decree}
+		)
+	else:
+		impact_line = _gl(
+			"god_rollback_confirm_line_same_season",
+			"Discards 0 yr (changes since Y{year} · {decree})",
+			{"year": cp_yr, "decree": cp_decree}
+		)
+	_armed_confirm = {
+		"key": "rollback_checkpoint",
+		"title": _gl("god_rollback_confirm_title", "Confirm Rollback?"),
+		"lines": [impact_line],
+		"confirm_label": _gl("god_rollback_confirm_btn", "Confirm Rollback"),
+		"is_cinnabar": true,
+		"payload": _latest_checkpoint_meta.duplicate(true),
+	}
+	_update_rollback_controls()
+
+
+func _sync_rollback_confirm_host(has_cp: bool) -> void:
+	if _rollback_confirm_host == null or not is_instance_valid(_rollback_confirm_host):
+		return
+	for ch in _rollback_confirm_host.get_children():
+		_rollback_confirm_host.remove_child(ch)
+		ch.queue_free()
+	var is_armed: bool = (
+		not _busy
+		and has_cp
+		and str(_armed_confirm.get("key", "")) == "rollback_checkpoint"
+	)
+	_rollback_confirm_host.visible = is_armed
+	if is_armed:
+		_render_inline_confirm(
+			_rollback_confirm_host,
+			"rollback_checkpoint",
+			func() -> void:
+				rollback_checkpoint_requested.emit()
+		)
 
 
 func _style_wood_action(
@@ -1512,6 +1716,7 @@ func _render_inline_confirm(parent: Control, confirm_key: String, on_commit: Cal
 	cancel_btn.pressed.connect(
 		func() -> void:
 			_armed_confirm.clear()
+			_update_rollback_controls()
 			_rebuild_active_tab()
 	)
 	TooltipLayer.set_tip(cancel_btn, _t("ui.god.confirm_cancel_tip", {}, "Cancel without making changes"))
@@ -1532,6 +1737,7 @@ func _render_inline_confirm(parent: Control, confirm_key: String, on_commit: Cal
 			if _busy:
 				return
 			_armed_confirm.clear()
+			_update_rollback_controls()
 			on_commit.call()
 			_rebuild_active_tab()
 	)
@@ -1596,7 +1802,7 @@ func _build_shell() -> void:
 	_btn_branch_save = Button.new()
 	_btn_branch_save.name = "BtnBranchSave"
 	_btn_branch_save.text = ""
-	_btn_branch_save.icon = _icon("badge_branch_save", "badge_war_banner")
+	_btn_branch_save.icon = _icon("badge_war_banner")
 	_btn_branch_save.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_btn_branch_save.focus_mode = Control.FOCUS_ALL
 	_W.style_chrome_btn(_btn_branch_save, Vector2(30, 30))
@@ -1718,6 +1924,7 @@ func _build_shell() -> void:
 			func() -> void:
 				_active_tab = cap_idx
 				_armed_confirm.clear()
+				_update_rollback_controls()
 				_update_tab_styles()
 				_rebuild_active_tab()
 		)
@@ -1743,6 +1950,56 @@ func _build_shell() -> void:
 	_body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_col.add_theme_constant_override(&"separation", 6)
 	_body_scroll.add_child(_body_col)
+
+	# Compact Divine Checkpoint Cooldown Warning strip + One-Click Rollback button (Backlog #10)
+	_checkpoint_warn_banner = _W.panel(
+		root_col,
+		_W.sb(Color("#472C14"), Color("#D99B38"), 1, 3, 7.0, 3.0),
+		"CheckpointCooldownWarnBanner"
+	)
+	_checkpoint_warn_banner.visible = false
+	_checkpoint_warn_banner.clip_contents = true
+	_checkpoint_warn_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cpw_row := _W.hbox(_checkpoint_warn_banner, 5, "CheckpointWarnRow", true)
+	var cpw_ic := _W.tex_rect(
+		cpw_row,
+		_icon("badge_warn_brass"),
+		Vector2(13, 13),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"CheckpointWarnIcon"
+	)
+	cpw_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cpw_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_checkpoint_warn_lbl = Label.new()
+	_checkpoint_warn_lbl.name = "CheckpointCooldownWarnLabel"
+	_checkpoint_warn_lbl.custom_minimum_size = Vector2(260.0, 0.0)
+	_checkpoint_warn_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_checkpoint_warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_checkpoint_warn_lbl.add_theme_font_size_override(&"font_size", 11)
+	_checkpoint_warn_lbl.add_theme_color_override(&"font_color", Color("#FFE5A8"))
+	cpw_row.add_child(_checkpoint_warn_lbl)
+
+	_btn_rollback_decree = Button.new()
+	_btn_rollback_decree.name = "BtnRollbackDecree"
+	_btn_rollback_decree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_rollback_decree.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_btn_rollback_decree.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_style_wood_action(_btn_rollback_decree, "badge_clock_step", 0.0, 28.0, true)
+	_btn_rollback_decree.add_theme_font_size_override(&"font_size", 11)
+	_btn_rollback_decree.pressed.connect(
+		func() -> void:
+			if _busy or _latest_checkpoint_meta.is_empty():
+				return
+			_arm_rollback_confirm()
+	)
+	root_col.add_child(_btn_rollback_decree)
+
+	_rollback_confirm_host = VBoxContainer.new()
+	_rollback_confirm_host.name = "RollbackConfirmHost"
+	_rollback_confirm_host.visible = false
+	_rollback_confirm_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rollback_confirm_host.add_theme_constant_override(&"separation", 4)
+	root_col.add_child(_rollback_confirm_host)
 
 	# Pinned Reply Strip footer
 	_reply_panel = PanelContainer.new()
@@ -2019,6 +2276,7 @@ func _update_chrome_labels() -> void:
 			b.text = _t(tab_key, {}, str(spec.get("fb", "")))
 			b.accessibility_name = b.text
 			TooltipLayer.set_tip(b, b.text)
+	_update_rollback_controls()
 	_update_tab_styles()
 
 

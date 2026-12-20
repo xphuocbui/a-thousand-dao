@@ -279,6 +279,7 @@ static func scar(
 		p.site["scar"] = clampf(
 			float(p.site.get("scar", 1.0)) * (1.0 + eff_d), 0.0, float(scar_cfg.get("site_scar_max", 1.5))
 		)
+	db.bump_places_version()
 	TalentPlace.invalidate_place_q(db, place_id)
 	var scar_cause: String = cause.strip_edges()
 	var scar_key: String = "history.land_scar_simple" if scar_cause == "" else "history.land_scar"

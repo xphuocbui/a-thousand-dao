@@ -539,23 +539,24 @@ static func bootstrap_y1200(
 		# Do NOT log synthetic chronicle events into WorldDB.events during Y1200 worldgen;
 		# worldgen holds only authored historical chronicle events, and stage/climax events
 		# fire naturally once seasonal ticking starts.
-		active.append(
-			{
-				"arc_id": arc_id,
-				"family": fam_id,
-				"variant_id": str(variant.get("id", "")),
-				"stage": init_stage,
-				"state": STATE_ACTIVE,
-				"roles": {"lead_a": pid_a, "lead_b": pid_b},
-				"place_id": place_id,
-				"seeded_season": entered_s,
-				"stage_entered_season": entered_s,
-				"next_eligible_season": next_elig_s,
-				"stage_max_seasons": stage_max,
-				"cause_ref": "bootstrap_y1200",
-				"last_event_id": "",
-			}
-		)
+		var boot_arc := {
+			"arc_id": arc_id,
+			"family": fam_id,
+			"variant_id": str(variant.get("id", "")),
+			"stage": init_stage,
+			"state": STATE_ACTIVE,
+			"roles": {"lead_a": pid_a, "lead_b": pid_b},
+			"place_id": place_id,
+			"seeded_season": entered_s,
+			"stage_entered_season": entered_s,
+			"next_eligible_season": next_elig_s,
+			"stage_max_seasons": stage_max,
+			"cause_ref": "bootstrap_y1200",
+			"last_event_id": "",
+		}
+		if fam_id == "relic_scramble" or fam_id == "hermit_inheritance":
+			_resolve_arc_relic(db, boot_arc, arc_id, fam_id, place_id, pid_a, pid_b)
+		active.append(boot_arc)
 		seeded += 1
 		# Advance cursors past already-claimed entries so loop stays amortized O(N).
 		while all_cursor < eligible_all.size() and used_pids.has(eligible_all[all_cursor]):
@@ -670,6 +671,14 @@ static func seed_arc_for(
 				seed_pl_id, false, false, _DEFAULT_REVEAL_ATTITUDE, seed_empty_prot
 			)
 
+	var seed_item_id: String = ""
+	var seed_item_name: String = ""
+	var seed_relic_tmp: Dictionary = {}
+	if fam_id == "relic_scramble" or fam_id == "hermit_inheritance":
+		var rinfo_s: Dictionary = _resolve_arc_relic(db, seed_relic_tmp, arc_id, fam_id, place_id, pid_a, pid_b)
+		seed_item_id = str(rinfo_s.get("item_id", ""))
+		seed_item_name = str(rinfo_s.get("item_name", ""))
+
 	var ev_id: String = _log_arc_stage_event(
 		db,
 		people_tbl,
@@ -686,7 +695,12 @@ static func seed_arc_for(
 		pid_b,
 		place_id,
 		cause_ref,
-		{}
+		{},
+		"",
+		null,
+		null,
+		seed_item_id,
+		seed_item_name
 	)
 	_reset_agent_life_beat_rec(db, people_tbl.get(pid_a, null), pid_a, eff_abs)
 	_reset_agent_life_beat_rec(db, people_tbl.get(pid_b, null), pid_b, eff_abs)
@@ -710,6 +724,9 @@ static func seed_arc_for(
 		"cause_ref": cause_ref,
 		"last_event_id": ev_id,
 	}
+	if seed_item_name != "":
+		arc_entry["item_id"] = seed_item_id
+		arc_entry["item_name"] = seed_item_name
 	active.append(arc_entry)
 	arcs_rec["active"] = active
 	arcs_rec["next_arc_seq"] = next_seq + 1
@@ -1183,6 +1200,88 @@ static func tick_season(
 			var fam_id: String = str(arc.get("family", ""))
 			var variant: Dictionary = _lookup_variant_fast(variants_by_fam, fam_id, str(arc.get("variant_id", "")))
 			var place_id: String = str(arc.get("place_id", ""))
+			var cur_stage_fb: int = clampi(int(arc.get("stage", 1)), 1, 4)
+			var can_pivot_climax: bool = (
+				cur_stage_fb >= 2
+				and ((fb_reason == "actor_died" and survivor_id != "") or fb_reason == "timeout")
+			)
+			if can_pivot_climax:
+				var pv_item_id: String = ""
+				var pv_item_name: String = ""
+				if fam_id == "relic_scramble" or fam_id == "hermit_inheritance":
+					var rinfo_pv: Dictionary = _resolve_arc_relic(db, arc, arc_id, fam_id, place_id, lead_a, lead_b)
+					pv_item_id = str(rinfo_pv.get("item_id", ""))
+					pv_item_name = str(rinfo_pv.get("item_name", ""))
+				var pa_pv: Dictionary = pa_v as Dictionary if pa_v is Dictionary else {}
+				var pb_pv: Dictionary = pb_v as Dictionary if pb_v is Dictionary else {}
+				var pivot_place_p1: String = place_id
+				if survivor_id != "":
+					var sv_rec_v: Variant = people_tbl.get(survivor_id, null)
+					if sv_rec_v is Dictionary:
+						var sv_loc: String = str((sv_rec_v as Dictionary).get("location_id", "")).strip_edges()
+						if sv_loc != "" and (places_tbl.has(sv_loc) or places_tbl.is_empty()):
+							pivot_place_p1 = sv_loc
+				var pv_eid: String = _log_arc_pivot_climax_event(
+					db,
+					people_tbl,
+					places_tbl,
+					year,
+					season,
+					arc_id,
+					fam_id,
+					variant,
+					fb_reason,
+					survivor_id,
+					fallen_id,
+					lead_a,
+					lead_b,
+					pa_pv,
+					pb_pv,
+					pivot_place_p1,
+					str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+					str(title_fb_by_fam.get(fam_id, "")),
+					cur_stage_fb,
+					pv_item_id,
+					pv_item_name
+				)
+				if pv_eid != "":
+					event_ids.append(pv_eid)
+				if a_alive:
+					_mark_milestone_if_unset(db, pa_pv, lead_a)
+				if b_alive:
+					_mark_milestone_if_unset(db, pb_pv, lead_b)
+				_record_arc_in_world_ledgers(
+					db, arc, arc_id, fam_id, lead_a, lead_b, pa_pv, pb_pv, pivot_place_p1, year, season, spy, pv_eid
+				)
+				var pv_winner: String = survivor_id if (fb_reason == "actor_died" and survivor_id != "") else ""
+				var pv_loser: String = fallen_id if (fb_reason == "actor_died" and fallen_id != "") else ""
+				_record_arc_memories_and_drift(
+					db, gd, fam_id, 4, pv_winner != "", false, fb_reason == "actor_died", pv_winner, pv_loser,
+					lead_a, lead_b, pa_pv, pb_pv, pivot_place_p1, pv_eid, year, season, abs_season, arc, pv_item_id, pv_item_name
+				)
+				_release_pair_claims(claims, arc_id, lead_a, lead_b)
+				_clear_agent_arc_id_rec(db, pa_v, lead_a, arc_id)
+				_clear_agent_arc_id_rec(db, pb_v, lead_b, arc_id)
+				if a_alive:
+					_reset_agent_life_beat_rec(db, pa_v, lead_a, abs_season)
+				if b_alive:
+					_reset_agent_life_beat_rec(db, pb_v, lead_b, abs_season)
+				if lead_a != "" and lead_b != "":
+					var exp_pv: int = abs_season + pair_cd
+					pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_pv
+					if min_pcd <= 0 or exp_pv < min_pcd:
+						min_pcd = exp_pv
+				_push_recent_closed(recent_closed, arc_id, closed_cap)
+				if survivor_id != "" and fb_reason == "actor_died":
+					if rip_pfx_h < 0:
+						rip_pfx_h = RngUtils.stable_hash("arc_rip:%s:%d:" % [seed_str, abs_season])
+					_maybe_queue_fallback_ripple(
+						pending_ripples, variant, fb_reason, survivor_id, pivot_place_p1, pv_eid if pv_eid != "" else arc_id,
+						seed_str, abs_season, arc_id, local_rng, rip_pfx_h
+					)
+				resolved_count += 1
+				continue
+
 			_release_pair_claims(claims, arc_id, lead_a, lead_b)
 			_clear_agent_arc_id_rec(db, pa_v, lead_a, arc_id)
 			_clear_agent_arc_id_rec(db, pb_v, lead_b, arc_id)
@@ -1209,7 +1308,7 @@ static func tick_season(
 				place_id,
 				str(arc.get("last_event_id", arc.get("cause_ref", ""))),
 				str(title_fb_by_fam.get(fam_id, "")),
-				clampi(int(arc.get("stage", 1)), 1, 4)
+				cur_stage_fb
 			)
 			if fb_eid != "":
 				event_ids.append(fb_eid)
@@ -1340,36 +1439,69 @@ static func tick_season(
 			var vid_sp: String = str(arc.get("variant_id", ""))
 			var var_sp: Dictionary = _lookup_variant_fast(variants_by_fam, fam_id_sp, vid_sp)
 			var outcome_sp: String = _soft_pivot_outcome_tag(fam_id_sp)
-			var sp_eid: String = _log_arc_fallback_event(
-				db,
-				people_tbl,
-				places_tbl,
-				year,
-				season,
-				arc_id,
-				fam_id_sp,
-				var_sp,
-				"soft_pivot",
-				lead_a,
-				lead_b,
-				lead_a,
-				lead_b,
-				pivot_place,
-				str(arc.get("last_event_id", arc.get("cause_ref", ""))),
-				str(title_fb_by_fam.get(fam_id_sp, "")),
-				cur_stage,
-				outcome_sp
-			)
+			var sp_item_id: String = ""
+			var sp_item_name: String = ""
+			if fam_id_sp == "relic_scramble" or fam_id_sp == "hermit_inheritance":
+				var rinfo_sp: Dictionary = _resolve_arc_relic(db, arc, arc_id, fam_id_sp, pivot_place, lead_a, lead_b)
+				sp_item_id = str(rinfo_sp.get("item_id", ""))
+				sp_item_name = str(rinfo_sp.get("item_name", ""))
+			var sp_eid: String
+			if cur_stage >= 2:
+				sp_eid = _log_arc_pivot_climax_event(
+					db,
+					people_tbl,
+					places_tbl,
+					year,
+					season,
+					arc_id,
+					fam_id_sp,
+					var_sp,
+					"soft_pivot",
+					lead_a,
+					lead_b,
+					lead_a,
+					lead_b,
+					pa,
+					pb,
+					pivot_place,
+					str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+					str(title_fb_by_fam.get(fam_id_sp, "")),
+					cur_stage,
+					sp_item_id,
+					sp_item_name,
+					outcome_sp
+				)
+			else:
+				sp_eid = _log_arc_fallback_event(
+					db,
+					people_tbl,
+					places_tbl,
+					year,
+					season,
+					arc_id,
+					fam_id_sp,
+					var_sp,
+					"soft_pivot",
+					lead_a,
+					lead_b,
+					lead_a,
+					lead_b,
+					pivot_place,
+					str(arc.get("last_event_id", arc.get("cause_ref", ""))),
+					str(title_fb_by_fam.get(fam_id_sp, "")),
+					cur_stage,
+					outcome_sp
+				)
 			if sp_eid != "":
 				event_ids.append(sp_eid)
-			if cur_stage >= 3:
+			if cur_stage >= 2:
 				_mark_milestone_if_unset(db, pa, lead_a)
 				_mark_milestone_if_unset(db, pb, lead_b)
 				_record_arc_in_world_ledgers(
 					db, arc, arc_id, fam_id_sp, lead_a, lead_b, pa, pb, pivot_place, year, season, spy, sp_eid
 				)
 				_record_arc_memories_and_drift(
-					db, gd, fam_id_sp, 4, false, false, false, "", "", lead_a, lead_b, pa, pb, pivot_place, sp_eid, year, season, abs_season
+					db, gd, fam_id_sp, 4, false, false, false, "", "", lead_a, lead_b, pa, pb, pivot_place, sp_eid, year, season, abs_season, arc, sp_item_id, sp_item_name
 				)
 				var pa_sp_ref: Variant = people_tbl.get(lead_a, null)
 				if pa_sp_ref is Dictionary:
@@ -1389,7 +1521,10 @@ static func tick_season(
 					min_pcd = exp_sp
 			_push_recent_closed(recent_closed, arc_id, closed_cap)
 			soft_pivot_count += 1
-			fallback_count += 1
+			if cur_stage >= 2:
+				resolved_count += 1
+			else:
+				fallback_count += 1
 			surv_arcs[s_idx] = null
 			closed_in_p2 += 1
 			continue
@@ -1421,6 +1556,12 @@ static func tick_season(
 			var s1_tie: String = smeta1["tie_effect"] as String
 			var s1_ev_type: String = smeta1["ev_type"] as String
 			var s1_cause: String = str(arc.get("cause_ref", ""))
+			var s1_item_id: String = ""
+			var s1_item_name: String = ""
+			if fam_id_s1 == "relic_scramble" or fam_id_s1 == "hermit_inheritance":
+				var rinfo_s1: Dictionary = _resolve_arc_relic(db, arc, arc_id, fam_id_s1, place_id, lead_a, lead_b)
+				s1_item_id = str(rinfo_s1.get("item_id", ""))
+				s1_item_name = str(rinfo_s1.get("item_name", ""))
 			var s1_eid: String = _log_arc_stage_event_fast(
 				db,
 				places_tbl,
@@ -1447,7 +1588,9 @@ static func tick_season(
 				0.5,
 				0.0,
 				false,
-				false
+				false,
+				s1_item_id,
+				s1_item_name
 			)
 			if s1_eid != "":
 				event_ids.append(s1_eid)
@@ -1604,6 +1747,15 @@ static func tick_season(
 					promoted_pids.append(winner_id)
 				_mark_milestone_if_unset(db, pa if a_won else pb, winner_id, true)
 
+		var stg_item_id: String = ""
+		var stg_item_name: String = ""
+		if fam_id == "relic_scramble" or fam_id == "hermit_inheritance":
+			var rinfo_stg: Dictionary = _resolve_arc_relic(db, arc, arc_id, fam_id, place_id, lead_a, lead_b)
+			stg_item_id = str(rinfo_stg.get("item_id", ""))
+			stg_item_name = str(rinfo_stg.get("item_name", ""))
+		var is_lethal_mid_climax: bool = is_lethal and target_stage >= 2 and target_stage < 4
+		var eff_ev_type: String = "arc_climax" if is_lethal_mid_climax else ev_type
+
 		# Commit stage chronicle event first (so cause_ref exists for replay, death & WorldLedgers).
 		var stage_eid: String = _log_arc_stage_event_fast(
 			db,
@@ -1615,7 +1767,7 @@ static func tick_season(
 			resolved_vid,
 			str(vmeta.get("title_key", "")),
 			smeta,
-			ev_type,
+			eff_ev_type,
 			target_stage,
 			lead_a,
 			lead_b,
@@ -1631,7 +1783,10 @@ static func tick_season(
 			chance_a,
 			roll_v,
 			is_upset,
-			talisman_saved
+			talisman_saved,
+			stg_item_id,
+			stg_item_name,
+			is_lethal_mid_climax
 		)
 		if stage_eid != "":
 			event_ids.append(stage_eid)
@@ -1665,9 +1820,10 @@ static func tick_season(
 			_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, lead_a, lead_b, stage_eid, abs_season, player_id, tie_queue_box, pa, pb)
 
 		# Record structured memories & bounded trait evolution on climaxes, betrayals, relic claims, and duels.
+		var mem_stage_num: int = 4 if is_lethal_mid_climax else target_stage
 		_record_arc_memories_and_drift(
-			db, gd, fam_id, target_stage, has_duel, is_upset, is_lethal, winner_id, loser_id,
-			lead_a, lead_b, pa, pb, place_id, stage_eid, year, season, abs_season
+			db, gd, fam_id, mem_stage_num, has_duel, is_upset, is_lethal, winner_id, loser_id,
+			lead_a, lead_b, pa, pb, place_id, stage_eid, year, season, abs_season, arc, stg_item_id, stg_item_name
 		)
 		var pa_ref: Variant = people_tbl.get(lead_a, null)
 		if pa_ref is Dictionary:
@@ -1677,11 +1833,10 @@ static func tick_season(
 			pb = pb_ref as Dictionary
 
 		# State transition after stage execution:
-		# - Any Stage-4 climax (lethal OR non-lethal) resolves cleanly to `RESOLVED` in ONE step,
-		#   recording the milestone in `WorldLedgers` and releasing claims immediately (zero limbo!).
-		# - Mid-arc fatality (Stage < 4) resolves via `FALLBACK_RESOLVED`.
+		# - Any Stage-4 climax (lethal OR non-lethal) OR lethal Stage-2/3 duel climax resolves cleanly
+		#   to `RESOLVED` in ONE step, recording the milestone in `WorldLedgers` and releasing claims.
 		# - Mid-arc non-lethal beat advances to `target_stage` (`2` or `3`).
-		if target_stage >= 4:
+		if target_stage >= 4 or is_lethal_mid_climax:
 			if not is_lethal:
 				_mark_milestone_if_unset(db, pa, lead_a)
 				_mark_milestone_if_unset(db, pb, lead_b)
@@ -1700,18 +1855,26 @@ static func tick_season(
 			if min_pcd <= 0 or exp_r4 < min_pcd:
 				min_pcd = exp_r4
 			_push_recent_closed(recent_closed, arc_id, closed_cap)
-			var r_ch_4: float = smeta["ripple_chance"] as float
-			if r_ch_4 > 0.0:
-				var r_fam_4: String = smeta["ripple_family"] as String
-				if r_fam_4 != "":
-					if rip_pfx_h < 0:
-						rip_pfx_h = RngUtils.stable_hash("arc_rip:%s:%d:" % [seed_str, abs_season])
-					local_rng.seed = RngUtils.stable_hash_continue(rip_pfx_h, arc_id + ":stage")
-					if local_rng.randf() < r_ch_4:
-						var rip_primary: String = winner_id if (is_lethal and winner_id != "") else lead_a
-						pending_ripples.append(
-							{"family": r_fam_4, "primary_pid": rip_primary, "place_id": place_id, "cause_ref": stage_eid if stage_eid != "" else arc_id}
-						)
+			if is_lethal_mid_climax:
+				if rip_pfx_h < 0:
+					rip_pfx_h = RngUtils.stable_hash("arc_rip:%s:%d:" % [seed_str, abs_season])
+				_maybe_queue_fallback_ripple(
+					pending_ripples, variant, "actor_died", winner_id, place_id, stage_eid if stage_eid != "" else arc_id,
+					seed_str, abs_season, arc_id, local_rng, rip_pfx_h
+				)
+			else:
+				var r_ch_4: float = smeta["ripple_chance"] as float
+				if r_ch_4 > 0.0:
+					var r_fam_4: String = smeta["ripple_family"] as String
+					if r_fam_4 != "":
+						if rip_pfx_h < 0:
+							rip_pfx_h = RngUtils.stable_hash("arc_rip:%s:%d:" % [seed_str, abs_season])
+						local_rng.seed = RngUtils.stable_hash_continue(rip_pfx_h, arc_id + ":stage")
+						if local_rng.randf() < r_ch_4:
+							var rip_primary: String = winner_id if (is_lethal and winner_id != "") else lead_a
+							pending_ripples.append(
+								{"family": r_fam_4, "primary_pid": rip_primary, "place_id": place_id, "cause_ref": stage_eid if stage_eid != "" else arc_id}
+							)
 			resolved_count += 1
 			surv_arcs[s_idx] = null
 			closed_in_p2 += 1
@@ -2391,26 +2554,35 @@ static func _commit_in_tick_arc(
 			)
 
 	var vid_s: String = str(variant.get("id", ""))
+	var tk_item_id: String = ""
+	var tk_item_name: String = ""
+	var tk_relic_tmp: Dictionary = {}
+	if fam_id == "relic_scramble" or fam_id == "hermit_inheritance":
+		var rinfo_tk: Dictionary = _resolve_arc_relic(db, tk_relic_tmp, arc_id, fam_id, place_id, pid_a, pid_b)
+		tk_item_id = str(rinfo_tk.get("item_id", ""))
+		tk_item_name = str(rinfo_tk.get("item_name", ""))
 	if not already_colocated:
 		# Defer Stage-1 beat & tie until converging leads meet settled at the same place (P1-A).
-		active_out.append(
-			{
-				"arc_id": arc_id,
-				"family": fam_id,
-				"variant_id": vid_s,
-				"stage": 1,
-				"stage1_pending": true,
-				"state": STATE_ACTIVE,
-				"roles": {"lead_a": pid_a, "lead_b": pid_b},
-				"place_id": place_id,
-				"seeded_season": abs_season,
-				"stage_entered_season": abs_season,
-				"next_eligible_season": abs_season,
-				"stage_max_seasons": stage_max,
-				"cause_ref": cause_ref,
-				"last_event_id": "",
-			}
-		)
+		var pend_arc := {
+			"arc_id": arc_id,
+			"family": fam_id,
+			"variant_id": vid_s,
+			"stage": 1,
+			"stage1_pending": true,
+			"state": STATE_ACTIVE,
+			"roles": {"lead_a": pid_a, "lead_b": pid_b},
+			"place_id": place_id,
+			"seeded_season": abs_season,
+			"stage_entered_season": abs_season,
+			"next_eligible_season": abs_season,
+			"stage_max_seasons": stage_max,
+			"cause_ref": cause_ref,
+			"last_event_id": "",
+		}
+		if tk_item_name != "":
+			pend_arc["item_id"] = tk_item_id
+			pend_arc["item_name"] = tk_item_name
+		active_out.append(pend_arc)
 		return {"ok": true, "arc_id": arc_id, "event_id": ""}
 
 	var ev_id: String
@@ -2448,7 +2620,9 @@ static func _commit_in_tick_arc(
 			0.5,
 			0.0,
 			false,
-			false
+			false,
+			tk_item_id,
+			tk_item_name
 		)
 	else:
 		var stage_def: Dictionary = (
@@ -2478,7 +2652,9 @@ static func _commit_in_tick_arc(
 			{},
 			str(title_fb_by_fam.get(fam_id, "")),
 			pa,
-			pb
+			pb,
+			tk_item_id,
+			tk_item_name
 		)
 		tie_eff = str(stage_def.get("tie_effect", "")).strip_edges()
 	if tie_eff != "" and ties_on:
@@ -2486,23 +2662,25 @@ static func _commit_in_tick_arc(
 	_reset_agent_life_beat_rec(db, pa, pid_a, abs_season)
 	_reset_agent_life_beat_rec(db, pb, pid_b, abs_season)
 
-	active_out.append(
-		{
-			"arc_id": arc_id,
-			"family": fam_id,
-			"variant_id": vid_s,
-			"stage": 1,
-			"state": STATE_ACTIVE,
-			"roles": {"lead_a": pid_a, "lead_b": pid_b},
-			"place_id": place_id,
-			"seeded_season": abs_season,
-			"stage_entered_season": abs_season,
-			"next_eligible_season": abs_season + stage_cd,
-			"stage_max_seasons": stage_max,
-			"cause_ref": cause_ref,
-			"last_event_id": ev_id,
-		}
-	)
+	var act_arc := {
+		"arc_id": arc_id,
+		"family": fam_id,
+		"variant_id": vid_s,
+		"stage": 1,
+		"state": STATE_ACTIVE,
+		"roles": {"lead_a": pid_a, "lead_b": pid_b},
+		"place_id": place_id,
+		"seeded_season": abs_season,
+		"stage_entered_season": abs_season,
+		"next_eligible_season": abs_season + stage_cd,
+		"stage_max_seasons": stage_max,
+		"cause_ref": cause_ref,
+		"last_event_id": ev_id,
+	}
+	if tk_item_name != "":
+		act_arc["item_id"] = tk_item_id
+		act_arc["item_name"] = tk_item_name
+	active_out.append(act_arc)
 	return {"ok": true, "arc_id": arc_id, "event_id": ev_id}
 
 
@@ -4054,6 +4232,224 @@ static func _apply_stage_tie_effect(
 # --- Bilingual Chronicle Logging Helpers ----------------------------------------------------------
 
 
+const _ARC_RELIC_PREFIXES: PackedStringArray = [
+	"Azure", "Crimson", "Starlight", "Void", "Frost", "Thunder", "Gilded", "Moonlit",
+	"Obsidian", "Spirit", "Cloud", "Celestial",
+]
+const _ARC_RELIC_CORES: PackedStringArray = [
+	"Jade", "Lotus", "Phoenix", "Dragon", "Bronze", "Crystal", "Amber", "Cinnabar",
+	"Silver", "Coral", "Crane", "Tortoise",
+]
+const _ARC_RELIC_SUFFIXES: PackedStringArray = [
+	"Mirror", "Bell", "Cauldron", "Seal", "Blade", "Sword",
+	"Pagoda", "Banner",
+]
+
+
+static func _resolve_arc_relic(
+	db: WorldDB,
+	arc: Dictionary,
+	arc_id: String,
+	fam_id: String,
+	place_id: String,
+	lead_a: String,
+	lead_b: String
+) -> Dictionary:
+	if fam_id != "relic_scramble" and fam_id != "hermit_inheritance":
+		return {"item_id": "", "item_name": ""}
+	var ex_name: String = str(arc.get("item_name", "")).strip_edges()
+	var ex_id: String = str(arc.get("item_id", "")).strip_edges()
+	if ex_name != "":
+		return {"item_id": ex_id, "item_name": ex_name}
+
+	var picked_id: String = ""
+	var picked_name: String = ""
+	if db != null:
+		var items_tbl: Dictionary = db.table_view("items")
+		var relics: Array = db.relic_items()
+		if not relics.is_empty():
+			var local_cands: Array[String] = []
+			var unclaimed_cands: Array[String] = []
+			for raw_it in relics:
+				if not (raw_it is Dictionary):
+					continue
+				var it: Dictionary = raw_it as Dictionary
+				var rid: String = str(it.get("id", "")).strip_edges()
+				var iname: String = str(it.get("name", "")).strip_edges()
+				if rid == "" or iname == "":
+					continue
+				var owner_s: String = str(it.get("owner_id", "")).strip_edges()
+				var loc_s: String = str(it.get("location_id", it.get("place_id", ""))).strip_edges()
+				if (owner_s != "" and (owner_s == lead_a or owner_s == lead_b)) or (place_id != "" and loc_s == place_id):
+					local_cands.append(rid)
+				elif owner_s == "":
+					unclaimed_cands.append(rid)
+			var pool: Array[String] = local_cands if not local_cands.is_empty() else unclaimed_cands
+			if not pool.is_empty():
+				pool.sort()
+				var idx: int = int(RngUtils.stable_hash("arc_relic_pick:" + arc_id) % pool.size())
+				picked_id = pool[idx]
+				picked_name = str((items_tbl[picked_id] as Dictionary).get("name", "")).strip_edges()
+
+	if picked_name == "":
+		var h: int = int(RngUtils.stable_hash("arc_relic_syn:" + arc_id))
+		var p_s: String = _ARC_RELIC_PREFIXES[posmod(h, _ARC_RELIC_PREFIXES.size())]
+		var c_s: String = _ARC_RELIC_CORES[posmod(int(h >> 8), _ARC_RELIC_CORES.size())]
+		var s_s: String = _ARC_RELIC_SUFFIXES[posmod(int(h >> 16), _ARC_RELIC_SUFFIXES.size())]
+		if c_s == p_s:
+			picked_name = "%s %s" % [p_s, s_s]
+		else:
+			picked_name = "%s %s %s" % [p_s, c_s, s_s]
+
+	if not arc.is_empty():
+		arc["item_id"] = picked_id
+		arc["item_name"] = picked_name
+	return {"item_id": picked_id, "item_name": picked_name}
+
+
+static func _pivot_climax_outcome_tag(fam_id: String, reason: String) -> String:
+	if fam_id == "relic_scramble" or fam_id == "hermit_inheritance":
+		return "unclaimed_spoil_grab"
+	if fam_id == "blood_vendetta":
+		return "bitter_vendetta_pivot"
+	if fam_id == "mentor_betrayal":
+		return "public_renunciation_climax"
+	if fam_id == "forbidden_bond":
+		return "grief_enlightenment_climax" if reason == "actor_died" else "parted_vow_climax"
+	return "grief_enlightenment_climax" if reason == "actor_died" else "distant_reckoning_climax"
+
+
+static func _log_arc_pivot_climax_event(
+	db: WorldDB,
+	people_tbl: Dictionary,
+	places_tbl: Dictionary,
+	year: int,
+	season: int,
+	arc_id: String,
+	fam_id: String,
+	variant: Dictionary,
+	reason: String,
+	survivor_id: String,
+	fallen_id: String,
+	lead_a: String,
+	lead_b: String,
+	pa: Dictionary,
+	pb: Dictionary,
+	place_id: String,
+	cause_ref: String,
+	title_fb_opt: String = "",
+	stage_num: int = 2,
+	item_id: String = "",
+	item_name: String = "",
+	soft_pivot_outcome: String = ""
+) -> String:
+	var pl_v: Variant = places_tbl.get(place_id, null) if place_id != "" else null
+	var place_name: String = str((pl_v as Dictionary).get("name", place_id)) if pl_v is Dictionary else place_id
+	var name_a: String = str(pa.get("name", lead_a)) if not pa.is_empty() else lead_a
+	var name_b: String = str(pb.get("name", lead_b)) if not pb.is_empty() else lead_b
+	var arc_title_fb: String = title_fb_opt if title_fb_opt != "" else fam_id.replace("_", " ").capitalize()
+	var pivot_outcome: String = _pivot_climax_outcome_tag(fam_id, reason)
+	var vid_s: String = str(variant.get("id", ""))
+	var is_mentor_bet: bool = fam_id == "mentor_betrayal"
+
+	var actor_id: String
+	var target_id: String
+	if reason == "actor_died" and survivor_id != "":
+		# When one lead died, ALWAYS bind (actor = living survivor, target = fallen lead) across EVERY arc family,
+		# including `mentor_betrayal` (NEVER "After {living master} fell, {dead disciple} brought...").
+		actor_id = survivor_id
+		target_id = fallen_id if fallen_id != "" else (lead_b if survivor_id == lead_a else lead_a)
+	elif is_mentor_bet:
+		actor_id = lead_b
+		target_id = lead_a
+	else:
+		actor_id = survivor_id if survivor_id != "" else lead_a
+		target_id = fallen_id if (survivor_id != "" and fallen_id != "") else lead_b
+	var actor_name: String = name_b if actor_id == lead_b else name_a
+	var target_name: String = name_a if target_id == lead_a else name_b
+
+	var text_fb: String
+	if reason == "actor_died":
+		if item_name != "":
+			text_fb = "After %s fell, %s claimed %s at %s, bringing \"%s\" to a stark climax." % [target_name, actor_name, item_name, place_name, arc_title_fb]
+		else:
+			text_fb = "After %s fell, %s brought \"%s\" to a bitter climax at %s." % [target_name, actor_name, arc_title_fb, place_name]
+	else:
+		if item_name != "":
+			text_fb = "At %s, %s seized %s decisively over %s, closing \"%s\" in a dramatic climax." % [place_name, actor_name, item_name, target_name, arc_title_fb]
+		else:
+			text_fb = "At %s, %s brought \"%s\" with %s to a decisive local climax." % [place_name, actor_name, arc_title_fb, target_name]
+
+	var ppl: Array = []
+	if actor_id != "":
+		ppl.append(actor_id)
+	if target_id != "" and target_id != actor_id:
+		ppl.append(target_id)
+	var ev_items: Array = []
+	if item_id != "" and db != null and db.table_view("items").has(item_id):
+		ev_items.append(item_id)
+
+	var winner_for_prose: String = survivor_id if reason == "actor_died" else ""
+	var data: Dictionary = {
+		"arc_id": arc_id,
+		"family": fam_id,
+		"variant_id": vid_s,
+		"stage": 4,
+		"origin_stage": clampi(stage_num, 1, 4),
+		"arc_title": arc_title_fb,
+		"arc_title_key": str(variant.get("title_key", "")),
+		"a": lead_a,
+		"b": lead_b,
+		"actor_id": actor_id,
+		"target_id": target_id,
+		"place": place_id,
+		"resolved": true,
+		"pivot_climax": true,
+		"pivot_reason": reason,
+		"pivot_outcome": pivot_outcome,
+		"text_params": {"lead_a": name_a, "lead_b": name_b, "place": place_name},
+		"prose": _build_arc_stage_prose(
+			fam_id,
+			4,
+			vid_s,
+			pa,
+			pb,
+			name_a,
+			name_b,
+			place_id,
+			winner_for_prose != "",
+			lead_a,
+			lead_b,
+			winner_for_prose,
+			item_name,
+			survivor_id if (reason == "actor_died" and survivor_id != "") else ""
+		),
+	}
+	if reason == "soft_pivot":
+		data["soft_pivot"] = true
+		data["soft_pivot_outcome"] = soft_pivot_outcome if soft_pivot_outcome != "" else _soft_pivot_outcome_tag(fam_id)
+	if reason == "actor_died":
+		data["survivor"] = survivor_id
+		data["fallen"] = fallen_id
+	if item_id != "":
+		data["item_id"] = item_id
+	if item_name != "":
+		data["item_name"] = item_name
+	if cause_ref != "":
+		data["cause_ref"] = cause_ref
+
+	return db.log_event_owned(
+		year,
+		season,
+		"arc_climax",
+		text_fb,
+		ppl,
+		[place_id] if place_id != "" else [],
+		ev_items,
+		data
+	)
+
+
 static func _log_arc_stage_event_fast(
 	db: WorldDB,
 	places_tbl: Dictionary,
@@ -4080,8 +4476,12 @@ static func _log_arc_stage_event_fast(
 	chance_a: float,
 	roll_v: float,
 	is_upset: bool,
-	talisman_saved: bool
+	talisman_saved: bool,
+	item_id: String = "",
+	item_name: String = "",
+	is_pivot_climax: bool = false
 ) -> String:
+	var has_valid_item: bool = item_id != "" and db != null and db.table_view("items").has(item_id)
 	if WorldSimBackend.is_native_available() and not db.has_event_signal_listeners():
 		var np_e: Dictionary = _arc_ev_nat_params
 		np_e["mode"] = 0
@@ -4115,6 +4515,10 @@ static func _log_arc_stage_event_fast(
 		np_e["roll_v"] = roll_v
 		np_e["is_upset"] = is_upset
 		np_e["talisman_saved"] = talisman_saved
+		np_e["item_id"] = item_id
+		np_e["item_name"] = item_name
+		np_e["has_valid_item"] = has_valid_item
+		np_e["is_pivot_climax"] = is_pivot_climax
 		var nat_eid: Variant = WorldSimBackend.arc_stage_commit_native(np_e)
 		if nat_eid is String:
 			return nat_eid as String
@@ -4129,6 +4533,7 @@ static func _log_arc_stage_event_fast(
 	var arc_title_fb: String = title_fb if title_fb != "" else fam_id.replace("_", " ").capitalize()
 	var headline_key: String = smeta["headline_key"] as String
 	var beat_label_key: String = smeta["beat_label_key"] as String
+	var is_mentor_bet: bool = fam_id == "mentor_betrayal"
 
 	var text_fb: String
 	var data: Dictionary
@@ -4177,22 +4582,33 @@ static func _log_arc_stage_event_fast(
 			"text_key": headline_key,
 			"text_params": {"lead_a": name_a, "lead_b": name_b, "place": place_name},
 		}
-	if stage_num >= 4:
+	if is_mentor_bet:
+		data["actor_id"] = lead_b
+		data["target_id"] = lead_a
+	if stage_num >= 4 or is_pivot_climax:
 		data["resolved"] = true
+	if is_pivot_climax:
+		data["pivot_climax"] = true
+	if item_id != "":
+		data["item_id"] = item_id
+	if item_name != "":
+		data["item_name"] = item_name
 	if cause_ref != "":
 		data["cause_ref"] = cause_ref
 	data["prose"] = _build_arc_stage_prose(
-		fam_id, stage_num, variant_id, pa, pb, name_a, name_b, place_id, has_duel, lead_a, lead_b, winner_id
+		fam_id, stage_num, variant_id, pa, pb, name_a, name_b, place_id, has_duel, lead_a, lead_b, winner_id, item_name
 	)
 
+	var ev_ppl: Array = [lead_b, lead_a] if is_mentor_bet else [lead_a, lead_b]
+	var ev_items: Array = [item_id] if has_valid_item else []
 	return db.log_event_owned(
 		year,
 		season,
 		ev_type,
 		text_fb,
-		[lead_a, lead_b],
+		ev_ppl,
 		[place_id] if place_id != "" else [],
-		[],
+		ev_items,
 		data
 	)
 
@@ -4268,7 +4684,9 @@ static func _log_arc_stage_event(
 	duel_meta: Dictionary,
 	title_fb_opt: String = "",
 	pa_opt: Variant = null,
-	pb_opt: Variant = null
+	pb_opt: Variant = null,
+	item_id: String = "",
+	item_name: String = ""
 ) -> String:
 	var pa_v: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
 	var pb_v: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
@@ -4281,6 +4699,7 @@ static func _log_arc_stage_event(
 	var headline_key: String = str(stage_def.get("headline_key", ""))
 	var beat_label_key: String = str(stage_def.get("beat_label_key", ""))
 	var arc_title_fb: String = title_fb_opt if title_fb_opt != "" else fam_id.replace("_", " ").capitalize()
+	var is_mentor_bet: bool = fam_id == "mentor_betrayal"
 
 	var has_dm: bool = not duel_meta.is_empty()
 	var text_fb: String
@@ -4313,6 +4732,13 @@ static func _log_arc_stage_event(
 			"place": place_name,
 		},
 	}
+	if is_mentor_bet:
+		data["actor_id"] = lead_b
+		data["target_id"] = lead_a
+	if item_id != "":
+		data["item_id"] = item_id
+	if item_name != "":
+		data["item_name"] = item_name
 	if cause_ref != "":
 		data["cause_ref"] = cause_ref
 	if has_dm:
@@ -4334,17 +4760,20 @@ static func _log_arc_stage_event(
 		has_duel_dm,
 		lead_a,
 		lead_b,
-		dm_winner_id
+		dm_winner_id,
+		item_name
 	)
 
+	var ev_ppl: Array = [lead_b, lead_a] if is_mentor_bet else [lead_a, lead_b]
+	var ev_items: Array = [item_id] if (item_id != "" and db != null and db.table_view("items").has(item_id)) else []
 	return db.log_event_owned(
 		year,
 		season,
 		ev_type,
 		text_fb,
-		[lead_a, lead_b],
+		ev_ppl,
 		[place_id] if place_id != "" else [],
-		[],
+		ev_items,
 		data
 	)
 
@@ -4694,10 +5123,23 @@ static func _record_arc_memories_and_drift(
 	event_id: String,
 	year: int,
 	season: int,
-	abs_season: int
+	abs_season: int,
+	arc: Dictionary = {},
+	item_id: String = "",
+	item_name: String = ""
 ) -> void:
 	if db == null or event_id == "":
 		return
+	var arc_id_m: String = str(arc.get("arc_id", ""))
+	var relic_already_rec: bool = bool(arc.get("relic_claim_recorded", false))
+	var betrayal_already_rec: bool = bool(arc.get("betrayal_mem_recorded", false))
+	var eff_item_id: String = item_id if item_id != "" else str(arc.get("item_id", ""))
+	var eff_item_name: String = item_name if item_name != "" else str(arc.get("item_name", ""))
+	if (fam_id == "relic_scramble" or fam_id == "hermit_inheritance") and eff_item_name == "":
+		var rinfo_m: Dictionary = _resolve_arc_relic(db, arc, arc_id_m if arc_id_m != "" else event_id, fam_id, place_id, lead_a, lead_b)
+		eff_item_id = str(rinfo_m.get("item_id", ""))
+		eff_item_name = str(rinfo_m.get("item_name", ""))
+
 	if WorldSimBackend.is_native_available() and not db.has_event_signal_listeners():
 		var np_m: Dictionary = _arc_mem_nat_params
 		np_m["mode"] = 1
@@ -4727,9 +5169,19 @@ static func _record_arc_memories_and_drift(
 		np_m["year"] = year
 		np_m["season"] = season
 		np_m["abs_season"] = abs_season
+		np_m["arc_id"] = arc_id_m
+		np_m["item_id"] = eff_item_id
+		np_m["item_name"] = eff_item_name
+		np_m["relic_claim_recorded"] = relic_already_rec
+		np_m["betrayal_mem_recorded"] = betrayal_already_rec
 		var nat_md: Variant = WorldSimBackend.arc_stage_commit_native(np_m)
 		if nat_md is Dictionary:
 			var md_d: Dictionary = nat_md as Dictionary
+			if not arc.is_empty():
+				if bool(md_d.get("relic_claim_emitted", false)):
+					arc["relic_claim_recorded"] = true
+				if bool(md_d.get("betrayal_mem_emitted", false)):
+					arc["betrayal_mem_recorded"] = true
 			if md_d.has("dirty_ag_pids"):
 				for dap in md_d["dirty_ag_pids"] as PackedStringArray:
 					db.mark_ag_dirty(dap)
@@ -4788,22 +5240,35 @@ static func _record_arc_memories_and_drift(
 	var trigger_a: String = ""
 	var trigger_b: String = ""
 
-	if fam_id == "mentor_betrayal" and stage_num >= 2:
-		fam_mem_a = "betrayal"
-		fam_mem_b = "betrayal"
-		if stage_num >= 3:
+	if fam_id == "mentor_betrayal":
+		if (stage_num == 3 or is_climax) and not betrayal_already_rec:
+			fam_mem_a = "betrayal"
+			fam_mem_b = "betrayal"
 			trigger_a = "betrayal"
 			trigger_b = "betrayal"
-	elif (fam_id == "relic_scramble" or fam_id == "hermit_inheritance") and stage_num >= 3:
-		if has_duel and winner_id == lead_b:
-			fam_mem_b = "relic_claim"
-			fam_mem_a = "arc_climax" if is_climax else ""
+			if not arc.is_empty():
+				arc["betrayal_mem_recorded"] = true
+		elif is_climax:
+			fam_mem_a = "arc_climax"
+			fam_mem_b = "arc_climax"
+			trigger_a = "arc_climax"
+			trigger_b = "arc_climax"
+	elif (fam_id == "relic_scramble" or fam_id == "hermit_inheritance") and is_climax:
+		# Emit `relic_claim` ONLY ONCE per arc (strictly at climax, never duplicated across stage 3 + 4).
+		if not relic_already_rec:
+			if has_duel and winner_id == lead_b:
+				fam_mem_b = "relic_claim"
+				fam_mem_a = "arc_climax"
+			else:
+				fam_mem_a = "relic_claim"
+				fam_mem_b = "arc_climax"
+			if not arc.is_empty():
+				arc["relic_claim_recorded"] = true
 		else:
-			fam_mem_a = "relic_claim"
-			fam_mem_b = "arc_climax" if is_climax else ""
-		if is_climax:
-			trigger_a = "relic_claim" if fam_mem_a == "relic_claim" else "arc_climax"
-			trigger_b = "relic_claim" if fam_mem_b == "relic_claim" else "arc_climax"
+			fam_mem_a = "arc_climax"
+			fam_mem_b = "arc_climax"
+		trigger_a = "relic_claim" if fam_mem_a == "relic_claim" else "arc_climax"
+		trigger_b = "relic_claim" if fam_mem_b == "relic_claim" else "arc_climax"
 	elif fam_id == "forbidden_bond" and stage_num >= 3:
 		fam_mem_a = "dao_lu_bond"
 		fam_mem_b = "dao_lu_bond"
@@ -4817,16 +5282,46 @@ static func _record_arc_memories_and_drift(
 		trigger_b = "arc_climax"
 
 	if a_alive and fam_mem_a != "":
+		var params_a: Dictionary = {"target": name_b, "other_id": lead_b}
+		var ref_a: String = event_id
+		if fam_mem_a == "relic_claim":
+			if arc_id_m != "":
+				params_a["arc_id"] = arc_id_m
+			if eff_item_id != "":
+				params_a["item_id"] = eff_item_id
+				ref_a = eff_item_id
+			if eff_item_name != "":
+				params_a["item_name"] = eff_item_name
+				params_a["item"] = eff_item_name
+		elif fam_mem_a == "betrayal" and fam_id == "mentor_betrayal":
+			params_a["actor_role"] = "master_betrayed"
+			params_a["betrayer_id"] = lead_b
+			params_a["detail"] = "betrayed_by_disciple"
 		_NpcMemories.record_memory(
-			db, lead_a, fam_mem_a, event_id, "mem." + fam_mem_a,
-			{"target": name_b}, year, season
+			db, lead_a, fam_mem_a, ref_a, "mem." + fam_mem_a,
+			params_a, year, season
 		)
 		if trigger_a != "":
 			_NpcMemories.maybe_evolve_trait(db, lead_a, trigger_a, abs_season, gd, year, season)
 	if b_alive and fam_mem_b != "":
+		var params_b: Dictionary = {"target": name_a, "other_id": lead_a}
+		var ref_b: String = event_id
+		if fam_mem_b == "relic_claim":
+			if arc_id_m != "":
+				params_b["arc_id"] = arc_id_m
+			if eff_item_id != "":
+				params_b["item_id"] = eff_item_id
+				ref_b = eff_item_id
+			if eff_item_name != "":
+				params_b["item_name"] = eff_item_name
+				params_b["item"] = eff_item_name
+		elif fam_mem_b == "betrayal" and fam_id == "mentor_betrayal":
+			params_b["actor_role"] = "disciple_renounced"
+			params_b["master_id"] = lead_a
+			params_b["detail"] = "renounced_master"
 		_NpcMemories.record_memory(
-			db, lead_b, fam_mem_b, event_id, "mem." + fam_mem_b,
-			{"target": name_a}, year, season
+			db, lead_b, fam_mem_b, ref_b, "mem." + fam_mem_b,
+			params_b, year, season
 		)
 		if trigger_b != "":
 			_NpcMemories.maybe_evolve_trait(db, lead_b, trigger_b, abs_season, gd, year, season)
@@ -4915,13 +5410,26 @@ static func _build_arc_stage_prose(
 	has_duel: bool,
 	lead_a: String = "",
 	lead_b: String = "",
-	winner_id: String = ""
+	winner_id: String = "",
+	item_name: String = "",
+	override_actor_id: String = ""
 ) -> Dictionary:
-	var b_won: bool = has_duel and winner_id != "" and lead_b != "" and winner_id == lead_b and winner_id != lead_a
-	var protag_rec: Dictionary = pb if b_won else pa
-	var foil_rec: Dictionary = pa if b_won else pb
-	var protag_name: String = name_b if b_won else name_a
-	var foil_name: String = name_a if b_won else name_b
+	# For `mentor_betrayal`, `lead_a` is the master (senior) and `lead_b` is the disciple (junior);
+	# normally the prose actor is the disciple (`lead_b`) renouncing the master (`lead_a`), EXCEPT
+	# when `override_actor_id` is explicitly supplied (e.g. `reason == "actor_died"` pivot climax
+	# where the living survivor MUST be the actor and the fallen lead MUST be the target!).
+	var use_b_as_actor: bool
+	if override_actor_id != "" and (override_actor_id == lead_a or override_actor_id == lead_b):
+		use_b_as_actor = (override_actor_id == lead_b)
+	else:
+		use_b_as_actor = (
+			fam_id == "mentor_betrayal"
+			or (has_duel and winner_id != "" and lead_b != "" and winner_id == lead_b and winner_id != lead_a)
+		)
+	var protag_rec: Dictionary = pb if use_b_as_actor else pa
+	var foil_rec: Dictionary = pa if use_b_as_actor else pb
+	var protag_name: String = name_b if use_b_as_actor else name_a
+	var foil_name: String = name_a if use_b_as_actor else name_b
 	var sect_id: String = str(protag_rec.get("sect_id", "")).strip_edges()
 	if sect_id == "":
 		sect_id = str(foil_rec.get("sect_id", "")).strip_edges()
@@ -4936,21 +5444,31 @@ static func _build_arc_stage_prose(
 		mem_kind = "relic_claim"
 	elif fam_id == "forbidden_bond":
 		mem_kind = "bond_formed"
+	var slots := {
+		"family": fam_id,
+		"beat": clampi(stage_num, 1, 4),
+		"motive": str(_FAMILY_MOTIVE_TAGS.get(fam_id, "fate")),
+		"trait_tag": _lead_primary_trait(protag_rec),
+		"place_id": place_id,
+		"sect_id": sect_id,
+		"realm": clampi(int(protag_rec.get("realm_index", 0)), 0, 4),
+		"mem_kind": mem_kind,
+		"actor": protag_name,
+		"target": foil_name,
+		"variant_idx": _parse_variant_idx(variant_id),
+	}
+	if override_actor_id != "" and lead_a != "" and lead_b != "":
+		slots["actor_id"] = lead_b if use_b_as_actor else lead_a
+		slots["target_id"] = lead_a if use_b_as_actor else lead_b
+	elif fam_id == "mentor_betrayal":
+		slots["actor_id"] = lead_b
+		slots["target_id"] = lead_a
+	if item_name != "":
+		slots["item"] = item_name
+		slots["item_name"] = item_name
 	return {
 		"comp_id": "arc_stage",
-		"slots": {
-			"family": fam_id,
-			"beat": clampi(stage_num, 1, 4),
-			"motive": str(_FAMILY_MOTIVE_TAGS.get(fam_id, "fate")),
-			"trait_tag": _lead_primary_trait(protag_rec),
-			"place_id": place_id,
-			"sect_id": sect_id,
-			"realm": clampi(int(protag_rec.get("realm_index", 0)), 0, 4),
-			"mem_kind": mem_kind,
-			"actor": protag_name,
-			"target": foil_name,
-			"variant_idx": _parse_variant_idx(variant_id),
-		},
+		"slots": slots,
 	}
 
 

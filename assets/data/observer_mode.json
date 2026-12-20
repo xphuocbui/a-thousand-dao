@@ -302,6 +302,37 @@
       "event_types": [
         "great_power_shift"
       ]
+    },
+    {
+      "key": "watched_betrayal",
+      "priority": 6,
+      "category": "npc",
+      "scope": "npc",
+      "default_enabled": true,
+      "event_types": [
+        "betrayal",
+        "tie_betrayal",
+        "npc_betrayal",
+        "mentor_betrayal",
+        "tie_end",
+        "arc_climax",
+        "arc_resolved",
+        "npc_agency"
+      ]
+    },
+    {
+      "key": "watched_milestone",
+      "priority": 8,
+      "category": "npc",
+      "scope": "npc",
+      "default_enabled": true,
+      "event_types": [
+        "milestone_outcome",
+        "milestone_completed",
+        "milestone_climax",
+        "npc_milestone_completed",
+        "npc_milestone_outcome"
+      ]
     }
   ],
   "presets": {
@@ -312,7 +343,9 @@
       "watched_sect_war_or_treaty": true,
       "watched_sect_succession_or_rebellion": true,
       "world_catastrophe_or_cycle": true,
+      "watched_betrayal": true,
       "watched_npc_arc_climax": true,
+      "watched_milestone": true,
       "watched_npc_realm_breakthrough": true,
       "watched_npc_major_bond": true,
       "watched_arc_stage_advance": false,
@@ -329,7 +362,9 @@
       "watched_sect_war_or_treaty": false,
       "watched_sect_succession_or_rebellion": false,
       "world_catastrophe_or_cycle": true,
+      "watched_betrayal": false,
       "watched_npc_arc_climax": false,
+      "watched_milestone": false,
       "watched_npc_realm_breakthrough": false,
       "watched_npc_major_bond": false,
       "watched_arc_stage_advance": false,
@@ -346,7 +381,9 @@
       "watched_sect_war_or_treaty": true,
       "watched_sect_succession_or_rebellion": true,
       "world_catastrophe_or_cycle": true,
+      "watched_betrayal": true,
       "watched_npc_arc_climax": true,
+      "watched_milestone": true,
       "watched_npc_realm_breakthrough": true,
       "watched_npc_major_bond": true,
       "watched_arc_stage_advance": true,

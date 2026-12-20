@@ -518,9 +518,9 @@
     "war_cost": 0.5,
     "military_drop_every": 4,
     "goal_thresholds": {
-      "site": 30,
-      "vassal": 48,
-      "region": 75
+      "site": 28,
+      "vassal": 44,
+      "region": 68
     },
     "weariness_base": 4.6,
     "weariness_loss_k": 80.0,
@@ -557,7 +557,7 @@
       "expansion_max": 1,
       "no_conquest_wars": true,
       "peacekeeper_hostile_mult": 0.5,
-      "compact_dues_rate": 0.04,
+      "compact_dues_rate": 0.025,
       "compact_dues_reserve_mult": 1.0,
       "breach_on_declare_weaker": 1.0,
       "breach_on_conquest_win": {

@@ -38,6 +38,12 @@
     "pin_count_hint": {
       "name": "{count} điểm dấu trên bản đồ"
     },
+    "cluster_count_hint": {
+      "name": "{count} điểm dấu hội tụ (+{extra} khác)"
+    },
+    "cluster_more_hint": {
+      "name": "+{count} điểm khác trong khu vực"
+    },
     "lens_sect_realms": {
       "name": "Cương Thổ Tông Môn",
       "short_name": "Cương Thổ",

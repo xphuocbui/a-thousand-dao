@@ -312,6 +312,8 @@ func _build_reads(s: GameSession) -> Dictionary:
 		"GameQuery.shadow_desk_view": func(): return GameQuery.shadow_desk_view(s, here),
 		"GameQuery.evergreen_tournament_view": func(): return GameQuery.evergreen_tournament_view(s),
 		"GameQuery.biography": func(): return GameQuery.biography(s, npc),
+		"GameQuery.world_headlines": func(): return GameQuery.world_headlines(s, {"limit": 10}),
+		"GameQuery.localized_item_name": func(): return GameQuery.localized_item_name(s, {"name": "Test Blade"}),
 		"GameQuery.world_ledgers": func(): return GameQuery.world_ledgers(s, "eras"),
 		"GameQuery.world_ledgers wars": func(): return GameQuery.world_ledgers(s, "wars"),
 		"GameQuery.world_ledgers dynasties": func(): return GameQuery.world_ledgers(s, "dynasties"),

@@ -159,6 +159,7 @@ static func invalidate_geo_bundle_cache(db: WorldDB = null) -> void:
 static func invalidate_geo_cache(db: WorldDB) -> void:
 	if db == null:
 		return
+	db.bump_places_version()
 	invalidate_geo_bundle_cache(db)
 
 
@@ -1315,13 +1316,20 @@ static func milestone_pick_kinds_batch(
 	to_launch: PackedStringArray,
 	season_abs: int,
 	max_forged_npc: int,
-	ruin_pilg_mult: float
+	ruin_pilg_mult: float,
+	milestone_kinds_cfg: Array = []
 ) -> Dictionary:
 	var core: RefCounted = get_core()
 	if core == null or not core.has_method(&"milestone_pick_kinds_batch"):
 		return {}
 	var res: Variant = core.call(
-		&"milestone_pick_kinds_batch", people_tbl, to_launch, season_abs, max_forged_npc, ruin_pilg_mult
+		&"milestone_pick_kinds_batch",
+		people_tbl,
+		to_launch,
+		season_abs,
+		max_forged_npc,
+		ruin_pilg_mult,
+		milestone_kinds_cfg
 	)
 	return res as Dictionary if res is Dictionary else {}
 

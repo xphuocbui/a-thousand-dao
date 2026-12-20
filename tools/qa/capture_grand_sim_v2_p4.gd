@@ -20,6 +20,7 @@ extends SceneTree
 const OUT_DIR := "res://production/qa/evidence/grand-sim-v2"
 const MAP_SCENE_PATH := "res://src/ui/greybox/map_screen.tscn"
 const _GodModeDrawer := preload("res://src/ui/windows/god_mode_drawer.gd")
+const _ChartCanvas := preload("res://src/ui/widgets/historical_chart_canvas.gd")
 const TMP_JOURNAL_FILE := "user://qa_grand_sim_v2_p4_journal_tmp.json"
 
 
@@ -133,13 +134,21 @@ func _seed_world_grand_sim_features(session: GameSession, advance_seasons: int) 
 
 	# Use genuine God-Mode ops so relics, permanent ruins, and blessed Dao Lineages appear cleanly on lenses.
 	var places: Array = GameQuery.known_places(session)
+	var titans_pre: Dictionary = GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 10})
+	var t_rows_pre: Array = Array(titans_pre.get("rows", []))
+	var cluster_place_id: String = ""
+	if not t_rows_pre.is_empty() and t_rows_pre[0] is Dictionary:
+		cluster_place_id = str((t_rows_pre[0] as Dictionary).get("location_id", "")).strip_edges()
+	if cluster_place_id == "" and not places.is_empty():
+		cluster_place_id = str((places[0] as Dictionary).get("id", ""))
+	if cluster_place_id != "":
+		# Drop two relics at a populated titan hub so `titans_relics` displays genuine `+N` cluster badges.
+		session.god_mode_op("drop_relic_lure", {"place_id": cluster_place_id, "tier": 3, "element": "kim"})
+		session.god_mode_op("drop_relic_lure", {"place_id": cluster_place_id, "tier": 2, "element": "hoa"})
 	if places.size() >= 2:
-		var pl0: String = str((places[0] as Dictionary).get("id", ""))
 		var pl1: String = str((places[1] as Dictionary).get("id", ""))
-		if pl0 != "":
-			session.god_mode_op("drop_relic_lure", {"place_id": pl0, "tier": 3, "element": "kim"})
-		if pl1 != "":
-			session.god_mode_op("drop_relic_lure", {"place_id": pl1, "tier": 2, "element": "hoa"})
+		if pl1 != "" and pl1 != cluster_place_id:
+			session.god_mode_op("drop_relic_lure", {"place_id": pl1, "tier": 2, "element": "thuy"})
 
 	# Bless Dao Lineages (both su_mon and blood) so legacy_ruins shows Ancestral Lineage seats.
 	var titans: Dictionary = GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 10})
@@ -175,10 +184,55 @@ func _seed_world_grand_sim_features(session: GameSession, advance_seasons: int) 
 	session.observer_step("1x", {}, {})
 
 
+func _mount_map_screen(
+	gd: GameData, grid: ContinentGrid, session: GameSession, locale_code: String, vp_size: Vector2
+) -> Control:
+	var scene: PackedScene = load(MAP_SCENE_PATH) as PackedScene
+	var ms: Control = scene.instantiate() as Control
+	ms._args = PackedStringArray([
+		"--windowed-run",
+		"--ratings-off",
+		"--locale=" + locale_code,
+		"--observer-journal-file=" + TMP_JOURNAL_FILE,
+	])
+	ms.gd = gd
+	ms.session = session
+	ms.open_title_on_boot = false
+	ms.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.size = Vector2i(int(vp_size.x), int(vp_size.y))
+	root.add_child(ms)
+	await _frames(4)
+	if grid != null and grid.errors.is_empty():
+		ms._continent_grid = grid
+		ms._update_map_safe_margins()
+		ms._map.setup(grid, ms._greybox(), float(ms._bubble_cfg().get("region_zoom", 4.0)))
+	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
+	ms._map.zoom_fit()
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	ms._sync_observer_active_era()
+	await _frames(6)
+	return ms
+
+
+func _unmount_map_screen(ms: Control) -> void:
+	if ms == null:
+		return
+	if ms.turn != null:
+		ms.turn.cancel_and_join()
+	ms._reap_shutdown_jobs(true)
+	root.remove_child(ms)
+	ms.free()
+
+
 func _run() -> void:
 	var res_tag: String = _arg_value("--res=", "1080").strip_edges().to_lower()
 	var locale_code: String = _arg_value("--locale=", "en").strip_edges().to_lower()
 	var seed_v: int = int(_arg_value("--seed=", "42"))
+	var late_save_dir: String = _arg_value("--late-save-dir=", "user://phase4_gate2_saves").strip_edges()
+	var late_save_slot: String = _arg_value("--late-save-slot=", "gate2_s11_n720").strip_edges()
 	var vp_size: Vector2 = Vector2(1920, 1080) if res_tag == "1080" else Vector2(1280, 720)
 
 	var abs_tmp_j: String = ProjectSettings.globalize_path(TMP_JOURNAL_FILE)
@@ -211,62 +265,141 @@ func _run() -> void:
 	_seed_world_grand_sim_features(session, advance_n)
 
 	var grid: ContinentGrid = ContinentGrid.from_continent(gd)
-	var scene: PackedScene = load(MAP_SCENE_PATH) as PackedScene
-	var ms: Control = scene.instantiate() as Control
-	ms._args = PackedStringArray([
-		"--windowed-run",
-		"--ratings-off",
-		"--locale=" + locale_code,
-		"--observer-journal-file=" + TMP_JOURNAL_FILE,
-	])
-	ms.gd = gd
-	ms.session = session
-	ms.open_title_on_boot = false
-	ms.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.size = Vector2i(int(vp_size.x), int(vp_size.y))
-	root.add_child(ms)
-	await _frames(4)
-
-	if grid != null and grid.errors.is_empty():
-		ms._continent_grid = grid
-		ms._update_map_safe_margins()
-		ms._map.setup(grid, ms._greybox(), float(ms._bubble_cfg().get("region_zoom", 4.0)))
-	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
-	ms._map.zoom_fit()
-	ms._refresh()
-	ms._sync_observer_chrome()
-	ms._layout_observer_hud()
-	ms._layout_bottom_toolbar()
-	ms._sync_observer_active_era()
-	await _frames(6)
+	var ms: Control = await _mount_map_screen(gd, grid, session, locale_code, vp_size)
 
 	if res_tag == "1080" and locale_code == "en":
 		# Shot 1: p4-01-observer-sect-realms-en-1080p.png (default sect_realms launch lens + Z1 Era Pill + Z4 4-pinned + [Lenses])
 		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f" % [ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x])
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
 
-		# Shot 3: p4-03-titans-relics-en-1080p.png (titans_relics lens with titan & relic pins)
+		# Shot 3: p4-03-titans-relics-en-1080p.png (titans_relics lens showing clustered Titans & Relics with +N badges)
 		ms._set_province_mode("titans_relics", true)
 		await _frames(4)
-		print("P4_QA_INFO p4-03 active_lens=%s pins=%d" % [ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count()])
+		var tr_clusters: int = ms._map.get_strategic_lens_cluster_count() if ms._map.has_method(&"get_strategic_lens_cluster_count") else -1
+		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d" % [ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters])
 		await _save_shot("p4-03-titans-relics-en-1080p.png")
 
-		# Shot 5: p4-05-character-finder-en-1080p.png (CharacterFinderWindow with Preset Chips, portraits, columns, Watch/Locate/Intervene)
+		# Shot 5: p4-05-character-finder-en-1080p.png ("Rising Fastest" sort + Trait & Active Drama filters!)
 		ms._set_province_mode("sect_realms", true)
 		ms._open_window("character_finder", "", "", null)
+		await _frames(4)
+		var cf: CharacterFinderWindow = ms._character_finder_win
+		cf.set_sort("momentum", "desc")
+		cf.set_drama_only(true)
+		var best_trait: String = ""
+		var best_trait_rows: int = 0
+		for tid in CharacterFinderWindow.TRAIT_FILTER_IDS:
+			if tid == "":
+				continue
+			cf.set_trait_filter(tid)
+			var cnt_r: int = cf.get_visible_row_count()
+			if cnt_r > best_trait_rows:
+				best_trait_rows = cnt_r
+				best_trait = tid
+		if best_trait != "" and best_trait_rows >= 3:
+			cf.set_trait_filter(best_trait)
+		else:
+			cf.set_trait_filter("")
 		await _frames(6)
-		print("P4_QA_INFO p4-05 finder_rows=%d compact=%s win_w=%.1f" % [ms._character_finder_win.get_visible_row_count(), str(ms._character_finder_win.compact), ms._win.size.x])
+		print("P4_QA_INFO p4-05 finder_rows=%d trait=%s drama=true sort=momentum compact=%s win_w=%.1f" % [
+			cf.get_visible_row_count(), best_trait if best_trait_rows >= 3 else "(all)", str(cf.compact), ms._win.size.x
+		])
 		await _save_shot("p4-05-character-finder-en-1080p.png")
 		ms._win.close_panel()
 		await _frames(3)
 
-		# Shot 7: p4-07-world-ledger-charts-en-1080p.png (WorldLegendsWindow Tab 6 "ledger" with Okabe-Ito procedural charts + Great Powers + Active Era)
-		ms._open_world_legends_at("ledger", "", null)
+		# Shot 11: p4-11-god-mode-rollback-and-cooldown-en-1080p.png
+		# Trigger REAL first major decree (creating a real world-scoped divine checkpoint on disk)
+		# followed by a REAL second major decree within the 120s cooldown window so the real
+		# cooldown warning banner and real rollback button icon render with zero synthetic injection.
+		var gm_pid: String = _pick_richest_bio_v2_npc(session, ms._loc())
+		ms._open_god_drawer(_GodModeDrawer.TAB_RULES_FORGE, "npc", gm_pid)
+		await _frames(4)
+		var known_pl: Array = GameQuery.known_places(session)
+		var dec_pl1: String = str((known_pl[0] as Dictionary).get("id", "")) if not known_pl.is_empty() else ""
+		var dec_pl2: String = str((known_pl[1] as Dictionary).get("id", dec_pl1)) if known_pl.size() >= 2 else dec_pl1
+		if dec_pl1 != "":
+			var w0_end: int = Time.get_ticks_msec() + 10000
+			while Time.get_ticks_msec() < w0_end and (ms._is_any_job_busy() or ms._pending_checkpoint_followup.is_valid()):
+				await _frames(1)
+			ms._on_god_drawer_op_requested("drop_relic_lure", {"place_id": dec_pl1, "tier": 2, "element": "moc"}, true)
+			await _frames(2)
+			var w1_end: int = Time.get_ticks_msec() + 15000
+			while Time.get_ticks_msec() < w1_end and (ms._is_any_job_busy() or ms._pending_checkpoint_followup.is_valid()):
+				await _frames(1)
+			await _frames(4)
+			ms._on_god_drawer_op_requested("drop_relic_lure", {"place_id": dec_pl2, "tier": 2, "element": "tho"}, true)
+			await _frames(2)
+			var w2_end: int = Time.get_ticks_msec() + 15000
+			while Time.get_ticks_msec() < w2_end and (ms._is_any_job_busy() or ms._pending_checkpoint_followup.is_valid()):
+				await _frames(1)
 		await _frames(6)
-		print("P4_QA_INFO p4-07 wl_tab=%s" % str(ms._world_legends_win.call(&"active_tab")))
+		var rb_btn: Button = ms._god_drawer.get_rollback_button()
+		var warn_banner: Control = ms._god_drawer.find_child("CheckpointCooldownWarnBanner", true, false) as Control
+		var rb_icon_real: bool = (
+			rb_btn != null
+			and rb_btn.icon != null
+			and rb_btn.icon != PlaceholderArt.texture()
+		)
+		var real_cp_meta: Dictionary = ms.get_latest_divine_checkpoint_meta()
+		var real_cp_slot: String = str(real_cp_meta.get("slot", "")).strip_edges()
+		print("P4_QA_INFO p4-11 rollback_disabled=%s rollback_icon_real=%s warn_visible=%s slot=%s rollback_text=%s" % [
+			str(rb_btn.disabled if rb_btn != null else true),
+			str(rb_icon_real),
+			str(warn_banner.visible if warn_banner != null else false),
+			real_cp_slot,
+			str(rb_btn.text if rb_btn != null else ""),
+		])
+		await _save_shot("p4-11-god-mode-rollback-and-cooldown-en-1080p.png")
+		if real_cp_slot != "":
+			ms.delete_save_slot(ms._saves_dir(), real_cp_slot)
+		ms._close_god_drawer()
+		await _frames(3)
+
+		# Late-Game Y1380+ Session (loaded from S11 Y1380 .sav when available, else fallback to current session)
+		var session_late: GameSession = null
+		var ms_late: Control = ms
+		if late_save_slot != "":
+			var lstore := SaveStore.new(late_save_dir)
+			var loader := GameSession.new(gd, null)
+			loader.ratings_background = false
+			var lres: Dictionary = loader.load_from_store(lstore, late_save_slot)
+			if bool(lres.get("ok", false)) and loader.db != null:
+				session_late = loader
+				session_late.enable_sandbox_mode()
+				print("P4_QA_INFO loaded late-game save %s/%s at Y%d" % [late_save_dir, late_save_slot, session_late.year])
+				_unmount_map_screen(ms)
+				ms = null
+				ms_late = await _mount_map_screen(gd, grid, session_late, locale_code, vp_size)
+			else:
+				loader.shutdown()
+				print("P4_QA_WARN late-game save %s/%s not found (%s); using current Y%d session" % [late_save_dir, late_save_slot, str(lres), session.year])
+
+		# Shot 9: p4-09-late-game-y1380-sect-realms-en-1080p.png (Y1380+ continent showing shifted Great Powers & shattered sect map!)
+		ms_late._set_province_mode("sect_realms", true)
+		await _frames(6)
+		print("P4_QA_INFO p4-09 year=%d active_lens=%s pins=%d" % [
+			ms_late.session.year, ms_late._map.get_active_strategic_lens(), ms_late._map.get_strategic_lens_pin_count()
+		])
+		await _save_shot("p4-09-late-game-y1380-sect-realms-en-1080p.png")
+
+		# Shot 7: p4-07-world-ledger-charts-en-1080p.png (Y1380+ World Ledger Tab 6 showing 180 years of real multi-era curves!)
+		ms_late._open_world_legends_at("ledger", "", null)
+		await _frames(6)
+		print("P4_QA_INFO p4-07 year=%d wl_tab=%s mode=pop_realms" % [ms_late.session.year, str(ms_late._world_legends_win.call(&"active_tab"))])
 		await _save_shot("p4-07-world-ledger-charts-en-1080p.png")
-		if ms._world_legends_win.has_method(&"close_window"):
-			ms._world_legends_win.call(&"close_window")
+
+		# Shot 10: p4-10-late-game-high-realms-chart-en-1080p.png (Y1380+ World Ledger Tab 6 on High Realms dual-axis view!)
+		ms_late._world_legends_win.set_ledger_chart_mode(_ChartCanvas.MODE_HIGH_REALMS)
+		await _frames(6)
+		print("P4_QA_INFO p4-10 year=%d wl_tab=%s mode=high_realms" % [ms_late.session.year, str(ms_late._world_legends_win.call(&"active_tab"))])
+		await _save_shot("p4-10-late-game-high-realms-chart-en-1080p.png")
+		if ms_late._world_legends_win.has_method(&"close_window"):
+			ms_late._world_legends_win.call(&"close_window")
+
+		if session_late != null:
+			_unmount_map_screen(ms_late)
+			session_late.shutdown()
 
 	elif res_tag == "1080" and locale_code == "vi":
 		# Shot 4: p4-04-legacy-ruins-vi-1080p.png (legacy_ruins lens with permanent Ruins, Scarred Landmarks & Dao Lineage seats)
@@ -362,19 +495,16 @@ func _run() -> void:
 		await _frames(6)
 		var win_r: Rect2 = ms._win.get_global_rect()
 		var drw_r: Rect2 = ms._god_drawer.get_global_rect()
+		var vp_rows: int = ms._character_finder_win.get_viewport_visible_row_count() if ms._character_finder_win.has_method(&"get_viewport_visible_row_count") else -1
 		print(
-			"P4_QA_INFO p4-06 finder_w=%.1f compact=%s drawer_x=%.1f corridor=%.1f"
-			% [win_r.size.x, str(ms._character_finder_win.compact), drw_r.position.x, drw_r.position.x - win_r.end.x]
+			"P4_QA_INFO p4-06 finder_w=%.1f compact=%s drawer_x=%.1f corridor=%.1f viewport_rows=%d"
+			% [win_r.size.x, str(ms._character_finder_win.compact), drw_r.position.x, drw_r.position.x - win_r.end.x, vp_rows]
 		)
 		await _save_shot("p4-06-character-finder-compact-vi-720p.png")
 
 	# Clean teardown
-	if ms.turn != null:
-		ms.turn.cancel_and_join()
-	ms._reap_shutdown_jobs(true)
+	_unmount_map_screen(ms)
 	if FileAccess.file_exists(abs_tmp_j):
 		DirAccess.remove_absolute(abs_tmp_j)
-	root.remove_child(ms)
-	ms.free()
 	session.shutdown()
 	quit(0)

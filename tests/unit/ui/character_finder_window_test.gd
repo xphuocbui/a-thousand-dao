@@ -614,3 +614,114 @@ func test_busy_queue_defers_filter_sort_page_and_flushes_on_unbusy_plus_wide_ali
 	search_edit.text_submitted.emit("do huyen vu")
 	assert_true(deb_timer.is_stopped(), "text_submitted stops debounce timer and executes immediately")
 	assert_true(_row_ids(w).has("npc_00001"), "text_submitted immediately applies diacritic-insensitive search")
+
+
+func test_momentum_sort_trait_and_drama_filters_and_720p_compact_row_density() -> void:
+	# Tag a couple of cultivators with canonical personality traits for deterministic trait filtering
+	var p0: Dictionary = _shared_session.db.get_record("people", "npc_00000")
+	p0["traits"] = ["ambitious", "martial"]
+	_shared_session.db.put("people", p0)
+	var p1: Dictionary = _shared_session.db.get_record("people", "npc_00001")
+	p1["traits"] = ["reclusive", "scholarly"]
+	_shared_session.db.put("people", p1)
+	_shared_session._bump_state_revision()
+
+	var w := _mount_finder("en", Vector2(520, 500))
+	w.set_compact_mode(true)
+	w.refresh_view(_shared_session)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# 1. "Rising Fastest" (sort = "momentum") exists in Sort dropdown & wires directly to query sort contract
+	var sort_opt := w.find_child("FinderSortOption", true, false) as OptionButton
+	assert_true(sort_opt != null, "Sort OptionButton exists")
+	var found_mom: bool = false
+	for i in sort_opt.item_count:
+		if str(sort_opt.get_item_metadata(i)) == "momentum":
+			found_mom = true
+			assert_eq(sort_opt.get_item_text(i), "Rising Fastest", "EN momentum sort label is 'Rising Fastest'")
+			break
+	assert_true(found_mom, "Sort dropdown exposes 'momentum' option")
+	w.set_sort("momentum")
+	assert_eq(str(w.get_state_summary()["sort_by"]), "momentum", "state summary tracks sort_by = momentum")
+	assert_eq(str(w._build_query_sort().get("by", "")), "momentum", "query sort contract passes by = 'momentum'")
+
+	# 2. Trait dropdown filter (9 items: Any + 8 canonical traits) filters cleanly in EN & VI
+	var trait_opt := w.find_child("FinderTraitFilter", true, false) as OptionButton
+	assert_true(trait_opt != null, "Trait OptionButton exists")
+	assert_eq(trait_opt.item_count, 9, "Trait dropdown exposes Any + 8 canonical traits")
+	w.set_trait_filter("ambitious")
+	assert_eq(str(w.get_state_summary()["trait_filter"]), "ambitious")
+	assert_eq(str(w._build_query_filters().get("trait", "")), "ambitious", "query filters pass trait = 'ambitious'")
+	assert_true(_row_ids(w).has("npc_00000"), "Ambitious trait filter includes npc_00000")
+	assert_false(_row_ids(w).has("npc_00001"), "Ambitious trait filter excludes reclusive npc_00001")
+	w.set_trait_filter("")
+
+	# 3. Active Drama toggle chip sets drama_only = true in query filters and narrows to active drama rows
+	var drama_chip := w.find_child("FinderActiveDramaToggle", true, false) as Button
+	assert_true(drama_chip != null, "Active Drama toggle chip exists")
+	w.set_drama_only(true)
+	assert_true(bool(w.get_state_summary()["drama_only"]), "state summary tracks drama_only = true")
+	assert_true(bool(w._build_query_filters().get("drama_only", false)), "query filters pass drama_only = true")
+	assert_eq(int(w.get_state_summary()["total_count"]), 5, "Active Drama chip shows exact 5 active arc/milestone cultivators")
+	w.set_drama_only(false)
+
+	# 4. 720p Compact Row Density: >= 4 full character rows visible inside compact 520x500 finder viewport!
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var full_vis: int = w.get_viewport_visible_row_count()
+	assert_true(full_vis >= 4, "720p compact CharacterFinderWindow displays >= 4 full rows (got %d)" % full_vis)
+	assert_true(w.get_combined_minimum_size().x <= 540.0, "compact min width stays <= 540 px with new filters")
+
+
+func test_renders_drama_label_accent_pill_instead_of_quiet_when_has_drama() -> void:
+	var w := _mount_finder("en", Vector2(1180, 680))
+	w._apply_query_payload({
+		"total_count": 2,
+		"total_pages": 1,
+		"page": 0,
+		"rows": [
+			{
+				"person_id": "npc_drama_only",
+				"name": "Lâm Kiếm Phong",
+				"alive": true,
+				"realm_index": 2,
+				"stage": 1,
+				"sect_id": "s_tx",
+				"sect_name": "Thiên Xu Kiếm Tông",
+				"age": 84.0,
+				"lifespan": 400.0,
+				"active_arc_label": "",
+				"active_milestone_label": "",
+				"has_drama": true,
+				"drama_label": "Blood Feud",
+				"memory_count": 4,
+			},
+			{
+				"person_id": "npc_quiet_only",
+				"name": "Trần Thanh Vân",
+				"alive": true,
+				"realm_index": 1,
+				"stage": 0,
+				"sect_id": "",
+				"sect_name": "",
+				"age": 42.0,
+				"lifespan": 200.0,
+				"active_arc_label": "",
+				"active_milestone_label": "",
+				"has_drama": false,
+				"drama_label": "",
+				"memory_count": 0,
+			},
+		],
+	})
+	await get_tree().process_frame
+	assert_eq(w._row_controls.size(), 2)
+	var row_drama: Control = w._row_controls[0]
+	var row_quiet: Control = w._row_controls[1]
+	var drama_pill: Control = row_drama.find_child("DramaPill", true, false) as Control
+	var drama_lbl: Label = row_drama.find_child("ArcLabel", true, false) as Label
+	assert_true(drama_pill != null, "row with drama_label renders subtle DramaPill accent badge")
+	assert_true(drama_lbl != null and drama_lbl.text == "Blood Feud", "renders drama_label ('Blood Feud') instead of 'Quiet' (got '%s')" % (drama_lbl.text if drama_lbl else "null"))
+	var quiet_lbl: Label = row_quiet.find_child("ArcLabel", true, false) as Label
+	assert_true(quiet_lbl != null and quiet_lbl.text == "Quiet", "row with has_drama=false renders 'Quiet' (got '%s')" % (quiet_lbl.text if quiet_lbl else "null"))

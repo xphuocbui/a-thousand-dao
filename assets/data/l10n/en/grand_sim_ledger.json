@@ -70,6 +70,15 @@
     "chart_mode_pop": {
       "name": "Population & Realms"
     },
+    "chart_mode_high_realms": {
+      "name": "High Realms (CF / NS / DT)"
+    },
+    "chart_axis_kd_na": {
+      "name": "CF / NS (L)"
+    },
+    "chart_axis_ht": {
+      "name": "DT (R)"
+    },
     "chart_mode_sects": {
       "name": "Great Power Sects"
     },
@@ -282,6 +291,81 @@
     },
     "bio_role_granddisciple": {
       "name": "Granddisciple"
+    },
+    "ap_trig_watched_betrayal": {
+      "name": "Watched cultivator betrayal"
+    },
+    "ap_trig_watched_milestone": {
+      "name": "Watched personal milestone climax"
+    },
+    "ap_trig_era_shift": {
+      "name": "Dynamic world era shift"
+    },
+    "ap_trig_great_power_shift": {
+      "name": "Major Great Power shift (Hegemon / Schism)"
+    },
+    "ap_cat_betrayal": {
+      "name": "Betrayal"
+    },
+    "ap_cat_milestone": {
+      "name": "Milestone"
+    },
+    "ap_cat_era_shift": {
+      "name": "Era Shift"
+    },
+    "ap_cat_great_power": {
+      "name": "Great Power"
+    },
+    "god_rollback_btn": {
+      "name": "Rollback Last Decree"
+    },
+    "god_rollback_btn_with_meta": {
+      "name": "Rollback (Y{year} · {decree})"
+    },
+    "god_rollback_tip_none": {
+      "name": "No divine checkpoint saved yet. Enact a major decree to create a rollback point."
+    },
+    "god_rollback_tip_ready": {
+      "name": "Restore world state prior to {decree} (Year {year}, {slot})."
+    },
+    "god_cp_cooldown_warn": {
+      "name": "Checkpoint cooldown ({sec}s): no new checkpoint created. Active rollback point: Year {year} ({decree})."
+    },
+    "god_cp_cooldown_badge": {
+      "name": "No new checkpoint ({sec}s cooldown) · Rollback: Y{year} ({decree})"
+    },
+    "god_rollback_ok_toast": {
+      "name": "Rolled back to Year {year} ({decree})."
+    },
+    "god_rollback_err_none": {
+      "name": "No divine checkpoint available to roll back to."
+    },
+    "god_rollback_err_failed": {
+      "name": "Could not load divine checkpoint '{slot}'."
+    },
+    "god_rollback_err_hash_mismatch": {
+      "name": "Rollback aborted: checkpoint belongs to a different timeline or was overwritten."
+    },
+    "god_rollback_err_busy": {
+      "name": "Wait for the current season or job to finish before rolling back."
+    },
+    "god_rollback_confirm_title": {
+      "name": "Confirm Rollback?"
+    },
+    "god_rollback_confirm_btn": {
+      "name": "Confirm Rollback"
+    },
+    "god_rollback_confirm_line_years": {
+      "name": "Discards {years} yr since Y{year} · {decree}"
+    },
+    "god_rollback_confirm_line_yr_sn": {
+      "name": "Discards {years} yr {seasons} seasons since Y{year} · {decree}"
+    },
+    "god_rollback_confirm_line_seasons": {
+      "name": "Discards {seasons} seasons since Y{year} · {decree}"
+    },
+    "god_rollback_confirm_line_same_season": {
+      "name": "Discards 0 yr (changes since Y{year} · {decree})"
     }
   }
 }

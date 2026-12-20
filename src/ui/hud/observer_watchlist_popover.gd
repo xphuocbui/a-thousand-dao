@@ -67,13 +67,17 @@ const CANONICAL_TRIGGER_KEYS: Array[String] = [
 	"watched_sect_war_or_treaty",
 	"watched_sect_succession_or_rebellion",
 	"world_catastrophe_or_cycle",
+	"watched_betrayal",
 	"watched_npc_arc_climax",
+	"watched_milestone",
 	"watched_npc_realm_breakthrough",
 	"watched_npc_major_bond",
 	"watched_arc_stage_advance",
 	"world_artifact_forged_or_claimed",
 	"world_era_change",
 	"run_until_target_reached",
+	"era_shift",
+	"great_power_shift",
 ]
 
 const DEFAULT_PRESETS := {
@@ -84,13 +88,17 @@ const DEFAULT_PRESETS := {
 		"watched_sect_war_or_treaty": false,
 		"watched_sect_succession_or_rebellion": false,
 		"world_catastrophe_or_cycle": true,
+		"watched_betrayal": false,
 		"watched_npc_arc_climax": false,
+		"watched_milestone": false,
 		"watched_npc_realm_breakthrough": false,
 		"watched_npc_major_bond": false,
 		"watched_arc_stage_advance": false,
 		"world_artifact_forged_or_claimed": false,
 		"world_era_change": false,
 		"run_until_target_reached": true,
+		"era_shift": true,
+		"great_power_shift": false,
 	},
 	"story": {
 		"watched_npc_death": true,
@@ -99,13 +107,17 @@ const DEFAULT_PRESETS := {
 		"watched_sect_war_or_treaty": true,
 		"watched_sect_succession_or_rebellion": true,
 		"world_catastrophe_or_cycle": true,
+		"watched_betrayal": true,
 		"watched_npc_arc_climax": true,
+		"watched_milestone": true,
 		"watched_npc_realm_breakthrough": true,
 		"watched_npc_major_bond": true,
 		"watched_arc_stage_advance": false,
 		"world_artifact_forged_or_claimed": false,
 		"world_era_change": true,
 		"run_until_target_reached": true,
+		"era_shift": true,
+		"great_power_shift": true,
 	},
 	"everything": {
 		"watched_npc_death": true,
@@ -114,13 +126,17 @@ const DEFAULT_PRESETS := {
 		"watched_sect_war_or_treaty": true,
 		"watched_sect_succession_or_rebellion": true,
 		"world_catastrophe_or_cycle": true,
+		"watched_betrayal": true,
 		"watched_npc_arc_climax": true,
+		"watched_milestone": true,
 		"watched_npc_realm_breakthrough": true,
 		"watched_npc_major_bond": true,
 		"watched_arc_stage_advance": true,
 		"world_artifact_forged_or_claimed": true,
 		"world_era_change": true,
 		"run_until_target_reached": true,
+		"era_shift": true,
+		"great_power_shift": true,
 	},
 }
 
@@ -131,7 +147,9 @@ const TRIGGER_GROUPS := [
 		"keys": [
 			"watched_npc_death",
 			"watched_npc_duel",
+			"watched_betrayal",
 			"watched_npc_arc_climax",
+			"watched_milestone",
 			"watched_npc_realm_breakthrough",
 			"watched_npc_major_bond",
 			"watched_arc_stage_advance",
@@ -153,6 +171,8 @@ const TRIGGER_GROUPS := [
 			"world_catastrophe_or_cycle",
 			"world_artifact_forged_or_claimed",
 			"world_era_change",
+			"era_shift",
+			"great_power_shift",
 			"run_until_target_reached",
 		],
 	},
@@ -165,12 +185,16 @@ const TRIGGER_LABELS := {
 	"watched_sect_war_or_treaty": ["ui.observer.trig_sect_war", "Watched sect war or treaty"],
 	"watched_sect_succession_or_rebellion": ["ui.observer.trig_sect_fate", "Sect succession, rebellion, or fall"],
 	"world_catastrophe_or_cycle": ["ui.observer.trig_world_cycle", "Catastrophe or secret realm cycle"],
+	"watched_betrayal": ["grand_sim_ledger.ap_trig_watched_betrayal", "Watched cultivator betrayal"],
 	"watched_npc_arc_climax": ["ui.observer.trig_arc_climax", "Watched drama climax"],
+	"watched_milestone": ["grand_sim_ledger.ap_trig_watched_milestone", "Watched personal milestone climax"],
 	"watched_npc_realm_breakthrough": ["ui.observer.trig_breakthrough", "Watched realm breakthrough"],
 	"watched_npc_major_bond": ["ui.observer.trig_major_bond", "Major bond or blood feud"],
 	"watched_arc_stage_advance": ["ui.observer.trig_arc_stage", "Watched drama stage advance"],
 	"world_artifact_forged_or_claimed": ["ui.observer.trig_artifact", "Legendary artifact event"],
 	"world_era_change": ["ui.observer.trig_era_change", "Living era change"],
+	"era_shift": ["grand_sim_ledger.ap_trig_era_shift", "Dynamic world era shift"],
+	"great_power_shift": ["grand_sim_ledger.ap_trig_great_power_shift", "Major Great Power shift (Hegemon / Schism)"],
 	"run_until_target_reached": ["ui.observer.trig_run_until", "Run-Until target reached (when armed)"],
 }
 
@@ -269,6 +293,16 @@ func set_busy(busy: bool) -> void:
 	_apply_busy_state()
 
 
+## Switches directly to [param tab_id] (`npcs`, `sects`, `arcs`, `memorials`, `ones_to_watch`, `auto_pause`).
+func select_tab(tab_id: String) -> void:
+	var norm: String = tab_id.strip_edges().to_lower()
+	if not (norm in [TAB_NPCS, TAB_SECTS, TAB_ARCS, TAB_MEMORIALS, TAB_ONES, TAB_AUTO_PAUSE]):
+		return
+	_active_tab = norm
+	_update_tab_styles()
+	_rebuild_active_tab()
+
+
 ## Rebuilds the popover from deep-copied DTO [param data] (`watchlist_npcs`, `watchlist_sects`,
 ## `watchlist_arcs`, `active_arcs`, `memorials`, `ones_to_watch`, `auto_pause`, `observer_cfg`, `busy`).
 func refresh(data: Dictionary) -> void:
@@ -300,6 +334,11 @@ func _loc() -> Loc:
 
 func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	var l: Loc = _loc()
+	if l != null and key.begins_with("grand_sim_ledger."):
+		var rec_id: String = key.substr("grand_sim_ledger.".length())
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", rec_id, "name")
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
 	if l != null and l.has_key(key):
 		return l.t(key, params)
 	var tpl: String = fallback if fallback != "" else key

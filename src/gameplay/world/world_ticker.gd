@@ -2437,37 +2437,7 @@ static func _collect_non_watch_protected_entities_readonly(
 		var sc_id: String = str((raw_fl as Dictionary).get("scope_id", ""))
 		if sc_id != "" and sc_id != "world":
 			out[sc_id] = true
-	var ledgers_v: Variant = world_view.get("w_world_ledgers", null)
-	if ledgers_v is Dictionary:
-		var ledgers: Dictionary = ledgers_v as Dictionary
-		var dyn_v: Variant = ledgers.get("dynasties", null)
-		if dyn_v is Dictionary:
-			for sect_entries in (dyn_v as Dictionary).values():
-				if sect_entries is Array:
-					for entry in sect_entries as Array:
-						_Pruning._mark_ledger_person_refs(out, people_view, entry)
-		elif dyn_v is Array:
-			for entry in dyn_v as Array:
-				_Pruning._mark_ledger_person_refs(out, people_view, entry)
-		var wars_v: Variant = ledgers.get("wars", null)
-		if wars_v is Array:
-			for war_entry in wars_v as Array:
-				_Pruning._mark_ledger_person_refs(out, people_view, war_entry)
-		var arts_v: Variant = ledgers.get("artifacts", null)
-		if arts_v is Dictionary:
-			for art_rec in (arts_v as Dictionary).values():
-				if not (art_rec is Dictionary):
-					continue
-				var ad: Dictionary = art_rec as Dictionary
-				_Pruning._mark_ledger_person_refs(out, people_view, ad)
-				var evs_v: Variant = ad.get("events", null)
-				if evs_v is Array:
-					for aev in evs_v as Array:
-						_Pruning._mark_ledger_person_refs(out, people_view, aev)
-		var eras_v: Variant = ledgers.get("eras", null)
-		if eras_v is Array:
-			for era_entry in eras_v as Array:
-				_Pruning._mark_ledger_person_refs(out, people_view, era_entry)
+	_Pruning._collect_world_ledger_person_ids(db, out)
 	return out
 
 
@@ -2558,42 +2528,9 @@ static func _collect_chronicle_or_bio_people_readonly(
 		var ev_people_v: Variant = ev.get("people", null)
 		if not (ev_people_v is Array) or (ev_people_v as Array).is_empty():
 			continue
-		var ev_people: Array = ev_people_v as Array
-		var ev_type: String = str(ev.get("type", ""))
-		var is_cb: bool = (
-			ev_type == "chronicle"
-			or ev_type == "hidden"
-			or ev_type == "biography"
-			or ev_type == "divine_intervention"
-		)
-		if not is_cb:
-			var data_v: Variant = ev.get("data", null)
-			var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-			if _Pruning.is_fast_or_expiring_event(ev_type):
-				is_cb = (
-					_Pruning._is_truthy(data.get("chronicle", false))
-					or _Pruning._is_truthy(data.get("authored", false))
-					or _Pruning._is_truthy(data.get("secret", false))
-					or _Pruning._is_truthy(data.get("biography", false))
-					or _Pruning._is_truthy(data.get("divine", false))
-					or _Pruning._is_truthy(data.get("tier", null))
-					or _Pruning._is_truthy(data.get("id", null))
-				)
-			else:
-				is_cb = (
-					_Pruning._is_truthy(data.get("chronicle", false))
-					or _Pruning._is_truthy(data.get("authored", false))
-					or _Pruning._is_truthy(data.get("secret", false))
-					or _Pruning._is_truthy(data.get("biography", false))
-					or _Pruning._is_truthy(data.get("divine", false))
-					or data.has("tier")
-					or data.has("id")
-				)
-		if not is_cb and player_id != "":
-			is_cb = ev_people.has(player_id)
-		if is_cb:
-			for raw_p in ev_people:
-				var sp: String = str(raw_p)
+		if _Pruning._is_event_chronicle_or_bio(ev, player_id):
+			for raw_p in ev_people_v as Array:
+				var sp: String = raw_p as String if raw_p is String else str(raw_p)
 				if sp != "":
 					out[sp] = true
 	return out

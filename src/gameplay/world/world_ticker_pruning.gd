@@ -64,6 +64,10 @@ const _EXPIRING_NEWS_EVENT_TYPES := {
 	"auction_announced": true,
 	"auction_settled": true,
 	"tie_end": true,
+	"sect_feud": true,
+	"sect_pact": true,
+	"sect_treaty_signed": true,
+	"sect_war_battle": true,
 }
 const _EXPIRED_NON_NEWS_TICK_EVENT_TYPES := {
 	"tick_death": true,
@@ -75,6 +79,8 @@ const _EXPIRED_NON_NEWS_TICK_EVENT_TYPES := {
 const _DEAD_CAST_RETAIN_YEARS := 30
 const _DEAD_CAST_MAX_MEMORIES := 16
 const _OBSERVER_ARCHIVED_EVENTS_CAP := 256
+const _LIVING_NPC_UNEQUIPPED_CAP := 1
+const _LIVING_CAST_UNEQUIPPED_CAP := 3
 const _DEAD_CAST_STRIP_KEYS: PackedStringArray = [
 	"techniques",
 	"main_tech",
@@ -496,11 +502,269 @@ static func compact_dead_strangers(
 				BuildGenerator.evict_people_from_power_cache(db_id_c, compacted_ids)
 				TalentPlace.evict_people_from_n_eff_cache(db_id_c, compacted_ids)
 				MarketEval.evict_people_from_npc_caches(db_id_c, compacted_ids)
-	# Always run dead cast/history slimming and mundane item GC deterministically every Spring
-	# even when dead-stranger candidates were empty.
+	# Always run dead cast/history slimming and mundane dead/unowned item GC deterministically every Spring,
+	# and run living-NPC excess unequipped clutter compaction biennially (`year % 2 == 0`) to cut S11 overhead
+	# in half while keeping Y1400 saves comfortably below budget.
 	compact_dead_cast_records(db, year, maxi(retain_full_years, _DEAD_CAST_RETAIN_YEARS), s11_ctx)
 	db.gc_mundane_dead_and_unowned_items(year, lost_decay_years)
+	if year % 2 == 0:
+		compact_living_npc_item_clutter(db, player_id, _LIVING_NPC_UNEQUIPPED_CAP, _LIVING_CAST_UNEQUIPPED_CAP)
 	return compacted_ids.size()
+
+
+## S11 Spring-only conservation-safe living-NPC item clutter compaction (`Backlog #12`, Rule 14):
+## Runs biennially (`year % 2 == 0`) to recycle excess low-tier unequipped mundane clutter inherited/hoarded
+## above per-NPC caps (`<= 1` ordinary NPCs / `0` for Qi Refining & Foundation Establishment, `<= 3` cast/history NPCs),
+## keeping the highest-tier / highest-value items.
+## Strictly preserves: player/prior-player items, equipped/natal/slotted items, `bound`, `consigned`,
+## `reserved`, `shelf_protected`, `divine_touched`, `player_origin`/`player_crafted`, open-quest items,
+## unique/legendary/named/relic/provenance/ledger/active-arc items, and tier >= 3 / grade >= 4 / Thiên giai.
+## Pure item-record compaction (zero spirit stones minted/burned, `|gap| == 0`) and NEVER reads
+## `observer_watched` or `memorials` (strict ADR-0002 / ADR-0017 watchlist invariance).
+static func compact_living_npc_item_clutter(
+	db: WorldDB,
+	player_id: String = "",
+	npc_cap: int = _LIVING_NPC_UNEQUIPPED_CAP,
+	cast_cap: int = _LIVING_CAST_UNEQUIPPED_CAP
+) -> int:
+	if db == null or npc_cap < 0:
+		return 0
+	var items_tbl: Dictionary = db.table_view("items")
+	if items_tbl.is_empty():
+		return 0
+	if not db.is_owner_index_ready():
+		db.items_of("__clutter_probe__")
+	var owner_ix: Dictionary = db.owner_index_view()
+	if owner_ix.is_empty():
+		return 0
+
+	var people_tbl: Dictionary = db.table_view("people")
+	var living_tbl: Dictionary = db.living_table_view()
+	var eff_player_id: String = player_id if player_id != "" else db.player_id()
+
+	# Fast scan: collect only living non-player NPC owners whose raw item count exceeds their cap.
+	var hoarder_ids: Array[String] = []
+	for raw_oid in owner_ix:
+		var oid: String = raw_oid as String if raw_oid is String else str(raw_oid)
+		if oid == "" or oid == eff_player_id or oid.contains(":"):
+			continue
+		if not living_tbl.has(oid):
+			continue
+		var bucket_v: Variant = owner_ix[raw_oid]
+		if not (bucket_v is Dictionary):
+			continue
+		var bsz: int = (bucket_v as Dictionary).size()
+		if bsz == 0 or (npc_cap > 1 and bsz <= npc_cap):
+			continue
+		var pv: Variant = people_tbl.get(oid, null)
+		if not (pv is Dictionary):
+			continue
+		var p: Dictionary = pv as Dictionary
+		if (
+			bool(p.get("is_player", false))
+			or bool(p.get("prior_player", false))
+			or bool(p.get("prior_life", false))
+			or bool(p.get("was_player", false))
+		):
+			continue
+		var is_cast: bool = (
+			str(p.get("cast_key", "")).strip_edges() != ""
+			or bool(p.get("fixed", false))
+			or bool(p.get("history", false))
+		)
+		var eff_cap: int = maxi(npc_cap, cast_cap) if is_cast else (0 if (npc_cap <= 1 and int(p.get("realm_index", 0)) <= 1) else npc_cap)
+		if bsz > eff_cap:
+			hoarder_ids.append(oid)
+	if hoarder_ids.is_empty():
+		return 0
+	hoarder_ids.sort()
+
+	# Build protection sets lazily only when at least one hoarder exceeds cap.
+	var player_ids: Dictionary = {}
+	if eff_player_id != "":
+		player_ids[eff_player_id] = true
+	for pl_id in db.dead_players_view():
+		var spl: String = str(pl_id)
+		if spl != "":
+			player_ids[spl] = true
+	var w_meta: Dictionary = db.peek_record("world", "w_meta")
+	if not w_meta.is_empty():
+		var ld_id: String = str(w_meta.get("last_death_player_id", "")).strip_edges()
+		if ld_id != "":
+			player_ids[ld_id] = true
+		for pk in ["prior_player_ids", "prior_lives", "lives"]:
+			if w_meta.get(pk, null) is Array:
+				for entry in w_meta[pk] as Array:
+					_mark_past_tie_entity(player_ids, entry)
+
+	var open_quest_items: Dictionary = {}
+	var closed_qids: Dictionary = {}
+	for raw_q in db.table_view("quests").values():
+		if not (raw_q is Dictionary):
+			continue
+		var q: Dictionary = raw_q as Dictionary
+		var qid: String = str(q.get("id", "")).strip_edges()
+		var qst: String = str(q.get("status", q.get("state", "")))
+		if qst in ["completed", "failed", "expired", "abandoned", "cancelled"]:
+			if qid != "":
+				closed_qids[qid] = true
+			continue
+		for fk in ["item_id", "target_item_id", "reward_item_id"]:
+			var fv: String = str(q.get(fk, "")).strip_edges()
+			if fv != "":
+				open_quest_items[fv] = true
+
+	var ledger_art_ids: Dictionary = {}
+	var w_led: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	if not w_led.is_empty() and w_led.get("artifacts") is Dictionary:
+		for ak in (w_led["artifacts"] as Dictionary):
+			ledger_art_ids[str(ak)] = true
+
+	var active_arc_item_ids: Dictionary = {}
+	var w_arcs: Dictionary = db.peek_record("world", WorldDB.NPC_ARCS_RECORD_ID)
+	if not w_arcs.is_empty() and w_arcs.get("active") is Array:
+		for raw_arc in w_arcs["active"] as Array:
+			if not (raw_arc is Dictionary):
+				continue
+			var ad: Dictionary = raw_arc as Dictionary
+			for ik in ["item_id", "relic_id", "target_item_id"]:
+				var iv: String = str(ad.get(ik, "")).strip_edges()
+				if iv != "":
+					active_arc_item_ids[iv] = true
+			var roles_v: Variant = ad.get("roles", null)
+			if roles_v is Dictionary:
+				for rv in (roles_v as Dictionary).values():
+					var rs: String = str(rv).strip_edges()
+					if rs != "" and items_tbl.has(rs):
+						active_arc_item_ids[rs] = true
+
+	var to_remove: Array[String] = []
+	for oid in hoarder_ids:
+		var p: Dictionary = people_tbl[oid] as Dictionary
+		var is_cast: bool = (
+			str(p.get("cast_key", "")).strip_edges() != ""
+			or bool(p.get("fixed", false))
+			or bool(p.get("history", false))
+		)
+		var eff_cap: int = maxi(npc_cap, cast_cap) if is_cast else (0 if (npc_cap <= 1 and int(p.get("realm_index", 0)) <= 1) else npc_cap)
+		var protected_eq: Dictionary = {}
+		var eq_v: Variant = p.get("equipped", null)
+		if eq_v is Array:
+			for eid in eq_v as Array:
+				protected_eq[str(eid)] = true
+		var eqs_v: Variant = p.get("equip_slots", null)
+		if eqs_v is Dictionary:
+			for ek in eqs_v as Dictionary:
+				protected_eq[str(ek)] = true
+		var nid: String = str(p.get("natal_item_id", "")).strip_edges()
+		if nid != "":
+			protected_eq[nid] = true
+		for slot_k in ["talisman_pouch", "slotted_talismans", "slotted_phu_bao"]:
+			var sv: Variant = p.get(slot_k, null)
+			if sv is Array:
+				for sid_it in sv as Array:
+					protected_eq[str(sid_it)] = true
+			elif sv is Dictionary:
+				for sk in sv as Dictionary:
+					protected_eq[str(sk)] = true
+					var sv_val: String = str((sv as Dictionary)[sk]).strip_edges()
+					if sv_val != "":
+						protected_eq[sv_val] = true
+
+		var bucket: Dictionary = owner_ix[oid] as Dictionary
+		var prunable: Array[Dictionary] = []
+		for raw_iid in bucket:
+			var iid: String = raw_iid as String if raw_iid is String else str(raw_iid)
+			if iid == "" or protected_eq.has(iid):
+				continue
+			var it_v: Variant = items_tbl.get(iid, null)
+			if not (it_v is Dictionary):
+				continue
+			var it: Dictionary = it_v as Dictionary
+			if _is_living_item_clutter_exempt(
+				it, iid, player_ids, open_quest_items, closed_qids, ledger_art_ids, active_arc_item_ids
+			):
+				continue
+			var t_rank: int = maxi(int(it.get("tier", 0)), int(it.get("grade", 0)))
+			var val_f: float = float(it.get("value", 0.0))
+			prunable.append({"id": iid, "rank": t_rank, "value": val_f})
+
+		if prunable.size() <= eff_cap:
+			continue
+		# Keep highest-tier / highest-value unequipped items; deterministically remove excess tail.
+		prunable.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ra: int = int(a["rank"])
+			var rb: int = int(b["rank"])
+			if ra != rb:
+				return ra > rb
+			var va: float = float(a["value"])
+			var vb: float = float(b["value"])
+			if absf(va - vb) > 1e-6:
+				return va > vb
+			return str(a["id"]) < str(b["id"])
+		)
+		for idx in range(eff_cap, prunable.size()):
+			to_remove.append(str((prunable[idx] as Dictionary)["id"]))
+
+	for iid in to_remove:
+		db.remove("items", iid)
+	return to_remove.size()
+
+
+static func _is_living_item_clutter_exempt(
+	it: Dictionary,
+	iid: String,
+	player_ids: Dictionary,
+	open_quest_items: Dictionary,
+	closed_qids: Dictionary,
+	ledger_art_ids: Dictionary,
+	active_arc_item_ids: Dictionary
+) -> bool:
+	if (
+		bool(it.get("bound", false))
+		or bool(it.get("consigned", false))
+		or bool(it.get("reserved", false))
+		or bool(it.get("shelf_protected", false))
+		or bool(it.get("divine_touched", false))
+		or bool(it.get("player_origin", false))
+		or bool(it.get("player_crafted", false))
+		or bool(it.get("unique", false))
+		or bool(it.get("legendary", false))
+		or bool(it.get("relic", false))
+		or str(it.get("origin", "")) == "player"
+		or str(it.get("named", "")).strip_edges() != ""
+		or str(it.get("arc_id", "")).strip_edges() != ""
+	):
+		return true
+	if not open_quest_items.is_empty() and open_quest_items.has(iid):
+		return true
+	var qid_on_it: String = str(it.get("quest_id", "")).strip_edges()
+	if qid_on_it != "" and not closed_qids.has(qid_on_it):
+		return true
+	if not ledger_art_ids.is_empty() and ledger_art_ids.has(iid):
+		return true
+	if not active_arc_item_ids.is_empty() and active_arc_item_ids.has(iid):
+		return true
+	if not player_ids.is_empty():
+		for pk in ["maker_id", "creator_id", "crafter_id", "forger_id", "origin_holder_id", "prev_owner_id", "last_player_owner_id"]:
+			var pv: String = str(it.get(pk, "")).strip_edges()
+			if pv != "" and player_ids.has(pv):
+				return true
+	if it.has("provenance"):
+		var pv_pr: Variant = it["provenance"]
+		if (
+			(pv_pr is Array and not (pv_pr as Array).is_empty())
+			or (pv_pr is Dictionary and not (pv_pr as Dictionary).is_empty())
+			or (pv_pr is String and (pv_pr as String).strip_edges() != "")
+		):
+			return true
+	var has_t: bool = it.has("tier") and (it["tier"] is int or it["tier"] is float)
+	var has_g: bool = it.has("grade") and (it["grade"] is int or it["grade"] is float)
+	if (has_t and int(it["tier"]) >= 3) or (has_g and int(it["grade"]) >= 4):
+		return true
+	if str(it.get("tier_name", "")) == "Thiên giai":
+		return true
+	return false
 
 
 static func _collect_active_arc_person_ids(world_view: Dictionary) -> Dictionary:
@@ -548,11 +812,6 @@ static func compact_dead_cast_records(
 	var dead_uncompacted: Dictionary = db.dead_uncompacted_view()
 	if dead_uncompacted.is_empty():
 		return 0
-	var prefiltered_cast: Variant = null
-	if int(s11_ctx.get("_cast_candidates_retain", -1)) == retain_cast_years and s11_ctx.get("_cast_candidates", null) is Array:
-		prefiltered_cast = s11_ctx["_cast_candidates"]
-		if (prefiltered_cast as Array).is_empty():
-			return 0
 	var people_tbl: Dictionary = db.table_view("people")
 	var living_tbl: Dictionary = db.living_table_view()
 	var world_view: Dictionary = db.table_view("world")
@@ -632,9 +891,10 @@ static func compact_dead_cast_records(
 		if sc_id != "" and sc_id != "world":
 			exempt_ids[sc_id] = true
 	var active_arc_pids: Dictionary = _collect_active_arc_person_ids(world_view)
+	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(world_view)
 
 	var slimmed_ids: Array = []
-	var dead_keys: Array = prefiltered_cast as Array if prefiltered_cast is Array else dead_uncompacted.keys()
+	var dead_keys: Array = dead_uncompacted.keys()
 	for raw_pid in dead_keys:
 		var pid: String = raw_pid as String if raw_pid is String else str(raw_pid)
 		if pid == "" or exempt_ids.has(pid) or active_arc_pids.has(pid):
@@ -673,7 +933,19 @@ static func compact_dead_cast_records(
 			or bool(p.get("history", false))
 			or str(p.get("created_by", "")) in ["cast", "history"]
 		)
-		var is_cast_or_history: bool = is_true_cast_or_history or is_biography_ms_only
+		var is_long_dead_noncast: bool = (
+			not is_true_cast_or_history
+			and not is_biography_ms_only
+			and int(p.get("hoa_than_root_tier", 0)) <= 0
+			and not has_pl_ms
+		)
+		# Preserve dead strangers retained solely by Observer memorials (`watch_only_retained_dead`
+		# in `sim_projection_hash`) so memorial retention & FIFO-64 compaction release work cleanly
+		# while keeping watched vs unwatched `sim_projection_hash` 100% bit-identical.
+		if is_long_dead_noncast and (bool(p.get("observer_watched", false)) or obs_watched_ids.has(pid)):
+			if not _has_chronicle_or_biography_event(db, pid, player_id):
+				continue
+		var is_cast_or_history: bool = is_true_cast_or_history or is_biography_ms_only or is_long_dead_noncast
 		if not is_cast_or_history:
 			continue
 		var ag_v: Variant = p.get("agent", null)
@@ -682,7 +954,7 @@ static func compact_dead_cast_records(
 		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
 		var eff_retain_yrs: int = (
 			mini(retain_cast_years, 10)
-			if not is_true_cast_or_history
+			if is_biography_ms_only
 			else retain_cast_years
 		)
 		if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= eff_retain_yrs:
@@ -706,6 +978,8 @@ static func compact_dead_cast_records(
 				p.erase(strip_k)
 		if not is_true_cast_or_history:
 			p.erase("memories")
+			if is_long_dead_noncast:
+				p.erase("life_ledger")
 		else:
 			var mem_v: Variant = p.get("memories", null)
 			if mem_v is Array:
@@ -1154,6 +1428,17 @@ static func prune_old_events(
 					is_routine_nonlethal_duel = not is_lethal_d
 				else:
 					is_routine_nonlethal_duel = true
+			elif ev_type == "npc_agency":
+				if ev_year >= routine_duel_cutoff_year:
+					continue
+				is_fast_ag = true
+				data_v = ev.get("data", null)
+				if typeof(data_v) == TYPE_DICTIONARY:
+					data = data_v as Dictionary
+					var ag_kind: String = str(data.get("kind", "")).strip_edges().to_lower()
+					var is_routine_ag: bool = ag_kind == "coloc_trade" or ag_kind == "coloc_bond" or ag_kind == "coloc_duel"
+					if not is_routine_ag and ev_year >= agency_cutoff_year:
+						continue
 			elif _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
 				if ev_year >= agency_cutoff_year:
 					continue
@@ -1176,8 +1461,10 @@ static func prune_old_events(
 							var ns_low: String = (news_v as String).strip_edges().to_lower()
 							if ns_low == "" or ns_low == "evicted" or ns_low == "faded":
 								is_immortal_news = false
+							elif ns_low.begins_with("feud_end_") and ev_year < agency_cutoff_year:
+								is_immortal_news = false
 					elif ev_type == "npc_event":
-						var npc_ev_cutoff: int = year - mini(keep_years, 20) if keep_years > 0 else agency_cutoff_year
+						var npc_ev_cutoff: int = year - mini(keep_years, eff_agency_keep) if keep_years > 0 else agency_cutoff_year
 						if ev_year < npc_ev_cutoff:
 							is_immortal_news = false
 					elif _EXPIRING_NEWS_EVENT_TYPES.has(ev_type) and keep_years > 0 and ev_year < cutoff_year:

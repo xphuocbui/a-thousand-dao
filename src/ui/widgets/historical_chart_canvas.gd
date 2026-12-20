@@ -21,12 +21,14 @@ signal year_hovered(year: int, summary: String)
 
 ## Chart mode: Living Population & Realm Pyramid (`living_pop` + `realm_counts[0..4]`).
 const MODE_POP_REALMS := "pop_realms"
+## Chart mode: Dedicated High Realms (`realm_counts[2..4]`: Core Formation & Nascent Soul on Left Axis, Deity Transformation on Right Axis).
+const MODE_HIGH_REALMS := "high_realms"
 ## Chart mode: Top-8 Sect Power & Territory (`top_sects`).
 const MODE_TOP_SECTS := "top_sects"
 ## Chart mode: Spirit-Stone Economy & Active Wars (`money_supply`, `gdp_turnover`, `commons_min_cover`, `active_wars`).
 const MODE_ECONOMY_WARS := "economy_wars"
 
-const VALID_MODES: PackedStringArray = [MODE_POP_REALMS, MODE_TOP_SECTS, MODE_ECONOMY_WARS]
+const VALID_MODES: PackedStringArray = [MODE_POP_REALMS, MODE_HIGH_REALMS, MODE_TOP_SECTS, MODE_ECONOMY_WARS]
 
 ## Canonical Okabe-Ito colorblind-safe 8-color series palette.
 const OKABE_ITO_PALETTE: Array[Color] = [
@@ -83,6 +85,8 @@ var _legend_top_y: float = 0.0
 var _empty_label: String = ""
 var _downsample_caption: String = ""
 var _hover_hint_caption: String = ""
+var _y_axis_header: String = ""
+var _y2_axis_header: String = ""
 
 # Cached hover state (updated only when _hover_idx changes; zero alloc in _draw)
 var _hover_idx: int = -1
@@ -176,6 +180,50 @@ func get_series_labels() -> PackedStringArray:
 	for s in _series_cache:
 		out.append(str(s["label"]))
 	return out
+
+
+## Returns the cached left Y-axis tick labels (bottom to top, for tests and inspection).
+func get_left_axis_tick_labels() -> PackedStringArray:
+	var out := PackedStringArray()
+	for yt in _y_ticks:
+		out.append(str(yt["label"]))
+	return out
+
+
+## Returns the cached right Y-axis tick labels (bottom to top, for tests and inspection).
+func get_right_axis_tick_labels() -> PackedStringArray:
+	var out := PackedStringArray()
+	for yt2 in _y2_ticks:
+		out.append(str(yt2["label"]))
+	return out
+
+
+## Returns the vertical screen-space span metrics of a plotted series by [param series_id]
+## (`{found, min_y, max_y, plot_top, plot_bottom, peak_height_ratio, span_ratio, right_axis}`).
+func get_series_y_span(series_id: String) -> Dictionary:
+	for s in _series_cache:
+		if str(s["id"]) == series_id:
+			var pts: PackedVector2Array = s["points"] as PackedVector2Array
+			if pts.is_empty() or _plot_rect.size.y <= 0.0:
+				return {"found": true, "peak_height_ratio": 0.0, "span_ratio": 0.0, "right_axis": bool(s["right_axis"])}
+			var min_y: float = INF
+			var max_y: float = -INF
+			for pt in pts:
+				min_y = minf(min_y, pt.y)
+				max_y = maxf(max_y, pt.y)
+			var peak_h: float = (_plot_rect.end.y - min_y) / _plot_rect.size.y
+			var span_r: float = (max_y - min_y) / _plot_rect.size.y
+			return {
+				"found": true,
+				"min_y": min_y,
+				"max_y": max_y,
+				"plot_top": _plot_rect.position.y,
+				"plot_bottom": _plot_rect.end.y,
+				"peak_height_ratio": clampf(peak_h, 0.0, 1.0),
+				"span_ratio": clampf(span_r, 0.0, 1.0),
+				"right_axis": bool(s["right_axis"]),
+			}
+	return {"found": false, "peak_height_ratio": 0.0, "span_ratio": 0.0, "right_axis": false}
 
 
 ## Returns true if the loaded annual series contains any 5-year downsampled historical buckets.
@@ -281,10 +329,24 @@ static func _nice_ceiling(raw_max: float) -> float:
 	var nice: float = 1.0
 	if norm <= 1.0:
 		nice = 1.0
+	elif norm <= 1.25:
+		nice = 1.25
+	elif norm <= 1.5:
+		nice = 1.5
 	elif norm <= 2.0:
 		nice = 2.0
+	elif norm <= 2.5:
+		nice = 2.5
+	elif norm <= 3.0:
+		nice = 3.0
+	elif norm <= 4.0:
+		nice = 4.0
 	elif norm <= 5.0:
 		nice = 5.0
+	elif norm <= 6.0:
+		nice = 6.0
+	elif norm <= 8.0:
+		nice = 8.0
 	else:
 		nice = 10.0
 	return nice * mag
@@ -335,7 +397,9 @@ func _rebuild_geometry() -> void:
 
 	var w: float = maxf(size.x, custom_minimum_size.x)
 	var h: float = maxf(size.y, custom_minimum_size.y)
-	var dual_axis: bool = _mode == MODE_ECONOMY_WARS
+	var dual_axis: bool = _mode == MODE_ECONOMY_WARS or _mode == MODE_HIGH_REALMS
+	_y_axis_header = _gl("chart_axis_kd_na", "CF / NS (L)") if _mode == MODE_HIGH_REALMS else ""
+	_y2_axis_header = _gl("chart_axis_ht", "DT (R)") if _mode == MODE_HIGH_REALMS else ""
 	var pad_left: float = 54.0
 	var pad_right: float = 48.0 if dual_axis else 18.0
 	var pad_top: float = 22.0
@@ -413,6 +477,23 @@ func _rebuild_geometry() -> void:
 					left_max = maxf(left_max, float(v))
 	var left_ceil: float = _nice_ceiling(left_max * 1.08)
 	var right_ceil: float = _nice_ceiling(maxf(right_max * 1.15, 1.0)) if dual_axis else 1.0
+	var high_realms_int_right: bool = _mode == MODE_HIGH_REALMS
+	var r_step_int: int = 1
+	var r_top_int: int = 1
+	if high_realms_int_right:
+		var r_max_int: int = maxi(1, int(ceilf(right_max)))
+		if r_max_int <= 6:
+			r_step_int = 1
+		elif r_max_int <= 12:
+			r_step_int = 2
+		elif r_max_int <= 25:
+			r_step_int = 5
+		elif r_max_int <= 50:
+			r_step_int = 10
+		else:
+			r_step_int = maxi(10, int(ceilf(float(r_max_int) / 50.0)) * 10)
+		r_top_int = maxi(r_step_int, int(ceilf(float(r_max_int) / float(r_step_int))) * r_step_int)
+		right_ceil = float(r_top_int)
 
 	# 5. Pre-compute Y-axis ticks (left & optional right).
 	var loc_code: String = _active_locale_code()
@@ -424,11 +505,21 @@ func _rebuild_geometry() -> void:
 			"y": yy,
 			"label": _fmt_compact(left_ceil * ratio, loc_code),
 		})
-		if dual_axis:
+		if dual_axis and not high_realms_int_right:
 			_y2_ticks.append({
 				"y": yy,
 				"label": _fmt_compact(right_ceil * ratio, loc_code),
 			})
+	if high_realms_int_right:
+		var tick_v: int = 0
+		while tick_v <= r_top_int:
+			var ratio2: float = float(tick_v) / float(maxi(1, r_top_int))
+			var yy2: float = _plot_rect.end.y - ratio2 * _plot_rect.size.y
+			_y2_ticks.append({
+				"y": yy2,
+				"label": "%d" % tick_v,
+			})
+			tick_v += r_step_int
 
 	# 6. Pre-compute X-axis year ticks (5..6 evenly spaced ticks).
 	var x_tick_count: int = mini(n, 6)
@@ -592,6 +683,39 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 				"width": 1.9,
 				"area_fill": false,
 				"values": r_vals,
+			})
+		return out
+
+	if _mode == MODE_HIGH_REALMS:
+		var raw_rc_hi: Array = Array(_annual_series.get("realm_counts", []))
+		var hi_specs := [
+			[2, "chart_series_realm_2", "Core Formation", 0, STROKE_SOLID, MARKER_SQUARE, 2.2, false, true],
+			[3, "chart_series_realm_3", "Nascent Soul", 2, STROKE_LONG_DASH, MARKER_DIAMOND, 2.2, false, false],
+			[4, "chart_series_realm_4", "Deity Transf.", 1, STROKE_SOLID, MARKER_TRIANGLE, 2.6, true, false],
+		]
+		for hspec in hi_specs:
+			var r_idx_hi: int = int(hspec[0])
+			var r_vals_hi := PackedFloat64Array()
+			r_vals_hi.resize(n)
+			for i in n:
+				var row_hi: Variant = raw_rc_hi[i] if i < raw_rc_hi.size() else null
+				if row_hi is Array and r_idx_hi < (row_hi as Array).size():
+					r_vals_hi[i] = maxf(0.0, float((row_hi as Array)[r_idx_hi]))
+				else:
+					r_vals_hi[i] = 0.0
+			var lbl_hi: String = _gl(str(hspec[1]), str(hspec[2]))
+			if bool(hspec[7]):
+				lbl_hi += " · " + _gl("chart_axis_ht", "DT (R)")
+			out.append({
+				"id": "realm_%d" % r_idx_hi,
+				"label": lbl_hi,
+				"color": OKABE_ITO_PALETTE[int(hspec[3])],
+				"stroke_style": int(hspec[4]),
+				"marker_kind": int(hspec[5]),
+				"width": float(hspec[6]),
+				"right_axis": bool(hspec[7]),
+				"area_fill": bool(hspec[8]),
+				"values": r_vals_hi,
 			})
 		return out
 
@@ -854,8 +978,12 @@ func _draw() -> void:
 			1.2
 		)
 
-	# Top subtle helper / 5-yr bucket legend caption
+	# Top subtle helper / 5-yr bucket legend caption + optional dual-axis headers
 	if font != null:
+		if _y_axis_header != "":
+			draw_string(font, Vector2(4.0, 14.0), _y_axis_header, HORIZONTAL_ALIGNMENT_RIGHT, _plot_rect.position.x - 8.0, 9, AXIS_INK)
+		if _y2_axis_header != "":
+			draw_string(font, Vector2(_plot_rect.end.x + 2.0, 14.0), _y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, 44.0, 9, OKABE_ITO_PALETTE[1])
 		var top_note: String = _downsample_caption if _has_downsampled else _hover_hint_caption
 		draw_string(
 			font,
