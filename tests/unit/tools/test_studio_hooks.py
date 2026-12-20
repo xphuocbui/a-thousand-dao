@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Unit tests for Claude studio hooks and dual-layer rule/doc invariants.
+"""Unit tests for Claude + Antigravity studio hooks and dual-layer rule/doc invariants.
 
 Covers:
   1. .claude/hooks/session-start.sh: shows latest tail entries when appended notes
-     are newer than the top CHECKPOINT block or when no CHECKPOINT exists, preserves
-     up-to-date CHECKPOINT blocks, and degrades cleanly when active.md is missing.
-  2. .claude/hooks/detect-gaps.sh: resolves src/ directories via docs/code-map.json
-     (0 false warnings on the repo; catches genuinely unmapped dirs and missing docs).
+     or same-day checkpoints are newer than the top CHECKPOINT block, catches
+     double-open / unterminated blocks, warns on branch mismatch in tail mode,
+     falls back read-only to the main checkout's active.md in linked worktrees,
+     preserves up-to-date CHECKPOINT blocks, and degrades cleanly when absent.
+  2. .claude/hooks/detect-gaps.sh: delegates src/ lookups to validate_code_map.lookup_dir
+     (0 false warnings on the repo; catches unmapped dirs, 1-of-2 missing mapped GDDs,
+     and empty design_docs with no design_exempt_reason).
   3. .claude/hooks/guard-exported-data.py & .claude/settings.json: blocks clean
-     exported JSON hand-edits (exit 2), warns on drifted/expensive JSONs (exit 0 +
-     PreToolUse additionalContext JSON), and silently allows non-exported files.
-  4. Rule mirroring & coding-standards sanity checks across .claude/ and .agents/.
+     exported JSON hand-edits (including MSYS /c/..., mixed-case, and .. paths),
+     warns on drifted/expensive JSONs, and silently allows non-exported files.
+  4. .agents/hooks/guard_exported_data.py & .agents/hooks.json: Antigravity
+     PreToolUse parity blocking clean exported JSONs (including MSYS /c/...,
+     Windows mixed-case, and .. paths) and allowing drifted/non-exported files.
+  5. Rule slimming/mirroring, Turn-0 GEMINI.md pointers, and coding-standards checks.
 """
 
 from __future__ import annotations
@@ -29,7 +35,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SESSION_START_HOOK = REPO_ROOT / ".claude" / "hooks" / "session-start.sh"
 DETECT_GAPS_HOOK = REPO_ROOT / ".claude" / "hooks" / "detect-gaps.sh"
 GUARD_EXPORTED_HOOK = REPO_ROOT / ".claude" / "hooks" / "guard-exported-data.py"
+AG_GUARD_EXPORTED_HOOK = REPO_ROOT / ".agents" / "hooks" / "guard_exported_data.py"
 SETTINGS_JSON = REPO_ROOT / ".claude" / "settings.json"
+AG_HOOKS_JSON = REPO_ROOT / ".agents" / "hooks.json"
 
 
 def _find_git_bash() -> str:
@@ -61,10 +69,31 @@ def _find_git_bash() -> str:
     return found
 
 
+def _to_msys_path(path: Path) -> str:
+    """Convert a Windows Path like C:\\Users\\foo to MSYS /c/Users/foo form."""
+    posix = path.resolve().as_posix()
+    if len(posix) >= 3 and posix[1] == ":" and posix[2] == "/":
+        return f"/{posix[0].lower()}{posix[2:]}"
+    return posix
+
+
 def _strip_frontmatter(text: str) -> str:
     norm = text.replace("\r\n", "\n")
     m = re.match(r"---\n.*?\n---\n", norm, re.S)
     return norm[m.end() :] if m else norm
+
+
+def _git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=20,
+        check=True,
+    )
 
 
 class TestSessionStartHook(unittest.TestCase):
@@ -123,6 +152,119 @@ class TestSessionStartHook(unittest.TestCase):
             self.assertIn("verify hook tail preview", proc.stdout)
             self.assertNotIn("STALE OLD CHECKPOINT", proc.stdout)
             self.assertNotIn("2026-11-29", proc.stdout)
+
+    def test_same_day_appended_checkpoint_shows_tail_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            content = "\n".join(
+                [
+                    "# Active Session State",
+                    "<!-- CHECKPOINT -->",
+                    "2026-12-19 (MORNING CHECKPOINT): morning task",
+                    "<!-- /CHECKPOINT -->",
+                    "",
+                    "## 2026-12-19 Evening Checkpoint",
+                    "- Finished evening milestone",
+                    "- Next: ship P1 fixes",
+                ]
+            ) + "\n"
+            self._make_minimal_project(root, content)
+            proc = self._run_hook(root)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("Evening Checkpoint", proc.stdout)
+            self.assertIn("ship P1 fixes", proc.stdout)
+            self.assertNotIn("MORNING CHECKPOINT", proc.stdout)
+
+    def test_double_open_unterminated_checkpoint_shows_latest_tail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            content = "\n".join(
+                [
+                    "# Active Session State",
+                    "<!-- CHECKPOINT -->",
+                    "2026-12-01 (OLD CLOSED CHECKPOINT): obsolete task",
+                    "<!-- /CHECKPOINT -->",
+                    "",
+                    "<!-- CHECKPOINT -->",
+                    "2026-12-19 (UNTERMINATED NEW CHECKPOINT): critical active state",
+                    "- Next: finish unterminated recovery",
+                ]
+            ) + "\n"
+            self._make_minimal_project(root, content)
+            proc = self._run_hook(root)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("not terminated", proc.stdout)
+            self.assertIn("UNTERMINATED NEW CHECKPOINT", proc.stdout)
+            self.assertIn("finish unterminated recovery", proc.stdout)
+
+    def test_tail_mode_warns_on_branch_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_minimal_project(root, None)
+            _git(root, "init", "-b", "feature/current")
+            _git(root, "config", "user.email", "test@example.com")
+            _git(root, "config", "user.name", "Test")
+            _git(root, "add", "project.yaml")
+            _git(root, "commit", "-m", "init")
+
+            content = "\n".join(
+                [
+                    "# Active Session State",
+                    "<!-- CHECKPOINT -->",
+                    "2026-12-01 (OLD): old work",
+                    "**Branch:** `feature/current`",
+                    "<!-- /CHECKPOINT -->",
+                    "",
+                    "## 2026-12-19 — Later work on another branch",
+                    "**Branch:** `feature/other-branch`",
+                    "- Updated unrelated feature",
+                ]
+            ) + "\n"
+            self._make_minimal_project(root, content)
+
+            proc = self._run_hook(root)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("from branch feature/other-branch; you are on feature/current", proc.stdout)
+            self.assertIn("Updated unrelated feature", proc.stdout)
+
+    def test_linked_worktree_reads_main_active_md_readonly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            main_repo = base / "main-repo"
+            wt_repo = base / "linked-wt"
+            main_repo.mkdir()
+            self._make_minimal_project(main_repo, None)
+            (main_repo / ".gitignore").write_text("production/session-state/active.md\n", encoding="utf-8")
+            _git(main_repo, "init", "-b", "main")
+            _git(main_repo, "config", "user.email", "test@example.com")
+            _git(main_repo, "config", "user.name", "Test")
+            _git(main_repo, "add", "project.yaml", ".gitignore")
+            _git(main_repo, "commit", "-m", "init")
+            _git(main_repo, "worktree", "add", "-b", "wt-branch", str(wt_repo))
+
+            main_active_text = "\n".join(
+                [
+                    "# Active Session State",
+                    "<!-- CHECKPOINT -->",
+                    "2026-12-19 (MAIN CHECKPOINT): main checkout progress",
+                    "**Branch:** `main`",
+                    "<!-- /CHECKPOINT -->",
+                ]
+            ) + "\n"
+            self._make_minimal_project(main_repo, main_active_text)
+            main_active = main_repo / "production" / "session-state" / "active.md"
+            wt_active = wt_repo / "production" / "session-state" / "active.md"
+            self.assertFalse(wt_active.exists())
+
+            proc = self._run_hook(wt_repo)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("ACTIVE SESSION STATE DETECTED", proc.stdout)
+            self.assertIn("(read-only from main checkout)", proc.stdout)
+            self.assertIn("MAIN CHECKPOINT", proc.stdout)
+            self.assertIn("from branch main; you are on wt-branch", proc.stdout)
+            # Must never copy to worktree or mutate main checkout's active.md
+            self.assertFalse(wt_active.exists())
+            self.assertEqual(main_active.read_text(encoding="utf-8"), main_active_text)
 
     def test_current_checkpoint_is_preserved_when_notes_are_older(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -191,11 +333,11 @@ class TestDetectGapsHook(unittest.TestCase):
         self.assertNotIn("has no design doc", proc.stdout)
         self.assertNotIn("is not mapped in docs/code-map.json", proc.stdout)
         self.assertNotIn("missing mapped design doc", proc.stdout)
+        self.assertNotIn("empty design_docs and no design_exempt_reason", proc.stdout)
 
-    def test_code_map_covers_mapped_and_exempt_and_catches_unmapped(self) -> None:
+    def test_code_map_covers_mapped_exempt_partial_missing_and_empty_unexempt(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            # Minimal studio config so detect-gaps resolves CODE_ROOT=src and DOC_CHECKS=true
             (root / "project.yaml").write_text(
                 "engine:\n  name: Godot\nmodes:\n  workflow: standard\n",
                 encoding="utf-8",
@@ -204,10 +346,10 @@ class TestDetectGapsHook(unittest.TestCase):
             hooks_dir.mkdir(parents=True)
             shutil.copy2(REPO_ROOT / ".claude" / "hooks" / "yaml-helper.sh", hooks_dir / "yaml-helper.sh")
 
-            # Existing design doc (intentionally named differently from the folder name)
             (root / "design" / "gdd").mkdir(parents=True)
             (root / "design" / "gdd" / "game-concept.md").write_text("# Concept\n", encoding="utf-8")
             (root / "design" / "gdd" / "custom-mapped.md").write_text("# Mapped\n", encoding="utf-8")
+            (root / "design" / "gdd" / "partial-present.md").write_text("# Present\n", encoding="utf-8")
 
             # 1) Mapped documented gameplay dir (6 files)
             mapped_dir = root / "src" / "gameplay" / "mapped_sys"
@@ -231,10 +373,15 @@ class TestDetectGapsHook(unittest.TestCase):
             unmapped_other.mkdir(parents=True)
             (unmapped_other / "exp.gd").write_text("extends RefCounted\n", encoding="utf-8")
 
-            # 5) Mapped dir whose design doc is missing on disk
-            broken_dir = root / "src" / "gameplay" / "broken_doc"
-            broken_dir.mkdir(parents=True)
-            (broken_dir / "b.gd").write_text("extends RefCounted\n", encoding="utf-8")
+            # 5) Mapped dir with 1 of 2 mapped design docs missing (must trigger via all())
+            partial_dir = root / "src" / "gameplay" / "partial_docs"
+            partial_dir.mkdir(parents=True)
+            (partial_dir / "p.gd").write_text("extends RefCounted\n", encoding="utf-8")
+
+            # 6) Mapped dir with empty design_docs and no design_exempt_reason
+            empty_unexempt_dir = root / "src" / "gameplay" / "empty_unexempt"
+            empty_unexempt_dir.mkdir(parents=True)
+            (empty_unexempt_dir / "e.gd").write_text("extends RefCounted\n", encoding="utf-8")
 
             (root / "docs").mkdir(parents=True)
             code_map = {
@@ -251,13 +398,13 @@ class TestDetectGapsHook(unittest.TestCase):
                         "summary": "Bootstrap.",
                     },
                     {
-                        "id": "broken_doc",
-                        "name": "Broken",
-                        "code_dirs": ["src/gameplay/broken_doc"],
-                        "design_docs": ["design/gdd/does-not-exist.md"],
+                        "id": "empty_unexempt",
+                        "name": "EmptyUnexempt",
+                        "code_dirs": ["src/gameplay/empty_unexempt"],
+                        "design_docs": [],
                         "test_dirs": [],
-                        "key_entry_points": ["src/gameplay/broken_doc/b.gd"],
-                        "summary": "Missing doc.",
+                        "key_entry_points": ["src/gameplay/empty_unexempt/e.gd"],
+                        "summary": "Empty without exempt reason.",
                     },
                     {
                         "id": "mapped_sys",
@@ -267,6 +414,18 @@ class TestDetectGapsHook(unittest.TestCase):
                         "test_dirs": [],
                         "key_entry_points": ["src/gameplay/mapped_sys/f0.gd"],
                         "summary": "Mapped.",
+                    },
+                    {
+                        "id": "partial_docs",
+                        "name": "Partial",
+                        "code_dirs": ["src/gameplay/partial_docs"],
+                        "design_docs": [
+                            "design/gdd/partial-present.md",
+                            "design/gdd/partial-missing.md",
+                        ],
+                        "test_dirs": [],
+                        "key_entry_points": ["src/gameplay/partial_docs/p.gd"],
+                        "summary": "One of two docs missing.",
                     },
                 ],
             }
@@ -278,7 +437,11 @@ class TestDetectGapsHook(unittest.TestCase):
             self.assertNotIn("src/app", proc.stdout)
             self.assertIn("src/gameplay/unmapped_feature", proc.stdout)
             self.assertIn("src/experimental_mod", proc.stdout)
-            self.assertIn("src/gameplay/broken_doc", proc.stdout)
+            self.assertIn("src/gameplay/partial_docs", proc.stdout)
+            self.assertIn("design/gdd/partial-missing.md", proc.stdout)
+            self.assertIn("src/gameplay/empty_unexempt", proc.stdout)
+            self.assertIn("empty design_docs and no design_exempt_reason", proc.stdout)
+            self.assertNotIn("missing mapped design doc(s): \n", proc.stdout)
 
 
 class TestGuardExportedDataHook(unittest.TestCase):
@@ -306,26 +469,34 @@ class TestGuardExportedDataHook(unittest.TestCase):
         )
 
     def test_clean_exported_file_is_blocked_with_exporter_and_check_cmd(self) -> None:
-        for tool_name, path_val in (
-            ("Edit", "assets/data/combat_library.json"),
-            ("Write", str(REPO_ROOT / "assets" / "data" / "combat_library.json")),
-            ("MultiEdit", "./assets/data/world_continent.json"),
-        ):
-            with self.subTest(tool=tool_name, path=path_val):
+        combat_abs = REPO_ROOT / "assets" / "data" / "combat_library.json"
+        cases = [
+            ("Edit", "assets/data/combat_library.json", REPO_ROOT),
+            ("Write", str(combat_abs), REPO_ROOT),
+            ("MultiEdit", "./assets/data/world_continent.json", REPO_ROOT),
+            ("Edit", _to_msys_path(combat_abs), REPO_ROOT),
+            ("Edit", "../../assets/data/combat_library.json", REPO_ROOT / "src" / "gameplay"),
+        ]
+        if os.name == "nt":
+            cases.append(("Edit", "ASSETS/DATA/Combat_Library.JSON", REPO_ROOT))
+
+        for tool_name, path_val, case_cwd in cases:
+            with self.subTest(tool=tool_name, path=path_val, cwd=str(case_cwd)):
                 proc = self._run_guard(
                     {
                         "tool_name": tool_name,
                         "tool_input": {"file_path": path_val},
-                        "cwd": str(REPO_ROOT),
-                    }
+                        "cwd": str(case_cwd),
+                    },
+                    cwd=case_cwd,
                 )
                 self.assertEqual(proc.returncode, 2, f"expected block (2), got {proc.returncode}: {proc.stdout}")
                 self.assertIn("BLOCKED", proc.stderr)
                 self.assertIn("--check", proc.stderr)
-                if "combat_library" in path_val:
-                    self.assertIn("tools/design/combat_sim/export_combat_library.py", proc.stderr)
-                else:
+                if "world_continent" in path_val.lower():
                     self.assertIn("tools/design/map/export_continent.py", proc.stderr)
+                else:
+                    self.assertIn("tools/design/combat_sim/export_combat_library.py", proc.stderr)
 
     def test_drifted_exported_file_allows_with_warning(self) -> None:
         proc = self._run_guard(
@@ -378,7 +549,7 @@ class TestGuardExportedDataHook(unittest.TestCase):
             proc = self._run_guard(raw)
             self.assertEqual(proc.returncode, 0)
 
-    def test_settings_json_wires_guard_exported_data_for_edit_write_multiedit(self) -> None:
+    def test_settings_json_wires_guard_exported_data_directly(self) -> None:
         settings = json.loads(SETTINGS_JSON.read_text(encoding="utf-8"))
         pre = settings["hooks"]["PreToolUse"]
         matching = [
@@ -389,17 +560,189 @@ class TestGuardExportedDataHook(unittest.TestCase):
         self.assertEqual(len(matching), 1, "expected exactly one PreToolUse entry wiring guard-exported-data.py")
         matcher_tokens = set(matching[0]["matcher"].split("|"))
         self.assertTrue({"Edit", "Write", "MultiEdit"}.issubset(matcher_tokens))
+        cmd = matching[0]["hooks"][0]["command"]
+        self.assertNotIn("#> ; exit 0", cmd, "Python guard hook must not silently skip under PowerShell")
+
+
+class TestAntigravityGuardExportedDataHook(unittest.TestCase):
+    """Tests for .agents/hooks/guard_exported_data.py and .agents/hooks.json wiring."""
+
+    def _run_ag_guard(
+        self,
+        payload: dict[str, object] | str,
+        cwd: Path | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        raw = payload if isinstance(payload, str) else json.dumps(payload)
+        # Antigravity invokes hooks with cwd = .agents/ (folder containing hooks.json).
+        run_cwd = cwd if cwd is not None else (REPO_ROOT / ".agents")
+        return subprocess.run(
+            [sys.executable, "-I", str(AG_GUARD_EXPORTED_HOOK)],
+            input=raw,
+            cwd=str(run_cwd),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+        )
+
+    def test_clean_exported_file_denied_across_path_forms(self) -> None:
+        combat_abs = REPO_ROOT / "assets" / "data" / "combat_library.json"
+        cases = [
+            ("edit_file", "assets/data/combat_library.json", REPO_ROOT),
+            ("write_file", str(combat_abs), REPO_ROOT),
+            ("edit_file", _to_msys_path(combat_abs), REPO_ROOT),
+            ("edit_file", "../../assets/data/combat_library.json", REPO_ROOT / "src" / "gameplay"),
+        ]
+        if os.name == "nt":
+            cases.append(("edit_file", "ASSETS/DATA/Combat_Library.JSON", REPO_ROOT))
+            cases.append(
+                (
+                    "write_file",
+                    str(combat_abs).replace("combat_library.json", "Combat_Library.JSON"),
+                    REPO_ROOT,
+                )
+            )
+
+        for tool_name, path_val, agent_cwd in cases:
+            with self.subTest(tool=tool_name, path=path_val, cwd=str(agent_cwd)):
+                proc = self._run_ag_guard(
+                    {
+                        "hookEventName": "PreToolUse",
+                        "cwd": str(agent_cwd),
+                        "workspacePaths": [str(REPO_ROOT)],
+                        "toolCall": {
+                            "name": tool_name,
+                            "args": {"Path": path_val},
+                        },
+                    }
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                out = json.loads(proc.stdout)
+                self.assertEqual(out["decision"], "deny", f"expected deny for {path_val}, got {out}")
+                self.assertIn("tools/design/combat_sim/export_combat_library.py", out.get("reason", ""))
+
+    def test_drifted_and_non_exported_files_allowed(self) -> None:
+        proc_drifted = self._run_ag_guard(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(REPO_ROOT),
+                "toolCall": {
+                    "name": "edit_file",
+                    "args": {"Path": str(REPO_ROOT / "assets" / "data" / "dao.json")},
+                },
+            }
+        )
+        self.assertEqual(proc_drifted.returncode, 0, proc_drifted.stderr)
+        out_drifted = json.loads(proc_drifted.stdout)
+        self.assertEqual(out_drifted["decision"], "allow")
+        self.assertIn("drifted", out_drifted.get("reason", ""))
+
+        proc_plain = self._run_ag_guard(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(REPO_ROOT),
+                "toolCall": {
+                    "name": "edit_file",
+                    "args": {"Path": "src/gameplay/session/game_session.gd"},
+                },
+            }
+        )
+        self.assertEqual(proc_plain.returncode, 0, proc_plain.stderr)
+        self.assertEqual(json.loads(proc_plain.stdout), {"decision": "allow"})
+
+    def test_unrelated_tool_and_malformed_input_allow(self) -> None:
+        proc_other = self._run_ag_guard(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(REPO_ROOT),
+                "toolCall": {
+                    "name": "read_file",
+                    "args": {"Path": "assets/data/combat_library.json"},
+                },
+            }
+        )
+        self.assertEqual(proc_other.returncode, 0)
+        self.assertEqual(json.loads(proc_other.stdout), {"decision": "allow"})
+
+        for raw in ("", "{not-json", "{}"):
+            proc = self._run_ag_guard(raw)
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(json.loads(proc.stdout)["decision"], "allow")
+
+    def test_agents_hooks_json_wires_shell_and_exported_data_guards(self) -> None:
+        hooks = json.loads(AG_HOOKS_JSON.read_text(encoding="utf-8"))
+        all_pre = [
+            group
+            for spec in hooks.values()
+            if isinstance(spec, dict)
+            for group in spec.get("PreToolUse", [])
+        ]
+        shell_groups = [
+            g
+            for g in all_pre
+            if g.get("matcher") == "run_command"
+            and any("guard_shell.py" in h.get("command", "") for h in g.get("hooks", []))
+        ]
+        data_groups = [
+            g
+            for g in all_pre
+            if set(str(g.get("matcher", "")).split("|")) >= {"edit_file", "write_file"}
+            and any("guard_exported_data.py" in h.get("command", "") for h in g.get("hooks", []))
+        ]
+        self.assertEqual(len(shell_groups), 1)
+        self.assertEqual(len(data_groups), 1)
 
 
 class TestStudioLayerRuleAndDocInvariants(unittest.TestCase):
-    """Verify mirrored rules and coding-standards fixes across .claude/ and .agents/."""
+    """Verify mirrored rules, slim size caps, Turn-0 pointers, and coding-standards fixes."""
 
-    def test_how_to_drive_rule_mirrored_with_valid_frontmatter(self) -> None:
-        claude_text = (REPO_ROOT / ".claude" / "rules" / "how-to-drive-this-game.md").read_text(encoding="utf-8")
-        agents_text = (REPO_ROOT / ".agents" / "rules" / "how-to-drive-this-game.md").read_text(encoding="utf-8")
+    def test_how_to_drive_rule_mirrored_slim_and_valid_frontmatter(self) -> None:
+        claude_path = REPO_ROOT / ".claude" / "rules" / "how-to-drive-this-game.md"
+        agents_path = REPO_ROOT / ".agents" / "rules" / "how-to-drive-this-game.md"
+        claude_bytes = claude_path.read_bytes()
+        agents_bytes = agents_path.read_bytes()
+        self.assertLess(len(claude_bytes), 1600, f".claude rule too large: {len(claude_bytes)} bytes")
+        self.assertLess(len(agents_bytes), 1600, f".agents rule too large: {len(agents_bytes)} bytes")
+
+        claude_text = claude_bytes.decode("utf-8")
+        agents_text = agents_bytes.decode("utf-8")
         self.assertIn("trigger: glob", agents_text)
         self.assertIn('globs: "**/*"', agents_text)
-        self.assertEqual(_strip_frontmatter(claude_text), _strip_frontmatter(agents_text))
+        body = _strip_frontmatter(claude_text)
+        self.assertEqual(body, _strip_frontmatter(agents_text))
+        self.assertIn("docs/how-to-drive.md", body)
+        self.assertIn("tools/qa/gd_index.py", body)
+
+    def test_on_demand_how_to_drive_doc_and_turn_zero_pointers(self) -> None:
+        how_to_drive = (REPO_ROOT / "docs" / "how-to-drive.md").read_text(encoding="utf-8")
+        self.assertIn("tools/qa/gd_index.py", how_to_drive)
+        self.assertIn("tools/check.py", how_to_drive)
+        self.assertIn("tools/qa/capture_screen.gd", how_to_drive)
+
+        gemini_md = (REPO_ROOT / "GEMINI.md").read_text(encoding="utf-8")
+        for expected in (
+            "tools/check.py",
+            "docs/code-map.md",
+            "docs/how-to-drive.md",
+            "tools/qa/gd_index.py",
+            "tools/dev/setup_worktree.py",
+        ):
+            self.assertIn(expected, gemini_md, f"GEMINI.md missing Turn-0 pointer: {expected}")
+
+        for rel in (
+            "CLAUDE.md",
+            "GEMINI.md",
+            "src/CLAUDE.md",
+            "src/AGENTS.md",
+            "docs/how-to-drive.md",
+            ".claude/rules/how-to-drive-this-game.md",
+            ".agents/rules/how-to-drive-this-game.md",
+        ):
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotIn("171", text, f"rot-prone flag count '171' found in {rel}")
+            self.assertNotIn("972", text, f"rot-prone screen count '972' found in {rel}")
 
     def test_subagent_routing_rule_mirrored_and_provider_scoped(self) -> None:
         claude_text = (REPO_ROOT / ".claude" / "rules" / "subagent-routing.md").read_text(encoding="utf-8")

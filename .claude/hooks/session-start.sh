@@ -289,14 +289,39 @@ fi
 # whose absence the user cannot notice. Show the state unless we positively
 # determined the flag is off.
 STATE_FILE="${SESSION_STATE_FILE:-production/session-state/active.md}"
+STATE_FROM_MAIN=0
+if [ ! -f "$STATE_FILE" ] && [ -z "${SESSION_STATE_FILE:-}" ]; then
+    _GIT_COMMON_DIR=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+    if [ -z "$_GIT_COMMON_DIR" ]; then
+        _GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null)
+    fi
+    _GIT_LOCAL_DIR=$(git rev-parse --git-dir 2>/dev/null)
+    if [ -n "$_GIT_COMMON_DIR" ] && [ -d "$_GIT_COMMON_DIR" ] && [ -n "$_GIT_LOCAL_DIR" ] && [ -d "$_GIT_LOCAL_DIR" ]; then
+        _COMMON_ABS=$(cd "$_GIT_COMMON_DIR" 2>/dev/null && pwd)
+        _LOCAL_ABS=$(cd "$_GIT_LOCAL_DIR" 2>/dev/null && pwd)
+        if [ -n "$_COMMON_ABS" ] && [ "$_COMMON_ABS" != "$_LOCAL_ABS" ] && [ "$(basename "$_COMMON_ABS")" = ".git" ]; then
+            _MAIN_ROOT=$(dirname "$_COMMON_ABS")
+            _MAIN_STATE="${_MAIN_ROOT}/production/session-state/active.md"
+            if [ -f "$_MAIN_STATE" ]; then
+                STATE_FILE="$_MAIN_STATE"
+                STATE_FROM_MAIN=1
+            fi
+        fi
+    fi
+fi
 if [ -f .claude/hooks/yaml-helper.sh ] && ! command -v session_state_enabled >/dev/null 2>&1; then
     . .claude/hooks/yaml-helper.sh
 fi
 if [ -f "$STATE_FILE" ] && { ! command -v session_state_enabled >/dev/null 2>&1 || session_state_enabled; }; then
     echo ""
     echo "=== ACTIVE SESSION STATE DETECTED ==="
-    echo "A previous session left state at: $STATE_FILE"
-    echo "Read the end of this file to recover the latest context and continue where you left off."
+    if [ "$STATE_FROM_MAIN" = "1" ]; then
+        echo "A previous session left state at: $STATE_FILE (read-only from main checkout)"
+        echo "Read the end of this file read-only to recover the latest context (do NOT write to the main checkout's active.md from a worktree)."
+    else
+        echo "A previous session left state at: $STATE_FILE"
+        echo "Read the end of this file to recover the latest context and continue where you left off."
+    fi
     echo ""
     # Extract the last complete CHECKPOINT block AND compare its newest YYYY-MM-DD
     # date against entries appended after <!-- /CHECKPOINT -->. Sessions often
@@ -308,6 +333,20 @@ if [ -f "$STATE_FILE" ] && { ! command -v session_state_enabled >/dev/null 2>&1 
     CP_CLOSE_RE='^[[:space:]]*<!-- /CHECKPOINT -->[[:space:]]*$'
     CP_OPEN=$(tr -d '\r' < "$STATE_FILE" 2>/dev/null | grep -c "$CP_OPEN_RE" | tr -d ' ')
     CP_CLOSE=$(tr -d '\r' < "$STATE_FILE" 2>/dev/null | grep -c "$CP_CLOSE_RE" | tr -d ' ')
+
+    _warn_branch_mismatch() {
+        # active.md is gitignored, so it stays put when you switch branches and
+        # a checkpoint written on one branch can be shown as current on another.
+        CP_BRANCH=$(printf '%s\n' "$1" \
+                    | sed -n -E 's/^[[:space:]]*([-*][[:space:]]+)?\*\*Branch(:\*\*|\*\*:)[[:space:]]*//p' \
+                    | tail -1 | tr -d '\r' | sed -E 's/^`([^`]*)`.*/\1/; s/[[:space:]].*//')
+        case "$CP_BRANCH" in
+            ''|'['*) ;;
+            *) if [ -n "$BRANCH" ] && [ "$BRANCH" != "HEAD" ] && [ "$CP_BRANCH" != "$BRANCH" ]; then
+                   echo "[!] This checkpoint is from branch $CP_BRANCH; you are on $BRANCH. Check it still applies before acting on it."
+               fi ;;
+        esac
+    }
 
     _print_tail_preview() {
         awk -v min_line="${2:-1}" '
@@ -334,9 +373,10 @@ if [ -f "$STATE_FILE" ] && { ! command -v session_state_enabled >/dev/null 2>&1 
         ' "$1" 2>/dev/null
     }
 
-    if [ "${CP_OPEN:-0}" -gt 0 ] && [ "${CP_CLOSE:-0}" -eq 0 ]; then
-        echo "  [!] CHECKPOINT block is not terminated — no <!-- /CHECKPOINT --> marker."
+    if [ "${CP_OPEN:-0}" -ne "${CP_CLOSE:-0}" ]; then
+        echo "  [!] CHECKPOINT block is not terminated (${CP_OPEN:-0} open, ${CP_CLOSE:-0} close markers)."
         echo "      Showing latest entries from the end of $STATE_FILE instead:"
+        _warn_branch_mismatch "$(cat "$STATE_FILE" 2>/dev/null)"
         _print_tail_preview "$STATE_FILE" 1
         echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE to continue)"
     else
@@ -370,70 +410,74 @@ if [ -f "$STATE_FILE" ] && { ! command -v session_state_enabled >/dev/null 2>&1 
                     if (d != "" && d > cur_date) cur_date = d
                 } else if (has_cp) {
                     if (d != "" && d > after_max) after_max = d
-                    if ($0 ~ /^##+[[:space:]].*[Cc]heckpoint/) after_cp_hdr = 1
+                    if (tolower($0) ~ /^##+[[:space:]].*checkpoint/) after_cp_hdr = 1
                 }
             }
             END {
                 stale = 0
                 if (has_cp) {
                     if (after_max != "" && (cp_max == "" || after_max > cp_max)) stale = 1
-                    else if (after_max == "" && after_cp_hdr) stale = 1
+                    else if (after_cp_hdr && (after_max == "" || cp_max == "" || after_max >= cp_max)) stale = 1
                 }
-                printf "%d\t%d\t%d\t%s\t%s\n", has_cp + 0, stale, cp_close_line + 0, cp_max, after_max
+                printf "%d\t%d\t%d\t%d\t%s\t%s\n", has_cp + 0, stale, cp_close_line + 0, in_cp + 0, cp_max, after_max
             }
         ' "$STATE_FILE" 2>/dev/null)
         _HAS_CP=$(printf '%s' "$_CP_META" | cut -f1)
         _CP_STALE=$(printf '%s' "$_CP_META" | cut -f2)
         _CP_CLOSE_LINE=$(printf '%s' "$_CP_META" | cut -f3)
+        _CP_UNTERM=$(printf '%s' "$_CP_META" | cut -f4)
 
-        if [ "$_HAS_CP" = "1" ] && [ "$_CP_STALE" = "0" ]; then
-            CHECKPOINT=$(awk '
-                {
-                    sub(/\r$/, "")
-                    if ($0 ~ /^[[:space:]]*<!-- CHECKPOINT -->[[:space:]]*$/) { in_cp = 1; cur = ""; next }
-                    if ($0 ~ /^[[:space:]]*<!-- \/CHECKPOINT -->[[:space:]]*$/) { if (in_cp) { in_cp = 0; last = cur } next }
-                    if (in_cp) cur = (cur == "" ? $0 : cur "\n" $0)
-                }
-                END { if (last != "") print last }
-            ' "$STATE_FILE" 2>/dev/null)
-        else
-            CHECKPOINT=""
-        fi
-
-        if [ -n "$CHECKPOINT" ]; then
-            # active.md is gitignored, so it stays put when you switch branches and
-            # a checkpoint written on one branch was shown as current on another.
-            CP_BRANCH=$(printf '%s\n' "$CHECKPOINT" | sed -n -E 's/^\*\*Branch(:\*\*|\*\*:)[[:space:]]*//p' \
-                        | head -1 | tr -d '\r' | sed -E 's/^`([^`]*)`.*/\1/; s/[[:space:]].*//')
-            case "$CP_BRANCH" in
-                ''|'['*) ;;
-                *) if [ -n "$BRANCH" ] && [ "$BRANCH" != "HEAD" ] && [ "$CP_BRANCH" != "$BRANCH" ]; then
-                       echo "[!] This checkpoint is from branch $CP_BRANCH; you are on $BRANCH. Check it still applies before acting on it."
-                   fi ;;
-            esac
-            echo "Checkpoint:"
-            printf '%s\n' "$CHECKPOINT" | awk '
-                { n++; c += length($0) + 1 }
-                n > 25 || c > 3000 { cut = 1; exit }
-                { print }
-                END { if (cut) exit 3 }'
-            if [ $? -eq 3 ]; then
-                echo "  ... checkpoint truncated ($(printf '%s\n' "$CHECKPOINT" | wc -l | tr -d ' ') lines) — read $STATE_FILE for the rest"
-            fi
-            echo "  ... ($TOTAL_LINES total lines — read the full file for detail)"
-        elif [ "$_HAS_CP" = "1" ] && [ "$_CP_STALE" = "1" ]; then
-            echo "Latest entries (from end of $STATE_FILE; top CHECKPOINT block is older):"
-            _print_tail_preview "$STATE_FILE" "$((_CP_CLOSE_LINE + 1))"
-            echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE for detail)"
-        else
-            echo "Latest entries (from end of $STATE_FILE — no CHECKPOINT block in this file):"
+        if [ "$_CP_UNTERM" = "1" ]; then
+            echo "  [!] CHECKPOINT block is not terminated — trailing <!-- CHECKPOINT --> without closing marker."
+            echo "      Showing latest entries from the end of $STATE_FILE instead:"
+            _warn_branch_mismatch "$(cat "$STATE_FILE" 2>/dev/null)"
             _print_tail_preview "$STATE_FILE" 1
             echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE to continue)"
+        else
+            if [ "$_HAS_CP" = "1" ] && [ "$_CP_STALE" = "0" ]; then
+                CHECKPOINT=$(awk '
+                    {
+                        sub(/\r$/, "")
+                        if ($0 ~ /^[[:space:]]*<!-- CHECKPOINT -->[[:space:]]*$/) { in_cp = 1; cur = ""; next }
+                        if ($0 ~ /^[[:space:]]*<!-- \/CHECKPOINT -->[[:space:]]*$/) { if (in_cp) { in_cp = 0; last = cur } next }
+                        if (in_cp) cur = (cur == "" ? $0 : cur "\n" $0)
+                    }
+                    END { if (last != "") print last }
+                ' "$STATE_FILE" 2>/dev/null)
+            else
+                CHECKPOINT=""
+            fi
+
+            if [ -n "$CHECKPOINT" ]; then
+                _warn_branch_mismatch "$CHECKPOINT"
+                echo "Checkpoint:"
+                printf '%s\n' "$CHECKPOINT" | awk '
+                    { n++; c += length($0) + 1 }
+                    n > 25 || c > 3000 { cut = 1; exit }
+                    { print }
+                    END { if (cut) exit 3 }'
+                if [ $? -eq 3 ]; then
+                    echo "  ... checkpoint truncated ($(printf '%s\n' "$CHECKPOINT" | wc -l | tr -d ' ') lines) — read $STATE_FILE for the rest"
+                fi
+                echo "  ... ($TOTAL_LINES total lines — read the full file for detail)"
+            elif [ "$_HAS_CP" = "1" ] && [ "$_CP_STALE" = "1" ]; then
+                _TAIL_START="$((_CP_CLOSE_LINE + 1))"
+                _TAIL_SLICE=$(awk -v min_line="$_TAIL_START" 'NR >= min_line' "$STATE_FILE" 2>/dev/null)
+                _warn_branch_mismatch "$_TAIL_SLICE"
+                echo "Latest entries (from end of $STATE_FILE; top CHECKPOINT block is older):"
+                _print_tail_preview "$STATE_FILE" "$_TAIL_START"
+                echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE for detail)"
+            else
+                _warn_branch_mismatch "$(cat "$STATE_FILE" 2>/dev/null)"
+                echo "Latest entries (from end of $STATE_FILE — no CHECKPOINT block in this file):"
+                _print_tail_preview "$STATE_FILE" 1
+                echo "  ... ($TOTAL_LINES total lines — read the end of $STATE_FILE to continue)"
+            fi
         fi
     fi
     # Rotation is an OBSERVATION, never an action: helpers in .claude/scripts/
     # emit observations, never verdicts (CLAUDE.md). The user decides.
-    if [ "${TOTAL_LINES:-0}" -gt 200 ] 2>/dev/null; then
+    if [ "$STATE_FROM_MAIN" = "0" ] && [ "${TOTAL_LINES:-0}" -gt 200 ] 2>/dev/null; then
         echo "  Note: $TOTAL_LINES lines. Narrative can be rotated into"
         echo "        production/session-logs/ — bash .claude/scripts/rotate-session-state.sh"
     fi

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Claude Code PreToolUse hook: guard exported assets/data/*.json files.
 
-Checks the target file path of Edit / Write / MultiEdit calls against
-`tools/qa/exported_data_manifest.json`:
+Delegates path normalization and manifest lookup to `guard_path()` in
+`tools/qa/check_exported_data.py`:
   - status == "clean":     BLOCK (exit 2, message on stderr naming exporter & --check cmd)
   - status == "drifted":   ALLOW with warning (exit 0, PreToolUse additionalContext JSON)
   - status == "expensive": ALLOW with warning (exit 0, PreToolUse additionalContext JSON)
@@ -16,12 +16,17 @@ from __future__ import annotations
 
 import json
 import os
-import posixpath
 import sys
 from pathlib import Path
 from typing import Any
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_REL = Path("tools/qa/exported_data_manifest.json")
+
+
+def _iter_ancestors(path: Path):
+    yield path
+    yield from path.parents
 
 
 def _resolve_root(payload_cwd: str | None) -> Path:
@@ -33,57 +38,35 @@ def _resolve_root(payload_cwd: str | None) -> Path:
     env_dir = os.environ.get("CLAUDE_PROJECT_DIR")
     if env_dir:
         candidates.append(Path(env_dir))
-    candidates.append(Path(__file__).resolve().parents[2])
+    candidates.append(REPO_ROOT)
 
-    for cand in candidates:
+    for base in candidates:
         try:
-            if (cand / MANIFEST_REL).is_file():
-                return cand
+            for cand in _iter_ancestors(base):
+                if (cand / MANIFEST_REL).is_file():
+                    return cand
         except OSError:
             continue
-    return Path(__file__).resolve().parents[2]
+    return REPO_ROOT
 
 
-def _normalize_repo_path(raw_path: str, root: Path) -> str:
-    """Normalize an absolute or repo-relative path to clean POSIX relative form."""
-    text = raw_path.strip().replace("\\", "/")
-    if not text:
-        return ""
-    # Strip Windows drive-letter / root prefix cleanly (case-insensitive on Windows).
-    try:
-        p = Path(raw_path.strip())
-        if p.is_absolute():
-            root_resolved = root.resolve()
+def _load_canonical_guard(root: Path):
+    """Import guard_path from tools/qa/check_exported_data.py."""
+    for base in (root, REPO_ROOT):
+        qa_dir = base / "tools" / "qa"
+        if (qa_dir / "check_exported_data.py").is_file():
+            qa_str = str(qa_dir)
+            if qa_str not in sys.path:
+                sys.path.insert(0, qa_str)
             try:
-                rel = p.resolve().relative_to(root_resolved)
-                text = rel.as_posix()
-            except ValueError:
-                # Fallback string prefix match (handles symlinks / mixed case / /c/... forms).
-                root_posix = root_resolved.as_posix().rstrip("/")
-                raw_norm = posixpath.normpath(text)
-                if raw_norm.lower().startswith(root_posix.lower() + "/"):
-                    text = raw_norm[len(root_posix) + 1 :]
-                else:
-                    text = raw_norm
-    except OSError:
-        pass
+                import check_exported_data  # type: ignore[import-not-found]
 
-    norm = posixpath.normpath(text)
-    while norm.startswith("./"):
-        norm = norm[2:]
-    return norm
-
-
-def _emit_warn(message: str) -> None:
-    """Emit a Claude Code PreToolUse warning visible to both Claude and the user."""
-    out = {
-        "systemMessage": message,
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "additionalContext": message,
-        },
-    }
-    sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
+                fn = getattr(check_exported_data, "guard_path", None)
+                if callable(fn):
+                    return fn
+            except Exception:
+                continue
+    return None
 
 
 def evaluate_payload(payload: dict[str, Any], root_override: Path | None = None) -> tuple[int, str, str]:
@@ -96,82 +79,29 @@ def evaluate_payload(payload: dict[str, Any], root_override: Path | None = None)
     if not isinstance(raw_path, str) or not raw_path.strip():
         return 0, "", ""
 
-    # Fast exit for files outside the manifest's directory when no custom manifest override is in play.
-    root = root_override if root_override is not None else _resolve_root(
-        payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
-    )
-    manifest_path = root / MANIFEST_REL
-    if not manifest_path.is_file():
+    payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+    root = root_override if root_override is not None else _resolve_root(payload_cwd)
+    if not (root / MANIFEST_REL).is_file():
         return 0, "", ""
+    cwd = Path(payload_cwd) if payload_cwd and payload_cwd.strip() else Path.cwd()
 
-    norm = _normalize_repo_path(raw_path, root)
-    if not norm:
+    guard_fn = _load_canonical_guard(root)
+    if guard_fn is None:
         return 0, "", ""
 
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        entries = manifest.get("entries")
-        if not isinstance(entries, list):
-            return 0, "", ""
+        result = guard_fn(raw_path, root=root, cwd=cwd)
     except (OSError, ValueError):
         return 0, "", ""
 
-    entry: dict[str, Any] | None = None
-    norm_cmp = norm.lower() if os.name == "nt" else norm
-    for item in entries:
-        if not isinstance(item, dict):
-            continue
-        epath = item.get("path")
-        if not isinstance(epath, str):
-            continue
-        epath_norm = posixpath.normpath(epath.replace("\\", "/")).lstrip("./")
-        epath_cmp = epath_norm.lower() if os.name == "nt" else epath_norm
-        if norm_cmp == epath_cmp:
-            entry = item
-            norm = epath_norm
-            break
-
-    if entry is None:
+    if not isinstance(result, dict):
         return 0, "", ""
 
-    status = str(entry.get("status") or "")
-    exporter = str(entry.get("exporter") or "")
-    check_cmd_list = entry.get("check_cmd") or []
-    check_cmd = " ".join(str(x) for x in check_cmd_list) if isinstance(check_cmd_list, list) else ""
+    msg = str(result.get("message") or "").strip()
+    if result.get("blocked"):
+        return 2, "", (msg or f"BLOCKED: '{raw_path}' is a clean exported file.") + "\n"
 
-    if status == "clean":
-        msg = (
-            f"BLOCKED: '{norm}' is a clean exported file owned by '{exporter}'. "
-            f"Do NOT hand-edit it; edit its upstream source and re-run '{exporter}'."
-            + (f" Verify with: {check_cmd}" if check_cmd else "")
-        )
-        return 2, "", msg + "\n"
-
-    if status == "drifted":
-        reason = str(entry.get("drift_reason") or "live data has diverged from its exporter")
-        msg = (
-            f"WARNING: '{norm}' is a drifted exported file (stale exporter: '{exporter}'). "
-            f"Live edits are allowed here, but NEVER blindly re-run '{exporter}': {reason} "
-            "Run `python -I tools/qa/check_exported_data.py --check` after editing."
-        )
-        out = json.dumps(
-            {
-                "systemMessage": msg,
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "additionalContext": msg,
-                },
-            },
-            ensure_ascii=False,
-        )
-        return 0, out + "\n", ""
-
-    if status == "expensive":
-        notes = str(entry.get("notes") or "precomputed by an expensive exporter")
-        msg = (
-            f"WARNING: '{norm}' is an expensive precomputed file owned by '{exporter}'. "
-            f"Do not hand-edit precomputed/measured fields. {notes}"
-        )
+    if result.get("status") in ("drifted", "expensive") and msg:
         out = json.dumps(
             {
                 "systemMessage": msg,

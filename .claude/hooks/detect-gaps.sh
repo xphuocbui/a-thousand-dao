@@ -291,49 +291,35 @@ if [ "$DOC_CHECKS" = true ] && [ -n "$CODE_ROOT" ] && [ -d "$CODE_ROOT" ]; then
       fi
     done
     if [ -n "$_DG_PY" ]; then
-      _CM_OUT=$("$_DG_PY" -I - "$CODE_ROOT" <<'PYEOF'
+      _HOOK_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." 2>/dev/null && (pwd -W 2>/dev/null || pwd))"
+      _CM_OUT=$("$_DG_PY" -I - "$CODE_ROOT" "$_HOOK_REPO_ROOT" <<'PYEOF'
 import json
 import sys
 from pathlib import Path
 
 root = Path.cwd()
 code_root = sys.argv[1].strip().replace("\\", "/").lstrip("./").rstrip("/")
+hook_repo_root = Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] else root
 cm_path = root / "docs" / "code-map.json"
 try:
     data = json.loads(cm_path.read_text(encoding="utf-8"))
 except Exception:
     sys.exit(2)
 
-# Reuse tools/qa/validate_code_map.py lookup_dir when present; fall back inline.
-CONTAINER_DIRS = frozenset({"src", "src/core", "src/gameplay", "src/ui"})
+for base in (root, hook_repo_root):
+    qa_dir = base / "tools" / "qa"
+    if (qa_dir / "validate_code_map.py").is_file():
+        qa_str = str(qa_dir)
+        if qa_str not in sys.path:
+            sys.path.insert(0, qa_str)
+        break
 
-def norm(p: str) -> str:
-    p = p.strip().replace("\\", "/")
-    while p.startswith("./"):
-        p = p[2:]
-    return p.rstrip("/")
+try:
+    import validate_code_map
+except Exception:
+    sys.exit(2)
 
-dir_to_system = {}
-for s in data.get("systems", []):
-    if not isinstance(s, dict):
-        continue
-    for cd in s.get("code_dirs", []) or []:
-        if isinstance(cd, str):
-            dir_to_system[norm(cd)] = s
-
-def lookup(rel_dir: str):
-    q = norm(rel_dir)
-    if q in dir_to_system:
-        return dir_to_system[q]
-    parts = q.split("/") if q else []
-    for end in range(len(parts) - 1, 0, -1):
-        cand = "/".join(parts[:end])
-        if cand in CONTAINER_DIRS:
-            break
-        if cand in dir_to_system:
-            return dir_to_system[cand]
-    return None
-
+norm = validate_code_map.normalize_rel_path
 candidates: dict[str, int] = {}
 base = root / code_root
 
@@ -362,17 +348,20 @@ if base.is_dir():
 print("CODE_MAP_CHECKED")
 for rel in sorted(candidates):
     cnt = candidates[rel]
-    sys_entry = lookup(rel)
-    if sys_entry is not None:
-        docs = [d for d in (sys_entry.get("design_docs") or []) if isinstance(d, str) and d.strip()]
-        exempt = str(sys_entry.get("design_exempt_reason") or "").strip()
-        if not docs and exempt:
-            continue
-        if docs and any((root / norm(d)).is_file() for d in docs):
-            continue
-        print(f"MISSING_DOC\t{rel}\t{cnt}\t{', '.join(docs)}")
-    else:
+    res = validate_code_map.lookup_dir(data, rel)
+    if not res.get("found"):
         print(f"UNMAPPED\t{rel}\t{cnt}\t")
+        continue
+    docs = [norm(d) for d in (res.get("design_docs") or []) if isinstance(d, str) and d.strip()]
+    exempt = str(res.get("design_exempt_reason") or "").strip()
+    if not docs:
+        if exempt:
+            continue
+        print(f"NO_DOC_OR_EXEMPT\t{rel}\t{cnt}\t")
+        continue
+    missing = [d for d in docs if not (root / d).is_file()]
+    if not all((root / d).is_file() for d in docs):
+        print(f"MISSING_DOC\t{rel}\t{cnt}\t{', '.join(missing)}")
 PYEOF
       )
       if [ "$(printf '%s\n' "$_CM_OUT" | head -1 | tr -d '\r')" = "CODE_MAP_CHECKED" ]; then
@@ -385,6 +374,9 @@ PYEOF
           elif [ "$_kind" = "MISSING_DOC" ]; then
             echo "⚠️  GAP: Code directory '${_rel}/' (${_cnt} files) has missing mapped design doc(s): ${_docs}"
             echo "    Suggested action: restore the doc(s) or run /reverse-document design ${_rel}"
+          elif [ "$_kind" = "NO_DOC_OR_EXEMPT" ]; then
+            echo "⚠️  GAP: Code directory '${_rel}/' (${_cnt} files) has empty design_docs and no design_exempt_reason in docs/code-map.json"
+            echo "    Suggested action: add design_docs or design_exempt_reason in docs/code-map.json (or run /reverse-document design ${_rel})"
           fi
         done
       fi

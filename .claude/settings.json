@@ -229,7 +229,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo `# <#` >/dev/null; if command -v python >/dev/null 2>&1; then python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-exported-data.py\"; else python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-exported-data.py\"; fi; exit $? #> ; exit 0",
+            "command": "python -I .claude/hooks/guard-exported-data.py",
             "timeout": 5
           }
         ]

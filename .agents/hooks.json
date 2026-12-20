@@ -12,5 +12,19 @@
         ]
       }
     ]
+  },
+  "guard-exported-data": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I hooks/guard_exported_data.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
   }
 }

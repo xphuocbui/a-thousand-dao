@@ -12,7 +12,7 @@ The pinned engine is **Godot 4.7.1** (postdates model training cutoffs).
 - **`GameSession`** (`src/gameplay/session/game_session.gd`): canonical state and mutation entry point.
 - **`GameQuery`** (`src/gameplay/session/game_query.gd`): read-only UI and snapshot query facade.
 - **System-to-GDD-to-test index:** `docs/code-map.md` / `docs/code-map.json` (`python -I tools/qa/validate_code_map.py --lookup-dir src/gameplay/<system>`). Update `docs/code-map.json` and run `--write-md` whenever adding a new `src/` directory.
-- **Full agent driving cheat sheet** (debug terminal, screen capture, UI crawler, fuzzers, worktree setup): `.agents/rules/how-to-drive-this-game.md`.
+- **Fast symbol/caller lookup & full driving guide:** `python -I tools/qa/gd_index.py` (`docs/gd-index.md`) and `docs/how-to-drive.md` (debug terminal, screen capture, UI crawler, fuzzers, worktree setup).
 
 ## Coding Standards & Ratchets
 
@@ -26,4 +26,4 @@ The pinned engine is **Godot 4.7.1** (postdates model training cutoffs).
 
 - **Parse check + non-Godot gates:** `python -I tools/check.py --scripts`
 - **GdUnit4 tests (in `tests/`):** `python -I tools/run-tests-balanced.py --changed main --jobs 6` (or `<paths>` / `--all --jobs 8`; never invoke `GdUnitCmdTool.gd` directly — see `.agents/rules/test-runner.md`).
-- **UI & Visual verification:** live Vulkan screenshots via `tools/qa/capture_screen.gd` (`docs/capture-and-logs.md`) and 972-screen headless UI crawl via `tools/qa/crawl_ui.gd`.
+- **UI & Visual verification:** live Vulkan screenshots via `tools/qa/capture_screen.gd` (`docs/capture-and-logs.md`) and headless UI crawl via `tools/qa/crawl_ui.gd`.

@@ -32,5 +32,7 @@ whether it names CLAUDE.md or AGENTS.md: write the files the task names without 
 - Never edit `design/gdd/*` or the entity registry unless the task says so.
 - Python: `python -I`. Shell: Git Bash on Windows.
 - **Default GdUnit4 test runner:** Use `python -I tools/run-tests-balanced.py <paths...>` (or `--all --jobs 8`, max 8 jobs); see `.agents/rules/test-runner.md`.
+- **Fast pre-push gate:** `python -I tools/check.py` (add `--scripts` to parse-check changed `.gd` files, `--only <gates>`, or `--json`).
+- **Project references & worktree setup:** system-to-GDD-to-test index in `docs/code-map.md`, fast GDScript symbol/caller index via `python -I tools/qa/gd_index.py` (`docs/gd-index.md`), runtime/screenshot/test flags in `docs/cli-flags.md`, linked worktree setup & `user://` save isolation via `python -I tools/dev/setup_worktree.py`, and full driving guide in `docs/how-to-drive.md`.
 - Use the `.agents/` copies of skills, rules and docs; read a `.claude/` file only when a task names it.
   A project rule added to `.claude/rules/` must also go in `.agents/rules/` (with `trigger: glob` frontmatter).

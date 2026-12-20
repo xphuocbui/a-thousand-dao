@@ -75,7 +75,7 @@ whether it names `CLAUDE.md` or `AGENTS.md`: write the files the task names with
 
 - **Default GdUnit4 test runner:** Use `python -I tools/run-tests-balanced.py <paths...>` (or `--all --jobs 8`, max 8 jobs) instead of raw `GdUnitCmdTool.gd`; see `.claude/rules/test-runner.md`.
 - **Fast pre-push gate:** `python -I tools/check.py` (add `--scripts` to parse-check changed `.gd` files, `--only <gates>`, or `--json`).
-- **Project references & worktree setup:** system-to-GDD-to-test index in `docs/code-map.md`, all 171 runtime/screenshot/test flags in `docs/cli-flags.md`, linked worktree setup & `user://` save isolation via `python -I tools/dev/setup_worktree.py`, and full driving cheat sheet in `.claude/rules/how-to-drive-this-game.md`.
+- **Project references & worktree setup:** system-to-GDD-to-test index in `docs/code-map.md`, fast GDScript symbol/caller index via `python -I tools/qa/gd_index.py` (`docs/gd-index.md`), runtime/screenshot/test flags in `docs/cli-flags.md`, linked worktree setup & `user://` save isolation via `python -I tools/dev/setup_worktree.py`, and full driving guide in `docs/how-to-drive.md`.
 
 ## Context Management
 
