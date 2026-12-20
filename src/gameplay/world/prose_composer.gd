@@ -172,7 +172,7 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 	if not _has_any_nonempty(slots, ["actor_name", "actor", "actor_id", "person_id", "lead_a", "lead_a_id", "lead_a_name", "founder_id", "founder", "survivor_id", "survivor", "winner_id", "winner", "a"]):
 		if people_arr.size() >= 1:
 			slots["actor_id"] = str(people_arr[0]).strip_edges()
-	if not _has_any_nonempty(slots, ["target_name", "target", "target_id", "lead_b", "lead_b_id", "lead_b_name", "foil_id", "foil", "fallen_id", "fallen", "loser_id", "loser", "protege_id", "protege", "b"]):
+	if not _has_any_nonempty(slots, ["target_name", "target", "target_id", "other_name", "other", "other_id", "partner_name", "partner", "partner_id", "lead_b", "lead_b_id", "lead_b_name", "foil_id", "foil", "fallen_id", "fallen", "loser_id", "loser", "protege_id", "protege", "b"]):
 		if people_arr.size() >= 2:
 			slots["target_id"] = str(people_arr[1]).strip_edges()
 
@@ -211,7 +211,7 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 	if db != null and db is Object and (db as Object).has_method(&"peek_record"):
 		var db_obj: Object = db as Object
 		_resolve_db_person_into(db_obj, slots, "actor", ["actor_id", "person_id", "lead_a_id", "lead_a", "founder_id", "survivor_id", "winner_id", "a", "actor"])
-		_resolve_db_person_into(db_obj, slots, "target", ["target_id", "lead_b_id", "lead_b", "foil_id", "fallen_id", "loser_id", "protege_id", "b", "target"])
+		_resolve_db_person_into(db_obj, slots, "target", ["target_id", "other_id", "partner_id", "lead_b_id", "lead_b", "foil_id", "fallen_id", "loser_id", "protege_id", "b", "target", "other", "partner"])
 		_resolve_db_record_into(db_obj, "places", slots, "place", ["place_id", "place"])
 		_resolve_db_record_into(db_obj, "sects", slots, "sect", ["sect_id", "sect"])
 		_resolve_db_record_into(db_obj, "sects", slots, "other_sect", ["other_sect_id", "other_sect"])
@@ -257,7 +257,7 @@ static func compose_for_locale(
 
 	# Ensure required entity tokens referenced by the chosen core template have clean non-empty fallbacks.
 	if core_tpl.contains("{target}") and str(tokens["target"]).is_empty():
-		tokens["target"] = str(defaults.get("unknown_target", "a rival cultivator"))
+		tokens["target"] = _unknown_target_fallback(defaults, cid, tokens, slots)
 	if core_tpl.contains("{item}") and str(tokens["item"]).is_empty():
 		tokens["item"] = str(defaults.get("unknown_relic", "an ancient relic"))
 	if core_tpl.contains("{lineage}") and str(tokens["lineage"]).is_empty():
@@ -502,7 +502,7 @@ static func _build_resolved_tokens(
 		actor = str(defaults.get("unknown_actor", "a wandering cultivator"))
 
 	var target: String = _clean_display_name(
-		_first_nonempty(slots, ["target_name", "target", "lead_b_name", "lead_b", "foil_name", "foil", "fallen_name", "fallen", "loser_name", "loser", "protege_name", "protege", "b_name", "b"])
+		_first_nonempty(slots, ["target_name", "target", "other_name", "other", "partner_name", "partner", "lead_b_name", "lead_b", "foil_name", "foil", "fallen_name", "fallen", "loser_name", "loser", "protege_name", "protege", "b_name", "b"])
 	)
 
 	var place: String = _clean_display_name(
@@ -1041,10 +1041,68 @@ static func _resolve_lineage_parts(records: Dictionary, lp: Dictionary, fallback
 	return _substitute_once(tpl, {"founder": founder, "surname": surname}).strip_edges()
 
 
+const _POSITIVE_BOND_KINDS := {
+	"bond_formed": true,
+	"dao_lu_bond": true,
+	"sworn_brother": true,
+	"sworn": true,
+	"bonded_ally": true,
+	"dao_companion": true,
+	"dao_lu": true,
+	"ket_nghia": true,
+	"su_do": true,
+	"disciple": true,
+	"mentor": true,
+	"master_disciple": true,
+	"took_protege": true,
+	"sought_protege": true,
+	"saved_life": true,
+	"shared_trial": true,
+	"friend": true,
+	"reconcile": true,
+	"bereavement": true,
+}
+
+const _HOSTILE_TARGET_KINDS := {
+	"betrayal": true,
+	"duel_win": true,
+	"duel_loss": true,
+	"duel_defeat": true,
+	"ambush": true,
+	"rival": true,
+	"enmity": true,
+	"feud": true,
+}
+
+
+static func _unknown_target_fallback(
+	defaults: Dictionary, cid: String, tokens: Dictionary, slots: Dictionary
+) -> String:
+	var mk: String = str(tokens.get("mem_kind", "")).strip_edges().to_lower()
+	var bk: String = str(slots.get("bond_kind", slots.get("tie_kind", slots.get("kind", "")))).strip_edges().to_lower()
+	var is_positive: bool = (
+		cid == "coloc_bond"
+		or cid == "milestone_take_protege"
+		or _POSITIVE_BOND_KINDS.has(mk)
+		or _POSITIVE_BOND_KINDS.has(bk)
+		or (cid == "memory_entry" and not _HOSTILE_TARGET_KINDS.has(mk) and not _HOSTILE_TARGET_KINDS.has(bk))
+	)
+	if is_positive:
+		var comp: String = str(defaults.get("unknown_companion", "")).strip_edges()
+		if not comp.is_empty():
+			return comp
+		var unk_t: String = str(defaults.get("unknown_target", ""))
+		if unk_t.contains("đối thủ") or unk_t.contains("vị"):
+			return "một vị đạo hữu"
+		return "a fellow cultivator"
+	return str(defaults.get("unknown_target", "a rival cultivator"))
+
+
 static func _apply_name_masks(text: String, tokens: Dictionary, defaults: Dictionary) -> String:
 	var pairs: Array = []
 	var def_actor: String = str(defaults.get("unknown_actor", ""))
 	var def_target: String = str(defaults.get("unknown_target", ""))
+	var def_companion: String = str(defaults.get("unknown_companion", ""))
 	var def_place: String = str(defaults.get("unknown_place", ""))
 	var def_sect: String = str(defaults.get("unknown_sect", ""))
 	var def_relic: String = str(defaults.get("unknown_relic", ""))
@@ -1063,7 +1121,7 @@ static func _apply_name_masks(text: String, tokens: Dictionary, defaults: Dictio
 		var nm: String = str(e[0]).strip_edges()
 		var mask_tok: String = str(e[1])
 		var def_val: String = str(e[2])
-		if nm.length() >= 2 and nm != def_val:
+		if nm.length() >= 2 and nm != def_val and (mask_tok != "<NAME>" or nm != def_companion):
 			pairs.append({"name": nm, "mask": mask_tok})
 	# Longest names first to prevent partial prefix masking collisions.
 	pairs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:

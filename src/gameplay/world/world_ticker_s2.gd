@@ -326,7 +326,7 @@ func _s2_apply_stage_up(sl: int, slot_recs: Array, seed_str: String, abs_season:
 		_builds.refresh_power(pid_s)
 	else:
 		_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
-	_db.mark_s2_dirty_slot(sl)
+	_db.mark_s2_stage_up_slot(sl, next_st)
 
 
 func _s2_apply_breakthrough(
@@ -611,16 +611,25 @@ func run_s2_people_native(
 	var n_slots: int = slot_recs.size()
 	var econ_by_slot := PackedFloat64Array()
 	if has_econ_soa and n_slots > 0:
-		if s2_econ_by_slot.size() != n_slots:
-			s2_econ_by_slot.resize(n_slots)
-		s2_econ_by_slot.fill(-1.0)
 		var econ_slots: PackedInt32Array = _db.econ_slots_view()
-		var use_es: bool = econ_slots.size() == econ_n
-		for ei in econ_n:
-			var erec: Dictionary = econ_recs[ei]
-			var esl: int = econ_slots[ei] if use_es else int(pslot_map.get(erec.id, -1))
-			if esl >= 0 and esl < n_slots and is_same(slot_recs[esl], erec):
-				s2_econ_by_slot[esl] = econ_mults[ei]
+		var tmp_ebs: PackedFloat64Array = s2_econ_by_slot
+		s2_econ_by_slot = PackedFloat64Array()
+		var nat_ebs: Variant = WorldSimBackend.scatter_econ_mults_to_slots(
+			slot_recs, econ_recs, econ_slots, econ_mults, pslot_map, tmp_ebs
+		)
+		if nat_ebs is PackedFloat64Array:
+			s2_econ_by_slot = nat_ebs as PackedFloat64Array
+		else:
+			s2_econ_by_slot = tmp_ebs
+			if s2_econ_by_slot.size() != n_slots:
+				s2_econ_by_slot.resize(n_slots)
+			s2_econ_by_slot.fill(-1.0)
+			var use_es: bool = econ_slots.size() == econ_n
+			for ei in econ_n:
+				var erec: Dictionary = econ_recs[ei]
+				var esl: int = econ_slots[ei] if use_es else int(pslot_map.get(erec.id, -1))
+				if esl >= 0 and esl < n_slots and is_same(slot_recs[esl], erec):
+					s2_econ_by_slot[esl] = econ_mults[ei]
 		econ_by_slot = s2_econ_by_slot
 	var living_slots_snap: PackedInt32Array = _db.living_slots_view().duplicate()
 	var mort_mult: float = StorytellerRules.mult(_db, "mortality_mult", _gd)
@@ -846,23 +855,38 @@ func run_s2_people_native(
 			slot_recs = _db.slot_records_view()
 		seg_start = resume_idx
 		seg_count += 1
-	if multi_seg:
-		soa_recs = _gather_slots(slot_recs, soa_slot)
 	var s4_fam_kids: Dictionary = {}
 	var s4_fam_eligible: Array = []
-	if track_families:
-		s4_fam_eligible = _gather_slots(slot_recs, acc_fam_elig)
-		for k in acc_fam_child.size():
-			var c_rec: Variant = slot_recs[acc_fam_child[k]]
-			var p_rec: Variant = slot_recs[acc_fam_parent[k]]
-			if c_rec is Dictionary and p_rec is Dictionary:
-				var par_id: String = str((p_rec as Dictionary)["id"])
-				var child_id: String = str((c_rec as Dictionary)["id"])
-				var klist: Variant = s4_fam_kids.get(par_id)
-				if klist == null:
-					s4_fam_kids[par_id] = [child_id]
-				else:
-					(klist as Array).append(child_id)
+	var soa_loose_recs: Array = []
+	var s6_npc_beasts: Array = []
+	var nat_post: Dictionary = _WorldSimBackend.gather_s2_post_arrays(
+		slot_recs, soa_slot, multi_seg, acc_loose_slots, acc_beast_slots, acc_fam_elig, acc_fam_child, acc_fam_parent, track_families
+	)
+	if not nat_post.is_empty():
+		if multi_seg:
+			soa_recs = nat_post["soa_recs"] as Array
+		soa_loose_recs = nat_post["soa_loose_recs"] as Array
+		s6_npc_beasts = nat_post["s6_npc_beasts"] as Array
+		s4_fam_kids = nat_post["s4_fam_kids"] as Dictionary
+		s4_fam_eligible = nat_post["s4_fam_eligible"] as Array
+	else:
+		if multi_seg:
+			soa_recs = _gather_slots(slot_recs, soa_slot)
+		soa_loose_recs = _gather_slots(slot_recs, acc_loose_slots)
+		s6_npc_beasts = _gather_slots(slot_recs, acc_beast_slots)
+		if track_families:
+			s4_fam_eligible = _gather_slots(slot_recs, acc_fam_elig)
+			for k in acc_fam_child.size():
+				var c_rec: Variant = slot_recs[acc_fam_child[k]]
+				var p_rec: Variant = slot_recs[acc_fam_parent[k]]
+				if c_rec is Dictionary and p_rec is Dictionary:
+					var par_id: String = str((p_rec as Dictionary)["id"])
+					var child_id: String = str((c_rec as Dictionary)["id"])
+					var klist: Variant = s4_fam_kids.get(par_id)
+					if klist == null:
+						s4_fam_kids[par_id] = [child_id]
+					else:
+						(klist as Array).append(child_id)
 	return {
 		"ok": true,
 		"cultivators": cultivators,
@@ -873,8 +897,8 @@ func run_s2_people_native(
 		"soa_s5": soa_s5,
 		"soa_r5": soa_r5,
 		"soa_slot": soa_slot,
-		"soa_loose_recs": _gather_slots(slot_recs, acc_loose_slots),
-		"s6_npc_beasts": _gather_slots(slot_recs, acc_beast_slots),
+		"soa_loose_recs": soa_loose_recs,
+		"s6_npc_beasts": s6_npc_beasts,
 		"s4_fam_kids": s4_fam_kids,
 		"s4_fam_eligible": s4_fam_eligible,
 		"reg_heads_flat": reg_heads_flat,

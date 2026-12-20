@@ -25047,3 +25047,228 @@ msgstr "\"{arc_title}\" concluded at {place} between {lead_a} and {lead_b}."
 
 msgid "history.arc_fallback_resolved"
 msgstr "{arc_title} — {headline}"
+
+msgid "ui.map_lens.legend.active_arc"
+msgstr "Active Drama Arc"
+
+msgid "ui.map_lens.legend.active_milestone"
+msgstr "Active Ambition"
+
+msgid "ui.map_lens.legend.duel_hotspot"
+msgstr "Duel Hotspot"
+
+msgid "ui.map_lens.legend.soul_formation_titan"
+msgstr "Deity Transformation Titan"
+
+msgid "ui.map_lens.legend.nascent_soul"
+msgstr "Nascent Soul"
+
+msgid "ui.map_lens.legend.legendary_relic"
+msgstr "Legendary Relic"
+
+msgid "ui.map_lens.legend.relic_lure"
+msgstr "Relic Lure"
+
+msgid "ui.map_lens.legend.permanent_ruin"
+msgstr "Permanent Ruin"
+
+msgid "ui.map_lens.legend.scarred_landmark"
+msgstr "Scarred Landmark"
+
+msgid "ui.map_lens.legend.lineage_seat"
+msgstr "Dao Lineage Seat"
+
+msgid "ui.map_lens.legend.great_power"
+msgstr "Great Power (Top 6)"
+
+msgid "ui.map_lens.legend.sect_territory"
+msgstr "Sect Territory"
+
+msgid "history.tie_end_reason.avenged"
+msgstr "vengeance fulfilled"
+
+msgid "history.tie_end_reason.slain"
+msgstr "slain in battle"
+
+msgid "history.tie_end_reason.target_died"
+msgstr "rival passed away"
+
+msgid "history.tie_end_reason.holder_died"
+msgstr "grudge-bearer passed away"
+
+msgid "history.tie_end_reason.partner_died"
+msgstr "partner passed away"
+
+msgid "history.tie_end_reason.died"
+msgstr "passed away"
+
+msgid "history.tie_end_reason.natural_death"
+msgstr "natural passing"
+
+msgid "history.tie_end_reason.faded"
+msgstr "faded with time"
+
+msgid "history.tie_end_reason.replaced"
+msgstr "superseded by a new bond"
+
+msgid "history.tie_end_reason.cancelled"
+msgstr "cancelled"
+
+msgid "history.tie_end_reason.evicted"
+msgstr "drifted apart"
+
+msgid "history.tie_end_reason.betrayed"
+msgstr "severed by betrayal"
+
+msgid "history.tie_end_reason.repaid"
+msgstr "repaid in full"
+
+msgid "history.tie_end_reason.called_in"
+msgstr "favour settled"
+
+msgid "history.tie_end_reason.parted"
+msgstr "parted ways"
+
+msgid "history.tie_end_reason.divine_clear"
+msgstr "dissolved by heavenly decree"
+
+msgid "history.tie_end_reason.expelled"
+msgstr "expelled from the sect"
+
+msgid "history.tie_end_reason.dissolved"
+msgstr "dissolved"
+
+msgid "history.tie_part.kin"
+msgstr "kinship"
+
+msgid "history.tie_part.su_do"
+msgstr "master and disciple"
+
+msgid "history.tie_part.ket_nghia"
+msgstr "sworn kinship"
+
+msgid "history.tie_part.dao_lu"
+msgstr "Dao companionship"
+
+msgid "history.tie_part.companion"
+msgstr "companionship"
+
+msgid "history.tie_part.friend"
+msgstr "friendship"
+
+msgid "history.tie_part.rival"
+msgstr "rivalry"
+
+msgid "history.tie_part.enmity"
+msgstr "enmity"
+
+msgid "history.tie_part.debt"
+msgstr "debt of gratitude"
+
+msgid "history.tie_part.feud"
+msgstr "blood feud"
+
+msgid "history.tie_end.avenged"
+msgstr "All ties between {a} and {b} ended in vengeance fulfilled."
+
+msgid "history.tie_end.slain"
+msgstr "All ties between {a} and {b} ended when one was slain."
+
+msgid "history.tie_end.target_died"
+msgstr "All ties between {a} and {b} ended with their rival's passing."
+
+msgid "history.tie_end.holder_died"
+msgstr "All ties between {a} and {b} ended with the grudge-bearer's passing."
+
+msgid "history.tie_end.partner_died"
+msgstr "All ties between {a} and {b} ended with one's passing."
+
+msgid "history.tie_end.died"
+msgstr "All ties between {a} and {b} ended in death."
+
+msgid "history.tie_end.natural_death"
+msgstr "All ties between {a} and {b} ended with a natural passing."
+
+msgid "history.tie_end.faded"
+msgstr "All ties between {a} and {b} faded with time."
+
+msgid "history.tie_end.replaced"
+msgstr "The old ties between {a} and {b} were superseded by a new bond."
+
+msgid "history.tie_end.cancelled"
+msgstr "All ties between {a} and {b} were cancelled."
+
+msgid "history.tie_end.evicted"
+msgstr "All ties between {a} and {b} drifted apart and fell away."
+
+msgid "history.tie_end.betrayed"
+msgstr "All ties between {a} and {b} were severed by betrayal."
+
+msgid "history.tie_end.repaid"
+msgstr "All debts between {a} and {b} were repaid in full."
+
+msgid "history.tie_end.called_in"
+msgstr "The favour between {a} and {b} was called in and settled."
+
+msgid "history.tie_end.parted"
+msgstr "All ties between {a} and {b} ended as they parted ways."
+
+msgid "history.tie_end.divine_clear"
+msgstr "All ties between {a} and {b} were dissolved by heavenly decree."
+
+msgid "history.tie_end.expelled"
+msgstr "All ties between {a} and {b} ended following expulsion."
+
+msgid "history.tie_end.dissolved"
+msgstr "All ties between {a} and {b} were dissolved."
+
+msgid "history.artifact_forged"
+msgstr "{actor} forged the legendary artifact {item}."
+
+msgid "history.artifact_forged_anon"
+msgstr "The legendary artifact {item} emerged into the world."
+
+msgid "history.artifact_claimed"
+msgstr "{actor} claimed the legendary artifact {item}."
+
+msgid "history.artifact_claimed_anon"
+msgstr "The legendary artifact {item} found a new master."
+
+msgid "history.artifact_looted"
+msgstr "{actor} seized the legendary artifact {item} from {from}."
+
+msgid "history.artifact_looted_anon"
+msgstr "The legendary artifact {item} was plundered."
+
+msgid "history.artifact_transferred"
+msgstr "The legendary artifact {item} passed from {from} to {actor}."
+
+msgid "history.artifact_inherited"
+msgstr "{actor} inherited the legendary artifact {item}."
+
+msgid "history.artifact_transferred_anon"
+msgstr "The legendary artifact {item} changed hands."
+
+msgid "history.artifact_auctioned"
+msgstr "{actor} won the legendary artifact {item} at auction."
+
+msgid "history.artifact_auctioned_anon"
+msgstr "The legendary artifact {item} was sold at auction."
+
+msgid "history.artifact_lost"
+msgstr "The legendary artifact {item} was lost to the world."
+
+msgid "history.artifact_found"
+msgstr "{actor} unearthed the lost artifact {item}."
+
+msgid "history.artifact_found_anon"
+msgstr "The lost artifact {item} was rediscovered."
+
+msgid "history.artifact_awakened"
+msgstr "The legendary artifact {item} awakened its spirit under {actor}."
+
+msgid "history.artifact_awakened_anon"
+msgstr "The legendary artifact {item} awakened its latent spirit."
+
+msgid "history.artifact_shattered"
+msgstr "The legendary artifact {item} was shattered."

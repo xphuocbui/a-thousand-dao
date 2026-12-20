@@ -99,6 +99,8 @@ static func evict_db_cache(db_id: int) -> void:
 	_s11_watch_retained_by_db.erase(db_id)
 	_CastLifeEngine.evict_db_cache(db_id)
 	_NpcAgencyEngine.evict_db_cache(db_id)
+	NpcMilestones.evict_db_cache(db_id)
+	DaoLineages.evict_db_cache(db_id)
 
 
 ## Invalidates the cached settled-place distribution for [param db] (e.g. when a place is revealed).
@@ -380,7 +382,7 @@ func _warm_event_engine_caches() -> void:
 		_EventEngine._ensure_co_duyen_cache(_gd)
 
 
-func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
+func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, warm_caches: bool = true) -> void:
 	_gd = gd
 	_db = db
 	_builds = builds
@@ -388,7 +390,7 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
 	_demographics.player = player
 	_demographics.ratings = ratings
 	_s2 = _S2.new(gd, db, builds, _demographics)
-	if _gd != null and _db != null and _db.count("people") > 256:
+	if warm_caches and _gd != null and _db != null and _db.count("people") > 256:
 		warm_world_caches(_gd, _db)
 		var has_reg: bool = _gd.registry != null
 		if (
@@ -1540,8 +1542,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var ev_tbl_s8: Dictionary = _db.table_view("events")
 			for raw_s8_eid in s8_3_eids_v as Array:
 				var ev_s8_v: Variant = ev_tbl_s8.get(raw_s8_eid, null)
-				if ev_s8_v is Dictionary and str((ev_s8_v as Dictionary).get("type", "")) == "npc_agency":
-					continue
+				if ev_s8_v is Dictionary:
+					var ev_s8_t: String = str((ev_s8_v as Dictionary).get("type", ""))
+					if ev_s8_t == "npc_agency" or ev_s8_t == "milestone_intent" or ev_s8_t == "milestone_outcome":
+						continue
 				s8_events.append(raw_s8_eid)
 		var s8_3_timing_v: Variant = s8_3_res.get("timing", null)
 		if s8_3_timing_v is Dictionary:
@@ -2354,6 +2358,9 @@ static func _extract_observer_person_id(entry: Variant) -> String:
 
 
 static func _collect_watched_or_memorial_ids(world_view: Dictionary, people_view: Dictionary) -> Dictionary:
+	var nat_w: Variant = WorldSimBackend.collect_watched_people(people_view, world_view)
+	if nat_w is Dictionary:
+		return nat_w as Dictionary
 	var out: Dictionary = _Pruning.collect_observer_state_watched_ids(world_view)
 	for pid_k in people_view:
 		var prec_v: Variant = people_view[pid_k]
@@ -2470,8 +2477,12 @@ static func _collect_tie_cause_events_readonly(db: WorldDB) -> Dictionary:
 		if not (raw_t is Dictionary):
 			continue
 		var t: Dictionary = raw_t as Dictionary
-		_Pruning._mark_cause_event(out, t.get("soft", null))
-		_Pruning._mark_cause_event(out, t.get("debt", null))
+		var soft_v: Variant = t.get("soft", null)
+		if typeof(soft_v) == TYPE_DICTIONARY and not (soft_v as Dictionary).is_empty():
+			_Pruning._mark_cause_event(out, soft_v)
+		var debt_v: Variant = t.get("debt", null)
+		if typeof(debt_v) == TYPE_DICTIONARY and not (debt_v as Dictionary).is_empty():
+			_Pruning._mark_cause_event(out, debt_v)
 		var feud_v: Variant = t.get("feud", null)
 		if feud_v is Dictionary:
 			for fk in feud_v as Dictionary:
@@ -2639,26 +2650,9 @@ static func _record_s11_watch_retained(
 				continue
 			dead_watch_cands.append(w_pid)
 
-	# Pre-filter events strictly older than max(intent_cutoff_year, cutoff_year, agency_cutoff_year) before scanning ties/world tables.
-	var events_view: Dictionary = db.table_view("events")
-	var cutoff_year: int = year - news_keep_years
-	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
-	var intent_cutoff_year: int = year - _Pruning._TRANSIENT_INTENT_KEEP_YEARS
-	var max_cutoff: int = maxi(
-		intent_cutoff_year,
-		maxi(cutoff_year, agency_cutoff_year) if news_keep_years > 0 else agency_cutoff_year
-	)
-	var old_event_cands: Array = []
-	for raw_eid in events_view:
-		var ev_v: Variant = events_view[raw_eid]
-		if not (ev_v is Dictionary):
-			continue
-		var ev_d: Dictionary = ev_v as Dictionary
-		if int(ev_d.get("year", year)) >= max_cutoff:
-			continue
-		old_event_cands.append([raw_eid as String if raw_eid is String else str(raw_eid), ev_d])
-
-	if dead_watch_cands.is_empty() and old_event_cands.is_empty():
+	# Watch-only event retention is always empty (`is_watch_only_retained_event` always returns false
+	# because expired watched events are archived into `w_observer_state["archived_events"]` and pruned identically).
+	if dead_watch_cands.is_empty():
 		_s11_watch_retained_by_db[db_id] = {
 			"ref": weakref(db),
 			"year": year,
@@ -2671,48 +2665,23 @@ static func _record_s11_watch_retained(
 		db, world_view, people_view, player_id
 	)
 	var watch_dead: Dictionary = {}
-	if not dead_watch_cands.is_empty():
-		var tied_people: Dictionary = _collect_tied_people_readonly(db)
-		var chronicle_bio_people: Dictionary = _collect_chronicle_or_bio_people_readonly(events_view, player_id)
-		for w_pid in dead_watch_cands:
-			if (
-				non_watch_protected.has(w_pid)
-				or tied_people.has(w_pid)
-				or chronicle_bio_people.has(w_pid)
-			):
-				continue
-			watch_dead[w_pid] = true
-
-	var watch_events: Dictionary = {}
-	if not old_event_cands.is_empty():
-		var tie_cause_events: Dictionary = _collect_tie_cause_events_readonly(db)
-		var arc_refs: Dictionary = _collect_active_arc_refs_readonly(world_view)
-		var active_arc_ids: Dictionary = arc_refs.get("arc_ids", {}) as Dictionary
-		var active_arc_event_ids: Dictionary = arc_refs.get("event_ids", {}) as Dictionary
-		for pair_v in old_event_cands:
-			var pair: Array = pair_v as Array
-			var eid: String = pair[0] as String
-			if _is_watch_only_retained_event(
-				pair[1] as Dictionary,
-				eid,
-				year,
-				news_keep_years,
-				npc_agency_keep_years,
-				player_id,
-				watched_or_memorial,
-				people_view,
-				tie_cause_events,
-				non_watch_protected,
-				active_arc_ids,
-				active_arc_event_ids
-			):
-				watch_events[eid] = true
+	var events_view: Dictionary = db.table_view("events")
+	var tied_people: Dictionary = _collect_tied_people_readonly(db)
+	var chronicle_bio_people: Dictionary = _collect_chronicle_or_bio_people_readonly(events_view, player_id)
+	for w_pid in dead_watch_cands:
+		if (
+			non_watch_protected.has(w_pid)
+			or tied_people.has(w_pid)
+			or chronicle_bio_people.has(w_pid)
+		):
+			continue
+		watch_dead[w_pid] = true
 
 	_s11_watch_retained_by_db[db_id] = {
 		"ref": weakref(db),
 		"year": year,
 		"dead": watch_dead,
-		"events": watch_events,
+		"events": {},
 	}
 
 

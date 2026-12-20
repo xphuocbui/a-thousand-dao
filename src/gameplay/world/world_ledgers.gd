@@ -107,6 +107,17 @@ static func _infer_current_year(db: WorldDB) -> int:
 static func ensure(db: WorldDB) -> Dictionary:
 	if db == null:
 		return {}
+	var rec_v: Variant = db.table_view("world").get(WORLD_ID, null)
+	if rec_v is Dictionary:
+		var fast_rec: Dictionary = rec_v as Dictionary
+		if (
+			fast_rec.has("dao_lineages")
+			and fast_rec.has("annual_series")
+			and fast_rec.has("great_powers")
+			and fast_rec.has("ruins")
+			and fast_rec.has("seeded_history_ids")
+		):
+			return fast_rec
 	var rec: Dictionary = db.get_record("world", WORLD_ID)
 	var dirty: bool = false
 	var inferred_year: int = _infer_current_year(db)

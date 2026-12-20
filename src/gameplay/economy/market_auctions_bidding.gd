@@ -127,30 +127,42 @@ static func compile_mirror_pair(
 	target_slot: String,
 	displaced_id: String,
 	sheet_fn: Callable = Callable(),
-	baseline_cache: Variant = null
+	baseline_cache: Variant = null,
+	sig_fn: Callable = Callable()
 ) -> Dictionary:
 	if gd == null or db == null or npc.is_empty() or item_id == "" or not db.has_record("items", item_id):
 		return {}
 	var npc_id: String = str(npc.get("id", ""))
 	var mode: Dictionary = _resolve_swap_mode(sheet_fn)
 	var has_cache: bool = baseline_cache is Dictionary and npc_id != ""
+	var use_sig: bool = has_cache and sig_fn.is_valid()
+	var cur_sig: String = str(sig_fn.call(npc)) if use_sig else ""
 	if bool(mode.fast):
 		var baseline: Dictionary
 		var build_a: Dictionary
 		var prof_a: RefCounted
+		var cache_hit: bool = false
 		if has_cache and (baseline_cache as Dictionary).has(npc_id):
 			var cached: Dictionary = (baseline_cache as Dictionary)[npc_id] as Dictionary
-			baseline = cached.baseline
-			build_a = cached.build_a
-			prof_a = cached.prof_a
-		else:
+			if not use_sig or str(cached.get("_sig", "")) == cur_sig:
+				baseline = cached.baseline
+				build_a = cached.build_a
+				prof_a = cached.prof_a
+				cache_hit = true
+		if not cache_hit:
 			baseline = FighterCompiler.build_swap_baseline(
 				npc, gd, db, mode.tree as DaoDoTree, {"for_ranking": true, "include_diagram": true}
 			)
 			build_a = baseline.build_a
 			prof_a = _compile_bf(gd, build_a)
 			if has_cache:
-				(baseline_cache as Dictionary)[npc_id] = {"baseline": baseline, "build_a": build_a, "prof_a": prof_a}
+				var bc_d: Dictionary = baseline_cache as Dictionary
+				if use_sig and bc_d.size() >= 512 and not bc_d.has(npc_id):
+					bc_d.clear()
+				var ent_c: Dictionary = {"baseline": baseline, "build_a": build_a, "prof_a": prof_a}
+				if use_sig:
+					ent_c["_sig"] = cur_sig
+				bc_d[npc_id] = ent_c
 		if prof_a == null:
 			return {}
 		var build_b: Dictionary = FighterCompiler.character_build_file_with_item_swap(
@@ -493,7 +505,14 @@ static func select_stage2a_finalists(
 
 
 ## Plans `T-2` `"m"` mirror wave tasks into [param batch] (`SeasonBatch`) for every `"announced"` auction at `fire_season == batch.season + 2`.
-static func plan_batch_mirrors(gd: GameData, db: WorldDB, batch: Variant, sheet_fn: Callable = Callable()) -> int:
+static func plan_batch_mirrors(
+	gd: GameData,
+	db: WorldDB,
+	batch: Variant,
+	sheet_fn: Callable = Callable(),
+	persistent_baseline_cache: Variant = null,
+	sig_fn: Callable = Callable()
+) -> int:
 	if gd == null or db == null or batch == null or db.count(_Pool.TABLE) == 0:
 		return 0
 	var n_mirror: int = maxi(1, int(_MarketAppraisal.config(gd).get("N_mirror", 6)))
@@ -507,8 +526,22 @@ static func plan_batch_mirrors(gd: GameData, db: WorldDB, batch: Variant, sheet_
 		return 0
 	aucs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
 	var added: int = 0
-	var baseline_cache: Dictionary = {}
-	var pool_ctx: Dictionary = {}
+	var baseline_cache: Dictionary = (
+		persistent_baseline_cache as Dictionary
+		if (persistent_baseline_cache is Dictionary and sig_fn.is_valid())
+		else {}
+	)
+	var wanted_regs_m: Dictionary = {}
+	_Pool.ensure_place_cache(db)
+	for a_w in aucs:
+		_Pool.collect_allowed_regions(
+			db,
+			str(a_w.get("place_id", "")),
+			str(a_w.get("region_id", "")),
+			str(a_w.get("market_sect_id", "")),
+			wanted_regs_m
+		)
+	var pool_ctx: Dictionary = {"wanted_regs": wanted_regs_m} if not wanted_regs_m.is_empty() else {}
 	var npc_tags_cache: Dictionary = {}
 	var npc_combat_cache: Dictionary = {}
 	var reserve_arr: Array = _MarketEval.reserve_by_realm(gd)
@@ -578,7 +611,7 @@ static func plan_batch_mirrors(gd: GameData, db: WorldDB, batch: Variant, sheet_
 				if eval_cache.has("%s|%s" % [npc_id, item_id]):
 					continue
 				var pair: Dictionary = compile_mirror_pair(
-					gd, db, fin.npc, item_id, str(fin.target_slot), str(fin.displaced_id), sheet_fn, baseline_cache
+					gd, db, fin.npc, item_id, str(fin.target_slot), str(fin.displaced_id), sheet_fn, baseline_cache, sig_fn
 				)
 				if pair.is_empty():
 					continue

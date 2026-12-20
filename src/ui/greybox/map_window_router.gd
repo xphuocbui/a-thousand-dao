@@ -254,9 +254,11 @@ static func wire_god_mode_window_signals(
 	var char_w: Object = host.window("character") if host != null else null
 	if char_w != null:
 		var cb_iv_npc: Callable = handlers.get("intervene_npc", Callable()) as Callable
-		if cb_iv_npc.is_valid() and char_w.has_signal(&"intervene_npc_requested"):
-			if not char_w.is_connected(&"intervene_npc_requested", cb_iv_npc):
+		if cb_iv_npc.is_valid():
+			if char_w.has_signal(&"intervene_npc_requested") and not char_w.is_connected(&"intervene_npc_requested", cb_iv_npc):
 				char_w.connect(&"intervene_npc_requested", cb_iv_npc)
+			if char_w.has_signal(&"meddle_requested") and not char_w.is_connected(&"meddle_requested", cb_iv_npc):
+				char_w.connect(&"meddle_requested", cb_iv_npc)
 		var cb_pos_npc: Callable = handlers.get("possess_npc", Callable()) as Callable
 		if cb_pos_npc.is_valid() and char_w.has_signal(&"possess_npc_requested"):
 			if not char_w.is_connected(&"possess_npc_requested", cb_pos_npc):
@@ -337,6 +339,13 @@ static func sync_observer_window_contexts(
 			news_w.call(&"set_sandbox_mode", is_sandbox)
 		if news_w.has_method(&"set_last_digest_available"):
 			news_w.call(&"set_last_digest_available", last_digest_available)
+
+	var finder_w: Object = host.window("character_finder") if host != null else null
+	if finder_w != null:
+		if finder_w.has_method(&"bind_session_context"):
+			finder_w.call(&"bind_session_context", session)
+		if finder_w.has_method(&"set_busy"):
+			finder_w.call(&"set_busy", busy)
 
 
 ## Reads and enriches the view Dictionary for window [param kind] and [param subject] from
@@ -605,6 +614,14 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				"wars": GameQuery.world_ledgers(session, "wars", {"page": 1, "page_size": 30}),
 				"dynasties": GameQuery.world_ledgers(session, "dynasties", {"page": 1, "page_size": 30}),
 				"artifacts": GameQuery.world_ledgers(session, "artifacts", {"page": 1, "page_size": 30}),
+			}
+		"character_finder":
+			if session == null:
+				return {}
+			return {
+				"observer_mode": is_obs,
+				"sandbox_mode": session.is_sandbox_mode(),
+				"preset": subject.strip_edges().to_lower(),
 			}
 		"codex":
 			var cxv: Dictionary = GameQuery.codex_view(session)

@@ -312,7 +312,7 @@ static func bootstrap_y1200(db: WorldDB, gd: GameData = null) -> Dictionary:
 static func accumulate_season(db: WorldDB, stats: Dictionary) -> void:
 	if db == null or stats.is_empty():
 		return
-	var rec: Dictionary = db.get_record("world", WorldLedgers.WORLD_ID)
+	var rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
 	var acc_v: Variant = rec.get("annual_accum", null) if not rec.is_empty() else null
 	if not (acc_v is Dictionary):
 		rec = WorldLedgers.ensure(db)
@@ -336,7 +336,6 @@ static func accumulate_season(db: WorldDB, stats: Dictionary) -> void:
 			var prev_cov: float = float(acc.get("commons_min_cover", -1.0))
 			acc["commons_min_cover"] = cov if (prev_cov < 0.0 or not is_finite(prev_cov)) else minf(prev_cov, cov)
 	rec["annual_accum"] = acc
-	db.put("world", rec)
 
 
 ## Collects seasonal accumulator stats and stamps violent Soul Formation (`realm_index >= 4`) falls
@@ -2173,13 +2172,13 @@ static func _collect_world_snapshot(
 					var has_dens: bool = qd.has("density")
 					if has_cur or has_dens:
 						dyn_qi_ids_new.append(pl.get("id", ""))
-						var dens: float = float(pl.get("density", 0.0))
+						var dens: float = LandQi.effective_base_density(pl, false, db)
 						if dens > 0.0:
 							var base_d: float = maxf(0.1, float(qd["base"])) if qd.has("base") else dens
 							var cur_d: float = float(qd["current"]) if has_cur else float(qd["density"])
 							qi_ratio_sum += clampf(cur_d / maxf(base_d, 0.1), 0.1, 2.0)
 							qi_ratio_cnt += 1
-					elif pl.has("density") and float(pl["density"]) > 0.0:
+					elif LandQi.effective_base_density(pl, false, db) > 0.0:
 						base_qi_cnt_new += 1
 						qi_ratio_sum += 1.0
 						qi_ratio_cnt += 1

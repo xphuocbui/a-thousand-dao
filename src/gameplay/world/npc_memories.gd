@@ -260,6 +260,8 @@ const _MEMORY_GOAL_WEIGHTS := {
 
 ## Normalizes a memory kind string against canonical kinds and aliases (returns `""` if unknown).
 static func normalize_kind(kind: String) -> String:
+	if VALID_KINDS.has(kind):
+		return kind
 	var clean: String = kind.strip_edges().to_lower()
 	if _KIND_ALIASES.has(clean):
 		clean = str(_KIND_ALIASES[clean])
@@ -289,24 +291,26 @@ static func record_memory(
 	if not (rec_v is Dictionary):
 		return false
 	var rec: Dictionary = rec_v as Dictionary
-	if bool(rec.get("is_beast", false)):
+	if rec.get("is_beast") == true:
 		return false
 
-	var mems: Array = []
+	var mems: Array
 	var existing_v: Variant = rec.get("memories", null)
-	if existing_v is Array:
+	if typeof(existing_v) == TYPE_ARRAY:
 		mems = existing_v as Array
+	else:
+		mems = []
 
 	var clean_ref: String = ref_id.strip_edges()
 	for raw_m in mems:
-		if not (raw_m is Dictionary):
+		if typeof(raw_m) != TYPE_DICTIONARY:
 			continue
 		var m: Dictionary = raw_m as Dictionary
 		if (
 			int(m.get("yr", -99999)) == year
 			and int(m.get("s", -1)) == season
-			and str(m.get("kind", "")) == clean_kind
-			and str(m.get("ref_id", "")) == clean_ref
+			and m.get("kind") == clean_kind
+			and m.get("ref_id", "") == clean_ref
 		):
 			return false
 
@@ -340,7 +344,11 @@ static func record_memory(
 		mems.remove_at(drop_idx)
 
 	rec["memories"] = mems
+	db.mark_ag_memory_dirty(pid)
 	return true
+
+
+static var _trait_rng := RandomNumberGenerator.new()
 
 
 ## Evaluates bounded personality trait evolution for living NPC [param pid] on [param trigger_kind]
@@ -382,7 +390,7 @@ static func maybe_evolve_trait(
 	if (season_abs - last_shift) < TRAIT_EVOLUTION_COOLDOWN_SEASONS:
 		return {"shifted": false, "reason": "cooldown"}
 
-	var rng := RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = _trait_rng
 	rng.seed = RngUtils.stable_hash("trait_shift:" + pid + ":" + str(season_abs) + ":" + clean_trigger)
 
 	var congruent_n: int = _count_congruent_memories(rec_ro, clean_trigger)
@@ -427,15 +435,15 @@ static func maybe_evolve_trait(
 	var new_trait: String = candidates[pick_idx]
 	var new_set_id: int = _personality_set_id(new_trait, cat, has_cat)
 
-	# Mutate `npc_traits.personality` cleanly via `db.get_record` + `db.put` so C++ AgencyWorldState syncs.
-	var rec: Dictionary = db.get_record("people", pid)
-	var nt_v: Variant = rec.get("npc_traits", null)
-	var nt: Dictionary = (nt_v as Dictionary).duplicate(true) if nt_v is Dictionary else {}
+	# Mutate `npc_traits.personality` cleanly in place and mark Agency slot dirty so C++ AgencyWorldState resyncs
+	# without deep-copying the entire 80-key person dictionary via `db.get_record` + `db.put`.
+	var nt_v: Variant = rec_ro.get("npc_traits", null)
+	var nt: Dictionary = nt_v as Dictionary if nt_v is Dictionary else {}
 	var pers: Array = []
 	var p_raw: Variant = nt.get("personality", null)
 	if p_raw is Array:
 		for raw_pt in p_raw as Array:
-			var pts: String = str((raw_pt as Dictionary).get("id", "")) if raw_pt is Dictionary else str(raw_pt)
+			var pts: String = str((raw_pt as Dictionary).get("id", "")) if raw_pt is Dictionary else (raw_pt as String if typeof(raw_pt) == TYPE_STRING else str(raw_pt))
 			pts = pts.strip_edges()
 			if pts != "" and not pers.has(pts):
 				pers.append(pts)
@@ -460,16 +468,16 @@ static func maybe_evolve_trait(
 		pers.append(new_trait)
 
 	nt["personality"] = pers
-	rec["npc_traits"] = nt
-	rec["last_trait_shift_season"] = season_abs
-	db.put("people", rec)
+	rec_ro["npc_traits"] = nt
+	rec_ro["last_trait_shift_season"] = season_abs
+	db.mark_ag_dirty(pid)
 
 	# Emit compact chronicle event with shared ProseComposer contract.
 	@warning_ignore("integer_division")
 	var ev_year: int = year if year >= 0 else (season_abs / 4)
 	var ev_season: int = season if season >= 0 else posmod(season_abs, 4)
-	var actor_name: String = str(rec.get("name", pid))
-	var place_id: String = str(rec.get("location_id", ""))
+	var actor_name: String = str(rec_ro.get("name", pid))
+	var place_id: String = str(rec_ro.get("location_id", ""))
 	var ev_places: Array = [place_id] if place_id != "" else []
 	var ev_slots := {
 		"new_trait": new_trait,
@@ -593,35 +601,39 @@ static func _compact_params(params: Dictionary) -> Dictionary:
 		return {}
 	var out: Dictionary = {}
 	var keys: Array = params.keys()
-	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+	if keys.size() > 1:
+		keys.sort()
 	for k in keys:
 		var v: Variant = params[k]
 		if v == null:
 			continue
-		if v is String:
+		var tv: int = typeof(v)
+		if tv == TYPE_STRING:
 			var sv: String = (v as String).strip_edges()
 			if sv == "":
 				continue
-			out[str(k)] = sv
-		elif v is int or v is float or v is bool:
-			out[str(k)] = v
-		elif v is Dictionary:
+			out[k if typeof(k) == TYPE_STRING else str(k)] = sv
+		elif tv == TYPE_INT or tv == TYPE_FLOAT or tv == TYPE_BOOL:
+			out[k if typeof(k) == TYPE_STRING else str(k)] = v
+		elif tv == TYPE_DICTIONARY:
 			var sub_in: Dictionary = v as Dictionary
 			var sub_out: Dictionary = {}
 			var skeys: Array = sub_in.keys()
-			skeys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+			if skeys.size() > 1:
+				skeys.sort()
 			for sk in skeys:
 				var sv_d: Variant = sub_in[sk]
-				if sv_d is String:
+				var stv: int = typeof(sv_d)
+				if stv == TYPE_STRING:
 					var s_clean: String = (sv_d as String).strip_edges()
 					if s_clean != "":
-						sub_out[str(sk)] = s_clean
-				elif sv_d is int or sv_d is float or sv_d is bool:
-					sub_out[str(sk)] = sv_d
+						sub_out[sk if typeof(sk) == TYPE_STRING else str(sk)] = s_clean
+				elif stv == TYPE_INT or stv == TYPE_FLOAT or stv == TYPE_BOOL:
+					sub_out[sk if typeof(sk) == TYPE_STRING else str(sk)] = sv_d
 				if sub_out.size() >= 6:
 					break
 			if not sub_out.is_empty():
-				out[str(k)] = sub_out
+				out[k if typeof(k) == TYPE_STRING else str(k)] = sub_out
 		if out.size() >= 6:
 			break
 	return out

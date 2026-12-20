@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "map_lenses_v2",
+  "records": {
+    "popover_title": {
+      "name": "Strategic Map Lenses",
+      "desc": "Switch between continental geopolitical, dramatic, and economic map views."
+    },
+    "popover_subtitle": {
+      "name": "Select a lens or press Shift+1 through Shift+0"
+    },
+    "group_grand_sim": {
+      "name": "GRAND-SIM STRATEGIC LENSES"
+    },
+    "group_regional": {
+      "name": "REGIONAL & ECONOMIC LENSES"
+    },
+    "btn_lenses": {
+      "name": "Lenses",
+      "desc": "Open all 10 strategic map lenses (Shift+1 through Shift+0)."
+    },
+    "btn_close": {
+      "name": "Close"
+    },
+    "active_tag": {
+      "name": "Active"
+    },
+    "legend_header": {
+      "name": "Active Lens Legend"
+    },
+    "footer_hint": {
+      "name": "Hotkeys: Shift+1 to Shift+0 · Esc to close"
+    },
+    "click_inspect_hint": {
+      "name": "Click marker to inspect"
+    },
+    "pin_count_hint": {
+      "name": "{count} active markers"
+    },
+    "lens_sect_realms": {
+      "name": "Sect Realms",
+      "short_name": "Realms",
+      "desc": "Political territory shading by controlling sect with Great Power rank medallions on capital seats.",
+      "legend": "Territory tint by controlling sect; gold medallions mark Top-6 Great Power seats."
+    },
+    "lens_live_dramas": {
+      "name": "Live Dramas",
+      "short_name": "Dramas",
+      "desc": "Hotspot rings on active emergent dramas, active sect war fronts, and personal ambitions across the continent.",
+      "legend": "Cinnabar rings mark emergent dramas; amber marks duel hotspots; crimson marks war fronts; azure marks ambitions."
+    },
+    "lens_titans_relics": {
+      "name": "Titans & Relics",
+      "short_name": "Titans",
+      "desc": "Prominent beacons marking living Deity Transformation and Nascent Soul titans alongside legendary relics and map lures.",
+      "legend": "Gold beacons mark Deity Transformation titans; amethyst marks Nascent Soul; jade marks legendary relics and lures."
+    },
+    "lens_terrain": {
+      "name": "Terrain",
+      "short_name": "Terrain",
+      "desc": "Default painted paper and relief view of the continent with clear coasts, mountains, and rivers.",
+      "legend": "Painted relief map with natural landforms and standard borders."
+    },
+    "lens_legacy_ruins": {
+      "name": "Legacy & Ruins",
+      "short_name": "Ruins",
+      "desc": "Highlights permanent ruins, scarred landmarks from historic catastrophes, and ancestral Dao Lineage seats.",
+      "legend": "Crimson sigils mark permanent ruins; ochre marks scarred landmarks; cerulean marks Dao Lineage seats."
+    },
+    "lens_development": {
+      "name": "Development",
+      "short_name": "Dev",
+      "desc": "Province development tier choropleth comparing prospering heartlands against frontier wilds.",
+      "legend": "Warmer shading reflects higher province development and population density."
+    },
+    "lens_goods": {
+      "name": "Trade Goods",
+      "short_name": "Goods",
+      "desc": "Regional trade goods, specialty harvests, and resource icons across settled and wild provinces.",
+      "legend": "Icons and tints show herb, ore, beast, and specialty resource output."
+    },
+    "lens_diplomatic_war": {
+      "name": "Diplomatic & War",
+      "short_name": "War",
+      "desc": "Active sect wars, defensive pacts, blood feuds, truces, and contested frontier borders.",
+      "legend": "Highlights allies, rivals, active wars, feuds, and truce regions."
+    },
+    "lens_market_auctions": {
+      "name": "Market & Auctions",
+      "short_name": "Auctions",
+      "desc": "Regional market hubs, scheduled Grand Auctions, trade links, and severed routes.",
+      "legend": "Marks open auctions, upcoming announcements, trade hubs, and severed links."
+    },
+    "lens_qi_danger": {
+      "name": "Spirit Qi & Danger",
+      "short_name": "Qi & Danger",
+      "desc": "Effective Land Spirit Qi density paired with frontier danger and beast tide borders.",
+      "legend": "Fill shows Spirit Qi density and root resonance; crimson border marks high danger."
+    },
+    "pin_great_power": {
+      "name": "Great Power Seat"
+    },
+    "pin_sect_seat": {
+      "name": "Sect Seat"
+    },
+    "pin_arc": {
+      "name": "Active Emergent Drama"
+    },
+    "pin_war": {
+      "name": "Active Sect War Front"
+    },
+    "pin_milestone": {
+      "name": "Personal Ambition"
+    },
+    "pin_ht_titan": {
+      "name": "Deity Transformation Titan"
+    },
+    "pin_na_titan": {
+      "name": "Nascent Soul Titan"
+    },
+    "pin_relic": {
+      "name": "Legendary Relic / Lure"
+    },
+    "pin_ruin": {
+      "name": "Permanent Ruin"
+    },
+    "pin_scarred_landmark": {
+      "name": "Scarred Landmark"
+    },
+    "pin_lineage_seat": {
+      "name": "Ancestral Dao Lineage Seat"
+    },
+    "ui.map_lens.legend.active_arc": {
+      "name": "Active Drama Arc"
+    },
+    "ui.map_lens.legend.active_milestone": {
+      "name": "Active Ambition"
+    },
+    "ui.map_lens.legend.duel_hotspot": {
+      "name": "Duel Hotspot"
+    },
+    "ui.map_lens.legend.soul_formation_titan": {
+      "name": "Deity Transformation Titan"
+    },
+    "ui.map_lens.legend.nascent_soul": {
+      "name": "Nascent Soul"
+    },
+    "ui.map_lens.legend.legendary_relic": {
+      "name": "Legendary Relic"
+    },
+    "ui.map_lens.legend.relic_lure": {
+      "name": "Relic Lure"
+    },
+    "ui.map_lens.legend.permanent_ruin": {
+      "name": "Permanent Ruin"
+    },
+    "ui.map_lens.legend.scarred_landmark": {
+      "name": "Scarred Landmark"
+    },
+    "ui.map_lens.legend.lineage_seat": {
+      "name": "Dao Lineage Seat"
+    },
+    "ui.map_lens.legend.great_power": {
+      "name": "Great Power (Top 6)"
+    },
+    "ui.map_lens.legend.sect_territory": {
+      "name": "Sect Territory"
+    }
+  }
+}

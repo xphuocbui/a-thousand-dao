@@ -1506,39 +1506,124 @@ static func _storyteller_preset_label_ro(provider: Object, preset_id: String, is
 	return preset_id
 
 
+static func _localize_tie_end_reason_ro(provider: Object, raw_reason: String, is_en: bool) -> String:
+	var clean: String = raw_reason.strip_edges().to_lower()
+	if clean == "":
+		return ""
+	var rkey: String = "history.tie_end_reason." + clean
+	if provider != null and provider.has_method(&"t"):
+		var has_k: bool = bool(provider.call(&"has_key", rkey)) if provider.has_method(&"has_key") else true
+		if has_k:
+			var hit: String = str(provider.call(&"t", rkey)).strip_edges()
+			if hit != "" and hit != rkey and not hit.begins_with("[MISSING:"):
+				return hit
+	const FB := {
+		"avenged": {"en": "vengeance fulfilled", "vi": "đại thù được báo"},
+		"slain": {"en": "slain in battle", "vi": "bị sát hại"},
+		"target_died": {"en": "rival passed away", "vi": "đối phương qua đời"},
+		"holder_died": {"en": "grudge-bearer passed away", "vi": "người giữ oán qua đời"},
+		"partner_died": {"en": "partner passed away", "vi": "một bên qua đời"},
+		"died": {"en": "passed away", "vi": "qua đời"},
+		"natural_death": {"en": "natural passing", "vi": "thọ chung chính tẩm"},
+		"faded": {"en": "faded with time", "vi": "phai nhạt theo năm tháng"},
+		"replaced": {"en": "superseded by a new bond", "vi": "được thay thế bằng duyên mới"},
+		"cancelled": {"en": "cancelled", "vi": "đã hủy bỏ"},
+		"evicted": {"en": "drifted apart", "vi": "dần xa cách"},
+		"betrayed": {"en": "severed by betrayal", "vi": "tan vỡ vì phản bội"},
+		"repaid": {"en": "repaid in full", "vi": "đã hoàn trả"},
+		"called_in": {"en": "favour settled", "vi": "ân tình đã thanh toán"},
+		"parted": {"en": "parted ways", "vi": "đôi bên chia lìa"},
+		"divine_clear": {"en": "dissolved by heavenly decree", "vi": "thiên đạo xóa bỏ"},
+		"expelled": {"en": "expelled from the sect", "vi": "bị trục xuất khỏi tông môn"},
+		"dissolved": {"en": "dissolved", "vi": "đã giải tán"},
+	}
+	var entry: Variant = FB.get(clean, null)
+	if entry is Dictionary:
+		return str((entry as Dictionary).get("en" if is_en else "vi", clean))
+	return clean.replace("_", " ")
+
+
+static func _localize_tie_part_ro(provider: Object, raw_part: String, is_en: bool) -> String:
+	var clean: String = raw_part.strip_edges().to_lower()
+	var colon: int = clean.find(":")
+	if colon >= 0:
+		clean = clean.substr(0, colon)
+	if clean == "":
+		return ""
+	var pkey: String = "history.tie_part." + clean
+	if provider != null and provider.has_method(&"t"):
+		var has_k: bool = bool(provider.call(&"has_key", pkey)) if provider.has_method(&"has_key") else true
+		if has_k:
+			var hit: String = str(provider.call(&"t", pkey)).strip_edges()
+			if hit != "" and hit != pkey and not hit.begins_with("[MISSING:"):
+				return hit
+	const FB := {
+		"kin": {"en": "kinship", "vi": "huyết thân"},
+		"su_do": {"en": "master and disciple", "vi": "sư đồ"},
+		"ket_nghia": {"en": "sworn kinship", "vi": "kết nghĩa"},
+		"dao_lu": {"en": "Dao companionship", "vi": "đạo lữ"},
+		"companion": {"en": "companionship", "vi": "đồng hành"},
+		"friend": {"en": "friendship", "vi": "bằng hữu"},
+		"rival": {"en": "rivalry", "vi": "kình địch"},
+		"enmity": {"en": "enmity", "vi": "hiềm khích"},
+		"debt": {"en": "debt of gratitude", "vi": "ân nợ"},
+		"feud": {"en": "blood feud", "vi": "huyết thù"},
+	}
+	var entry: Variant = FB.get(clean, null)
+	if entry is Dictionary:
+		return str((entry as Dictionary).get("en" if is_en else "vi", clean))
+	return clean.replace("_", " ")
+
+
 static func _resolve_event_text_key_ro(
 	provider: Object, key: String, params: Dictionary = {}, ctx: String = ""
 ) -> String:
 	if provider == null or key == "":
 		return ""
+	var eff_key: String = key
 	var eff_params: Dictionary = params
+	var is_en_p: bool = _is_god_l10n_en(provider, {})
 	if key == "history.divine_set_storyteller_rules" and params.has("preset"):
 		var raw_p: String = str(params.get("preset", "")).strip_edges()
 		if raw_p != "":
-			var loc_p: String = _storyteller_preset_label_ro(provider, raw_p, _is_god_l10n_en(provider, {}))
+			var loc_p: String = _storyteller_preset_label_ro(provider, raw_p, is_en_p)
 			if loc_p != "" and loc_p != raw_p:
 				eff_params = params.duplicate()
 				eff_params["preset"] = loc_p
+	elif key == "history.tie_end" or key == "history.tie_end_part":
+		eff_params = params.duplicate()
+		if eff_params.has("reason"):
+			var raw_r: String = str(eff_params.get("reason", "")).strip_edges()
+			if raw_r != "":
+				if key == "history.tie_end":
+					var spec_k: String = "history.tie_end." + raw_r.to_lower()
+					if provider.has_method(&"has_key") and bool(provider.call(&"has_key", spec_k)):
+						eff_key = spec_k
+				eff_params["reason"] = _localize_tie_end_reason_ro(provider, raw_r, is_en_p)
+		if eff_params.has("part"):
+			var raw_pt: String = str(eff_params.get("part", "")).strip_edges()
+			if raw_pt != "":
+				eff_params["part"] = _localize_tie_part_ro(provider, raw_pt, is_en_p)
 	if provider.has_method(&"has_key"):
-		var has_t1: bool = bool(provider.call(&"has_key", key)) if ctx == "" else bool(provider.call(&"has_key", key, ctx))
+		var has_t1: bool = bool(provider.call(&"has_key", eff_key)) if ctx == "" else bool(provider.call(&"has_key", eff_key, ctx))
 		if has_t1 and provider.has_method(&"t"):
-			var hit: String = str(provider.call(&"t", key, eff_params) if ctx == "" else provider.call(&"t", key, eff_params, ctx))
-			if not hit.is_empty() and hit != key and not hit.begins_with("[MISSING:"):
+			var hit: String = str(provider.call(&"t", eff_key, eff_params) if ctx == "" else provider.call(&"t", eff_key, eff_params, ctx))
+			if not hit.is_empty() and hit != eff_key and not hit.begins_with("[MISSING:"):
 				return hit
 	else:
-		var parts_chk: PackedStringArray = key.split(".")
+		var parts_chk: PackedStringArray = eff_key.split(".")
 		if parts_chk.size() != 3 and provider.has_method(&"t"):
-			var hit_m: String = str(provider.call(&"t", key, eff_params))
-			if not hit_m.is_empty() and hit_m != key and not hit_m.begins_with("[MISSING:"):
+			var hit_m: String = str(provider.call(&"t", eff_key, eff_params))
+			if not hit_m.is_empty() and hit_m != eff_key and not hit_m.begins_with("[MISSING:"):
 				return hit_m
-	var parts: PackedStringArray = key.split(".")
+	var parts: PackedStringArray = eff_key.split(".")
 	if parts.size() == 3 and parts[0] != "" and parts[1] != "" and parts[2] != "":
 		var tpl_t2: String = _resolve_provider_opt_field(provider, parts[0], parts[1], parts[2])
 		if tpl_t2 != "":
 			var rendered_t2: String = _substitute_l10n_tokens_ro(provider, tpl_t2, eff_params)
 			if rendered_t2 != "":
 				return rendered_t2
-	var tpl_wg: String = _resolve_provider_opt_field(provider, "world_generation", key, "text")
+	var tpl_wg: String = _resolve_provider_opt_field(provider, "world_generation", eff_key, "text")
 	if tpl_wg != "":
 		var rendered_wg: String = _substitute_l10n_tokens_ro(provider, tpl_wg, eff_params)
 		if rendered_wg != "":
@@ -16063,16 +16148,43 @@ static func _localize_ripple_title_ro(
 			"sect_succession", "tick_succession":
 				if an != "":
 					return "%s succeeded to sect leadership." % an
-			"artifact_forged":
-				var it_n: String = str(ev_data.get("item_name", ev_data.get("item_id", ""))).strip_edges()
-				if it_n != "":
-					return "Artifact forged (%s)." % it_n
-			"artifact_transferred":
-				if an != "":
-					return "Artifact transferred to %s." % an
+			"tie_end":
+				if an != "" and bn != "":
+					var raw_rsn: String = str(tp.get("reason", ev_data.get("reason", ""))).strip_edges()
+					var loc_rsn: String = _localize_tie_end_reason_ro(provider, raw_rsn, true)
+					var raw_pt2: String = str(tp.get("part", ev_data.get("part", ""))).strip_edges()
+					if raw_pt2 != "":
+						var loc_pt2: String = _localize_tie_part_ro(provider, raw_pt2, true)
+						return "The bond (%s) between %s and %s ended (%s)." % [loc_pt2, an, bn, loc_rsn]
+					return "All ties between %s and %s ended (%s)." % [an, bn, loc_rsn]
+			"artifact_forged", "artifact_claimed", "artifact_looted", "artifact_transferred", "artifact_inherited", "artifact_auctioned", "artifact_lost", "artifact_found", "artifact_awakened", "artifact_shattered":
+				var art_fb_en: String = _format_artifact_event_fallback_ro(ev_type, ev_data, tp, true)
+				if art_fb_en != "":
+					return art_fb_en
+	if not is_en and ev_type.begins_with("artifact_"):
+		var art_fb_vi: String = _format_artifact_event_fallback_ro(ev_type, ev_data, tp, false)
+		if art_fb_vi != "":
+			return art_fb_vi
 	var raw_txt: String = str(ev.get("text", "")).strip_edges()
 	if raw_txt != "" and raw_txt != ev_type:
 		return raw_txt
+	if ev_type == "tie_end":
+		var an_v: String = str(tp.get("a_name", tp.get("a", ""))).strip_edges()
+		var bn_v: String = str(tp.get("b_name", tp.get("b", ""))).strip_edges()
+		if an_v != "" and bn_v != "":
+			var rsn_l: String = _localize_tie_end_reason_ro(provider, str(tp.get("reason", ev_data.get("reason", ""))), is_en)
+			var pt_l: String = _localize_tie_part_ro(provider, str(tp.get("part", ev_data.get("part", ""))), is_en)
+			if pt_l != "":
+				return (
+					"The bond (%s) between %s and %s ended (%s)." % [pt_l, an_v, bn_v, rsn_l]
+					if is_en
+					else "Mối nhân duyên (%s) giữa %s và %s đã kết thúc (%s)." % [pt_l, an_v, bn_v, rsn_l]
+				)
+			return (
+				"All ties between %s and %s ended (%s)." % [an_v, bn_v, rsn_l]
+				if is_en
+				else "Mọi nhân duyên giữa %s và %s đã chấm dứt (%s)." % [an_v, bn_v, rsn_l]
+			)
 	if ev_type == "tribulation_death":
 		var pn: String = str(tp.get("person", tp.get("a_name", tp.get("a", ""))))
 		return ("%s perished in Heavenly Tribulation." if is_en else "%s vẫn lạc dưới Thiên Kiếp.") % pn
@@ -16080,6 +16192,52 @@ static func _localize_ripple_title_ro(
 		var pn_d: String = str(tp.get("person", tp.get("a_name", tp.get("a", ""))))
 		return ("%s perished under divine decree." if is_en else "%s thọ nguyên cạn kiệt dưới thiên mệnh.") % pn_d
 	return str(ev_data.get("title", ev.get("title", ev_type)))
+
+
+static func _format_artifact_event_fallback_ro(
+	ev_type: String, ev_data: Dictionary, tp: Dictionary, is_en: bool
+) -> String:
+	var item_n: String = str(tp.get("item", ev_data.get("item_name", ev_data.get("item_id", "")))).strip_edges()
+	var actor_n: String = str(tp.get("actor", tp.get("a_name", tp.get("a", ev_data.get("person_name", ""))))).strip_edges()
+	var from_n: String = str(tp.get("from", ev_data.get("from_person_name", ""))).strip_edges()
+	if item_n == "":
+		return ""
+	match ev_type:
+		"artifact_forged":
+			if actor_n != "":
+				return ("%s forged the legendary artifact %s." if is_en else "%s luyện thành trọng bảo %s.") % [actor_n, item_n]
+			return ("The legendary artifact %s emerged into the world." if is_en else "Trọng bảo %s xuất thế.") % item_n
+		"artifact_claimed":
+			if actor_n != "":
+				return ("%s claimed the legendary artifact %s." if is_en else "%s thu phục trọng bảo %s.") % [actor_n, item_n]
+			return ("The legendary artifact %s found a new master." if is_en else "Trọng bảo %s có chủ mới.") % item_n
+		"artifact_looted":
+			if actor_n != "" and from_n != "":
+				return ("%s seized the legendary artifact %s from %s." if is_en else "%s đoạt được trọng bảo %s từ tay %s.") % [actor_n, item_n, from_n]
+			return ("The legendary artifact %s was plundered." if is_en else "Trọng bảo %s bị đoạt mất.") % item_n
+		"artifact_transferred", "artifact_inherited":
+			if actor_n != "" and from_n != "":
+				return ("The legendary artifact %s passed from %s to %s." if is_en else "Trọng bảo %s truyền từ %s sang tay %s.") % [item_n, from_n, actor_n]
+			if actor_n != "":
+				return ("%s inherited the legendary artifact %s." if is_en else "%s kế thừa trọng bảo %s.") % [actor_n, item_n]
+			return ("The legendary artifact %s changed hands." if is_en else "Trọng bảo %s đổi chủ.") % item_n
+		"artifact_auctioned":
+			if actor_n != "":
+				return ("%s won the legendary artifact %s at auction." if is_en else "%s đấu giá thành công trọng bảo %s.") % [actor_n, item_n]
+			return ("The legendary artifact %s was sold at auction." if is_en else "Trọng bảo %s được bán ra tại phiên đấu giá.") % item_n
+		"artifact_lost":
+			return ("The legendary artifact %s was lost to the world." if is_en else "Trọng bảo %s thất lạc giữa chốn hồng trần.") % item_n
+		"artifact_found":
+			if actor_n != "":
+				return ("%s unearthed the lost artifact %s." if is_en else "%s tìm thấy trọng bảo thất lạc %s.") % [actor_n, item_n]
+			return ("The lost artifact %s was rediscovered." if is_en else "Trọng bảo thất lạc %s tái xuất giang hồ.") % item_n
+		"artifact_awakened":
+			if actor_n != "":
+				return ("The legendary artifact %s awakened its spirit under %s." if is_en else "Trọng bảo %s thức tỉnh khí linh dưới tay %s.") % [item_n, actor_n]
+			return ("The legendary artifact %s awakened its latent spirit." if is_en else "Trọng bảo %s thức tỉnh khí linh tiềm ẩn.") % item_n
+		"artifact_shattered":
+			return ("The legendary artifact %s was shattered." if is_en else "Trọng bảo %s bị hủy diệt vỡ nát.") % item_n
+	return ""
 
 
 ## Read-only. Paginated DTO for the God Mode Drawer's Intervention Log tab (`ADR-0017` §6.4).

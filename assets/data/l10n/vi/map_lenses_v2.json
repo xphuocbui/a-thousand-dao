@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "map_lenses_v2",
+  "records": {
+    "popover_title": {
+      "name": "Góc Nhìn Bản Đồ Chiến Lược",
+      "desc": "Chuyển đổi giữa các lớp bản đồ thế lực, nhân duyên, di tích và kinh tế toàn đại lục."
+    },
+    "popover_subtitle": {
+      "name": "Chọn một lớp bản đồ hoặc nhấn Shift+1 đến Shift+0"
+    },
+    "group_grand_sim": {
+      "name": "GÓC NHÌN ĐẠI CỤC & THẾ LỰC"
+    },
+    "group_regional": {
+      "name": "GÓC NHÌN CHÂU VỰC & KINH TẾ"
+    },
+    "btn_lenses": {
+      "name": "Lớp Bản Đồ",
+      "desc": "Mở danh sách đầy đủ 10 lớp bản đồ chiến lược (Shift+1 đến Shift+0)."
+    },
+    "btn_close": {
+      "name": "Đóng"
+    },
+    "active_tag": {
+      "name": "Đang Bật"
+    },
+    "legend_header": {
+      "name": "Chú Giải Lớp Đang Bật"
+    },
+    "footer_hint": {
+      "name": "Phím tắt: Shift+1 đến Shift+0 · Esc để đóng"
+    },
+    "click_inspect_hint": {
+      "name": "Nhấn điểm dấu để xem chi tiết"
+    },
+    "pin_count_hint": {
+      "name": "{count} điểm dấu trên bản đồ"
+    },
+    "lens_sect_realms": {
+      "name": "Cương Thổ Tông Môn",
+      "short_name": "Cương Thổ",
+      "desc": "Phủ màu lãnh thổ theo tông môn nắm quyền kèm huy chương xếp hạng Lục Đại Thế Lực tại sơn môn.",
+      "legend": "Màu lãnh thổ theo tông môn; huy chương vàng đánh dấu sơn môn Lục Đại Thế Lực."
+    },
+    "lens_live_dramas": {
+      "name": "Biến Cục Nhân Duyên",
+      "short_name": "Biến Cục",
+      "desc": "Vòng tiêu điểm tại nơi đang diễn ra nhân duyên biến cục, chiến tuyến tông môn và hoài bão cá nhân.",
+      "legend": "Vòng chu sa chỉ biến cục; hổ phách chỉ điểm nóng tỷ thí; đỏ thẫm chỉ chiến tuyến; thanh lam chỉ hoài bão."
+    },
+    "lens_titans_relics": {
+      "name": "Đại Năng & Thần Bảo",
+      "short_name": "Đại Năng",
+      "desc": "Tín hiệu nổi bật chỉ vị trí đại năng Hóa Thần, lão tổ Nguyên Anh cùng thần bảo và dị vật vô chủ.",
+      "legend": "Ánh kim chỉ Hóa Thần cự phách; tử ngọc chỉ Nguyên Anh; bích lục chỉ chí bảo truyền thế và mồi nhử."
+    },
+    "lens_terrain": {
+      "name": "Địa Hình",
+      "short_name": "Địa Hình",
+      "desc": "Bản đồ địa hình mặc định giữ nguyên sắc sơn thủy, hải ngạn, sơn mạch và biên giới tự nhiên.",
+      "legend": "Bản đồ địa hình tự nhiên cùng biên giới châu vực tiêu chuẩn."
+    },
+    "lens_legacy_ruins": {
+      "name": "Di Tích & Đạo Thống",
+      "short_name": "Di Tích",
+      "desc": "Đánh dấu di tích vĩnh viễn, địa danh mang sẹo từ biến cố cổ xưa và tổ địa các Đạo Thống danh tiếng.",
+      "legend": "Ấn chu thẫm chỉ di tích vĩnh viễn; thổ hoàng chỉ chiến tích cổ xưa; thanh lam chỉ tổ đình Đạo Thống."
+    },
+    "lens_development": {
+      "name": "Phát Triển",
+      "short_name": "Phát Triển",
+      "desc": "Bản đồ cấp độ phát triển châu vực so sánh vùng trung tâm phồn hoa với biên ải hoang sơ.",
+      "legend": "Sắc ấm hơn biểu thị mức độ phát triển và mật độ cư dân cao hơn."
+    },
+    "lens_goods": {
+      "name": "Sản Vật",
+      "short_name": "Sản Vật",
+      "desc": "Hiển thị sản vật giao thương, đặc sản địa phương và biểu tượng tài nguyên khắp các châu.",
+      "legend": "Biểu tượng và sắc màu phân loại linh thảo, khoáng thạch, yêu thú và đặc sản."
+    },
+    "lens_diplomatic_war": {
+      "name": "Ngoại Giao & Chiến Tranh",
+      "short_name": "Chiến Tranh",
+      "desc": "Hiển thị chiến tranh tông môn, đồng minh, huyết thù, đình chiến và biên giới tranh chấp.",
+      "legend": "Phân biệt đồng minh, đối thủ, chiến tranh đang diễn ra, thù hận và vùng đình chiến."
+    },
+    "lens_market_auctions": {
+      "name": "Phường Thị & Đấu Giá",
+      "short_name": "Đấu Giá",
+      "desc": "Đánh dấu trung tâm thương mậu, đại hội đấu giá sắp mở, thương lộ và tuyến đường bị cắt đứt.",
+      "legend": "Chỉ phiên đấu giá đang mở, sắp khai mạc, thương hội và thương lộ gián đoạn."
+    },
+    "lens_qi_danger": {
+      "name": "Linh Khí & Hiểm Họa",
+      "short_name": "Linh Khí",
+      "desc": "Hiển thị mật độ linh khí địa mạch kết hợp cảnh báo hiểm họa biên cảnh và thú triều.",
+      "legend": "Màu nền chỉ mật độ linh khí và linh căn tương hợp; viền đỏ thẫm cảnh báo hiểm họa cao."
+    },
+    "pin_great_power": {
+      "name": "Sơn Môn Đại Thế Lực"
+    },
+    "pin_sect_seat": {
+      "name": "Tông Môn Bản Bộ"
+    },
+    "pin_arc": {
+      "name": "Nhân Duyên Đang Diễn Ra"
+    },
+    "pin_war": {
+      "name": "Chiến Tuyến Tông Môn"
+    },
+    "pin_milestone": {
+      "name": "Hoài Bão Cá Nhân"
+    },
+    "pin_ht_titan": {
+      "name": "Hóa Thần Đại Năng"
+    },
+    "pin_na_titan": {
+      "name": "Nguyên Anh Lão Tổ"
+    },
+    "pin_relic": {
+      "name": "Thần Bảo & Di Vật"
+    },
+    "pin_ruin": {
+      "name": "Di Tích Vĩnh Viễn"
+    },
+    "pin_scarred_landmark": {
+      "name": "Địa Danh Mang Sẹo"
+    },
+    "pin_lineage_seat": {
+      "name": "Tổ Địa Đạo Thống"
+    },
+    "ui.map_lens.legend.active_arc": {
+      "name": "Biến Cố Đang Diễn Ra"
+    },
+    "ui.map_lens.legend.active_milestone": {
+      "name": "Hoài Bão Đang Theo Đuổi"
+    },
+    "ui.map_lens.legend.duel_hotspot": {
+      "name": "Điểm Nóng Tỷ Thí"
+    },
+    "ui.map_lens.legend.soul_formation_titan": {
+      "name": "Hóa Thần Cự Phách"
+    },
+    "ui.map_lens.legend.nascent_soul": {
+      "name": "Nguyên Anh"
+    },
+    "ui.map_lens.legend.legendary_relic": {
+      "name": "Chí Bảo Truyền Thế"
+    },
+    "ui.map_lens.legend.relic_lure": {
+      "name": "Mồi Nhử Bảo Vật"
+    },
+    "ui.map_lens.legend.permanent_ruin": {
+      "name": "Di Tích Vĩnh Viễn"
+    },
+    "ui.map_lens.legend.scarred_landmark": {
+      "name": "Chiến Tích Cổ Xưa"
+    },
+    "ui.map_lens.legend.lineage_seat": {
+      "name": "Tổ Đình Đạo Thống"
+    },
+    "ui.map_lens.legend.great_power": {
+      "name": "Đại Thế Lực (Top 6)"
+    },
+    "ui.map_lens.legend.sect_territory": {
+      "name": "Cương Vực Tông Môn"
+    }
+  }
+}

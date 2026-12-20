@@ -1576,8 +1576,15 @@ func _run() -> void:
 	await _crawl_god_mode_v2_rules_forge(ms)
 	_record_orphan("after_god_mode_v2_idle")
 
+	# Phase 11: Living World Grand-Sim v2 (Phase 4) 9 Remaining P4 Screen & Lens States (completing all 11 P3/P4 states)
+	_phase("grand_sim_v2_p4_pass")
+	await _crawl_grand_sim_v2_p4_surfaces(ms)
+	_record_orphan("after_grand_sim_v2_p4_idle")
+
 	# Close everything & check orphans
 	_phase("teardown")
+	if ms._lenses_popover != null and ms._lenses_popover.visible:
+		ms._lenses_popover.close_popover()
 	if ms.has_method(&"cancel_map_click_target_mode"):
 		ms.call(&"cancel_map_click_target_mode", false)
 	if ms.turn != null:
@@ -4006,5 +4013,207 @@ func _crawl_god_mode_v2_rules_forge(ms: Control) -> void:
 	drawer._fold_states = saved_folds
 	ms.cancel_map_click_target_mode(false)
 	ms._close_god_drawer()
+	ms.loc.set_locale("en")
+	await _frames(2)
+
+
+## Phase 11 (Wave 4B): Audits the 9 P4 Grand-Sim v2 screen & map lens states across 1920x1080 & 1280x720
+## in EN, VI, and en_PSEUDO (completing all 11 P3/P4 states from `design/ux/observer-and-chronicle.md` §8.3):
+## `observer_hud:era_pill`, `character_finder` (+ compact beside `GodModeDrawer`), `world_legends:ledger`,
+## `character_window:biography_v2`, `map_lenses_popover`, `map_mode:sect_realms`, `map_mode:live_dramas`,
+## `map_mode:titans_relics`, `map_mode:legacy_ruins`.
+func _crawl_grand_sim_v2_p4_surfaces(ms: Control) -> void:
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	if ms._world_legends_win != null and ms._world_legends_win.visible:
+		ms._world_legends_win.visible = false
+	if ms._lenses_popover != null and ms._lenses_popover.visible:
+		ms._lenses_popover.close_popover()
+	if ms._season_pause_banner != null and ms._season_pause_banner.has_method(&"hide_banner"):
+		ms._season_pause_banner.call(&"hide_banner")
+	await _frames(2)
+
+	if ms.session == null or not ms.session.is_observer_mode():
+		ms._on_new_game_requested({"start_mode": "observer", "seed": SEED_VALUE})
+		var waited: int = 0
+		while (ms._job.is_running() or ms.session == null or not ms.session.is_observer_mode()) and waited < 3600:
+			await _frames(1)
+			waited += 1
+		ms._reap_shutdown_jobs(true)
+		await _frames(4)
+	if ms.session == null or not ms.session.is_observer_mode():
+		_add_runtime_finding("grand_sim_v2_p4/boot", "Failed to boot Observer session for Phase 11")
+		return
+	if not ms.session.is_sandbox_mode():
+		ms.session.enable_sandbox_mode()
+
+	# Advance 4 seasons so WorldLedgers, Dynamic Ages, Ambitions, and Lenses have real history points.
+	for _st in 4:
+		ms.session.observer_step("1x", {}, {})
+	ms._refresh()
+	ms._sync_observer_chrome()
+	ms._layout_observer_hud()
+	ms._layout_bottom_toolbar()
+	await _frames(2)
+
+	# Pick a living cultivator for Biography v2 audit.
+	var bio_pid: String = ""
+	var fc_probe: Dictionary = GameQuery.find_characters(ms.session, {"living_only": true, "page": 0, "page_size": 5})
+	var fc_rows: Array = Array(fc_probe.get("rows", []))
+	if not fc_rows.is_empty() and fc_rows[0] is Dictionary:
+		bio_pid = str((fc_rows[0] as Dictionary).get("id", (fc_rows[0] as Dictionary).get("person_id", "")))
+
+	for res in [RES_1080, RES_720]:
+		for loc_code in ["en", "vi", Loc.PSEUDO_LOCALE]:
+			ms.loc.set_locale(loc_code)
+			await _frames(2)
+			var vp: Vector2 = await _resize_and_settle(ms, res)
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			ms._layout_bottom_toolbar()
+			ms._sync_observer_active_era()
+			await _frames(2)
+
+			var base_tag := "grand_sim_v2_p4_%s/%dx%d" % [loc_code, res.x, res.y]
+
+			# 1. observer_hud:era_pill (Z1 Dynamic Era Pill <= 140 px & Z1 <= 1,050 px at 720p)
+			var era_ctx := base_tag + "/observer_hud:era_pill"
+			if ms._observer_clock_bar == null or not ms._observer_clock_bar.is_visible_in_tree():
+				_add_runtime_finding(era_ctx, "ObserverClockBar missing/hidden")
+			else:
+				var era_btn: Button = ms._observer_clock_bar.call(&"get_era_pill_button") as Button
+				if era_btn == null or not era_btn.is_visible_in_tree():
+					_add_runtime_finding(era_ctx, "Z1 Dynamic Era Pill (OC11) missing/hidden")
+				elif res == RES_720 and era_btn.size.x > 142.0:
+					_add_layout_finding(
+						era_ctx,
+						"BtnEraPill",
+						"era_pill_exceeds_140px",
+						"width=%.1f > 140.0 at 720p" % era_btn.size.x
+					)
+				if res == RES_720 and ms._observer_clock_bar.size.x > 1050.0:
+					_add_layout_finding(
+						era_ctx,
+						"ObserverClockBar",
+						"observer_z1_exceeds_1050px",
+						"width=%.1f > 1050.0 at 720p" % ms._observer_clock_bar.size.x
+					)
+				_audit_tree(ms, ms._observer_clock_bar, era_ctx, vp)
+				_audit_observer_hud_overlaps(ms, era_ctx + ":overlaps")
+
+			# 2. character_finder (standalone + compact clamp beside GodModeDrawer at 720p)
+			var cf_ctx := base_tag + "/character_finder"
+			var cf_opened: bool = ms._open_window("character_finder", "", "", null)
+			await _frames(3)
+			if not cf_opened or not ms._win.visible or ms._win.current_kind() != "character_finder":
+				_add_runtime_finding(cf_ctx, "CharacterFinderWindow failed to open in WindowHost")
+			else:
+				_audit_tree(ms, ms._win, cf_ctx, vp)
+				if res == RES_720:
+					ms._open_god_drawer(_GodModeDrawer.TAB_SCULPT, "npc", bio_pid)
+					await _frames(3)
+					var cf_cmp_ctx := cf_ctx + ":compact_with_drawer"
+					var win_r: Rect2 = ms._win.get_global_rect()
+					var drw_r: Rect2 = ms._god_drawer.get_global_rect()
+					if win_r.size.x > 542.0:
+						_add_layout_finding(
+							cf_cmp_ctx,
+							"CharacterFinderWindow",
+							"finder_compact_exceeds_540px",
+							"width=%.1f > 540.0 beside GodModeDrawer" % win_r.size.x
+						)
+					if drw_r.position.x - win_r.end.x < 300.0:
+						_add_layout_finding(
+							cf_cmp_ctx,
+							"CharacterFinderWindow vs GodModeDrawer",
+							"corridor_below_300px",
+							"corridor=%.1f < 300.0" % (drw_r.position.x - win_r.end.x)
+						)
+					_audit_tree(ms, ms._win, cf_cmp_ctx, vp)
+					ms._close_god_drawer()
+					await _frames(2)
+				ms._win.close_panel()
+				await _frames(2)
+
+			# 3. world_legends:ledger (Tab 6 across all 3 chart modes)
+			var led_ctx := base_tag + "/world_legends:ledger"
+			ms._open_world_legends_at("ledger", "", null)
+			await _frames(3)
+			if ms._world_legends_win == null or not ms._world_legends_win.is_visible_in_tree():
+				_add_runtime_finding(led_ctx, "WorldLegendsWindow Tab 6 'ledger' failed to open")
+			else:
+				for cm in ["pop_realms", "top_sects", "economy_wars"]:
+					if ms._world_legends_win.has_method(&"set_ledger_chart_mode"):
+						ms._world_legends_win.call(&"set_ledger_chart_mode", cm)
+						await _frames(2)
+					_audit_tree(ms, ms._world_legends_win, led_ctx + ":" + cm, vp)
+				if ms._world_legends_win.has_method(&"close_window"):
+					ms._world_legends_win.call(&"close_window")
+				else:
+					ms._world_legends_win.visible = false
+				await _frames(2)
+
+			# 4. character_window:biography_v2
+			if bio_pid != "":
+				var bio_ctx := base_tag + "/character_window:biography_v2"
+				var ch_opened: bool = ms._open_window("character", bio_pid, "biography", null)
+				await _frames(3)
+				if not ch_opened or not ms._win.visible or ms._win.current_kind() != "character":
+					_add_runtime_finding(bio_ctx, "CharacterWindow failed to open for biography_v2 audit")
+				else:
+					var cw: CharacterWindow = ms._win.window("character") as CharacterWindow
+					if cw != null and cw.has_method(&"open_tab"):
+						cw.call(&"open_tab", "biography")
+						await _frames(2)
+					_audit_tree(ms, ms._win, bio_ctx, vp)
+					ms._win.close_panel()
+					await _frames(2)
+
+			# 5. map_lenses_popover + Z4 <= 480 px at 720p + Esc close
+			var pop_ctx := base_tag + "/map_lenses_popover"
+			ms._layout_bottom_toolbar()
+			await _frames(2)
+			if res == RES_720 and ms._z4.size.x > 480.5:
+				_add_layout_finding(
+					pop_ctx,
+					"Z4",
+					"z4_exceeds_480px_at_720p",
+					"width=%.1f > 480.0" % ms._z4.size.x
+				)
+			if ms._lenses_popover_btn == null or ms._lenses_popover == null:
+				_add_runtime_finding(pop_ctx, "MapLensesPopover or Z4 [Lenses] button missing")
+			else:
+				ms._toggle_lenses_popover()
+				await _frames(2)
+				if not ms._lenses_popover.is_visible_in_tree():
+					_add_runtime_finding(pop_ctx, "MapLensesPopover failed to open")
+				else:
+					_audit_tree(ms, ms._lenses_popover, pop_ctx, vp)
+					var esc_pop := InputEventKey.new()
+					esc_pop.pressed = true
+					esc_pop.keycode = KEY_ESCAPE
+					esc_pop.physical_keycode = KEY_ESCAPE
+					ms._unhandled_key_input(esc_pop)
+					await _frames(2)
+					if ms._lenses_popover.visible:
+						_add_runtime_finding(pop_ctx, "Esc failed to close MapLensesPopover")
+						ms._lenses_popover.close_popover()
+
+			# 6..9. 4 New Grand-Sim v2 Strategic Map Lenses
+			for lens_id in ["sect_realms", "live_dramas", "titans_relics", "legacy_ruins"]:
+				var l_ctx := "%s/map_mode:%s" % [base_tag, lens_id]
+				ms._set_province_mode(lens_id, true)
+				await _frames(2)
+				if ms._map.get_active_strategic_lens() != lens_id:
+					_add_runtime_finding(l_ctx, "MapView active lens='%s' expected='%s'" % [ms._map.get_active_strategic_lens(), lens_id])
+				_audit_tree(ms, ms._z4, l_ctx + "/Z4", vp)
+				if ms._mode_legend != null and ms._mode_legend.is_visible_in_tree():
+					_audit_tree(ms, ms._mode_legend, l_ctx + "/Legend", vp)
+				_audit_observer_hud_overlaps(ms, l_ctx + "/Overlaps")
+
+	ms._set_province_mode("sect_realms", false)
 	ms.loc.set_locale("en")
 	await _frames(2)

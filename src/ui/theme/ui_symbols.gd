@@ -74,6 +74,8 @@ const WINDOW_ICON_MAP := {
 	"center": "sym_event",
 	"world_legends": "badge_world_legends",
 	"legends": "badge_world_legends",
+	"character_finder": "badge_search_lens",
+	"finder": "badge_search_lens",
 	"observer": "seal_thien_dao",
 	"biography": "badge_biography_scroll",
 }

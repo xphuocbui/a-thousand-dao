@@ -1488,6 +1488,15 @@ func test_sect_attitudes_parity_real_world() -> void:
 		"is_spring": false,
 	}
 
+	# Neutralize Dynamic Ages & coalition modifiers so SectPolitics._attitudes exercises the base formula
+	# matching raw C++ WorldSimBackend.step_sect_attitudes(sect_params).
+	var w_led_s: Dictionary = db_s.get_record("world", WorldLedgers.WORLD_ID)
+	if not w_led_s.is_empty():
+		w_led_s["active_era_id"] = ""
+		if w_led_s.get("great_powers") is Dictionary:
+			(w_led_s["great_powers"] as Dictionary)["hegemon_id"] = ""
+		db_s.put("world", w_led_s)
+
 	var t_gd0: int = Time.get_ticks_usec()
 	SectPolitics._attitudes(_gd, db_s, strength, 1201, 1, sects)
 	var t_gd: int = Time.get_ticks_usec() - t_gd0

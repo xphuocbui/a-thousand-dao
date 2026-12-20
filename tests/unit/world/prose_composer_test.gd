@@ -1143,6 +1143,41 @@ func test_2500_event_combinatorial_entropy_benchmark_en_and_vi() -> void:
 	assert_true(float(stats_vi["exact_dup_share"]) <= 0.015, "VI exact duplicate share %.4f must be <= 1.5%%" % float(stats_vi["exact_dup_share"]))
 
 
+func test_memory_other_name_bond_fallback_and_season_neutral_pools() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# P1-4: memory slots storing {"other": name} preserve the other person's name instead of dropping to fallback.
+	var with_other_en: String = ProseComposer.compose(
+		loc_en, "memory_entry", {"actor": "Lâm Thanh Hư", "mem_kind": "bond_formed", "other": "Tô Bích Hà"}, "mem_other_1"
+	)
+	var with_other_vi: String = ProseComposer.compose(
+		loc_vi, "memory_entry", {"actor": "Lâm Thanh Hư", "mem_kind": "bond_formed", "other": "Tô Bích Hà"}, "mem_other_1"
+	)
+	assert_true(with_other_en.contains("Tô Bích Hà"), "EN bond memory preserves slots.other: %s" % with_other_en)
+	assert_true(with_other_vi.contains("Tô Bích Hà"), "VI bond memory preserves slots.other: %s" % with_other_vi)
+	assert_false(with_other_en.contains("rival cultivator"), "EN bond memory with other must not fall back to rival")
+	assert_false(with_other_vi.contains("đối thủ"), "VI bond memory with other must not fall back to đối thủ")
+
+	# P1-4 fallback: positive/bond memory with NO target never reads "a rival cultivator" / "một vị đối thủ".
+	for mk in ["bond_formed", "dao_lu_bond", "sworn_brother", "took_protege"]:
+		var fb_en: String = ProseComposer.compose(loc_en, "memory_entry", {"actor": "Lâm Thanh Hư", "mem_kind": mk}, "mem_fb_" + mk)
+		var fb_vi: String = ProseComposer.compose(loc_vi, "memory_entry", {"actor": "Lâm Thanh Hư", "mem_kind": mk}, "mem_fb_" + mk)
+		assert_false(fb_en.to_lower().contains("rival cultivator"), "EN '%s' fallback must never say rival cultivator: %s" % [mk, fb_en])
+		assert_false(fb_vi.to_lower().contains("đối thủ"), "VI '%s' fallback must never say đối thủ: %s" % [mk, fb_vi])
+
+	# P1-7 & Prose P2 #29/#32: verify neutralized season-agnostic pools and aligned phrases.
+	var en_doc: Dictionary = loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary
+	var vi_doc: Dictionary = loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary
+	assert_false(str(en_doc["openings"]["general"][12]).to_lower().contains("autumn"))
+	assert_false(str(en_doc["openings"]["general"][18]).to_lower().contains("winter"))
+	assert_false(str(en_doc["openings"]["general"][26]).to_lower().contains("spring"))
+	assert_false(str(en_doc["sect_phrases"]["inline"][4]).to_lower().contains("prestige"))
+	assert_false(str(vi_doc["sect_phrases"]["inline"][4]).to_lower().contains("thanh thế"))
+	assert_false(str(en_doc["loc_phrases"]["lead"][11]).begins_with("Above"))
+	assert_false(str(vi_doc["loc_phrases"]["lead"][11]).begins_with("Dưới"))
+
+
 static func _measure_corpus_variety(headlines: Array[String], masked_headlines: Array[String] = []) -> Dictionary:
 	var n: int = headlines.size()
 	var use_masked: bool = masked_headlines.size() == n and n > 0

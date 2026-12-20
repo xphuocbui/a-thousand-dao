@@ -31,6 +31,76 @@ const _BOOTSTRAP_MAX_BLOOD: int = 44
 const _BOOTSTRAP_MAX_SU_MON: int = 44
 const _TREE_BRANCH_CAP: int = 12
 
+## Per-WorldDB lazy reverse index `db_id -> {lineage_id: {pid: true}}` so S2 dirtying on
+## lineage eviction / renown tier shifts runs in O(holders) instead of scanning all 5,000 people.
+static var _holders_by_db: Dictionary = {}
+
+
+## Evicts cached lineage holder indices for [param db_id] (or all DBs when `db_id < 0`).
+static func evict_db_cache(db_id: int) -> void:
+	if db_id < 0:
+		_holders_by_db.clear()
+	else:
+		_holders_by_db.erase(db_id)
+
+
+## Returns the per-WorldDB reverse lineage holder index (`lineage_id -> {pid: true}`) for C++ batch fast-paths.
+static func holders_index_view(db: WorldDB) -> Dictionary:
+	return _ensure_holders_index(db)
+
+
+static func _ensure_holders_index(db: WorldDB) -> Dictionary:
+	var db_id: int = db.get_instance_id()
+	var idx_v: Variant = _holders_by_db.get(db_id, null)
+	if idx_v is Dictionary:
+		return idx_v as Dictionary
+	if _holders_by_db.size() >= 16:
+		_holders_by_db.clear()
+	var idx: Dictionary = {}
+	var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
+	for raw_p in living_src:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		var dl_v: Variant = p.get("dao_lineage_id", null)
+		var sm_v: Variant = p.get("su_mon_lineage_id", null)
+		if dl_v == null and sm_v == null:
+			continue
+		var pid_v: Variant = p.get("id", null)
+		if not (pid_v is String) or (pid_v as String) == "":
+			continue
+		var pid_s: String = pid_v as String
+		if dl_v is String and (dl_v as String) != "":
+			var dl_s: String = dl_v as String
+			var b1_v: Variant = idx.get(dl_s, null)
+			if b1_v is Dictionary:
+				(b1_v as Dictionary)[pid_s] = true
+			else:
+				idx[dl_s] = {pid_s: true}
+		if sm_v is String and (sm_v as String) != "":
+			var sm_s: String = sm_v as String
+			var b2_v: Variant = idx.get(sm_s, null)
+			if b2_v is Dictionary:
+				(b2_v as Dictionary)[pid_s] = true
+			else:
+				idx[sm_s] = {pid_s: true}
+	_holders_by_db[db_id] = idx
+	return idx
+
+
+static func _record_holder_in_index(db: WorldDB, pid: String, lin_id: String) -> void:
+	if db == null or pid == "" or lin_id == "":
+		return
+	var idx_v: Variant = _holders_by_db.get(db.get_instance_id(), null)
+	if not (idx_v is Dictionary):
+		return
+	var idx: Dictionary = idx_v as Dictionary
+	var b_v: Variant = idx.get(lin_id, null)
+	if b_v is Dictionary:
+		(b_v as Dictionary)[pid] = true
+	else:
+		idx[lin_id] = {pid: true}
+
 
 ## Returns the mutable `dao_lineages` dictionary inside `world:w_world_ledgers`, initializing
 ## backward-compatible defaults when absent on legacy `SAVE_VERSION = 3` saves.
@@ -99,13 +169,9 @@ static func register_lineage(
 
 	# Idempotency check: reuse existing lineage if founder already founded this kind.
 	var lin_id: String = "lin_%s_%s" % [clean_kind, founder_id]
-	if lineages.has(lin_id) and lineages[lin_id] is Dictionary:
-		return (lineages[lin_id] as Dictionary).duplicate(true)
-	for raw_l in lineages.values():
-		if raw_l is Dictionary:
-			var ld: Dictionary = raw_l as Dictionary
-			if str(ld.get("founder_id", "")) == founder_id and str(ld.get("kind", "")) == clean_kind:
-				return ld.duplicate(true)
+	var existing_v: Variant = lineages.get(lin_id, null)
+	if existing_v is Dictionary:
+		return (existing_v as Dictionary).duplicate(false)
 
 	# Enforce global cap <= 128 via deterministic eviction (NEVER consulting observer_watched).
 	if lineages.size() >= MAX_LINEAGES:
@@ -158,19 +224,17 @@ static func register_lineage(
 		"heir_id": "",
 	}
 	lineages[lin_id] = entry
-	_bind_person_lineage(founder, lin_id, clean_kind)
+	_bind_person_lineage(founder, lin_id, clean_kind, db, founder_id)
 	db.set_person_flag_raw(founder_id, "has_ledger_or_biography_milestone", true)
-	db.mark_s2_dirty(founder_id)
-	db.put("world", rec)
+	db.mark_s2_only_dirty(founder_id)
 
 	if emit_event:
 		var place_id: String = str(founder.get("location_id", ""))
 		var ev_places: Array = [place_id] if place_id != "" else []
-		var ev_sects: Array = [eff_sect] if eff_sect != "" else []
 		var lin_slots := {
 			"lineage_kind": clean_kind,
 			"lineage_name": eff_name,
-			"lineage_parts": eff_parts.duplicate(true),
+			"lineage_parts": eff_parts,
 			"actor": actor_name,
 		}
 		if eff_sect != "":
@@ -184,12 +248,12 @@ static func register_lineage(
 			"",
 			[founder_id],
 			ev_places,
-			ev_sects,
+			[],
 			{
 				"lineage_id": lin_id,
 				"lineage_kind": clean_kind,
 				"lineage_name": eff_name,
-				"lineage_parts": eff_parts.duplicate(true),
+				"lineage_parts": eff_parts,
 				"founder_id": founder_id,
 				"prose": {
 					"comp_id": "lineage_founded",
@@ -198,7 +262,7 @@ static func register_lineage(
 			}
 		)
 
-	return entry.duplicate(true)
+	return entry.duplicate(false)
 
 
 ## Enrolls [param pid] into lineage [param lineage_id], keeping `member_ids` bounded (`<= 16`),
@@ -254,9 +318,8 @@ static func enroll_member(db: WorldDB, lineage_id: String, pid: String) -> bool:
 		if heir_id == "" or not heir_alive:
 			lin["heir_id"] = pid
 
-	_bind_person_lineage(p, lineage_id, kind)
-	db.mark_s2_dirty(pid)
-	db.put("world", rec)
+	_bind_person_lineage(p, lineage_id, kind, db, pid)
+	db.mark_s2_only_dirty(pid)
 	return true
 
 
@@ -391,7 +454,7 @@ static func on_person_death(
 
 ## Adjusts lineage renown by [param delta] (Formula E), recomputes `renown` (`0..3`), and clamps
 ## `cult_bonus` (`<= 0.08`) and `bt_bonus` (`<= 0.03`).
-static func add_renown(db: WorldDB, lineage_id: String, delta: float) -> Dictionary:
+static func add_renown(db: WorldDB, lineage_id: String, delta: float, return_copy: bool = true) -> Dictionary:
 	if db == null or lineage_id == "":
 		return {}
 	var rec: Dictionary = WorldLedgers.ensure(db)
@@ -411,8 +474,7 @@ static func add_renown(db: WorldDB, lineage_id: String, delta: float) -> Diction
 	lin["bt_bonus"] = float(bonuses["bt_bonus"])
 	if r_tier != prev_tier:
 		_mark_all_lineage_holders_s2_dirty(db, lineage_id, Array(lin.get("member_ids", [])))
-	db.put("world", rec)
-	return lin.duplicate(true)
+	return lin.duplicate(true) if return_copy else lin
 
 
 ## Sets the `blessed` flag on lineage [param lineage_id] while strictly honoring hard caps (`<= +8% / +3%`).
@@ -433,7 +495,6 @@ static func set_blessed(db: WorldDB, lineage_id: String, blessed: bool) -> Dicti
 	lin["bt_bonus"] = float(bonuses["bt_bonus"])
 	if prev_blessed != blessed:
 		_mark_all_lineage_holders_s2_dirty(db, lineage_id, Array(lin.get("member_ids", [])))
-	db.put("world", rec)
 	return lin.duplicate(true)
 
 
@@ -441,16 +502,23 @@ static func _mark_all_lineage_holders_s2_dirty(
 	db: WorldDB, lineage_id: String, member_ids: Array
 ) -> void:
 	for raw_mid in member_ids:
-		db.mark_s2_dirty(str(raw_mid))
-	var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
-	for raw_p in living_src:
-		if not (raw_p is Dictionary):
-			continue
-		var p: Dictionary = raw_p as Dictionary
-		if p.get("dao_lineage_id") == lineage_id or p.get("su_mon_lineage_id") == lineage_id:
-			var pid_v: Variant = p.get("id", null)
-			if pid_v is String and (pid_v as String) != "":
-				db.mark_s2_dirty(pid_v as String)
+		db.mark_s2_only_dirty(raw_mid as String if raw_mid is String else str(raw_mid))
+	if db.count("people") < 256:
+		var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
+		for raw_p in living_src:
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if p.get("dao_lineage_id") == lineage_id or p.get("su_mon_lineage_id") == lineage_id:
+				var pid_v: Variant = p.get("id", null)
+				if pid_v is String and (pid_v as String) != "":
+					db.mark_s2_only_dirty(pid_v as String)
+		return
+	var idx: Dictionary = _ensure_holders_index(db)
+	var bucket_v: Variant = idx.get(lineage_id, null)
+	if bucket_v is Dictionary:
+		for hpid in bucket_v as Dictionary:
+			db.mark_s2_only_dirty(hpid as String if hpid is String else str(hpid))
 
 
 ## Deterministic Y1200 bootstrap of initial major cast Bloodlines (*Huyết Mạch*) and Master-Disciple
@@ -843,17 +911,22 @@ static func build_3gen_tree(db: WorldDB, pid: String) -> Dictionary:
 # --- Internal Helpers -------------------------------------------------------------
 
 
-static func _bind_person_lineage(person: Dictionary, lin_id: String, kind: String) -> void:
+static func _bind_person_lineage(
+	person: Dictionary, lin_id: String, kind: String, db: WorldDB = null, pid: String = ""
+) -> void:
 	if kind == KIND_BLOOD:
 		if str(person.get("dao_lineage_id", "")).strip_edges() == "":
 			person["dao_lineage_id"] = lin_id
 		elif str(person.get("dao_lineage_id", "")).begins_with("lin_su_mon_"):
-			person["su_mon_lineage_id"] = str(person["dao_lineage_id"])
+			var old_sm: String = str(person["dao_lineage_id"])
+			person["su_mon_lineage_id"] = old_sm
 			person["dao_lineage_id"] = lin_id
+			_record_holder_in_index(db, pid, old_sm)
 	else:
 		person["su_mon_lineage_id"] = lin_id
 		if str(person.get("dao_lineage_id", "")).strip_edges() == "":
 			person["dao_lineage_id"] = lin_id
+	_record_holder_in_index(db, pid, lin_id)
 
 
 static func _default_lineage_name(actor_name: String, kind: String) -> String:
@@ -875,62 +948,77 @@ static func _initial_renown_points(founder: Dictionary, follower_count: int) -> 
 
 static func _evict_one_lineage(db: WorldDB, lineages: Dictionary) -> bool:
 	var people_tbl: Dictionary = db.table_view("people")
+	var player_id: String = db.player_id()
 	var best_id: String = ""
-	var best_extinct: int = -1
-	var best_renown: int = 999
-	var best_pts: float = 1e18
-	var best_yr: int = 999999999
+	var nat_ev: Variant = WorldSimBackend.dao_lineage_pick_evict(lineages, people_tbl, player_id)
+	if nat_ev is String:
+		best_id = nat_ev as String
+	else:
+		var has_pl: bool = player_id != ""
+		var best_extinct: int = -1
+		var best_renown: int = 999
+		var best_pts: float = 1e18
+		var best_yr: int = 999999999
 
-	var sorted_lids: Array[String] = []
-	for raw_lid in lineages:
-		sorted_lids.append(str(raw_lid))
-	sorted_lids.sort()
-
-	for lid in sorted_lids:
-		var lv: Variant = lineages.get(lid, null)
-		if not (lv is Dictionary):
-			lineages.erase(lid)
-			return true
-		var ld: Dictionary = lv as Dictionary
-		var living_n: int = 0
-		var has_living_player: bool = false
-		for raw_m in Array(ld.get("member_ids", [])):
-			var mp_v: Variant = people_tbl.get(str(raw_m), null)
-			if mp_v is Dictionary and bool((mp_v as Dictionary).get("alive", false)):
-				living_n += 1
-				if bool((mp_v as Dictionary).get("is_player", false)):
-					has_living_player = true
-		if has_living_player:
-			continue
-		var extinct_score: int = 1 if living_n == 0 else 0
-		var r_tier: int = int(ld.get("renown", 0))
-		var pts: float = float(ld.get("renown_points", 0.0))
-		var yr: int = int(ld.get("founded_year", 0))
-		# Strictly prefer extinct (1 > 0), then lowest renown tier, lowest points, oldest year, lowest id.
-		var better: bool = false
-		if best_id == "":
-			better = true
-		elif extinct_score != best_extinct:
-			better = extinct_score > best_extinct
-		elif r_tier != best_renown:
-			better = r_tier < best_renown
-		elif not is_equal_approx(pts, best_pts):
-			better = pts < best_pts
-		elif yr != best_yr:
-			better = yr < best_yr
-		if better:
-			best_id = lid
-			best_extinct = extinct_score
-			best_renown = r_tier
-			best_pts = pts
-			best_yr = yr
+		for raw_lid in lineages:
+			var lid: String = raw_lid as String if raw_lid is String else str(raw_lid)
+			var lv: Variant = lineages[raw_lid]
+			if typeof(lv) != TYPE_DICTIONARY:
+				lineages.erase(raw_lid)
+				return true
+			var ld: Dictionary = lv as Dictionary
+			var living_n: int = 0
+			var has_living_player: bool = false
+			var m_arr_v: Variant = ld.get("member_ids", null)
+			if typeof(m_arr_v) == TYPE_ARRAY:
+				for raw_m in m_arr_v as Array:
+					var mp_v: Variant = people_tbl.get(raw_m, null)
+					if typeof(mp_v) == TYPE_DICTIONARY and (mp_v as Dictionary).get("alive") == true:
+						living_n = 1
+						if has_pl and (raw_m == player_id or (mp_v as Dictionary).get("is_player") == true):
+							has_living_player = true
+							break
+						if not has_pl:
+							break
+			if has_living_player:
+				continue
+			var extinct_score: int = 1 if living_n == 0 else 0
+			var r_tier: int = int(ld.get("renown", 0))
+			var pts: float = float(ld.get("renown_points", 0.0))
+			var yr: int = int(ld.get("founded_year", 0))
+			# Strictly prefer extinct (1 > 0), then lowest renown tier, lowest points, oldest year, lowest id.
+			var better: bool = false
+			if best_id == "":
+				better = true
+			elif extinct_score != best_extinct:
+				better = extinct_score > best_extinct
+			elif r_tier != best_renown:
+				better = r_tier < best_renown
+			elif not is_equal_approx(pts, best_pts):
+				better = pts < best_pts
+			elif yr != best_yr:
+				better = yr < best_yr
+			elif lid < best_id:
+				better = true
+			if better:
+				best_id = lid
+				best_extinct = extinct_score
+				best_renown = r_tier
+				best_pts = pts
+				best_yr = yr
 
 	if best_id == "":
 		return false
 	var evicted_v: Variant = lineages.get(best_id, null)
-	var evicted_members: Array = Array((evicted_v as Dictionary).get("member_ids", [])) if evicted_v is Dictionary else []
+	if typeof(evicted_v) != TYPE_DICTIONARY:
+		lineages.erase(best_id)
+		return true
+	var evicted_members: Array = Array((evicted_v as Dictionary).get("member_ids", []))
 	lineages.erase(best_id)
 	_mark_all_lineage_holders_s2_dirty(db, best_id, evicted_members)
+	var idx_ev_v: Variant = _holders_by_db.get(db.get_instance_id(), null)
+	if idx_ev_v is Dictionary:
+		(idx_ev_v as Dictionary).erase(best_id)
 	return true
 
 

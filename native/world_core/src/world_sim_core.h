@@ -158,6 +158,213 @@ public:
 			const godot::Dictionary &markets_tbl,
 			const godot::PackedStringArray &canon_sr_names);
 
+	// Phase 4 Wave 4D: Fast C++17 Save-Load Validation, Hydration, Talisman/People Migration,
+	// S11 Event Pruning Scan & Milestone Wanderer Protégé Location Scan.
+	godot::String validate_db_dict(
+			const godot::Dictionary &raw_db,
+			const godot::PackedStringArray &table_names);
+	godot::Dictionary scan_items_for_talisman_migration(const godot::Dictionary &items_tbl);
+	void hydrate_events_table(const godot::Dictionary &events_tbl, const godot::Array &ev_tk);
+	void hydrate_items_table(
+			const godot::Dictionary &items_tbl,
+			const godot::Dictionary &tech_defs,
+			const godot::Array &cp_defs,
+			const godot::Array &art_defs,
+			bool share_defs);
+	void hydrate_people_table(
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &tech_defs,
+			bool share_defs);
+	godot::Dictionary scan_people_for_load_migration(
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &tree_nodes_map,
+			const godot::String &tree_baseline,
+			const godot::String &player_id,
+			const godot::Dictionary &owners_with_reserved);
+	godot::Dictionary scan_prune_old_events_candidates(
+			const godot::Dictionary &events_tbl,
+			int32_t year,
+			const godot::String &player_id,
+			int32_t keep_years,
+			int32_t agency_keep_years);
+	godot::Dictionary collect_protege_by_loc(
+			const godot::Array &living_raw,
+			const godot::Dictionary &need_locs);
+	godot::Dictionary collect_milestone_lookup_cache(
+			const godot::Dictionary &sects_tbl,
+			const godot::Dictionary &people_tbl,
+			const godot::Array &living_raw,
+			const godot::Dictionary &need_protege_sects,
+			const godot::Dictionary &need_protege_locs,
+			const godot::Dictionary &need_elder_sects);
+	godot::Array apply_coloc_v2_postpass(
+			const godot::Dictionary &events_tbl,
+			const godot::Dictionary &people_tbl,
+			const godot::Array &event_ids);
+	godot::Dictionary apply_coloc_v2_postpass_full(
+			const godot::Dictionary &events_tbl,
+			const godot::Dictionary &people_tbl,
+			const godot::Array &event_ids,
+			int32_t year,
+			int32_t season,
+			int32_t abs_season);
+	godot::Dictionary prefill_coloc_slot_elo(
+			const godot::Array &slot_recs,
+			const godot::Dictionary &ratings_tbl,
+			const godot::PackedInt32Array &trig_asl,
+			const godot::PackedInt32Array &trig_bsl,
+			const godot::Dictionary &prov_cache,
+			int32_t max_rl,
+			const godot::PackedFloat64Array &slot_elo_in,
+			const godot::PackedByteArray &slot_has_elo_in);
+	godot::Dictionary run_tie_hook_pass(
+			const godot::Dictionary &hook_map,
+			const godot::Dictionary &hook_by_pid,
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &places_tbl,
+			const godot::Dictionary &holders,
+			const godot::Array &marked,
+			int32_t season,
+			int32_t slice_k,
+			bool full_pass,
+			double d_pct,
+			double m_pct);
+	godot::Dictionary flush_s2_dirty_slots(const godot::Dictionary &params);
+	godot::Dictionary milestone_eval_ready_bucket(const godot::Dictionary &params);
+	godot::Dictionary milestone_commit_events_batch(const godot::Dictionary &params);
+	godot::Dictionary collect_watched_people(
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &world_view);
+	godot::Array scan_gc_mundane_items(
+			const godot::Dictionary &owner_ix,
+			const godot::Dictionary &items_tbl,
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &living_tbl,
+			const godot::Dictionary &places_tbl,
+			int32_t year,
+			int32_t decay_wait);
+	godot::Dictionary filter_prune_event_candidates(
+			const godot::Array &candidates,
+			const godot::PackedStringArray &cand_types,
+			const godot::Array &cand_datas,
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &protected_events,
+			const godot::Dictionary &protected_entities,
+			const godot::Dictionary &active_arc_ids,
+			const godot::Dictionary &active_arc_event_ids,
+			const godot::Dictionary &obs_watched_ids);
+	godot::Dictionary scan_dead_compaction_candidates(
+			const godot::Dictionary &dead_uncompacted,
+			const godot::Dictionary &people_tbl,
+			const godot::Dictionary &obs_watched_ids,
+			int32_t year,
+			int32_t retain_full_years);
+	godot::Dictionary collect_tie_cause_events(const godot::Dictionary &ties_tbl);
+	int32_t prune_events_bulk(
+			const godot::Dictionary &events_tbl,
+			const godot::Dictionary &event_index,
+			bool event_index_ok,
+			const godot::Array &event_ids);
+	godot::Dictionary scan_procedural_marriage_buckets(const godot::Dictionary &params);
+	godot::PackedStringArray filter_npc_event_pulses(
+			const godot::PackedStringArray &c_pids,
+			const godot::PackedStringArray &sampled_ids,
+			int64_t h_pulse_pref,
+			int32_t abs_season,
+			double p_npc0);
+	godot::PackedFloat64Array scatter_econ_mults_to_slots(
+			const godot::Array &slot_recs,
+			const godot::Array &econ_recs,
+			const godot::PackedInt32Array &econ_slots,
+			const godot::PackedFloat64Array &econ_mults,
+			const godot::Dictionary &pslot_map,
+			godot::PackedFloat64Array out_by_slot);
+	godot::PackedByteArray gather_s2_soa_and_mark_age_dirty(
+			const godot::PackedInt32Array &seg_soa_slot,
+			const godot::Array &slot_recs,
+			godot::PackedByteArray s2_age_dirty,
+			godot::Array out_soa_recs);
+	godot::Dictionary collect_recent_beat_pids(
+			const godot::Dictionary &events_tbl,
+			const godot::Array &event_ids);
+	godot::Dictionary milestone_pick_kinds_batch(
+			const godot::Dictionary &people_tbl,
+			const godot::PackedStringArray &to_launch,
+			int32_t season_abs,
+			int32_t max_forged_npc,
+			double ruin_pilg_mult);
+	godot::Dictionary pack_agency_eval_inputs(const godot::Dictionary &params);
+	godot::Dictionary collect_top50_rating_pids(
+			const godot::Dictionary &ratings_tbl,
+			const godot::Dictionary &people_tbl,
+			int32_t cutoff);
+	godot::PackedInt32Array milestone_spring_scan_realm3(
+			const godot::PackedInt32Array &s2_rlm,
+			const godot::PackedByteArray &s2_fl,
+			const godot::PackedStringArray &slot_ids,
+			const godot::Dictionary &tracked);
+	godot::Dictionary gather_money_old_purses(
+			const godot::Array &soa_recs,
+			godot::PackedFloat64Array soa_old_purses,
+			godot::PackedByteArray alive_mask,
+			bool check_dead,
+			bool has_lt_key);
+	void apply_purse_writes_batch(
+			const godot::Array &soa_recs,
+			const godot::PackedFloat64Array &final_purses,
+			const godot::PackedInt32Array &changed_indices);
+	godot::Dictionary gather_s2_post_arrays(
+			const godot::Array &slot_recs,
+			const godot::PackedInt32Array &soa_slot,
+			bool multi_seg,
+			const godot::PackedInt32Array &acc_loose_slots,
+			const godot::PackedInt32Array &acc_beast_slots,
+			const godot::PackedInt32Array &acc_fam_elig,
+			const godot::PackedInt32Array &acc_fam_child,
+			const godot::PackedInt32Array &acc_fam_parent,
+			bool track_families);
+	godot::Dictionary filter_npc_event_candidates(
+			const godot::Array &cand_meta,
+			const godot::String &pid,
+			int32_t abs_season,
+			double npc_tam_ma,
+			double w_unit,
+			bool has_pctx,
+			const godot::Dictionary &p_fw,
+			const godot::Dictionary &p_fl,
+			const godot::Dictionary &p_lf);
+	godot::Dictionary pack_map_production_inputs(const godot::Dictionary &params);
+	godot::Dictionary commit_map_production_writeback(const godot::Dictionary &params);
+	godot::Dictionary collect_milestone_lookup_cache_cached(
+			int64_t db_id,
+			const godot::Array &slot_recs,
+			const godot::PackedStringArray &slot_ids,
+			const godot::PackedInt32Array &dirty_slots,
+			const godot::Dictionary &need_protege_sects,
+			const godot::Dictionary &need_protege_locs,
+			const godot::Dictionary &need_elder_sects);
+	void sync_agency_purses_from_s7(
+			int64_t db_id,
+			const godot::PackedInt32Array &soa_slot,
+			const godot::PackedFloat64Array &final_purses,
+			const godot::Dictionary &head_upd);
+	godot::Dictionary arc_phase1_filter_batch(const godot::Dictionary &params);
+	godot::Dictionary gather_auction_region_pools(
+			const godot::Array &slot_recs,
+			const godot::PackedByteArray &s2_flags,
+			const godot::PackedInt32Array &s2_reg_idx,
+			const godot::PackedByteArray &wanted_reg_mask,
+			const godot::PackedStringArray &reg_ids);
+	godot::String dao_lineage_pick_evict(
+			const godot::Dictionary &lineages,
+			const godot::Dictionary &people_tbl,
+			const godot::String &player_id);
+	godot::PackedInt32Array build_living_slots(
+			const godot::Dictionary &living,
+			const godot::Dictionary &pslot);
+	godot::Dictionary arc_sample_o1_candidates(const godot::Dictionary &params);
+	godot::Variant arc_stage_commit_native(const godot::Dictionary &params);
+
 protected:
 	static void _bind_methods();
 

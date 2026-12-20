@@ -28,9 +28,10 @@ signal watch_arc_requested(arc_id: String, watched: bool)
 signal watch_all_leads_requested(pids: Array)
 
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _ChartCanvas := preload("res://src/ui/widgets/historical_chart_canvas.gd")
 
-## Canonical ordered ledger tabs (`"eras"`, `"wars"`, `"dynasties"`, `"artifacts"`, `"arcs"`).
-const TABS := ["eras", "wars", "dynasties", "artifacts", "arcs"]
+## Canonical ordered ledger tabs (`"eras"`, `"wars"`, `"dynasties"`, `"artifacts"`, `"arcs"`, `"ledger"`).
+const TABS := ["eras", "wars", "dynasties", "artifacts", "arcs", "ledger"]
 ## Canonical 8 emergent arc families for Tab 5 (`Live Dramas`).
 const ARC_FAMILIES: Array[String] = [
 	"blood_vendetta",
@@ -215,6 +216,14 @@ var _arc_sort: String = "stage"
 var _syncing_arc_controls: bool = false
 var _arc_mutating_btns: Array[BaseButton] = []
 
+# Tab 6 (Historical Ledger / World Ledger) state & pure-presentation provider/DTO overrides
+var _ledger_provider: Callable = Callable()
+var _external_ledger_dto: Dictionary = {}
+var _use_external_ledger_dto: bool = false
+var _chart_mode: String = _ChartCanvas.MODE_POP_REALMS
+var _chart_canvas: Control = null
+var _chart_mode_btns: Dictionary = {}
+
 # Causal navigation Back stack: [{tab, query, cause_event_id, sub_filter, era_sort, era_year_range, page, scroll_y, focus_id}]
 var _back_stack: Array[Dictionary] = []
 
@@ -238,8 +247,9 @@ var _snapshot_lbl: Label = null
 var _back_btn: Button = null
 var _new_entries_btn: Button = null
 var _close_btn: Button = null
-var _tab_row: HBoxContainer = null
+var _tab_row: Control = null
 var _tab_buttons: Dictionary = {}
+var _tool_row: HBoxContainer = null
 var _search_edit: LineEdit = null
 var _era_jump_opt: OptionButton = null
 var _sort_box: HBoxContainer = null
@@ -309,6 +319,69 @@ func refresh_active_arcs(dto: Dictionary) -> void:
 		_apply_arcs_payload(_external_arcs_dto, _pinned_event_id, _pinned_scroll_y)
 
 
+## Registers a pure-presentation provider `func(opts: Dictionary) -> Dictionary` returning a
+## [method GameQuery.world_ledgers] (`{"tab": "ledger"}`) DTO for Tab 6 (`"ledger"`).
+func set_ledger_provider(fn: Callable) -> void:
+	_ledger_provider = fn
+
+
+## Pushes a pre-fetched Tab 6 `"ledger"` DTO directly for pure-presentation rendering.
+func refresh_ledger_dto(dto: Dictionary) -> void:
+	_external_ledger_dto = dto.duplicate(true)
+	_use_external_ledger_dto = true
+	if _tab == "ledger":
+		_apply_ledger_payload(_external_ledger_dto)
+
+
+## Switches the active ledger tab cleanly to [param tab_id] (`"eras"`, `"wars"`, `"dynasties"`,
+## `"artifacts"`, `"arcs"`, or `"ledger"`) for `MapScreen` / `crawl_ui.gd` callers.
+func select_tab(tab_id: String) -> void:
+	var norm: String = tab_id.strip_edges().to_lower()
+	if not (norm in TABS):
+		norm = "eras"
+	if norm != _tab:
+		_tab = norm
+		_page = 1
+		_sub_filter = "all"
+		_cause_event_id_filter = ""
+		_era_year_range.clear()
+		_pinned_event_id = ""
+		_pinned_scroll_y = 0
+	_sync_tab_styles()
+	if _can_refresh_current_tab():
+		refresh_from_session(_session)
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+
+
+## Switches the Tab 6 Historical Chart mode (`"pop_realms"`, `"top_sects"`, or `"economy_wars"`).
+func set_ledger_chart_mode(mode_id: String) -> void:
+	var norm: String = mode_id.strip_edges().to_lower()
+	if not _ChartCanvas.VALID_MODES.has(norm):
+		norm = _ChartCanvas.MODE_POP_REALMS
+	_chart_mode = norm
+	if _chart_canvas != null and is_instance_valid(_chart_canvas):
+		_chart_canvas.set_mode(_chart_mode)
+	_sync_chart_mode_buttons()
+
+
+## Returns the active Tab 6 [HistoricalChartCanvas] widget (or `null` when another tab is open).
+func get_ledger_chart_canvas() -> Control:
+	if _chart_canvas != null and is_instance_valid(_chart_canvas):
+		return _chart_canvas
+	return null
+
+
+func _can_refresh_current_tab() -> bool:
+	if _session != null:
+		return true
+	if _tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto):
+		return true
+	if _tab == "ledger" and (_ledger_provider.is_valid() or _use_external_ledger_dto):
+		return true
+	return false
+
+
 func _is_busy() -> bool:
 	if _busy:
 		return true
@@ -335,6 +408,10 @@ func reset_session() -> void:
 	_external_arcs_dto = {}
 	_use_external_arcs_dto = false
 	_arc_mutating_btns.clear()
+	_external_ledger_dto = {}
+	_use_external_ledger_dto = false
+	_chart_canvas = null
+	_chart_mode_btns.clear()
 	_page = 1
 	_total_items = 0
 	_total_pages = 0
@@ -384,7 +461,7 @@ func open_tab(tab_id: String, session: GameSession) -> void:
 func refresh_from_session(session: GameSession) -> void:
 	if session != null:
 		_session = session
-	if _session == null and not (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+	if not _can_refresh_current_tab():
 		return
 	if _is_busy():
 		_deferred_refresh_needed = true
@@ -394,6 +471,8 @@ func refresh_from_session(session: GameSession) -> void:
 	var restore_scroll: int = _pinned_scroll_y
 	_update_snapshot_label()
 	_sync_tab_styles()
+	if _tool_row != null:
+		_tool_row.visible = _tab != "ledger"
 	if _search_edit != null:
 		_search_edit.placeholder_text = (
 			_t("ui.arcs.search_placeholder", "Search drama title, cultivator, or place…")
@@ -404,8 +483,9 @@ func refresh_from_session(session: GameSession) -> void:
 		_refresh_era_metadata()
 	elif _tab == "wars":
 		_refresh_scrubber_bounds()
-	_rebuild_filter_chips()
-	_filter_row.visible = _tab != "arcs"
+	if _tab != "ledger":
+		_rebuild_filter_chips()
+	_filter_row.visible = _tab != "arcs" and _tab != "ledger"
 	if _arcs_toolbar != null:
 		_arcs_toolbar.visible = _tab == "arcs"
 		if _tab == "arcs":
@@ -416,6 +496,23 @@ func refresh_from_session(session: GameSession) -> void:
 		_sort_box.visible = _tab == "eras"
 		_sync_sort_buttons()
 	_scrubber_box.visible = _tab == "wars"
+
+	if _tab == "ledger":
+		var l_opts: Dictionary = {"tab": "ledger"}
+		if _loc != null:
+			l_opts["locale"] = _loc.active_locale()
+			l_opts["loc"] = _loc
+		var l_payload: Dictionary = {}
+		if _ledger_provider.is_valid():
+			var lv: Variant = _ledger_provider.call(l_opts)
+			if lv is Dictionary:
+				l_payload = lv as Dictionary
+		elif _use_external_ledger_dto:
+			l_payload = _external_ledger_dto.duplicate(true)
+		elif _session != null:
+			l_payload = GameQuery.world_ledgers(_session, l_opts)
+		_apply_ledger_payload(l_payload)
+		return
 
 	if _tab == "arcs":
 		var arc_opts: Dictionary = {
@@ -582,7 +679,7 @@ func navigate_back() -> bool:
 	var saved_focus_id: String = str(snap.get("focus_id", ""))
 	_pinned_event_id = ""
 	_pinned_scroll_y = 0
-	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+	if _can_refresh_current_tab():
 		refresh_from_session(_session)
 	_scroll.set_deferred("scroll_vertical", saved_scroll)
 	if saved_focus_id != "" and _row_anchors.has(saved_focus_id):
@@ -627,7 +724,7 @@ func set_border_scrubber(year: int, season: int = 0) -> void:
 ## Refreshes all localized chrome and ledger rows in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
 	_refresh_chrome_texts()
-	if _is_open and _session != null:
+	if _is_open and _can_refresh_current_tab():
 		refresh_from_session(_session)
 
 
@@ -648,6 +745,24 @@ func _t(key: String, fallback: String, params: Dictionary = {}) -> String:
 	for pk in params:
 		out = out.replace("{%s}" % str(pk), str(params[pk]))
 	return out
+
+
+func _gl(record_id: String, fallback: String, params: Dictionary = {}, field: String = "name") -> String:
+	var l: Loc = _loc_ref()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", record_id, field)
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{%s}" % str(pk), str(params[pk]))
+	return tpl
 
 
 func _is_vi() -> bool:
@@ -767,30 +882,34 @@ func _build_shell() -> void:
 	_close_btn = _UI.btn(hrow, "Close", close_window, "LegendsCloseBtn", &"", Vector2(64, 30))
 	_UI.style_chrome_btn(_close_btn, Vector2(64, 30), false)
 
-	# 2. Tab Bar (5 Ledger Tabs compactly on 1 single horizontal row with ellipsis)
-	_tab_row = _UI.hbox(root, 4, "LegendsTabBar", true)
+	# 2. Tab Bar (6 Ledger Tabs via R-3 WindowUiHelpers.tab_strip() SSOT — zero clipped tabs at 720p)
 	var tab_icons := {
 		"eras": ["badge_cat_era", "badge_biography_scroll", "win_news"],
 		"wars": ["badge_war_banner", "badge_combat_jian", "status_combat"],
 		"dynasties": ["win_sect", "sect_members"],
 		"artifacts": ["badge_cat_relic", "win_inventory"],
 		"arcs": ["seal_thien_dao", "badge_observer_eye", "win_news"],
+		"ledger": ["badge_world_legends", "medal_rank_1_gold", "win_rankings"],
 	}
+	var tab_specs: Array = []
 	for tid in TABS:
-		var tb := _UI.btn(
-			_tab_row,
-			_tab_title(tid),
-			func(): _on_tab_clicked(tid),
-			"LegendsTab_" + tid,
-			&"",
-			Vector2(0, 32)
-		)
-		tb.toggle_mode = true
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.clip_text = true
-		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_set_btn_icon(tb, tab_icons[tid], 15)
-		_tab_buttons[tid] = tb
+		var ic_tex: Texture2D = _ui_tex(tab_icons[tid])
+		tab_specs.append({
+			"id": tid,
+			"label": _tab_button_label(tid),
+			"name": "LegendsTab_" + tid,
+			"icon": ic_tex,
+			"tip": _tab_title(tid),
+		})
+	_tab_row = _UI.tab_strip(root, tab_specs, _tab, _on_tab_clicked, true)
+	_tab_row.name = "LegendsTabBar"
+	var raw_tmap: Dictionary = Dictionary(_tab_row.get_meta(&"tab_buttons", {}))
+	for tid in TABS:
+		var tb: Button = raw_tmap.get(tid, null) as Button
+		if tb != null:
+			tb.clip_text = false
+			tb.add_theme_font_size_override(&"font_size", 12)
+			_tab_buttons[tid] = tb
 
 	# 3. Era Century Density Sparkline (Eras tab only)
 	_sparkline_box = _UI.panel(
@@ -815,7 +934,8 @@ func _build_shell() -> void:
 	sp_col.add_child(_sparkline)
 
 	# 4. Search, Sort & Era Jump Toolbar
-	var tool_row := _UI.hbox(root, 6, "LegendsToolbarRow", true)
+	_tool_row = _UI.hbox(root, 6, "LegendsToolbarRow", true)
+	var tool_row: HBoxContainer = _tool_row
 	var search_ic_tex: Texture2D = _ui_tex(["badge_search_lens", "badge_biography_scroll", "win_wiki"])
 	if search_ic_tex != null:
 		var sic: TextureRect = _UI.tex_rect(
@@ -1104,6 +1224,8 @@ func _tab_title(tid: String) -> String:
 			return _t("ui.legends.tab.artifacts", "Artifact Provenance")
 		"arcs":
 			return _t("ui.arcs.tab_title", "Live Dramas")
+		"ledger":
+			return _gl("tab_ledger", "World Ledger")
 	return tid.capitalize()
 
 
@@ -1130,6 +1252,8 @@ func _tab_button_label(tid: String) -> String:
 				return _t("ui.legends.tab.artifacts_short", "Artifacts")
 			"arcs":
 				return _t("ui.arcs.tab_short", "Dramas")
+			"ledger":
+				return _gl("tab_ledger", "Ledger", {}, "short_name")
 	return _tab_title(tid)
 
 
@@ -1483,12 +1607,14 @@ func _rebuild_filter_chips() -> void:
 
 
 func _sync_tab_styles() -> void:
+	if _tab_row != null and is_instance_valid(_tab_row):
+		_UI.set_tab_strip_active(_tab_row, _tab)
 	for tid in TABS:
 		var tb: Button = _tab_buttons.get(tid, null) as Button
 		if tb != null:
 			var act: bool = tid == _tab
 			tb.button_pressed = act
-			_UI.style_tab_active(tb, act, 6.0, 4.0, false)
+			_UI.style_active_tab(tb, act, true)
 			tb.add_theme_font_size_override(&"font_size", 12)
 			tb.accessibility_name = tb.text + (", " + _t("ui.dao_do.selected", "selected") if act else "")
 
@@ -2278,7 +2404,7 @@ func _make_cause_breadcrumb_btn(cause_ref: String, anchor_id: String) -> Button:
 
 func _update_pagination_ui() -> void:
 	if _pag_bar != null:
-		_pag_bar.visible = not _is_arcs_mortal_fog_empty()
+		_pag_bar.visible = _tab != "ledger" and not _is_arcs_mortal_fog_empty()
 	if _page_lbl == null:
 		return
 	var start_n: int = ((_page - 1) * _page_size + 1) if _total_items > 0 else 0
@@ -2332,7 +2458,7 @@ func _on_tab_clicked(tid: String) -> void:
 	_era_year_range.clear()
 	_pinned_event_id = ""
 	_pinned_scroll_y = 0
-	if _session != null or (_tab == "arcs" and (_active_arcs_provider.is_valid() or _use_external_arcs_dto)):
+	if _can_refresh_current_tab():
 		refresh_from_session(_session)
 	_scroll.scroll_vertical = 0
 
@@ -2513,3 +2639,526 @@ func _on_scrubber_season_selected(idx: int) -> void:
 	_scrubber_season = s
 	_scrubber_readout.text = _format_year_season(_scrubber_year, _scrubber_season)
 	border_scrubber_changed.emit(_scrubber_year, _scrubber_season)
+
+
+# --- Tab 6: Historical Ledger ("ledger") Rendering ------------------------------
+
+
+func _apply_ledger_payload(payload: Dictionary) -> void:
+	_last_payload = payload.duplicate(true)
+	_total_items = 0
+	_total_pages = 0
+	_UI.clear(_list_box)
+	_row_anchors.clear()
+	_arc_mutating_btns.clear()
+	_chart_canvas = null
+	_chart_mode_btns.clear()
+
+	_render_active_era_banner(payload)
+	_render_ledger_chart_card(payload)
+	_render_great_powers_card(payload)
+	_render_ledger_summary_cards(payload)
+
+	_update_pagination_ui()
+	_sync_back_button()
+
+
+func _render_active_era_banner(payload: Dictionary) -> void:
+	var era_v: Variant = payload.get("active_era", null)
+	var era: Dictionary = era_v as Dictionary if era_v is Dictionary else {}
+	var card := _make_parchment_card("ActiveEraBannerCard")
+	var hdr := _UI.hbox(card, 8, "ActiveEraBannerHeader", true)
+	var era_ic: Texture2D = _ui_tex(["badge_cat_era", "badge_world_legends"])
+	if era_ic != null:
+		var tic := _UI.tex_rect(hdr, era_ic, Vector2(24, 24), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ActiveEraIcon")
+		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var title_col := _UI.vbox(hdr, 2, "ActiveEraTitleCol", true)
+	_UI.lbl(
+		title_col,
+		_gl("era_banner_active", "ACTIVE DYNAMIC AGE"),
+		11,
+		Illustrated.GILT,
+		false,
+		&"RowLabel",
+		"ActiveEraOverline"
+	)
+	var era_name: String = str(era.get("name", _gl("era_pill_default", "Great Compact"))).strip_edges()
+	var era_hv: String = str(era.get("name_hv", "")).strip_edges()
+	var era_han: String = str(era.get("name_han", "")).strip_edges()
+	var full_title: String = era_name
+	if era_hv != "" and era_hv.to_lower() != era_name.to_lower():
+		full_title = "%s (%s)" % [era_name, era_hv]
+	if era_han != "":
+		full_title += " · " + era_han
+	_UI.wlbl(title_col, full_title, 15, Illustrated.INK, &"HeadingLabel", "ActiveEraNameLabel", true)
+
+	var yrs_active: int = maxi(0, int(era.get("years_active", 0)))
+	var start_yr: int = int(era.get("start_year", 1200))
+	var yrs_pill := _UI.panel(
+		hdr,
+		_UI.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 8.0, 3.0),
+		"ActiveEraYearsPill"
+	)
+	yrs_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.lbl(
+		yrs_pill,
+		_gl("era_years_active", "Active {n} yr (since Year {start})", {"n": yrs_active, "start": start_yr}),
+		11,
+		Illustrated.BONE,
+		false,
+		&"WoodLabel",
+		"ActiveEraYearsLabel"
+	)
+
+	var desc_s: String = str(era.get("desc", "")).strip_edges()
+	if desc_s != "":
+		_UI.wlbl(card, desc_s, 12, Color(Illustrated.INK, 0.84), &"", "ActiveEraDescLabel", true)
+
+	# Data-driven world modifiers directly from `active_era.modifiers` (sourced from `gd.dynamic_ages()`)
+	var mods_v: Variant = era.get("modifiers", null)
+	var mods: Dictionary = mods_v as Dictionary if mods_v is Dictionary else {}
+	var mod_chips: Array[Dictionary] = []
+	var mod_keys: Array = mods.keys()
+	mod_keys.sort()
+	for raw_k in mod_keys:
+		var mk: String = str(raw_k).strip_edges()
+		var mv: float = float(mods[raw_k])
+		if is_equal_approx(mv, 1.0):
+			continue
+		var pct: int = int(roundf((mv - 1.0) * 100.0))
+		if pct == 0:
+			continue
+		mod_chips.append({
+			"key": mk,
+			"pct": pct,
+			"label": _format_era_modifier_text(mk, pct),
+		})
+	if not mod_chips.is_empty():
+		var m_flow := _UI.hflow(card, 6, 4, "ActiveEraModifiersFlow")
+		var m_hdr := _UI.lbl(
+			m_flow,
+			_gl("era_modifiers_heading", "World Modifiers") + ":",
+			12,
+			Illustrated.GILT,
+			false,
+			&"RowLabel"
+		)
+		m_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for mc in mod_chips:
+			var pct_i: int = int(mc["pct"])
+			var mk_s: String = str(mc["key"])
+			var is_good: bool = is_era_modifier_beneficial(mk_s, pct_i)
+			var chip_col: Color = Color("#1F5A36") if is_good else Color("#84191B")
+			var chip := _UI.panel(
+				m_flow,
+				_UI.sb(Color("#EDE2C8"), Color(Illustrated.SEPIA, 0.85), 1, 3, 6.0, 2.0),
+				"EraModChip_" + mk_s
+			)
+			_UI.lbl(chip, str(mc["label"]), 11, chip_col, false, &"RowLabel")
+	else:
+		var mod_sum: String = str(era.get("modifier_summary", "")).strip_edges()
+		if mod_sum != "":
+			_UI.wlbl(card, mod_sum, 12, Illustrated.GILT, &"RowLabel", "ActiveEraModSummary", true)
+
+
+const _ERA_MOD_LOWER_IS_BETTER: PackedStringArray = [
+	"war_mult",
+	"weariness_mult",
+	"mortality_mult",
+	"crisis_mult",
+	"hazard_mult",
+]
+
+
+## Returns true when [param pct] (percentage delta from 1.0x) is beneficial for era modifier [param mod_key].
+static func is_era_modifier_beneficial(mod_key: String, pct: int) -> bool:
+	var k: String = mod_key.strip_edges().to_lower()
+	if _ERA_MOD_LOWER_IS_BETTER.has(k):
+		return pct < 0
+	return pct > 0
+
+
+func _format_era_modifier_text(mod_key: String, pct: int) -> String:
+	var fallback_nm: String = mod_key.trim_suffix("_mult").replace("_", " ").capitalize()
+	var lbl: String = _gl("era_mod_" + mod_key, fallback_nm)
+	var sign_s: String = "+" if pct > 0 else ""
+	return "%s %s%d%%" % [lbl, sign_s, pct]
+
+
+func _render_ledger_chart_card(payload: Dictionary) -> void:
+	var card := _make_parchment_card("LedgerChartCard")
+	var hdr := _UI.hbox(card, 8, "LedgerChartHeader", true)
+	var ic_tex: Texture2D = _ui_tex(["badge_world_legends", "win_economy"])
+	if ic_tex != null:
+		var ic := _UI.tex_rect(hdr, ic_tex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		hdr,
+		_gl("chart_heading", "Continental Historical Charts"),
+		14,
+		Illustrated.INK,
+		&"HeadingLabel",
+		"LedgerChartTitle",
+		true
+	)
+
+	var mode_flow := _UI.hflow(card, 6, 4, "LedgerChartModeRow")
+	var mode_specs := [
+		[_ChartCanvas.MODE_POP_REALMS, _gl("chart_mode_pop", "Population & Realms")],
+		[_ChartCanvas.MODE_TOP_SECTS, _gl("chart_mode_sects", "Great Power Sects")],
+		[_ChartCanvas.MODE_ECONOMY_WARS, _gl("chart_mode_economy", "Economy & Wars")],
+	]
+	for ms in mode_specs:
+		var mid: String = str(ms[0])
+		var mlbl: String = str(ms[1])
+		var btn := _UI.btn(
+			mode_flow,
+			mlbl,
+			func(): set_ledger_chart_mode(mid),
+			"BtnChartMode_" + mid,
+			&"",
+			Vector2(0, 30)
+		)
+		btn.toggle_mode = true
+		btn.add_theme_font_size_override(&"font_size", 12)
+		TooltipLayer.set_tip(btn, mlbl)
+		_chart_mode_btns[mid] = btn
+	_sync_chart_mode_buttons()
+
+	_chart_canvas = _ChartCanvas.new()
+	_chart_canvas.name = "HistoricalChartCanvas"
+	_chart_canvas.custom_minimum_size = Vector2(320.0, 260.0)
+	card.add_child(_chart_canvas)
+	_chart_canvas.set_ledger_data(payload, _loc_ref())
+	_chart_canvas.set_mode(_chart_mode)
+
+	var ser_v: Variant = payload.get("annual_series", null)
+	var yrs_arr: Array = Array((ser_v as Dictionary).get("years", [])) if ser_v is Dictionary else []
+	if yrs_arr.is_empty():
+		_UI.wlbl(
+			card,
+			_gl("ledger_empty", "Historical ledger records its first annual sample next Spring."),
+			12,
+			Color(Illustrated.INK, 0.78),
+			&"RowLabel",
+			"LedgerEmptySeriesNote",
+			true
+		)
+
+
+func _sync_chart_mode_buttons() -> void:
+	for mid in _chart_mode_btns:
+		var b: Button = _chart_mode_btns[mid] as Button
+		if b != null and is_instance_valid(b):
+			var act: bool = str(mid) == _chart_mode
+			b.button_pressed = act
+			_UI.style_active_tab(b, act, true)
+			b.add_theme_font_size_override(&"font_size", 12)
+
+
+func _render_great_powers_card(payload: Dictionary) -> void:
+	var gp_v: Variant = payload.get("great_powers", null)
+	var gp: Dictionary = gp_v as Dictionary if gp_v is Dictionary else {}
+	var ranked: Array = Array(gp.get("ranked", []))
+	var hegemon_id: String = str(gp.get("hegemon_id", "")).strip_edges()
+	var heg_ratio: float = float(gp.get("hegemony_ratio", 1.0))
+
+	var card := _make_parchment_card("GreatPowersCard")
+	var hdr := _UI.hbox(card, 8, "GreatPowersHeader", true)
+	var medal_tex: Texture2D = _ui_tex(["medal_rank_1_gold", "win_rankings"])
+	if medal_tex != null:
+		var mic := _UI.tex_rect(hdr, medal_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		hdr,
+		_gl("gp_heading", "Continental Great Powers — Top 6"),
+		14,
+		Illustrated.INK,
+		&"HeadingLabel",
+		"GreatPowersHeading",
+		true
+	)
+	if hegemon_id != "" and heg_ratio >= 1.50:
+		var coal_pill := _UI.panel(
+			hdr,
+			_UI.sb(Color("#4A1416"), Illustrated.BRASS, 1, 3, 7.0, 2.0),
+			"GreatPowersCoalitionPill"
+		)
+		coal_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_UI.lbl(
+			coal_pill,
+			_gl("gp_coalition_badge", "Coalition Friction"),
+			11,
+			Illustrated.BONE,
+			false,
+			&"WoodLabel"
+		)
+
+	if ranked.is_empty():
+		_UI.wlbl(
+			card,
+			_gl("gp_empty", "No continental Great Powers ranked yet."),
+			12,
+			Color(Illustrated.INK, 0.78),
+			&"RowLabel",
+			"GreatPowersEmptyLabel",
+			true
+		)
+		return
+
+	# Table header strip (compact dark ink on slightly deeper parchment)
+	var head_panel := _UI.panel(
+		card,
+		_UI.sb(Color("#D8C7A0"), Color(Illustrated.SEPIA, 0.65), 1, 2, 6.0, 3.0),
+		"GreatPowersTableHead"
+	)
+	var th_row := _UI.hbox(head_panel, 6, "", true)
+	var col_specs := [
+		[_gl("gp_col_rank", "Rank"), 44.0, false],
+		[_gl("gp_col_sect", "Sect"), 140.0, true],
+		[_gl("gp_col_power", "Power"), 68.0, false],
+		[_gl("gp_col_regions", "Regions"), 58.0, false],
+		[_gl("gp_col_members", "Members"), 62.0, false],
+		[_gl("gp_col_treasury", "Treasury"), 82.0, false],
+		[_gl("gp_col_status", "Standing"), 102.0, false],
+	]
+	for cs in col_specs:
+		var cl := _UI.lbl(th_row, str(cs[0]), 11, Illustrated.GILT, false, &"RowLabel", "", bool(cs[2]))
+		cl.custom_minimum_size = Vector2(float(cs[1]), 0.0)
+
+	var max_rows: int = mini(6, ranked.size())
+	var loc_r: Loc = _loc_ref()
+	for i in max_rows:
+		var rv: Variant = ranked[i]
+		if not (rv is Dictionary):
+			continue
+		var r: Dictionary = rv as Dictionary
+		var rank_no: int = int(r.get("rank", i + 1))
+		var sid: String = str(r.get("sect_id", "")).strip_edges()
+		var sname: String = str(r.get("sect_name", sid)).strip_edges()
+		var pwr: int = int(roundf(float(r.get("power_score", 0.0))))
+		var regs: int = int(r.get("regions", 0))
+		var mems: int = int(r.get("members", 0))
+		var treas: int = int(roundf(float(r.get("treasury", 0.0))))
+		var is_heg: bool = (sid != "" and sid == hegemon_id and heg_ratio >= 1.50)
+
+		var row_bg: Color = Color("#EDE2C8") if (i % 2 == 0) else Color("#E5D7B7")
+		var rp := _UI.panel(
+			card,
+			_UI.sb(row_bg, Color(Illustrated.SEPIA, 0.45), 1, 2, 6.0, 4.0),
+			"GreatPowerRow_%d" % rank_no
+		)
+		var rr := _UI.hbox(rp, 6, "", true)
+
+		# Rank cell with top-3 painted medal icon
+		var rank_cell := _UI.hbox(rr, 4)
+		rank_cell.custom_minimum_size = Vector2(44.0, 24.0)
+		rank_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var m_id: String = ""
+		if rank_no == 1:
+			m_id = "medal_rank_1_gold"
+		elif rank_no == 2:
+			m_id = "medal_rank_2_silver"
+		elif rank_no == 3:
+			m_id = "medal_rank_3_bronze"
+		if m_id != "":
+			var mtex: Texture2D = _ui_tex([m_id])
+			if mtex != null:
+				var mic2 := _UI.tex_rect(rank_cell, mtex, Vector2(15, 15))
+				mic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				mic2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.lbl(rank_cell, "#%d" % rank_no, 12, Illustrated.INK, false, &"HeadingLabel")
+
+		# Clickable Sect Name cell (opens SectWindow via entity_clicked)
+		var sect_cell := _UI.hbox(rr, 4, "", true)
+		sect_cell.custom_minimum_size = Vector2(140.0, 24.0)
+		sect_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if sid != "":
+			var slink := _make_entity_link("sect", sid, sname)
+			slink.name = "GreatPowerSectLink_" + sid
+			sect_cell.add_child(slink)
+		else:
+			_UI.lbl(sect_cell, sname, 12, Illustrated.INK)
+
+		var pwr_l := _UI.lbl(rr, _UI.fmt_int(pwr, loc_r), 12, Illustrated.INK, false, &"RowLabel")
+		pwr_l.custom_minimum_size = Vector2(68.0, 0.0)
+		pwr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var reg_l := _UI.lbl(rr, str(regs), 12, Illustrated.INK, false, &"RowLabel")
+		reg_l.custom_minimum_size = Vector2(58.0, 0.0)
+		reg_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var mem_l := _UI.lbl(rr, _UI.fmt_int(mems, loc_r), 12, Illustrated.INK, false, &"RowLabel")
+		mem_l.custom_minimum_size = Vector2(62.0, 0.0)
+		mem_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var tr_l := _UI.lbl(rr, _UI.fmt_int(treas, loc_r), 12, Illustrated.GILT, false, &"RowLabel")
+		tr_l.custom_minimum_size = Vector2(82.0, 0.0)
+		tr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+		var st_box := _UI.hbox(rr, 4)
+		st_box.custom_minimum_size = Vector2(102.0, 22.0)
+		st_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var badge_txt: String
+		var badge_bg: Color
+		var badge_fg: Color
+		if is_heg:
+			badge_txt = _gl("gp_hegemon_badge", "Hegemon ({ratio}x)", {"ratio": "%.1f" % heg_ratio})
+			badge_bg = Color("#6E1E16")
+			badge_fg = Illustrated.BONE
+		elif hegemon_id != "" and heg_ratio >= 1.50 and rank_no <= 6:
+			badge_txt = _gl("gp_coalition_badge", "Coalition Friction")
+			badge_bg = Color("#3A2314")
+			badge_fg = Illustrated.BONE
+		else:
+			badge_txt = _gl("gp_great_power_badge", "Great Power")
+			badge_bg = Color("#2A1A12")
+			badge_fg = Illustrated.BONE
+		var sp := _UI.panel(st_box, _UI.sb(badge_bg, Illustrated.BRASS_DIM, 1, 3, 6.0, 2.0))
+		_UI.lbl(sp, badge_txt, 10, badge_fg, false, &"WoodLabel")
+
+
+func _render_ledger_summary_cards(payload: Dictionary) -> void:
+	var ruins: Array = Array(payload.get("ruins", []))
+	var lineages: Array = Array(payload.get("dao_lineages_top", []))
+
+	var cols: int = 2 if size.x >= 680.0 else 1
+	var grid := GridContainer.new()
+	grid.name = "LedgerSummaryGrid"
+	grid.columns = cols
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override(&"h_separation", 8)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	_list_box.add_child(grid)
+
+	# 1. Permanent Ruins Summary Card
+	var r_panel := _UI.panel(
+		grid,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 3),
+		"LedgerRuinsSummaryCard",
+		true
+	)
+	var r_col := _UI.vbox(r_panel, 4, "LedgerRuinsCol", true)
+	var r_hdr := _UI.hbox(r_col, 6, "", true)
+	var r_tex: Texture2D = _ui_tex(["badge_memorial_tablet", "win_places"])
+	if r_tex != null:
+		var ric := _UI.tex_rect(r_hdr, r_tex, Vector2(18, 18))
+		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		r_hdr,
+		_gl("ruins_summary_heading", "Permanent Ruins & Landmarks ({n})", {"n": ruins.size()}),
+		13,
+		Illustrated.INK,
+		&"HeadingLabel",
+		"LedgerRuinsTitle",
+		true
+	)
+	if ruins.is_empty():
+		_UI.wlbl(
+			r_col,
+			_gl("ruins_empty", "No permanent ruins scarred onto the continent yet."),
+			12,
+			Color(Illustrated.INK, 0.74),
+			&"RowLabel",
+			"",
+			true
+		)
+	else:
+		var r_take: int = mini(6, ruins.size())
+		for ri in r_take:
+			if not (ruins[ri] is Dictionary):
+				continue
+			var ru: Dictionary = ruins[ri] as Dictionary
+			var rrow := _UI.hflow(r_col, 6, 2)
+			var r_title: String = str(ru.get("title", ru.get("place_name", ru.get("id", ""))))
+			var r_plid: String = str(ru.get("place_id", "")).strip_edges()
+			if r_plid != "":
+				rrow.add_child(_make_entity_link("place", r_plid, r_title))
+			else:
+				_UI.lbl(rrow, r_title, 12, Illustrated.INK)
+			_UI.lbl(
+				rrow,
+				_gl(
+					"ruin_meta_fmt",
+					"Y{year} · Delves: {n}",
+					{"year": int(ru.get("year", 1200)), "n": int(ru.get("delve_count", 0))}
+				),
+				11,
+				Illustrated.GILT,
+				false,
+				&"RowLabel"
+			)
+
+	# 2. Top Dao Lineages Summary Card
+	var l_panel := _UI.panel(
+		grid,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 3),
+		"LedgerLineagesSummaryCard",
+		true
+	)
+	var l_col := _UI.vbox(l_panel, 4, "LedgerLineagesCol", true)
+	var l_hdr := _UI.hbox(l_col, 6, "", true)
+	var l_tex: Texture2D = _ui_tex(["badge_star_dao", "win_relationships"])
+	if l_tex != null:
+		var lic := _UI.tex_rect(l_hdr, l_tex, Vector2(18, 18))
+		lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.wlbl(
+		l_hdr,
+		_gl("lineages_summary_heading", "Top Dao Lineages ({n})", {"n": lineages.size()}),
+		13,
+		Illustrated.INK,
+		&"HeadingLabel",
+		"LedgerLineagesTitle",
+		true
+	)
+	if lineages.is_empty():
+		_UI.wlbl(
+			l_col,
+			_gl("lineages_empty", "No renowned Dao lineages have risen yet."),
+			12,
+			Color(Illustrated.INK, 0.74),
+			&"RowLabel",
+			"",
+			true
+		)
+	else:
+		var l_take: int = mini(6, lineages.size())
+		for li in l_take:
+			if not (lineages[li] is Dictionary):
+				continue
+			var ld: Dictionary = lineages[li] as Dictionary
+			var lrow := _UI.vbox(l_col, 1, "", true)
+			var ltop := _UI.hflow(lrow, 6, 2)
+			var lname: String = str(ld.get("name", ld.get("id", "")))
+			var fid: String = str(ld.get("founder_id", ld.get("heir_id", ""))).strip_edges()
+			if fid != "":
+				ltop.add_child(_make_entity_link("person", fid, lname))
+			else:
+				_UI.lbl(ltop, lname, 12, Illustrated.INK, false, &"HeadingLabel")
+			if bool(ld.get("blessed", false)):
+				var bp := _UI.panel(ltop, _UI.sb(Color("#4D301C"), Illustrated.BRASS, 1, 3, 5.0, 1.0))
+				_UI.lbl(bp, _gl("lineage_blessed_tag", "Blessed"), 10, Illustrated.BONE, false, &"WoodLabel")
+			var cult_pct: int = int(roundf(float(ld.get("cult_bonus", 0.0)) * 100.0))
+			var bt_pct: int = int(roundf(float(ld.get("bt_bonus", 0.0)) * 100.0))
+			_UI.wlbl(
+				lrow,
+				_gl(
+					"lineage_row_meta",
+					"Renown {renown} · {living}/{total} living · +{cult}% Cult / +{bt}% Bt",
+					{
+						"renown": int(roundf(float(ld.get("renown_points", ld.get("renown", 0))))),
+						"living": int(ld.get("living_members", 0)),
+						"total": int(ld.get("member_count", 0)),
+						"cult": cult_pct,
+						"bt": bt_pct,
+					}
+				),
+				11,
+				Illustrated.GILT,
+				&"RowLabel",
+				"",
+				true
+			)

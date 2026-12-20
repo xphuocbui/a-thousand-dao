@@ -1,0 +1,1038 @@
+class_name HistoricalChartCanvas
+extends Control
+## Procedural `Control._draw()` multi-series historical ledger chart (`WorldLegendsWindow` Tab 6
+## `"ledger"`, `design/ux/observer-and-chronicle.md` Surface 7.1, `ADR-0006`, `ADR-0010`).
+##
+## Features:
+## - Okabe-Ito colorblind-safe palette (`#0072B2`, `#D55E00`, `#009E73`, `#CC79A7`, `#E69F00`,
+##   `#56B4E9`, `#000000`, `#8B5A2B`) paired with distinct stroke patterns and point markers.
+## - Three switchable modes:
+##   1. `pop_realms`: Living Population + Realm Pyramid (`realm_counts[0..4]`)
+##   2. `top_sects`: Top-8 Sect Power & Territory over time
+##   3. `economy_wars`: Spirit-Stone Economy (`money_supply`, `gdp_turnover`, `commons_min_cover`)
+##      & Active Warfare (`active_wars`)
+## - Visually marks 5-year downsampled historical buckets whenever `resolution_years` contains `>= 5`.
+## - Interactive hover / keyboard Left-Right crosshair + clamped parchment readout + legend strip.
+## - Zero per-frame allocations inside [method _draw]: all geometry and hover strings are cached
+##   whenever data, mode, hover index, or control size changes.
+
+## Emitted when the hovered or keyboard-scrubbed sample year changes (`year = -1` when cleared).
+signal year_hovered(year: int, summary: String)
+
+## Chart mode: Living Population & Realm Pyramid (`living_pop` + `realm_counts[0..4]`).
+const MODE_POP_REALMS := "pop_realms"
+## Chart mode: Top-8 Sect Power & Territory (`top_sects`).
+const MODE_TOP_SECTS := "top_sects"
+## Chart mode: Spirit-Stone Economy & Active Wars (`money_supply`, `gdp_turnover`, `commons_min_cover`, `active_wars`).
+const MODE_ECONOMY_WARS := "economy_wars"
+
+const VALID_MODES: PackedStringArray = [MODE_POP_REALMS, MODE_TOP_SECTS, MODE_ECONOMY_WARS]
+
+## Canonical Okabe-Ito colorblind-safe 8-color series palette.
+const OKABE_ITO_PALETTE: Array[Color] = [
+	Color("#0072B2"),
+	Color("#D55E00"),
+	Color("#009E73"),
+	Color("#CC79A7"),
+	Color("#E69F00"),
+	Color("#56B4E9"),
+	Color("#000000"),
+	Color("#8B5A2B"),
+]
+
+const PARCHMENT_BG := Color("#E3D4AE")
+const PARCHMENT_PLOT := Color("#EADDC0")
+const DOWNSAMPLE_BAND := Color("#C9B386", 0.42)
+const GRID_INK := Color(0.169, 0.129, 0.094, 0.16)
+const AXIS_INK := Color("#2B2118")
+const GILT_INK := Color("#5E4316")
+const READOUT_BG := Color("#EFE3C6", 0.96)
+const READOUT_BORDER := Color("#5E4316")
+
+const STROKE_SOLID := 0
+const STROKE_DASHED := 1
+const STROKE_DOTTED := 2
+const STROKE_LONG_DASH := 3
+
+const MARKER_CIRCLE := 0
+const MARKER_SQUARE := 1
+const MARKER_DIAMOND := 2
+const MARKER_TRIANGLE := 3
+
+var _loc_ref: Loc = null
+var _mode: String = MODE_POP_REALMS
+var _annual_series: Dictionary = {}
+var _sect_names: Dictionary = {}
+var _era_names: Dictionary = {}
+
+# Pre-computed plot geometry (rebuilt on data / mode / resize change; read-only in _draw)
+var _plot_rect: Rect2 = Rect2()
+var _years: PackedInt32Array = PackedInt32Array()
+var _resolutions: PackedInt32Array = PackedInt32Array()
+var _x_coords: PackedFloat32Array = PackedFloat32Array()
+var _has_downsampled: bool = false
+var _downsample_rects: Array[Rect2] = []
+var _downsample_boundaries: PackedFloat32Array = PackedFloat32Array()
+var _era_ticks: Array[Dictionary] = []  # [{x: float, label: String}]
+var _y_ticks: Array[Dictionary] = []  # [{y: float, label: String}]
+var _y2_ticks: Array[Dictionary] = []  # [{y: float, label: String}]
+var _x_ticks: Array[Dictionary] = []  # [{x: float, label: String}]
+var _series_cache: Array[Dictionary] = []
+var _legend_items: Array[Dictionary] = []
+var _legend_top_y: float = 0.0
+var _empty_label: String = ""
+var _downsample_caption: String = ""
+var _hover_hint_caption: String = ""
+
+# Cached hover state (updated only when _hover_idx changes; zero alloc in _draw)
+var _hover_idx: int = -1
+var _hover_header: String = ""
+var _hover_lines: Array[Dictionary] = []  # [{color: Color, text: String}]
+var _hover_box_rect: Rect2 = Rect2()
+
+# Reusable marker polygon scratch buffers (zero per-frame allocations inside _draw)
+var _dia_buf: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _tri_buf: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+
+
+func _init() -> void:
+	name = "HistoricalChartCanvas"
+	custom_minimum_size = Vector2(320.0, 260.0)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_ALL
+	mouse_default_cursor_shape = Control.CURSOR_CROSS
+	resized.connect(_on_resized)
+
+
+## Injects the localization provider [param loc_svc] and rebuilds cached labels.
+func set_loc(loc_svc: Loc) -> void:
+	_loc_ref = loc_svc
+	_rebuild_geometry()
+
+
+## Loads ledger DTO data from [method GameQuery.world_ledgers] (`{"tab": "ledger"}`) and rebuilds
+## cached plot geometry.
+func set_ledger_data(ledger_dto: Dictionary, loc_svc: Loc = null) -> void:
+	if loc_svc != null:
+		_loc_ref = loc_svc
+	var ser_v: Variant = ledger_dto.get("annual_series", null)
+	_annual_series = (ser_v as Dictionary).duplicate(true) if ser_v is Dictionary else {}
+	_sect_names.clear()
+	var gp_v: Variant = ledger_dto.get("great_powers", null)
+	if gp_v is Dictionary:
+		for raw_r in Array((gp_v as Dictionary).get("ranked", [])):
+			if raw_r is Dictionary:
+				var sid: String = str((raw_r as Dictionary).get("sect_id", "")).strip_edges()
+				var snm: String = str((raw_r as Dictionary).get("sect_name", sid)).strip_edges()
+				if sid != "" and snm != "":
+					_sect_names[sid] = snm
+	var extra_names_v: Variant = ledger_dto.get("sect_names", null)
+	if extra_names_v is Dictionary:
+		for k in (extra_names_v as Dictionary):
+			var sid2: String = str(k).strip_edges()
+			var snm2: String = str((extra_names_v as Dictionary)[k]).strip_edges()
+			if sid2 != "" and snm2 != "":
+				_sect_names[sid2] = snm2
+	_era_names.clear()
+	for raw_e in Array(ledger_dto.get("eras", [])):
+		if raw_e is Dictionary:
+			var ed: Dictionary = raw_e as Dictionary
+			var eid: String = str(ed.get("id", ed.get("archetype_id", ""))).strip_edges()
+			var aid: String = str(ed.get("archetype_id", eid)).strip_edges()
+			var sn: String = str(ed.get("short_name", ed.get("name", eid))).strip_edges()
+			if eid != "" and sn != "":
+				_era_names[eid] = sn
+			if aid != "" and sn != "":
+				_era_names[aid] = sn
+	_hover_idx = -1
+	_rebuild_geometry()
+
+
+## Switches between `pop_realms`, `top_sects`, and `economy_wars` and rebuilds cached geometry.
+func set_mode(mode_id: String) -> void:
+	var norm: String = mode_id.strip_edges().to_lower()
+	if not VALID_MODES.has(norm):
+		norm = MODE_POP_REALMS
+	if _mode == norm and not _series_cache.is_empty():
+		return
+	_mode = norm
+	_rebuild_geometry()
+
+
+## Returns the currently active chart mode ID.
+func get_mode() -> String:
+	return _mode
+
+
+## Returns the count of currently plotted series (for tests and inspection).
+func get_series_count() -> int:
+	return _series_cache.size()
+
+
+## Returns the list of plotted series labels (for tests and inspection).
+func get_series_labels() -> PackedStringArray:
+	var out := PackedStringArray()
+	for s in _series_cache:
+		out.append(str(s["label"]))
+	return out
+
+
+## Returns true if the loaded annual series contains any 5-year downsampled historical buckets.
+func has_downsampled_segments() -> bool:
+	return _has_downsampled
+
+
+## Returns the number of cached 5-year downsampled shaded bands.
+func get_downsampled_band_count() -> int:
+	return _downsample_rects.size()
+
+
+## Returns the currently hovered year index (`-1` if none).
+func get_hover_index() -> int:
+	return _hover_idx
+
+
+## Programmatically sets the hovered year index (used by keyboard scrubbing and unit tests).
+func set_hover_index(idx: int) -> void:
+	var n: int = _years.size()
+	var clamped: int = clampi(idx, 0, n - 1) if (idx >= 0 and n > 0) else -1
+	if clamped == _hover_idx:
+		return
+	_hover_idx = clamped
+	_rebuild_hover_cache()
+	queue_redraw()
+	if _hover_idx >= 0:
+		year_hovered.emit(_years[_hover_idx], get_hover_summary())
+	else:
+		year_hovered.emit(-1, "")
+
+
+## Returns a plain-text summary of the currently hovered year (empty when not hovering).
+func get_hover_summary() -> String:
+	if _hover_idx < 0 or _hover_header == "":
+		return ""
+	var parts := PackedStringArray([_hover_header])
+	for ln in _hover_lines:
+		parts.append(str(ln["text"]))
+	return " | ".join(parts)
+
+
+func _on_resized() -> void:
+	_rebuild_geometry()
+
+
+func _loc() -> Loc:
+	return _loc_ref if _loc_ref != null else HudReadouts.default_loc()
+
+
+func _gl(record_id: String, fallback: String, params: Dictionary = {}, field: String = "name") -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", record_id, field)
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
+	return tpl
+
+
+static func _fmt_compact(val: float, locale_code: String = "en") -> String:
+	var av: float = absf(val)
+	var is_vi: bool = locale_code.strip_edges().to_lower().begins_with("vi")
+	if is_vi:
+		if av >= 1000000.0:
+			return ("%.1fTr" % (val / 1000000.0)).replace(".", ",")
+		if av >= 10000.0:
+			return "%.0fN" % (val / 1000.0)
+		if av >= 1000.0:
+			return ("%.1fN" % (val / 1000.0)).replace(".", ",")
+		if is_equal_approx(val, roundf(val)):
+			return "%d" % int(roundf(val))
+		return ("%.2f" % val).replace(".", ",")
+	if av >= 1000000.0:
+		return "%.1fM" % (val / 1000000.0)
+	if av >= 10000.0:
+		return "%.0fk" % (val / 1000.0)
+	if av >= 1000.0:
+		return "%.1fk" % (val / 1000.0)
+	if is_equal_approx(val, roundf(val)):
+		return "%d" % int(roundf(val))
+	return "%.2f" % val
+
+
+func _active_locale_code() -> String:
+	var l: Loc = _loc()
+	return l.active_locale() if l != null else "en"
+
+
+static func _nice_ceiling(raw_max: float) -> float:
+	if raw_max <= 0.0:
+		return 10.0
+	var mag: float = pow(10.0, floorf(log(raw_max) / log(10.0)))
+	var norm: float = raw_max / mag
+	var nice: float = 1.0
+	if norm <= 1.0:
+		nice = 1.0
+	elif norm <= 2.0:
+		nice = 2.0
+	elif norm <= 5.0:
+		nice = 5.0
+	else:
+		nice = 10.0
+	return nice * mag
+
+
+static func _build_dash_segments(pts: PackedVector2Array, dash_len: float, gap_len: float) -> PackedVector2Array:
+	var segs := PackedVector2Array()
+	var n: int = pts.size()
+	if n < 2:
+		return segs
+	var pattern_len: float = dash_len + gap_len
+	for i in range(n - 1):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var dist: float = a.distance_to(b)
+		if dist <= 0.5:
+			continue
+		var dir: Vector2 = (b - a) / dist
+		var t: float = 0.0
+		while t < dist:
+			var t_end: float = minf(dist, t + dash_len)
+			segs.append(a + dir * t)
+			segs.append(a + dir * t_end)
+			t += pattern_len
+	return segs
+
+
+func _rebuild_geometry() -> void:
+	_series_cache.clear()
+	_legend_items.clear()
+	_downsample_rects.clear()
+	_downsample_boundaries = PackedFloat32Array()
+	_era_ticks.clear()
+	_y_ticks.clear()
+	_y2_ticks.clear()
+	_x_ticks.clear()
+	_has_downsampled = false
+
+	_empty_label = _gl("chart_no_data", "Awaiting annual ledger samples...")
+	_downsample_caption = _gl("chart_downsample_note", "Shaded: 5-year historical buckets")
+	_hover_hint_caption = _gl("chart_hover_hint", "Hover or use Left/Right arrows to inspect annual metrics")
+
+	var raw_years: Array = Array(_annual_series.get("years", []))
+	var n: int = raw_years.size()
+	_years = PackedInt32Array()
+	_resolutions = PackedInt32Array()
+	_x_coords = PackedFloat32Array()
+
+	var w: float = maxf(size.x, custom_minimum_size.x)
+	var h: float = maxf(size.y, custom_minimum_size.y)
+	var dual_axis: bool = _mode == MODE_ECONOMY_WARS
+	var pad_left: float = 54.0
+	var pad_right: float = 48.0 if dual_axis else 18.0
+	var pad_top: float = 22.0
+	var legend_h: float = 46.0
+	var x_axis_h: float = 22.0
+	var plot_w: float = maxf(60.0, w - pad_left - pad_right)
+	var plot_h: float = maxf(60.0, h - pad_top - x_axis_h - legend_h)
+	_plot_rect = Rect2(pad_left, pad_top, plot_w, plot_h)
+	_legend_top_y = _plot_rect.end.y + x_axis_h + 4.0
+
+	if n <= 0:
+		_hover_idx = -1
+		_rebuild_hover_cache()
+		queue_redraw()
+		return
+
+	_years.resize(n)
+	_resolutions.resize(n)
+	_x_coords.resize(n)
+	var raw_res: Array = Array(_annual_series.get("resolution_years", []))
+	for i in n:
+		_years[i] = int(raw_years[i])
+		var rv: int = maxi(1, int(raw_res[i])) if i < raw_res.size() else 1
+		_resolutions[i] = rv
+		if rv >= 5:
+			_has_downsampled = true
+
+	var min_yr: float = float(_years[0])
+	var max_yr: float = float(_years[n - 1])
+	var span_yr: float = maxf(1.0, max_yr - min_yr)
+	for i in n:
+		var frac: float = (float(_years[i]) - min_yr) / span_yr if n > 1 else 0.5
+		_x_coords[i] = _plot_rect.position.x + frac * _plot_rect.size.x
+
+	# 1. Pre-compute 5-year downsampled bucket shading bands.
+	if _has_downsampled:
+		var seg_start: int = -1
+		for i in n:
+			if _resolutions[i] >= 5:
+				if seg_start < 0:
+					seg_start = i
+			elif seg_start >= 0:
+				_append_downsample_band(seg_start, i - 1, n)
+				seg_start = -1
+		if seg_start >= 0:
+			_append_downsample_band(seg_start, n - 1, n)
+
+	# 2. Pre-compute Dynamic Era transition boundary ticks.
+	var raw_eras: Array = Array(_annual_series.get("era_ids", []))
+	var prev_era: String = ""
+	for i in mini(n, raw_eras.size()):
+		var eid: String = str(raw_eras[i]).strip_edges()
+		if eid != "" and prev_era != "" and eid != prev_era:
+			_era_ticks.append({
+				"x": _x_coords[i],
+				"label": str(_era_names.get(eid, eid.replace("_", " ").capitalize())),
+			})
+		if eid != "":
+			prev_era = eid
+
+	# 3. Extract raw series definitions per active chart mode.
+	var raw_series: Array[Dictionary] = _extract_series_for_mode(n)
+
+	# 4. Compute left & optional right Y-axis bounds.
+	var left_max: float = 0.0
+	var right_max: float = 0.0
+	for sd in raw_series:
+		var vals: PackedFloat64Array = sd["values"] as PackedFloat64Array
+		var is_right: bool = bool(sd.get("right_axis", false))
+		for v in vals:
+			if v > 0.0:
+				if is_right:
+					right_max = maxf(right_max, float(v))
+				else:
+					left_max = maxf(left_max, float(v))
+	var left_ceil: float = _nice_ceiling(left_max * 1.08)
+	var right_ceil: float = _nice_ceiling(maxf(right_max * 1.15, 1.0)) if dual_axis else 1.0
+
+	# 5. Pre-compute Y-axis ticks (left & optional right).
+	var loc_code: String = _active_locale_code()
+	const Y_STEPS := 4
+	for ti in range(Y_STEPS + 1):
+		var ratio: float = float(ti) / float(Y_STEPS)
+		var yy: float = _plot_rect.end.y - ratio * _plot_rect.size.y
+		_y_ticks.append({
+			"y": yy,
+			"label": _fmt_compact(left_ceil * ratio, loc_code),
+		})
+		if dual_axis:
+			_y2_ticks.append({
+				"y": yy,
+				"label": _fmt_compact(right_ceil * ratio, loc_code),
+			})
+
+	# 6. Pre-compute X-axis year ticks (5..6 evenly spaced ticks).
+	var x_tick_count: int = mini(n, 6)
+	if x_tick_count == 1:
+		_x_ticks.append({
+			"x": _x_coords[0],
+			"label": _gl("chart_year_fmt", "Y{year}", {"year": _years[0]}),
+		})
+	elif x_tick_count > 1:
+		var last_idx: int = -1
+		for k in x_tick_count:
+			var idx: int = int(roundf(float(k) * float(n - 1) / float(x_tick_count - 1)))
+			if idx == last_idx:
+				continue
+			last_idx = idx
+			_x_ticks.append({
+				"x": _x_coords[idx],
+				"label": _gl("chart_year_fmt", "Y{year}", {"year": _years[idx]}),
+			})
+
+	# 7. Pre-compute polyline points, dash segments, and optional area fill polygons.
+	for si in raw_series.size():
+		var sd: Dictionary = raw_series[si]
+		var vals: PackedFloat64Array = sd["values"] as PackedFloat64Array
+		var is_right: bool = bool(sd.get("right_axis", false))
+		var ceil_v: float = right_ceil if is_right else left_ceil
+		var pts := PackedVector2Array()
+		pts.resize(n)
+		for i in n:
+			var v_clamped: float = maxf(0.0, float(vals[i]))
+			var y_frac: float = clampf(v_clamped / maxf(ceil_v, 1e-6), 0.0, 1.0)
+			pts[i] = Vector2(_x_coords[i], _plot_rect.end.y - y_frac * _plot_rect.size.y)
+
+		var col: Color = sd["color"] as Color
+		var stroke_style: int = int(sd.get("stroke_style", STROKE_SOLID))
+		var dash_segs := PackedVector2Array()
+		if stroke_style == STROKE_DASHED:
+			dash_segs = _build_dash_segments(pts, 7.0, 4.0)
+		elif stroke_style == STROKE_DOTTED:
+			dash_segs = _build_dash_segments(pts, 2.5, 4.0)
+		elif stroke_style == STROKE_LONG_DASH:
+			dash_segs = _build_dash_segments(pts, 11.0, 4.0)
+
+		var fill_poly := PackedVector2Array()
+		var fill_colors := PackedColorArray()
+		if bool(sd.get("area_fill", false)) and n >= 2:
+			fill_poly.resize(n + 2)
+			fill_colors.resize(n + 2)
+			var fc := Color(col.r, col.g, col.b, 0.13)
+			for i in n:
+				fill_poly[i] = pts[i]
+				fill_colors[i] = fc
+			fill_poly[n] = Vector2(pts[n - 1].x, _plot_rect.end.y)
+			fill_colors[n] = fc
+			fill_poly[n + 1] = Vector2(pts[0].x, _plot_rect.end.y)
+			fill_colors[n + 1] = fc
+
+		_series_cache.append({
+			"id": str(sd["id"]),
+			"label": str(sd["label"]),
+			"color": col,
+			"stroke_style": stroke_style,
+			"marker_kind": int(sd.get("marker_kind", MARKER_CIRCLE)),
+			"width": float(sd.get("width", 2.0)),
+			"right_axis": is_right,
+			"points": pts,
+			"dash_segs": dash_segs,
+			"fill_poly": fill_poly,
+			"fill_colors": fill_colors,
+			"values": vals,
+			"aux_values": sd.get("aux_values", PackedFloat64Array()),
+			"is_sect": bool(sd.get("is_sect", false)),
+		})
+
+	# 8. Pre-compute legend strip layout (wraps cleanly into 2 rows if needed).
+	var lx: float = 12.0
+	var ly: float = _legend_top_y
+	var max_x: float = w - 12.0
+	var font: Font = get_theme_default_font()
+	for s in _series_cache:
+		var lbl: String = str(s["label"])
+		var txt_w: float = font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x if font != null else float(lbl.length()) * 6.5
+		var item_w: float = 20.0 + txt_w + 12.0
+		if lx + item_w > max_x and lx > 14.0:
+			lx = 12.0
+			ly += 18.0
+		_legend_items.append({
+			"swatch_from": Vector2(lx, ly + 6.0),
+			"swatch_to": Vector2(lx + 14.0, ly + 6.0),
+			"marker_pos": Vector2(lx + 7.0, ly + 6.0),
+			"text_pos": Vector2(lx + 18.0, ly + 10.0),
+			"label": lbl,
+			"color": s["color"],
+			"stroke_style": int(s["stroke_style"]),
+			"marker_kind": int(s["marker_kind"]),
+		})
+		lx += item_w
+
+	if _hover_idx >= n:
+		_hover_idx = n - 1
+	_rebuild_hover_cache()
+	queue_redraw()
+
+
+func _append_downsample_band(seg_start: int, seg_end: int, n: int) -> void:
+	var x0: float = _x_coords[seg_start]
+	var x1: float = _x_coords[seg_end]
+	if seg_end + 1 < n:
+		x1 = 0.5 * (_x_coords[seg_end] + _x_coords[seg_end + 1])
+		_downsample_boundaries.append(x1)
+	if seg_start > 0:
+		x0 = 0.5 * (_x_coords[seg_start - 1] + _x_coords[seg_start])
+		_downsample_boundaries.append(x0)
+	var bw: float = maxf(6.0, x1 - x0)
+	_downsample_rects.append(Rect2(x0, _plot_rect.position.y, bw, _plot_rect.size.y))
+
+
+func _extract_series_for_mode(n: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _mode == MODE_POP_REALMS:
+		var pop_vals := PackedFloat64Array()
+		pop_vals.resize(n)
+		var raw_pop: Array = Array(_annual_series.get("living_pop", []))
+		for i in n:
+			pop_vals[i] = float(raw_pop[i]) if i < raw_pop.size() else 0.0
+		out.append({
+			"id": "living_pop",
+			"label": _gl("chart_series_living_pop", "Living Pop"),
+			"color": OKABE_ITO_PALETTE[0],
+			"stroke_style": STROKE_SOLID,
+			"marker_kind": MARKER_CIRCLE,
+			"width": 2.4,
+			"area_fill": true,
+			"values": pop_vals,
+		})
+		var raw_rc: Array = Array(_annual_series.get("realm_counts", []))
+		var realm_keys := [
+			["chart_series_realm_0", "Qi Refining"],
+			["chart_series_realm_1", "Foundation"],
+			["chart_series_realm_2", "Core Formation"],
+			["chart_series_realm_3", "Nascent Soul"],
+			["chart_series_realm_4", "Deity Transf."],
+		]
+		var strokes := [STROKE_SOLID, STROKE_DASHED, STROKE_LONG_DASH, STROKE_DOTTED, STROKE_SOLID]
+		var markers := [MARKER_SQUARE, MARKER_DIAMOND, MARKER_TRIANGLE, MARKER_CIRCLE, MARKER_DIAMOND]
+		for r in 5:
+			var r_vals := PackedFloat64Array()
+			r_vals.resize(n)
+			for i in n:
+				var row_v: Variant = raw_rc[i] if i < raw_rc.size() else null
+				if row_v is Array and r < (row_v as Array).size():
+					r_vals[i] = float((row_v as Array)[r])
+				else:
+					r_vals[i] = 0.0
+			out.append({
+				"id": "realm_%d" % r,
+				"label": _gl(str(realm_keys[r][0]), str(realm_keys[r][1])),
+				"color": OKABE_ITO_PALETTE[(r + 1) % OKABE_ITO_PALETTE.size()],
+				"stroke_style": strokes[r],
+				"marker_kind": markers[r],
+				"width": 1.9,
+				"area_fill": false,
+				"values": r_vals,
+			})
+		return out
+
+	if _mode == MODE_TOP_SECTS:
+		var raw_ts: Array = Array(_annual_series.get("top_sects", []))
+		var peak_by_sect: Dictionary = {}
+		var latest_order: Array[String] = []
+		var seen_latest: Dictionary = {}
+		for i in range(mini(n, raw_ts.size()) - 1, -1, -1):
+			var row_v: Variant = raw_ts[i]
+			if not (row_v is Array):
+				continue
+			for entry in row_v as Array:
+				var parsed: Dictionary = _parse_sect_tuple(entry)
+				var sid: String = str(parsed["sect_id"])
+				if sid == "":
+					continue
+				if str(parsed["sect_name"]) != "" and not _sect_names.has(sid):
+					_sect_names[sid] = str(parsed["sect_name"])
+				var pwr: float = float(parsed["power_score"])
+				peak_by_sect[sid] = maxf(float(peak_by_sect.get(sid, 0.0)), pwr)
+				if i == mini(n, raw_ts.size()) - 1 and not seen_latest.has(sid):
+					seen_latest[sid] = true
+					latest_order.append(sid)
+		var ordered_sids: Array[String] = []
+		for lsid in latest_order:
+			if ordered_sids.size() >= 8:
+				break
+			ordered_sids.append(lsid)
+		if ordered_sids.size() < 8:
+			var rest: Array[String] = []
+			for sid_k in peak_by_sect:
+				var s_str: String = str(sid_k)
+				if not seen_latest.has(s_str):
+					rest.append(s_str)
+			rest.sort_custom(func(a: String, b: String) -> bool:
+				var pa: float = float(peak_by_sect.get(a, 0.0))
+				var pb: float = float(peak_by_sect.get(b, 0.0))
+				return pa > pb if not is_equal_approx(pa, pb) else a < b
+			)
+			for rsid in rest:
+				if ordered_sids.size() >= 8:
+					break
+				ordered_sids.append(rsid)
+
+		for si in ordered_sids.size():
+			var sid: String = ordered_sids[si]
+			var pwr_vals := PackedFloat64Array()
+			var reg_vals := PackedFloat64Array()
+			pwr_vals.resize(n)
+			reg_vals.resize(n)
+			for i in n:
+				var found_p: float = 0.0
+				var found_r: float = 0.0
+				if i < raw_ts.size() and raw_ts[i] is Array:
+					for entry in raw_ts[i] as Array:
+						var parsed2: Dictionary = _parse_sect_tuple(entry)
+						if str(parsed2["sect_id"]) == sid:
+							found_p = float(parsed2["power_score"])
+							found_r = float(parsed2["regions"])
+							break
+				pwr_vals[i] = found_p
+				reg_vals[i] = found_r
+			out.append({
+				"id": sid,
+				"label": str(_sect_names.get(sid, sid)),
+				"color": OKABE_ITO_PALETTE[si % OKABE_ITO_PALETTE.size()],
+				"stroke_style": si % 4,
+				"marker_kind": si % 4,
+				"width": 2.2 if si < 3 else 1.8,
+				"area_fill": si == 0,
+				"values": pwr_vals,
+				"aux_values": reg_vals,
+				"is_sect": true,
+			})
+		return out
+
+	# MODE_ECONOMY_WARS: dual-axis (Left: money_supply & gdp_turnover; Right: commons_min_cover & active_wars)
+	var econ_specs := [
+		["money_supply", "chart_series_money_supply", "Spirit Stones", 0, STROKE_SOLID, MARKER_CIRCLE, false, true],
+		["gdp_turnover", "chart_series_gdp_turnover", "Annual Trade", 2, STROKE_LONG_DASH, MARKER_SQUARE, false, false],
+		["commons_min_cover", "chart_series_commons_cover", "Commons Cover", 4, STROKE_DASHED, MARKER_DIAMOND, true, false],
+		["active_wars", "chart_series_active_wars", "Active Wars", 1, STROKE_DOTTED, MARKER_TRIANGLE, true, false],
+	]
+	for spec in econ_specs:
+		var col_key: String = str(spec[0])
+		var raw_arr: Array = Array(_annual_series.get(col_key, []))
+		var vals := PackedFloat64Array()
+		vals.resize(n)
+		for i in n:
+			vals[i] = maxf(0.0, float(raw_arr[i])) if i < raw_arr.size() else 0.0
+		out.append({
+			"id": col_key,
+			"label": _gl(str(spec[1]), str(spec[2])),
+			"color": OKABE_ITO_PALETTE[int(spec[3])],
+			"stroke_style": int(spec[4]),
+			"marker_kind": int(spec[5]),
+			"width": 2.2,
+			"right_axis": bool(spec[6]),
+			"area_fill": bool(spec[7]),
+			"values": vals,
+		})
+	return out
+
+
+static func _parse_sect_tuple(entry: Variant) -> Dictionary:
+	if entry is Array:
+		var arr: Array = entry as Array
+		if arr.is_empty():
+			return {"sect_id": "", "sect_name": "", "power_score": 0.0, "regions": 0.0}
+		return {
+			"sect_id": str(arr[0]).strip_edges(),
+			"sect_name": "",
+			"power_score": float(arr[3]) if arr.size() > 3 else 0.0,
+			"regions": float(arr[4]) if arr.size() > 4 else 0.0,
+		}
+	if entry is Dictionary:
+		var d: Dictionary = entry as Dictionary
+		return {
+			"sect_id": str(d.get("sect_id", d.get("id", ""))).strip_edges(),
+			"sect_name": str(d.get("sect_name", d.get("name", ""))).strip_edges(),
+			"power_score": float(d.get("power_score", d.get("power", 0.0))),
+			"regions": float(d.get("regions", 0.0)),
+		}
+	return {"sect_id": "", "sect_name": "", "power_score": 0.0, "regions": 0.0}
+
+
+func _rebuild_hover_cache() -> void:
+	_hover_lines.clear()
+	_hover_header = ""
+	_hover_box_rect = Rect2()
+	if _hover_idx < 0 or _hover_idx >= _years.size():
+		return
+	var yr: int = _years[_hover_idx]
+	var res_y: int = _resolutions[_hover_idx] if _hover_idx < _resolutions.size() else 1
+	_hover_header = _gl("chart_year_fmt", "Y{year}", {"year": yr})
+	if res_y >= 5:
+		_hover_header += " · " + _gl("chart_bucket_5y", "5-yr bucket")
+
+	var max_line_w: float = 0.0
+	var font: Font = get_theme_default_font()
+	if font != null:
+		max_line_w = font.get_string_size(_hover_header, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x
+
+	var loc_code: String = _active_locale_code()
+	var max_rows: int = mini(_series_cache.size(), 8)
+	for si in max_rows:
+		var s: Dictionary = _series_cache[si]
+		var vals: PackedFloat64Array = s["values"] as PackedFloat64Array
+		var v: float = float(vals[_hover_idx]) if _hover_idx < vals.size() else 0.0
+		var txt: String
+		if bool(s.get("is_sect", false)):
+			var aux: PackedFloat64Array = s["aux_values"] as PackedFloat64Array
+			var reg_v: int = int(roundf(float(aux[_hover_idx]))) if _hover_idx < aux.size() else 0
+			txt = "%s: %s" % [
+				str(s["label"]),
+				_gl("chart_sect_regions_fmt", "{power} pwr · {regions} reg", {"power": _fmt_compact(v, loc_code), "regions": reg_v}),
+			]
+		else:
+			txt = "%s: %s" % [str(s["label"]), _fmt_compact(v, loc_code)]
+		_hover_lines.append({"color": s["color"], "text": txt})
+		if font != null:
+			var lw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11).x + 14.0
+			max_line_w = maxf(max_line_w, lw)
+
+	var box_w: float = clampf(max_line_w + 18.0, 130.0, maxf(150.0, _plot_rect.size.x * 0.56))
+	var box_h: float = 22.0 + float(_hover_lines.size()) * 14.5 + 8.0
+	var hx: float = _x_coords[_hover_idx]
+	var bx: float = hx + 10.0
+	if bx + box_w > _plot_rect.end.x - 4.0:
+		bx = hx - box_w - 10.0
+	bx = clampf(bx, _plot_rect.position.x + 4.0, maxf(_plot_rect.position.x + 4.0, _plot_rect.end.x - box_w - 4.0))
+	var by: float = clampf(_plot_rect.position.y + 6.0, _plot_rect.position.y + 2.0, maxf(_plot_rect.position.y + 2.0, _plot_rect.end.y - box_h - 4.0))
+	_hover_box_rect = Rect2(bx, by, box_w, minf(box_h, _plot_rect.size.y - 6.0))
+
+
+func _draw() -> void:
+	if size.x <= 8.0 or size.y <= 8.0:
+		return
+	var font: Font = get_theme_default_font()
+
+	# Warm parchment canvas & recessed plot area
+	draw_rect(Rect2(Vector2.ZERO, size), PARCHMENT_BG, true)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Illustrated.SEPIA, 0.8), false, 1.0)
+	draw_rect(_plot_rect, PARCHMENT_PLOT, true)
+
+	# 5-year downsampled historical segment shading
+	for dr in _downsample_rects:
+		draw_rect(dr, DOWNSAMPLE_BAND, true)
+	for bx in _downsample_boundaries:
+		var y_cur: float = _plot_rect.position.y
+		while y_cur < _plot_rect.end.y:
+			draw_line(
+				Vector2(bx, y_cur),
+				Vector2(bx, minf(_plot_rect.end.y, y_cur + 5.0)),
+				Color(GILT_INK, 0.55),
+				1.0
+			)
+			y_cur += 9.0
+
+	# Horizontal gridlines & Y-axis tick labels
+	for yt in _y_ticks:
+		var yy: float = float(yt["y"])
+		draw_line(Vector2(_plot_rect.position.x, yy), Vector2(_plot_rect.end.x, yy), GRID_INK, 1.0)
+		if font != null:
+			draw_string(
+				font,
+				Vector2(4.0, yy + 4.0),
+				str(yt["label"]),
+				HORIZONTAL_ALIGNMENT_RIGHT,
+				_plot_rect.position.x - 10.0,
+				10,
+				AXIS_INK
+			)
+
+	for yt2 in _y2_ticks:
+		var yy2: float = float(yt2["y"])
+		if font != null:
+			draw_string(
+				font,
+				Vector2(_plot_rect.end.x + 5.0, yy2 + 4.0),
+				str(yt2["label"]),
+				HORIZONTAL_ALIGNMENT_LEFT,
+				40.0,
+				10,
+				GILT_INK
+			)
+
+	# Dynamic Era boundary markers
+	for et in _era_ticks:
+		var ex: float = float(et["x"])
+		var ey: float = _plot_rect.position.y
+		while ey < _plot_rect.end.y:
+			draw_line(
+				Vector2(ex, ey),
+				Vector2(ex, minf(_plot_rect.end.y, ey + 4.0)),
+				Color(GILT_INK, 0.45),
+				1.0
+			)
+			ey += 8.0
+
+	# Axes border
+	draw_line(
+		Vector2(_plot_rect.position.x, _plot_rect.position.y),
+		Vector2(_plot_rect.position.x, _plot_rect.end.y),
+		AXIS_INK,
+		1.5
+	)
+	draw_line(
+		Vector2(_plot_rect.position.x, _plot_rect.end.y),
+		Vector2(_plot_rect.end.x, _plot_rect.end.y),
+		AXIS_INK,
+		1.5
+	)
+	if not _y2_ticks.is_empty():
+		draw_line(
+			Vector2(_plot_rect.end.x, _plot_rect.position.y),
+			Vector2(_plot_rect.end.x, _plot_rect.end.y),
+			Color(GILT_INK, 0.75),
+			1.2
+		)
+
+	# Top subtle helper / 5-yr bucket legend caption
+	if font != null:
+		var top_note: String = _downsample_caption if _has_downsampled else _hover_hint_caption
+		draw_string(
+			font,
+			Vector2(_plot_rect.position.x + 2.0, 14.0),
+			top_note,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			_plot_rect.size.x,
+			10,
+			GILT_INK
+		)
+
+	# Empty state
+	if _years.is_empty() or _series_cache.is_empty():
+		if font != null:
+			draw_string(
+				font,
+				Vector2(_plot_rect.position.x, _plot_rect.position.y + _plot_rect.size.y * 0.52),
+				_empty_label,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				_plot_rect.size.x,
+				12,
+				Color(AXIS_INK, 0.75)
+			)
+		return
+
+	# X-axis year ticks
+	for xt in _x_ticks:
+		var xx: float = float(xt["x"])
+		draw_line(Vector2(xx, _plot_rect.end.y), Vector2(xx, _plot_rect.end.y + 4.0), AXIS_INK, 1.2)
+		if font != null:
+			draw_string(
+				font,
+				Vector2(xx - 24.0, _plot_rect.end.y + 16.0),
+				str(xt["label"]),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				48.0,
+				10,
+				AXIS_INK
+			)
+
+	# Plot each cached series
+	var pt_count: int = _years.size()
+	var marker_step: int = maxi(1, int(ceilf(float(pt_count) / 14.0)))
+	for s in _series_cache:
+		var col: Color = s["color"] as Color
+		var pts: PackedVector2Array = s["points"] as PackedVector2Array
+		var fill_poly: PackedVector2Array = s["fill_poly"] as PackedVector2Array
+		if fill_poly.size() >= 3:
+			draw_polygon(fill_poly, s["fill_colors"] as PackedColorArray)
+
+		var stroke_style: int = int(s["stroke_style"])
+		var lw: float = float(s["width"])
+		if pts.size() >= 2:
+			if stroke_style == STROKE_SOLID:
+				draw_polyline(pts, col, lw, true)
+			else:
+				var segs: PackedVector2Array = s["dash_segs"] as PackedVector2Array
+				if segs.size() >= 2:
+					draw_multiline(segs, col, lw, true)
+		elif pts.size() == 1:
+			_draw_marker(pts[0], col, int(s["marker_kind"]), 4.0)
+
+		var mkind: int = int(s["marker_kind"])
+		for pi in range(0, pts.size(), marker_step):
+			_draw_marker(pts[pi], col, mkind, 2.8)
+		if pts.size() > 1:
+			_draw_marker(pts[pts.size() - 1], col, mkind, 3.0)
+
+	# Hover crosshair & clamped parchment readout card
+	if _hover_idx >= 0 and _hover_idx < _x_coords.size():
+		var hx: float = _x_coords[_hover_idx]
+		draw_line(
+			Vector2(hx, _plot_rect.position.y),
+			Vector2(hx, _plot_rect.end.y),
+			Color(AXIS_INK, 0.72),
+			1.2
+		)
+		for s in _series_cache:
+			var pts2: PackedVector2Array = s["points"] as PackedVector2Array
+			if _hover_idx < pts2.size():
+				var hp: Vector2 = pts2[_hover_idx]
+				draw_circle(hp, 5.2, PARCHMENT_PLOT)
+				_draw_marker(hp, s["color"] as Color, int(s["marker_kind"]), 3.8)
+		if _hover_box_rect.size.x > 10.0 and font != null:
+			draw_rect(_hover_box_rect, READOUT_BG, true)
+			draw_rect(_hover_box_rect, READOUT_BORDER, false, 1.2)
+			var rx: float = _hover_box_rect.position.x + 8.0
+			var ry: float = _hover_box_rect.position.y + 15.0
+			var max_tw: float = _hover_box_rect.size.x - 16.0
+			draw_string(font, Vector2(rx, ry), _hover_header, HORIZONTAL_ALIGNMENT_LEFT, max_tw, 11, GILT_INK)
+			ry += 15.0
+			for hline in _hover_lines:
+				if ry > _hover_box_rect.end.y - 3.0:
+					break
+				draw_circle(Vector2(rx + 3.5, ry - 3.5), 3.2, hline["color"] as Color)
+				draw_string(
+					font,
+					Vector2(rx + 11.0, ry),
+					str(hline["text"]),
+					HORIZONTAL_ALIGNMENT_LEFT,
+					max_tw - 11.0,
+					10,
+					AXIS_INK
+				)
+				ry += 14.0
+
+	# Legend strip
+	if font != null:
+		for li in _legend_items:
+			var lcol: Color = li["color"] as Color
+			draw_line(li["swatch_from"] as Vector2, li["swatch_to"] as Vector2, lcol, 2.2, true)
+			_draw_marker(li["marker_pos"] as Vector2, lcol, int(li["marker_kind"]), 2.8)
+			draw_string(font, li["text_pos"] as Vector2, str(li["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, AXIS_INK)
+
+	# Unified Art Bible §7.12 double focus ring (bone outer, ink inner)
+	if has_focus():
+		draw_rect(Rect2(Vector2(1.0, 1.0), size - Vector2(2.0, 2.0)), Illustrated.BONE, false, 2.0)
+		draw_rect(Rect2(Vector2(3.0, 3.0), size - Vector2(6.0, 6.0)), AXIS_INK, false, 1.0)
+
+
+func _draw_marker(pos: Vector2, col: Color, mkind: int, r: float) -> void:
+	match mkind:
+		MARKER_SQUARE:
+			draw_rect(Rect2(pos.x - r, pos.y - r, r * 2.0, r * 2.0), col, true)
+		MARKER_DIAMOND:
+			var dr: float = r * 1.2
+			_dia_buf[0] = Vector2(pos.x, pos.y - dr)
+			_dia_buf[1] = Vector2(pos.x + dr, pos.y)
+			_dia_buf[2] = Vector2(pos.x, pos.y + dr)
+			_dia_buf[3] = Vector2(pos.x - dr, pos.y)
+			draw_colored_polygon(_dia_buf, col)
+		MARKER_TRIANGLE:
+			_tri_buf[0] = Vector2(pos.x, pos.y - r * 1.25)
+			_tri_buf[1] = Vector2(pos.x + r * 1.15, pos.y + r)
+			_tri_buf[2] = Vector2(pos.x - r * 1.15, pos.y + r)
+			draw_colored_polygon(_tri_buf, col)
+		_:
+			draw_circle(pos, r, col)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _years.is_empty():
+		return
+	if event is InputEventMouseMotion:
+		var pos: Vector2 = (event as InputEventMouseMotion).position
+		if _plot_rect.grow(8.0).has_point(pos):
+			var nearest: int = _nearest_index_for_x(pos.x)
+			set_hover_index(nearest)
+		elif _hover_idx >= 0:
+			set_hover_index(-1)
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_LEFT:
+				var prev_i: int = (_years.size() - 1) if _hover_idx < 0 else maxi(0, _hover_idx - 1)
+				set_hover_index(prev_i)
+				accept_event()
+			elif ke.keycode == KEY_RIGHT:
+				var next_i: int = 0 if _hover_idx < 0 else mini(_years.size() - 1, _hover_idx + 1)
+				set_hover_index(next_i)
+				accept_event()
+			elif ke.keycode == KEY_ESCAPE and _hover_idx >= 0:
+				set_hover_index(-1)
+				accept_event()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT and _hover_idx >= 0:
+		set_hover_index(-1)
+
+
+func _nearest_index_for_x(x_pos: float) -> int:
+	var best_i: int = 0
+	var best_d: float = INF
+	for i in _x_coords.size():
+		var d: float = absf(_x_coords[i] - x_pos)
+		if d < best_d:
+			best_d = d
+			best_i = i
+	return best_i

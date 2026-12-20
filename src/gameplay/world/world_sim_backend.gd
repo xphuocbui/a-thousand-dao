@@ -940,3 +940,600 @@ static func _prune_dead_ids(cache: Dictionary) -> void:
 		cache.erase(k)
 	if cache.size() >= _MAX_GEO_CACHE_ENTRIES:
 		cache.clear()
+
+
+## Fast C++17 validation of a serialized WorldDB dictionary (returns `""` if OK, error string, or `null` if native unavailable).
+static func validate_db_dict(raw_db: Dictionary, table_names: PackedStringArray) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"validate_db_dict"):
+		return null
+	return core.call(&"validate_db_dict", raw_db, table_names)
+
+
+## Fast C++17 scan of `items` for talismans and reserved owners (returns `{talisman_items, owners_with_reserved}` or `{}` if unavailable).
+static func scan_items_for_talisman_migration(items_tbl: Dictionary) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scan_items_for_talisman_migration"):
+		return {}
+	var res: Variant = core.call(&"scan_items_for_talisman_migration", items_tbl)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 in-place hydration of `events` during `WorldDB.from_dict()` (returns `true` if handled natively).
+static func hydrate_events_table(events_tbl: Dictionary, ev_tk: Array) -> bool:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"hydrate_events_table"):
+		return false
+	core.call(&"hydrate_events_table", events_tbl, ev_tk)
+	return true
+
+
+## Fast C++17 in-place hydration of `items` during `WorldDB.from_dict()` (returns `true` if handled natively).
+static func hydrate_items_table(
+	items_tbl: Dictionary,
+	tech_defs: Dictionary,
+	cp_defs: Array,
+	art_defs: Array,
+	share_defs: bool
+) -> bool:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"hydrate_items_table"):
+		return false
+	core.call(&"hydrate_items_table", items_tbl, tech_defs, cp_defs, art_defs, share_defs)
+	return true
+
+
+## Fast C++17 in-place hydration of `people` during `WorldDB.from_dict()` (returns `true` if handled natively).
+static func hydrate_people_table(people_tbl: Dictionary, tech_defs: Dictionary, share_defs: bool) -> bool:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"hydrate_people_table"):
+		return false
+	core.call(&"hydrate_people_table", people_tbl, tech_defs, share_defs)
+	return true
+
+
+## Fast C++17 single-pass scan of `people` for load-time legacy/natal/talisman migration.
+static func scan_people_for_load_migration(
+	people_tbl: Dictionary,
+	tree_nodes_map: Dictionary,
+	tree_baseline: String,
+	player_id: String,
+	owners_with_reserved: Dictionary
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scan_people_for_load_migration"):
+		return {}
+	var res: Variant = core.call(
+		&"scan_people_for_load_migration", people_tbl, tree_nodes_map, tree_baseline, player_id, owners_with_reserved
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 scan of `events` for S11 `prune_old_events` candidates.
+static func scan_prune_old_events_candidates(
+	events_tbl: Dictionary,
+	year: int,
+	player_id: String,
+	keep_years: int,
+	agency_keep_years: int
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scan_prune_old_events_candidates"):
+		return {}
+	var res: Variant = core.call(
+		&"scan_prune_old_events_candidates", events_tbl, year, player_id, keep_years, agency_keep_years
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 scan of `living_raw` for wanderer protégé candidates at `need_locs`.
+static func collect_protege_by_loc(living_raw: Array, need_locs: Dictionary) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_protege_by_loc"):
+		return null
+	return core.call(&"collect_protege_by_loc", living_raw, need_locs)
+
+
+## Fast C++17 milestone lookup cache builder (`protege_by_sect`, `protege_by_loc`, `elder_rivals_by_sect`).
+static func collect_milestone_lookup_cache(
+	sects_tbl: Dictionary,
+	people_tbl: Dictionary,
+	living_raw: Array,
+	need_protege_sects: Dictionary,
+	need_protege_locs: Dictionary,
+	need_elder_sects: Dictionary
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_milestone_lookup_cache"):
+		return {}
+	var res: Variant = core.call(
+		&"collect_milestone_lookup_cache",
+		sects_tbl,
+		people_tbl,
+		living_raw,
+		need_protege_sects,
+		need_protege_locs,
+		need_elder_sects
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 v2 co-location prose attachment + Tier-0/1 memory/trait op collector.
+static func apply_coloc_v2_postpass(
+	events_tbl: Dictionary, people_tbl: Dictionary, event_ids: Array
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"apply_coloc_v2_postpass"):
+		return null
+	return core.call(&"apply_coloc_v2_postpass", events_tbl, people_tbl, event_ids)
+
+
+## Fast C++17 collector of tie-referenced cause event IDs for S11 event pruning.
+static func collect_tie_cause_events(ties_tbl: Dictionary) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_tie_cause_events"):
+		return null
+	return core.call(&"collect_tie_cause_events", ties_tbl)
+
+
+## Fast C++17 bulk event removal + `_event_index` bucket compaction for `WorldDB.prune_events()`.
+static func prune_events_bulk(
+	events_tbl: Dictionary, event_index: Dictionary, event_index_ok: bool, event_ids: Array
+) -> int:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"prune_events_bulk"):
+		return -1
+	return int(core.call(&"prune_events_bulk", events_tbl, event_index, event_index_ok, event_ids))
+
+
+## Fast C++17 v2 co-location postpass: attaches prose, records Tier-0/1 memories, and pre-rolls trait evolution.
+static func apply_coloc_v2_postpass_full(
+	events_tbl: Dictionary, people_tbl: Dictionary, event_ids: Array, year: int, season: int, abs_season: int
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"apply_coloc_v2_postpass_full"):
+		return {}
+	var res: Variant = core.call(
+		&"apply_coloc_v2_postpass_full", events_tbl, people_tbl, event_ids, year, season, abs_season
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 ELO prefill for native co-location chunk resolution (`ratings=on`).
+static func prefill_coloc_slot_elo(
+	slot_recs: Array,
+	ratings_tbl: Dictionary,
+	trig_asl: PackedInt32Array,
+	trig_bsl: PackedInt32Array,
+	prov_cache: Dictionary,
+	max_rl: int,
+	slot_elo_in: PackedFloat64Array,
+	slot_has_elo_in: PackedByteArray
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"prefill_coloc_slot_elo"):
+		return {}
+	var res: Variant = core.call(
+		&"prefill_coloc_slot_elo",
+		slot_recs,
+		ratings_tbl,
+		trig_asl,
+		trig_bsl,
+		prov_cache,
+		max_rl,
+		slot_elo_in,
+		slot_has_elo_in
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 `TieTick.hook_pass()` execution (Rule 15a master + dao_lu `tie_rows`).
+static func run_tie_hook_pass(
+	hook_map: Dictionary,
+	hook_by_pid: Dictionary,
+	people_tbl: Dictionary,
+	places_tbl: Dictionary,
+	holders: Dictionary,
+	marked: Array,
+	season: int,
+	slice_k: int,
+	full_pass: bool,
+	d_pct: float,
+	m_pct: float
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"run_tie_hook_pass"):
+		return {}
+	var res: Variant = core.call(
+		&"run_tie_hook_pass",
+		hook_map,
+		hook_by_pid,
+		people_tbl,
+		places_tbl,
+		holders,
+		marked,
+		season,
+		slice_k,
+		full_pass,
+		d_pct,
+		m_pct
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 PeopleSoA dirty-slot batch sync (`WorldDB._flush_s2_dirty_queue()`).
+static func flush_s2_dirty_slots(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"flush_s2_dirty_slots", params, true)
+
+
+## Fast C++17 `NpcMilestones` ready-bucket scan and trigger roll.
+static func milestone_eval_ready_bucket(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"milestone_eval_ready_bucket", params, true)
+
+
+## Fast C++17 `NpcMilestones` batch intent / pure-resolve commit + memory logging.
+static func milestone_commit_events_batch(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"milestone_commit_events_batch", params, true)
+
+
+## Fast C++17 collector of `observer_watched` and `w_observer_state` watchlist/memorial IDs.
+static func collect_watched_people(people_tbl: Dictionary, world_view: Dictionary) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_watched_people"):
+		return null
+	return core.call(&"collect_watched_people", people_tbl, world_view)
+
+
+## Fast C++17 `_owner_ix` scanner for S11 mundane dead/unowned/decayed item GC.
+static func scan_gc_mundane_items(
+	owner_ix: Dictionary,
+	items_tbl: Dictionary,
+	people_tbl: Dictionary,
+	living_tbl: Dictionary,
+	places_tbl: Dictionary,
+	year: int,
+	decay_wait: int
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scan_gc_mundane_items"):
+		return null
+	return core.call(
+		&"scan_gc_mundane_items", owner_ix, items_tbl, people_tbl, living_tbl, places_tbl, year, decay_wait
+	)
+
+
+## Fast C++17 S11 event pruning exemption + observer-archive filter over candidate events.
+static func filter_prune_event_candidates(
+	candidates: Array,
+	cand_types: PackedStringArray,
+	cand_datas: Array,
+	people_tbl: Dictionary,
+	protected_events: Dictionary,
+	protected_entities: Dictionary,
+	active_arc_ids: Dictionary,
+	active_arc_event_ids: Dictionary,
+	obs_watched_ids: Dictionary
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"filter_prune_event_candidates"):
+		return {}
+	var res: Variant = core.call(
+		&"filter_prune_event_candidates",
+		candidates,
+		cand_types,
+		cand_datas,
+		people_tbl,
+		protected_events,
+		protected_entities,
+		active_arc_ids,
+		active_arc_event_ids,
+		obs_watched_ids
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 S11 dead-stranger compaction candidate scanner.
+static func scan_dead_compaction_candidates(
+	dead_uncompacted: Dictionary,
+	people_tbl: Dictionary,
+	obs_watched_ids: Dictionary,
+	year: int,
+	retain_full_years: int
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scan_dead_compaction_candidates"):
+		return {}
+	var res: Variant = core.call(
+		&"scan_dead_compaction_candidates",
+		dead_uncompacted,
+		people_tbl,
+		obs_watched_ids,
+		year,
+		retain_full_years
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 Spring procedural-marriage tie + living bucket scanner.
+static func scan_procedural_marriage_buckets(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"scan_procedural_marriage_buckets", params, true)
+
+
+## Fast C++17 2-pointer merge + FNV-1a/PCG32 pulse filter for EventEngine.run_npc_season.
+static func filter_npc_event_pulses(
+	c_pids: PackedStringArray,
+	sampled_ids: PackedStringArray,
+	h_pulse_pref: int,
+	abs_season: int,
+	p_npc0: float
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"filter_npc_event_pulses"):
+		return null
+	return core.call(&"filter_npc_event_pulses", c_pids, sampled_ids, h_pulse_pref, abs_season, p_npc0)
+
+
+## Fast C++17 scatter of deferred `econ_mults` into slot-indexed `out_by_slot` for S2.
+static func scatter_econ_mults_to_slots(
+	slot_recs: Array,
+	econ_recs: Array,
+	econ_slots: PackedInt32Array,
+	econ_mults: PackedFloat64Array,
+	pslot_map: Dictionary,
+	out_by_slot: PackedFloat64Array
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scatter_econ_mults_to_slots"):
+		return null
+	return core.call(&"scatter_econ_mults_to_slots", slot_recs, econ_recs, econ_slots, econ_mults, pslot_map, out_by_slot)
+
+
+## Fast C++17 gather of `out_soa_recs` + `_s2_age_dirty` marking for S2.
+static func gather_s2_soa_and_mark_age_dirty(
+	seg_soa_slot: PackedInt32Array,
+	slot_recs: Array,
+	s2_age_dirty: PackedByteArray,
+	out_soa_recs: Array
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"gather_s2_soa_and_mark_age_dirty"):
+		return null
+	return core.call(&"gather_s2_soa_and_mark_age_dirty", seg_soa_slot, slot_recs, s2_age_dirty, out_soa_recs)
+
+
+## Fast C++17 collector of recent non-filler beat actor PIDs for `NpcMilestones`.
+static func collect_recent_beat_pids(events_tbl: Dictionary, event_ids: Array) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_recent_beat_pids"):
+		return null
+	return core.call(&"collect_recent_beat_pids", events_tbl, event_ids)
+
+
+## Fast C++17 batch milestone-kind picker + lookup-cache requirement collector.
+static func milestone_pick_kinds_batch(
+	people_tbl: Dictionary,
+	to_launch: PackedStringArray,
+	season_abs: int,
+	max_forged_npc: int,
+	ruin_pilg_mult: float
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"milestone_pick_kinds_batch"):
+		return {}
+	var res: Variant = core.call(
+		&"milestone_pick_kinds_batch", people_tbl, to_launch, season_abs, max_forged_npc, ruin_pilg_mult
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 packer for `NpcAgencyEngine._run_eval_and_commit_native_cached` inputs.
+static func pack_agency_eval_inputs(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"pack_agency_eval_inputs", params, true)
+
+
+## Fast C++17 top-50 living rated PIDs scan (fallback when `RatingService` instance not passed).
+static func collect_top50_rating_pids(ratings_tbl: Dictionary, people_tbl: Dictionary, cutoff: int) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_top50_rating_pids"):
+		return null
+	return core.call(&"collect_top50_rating_pids", ratings_tbl, people_tbl, cutoff)
+
+
+## Fast C++17 Spring `realm >= 3` untracked milestone slot scanner.
+static func milestone_spring_scan_realm3(
+	s2_rlm: PackedInt32Array, s2_fl: PackedByteArray, slot_ids: PackedStringArray, tracked: Dictionary
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"milestone_spring_scan_realm3"):
+		return null
+	return core.call(&"milestone_spring_scan_realm3", s2_rlm, s2_fl, slot_ids, tracked)
+
+
+## Fast C++17 `WorldMoney` pre-step purse & alive-mask gatherer.
+static func gather_money_old_purses(
+	soa_recs: Array,
+	soa_old_purses: PackedFloat64Array,
+	alive_mask: PackedByteArray,
+	check_dead: bool,
+	has_lt_key: bool
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"gather_money_old_purses"):
+		return {}
+	var res: Variant = core.call(
+		&"gather_money_old_purses", soa_recs, soa_old_purses, alive_mask, check_dead, has_lt_key
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 `WorldMoney` batch `linh_thach` write-back onto `soa_recs`.
+static func apply_purse_writes_batch(
+	soa_recs: Array, final_purses: PackedFloat64Array, changed_indices: PackedInt32Array
+) -> bool:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"apply_purse_writes_batch"):
+		return false
+	core.call(&"apply_purse_writes_batch", soa_recs, final_purses, changed_indices)
+	return true
+
+
+## Fast C++17 S2 post-step array gatherer (`soa_recs`, `soa_loose_recs`, `s6_npc_beasts`, `s4_fam_*`).
+static func gather_s2_post_arrays(
+	slot_recs: Array,
+	soa_slot: PackedInt32Array,
+	multi_seg: bool,
+	acc_loose_slots: PackedInt32Array,
+	acc_beast_slots: PackedInt32Array,
+	acc_fam_elig: PackedInt32Array,
+	acc_fam_child: PackedInt32Array,
+	acc_fam_parent: PackedInt32Array,
+	track_families: bool
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"gather_s2_post_arrays"):
+		return {}
+	var res: Variant = core.call(
+		&"gather_s2_post_arrays",
+		slot_recs,
+		soa_slot,
+		multi_seg,
+		acc_loose_slots,
+		acc_beast_slots,
+		acc_fam_elig,
+		acc_fam_child,
+		acc_fam_parent,
+		track_families
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 `EventEngine` NPC candidate-template pacing/tam_ma/base-weight pre-filter.
+static func filter_npc_event_candidates(
+	cand_meta: Array,
+	pid: String,
+	abs_season: int,
+	npc_tam_ma: float,
+	w_unit: float,
+	has_pctx: bool,
+	p_fw: Dictionary,
+	p_fl: Dictionary,
+	p_lf: Dictionary
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"filter_npc_event_candidates"):
+		return {}
+	var res: Variant = core.call(
+		&"filter_npc_event_candidates", cand_meta, pid, abs_season, npc_tam_ma, w_unit, has_pctx, p_fw, p_fl, p_lf
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 `MapProduction._season_native` input array packer (price indices, local pops, site arrays).
+static func pack_map_production_inputs(params: Dictionary) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"pack_map_production_inputs"):
+		return {}
+	var res: Variant = core.call(&"pack_map_production_inputs", params)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 `MapProduction._season_native` output writeback (sites, regions, territory_production).
+static func commit_map_production_writeback(params: Dictionary) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"commit_map_production_writeback"):
+		return {}
+	var res: Variant = core.call(&"commit_map_production_writeback", params)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 SoA `NpcMilestones` lookup-cache collector using persistent `AgencyWorldState`.
+static func collect_milestone_lookup_cache_cached(
+	db_id: int,
+	slot_recs: Array,
+	slot_ids: PackedStringArray,
+	dirty_slots: PackedInt32Array,
+	need_protege_sects: Dictionary,
+	need_protege_locs: Dictionary,
+	need_elder_sects: Dictionary
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"collect_milestone_lookup_cache_cached"):
+		return {}
+	var res: Variant = core.call(
+		&"collect_milestone_lookup_cache_cached",
+		db_id,
+		slot_recs,
+		slot_ids,
+		dirty_slots,
+		need_protege_sects,
+		need_protege_locs,
+		need_elder_sects
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 S7 -> S8.3 `ag_lt200` purse threshold sync into persistent `AgencyWorldState`.
+static func sync_agency_purses_from_s7(
+	db_id: int, soa_slot: PackedInt32Array, final_purses: PackedFloat64Array, head_upd: Dictionary
+) -> void:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"sync_agency_purses_from_s7"):
+		return
+	core.call(&"sync_agency_purses_from_s7", db_id, soa_slot, final_purses, head_upd)
+
+
+## Fast C++17 `NpcArcEngine` Phase 1 survival, claim-refresh & colocation pre-filter.
+static func arc_phase1_filter_batch(params: Dictionary) -> Dictionary:
+	return _call_core_dict(&"arc_phase1_filter_batch", params, true)
+
+
+## Fast C++17 `MarketAuctions` regional bidder pool gatherer using People Sim SoA (`0.12 ms` vs `10 ms`).
+static func gather_auction_region_pools(
+	slot_recs: Array,
+	s2_flags: PackedByteArray,
+	s2_reg_idx: PackedInt32Array,
+	wanted_reg_mask: PackedByteArray,
+	reg_ids: PackedStringArray
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"gather_auction_region_pools"):
+		return {}
+	var res: Variant = core.call(
+		&"gather_auction_region_pools", slot_recs, s2_flags, s2_reg_idx, wanted_reg_mask, reg_ids
+	)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 `DaoLineages` deterministic eviction candidate picker (128-entry scan in ~0.005 ms).
+static func dao_lineage_pick_evict(
+	lineages: Dictionary, people_tbl: Dictionary, player_id: String
+) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"dao_lineage_pick_evict"):
+		return null
+	return core.call(&"dao_lineage_pick_evict", lineages, people_tbl, player_id)
+
+
+## Fast C++17 builder for `WorldDB._living_slots` in exact `_living` insertion order (`0.04 ms` vs `1.8 ms`).
+static func build_living_slots(living: Dictionary, pslot: Dictionary) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"build_living_slots"):
+		return null
+	return core.call(&"build_living_slots", living, pslot)
+
+
+## Fast C++17 O(1) candidate sampler for `NpcArcEngine._pick_organic_pair_fast` / `_pick_partner_fast`.
+static func arc_sample_o1_candidates(params: Dictionary) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"arc_sample_o1_candidates"):
+		return {}
+	var res: Variant = core.call(&"arc_sample_o1_candidates", params)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast C++17 arc stage event logger (`mode=0`) & memory/trait-drift committer (`mode=1`).
+static func arc_stage_commit_native(params: Dictionary) -> Variant:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"arc_stage_commit_native"):
+		return null
+	return core.call(&"arc_stage_commit_native", params)

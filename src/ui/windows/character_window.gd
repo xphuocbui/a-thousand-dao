@@ -32,6 +32,8 @@ signal intervene_npc_requested(pid: String)
 signal possess_npc_requested(pid: String)
 ## Emitted when the player clicks a "Caused by your hand" divine ripple link inside Life Biography.
 signal open_ripple_requested(intervention_id: String)
+## Emitted in Observer / Sandbox Mode when the player clicks `[Meddle]` on the 2-Beat Ambition Strip.
+signal meddle_requested(person_id: String)
 
 ## The section keys in jump order: the illustrated layout's reading order (left column first, then the right, the
 ## công pháp cards, the insets two by two), which replaced character-sheet.md's list order on 2026-11-24.
@@ -170,6 +172,7 @@ const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 const _Preflight = preload("res://src/ui/windows/build_preflight_strip.gd")
 const _PreflightAnalyzer = preload("res://src/gameplay/combat/fight/build_preflight_analyzer.gd")
 const _QCommon = preload("res://src/gameplay/session/query_common.gd")
+const _LineageTreeCanvas = preload("res://src/ui/widgets/lineage_tree_canvas.gd")
 const PORTRAIT_H_FULL := 266.0
 const PORTRAIT_H_MID := 228.0
 const PORTRAIT_H_COMPACT := 118.0
@@ -199,6 +202,8 @@ var benchmark_reader: Callable = Callable()
 var breakthrough_quote_reader: Callable = Callable()
 ## Optional read-only paginated biography reader: func(pid: String, opts: Dictionary) -> Dictionary (GameQuery.biography).
 var biography_reader: Callable = Callable()
+## Optional read-only Biography v2 reader: func(pid: String, opts: Dictionary) -> Dictionary (GameQuery.character_biography_v2).
+var biography_v2_reader: Callable = Callable()
 ## True when the host session is in detached Observer Mode (omits Interact tab, defaults NPC sheet to Biography).
 var observer_mode: bool = false
 ## True when sandbox interventions are latched on the active session.
@@ -289,6 +294,8 @@ var _bio_pinned_event_id: String = ""
 var _bio_pinned_scroll_y: int = 0
 var _bio_row_anchors: Dictionary = {}
 var _bio_cached_data: Dictionary = {}
+var _bio_v2_cached_data: Dictionary = {}
+var _bio_lineage_filter_mode: String = "all"
 var _watched_override: Dictionary = {}  # pid -> bool
 var _observer_busy: bool = false
 
@@ -8824,7 +8831,7 @@ func _finishing_season_tip() -> String:
 
 func _apply_observer_busy_state() -> void:
 	var busy_tip: String = _finishing_season_tip()
-	for btn_name in ["ObserverFollowBtn", "AmbitionLocateBtn", "ObserverWatchBtn", "ObserverInterveneBtn", "ObserverPossessBtn"]:
+	for btn_name in ["ObserverFollowBtn", "AmbitionLocateBtn", "AmbitionMeddleBtn", "ObserverWatchBtn", "ObserverInterveneBtn", "ObserverPossessBtn"]:
 		var btn: Button = find_child(btn_name, true, false) as Button
 		if btn == null or not is_instance_valid(btn):
 			continue
@@ -8849,8 +8856,10 @@ func _should_show_biography_tab(v: Dictionary) -> bool:
 		or shows_other()
 		or _is_observer_context(v)
 		or v.has("biography")
+		or v.has("biography_v2")
 		or _session_ref != null
 		or biography_reader.is_valid()
+		or biography_v2_reader.is_valid()
 	)
 
 
@@ -8897,6 +8906,80 @@ func _is_person_watched(v: Dictionary, pid: String) -> bool:
 
 func _on_observer_watch_clicked(pid: String, next_watched: bool) -> void:
 	observer_watch_toggled.emit(pid, next_watched)
+
+
+func _gl(record_id: String, fallback: String, params: Dictionary = {}, field: String = "name") -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", record_id, field)
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
+	return tpl
+
+
+func _query_biography_v2(pid: String, extra_opts: Dictionary = {}) -> Dictionary:
+	if pid == "":
+		return {}
+	var cached_matches: bool = (
+		not _bio_v2_cached_data.is_empty()
+		and str(_bio_v2_cached_data.get("person_id", "")).strip_edges() == pid
+	)
+	if _observer_busy:
+		return _bio_v2_cached_data.duplicate(true) if cached_matches else {}
+	var opts: Dictionary = {}
+	var l: Loc = _loc()
+	if l != null:
+		opts["locale"] = l.active_locale()
+		opts["loc"] = l
+	for k in extra_opts:
+		opts[k] = extra_opts[k]
+	if biography_v2_reader.is_valid():
+		var raw: Variant = biography_v2_reader.call(pid, opts)
+		if raw is Dictionary and not (raw as Dictionary).is_empty():
+			return (raw as Dictionary).duplicate(true)
+		# Never fall through to direct GameQuery.character_biography_v2() when a busy-guarded
+		# reader is configured and returns `{}`; preserve matching cached DTO instead.
+		return _bio_v2_cached_data.duplicate(true) if cached_matches else {}
+	if _session_ref != null:
+		return GameQuery.character_biography_v2(_session_ref, pid, opts)
+	var embedded: Variant = view.get("biography_v2", null)
+	if embedded is Dictionary:
+		return (embedded as Dictionary).duplicate(true)
+	return _bio_v2_cached_data.duplicate(true) if cached_matches else {}
+
+
+static func _memory_kind_icon_id(kind: String) -> String:
+	match kind.strip_edges().to_lower():
+		"tribulation_scar":
+			return "badge_cat_tribulation"
+		"duel_win", "duel_defeat", "usurped_elder":
+			return "badge_cat_duel"
+		"relic_claim", "forged_relic":
+			return "badge_cat_relic"
+		"forged_art", "seclusion_insight", "prestige_gain":
+			return "badge_star_dao"
+		"realm_breakthrough":
+			return "badge_cat_realm"
+		"dao_lu_bond", "took_protege", "sought_protege", "founded_clan":
+			return "badge_cat_bond"
+		"sect_fall":
+			return "badge_war_banner"
+		"betrayal":
+			return "badge_warn_brass"
+		"ruin_pilgrimage":
+			return "badge_memorial_tablet"
+		"arc_climax":
+			return "seal_thien_dao"
+	return "badge_biography_scroll"
 
 
 func _query_biography(pid: String, extra_opts: Dictionary = {}) -> Dictionary:
@@ -9039,11 +9122,19 @@ func _build_biography(v: Dictionary, g: Control) -> void:
 	var bio: Dictionary = _query_biography(pid)
 	if not bio.is_empty():
 		_bio_cached_data = bio
+	var bio_v2: Dictionary = _query_biography_v2(pid)
+	if not bio_v2.is_empty():
+		_bio_v2_cached_data = bio_v2
+	elif not _bio_v2_cached_data.is_empty() and str(_bio_v2_cached_data.get("person_id", "")).strip_edges() == pid:
+		bio_v2 = _bio_v2_cached_data.duplicate(true)
 	var alive_flag: bool = bool(bio.get("alive", v.get("alive", true)))
 	var ep: Dictionary = Dictionary(bio.get("epitaph", {})) if bio.get("epitaph") is Dictionary else {}
 	var has_bio_entries: bool = int(bio.get("total_events", Array(bio.get("events", [])).size())) > 0
+	var lineage: Dictionary = Dictionary(bio.get("lineage", {})) if bio.get("lineage") is Dictionary else {}
+	var tree_v2: Dictionary = _resolve_lineage_tree_v2(v, lineage, bio_v2)
+	var has_tree_relatives: bool = _count_lineage_tree_v2_members(tree_v2) > 0
 	if not _bio_lineage_user_toggled:
-		_bio_lineage_expanded = not has_bio_entries
+		_bio_lineage_expanded = has_tree_relatives or not has_bio_entries
 	if not _bio_ties_user_toggled:
 		_bio_ties_expanded = not has_bio_entries
 
@@ -9051,13 +9142,19 @@ func _build_biography(v: Dictionary, g: Control) -> void:
 	if not alive_flag or not ep.is_empty():
 		_build_fallen_epitaph_banner(g, v, bio, ep)
 
+	# 1a. Live 2-Beat Personal Ambition Strip (`character_biography_v2.active_milestone`) + [Meddle]
+	if alive_flag:
+		_build_ambition_v2_strip(g, v, bio_v2)
+
 	# 1b. Current Ambition & Route Parchment Inset for living NPCs (above Ties & Lineage / Biography timeline)
 	if alive_flag and not bool(v.get("is_player", false)):
 		_build_ambition_route_inset(g, v, bio)
 
-	# 2. Compact collapsible 2-Generation Lineage & Disciple Tree (collapsed by default when Biography has entries)
-	var lineage: Dictionary = Dictionary(bio.get("lineage", {})) if bio.get("lineage") is Dictionary else {}
-	_build_lineage_tree_section(g, v, lineage)
+	# 1c. Structured Memories Timeline (<= 16, localized via ProseComposer)
+	_build_memories_timeline_section(g, bio_v2)
+
+	# 2. Clickable 3-Generation Blood & Master-Disciple Lineage Tree (`LineageTreeCanvas`)
+	_build_lineage_tree_section(g, v, lineage, bio_v2, tree_v2)
 
 	# 3. Compact collapsible Unrestricted Full Ties List with Pagination (collapsed by default when Biography has entries)
 	var all_ties: Array = Array(bio.get("ties", []))
@@ -9067,6 +9164,135 @@ func _build_biography(v: Dictionary, g: Control) -> void:
 
 	# 4. Scrollable Realm / Life Chapters & Paginated Events (above the fold!)
 	_build_biography_chapters_section(g, bio)
+
+
+func _build_ambition_v2_strip(parent: Control, v: Dictionary, bio_v2: Dictionary) -> void:
+	var ms_v: Variant = bio_v2.get("active_milestone", null)
+	if not (ms_v is Dictionary):
+		return
+	var ms: Dictionary = ms_v as Dictionary
+	if not bool(ms.get("active", false)) or not bool(ms.get("visible", false)):
+		return
+
+	var strip := _UI.panel(
+		parent,
+		Illustrated.recess(Color("#EDE1C3"), Color(Illustrated.GILT, 0.85), 1, 8.0, 3),
+		"AmbitionV2Strip",
+		true
+	)
+	var col := _UI.vbox(strip, 4, "AmbitionV2Col", true)
+	var top_row := _UI.hbox(col, 8, "AmbitionV2TopRow", true)
+	_add_sym_icon(top_row, "badge_star_dao", 18, colourblind, "AmbitionV2Icon")
+
+	var raw_lbl: String = str(ms.get("label", "")).strip_edges()
+	var prog: int = maxi(0, int(ms.get("progress", 0)))
+	var dur: int = maxi(1, int(ms.get("duration", 4)))
+	var prog_s: String = _gl("bio_ambition_progress_fmt", "{prog}/{dur} seasons", {"prog": prog, "dur": dur})
+	var base_title: String = raw_lbl
+	if base_title == "":
+		base_title = str(ms.get("kind", "")).replace("_", " ").capitalize()
+	var headline_txt: String = _gl("bio_ambition_strip_fmt", "Ambition: {label}", {"label": base_title})
+	if not headline_txt.contains("(%d/%d" % [prog, dur]):
+		headline_txt = "%s (%s)" % [headline_txt, prog_s]
+	else:
+		headline_txt = headline_txt.replace("(%d/%d)" % [prog, dur], "(%s)" % prog_s)
+	var hl := _UI.wlbl(top_row, headline_txt, 13, Illustrated.INK, &"HeadingLabel", "AmbitionV2Label", true)
+	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var pid: String = str(v.get("id", bio_v2.get("person_id", ""))).strip_edges()
+	var allow_meddle: bool = (_is_observer_context(v) or sandbox_mode) and pid != ""
+	if allow_meddle:
+		var pname_s: String = str(v.get("name", pid)).strip_edges()
+		var med_lbl: String = _gl("bio_meddle_btn", "Meddle")
+		var med_tip: String = _gl("bio_meddle_tip", "Open Thiên Đạo intervention drawer targeted on {name}.", {"name": pname_s})
+		var med_btn := _UI.btn(
+			top_row,
+			med_lbl,
+			func():
+				if _observer_busy:
+					return
+				meddle_requested.emit(pid),
+			"AmbitionMeddleBtn",
+			&"",
+			Vector2(88, 32),
+			med_tip,
+			_observer_busy
+		)
+		_set_btn_icon(med_btn, "seal_thien_dao", 16, colourblind)
+		_UI.style_wood_btn(med_btn, true)
+		med_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		med_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		med_btn.set_meta(&"_obs_base_disabled", false)
+		med_btn.set_meta(&"_obs_base_tip", med_tip)
+		med_btn.accessibility_name = "%s %s" % [med_lbl, pname_s]
+
+	var intent_txt: String = str(ms.get("intent_text", "")).strip_edges()
+	if intent_txt != "":
+		_UI.wlbl(col, intent_txt, 12, Color("#4E3E2E"), &"", "AmbitionV2IntentLabel", true)
+
+	# Compact progress track
+	var bar_bg := PanelContainer.new()
+	bar_bg.name = "AmbitionV2ProgressTrack"
+	bar_bg.custom_minimum_size = Vector2(0.0, 6.0)
+	bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar_bg.add_theme_stylebox_override(&"panel", _UI.sb(Color("#D4C29A"), Color(Illustrated.SEPIA, 0.65), 1, 2, 0.0, 0.0))
+	var pb := ProgressBar.new()
+	pb.name = "AmbitionV2ProgressBar"
+	pb.min_value = 0.0
+	pb.max_value = float(dur)
+	pb.value = float(clampi(prog, 0, dur))
+	pb.show_percentage = false
+	pb.custom_minimum_size = Vector2(0.0, 6.0)
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.add_theme_stylebox_override(&"background", _UI.sb(Color("#D4C29A"), Color.TRANSPARENT, 0, 2, 0.0, 0.0))
+	pb.add_theme_stylebox_override(&"fill", _UI.sb(Illustrated.GILT, Color.TRANSPARENT, 0, 2, 0.0, 0.0))
+	bar_bg.add_child(pb)
+	col.add_child(bar_bg)
+
+
+func _build_memories_timeline_section(parent: Control, bio_v2: Dictionary) -> void:
+	var raw_mems: Array = Array(bio_v2.get("memories", []))
+	var cap_n: int = mini(raw_mems.size(), 16)
+	var heading_txt: String = _gl("bio_memories_heading", "Memories Timeline ({n}/16)", {"n": cap_n})
+	var box: VBoxContainer = section_in(parent, "memories", heading_txt, true, "badge_biography_scroll")
+	box.get_parent().name = "MemoriesTimelineInset"
+
+	if cap_n <= 0:
+		_UI.wlbl(
+			box,
+			_gl("bio_memories_empty", "No formative memories recorded yet."),
+			12,
+			Color(Illustrated.INK, 0.74),
+			&"RowLabel",
+			"MemoriesEmptyLabel",
+			true
+		)
+		return
+
+	for i in cap_n:
+		var mv: Variant = raw_mems[i]
+		if not (mv is Dictionary):
+			continue
+		var mem: Dictionary = mv as Dictionary
+		var row := _UI.hbox(box, 6, "MemoryRow_%d" % i, true)
+		var yr_i: int = int(mem.get("yr", 1200))
+		var sea_lbl: String = str(mem.get("season_label", "")).strip_edges()
+		if sea_lbl == "":
+			sea_lbl = _bio_season_label(int(mem.get("s", 0)))
+		var stamp: String = "Y%d %s" % [yr_i, sea_lbl]
+		var yr_l := _UI.lbl(row, stamp, 11, Illustrated.GILT, false, &"HeadingLabel")
+		yr_l.custom_minimum_size = Vector2(82.0, 0.0)
+		yr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+		var mkind: String = str(mem.get("kind", "")).strip_edges()
+		var ic_id: String = _memory_kind_icon_id(mkind)
+		_add_sym_icon(row, ic_id, 16, colourblind, "MemoryIcon_%d" % i)
+
+		var txt: String = str(mem.get("text", "")).strip_edges()
+		if txt == "":
+			txt = mkind.replace("_", " ").capitalize()
+		var tl := _UI.wlbl(row, txt, 12, Illustrated.INK, &"", "MemoryText_%d" % i, true)
+		tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 func _build_fallen_epitaph_banner(parent: Control, v: Dictionary, bio: Dictionary, ep: Dictionary) -> void:
@@ -9298,9 +9524,70 @@ func _count_lineage_members(lineage: Dictionary) -> int:
 	return n
 
 
-func _build_lineage_tree_section(parent: Control, v: Dictionary, lineage: Dictionary) -> void:
-	var lin_count: int = _count_lineage_members(lineage)
-	var heading_txt: String = _tf("ui.bio.lineage_tree_title", "2-Generation Lineage & Disciple Tree")
+func _resolve_lineage_tree_v2(v: Dictionary, legacy_lineage: Dictionary, bio_v2: Dictionary) -> Dictionary:
+	var tv: Variant = bio_v2.get("lineage_tree", null)
+	if tv is Dictionary and not (tv as Dictionary).is_empty():
+		var td: Dictionary = (tv as Dictionary).duplicate(true)
+		var subj_v: Variant = td.get("subject", null)
+		if not (subj_v is Dictionary) or (subj_v as Dictionary).is_empty():
+			td["subject"] = _subject_tree_stub_from_view(v)
+		return td
+	# Defensive bridge from legacy 2-gen `bio.lineage` shape when `bio_v2` is absent.
+	var gm_d: Dictionary = Dictionary(legacy_lineage.get("grandmaster", {})) if legacy_lineage.get("grandmaster") is Dictionary else {}
+	var m_d: Dictionary = Dictionary(legacy_lineage.get("master", {})) if legacy_lineage.get("master") is Dictionary else {}
+	return {
+		"subject": _subject_tree_stub_from_view(v),
+		"lineage": {},
+		"su_mon_lineage": {},
+		"bonus": {"cult_bonus": 0.0, "bt_bonus": 0.0},
+		"blood": {
+			"grandparents": Array(legacy_lineage.get("grandparents", [])).duplicate(true),
+			"parents": Array(legacy_lineage.get("parents", [])).duplicate(true),
+			"siblings": Array(legacy_lineage.get("siblings", [])).duplicate(true),
+			"children": Array(legacy_lineage.get("children", [])).duplicate(true),
+			"grandchildren": Array(legacy_lineage.get("grandchildren", [])).duplicate(true),
+		},
+		"su_mon": {
+			"grandmasters": [gm_d.duplicate(true)] if not gm_d.is_empty() else [],
+			"masters": [m_d.duplicate(true)] if not m_d.is_empty() else [],
+			"disciples": Array(legacy_lineage.get("disciples", [])).duplicate(true),
+			"granddisciples": Array(legacy_lineage.get("granddisciples", [])).duplicate(true),
+		},
+	}
+
+
+func _subject_tree_stub_from_view(v: Dictionary) -> Dictionary:
+	var sid: String = str(v.get("id", "")).strip_edges()
+	if sid == "":
+		return {}
+	return {
+		"id": sid,
+		"name": str(v.get("name", sid)),
+		"alive": bool(v.get("alive", true)),
+		"realm_index": _resolve_realm_index(v),
+		"realm_label": str(v.get("realm_label", "")),
+		"sect_name": str(v.get("sect_name", "")),
+		"portrait": v.get("portrait", {}),
+	}
+
+
+static func _count_lineage_tree_v2_members(tree_v2: Dictionary) -> int:
+	var n: int = 0
+	var b: Dictionary = tree_v2.get("blood", {}) as Dictionary if tree_v2.get("blood") is Dictionary else {}
+	for bk in ["grandparents", "parents", "siblings", "children", "grandchildren"]:
+		n += Array(b.get(bk, [])).size()
+	var sm: Dictionary = tree_v2.get("su_mon", {}) as Dictionary if tree_v2.get("su_mon") is Dictionary else {}
+	for sk in ["grandmasters", "masters", "disciples", "granddisciples"]:
+		n += Array(sm.get(sk, [])).size()
+	return n
+
+
+func _build_lineage_tree_section(
+	parent: Control, v: Dictionary, lineage: Dictionary, bio_v2: Dictionary = {}, tree_v2: Dictionary = {}
+) -> void:
+	var eff_tree: Dictionary = tree_v2 if not tree_v2.is_empty() else _resolve_lineage_tree_v2(v, lineage, bio_v2)
+	var lin_count: int = _count_lineage_tree_v2_members(eff_tree)
+	var heading_txt: String = _gl("bio_lineage_v2_heading", "3-Generation Lineage & Master-Disciple Tree")
 	if lin_count > 0:
 		heading_txt = "%s (%d)" % [heading_txt, lin_count]
 	if not _bio_lineage_expanded:
@@ -9326,13 +9613,90 @@ func _build_lineage_tree_section(parent: Control, v: Dictionary, lineage: Dictio
 			Vector2(72, 24)
 		)
 		_UI.style_wood_btn(tog_c, true)
-		TooltipLayer.set_tip(tog_c, _tf("ui.bio.lineage_toggle_tip", "Show or hide 2-generation blood and master-disciple lineage."))
+		TooltipLayer.set_tip(tog_c, heading_txt)
 		return
 
 	var box: VBoxContainer = section_in(parent, "lineage", heading_txt, true, "win_relationships")
 	box.get_parent().name = "LineageTreeInset"
+
+	# Optional Dao Lineage header pill (renown & inheritable bonuses)
+	var dao_lin_v: Variant = bio_v2.get("dao_lineage", eff_tree.get("lineage", {}))
+	var dao_lin: Dictionary = dao_lin_v as Dictionary if dao_lin_v is Dictionary else {}
+	if dao_lin.is_empty():
+		var sm_lin_v: Variant = bio_v2.get("su_mon_lineage", eff_tree.get("su_mon_lineage", {}))
+		if sm_lin_v is Dictionary:
+			dao_lin = sm_lin_v as Dictionary
+	if not dao_lin.is_empty():
+		var lin_nm: String = str(dao_lin.get("name", dao_lin.get("id", ""))).strip_edges()
+		if lin_nm != "":
+			var bonus_d: Dictionary = (
+				bio_v2.get("lineage_bonus", eff_tree.get("bonus", {})) as Dictionary
+				if bio_v2.get("lineage_bonus", eff_tree.get("bonus", {})) is Dictionary
+				else {}
+			)
+			var cult_p: int = int(roundf(float(bonus_d.get("cult_bonus", dao_lin.get("cult_bonus", 0.0))) * 100.0))
+			var bt_p: int = int(roundf(float(bonus_d.get("bt_bonus", dao_lin.get("bt_bonus", 0.0))) * 100.0))
+			var ren_i: int = int(roundf(float(dao_lin.get("renown_points", dao_lin.get("renown", 0)))))
+			var lin_pill := _UI.panel(
+				box,
+				_UI.sb(Color("#EDE2C8"), Color(Illustrated.GILT, 0.8), 1, 3, 8.0, 3.0),
+				"DaoLineageHeaderPill"
+			)
+			var lprow := _UI.hflow(lin_pill, 6, 2)
+			_add_sym_icon(lprow, "badge_star_dao", 14, colourblind, "DaoLineageIcon")
+			_UI.wlbl(
+				lprow,
+				_gl(
+					"bio_lineage_dao_header",
+					"Dao Lineage: {name} · Renown {renown} · +{cult}% Cult / +{bt}% Bt",
+					{"name": lin_nm, "renown": ren_i, "cult": cult_p, "bt": bt_p}
+				),
+				12,
+				Illustrated.GILT,
+				&"RowLabel",
+				"DaoLineageHeaderLabel",
+				true
+			)
+			if bool(dao_lin.get("blessed", false)):
+				var b_tag := _UI.panel(lprow, _UI.sb(Color("#4D301C"), Illustrated.BRASS, 1, 3, 6.0, 1.0))
+				_UI.lbl(b_tag, _gl("lineage_blessed_tag", "Blessed"), 10, Illustrated.BONE, false, &"WoodLabel")
+
+	# Top toolbar: filter pills (All / Bloodline / Master-Disciple) + Collapse toggle
+	var ctrl_row := _UI.hflow(box, 6, 4, "LineageTreeControls")
+	var tree_canvas: Control = _LineageTreeCanvas.new()
+	tree_canvas.name = "LineageTreeCanvas"
+	var filter_specs := [
+		["all", _gl("bio_lineage_mode_all", "All")],
+		["blood", _gl("bio_lineage_mode_blood", "Bloodline")],
+		["su_mon", _gl("bio_lineage_mode_sumon", "Master-Disciple")],
+	]
+	var filter_btns: Dictionary = {}
+	for fs in filter_specs:
+		var fid: String = str(fs[0])
+		var flbl: String = str(fs[1])
+		var fb := _UI.btn(
+			ctrl_row,
+			flbl,
+			func():
+				_bio_lineage_filter_mode = fid
+				tree_canvas.set_filter_mode(fid)
+				for k in filter_btns:
+					var b2: Button = filter_btns[k] as Button
+					if b2 != null and is_instance_valid(b2):
+						b2.button_pressed = (str(k) == fid)
+						_UI.style_active_tab(b2, str(k) == fid, true),
+			"LineageFilterBtn_" + fid,
+			&"",
+			Vector2(0, 26)
+		)
+		fb.toggle_mode = true
+		fb.button_pressed = (_bio_lineage_filter_mode == fid)
+		_UI.style_active_tab(fb, _bio_lineage_filter_mode == fid, true)
+		fb.add_theme_font_size_override(&"font_size", 11)
+		filter_btns[fid] = fb
+
 	var tog := _UI.btn(
-		box,
+		ctrl_row,
 		_tf("ui.bio.hide_lineage", "Collapse Lineage Tree"),
 		func():
 			_bio_lineage_user_toggled = true
@@ -9340,63 +9704,21 @@ func _build_lineage_tree_section(parent: Control, v: Dictionary, lineage: Dictio
 			super.show_view(view, "", _event_locked),
 		"LineageTreeToggleBtn",
 		&"",
-		Vector2(0, 24)
+		Vector2(0, 26)
 	)
 	_UI.style_wood_btn(tog, true)
-	TooltipLayer.set_tip(tog, _tf("ui.bio.lineage_toggle_tip", "Show or hide 2-generation blood and master-disciple lineage."))
+	TooltipLayer.set_tip(tog, heading_txt)
 
-	var has_any: bool = false
-	var blood_rows: Array = [
-		[_tf("ui.bio.grandparents", "Grandparents"), Array(lineage.get("grandparents", []))],
-		[_tf("ui.bio.parents", "Parents"), Array(lineage.get("parents", []))],
-		[_tf("ui.bio.children", "Children"), Array(lineage.get("children", []))],
-		[_tf("ui.bio.grandchildren", "Grandchildren"), Array(lineage.get("grandchildren", []))],
-	]
-	var gm_d: Dictionary = Dictionary(lineage.get("grandmaster", {})) if lineage.get("grandmaster") is Dictionary else {}
-	var m_d: Dictionary = Dictionary(lineage.get("master", {})) if lineage.get("master") is Dictionary else {}
-	var martial_rows: Array = [
-		[_tf("ui.bio.grandmaster", "Grandmaster"), [gm_d] if not gm_d.is_empty() else []],
-		[_tf("ui.bio.master", "Master"), [m_d] if not m_d.is_empty() else []],
-		[_tf("ui.bio.disciples", "Disciples"), Array(lineage.get("disciples", []))],
-		[_tf("ui.bio.granddisciples", "Granddisciples"), Array(lineage.get("granddisciples", []))],
-	]
-
-	var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 8)
-	var blood_col := _UI.vbox(grid, 4, "BloodLineageCol", true)
-	_UI.lbl(blood_col, _tf("ui.bio.blood_lineage", "Blood Lineage"), 12, Illustrated.GILT, false, &"RowLabel")
-	var any_blood: bool = false
-	for br in blood_rows:
-		var lst: Array = br[1] as Array
-		if lst.is_empty():
-			continue
-		any_blood = true
-		has_any = true
-		_add_lineage_stub_row(blood_col, str(br[0]), lst)
-	if not any_blood:
-		line(_t("ui.fight.none"), blood_col)
-
-	var martial_col := _UI.vbox(grid, 4, "MartialLineageCol", true)
-	_UI.lbl(martial_col, _tf("ui.bio.martial_lineage", "Master & Disciple Lineage"), 12, Illustrated.GILT, false, &"RowLabel")
-	var any_martial: bool = false
-	for mr in martial_rows:
-		var lst2: Array = mr[1] as Array
-		if lst2.is_empty():
-			continue
-		any_martial = true
-		has_any = true
-		_add_lineage_stub_row(martial_col, str(mr[0]), lst2)
-	if not any_martial:
-		line(_t("ui.fight.none"), martial_col)
-	if not has_any and str(v.get("name", "")) != "":
-		_UI.wlbl(
-			box,
-			_tf("ui.bio.no_lineage_recorded", "No blood or martial lineage recorded."),
-			12,
-			Color(Illustrated.INK, 0.72),
-			&"RowLabel",
-			"",
-			true
-		)
+	# Procedural clickable 3-Gen LineageTreeCanvas forwarding person_clicked -> open_requested
+	tree_canvas.set_lineage_tree(eff_tree, _loc())
+	tree_canvas.set_filter_mode(_bio_lineage_filter_mode)
+	var subj_pid: String = str(v.get("id", "")).strip_edges()
+	tree_canvas.person_clicked.connect(
+		func(target_pid: String):
+			if target_pid != "" and target_pid != subj_pid:
+				open_requested.emit("person", target_pid, "")
+	)
+	box.add_child(tree_canvas)
 
 
 func _add_lineage_stub_row(parent: Control, label: String, stubs: Array) -> void:
@@ -9557,7 +9879,7 @@ func _build_biography_chapters_section(parent: Control, bio: Dictionary) -> void
 	var bio_sec_ic: String = "badge_biography_scroll" if UiSymbols.tex("badge_biography_scroll") != null else "badge_cat_era"
 	var box: VBoxContainer = section_in(
 		parent,
-		"biography",
+		"biography_chapters",
 		_tf("ui.bio.life_biography_heading", "Life Biography ({n})", {"n": total_ev}),
 		true,
 		bio_sec_ic

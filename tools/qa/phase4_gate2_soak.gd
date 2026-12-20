@@ -118,9 +118,15 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 			if s_part.is_valid_int():
 				ckpts[int(s_part)] = true
 	var raw_keep_at: String = _arg(args, "--keep-save-at", "-1")
+	var raw_mode: String = _arg(args, "--mode", "observer").to_lower()
+	if raw_mode != "mortal":
+		raw_mode = "observer"
+	var raw_hl_n: String = _arg(args, "--headline-samples", "50")
 	return {
 		"seed": int(raw_seed) if raw_seed.is_valid_int() else 11,
 		"seasons": maxi(1, int(raw_seasons) if raw_seasons.is_valid_int() else 800),
+		"mode": raw_mode,
+		"headline_samples": maxi(1, int(raw_hl_n) if raw_hl_n.is_valid_int() else 50),
 		"ratings_on": raw_ratings == "on" or raw_ratings == "true",
 		"save_checkpoints": ckpts,
 		"keep_save_at": int(raw_keep_at) if raw_keep_at.is_valid_int() else -1,
@@ -634,7 +640,9 @@ static func _check_prose_line_hygiene(text: String, token_re: RegEx, raw_id_re: 
 	return ""
 
 
-static func _collect_cast_memories_and_bios(db: WorldDB) -> Dictionary:
+static func _collect_cast_memories_and_bios(
+	db: WorldDB, loc_en: RefCounted = null, loc_vi: RefCounted = null
+) -> Dictionary:
 	var people_tbl: Dictionary = db.table_view("people")
 	var sects_tbl: Dictionary = db.table_view("sects")
 	var w_led: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
@@ -734,6 +742,49 @@ static func _collect_cast_memories_and_bios(db: WorldDB) -> Dictionary:
 				})
 		var nt_v: Variant = bp.get("npc_traits", {})
 		var pers_traits: Array = Array((nt_v as Dictionary).get("personality", [])) if nt_v is Dictionary else []
+		var bio_chronicle: Array = []
+		if loc_en != null and loc_vi != null:
+			var pev_list: Array = db.events_of(bpid)
+			pev_list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var ya: int = int(a.get("year", 0))
+				var yb: int = int(b.get("year", 0))
+				if ya != yb:
+					return ya < yb
+				var sa2: int = int(a.get("season", 0))
+				var sb2: int = int(b.get("season", 0))
+				if sa2 != sb2:
+					return sa2 < sb2
+				return str(a.get("id", "")) < str(b.get("id", ""))
+			)
+			for raw_ev in pev_list:
+				if not (raw_ev is Dictionary):
+					continue
+				var ev_c: Dictionary = raw_ev as Dictionary
+				var et_c: String = str(ev_c.get("type", ""))
+				if et_c == "milestone_intent" or et_c == "npc_agency":
+					continue
+				var en_c: String = (
+					_ProseComposer.compose_event(loc_en, ev_c, db)
+					if _ProseComposer.has_composer_payload(ev_c)
+					else str(loc_en.call("render_chronicle", ev_c))
+				)
+				var vi_c: String = (
+					_ProseComposer.compose_event(loc_vi, ev_c, db)
+					if _ProseComposer.has_composer_payload(ev_c)
+					else str(loc_vi.call("render_chronicle", ev_c))
+				)
+				if en_c.strip_edges().is_empty() and vi_c.strip_edges().is_empty():
+					continue
+				bio_chronicle.append({
+					"eid": str(ev_c.get("id", "")),
+					"year": int(ev_c.get("year", 0)),
+					"season": int(ev_c.get("season", 0)),
+					"type": et_c,
+					"en": en_c,
+					"vi": vi_c,
+				})
+				if bio_chronicle.size() >= 24:
+					break
 		sample_bios.append({
 			"pid": bpid,
 			"name": str(bp.get("name", bpid)),
@@ -753,6 +804,7 @@ static func _collect_cast_memories_and_bios(db: WorldDB) -> Dictionary:
 			"memories_count": Array(bp.get("memories", [])).size(),
 			"distinct_memory_kinds": int((bio_cands[bi] as Dictionary)["distinct_kinds"]),
 			"memories": Array(bp.get("memories", [])).duplicate(true),
+			"chronicle": bio_chronicle,
 		})
 
 	var mem_stats: Dictionary = _compute_float_stats(mem_counts)
@@ -985,6 +1037,33 @@ static func _collect_phase2_telemetry(
 	}
 
 
+static func _drain_mortal_pending(session: GameSession) -> void:
+	for _ev_i in 12:
+		if session.has_pending_mercy():
+			session.choose_mercy(false)
+		elif session.has_pending_event():
+			var ev_d: Dictionary = session.pending_event if session.pending_event is Dictionary else {}
+			var ch_arr: Array = Array(ev_d.get("choices", []))
+			var resolved: bool = false
+			for ci in range(ch_arr.size() - 1, -1, -1):
+				var cr: Dictionary = session.choose(ci)
+				if bool(cr.get("ok", false)) or not session.has_pending_event():
+					resolved = true
+					break
+			if not resolved:
+				for ci in range(maxi(1, ch_arr.size())):
+					var cr2: Dictionary = session.choose(ci)
+					if bool(cr2.get("ok", false)) or not session.has_pending_event():
+						resolved = true
+						break
+			if not resolved and session.has_pending_event():
+				session.pending_event = {}
+				session.pending_meta = {}
+				break
+		else:
+			break
+
+
 func _run(cfg: Dictionary) -> int:
 	var t_wall0: int = Time.get_ticks_usec()
 	var seed_v: int = int(cfg["seed"])
@@ -1006,13 +1085,26 @@ func _run(cfg: Dictionary) -> int:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 
+	var run_mode: String = str(cfg.get("mode", "observer"))
+	var hl_sample_cap: int = int(cfg.get("headline_samples", 50))
+	var hl_rng := RandomNumberGenerator.new()
+	hl_rng.seed = int(RngUtils.stable_hash("gate2_hl_reservoir:%d:%s" % [seed_v, run_mode]))
+	var y1350_hl_seen: int = 0
+	var mortal_seasons_played: int = 0
+	var mortal_successions: int = 0
+	var mortal_post_death_observer_seasons: int = 0
+
 	var t_gen0: int = Time.get_ticks_usec()
 	var session := GameSession.new(gd, llm, tree)
 	session.ratings_background = false
-	var init_res: Dictionary = session.new_game(seed_v, {}, null, "observer")
+	var init_res: Dictionary = (
+		session.new_game(seed_v, {"playthrough_mode": "continue"})
+		if run_mode == "mortal"
+		else session.new_game(seed_v, {}, null, "observer")
+	)
 	var worldgen_s: float = float(Time.get_ticks_usec() - t_gen0) / 1_000_000.0
 	if not bool(init_res.get("ok", false)):
-		printerr("ERROR: new_game observer failed: " + str(init_res))
+		printerr("ERROR: new_game %s failed: %s" % [run_mode, str(init_res)])
 		return 1
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
@@ -1228,24 +1320,64 @@ func _run(cfg: Dictionary) -> int:
 	var late1370_arcs_lead_a_inferred: int = 0
 	var late1370_arcs_any_inferred: int = 0
 
-	var money := MoneyLedger.new(session.db, null)
-	print("[Gate2] Starting seed=%d seasons=%d ratings=%s backend=%s build=%s (worldgen=%.2fs, bootstrap_arcs=%d)" % [
-		seed_v, seasons, str(ratings_on), _backend_kind(), _build_kind(), worldgen_s, boot_active.size()
+	var money := MoneyLedger.new(session.db, session.player if run_mode == "mortal" else null)
+	print("[Gate2] Starting mode=%s seed=%d seasons=%d ratings=%s backend=%s build=%s (worldgen=%.2fs, bootstrap_arcs=%d)" % [
+		run_mode, seed_v, seasons, str(ratings_on), _backend_kind(), _build_kind(), worldgen_s, boot_active.size()
 	])
 
 	for s_i in range(1, seasons + 1):
+		if run_mode == "mortal" and not session.is_observer_mode():
+			_drain_mortal_pending(session)
+			if session.life_over:
+				var sopts: Dictionary = session.succession_options()
+				var heirs: Array = Array(sopts.get("heirs", []))
+				var succeeded: bool = false
+				if not heirs.is_empty():
+					var h0: Variant = heirs[0]
+					var hid: String = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
+					if hid != "":
+						var sr: Dictionary = session.succeed_heir(hid, {})
+						if bool(sr.get("ok", false)):
+							succeeded = true
+							mortal_successions += 1
+				if not succeeded:
+					var obs_tr: Dictionary = session.enter_observer_mode("post_death")
+					if not bool(obs_tr.get("ok", false)):
+						printerr("ERROR: mortal post_death transition failed at s=%d: %s" % [s_i, str(obs_tr)])
+						return 1
+			money = MoneyLedger.new(session.db, session.player)
 		var mission_est: Dictionary = _pre_tick_mission_est(gd, session.db, money)
 		var ev_next_before: int = session.db.next_id_of("events")
 
 		var step_prof: Dictionary = {}
 		session.ticker.profile_us = step_prof
 		var t_obs0: int = Time.get_ticks_usec()
-		var step_res: Dictionary = session.observer_step("10x", {"preset": "quiet"}, {})
+		var step_res: Dictionary
+		if run_mode == "mortal" and not session.is_observer_mode():
+			var pre_si: int = session.season_index()
+			step_res = session.cultivate(1)
+			if session.season_index() == pre_si:
+				_drain_mortal_pending(session)
+				if session.life_over:
+					var obs_tr2: Dictionary = session.enter_observer_mode("post_death")
+					if bool(obs_tr2.get("ok", false)):
+						step_res = session.observer_step("10x", {"preset": "quiet"}, {})
+						mortal_post_death_observer_seasons += 1
+				else:
+					step_res = session.cultivate(1)
+					if bool(step_res.get("ok", false)):
+						mortal_seasons_played += 1
+			else:
+				mortal_seasons_played += 1
+		else:
+			step_res = session.observer_step("10x", {"preset": "quiet"}, {})
+			if run_mode == "mortal":
+				mortal_post_death_observer_seasons += 1
 		var obs_us: int = Time.get_ticks_usec() - t_obs0
 		session.ticker.profile_us = null
 
 		if not bool(step_res.get("ok", false)):
-			printerr("ERROR: observer_step failed at s=%d: %s" % [s_i, str(step_res)])
+			printerr("ERROR: step (%s) failed at s=%d: %s" % [run_mode, s_i, str(step_res)])
 			return 1
 
 		obs_step_wall_ms.append(float(obs_us) / 1000.0)
@@ -1395,19 +1527,23 @@ func _run(cfg: Dictionary) -> int:
 						prose_double_location_violations += 1
 					if prose_grammar_lint_samples.size() < 12:
 						prose_grammar_lint_samples.append({"eid": eid, "comp_id": p_cid, "locale": "vi", "reason": vi_gl, "text": vi_h.left(140)})
-				if session.year >= 1350 and y1350_headline_samples.size() < 36 and p_cid != "milestone_intent":
-					var cc_n: int = int(y1350_comp_sample_counts.get(p_cid, 0))
-					if cc_n < 8:
-						y1350_comp_sample_counts[p_cid] = cc_n + 1
-						y1350_headline_samples.append({
-							"eid": eid,
-							"year": session.year,
-							"season": session.season,
-							"type": etype,
-							"comp_id": p_cid,
-							"en": en_h,
-							"vi": vi_h,
-						})
+				if session.year >= 1350 and p_cid != "milestone_intent":
+					y1350_hl_seen += 1
+					var hl_entry := {
+						"eid": eid,
+						"year": session.year,
+						"season": session.season,
+						"type": etype,
+						"comp_id": p_cid,
+						"en": en_h,
+						"vi": vi_h,
+					}
+					if y1350_headline_samples.size() < hl_sample_cap:
+						y1350_headline_samples.append(hl_entry)
+					else:
+						var pick_slot: int = hl_rng.randi_range(0, y1350_hl_seen - 1)
+						if pick_slot < hl_sample_cap:
+							y1350_headline_samples[pick_slot] = hl_entry
 
 			# Read-only watched-cast life-beat tracking (AC-NA-17: arc outcomes, milestone outcomes
 			# [excluding silent milestone_intent], major duels [lethal/upset], breakthroughs, marriages, sect office, ruins).
@@ -1661,7 +1797,7 @@ func _run(cfg: Dictionary) -> int:
 	var timeout_count: int = int(fallback_by_reason.get("timeout", 0))
 	var soft_pivot_count: int = int(fallback_by_reason.get("soft_pivot", 0))
 	var arc_timeout_rate_pct: float = snappedf(100.0 * float(timeout_count) / float(maxi(1, total_closed_arcs)), 0.02)
-	var cast_mem_report: Dictionary = _collect_cast_memories_and_bios(session.db)
+	var cast_mem_report: Dictionary = _collect_cast_memories_and_bios(session.db, loc_en, loc_vi)
 	var prose_en_stats: Dictionary = _measure_prose_corpus(prose_corpus_en, prose_masked_en)
 	var prose_vi_stats: Dictionary = _measure_prose_corpus(prose_corpus_vi, prose_masked_vi)
 	var w_led_end: Dictionary = session.db.peek_record("world", WorldLedgers.WORLD_ID)
@@ -1787,6 +1923,12 @@ func _run(cfg: Dictionary) -> int:
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
 	var result := {
 		"probe": "phase4_gate2_soak",
+		"mode": run_mode,
+		"mortal_telemetry": {
+			"mortal_seasons_played": mortal_seasons_played,
+			"mortal_successions": mortal_successions,
+			"mortal_post_death_observer_seasons": mortal_post_death_observer_seasons,
+		},
 		"seed": seed_v,
 		"seasons": seasons,
 		"start_year": 1200,

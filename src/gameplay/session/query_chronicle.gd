@@ -285,6 +285,24 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 					text_en = composed_bio
 				elif (not is_en) and text_vi == "":
 					text_vi = composed_bio
+		else:
+			var tk_bio: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
+			var tp_bio: Dictionary = (
+				(ev_data.get("text_params") as Dictionary)
+				if ev_data.get("text_params") is Dictionary
+				else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
+			)
+			var loc_bio: String = ""
+			if tk_bio != "":
+				loc_bio = _loc_try(_l10n_provider_ro(), tk_bio, tp_bio, is_en)
+			if loc_bio == "" and (ev_type == "tie_end" or ev_type.begins_with("artifact_")):
+				loc_bio = _fallback_tie_or_artifact_text(ev_type, ev_data, tp_bio, is_en)
+			if loc_bio != "":
+				display_text = loc_bio
+				if is_en:
+					text_en = loc_bio
+				elif text_vi == "":
+					text_vi = loc_bio
 		var cause_ref: String = str(ev_data.get("cause_ref", ev_data.get("intervention_id", ""))).strip_edges()
 		var breadcrumb: Dictionary = _resolve_cause_breadcrumb(db, cause_ref, is_en) if cause_ref != "" else {}
 		var is_divine: bool = bool(ev_data.get("divine", false)) or ev_type == "divine_intervention"
@@ -926,6 +944,7 @@ static func _storyteller_preset_label(provider: Object, preset_id: String, is_en
 static func _loc_try(provider: Object, key: String, params: Dictionary = {}, is_en: bool = true) -> String:
 	if provider == null or key == "":
 		return ""
+	var eff_key: String = key
 	var eff_params: Dictionary = params
 	if key == "history.divine_set_storyteller_rules" and params.has("preset"):
 		var raw_p: String = str(params.get("preset", "")).strip_edges()
@@ -934,10 +953,51 @@ static func _loc_try(provider: Object, key: String, params: Dictionary = {}, is_
 			if loc_p != "" and loc_p != raw_p:
 				eff_params = params.duplicate()
 				eff_params["preset"] = loc_p
-	var hit: String = str(provider.call(&"t", key, eff_params))
-	if hit.is_empty() or hit == key or hit.begins_with("[MISSING:"):
+	elif key == "history.tie_end" or key == "history.tie_end_part":
+		eff_params = params.duplicate()
+		if eff_params.has("reason"):
+			var raw_r: String = str(eff_params.get("reason", "")).strip_edges()
+			if raw_r != "":
+				if key == "history.tie_end":
+					var spec_k: String = "history.tie_end." + raw_r.to_lower()
+					if provider.has_method(&"has_key") and bool(provider.call(&"has_key", spec_k)):
+						eff_key = spec_k
+				eff_params["reason"] = GameQuery._localize_tie_end_reason_ro(provider, raw_r, is_en)
+		if eff_params.has("part"):
+			var raw_pt: String = str(eff_params.get("part", "")).strip_edges()
+			if raw_pt != "":
+				eff_params["part"] = GameQuery._localize_tie_part_ro(provider, raw_pt, is_en)
+	var hit: String = str(provider.call(&"t", eff_key, eff_params))
+	if hit.is_empty() or hit == eff_key or hit.begins_with("[MISSING:"):
 		return ""
 	return hit
+
+
+static func _fallback_tie_or_artifact_text(
+	ev_type: String, ev_data: Dictionary, tp: Dictionary, is_en: bool
+) -> String:
+	if ev_type == "tie_end":
+		var an: String = str(tp.get("a_name", tp.get("a", ""))).strip_edges()
+		var bn: String = str(tp.get("b_name", tp.get("b", ""))).strip_edges()
+		if an == "" or bn == "":
+			return ""
+		var prov: Object = _l10n_provider_ro()
+		var rsn: String = GameQuery._localize_tie_end_reason_ro(prov, str(tp.get("reason", ev_data.get("reason", ""))), is_en)
+		var pt: String = GameQuery._localize_tie_part_ro(prov, str(tp.get("part", ev_data.get("part", ""))), is_en)
+		if pt != "":
+			return (
+				"The bond (%s) between %s and %s ended (%s)." % [pt, an, bn, rsn]
+				if is_en
+				else "Mối nhân duyên (%s) giữa %s và %s đã kết thúc (%s)." % [pt, an, bn, rsn]
+			)
+		return (
+			"All ties between %s and %s ended (%s)." % [an, bn, rsn]
+			if is_en
+			else "Mọi nhân duyên giữa %s và %s đã chấm dứt (%s)." % [an, bn, rsn]
+		)
+	if ev_type.begins_with("artifact_"):
+		return GameQuery._format_artifact_event_fallback_ro(ev_type, ev_data, tp, is_en)
+	return ""
 
 
 static func _divine_op_display_label(op_s: String, is_en: bool, provider: Object) -> String:

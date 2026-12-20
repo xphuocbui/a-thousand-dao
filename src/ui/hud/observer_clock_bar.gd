@@ -34,8 +34,15 @@ signal god_mode_toggled()
 signal sandbox_seal_clicked()
 ## Emitted when the player clicks the calendar / rating freshness pill for a display-only rating refresh.
 signal refresh_ratings_requested()
+## Emitted when the player clicks the Z1 Dynamic Era Pill (`OC11`) to open World Legends Tab 6 (`"ledger"`).
+signal era_pill_pressed()
+## Emitted when the player clicks the Z1 Character Finder button (`OC12`, hotkey `F`).
+signal character_finder_requested()
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+
+const ERA_PILL_MAX_W_COMPACT: float = 122.0
+const ERA_PILL_MAX_W_FULL: float = 160.0
 
 const RUN_UNTIL_CAP_SEASONS: int = 40
 const ROSEWOOD_BAR_BG := Color("#2A1A12")
@@ -63,6 +70,9 @@ var _state: Dictionary = {
 	"run_until_active": false,
 	"compact": false,
 	"phase2_god_mode_enabled": true,
+	"show_finder_button": true,
+	"finder_open": false,
+	"active_era": {},
 }
 var _busy: bool = false
 var _compact: bool = false
@@ -78,6 +88,8 @@ var _btn_step: Button = null
 var _speed_buttons: Dictionary = {}  # "1x" | "4x" | "10x" -> Button
 var _btn_run_until: Button = null
 var _btn_run_until_cancel: Button = null
+var _btn_era_pill: Button = null
+var _btn_finder: Button = null
 var _btn_watchlist: Button = null
 var _btn_god_mode: Button = null
 var _btn_sandbox_seal: Button = null
@@ -182,9 +194,44 @@ func set_state(state: Dictionary) -> void:
 	_apply_state_visuals()
 
 
+## Updates the active Dynamic Age DTO (`GameQuery.world_ledgers(s, {"tab": "ledger"})["active_era"]`)
+## displayed by the Z1 Dynamic Era Pill (`OC11`) and refreshes its label & modifier tooltip.
+func set_active_era(era_dto: Dictionary) -> void:
+	_state["active_era"] = era_dto.duplicate(true)
+	_apply_state_visuals()
+
+
 ## Returns the Step (`+1`) button so `MapScreen` can check `Enter` focus rules (`design/ux/observer-and-chronicle.md` §2.3).
 func get_step_button() -> Button:
 	return _btn_step
+
+
+## Returns the Z1 Dynamic Era Pill (`OC11`) button (`<= 140 px` at `720p`).
+func get_era_pill_button() -> Button:
+	return _btn_era_pill
+
+
+## Returns the Z1 Character Finder (`OC12`) search icon button.
+func get_finder_button() -> Button:
+	return _btn_finder
+
+
+func _gl(record_id: String, fallback: String, params: Dictionary = {}, field: String = "name") -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data("grand_sim_ledger", record_id, field)
+		if hit != "":
+			return l.substitute_tokens(hit, params) if not params.is_empty() else hit
+	var tpl: String = fallback
+	if l != null:
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			tpl = l.pseudo_transform(tpl)
+		if not params.is_empty():
+			return l.substitute_tokens(tpl, params)
+		return tpl
+	for pk in params:
+		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
+	return tpl
 
 
 func _loc() -> Loc:
@@ -320,6 +367,22 @@ func _build_ui() -> void:
 	_style_clock_button(_btn_run_until_cancel, true, 4.0, 16)
 	_btn_run_until_cancel.pressed.connect(_on_run_until_cancel_pressed)
 	_root_hbox.add_child(_btn_run_until_cancel)
+
+	_root_hbox.add_child(_make_divider("DivEra"))
+
+	# OC11: Dynamic Era Pill (<= 140 px wide at 720p, clickable -> emits era_pill_pressed)
+	_btn_era_pill = _make_btn("BtnEraPill", "badge_cat_era", ERA_PILL_MAX_W_COMPACT)
+	_btn_era_pill.clip_text = true
+	_btn_era_pill.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_btn_era_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_btn_era_pill.pressed.connect(func() -> void: era_pill_pressed.emit())
+	_root_hbox.add_child(_btn_era_pill)
+
+	# OC12: Character Finder search icon button (F -> emits character_finder_requested)
+	_btn_finder = _make_btn("BtnCharacterFinder", "badge_search_lens", 36.0)
+	_btn_finder.text = ""
+	_btn_finder.pressed.connect(func() -> void: character_finder_requested.emit())
+	_root_hbox.add_child(_btn_finder)
 
 	_root_hbox.add_child(_make_divider("DivTools"))
 
@@ -654,8 +717,8 @@ func _apply_state_visuals() -> void:
 	var watch_cap: int = maxi(1, int(_state.get("watch_cap", _state.get("watchlist_cap", 32))))
 	var busy_tip: String = _t("ui.observer.busy_finishing", {}, "Finishing current season...")
 
-	var icon_px: int = 20 if _compact else 22
-	_root_hbox.add_theme_constant_override(&"separation", 4 if _compact else 5)
+	var icon_px: int = 18 if _compact else 22
+	_root_hbox.add_theme_constant_override(&"separation", 3 if _compact else 5)
 
 	# Pause / Resume button (stays enabled during busy so player can synchronously latch Pause <= 16 ms)
 	_btn_pause.icon = _resolve_icon("badge_clock_play" if is_paused else "badge_clock_pause")
@@ -663,8 +726,8 @@ func _apply_state_visuals() -> void:
 		_t("ui.observer.resume", {}, "Resume") if is_paused else _t("ui.observer.pause", {}, "Pause")
 	)
 	_btn_pause.text = "" if _compact else pause_txt
-	_btn_pause.custom_minimum_size = Vector2(36.0 if _compact else 80.0, 36.0)
-	_style_clock_button(_btn_pause, is_paused, 5.0 if _compact else 8.0, icon_px)
+	_btn_pause.custom_minimum_size = Vector2(34.0 if _compact else 80.0, 36.0)
+	_style_clock_button(_btn_pause, is_paused, 4.0 if _compact else 8.0, icon_px)
 	_btn_pause.accessibility_name = "%s (Space)" % pause_txt
 	TooltipLayer.set_tip(
 		_btn_pause,
@@ -681,9 +744,9 @@ func _apply_state_visuals() -> void:
 
 	# Step (+1) button
 	_btn_step.text = "" if _compact else _t("ui.observer.step_short", {}, "+1")
-	_btn_step.custom_minimum_size = Vector2(36.0 if _compact else 56.0, 36.0)
+	_btn_step.custom_minimum_size = Vector2(34.0 if _compact else 56.0, 36.0)
 	_btn_step.disabled = _busy
-	_style_clock_button(_btn_step, sp == "step", 5.0 if _compact else 7.0, icon_px)
+	_style_clock_button(_btn_step, sp == "step", 4.0 if _compact else 7.0, icon_px)
 	_btn_step.accessibility_name = _t("ui.observer.step_a11y", {}, "Step one season (Period)")
 	if _busy:
 		TooltipLayer.set_tip(_btn_step, busy_tip)
@@ -732,9 +795,9 @@ func _apply_state_visuals() -> void:
 		else:
 			ru_label = _t("ui.observer.run_until_armed", {}, "Armed")
 	_btn_run_until.text = "" if (_compact and not _run_until_armed) else ru_label
-	_btn_run_until.custom_minimum_size = Vector2(36.0 if _compact else 96.0, 36.0)
+	_btn_run_until.custom_minimum_size = Vector2(34.0 if _compact else 96.0, 36.0)
 	_btn_run_until.disabled = _busy
-	_style_clock_button(_btn_run_until, _run_until_armed, 5.0 if _compact else 7.0, icon_px)
+	_style_clock_button(_btn_run_until, _run_until_armed, 4.0 if _compact else 7.0, icon_px)
 	_btn_run_until.accessibility_name = _t("ui.observer.run_until_a11y", {}, "Run Until target")
 	if _busy:
 		TooltipLayer.set_tip(_btn_run_until, busy_tip)
@@ -759,14 +822,66 @@ func _apply_state_visuals() -> void:
 		_t("ui.observer.run_until_cancel", {}, "Cancel armed Run Until target")
 	)
 
-	# Watchlist (O) — compact "4/32" or full "Watch 4" with 20-22 px painted icon
+	# OC11: Dynamic Era Pill (strictly <= 140 px at 720p via clip_text + ellipsis)
+	if _btn_era_pill != null:
+		var era_d: Dictionary = _resolve_active_era_dict()
+		var short_nm: String = str(era_d.get("short_name", era_d.get("name", ""))).strip_edges()
+		if short_nm == "":
+			short_nm = _gl("era_pill_default", "Great Compact")
+		var full_nm: String = str(era_d.get("name", short_nm)).strip_edges()
+		var era_hv: String = str(era_d.get("name_hv", "")).strip_edges()
+		var start_yr: int = int(era_d.get("start_year", 1200))
+		var yrs_act: int = maxi(0, int(era_d.get("years_active", maxi(0, _current_year - start_yr))))
+		_btn_era_pill.icon = _resolve_icon("badge_cat_era")
+		_btn_era_pill.text = short_nm
+		var pill_w: float = ERA_PILL_MAX_W_COMPACT if _compact else ERA_PILL_MAX_W_FULL
+		_btn_era_pill.custom_minimum_size = Vector2(pill_w, 36.0)
+		_btn_era_pill.size.x = minf(_btn_era_pill.size.x, pill_w)
+		_style_clock_button(_btn_era_pill, false, 6.0 if _compact else 8.0, icon_px)
+		_btn_era_pill.add_theme_font_size_override(&"font_size", 12 if _compact else 13)
+		_btn_era_pill.accessibility_name = _gl("era_pill_a11y", "Active Era: {name}. Click to open World Ledger.", {"name": full_nm})
+		var tip_title: String = full_nm
+		if era_hv != "" and era_hv.to_lower() != full_nm.to_lower():
+			tip_title = "%s (%s)" % [full_nm, era_hv]
+		var tip_fact: String = _gl("era_pill_tip_since", "Since Year {year} ({n} yr active) — Click to open World Ledger.", {"year": start_yr, "n": yrs_act})
+		var mod_lines: String = _format_era_modifiers_tip(era_d)
+		TooltipLayer.set_tip(
+			_btn_era_pill,
+			{
+				"id": "observer_dynamic_era_pill",
+				"title": tip_title,
+				"fact": tip_fact,
+				"summary": mod_lines if mod_lines != "" else str(era_d.get("desc", _gl("era_pill_tip_header", "Active Dynamic Age"))),
+			}
+		)
+
+	# OC12: Character Finder icon button (F)
+	if _btn_finder != null:
+		var show_finder: bool = bool(_state.get("show_finder_button", true))
+		_btn_finder.visible = show_finder
+		if show_finder:
+			_btn_finder.icon = _resolve_icon("badge_search_lens")
+			_btn_finder.text = ""
+			_btn_finder.custom_minimum_size = Vector2(36.0 if _compact else 40.0, 36.0)
+			_style_clock_button(_btn_finder, bool(_state.get("finder_open", false)), 5.0, icon_px)
+			_btn_finder.accessibility_name = _gl("finder_btn_a11y", "Character Finder (F)")
+			TooltipLayer.set_tip(
+				_btn_finder,
+				{
+					"id": "observer_character_finder_btn",
+					"title": _gl("finder_btn_title", "Character Finder (F)"),
+					"summary": _gl("finder_btn_tip", "Search living cultivators across the continent by realm, sect, trait, or active drama."),
+				}
+			)
+
+	# Watchlist (O) — compact "4/32" or full "Watch 4" with 18-22 px painted icon
 	_btn_watchlist.text = (
 		"%d/%d" % [watch_count, watch_cap]
 		if _compact
 		else _t("ui.observer.watch_short", {"n": watch_count}, "Watch {n}")
 	)
-	_btn_watchlist.custom_minimum_size = Vector2(68.0 if _compact else 98.0, 36.0)
-	_style_clock_button(_btn_watchlist, bool(_state.get("watchlist_open", false)), 6.0 if _compact else 8.0, icon_px)
+	_btn_watchlist.custom_minimum_size = Vector2(60.0 if _compact else 96.0, 36.0)
+	_style_clock_button(_btn_watchlist, bool(_state.get("watchlist_open", false)), 5.0 if _compact else 8.0, icon_px)
 	_btn_watchlist.accessibility_name = _t(
 		"ui.observer.watchlist_a11y",
 		{"n": watch_count, "cap": watch_cap},
@@ -830,15 +945,20 @@ func _apply_state_visuals() -> void:
 	)
 
 	# Compact Rating Freshness Chip (no redundant calendar date; top-right cartouche owns date)
+	# Keep clip_text = false so localized short labels (e.g. VI "Xếp hạng") never truncate at 1280x720.
 	var fresh_txt: String = _format_freshness(_state.get("rating_freshness", ""))
 	_btn_freshness_chip.text = (
 		_t("ui.observer.ratings_short", {}, "Ratings")
 		if _compact
 		else (fresh_txt if fresh_txt != "" else _t("ui.observer.ratings_preview", {}, "Rankings preview"))
 	)
-	_btn_freshness_chip.custom_minimum_size = Vector2(84.0 if _compact else 132.0, 36.0)
+	_btn_freshness_chip.clip_text = false
+	_btn_freshness_chip.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_btn_freshness_chip.custom_minimum_size = Vector2(96.0 if _compact else 132.0, 36.0)
 	_btn_freshness_chip.disabled = _busy
-	_style_clock_button(_btn_freshness_chip, false, 6.0 if _compact else 8.0, icon_px)
+	_style_clock_button(_btn_freshness_chip, false, 5.0 if _compact else 8.0, icon_px)
+	if _compact:
+		_btn_freshness_chip.add_theme_font_size_override(&"font_size", 12)
 	_btn_freshness_chip.accessibility_name = fresh_txt if fresh_txt != "" else _t("ui.observer.ratings_preview", {}, "Rankings preview")
 	if _busy:
 		TooltipLayer.set_tip(_btn_freshness_chip, busy_tip)
@@ -909,3 +1029,59 @@ func _refresh_run_until_popup_text() -> void:
 		{"cap": RUN_UNTIL_CAP_SEASONS},
 		"Runs at 10x speed. Stops automatically after a {cap}-season safety cap."
 	)
+
+
+func _resolve_active_era_dict() -> Dictionary:
+	var raw_era: Variant = _state.get("active_era", null)
+	var out: Dictionary = (raw_era as Dictionary).duplicate(true) if raw_era is Dictionary else {}
+	var arch_id: String = str(out.get("archetype_id", out.get("id", _state.get("active_era_id", _state.get("era_id", ""))))).strip_edges().to_lower()
+	var l: Loc = _loc()
+	if arch_id != "" and l != null:
+		var l_short: String = l.resolve_optional_data("dynamic_ages", arch_id, "short_name")
+		var l_name: String = l.resolve_optional_data("dynamic_ages", arch_id, "name")
+		var l_sub: String = l.resolve_optional_data("dynamic_ages", arch_id, "subtitle")
+		var l_desc: String = l.resolve_optional_data("dynamic_ages", arch_id, "desc")
+		var l_mod_sum: String = l.resolve_optional_data("dynamic_ages", arch_id, "modifier_summary")
+		if l_short != "":
+			out["short_name"] = l_short
+		if l_name != "":
+			out["name"] = l_name
+		if l_sub != "":
+			out["name_hv"] = l_sub
+		if l_desc != "":
+			out["desc"] = l_desc
+		if l_mod_sum != "":
+			out["modifier_summary"] = l_mod_sum
+	if str(out.get("short_name", "")).strip_edges() == "":
+		var fb_short: String = str(_state.get("era_short_name", _state.get("active_era_short_name", _state.get("era_name", _state.get("active_era_name", ""))))).strip_edges()
+		if fb_short != "":
+			out["short_name"] = fb_short
+	if str(out.get("name", "")).strip_edges() == "":
+		var fb_name: String = str(_state.get("era_name", _state.get("active_era_name", out.get("short_name", "")))).strip_edges()
+		if fb_name != "":
+			out["name"] = fb_name
+	return out
+
+
+func _format_era_modifiers_tip(era_d: Dictionary) -> String:
+	var mods_v: Variant = era_d.get("modifiers", null)
+	if mods_v is Dictionary and not (mods_v as Dictionary).is_empty():
+		var mods: Dictionary = mods_v as Dictionary
+		var keys: Array = mods.keys()
+		keys.sort()
+		var parts := PackedStringArray()
+		for raw_k in keys:
+			var mk: String = str(raw_k).strip_edges()
+			var mv: float = float(mods[raw_k])
+			if is_equal_approx(mv, 1.0):
+				continue
+			var pct: int = int(roundf((mv - 1.0) * 100.0))
+			if pct == 0:
+				continue
+			var fb: String = mk.trim_suffix("_mult").replace("_", " ").capitalize()
+			var lbl: String = _gl("era_mod_" + mk, fb)
+			var sign_s: String = "+" if pct > 0 else ""
+			parts.append("%s %s%d%%" % [lbl, sign_s, pct])
+		if not parts.is_empty():
+			return ", ".join(parts)
+	return str(era_d.get("modifier_summary", "")).strip_edges()

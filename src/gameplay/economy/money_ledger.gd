@@ -189,7 +189,12 @@ func _debit_npc_batch(recs: Array, amounts: PackedFloat64Array, skip_slot: Array
 		var have: float = _npc_purse_cur(rec, sync_dirty)
 		var n: float = minf(amt, maxf(0.0, have))
 		if n > 0.0:
-			rec["linh_thach"] = have - n
+			var new_v: float = have - n
+			rec["linh_thach"] = new_v
+			if db != null and (have >= 200.0) != (new_v >= 200.0):
+				var pid_v: Variant = rec.get("id", null)
+				if pid_v is String and (pid_v as String) != "":
+					db.mark_ag_purse_dirty(pid_v as String)
 			total += n
 	return total
 
@@ -215,7 +220,13 @@ func pay_out_npcs(from: String, recs: Array, amounts: PackedFloat64Array, cause:
 		var rec: Dictionary = recs[i]
 		if self_is_npc and is_same(rec, at[0]):
 			continue
-		rec["linh_thach"] = _npc_purse_cur(rec, sync_dirty) + n
+		var cur_v: float = _npc_purse_cur(rec, sync_dirty)
+		var new_v: float = cur_v + n
+		rec["linh_thach"] = new_v
+		if db != null and (cur_v >= 200.0) != (new_v >= 200.0):
+			var pid_v: Variant = rec.get("id", null)
+			if pid_v is String and (pid_v as String) != "":
+				db.mark_ag_purse_dirty(pid_v as String)
 		left -= n
 		moved += n
 	at[0][at[1]] = left
@@ -346,6 +357,50 @@ func burn(from: String, amount: float, cause: String) -> float:
 		b.player_net = float(b.player_net) - n
 	_books_unopened = false
 	return n
+
+
+## Batch-burns [param amounts] from NPC accounts [param pids] under [param cause], producing
+## bit-identical balances and `books.burned[cause]` accumulation as calling [method burn] per PID
+## while avoiding repeated `"npc:" + pid` allocations and `_books()` lookups.
+func burn_npc_batch(pids: PackedStringArray, amounts: PackedFloat64Array, cause: String) -> float:
+	if db == null or pids.is_empty():
+		return 0.0
+	var count: int = mini(pids.size(), amounts.size())
+	var people_tbl: Dictionary = db.table_view("people")
+	var has_dp: bool = db.has_dirty_purses()
+	var is_divine: bool = (cause == "divine" or cause == "god_spawn")
+	var b: Dictionary = _books()
+	var burned_map: Dictionary = b.burned
+	var burned_acc: float = float(burned_map.get(cause, 0.0))
+	var total_n: float = 0.0
+	for i in count:
+		var amount: float = amounts[i]
+		if not is_finite(amount) or amount <= 0.0:
+			continue
+		var pid: String = pids[i]
+		if pid == "":
+			continue
+		var pv: Variant = people_tbl.get(pid, null)
+		if typeof(pv) != TYPE_DICTIONARY:
+			continue
+		var p: Dictionary = pv as Dictionary
+		if has_dp:
+			db.sync_and_get_purse(pid)
+		var eff_amount: float = minf(amount, MAX_DIVINE_STONES_PER_OP) if is_divine else amount
+		var have: float = float(p.get("linh_thach", 0.0))
+		var n: float = minf(maxf(0.0, eff_amount), maxf(0.0, have))
+		if n <= 0.0:
+			continue
+		var new_v: float = have - n
+		p["linh_thach"] = new_v
+		if (have >= 200.0) != (new_v >= 200.0):
+			db.mark_ag_purse_dirty(pid)
+		burned_acc += n
+		total_n += n
+	if total_n > 0.0:
+		burned_map[cause] = burned_acc
+		_books_unopened = false
+	return total_n
 
 
 ## Burns many holders at once ([param takes]: [[holder, amount], ...], NPCs and sects, not the player), each capped at
@@ -633,8 +688,11 @@ func _books() -> Dictionary:
 
 
 func _slot(holder: String) -> Array:
-	if db.has_dirty_purses() and holder.begins_with("npc:"):
-		db.sync_purse(holder.substr(4))
+	if holder.begins_with("npc:"):
+		var npid: String = holder.substr(4)
+		if db.has_dirty_purses():
+			db.sync_purse(npid)
+		db.mark_ag_purse_dirty(npid)
 	var hit = _slots.get(holder)
 	if hit != null:
 		return hit

@@ -319,14 +319,14 @@ func test_detached_observer_z2_button_classification_8_shown_6_hidden() -> void:
 	var cls: Dictionary = _MapScreen.classify_z2_buttons(true)
 	var shown: Array = Array(cls.get("shown", []))
 	var hidden: Array = Array(cls.get("hidden", []))
-	assert_eq(shown.size(), 8, "Detached Observer Mode shows exactly 8 world/reference Z2 buttons")
+	assert_eq(shown.size(), 9, "Detached Observer Mode shows exactly 9 world/reference Z2 buttons (incl. Fd Character Finder)")
 	assert_eq(hidden.size(), 6, "Detached Observer Mode hides exactly 6 player-only Z2 buttons")
-	for exp_s in ["sect", "provinces", "rankings", "news", "places", "codex", "economy", "world_legends"]:
+	for exp_s in ["character_finder", "sect", "provinces", "rankings", "news", "places", "codex", "economy", "world_legends"]:
 		assert_true(shown.has(exp_s), "Z2 shown includes %s" % exp_s)
 	for exp_h in ["character", "inventory", "relationships", "quests", "dao_do", "abode"]:
 		assert_true(hidden.has(exp_h), "Z2 hidden includes %s" % exp_h)
 
-	# Verify live mounted Observer MapScreen applies exact 8 visible / 6 hidden Z2 button visibility
+	# Verify live mounted Observer MapScreen applies exact 9 visible / 6 hidden Z2 button visibility
 	var ms: Control = await _ensure_booted()
 	var vis_kinds: Array = []
 	var hid_kinds: Array = []
@@ -336,8 +336,8 @@ func test_detached_observer_z2_button_classification_8_shown_6_hidden() -> void:
 			vis_kinds.append(str(k))
 		else:
 			hid_kinds.append(str(k))
-	assert_eq(vis_kinds.size(), 8, "Live Observer MapScreen has exactly 8 visible Z2 buttons: %s" % str(vis_kinds))
-	for exp_s in ["sect", "provinces", "rankings", "news", "places", "codex", "economy", "world_legends"]:
+	assert_eq(vis_kinds.size(), 9, "Live Observer MapScreen has exactly 9 visible Z2 buttons: %s" % str(vis_kinds))
+	for exp_s in ["character_finder", "sect", "provinces", "rankings", "news", "places", "codex", "economy", "world_legends"]:
 		assert_true(vis_kinds.has(exp_s), "Live Observer Z2 button '%s' is visible" % exp_s)
 	for exp_h in ["character", "inventory", "relationships", "quests", "dao_do", "abode"]:
 		assert_true(hid_kinds.has(exp_h), "Live Observer Z2 button '%s' is hidden" % exp_h)

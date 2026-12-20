@@ -402,8 +402,15 @@ static func select_stage2a_finalists(
 
 
 ## Plans `T-2` `"m"` mirror wave tasks into [param batch] (`SeasonBatch`) for every `"announced"` auction at `fire_season == batch.season + 2`.
-static func plan_batch_mirrors(gd: GameData, db: WorldDB, batch: Variant, sheet_fn: Callable = Callable()) -> int:
-	var res: int = _Bidding.plan_batch_mirrors(gd, db, batch, sheet_fn)
+static func plan_batch_mirrors(
+	gd: GameData,
+	db: WorldDB,
+	batch: Variant,
+	sheet_fn: Callable = Callable(),
+	persistent_baseline_cache: Variant = null,
+	sig_fn: Callable = Callable()
+) -> int:
+	var res: int = _Bidding.plan_batch_mirrors(gd, db, batch, sheet_fn, persistent_baseline_cache, sig_fn)
 	_sync_cache_ids()
 	return res
 

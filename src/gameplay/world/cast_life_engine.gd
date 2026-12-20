@@ -177,7 +177,7 @@ static func tick_season(
 		return []
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
-	var st: Dictionary = _load_state(db)
+	var st: Dictionary = _load_state_live(db)
 	var logged_ids: Array = []
 	var war_pairs: Array = active_sect_wars(db)
 	var ctx := {
@@ -296,6 +296,21 @@ static func _empty_state() -> Dictionary:
 	return {"id": WORLD_STATE_ID, "scenario_history": {}, "courtships": {}, "arrivals": {}, "arrived_featured": []}
 
 
+static func _load_state_live(db: WorldDB) -> Dictionary:
+	var rec: Dictionary = db.get_record("world", WORLD_STATE_ID)
+	if rec.is_empty():
+		return _empty_state()
+	if not (rec.get("scenario_history") is Dictionary):
+		rec["scenario_history"] = {}
+	if not (rec.get("courtships") is Dictionary):
+		rec["courtships"] = {}
+	if not (rec.get("arrivals") is Dictionary):
+		rec["arrivals"] = {}
+	if not (rec.get("arrived_featured") is Array):
+		rec["arrived_featured"] = []
+	return rec
+
+
 static func _load_state(db: WorldDB) -> Dictionary:
 	var rec: Dictionary = db.get_record("world", WORLD_STATE_ID)
 	if rec.is_empty():
@@ -383,12 +398,20 @@ static func _build_indices(db: WorldDB, gd: GameData) -> Dictionary:
 		cast_by_key = entry["cast_by_key"] as Dictionary
 		var prev_n: int = int(entry["n_people"])
 		if cur_people > prev_n:
-			var pkeys: Array = ppl_tbl.keys()
-			for i in range(prev_n, cur_people):
-				var rec: Dictionary = ppl_tbl[pkeys[i]] as Dictionary
-				var ck_v: Variant = rec.get("cast_key", null)
-				if ck_v is String and not (ck_v as String).is_empty() and not cast_by_key.has(ck_v):
-					cast_by_key[ck_v] = str(rec.get("id", ""))
+			var s_recs: Array = db.slot_records_view()
+			if s_recs.size() == cur_people:
+				for i in range(prev_n, cur_people):
+					var rec: Dictionary = s_recs[i] as Dictionary
+					var ck_v: Variant = rec.get("cast_key", null)
+					if ck_v is String and not (ck_v as String).is_empty() and not cast_by_key.has(ck_v):
+						cast_by_key[ck_v] = str(rec.get("id", ""))
+			else:
+				var pkeys: Array = ppl_tbl.keys()
+				for i in range(prev_n, cur_people):
+					var rec: Dictionary = ppl_tbl[pkeys[i]] as Dictionary
+					var ck_v: Variant = rec.get("cast_key", null)
+					if ck_v is String and not (ck_v as String).is_empty() and not cast_by_key.has(ck_v):
+						cast_by_key[ck_v] = str(rec.get("id", ""))
 			entry["n_people"] = cur_people
 	else:
 		cast_by_key = {}
@@ -1749,6 +1772,8 @@ static func _match_scenario_actors(
 	for c0_v in pool0:
 		var a0: Dictionary = c0_v as Dictionary
 		var pid0: String = str(a0.pid)
+		var a0_reg: String = str(a0.region_id)
+		var a0_sid: String = str(a0.sect_id)
 		var a0_tie_others: Array = []
 		if any_slot_needs_tie:
 			var cached_to: Variant = ties_others_cache.get(pid0, null)
@@ -1782,6 +1807,11 @@ static func _match_scenario_actors(
 			if slot_needs_tie[s_i]:
 				var pos_map: Dictionary = slot_pos_by_pid[s_i] as Dictionary
 				var upool: Array = unary_pools[s_i] as Array
+				var check_sr_tie: bool = same_region_sc and a0_reg != ""
+				var check_ss_tie: bool = slot_by_sect[s_i] != null
+				if check_ss_tie and a0_sid == "":
+					feasible = false
+					break
 				var hit_indices: Array[int] = []
 				for pair_to in a0_tie_others:
 					var pa_arr: Array = pair_to as Array
@@ -1789,9 +1819,14 @@ static func _match_scenario_actors(
 					var pi_v: Variant = pos_map.get(other_pid, null)
 					if pi_v == null:
 						continue
+					var pi_i: int = int(pi_v)
+					if check_sr_tie and str((upool[pi_i] as Dictionary).region_id) != a0_reg:
+						continue
+					if check_ss_tie and str((upool[pi_i] as Dictionary).sect_id) != a0_sid:
+						continue
 					if not _matches_parsed_tie_tokens_rec(ties_cfg_sc, ties_on_sc, pa_arr[1] as Dictionary, pid0, ptoks, abs_season):
 						continue
-					hit_indices.append(int(pi_v))
+					hit_indices.append(pi_i)
 				if hit_indices.is_empty():
 					feasible = false
 					break
@@ -2061,7 +2096,12 @@ static func _matches_parsed_tie_tokens_rec(
 			if not ties_on:
 				return false
 			var sv: Variant = rec.get("soft", null)
-			if not (sv is Dictionary) or (sv as Dictionary).get("kind") != pt[1]:
+			if not (sv is Dictionary):
+				return false
+			var sd0: Dictionary = sv as Dictionary
+			if sd0.get("kind") != pt[1]:
+				return false
+			if pt[1] != "enmity" and int(sd0.get("s", 0)) <= 0:
 				return false
 			if Ties.soft_s(ties_cfg, rec, pid0, abs_season) <= 0:
 				return false
@@ -2069,7 +2109,12 @@ static func _matches_parsed_tie_tokens_rec(
 			if not ties_on:
 				return false
 			var sv4: Variant = rec.get("soft", null)
-			if not (sv4 is Dictionary) or (sv4 as Dictionary).get("kind") != pt[1]:
+			if not (sv4 is Dictionary):
+				return false
+			var sd4: Dictionary = sv4 as Dictionary
+			if sd4.get("kind") != pt[1]:
+				return false
+			if float(int(sd4.get("s", 0))) / 100.0 < float(pt[2]):
 				return false
 			if float(Ties.soft_s(ties_cfg, rec, pid0, abs_season)) / 100.0 < float(pt[2]):
 				return false

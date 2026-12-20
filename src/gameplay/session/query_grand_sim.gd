@@ -345,7 +345,11 @@ static func find_characters(
 			has_dirty_age = s.db.has_dirty_ages()
 			if has_dirty_age:
 				s2_ages = s.db.s2_age_view()
-				s2_dirty = s.db.get("_s2_age_dirty") as PackedByteArray
+				var raw_d_age: Variant = s.db.get("_s2_age_dirty")
+				if raw_d_age is PackedByteArray:
+					s2_dirty = raw_d_age as PackedByteArray
+				else:
+					has_dirty_age = false
 				pslot = s.db.person_slots_view()
 
 		var is_top_titans: bool = preset == "top_titans"
@@ -560,7 +564,10 @@ static func find_characters(
 	var rl_sz: int = realm_lifespans.size()
 	var has_dirty_age_r: bool = s.db.has_dirty_ages()
 	var s2_ages_r: PackedFloat64Array = s.db.s2_age_view() if has_dirty_age_r else PackedFloat64Array()
-	var s2_dirty_r: PackedByteArray = (s.db.get("_s2_age_dirty") as PackedByteArray) if has_dirty_age_r else PackedByteArray()
+	var raw_d_age_r: Variant = s.db.get("_s2_age_dirty") if has_dirty_age_r else null
+	var s2_dirty_r: PackedByteArray = (raw_d_age_r as PackedByteArray) if (raw_d_age_r is PackedByteArray) else PackedByteArray()
+	if has_dirty_age_r and s2_dirty_r.is_empty():
+		has_dirty_age_r = false
 	var pslot_r: Dictionary = s.db.person_slots_view() if has_dirty_age_r else {}
 	var is_vi_fc: bool = locale_code.begins_with("vi")
 	var loose_label: String = _l10n_t(provider, "ui.sect.loose", "Tán Tu" if is_vi_fc else "Loose")
@@ -984,10 +991,11 @@ static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}
 	var provider: Object = _QCommon._active_l10n_provider(loc_opt if loc_opt is Object else null)
 	var locale_code: String = _resolve_locale(opts, provider)
 	var is_vi: bool = locale_code.begins_with("vi")
+	var is_cb: bool = bool(opts.get("colorblind", opts.get("cb", false)))
 
 	var cache: Dictionary = _session_cache(s)
 	var lens_cache: Dictionary = cache["lenses"] as Dictionary
-	var cache_key: String = "%s|%d|%s" % [clean_lens, 1 if omniscient else 0, locale_code]
+	var cache_key: String = "%s|%d|%s|%d" % [clean_lens, 1 if omniscient else 0, locale_code, 1 if is_cb else 0]
 	var hit_v: Variant = lens_cache.get(cache_key, null)
 	if hit_v is Dictionary:
 		return (hit_v as Dictionary).duplicate(true)
@@ -995,13 +1003,13 @@ static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}
 	var out: Dictionary
 	match clean_lens:
 		"sect_realms":
-			out = _build_lens_sect_realms(s, omniscient, is_vi)
+			out = _build_lens_sect_realms(s, cache, omniscient, provider, locale_code, is_cb)
 		"live_dramas":
-			out = _build_lens_live_dramas(s, omniscient, provider, locale_code, is_vi)
+			out = _build_lens_live_dramas(s, cache, omniscient, provider, locale_code, is_vi, is_cb)
 		"titans_relics":
-			out = _build_lens_titans_relics(s, omniscient, is_vi)
+			out = _build_lens_titans_relics(s, cache, omniscient, provider, locale_code, is_cb)
 		"legacy_ruins":
-			out = _build_lens_legacy_ruins(s, cache, omniscient, provider, locale_code, is_vi)
+			out = _build_lens_legacy_ruins(s, cache, omniscient, provider, locale_code, is_vi, is_cb)
 		_:
 			out = {
 				"lens_id": clean_lens,
@@ -1014,7 +1022,13 @@ static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}
 	return out.duplicate(true)
 
 
-static func _build_lens_sect_realms(s: GameSession, omniscient: bool, is_vi: bool) -> Dictionary:
+static func _lens_color(normal_hex: String, cb_hex: String, is_cb: bool) -> Color:
+	return Color(cb_hex) if is_cb else Color(normal_hex)
+
+
+static func _build_lens_sect_realms(
+	s: GameSession, cache: Dictionary, omniscient: bool, provider: Object, locale_code: String, is_cb: bool
+) -> Dictionary:
 	var db: WorldDB = s.db
 	var sects_tbl: Dictionary = db.table_view("sects")
 	var regions_tbl: Dictionary = db.table_view("regions")
@@ -1116,10 +1130,13 @@ static func _build_lens_sect_realms(s: GameSession, omniscient: bool, is_vi: boo
 			continue
 		seen_leg[gsid2] = true
 		var rnk2: int = int((rv2 as Dictionary).get("rank", gi2 + 1))
+		var g_col: Color = sect_color_by_id.get(gsid2, _sect_color_for_id(gsid2)) as Color
 		legend.append({
 			"id": gsid2,
 			"label": "#%d %s" % [rnk2, str(sect_name_by_id.get(gsid2, gsid2))],
-			"color": sect_color_by_id.get(gsid2, _sect_color_for_id(gsid2)),
+			"label_key": "ui.map_lens.legend.great_power",
+			"color": g_col,
+			"cb_color": g_col,
 			"pin_kind": "great_power",
 		})
 	if legend.size() < 10:
@@ -1137,17 +1154,24 @@ static func _build_lens_sect_realms(s: GameSession, omniscient: bool, is_vi: boo
 		for esid in extra_sids:
 			if legend.size() >= 10:
 				break
+			var e_col: Color = sect_color_by_id.get(esid, _sect_color_for_id(esid)) as Color
 			legend.append({
 				"id": esid,
 				"label": str(sect_name_by_id.get(esid, esid)),
-				"color": sect_color_by_id.get(esid, _sect_color_for_id(esid)),
+				"label_key": "ui.map_lens.legend.sect_territory",
+				"color": e_col,
+				"cb_color": e_col,
 				"pin_kind": "sect_seat",
 			})
 	if legend.is_empty():
 		legend.append({
 			"id": "sect_realms",
-			"label": "Cương Thổ Tông Môn" if is_vi else "Sect Realms",
-			"color": Color("#005F99"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.sect_territory", "Sect Territory", "Cương Vực Tông Môn"
+			),
+			"label_key": "ui.map_lens.legend.sect_territory",
+			"color": _lens_color("#247BA0", "#56B4E9", is_cb),
+			"cb_color": Color("#56B4E9"),
 			"pin_kind": "great_power",
 		})
 
@@ -1160,7 +1184,7 @@ static func _build_lens_sect_realms(s: GameSession, omniscient: bool, is_vi: boo
 
 
 static func _build_lens_live_dramas(
-	s: GameSession, omniscient: bool, provider: Object, locale_code: String, is_vi: bool
+	s: GameSession, cache: Dictionary, omniscient: bool, provider: Object, locale_code: String, is_vi: bool, is_cb: bool
 ) -> Dictionary:
 	var db: WorldDB = s.db
 	var people_tbl: Dictionary = db.table_view("people")
@@ -1202,7 +1226,11 @@ static func _build_lens_live_dramas(
 			continue
 		var stg: int = clampi(int(arc.get("stage", 1)), 1, 4)
 		var sc: float = clampf(float(stg) * 0.25, 0.25, 1.0)
-		var tint_c: Color = Color("#C23B22") if stg >= 3 else Color("#9A6300")
+		var tint_c: Color = (
+			_lens_color("#C93B2B", "#D55E00", is_cb)
+			if stg >= 3
+			else _lens_color("#D48A1E", "#E69F00", is_cb)
+		)
 		var fam: String = str(arc.get("family", "")).strip_edges().to_lower()
 		var lbl: String = _format_arc_short_label({"family": fam, "stage": stg, "title": str(arc.get("title", ""))}, prose_bank, is_vi)
 		_merge_lens_pin(places_out, pl_id, tint_c, sc, "arc", aid, lbl, 3)
@@ -1230,7 +1258,7 @@ static func _build_lens_live_dramas(
 				continue
 			if not omniscient and not _place_visible_fast(places_tbl[hq_id] as Dictionary, hq_id, know, p_loc):
 				continue
-			_merge_lens_pin(places_out, hq_id, Color("#84191B"), 0.85, "war", wid, wlbl, 2)
+			_merge_lens_pin(places_out, hq_id, _lens_color("#84191B", "#D55E00", is_cb), 0.85, "war", wid, wlbl, 2)
 
 	# 3. Active 2-Beat Personal Milestones (`agent.milestone`).
 	var living_src: Array = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
@@ -1254,7 +1282,7 @@ static func _build_lens_live_dramas(
 		var pid_m: String = str(p.get("id", ""))
 		var pname_m: String = str(p.get("name", pid_m))
 		var mlbl: String = "%s · %s" % [pname_m, _format_milestone_short_label(msd, now_s, prose_bank, is_vi)]
-		_merge_lens_pin(places_out, pl_m, Color("#005F99"), 0.55, "milestone", pid_m, mlbl, 1)
+		_merge_lens_pin(places_out, pl_m, _lens_color("#1D6FA5", "#0072B2", is_cb), 0.55, "milestone", pid_m, mlbl, 1)
 
 	for k in places_out:
 		(places_out[k] as Dictionary).erase("_prio")
@@ -1262,20 +1290,42 @@ static func _build_lens_live_dramas(
 	var legend: Array[Dictionary] = [
 		{
 			"id": "arc",
-			"label": "Nhân Duyên Đang Diễn Ra" if is_vi else "Active Emergent Arc",
-			"color": Color("#C23B22"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.active_arc", "Active Drama Arc", "Biến Cố Đang Diễn Ra"
+			),
+			"label_key": "ui.map_lens.legend.active_arc",
+			"color": _lens_color("#C93B2B", "#D55E00", is_cb),
+			"cb_color": Color("#D55E00"),
 			"pin_kind": "arc",
 		},
 		{
+			"id": "duel_hotspot",
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.duel_hotspot", "Duel Hotspot", "Điểm Nóng Tỷ Thí"
+			),
+			"label_key": "ui.map_lens.legend.duel_hotspot",
+			"color": _lens_color("#D48A1E", "#E69F00", is_cb),
+			"cb_color": Color("#E69F00"),
+			"pin_kind": "duel_hotspot",
+		},
+		{
 			"id": "war",
-			"label": "Chiến Tuyến Tông Môn" if is_vi else "Active Sect War Front",
-			"color": Color("#84191B"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "pin_war", "Active Sect War Front", "Chiến Tuyến Tông Môn"
+			),
+			"label_key": "pin_war",
+			"color": _lens_color("#84191B", "#D55E00", is_cb),
+			"cb_color": Color("#D55E00"),
 			"pin_kind": "war",
 		},
 		{
 			"id": "milestone",
-			"label": "Hoài Bão Cá Nhân" if is_vi else "Personal Ambition",
-			"color": Color("#005F99"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.active_milestone", "Active Ambition", "Hoài Bão Đang Theo Đuổi"
+			),
+			"label_key": "ui.map_lens.legend.active_milestone",
+			"color": _lens_color("#1D6FA5", "#0072B2", is_cb),
+			"cb_color": Color("#0072B2"),
 			"pin_kind": "milestone",
 		},
 	]
@@ -1287,7 +1337,9 @@ static func _build_lens_live_dramas(
 	}
 
 
-static func _build_lens_titans_relics(s: GameSession, omniscient: bool, is_vi: bool) -> Dictionary:
+static func _build_lens_titans_relics(
+	s: GameSession, cache: Dictionary, omniscient: bool, provider: Object, locale_code: String, is_cb: bool
+) -> Dictionary:
 	var db: WorldDB = s.db
 	var people_tbl: Dictionary = db.table_view("people")
 	var places_tbl: Dictionary = db.table_view("places")
@@ -1313,9 +1365,9 @@ static func _build_lens_titans_relics(s: GameSession, omniscient: bool, is_vi: b
 		var pid: String = str(p.get("id", ""))
 		var pname: String = str(p.get("name", pid))
 		if r_idx >= 4:
-			_merge_lens_pin(places_out, pl_id, Color("#9A6300"), 1.0, "ht_titan", pid, pname, 4)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#D48A1E", "#E69F00", is_cb), 1.0, "ht_titan", pid, pname, 4)
 		else:
-			_merge_lens_pin(places_out, pl_id, Color("#5E3E78"), 0.75, "na_titan", pid, pname, 2)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#6E4898", "#CC79A7", is_cb), 0.75, "na_titan", pid, pname, 2)
 
 	# 2. Unowned map relic lures + legendary/named/divine relics.
 	for raw_iid in items_tbl:
@@ -1345,7 +1397,7 @@ static func _build_lens_titans_relics(s: GameSession, omniscient: bool, is_vi: b
 		var iname: String = str(it.get("name", it.get("named", iid))).strip_edges()
 		var r_prio: int = 3 if is_unowned_lure else 1
 		var r_score: float = 0.9 if is_unowned_lure else 0.65
-		_merge_lens_pin(places_out, pl_r, Color("#007B5F"), r_score, "relic", iid, iname, r_prio)
+		_merge_lens_pin(places_out, pl_r, _lens_color("#1E8E68", "#009E73", is_cb), r_score, "relic", iid, iname, r_prio)
 
 	for k in places_out:
 		(places_out[k] as Dictionary).erase("_prio")
@@ -1353,21 +1405,43 @@ static func _build_lens_titans_relics(s: GameSession, omniscient: bool, is_vi: b
 	var legend: Array[Dictionary] = [
 		{
 			"id": "ht_titan",
-			"label": "Hóa Thần Đại Năng" if is_vi else "Soul Formation Titan",
-			"color": Color("#9A6300"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.soul_formation_titan", "Deity Transformation Titan", "Hóa Thần Cự Phách"
+			),
+			"label_key": "ui.map_lens.legend.soul_formation_titan",
+			"color": _lens_color("#D48A1E", "#E69F00", is_cb),
+			"cb_color": Color("#E69F00"),
 			"pin_kind": "ht_titan",
 		},
 		{
 			"id": "na_titan",
-			"label": "Nguyên Anh Lão Tổ" if is_vi else "Nascent Soul Titan",
-			"color": Color("#5E3E78"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.nascent_soul", "Nascent Soul", "Nguyên Anh"
+			),
+			"label_key": "ui.map_lens.legend.nascent_soul",
+			"color": _lens_color("#6E4898", "#CC79A7", is_cb),
+			"cb_color": Color("#CC79A7"),
 			"pin_kind": "na_titan",
 		},
 		{
 			"id": "relic",
-			"label": "Thần Bảo & Di Vật" if is_vi else "Legendary Relic / Lure",
-			"color": Color("#007B5F"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.legendary_relic", "Legendary Relic", "Chí Bảo Truyền Thế"
+			),
+			"label_key": "ui.map_lens.legend.legendary_relic",
+			"color": _lens_color("#1E8E68", "#009E73", is_cb),
+			"cb_color": Color("#009E73"),
 			"pin_kind": "relic",
+		},
+		{
+			"id": "relic_lure",
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.relic_lure", "Relic Lure", "Mồi Nhử Bảo Vật"
+			),
+			"label_key": "ui.map_lens.legend.relic_lure",
+			"color": _lens_color("#1E8E68", "#009E73", is_cb),
+			"cb_color": Color("#009E73"),
+			"pin_kind": "relic_lure",
 		},
 	]
 	return {
@@ -1379,7 +1453,7 @@ static func _build_lens_titans_relics(s: GameSession, omniscient: bool, is_vi: b
 
 
 static func _build_lens_legacy_ruins(
-	s: GameSession, cache: Dictionary, omniscient: bool, provider: Object, locale_code: String, is_vi: bool
+	s: GameSession, cache: Dictionary, omniscient: bool, provider: Object, locale_code: String, is_vi: bool, is_cb: bool
 ) -> Dictionary:
 	var db: WorldDB = s.db
 	var places_tbl: Dictionary = db.table_view("places")
@@ -1426,10 +1500,15 @@ static func _build_lens_legacy_ruins(
 		var src_pname: String = str((people_tbl.get(src_pid, {}) as Dictionary).get("name", src_pid)) if src_pid != "" and people_tbl.get(src_pid) is Dictionary else ""
 		var rkind: String = _normalize_ruin_kind(str(ru.get("kind", "sect_fall")))
 		var rlbl: String = _localized_ruin_title(ru, pname, src_sname, src_pname, rkind, is_vi, da_l10n)
-		var col: Color = Color("#8F3A73") if rstatus == "ruined" else Color("#6B4C2A")
+		var col: Color = (
+			_lens_color("#84191B", "#D55E00", is_cb)
+			if rstatus == "ruined"
+			else _lens_color("#8E6B3E", "#F0E442", is_cb)
+		)
+		var rpin: String = "ruin" if rstatus == "ruined" else "scarred_landmark"
 		var sc: float = 1.0 if rkind in ["sect_fall", "ht_fall", "god_shatter"] else 0.75
 		ruin_pin_places[rpid] = true
-		_merge_lens_pin(places_out, rpid, col, sc, "ruin", rid, rlbl, 3)
+		_merge_lens_pin(places_out, rpid, col, sc, rpin, rid, rlbl, 3)
 
 	# Fallback scan for legacy/place-only ruined landmarks — NEVER re-pin evicted (`map_active == false`) ruins.
 	for raw_pid in places_tbl:
@@ -1448,8 +1527,13 @@ static func _build_lens_legacy_ruins(
 		if not omniscient and not _place_visible_fast(p, pid, know, p_loc):
 			continue
 		ruin_pin_places[pid] = true
-		var col2: Color = Color("#8F3A73") if st_s == "ruined" else Color("#6B4C2A")
-		_merge_lens_pin(places_out, pid, col2, 0.85, "ruin", pid, str(p.get("name", pid)), 3)
+		var col2: Color = (
+			_lens_color("#84191B", "#D55E00", is_cb)
+			if st_s == "ruined"
+			else _lens_color("#8E6B3E", "#F0E442", is_cb)
+		)
+		var rpin2: String = "ruin" if st_s == "ruined" else "scarred_landmark"
+		_merge_lens_pin(places_out, pid, col2, 0.85, rpin2, pid, str(p.get("name", pid)), 3)
 
 	# 2. Ancestral Dao Lineage seats (`w_world_ledgers.dao_lineages`).
 	var lins_raw: Dictionary = w_led.get("dao_lineages", {}) as Dictionary if w_led.get("dao_lineages") is Dictionary else {}
@@ -1476,7 +1560,7 @@ static func _build_lens_legacy_ruins(
 			continue
 		var r_tier: int = clampi(int(ld.get("renown", 0)), 0, 3)
 		var l_lbl: String = _localized_lineage_name(ld, fname, prose_bank, is_vi)
-		_merge_lens_pin(places_out, seat_pl, Color("#005F99"), clampf(float(r_tier + 1) * 0.25, 0.25, 1.0), "lineage_seat", lid, l_lbl, 1)
+		_merge_lens_pin(places_out, seat_pl, _lens_color("#247BA0", "#56B4E9", is_cb), clampf(float(r_tier + 1) * 0.25, 0.25, 1.0), "lineage_seat", lid, l_lbl, 1)
 
 	for k in places_out:
 		(places_out[k] as Dictionary).erase("_prio")
@@ -1484,14 +1568,32 @@ static func _build_lens_legacy_ruins(
 	var legend: Array[Dictionary] = [
 		{
 			"id": "ruin",
-			"label": "Di Tích & Cổ Chiến Trường" if is_vi else "Permanent Ruin / Landmark",
-			"color": Color("#8F3A73"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.permanent_ruin", "Permanent Ruin", "Di Tích Vĩnh Viễn"
+			),
+			"label_key": "ui.map_lens.legend.permanent_ruin",
+			"color": _lens_color("#84191B", "#D55E00", is_cb),
+			"cb_color": Color("#D55E00"),
 			"pin_kind": "ruin",
 		},
 		{
+			"id": "scarred_landmark",
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.scarred_landmark", "Scarred Landmark", "Chiến Tích Cổ Xưa"
+			),
+			"label_key": "ui.map_lens.legend.scarred_landmark",
+			"color": _lens_color("#8E6B3E", "#F0E442", is_cb),
+			"cb_color": Color("#F0E442"),
+			"pin_kind": "scarred_landmark",
+		},
+		{
 			"id": "lineage_seat",
-			"label": "Tổ Địa Đạo Thống" if is_vi else "Ancestral Dao Lineage Seat",
-			"color": Color("#005F99"),
+			"label": _lens_legend_label(
+				cache, provider, locale_code, "ui.map_lens.legend.lineage_seat", "Dao Lineage Seat", "Tổ Đình Đạo Thống"
+			),
+			"label_key": "ui.map_lens.legend.lineage_seat",
+			"color": _lens_color("#247BA0", "#56B4E9", is_cb),
+			"cb_color": Color("#56B4E9"),
 			"pin_kind": "lineage_seat",
 		},
 	]
@@ -1613,6 +1715,19 @@ static func character_biography_v2(
 		slots["mem_kind"] = m_kind
 		slots["kind"] = m_kind
 		slots["realm_index"] = realm_idx
+		if not slots.has("target"):
+			for cand_k in ["other_name", "other", "other_id", "partner_name", "partner", "partner_id", "target_id"]:
+				if not slots.has(cand_k):
+					continue
+				var cv: String = str(slots[cand_k]).strip_edges()
+				if cv == "":
+					continue
+				if people_tbl.get(cv) is Dictionary:
+					slots["target"] = str((people_tbl[cv] as Dictionary).get("name", cv))
+					break
+				elif not cand_k.ends_with("_id"):
+					slots["target"] = cv
+					break
 		if m_ref != "":
 			if people_tbl.get(m_ref) is Dictionary and not slots.has("target"):
 				slots["target"] = str((people_tbl[m_ref] as Dictionary).get("name", m_ref))
@@ -1804,45 +1919,91 @@ static func _get_or_build_character_index(
 	var valid_realm := PackedByteArray()
 	var out_n: int = 0
 
+	var raw_flags: Variant = db.get("_s2_flags")
+	var raw_realm: Variant = db.get("_s2_realm")
+	var realm_is_i32: bool = raw_realm is PackedInt32Array
+	var realm_is_u8: bool = raw_realm is PackedByteArray
 	var can_use_soa: bool = (
 		use_living_fast
 		and db.are_person_slots_ready()
 		and bool(db.get("_s2_soa_ready"))
 		and bool(db.get("_living_slots_ok"))
+		and raw_flags is PackedByteArray
+		and (realm_is_i32 or realm_is_u8)
 	)
 	if can_use_soa:
 		recs = db.slot_records_view()
+		var cap_soa_chk: int = recs.size()
+		var s2_flags_chk: PackedByteArray = raw_flags as PackedByteArray
+		var realm_sz_chk: int = (
+			(raw_realm as PackedInt32Array).size()
+			if realm_is_i32
+			else (raw_realm as PackedByteArray).size()
+		)
+		if s2_flags_chk.size() < cap_soa_chk or realm_sz_chk < cap_soa_chk:
+			can_use_soa = false
+	if can_use_soa:
 		var cap_soa: int = recs.size()
 		valid_realm.resize(cap_soa)
 		valid_realm.fill(255)
 		var lslots: PackedInt32Array = db.living_slots_view()
-		var s2_flags: PackedByteArray = db.get("_s2_flags") as PackedByteArray
-		var s2_realm: PackedByteArray = db.get("_s2_realm") as PackedByteArray
-		for sl in lslots:
-			var fl: int = s2_flags[sl]
-			if (fl & WorldDB.S2_FLAG_ALIVE) == 0 or (fl & WorldDB.S2_FLAG_IS_BEAST) != 0:
-				continue
-			var r_idx: int = s2_realm[sl]
-			if r_idx == 0:
-				b0.append(sl)
-				valid_realm[sl] = 0
-			elif r_idx == 1:
-				b1.append(sl)
-				valid_realm[sl] = 1
-			elif r_idx == 2:
-				b2.append(sl)
-				valid_realm[sl] = 2
-			elif r_idx == 3:
-				b3.append(sl)
-				valid_realm[sl] = 3
-			elif r_idx == 4:
-				b4.append(sl)
-				valid_realm[sl] = 4
-			else:
-				var rc: int = 7 if r_idx > 7 else r_idx
-				(buckets[rc] as Array).append(sl)
-				valid_realm[sl] = rc
-			out_n += 1
+		var s2_flags: PackedByteArray = raw_flags as PackedByteArray
+		if realm_is_i32:
+			var s2_realm_i32: PackedInt32Array = raw_realm as PackedInt32Array
+			for sl in lslots:
+				if sl < 0 or sl >= cap_soa:
+					continue
+				var fl: int = s2_flags[sl]
+				if (fl & WorldDB.S2_FLAG_ALIVE) == 0 or (fl & WorldDB.S2_FLAG_IS_BEAST) != 0:
+					continue
+				var r_idx: int = clampi(s2_realm_i32[sl], 0, 7)
+				if r_idx == 0:
+					b0.append(sl)
+					valid_realm[sl] = 0
+				elif r_idx == 1:
+					b1.append(sl)
+					valid_realm[sl] = 1
+				elif r_idx == 2:
+					b2.append(sl)
+					valid_realm[sl] = 2
+				elif r_idx == 3:
+					b3.append(sl)
+					valid_realm[sl] = 3
+				elif r_idx == 4:
+					b4.append(sl)
+					valid_realm[sl] = 4
+				else:
+					(buckets[r_idx] as Array).append(sl)
+					valid_realm[sl] = r_idx
+				out_n += 1
+		else:
+			var s2_realm_u8: PackedByteArray = raw_realm as PackedByteArray
+			for sl in lslots:
+				if sl < 0 or sl >= cap_soa:
+					continue
+				var fl: int = s2_flags[sl]
+				if (fl & WorldDB.S2_FLAG_ALIVE) == 0 or (fl & WorldDB.S2_FLAG_IS_BEAST) != 0:
+					continue
+				var r_idx: int = clampi(int(s2_realm_u8[sl]), 0, 7)
+				if r_idx == 0:
+					b0.append(sl)
+					valid_realm[sl] = 0
+				elif r_idx == 1:
+					b1.append(sl)
+					valid_realm[sl] = 1
+				elif r_idx == 2:
+					b2.append(sl)
+					valid_realm[sl] = 2
+				elif r_idx == 3:
+					b3.append(sl)
+					valid_realm[sl] = 3
+				elif r_idx == 4:
+					b4.append(sl)
+					valid_realm[sl] = 4
+				else:
+					(buckets[r_idx] as Array).append(sl)
+					valid_realm[sl] = r_idx
+				out_n += 1
 	else:
 		var src_tbl: Dictionary = db.living_table_view() if use_living_fast else db.table_view("people")
 		recs = src_tbl.values()
@@ -2703,6 +2864,79 @@ static func _load_dynamic_ages_l10n(cache: Dictionary, provider: Object, locale_
 					break
 	cache[ckey] = recs
 	return recs
+
+
+static func _load_map_lenses_l10n(cache: Dictionary, provider: Object, locale_code: String) -> Dictionary:
+	var backing: String = "en"
+	if locale_code == "en_pseudo":
+		backing = "en"
+	elif locale_code.begins_with("vi"):
+		backing = "vi"
+	elif locale_code.begins_with("en"):
+		backing = "en"
+	elif locale_code != "":
+		backing = locale_code.get_slice("_", 0).get_slice("-", 0)
+	var ckey: String = "l10n_map_lenses_v2_" + backing
+	var cached_v: Variant = cache.get(ckey, null)
+	if cached_v is Dictionary:
+		return cached_v as Dictionary
+	var recs: Dictionary = {}
+	if provider != null and provider.has_method(&"load_overlay_document"):
+		var doc_v: Variant = provider.call(&"load_overlay_document", "map_lenses_v2", backing)
+		if doc_v is Dictionary and (doc_v as Dictionary).get("records") is Dictionary:
+			recs = (doc_v as Dictionary)["records"] as Dictionary
+	if recs.is_empty():
+		var try_locs: Array[String] = [backing]
+		if backing != "en":
+			try_locs.append("en")
+		for code in try_locs:
+			var path: String = "res://assets/data/l10n/%s/map_lenses_v2.json" % code
+			if FileAccess.file_exists(path):
+				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+				if parsed is Dictionary and (parsed as Dictionary).get("records") is Dictionary:
+					recs = (parsed as Dictionary)["records"] as Dictionary
+					break
+	cache[ckey] = recs
+	return recs
+
+
+static func _lens_legend_label(
+	cache: Dictionary,
+	provider: Object,
+	locale_code: String,
+	key: String,
+	fallback_en: String,
+	fallback_vi: String
+) -> String:
+	var is_pseudo: bool = locale_code == "en_pseudo"
+	var recs: Dictionary = _load_map_lenses_l10n(cache, provider, locale_code)
+	var rec_v: Variant = recs.get(key, null)
+	var hit: String = ""
+	if rec_v is Dictionary:
+		hit = str((rec_v as Dictionary).get("name", (rec_v as Dictionary).get("label", ""))).strip_edges()
+	elif rec_v is String:
+		hit = str(rec_v).strip_edges()
+	if hit == "" and provider != null and provider.has_method(&"t"):
+		var active_loc: String = (
+			str(provider.call(&"active_locale")).strip_edges().to_lower()
+			if provider.has_method(&"active_locale")
+			else ""
+		)
+		var want_lang: String = locale_code.to_lower().get_slice("_", 0).get_slice("-", 0)
+		var active_lang: String = active_loc.get_slice("_", 0).get_slice("-", 0)
+		if active_loc == "" or active_lang == want_lang or (is_pseudo and active_loc == "en_pseudo"):
+			var has_k: bool = (
+				bool(provider.call(&"has_key", key)) if provider.has_method(&"has_key") else true
+			)
+			if has_k:
+				var t_val: String = str(provider.call(&"t", key)).strip_edges()
+				if t_val != "" and t_val != key and not t_val.begins_with("[MISSING:"):
+					return t_val
+	if hit != "":
+		if is_pseudo and provider != null and provider.has_method(&"pseudo_transform"):
+			return str(provider.call(&"pseudo_transform", hit))
+		return hit
+	return fallback_vi if locale_code.begins_with("vi") else fallback_en
 
 
 static func _localized_era_record(arch_id: String, da_l10n: Dictionary) -> Dictionary:

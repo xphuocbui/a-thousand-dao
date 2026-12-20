@@ -87,8 +87,145 @@ const _SENIOR_RANK_SET_FALLBACK := {
 	"chap_su": true,
 }
 
+## Initial lull-phase spread (`24` seasons = `6` years, matching the GDD `3–6 yr` natural pacing
+## window so Y1200 cultivators start with realistic pre-existing quiet phases `0..23` instead of
+## triggering a synchronized Y1203–Y1211 thundering herd; exact Formula M `lull_start = 12` applies
+## to every actor thereafter).
+const _INIT_PHASE_SPREAD_SEASONS: int = 24
+## Extra quiet-season buffer for Tier-1 (`0` = exact GDD Formula M `lull_start = 12` for all Tier-0/1).
+const _TIER1_LULL_EXTRA_SEASONS: int = 0
+
+## Per-WorldDB incremental milestone scheduler & static ruin cache (`db_id -> Dictionary`).
+static var _ms_cache_by_db: Dictionary = {}
+static var _ms_cfg_gd_ref: Variant = null
+static var _ms_cfg_cached: Dictionary = {}
+
+
+## Evicts per-WorldDB milestone scheduler caches for [param db_id] (or all DBs when `db_id < 0`).
+static func evict_db_cache(db_id: int) -> void:
+	if db_id < 0:
+		_ms_cache_by_db.clear()
+		_ms_cfg_gd_ref = null
+		_ms_cfg_cached.clear()
+	else:
+		_ms_cache_by_db.erase(db_id)
+
+
+static func _schedule_wait(wait_buckets: Dictionary, elig_season: int, pid: String) -> void:
+	var b_v: Variant = wait_buckets.get(elig_season, null)
+	if b_v is Array:
+		(b_v as Array).append(pid)
+	else:
+		wait_buckets[elig_season] = [pid]
+
+
+static func _schedule_resolve(resolve_buckets: Dictionary, resolve_season: int, pid: String) -> void:
+	var b_v: Variant = resolve_buckets.get(resolve_season, null)
+	if b_v is Array:
+		(b_v as Array).append(pid)
+	else:
+		resolve_buckets[resolve_season] = [pid]
+
+
+static func _add_ready_bucket(ready_buckets: Array, _t_bits: int, pid: String) -> void:
+	(ready_buckets[0] as Dictionary)[pid] = true
+
+
+static func _erase_ready_bucket(ready_buckets: Array, _t_bits: int, pid: String) -> void:
+	(ready_buckets[0] as Dictionary).erase(pid)
+
+
+static func _structural_tier01_of(
+	p: Dictionary,
+	pid: String,
+	featured_cast_set: Dictionary,
+	active_arc_pids: Dictionary,
+	active_prodigy_pids: Dictionary,
+	top50_pids: Dictionary,
+	relic_holders: Dictionary,
+	has_active_arcs: bool
+) -> int:
+	var r_idx: int = int(p.get("realm_index", 0))
+	if r_idx >= 3 or p.get("prior_player") == true or p.get("evergreen_prodigy") == true:
+		return 0
+	if has_active_arcs and active_arc_pids.has(pid):
+		return 0
+	if not active_prodigy_pids.is_empty() and active_prodigy_pids.has(pid):
+		return 0
+	var ck_v: Variant = p.get("cast_key", "")
+	if ck_v is String and (ck_v as String) != "":
+		return 0 if featured_cast_set.has(ck_v) else 1
+	var sr_v: Variant = p.get("sect_rank", "")
+	if sr_v is String and (sr_v as String) != "" and _HIGH_LEADERSHIP_RANKS.has(sr_v):
+		return 0 if (sr_v as String) == "tong_chu" else 1
+	if (not top50_pids.is_empty() and top50_pids.has(pid)) or (not relic_holders.is_empty() and relic_holders.has(pid)):
+		return 1
+	return 2
+
+
+static func _track_candidate_cached(
+	cache: Dictionary,
+	db: WorldDB,
+	pid: String,
+	p: Dictionary,
+	eff_tier: int,
+	season_abs: int,
+	lull_start: int
+) -> void:
+	var tracked: Dictionary = cache["tracked"] as Dictionary
+	var h_phase: int = int(RngUtils.stable_hash("ms_phase:" + pid))
+	var phase: int = h_phase % _INIT_PHASE_SPREAD_SEASONS
+	# Pack eff_tier (bit 2), 4-season annual phase (bits 0..1), and permanent-cast/realm>=3 flag (bit 3).
+	var ck_t: Variant = p.get("cast_key", "")
+	var is_perm: bool = (
+		(typeof(ck_t) == TYPE_STRING and (ck_t as String) != "")
+		or int(p.get("realm_index", 0)) >= 3
+		or p.get("prior_player") == true
+		or p.get("evergreen_prodigy") == true
+	)
+	var t_bits: int = ((phase & 7) << 4) | ((1 if is_perm else 0) << 3) | ((1 if eff_tier >= 1 else 0) << 2) | (phase & 3)
+	tracked[pid] = t_bits
+	if not is_perm:
+		(cache["transient_tracked"] as Dictionary)[pid] = true
+	var eff_lull_start: int = lull_start + (_TIER1_LULL_EXTRA_SEASONS if eff_tier >= 1 else 0)
+	var ag_v: Variant = p.get("agent", null)
+	if not (ag_v is Dictionary):
+		var anchor0: int = season_abs + phase
+		var ag_new := {
+			"state": "IDLE_CULTIVATING",
+			"tier": eff_tier,
+			"sticky_tier": 2,
+			"seasons_since_life_beat": 0,
+			"lull_anchor_season": anchor0,
+		}
+		db.set_person_agent_raw(pid, ag_new, false, true)
+		_schedule_wait(cache["wait_buckets"] as Dictionary, anchor0 + eff_lull_start, pid)
+		return
+	var ag: Dictionary = ag_v as Dictionary
+	var ms_v: Variant = ag.get("milestone", null)
+	if ms_v is Dictionary and not (ms_v as Dictionary).is_empty():
+		var rs0: int = int((ms_v as Dictionary).get("resolve_season", season_abs))
+		(cache["active_ms"] as Dictionary)[pid] = rs0
+		_schedule_resolve(cache["resolve_buckets"] as Dictionary, rs0, pid)
+		return
+	if str(ag.get("arc_id", "")) != "":
+		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
+		return
+	var anchor: int = int(ag.get("lull_anchor_season", -999999))
+	if anchor <= -999999:
+		var sslb0: int = int(ag.get("seasons_since_life_beat", 0))
+		anchor = (season_abs + phase) if (sslb0 <= 0 and _INIT_PHASE_SPREAD_SEASONS > 1) else (season_abs - (sslb0 + 1))
+		ag["lull_anchor_season"] = anchor
+	var elig: int = anchor + eff_lull_start
+	if elig <= season_abs:
+		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
+	else:
+		_schedule_wait(cache["wait_buckets"] as Dictionary, elig, pid)
+
 ## Resolves data-driven milestone knobs from `GameData.npc_agency()` with safe defaults.
 static func _milestone_cfg(gd: GameData = null) -> Dictionary:
+	if gd != null and is_same(gd, _ms_cfg_gd_ref) and not _ms_cfg_cached.is_empty():
+		return _ms_cfg_cached
 	var ag: Dictionary = {}
 	if gd != null and gd.registry != null and gd.registry.has_file("npc_agency"):
 		var raw_ag: Variant = gd.npc_agency()
@@ -101,7 +238,7 @@ static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 	var max_forged: int = maxi(1, int(ag.get("max_forged_per_npc", MAX_FORGED_PER_NPC)))
 	var max_dyn: int = maxi(0, int(ag.get("max_dynamic_techniques_global", MAX_DYNAMIC_TECHNIQUES_GLOBAL)))
 	var cult_cap: float = clampf(float(ag.get("milestone_cult_bonus_cap", CULT_BONUS_CAP)), 0.0, 0.5)
-	return {
+	var out_cfg := {
 		"lull_start": start_s,
 		"lull_ceiling": ceil_s,
 		"dur_min": dur_min,
@@ -110,6 +247,10 @@ static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 		"max_dynamic_techniques_global": max_dyn,
 		"cult_bonus_cap": cult_cap,
 	}
+	if gd != null:
+		_ms_cfg_gd_ref = gd
+		_ms_cfg_cached = out_cfg
+	return out_cfg
 
 
 ## Formula M (`design/gdd/npc-agency-and-arcs.md` #51): returns deterministic lull-breaker trigger
@@ -134,6 +275,11 @@ static func milestone_trigger_prob(
 ## agents inside `S8.3` (`< 1.5 ms` budget; zero `session.rng` draws; zero `observer_watched` reads).
 ##
 ## Returns `{started: int, resolved: int, yielded: int, event_ids: Array[String]}`.
+static var _ms_ready_params: Dictionary = {}
+static var _ms_resolve_params: Dictionary = {}
+static var _ms_launch_params: Dictionary = {}
+static var _ms_fp_params: Dictionary = {}
+
 static func step_season(
 	db: WorldDB,
 	tier_ctx: Dictionary,
@@ -153,8 +299,11 @@ static func step_season(
 
 	var ms_cfg: Dictionary = _milestone_cfg(gd)
 	var lull_start: int = int(ms_cfg["lull_start"])
+	var lull_ceil: int = maxi(lull_start, int(ms_cfg["lull_ceiling"]))
+	var lull_denom: float = float(maxi(1, lull_ceil - lull_start + 1))
 	var max_forged_npc: int = int(ms_cfg["max_forged_per_npc"])
-	var tempo_mult: float = _storyteller_arc_tempo_mult(db)
+	var tempo_mult: float = clampf(_storyteller_arc_tempo_mult(db), 0.5, 2.5)
+	var ruin_pilg_mult: float = _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
 	var people_tbl: Dictionary = db.table_view("people")
 	if people_tbl.is_empty():
 		return {"started": 0, "resolved": 0, "yielded": 0, "event_ids": out_events}
@@ -167,216 +316,968 @@ static func step_season(
 	var active_prodigy_pids: Dictionary = tier_ctx.get("active_prodigy_pids", {}) as Dictionary if tier_ctx.get("active_prodigy_pids") is Dictionary else {}
 	var top50_pids: Dictionary = tier_ctx.get("top50_rating_pids", {}) as Dictionary if tier_ctx.get("top50_rating_pids") is Dictionary else {}
 	var relic_holders: Dictionary = tier_ctx.get("unique_relic_holders", {}) as Dictionary if tier_ctx.get("unique_relic_holders") is Dictionary else {}
-	var senior_ranks: Dictionary = tier_ctx.get("senior_rank_set", _SENIOR_RANK_SET_FALLBACK) as Dictionary if tier_ctx.get("senior_rank_set") is Dictionary else _SENIOR_RANK_SET_FALLBACK
 	var has_active_arcs: bool = not active_arc_pids.is_empty()
 	var has_recent_beats: bool = not recent_beat_pids.is_empty()
 	var has_tier01_override: bool = tier_ctx.get("tier01_pids", null) is Array
 
-	# Collect candidate Tier-0/1 living PIDs (iterating cached/precomputed IDs when supplied,
-	# or scanning living_raw in a single fast pass).
+	var rng := RandomNumberGenerator.new()
 	var to_resolve: Array[String] = []
 	var to_launch: Array[String] = []
+	var use_bucket_cache: bool = (not has_tier01_override) and people_tbl.size() >= 256
+	var db_cache: Dictionary = {}
+	var nat_maint_out: Dictionary = {}
 
-	var src_list: Array
-	var tier01_override: Variant = tier_ctx.get("tier01_pids", null)
-	if tier01_override is Array:
-		src_list = tier01_override as Array
-	else:
-		src_list = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
-
-	for raw_item in src_list:
-		var p: Dictionary
-		var pid: String
-		if raw_item is String:
-			pid = raw_item as String
-			var pv: Variant = people_tbl.get(pid, null)
-			if not (pv is Dictionary):
-				continue
-			p = pv as Dictionary
-		elif raw_item is Dictionary:
-			p = raw_item as Dictionary
-			var pid_v: Variant = p.get("id", null)
-			if not (pid_v is String):
-				continue
-			pid = pid_v as String
+	if use_bucket_cache:
+		var db_id: int = db.get_instance_id()
+		var cache_v: Variant = _ms_cache_by_db.get(db_id, null)
+		var need_init_scan: bool = false
+		if cache_v is Dictionary and int((cache_v as Dictionary).get("lull_start", -1)) == lull_start:
+			db_cache = cache_v as Dictionary
 		else:
-			continue
-
-		if pid == "" or p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
-			continue
-
-		var ag_v: Variant = p.get("agent", null)
-		var has_ag: bool = ag_v is Dictionary
-		var ag: Dictionary = ag_v as Dictionary if has_ag else {}
-
-		# Deterministic notable Tier-0 / Tier-1 membership test (identical on Native & Forced-GDScript;
-		# NEVER reads observer_watched or strong_tie_pids, and excludes transient non-cast sticky_tier
-		# duelists so S8.3 native offload and Y1400 dead-stranger compaction stay lean).
-		var eff_tier: int = 2
-		if has_ag and has_tier01_override and int(ag.get("tier", 2)) <= 1:
-			eff_tier = int(ag.get("tier", 2))
-		if eff_tier > 1:
-			var r_idx: int = int(p.get("realm_index", 0))
-			if r_idx >= 3 or p.get("prior_player") == true or p.get("evergreen_prodigy") == true:
-				eff_tier = 0
-			elif has_active_arcs and active_arc_pids.has(pid):
-				eff_tier = 0
-			elif not active_prodigy_pids.is_empty() and active_prodigy_pids.has(pid):
-				eff_tier = 0
-			else:
-				var ck_v: Variant = p.get("cast_key", "")
-				var ck: String = ck_v as String if ck_v is String else ""
-				if ck != "" and featured_cast_set.has(ck):
-					eff_tier = 0
-				elif ck != "":
-					eff_tier = 1
-				else:
-					var sr_v: Variant = p.get("sect_rank", "")
-					var sr: String = sr_v as String if sr_v is String else ""
-					if sr != "" and _HIGH_LEADERSHIP_RANKS.has(sr):
-						eff_tier = 0 if sr == "tong_chu" else 1
-					elif (
-						(not top50_pids.is_empty() and top50_pids.has(pid))
-						or (not relic_holders.is_empty() and relic_holders.has(pid))
-					):
-						eff_tier = 1
-
-		if eff_tier > 1:
-			continue
-
-		var in_arc: bool = (
-			(has_active_arcs and active_arc_pids.has(pid))
-			or (has_ag and str(ag.get("arc_id", "")) != "")
-		)
-		var has_ms: bool = has_ag and ag.get("milestone", null) is Dictionary and not (ag["milestone"] as Dictionary).is_empty()
-
-		# Yield cleanly if an emergent arc took over (ONLY erase active milestone; do NOT reset
-		# lull counter just for being in an arc — actual arc stage beats reset it via recent_beat_pids!).
-		if in_arc:
-			if has_ms:
-				var ag_arc: Dictionary = ag.duplicate(false)
-				ag_arc.erase("milestone")
-				yielded_n += 1
-				db.set_person_agent_raw(pid, ag_arc, false, false)
-			continue
-
-		# Active 2-beat milestone: check whether Outcome resolves this season.
-		if has_ms:
-			var ms: Dictionary = ag["milestone"] as Dictionary
-			if season_abs >= int(ms.get("resolve_season", season_abs)):
-				to_resolve.append(pid)
-			continue
-
-		# Ensure `agent` dict exists on Tier-0/1 agents for `lull_anchor_season` tracking.
-		if not has_ag:
-			ag = {
-				"state": "IDLE_CULTIVATING",
-				"tier": eff_tier,
-				"sticky_tier": 2,
-				"seasons_since_life_beat": 0,
-				"lull_anchor_season": season_abs,
+			if _ms_cache_by_db.size() >= 16:
+				_ms_cache_by_db.clear()
+			db_cache = {
+				"tracked": {},
+				"transient_tracked": {},
+				"active_ms": {},
+				"resolve_buckets": {},
+				"wait_buckets": {},
+				"ready_buckets": [{}, {}, {}, {}, {}, {}, {}, {}, {}],
+				"lull_start": lull_start,
+				"last_slots_n": 0,
+				"last_refresh_year": year,
+				"static_ruin_n": -1,
+				"static_ruin_places": [],
+				"static_ruin_entries": [],
 			}
-			db.set_person_agent_raw(pid, ag, false, true)
-			has_ag = true
-			continue
+			_ms_cache_by_db[db_id] = db_cache
+			need_init_scan = true
 
-		# Major life beat this season resets the lull anchor to season_abs.
-		if has_recent_beats and recent_beat_pids.has(pid):
-			if int(ag.get("lull_anchor_season", -999999)) != season_abs or int(ag.get("seasons_since_life_beat", 0)) != 0:
-				var ag_rst: Dictionary = ag.duplicate(false)
-				ag_rst["seasons_since_life_beat"] = 0
-				ag_rst["lull_anchor_season"] = season_abs
-				db.set_person_agent_raw(pid, ag_rst, false, false)
-			continue
+		var tracked: Dictionary = db_cache["tracked"] as Dictionary
+		var active_ms: Dictionary = db_cache["active_ms"] as Dictionary
+		var resolve_buckets: Dictionary = db_cache["resolve_buckets"] as Dictionary
+		var wait_buckets: Dictionary = db_cache["wait_buckets"] as Dictionary
+		var ready_buckets: Array = db_cache["ready_buckets"] as Array
 
-		# Zero-write O(1) lull evaluation on quiet seasons via `lull_anchor_season`.
-		var anchor: int = int(ag.get("lull_anchor_season", -999999))
-		var lull: int
-		if anchor <= -999999:
-			lull = int(ag.get("seasons_since_life_beat", 0)) + 1
-			var ag_init: Dictionary = ag.duplicate(false)
-			ag_init["lull_anchor_season"] = season_abs - lull
-			db.set_person_agent_raw(pid, ag_init, false, false)
+		# Fast incremental birth capture + O(SoA ints + sects) structural promotion refresh +
+		# bucket maintenance + cur_ready evaluation — all in ONE single C++ call when native!
+		var slot_recs: Array = db.slot_records_view()
+		var cur_slots_n: int = slot_recs.size()
+		var prev_slots_n: int = int(db_cache["last_slots_n"])
+		var sects_tbl_ms: Dictionary = db.table_view("sects")
+		var transient_tracked: Dictionary = db_cache["transient_tracked"] as Dictionary
+		var used_nat_maint: bool = false
+		if WorldSimBackend.is_native_available() and db.is_people_soa_ready() and db.is_agency_native_ready():
+			var w_arcs_ms_v: Variant = db.table_view("world").get(WorldDB.NPC_ARCS_RECORD_ID, null)
+			var arcs_act_ms: Array = (
+				(w_arcs_ms_v as Dictionary)["active"] as Array
+				if w_arcs_ms_v is Dictionary and (w_arcs_ms_v as Dictionary).get("active", null) is Array
+				else []
+			)
+			var rp_m: Dictionary = _ms_ready_params
+			rp_m["do_maint"] = true
+			rp_m["init_full_scan"] = need_init_scan
+			rp_m["arcs_active"] = arcs_act_ms
+			rp_m["cur_ready"] = ready_buckets[0]
+			rp_m["active_ms"] = active_ms
+			rp_m["tracked"] = tracked
+			rp_m["transient_tracked"] = transient_tracked
+			rp_m["people_tbl"] = people_tbl
+			rp_m["sects_tbl"] = sects_tbl_ms
+			rp_m["active_arc_pids"] = active_arc_pids
+			rp_m["featured_cast_set"] = featured_cast_set
+			rp_m["active_prodigy_pids"] = active_prodigy_pids
+			rp_m["top50_pids"] = top50_pids
+			rp_m["relic_holders"] = relic_holders
+			rp_m["recent_beat_pids"] = recent_beat_pids
+			rp_m["wait_buckets"] = wait_buckets
+			rp_m["resolve_buckets"] = resolve_buckets
+			rp_m["season_abs"] = season_abs
+			rp_m["b_lull_start"] = lull_start
+			rp_m["tier1_extra"] = _TIER1_LULL_EXTRA_SEASONS
+			rp_m["lull_denom"] = lull_denom
+			rp_m["tempo_mult"] = tempo_mult
+			rp_m["init_phase_spread"] = _INIT_PHASE_SPREAD_SEASONS
+			rp_m["db_id"] = db_id
+			rp_m["slot_recs"] = slot_recs
+			rp_m["person_slot"] = db.person_slots_view()
+			rp_m["prev_slots_n"] = prev_slots_n
+			rp_m["s2_rlm"] = db.s2_realm_view()
+			rp_m["s2_fl"] = db.s2_flags_view()
+			rp_m["slot_ids"] = db.slot_ids_view()
+			rp_m["do_pick_kinds"] = true
+			rp_m["max_forged_npc"] = max_forged_npc
+			rp_m["ruin_pilg_mult"] = ruin_pilg_mult
+			var nat_m: Dictionary = WorldSimBackend.milestone_eval_ready_bucket(rp_m)
+			rp_m.clear()
+			if not nat_m.is_empty():
+				used_nat_maint = true
+				nat_maint_out = nat_m
+				db_cache["last_slots_n"] = cur_slots_n
+				yielded_n += int(nat_m.get("yielded_n", 0))
+				for tl_s in nat_m["to_launch"] as PackedStringArray:
+					to_launch.append(tl_s)
+				for tr_s in nat_m["to_resolve"] as PackedStringArray:
+					to_resolve.append(tr_s)
+				var na_pids: PackedStringArray = nat_m["need_agent_init"] as PackedStringArray
+				if not na_pids.is_empty():
+					var na_ancs: PackedInt32Array = nat_m["need_agent_anchors"] as PackedInt32Array
+					var na_tiers: PackedInt32Array = nat_m.get("need_agent_tiers", PackedInt32Array()) as PackedInt32Array
+					var has_tiers: bool = na_tiers.size() == na_pids.size()
+					for nai in na_pids.size():
+						db.set_person_agent_raw(na_pids[nai], {
+							"state": "IDLE_CULTIVATING",
+							"tier": na_tiers[nai] if has_tiers else 0,
+							"sticky_tier": 2,
+							"seasons_since_life_beat": 0,
+							"lull_anchor_season": na_ancs[nai],
+						}, false, true)
+		if not used_nat_maint:
+			if need_init_scan:
+				var liv_init: Array = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
+				for raw_p in liv_init:
+					if not (raw_p is Dictionary):
+						continue
+					var pi: Dictionary = raw_p as Dictionary
+					if pi.get("alive") != true or pi.get("is_beast") == true or pi.get("is_player") == true:
+						continue
+					var pid_v: Variant = pi.get("id", null)
+					if not (pid_v is String) or (pid_v as String) == "":
+						continue
+					var pid_i: String = pid_v as String
+					var et_i: int = _structural_tier01_of(
+						pi, pid_i, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+					)
+					var has_ms_i: bool = false
+					if et_i > 1:
+						var ag_iv: Variant = pi.get("agent", null)
+						if typeof(ag_iv) == TYPE_DICTIONARY and (ag_iv as Dictionary).has("milestone"):
+							var ms_iv: Variant = (ag_iv as Dictionary)["milestone"]
+							has_ms_i = typeof(ms_iv) == TYPE_DICTIONARY and not (ms_iv as Dictionary).is_empty()
+					if et_i <= 1 or has_ms_i:
+						_track_candidate_cached(db_cache, db, pid_i, pi, mini(et_i, 1), season_abs, lull_start)
+				db_cache["last_slots_n"] = cur_slots_n
+				prev_slots_n = cur_slots_n
+			if cur_slots_n > prev_slots_n:
+				for sl_i in range(prev_slots_n, cur_slots_n):
+					var rec_sl: Variant = slot_recs[sl_i]
+					if typeof(rec_sl) != TYPE_DICTIONARY:
+						continue
+					var psl: Dictionary = rec_sl as Dictionary
+					if psl.get("alive") != true or psl.get("is_beast") == true or psl.get("is_player") == true:
+						continue
+					var sl_id_v: Variant = psl.get("id", null)
+					if typeof(sl_id_v) != TYPE_STRING:
+						continue
+					var sl_id: String = sl_id_v as String
+					if sl_id == "" or tracked.has(sl_id):
+						continue
+					var et_sl: int = _structural_tier01_of(
+						psl, sl_id, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+					)
+					if et_sl <= 1:
+						_track_candidate_cached(db_cache, db, sl_id, psl, et_sl, season_abs, lull_start)
+				db_cache["last_slots_n"] = cur_slots_n
+			if db.is_people_soa_ready():
+				var s2_rlm: PackedInt32Array = db.s2_realm_view()
+				var s2_fl: PackedByteArray = db.s2_flags_view()
+				var slot_ids_sp: PackedStringArray = db.slot_ids_view()
+				var nat_r3: Variant = WorldSimBackend.milestone_spring_scan_realm3(s2_rlm, s2_fl, slot_ids_sp, tracked)
+				if nat_r3 is PackedInt32Array:
+					for sl_sp in nat_r3 as PackedInt32Array:
+						var sp_id: String = slot_ids_sp[sl_sp]
+						var sp_rec: Variant = slot_recs[sl_sp]
+						if typeof(sp_rec) == TYPE_DICTIONARY:
+							var spd: Dictionary = sp_rec as Dictionary
+							if spd.get("alive") == true and spd.get("is_beast") != true and spd.get("is_player") != true and int(spd.get("realm_index", 0)) >= 3:
+								_track_candidate_cached(db_cache, db, sp_id, spd, 0, season_abs, lull_start)
+				else:
+					var n_sp: int = mini(s2_rlm.size(), mini(s2_fl.size(), slot_ids_sp.size()))
+					for sl_sp in n_sp:
+						if s2_rlm[sl_sp] >= 3 and (s2_fl[sl_sp] & 7) == 1:
+							var sp_id: String = slot_ids_sp[sl_sp]
+							if sp_id != "" and not tracked.has(sp_id):
+								var sp_rec: Variant = slot_recs[sl_sp]
+								if typeof(sp_rec) == TYPE_DICTIONARY:
+									var spd: Dictionary = sp_rec as Dictionary
+									if spd.get("alive") == true and spd.get("is_beast") != true and spd.get("is_player") != true and int(spd.get("realm_index", 0)) >= 3:
+										_track_candidate_cached(db_cache, db, sp_id, spd, 0, season_abs, lull_start)
+			else:
+				var liv_sp: Array = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
+				for raw_sp in liv_sp:
+					if typeof(raw_sp) != TYPE_DICTIONARY:
+						continue
+					var spd2: Dictionary = raw_sp as Dictionary
+					if int(spd2.get("realm_index", 0)) < 3 or spd2.get("alive") != true or spd2.get("is_beast") == true or spd2.get("is_player") == true:
+						continue
+					var sp_id2_v: Variant = spd2.get("id", null)
+					if typeof(sp_id2_v) == TYPE_STRING and (sp_id2_v as String) != "" and not tracked.has(sp_id2_v):
+						_track_candidate_cached(db_cache, db, sp_id2_v as String, spd2, 0, season_abs, lull_start)
+			for raw_sk_ms in sects_tbl_ms:
+				var raw_srec: Variant = sects_tbl_ms[raw_sk_ms]
+				if typeof(raw_srec) != TYPE_DICTIONARY:
+					continue
+				var lid_v: Variant = (raw_srec as Dictionary).get("leader_id", null)
+				if typeof(lid_v) == TYPE_STRING and (lid_v as String) != "" and not tracked.has(lid_v):
+					var lrec_v: Variant = people_tbl.get(lid_v, null)
+					if typeof(lrec_v) == TYPE_DICTIONARY:
+						var lrec: Dictionary = lrec_v as Dictionary
+						if lrec.get("alive") == true and lrec.get("is_beast") != true and lrec.get("is_player") != true:
+							_track_candidate_cached(db_cache, db, lid_v as String, lrec, 0, season_abs, lull_start)
+
+			# Prune transient non-permanent entries (~80-140 PIDs: top50, relic holders, prodigies,
+			# non-permanent leaders) that dropped below Tier-0/1 so continuous tracked membership stays
+			# 100% bit-identical to a fresh post-reload cache!
+			if not transient_tracked.is_empty():
+				var drop_tr: Array[String] = []
+				for raw_tpid in transient_tracked:
+					var tpid: String = raw_tpid as String
+					if not tracked.has(tpid):
+						drop_tr.append(tpid)
+						continue
+					if active_ms.has(tpid):
+						continue
+					var tpv: Variant = people_tbl.get(tpid, null)
+					if typeof(tpv) != TYPE_DICTIONARY:
+						drop_tr.append(tpid)
+						_erase_ready_bucket(ready_buckets, int(tracked[tpid]), tpid)
+						tracked.erase(tpid)
+						continue
+					var tp: Dictionary = tpv as Dictionary
+					if tp.get("alive") != true or tp.get("is_beast") == true or tp.get("is_player") == true:
+						drop_tr.append(tpid)
+						_erase_ready_bucket(ready_buckets, int(tracked[tpid]), tpid)
+						tracked.erase(tpid)
+						continue
+					if _structural_tier01_of(
+						tp, tpid, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+					) > 1:
+						drop_tr.append(tpid)
+						_erase_ready_bucket(ready_buckets, int(tracked[tpid]), tpid)
+						tracked.erase(tpid)
+				for dt_s in drop_tr:
+					transient_tracked.erase(dt_s)
+
+			# Merge small dynamic Tier-0/1 sets O(small) (never permanently track active_arc_pids: arc
+			# actors cannot launch milestones during an arc and drop back to Tier-2 once their arc ends!).
+			for dyn_set in [active_prodigy_pids, top50_pids, relic_holders]:
+				var ds: Dictionary = dyn_set as Dictionary
+				if ds.is_empty():
+					continue
+				for raw_dpid in ds:
+					var dpid: String = raw_dpid as String if raw_dpid is String else str(raw_dpid)
+					if dpid == "" or tracked.has(dpid):
+						continue
+					var dpv: Variant = people_tbl.get(dpid, null)
+					if dpv is Dictionary:
+						var dp: Dictionary = dpv as Dictionary
+						if dp.get("alive") == true and dp.get("is_beast") != true and dp.get("is_player") != true:
+							_track_candidate_cached(db_cache, db, dpid, dp, 1, season_abs, lull_start)
+
+			# Yield active milestones when an emergent arc claimed the actor.
+			if has_active_arcs and not active_ms.is_empty():
+				for raw_apid in active_arc_pids:
+					var apid: String = raw_apid as String if raw_apid is String else str(raw_apid)
+					if active_ms.has(apid):
+						var apv: Variant = people_tbl.get(apid, null)
+						if apv is Dictionary:
+							var aag_v: Variant = (apv as Dictionary).get("agent", null)
+							if aag_v is Dictionary and (aag_v as Dictionary).has("milestone"):
+								(aag_v as Dictionary).erase("milestone")
+								yielded_n += 1
+						active_ms.erase(apid)
+						_add_ready_bucket(ready_buckets, int(tracked.get(apid, 0)), apid)
+
+			# Reset lull anchor for tracked Tier-0/1 actors who experienced a major life beat this season.
+			# Verify structural Tier-0/1 status on non-permanent/untracked beat actors so continuous vs
+			# reloaded cache membership never diverges on beat-driven lull resets.
+			if has_recent_beats:
+				for raw_bpid in recent_beat_pids:
+					var bpid: String = raw_bpid as String if raw_bpid is String else str(raw_bpid)
+					if active_ms.has(bpid):
+						continue
+					if has_active_arcs and active_arc_pids.has(bpid):
+						continue
+					var bpv: Variant = people_tbl.get(bpid, null)
+					if not (bpv is Dictionary):
+						continue
+					var bp: Dictionary = bpv as Dictionary
+					if bp.get("alive") != true or bp.get("is_beast") == true or bp.get("is_player") == true:
+						continue
+					if not tracked.has(bpid):
+						var et_b: int = _structural_tier01_of(
+							bp, bpid, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+						)
+						if et_b > 1:
+							continue
+						_track_candidate_cached(db_cache, db, bpid, bp, et_b, season_abs, lull_start)
+						if active_ms.has(bpid):
+							continue
+					else:
+						var b_tb_chk: int = int(tracked[bpid])
+						if (b_tb_chk & 8) == 0 and _structural_tier01_of(
+							bp, bpid, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+						) > 1:
+							_erase_ready_bucket(ready_buckets, b_tb_chk, bpid)
+							tracked.erase(bpid)
+							continue
+					var bag_v: Variant = bp.get("agent", null)
+					if bag_v is Dictionary:
+						var bag: Dictionary = bag_v as Dictionary
+						if str(bag.get("arc_id", "")) != "":
+							continue
+						bag["seasons_since_life_beat"] = 0
+						bag["lull_anchor_season"] = season_abs
+					var b_tbits: int = int(tracked[bpid])
+					_erase_ready_bucket(ready_buckets, b_tbits, bpid)
+					var b_extra: int = _TIER1_LULL_EXTRA_SEASONS if (b_tbits & 4) != 0 else 0
+					_schedule_wait(wait_buckets, season_abs + lull_start + b_extra, bpid)
+
+			# Check active milestones due to resolve this season O(due) via resolve_buckets!
+			if not resolve_buckets.is_empty():
+				var due_r_keys: Array[int] = []
+				for raw_rk in resolve_buckets:
+					var rk_i: int = int(raw_rk)
+					if rk_i <= season_abs:
+						due_r_keys.append(rk_i)
+				for rk_i in due_r_keys:
+					var r_arr: Array = resolve_buckets[rk_i] as Array
+					resolve_buckets.erase(rk_i)
+					for raw_mpid in r_arr:
+						var mpid: String = raw_mpid as String
+						if not active_ms.has(mpid):
+							continue
+						var res_s: int = int(active_ms[mpid])
+						if season_abs < res_s:
+							continue
+						var mpv: Variant = people_tbl.get(mpid, null)
+						if typeof(mpv) != TYPE_DICTIONARY:
+							active_ms.erase(mpid)
+							continue
+						var mp: Dictionary = mpv as Dictionary
+						if mp.get("alive") != true or mp.get("is_beast") == true or mp.get("is_player") == true:
+							active_ms.erase(mpid)
+							continue
+						var mag_v: Variant = mp.get("agent", null)
+						if typeof(mag_v) != TYPE_DICTIONARY:
+							active_ms.erase(mpid)
+							continue
+						var mag: Dictionary = mag_v as Dictionary
+						if str(mag.get("arc_id", "")) != "":
+							if mag.has("milestone"):
+								mag.erase("milestone")
+								yielded_n += 1
+							active_ms.erase(mpid)
+							_add_ready_bucket(ready_buckets, int(tracked.get(mpid, 0)), mpid)
+							continue
+						var m_dict_v: Variant = mag.get("milestone", null)
+						if typeof(m_dict_v) != TYPE_DICTIONARY or (m_dict_v as Dictionary).is_empty():
+							active_ms.erase(mpid)
+							continue
+						to_resolve.append(mpid)
+
+			# Promote due wait buckets (normally just wait_buckets[season_abs]) into ready_buckets.
+			var due_keys: Array[int] = []
+			for raw_bk in wait_buckets:
+				var bk: int = int(raw_bk)
+				if bk <= season_abs:
+					due_keys.append(bk)
+			for bk in due_keys:
+				var b_arr: Array = wait_buckets[bk] as Array
+				wait_buckets.erase(bk)
+				for bpid_v in b_arr:
+					var bpid_s: String = bpid_v as String
+					if tracked.has(bpid_s) and not active_ms.has(bpid_s):
+						_add_ready_bucket(ready_buckets, int(tracked[bpid_s]), bpid_s)
+
+			# Evaluate all ready Tier-0/1 actors every season (GDScript fallback when native disabled).
+			for b_idx in [0]:
+				var cur_ready: Dictionary = ready_buckets[b_idx] as Dictionary
+				if cur_ready.is_empty():
+					continue
+				var is_t1_b: bool = false
+				var b_lull_start: int = lull_start
+				var drop_ready: Array[String] = []
+				var drop_tracked: Array[String] = []
+				for raw_rpid in cur_ready:
+					var rpid: String = raw_rpid as String
+					if active_ms.has(rpid):
+						drop_ready.append(rpid)
+						continue
+					var rpv: Variant = people_tbl.get(rpid, null)
+					if typeof(rpv) != TYPE_DICTIONARY:
+						drop_ready.append(rpid)
+						drop_tracked.append(rpid)
+						continue
+					var rp: Dictionary = rpv as Dictionary
+					if rp.get("alive") != true or rp.get("is_beast") == true or rp.get("is_player") == true:
+						drop_ready.append(rpid)
+						drop_tracked.append(rpid)
+						continue
+					if has_active_arcs and active_arc_pids.has(rpid):
+						continue
+					if (int(tracked.get(rpid, 0)) & 8) == 0 and _structural_tier01_of(
+						rp, rpid, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
+					) > 1:
+						drop_ready.append(rpid)
+						drop_tracked.append(rpid)
+						continue
+					var rag_v: Variant = rp.get("agent", null)
+					if typeof(rag_v) != TYPE_DICTIONARY:
+						var phase_r: int = int(RngUtils.stable_hash("ms_phase:" + rpid) % _INIT_PHASE_SPREAD_SEASONS)
+						var anc_r: int = season_abs + phase_r
+						db.set_person_agent_raw(rpid, {
+							"state": "IDLE_CULTIVATING",
+							"tier": 1 if is_t1_b else 0,
+							"sticky_tier": 2,
+							"seasons_since_life_beat": 0,
+							"lull_anchor_season": anc_r,
+						}, false, true)
+						drop_ready.append(rpid)
+						_schedule_wait(wait_buckets, anc_r + b_lull_start, rpid)
+						continue
+					var rag: Dictionary = rag_v as Dictionary
+					if str(rag.get("arc_id", "")) != "":
+						continue
+					var rms_v: Variant = rag.get("milestone", null)
+					if typeof(rms_v) == TYPE_DICTIONARY and not (rms_v as Dictionary).is_empty():
+						var rs_ext: int = int((rms_v as Dictionary).get("resolve_season", season_abs))
+						active_ms[rpid] = rs_ext
+						drop_ready.append(rpid)
+						if season_abs >= rs_ext:
+							to_resolve.append(rpid)
+						else:
+							_schedule_resolve(resolve_buckets, rs_ext, rpid)
+						continue
+					var anchor_r: int = int(rag.get("lull_anchor_season", -999999))
+					var lull_r: int
+					if anchor_r <= -999999:
+						var sslb_r: int = int(rag.get("seasons_since_life_beat", 0))
+						if sslb_r <= 0 and _INIT_PHASE_SPREAD_SEASONS > 1:
+							var phase_r2: int = int(RngUtils.stable_hash("ms_phase:" + rpid) % _INIT_PHASE_SPREAD_SEASONS)
+							anchor_r = season_abs + phase_r2
+							lull_r = -phase_r2
+						else:
+							lull_r = sslb_r + 1
+							anchor_r = season_abs - lull_r
+						rag["lull_anchor_season"] = anchor_r
+					else:
+						lull_r = season_abs - anchor_r
+					if lull_r < b_lull_start:
+						drop_ready.append(rpid)
+						_schedule_wait(wait_buckets, anchor_r + b_lull_start, rpid)
+						continue
+					var base_p: float = minf(PROB_CEILING, (float(lull_r - b_lull_start + 1) / lull_denom) * PROB_CEILING)
+					var p_trig: float = clampf(base_p * tempo_mult, 0.0, PROB_CEILING)
+					if p_trig > 0.0:
+						rng.seed = RngUtils.stable_hash("milestone:" + rpid + ":" + str(season_abs))
+						if rng.randf() < p_trig:
+							to_launch.append(rpid)
+				for dr in drop_ready:
+					cur_ready.erase(dr)
+				for dt in drop_tracked:
+					tracked.erase(dt)
+	else:
+		# Direct scan for small synthetic worlds (< 256 people) or explicit tier01_pids overrides.
+		var src_list: Array
+		var tier01_override: Variant = tier_ctx.get("tier01_pids", null)
+		if tier01_override is Array:
+			src_list = tier01_override as Array
 		else:
-			lull = maxi(1, season_abs - anchor)
-		if lull >= lull_start:
-			var p_trig: float = milestone_trigger_prob(lull, tempo_mult, gd)
-			if p_trig > 0.0:
-				var rng := RandomNumberGenerator.new()
-				rng.seed = RngUtils.stable_hash("milestone:" + pid + ":" + str(season_abs))
-				if rng.randf() < p_trig:
-					to_launch.append(pid)
+			src_list = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
+
+		for raw_item in src_list:
+			var p: Dictionary
+			var pid: String
+			if raw_item is String:
+				pid = raw_item as String
+				var pv: Variant = people_tbl.get(pid, null)
+				if not (pv is Dictionary):
+					continue
+				p = pv as Dictionary
+			elif raw_item is Dictionary:
+				p = raw_item as Dictionary
+				var pid_v: Variant = p.get("id", null)
+				if not (pid_v is String):
+					continue
+				pid = pid_v as String
+			else:
+				continue
+
+			if pid == "" or p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
+				continue
+
+			var ag_v: Variant = p.get("agent", null)
+			var has_ag: bool = ag_v is Dictionary
+			var ag: Dictionary = ag_v as Dictionary if has_ag else {}
+
+			var eff_tier: int = 2
+			if has_ag and has_tier01_override and int(ag.get("tier", 2)) <= 1:
+				eff_tier = int(ag.get("tier", 2))
+			if eff_tier > 1:
+				eff_tier = _structural_tier01_of(
+					p, pid, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, has_active_arcs
+				)
+			if eff_tier > 1:
+				continue
+
+			var in_arc: bool = (
+				(has_active_arcs and active_arc_pids.has(pid))
+				or (has_ag and str(ag.get("arc_id", "")) != "")
+			)
+			var has_ms: bool = has_ag and ag.get("milestone", null) is Dictionary and not (ag["milestone"] as Dictionary).is_empty()
+
+			if in_arc:
+				if has_ms:
+					ag.erase("milestone")
+					yielded_n += 1
+				continue
+
+			if has_ms:
+				var ms: Dictionary = ag["milestone"] as Dictionary
+				if season_abs >= int(ms.get("resolve_season", season_abs)):
+					to_resolve.append(pid)
+				continue
+
+			if not has_ag:
+				ag = {
+					"state": "IDLE_CULTIVATING",
+					"tier": eff_tier,
+					"sticky_tier": 2,
+					"seasons_since_life_beat": 0,
+					"lull_anchor_season": season_abs,
+				}
+				db.set_person_agent_raw(pid, ag, false, true)
+				continue
+
+			if has_recent_beats and recent_beat_pids.has(pid):
+				ag["seasons_since_life_beat"] = 0
+				ag["lull_anchor_season"] = season_abs
+				continue
+
+			var anchor: int = int(ag.get("lull_anchor_season", -999999))
+			var lull: int
+			if anchor <= -999999:
+				lull = int(ag.get("seasons_since_life_beat", 0)) + 1
+				ag["lull_anchor_season"] = season_abs - lull
+			else:
+				lull = maxi(1, season_abs - anchor)
+			if lull >= lull_start:
+				var base_p2: float = minf(PROB_CEILING, (float(lull - lull_start + 1) / lull_denom) * PROB_CEILING)
+				var p_trig2: float = clampf(base_p2 * tempo_mult, 0.0, PROB_CEILING)
+				if p_trig2 > 0.0:
+					rng.seed = RngUtils.stable_hash("milestone:" + pid + ":" + str(season_abs))
+					if rng.randf() < p_trig2:
+						to_launch.append(pid)
 
 	# Process resolutions and launches in canonical sorted PID order using a lazy per-kind
-	# seasonal candidate cache (scans living/places ONLY when a milestone actually needs them).
+	# seasonal candidate cache (uses sect members index directly instead of scanning all 5,000 living!).
 	var chosen_launch_kinds: Dictionary = {}
 	var need_protege_sects: Dictionary = {}
 	var need_protege_locs: Dictionary = {}
 	var need_elder_sects: Dictionary = {}
 	var need_ruin: bool = false
-	if not to_resolve.is_empty():
-		to_resolve.sort()
-		for rpid_c in to_resolve:
-			var pr_v: Variant = people_tbl.get(rpid_c, null)
-			if pr_v is Dictionary:
-				var pr_d: Dictionary = pr_v as Dictionary
-				var ag_c: Variant = pr_d.get("agent", null)
-				if ag_c is Dictionary and (ag_c as Dictionary).get("milestone") is Dictionary:
-					var rk_c: String = str(((ag_c as Dictionary)["milestone"] as Dictionary).get("kind", ""))
-					if rk_c == KIND_TAKE_PROTEGE:
-						var ps_r: String = str(pr_d.get("sect_id", "")).strip_edges()
-						var pl_r: String = str(pr_d.get("location_id", "")).strip_edges()
-						if ps_r != "":
-							need_protege_sects[ps_r] = true
-						if pl_r != "":
-							need_protege_locs[pl_r] = true
-					elif rk_c == KIND_USURP_ELDER:
-						var es_r: String = str(pr_d.get("sect_id", "")).strip_edges()
-						if es_r != "":
-							need_elder_sects[es_r] = true
-	if not to_launch.is_empty():
-		to_launch.sort()
-		for lpid_c in to_launch:
-			var pl_v: Variant = people_tbl.get(lpid_c, null)
-			if pl_v is Dictionary:
-				var pl_d: Dictionary = pl_v as Dictionary
-				var ck_l: String = _pick_milestone_kind(db, pl_d, lpid_c, season_abs, max_forged_npc, gd)
-				chosen_launch_kinds[lpid_c] = ck_l
-				if ck_l == KIND_TAKE_PROTEGE:
-					var ps_l: String = str(pl_d.get("sect_id", "")).strip_edges()
-					var pl_l: String = str(pl_d.get("location_id", "")).strip_edges()
-					if ps_l != "":
-						need_protege_sects[ps_l] = true
-					if pl_l != "":
-						need_protege_locs[pl_l] = true
-				elif ck_l == KIND_USURP_ELDER:
-					var es_l: String = str(pl_d.get("sect_id", "")).strip_edges()
-					if es_l != "":
-						need_elder_sects[es_l] = true
-				elif ck_l == KIND_RUIN_PILGRIMAGE:
+	var has_ruin_resolve_s: bool = true
+	if not nat_maint_out.is_empty():
+		need_protege_sects = nat_maint_out["need_protege_sects"] as Dictionary
+		need_protege_locs = nat_maint_out["need_protege_locs"] as Dictionary
+		need_elder_sects = nat_maint_out["need_elder_sects"] as Dictionary
+		need_ruin = bool(nat_maint_out.get("need_ruin", false))
+		has_ruin_resolve_s = bool(nat_maint_out.get("has_ruin_resolve", false))
+		chosen_launch_kinds = nat_maint_out.get("chosen_kinds", {}) as Dictionary
+	else:
+		if not to_resolve.is_empty():
+			to_resolve.sort()
+			for rpid_c in to_resolve:
+				var pr_v: Variant = people_tbl.get(rpid_c, null)
+				if pr_v is Dictionary:
+					var pr_d: Dictionary = pr_v as Dictionary
+					var ag_c: Variant = pr_d.get("agent", null)
+					if ag_c is Dictionary and (ag_c as Dictionary).get("milestone") is Dictionary:
+						var rk_c: String = str(((ag_c as Dictionary)["milestone"] as Dictionary).get("kind", ""))
+						if rk_c == KIND_TAKE_PROTEGE:
+							var ps_r: String = str(pr_d.get("sect_id", "")).strip_edges()
+							if ps_r != "":
+								need_protege_sects[ps_r] = true
+							else:
+								var pl_r: String = str(pr_d.get("location_id", "")).strip_edges()
+								if pl_r != "":
+									need_protege_locs[pl_r] = true
+						elif rk_c == KIND_USURP_ELDER:
+							var es_r: String = str(pr_d.get("sect_id", "")).strip_edges()
+							if es_r != "":
+								need_elder_sects[es_r] = true
+		if not to_launch.is_empty():
+			to_launch.sort()
+			var nat_pk: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(
+				people_tbl, PackedStringArray(to_launch), season_abs, max_forged_npc, ruin_pilg_mult
+			)
+			if not nat_pk.is_empty():
+				chosen_launch_kinds = nat_pk["chosen_kinds"] as Dictionary
+				var nps_d: Dictionary = nat_pk["need_protege_sects"] as Dictionary
+				for k_nps in nps_d:
+					need_protege_sects[k_nps] = true
+				var npl_d: Dictionary = nat_pk["need_protege_locs"] as Dictionary
+				for k_npl in npl_d:
+					need_protege_locs[k_npl] = true
+				var nes_d: Dictionary = nat_pk["need_elder_sects"] as Dictionary
+				for k_nes in nes_d:
+					need_elder_sects[k_nes] = true
+				if bool(nat_pk["need_ruin"]):
 					need_ruin = true
+			else:
+				for lpid_c in to_launch:
+					var pl_v: Variant = people_tbl.get(lpid_c, null)
+					if pl_v is Dictionary:
+						var pl_d: Dictionary = pl_v as Dictionary
+						var ck_l: String = _pick_milestone_kind(db, pl_d, lpid_c, season_abs, max_forged_npc, gd, ruin_pilg_mult, rng)
+						chosen_launch_kinds[lpid_c] = ck_l
+						if ck_l == KIND_TAKE_PROTEGE:
+							var ps_l: String = str(pl_d.get("sect_id", "")).strip_edges()
+							if ps_l != "":
+								need_protege_sects[ps_l] = true
+							else:
+								var pl_l: String = str(pl_d.get("location_id", "")).strip_edges()
+								if pl_l != "":
+									need_protege_locs[pl_l] = true
+						elif ck_l == KIND_USURP_ELDER:
+							var es_l: String = str(pl_d.get("sect_id", "")).strip_edges()
+							if es_l != "":
+								need_elder_sects[es_l] = true
+						elif ck_l == KIND_RUIN_PILGRIMAGE:
+							need_ruin = true
 
 	var season_cache: Dictionary = {}
 	if not need_protege_sects.is_empty() or not need_protege_locs.is_empty() or not need_elder_sects.is_empty() or need_ruin:
-		season_cache = _build_season_lookup_cache(db, need_protege_sects, need_protege_locs, need_elder_sects, need_ruin)
+		season_cache = _build_season_lookup_cache(db, need_protege_sects, need_protege_locs, need_elder_sects, need_ruin, db_cache)
+	season_cache["_ms_cfg"] = ms_cfg
+	season_cache["_rng"] = rng
+	season_cache["_people_tbl"] = people_tbl
+	season_cache["_places_tbl"] = db.table_view("places")
+	var w_led_chk: Variant = db.table_view("world").get(WorldLedgers.WORLD_ID, null)
+	if w_led_chk is Dictionary:
+		season_cache["_w_led"] = w_led_chk as Dictionary
+	var has_active_ruins_s: bool = (
+		w_led_chk is Dictionary
+		and (w_led_chk as Dictionary).get("ruins", null) is Array
+		and not ((w_led_chk as Dictionary)["ruins"] as Array).is_empty()
+	)
+	season_cache["_has_ruins"] = has_active_ruins_s
+	season_cache["_fast_ret"] = true
+	season_cache["_skip_intent_event"] = use_bucket_cache
 
+	var use_nat_ms_ev: bool = WorldSimBackend.is_native_available() and not db.has_event_signal_listeners()
+	var taken_proteges_s: Dictionary = {}
+	season_cache["_taken_proteges"] = taken_proteges_s
 	if not to_resolve.is_empty():
-		for rpid in to_resolve:
-			var res: Dictionary = resolve_milestone(db, rpid, season_abs, year, s_idx, money, gd, season_cache)
-			if bool(res.get("resolved", false)):
-				resolved_n += 1
-				var reid: String = str(res.get("event_id", ""))
-				if reid != "":
-					out_events.append(reid)
+		var active_ms_r: Dictionary = db_cache["active_ms"] as Dictionary if use_bucket_cache else {}
+		var wait_b_r: Dictionary = db_cache["wait_buckets"] as Dictionary if use_bucket_cache else {}
+		var tracked_r: Dictionary = db_cache["tracked"] as Dictionary if use_bucket_cache else {}
+		var resolve_gd: Array[String] = to_resolve
+		if not resolve_gd.is_empty():
+			# Process in contiguous chunks of pure-seclusion/no-ruin vs GDScript resolves to preserve 100% EXACT event ID order!
+			var idx_r: int = 0
+			var n_rgd: int = resolve_gd.size()
+			var ev_tbl_r: Dictionary = db.table_view("events")
+			var ev_ix_r: Dictionary = db.event_index_view()
+			var ev_ix_ok_r: bool = db.is_event_index_ready()
+			var next_id_r: Dictionary = db.next_id_view()
+			var places_tbl_r: Dictionary = season_cache["_places_tbl"] as Dictionary
+			var cult_cap_r: float = float(ms_cfg["cult_bonus_cap"])
+			var max_dyn_r: int = int(ms_cfg["max_dynamic_techniques_global"])
+			var elder_riv_r: Dictionary = season_cache.get("elder_rivals_by_sect", {}) as Dictionary
+			var w_led_r: Dictionary = season_cache["_w_led"] as Dictionary if (season_cache.has("_w_led") and (season_cache["_w_led"] as Dictionary).has("dynamic_techniques_count")) else {}
+			var can_forge_nat_r: bool = not w_led_r.is_empty() and (money is MoneyLedger or (money == null and db.count(WorldEconomy.TABLE) == 0 and not db.has_record(MoneyLedger.TABLE, MoneyLedger.BOOKS)))
+			var can_clan_nat_r: bool = can_forge_nat_r and (w_led_r.get("dao_lineages", null) is Dictionary) and people_tbl.size() >= 256
+			var has_dp_r: bool = db.has_dirty_purses()
+			var ag_nat_r: bool = db.is_agency_native_ready()
+			var pslot_r: Dictionary = db.person_slots_view() if (has_dp_r or can_clan_nat_r or ag_nat_r) else {}
+			var pb_r: PackedFloat64Array = db.purse_buf_view() if has_dp_r else PackedFloat64Array()
+			var pd_r: PackedByteArray = db.purse_dirty_view() if has_dp_r else PackedByteArray()
+			var trait_cat_r: Dictionary = (
+				NpcTraits.catalogue(gd)
+				if (gd != null and gd.registry != null and gd.registry.has_file(NpcTraits.FILE))
+				else {}
+			)
+			var active_ruin_keys_r: Dictionary = {}
+			if has_active_ruins_s and w_led_r.get("ruins", null) is Array:
+				for raw_ru_k in w_led_r["ruins"] as Array:
+					if raw_ru_k is Dictionary:
+						var rk_id: String = str((raw_ru_k as Dictionary).get("id", "")).strip_edges()
+						if rk_id != "":
+							active_ruin_keys_r[rk_id] = true
+						var rk_pl: String = str((raw_ru_k as Dictionary).get("place_id", "")).strip_edges()
+						if rk_pl != "":
+							active_ruin_keys_r[rk_pl] = true
+			var res_p: Dictionary = _ms_resolve_params
+			if use_nat_ms_ev:
+				res_p["mode"] = "resolve_pure"
+				res_p["events_tbl"] = ev_tbl_r
+				res_p["event_index"] = ev_ix_r
+				res_p["event_index_ok"] = ev_ix_ok_r
+				res_p["next_id"] = next_id_r
+				res_p["people_tbl"] = people_tbl
+				res_p["places_tbl"] = places_tbl_r
+				res_p["season_abs"] = season_abs
+				res_p["year"] = year
+				res_p["s_idx"] = s_idx
+				res_p["cult_cap"] = cult_cap_r
+				res_p["has_ruins"] = has_active_ruins_s
+				res_p["max_forged_npc"] = max_forged_npc
+				res_p["max_dyn_tech"] = max_dyn_r
+				res_p["elder_rivals_by_sect"] = elder_riv_r
+				res_p["w_led"] = w_led_r
+				res_p["has_money"] = money is MoneyLedger
+				res_p["has_dirty_purses"] = has_dp_r
+				res_p["pslot"] = pslot_r
+				res_p["purse_buf"] = pb_r
+				res_p["purse_dirty"] = pd_r
+				res_p["trait_cat"] = trait_cat_r
+				res_p["db_id"] = db.get_instance_id() if ag_nat_r else 0
+				if can_clan_nat_r:
+					res_p["lineages"] = w_led_r["dao_lineages"] as Dictionary
+					res_p["holders_idx"] = _DaoLineages.holders_index_view(db)
+					res_p["player_id"] = db.player_id()
+				else:
+					res_p.erase("lineages")
+					res_p.erase("holders_idx")
+				if use_bucket_cache:
+					res_p["active_ms"] = active_ms_r
+					res_p["wait_buckets"] = wait_b_r
+					res_p["tracked"] = tracked_r
+					res_p["lull_start"] = lull_start
+					res_p["tier1_extra"] = _TIER1_LULL_EXTRA_SEASONS
+				else:
+					res_p.erase("active_ms")
+					res_p.erase("wait_buckets")
+					res_p.erase("tracked")
+			if use_nat_ms_ev and n_rgd > 0:
+				var run_all := PackedStringArray(resolve_gd)
+				var delve_lt_map: Dictionary = {}
+				if has_active_ruins_s and has_ruin_resolve_s and money != null:
+					for dr_pid in run_all:
+						var dp_v: Variant = people_tbl.get(dr_pid, null)
+						if typeof(dp_v) != TYPE_DICTIONARY:
+							continue
+						var dp_d: Dictionary = dp_v as Dictionary
+						var dag_v: Variant = dp_d.get("agent", null)
+						if typeof(dag_v) != TYPE_DICTIONARY:
+							continue
+						var dms_v: Variant = (dag_v as Dictionary).get("milestone", null)
+						if typeof(dms_v) != TYPE_DICTIONARY:
+							continue
+						var dms: Dictionary = dms_v as Dictionary
+						if str(dms.get("kind", "")) != KIND_RUIN_PILGRIMAGE:
+							continue
+						var ms_rid: String = str(dms.get("ruin_id", "")).strip_edges()
+						var d_tid: String = str(dms.get("target_id", "")).strip_edges()
+						var d_plid: String = str(dms.get("place_id", dp_d.get("location_id", ""))).strip_edges()
+						var r_tgt: String = ms_rid if ms_rid != "" else (d_tid if d_tid != "" else d_plid)
+						if r_tgt != "" and (active_ruin_keys_r.is_empty() or active_ruin_keys_r.has(r_tgt)):
+							var dres: Dictionary = _DynamicAges.resolve_ruin_delve(db, r_tgt, dr_pid, money, season_abs, gd)
+							delve_lt_map[dr_pid] = float(dres.get("total_paid", 0.0)) if bool(dres.get("ok", false)) else 0.0
+						else:
+							delve_lt_map[dr_pid] = 0.0
+				res_p["delve_lt_by_pid"] = delve_lt_map
+				res_p["lin_cache_valid"] = false
+				var p_sub: int = 0
+				while p_sub < n_rgd:
+					var sub_arr: PackedStringArray = run_all if p_sub == 0 else run_all.slice(p_sub)
+					res_p["pids"] = sub_arr
+					var n_sub: Dictionary = WorldSimBackend.milestone_commit_events_batch(res_p)
+					var ok_eids: PackedStringArray = n_sub.get("event_ids", PackedStringArray()) as PackedStringArray
+					resolved_n += ok_eids.size()
+					for eid_ok in ok_eids:
+						if eid_ok != "":
+							out_events.append(eid_ok)
+					var cp_s: PackedStringArray = n_sub.get("cult_pids", PackedStringArray()) as PackedStringArray
+					var cd_s: PackedFloat64Array = n_sub.get("cult_deltas", PackedFloat64Array()) as PackedFloat64Array
+					for ci_s in cp_s.size():
+						db.add_s2_tie_cult_pct(cp_s[ci_s], cd_s[ci_s])
+					var mdp_s: PackedStringArray = n_sub.get("mem_dirty_pids", PackedStringArray()) as PackedStringArray
+					var s2d_s: PackedStringArray = n_sub.get("s2_dirty_pids", PackedStringArray()) as PackedStringArray
+					var s2o_s: PackedStringArray = n_sub.get("s2_only_dirty_pids", PackedStringArray()) as PackedStringArray
+					var agd_s: PackedStringArray = n_sub.get("ag_dirty_pids", PackedStringArray()) as PackedStringArray
+					if not mdp_s.is_empty() or not s2d_s.is_empty() or not s2o_s.is_empty() or not agd_s.is_empty():
+						db.mark_milestone_dirty_batch(mdp_s, s2d_s, s2o_s, agd_s)
+					var bp_s: PackedStringArray = n_sub.get("burn_pids", PackedStringArray()) as PackedStringArray
+					if not bp_s.is_empty() and money is MoneyLedger:
+						var bc_s: PackedFloat64Array = n_sub.get("burn_costs", PackedFloat64Array()) as PackedFloat64Array
+						(money as MoneyLedger).burn_npc_batch(bp_s, bc_s, "milestone_forge")
+					var ren_lins_s: PackedStringArray = n_sub.get("renown_lins", PackedStringArray()) as PackedStringArray
+					for rl_s in ren_lins_s:
+						_DaoLineages.add_renown(db, rl_s, 15.0, false)
+					var fbs: PackedStringArray = n_sub.get("fallback_pids", PackedStringArray()) as PackedStringArray
+					if fbs.is_empty():
+						idx_r = n_rgd
+						break
+					var fb_pid: String = fbs[0]
+					var fb_idx: int = p_sub
+					while fb_idx < n_rgd and run_all[fb_idx] != fb_pid:
+						fb_idx += 1
+					var lin_sz_before: int = (w_led_r["dao_lineages"] as Dictionary).size() if can_clan_nat_r else -1
+					var res_fb: Dictionary = resolve_milestone(db, fb_pid, season_abs, year, s_idx, money, gd, season_cache)
+					var lin_sz_after: int = (w_led_r["dao_lineages"] as Dictionary).size() if can_clan_nat_r else -1
+					var fb_out_s: String = str(res_fb.get("outcome", ""))
+					if fb_out_s == "took_protege":
+						var tp_id: String = str(res_fb.get("target_id", ""))
+						if tp_id != "":
+							taken_proteges_s[tp_id] = true
+					res_p["lin_cache_valid"] = (
+						lin_sz_before == lin_sz_after
+						and fb_out_s == "sought_protege"
+					)
+					if use_bucket_cache:
+						active_ms_r.erase(fb_pid)
+					if bool(res_fb.get("resolved", false)):
+						resolved_n += 1
+						if use_bucket_cache:
+							var r_extra3: int = _TIER1_LULL_EXTRA_SEASONS if (int(tracked_r.get(fb_pid, 0)) & 4) != 0 else 0
+							_schedule_wait(wait_b_r, season_abs + lull_start + r_extra3, fb_pid)
+						var reid_fb: String = str(res_fb.get("event_id", ""))
+						if reid_fb != "":
+							out_events.append(reid_fb)
+					p_sub = fb_idx + 1
+					idx_r = p_sub
+			while idx_r < n_rgd:
+				var rpid: String = resolve_gd[idx_r]
+				idx_r += 1
+				var res: Dictionary = resolve_milestone(db, rpid, season_abs, year, s_idx, money, gd, season_cache)
+				if use_bucket_cache:
+					active_ms_r.erase(rpid)
+				if bool(res.get("resolved", false)):
+					resolved_n += 1
+					if use_bucket_cache:
+						var r_extra: int = _TIER1_LULL_EXTRA_SEASONS if (int(tracked_r.get(rpid, 0)) & 4) != 0 else 0
+						_schedule_wait(wait_b_r, season_abs + lull_start + r_extra, rpid)
+					var reid: String = str(res.get("event_id", ""))
+					if reid != "":
+						out_events.append(reid)
+
+			res_p.clear()
 
 	if not to_launch.is_empty():
-		for lpid in to_launch:
+		var active_ms_l: Dictionary = db_cache["active_ms"] as Dictionary if use_bucket_cache else {}
+		var resolve_b_l: Dictionary = db_cache["resolve_buckets"] as Dictionary if use_bucket_cache else {}
+		var ready_b_l: Array = db_cache["ready_buckets"] as Array if use_bucket_cache else []
+		var tracked_l: Dictionary = db_cache["tracked"] as Dictionary if use_bucket_cache else {}
+		var ev_tbl_l: Dictionary = db.table_view("events")
+		var ev_ix_l: Dictionary = db.event_index_view()
+		var ev_ix_ok_l: bool = db.is_event_index_ready()
+		var next_id_l: Dictionary = db.next_id_view()
+		var places_tbl_l: Dictionary = season_cache["_places_tbl"] as Dictionary
+		var dur_min_l: int = int(ms_cfg["dur_min"])
+		var dur_max_l: int = int(ms_cfg["dur_max"])
+		var max_dyn_l: int = int(ms_cfg["max_dynamic_techniques_global"])
+		var dyn_cnt_l: int = int((season_cache["_w_led"] as Dictionary).get("dynamic_techniques_count", 0)) if season_cache.has("_w_led") else 0
+		var idx_l: int = 0
+		var n_lgd: int = to_launch.size()
+		if use_nat_ms_ev and n_lgd > 0:
+			var launch_psa := PackedStringArray(to_launch)
+			var p_st: int = 0
+			var has_da_l: bool = bool(season_cache.get("has_dirty_age", db.has_dirty_ages()))
+			var soa_ok_l: bool = db.is_people_soa_ready()
+			var s2_ages_l: PackedFloat64Array = (season_cache["s2_ages"] as PackedFloat64Array) if (season_cache.has("s2_ages") and not (season_cache["s2_ages"] as PackedFloat64Array).is_empty()) else (db.s2_age_view() if (has_da_l or soa_ok_l) else PackedFloat64Array())
+			var s2_dirty_l: PackedByteArray = (season_cache["s2_dirty"] as PackedByteArray) if season_cache.has("s2_dirty") else ((db.get("_s2_age_dirty") as PackedByteArray) if has_da_l else PackedByteArray())
+			var pslot_l: Dictionary = (season_cache["pslot"] as Dictionary) if season_cache.has("pslot") else db.person_slots_view()
+			var has_dp_l: bool = db.has_dirty_purses()
+			var pb_l: PackedFloat64Array = db.purse_buf_view() if has_dp_l else PackedFloat64Array()
+			var pd_l: PackedByteArray = db.purse_dirty_view() if has_dp_l else PackedByteArray()
+			var prot_s_l: Dictionary = season_cache.get("protege_by_sect", {}) as Dictionary
+			var prot_loc_l: Dictionary = season_cache.get("protege_by_loc", {}) as Dictionary
+			var eld_s_l: Dictionary = season_cache.get("elder_rivals_by_sect", {}) as Dictionary
+			var ruin_e_l: Array = season_cache.get("ruin_entries", []) as Array
+			var lch_p: Dictionary = _ms_launch_params
+			lch_p["mode"] = "start_all"
+			lch_p["db_id"] = db.get_instance_id() if db.is_agency_native_ready() else 0
+			lch_p["slot_ids"] = db.slot_ids_view() if soa_ok_l else PackedStringArray()
+			lch_p["slot_recs"] = db.slot_records_view() if soa_ok_l else []
+			lch_p["s2_rlm"] = db.s2_realm_view() if soa_ok_l else PackedInt32Array()
+			lch_p["s2_parent_slot"] = db.s2_parent_slot_view() if soa_ok_l else PackedInt32Array()
+			lch_p["taken_proteges"] = taken_proteges_s
+			lch_p["chosen_kinds"] = chosen_launch_kinds
+			lch_p["events_tbl"] = ev_tbl_l
+			lch_p["event_index"] = ev_ix_l
+			lch_p["event_index_ok"] = ev_ix_ok_l
+			lch_p["next_id"] = next_id_l
+			lch_p["people_tbl"] = people_tbl
+			lch_p["places_tbl"] = places_tbl_l
+			lch_p["season_abs"] = season_abs
+			lch_p["year"] = year
+			lch_p["s_idx"] = s_idx
+			lch_p["dur_min"] = dur_min_l
+			lch_p["dur_max"] = dur_max_l
+			lch_p["max_dyn_tech"] = max_dyn_l
+			lch_p["dyn_cnt_ro"] = dyn_cnt_l
+			lch_p["protege_by_sect"] = prot_s_l
+			lch_p["protege_by_loc"] = prot_loc_l
+			lch_p["elder_rivals_by_sect"] = eld_s_l
+			lch_p["ruin_entries"] = ruin_e_l
+			lch_p["has_dirty_age"] = has_da_l
+			lch_p["s2_ages"] = s2_ages_l
+			lch_p["s2_dirty"] = s2_dirty_l
+			lch_p["pslot"] = pslot_l
+			lch_p["has_dirty_purses"] = has_dp_l
+			lch_p["purse_buf"] = pb_l
+			lch_p["purse_dirty"] = pd_l
+			lch_p["skip_intent_event"] = use_bucket_cache
+			if use_bucket_cache:
+				lch_p["cur_ready"] = ready_b_l[0]
+				lch_p["active_ms"] = active_ms_l
+				lch_p["resolve_buckets"] = resolve_b_l
+			else:
+				lch_p.erase("cur_ready")
+				lch_p.erase("active_ms")
+				lch_p.erase("resolve_buckets")
+			while p_st < n_lgd:
+				var sub_st: PackedStringArray = launch_psa if p_st == 0 else launch_psa.slice(p_st)
+				lch_p["pids"] = sub_st
+				var n_st: Dictionary = WorldSimBackend.milestone_commit_events_batch(lch_p)
+				if n_st.is_empty():
+					break
+				var seids_ok: PackedStringArray = n_st["event_ids"] as PackedStringArray
+				started_n += seids_ok.size()
+				if not use_bucket_cache:
+					for seid_ok in seids_ok:
+						if seid_ok != "":
+							out_events.append(seid_ok)
+				var fbs_st: PackedStringArray = n_st.get("fallback_pids", PackedStringArray()) as PackedStringArray
+				if fbs_st.is_empty():
+					idx_l = n_lgd
+					break
+				var fb_st_pid: String = fbs_st[0]
+				var fb_st_idx: int = p_st
+				while fb_st_idx < n_lgd and to_launch[fb_st_idx] != fb_st_pid:
+					fb_st_idx += 1
+				if chosen_launch_kinds.has(fb_st_pid):
+					var st_res_fb: Dictionary = start_milestone(db, fb_st_pid, str(chosen_launch_kinds[fb_st_pid]), season_abs, year, s_idx, -1, season_cache, gd)
+					if bool(st_res_fb.get("started", false)):
+						started_n += 1
+						if use_bucket_cache:
+							_erase_ready_bucket(ready_b_l, int(tracked_l.get(fb_st_pid, 0)), fb_st_pid)
+							var rs_fb: int = int(st_res_fb.get("resolve_season", season_abs + 3))
+							active_ms_l[fb_st_pid] = rs_fb
+							_schedule_resolve(resolve_b_l, rs_fb, fb_st_pid)
+						var seid_fb: String = str(st_res_fb.get("event_id", ""))
+						if seid_fb != "":
+							out_events.append(seid_fb)
+				p_st = fb_st_idx + 1
+				idx_l = p_st
+			lch_p.clear()
+		while idx_l < n_lgd:
+			var lpid: String = to_launch[idx_l]
+			idx_l += 1
 			if not chosen_launch_kinds.has(lpid):
 				continue
 			var chosen_kind: String = str(chosen_launch_kinds[lpid])
 			var st_res: Dictionary = start_milestone(db, lpid, chosen_kind, season_abs, year, s_idx, -1, season_cache, gd)
 			if bool(st_res.get("started", false)):
 				started_n += 1
+				if use_bucket_cache:
+					_erase_ready_bucket(ready_b_l, int(tracked_l.get(lpid, 0)), lpid)
+					var rs_l: int = int(st_res.get("resolve_season", season_abs + 3))
+					active_ms_l[lpid] = rs_l
+					_schedule_resolve(resolve_b_l, rs_l, lpid)
 				var seid: String = str(st_res.get("event_id", ""))
 				if seid != "":
 					out_events.append(seid)
@@ -405,7 +1306,11 @@ static func start_milestone(
 ) -> Dictionary:
 	if db == null or pid == "":
 		return {"started": false, "reason": "invalid_args"}
-	var people_tbl: Dictionary = db.table_view("people")
+	var people_tbl: Dictionary = (
+		season_cache["_people_tbl"] as Dictionary
+		if season_cache.has("_people_tbl")
+		else db.table_view("people")
+	)
 	var pv: Variant = people_tbl.get(pid, null)
 	if not (pv is Dictionary):
 		return {"started": false, "reason": "missing_person"}
@@ -413,13 +1318,21 @@ static func start_milestone(
 	if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
 		return {"started": false, "reason": "ineligible_person"}
 
-	var ms_cfg: Dictionary = _milestone_cfg(gd)
+	var ms_cfg: Dictionary = (
+		season_cache["_ms_cfg"] as Dictionary
+		if season_cache.has("_ms_cfg")
+		else _milestone_cfg(gd)
+	)
 	var dur_min: int = int(ms_cfg["dur_min"])
 	var dur_max: int = int(ms_cfg["dur_max"])
 	var max_dyn_tech: int = int(ms_cfg["max_dynamic_techniques_global"])
 
 	var eff_kind: String = kind if kind in ALL_KINDS else KIND_SECLUSION_TRIAL
-	var rng := RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = (
+		season_cache["_rng"] as RandomNumberGenerator
+		if season_cache.has("_rng")
+		else RandomNumberGenerator.new()
+	)
 	rng.seed = RngUtils.stable_hash("milestone_intent:" + pid + ":" + str(season_abs) + ":" + eff_kind)
 
 	var dur: int = (
@@ -439,12 +1352,16 @@ static func start_milestone(
 		ruin_id = str(rinfo.get("ruin_id", ""))
 	else:
 		target_id = _pick_intent_target(db, p, pid, eff_kind, rng, season_cache)
-	var target_name: String = _entity_name(db, target_id)
+	var target_name: String = _entity_name_fast(db, target_id, people_tbl, season_cache)
 	var creation_kind: String = ""
 	var name_parts: Dictionary = {}
 	var lineage_parts: Dictionary = {}
 	if eff_kind == KIND_FORGE_ART_OR_RELIC:
-		var w_led_ro: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+		var w_led_ro: Dictionary = (
+			season_cache["_w_led"] as Dictionary
+			if season_cache.has("_w_led")
+			else db.peek_record("world", WorldLedgers.WORLD_ID)
+		)
 		var dyn_cnt_ro: int = int(w_led_ro.get("dynamic_techniques_count", 0))
 		creation_kind = "art" if (dyn_cnt_ro < max_dyn_tech and rng.randf() < 0.55) else "relic"
 		name_parts = _build_name_parts(p, creation_kind, rng)
@@ -455,7 +1372,8 @@ static func start_milestone(
 	var cost_lt: float = _planned_cost_lt(db, pid, realm_idx, eff_kind)
 
 	var ag_v: Variant = p.get("agent", null)
-	var ag: Dictionary = (ag_v as Dictionary).duplicate(false) if ag_v is Dictionary else {"state": "IDLE_CULTIVATING", "tier": 1, "sticky_tier": 2}
+	var had_ag: bool = ag_v is Dictionary
+	var ag: Dictionary = ag_v as Dictionary if had_ag else {"state": "IDLE_CULTIVATING", "tier": 1, "sticky_tier": 2}
 	var ms_payload := {
 		"kind": eff_kind,
 		"stage": 1,
@@ -470,12 +1388,13 @@ static func start_milestone(
 	if creation_kind != "":
 		ms_payload["creation_kind"] = creation_kind
 	if not name_parts.is_empty():
-		ms_payload["name_parts"] = name_parts.duplicate(true)
+		ms_payload["name_parts"] = name_parts
 	if not lineage_parts.is_empty():
-		ms_payload["lineage_parts"] = lineage_parts.duplicate(true)
+		ms_payload["lineage_parts"] = lineage_parts
 	ag["milestone"] = ms_payload
 	# Explicitly preserve `seasons_since_life_beat` on Intent (reset ONLY on Outcome!).
-	db.set_person_agent_raw(pid, ag, false, not (ag_v is Dictionary))
+	if not had_ag:
+		db.set_person_agent_raw(pid, ag, false, true)
 
 	var trait_tag: String = _primary_trait(p)
 	var mem_kind: String = _NpcMemories.latest_memory_kind(p)
@@ -498,9 +1417,15 @@ static func start_milestone(
 	if creation_kind != "":
 		intent_slots["creation_kind"] = creation_kind
 	if not name_parts.is_empty():
-		intent_slots["name_parts"] = name_parts.duplicate(true)
+		intent_slots["name_parts"] = name_parts
 	if not lineage_parts.is_empty():
-		intent_slots["lineage_parts"] = lineage_parts.duplicate(true)
+		intent_slots["lineage_parts"] = lineage_parts
+	if bool(season_cache.get("_skip_intent_event", false)):
+		return {
+			"started": true,
+			"resolve_season": season_abs + dur,
+			"event_id": "",
+		}
 	var ev_data := {
 		"person_id": pid,
 		"kind": eff_kind,
@@ -520,15 +1445,21 @@ static func start_milestone(
 		"",
 		[pid],
 		ev_places,
-		ev_sects,
+		[],
 		ev_data
 	)
+	if season_cache.has("_fast_ret"):
+		return {
+			"started": true,
+			"resolve_season": season_abs + dur,
+			"event_id": eid,
+		}
 	return {
 		"started": true,
 		"kind": eff_kind,
 		"creation_kind": creation_kind,
-		"name_parts": name_parts.duplicate(true),
-		"lineage_parts": lineage_parts.duplicate(true),
+		"name_parts": name_parts.duplicate(false),
+		"lineage_parts": lineage_parts.duplicate(false),
 		"duration": dur,
 		"resolve_season": season_abs + dur,
 		"event_id": eid,
@@ -552,7 +1483,11 @@ static func resolve_milestone(
 ) -> Dictionary:
 	if db == null or pid == "":
 		return {"resolved": false, "reason": "invalid_args"}
-	var people_tbl: Dictionary = db.table_view("people")
+	var people_tbl: Dictionary = (
+		season_cache["_people_tbl"] as Dictionary
+		if season_cache.has("_people_tbl")
+		else db.table_view("people")
+	)
 	var pv: Variant = people_tbl.get(pid, null)
 	if not (pv is Dictionary):
 		return {"resolved": false, "reason": "missing_person"}
@@ -563,13 +1498,17 @@ static func resolve_milestone(
 	var ag_v: Variant = p.get("agent", null)
 	if not (ag_v is Dictionary):
 		return {"resolved": false, "reason": "no_agent"}
-	var ag: Dictionary = (ag_v as Dictionary).duplicate(false)
+	var ag: Dictionary = ag_v as Dictionary
 	var ms_v: Variant = ag.get("milestone", null)
 	if not (ms_v is Dictionary) or (ms_v as Dictionary).is_empty():
 		return {"resolved": false, "reason": "no_active_milestone"}
 	var ms: Dictionary = ms_v as Dictionary
 
-	var ms_cfg: Dictionary = _milestone_cfg(gd)
+	var ms_cfg: Dictionary = (
+		season_cache["_ms_cfg"] as Dictionary
+		if season_cache.has("_ms_cfg")
+		else _milestone_cfg(gd)
+	)
 	var max_forged_npc: int = int(ms_cfg["max_forged_per_npc"])
 	var max_dyn_tech: int = int(ms_cfg["max_dynamic_techniques_global"])
 	var cult_cap: float = float(ms_cfg["cult_bonus_cap"])
@@ -579,15 +1518,19 @@ static func resolve_milestone(
 	var target_id: String = str(ms.get("target_id", ""))
 	var creation_kind: String = str(ms.get("creation_kind", "")).strip_edges().to_lower()
 	var name_parts_v: Variant = ms.get("name_parts", null)
-	var name_parts: Dictionary = (name_parts_v as Dictionary).duplicate(true) if name_parts_v is Dictionary else {}
+	var name_parts: Dictionary = (name_parts_v as Dictionary).duplicate(false) if name_parts_v is Dictionary else {}
 	var lin_parts_v: Variant = ms.get("lineage_parts", null)
-	var lineage_parts: Dictionary = (lin_parts_v as Dictionary).duplicate(true) if lin_parts_v is Dictionary else {}
+	var lineage_parts: Dictionary = (lin_parts_v as Dictionary).duplicate(false) if lin_parts_v is Dictionary else {}
 	var planned_cost: float = maxf(0.0, float(ms.get("cost_lt", 0.0)))
 	var sect_id: String = str(p.get("sect_id", ""))
 	var realm_idx: int = int(p.get("realm_index", 0))
 	var actor_name: String = str(p.get("name", pid))
 
-	var rng := RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = (
+		season_cache["_rng"] as RandomNumberGenerator
+		if season_cache.has("_rng")
+		else RandomNumberGenerator.new()
+	)
 	rng.seed = RngUtils.stable_hash("milestone_outcome:" + pid + ":" + str(season_abs) + ":" + kind)
 
 	var prev_cult_bonus: float = float(p.get("milestone_cult_bonus", 0.0))
@@ -596,7 +1539,7 @@ static func resolve_milestone(
 	var mem_kind_recorded: String = ""
 	var outcome_tag: String = "seclusion_insight"
 	var lineage_id: String = ""
-	var target_name: String = _entity_name(db, target_id)
+	var target_name: String = _entity_name_fast(db, target_id, people_tbl, season_cache)
 
 	match kind:
 		KIND_FORGE_ART_OR_RELIC:
@@ -611,7 +1554,11 @@ static func resolve_milestone(
 				mem_kind_recorded = "seclusion_insight"
 				outcome_tag = "seclusion_insight"
 			else:
-				var ledgers: Dictionary = WorldLedgers.ensure(db)
+				var ledgers: Dictionary = (
+					season_cache["_w_led"] as Dictionary
+					if season_cache.has("_w_led") and (season_cache["_w_led"] as Dictionary).has("dynamic_techniques_count")
+					else WorldLedgers.ensure(db)
+				)
 				var dyn_cnt: int = int(ledgers.get("dynamic_techniques_count", 0))
 				if creation_kind != "art" and creation_kind != "relic":
 					creation_kind = "art" if (dyn_cnt < max_dyn_tech and rng.randf() < 0.55) else "relic"
@@ -624,7 +1571,6 @@ static func resolve_milestone(
 				burned_lt = _burn_milestone_cost(db, pid, planned_cost, money)
 				if creation_kind == "art":
 					ledgers["dynamic_techniques_count"] = mini(max_dyn_tech, dyn_cnt + 1)
-					db.put("world", ledgers)
 					mem_kind_recorded = "forged_art"
 					outcome_tag = "forged_art"
 				else:
@@ -634,10 +1580,10 @@ static func resolve_milestone(
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + add_bonus, 0.0, cult_cap)
 				p["milestone_forged"] = true
 				p["milestone_forged_count"] = forged_cnt + 1
-				p["milestone_forged_parts"] = name_parts.duplicate(true)
+				p["milestone_forged_parts"] = name_parts.duplicate(false)
 				var own_lin: String = str(p.get("dao_lineage_id", "")).strip_edges()
 				if own_lin != "":
-					_DaoLineages.add_renown(db, own_lin, 15.0)
+					_DaoLineages.add_renown(db, own_lin, 15.0, false)
 
 		KIND_TAKE_PROTEGE:
 			var protege_id: String = target_id
@@ -665,7 +1611,7 @@ static func resolve_milestone(
 						lineage_parts = (created_sm["lineage_parts"] as Dictionary).duplicate(true)
 				if sm_lin_id != "":
 					_DaoLineages.enroll_member(db, sm_lin_id, protege_id)
-					_DaoLineages.add_renown(db, sm_lin_id, 10.0)
+					_DaoLineages.add_renown(db, sm_lin_id, 10.0, false)
 					lineage_id = sm_lin_id
 				mem_kind_recorded = "took_protege"
 				outcome_tag = "took_protege"
@@ -692,15 +1638,13 @@ static func resolve_milestone(
 					riv_pow = maxf(1.0, float(rv.get("power", float(int(rv.get("realm_index", 1)) + 1) * 100.0)))
 				var win_p: float = clampf(my_pow / (my_pow + riv_pow) + 0.10, 0.20, 0.85)
 				if rng.randf() < win_p:
-					var p_mut: Dictionary = db.get_record("people", pid)
-					p_mut["sect_rank"] = next_rank
-					db.put("people", p_mut)
-					p = db.table_view("people")[pid] as Dictionary
+					p["sect_rank"] = next_rank
+					db.mark_s2_dirty(pid)
 					if rival_id != "" and next_rank == "truong_lao":
-						var riv_mut: Dictionary = db.get_record("people", rival_id)
-						if not riv_mut.is_empty() and str(riv_mut.get("sect_rank", "")) == "truong_lao":
-							riv_mut["sect_rank"] = "chap_su"
-							db.put("people", riv_mut)
+						var riv_v: Variant = people_tbl.get(rival_id, null)
+						if typeof(riv_v) == TYPE_DICTIONARY and str((riv_v as Dictionary).get("sect_rank", "")) == "truong_lao":
+							(riv_v as Dictionary)["sect_rank"] = "chap_su"
+							db.mark_s2_dirty(rival_id)
 					mem_kind_recorded = "usurped_elder"
 					outcome_tag = "usurped_elder"
 				else:
@@ -752,7 +1696,8 @@ static func resolve_milestone(
 			var ruin_target: String = (
 				ms_ruin_id if ms_ruin_id != "" else (target_id if target_id != "" else place_id)
 			)
-			if ruin_target != "" and money != null:
+			var may_have_ruins: bool = bool(season_cache.get("_has_ruins", true))
+			if may_have_ruins and ruin_target != "" and money != null:
 				var delve_res: Dictionary = _DynamicAges.resolve_ruin_delve(
 					db, ruin_target, pid, money, season_abs, gd
 				)
@@ -765,18 +1710,22 @@ static func resolve_milestone(
 			mem_kind_recorded = "seclusion_insight"
 			outcome_tag = "seclusion_insight"
 
-	# Refresh person reference in case db.put ran above, sync PeopleSoA if milestone_cult_bonus changed,
-	# then commit cleared milestone & reset lull counter to 0.
-	p = db.table_view("people").get(pid, p) as Dictionary
-	if not is_equal_approx(float(p.get("milestone_cult_bonus", 0.0)), prev_cult_bonus):
-		db.mark_s2_dirty(pid)
+	# Sync PeopleSoA in O(1) if milestone_cult_bonus changed (avoiding full 20-column slot re-extraction!).
+	var new_cult_bonus: float = float(p.get("milestone_cult_bonus", 0.0))
+	if not is_equal_approx(new_cult_bonus, prev_cult_bonus):
+		var delta_cult_pct: float = (clampf(new_cult_bonus, 0.0, 0.08) - clampf(prev_cult_bonus, 0.0, 0.08)) * 100.0
+		if delta_cult_pct != 0.0:
+			db.add_s2_tie_cult_pct(pid, delta_cult_pct)
 	var ag_cur_v: Variant = p.get("agent", null)
-	var ag_final: Dictionary = (ag_cur_v as Dictionary).duplicate(false) if ag_cur_v is Dictionary else ag
+	var ag_final: Dictionary = ag_cur_v as Dictionary if ag_cur_v is Dictionary else ag
 	ag_final.erase("milestone")
 	ag_final["seasons_since_life_beat"] = 0
 	ag_final["lull_anchor_season"] = season_abs
 	ag_final["last_notable_season"] = season_abs
-	db.set_person_agent_raw(pid, ag_final, true, true)
+	if ag_cur_v is Dictionary:
+		p["has_ledger_or_biography_milestone"] = true
+	else:
+		db.set_person_agent_raw(pid, ag_final, true, false)
 
 	var trait_tag: String = _primary_trait(p)
 	var ev_places: Array = [place_id] if place_id != "" else []
@@ -803,9 +1752,9 @@ static func resolve_milestone(
 	if creation_kind != "":
 		out_slots["creation_kind"] = creation_kind
 	if not name_parts.is_empty():
-		out_slots["name_parts"] = name_parts.duplicate(true)
+		out_slots["name_parts"] = name_parts
 	if not lineage_parts.is_empty():
-		out_slots["lineage_parts"] = lineage_parts.duplicate(true)
+		out_slots["lineage_parts"] = lineage_parts
 	var ev_data := {
 		"person_id": pid,
 		"kind": kind,
@@ -819,9 +1768,9 @@ static func resolve_milestone(
 	if creation_kind != "":
 		ev_data["creation_kind"] = creation_kind
 	if not name_parts.is_empty():
-		ev_data["name_parts"] = name_parts.duplicate(true)
+		ev_data["name_parts"] = name_parts
 	if not lineage_parts.is_empty():
-		ev_data["lineage_parts"] = lineage_parts.duplicate(true)
+		ev_data["lineage_parts"] = lineage_parts
 	if burned_lt > 0.0:
 		ev_data["cost_lt"] = burned_lt
 	if delve_lt > 0.0:
@@ -835,7 +1784,7 @@ static func resolve_milestone(
 		"",
 		ev_people,
 		ev_places,
-		ev_sects,
+		[],
 		ev_data
 	)
 
@@ -844,9 +1793,9 @@ static func resolve_milestone(
 		if target_name != "":
 			mem_params["target"] = target_name
 		if not name_parts.is_empty():
-			mem_params["name_parts"] = name_parts.duplicate(true)
+			mem_params["name_parts"] = name_parts
 		if not lineage_parts.is_empty():
-			mem_params["lineage_parts"] = lineage_parts.duplicate(true)
+			mem_params["lineage_parts"] = lineage_parts
 		_NpcMemories.record_memory(
 			db,
 			pid,
@@ -858,13 +1807,21 @@ static func resolve_milestone(
 			s_idx
 		)
 
+	if season_cache.has("_fast_ret"):
+		return {
+			"resolved": true,
+			"event_id": eid,
+			"lineage_id": lineage_id,
+			"outcome": outcome_tag,
+			"target_id": target_id,
+		}
 	return {
 		"resolved": true,
 		"kind": kind,
 		"outcome": outcome_tag,
 		"creation_kind": creation_kind,
-		"name_parts": name_parts.duplicate(true),
-		"lineage_parts": lineage_parts.duplicate(true),
+		"name_parts": name_parts.duplicate(false),
+		"lineage_parts": lineage_parts.duplicate(false),
 		"burned_lt": burned_lt,
 		"memory_kind": mem_kind_recorded,
 		"lineage_id": lineage_id,
@@ -912,9 +1869,16 @@ static func _planned_cost_lt(db: WorldDB, pid: String, realm_idx: int, kind: Str
 
 
 static func _pick_milestone_kind(
-	db: WorldDB, p: Dictionary, pid: String, season_abs: int, max_forged_npc: int = MAX_FORGED_PER_NPC, gd: GameData = null
+	db: WorldDB,
+	p: Dictionary,
+	pid: String,
+	season_abs: int,
+	max_forged_npc: int = MAX_FORGED_PER_NPC,
+	gd: GameData = null,
+	ruin_pilg_mult: float = -1.0,
+	rng_in: RandomNumberGenerator = null
 ) -> String:
-	var rng := RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = rng_in if rng_in != null else RandomNumberGenerator.new()
 	rng.seed = RngUtils.stable_hash("milestone_kind:" + pid + ":" + str(season_abs))
 	var realm_idx: int = int(p.get("realm_index", 0))
 	var sect_id: String = str(p.get("sect_id", "")).strip_edges()
@@ -925,29 +1889,31 @@ static func _pick_milestone_kind(
 	var can_usurp: bool = sect_id != "" and realm_idx >= 1 and _ELDER_USURP_PROMOTION.has(sect_rank)
 	var can_protege: bool = realm_idx >= 1
 
-	var weighted: Array = []
-	if can_forge:
-		weighted.append([KIND_FORGE_ART_OR_RELIC, 2.2])
-	if can_protege:
-		weighted.append([KIND_TAKE_PROTEGE, 0.5])
-	if can_usurp:
-		weighted.append([KIND_USURP_ELDER, 1.5])
-	if can_clan:
-		weighted.append([KIND_FOUND_BRANCH_CLAN, 1.4])
-	weighted.append([KIND_SECLUSION_TRIAL, 2.2])
-	var ruin_pilg_w: float = 2.0 * _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
-	weighted.append([KIND_RUIN_PILGRIMAGE, ruin_pilg_w])
-
-	var total_w: float = 0.0
-	for item in weighted:
-		total_w += float(item[1])
+	var r_mult: float = ruin_pilg_mult if ruin_pilg_mult >= 0.0 else _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
+	var w_forge: float = 2.2 if can_forge else 0.0
+	var w_prot: float = 0.5 if can_protege else 0.0
+	var w_usurp: float = 1.5 if can_usurp else 0.0
+	var w_clan: float = 1.4 if can_clan else 0.0
+	var w_secl: float = 2.2
+	var w_ruin: float = 2.0 * r_mult
+	var total_w: float = w_forge + w_prot + w_usurp + w_clan + w_secl + w_ruin
 	var roll: float = rng.randf() * total_w
-	var acc: float = 0.0
-	for item in weighted:
-		acc += float(item[1])
-		if roll < acc:
-			return str(item[0])
-	return KIND_SECLUSION_TRIAL
+	var acc: float = w_forge
+	if can_forge and roll < acc:
+		return KIND_FORGE_ART_OR_RELIC
+	acc += w_prot
+	if can_protege and roll < acc:
+		return KIND_TAKE_PROTEGE
+	acc += w_usurp
+	if can_usurp and roll < acc:
+		return KIND_USURP_ELDER
+	acc += w_clan
+	if can_clan and roll < acc:
+		return KIND_FOUND_BRANCH_CLAN
+	acc += w_secl
+	if roll < acc:
+		return KIND_SECLUSION_TRIAL
+	return KIND_RUIN_PILGRIMAGE
 
 
 static func _build_season_lookup_cache(
@@ -955,7 +1921,8 @@ static func _build_season_lookup_cache(
 	need_protege_sects: Dictionary = {},
 	need_protege_locs: Dictionary = {},
 	need_elder_sects: Dictionary = {},
-	need_ruin: bool = true
+	need_ruin: bool = true,
+	db_cache: Dictionary = {}
 ) -> Dictionary:
 	var need_protege: bool = not need_protege_sects.is_empty() or not need_protege_locs.is_empty()
 	var need_elder: bool = not need_elder_sects.is_empty()
@@ -966,52 +1933,157 @@ static func _build_season_lookup_cache(
 	var protege_by_sect: Dictionary = {}
 	var protege_by_loc: Dictionary = {}
 	var elder_rivals_by_sect: Dictionary = {}
+	var protege_slots_only: bool = false
 	if need_protege or need_elder:
-		var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
-		for raw_p in living_src:
-			if not (raw_p is Dictionary):
-				continue
-			var c: Dictionary = raw_p as Dictionary
-			if c.get("alive") != true or c.get("is_beast") == true or c.get("is_player") == true:
-				continue
-			var c_sect_v: Variant = c.get("sect_id", "")
-			var c_sect: String = c_sect_v as String if c_sect_v is String else ""
-			var want_elder: bool = need_elder and c_sect != "" and need_elder_sects.has(c_sect)
-			var want_p_sect: bool = need_protege and c_sect != "" and need_protege_sects.has(c_sect)
-			var c_loc: String = ""
-			var want_p_loc: bool = false
-			if need_protege and not need_protege_locs.is_empty():
-				var c_loc_v: Variant = c.get("location_id", "")
-				c_loc = c_loc_v as String if c_loc_v is String else ""
-				want_p_loc = c_loc != "" and need_protege_locs.has(c_loc)
-			if not want_elder and not want_p_sect and not want_p_loc:
-				continue
-			var cid_v: Variant = c.get("id", null)
-			if not (cid_v is String) or (cid_v as String) == "":
-				continue
-			var cid: String = cid_v as String
-			if want_elder:
-				var rk_v: Variant = c.get("sect_rank", "")
-				var rk_s: String = (rk_v as String if rk_v is String else str(rk_v)).strip_edges().to_lower()
-				if _ELDER_RIVAL_RANKS.has(rk_s):
-					if not elder_rivals_by_sect.has(c_sect):
-						elder_rivals_by_sect[c_sect] = []
-					(elder_rivals_by_sect[c_sect] as Array).append(cid)
-			if not want_p_sect and not want_p_loc:
-				continue
-			var m_v: Variant = c.get("master_id", "")
-			if m_v is String and (m_v as String) != "":
-				continue
-			elif not (m_v is String) and m_v != null and str(m_v).strip_edges() != "":
-				continue
-			if want_p_sect:
-				if not protege_by_sect.has(c_sect):
-					protege_by_sect[c_sect] = []
-				(protege_by_sect[c_sect] as Array).append(c)
-			if want_p_loc:
-				if not protege_by_loc.has(c_loc):
-					protege_by_loc[c_loc] = []
-				(protege_by_loc[c_loc] as Array).append(c)
+		# Fast C++17 SoA lookup via persistent AgencyWorldState (+ O(dirty) live check); falls back cleanly to dict scan / GDScript.
+		var nat_cache: Dictionary = {}
+		if db.is_agency_native_ready():
+			nat_cache = WorldSimBackend.collect_milestone_lookup_cache_cached(
+				db.get_instance_id(),
+				db.slot_records_view(),
+				db.slot_ids_view(),
+				db.ag_nat_dirty_queue_view(),
+				need_protege_sects,
+				need_protege_locs,
+				need_elder_sects
+			)
+		var sects_tbl: Dictionary = {}
+		var people_tbl: Dictionary = {}
+		var liv_src_c: Array = []
+		if nat_cache.is_empty():
+			sects_tbl = db.table_view("sects")
+			people_tbl = db.table_view("people")
+			liv_src_c = (
+				(db.living_raw() if db.is_living_index_ready() else people_tbl.values())
+				if not need_protege_locs.is_empty()
+				else []
+			)
+			nat_cache = WorldSimBackend.collect_milestone_lookup_cache(
+				sects_tbl, people_tbl, liv_src_c, need_protege_sects, need_protege_locs, need_elder_sects
+			)
+		if not nat_cache.is_empty():
+			protege_slots_only = bool(nat_cache.get("slots_only", false))
+			if not protege_slots_only:
+				protege_by_sect = nat_cache["protege_by_sect"] as Dictionary
+				protege_by_loc = nat_cache["protege_by_loc"] as Dictionary
+			elder_rivals_by_sect = nat_cache["elder_rivals_by_sect"] as Dictionary
+		else:
+			if liv_src_c.is_empty():
+				liv_src_c = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
+			var use_sect_fast: bool = true
+			for sid_k in need_protege_sects:
+				var sv: Variant = sects_tbl.get(sid_k, null)
+				if not (sv is Dictionary) or not ((sv as Dictionary).get("members", null) is Array) or ((sv as Dictionary)["members"] as Array).is_empty():
+					use_sect_fast = false
+					break
+			if use_sect_fast:
+				for sid_e in need_elder_sects:
+					var sv2: Variant = sects_tbl.get(sid_e, null)
+					if not (sv2 is Dictionary) or not ((sv2 as Dictionary).get("members", null) is Array) or ((sv2 as Dictionary)["members"] as Array).is_empty():
+						use_sect_fast = false
+						break
+			if use_sect_fast:
+				var visited_sects: Dictionary = {}
+				for sid_k in need_protege_sects:
+					visited_sects[sid_k] = true
+				for sid_e in need_elder_sects:
+					visited_sects[sid_e] = true
+				for sid_u in visited_sects:
+					var srec: Dictionary = sects_tbl[sid_u] as Dictionary
+					var mems: Array = srec["members"] as Array
+					var want_p: bool = need_protege_sects.has(sid_u)
+					var want_e: bool = need_elder_sects.has(sid_u)
+					var p_arr: Array = []
+					var e_arr: Array = []
+					for raw_mid in mems:
+						var cv: Variant = people_tbl.get(raw_mid, null)
+						if typeof(cv) != TYPE_DICTIONARY:
+							continue
+						var c: Dictionary = cv as Dictionary
+						if c.get("alive") != true or c.get("is_beast") == true or c.get("is_player") == true:
+							continue
+						if c.get("sect_id") != sid_u:
+							continue
+						if want_e:
+							var rk_v: Variant = c.get("sect_rank", "")
+							var rk_s: String = (rk_v as String if typeof(rk_v) == TYPE_STRING else str(rk_v)).strip_edges().to_lower()
+							if _ELDER_RIVAL_RANKS.has(rk_s):
+								e_arr.append(c.get("id", raw_mid))
+						if want_p:
+							var m_v: Variant = c.get("master_id", "")
+							if typeof(m_v) == TYPE_STRING and (m_v as String) != "":
+								continue
+							elif typeof(m_v) != TYPE_STRING and m_v != null and str(m_v).strip_edges() != "":
+								continue
+							p_arr.append(c)
+					if want_p and not p_arr.is_empty():
+						protege_by_sect[sid_u] = p_arr
+					if want_e and not e_arr.is_empty():
+						elder_rivals_by_sect[sid_u] = e_arr
+				if not need_protege_locs.is_empty():
+					for raw_ploc in liv_src_c:
+						if typeof(raw_ploc) != TYPE_DICTIONARY:
+							continue
+						var c_l: Dictionary = raw_ploc as Dictionary
+						if c_l.get("alive") != true or c_l.get("is_beast") == true or c_l.get("is_player") == true:
+							continue
+						var loc_v: Variant = c_l.get("location_id", null)
+						if typeof(loc_v) != TYPE_STRING or not need_protege_locs.has(loc_v):
+							continue
+						var ml_v: Variant = c_l.get("master_id", "")
+						if typeof(ml_v) == TYPE_STRING and (ml_v as String) != "":
+							continue
+						elif typeof(ml_v) != TYPE_STRING and ml_v != null and str(ml_v).strip_edges() != "":
+							continue
+						var loc_k: String = loc_v as String
+						if not protege_by_loc.has(loc_k):
+							protege_by_loc[loc_k] = []
+						(protege_by_loc[loc_k] as Array).append(c_l)
+			else:
+				for raw_p in liv_src_c:
+					if not (raw_p is Dictionary):
+						continue
+					var c: Dictionary = raw_p as Dictionary
+					if c.get("alive") != true or c.get("is_beast") == true or c.get("is_player") == true:
+						continue
+					var c_sect_v: Variant = c.get("sect_id", "")
+					var c_sect: String = c_sect_v as String if c_sect_v is String else ""
+					var want_elder: bool = need_elder and c_sect != "" and need_elder_sects.has(c_sect)
+					var want_p_sect: bool = need_protege and c_sect != "" and need_protege_sects.has(c_sect)
+					var c_loc: String = ""
+					var want_p_loc: bool = false
+					if need_protege and not need_protege_locs.is_empty():
+						var c_loc_v: Variant = c.get("location_id", "")
+						c_loc = c_loc_v as String if c_loc_v is String else ""
+						want_p_loc = c_loc != "" and need_protege_locs.has(c_loc)
+					if not want_elder and not want_p_sect and not want_p_loc:
+						continue
+					var cid_v: Variant = c.get("id", null)
+					if not (cid_v is String) or (cid_v as String) == "":
+						continue
+					var cid: String = cid_v as String
+					if want_elder:
+						var rk_v: Variant = c.get("sect_rank", "")
+						var rk_s: String = (rk_v as String if rk_v is String else str(rk_v)).strip_edges().to_lower()
+						if _ELDER_RIVAL_RANKS.has(rk_s):
+							if not elder_rivals_by_sect.has(c_sect):
+								elder_rivals_by_sect[c_sect] = []
+							(elder_rivals_by_sect[c_sect] as Array).append(cid)
+					if not want_p_sect and not want_p_loc:
+						continue
+					var m_v: Variant = c.get("master_id", "")
+					if m_v is String and (m_v as String) != "":
+						continue
+					elif not (m_v is String) and m_v != null and str(m_v).strip_edges() != "":
+						continue
+					if want_p_sect:
+						if not protege_by_sect.has(c_sect):
+							protege_by_sect[c_sect] = []
+						(protege_by_sect[c_sect] as Array).append(c)
+					if want_p_loc:
+						if not protege_by_loc.has(c_loc):
+							protege_by_loc[c_loc] = []
+						(protege_by_loc[c_loc] as Array).append(c)
 	var ruin_places: Array[String] = []
 	var ruin_entries: Array = []
 	if need_ruin:
@@ -1027,26 +2099,43 @@ static func _build_season_lookup_cache(
 						ruin_places.append(pl_id)
 						ruin_entries.append({"ruin_id": r_id, "place_id": pl_id})
 		if ruin_places.is_empty():
-			for raw_pl in db.table_view("places").values():
-				if raw_pl is Dictionary:
-					var pl: Dictionary = raw_pl as Dictionary
-					var st: String = str(pl.get("status", "")).strip_edges().to_lower()
-					if st == "ruined" or st == "scarred_landmark" or bool(pl.get("ancient", false)):
-						var pl_id2: String = str(pl.get("id", ""))
-						if pl_id2 != "":
-							ruin_places.append(pl_id2)
-							ruin_entries.append({"ruin_id": "", "place_id": pl_id2})
-		ruin_places.sort()
-		ruin_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var pa: String = str(a["place_id"])
-			var pb: String = str(b["place_id"])
-			if pa != pb:
-				return pa < pb
-			return str(a["ruin_id"]) < str(b["ruin_id"])
-		)
-	return {
-		"protege_by_sect": protege_by_sect,
-		"protege_by_loc": protege_by_loc,
+			var places_tbl: Dictionary = db.table_view("places")
+			var n_pl_r: int = places_tbl.size()
+			if not db_cache.is_empty() and int(db_cache.get("static_ruin_n", -1)) == n_pl_r:
+				ruin_places = db_cache["static_ruin_places"] as Array[String]
+				ruin_entries = db_cache["static_ruin_entries"] as Array
+			else:
+				for raw_pl in places_tbl.values():
+					if raw_pl is Dictionary:
+						var pl: Dictionary = raw_pl as Dictionary
+						var st: String = str(pl.get("status", "")).strip_edges().to_lower()
+						if st == "ruined" or st == "scarred_landmark" or bool(pl.get("ancient", false)):
+							var pl_id2: String = str(pl.get("id", ""))
+							if pl_id2 != "":
+								ruin_places.append(pl_id2)
+								ruin_entries.append({"ruin_id": "", "place_id": pl_id2})
+				ruin_places.sort()
+				ruin_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+					var pa: String = str(a["place_id"])
+					var pb: String = str(b["place_id"])
+					if pa != pb:
+						return pa < pb
+					return str(a["ruin_id"]) < str(b["ruin_id"])
+				)
+				if not db_cache.is_empty():
+					db_cache["static_ruin_n"] = n_pl_r
+					db_cache["static_ruin_places"] = ruin_places
+					db_cache["static_ruin_entries"] = ruin_entries
+		else:
+			ruin_places.sort()
+			ruin_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var pa: String = str(a["place_id"])
+				var pb: String = str(b["place_id"])
+				if pa != pb:
+					return pa < pb
+				return str(a["ruin_id"]) < str(b["ruin_id"])
+			)
+	var ret_cache := {
 		"elder_rivals_by_sect": elder_rivals_by_sect,
 		"ruin_places": ruin_places,
 		"ruin_entries": ruin_entries,
@@ -1055,6 +2144,12 @@ static func _build_season_lookup_cache(
 		"s2_dirty": s2_dirty,
 		"pslot": pslot,
 	}
+	if protege_slots_only:
+		ret_cache["protege_slots_only"] = true
+	else:
+		ret_cache["protege_by_sect"] = protege_by_sect
+		ret_cache["protege_by_loc"] = protege_by_loc
+	return ret_cache
 
 
 static func _pick_intent_target(
@@ -1094,10 +2189,11 @@ static func _find_protege_candidate(
 	var loc_id: String = str(master.get("location_id", "")).strip_edges()
 	var m_realm: int = int(master.get("realm_index", 0))
 	var m_par: String = str(master.get("parent_id", ""))
-	var has_dirty_age: bool = bool(season_cache.get("has_dirty_age", false)) if not season_cache.is_empty() else db.has_dirty_ages()
-	var s2_ages: PackedFloat64Array = (season_cache["s2_ages"] as PackedFloat64Array) if not season_cache.is_empty() else (db.s2_age_view() if has_dirty_age else PackedFloat64Array())
-	var s2_dirty: PackedByteArray = (season_cache["s2_dirty"] as PackedByteArray) if not season_cache.is_empty() else ((db.get("_s2_age_dirty") as PackedByteArray) if has_dirty_age else PackedByteArray())
-	var pslot: Dictionary = (season_cache["pslot"] as Dictionary) if not season_cache.is_empty() else (db.person_slots_view() if has_dirty_age else {})
+	var has_cache_meta: bool = season_cache.has("has_dirty_age")
+	var has_dirty_age: bool = bool(season_cache["has_dirty_age"]) if has_cache_meta else db.has_dirty_ages()
+	var s2_ages: PackedFloat64Array = (season_cache["s2_ages"] as PackedFloat64Array) if has_cache_meta else (db.s2_age_view() if has_dirty_age else PackedFloat64Array())
+	var s2_dirty: PackedByteArray = (season_cache["s2_dirty"] as PackedByteArray) if has_cache_meta else ((db.get("_s2_age_dirty") as PackedByteArray) if has_dirty_age else PackedByteArray())
+	var pslot: Dictionary = (season_cache["pslot"] as Dictionary) if has_cache_meta else (db.person_slots_view() if has_dirty_age else {})
 	var m_age: float = float(master.get("age", 30.0))
 	if has_dirty_age:
 		var m_sl_v: Variant = pslot.get(master_id, null)
@@ -1105,12 +2201,32 @@ static func _find_protege_candidate(
 			var m_sl: int = int(m_sl_v)
 			if m_sl >= 0 and m_sl < s2_dirty.size() and s2_dirty[m_sl] == 1 and m_sl < s2_ages.size():
 				m_age = s2_ages[m_sl]
+	if season_cache.get("protege_slots_only", false) and db.is_agency_native_ready() and db.is_people_soa_ready():
+		var fp_p: Dictionary = _ms_fp_params
+		fp_p["mode"] = "find_protege"
+		fp_p["db_id"] = db.get_instance_id()
+		fp_p["pid"] = master_id
+		fp_p["p"] = master
+		fp_p["rng_state"] = rng.state
+		fp_p["slot_ids"] = db.slot_ids_view()
+		fp_p["slot_recs"] = db.slot_records_view()
+		fp_p["s2_parent_slot"] = db.s2_parent_slot_view()
+		fp_p["has_dirty_age"] = has_dirty_age
+		fp_p["s2_ages"] = s2_ages if not s2_ages.is_empty() else db.s2_age_view()
+		fp_p["s2_dirty"] = s2_dirty
+		fp_p["pslot"] = pslot if not pslot.is_empty() else db.person_slots_view()
+		fp_p["taken_proteges"] = season_cache.get("_taken_proteges", {})
+		var fp_res: Dictionary = WorldSimBackend.milestone_commit_events_batch(fp_p)
+		fp_p.clear()
+		if bool(fp_res.get("hit", false)):
+			rng.state = int(fp_res["rng_state"])
+			return str(fp_res["pid"])
 	var sect_junior: Array[String] = []
 	var sect_lower: Array[String] = []
 	var sect_peer: Array[String] = []
 	var loc_junior: Array[String] = []
 	var loc_other: Array[String] = []
-	if not season_cache.is_empty():
+	if season_cache.has("protege_by_sect"):
 		if sect_id != "":
 			var s_list: Array = (season_cache["protege_by_sect"] as Dictionary).get(sect_id, []) as Array
 			for item in s_list:
@@ -1234,7 +2350,7 @@ static func _find_elder_rival(
 	if sect_id == "":
 		return ""
 	var cands: Array[String] = []
-	if not season_cache.is_empty():
+	if season_cache.has("elder_rivals_by_sect"):
 		var raw_list: Array = (season_cache["elder_rivals_by_sect"] as Dictionary).get(sect_id, []) as Array
 		for raw_cid in raw_list:
 			var cid: String = str(raw_cid)
@@ -1349,6 +2465,23 @@ static func _primary_trait(p: Dictionary) -> String:
 			var first: Variant = (pers_v as Array)[0]
 			return str((first as Dictionary).get("id", "")) if first is Dictionary else str(first)
 	return ""
+
+
+static func _entity_name_fast(db: WorldDB, eid: String, people_tbl: Dictionary, season_cache: Dictionary) -> String:
+	if eid == "":
+		return ""
+	var pv: Variant = people_tbl.get(eid, null)
+	if typeof(pv) == TYPE_DICTIONARY:
+		return str((pv as Dictionary).get("name", eid))
+	var places_tbl: Dictionary = (
+		season_cache["_places_tbl"] as Dictionary
+		if season_cache.has("_places_tbl")
+		else db.table_view("places")
+	)
+	var plv: Variant = places_tbl.get(eid, null)
+	if typeof(plv) == TYPE_DICTIONARY:
+		return str((plv as Dictionary).get("name", eid))
+	return eid
 
 
 static func _entity_name(db: WorldDB, eid: String) -> String:

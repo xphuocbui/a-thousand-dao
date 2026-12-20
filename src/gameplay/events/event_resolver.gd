@@ -3433,7 +3433,7 @@ func _apply_npc_effect(
 						counter, "npc:%s" % pid, amt, floor_bal, "npc_event"
 					)
 					var rem_p: float = maxf(0.0, amt - paid_p)
-					if rem_p > 0.0:
+					if rem_p > 0.0 and floor_bal > 0.0:
 						ledger.transfer("stash:%s" % pool_sid, "npc:%s" % pid, rem_p, "npc_event")
 				else:
 					ledger.transfer(counter, "npc:%s" % pid, amt, "npc_event")
@@ -3648,7 +3648,7 @@ func _take_from_pool_or_stash_player(c: Character, m_sect: String, amount: float
 	)
 	var rem: float = maxf(0.0, amount - float(paid_pool))
 	var paid_stash: int = 0
-	if rem > 0.0:
+	if rem > 0.0 and floor_bal > 0.0:
 		paid_stash = int(ledger.transfer("stash:%s" % m_sect, MoneyLedger.PLAYER, rem, cause))
 	return paid_pool + paid_stash
 

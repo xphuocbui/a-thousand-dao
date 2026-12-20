@@ -51,6 +51,7 @@ var _db: WorldDB
 var _k: CombatConstants
 var _knobs: Dictionary
 var _compiled: Dictionary = {}  # person id -> {sig, profile, build} (NPCs only)
+var _mirror_baseline_cache: Dictionary = {}  # person id -> {_sig, baseline, build_a, prof_a} (auction T-2 mirrors)
 var _pool: RatingWorkerPool = null  # worker processes (ADR-0003 decision 13); null: threads
 var _pool_checked := false
 var _max_fights: Dictionary = {}  # "start_k:step:stop:fights" -> PanelSearch.max_fights
@@ -270,6 +271,7 @@ func _ensure(id: String, realm: int, stage: int) -> Dictionary:
 ## (e.g., on world switch, session teardown, or unit-test isolation).
 func clear_caches() -> void:
 	_compiled.clear()
+	_mirror_baseline_cache.clear()
 	_plan_sigs.clear()
 	_sig_cache.clear()
 	_eph_cache.clear()
@@ -1220,18 +1222,23 @@ func plan_season(
 	return b
 
 
+func _mirror_sig(person: Dictionary) -> String:
+	return build_sig(person) + "|" + _compile_ephemeral_key(person)
+
+
 ## Plans a lightweight `T-2` auction mirror-only batch (power-rankings.md Formula J; ADR-0017 Decision 3.3).
 ## Strictly skips [method refresh] and [method _kd_slice], sets [member SeasonBatch.budget] to `0` with empty
 ## `panels`/`pairs`, populates only `_MarketAuctions.plan_batch_mirrors()`, caps [member SeasonBatch.batch_threads]
 ## to `maxi(1, OS.get_processor_count() - 2)`, and returns `null` when no `T-2` auction mirrors were planned.
 func plan_mirror_only_batch(game_seed: int, season_key: int) -> SeasonBatch:
+	_check_db_identity()
 	var b := SeasonBatch.new(self)
 	b.game_seed = game_seed
 	b.season = season_key
 	b.budget = 0
 	b.panel_budget = 0
 	b.batch_threads = maxi(1, OS.get_processor_count() - 2)
-	_MarketAuctions.plan_batch_mirrors(_gd, _db, b, sheet_fn)
+	_MarketAuctions.plan_batch_mirrors(_gd, _db, b, sheet_fn, _mirror_baseline_cache, Callable(self, &"_mirror_sig"))
 	if b.mirrors.is_empty():
 		return null
 	_hand_to_workers(b)
@@ -1454,7 +1461,7 @@ func _plan(
 		b.pairs = kept
 	# T-2 Market Auction `"m"` mirror wave (market.md Rule 11 & AC-MK-13a): populates BOTH clone A & B in
 	# b.builds AND b.profiles unconditionally (surviving pool == null thread fallback & budget == 0).
-	_MarketAuctions.plan_batch_mirrors(_gd, _db, b, sheet_fn)
+	_MarketAuctions.plan_batch_mirrors(_gd, _db, b, sheet_fn, _mirror_baseline_cache, Callable(self, &"_mirror_sig"))
 	_hand_to_workers(b, player_build, player.id if player != null else "")
 	return b
 

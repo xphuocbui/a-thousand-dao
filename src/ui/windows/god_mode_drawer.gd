@@ -7077,14 +7077,18 @@ func _build_tab_rules_forge() -> void:
 			{"sect_id": _forge_shatter_sect_id, "conqueror_sect_id": _forge_shatter_conqueror_id}
 		)
 		var sh_reason: String = str(pv_shatter.get("reason", "")).strip_edges()
-		if not bool(pv_shatter.get("ok", false)) and sh_reason != "" and sh_reason not in [
-			"unavailable",
-			"unknown_op",
-			"unsupported_op",
-			"missing_context",
-			"god_mode_ops_unavailable",
-			"god_mode_ops_invalid_preview",
-		]:
+		if (
+			not bool(pv_shatter.get("ok", false))
+			and sh_reason != ""
+			and not sh_reason.ends_with("_unavailable")
+			and not sh_reason.ends_with("_invalid_preview")
+			and sh_reason not in [
+				"unavailable",
+				"unknown_op",
+				"unsupported_op",
+				"missing_context",
+			]
+		):
 			shatter_blocked = true
 			shatter_block_msg = _format_preview_error(pv_shatter)
 			_paper_lbl(shatter_box, shatter_block_msg, 11, RosewoodTheme.semantic_bad_paper())

@@ -189,10 +189,22 @@ func debug_open_screen(screen_name: String) -> Dictionary:
 		"settings":
 			_open_menu("settings", null, false)
 			return {"ok": true, "output": "Opened Settings menu."}
-		"relationships", "quests", "provinces", "economy":
+		"relationships", "quests", "provinces", "economy", "character_finder":
 			_close_full()
 			_open_window(target)
 			return {"ok": true, "output": "Opened %s window." % target}
+		"finder":
+			_close_full()
+			_open_window("character_finder")
+			return {"ok": true, "output": "Opened Character Finder window."}
+		"world_legends", "legends":
+			_close_full()
+			_open_world_legends_at("eras")
+			return {"ok": true, "output": "Opened World Legends window."}
+		"ledger":
+			_close_full()
+			_open_world_legends_at("ledger")
+			return {"ok": true, "output": "Opened World Legends Ledger tab."}
 	return {"ok": false, "output": "Unknown screen '%s'. Use `open list`." % screen_name}
 
 
@@ -361,6 +373,8 @@ var _z4_controls_row := HFlowContainer.new()
 var _z5 := PanelContainer.new()
 var _mode_buttons: Dictionary = {}  # map mode key ("", "development", "goods") -> Button
 var _active_map_mode: String = ""
+var _pending_province_mode: String = ""
+var _pending_province_mode_user: bool = false
 var _mode_legend := PanelContainer.new()
 # Z1 resource boxes (design/ux/hud.md elements 2, 8, 10, 33-35; CJK/geometric fallbacks stand in when painted icons absent)
 var _stones := ResourceBox.new("Linh thạch", "◆")
@@ -432,9 +446,9 @@ var _menu := GameMenu.new()  # design/ux/game-menu.md
 var _debug_console := _DebugConsole.new()  # Paradox/CK3-style Backtick (`) Developer Debug Console (z_index = 100)
 
 ## Detached Observer Mode Z2 button classification (`design/ux/observer-and-chronicle.md`):
-## 8 world/reference buttons shown; 6 player-only buttons hidden.
+## 9 world/reference buttons shown (including `Fd` Character Finder & `Lg` World Legends); 6 player-only buttons hidden.
 const OBSERVER_Z2_SHOWN_KINDS := [
-	"sect", "provinces", "rankings", "news", "places", "codex", "economy", "world_legends"
+	"character_finder", "sect", "provinces", "rankings", "news", "places", "codex", "economy", "world_legends"
 ]
 const OBSERVER_Z2_HIDDEN_KINDS := [
 	"character", "inventory", "relationships", "quests", "dao_do", "abode"
@@ -443,11 +457,20 @@ const OBSERVER_CLOCK_BAR_SCRIPT := "res://src/ui/hud/observer_clock_bar.gd"
 const OBSERVER_WATCHLIST_SCRIPT := "res://src/ui/hud/observer_watchlist_popover.gd"
 const OBSERVER_SPOTLIGHT_SCRIPT := "res://src/ui/hud/observer_spotlight_strip.gd"
 const SEASON_PAUSE_BANNER_SCRIPT := "res://src/ui/hud/season_pause_banner.gd"
+const _CharacterFinderWindow := preload("res://src/ui/windows/character_finder_window.gd")
+const _MapLensesPopover := preload("res://src/ui/hud/map_lenses_popover.gd")
 const _GodModeDrawer := preload("res://src/ui/windows/god_mode_drawer.gd")
 const _ObserverJournalWindow := preload("res://src/ui/windows/observer_journal_window.gd")
 const _ObserverJournalStore := preload("res://src/gameplay/meta/observer_journal_store.gd")
 
 var _z1_bar: HBoxContainer = null
+var _character_finder_win: _CharacterFinderWindow = null
+var _lenses_popover: _MapLensesPopover = null
+var _lenses_popover_btn: Button = null
+var _z4_pinned_mode_tag: int = -1  # -1 unset, 0 mortal, 1 observer
+var _observer_map_lens_pref: String = _SaveCoord.DEFAULT_OBSERVER_MAP_LENS
+var _observer_map_lens_explicit: bool = false
+var _last_grand_sim_lens_legend: Array = []
 var _z1_sandbox_bar: HBoxContainer = null
 var _z1_sandbox_menu_btn: Button = null
 var _z1_sandbox_seal_btn: Button = null
@@ -1483,6 +1506,8 @@ func _build_layout() -> void:
 		_map.connect(&"traveler_follow_requested", _on_observer_follow_requested)
 	if _map.has_signal(&"traveler_focus_changed"):
 		_map.connect(&"traveler_focus_changed", _on_map_traveler_focus_changed)
+	if _map.has_signal(&"strategic_lens_pin_clicked"):
+		_map.connect(&"strategic_lens_pin_clicked", _on_strategic_lens_pin_clicked)
 	add_child(_map)
 	var desk_vignette := Control.new()
 	desk_vignette.name = "MapTableVignette"
@@ -1775,34 +1800,14 @@ func _build_layout() -> void:
 	_z4_controls_row.add_theme_constant_override(&"h_separation", 4)
 	_z4_controls_row.add_theme_constant_override(&"v_separation", 4)
 	_z4.add_child(_z4_controls_row)
-	var modes := ButtonGroup.new()
-	_mode_buttons = {}
-	for m in [
-		["Terrain", true, "", "win_places"],
-		["War", true, MapView.MODE_DIPLO_WAR, "win_sect"],
-		["Auctions", true, MapView.MODE_MARKET_AUCTIONS, "win_economy"],
-		["Qi & Danger", true, MapView.MODE_QI_DANGER, "sym_qi"],
-		["Development", true, "development", "prov_dev"],
-		["Goods", true, "goods", "good:class_herb1"]
-	]:
-		var b := Button.new()
-		b.text = _mode_button_label(str(m[2]), str(m[0]))
-		b.name = "MapModeBtn_" + (str(m[2]) if str(m[2]) != "" else "terrain")
-		b.toggle_mode = true
-		b.button_pressed = m[0] == "Terrain"
-		b.disabled = not m[1]
-		b.visible = m[1] or _args.has("--show-unbuilt")
-		_apply_z4_icon(b, str(m[3]), "win_economy" if str(m[2]) == "goods" else "")
-		_style_z4_button(b, true, true)
-		if m[1]:
-			b.button_group = modes
-			var mode: String = m[2]
-			_mode_buttons[mode] = b
-			_mode_btn_raw[mode] = str(m[0])
-			b.pressed.connect(func(): _set_province_mode(mode))
-		TooltipLayer.set_tip(b, _mode_tip_text(str(m[0])))
-		_mode_btn_tips.append([b, str(m[0])])
-		_z4_modes_row.add_child(b)
+	_lenses_popover = _MapLensesPopover.new()
+	_lenses_popover.name = "MapLensesPopover"
+	_lenses_popover.z_index = 46
+	_lenses_popover.visible = false
+	_lenses_popover.lens_selected.connect(_on_map_lens_popover_selected)
+	_lenses_popover.closed.connect(_on_map_lens_popover_closed)
+	add_child(_lenses_popover)
+	_rebuild_z4_pinned_lens_buttons(false)
 	_zoom_button.text = _t("ui.map.region_view")
 	_apply_z4_icon(_zoom_button, "sym_travel")
 	_style_z4_button(_zoom_button, false, true)
@@ -2222,6 +2227,12 @@ func _build_layout() -> void:
 	_market_win = MarketWindow.new()
 	_barter_win = BarterWindow.new()
 	_economy_win = EconomyWindow.new()
+	_character_finder_win = _CharacterFinderWindow.new()
+	_character_finder_win.is_busy_fn = _is_any_job_busy
+	_character_finder_win.character_selected.connect(_on_character_finder_selected)
+	_character_finder_win.watch_toggled.connect(_on_character_finder_watch_toggled)
+	_character_finder_win.locate_requested.connect(_on_character_locate_requested)
+	_character_finder_win.intervene_requested.connect(_on_window_intervene_npc_requested)
 	for w_reg in [
 		CharacterWindow.new(),
 		InventoryWindow.new(),
@@ -2236,7 +2247,8 @@ func _build_layout() -> void:
 		_beasts_win,
 		_market_win,
 		_barter_win,
-		_economy_win
+		_economy_win,
+		_character_finder_win,
 	]:
 		_win.register(w_reg)
 	_mount_observer_overlay_widgets()
@@ -2253,6 +2265,13 @@ func _build_layout() -> void:
 			return {} if (_busy() or session == null) else GameQuery.breakthrough_attempt_quote(session, opts)
 		char_w.biography_reader = func(pid: String, opts: Dictionary = {}) -> Dictionary:
 			return {} if _is_any_job_busy() else GameQuery.biography(session, pid, opts)
+		char_w.biography_v2_reader = func(pid: String, opts: Dictionary = {}) -> Dictionary:
+			if _is_any_job_busy() or session == null:
+				return {}
+			var merged: Dictionary = opts.duplicate(true)
+			if not merged.has("loc"):
+				merged["loc"] = _loc()
+			return GameQuery.character_biography_v2(session, pid, merged)
 		if char_w.has_signal(&"observer_watch_toggled"):
 			char_w.connect(
 				&"observer_watch_toggled",
@@ -2266,6 +2285,8 @@ func _build_layout() -> void:
 			char_w.connect(&"detach_to_observer_requested", _on_character_detach_to_observer_requested)
 		if char_w.has_signal(&"cause_ref_clicked"):
 			char_w.connect(&"cause_ref_clicked", _on_character_cause_ref_clicked)
+		if char_w.has_signal(&"meddle_requested"):
+			char_w.connect(&"meddle_requested", _on_window_intervene_npc_requested)
 	var sect_w: SectWindow = _win.window("sect") as SectWindow
 	if sect_w != null:
 		sect_w.tong_chu_steering_reader = func() -> Dictionary:
@@ -2846,6 +2867,7 @@ func _refresh() -> void:
 	if is_obs:
 		_refresh_observer_hud_from_session(clock)
 		_refresh_map("")
+		_apply_default_lens_for_mode_if_needed()
 		_refresh_news_unread_badge()
 		_layout_bottom_toolbar()
 		_layout_bottom_toolbar.call_deferred()
@@ -3514,6 +3536,7 @@ func _sync_map_blocked_rects() -> void:
 			_world_legends_win,
 			_god_drawer,
 			_map_click_target_banner,
+			_lenses_popover,
 		]
 	):
 		if z is Control and (z as Control).visible:
@@ -4885,8 +4908,275 @@ func _open_province(province_id: int) -> void:
 	_open_window("provinces", str(province_id), "", _map)
 
 
-func _set_province_mode(mode: String) -> void:
+static func _normalize_internal_map_mode(lens_id: String) -> String:
+	var norm: String = lens_id.strip_edges().to_lower()
+	return MapView.MODE_TERRAIN if (norm == "" or norm == "terrain") else norm
+
+
+static func _normalize_lens_id(mode: String) -> String:
+	var norm: String = mode.strip_edges().to_lower()
+	return "terrain" if norm == "" else norm
+
+
+func _lenses_popover_button_label() -> String:
+	var l: Loc = _loc()
+	if l != null:
+		var hit: String = l.resolve_optional_data(_MapLensesPopover.L10N_DOMAIN, "btn_lenses", "name")
+		if hit != "":
+			# Keep Z4 compact <= 480 px at 720p when localized text is long (e.g. VI "Lớp Bản Đồ").
+			if _is_compact() and hit.length() > 8:
+				return hit.split(" ")[0]
+			return hit
+	return _tf("ui.map.lens.btn_lenses", "Lenses")
+
+
+func _rebuild_z4_pinned_lens_buttons(is_observer: bool, force: bool = false) -> void:
+	var tag: int = 1 if is_observer else 0
+	if not force and _z4_pinned_mode_tag == tag and not _mode_buttons.is_empty():
+		return
+	_z4_pinned_mode_tag = tag
+	_W.clear(_z4_modes_row)
+	_mode_buttons = {}
+	_mode_btn_raw = {}
+	_mode_btn_tips.clear()
+	_lenses_popover_btn = null
+	var modes_grp := ButtonGroup.new()
+	var pinned_ids: Array[String] = _MapLensesPopover.get_pinned_lenses(is_observer)
+	var compact_z4: bool = _is_compact()
+	for lid in pinned_ids:
+		var spec: Dictionary = _MapLensesPopover.get_lens_spec(lid)
+		var internal_mode: String = _normalize_internal_map_mode(lid)
+		var b := Button.new()
+		b.name = "MapModeBtn_" + lid
+		b.text = (
+			_lenses_popover.get_lens_label(lid, true)
+			if _lenses_popover != null
+			else str(spec.get("fallback_short", lid))
+		)
+		b.toggle_mode = true
+		b.button_pressed = (_active_map_mode == internal_mode)
+		b.button_group = modes_grp
+		var icon_p: String = str(spec.get("icon", ""))
+		if icon_p != "" and ResourceLoader.exists(icon_p):
+			b.icon = load(icon_p) as Texture2D
+			b.expand_icon = false
+			b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			b.add_theme_constant_override(&"icon_max_width", 14 if compact_z4 else 16)
+			b.add_theme_constant_override(&"h_separation", 3 if compact_z4 else 4)
+		_style_z4_button(b, true, true)
+		if compact_z4:
+			b.add_theme_font_size_override(&"font_size", 11)
+		var captured_mode: String = internal_mode
+		b.pressed.connect(func(): _set_province_mode(captured_mode, true))
+		_mode_buttons[internal_mode] = b
+		_mode_btn_raw[internal_mode] = lid
+		_apply_lens_btn_tip(b, lid)
+		_mode_btn_tips.append([b, lid])
+		_z4_modes_row.add_child(b)
+
+	_lenses_popover_btn = Button.new()
+	_lenses_popover_btn.name = "MapLensesPopoverBtn"
+	_lenses_popover_btn.toggle_mode = true
+	_lenses_popover_btn.button_pressed = _lenses_popover != null and _lenses_popover.visible
+	_lenses_popover_btn.custom_minimum_size = Vector2(64.0, 30.0 if compact_z4 else 32.0)
+	_lenses_popover_btn.text = _lenses_popover_button_label()
+	if ResourceLoader.exists(_MapLensesPopover.ICON_POPOVER_BTN):
+		_lenses_popover_btn.icon = load(_MapLensesPopover.ICON_POPOVER_BTN) as Texture2D
+		_lenses_popover_btn.expand_icon = false
+		_lenses_popover_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_lenses_popover_btn.add_theme_constant_override(&"icon_max_width", 14 if compact_z4 else 16)
+		_lenses_popover_btn.add_theme_constant_override(&"h_separation", 3 if compact_z4 else 4)
+	_style_z4_button(_lenses_popover_btn, true, false)
+	if compact_z4:
+		_lenses_popover_btn.add_theme_font_size_override(&"font_size", 11)
+	_lenses_popover_btn.pressed.connect(_toggle_lenses_popover)
+	_sync_lenses_popover_btn_visual()
+	_z4_modes_row.add_child(_lenses_popover_btn)
+
+
+func _apply_lens_btn_tip(b: Button, lid: String) -> void:
+	if b == null:
+		return
+	var spec: Dictionary = _MapLensesPopover.get_lens_spec(lid)
+	var full_nm: String = (
+		_lenses_popover.get_lens_label(lid, false)
+		if _lenses_popover != null
+		else str(spec.get("fallback_name", lid))
+	)
+	var desc_txt: String = (
+		_lenses_popover.get_lens_description(lid)
+		if _lenses_popover != null
+		else str(spec.get("fallback_desc", ""))
+	)
+	var hk: String = str(spec.get("hotkey", ""))
+	var title_s: String = "%s (%s)" % [full_nm, hk] if hk != "" else full_nm
+	b.accessibility_name = title_s
+	TooltipLayer.set_tip(b, {"title": title_s, "summary": desc_txt})
+
+
+func _sync_lenses_popover_btn_visual() -> void:
+	if _lenses_popover_btn == null or not is_instance_valid(_lenses_popover_btn):
+		return
+	var pop_open: bool = _lenses_popover != null and _lenses_popover.visible
+	var is_non_pinned_active: bool = not _mode_buttons.has(_active_map_mode)
+	_lenses_popover_btn.text = _lenses_popover_button_label()
+	_lenses_popover_btn.set_pressed_no_signal(pop_open or is_non_pinned_active)
+	var l: Loc = _loc()
+	var tip_title: String = _lenses_popover_button_label()
+	var tip_desc: String = "Open all 10 strategic map lenses (Shift+1 through Shift+0)."
+	if l != null:
+		var t_h: String = l.resolve_optional_data(_MapLensesPopover.L10N_DOMAIN, "btn_lenses", "name")
+		var d_h: String = l.resolve_optional_data(_MapLensesPopover.L10N_DOMAIN, "btn_lenses", "desc")
+		if t_h != "":
+			tip_title = t_h
+		if d_h != "":
+			tip_desc = d_h
+	_lenses_popover_btn.accessibility_name = tip_title
+	TooltipLayer.set_tip(_lenses_popover_btn, {"title": tip_title, "summary": tip_desc})
+
+
+func _toggle_lenses_popover() -> void:
+	if _lenses_popover == null:
+		return
+	if _lenses_popover.visible:
+		_lenses_popover.close_popover()
+		return
+	var active_lid: String = _normalize_lens_id(_active_map_mode)
+	var leg: Array = _map.get_strategic_lens_legend() if (_map != null and MapView.is_grand_sim_lens(_active_map_mode)) else []
+	_lenses_popover.set_active_lens(active_lid, leg)
+	# Hide floating _mode_legend while popover is open (the popover displays its own Active Lens Legend).
+	if _mode_legend != null:
+		_mode_legend.visible = false
+	var anchor_r: Rect2 = (
+		_z4.get_global_rect()
+		if (_z4 != null and is_instance_valid(_z4) and _z4.visible)
+		else (
+			_lenses_popover_btn.get_global_rect()
+			if (_lenses_popover_btn != null and is_instance_valid(_lenses_popover_btn))
+			else Rect2()
+		)
+	)
+	_lenses_popover.open_popover(anchor_r, get_viewport_rect().size)
+	_sync_lenses_popover_btn_visual()
+	_sync_map_blocked_rects()
+
+
+func _on_map_lens_popover_selected(lens_id: String) -> void:
+	var internal_mode: String = _normalize_internal_map_mode(lens_id)
+	_set_province_mode(internal_mode, true)
+	_sync_lenses_popover_btn_visual()
+	_sync_map_blocked_rects()
+
+
+func _on_map_lens_popover_closed() -> void:
+	_update_mode_legend(_active_map_mode)
+	_layout_bottom_toolbar()
+	_sync_lenses_popover_btn_visual()
+	_sync_map_blocked_rects()
+
+
+func _apply_default_lens_for_mode_if_needed() -> void:
+	if session == null or _busy():
+		return
+	if _is_observer_mode():
+		if not _observer_map_lens_explicit and _active_map_mode == "":
+			_set_province_mode(MapView.OBSERVER_DEFAULT_LENS, false)
+
+
+func _on_strategic_lens_pin_clicked(
+	lens_id: String, place_id: String, pin_kind: String, ref_id: String, _pin: Dictionary
+) -> void:
+	if _god_pick_on_map_kind != "" and _god_drawer != null and _god_drawer.visible and place_id != "":
+		_handle_god_pick_on_map(place_id)
+		return
+	if session == null or _busy():
+		return
+	var pk: String = pin_kind.strip_edges().to_lower()
+	var rid: String = ref_id.strip_edges()
+	var pid_pl: String = place_id.strip_edges()
+	match pk:
+		"ht_titan", "na_titan", "milestone":
+			if rid != "":
+				_observer_selected_pid = rid
+				_open_window("character", rid, "", _map)
+				return
+		"great_power", "sect_seat":
+			if rid != "":
+				_open_window("sect", rid, "", _map)
+				return
+		"arc":
+			if _is_observer_mode() or _is_sandbox_mode():
+				_open_world_legends_at("arcs", "", _map)
+				return
+		"war":
+			if _is_observer_mode() or _is_sandbox_mode():
+				_open_world_legends_at("wars", "", _map)
+				return
+		"relic":
+			if _is_observer_mode() or _is_sandbox_mode():
+				_open_world_legends_at("artifacts", rid, _map)
+				return
+		"ruin", "lineage_seat":
+			if pid_pl != "":
+				_open_place_details(pid_pl, _map)
+				return
+			_open_world_legends_at("ledger", "", _map)
+			return
+	if pid_pl != "":
+		_open_place_details(pid_pl, _map)
+	elif lens_id == MapView.MODE_LIVE_DRAMAS:
+		_open_world_legends_at("arcs", "", _map)
+
+
+func _flush_pending_province_mode() -> void:
+	if _pending_province_mode == "" or session == null or _is_any_job_busy():
+		return
+	var queued_mode: String = _pending_province_mode
+	var queued_user: bool = _pending_province_mode_user
+	_pending_province_mode = ""
+	_pending_province_mode_user = false
+	_set_province_mode(queued_mode, queued_user)
+
+
+func _set_province_mode(mode: String, user_selected: bool = false) -> void:
 	if session == null:
+		return
+	var norm_mode: String = _normalize_internal_map_mode(mode)
+	if _is_any_job_busy():
+		_pending_province_mode = _normalize_lens_id(norm_mode)
+		_pending_province_mode_user = _pending_province_mode_user or user_selected
+		for k in _mode_buttons:
+			var mb_q: Button = _mode_buttons[k] as Button
+			mb_q.set_pressed_no_signal(k == norm_mode)
+			var bar_q: Node = mb_q.get_node_or_null("ActiveAccentBar")
+			if bar_q is Control:
+				(bar_q as Control).queue_redraw()
+		return
+	_pending_province_mode = ""
+	_pending_province_mode_user = false
+	if user_selected and _is_observer_mode():
+		_observer_map_lens_explicit = true
+		_observer_map_lens_pref = _normalize_lens_id(norm_mode)
+	_last_grand_sim_lens_legend.clear()
+	if MapView.is_grand_sim_lens(norm_mode):
+		var dto: Dictionary = GameQuery.map_lens_data(
+			session, norm_mode, {"loc": _loc(), "colourblind": _map.is_colourblind() if _map != null else false}
+		)
+		_active_map_mode = norm_mode
+		_last_grand_sim_lens_legend = Array(dto.get("legend", [])).duplicate(true)
+		_map.set_strategic_lens_data(norm_mode, dto)
+		if _lenses_popover != null:
+			_lenses_popover.set_active_lens(norm_mode, _last_grand_sim_lens_legend)
+		for k in _mode_buttons:
+			var mb_g: Button = _mode_buttons[k] as Button
+			mb_g.set_pressed_no_signal(k == norm_mode)
+			var bar_g: Node = mb_g.get_node_or_null("ActiveAccentBar")
+			if bar_g is Control:
+				(bar_g as Control).queue_redraw()
+		_sync_lenses_popover_btn_visual()
+		_update_mode_legend(norm_mode)
+		_layout_bottom_toolbar()
+		_layout_bottom_toolbar.call_deferred()
 		return
 	var colours: Dictionary = {}
 	var goods_map: Dictionary = {}
@@ -4894,7 +5184,7 @@ func _set_province_mode(mode: String) -> void:
 	var lens_meta: Dictionary = {}
 	var provs: Array = GameQuery.provinces(session)
 	var cb_on: bool = _map.is_colourblind()
-	if mode == "development":
+	if norm_mode == "development":
 		var top: float = 1.0
 		for r in provs:
 			top = maxf(top, float(r.get("stats", {}).get("development", 0)))
@@ -4903,7 +5193,7 @@ func _set_province_mode(mode: String) -> void:
 				Color(0.62, 0.12, 0.08), sqrt(clampf(float(r.get("stats", {}).get("development", 0)) / top, 0.0, 1.0))
 			)
 			colours[int(r.id)] = Color(c, 0.85 if str(r.get("kind", "")) == "settlement" else 0.35)
-	elif mode == "goods":
+	elif norm_mode == "goods":
 		var hue: Dictionary = MapView.goods_palette(cb_on)
 		var reg_names: Dictionary = {}
 		for rg in GameQuery.regions(session):
@@ -4934,38 +5224,43 @@ func _set_province_mode(mode: String) -> void:
 				}
 	var lens_trade_links: Array = []
 	var lens_prov_borders: Dictionary = {}
-	if mode == MapView.MODE_DIPLO_WAR:
+	if norm_mode == MapView.MODE_DIPLO_WAR:
 		var war_data: Dictionary = _build_diplo_war_lens(provs, cb_on)
 		colours = Dictionary(war_data.get("colours", {}))
 		lens_markers = Array(war_data.get("markers", []))
 		lens_meta = Dictionary(war_data.get("meta", {}))
 		lens_prov_borders = Dictionary(war_data.get("borders", {}))
-	elif mode == MapView.MODE_MARKET_AUCTIONS:
+	elif norm_mode == MapView.MODE_MARKET_AUCTIONS:
 		var mkt_data: Dictionary = _build_market_auctions_lens(provs, cb_on)
 		colours = Dictionary(mkt_data.get("colours", {}))
 		lens_markers = Array(mkt_data.get("markers", []))
 		lens_meta = Dictionary(mkt_data.get("meta", {}))
 		lens_trade_links = Array(mkt_data.get("trade_links", []))
-	elif mode == MapView.MODE_QI_DANGER:
+	elif norm_mode == MapView.MODE_QI_DANGER:
 		var qd_data: Dictionary = _build_qi_danger_lens(provs, cb_on)
 		colours = Dictionary(qd_data.get("colours", {}))
 		lens_markers = Array(qd_data.get("markers", []))
 		lens_meta = Dictionary(qd_data.get("meta", {}))
 		lens_prov_borders = Dictionary(qd_data.get("borders", {}))
-	_active_map_mode = mode
+	_active_map_mode = norm_mode
 	for k in _mode_buttons:
 		var mb: Button = _mode_buttons[k] as Button
-		mb.set_pressed_no_signal(k == mode)
+		mb.set_pressed_no_signal(k == norm_mode)
 		var bar_ctl: Node = mb.get_node_or_null("ActiveAccentBar")
 		if bar_ctl is Control:
 			(bar_ctl as Control).queue_redraw()
-	if MapView.is_strategic_lens(mode):
-		_map.set_strategic_lens(mode, colours, lens_markers, lens_meta, lens_trade_links, lens_prov_borders)
+	if MapView.is_grand_sim_lens(_map.province_mode()):
+		_map.set_strategic_lens_data("terrain", {})
+	if MapView.is_strategic_lens(norm_mode):
+		_map.set_strategic_lens(norm_mode, colours, lens_markers, lens_meta, lens_trade_links, lens_prov_borders)
 		_map.set_province_goods({})
 	else:
-		_map.set_province_colours(colours, mode)
-		_map.set_province_goods(goods_map if mode == "goods" else {})
-	_update_mode_legend(mode)
+		_map.set_province_colours(colours, norm_mode)
+		_map.set_province_goods(goods_map if norm_mode == "goods" else {})
+	if _lenses_popover != null:
+		_lenses_popover.set_active_lens(_normalize_lens_id(norm_mode), [])
+	_sync_lenses_popover_btn_visual()
+	_update_mode_legend(norm_mode)
 	_layout_bottom_toolbar()
 	_layout_bottom_toolbar.call_deferred()
 
@@ -5449,6 +5744,44 @@ func _update_mode_legend(mode: String) -> void:
 	var row := _W.hbox(_mode_legend, 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cb_on: bool = _map.is_colourblind()
+	if MapView.is_grand_sim_lens(mode):
+		var g_hdr: String = (
+			_lenses_popover.get_lens_label(mode, false)
+			if _lenses_popover != null
+			else mode.capitalize()
+		)
+		_W.lbl(row, g_hdr, 11, Color("#E8C87A")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var leg_src: Array = (
+			_last_grand_sim_lens_legend
+			if not _last_grand_sim_lens_legend.is_empty()
+			else (_map.get_strategic_lens_legend() if _map != null else [])
+		)
+		var max_chips: int = 4 if _is_compact() else 6
+		var shown_c: int = 0
+		for raw_le in leg_src:
+			if shown_c >= max_chips:
+				break
+			if not (raw_le is Dictionary):
+				continue
+			var le: Dictionary = raw_le as Dictionary
+			var lcol: Color = le.get("color", Color("#C9A25A")) as Color
+			var llbl: String = str(le.get("label", "")).strip_edges()
+			if llbl == "":
+				continue
+			var g_item := _W.hbox(row, 4)
+			g_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_W.ctl(
+				_W.panel(g_item, _W.sb(lcol, Color("#C9A25A", 0.78), 1, 2)),
+				{"min": Vector2(10, 10), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+			)
+			_W.lbl(g_item, llbl, 11, Color("#E8D9B5")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shown_c += 1
+		_mode_legend.visible = (
+			not (_full != null and _full.visible and not _full.is_exiting())
+			and not (_lenses_popover != null and _lenses_popover.visible)
+			and not (_is_compact() and _is_z6_open())
+		)
+		return
 	if MapView.is_strategic_lens(mode):
 		var hdr_txt: String = (
 			_tf("ui.map.lens.diplo_war_short", "Diplomatic / War")
@@ -5491,7 +5824,11 @@ func _update_mode_legend(mode: String) -> void:
 				{"min": Vector2(10, 10), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 			)
 			_W.lbl(item, str(sw[1]), 11, Color("#E8D9B5")).mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_mode_legend.visible = not (_full != null and _full.visible and not _full.is_exiting())
+		_mode_legend.visible = (
+			not (_full != null and _full.visible and not _full.is_exiting())
+			and not (_lenses_popover != null and _lenses_popover.visible)
+			and not (_is_compact() and _is_z6_open())
+		)
 		return
 	_W.lbl(row, _t("ui.map.dev" if mode == "development" else "ui.map.goods"), 11, Color("#E8C87A")).mouse_filter = (
 		Control.MOUSE_FILTER_IGNORE
@@ -6456,7 +6793,9 @@ func _on_turn_done(result: Dictionary) -> void:
 	_season_gp_events = _process_season_great_project_events(result)
 	_rebuild_places()
 	_refresh()
-	if _active_map_mode != "":
+	if _pending_province_mode != "":
+		_flush_pending_province_mode()
+	elif _active_map_mode != "":
 		_set_province_mode(_active_map_mode)
 	if _win.visible:
 		_win.refresh()
@@ -7712,6 +8051,8 @@ func _setup_windows() -> void:
 		w_widths["economy"] = 0.68
 	if not w_widths.has("world_legends"):
 		w_widths["world_legends"] = 0.62
+	if not w_widths.has("character_finder"):
+		w_widths["character_finder"] = 0.62
 	_win.widths = w_widths
 	for wk in ["character", "sect"]:
 		if _win.window(wk) != null:
@@ -7767,9 +8108,10 @@ func _setup_windows() -> void:
 	_music_player.configure(_audio, _settings, loc)
 	for lc in [_full, _win, _hint_banner, _alert_row, _toast_stack, _music_player]:
 		lc.refresh_locale()
-	for obs_w in [_observer_clock_bar, _observer_watchlist_popover, _observer_spotlight_strip, _season_pause_banner, _world_legends_win]:
+	for obs_w in [_observer_clock_bar, _observer_watchlist_popover, _observer_spotlight_strip, _season_pause_banner, _world_legends_win, _lenses_popover]:
 		if obs_w != null and is_instance_valid(obs_w) and obs_w.has_method(&"setup"):
 			obs_w.call(&"setup", loc)
+	_rebuild_z4_pinned_lens_buttons(_is_observer_mode(), true)
 	_apply_settings.call_deferred()
 	_W.clear(_z2_box, [_sheet_button])
 	_z2_dividers.clear()
@@ -7836,10 +8178,27 @@ func _setup_windows() -> void:
 		}
 		_win_buttons["world_legends"] = wl_btn
 		_z2_box.add_child(wl_btn)
+	if not _win_buttons.has("character_finder"):
+		var cf_lbl: String = _character_finder_button_label()
+		var cf_btn := Button.new()
+		cf_btn.name = "CharacterFinderButton"
+		cf_btn.text = cf_lbl + " (F)"
+		WindowUiHelpers.set_ui_audio_silent(cf_btn)
+		cf_btn.pressed.connect(func(): _toggle_window("character_finder", cf_btn))
+		var cf_icon_path: String = "res://assets/icons/ui/badge_search_lens.png"
+		_win_icon(
+			cf_btn,
+			cf_icon_path if ResourceLoader.exists(cf_icon_path) else "res://assets/icons/ui/win_character.png"
+		)
+		_win_btn_meta["character_finder"] = {
+			"label": cf_lbl, "key": "F", "built": true, "badge": _attach_hotkey_badge(cf_btn, "F")
+		}
+		_win_buttons["character_finder"] = cf_btn
+		_z2_box.add_child(cf_btn)
 	_attach_news_unread_badge()
-	# Group the 14 Z2 rail buttons into 3 brass-separated clusters (Self / World / Chronicles) on desktop.
+	# Group Z2 rail buttons into 3 brass-separated clusters (Self / World / Chronicles) on desktop.
 	var z2_clusters: Array = [
-		["character", "inventory", "dao_do", "abode"],
+		["character_finder", "character", "inventory", "dao_do", "abode"],
 		["places", "provinces", "economy", "sect", "relationships"],
 		["quests", "news", "rankings", "world_legends", "codex"],
 	]
@@ -7988,6 +8347,16 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 			sect_w_open.call(&"bind_session_context", session)
 		if sect_w_open.has_method(&"set_observer_context") and not _is_observer_mode():
 			sect_w_open.call(&"set_observer_context", false, false)
+	if _character_finder_win != null:
+		_character_finder_win.bind_session_context(session)
+		_character_finder_win.is_busy_fn = _is_any_job_busy
+		_character_finder_win.set_busy(_is_any_job_busy())
+		var vp_open_w: float = get_viewport_rect().size.x if is_inside_tree() else 1920.0
+		var need_cf_compact: bool = (
+			(vp_open_w > 0.0 and vp_open_w < float(_wcfg.get("compact_width", 1500)))
+			or (_observer_drawer_open and vp_open_w < 1600.0)
+		)
+		_character_finder_win.set_compact_mode(need_cf_compact)
 	_WindowRouter.sync_observer_window_contexts(
 		_win, _province, session, _is_any_job_busy(), not _last_observer_recap.is_empty()
 	)
@@ -8014,10 +8383,12 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 func _sync_compact_windows(refresh_open: bool = false) -> void:
 	if not is_inside_tree():
 		return
-	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
+	var vp_w_cur: float = get_viewport_rect().size.x
+	var is_compact: bool = vp_w_cur < float(_wcfg.get("compact_width", 1500))
 	var win_changed: bool = false
 	for k in [
 		"character",
+		"character_finder",
 		"inventory",
 		"relationships",
 		"rankings",
@@ -8034,8 +8405,18 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		"economy"
 	]:
 		var win_node: GameWindow = _win.window(k)
-		if win_node != null and win_node.compact != is_compact:
-			win_node.compact = is_compact
+		if win_node == null:
+			continue
+		var target_compact: bool = (
+			is_compact or (_observer_drawer_open and vp_w_cur < 1600.0)
+			if k == "character_finder"
+			else is_compact
+		)
+		if win_node.compact != target_compact:
+			if win_node.has_method(&"set_compact_mode"):
+				win_node.call(&"set_compact_mode", target_compact)
+			else:
+				win_node.compact = target_compact
 			if _win.visible and _win.current_kind() == k:
 				win_changed = true
 	var places_changed: bool = false
@@ -9042,7 +9423,10 @@ func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
 ## Styles a bottom Z4 toolbar button so active map modes show a vivid 2 px bright antique-gold underline (`#F0C96E`)
 ## distinct from inactive buttons and overlay toggles.
 func _style_z4_button(b: Button, is_toggle: bool, is_map_mode: bool = false) -> void:
-	var norm := _W.sb(Color("#22140D"), Color("#7D5F33"), 1, 3, 7.0, 4.0)
+	var compact_z4: bool = _is_compact()
+	var pad_x: float = 4.0 if compact_z4 else 7.0
+	var pad_y: float = 2.0 if compact_z4 else 4.0
+	var norm := _W.sb(Color("#22140D"), Color("#7D5F33"), 1, 3, pad_x, pad_y)
 	var prs_bg: Color = Color("#52321A") if is_map_mode else (Color("#362115") if is_toggle else Color("#1C100B"))
 	var prs_bd: Color = Color("#F0C96E") if is_map_mode else (Color("#B68F48") if is_toggle else Color("#F6DC8A"))
 	var prs := _W.sb_dup(norm, prs_bg, prs_bd, 1)
@@ -9298,7 +9682,37 @@ func _layout_bottom_toolbar() -> void:
 			if max_x - side_min_x >= min_row_w:
 				min_x = side_min_x
 	var avail_z4: float = maxf(0.0, max_x - min_x)
+	if vw < 1600.0 and avail_z4 > 480.0:
+		avail_z4 = 480.0
+	var compact_z4_now: bool = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
+	for mk_z in _mode_buttons:
+		var mb_z: Button = _mode_buttons[mk_z] as Button
+		if mb_z != null and is_instance_valid(mb_z):
+			_style_z4_button(mb_z, true, true)
+			mb_z.custom_minimum_size = Vector2(0.0, 26.0 if compact_z4_now else 32.0)
+			mb_z.add_theme_font_size_override(&"font_size", 11 if compact_z4_now else 13)
+			mb_z.add_theme_constant_override(&"icon_max_width", 14 if compact_z4_now else 16)
+			mb_z.add_theme_constant_override(&"h_separation", 3 if compact_z4_now else 4)
+	if _lenses_popover_btn != null and is_instance_valid(_lenses_popover_btn):
+		_style_z4_button(_lenses_popover_btn, true, false)
+		_lenses_popover_btn.custom_minimum_size = Vector2(64.0, 26.0 if compact_z4_now else 32.0)
+		_lenses_popover_btn.text = _lenses_popover_button_label()
+		_lenses_popover_btn.add_theme_font_size_override(&"font_size", 11 if compact_z4_now else 13)
+		_lenses_popover_btn.add_theme_constant_override(&"icon_max_width", 14 if compact_z4_now else 16)
+		_lenses_popover_btn.add_theme_constant_override(&"h_separation", 3 if compact_z4_now else 4)
+	for c_child in _z4_controls_row.get_children():
+		if c_child is Button:
+			var cb_z: Button = c_child as Button
+			_style_z4_button(cb_z, cb_z.toggle_mode, cb_z == _zoom_button)
+			cb_z.add_theme_font_size_override(&"font_size", 11 if compact_z4_now else 13)
+			cb_z.add_theme_constant_override(&"icon_max_width", 14 if compact_z4_now else 16)
+			cb_z.add_theme_constant_override(&"h_separation", 3 if compact_z4_now else 4)
+			if cb_z.custom_minimum_size.x > 0.0 and cb_z.text == "":
+				cb_z.custom_minimum_size = Vector2(26.0 if compact_z4_now else 30.0, 26.0 if compact_z4_now else 30.0)
+			else:
+				cb_z.custom_minimum_size = Vector2(0.0, 26.0 if compact_z4_now else 32.0)
 	var row_sep: int = 4
+	var v_sep_z4: int = 2 if compact_z4_now else 4
 	var modes_sz: Vector2 = _z4_row_natural_size(_z4_modes_row, 4.0)
 	var ctrl_sz: Vector2 = _z4_row_natural_size(_z4_controls_row, 4.0)
 	var single_w_4: float = modes_sz.x + 4.0 + ctrl_sz.x
@@ -9317,10 +9731,10 @@ func _layout_bottom_toolbar() -> void:
 				modes_sz = _z4_row_natural_size(_z4_modes_row, 2.0)
 				ctrl_sz = _z4_row_natural_size(_z4_controls_row, 2.0)
 	_z4_modes_row.add_theme_constant_override(&"h_separation", row_sep)
-	_z4_modes_row.add_theme_constant_override(&"v_separation", 4)
+	_z4_modes_row.add_theme_constant_override(&"v_separation", v_sep_z4)
 	_z4_controls_row.add_theme_constant_override(&"h_separation", row_sep)
-	_z4_controls_row.add_theme_constant_override(&"v_separation", 4)
-	var z4_sep: int = 4 if (use_two_rows or single_w_4 <= avail_z4 or avail_z4 <= 0.0) else 2
+	_z4_controls_row.add_theme_constant_override(&"v_separation", v_sep_z4)
+	var z4_sep: int = (2 if compact_z4_now else 4) if (use_two_rows or single_w_4 <= avail_z4 or avail_z4 <= 0.0) else 2
 	_z4.vertical = use_two_rows
 	_z4.add_theme_constant_override("separation", z4_sep)
 	var z4_w: float = 0.0
@@ -9332,8 +9746,8 @@ func _layout_bottom_toolbar() -> void:
 		_z4_controls_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_z4_modes_row.custom_minimum_size = Vector2.ZERO
 		_z4_controls_row.custom_minimum_size = Vector2.ZERO
-		var modes_h: float = _z4_row_wrapped_height(_z4_modes_row, z4_w, float(row_sep), 4.0)
-		var ctrl_h: float = _z4_row_wrapped_height(_z4_controls_row, z4_w, float(row_sep), 4.0)
+		var modes_h: float = _z4_row_wrapped_height(_z4_modes_row, z4_w, float(row_sep), float(v_sep_z4))
+		var ctrl_h: float = _z4_row_wrapped_height(_z4_controls_row, z4_w, float(row_sep), float(v_sep_z4))
 		z4_h = modes_h + float(z4_sep) + ctrl_h
 	else:
 		var mw: float = ceilf(modes_sz.x)
@@ -9355,15 +9769,18 @@ func _layout_bottom_toolbar() -> void:
 		return clampf(left_x + (z4_w - w) * 0.5, maxf(16.0, min_x), maxf(16.0, minf(vw - w - 16.0, max_x - w)))
 	var stack_top: float = _z4.offset_top
 	if _mode_legend != null and _mode_legend.visible:
-		var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
-		var leg_w: float = maxf(120.0, leg_sz.x)
-		var leg_h: float = maxf(24.0, leg_sz.y)
-		var leg_x: float = maxf(min_x, minf(left_x + (z4_w - leg_w) * 0.5, max_x - leg_w))
-		_mode_legend.offset_left = leg_x
-		_mode_legend.offset_right = leg_x + leg_w
-		_mode_legend.offset_bottom = stack_top - 6.0
-		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
-		stack_top = _mode_legend.offset_top
+		if _is_compact() and _is_z6_open():
+			_mode_legend.visible = false
+		else:
+			var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
+			var leg_w: float = maxf(120.0, leg_sz.x)
+			var leg_h: float = maxf(24.0, leg_sz.y)
+			var leg_x: float = maxf(min_x, minf(left_x + (z4_w - leg_w) * 0.5, max_x - leg_w))
+			_mode_legend.offset_left = leg_x
+			_mode_legend.offset_right = leg_x + leg_w
+			_mode_legend.offset_bottom = stack_top - 6.0
+			_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
+			stack_top = _mode_legend.offset_top
 	if _hint_banner != null and _hint_banner.visible:
 		_hint_banner.anchor_top = 1.0
 		_hint_banner.anchor_bottom = 1.0
@@ -9424,6 +9841,7 @@ func _layout_bottom_toolbar() -> void:
 	_layout_turn_note_banner()
 	if is_obs_now:
 		_position_observer_spotlight(get_viewport_rect().size)
+		_position_observer_watchlist_popover(get_viewport_rect().size)
 	_sync_map_blocked_rects()
 
 
@@ -9958,11 +10376,17 @@ func _sync_hud_chrome_locale() -> void:
 			TooltipLayer.set_tip(zb, z_tip)
 	for pair in _mode_btn_tips:
 		if pair[0] != null and is_instance_valid(pair[0]):
-			TooltipLayer.set_tip(pair[0], _mode_tip_text(str(pair[1])))
+			_apply_lens_btn_tip(pair[0] as Button, str(pair[1]))
 	for mk in _mode_buttons:
 		var mb: Button = _mode_buttons[mk] as Button
 		if mb != null and is_instance_valid(mb):
-			mb.text = _mode_button_label(str(mk), str(_mode_btn_raw.get(mk, mk)))
+			var lid_m: String = str(_mode_btn_raw.get(mk, _normalize_lens_id(str(mk))))
+			mb.text = (
+				_lenses_popover.get_lens_label(lid_m, true)
+				if _lenses_popover != null
+				else _mode_button_label(str(mk), lid_m)
+			)
+	_sync_lenses_popover_btn_visual()
 	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
 		var kind: String = str(w.get("kind", ""))
 		var label: String = _t_dyn(str(w.get("label", kind)))
@@ -9987,6 +10411,16 @@ func _sync_hud_chrome_locale() -> void:
 			econ_btn.accessibility_name = econ_lbl + " (E)"
 		else:
 			econ_btn.text = econ_lbl + " (E)"
+	var cf_btn_loc: Button = _win_buttons.get("character_finder", null) as Button
+	if cf_btn_loc != null and is_instance_valid(cf_btn_loc):
+		var cf_lbl_loc: String = _character_finder_button_label()
+		if _win_btn_meta.has("character_finder"):
+			(_win_btn_meta["character_finder"] as Dictionary)["label"] = cf_lbl_loc
+		if _rail_compact:
+			cf_btn_loc.text = ""
+			cf_btn_loc.accessibility_name = cf_lbl_loc + " (F)"
+		else:
+			cf_btn_loc.text = cf_lbl_loc + " (F)"
 	if _z2_outliner_btn != null and is_instance_valid(_z2_outliner_btn):
 		var out_lbl: String = _t("ui.outliner.outliner")
 		_z2_outliner_btn.accessibility_name = out_lbl
@@ -10059,10 +10493,13 @@ func _on_locale_changed(new_locale: String) -> void:
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
 	_map.refresh_locale()
-	if _active_map_mode != "" and live_s:
+	var live_any_session: bool = session != null and not _busy() and (_is_observer_mode() or not GameQuery.player(session).is_empty())
+	if _active_map_mode != "" and live_any_session:
 		_set_province_mode(_active_map_mode)
 	elif _active_map_mode != "":
 		_update_mode_legend(_active_map_mode)
+	if live_any_session and _is_observer_mode():
+		_sync_observer_active_era()
 	if live_s and _outliner.is_open() and _pins != null and not _pins.pins(_world_key()).is_empty():
 		_refresh_outliner()
 	else:
@@ -10246,6 +10683,8 @@ func _apply_display_settings() -> bool:
 func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	UiSymbols.set_colourblind(colourblind)
 	_map.set_accessibility(reduced_motion, colourblind)
+	if _lenses_popover != null and is_instance_valid(_lenses_popover):
+		_lenses_popover.set_colourblind(colourblind)
 	if _tips != null and is_instance_valid(_tips):
 		_tips.colourblind = colourblind
 		if "reduced_motion" in _tips:
@@ -10334,7 +10773,8 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 		_hint_banner.colourblind = colourblind
 	_refresh_first_steps_card()
 	if (_active_map_mode == "goods" or MapView.is_strategic_lens(_active_map_mode)) and session != null:
-		_set_province_mode(_active_map_mode)
+		if _pending_province_mode == "":
+			_set_province_mode(_active_map_mode)
 	if session != null and not _busy():
 		if _win != null and _win.visible:
 			_win.refresh()
@@ -10462,6 +10902,11 @@ func _snapshot_frontend_block(world_key: String) -> Dictionary:
 			"observer_auto_pause": _observer_auto_pause_prefs,
 			"observer_drawer_open": _observer_drawer_open and _is_sandbox_mode(),
 			"map_traveler_filter": _map_traveler_filter,
+			"observer_map_lens": (
+				_normalize_lens_id(_active_map_mode)
+				if _is_observer_mode()
+				else _observer_map_lens_pref
+			),
 		},
 		obs_cfg
 	)
@@ -10506,6 +10951,8 @@ func _restore_frontend_block(world_key: String, block: Variant) -> void:
 		and _observer_god_drawer != null
 	)
 	_map_traveler_filter = Dictionary(parsed.get("map_traveler_filter", {"mortal": "off", "observer": "watched"})).duplicate(true)
+	_observer_map_lens_pref = str(parsed.get("observer_map_lens", _SaveCoord.DEFAULT_OBSERVER_MAP_LENS))
+	_observer_map_lens_explicit = (block is Dictionary and (block as Dictionary).has("observer_map_lens"))
 	_sync_travelers_button()
 	if turn != null:
 		turn.observer_last_run_speed = str(parsed.get("observer_last_run_speed", "1x"))
@@ -10513,6 +10960,8 @@ func _restore_frontend_block(world_key: String, block: Variant) -> void:
 		turn.stop_observer()
 	_refresh_first_steps_card()
 	_refresh_map_traveler_overlay()
+	if _is_observer_mode() and session != null and not _busy():
+		_set_province_mode(_normalize_internal_map_mode(_observer_map_lens_pref), false)
 
 
 func _clear_frontend_life_flags() -> void:
@@ -11426,6 +11875,16 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 			_world_legends_win.call(&"close_window")
 		else:
 			_world_legends_win.visible = false
+	if _lenses_popover != null:
+		_lenses_popover.close_popover()
+	_observer_map_lens_pref = _SaveCoord.DEFAULT_OBSERVER_MAP_LENS
+	_observer_map_lens_explicit = false
+	_active_map_mode = ""
+	_pending_province_mode = ""
+	_pending_province_mode_user = false
+	_last_grand_sim_lens_legend.clear()
+	if _map != null:
+		_map.set_strategic_lens_data("terrain", {})
 	if restore_frontend:
 		_restore_frontend_block(_world_key(), out.get("frontend", null))
 	_win.reset_session()
@@ -12059,6 +12518,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_open_menu("save" if key == KEY_S else "load", _menu_button)
 		get_viewport().set_input_as_handled()
 		return
+	if ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed and key == KEY_F:
+		if session != null and not _busy() and not _is_observer_shortcut_suppressed():
+			_toggle_window("character_finder", _win_buttons.get("character_finder", _observer_clock_bar))
+			get_viewport().set_input_as_handled()
+		return
 	if key == KEY_F1 and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
 		if not InputGuards.is_text_input_active(get_viewport()):
 			_handle_f1_wiki()
@@ -12091,6 +12555,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	var no_mods: bool = not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed
+	if ke.shift_pressed and no_mods and not text_active:
+		var shift_lens: String = _MapLensesPopover.lens_for_shift_keycode(key)
+		if shift_lens != "" and session != null and not _is_observer_shortcut_suppressed():
+			_set_province_mode(_normalize_internal_map_mode(shift_lens), true)
+			if _lenses_popover != null and _lenses_popover.visible:
+				_lenses_popover.close_popover()
+			get_viewport().set_input_as_handled()
+			return
 	if (
 		key == KEY_BRACKETLEFT
 		and no_mods
@@ -12162,7 +12634,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if not text_active and (_is_observer_mode() or _is_map_clear_for_hotkeys()):
 			recenter_camera_on_player()
 			get_viewport().set_input_as_handled()
-	elif key in [KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_0, KEY_KP_0]:
+	elif key in [KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_0, KEY_KP_0] and not ke.shift_pressed:
 		if not text_active:
 			var zstep: float = float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))
 			if key in [KEY_0, KEY_KP_0]:
@@ -12200,6 +12672,9 @@ func _on_panel_visibility() -> void:
 
 
 func _on_escape(owner_ctl: Control) -> void:
+	if _lenses_popover != null and _lenses_popover.visible:
+		_lenses_popover.close_popover()
+		return
 	if _god_pick_on_map_kind != "" and not InputGuards.is_text_input_active(get_viewport()):
 		cancel_map_click_target_mode(true)
 		return
@@ -18313,17 +18788,21 @@ func _is_possessed_sandbox() -> bool:
 	return _cached_is_sandbox_mode and not _cached_is_observer_mode
 
 
-## Returns the canonical detached-Observer Z2 window button classification (`8` world/reference shown,
-## `6` player-only hidden; in mortal / `POSSESSED_SANDBOX`, all `14` window buttons are shown).
+## Returns the canonical detached-Observer Z2 window button classification (`9` world/reference shown
+## including `Fd` Character Finder & `Lg` World Legends, `6` player-only hidden; in mortal / `POSSESSED_SANDBOX`,
+## `14` window buttons are shown while `character_finder` opens via `Ctrl+F` / Z1 menu so slim-rail Z2 clears Z5).
 static func classify_z2_buttons(observer_detached: bool) -> Dictionary:
 	if observer_detached:
 		return {
 			"shown": OBSERVER_Z2_SHOWN_KINDS.duplicate(),
 			"hidden": OBSERVER_Z2_HIDDEN_KINDS.duplicate(),
 		}
-	var all_shown: Array = OBSERVER_Z2_SHOWN_KINDS.duplicate()
+	var all_shown: Array = []
+	for k in OBSERVER_Z2_SHOWN_KINDS:
+		if k != "character_finder":
+			all_shown.append(k)
 	all_shown.append_array(OBSERVER_Z2_HIDDEN_KINDS)
-	return {"shown": all_shown, "hidden": []}
+	return {"shown": all_shown, "hidden": ["character_finder"]}
 
 
 ## Pure `1280×720` / `1920×1080` responsive layout arbitration helper (`observer-and-chronicle.md` Section 2 & Table).
@@ -18366,7 +18845,7 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 	var z1_compact_fold: bool = is_possessed_sb and vw < compact_fold_below
 	var z1_bar_used_w: float = 0.0
 	if is_obs:
-		z1_bar_used_w = 794.0 if vw < 1600.0 else 1184.0
+		z1_bar_used_w = 994.0 if vw < 1600.0 else 1184.0
 	elif is_possessed_sb:
 		if z1_compact_fold:
 			# Option A: _box_power & _box_renown fold to 48 px icon-only (-128 px), sandbox seal folded into 44 px menu (+52 px).
@@ -18393,7 +18872,7 @@ static func compute_observer_layout_rects(viewport_size: Vector2, opts: Dictiona
 	var z2_top: float = bar_top + bar_h + (16.0 if (z2_slim_rail or z2_compact_2col) else 18.0)
 	var z2_btn_h: float = 32.0 if (z2_slim_rail and z5_visible) else (38.0 if (z2_slim_rail or z2_compact_2col) else 34.0)
 	var z2_sep: float = 2.0 if (z2_slim_rail and z5_visible) else (3.0 if (z2_slim_rail or z2_compact_2col) else 4.0)
-	var z2_slots: int = 8 if is_obs else (14 if z2_slim_rail else (15 if z2_compact_2col else 14))
+	var z2_slots: int = 9 if is_obs else (14 if z2_slim_rail else (15 if z2_compact_2col else 14))
 	var z2_rows: int = int(ceil(float(z2_slots) / float(z2_cols)))
 	var z2_h: float = float(z2_rows) * z2_btn_h + float(maxi(0, z2_rows - 1)) * z2_sep
 	if z5_visible and (z2_top + z2_h) > (z5_rect.position.y - 8.0):
@@ -18573,21 +19052,24 @@ static func classify_observer_key_action(ke: InputEventKey, state: Dictionary) -
 		):
 			return "step"
 		return ""
-	if key in [KEY_1, KEY_KP_1]:
-		return "speed_1x"
-	if key in [KEY_2, KEY_KP_2]:
-		return "speed_4x"
-	if key in [KEY_3, KEY_KP_3]:
-		return "speed_10x"
+	if not ke.shift_pressed:
+		if key in [KEY_1, KEY_KP_1]:
+			return "speed_1x"
+		if key in [KEY_2, KEY_KP_2]:
+			return "speed_4x"
+		if key in [KEY_3, KEY_KP_3]:
+			return "speed_10x"
 	if key == KEY_BRACKETRIGHT:
 		return "cycle_spotlight"
-	if letters:
+	if letters and not ke.shift_pressed:
 		if key == KEY_O:
 			return "watchlist_toggle"
 		if key == KEY_L:
 			return "world_legends_toggle"
 		if key == KEY_G:
 			return "god_drawer_toggle"
+		if key == KEY_F:
+			return "character_finder_toggle"
 	return ""
 
 
@@ -18821,6 +19303,10 @@ func _wire_observer_clock_bar(w: Control) -> void:
 		w.connect(&"sandbox_seal_clicked", _on_sandbox_seal_clicked)
 	if w.has_signal(&"refresh_ratings_requested"):
 		w.connect(&"refresh_ratings_requested", _on_observer_refresh_ratings_requested)
+	if w.has_signal(&"era_pill_pressed"):
+		w.connect(&"era_pill_pressed", func(): _open_world_legends_at("ledger", "", _observer_clock_bar))
+	if w.has_signal(&"character_finder_requested"):
+		w.connect(&"character_finder_requested", func(): _toggle_window("character_finder", _observer_clock_bar))
 
 
 func _wire_observer_watchlist_popover(w: Node) -> void:
@@ -18910,6 +19396,18 @@ func _wire_world_legends_window(w: Control) -> void:
 					merged["loc"] = _loc()
 				return GameQuery.active_arcs(session, merged)
 		)
+	if w.has_method(&"set_ledger_provider"):
+		w.call(
+			&"set_ledger_provider",
+			func(opts: Dictionary) -> Dictionary:
+				if session == null or _is_any_job_busy():
+					return {}
+				var merged: Dictionary = opts.duplicate(true)
+				merged["tab"] = "ledger"
+				if not merged.has("loc"):
+					merged["loc"] = _loc()
+				return GameQuery.world_ledgers(session, merged)
+		)
 	_WindowRouter.wire_entity_navigation(w, _on_observer_entity_clicked)
 
 
@@ -18938,6 +19436,8 @@ func _sync_observer_busy_targets(busy_now: bool) -> void:
 		_observer_watchlist_popover.call(&"set_busy", busy_now)
 	if _world_legends_win != null and _world_legends_win.has_method(&"set_busy"):
 		_world_legends_win.call(&"set_busy", busy_now)
+	if _character_finder_win != null:
+		_character_finder_win.set_busy(busy_now)
 	# Strictly use cached session flags here — NEVER touch session state while any background job is running.
 	if _win != null:
 		for wk in ["character", "sect", "provinces"]:
@@ -18952,6 +19452,8 @@ func _sync_observer_busy_targets(busy_now: bool) -> void:
 				news_w.call(&"set_last_digest_available", not _last_observer_recap.is_empty())
 	if _province != null and _province.has_method(&"set_observer_busy"):
 		_province.call(&"set_observer_busy", busy_now)
+	if not busy_now and _pending_province_mode != "" and session != null and not _is_any_job_busy():
+		_flush_pending_province_mode()
 
 
 func _poll_observer_clock(delta: float) -> void:
@@ -19059,6 +19561,7 @@ func _sync_observer_chrome() -> void:
 		if _season_pause_banner != null and _season_pause_banner.has_method(&"hide_banner"):
 			_season_pause_banner.call(&"hide_banner")
 	_sync_travelers_button()
+	_rebuild_z4_pinned_lens_buttons(is_obs)
 	_layout_right_rail()
 
 
@@ -19068,6 +19571,10 @@ func _layout_observer_hud() -> void:
 	var vp_sz: Vector2 = get_viewport_rect().size
 	if vp_sz.x <= 0.0 or vp_sz.y <= 0.0:
 		return
+	if _observer_clock_bar != null and _is_observer_mode():
+		var want_obs_compact: bool = _is_compact()
+		if bool(_observer_clock_bar.get("_compact")) != want_obs_compact:
+			_push_observer_clock_state()
 	var mode_str: String = _cached_session_mode
 	if session != null and not _is_any_job_busy():
 		_refresh_cached_session_flags()
@@ -19091,6 +19598,13 @@ func _layout_observer_hud() -> void:
 				_god_drawer.position = d_rect.position
 				_god_drawer.size = d_rect.size
 	if _win != null and _win.visible and not _win.is_exiting():
+		if _win.current_kind() == "character_finder" and _character_finder_win != null:
+			var want_cf_compact: bool = (
+				(_observer_drawer_open and vp_sz.x < 1600.0)
+				or (vp_sz.x < float(_wcfg.get("compact_width", 1500)))
+			)
+			if _character_finder_win.compact != want_cf_compact:
+				_character_finder_win.set_compact_mode(want_cf_compact)
 		if _observer_drawer_open and vp_sz.x < 1600.0:
 			var z6_clamp: Rect2 = layout.get("z6", Rect2())
 			if z6_clamp.size.x > 0.0:
@@ -19158,19 +19672,30 @@ func _layout_observer_hud() -> void:
 		)
 	_layout_map_click_target_banner(layout, vp_sz)
 	_position_observer_spotlight(vp_sz)
-	if _is_watchlist_popover_open():
-		var pop_w: float = minf(480.0, vp_sz.x - 32.0)
-		var pop_h: float = minf(560.0, vp_sz.y - 104.0)
-		var pop_x: float = clampf(16.0, 16.0, maxf(16.0, vp_sz.x - 16.0 - pop_w))
-		var pop_y: float = BAR_TOP + _bar_h + 8.0
-		if _observer_watchlist_popover is Window:
-			var win_p := _observer_watchlist_popover as Window
-			win_p.position = Vector2i(int(roundf(pop_x)), int(roundf(pop_y)))
-			win_p.size = Vector2i(int(roundf(pop_w)), int(roundf(pop_h)))
-		elif _observer_watchlist_popover is Control:
-			var ctl_p := _observer_watchlist_popover as Control
-			ctl_p.position = Vector2(pop_x, pop_y)
-			ctl_p.size = Vector2(pop_w, pop_h)
+	_position_observer_watchlist_popover(vp_sz)
+
+
+func _position_observer_watchlist_popover(vp_sz: Vector2) -> void:
+	if not _is_watchlist_popover_open() or vp_sz.x <= 0.0 or vp_sz.y <= 0.0:
+		return
+	var pop_w: float = minf(480.0, vp_sz.x - 32.0)
+	var pop_y: float = BAR_TOP + _bar_h + 8.0
+	var max_pop_bottom: float = vp_sz.y - 24.0
+	if _z4 != null and _z4.visible and _z4.offset_right > _z4.offset_left:
+		var z4_left_w: float = _z4.offset_left
+		var z4_top_w: float = vp_sz.y + _z4.offset_top
+		if 16.0 + pop_w + 4.0 > z4_left_w:
+			max_pop_bottom = minf(max_pop_bottom, z4_top_w - 8.0)
+	var pop_h: float = clampf(560.0, 240.0, maxf(240.0, max_pop_bottom - pop_y))
+	var pop_x: float = clampf(16.0, 16.0, maxf(16.0, vp_sz.x - 16.0 - pop_w))
+	if _observer_watchlist_popover is Window:
+		var win_p := _observer_watchlist_popover as Window
+		win_p.position = Vector2i(int(roundf(pop_x)), int(roundf(pop_y)))
+		win_p.size = Vector2i(int(roundf(pop_w)), int(roundf(pop_h)))
+	elif _observer_watchlist_popover is Control:
+		var ctl_p := _observer_watchlist_popover as Control
+		ctl_p.position = Vector2(pop_x, pop_y)
+		ctl_p.size = Vector2(pop_w, pop_h)
 
 
 func _position_observer_spotlight(vp_sz: Vector2) -> void:
@@ -19204,9 +19729,65 @@ func _refresh_observer_hud_from_session(clock: Dictionary = {}) -> void:
 		return
 	var obs_st: Dictionary = session.observer_state()
 	_push_observer_clock_state(obs_st, clock)
+	_sync_observer_active_era()
 	_refresh_observer_spotlight_from_state(obs_st)
 	if _is_watchlist_popover_open():
 		_refresh_observer_watchlist_from_state(obs_st)
+
+
+func _sync_observer_active_era(snapshot: Dictionary = {}) -> void:
+	if _observer_clock_bar == null or not _observer_clock_bar.has_method(&"set_active_era"):
+		return
+	var era_dto: Dictionary = {}
+	if snapshot.get("active_era", null) is Dictionary and not (snapshot["active_era"] as Dictionary).is_empty():
+		era_dto = (snapshot["active_era"] as Dictionary).duplicate(true)
+	elif session != null and not _is_any_job_busy():
+		var led: Dictionary = GameQuery.world_ledgers(session, {"tab": "ledger", "loc": _loc()})
+		if led.get("active_era", null) is Dictionary:
+			era_dto = (led["active_era"] as Dictionary).duplicate(true)
+	if not era_dto.is_empty():
+		_observer_clock_bar.call(&"set_active_era", era_dto)
+
+
+func _character_finder_button_label() -> String:
+	var l: Loc = _loc()
+	if l != null:
+		var doc: Dictionary = l.load_overlay_document(_CharacterFinderWindow.L10N_DOMAIN)
+		var recs_v: Variant = doc.get("records", null)
+		if recs_v is Dictionary:
+			var rec_v: Variant = (recs_v as Dictionary).get("window_title", null)
+			if rec_v is Dictionary:
+				var txt: String = str((rec_v as Dictionary).get("text", "")).strip_edges()
+				if txt != "":
+					return l.pseudo_transform(txt) if l.active_locale() == Loc.PSEUDO_LOCALE else txt
+	return _tf("ui.window.character_finder", "Character Finder")
+
+
+func _on_character_finder_selected(pid: String) -> void:
+	var clean: String = pid.strip_edges()
+	if clean == "" or session == null or _busy():
+		return
+	if _is_observer_mode_safe():
+		_observer_selected_pid = clean
+	_open_window("character", clean, "", _character_finder_win)
+
+
+func _on_character_finder_watch_toggled(pid: String) -> void:
+	var clean: String = pid.strip_edges()
+	if clean == "" or session == null or _busy():
+		return
+	var currently_watched: bool = false
+	var obs_st: Dictionary = session.observer_state()
+	for raw_w in Array(obs_st.get("watchlist_npcs", [])):
+		var wpid: String = (
+			str((raw_w as Dictionary).get("pid", (raw_w as Dictionary).get("id", ""))).strip_edges()
+			if raw_w is Dictionary
+			else str(raw_w).strip_edges()
+		)
+		if wpid == clean:
+			currently_watched = true
+			break
+	_on_observer_watch_changed("npc", clean, not currently_watched, 2)
 
 
 func _format_observer_date(clk: Dictionary) -> String:
@@ -19281,6 +19862,7 @@ func _push_observer_clock_state(
 			"auto_pause_active": _has_any_auto_pause_enabled(),
 			"watchlist_open": _is_watchlist_popover_open(),
 			"legends_open": _is_world_legends_open(),
+			"finder_open": _win != null and _win.visible and not _win.is_exiting() and _win.current_kind() == "character_finder",
 			"god_drawer_open": _observer_drawer_open,
 			"drawer_open": _observer_drawer_open,
 			"run_until_active": ru_dict,
@@ -19693,6 +20275,7 @@ func _on_observer_frame_ready(snapshot: Dictionary) -> void:
 	if snapshot.has("intervention_count"):
 		clock_overrides["intervention_count"] = int(snapshot.get("intervention_count", 0))
 	_push_observer_clock_state(synthetic_obs, date_d, clock_overrides)
+	_sync_observer_active_era(snapshot)
 
 	if _observer_spotlight_strip != null:
 		if pre_spotlights is Array:
@@ -19730,7 +20313,9 @@ func _on_observer_frame_ready(snapshot: Dictionary) -> void:
 			if _region_font != null:
 				_map.set_regions(GameQuery.regions(session), _region_font)
 				_regions_set = true
-			if _active_map_mode != "":
+			if _pending_province_mode != "":
+				_flush_pending_province_mode()
+			elif _active_map_mode != "":
 				_set_province_mode(_active_map_mode)
 		if yr > 0:
 			_observer_last_map_border_year = yr
@@ -20124,6 +20709,7 @@ func _open_god_drawer(tab_index: int = -1, target_kind: String = "", target_id: 
 		_god_drawer.visible = true
 		_god_drawer.refresh_from_session(session)
 	_god_drawer.set_busy(_is_any_job_busy())
+	_sync_compact_windows(false)
 	_sync_observer_chrome()
 	_layout_right_rail()
 	_layout_observer_hud()
@@ -20137,6 +20723,7 @@ func _close_god_drawer() -> void:
 	cancel_map_click_target_mode(false)
 	if _god_drawer != null:
 		_god_drawer.visible = false
+	_sync_compact_windows(false)
 	_sync_observer_chrome()
 	_layout_right_rail()
 	_layout_observer_hud()
@@ -20195,6 +20782,7 @@ func _on_z1_sandbox_menu_pressed() -> void:
 	_sandbox_menu_popup.add_item(status_lbl, 0)
 	_sandbox_menu_popup.add_item("%s (G)" % _tf("ui.observer.thien_dao", "Thiên Đạo"), 1)
 	_sandbox_menu_popup.add_item("%s (L)" % _tf("ui.observer.topbar.legends", "World Legends"), 2)
+	_sandbox_menu_popup.add_item("%s (Ctrl+F)" % _character_finder_button_label(), 4)
 	_sandbox_menu_popup.add_separator()
 	_sandbox_menu_popup.add_item(_tf("ui.god.btn_detach", "Detach to Observer View"), 3)
 	var btn_rect: Rect2 = _z1_sandbox_menu_btn.get_global_rect()
@@ -20212,6 +20800,8 @@ func _on_z1_sandbox_menu_item_selected(item_id: int) -> void:
 			_toggle_world_legends(_z1_sandbox_menu_btn)
 		3:
 			_on_god_drawer_detach_requested()
+		4:
+			_toggle_window("character_finder", _z1_sandbox_menu_btn)
 
 
 func _on_window_intervene_npc_requested(pid: String) -> void:
@@ -21769,6 +22359,16 @@ func _on_observer_watch_done(res: Dictionary) -> void:
 		and not _is_any_job_busy()
 	):
 		_world_legends_win.call(&"refresh_from_session", session)
+	if (
+		_win != null
+		and _win.visible
+		and not _win.is_exiting()
+		and _win.current_kind() == "character_finder"
+		and _character_finder_win != null
+		and session != null
+		and not _is_any_job_busy()
+	):
+		_character_finder_win.refresh_view(session)
 	if not _is_any_job_busy():
 		_refresh_map_traveler_overlay()
 
@@ -21868,6 +22468,16 @@ func _on_observer_watch_batch_done(res: Dictionary) -> void:
 		and not _is_any_job_busy()
 	):
 		_world_legends_win.call(&"refresh_from_session", session)
+	if (
+		_win != null
+		and _win.visible
+		and not _win.is_exiting()
+		and _win.current_kind() == "character_finder"
+		and _character_finder_win != null
+		and session != null
+		and not _is_any_job_busy()
+	):
+		_character_finder_win.refresh_view(session)
 	if not _is_any_job_busy():
 		_refresh_map_traveler_overlay()
 
@@ -22597,6 +23207,9 @@ func _dispatch_observer_key_action(act: String, shift_pressed: bool = false) -> 
 			return true
 		"god_drawer_toggle":
 			_toggle_observer_drawer()
+			return true
+		"character_finder_toggle":
+			_toggle_window("character_finder", _win_buttons.get("character_finder", _observer_clock_bar))
 			return true
 		"cycle_spotlight":
 			_cycle_observer_spotlight(shift_pressed)

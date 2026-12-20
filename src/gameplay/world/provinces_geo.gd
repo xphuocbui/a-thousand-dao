@@ -520,6 +520,7 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 
 ## Materializes lazy `own_value`, `production_value`, `production_class`, and `potential` dicts from packed flat buffers before saving or UI queries.
 static func flush_values(db: WorldDB) -> void:
+	MapProduction.flush_lazy_herbs(db)
 	var of_v: Variant = own_flat_cache.get(db.get_instance_id())
 	if not (of_v is Dictionary):
 		return

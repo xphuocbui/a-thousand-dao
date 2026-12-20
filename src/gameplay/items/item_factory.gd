@@ -897,6 +897,8 @@ static func record_provenance(
 				ev_type = "artifact_looted"
 			"inherited", "transferred":
 				ev_type = "artifact_transferred"
+			"auctioned", "lost", "found", "awakened", "shattered":
+				ev_type = "artifact_" + act_norm
 		if ev_type != "":
 			var ppl: Array = []
 			if person_id != "":
@@ -904,39 +906,36 @@ static func record_provenance(
 			if from_pid != "" and not ppl.has(from_pid):
 				ppl.append(from_pid)
 			var pls: Array = [place_id] if place_id != "" else []
-			var holder_name: String = str(entry.get("person_name", person_id))
-			var from_name: String = str(entry.get("from_person_name", from_pid))
-			var place_name: String = str(entry.get("place_name", place_id))
-			var ev_text: String = ""
+			var holder_name: String = str(entry.get("person_name", person_id)).strip_edges()
+			var from_name: String = str(entry.get("from_person_name", from_pid)).strip_edges()
+			var place_name: String = str(entry.get("place_name", place_id)).strip_edges()
+			var ev_text_key: String = "history." + ev_type
 			match ev_type:
 				"artifact_forged":
-					ev_text = (
-						"%s luyện thành trọng bảo %s." % [holder_name, item_name]
-						if holder_name != ""
-						else "Trọng bảo %s xuất thế." % item_name
-					)
+					ev_text_key = "history.artifact_forged" if holder_name != "" else "history.artifact_forged_anon"
 				"artifact_claimed":
-					ev_text = (
-						"%s thu phục trọng bảo %s." % [holder_name, item_name]
-						if holder_name != ""
-						else "Trọng bảo %s có chủ mới." % item_name
-					)
+					ev_text_key = "history.artifact_claimed" if holder_name != "" else "history.artifact_claimed_anon"
 				"artifact_looted":
-					ev_text = (
-						"%s đoạt được trọng bảo %s từ tay %s." % [holder_name, item_name, from_name]
+					ev_text_key = (
+						"history.artifact_looted"
 						if (holder_name != "" and from_name != "")
-						else "Trọng bảo %s bị đoạt mất." % item_name
+						else "history.artifact_looted_anon"
 					)
-				_:
-					ev_text = (
-						"Trọng bảo %s truyền từ %s sang tay %s." % [item_name, from_name, holder_name]
-						if (holder_name != "" and from_name != "")
-						else (
-							"%s kế thừa trọng bảo %s." % [holder_name, item_name]
-							if holder_name != ""
-							else "Trọng bảo %s đổi chủ." % item_name
-						)
-					)
+				"artifact_transferred":
+					if holder_name != "" and from_name != "":
+						ev_text_key = "history.artifact_transferred"
+					elif holder_name != "":
+						ev_text_key = "history.artifact_inherited"
+					else:
+						ev_text_key = "history.artifact_transferred_anon"
+				"artifact_auctioned":
+					ev_text_key = "history.artifact_auctioned" if holder_name != "" else "history.artifact_auctioned_anon"
+				"artifact_found":
+					ev_text_key = "history.artifact_found" if holder_name != "" else "history.artifact_found_anon"
+				"artifact_awakened":
+					ev_text_key = "history.artifact_awakened" if holder_name != "" else "history.artifact_awakened_anon"
+				"artifact_lost", "artifact_shattered":
+					ev_text_key = "history." + ev_type
 			var tparams := {
 				"year": year,
 				"season": season,
@@ -963,12 +962,12 @@ static func record_provenance(
 				"season": season,
 				"news": true,
 				"newsworthy": true,
-				"text_key": "history." + ev_type,
+				"text_key": ev_text_key,
 				"text_params": tparams,
 			}
 			if cause_ref != "":
 				ev_data["cause_ref"] = cause_ref
-			ev_id = db.log_event(year, season, ev_type, ev_text, ppl, pls, [iid], ev_data)
+			ev_id = db.log_event(year, season, ev_type, "", ppl, pls, [iid], ev_data)
 	return {"recorded": not entry.is_empty(), "event_id": ev_id, "entry": entry}
 
 

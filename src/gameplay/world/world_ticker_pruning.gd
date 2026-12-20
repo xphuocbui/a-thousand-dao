@@ -6,7 +6,26 @@ const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 const _TRANSIENT_INTENT_EVENT_TYPES := {
 	"milestone_intent": true,
 }
+const _NON_TIE_CAUSE_EVENT_TYPES := {
+	"milestone_intent": true,
+	"milestone_outcome": true,
+	"trait_shift": true,
+	"lineage_founded": true,
+	"tick_item_decay": true,
+	"sect_works": true,
+	"province_blight": true,
+	"province_raid": true,
+	"province_beast_tide": true,
+}
 const _TRANSIENT_INTENT_KEEP_YEARS := 1
+const _LETHAL_OR_GLOBAL_TIE_CAUSE_TYPES := {
+	"tick_duel_kill": true,
+	"tick_death": true,
+	"npc_agency_death": true,
+	"arc_duel": true,
+	"arc_climax": true,
+	"arc_resolved": true,
+}
 const _SHORT_RETENTION_LIFE_EVENT_TYPES := {
 	"milestone_outcome": true,
 	"trait_shift": true,
@@ -379,43 +398,54 @@ static func compact_dead_strangers(
 		var candidates: Array = []
 		var stale_dead: Array = []
 		var prior_player_recs: Array = []
-		for raw_pid in dead_uncompacted:
-			var rec_v: Variant = people_tbl.get(raw_pid, null)
-			if not (rec_v is Dictionary):
-				stale_dead.append(raw_pid)
-				continue
-			var p: Dictionary = rec_v as Dictionary
-			if (
-				bool(p.get("alive", true))
-				or bool(p.get("compacted", false))
-				or bool(p.get("cast_compacted", false))
-				or bool(p.get("is_player", false))
-			):
-				stale_dead.append(raw_pid)
-				continue
-			if bool(p.get("prior_player", false)) or bool(p.get("prior_life", false)) or bool(p.get("was_player", false)):
-				prior_player_recs.append(p)
-				continue
-			var dy_v: Variant = p.get("death_year", p.get("died_year", null))
-			if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= retain_full_years:
-				continue
-			if (
-				str(p.get("cast_key", "")) != ""
-				or bool(p.get("fixed", false))
-				or bool(p.get("history", false))
-				or str(p.get("created_by", "")) in ["cast", "history"]
-			):
-				continue
-			if (
-				bool(p.get("met_player", false))
-				or int(p.get("attitude", 0)) != 0
-				or bool(p.get("observer_watched", false))
-				or obs_watched_ids.has(str(raw_pid))
-				or bool(p.get("divine_touched", false))
-				or _has_durable_milestones(p)
-			):
-				continue
-			candidates.append(p)
+		var nat_dc: Dictionary = WorldSimBackend.scan_dead_compaction_candidates(
+			dead_uncompacted, people_tbl, obs_watched_ids, year, retain_full_years
+		)
+		if not nat_dc.is_empty():
+			candidates = nat_dc["candidates"] as Array
+			stale_dead = nat_dc["stale_dead"] as Array
+			prior_player_recs = nat_dc["prior_player_recs"] as Array
+			if retain_full_years <= 10 and nat_dc.has("cast_candidates"):
+				s11_ctx["_cast_candidates"] = nat_dc["cast_candidates"]
+				s11_ctx["_cast_candidates_retain"] = maxi(retain_full_years, _DEAD_CAST_RETAIN_YEARS)
+		else:
+			for raw_pid in dead_uncompacted:
+				var rec_v: Variant = people_tbl.get(raw_pid, null)
+				if not (rec_v is Dictionary):
+					stale_dead.append(raw_pid)
+					continue
+				var p: Dictionary = rec_v as Dictionary
+				if (
+					bool(p.get("alive", true))
+					or bool(p.get("compacted", false))
+					or bool(p.get("cast_compacted", false))
+					or bool(p.get("is_player", false))
+				):
+					stale_dead.append(raw_pid)
+					continue
+				if bool(p.get("prior_player", false)) or bool(p.get("prior_life", false)) or bool(p.get("was_player", false)):
+					prior_player_recs.append(p)
+					continue
+				var dy_v: Variant = p.get("death_year", p.get("died_year", null))
+				if dy_v == null or not (dy_v is int or dy_v is float) or year - int(dy_v) <= retain_full_years:
+					continue
+				if (
+					str(p.get("cast_key", "")) != ""
+					or bool(p.get("fixed", false))
+					or bool(p.get("history", false))
+					or str(p.get("created_by", "")) in ["cast", "history"]
+				):
+					continue
+				if (
+					bool(p.get("met_player", false))
+					or int(p.get("attitude", 0)) != 0
+					or bool(p.get("observer_watched", false))
+					or obs_watched_ids.has(str(raw_pid))
+					or bool(p.get("divine_touched", false))
+					or _has_durable_milestones(p)
+				):
+					continue
+				candidates.append(p)
 		for sp in stale_dead:
 			db.erase_dead_uncompacted(str(sp))
 		if not candidates.is_empty():
@@ -518,6 +548,11 @@ static func compact_dead_cast_records(
 	var dead_uncompacted: Dictionary = db.dead_uncompacted_view()
 	if dead_uncompacted.is_empty():
 		return 0
+	var prefiltered_cast: Variant = null
+	if int(s11_ctx.get("_cast_candidates_retain", -1)) == retain_cast_years and s11_ctx.get("_cast_candidates", null) is Array:
+		prefiltered_cast = s11_ctx["_cast_candidates"]
+		if (prefiltered_cast as Array).is_empty():
+			return 0
 	var people_tbl: Dictionary = db.table_view("people")
 	var living_tbl: Dictionary = db.living_table_view()
 	var world_view: Dictionary = db.table_view("world")
@@ -599,7 +634,7 @@ static func compact_dead_cast_records(
 	var active_arc_pids: Dictionary = _collect_active_arc_person_ids(world_view)
 
 	var slimmed_ids: Array = []
-	var dead_keys: Array = dead_uncompacted.keys()
+	var dead_keys: Array = prefiltered_cast as Array if prefiltered_cast is Array else dead_uncompacted.keys()
 	for raw_pid in dead_keys:
 		var pid: String = raw_pid as String if raw_pid is String else str(raw_pid)
 		if pid == "" or exempt_ids.has(pid) or active_arc_pids.has(pid):
@@ -1052,36 +1087,124 @@ static func prune_old_events(
 	s11_ctx: Dictionary = {},
 	npc_agency_keep_years: int = 10
 ) -> int:
-	var cutoff_year: int = year - keep_years
-	var agency_cutoff_year: int = year - maxi(1, npc_agency_keep_years)
-	var intent_cutoff_year: int = year - _TRANSIENT_INTENT_KEEP_YEARS
-	var max_cutoff: int = maxi(intent_cutoff_year, maxi(cutoff_year, agency_cutoff_year) if keep_years > 0 else agency_cutoff_year)
 	var events_tbl: Dictionary = db.table_view("events")
 	if events_tbl.is_empty():
 		return 0
+	var eff_agency_keep: int = maxi(1, npc_agency_keep_years)
 	var candidates: Array = []
+	var cand_types: PackedStringArray = PackedStringArray()
+	var cand_datas: Array = []
 	var has_agency_candidate: bool = false
 	var has_non_agency_candidate: bool = false
-	for ek in events_tbl:
-		var raw_ev: Variant = events_tbl[ek]
-		if not (raw_ev is Dictionary):
-			continue
-		var ev: Dictionary = raw_ev as Dictionary
-		var ev_year: int = int(ev.get("year", year))
-		if ev_year >= max_cutoff:
-			continue
-		if not is_event_past_retention_and_unprotected_header(ev, year, keep_years, npc_agency_keep_years, player_id):
-			continue
-		var ev_type_v: Variant = ev.get("type", "")
-		var ev_type: String = ev_type_v as String if ev_type_v is String else str(ev_type_v)
-		if is_fast_or_expiring_event(ev_type) or _EXPIRED_NON_NEWS_TICK_EVENT_TYPES.has(ev_type):
-			has_agency_candidate = true
-		else:
-			has_non_agency_candidate = true
-		candidates.append(ev)
+	var has_full_tie_cause_candidate: bool = false
+	var routine_duel_cands: Array = []
+	var nat_scan: Dictionary = WorldSimBackend.scan_prune_old_events_candidates(
+		events_tbl, year, player_id, keep_years, eff_agency_keep
+	)
+	if not nat_scan.is_empty():
+		candidates = nat_scan["candidates"] as Array
+		cand_types = nat_scan["cand_types"] as PackedStringArray
+		cand_datas = nat_scan["cand_datas"] as Array
+		routine_duel_cands = nat_scan["routine_duel_cands"] as Array
+		has_agency_candidate = bool(nat_scan["has_agency_candidate"])
+		has_non_agency_candidate = bool(nat_scan["has_non_agency_candidate"])
+		has_full_tie_cause_candidate = bool(nat_scan["has_full_tie_cause_candidate"])
+	else:
+		var cutoff_year: int = year - keep_years
+		var agency_cutoff_year: int = year - eff_agency_keep
+		var intent_cutoff_year: int = year - _TRANSIENT_INTENT_KEEP_YEARS
+		var short_life_cutoff_year: int = year - mini(eff_agency_keep, _SHORT_RETENTION_LIFE_KEEP_YEARS)
+		var routine_duel_cutoff_year: int = year - mini(eff_agency_keep, _ROUTINE_COLOC_DUEL_KEEP_YEARS)
+		var max_cutoff: int = maxi(intent_cutoff_year, maxi(cutoff_year, agency_cutoff_year) if keep_years > 0 else agency_cutoff_year)
+		for ek in events_tbl:
+			var raw_ev: Variant = events_tbl[ek]
+			if typeof(raw_ev) != TYPE_DICTIONARY:
+				continue
+			var ev: Dictionary = raw_ev as Dictionary
+			var ev_year: int = int(ev.get("year", year))
+			if ev_year >= max_cutoff:
+				continue
+			var ev_type_v: Variant = ev.get("type", "")
+			var ev_type: String = ev_type_v as String if typeof(ev_type_v) == TYPE_STRING else str(ev_type_v)
+			# Inline per-type age & static protected-type fast skip (avoids unpacking `data` on 90%+ of events!).
+			var is_intent: bool = _TRANSIENT_INTENT_EVENT_TYPES.has(ev_type)
+			var is_fast_ag: bool = false
+			var is_routine_nonlethal_duel: bool = false
+			var data_v: Variant = null
+			var data: Dictionary = {}
+			if is_intent:
+				if ev_year >= intent_cutoff_year:
+					continue
+				is_fast_ag = true
+			elif _SHORT_RETENTION_LIFE_EVENT_TYPES.has(ev_type):
+				if ev_year >= short_life_cutoff_year:
+					continue
+				is_fast_ag = true
+			elif ev_type == "coloc_duel":
+				if ev_year >= routine_duel_cutoff_year:
+					continue
+				is_fast_ag = true
+				data_v = ev.get("data", null)
+				if typeof(data_v) == TYPE_DICTIONARY:
+					data = data_v as Dictionary
+					var is_lethal_d: bool = data.get("lethal") == true
+					var is_upset_d: bool = data.get("upset") == true
+					if (is_lethal_d or is_upset_d) and ev_year >= agency_cutoff_year:
+						continue
+					is_routine_nonlethal_duel = not is_lethal_d
+				else:
+					is_routine_nonlethal_duel = true
+			elif _FAST_PRUNE_AGENCY_EVENT_TYPES.has(ev_type):
+				if ev_year >= agency_cutoff_year:
+					continue
+				is_fast_ag = true
+			else:
+				if keep_years <= 0 or ev_year >= cutoff_year or _PROTECTED_EVENT_TYPES.has(ev_type) or ev_type == "chronicle" or ev_type == "hidden" or ev_type == "divine_intervention":
+					continue
+			if data_v == null:
+				data_v = ev.get("data", null)
+				if typeof(data_v) == TYPE_DICTIONARY:
+					data = data_v as Dictionary
+			var news_v: Variant = data.get("news", null)
+			if news_v != null and (typeof(news_v) != TYPE_BOOL or (news_v as bool)):
+				var is_immortal_news: bool = _is_truthy(news_v)
+				if is_immortal_news:
+					if ev_type == "tie_end":
+						if keep_years > 0 and ev_year < cutoff_year:
+							is_immortal_news = false
+						elif typeof(news_v) == TYPE_STRING:
+							var ns_low: String = (news_v as String).strip_edges().to_lower()
+							if ns_low == "" or ns_low == "evicted" or ns_low == "faded":
+								is_immortal_news = false
+					elif ev_type == "npc_event":
+						var npc_ev_cutoff: int = year - mini(keep_years, 20) if keep_years > 0 else agency_cutoff_year
+						if ev_year < npc_ev_cutoff:
+							is_immortal_news = false
+					elif _EXPIRING_NEWS_EVENT_TYPES.has(ev_type) and keep_years > 0 and ev_year < cutoff_year:
+						is_immortal_news = false
+				if is_immortal_news:
+					continue
+			if _is_protected_event_header(ev, data, player_id):
+				continue
+			if not has_full_tie_cause_candidate and not _NON_TIE_CAUSE_EVENT_TYPES.has(ev_type):
+				if _LETHAL_OR_GLOBAL_TIE_CAUSE_TYPES.has(ev_type) or (ev_type == "coloc_duel" and not is_routine_nonlethal_duel):
+					has_full_tie_cause_candidate = true
+				else:
+					routine_duel_cands.append(ev)
+			if is_fast_ag or _EXPIRING_NEWS_EVENT_TYPES.has(ev_type) or _EXPIRED_NON_NEWS_TICK_EVENT_TYPES.has(ev_type):
+				has_agency_candidate = true
+			else:
+				has_non_agency_candidate = true
+			candidates.append(ev)
+			cand_types.append(ev_type)
+			cand_datas.append(data)
 	if candidates.is_empty():
 		return 0
-	var protected_events: Dictionary = _collect_tie_cause_events(db)
+	var protected_events: Dictionary = {}
+	if has_full_tie_cause_candidate or (not routine_duel_cands.is_empty() and WorldSimBackend.is_native_available()):
+		protected_events = _collect_tie_cause_events(db)
+	elif not routine_duel_cands.is_empty():
+		protected_events = _collect_tie_cause_events_for_events(db, routine_duel_cands)
 	var protected_entities: Dictionary = (
 		_get_s11_protected_entities(db, player_id, tick_met_set, past_ties, protected_person_ids, s11_ctx)
 		if has_non_agency_candidate
@@ -1094,22 +1217,42 @@ static func prune_old_events(
 	var obs_watched_ids: Dictionary = collect_observer_state_watched_ids(db.table_view("world"))
 	var to_prune: Array = []
 	var to_archive: Array = []
-	for ev in candidates:
-		var eid_v: Variant = ev.get("id", "")
-		var eid: String = eid_v as String if eid_v is String else str(eid_v)
-		if eid == "" or protected_events.has(eid):
-			continue
-		var ev_type_v2: Variant = ev.get("type", "")
-		var ev_type: String = ev_type_v2 as String if ev_type_v2 is String else str(ev_type_v2)
-		var data_v: Variant = ev.get("data", null)
-		var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
-		var exempt: bool = _is_event_exempt_without_watch(
-			ev, eid, ev_type, data, people_tbl, protected_entities, active_arc_ids, active_arc_event_ids
-		)
-		if not exempt:
-			if _event_has_watched_participant(ev, data, people_tbl, obs_watched_ids):
-				to_archive.append(_make_archived_event_snapshot(ev, eid))
-			to_prune.append(eid)
+	var nat_flt: Dictionary = WorldSimBackend.filter_prune_event_candidates(
+		candidates,
+		cand_types,
+		cand_datas,
+		people_tbl,
+		protected_events,
+		protected_entities,
+		active_arc_ids,
+		active_arc_event_ids,
+		obs_watched_ids
+	)
+	if not nat_flt.is_empty():
+		to_prune = nat_flt["to_prune"] as Array
+		var arch_idxs: PackedInt32Array = nat_flt["to_archive_idx"] as PackedInt32Array
+		for aci in arch_idxs:
+			var aev: Dictionary = candidates[aci] as Dictionary
+			var aeid_v: Variant = aev.get("id", "")
+			var aeid: String = aeid_v as String if typeof(aeid_v) == TYPE_STRING else str(aeid_v)
+			to_archive.append(_make_archived_event_snapshot(aev, aeid))
+	else:
+		var has_prot_ev: bool = not protected_events.is_empty()
+		for ci in candidates.size():
+			var ev: Dictionary = candidates[ci] as Dictionary
+			var eid_v: Variant = ev.get("id", "")
+			var eid: String = eid_v as String if typeof(eid_v) == TYPE_STRING else str(eid_v)
+			if eid == "" or (has_prot_ev and protected_events.has(eid)):
+				continue
+			var ev_type: String = cand_types[ci]
+			var data: Dictionary = cand_datas[ci]
+			var exempt: bool = _is_event_exempt_without_watch(
+				ev, eid, ev_type, data, people_tbl, protected_entities, active_arc_ids, active_arc_event_ids
+			)
+			if not exempt:
+				if _event_has_watched_participant(ev, data, people_tbl, obs_watched_ids):
+					to_archive.append(_make_archived_event_snapshot(ev, eid))
+				to_prune.append(eid)
 	if not to_archive.is_empty():
 		_archive_watched_events(db, to_archive)
 	return 0 if to_prune.is_empty() else db.prune_events(to_prune)
@@ -1200,63 +1343,92 @@ static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_
 	return false
 
 
-static func _collect_tie_cause_events(db: WorldDB) -> Dictionary:
+static func _collect_tie_cause_events_for_events(db: WorldDB, evs: Array) -> Dictionary:
 	var out: Dictionary = {}
+	var seen_pids: Dictionary = {}
+	var seen_ties: Dictionary = {}
+	for raw_ev in evs:
+		var ev: Dictionary = raw_ev as Dictionary
+		var p_v: Variant = ev.get("people", null)
+		if typeof(p_v) != TYPE_ARRAY:
+			continue
+		for raw_pid in p_v as Array:
+			var pid: String = raw_pid as String if typeof(raw_pid) == TYPE_STRING else str(raw_pid)
+			if pid == "" or seen_pids.has(pid):
+				continue
+			seen_pids[pid] = true
+			for raw_t in db.ties_of_any(pid):
+				if typeof(raw_t) != TYPE_DICTIONARY:
+					continue
+				var t: Dictionary = raw_t as Dictionary
+				var tid: Variant = t.get("id", null)
+				if tid != null:
+					if seen_ties.has(tid):
+						continue
+					seen_ties[tid] = true
+				_collect_single_tie_causes(out, t)
+	return out
+
+
+static func _collect_single_tie_causes(out: Dictionary, t: Dictionary) -> void:
+	var soft_v: Variant = t.get("soft", null)
+	if typeof(soft_v) == TYPE_DICTIONARY and not (soft_v as Dictionary).is_empty():
+		_mark_cause_event(out, soft_v)
+	var debt_v: Variant = t.get("debt", null)
+	if typeof(debt_v) == TYPE_DICTIONARY and not (debt_v as Dictionary).is_empty():
+		_mark_cause_event(out, debt_v)
+	var feud_v: Variant = t.get("feud", null)
+	if typeof(feud_v) == TYPE_DICTIONARY and not (feud_v as Dictionary).is_empty():
+		var fd: Dictionary = feud_v as Dictionary
+		for fk in fd:
+			var fv: Variant = fd[fk]
+			if typeof(fv) == TYPE_DICTIONARY and not (fv as Dictionary).is_empty():
+				_mark_cause_event(out, fv)
+	var hist_v: Variant = t.get("history", null)
+	if typeof(hist_v) == TYPE_ARRAY and not (hist_v as Array).is_empty():
+		for h in hist_v as Array:
+			if typeof(h) == TYPE_DICTIONARY and not (h as Dictionary).is_empty():
+				_mark_cause_event(out, h)
+
+
+static func _collect_tie_cause_events(db: WorldDB) -> Dictionary:
 	var ties_tbl: Dictionary = db.table_view("ties")
+	var nat: Variant = WorldSimBackend.collect_tie_cause_events(ties_tbl)
+	if nat is Dictionary:
+		return nat as Dictionary
+	var out: Dictionary = {}
 	for raw_tk in ties_tbl:
 		var raw_t: Variant = ties_tbl[raw_tk]
-		if not (raw_t is Dictionary):
+		if typeof(raw_t) != TYPE_DICTIONARY:
 			continue
-		var t: Dictionary = raw_t as Dictionary
-		if t.has("soft"):
-			var soft_v: Variant = t["soft"]
-			if soft_v is Dictionary and not (soft_v as Dictionary).is_empty():
-				_mark_cause_event(out, soft_v)
-		if t.has("debt"):
-			var debt_v: Variant = t["debt"]
-			if debt_v is Dictionary and not (debt_v as Dictionary).is_empty():
-				_mark_cause_event(out, debt_v)
-		if t.has("feud"):
-			var feud_v: Variant = t["feud"]
-			if feud_v is Dictionary and not (feud_v as Dictionary).is_empty():
-				var fd: Dictionary = feud_v as Dictionary
-				for fk in fd:
-					var fv: Variant = fd[fk]
-					if fv is Dictionary and not (fv as Dictionary).is_empty():
-						_mark_cause_event(out, fv)
-		if t.has("history"):
-			var hist_v: Variant = t["history"]
-			if hist_v is Array and not (hist_v as Array).is_empty():
-				for h in hist_v as Array:
-					if h is Dictionary and not (h as Dictionary).is_empty():
-						_mark_cause_event(out, h)
+		_collect_single_tie_causes(out, raw_t as Dictionary)
 	return out
 
 
 static func _mark_cause_event(out: Dictionary, node: Variant) -> void:
-	if not (node is Dictionary):
+	if typeof(node) != TYPE_DICTIONARY:
 		return
 	var d: Dictionary = node as Dictionary
 	if d.is_empty():
 		return
 	var ev_v: Variant = d.get("event", null)
 	if ev_v != null:
-		var ev_id: String = ev_v as String if ev_v is String else str(ev_v)
+		var ev_id: String = ev_v as String if typeof(ev_v) == TYPE_STRING else str(ev_v)
 		if ev_id != "":
 			out[ev_id] = true
 	var c_v: Variant = d.get("cause", null)
-	if c_v is Dictionary and not (c_v as Dictionary).is_empty():
+	if typeof(c_v) == TYPE_DICTIONARY and not (c_v as Dictionary).is_empty():
 		_mark_cause_event(out, c_v)
 	var d_v: Variant = d.get("death", null)
-	if d_v is Dictionary and not (d_v as Dictionary).is_empty():
+	if typeof(d_v) == TYPE_DICTIONARY and not (d_v as Dictionary).is_empty():
 		_mark_cause_event(out, d_v)
 	var o_v: Variant = d.get("origin", null)
-	if o_v is Dictionary and not (o_v as Dictionary).is_empty():
+	if typeof(o_v) == TYPE_DICTIONARY and not (o_v as Dictionary).is_empty():
 		_mark_cause_event(out, o_v)
 	var dir_v: Variant = d.get("dir", null)
-	if dir_v is Dictionary and not (dir_v as Dictionary).is_empty():
+	if typeof(dir_v) == TYPE_DICTIONARY and not (dir_v as Dictionary).is_empty():
 		for dv in (dir_v as Dictionary).values():
-			if dv is Dictionary and not (dv as Dictionary).is_empty():
+			if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
 				_mark_cause_event(out, dv)
 
 

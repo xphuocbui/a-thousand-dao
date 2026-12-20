@@ -25047,3 +25047,228 @@ msgstr "Biến cục \"{arc_title}\" đã khép lại tại {place} giữa {lead
 
 msgid "history.arc_fallback_resolved"
 msgstr "{arc_title} — {headline}"
+
+msgid "ui.map_lens.legend.active_arc"
+msgstr "Biến Cố Đang Diễn Ra"
+
+msgid "ui.map_lens.legend.active_milestone"
+msgstr "Hoài Bão Đang Theo Đuổi"
+
+msgid "ui.map_lens.legend.duel_hotspot"
+msgstr "Điểm Nóng Tỷ Thí"
+
+msgid "ui.map_lens.legend.soul_formation_titan"
+msgstr "Hóa Thần Cự Phách"
+
+msgid "ui.map_lens.legend.nascent_soul"
+msgstr "Nguyên Anh"
+
+msgid "ui.map_lens.legend.legendary_relic"
+msgstr "Chí Bảo Truyền Thế"
+
+msgid "ui.map_lens.legend.relic_lure"
+msgstr "Mồi Nhử Bảo Vật"
+
+msgid "ui.map_lens.legend.permanent_ruin"
+msgstr "Di Tích Vĩnh Viễn"
+
+msgid "ui.map_lens.legend.scarred_landmark"
+msgstr "Chiến Tích Cổ Xưa"
+
+msgid "ui.map_lens.legend.lineage_seat"
+msgstr "Tổ Đình Đạo Thống"
+
+msgid "ui.map_lens.legend.great_power"
+msgstr "Đại Thế Lực (Top 6)"
+
+msgid "ui.map_lens.legend.sect_territory"
+msgstr "Cương Vực Tông Môn"
+
+msgid "history.tie_end_reason.avenged"
+msgstr "đại thù được báo"
+
+msgid "history.tie_end_reason.slain"
+msgstr "bị sát hại"
+
+msgid "history.tie_end_reason.target_died"
+msgstr "đối phương qua đời"
+
+msgid "history.tie_end_reason.holder_died"
+msgstr "người giữ oán qua đời"
+
+msgid "history.tie_end_reason.partner_died"
+msgstr "một bên qua đời"
+
+msgid "history.tie_end_reason.died"
+msgstr "qua đời"
+
+msgid "history.tie_end_reason.natural_death"
+msgstr "thọ chung chính tẩm"
+
+msgid "history.tie_end_reason.faded"
+msgstr "phai nhạt theo năm tháng"
+
+msgid "history.tie_end_reason.replaced"
+msgstr "được thay thế bằng duyên mới"
+
+msgid "history.tie_end_reason.cancelled"
+msgstr "đã hủy bỏ"
+
+msgid "history.tie_end_reason.evicted"
+msgstr "dần xa cách"
+
+msgid "history.tie_end_reason.betrayed"
+msgstr "tan vỡ vì phản bội"
+
+msgid "history.tie_end_reason.repaid"
+msgstr "đã hoàn trả"
+
+msgid "history.tie_end_reason.called_in"
+msgstr "ân tình đã thanh toán"
+
+msgid "history.tie_end_reason.parted"
+msgstr "đôi bên chia lìa"
+
+msgid "history.tie_end_reason.divine_clear"
+msgstr "thiên đạo xóa bỏ"
+
+msgid "history.tie_end_reason.expelled"
+msgstr "bị trục xuất khỏi tông môn"
+
+msgid "history.tie_end_reason.dissolved"
+msgstr "đã giải tán"
+
+msgid "history.tie_part.kin"
+msgstr "huyết thân"
+
+msgid "history.tie_part.su_do"
+msgstr "sư đồ"
+
+msgid "history.tie_part.ket_nghia"
+msgstr "kết nghĩa"
+
+msgid "history.tie_part.dao_lu"
+msgstr "đạo lữ"
+
+msgid "history.tie_part.companion"
+msgstr "đồng hành"
+
+msgid "history.tie_part.friend"
+msgstr "bằng hữu"
+
+msgid "history.tie_part.rival"
+msgstr "kình địch"
+
+msgid "history.tie_part.enmity"
+msgstr "hiềm khích"
+
+msgid "history.tie_part.debt"
+msgstr "ân nợ"
+
+msgid "history.tie_part.feud"
+msgstr "huyết thù"
+
+msgid "history.tie_end.avenged"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã kết thúc khi đại thù được báo."
+
+msgid "history.tie_end.slain"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã chấm dứt vì một người bị sát hại."
+
+msgid "history.tie_end.target_died"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã kết thúc khi đối phương qua đời."
+
+msgid "history.tie_end.holder_died"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã kết thúc khi người giữ oán qua đời."
+
+msgid "history.tie_end.partner_died"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã chấm dứt khi một người qua đời."
+
+msgid "history.tie_end.died"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã chấm dứt vì sinh ly tử biệt."
+
+msgid "history.tie_end.natural_death"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã khép lại khi một bên thọ chung chính tẩm."
+
+msgid "history.tie_end.faded"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã phai nhạt theo năm tháng."
+
+msgid "history.tie_end.replaced"
+msgstr "Nhân duyên cũ giữa {a} và {b} đã được thay thế bằng mối duyên mới."
+
+msgid "history.tie_end.cancelled"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã bị hủy bỏ."
+
+msgid "history.tie_end.evicted"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã dần xa cách và đứt đoạn."
+
+msgid "history.tie_end.betrayed"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã tan vỡ vì phản bội."
+
+msgid "history.tie_end.repaid"
+msgstr "Mọi ân nợ giữa {a} và {b} đã được hoàn trả trọn vẹn."
+
+msgid "history.tie_end.called_in"
+msgstr "Ân tình giữa {a} và {b} đã được đòi trả và thanh toán."
+
+msgid "history.tie_end.parted"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã kết thúc khi đôi bên chia lìa."
+
+msgid "history.tie_end.divine_clear"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã bị thiên đạo xóa bỏ."
+
+msgid "history.tie_end.expelled"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã chấm dứt sau khi bị trục xuất."
+
+msgid "history.tie_end.dissolved"
+msgstr "Mọi nhân duyên giữa {a} và {b} đã bị giải tán."
+
+msgid "history.artifact_forged"
+msgstr "{actor} luyện thành trọng bảo {item}."
+
+msgid "history.artifact_forged_anon"
+msgstr "Trọng bảo {item} xuất thế."
+
+msgid "history.artifact_claimed"
+msgstr "{actor} thu phục trọng bảo {item}."
+
+msgid "history.artifact_claimed_anon"
+msgstr "Trọng bảo {item} có chủ mới."
+
+msgid "history.artifact_looted"
+msgstr "{actor} đoạt được trọng bảo {item} từ tay {from}."
+
+msgid "history.artifact_looted_anon"
+msgstr "Trọng bảo {item} bị đoạt mất."
+
+msgid "history.artifact_transferred"
+msgstr "Trọng bảo {item} truyền từ {from} sang tay {actor}."
+
+msgid "history.artifact_inherited"
+msgstr "{actor} kế thừa trọng bảo {item}."
+
+msgid "history.artifact_transferred_anon"
+msgstr "Trọng bảo {item} đổi chủ."
+
+msgid "history.artifact_auctioned"
+msgstr "{actor} đấu giá thành công trọng bảo {item}."
+
+msgid "history.artifact_auctioned_anon"
+msgstr "Trọng bảo {item} được bán ra tại phiên đấu giá."
+
+msgid "history.artifact_lost"
+msgstr "Trọng bảo {item} thất lạc giữa chốn hồng trần."
+
+msgid "history.artifact_found"
+msgstr "{actor} tìm thấy trọng bảo thất lạc {item}."
+
+msgid "history.artifact_found_anon"
+msgstr "Trọng bảo thất lạc {item} tái xuất giang hồ."
+
+msgid "history.artifact_awakened"
+msgstr "Trọng bảo {item} thức tỉnh khí linh dưới tay {actor}."
+
+msgid "history.artifact_awakened_anon"
+msgstr "Trọng bảo {item} thức tỉnh khí linh tiềm ẩn."
+
+msgid "history.artifact_shattered"
+msgstr "Trọng bảo {item} bị hủy diệt vỡ nát."

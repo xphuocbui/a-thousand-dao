@@ -336,6 +336,7 @@ var _ag_last_notable := PackedInt32Array()
 var _ag_amb_expires := PackedInt32Array()
 var _ag_resident_hook := PackedByteArray()
 var _ag_trait_sums := PackedFloat64Array()
+var _ag_mem_bias := PackedFloat64Array()
 var _ag_cd_until := PackedInt32Array()
 var _ag_dirty := PackedByteArray()
 var _ag_dirty_queue := PackedInt32Array()
@@ -354,6 +355,34 @@ var _ag_nat_dirty := PackedByteArray()
 var _ag_nat_dirty_queue := PackedInt32Array()
 var _ag_nat_agent_dirty := PackedByteArray()
 var _ag_nat_agent_dirty_queue := PackedInt32Array()
+var _ag_nat_mem_dirty := PackedByteArray()
+var _ag_nat_mem_dirty_queue := PackedInt32Array()
+var _ag_purse_dirty_queue := PackedInt32Array()
+var _ag_sync_params: Dictionary = {}
+
+const AG_GK_COUNT: int = 11
+const _AG_MEM_BIAS_MIN: float = -0.15
+const _AG_MEM_BIAS_MAX: float = 0.25
+const _AG_MEM_KIND_WEIGHTS: Dictionary = {
+	"betrayal": [[5, 0.12], [9, -0.08], [1, -0.05], [4, 0.04]],
+	"duel_win": [[5, 0.06], [1, 0.05], [2, 0.05], [4, -0.06]],
+	"duel_defeat": [[5, 0.07], [6, 0.06], [10, 0.05], [4, 0.06]],
+	"tribulation_scar": [[6, 0.10], [10, 0.09], [4, 0.07], [2, -0.06]],
+	"relic_claim": [[3, 0.09], [2, 0.07], [8, 0.05]],
+	"sect_fall": [[7, 0.11], [5, 0.08], [4, 0.06], [1, -0.08]],
+	"forged_art": [[6, 0.06], [10, 0.06], [9, 0.07], [8, 0.04]],
+	"forged_relic": [[3, 0.06], [8, 0.07], [9, 0.05]],
+	"founded_clan": [[9, 0.08], [1, 0.04], [7, -0.07]],
+	"took_protege": [[9, 0.09], [10, 0.05], [7, -0.04]],
+	"usurped_elder": [[1, 0.09], [5, 0.05], [7, -0.06]],
+	"ruin_pilgrimage": [[2, 0.09], [3, 0.08], [7, 0.06]],
+	"dao_lu_bond": [[9, 0.09], [10, 0.04], [5, -0.04]],
+	"arc_climax": [[2, 0.06], [6, 0.05], [5, 0.04]],
+	"realm_breakthrough": [[6, 0.06], [10, 0.05], [2, 0.05]],
+	"seclusion_insight": [[6, 0.06], [10, 0.07], [2, 0.03]],
+	"sought_protege": [[9, 0.06], [7, 0.05], [10, 0.03]],
+	"prestige_gain": [[1, 0.07], [6, 0.04], [5, 0.03]],
+}
 
 
 ## Builds dense slot indices and deferred purse buffers over the `people` table when not yet active.
@@ -556,6 +585,38 @@ func s2_age_view() -> PackedFloat64Array:
 	return _s2_age
 
 
+func s2_realm_view() -> PackedInt32Array:
+	return _s2_realm
+
+
+func s2_flags_view() -> PackedByteArray:
+	return _s2_flags
+
+
+func s2_parent_slot_view() -> PackedInt32Array:
+	return _s2_parent_slot
+
+
+func s2_place_idx_view() -> PackedInt32Array:
+	return _s2_place_idx
+
+
+func s2_reg_idx_view() -> PackedInt32Array:
+	return _s2_reg_idx
+
+
+## Marks person [param pid]'s People Sim SoA slot dirty ONLY (without triggering AgencyWorldState resync).
+func mark_s2_only_dirty(pid: String) -> void:
+	if not _s2_soa_ready or pid == "":
+		return
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v != null:
+		var sl: int = int(sl_v)
+		if sl >= 0 and sl < _s2_dirty.size() and _s2_dirty[sl] == 0:
+			_s2_dirty[sl] = 1
+			_s2_dirty_queue.append(sl)
+
+
 ## Marks person [param pid]'s People Sim SoA slot dirty so the next [method ensure_people_soa] resyncs it.
 func mark_s2_dirty(pid: String) -> void:
 	if (not _s2_soa_ready and not _ag_native_synced) or pid == "":
@@ -563,6 +624,123 @@ func mark_s2_dirty(pid: String) -> void:
 	var sl_v: Variant = _person_slot.get(pid)
 	if sl_v != null:
 		mark_s2_dirty_slot(int(sl_v))
+
+
+## Marks Agency SoA and native Agency slot for person [param pid] dirty without triggering People Sim SoA resync.
+func mark_ag_dirty(pid: String) -> void:
+	if (not _ag_native_synced and not _ag_soa_ready) or pid == "" or not _slots_on:
+		return
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v != null:
+		mark_ag_dirty_slot(int(sl_v))
+
+
+## Marks native AgencyWorldState memory-bias dirty bit for person [param pid] (O(1) deduplicated).
+func mark_ag_memory_dirty(pid: String) -> void:
+	if (not _ag_native_synced and not _ag_soa_ready) or pid == "" or not _slots_on:
+		return
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v == null:
+		return
+	var sl: int = int(sl_v)
+	if sl < 0:
+		return
+	if _ag_soa_ready and sl < _ag_dirty.size() and _ag_dirty[sl] == 0:
+		_ag_dirty[sl] = 1
+		_ag_dirty_queue.append(sl)
+	if _ag_native_synced:
+		if sl < _ag_nat_dirty.size() and _ag_nat_dirty[sl] != 0:
+			return
+		var cur_sz: int = _ag_nat_mem_dirty.size()
+		if sl >= cur_sz:
+			var target_sz: int = maxi(_slot_recs.size(), sl + 1)
+			_ag_nat_mem_dirty.resize(target_sz)
+			for i in range(cur_sz, target_sz):
+				_ag_nat_mem_dirty[i] = 0
+		if _ag_nat_mem_dirty[sl] == 0:
+			_ag_nat_mem_dirty[sl] = 1
+			_ag_nat_mem_dirty_queue.append(sl)
+
+
+## Batch dirty-marking helper for `NpcMilestones` C++ commit batches — avoids hundreds of
+## per-PID GDScript method calls while keeping SoA and native dirty queues 100% identical.
+func mark_milestone_dirty_batch(
+	mem_pids: PackedStringArray,
+	s2_pids: PackedStringArray,
+	s2_only_pids: PackedStringArray,
+	ag_pids: PackedStringArray
+) -> void:
+	if not _slots_on:
+		return
+	var pslot: Dictionary = _person_slot
+	if not mem_pids.is_empty() and (_ag_native_synced or _ag_soa_ready):
+		var ag_d_sz: int = _ag_dirty.size()
+		var nd_sz: int = _ag_nat_dirty.size()
+		var nmd_sz: int = _ag_nat_mem_dirty.size()
+		if _ag_native_synced and nmd_sz < _slot_recs.size():
+			var old_nmd: int = nmd_sz
+			nmd_sz = _slot_recs.size()
+			_ag_nat_mem_dirty.resize(nmd_sz)
+			for zi in range(old_nmd, nmd_sz):
+				_ag_nat_mem_dirty[zi] = 0
+		for pid in mem_pids:
+			var sl_v: Variant = pslot.get(pid, null)
+			if sl_v == null:
+				continue
+			var sl: int = int(sl_v)
+			if sl < 0:
+				continue
+			if _ag_soa_ready and sl < ag_d_sz and _ag_dirty[sl] == 0:
+				_ag_dirty[sl] = 1
+				_ag_dirty_queue.append(sl)
+			if _ag_native_synced:
+				if sl < nd_sz and _ag_nat_dirty[sl] != 0:
+					continue
+				if sl < nmd_sz and _ag_nat_mem_dirty[sl] == 0:
+					_ag_nat_mem_dirty[sl] = 1
+					_ag_nat_mem_dirty_queue.append(sl)
+	if not s2_pids.is_empty() and (_s2_soa_ready or _ag_native_synced):
+		var s2_sz: int = _s2_dirty.size()
+		var ag_d_sz2: int = _ag_dirty.size()
+		for pid in s2_pids:
+			var sl_v: Variant = pslot.get(pid, null)
+			if sl_v == null:
+				continue
+			var sl: int = int(sl_v)
+			if sl < 0:
+				continue
+			if _s2_soa_ready and sl < s2_sz and _s2_dirty[sl] == 0:
+				_s2_dirty[sl] = 1
+				_s2_dirty_queue.append(sl)
+			if _ag_soa_ready and sl < ag_d_sz2 and _ag_dirty[sl] == 0:
+				_ag_dirty[sl] = 1
+				_ag_dirty_queue.append(sl)
+			if _ag_native_synced:
+				_mark_ag_nat_dirty_slot(sl)
+	if not s2_only_pids.is_empty() and _s2_soa_ready:
+		var s2_sz2: int = _s2_dirty.size()
+		for pid in s2_only_pids:
+			var sl_v: Variant = pslot.get(pid, null)
+			if sl_v == null:
+				continue
+			var sl: int = int(sl_v)
+			if sl >= 0 and sl < s2_sz2 and _s2_dirty[sl] == 0:
+				_s2_dirty[sl] = 1
+				_s2_dirty_queue.append(sl)
+	if not ag_pids.is_empty() and (_ag_native_synced or _ag_soa_ready):
+		var ag_d_sz3: int = _ag_dirty.size()
+		for pid in ag_pids:
+			var sl_v: Variant = pslot.get(pid, null)
+			if sl_v == null:
+				continue
+			var sl: int = int(sl_v)
+			if sl < 0:
+				continue
+			if _ag_soa_ready and sl < ag_d_sz3 and _ag_dirty[sl] == 0:
+				_ag_dirty[sl] = 1
+				_ag_dirty_queue.append(sl)
+			if _ag_native_synced:
+				_mark_ag_nat_dirty_slot(sl)
 
 
 ## Marks native AgencyWorldState agent-only dirty bit for slot [param sl] (O(1) deduplicated).
@@ -616,6 +794,19 @@ func mark_s2_dirty_slot(sl: int) -> void:
 		_ag_dirty_queue.append(sl)
 	if _ag_native_synced:
 		_mark_ag_nat_dirty_slot(sl)
+
+
+## Updates `_s2_stage[sl]` synchronously and marks People Sim SoA dirty WITHOUT triggering a full
+## native `AgencyWorldState` person re-extraction (`stage` is synced via `s2_stage` memcpy).
+func mark_s2_stage_up_slot(sl: int, next_stage: int) -> void:
+	if _s2_soa_ready and sl >= 0 and sl < _s2_stage.size():
+		_s2_stage[sl] = next_stage
+		if _s2_dirty[sl] == 0:
+			_s2_dirty[sl] = 1
+			_s2_dirty_queue.append(sl)
+	if _ag_soa_ready and sl >= 0 and sl < _ag_dirty.size() and _ag_dirty[sl] == 0:
+		_ag_dirty[sl] = 1
+		_ag_dirty_queue.append(sl)
 
 
 ## Computes non-stacking DaoLineages + bounded milestone cultivation speed bonus (in pct points)
@@ -678,6 +869,18 @@ func s2_lineage_bt_bonus(p: Dictionary) -> float:
 	return max_bb
 
 
+## Adds [param delta_pct] (in percentage points) to [member _s2_tie_cult_pct] in O(1) when only
+## `milestone_cult_bonus` changed, avoiding a full 20-column PeopleSoA slot re-extraction.
+func add_s2_tie_cult_pct(pid: String, delta_pct: float) -> void:
+	if not _s2_soa_ready or pid == "" or delta_pct == 0.0:
+		return
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v != null:
+		var sl: int = int(sl_v)
+		if sl >= 0 and sl < _s2_tie_cult_pct.size() and (sl >= _s2_dirty.size() or _s2_dirty[sl] == 0):
+			_s2_tie_cult_pct[sl] += delta_pct
+
+
 ## Updates [member _s2_tie_cult_pct] in place in O(1) when only `tie_rows` changed.
 func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
 	if not _s2_soa_ready or pid == "":
@@ -708,6 +911,8 @@ func invalidate_people_soa() -> void:
 	_ag_nat_dirty_queue.resize(0)
 	_ag_nat_agent_dirty.resize(0)
 	_ag_nat_agent_dirty_queue.resize(0)
+	_ag_nat_mem_dirty.resize(0)
+	_ag_nat_mem_dirty_queue.resize(0)
 
 
 ## Returns active living person slot indices in exact [member _living] insertion order.
@@ -718,12 +923,16 @@ func ensure_living_slots() -> PackedInt32Array:
 		_living_slots_ok = false
 	if _living_slots_ok:
 		return _living_slots
-	_living_slots.resize(_living.size())
-	var pslot: Dictionary = _person_slot
-	var i: int = 0
-	for pid in _living:
-		_living_slots[i] = int(pslot[pid])
-		i += 1
+	var nat_ls: Variant = WorldSimBackend.build_living_slots(_living, _person_slot)
+	if nat_ls is PackedInt32Array:
+		_living_slots = nat_ls as PackedInt32Array
+	else:
+		_living_slots.resize(_living.size())
+		var pslot: Dictionary = _person_slot
+		var i: int = 0
+		for pid in _living:
+			_living_slots[i] = int(pslot[pid])
+			i += 1
 	_living_slots_ok = true
 	_living_slots_missing_adds = false
 	return _living_slots
@@ -839,12 +1048,21 @@ func commit_s2_step_result(
 	var seg_orphan_slots: PackedInt32Array = res.beast_orphan_slots as PackedInt32Array
 	var any_aged: bool = not seg_soa_slot.is_empty()
 	if single_fast:
-		var sn: int = seg_soa_slot.size()
-		out_soa_recs.resize(sn)
-		for k in sn:
-			var sl: int = seg_soa_slot[k]
-			out_soa_recs[k] = _slot_recs[sl]
-			_s2_age_dirty[sl] = 1
+		var tmp_ad: PackedByteArray = _s2_age_dirty
+		_s2_age_dirty = PackedByteArray()
+		var nat_ad: Variant = WorldSimBackend.gather_s2_soa_and_mark_age_dirty(
+			seg_soa_slot, _slot_recs, tmp_ad, out_soa_recs
+		)
+		if nat_ad is PackedByteArray:
+			_s2_age_dirty = nat_ad as PackedByteArray
+		else:
+			_s2_age_dirty = tmp_ad
+			var sn: int = seg_soa_slot.size()
+			out_soa_recs.resize(sn)
+			for k in sn:
+				var sl: int = seg_soa_slot[k]
+				out_soa_recs[k] = _slot_recs[sl]
+				_s2_age_dirty[sl] = 1
 	else:
 		for sl in seg_soa_slot:
 			_s2_age_dirty[sl] = 1
@@ -917,6 +1135,99 @@ func _flush_s2_dirty_queue(cur_pl_id: String, sects_tbl: Dictionary, people_tbl:
 	var qn: int = _s2_dirty_queue.size()
 	if qn == 0:
 		return
+	if qn >= 4 and WorldSimBackend.is_native_available():
+		var params := {
+			"dirty_queue": _s2_dirty_queue,
+			"slot_recs": _slot_recs,
+			"slot_ids": _slot_ids,
+			"sects_tbl": sects_tbl,
+			"people_tbl": people_tbl,
+			"person_slot": pslot,
+			"world_tbl": _tables.world,
+			"living_dict": _living,
+			"living_ok": _living_ok,
+			"living_slots_ok": _living_slots_ok,
+			"player_id": _player_id,
+			"player_id_ok": _player_id_ok,
+			"cur_pl_id": cur_pl_id,
+			"sid_to_idx": _s2_ctx_sid_to_idx,
+			"place_to_idx": _s2_ctx_place_to_idx,
+			"place_idx_to_ridx": _s2_ctx_place_idx_to_ridx,
+			"place_ridx": _s2_ctx_place_ridx,
+			"innate_vars": _s2_ctx_innate_vars,
+			"pe_sr_from": _s2_ctx_pe_sr_from,
+			"pe_sr_span": _s2_ctx_pe_sr_span,
+			"pe_sr_w": _s2_ctx_pe_sr_w,
+			"pe_sr_pv": _s2_ctx_pe_sr_pv,
+			"pe_sr_vm": _s2_ctx_pe_sr_vm,
+			"n_cap": _s2_ctx_n_cap,
+			"pe_sect_rank": _s2_ctx_pe_sect_rank,
+			"pe_rich_w": _s2_ctx_pe_rich_w,
+			"pe_bless_w": _s2_ctx_pe_bless_w,
+			"perk_life_pct": _s2_ctx_perk_life_pct,
+			"perk_valid": _s2_ctx_perk_valid,
+			"cap_p_step_add": _s2_ctx_cap_p_step_add,
+			"age": _s2_age,
+			"age_dirty": _s2_age_dirty,
+			"flags": _s2_flags,
+			"realm": _s2_realm,
+			"stage": _s2_stage,
+			"n_eff": _s2_n_eff,
+			"sect_idx": _s2_sect_idx,
+			"place_idx": _s2_place_idx,
+			"reg_idx": _s2_reg_idx,
+			"owner_slot": _s2_owner_slot,
+			"parent_slot": _s2_parent_slot,
+			"lifespan_bonus": _s2_lifespan_bonus,
+			"perk_life_mult": _s2_perk_life_mult,
+			"min_trait_expire": _s2_min_trait_expire,
+			"tie_cult_pct": _s2_tie_cult_pct,
+			"prov_sb_mult": _s2_prov_sb_mult,
+			"bt_fate_realm": _s2_bt_fate_realm,
+			"bt_fate_ok": _s2_bt_fate_ok,
+			"authored_fate": _s2_authored_fate,
+			"edge_score_base": _s2_edge_score_base,
+			"cap_p_step_add_col": _s2_cap_p_step_add,
+			"dirty": _s2_dirty,
+		}
+		var nres: Dictionary = WorldSimBackend.flush_s2_dirty_slots(params)
+		if not nres.is_empty():
+			_s2_age = nres["age"] as PackedFloat64Array
+			_s2_age_dirty = nres["age_dirty"] as PackedByteArray
+			_s2_flags = nres["flags"] as PackedByteArray
+			_s2_realm = nres["realm"] as PackedInt32Array
+			_s2_stage = nres["stage"] as PackedInt32Array
+			_s2_n_eff = nres["n_eff"] as PackedInt32Array
+			_s2_sect_idx = nres["sect_idx"] as PackedInt32Array
+			_s2_place_idx = nres["place_idx"] as PackedInt32Array
+			_s2_reg_idx = nres["reg_idx"] as PackedInt32Array
+			_s2_owner_slot = nres["owner_slot"] as PackedInt32Array
+			_s2_parent_slot = nres["parent_slot"] as PackedInt32Array
+			_s2_lifespan_bonus = nres["lifespan_bonus"] as PackedFloat64Array
+			_s2_perk_life_mult = nres["perk_life_mult"] as PackedFloat64Array
+			_s2_min_trait_expire = nres["min_trait_expire"] as PackedInt32Array
+			_s2_tie_cult_pct = nres["tie_cult_pct"] as PackedFloat64Array
+			_s2_prov_sb_mult = nres["prov_sb_mult"] as PackedFloat64Array
+			_s2_bt_fate_realm = nres["bt_fate_realm"] as PackedInt32Array
+			_s2_bt_fate_ok = nres["bt_fate_ok"] as PackedByteArray
+			_s2_authored_fate = nres["authored_fate"] as PackedInt32Array
+			_s2_edge_score_base = nres["edge_score_base"] as PackedFloat64Array
+			_s2_cap_p_step_add = nres["cap_p_step_add_col"] as PackedFloat64Array
+			_s2_dirty = nres["dirty"] as PackedByteArray
+			_living_ok = bool(nres["living_ok"])
+			_living_slots_ok = bool(nres["living_slots_ok"])
+			_player_id = str(nres["player_id"])
+			_player_id_ok = bool(nres["player_id_ok"])
+			_s2_dirty_syncs += int(nres["synced"])
+			var fb_fates: PackedInt32Array = nres["fallback_fates_slots"] as PackedInt32Array
+			if not fb_fates.is_empty():
+				var rc_af: int = mini(maxi(_s2_ctx_r_count, 5), 15)
+				for fsl in fb_fates:
+					var fp_v: Variant = _slot_recs[fsl]
+					if fp_v is Dictionary:
+						_s2_authored_fate[fsl] = _s2_authored_fate_mask(fp_v as Dictionary, rc_af)
+			_s2_dirty_queue.resize(0)
+			return
 	var n_slots: int = _slot_recs.size()
 	for qi in qn:
 		var sl: int = _s2_dirty_queue[qi]
@@ -1047,12 +1358,26 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 				pi2r[idx_m] = int(_s2_ctx_place_ridx.get(pk_m, -1))
 		_s2_ctx_place_idx_to_ridx = pi2r
 	var n_slots: int = _slot_recs.size()
+	var old_s2_n: int = _s2_age.size()
 	if (
+		_s2_soa_ready
+		and _s2_geo_sig == eff_sig
+		and _s2_player_id == cur_pl_id
+		and not lut_changed
+		and n_slots > old_s2_n
+	):
+		_resize_s2_columns(n_slots)
+		for sl_new in range(old_s2_n, n_slots):
+			_s2_age_dirty[sl_new] = 0
+			_s2_dirty[sl_new] = 0
+			_sync_s2_slot(sl_new, cur_pl_id, sects_tbl, people_tbl, pslot)
+		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
+	elif (
 		not _s2_soa_ready
 		or _s2_geo_sig != eff_sig
 		or _s2_player_id != cur_pl_id
 		or lut_changed
-		or _s2_age.size() != n_slots
+		or old_s2_n != n_slots
 	):
 		if _any_age_dirty:
 			flush_all_ages()
@@ -1071,7 +1396,8 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 		_s2_full_builds += 1
 	else:
 		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
-	ensure_living_slots()
+	if not bool(ctx.get("skip_living_slots", false)):
+		ensure_living_slots()
 
 
 func _load_s2_gd_luts(gd: GameData) -> void:
@@ -2846,6 +3172,9 @@ func set_owner(item: Dictionary, owner_id: String) -> void:
 		if _tables.items.has(iid):
 			_ix_set(iid, owner_id)
 	item["owner_id"] = owner_id
+	if _relic_on and iid != "" and _tables.items.has(iid):
+		if _relic_ix.has(iid) or _is_relic_record(item):
+			_relic_update(iid, item)
 
 
 func _ix_set(item_id: String, owner: String) -> void:
@@ -3729,48 +4058,17 @@ func gc_mundane_dead_and_unowned_items(year: int = -1, lost_decay_years: int = 3
 	var decayed_lost: Array = []
 	var decay_wait: int = maxi(1, lost_decay_years)
 	if _ix_on:
-		for raw_oid in _owner_ix:
-			var owner_id: String = raw_oid as String if raw_oid is String else str(raw_oid)
-			if owner_id != "" and living_tbl.has(owner_id):
-				continue
-			if owner_id.contains(":"):
-				continue
-			var owner_rec: Dictionary = {}
-			var is_place_lost: bool = false
-			var eligible_owner: bool = false
-			if owner_id == "":
-				eligible_owner = true
-			elif places_tbl.has(owner_id):
-				if year < 0:
-					continue
-				eligible_owner = true
-				is_place_lost = true
-			elif table_of(owner_id) == "people":
-				var pv: Variant = people_tbl.get(owner_id, null)
-				if not (pv is Dictionary):
-					eligible_owner = true
-				else:
-					owner_rec = pv as Dictionary
-					if not bool(owner_rec.get("alive", true)):
-						eligible_owner = true
-			if not eligible_owner:
-				continue
-			var bucket_v: Variant = _owner_ix[raw_oid]
-			if not (bucket_v is Dictionary):
-				continue
-			for raw_iid in bucket_v as Dictionary:
-				var it_v: Variant = items_tbl.get(raw_iid, null)
-				if not (it_v is Dictionary):
-					continue
-				var it: Dictionary = it_v as Dictionary
-				if is_place_lost:
-					if not bool(it.get("lost", false)):
-						continue
-					if not it.has("lost_since"):
-						it["lost_since"] = year
-						continue
-					if year - int(it["lost_since"]) < decay_wait:
-						continue
+		var nat_gc: Variant = WorldSimBackend.scan_gc_mundane_items(
+			_owner_ix, items_tbl, people_tbl, living_tbl, places_tbl, year, decay_wait
+		)
+		if nat_gc is Array:
+			for raw_cand in nat_gc as Array:
+				var cand: Array = raw_cand as Array
+				var iid_s: String = cand[0] as String if typeof(cand[0]) == TYPE_STRING else str(cand[0])
+				var it: Dictionary = cand[1] as Dictionary
+				var owner_rec: Dictionary = cand[2] as Dictionary
+				var is_place_lost: bool = bool(cand[3])
+				var owner_id: String = cand[4] as String
 				if not is_estate_sink_exempt_item(
 					it,
 					owner_rec,
@@ -3781,10 +4079,66 @@ func gc_mundane_dead_and_unowned_items(year: int = -1, lost_decay_years: int = 3
 					player_ids,
 					open_quest_refs
 				):
-					var iid_s: String = raw_iid as String if raw_iid is String else str(raw_iid)
 					to_remove.append(iid_s)
 					if is_place_lost:
 						decayed_lost.append([iid_s, str(it.get("name", iid_s)), owner_id])
+		else:
+			for raw_oid in _owner_ix:
+				var owner_id: String = raw_oid as String if raw_oid is String else str(raw_oid)
+				if owner_id != "" and living_tbl.has(owner_id):
+					continue
+				if owner_id.contains(":"):
+					continue
+				var owner_rec: Dictionary = {}
+				var is_place_lost: bool = false
+				var eligible_owner: bool = false
+				if owner_id == "":
+					eligible_owner = true
+				elif places_tbl.has(owner_id):
+					if year < 0:
+						continue
+					eligible_owner = true
+					is_place_lost = true
+				elif table_of(owner_id) == "people":
+					var pv: Variant = people_tbl.get(owner_id, null)
+					if not (pv is Dictionary):
+						eligible_owner = true
+					else:
+						owner_rec = pv as Dictionary
+						if not bool(owner_rec.get("alive", true)):
+							eligible_owner = true
+				if not eligible_owner:
+					continue
+				var bucket_v: Variant = _owner_ix[raw_oid]
+				if not (bucket_v is Dictionary):
+					continue
+				for raw_iid in bucket_v as Dictionary:
+					var it_v: Variant = items_tbl.get(raw_iid, null)
+					if not (it_v is Dictionary):
+						continue
+					var it: Dictionary = it_v as Dictionary
+					if is_place_lost:
+						if not bool(it.get("lost", false)):
+							continue
+						if not it.has("lost_since"):
+							it["lost_since"] = year
+							continue
+						if year - int(it["lost_since"]) < decay_wait:
+							continue
+					if not is_estate_sink_exempt_item(
+						it,
+						owner_rec,
+						{},
+						active_arc_pids,
+						ledger_art_ids,
+						active_arc_item_ids,
+						player_ids,
+						open_quest_refs
+					):
+						var iid_s: String = raw_iid as String if raw_iid is String else str(raw_iid)
+						to_remove.append(iid_s)
+						if is_place_lost:
+							decayed_lost.append([iid_s, str(it.get("name", iid_s)), owner_id])
 	else:
 		for raw_iid in items_tbl:
 			var it_v: Variant = items_tbl[raw_iid]
@@ -4126,37 +4480,51 @@ func sweep_dead_kids_index() -> int:
 	var people_tbl: Dictionary = _tables.people
 	var drop_parents: Array = []
 	for raw_par in _kids_ix:
+		var kids_arr: Array = _kids_ix[raw_par] as Array
+		var has_dead: bool = false
+		for raw_cid in kids_arr:
+			var crec: Variant = people_tbl.get(raw_cid, null)
+			if not (crec is Dictionary) or not bool((crec as Dictionary).get("alive", true)):
+				has_dead = true
+				break
+		if not has_dead:
+			continue
 		var kept: Array = []
-		var changed: bool = false
-		for raw_cid in _kids_ix[raw_par]:
-			var cid: String = str(raw_cid)
+		for raw_cid in kids_arr:
+			var cid: String = raw_cid as String if typeof(raw_cid) == TYPE_STRING else str(raw_cid)
 			var crec: Variant = people_tbl.get(cid, null)
 			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
 				kept.append(cid)
 			else:
-				changed = true
 				_parent_of.erase(cid)
 		if kept.is_empty():
 			drop_parents.append(raw_par)
-		elif changed:
+		else:
 			_kids_ix[raw_par] = kept
 	for raw_par in drop_parents:
 		_kids_ix.erase(raw_par)
 	var drop_co_parents: Array = []
 	for raw_cp in _co_kids_ix:
+		var co_arr: Array = _co_kids_ix[raw_cp] as Array
+		var has_dead_cp: bool = false
+		for raw_cid in co_arr:
+			var crec: Variant = people_tbl.get(raw_cid, null)
+			if not (crec is Dictionary) or not bool((crec as Dictionary).get("alive", true)):
+				has_dead_cp = true
+				break
+		if not has_dead_cp:
+			continue
 		var kept_cp: Array = []
-		var changed_cp: bool = false
-		for raw_cid in _co_kids_ix[raw_cp]:
-			var cid: String = str(raw_cid)
+		for raw_cid in co_arr:
+			var cid: String = raw_cid as String if typeof(raw_cid) == TYPE_STRING else str(raw_cid)
 			var crec: Variant = people_tbl.get(cid, null)
 			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
 				kept_cp.append(cid)
 			else:
-				changed_cp = true
 				_co_parent_of.erase(cid)
 		if kept_cp.is_empty():
 			drop_co_parents.append(raw_cp)
-		elif changed_cp:
+		else:
 			_co_kids_ix[raw_cp] = kept_cp
 	for raw_cp in drop_co_parents:
 		_co_kids_ix.erase(raw_cp)
@@ -4260,6 +4628,13 @@ func hook_ties_dict_view() -> Dictionary:
 	if not _tie_on:
 		_build_tie_index()
 	return _tie_hook
+
+
+## Zero-copy view of the internal per-person hook-tie index (`{pid: {tie_id: tie_rec}}`) for hot passes.
+func hook_ties_by_person_view() -> Dictionary:
+	if not _tie_on:
+		_build_tie_index()
+	return _tie_hook_ix
 
 
 ## The pair key of a tie record: the two ids, the lower first.
@@ -4966,6 +5341,35 @@ func _sync_ag_agent_slot(sl: int, agent_v: Variant) -> void:
 	_ag_agent_flags[sl] = af
 
 
+func _fill_ag_mem_bias_slot(sl: int, p: Dictionary, dst: PackedFloat64Array) -> void:
+	var base_m: int = sl * AG_GK_COUNT
+	for k in AG_GK_COUNT:
+		dst[base_m + k] = 0.0
+	if p.is_empty() or not p.has("memories"):
+		return
+	var mems_v: Variant = p["memories"]
+	if not (mems_v is Array):
+		return
+	var mems: Array = mems_v as Array
+	if mems.is_empty():
+		return
+	var any_hit: bool = false
+	for raw_m in mems:
+		if not (raw_m is Dictionary):
+			continue
+		var mk_v: Variant = (raw_m as Dictionary).get("kind", null)
+		if mk_v is String:
+			var pairs_v: Variant = _AG_MEM_KIND_WEIGHTS.get(mk_v, null)
+			if pairs_v is Array:
+				any_hit = true
+				for pair in pairs_v as Array:
+					var gk_i: int = int(pair[0])
+					dst[base_m + gk_i] += float(pair[1])
+	if any_hit:
+		for k in range(1, AG_GK_COUNT):
+			dst[base_m + k] = clampf(dst[base_m + k], _AG_MEM_BIAS_MIN, _AG_MEM_BIAS_MAX)
+
+
 func _sync_ag_person_slot(sl: int) -> void:
 	var rec_v: Variant = _slot_recs[sl]
 	var base_g: int = sl * _ag_n_ambs
@@ -4976,6 +5380,10 @@ func _sync_ag_person_slot(sl: int) -> void:
 		_sync_ag_agent_slot(sl, null)
 		for g in _ag_n_ambs:
 			_ag_trait_sums[base_g + g] = 0.0
+		if _ag_mem_bias.size() >= (sl + 1) * AG_GK_COUNT:
+			var base_m0: int = sl * AG_GK_COUNT
+			for k in AG_GK_COUNT:
+				_ag_mem_bias[base_m0 + k] = 0.0
 		return
 	var p: Dictionary = rec_v as Dictionary
 	var pf: int = 0
@@ -5091,6 +5499,8 @@ func _sync_ag_person_slot(sl: int) -> void:
 					for g in n_ambs_s:
 						_ag_trait_sums[base_g + g] += vec2[g]
 
+	if _ag_mem_bias.size() >= (sl + 1) * AG_GK_COUNT:
+		_fill_ag_mem_bias_slot(sl, p, _ag_mem_bias)
 	_sync_ag_agent_slot(sl, p.get("agent", null))
 
 
@@ -5213,6 +5623,7 @@ func ensure_agency_soa(
 		_ag_amb_expires.resize(n_slots)
 		_ag_resident_hook.resize(n_slots)
 		_ag_trait_sums.resize(n_slots * n_ambs)
+		_ag_mem_bias.resize(n_slots * AG_GK_COUNT)
 		_ag_cd_until.resize(n_slots * n_ambs)
 		_ag_cd_until.fill(-1)
 		_ag_dirty.resize(n_slots)
@@ -5244,6 +5655,9 @@ func ensure_agency_soa(
 		var t_sums: PackedFloat64Array = _ag_trait_sums
 		_ag_trait_sums = PackedFloat64Array()
 		t_sums.fill(0.0)
+		var m_bias: PackedFloat64Array = _ag_mem_bias
+		_ag_mem_bias = PackedFloat64Array()
+		m_bias.fill(0.0)
 		a_flags.fill(0)
 		a_tier.fill(2)
 		a_sticky.fill(2)
@@ -5341,6 +5755,8 @@ func ensure_agency_soa(
 								var vec2: PackedFloat64Array = vec_v2 as PackedFloat64Array
 								for g in n_ambs:
 									t_sums[base_g + g] += vec2[g]
+			if p.has("memories"):
+				_fill_ag_mem_bias_slot(sl, p, m_bias)
 			if p.has("agent"):
 				has_agent_slots.append(sl)
 
@@ -5355,6 +5771,7 @@ func ensure_agency_soa(
 		_ag_amb_expires = a_ambexp
 		_ag_resident_hook = a_reshk
 		_ag_trait_sums = t_sums
+		_ag_mem_bias = m_bias
 		for sl_a in has_agent_slots:
 			_sync_ag_agent_slot(sl_a, (srecs[sl_a] as Dictionary).get("agent", null))
 		return
@@ -5377,6 +5794,44 @@ func ensure_agency_soa(
 ## True when the persistent C++ `AgencyWorldState` is synced for this WorldDB.
 func is_agency_native_ready() -> bool:
 	return _ag_native_synced
+
+
+## Read-only reference to pending native Agency dirty slots (`PackedInt32Array`).
+func ag_nat_dirty_queue_view() -> PackedInt32Array:
+	return _ag_nat_dirty_queue
+
+
+## Marks person [param pid]'s cached `linh_thach >= 200` flag dirty in native `AgencyWorldState`.
+func mark_ag_purse_dirty(pid: String) -> void:
+	if not _ag_native_synced or pid == "" or not _slots_on:
+		return
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v != null:
+		_ag_purse_dirty_queue.append(int(sl_v))
+
+
+## Marks every active person slot's cached `linh_thach >= 200` flag dirty in native `AgencyWorldState`
+## (used when S7 economy falls back out of the direct native purse-sync path).
+func mark_all_ag_purses_dirty() -> void:
+	if not _ag_native_synced or not _slots_on:
+		return
+	var n_slots: int = _slot_recs.size()
+	if n_slots <= 0:
+		return
+	var q := PackedInt32Array()
+	q.resize(n_slots)
+	for sl in n_slots:
+		q[sl] = sl
+	_ag_purse_dirty_queue = q
+
+
+## Returns and clears pending native Agency purse-touched slots (`PackedInt32Array`).
+func take_ag_purse_dirty_queue() -> PackedInt32Array:
+	if _ag_purse_dirty_queue.is_empty():
+		return PackedInt32Array()
+	var snap: PackedInt32Array = _ag_purse_dirty_queue
+	_ag_purse_dirty_queue = PackedInt32Array()
+	return snap
 
 
 ## Read-only reference to `_hook_dirty` (`{pid: true}`, zero allocation).
@@ -5425,7 +5880,7 @@ func sync_agency_native_state(
 		and _s2_last_counts[1] == _tables.sects.size()
 		and _s2_last_counts[2] == _tables.regions.size()
 	):
-		ensure_people_soa({"gd": gd})
+		ensure_people_soa({"gd": gd, "skip_living_slots": true})
 
 	var n_pl: int = _s2_ctx_place_to_idx.size()
 	var n_se: int = _s2_ctx_sid_to_idx.size()
@@ -5457,6 +5912,7 @@ func sync_agency_native_state(
 	var need_cfg: bool = (not _ag_native_synced) or (_ag_native_cfg_sig != cfg_sig)
 	var dirty_slots_snap := PackedInt32Array()
 	var agent_dirty_slots_snap := PackedInt32Array()
+	var mem_dirty_slots_snap := PackedInt32Array()
 	if _ag_native_synced:
 		if not _ag_nat_dirty_queue.is_empty():
 			dirty_slots_snap = _ag_nat_dirty_queue.duplicate()
@@ -5472,6 +5928,13 @@ func sync_agency_native_state(
 				if sl >= 0 and sl < nad_sz:
 					_ag_nat_agent_dirty[sl] = 0
 			_ag_nat_agent_dirty_queue.resize(0)
+		if not _ag_nat_mem_dirty_queue.is_empty():
+			mem_dirty_slots_snap = _ag_nat_mem_dirty_queue.duplicate()
+			var nmd_sz: int = _ag_nat_mem_dirty.size()
+			for sl in _ag_nat_mem_dirty_queue:
+				if sl >= 0 and sl < nmd_sz:
+					_ag_nat_mem_dirty[sl] = 0
+			_ag_nat_mem_dirty_queue.resize(0)
 	elif not _s2_dirty_queue.is_empty():
 		dirty_slots_snap = _s2_dirty_queue
 	if _ag_nat_dirty.size() < n_slots:
@@ -5484,6 +5947,11 @@ func sync_agency_native_state(
 		_ag_nat_agent_dirty.resize(n_slots)
 		for i in range(old_nad, n_slots):
 			_ag_nat_agent_dirty[i] = 0
+	if _ag_nat_mem_dirty.size() < n_slots:
+		var old_nmd: int = _ag_nat_mem_dirty.size()
+		_ag_nat_mem_dirty.resize(n_slots)
+		for i in range(old_nmd, n_slots):
+			_ag_nat_mem_dirty[i] = 0
 
 	var full_ties: bool = not _ag_native_tie_ready
 	var dirty_ties_snap: Dictionary = {}
@@ -5493,43 +5961,50 @@ func sync_agency_native_state(
 	elif full_ties:
 		_ag_native_tie_dirty.clear()
 
-	var params := {
-		"db_id": get_instance_id(),
-		"epoch": _ag_epoch,
-		"cfg_sig": cfg_sig,
-		"n_slots": n_slots,
-		"n_ambs": n_ambs,
-		"n_places": n_pl,
-		"n_sects": n_se,
-		"n_regs": _s2_ctx_reg_to_idx.size(),
-		"has_s2_base": true,
-		"phase_prefix_hash": _ag_phase_prefix_hash,
-		"slot_recs": _slot_recs,
-		"slot_ids": _slot_ids,
-		"person_slot": _person_slot,
-		"s2_flags": _s2_flags,
-		"s2_realm": _s2_realm,
-		"s2_stage": _s2_stage,
-		"s2_sect_idx": _s2_sect_idx,
-		"s2_place_idx": _s2_place_idx,
-		"s2_reg_idx": _s2_reg_idx,
-		"place_to_idx": _s2_ctx_place_to_idx,
-		"sid_to_idx": _s2_ctx_sid_to_idx,
-		"place_idx_to_ridx": _s2_ctx_place_idx_to_ridx,
-		"place_lex_rank": _ag_place_lex_rank,
-		"sect_lex_rank": _ag_sect_lex_rank,
-		"dirty_slots": dirty_slots_snap,
-		"agent_only_dirty_slots": agent_dirty_slots_snap,
-		"ties_tbl": _tables.ties,
-		"dirty_tie_rids": dirty_ties_snap,
-		"ties_need_full": full_ties,
-	}
+	var params: Dictionary = _ag_sync_params
+	params["db_id"] = get_instance_id()
+	params["epoch"] = _ag_epoch
+	params["cfg_sig"] = cfg_sig
+	params["n_slots"] = n_slots
+	params["n_ambs"] = n_ambs
+	params["n_places"] = n_pl
+	params["n_sects"] = n_se
+	params["n_regs"] = _s2_ctx_reg_to_idx.size()
+	params["has_s2_base"] = true
+	params["phase_prefix_hash"] = _ag_phase_prefix_hash
+	params["slot_recs"] = _slot_recs
+	params["slot_ids"] = _slot_ids
+	params["person_slot"] = _person_slot
+	params["s2_flags"] = _s2_flags
+	params["s2_realm"] = _s2_realm
+	params["s2_stage"] = _s2_stage
+	params["s2_sect_idx"] = _s2_sect_idx
+	params["s2_place_idx"] = _s2_place_idx
+	params["s2_reg_idx"] = _s2_reg_idx
+	params["place_to_idx"] = _s2_ctx_place_to_idx
+	params["sid_to_idx"] = _s2_ctx_sid_to_idx
+	params["place_idx_to_ridx"] = _s2_ctx_place_idx_to_ridx
+	params["place_lex_rank"] = _ag_place_lex_rank
+	params["sect_lex_rank"] = _ag_sect_lex_rank
+	params["dirty_slots"] = dirty_slots_snap
+	params["agent_only_dirty_slots"] = agent_dirty_slots_snap
+	params["mem_dirty_slots"] = mem_dirty_slots_snap
+	params["ties_tbl"] = _tables.ties
+	params["dirty_tie_rids"] = dirty_ties_snap
+	params["ties_need_full"] = full_ties
+	params.erase("need_full")
 	if need_cfg:
 		params["amb_ids"] = compiled_ambs["ids_packed"] if compiled_ambs.has("ids_packed") else PackedStringArray(ids_arr)
 		params["amb_ttls"] = compiled_ambs["ttl_seasons"]
 		params["trait_weights"] = compiled_ambs["trait_weights"]
 		params["senior_rank_set"] = senior_rank_set
 		params["rank_aliases"] = rank_aliases
+	else:
+		params.erase("amb_ids")
+		params.erase("amb_ttls")
+		params.erase("trait_weights")
+		params.erase("senior_rank_set")
+		params.erase("rank_aliases")
 
 	var res: Dictionary = WorldSimBackend.agency_sync_state(params)
 	if not res.is_empty() and bool(res.get("need_cfg", false)) and not need_cfg:
@@ -5577,6 +6052,7 @@ func agency_soa_view() -> Dictionary:
 		"ag_amb_expires": _ag_amb_expires,
 		"ag_resident_hook": _ag_resident_hook,
 		"ag_trait_sums": _ag_trait_sums,
+		"ag_mem_bias": _ag_mem_bias,
 		"ag_cd_until": _ag_cd_until,
 		"place_lex_rank": _ag_place_lex_rank,
 		"place_idx_to_id": _ag_place_idx_to_id,
@@ -5795,6 +6271,9 @@ func prune_events(event_ids: Array) -> int:
 	if event_ids.is_empty():
 		return 0
 	var events_tbl: Dictionary = _tables.events
+	var nat_pruned: int = WorldSimBackend.prune_events_bulk(events_tbl, _event_index, _event_index_ok, event_ids)
+	if nat_pruned >= 0:
+		return nat_pruned
 	var pruned_set: Dictionary = {}
 	var affected_entities: Dictionary = {}
 	var pruned_count: int = 0
@@ -5820,13 +6299,13 @@ func prune_events(event_ids: Array) -> int:
 	if pruned_count == 0 or not _event_index_ok:
 		return pruned_count
 	for ent_id in affected_entities:
-		if not _event_index.has(ent_id):
+		var bucket_v: Variant = _event_index.get(ent_id, null)
+		if typeof(bucket_v) != TYPE_ARRAY:
 			continue
 		var kept: Array = []
-		for raw_eid in _event_index[ent_id]:
-			var bid: String = str(raw_eid)
-			if not pruned_set.has(bid) and events_tbl.has(bid):
-				kept.append(bid)
+		for raw_eid in bucket_v as Array:
+			if not pruned_set.has(raw_eid):
+				kept.append(raw_eid)
 		if kept.is_empty():
 			_event_index.erase(ent_id)
 		else:
@@ -6412,7 +6891,7 @@ static func _compact_people_table(
 			out_people[raw_pid] = pv
 			continue
 		var p: Dictionary = pv as Dictionary
-		if bool(p.get("is_player", false)):
+		if bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
 			out_people[raw_pid] = p.duplicate(true) if copy_tables else p
 			continue
 		var is_dead_stub: bool = (
@@ -6495,7 +6974,7 @@ static func _compact_people_table(
 						lc_c.erase("declined")
 					if (lm & 4) != 0:
 						lc_c.erase("rolled")
-					if lm != 1:
+					if lm != 1 or not lc_src.has("rolled"):
 						lc_c["_lm"] = lm
 					out_p["linh_can"] = lc_c
 			if out_p.has("agent") and out_p["agent"] is Dictionary:
@@ -6709,284 +7188,295 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 	var art_defs: Array = art_defs_v as Array if art_defs_v is Array else []
 	var ev_tk_v: Variant = d.get("_ev_tk", null)
 	var ev_tk: Array = ev_tk_v as Array if ev_tk_v is Array else []
-	var has_ev_tk: bool = not ev_tk.is_empty()
-	var ev_tk_sz: int = ev_tk.size()
-	for key in db._tables.events:
-		var ev: Variant = db._tables.events[key]
-		if not (ev is Dictionary):
-			continue
-		var ed: Dictionary = ev
-		if has_ev_tk and ed.has("_ty"):
-			var tyi: int = int(ed["_ty"])
-			ed.erase("_ty")
-			if tyi >= 0 and tyi < ev_tk_sz and not ed.has("type"):
-				ed["type"] = ev_tk[tyi]
-		if not ed.has("people"):
-			ed["people"] = []
-		if not ed.has("places"):
-			ed["places"] = []
-		if not ed.has("items"):
-			ed["items"] = []
-		if not ed.has("text"):
-			ed["text"] = ""
-		var ed_data_v: Variant = ed.get("data", null)
-		if ed_data_v is Dictionary:
-			var ed_data: Dictionary = ed_data_v as Dictionary
-			if has_ev_tk and ed_data.has("_tk"):
-				var tki: int = int(ed_data["_tk"])
-				ed_data.erase("_tk")
-				if tki >= 0 and tki < ev_tk_sz and not ed_data.has("text_key"):
-					ed_data["text_key"] = ev_tk[tki]
-			if has_ev_tk and ed_data.has("_pr"):
-				var pr_arr_v: Variant = ed_data["_pr"]
-				ed_data.erase("_pr")
-				if pr_arr_v is Array and (pr_arr_v as Array).size() == 2:
-					var pr_arr: Array = pr_arr_v as Array
-					var cidi: int = int(pr_arr[0])
-					if cidi >= 0 and cidi < ev_tk_sz and not ed_data.has("prose"):
-						var sl_v: Variant = pr_arr[1]
-						if sl_v is Dictionary:
-							var sl_d: Dictionary = sl_v as Dictionary
-							if sl_d.has("_oc"):
-								var oci: int = int(sl_d["_oc"])
-								sl_d.erase("_oc")
-								if oci >= 0 and oci < ev_tk_sz and not sl_d.has("outcome"):
-									sl_d["outcome"] = ev_tk[oci]
-							if sl_d.has("_tt"):
-								var tti: int = int(sl_d["_tt"])
-								sl_d.erase("_tt")
-								if tti >= 0 and tti < ev_tk_sz and not sl_d.has("trait_tag"):
-									sl_d["trait_tag"] = ev_tk[tti]
-							if sl_d.has("_p0"):
-								sl_d.erase("_p0")
-								var ed_pls0: Array = ed["places"] as Array
-								if not ed_pls0.is_empty() and not sl_d.has("place_id"):
-									sl_d["place_id"] = ed_pls0[0]
-						ed_data["prose"] = {"comp_id": ev_tk[cidi], "slots": sl_v}
-			if ed_data.has("_nf"):
-				var nf_m: int = int(ed_data["_nf"])
-				ed_data.erase("_nf")
-				if (nf_m & 1) != 0 and not ed_data.has("news"):
-					ed_data["news"] = true
-				if (nf_m & 2) != 0 and not ed_data.has("newsworthy"):
-					ed_data["newsworthy"] = true
-				if (nf_m & 4) != 0 and not ed_data.has("chronicle"):
-					ed_data["chronicle"] = true
-			if has_ev_tk and ed_data.has("_dk"):
-				var dki: int = int(ed_data["_dk"])
-				ed_data.erase("_dk")
-				if dki >= 0 and dki < ev_tk_sz and not ed_data.has("kind"):
-					ed_data["kind"] = ev_tk[dki]
-			if has_ev_tk and ed_data.has("_df"):
-				var dfi: int = int(ed_data["_df"])
-				ed_data.erase("_df")
-				if dfi >= 0 and dfi < ev_tk_sz and not ed_data.has("family"):
-					ed_data["family"] = ev_tk[dfi]
-			if has_ev_tk and ed_data.has("_hk"):
-				var hki: int = int(ed_data["_hk"])
-				ed_data.erase("_hk")
-				if hki >= 0 and hki < ev_tk_sz and not ed_data.has("hook_kind"):
-					ed_data["hook_kind"] = ev_tk[hki]
-			if ed_data.has("_er"):
-				var er_m: int = int(ed_data["_er"])
-				ed_data.erase("_er")
-				var ed_ppl_r: Array = ed["people"] as Array
-				var ed_pls_r: Array = ed["places"] as Array
-				if (er_m & 1) != 0 and ed_ppl_r.size() >= 1 and not ed_data.has("a"):
-					ed_data["a"] = ed_ppl_r[0]
-				if (er_m & 2) != 0 and ed_ppl_r.size() >= 2 and not ed_data.has("b"):
-					ed_data["b"] = ed_ppl_r[1]
-				if (er_m & 4) != 0 and ed_pls_r.size() >= 1 and not ed_data.has("place"):
-					ed_data["place"] = ed_pls_r[0]
-			if ed_data.has("_tp_d"):
-				var rm_tp_v: Variant = ed_data["_tp_d"]
-				ed_data.erase("_tp_d")
-				var tp_v0: Variant = ed_data.get("text_params", null)
-				if rm_tp_v is Array and tp_v0 is Dictionary:
-					var tp_d: Dictionary = tp_v0 as Dictionary
-					for raw_k in rm_tp_v as Array:
-						var ks: String = raw_k as String if raw_k is String else str(raw_k)
-						if tp_d.has(ks):
-							continue
-						if ks == "year" and ed.has("year"):
-							tp_d[ks] = ed["year"]
-						elif ks == "season" and ed.has("season"):
-							tp_d[ks] = ed["season"]
-						elif ed_data.has(ks) and ks != "text_key" and ks != "text_params" and ks != "refs":
-							tp_d[ks] = ed_data[ks]
-						elif ks.ends_with("_name"):
-							var base_k: String = ks.substr(0, ks.length() - 5)
-							if tp_d.has(base_k):
-								tp_d[ks] = tp_d[base_k]
-			if ed_data.has("_rf_d"):
-				var rm_rf_v: Variant = ed_data["_rf_d"]
-				ed_data.erase("_rf_d")
-				var rf_v0: Variant = ed_data.get("refs", null)
-				var tp_v1: Variant = ed_data.get("text_params", null)
-				if rm_rf_v is Array and rf_v0 is Dictionary and tp_v1 is Dictionary:
-					var rf_d: Dictionary = rf_v0 as Dictionary
-					var tp_d2: Dictionary = tp_v1 as Dictionary
-					for raw_k in rm_rf_v as Array:
-						var ks: String = raw_k as String if raw_k is String else str(raw_k)
-						if not rf_d.has(ks) and tp_d2.has(ks):
-							rf_d[ks] = tp_d2[ks]
-		if ed.has("_dt"):
-			var dt_mask: int = int(ed["_dt"])
-			ed.erase("_dt")
+	if not WorldSimBackend.hydrate_events_table(db._tables.events, ev_tk):
+		var has_ev_tk: bool = not ev_tk.is_empty()
+		var ev_tk_sz: int = ev_tk.size()
+		for key in db._tables.events:
+			var ev: Variant = db._tables.events[key]
+			if not (ev is Dictionary):
+				continue
+			var ed: Dictionary = ev
+			if has_ev_tk and ed.has("_ty"):
+				var tyi: int = int(ed["_ty"])
+				ed.erase("_ty")
+				if tyi >= 0 and tyi < ev_tk_sz and not ed.has("type"):
+					ed["type"] = ev_tk[tyi]
+			if not ed.has("people"):
+				ed["people"] = []
+			if not ed.has("places"):
+				ed["places"] = []
+			if not ed.has("items"):
+				ed["items"] = []
+			if not ed.has("text"):
+				ed["text"] = ""
+			var ed_data_v: Variant = ed.get("data", null)
 			if ed_data_v is Dictionary:
-				var ed_data2: Dictionary = ed_data_v as Dictionary
-				if (dt_mask & 1) != 0 and not ed.has("text_key") and ed_data2.has("text_key"):
-					ed["text_key"] = ed_data2["text_key"]
-				if (dt_mask & 2) != 0 and not ed.has("text_params") and ed_data2.has("text_params"):
-					var tp_v: Variant = ed_data2["text_params"]
-					ed["text_params"] = tp_v.duplicate(true) if (tp_v is Dictionary or tp_v is Array) else tp_v
+				var ed_data: Dictionary = ed_data_v as Dictionary
+				if has_ev_tk and ed_data.has("_tk"):
+					var tki: int = int(ed_data["_tk"])
+					ed_data.erase("_tk")
+					if tki >= 0 and tki < ev_tk_sz and not ed_data.has("text_key"):
+						ed_data["text_key"] = ev_tk[tki]
+				if has_ev_tk and ed_data.has("_pr"):
+					var pr_arr_v: Variant = ed_data["_pr"]
+					ed_data.erase("_pr")
+					if pr_arr_v is Array and (pr_arr_v as Array).size() == 2:
+						var pr_arr: Array = pr_arr_v as Array
+						var cidi: int = int(pr_arr[0])
+						if cidi >= 0 and cidi < ev_tk_sz and not ed_data.has("prose"):
+							var sl_v: Variant = pr_arr[1]
+							if sl_v is Dictionary:
+								var sl_d: Dictionary = sl_v as Dictionary
+								if sl_d.has("_oc"):
+									var oci: int = int(sl_d["_oc"])
+									sl_d.erase("_oc")
+									if oci >= 0 and oci < ev_tk_sz and not sl_d.has("outcome"):
+										sl_d["outcome"] = ev_tk[oci]
+								if sl_d.has("_tt"):
+									var tti: int = int(sl_d["_tt"])
+									sl_d.erase("_tt")
+									if tti >= 0 and tti < ev_tk_sz and not sl_d.has("trait_tag"):
+										sl_d["trait_tag"] = ev_tk[tti]
+								if sl_d.has("_p0"):
+									sl_d.erase("_p0")
+									var ed_pls0: Array = ed["places"] as Array
+									if not ed_pls0.is_empty() and not sl_d.has("place_id"):
+										sl_d["place_id"] = ed_pls0[0]
+							ed_data["prose"] = {"comp_id": ev_tk[cidi], "slots": sl_v}
+				if ed_data.has("_nf"):
+					var nf_m: int = int(ed_data["_nf"])
+					ed_data.erase("_nf")
+					if (nf_m & 1) != 0 and not ed_data.has("news"):
+						ed_data["news"] = true
+					if (nf_m & 2) != 0 and not ed_data.has("newsworthy"):
+						ed_data["newsworthy"] = true
+					if (nf_m & 4) != 0 and not ed_data.has("chronicle"):
+						ed_data["chronicle"] = true
+				if has_ev_tk and ed_data.has("_dk"):
+					var dki: int = int(ed_data["_dk"])
+					ed_data.erase("_dk")
+					if dki >= 0 and dki < ev_tk_sz and not ed_data.has("kind"):
+						ed_data["kind"] = ev_tk[dki]
+				if has_ev_tk and ed_data.has("_df"):
+					var dfi: int = int(ed_data["_df"])
+					ed_data.erase("_df")
+					if dfi >= 0 and dfi < ev_tk_sz and not ed_data.has("family"):
+						ed_data["family"] = ev_tk[dfi]
+				if has_ev_tk and ed_data.has("_hk"):
+					var hki: int = int(ed_data["_hk"])
+					ed_data.erase("_hk")
+					if hki >= 0 and hki < ev_tk_sz and not ed_data.has("hook_kind"):
+						ed_data["hook_kind"] = ev_tk[hki]
+				if ed_data.has("_er"):
+					var er_m: int = int(ed_data["_er"])
+					ed_data.erase("_er")
+					var ed_ppl_r: Array = ed["people"] as Array
+					var ed_pls_r: Array = ed["places"] as Array
+					if (er_m & 1) != 0 and ed_ppl_r.size() >= 1 and not ed_data.has("a"):
+						ed_data["a"] = ed_ppl_r[0]
+					if (er_m & 2) != 0 and ed_ppl_r.size() >= 2 and not ed_data.has("b"):
+						ed_data["b"] = ed_ppl_r[1]
+					if (er_m & 4) != 0 and ed_pls_r.size() >= 1 and not ed_data.has("place"):
+						ed_data["place"] = ed_pls_r[0]
+				if ed_data.has("_tp_d"):
+					var rm_tp_v: Variant = ed_data["_tp_d"]
+					ed_data.erase("_tp_d")
+					var tp_v0: Variant = ed_data.get("text_params", null)
+					if rm_tp_v is Array and tp_v0 is Dictionary:
+						var tp_d: Dictionary = tp_v0 as Dictionary
+						for raw_k in rm_tp_v as Array:
+							var ks: String = raw_k as String if raw_k is String else str(raw_k)
+							if tp_d.has(ks):
+								continue
+							if ks == "year" and ed.has("year"):
+								tp_d[ks] = ed["year"]
+							elif ks == "season" and ed.has("season"):
+								tp_d[ks] = ed["season"]
+							elif ed_data.has(ks) and ks != "text_key" and ks != "text_params" and ks != "refs":
+								tp_d[ks] = ed_data[ks]
+							elif ks.ends_with("_name"):
+								var base_k: String = ks.substr(0, ks.length() - 5)
+								if tp_d.has(base_k):
+									tp_d[ks] = tp_d[base_k]
+				if ed_data.has("_rf_d"):
+					var rm_rf_v: Variant = ed_data["_rf_d"]
+					ed_data.erase("_rf_d")
+					var rf_v0: Variant = ed_data.get("refs", null)
+					var tp_v1: Variant = ed_data.get("text_params", null)
+					if rm_rf_v is Array and rf_v0 is Dictionary and tp_v1 is Dictionary:
+						var rf_d: Dictionary = rf_v0 as Dictionary
+						var tp_d2: Dictionary = tp_v1 as Dictionary
+						for raw_k in rm_rf_v as Array:
+							var ks: String = raw_k as String if raw_k is String else str(raw_k)
+							if not rf_d.has(ks) and tp_d2.has(ks):
+								rf_d[ks] = tp_d2[ks]
+			if ed.has("_dt"):
+				var dt_mask: int = int(ed["_dt"])
+				ed.erase("_dt")
+				if ed_data_v is Dictionary:
+					var ed_data2: Dictionary = ed_data_v as Dictionary
+					if (dt_mask & 1) != 0 and not ed.has("text_key") and ed_data2.has("text_key"):
+						ed["text_key"] = ed_data2["text_key"]
+					if (dt_mask & 2) != 0 and not ed.has("text_params") and ed_data2.has("text_params"):
+						var tp_v: Variant = ed_data2["text_params"]
+						ed["text_params"] = tp_v.duplicate(true) if (tp_v is Dictionary or tp_v is Array) else tp_v
 	db._event_index_ok = db._tables.events.is_empty()
 	var has_tech_defs: bool = not tech_defs.is_empty()
 	var has_cp_defs: bool = not cp_defs.is_empty()
 	var has_art_defs: bool = not art_defs.is_empty()
-	var cp_defs_sz: int = cp_defs.size()
-	var art_defs_sz: int = art_defs.size()
-	# Pre-build merge-ready templates once for share_defs=true so 32k+ deduped items hydrate in
-	# a single native C++ Dictionary.merge(tpl, false) call with zero per-item key loops.
-	var cp_merge_tpls: Array = []
-	var art_merge_tpls: Array = []
-	var tref_merge_tpls: Dictionary = {}
-	if share_defs:
-		if has_cp_defs:
-			cp_merge_tpls.resize(cp_defs_sz)
-			for ci in cp_defs_sz:
-				var cpd_v: Variant = cp_defs[ci]
-				if cpd_v is Dictionary:
-					var m_cp: Dictionary = (cpd_v as Dictionary).duplicate(false)
-					m_cp["kind"] = "cong_phap"
-					for ak in _CONG_PHAP_EMPTY_ARRS:
-						if not m_cp.has(ak):
-							m_cp[ak] = []
-					cp_merge_tpls[ci] = m_cp
-		if has_art_defs:
-			art_merge_tpls.resize(art_defs_sz)
-			for ai in art_defs_sz:
-				var ard_v: Variant = art_defs[ai]
-				if ard_v is Dictionary:
-					var m_art: Dictionary = (ard_v as Dictionary).duplicate(false)
-					m_art["kind"] = "artifact"
-					if not m_art.has("affixes"):
-						m_art["affixes"] = []
-					art_merge_tpls[ai] = m_art
 	var items_tbl_h: Dictionary = db._tables.items
-	for key in items_tbl_h:
-		var it_v: Variant = items_tbl_h[key]
-		if not (it_v is Dictionary):
-			continue
-		var it: Dictionary = it_v as Dictionary
-		if has_cp_defs and it.has("_cp"):
-			var cpi: int = int(it["_cp"])
-			it.erase("_cp")
-			if share_defs and cpi >= 0 and cpi < cp_defs_sz and cp_merge_tpls[cpi] is Dictionary:
-				it.merge(cp_merge_tpls[cpi] as Dictionary, false)
-				continue
-			if not it.has("kind"):
-				it["kind"] = "cong_phap"
-			if cpi >= 0 and cpi < cp_defs_sz and cp_defs[cpi] is Dictionary:
-				var cpd: Dictionary = cp_defs[cpi] as Dictionary
-				for fk in cpd:
-					if not it.has(fk):
-						var cv: Variant = cpd[fk]
-						it[fk] = cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv
-			for ak in _CONG_PHAP_EMPTY_ARRS:
-				if not it.has(ak):
-					it[ak] = []
-			continue
-		if has_art_defs and it.has("_ad"):
-			var adi: int = int(it["_ad"])
-			it.erase("_ad")
-			if share_defs and adi >= 0 and adi < art_defs_sz and art_merge_tpls[adi] is Dictionary:
-				it.merge(art_merge_tpls[adi] as Dictionary, false)
-				continue
-			if not it.has("kind"):
-				it["kind"] = "artifact"
-			if adi >= 0 and adi < art_defs_sz and art_defs[adi] is Dictionary:
-				var ard: Dictionary = art_defs[adi] as Dictionary
-				for fk in ard:
-					if not it.has(fk):
-						var av: Variant = ard[fk]
-						it[fk] = av.duplicate(true) if (av is Dictionary or av is Array) else av
-			if not it.has("affixes"):
-				it["affixes"] = []
-			continue
-		if has_tech_defs and it.has("_tref"):
-			var tref_id: String = str(it["_tref"])
-			it.erase("_tref")
-			var tm: int = -1
-			if it.has("_tm"):
-				tm = int(it["_tm"])
-				it.erase("_tm")
-			if share_defs and tm < 0:
-				var mt_v: Variant = tref_merge_tpls.get(tref_id, null)
-				if mt_v == null:
-					var cdef_v0: Variant = tech_defs.get(tref_id, null)
-					if cdef_v0 is Dictionary:
-						var cdef0: Dictionary = cdef_v0 as Dictionary
-						var mt_d: Dictionary = {"kind": "cong_phap", "tech_id": tref_id}
-						for fk in _TECH_DEF_ITEM_FIELDS:
-							if cdef0.has(fk):
-								mt_d[fk] = cdef0[fk]
+	if not WorldSimBackend.hydrate_items_table(items_tbl_h, tech_defs, cp_defs, art_defs, share_defs):
+		var cp_defs_sz: int = cp_defs.size()
+		var art_defs_sz: int = art_defs.size()
+		# Pre-build merge-ready templates once for share_defs=true so 32k+ deduped items hydrate in
+		# a single native C++ Dictionary.merge(tpl, false) call with zero per-item key loops.
+		var cp_merge_tpls: Array = []
+		var art_merge_tpls: Array = []
+		var tref_merge_tpls: Dictionary = {}
+		if share_defs:
+			if has_cp_defs:
+				cp_merge_tpls.resize(cp_defs_sz)
+				for ci in cp_defs_sz:
+					var cpd_v: Variant = cp_defs[ci]
+					if cpd_v is Dictionary:
+						var m_cp: Dictionary = (cpd_v as Dictionary).duplicate(false)
+						m_cp["kind"] = "cong_phap"
 						for ak in _CONG_PHAP_EMPTY_ARRS:
-							if not mt_d.has(ak):
-								mt_d[ak] = []
-						tref_merge_tpls[tref_id] = mt_d
-						mt_v = mt_d
-				if mt_v is Dictionary:
-					it.merge(mt_v as Dictionary, false)
+							if not m_cp.has(ak):
+								m_cp[ak] = []
+						cp_merge_tpls[ci] = m_cp
+			if has_art_defs:
+				art_merge_tpls.resize(art_defs_sz)
+				for ai in art_defs_sz:
+					var ard_v: Variant = art_defs[ai]
+					if ard_v is Dictionary:
+						var m_art: Dictionary = (ard_v as Dictionary).duplicate(false)
+						m_art["kind"] = "artifact"
+						if not m_art.has("affixes"):
+							m_art["affixes"] = []
+						art_merge_tpls[ai] = m_art
+		for key in items_tbl_h:
+			var it_v: Variant = items_tbl_h[key]
+			if not (it_v is Dictionary):
+				continue
+			var it: Dictionary = it_v as Dictionary
+			if has_cp_defs and it.has("_cp"):
+				var cpi: int = int(it["_cp"])
+				it.erase("_cp")
+				if share_defs and cpi >= 0 and cpi < cp_defs_sz and cp_merge_tpls[cpi] is Dictionary:
+					it.merge(cp_merge_tpls[cpi] as Dictionary, false)
 					continue
-			if not it.has("kind"):
-				it["kind"] = "cong_phap"
-			if not it.has("tech_id"):
-				it["tech_id"] = tref_id
-			var cdef_v: Variant = tech_defs.get(tref_id, null)
-			if cdef_v is Dictionary:
-				var cdef: Dictionary = cdef_v as Dictionary
-				for idx in _TECH_DEF_ITEM_FIELDS.size():
-					if tm >= 0 and (tm & (1 << idx)) == 0:
-						continue
-					var fk: String = _TECH_DEF_ITEM_FIELDS[idx]
-					if not it.has(fk) and cdef.has(fk):
-						var cv: Variant = cdef[fk]
-						it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
-			for ak in _CONG_PHAP_EMPTY_ARRS:
-				if not it.has(ak):
-					it[ak] = []
-			continue
-		var kind_v: Variant = it.get("kind", "")
-		if kind_v is String:
-			var kind_s: String = kind_v as String
-			if kind_s == "cong_phap":
+				if not it.has("kind"):
+					it["kind"] = "cong_phap"
+				if cpi >= 0 and cpi < cp_defs_sz and cp_defs[cpi] is Dictionary:
+					var cpd: Dictionary = cp_defs[cpi] as Dictionary
+					for fk in cpd:
+						if not it.has(fk):
+							var cv: Variant = cpd[fk]
+							it[fk] = cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv
 				for ak in _CONG_PHAP_EMPTY_ARRS:
 					if not it.has(ak):
 						it[ak] = []
-			elif kind_s == "artifact":
+				continue
+			if has_art_defs and it.has("_ad"):
+				var adi: int = int(it["_ad"])
+				it.erase("_ad")
+				if share_defs and adi >= 0 and adi < art_defs_sz and art_merge_tpls[adi] is Dictionary:
+					it.merge(art_merge_tpls[adi] as Dictionary, false)
+					continue
+				if not it.has("kind"):
+					it["kind"] = "artifact"
+				if adi >= 0 and adi < art_defs_sz and art_defs[adi] is Dictionary:
+					var ard: Dictionary = art_defs[adi] as Dictionary
+					for fk in ard:
+						if not it.has(fk):
+							var av: Variant = ard[fk]
+							it[fk] = av.duplicate(true) if (av is Dictionary or av is Array) else av
 				if not it.has("affixes"):
 					it["affixes"] = []
+				continue
+			if has_tech_defs and it.has("_tref"):
+				var tref_id: String = str(it["_tref"])
+				it.erase("_tref")
+				var tm: int = -1
+				if it.has("_tm"):
+					tm = int(it["_tm"])
+					it.erase("_tm")
+				if share_defs and tm < 0:
+					var mt_v: Variant = tref_merge_tpls.get(tref_id, null)
+					if mt_v == null:
+						var cdef_v0: Variant = tech_defs.get(tref_id, null)
+						if cdef_v0 is Dictionary:
+							var cdef0: Dictionary = cdef_v0 as Dictionary
+							var mt_d: Dictionary = {"kind": "cong_phap", "tech_id": tref_id}
+							for fk in _TECH_DEF_ITEM_FIELDS:
+								if cdef0.has(fk):
+									mt_d[fk] = cdef0[fk]
+							for ak in _CONG_PHAP_EMPTY_ARRS:
+								if not mt_d.has(ak):
+									mt_d[ak] = []
+							tref_merge_tpls[tref_id] = mt_d
+							mt_v = mt_d
+					if mt_v is Dictionary:
+						it.merge(mt_v as Dictionary, false)
+						continue
+				if not it.has("kind"):
+					it["kind"] = "cong_phap"
+				if not it.has("tech_id"):
+					it["tech_id"] = tref_id
+				var cdef_v: Variant = tech_defs.get(tref_id, null)
+				if cdef_v is Dictionary:
+					var cdef: Dictionary = cdef_v as Dictionary
+					for idx in _TECH_DEF_ITEM_FIELDS.size():
+						if tm >= 0 and (tm & (1 << idx)) == 0:
+							continue
+						var fk: String = _TECH_DEF_ITEM_FIELDS[idx]
+						if not it.has(fk) and cdef.has(fk):
+							var cv: Variant = cdef[fk]
+							it[fk] = cv if share_defs else (cv.duplicate(true) if (cv is Dictionary or cv is Array) else cv)
+				for ak in _CONG_PHAP_EMPTY_ARRS:
+					if not it.has(ak):
+						it[ak] = []
+				continue
+			var kind_v: Variant = it.get("kind", "")
+			if kind_v is String:
+				var kind_s: String = kind_v as String
+				if kind_s == "cong_phap":
+					for ak in _CONG_PHAP_EMPTY_ARRS:
+						if not it.has(ak):
+							it[ak] = []
+				elif kind_s == "artifact":
+					if not it.has("affixes"):
+						it["affixes"] = []
 	for key in db._tables.auctions:
 		if db._tables.auctions[key] is Dictionary:
 			_normalize_auction_record(db._tables.auctions[key] as Dictionary)
 	for key in db._tables.great_projects:
 		if db._tables.great_projects[key] is Dictionary:
 			_normalize_great_project_record(db._tables.great_projects[key] as Dictionary, str(key))
-	for key in db._tables.people:
-		var pv: Variant = db._tables.people[key]
-		if pv is Dictionary:
-			var person: Dictionary = pv as Dictionary
-			if not bool(person.get("alive", true)) and (
-				bool(person.get("compacted", false)) or bool(person.get("cast_compacted", false))
-			):
-				_hydrate_compacted_dead_person(person)
-				continue
-			_hydrate_person_compact_fields(person)
-			if has_tech_defs and person.has("techniques"):
-				_hydrate_person_tech_defs(person, tech_defs, share_defs)
-			_normalize_person_gp_fields(person)
-			_normalize_person_int_fields(person)
+	var people_tbl_h: Dictionary = db._tables.people
+	if not WorldSimBackend.hydrate_people_table(people_tbl_h, tech_defs, share_defs):
+		for key in people_tbl_h:
+			var pv: Variant = people_tbl_h[key]
+			if typeof(pv) == TYPE_DICTIONARY:
+				var person: Dictionary = pv as Dictionary
+				if person.get("alive") == false and (
+					person.get("compacted") == true or person.get("cast_compacted") == true
+				):
+					if person.has("memories"):
+						_hydrate_person_memories(person)
+					if not person.has("level"):
+						person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
+					if not person.has("techniques"):
+						person["techniques"] = {}
+					if not person.has("tree_baseline"):
+						person["tree_baseline"] = "v5"
+					continue
+				_hydrate_person_compact_fields(person)
+				if has_tech_defs and person.has("techniques"):
+					_hydrate_person_tech_defs(person, tech_defs, share_defs)
+				_normalize_person_gp_fields(person)
+				_normalize_person_int_fields(person)
 	if db._tables.world.has(NPC_ARCS_RECORD_ID) and db._tables.world[NPC_ARCS_RECORD_ID] is Dictionary:
 		_normalize_npc_arcs_record(db._tables.world[NPC_ARCS_RECORD_ID] as Dictionary)
 	return db
@@ -7064,32 +7554,79 @@ static func _pack_person_memories(mems: Array, copy_tables: bool) -> Array:
 
 
 static func _hydrate_person_memories(person: Dictionary) -> void:
-	var mems_v: Variant = person.get("memories", null)
-	if not (mems_v is Array):
+	var mems_v: Variant = person.get("memories")
+	if typeof(mems_v) != TYPE_ARRAY:
 		return
 	var mems: Array = mems_v as Array
 	for i in mems.size():
 		var mv: Variant = mems[i]
-		if mv is Array:
+		if typeof(mv) == TYPE_ARRAY:
 			var a: Array = mv as Array
 			var sz: int = a.size()
-			if sz >= 3 and sz <= 6:
-				var d: Dictionary = {
+			if sz == 4:
+				var r4: Variant = a[3]
+				if r4 != null:
+					mems[i] = {
+						"yr": int(a[0]),
+						"s": int(a[1]),
+						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
+						"ref_id": r4 if typeof(r4) == TYPE_STRING else str(r4),
+					}
+				else:
+					mems[i] = {
+						"yr": int(a[0]),
+						"s": int(a[1]),
+						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
+					}
+			elif sz == 5:
+				var r5: Variant = a[3]
+				var p5: Variant = a[4]
+				if r5 != null and typeof(p5) == TYPE_DICTIONARY:
+					mems[i] = {
+						"yr": int(a[0]),
+						"s": int(a[1]),
+						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
+						"ref_id": r5 if typeof(r5) == TYPE_STRING else str(r5),
+						"params": p5,
+					}
+				else:
+					var d5: Dictionary = {
+						"yr": int(a[0]),
+						"s": int(a[1]),
+						"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
+					}
+					if r5 != null:
+						d5["ref_id"] = r5 if typeof(r5) == TYPE_STRING else str(r5)
+					if typeof(p5) == TYPE_DICTIONARY:
+						d5["params"] = p5
+					mems[i] = d5
+			elif sz == 3:
+				mems[i] = {
 					"yr": int(a[0]),
 					"s": int(a[1]),
-					"kind": str(a[2]),
+					"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
 				}
-				if sz >= 4 and a[3] != null:
-					d["ref_id"] = str(a[3])
-				if sz >= 5 and a[4] is Dictionary:
-					d["params"] = a[4]
-				if sz >= 6 and a[5] != null:
-					d["key"] = str(a[5])
-				mems[i] = d
+			elif sz == 6:
+				var d6: Dictionary = {
+					"yr": int(a[0]),
+					"s": int(a[1]),
+					"kind": a[2] if typeof(a[2]) == TYPE_STRING else str(a[2]),
+				}
+				var r6: Variant = a[3]
+				if r6 != null:
+					d6["ref_id"] = r6 if typeof(r6) == TYPE_STRING else str(r6)
+				var p6: Variant = a[4]
+				if typeof(p6) == TYPE_DICTIONARY:
+					d6["params"] = p6
+				var k6: Variant = a[5]
+				if k6 != null:
+					d6["key"] = k6 if typeof(k6) == TYPE_STRING else str(k6)
+				mems[i] = d6
 
 
 static func _hydrate_person_compact_fields(person: Dictionary) -> void:
-	_hydrate_person_memories(person)
+	if person.has("memories"):
+		_hydrate_person_memories(person)
 	var tp_v: Variant = person.get("thien_phu", null)
 	if tp_v is Array and (tp_v as Array).size() == 6:
 		var tp_arr: Array = tp_v as Array

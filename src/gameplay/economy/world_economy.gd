@@ -258,7 +258,7 @@ static func market_of_region(db: WorldDB, region: Dictionary) -> String:
 			if d2 < best_d:
 				best_d = d2
 				best_mid = str(cand_m.id)
-		return best_mid
+		return best_mid if best_mid != "" else mid
 	return ""
 
 

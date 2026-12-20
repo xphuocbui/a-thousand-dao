@@ -657,6 +657,26 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 		var params: Dictionary = _enrich_chronicle_params(
 			raw_params_v as Dictionary if raw_params_v is Dictionary else {}, resolver
 		)
+		if text_key == "history.tie_end" or text_key == "history.tie_end_part":
+			if params.has("reason"):
+				var raw_r: String = str(params.get("reason", "")).strip_edges().to_lower()
+				if raw_r != "":
+					if text_key == "history.tie_end":
+						var spec_k: String = "history.tie_end." + raw_r
+						if not _try_ui_template(spec_k, "").is_empty():
+							text_key = spec_k
+					var r_tpl: String = _try_ui_template("history.tie_end_reason." + raw_r, "")
+					if not r_tpl.is_empty():
+						params["reason"] = r_tpl
+			if params.has("part"):
+				var raw_pt: String = str(params.get("part", "")).strip_edges().to_lower()
+				var colon_i: int = raw_pt.find(":")
+				if colon_i >= 0:
+					raw_pt = raw_pt.substr(0, colon_i)
+				if raw_pt != "":
+					var pt_tpl: String = _try_ui_template("history.tie_part." + raw_pt, "")
+					if not pt_tpl.is_empty():
+						params["part"] = pt_tpl
 		var tpl: String = _try_ui_template(text_key, "")
 		if tpl.is_empty():
 			tpl = _lookup_world_gen_text(backing, text_key)

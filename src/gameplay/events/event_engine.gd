@@ -59,6 +59,7 @@ var _npc_cast_pids: Array[String] = []
 var _npc_other_pids: Array[String] = []
 var _npc_non_cand_recs: Array = []
 var _npc_had_met_att_at_build: bool = false
+var _npc_removed_dead: Dictionary = {}
 
 static var _cd_gd_id: int = 0
 static var _cd_trait_plain: Dictionary = {}
@@ -1357,56 +1358,93 @@ func run_npc_season(
 	var h_pick_pref: int = RngUtils.stable_hash("npc_pick:%d:" % game_seed)
 	var pulse_suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
 	_templates.set_npc_season_ord_cache(_npc_ord, _npc_ord_next, met_att_recs)
-	# 2-pointer merge over sorted c_pids and sorted sampled_ids (stops immediately at fired >= cap_n).
-	var i_c: int = 0
-	var i_s: int = 0
-	var len_c: int = c_pids.size()
-	var len_s: int = sampled_ids.size()
-	while i_c < len_c or i_s < len_s:
-		if fired >= cap_n:
-			break
-		var pid: String
-		if i_s >= len_s:
-			pid = c_pids[i_c]
-			i_c += 1
-		elif i_c >= len_c:
-			pid = sampled_ids[i_s]
-			i_s += 1
-		elif c_pids[i_c] < sampled_ids[i_s]:
-			pid = c_pids[i_c]
-			i_c += 1
-		else:
-			pid = sampled_ids[i_s]
-			i_s += 1
-		r_pulse.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pulse_pref, pid), pulse_suf_bytes)
-		if r_pulse.randf() >= p_npc0:
-			continue
-		var npc_v: Variant = ppl_tbl.get(pid)
-		if not (npc_v is Dictionary):
-			continue
-		var ev_res: Dictionary = _run_single_npc_event(
-			npc_v as Dictionary,
-			pool_templates,
-			year,
-			season,
-			abs_season,
-			game_seed,
-			player_id,
-			r_pick,
-			met_set,
-			pacing_ctx,
-			h_pick_pref,
-			pulse_suf_bytes,
-			true,
-			w_unit,
-			kv_base,
-			kv_per_pt
-		)
-		if bool(ev_res.get("ok", false)):
-			fired += 1
-			var log_id: String = str(ev_res.get("event_log_id", ""))
-			if bool(ev_res.get("reaches_news", false)) and log_id != "":
-				news.append(log_id)
+	# Fast C++17 2-pointer merge + FNV-1a/PCG32 pulse filter (falls back cleanly to GDScript when forced).
+	var nat_pulses_v: Variant = WorldSimBackend.filter_npc_event_pulses(
+		PackedStringArray(c_pids), PackedStringArray(sampled_ids), h_pulse_pref, abs_season, p_npc0
+	)
+	if nat_pulses_v is PackedStringArray:
+		var pulse_pids: PackedStringArray = nat_pulses_v as PackedStringArray
+		for pi_np in pulse_pids.size():
+			if fired >= cap_n:
+				break
+			var pid: String = pulse_pids[pi_np]
+			var npc_v: Variant = ppl_tbl.get(pid)
+			if not (npc_v is Dictionary):
+				continue
+			var ev_res: Dictionary = _run_single_npc_event(
+				npc_v as Dictionary,
+				pool_templates,
+				year,
+				season,
+				abs_season,
+				game_seed,
+				player_id,
+				r_pick,
+				met_set,
+				pacing_ctx,
+				h_pick_pref,
+				pulse_suf_bytes,
+				true,
+				w_unit,
+				kv_base,
+				kv_per_pt
+			)
+			if bool(ev_res.get("ok", false)):
+				fired += 1
+				var log_id: String = str(ev_res.get("event_log_id", ""))
+				if bool(ev_res.get("reaches_news", false)) and log_id != "":
+					news.append(log_id)
+	else:
+		# 2-pointer merge over sorted c_pids and sorted sampled_ids (stops immediately at fired >= cap_n).
+		var i_c: int = 0
+		var i_s: int = 0
+		var len_c: int = c_pids.size()
+		var len_s: int = sampled_ids.size()
+		while i_c < len_c or i_s < len_s:
+			if fired >= cap_n:
+				break
+			var pid: String
+			if i_s >= len_s:
+				pid = c_pids[i_c]
+				i_c += 1
+			elif i_c >= len_c:
+				pid = sampled_ids[i_s]
+				i_s += 1
+			elif c_pids[i_c] < sampled_ids[i_s]:
+				pid = c_pids[i_c]
+				i_c += 1
+			else:
+				pid = sampled_ids[i_s]
+				i_s += 1
+			r_pulse.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pulse_pref, pid), pulse_suf_bytes)
+			if r_pulse.randf() >= p_npc0:
+				continue
+			var npc_v: Variant = ppl_tbl.get(pid)
+			if not (npc_v is Dictionary):
+				continue
+			var ev_res: Dictionary = _run_single_npc_event(
+				npc_v as Dictionary,
+				pool_templates,
+				year,
+				season,
+				abs_season,
+				game_seed,
+				player_id,
+				r_pick,
+				met_set,
+				pacing_ctx,
+				h_pick_pref,
+				pulse_suf_bytes,
+				true,
+				w_unit,
+				kv_base,
+				kv_per_pt
+			)
+			if bool(ev_res.get("ok", false)):
+				fired += 1
+				var log_id: String = str(ev_res.get("event_log_id", ""))
+				if bool(ev_res.get("reaches_news", false)) and log_id != "":
+					news.append(log_id)
 	_templates.end_npc_season_cache()
 	last_npc_fired = fired
 	return news
@@ -1432,6 +1470,7 @@ func _sync_npc_people_index() -> bool:
 		_npc_idx_tbl_ref = ppl_tbl
 		_npc_idx_people_total = cur_total
 		_npc_ord = {}
+		_npc_removed_dead = {}
 		var cast_pids: Array[String] = []
 		var other_pids: Array[String] = []
 		var non_cands: Array = []
@@ -1463,12 +1502,13 @@ func _sync_npc_people_index() -> bool:
 		return (cast_pids.size() + other_pids.size() + non_cands.size()) == _db.living_count()
 	# Incremental births from ppl_tbl tail.
 	if cur_total > _npc_idx_people_total:
-		var pkeys: Array = ppl_tbl.keys()
+		var s_recs: Array = _db.slot_records_view()
+		var use_srecs: bool = s_recs.size() == cur_total
+		var pkeys: Array = [] if use_srecs else ppl_tbl.keys()
 		for i in range(_npc_idx_people_total, cur_total):
-			var raw_k: Variant = pkeys[i]
-			var pid: String = raw_k if raw_k is String else str(raw_k)
+			var p: Dictionary = (s_recs[i] as Dictionary) if use_srecs else (ppl_tbl[pkeys[i]] as Dictionary)
+			var pid: String = str(p["id"]) if use_srecs else (pkeys[i] if pkeys[i] is String else str(pkeys[i]))
 			_npc_ord[pid] = i
-			var p: Dictionary = ppl_tbl[raw_k]
 			if p.get("alive"):
 				if p.get("attitude") or p.get("met_player"):
 					_npc_had_met_att_at_build = true
@@ -1482,15 +1522,23 @@ func _sync_npc_people_index() -> bool:
 						_insert_sorted_pid(_npc_other_pids, pid)
 		_npc_idx_people_total = cur_total
 		_npc_ord_next = cur_total
-	# Incremental O(D_dead) deaths via WorldDB.dead_uncompacted_view().
+	# Incremental O(D_new_dead) deaths via WorldDB.dead_uncompacted_view() (skip already-removed IDs in O(1)).
 	var dead_u: Dictionary = _db.dead_uncompacted_view()
 	if not dead_u.is_empty():
 		var c_pids_d: Array[String] = _npc_cast_pids
 		var o_pids_d: Array[String] = _npc_other_pids
+		var rem_d: Dictionary = _npc_removed_dead
 		for dk in dead_u:
+			if rem_d.has(dk):
+				continue
+			rem_d[dk] = true
 			var dks: String = dk if dk is String else str(dk)
 			if not _remove_sorted_pid(c_pids_d, dks):
 				_remove_sorted_pid(o_pids_d, dks)
+		if rem_d.size() > dead_u.size() + 512:
+			for old_dk in rem_d.keys():
+				if not dead_u.has(old_dk):
+					rem_d.erase(old_dk)
 	# Compact tiny non-candidate list (beasts + player, ~22 entries).
 	var nc: Array = _npc_non_cand_recs
 	var w_nc: int = 0
@@ -2465,53 +2513,90 @@ func _run_single_npc_event(
 		if w_unit < 0.0:
 			var wb: Vector2 = _EventConditions.weight_bounds(_gd)
 			w_unit = clampf(1.0, wb.x, wb.y)
-		var npc_tm: float = -1.0
-		for m_v in cand_meta:
-			var m: Dictionary = m_v as Dictionary
-			var t: Dictionary = m.rec as Dictionary
-			if has_pctx:
-				var tid_m: String = m.id as String
-				if tid_m != "":
-					if bool(m.once_world) and bool(p_fw.get(tid_m, false)):
+		var nat_cand: Dictionary = WorldSimBackend.filter_npc_event_candidates(
+			cand_meta, pid, abs_season, float(npc_rec.get("tam_ma", 0.0)), w_unit, has_pctx, p_fw, p_fl, p_lf
+		)
+		if not nat_cand.is_empty():
+			if not bool(nat_cand["has_complex"]):
+				w_metas = nat_cand["w_metas"] as Array
+				w_vals = nat_cand["w_vals"] as Array
+			else:
+				var k_idxs: PackedInt32Array = nat_cand["kept_idx"] as PackedInt32Array
+				var f_ws: PackedFloat64Array = nat_cand["fast_w"] as PackedFloat64Array
+				for ci in k_idxs.size():
+					var m: Dictionary = cand_meta[k_idxs[ci]] as Dictionary
+					var fw_v: float = f_ws[ci]
+					if fw_v >= 0.0:
+						w_metas.append(m)
+						w_vals.append(fw_v)
 						continue
-					var need_l: bool = bool(m.once_life)
-					var cd_m: int = int(m.cd)
-					if need_l or cd_m > 0:
-						var rk_m: String = pid_pipe + tid_m
-						if need_l and bool(p_fl.get(rk_m, false)):
+					var ck_i: int = int(m.cond_kind)
+					if ck_i == 1:
+						if _EventConditions.has_cast_field(npc_rec, "wants", _gd) != bool(m.cond_want):
 							continue
-						if cd_m > 0:
-							var lf_v: Variant = p_lf.get(rk_m)
-							if lf_v != null and (abs_season - int(lf_v)) < cd_m:
+					elif ck_i == 2:
+						if _EventConditions.has_cast_field(npc_rec, "secret", _gd) != bool(m.cond_want):
+							continue
+					elif ck_i == 3:
+						if not _EventConditions.evaluate(m.cond as Dictionary, env, _gd, _db):
+							continue
+					var w: float
+					if not bool(m.has_wmods) and not bool(m.is_co_duyen):
+						var wb_v: float = float(m.w_base)
+						w = (wb_v * w_unit) if wb_v > 0.0 else 0.0
+					else:
+						w = _EventConditions.effective_weight(m.rec as Dictionary, env, _gd, _db)
+					if w > 0.0:
+						w_metas.append(m)
+						w_vals.append(w)
+		else:
+			var npc_tm: float = -1.0
+			for m_v in cand_meta:
+				var m: Dictionary = m_v as Dictionary
+				var t: Dictionary = m.rec as Dictionary
+				if has_pctx:
+					var tid_m: String = m.id as String
+					if tid_m != "":
+						if bool(m.once_world) and bool(p_fw.get(tid_m, false)):
+							continue
+						var need_l: bool = bool(m.once_life)
+						var cd_m: int = int(m.cd)
+						if need_l or cd_m > 0:
+							var rk_m: String = pid_pipe + tid_m
+							if need_l and bool(p_fl.get(rk_m, false)):
 								continue
-			else:
-				if not _EventStore.can_fire_pacing(_db, _gd, t, pid, abs_season, false, pacing_ctx):
-					continue
-			var req_tm: float = float(m.req_tam_ma)
-			if req_tm >= 0.0:
-				if npc_tm < 0.0:
-					npc_tm = float(npc_rec.get("tam_ma", 0.0))
-				if req_tm > npc_tm:
-					continue
-			var ck_i: int = int(m.cond_kind)
-			if ck_i == 1:
-				if _EventConditions.has_cast_field(npc_rec, "wants", _gd) != bool(m.cond_want):
-					continue
-			elif ck_i == 2:
-				if _EventConditions.has_cast_field(npc_rec, "secret", _gd) != bool(m.cond_want):
-					continue
-			elif ck_i == 3:
-				if not _EventConditions.evaluate(m.cond as Dictionary, env, _gd, _db):
-					continue
-			var w: float
-			if not bool(m.has_wmods) and not bool(m.is_co_duyen):
-				var wb_v: float = float(m.w_base)
-				w = (wb_v * w_unit) if wb_v > 0.0 else 0.0
-			else:
-				w = _EventConditions.effective_weight(t, env, _gd, _db)
-			if w > 0.0:
-				w_metas.append(m)
-				w_vals.append(w)
+							if cd_m > 0:
+								var lf_v: Variant = p_lf.get(rk_m)
+								if lf_v != null and (abs_season - int(lf_v)) < cd_m:
+									continue
+				else:
+					if not _EventStore.can_fire_pacing(_db, _gd, t, pid, abs_season, false, pacing_ctx):
+						continue
+				var req_tm: float = float(m.req_tam_ma)
+				if req_tm >= 0.0:
+					if npc_tm < 0.0:
+						npc_tm = float(npc_rec.get("tam_ma", 0.0))
+					if req_tm > npc_tm:
+						continue
+				var ck_i: int = int(m.cond_kind)
+				if ck_i == 1:
+					if _EventConditions.has_cast_field(npc_rec, "wants", _gd) != bool(m.cond_want):
+						continue
+				elif ck_i == 2:
+					if _EventConditions.has_cast_field(npc_rec, "secret", _gd) != bool(m.cond_want):
+						continue
+				elif ck_i == 3:
+					if not _EventConditions.evaluate(m.cond as Dictionary, env, _gd, _db):
+						continue
+				var w: float
+				if not bool(m.has_wmods) and not bool(m.is_co_duyen):
+					var wb_v: float = float(m.w_base)
+					w = (wb_v * w_unit) if wb_v > 0.0 else 0.0
+				else:
+					w = _EventConditions.effective_weight(t, env, _gd, _db)
+				if w > 0.0:
+					w_metas.append(m)
+					w_vals.append(w)
 		if w_metas.is_empty():
 			return {"ok": false}
 	else:

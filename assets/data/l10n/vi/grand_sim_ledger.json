@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "grand_sim_ledger",
+  "records": {
+    "tab_ledger": {
+      "name": "Sử Sách Thiên Hạ",
+      "short_name": "Sử Sách"
+    },
+    "ledger_empty": {
+      "name": "Sử sách thiên hạ sẽ ghi nhận số liệu niên độ đầu tiên vào mùa Xuân tới."
+    },
+    "era_banner_active": {
+      "name": "KỶ NGUYÊN HIỆN HÀNH"
+    },
+    "era_years_active": {
+      "name": "Đang diễn ra {n} năm (từ năm {start})"
+    },
+    "era_modifiers_heading": {
+      "name": "Ảnh Hưởng Thiên Địa"
+    },
+    "era_mod_war_mult": {
+      "name": "Ý Chí Khai Chiến"
+    },
+    "era_mod_weariness_mult": {
+      "name": "Mỏi Mệt Chiến Tranh"
+    },
+    "era_mod_trade_mult": {
+      "name": "Lưu Thông Thương Mậu"
+    },
+    "era_mod_bt_mult": {
+      "name": "Đà Đột Phá"
+    },
+    "era_mod_qi_mult": {
+      "name": "Linh Khí Thiên Địa"
+    },
+    "era_mod_crisis_mult": {
+      "name": "Áp Lực Kiếp Nạn"
+    },
+    "era_mod_cult_mult": {
+      "name": "Tốc Độ Tu Luyện"
+    },
+    "era_mod_peace_mult": {
+      "name": "Xu Hướng Hòa Bình"
+    },
+    "era_mod_arc_martial_mult": {
+      "name": "Biến Cục Võ Đạo"
+    },
+    "era_mod_secret_realm_mult": {
+      "name": "Hoạt Động Bí Cảnh"
+    },
+    "era_mod_auction_mult": {
+      "name": "Quy Mô Đấu Giá"
+    },
+    "era_mod_hazard_mult": {
+      "name": "Hiểm Họa Biên Giới"
+    },
+    "era_mod_ruin_delve_mult": {
+      "name": "Tầm Bảo Di Tích"
+    },
+    "era_mod_ruin_pilgrimage_mult": {
+      "name": "Tầm Bảo Di Tích"
+    },
+    "era_mod_great_project_mult": {
+      "name": "Tiến Độ Đại Công Trình"
+    },
+    "chart_heading": {
+      "name": "Biểu Đồ Lịch Sử Đại Lục"
+    },
+    "chart_mode_pop": {
+      "name": "Dân Số & Cảnh Giới"
+    },
+    "chart_mode_sects": {
+      "name": "Đại Tông & Cương Thổ"
+    },
+    "chart_mode_economy": {
+      "name": "Kinh Tế & Chiến Sự"
+    },
+    "chart_downsample_note": {
+      "name": "Vùng đậm: gộp mỗi 5 năm lịch sử"
+    },
+    "chart_hover_hint": {
+      "name": "Di chuột hoặc dùng phím Trái/Phải để xem số liệu từng năm"
+    },
+    "chart_no_data": {
+      "name": "Đang chờ dữ liệu niên độ..."
+    },
+    "chart_series_living_pop": {
+      "name": "Nhân Khẩu"
+    },
+    "chart_series_realm_0": {
+      "name": "Luyện Khí"
+    },
+    "chart_series_realm_1": {
+      "name": "Trúc Cơ"
+    },
+    "chart_series_realm_2": {
+      "name": "Kết Đan"
+    },
+    "chart_series_realm_3": {
+      "name": "Nguyên Anh"
+    },
+    "chart_series_realm_4": {
+      "name": "Hóa Thần"
+    },
+    "chart_series_money_supply": {
+      "name": "Linh Thạch Lưu Hành"
+    },
+    "chart_series_gdp_turnover": {
+      "name": "Giao Dịch Niên Độ"
+    },
+    "chart_series_commons_cover": {
+      "name": "Dự Trữ Công Khố"
+    },
+    "chart_series_active_wars": {
+      "name": "Chiến Tranh Đang Diễn Ra"
+    },
+    "chart_year_fmt": {
+      "name": "Năm {year}"
+    },
+    "chart_bucket_5y": {
+      "name": "gộp 5 năm"
+    },
+    "chart_sect_regions_fmt": {
+      "name": "{power} lực · {regions} châu"
+    },
+    "gp_heading": {
+      "name": "Lục Đại Thế Lực Đại Lục"
+    },
+    "gp_col_rank": {
+      "name": "Hạng"
+    },
+    "gp_col_sect": {
+      "name": "Tông Môn"
+    },
+    "gp_col_power": {
+      "name": "Thực Lực"
+    },
+    "gp_col_regions": {
+      "name": "Châu"
+    },
+    "gp_col_members": {
+      "name": "Đệ Tử"
+    },
+    "gp_col_treasury": {
+      "name": "Quốc Khố"
+    },
+    "gp_col_status": {
+      "name": "Thế Cục"
+    },
+    "gp_hegemon_badge": {
+      "name": "Bá Chủ ({ratio}x)"
+    },
+    "gp_coalition_badge": {
+      "name": "Áp Lực Liên Minh"
+    },
+    "gp_great_power_badge": {
+      "name": "Đại Thế Lực"
+    },
+    "gp_empty": {
+      "name": "Chưa có bảng xếp hạng Đại Thế Lực."
+    },
+    "ruins_summary_heading": {
+      "name": "Di Tích & Địa Danh Trường Tồn ({n})"
+    },
+    "ruins_empty": {
+      "name": "Đại lục chưa ghi nhận di tích vĩnh viễn nào."
+    },
+    "ruin_meta_fmt": {
+      "name": "Năm {year} · Thám hiểm: {n}"
+    },
+    "lineages_summary_heading": {
+      "name": "Đạo Thống & Thế Gia Hàng Đầu ({n})"
+    },
+    "lineages_empty": {
+      "name": "Chưa có đạo thống danh tiếng nào xuất hiện."
+    },
+    "lineage_row_meta": {
+      "name": "Uy vọng {renown} · {living}/{total} tại thế · +{cult}% Tu luyện / +{bt}% Đột phá"
+    },
+    "lineage_blessed_tag": {
+      "name": "Chúc Phúc"
+    },
+    "era_pill_default": {
+      "name": "Đại Ước"
+    },
+    "era_pill_tip_header": {
+      "name": "Kỷ Nguyên Đang Diễn Ra"
+    },
+    "era_pill_tip_since": {
+      "name": "Từ năm {year} (đã qua {n} năm) — Nhấn để mở Sử Sách Thiên Hạ."
+    },
+    "era_pill_a11y": {
+      "name": "Kỷ nguyên hiện tại: {name}. Nhấn để mở Sử Sách Thiên Hạ."
+    },
+    "finder_btn_title": {
+      "name": "Nhân Vật Lục (F)"
+    },
+    "finder_btn_tip": {
+      "name": "Tra cứu toàn bộ tu sĩ đang sống trên đại lục theo cảnh giới, tông môn, tính cách hoặc nhân duyên."
+    },
+    "finder_btn_a11y": {
+      "name": "Nhân Vật Lục (F)"
+    },
+    "bio_ambition_strip_fmt": {
+      "name": "Hoài Bão: {label}"
+    },
+    "bio_ambition_progress_fmt": {
+      "name": "{prog}/{dur} mùa"
+    },
+    "bio_meddle_btn": {
+      "name": "Can Thiệp"
+    },
+    "bio_meddle_tip": {
+      "name": "Mở bảng can thiệp Thiên Đạo nhắm tới {name}."
+    },
+    "bio_memories_heading": {
+      "name": "Ký Ức Khắc Cốt ({n}/16)"
+    },
+    "bio_memories_empty": {
+      "name": "Chưa có ký ức khắc cốt nào được ghi nhận."
+    },
+    "bio_lineage_v2_heading": {
+      "name": "Gia Phả & Sư Môn Tam Đại"
+    },
+    "bio_lineage_mode_all": {
+      "name": "Tất Cả"
+    },
+    "bio_lineage_mode_blood": {
+      "name": "Huyết Thống"
+    },
+    "bio_lineage_mode_sumon": {
+      "name": "Sư Môn"
+    },
+    "bio_lineage_row_top": {
+      "name": "Tổ Phụ & Sư Tổ"
+    },
+    "bio_lineage_row_mid": {
+      "name": "Phụ Mẫu, Sư Phụ & Đương Sự"
+    },
+    "bio_lineage_row_bot": {
+      "name": "Con Cái & Đệ Tử"
+    },
+    "bio_lineage_row_ext": {
+      "name": "Cháu Chắt & Đồ Tôn"
+    },
+    "bio_lineage_node_deceased": {
+      "name": "Đã vẫn lạc"
+    },
+    "bio_lineage_empty": {
+      "name": "Chưa ghi nhận huyết thống hay sư môn truyền thừa."
+    },
+    "bio_lineage_dao_header": {
+      "name": "Đạo Thống: {name} · Uy vọng {renown} · +{cult}% Tu luyện / +{bt}% Đột phá"
+    },
+    "bio_role_subject": {
+      "name": "Đương sự"
+    },
+    "bio_role_grandparent": {
+      "name": "Tổ phụ mẫu"
+    },
+    "bio_role_parent": {
+      "name": "Phụ mẫu"
+    },
+    "bio_role_sibling": {
+      "name": "Huynh muội"
+    },
+    "bio_role_child": {
+      "name": "Con cái"
+    },
+    "bio_role_grandchild": {
+      "name": "Cháu"
+    },
+    "bio_role_grandmaster": {
+      "name": "Sư tổ"
+    },
+    "bio_role_master": {
+      "name": "Sư phụ"
+    },
+    "bio_role_disciple": {
+      "name": "Đệ tử"
+    },
+    "bio_role_granddisciple": {
+      "name": "Đồ tôn"
+    }
+  }
+}

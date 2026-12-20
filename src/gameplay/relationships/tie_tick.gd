@@ -615,9 +615,124 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 	var hook_map: Dictionary = db.hook_ties_dict_view()
 	var holders: Dictionary = meta.get("holders", {})
 	var people_tbl: Dictionary = db.table_view("people")
-	var todo := {}
 	var marked: Array = db.take_hook_dirty()
 	last_counts = [marked.size(), 0, 0]
+	var is_full: bool = full or not bool(meta.get("inc", false))
+	var k_slice: int = maxi(1, int(c.get("hook_slice_k", 8)))
+	var m_pct: float = float(c.master_cult_pct)
+	var d_pct: float = float(c.daolu_cult_pct)
+
+	var nat_hp: Dictionary = WorldSimBackend.run_tie_hook_pass(
+		hook_map,
+		db.hook_ties_by_person_view(),
+		people_tbl,
+		db.table_view("places"),
+		holders,
+		marked,
+		season,
+		k_slice,
+		is_full,
+		d_pct,
+		m_pct
+	)
+	if not nat_hp.is_empty():
+		if is_full:
+			meta["inc"] = true
+		last_counts[1] = int(nat_hp["todo_count"])
+		var ch_pids: PackedStringArray = nat_hp["changed_pids"] as PackedStringArray
+		var ch_pcts: PackedFloat64Array = nat_hp["changed_pcts"] as PackedFloat64Array
+		for ci in ch_pids.size():
+			db.set_s2_tie_cult_pct(ch_pids[ci], ch_pcts[ci])
+		var nat_pids: PackedStringArray = nat_hp["natal_pids"] as PackedStringArray
+		if not nat_pids.is_empty():
+			var nat_prev: Array = nat_hp["natal_prev"] as Array
+			var nat_next: Array = nat_hp["natal_next"] as Array
+			for ni in nat_pids.size():
+				var npid: String = nat_pids[ni]
+				var np_v: Variant = people_tbl.get(npid, null)
+				if np_v is Dictionary:
+					_maybe_sync_natal_for_tie_rows(gd, db, np_v as Dictionary, npid, nat_prev[ni], nat_next[ni], season)
+		var co_pids: PackedStringArray = nat_hp["co_reside_pids"] as PackedStringArray
+		if not co_pids.is_empty():
+			var todo_co: Dictionary = {}
+			for cpid in co_pids:
+				todo_co[cpid] = true
+			for pid in todo_co:
+				var spid: String = pid as String
+				var pv: Variant = people_tbl.get(spid, null)
+				if not (pv is Dictionary):
+					holders.erase(pid)
+					continue
+				var p: Dictionary = pv as Dictionary
+				var prev_rows: Variant = p.get("tie_rows", null)
+				var p_hooks: Dictionary = db.hook_ties_view_of(spid)
+				var p_realm: int = int(p.get("realm_index", 0))
+				var p_loc: String = str(p.get("location_id", ""))
+				if p.has("co_residing_with"):
+					var co_with: String = str(p["co_residing_with"])
+					if co_with != "":
+						var partner_v: Variant = people_tbl.get(co_with, null)
+						if partner_v is Dictionary:
+							var partner: Dictionary = partner_v as Dictionary
+							var partner_home: String = str(partner.get("home_id", ""))
+							if (
+								bool(partner.get("alive", false))
+								and partner_home != ""
+								and p_loc != partner_home
+								and Ties.has_pin(db, spid, co_with, "dao_lu")
+								and db.has_record("places", partner_home)
+							):
+								NpcTravelResolver.clear_travel(db, spid)
+								var p_mut: Dictionary = db.get_record("people", spid)
+								p_mut["home_id"] = partner_home
+								p_mut["location_id"] = partner_home
+								db.put("people", p_mut)
+								p = people_tbl[spid] as Dictionary
+								p_loc = partner_home
+				var d_all_c := PackedStringArray()
+				var m_all_c := PackedStringArray()
+				for rid_h in p_hooks:
+					var rec: Dictionary = p_hooks[rid_h] as Dictionary
+					var pin: Dictionary = rec["pin"] as Dictionary
+					var ra: String = str(rec["a"])
+					var oid: String = str(rec["b"]) if ra == spid else ra
+					var want_m: bool = pin.has("su_do") and str(pin["su_do"]) == oid
+					var want_d: bool = p_loc != "" and pin.has("dao_lu")
+					if not want_m and not want_d:
+						continue
+					var ov: Variant = people_tbl.get(oid, null)
+					if not (ov is Dictionary) or not bool((ov as Dictionary).get("alive", false)):
+						continue
+					var o: Dictionary = ov as Dictionary
+					if want_m and int(o.get("realm_index", 0)) > p_realm:
+						m_all_c.append(oid)
+					if want_d and p_loc == str(o.get("location_id", "")):
+						d_all_c.append(oid)
+				if d_all_c.is_empty() and m_all_c.is_empty():
+					if prev_rows != null:
+						p.erase("tie_rows")
+						db.set_s2_tie_cult_pct(spid, 0.0)
+						_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
+					holders.erase(pid)
+				else:
+					if d_all_c.size() > 1:
+						d_all_c.sort()
+					if m_all_c.size() > 1:
+						m_all_c.sort()
+					if not _rows_match(prev_rows, d_all_c, m_all_c, d_pct, m_pct):
+						var rows_c: Array = []
+						for id in d_all_c:
+							rows_c.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": id})
+						for id in m_all_c:
+							rows_c.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": id})
+						p["tie_rows"] = rows_c
+						db.set_s2_tie_cult_pct(spid, d_pct * float(d_all_c.size()) + m_pct * float(m_all_c.size()))
+						_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows_c, season)
+					holders[pid] = true
+		meta["holders"] = holders
+		return
+
+	var todo := {}
 	for pid in marked:
 		var spid: String = pid as String if pid is String else str(pid)
 		var hmap_m: Dictionary = db.hook_ties_view_of(spid)
@@ -634,7 +749,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			var rec_m: Dictionary = hmap_m[rid_m] as Dictionary
 			var ma: String = str(rec_m["a"])
 			todo[str(rec_m["b"]) if ma == spid else ma] = true
-	if full or not bool(meta.get("inc", false)):
+	if is_full:
 		for pid in holders:
 			todo[str(pid)] = true
 		for rid_h in hook_map:
@@ -643,7 +758,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			todo[str(rec["b"])] = true
 		meta["inc"] = true
 	else:
-		var k: int = maxi(1, int(c.get("hook_slice_k", 8)))
+		var k: int = k_slice
 		var rem: int = posmod(season, k)
 		var hi_idx: int = 0
 		for rid_h in hook_map:
@@ -653,8 +768,6 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 				todo[str(hrec["b"])] = true
 			hi_idx += 1
 	last_counts[1] = todo.size()
-	var m_pct: float = float(c.master_cult_pct)
-	var d_pct: float = float(c.daolu_cult_pct)
 	for pid in todo:
 		var spid: String = pid as String if pid is String else str(pid)
 		var pv: Variant = people_tbl.get(spid, null)

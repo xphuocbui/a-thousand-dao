@@ -56,6 +56,9 @@ signal traveler_selected(pid: String)
 signal traveler_follow_requested(pid: String)
 ## Emitted when keyboard/gamepad traveler disc focus moves to a cluster (`{}` when cleared).
 signal traveler_focus_changed(cluster: Dictionary)
+## The player clicked a Grand-Sim strategic lens pin (`sect_realms`, `live_dramas`, `titans_relics`, `legacy_ruins`).
+## [param pin] holds `{lens_id, place_id, pin_kind, ref_id, label, score, count, tile, status}`.
+signal strategic_lens_pin_clicked(lens_id: String, place_id: String, pin_kind: String, ref_id: String, pin: Dictionary)
 
 const DRAG_THRESHOLD := 10.0
 const PAN_STEP := 40.0
@@ -65,6 +68,35 @@ const MODE_GOODS := "goods"
 const MODE_DIPLO_WAR := "diplomatic_war"
 const MODE_MARKET_AUCTIONS := "market_auctions"
 const MODE_QI_DANGER := "qi_danger"
+const MODE_SECT_REALMS := "sect_realms"
+const MODE_LIVE_DRAMAS := "live_dramas"
+const MODE_TITANS_RELICS := "titans_relics"
+const MODE_LEGACY_RUINS := "legacy_ruins"
+const OBSERVER_DEFAULT_LENS := MODE_SECT_REALMS
+const LENS_PIN_MIN_HIT_LAYOUT_PX := 32.0
+const _GSL_L10N_DOMAIN := "map_lenses_v2"
+const _GSL_STYLE_MEDALLION := 0
+const _GSL_STYLE_HOTSPOT := 1
+const _GSL_STYLE_TITAN_BEACON := 2
+const _GSL_STYLE_RELIC_DIAMOND := 3
+const _GSL_STYLE_RUIN_SIGIL := 4
+const _GSL_STYLE_SCARRED_SIGIL := 5
+const _GSL_STYLE_LINEAGE_CREST := 6
+const _GSL_ICON_GREAT_POWER_1 := "res://assets/icons/ui/medal_rank_1_gold.png"
+const _GSL_ICON_GREAT_POWER_2 := "res://assets/icons/ui/medal_rank_2_silver.png"
+const _GSL_ICON_GREAT_POWER_3 := "res://assets/icons/ui/medal_rank_3_bronze.png"
+const _GSL_ICON_GREAT_POWER := "res://assets/icons/ui/badge_war_banner.png"
+const _GSL_ICON_SECT_SEAT := "res://assets/icons/ui/win_sect.png"
+const _GSL_ICON_ARC := "res://assets/icons/ui/badge_cat_duel.png"
+const _GSL_ICON_ARC_CLIMAX := "res://assets/icons/ui/seal_thien_dao.png"
+const _GSL_ICON_WAR := "res://assets/icons/ui/badge_war_banner.png"
+const _GSL_ICON_MILESTONE := "res://assets/icons/ui/badge_star_dao.png"
+const _GSL_ICON_HT_TITAN := "res://assets/icons/ui/medal_observer_elite.png"
+const _GSL_ICON_NA_TITAN := "res://assets/icons/ui/badge_cat_realm.png"
+const _GSL_ICON_RELIC := "res://assets/icons/ui/badge_cat_relic.png"
+const _GSL_ICON_RUIN := "res://assets/icons/ui/badge_memorial_tablet.png"
+const _GSL_ICON_SCARRED := "res://assets/icons/ui/badge_cat_era.png"
+const _GSL_ICON_LINEAGE := "res://assets/icons/ui/badge_world_legends.png"
 const LABEL_EDGE_MARGIN := 8.0
 const HUD_TOP_BAR_EXCLUSION_Y := 78.0
 const GP_SYMBOL_DIR := "res://assets/map/symbols"
@@ -270,6 +302,24 @@ var _lens_markers: Array = []  # strategic lens overlay markers [{tile, kind, la
 var _lens_meta_by_prov: Dictionary = {}  # province_id (int) -> {title, fact, lines} for strategic lens hover tooltips
 var _lens_trade_links: Array = []  # strategic lens trade/severed links [{from_tile, to_tile, severed, label, color}]
 var _lens_prov_borders: Dictionary = {}  # province_id (int) -> Color (accent/danger border tint under strategic lenses)
+## Cached Grand-Sim v2 strategic lens overlay buffers (precomputed in set_strategic_lens_data; 0 per-frame allocs in _draw).
+static var _gsl_icon_cache: Dictionary = {}  # res:// path -> Texture2D
+var _gsl_dto: Dictionary = {}
+var _gsl_tile := PackedVector2Array()
+var _gsl_has_tile := PackedByteArray()
+var _gsl_fill := PackedColorArray()
+var _gsl_ring := PackedColorArray()
+var _gsl_accent := PackedColorArray()
+var _gsl_radius := PackedFloat32Array()
+var _gsl_pulse := PackedByteArray()
+var _gsl_style := PackedByteArray()
+var _gsl_tex: Array[Texture2D] = []
+var _gsl_badge := PackedStringArray()
+var _gsl_pins: Array[Dictionary] = []
+var _hover_lens_pin_idx: int = -1
+var _gsl_has_pulsing_pins: bool = false
+var _gsl_pulse_phase: float = 0.0
+var _gsl_pulse_accum: float = 0.0
 var _travel_preview_dest_id: String = ""
 var _travel_fastest_waypoints: Array = []  # Array[Vector2] (tile centers)
 var _travel_safest_waypoints: Array = []  # Array[Vector2] (tile centers)
@@ -413,6 +463,8 @@ func set_state(places: Array, player_tile: Vector2i, player_place: String, desti
 	_prov_name_layout_cache_key = ""
 	_sync_alive_essence()
 	_sync_alive_world_markers()
+	if is_grand_sim_lens(_province_mode) and not _gsl_dto.is_empty():
+		_rebuild_grand_sim_lens_cache()
 	_relayout()
 
 
@@ -508,14 +560,61 @@ func is_colourblind() -> bool:
 	return _colourblind
 
 
-## Active province map mode ("", "development", "goods", "diplomatic_war", "market_auctions", or "qi_danger").
+## Active province map mode ("", "development", "goods", "diplomatic_war", "market_auctions", "qi_danger",
+## "sect_realms", "live_dramas", "titans_relics", or "legacy_ruins").
 func province_mode() -> String:
 	return _province_mode
 
 
-## Returns true when [param mode] is one of the 3 strategic map lenses (`diplomatic_war`, `market_auctions`, `qi_danger`).
+## Returns true when [param mode] is one of the 4 Grand-Sim v2 strategic map lenses
+## (`sect_realms`, `live_dramas`, `titans_relics`, `legacy_ruins`).
+static func is_grand_sim_lens(mode: String) -> bool:
+	return mode in [MODE_SECT_REALMS, MODE_LIVE_DRAMAS, MODE_TITANS_RELICS, MODE_LEGACY_RUINS]
+
+
+## Returns true when [param mode] is one of the 7 strategic map lenses (`diplomatic_war`, `market_auctions`,
+## `qi_danger`, `sect_realms`, `live_dramas`, `titans_relics`, or `legacy_ruins`).
 static func is_strategic_lens(mode: String) -> bool:
-	return mode in [MODE_DIPLO_WAR, MODE_MARKET_AUCTIONS, MODE_QI_DANGER]
+	return mode in [
+		MODE_DIPLO_WAR,
+		MODE_MARKET_AUCTIONS,
+		MODE_QI_DANGER,
+		MODE_SECT_REALMS,
+		MODE_LIVE_DRAMAS,
+		MODE_TITANS_RELICS,
+		MODE_LEGACY_RUINS,
+	]
+
+
+## Returns the active strategic map lens ID (`"terrain"` when default terrain relief map is active).
+func get_active_strategic_lens() -> String:
+	return "terrain" if _province_mode == MODE_TERRAIN else _province_mode
+
+
+## Returns the number of active cached strategic lens overlay pins/markers for automated verification.
+func get_strategic_lens_pin_count() -> int:
+	if is_grand_sim_lens(_province_mode):
+		return _gsl_pins.size()
+	return _lens_markers.size()
+
+
+## Returns a deep-copied list of active Grand-Sim strategic lens pin metadata dicts.
+func get_strategic_lens_pins() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in _gsl_pins:
+		out.append(p.duplicate(true))
+	return out
+
+
+## Returns a deep copy of the active Grand-Sim lens legend array from the latest DTO.
+func get_strategic_lens_legend() -> Array:
+	var raw_leg: Variant = _gsl_dto.get("legend", [])
+	return (raw_leg as Array).duplicate(true) if raw_leg is Array else []
+
+
+## True when the active strategic lens is running a non-static pulse animation (strictly false under Reduced Motion).
+func is_strategic_lens_pulsing() -> bool:
+	return _gsl_has_pulsing_pins and not is_reduced_motion_active()
 
 
 ## True when in-game Reduced Motion OR OS accessibility preference (`== 1`, never GDScript truthiness) is active.
@@ -529,6 +628,10 @@ func set_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	var eff_rm: bool = is_reduced_motion_active()
 	if eff_rm:
 		_kill_gp_monument_tweens()
+		_gsl_pulse_phase = 0.0
+		_gsl_pulse_accum = 0.0
+	elif _gsl_has_pulsing_pins:
+		set_process(true)
 	if _alive != null:
 		_alive.set_reduced_motion(eff_rm)
 		_sync_alive_smoke(near_weight(), tile_scale())
@@ -536,6 +639,10 @@ func set_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 		_colourblind = colourblind
 		_politics_sig = ""
 		_rebake_effective_politics()
+		if is_grand_sim_lens(_province_mode) and not _gsl_dto.is_empty():
+			_rebuild_grand_sim_lens_cache()
+		queue_redraw()
+	elif not _gsl_pins.is_empty():
 		queue_redraw()
 	_sync_alive_travelers()
 	if not _traveler_clusters.is_empty():
@@ -644,7 +751,14 @@ func tile_scale() -> float:
 
 ## True while the view is moving (a glide, the zoom's momentum or a pan), for the demo checks.
 func is_moving() -> bool:
-	return is_processing()
+	return (
+		_glide_t >= 0.0
+		or absf(_zvel) > 0.0005
+		or _pan_vel.length() > 2.0
+		or _key_vel.length() > 2.0
+		or _joy_zoom_in > 0.6
+		or _joy_zoom_out > 0.6
+	)
 
 
 ## The fit: the zoom at which the whole continent fills the HUD-safe view area.
@@ -760,8 +874,17 @@ func _process(delta: float) -> void:
 			_pan_vel = Vector2.ZERO
 	if _key_vel.length() < 2.0 and dir == Vector2.ZERO:
 		_key_vel = Vector2.ZERO
+	var lens_pulse_on: bool = _gsl_has_pulsing_pins and not is_reduced_motion_active()
+	if lens_pulse_on:
+		_gsl_pulse_phase = fposmod(_gsl_pulse_phase + delta * 2.2, TAU)
+		_gsl_pulse_accum += delta
+		if _gsl_pulse_accum >= 0.05:
+			_gsl_pulse_accum = 0.0
+			if is_visible_in_tree():
+				queue_redraw()
 	if (
 		not busy
+		and not lens_pulse_on
 		and joy_dir == 0.0
 		and dir == Vector2.ZERO
 		and _pan_vel == Vector2.ZERO
@@ -1170,11 +1293,15 @@ func _draw_map() -> void:
 	var pol: float = 1.0 - w
 	var pol_tint: float = lerpf(1.0, float(_zcfg.get("political_near", 0.45)), w)
 	if _prov_tint != null:
-		var mode_a: float = (
-			float(_zcfg.get("strategic_lens_alpha", 0.38))
-			if is_strategic_lens(_province_mode)
-			else float(_zcfg.get("province_mode_alpha", 0.55))
-		)
+		var mode_a: float
+		if _province_mode == MODE_SECT_REALMS:
+			mode_a = float(_zcfg.get("sect_realms_alpha", 0.42)) * lerpf(1.0, 0.72, w)
+		elif is_grand_sim_lens(_province_mode):
+			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.38)) * 0.62
+		elif is_strategic_lens(_province_mode):
+			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.38))
+		else:
+			mode_a = float(_zcfg.get("province_mode_alpha", 0.55))
 		draw_texture_rect(_prov_tint, map_rect, false, Color(1, 1, 1, mode_a))
 	elif pol_tint > 0.0 and _tint != null:
 		var pol_alpha: float = float(
@@ -1201,7 +1328,12 @@ func _draw_map() -> void:
 		draw_parts["goods_icons"] = Time.get_ticks_usec() - t_g
 	if (
 		is_strategic_lens(_province_mode)
-		and (not _lens_markers.is_empty() or not _lens_trade_links.is_empty() or not _lens_prov_borders.is_empty())
+		and (
+			not _gsl_pins.is_empty()
+			or not _lens_markers.is_empty()
+			or not _lens_trade_links.is_empty()
+			or not _lens_prov_borders.is_empty()
+		)
 	):
 		var t_l: int = Time.get_ticks_usec()
 		_draw_lens_overlays()
@@ -4286,20 +4418,23 @@ func province_at(pos: Vector2) -> int:
 ## province tinted with [param colours] (province id -> Color); an empty dictionary turns the mode off and brings the
 ## political tint back. Needs the tile index.
 func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> void:
-	if not is_strategic_lens(mode):
+	var norm_mode: String = MODE_TERRAIN if mode == "terrain" else mode
+	if not is_grand_sim_lens(norm_mode):
+		_clear_grand_sim_lens_cache()
+	if not is_strategic_lens(norm_mode):
 		_lens_markers.clear()
 		_lens_meta_by_prov.clear()
 		_lens_trade_links.clear()
 		_lens_prov_borders.clear()
 	if colours.is_empty() or _prov_ids.is_empty():
 		_prov_tint = null
-		_province_mode = mode if is_strategic_lens(mode) else MODE_TERRAIN
+		_province_mode = norm_mode if is_strategic_lens(norm_mode) else MODE_TERRAIN
 		_clear_province_goods()
 		_hover_region = 0
 		queue_redraw()
 		return
-	_province_mode = mode
-	if mode != MODE_GOODS:
+	_province_mode = norm_mode
+	if norm_mode != MODE_GOODS:
 		_clear_province_goods()
 	_hover_region = 0
 	var w: int = _grid_size.x
@@ -4319,9 +4454,11 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 
 
 ## Switches the map to a strategic lens ([constant MODE_DIPLO_WAR], [constant MODE_MARKET_AUCTIONS],
-## [constant MODE_QI_DANGER], or [constant MODE_TERRAIN] to clear) with subtle province tint [param colours],
-## ring/callout [param markers], per-province hover [param meta_by_province], optional dashed trade/severed
-## [param trade_links], and optional per-province accent/danger [param prov_borders].
+## [constant MODE_QI_DANGER], Grand-Sim v2 lenses [constant MODE_SECT_REALMS] / [constant MODE_LIVE_DRAMAS] /
+## [constant MODE_TITANS_RELICS] / [constant MODE_LEGACY_RUINS], or [constant MODE_TERRAIN] / `"terrain"` to clear)
+## with subtle province tint [param colours], ring/callout [param markers], per-province hover
+## [param meta_by_province], optional dashed trade/severed [param trade_links], and optional per-province
+## accent/danger [param prov_borders].
 func set_strategic_lens(
 	mode: String,
 	colours: Dictionary = {},
@@ -4330,18 +4467,565 @@ func set_strategic_lens(
 	trade_links: Array = [],
 	prov_borders: Dictionary = {}
 ) -> void:
-	if mode == MODE_TERRAIN or not is_strategic_lens(mode):
+	var norm_mode: String = MODE_TERRAIN if mode == "terrain" else mode
+	if norm_mode == MODE_TERRAIN or not is_strategic_lens(norm_mode):
+		_clear_grand_sim_lens_cache()
 		_lens_markers.clear()
 		_lens_meta_by_prov.clear()
 		_lens_trade_links.clear()
 		_lens_prov_borders.clear()
-		set_province_colours(colours, mode)
+		set_province_colours(colours, norm_mode)
 		return
+	if is_grand_sim_lens(norm_mode) and colours.is_empty() and markers.is_empty() and meta_by_province.is_empty():
+		if _province_mode == norm_mode and not _gsl_dto.is_empty():
+			queue_redraw()
+			return
+		set_strategic_lens_data(norm_mode, _gsl_dto if str(_gsl_dto.get("lens_id", "")) == norm_mode else {})
+		return
+	_clear_grand_sim_lens_cache()
 	_lens_markers = markers.duplicate(true)
 	_lens_meta_by_prov = meta_by_province.duplicate(true)
 	_lens_trade_links = trade_links.duplicate(true)
 	_lens_prov_borders = prov_borders.duplicate(true)
-	set_province_colours(colours, mode)
+	set_province_colours(colours, norm_mode)
+
+
+## Consumes a read-only `GameQuery.map_lens_data(s, lens_id)` DTO (`ADR-0006`) for the 4 Grand-Sim v2
+## strategic lenses (`sect_realms`, `live_dramas`, `titans_relics`, `legacy_ruins`), or clears back to
+## default terrain when [param lens_id] is `"terrain"` or `""`.
+## Precomputes and caches all province/region tints and flat packed pin draw buffers so `_draw()` makes
+## zero per-frame allocations.
+func set_strategic_lens_data(lens_id: String, dto: Dictionary = {}) -> void:
+	var clean_id: String = lens_id.strip_edges().to_lower()
+	if clean_id == "" or clean_id == "terrain":
+		_clear_grand_sim_lens_cache()
+		_lens_markers.clear()
+		_lens_meta_by_prov.clear()
+		_lens_trade_links.clear()
+		_lens_prov_borders.clear()
+		_prov_tint = null
+		_province_mode = MODE_TERRAIN
+		_clear_province_goods()
+		_hover_region = 0
+		queue_redraw()
+		return
+	if not is_grand_sim_lens(clean_id):
+		set_strategic_lens(clean_id)
+		return
+	_lens_markers.clear()
+	_lens_trade_links.clear()
+	_lens_prov_borders.clear()
+	_lens_meta_by_prov.clear()
+	_clear_province_goods()
+	_province_mode = clean_id
+	_gsl_dto = dto.duplicate(true)
+	if str(_gsl_dto.get("lens_id", "")) == "":
+		_gsl_dto["lens_id"] = clean_id
+	_rebuild_grand_sim_lens_cache()
+	queue_redraw()
+
+
+func _clear_grand_sim_lens_cache() -> void:
+	_gsl_dto.clear()
+	_gsl_tile.clear()
+	_gsl_has_tile.clear()
+	_gsl_fill.clear()
+	_gsl_ring.clear()
+	_gsl_accent.clear()
+	_gsl_radius.clear()
+	_gsl_pulse.clear()
+	_gsl_style.clear()
+	_gsl_tex.clear()
+	_gsl_badge.clear()
+	_gsl_pins.clear()
+	_hover_lens_pin_idx = -1
+	_gsl_has_pulsing_pins = false
+	_gsl_pulse_phase = 0.0
+	_gsl_pulse_accum = 0.0
+
+
+static func _gsl_icon(res_path: String) -> Texture2D:
+	if _gsl_icon_cache.has(res_path):
+		return _gsl_icon_cache[res_path] as Texture2D
+	var tex: Texture2D = null
+	if res_path != "" and ResourceLoader.exists(res_path):
+		tex = load(res_path) as Texture2D
+	_gsl_icon_cache[res_path] = tex
+	return tex
+
+
+func _gsl_l10n(record_id: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	if l != null and record_id != "":
+		var hit: String = l.resolve_optional_data(_GSL_L10N_DOMAIN, record_id, "name")
+		if hit != "":
+			return hit
+		if l.active_locale() == Loc.PSEUDO_LOCALE:
+			return l.pseudo_transform(fallback)
+	return fallback
+
+
+func _rebuild_grand_sim_lens_cache() -> void:
+	var lens_id: String = _province_mode
+	_gsl_tile.clear()
+	_gsl_has_tile.clear()
+	_gsl_fill.clear()
+	_gsl_ring.clear()
+	_gsl_accent.clear()
+	_gsl_radius.clear()
+	_gsl_pulse.clear()
+	_gsl_style.clear()
+	_gsl_tex.clear()
+	_gsl_badge.clear()
+	_gsl_pins.clear()
+	_hover_lens_pin_idx = -1
+	_gsl_has_pulsing_pins = false
+	_lens_meta_by_prov.clear()
+
+	var raw_places_v: Variant = _gsl_dto.get("places", {})
+	var places_map: Dictionary = raw_places_v as Dictionary if raw_places_v is Dictionary else {}
+	if places_map.is_empty():
+		_prov_tint = null
+		return
+
+	var cb_on: bool = is_colourblind()
+	var prov_colours: Dictionary = {}  # prov_id -> Color
+	var prov_scores: Dictionary = {}  # prov_id -> float
+	var region_colours: Dictionary = {}  # region_grid_id -> Color
+	var region_scores: Dictionary = {}  # region_grid_id -> float
+	var sorted_pids: Array[String] = []
+	for raw_pid in places_map.keys():
+		sorted_pids.append(str(raw_pid))
+	sorted_pids.sort()
+
+	var gw: int = _grid_size.x
+	var gh: int = _grid_size.y
+
+	for pid in sorted_pids:
+		var ev: Variant = places_map[pid]
+		if not (ev is Dictionary):
+			continue
+		var entry: Dictionary = ev as Dictionary
+		var tint_v: Variant = entry.get("tint", Color("#C9A25A"))
+		var tint_c: Color = tint_v as Color if tint_v is Color else Color.from_string(str(tint_v), Color("#C9A25A"))
+		var score: float = clampf(float(entry.get("score", 0.5)), 0.0, 1.0)
+		var pin_kind: String = str(entry.get("pin_kind", "")).strip_edges()
+		var ref_id: String = str(entry.get("ref_id", "")).strip_edges()
+		var lbl: String = str(entry.get("label", "")).strip_edges()
+		var cnt: int = maxi(1, int(entry.get("count", 1)))
+
+		var has_tile: bool = false
+		var tile_v2 := Vector2(-1.0, -1.0)
+		var place_rec: Dictionary = {}
+		var place_name: String = pid
+		if _place_by_id.has(pid):
+			var p_dict: Dictionary = _place_by_id[pid] as Dictionary
+			place_name = str(p_dict.get("name", pid))
+			var pv_rec: Variant = p_dict.get("rec", null)
+			if pv_rec is Dictionary:
+				place_rec = pv_rec as Dictionary
+			var pt_v: Variant = p_dict.get("tile", null)
+			if pt_v is Vector2i:
+				tile_v2 = Vector2(pt_v as Vector2i) + Vector2(0.5, 0.5)
+				has_tile = true
+			elif pt_v is Vector2:
+				tile_v2 = pt_v as Vector2
+				has_tile = true
+		elif entry.has("tile"):
+			var ct: Vector2 = _coerce_tile_vec2(entry.get("tile"))
+			if ct.x >= 0.0 and ct.y >= 0.0:
+				tile_v2 = ct
+				has_tile = true
+
+		# Project tint onto province and (for sect_realms) region for contiguous territory shading.
+		if has_tile and gw > 0 and gh > 0:
+			var tx: int = clampi(int(floor(tile_v2.x)), 0, gw - 1)
+			var ty: int = clampi(int(floor(tile_v2.y)), 0, gh - 1)
+			var prov_id: int = _prov_id_at(tx, ty)
+			if prov_id > 0:
+				var prev_sc: float = float(prov_scores.get(prov_id, -1.0))
+				if score >= prev_sc:
+					prov_scores[prov_id] = score
+					prov_colours[prov_id] = Color(tint_c.r, tint_c.g, tint_c.b, 1.0)
+				if not _lens_meta_by_prov.has(prov_id) or score >= prev_sc:
+					var kind_label: String = _gsl_pin_kind_label(pin_kind, str(place_rec.get("status", "")), tint_c)
+					var lines_arr: Array[String] = []
+					if lbl != "":
+						lines_arr.append(lbl)
+					if kind_label != "":
+						lines_arr.append(kind_label)
+					_lens_meta_by_prov[prov_id] = {
+						"title": str(_prov_name_by_id.get(prov_id, place_name)),
+						"fact": kind_label,
+						"lines": lines_arr,
+					}
+			if lens_id == MODE_SECT_REALMS and not _regn.is_empty():
+				var reg_id: int = _regn[ty * gw + tx]
+				if reg_id > 0:
+					var prev_rsc: float = float(region_scores.get(reg_id, -1.0))
+					if score >= prev_rsc:
+						region_scores[reg_id] = score
+						region_colours[reg_id] = Color(tint_c.r, tint_c.g, tint_c.b, 1.0)
+
+		if pin_kind == "":
+			continue
+
+		var status_s: String = str(entry.get("status", place_rec.get("status", ""))).strip_edges().to_lower()
+		if lens_id == MODE_LEGACY_RUINS and (pin_kind == "ruin" or pin_kind == "scarred_landmark"):
+			if status_s == "":
+				status_s = (
+					"scarred_landmark"
+					if (
+						pin_kind == "scarred_landmark"
+						or tint_c.is_equal_approx(Color("#8E6B3E"))
+						or tint_c.is_equal_approx(Color("#F0E442"))
+						or tint_c.is_equal_approx(Color("#6B4C2A"))
+					)
+					else "ruined"
+				)
+
+		var spec: Dictionary = _gsl_pin_visual_spec(lens_id, pin_kind, status_s, tint_c, score, lbl, cnt, cb_on)
+		_gsl_tile.append(tile_v2)
+		_gsl_has_tile.append(1 if has_tile else 0)
+		_gsl_fill.append(spec["fill"] as Color)
+		_gsl_ring.append(spec["ring"] as Color)
+		_gsl_accent.append(spec["accent"] as Color)
+		_gsl_radius.append(float(spec["radius"]))
+		var does_pulse: bool = bool(spec["pulse"])
+		_gsl_pulse.append(1 if does_pulse else 0)
+		if does_pulse:
+			_gsl_has_pulsing_pins = true
+		_gsl_style.append(int(spec["style"]))
+		_gsl_tex.append(_gsl_icon(str(spec["icon"])))
+		_gsl_badge.append(str(spec["badge"]))
+		_gsl_pins.append({
+			"lens_id": lens_id,
+			"place_id": pid,
+			"place_name": place_name,
+			"pin_kind": pin_kind,
+			"ref_id": ref_id,
+			"label": lbl,
+			"score": score,
+			"count": cnt,
+			"status": status_s,
+			"tile": Vector2i(int(floor(tile_v2.x)), int(floor(tile_v2.y))) if has_tile else Vector2i(-1, -1),
+			"has_tile": has_tile,
+		})
+
+	# For sect_realms, fill sibling wilderness provinces sharing the same region so political territory shading is contiguous.
+	if lens_id == MODE_SECT_REALMS and not region_colours.is_empty() and not _prov_region.is_empty():
+		for pid_k in _prov_region:
+			var prov_i: int = int(pid_k)
+			if prov_i > 0 and not prov_colours.has(prov_i):
+				var reg_i: int = int(_prov_region[pid_k])
+				if region_colours.has(reg_i):
+					prov_colours[prov_i] = region_colours[reg_i]
+
+	_bake_grand_sim_tint(prov_colours, region_colours)
+
+	if _gsl_has_pulsing_pins and not is_reduced_motion_active():
+		set_process(true)
+	else:
+		_gsl_pulse_phase = 0.0
+		_gsl_pulse_accum = 0.0
+
+
+func _bake_grand_sim_tint(prov_colours: Dictionary, region_colours: Dictionary) -> void:
+	if _grid_size.x <= 0 or _grid_size.y <= 0:
+		_prov_tint = null
+		return
+	var w: int = _grid_size.x
+	var h: int = _grid_size.y
+	if not _prov_ids.is_empty() and not prov_colours.is_empty():
+		var data := PackedByteArray()
+		data.resize(w * h * 4)
+		for i in w * h:
+			var id: int = _prov_ids.decode_u16(i * 2)
+			if id > 0 and prov_colours.has(id):
+				var c: Color = prov_colours[id] as Color
+				data[i * 4] = c.r8
+				data[i * 4 + 1] = c.g8
+				data[i * 4 + 2] = c.b8
+				data[i * 4 + 3] = c.a8
+		_prov_tint = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
+		return
+	if not _regn.is_empty() and not region_colours.is_empty():
+		var rdata := PackedByteArray()
+		rdata.resize(w * h * 4)
+		for i in w * h:
+			var rid: int = _regn[i]
+			if rid > 0 and region_colours.has(rid):
+				var rc: Color = region_colours[rid] as Color
+				rdata[i * 4] = rc.r8
+				rdata[i * 4 + 1] = rc.g8
+				rdata[i * 4 + 2] = rc.b8
+				rdata[i * 4 + 3] = rc.a8
+		_prov_tint = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, rdata))
+		return
+	_prov_tint = null
+
+
+func _gsl_pin_visual_spec(
+	lens_id: String,
+	pin_kind: String,
+	status_s: String,
+	tint_c: Color,
+	score: float,
+	lbl: String,
+	cnt: int,
+	cb_on: bool
+) -> Dictionary:
+	match lens_id:
+		MODE_SECT_REALMS:
+			if pin_kind == "great_power":
+				var rank_tag: String = ""
+				var icon_p: String = _GSL_ICON_GREAT_POWER
+				if lbl.begins_with("#"):
+					var sp_idx: int = lbl.find(" ")
+					rank_tag = lbl.substr(0, sp_idx) if sp_idx > 0 else lbl.substr(0, mini(lbl.length(), 3))
+					if rank_tag == "#1":
+						icon_p = _GSL_ICON_GREAT_POWER_1
+					elif rank_tag == "#2":
+						icon_p = _GSL_ICON_GREAT_POWER_2
+					elif rank_tag == "#3":
+						icon_p = _GSL_ICON_GREAT_POWER_3
+				return {
+					"style": _GSL_STYLE_MEDALLION,
+					"fill": Color("#2A1A12", 0.94),
+					"ring": Color("#E8C166", 0.98),
+					"accent": Color("#C9A25A", 0.92),
+					"radius": 17.5,
+					"pulse": false,
+					"icon": icon_p,
+					"badge": rank_tag,
+				}
+			return {
+				"style": _GSL_STYLE_MEDALLION,
+				"fill": Color("#24160F", 0.90),
+				"ring": Color("#C9A25A", 0.88),
+				"accent": Color(tint_c.r, tint_c.g, tint_c.b, 0.88),
+				"radius": 13.0,
+				"pulse": false,
+				"icon": _GSL_ICON_SECT_SEAT,
+				"badge": "",
+			}
+		MODE_LIVE_DRAMAS:
+			if pin_kind == "arc" or pin_kind == "active_arc":
+				var climax: bool = score >= 0.95
+				var ring_c: Color = Color("#D55E00", 0.98) if cb_on else Color("#C93B2B", 0.98)
+				return {
+					"style": _GSL_STYLE_HOTSPOT,
+					"fill": Color("#1E1512", 0.92),
+					"ring": ring_c,
+					"accent": Color("#F5D78E", 0.92) if climax else Color(ring_c.r, ring_c.g, ring_c.b, 0.72),
+					"radius": 17.0 if climax else 15.5,
+					"pulse": true,
+					"icon": _GSL_ICON_ARC_CLIMAX if climax else _GSL_ICON_ARC,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			if pin_kind == "duel_hotspot" or pin_kind == "duel":
+				var d_ring: Color = Color("#E69F00", 0.98) if cb_on else Color("#D48A1E", 0.98)
+				return {
+					"style": _GSL_STYLE_HOTSPOT,
+					"fill": Color("#24190E", 0.94),
+					"ring": d_ring,
+					"accent": Color("#F5D78E", 0.90),
+					"radius": 16.0,
+					"pulse": true,
+					"icon": _GSL_ICON_ARC,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			if pin_kind == "war":
+				var w_ring: Color = Color("#D55E00", 0.98) if cb_on else Color("#84191B", 0.98)
+				return {
+					"style": _GSL_STYLE_HOTSPOT,
+					"fill": Color("#221110", 0.94),
+					"ring": w_ring,
+					"accent": Color("#E8C166", 0.88),
+					"radius": 16.5,
+					"pulse": true,
+					"icon": _GSL_ICON_WAR,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			# milestone / active_milestone
+			var m_ring: Color = Color("#0072B2", 0.96) if cb_on else Color("#1D6FA5", 0.96)
+			return {
+				"style": _GSL_STYLE_HOTSPOT,
+				"fill": Color("#121D26", 0.90),
+				"ring": m_ring,
+				"accent": Color("#A8D4EE", 0.82),
+				"radius": 14.0,
+				"pulse": false,
+				"icon": _GSL_ICON_MILESTONE,
+				"badge": str(cnt) if cnt > 1 else "",
+			}
+		MODE_TITANS_RELICS:
+			if pin_kind == "ht_titan" or pin_kind == "soul_formation_titan":
+				var ht_ring: Color = Color("#E69F00", 0.98) if cb_on else Color("#D48A1E", 0.98)
+				return {
+					"style": _GSL_STYLE_TITAN_BEACON,
+					"fill": Color("#24190E", 0.94),
+					"ring": ht_ring,
+					"accent": Color("#F2CE72", 0.94),
+					"radius": 17.5,
+					"pulse": true,
+					"icon": _GSL_ICON_HT_TITAN,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			if pin_kind == "na_titan" or pin_kind == "nascent_soul":
+				var na_ring: Color = Color("#CC79A7", 0.96) if cb_on else Color("#6E4898", 0.96)
+				return {
+					"style": _GSL_STYLE_TITAN_BEACON,
+					"fill": Color("#1E1529", 0.92),
+					"ring": na_ring,
+					"accent": Color("#C9A25A", 0.85),
+					"radius": 15.0,
+					"pulse": false,
+					"icon": _GSL_ICON_NA_TITAN,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			# legendary_relic / relic_lure
+			var is_lure: bool = score >= 0.85 or pin_kind == "relic_lure"
+			var rel_ring: Color = Color("#009E73", 0.98) if cb_on else Color("#1E8E68", 0.98)
+			return {
+				"style": _GSL_STYLE_RELIC_DIAMOND,
+				"fill": Color("#12241E", 0.94),
+				"ring": rel_ring,
+				"accent": Color("#F0CC70", 0.96),
+				"radius": 16.5 if is_lure else 14.5,
+				"pulse": is_lure,
+				"icon": _GSL_ICON_RELIC,
+				"badge": str(cnt) if cnt > 1 else "",
+			}
+		MODE_LEGACY_RUINS:
+			if pin_kind == "lineage_seat":
+				var l_ring: Color = Color("#56B4E9", 0.96) if cb_on else Color("#247BA0", 0.96)
+				return {
+					"style": _GSL_STYLE_LINEAGE_CREST,
+					"fill": Color("#11212A", 0.92),
+					"ring": l_ring,
+					"accent": Color("#E8C166", 0.94),
+					"radius": 15.0,
+					"pulse": false,
+					"icon": _GSL_ICON_LINEAGE,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			if status_s == "scarred_landmark" or pin_kind == "scarred_landmark":
+				var sc_ring: Color = Color("#F0E442", 0.96) if cb_on else Color("#8E6B3E", 0.96)
+				return {
+					"style": _GSL_STYLE_SCARRED_SIGIL,
+					"fill": Color("#261B12", 0.92),
+					"ring": sc_ring,
+					"accent": Color("#C9A25A", 0.92),
+					"radius": 15.0,
+					"pulse": false,
+					"icon": _GSL_ICON_SCARRED,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			# permanent ruin ("ruined" / "permanent_ruin")
+			var ru_ring: Color = Color("#D55E00", 0.96) if cb_on else Color("#84191B", 0.96)
+			return {
+				"style": _GSL_STYLE_RUIN_SIGIL,
+				"fill": Color("#241213", 0.94),
+				"ring": ru_ring,
+				"accent": Color("#A89178", 0.90),
+				"radius": 16.0,
+				"pulse": false,
+				"icon": _GSL_ICON_RUIN,
+				"badge": str(cnt) if cnt > 1 else "",
+			}
+	return {
+		"style": _GSL_STYLE_MEDALLION,
+		"fill": Color("#2A1A12", 0.92),
+		"ring": Color("#C9A25A", 0.92),
+		"accent": tint_c,
+		"radius": 14.0,
+		"pulse": false,
+		"icon": _GSL_ICON_SECT_SEAT,
+		"badge": "",
+	}
+
+
+func _gsl_pin_kind_label(pin_kind: String, status_s: String, tint_c: Color) -> String:
+	match pin_kind:
+		"great_power":
+			return _gsl_l10n("pin_great_power", "Great Power Seat")
+		"sect_seat":
+			return _gsl_l10n("pin_sect_seat", "Sect Seat")
+		"arc", "active_arc":
+			return _gsl_l10n("ui.map_lens.legend.active_arc", "Active Drama Arc")
+		"duel_hotspot", "duel":
+			return _gsl_l10n("ui.map_lens.legend.duel_hotspot", "Duel Hotspot")
+		"war":
+			return _gsl_l10n("pin_war", "Active Sect War Front")
+		"milestone", "active_milestone":
+			return _gsl_l10n("ui.map_lens.legend.active_milestone", "Active Ambition")
+		"ht_titan", "soul_formation_titan":
+			return _gsl_l10n("ui.map_lens.legend.soul_formation_titan", "Deity Transformation Titan")
+		"na_titan", "nascent_soul":
+			return _gsl_l10n("ui.map_lens.legend.nascent_soul", "Nascent Soul")
+		"relic", "legendary_relic":
+			return _gsl_l10n("ui.map_lens.legend.legendary_relic", "Legendary Relic")
+		"relic_lure":
+			return _gsl_l10n("ui.map_lens.legend.relic_lure", "Relic Lure")
+		"ruin", "permanent_ruin":
+			if (
+				status_s == "scarred_landmark"
+				or tint_c.is_equal_approx(Color("#8E6B3E"))
+				or tint_c.is_equal_approx(Color("#F0E442"))
+				or tint_c.is_equal_approx(Color("#6B4C2A"))
+			):
+				return _gsl_l10n("ui.map_lens.legend.scarred_landmark", "Scarred Landmark")
+			return _gsl_l10n("ui.map_lens.legend.permanent_ruin", "Permanent Ruin")
+		"scarred_landmark":
+			return _gsl_l10n("ui.map_lens.legend.scarred_landmark", "Scarred Landmark")
+		"lineage_seat":
+			return _gsl_l10n("ui.map_lens.legend.lineage_seat", "Dao Lineage Seat")
+	return ""
+
+
+func _strategic_lens_pin_index_at(local_pos: Vector2) -> int:
+	if _gsl_pins.is_empty():
+		return -1
+	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
+	var nw_s: float = lerpf(0.92, 1.16, near_weight())
+	var best_idx: int = -1
+	var best_dist_sq: float = INF
+	var min_hit_r: float = LENS_PIN_MIN_HIT_LAYOUT_PX * 0.5
+	for i in _gsl_pins.size():
+		if _gsl_has_tile[i] == 0:
+			continue
+		var pos: Vector2 = org + _gsl_tile[i] * sc
+		var hit_r: float = maxf(min_hit_r, _gsl_radius[i] * nw_s + 2.0)
+		var d2: float = local_pos.distance_squared_to(pos)
+		if d2 <= hit_r * hit_r and d2 < best_dist_sq:
+			best_dist_sq = d2
+			best_idx = i
+	return best_idx
+
+
+func _lens_pin_hover_tooltip(pin: Dictionary) -> Dictionary:
+	var lid: String = str(pin.get("lens_id", _province_mode))
+	var pid: String = str(pin.get("place_id", ""))
+	var pkind: String = str(pin.get("pin_kind", ""))
+	var status_s: String = str(pin.get("status", ""))
+	var lbl: String = str(pin.get("label", ""))
+	var pname: String = str(pin.get("place_name", pid))
+	var cnt: int = int(pin.get("count", 1))
+	var kind_lbl: String = _gsl_pin_kind_label(pkind, status_s, Color.WHITE)
+	var lines: Array[String] = []
+	if pname != "" and pname != lbl:
+		lines.append(pname)
+	if cnt > 1:
+		lines.append(_gsl_l10n("pin_count_hint", "{count} active markers").replace("{count}", str(cnt)))
+	lines.append(_gsl_l10n("click_inspect_hint", "Click marker to inspect"))
+	return {
+		"id": "gsl_pin:%s:%s" % [lid, pid],
+		"title": lbl if lbl != "" else pname,
+		"fact": kind_lbl,
+		"lines": lines,
+	}
 
 
 ## Sets optional dashed trade / war-severed links for the active strategic lens (`T2-05`).
@@ -4473,6 +5157,147 @@ func _draw_lens_overlays() -> void:
 				fs,
 				Color("#F5E8C8")
 			)
+	if not _gsl_pins.is_empty():
+		_draw_grand_sim_lens_pins(font, sc, org, view)
+
+
+## Draws pre-cached Grand-Sim v2 strategic lens pins with ZERO per-frame heap allocations.
+func _draw_grand_sim_lens_pins(font: Font, sc: float, org: Vector2, view: Rect2) -> void:
+	var n: int = _gsl_pins.size()
+	if n == 0:
+		return
+	var nw_scale: float = lerpf(0.92, 1.16, near_weight())
+	var rm_active: bool = is_reduced_motion_active()
+	var pulse_wave: float = 0.0 if rm_active else (0.5 + 0.5 * sin(_gsl_pulse_phase))
+	var ink_outer := Color(0.11, 0.07, 0.05, 0.92)
+	var bone_hi := Color("#E8D9B5", 0.96)
+	var pill_bg := Color(0.14, 0.09, 0.06, 0.92)
+	var pill_fg := Color("#FFF4D8", 1.0)
+	for i in n:
+		if _gsl_has_tile[i] == 0:
+			continue
+		var pos: Vector2 = org + _gsl_tile[i] * sc
+		if not view.has_point(pos):
+			continue
+		var rad: float = _gsl_radius[i] * nw_scale
+		var fill_c: Color = _gsl_fill[i]
+		var ring_c: Color = _gsl_ring[i]
+		var acc_c: Color = _gsl_accent[i]
+		var style_k: int = _gsl_style[i]
+		var does_pulse: bool = _gsl_pulse[i] == 1
+		var hovered: bool = i == _hover_lens_pin_idx
+
+		# Style-specific outer halo / geometric ornament (zero allocations)
+		if style_k == _GSL_STYLE_MEDALLION:
+			draw_circle(pos, rad + 3.0, Color(ring_c.r, ring_c.g, ring_c.b, 0.24))
+			draw_arc(pos, rad + 3.0, 0.0, TAU, 28, acc_c, 1.4, true)
+			if rad >= 15.0:
+				var sp_in: float = rad + 1.5
+				var sp_out: float = rad + 5.5
+				draw_line(pos + Vector2(0.0, -sp_in), pos + Vector2(0.0, -sp_out), ring_c, 1.8, true)
+				draw_line(pos + Vector2(0.0, sp_in), pos + Vector2(0.0, sp_out), ring_c, 1.8, true)
+				draw_line(pos + Vector2(-sp_in, 0.0), pos + Vector2(-sp_out, 0.0), ring_c, 1.8, true)
+				draw_line(pos + Vector2(sp_in, 0.0), pos + Vector2(sp_out, 0.0), ring_c, 1.8, true)
+			draw_circle(pos, rad + 1.5, ink_outer)
+			draw_circle(pos, rad, fill_c)
+			draw_arc(pos, rad, 0.0, TAU, 28, ring_c, 2.2, true)
+		elif style_k == _GSL_STYLE_HOTSPOT:
+			if does_pulse and not rm_active:
+				var p_rad: float = rad + 3.0 + pulse_wave * 8.0
+				var p_alpha: float = (1.0 - pulse_wave * 0.65) * 0.78
+				draw_arc(pos, p_rad, 0.0, TAU, 28, Color(ring_c.r, ring_c.g, ring_c.b, p_alpha), 2.0, true)
+				draw_circle(pos, rad + 2.5, Color(ring_c.r, ring_c.g, ring_c.b, 0.16 + pulse_wave * 0.10))
+			else:
+				draw_circle(pos, rad + 3.5, Color(ring_c.r, ring_c.g, ring_c.b, 0.20))
+				draw_arc(pos, rad + 4.5, 0.0, TAU, 28, Color(ring_c.r, ring_c.g, ring_c.b, 0.62), 1.6, true)
+			draw_circle(pos, rad + 1.5, ink_outer)
+			draw_circle(pos, rad, fill_c)
+			draw_arc(pos, rad, 0.0, TAU, 28, ring_c, 2.2, true)
+			draw_arc(pos, rad - 2.6, 0.0, TAU, 24, acc_c, 1.1, true)
+		elif style_k == _GSL_STYLE_TITAN_BEACON:
+			var ray_ext: float = 5.0 + (pulse_wave * 3.0 if (does_pulse and not rm_active) else 0.0)
+			var r_in: float = rad + 1.0
+			var r_out: float = rad + ray_ext
+			var d_in: float = r_in * 0.7071
+			var d_out: float = (rad + ray_ext * 0.75) * 0.7071
+			draw_circle(pos, rad + 4.0, Color(ring_c.r, ring_c.g, ring_c.b, 0.22))
+			draw_line(pos + Vector2(0.0, -r_in), pos + Vector2(0.0, -r_out), ring_c, 2.0, true)
+			draw_line(pos + Vector2(0.0, r_in), pos + Vector2(0.0, r_out), ring_c, 2.0, true)
+			draw_line(pos + Vector2(-r_in, 0.0), pos + Vector2(-r_out, 0.0), ring_c, 2.0, true)
+			draw_line(pos + Vector2(r_in, 0.0), pos + Vector2(r_out, 0.0), ring_c, 2.0, true)
+			draw_line(pos + Vector2(-d_in, -d_in), pos + Vector2(-d_out, -d_out), acc_c, 1.5, true)
+			draw_line(pos + Vector2(d_in, -d_in), pos + Vector2(d_out, -d_out), acc_c, 1.5, true)
+			draw_line(pos + Vector2(-d_in, d_in), pos + Vector2(-d_out, d_out), acc_c, 1.5, true)
+			draw_line(pos + Vector2(d_in, d_in), pos + Vector2(d_out, d_out), acc_c, 1.5, true)
+			draw_circle(pos, rad + 1.5, ink_outer)
+			draw_circle(pos, rad, fill_c)
+			draw_arc(pos, rad, 0.0, TAU, 28, ring_c, 2.2, true)
+		elif style_k == _GSL_STYLE_RELIC_DIAMOND:
+			var dm: float = rad + 4.5 + (pulse_wave * 3.0 if (does_pulse and not rm_active) else 0.0)
+			var p_top := pos + Vector2(0.0, -dm)
+			var p_right := pos + Vector2(dm, 0.0)
+			var p_bot := pos + Vector2(0.0, dm)
+			var p_left := pos + Vector2(-dm, 0.0)
+			draw_circle(pos, rad + 3.0, Color(ring_c.r, ring_c.g, ring_c.b, 0.22))
+			draw_line(p_top, p_right, ring_c, 2.0, true)
+			draw_line(p_right, p_bot, ring_c, 2.0, true)
+			draw_line(p_bot, p_left, ring_c, 2.0, true)
+			draw_line(p_left, p_top, ring_c, 2.0, true)
+			draw_circle(pos, rad + 1.0, ink_outer)
+			draw_circle(pos, rad - 0.5, fill_c)
+			draw_arc(pos, rad - 0.5, 0.0, TAU, 24, acc_c, 1.8, true)
+		elif style_k == _GSL_STYLE_RUIN_SIGIL:
+			draw_circle(pos, rad + 2.5, Color(ring_c.r, ring_c.g, ring_c.b, 0.18))
+			draw_circle(pos, rad + 1.5, ink_outer)
+			draw_circle(pos, rad, fill_c)
+			# Broken-stone 3-arc perimeter signifying Permanent Ruin
+			draw_arc(pos, rad, 0.25, 1.85, 10, ring_c, 2.2, true)
+			draw_arc(pos, rad, 2.35, 3.95, 10, ring_c, 2.2, true)
+			draw_arc(pos, rad, 4.45, 6.05, 10, acc_c, 2.2, true)
+			draw_arc(pos, rad + 3.5, 0.5, 2.1, 8, Color(acc_c.r, acc_c.g, acc_c.b, 0.65), 1.2, true)
+			draw_arc(pos, rad + 3.5, 3.6, 5.2, 8, Color(acc_c.r, acc_c.g, acc_c.b, 0.65), 1.2, true)
+		elif style_k == _GSL_STYLE_SCARRED_SIGIL:
+			draw_circle(pos, rad + 2.5, Color(ring_c.r, ring_c.g, ring_c.b, 0.20))
+			draw_circle(pos, rad + 1.5, ink_outer)
+			draw_circle(pos, rad, fill_c)
+			# Opposing amber-ochre arcs signifying Scarred Landmark (market still open)
+			draw_arc(pos, rad, -0.35, 2.45, 14, ring_c, 2.2, true)
+			draw_arc(pos, rad, 2.80, 5.60, 14, acc_c, 2.2, true)
+		else:
+			# Ancestral Dao Lineage crest (emerald + gold double rim + corner ticks)
+			draw_circle(pos, rad + 3.0, Color(ring_c.r, ring_c.g, ring_c.b, 0.20))
+			draw_circle(pos, rad + 1.5, ink_outer)
+			draw_circle(pos, rad, fill_c)
+			draw_arc(pos, rad, 0.0, TAU, 28, ring_c, 2.2, true)
+			draw_arc(pos, rad - 2.6, 0.0, TAU, 24, acc_c, 1.3, true)
+
+		# Centered painted icon texture (`assets/icons/ui/`)
+		var tex: Texture2D = _gsl_tex[i]
+		if tex != null:
+			var icon_side: float = rad * 1.26
+			draw_texture_rect(
+				tex,
+				Rect2(pos.x - icon_side * 0.5, pos.y - icon_side * 0.5, icon_side, icon_side),
+				false,
+				Color.WHITE
+			)
+
+		# Unified Art Bible §7.12 hover ring
+		if hovered:
+			draw_arc(pos, rad + 4.5, 0.0, TAU, 28, bone_hi, 2.0, true)
+			draw_arc(pos, rad + 2.6, 0.0, TAU, 28, ink_outer, 1.4, true)
+
+		# Compact rank/count pill (`#1..#6` or stack count)
+		var btxt: String = _gsl_badge[i]
+		if btxt != "" and font != null:
+			var fs_b: int = 10
+			var tw_b: float = font.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs_b).x
+			var pw_b: float = tw_b + 8.0
+			var ph_b: float = 15.0
+			var br := Rect2(pos.x - pw_b * 0.5, pos.y - rad - ph_b - 2.0, pw_b, ph_b)
+			draw_rect(br, pill_bg, true)
+			draw_rect(br, ring_c, false, 1.0)
+			draw_string(font, Vector2(br.position.x + 4.0, br.position.y + 11.5), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs_b, pill_fg)
 
 
 func _clear_province_goods() -> void:
@@ -5013,7 +5838,7 @@ func _region_under(pos: Vector2) -> int:
 func _update_cursor_shape() -> void:
 	if _dragging:
 		mouse_default_cursor_shape = Control.CURSOR_DRAG
-	elif _hover_id != "" or _hover_traveler_idx >= 0:
+	elif _hover_id != "" or _hover_traveler_idx >= 0 or _hover_lens_pin_idx >= 0:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -5072,11 +5897,22 @@ func _gui_input(event: InputEvent) -> void:
 						_activate_traveler_cluster(trav_idx)
 					else:
 						close_traveler_cluster_picker()
-						var p: Dictionary = _place_at(mb.position)
-						if not p.is_empty():
-							place_clicked.emit(str(p.id))
-						elif province_at(mb.position) > 0:
-							province_clicked.emit(province_at(mb.position))
+						var lp_idx: int = _strategic_lens_pin_index_at(mb.position)
+						if lp_idx >= 0:
+							var lp_d: Dictionary = _gsl_pins[lp_idx].duplicate(true)
+							strategic_lens_pin_clicked.emit(
+								str(lp_d.get("lens_id", _province_mode)),
+								str(lp_d.get("place_id", "")),
+								str(lp_d.get("pin_kind", "")),
+								str(lp_d.get("ref_id", "")),
+								lp_d
+							)
+						else:
+							var p: Dictionary = _place_at(mb.position)
+							if not p.is_empty():
+								place_clicked.emit(str(p.id))
+							elif province_at(mb.position) > 0:
+								province_clicked.emit(province_at(mb.position))
 				_pressed = false
 				_dragging = false
 				_update_cursor_shape()
@@ -5130,6 +5966,19 @@ func _gui_input(event: InputEvent) -> void:
 			_hover_traveler_sig = ""
 			if _alive != null:
 				_alive.set_traveler_interaction_state(-1, _focus_traveler_idx)
+		var lp_hover: int = _strategic_lens_pin_index_at(mm.position)
+		if lp_hover >= 0:
+			if lp_hover != _hover_lens_pin_idx or _hover_id != "" or _hover_region != 0 or left_traveler:
+				_hover_lens_pin_idx = lp_hover
+				_hover_id = ""
+				_hover_region = 0
+				_update_cursor_shape()
+				TooltipLayer.set_tip(self, _lens_pin_hover_tooltip(_gsl_pins[lp_hover]))
+				queue_redraw()
+			return
+		var left_lens_pin: bool = _hover_lens_pin_idx >= 0
+		if left_lens_pin:
+			_hover_lens_pin_idx = -1
 		var p: Dictionary = _place_at(mm.position)
 		var id: String = str(p.get("id", ""))
 		var prov_mode_on: bool = _province_mode != MODE_TERRAIN
@@ -5139,7 +5988,7 @@ func _gui_input(event: InputEvent) -> void:
 			if prov > 0
 			else (0 if id != "" or near_weight() >= 0.5 or prov_mode_on else _region_under(mm.position))
 		)
-		if left_traveler or id != _hover_id or reg != _hover_region:
+		if left_traveler or left_lens_pin or id != _hover_id or reg != _hover_region:
 			_hover_id = id
 			_hover_region = reg
 			_update_cursor_shape()

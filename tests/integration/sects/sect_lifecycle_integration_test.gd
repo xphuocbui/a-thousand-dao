@@ -63,6 +63,11 @@ func test_multi_season_sect_lifecycle_dials_wars_deaths_admission_and_works() ->
 		s["dials"]["tax"] = 0
 		for o in s.attitude.keys():
 			s["attitude"][o] = -80.0
+	# Clear the initial Y1200 Great Compact peace dampener so belligerent great sects declare war within 10 seasons.
+	var w_led_lc: Dictionary = db.get_record("world", WorldLedgers.WORLD_ID)
+	if not w_led_lc.is_empty():
+		w_led_lc["active_era_id"] = ""
+		db.put("world", w_led_lc)
 
 	var ticker := WorldTicker.new(gd, db, BuildGenerator.new(gd, TestFixtures.tree(), db))
 	var total_war_deaths: int = 0

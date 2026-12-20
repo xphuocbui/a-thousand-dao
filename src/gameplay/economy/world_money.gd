@@ -167,8 +167,10 @@ static func _flush_deferred_purses(db: WorldDB, idx: Dictionary, deferred_head_p
 		if not miss_res.is_empty():
 			used_native_flush = true
 			final_purses_out = miss_res.purses
-			for ci in miss_res.changed_indices as PackedInt32Array:
-				(s_recs[ci] as Dictionary)["linh_thach"] = final_purses_out[ci]
+			var ch_idxs: PackedInt32Array = miss_res.changed_indices as PackedInt32Array
+			if not _WorldSimBackend.apply_purse_writes_batch(s_recs, final_purses_out, ch_idxs):
+				for ci in ch_idxs:
+					(s_recs[ci] as Dictionary)["linh_thach"] = final_purses_out[ci]
 	if not used_native_flush:
 		if idx.has("miss_pay_s5"):
 			var mp_s5: PackedFloat64Array = idx.miss_pay_s5
@@ -215,9 +217,17 @@ static func _flush_deferred_purses(db: WorldDB, idx: Dictionary, deferred_head_p
 			idx["head_purse_updates"] = head_upd
 		else:
 			idx.erase("head_purse_updates")
+		if db.is_agency_native_ready() and idx.has("soa_slot"):
+			_WorldSimBackend.sync_agency_purses_from_s7(
+				db.get_instance_id(), idx["soa_slot"] as PackedInt32Array, final_purses_out, head_upd
+			)
+		elif db.is_agency_native_ready():
+			db.mark_all_ag_purses_dirty()
 	else:
 		idx.erase("final_purses")
 		idx.erase("head_purse_updates")
+		if db.is_agency_native_ready():
+			db.mark_all_ag_purses_dirty()
 	for k in ["soa_purses", "soa_old_purses", "soa_alive_mask", "miss_pay_s5"]:
 		idx.erase(k)
 
@@ -685,6 +695,13 @@ static func _stipends_commons_baskets(
 			if check_dead:
 				alive_mask = _soa_alive_buf
 				_soa_alive_buf = PackedByteArray()
+			var nat_gp: Dictionary = _WorldSimBackend.gather_money_old_purses(
+				soa_recs, soa_old_purses, alive_mask, check_dead, has_lt_key
+			)
+			if not nat_gp.is_empty():
+				soa_old_purses = nat_gp["old_purses"] as PackedFloat64Array
+				alive_mask = nat_gp["alive_mask"] as PackedByteArray
+			elif check_dead:
 				if alive_mask.size() != n_npc:
 					alive_mask.resize(n_npc)
 				for i in n_npc:
@@ -710,7 +727,7 @@ static func _stipends_commons_baskets(
 					if insolvent_left.has(sect_ids[si]):
 						_scb_insolv_left_buf[si] = float(insolvent_left[sect_ids[si]])
 				insolv_left_arr = _scb_insolv_left_buf
-			var use_econ_cache_native: bool = use_econ_soa and m_comm_abundant and safe_fast_math
+			var use_econ_cache_native: bool = use_econ_soa and safe_fast_math
 			var cpp_res: Dictionary = (
 				_WorldSimBackend
 				. step_money_npcs(

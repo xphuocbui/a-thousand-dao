@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "character_finder",
+  "records": {
+    "window_title": {
+      "text": "Nhân Vật Lục"
+    },
+    "window_subtitle": {
+      "text": "{count} tu sĩ"
+    },
+    "search_placeholder": {
+      "text": "Tìm tên, tông môn, địa danh..."
+    },
+    "search_a11y": {
+      "text": "Tìm tu sĩ theo tên, tông môn hoặc địa danh"
+    },
+    "living_only_label": {
+      "text": "Chỉ người sống"
+    },
+    "living_only_tip": {
+      "text": "Ẩn các tu sĩ đã vẫn lạc khỏi danh lục"
+    },
+    "realm_filter_all": {
+      "text": "Mọi cảnh giới"
+    },
+    "realm_filter_a11y": {
+      "text": "Lọc theo cảnh giới tu luyện"
+    },
+    "realm_0": {
+      "text": "Luyện Khí"
+    },
+    "realm_1": {
+      "text": "Trúc Cơ"
+    },
+    "realm_2": {
+      "text": "Kết Đan"
+    },
+    "realm_3": {
+      "text": "Nguyên Anh"
+    },
+    "realm_4": {
+      "text": "Hóa Thần"
+    },
+    "realm_short_0": {
+      "text": "LK"
+    },
+    "realm_short_1": {
+      "text": "TC"
+    },
+    "realm_short_2": {
+      "text": "KĐ"
+    },
+    "realm_short_3": {
+      "text": "NA"
+    },
+    "realm_short_4": {
+      "text": "HT"
+    },
+    "stage_0": {
+      "text": "Sơ kỳ"
+    },
+    "stage_1": {
+      "text": "Trung kỳ"
+    },
+    "stage_2": {
+      "text": "Hậu kỳ"
+    },
+    "stage_3": {
+      "text": "Đại viên mãn"
+    },
+    "realm_stage_fmt": {
+      "text": "{realm} {stage}"
+    },
+    "sect_filter_all": {
+      "text": "Mọi tông môn"
+    },
+    "sect_filter_loose": {
+      "text": "Tán Tu"
+    },
+    "sect_filter_a11y": {
+      "text": "Lọc theo tông môn"
+    },
+    "sort_a11y": {
+      "text": "Sắp xếp danh lục tu sĩ"
+    },
+    "sort_realm_power": {
+      "text": "Cảnh giới & Thực lực"
+    },
+    "sort_age": {
+      "text": "Tuổi tác"
+    },
+    "sort_memories": {
+      "text": "Ký ức"
+    },
+    "sort_name": {
+      "text": "Danh tính"
+    },
+    "preset_top_titans": {
+      "text": "Đại Năng Đỉnh Cao"
+    },
+    "preset_top_titans_tip": {
+      "text": "Các bậc Hóa Thần, Nguyên Anh và cường giả hàng đầu khắp đại lục"
+    },
+    "preset_rising_prodigies": {
+      "text": "Thiên Kiêu Trẻ Tuổi"
+    },
+    "preset_rising_prodigies_tip": {
+      "text": "Những thiên kiêu trẻ tuổi tiến cảnh nhanh vượt bậc so với tuổi đời"
+    },
+    "preset_in_active_drama": {
+      "text": "Trong Vòng Biến Cục"
+    },
+    "preset_in_active_drama_tip": {
+      "text": "Các tu sĩ đang góp mặt trong biến cục nổi bật hoặc tâm nguyện cá nhân"
+    },
+    "preset_free_agents": {
+      "text": "Tán Tu / Chưa Đạo Lữ"
+    },
+    "preset_free_agents_tip": {
+      "text": "Tán tu tự do và các tu sĩ chưa kết đạo lữ"
+    },
+    "match_range": {
+      "text": "{from}–{to} trên {total}"
+    },
+    "match_zero": {
+      "text": "0 kết quả"
+    },
+    "col_name": {
+      "text": "Tu sĩ"
+    },
+    "col_realm": {
+      "text": "Cảnh giới"
+    },
+    "col_sect": {
+      "text": "Tông môn"
+    },
+    "col_age": {
+      "text": "Tuổi / Thọ"
+    },
+    "col_arc": {
+      "text": "Biến cục / Tâm nguyện"
+    },
+    "col_memories": {
+      "text": "Ký ức"
+    },
+    "col_actions": {
+      "text": "Tác vụ"
+    },
+    "loose_sect": {
+      "text": "Tán Tu"
+    },
+    "fallen_tag": {
+      "text": "Đã mất"
+    },
+    "arc_none": {
+      "text": "Bình lặng"
+    },
+    "age_span_fmt": {
+      "text": "{age}/{lifespan}"
+    },
+    "mem_count_tip": {
+      "text": "{count} ký ức cuộc đời được lưu lại"
+    },
+    "btn_watch": {
+      "text": "Theo dõi"
+    },
+    "btn_watched": {
+      "text": "Đang dõi"
+    },
+    "btn_watch_short": {
+      "text": "D"
+    },
+    "btn_watch_tip": {
+      "text": "Bật hoặc tắt theo dõi {name} trong Danh sách Quan sát"
+    },
+    "btn_locate": {
+      "text": "Định vị"
+    },
+    "btn_locate_short": {
+      "text": "V"
+    },
+    "btn_locate_tip": {
+      "text": "Đưa góc nhìn bản đồ tới {name} tại {place}"
+    },
+    "btn_locate_tip_no_place": {
+      "text": "Đưa góc nhìn bản đồ tới {name}"
+    },
+    "btn_intervene": {
+      "text": "Can thiệp"
+    },
+    "btn_intervene_short": {
+      "text": "C"
+    },
+    "btn_intervene_tip": {
+      "text": "Mở bảng can thiệp Thiên Đạo cho {name}"
+    },
+    "btn_prev": {
+      "text": "Trước"
+    },
+    "btn_next": {
+      "text": "Sau"
+    },
+    "page_label": {
+      "text": "Trang {page} / {pages}"
+    },
+    "page_label_empty": {
+      "text": "Trang 0 / 0"
+    },
+    "empty_results": {
+      "text": "Không tìm thấy tu sĩ nào phù hợp với bộ lọc hiện tại."
+    },
+    "row_a11y": {
+      "text": "{name}, {realm}, {sect}, {age} trên {lifespan} tuổi"
+    },
+    "row_tip_fact": {
+      "text": "{realm} · {sect} · {age}/{lifespan}"
+    },
+    "row_tip_summary": {
+      "text": "Vị trí: {place} · Ký ức: {memories}"
+    },
+    "compact_sub_fmt": {
+      "text": "{realm} · {sect} · {age}/{lifespan}"
+    },
+    "compact_sub_arc_fmt": {
+      "text": "{arc} · {memories_lbl}: {memories}"
+    },
+    "unknown_place": {
+      "text": "Chưa rõ vị trí"
+    },
+    "busy_tip": {
+      "text": "Đang hoàn tất mùa hiện tại..."
+    },
+    "mortal_watch_locked_tip": {
+      "text": "Theo dõi danh sách chỉ khả dụng trong chế độ Quan Sát hoặc Thiên Đạo."
+    }
+  }
+}

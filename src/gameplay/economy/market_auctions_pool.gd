@@ -1337,17 +1337,55 @@ static func regional_bidder_pool_ctx(
 	if not bool(pool_ctx.get("built", false)) or (need_full and bool(pool_ctx.get("partial", false))):
 		var wanted_v: Variant = pool_ctx.get("wanted_regs", null) if not need_full else null
 		if wanted_v is Dictionary and not (wanted_v as Dictionary).is_empty():
-			var wanted_place_to_reg: Dictionary = {}
+			var wanted_d: Dictionary = wanted_v as Dictionary
 			var by_region_p: Dictionary = {}
-			for rk in wanted_v as Dictionary:
-				by_region_p[rk] = []
-				if place_cache_places_by_region.get(rk, null) is Array:
-					for pid_w in place_cache_places_by_region[rk] as Array:
-						wanted_place_to_reg[pid_w] = rk
-			for p in db.living_raw():
-				var pr_v: Variant = wanted_place_to_reg.get(p.get("location_id", ""), null)
-				if pr_v != null and _is_living_npc(p) and str(p.get("id", "")) != "":
-					(by_region_p[pr_v] as Array).append(p)
+			var used_nat_reg_pool: bool = false
+			if (
+				WorldSimBackend.is_native_available()
+				and db.is_people_soa_ready()
+			):
+				db.flush_s2_dirty_queue()
+				if (
+					db.slot_records_view().size() == db.s2_flags_view().size()
+					and db.s2_reg_idx_view().size() == db.slot_records_view().size()
+					and not db.s2_reg_to_idx_view().is_empty()
+				):
+					var r2i_s2: Dictionary = db.s2_reg_to_idx_view()
+					var n_r_s2: int = r2i_s2.size()
+					var w_mask := PackedByteArray()
+					w_mask.resize(n_r_s2)
+					var r_ids := PackedStringArray()
+					r_ids.resize(n_r_s2)
+					var all_w_ok: bool = true
+					for rk_w in wanted_d:
+						var ridx_w_v: Variant = r2i_s2.get(rk_w, null)
+						if ridx_w_v == null:
+							all_w_ok = false
+							break
+						var ridx_w: int = int(ridx_w_v)
+						if ridx_w < 0 or ridx_w >= n_r_s2:
+							all_w_ok = false
+							break
+						w_mask[ridx_w] = 1
+						r_ids[ridx_w] = rk_w as String if rk_w is String else str(rk_w)
+					if all_w_ok:
+						var nat_rp: Dictionary = WorldSimBackend.gather_auction_region_pools(
+							db.slot_records_view(), db.s2_flags_view(), db.s2_reg_idx_view(), w_mask, r_ids
+						)
+						if not nat_rp.is_empty():
+							by_region_p = nat_rp
+							used_nat_reg_pool = true
+			if not used_nat_reg_pool:
+				var wanted_place_to_reg: Dictionary = {}
+				for rk in wanted_d:
+					by_region_p[rk] = []
+					if place_cache_places_by_region.get(rk, null) is Array:
+						for pid_w in place_cache_places_by_region[rk] as Array:
+							wanted_place_to_reg[pid_w] = rk
+				for p in db.living_raw():
+					var pr_v: Variant = wanted_place_to_reg.get(p.get("location_id", ""), null)
+					if pr_v != null and _is_living_npc(p) and str(p.get("id", "")) != "":
+						(by_region_p[pr_v] as Array).append(p)
 			pool_ctx["built"] = true
 			pool_ctx["partial"] = true
 			pool_ctx["by_region"] = by_region_p

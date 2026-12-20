@@ -12,7 +12,8 @@
       "unknown_title": "an unspoken vow",
       "unknown_era": "a turning age",
       "unknown_trait": "hardened resolve",
-      "unknown_lineage": "a rising lineage"
+      "unknown_lineage": "a rising lineage",
+      "unknown_companion": "a fellow cultivator"
     },
     "realms": {
       "luyen_khi": "Qi Refining",
@@ -136,7 +137,7 @@
         "Beside {place}",
         "Beneath {place}",
         "Throughout {place}",
-        "Above {place}"
+        "On the grounds of {place}"
       ]
     },
     "sect_phrases": {
@@ -145,7 +146,7 @@
         "under the banner of {sect}",
         "before the halls of {sect}",
         "among the elders of {sect}",
-        "for the prestige of {sect}",
+        "among the ranks of {sect}",
         "inside the mountain gate of {sect}",
         "alongside the disciples of {sect}",
         "across the domains of {sect}"
@@ -175,13 +176,13 @@
         "Between shifting currents of the jianghu",
         "Upon receiving word from frontier couriers",
         "During a brief lull in regional unrest",
-        "Under an autumn sky heavy with mist",
+        "Under a mountain sky heavy with mist",
         "Out of long-kept silence",
         "In defiance of longstanding custom",
         "Once the season's tribute convoys departed",
         "Just as evening bells echoed through the dusk",
         "Long after onlookers expected the matter closed",
-        "Hardly had winter frost faded",
+        "Hardly had the morning haze faded",
         "Scarcely a fortnight after market day",
         "Quietly away from prying stewards",
         "Swiftly before rival scouts took notice",
@@ -189,12 +190,12 @@
         "Abruptly breaking months of uneasy stillness",
         "Unannounced at the turn of the season",
         "With rumors already stirring along the trade roads",
-        "As spring winds warmed the outer hills",
+        "As highland winds swept the outer hills",
         "After months of guarded silence"
       ],
       "martial": [
         "Beneath a gathering squall of sword intent",
-        "Where frost clung to iron boundary pillars",
+        "Where cold dew clung to iron boundary pillars",
         "Before blood dried on the mountain road",
         "When war drums echoed across the borderlands",
         "With talisman ash still drifting in the wind",
@@ -216,7 +217,7 @@
         "After exchanging verses on the Way",
         "Through a rare moment of unguarded candor",
         "Amid the gentle toll of vesper bells",
-        "Under clear skies after spring rain",
+        "Under clear skies after a mountain rain",
         "While incense curled from a bronze censer",
         "Following a narrow escape from shared peril",
         "Across seasons of quiet correspondence",
@@ -266,7 +267,7 @@
         "Along every trunk road and sea lane",
         "After a generation of mounting pressures",
         "Amid omens read by stargazers and elders alike",
-        "Over the span of a fateful spring convocation",
+        "Over the span of a fateful grand convocation",
         "Beyond the power of any single sect to halt",
         "In the wake of sweeping geopolitical realignment",
         "Throughout markets, mountain gates, and hermitages",
@@ -755,7 +756,7 @@
         "confirming rumors that had circulated for months",
         "catching seasoned chroniclers off guard",
         "marking a subtle hinge in the season's affairs",
-        "giving market gossips fresh fare until winter",
+        "giving market gossips fresh fare for seasons to come",
         "shifting unspoken standings among local peers",
         "etching the moment into regional memory",
         "stirring cautious debate among nearby sect stewards",
@@ -2319,10 +2320,10 @@
         "weight": 2,
         "parts": [
           [
-            "Autumn",
-            "Winter",
-            "Spring",
-            "Summer",
+            "Highland",
+            "Valley",
+            "Ridge",
+            "Cliffside",
             "Mountain",
             "Chilly",
             "Evening",
@@ -2362,9 +2363,9 @@
         "weight": 2,
         "parts": [
           [
-            "Autumn",
-            "Winter",
-            "Spring",
+            "Mountain",
+            "Valley",
+            "Highland",
             "Morning",
             "Evening",
             "Pale",
@@ -2488,7 +2489,7 @@
           [
             "quiet",
             "misty",
-            "frosty",
+            "hazy",
             "restless",
             "solemn",
             "moonlit",

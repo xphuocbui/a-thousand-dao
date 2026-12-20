@@ -635,7 +635,7 @@ func event_context() -> Dictionary:
 
 
 ## Rebuilds services around the current database (after new_game or load).
-func _wire() -> void:
+func _wire(warm_caches: bool = true) -> void:
 	items = ItemFactory.new(gd)
 	builds = BuildGenerator.new(gd, tree, db)
 	field = HerbField.new(gd, db, items)
@@ -646,7 +646,7 @@ func _wire() -> void:
 	colonies = _InsectColonyKeeper.new(gd, db)
 	formations = Formations.new(gd, db)
 	market = Market.new(gd, db, items)
-	ticker = WorldTicker.new(gd, db, builds)
+	ticker = WorldTicker.new(gd, db, builds, warm_caches)
 	ticker.player = player
 	sect_members = SectMembers.new(gd, db)
 	ratings = RatingService.new(gd, db)

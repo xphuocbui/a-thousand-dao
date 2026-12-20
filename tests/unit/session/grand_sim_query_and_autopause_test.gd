@@ -1068,3 +1068,28 @@ func test_evicted_ruins_excluded_from_legacy_ruins_lens_and_kind_normalization()
 	assert_true(is_equal_approx(float((lens_en2["pl_59"] as Dictionary)["score"]), 0.75), "mega_battle prominence == 0.75")
 	assert_eq(str((lens_en2["pl_59"] as Dictionary)["label"]), "Battlefield of Linh Địa 59")
 	assert_eq(str((lens_vi2["pl_59"] as Dictionary)["label"]), "Chiến Trường Linh Địa 59")
+
+
+func test_find_characters_handles_live_soa_packed_int32_realm_without_cast_error() -> void:
+	# Regression for query_grand_sim.gd:1820 where WorldDB._s2_realm is PackedInt32Array
+	# (not PackedByteArray) on a real initialized SoA GameSession.
+	var gd: GameData = TestFixtures.small_game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.ratings_background = false
+	var r: Dictionary = s.new_game(4207, {"start_mode": "observer"}, null, "observer")
+	assert_true(bool(r.get("ok", false)), "real observer GameSession booted")
+	# Force SoA initialization if not yet built so _s2_soa_ready + _s2_realm (PackedInt32Array) are active.
+	s.db.ensure_people_soa()
+	assert_true(bool(s.db.get("_s2_soa_ready")), "WorldDB SoA arrays are active")
+	assert_true(s.db.get("_s2_realm") is PackedInt32Array, "WorldDB._s2_realm is PackedInt32Array")
+
+	var page0: Dictionary = GameQuery.find_characters(s, {"living_only": true, "page": 0, "page_size": 50})
+	assert_true(int(page0.get("total_count", 0)) > 0, "SoA find_characters returns living cultivators")
+	assert_true((page0.get("rows", []) as Array).size() > 0, "SoA find_characters returns non-empty rows")
+	for preset_id in ["top_titans", "rising_prodigies", "in_active_drama", "free_agents"]:
+		var pr: Dictionary = GameQuery.find_characters(s, {"preset": preset_id, "page": 0, "page_size": 25})
+		assert_true(pr.has("rows") and pr.has("total_count"), "SoA preset '%s' returns valid DTO" % preset_id)
+

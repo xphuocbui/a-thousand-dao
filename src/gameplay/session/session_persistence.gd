@@ -92,26 +92,30 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 
 ## Validates the serialized WorldDB structure before calling [method WorldDB.from_dict] (ADR-0011 Section 3).
 static func validate_db_dict(raw_db: Dictionary) -> String:
+	var nat_v: Variant = WorldSimBackend.validate_db_dict(raw_db, PackedStringArray(WorldDB.TABLES.keys()))
+	if typeof(nat_v) == TYPE_STRING:
+		return nat_v as String
 	var raw_tables_v: Variant = raw_db.get("tables", null)
 	if not (raw_tables_v is Dictionary):
 		return "Save database is missing a valid 'tables' object."
 	if raw_db.has("next_id") and not (raw_db["next_id"] is Dictionary):
 		return "Save database 'next_id' must be a Dictionary."
 	var raw_tables: Dictionary = raw_tables_v
-	for t in WorldDB.TABLES.keys():
+	for t in WorldDB.TABLES:
 		if not raw_tables.has(t):
 			continue
-		if not (raw_tables[t] is Dictionary):
+		var tbl_v: Variant = raw_tables[t]
+		if typeof(tbl_v) != TYPE_DICTIONARY:
 			return "Save table '%s' must be a Dictionary." % t
-		var tbl: Dictionary = raw_tables[t] as Dictionary
+		var tbl: Dictionary = tbl_v as Dictionary
 		for k in tbl:
-			if not (k is String) or (k as String).is_empty():
+			if typeof(k) != TYPE_STRING or (k as String).is_empty():
 				return "Save table '%s' contains an invalid record key." % t
 			var rec_v: Variant = tbl[k]
-			if not (rec_v is Dictionary):
+			if typeof(rec_v) != TYPE_DICTIONARY:
 				return "Save record '%s' in table '%s' must be a Dictionary." % [k as String, t]
-			var rid_v: Variant = (rec_v as Dictionary).get("id", null)
-			if not (rid_v is String) or (rid_v as String) != (k as String):
+			var rid_v: Variant = (rec_v as Dictionary).get("id")
+			if typeof(rid_v) != TYPE_STRING or rid_v != k:
 				return "Save record '%s' in table '%s' has mismatched or missing id." % [k as String, t]
 	return ""
 
@@ -527,52 +531,106 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false, skip_valid
 	var tree_nodes_map: Dictionary = s.tree.nodes
 	var any_tree_realloc: bool = false
 	var people_tbl_mig: Dictionary = s.db.table_view("people")
-	for raw_pk_mig in people_tbl_mig:
-		var rec: Dictionary = people_tbl_mig[raw_pk_mig] as Dictionary
-		if not bool(rec.get("alive", true)) and (
-			bool(rec.get("compacted", false)) or bool(rec.get("cast_compacted", false))
-		):
-			continue
-		var lc_v: Variant = rec.get("linh_can", null)
-		if lc_v is Dictionary and not ((lc_v as Dictionary).has("variants") and (lc_v as Dictionary).has("rolled")):
-			rec["linh_can"] = LinhCan.migrate_record(lc_v as Dictionary, s.gd)
-		var old_ladder: bool = not rec.has("level")
-		if old_ladder:
-			Ladder.migrate_record(rec, s.gd)
-		if not bool(rec.get("is_beast", false)):
-			if not rec.has("techniques"):
-				CongPhap.migrate_record(rec, s.db, s.gd)
+	var pre_item_scan: Dictionary = WorldSimBackend.scan_items_for_talisman_migration(s.db.table_view("items"))
+	var pre_owners_res: Dictionary = pre_item_scan["owners_with_reserved"] as Dictionary if not pre_item_scan.is_empty() else {}
+	var nat_ppl_scan: Dictionary = (
+		WorldSimBackend.scan_people_for_load_migration(people_tbl_mig, tree_nodes_map, tree_baseline, pid, pre_owners_res)
+		if not pre_item_scan.is_empty()
+		else {}
+	)
+	if not nat_ppl_scan.is_empty():
+		any_tree_realloc = bool(nat_ppl_scan["any_tree_realloc"])
+		for raw_lpid in nat_ppl_scan["legacy_mig_pids"] as Array:
+			var rec_v_l: Variant = people_tbl_mig.get(raw_lpid, null)
+			if typeof(rec_v_l) != TYPE_DICTIONARY:
+				continue
+			var rec: Dictionary = rec_v_l as Dictionary
+			var lc_v: Variant = rec.get("linh_can", null)
+			if lc_v is Dictionary and not ((lc_v as Dictionary).has("variants") and (lc_v as Dictionary).has("rolled")):
+				rec["linh_can"] = LinhCan.migrate_record(lc_v as Dictionary, s.gd)
+			var old_ladder: bool = not rec.has("level")
 			if old_ladder:
-				rec["tree_nodes"] = []
-				rec["tree_points"] = Ladder.points_total(s.gd, int(rec.level))
-				rec["tree_baseline"] = ""
-			if str(rec.get("tree_baseline", "")) != tree_baseline:
-				migrate_tree_record(s, rec)
-			if bool(rec.get("_tree_realloc", false)):
-				any_tree_realloc = true
-			var raw_tn: Variant = rec.get("tree_nodes", null)
-			if raw_tn is Array and not (raw_tn as Array).is_empty():
-				for n in raw_tn as Array:
-					if not tree_nodes_map.has(n):
-						prune_removed_tree_nodes(s, rec)
-						break
-			var raw_ic: Variant = rec.get("insect_colonies", null)
-			if (
-				(raw_ic is Array and not (raw_ic as Array).is_empty())
-				or (not (raw_ic is Array) and bool(rec.get("is_player", false)))
-			):
+				Ladder.migrate_record(rec, s.gd)
+			if not bool(rec.get("is_beast", false)):
+				if not rec.has("techniques"):
+					CongPhap.migrate_record(rec, s.db, s.gd)
+				if old_ladder:
+					rec["tree_nodes"] = []
+					rec["tree_points"] = Ladder.points_total(s.gd, int(rec.level))
+					rec["tree_baseline"] = ""
+				if str(rec.get("tree_baseline", "")) != tree_baseline:
+					migrate_tree_record(s, rec)
+				if bool(rec.get("_tree_realloc", false)):
+					any_tree_realloc = true
+				var raw_tn: Variant = rec.get("tree_nodes", null)
+				if raw_tn is Array and not (raw_tn as Array).is_empty():
+					for n in raw_tn as Array:
+						if not tree_nodes_map.has(n):
+							prune_removed_tree_nodes(s, rec)
+							break
+				var raw_ic: Variant = rec.get("insect_colonies", null)
+				if (
+					(raw_ic is Array and not (raw_ic as Array).is_empty())
+					or (not (raw_ic is Array) and bool(rec.get("is_player", false)))
+				):
+					BeastKeeper.migrate_companion_record(rec, s.gd)
+			else:
+				if str(rec.get("tree_baseline", "")) != tree_baseline:
+					rec["tree_baseline"] = tree_baseline
 				BeastKeeper.migrate_companion_record(rec, s.gd)
-		else:
-			if str(rec.get("tree_baseline", "")) != tree_baseline:
-				rec["tree_baseline"] = tree_baseline
-			BeastKeeper.migrate_companion_record(rec, s.gd)
-		var nat_warn: String = migrate_and_sanitize_natal_record(s, rec, spy)
-		if nat_warn != "":
-			load_warnings.append(nat_warn)
-	s._wire()
+		for raw_npid in nat_ppl_scan["natal_check_pids"] as Array:
+			var rec_v_n: Variant = people_tbl_mig.get(raw_npid, null)
+			if typeof(rec_v_n) == TYPE_DICTIONARY:
+				var nat_warn_n: String = migrate_and_sanitize_natal_record(s, rec_v_n as Dictionary, spy)
+				if nat_warn_n != "":
+					load_warnings.append(nat_warn_n)
+	else:
+		for raw_pk_mig in people_tbl_mig:
+			var rec: Dictionary = people_tbl_mig[raw_pk_mig] as Dictionary
+			if not bool(rec.get("alive", true)) and (
+				bool(rec.get("compacted", false)) or bool(rec.get("cast_compacted", false))
+			):
+				continue
+			var lc_v: Variant = rec.get("linh_can", null)
+			if lc_v is Dictionary and not ((lc_v as Dictionary).has("variants") and (lc_v as Dictionary).has("rolled")):
+				rec["linh_can"] = LinhCan.migrate_record(lc_v as Dictionary, s.gd)
+			var old_ladder: bool = not rec.has("level")
+			if old_ladder:
+				Ladder.migrate_record(rec, s.gd)
+			if not bool(rec.get("is_beast", false)):
+				if not rec.has("techniques"):
+					CongPhap.migrate_record(rec, s.db, s.gd)
+				if old_ladder:
+					rec["tree_nodes"] = []
+					rec["tree_points"] = Ladder.points_total(s.gd, int(rec.level))
+					rec["tree_baseline"] = ""
+				if str(rec.get("tree_baseline", "")) != tree_baseline:
+					migrate_tree_record(s, rec)
+				if bool(rec.get("_tree_realloc", false)):
+					any_tree_realloc = true
+				var raw_tn: Variant = rec.get("tree_nodes", null)
+				if raw_tn is Array and not (raw_tn as Array).is_empty():
+					for n in raw_tn as Array:
+						if not tree_nodes_map.has(n):
+							prune_removed_tree_nodes(s, rec)
+							break
+				var raw_ic: Variant = rec.get("insect_colonies", null)
+				if (
+					(raw_ic is Array and not (raw_ic as Array).is_empty())
+					or (not (raw_ic is Array) and bool(rec.get("is_player", false)))
+				):
+					BeastKeeper.migrate_companion_record(rec, s.gd)
+			else:
+				if str(rec.get("tree_baseline", "")) != tree_baseline:
+					rec["tree_baseline"] = tree_baseline
+				BeastKeeper.migrate_companion_record(rec, s.gd)
+			var nat_warn: String = migrate_and_sanitize_natal_record(s, rec, spy)
+			if nat_warn != "":
+				load_warnings.append(nat_warn)
+	s._wire(false)
 	if any_tree_realloc:
 		reallocate_migrated(s)
-	migrate_and_sanitize_talismans(s, data, pid, load_warnings)
+	migrate_and_sanitize_talismans(s, data, pid, load_warnings, pre_item_scan, nat_ppl_scan)
 	if not obs_is_detached:
 		s.player = Character.from_dict(s.db.get_record("people", pid))
 	else:
@@ -847,46 +905,62 @@ static func migrate_and_sanitize_natal_record(s: Object, rec: Dictionary, spy: i
 
 ## Additive idempotent SAVE_VERSION = 3 migration for legacy talisman stacks, missing talisman
 ## character fields, and load-time orphan sanitizer (Talismans #18 Rule 5d, AC-TL-18, ADR-0011).
-static func migrate_and_sanitize_talismans(s: Object, data: Dictionary, pid: String, load_warnings: Array) -> void:
+static func migrate_and_sanitize_talismans(
+	s: Object,
+	data: Dictionary,
+	pid: String,
+	load_warnings: Array,
+	pre_item_scan: Dictionary = {},
+	pre_people_scan: Dictionary = {}
+) -> void:
 	if s.db == null or s.gd == null:
 		return
 	var talisman_items: Array = []
 	var owners_with_reserved: Dictionary = {}
 	var items_view: Dictionary = s.db.table_view("items")
-	for raw_ik in items_view:
-		var it_v: Variant = items_view[raw_ik]
-		if not (it_v is Dictionary):
-			continue
-		var it: Dictionary = it_v as Dictionary
-		var kind_v: Variant = it.get("kind", "")
-		if kind_v is String and (kind_v as String) == "talisman":
-			talisman_items.append(it)
-		if bool(it.get("reserved", false)):
-			var oid_v: Variant = it.get("owner_id", "")
-			if oid_v is String and not (oid_v as String).is_empty():
-				owners_with_reserved[oid_v as String] = true
+	var nat_scan: Dictionary = pre_item_scan if not pre_item_scan.is_empty() else WorldSimBackend.scan_items_for_talisman_migration(items_view)
+	if not nat_scan.is_empty():
+		talisman_items = nat_scan["talisman_items"] as Array
+		owners_with_reserved = nat_scan["owners_with_reserved"] as Dictionary
+	else:
+		for raw_ik in items_view:
+			var it_v: Variant = items_view[raw_ik]
+			if typeof(it_v) != TYPE_DICTIONARY:
+				continue
+			var it: Dictionary = it_v as Dictionary
+			if it.get("kind") == "talisman":
+				talisman_items.append(it)
+			if it.has("reserved") and bool(it["reserved"]):
+				var oid_v: Variant = it.get("owner_id", "")
+				if typeof(oid_v) == TYPE_STRING and not (oid_v as String).is_empty():
+					owners_with_reserved[oid_v as String] = true
 	if not talisman_items.is_empty():
 		Talismans.migrate_legacy_talisman_items(s.gd, s.db, s.items, talisman_items)
 	var top_stray_ink: int = maxi(0, int(data.get("reserved_ink", 0)))
 	var has_reserved_owners: bool = not owners_with_reserved.is_empty()
 	var people_view: Dictionary = s.db.table_view("people")
-	for raw_pk in people_view:
-		var rec_v: Variant = people_view[raw_pk]
-		if not (rec_v is Dictionary):
+	var ppl_iter: Variant = (
+		pre_people_scan["talisman_mig_pids"] as Array
+		if not pre_people_scan.is_empty() and pre_people_scan.has("talisman_mig_pids")
+		else people_view
+	)
+	for raw_pk in ppl_iter:
+		var rec_v: Variant = people_view.get(raw_pk, null)
+		if typeof(rec_v) != TYPE_DICTIONARY:
 			continue
 		var rec: Dictionary = rec_v as Dictionary
-		if bool(rec.get("is_beast", false)):
-			continue
-		var rec_id: String = raw_pk as String if raw_pk is String else str(rec.get("id", ""))
+		var rec_id: String = raw_pk as String if typeof(raw_pk) == TYPE_STRING else str(rec.get("id", ""))
 		var is_player_rec: bool = rec_id == pid
 		if (
 			not is_player_rec
-			and not bool(rec.get("alive", true))
-			and (bool(rec.get("compacted", false)) or bool(rec.get("cast_compacted", false)))
+			and rec.get("alive") == false
+			and (rec.get("compacted") == true or rec.get("cast_compacted") == true)
 			and not (has_reserved_owners and owners_with_reserved.has(rec_id))
 			and not rec.has("reserved_ink")
-			and rec.get("sealing_job", null) == null
+			and rec.get("sealing_job") == null
 		):
+			continue
+		if rec.get("is_beast") == true:
 			continue
 		if is_player_rec:
 			if not rec.has("known_talisman_patterns") or not (rec["known_talisman_patterns"] is Array):

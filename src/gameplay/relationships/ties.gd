@@ -628,6 +628,7 @@ static func set_master(gd: GameData, db: WorldDB, disciple_id: String, master_id
 		var d: Dictionary = db.get_record("people", disciple_id)
 		if not d.is_empty():
 			d["master_id"] = master_id
+			db.mark_ag_dirty(disciple_id)
 		_enroll_disciple_su_mon_lineage(db, master_id, disciple_id)
 	return r
 
@@ -667,7 +668,7 @@ static func migrate(gd: GameData, db: WorldDB, season: int) -> int:
 	if db.get_record("world", "w_clock").is_empty():
 		set_now(db, season)
 	var n: int = 0
-	for p in db.living():
+	for p in db.living_raw():
 		var m: String = str(p.get("master_id", ""))
 		if (
 			m != ""
@@ -880,6 +881,34 @@ static func _person_name(db: WorldDB, pid: String) -> String:
 	return str(rec.get("name", pid)) if not rec.is_empty() else pid
 
 
+const _KNOWN_END_REASONS := {
+	"avenged": true,
+	"slain": true,
+	"target_died": true,
+	"holder_died": true,
+	"partner_died": true,
+	"died": true,
+	"natural_death": true,
+	"faded": true,
+	"replaced": true,
+	"cancelled": true,
+	"evicted": true,
+	"betrayed": true,
+	"repaid": true,
+	"called_in": true,
+	"parted": true,
+	"divine_clear": true,
+	"expelled": true,
+	"dissolved": true,
+}
+
+
+static func _base_tie_part(part: String) -> String:
+	var clean: String = part.strip_edges().to_lower()
+	var colon: int = clean.find(":")
+	return clean.substr(0, colon) if colon >= 0 else clean
+
+
 static func end_part(
 	db: WorldDB, rec: Dictionary, part: String, reason: String, season: int, cause: Dictionary = {}
 ) -> void:
@@ -887,6 +916,8 @@ static func end_part(
 		return
 	var aid: String = str(rec.a)
 	var bid: String = str(rec.b)
+	var clean_part: String = _base_tie_part(part)
+	var clean_reason: String = reason.strip_edges().to_lower()
 	db.log_event(
 		int(season / 4),
 		season % 4,
@@ -906,8 +937,8 @@ static func end_part(
 			"text_params": {
 				"a": _person_name(db, aid),
 				"b": _person_name(db, bid),
-				"part": part,
-				"reason": reason,
+				"part": clean_part,
+				"reason": clean_reason,
 			},
 		}
 	)
@@ -935,6 +966,12 @@ static func end_record(
 	db.remove(TABLE, str(rec.id))
 	var aid: String = str(rec.a)
 	var bid: String = str(rec.b)
+	var clean_reason: String = reason.strip_edges().to_lower()
+	var tk_end: String = (
+		"history.tie_end." + clean_reason
+		if _KNOWN_END_REASONS.has(clean_reason)
+		else "history.tie_end"
+	)
 	db.log_event(
 		int(season / 4),
 		season % 4,
@@ -949,11 +986,11 @@ static func end_record(
 			"causes": causes,
 			"death": death,
 			"pin": Dictionary(rec.get("pin", {})).keys(),
-			"text_key": "history.tie_end",
+			"text_key": tk_end,
 			"text_params": {
 				"a": _person_name(db, aid),
 				"b": _person_name(db, bid),
-				"reason": reason,
+				"reason": clean_reason,
 			},
 		}
 	)

@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "grand_sim_ledger",
+  "records": {
+    "tab_ledger": {
+      "name": "World Ledger",
+      "short_name": "Ledger"
+    },
+    "ledger_empty": {
+      "name": "Historical ledger records its first annual sample next Spring."
+    },
+    "era_banner_active": {
+      "name": "ACTIVE DYNAMIC AGE"
+    },
+    "era_years_active": {
+      "name": "Active {n} yr (since Year {start})"
+    },
+    "era_modifiers_heading": {
+      "name": "World Modifiers"
+    },
+    "era_mod_war_mult": {
+      "name": "War Willingness"
+    },
+    "era_mod_weariness_mult": {
+      "name": "War Weariness"
+    },
+    "era_mod_trade_mult": {
+      "name": "Market Trade Flow"
+    },
+    "era_mod_bt_mult": {
+      "name": "Breakthrough Momentum"
+    },
+    "era_mod_qi_mult": {
+      "name": "Ambient Spirit Qi"
+    },
+    "era_mod_crisis_mult": {
+      "name": "Crisis Pressure"
+    },
+    "era_mod_cult_mult": {
+      "name": "Cultivation Pace"
+    },
+    "era_mod_peace_mult": {
+      "name": "Peace Convergence"
+    },
+    "era_mod_arc_martial_mult": {
+      "name": "Martial Rivalries"
+    },
+    "era_mod_secret_realm_mult": {
+      "name": "Secret Domain Activity"
+    },
+    "era_mod_auction_mult": {
+      "name": "Auction Volume"
+    },
+    "era_mod_hazard_mult": {
+      "name": "Frontier Hazard"
+    },
+    "era_mod_ruin_delve_mult": {
+      "name": "Ruin Pilgrimage"
+    },
+    "era_mod_ruin_pilgrimage_mult": {
+      "name": "Ruin Pilgrimage"
+    },
+    "era_mod_great_project_mult": {
+      "name": "Great Project Progress"
+    },
+    "chart_heading": {
+      "name": "Continental Historical Charts"
+    },
+    "chart_mode_pop": {
+      "name": "Population & Realms"
+    },
+    "chart_mode_sects": {
+      "name": "Great Power Sects"
+    },
+    "chart_mode_economy": {
+      "name": "Economy & Wars"
+    },
+    "chart_downsample_note": {
+      "name": "Shaded: 5-year historical buckets"
+    },
+    "chart_hover_hint": {
+      "name": "Hover or use Left/Right arrows to inspect annual metrics"
+    },
+    "chart_no_data": {
+      "name": "Awaiting annual ledger samples..."
+    },
+    "chart_series_living_pop": {
+      "name": "Living Pop"
+    },
+    "chart_series_realm_0": {
+      "name": "Qi Refining"
+    },
+    "chart_series_realm_1": {
+      "name": "Foundation"
+    },
+    "chart_series_realm_2": {
+      "name": "Core Formation"
+    },
+    "chart_series_realm_3": {
+      "name": "Nascent Soul"
+    },
+    "chart_series_realm_4": {
+      "name": "Deity Transf."
+    },
+    "chart_series_money_supply": {
+      "name": "Spirit Stones"
+    },
+    "chart_series_gdp_turnover": {
+      "name": "Annual Trade"
+    },
+    "chart_series_commons_cover": {
+      "name": "Commons Cover"
+    },
+    "chart_series_active_wars": {
+      "name": "Active Wars"
+    },
+    "chart_year_fmt": {
+      "name": "Y{year}"
+    },
+    "chart_bucket_5y": {
+      "name": "5-yr bucket"
+    },
+    "chart_sect_regions_fmt": {
+      "name": "{power} pwr · {regions} reg"
+    },
+    "gp_heading": {
+      "name": "Continental Great Powers — Top 6"
+    },
+    "gp_col_rank": {
+      "name": "Rank"
+    },
+    "gp_col_sect": {
+      "name": "Sect"
+    },
+    "gp_col_power": {
+      "name": "Power"
+    },
+    "gp_col_regions": {
+      "name": "Regions"
+    },
+    "gp_col_members": {
+      "name": "Members"
+    },
+    "gp_col_treasury": {
+      "name": "Treasury"
+    },
+    "gp_col_status": {
+      "name": "Standing"
+    },
+    "gp_hegemon_badge": {
+      "name": "Hegemon ({ratio}x)"
+    },
+    "gp_coalition_badge": {
+      "name": "Coalition Friction"
+    },
+    "gp_great_power_badge": {
+      "name": "Great Power"
+    },
+    "gp_empty": {
+      "name": "No continental Great Powers ranked yet."
+    },
+    "ruins_summary_heading": {
+      "name": "Permanent Ruins & Landmarks ({n})"
+    },
+    "ruins_empty": {
+      "name": "No permanent ruins scarred onto the continent yet."
+    },
+    "ruin_meta_fmt": {
+      "name": "Y{year} · Delves: {n}"
+    },
+    "lineages_summary_heading": {
+      "name": "Top Dao Lineages ({n})"
+    },
+    "lineages_empty": {
+      "name": "No renowned Dao lineages have risen yet."
+    },
+    "lineage_row_meta": {
+      "name": "Renown {renown} · {living}/{total} living · +{cult}% Cult / +{bt}% Bt"
+    },
+    "lineage_blessed_tag": {
+      "name": "Blessed"
+    },
+    "era_pill_default": {
+      "name": "Great Compact"
+    },
+    "era_pill_tip_header": {
+      "name": "Active Dynamic Age"
+    },
+    "era_pill_tip_since": {
+      "name": "Since Year {year} ({n} yr active) — Click to open World Ledger."
+    },
+    "era_pill_a11y": {
+      "name": "Active Era: {name}. Click to open World Ledger."
+    },
+    "finder_btn_title": {
+      "name": "Character Finder (F)"
+    },
+    "finder_btn_tip": {
+      "name": "Search living cultivators across the continent by realm, sect, trait, or active drama."
+    },
+    "finder_btn_a11y": {
+      "name": "Character Finder (F)"
+    },
+    "bio_ambition_strip_fmt": {
+      "name": "Ambition: {label}"
+    },
+    "bio_ambition_progress_fmt": {
+      "name": "{prog}/{dur} seasons"
+    },
+    "bio_meddle_btn": {
+      "name": "Meddle"
+    },
+    "bio_meddle_tip": {
+      "name": "Open Thiên Đạo intervention drawer targeted on {name}."
+    },
+    "bio_memories_heading": {
+      "name": "Memories Timeline ({n}/16)"
+    },
+    "bio_memories_empty": {
+      "name": "No formative memories recorded yet."
+    },
+    "bio_lineage_v2_heading": {
+      "name": "3-Generation Lineage & Master-Disciple Tree"
+    },
+    "bio_lineage_mode_all": {
+      "name": "All"
+    },
+    "bio_lineage_mode_blood": {
+      "name": "Bloodline"
+    },
+    "bio_lineage_mode_sumon": {
+      "name": "Master-Disciple"
+    },
+    "bio_lineage_row_top": {
+      "name": "Grandparents & Grandmasters"
+    },
+    "bio_lineage_row_mid": {
+      "name": "Parents, Masters & Subject"
+    },
+    "bio_lineage_row_bot": {
+      "name": "Children & Disciples"
+    },
+    "bio_lineage_row_ext": {
+      "name": "Grandchildren & Granddisciples"
+    },
+    "bio_lineage_node_deceased": {
+      "name": "Deceased"
+    },
+    "bio_lineage_empty": {
+      "name": "No blood or master-disciple lineage recorded yet."
+    },
+    "bio_lineage_dao_header": {
+      "name": "Dao Lineage: {name} · Renown {renown} · +{cult}% Cult / +{bt}% Bt"
+    },
+    "bio_role_subject": {
+      "name": "Subject"
+    },
+    "bio_role_grandparent": {
+      "name": "Grandparent"
+    },
+    "bio_role_parent": {
+      "name": "Parent"
+    },
+    "bio_role_sibling": {
+      "name": "Sibling"
+    },
+    "bio_role_child": {
+      "name": "Child"
+    },
+    "bio_role_grandchild": {
+      "name": "Grandchild"
+    },
+    "bio_role_grandmaster": {
+      "name": "Grandmaster"
+    },
+    "bio_role_master": {
+      "name": "Master"
+    },
+    "bio_role_disciple": {
+      "name": "Disciple"
+    },
+    "bio_role_granddisciple": {
+      "name": "Granddisciple"
+    }
+  }
+}

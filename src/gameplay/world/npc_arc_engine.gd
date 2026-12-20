@@ -100,6 +100,9 @@ const _SOFT_PIVOT_OUTCOMES := {
 	"hermit_inheritance": "soft_pivot_trial",
 }
 
+static var _arc_ev_nat_params: Dictionary = {}
+static var _arc_mem_nat_params: Dictionary = {}
+
 const _TIER01_SENIOR_RANKS := {
 	"tong_chu": true,
 	"truong_lao": true,
@@ -685,8 +688,8 @@ static func seed_arc_for(
 		cause_ref,
 		{}
 	)
-	_reset_agent_life_beat_rec(db, people_tbl.get(pid_a, null), pid_a)
-	_reset_agent_life_beat_rec(db, people_tbl.get(pid_b, null), pid_b)
+	_reset_agent_life_beat_rec(db, people_tbl.get(pid_a, null), pid_a, eff_abs)
+	_reset_agent_life_beat_rec(db, people_tbl.get(pid_b, null), pid_b, eff_abs)
 
 	var tie_eff: String = str(stage_def.get("tie_effect", "")).strip_edges()
 	if tie_eff != "" and Ties.enabled(gd):
@@ -1060,15 +1063,63 @@ static func tick_season(
 	# PHASE 1: Stale, Dead, Possessed, Player-Courting & Timeout Cleanup FIRST
 	# =========================================================================
 	var surv_arcs: Array = []
-	var due_idx: Array[int] = []
-	var due_la: Array[String] = []
-	var due_lb: Array[String] = []
+	var due_idx: PackedInt32Array = PackedInt32Array()
+	var due_la: Array = []
+	var due_lb: Array = []
 	var due_pa: Array = []
 	var due_pb: Array = []
-	var due_ent: Array[int] = []
+	var due_ent: PackedInt32Array = PackedInt32Array()
+	var due_action: PackedByteArray = PackedByteArray()
+	var conv_surv_idx: PackedInt32Array = PackedInt32Array()
+	var hook_dirty_p1: Dictionary = db.hook_dirty_view()
 	var claim_refresh_thresh: int = abs_season + 2
 
-	for raw_arc in active_in:
+	var p1_iter: Array = active_in
+	var used_nat_p1: bool = false
+	if not has_player and not active_in.is_empty():
+		var nat_p1: Dictionary = WorldSimBackend.arc_phase1_filter_batch({
+			"active_in": active_in,
+			"people_tbl": people_tbl,
+			"claims": claims,
+			"abs_season": abs_season,
+			"stage_max_default": stage_max_default,
+			"soft_pivot_s": soft_pivot_s,
+			"has_player": false,
+			"player_id": "",
+			"do_roll_filter": true,
+			"adv_pfx_h": adv_pfx_h,
+			"base_adv_1": base_adv_1,
+			"base_adv_2": base_adv_2,
+			"base_adv_3": base_adv_3,
+			"base_adv_4": base_adv_4,
+			"urgency_per_s": urgency_per_s,
+			"adv_floor": adv_floor,
+			"adv_cap": adv_cap,
+			"arc_tempo_is_default": arc_tempo_is_default,
+			"arc_tempo_mult": arc_tempo_mult,
+			"is_travel_wave": is_travel_wave,
+			"hook_dirty": hook_dirty_p1,
+		})
+		if not nat_p1.is_empty():
+			used_nat_p1 = true
+			surv_arcs = nat_p1["surv_arcs"] as Array
+			due_idx = nat_p1["due_surv_idx"] as PackedInt32Array
+			due_action = nat_p1["due_action"] as PackedByteArray
+			conv_surv_idx = nat_p1["conv_surv_idx"] as PackedInt32Array
+			due_la = nat_p1["due_la"] as Array
+			due_lb = nat_p1["due_lb"] as Array
+			due_pa = nat_p1["due_pa"] as Array
+			due_pb = nat_p1["due_pb"] as Array
+			due_ent = nat_p1["due_ent"] as PackedInt32Array
+			var fb_idxs: PackedInt32Array = nat_p1["fallback_in_idx"] as PackedInt32Array
+			if fb_idxs.is_empty():
+				p1_iter = []
+			else:
+				p1_iter = []
+				for fbi in fb_idxs:
+					p1_iter.append(active_in[fbi])
+
+	for raw_arc in p1_iter:
 		if not (raw_arc is Dictionary):
 			continue
 		var arc: Dictionary = raw_arc as Dictionary
@@ -1198,15 +1249,17 @@ static func tick_season(
 	# PHASE 2: Advance Due Stages (Canonical `arc_id` Order, Formula G & D)
 	# =========================================================================
 	var closed_in_p2: int = 0
+	var use_nat_act: bool = used_nat_p1 and due_action.size() == due_idx.size()
 	for di in due_idx.size():
 		var s_idx: int = due_idx[di]
 		var arc: Dictionary = surv_arcs[s_idx] as Dictionary
 		var entered_s: int = due_ent[di]
 		var cur_stage: int = clampi(int(arc.get("stage", 1)), 1, 4)
-		var lead_a: String = due_la[di]
-		var lead_b: String = due_lb[di]
+		var lead_a: String = due_la[di] as String
+		var lead_b: String = due_lb[di] as String
 		var pa: Dictionary = due_pa[di] as Dictionary
 		var pb: Dictionary = due_pb[di] as Dictionary
+		var nat_act: int = due_action[di] if use_nat_act else 0
 
 		var aid_v: Variant = arc.get("arc_id", "")
 		var arc_id: String = aid_v if aid_v is String else str(aid_v)
@@ -1215,7 +1268,7 @@ static func tick_season(
 
 		# Drain any legacy save arc that was persisted in the old Stage-4 `climax_committed` limbo
 		# without emitting a duplicate `s4_headline_key` event.
-		if cur_stage >= 4 and bool(arc.get("climax_committed", false)):
+		if (nat_act == 1) or (nat_act == 0 and cur_stage >= 4 and bool(arc.get("climax_committed", false))):
 			var fam_id_leg: String = str(arc.get("family", ""))
 			var vid_leg: String = str(arc.get("variant_id", ""))
 			var var_leg: Dictionary = _lookup_variant_fast(variants_by_fam, fam_id_leg, vid_leg)
@@ -1256,24 +1309,28 @@ static func tick_season(
 		var loc_b_v: Variant = pb.get("location_id", "")
 		var loc_a: String = loc_a_v if loc_a_v is String else str(loc_a_v).strip_edges()
 		var loc_b: String = loc_b_v if loc_b_v is String else str(loc_b_v).strip_edges()
-		var colocated: bool = (loc_a != "" and loc_a == loc_b) or (place_id != "" and loc_a == place_id and loc_b == place_id)
-		var lead_en_route: bool = _has_active_travel(pa) or _has_active_travel(pb)
 		var seasons_in_cur: int = maxi(0, abs_season - entered_s)
-		if not colocated or lead_en_route:
-			if seasons_in_cur < soft_pivot_s:
-				continue
-			var base_p_sp: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
-			var raw_p_sp: float = base_p_sp + urgency_per_s * float(seasons_in_cur)
-			var p_adv_sp: float = (
-				clampf(raw_p_sp, adv_floor, adv_cap)
-				if arc_tempo_is_default
-				else clampf(raw_p_sp * arc_tempo_mult, 0.0, 0.95)
-			)
-			if p_adv_sp <= 0.0:
-				continue
-			local_rng.seed = RngUtils.stable_hash_continue(adv_pfx_h, arc_id + ":pivot:" + str(cur_stage))
-			if local_rng.randf() >= p_adv_sp:
-				continue
+		var do_soft_pivot: bool = nat_act == 2
+		if nat_act == 0:
+			var colocated: bool = (loc_a != "" and loc_a == loc_b) or (place_id != "" and loc_a == place_id and loc_b == place_id)
+			var lead_en_route: bool = _has_active_travel(pa) or _has_active_travel(pb)
+			if not colocated or lead_en_route:
+				if seasons_in_cur < soft_pivot_s:
+					continue
+				var base_p_sp: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
+				var raw_p_sp: float = base_p_sp + urgency_per_s * float(seasons_in_cur)
+				var p_adv_sp: float = (
+					clampf(raw_p_sp, adv_floor, adv_cap)
+					if arc_tempo_is_default
+					else clampf(raw_p_sp * arc_tempo_mult, 0.0, 0.95)
+				)
+				if p_adv_sp <= 0.0:
+					continue
+				local_rng.seed = RngUtils.stable_hash_continue(adv_pfx_h, arc_id + ":pivot:" + str(cur_stage))
+				if local_rng.randf() >= p_adv_sp:
+					continue
+				do_soft_pivot = true
+		if do_soft_pivot:
 			var pivot_place: String = (
 				loc_a
 				if (loc_a != "" and (places_tbl.has(loc_a) or places_tbl.is_empty()))
@@ -1323,8 +1380,8 @@ static func tick_season(
 			_release_pair_claims(claims, arc_id, lead_a, lead_b)
 			_clear_agent_arc_id_rec(db, pa, lead_a, arc_id)
 			_clear_agent_arc_id_rec(db, pb, lead_b, arc_id)
-			_reset_agent_life_beat_rec(db, pa, lead_a)
-			_reset_agent_life_beat_rec(db, pb, lead_b)
+			_reset_agent_life_beat_rec(db, pa, lead_a, abs_season)
+			_reset_agent_life_beat_rec(db, pb, lead_b, abs_season)
 			if lead_a != "" and lead_b != "":
 				var exp_sp: int = abs_season + pair_cd
 				pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_sp
@@ -1340,7 +1397,7 @@ static func tick_season(
 		# Deferred Stage-1 opening beat (P1-A): once converging leads actually meet settled at the
 		# same place, sync `arc["place_id"]`, clear `stage1_pending`, log the Stage-1 beat, apply
 		# the Stage-1 tie, and reset `stage_entered_season = abs_season` (`seasons_in_stage = 0`).
-		if cur_stage == 1 and bool(arc.get("stage1_pending", false)):
+		if (nat_act == 3) or (nat_act == 0 and cur_stage == 1 and bool(arc.get("stage1_pending", false))):
 			if loc_a != "" and loc_a == loc_b and loc_a != place_id and (places_tbl.has(loc_a) or places_tbl.is_empty()):
 				arc["place_id"] = loc_a
 				place_id = loc_a
@@ -1397,31 +1454,42 @@ static func tick_season(
 				arc["last_event_id"] = s1_eid
 			if s1_tie != "" and ties_on:
 				_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, s1_tie, lead_a, lead_b, s1_eid, abs_season, player_id, tie_queue_box, pa, pb)
-			_reset_agent_life_beat_rec(db, pa, lead_a)
-			_reset_agent_life_beat_rec(db, pb, lead_b)
+			_reset_agent_life_beat_rec(db, pa, lead_a, abs_season)
+			_reset_agent_life_beat_rec(db, pb, lead_b, abs_season)
 			arc["stage_entered_season"] = abs_season
 			arc["next_eligible_season"] = abs_season + s1_cd
 			continue
 
 		# Inline exact Formula G p_advance (zero Dictionary alloc on non-advancing arcs).
-		var base_p: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
-		var raw_p_adv: float = base_p + urgency_per_s * float(seasons_in_cur)
-		var p_adv: float = (
-			clampf(raw_p_adv, adv_floor, adv_cap)
-			if arc_tempo_is_default
-			else clampf(raw_p_adv * arc_tempo_mult, 0.0, 0.95)
-		)
-		if p_adv <= 0.0:
-			continue
-
-		if arc_id.length() == 10 and arc_id.begins_with("arc_"):
-			var aid_n: int = arc_id.to_int()
-			var h_mix: int = ((adv_pfx_h ^ aid_n) * 16777619) & 0xFFFFFFFF
-			local_rng.seed = ((h_mix ^ cur_stage) * 16777619) & 0xFFFFFFFF
+		# When C++ pre-verified `nat_act == 4`, re-seed `local_rng` and consume the single advance roll
+		# so downstream `world_fight` / `fatal_roll` draws remain 100% bit-identical.
+		if nat_act == 4:
+			if arc_id.length() == 10 and arc_id.begins_with("arc_"):
+				var aid_n4: int = arc_id.to_int()
+				var h_mix4: int = ((adv_pfx_h ^ aid_n4) * 16777619) & 0xFFFFFFFF
+				local_rng.seed = ((h_mix4 ^ cur_stage) * 16777619) & 0xFFFFFFFF
+			else:
+				local_rng.seed = RngUtils.stable_hash_continue(adv_pfx_h, arc_id + ":" + str(cur_stage))
+			local_rng.randf()
 		else:
-			local_rng.seed = RngUtils.stable_hash_continue(adv_pfx_h, arc_id + ":" + str(cur_stage))
-		if local_rng.randf() >= p_adv:
-			continue
+			var base_p: float = base_adv_1 if cur_stage == 1 else (base_adv_2 if cur_stage == 2 else (base_adv_3 if cur_stage == 3 else base_adv_4))
+			var raw_p_adv: float = base_p + urgency_per_s * float(seasons_in_cur)
+			var p_adv: float = (
+				clampf(raw_p_adv, adv_floor, adv_cap)
+				if arc_tempo_is_default
+				else clampf(raw_p_adv * arc_tempo_mult, 0.0, 0.95)
+			)
+			if p_adv <= 0.0:
+				continue
+
+			if arc_id.length() == 10 and arc_id.begins_with("arc_"):
+				var aid_n: int = arc_id.to_int()
+				var h_mix: int = ((adv_pfx_h ^ aid_n) * 16777619) & 0xFFFFFFFF
+				local_rng.seed = ((h_mix ^ cur_stage) * 16777619) & 0xFFFFFFFF
+			else:
+				local_rng.seed = RngUtils.stable_hash_continue(adv_pfx_h, arc_id + ":" + str(cur_stage))
+			if local_rng.randf() >= p_adv:
+				continue
 
 		# Sync `arc["place_id"]` to actual co-location place before logging so "At {place}" is always truthful.
 		if loc_a != "" and loc_a == loc_b and loc_a != place_id and places_tbl.has(loc_a):
@@ -1469,7 +1537,11 @@ static func tick_season(
 			duels_count += 1
 			var a_won: bool
 			if duel_ratings_on:
-				var duel_res: Dictionary = ratings_obj.call("world_fight", pa, pb, local_rng) as Dictionary
+				var duel_res: Dictionary = (
+					(ratings_obj as RatingService).world_fight(pa, pb, local_rng)
+					if ratings_obj is RatingService
+					else ratings_obj.call("world_fight", pa, pb, local_rng) as Dictionary
+				)
 				a_won = bool(duel_res.get("win", true))
 				chance_a = clampf(float(duel_res.get("chance", 0.5)), 0.0, 1.0)
 				roll_v = float(duel_res.get("roll", 0.0))
@@ -1620,9 +1692,9 @@ static func tick_season(
 			_clear_agent_arc_id_rec(db, pa, lead_a, arc_id)
 			_clear_agent_arc_id_rec(db, pb, lead_b, arc_id)
 			if not is_lethal or winner_id == lead_a:
-				_reset_agent_life_beat_rec(db, pa, lead_a)
+				_reset_agent_life_beat_rec(db, pa, lead_a, abs_season)
 			if not is_lethal or winner_id == lead_b:
-				_reset_agent_life_beat_rec(db, pb, lead_b)
+				_reset_agent_life_beat_rec(db, pb, lead_b, abs_season)
 			var exp_r4: int = abs_season + pair_cd
 			pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_r4
 			if min_pcd <= 0 or exp_r4 < min_pcd:
@@ -1648,9 +1720,9 @@ static func tick_season(
 			_clear_agent_arc_id_rec(db, pa, lead_a, arc_id)
 			_clear_agent_arc_id_rec(db, pb, lead_b, arc_id)
 			if winner_id == lead_a:
-				_reset_agent_life_beat_rec(db, pa, lead_a)
+				_reset_agent_life_beat_rec(db, pa, lead_a, abs_season)
 			elif winner_id == lead_b:
-				_reset_agent_life_beat_rec(db, pb, lead_b)
+				_reset_agent_life_beat_rec(db, pb, lead_b, abs_season)
 			var exp_l: int = abs_season + pair_cd
 			pair_cooldowns[_pair_key(lead_a, lead_b)] = exp_l
 			if min_pcd <= 0 or exp_l < min_pcd:
@@ -1693,8 +1765,8 @@ static func tick_season(
 			arc["next_eligible_season"] = abs_season + next_cd
 			if stage_eid != "":
 				arc["last_event_id"] = stage_eid
-			_reset_agent_life_beat_rec(db, pa, lead_a)
-			_reset_agent_life_beat_rec(db, pb, lead_b)
+			_reset_agent_life_beat_rec(db, pa, lead_a, abs_season)
+			_reset_agent_life_beat_rec(db, pb, lead_b, abs_season)
 
 	var next_active: Array
 	if closed_in_p2 == 0:
@@ -1711,8 +1783,17 @@ static func tick_season(
 	# without ever interrupting imminent Stage-3 climaxes or long-converging leads.
 	if matrix != null and places_tbl.size() > 1:
 		var reloc_max_s: int = mini(max_travel_seasons, _STAGE_RELOC_MAX_SEASONS)
-		var hook_dirty: Dictionary = db.hook_dirty_view()
-		for raw_sa in next_active:
+		var hook_dirty: Dictionary = hook_dirty_p1
+		var conv_iter: Array
+		if used_nat_p1:
+			conv_iter = []
+			for cs_i in conv_surv_idx:
+				var cs_v: Variant = surv_arcs[cs_i]
+				if cs_v != null:
+					conv_iter.append(cs_v)
+		else:
+			conv_iter = next_active
+		for raw_sa in conv_iter:
 			var sa_d: Dictionary = raw_sa as Dictionary
 			if str(sa_d.get("state", STATE_ACTIVE)) != STATE_ACTIVE:
 				continue
@@ -2037,6 +2118,8 @@ static func tick_season(
 	arcs_rec["recent_closed_ids"] = recent_closed
 	arcs_rec["deferred_ripples"] = next_deferred
 	db.put("world", arcs_rec)
+	_arc_ev_nat_params.clear()
+	_arc_mem_nat_params.clear()
 
 	return {
 		"active_count": next_active.size(),
@@ -2400,8 +2483,8 @@ static func _commit_in_tick_arc(
 		tie_eff = str(stage_def.get("tie_effect", "")).strip_edges()
 	if tie_eff != "" and ties_on:
 		_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, pid_a, pid_b, ev_id, abs_season, player_id, tie_queue_box, pa, pb)
-	_reset_agent_life_beat_rec(db, pa, pid_a)
-	_reset_agent_life_beat_rec(db, pb, pid_b)
+	_reset_agent_life_beat_rec(db, pa, pid_a, abs_season)
+	_reset_agent_life_beat_rec(db, pb, pid_b, abs_season)
 
 	active_out.append(
 		{
@@ -2903,34 +2986,61 @@ static func _pick_organic_pair_fast(
 		elif is_romance or late_era:
 			target_sample = 3
 		var max_probes: int = 96 if (min_realm > 0 or is_romance or is_sect_schism or is_mentor_betrayal or is_prodigy_rivalry or is_fallen_revival) else 48
-		for _probe in max_probes:
-			var cand_id: String = "p" + str(rng.randi_range(1, max_pid_num))
-			var pv: Variant = people_tbl.get(cand_id, null)
-			if not (pv is Dictionary):
-				continue
-			var p: Dictionary = pv as Dictionary
-			if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
-				continue
-			if _has_active_travel(p):
-				continue
-			if min_realm > 0 and int(p.get("realm_index", 0)) < min_realm:
-				continue
-			if has_player and cand_id == player_id:
-				continue
-			if is_sect_schism:
-				var sv_req: Variant = p.get("sect_id", null)
-				if sv_req == null or str(sv_req).strip_edges() == "":
+		var used_nat_probe: bool = false
+		if not is_romance and WorldSimBackend.is_native_available():
+			var np_res: Dictionary = WorldSimBackend.arc_sample_o1_candidates({
+				"db_id": db.get_instance_id() if db.is_agency_native_ready() else 0,
+				"people_tbl": people_tbl,
+				"claims": claims,
+				"slot_recs": db.slot_records_view() if db.is_agency_native_ready() else [],
+				"slot_ids": db.slot_ids_view() if db.is_agency_native_ready() else PackedStringArray(),
+				"abs_season": abs_season,
+				"max_pid_num": max_pid_num,
+				"max_probes": max_probes,
+				"target_sample": target_sample,
+				"min_realm": min_realm,
+				"is_sect_schism": is_sect_schism,
+				"skip_traveling": true,
+				"player_id": player_id,
+				"rng_state": rng.state,
+			})
+			if not np_res.is_empty():
+				used_nat_probe = true
+				rng.state = int(np_res["rng_state"])
+				var sids_n: PackedStringArray = np_res["sample_ids"] as PackedStringArray
+				var srecs_n: Array = np_res["sample_recs"] as Array
+				for si_n in sids_n.size():
+					sample.append(sids_n[si_n])
+					sample_recs.append(srecs_n[si_n] as Dictionary)
+		if not used_nat_probe:
+			for _probe in max_probes:
+				var cand_id: String = "p" + str(rng.randi_range(1, max_pid_num))
+				var pv: Variant = people_tbl.get(cand_id, null)
+				if not (pv is Dictionary):
 					continue
-			if sample.has(cand_id):
-				continue
-			if claims.has(cand_id) and _is_claimed_in_map(claims, cand_id, abs_season):
-				continue
-			if is_romance and not _is_single_romance_eligible_fast(db, gd, sects_tbl, p, cand_id, player_id, abs_season, age_soa_dirty, slots_view_ro):
-				continue
-			sample.append(cand_id)
-			sample_recs.append(p)
-			if sample.size() >= target_sample:
-				break
+				var p: Dictionary = pv as Dictionary
+				if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
+					continue
+				if _has_active_travel(p):
+					continue
+				if min_realm > 0 and int(p.get("realm_index", 0)) < min_realm:
+					continue
+				if has_player and cand_id == player_id:
+					continue
+				if is_sect_schism:
+					var sv_req: Variant = p.get("sect_id", null)
+					if sv_req == null or str(sv_req).strip_edges() == "":
+						continue
+				if sample.has(cand_id):
+					continue
+				if claims.has(cand_id) and _is_claimed_in_map(claims, cand_id, abs_season):
+					continue
+				if is_romance and not _is_single_romance_eligible_fast(db, gd, sects_tbl, p, cand_id, player_id, abs_season, age_soa_dirty, slots_view_ro):
+					continue
+				sample.append(cand_id)
+				sample_recs.append(p)
+				if sample.size() >= target_sample:
+					break
 	else:
 		var seen: Dictionary = {}
 		var n_s: int = small_sorted_ids.size()
@@ -3187,6 +3297,29 @@ static func _pick_partner_fast(
 	var fsa_p: String = str(pa.get("former_sect_id", "")).strip_edges()
 
 	if use_o1_probes:
+		if not is_romance and not is_mentor_betrayal and not is_prodigy_rivalry and want_best_of <= 1 and WorldSimBackend.is_native_available():
+			var np_p: Dictionary = WorldSimBackend.arc_sample_o1_candidates({
+				"db_id": db.get_instance_id() if db.is_agency_native_ready() else 0,
+				"people_tbl": people_tbl,
+				"claims": claims,
+				"pair_cooldowns": pair_cooldowns,
+				"slot_recs": db.slot_records_view() if db.is_agency_native_ready() else [],
+				"slot_ids": db.slot_ids_view() if db.is_agency_native_ready() else PackedStringArray(),
+				"abs_season": abs_season,
+				"max_pid_num": max_pid_num,
+				"max_probes": 96,
+				"target_sample": 1,
+				"min_realm": min_realm,
+				"is_sect_schism": false,
+				"skip_traveling": skip_traveling,
+				"player_id": player_id,
+				"exclude_pid": pid_a,
+				"rng_state": rng.state,
+			})
+			if not np_p.is_empty():
+				rng.state = int(np_p["rng_state"])
+				var sids_p: PackedStringArray = np_p["sample_ids"] as PackedStringArray
+				return sids_p[0] if not sids_p.is_empty() else ""
 		var has_player_p: bool = player_id != ""
 		var has_pcds_p: bool = not pair_cooldowns.is_empty()
 		for _probe in 96:
@@ -3949,6 +4082,43 @@ static func _log_arc_stage_event_fast(
 	is_upset: bool,
 	talisman_saved: bool
 ) -> String:
+	if WorldSimBackend.is_native_available() and not db.has_event_signal_listeners():
+		var np_e: Dictionary = _arc_ev_nat_params
+		np_e["mode"] = 0
+		np_e["events_tbl"] = db.table_view("events")
+		np_e["event_index"] = db.event_index_view()
+		np_e["event_index_ok"] = db.is_event_index_ready()
+		np_e["next_id"] = db.next_id_view()
+		np_e["places_tbl"] = places_tbl
+		np_e["year"] = year
+		np_e["season"] = season
+		np_e["arc_id"] = arc_id
+		np_e["fam_id"] = fam_id
+		np_e["variant_id"] = variant_id
+		np_e["title_key"] = title_key
+		np_e["headline_key"] = smeta["headline_key"]
+		np_e["beat_label_key"] = smeta["beat_label_key"]
+		np_e["ev_type"] = ev_type
+		np_e["stage_num"] = stage_num
+		np_e["lead_a"] = lead_a
+		np_e["lead_b"] = lead_b
+		np_e["pa"] = pa
+		np_e["pb"] = pb
+		np_e["place_id"] = place_id
+		np_e["cause_ref"] = cause_ref
+		np_e["title_fb"] = title_fb
+		np_e["has_duel"] = has_duel
+		np_e["winner_id"] = winner_id
+		np_e["loser_id"] = loser_id
+		np_e["is_lethal"] = is_lethal
+		np_e["chance_a"] = chance_a
+		np_e["roll_v"] = roll_v
+		np_e["is_upset"] = is_upset
+		np_e["talisman_saved"] = talisman_saved
+		var nat_eid: Variant = WorldSimBackend.arc_stage_commit_native(np_e)
+		if nat_eid is String:
+			return nat_eid as String
+
 	var pl_v: Variant = places_tbl.get(place_id, null) if place_id != "" else null
 	var na_v: Variant = pa.get("name", lead_a)
 	var nb_v: Variant = pb.get("name", lead_b)
@@ -4469,7 +4639,7 @@ static func _is_tier01_life_beat_subject(p: Dictionary) -> bool:
 	return rk_a != "" and _TIER01_SENIOR_RANKS.has(rk_a)
 
 
-static func _reset_agent_life_beat_rec(db: WorldDB, pv: Variant, pid: String) -> void:
+static func _reset_agent_life_beat_rec(db: WorldDB, pv: Variant, pid: String, abs_season: int = -999999) -> void:
 	if db == null or pid == "" or not (pv is Dictionary):
 		return
 	var p: Dictionary = pv as Dictionary
@@ -4478,12 +4648,16 @@ static func _reset_agent_life_beat_rec(db: WorldDB, pv: Variant, pid: String) ->
 	var ag_v: Variant = p.get("agent", null)
 	if ag_v is Dictionary:
 		var ag_ro: Dictionary = ag_v as Dictionary
-		if ag_ro.has("seasons_since_life_beat") and int(ag_ro["seasons_since_life_beat"]) == 0 and not ag_ro.has("lull_anchor_season"):
-			return
-		var ag: Dictionary = ag_ro.duplicate(false)
-		ag["seasons_since_life_beat"] = 0
-		ag.erase("lull_anchor_season")
-		db.set_person_agent_raw(pid, ag, false, false)
+		var has_anc: bool = ag_ro.has("lull_anchor_season")
+		if ag_ro.has("seasons_since_life_beat") and int(ag_ro["seasons_since_life_beat"]) == 0:
+			if not has_anc or (abs_season > -999999 and int(ag_ro["lull_anchor_season"]) == abs_season):
+				return
+		ag_ro["seasons_since_life_beat"] = 0
+		if has_anc:
+			if abs_season > -999999:
+				ag_ro["lull_anchor_season"] = abs_season
+			else:
+				ag_ro.erase("lull_anchor_season")
 	else:
 		db.set_person_agent_raw(pid, {"state": _AGENT_STATE_IDLE, "seasons_since_life_beat": 0}, false, true)
 
@@ -4524,6 +4698,50 @@ static func _record_arc_memories_and_drift(
 ) -> void:
 	if db == null or event_id == "":
 		return
+	if WorldSimBackend.is_native_available() and not db.has_event_signal_listeners():
+		var np_m: Dictionary = _arc_mem_nat_params
+		np_m["mode"] = 1
+		np_m["db_id"] = db.get_instance_id() if db.is_agency_native_ready() else 0
+		np_m["pslot"] = db.person_slots_view()
+		np_m["trait_cat"] = (
+			NpcTraits.catalogue(gd)
+			if (gd != null and gd.registry != null and gd.registry.has_file(NpcTraits.FILE))
+			else {}
+		)
+		np_m["events_tbl"] = db.table_view("events")
+		np_m["event_index"] = db.event_index_view()
+		np_m["event_index_ok"] = db.is_event_index_ready()
+		np_m["next_id"] = db.next_id_view()
+		np_m["fam_id"] = fam_id
+		np_m["stage_num"] = stage_num
+		np_m["has_duel"] = has_duel
+		np_m["is_upset"] = is_upset
+		np_m["is_lethal"] = is_lethal
+		np_m["winner_id"] = winner_id
+		np_m["loser_id"] = loser_id
+		np_m["lead_a"] = lead_a
+		np_m["lead_b"] = lead_b
+		np_m["pa"] = pa
+		np_m["pb"] = pb
+		np_m["event_id"] = event_id
+		np_m["year"] = year
+		np_m["season"] = season
+		np_m["abs_season"] = abs_season
+		var nat_md: Variant = WorldSimBackend.arc_stage_commit_native(np_m)
+		if nat_md is Dictionary:
+			var md_d: Dictionary = nat_md as Dictionary
+			if md_d.has("dirty_ag_pids"):
+				for dap in md_d["dirty_ag_pids"] as PackedStringArray:
+					db.mark_ag_dirty(dap)
+			if md_d.has("dirty_mem_pids"):
+				for dmp in md_d["dirty_mem_pids"] as PackedStringArray:
+					db.mark_ag_memory_dirty(dmp)
+			if md_d.has("fallback_traits"):
+				for fbt in md_d["fallback_traits"] as PackedStringArray:
+					var sp: PackedStringArray = fbt.split("|")
+					if sp.size() == 2:
+						_NpcMemories.maybe_evolve_trait(db, sp[0], sp[1], abs_season, gd, year, season)
+			return
 	var a_alive: bool = (not is_lethal or loser_id != lead_a) and bool(pa.get("alive", false)) and _is_notable_memory_subject(pa)
 	var b_alive: bool = (not is_lethal or loser_id != lead_b) and bool(pb.get("alive", false)) and _is_notable_memory_subject(pb)
 	if not a_alive and not b_alive:

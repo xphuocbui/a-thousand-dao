@@ -1233,7 +1233,19 @@ static func _attitudes(
 	var has_coal_att: bool = bool(coal_att.get("active", false))
 	var era_peace_mult: float = DynamicAgesEngine.active_modifier(db, "peace_mult", gd)
 	var has_era_peace: bool = not is_equal_approx(era_peace_mult, 1.0)
-	if not has_custom_war_att and not has_coal_att and not has_era_peace and _WorldSimBackend.is_native_available():
+	if not has_coal_att and _WorldSimBackend.is_native_available():
+		var spd_friendly_arg: PackedFloat64Array = v.spd_friendly
+		if has_era_peace:
+			spd_friendly_arg = (v.spd_friendly as PackedFloat64Array).duplicate()
+			for si_f in spd_friendly_arg.size():
+				spd_friendly_arg[si_f] *= era_peace_mult
+		var fr_mat_arg: PackedFloat64Array = _fr_mat
+		if has_custom_war_att:
+			fr_mat_arg = _fr_mat.duplicate()
+			for fi_m in fr_mat_arg.size():
+				var fv_m: float = fr_mat_arg[fi_m]
+				if fv_m != 0.0:
+					fr_mat_arg[fi_m] = fv_m * war_mult_att
 		var nn: int = n * n
 		if _att_mat_buf.size() != nn:
 			_att_mat_buf.resize(nn)
@@ -1300,11 +1312,11 @@ static func _attitudes(
 					"bias_opp": v.bias_opp,
 					"bias_from_right": v.bias_from_right,
 					"spd_hostile": v.spd_hostile,
-					"spd_friendly": v.spd_friendly,
+					"spd_friendly": spd_friendly_arg,
 					"bp_vals": v.bp_vals,
 					"pact_lines": v.pact_lines,
 					"borders_mat": _borders_mat,
-					"fr_mat": _fr_mat,
+					"fr_mat": fr_mat_arg,
 					"att_mat": _att_mat_buf,
 					"rel_mat": _rel_mat_buf,
 					"grudge_mat": grudge_arg,
@@ -3025,6 +3037,7 @@ static func _resolve_wars(
 	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
 	var still: Array = []
 	_fallen = {}
+	var era_wear_mult: float = DynamicAgesEngine.active_modifier(db, "weariness_mult", gd)
 	var members: Dictionary = pre_members as Dictionary if pre_members is Dictionary else {}
 	if not (pre_members is Dictionary) and not rec.wars.is_empty():
 		var war_sects := {}
@@ -3103,7 +3116,6 @@ static func _resolve_wars(
 		var w_base: float = float(c.get("weariness_base", 1.0))
 		var w_lk: float = float(c.get("weariness_loss_k", 50.0))
 		var w_sk: float = float(c.get("weariness_score_k", 0.5))
-		var era_wear_mult: float = DynamicAgesEngine.active_modifier(db, "weariness_mult", gd)
 		w.w_a = (
 			float(w.w_a)
 			+ (

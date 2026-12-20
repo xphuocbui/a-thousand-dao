@@ -710,6 +710,7 @@ static func _mark_prior_player(
 				old_rec["equipped"] = []
 				old_rec["equip_slots"] = {}
 		s.db.put("people", old_rec)
+		NpcMilestones.evict_db_cache(s.db.get_instance_id())
 	_record_prior_player(s, dead_id)
 
 

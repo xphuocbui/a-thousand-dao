@@ -1129,204 +1129,256 @@ func tick_procedural_marriages(
 		var ls_v: float = float((rd_v as Dictionary).get("lifespan", 120.0)) if rd_v is Dictionary else 120.0
 		realm_lifespans[ri_i] = maxf(1.0, ls_v)
 
-	# Single pass over ties table builds living dao_lu membership, su_do master map, and
-	# blocked (su_do + kin) pair/endpoint sets so the O(M*F) candidate loop never calls tie_between().
-	var liv_tbl: Dictionary = _db.living_table_view()
-	var dao_lu_set: Dictionary = {}
-	var blocked_tie_pairs: Dictionary = {}
-	var blocked_endpoints: Dictionary = {}
-	var su_do_masters: Dictionary = {}
-	var ties_tbl: Dictionary = _db.table_view("ties")
-	for tid_k in ties_tbl:
-		var t_v: Variant = ties_tbl[tid_k]
-		if not (t_v is Dictionary):
-			continue
-		var t: Dictionary = t_v as Dictionary
-		var pin_v: Variant = t.get("pin", null)
-		if not (pin_v is Dictionary) or (pin_v as Dictionary).is_empty():
-			continue
-		var pin: Dictionary = pin_v as Dictionary
-		var is_dl: bool = pin.has("dao_lu")
-		var is_su_do: bool = pin.has("su_do")
-		var is_kin: bool = pin.has("kin")
-		if not is_dl and not is_su_do and not is_kin:
-			continue
-		var ta_v: Variant = t.get("a", "")
-		var tb_v: Variant = t.get("b", "")
-		var ta: String = ta_v as String if ta_v is String else str(ta_v)
-		var tb: String = tb_v as String if tb_v is String else str(tb_v)
-		if ta == "" or tb == "":
-			continue
-		if is_dl:
-			if liv_tbl.has(ta) and liv_tbl.has(tb):
-				dao_lu_set[ta] = true
-				dao_lu_set[tb] = true
-		if is_su_do or is_kin:
-			var pk: String = (ta + "|" + tb) if ta < tb else (tb + "|" + ta)
-			blocked_tie_pairs[pk] = true
-			blocked_endpoints[ta] = true
-			blocked_endpoints[tb] = true
-			if is_su_do:
-				var m_v: Variant = pin["su_do"]
-				var m_id: String = m_v as String if m_v is String else str(m_v)
-				if m_id != "" and liv_tbl.has(m_id):
-					if ta != m_id:
-						su_do_masters[ta] = m_id
-					if tb != m_id:
-						su_do_masters[tb] = m_id
-
 	var protected_courtship: Dictionary = _collect_courtship_arc_keys(_gd)
 	var arcs_v: Variant = _db.table_view("world").get(WorldDB.NPC_ARCS_RECORD_ID, null)
 	var claims_v: Variant = (arcs_v as Dictionary).get("actor_claims", null) if arcs_v is Dictionary else null
 	var actor_claims: Dictionary = claims_v as Dictionary if claims_v is Dictionary else {}
-	var has_actor_claims: bool = not actor_claims.is_empty()
-	var celibate_sects := {}
-	for raw_s in _db.table_view("sects").values():
-		if raw_s is Dictionary:
-			var s: Dictionary = raw_s as Dictionary
-			var mp_v: Variant = s.get("marriage_policy", null)
-			if mp_v != null:
-				var mp_s: String = mp_v as String if mp_v is String else str(mp_v)
-				if mp_s == "celibate_strict" or mp_s.strip_edges().to_lower() == "celibate_strict":
-					var sid_c_v: Variant = s.get("id", "")
-					var sid_c: String = sid_c_v as String if sid_c_v is String else str(sid_c_v)
-					if sid_c != "":
-						celibate_sects[sid_c] = true
-	var has_celibate_sects: bool = not celibate_sects.is_empty()
-
+	var old_frac: float = _QCommon.PORTRAIT_OLD_LIFESPAN_FRAC
+	var canon_old: Dictionary = _QCommon.CANON_OLD_CAST
+	var has_eff_player: bool = eff_player_id != ""
+	var liv_tbl: Dictionary = _db.living_table_view()
+	var ties_tbl: Dictionary = _db.table_view("ties")
+	var dao_lu_set: Dictionary = {}
+	var blocked_tie_pairs: Dictionary = {}
+	var blocked_endpoints: Dictionary = {}
+	var su_do_masters: Dictionary = {}
 	var buckets := {}
 	var age_by_pid := {}
 	var adult_pool_total: int = 0
 	var adult_married_total: int = 0
-	var old_frac: float = _QCommon.PORTRAIT_OLD_LIFESPAN_FRAC
-	var canon_old: Dictionary = _QCommon.CANON_OLD_CAST
-	var has_eff_player: bool = eff_player_id != ""
 
-	for raw_p in _db.living_raw():
-		if not (raw_p is Dictionary):
-			continue
-		var p: Dictionary = raw_p as Dictionary
-		if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
-			continue
-		var pid_v: Variant = p.get("id", "")
-		var pid: String = pid_v as String if pid_v is String else str(pid_v)
-		if pid == "" or (has_eff_player and pid == eff_player_id):
-			continue
-		var age_raw: Variant = p.get("age", null)
-		var has_age_field: bool = age_raw != null
-		var age_val: float = float(age_raw) if has_age_field else 0.0
-		if use_s2_age:
-			var sl_v: Variant = pslot_view.get(pid, null)
-			if sl_v != null:
-				var sl_i: int = int(sl_v)
-				if sl_i >= 0 and sl_i < s2_ages_len:
-					var s2_a: float = s2_ages[sl_i]
-					if s2_a > age_val:
-						age_val = s2_a
-						has_age_field = true
-		if age_val < min_age:
-			continue
-		var sid_v: Variant = p.get("sect_id", "")
-		var sid: String = sid_v as String if sid_v is String else str(sid_v)
-		if has_celibate_sects and sid != "" and celibate_sects.has(sid):
-			continue
-		var vab_v: Variant = p.get("visual_age_band", null)
-		if vab_v != null and vab_v != "":
-			var vab_s: String = vab_v as String if vab_v is String else str(vab_v)
-			if vab_s == "elderly" or vab_s.strip_edges().to_lower() == "elderly":
-				continue
-		if p.get("aged_old") == true:
-			continue
-		var ck_v: Variant = p.get("cast_key", null)
-		var has_ck: bool = ck_v != null
-		if not has_ck:
-			ck_v = p.get("key", null)
-		if ck_v != null and ck_v != "":
-			var ck_s: String = ck_v as String if ck_v is String else str(ck_v)
-			if canon_old.has(ck_s) or canon_old.has(ck_s.strip_edges()):
-				continue
-		if has_age_field:
-			var ri_e: int = int(p.get("realm_index", 0))
-			var ls_e: float = (
-				realm_lifespans[ri_e]
-				if (ri_e >= 0 and ri_e < n_realms)
-				else maxf(1.0, float(_gd.realm(ri_e).get("lifespan", 120.0)))
-			)
-			if age_val / ls_e >= old_frac:
-				continue
-		adult_pool_total += 1
-		var ms_v: Variant = p.get("marital_status", null)
-		var ms: String = ""
-		if ms_v != null and ms_v != "":
-			var ms_raw: String = ms_v as String if ms_v is String else str(ms_v)
-			ms = ms_raw if (ms_raw == "married" or ms_raw == "single" or ms_raw == "widowed_open" or ms_raw == "vowed_widow") else ms_raw.strip_edges().to_lower()
-		var has_spouse: bool = dao_lu_set.has(pid)
-		if ms == "married" and not has_spouse:
-			# Stale married flag with no living dao_lu spouse: recover cleanly to widowed_open.
-			ms = "widowed_open"
-			p["marital_status"] = ms
-		if has_spouse:
-			adult_married_total += 1
-			continue
-		if ms != "" and _MARITAL_BLOCKED_SET.has(ms):
-			continue
-		if (has_ck or p.has("story_id")) and _is_story_dl_protected(p, protected_courtship):
-			continue
-		if has_actor_claims and actor_claims.has(pid):
-			var claim_v: Variant = actor_claims[pid]
-			if not (
-				claim_v is Dictionary
-				and (claim_v as Dictionary).has("until_season")
-				and int((claim_v as Dictionary)["until_season"]) < abs_season
-			):
-				continue
-		if sid != "":
-			var rk_v: Variant = p.get("sect_rank", null)
-			if rk_v != null and rk_v != "":
-				var rk_raw: String = rk_v as String if rk_v is String else str(rk_v)
-				if rk_raw == "thai_thuong" or rk_raw == "retired_head":
-					continue
-				if rk_raw != "ngoai_mon" and rk_raw != "noi_mon" and rk_raw != "chan_truyen" and rk_raw != "truong_lao" and rk_raw != "tong_chu":
-					var rk: String = rk_raw.strip_edges().to_lower()
-					if rk == "thai_thuong" or rk == "retired_head":
+	var nat_pm: Dictionary = WorldSimBackend.scan_procedural_marriage_buckets({
+		"ties_tbl": ties_tbl,
+		"liv_tbl": liv_tbl,
+		"living_raw": _db.living_raw(),
+		"sects_tbl": _db.table_view("sects"),
+		"actor_claims": actor_claims,
+		"protected_courtship": protected_courtship,
+		"story_dl_protected": _STORY_DL_PROTECTED_KEYS,
+		"canon_old": canon_old,
+		"pslot_view": pslot_view,
+		"s2_ages": s2_ages,
+		"use_s2_age": use_s2_age,
+		"realm_lifespans": realm_lifespans,
+		"min_age": min_age,
+		"old_frac": old_frac,
+		"abs_season": abs_season,
+		"eff_player_id": eff_player_id,
+	})
+	if not nat_pm.is_empty():
+		dao_lu_set = nat_pm["dao_lu_set"] as Dictionary
+		blocked_tie_pairs = nat_pm["blocked_tie_pairs"] as Dictionary
+		blocked_endpoints = nat_pm["blocked_endpoints"] as Dictionary
+		su_do_masters = nat_pm["su_do_masters"] as Dictionary
+		buckets = nat_pm["buckets"] as Dictionary
+		age_by_pid = nat_pm["age_by_pid"] as Dictionary
+		adult_pool_total = int(nat_pm["adult_pool_total"])
+		adult_married_total = int(nat_pm["adult_married_total"])
+		if has_eff_player and not buckets.is_empty():
+			var drop_bkeys: Array = []
+			for bk_pc in buckets:
+				var pair_pc: Array = buckets[bk_pc] as Array
+				for g_pc in 2:
+					var arr_pc: Array = pair_pc[g_pc] as Array
+					if arr_pc.is_empty():
 						continue
-		if has_eff_player and _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
-			continue
-		var g_v: Variant = p.get("gender", "")
-		var g_idx: int = -1
-		if g_v is String:
-			var gs: String = g_v as String
-			if gs == "male":
-				g_idx = 0
-			elif gs == "female":
-				g_idx = 1
-			else:
-				var gl: String = gs.strip_edges().to_lower()
-				if gl == "male":
+					var kept_pc: Array = []
+					var changed_pc: bool = false
+					for raw_pc in arr_pc:
+						var p_pc: Dictionary = raw_pc as Dictionary
+						var pid_pc: String = str(p_pc.get("id", ""))
+						if _CastLifeEngine.is_player_courting(_db, _gd, pid_pc, eff_player_id, [], abs_season):
+							age_by_pid.erase(pid_pc)
+							changed_pc = true
+						else:
+							kept_pc.append(raw_pc)
+					if changed_pc:
+						pair_pc[g_pc] = kept_pc
+				if (pair_pc[0] as Array).is_empty() and (pair_pc[1] as Array).is_empty():
+					drop_bkeys.append(bk_pc)
+			for dbk in drop_bkeys:
+				buckets.erase(dbk)
+	else:
+		# Single pass over ties table builds living dao_lu membership, su_do master map, and
+		# blocked (su_do + kin) pair/endpoint sets so the O(M*F) candidate loop never calls tie_between().
+		for tid_k in ties_tbl:
+			var t_v: Variant = ties_tbl[tid_k]
+			if not (t_v is Dictionary):
+				continue
+			var t: Dictionary = t_v as Dictionary
+			var pin_v: Variant = t.get("pin", null)
+			if not (pin_v is Dictionary) or (pin_v as Dictionary).is_empty():
+				continue
+			var pin: Dictionary = pin_v as Dictionary
+			var is_dl: bool = pin.has("dao_lu")
+			var is_su_do: bool = pin.has("su_do")
+			var is_kin: bool = pin.has("kin")
+			if not is_dl and not is_su_do and not is_kin:
+				continue
+			var ta_v: Variant = t.get("a", "")
+			var tb_v: Variant = t.get("b", "")
+			var ta: String = ta_v as String if ta_v is String else str(ta_v)
+			var tb: String = tb_v as String if tb_v is String else str(tb_v)
+			if ta == "" or tb == "":
+				continue
+			if is_dl:
+				if liv_tbl.has(ta) and liv_tbl.has(tb):
+					dao_lu_set[ta] = true
+					dao_lu_set[tb] = true
+			if is_su_do or is_kin:
+				var pk: String = (ta + "|" + tb) if ta < tb else (tb + "|" + ta)
+				blocked_tie_pairs[pk] = true
+				blocked_endpoints[ta] = true
+				blocked_endpoints[tb] = true
+				if is_su_do:
+					var m_v: Variant = pin["su_do"]
+					var m_id: String = m_v as String if m_v is String else str(m_v)
+					if m_id != "" and liv_tbl.has(m_id):
+						if ta != m_id:
+							su_do_masters[ta] = m_id
+						if tb != m_id:
+							su_do_masters[tb] = m_id
+
+		var has_actor_claims: bool = not actor_claims.is_empty()
+		var celibate_sects := {}
+		for raw_s in _db.table_view("sects").values():
+			if raw_s is Dictionary:
+				var s: Dictionary = raw_s as Dictionary
+				var mp_v: Variant = s.get("marriage_policy", null)
+				if mp_v != null:
+					var mp_s: String = mp_v as String if mp_v is String else str(mp_v)
+					if mp_s == "celibate_strict" or mp_s.strip_edges().to_lower() == "celibate_strict":
+						var sid_c_v: Variant = s.get("id", "")
+						var sid_c: String = sid_c_v as String if sid_c_v is String else str(sid_c_v)
+						if sid_c != "":
+							celibate_sects[sid_c] = true
+		var has_celibate_sects: bool = not celibate_sects.is_empty()
+
+		for raw_p in _db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
+				continue
+			var pid_v: Variant = p.get("id", "")
+			var pid: String = pid_v as String if pid_v is String else str(pid_v)
+			if pid == "" or (has_eff_player and pid == eff_player_id):
+				continue
+			var age_raw: Variant = p.get("age", null)
+			var has_age_field: bool = age_raw != null
+			var age_val: float = float(age_raw) if has_age_field else 0.0
+			if use_s2_age:
+				var sl_v: Variant = pslot_view.get(pid, null)
+				if sl_v != null:
+					var sl_i: int = int(sl_v)
+					if sl_i >= 0 and sl_i < s2_ages_len:
+						var s2_a: float = s2_ages[sl_i]
+						if s2_a > age_val:
+							age_val = s2_a
+							has_age_field = true
+			if age_val < min_age:
+				continue
+			var sid_v: Variant = p.get("sect_id", "")
+			var sid: String = sid_v as String if sid_v is String else str(sid_v)
+			if has_celibate_sects and sid != "" and celibate_sects.has(sid):
+				continue
+			var vab_v: Variant = p.get("visual_age_band", null)
+			if vab_v != null and vab_v != "":
+				var vab_s: String = vab_v as String if vab_v is String else str(vab_v)
+				if vab_s == "elderly" or vab_s.strip_edges().to_lower() == "elderly":
+					continue
+			if p.get("aged_old") == true:
+				continue
+			var ck_v: Variant = p.get("cast_key", null)
+			var has_ck: bool = ck_v != null
+			if not has_ck:
+				ck_v = p.get("key", null)
+			if ck_v != null and ck_v != "":
+				var ck_s: String = ck_v as String if ck_v is String else str(ck_v)
+				if canon_old.has(ck_s) or canon_old.has(ck_s.strip_edges()):
+					continue
+			if has_age_field:
+				var ri_e: int = int(p.get("realm_index", 0))
+				var ls_e: float = (
+					realm_lifespans[ri_e]
+					if (ri_e >= 0 and ri_e < n_realms)
+					else maxf(1.0, float(_gd.realm(ri_e).get("lifespan", 120.0)))
+				)
+				if age_val / ls_e >= old_frac:
+					continue
+			adult_pool_total += 1
+			var ms_v: Variant = p.get("marital_status", null)
+			var ms: String = ""
+			if ms_v != null and ms_v != "":
+				var ms_raw: String = ms_v as String if ms_v is String else str(ms_v)
+				ms = ms_raw if (ms_raw == "married" or ms_raw == "single" or ms_raw == "widowed_open" or ms_raw == "vowed_widow") else ms_raw.strip_edges().to_lower()
+			var has_spouse: bool = dao_lu_set.has(pid)
+			if ms == "married" and not has_spouse:
+				# Stale married flag with no living dao_lu spouse: recover cleanly to widowed_open.
+				ms = "widowed_open"
+				p["marital_status"] = ms
+			if has_spouse:
+				adult_married_total += 1
+				continue
+			if ms != "" and _MARITAL_BLOCKED_SET.has(ms):
+				continue
+			if (has_ck or p.has("story_id")) and _is_story_dl_protected(p, protected_courtship):
+				continue
+			if has_actor_claims and actor_claims.has(pid):
+				var claim_v: Variant = actor_claims[pid]
+				if not (
+					claim_v is Dictionary
+					and (claim_v as Dictionary).has("until_season")
+					and int((claim_v as Dictionary)["until_season"]) < abs_season
+				):
+					continue
+			if sid != "":
+				var rk_v: Variant = p.get("sect_rank", null)
+				if rk_v != null and rk_v != "":
+					var rk_raw: String = rk_v as String if rk_v is String else str(rk_v)
+					if rk_raw == "thai_thuong" or rk_raw == "retired_head":
+						continue
+					if rk_raw != "ngoai_mon" and rk_raw != "noi_mon" and rk_raw != "chan_truyen" and rk_raw != "truong_lao" and rk_raw != "tong_chu":
+						var rk: String = rk_raw.strip_edges().to_lower()
+						if rk == "thai_thuong" or rk == "retired_head":
+							continue
+			if has_eff_player and _CastLifeEngine.is_player_courting(_db, _gd, pid, eff_player_id, [], abs_season):
+				continue
+			var g_v: Variant = p.get("gender", "")
+			var g_idx: int = -1
+			if g_v is String:
+				var gs: String = g_v as String
+				if gs == "male":
 					g_idx = 0
-				elif gl == "female":
+				elif gs == "female":
 					g_idx = 1
-		else:
-			var gl2: String = str(g_v).strip_edges().to_lower()
-			if gl2 == "male":
-				g_idx = 0
-			elif gl2 == "female":
-				g_idx = 1
-		if g_idx < 0:
-			continue
-		var loc_v: Variant = p.get("location_id", "")
-		var loc_id: String = loc_v as String if loc_v is String else str(loc_v)
-		if loc_id == "":
-			continue
-		age_by_pid[pid] = age_val
-		var bkey: String = sid + "|" + loc_id
-		var bpair_v: Variant = buckets.get(bkey, null)
-		if bpair_v == null:
-			var nbpair: Array = [[], []]
-			(nbpair[g_idx] as Array).append(p)
-			buckets[bkey] = nbpair
-		else:
-			((bpair_v as Array)[g_idx] as Array).append(p)
+				else:
+					var gl: String = gs.strip_edges().to_lower()
+					if gl == "male":
+						g_idx = 0
+					elif gl == "female":
+						g_idx = 1
+			else:
+				var gl2: String = str(g_v).strip_edges().to_lower()
+				if gl2 == "male":
+					g_idx = 0
+				elif gl2 == "female":
+					g_idx = 1
+			if g_idx < 0:
+				continue
+			var loc_v: Variant = p.get("location_id", "")
+			var loc_id: String = loc_v as String if loc_v is String else str(loc_v)
+			if loc_id == "":
+				continue
+			age_by_pid[pid] = age_val
+			var bkey: String = sid + "|" + loc_id
+			var bpair_v: Variant = buckets.get(bkey, null)
+			if bpair_v == null:
+				var nbpair: Array = [[], []]
+				(nbpair[g_idx] as Array).append(p)
+				buckets[bkey] = nbpair
+			else:
+				((bpair_v as Array)[g_idx] as Array).append(p)
 
 	if buckets.is_empty():
 		return logged

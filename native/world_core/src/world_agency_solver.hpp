@@ -51,6 +51,9 @@ static constexpr uint32_t AG_PF_INJURED = 1u << 9;
 static constexpr uint32_t AG_PF_IS_BOTTLENECK = 1u << 10;
 static constexpr uint32_t AG_PF_NO_MASTER_OR_PARTNER = 1u << 11;
 static constexpr uint32_t AG_PF_LINH_THACH_200 = 1u << 12;
+static constexpr uint32_t AG_PF_HAS_MASTER = 1u << 13;
+static constexpr uint32_t AG_PF_IS_ELDER_RIVAL = 1u << 14;
+static constexpr uint32_t AG_PF_IS_NOTABLE = 1u << 15;
 
 // Per-person agent-dict flags (`_ag_agent_flags`).
 static constexpr uint8_t AG_AF_HAS_AGENT = 1u << 0;
@@ -59,6 +62,8 @@ static constexpr uint8_t AG_AF_HAS_TRAVEL = 1u << 2;
 static constexpr uint8_t AG_AF_HAS_COOLDOWNS = 1u << 3;
 static constexpr uint8_t AG_AF_HAS_AMBITION = 1u << 4;
 static constexpr uint8_t AG_AF_HAS_VISITED = 1u << 5;
+static constexpr uint8_t AG_AF_CLEAN_IDLE = 1u << 6;
+static constexpr uint8_t AG_AF_HAS_LAST_EVAL = 1u << 7;
 
 // Per-place dynamic snapshot pull flags.
 static constexpr uint8_t AG_PLF_AUC = 1u << 0;
@@ -88,6 +93,9 @@ static constexpr int32_t AG_GK_WANDER_FOR_FATE = 7;
 static constexpr int32_t AG_GK_TRADE_OR_AUCTION = 8;
 static constexpr int32_t AG_GK_SEEK_MASTER_OR_DAO_LU = 9;
 static constexpr int32_t AG_GK_CULTIVATE_DILIGENTLY = 10;
+static constexpr int32_t AG_GK_COUNT = 11;
+static constexpr double AG_MEM_BIAS_MIN = -0.15;
+static constexpr double AG_MEM_BIAS_MAX = 0.25;
 
 // Canonical co-location hook codes in EXACT alphabetical string order:
 //   0 = ""
@@ -1041,6 +1049,7 @@ struct AgencyEvalDueInputs {
 	const int32_t *ag_last_notable = nullptr;    // [n_slots]
 	const int32_t *ag_amb_expires = nullptr;     // [n_slots]
 	const double *ag_trait_sums = nullptr;       // [n_slots * n_ambs]
+	const double *ag_mem_bias = nullptr;         // [n_slots * AG_GK_COUNT] optional
 	const int32_t *ag_cd_until = nullptr;        // [n_slots * n_ambs]
 
 	// Sparse season sets (slot indices).
@@ -1644,7 +1653,10 @@ inline void solve_agency_eval_due_batch(const AgencyEvalDueInputs &in, AgencyEva
 			}
 
 			const double tb = ag_detail::clamp_d(tb_raw, in.tb_min, in.tb_max);
-			const double mult = std::max(0.0, 1.0 + tb + tp + wp);
+			const double mb = (in.ag_mem_bias != nullptr && gk >= 0 && gk < AG_GK_COUNT)
+					? in.ag_mem_bias[static_cast<size_t>(sl) * static_cast<size_t>(AG_GK_COUNT) + static_cast<size_t>(gk)]
+					: 0.0;
+			const double mult = std::max(0.0, 1.0 + tb + mb + tp + wp);
 			const double w = base_w * mult * tier_gate;
 			wbuf[i] = w;
 			if (w > 0.0) {
@@ -1994,6 +2006,7 @@ struct AgencyScoreAndPlanInputs {
 	const int32_t *ag_person_flags = nullptr;
 	const uint8_t *ag_agent_flags = nullptr;
 	const double *ag_trait_sums = nullptr;
+	const double *ag_mem_bias = nullptr; // [n_slots * AG_GK_COUNT] optional
 	const int32_t *ag_cd_until = nullptr;
 
 	const double *place_qi = nullptr;
@@ -2570,7 +2583,10 @@ inline void solve_agency_score_and_plan_batch(const AgencyScoreAndPlanInputs &in
 			}
 
 			const double tb = ag_detail::clamp_d(tb_raw, in.tb_min, in.tb_max);
-			const double mult = std::max(0.0, 1.0 + tb + tp + wp);
+			const double mb = (in.ag_mem_bias != nullptr && gk >= 0 && gk < AG_GK_COUNT)
+					? in.ag_mem_bias[static_cast<size_t>(sl) * static_cast<size_t>(AG_GK_COUNT) + static_cast<size_t>(gk)]
+					: 0.0;
+			const double mult = std::max(0.0, 1.0 + tb + mb + tp + wp);
 			const double w = base_w * mult * tier_gate;
 			wbuf[i] = w;
 			if (w > 0.0) {
@@ -3698,6 +3714,9 @@ struct AgencyWorldState {
 	std::unordered_set<std::string> senior_ranks;
 	std::unordered_map<std::string, std::string> rank_aliases;
 	std::unordered_map<std::string, int32_t> cast_key_map;
+	std::vector<uint8_t> feat_cast_mask_cached;
+	int64_t feat_cast_set_size = -1;
+	size_t feat_cast_map_size = 0;
 	std::unordered_map<std::string, int32_t> place_to_idx;
 	std::vector<int32_t> place_idx_to_ridx;
 	std::vector<int32_t> place_lex_rank;
@@ -3727,6 +3746,11 @@ struct AgencyWorldState {
 	std::vector<int32_t> ag_amb_expires;
 	std::vector<uint8_t> ag_resident_hook;
 	std::vector<double> ag_trait_sums;
+	std::vector<double> ag_mem_bias;
+	std::vector<uint8_t> ag_mem_dirty;
+	std::vector<uint8_t> ag_lt200;
+	std::vector<uint8_t> ag_lt200_dirty;
+	std::vector<float> ag_khi_van;
 	std::vector<int32_t> ag_cd_until;
 	std::vector<int32_t> ag_seek_target_slot;
 	std::vector<int32_t> ag_rival_slot;
@@ -3838,6 +3862,11 @@ struct AgencyWorldState {
 		ag_score_fields_dirty.resize(ns, 1u);
 		const size_t n_am = static_cast<size_t>(std::max<int32_t>(1, n_ambs));
 		ag_trait_sums.resize(ns * n_am, 0.0);
+		ag_mem_bias.resize(ns * static_cast<size_t>(AG_GK_COUNT), 0.0);
+		ag_mem_dirty.resize(ns, 1u);
+		ag_lt200.resize(ns, 0u);
+		ag_lt200_dirty.resize(ns, 1u);
+		ag_khi_van.resize(ns, 50.0f);
 		ag_cd_until.resize(ns * n_am, -1);
 		cnt_feud.resize(ns, 0);
 		cnt_dao_lu.resize(ns, 0);
