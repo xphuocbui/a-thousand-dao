@@ -643,7 +643,7 @@ func test_map_lens_data_all_four_lenses_latency_and_isolation() -> void:
 	var tr: Dictionary = results["titans_relics"] as Dictionary
 	var tr_places: Dictionary = tr["places"] as Dictionary
 	assert_eq(str((tr_places["pl_0"] as Dictionary)["pin_kind"]), "ht_titan", "Hoa Than titan pinned at pl_0")
-	assert_eq(str((tr_places["pl_30"] as Dictionary)["pin_kind"]), "relic", "unowned relic lure pinned at pl_30")
+	assert_eq(str((tr_places["pl_30"] as Dictionary)["pin_kind"]), "relic_lure", "unowned relic lure pinned at pl_30")
 	var found_na: bool = false
 	for pinfo in tr_places.values():
 		if str((pinfo as Dictionary).get("pin_kind", "")) == "na_titan":

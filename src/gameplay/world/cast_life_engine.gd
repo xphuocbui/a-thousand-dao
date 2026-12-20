@@ -2490,6 +2490,8 @@ static func can_pair_marry(
 		return {"ok": false, "reason": "kin"}
 	if InteractionRules.shares_su_do_relation(db, pid_a, pa, pid_b, pb):
 		return {"ok": false, "reason": "su_do"}
+	if Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
+		return {"ok": false, "reason": "ket_nghia"}
 	if InteractionRules.has_living_dao_lu(db, pid_a) or InteractionRules.has_living_dao_lu(db, pid_b):
 		return {"ok": false, "reason": "has_living_spouse"}
 	for prec in [pa, pb]:
@@ -2557,6 +2559,19 @@ static func _apply_tie_mutation(
 					db.put("people", mrec)
 				db.mark_s2_dirty(married_pid)
 				db.mark_hook_dirty(married_pid)
+	elif tkind == "ket_nghia":
+		var pa_kn: Dictionary = db.peek_record("people", pid_a)
+		var pb_kn: Dictionary = db.peek_record("people", pid_b)
+		if (
+			Ties.has_pin(db, pid_a, pid_b, "dao_lu")
+			or str(pa_kn.get("spouse_id", "")).strip_edges() == pid_b
+			or str(pb_kn.get("spouse_id", "")).strip_edges() == pid_a
+		):
+			return
+		var kn_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "ket_nghia", abs_season, true)
+		if bool(kn_res.get("ok", false)):
+			db.mark_hook_dirty(pid_a)
+			db.mark_hook_dirty(pid_b)
 	elif tkind in Ties.PINNED:
 		Ties.add_pinned(gd, db, pid_a, pid_b, tkind, abs_season, true)
 		db.mark_hook_dirty(pid_a)

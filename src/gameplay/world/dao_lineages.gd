@@ -82,6 +82,19 @@ const _SU_MON_SUFFIXES_LOWER: PackedStringArray = [
 	"inheritance",
 ]
 
+const _BLOOD_MARKERS_LOWER: PackedStringArray = [
+	"gia tộc",
+	"thế gia",
+	"chi tộc",
+	"tông tộc",
+	"huyết mạch",
+	"tộc",
+	"clan",
+	"house",
+	"dynasty",
+	"bloodline",
+]
+
 ## Renown tier thresholds & per-tier bonuses (`0..3`, matching `#52` Rule 11 table 1:1).
 const TIER_THRESHOLDS: PackedFloat64Array = [0.0, 25.0, 100.0, 250.0]
 const TIER_CULT_BONUSES: PackedFloat64Array = [0.0, 0.025, 0.05, 0.08]
@@ -309,10 +322,12 @@ static func register_lineage(
 		eff_name = (
 			format_su_mon_name(str(eff_parts["founder"]))
 			if clean_kind == KIND_SU_MON
-			else str(eff_parts["founder"])
+			else format_blood_name(str(eff_parts["surname"]))
 		)
 	elif clean_kind == KIND_SU_MON and eff_name == actor_name:
 		eff_name = format_su_mon_name(eff_name)
+	elif clean_kind == KIND_BLOOD and (eff_name == surname_tok or eff_name == actor_name):
+		eff_name = format_blood_name(eff_name)
 	var eff_sect: String = sect_id.strip_edges()
 	if eff_sect == "":
 		eff_sect = str(founder.get("sect_id", "")).strip_edges()
@@ -1073,10 +1088,26 @@ static func format_su_mon_name(base_name: String) -> String:
 	return "%s Nhất Mạch" % clean
 
 
+## Formats a blood lineage display name with a clean clan prefix/suffix (`"Gia Tộc <surname>"` by default,
+## or `"<surname> Clan"` when `locale` starts with `"en"`) when [param base_name] does not already carry
+## a recognized clan/house marker, so prose and ledgers never display a bare surname like `"Vưu"`.
+static func format_blood_name(base_name: String, locale: String = "vi") -> String:
+	var clean: String = base_name.strip_edges()
+	if clean == "":
+		return ""
+	var low: String = clean.to_lower()
+	for marker in _BLOOD_MARKERS_LOWER:
+		if low.begins_with(marker) or low.ends_with(marker):
+			return clean
+	if locale.strip_edges().to_lower().begins_with("en"):
+		return "%s Clan" % clean
+	return "Gia Tộc %s" % clean
+
+
 static func _default_lineage_name(actor_name: String, kind: String) -> String:
 	var clean: String = actor_name.strip_edges()
 	if kind == KIND_BLOOD:
-		return extract_surname(clean)
+		return format_blood_name(extract_surname(clean))
 	return format_su_mon_name(clean)
 
 

@@ -804,3 +804,334 @@ func test_c4b_query_grand_sim_colourblind_key_and_distinct_relic_vs_lure_colours
 	assert_true(tint_forged != tint_lure, "map pins tint Forged Relic and Relic Lure with clearly distinct colors")
 	assert_eq(tint_forged, leg_norm["relic"], "forged relic map pin matches relic legend swatch")
 	assert_eq(tint_lure, leg_norm["relic_lure"], "relic lure map pin matches relic_lure legend swatch")
+
+
+# ---------------------------------------------------------------------------
+# Cycle 5 — Lane C5-C Verification Tests
+# ---------------------------------------------------------------------------
+
+
+func test_c5c_cataclysmic_chaos_vi_h_stem_ge_087_en_ge_088_and_zero_habitual_with_parity() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	var n_ev: int = 600
+	var actors := ["Hàn Lập", "Mạc Vũ Hiên", "Tô Hàn Nguyệt", "Lâm Thanh Hư", "Diệp Cô Thành", "Thẩm Uyên"]
+	var targets := ["Lệ Phi Vũ", "Công Tôn Nga", "Bạch Diệc Phong", "Trần Mặc Vân", "Ôn Độc Tâm", "Kỷ Vân Hạc"]
+	var sects := ["Thiên Xu Tông", "Lạc Hà Tông", "Huyền Minh Tông", "Xích Diễm Môn", "Băng Tâm Cung", "Sương Tùng Các"]
+	var places := ["Thanh Hà Trấn", "Cổ Chiến Trường", "Vân Tiêu Phong", "Ngọc Tuyền Cốc", "Hắc Phong Hạp", "Linh Vụ Sơn"]
+	var war_kinds := ["border", "vendetta", "default", "hegemony", "relic", "compact_enforce"]
+	var war_end_ocs := ["victory", "truce", "default", "exhaustion", "annihilation"]
+	var shat_kinds := ["war_defeat", "internal_collapse", "default", "divine_wrath"]
+	var sch_kinds := ["doctrine", "succession", "default", "elder_revolt"]
+
+	var en_lines: Array = []
+	var vi_lines: Array = []
+	var en_masked: Array = []
+	var vi_masked: Array = []
+	var bad_habitual: Array[String] = ["whenever", "mỗi khi", "mỗi lúc"]
+
+	for i in n_ev:
+		var eid: String = "c5c_chaos_%04d" % i
+		var cid: String = ""
+		var sl: Dictionary = {
+			"actor": actors[i % actors.size()],
+			"target": targets[(i + 2) % targets.size()],
+			"sect": sects[i % sects.size()],
+			"other_sect": sects[(i + 3) % sects.size()],
+			"place": places[i % places.size()],
+		}
+		match i % 6:
+			0:
+				cid = "war_declared"
+				sl["kind"] = war_kinds[i % war_kinds.size()]
+			1:
+				cid = "war_ended"
+				sl["outcome"] = war_end_ocs[i % war_end_ocs.size()]
+			2:
+				cid = "coloc_duel"
+				sl["outcome"] = "lethal"
+				sl["lethal"] = true
+			3:
+				cid = "sect_shattered"
+				sl["kind"] = shat_kinds[i % shat_kinds.size()]
+			4:
+				cid = "sect_schism"
+				sl["kind"] = sch_kinds[i % sch_kinds.size()]
+			5:
+				cid = "sect_succession"
+				sl["kind"] = ["old_age", "duel", "coup", "succession", "vacant"][i % 5]
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, cid, sl, eid, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, cid, sl, eid, "vi")
+		assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "EN/VI echo_try parity on %s" % eid)
+		var en_h: String = str(en_m.get("text", ""))
+		var vi_h: String = str(vi_m.get("text", ""))
+		assert_false(_contains_any_ci(en_h, bad_habitual), "EN must contain zero habitual 'Whenever': %s" % en_h)
+		assert_false(_contains_any_ci(vi_h, bad_habitual), "VI must contain zero habitual 'Mỗi khi'/'Mỗi lúc': %s" % vi_h)
+		var vi_mask: String = ProseComposer.mask_proper_names(vi_h, sl, loc_vi, "vi")
+		var first_vi_tok: String = vi_mask.strip_edges().replace(",", " ").split(" ", false)[0].to_lower()
+		assert_false(_Soak._VI_FORBIDDEN_BARE_PARTICLES.has(first_vi_tok), "VI must not start with forbidden bare particle '%s': %s" % [first_vi_tok, vi_h])
+		en_lines.append(en_h)
+		vi_lines.append(vi_h)
+		en_masked.append(ProseComposer.mask_proper_names(en_h, sl, loc_en, "en"))
+		vi_masked.append(vi_mask)
+
+	var st_en: Dictionary = _Soak._measure_prose_corpus(en_lines, en_masked)
+	var st_vi: Dictionary = _Soak._measure_prose_corpus(vi_lines, vi_masked)
+	print("[C5-C] 600-ev cataclysmic_chaos: VI H_stem=%.4f (uniq=%d) | EN H_stem=%.4f (uniq=%d)" % [
+		float(st_vi["h_stem"]), int(st_vi["unique_stems"]), float(st_en["h_stem"]), int(st_en["unique_stems"])
+	])
+	assert_true(float(st_vi["h_stem"]) >= 0.870, "C5-C cataclysmic_chaos VI H_stem must be >= 0.870 (got %.4f)" % float(st_vi["h_stem"]))
+	assert_true(float(st_en["h_stem"]) >= 0.880, "C5-C cataclysmic_chaos EN H_stem must be >= 0.880 (got %.4f)" % float(st_en["h_stem"]))
+
+	# Also verify 2,500-event soak-scale mixed corpus clears VI H_stem >= 0.870 and EN H_stem >= 0.880!
+	var en_2500: Array = []
+	var vi_2500: Array = []
+	var enm_2500: Array = []
+	var vim_2500: Array = []
+	var mix_cids := ["coloc_duel", "coloc_bond", "coloc_betrayal", "arc_stage", "milestone_outcome", "memory_entry", "war_declared", "war_ended", "ruin_formed", "great_power_shift", "sect_schism", "sect_shattered"]
+	for j in 2500:
+		var cid2: String = mix_cids[j % mix_cids.size()]
+		var eid2: String = "c5c_soak2500_%04d" % j
+		var sl2: Dictionary = {
+			"actor": actors[j % actors.size()],
+			"target": targets[(j + 1) % targets.size()],
+			"sect": sects[j % sects.size()],
+			"other_sect": sects[(j + 2) % sects.size()],
+			"place": places[j % places.size()],
+			"outcome": "victory" if (j % 2 == 0) else "lethal",
+			"kind": "default",
+		}
+		var e2: String = ProseComposer.compose_for_locale(loc_en, cid2, sl2, eid2, "en")
+		var v2: String = ProseComposer.compose_for_locale(loc_vi, cid2, sl2, eid2, "vi")
+		en_2500.append(e2)
+		vi_2500.append(v2)
+		enm_2500.append(ProseComposer.mask_proper_names(e2, sl2, loc_en, "en"))
+		vim_2500.append(ProseComposer.mask_proper_names(v2, sl2, loc_vi, "vi"))
+	var st_en25: Dictionary = _Soak._measure_prose_corpus(en_2500, enm_2500)
+	var st_vi25: Dictionary = _Soak._measure_prose_corpus(vi_2500, vim_2500)
+	print("[C5-C] 2500-ev soak-scale mixed: VI H_stem=%.4f (uniq=%d) | EN H_stem=%.4f (uniq=%d)" % [
+		float(st_vi25["h_stem"]), int(st_vi25["unique_stems"]), float(st_en25["h_stem"]), int(st_en25["unique_stems"])
+	])
+	assert_true(float(st_vi25["h_stem"]) >= 0.870, "C5-C 2500-ev soak-scale VI H_stem must be >= 0.870 (got %.4f)" % float(st_vi25["h_stem"]))
+	assert_true(float(st_en25["h_stem"]) >= 0.880, "C5-C 2500-ev soak-scale EN H_stem must be >= 0.880 (got %.4f)" % float(st_en25["h_stem"]))
+
+
+func test_c5c_frame_banks_8_9_scene_parity_zero_autumn_and_plural_storm_clouds() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var en_rec: Dictionary = loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary
+	var vi_rec: Dictionary = loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary
+	var en_banks: Array = en_rec["frame_banks"] as Array
+	var vi_banks: Array = vi_rec["frame_banks"] as Array
+	assert_eq(en_banks.size(), vi_banks.size(), "EN/VI frame_banks count must match 1:1")
+
+	# 1. Verify frame_banks[8] and [9] pair concrete scenes 1:1 in parts[1] (no Adj/Noun swap!).
+	var eb8_p1: Array = (en_banks[8] as Dictionary)["parts"][1] as Array
+	var vb8_p1: Array = (vi_banks[8] as Dictionary)["parts"][1] as Array
+	assert_eq(str(eb8_p1[0]), "courtyards", "bank 8 parts[1][0] EN scene noun")
+	assert_eq(str(vb8_p1[0]), "đình viện", "bank 8 parts[1][0] VI scene noun")
+	assert_eq(str(eb8_p1[5]), "garden halls", "bank 8 parts[1][5] EN matches VI hoa viên")
+	assert_eq(str(vb8_p1[5]), "hoa viên", "bank 8 parts[1][5] VI hoa viên")
+	assert_eq(str(eb8_p1[7]), "riverfront quays", "bank 8 parts[1][7] EN matches VI bến sông")
+	assert_eq(str(vb8_p1[7]), "bến sông", "bank 8 parts[1][7] VI bến sông")
+
+	var eb9_p1: Array = (en_banks[9] as Dictionary)["parts"][1] as Array
+	var vb9_p1: Array = (vi_banks[9] as Dictionary)["parts"][1] as Array
+	assert_eq(str(eb9_p1[0]), "mountain passes", "bank 9 parts[1][0] EN matches VI sơn đạo")
+	assert_eq(str(vb9_p1[0]), "sơn đạo", "bank 9 parts[1][0] VI sơn đạo")
+	assert_eq(str(eb9_p1[1]), "border roads", "bank 9 parts[1][1] EN matches VI biên lộ")
+	assert_eq(str(vb9_p1[1]), "biên lộ", "bank 9 parts[1][1] VI biên lộ")
+
+	# 2. Verify zero seasonal 'autumn mist'/'autumn fog'/'Autumnal'/'sương thu', zero singular 'storm cloud',
+	#    and standardized 'Qi Condensation' (zero 'Qi Refining') across EN prose_composer.json.
+	var en_raw: String = JSON.stringify(en_rec).to_lower()
+	var vi_raw: String = JSON.stringify(vi_rec).to_lower()
+	assert_false(en_raw.contains("autumn mist"), "EN prose_composer must not contain 'autumn mist'")
+	assert_false(en_raw.contains("autumn fog"), "EN prose_composer must not contain 'autumn fog'")
+	assert_false(en_raw.contains("\"autumnal\""), "EN prose_composer must not contain 'Autumnal'")
+	assert_false(vi_raw.contains("sương thu"), "VI prose_composer must not contain 'sương thu'")
+	assert_false(en_raw.contains("\"storm cloud\""), "EN prose_composer must not contain singular 'storm cloud'")
+	assert_true(en_raw.contains("\"storm clouds\""), "EN prose_composer must contain plural 'storm clouds'")
+	assert_false(en_raw.contains("qi refining"), "EN prose_composer must standardize to 'Qi Condensation' (zero 'Qi Refining')")
+	assert_eq(str((en_rec["realms"] as Dictionary).get("luyen_khi", "")), "Qi Condensation", "EN luyen_khi realm label is Qi Condensation")
+	assert_eq(QueryChronicle.localize_realm_string("luyen_khi", true), "Qi Condensation", "QueryChronicle standardizes luyen_khi -> Qi Condensation")
+	assert_eq(QueryChronicle.localize_realm_string("Luyện Khí Hậu kỳ", true), "Qi Condensation · Late", "QueryChronicle standardizes Luyện Khí Hậu kỳ -> Qi Condensation · Late")
+
+
+func test_c5c_zero_double_participle_leaving_coda_and_zero_tournament_host_self_repeat() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. Verify zero double participle ("leaving ... — leaving" / "leaving ...; leaving" / "để lại ... — để lại")
+	#    across 120 ruin_formed & sect_shattered seeds with 100% EN<->VI index parity.
+	for i in 120:
+		var cid: String = "ruin_formed" if (i % 2 == 0) else "sect_shattered"
+		var sl := {
+			"place": "Bạch Ngân Khoáng",
+			"sect": "Bích Thủy Các",
+			"actor": "Hàn Lập",
+			"kind": "mega_battle" if cid == "ruin_formed" else "war_defeat",
+		}
+		var eid: String = "c5c_participle_%03d" % i
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, cid, sl, eid, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, cid, sl, eid, "vi")
+		assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "EN/VI echo_try parity on %s" % eid)
+		var en_s: String = str(en_m.get("text", "")).to_lower()
+		var vi_s: String = str(vi_m.get("text", "")).to_lower()
+		assert_true(en_s.count("leaving ") <= 1, "EN must never emit double 'leaving' participle: %s" % str(en_m.get("text", "")))
+		assert_true(vi_s.count("để lại ") <= 1, "VI must never emit double 'để lại' participle: %s" % str(vi_m.get("text", "")))
+
+	# 2. Verify Great Sect Tournament omits redundant 'at {host_name}' / 'tại {host_name}' when place == host_sect,
+	#    while keeping 'at {place}' when place != host_sect.
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1352
+	s.season = 0
+	s.db.put("places", {"id": "l_lh", "name": "Lạc Hà Tông"})
+	s.db.put("places", {"id": "l_tx_pk", "name": "Thiên Xu Phong"})
+	s.db.put("sects", {"id": "s_lh", "name": "Lạc Hà Tông", "kind": "great", "hq_place_id": "l_lh"})
+	s.db.put("sects", {"id": "s_tx", "name": "Thiên Xu Tông", "kind": "great", "hq_place_id": "l_tx_pk"})
+	var ev_same := {
+		"id": "e_c5c_tourn_same",
+		"year": 1350,
+		"season": 0,
+		"type": "evergreen_sect_tournament",
+		"places": ["l_lh"],
+		"data": {
+			"text_key": "history.evergreen_sect_tournament",
+			"text_params": {
+				"year": 1350,
+				"host_sect": "Lạc Hà Tông",
+				"place": "Lạc Hà Tông",
+				"winner": "Vệ Nguyệt Hoa (Tán Tu)",
+			},
+		},
+	}
+	var en_same: String = QueryChronicle._render_event_display_text(s.db, ev_same, {"loc": loc_en, "locale": "en"}, "en", true)
+	var vi_same: String = QueryChronicle._render_event_display_text(s.db, ev_same, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_false(en_same.contains("at Lạc Hà Tông"), "EN tournament omits redundant 'at Lạc Hà Tông': %s" % en_same)
+	assert_eq(en_same.count("Lạc Hà Tông"), 1, "EN tournament mentions host sect exactly once: %s" % en_same)
+	assert_false(vi_same.contains("tại Lạc Hà Tông"), "VI tournament omits redundant 'tại Lạc Hà Tông': %s" % vi_same)
+	assert_eq(vi_same.count("Lạc Hà Tông"), 1, "VI tournament mentions host sect exactly once: %s" % vi_same)
+
+	var ev_diff := {
+		"id": "e_c5c_tourn_diff",
+		"year": 1351,
+		"season": 0,
+		"type": "evergreen_sect_tournament",
+		"places": ["l_tx_pk"],
+		"data": {
+			"text_key": "history.evergreen_sect_tournament",
+			"text_params": {
+				"year": 1351,
+				"host_sect": "Thiên Xu Tông",
+				"place": "Thiên Xu Phong",
+				"winner": "Khương Trường Thanh (Tán Tu)",
+			},
+		},
+	}
+	var en_diff: String = QueryChronicle._render_event_display_text(s.db, ev_diff, {"loc": loc_en, "locale": "en"}, "en", true)
+	var vi_diff: String = QueryChronicle._render_event_display_text(s.db, ev_diff, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_true(en_diff.contains("at Thiên Xu Phong"), "EN tournament preserves distinct venue place: %s" % en_diff)
+	assert_true(vi_diff.contains("tại Thiên Xu Phong"), "VI tournament preserves distinct venue place: %s" % vi_diff)
+
+
+func test_c5c_tie_end_death_excluded_rogue_bio_header_nonblank_and_no_rumour_breakthrough() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+
+	s.db.put("sects", {"id": "s_great", "name": "Thiên Xu Tông", "kind": "great", "leader_id": "p_titan_a"})
+	s.db.put("people", {"id": "p_titan_a", "name": "Tư Không Nam Phong", "alive": true, "realm_index": 3, "stage": 2, "sect_id": "s_great", "sect_rank": "leader"})
+	s.db.put("people", {"id": "p_titan_b", "name": "Tây Môn Thạch", "alive": false, "realm_index": 3, "stage": 1, "sect_id": "s_great"})
+	s.db.put("people", {"id": "p_rogue", "name": "Hạnh Liên Y", "alive": true, "realm_index": 0, "stage": 2, "sect_id": "", "sect_rank": ""})
+
+	# 1. tie_end with reason == "death" or "partner_died" is demoted to Tier 1 and excluded from Top 50 headlines even on titans!
+	var ev_te_death := {"id": "e_c5_te_d", "year": 1395, "season": 3, "type": "tie_end", "people": ["p_titan_a", "p_titan_b"], "data": {"reason": "death"}}
+	var ev_te_pdied := {"id": "e_c5_te_p", "year": 1396, "season": 3, "type": "tie_end", "people": ["p_titan_a", "p_titan_b"], "data": {"reason": "partner_died"}}
+	var ev_te_betray := {"id": "e_c5_te_b", "year": 1397, "season": 3, "type": "tie_end", "people": ["p_titan_a", "p_titan_b"], "data": {"reason": "betrayed"}}
+	assert_eq(QueryChronicle.event_importance_tier(ev_te_death, s.db), 1, "tie_end(reason=death) must be Tier 1 even for titans")
+	assert_eq(QueryChronicle.event_importance_tier(ev_te_pdied, s.db), 1, "tie_end(reason=partner_died) must be Tier 1 even for titans")
+	assert_eq(QueryChronicle.event_importance_tier(ev_te_betray, s.db), 2, "tie_end(reason=betrayed) on titan stays Tier 2")
+
+	s.db.log_event(1395, 3, "tie_end", "", ["p_titan_a", "p_titan_b"], [], [], {"reason": "death", "text_key": "history.tie_end", "text_params": {"a": "Tư Không Nam Phong", "b": "Tây Môn Thạch", "reason": "death"}})
+	s.db.log_event(1396, 3, "tie_end", "", ["p_titan_a", "p_titan_b"], [], [], {"reason": "partner_died", "text_key": "history.tie_end", "text_params": {"a": "Tư Không Nam Phong", "b": "Tây Môn Thạch", "reason": "partner_died"}})
+	s.db.log_event(1397, 3, "tie_end", "", ["p_titan_a", "p_titan_b"], [], [], {"reason": "betrayed", "text_key": "history.tie_end", "text_params": {"a": "Tư Không Nam Phong", "b": "Tây Môn Thạch", "reason": "betrayed"}})
+	s.db.log_event(1398, 2, "tick_breakthrough", "", ["p_titan_a"], [], [], {"a": "p_titan_a", "realm_index": 3, "text_key": "history.tick_breakthrough", "text_params": {"a": "Tư Không Nam Phong", "realm": "Nguyên Anh"}})
+
+	var hl_en: Dictionary = GameQuery.world_headlines(s, {"limit": 50, "locale": "en", "loc": loc_en})
+	var hl_vi: Dictionary = GameQuery.world_headlines(s, {"limit": 50, "locale": "vi", "loc": loc_vi})
+	var saw_bt_en: bool = false
+	var saw_betray: bool = false
+	for raw_it in Array(hl_en.get("items", [])):
+		var it: Dictionary = raw_it as Dictionary
+		var txt: String = str(it.get("text", ""))
+		assert_false(txt.begins_with("Rumour:"), "EN breakthrough headline must not start with 'Rumour:': %s" % txt)
+		assert_false(txt.contains("ended with one's passing"), "death tie_end must be excluded from Top 50 headlines: %s" % txt)
+		if str(it.get("type", "")) == "tick_breakthrough":
+			saw_bt_en = true
+			assert_true(txt.contains("ascended to Nascent Soul"), "EN breakthrough uses elevated chronicle register: %s" % txt)
+		if str(it.get("type", "")) == "tie_end":
+			assert_true(txt.contains("betrayal"), "only non-death titan tie_end enters Top 50 headlines: %s" % txt)
+			saw_betray = true
+	assert_true(saw_bt_en, "Nascent Soul tick_breakthrough surfaced in Top 50 headlines")
+	assert_true(saw_betray, "betrayal titan tie_end surfaced in Top 50 headlines")
+	for raw_it_vi in Array(hl_vi.get("items", [])):
+		var txt_vi: String = str((raw_it_vi as Dictionary).get("text", ""))
+		assert_false(txt_vi.begins_with("Tin đồn:"), "VI breakthrough headline must not start with 'Tin đồn:': %s" % txt_vi)
+
+	# Also verify world_generation.json EN/VI records directly have zero Rumour:/Tin đồn:.
+	var wg_en: Dictionary = loc_en.load_overlay_document("world_generation", "en")["records"] as Dictionary
+	var wg_vi: Dictionary = loc_vi.load_overlay_document("world_generation", "vi")["records"] as Dictionary
+	for wk in ["tick_breakthrough", "history.tick_breakthrough"]:
+		var wt_en: String = str((wg_en[wk] as Dictionary).get("text", ""))
+		var wt_vi: String = str((wg_vi[wk] as Dictionary).get("text", ""))
+		assert_false(wt_en.contains("Rumour:"), "en/world_generation.json %s must not contain 'Rumour:'" % wk)
+		assert_false(wt_vi.contains("Tin đồn:"), "vi/world_generation.json %s must not contain 'Tin đồn:'" % wk)
+
+	# 2. Non-blank Rogue Cultivator / Tán Tu biography header for sectless characters.
+	var bio_en: Dictionary = QueryChronicle.biography(s, "p_rogue", {"loc": loc_en, "locale": "en"})
+	var bio_vi: Dictionary = QueryChronicle.biography(s, "p_rogue", {"loc": loc_vi, "locale": "vi"})
+	assert_eq(str(bio_en.get("sect_name", "")), "Rogue Cultivator", "EN biography renders 'Rogue Cultivator' for sectless NPC")
+	assert_eq(str(bio_vi.get("sect_name", "")), "Tán Tu", "VI biography renders 'Tán Tu' for sectless NPC")
+
+	# 3. Verify soak relationship integrity helper flags sworn+spouse, duplicate same-spouse marriages,
+	#    and spouse-as-disciple accurately, and passes cleanly (0/0/0) when no violations exist.
+	var clean_bio := {
+		"events": [
+			{"id": "e1", "type": "sworn_bond", "people": ["p1", "p2"], "data": {}},
+			{"id": "e2", "type": "tick_npc_marriage", "people": ["p1", "p3"], "data": {}},
+			{"id": "e3", "type": "disciple", "people": ["p1", "p4"], "data": {}},
+		],
+		"ties": [],
+	}
+	var res_clean: Dictionary = _Soak._audit_biography_relationship_integrity(null, clean_bio, "p1")
+	assert_eq(int(res_clean["sworn_and_spouse_violations"]), 0, "clean bio has 0 sworn_and_spouse_violations")
+	assert_eq(int(res_clean["duplicate_same_spouse_marriages"]), 0, "clean bio has 0 duplicate_same_spouse_marriages")
+	assert_eq(int(res_clean["spouse_as_disciple_violations"]), 0, "clean bio has 0 spouse_as_disciple_violations")
+
+	var dirty_bio := {
+		"events": [
+			{"id": "e1", "type": "sworn_bond", "people": ["p1", "p2"], "data": {}},
+			{"id": "e2", "type": "tick_npc_marriage", "people": ["p1", "p2"], "data": {}},
+			{"id": "e3", "type": "marriage", "people": ["p1", "p2"], "data": {}},
+			{"id": "e4", "type": "disciple", "people": ["p1", "p2"], "data": {}},
+		],
+		"ties": [],
+	}
+	var res_dirty: Dictionary = _Soak._audit_biography_relationship_integrity(null, dirty_bio, "p1")
+	assert_eq(int(res_dirty["sworn_and_spouse_violations"]), 1, "audit detects sworn_and_spouse violation")
+	assert_eq(int(res_dirty["duplicate_same_spouse_marriages"]), 1, "audit detects duplicate_same_spouse_marriage")
+	assert_eq(int(res_dirty["spouse_as_disciple_violations"]), 1, "audit detects spouse_as_disciple violation")

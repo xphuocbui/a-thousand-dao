@@ -453,6 +453,13 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 			continue
 		if ev_id_s != "" and str(e.get("ev_id", "")) == ev_id_s:
 			return false
+		# Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse.
+		if kind_s == "marriage":
+			var ex_oid: String = str(e.get("other_id", "")).strip_edges()
+			if other_id_s != "" and ex_oid == other_id_s:
+				return false
+			if other_id_s == "" and ex_oid == "" and other_name_s != "" and str(e.get("other_name", "")).strip_edges() == other_name_s:
+				return false
 		var same_ys: bool = int(e.get("y", -99999)) == y_val and int(e.get("sn", -1)) == sn_val
 		if same_ys and (kind_s == "lineage_founded" or kind_s == "death"):
 			if kind_s == "lineage_founded" and detail_s != "" and not (detail_s in ["founded_clan", "blood", "su_mon"]):
@@ -569,6 +576,11 @@ static func record_memory(
 	var rc_arc_id: String = str(c_params.get("arc_id", "")).strip_edges() if clean_kind == "relic_claim" else ""
 	var rc_item_id: String = str(c_params.get("item_id", "")).strip_edges() if clean_kind == "relic_claim" else ""
 	var rc_item_name: String = str(c_params.get("item_name", c_params.get("item", ""))).strip_edges() if clean_kind == "relic_claim" else ""
+	var is_marriage_dl: bool = (
+		clean_kind == "dao_lu_bond"
+		and str(c_params.get("tie_kind", "")).strip_edges().to_lower() != "ket_nghia"
+	)
+	var dl_cp_key: String = _memory_counterpart_key(c_params) if is_marriage_dl else ""
 	for raw_m in mems:
 		if typeof(raw_m) != TYPE_DICTIONARY:
 			continue
@@ -581,6 +593,15 @@ static func record_memory(
 			and m.get("ref_id", "") == clean_ref
 		):
 			return false
+		if is_marriage_dl and dl_cp_key != "":
+			var mp_dl_v: Variant = m.get("params", null)
+			if mp_dl_v is Dictionary:
+				var mp_dl: Dictionary = mp_dl_v as Dictionary
+				if (
+					str(mp_dl.get("tie_kind", "")).strip_edges().to_lower() != "ket_nghia"
+					and _memory_counterpart_key(mp_dl) == dl_cp_key
+				):
+					return false
 		if clean_kind == "relic_claim":
 			var mp_v: Variant = m.get("params", null)
 			if mp_v is Dictionary:

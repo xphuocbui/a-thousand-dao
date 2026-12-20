@@ -88,6 +88,30 @@ const _FORGED_RELIC_SUFFIXES: PackedStringArray = [
 	"Mirror", "Bell", "Cauldron", "Seal", "Blade", "Sword",
 	"Pagoda", "Banner",
 ]
+const _FORGED_ART_PREFIXES_VI: PackedStringArray = [
+	"Thanh", "Xích", "Ngọc", "Hư Không", "Tinh Lạc", "Vân", "Hàn Sương", "Cửu Lôi",
+	"Quang Minh", "Huyền", "Kim", "Yên Vụ",
+]
+const _FORGED_ART_CORES_VI: PackedStringArray = [
+	"Liên", "Long", "Phượng", "Hạc", "Hổ", "Hà", "Sơn", "Phong",
+	"Nguyệt", "Nhật", "Tùng", "Mai",
+]
+const _FORGED_ART_SUFFIXES_VI: PackedStringArray = [
+	"Kiếm Điển", "Chưởng Kinh", "Thổ Nạp Quyết", "Đạo Chân Ngôn",
+	"Thần Hồn Pháp", "Quyền Phổ", "Đao Thức", "Tâm Kinh",
+]
+const _FORGED_RELIC_PREFIXES_VI: PackedStringArray = [
+	"Xích", "Thanh", "Tinh Quang", "Hư Không", "Hàn Băng", "Thiên Lôi", "Hoàng Kim", "Minh Nguyệt",
+	"Huyền Thiết", "Linh", "Bạch Vân", "Cửu Thiên",
+]
+const _FORGED_RELIC_CORES_VI: PackedStringArray = [
+	"Ngọc", "Liên", "Phượng", "Long", "Thanh Đồng", "Thủy Tinh", "Hổ Phách", "Chu Sa",
+	"Bạch Ngân", "San Hô", "Bạch Hạc", "Huyền Quy",
+]
+const _FORGED_RELIC_SUFFIXES_VI: PackedStringArray = [
+	"Bảo Kính", "Linh Chung", "Dược Đỉnh", "Cổ Ấn", "Thần Đao", "Linh Kiếm",
+	"Bảo Tháp", "Chiến Phiên",
+]
 
 const _DEFAULT_CADENCE_SCALE: float = 0.48
 const _DEFAULT_DEADZONE_START: int = 32
@@ -361,6 +385,48 @@ static func _milestone_cfg(gd: GameData = null) -> Dictionary:
 	return out_cfg
 
 
+static func _words_share_syllable(a: String, b: String) -> bool:
+	var sa: String = a.strip_edges().to_lower()
+	var sb: String = b.strip_edges().to_lower()
+	if sa == "" or sb == "":
+		return false
+	var pa: PackedStringArray = sa.split(" ", false)
+	var pb: PackedStringArray = sb.split(" ", false)
+	for wa in pa:
+		for wb in pb:
+			if wa == wb:
+				return true
+	return false
+
+
+static func _avoid_doubled_prefix_idx(
+	is_relic: bool, surname: String, p_idx: int, c_idx: int, s_idx: int
+) -> int:
+	var p_en: PackedStringArray = _FORGED_RELIC_PREFIXES if is_relic else _FORGED_ART_PREFIXES
+	var c_en: PackedStringArray = _FORGED_RELIC_CORES if is_relic else _FORGED_ART_CORES
+	var s_en: PackedStringArray = _FORGED_RELIC_SUFFIXES if is_relic else _FORGED_ART_SUFFIXES
+	var p_vi: PackedStringArray = _FORGED_RELIC_PREFIXES_VI if is_relic else _FORGED_ART_PREFIXES_VI
+	var c_vi: PackedStringArray = _FORGED_RELIC_CORES_VI if is_relic else _FORGED_ART_CORES_VI
+	var s_vi: PackedStringArray = _FORGED_RELIC_SUFFIXES_VI if is_relic else _FORGED_ART_SUFFIXES_VI
+	var n_p: int = p_en.size()
+	var ci: int = posmod(c_idx, c_en.size())
+	var si: int = posmod(s_idx, s_en.size())
+	var base_pi: int = posmod(p_idx, n_p)
+	for step in n_p:
+		var cand: int = (base_pi + step) % n_p
+		if (
+			_words_share_syllable(surname, p_vi[cand])
+			or _words_share_syllable(surname, p_en[cand])
+			or _words_share_syllable(p_vi[cand], c_vi[ci])
+			or _words_share_syllable(p_en[cand], c_en[ci])
+			or _words_share_syllable(p_vi[cand], s_vi[si])
+			or _words_share_syllable(p_en[cand], s_en[si])
+		):
+			continue
+		return cand
+	return base_pi
+
+
 ## Deterministically composes a clean display name from forged `name_parts` (`p`, `c`, `s`, `k`, `surname`).
 static func compose_forged_name(name_parts: Dictionary) -> String:
 	if name_parts.is_empty():
@@ -369,13 +435,16 @@ static func compose_forged_name(name_parts: Dictionary) -> String:
 	var p_arr: PackedStringArray = _FORGED_RELIC_PREFIXES if is_relic else _FORGED_ART_PREFIXES
 	var c_arr: PackedStringArray = _FORGED_RELIC_CORES if is_relic else _FORGED_ART_CORES
 	var s_arr: PackedStringArray = _FORGED_RELIC_SUFFIXES if is_relic else _FORGED_ART_SUFFIXES
-	var p_txt: String = p_arr[posmod(int(name_parts.get("p", 0)), p_arr.size())]
-	var c_txt: String = c_arr[posmod(int(name_parts.get("c", 0)), c_arr.size())]
-	var s_txt: String = s_arr[posmod(int(name_parts.get("s", 0)), s_arr.size())]
-	if c_txt.to_lower() == p_txt.to_lower() or s_txt.to_lower().contains(c_txt.to_lower()):
+	var sn: String = str(name_parts.get("surname", "")).strip_edges()
+	var ci: int = posmod(int(name_parts.get("c", 0)), c_arr.size())
+	var si: int = posmod(int(name_parts.get("s", 0)), s_arr.size())
+	var pi: int = _avoid_doubled_prefix_idx(is_relic, sn, int(name_parts.get("p", 0)), ci, si)
+	var p_txt: String = p_arr[pi]
+	var c_txt: String = c_arr[ci]
+	var s_txt: String = s_arr[si]
+	if _words_share_syllable(p_txt, c_txt) or s_txt.to_lower().contains(c_txt.to_lower()):
 		c_txt = ""
 	var parts := PackedStringArray()
-	var sn: String = str(name_parts.get("surname", "")).strip_edges()
 	if sn != "":
 		parts.append(sn)
 	parts.append(p_txt)
@@ -459,10 +528,14 @@ static func step_season(
 	var active_arc_pids: Dictionary = tier_ctx.get("active_arc_pids", {}) as Dictionary if tier_ctx.get("active_arc_pids") is Dictionary else {}
 	var active_prodigy_pids: Dictionary = tier_ctx.get("active_prodigy_pids", {}) as Dictionary if tier_ctx.get("active_prodigy_pids") is Dictionary else {}
 	var top50_pids: Dictionary = tier_ctx.get("top50_rating_pids", {}) as Dictionary if tier_ctx.get("top50_rating_pids") is Dictionary else {}
-	var relic_holders: Dictionary = tier_ctx.get("unique_relic_holders", {}) as Dictionary if tier_ctx.get("unique_relic_holders") is Dictionary else {}
+	var has_tier01_override: bool = tier_ctx.get("tier01_pids", null) is Array
+	var relic_holders: Dictionary = (
+		db.relic_owner_pids_view()
+		if (not has_tier01_override and people_tbl.size() >= 256)
+		else (tier_ctx.get("unique_relic_holders", {}) as Dictionary if tier_ctx.get("unique_relic_holders") is Dictionary else {})
+	)
 	var has_active_arcs: bool = not active_arc_pids.is_empty()
 	var has_recent_beats: bool = not recent_beat_pids.is_empty()
-	var has_tier01_override: bool = tier_ctx.get("tier01_pids", null) is Array
 
 	var rng := RandomNumberGenerator.new()
 	var to_resolve: Array[String] = []
@@ -1355,6 +1428,15 @@ static func step_season(
 			lch_p["s2_rlm"] = db.s2_realm_view() if soa_ok_l else PackedInt32Array()
 			lch_p["s2_parent_slot"] = db.s2_parent_slot_view() if soa_ok_l else PackedInt32Array()
 			lch_p["taken_proteges"] = taken_proteges_s
+			var blocked_prot_by_m: Dictionary = {}
+			for lpid_bp in to_launch:
+				if str(chosen_launch_kinds.get(lpid_bp, "")) == KIND_TAKE_PROTEGE:
+					var mp_v: Variant = people_tbl.get(lpid_bp, null)
+					if mp_v is Dictionary:
+						var bset: Dictionary = _blocked_protege_set(db, lpid_bp, mp_v as Dictionary)
+						if not bset.is_empty():
+							blocked_prot_by_m[lpid_bp] = bset
+			lch_p["blocked_proteges_by_master"] = blocked_prot_by_m
 			lch_p["chosen_kinds"] = chosen_launch_kinds
 			lch_p["events_tbl"] = ev_tbl_l
 			lch_p["event_index"] = ev_ix_l
@@ -2660,6 +2742,44 @@ static func _pick_intent_target(
 			return ""
 
 
+static func _is_spouse_or_sworn_pair(
+	db: WorldDB, master_id: String, master: Dictionary, cand_id: String, cand: Dictionary
+) -> bool:
+	if str(master.get("spouse_id", "")).strip_edges() == cand_id:
+		return true
+	if str(cand.get("spouse_id", "")).strip_edges() == master_id:
+		return true
+	if db != null and (
+		Ties.has_pin(db, master_id, cand_id, "dao_lu")
+		or Ties.has_pin(db, master_id, cand_id, "ket_nghia")
+	):
+		return true
+	return false
+
+
+static func _blocked_protege_set(db: WorldDB, master_id: String, master: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var sp: String = str(master.get("spouse_id", "")).strip_edges()
+	if sp != "":
+		out[sp] = true
+	if db != null and master_id != "":
+		for r in db.ties_of(master_id):
+			if not (r is Dictionary):
+				continue
+			var rd: Dictionary = r as Dictionary
+			var pin_v: Variant = rd.get("pin", null)
+			if not (pin_v is Dictionary):
+				continue
+			var pin: Dictionary = pin_v as Dictionary
+			if pin.has("dao_lu") or pin.has("ket_nghia"):
+				var ta: String = str(rd.get("a", ""))
+				var tb: String = str(rd.get("b", ""))
+				var other_id: String = tb if ta == master_id else ta
+				if other_id != "":
+					out[other_id] = true
+	return out
+
+
 static func _is_valid_protege_candidate(db: WorldDB, master_id: String, master: Dictionary, cand_id: String) -> bool:
 	if cand_id == "" or cand_id == master_id:
 		return false
@@ -2672,6 +2792,8 @@ static func _is_valid_protege_candidate(db: WorldDB, master_id: String, master: 
 	if str(c.get("master_id", "")).strip_edges() != "":
 		return false
 	if str(c.get("parent_id", "")) == master_id or str(master.get("parent_id", "")) == cand_id:
+		return false
+	if _is_spouse_or_sworn_pair(db, master_id, master, cand_id, c):
 		return false
 	return int(c.get("realm_index", 0)) <= int(master.get("realm_index", 0))
 
@@ -2710,11 +2832,13 @@ static func _find_protege_candidate(
 		fp_p["s2_dirty"] = s2_dirty
 		fp_p["pslot"] = pslot if not pslot.is_empty() else db.person_slots_view()
 		fp_p["taken_proteges"] = season_cache.get("_taken_proteges", {})
+		fp_p["blocked_cands"] = _blocked_protege_set(db, master_id, master)
 		var fp_res: Dictionary = WorldSimBackend.milestone_commit_events_batch(fp_p)
 		fp_p.clear()
 		if bool(fp_res.get("hit", false)):
 			rng.state = int(fp_res["rng_state"])
 			return str(fp_res["pid"])
+	var blocked_cands: Dictionary = _blocked_protege_set(db, master_id, master)
 	var sect_junior: Array[String] = []
 	var sect_lower: Array[String] = []
 	var sect_peer: Array[String] = []
@@ -2727,6 +2851,8 @@ static func _find_protege_candidate(
 				var c_s: Dictionary = item as Dictionary
 				var cid: String = str(c_s.get("id", ""))
 				if cid == master_id or int(c_s.get("realm_index", 0)) > m_realm or str(c_s.get("parent_id", "")) == master_id or m_par == cid:
+					continue
+				if blocked_cands.has(cid) or str(c_s.get("spouse_id", "")).strip_edges() == master_id:
 					continue
 				if str(c_s.get("master_id", "")).strip_edges() != "":
 					continue
@@ -2751,6 +2877,8 @@ static func _find_protege_candidate(
 				var c_l: Dictionary = item2 as Dictionary
 				var cid2: String = str(c_l.get("id", ""))
 				if cid2 == master_id or int(c_l.get("realm_index", 0)) > m_realm or str(c_l.get("parent_id", "")) == master_id or m_par == cid2:
+					continue
+				if blocked_cands.has(cid2) or str(c_l.get("spouse_id", "")).strip_edges() == master_id:
 					continue
 				if sect_id != "" and str(c_l.get("sect_id", "")) == sect_id:
 					continue
@@ -2788,6 +2916,8 @@ static func _find_protege_candidate(
 			if str(c.get("master_id", "")).strip_edges() != "":
 				continue
 			if str(c.get("parent_id", "")) == master_id or m_par == cid:
+				continue
+			if blocked_cands.has(cid) or str(c.get("spouse_id", "")).strip_edges() == master_id:
 				continue
 			var c_age: float = float(c.get("age", 30.0))
 			if has_dirty_age:
@@ -2969,12 +3099,17 @@ static func _extract_surname(actor_name: String) -> String:
 
 static func _build_name_parts(p: Dictionary, creation_kind: String, rng: RandomNumberGenerator) -> Dictionary:
 	var ck: String = "art" if creation_kind == "art" else "relic"
+	var p_raw: int = int(rng.randi()) % _NAME_PREFIX_MOD
+	var c_raw: int = int(rng.randi()) % _NAME_CORE_MOD
+	var s_raw: int = int(rng.randi()) % _NAME_SUFFIX_MOD
+	var sn: String = _extract_surname(str(p.get("name", "")))
+	var p_clean: int = _avoid_doubled_prefix_idx(ck == "relic", sn, p_raw, c_raw, s_raw)
 	return {
-		"p": int(rng.randi()) % _NAME_PREFIX_MOD,
-		"c": int(rng.randi()) % _NAME_CORE_MOD,
-		"s": int(rng.randi()) % _NAME_SUFFIX_MOD,
+		"p": p_clean,
+		"c": c_raw,
+		"s": s_raw,
 		"k": ck,
-		"surname": _extract_surname(str(p.get("name", ""))),
+		"surname": sn,
 	}
 
 

@@ -1461,6 +1461,7 @@ static func _build_lens_titans_relics(
 		var iname: String = ItemFactory.localize_item_name(it, provider, locale_code, str(it.get("named", "")), db)
 		if iname == "":
 			iname = str(it.get("name", it.get("named", iid))).strip_edges()
+		var r_kind: String = "relic_lure" if is_unowned_lure else "relic"
 		var r_prio: int = 3 if is_unowned_lure else 1
 		var r_score: float = 0.9 if is_unowned_lure else 0.65
 		var r_tint: Color = (
@@ -1468,7 +1469,18 @@ static func _build_lens_titans_relics(
 			if is_unowned_lure
 			else _lens_color("#D4A017", "#E69F00", is_cb)
 		)
-		_merge_lens_pin(places_out, pl_r, r_tint, r_score, "relic", iid, iname, r_prio)
+		var r_label: String = iname
+		if r_label == "":
+			r_label = (
+				_lens_legend_label(
+					cache, provider, locale_code, "ui.map_lens.legend.relic_lure", "Relic Lure", "Mồi Bảo Vật"
+				)
+				if is_unowned_lure
+				else _lens_legend_label(
+					cache, provider, locale_code, "ui.map_lens.legend.legendary_relic", "Legendary Relic", "Chí Bảo Truyền Thế"
+				)
+			)
+		_merge_lens_pin(places_out, pl_r, r_tint, r_score, r_kind, iid, r_label, r_prio)
 
 	for k in places_out:
 		(places_out[k] as Dictionary).erase("_prio")
@@ -3231,9 +3243,11 @@ static func _merge_lens_pin(
 	label: String,
 	prio: int
 ) -> void:
+	var hex_str: String = "#" + tint.to_html(false).to_upper()
 	if not places_out.has(place_id):
 		places_out[place_id] = {
 			"tint": tint,
+			"color_hex": hex_str,
 			"score": score,
 			"pin_kind": pin_kind,
 			"ref_id": ref_id,
@@ -3247,6 +3261,7 @@ static func _merge_lens_pin(
 	var cur_p: int = int(cur.get("_prio", 0))
 	if prio > cur_p or (prio == cur_p and score > float(cur.get("score", 0.0))):
 		cur["tint"] = tint
+		cur["color_hex"] = hex_str
 		cur["score"] = score
 		cur["pin_kind"] = pin_kind
 		cur["ref_id"] = ref_id

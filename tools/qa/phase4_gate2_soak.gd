@@ -825,6 +825,10 @@ static func _collect_cast_memories_and_bios(
 	)
 
 	var sample_bios: Array = []
+	var top_rel_sworn_spouse: int = 0
+	var top_rel_dup_marriages: int = 0
+	var top_rel_spouse_disciple: int = 0
+	var top_rel_samples: Array = []
 	for bi in mini(3, bio_cands.size()):
 		var bpid: String = str((bio_cands[bi] as Dictionary)["pid"])
 		var bp: Dictionary = people_tbl[bpid] as Dictionary
@@ -863,6 +867,13 @@ static func _collect_cast_memories_and_bios(
 			var bio_vi: Dictionary = _QueryChronicle.biography(session, bpid, {
 				"locale": "vi", "loc": loc_vi, "page": 1, "page_size": 200, "sort": "oldest",
 			})
+			var rel_chk_top: Dictionary = _audit_biography_relationship_integrity(db, bio_en, bpid)
+			top_rel_sworn_spouse += int(rel_chk_top["sworn_and_spouse_violations"])
+			top_rel_dup_marriages += int(rel_chk_top["duplicate_same_spouse_marriages"])
+			top_rel_spouse_disciple += int(rel_chk_top["spouse_as_disciple_violations"])
+			for rs_t in Array(rel_chk_top.get("samples", [])):
+				if top_rel_samples.size() < 12:
+					top_rel_samples.append(rs_t)
 			var evs_en: Array = Array(bio_en.get("events", []))
 			var evs_vi: Array = Array(bio_vi.get("events", []))
 			var vi_map: Dictionary = {}
@@ -987,6 +998,10 @@ static func _collect_cast_memories_and_bios(
 		"pass_memories_mean_ge_6": float(mem_stats["mean"]) >= 6.0,
 		"pass_distinct_kinds_p50_ge_6": float(kind_stats["p50"]) >= 6.0,
 		"pass_distinct_kinds_mean_ge_6": float(kind_stats["mean"]) >= 6.0,
+		"sworn_and_spouse_violations": top_rel_sworn_spouse,
+		"duplicate_same_spouse_marriages": top_rel_dup_marriages,
+		"spouse_as_disciple_violations": top_rel_spouse_disciple,
+		"relationship_violation_samples": top_rel_samples,
 		"sample_biographies": sample_bios,
 	}
 
@@ -1467,6 +1482,152 @@ static func _audit_world_headlines_y1350_1400(
 	}
 
 
+static func _extract_other_partner_ids_from_event(ev: Dictionary, pid: String) -> Array[String]:
+	var out: Array[String] = []
+	for raw_p in Array(ev.get("people", [])):
+		var ps: String = str(raw_p).strip_edges()
+		if ps != "" and ps != pid and not out.has(ps):
+			out.append(ps)
+	var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var prose: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+	var sl: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	var tp: Dictionary = d.get("text_params", {}) as Dictionary if d.get("text_params") is Dictionary else {}
+	for src in [d, sl, tp]:
+		for k in ["a", "b", "actor_id", "target_id", "partner_id", "other_id", "protege_id", "disciple_id", "master_id", "spouse_id"]:
+			var v: String = str((src as Dictionary).get(k, "")).strip_edges()
+			if v != "" and v != pid and v.length() >= 2 and v[0] == "p" and v.substr(1).is_valid_int():
+				if not out.has(v):
+					out.append(v)
+	return out
+
+
+## Pure read-only biography relationship integrity audit (Cycle 5 C5-C):
+## Detects (1) sworn-bond + spouse overlap on the same partner, (2) duplicate marriages to the
+## exact same spouse, and (3) spouse + master/disciple overlap on the same partner across BOTH
+## biography chronicle events and live WorldDB ties.
+static func _audit_biography_relationship_integrity(
+	db: WorldDB, bio_en: Dictionary, pid: String
+) -> Dictionary:
+	var sworn_partners: Dictionary = {}
+	var spouse_partners: Dictionary = {}
+	var marriage_counts: Dictionary = {}
+	var disciple_partners: Dictionary = {}
+	var seen_eids: Dictionary = {}
+
+	for raw_ev in Array(bio_en.get("events", [])):
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		var eid: String = str(ev.get("id", ev.get("event_id", ""))).strip_edges()
+		if eid != "":
+			if seen_eids.has(eid):
+				continue
+			seen_eids[eid] = true
+		var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
+		var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+		var prose: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+		var cid: String = str(prose.get("comp_id", "")).strip_edges().to_lower()
+		var sl: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+		var tk: String = str(sl.get("tie_kind", d.get("tie_kind", ""))).strip_edges().to_lower()
+		var oc: String = str(sl.get("outcome", d.get("outcome", sl.get("kind", d.get("kind", ""))))).strip_edges().to_lower()
+
+		var is_sworn: bool = (
+			etype == "sworn_bond"
+			or (etype == "tie_formed" and tk in ["sworn", "ket_nghia"])
+			or (cid in ["coloc_bond", "bond_formed"] and (oc in ["sworn", "ket_nghia"] or tk in ["sworn", "ket_nghia"]))
+		)
+		var is_marriage: bool = (
+			etype in ["marriage", "tick_npc_marriage", "dao_lu"]
+			or (etype == "tie_formed" and tk in ["dao_lu", "marriage", "spouse"])
+			or (cid in ["coloc_bond", "bond_formed"] and (oc in ["dao_lu", "marriage", "spouse"] or tk in ["dao_lu", "marriage", "spouse"]))
+		)
+		var is_disciple: bool = (
+			etype in ["disciple", "took_protege"]
+			or (etype in ["milestone_climax", "milestone_outcome"] and oc == "took_protege")
+			or (etype == "tie_formed" and tk in ["su_do", "master_disciple"])
+			or (cid in ["coloc_bond", "bond_formed"] and (oc in ["su_do", "master_disciple"] or tk in ["su_do", "master_disciple"]))
+			or (cid in ["milestone_outcome", "milestone_complete"] and oc == "took_protege")
+		)
+		if not (is_sworn or is_marriage or is_disciple):
+			continue
+		var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
+		for other_id in others:
+			if is_sworn:
+				sworn_partners[other_id] = true
+			if is_marriage:
+				spouse_partners[other_id] = true
+				marriage_counts[other_id] = int(marriage_counts.get(other_id, 0)) + 1
+			if is_disciple:
+				disciple_partners[other_id] = true
+
+	# Also inspect live biography ties and live WorldDB ties for active pin overlaps.
+	for raw_t in Array(bio_en.get("ties", [])):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var other_t: String = str(t.get("partner_id", "")).strip_edges()
+		if other_t == "" or other_t == pid:
+			continue
+		for rk in Array(t.get("kinds", [])):
+			var ks: String = str(rk).strip_edges().to_lower()
+			if ks in ["ket_nghia", "sworn"]:
+				sworn_partners[other_t] = true
+			elif ks in ["dao_lu", "spouse"]:
+				spouse_partners[other_t] = true
+			elif ks in ["su_do", "master", "disciple", "master_disciple"]:
+				disciple_partners[other_t] = true
+	if db != null:
+		for raw_db_t in db.ties_of_any(pid):
+			if not (raw_db_t is Dictionary):
+				continue
+			var dt: Dictionary = raw_db_t as Dictionary
+			var ta: String = str(dt.get("a", ""))
+			var tb: String = str(dt.get("b", ""))
+			var other_d: String = tb if ta == pid else (ta if tb == pid else "")
+			if other_d == "":
+				continue
+			var pin_d: Dictionary = dt.get("pin", {}) as Dictionary if dt.get("pin") is Dictionary else {}
+			if bool(pin_d.get("ket_nghia", false)):
+				sworn_partners[other_d] = true
+			if bool(pin_d.get("dao_lu", false)):
+				spouse_partners[other_d] = true
+			if str(pin_d.get("su_do", "")).strip_edges() != "":
+				disciple_partners[other_d] = true
+
+	var sworn_and_spouse: int = 0
+	var dup_marriages: int = 0
+	var spouse_as_disciple: int = 0
+	var samples: Array = []
+	for other_id in spouse_partners:
+		if sworn_partners.has(other_id):
+			sworn_and_spouse += 1
+			samples.append({"pid": pid, "partner_id": str(other_id), "kind": "sworn_and_spouse"})
+		if disciple_partners.has(other_id):
+			spouse_as_disciple += 1
+			samples.append({"pid": pid, "partner_id": str(other_id), "kind": "spouse_as_disciple"})
+	for other_m in marriage_counts:
+		var mc: int = int(marriage_counts[other_m])
+		if mc > 1:
+			dup_marriages += 1
+			samples.append({"pid": pid, "partner_id": str(other_m), "kind": "duplicate_same_spouse_marriage", "count": mc})
+	return {
+		"sworn_and_spouse_violations": sworn_and_spouse,
+		"duplicate_same_spouse_marriages": dup_marriages,
+		"spouse_as_disciple_violations": spouse_as_disciple,
+		"samples": samples,
+	}
+
+
+static func _current_git_short_commit() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "--short", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	return "working-tree"
+
+
 static func _audit_random_cast_biographies(
 	session: GameSession,
 	loc_en: RefCounted,
@@ -1528,6 +1689,10 @@ static func _audit_random_cast_biographies(
 	var vi_en_item_hits: int = 0
 	var vi_in_en_hits: int = 0
 	var faded_tie_hits: int = 0
+	var rel_sworn_spouse_hits: int = 0
+	var rel_dup_marriage_hits: int = 0
+	var rel_spouse_disciple_hits: int = 0
+	var rel_violation_samples: Array = []
 	var issue_samples: Array = []
 	var per_bio_summary: Array = []
 	var dump_bios: Array = []
@@ -1541,6 +1706,13 @@ static func _audit_random_cast_biographies(
 		var bio_vi: Dictionary = _QueryChronicle.biography(session, pid, {
 			"locale": "vi", "loc": loc_vi, "page": 1, "page_size": 200, "sort": "oldest",
 		})
+		var rel_chk: Dictionary = _audit_biography_relationship_integrity(db, bio_en, pid)
+		rel_sworn_spouse_hits += int(rel_chk["sworn_and_spouse_violations"])
+		rel_dup_marriage_hits += int(rel_chk["duplicate_same_spouse_marriages"])
+		rel_spouse_disciple_hits += int(rel_chk["spouse_as_disciple_violations"])
+		for rvs in Array(rel_chk.get("samples", [])):
+			if rel_violation_samples.size() < 12:
+				rel_violation_samples.append(rvs)
 		var evs_en: Array = Array(bio_en.get("events", []))
 		var evs_vi: Array = Array(bio_vi.get("events", []))
 		var vi_map: Dictionary = {}
@@ -1675,6 +1847,10 @@ static func _audit_random_cast_biographies(
 		"vi_en_item_leaks": vi_en_item_hits,
 		"vi_in_en_leaks": vi_in_en_hits,
 		"faded_tie_stubs": faded_tie_hits,
+		"sworn_and_spouse_violations": rel_sworn_spouse_hits,
+		"duplicate_same_spouse_marriages": rel_dup_marriage_hits,
+		"spouse_as_disciple_violations": rel_spouse_disciple_hits,
+		"relationship_violation_samples": rel_violation_samples,
 		"issue_samples": issue_samples,
 		"per_bio_summary": per_bio_summary,
 		"random_sample_bios": dump_bios,
@@ -1692,8 +1868,10 @@ static func _write_samples_markdown(
 	top_bios: Array
 ) -> bool:
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("# Living World Grand-Sim v2 (Cycle 2) — 200-Year Soak Raw Prose & Cast Biography Samples (Y1350–Y1400)")
+	var git_sha: String = _current_git_short_commit()
+	lines.append("# Living World Grand-Sim v2 — 200-Year Narrative Samples (Y1350–Y1400)")
 	lines.append("")
+	lines.append("- **Commit:** `%s`" % git_sha)
 	lines.append("- **Generated From:** `tools/qa/phase4_gate2_soak.gd` (Observer Mode, Seed `%d`, `%d` seasons `Y1200–Y1400`, `ratings=%s`, `native` backend)" % [seed_v, seasons, "on" if ratings_on else "off"])
 	lines.append("- **Sim Projection Hash (Seed %d):** `%s`" % [seed_v, sim_hash])
 	lines.append("- **Headline Sampling Method:** Importance-ranked continental feed (`QueryChronicle.world_headlines(limit=50, year_min=1350, year_max=1400, sort=\"importance\")`), rendered live in both EN and VI.")
@@ -1705,7 +1883,7 @@ static func _write_samples_markdown(
 		int(hl_audit.get("headlines_vi_in_en_leaks", 0)),
 		int(hl_audit.get("headlines_vi_en_item_leaks", 0)),
 	])
-	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `passive_faded_tie_stubs=%d`." % [
+	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse_violations=%d`, `duplicate_same_spouse_marriages=%d`, `spouse_as_disciple_violations=%d`." % [
 		int(rand_bio_audit.get("audited_count", 0)),
 		int(rand_bio_audit.get("eligible_pool", 0)),
 		int(rand_bio_audit.get("max_gap_years", 0)),
@@ -1713,6 +1891,9 @@ static func _write_samples_markdown(
 		int(rand_bio_audit.get("vi_in_en_leaks", 0)),
 		int(rand_bio_audit.get("vi_en_item_leaks", 0)),
 		int(rand_bio_audit.get("faded_tie_stubs", 0)),
+		int(rand_bio_audit.get("sworn_and_spouse_violations", 0)),
+		int(rand_bio_audit.get("duplicate_same_spouse_marriages", 0)),
+		int(rand_bio_audit.get("spouse_as_disciple_violations", 0)),
 	])
 	lines.append("")
 	lines.append("---")
@@ -1750,7 +1931,14 @@ static func _write_samples_markdown(
 			realm_names[r_i],
 			r_i,
 		])
-		lines.append("- **Sect & Office:** %s (`%s`)" % [str(b.get("sect_name", "")), str(b.get("sect_rank", ""))])
+		var sn_disp: String = str(b.get("sect_name", "")).strip_edges()
+		var sr_disp: String = str(b.get("sect_rank", "")).strip_edges()
+		if sn_disp.is_empty():
+			lines.append("- **Sect & Office:** Rogue Cultivator / Tán Tu")
+		elif sr_disp.is_empty():
+			lines.append("- **Sect & Office:** %s" % sn_disp)
+		else:
+			lines.append("- **Sect & Office:** %s (`%s`)" % [sn_disp, sr_disp])
 		var pt_arr: Array = Array(b.get("personality_traits", []))
 		var pt_strs: PackedStringArray = PackedStringArray()
 		for pt in pt_arr:
@@ -1958,12 +2146,16 @@ func _run(cfg: Dictionary) -> int:
 		var keep0: String = str(cfg["keep_save_dir"]) if keep_at_map.has(0) else ""
 		save_samples["Y0_s0"] = _measure_save_checkpoint(gd, tree, session, 0, seed_v, keep0)
 
-	# Full-World Save -> Reload -> Continue (16 seasons) bit-identical hash verification state.
+	# Full-World Save -> Reload -> Continue (16 seasons) bit-identical hash verification state
+	# (records BOTH continuous vs reloaded AND reloaded-A vs independent reloaded-B).
 	var sr_split_season: int = (seasons - 16) if (verify_save_reload and run_mode == "observer" and seasons >= 32) else -1
 	var sr_reloaded_session: GameSession = null
+	var sr_reloaded_session_b: GameSession = null
 	var sr_save_ok: bool = false
 	var sr_load_ok: bool = false
+	var sr_load_b_ok: bool = false
 	var sr_steps_ok: bool = true
+	var sr_steps_b_ok: bool = true
 	var wars_declared_total: int = 0
 	var deaths_total: int = 0
 	var breakthroughs_total: int = 0
@@ -2507,11 +2699,16 @@ func _run(cfg: Dictionary) -> int:
 					"fixed_pct": snappedf(100.0 * float(fixed_alive) / float(maxi(1, initial_fixed_ids.size())), 0.1),
 				}
 
-		# Step parallel reloaded session (seasons-16 .. seasons) for bit-identical continuation verification.
+		# Step parallel reloaded sessions (seasons-16 .. seasons) for bit-identical continuation
+		# verification (continuous vs reloaded AND independent reloaded-A vs reloaded-B).
 		if sr_reloaded_session != null:
 			var sr_step_res: Dictionary = sr_reloaded_session.observer_step("10x", {"preset": "quiet"}, {})
 			if not bool(sr_step_res.get("ok", false)):
 				sr_steps_ok = false
+		if sr_reloaded_session_b != null:
+			var sr_step_res_b: Dictionary = sr_reloaded_session_b.observer_step("10x", {"preset": "quiet"}, {})
+			if not bool(sr_step_res_b.get("ok", false)):
+				sr_steps_b_ok = false
 		if sr_split_season > 0 and s_i == sr_split_season:
 			var sr_store := SaveStore.new("user://phase4_gate2_sr_tmp")
 			var sr_slot: String = "sr_s%d_%s_n%d" % [seed_v, preset_name, s_i]
@@ -2527,6 +2724,16 @@ func _run(cfg: Dictionary) -> int:
 				if not sr_load_ok:
 					sr_reloaded_session._finish_ratings(false)
 					sr_reloaded_session = null
+
+				var llm_sr_b := LlmService.new(gd)
+				llm_sr_b.enabled = false
+				sr_reloaded_session_b = GameSession.new(gd, llm_sr_b, tree)
+				sr_reloaded_session_b.ratings_background = false
+				var sr_lres_b: Dictionary = sr_reloaded_session_b.load_from_store(sr_store, sr_slot)
+				sr_load_b_ok = bool(sr_lres_b.get("ok", false))
+				if not sr_load_b_ok:
+					sr_reloaded_session_b._finish_ratings(false)
+					sr_reloaded_session_b = null
 			sr_store.delete(sr_slot)
 
 		# Save-size & load-time checkpoints
@@ -2630,10 +2837,14 @@ func _run(cfg: Dictionary) -> int:
 	var dyn_tech_end: int = int(w_led_end.get("dynamic_techniques_count", 0))
 	var phase2_gates: Dictionary = _collect_phase2_telemetry(session.db, session.year, max_active_great_sects)
 
-	# Verify Save -> Reload -> Continue (16 seasons) bit-identical hash!
+	# Verify Save -> Reload -> Continue (16 seasons) bit-identical hashes:
+	# BOTH continuous vs reloaded-A (`save_reload_continue_bit_identical`) AND
+	# independent reloaded-A vs reloaded-B (`reloaded_vs_reloaded_bit_identical`).
 	var sr_orig_hash: String = ""
 	var sr_reloaded_hash: String = ""
+	var sr_reloaded_hash_b: String = ""
 	var save_reload_continue_bit_identical: bool = false
+	var reloaded_vs_reloaded_bit_identical: bool = false
 	if sr_split_season > 0 and sr_save_ok and sr_load_ok and sr_steps_ok and sr_reloaded_session != null:
 		sr_orig_hash = session.compute_state_hash()
 		sr_reloaded_hash = sr_reloaded_session.compute_state_hash()
@@ -2643,6 +2854,14 @@ func _run(cfg: Dictionary) -> int:
 	elif sr_reloaded_session != null:
 		sr_reloaded_session._finish_ratings(false)
 		sr_reloaded_session = null
+	if sr_split_season > 0 and sr_save_ok and sr_load_b_ok and sr_steps_b_ok and sr_reloaded_session_b != null:
+		sr_reloaded_hash_b = sr_reloaded_session_b.compute_state_hash()
+		reloaded_vs_reloaded_bit_identical = (sr_reloaded_hash != "" and sr_reloaded_hash == sr_reloaded_hash_b)
+		sr_reloaded_session_b._finish_ratings(false)
+		sr_reloaded_session_b = null
+	elif sr_reloaded_session_b != null:
+		sr_reloaded_session_b._finish_ratings(false)
+		sr_reloaded_session_b = null
 
 	# Cycle 2 Importance-Ranked Headlines & 20-Random-Cast Biographies Audit
 	var headlines_audit: Dictionary = _audit_world_headlines_y1350_1400(session, loc_en, loc_vi, hl_sample_cap)
@@ -2825,9 +3044,11 @@ func _run(cfg: Dictionary) -> int:
 		"deaths_total": deaths_total,
 		"breakthroughs_total": breakthroughs_total,
 		"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
+		"reloaded_vs_reloaded_bit_identical": reloaded_vs_reloaded_bit_identical,
 		"save_reload_split_season": sr_split_season,
 		"save_reload_orig_hash": sr_orig_hash,
 		"save_reload_reloaded_hash": sr_reloaded_hash,
+		"save_reload_reloaded_hash_b": sr_reloaded_hash_b,
 		"headlines_macro_count": int(headlines_audit["headlines_macro_count"]),
 		"headlines_routine_pct": float(headlines_audit["headlines_routine_pct"]),
 		"headlines_duplicate_core_count": int(headlines_audit["headlines_duplicate_core_count"]),
@@ -2840,6 +3061,24 @@ func _run(cfg: Dictionary) -> int:
 		"random_cast_bios_vi_in_en_leaks": int(random_bios_audit["vi_in_en_leaks"]),
 		"random_cast_bios_vi_en_item_leaks": int(random_bios_audit["vi_en_item_leaks"]),
 		"random_cast_bios_faded_tie_stubs": int(random_bios_audit["faded_tie_stubs"]),
+		"sworn_and_spouse_violations": int(random_bios_audit["sworn_and_spouse_violations"]) + int(cast_mem_report.get("sworn_and_spouse_violations", 0)),
+		"duplicate_same_spouse_marriages": int(random_bios_audit["duplicate_same_spouse_marriages"]) + int(cast_mem_report.get("duplicate_same_spouse_marriages", 0)),
+		"spouse_as_disciple_violations": int(random_bios_audit["spouse_as_disciple_violations"]) + int(cast_mem_report.get("spouse_as_disciple_violations", 0)),
+	}
+
+	var bio_rel_sworn_spouse: int = int(cycle2_kpis["sworn_and_spouse_violations"])
+	var bio_rel_dup_marriages: int = int(cycle2_kpis["duplicate_same_spouse_marriages"])
+	var bio_rel_spouse_disciple: int = int(cycle2_kpis["spouse_as_disciple_violations"])
+	var biography_relationship_integrity := {
+		"sampled_bios_count": int(random_bios_audit["audited_count"]) + Array(cast_mem_report.get("sample_biographies", [])).size(),
+		"sworn_and_spouse_violations": bio_rel_sworn_spouse,
+		"duplicate_same_spouse_marriages": bio_rel_dup_marriages,
+		"spouse_as_disciple_violations": bio_rel_spouse_disciple,
+		"pass_zero_relationship_violations": (
+			bio_rel_sworn_spouse == 0
+			and bio_rel_dup_marriages == 0
+			and bio_rel_spouse_disciple == 0
+		),
 	}
 
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
@@ -2865,6 +3104,17 @@ func _run(cfg: Dictionary) -> int:
 		"sim_projection_hash": sim_hash,
 		"w_npc_arcs_hash": arcs_hash,
 		"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
+		"reloaded_vs_reloaded_bit_identical": reloaded_vs_reloaded_bit_identical,
+		"save_reload_receipt": {
+			"split_season": sr_split_season,
+			"end_season": seasons,
+			"orig_hash": sr_orig_hash,
+			"reloaded_hash_a": sr_reloaded_hash,
+			"reloaded_hash_b": sr_reloaded_hash_b,
+			"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
+			"reloaded_vs_reloaded_bit_identical": reloaded_vs_reloaded_bit_identical,
+		},
+		"biography_relationship_integrity": biography_relationship_integrity,
 		"cycle2_kpis": cycle2_kpis,
 		"auto_pause_audit": auto_pause_audit,
 		"headlines_audit": headlines_audit,
@@ -3066,7 +3316,7 @@ func _run(cfg: Dictionary) -> int:
 		float(tick_tot_stats["p99"]),
 	])
 
-	print("[Gate2 Cycle2] seed=%d preset=%s | heg=%d shatters=%d schisms=%d r6_lt10y=%d | eras_forced=%.1f%% distinct=%d | max_ruins_pl=%d lin=%d | KD=%d->%d (%.1f%%) | ms_pct=%.1f%% non_climax=%.1f%% max_gap=%.1fy | items=%d sav=%.2fMiB | sr_identical=%s | hl(macro=%d rout=%.1f%% dup=%d mis=%d vi_in_en=%d) | bios20(gap=%dy raw=%d vi_in_en=%d vi_en=%d faded=%d)" % [
+	print("[Gate2 Cycle2] seed=%d preset=%s | heg=%d shatters=%d schisms=%d r6_lt10y=%d | eras_forced=%.1f%% distinct=%d | max_ruins_pl=%d lin=%d | KD=%d->%d (%.1f%%) | ms_pct=%.1f%% non_climax=%.1f%% max_gap=%.1fy | items=%d sav=%.2fMiB | sr_identical=%s r2r_identical=%s | hl(macro=%d rout=%.1f%% dup=%d mis=%d vi_in_en=%d) | bios20(gap=%dy raw=%d vi_in_en=%d vi_en=%d faded=%d rel_sworn_sp=%d rel_dup_mar=%d rel_sp_disc=%d)" % [
 		seed_v,
 		preset_name,
 		int(cycle2_kpis["hegemon_changes"]),
@@ -3086,6 +3336,7 @@ func _run(cfg: Dictionary) -> int:
 		items_end_cnt,
 		float(cycle2_kpis["sav_utf8_mib"]),
 		str(save_reload_continue_bit_identical),
+		str(reloaded_vs_reloaded_bit_identical),
 		int(headlines_audit["headlines_macro_count"]),
 		float(headlines_audit["headlines_routine_pct"]),
 		int(headlines_audit["headlines_duplicate_core_count"]),
@@ -3096,6 +3347,9 @@ func _run(cfg: Dictionary) -> int:
 		int(random_bios_audit["vi_in_en_leaks"]),
 		int(random_bios_audit["vi_en_item_leaks"]),
 		int(random_bios_audit["faded_tie_stubs"]),
+		bio_rel_sworn_spouse,
+		bio_rel_dup_marriages,
+		bio_rel_spouse_disciple,
 	])
 
 	var samples_md: String = str(cfg.get("samples_md", ""))

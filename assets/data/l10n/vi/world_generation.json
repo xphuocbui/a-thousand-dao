@@ -94,10 +94,10 @@
       "text": "{a} góp linh thạch xây công trình cho tông môn."
     },
     "tick_breakthrough": {
-      "text": "Tin đồn: {a} vừa đột phá {realm}."
+      "text": "{a} đột phá lên cảnh giới {realm}, chấn động giới tu tiên."
     },
     "history.tick_breakthrough": {
-      "text": "Tin đồn: {a} vừa đột phá {realm}."
+      "text": "{a} đột phá lên cảnh giới {realm}, chấn động giới tu tiên."
     },
     "tick_death": {
       "text": "{a} ({realm}) đã tọa hóa."

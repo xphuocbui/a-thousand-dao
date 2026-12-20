@@ -507,9 +507,10 @@ func test_canonical_shared_palette_and_colourblind_relic_variants_in_map_view() 
 		[_MapView.MODE_LIVE_DRAMAS, "arc", "", "#C93B2B", "#D55E00"],
 		[_MapView.MODE_LIVE_DRAMAS, "milestone", "", "#1D6FA5", "#0072B2"],
 		[_MapView.MODE_LIVE_DRAMAS, "duel_hotspot", "", "#D48A1E", "#E69F00"],
-		[_MapView.MODE_TITANS_RELICS, "ht_titan", "", "#D48A1E", "#E69F00"],
+		[_MapView.MODE_TITANS_RELICS, "ht_titan", "", "#C4451C", "#D55E00"],
 		[_MapView.MODE_TITANS_RELICS, "na_titan", "", "#6E4898", "#CC79A7"],
-		[_MapView.MODE_TITANS_RELICS, "relic", "", "#1E8E68", "#009E73"],
+		[_MapView.MODE_TITANS_RELICS, "relic", "", "#D4A017", "#E69F00"],
+		[_MapView.MODE_TITANS_RELICS, "relic_lure", "", "#0096A6", "#56B4E9"],
 		[_MapView.MODE_LEGACY_RUINS, "ruin", "ruined", "#84191B", "#D55E00"],
 		[_MapView.MODE_LEGACY_RUINS, "ruin", "scarred_landmark", "#8E6B3E", "#F0E442"],
 		[_MapView.MODE_LEGACY_RUINS, "lineage_seat", "", "#247BA0", "#56B4E9"],
@@ -532,6 +533,49 @@ func test_canonical_shared_palette_and_colourblind_relic_variants_in_map_view() 
 			is_equal_approx(rc.r, exp_cb.r) and is_equal_approx(rc.g, exp_cb.g) and is_equal_approx(rc.b, exp_cb.b),
 			"%s/%s colorblind ring matches %s (got #%s)" % [lens_id, pk, str(row[4]), rc.to_html(false)]
 		)
+
+	# Verify MapLensesPopover fallback titans_relics swatches match the exact 4-way palette (normal + CB).
+	var pop: Control = auto_free(_MapLensesPopover.new())
+	pop.setup(_make_loc("en"))
+	for cb_flag in [false, true]:
+		pop.set_colourblind(cb_flag)
+		var exp_pal: Dictionary = _MapView.titans_relics_palette(cb_flag)
+		var sws: Array[Dictionary] = pop._default_swatches_for("titans_relics")
+		assert_eq(sws.size(), 4, "popover titans_relics fallback exposes all 4 entries (cb=%s)" % str(cb_flag))
+		for sw in sws:
+			var eid: String = str(sw.get("id", ""))
+			assert_true(exp_pal.has(eid), "popover titans_relics swatch id '%s' is canonical" % eid)
+			assert_true(
+				(sw["color"] as Color).is_equal_approx(exp_pal[eid] as Color),
+				"popover titans_relics '%s' colour matches canonical palette (cb=%s)" % [eid, str(cb_flag)]
+			)
+
+	# Verify QueryGrandSim emits distinct pin_kind == "relic_lure" with exact color_hex/tint for dropped lures.
+	var s: GameSession = _make_live_observer_session(4415)
+	s.enable_sandbox_mode()
+	var places_list: Array = GameQuery.known_places(s)
+	assert_false(places_list.is_empty(), "live session has known places")
+	var lure_pl: String = str((places_list[0] as Dictionary).get("id", ""))
+	var drop_r: Dictionary = s.god_mode_op("drop_relic_lure", {"place_id": lure_pl, "tier": 2, "element": "kim"})
+	assert_true(bool(drop_r.get("ok", false)), "drop_relic_lure succeeded")
+	var dto_norm: Dictionary = GameQuery.map_lens_data(s, "titans_relics", {"colorblind": false})
+	var dto_cb: Dictionary = GameQuery.map_lens_data(s, "titans_relics", {"colorblind": true})
+	var found_lure_norm: bool = false
+	for raw_p in (dto_norm.get("places", {}) as Dictionary).values():
+		var pd: Dictionary = raw_p as Dictionary
+		if str(pd.get("pin_kind", "")) == "relic_lure":
+			found_lure_norm = true
+			assert_eq(str(pd.get("color_hex", "")), "#0096A6", "relic_lure normal color_hex == #0096A6")
+			assert_true((pd["tint"] as Color).is_equal_approx(Color("#0096A6")), "relic_lure normal tint == #0096A6")
+	assert_true(found_lure_norm, "QueryGrandSim emits distinct pin_kind == 'relic_lure' for dropped Relic Lure")
+	var found_lure_cb: bool = false
+	for raw_pc in (dto_cb.get("places", {}) as Dictionary).values():
+		var pdc: Dictionary = raw_pc as Dictionary
+		if str(pdc.get("pin_kind", "")) == "relic_lure":
+			found_lure_cb = true
+			assert_eq(str(pdc.get("color_hex", "")), "#56B4E9", "relic_lure CB color_hex == #56B4E9")
+			assert_true((pdc["tint"] as Color).is_equal_approx(Color("#56B4E9")), "relic_lure CB tint == #56B4E9")
+	assert_true(found_lure_cb, "QueryGrandSim emits distinct colour-blind 'relic_lure' pin")
 
 
 func test_titans_relics_pin_clustering_reduces_129_pins_prioritizes_tiers_and_builds_cluster_tooltip() -> void:

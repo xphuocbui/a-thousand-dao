@@ -397,6 +397,7 @@
   "story_filters": {
     "high_stakes_duels_only": true,
     "major_milestones_only": true,
+    "major_catastrophes_only": true,
     "major_milestone_kinds": [
       "forge_signature_art_or_relic",
       "found_branch_clan",

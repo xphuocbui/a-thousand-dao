@@ -94,10 +94,10 @@
       "text": "{a} contributed Spirit Stones to construct a sect hall."
     },
     "tick_breakthrough": {
-      "text": "Rumour: {a} has broken through to {realm}."
+      "text": "{a} ascended to {realm}, sending tremors across the cultivation world."
     },
     "history.tick_breakthrough": {
-      "text": "Rumour: {a} has broken through to {realm}."
+      "text": "{a} ascended to {realm}, sending tremors across the cultivation world."
     },
     "tick_death": {
       "text": "{a} ({realm}) passed away peacefully."

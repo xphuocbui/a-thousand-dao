@@ -233,6 +233,17 @@ const _NOISY_TIE_END_REASONS := {
 	"dissolved": true,
 }
 
+## Death-caused tie-end reasons demoted to Tier 1 and excluded from continental Top-50 headlines
+## (still retained in individual character biographies) (Cycle 5 C5-C).
+const _DEATH_TIE_END_REASONS := {
+	"death": true,
+	"partner_died": true,
+	"target_died": true,
+	"holder_died": true,
+	"died": true,
+	"natural_death": true,
+}
+
 
 static func _extract_any_realm_index(ev_data: Dictionary, p_slots: Dictionary) -> int:
 	for raw_v in [
@@ -344,6 +355,10 @@ static func _is_excluded_from_continental_headlines(ev: Dictionary, db: WorldDB 
 	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
 	var p_slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
 	if ev_type == "tie_end":
+		var tp_te: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
+		var rsn_te: String = str(ev_data.get("reason", tp_te.get("reason", ""))).strip_edges().to_lower()
+		if _DEATH_TIE_END_REASONS.has(rsn_te):
+			return true
 		return not _event_involves_notable_figure(ev, ev_data, p_slots, db, true)
 	if _is_peaceful_old_age_death(ev, ev_type, ev_data):
 		return not _event_involves_notable_figure(ev, ev_data, p_slots, db, false)
@@ -446,6 +461,8 @@ static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 	if ev_type == "tie_end":
 		var tp: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
 		var rsn: String = str(ev_data.get("reason", tp.get("reason", ""))).strip_edges().to_lower()
+		if _DEATH_TIE_END_REASONS.has(rsn):
+			return 1
 		if _MEANINGFUL_TIE_END_REASONS.has(rsn) and _event_involves_notable_figure(ev, ev_data, p_slots, db, true):
 			return 2
 		return 1
@@ -1193,7 +1210,7 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		"stage": stage,
 		"realm_label": _realm_label(gd, realm_idx, stage, is_en),
 		"sect_id": sect_id,
-		"sect_name": str(sect_rec.get("name", "")) if not sect_rec.is_empty() else "",
+		"sect_name": str(sect_rec.get("name", "")) if not sect_rec.is_empty() else ("Rogue Cultivator" if is_en else "Tán Tu"),
 		"sect_rank": str(p.get("sect_rank", "")),
 		"place_id": place_id,
 		"place_name": ProseComposer.localize_dynamic_place_name(str(place_rec.get("name", "")), is_en) if not place_rec.is_empty() else "",
@@ -3019,12 +3036,18 @@ static func _render_event_display_text_core(
 				tp_mutated = true
 			eff_tp["realm"] = r_loc
 
+	# Upgrade legacy `tick_breakthrough` chronicle register ahead of legacy `.po` `"Rumour:"` strings (Cycle 5 C5-C).
+	if ev_type == "tick_breakthrough" or eff_tk == "history.tick_breakthrough":
+		var bt_up: String = _format_tick_breakthrough_text(db, ev, ev_data, eff_tp, is_en)
+		if bt_up != "":
+			return bt_up
+
 	if eff_tk != "":
 		var opt_loc2: Variant = opts.get("loc", null)
 		var prov2: Object = _QCommon._active_l10n_provider(opt_loc2 if opt_loc2 is Object else null)
 		var loc_hit: String = _loc_try(prov2, eff_tk, eff_tp, is_en)
 		if loc_hit != "":
-			return loc_hit
+			return _strip_redundant_tournament_host_place(loc_hit, ev_type, eff_tk, eff_tp, is_en)
 	if ev_type == "era_dao_congress":
 		var cong_txt: String = _format_era_dao_congress_text(db, ev, ev_data, eff_tp, is_en)
 		if cong_txt != "":
@@ -3062,12 +3085,46 @@ static func _render_event_display_text_core(
 	var text_en: String = str(ev_data.get("text_en", ""))
 	if is_en:
 		if text_en != "":
-			return text_en
+			return _strip_redundant_tournament_host_place(text_en, ev_type, eff_tk, eff_tp, true)
 		var en_fb: String = _format_generic_event_en_fallback(db, ev, ev_type, ev_data, eff_tp)
 		if en_fb != "":
 			return en_fb
-		return text_vi
-	return text_vi if text_vi != "" else text_en
+		return _strip_redundant_tournament_host_place(text_vi, ev_type, eff_tk, eff_tp, true)
+	var out_vi: String = text_vi if text_vi != "" else text_en
+	return _strip_redundant_tournament_host_place(out_vi, ev_type, eff_tk, eff_tp, false)
+
+
+## Pure read-only helper omitting redundant `"at {host_name}"` / `"tại {host_name}"` in Great Sect
+## Tournament headlines when the venue place name matches the hosting sect name (Cycle 5 C5-C).
+static func _strip_redundant_tournament_host_place(
+	text: String, ev_type: String, eff_tk: String, eff_tp: Dictionary, is_en: bool
+) -> String:
+	if text.is_empty():
+		return text
+	var is_tourn: bool = (
+		ev_type in ["evergreen_sect_tournament", "evergreen_sect_tournament_settled"]
+		or eff_tk in ["history.evergreen_sect_tournament", "history.evergreen_sect_tournament_settled"]
+	)
+	if not is_tourn:
+		return text
+	var host_nm: String = str(eff_tp.get("host_sect", "")).strip_edges()
+	var place_nm: String = str(eff_tp.get("place", "")).strip_edges()
+	if host_nm.is_empty() or place_nm.is_empty():
+		return text
+	if TextNorm.fold(host_nm) != TextNorm.fold(place_nm):
+		return text
+	var out: String = text
+	if is_en:
+		for pat in [" at " + place_nm, " at " + host_nm]:
+			if out.contains(pat) and out.count(place_nm) >= 2:
+				out = out.replace(pat, "")
+				break
+	else:
+		for pat_vi in [" tại " + place_nm, " tại " + host_nm]:
+			if out.contains(pat_vi) and out.count(place_nm) >= 2:
+				out = out.replace(pat_vi, "")
+				break
+	return out.replace("  ", " ").replace(" ;", ";").replace(" .", ".")
 
 
 ## Pure read-only Dao Congress venue resolver preventing duplicate `"{sect} ... at {sect}"`.
@@ -3271,7 +3328,11 @@ static func _format_tick_breakthrough_text(
 	const REALM_EN: PackedStringArray = ["Qi Condensation", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
 	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
 	var r_lbl: String = REALM_EN[r_idx] if is_en else REALM_VI[r_idx]
-	return ("%s broke through to %s." % [a_nm, r_lbl]) if is_en else ("%s đột phá lên cảnh giới %s." % [a_nm, r_lbl])
+	return (
+		"%s ascended to %s, sending tremors across the cultivation world." % [a_nm, r_lbl]
+		if is_en
+		else "%s đột phá lên cảnh giới %s, chấn động giới tu tiên." % [a_nm, r_lbl]
+	)
 
 
 static func _format_generic_event_en_fallback(
@@ -4929,7 +4990,7 @@ static func _resolve_names_list(
 
 
 const _EN_REALM_NAMES: PackedStringArray = [
-	"Qi Refining",
+	"Qi Condensation",
 	"Foundation Establishment",
 	"Core Formation",
 	"Nascent Soul",
@@ -4986,14 +5047,14 @@ const _VI_TO_EN_REALM_STAGES := [
 	["Trúc Cơ Trung Kỳ", "Foundation Establishment · Mid"],
 	["Trúc Cơ Sơ kỳ", "Foundation Establishment · Early"],
 	["Trúc Cơ Sơ Kỳ", "Foundation Establishment · Early"],
-	["Luyện Khí Đại viên mãn", "Qi Refining · Peak"],
-	["Luyện Khí Đại Viên Mãn", "Qi Refining · Peak"],
-	["Luyện Khí Hậu kỳ", "Qi Refining · Late"],
-	["Luyện Khí Hậu Kỳ", "Qi Refining · Late"],
-	["Luyện Khí Trung kỳ", "Qi Refining · Mid"],
-	["Luyện Khí Trung Kỳ", "Qi Refining · Mid"],
-	["Luyện Khí Sơ kỳ", "Qi Refining · Early"],
-	["Luyện Khí Sơ Kỳ", "Qi Refining · Early"],
+	["Luyện Khí Đại viên mãn", "Qi Condensation · Peak"],
+	["Luyện Khí Đại Viên Mãn", "Qi Condensation · Peak"],
+	["Luyện Khí Hậu kỳ", "Qi Condensation · Late"],
+	["Luyện Khí Hậu Kỳ", "Qi Condensation · Late"],
+	["Luyện Khí Trung kỳ", "Qi Condensation · Mid"],
+	["Luyện Khí Trung Kỳ", "Qi Condensation · Mid"],
+	["Luyện Khí Sơ kỳ", "Qi Condensation · Early"],
+	["Luyện Khí Sơ Kỳ", "Qi Condensation · Early"],
 ]
 
 const _VI_TO_EN_BARE_REALMS := [
@@ -5003,7 +5064,7 @@ const _VI_TO_EN_BARE_REALMS := [
 	["Kết Đan", "Core Formation"],
 	["Kim Đan", "Core Formation"],
 	["Trúc Cơ", "Foundation Establishment"],
-	["Luyện Khí", "Qi Refining"],
+	["Luyện Khí", "Qi Condensation"],
 ]
 
 
@@ -5016,7 +5077,7 @@ static func localize_realm_string(raw: String, is_en: bool) -> String:
 	var low: String = s.to_lower()
 	match low:
 		"luyen_khi":
-			return "Qi Refining"
+			return "Qi Condensation"
 		"truc_co":
 			return "Foundation Establishment"
 		"ket_dan":

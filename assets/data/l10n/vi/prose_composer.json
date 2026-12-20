@@ -205,7 +205,11 @@
         "Giữa trưởng lão {sect}",
         "Tại {sect}",
         "Ngoài sơn môn {sect}",
-        "Dưới cờ hiệu {sect}"
+        "Dưới cờ hiệu {sect}",
+        "Dọc tường ngoài {sect}",
+        "Dưới mái hiên {sect}",
+        "Bên từ đường {sect}",
+        "Trước cổng sơn môn {sect}"
       ]
     },
     "openings": {
@@ -245,7 +249,15 @@
         "Giữa tiếng rao hàng râm ran nơi phường thị biên ải",
         "Khi những đỉnh núi xa dần khuất trong mây chiều",
         "Qua những cột bia ngoài chỉ lối quan đạo các châu",
-        "Dọc hành lang cao nhìn xuống thung lũng tĩnh lặng"
+        "Dọc hành lang cao nhìn xuống thung lũng tĩnh lặng",
+        "Hồi khánh đồng trên thạch đài lắng xuống",
+        "Ánh đèn dịch sứ khuất dần sau cửa ải",
+        "Sương sớm trên phiến đá sân viện tan hết",
+        "Tro hương trong lư đồng còn vương hơi ấm",
+        "Đò ngang chân núi rời bến trong sương mờ",
+        "Tiếng trống đổi canh từ xa vọng lại",
+        "Sương chiều phủ kín những bậc thềm đá ngoài",
+        "Đoàn thương lữ cuối cùng qua khỏi ải đông"
       ],
       "martial": [
         "Dưới cơn cuồng phong kiếm ý đang cuộn trào",
@@ -273,7 +285,11 @@
         "Giữa tiếng rít sắc lạnh của linh binh vừa rời vỏ",
         "Giữa hai hàng đệ tử nghiêm mặt chuẩn bị ứng chiến",
         "Qua những cột mốc ranh giới vỡ nát thấm đẫm thù xưa",
-        "Hướng về sườn núi tranh chấp nơi cờ chiến giao nhau"
+        "Hướng về sườn núi tranh chấp nơi cờ chiến giao nhau",
+        "Ánh thép lạnh lóe lên trước cổng sơn môn",
+        "Kiếm khí căng như dây đàn khắp thạch đài",
+        "Cờ chiến hai phe dừng cách nhau một tầm tên",
+        "Bụi mù trên võ trường chưa kịp lắng xuống"
       ],
       "bond": [
         "Bên ấm trà núi thơm dịu yên tĩnh",
@@ -327,7 +343,11 @@
         "Sau hồi chuông khẩn triệu tập trưởng lão xuất quan",
         "Bên tấm thạch bi ghi rõ tổ huấn truyền đời",
         "Giữa những cuộc nghị bàn kín đáo sau rèm nội viện",
-        "Bên ấn tín tranh chấp đặt ngay ngắn trên pháp đài"
+        "Bên ấn tín tranh chấp đặt ngay ngắn trên pháp đài",
+        "Ấn ngọc khép xuống mặt bàn nghị sự",
+        "Chư vị trưởng lão ngồi lặng trong đại điện",
+        "Chuông hộ sơn điểm đủ số người tụ hội",
+        "Sứ giả đặt thư tiến cử lên bậc ngọc đài"
       ],
       "era": [
         "Khắp chín châu đại lục",
@@ -351,7 +371,11 @@
         "Khắp các châu quận cổ đang gồng mình trước đại biến",
         "Từ ải tuyết phương bắc tới vùng châu thổ phương nam",
         "Dọc các tuyến thương đạo lớn lẫn vùng biên cảnh xa",
-        "Dưới dòng thiên cơ xoay chuyển vận mệnh khắp thế gian"
+        "Dưới dòng thiên cơ xoay chuyển vận mệnh khắp thế gian",
+        "Linh triều khắp Cửu Châu xoay chiều rõ rệt",
+        "Bia đá thái cổ trên cao nguyên khẽ phát sáng",
+        "Các đại tông đồng loạt triệu hồi đệ tử phương xa",
+        "Địa mạch ngủ yên bao năm bỗng rung động trở lại"
       ],
       "ruin": [
         "Nơi những đại điện uy nghiêm từng vươn tới tầng mây",
@@ -377,7 +401,11 @@
         "Qua trụ cổng đổ sập đen sạm dấu lửa công thành",
         "Trên nền đá lún sâu còn ngân ánh sáng tàn trận",
         "Qua những nhịp cầu gãy bắc ngang khe núi khô cạn",
-        "Dọc phế tích lộng gió nay chỉ còn lưu trong sử sách"
+        "Dọc phế tích lộng gió nay chỉ còn lưu trong sử sách",
+        "Ngói ngọc vỡ vụn lạo xạo dưới bước chân",
+        "Miệng linh tỉnh cạn khô viền đá cháy đen",
+        "Mái hiên gãy đổ nay đàn én hoang làm tổ",
+        "Quảng trường hoang vắng hằn sâu vết kiếm xưa"
       ]
     },
     "inflections_motive": {
@@ -537,7 +565,13 @@
         "mang theo sức nặng của những lựa chọn xưa",
         "biến khe hở thoáng qua thành lợi thế bền lâu",
         "ứng biến trước sức nặng xoay chuyển của thời cuộc",
-        "tin vào phán đoán lão luyện hơn lời đồn thổi"
+        "tin vào phán đoán lão luyện hơn lời đồn thổi",
+        "giữ ánh nhìn tỉnh táo trước thế cục đổi thay",
+        "rút ra nội lực từ nhiều mùa âm thầm chuẩn bị",
+        "đáp lại thời khắc then chốt không chút do dự",
+        "nắm bắt nhịp đập tinh vi của cục diện các châu",
+        "chọn đúng thời điểm với sự kiên nhẫn chừng mực",
+        "vững bước tiến hành khi các phe khác còn chần chừ"
       ]
     },
     "inflections_trait": {
@@ -675,7 +709,13 @@
         "với tâm thần tập trung cao độ",
         "đúng với bản sắc vốn có",
         "mang theo dụng ý rõ ràng",
-        "bộc lộ sự tỉnh táo sắc bén"
+        "bộc lộ sự tỉnh táo sắc bén",
+        "giữ trọn sự điềm tĩnh trong từng hơi thở",
+        "bằng những bước đi chậm rãi mà chắc chắn",
+        "dựa vào nền tảng rèn luyện nhiều năm",
+        "mang phong thái chững chạc của tu sĩ từng trải",
+        "giữ vững sự sáng suốt chắt lọc qua thử thách",
+        "không phí phạm dù chỉ một động tác thừa"
       ],
       "guarded_default": [
         "luôn dõi mắt dè chừng từng dị tượng biến chuyển",
@@ -898,7 +938,7 @@
         "làm các đội tuần tra biên giới phải nâng cao cảnh giác",
         "dựng nên thanh danh lẫy lừng dọc các cửa ải sơn đạo",
         "khơi dậy những mối thù cũ âm ỉ khắp các tông môn kế cận",
-        "khiến kẻ chứng kiến phải dè chừng mỗi khi chạm mặt",
+        "khiến kẻ chứng kiến phải dè chừng nếu có ngày chạm mặt",
         "làm bầu không khí giữa các thế lực thêm phần lạnh lẽo",
         "nhận về cái gật đầu trầm ngâm từ những chiến tu lão luyện",
         "vang vọng như tiếng sấm xa khắp dải biên cương",
@@ -1069,7 +1109,11 @@
         "Nhiều tán tu lão luyện phải dừng bước suy ngẫm",
         "Biên niên bản địa lập tức thêm một dòng đậm nét",
         "Tiếng xì xào bất chợt lan khắp các ngoại viện",
-        "Không hề báo trước, ngọn gió thời cuộc đã xoay chiều"
+        "Không hề báo trước, ngọn gió thời cuộc đã xoay chiều",
+        "Khách trà lâu liền chép thêm một trang dật sử",
+        "Thủ vệ biên ải vội gửi phù truyền tin",
+        "Chấp sự lão luyện lặng lẽ sửa lại sổ sách",
+        "Thương nhân phường thị lập tức nắm bắt chuyển biến"
       ],
       "martial": [
         "Đao kiếm lập tức lên tiếng xé tan căng thẳng",
@@ -1089,7 +1133,11 @@
         "Chẳng hộ trận nào ngăn nổi cuộc giao phong",
         "Lưỡi thép lạnh rốt cuộc định đoạt thắng bại",
         "Chư vị lão tướng lập tức đề phòng biến cố lan rộng",
-        "Máu và tia lửa đánh dấu khoảnh khắc định mệnh"
+        "Máu và tia lửa đánh dấu khoảnh khắc định mệnh",
+        "Các kiếm đường trong châu đồng loạt lặng thinh",
+        "Kẻ lão luyện lập tức nhận ra sức nặng của chiêu thức",
+        "Bảng danh sách cao thủ phải viết lại trước đêm",
+        "Thám tử võ lâm cấp tốc quay về báo tin"
       ],
       "bond": [
         "Một luồng ấm áp hiếm hoi xua tan cái lạnh giang hồ",
@@ -1133,7 +1181,11 @@
         "Tông môn khắp châu lập tức lưu tâm biến chuyển",
         "Hàng ngũ trưởng lão cẩn trọng cân nhắc cục diện",
         "Sơn môn rộn ràng những đạo mật thư khẩn cấp",
-        "Sử ký tông môn chính thức mở sang trang mới"
+        "Sử ký tông môn chính thức mở sang trang mới",
+        "Thư lại nghị sự mở cuộn biên niên mới",
+        "Các phân đường vội vàng củng cố minh ước cũ",
+        "Đệ tử gác cổng sơn môn tăng gấp đôi phiên trực",
+        "Sứ giả các châu liền đổi lộ trình công cán"
       ],
       "era": [
         "Lịch sử đại lục lật sang một trang mới đầy trọng lượng",
@@ -1193,7 +1245,11 @@
         "Khắc vào trang sử khắc nghiệt đầy tổn thất",
         "Vượt ngoài sức cứu vãn của mọi linh đan",
         "Dọc những con đường trĩu nặng tin dữ",
-        "Sau cánh cửa đóng kín của gia tộc tang thương"
+        "Sau cánh cửa đóng kín của gia tộc tang thương",
+        "Khói hương trắng bảng lảng trước linh đường",
+        "Mưa lạnh rơi khe khẽ trên bậc thềm vắng",
+        "Đèn tang được treo dọc mái hiên ngoài",
+        "Cố nhân lặng lẽ nâng chén rượu tiễn gió"
       ],
       "guarded": [
         "Với sự điềm tĩnh vốn có",
@@ -2375,7 +2431,7 @@
         "{actor} mang mãi dấu ấn lôi kiếp từ lần sống sót qua Thiên Kiếp",
         "{actor} nhớ như in tiếng sấm rền vang như muốn xé toạc thương khung",
         "{actor} giữ trọn sự kính úy và bản lĩnh tôi rèn dưới mây kiếp",
-        "{actor} vẫn cảm nhận dư âm lôi điện chạy dọc kinh mạch mỗi khi gió nổi",
+        "{actor} vẫn cảm nhận dư âm lôi điện chạy dọc kinh mạch lúc trời chuyển gió",
         "{actor} ghi khắc khoảnh khắc đứng vững khi thiên lôi giáng xuống đầu",
         "{actor} mang vết tích độ kiếp như bằng chứng của đạo tâm bất khuất"
       ],
@@ -3067,7 +3123,7 @@
         "{actor} đứng ra bảo lãnh cho {target} trước chấp sự địa phương, đổi lấy tình nghĩa vững bền",
         "{actor} chia đôi bầu linh tuyền quý hiếm cùng {target} trong lòng kính trọng lẫn nhau",
         "{actor} cười xòa xóa bỏ hiểu lầm cũ cùng {target} bên bữa tối đạm bạc",
-        "{actor} hẹn ước luôn rộng cửa đón {target} mỗi khi hai người tái ngộ",
+        "{actor} hẹn ước luôn rộng cửa đón {target} nếu có ngày tái ngộ",
         "{actor} tìm được một người bạn đáng tin cậy nơi {target} giữa chốn đất khách"
       ],
       "default": [
@@ -3852,29 +3908,37 @@
             "Vài vị",
             "Mấy vị",
             "Chư vị",
-            "Biết bao"
+            "Biết bao",
+            "Vô số",
+            "Hàng trăm",
+            "Tốp",
+            "Đoàn"
           ],
           [
             "sử quan",
             "tuần sơn đệ tử",
             "chấp sự",
-            "đạo sĩ",
+            "người canh gác",
             "sứ giả",
             "thương nhân",
             "ẩn sĩ",
             "thư sinh",
             "dịch sứ",
-            "sử gia",
+            "biên sử gia",
             "kiếm khách",
             "du sĩ",
             "hộ vệ",
-            "thương khách",
+            "nhà buôn",
             "văn nhân",
             "lữ khách",
             "đan sư",
             "tán tu",
             "tu sĩ",
-            "hành giả"
+            "hành giả",
+            "đạo sĩ",
+            "trận sư",
+            "dược sư",
+            "phù sư"
           ],
           [
             "ghi nhận việc",
@@ -3920,18 +3984,20 @@
             "Nhiều cơn"
           ],
           [
-            "gió núi cao",
-            "gió khe sâu",
-            "gió hẻm đá",
-            "gió mặt sông",
-            "gió sườn đèo",
-            "gió chiều muộn",
-            "gió cửa ải",
-            "gió rừng trúc",
-            "gió biên cảnh",
-            "gió vách núi",
-            "gió cao nguyên",
-            "gió rừng thông"
+            "sơn phong",
+            "cốc phong",
+            "hải phong",
+            "giang phong",
+            "gió núi",
+            "vãn phong",
+            "quan phong",
+            "trúc phong",
+            "biên phong",
+            "lâm phong",
+            "lốc núi",
+            "tùng phong",
+            "bắc phong",
+            "đông phong"
           ],
           [
             "thổi quét qua khi",
@@ -3970,18 +4036,20 @@
             "Những làn"
           ],
           [
-            "sương núi mờ",
-            "khói sương sớm",
-            "sương mù thấp",
-            "sương mặt sông",
-            "sương thu nhẹ",
-            "sương đêm lạnh",
-            "khói hương trầm",
-            "mây mù chiều",
-            "sương giá lạnh",
-            "sương rừng thông",
+            "sơn vụ mờ",
+            "lam khí sớm",
+            "mưa bụi mờ",
+            "giang vụ nhạt",
+            "sương núi lạnh",
+            "mây chiều thấp",
+            "hương trầm mỏng",
+            "vân vụ chiều",
+            "băng vụ lạnh",
+            "tùng vụ mờ",
             "khói bếp chiều",
-            "linh vụ nhạt"
+            "linh vụ nhạt",
+            "cốc vụ mờ",
+            "trúc vụ nhạt"
           ],
           [
             "buông phủ nhẹ khi",
@@ -4022,12 +4090,12 @@
             "chiêng đồng xa",
             "trống canh cổng",
             "khánh đá",
-            "trống báo ải",
-            "chuông đài cao",
+            "chiến cổ biên ải",
+            "ngọc chung",
             "tù và biên ải",
-            "khánh sắt",
-            "chuông ngọc",
-            "trống lệnh"
+            "thiết khánh",
+            "linh chung",
+            "đại cổ sơn môn"
           ],
           [
             "ngân vang khi",
@@ -4063,15 +4131,15 @@
           ],
           [
             "đèn lồng sân viện",
-            "đèn giấy",
+            "hoa đăng giấy",
             "đuốc đài canh",
-            "đèn dầu son",
-            "đèn hành lang",
+            "chu đăng điện đường",
+            "hành lang đăng",
             "lò than hồng",
-            "đèn cổng sơn môn",
+            "sơn môn đăng",
             "đài phong hỏa",
             "linh đăng",
-            "đèn canh đêm"
+            "ngọn lửa canh đêm"
           ],
           [
             "đổ bóng dài khi",
@@ -4093,31 +4161,37 @@
             "Vào",
             "Trước",
             "Sau",
-            "Giữa",
-            "Đến",
             "Gần",
-            "Đúng",
-            "Ngay"
+            "Qua",
+            "Suốt",
+            "Giữa",
+            "Quanh",
+            "Đến",
+            "Tới"
           ],
           [
-            "lúc",
-            "khắc",
-            "thời khắc",
-            "khoảnh khắc"
+            "bình minh",
+            "hừng đông",
+            "chính ngọ",
+            "hoàng hôn",
+            "chạng vạng",
+            "sập tối",
+            "nửa đêm",
+            "canh một",
+            "canh ba",
+            "tan chợ",
+            "đêm khuya",
+            "chiều muộn",
+            "rạng đông",
+            "trưa đứng bóng"
           ],
           [
-            "bình minh,",
-            "hừng đông,",
-            "chính ngọ,",
-            "hoàng hôn,",
-            "chạng vạng,",
-            "sập tối,",
-            "nửa đêm,",
-            "canh một,",
-            "canh ba,",
-            "tàn canh,",
-            "đêm khuya,",
-            "chiều muộn,"
+            "khắp triền đồi,",
+            "bên cổng sơn môn,",
+            "khắp thung lũng,",
+            "dọc sống núi,",
+            "trong nét yên ắng,",
+            "dưới tầng mây nhạt,"
           ]
         ]
       },
@@ -4131,21 +4205,33 @@
             "Ngay khi",
             "Đúng lúc",
             "Vào lúc",
-            "Trong khắc"
+            "Trong khắc",
+            "Đúng khi",
+            "Khoảnh khắc",
+            "Sau lúc",
+            "Trước khi",
+            "Giữa lúc",
+            "Trước lúc",
+            "Ngay sau khi",
+            "Thời khắc"
           ],
           [
             "linh khí",
-            "sương núi",
+            "màn sương đèo",
             "khói hương",
-            "sương thu",
-            "sương chiều",
+            "sương núi lạnh",
+            "áng mây chiều",
             "mây giông",
-            "mây mù",
+            "tầng mây trắng",
             "gió ngàn",
-            "sương lạnh",
-            "gió núi",
-            "sương giá",
-            "triều khí"
+            "hạt sương lạnh",
+            "khí núi",
+            "lớp băng giá",
+            "triều khí",
+            "hương rừng thông",
+            "ánh sao đêm",
+            "tiếng sấm xa",
+            "ngọn gió sông"
           ],
           [
             "xao động khắp đồi núi,",
@@ -4162,7 +4248,6 @@
       {
         "weight": 1,
         "join": " ",
-        "exterior_rumor": true,
         "parts": [
           [
             "Khi",
@@ -4170,7 +4255,13 @@
             "Ngay khi",
             "Đúng lúc",
             "Vào lúc",
-            "Trong khắc"
+            "Trong khắc",
+            "Đúng khi",
+            "Khoảnh khắc",
+            "Sau lúc",
+            "Trước khi",
+            "Giữa lúc",
+            "Trước lúc"
           ],
           [
             "chư lão thận trọng",
@@ -4180,7 +4271,11 @@
             "chấp sự tông môn",
             "thương khách phương xa",
             "kiếm khách giang hồ",
-            "người canh giữ lão luyện"
+            "người canh giữ lão luyện",
+            "đạo nhân vân du",
+            "ẩn sĩ núi sâu",
+            "đan sư hành cước",
+            "văn sĩ biên ải"
           ],
           [
             "tụ lại quanh thạch đài,",
@@ -4192,7 +4287,8 @@
             "từ các thung lũng xa tìm tới,",
             "hướng mắt nhìn về đỉnh núi,"
           ]
-        ]
+        ],
+        "exterior_rumor": true
       },
       {
         "weight": 1,
@@ -4205,8 +4301,12 @@
             "Bên",
             "Ngoài",
             "Gần",
-            "Tại",
-            "Nơi"
+            "Cạnh",
+            "Qua",
+            "Dọc",
+            "Trước",
+            "Sau",
+            "Ngoại vi"
           ],
           [
             "đình viện",
@@ -4216,17 +4316,25 @@
             "sơn viện",
             "hoa viên",
             "luyện khí phường",
-            "bến sông"
+            "bến sông",
+            "tàng kinh các",
+            "từ đường",
+            "đan các",
+            "tường thành",
+            "rừng trúc",
+            "vọng lâu"
           ],
           [
-            "tĩnh lặng,",
-            "lộng gió,",
-            "sáng đèn,",
-            "yên ắng,",
-            "rợp cờ,",
-            "u tĩnh,",
-            "cổ kính,",
-            "phủ sương,"
+            "tĩnh lặng lúc chiều muộn,",
+            "lộng gió non cao,",
+            "sáng ánh đèn lồng,",
+            "chìm trong yên ắng,",
+            "rợp bóng cờ hiệu,",
+            "chìm trong bóng râm,",
+            "cổ kính lâu năm,",
+            "phủ màn sương mỏng,",
+            "thoang thoảng hương trầm,",
+            "viền mái ngói rêu,"
           ]
         ]
       },
@@ -4239,30 +4347,134 @@
             "Ngoài",
             "Dọc",
             "Khắp",
-            "Bên",
             "Gần",
+            "Bên",
             "Trên",
-            "Giữa"
+            "Giữa",
+            "Trước",
+            "Quanh",
+            "Cạnh",
+            "Theo"
           ],
           [
             "sơn đạo",
             "biên lộ",
-            "đường núi",
+            "sống núi",
             "đèo cao",
             "hẻm núi",
             "quan đạo",
-            "đường biên ải",
-            "lối rừng thông"
+            "vách đá",
+            "lối rừng thông",
+            "thung lũng",
+            "cửa ải",
+            "bờ sông",
+            "khe sâu",
+            "dịch đạo",
+            "cao nguyên"
           ],
           [
-            "rêu phong,",
-            "cổ xưa,",
-            "mờ sương,",
-            "phủ băng,",
-            "sáng đuốc,",
-            "vắng lặng,",
-            "hiểm trở,",
-            "quanh co,"
+            "rêu phong dấu chân khách,",
+            "mang dấu ấn cổ xưa,",
+            "mờ trong màn sương lạnh,",
+            "lộng gió buốt giá,",
+            "sáng rực đuốc tuần canh,",
+            "vắng lặng ít người qua,",
+            "hiểm trở đầy dốc đứng,",
+            "uốn lượn quanh co,",
+            "in dấu cột bia cũ,",
+            "vọng tiếng chuông xa,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "Trước",
+            "Dọc",
+            "Khắp",
+            "Bên",
+            "Ngoài",
+            "Quanh",
+            "Đối diện",
+            "Gần",
+            "Qua",
+            "Trên",
+            "Giữa",
+            "Cạnh"
+          ],
+          [
+            "linh tuyền",
+            "đỉnh tùng cổ",
+            "bích thủy cốc",
+            "hạc nhai",
+            "cổ bia biên cảnh",
+            "vân đỉnh",
+            "thạch môn cổ",
+            "liên trì",
+            "kiếm thạch",
+            "trúc giai",
+            "bến đò sương",
+            "phong lĩnh",
+            "đan nhai",
+            "trụ trận rêu phong"
+          ],
+          [
+            "ngân rung linh khí quanh vùng,",
+            "tắm trong ánh trăng nhạt,",
+            "đón tia nắng sớm trong trẻo,",
+            "ẩn hiện giữa tầng mây trôi,",
+            "xao động theo ngọn gió nhẹ,",
+            "lặng lẽ dưới ráng chiều,",
+            "in bóng vách núi cao,",
+            "tĩnh mịch trước cơn chuyển biến,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "Từ",
+            "Trong",
+            "Ngoài",
+            "Trước",
+            "Sau",
+            "Quanh",
+            "Bên",
+            "Khắp",
+            "Gần",
+            "Qua",
+            "Dọc",
+            "Cạnh"
+          ],
+          [
+            "ngoại môn",
+            "nghị sự điện",
+            "thí kiếm đài",
+            "luyện đan các",
+            "hành lang tàng thư",
+            "khố phòng cống phẩm",
+            "lầu chuông cao",
+            "hương đường",
+            "trạm gác biên ải",
+            "bến linh thuyền",
+            "đấu giá phường",
+            "ngọc ngõa viện",
+            "chấp pháp đường",
+            "trận pháp đài"
+          ],
+          [
+            "nơi lệnh bài vừa trao đổi,",
+            "nơi chư lão lặng lẽ nghị bàn,",
+            "nơi đệ tử dừng bước dõi theo,",
+            "nơi tin báo truyền về trước chiều,",
+            "nơi ánh đèn thâu đêm chưa tắt,",
+            "nơi cờ xưa rủ bóng im lìm,",
+            "nơi dịch sứ vội vã dừng chân,",
+            "nơi ấn tín vừa mới đóng xuống,"
           ]
         ]
       }

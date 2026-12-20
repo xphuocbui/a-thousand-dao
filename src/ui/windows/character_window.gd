@@ -9248,21 +9248,25 @@ func _build_unified_life_trajectory_card(
 
 	_add_ambition_progress_bar(ms_box, prog, dur)
 
-	# Crisp hairline divider separating Life Milestone from Active Goal & Route
-	_UI.rule(col, Color(Illustrated.SEPIA, 0.45), 1.0, "LifeTrajectoryRule")
-
-	# Sub-row 2: Active Goal & Route
+	# Sub-row 2: Active Goal & Route (hidden cleanly whenever BOTH goal and route text are empty)
 	var route_sub := _UI.vbox(col, 3, "AmbitionGoalSubRow", true)
-	_UI.wlbl(
-		route_sub,
-		_tf("ui.char.active_goal_route_label", "Active Goal & Route:"),
-		11,
-		Illustrated.GILT,
-		&"RowLabel",
-		"AmbitionGoalSubHeader",
-		true
-	)
-	_populate_ambition_goal_and_route(route_sub, v, bio, ar, sub_ink)
+	var populated_n: int = _populate_ambition_goal_and_route(route_sub, v, bio, ar, sub_ink)
+	if populated_n > 0:
+		var rule_sep := _UI.rule(col, Color(Illustrated.SEPIA, 0.45), 1.0, "LifeTrajectoryRule")
+		col.move_child(rule_sep, route_sub.get_index())
+		var sub_hdr := _UI.wlbl(
+			route_sub,
+			_tf("ui.char.active_goal_route_label", "Active Goal & Route:"),
+			11,
+			Illustrated.GILT,
+			&"RowLabel",
+			"AmbitionGoalSubHeader",
+			true
+		)
+		route_sub.move_child(sub_hdr, 0)
+	else:
+		col.remove_child(route_sub)
+		route_sub.free()
 
 
 func _add_ambition_meddle_button(parent: Control, v: Dictionary, pid: String) -> void:
@@ -9537,7 +9541,8 @@ func _build_ambition_route_inset(parent: Control, v: Dictionary, bio: Dictionary
 
 func _populate_ambition_goal_and_route(
 	col: Control, v: Dictionary, bio: Dictionary, ar: Dictionary, sub_ink: Color
-) -> void:
+) -> int:
+	var added: int = 0
 	var goal_lbl_s: String = str(ar.get("goal_label", "")).strip_edges()
 	if goal_lbl_s != "":
 		var gl := _UI.wlbl(
@@ -9550,11 +9555,13 @@ func _populate_ambition_goal_and_route(
 			true
 		)
 		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		added += 1
 
 	var goal_desc_s: String = str(ar.get("goal_desc", "")).strip_edges()
 	if goal_desc_s != "":
 		var gdl := _UI.wlbl(col, goal_desc_s, 12, sub_ink, &"", "AmbitionGoalDescLabel", true)
 		gdl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		added += 1
 
 	var travel_d: Dictionary = Dictionary(ar.get("travel", {})) if ar.get("travel") is Dictionary else {}
 	if bool(travel_d.get("active", false)):
@@ -9570,6 +9577,7 @@ func _populate_ambition_goal_and_route(
 		var rl := _UI.wlbl(route_row, route_txt, 13, Illustrated.INK, &"", "AmbitionRouteLabel", true)
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		added += 1
 
 		var pid: String = str(v.get("id", bio.get("id", ""))).strip_edges()
 		if _is_observer_context(v) and pid != "":
@@ -9621,6 +9629,8 @@ func _populate_ambition_goal_and_route(
 				true
 			)
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			added += 1
+	return added
 
 
 func _count_lineage_members(lineage: Dictionary) -> int:
@@ -9697,7 +9707,9 @@ func _build_lineage_tree_section(
 ) -> void:
 	var eff_tree: Dictionary = tree_v2 if not tree_v2.is_empty() else _resolve_lineage_tree_v2(v, lineage, bio_v2)
 	var lin_count: int = _count_lineage_tree_v2_members(eff_tree)
-	var heading_txt: String = _gl("bio_lineage_v2_heading", "3-Generation Lineage & Master-Disciple Tree")
+	# Use generation-agnostic `ui.bio.lineage.title` ("Lineage & Disciple Tree" / "Gia Phả & Sư Đồ Truyền Thừa")
+	# so 4- or 5-generation trees never display an inaccurate "3-Generation" / "TAM ĐẠI" heading.
+	var heading_txt: String = _tf("ui.bio.lineage.title", "Lineage & Disciple Tree")
 	if lin_count > 0:
 		heading_txt = "%s (%d)" % [heading_txt, lin_count]
 	if not _bio_lineage_expanded:

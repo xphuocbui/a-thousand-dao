@@ -1816,14 +1816,17 @@ static func tick_season(
 			_mark_milestone_if_unset(db, pa if winner_id == lead_a else pb, winner_id)
 
 		# Queue stage tie effect (only if both leads survived).
+		var tied_dao_lu: bool = false
 		if not is_lethal and tie_eff != "" and ties_on:
-			_apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, lead_a, lead_b, stage_eid, abs_season, player_id, tie_queue_box, pa, pb)
+			var tie_applied: bool = _apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, lead_a, lead_b, stage_eid, abs_season, player_id, tie_queue_box, pa, pb)
+			if tie_eff == "dao_lu" and tie_applied:
+				tied_dao_lu = true
 
 		# Record structured memories & bounded trait evolution on climaxes, betrayals, relic claims, and duels.
 		var mem_stage_num: int = 4 if is_lethal_mid_climax else target_stage
 		_record_arc_memories_and_drift(
 			db, gd, fam_id, mem_stage_num, has_duel, is_upset, is_lethal, winner_id, loser_id,
-			lead_a, lead_b, pa, pb, place_id, stage_eid, year, season, abs_season, arc, stg_item_id, stg_item_name
+			lead_a, lead_b, pa, pb, place_id, stage_eid, year, season, abs_season, arc, stg_item_id, stg_item_name, tied_dao_lu
 		)
 		var pa_ref: Variant = people_tbl.get(lead_a, null)
 		if pa_ref is Dictionary:
@@ -4113,7 +4116,7 @@ static func _can_pair_romance_fast(
 		return false
 	if db.has_living_child_fast(pid_a, pid_b) or db.has_living_child_fast(pid_b, pid_a):
 		return false
-	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do"):
+	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do") or Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
 		return false
 	if db.has_hook_ties(pid_a) and Ties.master_of(db, pid_a) == pid_b:
 		return false
@@ -4172,7 +4175,7 @@ static func _apply_stage_tie_effect(
 	tie_queue_box: Array = [],
 	pa_opt: Variant = null,
 	pb_opt: Variant = null
-) -> void:
+) -> bool:
 	var cause: Dictionary = {"kind": "arc", "event": ev_id} if ev_id != "" else {"kind": "arc"}
 	match tie_eff:
 		"enmity":
@@ -4180,24 +4183,37 @@ static func _apply_stage_tie_effect(
 				db, tie_queue_box,
 				{"kind": "soft", "holder": lead_a, "other": lead_b, "sk": "enmity", "delta": 20, "cause": cause}
 			)
+			return true
 		"feud":
 			_enqueue_tie_fast(
 				db, tie_queue_box,
 				{"kind": "soft", "holder": lead_a, "other": lead_b, "sk": "enmity", "delta": 35, "deed": true, "cause": cause}
 			)
+			return true
 		"rival":
 			_enqueue_tie_fast(
 				db, tie_queue_box,
 				{"kind": "soft", "holder": lead_a, "other": lead_b, "sk": "rival", "delta": 18, "cause": cause}
 			)
+			return true
 		"friend":
 			_enqueue_tie_fast(
 				db, tie_queue_box,
 				{"kind": "soft", "holder": lead_a, "other": lead_b, "sk": "friend", "delta": 15, "cause": cause}
 			)
+			return true
 		"ket_nghia":
-			if not Ties.has_pin(db, lead_a, lead_b, "ket_nghia"):
+			var pa_kn: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
+			var pb_kn: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
+			var already_spouses: bool = (
+				Ties.has_pin(db, lead_a, lead_b, "dao_lu")
+				or (pa_kn is Dictionary and str((pa_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_b)
+				or (pb_kn is Dictionary and str((pb_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_a)
+			)
+			if not already_spouses and not Ties.has_pin(db, lead_a, lead_b, "ket_nghia"):
 				_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "ket_nghia", "authored": false})
+				return true
+			return false
 		"dao_lu":
 			var pa_v: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
 			var pb_v: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
@@ -4208,6 +4224,8 @@ static func _apply_stage_tie_effect(
 					and _can_pair_romance_fast(db, sects_tbl, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, true)
 				):
 					_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "dao_lu", "authored": false})
+					return true
+			return false
 		"break_tie":
 			# Clear stale person.master_id when severing a su_do bond so Ties.migrate() on
 			# save/reload never resurrects a betrayed master-disciple pin (AC-NA-14).
@@ -4227,6 +4245,8 @@ static func _apply_stage_tie_effect(
 				db, tie_queue_box,
 				{"kind": "betrayal", "betrayer": lead_b, "betrayed": lead_a, "cause": cause}
 			)
+			return true
+	return false
 
 
 # --- Bilingual Chronicle Logging Helpers ----------------------------------------------------------
@@ -5126,7 +5146,8 @@ static func _record_arc_memories_and_drift(
 	abs_season: int,
 	arc: Dictionary = {},
 	item_id: String = "",
-	item_name: String = ""
+	item_name: String = "",
+	tied_dao_lu: bool = false
 ) -> void:
 	if db == null or event_id == "":
 		return
@@ -5174,6 +5195,7 @@ static func _record_arc_memories_and_drift(
 		np_m["item_name"] = eff_item_name
 		np_m["relic_claim_recorded"] = relic_already_rec
 		np_m["betrayal_mem_recorded"] = betrayal_already_rec
+		np_m["tied_dao_lu"] = tied_dao_lu
 		var nat_md: Variant = WorldSimBackend.arc_stage_commit_native(np_m)
 		if nat_md is Dictionary:
 			var md_d: Dictionary = nat_md as Dictionary
@@ -5269,12 +5291,19 @@ static func _record_arc_memories_and_drift(
 			fam_mem_b = "arc_climax"
 		trigger_a = "relic_claim" if fam_mem_a == "relic_claim" else "arc_climax"
 		trigger_b = "relic_claim" if fam_mem_b == "relic_claim" else "arc_climax"
-	elif fam_id == "forbidden_bond" and stage_num >= 3:
-		fam_mem_a = "dao_lu_bond"
-		fam_mem_b = "dao_lu_bond"
-		if is_climax:
+	elif fam_id == "forbidden_bond" and is_climax:
+		# Record `dao_lu_bond` ONLY at Stage-4 climax AND ONLY when the `dao_lu` tie was actually
+		# established — never at Stage 3 sparring duels and never if marriage eligibility failed.
+		if tied_dao_lu:
+			fam_mem_a = "dao_lu_bond"
+			fam_mem_b = "dao_lu_bond"
 			trigger_a = "dao_lu_bond"
 			trigger_b = "dao_lu_bond"
+		else:
+			fam_mem_a = "arc_climax"
+			fam_mem_b = "arc_climax"
+			trigger_a = "arc_climax"
+			trigger_b = "arc_climax"
 	elif is_climax:
 		fam_mem_a = "arc_climax"
 		fam_mem_b = "arc_climax"

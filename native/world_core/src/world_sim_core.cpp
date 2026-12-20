@@ -11082,6 +11082,15 @@ inline bool wc_append_life_ledger_in_place(
 		Dictionary e = static_cast<Dictionary>(re);
 		if (String(e.get(k_kind, k_empty)) != kind_s) continue;
 		if (!ev_id_s.is_empty() && String(e.get(k_ev_id, k_empty)) == ev_id_s) return false;
+		// Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse.
+		if (kind_s == String("marriage")) {
+			const String ex_oid = String(e.get(k_other_id, k_empty)).strip_edges();
+			if (!other_id_s.is_empty() && ex_oid == other_id_s) return false;
+			if (other_id_s.is_empty() && ex_oid.is_empty() && !other_name_s.is_empty() &&
+					String(e.get(k_other_name, k_empty)).strip_edges() == other_name_s) {
+				return false;
+			}
+		}
 		const bool same_ys = (static_cast<int32_t>(static_cast<int64_t>(e.get(k_y, -99999))) == y_val &&
 				static_cast<int32_t>(static_cast<int64_t>(e.get(k_sn, -1))) == sn_c);
 		if (same_ys && (kind_s == String("lineage_founded") || kind_s == String("death"))) {
@@ -11172,6 +11181,78 @@ inline String wc_memory_to_ledger_kind(const Variant &clean_kind) {
 	return String();
 }
 
+inline bool wc_words_share_syllable(const String &a, const String &b) {
+	const String sa = a.strip_edges().to_lower();
+	const String sb = b.strip_edges().to_lower();
+	if (sa.is_empty() || sb.is_empty()) return false;
+	const PackedStringArray pa = sa.split(String(" "), false);
+	const PackedStringArray pb = sb.split(String(" "), false);
+	for (int64_t i = 0; i < pa.size(); ++i) {
+		for (int64_t j = 0; j < pb.size(); ++j) {
+			if (pa[i] == pb[j]) return true;
+		}
+	}
+	return false;
+}
+
+inline int64_t wc_avoid_doubled_prefix_idx(bool is_relic, const String &surname, int64_t p_idx, int64_t c_idx, int64_t s_idx) {
+	static const char *art_p_en[12] = {"Azure","Crimson","Jade","Void","Starfall","Cloud","Frost","Thunder","Radiant","Obsidian","Gilded","Misty"};
+	static const char *art_c_en[12] = {"Lotus","Dragon","Phoenix","Crane","Tiger","River","Mountain","Gale","Moon","Sun","Pine","Plum"};
+	static const char *art_s_en[8] = {"Sword Scripture","Palm Canon","Breath Sutra","Dao Mantra","Soul Method","Fist Manual","Sabre Form","Mind Codex"};
+	static const char *rel_p_en[12] = {"Crimson","Azure","Starlight","Void","Frost","Thunder","Gilded","Moonlit","Obsidian","Spirit","Cloud","Celestial"};
+	static const char *rel_c_en[12] = {"Jade","Lotus","Phoenix","Dragon","Bronze","Crystal","Amber","Cinnabar","Silver","Coral","Crane","Tortoise"};
+	static const char *rel_s_en[8] = {"Mirror","Bell","Cauldron","Seal","Blade","Sword","Pagoda","Banner"};
+	static const char *art_p_vi[12] = {"Thanh","Xích","Ngọc","Hư Không","Tinh Lạc","Vân","Hàn Sương","Cửu Lôi","Quang Minh","Huyền","Kim","Yên Vụ"};
+	static const char *art_c_vi[12] = {"Liên","Long","Phượng","Hạc","Hổ","Hà","Sơn","Phong","Nguyệt","Nhật","Tùng","Mai"};
+	static const char *art_s_vi[8] = {"Kiếm Điển","Chưởng Kinh","Thổ Nạp Quyết","Đạo Chân Ngôn","Thần Hồn Pháp","Quyền Phổ","Đao Thức","Tâm Kinh"};
+	static const char *rel_p_vi[12] = {"Xích","Thanh","Tinh Quang","Hư Không","Hàn Băng","Thiên Lôi","Hoàng Kim","Minh Nguyệt","Huyền Thiết","Linh","Bạch Vân","Cửu Thiên"};
+	static const char *rel_c_vi[12] = {"Ngọc","Liên","Phượng","Long","Thanh Đồng","Thủy Tinh","Hổ Phách","Chu Sa","Bạch Ngân","San Hô","Bạch Hạc","Huyền Quy"};
+	static const char *rel_s_vi[8] = {"Bảo Kính","Linh Chung","Dược Đỉnh","Cổ Ấn","Thần Đao","Linh Kiếm","Bảo Tháp","Chiến Phiên"};
+	auto posmod_i = [](int64_t v, int64_t m) -> int64_t {
+		int64_t r = v % m;
+		return (r < 0) ? (r + m) : r;
+	};
+	const int64_t ci = posmod_i(c_idx, 12);
+	const int64_t si = posmod_i(s_idx, 8);
+	const int64_t base_pi = posmod_i(p_idx, 12);
+	const String c_en = String::utf8(is_relic ? rel_c_en[ci] : art_c_en[ci]);
+	const String s_en = String::utf8(is_relic ? rel_s_en[si] : art_s_en[si]);
+	const String c_vi = String::utf8(is_relic ? rel_c_vi[ci] : art_c_vi[ci]);
+	const String s_vi = String::utf8(is_relic ? rel_s_vi[si] : art_s_vi[si]);
+	for (int64_t step = 0; step < 12; ++step) {
+		const int64_t cand = (base_pi + step) % 12;
+		const String p_en = String::utf8(is_relic ? rel_p_en[cand] : art_p_en[cand]);
+		const String p_vi = String::utf8(is_relic ? rel_p_vi[cand] : art_p_vi[cand]);
+		if (wc_words_share_syllable(surname, p_vi) ||
+				wc_words_share_syllable(surname, p_en) ||
+				wc_words_share_syllable(p_vi, c_vi) ||
+				wc_words_share_syllable(p_en, c_en) ||
+				wc_words_share_syllable(p_vi, s_vi) ||
+				wc_words_share_syllable(p_en, s_en)) {
+			continue;
+		}
+		return cand;
+	}
+	return base_pi;
+}
+
+inline String wc_format_blood_name(const String &base_name) {
+	const String clean = base_name.strip_edges();
+	if (clean.is_empty()) return String();
+	const String low = clean.to_lower();
+	static const char *k_markers[10] = {
+		"gia tộc", "thế gia", "chi tộc", "tông tộc", "huyết mạch",
+		"tộc", "clan", "house", "dynasty", "bloodline"
+	};
+	for (int i = 0; i < 10; ++i) {
+		const String mk = String::utf8(k_markers[i]);
+		if (low.begins_with(mk) || low.ends_with(mk)) {
+			return clean;
+		}
+	}
+	return String::utf8("Gia Tộc ") + clean;
+}
+
 inline String wc_compose_forged_name(const Dictionary &name_parts) {
 	static const char *art_p[12] = {"Azure","Crimson","Jade","Void","Starfall","Cloud","Frost","Thunder","Radiant","Obsidian","Gilded","Misty"};
 	static const char *art_c[12] = {"Lotus","Dragon","Phoenix","Crane","Tiger","River","Mountain","Gale","Moon","Sun","Pine","Plum"};
@@ -11186,16 +11267,16 @@ inline String wc_compose_forged_name(const Dictionary &name_parts) {
 		int64_t r = v % m;
 		return (r < 0) ? (r + m) : r;
 	};
-	const int64_t pi = posmod_i(static_cast<int64_t>(name_parts.get(kp, 0)), 12);
+	const String sn = String(name_parts.get(ksn, k_empty)).strip_edges();
 	const int64_t ci = posmod_i(static_cast<int64_t>(name_parts.get(kc, 0)), 12);
 	const int64_t si = posmod_i(static_cast<int64_t>(name_parts.get(ks, 0)), 8);
+	const int64_t pi = wc_avoid_doubled_prefix_idx(is_relic, sn, static_cast<int64_t>(name_parts.get(kp, 0)), ci, si);
 	const String p_txt = String::utf8(is_relic ? rel_p[pi] : art_p[pi]);
 	String c_txt = String::utf8(is_relic ? rel_c[ci] : art_c[ci]);
 	const String s_txt = String::utf8(is_relic ? rel_s[si] : art_s[si]);
-	if (c_txt.to_lower() == p_txt.to_lower() || s_txt.to_lower().contains(c_txt.to_lower())) {
+	if (wc_words_share_syllable(p_txt, c_txt) || s_txt.to_lower().contains(c_txt.to_lower())) {
 		c_txt = String();
 	}
-	const String sn = String(name_parts.get(ksn, k_empty)).strip_edges();
 	String out;
 	if (!sn.is_empty()) out += sn + String(" ");
 	out += p_txt;
@@ -11378,7 +11459,10 @@ inline bool wc_record_memory_in_place(
 	const String rc_arc_id = is_rc ? String(compact_params.get(k_arc_id, empty_ref)).strip_edges() : String();
 	const String rc_item_id = is_rc ? String(compact_params.get(k_item_id, empty_ref)).strip_edges() : String();
 	const String rc_item_name = is_rc ? String(compact_params.get(k_item_name, compact_params.get(k_item, empty_ref))).strip_edges() : String();
-	if (!is_fresh_ref || is_rc) {
+	const bool is_marriage_dl = (clean_kind == v_dao_lu_bond &&
+			String(compact_params.get(k_tie_kind, empty_ref)).strip_edges().to_lower() != String("ket_nghia"));
+	const String dl_cp_key = is_marriage_dl ? wc_memory_counterpart_key(compact_params) : String();
+	if (!is_fresh_ref || is_rc || (is_marriage_dl && !dl_cp_key.is_empty())) {
 		const int64_t nm = mems.size();
 		for (int64_t i = 0; i < nm; ++i) {
 			const Variant &rm = mems[i];
@@ -11392,6 +11476,16 @@ inline bool wc_record_memory_in_place(
 					static_cast<int32_t>(static_cast<int64_t>(m.get(k_s, -1))) == season &&
 					m.get(k_ref_id, empty_ref) == ref_v) {
 				return false;
+			}
+			if (is_marriage_dl && !dl_cp_key.is_empty()) {
+				const Variant mp_dl_v = m.get(k_params, nil);
+				if (mp_dl_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary mp_dl = static_cast<Dictionary>(mp_dl_v);
+					if (String(mp_dl.get(k_tie_kind, empty_ref)).strip_edges().to_lower() != String("ket_nghia") &&
+							wc_memory_counterpart_key(mp_dl) == dl_cp_key) {
+						return false;
+					}
+				}
 			}
 			if (is_rc) {
 				const Variant mp_v = m.get(k_params, nil);
@@ -14099,9 +14193,9 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 	if (mode_v == vm_find_prot) {
 		static const Variant pk_fp_db(String("db_id")), pk_fp_pid(String("pid")), pk_fp_p(String("p")), pk_fp_rng(String("rng_state"));
 		static const Variant pk_fp_slids(String("slot_ids")), pk_fp_slrecs(String("slot_recs")), pk_fp_par(String("s2_parent_slot"));
-		static const Variant pk_fp_taken(String("taken_proteges"));
+		static const Variant pk_fp_taken(String("taken_proteges")), pk_fp_blocked(String("blocked_cands"));
 		static const Variant k_fp_sect(String("sect_id")), k_fp_loc(String("location_id")), k_fp_rl(String("realm_index"));
-		static const Variant k_fp_par(String("parent_id")), k_fp_age(String("age")), k_fp_id(String("id")), k_fp_master(String("master_id"));
+		static const Variant k_fp_par(String("parent_id")), k_fp_age(String("age")), k_fp_id(String("id")), k_fp_master(String("master_id")), k_fp_spouse(String("spouse_id"));
 		Dictionary out_fp;
 		const int64_t db_id_fp = static_cast<int64_t>(params.get(pk_fp_db, int64_t(0)));
 		std::shared_ptr<AgencyGodotCache> gd_ptr_fp;
@@ -14123,6 +14217,10 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 		const Variant taken_v_fp = params.get(pk_fp_taken, nil);
 		const bool has_taken_fp = (taken_v_fp.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(taken_v_fp).is_empty());
 		const Dictionary taken_fp = has_taken_fp ? static_cast<Dictionary>(taken_v_fp) : Dictionary();
+		const Variant blk_v_fp = params.get(pk_fp_blocked, nil);
+		const bool has_blk_fp = (blk_v_fp.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(blk_v_fp).is_empty());
+		const Dictionary blk_fp = has_blk_fp ? static_cast<Dictionary>(blk_v_fp) : Dictionary();
+		const String m_spouse_fp = static_cast<String>(p.get(k_fp_spouse, k_empty)).strip_edges();
 
 		const int32_t n_sl_fp = st_ptr_fp->n_slots;
 		if (n_sl_fp <= 0 || slot_ids_fp.size() < n_sl_fp || slot_recs_fp.size() < n_sl_fp ||
@@ -14132,6 +14230,18 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 		}
 		gd_ptr_fp->ensure_slot_id_v(slot_ids_fp);
 		const Variant *slid_fp_vp = gd_ptr_fp->slot_id_v.data();
+		auto is_spouse_or_blocked_fp = [&](int32_t c_sl, const String &cid) -> bool {
+			if (has_blk_fp && blk_fp.has(slid_fp_vp[c_sl])) return true;
+			if (!m_spouse_fp.is_empty() && m_spouse_fp == cid) return true;
+			const Variant cv_sp = slot_recs_fp[c_sl];
+			if (cv_sp.get_type() == Variant::DICTIONARY) {
+				const Dictionary cr_sp = static_cast<Dictionary>(cv_sp);
+				if (cr_sp.has(k_fp_spouse) && static_cast<String>(cr_sp.get(k_fp_spouse, k_empty)).strip_edges() == pid) {
+					return true;
+				}
+			}
+			return false;
+		};
 		const int32_t *rlm_fp_p = st_ptr_fp->s2_realm.data();
 		const int32_t *par_fp_p = s2_par_fp.ptr();
 		const double *ages_fp_p = s2_ages_fp.ptr();
@@ -14180,6 +14290,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						const int32_t c_sl = ps.sl;
 						if (c_sl == m_sl || c_sl < 0 || c_sl >= n_sl_fp) continue;
 						if (has_taken_fp && taken_fp.has(slid_fp_vp[c_sl])) continue;
+						if (is_spouse_or_blocked_fp(c_sl, slot_ids_fp[c_sl])) continue;
 						if (ps.is_dirty == 0u) {
 							const int32_t c_rl = rlm_fp_p[c_sl];
 							if (c_rl > rl || par_fp_p[c_sl] == m_sl || m_par_sl == c_sl) continue;
@@ -14228,6 +14339,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						if (c_sl == m_sl || c_sl < 0 || c_sl >= n_sl_fp) continue;
 						if (m_si >= 0 && ps.si == m_si) continue;
 						if (has_taken_fp && taken_fp.has(slid_fp_vp[c_sl])) continue;
+						if (is_spouse_or_blocked_fp(c_sl, slot_ids_fp[c_sl])) continue;
 						if (ps.is_dirty == 0u) {
 							const int32_t c_rl2 = rlm_fp_p[c_sl];
 							if (c_rl2 > rl || par_fp_p[c_sl] == m_sl || m_par_sl == c_sl) continue;
@@ -14423,7 +14535,11 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 		Dictionary resolve_b_s = upd_buckets_s ? static_cast<Dictionary>(rb_sv) : Dictionary();
 		int64_t next_ev_n = skip_intent_event ? 0 : static_cast<int64_t>(next_id.get(k_events_key, 1));
 
-		static const Variant k_id(String("id")), k_parent_id(String("parent_id")), k_master_id(String("master_id"));
+		static const Variant k_id(String("id")), k_parent_id(String("parent_id")), k_master_id(String("master_id")), k_spouse_id(String("spouse_id"));
+		static const Variant pk_blk_prot_m(String("blocked_proteges_by_master"));
+		const Variant blk_m_v = params.get(pk_blk_prot_m, nil);
+		const bool has_blk_m = (blk_m_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(blk_m_v).is_empty());
+		const Dictionary blk_prot_by_m = has_blk_m ? static_cast<Dictionary>(blk_m_v) : Dictionary();
 		static const Variant k_age(String("age")), k_lt(String("linh_thach"));
 		static const Variant k_p(String("p")), k_c(String("c")), k_s(String("s")), k_k(String("k")), k_surname(String("surname"));
 		static const Variant k_founder(String("founder")), k_style(String("style"));
@@ -14539,6 +14655,28 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				const String sect_trim = sect_s.strip_edges();
 				const String loc_trim = place_s.strip_edges();
 				const double m_age = get_live_age(p, pid_v);
+				const Variant mb_v = has_blk_m ? blk_prot_by_m.get(pid_v, nil) : nil;
+				const bool has_mb = (mb_v.get_type() == Variant::DICTIONARY && !static_cast<Dictionary>(mb_v).is_empty());
+				const Dictionary mb_d = has_mb ? static_cast<Dictionary>(mb_v) : Dictionary();
+				const String m_sp_s = static_cast<String>(p.get(k_spouse_id, k_empty)).strip_edges();
+				auto is_sp_or_blk_soa = [&](int32_t c_sl, const String &cid) -> bool {
+					if (has_mb && mb_d.has(slid_st_vp[c_sl])) return true;
+					if (!m_sp_s.is_empty() && m_sp_s == cid) return true;
+					const Variant cv_sp = slot_recs_st[c_sl];
+					if (cv_sp.get_type() == Variant::DICTIONARY) {
+						const Dictionary cr_sp = static_cast<Dictionary>(cv_sp);
+						if (cr_sp.has(k_spouse_id) && static_cast<String>(cr_sp.get(k_spouse_id, k_empty)).strip_edges() == pid) {
+							return true;
+						}
+					}
+					return false;
+				};
+				auto is_sp_or_blk_dict = [&](const Dictionary &c_d, const Variant &cid_v, const String &cid) -> bool {
+					if (has_mb && mb_d.has(cid_v)) return true;
+					if (!m_sp_s.is_empty() && m_sp_s == cid) return true;
+					if (c_d.has(k_spouse_id) && static_cast<String>(c_d.get(k_spouse_id, k_empty)).strip_edges() == pid) return true;
+					return false;
+				};
 				std::vector<String> sect_junior, sect_lower, sect_peer, loc_junior, loc_other;
 				bool used_sect_soa = false;
 				const int32_t m_sl = use_prot_soa ? gd_ptr_st->fast_pid_to_slot(pid_v, pslot, nil) : -1;
@@ -14557,6 +14695,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 								const int32_t c_sl = ps.sl;
 								if (c_sl == m_sl || c_sl < 0 || c_sl >= n_sl_st) continue;
 								if (has_taken_prot_st && taken_prot_st.has(slid_st_vp[c_sl])) continue;
+								if (is_sp_or_blk_soa(c_sl, slot_ids_st[c_sl])) continue;
 								if (ps.is_dirty == 0u) {
 									const int32_t c_rl = rlm_st_p[c_sl];
 									if (c_rl > rl || par_st_p[c_sl] == m_sl || m_par_sl == c_sl) continue;
@@ -14600,6 +14739,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 							const String cid = static_cast<String>(cid_v);
 							const int32_t c_rl = static_cast<int32_t>(static_cast<int64_t>(c_s.get(k_realm_index, 0)));
 							if (cid == pid || c_rl > rl || static_cast<String>(c_s.get(k_parent_id, k_empty)) == pid || m_par == cid) continue;
+							if (is_sp_or_blk_dict(c_s, cid_v, cid)) continue;
 							if (!static_cast<String>(c_s.get(k_master_id, k_empty)).strip_edges().is_empty()) continue;
 							const double c_age = get_live_age(c_s, cid_v);
 							if (c_rl < rl && c_age < m_age) sect_junior.push_back(cid);
@@ -14623,6 +14763,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 									if (c_sl == m_sl || c_sl < 0 || c_sl >= n_sl_st) continue;
 									if (m_si >= 0 && ps.si == m_si) continue;
 									if (has_taken_prot_st && taken_prot_st.has(slid_st_vp[c_sl])) continue;
+									if (is_sp_or_blk_soa(c_sl, slot_ids_st[c_sl])) continue;
 									if (ps.is_dirty == 0u) {
 										const int32_t c_rl2 = rlm_st_p[c_sl];
 										if (c_rl2 > rl || par_st_p[c_sl] == m_sl || m_par_sl == c_sl) continue;
@@ -14665,6 +14806,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 								const String cid2 = static_cast<String>(cid_v2);
 								const int32_t c_rl2 = static_cast<int32_t>(static_cast<int64_t>(c_l.get(k_realm_index, 0)));
 								if (cid2 == pid || c_rl2 > rl || static_cast<String>(c_l.get(k_parent_id, k_empty)) == pid || m_par == cid2) continue;
+								if (is_sp_or_blk_dict(c_l, cid_v2, cid2)) continue;
 								if (!sect_trim.is_empty() && static_cast<String>(c_l.get(k_sect_id, k_empty)) == sect_trim) continue;
 								if (!static_cast<String>(c_l.get(k_master_id, k_empty)).strip_edges().is_empty()) continue;
 								const double c_age2 = get_live_age(c_l, cid_v2);
@@ -14696,12 +14838,16 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 			if (kind_v == v_forge) {
 				const bool is_art = (dyn_cnt_ro < max_dyn_tech) && (static_cast<double>(rng.randf()) < 0.55);
 				creation_kind_v = is_art ? v_art : v_relic;
-				name_parts[k_p] = static_cast<int64_t>(rng.next()) % 12;
-				name_parts[k_c] = static_cast<int64_t>(rng.next()) % 12;
-				name_parts[k_s] = static_cast<int64_t>(rng.next()) % 8;
-				name_parts[k_k] = creation_kind_v;
+				const int64_t p_raw = static_cast<int64_t>(rng.next()) % 12;
+				const int64_t c_raw = static_cast<int64_t>(rng.next()) % 12;
+				const int64_t s_raw = static_cast<int64_t>(rng.next()) % 8;
 				const String p_name_str = static_cast<String>(p.get(k_name, k_empty));
-				name_parts[k_surname] = extract_surname(p_name_str);
+				const String sn_str = extract_surname(p_name_str);
+				name_parts[k_p] = wc_avoid_doubled_prefix_idx(!is_art, sn_str, p_raw, c_raw, s_raw);
+				name_parts[k_c] = c_raw;
+				name_parts[k_s] = s_raw;
+				name_parts[k_k] = creation_kind_v;
+				name_parts[k_surname] = sn_str;
 			} else if (kind_v == v_clan) {
 				const String clean_n = aname_s.strip_edges();
 				const String sn_tok = extract_surname(clean_n);
@@ -15153,11 +15299,15 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					name_parts = static_cast<Dictionary>(np_v).duplicate(false);
 					name_parts[k_k] = creation_kind_v;
 				} else {
-					name_parts[k_p] = static_cast<int64_t>(rng.next()) % 12;
-					name_parts[k_c] = static_cast<int64_t>(rng.next()) % 12;
-					name_parts[k_s] = static_cast<int64_t>(rng.next()) % 8;
+					const int64_t p_raw_r = static_cast<int64_t>(rng.next()) % 12;
+					const int64_t c_raw_r = static_cast<int64_t>(rng.next()) % 12;
+					const int64_t s_raw_r = static_cast<int64_t>(rng.next()) % 8;
+					const String sn_r = extract_surname(static_cast<String>(p.get(k_name, k_empty)));
+					name_parts[k_p] = wc_avoid_doubled_prefix_idx(creation_kind_v == v_relic, sn_r, p_raw_r, c_raw_r, s_raw_r);
+					name_parts[k_c] = c_raw_r;
+					name_parts[k_s] = s_raw_r;
 					name_parts[k_k] = creation_kind_v;
-					name_parts[k_surname] = extract_surname(static_cast<String>(p.get(k_name, k_empty)));
+					name_parts[k_surname] = sn_r;
 				}
 				double planned_cost = static_cast<double>(ms.get(k_cost_lt, 0.0));
 				if (planned_cost < 0.0) planned_cost = 0.0;
@@ -15398,11 +15548,12 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						eff_parts[k_kind] = v_blood;
 						eff_parts[k_style] = static_cast<int64_t>(lineage_parts.get(k_style, 0));
 						const String eff_sect = static_cast<String>(sect_v).strip_edges();
+						const String eff_blood_name = wc_format_blood_name(ov_sn);
 						Array mem_ids;
 						mem_ids.append(pid_v);
 						Dictionary entry;
 						entry[k_id] = lin_id_v;
-						entry[k_name] = ov_f;
+						entry[k_name] = eff_blood_name;
 						entry[k_lineage_parts] = eff_parts;
 						entry[k_kind] = v_blood;
 						entry[k_founder_id] = pid_v;
@@ -15460,7 +15611,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						f_ev_ppl.append(pid_v);
 						Dictionary lin_slots;
 						lin_slots[k_lineage_kind] = v_blood;
-						lin_slots[k_lineage_name] = ov_f;
+						lin_slots[k_lineage_name] = eff_blood_name;
 						lin_slots[k_lineage_parts] = eff_parts;
 						lin_slots[k_actor] = aname_trim;
 						if (!eff_sect.is_empty()) lin_slots[k_sect_id] = eff_sect;
@@ -15471,13 +15622,13 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						Dictionary lin_ev_data;
 						lin_ev_data[k_lineage_id] = lin_id_v;
 						lin_ev_data[k_lineage_kind] = v_blood;
-						lin_ev_data[k_lineage_name] = ov_f;
+						lin_ev_data[k_lineage_name] = eff_blood_name;
 						lin_ev_data[k_lineage_parts] = eff_parts;
 						lin_ev_data[k_founder_id] = pid_v;
 						lin_ev_data[k_prose] = lin_pr;
 						const String lin_eid = wc_log_event_direct_fast(events_tbl, event_index, event_index_ok, next_ev_n, year, s_idx, v_lin_founded, f_ev_ppl, f_ev_pl, lin_ev_data);
 						if (wc_is_life_ledger_eligible(p)) {
-							const String lin_det = !ov_f.is_empty() ? (String("blood:") + ov_f) : String("blood");
+							const String lin_det = !eff_blood_name.is_empty() ? (String("blood:") + eff_blood_name) : String("blood");
 							wc_append_life_ledger_in_place(p, year, s_idx, String("lineage_founded"), String(), String(), f_place, eff_sect, String(), lin_det, lin_eid);
 						}
 
@@ -16400,7 +16551,7 @@ Dictionary WorldSimCore::scan_procedural_marriage_buckets(const Dictionary &para
 	const String eff_player_id = dict_get_string(params, "eff_player_id");
 	const bool has_eff_player = !eff_player_id.is_empty();
 
-	const Variant k_pin(String("pin")), k_dao_lu(String("dao_lu")), k_su_do(String("su_do")), k_kin(String("kin"));
+	const Variant k_pin(String("pin")), k_dao_lu(String("dao_lu")), k_su_do(String("su_do")), k_kin(String("kin")), k_ket_nghia(String("ket_nghia"));
 	const Variant k_a(String("a")), k_b(String("b")), k_mp(String("marriage_policy")), k_id(String("id"));
 	const Variant k_alive(String("alive")), k_is_beast(String("is_beast")), k_is_player(String("is_player"));
 	const Variant k_age(String("age")), k_sect_id(String("sect_id")), k_vab(String("visual_age_band"));
@@ -16435,7 +16586,8 @@ Dictionary WorldSimCore::scan_procedural_marriage_buckets(const Dictionary &para
 		const bool is_dl = pin.has(k_dao_lu);
 		const bool is_su_do = pin.has(k_su_do);
 		const bool is_kin = pin.has(k_kin);
-		if (!is_dl && !is_su_do && !is_kin) continue;
+		const bool is_ket_nghia = pin.has(k_ket_nghia);
+		if (!is_dl && !is_su_do && !is_kin && !is_ket_nghia) continue;
 		const Variant ta_v = t.get(k_a, k_empty);
 		const Variant tb_v = t.get(k_b, k_empty);
 		const String ta = (ta_v.get_type() == Variant::STRING) ? static_cast<String>(ta_v) : static_cast<String>(ta_v);
@@ -16447,7 +16599,7 @@ Dictionary WorldSimCore::scan_procedural_marriage_buckets(const Dictionary &para
 				dao_lu_set[tb_v] = v_true;
 			}
 		}
-		if (is_su_do || is_kin) {
+		if (is_su_do || is_kin || is_ket_nghia) {
 			const String pk = (ta < tb) ? (ta + s_pipe + tb) : (tb + s_pipe + ta);
 			blocked_tie_pairs[pk] = v_true;
 			blocked_endpoints[ta_v] = v_true;
@@ -19325,7 +19477,7 @@ Variant WorldSimCore::arc_stage_commit_native(const Dictionary &params) {
 	static const Variant pk_la(String("lead_a")), pk_lb(String("lead_b")), pk_pa(String("pa")), pk_pb(String("pb"));
 	static const Variant pk_eid(String("event_id")), pk_year(String("year")), pk_season(String("season")), pk_abs_s(String("abs_season"));
 	static const Variant pk_arc_id_m(String("arc_id")), pk_item_id_m(String("item_id")), pk_item_name_m(String("item_name"));
-	static const Variant pk_rc_rec(String("relic_claim_recorded")), pk_bm_rec(String("betrayal_mem_recorded"));
+	static const Variant pk_rc_rec(String("relic_claim_recorded")), pk_bm_rec(String("betrayal_mem_recorded")), pk_tied_dl(String("tied_dao_lu"));
 
 	static const Variant k_alive(String("alive")), k_is_beast(String("is_beast")), k_is_player(String("is_player"));
 	static const Variant k_realm_index(String("realm_index")), k_prior_player(String("prior_player")), k_ev_prod(String("evergreen_prodigy"));
@@ -19388,6 +19540,7 @@ Variant WorldSimCore::arc_stage_commit_native(const Dictionary &params) {
 	const String item_name_ms = String(params.get(pk_item_name_m, k_empty)).strip_edges();
 	const bool rc_already_rec = var_truthy(params.get(pk_rc_rec, nil));
 	const bool bm_already_rec = var_truthy(params.get(pk_bm_rec, nil));
+	const bool tied_dao_lu = var_truthy(params.get(pk_tied_dl, nil));
 	bool rc_emitted = false;
 	bool bm_emitted = false;
 
@@ -19482,10 +19635,18 @@ Variant WorldSimCore::arc_stage_commit_native(const Dictionary &params) {
 		}
 		trigger_a = (fam_mem_a == v_relic_claim) ? "relic_claim" : "arc_climax";
 		trigger_b = (fam_mem_b == v_relic_claim) ? "relic_claim" : "arc_climax";
-	} else if (fam_id_v == v_forb_bond && stage_num >= 3) {
-		fam_mem_a = v_dao_lu_bond;
-		fam_mem_b = v_dao_lu_bond;
-		if (is_climax) { trigger_a = "dao_lu_bond"; trigger_b = "dao_lu_bond"; }
+	} else if (fam_id_v == v_forb_bond && is_climax) {
+		if (tied_dao_lu) {
+			fam_mem_a = v_dao_lu_bond;
+			fam_mem_b = v_dao_lu_bond;
+			trigger_a = "dao_lu_bond";
+			trigger_b = "dao_lu_bond";
+		} else {
+			fam_mem_a = v_arc_climax;
+			fam_mem_b = v_arc_climax;
+			trigger_a = "arc_climax";
+			trigger_b = "arc_climax";
+		}
 	} else if (is_climax) {
 		fam_mem_a = v_arc_climax;
 		fam_mem_b = v_arc_climax;

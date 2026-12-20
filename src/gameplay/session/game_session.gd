@@ -14162,6 +14162,36 @@ func storyteller_rules() -> Dictionary:
 	return StorytellerRules.get_rules(db, gd).duplicate(true)
 
 
+## Action. Applies a valid named Storyteller preset cleanly at Year 1200 startup (`elapsed_seasons <= 4`)
+## WITHOUT calling [method enable_sandbox_mode], keeping Observer read-only purity intact.
+func set_initial_storyteller_preset(preset_id: String) -> Dictionary:
+	if db == null:
+		return _fail("No game in progress.", "no_game")
+	var start_year: int = 1200
+	if gd != null and gd.registry != null and gd.registry.has_file(WorldBuilder.HISTORY_FILE):
+		start_year = int(gd.file(WorldBuilder.HISTORY_FILE).get("start_year", 1200))
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	var elapsed_seasons: int = (year - start_year) * spy + season
+	if elapsed_seasons > 4:
+		return _fail(
+			"Initial Storyteller preset can only be set at world startup (within the first 4 seasons).",
+			"startup_window_closed"
+		)
+	var clean_preset: String = preset_id.strip_edges().to_lower()
+	if clean_preset == "" or not StorytellerRules.has_preset(clean_preset, gd):
+		return _fail("Unknown Storyteller preset '%s'." % preset_id, "invalid_preset")
+	var rules: Dictionary = StorytellerRules.apply_rules(db, {"preset": clean_preset}, gd)
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"preset": clean_preset,
+		"rules": rules.duplicate(true),
+		"sandbox_mode": is_sandbox_mode(),
+		"session_mode": get_session_mode(),
+		"lines": ["Storyteller preset set to '%s'." % clean_preset],
+	}
+
+
 ## Read-only. Returns all 25 supported sandbox deity operation IDs from [GodModeOps].
 func god_mode_supported_ops() -> PackedStringArray:
 	var ops_script: Script = _god_mode_ops_script()
@@ -14477,6 +14507,57 @@ static func resolve_divine_checkpoint_min_interval_sec(obs_cfg: Dictionary) -> i
 	return 120
 
 
+const _HASH_DEAD_STUB_FALSE_BOOL_KEYS := {
+	"ever_joined_sect": true,
+	"is_beast": true,
+	"aged_old": true,
+	"is_player": true,
+}
+const _HASH_DEAD_STUB_ZERO_INT_KEYS := {
+	"sealing_exhaustion_seasons": true,
+	"attitude": true,
+}
+const _HASH_DEAD_STUB_EMPTY_STR_KEYS := {
+	"parent_id": true,
+	"master_id": true,
+	"co_parent_id": true,
+	"dao_lineage_id": true,
+	"nickname": true,
+	"location_id": true,
+	"sect_id": true,
+	"sect_rank": true,
+}
+const _HASH_DEAD_STUB_EMPTY_DICT_KEYS := {
+	"diagram_preset_foreseen": true,
+	"diagram_preset_ambush": true,
+	"pill_uses": true,
+	"stone_boost": true,
+	"quest_boons": true,
+	"interaction_flags": true,
+	"active_visits": true,
+	"interaction_buffs": true,
+	"tribulation_buffs": true,
+	"gp_access_toggles": true,
+	"breakthrough_ages": true,
+	"techniques": true,
+}
+const _HASH_DEAD_STUB_EMPTY_ARR_KEYS := {
+	"slotted_talismans": true,
+	"slotted_phu_bao": true,
+	"known_diagrams": true,
+	"known_blueprints": true,
+	"known_talisman_patterns": true,
+	"beasts": true,
+	"insect_colonies": true,
+	"formations": true,
+	"met_list": true,
+	"visited": true,
+	"memories": true,
+	"life_ledger": true,
+	"aux_tech": true,
+}
+
+
 static func _canonicalize_for_hash(v: Variant) -> Variant:
 	var t: int = typeof(v)
 	if t == TYPE_INT:
@@ -14519,7 +14600,12 @@ static func _canonicalize_for_hash(v: Variant) -> Variant:
 				or ks == "divine_checkpoint_uid"
 				or (is_dead_stub and (
 					ks == "level"
-					or (ks == "techniques" and typeof(cv) == TYPE_DICTIONARY and (cv as Dictionary).is_empty())
+					or (ks == "sealing_job" and cv == null)
+					or (_HASH_DEAD_STUB_FALSE_BOOL_KEYS.has(ks) and typeof(cv) == TYPE_BOOL and not bool(cv))
+					or (_HASH_DEAD_STUB_ZERO_INT_KEYS.has(ks) and typeof(cv) == TYPE_INT and int(cv) == 0)
+					or (_HASH_DEAD_STUB_EMPTY_STR_KEYS.has(ks) and typeof(cv) == TYPE_STRING and str(cv) == "")
+					or (_HASH_DEAD_STUB_EMPTY_DICT_KEYS.has(ks) and typeof(cv) == TYPE_DICTIONARY and (cv as Dictionary).is_empty())
+					or (_HASH_DEAD_STUB_EMPTY_ARR_KEYS.has(ks) and typeof(cv) == TYPE_ARRAY and (cv as Array).is_empty())
 				))
 				or (ks == "natal_seasons" and typeof(cv) == TYPE_INT and int(cv) == 0)
 				or (ks == "natal_base_seasons" and typeof(cv) == TYPE_INT and int(cv) == 0)
@@ -16572,6 +16658,15 @@ func _story_auto_pause_filters() -> Dictionary:
 	var out := {
 		"high_stakes_duels_only": true,
 		"major_milestones_only": true,
+		"major_catastrophes_only": true,
+		"major_catastrophe_event_types": [
+			"evergreen_beast_tide",
+			"crisis",
+			"demonic_incursion",
+			"dynamic_era_shift",
+			"era_shift",
+			"world_era_change",
+		],
 		"major_milestone_kinds": [
 			"forge_signature_art_or_relic",
 			"found_branch_clan",
@@ -16587,6 +16682,10 @@ func _story_auto_pause_filters() -> Dictionary:
 				out["high_stakes_duels_only"] = bool(sf["high_stakes_duels_only"])
 			if sf.has("major_milestones_only") and sf["major_milestones_only"] is bool:
 				out["major_milestones_only"] = bool(sf["major_milestones_only"])
+			if sf.has("major_catastrophes_only") and sf["major_catastrophes_only"] is bool:
+				out["major_catastrophes_only"] = bool(sf["major_catastrophes_only"])
+			if sf.has("major_catastrophe_event_types") and sf["major_catastrophe_event_types"] is Array:
+				out["major_catastrophe_event_types"] = Array(sf["major_catastrophe_event_types"]).duplicate()
 			if sf.has("major_milestone_kinds") and sf["major_milestone_kinds"] is Array:
 				out["major_milestone_kinds"] = Array(sf["major_milestone_kinds"]).duplicate()
 	return out
@@ -16651,6 +16750,20 @@ static func _is_major_story_milestone(
 		return false
 	var major_kinds: Array = Array(story_filters.get("major_milestone_kinds", []))
 	return major_kinds.has(kind_s)
+
+
+static func _is_major_story_catastrophe(
+	ev_type: String, ev_data: Dictionary, story_filters: Dictionary
+) -> bool:
+	var major_types: Array = Array(story_filters.get("major_catastrophe_event_types", []))
+	if major_types.has(ev_type):
+		return true
+	if bool(ev_data.get("is_major", false)) or bool(ev_data.get("is_catastrophe", false)):
+		return true
+	var ckind: String = str(
+		ev_data.get("cycle_id", ev_data.get("kind", ev_data.get("mode", "")))
+	).strip_edges().to_lower()
+	return ckind in ["beast_tide", "demonic_incursion", "catastrophe", "demon_tide", "dynamic_era_shift"]
 
 
 func _collect_observer_auto_pause(
@@ -16761,6 +16874,13 @@ func _collect_observer_auto_pause(
 					and tkey == "watched_milestone"
 					and bool(story_filters.get("major_milestones_only", true))
 					and not _is_major_story_milestone(ev_type, ev_data, story_filters)
+				):
+					continue
+				if (
+					is_story_preset
+					and tkey == "world_catastrophe_or_cycle"
+					and bool(story_filters.get("major_catastrophes_only", true))
+					and not _is_major_story_catastrophe(ev_type, ev_data, story_filters)
 				):
 					continue
 				if eid != "":

@@ -16,7 +16,7 @@
       "unknown_companion": "a fellow cultivator"
     },
     "realms": {
-      "luyen_khi": "Qi Refining",
+      "luyen_khi": "Qi Condensation",
       "truc_co": "Foundation Establishment",
       "ket_dan": "Core Formation",
       "nguyen_anh": "Nascent Soul",
@@ -205,7 +205,11 @@
         "Among the elders of {sect}",
         "Throughout {sect}",
         "Outside the gate of {sect}",
-        "Beneath {sect}'s banner"
+        "Beneath {sect}'s banner",
+        "Along the outer wall of {sect}",
+        "Beneath the eaves of {sect}",
+        "Beside the ancestral hall of {sect}",
+        "Before the mountain gate of {sect}"
       ]
     },
     "openings": {
@@ -245,7 +249,15 @@
         "Amid the quiet clatter of frontier markets",
         "While distant peaks vanished into evening cloud",
         "Past the outer steles marking provincial roads",
-        "Along the high corridors overlooking the valley"
+        "Along the high corridors overlooking the valley",
+        "When bronze chimes fell quiet across the terrace",
+        "After courier lanterns vanished beyond the pass",
+        "Once morning dew dried along the courtyard flagstones",
+        "With incense ash still warm inside the bronze censer",
+        "At the hour when mountain ferries pushed from shore",
+        "As distant drums signaled the changing of the watch",
+        "Before evening mist veiled the outer stone steps",
+        "After the last caravan cleared the eastern tollgate"
       ],
       "martial": [
         "Beneath a gathering squall of sword intent",
@@ -273,7 +285,11 @@
         "Amid the sharp crackle of unsheathed spirit blades",
         "Between rows of grim disciples bracing for impact",
         "Past shattered boundary stones soaked in old strife",
-        "Toward the contested ridge where banners clashed"
+        "Toward the contested ridge where banners clashed",
+        "As cold steel flashed beneath the mountain gate",
+        "With sword-qi humming taut across the stone arena",
+        "Once rival banners halted a bowshot apart",
+        "Before dust settled over the trampled drill-ground"
       ],
       "bond": [
         "Over a quiet pot of mountain tea",
@@ -327,7 +343,11 @@
         "After urgent bells summoned elders from closed retreat",
         "Beside the stone stele bearing the founder's decrees",
         "Amid hushed debates behind the inner-sect curtain",
-        "Over contested seals laid bare upon the high dais"
+        "Over contested seals laid bare upon the high dais",
+        "As jade seals clacked shut upon the council table",
+        "With hall elders seated in austere silence",
+        "After ward-bells confirmed the convocation quorum",
+        "Once envoys laid their credentials upon the dais"
       ],
       "era": [
         "Across all nine provinces of the continent",
@@ -351,7 +371,11 @@
         "Across old provinces bracing for historic upheaval",
         "From northern frost-passes to southern river deltas",
         "Along trade routes and mountain borders alike",
-        "Under celestial currents reshaping mortal and immortal fates"
+        "Under celestial currents reshaping mortal and immortal fates",
+        "As spiritual tides shifted across the nine provinces",
+        "With ancient steles glowing faintly in the highlands",
+        "Once great houses began recalling distant disciples",
+        "After long-silent veins pulsed anew beneath the hills"
       ],
       "ruin": [
         "Where proud halls once stood against the clouds",
@@ -377,7 +401,11 @@
         "Through broken gate-pillars blackened by old siege fire",
         "Over sunken flagstones humming with fading array-light",
         "Past collapsed bridges spanning dry mountain ravines",
-        "Along wind-bitten ruins remembered only in chronicles"
+        "Along wind-bitten ruins remembered only in chronicles",
+        "Where shattered jade tiles crunched underfoot",
+        "Beside a dry spirit-well ringed with blackened stones",
+        "Beneath broken eaves where wild swallows nested",
+        "Across a silent square split by old sword-marks"
       ]
     },
     "inflections_motive": {
@@ -537,7 +565,13 @@
         "bearing the weight of past choices",
         "turning brief openings to lasting account",
         "responding to the shifting weight of the age",
-        "trusting seasoned judgment above rumor"
+        "trusting seasoned judgment above rumor",
+        "keeping an unblinking eye on shifting alliances",
+        "drawing strength from seasons of quiet preparation",
+        "answering the moment without a trace of hesitation",
+        "reading the subtle pulse of provincial politics",
+        "choosing timing with disciplined patience",
+        "standing firm while lesser factions wavered"
       ]
     },
     "inflections_trait": {
@@ -645,7 +679,7 @@
       ],
       "pragmatic": [
         "favoring tangible results over empty rhetoric",
-        "discarding sentiment whenever cool utility prevailed",
+        "discarding sentiment where cool utility prevailed",
         "choosing the straightest path to practical gain",
         "judging every option by its real-world yield"
       ],
@@ -675,7 +709,13 @@
         "with steady focus",
         "in characteristic fashion",
         "with unmistakable intent",
-        "showing keen presence of mind"
+        "showing keen presence of mind",
+        "in calm command of every breath",
+        "through patient, deliberate steps",
+        "backed by years of tempered discipline",
+        "carrying the poise of a seasoned cultivator",
+        "holding fast to hard-won clarity",
+        "without wasting a single motion"
       ],
       "guarded_default": [
         "keeping a wary eye on every shifting omen",
@@ -690,10 +730,10 @@
     },
     "inflections_realm": {
       "luyen_khi": [
-        "drawing upon freshly tempered Qi Refining meridians",
-        "punching above modest Qi Refining standing",
-        "relying on grit and nimble Qi Refining arts",
-        "testing fledgling Qi Refining foundations in the wider world"
+        "drawing upon freshly tempered Qi Condensation meridians",
+        "punching above modest Qi Condensation standing",
+        "relying on grit and nimble Qi Condensation arts",
+        "testing fledgling Qi Condensation foundations in the wider world"
       ],
       "truc_co": [
         "channeling solid Foundation Establishment Spirit Qi",
@@ -1069,7 +1109,11 @@
         "Seasoned wanderers paused to weigh the tidings",
         "Regional ledgers soon noted the event",
         "Sudden murmurs rippled through the outer halls",
-        "Without warning, the season's tide shifted"
+        "Without warning, the season's tide shifted",
+        "Tea-house chroniclers inked a fresh page",
+        "Border wardens sent swift talisman reports",
+        "Elder stewards adjusted their tallies in silence",
+        "Market brokers took immediate note of the shift"
       ],
       "martial": [
         "Steel answered tension without delay",
@@ -1089,7 +1133,11 @@
         "No ward could hold the clash at bay",
         "Cold steel claimed the final verdict",
         "Battle-hardened elders braced for escalation",
-        "Blood and sparks marked the turning hour"
+        "Blood and sparks marked the turning hour",
+        "Sword-halls across the province fell dead silent",
+        "Veterans recognized the weight of the strike",
+        "Rival dueling lists were redrawn before nightfall",
+        "Martial scouts raced to carry word back home"
       ],
       "bond": [
         "A rare warmth cut through the jianghu's chill",
@@ -1133,7 +1181,11 @@
         "Chancelleries across the province took note",
         "Senior elders weighed the sudden realignment",
         "Mountain gates stirred with urgent dispatches",
-        "Sect annals turned a consequential leaf"
+        "Sect annals turned a consequential leaf",
+        "Council clerks unrolled fresh chronicle scrolls",
+        "Tributary halls hastened to reaffirm old vows",
+        "Mountain-gate sentries doubled their evening watch",
+        "Provincial envoys redrew their diplomatic routes"
       ],
       "era": [
         "History turned a heavy, unmistakable page",
@@ -1193,7 +1245,11 @@
         "Into an unforgiving chronicle of cost",
         "Beyond the reach of healing elixirs",
         "Along roads steeped in somber tidings",
-        "Behind closed doors of grieving clans"
+        "Behind closed doors of grieving clans",
+        "Incense smoke rose pale before the memorial hall",
+        "Cold rain drummed softly on the empty steps",
+        "Mourning lanterns were hung along the outer eaves",
+        "Old companions raised a silent cup to the wind"
       ],
       "guarded": [
         "With characteristic restraint",
@@ -3067,7 +3123,7 @@
         "{actor} vouched for {target} before suspicious town stewards, winning firm loyalty",
         "{actor} split a rare find of mountain spring-water with {target} in mutual esteem",
         "{actor} laughed off an old misunderstanding with {target} over evening noodles",
-        "{actor} promised {target} an open door whenever their paths crossed again",
+        "{actor} promised {target} an open door should their paths cross again",
         "{actor} discovered a steadfast ally in {target} far from familiar banners"
       ],
       "default": [
@@ -3852,7 +3908,11 @@
             "Grizzled",
             "Watchful",
             "Itinerant",
-            "Discreet"
+            "Discreet",
+            "Countless",
+            "Scores of",
+            "Gathered",
+            "Assembled"
           ],
           [
             "scribes",
@@ -3872,9 +3932,13 @@
             "chroniclers",
             "wayfarers",
             "alchemists",
-            "travelers",
+            "rogue cultivators",
             "cultivators",
-            "pilgrims"
+            "pilgrims",
+            "Daoists",
+            "formation masters",
+            "spirit herbalists",
+            "talisman artisans"
           ],
           [
             "noted that",
@@ -3900,38 +3964,40 @@
         "join": " ",
         "parts": [
           [
-            "Chill",
+            "Rushing",
             "Sharp",
-            "Crisp",
+            "Wild",
             "Dry",
             "Brisk",
-            "Cold",
+            "Bleak",
             "Keen",
-            "Fierce",
-            "Northern",
+            "Driving",
+            "Surging",
             "Restless",
             "Shifting",
             "Sudden",
             "Cool",
             "Steady",
             "Bitter",
-            "Autumnal",
+            "Howling",
             "Sweeping",
             "Veering"
           ],
           [
             "ridge winds",
             "valley gusts",
-            "canyon drafts",
+            "sea breezes",
             "river gusts",
             "mountain winds",
             "twilight gusts",
             "pass gales",
-            "ravine gusts",
+            "bamboo-grove gusts",
             "border winds",
-            "cliff drafts",
-            "highland gales",
-            "dusk winds"
+            "forest drafts",
+            "highland squalls",
+            "pine-forest winds",
+            "northern winds",
+            "eastern breezes"
           ],
           [
             "swept past as",
@@ -3955,12 +4021,12 @@
             "Pale",
             "Low",
             "Silver",
-            "Cold",
+            "Still",
             "Fine",
             "Thick",
             "Soft",
             "Thin",
-            "Hazy",
+            "Veiled",
             "Damp",
             "Heavy",
             "Quiet",
@@ -3970,18 +4036,20 @@
             "Gray"
           ],
           [
-            "mountain mist",
-            "valley haze",
+            "mountain haze",
+            "morning valley mist",
             "rain-mist",
             "river fog",
-            "autumn mist",
-            "evening mist",
+            "cool mountain mist",
+            "evening clouds",
             "incense smoke",
             "cloud-mist",
-            "frost-mist",
+            "frost-rime",
             "pine-mist",
             "hearth smoke",
-            "spirit vapor"
+            "spirit vapor",
+            "canyon haze",
+            "bamboo mist"
           ],
           [
             "settled softly as",
@@ -4020,14 +4088,14 @@
           [
             "sanctum bells",
             "bronze gongs",
-            "signal drums",
-            "stone chimes",
             "watch drums",
-            "bronze bells",
+            "stone chimes",
+            "rally drums",
+            "jade bells",
             "signal horns",
             "iron chimes",
-            "jade bells",
-            "rally drums"
+            "spirit bells",
+            "citadel drums"
           ],
           [
             "rang out as",
@@ -4066,12 +4134,12 @@
             "paper lanterns",
             "watchtower torches",
             "cinnabar hall lamps",
-            "oil lamps",
+            "gallery lamps",
             "brazier flames",
             "gatehouse lanterns",
             "beacon fires",
             "spirit lamps",
-            "watch-fires"
+            "night watch-fires"
           ],
           [
             "cast long shadows as",
@@ -4093,31 +4161,37 @@
             "At",
             "Before",
             "After",
-            "During",
-            "Amid",
+            "Near",
+            "Past",
             "Through",
-            "Just before",
-            "Just after"
+            "During",
+            "Around",
+            "Toward",
+            "By"
           ],
           [
-            "the hush of",
-            "the quiet of",
-            "the stillness of",
-            "the calm of"
+            "dawn",
+            "daybreak",
+            "noon",
+            "dusk",
+            "twilight",
+            "nightfall",
+            "midnight",
+            "first watch",
+            "third watch",
+            "market close",
+            "late night",
+            "evening",
+            "sunup",
+            "high sun"
           ],
           [
-            "dawn,",
-            "daybreak,",
-            "high noon,",
-            "dusk,",
-            "twilight,",
-            "nightfall,",
-            "midnight,",
-            "first watch,",
-            "third watch,",
-            "market close,",
-            "tide-turn,",
-            "day's end,"
+            "across the hills,",
+            "by the outer gate,",
+            "through the valley,",
+            "along the ridge,",
+            "in quiet stillness,",
+            "under pale cloud,"
           ]
         ]
       },
@@ -4131,21 +4205,33 @@
             "Just as",
             "Even as",
             "When",
-            "In the hour when"
+            "In the hour when",
+            "Right as",
+            "At the moment",
+            "Soon after",
+            "Shortly before",
+            "Even while",
+            "Just before",
+            "Right after",
+            "At the turn when"
           ],
           [
             "Spirit Qi",
-            "mountain mist",
+            "ridge mist",
             "incense smoke",
-            "autumn fog",
-            "evening haze",
-            "storm cloud",
-            "valley fog",
+            "cool mountain mist",
+            "dusk clouds",
+            "storm clouds",
+            "pale cloud-banks",
             "highland wind",
-            "chilled mist",
-            "mountain breeze",
-            "frost-mist",
-            "tidal qi"
+            "cold dew",
+            "mountain air",
+            "frost-rime",
+            "tidal qi",
+            "pine fragrance",
+            "starlight glow",
+            "distant thunder",
+            "river breezes"
           ],
           [
             "stirred across the hills,",
@@ -4162,7 +4248,6 @@
       {
         "weight": 1,
         "join": " ",
-        "exterior_rumor": true,
         "parts": [
           [
             "As",
@@ -4170,7 +4255,13 @@
             "Just as",
             "Even as",
             "When",
-            "At the turn when"
+            "At the turn when",
+            "Right as",
+            "At the moment",
+            "Soon after",
+            "Shortly before",
+            "Even while",
+            "Just before"
           ],
           [
             "cautious elders",
@@ -4180,7 +4271,11 @@
             "sect stewards",
             "traveling merchants",
             "wandering swordsmen",
-            "seasoned watchers"
+            "seasoned watchers",
+            "roaming Daoists",
+            "mountain hermits",
+            "itinerant alchemists",
+            "border scholars"
           ],
           [
             "gathered near the terrace,",
@@ -4192,7 +4287,8 @@
             "arrived from distant valleys,",
             "turned their gaze toward the peak,"
           ]
-        ]
+        ],
+        "exterior_rumor": true
       },
       {
         "weight": 1,
@@ -4201,32 +4297,44 @@
           [
             "Across",
             "Amid",
-            "Among",
+            "Around",
             "Beside",
             "Beyond",
             "Near",
-            "Around",
+            "By",
+            "Past",
+            "Along",
+            "Before",
+            "Behind",
             "Outside"
           ],
           [
-            "hushed",
-            "windswept",
-            "lantern-lit",
-            "quiet",
-            "banner-lined",
-            "shadowed",
-            "ancient",
-            "mist-veiled"
+            "courtyards",
+            "tea pavilions",
+            "market quarters",
+            "stone terraces",
+            "mountain cloisters",
+            "garden halls",
+            "forge compounds",
+            "riverfront quays",
+            "scripture halls",
+            "ancestral shrines",
+            "pill pavilions",
+            "outer walls",
+            "bamboo groves",
+            "watchtowers"
           ],
           [
-            "courtyards,",
-            "pavilion grounds,",
-            "market quarters,",
-            "stone terraces,",
-            "sect precincts,",
-            "garden cloisters,",
-            "forge compounds,",
-            "riverfront quays,"
+            "hushed in evening calm,",
+            "swept by upland wind,",
+            "lit by warm lanterns,",
+            "steeped in quiet stillness,",
+            "lined with sect banners,",
+            "veiled in cool shadow,",
+            "aged by long centuries,",
+            "wrapped in drifting mist,",
+            "scented with pine incense,",
+            "rimmed with mossy tiles,"
           ]
         ]
       },
@@ -4240,29 +4348,133 @@
             "Along",
             "Across",
             "Near",
+            "Beside",
             "Over",
-            "Through",
-            "Beside"
+            "Amid",
+            "Before",
+            "Around",
+            "By",
+            "Following"
           ],
           [
-            "weathered",
-            "ancient",
-            "mist-hung",
-            "frost-rimmed",
-            "torch-lit",
-            "quiet",
-            "high",
-            "winding"
+            "mountain passes",
+            "border roads",
+            "ridge trails",
+            "highland passes",
+            "canyon defiles",
+            "trunk highways",
+            "cliffside ledges",
+            "pine-shaded paths",
+            "sheltered valleys",
+            "frontier gates",
+            "river bends",
+            "rocky ravines",
+            "courier roads",
+            "highland plateaus"
           ],
           [
-            "mountain passes,",
-            "border roads,",
-            "ridge trails,",
-            "mountain roads,",
-            "cliff paths,",
-            "highland tracks,",
-            "frontier trails,",
-            "pine passes,"
+            "worn smooth by travelers,",
+            "steeped in ancient history,",
+            "veiled in cool mist,",
+            "swept by biting wind,",
+            "lit by sentry torches,",
+            "hushed in sparse solitude,",
+            "cut along sheer slopes,",
+            "winding out of sight,",
+            "marked by old milestones,",
+            "echoing with distant bells,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "Before",
+            "Along",
+            "Across",
+            "Beside",
+            "Beyond",
+            "Around",
+            "Facing",
+            "Near",
+            "Past",
+            "Over",
+            "Amid",
+            "By"
+          ],
+          [
+            "spirit-vein springs",
+            "ancient pine crests",
+            "jade-water gorges",
+            "crane-perched crags",
+            "old boundary steles",
+            "cloud-girt summits",
+            "carved stone arches",
+            "lotus-lined ponds",
+            "weathered sword-stones",
+            "quiet bamboo stairs",
+            "misty ferry piers",
+            "red-maple ridges",
+            "cinnabar cliff alcoves",
+            "moss-clad ward pillars"
+          ],
+          [
+            "humming with ambient qi,",
+            "washed in pale moonlight,",
+            "bathed in clear dawn light,",
+            "framed by drifting cloud,",
+            "stirred by restless breezes,",
+            "quiet under clear twilight,",
+            "shadowed by tall crags,",
+            "silent before the storm,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "From",
+            "Inside",
+            "Outside",
+            "Before",
+            "Behind",
+            "Around",
+            "Beside",
+            "Across",
+            "Near",
+            "Past",
+            "Along",
+            "By"
+          ],
+          [
+            "outer sect gates",
+            "high council halls",
+            "sword-testing arenas",
+            "alchemy pavilions",
+            "archive corridors",
+            "tribute storehouses",
+            "bell-tower balconies",
+            "incense-lit shrines",
+            "border garrison posts",
+            "spirit-boat wharves",
+            "auction galleries",
+            "jade-tile cloisters",
+            "discipline courts",
+            "formation terraces"
+          ],
+          [
+            "where tallies changed hands,",
+            "where elders kept silent counsel,",
+            "where disciples paused to watch,",
+            "where news arrived before dusk,",
+            "where lanterns burned past midnight,",
+            "where old banners hung still,",
+            "where couriers dismounted in haste,",
+            "where seals were freshly drawn,"
           ]
         ]
       }

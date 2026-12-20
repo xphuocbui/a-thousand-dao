@@ -804,10 +804,12 @@ func _default_swatches_for(lens_id: String) -> Array[Dictionary]:
 				{"color": Color("#0072B2") if _colourblind else Color("#1D6FA5"), "label": _ml("ui.map_lens.legend.active_milestone", "name", {}, "Active Ambition")},
 			]
 		"titans_relics":
+			var tr_pal: Dictionary = MapView.titans_relics_palette(_colourblind)
 			return [
-				{"color": Color("#E69F00") if _colourblind else Color("#D48A1E"), "label": _ml("ui.map_lens.legend.soul_formation_titan", "name", {}, "Deity Transformation Titan")},
-				{"color": Color("#CC79A7") if _colourblind else Color("#6E4898"), "label": _ml("ui.map_lens.legend.nascent_soul", "name", {}, "Nascent Soul")},
-				{"color": Color("#009E73") if _colourblind else Color("#1E8E68"), "label": _ml("ui.map_lens.legend.legendary_relic", "name", {}, "Legendary Relic")},
+				{"id": "ht_titan", "color": tr_pal["ht_titan"], "label": _ml("ui.map_lens.legend.soul_formation_titan", "name", {}, "Deity Transformation Titan")},
+				{"id": "na_titan", "color": tr_pal["na_titan"], "label": _ml("ui.map_lens.legend.nascent_soul", "name", {}, "Nascent Soul")},
+				{"id": "relic", "color": tr_pal["relic"], "label": _ml("ui.map_lens.legend.legendary_relic", "name", {}, "Legendary Relic")},
+				{"id": "relic_lure", "color": tr_pal["relic_lure"], "label": _ml("ui.map_lens.legend.relic_lure", "name", {}, "Relic Lure")},
 			]
 		"legacy_ruins":
 			return [

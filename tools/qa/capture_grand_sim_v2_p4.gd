@@ -17,6 +17,7 @@ extends SceneTree
 ##  12. `p4-12-watched-follow-loop-y1380-en-1080p.png` — 1920x1080 EN Y1380+ Watch 3 + Spotlight 3/4 + Biography v2 live follow loop
 ##  12b. `p4-12b-observer-spotlight-strip-y1380-en-1080p.png` — 1920x1080 EN Y1380+ ObserverSpotlightStrip unobstructed (3–4 watched cast, Z6 closed)
 ##  13. `p4-13-late-game-y1380-ruins-vi-1080p.png` — 1920x1080 VI Y1380+ organic Permanent Ruins & Ancestral Lineage Seats (`legacy_ruins`)
+##  14. `p4-14-observer-new-game-preset-en-1080p.png` — 1920x1080 EN Observer New Game setup panel (`GameMenu`) with Storyteller Preset selector
 ##
 ## Usage:
 ##   "C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=1080 --locale=en
@@ -56,6 +57,63 @@ func _save_shot(filename: String, settle_frames: int = 8) -> void:
 	var img: Image = root.get_viewport().get_texture().get_image()
 	var err: Error = img.save_png(abs_out)
 	print("P4_QA_SHOT %s -> %s (%dx%d, err=%d)" % [filename, abs_out, img.get_width(), img.get_height(), int(err)])
+
+
+func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_unique: bool = false) -> void:
+	var legend_vis: bool = ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree()
+	var vis_labels: int = 0
+	var collapsed_labels: int = 0
+	var min_lbl_w: float = 9999.0
+	if legend_vis:
+		for nd_lbl in ms._mode_legend.find_children("LegendLabel_*", "Label", true, false):
+			var cl: Label = nd_lbl as Label
+			if cl == null or not cl.is_visible_in_tree():
+				continue
+			vis_labels += 1
+			min_lbl_w = minf(min_lbl_w, cl.size.x)
+			if cl.size.x < 20.0:
+				collapsed_labels += 1
+				printerr(
+					"P4_QA_ERR [%s] Collapsed legend label %s ('%s') width=%.1f < 20.0"
+					% [tag, cl.name, cl.text, cl.size.x]
+				)
+	var legend_labels_ok: bool = (not legend_vis) or (vis_labels > 0 and collapsed_labels == 0)
+	if legend_vis and not legend_labels_ok:
+		printerr("P4_QA_ERR [%s] legend_labels_ok=false (vis=%d collapsed=%d)" % [tag, vis_labels, collapsed_labels])
+
+	var gp_colors_unique: bool = true
+	var gp_unique_n: int = 0
+	var gp_total_n: int = 0
+	if check_gp_unique and ms._map != null:
+		var gp_hex_set: Dictionary = {}
+		for raw_ge in ms._map.get_strategic_lens_legend():
+			if gp_total_n >= 6:
+				break
+			if not (raw_ge is Dictionary):
+				continue
+			var ge: Dictionary = raw_ge as Dictionary
+			var gpk: String = str(ge.get("pin_kind", "")).strip_edges()
+			if gpk == "great_power" or gp_total_n < 6:
+				var gcol: Color = ge.get("color", Color.TRANSPARENT) as Color
+				gp_hex_set[gcol.to_html(false).to_upper()] = true
+				gp_total_n += 1
+		gp_unique_n = gp_hex_set.size()
+		gp_colors_unique = gp_total_n > 0 and gp_unique_n == gp_total_n
+		if not gp_colors_unique:
+			printerr("P4_QA_ERR [%s] gp_colors_unique=false (%d/%d unique)" % [tag, gp_unique_n, gp_total_n])
+
+	print(
+		"P4_QA_LEGEND [%s] vis_labels=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s gp_unique=%d/%d"
+		% [
+			tag,
+			vis_labels,
+			min_lbl_w if vis_labels > 0 else 0.0,
+			str(legend_labels_ok),
+			str(gp_colors_unique),
+			gp_unique_n,
+			gp_total_n,
+		]
+	)
 
 
 static func _count_tree_generations(tree_d: Dictionary) -> Dictionary:
@@ -338,6 +396,7 @@ func _run() -> void:
 		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f legend_mismatches=%d" % [
 			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x, p401_leg_mismatch
 		])
+		_audit_legend_labels_and_gp_colors(ms, "p4-01", true)
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
 
 		# Shot 3: p4-03-titans-relics-en-1080p.png (titans_relics lens showing clustered Titans & Relics with +N badges)
@@ -345,6 +404,7 @@ func _run() -> void:
 		await _frames(4)
 		var tr_clusters: int = ms._map.get_strategic_lens_cluster_count() if ms._map.has_method(&"get_strategic_lens_cluster_count") else -1
 		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d" % [ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters])
+		_audit_legend_labels_and_gp_colors(ms, "p4-03", false)
 		await _save_shot("p4-03-titans-relics-en-1080p.png")
 
 		# Shot 5: p4-05-character-finder-en-1080p.png ("Rising Fastest" sort + Trait & Active Drama filters!)
@@ -475,6 +535,7 @@ func _run() -> void:
 		print("P4_QA_INFO p4-09 year=%d active_lens=%s pins=%d" % [
 			ms_late.session.year, ms_late._map.get_active_strategic_lens(), ms_late._map.get_strategic_lens_pin_count()
 		])
+		_audit_legend_labels_and_gp_colors(ms_late, "p4-09", true)
 		await _save_shot("p4-09-late-game-y1380-sect-realms-en-1080p.png")
 
 		# Shot 7: p4-07-world-ledger-charts-en-1080p.png (Y1380+ World Ledger Tab 6 showing 180 years of real multi-era curves!)
@@ -568,6 +629,24 @@ func _run() -> void:
 		])
 		await _save_shot("p4-12b-observer-spotlight-strip-y1380-en-1080p.png")
 
+		# Shot 14: p4-14-observer-new-game-preset-en-1080p.png
+		# Live Observer New Game setup panel (GameMenu) displaying the Storyteller Preset selector.
+		ms_late._open_menu("new_game", null, false)
+		await _frames(2)
+		ms_late._menu.set_start_mode("observer")
+		ms_late._menu.set_storyteller_preset("turbulent_jianghu")
+		await _frames(6)
+		var preset_opt: OptionButton = ms_late._menu.find_child("ObserverStorytellerPreset", true, false) as OptionButton
+		print("P4_QA_INFO p4-14 menu_vis=%s preset_opt_vis=%s selected_preset=%s items=%d" % [
+			str(ms_late._menu.visible),
+			str(preset_opt != null and preset_opt.is_visible_in_tree()),
+			ms_late._menu.selected_storyteller_preset(),
+			preset_opt.item_count if preset_opt != null else 0,
+		])
+		await _save_shot("p4-14-observer-new-game-preset-en-1080p.png")
+		ms_late._menu.close_menu()
+		await _frames(2)
+
 		if session_late != null:
 			_unmount_map_screen(ms_late)
 			session_late.shutdown()
@@ -593,6 +672,7 @@ func _run() -> void:
 			"P4_QA_INFO p4-04 active_lens=%s pins=%d ruins=%d scarred=%d lineages=%d"
 			% [ms._map.get_active_strategic_lens(), lr_pins.size(), ruin_cnt, scarred_cnt, lin_cnt]
 		)
+		_audit_legend_labels_and_gp_colors(ms, "p4-04", false)
 		await _save_shot("p4-04-legacy-ruins-vi-1080p.png")
 
 		# Shot 8: p4-08-character-biography-v2-vi-1080p.png (CharacterWindow Biography v2 with Memories AND 3-Gen LineageTreeCanvas visible above the fold)
@@ -673,6 +753,7 @@ func _run() -> void:
 			"P4_QA_INFO p4-13 year=%d active_lens=%s pins=%d ruins=%d scarred=%d lineages=%d"
 			% [ms_late_vi.session.year, ms_late_vi._map.get_active_strategic_lens(), lr13_pins.size(), r13_ruin, r13_scar, r13_lin]
 		)
+		_audit_legend_labels_and_gp_colors(ms_late_vi, "p4-13", false)
 		await _save_shot("p4-13-late-game-y1380-ruins-vi-1080p.png")
 		if session_late_vi != null:
 			_unmount_map_screen(ms_late_vi)

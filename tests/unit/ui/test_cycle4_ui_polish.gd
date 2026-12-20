@@ -17,6 +17,8 @@ extends DaoTestSuite
 
 const _MapView := preload("res://src/ui/map/map_view.gd")
 const _MapScreen := preload("res://src/ui/greybox/map_screen.gd")
+const _MapScreenScene := preload("res://src/ui/greybox/map_screen.tscn")
+const _MapLensesPopover := preload("res://src/ui/hud/map_lenses_popover.gd")
 const _GodModeDrawer := preload("res://src/ui/windows/god_mode_drawer.gd")
 const _CharacterWindow := preload("res://src/ui/windows/character_window.gd")
 const _CharacterFinderWindow := preload("res://src/ui/windows/character_finder_window.gd")
@@ -406,6 +408,7 @@ func test_adr0006_zero_worlddb_references_in_modified_ui_files() -> void:
 	var ui_files := [
 		"res://src/ui/greybox/map_screen.gd",
 		"res://src/ui/map/map_view.gd",
+		"res://src/ui/hud/map_lenses_popover.gd",
 		"res://src/ui/hud/observer_spotlight_strip.gd",
 		"res://src/ui/windows/god_mode_drawer.gd",
 		"res://src/ui/windows/character_window.gd",
@@ -670,3 +673,257 @@ func test_lineage_tree_canvas_respects_stored_sex_and_produces_varied_portraits(
 		unique_portraits.size() >= 4,
 		"12-member lineage tree must show >= 4 distinct portraits (got %d: %s)" % [unique_portraits.size(), str(unique_portraits.keys())]
 	)
+
+
+func test_cycle5_bottom_legend_labels_visible_width_and_all_6_powers_at_720p_and_1080p() -> void:
+	var s: GameSession = _make_observer_session(6501)
+	var ms: Control = auto_free(_MapScreenScene.instantiate() as Control)
+	ms._args = PackedStringArray(["--ratings-off", "--locale=en"])
+	ms.gd = _make_gd()
+	ms.session = s
+	ms.open_title_on_boot = false
+	add_child(ms)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var dto_6gp := {
+		"lens_id": "sect_realms",
+		"places": {
+			"pl_1": {"ref_id": "gp_1", "pin_kind": "great_power", "score": 1.0, "tint": Color("#4A6B3E"), "label": "#1 Thiên Xu Tông", "tile": Vector2(10.0, 10.0)},
+			"pl_2": {"ref_id": "gp_2", "pin_kind": "great_power", "score": 0.83, "tint": Color("#4A6B3E"), "label": "#2 Lạc Hà Cung", "tile": Vector2(60.0, 10.0)},
+			"pl_3": {"ref_id": "gp_3", "pin_kind": "great_power", "score": 0.67, "tint": Color("#4A6B3E"), "label": "#3 Thính Vũ Các", "tile": Vector2(110.0, 10.0)},
+			"pl_4": {"ref_id": "gp_4", "pin_kind": "great_power", "score": 0.50, "tint": Color("#4A6B3E"), "label": "#4 Bách Thảo Cốc", "tile": Vector2(10.0, 60.0)},
+			"pl_5": {"ref_id": "gp_5", "pin_kind": "great_power", "score": 0.33, "tint": Color("#4A6B3E"), "label": "#5 Tùng Đào Kiếm Phái", "tile": Vector2(60.0, 60.0)},
+			"pl_6": {"ref_id": "gp_6", "pin_kind": "great_power", "score": 0.17, "tint": Color("#4A6B3E"), "label": "#6 Cửu Thiều Cung", "tile": Vector2(110.0, 60.0)},
+		},
+		"legend": [
+			{"id": "gp_1", "label": "#1 Thiên Xu Tông", "pin_kind": "great_power", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+			{"id": "gp_2", "label": "#2 Lạc Hà Cung", "pin_kind": "great_power", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+			{"id": "gp_3", "label": "#3 Thính Vũ Các", "pin_kind": "great_power", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+			{"id": "gp_4", "label": "#4 Bách Thảo Cốc", "pin_kind": "great_power", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+			{"id": "gp_5", "label": "#5 Tùng Đào Kiếm Phái", "pin_kind": "great_power", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+			{"id": "gp_6", "label": "#6 Cửu Thiều Cung", "pin_kind": "great_power", "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")},
+		],
+	}
+	ms._map._grid_size = Vector2i(140, 100)
+	ms._map.set_strategic_lens_data(MapView.MODE_SECT_REALMS, dto_6gp)
+	ms._last_grand_sim_lens_legend = ms._map.get_strategic_lens_legend()
+
+	for vp in [Vector2(1920.0, 1080.0), Vector2(1280.0, 720.0)]:
+		ms.size = vp
+		ms._update_mode_legend(MapView.MODE_SECT_REALMS)
+		ms._layout_bottom_toolbar()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_true(ms._mode_legend.visible, "bottom legend visible at %s" % str(vp))
+		var lbl_nodes: Array = ms._mode_legend.find_children("LegendLabel_*", "Label", true, false)
+		assert_eq(lbl_nodes.size(), 6, "ALL 6 Great Powers rendered in bottom legend at %s" % str(vp))
+		for raw_ln in lbl_nodes:
+			var cl: Label = raw_ln as Label
+			assert_true(cl.visible, "%s visible at %s" % [cl.name, str(vp)])
+			assert_true(
+				cl.size.x >= 20.0,
+				"%s ('%s') width %.1f >= 20.0 px (never collapsed to 0 px) at %s" % [cl.name, cl.text, cl.size.x, str(vp)]
+			)
+
+	if ms.turn != null:
+		ms.turn.stop_observer()
+		ms.turn.cancel_and_join()
+	ms._reap_shutdown_jobs(true)
+
+
+func test_cycle5_sect_realms_6_great_powers_strictly_unique_colours_normal_and_cb() -> void:
+	for cb_on in [false, true]:
+		var mv: MapView = auto_free(_MapView.new())
+		mv._grid_size = Vector2i(200, 200)
+		mv.set_accessibility(false, cb_on)
+		add_child(mv)
+		# Place 6 Great Powers far apart (non-adjacent!) plus 3 minor sect HQs with score 0.5
+		# that previously outranked GP #5 (0.333) and GP #6 (0.167).
+		var dto := {
+			"lens_id": "sect_realms",
+			"places": {
+				"pl_gp1": {"ref_id": "gp_1", "pin_kind": "great_power", "score": 1.00, "tint": Color("#4E7F2E"), "label": "#1 GP1", "tile": Vector2(10.0, 10.0)},
+				"pl_gp2": {"ref_id": "gp_2", "pin_kind": "great_power", "score": 0.83, "tint": Color("#4E7F2E"), "label": "#2 GP2", "tile": Vector2(180.0, 10.0)},
+				"pl_gp3": {"ref_id": "gp_3", "pin_kind": "great_power", "score": 0.67, "tint": Color("#4E7F2E"), "label": "#3 GP3", "tile": Vector2(10.0, 180.0)},
+				"pl_gp4": {"ref_id": "gp_4", "pin_kind": "great_power", "score": 0.50, "tint": Color("#4E7F2E"), "label": "#4 GP4", "tile": Vector2(180.0, 180.0)},
+				"pl_gp5": {"ref_id": "gp_5", "pin_kind": "great_power", "score": 0.33, "tint": Color("#4E7F2E"), "label": "#5 GP5", "tile": Vector2(95.0, 10.0)},
+				"pl_gp6": {"ref_id": "gp_6", "pin_kind": "great_power", "score": 0.17, "tint": Color("#4E7F2E"), "label": "#6 GP6", "tile": Vector2(95.0, 180.0)},
+				"pl_m1": {"ref_id": "minor_1", "pin_kind": "sect_seat", "score": 0.50, "tint": Color("#4E7F2E"), "label": "Minor 1", "tile": Vector2(95.0, 95.0)},
+				"pl_m2": {"ref_id": "minor_2", "pin_kind": "sect_seat", "score": 0.50, "tint": Color("#4E7F2E"), "label": "Minor 2", "tile": Vector2(140.0, 95.0)},
+				"pl_m3": {"ref_id": "minor_3", "pin_kind": "sect_seat", "score": 0.50, "tint": Color("#4E7F2E"), "label": "Minor 3", "tile": Vector2(50.0, 95.0)},
+			},
+			"legend": [
+				{"id": "gp_1", "label": "#1 GP1", "pin_kind": "great_power", "color": Color("#4E7F2E"), "cb_color": Color("#4E7F2E")},
+				{"id": "gp_2", "label": "#2 GP2", "pin_kind": "great_power", "color": Color("#4E7F2E"), "cb_color": Color("#4E7F2E")},
+				{"id": "gp_3", "label": "#3 GP3", "pin_kind": "great_power", "color": Color("#4E7F2E"), "cb_color": Color("#4E7F2E")},
+				{"id": "gp_4", "label": "#4 GP4", "pin_kind": "great_power", "color": Color("#4E7F2E"), "cb_color": Color("#4E7F2E")},
+				{"id": "gp_5", "label": "#5 GP5", "pin_kind": "great_power", "color": Color("#4E7F2E"), "cb_color": Color("#4E7F2E")},
+				{"id": "gp_6", "label": "#6 GP6", "pin_kind": "great_power", "color": Color("#4E7F2E"), "cb_color": Color("#4E7F2E")},
+			],
+		}
+		mv.set_strategic_lens_data(MapView.MODE_SECT_REALMS, dto)
+		var sect_cols: Dictionary = mv.get_sect_realm_colours()
+		var leg: Array = mv.get_strategic_lens_legend()
+		var gp_hexes: Dictionary = {}
+		for i in range(1, 7):
+			var sid: String = "gp_%d" % i
+			assert_true(sect_cols.has(sid), "Great Power %s assigned colour (cb=%s)" % [sid, str(cb_on)])
+			var hex: String = (sect_cols[sid] as Color).to_html(false).to_upper()
+			gp_hexes[hex] = true
+		assert_eq(
+			gp_hexes.size(),
+			6,
+			"all 6 Great Powers receive 6 strictly unique colours even when non-adjacent (cb=%s, got %s)"
+			% [str(cb_on), str(gp_hexes.keys())]
+		)
+		for raw_le in leg:
+			var le: Dictionary = raw_le as Dictionary
+			var lsid: String = str(le.get("id", ""))
+			assert_true(
+				(le["color"] as Color).is_equal_approx(sect_cols[lsid] as Color),
+				"_gsl_final_legend synced 1:1 with _gsl_sect_colours for %s (cb=%s)" % [lsid, str(cb_on)]
+			)
+
+
+func test_cycle5_titans_relics_unified_4_way_palette_across_query_map_and_popover() -> void:
+	var s: GameSession = _make_observer_session(6502)
+	s.enable_sandbox_mode()
+	var places: Array = GameQuery.known_places(s)
+	assert_false(places.is_empty())
+	var lure_place: String = str((places[0] as Dictionary).get("id", ""))
+	assert_true(bool(s.god_mode_op("drop_relic_lure", {"place_id": lure_place, "tier": 2, "element": "hoa"}).get("ok", false)))
+
+	var mv: MapView = auto_free(_MapView.new())
+	var pop: Control = auto_free(_MapLensesPopover.new())
+	var loc := Loc.new()
+	loc.set_locale("en")
+	pop.setup(loc)
+
+	var expected := {
+		false: {
+			"ht_titan": "#C4451C",
+			"na_titan": "#6E4898",
+			"relic": "#D4A017",
+			"relic_lure": "#0096A6",
+		},
+		true: {
+			"ht_titan": "#D55E00",
+			"na_titan": "#CC79A7",
+			"relic": "#E69F00",
+			"relic_lure": "#56B4E9",
+		},
+	}
+
+	for cb_on in [false, true]:
+		pop.set_colourblind(cb_on)
+		var exp_map: Dictionary = expected[cb_on] as Dictionary
+		var q_dto: Dictionary = GameQuery.map_lens_data(s, "titans_relics", {"colorblind": cb_on})
+		var q_leg: Array = Array(q_dto.get("legend", []))
+		assert_eq(q_leg.size(), 4, "QueryGrandSim titans_relics legend has 4 canonical entries (cb=%s)" % str(cb_on))
+		for raw_qe in q_leg:
+			var qe: Dictionary = raw_qe as Dictionary
+			var qid: String = str(qe.get("id", ""))
+			assert_true(exp_map.has(qid), "QueryGrandSim legend id '%s' in canonical 4-way set" % qid)
+			var exp_c := Color(str(exp_map[qid]))
+			assert_true((qe["color"] as Color).is_equal_approx(exp_c), "Query legend '%s' matches %s (cb=%s)" % [qid, str(exp_map[qid]), str(cb_on)])
+			var pin_spec: Dictionary = mv._gsl_pin_visual_spec(MapView.MODE_TITANS_RELICS, qid, "", exp_c, 0.9, "T", 1, cb_on)
+			var ring_c: Color = pin_spec["ring"] as Color
+			assert_true(
+				is_equal_approx(ring_c.r, exp_c.r) and is_equal_approx(ring_c.g, exp_c.g) and is_equal_approx(ring_c.b, exp_c.b),
+				"MapView ring '%s' matches %s (cb=%s)" % [qid, str(exp_map[qid]), str(cb_on)]
+			)
+		var pop_sws: Array[Dictionary] = pop._default_swatches_for("titans_relics")
+		assert_eq(pop_sws.size(), 4, "MapLensesPopover fallback has all 4 titans_relics entries (cb=%s)" % str(cb_on))
+		for psw in pop_sws:
+			var pid_k: String = str(psw.get("id", ""))
+			var exp_c2 := Color(str(exp_map[pid_k]))
+			assert_true((psw["color"] as Color).is_equal_approx(exp_c2), "Popover '%s' matches %s (cb=%s)" % [pid_k, str(exp_map[pid_k]), str(cb_on)])
+
+		# Verify dropped lure pin_kind == "relic_lure" with exact color_hex
+		var saw_lure: bool = false
+		for raw_pl in (q_dto.get("places", {}) as Dictionary).values():
+			var pl_d: Dictionary = raw_pl as Dictionary
+			if str(pl_d.get("pin_kind", "")) == "relic_lure":
+				saw_lure = true
+				assert_eq(str(pl_d.get("color_hex", "")), str(exp_map["relic_lure"]), "relic_lure pin color_hex matches (cb=%s)" % str(cb_on))
+		assert_true(saw_lure, "active Relic Lure emitted as pin_kind == 'relic_lure' (cb=%s)" % str(cb_on))
+
+
+func test_cycle5_hides_empty_active_goal_route_and_fixes_4gen_lineage_heading() -> void:
+	var loc := Loc.new()
+	loc.set_locale("vi")
+	var cw: CharacterWindow = auto_free(_CharacterWindow.new())
+	cw.loc = loc
+	cw.observer_mode = true
+	cw.sandbox_mode = true
+	add_child(cw)
+
+	# 4-generation tree + active milestone + agency_readout with EMPTY goal AND EMPTY route/location
+	cw._bio_v2_cached_data = {
+		"found": true,
+		"person_id": "p_c5_empty",
+		"active_milestone": {
+			"active": true,
+			"visible": true,
+			"kind": "found_branch_clan",
+			"label": "Found Branch Clan",
+			"progress": 1,
+			"duration": 4,
+			"intent_text": "",
+		},
+		"memories": [],
+		"lineage_tree": {
+			"subject": {"id": "p_c5_empty", "name": "Hàn Lập", "alive": true, "sex": "m", "realm_index": 3},
+			"blood": {
+				"grandparents": [{"id": "p_gp", "name": "Hàn Tổ", "alive": false, "sex": "m", "realm_index": 2}],
+				"parents": [{"id": "p_pa", "name": "Hàn Phụ", "alive": false, "sex": "m", "realm_index": 2}],
+				"children": [{"id": "p_ch", "name": "Hàn Tử", "alive": true, "sex": "m", "realm_index": 1}],
+				"grandchildren": [{"id": "p_gc", "name": "Hàn Tôn", "alive": true, "sex": "f", "realm_index": 0}],
+			},
+			"su_mon": {},
+		},
+	}
+	var char_view := {
+		"id": "p_c5_empty",
+		"name": "Hàn Lập",
+		"alive": true,
+		"is_player": false,
+		"realm_index": 3,
+		"realm_label": "Nguyên Anh Sơ kỳ",
+		"sect_name": "Thanh Vân Tông",
+		"agency_readout": {
+			"visible": true,
+			"tier": 0,
+			"prominence_key": "ui.char.prominence.tier_0",
+			"goal_label": "",
+			"goal_desc": "",
+			"travel": {"active": false},
+		},
+	}
+	cw._bio_lineage_expanded = true
+	cw._bio_lineage_user_toggled = true
+	cw.show_view(char_view, "", false)
+	cw.open_tab("biography")
+	await get_tree().process_frame
+
+	# 1. Empty Active Goal & Route header, sub-row, and rule MUST be hidden cleanly!
+	assert_true(cw.find_child("AmbitionRouteInset", true, false) != null, "Life Trajectory card still renders for active milestone")
+	assert_true(cw.find_child("AmbitionGoalSubHeader", true, false) == null, "empty Active Goal & Route header hidden")
+	assert_true(cw.find_child("AmbitionGoalSubRow", true, false) == null, "empty Active Goal & Route sub-row hidden")
+	assert_true(cw.find_child("LifeTrajectoryRule", true, false) == null, "divider above empty goal/route hidden")
+
+	# 2. 4-generation lineage heading uses accurate VI label (never "TAM ĐẠI" / "Tam Đại")
+	var lin_inset: Control = cw.find_child("LineageTreeInset", true, false) as Control
+	assert_true(lin_inset != null, "LineageTreeInset rendered")
+	var lin_texts: PackedStringArray = PackedStringArray()
+	for nd_l in lin_inset.find_children("*", "Label", true, false):
+		lin_texts.append((nd_l as Label).text)
+	var joined_vi: String = " | ".join(lin_texts)
+	assert_false(joined_vi.to_upper().contains("TAM ĐẠI"), "4-gen VI lineage heading must NOT say TAM ĐẠI (got: %s)" % joined_vi)
+	assert_true(joined_vi.contains("Gia Phả") or joined_vi.to_upper().contains("GIA PHẢ"), "VI lineage heading uses Gia Phả & Sư Đồ Truyền Thừa (got: %s)" % joined_vi)
+
+	# 3. observer_mode.json exposes major_catastrophes_only under story_filters
+	var obs_cfg: Dictionary = _make_gd().observer_mode()
+	var sf: Dictionary = obs_cfg.get("story_filters", {}) as Dictionary
+	assert_true(bool(sf.get("major_catastrophes_only", false)), "observer_mode.json sets story_filters.major_catastrophes_only = true")

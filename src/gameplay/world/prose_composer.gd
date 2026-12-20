@@ -585,7 +585,7 @@ static func _compose_with_meta(
 	var best_res: Dictionary = {}
 	for echo_try in 5:
 		var req_res: Dictionary = _compose_single_try(
-			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, echo_try, false
+			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, echo_try, false, peer_records, peer_tokens
 		)
 		if req_res.is_empty():
 			return {}
@@ -595,7 +595,7 @@ static func _compose_with_meta(
 			continue
 		if not peer_records.is_empty():
 			var peer_res: Dictionary = _compose_single_try(
-				loc_obj, peer_records, peer_defaults, peer_tokens, slots, cid, cat, eff_eid, echo_try, false
+				loc_obj, peer_records, peer_defaults, peer_tokens, slots, cid, cat, eff_eid, echo_try, false, records, base_tokens
 			)
 			if has_word_echo(str(peer_res.get("text", ""))):
 				continue
@@ -617,6 +617,13 @@ static func _effective_lang_code(loc_obj: Object, eff_locale_override: String, d
 	return ""
 
 
+static func _has_participle_leaving(text: String) -> bool:
+	if text.is_empty():
+		return false
+	var low: String = text.to_lower()
+	return low.contains("leaving ") or low.contains("để lại ")
+
+
 static func _compose_single_try(
 	loc_obj: Object,
 	records: Dictionary,
@@ -627,7 +634,9 @@ static func _compose_single_try(
 	cat: String,
 	eff_eid: String,
 	echo_try: int,
-	is_pseudo: bool
+	is_pseudo: bool,
+	peer_records: Dictionary = {},
+	peer_tokens: Dictionary = {}
 ) -> Dictionary:
 	var seed_eid: String = eff_eid if echo_try == 0 else ("%s:ec%d" % [eff_eid, echo_try])
 	var tokens: Dictionary = base_tokens if echo_try == 0 else base_tokens.duplicate(false)
@@ -698,12 +707,58 @@ static func _compose_single_try(
 		if (mood_cat != "" and not _arr(codas_bank.get(mood_cat)).is_empty())
 		else _merged_pools(codas_bank, coda_cat, "general")
 	)
+	# Block participle codas ("leaving ..." / "để lại ...") whenever the chosen core or inflection
+	# already carries a participle clause in EITHER EN or VI, preserving 100% EN<->VI index parity (Cycle 5 C5-C).
+	var body_has_leaving: bool = _has_participle_leaving(core_tpl) or _has_participle_leaving(inflect_str)
+	if not body_has_leaving and not peer_records.is_empty():
+		var peer_core_tpl: String = _select_core(peer_records, cid, peer_tokens, seed_eid)
+		if _has_participle_leaving(peer_core_tpl):
+			body_has_leaving = true
+		elif not is_impersonal_macro:
+			var peer_inf_pool: Array = _build_inflection_pool(peer_records, peer_tokens, cid)
+			var peer_inf_str: String = _pick_str(peer_inf_pool, seed_eid, cid, "inflect")
+			if _has_participle_leaving(peer_inf_str):
+				body_has_leaving = true
+	if body_has_leaving and coda_pool.size() > 1:
+		var peer_coda_pool: Array = []
+		if not peer_records.is_empty():
+			var peer_codas_bank: Dictionary = _dict(peer_records.get("codas"))
+			peer_coda_pool = (
+				_arr(peer_codas_bank.get(mood_cat))
+				if (mood_cat != "" and not _arr(peer_codas_bank.get(mood_cat)).is_empty())
+				else _merged_pools(peer_codas_bank, coda_cat, "general")
+			)
+		var filtered_codas: Array = []
+		for ci in coda_pool.size():
+			var c_req: String = str(coda_pool[ci])
+			var c_peer: String = str(peer_coda_pool[ci]) if ci < peer_coda_pool.size() else ""
+			if not _has_participle_leaving(c_req) and not _has_participle_leaving(c_peer):
+				filtered_codas.append(coda_pool[ci])
+		if not filtered_codas.is_empty():
+			coda_pool = filtered_codas
 	var coda_str: String = _pick_str(coda_pool, seed_eid, cid, "coda")
 	var coda_lead_pool: Array = (
 		_arr(coda_leads_bank.get(mood_cat))
 		if (mood_cat != "" and not _arr(coda_leads_bank.get(mood_cat)).is_empty())
 		else _merged_pools(coda_leads_bank, coda_cat, "general")
 	)
+	if body_has_leaving and coda_lead_pool.size() > 1:
+		var peer_cl_pool: Array = []
+		if not peer_records.is_empty():
+			var peer_cl_bank: Dictionary = _dict(peer_records.get("coda_leads"))
+			peer_cl_pool = (
+				_arr(peer_cl_bank.get(mood_cat))
+				if (mood_cat != "" and not _arr(peer_cl_bank.get(mood_cat)).is_empty())
+				else _merged_pools(peer_cl_bank, coda_cat, "general")
+			)
+		var filtered_cl: Array = []
+		for cli in coda_lead_pool.size():
+			var cl_req: String = str(coda_lead_pool[cli])
+			var cl_peer: String = str(peer_cl_pool[cli]) if cli < peer_cl_pool.size() else ""
+			if not _has_participle_leaving(cl_req) and not _has_participle_leaving(cl_peer):
+				filtered_cl.append(coda_lead_pool[cli])
+		if not filtered_cl.is_empty():
+			coda_lead_pool = filtered_cl
 	var coda_lead_str: String = _pick_str(coda_lead_pool, seed_eid, cid, "coda_lead")
 
 	# Strict max-1 location/sect wrapper invariant (P1-6):
@@ -1028,9 +1083,12 @@ static func _build_resolved_tokens(
 	var realm_id: String = _normalize_realm_id(slots.get("realm", slots.get("realm_index", null)))
 	var realm_label: String = ""
 	if not realm_id.is_empty():
-		realm_label = _resolve_optional_l10n(loc_obj, "cultivation_realms", realm_id, "name", locale_override)
-		if realm_label.is_empty():
-			realm_label = str(_dict(records.get("realms")).get(realm_id, ""))
+		if is_en and realm_id == "luyen_khi":
+			realm_label = str(_dict(records.get("realms")).get(realm_id, "Qi Condensation"))
+		else:
+			realm_label = _resolve_optional_l10n(loc_obj, "cultivation_realms", realm_id, "name", locale_override)
+			if realm_label.is_empty():
+				realm_label = str(_dict(records.get("realms")).get(realm_id, ""))
 
 	# Element normalization & localization (prevents raw "hoa"/"kim" leaks).
 	var elem_id: String = str(slots.get("element", slots.get("root_element", ""))).strip_edges().to_lower()

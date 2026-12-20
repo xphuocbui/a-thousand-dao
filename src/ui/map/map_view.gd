@@ -97,36 +97,49 @@ const _GSL_ICON_RELIC := "res://assets/icons/ui/badge_cat_relic.png"
 const _GSL_ICON_RUIN := "res://assets/icons/ui/badge_memorial_tablet.png"
 const _GSL_ICON_SCARRED := "res://assets/icons/ui/badge_cat_era.png"
 const _GSL_ICON_LINEAGE := "res://assets/icons/ui/badge_world_legends.png"
-## High-contrast maximally hue-separated cartographic palette for neighbouring Great Power realms
-## (`sect_realms` lens — avoids adjacent muddy/similar olive greens).
+## High-contrast maximally hue-separated 9-colour cartographic palette for Great Power realms
+## (`sect_realms` lens — avoids adjacent muddy/similar greens and guarantees strictly unique
+## hues across all 6 Great Powers in both standard and colour-blind safe modes).
 const _SECT_REALM_CARTO_PALETTE: Array[Color] = [
-	Color("#B8332A"),  # Cinnabar Crimson
-	Color("#1F5F99"),  # Cobalt Blue
-	Color("#C9921A"),  # Imperial Ochre Gold
-	Color("#7A3B8C"),  # Royal Amethyst
-	Color("#1D8A6E"),  # Deep Jade Teal
-	Color("#C96428"),  # Burnt Terracotta
-	Color("#3B4D96"),  # Indigo Slate
-	Color("#A83B68"),  # Mulberry Rose
-	Color("#4E7F2E"),  # Leaf Emerald (single green)
-	Color("#2489A8"),  # Cerulean Cyan
-	Color("#8C4B2A"),  # Bronze Sienna
-	Color("#6B2D4A"),  # Plum Burgundy
+	Color("#B8332A"),  # 1. Cinnabar Crimson
+	Color("#1F5F99"),  # 2. Cobalt Blue
+	Color("#D49B1A"),  # 3. Imperial Ochre Gold
+	Color("#7A3B8C"),  # 4. Royal Amethyst
+	Color("#1B8A6B"),  # 5. Deep Jade Teal
+	Color("#D46224"),  # 6. Burnt Terracotta
+	Color("#4B8B3B"),  # 7. Leaf Emerald
+	Color("#B0386B"),  # 8. Mulberry Rose
+	Color("#2489B5"),  # 9. Cerulean Sky
 ]
 const _SECT_REALM_CARTO_PALETTE_CB: Array[Color] = [
-	Color("#0072B2"),
-	Color("#E69F00"),
-	Color("#CC79A7"),
-	Color("#56B4E9"),
-	Color("#D55E00"),
-	Color("#009E73"),
-	Color("#F0E442"),
-	Color("#332288"),
-	Color("#882255"),
-	Color("#44AA99"),
-	Color("#AA4499"),
-	Color("#999933"),
+	Color("#0072B2"),  # 1. Okabe-Ito Blue
+	Color("#E69F00"),  # 2. Okabe-Ito Orange-Gold
+	Color("#CC79A7"),  # 3. Okabe-Ito Reddish Purple
+	Color("#56B4E9"),  # 4. Okabe-Ito Sky Blue
+	Color("#D55E00"),  # 5. Okabe-Ito Vermilion
+	Color("#009E73"),  # 6. Okabe-Ito Bluish Green
+	Color("#F0E442"),  # 7. Okabe-Ito Yellow
+	Color("#332288"),  # 8. Paul Tol Indigo
+	Color("#882255"),  # 9. Paul Tol Wine
 ]
+## Canonical unified 4-way Titans & Relics palette (shared 1:1 with QueryGrandSim, bottom key & popover).
+const _TITANS_RELICS_PALETTE: Dictionary = {
+	"ht_titan": Color("#C4451C"),
+	"na_titan": Color("#6E4898"),
+	"relic": Color("#D4A017"),
+	"relic_lure": Color("#0096A6"),
+}
+const _TITANS_RELICS_PALETTE_CB: Dictionary = {
+	"ht_titan": Color("#D55E00"),
+	"na_titan": Color("#CC79A7"),
+	"relic": Color("#E69F00"),
+	"relic_lure": Color("#56B4E9"),
+}
+
+
+## Canonical 4-way Titans & Relics palette for normal or colour-blind mode.
+static func titans_relics_palette(cb_on: bool = false) -> Dictionary:
+	return (_TITANS_RELICS_PALETTE_CB if cb_on else _TITANS_RELICS_PALETTE).duplicate()
 const LABEL_EDGE_MARGIN := 8.0
 const HUD_TOP_BAR_EXCLUSION_Y := 78.0
 const GP_SYMBOL_DIR := "res://assets/map/symbols"
@@ -4767,11 +4780,32 @@ func _rebuild_grand_sim_lens_cache() -> void:
 			"priority": _gsl_pin_cluster_priority(lens_id, pin_kind, status_s, score),
 		})
 
-	# Graph-colour neighbouring sect realms with maximally separated cartographic hues so
-	# adjacent Great Powers never share similar olive/sage greens, and sync legend swatches.
+	# Graph-colour sect realms with maximally separated cartographic hues, guaranteeing strictly
+	# unique colours across all Great Powers (#1..#6), and sync legend swatches 1:1.
 	if lens_id == MODE_SECT_REALMS and not sect_scores.is_empty():
+		var gp_order: Array[String] = []
+		var gp_seen: Dictionary = {}
+		var leg_pre_v: Variant = _gsl_dto.get("legend", null)
+		if leg_pre_v is Array:
+			for leg_pre_e in leg_pre_v as Array:
+				if not (leg_pre_e is Dictionary):
+					continue
+				var lpd: Dictionary = leg_pre_e as Dictionary
+				var lpsid: String = str(lpd.get("id", "")).strip_edges()
+				var lpk: String = str(lpd.get("pin_kind", "")).strip_edges()
+				if lpsid != "" and not gp_seen.has(lpsid) and (lpk == "great_power" or gp_order.size() < 6):
+					gp_seen[lpsid] = true
+					gp_order.append(lpsid)
+					if not sect_scores.has(lpsid):
+						sect_scores[lpsid] = maxf(0.1, float(7 - gp_order.size()) / 6.0)
+		for rp_gp in raw_pins:
+			if str(rp_gp.get("pin_kind", "")) == "great_power":
+				var gsid_p: String = str(rp_gp.get("ref_id", "")).strip_edges()
+				if gsid_p != "" and not gp_seen.has(gsid_p):
+					gp_seen[gsid_p] = true
+					gp_order.append(gsid_p)
 		_gsl_sect_colours = _assign_distinct_sect_realm_colours(
-			sect_scores, prov_sect, region_sect, sect_tiles, cb_on
+			sect_scores, prov_sect, region_sect, sect_tiles, cb_on, gp_order
 		)
 		for pv_id in prov_sect:
 			var psid: String = str(prov_sect[pv_id])
@@ -4869,7 +4903,8 @@ func _assign_distinct_sect_realm_colours(
 	prov_sect: Dictionary,
 	region_sect: Dictionary,
 	sect_tiles: Dictionary,
-	cb_on: bool
+	cb_on: bool,
+	gp_order: Array[String] = []
 ) -> Dictionary:
 	var palette: Array[Color] = _SECT_REALM_CARTO_PALETTE_CB if cb_on else _SECT_REALM_CARTO_PALETTE
 	var sect_ids: Array[String] = []
@@ -4880,15 +4915,33 @@ func _assign_distinct_sect_realm_colours(
 	if sect_ids.is_empty():
 		return {}
 
-	# Order Great Powers (#1..#6, highest score) first so continental powers claim the boldest hues.
+	var gp_rank_map: Dictionary = {}
+	for gi in gp_order.size():
+		var g_s: String = str(gp_order[gi]).strip_edges()
+		if g_s != "" and not gp_rank_map.has(g_s):
+			gp_rank_map[g_s] = gi
+
+	# Order Great Powers (#1..#6) strictly first in rank order, then remaining sects by score descending.
 	sect_ids.sort_custom(
 		func(a: String, b: String) -> bool:
+			var a_gp: bool = gp_rank_map.has(a)
+			var b_gp: bool = gp_rank_map.has(b)
+			if a_gp != b_gp:
+				return a_gp
+			if a_gp and b_gp:
+				return int(gp_rank_map[a]) < int(gp_rank_map[b])
 			var sa: float = float(sect_scores.get(a, 0.0))
 			var sb: float = float(sect_scores.get(b, 0.0))
 			if not is_equal_approx(sa, sb):
 				return sa > sb
 			return a < b
 	)
+	# Ensure top 6 sects are always treated as the unique-colour priority cohort even when gp_order is empty.
+	var unique_gp_set: Dictionary = {}
+	for g_k in gp_rank_map:
+		unique_gp_set[g_k] = true
+	for i_top in mini(6, sect_ids.size()):
+		unique_gp_set[sect_ids[i_top]] = true
 
 	var adj: Dictionary = {}
 	for sid in sect_ids:
@@ -4952,21 +5005,28 @@ func _assign_distinct_sect_realm_colours(
 	var usage: Array[int] = []
 	usage.resize(palette.size())
 	usage.fill(0)
+	var used_gp_colours: Dictionary = {}
 
 	for sid in sect_ids:
+		var is_gp_priority: bool = unique_gp_set.has(sid)
 		var nb_cols: Array[Color] = []
 		var nb_map: Dictionary = adj[sid] as Dictionary
 		for n_sid in nb_map:
 			if assigned.has(n_sid):
 				nb_cols.append(assigned[n_sid] as Color)
 
-		var best_idx: int = 0
+		var best_idx: int = -1
 		var best_score: float = -1e9
 		for pi in palette.size():
+			# Hard uniqueness guarantee: no two Great Powers ever share the same palette colour.
+			if is_gp_priority and used_gp_colours.has(pi) and used_gp_colours.size() < palette.size():
+				continue
 			var cand: Color = palette[pi]
 			var score_c: float = 0.0
 			if nb_cols.is_empty():
 				score_c = 1.0 - float(usage[pi]) * 0.35 - float(pi) * 0.001
+				if not is_gp_priority and used_gp_colours.has(pi):
+					score_c -= 0.45
 			else:
 				var min_sep: float = 999.0
 				for nbc in nb_cols:
@@ -4983,11 +5043,17 @@ func _assign_distinct_sect_realm_colours(
 						sep -= 1.8
 					min_sep = minf(min_sep, sep)
 				score_c = min_sep - float(usage[pi]) * 0.12 - float(pi) * 0.0005
+				if not is_gp_priority and used_gp_colours.has(pi):
+					score_c -= 0.25
 			if score_c > best_score:
 				best_score = score_c
 				best_idx = pi
+		if best_idx < 0:
+			best_idx = 0
 		assigned[sid] = palette[best_idx]
 		usage[best_idx] += 1
+		if is_gp_priority:
+			used_gp_colours[best_idx] = true
 
 	return assigned
 
@@ -4999,9 +5065,9 @@ static func _gsl_pin_cluster_priority(
 		MODE_TITANS_RELICS:
 			if pin_kind == "ht_titan" or pin_kind == "soul_formation_titan":
 				return 400
-			if pin_kind == "legendary_relic" or (pin_kind == "relic" and score < 0.85):
+			if pin_kind == "legendary_relic" or pin_kind == "relic":
 				return 300
-			if pin_kind == "relic_lure" or pin_kind == "relic":
+			if pin_kind == "relic_lure":
 				return 250
 			if pin_kind == "na_titan" or pin_kind == "nascent_soul":
 				return 150
@@ -5232,12 +5298,13 @@ func _gsl_pin_visual_spec(
 				"badge": str(cnt) if cnt > 1 else "",
 			}
 		MODE_TITANS_RELICS:
+			var tr_pal: Dictionary = _TITANS_RELICS_PALETTE_CB if cb_on else _TITANS_RELICS_PALETTE
 			if pin_kind == "ht_titan" or pin_kind == "soul_formation_titan":
-				var ht_ring: Color = Color("#E69F00", 0.98) if cb_on else Color("#D48A1E", 0.98)
+				var ht_base: Color = tr_pal["ht_titan"] as Color
 				return {
 					"style": _GSL_STYLE_TITAN_BEACON,
-					"fill": Color("#24190E", 0.94),
-					"ring": ht_ring,
+					"fill": Color("#26130E", 0.94),
+					"ring": Color(ht_base.r, ht_base.g, ht_base.b, 0.98),
 					"accent": Color("#F2CE72", 0.94),
 					"radius": 17.5,
 					"pulse": true,
@@ -5245,27 +5312,38 @@ func _gsl_pin_visual_spec(
 					"badge": str(cnt) if cnt > 1 else "",
 				}
 			if pin_kind == "na_titan" or pin_kind == "nascent_soul":
-				var na_ring: Color = Color("#CC79A7", 0.96) if cb_on else Color("#6E4898", 0.96)
+				var na_base: Color = tr_pal["na_titan"] as Color
 				return {
 					"style": _GSL_STYLE_TITAN_BEACON,
 					"fill": Color("#1E1529", 0.92),
-					"ring": na_ring,
+					"ring": Color(na_base.r, na_base.g, na_base.b, 0.96),
 					"accent": Color("#C9A25A", 0.85),
 					"radius": 15.0,
 					"pulse": false,
 					"icon": _GSL_ICON_NA_TITAN,
 					"badge": str(cnt) if cnt > 1 else "",
 				}
-			# legendary_relic / relic_lure
-			var is_lure: bool = score >= 0.85 or pin_kind == "relic_lure"
-			var rel_ring: Color = Color("#009E73", 0.98) if cb_on else Color("#1E8E68", 0.98)
+			if pin_kind == "relic_lure":
+				var lure_base: Color = tr_pal["relic_lure"] as Color
+				return {
+					"style": _GSL_STYLE_RELIC_DIAMOND,
+					"fill": Color("#0E2228", 0.94),
+					"ring": Color(lure_base.r, lure_base.g, lure_base.b, 0.98),
+					"accent": Color("#A8E6F0", 0.96),
+					"radius": 16.5,
+					"pulse": true,
+					"icon": _GSL_ICON_RELIC,
+					"badge": str(cnt) if cnt > 1 else "",
+				}
+			# Forged / Legendary Relic (`relic` / `legendary_relic`)
+			var rel_base: Color = tr_pal["relic"] as Color
 			return {
 				"style": _GSL_STYLE_RELIC_DIAMOND,
-				"fill": Color("#12241E", 0.94),
-				"ring": rel_ring,
-				"accent": Color("#F0CC70", 0.96),
-				"radius": 16.5 if is_lure else 14.5,
-				"pulse": is_lure,
+				"fill": Color("#241D0E", 0.94),
+				"ring": Color(rel_base.r, rel_base.g, rel_base.b, 0.98),
+				"accent": Color("#F5DF98", 0.96),
+				"radius": 14.5,
+				"pulse": false,
 				"icon": _GSL_ICON_RELIC,
 				"badge": str(cnt) if cnt > 1 else "",
 			}

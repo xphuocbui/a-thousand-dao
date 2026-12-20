@@ -6250,7 +6250,7 @@
         {
           "slot": "b",
           "cast_keys": [],
-          "tie_to_first": "min_friend:55,not_pinned:ket_nghia"
+          "tie_to_first": "min_friend:55,not_pinned:ket_nghia,not_pinned:dao_lu"
         }
       ],
       "outcomes": [
@@ -6312,7 +6312,7 @@
           "slot": "b",
           "cast_keys": [],
           "different_sect": true,
-          "tie_to_first": "min_friend:55,not_pinned:ket_nghia"
+          "tie_to_first": "min_friend:55,not_pinned:ket_nghia,not_pinned:dao_lu"
         }
       ],
       "outcomes": [
@@ -12989,7 +12989,8 @@
             "lu_tan_chu",
             "tham_huong_nhi",
             "kieu_man_lau"
-          ]
+          ],
+          "tie_to_first": "not_pinned:dao_lu"
         }
       ],
       "outcomes": [

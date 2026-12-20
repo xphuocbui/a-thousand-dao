@@ -1213,7 +1213,8 @@ func tick_procedural_marriages(
 			var is_dl: bool = pin.has("dao_lu")
 			var is_su_do: bool = pin.has("su_do")
 			var is_kin: bool = pin.has("kin")
-			if not is_dl and not is_su_do and not is_kin:
+			var is_ket_nghia: bool = pin.has("ket_nghia")
+			if not is_dl and not is_su_do and not is_kin and not is_ket_nghia:
 				continue
 			var ta_v: Variant = t.get("a", "")
 			var tb_v: Variant = t.get("b", "")
@@ -1225,7 +1226,7 @@ func tick_procedural_marriages(
 				if liv_tbl.has(ta) and liv_tbl.has(tb):
 					dao_lu_set[ta] = true
 					dao_lu_set[tb] = true
-			if is_su_do or is_kin:
+			if is_su_do or is_kin or is_ket_nghia:
 				var pk: String = (ta + "|" + tb) if ta < tb else (tb + "|" + ta)
 				blocked_tie_pairs[pk] = true
 				blocked_endpoints[ta] = true

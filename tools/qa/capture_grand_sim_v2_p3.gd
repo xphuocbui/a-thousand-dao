@@ -96,6 +96,10 @@ func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: Str
 	var sect_cols: Dictionary = ms._map.get_sect_realm_colours() if ms._map != null else {}
 	var swatches_checked: int = 0
 	var swatch_mismatches: int = 0
+	var vis_labels: int = 0
+	var collapsed_labels: int = 0
+	var min_lbl_w: float = 9999.0
+	var legend_vis: bool = ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree()
 	if ms._mode_legend != null and is_instance_valid(ms._mode_legend):
 		for nd_sw in ms._mode_legend.find_children("LegendSwatch_*", "PanelContainer", true, false):
 			var sw_p: PanelContainer = nd_sw as PanelContainer
@@ -108,16 +112,57 @@ func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: Str
 				var map_col: Color = sect_cols[eid] as Color
 				if not sw_col.is_equal_approx(map_col):
 					swatch_mismatches += 1
-	var leg_r: Rect2 = (
-		ms._mode_legend.get_global_rect()
-		if (ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree())
-		else Rect2()
-	)
+		if legend_vis:
+			for nd_lbl in ms._mode_legend.find_children("LegendLabel_*", "Label", true, false):
+				var cl: Label = nd_lbl as Label
+				if cl == null or not cl.is_visible_in_tree():
+					continue
+				vis_labels += 1
+				min_lbl_w = minf(min_lbl_w, cl.size.x)
+				if cl.size.x < 20.0:
+					collapsed_labels += 1
+					printerr(
+						"P3_QA_ERR [%s] Collapsed legend label %s ('%s') width=%.1f < 20.0"
+						% [tag, cl.name, cl.text, cl.size.x]
+					)
+	var legend_labels_ok: bool = (not legend_vis) or (vis_labels > 0 and collapsed_labels == 0)
+	if legend_vis and not legend_labels_ok:
+		printerr("P3_QA_ERR [%s] legend_labels_ok=false (vis=%d collapsed=%d)" % [tag, vis_labels, collapsed_labels])
+
+	var gp_hex_set: Dictionary = {}
+	var gp_count: int = 0
+	var live_leg: Array = ms._map.get_strategic_lens_legend() if ms._map != null else []
+	for raw_ge in live_leg:
+		if gp_count >= 6:
+			break
+		if not (raw_ge is Dictionary):
+			continue
+		var gd_e: Dictionary = raw_ge as Dictionary
+		var gpk: String = str(gd_e.get("pin_kind", "")).strip_edges()
+		if gpk == "great_power" or (ms._map != null and ms._map.province_mode() == "sect_realms" and gp_count < 6):
+			var gcol: Color = gd_e.get("color", Color.TRANSPARENT) as Color
+			gp_hex_set[gcol.to_html(false).to_upper()] = true
+			gp_count += 1
+	var gp_colors_unique: bool = gp_count > 0 and gp_hex_set.size() == gp_count
+	if not gp_colors_unique:
+		printerr("P3_QA_ERR [%s] gp_colors_unique=false (unique=%d/%d)" % [tag, gp_hex_set.size(), gp_count])
+
+	var leg_r: Rect2 = ms._mode_legend.get_global_rect() if legend_vis else Rect2()
 	var dr_r: Rect2 = drawer.get_global_rect() if (drawer != null and drawer.is_visible_in_tree()) else Rect2()
 	var drawer_overlap_x: float = maxf(0.0, leg_r.intersection(dr_r).size.x) if (leg_r.size.x > 0.0 and dr_r.size.x > 0.0) else 0.0
 	print(
-		"P3_QA_LEGEND [%s] swatches_checked=%d mismatches=%d leg_rect=%s drawer_overlap_x=%.1f"
-		% [tag, swatches_checked, swatch_mismatches, _fmt_rect(leg_r), drawer_overlap_x]
+		"P3_QA_LEGEND [%s] swatches_checked=%d mismatches=%d vis_labels=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s leg_rect=%s drawer_overlap_x=%.1f"
+		% [
+			tag,
+			swatches_checked,
+			swatch_mismatches,
+			vis_labels,
+			min_lbl_w if vis_labels > 0 else 0.0,
+			str(legend_labels_ok),
+			str(gp_colors_unique),
+			_fmt_rect(leg_r),
+			drawer_overlap_x,
+		]
 	)
 
 
@@ -327,6 +372,7 @@ func _run() -> void:
 			drawer._body_scroll.scroll_vertical = target_y
 			await _frames(3)
 		_audit_cinnabar_confirm(drawer, "p3-04-vi-1080p-seeds")
+		_audit_legend_sync_and_bounds(ms, drawer, "p3-04-vi-1080p-seeds")
 		await _save_shot("p3-04-shatter-confirm-vi-1080p.png")
 
 		# 4b: Also verify Tab 6 Forge rf_shatter_sect Cancel-first cinnabar CTA in VI 1080p

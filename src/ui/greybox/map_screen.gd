@@ -1231,8 +1231,12 @@ func _new_game_with_spec(seed_v: int, spec: Dictionary, locale_code: String = ""
 			and req_preset != StorytellerRules.DEFAULT_PRESET
 			and StorytellerRules.has_preset(req_preset, gd)
 		):
-			s.enable_sandbox_mode()
-			s.god_mode_op("set_storyteller_rules", {"preset": req_preset})
+			var preset_fn := Callable(s, &"set_initial_storyteller_preset")
+			if preset_fn.is_valid():
+				preset_fn.call(req_preset)
+			else:
+				s.enable_sandbox_mode()
+				s.god_mode_op("set_storyteller_rules", {"preset": req_preset})
 	return {"ok": bool(r.get("ok", true)), "session": s, "llm": llm, "result": r}
 
 
@@ -5784,7 +5788,7 @@ func _update_mode_legend(mode: String) -> void:
 			if not _last_grand_sim_lens_legend.is_empty()
 			else (_map.get_strategic_lens_legend() if _map != null else [])
 		)
-		var max_chips: int = 4 if compact_leg else 6
+		var max_chips: int = 6
 		var shown_c: int = 0
 		for raw_le in leg_src:
 			if shown_c >= max_chips:
@@ -5810,8 +5814,10 @@ func _update_mode_legend(mode: String) -> void:
 			var chip_lbl := _W.lbl(g_item, llbl, leg_font_sz, Color("#E8D9B5"))
 			chip_lbl.name = "LegendLabel_%d" % shown_c
 			chip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			chip_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			chip_lbl.clip_text = false
+			chip_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			chip_lbl.set_meta(&"_gsl_leg_chip_lbl", true)
+			TooltipLayer.set_tip(g_item, {"id": "legend_gsl_%s_%d" % [mode, shown_c], "title": llbl})
 			shown_c += 1
 		_mode_legend.visible = (
 			not (_full != null and _full.visible and not _full.is_exiting())
@@ -9835,6 +9841,7 @@ func _layout_bottom_toolbar() -> void:
 				var cl: Label = nd_cl as Label
 				if cl != null and bool(cl.get_meta(&"_gsl_leg_chip_lbl", false)):
 					cl.clip_text = false
+					cl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 					cl.custom_minimum_size.x = 0.0
 					chip_lbls.append(cl)
 			var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
@@ -9846,8 +9853,9 @@ func _layout_bottom_toolbar() -> void:
 					nat_widths.append(nw)
 					nat_lbl_sum += nw
 				var overhead_w: float = maxf(0.0, leg_sz.x - nat_lbl_sum)
-				var lbl_budget: float = maxf(40.0 * float(chip_lbls.size()), avail_leg_w - overhead_w - 6.0)
-				var per_chip_cap: float = maxf(40.0, floorf(lbl_budget / float(chip_lbls.size())))
+				var min_chip_w: float = 28.0
+				var lbl_budget: float = maxf(min_chip_w * float(chip_lbls.size()), avail_leg_w - overhead_w - 6.0)
+				var per_chip_cap: float = maxf(min_chip_w, floorf(lbl_budget / float(chip_lbls.size())))
 				# Two-pass fair allocation: short labels keep their exact width, surplus flows to longer labels.
 				var rem_budget: float = lbl_budget
 				var long_cnt: int = 0
@@ -9856,16 +9864,17 @@ func _layout_bottom_toolbar() -> void:
 						rem_budget -= nw_i
 					else:
 						long_cnt += 1
-				var long_cap: float = maxf(40.0, floorf(rem_budget / float(long_cnt))) if long_cnt > 0 else per_chip_cap
+				var long_cap: float = maxf(min_chip_w, floorf(rem_budget / float(long_cnt))) if long_cnt > 0 else per_chip_cap
 				for i_cl in chip_lbls.size():
 					var cl2: Label = chip_lbls[i_cl]
 					var nw2: float = nat_widths[i_cl]
 					if nw2 > long_cap:
 						cl2.clip_text = true
 						cl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-						cl2.custom_minimum_size.x = long_cap
+						cl2.custom_minimum_size.x = maxf(28.0, long_cap)
 					else:
 						cl2.clip_text = false
+						cl2.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 						cl2.custom_minimum_size.x = 0.0
 				leg_sz = _mode_legend.get_combined_minimum_size()
 			var leg_w: float = clampf(leg_sz.x, 120.0, avail_leg_w)

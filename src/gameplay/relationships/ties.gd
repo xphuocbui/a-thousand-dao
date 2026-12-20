@@ -472,6 +472,14 @@ static func pin_dao_lu(
 				"reason": "master and disciple cannot become đạo lữ",
 				"code": "su_do",
 			}
+	# Strict mutual exclusion: sworn siblings (`ket_nghia`) can NEVER become Dao Companions (`dao_lu`).
+	if has_pin(db, a, b, "ket_nghia"):
+		return {
+			"ok": false,
+			"already_spouses": false,
+			"reason": "sworn siblings cannot become đạo lữ",
+			"code": "ket_nghia",
+		}
 	# Existing identical living pair: idempotent success without double-pinning.
 	if has_pin(db, a, b, "dao_lu"):
 		if pa_alive and pb_alive:
@@ -575,9 +583,24 @@ static func add_pinned(
 	var pb: Dictionary = db.peek_record("people", b)
 	if kind == "companion" and not (bool(pa.get("is_player", false)) or bool(pb.get("is_player", false))):
 		return {"ok": false, "reason": "a companion is the player's"}
+	if kind == "ket_nghia":
+		if (
+			has_pin(db, a, b, "dao_lu")
+			or str(pa.get("spouse_id", "")).strip_edges() == b
+			or str(pb.get("spouse_id", "")).strip_edges() == a
+		):
+			return {"ok": false, "reason": "spouses cannot become sworn siblings"}
 	if kind in ["ket_nghia", "dao_lu"] and not authored and not (notable(gd, db, a) or notable(gd, db, b)):
 		return {"ok": false, "reason": "kết nghĩa and đạo lữ need a notable person"}
 	if kind == "su_do":
+		if not authored and not allow_taboo:
+			if (
+				has_pin(db, a, b, "dao_lu")
+				or has_pin(db, a, b, "ket_nghia")
+				or str(pa.get("spouse_id", "")).strip_edges() == b
+				or str(pb.get("spouse_id", "")).strip_edges() == a
+			):
+				return {"ok": false, "reason": "spouses and sworn siblings cannot become master and disciple"}
 		var m: String = master_of(db, b)
 		if m != "" and m != a:
 			return {"ok": false, "reason": "the disciple has a living master"}

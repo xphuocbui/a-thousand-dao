@@ -72,8 +72,8 @@ const _DEFAULT_CONFIG := {
 	"era_recent_penalty": 0.85,
 	"era_fatigue_max": 0.38,
 	"era_modifier_cap": 0.20,
-	"gdp_baseline": 950000.0,
-	"auc_baseline": 140000.0,
+	"gdp_baseline": 750000.0,
+	"auc_baseline": 110000.0,
 	"great_power_slots": 6,
 	"great_sect_global_cap": 9,
 	"gp_reentry_cooldown_seasons": 40,
@@ -690,10 +690,10 @@ static func evaluate_era_scores(
 			1.5
 		),
 		"demon_tide": clampf(
-			active_crises * 0.36
-			+ collapsing_sects * 0.26
-			+ minf(recent_ruins_10y, 3.0) * 0.16
-			+ demon_war_share * 0.30,
+			minf(active_crises, 2.0) * 0.28
+			+ minf(collapsing_sects, 2.0) * 0.16
+			+ minf(recent_ruins_10y, 3.0) * 0.09
+			+ demon_war_share * 0.34,
 			0.0,
 			1.5
 		),
@@ -732,11 +732,11 @@ static func evaluate_era_scores(
 		for aid in ARCHETYPE_IDS:
 			var bias: float = 0.0
 			if aid == primary_era:
-				bias += 0.28
+				bias += 0.36
 			elif aid == secondary_era:
-				bias += 0.12
+				bias += 0.16
 			var fine_h: int = int(RngUtils.stable_hash("era_seed_fine:%s:%d:%s" % [world_seed, epoch_b, aid]) % 1000)
-			bias += (float(fine_h) / 999.0 - 0.5) * 0.16
+			bias += (float(fine_h) / 999.0 - 0.5) * 0.20
 			raw_idx[aid] = clampf(float(raw_idx[aid]) + bias, 0.0, 1.65)
 
 	# StorytellerRules preset steering (identity at standard 1.0x across all dials):
@@ -1744,7 +1744,7 @@ static func _step_dynamic_age(
 		var eff_cur_score: float = cur_score * (1.0 - fatigue_max * fatigue_t)
 		var margin: float = era_transition_margin(age_years, gd, eff_soft_y)
 		var early_inertia: float = (
-			0.55 * float(eff_soft_y - age_years) / 10.0 if age_years < eff_soft_y else 0.0
+			0.65 * float(eff_soft_y - age_years) / 10.0 if age_years < eff_soft_y else 0.0
 		)
 		if best_score >= maxf(score_floor, eff_cur_score + margin + early_inertia):
 			trigger_reason = "telemetry_shift"

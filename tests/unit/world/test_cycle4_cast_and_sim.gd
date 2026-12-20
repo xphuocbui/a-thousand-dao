@@ -18,6 +18,10 @@ const _TravelMatrix := preload("res://src/gameplay/world/npc_travel_cost_matrix.
 const _WorldPull := preload("res://src/gameplay/world/npc_world_pull.gd")
 const _Prose := preload("res://src/gameplay/world/prose_composer.gd")
 const _Loc := preload("res://src/ui/l10n/loc.gd")
+const _ArcEngine := preload("res://src/gameplay/world/npc_arc_engine.gd")
+const _CastLife := preload("res://src/gameplay/world/cast_life_engine.gd")
+const _DynamicAges := preload("res://src/gameplay/world/dynamic_ages_engine.gd")
+const _Demographics := preload("res://src/gameplay/world/world_ticker_demographics.gd")
 
 
 func after_test() -> void:
@@ -309,7 +313,7 @@ func test_c4b_3_compound_surnames_and_distinct_su_mon_suffix() -> void:
 	assert_eq(str(np.get("surname", "")), "Công Tôn", "forged relic name_parts keeps full compound surname 'Công Tôn'")
 
 	var lin_blood: Dictionary = _Lineages.register_lineage(db, "p_ctd", _Lineages.KIND_BLOOD, "", 1230, "s1", 25.0, true, 0)
-	assert_eq(str(lin_blood.get("name", "")), "Công Tôn", "blood lineage base name uses full compound surname 'Công Tôn'")
+	assert_eq(str(lin_blood.get("name", "")), "Gia Tộc Công Tôn", "blood lineage display name uses 'Gia Tộc' + compound surname 'Công Tôn'")
 	assert_eq(str((lin_blood.get("lineage_parts", {}) as Dictionary).get("surname", "")), "Công Tôn", "blood lineage_parts stores full compound surname")
 
 	# Distinct su_mon lineage suffix: NEVER identical to founder's bare personal name.
@@ -500,3 +504,368 @@ func test_c4b_5_kd_equilibrium_and_save_reload_continue_16_seasons_bit_identical
 
 	live_sess._finish_ratings(false)
 	rel_sess._finish_ratings(false)
+
+
+# ---------------------------------------------------------------------------
+# Cycle 5 — Lane C5-B Verification Tests
+# ---------------------------------------------------------------------------
+
+
+func test_c5b_1_forbidden_bond_stage3_no_false_marriage_and_single_marriage_dedupe_gd_and_cpp() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db := WorldDB.new()
+		db.put("places", {"id": "l1", "name": "Cloud Peak"})
+		db.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "marriage_policy": "open"})
+		db.put("people", _make_person("p_fa", {"name": "Mạc Thanh", "cast_key": "ck_fa", "gender": "male", "age": 26.0, "marital_status": "single"}))
+		db.put("people", _make_person("p_fb", {"name": "Tô Dao", "cast_key": "ck_fb", "gender": "female", "age": 24.0, "marital_status": "single"}))
+		var pa: Dictionary = db.peek_record("people", "p_fa")
+		var pb: Dictionary = db.peek_record("people", "p_fb")
+		var arc := {"arc_id": "arc_fb_1", "family": "forbidden_bond"}
+
+		# Stage 3 sparring duel must NEVER record `dao_lu_bond` memory or `marriage` ledger entry.
+		_ArcEngine._record_arc_memories_and_drift(
+			db, gd, "forbidden_bond", 3, true, false, false, "p_fa", "p_fb",
+			"p_fa", "p_fb", pa, pb, "l1", "ev_s3", 1210, 0, 4840, arc, "", "", false
+		)
+		for pid_chk in ["p_fa", "p_fb"]:
+			for raw_m in Array(db.peek_record("people", pid_chk).get("memories", [])):
+				assert_true(str((raw_m as Dictionary).get("kind", "")) != "dao_lu_bond", "stage 3 forbidden_bond NEVER writes dao_lu_bond (force_gd=%s)" % str(force_gd))
+			for raw_l in Array(db.peek_record("people", pid_chk).get("life_ledger", [])):
+				assert_true(str((raw_l as Dictionary).get("kind", "")) != "marriage", "stage 3 forbidden_bond NEVER writes marriage ledger (force_gd=%s)" % str(force_gd))
+
+		# Stage 4 with tied_dao_lu=false (e.g. marriage eligibility failed) must record arc_climax, NOT dao_lu_bond.
+		_ArcEngine._record_arc_memories_and_drift(
+			db, gd, "forbidden_bond", 4, false, false, false, "", "",
+			"p_fa", "p_fb", pa, pb, "l1", "ev_s4_fail", 1212, 1, 4849, arc, "", "", false
+		)
+		for pid_chk2 in ["p_fa", "p_fb"]:
+			var has_climax: bool = false
+			for raw_m2 in Array(db.peek_record("people", pid_chk2).get("memories", [])):
+				var mk2: String = str((raw_m2 as Dictionary).get("kind", ""))
+				assert_true(mk2 != "dao_lu_bond", "failed stage-4 forbidden_bond NEVER writes dao_lu_bond (force_gd=%s)" % str(force_gd))
+				if mk2 == "arc_climax":
+					has_climax = true
+			assert_true(has_climax, "failed stage-4 forbidden_bond falls back to arc_climax (force_gd=%s)" % str(force_gd))
+
+		# Stage 4 with tied_dao_lu=true records EXACTLY ONE dao_lu_bond & marriage ledger entry per union.
+		_ArcEngine._record_arc_memories_and_drift(
+			db, gd, "forbidden_bond", 4, false, false, false, "", "",
+			"p_fa", "p_fb", pa, pb, "l1", "ev_s4_ok1", 1214, 2, 4858, arc, "", "", true
+		)
+		# Attempt a duplicate marriage memory + ledger entry in a later year with the EXACT same spouse.
+		_ArcEngine._record_arc_memories_and_drift(
+			db, gd, "forbidden_bond", 4, false, false, false, "", "",
+			"p_fa", "p_fb", pa, pb, "l1", "ev_s4_ok2", 1220, 0, 4880, arc, "", "", true
+		)
+		var dup_direct: bool = _Memories.record_memory(
+			db, "p_fa", "dao_lu_bond", "ev_s4_ok3", "mem.dao_lu_bond",
+			{"other_id": "p_fb", "target": "Tô Dao"}, 1225, 1
+		)
+		assert_false(dup_direct, "NpcMemories rejects duplicate dao_lu_bond for same spouse other_id (force_gd=%s)" % str(force_gd))
+		var dl_cnt: int = 0
+		for raw_m3 in Array(db.peek_record("people", "p_fa").get("memories", [])):
+			if str((raw_m3 as Dictionary).get("kind", "")) == "dao_lu_bond":
+				dl_cnt += 1
+		var mar_cnt: int = 0
+		for raw_l3 in Array(db.peek_record("people", "p_fa").get("life_ledger", [])):
+			if str((raw_l3 as Dictionary).get("kind", "")) == "marriage":
+				mar_cnt += 1
+		assert_eq(dl_cnt, 1, "at most ONE dao_lu_bond memory per spouse union (force_gd=%s)" % str(force_gd))
+		assert_eq(mar_cnt, 1, "at most ONE marriage life_ledger entry per spouse union (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c5b_2_ket_nghia_dao_lu_strict_mutual_exclusion_everywhere() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Cloud Peak", "region_id": "r1"})
+	db.put("regions", {"id": "r1", "name": "Central Plains"})
+	db.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "marriage_policy": "open"})
+	db.put("people", _make_person("p_sw_m", {"name": "Trần Hạo", "cast_key": "ck_swm", "gender": "male", "age": 28.0, "marital_status": "single"}))
+	db.put("people", _make_person("p_sw_f", {"name": "Lâm Nguyệt", "cast_key": "ck_swf", "gender": "female", "age": 26.0, "marital_status": "single"}))
+	db.put("people", _make_person("p_sp_m", {"name": "Hàm Nhất Vân", "cast_key": "ck_spm", "gender": "male", "age": 32.0, "marital_status": "single"}))
+	db.put("people", _make_person("p_sp_f", {"name": "Hàn Tĩnh Lan", "cast_key": "ck_spf", "gender": "female", "age": 30.0, "marital_status": "single"}))
+
+	# 1. Ties: ket_nghia blocks dao_lu; dao_lu blocks ket_nghia.
+	assert_true(bool(Ties.add_pinned(gd, db, "p_sw_m", "p_sw_f", "ket_nghia", 4800, true).get("ok", false)), "ket_nghia pinned")
+	var dl_on_kn: Dictionary = Ties.pin_dao_lu(gd, db, "p_sw_m", "p_sw_f", 4804, true)
+	assert_false(bool(dl_on_kn.get("ok", true)), "Ties.pin_dao_lu refuses sworn siblings")
+	assert_eq(str(dl_on_kn.get("code", "")), "ket_nghia", "refusal code is ket_nghia")
+
+	assert_true(bool(Ties.pin_dao_lu(gd, db, "p_sp_m", "p_sp_f", 4800, true).get("ok", false)), "dao_lu pinned")
+	var kn_on_dl: Dictionary = Ties.add_pinned(gd, db, "p_sp_m", "p_sp_f", "ket_nghia", 4804, true)
+	assert_false(bool(kn_on_dl.get("ok", true)), "Ties.add_pinned refuses ket_nghia for spouses")
+
+	# 2. CastLifeEngine: can_pair_marry & _apply_tie_mutation enforce mutual exclusion.
+	var cl_m: Dictionary = _CastLife.can_pair_marry(db, "p_sw_m", "p_sw_f", true)
+	assert_false(bool(cl_m.get("ok", true)), "CastLifeEngine.can_pair_marry refuses ket_nghia pair")
+	assert_eq(str(cl_m.get("reason", "")), "ket_nghia", "CastLifeEngine refusal reason is ket_nghia")
+	_CastLife._apply_tie_mutation(gd, db, "p_sp_m", "p_sp_f", {"kind": "ket_nghia"}, 4808, {"kind": "test"}, false)
+	assert_false(Ties.has_pin(db, "p_sp_m", "p_sp_f", "ket_nghia"), "CastLifeEngine._apply_tie_mutation never adds ket_nghia to spouses")
+
+	# 3. NpcArcEngine: _can_pair_romance_fast & _apply_stage_tie_effect enforce mutual exclusion.
+	var ppl: Dictionary = db.table_view("people")
+	var sects: Dictionary = db.table_view("sects")
+	assert_false(_ArcEngine._can_pair_romance_fast(db, sects, ppl["p_sw_m"], ppl["p_sw_f"], "p_sw_m", "p_sw_f", true), "NpcArcEngine blocks romance for ket_nghia pair")
+	var tq_arc: Array = [[]]
+	assert_false(_ArcEngine._apply_stage_tie_effect(db, gd, ppl, sects, "dao_lu", "p_sw_m", "p_sw_f", "ev_a1", 4810, "", tq_arc, ppl["p_sw_m"], ppl["p_sw_f"]), "arc dao_lu refused for ket_nghia")
+	assert_false(_ArcEngine._apply_stage_tie_effect(db, gd, ppl, sects, "ket_nghia", "p_sp_m", "p_sp_f", "ev_a2", 4810, "", tq_arc, ppl["p_sp_m"], ppl["p_sp_f"]), "arc ket_nghia refused for dao_lu")
+	assert_eq((tq_arc[0] as Array).size(), 0, "zero invalid tie changes enqueued by NpcArcEngine")
+
+	# 4. WorldTickerDemographics.tick_procedural_marriages (Native C++ AND Forced-GDScript): sworn siblings NEVER marry!
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db_d := WorldDB.new()
+		db_d.put("places", {"id": "l1", "name": "Cloud Peak", "region_id": "r1"})
+		db_d.put("regions", {"id": "r1", "name": "Central Plains"})
+		db_d.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "marriage_policy": "open"})
+		db_d.put("people", _make_person("p_dm", {"name": "Lý Minh", "gender": "male", "age": 28.0, "marital_status": "single"}))
+		db_d.put("people", _make_person("p_df", {"name": "Tô Liên", "gender": "female", "age": 26.0, "marital_status": "single"}))
+		Ties.add_pinned(gd, db_d, "p_dm", "p_df", "ket_nghia", 4800, true)
+		var demo = _Demographics.new(gd, db_d, null)
+		demo.tick_procedural_marriages(1205, 0, "c5b_demo", null, 5)
+		assert_false(Ties.has_pin(db_d, "p_dm", "p_df", "dao_lu"), "tick_procedural_marriages never marries ket_nghia pair (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+
+	# 5. cast_life_events.json: sworn-oath scenarios include `not_pinned:dao_lu`.
+	var cl_json: Dictionary = gd.file("cast_life_events")
+	var checked_sc: int = 0
+	for raw_sc in Array(cl_json.get("scenarios", [])):
+		if not (raw_sc is Dictionary):
+			continue
+		var sc: Dictionary = raw_sc as Dictionary
+		var sc_id: String = str(sc.get("id", ""))
+		if sc_id in ["cl_bnd_01", "cl_bnd_02", "cl_a7_53"]:
+			var actors: Array = Array(sc.get("actors", []))
+			assert_true(actors.size() >= 2, "%s has >= 2 actors" % sc_id)
+			var ttf: String = str((actors[1] as Dictionary).get("tie_to_first", ""))
+			assert_true(ttf.contains("not_pinned:dao_lu"), "%s actor b excludes dao_lu (got '%s')" % [sc_id, ttf])
+			checked_sc += 1
+	assert_eq(checked_sc, 3, "verified not_pinned:dao_lu on cl_bnd_01, cl_bnd_02, cl_a7_53")
+
+
+func test_c5b_3_spouses_and_sworn_siblings_blocked_from_su_do_protege_gd_and_cpp() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db := WorldDB.new()
+		db.put("places", {"id": "l1", "name": "Cloud Peak", "region_id": "r1"})
+		db.put("regions", {"id": "r1", "name": "Central Plains"})
+		db.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "marriage_policy": "open"})
+		db.put("people", _make_person("p_master", {"name": "Hàm Nhất Vân", "cast_key": "ck_m", "realm_index": 3, "age": 55.0}))
+		db.put("people", _make_person("p_wife", {"name": "Hàn Tĩnh Lan", "cast_key": "ck_w", "realm_index": 1, "age": 24.0}))
+		db.put("people", _make_person("p_spid", {"name": "Tô Dao", "realm_index": 1, "age": 23.0, "spouse_id": "p_master"}))
+		db.put("people", _make_person("p_bro", {"name": "Mạc Thanh", "cast_key": "ck_b", "realm_index": 1, "age": 22.0}))
+		Ties.pin_dao_lu(gd, db, "p_master", "p_wife", 4800, true)
+		Ties.add_pinned(gd, db, "p_master", "p_bro", "ket_nghia", 4800, true)
+
+		var master: Dictionary = db.peek_record("people", "p_master")
+		assert_false(_Milestones._is_valid_protege_candidate(db, "p_master", master, "p_wife"), "dao_lu spouse rejected as protégé (force_gd=%s)" % str(force_gd))
+		assert_false(_Milestones._is_valid_protege_candidate(db, "p_master", master, "p_spid"), "spouse_id partner rejected as protégé (force_gd=%s)" % str(force_gd))
+		assert_false(_Milestones._is_valid_protege_candidate(db, "p_master", master, "p_bro"), "ket_nghia sworn sibling rejected as protégé (force_gd=%s)" % str(force_gd))
+		assert_false(bool(Ties.add_pinned(gd, db, "p_master", "p_wife", "su_do", 4804, false).get("ok", true)), "Ties.add_pinned blocks non-authored su_do on dao_lu spouse")
+		assert_false(bool(Ties.add_pinned(gd, db, "p_master", "p_bro", "su_do", 4804, false).get("ok", true)), "Ties.add_pinned blocks non-authored su_do on ket_nghia sibling")
+
+		# With ONLY spouses/sworn siblings in sect/location, _find_protege_candidate must return "".
+		var r_none := RandomNumberGenerator.new()
+		r_none.seed = 777
+		assert_eq(_Milestones._find_protege_candidate(db, "p_master", master, r_none, {}), "", "no spouse or sworn sibling picked as protégé (force_gd=%s)" % str(force_gd))
+
+		# Add one unrelated junior: must pick ONLY the unrelated junior.
+		db.put("people", _make_person("p_jr", {"name": "Tiểu Lý", "realm_index": 1, "age": 19.0}))
+		assert_true(_Milestones._is_valid_protege_candidate(db, "p_master", master, "p_jr"), "unrelated junior accepted as protégé")
+		var r_pick := RandomNumberGenerator.new()
+		r_pick.seed = 777
+		assert_eq(_Milestones._find_protege_candidate(db, "p_master", master, r_pick, {}), "p_jr", "picks unrelated junior over spouses/sworn siblings (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c5b_4_blood_lineage_clan_suffix_and_no_doubled_vi_relic_syllable() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	# 1. Blood lineage display suffix (VI "Gia Tộc {surname}" & EN "{surname} Clan").
+	assert_eq(_Lineages.format_blood_name("Vưu", "vi"), "Gia Tộc Vưu", "VI blood lineage adds 'Gia Tộc' prefix")
+	assert_eq(_Lineages.format_blood_name("Vưu", "en"), "Vưu Clan", "EN blood lineage adds 'Clan' suffix")
+	assert_eq(_Lineages.format_blood_name("Gia Tộc Vưu", "vi"), "Gia Tộc Vưu", "already-prefixed VI blood lineage not doubled")
+	assert_eq(_Lineages.format_blood_name("Vưu Clan", "en"), "Vưu Clan", "already-suffixed EN blood lineage not doubled")
+
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db.put("sects", {"id": "s1", "name": "Thiên Xu Tông"})
+	db.put("people", _make_person("p_vuu", {"name": "Vưu Thanh Phong", "cast_key": "ck_vuu", "realm_index": 3}))
+	var lin_v: Dictionary = _Lineages.register_lineage(db, "p_vuu", _Lineages.KIND_BLOOD, "", 1220, "s1", 25.0, true, 0)
+	assert_eq(str(lin_v.get("name", "")), "Gia Tộc Vưu", "registered blood lineage name is 'Gia Tộc Vưu', never bare 'Vưu'")
+
+	# 2. Exhaustive check: ZERO doubled VI syllables across ALL 12x12x8 forged relic/art combinations!
+	var l10n_cfg: Dictionary = gd.file("localization") if gd.registry.has_file("localization") else {}
+	var loc_vi := _Loc.new(l10n_cfg, TranslationDomain.new())
+	loc_vi.bind_game_data(gd)
+	loc_vi.set_locale("vi")
+	var vi_records: Dictionary = gd.l10n_records("prose_composer", "vi") if gd.has_method("l10n_records") else {}
+	if vi_records.is_empty():
+		var f_vi := FileAccess.open("res://assets/data/l10n/vi/prose_composer.json", FileAccess.READ)
+		if f_vi != null:
+			var parsed_vi: Variant = JSON.parse_string(f_vi.get_as_text())
+			if parsed_vi is Dictionary:
+				vi_records = (parsed_vi as Dictionary).get("records", parsed_vi) as Dictionary
+
+	# Specifically verify the audited collision `p=1 ("Thanh")` + `c=4 ("Thanh Đồng")` + `s=6 ("Bảo Tháp")` for "Vưu".
+	var p_clean_thanh: int = _Milestones._avoid_doubled_prefix_idx(true, "Vưu", 1, 4, 6)
+	assert_true(p_clean_thanh != 1, "Thanh + Thanh Đồng relic prefix shifted away from p=1 (got %d)" % p_clean_thanh)
+	if not vi_records.is_empty():
+		for sn in ["Vưu", "Thanh", "Huyền Minh", "Bạch"]:
+			for is_rel in [true, false]:
+				var k_str: String = "relic" if is_rel else "art"
+				for p_i in 12:
+					for c_i in 12:
+						for s_i in 8:
+							var p_ok: int = _Milestones._avoid_doubled_prefix_idx(is_rel, sn, p_i, c_i, s_i)
+							var rendered: String = _Prose._resolve_name_parts(vi_records, {"p": p_ok, "c": c_i, "s": s_i, "k": k_str, "surname": sn})
+							var toks: PackedStringArray = rendered.to_lower().split(" ", false)
+							for ti in range(1, toks.size()):
+								assert_true(
+									toks[ti] != toks[ti - 1],
+									"no doubled consecutive VI syllable in '%s' (sn=%s k=%s p=%d->%d c=%d s=%d)" % [rendered, sn, k_str, p_i, p_ok, c_i, s_i]
+								)
+
+
+func test_c5b_5_second_era_diversity_kd_nudge_non_sandbox_preset_and_story_catastrophe_filter() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	# 1. KD equilibrium nudge verified (`1.39 -> 1.42`).
+	var mults: Array = gd.dynamic_ages().get("npc_gate_base_mult", []) as Array
+	assert_near(float(mults[1]), 1.42, 1e-6, "KD breakthrough gate multiplier nudged to 1.42")
+
+	# 2. Realistic live Y1230-1245 telemetry: Era #2 must branch across >= 4 distinct archetypes across seeds
+	#    (NOT collapse 8/9 into demon_tide!).
+	var live_y1235_tel := {
+		"active_wars": 1,
+		"recent_wars_5y": 2,
+		"deaths_viol_4s": 14,
+		"hegemony_ratio": 1.25,
+		"living_ht": 4,
+		"living_na": 38,
+		"high_bt_4s": 2,
+		"gdp_turnover": 520000.0,
+		"auction_vol": 72000.0,
+		"active_crises": 1,
+		"collapsing_sects": 2,
+		"recent_ruins_10y": 2,
+		"total_ruins": 4,
+		"demon_war_share": 0.25,
+		"avg_qi_ratio": 0.96,
+		"avg_price_idx": 1.05,
+		"pact_count": 3,
+		"commons_min_cover": 2.4,
+		"qi_tide_ebb": 0.15,
+		"qi_tide_surge": 0.15,
+		"epoch_bucket": 1,
+	}
+	var era2_winners: Dictionary = {}
+	var demon_wins: int = 0
+	for s_i in [11, 23, 37, 41, 53, 67, 79, 89, 101, 131, 149, 173]:
+		var t_seed: Dictionary = live_y1235_tel.duplicate(true)
+		t_seed["world_seed"] = str(s_i)
+		var sc: Dictionary = _DynamicAges.evaluate_era_scores(t_seed, "", gd)
+		var win_aid: String = ""
+		var best_v: float = -INF
+		for aid in _DynamicAges.ARCHETYPE_IDS:
+			if aid == "great_compact":
+				continue
+			if float(sc[aid]) > best_v:
+				best_v = float(sc[aid])
+				win_aid = aid
+		era2_winners[win_aid] = int(era2_winners.get(win_aid, 0)) + 1
+		if win_aid == "demon_tide":
+			demon_wins += 1
+	assert_true(era2_winners.size() >= 4, "Era #2 genuinely branches across >= 4 archetypes under live Y1235 telemetry (got %s)" % str(era2_winners))
+	assert_true(demon_wins <= 5, "demon_tide no longer dominates Era #2 across standard seeds (got %d/12: %s)" % [demon_wins, str(era2_winners)])
+
+	# 3. set_initial_storyteller_preset: non-sandbox at startup (season <= 4), rejects invalid & post-startup.
+	var tree: DaoDoTree = DaoDoTree.load_map(gd)
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var sess := GameSession.new(gd, llm, tree)
+	sess.ratings_background = false
+	assert_true(bool(sess.new_game(11, {}, null, "observer").get("ok", false)), "observer new_game ok")
+	assert_false(sess.is_sandbox_mode(), "observer starts non-sandbox")
+
+	var bad_p: Dictionary = sess.set_initial_storyteller_preset("nonexistent_preset")
+	assert_false(bool(bad_p.get("ok", true)), "invalid preset rejected")
+	assert_eq(str(bad_p.get("reason", "")), "invalid_preset", "invalid preset error reason")
+	assert_false(sess.is_sandbox_mode(), "failed preset leaves sandbox_mode=false")
+
+	var ok_p: Dictionary = sess.set_initial_storyteller_preset("peaceful_dao")
+	assert_true(bool(ok_p.get("ok", false)), "peaceful_dao applied cleanly at startup")
+	assert_eq(str(sess.storyteller_rules().get("preset", "")), "peaceful_dao", "storyteller preset persisted")
+	assert_false(sess.is_sandbox_mode(), "set_initial_storyteller_preset NEVER enables sandbox mode")
+	assert_false(sess.cheated, "set_initial_storyteller_preset NEVER sets cheated=true")
+	assert_eq(sess.get_session_mode(), GameSession.MODE_OBSERVER_READONLY, "remains OBSERVER_READONLY")
+
+	# 4. Story auto-pause `major_catastrophes_only`: suppresses minor cycles, pauses on catastrophes & age shifts.
+	var ev_minor_sr := {"id": "e_sr", "year": 1205, "season": 0, "type": "evergreen_secret_realm", "people": [], "places": [], "data": {}}
+	var ev_minor_tourn := {"id": "e_tn", "year": 1205, "season": 0, "type": "evergreen_sect_tournament", "people": [], "places": [], "data": {}}
+	var ev_cat_bt := {"id": "e_bt", "year": 1205, "season": 0, "type": "evergreen_beast_tide", "people": [], "places": [], "data": {"mode": "demonic_incursion"}}
+	var ev_era_s := {"id": "e_era", "year": 1240, "season": 0, "type": "dynamic_era_shift", "people": [], "places": [], "data": {"era_id": "golden_trade"}}
+
+	var ap_minor: Dictionary = sess._collect_observer_auto_pause([ev_minor_sr, ev_minor_tourn], {"preset": "story"}, {}, sess.season_index())
+	assert_false(bool(ap_minor.get("pause_triggered", true)), "story preset does NOT pause on routine secret_realm/tournament cycles")
+	var ap_cat: Dictionary = sess._collect_observer_auto_pause([ev_cat_bt], {"preset": "story"}, {}, sess.season_index())
+	assert_true(bool(ap_cat.get("pause_triggered", false)), "story preset DOES pause on beast_tide / demonic_incursion catastrophe")
+	var ap_era: Dictionary = sess._collect_observer_auto_pause([ev_era_s], {"preset": "story"}, {}, sess.season_index())
+	assert_true(bool(ap_era.get("pause_triggered", false)), "story preset DOES pause on dynamic_era_shift")
+	var ap_all: Dictionary = sess._collect_observer_auto_pause([ev_minor_sr], {"preset": "everything"}, {}, sess.season_index())
+	assert_true(bool(ap_all.get("pause_triggered", false)), "everything preset still pauses on secret_realm cycle")
+
+	# 5. Advance 5 seasons -> startup window closes (`startup_window_closed`).
+	for _s in 5:
+		sess.observer_step("10x", {"preset": "quiet"}, {})
+	var late_p: Dictionary = sess.set_initial_storyteller_preset("cataclysmic_chaos")
+	assert_false(bool(late_p.get("ok", true)), "set_initial_storyteller_preset rejected after season > 4")
+	assert_eq(str(late_p.get("reason", "")), "startup_window_closed", "late call error reason is startup_window_closed")
+
+	# 6. _canonicalize_for_hash: compacted dead stub with default keys hashes bit-identically to V3-stripped stub.
+	var stub_mem := {
+		"id": "p_dead_1",
+		"name": "Cổ Nhân",
+		"alive": false,
+		"compacted": true,
+		"death_year": 1260,
+		"realm_index": 2,
+		"level": 21,
+		"ever_joined_sect": false,
+		"is_beast": false,
+		"aged_old": false,
+		"is_player": false,
+		"sealing_exhaustion_seasons": 0,
+		"attitude": 0,
+		"parent_id": "",
+		"master_id": "",
+		"co_parent_id": "",
+		"dao_lineage_id": "",
+		"nickname": "",
+		"location_id": "",
+		"sect_id": "",
+		"sect_rank": "",
+		"sealing_job": null,
+		"techniques": {},
+		"memories": [],
+		"life_ledger": [],
+		"pill_uses": {},
+		"breakthrough_ages": {},
+	}
+	var stub_v3 := {
+		"id": "p_dead_1",
+		"name": "Cổ Nhân",
+		"alive": false,
+		"compacted": true,
+		"death_year": 1260,
+		"realm_index": 2,
+	}
+	assert_eq(
+		GameSession.compute_dict_state_hash({"people": {"p_dead_1": stub_mem}}),
+		GameSession.compute_dict_state_hash({"people": {"p_dead_1": stub_v3}}),
+		"dead-stub default compacted keys canonicalize bit-identically to V3-stripped stub"
+	)
+
+	sess._finish_ratings(false)
