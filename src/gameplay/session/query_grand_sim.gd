@@ -1051,7 +1051,11 @@ static func map_lens_data(s: GameSession, lens_id: String, opts: Dictionary = {}
 	var provider: Object = _QCommon._active_l10n_provider(loc_opt if loc_opt is Object else null)
 	var locale_code: String = _resolve_locale(opts, provider)
 	var is_vi: bool = locale_code.begins_with("vi")
-	var is_cb: bool = bool(opts.get("colorblind", opts.get("cb", false)))
+	var is_cb: bool = (
+		bool(opts.get("colorblind", false))
+		or bool(opts.get("colourblind", false))
+		or bool(opts.get("cb", false))
+	)
 
 	var cache: Dictionary = _session_cache(s)
 	var lens_cache: Dictionary = cache["lenses"] as Dictionary
@@ -1425,7 +1429,7 @@ static func _build_lens_titans_relics(
 		var pid: String = str(p.get("id", ""))
 		var pname: String = str(p.get("name", pid))
 		if r_idx >= 4:
-			_merge_lens_pin(places_out, pl_id, _lens_color("#D48A1E", "#E69F00", is_cb), 1.0, "ht_titan", pid, pname, 4)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#C4451C", "#D55E00", is_cb), 1.0, "ht_titan", pid, pname, 4)
 		else:
 			_merge_lens_pin(places_out, pl_id, _lens_color("#6E4898", "#CC79A7", is_cb), 0.75, "na_titan", pid, pname, 2)
 
@@ -1459,7 +1463,12 @@ static func _build_lens_titans_relics(
 			iname = str(it.get("name", it.get("named", iid))).strip_edges()
 		var r_prio: int = 3 if is_unowned_lure else 1
 		var r_score: float = 0.9 if is_unowned_lure else 0.65
-		_merge_lens_pin(places_out, pl_r, _lens_color("#1E8E68", "#009E73", is_cb), r_score, "relic", iid, iname, r_prio)
+		var r_tint: Color = (
+			_lens_color("#0096A6", "#56B4E9", is_cb)
+			if is_unowned_lure
+			else _lens_color("#D4A017", "#E69F00", is_cb)
+		)
+		_merge_lens_pin(places_out, pl_r, r_tint, r_score, "relic", iid, iname, r_prio)
 
 	for k in places_out:
 		(places_out[k] as Dictionary).erase("_prio")
@@ -1471,8 +1480,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.soul_formation_titan", "Deity Transformation Titan", "Hóa Thần Cự Phách"
 			),
 			"label_key": "ui.map_lens.legend.soul_formation_titan",
-			"color": _lens_color("#D48A1E", "#E69F00", is_cb),
-			"cb_color": Color("#E69F00"),
+			"color": _lens_color("#C4451C", "#D55E00", is_cb),
+			"cb_color": Color("#D55E00"),
 			"pin_kind": "ht_titan",
 		},
 		{
@@ -1491,8 +1500,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.legendary_relic", "Legendary Relic", "Chí Bảo Truyền Thế"
 			),
 			"label_key": "ui.map_lens.legend.legendary_relic",
-			"color": _lens_color("#1E8E68", "#009E73", is_cb),
-			"cb_color": Color("#009E73"),
+			"color": _lens_color("#D4A017", "#E69F00", is_cb),
+			"cb_color": Color("#E69F00"),
 			"pin_kind": "relic",
 		},
 		{
@@ -1501,8 +1510,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.relic_lure", "Relic Lure", "Mồi Nhử Bảo Vật"
 			),
 			"label_key": "ui.map_lens.legend.relic_lure",
-			"color": _lens_color("#1E8E68", "#009E73", is_cb),
-			"cb_color": Color("#009E73"),
+			"color": _lens_color("#0096A6", "#56B4E9", is_cb),
+			"cb_color": Color("#56B4E9"),
 			"pin_kind": "relic_lure",
 		},
 	]

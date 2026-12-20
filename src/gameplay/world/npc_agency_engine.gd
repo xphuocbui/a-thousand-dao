@@ -146,6 +146,86 @@ const _GK_TRADE_OR_AUCTION: int = 8
 const _GK_SEEK_MASTER_OR_DAO_LU: int = 9
 const _GK_CULTIVATE_DILIGENTLY: int = 10
 
+## Marital statuses permanently barred from rolling the `seek_master_or_dao_lu` ("Seeking Dao Bond")
+## marriage/bond goal, mirroring `InteractionRules.DUAL_CULT_MARITAL_BLOCKS` & `npc_colocation_resolver.gd`.
+const _DAO_BOND_MARITAL_BLOCKS := {
+	"vowed_widow": true,
+	"vowed": true,
+	"solitary": true,
+}
+
+
+## Returns `true` when [param p] carries a fidelity/celibacy/solitary vow (`vowed_widow`, `vowed`,
+## `solitary`) that permanently bars rolling the `"seek_master_or_dao_lu"` ("Seeking Dao Bond") goal.
+static func is_dao_bond_blocked_for_person(p: Dictionary) -> bool:
+	var ms_v: Variant = p.get("marital_status", null)
+	if ms_v != null:
+		var ms: String = (
+			(ms_v as String).strip_edges().to_lower()
+			if ms_v is String
+			else str(ms_v).strip_edges().to_lower()
+		)
+		if _DAO_BOND_MARITAL_BLOCKS.has(ms):
+			return true
+	if bool(p.get("vowed_widow", false)):
+		return true
+	return false
+
+
+## Strips any `seek_master_or_dao_lu` / `court_dao_companion` active ambition or travel from
+## living vow-blocked characters (e.g. `vowed_widow`) after native cached evaluation commits.
+static func _sanitize_vowed_dao_bond_goals(db: WorldDB) -> void:
+	if db == null:
+		return
+	var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
+	for raw_p in living_src:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not p.has("marital_status") and not p.has("vowed_widow"):
+			continue
+		if not is_dao_bond_blocked_for_person(p):
+			continue
+		var ag_v: Variant = p.get("agent", null)
+		if not (ag_v is Dictionary):
+			continue
+		var ag: Dictionary = ag_v as Dictionary
+		var changed: bool = false
+		var clear_travel: bool = false
+		var ambs_v: Variant = ag.get("ambitions", null)
+		var kept_ambs: Array = []
+		if ambs_v is Array:
+			for raw_a in ambs_v as Array:
+				if raw_a is Dictionary:
+					var aid: String = str((raw_a as Dictionary).get("id", "")).strip_edges()
+					if aid == "seek_master_or_dao_lu" or aid == "court_dao_companion":
+						changed = true
+						continue
+				kept_ambs.append(raw_a)
+		var tr_v: Variant = ag.get("travel", null)
+		if tr_v is Dictionary:
+			var tgid: String = str((tr_v as Dictionary).get("goal_id", "")).strip_edges()
+			if tgid == "seek_master_or_dao_lu" or tgid == "court_dao_companion":
+				changed = true
+				clear_travel = true
+		if not changed:
+			continue
+		var pid: String = str(p.get("id", "")).strip_edges()
+		if pid == "":
+			continue
+		var next_ag: Dictionary = ag.duplicate(false)
+		if kept_ambs.is_empty():
+			next_ag.erase("ambitions")
+		else:
+			next_ag["ambitions"] = kept_ambs
+		if clear_travel:
+			next_ag.erase("travel")
+			_TravelResolver.clear_travel(db, pid)
+		var arc_id: String = str(next_ag.get("arc_id", "")).strip_edges()
+		if not next_ag.has("travel") and kept_ambs.is_empty():
+			next_ag["state"] = STATE_IN_ARC if arc_id != "" else STATE_IDLE
+		db.set_person_agent_raw(pid, next_ag)
+
 ## Per-db transient cache (currently kept lightweight and evicted cleanly via [method evict_db_cache]).
 static var _db_caches: Dictionary = {}
 ## Pure immutable cache of `pid -> agent_phase_id(pid)` (depends strictly on `pid` string, never DB state).
@@ -1707,6 +1787,7 @@ static func tick_season(
 		if up_pid != "":
 			promote_agent(db, up_pid, 1, abs_season, false)
 	var coloc_us: int = Time.get_ticks_usec() - t_col0
+	_sanitize_vowed_dao_bond_goals(db)
 
 	# Step 5: Emergent Multi-Stage NPC Arcs (EPIC-NA-02 Story 4.1 — NpcArcEngine).
 	# Skip organic seeding on degenerate <= 1-place synthetic agency fixtures with zero existing arcs.

@@ -234,14 +234,132 @@ const _NOISY_TIE_END_REASONS := {
 }
 
 
-## Classifies any WorldDB event or chronicle row into its canonical importance tier (`Backlog #2`):
+static func _extract_any_realm_index(ev_data: Dictionary, p_slots: Dictionary) -> int:
+	for raw_v in [
+		ev_data.get("realm_index", null),
+		ev_data.get("realm", null),
+		ev_data.get("to_realm", null),
+		p_slots.get("realm_index", null),
+		p_slots.get("realm", null),
+	]:
+		if raw_v == null:
+			continue
+		if raw_v is int or raw_v is float:
+			return int(raw_v)
+		var s: String = str(raw_v).strip_edges()
+		if s.is_empty():
+			continue
+		if s.is_valid_int():
+			return s.to_int()
+		var parsed: int = _parse_historical_realm_index(s, -1)
+		if parsed >= 0:
+			return parsed
+	return -1
+
+
+static func _is_peaceful_old_age_death(ev: Dictionary, ev_type: String, ev_data: Dictionary) -> bool:
+	if ev_type in ["tribulation_death", "execution", "divine_death", "ht_fallen", "tick_duel_kill"]:
+		return false
+	if not (ev_type in ["tick_death", "death", "npc_agency_death"]):
+		return false
+	if (
+		not str(ev_data.get("killer_id", "")).strip_edges().is_empty()
+		or bool(ev_data.get("violent", false))
+		or bool(ev_data.get("lethal", false))
+	):
+		return false
+	var cause_s: String = str(ev_data.get("death_cause", ev_data.get("cause", ""))).strip_edges().to_lower()
+	if cause_s != "":
+		if (
+			cause_s in ["duel", "combat", "slain", "murder", "assassination", "tribulation", "war", "execution", "qi_deviation", "backlash", "beast"]
+			or cause_s.contains("tử trận")
+			or cause_s.contains("kiếp")
+			or cause_s.contains("sát")
+		):
+			return false
+	return true
+
+
+## Returns true if the event involves a Nascent Soul+ (`realm_index >= 3`) titan or a Great Sect Master
+## (when [param titan_or_great_leader_only] is true), or additionally Special Cast / any Sect Leader
+## (when [param titan_or_great_leader_only] is false). Pure read-only.
+static func _event_involves_notable_figure(
+	ev: Dictionary, ev_data: Dictionary, p_slots: Dictionary, db: WorldDB, titan_or_great_leader_only: bool
+) -> bool:
+	var r_hint: int = _extract_any_realm_index(ev_data, p_slots)
+	if r_hint >= 3:
+		return true
+	if bool(ev_data.get("is_great_sect_leader", false)):
+		return true
+	if not titan_or_great_leader_only:
+		if (
+			bool(ev_data.get("is_cast", false))
+			or not str(ev_data.get("cast_key", "")).strip_edges().is_empty()
+			or bool(ev_data.get("is_sect_leader", false))
+			or str(ev_data.get("sect_rank", "")).strip_edges().to_lower() in ["leader", "head", "sect_head"]
+		):
+			return true
+	if db == null:
+		return false
+	var pids: Array[String] = []
+	for raw_p in Array(ev.get("people", [])):
+		var ps: String = str(raw_p).strip_edges()
+		if ps != "" and not pids.has(ps):
+			pids.append(ps)
+	for pk in ["a", "b", "person_id", "actor_id", "target_id"]:
+		var pv: String = str(ev_data.get(pk, p_slots.get(pk, ""))).strip_edges()
+		if pv != "" and not pids.has(pv):
+			pids.append(pv)
+	for pid in pids:
+		var prec: Dictionary = db.peek_record("people", pid)
+		if prec.is_empty():
+			continue
+		if int(prec.get("realm_index", 0)) >= 3:
+			return true
+		var sid: String = str(prec.get("sect_id", "")).strip_edges()
+		var srank: String = str(prec.get("sect_rank", "")).strip_edges().to_lower()
+		var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
+		var is_leader: bool = (
+			srank in ["leader", "head", "sect_head"]
+			or (not srec.is_empty() and str(srec.get("leader_id", "")) == pid)
+		)
+		if is_leader:
+			if not titan_or_great_leader_only:
+				return true
+			if not srec.is_empty() and str(srec.get("kind", "")).strip_edges().to_lower() == "great":
+				return true
+		if not titan_or_great_leader_only:
+			if not str(prec.get("cast_key", "")).strip_edges().is_empty() or bool(prec.get("fixed", false)):
+				return true
+	return false
+
+
+static func _is_excluded_from_continental_headlines(ev: Dictionary, db: WorldDB = null) -> bool:
+	if ev.is_empty():
+		return true
+	if _is_noisy_faded_tie_end(ev):
+		return true
+	var ev_type: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var prose: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
+	var p_slots: Dictionary = prose.get("slots", {}) as Dictionary if prose.get("slots") is Dictionary else {}
+	if ev_type == "tie_end":
+		return not _event_involves_notable_figure(ev, ev_data, p_slots, db, true)
+	if _is_peaceful_old_age_death(ev, ev_type, ev_data):
+		return not _event_involves_notable_figure(ev, ev_data, p_slots, db, false)
+	return false
+
+
+## Classifies any WorldDB event or chronicle row into its canonical importance tier (`Backlog #2`,
+## Cycle 4 C4-C):
 ## - `4` = Continental Macro (`dynamic_era_shift`, `great_power_shift`, `ruin_formed`, `ruin_deepened`,
 ##         `sect_shattered`, `sect_schism`, `war_declared`, `war_ended`, `ht_ascended`, `ht_fallen`, etc.)
 ## - `3` = Major Drama (`arc_climax`, `betrayal`, `mentor_betrayal`, `duel_lethal`, `relic_forged`,
-##         `relic_claimed`, `lineage_founded`, `elder_coup`, `divine_*`, lethal/upset duels, NA breakthrough)
-## - `2` = Notable Cast (`breakthrough >= KD`, `milestone_climax`, `marriage`, `sworn_bond`, arc beats, etc.)
-## - `1` = Routine (friendly chat, non-lethal spar, minor trade, `tie_end`/faded decay, routine ticks)
-static func event_importance_tier(ev: Dictionary) -> int:
+##         `relic_claimed`, `lineage_founded`, `elder_coup`, `divine_*`, lethal/upset duels, NA breakthrough/death)
+## - `2` = Notable Cast (`breakthrough >= KD`, `milestone_climax`, `marriage`, `sworn_bond`, Special Cast /
+##         Sect Leader / violent deaths, Great Sect Master / Nascent Soul+ `tie_end`, arc beats, etc.)
+## - `1` = Routine (friendly chat, non-lethal spar, minor trade, routine `tie_end`, low-tier peaceful old-age deaths)
+static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 	if ev.is_empty():
 		return 1
 	var ev_type: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
@@ -266,7 +384,18 @@ static func event_importance_tier(ev: Dictionary) -> int:
 	var realm_i: int = _extract_event_realm(ev_type, ev_data)
 	if realm_i >= 4:
 		return 4
-	if _DEATH_EVENT_TYPES.has(ev_type) and int(ev_data.get("realm_index", p_slots.get("realm", 0))) >= 4:
+	var death_realm: int = _extract_any_realm_index(ev_data, p_slots) if _DEATH_EVENT_TYPES.has(ev_type) else -1
+	if _DEATH_EVENT_TYPES.has(ev_type) and death_realm < 0 and db != null:
+		var dp_id: String = str(ev_data.get("a", ev_data.get("person_id", ""))).strip_edges()
+		if dp_id == "":
+			var dppl: Array = Array(ev.get("people", []))
+			if not dppl.is_empty():
+				dp_id = str(dppl[0]).strip_edges()
+		if dp_id != "":
+			var dprec: Dictionary = db.peek_record("people", dp_id)
+			if not dprec.is_empty():
+				death_realm = int(dprec.get("realm_index", 0))
+	if _DEATH_EVENT_TYPES.has(ev_type) and death_realm >= 4:
 		return 4
 
 	# Tier 3: Major Drama
@@ -288,18 +417,24 @@ static func event_importance_tier(ev: Dictionary) -> int:
 	if comp_id in ["milestone_outcome", "milestone_complete"] or ev_type == "milestone_outcome":
 		if outcome in ["forged_art", "forged_relic", "usurped_elder", "usurped", "founded_clan", "avenged_kin", "claimed_elder_seat", "grand_concoction", "holy_pilgrimage"]:
 			return 3
-	if realm_i >= 3:
+	if realm_i >= 3 or death_realm >= 3:
 		return 3
 
 	# Tier 2: Notable Cast
 	if realm_i >= 2:
 		return 2
+	if ev_type in ["tick_death", "npc_agency_death", "death"]:
+		if not _is_peaceful_old_age_death(ev, ev_type, ev_data):
+			return 2
+		if _event_involves_notable_figure(ev, ev_data, p_slots, db, false):
+			return 2
+		return 1
 	if ev_type in [
 		"milestone_climax", "milestone_outcome", "arc_stage", "arc_stage_advance", "arc_resolved",
 		"arc_fallback_resolved", "marriage", "tick_npc_marriage", "dao_lu", "sworn_bond",
 		"evergreen_sect_tournament", "tournament", "artifact_transferred", "artifact_found",
 		"artifact_lost", "artifact_auctioned", "trait_shift", "trait_drift", "ruin_delve",
-		"cast_life", "cast_courtship", "npc_event", "tick_death", "npc_agency_death", "death",
+		"cast_life", "cast_courtship", "npc_event",
 	]:
 		return 2
 	if comp_id in ["arc_stage", "arc_fallback", "milestone_outcome", "milestone_complete", "trait_shift", "trait_drift", "npc_event"]:
@@ -311,8 +446,9 @@ static func event_importance_tier(ev: Dictionary) -> int:
 	if ev_type == "tie_end":
 		var tp: Dictionary = ev_data.get("text_params", {}) as Dictionary if ev_data.get("text_params") is Dictionary else {}
 		var rsn: String = str(ev_data.get("reason", tp.get("reason", ""))).strip_edges().to_lower()
-		if _MEANINGFUL_TIE_END_REASONS.has(rsn):
+		if _MEANINGFUL_TIE_END_REASONS.has(rsn) and _event_involves_notable_figure(ev, ev_data, p_slots, db, true):
 			return 2
+		return 1
 
 	# Tier 1: Routine
 	return 1
@@ -337,6 +473,8 @@ static func rank_chronicle_events(
 		min_macro_slots = 8
 	var max_routine_slots: int = int(floorf(float(limit) * max_routine_share))
 	var order_mode: String = str(opts.get("order", opts.get("sort", "importance"))).strip_edges().to_lower()
+	var db_opt: WorldDB = opts.get("db", null) as WorldDB if opts.get("db", null) is WorldDB else null
+	var exclude_routine_noise: bool = bool(opts.get("exclude_routine_deaths_and_ties", true))
 
 	# Bucket candidates by tier 4, 3, 2, 1 and sort newest-first deterministically within each tier.
 	var buckets: Dictionary = {4: [], 3: [], 2: [], 1: []}
@@ -347,12 +485,14 @@ static func rank_chronicle_events(
 		if not (raw_v is Dictionary):
 			continue
 		var ev: Dictionary = raw_v as Dictionary
+		if exclude_routine_noise and _is_excluded_from_continental_headlines(ev, db_opt):
+			continue
 		var eid: String = str(ev.get("id", ev.get("event_id", ""))).strip_edges()
 		if eid != "":
 			if seen_ids.has(eid):
 				continue
 			seen_ids[eid] = true
-		var tier: int = event_importance_tier(ev)
+		var tier: int = event_importance_tier(ev, db_opt)
 		var yr_i: int = int(ev.get("year", ev.get("start_year", 0)))
 		distinct_years[yr_i] = true
 		(buckets[tier] as Array).append({
@@ -640,7 +780,7 @@ static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
 		if not (raw_v is Dictionary):
 			continue
 		var ev: Dictionary = raw_v as Dictionary
-		if _is_noisy_faded_tie_end(ev):
+		if _is_excluded_from_continental_headlines(ev, db):
 			continue
 		if has_ymin or has_ymax:
 			var ey: int = int(ev.get("year", ev.get("start_year", 0)))
@@ -650,12 +790,14 @@ static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
 				continue
 		candidates.append(ev)
 	candidates = _dedupe_paired_killing_events(candidates)
-	var ranked: Array = rank_chronicle_events(candidates, limit, opts)
+	var rank_opts: Dictionary = opts.duplicate()
+	rank_opts["db"] = db
+	var ranked: Array = rank_chronicle_events(candidates, limit, rank_opts)
 	var tier_counts: Dictionary = {4: 0, 3: 0, 2: 0, 1: 0}
 	var items_out: Array = []
 	for raw_r in ranked:
 		var ev: Dictionary = raw_r as Dictionary
-		var t: int = int(ev.get("importance_tier", event_importance_tier(ev)))
+		var t: int = int(ev.get("importance_tier", event_importance_tier(ev, db)))
 		tier_counts[t] = int(tier_counts.get(t, 0)) + 1
 		var rendered: String = _render_event_display_text(db, ev, opts, locale, is_en)
 		ev["text"] = rendered
@@ -1054,9 +1196,9 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		"sect_name": str(sect_rec.get("name", "")) if not sect_rec.is_empty() else "",
 		"sect_rank": str(p.get("sect_rank", "")),
 		"place_id": place_id,
-		"place_name": str(place_rec.get("name", "")) if not place_rec.is_empty() else "",
+		"place_name": ProseComposer.localize_dynamic_place_name(str(place_rec.get("name", "")), is_en) if not place_rec.is_empty() else "",
 		"home_id": home_id,
-		"home_name": str(home_rec.get("name", "")) if not home_rec.is_empty() else "",
+		"home_name": ProseComposer.localize_dynamic_place_name(str(home_rec.get("name", "")), is_en) if not home_rec.is_empty() else "",
 		"is_player": bool(p.get("is_player", false)),
 		"is_beast": bool(p.get("is_beast", false)),
 		"prior_player": bool(p.get("prior_player", false)),
@@ -1756,13 +1898,18 @@ static func _resolve_cause_breadcrumb(db: WorldDB, cause_ref: String, is_en: boo
 			var loc_ev: String = _loc_try(_l10n_provider_ro(), tk, tp, is_en)
 			if loc_ev != "":
 				t_en = loc_ev
+		var bc_text: String = t_en if (is_en and t_en != "") else t_vi
+		if is_en and bc_text != "":
+			bc_text = ProseComposer.localize_inline_vi_terms_en(
+				ProseComposer.localize_inline_vi_places_en(localize_inline_vi_realms_en(bc_text))
+			)
 		return {
 			"kind": "event",
 			"ref_id": cause_ref,
 			"year": int(ev.get("year", 0)),
 			"season": int(ev.get("season", 0)),
 			"type": str(ev.get("type", "")),
-			"text": t_en if (is_en and t_en != "") else t_vi,
+			"text": bc_text,
 		}
 	# Check divine intervention log inside w_observer_state.
 	var obs: Dictionary = db.peek_record("world", "w_observer_state")
@@ -2067,20 +2214,78 @@ static func _direct_disciple_ids(db: WorldDB, pid: String) -> Array:
 static func _person_stub(db: WorldDB, gd: GameData, pid: String, is_en: bool = false) -> Dictionary:
 	var rec: Dictionary = db.peek_record("people", pid)
 	if rec.is_empty():
-		return {"id": pid, "name": pid, "alive": false, "realm_index": 0, "realm_label": "", "sect_id": "", "sect_name": ""}
+		return {
+			"id": pid,
+			"name": pid,
+			"alive": false,
+			"sex": "",
+			"gender": "",
+			"realm": 0,
+			"realm_index": 0,
+			"realm_label": "",
+			"role": "",
+			"archetype": "",
+			"cast_key": "",
+			"is_special_cast": false,
+			"sect_id": "",
+			"sect_name": "",
+		}
 	var sid: String = str(rec.get("sect_id", ""))
 	var srec: Dictionary = db.peek_record("sects", sid) if sid != "" else {}
 	var ridx: int = int(rec.get("realm_index", 0))
 	var stg: int = int(rec.get("stage", 0))
-	return {
+	var raw_gender: String = str(rec.get("gender", "")).strip_edges()
+	var sex_s: String = str(rec.get("sex", "")).strip_edges().to_lower()
+	if sex_s != "f" and sex_s != "m":
+		var gen_lo: String = raw_gender.to_lower()
+		if gen_lo == "female" or gen_lo == "f":
+			sex_s = "f"
+		elif gen_lo == "male" or gen_lo == "m":
+			sex_s = "m"
+		else:
+			sex_s = ""
+	var cast_k: String = str(rec.get("cast_key", "")).strip_edges()
+	var is_special: bool = (not cast_k.is_empty()) or bool(rec.get("is_special_cast", false))
+	var role_s: String = str(rec.get("role", rec.get("sect_rank", rec.get("authored_rank", "")))).strip_edges()
+	var arch_s: String = str(rec.get("archetype", rec.get("archetype_id", ""))).strip_edges()
+	var out: Dictionary = {
 		"id": pid,
 		"name": str(rec.get("name", pid)),
 		"alive": bool(rec.get("alive", true)),
+		"sex": sex_s,
+		"gender": raw_gender,
+		"realm": ridx,
 		"realm_index": ridx,
 		"realm_label": _realm_label(gd, ridx, stg, is_en),
+		"role": role_s,
+		"archetype": arch_s,
+		"cast_key": cast_k,
+		"is_special_cast": is_special,
 		"sect_id": sid,
+		"sect_key": str(srec.get("key", "")) if not srec.is_empty() else "",
 		"sect_name": str(srec.get("name", "")) if not srec.is_empty() else "",
+		"alignment": str(srec.get("alignment", rec.get("alignment", ""))) if not srec.is_empty() else str(rec.get("alignment", "")),
 	}
+	if rec.has("age"):
+		out["age"] = float(rec.get("age", 0.0))
+	var par_id: String = str(rec.get("parent_id", "")).strip_edges()
+	if par_id != "":
+		out["parent_id"] = par_id
+	var copar_id: String = str(rec.get("co_parent_id", "")).strip_edges()
+	if copar_id != "":
+		out["co_parent_id"] = copar_id
+	var mast_id: String = str(rec.get("master_id", "")).strip_edges()
+	if mast_id != "":
+		out["master_id"] = mast_id
+	var pkey: String = str(rec.get("portrait_key", "")).strip_edges()
+	if pkey != "":
+		out["portrait_key"] = pkey
+	if gd != null:
+		var pf: Dictionary = _QCommon.portrait_fields(gd, rec, srec)
+		if sex_s != "":
+			pf["sex"] = sex_s
+		out["portrait_fields"] = pf
+	return out
 
 
 ## Deduplicates adjacent same-(year, season) `tick_succession` + `sect_succession` rows in a person's
@@ -2559,8 +2764,25 @@ static func _render_event_display_text(
 ) -> String:
 	var rendered: String = _render_event_display_text_core(db, ev, opts, locale, is_en)
 	if is_en and rendered != "":
-		return localize_inline_vi_realms_en(rendered)
+		return ProseComposer.localize_inline_vi_terms_en(
+			ProseComposer.localize_inline_vi_places_en(localize_inline_vi_realms_en(rendered))
+		)
 	return rendered
+
+
+static func _map_sect_war_prose_kind(goal_kind: String, tk: String) -> String:
+	var gk: String = goal_kind.strip_edges().to_lower()
+	if tk == "history.sect_war_compact_enforce" or gk == "compact_enforce":
+		return "compact_enforce"
+	if gk in ["vendetta", "feud", "revenge"]:
+		return "vendetta"
+	if gk in ["relic", "treasure", "artifact"]:
+		return "relic"
+	if gk in ["hegemony", "dominance", "humiliate", "vassal"]:
+		return "hegemony"
+	if gk in ["site", "region", "border", "territory"]:
+		return "border"
+	return "default"
 
 
 static func _render_event_display_text_core(
@@ -2580,20 +2802,30 @@ static func _render_event_display_text_core(
 		else ((ev.get("text_params") as Dictionary) if ev.get("text_params") is Dictionary else {})
 	)
 
-	# Route `sect_war` Great Compact marches through varied `ProseComposer` templates (16 EN/VI variants)
-	# instead of verbatim static copies of `"{s1} marched against {s2} to enforce the Great Compact."`.
-	var goal_kind: String = str(Dictionary(ev_data.get("goal", {})).get("kind", "")).strip_edges().to_lower()
-	if ev_type == "sect_war" and (tk == "history.sect_war_compact_enforce" or goal_kind == "compact_enforce"):
+	# Route ALL `sect_war` events (both Great Compact marches and regular sect war declarations)
+	# through varied literary `ProseComposer` templates in EN/VI (Cycle 4 C4-C).
+	if ev_type == "sect_war":
+		var goal_kind: String = str(Dictionary(ev_data.get("goal", {})).get("kind", "")).strip_edges().to_lower()
 		var s1_nm: String = str(tp.get("s1", "")).strip_edges()
 		var s2_nm: String = str(tp.get("s2", "")).strip_edges()
+		if (s1_nm == "" or s2_nm == "") and db != null:
+			var sc_ids: Array = Array(ev_data.get("sects", ev.get("sects", [])))
+			if sc_ids.size() >= 2:
+				if s1_nm == "":
+					var sr1: Dictionary = db.peek_record("sects", str(sc_ids[0]))
+					s1_nm = str(sr1.get("name", "")).strip_edges()
+				if s2_nm == "":
+					var sr2: Dictionary = db.peek_record("sects", str(sc_ids[1]))
+					s2_nm = str(sr2.get("name", "")).strip_edges()
 		if s1_nm != "" and s2_nm != "":
+			var war_kind: String = _map_sect_war_prose_kind(goal_kind, tk)
 			var war_slots: Dictionary = {
-				"kind": "compact_enforce",
+				"kind": war_kind,
 				"sect": s1_nm,
 				"other_sect": s2_nm,
 			}
 			var syn_war := {
-				"id": str(ev.get("id", "sect_war_ce:%s:%s:%d" % [s1_nm, s2_nm, int(ev.get("year", 0))])),
+				"id": str(ev.get("id", "sect_war:%s:%s:%d" % [s1_nm, s2_nm, int(ev.get("year", 0))])),
 				"year": int(ev.get("year", 0)),
 				"season": int(ev.get("season", 0)),
 				"type": "war_declared",
@@ -2605,6 +2837,86 @@ static func _render_event_display_text_core(
 			var war_composed: String = _compose_prose_event_ro(syn_war, db, opts, locale)
 			if war_composed != "":
 				return war_composed
+
+	# Route `tick_duel_kill` through varied literary `ProseComposer` lethal duel prose (Cycle 4 C4-C).
+	if ev_type == "tick_duel_kill":
+		var refs_dk: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+		var ppl_dk: Array = Array(ev.get("people", []))
+		var pls_dk: Array = Array(ev.get("places", []))
+		var a_raw_dk: String = str(tp.get("a", refs_dk.get("a", ppl_dk[0] if ppl_dk.size() >= 1 else ""))).strip_edges()
+		var b_raw_dk: String = str(tp.get("b", refs_dk.get("b", ppl_dk[1] if ppl_dk.size() >= 2 else ""))).strip_edges()
+		var pl_raw_dk: String = str(tp.get("place", refs_dk.get("place", pls_dk[0] if pls_dk.size() >= 1 else ""))).strip_edges()
+		var a_nm_dk: String = _resolve_person_name_ro(db, a_raw_dk, str(tp.get("a_name", "")))
+		var b_nm_dk: String = _resolve_person_name_ro(db, b_raw_dk, str(tp.get("b_name", "")))
+		var pl_nm_dk: String = _resolve_place_name_ro(db, pl_raw_dk, str(tp.get("place_name", "")), is_en)
+		if a_nm_dk != "" and b_nm_dk != "":
+			var dk_slots: Dictionary = {
+				"actor": a_nm_dk,
+				"target": b_nm_dk,
+				"outcome": "lethal",
+				"lethal": true,
+			}
+			if a_raw_dk != "":
+				dk_slots["actor_id"] = a_raw_dk
+			if b_raw_dk != "":
+				dk_slots["target_id"] = b_raw_dk
+			if pl_nm_dk != "":
+				dk_slots["place"] = pl_nm_dk
+			if pl_raw_dk != "":
+				dk_slots["place_id"] = pl_raw_dk
+			var syn_dk := {
+				"id": str(ev.get("id", "tick_duel_kill:%s:%s:%d" % [a_raw_dk, b_raw_dk, int(ev.get("year", 0))])),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": "duel_lethal",
+				"people": ppl_dk,
+				"places": pls_dk,
+				"items": [],
+				"data": {"prose": {"comp_id": "coloc_duel", "slots": dk_slots}},
+			}
+			var dk_composed: String = _compose_prose_event_ro(syn_dk, db, opts, locale)
+			if dk_composed != "":
+				return dk_composed
+
+	# Route `sect_succession` through varied literary `ProseComposer` templates (Cycle 4 C4-C).
+	if ev_type == "sect_succession":
+		var sid_su: String = str(ev_data.get("sect_id", "")).strip_edges()
+		var sname_su: String = str(ev_data.get("sect_name", tp.get("sect", ""))).strip_edges()
+		if sname_su == "" and db != null and sid_su != "":
+			var sr_su: Dictionary = db.peek_record("sects", sid_su)
+			if not sr_su.is_empty():
+				sname_su = str(sr_su.get("name", "")).strip_edges()
+		if sname_su != "":
+			var new_id_su: String = str(ev_data.get("new_leader_id", "")).strip_edges()
+			var new_nm_su: String = str(ev_data.get("new_leader_name", tp.get("actor", ""))).strip_edges()
+			if new_nm_su == "" and db != null and new_id_su != "":
+				var nr_su: Dictionary = db.peek_record("people", new_id_su)
+				if not nr_su.is_empty():
+					new_nm_su = str(nr_su.get("name", "")).strip_edges()
+			var cause_su: String = str(ev_data.get("cause", "succession")).strip_edges().to_lower()
+			var su_slots: Dictionary = {
+				"sect": sname_su,
+				"kind": cause_su if new_nm_su != "" else ("sect_dissolution" if cause_su == "sect_dissolution" else "vacant"),
+			}
+			if sid_su != "":
+				su_slots["sect_id"] = sid_su
+			if new_nm_su != "":
+				su_slots["actor"] = new_nm_su
+			if new_id_su != "":
+				su_slots["actor_id"] = new_id_su
+			var syn_su := {
+				"id": str(ev.get("id", "sect_succession:%s:%s:%d" % [sid_su, new_id_su, int(ev.get("year", 0))])),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": "sect_succession",
+				"people": Array(ev.get("people", [])),
+				"places": Array(ev.get("places", [])),
+				"items": [],
+				"data": {"prose": {"comp_id": "sect_succession", "slots": su_slots}},
+			}
+			var su_composed: String = _compose_prose_event_ro(syn_su, db, opts, locale)
+			if su_composed != "":
+				return su_composed
 
 	# Render raw `sect_schism` events without a baked `prose` descriptor via ProseComposer
 	# consuming Lane C3-A's `parent_sect_name`, `splinter_sect_name`, and `cause` slots cleanly.
@@ -2667,14 +2979,19 @@ static func _render_event_display_text_core(
 						eff_tp[pk] = rnm
 		if eff_tp.has("place"):
 			var pl_rv: String = str(eff_tp["place"]).strip_edges()
+			var pl_nm: String = ""
 			if pl_rv.length() >= 2 and pl_rv[0] == "l" and pl_rv.substr(1).is_valid_int():
 				var pl_r: Dictionary = db.peek_record("places", pl_rv)
-				var pl_nm: String = str(pl_r.get("name", "")).strip_edges() if not pl_r.is_empty() else ""
-				if pl_nm != "":
-					if not tp_mutated:
-						eff_tp = eff_tp.duplicate()
-						tp_mutated = true
-					eff_tp["place"] = pl_nm
+				pl_nm = str(pl_r.get("name", "")).strip_edges() if not pl_r.is_empty() else ""
+			else:
+				pl_nm = pl_rv
+			if is_en and pl_nm != "":
+				pl_nm = ProseComposer.localize_dynamic_place_name(pl_nm, true)
+			if pl_nm != "" and pl_nm != pl_rv:
+				if not tp_mutated:
+					eff_tp = eff_tp.duplicate()
+					tp_mutated = true
+				eff_tp["place"] = pl_nm
 
 	# Prevent duplicate "{sect} ... at {sect}" on `era_dao_congress` events!
 	if ev_type == "era_dao_congress" or eff_tk == "history.era_dao_congress":
@@ -2843,7 +3160,7 @@ static func _format_era_apex_cultivator_text(
 	var realm_raw: String = str(eff_tp.get("realm", ev_data.get("realm", ""))).strip_edges()
 	var realm_lbl: String = localize_realm_string(realm_raw, is_en)
 	var pl_raw: String = str(eff_tp.get("place", eff_tp.get("place_id", ""))).strip_edges()
-	var pl_nm: String = _resolve_place_name_ro(db, pl_raw)
+	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, "", is_en)
 	if pl_nm == "":
 		pl_nm = "the Nine Provinces" if is_en else "Cửu Châu"
 	if realm_lbl != "":
@@ -2872,17 +3189,20 @@ static func _resolve_person_name_ro(db: WorldDB, raw_val: String, fallback_name:
 	return fallback_name.strip_edges() if fallback_name.strip_edges() != "" else s
 
 
-static func _resolve_place_name_ro(db: WorldDB, raw_val: String, fallback_name: String = "") -> String:
+static func _resolve_place_name_ro(
+	db: WorldDB, raw_val: String, fallback_name: String = "", is_en: bool = false
+) -> String:
 	var s: String = raw_val.strip_edges()
+	var resolved: String = ""
 	if s == "":
-		return fallback_name.strip_edges()
-	if db != null and s.length() >= 2 and s[0] == "l" and s.substr(1).is_valid_int():
+		resolved = fallback_name.strip_edges()
+	elif db != null and s.length() >= 2 and s[0] == "l" and s.substr(1).is_valid_int():
 		var rec: Dictionary = db.peek_record("places", s)
 		if not rec.is_empty():
-			var nm: String = str(rec.get("name", "")).strip_edges()
-			if nm != "":
-				return nm
-	return fallback_name.strip_edges() if fallback_name.strip_edges() != "" else s
+			resolved = str(rec.get("name", "")).strip_edges()
+	if resolved == "":
+		resolved = fallback_name.strip_edges() if fallback_name.strip_edges() != "" else s
+	return ProseComposer.localize_dynamic_place_name(resolved, is_en) if is_en else resolved
 
 
 static func _format_tick_duel_text(
@@ -2898,7 +3218,7 @@ static func _format_tick_duel_text(
 	var a_nm: String = _resolve_person_name_ro(db, a_raw, str(eff_tp.get("a_name", "")))
 	var b_nm: String = _resolve_person_name_ro(db, b_raw, str(eff_tp.get("b_name", "")))
 	var w_nm: String = _resolve_person_name_ro(db, w_raw, str(eff_tp.get("winner_name", "")))
-	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, str(eff_tp.get("place_name", "")))
+	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, str(eff_tp.get("place_name", "")), is_en)
 	if a_nm == "" or b_nm == "":
 		return ""
 	if is_en:
@@ -2925,7 +3245,7 @@ static func _format_tick_duel_kill_text(
 	var pl_raw: String = str(eff_tp.get("place", refs.get("place", pls[0] if pls.size() >= 1 else ""))).strip_edges()
 	var a_nm: String = _resolve_person_name_ro(db, a_raw, str(eff_tp.get("a_name", "")))
 	var b_nm: String = _resolve_person_name_ro(db, b_raw, str(eff_tp.get("b_name", "")))
-	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, str(eff_tp.get("place_name", "")))
+	var pl_nm: String = _resolve_place_name_ro(db, pl_raw, str(eff_tp.get("place_name", "")), is_en)
 	if a_nm == "" or b_nm == "":
 		return ""
 	if is_en:
@@ -3508,7 +3828,7 @@ static func _hydrate_static_era_rows(
 			sect_fallback.merge(archived, true)
 		e["resolved_people"] = _resolve_names_list(db, "people", Array(e.get("people", [])), ppl_fallback)
 		e["resolved_sects"] = _resolve_names_list(db, "sects", Array(e.get("sects", [])), sect_fallback)
-		e["resolved_places"] = _resolve_names_list(db, "places", Array(e.get("places", [])), archived)
+		e["resolved_places"] = _resolve_names_list(db, "places", Array(e.get("places", [])), archived, is_en)
 
 		var nm: String = str(e.get("name", "")).strip_edges()
 		var nm_hv: String = str(e.get("name_hv", nm)).strip_edges()
@@ -3581,7 +3901,7 @@ static func _make_live_era_row(
 		"secret": bool(evd.get("secret", false)),
 		"resolved_people": _resolve_names_list(db, "people", Array(ev.get("people", [])), {}),
 		"resolved_sects": [],
-		"resolved_places": _resolve_names_list(db, "places", Array(ev.get("places", [])), {}),
+		"resolved_places": _resolve_names_list(db, "places", Array(ev.get("places", [])), {}, is_en),
 	}
 
 
@@ -4137,6 +4457,9 @@ static func _build_artifacts_rows(
 		var loc_art_name: String = ItemFactory.localize_item_name(
 			raw_art_name, art_provider, eff_locale, named_k, db
 		)
+		var is_en_art: bool = eff_locale.begins_with("en")
+		if is_en_art and cur_place_name != "" and not location_masked:
+			cur_place_name = ProseComposer.localize_dynamic_place_name(cur_place_name, true)
 		var item := {
 			"item_id": iid,
 			"named_key": named_k,
@@ -4585,19 +4908,23 @@ static func _build_history_event_title(e: Dictionary, hev: Dictionary, display_t
 	return "Historical Chronicle" if is_en else "Lịch Sử Ký Sự"
 
 
-static func _resolve_names_list(db: WorldDB, table: String, ids: Array, archived: Dictionary) -> Array:
+static func _resolve_names_list(
+	db: WorldDB, table: String, ids: Array, archived: Dictionary, is_en: bool = false
+) -> Array:
 	var out: Array = []
 	for id_v in ids:
 		var rid: String = str(id_v).strip_edges()
 		if rid == "":
 			continue
+		var nm: String = rid
 		var rec: Dictionary = db.peek_record(table, rid)
 		if not rec.is_empty():
-			out.append(str(rec.get("name", rid)))
+			nm = str(rec.get("name", rid))
 		elif archived.has(rid):
-			out.append(str(archived[rid]))
-		else:
-			out.append(rid)
+			nm = str(archived[rid])
+		if is_en and table == "places":
+			nm = ProseComposer.localize_dynamic_place_name(nm, true)
+		out.append(nm)
 	return out
 
 

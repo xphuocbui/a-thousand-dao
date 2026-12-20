@@ -208,6 +208,12 @@ const SCROLL_THUMB_DOWN := Color("#7D602E")
 const OBSERVER_BADGE_COLOR := Color("#1E4E5F")
 const SANDBOX_BADGE_COLOR := Color("#5A2463")
 const OBSERVER_EMBLEM_ICON_PATH := "res://assets/icons/ui/badge_observer_eye.png"
+const OBSERVER_STORYTELLER_PRESETS: Array[String] = [
+	"standard",
+	"peaceful_dao",
+	"turbulent_jianghu",
+	"cataclysmic_chaos",
+]
 const LOCK_BRASS_ICON_PATH := "res://assets/icons/ui/badge_lock_brass.png"
 const DETACH_COMMIT_BG := Color("#84191B")
 const DETACH_COMMIT_FG := Color("#E8D9B5")
@@ -292,6 +298,7 @@ var _banner: PanelContainer = null
 var _layout_h: float = 1080.0
 var _new_mode: String = KarmicRules.MODE_CONTINUE  # the "Recommended" card (FP-04); One Life is an opt-in
 var _new_start_mode: String = "mortal"  # "mortal" or "observer"
+var _new_storyteller_preset: String = "standard"
 var _new_birth_mode: String = "thien_dinh"
 var _new_tribulation: bool = true
 var _new_origin: String = "tong_mon"  # Council D6a (6-0): guided default for first-timers; tan_tu stays 1 click away.
@@ -579,6 +586,7 @@ func open_title_screen(has_latest_save: bool = false, latest_summary: Dictionary
 	if not was_visible:
 		_new_mode = KarmicRules.MODE_CONTINUE
 		_new_start_mode = "mortal"
+		_new_storyteller_preset = "standard"
 		_credits_full_open = false
 	visible = true
 	_apply_scrim()
@@ -606,6 +614,7 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 	if not was_visible:
 		_new_mode = KarmicRules.MODE_CONTINUE
 		_new_start_mode = "mortal"
+		_new_storyteller_preset = "standard"
 		_credits_full_open = false
 	visible = true
 	_apply_scrim()
@@ -724,6 +733,58 @@ func set_start_mode(mode: String) -> void:
 	_new_start_mode = "observer" if norm == "observer" else "mortal"
 	if visible and _page == "new_game":
 		_build()
+
+
+## Currently selected Observer New Game Storyteller preset
+## (`"standard"`, `"peaceful_dao"`, `"turbulent_jianghu"`, or `"cataclysmic_chaos"`).
+func selected_storyteller_preset() -> String:
+	return _new_storyteller_preset
+
+
+## Sets the Observer New Game Storyteller preset and refreshes if open.
+func set_storyteller_preset(preset_id: String) -> void:
+	var norm: String = preset_id.strip_edges().to_lower()
+	if not (norm in OBSERVER_STORYTELLER_PRESETS):
+		norm = "standard"
+	_new_storyteller_preset = norm
+	if visible and _page == "new_game":
+		_build()
+
+
+func _storyteller_preset_label(preset_id: String) -> String:
+	match preset_id:
+		"peaceful_dao":
+			return _t_fallback("ui.menu.storyteller_preset.peaceful_dao", "Peaceful Dao")
+		"turbulent_jianghu":
+			return _t_fallback("ui.menu.storyteller_preset.turbulent_jianghu", "Turbulent Jianghu")
+		"cataclysmic_chaos":
+			return _t_fallback("ui.menu.storyteller_preset.cataclysmic_chaos", "Cataclysmic Chaos")
+		_:
+			return _t_fallback("ui.menu.storyteller_preset.standard", "Standard")
+
+
+func _storyteller_preset_desc(preset_id: String) -> String:
+	match preset_id:
+		"peaceful_dao":
+			return _t_fallback(
+				"ui.menu.storyteller_preset.peaceful_dao_desc",
+				"Lower mortality and sect wars with a gentler cultivation climate."
+			)
+		"turbulent_jianghu":
+			return _t_fallback(
+				"ui.menu.storyteller_preset.turbulent_jianghu_desc",
+				"Heightened rivalries, swifter dramas, and bolder sect campaigns."
+			)
+		"cataclysmic_chaos":
+			return _t_fallback(
+				"ui.menu.storyteller_preset.cataclysmic_chaos_desc",
+				"Relentless wars, frequent crises, and fierce mortal peril."
+			)
+		_:
+			return _t_fallback(
+				"ui.menu.storyteller_preset.standard_desc",
+				"Balanced default continent pace and mortality."
+			)
 
 
 ## Configures the mid-run "Ascend to Observer View" detach option shown strictly in active Mortal Play
@@ -1349,6 +1410,62 @@ func _build_new_game() -> void:
 		var obs_col := _UI.vbox(obs_row, 2 if compact_ng else 3, "ObserverStartCol", true)
 		_UI.wlbl(obs_col, obs_lbl, 13 if compact_ng else 14, Illustrated.GILT, &"HeadingLabel", "ObserverStartHeading", true)
 		_UI.wlbl(obs_col, obs_desc, 12 if compact_ng else 13, Illustrated.INK, &"", "ObserverStartDesc", true)
+		var obs_preset_wrap := _UI.vbox(_box, 2 if compact_ng else 3, "ObserverStorytellerBlock", true)
+		var obs_preset_row := _UI.hbox(obs_preset_wrap, 8, "ObserverStorytellerRow", true)
+		var st_lbl_txt: String = _t_fallback("ui.menu.storyteller_preset", "Storyteller Preset")
+		var st_lbl := _UI.lbl(
+			obs_preset_row, st_lbl_txt, 12 if compact_ng else 13, Illustrated.GILT, false, &"RowLabel", "ObserverStorytellerLabel"
+		)
+		st_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var st_opt := OptionButton.new()
+		st_opt.name = "ObserverStorytellerPreset"
+		st_opt.focus_mode = Control.FOCUS_ALL
+		st_opt.fit_to_longest_item = false
+		st_opt.clip_text = true
+		st_opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		st_opt.custom_minimum_size = Vector2(180.0, 28.0 if compact_ng else 32.0)
+		st_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		st_opt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		st_opt.add_theme_font_size_override(&"font_size", 12 if compact_ng else 13)
+		st_opt.get_popup().max_size = Vector2i(360, 240)
+		st_opt.disabled = _busy
+		st_opt.accessibility_name = st_lbl_txt
+		_UI.style_wood_btn(st_opt, false)
+		var st_sel_idx: int = 0
+		for pi in OBSERVER_STORYTELLER_PRESETS.size():
+			var pid_s: String = OBSERVER_STORYTELLER_PRESETS[pi]
+			st_opt.add_item(_storyteller_preset_label(pid_s), pi)
+			st_opt.set_item_metadata(pi, pid_s)
+			if pid_s == _new_storyteller_preset:
+				st_sel_idx = pi
+		st_opt.select(st_sel_idx)
+		var st_desc_lbl := _UI.wlbl(
+			obs_preset_wrap,
+			_storyteller_preset_desc(_new_storyteller_preset),
+			11 if compact_ng else 12,
+			Illustrated.INK,
+			&"",
+			"ObserverStorytellerDesc",
+			true
+		)
+		TooltipLayer.set_tip(
+			st_opt,
+			{
+				"title": st_lbl_txt,
+				"summary": _t_fallback(
+					"ui.menu.storyteller_preset_tip",
+					"Choose initial continent simulation pace and crisis rules applied at Year 1200 startup."
+				),
+			}
+		)
+		st_opt.item_selected.connect(
+			func(idx: int) -> void:
+				var chosen: String = str(st_opt.get_item_metadata(idx)).strip_edges().to_lower()
+				if chosen in OBSERVER_STORYTELLER_PRESETS:
+					_new_storyteller_preset = chosen
+					st_desc_lbl.text = _storyteller_preset_desc(_new_storyteller_preset)
+		)
+		obs_preset_row.add_child(st_opt)
 		var obs_seed_row := _UI.hbox(_box, 6, "ObserverSeedRow")
 		var obs_sd := LineEdit.new()
 		obs_sd.name = "NewSeed"
@@ -1947,6 +2064,7 @@ func _emit_new_game() -> void:
 			"start_mode": "observer",
 			"playthrough_mode": _new_mode,
 			"tribulation_enabled": _new_tribulation,
+			"storyteller_preset": _new_storyteller_preset,
 		}
 		if seed_txt.is_valid_int():
 			obs_spec["seed"] = int(seed_txt)

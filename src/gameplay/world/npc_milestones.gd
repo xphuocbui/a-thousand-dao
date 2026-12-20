@@ -101,6 +101,18 @@ const _ELDER_USURP_PROMOTION := {
 	"chan_truyen": "truong_lao",
 }
 
+const _ELDER_OR_HIGHER_RANKS := {
+	"truong_lao": true,
+	"tong_chu": true,
+	"mon_chu": true,
+	"thai_thuong": true,
+	"pho_tong": true,
+	"pho_tong_chu": true,
+	"retired_head": true,
+	"elder": true,
+	"sect_master": true,
+}
+
 const _ELDER_RIVAL_RANKS := {
 	"chap_su": true,
 	"truong_lao": true,
@@ -1785,7 +1797,12 @@ static func resolve_milestone(
 		KIND_USURP_ELDER:
 			var cur_rank: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
 			var next_rank: String = str(_ELDER_USURP_PROMOTION.get(cur_rank, ""))
-			if sect_id != "" and next_rank != "":
+			if (
+				sect_id != ""
+				and next_rank != ""
+				and not _is_already_elder_or_higher(cur_rank)
+				and not _has_claimed_elder_in_sect(p, sect_id)
+			):
 				var rival_id: String = target_id
 				if rival_id == "" or not _is_valid_elder_rival(db, pid, sect_id, rival_id):
 					rival_id = _find_elder_rival(db, pid, sect_id, rng, season_cache)
@@ -1799,6 +1816,7 @@ static func resolve_milestone(
 				var win_p: float = clampf(my_pow / (my_pow + riv_pow) + 0.10, 0.20, 0.85)
 				if rng.randf() < win_p:
 					p["sect_rank"] = next_rank
+					_record_elder_seat_claimed(ag, sect_id)
 					db.mark_s2_dirty(pid)
 					if rival_id != "" and next_rank == "truong_lao":
 						var riv_v: Variant = people_tbl.get(rival_id, null)
@@ -1907,7 +1925,12 @@ static func resolve_milestone(
 		KIND_CLAIM_SECT_ELDER_SEAT:
 			var cur_rank_c: String = str(p.get("sect_rank", "")).strip_edges().to_lower()
 			var next_rank_c: String = str(_ELDER_USURP_PROMOTION.get(cur_rank_c, ""))
-			if sect_id != "" and next_rank_c != "":
+			if (
+				sect_id != ""
+				and next_rank_c != ""
+				and not _is_already_elder_or_higher(cur_rank_c)
+				and not _has_claimed_elder_in_sect(p, sect_id)
+			):
 				var rival_id_c: String = target_id
 				if rival_id_c == "" or not _is_valid_elder_rival(db, pid, sect_id, rival_id_c):
 					rival_id_c = _find_elder_rival(db, pid, sect_id, rng, season_cache)
@@ -1921,6 +1944,7 @@ static func resolve_milestone(
 				var win_p_c: float = clampf(my_pow_c / (my_pow_c + riv_pow_c) + 0.14, 0.25, 0.88)
 				if rng.randf() < win_p_c:
 					p["sect_rank"] = next_rank_c
+					_record_elder_seat_claimed(ag, sect_id)
 					db.mark_s2_dirty(pid)
 					if rival_id_c != "" and next_rank_c == "truong_lao":
 						var riv_vc: Variant = people_tbl.get(rival_id_c, null)
@@ -2067,6 +2091,8 @@ static func resolve_milestone(
 		if forged_item_name != "":
 			mem_params["item_name"] = forged_item_name
 			mem_params["item"] = forged_item_name
+		if mem_kind_recorded == "usurped_elder" and sect_id != "":
+			mem_params["sect_id"] = sect_id
 		if kind in [KIND_AVENGE_FALLEN_KIN, KIND_ALCHEMY_GRAND_CONCOCTION, KIND_PILGRIMAGE_HOLY_PEAK]:
 			mem_params["milestone_kind"] = kind
 		_NpcMemories.record_memory(
@@ -2229,7 +2255,12 @@ static func _pick_milestone_kind(
 	var forged_cnt: int = int(p.get("milestone_forged_count", 1 if bool(p.get("milestone_forged", false)) else 0))
 	var can_forge: bool = forged_cnt < max_forged_npc
 	var can_clan: bool = not bool(p.get("milestone_founded_clan", false))
-	var can_usurp: bool = sect_id != "" and _ELDER_USURP_PROMOTION.has(sect_rank)
+	var can_usurp: bool = (
+		sect_id != ""
+		and _ELDER_USURP_PROMOTION.has(sect_rank)
+		and not _is_already_elder_or_higher(sect_rank)
+		and not _has_claimed_elder_in_sect(p, sect_id)
+	)
 	var can_avenge: bool = _find_avenge_culprit(db, p, pid) != ""
 	var r_mult: float = ruin_pilg_mult if ruin_pilg_mult >= 0.0 else _DynamicAges.active_modifier(db, "ruin_pilgrimage_mult", gd)
 
@@ -2263,7 +2294,12 @@ static func _pick_milestone_kind(
 		if kid == "" or realm_idx < min_r:
 			weights[i] = 0.0
 			continue
-		var done_cnt: int = int(ms_counts.get(kid, 0)) if has_ms_counts else 0
+		var done_cnt: int = 0
+		if has_ms_counts:
+			if kid == KIND_USURP_ELDER or kid == KIND_CLAIM_SECT_ELDER_SEAT:
+				done_cnt = int(ms_counts.get(KIND_USURP_ELDER, 0)) + int(ms_counts.get(KIND_CLAIM_SECT_ELDER_SEAT, 0))
+			else:
+				done_cnt = int(ms_counts.get(kid, 0))
 		var max_pk: int = int(kd.get("max_per_kind", def_max_per_kind))
 		if max_pk > 0 and done_cnt >= max_pk:
 			weights[i] = 0.0
@@ -2885,10 +2921,50 @@ static func _pick_ruin_or_landmark(
 	return str(_pick_ruin_or_landmark_info(db, p, rng, season_cache).get("place_id", ""))
 
 
+static func _is_already_elder_or_higher(sect_rank: String) -> bool:
+	return _ELDER_OR_HIGHER_RANKS.has(sect_rank.strip_edges().to_lower())
+
+
+static func _has_claimed_elder_in_sect(p: Dictionary, sect_id: String) -> bool:
+	var clean_sid: String = sect_id.strip_edges()
+	if clean_sid == "":
+		return false
+	var ag_v: Variant = p.get("agent", null)
+	if ag_v is Dictionary:
+		var ec_v: Variant = (ag_v as Dictionary).get("elder_claimed_sects", null)
+		if ec_v is Dictionary and bool((ec_v as Dictionary).get(clean_sid, false)):
+			return true
+	var ec_p: Variant = p.get("elder_claimed_sects", null)
+	if ec_p is Dictionary and bool((ec_p as Dictionary).get(clean_sid, false)):
+		return true
+	var mem_v: Variant = p.get("memories", null)
+	if mem_v is Array:
+		for raw_m in mem_v as Array:
+			if raw_m is Dictionary and str((raw_m as Dictionary).get("kind", "")) == "usurped_elder":
+				var mp_v: Variant = (raw_m as Dictionary).get("params", null)
+				if mp_v is Dictionary and str((mp_v as Dictionary).get("sect_id", "")).strip_edges() == clean_sid:
+					return true
+	var ll_v: Variant = p.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_l in ll_v as Array:
+			if raw_l is Dictionary and str((raw_l as Dictionary).get("kind", "")) == "sect_elder":
+				if str((raw_l as Dictionary).get("sect_id", "")).strip_edges() == clean_sid:
+					return true
+	return false
+
+
+static func _record_elder_seat_claimed(ag_d: Dictionary, sect_id: String) -> void:
+	var clean_sid: String = sect_id.strip_edges()
+	if clean_sid == "":
+		return
+	var ec_v: Variant = ag_d.get("elder_claimed_sects", null)
+	var ec_d: Dictionary = ec_v as Dictionary if ec_v is Dictionary else {}
+	ec_d[clean_sid] = true
+	ag_d["elder_claimed_sects"] = ec_d
+
+
 static func _extract_surname(actor_name: String) -> String:
-	var clean: String = actor_name.strip_edges()
-	var parts: PackedStringArray = clean.split(" ", false)
-	return parts[0] if not parts.is_empty() else clean
+	return _DaoLineages.extract_surname(actor_name)
 
 
 static func _build_name_parts(p: Dictionary, creation_kind: String, rng: RandomNumberGenerator) -> Dictionary:
@@ -2907,9 +2983,11 @@ static func _build_lineage_parts(
 ) -> Dictionary:
 	var clean_kind: String = _DaoLineages.KIND_BLOOD if lin_kind == _DaoLineages.KIND_BLOOD else _DaoLineages.KIND_SU_MON
 	var actor_name: String = str(p.get("name", pid)).strip_edges()
-	var founder_tok: String = _extract_surname(actor_name) if clean_kind == _DaoLineages.KIND_BLOOD else actor_name
+	var surname_tok: String = _extract_surname(actor_name)
+	var founder_tok: String = surname_tok if clean_kind == _DaoLineages.KIND_BLOOD else actor_name
 	return {
 		"founder": founder_tok,
+		"surname": surname_tok,
 		"kind": clean_kind,
 		"style": int(rng.randi()) % _LINEAGE_STYLE_MOD,
 	}

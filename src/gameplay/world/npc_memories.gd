@@ -11,6 +11,8 @@ extends RefCounted
 
 ## Maximum structured memory tuples retained per NPC (`#51` Rule 9).
 const MAX_MEMORIES: int = 16
+## Maximum memories of the same category (including combined non-lethal duels/spars) against the exact same counterpart.
+const MAX_MEMORIES_PER_COUNTERPART: int = 2
 ## Maximum permanent compact life-ledger entries retained per Cast/Tier-0/1 NPC.
 const MAX_LIFE_LEDGER: int = 24
 ## Minimum cooldown between personality trait shifts (`60` seasons = `15` years; Formula L).
@@ -304,6 +306,46 @@ const _MEMORY_GOAL_WEIGHTS := {
 }
 
 
+## Canonical counterpart key extracted from memory [param params] for per-opponent duplicate capping.
+static func _memory_counterpart_key(params: Dictionary) -> String:
+	if params.is_empty():
+		return ""
+	for k in ["other_id", "target_id", "partner_id", "betrayer_id", "master_id"]:
+		var v: String = str(params.get(k, "")).strip_edges()
+		if v != "":
+			return v
+	for k2 in ["other_name", "other", "target_name", "partner_name", "target"]:
+		var v2: String = str(params.get(k2, "")).strip_edges()
+		if v2 != "":
+			return v2
+	return ""
+
+
+## Groups non-lethal duel outcomes (`duel_win`, `duel_defeat`) under one `"duel"` cap category
+## while keeping all other kinds in their own per-kind category.
+static func _memory_cap_category(kind: String) -> String:
+	if kind == "duel_win" or kind == "duel_defeat":
+		return "duel"
+	return kind
+
+
+## Salience weight used when evicting an older lower-weight duplicate against the same counterpart.
+static func _memory_salience_weight(m: Dictionary) -> int:
+	var mk: String = str(m.get("kind", ""))
+	if LEGENDARY_KINDS.has(mk):
+		return 100
+	if mk == "betrayal" or mk == "dao_lu_bond" or mk == "took_protege":
+		return 60
+	var mp_v: Variant = m.get("params", null)
+	if mp_v is Dictionary and bool((mp_v as Dictionary).get("lethal", false)):
+		return 80
+	if mk == "duel_win":
+		return 25
+	if mk == "duel_defeat":
+		return 20
+	return 10
+
+
 ## Normalizes a memory kind string against canonical kinds and aliases (returns `""` if unknown).
 static func normalize_kind(kind: String) -> String:
 	if VALID_KINDS.has(kind):
@@ -561,6 +603,45 @@ static func record_memory(
 		entry["key"] = clean_key
 	if not c_params.is_empty():
 		entry["params"] = c_params
+
+	# Enforce per-counterpart duplicate cap (<= 2 memories of the same category against the exact
+	# same counterpart, replacing the oldest lower-weight entry when exceeded).
+	var cp_key: String = _memory_counterpart_key(c_params)
+	var cp_cat: String = _memory_cap_category(clean_kind)
+	var is_lethal_new: bool = bool(c_params.get("lethal", false))
+	if cp_key != "" and not (cp_cat == "duel" and is_lethal_new):
+		while true:
+			var match_cnt: int = 0
+			var drop_cp_idx: int = -1
+			var drop_cp_w: int = 999999
+			var drop_cp_t: int = 999999999
+			for mi in mems.size():
+				var mv_c: Variant = mems[mi]
+				if typeof(mv_c) != TYPE_DICTIONARY:
+					continue
+				var md_c: Dictionary = mv_c as Dictionary
+				var mk_c: String = str(md_c.get("kind", ""))
+				if _memory_cap_category(mk_c) != cp_cat:
+					continue
+				var mp_cv: Variant = md_c.get("params", null)
+				if not (mp_cv is Dictionary):
+					continue
+				var mp_cd: Dictionary = mp_cv as Dictionary
+				if cp_cat == "duel" and bool(mp_cd.get("lethal", false)):
+					continue
+				if _memory_counterpart_key(mp_cd) != cp_key:
+					continue
+				match_cnt += 1
+				var mw: int = _memory_salience_weight(md_c)
+				var mt: int = int(md_c.get("yr", 0)) * 4 + int(md_c.get("s", 0))
+				if drop_cp_idx < 0 or mw < drop_cp_w or (mw == drop_cp_w and mt < drop_cp_t):
+					drop_cp_idx = mi
+					drop_cp_w = mw
+					drop_cp_t = mt
+			if match_cnt < MAX_MEMORIES_PER_COUNTERPART or drop_cp_idx < 0:
+				break
+			mems.remove_at(drop_cp_idx)
+
 	mems.append(entry)
 
 	while mems.size() > MAX_MEMORIES:

@@ -18,6 +18,70 @@ const BT_BONUS_CAP: float = 0.03
 const KIND_BLOOD := "blood"
 const KIND_SU_MON := "su_mon"
 
+## Canonical two-syllable Hán-Việt compound surnames preserved intact during surname extraction.
+const COMPOUND_SURNAMES: PackedStringArray = [
+	"Công Tôn",
+	"Thượng Quan",
+	"Tư Không",
+	"Độc Cô",
+	"Âu Dương",
+	"Nam Cung",
+	"Gia Cát",
+	"Đông Phương",
+	"Tây Môn",
+	"Mộ Dung",
+	"Hoàng Phủ",
+	"Hạ Hầu",
+	"Lệnh Hồ",
+	"Vũ Văn",
+	"Trưởng Tôn",
+	"Bách Lý",
+	"Đoan Mộc",
+	"Tư Mã",
+	"Tư Đồ",
+	"Huyền Minh",
+	"Bắc Minh",
+	"Đông Quách",
+]
+
+const _COMPOUND_SURNAMES_LOWER := {
+	"công tôn": true,
+	"thượng quan": true,
+	"tư không": true,
+	"độc cô": true,
+	"âu dương": true,
+	"nam cung": true,
+	"gia cát": true,
+	"đông phương": true,
+	"tây môn": true,
+	"mộ dung": true,
+	"hoàng phủ": true,
+	"hạ hầu": true,
+	"lệnh hồ": true,
+	"vũ văn": true,
+	"trưởng tôn": true,
+	"bách lý": true,
+	"đoan mộc": true,
+	"tư mã": true,
+	"tư đồ": true,
+	"huyền minh": true,
+	"bắc minh": true,
+	"đông quách": true,
+}
+
+const _SU_MON_SUFFIXES_LOWER: PackedStringArray = [
+	"nhất mạch",
+	"tông mạch",
+	"mạch",
+	"đạo thống",
+	"sư môn",
+	"truyền thừa",
+	"school",
+	"lineage",
+	"teaching line",
+	"inheritance",
+]
+
 ## Renown tier thresholds & per-tier bonuses (`0..3`, matching `#52` Rule 11 table 1:1).
 const TIER_THRESHOLDS: PackedFloat64Array = [0.0, 25.0, 100.0, 250.0]
 const TIER_CULT_BONUSES: PackedFloat64Array = [0.0, 0.025, 0.05, 0.08]
@@ -217,26 +281,38 @@ static func register_lineage(
 			return {}
 
 	var actor_name: String = str(founder.get("name", founder_id)).strip_edges()
-	var bare_founder: String = _default_lineage_name(actor_name, clean_kind)
+	var surname_tok: String = extract_surname(actor_name)
+	var bare_founder: String = surname_tok if clean_kind == KIND_BLOOD else actor_name
 	var eff_parts: Dictionary = {}
 	if not lineage_parts_override.is_empty():
 		var ov_founder: String = str(lineage_parts_override.get("founder", bare_founder)).strip_edges()
 		if ov_founder == "":
 			ov_founder = bare_founder
+		var ov_surname: String = str(lineage_parts_override.get("surname", surname_tok)).strip_edges()
+		if ov_surname == "":
+			ov_surname = extract_surname(ov_founder)
 		eff_parts = {
 			"founder": ov_founder,
+			"surname": ov_surname,
 			"kind": clean_kind,
 			"style": int(lineage_parts_override.get("style", 0)),
 		}
 	else:
 		eff_parts = {
 			"founder": bare_founder,
+			"surname": surname_tok,
 			"kind": clean_kind,
 			"style": int(RngUtils.stable_hash("lineage_style:" + lin_id) % 4),
 		}
 	var eff_name: String = lineage_name.strip_edges()
 	if eff_name == "":
-		eff_name = str(eff_parts["founder"])
+		eff_name = (
+			format_su_mon_name(str(eff_parts["founder"]))
+			if clean_kind == KIND_SU_MON
+			else str(eff_parts["founder"])
+		)
+	elif clean_kind == KIND_SU_MON and eff_name == actor_name:
+		eff_name = format_su_mon_name(eff_name)
 	var eff_sect: String = sect_id.strip_edges()
 	if eff_sect == "":
 		eff_sect = str(founder.get("sect_id", "")).strip_edges()
@@ -967,11 +1043,41 @@ static func _bind_person_lineage(
 	_record_holder_in_index(db, pid, lin_id)
 
 
+## Extracts the Hán-Việt surname from [param full_name], preserving standard two-syllable
+## compound surnames (e.g. `"Công Tôn Duẫn"` -> `"Công Tôn"`) before falling back to the first word.
+static func extract_surname(full_name: String) -> String:
+	var clean: String = full_name.strip_edges()
+	if clean == "":
+		return ""
+	var parts: PackedStringArray = clean.split(" ", false)
+	if parts.is_empty():
+		return clean
+	if parts.size() >= 2:
+		var two_word: String = "%s %s" % [parts[0], parts[1]]
+		if _COMPOUND_SURNAMES_LOWER.has(two_word.to_lower()):
+			return two_word
+	return parts[0]
+
+
+## Appends the distinct Vietnamese `su_mon` lineage suffix (`"Nhất Mạch"`) when [param base_name]
+## does not already end with a recognized lineage/school suffix, ensuring a `su_mon` lineage name
+## is never identical to its founder's bare personal name.
+static func format_su_mon_name(base_name: String) -> String:
+	var clean: String = base_name.strip_edges()
+	if clean == "":
+		return ""
+	var low: String = clean.to_lower()
+	for suf in _SU_MON_SUFFIXES_LOWER:
+		if low.ends_with(suf):
+			return clean
+	return "%s Nhất Mạch" % clean
+
+
 static func _default_lineage_name(actor_name: String, kind: String) -> String:
 	var clean: String = actor_name.strip_edges()
-	var parts: PackedStringArray = clean.split(" ", false)
-	var surname: String = parts[0] if not parts.is_empty() else clean
-	return surname if kind == KIND_BLOOD else clean
+	if kind == KIND_BLOOD:
+		return extract_surname(clean)
+	return format_su_mon_name(clean)
 
 
 static func _initial_renown_points(founder: Dictionary, follower_count: int) -> float:

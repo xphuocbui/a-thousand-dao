@@ -106,13 +106,84 @@ const _SOMBER_OUTCOMES := {
 
 const _SOMBER_MEM_KINDS := {
 	"bereavement": true,
+	"kin_slain": true,
+	"master_slain": true,
+	"disciple_slain": true,
+	"spouse_died": true,
 	"sect_fall": true,
-	"tribulation_scar": true,
-	"duel_loss": true,
-	"duel_defeat": true,
+	"sect_shattered": true,
 	"death": true,
 	"death_duel": true,
+	"betrayal": true,
 }
+
+## Memory/milestone kinds representing tribulation survival, breakthroughs, seclusion victories,
+## or peaceful craft milestones that MUST NEVER receive bereavement/mourning codas (Cycle 4 C4-C).
+const _NON_BEREAVEMENT_KINDS := {
+	"tribulation_scar": true,
+	"tribulation_breakthrough": true,
+	"realm_breakthrough": true,
+	"breakthrough": true,
+	"seclusion_insight": true,
+	"seclusion_trial": true,
+	"enlightened": true,
+	"holy_pilgrimage": true,
+	"pilgrimage_holy_peak": true,
+	"grand_concoction": true,
+	"alchemy_grand_concoction": true,
+	"forged_art": true,
+	"forged_relic": true,
+	"took_protege": true,
+	"founded_clan": true,
+	"prestige_gain": true,
+}
+
+## Locale-independent sky-framed opening/location indices excluded on sky/holy-peak cores (Cycle 4 C4-C).
+const _SKY_GENERAL_OPENING_INDICES := {
+	0: true,
+	12: true,
+}
+
+const _SKY_LOC_INLINE_INDICES := {
+	7: true,
+}
+
+## Dynamic Vietnamese ruin/abode/remnant place-name prefixes translated cleanly in EN (Cycle 4 C4-C).
+## Ordered longest-prefix-first so compound prefixes match before shorter bases; proper noun suffixes
+## (personal/sect/region names) are preserved verbatim. VI locale leaves all names untouched.
+const _VI_DYNAMIC_PLACE_PREFIXES := [
+	["phế động phủ của ", "Ruined Abode of "],
+	["phế động phủ ở ", "Ruined Abode in "],
+	["phế động phủ ", "Ruined Abode of "],
+	["động phủ cũ của ", "Former Abode of "],
+	["động phủ của ", "Cave Abode of "],
+	["động phủ ở ", "Cave Abode in "],
+	["động phủ ", "Cave Abode of "],
+	["di tích cổ của ", "Ancient Ruins of "],
+	["di tích cổ ở ", "Ancient Ruins in "],
+	["di tích cổ ", "Ancient Ruins of "],
+	["di tích của ", "Ruins of "],
+	["di tích ở ", "Ruins in "],
+	["di tích ", "Ruins of "],
+	["phế tích của ", "Ruins of "],
+	["phế tích ở ", "Ruins in "],
+	["phế tích ", "Ruins of "],
+	["tàn tích của ", "Ruins of "],
+	["tàn tích ở ", "Ruins in "],
+	["tàn tích ", "Ruins of "],
+	["di chỉ của ", "Ruins of "],
+	["di chỉ ở ", "Ruins in "],
+	["di chỉ ", "Ruins of "],
+	["cố địa của ", "Former Grounds of "],
+	["cố địa ở ", "Former Grounds in "],
+	["cố địa ", "Former Grounds of "],
+	["bí cảnh của ", "Secret Realm of "],
+	["bí cảnh ở ", "Secret Realm in "],
+	["bí cảnh ", "Secret Realm of "],
+	["phúc địa của ", "Blessed Land of "],
+	["phúc địa ở ", "Blessed Land in "],
+	["phúc địa ", "Blessed Land of "],
+]
 
 static var _stateless_doc_cache: Dictionary = {}
 
@@ -244,6 +315,88 @@ static func compose_event(loc, ev: Dictionary, db = null, locale_override: Strin
 	return compose_for_locale(loc, comp_id, slots, eid, locale_override)
 
 
+## Pure read-only helper translating runtime-generated Vietnamese ruin/abode/remnant place names
+## into natural English when [param is_en] is true (e.g. `"Phế động phủ của Trịnh Hồng Tiên"` ->
+## `"Ruined Abode of Trịnh Hồng Tiên"`), while preserving proper personal/sect/region names verbatim
+## and leaving Vietnamese locale untouched (Cycle 4 C4-C).
+static func localize_dynamic_place_name(raw_name: String, is_en: bool) -> String:
+	var s: String = raw_name.strip_edges()
+	if not is_en or s.is_empty():
+		return raw_name
+	for pair in _VI_DYNAMIC_PLACE_PREFIXES:
+		var vi_pref: String = str(pair[0])
+		var plen: int = vi_pref.length()
+		if s.length() > plen and s.substr(0, plen).to_lower() == vi_pref:
+			var suffix: String = s.substr(plen).strip_edges()
+			if not suffix.is_empty():
+				return str(pair[1]) + suffix
+	return raw_name
+
+
+## Pure read-only inline pass translating lingering Vietnamese fallback labels such as
+## rogue tournament champion `(Tán Tu)` into English `(Rogue Cultivator)` at EN render boundaries
+## while preserving bilingual glossary parentheticals and leaving VI locale untouched.
+static func localize_inline_vi_terms_en(text: String) -> String:
+	if text.is_empty():
+		return text
+	if not text.contains("Tán Tu"):
+		return text
+	var out: String = text
+	if out.contains("Tán Tu Liên Minh"):
+		out = out.replace("Tán Tu Liên Minh", "Rogue Cultivator League")
+	if out.contains("(Tán Tu)"):
+		out = out.replace("(Tán Tu)", "(Rogue Cultivator)")
+	if out.contains(", Tán Tu)"):
+		out = out.replace(", Tán Tu)", ", Rogue Cultivator)")
+	if out.strip_edges() == "Tán Tu":
+		out = "Rogue Cultivator"
+	return out
+
+
+## Pure read-only inline pass replacing embedded runtime Vietnamese ruin/abode/remnant place names
+## and rogue fallback terms inside already-assembled English chronicle sentences (zero mutation, fast O(1) bailout).
+static func localize_inline_vi_places_en(text: String) -> String:
+	if text.is_empty():
+		return text
+	var out: String = localize_inline_vi_terms_en(text)
+	var low_probe: String = out.to_lower()
+	if (
+		not low_probe.contains("động phủ")
+		and not low_probe.contains("di tích")
+		and not low_probe.contains("phế tích")
+		and not low_probe.contains("tàn tích")
+		and not low_probe.contains("di chỉ")
+		and not low_probe.contains("cố địa")
+		and not low_probe.contains("bí cảnh")
+		and not low_probe.contains("phúc địa")
+	):
+		return out
+	for pair in _VI_DYNAMIC_PLACE_PREFIXES:
+		var vi_pref: String = str(pair[0])
+		var en_pref: String = str(pair[1])
+		var plen: int = vi_pref.length()
+		var search_from: int = 0
+		while search_from < out.length():
+			var idx: int = out.to_lower().find(vi_pref, search_from)
+			if idx < 0:
+				break
+			var prev_ok: bool = true
+			if idx > 0:
+				var prev_ch: String = out.substr(idx - 1, 1)
+				prev_ok = prev_ch in [" ", "\t", "\n", "(", "\"", "'", ":", ",", ";", "-", "—", "/"]
+			var after_pos: int = idx + plen
+			var next_ok: bool = after_pos < out.length()
+			if next_ok:
+				var next_ch: String = out.substr(after_pos, 1)
+				next_ok = not (next_ch in [" ", "\t", "\n", ")", ".", ",", ";", ":", "!", "?", "—"])
+			if prev_ok and next_ok:
+				out = out.substr(0, idx) + en_pref + out.substr(after_pos)
+				search_from = idx + en_pref.length()
+			else:
+				search_from = idx + 1
+	return out
+
+
 ## Pure read-only helper masking dynamic entity proper names (`actor`, `target`, `place`, `sect`,
 ## `other_sect`, `item`, `lineage`) to canonical `<NAME>` / `<PLACE>` / `<SECT>` / `<ITEM>` /
 ## `<LINEAGE>` placeholders for genuine name-masked stem-entropy measurement (AC-NA-21).
@@ -257,7 +410,8 @@ static func mask_proper_names(
 	var doc: Dictionary = _load_bank_doc(loc_obj, eff_locale_override)
 	var records: Dictionary = doc.get("records", {}) as Dictionary if doc.get("records") is Dictionary else {}
 	var defaults: Dictionary = _dict(records.get("defaults"))
-	var tokens: Dictionary = _build_resolved_tokens(loc_obj, records, defaults, slots, eff_locale_override)
+	var req_lang: String = _effective_lang_code(loc_obj, eff_locale_override, doc)
+	var tokens: Dictionary = _build_resolved_tokens(loc_obj, records, defaults, slots, eff_locale_override, req_lang == "en")
 	return _apply_name_masks(text, tokens, defaults)
 
 
@@ -405,7 +559,8 @@ static func _compose_with_meta(
 		eff_eid = "anon:" + cid + ":" + _slots_signature(slots)
 
 	var defaults: Dictionary = _dict(records.get("defaults"))
-	var base_tokens: Dictionary = _build_resolved_tokens(loc_obj, records, defaults, slots, eff_locale_override)
+	var req_lang: String = _effective_lang_code(loc_obj, eff_locale_override, doc)
+	var base_tokens: Dictionary = _build_resolved_tokens(loc_obj, records, defaults, slots, eff_locale_override, req_lang == "en")
 	var cat: String = _theme_category(cid, base_tokens)
 
 	if is_pseudo:
@@ -414,7 +569,6 @@ static func _compose_with_meta(
 	# Locale-invariant word-echo gate (P0-3): check BOTH EN and VI for every candidate `echo_try`,
 	# advancing `echo_try` whenever EITHER locale triggers `has_word_echo` so EN and VI ALWAYS lock
 	# onto the exact same winning `echo_try` index (identical scene, opening, core, location, and coda).
-	var req_lang: String = _effective_lang_code(loc_obj, eff_locale_override, doc)
 	var peer_lang: String = "vi" if req_lang == "en" else ("en" if req_lang == "vi" else "")
 	var peer_records: Dictionary = {}
 	var peer_defaults: Dictionary = {}
@@ -426,7 +580,7 @@ static func _compose_with_meta(
 			if peer_doc_loc.is_empty() or peer_doc_loc.begins_with(peer_lang):
 				peer_records = peer_doc["records"] as Dictionary
 				peer_defaults = _dict(peer_records.get("defaults"))
-				peer_tokens = _build_resolved_tokens(loc_obj, peer_records, peer_defaults, slots, peer_lang)
+				peer_tokens = _build_resolved_tokens(loc_obj, peer_records, peer_defaults, slots, peer_lang, peer_lang == "en")
 
 	var best_res: Dictionary = {}
 	for echo_try in 5:
@@ -504,8 +658,13 @@ static func _compose_single_try(
 		tokens["new_trait"] = str(defaults.get("unknown_trait", "hardened resolve"))
 
 	# Dimension 1: Natural literary Opening & Combinatorial Frame Lead (ZERO bare particles!).
+	var is_sky_or_peak_beat: bool = (
+		str(tokens["outcome"]) == "holy_pilgrimage"
+		or str(tokens["kind"]) == "pilgrimage_holy_peak"
+		or str(tokens["mem_kind"]) == "holy_pilgrimage"
+	)
 	var open_cat: String = "general" if cat == "setback" else cat
-	var open_pool: Array = _merged_opening_pools(_dict(records.get("openings")), open_cat, cid)
+	var open_pool: Array = _merged_opening_pools(_dict(records.get("openings")), open_cat, cid, is_sky_or_peak_beat)
 	var open_str: String = _pick_str(open_pool, seed_eid, cid, "open")
 	var open_low: String = _lowercase_first(open_str)
 	var frame_str: String = _build_frame_lead(records, seed_eid, cid)
@@ -514,11 +673,13 @@ static func _compose_single_try(
 
 	# Dimension 2: Motive / Trait / Realm / Memory inflection clause.
 	# Strictly forbidden on impersonal macro/ruin/sect/era events (never "showing keen presence of mind" on a ruin/era/war!).
-	var is_impersonal_macro: bool = _IMPERSONAL_MACRO_COMP_IDS.has(cid)
+	var is_impersonal_macro: bool = _IMPERSONAL_MACRO_COMP_IDS.has(cid) or (
+		cid == "sect_succession" and _normalize_succession_kind(str(tokens["kind"]), str(tokens["outcome"]), str(slots.get("actor", slots.get("actor_name", "")))) == "vacant"
+	)
 	var inflect_str: String = ""
 	var inflect_cap: String = ""
 	if not is_impersonal_macro:
-		var inflect_pool: Array = _build_inflection_pool(records, tokens)
+		var inflect_pool: Array = _build_inflection_pool(records, tokens, cid)
 		inflect_str = _pick_str(inflect_pool, seed_eid, cid, "inflect")
 		inflect_cap = _capitalize_first(inflect_str)
 
@@ -595,7 +756,15 @@ static func _compose_single_try(
 
 	var loc_phrases: Dictionary = _dict(records.get("loc_phrases"))
 	var sect_phrases: Dictionary = _dict(records.get("sect_phrases"))
-	var loc_inline: String = _pick_str(_arr(loc_phrases.get("inline")), seed_eid, cid, "loc_in") if use_place_wrap else ""
+	var loc_in_pool: Array = _arr(loc_phrases.get("inline"))
+	if is_sky_or_peak_beat and loc_in_pool.size() > 1:
+		var filtered_loc_in: Array = []
+		for li in loc_in_pool.size():
+			if not _SKY_LOC_INLINE_INDICES.has(li):
+				filtered_loc_in.append(loc_in_pool[li])
+		if not filtered_loc_in.is_empty():
+			loc_in_pool = filtered_loc_in
+	var loc_inline: String = _pick_str(loc_in_pool, seed_eid, cid, "loc_in") if use_place_wrap else ""
 	var loc_lead: String = _pick_str(_arr(loc_phrases.get("lead")), seed_eid, cid, "loc_ld") if use_place_wrap else ""
 	var sect_inline: String = _pick_str(_arr(sect_phrases.get("inline")), seed_eid, cid, "sec_in") if use_sect_wrap else ""
 	var sect_lead: String = _pick_str(_arr(sect_phrases.get("lead")), seed_eid, cid, "sec_ld") if use_sect_wrap else ""
@@ -790,29 +959,43 @@ static func _resolve_optional_l10n(
 
 
 static func _build_resolved_tokens(
-	loc_obj: Object, records: Dictionary, defaults: Dictionary, slots: Dictionary, locale_override: String
+	loc_obj: Object,
+	records: Dictionary,
+	defaults: Dictionary,
+	slots: Dictionary,
+	locale_override: String,
+	is_en: bool = false
 ) -> Dictionary:
 	var actor: String = _clean_display_name(
 		_first_nonempty(slots, ["actor_name", "actor", "lead_a_name", "lead_a", "founder_name", "founder", "survivor_name", "survivor", "winner_name", "winner", "a_name", "a"])
 	)
+	if is_en and not actor.is_empty():
+		actor = localize_inline_vi_terms_en(actor)
 	if actor.is_empty():
 		actor = str(defaults.get("unknown_actor", "a wandering cultivator"))
 
 	var target: String = _clean_display_name(
 		_first_nonempty(slots, ["target_name", "target", "other_name", "other", "partner_name", "partner", "lead_b_name", "lead_b", "foil_name", "foil", "fallen_name", "fallen", "loser_name", "loser", "protege_name", "protege", "b_name", "b"])
 	)
+	if is_en and not target.is_empty():
+		target = localize_inline_vi_terms_en(target)
 
-	var place: String = _clean_display_name(
-		_first_nonempty(slots, ["place_name", "place", "place_id"])
+	var place: String = localize_dynamic_place_name(
+		_clean_display_name(_first_nonempty(slots, ["place_name", "place", "place_id"])),
+		is_en
 	)
 
 	var sect: String = _clean_display_name(
 		_first_nonempty(slots, ["parent_sect_name", "parent_sect", "sect_name", "sect", "parent_sect_id", "sect_id"])
 	)
+	if is_en and not sect.is_empty():
+		sect = localize_inline_vi_terms_en(sect)
 
 	var other_sect: String = _clean_display_name(
 		_first_nonempty(slots, ["splinter_sect_name", "splinter_sect", "other_sect_name", "other_sect", "splinter_sect_id", "other_sect_id"])
 	)
+	if is_en and not other_sect.is_empty():
+		other_sect = localize_inline_vi_terms_en(other_sect)
 
 	# Localized forged art/relic name resolution (`name_parts`) takes top priority over raw strings (P1-4),
 	# followed by full locale-aware item/named-artifact/beast-drop resolution (`ItemFactory.localize_item_name`).
@@ -1035,7 +1218,7 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			return "bond"
 		"dynamic_era_shift", "ht_ascended", "ht_fallen":
 			return "era"
-		"great_power_shift", "sect_shattered", "sect_schism":
+		"great_power_shift", "sect_shattered", "sect_schism", "sect_succession":
 			return "sect"
 		"ruin_formed", "ruin_deepened":
 			return "ruin"
@@ -1048,10 +1231,26 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 static func _coda_mood_category(cid: String, cat: String, tokens: Dictionary) -> String:
 	var oc: String = str(tokens["outcome"])
 	var mk: String = str(tokens["mem_kind"])
+	var kd: String = str(tokens["kind"])
+	# Strictly gate bereavement/somber mourning codas OFF tribulation survival, thunder trials,
+	# realm breakthroughs, and seclusion victory memories/milestones (Cycle 4 C4-C).
+	var is_survival_or_victory: bool = (
+		(cid == "memory_entry" and _NON_BEREAVEMENT_KINDS.has(mk))
+		or (cid in ["milestone_outcome", "milestone_complete"] and _NON_BEREAVEMENT_KINDS.has(oc))
+		or (cid in ["milestone_intent", "milestone_outcome", "milestone_complete"] and oc.is_empty() and _NON_BEREAVEMENT_KINDS.has(kd))
+	)
+	if is_survival_or_victory and not bool(tokens["lethal"]):
+		var tid_s: String = str(tokens["trait_id"])
+		if _INTROVERTED_TRAITS.has(tid_s) and not _MACRO_COMP_IDS.has(cid):
+			return "guarded"
+		return ""
+	if cid == "memory_entry" and mk in ["duel_loss", "duel_defeat"]:
+		return "setback"
 	if (
 		bool(tokens["lethal"])
 		or _SOMBER_OUTCOMES.has(oc)
-		or _SOMBER_MEM_KINDS.has(mk)
+		or (cid == "memory_entry" and _SOMBER_MEM_KINDS.has(mk))
+		or (cid == "sect_succession" and kd == "sect_dissolution")
 		or cid in ["duel_lethal", "ruin_formed", "sect_shattered", "ht_fallen"]
 	):
 		return "somber"
@@ -1443,6 +1642,12 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 					pool = _arr(bank_sc.get("default_splinter"))
 			if pool.is_empty():
 				pool = _arr(bank_sc.get(sck)) if (sck != "" and bank_sc.has(sck)) else _arr(bank_sc.get("default"))
+		"sect_succession":
+			var bank_su: Dictionary = _dict(records.get("cores_sect_succession"))
+			var suk: String = _normalize_succession_kind(
+				str(tokens["kind"]), str(tokens["outcome"]), str(tokens.get("actor", ""))
+			)
+			pool = _arr(bank_su.get(suk)) if (suk != "" and bank_su.has(suk)) else _arr(bank_su.get("default"))
 		"war_declared":
 			var bank_wd: Dictionary = _dict(records.get("cores_war_declared"))
 			var wdk: String = str(tokens["kind"])
@@ -1499,6 +1704,21 @@ static func _normalize_schism_kind(kind_s: String, cause_s: String) -> String:
 			return "succession"
 		if s in ["elder_revolt", "revolt", "coup", "elder_coup", "mutiny", "faction", "rebellion"] or s.contains("revolt") or s.contains("coup") or s.contains("mutin"):
 			return "elder_revolt"
+	return "default"
+
+
+static func _normalize_succession_kind(kind_s: String, outcome_s: String, actor_s: String) -> String:
+	var k: String = kind_s.strip_edges().to_lower()
+	if k.is_empty():
+		k = outcome_s.strip_edges().to_lower()
+	if k in ["vacant", "sect_dissolution", "dissolution", "dissolved"] or actor_s.strip_edges().is_empty():
+		return "vacant"
+	if k in ["old_age", "death", "natural", "natural_death"]:
+		return "natural"
+	if k in ["duel", "tribulation", "slain", "combat", "war"]:
+		return "violent"
+	if k in ["coup", "rebellion", "revolt", "usurped"]:
+		return "coup"
 	return "default"
 
 
@@ -1725,7 +1945,7 @@ static func _apply_name_masks(text: String, tokens: Dictionary, defaults: Dictio
 	return out
 
 
-static func _build_inflection_pool(records: Dictionary, tokens: Dictionary) -> Array:
+static func _build_inflection_pool(records: Dictionary, tokens: Dictionary, cid: String = "") -> Array:
 	var pool: Array = []
 	var m_bank: Dictionary = _dict(records.get("inflections_motive"))
 	var t_bank: Dictionary = _dict(records.get("inflections_trait"))
@@ -1749,7 +1969,15 @@ static func _build_inflection_pool(records: Dictionary, tokens: Dictionary) -> A
 		mk = "duel_loss"
 	elif mk == "dao_lu_bond" and not mem_bank.has("dao_lu_bond"):
 		mk = "bond_formed"
-	if not mk.is_empty() and mem_bank.has(mk):
+	# Gate bereavement inflection off non-bereavement breakthroughs, tribulation survivals, and peaceful milestones.
+	var oc: String = str(tokens["outcome"])
+	var kd: String = str(tokens["kind"])
+	var suppress_bereavement_inflect: bool = (
+		mk == "bereavement"
+		and cid != "memory_entry"
+		and (_NON_BEREAVEMENT_KINDS.has(oc) or _NON_BEREAVEMENT_KINDS.has(kd))
+	)
+	if not mk.is_empty() and not suppress_bereavement_inflect and mem_bank.has(mk):
 		pool.append_array(_arr(mem_bank.get(mk)))
 
 	if pool.size() < 6:
@@ -1770,16 +1998,21 @@ static func _merged_pools(bank: Dictionary, cat: String, fallback_cat: String) -
 	return out
 
 
-static func _merged_opening_pools(bank: Dictionary, cat: String, cid: String) -> Array:
-	if cid != "memory_entry":
+static func _merged_opening_pools(
+	bank: Dictionary, cat: String, cid: String, exclude_sky_openings: bool = false
+) -> Array:
+	if cid != "memory_entry" and not exclude_sky_openings:
 		return _merged_pools(bank, cat, "general")
 	var out: Array = []
 	if cat != "" and cat != "general" and bank.has(cat):
 		out.append_array(_arr(bank.get(cat)))
 	var gen_arr: Array = _arr(bank.get("general"))
 	for gi in gen_arr.size():
-		if not _MEMORY_EXCLUDED_GENERAL_OPENINGS.has(gi):
-			out.append(gen_arr[gi])
+		if cid == "memory_entry" and _MEMORY_EXCLUDED_GENERAL_OPENINGS.has(gi):
+			continue
+		if exclude_sky_openings and _SKY_GENERAL_OPENING_INDICES.has(gi):
+			continue
+		out.append(gen_arr[gi])
 	return out
 
 
@@ -1849,8 +2082,9 @@ static func _resolve_db_item_into(
 
 
 ## Pure static word-echo detector: catches lexical echoes like `"Echoing chimes echoed"` or
-## `"Whispering winds whispered"` within a short word window (`<= 4` words apart) AND repeated
-## 3-word phrases anywhere in the sentence.
+## `"Whispering winds whispered"` within a short word window (`<= 4` words apart), repeated
+## 3-word phrases anywhere in the sentence, and repeated sky/peak atmospheric wrappers
+## (`"beneath ... skies ... beneath ... skies"`, `"bầu trời ... bầu trời"`, etc.).
 static func has_word_echo(text: String) -> bool:
 	if text.is_empty():
 		return false
@@ -1864,6 +2098,16 @@ static func has_word_echo(text: String) -> bool:
 		.replace("!", " ")
 		.replace("?", " ")
 	)
+	var sky_hits_en: int = cleaned.count("skies") + cleaned.count(" sky ")
+	if cleaned.begins_with("sky ") or cleaned.ends_with(" sky"):
+		sky_hits_en += 1
+	if sky_hits_en >= 2:
+		return true
+	var sky_hits_vi: int = cleaned.count("bầu trời") + cleaned.count("vòm trời")
+	if sky_hits_vi >= 2:
+		return true
+	if cleaned.count("holy peak") >= 2 or cleaned.count("thánh phong") >= 2 or cleaned.count("thánh sơn") >= 2:
+		return true
 	var words: PackedStringArray = cleaned.split(" ", false)
 	var n_words: int = words.size()
 	if n_words >= 6:
@@ -1873,6 +2117,12 @@ static func has_word_echo(text: String) -> bool:
 			if seen_tri.has(tri):
 				return true
 			seen_tri[tri] = true
+		var last_beneath: int = -99
+		for bi in n_words:
+			if words[bi] == "beneath":
+				if bi - last_beneath <= 10:
+					return true
+				last_beneath = bi
 	var stems: Array[String] = []
 	for w in words:
 		var ws: String = str(w)

@@ -31,12 +31,12 @@ const SECT_LOOSE_FILTER := "__loose__"
 # Shared wide-mode column widths so header labels align 1-to-1 over every table row cell.
 const COL_W_PORTRAIT: float = 34.0
 const COL_W_NAME_MIN: float = 110.0
-const COL_W_REALM: float = 178.0
-const COL_W_SECT: float = 132.0
-const COL_W_AGE: float = 64.0
-const COL_W_ARC: float = 196.0
-const COL_W_MEMORIES: float = 66.0
-const COL_W_ACTIONS_OBS: float = 272.0
+const COL_W_REALM: float = 212.0
+const COL_W_SECT: float = 116.0
+const COL_W_AGE: float = 78.0
+const COL_W_ARC: float = 162.0
+const COL_W_MEMORIES: float = 70.0
+const COL_W_ACTIONS_OBS: float = 270.0
 const COL_W_ACTIONS_MORTAL: float = 172.0
 
 const PRESET_IDS: Array[String] = [
@@ -1325,10 +1325,11 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			mom_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 			TooltipLayer.set_tip(mom_lbl, {"title": _cf("sort_momentum"), "summary": mom_reason})
 
-		# Realm cell with painted realm crest (>= 164 px wide so realm names never truncate at 1080p)
+		# Realm cell with painted realm crest (218 px wide so full EN/VI realm + stage names never clip awkwardly)
 		var realm_cell := _UI.hbox(h, 4, "RealmCol")
 		realm_cell.custom_minimum_size = Vector2(COL_W_REALM, 0.0)
 		realm_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		realm_cell.clip_contents = true
 		var r_tex: Texture2D = UiSymbols.realm_tex(r_idx)
 		if r_tex != null:
 			var r_ic: TextureRect = _UI.tex_rect(
@@ -1336,9 +1337,11 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			)
 			r_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var r_lbl := _UI.lbl(realm_cell, realm_disp, 13, Illustrated.INK, false, &"", "RealmLabel", true)
+		var r_lbl := _UI.lbl(realm_cell, realm_disp, 12, Illustrated.INK, false, &"", "RealmLabel", true)
 		r_lbl.clip_text = true
 		r_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		r_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(r_lbl, {"title": _cf("col_realm"), "summary": realm_full})
 
 		# Sect cell
 		var sect_lbl := _UI.lbl(h, sect_disp, 13, Illustrated.INK if sid != "" else Illustrated.GILT, false, &"", "SectLabel")
@@ -1346,14 +1349,18 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		sect_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sect_lbl.clip_text = true
 		sect_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sect_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(sect_lbl, {"title": _cf("col_sect"), "summary": sect_disp})
 
-		# Age / Lifespan cell (tabular numerals)
+		# Age / Lifespan cell (tabular numerals — widened to 78 px so 520/1,000 never ellipsizes)
 		var age_lbl := _UI.lbl(h, age_disp, 13, Illustrated.INK, false, &"", "AgeSpanLabel")
 		age_lbl.custom_minimum_size = Vector2(COL_W_AGE, 0.0)
 		age_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		age_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		age_lbl.clip_text = true
 		age_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		age_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(age_lbl, {"title": _cf("col_age"), "summary": age_disp})
 
 		# Active Arc / Ambition / Drama cell
 		var arc_col_c: Color = RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT

@@ -2830,7 +2830,11 @@ static func _resolve_bond_encounter(
 			else Ties.notable(gd, db, pid_b)
 		)
 		var either_notable: bool = notable_a_b or notable_b_b
-		if hook_kind == "courtship" and either_notable:
+		var has_dl: bool = (
+			((pair_flags & 1) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "dao_lu")
+		) or (str(pa.get("spouse_id", "")) == pid_b or str(pb.get("spouse_id", "")) == pid_a)
+		var has_kn: bool = ((pair_flags & 2) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "ket_nghia")
+		if hook_kind == "courtship" and either_notable and not has_kn:
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
 				if sects_tbl_in is Dictionary
@@ -2882,14 +2886,13 @@ static func _resolve_bond_encounter(
 					formed = true
 					return {"tie_formed": formed, "event_ids": eids}
 
-		var has_kn: bool = ((pair_flags & 2) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "ket_nghia")
 		var has_fd: bool
 		if pair_flags >= 0:
 			has_fd = (pair_flags & 4) != 0
 		else:
 			var pair_key: String = "%s|%s" % ([pid_a, pid_b] if pid_a < pid_b else [pid_b, pid_a])
 			has_fd = feud_pair_set.has(pair_key)
-		if either_notable and not has_kn and not has_fd and rng.randf() < 0.15:
+		if either_notable and not has_dl and not has_kn and not has_fd and rng.randf() < 0.15:
 			var chg_kn := {"kind": "pinned", "a": pid_a, "b": pid_b, "pk": "ket_nghia", "authored": false}
 			if not tie_queue_box.is_empty():
 				_enqueue_tie_fast(db, tie_queue_box, chg_kn)

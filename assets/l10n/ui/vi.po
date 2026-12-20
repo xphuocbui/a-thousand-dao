@@ -25326,3 +25326,57 @@ msgstr "Tu Hành Ổn Định"
 
 msgid "ui.finder.momentum.rising_contender"
 msgstr "Hậu Bối Trỗi Dậy"
+
+msgid "ui.god.confirm_shatter_cooldown_note"
+msgstr "Đang trong thời gian hồi điểm lưu ({sec}s): sẽ không tạo bản sao mới trước khi phá hủy. Điểm lưu gần nhất (Năm {year} — {decree}) vẫn khả dụng để hoàn tác."
+
+msgid "ui.char.life_trajectory_header"
+msgstr "Quỹ Đạo Nhân Sinh"
+
+msgid "ui.char.life_milestone_fmt"
+msgstr "Cột Mốc Đời Người: {label}"
+
+msgid "ui.char.active_goal_route_label"
+msgstr "Mục Tiêu & Lộ Trình Hiện Tại:"
+
+msgid "ui.god.checkpoint_cooldown_remaining_with_cp"
+msgstr "Điểm lưu tiếp theo sau {sec}s · Hoàn tác: Năm {year} ({decree})"
+
+msgid "ui.god.checkpoint_cooldown_remaining"
+msgstr "Điểm lưu tiếp theo sau {sec}s"
+
+msgid "ui.god.checkpoint_cooldown_ready_with_cp"
+msgstr "Sẵn sàng tạo điểm lưu · Hoàn tác: Năm {year} ({decree})"
+
+msgid "ui.god.checkpoint_cooldown_ready"
+msgstr "Sẵn sàng tạo điểm lưu"
+
+msgid "ui.menu.storyteller_preset"
+msgstr "Bộ Quy Tắc Thế Giới"
+
+msgid "ui.menu.storyteller_preset_tip"
+msgstr "Chọn nhịp điệu mô phỏng và quy tắc biến cố đại lục áp dụng ngay từ Năm 1200."
+
+msgid "ui.menu.storyteller_preset.standard"
+msgstr "Chuẩn Mực"
+
+msgid "ui.menu.storyteller_preset.standard_desc"
+msgstr "Nhịp điệu đại lục và tỷ lệ tử vong cân bằng mặc định."
+
+msgid "ui.menu.storyteller_preset.peaceful_dao"
+msgstr "Thái Bình Đạo"
+
+msgid "ui.menu.storyteller_preset.peaceful_dao_desc"
+msgstr "Giảm tử vong và tông chiến với khí hậu tu luyện ôn hòa hơn."
+
+msgid "ui.menu.storyteller_preset.turbulent_jianghu"
+msgstr "Giang Hồ Loạn Thế"
+
+msgid "ui.menu.storyteller_preset.turbulent_jianghu_desc"
+msgstr "Tăng cường tranh đấu, biến cục dồn dập và chiến dịch tông môn quyết liệt."
+
+msgid "ui.menu.storyteller_preset.cataclysmic_chaos"
+msgstr "Đại Kiếp Hỗn Loạn"
+
+msgid "ui.menu.storyteller_preset.cataclysmic_chaos_desc"
+msgstr "Chiến hỏa liên miên, đại kiếp dày đặc và hiểm họa tứ bề."

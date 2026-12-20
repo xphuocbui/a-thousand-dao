@@ -94,7 +94,7 @@ const FRONTEND_AUTO_PAUSE_DEFAULTS := {
 	"watched_npc_arc_climax": true,
 	"watched_milestone": true,
 	"watched_npc_realm_breakthrough": true,
-	"watched_npc_major_bond": true,
+	"watched_npc_major_bond": false,
 	"watched_arc_stage_advance": false,
 	"world_artifact_forged_or_claimed": false,
 	"world_era_change": true,
@@ -14504,6 +14504,12 @@ static func _canonicalize_for_hash(v: Variant) -> Variant:
 		return str(v)
 	if t == TYPE_DICTIONARY:
 		var d: Dictionary = v as Dictionary
+		var is_dead_stub: bool = (
+			d.has("alive")
+			and typeof(d["alive"]) == TYPE_BOOL
+			and not bool(d["alive"])
+			and (bool(d.get("compacted", false)) or bool(d.get("cast_compacted", false)))
+		)
 		var out_d: Dictionary = {}
 		for k in d.keys():
 			var ks: String = str(k)
@@ -14511,6 +14517,10 @@ static func _canonicalize_for_hash(v: Variant) -> Variant:
 			if (
 				ks == "tree_baseline"
 				or ks == "divine_checkpoint_uid"
+				or (is_dead_stub and (
+					ks == "level"
+					or (ks == "techniques" and typeof(cv) == TYPE_DICTIONARY and (cv as Dictionary).is_empty())
+				))
 				or (ks == "natal_seasons" and typeof(cv) == TYPE_INT and int(cv) == 0)
 				or (ks == "natal_base_seasons" and typeof(cv) == TYPE_INT and int(cv) == 0)
 				or (ks == "natal_anchor_season" and typeof(cv) == TYPE_INT and int(cv) == -1)
@@ -14704,7 +14714,7 @@ static func sanitize_divine_checkpoint_path(
 	return clean_dir.path_join(clean_slot + ".json")
 
 
-## Returns a stable per-world scope token (`<world_seed>_<uid8>`) used to isolate rolling divine
+## Read-only. Returns a stable per-world scope token (`<world_seed>_<uid8>`) used to isolate rolling divine
 ## checkpoint filenames (`divine_checkpoint_<scope>_1..3`) across worlds and playthroughs.
 func divine_checkpoint_world_scope() -> String:
 	var raw_seed: String = str(seed_value)
@@ -16558,6 +16568,91 @@ func _collect_duel_linked_event_ids(
 	return out
 
 
+func _story_auto_pause_filters() -> Dictionary:
+	var out := {
+		"high_stakes_duels_only": true,
+		"major_milestones_only": true,
+		"major_milestone_kinds": [
+			"forge_signature_art_or_relic",
+			"found_branch_clan",
+			"usurp_elder_seat",
+			"avenge_fallen_kin",
+		],
+	}
+	if gd != null:
+		var sf_v: Variant = gd.observer_mode().get("story_filters", null)
+		if sf_v is Dictionary:
+			var sf: Dictionary = sf_v as Dictionary
+			if sf.has("high_stakes_duels_only") and sf["high_stakes_duels_only"] is bool:
+				out["high_stakes_duels_only"] = bool(sf["high_stakes_duels_only"])
+			if sf.has("major_milestones_only") and sf["major_milestones_only"] is bool:
+				out["major_milestones_only"] = bool(sf["major_milestones_only"])
+			if sf.has("major_milestone_kinds") and sf["major_milestone_kinds"] is Array:
+				out["major_milestone_kinds"] = Array(sf["major_milestone_kinds"]).duplicate()
+	return out
+
+
+func _is_high_stakes_story_duel(
+	ev: Dictionary,
+	ev_type: String,
+	ev_data: Dictionary,
+	ev_refs: Dictionary,
+	ev_ppl: Array,
+	season_events: Array,
+	obs_raw: Dictionary
+) -> bool:
+	if ev_type in ["tick_duel_kill", "arc_duel", "arc_climax", "forced_duel"]:
+		return true
+	if bool(ev_data.get("lethal", false)) or bool(ev_data.get("upset", false)):
+		return true
+	var eid: String = str(ev.get("id", ""))
+	var ev_pids: Array = _event_person_ids(ev_ppl, ev_refs, ev_data)
+	var ev_y: int = int(ev.get("year", year))
+	var ev_s: int = int(ev.get("season", season))
+	var desc: Dictionary = _find_spectator_replay_readonly(obs_raw, eid, ev_y, ev_s, ev_pids)
+	if bool(desc.get("lethal", false)):
+		return true
+	var fa_id: String = str(desc.get("a_id", "")).strip_edges()
+	var fb_id: String = str(desc.get("b_id", "")).strip_edges()
+	if fa_id == "":
+		fa_id = str(ev_refs.get("a", ev_data.get("a_id", ev_data.get("a", ev_ppl[0] if ev_ppl.size() >= 1 else "")))).strip_edges()
+	if fb_id == "":
+		fb_id = str(ev_refs.get("b", ev_data.get("b_id", ev_data.get("b", ev_ppl[1] if ev_ppl.size() >= 2 else "")))).strip_edges()
+	var winner_id: String = str(
+		desc.get("winner_id", ev_refs.get("winner", ev_data.get("winner_id", ev_data.get("winner", ""))))
+	).strip_edges()
+	var loser_id: String = str(ev_data.get("loser_id", ev_data.get("loser", ""))).strip_edges()
+	if loser_id == "" and winner_id != "":
+		if winner_id == fa_id:
+			loser_id = fb_id
+		elif winner_id == fb_id:
+			loser_id = fa_id
+	if loser_id != "" and not _collect_duel_linked_event_ids(season_events, eid, loser_id).is_empty():
+		return true
+	if winner_id != "" and loser_id != "" and winner_id != loser_id:
+		var w_rec: Dictionary = _table_rec_readonly("people", winner_id)
+		var l_rec: Dictionary = _table_rec_readonly("people", loser_id)
+		if not w_rec.is_empty() and not l_rec.is_empty():
+			if int(w_rec.get("realm_index", 0)) < int(l_rec.get("realm_index", 0)):
+				return true
+	return false
+
+
+static func _is_major_story_milestone(
+	ev_type: String, ev_data: Dictionary, story_filters: Dictionary
+) -> bool:
+	var out_s: String = str(ev_data.get("outcome", "")).strip_edges().to_lower()
+	if out_s in ["failed", "backfired", "aborted", "cancelled", "canceled"]:
+		return false
+	if ev_type == "milestone_climax":
+		return true
+	var kind_s: String = str(ev_data.get("kind", "")).strip_edges().to_lower()
+	if kind_s == "":
+		return false
+	var major_kinds: Array = Array(story_filters.get("major_milestone_kinds", []))
+	return major_kinds.has(kind_s)
+
+
 func _collect_observer_auto_pause(
 	season_events: Array,
 	auto_pause_prefs: Dictionary,
@@ -16567,6 +16662,8 @@ func _collect_observer_auto_pause(
 	watchlist_override: Dictionary = {}
 ) -> Dictionary:
 	var eff_prefs: Dictionary = _effective_auto_pause_prefs(auto_pause_prefs)
+	var is_story_preset: bool = str(eff_prefs.get("preset", "story")) == "story"
+	var story_filters: Dictionary = _story_auto_pause_filters() if is_story_preset else {}
 	var spoiler_safe: bool = bool(eff_prefs.get("spoiler_safe_duels", false))
 	var obs_raw_v: Variant = db.table_view("world").get(OBSERVER_STATE_RECORD_ID, null) if db != null else null
 	var obs_raw: Dictionary = obs_raw_v as Dictionary if obs_raw_v is Dictionary else {}
@@ -16652,6 +16749,20 @@ func _collect_observer_auto_pause(
 			var watch_map: Dictionary = death_watch_star if tkey == "watched_npc_death" else watched_npcs_star
 			var m: Dictionary = _event_matches_auto_pause(ev, cat, watch_map, watched_sects, watched_arcs)
 			if bool(m.get("matched", false)):
+				if (
+					is_story_preset
+					and tkey == "watched_npc_duel"
+					and bool(story_filters.get("high_stakes_duels_only", true))
+					and not _is_high_stakes_story_duel(ev, ev_type, ev_data, ev_refs, ev_ppl, season_events, obs_raw)
+				):
+					continue
+				if (
+					is_story_preset
+					and tkey == "watched_milestone"
+					and bool(story_filters.get("major_milestones_only", true))
+					and not _is_major_story_milestone(ev_type, ev_data, story_filters)
+				):
+					continue
 				if eid != "":
 					seen_event_ids[eid] = true
 				var m_pid: String = str(m.get("person_id", ""))

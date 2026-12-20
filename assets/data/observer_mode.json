@@ -347,7 +347,7 @@
       "watched_npc_arc_climax": true,
       "watched_milestone": true,
       "watched_npc_realm_breakthrough": true,
-      "watched_npc_major_bond": true,
+      "watched_npc_major_bond": false,
       "watched_arc_stage_advance": false,
       "world_artifact_forged_or_claimed": false,
       "world_era_change": true,
@@ -393,6 +393,16 @@
       "era_shift": true,
       "great_power_shift": true
     }
+  },
+  "story_filters": {
+    "high_stakes_duels_only": true,
+    "major_milestones_only": true,
+    "major_milestone_kinds": [
+      "forge_signature_art_or_relic",
+      "found_branch_clan",
+      "usurp_elder_seat",
+      "avenge_fallen_kin"
+    ]
   },
   "interventions": {
     "qi_mult_min": 0.25,

@@ -533,6 +533,9 @@ var _selected_checkpoint_slot: int = -1
 var _syncing_cp_selector: bool = false
 var _cp_cooldown_warn_msg: String = ""
 var _cp_cooldown_warn_sec: int = 0
+var _cp_cooldown_started_unix: int = 0
+var _cp_cooldown_tick_acc: float = 0.0
+var _cp_cooldown_last_rem_sec: int = -1
 var _btn_journal: Button = null
 var _btn_close: Button = null
 var _busy_banner: PanelContainer = null
@@ -591,6 +594,38 @@ func _init() -> void:
 	_rebuild_active_tab()
 	resized.connect(_enforce_drawer_width)
 	minimum_size_changed.connect(_enforce_drawer_width)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	var has_warn: bool = _cp_cooldown_warn_msg != ""
+	var shatter_armed: bool = str(_armed_confirm.get("key", "")) == "rf_shatter_sect"
+	if not has_warn and not shatter_armed:
+		return
+	_cp_cooldown_tick_acc += delta
+	if _cp_cooldown_tick_acc < 0.25:
+		return
+	_cp_cooldown_tick_acc = 0.0
+	var rem_now: int = get_checkpoint_cooldown_remaining_sec()
+	if rem_now != _cp_cooldown_last_rem_sec:
+		_cp_cooldown_last_rem_sec = rem_now
+		if has_warn:
+			_refresh_cooldown_warning_banner()
+		if shatter_armed and _active_tab == TAB_RULES_FORGE:
+			var note_line: String = _shatter_checkpoint_note_line()
+			var base_lines: Array = Array(_armed_confirm.get("lines", []))
+			if not base_lines.is_empty():
+				var kept: Array = []
+				for li in base_lines.size():
+					var ls: String = str(base_lines[li])
+					if li == base_lines.size() - 1 and (ls.contains("rollback") or ls.contains("hoàn tác") or ls.contains("cooldown") or ls.contains("hồi điểm lưu")):
+						continue
+					kept.append(ls)
+				if note_line != "":
+					kept.append(note_line)
+				_armed_confirm["lines"] = kept
+				_rebuild_active_tab()
 
 
 func _enforce_drawer_width() -> void:
@@ -974,8 +1009,9 @@ func set_latest_checkpoint(meta: Dictionary) -> void:
 	var merged: Array = []
 	if _session != null:
 		merged = _session.list_divine_checkpoints()
+	var latest_slot_name: String = ""
 	if not _latest_checkpoint_meta.is_empty():
-		var latest_slot_name: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", ""))).strip_edges()
+		latest_slot_name = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", ""))).strip_edges()
 		var found_in_merged: bool = false
 		for raw_m in merged:
 			if raw_m is Dictionary and str((raw_m as Dictionary).get("slot_name", (raw_m as Dictionary).get("slot", ""))).strip_edges() == latest_slot_name:
@@ -983,19 +1019,53 @@ func set_latest_checkpoint(meta: Dictionary) -> void:
 				break
 		if not found_in_merged:
 			merged.push_front(_latest_checkpoint_meta.duplicate(true))
-	_set_checkpoints_internal(merged)
+	_set_checkpoints_internal(merged, true)
+	if latest_slot_name != "":
+		_select_checkpoint_matching_meta(_latest_checkpoint_meta)
 	_update_rollback_controls()
 
 
 ## Updates the full list of stored rotating world-scoped divine checkpoints (up to 3, newest first).
 ## Shows the compact Checkpoint Selector dropdown beside `[Rollback]` whenever `> 1` checkpoint exists.
 func set_checkpoints(checkpoints: Array) -> void:
-	_set_checkpoints_internal(checkpoints)
+	_set_checkpoints_internal(checkpoints, false)
 	_update_rollback_controls()
 
 
-func _set_checkpoints_internal(checkpoints: Array) -> void:
+static func _checkpoint_identity_key(cp: Dictionary) -> String:
+	if cp.is_empty():
+		return ""
+	return "%s|%s|%d|%d|%s|%s" % [
+		str(cp.get("slot", "")),
+		str(cp.get("slot_name", "")),
+		int(cp.get("year", 0)),
+		int(cp.get("season", 0)),
+		str(cp.get("decree_label", cp.get("reason", ""))).strip_edges(),
+		str(cp.get("state_hash", "")).strip_edges(),
+	]
+
+
+func _select_checkpoint_matching_meta(meta: Dictionary) -> void:
+	if meta.is_empty() or _checkpoints_list.is_empty():
+		return
+	var target_name: String = str(meta.get("slot_name", meta.get("slot", ""))).strip_edges()
+	var target_slot: int = (
+		int(meta.get("slot", 0))
+		if meta.get("slot") is int
+		else GameSession.parse_divine_checkpoint_slot_index(target_name)
+	)
+	for cp in _checkpoints_list:
+		var cp_name: String = str(cp.get("slot_name", cp.get("slot", ""))).strip_edges()
+		var cp_slot: int = int(cp.get("slot", -1))
+		if (target_name != "" and cp_name == target_name) or (target_slot > 0 and cp_slot == target_slot):
+			_selected_checkpoint_slot = cp_slot
+			return
+	_selected_checkpoint_slot = int((_checkpoints_list[0] as Dictionary).get("slot", -1))
+
+
+func _set_checkpoints_internal(checkpoints: Array, force_select_latest: bool = false) -> void:
 	var prev_sel: int = _selected_checkpoint_slot
+	var prev_latest_key: String = _checkpoint_identity_key(_latest_checkpoint_meta)
 	_checkpoints_list.clear()
 	var seen_slots: Dictionary = {}
 	for raw_cp in checkpoints:
@@ -1025,10 +1095,12 @@ func _set_checkpoints_internal(checkpoints: Array) -> void:
 		_selected_checkpoint_slot = -1
 		return
 	_latest_checkpoint_meta = (_checkpoints_list[0] as Dictionary).duplicate(true)
-	if prev_sel > 0 and seen_slots.has(prev_sel):
-		_selected_checkpoint_slot = prev_sel
-	else:
+	var new_latest_key: String = _checkpoint_identity_key(_latest_checkpoint_meta)
+	var latest_changed: bool = prev_latest_key != new_latest_key
+	if force_select_latest or latest_changed or not (prev_sel > 0 and seen_slots.has(prev_sel)):
 		_selected_checkpoint_slot = int((_checkpoints_list[0] as Dictionary).get("slot", -1))
+	else:
+		_selected_checkpoint_slot = prev_sel
 
 
 ## Selects a specific rotating checkpoint slot (`1..3`) in the rollback picker; returns `true` when matched.
@@ -1076,15 +1148,67 @@ func set_checkpoint_cooldown_warning(
 ) -> void:
 	if not active_cp.is_empty():
 		_latest_checkpoint_meta = active_cp.duplicate(true)
+		if _session != null:
+			var sess_cps: Array = _session.list_divine_checkpoints()
+			if not sess_cps.is_empty():
+				_set_checkpoints_internal(sess_cps, true)
+		_select_checkpoint_matching_meta(_latest_checkpoint_meta)
+	elif not _latest_checkpoint_meta.is_empty():
+		_select_checkpoint_matching_meta(_latest_checkpoint_meta)
 	_cp_cooldown_warn_msg = warn_msg.strip_edges()
 	_cp_cooldown_warn_sec = maxi(0, cooldown_sec)
+	var cp_unix: int = int(_latest_checkpoint_meta.get("unix", 0))
+	_cp_cooldown_started_unix = cp_unix if cp_unix > 0 else int(Time.get_unix_time_from_system())
+	_cp_cooldown_tick_acc = 0.0
+	_cp_cooldown_last_rem_sec = -1
 	_update_rollback_controls()
+
+
+## Returns the live remaining seconds on the active divine checkpoint cooldown, or `0` when
+## expired/inactive. Optional [param now_unix] overrides system time for deterministic tests.
+func get_checkpoint_cooldown_remaining_sec(now_unix: int = -1) -> int:
+	var total: int = (
+		_cp_cooldown_warn_sec
+		if _cp_cooldown_warn_sec > 0
+		else int(_latest_checkpoint_meta.get("cooldown_sec", 120 if not _latest_checkpoint_meta.is_empty() else 0))
+	)
+	if total <= 0:
+		return 0
+	var started: int = _cp_cooldown_started_unix
+	if started <= 0:
+		started = int(_latest_checkpoint_meta.get("unix", 0))
+	if started <= 0:
+		return total if _cp_cooldown_warn_msg != "" else 0
+	var now_u: int = now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
+	var elapsed: int = maxi(0, now_u - started)
+	return maxi(0, total - elapsed)
+
+
+func _shatter_checkpoint_note_line() -> String:
+	if _latest_checkpoint_meta.is_empty():
+		return ""
+	var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
+	if rem_sec <= 0:
+		return ""
+	var lat_yr: int = int(_latest_checkpoint_meta.get("year", 0))
+	var lat_slot: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", ""))).strip_edges()
+	var lat_dec: String = str(_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))).strip_edges()
+	if lat_dec == "":
+		lat_dec = lat_slot
+	return _t(
+		"ui.god.confirm_shatter_cooldown_note",
+		{"year": lat_yr, "decree": lat_dec, "sec": rem_sec},
+		"Checkpoint cooldown ({sec}s) active: no fresh pre-shatter snapshot will be created. The last saved checkpoint (Year {year} — {decree}) remains available for rollback."
+	)
 
 
 ## Clears any active divine checkpoint cooldown warning banner.
 func clear_checkpoint_cooldown_warning() -> void:
 	_cp_cooldown_warn_msg = ""
 	_cp_cooldown_warn_sec = 0
+	_cp_cooldown_started_unix = 0
+	_cp_cooldown_tick_acc = 0.0
+	_cp_cooldown_last_rem_sec = -1
 	_update_rollback_controls()
 
 
@@ -1162,6 +1286,9 @@ func reset_session() -> void:
 	_selected_checkpoint_slot = -1
 	_cp_cooldown_warn_msg = ""
 	_cp_cooldown_warn_sec = 0
+	_cp_cooldown_started_unix = 0
+	_cp_cooldown_tick_acc = 0.0
+	_cp_cooldown_last_rem_sec = -1
 	_update_rollback_controls()
 	_ripples_search = ""
 	_ripples_page = 0
@@ -1509,23 +1636,57 @@ func _update_rollback_controls() -> void:
 				"No divine checkpoint saved yet. Enact a major decree to create a rollback point."
 			)
 			TooltipLayer.set_tip(_btn_rollback_decree, _busy_text() if _busy else none_tip)
-	if _checkpoint_warn_banner != null and is_instance_valid(_checkpoint_warn_banner):
-		var show_warn: bool = _cp_cooldown_warn_msg != ""
-		_checkpoint_warn_banner.visible = show_warn
-		if show_warn and _checkpoint_warn_lbl != null:
-			var lat_yr: int = int(_latest_checkpoint_meta.get("year", cp_yr))
-			var lat_slot: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", cp_slot_name)))
-			var lat_dec: String = str(_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))).strip_edges()
-			if _cp_cooldown_warn_sec > 0 and has_cp:
-				_checkpoint_warn_lbl.text = _gl(
-					"god_cp_cooldown_badge",
-					"No new checkpoint ({sec}s cooldown) · Rollback: Y{year} ({decree})",
-					{"sec": _cp_cooldown_warn_sec, "year": lat_yr, "decree": lat_dec}
-				)
-			else:
-				_checkpoint_warn_lbl.text = _cp_cooldown_warn_msg
-			TooltipLayer.set_tip(_checkpoint_warn_banner, _cp_cooldown_warn_msg)
+	_refresh_cooldown_warning_banner()
 	_sync_rollback_confirm_host(has_cp)
+
+
+func _refresh_cooldown_warning_banner() -> void:
+	if _checkpoint_warn_banner == null or not is_instance_valid(_checkpoint_warn_banner):
+		return
+	var show_warn: bool = _cp_cooldown_warn_msg != ""
+	_checkpoint_warn_banner.visible = show_warn
+	if not show_warn or _checkpoint_warn_lbl == null:
+		return
+	var sel_cp: Dictionary = get_selected_checkpoint_meta()
+	var has_cp: bool = not sel_cp.is_empty() or not _latest_checkpoint_meta.is_empty()
+	var lat_yr: int = int(_latest_checkpoint_meta.get("year", sel_cp.get("year", 0)))
+	var lat_slot: String = str(
+		_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", sel_cp.get("slot_name", sel_cp.get("slot", ""))))
+	)
+	var lat_dec: String = str(
+		_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))
+	).strip_edges()
+	var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
+	_cp_cooldown_last_rem_sec = rem_sec
+	var display_txt: String = ""
+	if rem_sec > 0:
+		if has_cp:
+			display_txt = _t(
+				"ui.god.checkpoint_cooldown_remaining_with_cp",
+				{"sec": rem_sec, "year": lat_yr, "decree": lat_dec},
+				"Next auto-checkpoint in {sec}s · Rollback: Y{year} ({decree})"
+			)
+		else:
+			display_txt = _t(
+				"ui.god.checkpoint_cooldown_remaining",
+				{"sec": rem_sec},
+				"Next auto-checkpoint in {sec}s"
+			)
+	else:
+		if has_cp:
+			display_txt = _t(
+				"ui.god.checkpoint_cooldown_ready_with_cp",
+				{"year": lat_yr, "decree": lat_dec},
+				"Auto-checkpoint ready · Rollback: Y{year} ({decree})"
+			)
+		else:
+			display_txt = _t(
+				"ui.god.checkpoint_cooldown_ready",
+				{},
+				"Auto-checkpoint ready"
+			)
+	_checkpoint_warn_lbl.text = display_txt
+	TooltipLayer.set_tip(_checkpoint_warn_banner, display_txt)
 
 
 func _arm_rollback_confirm() -> void:
@@ -2034,7 +2195,7 @@ func _build_shell() -> void:
 	busy_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_busy_lbl = Label.new()
 	_busy_lbl.name = "BusyHeaderLabel"
-	_busy_lbl.custom_minimum_size = Vector2(280.0, 0.0)
+	_busy_lbl.custom_minimum_size = Vector2.ZERO
 	_busy_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_busy_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_busy_lbl.add_theme_font_size_override(&"font_size", 12)
@@ -2062,7 +2223,7 @@ func _build_shell() -> void:
 	ro_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_readonly_lbl = Label.new()
 	_readonly_lbl.name = "ReadOnlyBannerLabel"
-	_readonly_lbl.custom_minimum_size = Vector2(280.0, 0.0)
+	_readonly_lbl.custom_minimum_size = Vector2.ZERO
 	_readonly_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_readonly_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_readonly_lbl.add_theme_font_size_override(&"font_size", 11)
@@ -2145,7 +2306,7 @@ func _build_shell() -> void:
 	cpw_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_checkpoint_warn_lbl = Label.new()
 	_checkpoint_warn_lbl.name = "CheckpointCooldownWarnLabel"
-	_checkpoint_warn_lbl.custom_minimum_size = Vector2(260.0, 0.0)
+	_checkpoint_warn_lbl.custom_minimum_size = Vector2.ZERO
 	_checkpoint_warn_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_checkpoint_warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_checkpoint_warn_lbl.add_theme_font_size_override(&"font_size", 11)
@@ -2158,6 +2319,7 @@ func _build_shell() -> void:
 	_opt_checkpoint_slot.name = "OptCheckpointSlot"
 	_opt_checkpoint_slot.visible = false
 	_opt_checkpoint_slot.focus_mode = Control.FOCUS_ALL
+	_opt_checkpoint_slot.fit_to_longest_item = false
 	_opt_checkpoint_slot.clip_text = true
 	_opt_checkpoint_slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_opt_checkpoint_slot.custom_minimum_size = Vector2(128.0, 28.0)
@@ -2226,7 +2388,7 @@ func _build_shell() -> void:
 
 	_reply_lbl = Label.new()
 	_reply_lbl.name = "ReplyText"
-	_reply_lbl.custom_minimum_size = Vector2(160.0, 0.0)
+	_reply_lbl.custom_minimum_size = Vector2(120.0, 0.0)
 	_reply_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reply_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reply_lbl.add_theme_font_size_override(&"font_size", 11)
@@ -5158,17 +5320,28 @@ func _build_tab_weave() -> void:
 				if _busy or not cap_ready or cap_steps.is_empty():
 					return
 				_selected_seed_id = cap_sid
+				var seed_lines: Array[String] = [
+					cap_prev,
+					_t(
+						"ui.god.confirm_seed_steps",
+						{"n": cap_steps.size()},
+						"Executes {n} composed divine decrees in order."
+					),
+				]
+				var has_shatter_step: bool = cap_sid == "shatter_the_hegemon"
+				if not has_shatter_step:
+					for raw_st in cap_steps:
+						if raw_st is Dictionary and str((raw_st as Dictionary).get("op", "")) == "shatter_sect":
+							has_shatter_step = true
+							break
+				if has_shatter_step:
+					var sh_cd_line: String = _shatter_checkpoint_note_line()
+					if sh_cd_line != "":
+						seed_lines.append(sh_cd_line)
 				_armed_confirm = {
 					"key": "story_seed_" + cap_sid,
 					"title": cap_title,
-					"lines": [
-						cap_prev,
-						_t(
-							"ui.god.confirm_seed_steps",
-							{"n": cap_steps.size()},
-							"Executes {n} composed divine decrees in order."
-						),
-					],
+					"lines": seed_lines,
 					"confirm_label": _t("ui.god.btn_enact_seed", {}, "Enact Story Seed"),
 					"is_cinnabar": cap_cin,
 				}
@@ -7559,17 +7732,21 @@ func _build_tab_rules_forge() -> void:
 		func() -> void:
 			if _busy or _forge_shatter_sect_id == "":
 				return
+			var shatter_lines: Array[String] = [
+				_om(
+					"god_confirm_shatter_warn",
+					"text",
+					{"sect": cap_sname},
+					"Shattering {sect} settles open auctions, transfers its regions and vassals to the conqueror or nearest surviving sect, splits half its treasury into the ruin stash, and permanently turns its seat into a Ruin either way."
+				)
+			]
+			var shatter_cd_note: String = _shatter_checkpoint_note_line()
+			if shatter_cd_note != "":
+				shatter_lines.append(shatter_cd_note)
 			_armed_confirm = {
 				"key": "rf_shatter_sect",
 				"title": _om("god_confirm_shatter_title", "name", {}, "Irreversible: Shatter Sect"),
-				"lines": [
-					_om(
-						"god_confirm_shatter_warn",
-						"text",
-						{"sect": cap_sname},
-						"Shattering {sect} settles open auctions, transfers its regions and vassals to the conqueror or nearest surviving sect, splits half its treasury into the ruin stash, and permanently turns its seat into a Ruin either way."
-					)
-				],
+				"lines": shatter_lines,
 				"confirm_label": _om("god_btn_confirm_shatter", "name", {}, "Shatter Sect"),
 				"is_cinnabar": true,
 				"expected_state_revision": _forge_target_rev("shatter_sect"),

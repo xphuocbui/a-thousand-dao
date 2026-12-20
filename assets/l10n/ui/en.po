@@ -25326,3 +25326,57 @@ msgstr "Steady Cultivator"
 
 msgid "ui.finder.momentum.rising_contender"
 msgstr "Rising Contender"
+
+msgid "ui.god.confirm_shatter_cooldown_note"
+msgstr "Checkpoint cooldown ({sec}s) active: no fresh pre-shatter snapshot will be created. The last saved checkpoint (Year {year} — {decree}) remains available for rollback."
+
+msgid "ui.char.life_trajectory_header"
+msgstr "Life Trajectory"
+
+msgid "ui.char.life_milestone_fmt"
+msgstr "Life Milestone: {label}"
+
+msgid "ui.char.active_goal_route_label"
+msgstr "Active Goal & Route:"
+
+msgid "ui.god.checkpoint_cooldown_remaining_with_cp"
+msgstr "Next auto-checkpoint in {sec}s · Rollback: Y{year} ({decree})"
+
+msgid "ui.god.checkpoint_cooldown_remaining"
+msgstr "Next auto-checkpoint in {sec}s"
+
+msgid "ui.god.checkpoint_cooldown_ready_with_cp"
+msgstr "Auto-checkpoint ready · Rollback: Y{year} ({decree})"
+
+msgid "ui.god.checkpoint_cooldown_ready"
+msgstr "Auto-checkpoint ready"
+
+msgid "ui.menu.storyteller_preset"
+msgstr "Storyteller Preset"
+
+msgid "ui.menu.storyteller_preset_tip"
+msgstr "Choose initial continent simulation pace and crisis rules applied at Year 1200 startup."
+
+msgid "ui.menu.storyteller_preset.standard"
+msgstr "Standard"
+
+msgid "ui.menu.storyteller_preset.standard_desc"
+msgstr "Balanced default continent pace and mortality."
+
+msgid "ui.menu.storyteller_preset.peaceful_dao"
+msgstr "Peaceful Dao"
+
+msgid "ui.menu.storyteller_preset.peaceful_dao_desc"
+msgstr "Lower mortality and sect wars with a gentler cultivation climate."
+
+msgid "ui.menu.storyteller_preset.turbulent_jianghu"
+msgstr "Turbulent Jianghu"
+
+msgid "ui.menu.storyteller_preset.turbulent_jianghu_desc"
+msgstr "Heightened rivalries, swifter dramas, and bolder sect campaigns."
+
+msgid "ui.menu.storyteller_preset.cataclysmic_chaos"
+msgstr "Cataclysmic Chaos"
+
+msgid "ui.menu.storyteller_preset.cataclysmic_chaos_desc"
+msgstr "Relentless wars, frequent crises, and fierce mortal peril."

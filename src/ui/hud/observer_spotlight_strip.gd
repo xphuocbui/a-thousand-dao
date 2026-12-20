@@ -18,6 +18,23 @@ signal locate_requested(pid: String, place_id: String)
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 const MAX_SPOTLIGHTS: int = 4
+const _REALM_L10N_DOMAIN := "character_finder"
+const _EN_REALM_NAMES: Array[String] = [
+	"Qi Refining",
+	"Foundation Establishment",
+	"Core Formation",
+	"Nascent Soul",
+	"Deity Transformation",
+]
+const _VI_REALM_NAMES: Array[String] = [
+	"Luyện Khí",
+	"Trúc Cơ",
+	"Kết Đan",
+	"Nguyên Anh",
+	"Hóa Thần",
+]
+const _EN_STAGE_NAMES: Array[String] = ["Early", "Mid", "Late", "Peak"]
+const _VI_STAGE_NAMES: Array[String] = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"]
 const STRIP_BG := Color("#2A1A12", 0.96)
 const CARD_BG := Color("#352117")
 const CARD_FOCUSED_BG := Color("#462C1E")
@@ -187,6 +204,103 @@ func _t(key: String, params: Dictionary = {}, fallback: String = "") -> String:
 	for pk in params:
 		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
 	return tpl
+
+
+func _cf_realm_text(record_id: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	var tpl: String = ""
+	if l != null:
+		var doc: Dictionary = l.load_overlay_document(_REALM_L10N_DOMAIN)
+		var recs_v: Variant = doc.get("records", null)
+		if recs_v is Dictionary:
+			var rec_v: Variant = (recs_v as Dictionary).get(record_id, null)
+			if rec_v is Dictionary:
+				tpl = str((rec_v as Dictionary).get("text", "")).strip_edges()
+			elif rec_v is String:
+				tpl = str(rec_v).strip_edges()
+	if tpl == "":
+		tpl = fallback
+	if l != null and l.active_locale() == Loc.PSEUDO_LOCALE and tpl != "":
+		return l.pseudo_transform(tpl)
+	return tpl
+
+
+static func _infer_realm_index_from_label(raw_label: String) -> int:
+	var folded: String = TextNorm.fold(raw_label)
+	if folded == "":
+		return -1
+	if folded.contains("hoa than") or folded.contains("deity"):
+		return 4
+	if folded.contains("nguyen anh") or folded.contains("nascent"):
+		return 3
+	if folded.contains("ket dan") or folded.contains("kim dan") or folded.contains("core formation") or folded.contains("golden core"):
+		return 2
+	if folded.contains("truc co") or folded.contains("foundation"):
+		return 1
+	if folded.contains("luyen khi") or folded.contains("qi refining"):
+		return 0
+	return -1
+
+
+static func _infer_stage_index(entry: Dictionary, raw_label: String) -> int:
+	if entry.has("stage") and entry["stage"] != null:
+		return clampi(int(entry["stage"]), 0, 3)
+	var folded: String = TextNorm.fold(raw_label)
+	if folded == "":
+		return -1
+	if folded.contains("dai vien man") or folded.contains("vien man") or folded.contains("peak"):
+		return 3
+	if folded.contains("hau ky") or folded.contains("late"):
+		return 2
+	if folded.contains("trung ky") or folded.contains("mid"):
+		return 1
+	if folded.contains("so ky") or folded.contains("early"):
+		return 0
+	return -1
+
+
+static func _extract_layer_number(raw_label: String) -> int:
+	var folded: String = TextNorm.fold(raw_label)
+	for prefix in ["tang ", "layer "]:
+		var pos: int = folded.find(prefix)
+		if pos >= 0:
+			var tail: String = folded.substr(pos + prefix.length()).strip_edges()
+			var digits: String = ""
+			for i in tail.length():
+				var ch: String = tail.substr(i, 1)
+				if ch >= "0" and ch <= "9":
+					digits += ch
+				else:
+					break
+			if digits != "" and digits.is_valid_int():
+				return maxi(1, int(digits))
+	return -1
+
+
+## Formats the localized realm + substage subtitle for a Spotlight cultivator DTO [param entry]
+## according to the active [Loc] locale (e.g. `"Nascent Soul · Peak"` in EN, `"Nguyên Anh Đại viên mãn"` in VI).
+func format_realm_for_entry(entry: Dictionary) -> String:
+	var raw_lbl: String = str(entry.get("realm_label", entry.get("realm", ""))).strip_edges()
+	var r_idx: int = UiSymbols.realm_index_of(entry, -1)
+	if r_idx < 0:
+		r_idx = _infer_realm_index_from_label(raw_lbl)
+	if r_idx < 0:
+		return raw_lbl
+	var clamped_r: int = clampi(r_idx, 0, _EN_REALM_NAMES.size() - 1)
+	var l: Loc = _loc()
+	var is_vi: bool = l != null and l.active_locale().begins_with("vi")
+	var fb_realm: String = _VI_REALM_NAMES[clamped_r] if is_vi else _EN_REALM_NAMES[clamped_r]
+	var realm_name: String = _cf_realm_text("realm_%d" % clamped_r, fb_realm)
+	var stage_idx: int = _infer_stage_index(entry, raw_lbl)
+	if stage_idx >= 0:
+		var clamped_s: int = clampi(stage_idx, 0, _EN_STAGE_NAMES.size() - 1)
+		var fb_stage: String = _VI_STAGE_NAMES[clamped_s] if is_vi else _EN_STAGE_NAMES[clamped_s]
+		var stage_name: String = _cf_realm_text("stage_%d" % clamped_s, fb_stage)
+		return ("%s %s" % [realm_name, stage_name]) if is_vi else ("%s · %s" % [realm_name, stage_name])
+	var layer_n: int = _extract_layer_number(raw_lbl)
+	if clamped_r == 0 and layer_n > 0:
+		return ("%s tầng %d" % [realm_name, layer_n]) if is_vi else ("%s · Layer %d" % [realm_name, layer_n])
+	return realm_name
 
 
 static func _resolve_icon(sym_id: String) -> Texture2D:
@@ -466,7 +580,7 @@ func _rebuild_cards() -> void:
 		var is_followed: bool = (pid == _followed_pid)
 		var is_focused: bool = (pid == _focused_pid)
 		var realm_idx: int = UiSymbols.realm_index_of(e, -1)
-		var realm_txt: String = str(e.get("realm_label", e.get("realm", "")))
+		var realm_txt: String = format_realm_for_entry(e)
 		var place_id: String = str(e.get("place_id", e.get("location_id", ""))).strip_edges()
 		var place_name: String = str(e.get("place_name", e.get("location_name", ""))).strip_edges()
 		var activity: String = str(e.get("transit_label", e.get("activity", e.get("status", "")))).strip_edges()
@@ -541,17 +655,38 @@ func _rebuild_cards() -> void:
 			mem_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 		var sub_lbl := Label.new()
+		sub_lbl.name = "SpotlightSubtitle_" + pid
 		sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sub_lbl.clip_text = true
 		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 		sub_lbl.add_theme_font_size_override(&"font_size", 10)
+		var sub_tip_summary: String = activity if activity != "" else place_name
 		if alive:
 			sub_lbl.text = activity if activity != "" else (realm_txt if realm_txt != "" else place_name)
 			sub_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+			TooltipLayer.set_tip(
+				sub_lbl,
+				{
+					"id": "spotlight_sub_" + pid,
+					"title": nm,
+					"fact": realm_txt,
+					"summary": sub_tip_summary,
+				}
+			)
 		else:
 			var fallen_txt: String = _t("ui.observer.fallen", {}, "Fallen")
 			sub_lbl.text = ("%s · %s" % [fallen_txt, place_name]) if place_name != "" else fallen_txt
 			sub_lbl.add_theme_color_override(&"font_color", Color("#F07278"))
+			TooltipLayer.set_tip(
+				sub_lbl,
+				{
+					"id": "spotlight_sub_" + pid,
+					"title": nm,
+					"fact": realm_txt if realm_txt != "" else fallen_txt,
+					"summary": sub_lbl.text,
+				}
+			)
 		sub_row.add_child(sub_lbl)
 
 		# Compact action buttons column

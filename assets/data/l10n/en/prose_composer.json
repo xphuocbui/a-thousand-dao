@@ -80,16 +80,16 @@
         "{coda_lead}: {core}."
       ],
       "base_caused": [
-        "{frame}{core} {cause}; {coda}.",
-        "{frame}{core} {cause} — {coda}.",
-        "{frame}{core} {cause}, {inflect}; {coda}.",
-        "{frame}{core} {cause}, {inflect}.",
-        "{frame}{core} {cause}.",
-        "{frame}{core} {cause} — {inflect}, {coda}.",
-        "{open}, {core} {cause}; {coda}.",
-        "{core} {cause}, {inflect}; {coda}.",
-        "{inflect_cap}, {core} {cause}; {coda}.",
-        "{coda_lead}: {core} {cause}."
+        "{frame}{core}, {cause}; {coda}.",
+        "{frame}{core}, {cause} — {coda}.",
+        "{frame}{core} — {cause}, {inflect}; {coda}.",
+        "{frame}{core} — {cause}, {inflect}.",
+        "{frame}{core}, {cause}.",
+        "{frame}{core}, {cause} — {inflect}, {coda}.",
+        "{open}, {core}, {cause}; {coda}.",
+        "{core} — {cause}, {inflect}; {coda}.",
+        "{inflect_cap}, {core}, {cause}; {coda}.",
+        "{coda_lead}: {core}, {cause}."
       ],
       "macro": [
         "{frame}{core}; {coda}.",
@@ -116,16 +116,16 @@
         "{loc_lead}, {core} — {coda}."
       ],
       "with_place_caused": [
-        "{frame}{core} {loc_inline} {cause}; {coda}.",
-        "{frame}{core} {loc_inline} {cause} — {coda}.",
-        "{frame}{core} {cause} {loc_inline}; {coda}.",
-        "{frame}{core} {loc_inline} {cause}, {inflect}.",
-        "{frame}{core} {cause} {loc_inline}.",
-        "{frame}{core} {loc_inline} {cause}.",
-        "{open}, {core} {loc_inline} {cause}; {coda}.",
-        "{core} {loc_inline} {cause}; {coda}.",
-        "{inflect_cap}, {core} {loc_inline} {cause}.",
-        "{loc_lead}, {core} {cause} — {coda}."
+        "{frame}{core} {loc_inline}, {cause}; {coda}.",
+        "{frame}{core} {loc_inline}, {cause} — {coda}.",
+        "{frame}{core} {loc_inline} — {cause}; {coda}.",
+        "{frame}{core} {loc_inline} — {cause}, {inflect}.",
+        "{frame}{core} {loc_inline} — {cause}.",
+        "{frame}{core} {loc_inline}, {cause}.",
+        "{open}, {core} {loc_inline}, {cause}; {coda}.",
+        "{core} {loc_inline}, {cause}; {coda}.",
+        "{inflect_cap}, {core} {loc_inline}, {cause}.",
+        "{loc_lead}, {core}, {cause} — {coda}."
       ],
       "with_sect": [
         "{frame}{core} {sect_inline}, {inflect}; {coda}.",
@@ -142,16 +142,16 @@
         "{sect_lead}, {core} — {coda}."
       ],
       "with_sect_caused": [
-        "{frame}{core} {sect_inline} {cause}; {coda}.",
-        "{frame}{core} {sect_inline} {cause} — {coda}.",
-        "{frame}{core} {cause} {sect_inline}; {coda}.",
-        "{frame}{core} {sect_inline} {cause}, {inflect}.",
-        "{frame}{core} {cause} {sect_inline}.",
-        "{frame}{core} {sect_inline} {cause}.",
-        "{open}, {core} {sect_inline} {cause}; {coda}.",
-        "{core} {sect_inline} {cause}; {coda}.",
-        "{inflect_cap}, {core} {sect_inline} {cause}.",
-        "{sect_lead}, {core} {cause} — {coda}."
+        "{frame}{core} {sect_inline}, {cause}; {coda}.",
+        "{frame}{core} {sect_inline}, {cause} — {coda}.",
+        "{frame}{core} {sect_inline} — {cause}; {coda}.",
+        "{frame}{core} {sect_inline} — {cause}, {inflect}.",
+        "{frame}{core} {sect_inline} — {cause}.",
+        "{frame}{core} {sect_inline}, {cause}.",
+        "{open}, {core} {sect_inline}, {cause}; {coda}.",
+        "{core} {sect_inline}, {cause}; {coda}.",
+        "{inflect_cap}, {core} {sect_inline}, {cause}.",
+        "{sect_lead}, {core}, {cause} — {coda}."
       ]
     },
     "loc_phrases": {
@@ -163,7 +163,7 @@
         "outside {place}",
         "beyond {place}",
         "along the approaches to {place}",
-        "beneath the skies of {place}",
+        "along the borders of {place}",
         "across the grounds of {place}",
         "beside {place}"
       ],
@@ -237,7 +237,15 @@
         "Unannounced at the turn of the season",
         "With rumors already stirring along the trade roads",
         "As highland winds swept the outer hills",
-        "After months of guarded silence"
+        "After months of guarded silence",
+        "Even as river barges moored for the evening",
+        "Far from the gilded noise of grand halls",
+        "Across stone terraces damp with mountain dew",
+        "Just as watch-fires flickered along the ridge",
+        "Amid the quiet clatter of frontier markets",
+        "While distant peaks vanished into evening cloud",
+        "Past the outer steles marking provincial roads",
+        "Along the high corridors overlooking the valley"
       ],
       "martial": [
         "Beneath a gathering squall of sword intent",
@@ -255,7 +263,17 @@
         "After a curt exchange of icy challenges",
         "Before the dust of earlier skirmishes could settle",
         "With talismans flaring along the clearing's rim",
-        "Out of a tense standoff that neither side would yield"
+        "Out of a tense standoff that neither side would yield",
+        "Through swirling dust kicked up by battle arrays",
+        "Across iron-bound flagstones cracked by sword-qi",
+        "While signal flares arced red across the passes",
+        "Behind hastily raised defensive talisman walls",
+        "Beside charred watch-pillars along the border march",
+        "Over splintered lances scattered across the arena",
+        "Amid the sharp crackle of unsheathed spirit blades",
+        "Between rows of grim disciples bracing for impact",
+        "Past shattered boundary stones soaked in old strife",
+        "Toward the contested ridge where banners clashed"
       ],
       "bond": [
         "Over a quiet pot of mountain tea",
@@ -299,7 +317,17 @@
         "Beneath banners bearing the sect's ancient sigil",
         "On the stone terrace overlooking the mountain gate",
         "Following whispers of shifting allegiances among elders",
-        "Once the sect's inner wards were sealed for council"
+        "Once the sect's inner wards were sealed for council",
+        "Beneath carved rafters steeped in centuries of incense",
+        "Along the jade stair leading to the inner sanctum",
+        "Around the bronze tripod at the council hall's heart",
+        "Across silent galleries lined with lineage records",
+        "Within hearing of every peak-master on the mountain",
+        "Before sealed jade tablets recording ancient charters",
+        "After urgent bells summoned elders from closed retreat",
+        "Beside the stone stele bearing the founder's decrees",
+        "Amid hushed debates behind the inner-sect curtain",
+        "Over contested seals laid bare upon the high dais"
       ],
       "era": [
         "Across all nine provinces of the continent",
@@ -317,7 +345,13 @@
         "As old treaties cracked beneath relentless ambition",
         "When sovereign bells tolled across the great sects",
         "Out of decades of simmering continental rivalry",
-        "As heaven and earth shifted their favor once more"
+        "As heaven and earth shifted their favor once more",
+        "Through every market hub and secluded spirit peak",
+        "Beyond the reach of any single patriarch's decree",
+        "Across old provinces bracing for historic upheaval",
+        "From northern frost-passes to southern river deltas",
+        "Along trade routes and mountain borders alike",
+        "Under celestial currents reshaping mortal and immortal fates"
       ],
       "ruin": [
         "Where proud halls once stood against the clouds",
@@ -335,7 +369,15 @@
         "Over a valley marked forever by catastrophe",
         "Beneath fractured ward-stones humming with residual qi",
         "Through ash-gray slopes where no grass yet returns",
-        "Where the fall of the mighty left an indelible scar"
+        "Where the fall of the mighty left an indelible scar",
+        "Between cracked arches leaning over silent wells",
+        "Across scorched terraces where spirit weeds now creep",
+        "Around toppled guardian statues split by ancient blows",
+        "Inside hollowed scripture towers open to the rain",
+        "Through broken gate-pillars blackened by old siege fire",
+        "Over sunken flagstones humming with fading array-light",
+        "Past collapsed bridges spanning dry mountain ravines",
+        "Along wind-bitten ruins remembered only in chronicles"
       ]
     },
     "inflections_motive": {
@@ -1039,7 +1081,15 @@
         "Sparks of lethal intent lit the evening air",
         "Veterans recognized the unmistakable sound of war",
         "No truce could hold back the coming clash",
-        "Violence flared with sudden, decisive force"
+        "Violence flared with sudden, decisive force",
+        "Blades spoke before envoys could arrive",
+        "Sword-light tore open the quiet hour",
+        "Frontier banners snapped in battle wind",
+        "Fierce martial intent shook the ridge",
+        "No ward could hold the clash at bay",
+        "Cold steel claimed the final verdict",
+        "Battle-hardened elders braced for escalation",
+        "Blood and sparks marked the turning hour"
       ],
       "bond": [
         "A rare warmth cut through the jianghu's chill",
@@ -1075,7 +1125,15 @@
         "Hierarchy and prestige bent to new realities",
         "Grand decrees echoed beyond the mountain gate",
         "A new order asserted itself within the halls",
-        "Observers marked a pivotal shift in sect leadership"
+        "Observers marked a pivotal shift in sect leadership",
+        "Inner halls felt the tremor at once",
+        "Tribute houses rushed to read the omens",
+        "Old factional lines shifted overnight",
+        "Ancestral banners hung over a new balance",
+        "Chancelleries across the province took note",
+        "Senior elders weighed the sudden realignment",
+        "Mountain gates stirred with urgent dispatches",
+        "Sect annals turned a consequential leaf"
       ],
       "era": [
         "History turned a heavy, unmistakable page",
@@ -1099,7 +1157,13 @@
         "The map itself bore a grim new scar",
         "Only shattered wards remained to tell the tale",
         "A storied landmark passed into haunting ruin",
-        "Smoke cleared to reveal a fallen monument"
+        "Smoke cleared to reveal a fallen monument",
+        "Collapsed pillars stood in mute witness",
+        "Lingering qi drifted over broken stone",
+        "Wanderers steered clear of the fresh scar",
+        "Ancient formations died into cold silence",
+        "Fallen masonry marked where power broke",
+        "Only wind answered across the ruined seat"
       ],
       "setback": [
         "Ambition met an unforgiving check",
@@ -1119,7 +1183,17 @@
         "Under a shadow of mourning",
         "In stark testimony to the Dao's harsh price",
         "With cold silence falling across the halls",
-        "In bitter memory of what was lost"
+        "In bitter memory of what was lost",
+        "Across hushed frontier halls",
+        "Beneath heavy clouds of loss",
+        "Through a bitter seasonal chill",
+        "Amid silent tributes to the fallen",
+        "Past darkened mountain gates",
+        "Over blood-stained flagstones",
+        "Into an unforgiving chronicle of cost",
+        "Beyond the reach of healing elixirs",
+        "Along roads steeped in somber tidings",
+        "Behind closed doors of grieving clans"
       ],
       "guarded": [
         "With characteristic restraint",
@@ -2703,7 +2777,15 @@
         "{actor} forced {target} onto broken footing and killed the foe with a clean thrust",
         "{actor} battered through {target}'s final guard and slew the foe before stunned witnesses",
         "{actor} met {target}'s last desperate art head-on and left the rival slain",
-        "{actor} settled the blood reckoning by cutting {target} down before dusk"
+        "{actor} settled the blood reckoning by cutting {target} down before dusk",
+        "a blinding sword-arc from {actor} cut down {target} before wards could rise",
+        "ruthless killing intent carried {actor}'s final thrust straight through {target}",
+        "steel flashed once in the dust as {actor} slew {target} without hesitation",
+        "an unforgiving finishing blow from {actor} ended {target}'s cultivation road",
+        "broken shields and cold silence remained after {actor} struck {target} down fatally",
+        "no mercy halted {actor}'s blade as {target} fell lifeless upon the flagstones",
+        "a thunderous counter-strike by {actor} shattered {target}'s guard and claimed their life",
+        "desperate parries failed {target} as {actor} delivered the decisive deathblow"
       ],
       "upset": [
         "{actor} stunned onlookers by toppling the favored {target} in a dramatic upset duel",
@@ -3766,7 +3848,11 @@
             "Sharp-eared",
             "Alert",
             "Weathered",
-            "Cautious"
+            "Cautious",
+            "Grizzled",
+            "Watchful",
+            "Itinerant",
+            "Discreet"
           ],
           [
             "scribes",
@@ -3774,17 +3860,21 @@
             "stewards",
             "watchers",
             "envoys",
-            "boatmen",
+            "merchants",
             "hermits",
-            "clerks",
+            "scholars",
             "couriers",
             "annalists",
             "swordsmen",
-            "innkeepers",
-            "sentries",
+            "wanderers",
+            "rangers",
             "brokers",
-            "archivists",
-            "wayfarers"
+            "chroniclers",
+            "wayfarers",
+            "alchemists",
+            "travelers",
+            "cultivators",
+            "pilgrims"
           ],
           [
             "noted that",
@@ -3815,25 +3905,33 @@
             "Crisp",
             "Dry",
             "Brisk",
-            "Salt-laced",
-            "Pine-scented",
-            "Highland",
+            "Cold",
+            "Keen",
+            "Fierce",
             "Northern",
             "Restless",
-            "Duskward",
+            "Shifting",
             "Sudden",
             "Cool",
-            "Steady"
+            "Steady",
+            "Bitter",
+            "Autumnal",
+            "Sweeping",
+            "Veering"
           ],
           [
             "ridge winds",
             "valley gusts",
             "canyon drafts",
-            "river squalls",
-            "mountain air",
-            "sea breezes",
+            "river gusts",
+            "mountain winds",
+            "twilight gusts",
             "pass gales",
-            "grove gusts"
+            "ravine gusts",
+            "border winds",
+            "cliff drafts",
+            "highland gales",
+            "dusk winds"
           ],
           [
             "swept past as",
@@ -3865,17 +3963,25 @@
             "Hazy",
             "Damp",
             "Heavy",
-            "Quiet"
+            "Quiet",
+            "Drifting",
+            "Ashen",
+            "Dense",
+            "Gray"
           ],
           [
             "mountain mist",
             "valley haze",
-            "raincloud",
+            "rain-mist",
             "river fog",
-            "drizzle",
-            "night dew",
+            "autumn mist",
+            "evening mist",
             "incense smoke",
-            "cloud-bank"
+            "cloud-mist",
+            "frost-mist",
+            "pine-mist",
+            "hearth smoke",
+            "spirit vapor"
           ],
           [
             "settled softly as",
@@ -3898,22 +4004,30 @@
           [
             "Evening",
             "Morning",
-            "Far-off",
-            "Gatehouse",
-            "Courtyard",
+            "Distant",
+            "Resonant",
+            "Deep",
+            "Solemn",
+            "Clear",
+            "Steady",
+            "Echoing",
+            "Measured",
+            "Muffled",
+            "Highland",
             "Frontier",
-            "Abbey",
-            "River-port",
-            "Citadel",
             "Mountain"
           ],
           [
-            "temple bells",
+            "sanctum bells",
             "bronze gongs",
             "signal drums",
-            "hall chimes",
+            "stone chimes",
             "watch drums",
-            "bronze bells"
+            "bronze bells",
+            "signal horns",
+            "iron chimes",
+            "jade bells",
+            "rally drums"
           ],
           [
             "rang out as",
@@ -3935,31 +4049,39 @@
             "Pale",
             "Warm",
             "Dim",
-            "Cold",
-            "Clear",
-            "High",
             "Soft",
+            "Clear",
+            "Steady",
+            "Low",
             "Quiet",
             "Distant",
-            "Bright"
+            "Bright",
+            "Fading",
+            "Amber",
+            "Golden",
+            "Flickering"
           ],
           [
-            "crescent moonlight",
+            "courtyard lanterns",
             "paper lanterns",
-            "watch-tower torches",
+            "watchtower torches",
             "cinnabar hall lamps",
-            "starlight overhead",
-            "brazier embers"
+            "oil lamps",
+            "brazier flames",
+            "gatehouse lanterns",
+            "beacon fires",
+            "spirit lamps",
+            "watch-fires"
           ],
           [
             "cast long shadows as",
             "lit the courtyard while",
             "shimmered on wet stone as",
             "flickered in the draft while",
-            "kept vigil overhead as",
+            "glowed through the dusk as",
             "burned low into the night as",
-            "rimmed the rooftops while",
-            "touched the stone eaves as"
+            "rimmed the stone eaves while",
+            "warmed the dark gallery as"
           ]
         ]
       },
@@ -3972,8 +4094,8 @@
             "Before",
             "After",
             "During",
-            "Past",
-            "Near",
+            "Amid",
+            "Through",
             "Just before",
             "Just after"
           ],
@@ -3995,7 +4117,7 @@
             "third watch,",
             "market close,",
             "tide-turn,",
-            "the rain-lull,"
+            "day's end,"
           ]
         ]
       },
@@ -4009,17 +4131,21 @@
             "Just as",
             "Even as",
             "When",
-            "Whenever"
+            "In the hour when"
           ],
           [
             "Spirit Qi",
             "mountain mist",
             "incense smoke",
-            "boundary frost",
+            "autumn fog",
             "evening haze",
-            "distant thunder",
+            "storm cloud",
             "valley fog",
-            "highland wind"
+            "highland wind",
+            "chilled mist",
+            "mountain breeze",
+            "frost-mist",
+            "tidal qi"
           ],
           [
             "stirred across the hills,",
@@ -4044,15 +4170,15 @@
             "Just as",
             "Even as",
             "When",
-            "Whenever"
+            "At the turn when"
           ],
           [
             "cautious elders",
             "sect sentries",
             "frontier envoys",
             "traveling cultivators",
-            "inner-hall stewards",
-            "riverboat merchants",
+            "sect stewards",
+            "traveling merchants",
             "wandering swordsmen",
             "seasoned watchers"
           ],
@@ -4073,34 +4199,70 @@
         "join": " ",
         "parts": [
           [
-            "Amid",
-            "Beneath",
-            "Beside",
-            "Along",
-            "Beyond",
             "Across",
-            "Within",
-            "Above"
+            "Amid",
+            "Among",
+            "Beside",
+            "Beyond",
+            "Near",
+            "Around",
+            "Outside"
           ],
           [
             "hushed",
             "windswept",
             "lantern-lit",
-            "moss-grown",
+            "quiet",
             "banner-lined",
-            "pine-shaded",
-            "stone-paved",
+            "shadowed",
+            "ancient",
             "mist-veiled"
           ],
           [
             "courtyards,",
-            "tea-pavilions,",
-            "forge yards,",
-            "stone bridges,",
-            "outer ridges,",
-            "market lanes,",
-            "watch towers,",
-            "river piers,"
+            "pavilion grounds,",
+            "market quarters,",
+            "stone terraces,",
+            "sect precincts,",
+            "garden cloisters,",
+            "forge compounds,",
+            "riverfront quays,"
+          ]
+        ]
+      },
+      {
+        "weight": 2,
+        "join": " ",
+        "parts": [
+          [
+            "Past",
+            "Beyond",
+            "Along",
+            "Across",
+            "Near",
+            "Over",
+            "Through",
+            "Beside"
+          ],
+          [
+            "weathered",
+            "ancient",
+            "mist-hung",
+            "frost-rimmed",
+            "torch-lit",
+            "quiet",
+            "high",
+            "winding"
+          ],
+          [
+            "mountain passes,",
+            "border roads,",
+            "ridge trails,",
+            "mountain roads,",
+            "cliff paths,",
+            "highland tracks,",
+            "frontier trails,",
+            "pine passes,"
           ]
         ]
       }
@@ -4339,22 +4501,22 @@
         "with its leadership broken and halls ruined, {sect} fell out of the living world"
       ],
       "divine_wrath": [
-        "{sect} shattered completely, its banner falling from the continental ledger",
-        "catastrophe struck {sect}'s mountain seat, ending generations of sect rule",
-        "{sect} fell into extinction, leaving its former peaks open to rival claims",
-        "the downfall of {sect} sent shockwaves through neighboring provinces",
-        "{sect}'s great arrays went dark forever as the sect ceased to stand",
-        "displaced disciples carried bitter tales of how {sect} shattered in a single season",
-        "a storied banner vanished from the realm with the shattering of {sect}",
-        "{sect} collapsed beneath converging crises, passing permanently into history",
-        "broken gates and scattered scriptures marked the sudden end of {sect}",
-        "{sect} could no longer hold its ancient seat and shattered into memory",
-        "rival houses hurried envoys forward to divide the vacuum left by {sect}",
-        "the extinction of {sect} closed a long chapter in regional cultivation history",
-        "silent ruins replaced bustling courtyards where {sect} had once flourished",
-        "{sect}'s name passed from living force to cautionary legend overnight",
-        "heavy silence greeted couriers bearing word that {sect} had shattered",
-        "with its leadership broken and halls ruined, {sect} fell out of the living world"
+        "cataclysmic heavenly wrath struck {sect}'s seat, shattering the sect into smoking ruin",
+        "an inexplicable celestial calamity broke {sect}'s mountain arrays and ended its lineage",
+        "{sect} perished beneath heaven-sent devastation that left rival patriarchs trembling",
+        "thunderous judgment tore through {sect}'s ancestral halls, erasing the sect from the living map",
+        "no ward could shelter {sect} as transcendent wrath shattered its ancient stronghold",
+        "heaven's stern decree fell upon {sect}, reducing centuries of pride to ash and silence",
+        "witnesses fled in terror as supernatural catastrophe shattered {sect} in a single season",
+        "{sect}'s protective formations fractured under heavenly pressure, collapsing the entire sect",
+        "an overwhelming omen of doom broke over {sect}'s peaks, extinguishing its banner forever",
+        "shattered steles and scorched ridges were all that remained after calamity struck {sect}",
+        "mortal alliances proved powerless as heavenly upheaval shattered {sect} to its foundations",
+        "{sect} vanished beneath a sudden storm of celestial ruin remembered for generations",
+        "ancestral lamps went dark across {sect} when an unstoppable cataclysm leveled its halls",
+        "chroniclers spoke in hushed dread of the divine calamity that shattered {sect}",
+        "the mountain seat of {sect} cracked under heaven's wrath, scattering its survivors to the winds",
+        "in one terrifying stroke of providence, {sect} broke apart and passed into bleak legend"
       ]
     },
     "cores_sect_schism": {
@@ -4413,22 +4575,22 @@
         "chroniclers noted a sharp turning point as schism broke {sect}'s long cohesion"
       ],
       "elder_revolt": [
-        "a contested headship succession tore {sect} into warring factions and open schism",
-        "rival claimants to {sect}'s sovereign seal refused to yield, splitting the mountain gate",
-        "{sect} suffered a dramatic succession schism as defeated elders led followers into exile",
-        "disputed legitimacy over {sect}'s leadership dais fractured centuries of unity",
-        "a deadlocked succession council drove {sect} into formal schism",
-        "senior heirs of {sect} drew rival lines and carved the sect's legacy in two",
-        "rejecting the newly named sect head, dissenters broke away from {sect}",
-        "the battle over {sect}'s succession scroll ended in a permanent split",
-        "inner peaks declared competing loyalties as {sect}'s succession collapsed into schism",
-        "{sect} fractured openly when two rival elders both claimed the headship mantle",
-        "bitter succession intrigue hollowed {sect}'s unity and spawned a rival house",
-        "disciples were forced to choose banners as {sect} split over leadership",
-        "the succession crisis inside {sect} spilled past the gate into open separation",
-        "old alliances within {sect} snapped during a fierce succession schism",
-        "half the elder council walked down from {sect}'s peak in protest of the new rule",
-        "{sect}'s disputed crown left an indelible schism across its former domains"
+        "an armed revolt among senior elders fractured {sect}'s council into open schism",
+        "insurgent hall-masters defied {sect}'s leadership dais and broke away in bitter rebellion",
+        "{sect} endured a sweeping elder mutiny that split its mountain peaks apart",
+        "long-simmering resentment among {sect}'s veteran elders erupted into formal secession",
+        "refusing harsh central decrees, rebellious elders tore a deep schism through {sect}",
+        "a sudden council coup failed to seize the whole mountain, leaving {sect} cleaved in two",
+        "disaffected elders rallied loyal disciples and marched out of {sect}'s gate in defiance",
+        "blades flashed inside {sect}'s elder hall as mutiny shattered centuries of obedience",
+        "power struggles among {sect}'s ruling elders boiled over into an irreversible split",
+        "senior stewards renounced {sect}'s headship and carved away a rival wing of the sect",
+        "factional defiance inside {sect}'s high council ended in open elder revolt and schism",
+        "{sect} struggled to contain an elder uprising that fractured its regional authority",
+        "proclaiming the high dais corrupt, rebel elders severed their peaks from {sect}",
+        "a fierce rebellion by inner-sect elders tore {sect}'s unity beyond repair",
+        "council banners were torn down during an elder revolt that permanently divided {sect}",
+        "mutinous elders broke {sect}'s chain of command, triggering a resounding sect schism"
       ],
       "doctrine_splinter": [
         "a bitter doctrinal rift split {sect}, with dissenting elders breaking away to establish {other_sect}",
@@ -4565,44 +4727,44 @@
         "a major continental conflict began as {sect} moved openly against {other_sect}"
       ],
       "hegemony": [
-        "{sect} formally declared war against {other_sect}, rattling the balance of the continent",
-        "war-banners rose over {sect}'s mountain seat as open conflict erupted with {other_sect}",
-        "{sect} and {other_sect} entered full sect warfare, sending tremor across regional markets",
-        "martial edicts rang across {sect}'s halls as hosts mobilized against {other_sect}",
-        "simmering hostility between {sect} and {other_sect} finally exploded into declared war",
-        "{sect} threw down the gauntlet of open war before {other_sect}",
-        "tense negotiations collapsed completely as {sect} opened war upon {other_sect}",
-        "{sect} dispatched war-fleets and elder vanguards toward {other_sect}'s domains",
-        "neutral towns bolted their gates upon hearing {sect} had declared war on {other_sect}",
-        "{sect} staked its treasury and prestige on a decisive campaign against {other_sect}",
-        "the peace of the province shattered as {sect} marched to war with {other_sect}",
-        "{sect} challenged {other_sect} for regional dominance through open warfare",
-        "couriers raced across every province bearing news of war between {sect} and {other_sect}",
-        "{sect} unsealed its war-armories and pledged full battle against {other_sect}",
-        "rival elders drew battle formations as {sect} launched war upon {other_sect}",
-        "{sect} broke decades of uneasy coexistence by declaring war on {other_sect}",
-        "steel, talismans, and ambition collided as {sect} ignited war against {other_sect}",
-        "a major continental conflict began as {sect} moved openly against {other_sect}"
+        "{sect} opened a war of supremacy against {other_sect} to claim mastery of the province",
+        "ambitious banners of {sect} advanced on {other_sect} in a bid for continental hegemony",
+        "refusing to share regional primacy, {sect} unleashed full war upon {other_sect}",
+        "{sect} challenged {other_sect}'s seat among the Great Sects through open military conquest",
+        "grand war-edicts from {sect} demanded {other_sect}'s submission or ruin",
+        "seeking undisputed preeminence, {sect} marched its core elders against {other_sect}",
+        "rivalry for continental leadership boiled over as {sect} struck openly at {other_sect}",
+        "{sect} vowed to humble {other_sect} and redraw the hierarchy of sovereign sects",
+        "vassal houses held their breath as {sect} launched a hegemonic campaign against {other_sect}",
+        "proclaiming a new order across the nine provinces, {sect} declared war upon {other_sect}",
+        "war-chariots and elder phalanxes of {sect} pressed toward {other_sect}'s heartland",
+        "{sect} cast aside tributary balance and struck for outright dominion over {other_sect}",
+        "banners of imperial ambition rose over {sect} as war erupted against {other_sect}",
+        "determined to stand unchallenged, {sect} committed its legions against {other_sect}",
+        "diplomatic envoys fled as {sect} moved to break {other_sect}'s regional sway",
+        "{sect} sounded the sovereign gong and inaugurated a struggle for supremacy with {other_sect}",
+        "contesting the mantle of continental hegemon, {sect} opened hostilities on {other_sect}",
+        "the struggle for supreme standing turned bloody as {sect} marched against {other_sect}"
       ],
       "relic": [
-        "{sect} declared open war on {other_sect} over contested frontier territories",
-        "{sect} raised war-banners against {other_sect} after border skirmishes boiled over",
-        "disputed spirit veins along the march pushed {sect} to unleash war upon {other_sect}",
-        "{sect} severed diplomatic seals with {other_sect} and marched forces toward the border",
-        "frontier forts sounded alarm drums as {sect} opened hostilities against {other_sect}",
-        "{sect} vowed to redraw the provincial frontier by force of arms against {other_sect}",
-        "broken border pacts ignited a fierce sect war between {sect} and {other_sect}",
-        "{sect} sent war-proclamations across nine provinces, targeting {other_sect}'s outlying towns",
-        "clashing patrol squads culminated in {sect}'s formal declaration of war on {other_sect}",
-        "{sect} mobilized inner-sect elders to contest {other_sect}'s grip on border passes",
-        "tribute disputes along shared valleys drove {sect} into full war with {other_sect}",
-        "{sect} expelled {other_sect}'s envoys and called its vassals to the war-path",
-        "the frontier erupted in flame as {sect} launched a major campaign against {other_sect}",
-        "{sect} challenged {other_sect}'s territorial claims with a sweeping declaration of war",
-        "caravans fled contested passes as {sect} and {other_sect} crossed into open warfare",
-        "{sect} committed its banners to reclaiming disputed border ridges from {other_sect}",
-        "war-horns echoed from peak to peak as {sect} marched against {other_sect}",
-        "diplomacy died at the frontier stone when {sect} declared war upon {other_sect}"
+        "{sect} declared war upon {other_sect} to wrest away a coveted ancient relic",
+        "a bitter dispute over a legendary treasure drove {sect} to march on {other_sect}",
+        "refusing to yield salvage rights to a fabled artifact, {sect} opened war on {other_sect}",
+        "{sect} mobilized its martial halls against {other_sect} over a priceless heirloom",
+        "rumors of an awakened relic ignited open sect warfare between {sect} and {other_sect}",
+        "{sect} accused {other_sect} of seizing stolen sacred artifacts and raised war-banners",
+        "treasure-hunger hardened into bloodshed as {sect} launched war against {other_sect}",
+        "vowing to reclaim a lost ancestral relic, {sect} dispatched vanguards toward {other_sect}",
+        "auction-hall quarrels over a peerless treasure spilled into war between {sect} and {other_sect}",
+        "{sect} sealed off trade passes and marched on {other_sect} to seize a storied treasure",
+        "competing claims to a ruin's prized artifact pushed {sect} into war with {other_sect}",
+        "war-drums thundered over relic vaults as {sect} struck openly at {other_sect}",
+        "{sect} demanded immediate surrender of a contested spirit treasure, declaring war on {other_sect}",
+        "envoys returned empty-handed from relic parleys, leaving {sect} at war with {other_sect}",
+        "a freshly unearthed supreme artifact sparked a fierce war between {sect} and {other_sect}",
+        "{sect} staked blood and treasury to tear an ancient relic from {other_sect}'s grasp",
+        "greed for a heaven-grade treasure shattered peace as {sect} marched against {other_sect}",
+        "claiming rightful inheritance of a mythic artifact, {sect} opened hostilities against {other_sect}"
       ],
       "compact_enforce": [
         "{sect} marched its punitive banners against {other_sect} to enforce the Great Compact",
@@ -4685,44 +4847,44 @@
         "frontier towns lit lanterns in relief at the close of war between {sect} and {other_sect}"
       ],
       "exhaustion": [
-        "{sect} and {other_sect} sealed an uneasy truce, halting a costly war with neither side broken",
-        "exhausted by stalemate, {sect} and {other_sect} agreed to lay down arms along the frontier",
-        "mediating elders brokered a formal peace accord between {sect} and {other_sect}",
-        "{sect} and {other_sect} exchanged hostages and sealed a cautious cessation of hostilities",
-        "war-weary coffers persuaded {sect} and {other_sect} to conclude a pragmatic truce",
-        "the bloody deadlock between {sect} and {other_sect} ended in a negotiated peace",
-        "{sect} and {other_sect} pulled back their siege lines under a fresh compact of restraint",
-        "trade roads reopened in relief once {sect} and {other_sect} ratified their truce",
-        "neither {sect} nor {other_sect} achieved total conquest as the war wound down to truce",
-        "border garrisons lowered war-banners following the truce between {sect} and {other_sect}",
-        "{sect} and {other_sect} signed a mutual non-aggression pact to close the conflict",
-        "with winter supplies dwindling, {sect} and {other_sect} settled for an armed peace",
-        "envoys of {sect} and {other_sect} stamped paired wax seals to end the war",
-        "a fragile calm returned to contested valleys after {sect} and {other_sect} agreed to truce",
-        "{sect} and {other_sect} stepped back from mutual ruin by concluding a negotiated settlement",
-        "the war between {sect} and {other_sect} closed in compromise, leaving old tensions simmering",
-        "merchants cheered as the truce between {sect} and {other_sect} lifted wartime tolls",
-        "quiet vigilance replaced open battle once {sect} and {other_sect} sealed peace"
+        "bled white by protracted sieges, {sect} and {other_sect} halted their war in mutual exhaustion",
+        "empty granaries and spent spirit reserves forced {sect} and {other_sect} to lay down arms",
+        "neither {sect} nor {other_sect} could field another campaign, ending the war in weariness",
+        "battered elders of {sect} and {other_sect} signed an armistice born of sheer attrition",
+        "after draining both treasuries dry, {sect} and {other_sect} stepped back from the abyss",
+        "war-fatigue silenced the drums between {sect} and {other_sect} without a decisive victor",
+        "depleted ranks compelled {sect} and {other_sect} to seal a weary cessation of battle",
+        "shattered supply lines ended the grinding war between {sect} and {other_sect}",
+        "with outer disciples thinned and wards cracked, {sect} and {other_sect} called off the war",
+        "chroniclers marked an end by exhaustion as {sect} and {other_sect} withdrew to nurse wounds",
+        "mounting casualties persuaded {sect} and {other_sect} that further slaughter served neither house",
+        "hollow coffers achieved what envoys could not, halting the war between {sect} and {other_sect}",
+        "{sect} and {other_sect} quietly disengaged across scarred valleys, spent by long conflict",
+        "too weakened to press another assault, {sect} and {other_sect} ratified a tired peace",
+        "seasons of attrition ground the clash between {sect} and {other_sect} to a somber halt",
+        "exhausted garrisons of {sect} and {other_sect} lowered their war-standards at last",
+        "the ruinous toll of war forced both {sect} and {other_sect} to accept an uneasy standstill",
+        "spent in spirit stones and blood alike, {sect} and {other_sect} closed their bitter campaign"
       ],
       "annihilation": [
-        "{sect} imposed victorious peace terms upon {other_sect}, closing a grueling sect war",
-        "{sect} emerged triumphant over {other_sect} as the long war finally came to a close",
-        "beaten on the field, {other_sect} signed concessions ending the war in {sect}'s favor",
-        "{sect} raised victory banners over newly won borders as hostilities with {other_sect} ended",
-        "the war concluded with {sect} clearly ascendant and {other_sect} forced to yield tribute",
-        "{sect} sealed a decisive triumph over {other_sect}, redrawing the map of regional sway",
-        "envoys ratified {sect}'s victory treaty, bringing peace at {other_sect}'s steep expense",
-        "{sect} stood tall at the war's end after breaking {other_sect}'s frontier defenses",
-        "hostilities ceased as {other_sect} accepted {sect}'s terms of peace",
-        "{sect} turned battlefield superiority into lasting territorial gain over {other_sect}",
-        "the grueling conflict ended in {sect}'s favor, cementing its renown across the province",
-        "{sect} recalled victorious vanguards once {other_sect} bowed to the peace compact",
-        "ringing bells celebrated {sect}'s war victory while {other_sect} tended deep wounds",
-        "{sect} secured favorable border adjustments in the treaty concluding war with {other_sect}",
-        "after fierce campaigns, {sect} dictated the final settlement to a battered {other_sect}",
-        "peace returned under {sect}'s terms as the bitter war with {other_sect} closed",
-        "{sect} claimed clear spoils of war upon compelling {other_sect} to lay down arms",
-        "chroniclers recorded a resounding wartime victory for {sect} over {other_sect}"
+        "{sect} crushed {other_sect} utterly, ending the war in total battlefield annihilation",
+        "not a single stronghold of {other_sect} withstood {sect}'s final victorious onslaught",
+        "{sect} broke {other_sect}'s power beyond recovery, closing the war in absolute conquest",
+        "the war ended in merciless triumph as {sect} overran {other_sect}'s last mountain defenses",
+        "{other_sect}'s martial resistance collapsed completely before the conquering hosts of {sect}",
+        "{sect} extinguished {other_sect}'s war-banner and dictated a crushing final reckoning",
+        "total victory fell to {sect} as {other_sect}'s shattered formations gave way across the frontier",
+        "conquering elders of {sect} marched through {other_sect}'s fallen gate to seal the war's end",
+        "the ruthless campaign closed with {sect} standing supreme over a broken {other_sect}",
+        "{sect} left no remnant of {other_sect}'s army standing as the devastating war concluded",
+        "complete subjugation crowned {sect}'s campaign, reducing {other_sect} to ruin",
+        "war-horns sounded triumph for {sect} as {other_sect}'s last bastion fell in flames",
+        "{sect} swept {other_sect}'s banners from the field in an overwhelming, war-ending rout",
+        "chroniclers recorded a total conquest as {sect} dismantled {other_sect}'s war machine",
+        "defeated on every ridge, {other_sect} collapsed completely under {sect}'s victorious advance",
+        "{sect} closed the blood-soaked war with an unanswerable triumph over {other_sect}",
+        "the decisive final siege saw {sect} crush {other_sect} and redraw the provincial map",
+        "overwhelming force handed {sect} an absolute victory, ending the war against {other_sect} in rubble"
       ]
     },
     "cores_ht_ascended": {
@@ -4905,6 +5067,78 @@
         "{actor} steered through the turbulence of '{title}', leaving lingering talk behind",
         "{actor} faced the sudden ordeal of '{title}', emerging with a story few forgot",
         "{actor} brought personal judgment to bear when '{title}' erupted unexpectedly"
+      ]
+    },
+    "cores_sect_succession": {
+      "natural": [
+        "{actor} received the sovereign seal of {sect} after the former head passed peacefully into legend",
+        "solemn bells hailed {actor}'s ascension as Sect Head of {sect} following the elder master's natural passing",
+        "{actor} stepped onto the ancestral dais of {sect}, inheriting the mantle left by a departed patriarch",
+        "before rows of bowing elders, {actor} assumed leadership of {sect} after the previous head's lifespan closed",
+        "honoring the late master's final testament, {actor} took up the headship banner of {sect}",
+        "the grand council of {sect} confirmed {actor} as new Sect Head in the wake of the former leader's quiet passing",
+        "{actor} lit succession incense before the ancestral tablets and claimed stewardship of {sect}",
+        "with mourning ribbons still hanging at the gate, {actor} ascended to guide {sect} forward",
+        "heir to a quiet passing of eras, {actor} accepted the jade headship token of {sect}",
+        "{actor} rose cleanly to the sovereign chair of {sect} once the aging patriarch departed the mortal coil",
+        "inner and outer halls pledged loyalty as {actor} succeeded to the headship of {sect}",
+        "following traditional rites of mourning, {actor} assumed full command of {sect}'s mountain gate"
+      ],
+      "violent": [
+        "{actor} seized the mantle of {sect} in solemn urgency after the former head fell in battle",
+        "amid shockwaves from the previous master's sudden fall, {actor} stepped forward as Sect Head of {sect}",
+        "{actor} claimed the sovereign seal of {sect} to steady the mountain gate after a fatal tragedy",
+        "with blood and thunder still fresh in memory, {actor} ascended as {sect}'s new Sect Head",
+        "elders rallied behind {actor} to lead {sect} after the former master perished violently",
+        "{actor} took command of {sect}'s shaken halls following the untimely death of the previous head",
+        "vowing to uphold the fallen master's legacy, {actor} assumed the headship throne of {sect}",
+        "an emergency conclave elevated {actor} to lead {sect} after sudden catastrophe claimed the prior leader",
+        "{actor} raised the ancestral banner of {sect} from the shadow of the former head's fatal fall",
+        "grim resolve marked {actor}'s rise to Sect Head of {sect} after the previous leader's violent end",
+        "stepping into a perilous breach, {actor} inherited the sovereign seal of {sect}",
+        "war-ready elders swore fealty to {actor} as the new Sect Head of {sect} after tragedy struck"
+      ],
+      "coup": [
+        "{actor} ascended to the headship dais of {sect} after a turbulent internal upheaval reshaped the council",
+        "emerging victorious from fierce hall-politics, {actor} claimed the sovereign seal of {sect}",
+        "{actor} overturned entrenched factions to take command as the new Sect Head of {sect}",
+        "following an audacious power struggle inside the mountain gate, {actor} seized leadership of {sect}",
+        "rival elders bowed reluctantly as {actor} assumed the headship chair of {sect} after an internal coup",
+        "{actor} took the reins of {sect} in the aftermath of a sharp uprising within the inner halls",
+        "a dramatic realignment of elder votes carried {actor} to the sovereign seat of {sect}",
+        "{actor} broke the old council deadlock by force of will and claimed the headship of {sect}",
+        "banners shifted swiftly inside {sect} as {actor} rose to supreme authority through internal revolt",
+        "decisive maneuvering within the Hall of Law handed {actor} the Sect Head's seal of {sect}",
+        "{actor} established a stern new regime as Sect Head of {sect} after toppling the prior order",
+        "the council chambers fell silent as {actor} ascended to rule {sect} following factional upheaval"
+      ],
+      "vacant": [
+        "the headship dais of {sect} fell vacant, leaving elders to govern without a sovereign master",
+        "{sect}'s unbroken line of Sect Heads paused in solemn vacancy as no immediate heir stepped forward",
+        "ancestral seals were placed under temporary council ward as {sect}'s leadership seat stood empty",
+        "an uneasy regency settled over {sect} while the mountain gate lacked a confirmed Sect Head",
+        "{sect} extinguished its sovereign headship flame for the season, its leadership line left vacant",
+        "silent banners hung above {sect}'s high dais with no successor named to claim the mantle",
+        "elder stewards locked away {sect}'s headship seal until a worthy claimant could restore the line",
+        "the sovereign chair of {sect} stood empty, testing the cohesion of every inner peak",
+        "uncertainty rippled through {sect}'s ranks as the headship succession ended without an heir",
+        "{sect}'s council convened in somber silence over a newly vacant Sect Head's throne",
+        "without a named successor, {sect} entered a delicate interregnum under elder stewardship",
+        "chroniclers noted a stark pause in {sect}'s dynasty as the headship seat fell vacant"
+      ],
+      "default": [
+        "{actor} formally ascended as Sect Head of {sect} before the assembled inner and outer halls",
+        "grand bells rang across the peaks as {actor} received the headship seal of {sect}",
+        "{actor} took the oath of stewardship before ancestral tablets, becoming Sect Head of {sect}",
+        "with unanimous council acclaim, {actor} inherited the sovereign mantle of {sect}",
+        "{actor} stepped onto the high dais of {sect}, inaugurating a new era of leadership",
+        "elders and disciples knelt in salute as {actor} assumed command as Sect Head of {sect}",
+        "ceremonial jade writs proclaimed {actor} the rightful new Sect Head of {sect}",
+        "{actor} accepted the ancient seal and charter, taking up leadership of {sect}",
+        "the lineage banner of {sect} passed cleanly into {actor}'s hands during solemn rites",
+        "{actor} rose to the sovereign chair of {sect}, binding their fate to the mountain gate",
+        "tributary envoys offered congratulations as {actor} ascended to lead {sect}",
+        "turning a fresh chapter in the sect's annals, {actor} became the new Sect Head of {sect}"
       ]
     }
   }

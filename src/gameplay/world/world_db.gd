@@ -2489,6 +2489,8 @@ func _note_person(rid: String, record: Dictionary) -> void:
 			_inh_update_person(rid, record, is_pl)
 		else:
 			_inh_drop_person(rid)
+	if not alive:
+		_preserve_dead_cast_sect_fields(record)
 	if _dead_ix_on:
 		if is_pl:
 			_dead_players[rid] = true
@@ -2555,10 +2557,13 @@ func mark_dead(rid: String) -> void:
 		_clan_drop(rid)
 	if _player_id == rid:
 		_player_id = ""
+	var r_dead: Variant = _tables.people.get(rid, null)
+	if r_dead is Dictionary:
+		var rd_dead: Dictionary = r_dead as Dictionary
+		_preserve_dead_cast_sect_fields(rd_dead)
 	if _dead_ix_on:
-		var r: Variant = _tables.people.get(rid, null)
-		if r is Dictionary:
-			var rd: Dictionary = r as Dictionary
+		if r_dead is Dictionary:
+			var rd: Dictionary = r_dead as Dictionary
 			if bool(rd.get("is_player", false)):
 				_dead_players[rid] = true
 			elif not bool(rd.get("compacted", false)) and not bool(rd.get("cast_compacted", false)):
@@ -2676,6 +2681,47 @@ func erase_dead_uncompacted(pid: String) -> void:
 			_restore_dead_legend_header(p, meta_v as Dictionary if meta_v is Dictionary else {})
 
 
+static func _is_cast_or_legend_record(rec: Dictionary) -> bool:
+	if bool(rec.get("is_special_cast", false)) or bool(rec.get("fixed", false)):
+		return true
+	if str(rec.get("cast_key", "")).strip_edges() != "":
+		return true
+	if str(rec.get("created_by", "")).strip_edges() == "cast":
+		return true
+	if bool(rec.get("milestone_founded_clan", false)):
+		return true
+	if str(rec.get("signature_forged_item_name", "")).strip_edges() != "":
+		return true
+	var ll_v: Variant = rec.get("life_ledger", null)
+	if ll_v is Array and not (ll_v as Array).is_empty():
+		return true
+	var ag_v: Variant = rec.get("agent", null)
+	if ag_v is Dictionary and int((ag_v as Dictionary).get("tier", 2)) <= 1:
+		return true
+	return false
+
+
+static func _preserve_dead_cast_sect_fields(rec: Dictionary) -> void:
+	if bool(rec.get("is_beast", false)):
+		return
+	if not _is_cast_or_legend_record(rec) and int(rec.get("realm_index", 0)) < 2:
+		return
+	var sid: String = str(rec.get("sect_id", "")).strip_edges()
+	if sid == "":
+		sid = str(rec.get("last_sect_id", "")).strip_edges()
+	if sid != "":
+		rec["last_sect_id"] = sid
+		if str(rec.get("sect_id", "")).strip_edges() == "":
+			rec["sect_id"] = sid
+	var srk: String = str(rec.get("sect_rank", "")).strip_edges()
+	if srk == "":
+		srk = str(rec.get("last_sect_rank", "")).strip_edges()
+	if srk != "":
+		rec["last_sect_rank"] = srk
+		if str(rec.get("sect_rank", "")).strip_edges() == "":
+			rec["sect_rank"] = srk
+
+
 func _capture_dead_legend_meta(pid: String, rec: Dictionary) -> void:
 	var pers: Array = []
 	var nt_v: Variant = rec.get("npc_traits", null)
@@ -2694,12 +2740,22 @@ func _capture_dead_legend_meta(pid: String, rec: Dictionary) -> void:
 	var sig: String = str(rec.get("signature_forged_item_name", "")).strip_edges()
 	var ag_v: Variant = rec.get("agent", null)
 	var tier01: bool = ag_v is Dictionary and int((ag_v as Dictionary).get("tier", 2)) <= 1
-	if not pers.is_empty() or founded or sig != "" or tier01:
+	var is_cast: bool = _is_cast_or_legend_record(rec)
+	var sid: String = str(rec.get("sect_id", "")).strip_edges()
+	if sid == "":
+		sid = str(rec.get("last_sect_id", "")).strip_edges()
+	var srk: String = str(rec.get("sect_rank", "")).strip_edges()
+	if srk == "":
+		srk = str(rec.get("last_sect_rank", "")).strip_edges()
+	if not pers.is_empty() or founded or sig != "" or tier01 or is_cast or sid != "":
 		_dead_legend_meta[pid] = {
 			"pers": pers,
 			"founded": founded,
 			"sig": sig,
 			"tier01": tier01,
+			"is_cast": is_cast,
+			"sect_id": sid,
+			"sect_rank": srk,
 		}
 
 
@@ -2707,6 +2763,8 @@ static func _ledger_header_hints(p: Dictionary) -> Dictionary:
 	var has_ll: bool = false
 	var founded_from_ll: bool = false
 	var sig_from_ll: String = ""
+	var sect_from_ll: String = ""
+	var rank_from_ll: String = ""
 	var ll_v: Variant = p.get("life_ledger", null)
 	if ll_v is Array:
 		var ll_arr: Array = ll_v as Array
@@ -2719,6 +2777,11 @@ static func _ledger_header_hints(p: Dictionary) -> Dictionary:
 			var ek: String = str(ed.get("kind", ""))
 			if ek != "" and ek != "death":
 				has_ll = true
+			var esid: String = str(ed.get("sect_id", "")).strip_edges()
+			if esid != "" and ek != "sect_defect":
+				sect_from_ll = esid
+			if ek == "sect_elder" and esid != "":
+				rank_from_ll = "truong_lao"
 			if ek == "lineage_founded":
 				var det_l: String = str(ed.get("detail", "")).strip_edges().to_lower()
 				if not det_l.begins_with("su_mon:") and det_l != "su_mon":
@@ -2731,6 +2794,8 @@ static func _ledger_header_hints(p: Dictionary) -> Dictionary:
 		"has_ll": has_ll,
 		"founded": founded_from_ll,
 		"sig": sig_from_ll,
+		"sect_id": sect_from_ll,
+		"sect_rank": rank_from_ll,
 	}
 
 
@@ -2738,21 +2803,44 @@ static func _restore_dead_legend_header(p: Dictionary, meta: Dictionary) -> void
 	var hints: Dictionary = _ledger_header_hints(p)
 	var has_ll: bool = bool(hints["has_ll"])
 	var was_tier01: bool = bool(meta.get("tier01", false))
+	var is_cast: bool = bool(meta.get("is_cast", false)) or _is_cast_or_legend_record(p)
 	var was_founded: bool = bool(p.get("milestone_founded_clan", false)) or bool(meta.get("founded", false)) or bool(hints["founded"])
 	var sig_name: String = str(p.get("signature_forged_item_name", "")).strip_edges()
 	if sig_name == "":
 		sig_name = str(meta.get("sig", "")).strip_edges()
 	if sig_name == "":
 		sig_name = str(hints["sig"])
-	if not (has_ll or was_tier01 or was_founded or sig_name != ""):
+	var has_legend_header: bool = has_ll or was_tier01 or was_founded or sig_name != ""
+	if not (has_legend_header or is_cast):
 		return
-	var pers_v: Variant = meta.get("pers", null)
-	if pers_v is Array and not (pers_v as Array).is_empty() and not p.has("npc_traits"):
-		p["npc_traits"] = {"personality": (pers_v as Array).duplicate(false)}
-	if was_founded:
-		p["milestone_founded_clan"] = true
-	if sig_name != "":
-		p["signature_forged_item_name"] = sig_name
+	if has_legend_header:
+		var pers_v: Variant = meta.get("pers", null)
+		if pers_v is Array and not (pers_v as Array).is_empty() and not p.has("npc_traits"):
+			p["npc_traits"] = {"personality": (pers_v as Array).duplicate(false)}
+		if was_founded:
+			p["milestone_founded_clan"] = true
+		if sig_name != "":
+			p["signature_forged_item_name"] = sig_name
+	var sid: String = str(p.get("sect_id", "")).strip_edges()
+	if sid == "":
+		sid = str(p.get("last_sect_id", "")).strip_edges()
+	if sid == "":
+		sid = str(meta.get("sect_id", "")).strip_edges()
+	if sid == "":
+		sid = str(hints.get("sect_id", "")).strip_edges()
+	if sid != "":
+		p["sect_id"] = sid
+		p["last_sect_id"] = sid
+	var srk: String = str(p.get("sect_rank", "")).strip_edges()
+	if srk == "":
+		srk = str(p.get("last_sect_rank", "")).strip_edges()
+	if srk == "":
+		srk = str(meta.get("sect_rank", "")).strip_edges()
+	if srk == "":
+		srk = str(hints.get("sect_rank", "")).strip_edges()
+	if srk != "":
+		p["sect_rank"] = srk
+		p["last_sect_rank"] = srk
 
 
 ## Read-only reference to the recorded player-life id set `{pid: true}` (zero allocation).
@@ -7825,8 +7913,8 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 						_hydrate_person_memories(person)
 					if person.has("life_ledger"):
 						_hydrate_person_life_ledger(person)
-						if person.get("cast_compacted") == true:
-							_restore_dead_legend_header(person, {})
+					if person.get("cast_compacted") == true:
+						_restore_dead_legend_header(person, {})
 					if not person.has("level"):
 						person["level"] = maxi(1, int(person.get("realm_index", 0)) * 10 + 1)
 					if not person.has("techniques"):

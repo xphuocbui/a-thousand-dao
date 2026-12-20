@@ -347,6 +347,7 @@ var _gsl_tex: Array[Texture2D] = []
 var _gsl_badge := PackedStringArray()
 var _gsl_pins: Array[Dictionary] = []
 var _gsl_sect_colours: Dictionary = {}  # sect_id -> Color (graph-coloured distinct territory palette)
+var _gsl_final_legend: Array = []  # post-graph-coloured legend swatches synced 1:1 with rendered territories
 var _hover_lens_pin_idx: int = -1
 var _gsl_has_pulsing_pins: bool = false
 var _gsl_pulse_phase: float = 0.0
@@ -637,8 +638,11 @@ func get_strategic_lens_pins() -> Array[Dictionary]:
 	return out
 
 
-## Returns a deep copy of the active Grand-Sim lens legend array from the latest DTO.
+## Returns a deep copy of the active Grand-Sim lens legend array with post-graph-coloured swatches
+## matching rendered territory fills 1:1.
 func get_strategic_lens_legend() -> Array:
+	if not _gsl_final_legend.is_empty():
+		return _gsl_final_legend.duplicate(true)
 	var raw_leg: Variant = _gsl_dto.get("legend", [])
 	return (raw_leg as Array).duplicate(true) if raw_leg is Array else []
 
@@ -4576,6 +4580,7 @@ func _clear_grand_sim_lens_cache() -> void:
 	_gsl_badge.clear()
 	_gsl_pins.clear()
 	_gsl_sect_colours.clear()
+	_gsl_final_legend.clear()
 	_hover_lens_pin_idx = -1
 	_gsl_has_pulsing_pins = false
 	_gsl_pulse_phase = 0.0
@@ -4617,6 +4622,7 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	_gsl_badge.clear()
 	_gsl_pins.clear()
 	_gsl_sect_colours.clear()
+	_gsl_final_legend.clear()
 	_hover_lens_pin_idx = -1
 	_gsl_has_pulsing_pins = false
 	_lens_meta_by_prov.clear()
@@ -4624,6 +4630,8 @@ func _rebuild_grand_sim_lens_cache() -> void:
 	var raw_places_v: Variant = _gsl_dto.get("places", {})
 	var places_map: Dictionary = raw_places_v as Dictionary if raw_places_v is Dictionary else {}
 	if places_map.is_empty():
+		var empty_leg_v: Variant = _gsl_dto.get("legend", [])
+		_gsl_final_legend = (empty_leg_v as Array).duplicate(true) if empty_leg_v is Array else []
 		_prov_tint = null
 		return
 
@@ -4785,6 +4793,10 @@ func _rebuild_grand_sim_lens_cache() -> void:
 					if _gsl_sect_colours.has(lsid):
 						(leg_e as Dictionary)["color"] = _gsl_sect_colours[lsid]
 						(leg_e as Dictionary)["cb_color"] = _gsl_sect_colours[lsid]
+
+	# Snapshot the final post-graph-coloured legend so HUD legend swatches match territories 1:1.
+	var final_leg_v: Variant = _gsl_dto.get("legend", [])
+	_gsl_final_legend = (final_leg_v as Array).duplicate(true) if final_leg_v is Array else []
 
 	var final_pins: Array[Dictionary] = _cluster_grand_sim_pins(lens_id, raw_pins)
 	for fp in final_pins:

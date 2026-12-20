@@ -39,6 +39,7 @@ const _VI_EN_ALLOWED_PHRASES: PackedStringArray = [
 	"đạo lữ",
 	"Đạo lữ",
 	"Đạo Lữ",
+	"Great Sect Tournament (Đại Hội Tông Môn)",
 ]
 const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
 	"hóa thần",
@@ -59,6 +60,8 @@ const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
 	"ký ức",
 	"bí cảnh",
 	"thiên kiếp",
+	"phế động phủ",
+	"động phủ của",
 ]
 
 const _VI_FORBIDDEN_BARE_PARTICLES := {
@@ -1376,7 +1379,9 @@ static func _audit_world_headlines_y1350_1400(
 				var pnm: String = str((plv as Dictionary).get("name", "")).strip_edges()
 				if pnm.length() >= 3 and not ref_place_sect_names.has(pnm):
 					ref_place_sect_names.append(pnm)
-					all_proper_nouns.append(pnm)
+					var en_pnm: String = _ProseComposer.localize_dynamic_place_name(pnm, true)
+					if not all_proper_nouns.has(en_pnm):
+						all_proper_nouns.append(en_pnm)
 		var sc_ids: Array = Array(ed.get("sects", []))
 		var sl_sc: String = str(slots_dict.get("sect_id", d_dict.get("sect_id", ""))).strip_edges()
 		if sl_sc != "" and not sc_ids.has(sl_sc):
@@ -1396,6 +1401,8 @@ static func _audit_world_headlines_y1350_1400(
 					all_proper_nouns.append(ppnm)
 		for sk in ["actor", "target", "sect", "place", "item", "relic", "lineage"]:
 			var sv_txt: String = str(slots_dict.get(sk, "")).strip_edges()
+			if sk == "place" and sv_txt != "":
+				sv_txt = _ProseComposer.localize_dynamic_place_name(sv_txt, true)
 			if sv_txt.length() >= 2 and not all_proper_nouns.has(sv_txt):
 				all_proper_nouns.append(sv_txt)
 
@@ -1416,7 +1423,8 @@ static func _audit_world_headlines_y1350_1400(
 		)
 		if not row_mismatch:
 			for ent_nm in ref_place_sect_names:
-				var in_en: bool = en_txt.contains(ent_nm)
+				var en_ent_nm: String = _ProseComposer.localize_dynamic_place_name(ent_nm, true)
+				var in_en: bool = en_txt.contains(en_ent_nm) or (en_ent_nm == ent_nm and en_txt.contains(ent_nm))
 				var in_vi: bool = vi_txt.contains(ent_nm)
 				if in_en != in_vi:
 					row_mismatch = true

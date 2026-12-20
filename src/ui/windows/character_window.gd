@@ -9142,13 +9142,10 @@ func _build_biography(v: Dictionary, g: Control) -> void:
 	if not alive_flag or not ep.is_empty():
 		_build_fallen_epitaph_banner(g, v, bio, ep)
 
-	# 1a. Live 2-Beat Personal Ambition Strip (`character_biography_v2.active_milestone`) + [Meddle]
+	# 1a/1b. Unified Life Trajectory Card (merges 2-Beat Life Milestone + Active Goal & Route into one
+	# clean card without duplicate "Ambition" boxes/headers when both are active & visible).
 	if alive_flag:
-		_build_ambition_v2_strip(g, v, bio_v2)
-
-	# 1b. Current Ambition & Route Parchment Inset for living NPCs (above Ties & Lineage / Biography timeline)
-	if alive_flag and not bool(v.get("is_player", false)):
-		_build_ambition_route_inset(g, v, bio)
+		_build_life_trajectory_section(g, v, bio, bio_v2)
 
 	# 1c. Structured Memories Timeline (<= 16, localized via ProseComposer)
 	_build_memories_timeline_section(g, bio_v2)
@@ -9164,6 +9161,179 @@ func _build_biography(v: Dictionary, g: Control) -> void:
 
 	# 4. Scrollable Realm / Life Chapters & Paginated Events (above the fold!)
 	_build_biography_chapters_section(g, bio)
+
+
+func _resolve_agency_readout(v: Dictionary, bio: Dictionary) -> Dictionary:
+	if bool(v.get("is_player", false)):
+		return {}
+	var ar_v: Variant = bio.get("agency_readout", null)
+	if not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty():
+		ar_v = v.get("agency_readout", null)
+	if (not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty()) and v.get("person") is Dictionary:
+		ar_v = (v.get("person") as Dictionary).get("agency_readout", null)
+	return (ar_v as Dictionary) if (ar_v is Dictionary and not (ar_v as Dictionary).is_empty()) else {}
+
+
+func _build_life_trajectory_section(parent: Control, v: Dictionary, bio: Dictionary, bio_v2: Dictionary) -> void:
+	var ms_v: Variant = bio_v2.get("active_milestone", null)
+	var ms: Dictionary = ms_v as Dictionary if ms_v is Dictionary else {}
+	var has_ms: bool = not ms.is_empty() and bool(ms.get("active", false)) and bool(ms.get("visible", false))
+	var ar: Dictionary = _resolve_agency_readout(v, bio)
+	var has_ar: bool = not ar.is_empty()
+	var ar_visible: bool = has_ar and bool(ar.get("visible", false))
+
+	if has_ms and ar_visible:
+		_build_unified_life_trajectory_card(parent, v, bio, bio_v2, ms, ar)
+		return
+	if has_ms:
+		_build_ambition_v2_strip(parent, v, bio_v2)
+	if has_ar:
+		_build_ambition_route_inset(parent, v, bio)
+
+
+func _build_unified_life_trajectory_card(
+	parent: Control, v: Dictionary, bio: Dictionary, bio_v2: Dictionary, ms: Dictionary, ar: Dictionary
+) -> void:
+	var sub_ink := Color("#4E3E2E")
+	var inset := _UI.panel(
+		parent,
+		Illustrated.recess(Color("#EDE1C3"), Color(Illustrated.GILT, 0.85), 1, 7.0 if compact else 8.0, 3),
+		"AmbitionRouteInset",
+		true
+	)
+	var col := _UI.vbox(inset, 5, "AmbitionRouteCol", true)
+
+	# Unified Header Row: Icon + "Life Trajectory" + Prominence Badge + [Meddle]
+	var hdr_bar := _UI.hbox(col, 6, "AmbitionHeaderBar", true)
+	var hdr_flow := _UI.hflow(hdr_bar, 6, 2, "AmbitionHeaderRow")
+	hdr_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_add_sym_icon(hdr_flow, "badge_star_dao", 16, colourblind, "AmbitionV2Icon")
+	var h_lbl_vis := _UI.lbl(
+		hdr_flow,
+		_tf("ui.char.life_trajectory_header", "Life Trajectory"),
+		13 if compact else 14,
+		Illustrated.INK,
+		false,
+		&"HeadingLabel",
+		"AmbitionHeaderLabel"
+	)
+	h_lbl_vis.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_add_prominence_badge(hdr_flow, ar, sub_ink)
+
+	var pid: String = str(v.get("id", bio_v2.get("person_id", ""))).strip_edges()
+	var allow_meddle: bool = (_is_observer_context(v) or sandbox_mode) and pid != ""
+	if allow_meddle:
+		_add_ambition_meddle_button(hdr_bar, v, pid)
+
+	# Sub-row 1: Life Milestone (borderless inner container keeping AmbitionV2* node contract)
+	var ms_box := _UI.vbox(col, 3, "AmbitionV2Strip", true)
+	var ms_top := _UI.hbox(ms_box, 6, "AmbitionV2TopRow", true)
+	var raw_lbl: String = str(ms.get("label", "")).strip_edges()
+	var prog: int = maxi(0, int(ms.get("progress", 0)))
+	var dur: int = maxi(1, int(ms.get("duration", 4)))
+	var prog_s: String = _gl("bio_ambition_progress_fmt", "{prog}/{dur} seasons", {"prog": prog, "dur": dur})
+	var base_title: String = raw_lbl if raw_lbl != "" else str(ms.get("kind", "")).replace("_", " ").capitalize()
+	var headline_txt: String = _tf("ui.char.life_milestone_fmt", "Life Milestone: {label}", {"label": base_title})
+	if not headline_txt.contains("(%d/%d" % [prog, dur]):
+		headline_txt = "%s (%s)" % [headline_txt, prog_s]
+	else:
+		headline_txt = headline_txt.replace("(%d/%d)" % [prog, dur], "(%s)" % prog_s)
+	var hl := _UI.wlbl(ms_top, headline_txt, 12 if compact else 13, Illustrated.INK, &"", "AmbitionV2Label", true)
+	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var intent_txt: String = str(ms.get("intent_text", "")).strip_edges()
+	if intent_txt != "":
+		_UI.wlbl(ms_box, intent_txt, 12, sub_ink, &"", "AmbitionV2IntentLabel", true)
+
+	_add_ambition_progress_bar(ms_box, prog, dur)
+
+	# Crisp hairline divider separating Life Milestone from Active Goal & Route
+	_UI.rule(col, Color(Illustrated.SEPIA, 0.45), 1.0, "LifeTrajectoryRule")
+
+	# Sub-row 2: Active Goal & Route
+	var route_sub := _UI.vbox(col, 3, "AmbitionGoalSubRow", true)
+	_UI.wlbl(
+		route_sub,
+		_tf("ui.char.active_goal_route_label", "Active Goal & Route:"),
+		11,
+		Illustrated.GILT,
+		&"RowLabel",
+		"AmbitionGoalSubHeader",
+		true
+	)
+	_populate_ambition_goal_and_route(route_sub, v, bio, ar, sub_ink)
+
+
+func _add_ambition_meddle_button(parent: Control, v: Dictionary, pid: String) -> void:
+	var pname_s: String = str(v.get("name", pid)).strip_edges()
+	var med_lbl: String = _gl("bio_meddle_btn", "Meddle")
+	var med_tip: String = _gl("bio_meddle_tip", "Open Thiên Đạo intervention drawer targeted on {name}.", {"name": pname_s})
+	var med_btn := _UI.btn(
+		parent,
+		med_lbl,
+		func():
+			if _observer_busy:
+				return
+			meddle_requested.emit(pid),
+		"AmbitionMeddleBtn",
+		&"",
+		Vector2(88, 30),
+		med_tip,
+		_observer_busy
+	)
+	_set_btn_icon(med_btn, "seal_thien_dao", 16, colourblind)
+	_UI.style_wood_btn(med_btn, true)
+	med_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	med_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med_btn.set_meta(&"_obs_base_disabled", false)
+	med_btn.set_meta(&"_obs_base_tip", med_tip)
+	med_btn.accessibility_name = "%s %s" % [med_lbl, pname_s]
+
+
+func _add_ambition_progress_bar(parent: Control, prog: int, dur: int) -> void:
+	var bar_bg := PanelContainer.new()
+	bar_bg.name = "AmbitionV2ProgressTrack"
+	bar_bg.custom_minimum_size = Vector2(0.0, 6.0)
+	bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar_bg.add_theme_stylebox_override(&"panel", _UI.sb(Color("#D4C29A"), Color(Illustrated.SEPIA, 0.65), 1, 2, 0.0, 0.0))
+	var pb := ProgressBar.new()
+	pb.name = "AmbitionV2ProgressBar"
+	pb.min_value = 0.0
+	pb.max_value = float(dur)
+	pb.value = float(clampi(prog, 0, dur))
+	pb.show_percentage = false
+	pb.custom_minimum_size = Vector2(0.0, 6.0)
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.add_theme_stylebox_override(&"background", _UI.sb(Color("#D4C29A"), Color.TRANSPARENT, 0, 2, 0.0, 0.0))
+	pb.add_theme_stylebox_override(&"fill", _UI.sb(Illustrated.GILT, Color.TRANSPARENT, 0, 2, 0.0, 0.0))
+	bar_bg.add_child(pb)
+	parent.add_child(bar_bg)
+
+
+func _add_prominence_badge(hdr_flow: Control, ar: Dictionary, sub_ink: Color) -> void:
+	var prom_key: String = str(ar.get("prominence_key", "")).strip_edges()
+	if prom_key == "":
+		return
+	var tier_i: int = int(ar.get("tier", 2))
+	var pill_bg: Color = Color("#DFCFA8") if tier_i <= 0 else (Color("#E6DAC0") if tier_i == 1 else Color("#ECE2CA"))
+	var pill_bd: Color = (
+		Color(Illustrated.GILT, 0.85)
+		if tier_i <= 0
+		else (Color(Illustrated.SEPIA, 0.75) if tier_i == 1 else Color(Illustrated.SEPIA, 0.55))
+	)
+	var pill_fg: Color = Illustrated.GILT if tier_i <= 0 else (Illustrated.INK if tier_i == 1 else sub_ink)
+	var pill := PanelContainer.new()
+	pill.name = "AmbitionProminenceBadge"
+	var psb := Illustrated.recess(pill_bg, pill_bd, 1, 3.0, 3)
+	psb.content_margin_left = 6.0
+	psb.content_margin_right = 6.0
+	psb.content_margin_top = 1.0
+	psb.content_margin_bottom = 1.0
+	_UI.ctl(pill, {"sb": psb, "sfv": Control.SIZE_SHRINK_CENTER})
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.lbl(pill, _t(prom_key), 12, pill_fg, false, &"RowLabel", "AmbitionProminenceLabel")
+	hdr_flow.add_child(pill)
 
 
 func _build_ambition_v2_strip(parent: Control, v: Dictionary, bio_v2: Dictionary) -> void:
@@ -9191,7 +9361,7 @@ func _build_ambition_v2_strip(parent: Control, v: Dictionary, bio_v2: Dictionary
 	var base_title: String = raw_lbl
 	if base_title == "":
 		base_title = str(ms.get("kind", "")).replace("_", " ").capitalize()
-	var headline_txt: String = _gl("bio_ambition_strip_fmt", "Ambition: {label}", {"label": base_title})
+	var headline_txt: String = _tf("ui.char.life_milestone_fmt", "Life Milestone: {label}", {"label": base_title})
 	if not headline_txt.contains("(%d/%d" % [prog, dur]):
 		headline_txt = "%s (%s)" % [headline_txt, prog_s]
 	else:
@@ -9202,52 +9372,13 @@ func _build_ambition_v2_strip(parent: Control, v: Dictionary, bio_v2: Dictionary
 	var pid: String = str(v.get("id", bio_v2.get("person_id", ""))).strip_edges()
 	var allow_meddle: bool = (_is_observer_context(v) or sandbox_mode) and pid != ""
 	if allow_meddle:
-		var pname_s: String = str(v.get("name", pid)).strip_edges()
-		var med_lbl: String = _gl("bio_meddle_btn", "Meddle")
-		var med_tip: String = _gl("bio_meddle_tip", "Open Thiên Đạo intervention drawer targeted on {name}.", {"name": pname_s})
-		var med_btn := _UI.btn(
-			top_row,
-			med_lbl,
-			func():
-				if _observer_busy:
-					return
-				meddle_requested.emit(pid),
-			"AmbitionMeddleBtn",
-			&"",
-			Vector2(88, 32),
-			med_tip,
-			_observer_busy
-		)
-		_set_btn_icon(med_btn, "seal_thien_dao", 16, colourblind)
-		_UI.style_wood_btn(med_btn, true)
-		med_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-		med_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		med_btn.set_meta(&"_obs_base_disabled", false)
-		med_btn.set_meta(&"_obs_base_tip", med_tip)
-		med_btn.accessibility_name = "%s %s" % [med_lbl, pname_s]
+		_add_ambition_meddle_button(top_row, v, pid)
 
 	var intent_txt: String = str(ms.get("intent_text", "")).strip_edges()
 	if intent_txt != "":
 		_UI.wlbl(col, intent_txt, 12, Color("#4E3E2E"), &"", "AmbitionV2IntentLabel", true)
 
-	# Compact progress track
-	var bar_bg := PanelContainer.new()
-	bar_bg.name = "AmbitionV2ProgressTrack"
-	bar_bg.custom_minimum_size = Vector2(0.0, 6.0)
-	bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar_bg.add_theme_stylebox_override(&"panel", _UI.sb(Color("#D4C29A"), Color(Illustrated.SEPIA, 0.65), 1, 2, 0.0, 0.0))
-	var pb := ProgressBar.new()
-	pb.name = "AmbitionV2ProgressBar"
-	pb.min_value = 0.0
-	pb.max_value = float(dur)
-	pb.value = float(clampi(prog, 0, dur))
-	pb.show_percentage = false
-	pb.custom_minimum_size = Vector2(0.0, 6.0)
-	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pb.add_theme_stylebox_override(&"background", _UI.sb(Color("#D4C29A"), Color.TRANSPARENT, 0, 2, 0.0, 0.0))
-	pb.add_theme_stylebox_override(&"fill", _UI.sb(Illustrated.GILT, Color.TRANSPARENT, 0, 2, 0.0, 0.0))
-	bar_bg.add_child(pb)
-	col.add_child(bar_bg)
+	_add_ambition_progress_bar(col, prog, dur)
 
 
 func _build_memories_timeline_section(parent: Control, bio_v2: Dictionary) -> void:
@@ -9370,14 +9501,9 @@ func _build_fallen_epitaph_banner(parent: Control, v: Dictionary, bio: Dictionar
 
 
 func _build_ambition_route_inset(parent: Control, v: Dictionary, bio: Dictionary) -> void:
-	var ar_v: Variant = bio.get("agency_readout", null)
-	if not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty():
-		ar_v = v.get("agency_readout", null)
-	if (not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty()) and v.get("person") is Dictionary:
-		ar_v = (v.get("person") as Dictionary).get("agency_readout", null)
-	if not (ar_v is Dictionary) or (ar_v as Dictionary).is_empty():
+	var ar: Dictionary = _resolve_agency_readout(v, bio)
+	if ar.is_empty():
 		return
-	var ar: Dictionary = ar_v as Dictionary
 	var inset := _UI.panel(
 		parent,
 		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0 if compact else 8.0, 3),
@@ -9405,29 +9531,13 @@ func _build_ambition_route_inset(parent: Control, v: Dictionary, bio: Dictionary
 	hdr_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var h_lbl_vis := _UI.lbl(hdr_flow, header_txt, 13 if compact else 14, Illustrated.INK, false, &"HeadingLabel", "AmbitionHeaderLabel")
 	h_lbl_vis.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_add_prominence_badge(hdr_flow, ar, sub_ink)
+	_populate_ambition_goal_and_route(col, v, bio, ar, sub_ink)
 
-	var prom_key: String = str(ar.get("prominence_key", "")).strip_edges()
-	if prom_key != "":
-		var tier_i: int = int(ar.get("tier", 2))
-		var pill_bg: Color = Color("#DFCFA8") if tier_i <= 0 else (Color("#E6DAC0") if tier_i == 1 else Color("#ECE2CA"))
-		var pill_bd: Color = (
-			Color(Illustrated.GILT, 0.85)
-			if tier_i <= 0
-			else (Color(Illustrated.SEPIA, 0.75) if tier_i == 1 else Color(Illustrated.SEPIA, 0.55))
-		)
-		var pill_fg: Color = Illustrated.GILT if tier_i <= 0 else (Illustrated.INK if tier_i == 1 else sub_ink)
-		var pill := PanelContainer.new()
-		pill.name = "AmbitionProminenceBadge"
-		var psb := Illustrated.recess(pill_bg, pill_bd, 1, 3.0, 3)
-		psb.content_margin_left = 6.0
-		psb.content_margin_right = 6.0
-		psb.content_margin_top = 1.0
-		psb.content_margin_bottom = 1.0
-		_UI.ctl(pill, {"sb": psb, "sfv": Control.SIZE_SHRINK_CENTER})
-		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_UI.lbl(pill, _t(prom_key), 12, pill_fg, false, &"RowLabel", "AmbitionProminenceLabel")
-		hdr_flow.add_child(pill)
 
+func _populate_ambition_goal_and_route(
+	col: Control, v: Dictionary, bio: Dictionary, ar: Dictionary, sub_ink: Color
+) -> void:
 	var goal_lbl_s: String = str(ar.get("goal_label", "")).strip_edges()
 	if goal_lbl_s != "":
 		var gl := _UI.wlbl(

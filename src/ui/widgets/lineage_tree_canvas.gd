@@ -47,6 +47,22 @@ const _FEMALE_GIVEN_HINTS: PackedStringArray = [
 	"yen", "suong", "lien", "huong", "lan", "mai", "dao", "diep", "nhu", "my",
 ]
 
+const _VARIETY_DRESS_POOL: PackedStringArray = [
+	"loose",
+	"minor_chinh",
+	"minor_trung",
+	"minor_ma",
+	"thien_xu",
+	"tung_dao",
+	"lac_ha",
+	"thinh_vu",
+	"bang_tam",
+	"thuy_vi",
+	"phuong_minh",
+]
+
+const _LOOK_ORDER: PackedStringArray = ["youth", "prime", "elder"]
+
 ## Realm ring tints for realms 0..4 (high contrast on parchment).
 const REALM_RING_COLORS: Array[Color] = [
 	Color("#4A5568"),  # 0: Qi Refining (Iron-Slate)
@@ -72,6 +88,7 @@ var _filter_mode: String = FILTER_ALL
 
 # Pre-computed layout geometry (read-only in _draw)
 var _nodes: Array[Dictionary] = []
+var _used_portrait_keys: Dictionary = {}
 var _overflow_badges: Array[Dictionary] = []  # [{rect: Rect2, label: String, row_key: String, count: int}]
 var _solid_edges: PackedVector2Array = PackedVector2Array()
 var _dashed_edges: PackedVector2Array = PackedVector2Array()
@@ -145,6 +162,8 @@ func get_node_descriptors() -> Array[Dictionary]:
 			"alive": bool(nd["alive"]),
 			"is_subject": bool(nd["is_subject"]),
 			"branch": str(nd["branch"]),
+			"sex": str(nd.get("sex", "")),
+			"portrait_key": str(nd.get("portrait_key", "")),
 			"has_real_portrait": bool(nd.get("has_real_portrait", false)),
 		})
 	return out
@@ -275,6 +294,7 @@ static func _append_dashed_line(out: PackedVector2Array, a: Vector2, b: Vector2,
 func _rebuild_layout() -> void:
 	_ensure_textures()
 	_nodes.clear()
+	_used_portrait_keys.clear()
 	_overflow_badges.clear()
 	_solid_edges = PackedVector2Array()
 	_dashed_edges = PackedVector2Array()
@@ -655,7 +675,10 @@ func _make_node_entry(nd: Dictionary, role_key: String, branch: String, is_subje
 	var r_lbl: String = str(nd.get("realm_label", "")).strip_edges()
 	var s_nm: String = str(nd.get("sect_name", "")).strip_edges()
 
-	var portrait_tex: Texture2D = _resolve_node_portrait(nd, role_key, nid, nm, alive, r_idx, s_nm)
+	var resolved_p: Dictionary = _resolve_node_portrait_info(nd, role_key, nid, nm, alive, r_idx, s_nm)
+	var portrait_tex: Texture2D = resolved_p.get("texture", null) as Texture2D
+	var portrait_key: String = str(resolved_p.get("key", ""))
+	var resolved_sex: String = str(resolved_p.get("sex", ""))
 	var has_real_portrait: bool = portrait_tex != null and portrait_tex != _tex_default_char
 	if portrait_tex == null:
 		portrait_tex = _tex_default_char
@@ -703,6 +726,8 @@ func _make_node_entry(nd: Dictionary, role_key: String, branch: String, is_subje
 		"parent_ids": parent_ids,
 		"master_ids": master_ids,
 		"ring_color": REALM_RING_COLORS[r_idx],
+		"sex": resolved_sex,
+		"portrait_key": portrait_key,
 		"portrait_tex": portrait_tex,
 		"has_real_portrait": has_real_portrait,
 		"pip_tex": pip_tex,
@@ -720,24 +745,126 @@ func _resolve_node_portrait(
 	r_idx: int,
 	sect_name: String
 ) -> Texture2D:
+	var info: Dictionary = _resolve_node_portrait_info(nd, role_key, nid, nm, alive, r_idx, sect_name)
+	return info.get("texture", null) as Texture2D
+
+
+func _resolve_node_portrait_info(
+	nd: Dictionary,
+	role_key: String,
+	nid: String,
+	nm: String,
+	alive: bool,
+	r_idx: int,
+	sect_name: String
+) -> Dictionary:
 	var ptex: Texture2D = null
+	var pkey: String = ""
+	var synth_pf: Dictionary = _synthesize_portrait_fields(nd, role_key, nid, nm, alive, r_idx, sect_name)
+	var resolved_sex: String = str(synth_pf.get("sex", "m"))
 	var pf_v: Variant = nd.get("portrait_fields", nd.get("portrait", null))
 	if pf_v is Dictionary and not (pf_v as Dictionary).is_empty():
-		var pf_d: Dictionary = pf_v as Dictionary
-		ptex = PortraitPicker.texture_for(pf_d)
-		if ptex == null and str(pf_d.get("cast", "")).strip_edges() != "":
-			var pf_type: Dictionary = pf_d.duplicate(false)
-			pf_type["cast"] = ""
-			ptex = PortraitPicker.texture_for(pf_type)
-	if ptex == null:
-		var synth_pf: Dictionary = _synthesize_portrait_fields(nd, role_key, nid, nm, alive, r_idx, sect_name)
-		ptex = PortraitPicker.texture_for(synth_pf)
-		if ptex == null and str(synth_pf.get("cast", "")) != "":
-			synth_pf["cast"] = ""
+		var pf_d: Dictionary = (pf_v as Dictionary).duplicate(false)
+		var explicit_cast: String = str(pf_d.get("cast", "")).strip_edges()
+		if explicit_cast != "":
+			pkey = PortraitPicker.key_for(pf_d)
+			if pkey != "":
+				ptex = PortraitPicker.texture_for(pf_d)
+				if ptex != null:
+					_used_portrait_keys[pkey] = true
+					return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+		# For generic type portraits inside portrait_fields, preserve stored sex/tier while allowing variety.
+		if str(pf_d.get("sex", "")).strip_edges() != "":
+			synth_pf["sex"] = _normalize_sex_token(str(pf_d.get("sex", "")), resolved_sex)
+			resolved_sex = str(synth_pf["sex"])
+		if str(pf_d.get("tier", "")).strip_edges() != "":
+			synth_pf["tier"] = str(pf_d.get("tier", "")).strip_edges().to_lower()
+		if str(pf_d.get("look", "")).strip_edges() != "":
+			synth_pf["look"] = str(pf_d.get("look", "")).strip_edges().to_lower()
+
+	# Try explicit cast from top-level node DTO first if present.
+	if str(synth_pf.get("cast", "")).strip_edges() != "":
+		pkey = PortraitPicker.key_for(synth_pf)
+		if pkey != "":
 			ptex = PortraitPicker.texture_for(synth_pf)
+			if ptex != null:
+				_used_portrait_keys[pkey] = true
+				return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+		synth_pf["cast"] = ""
+
+	# Pick a deterministic varied portrait within the character's exact real sex & realm tier,
+	# avoiding duplicate clones across relatives in the same lineage tree.
+	var picked_pf: Dictionary = _pick_varied_portrait_fields(synth_pf, role_key, nid)
+	pkey = PortraitPicker.key_for(picked_pf)
+	ptex = PortraitPicker.texture_for(picked_pf)
 	if ptex != null:
-		return Illustrated._square(ptex)
-	return null
+		if pkey != "":
+			_used_portrait_keys[pkey] = true
+		return {"texture": Illustrated._square(ptex), "key": pkey, "sex": resolved_sex}
+	return {"texture": null, "key": "", "sex": resolved_sex}
+
+
+func _pick_varied_portrait_fields(base_pf: Dictionary, role_key: String, nid: String) -> Dictionary:
+	var base_key: String = PortraitPicker.key_for(base_pf)
+	if base_key != "" and not _used_portrait_keys.has(base_key):
+		return base_pf
+
+	var sex_s: String = str(base_pf.get("sex", "m"))
+	var tier_s: String = str(base_pf.get("tier", "low"))
+	var base_look: String = str(base_pf.get("look", "prime"))
+	var base_dress: String = str(base_pf.get("dress", "loose"))
+	var seed_h: int = absi(RngUtils.stable_hash("%s:%s:%s:lineage_var" % [nid, role_key, base_dress]))
+
+	# Order looks starting from the character's age-appropriate look, then adjacent plausible looks.
+	var look_order: Array[String] = [base_look]
+	if base_look == "youth":
+		look_order.append("prime")
+		look_order.append("elder")
+	elif base_look == "elder":
+		look_order.append("prime")
+		look_order.append("youth")
+	else:
+		if (seed_h % 2) == 0:
+			look_order.append("youth")
+			look_order.append("elder")
+		else:
+			look_order.append("elder")
+			look_order.append("youth")
+
+	# Rotate dress pool deterministically from nid hash so siblings/children diverge cleanly within sex & tier.
+	var pool_n: int = _VARIETY_DRESS_POOL.size()
+	var start_d: int = seed_h % pool_n
+	var dress_order: Array[String] = [base_dress]
+	for step in pool_n:
+		var cand_d: String = _VARIETY_DRESS_POOL[(start_d + step) % pool_n]
+		if not dress_order.has(cand_d):
+			dress_order.append(cand_d)
+
+	# Pass 1: Keep exact sex, tier, and base look first; try variant salts + rotated dresses.
+	# Pass 2: Allow adjacent age-bucket looks within exact sex & tier if all same-look slots are taken.
+	for cand_look in look_order:
+		for cand_dress in dress_order:
+			for variant_salt in 3:
+				var cand: Dictionary = base_pf.duplicate(false)
+				cand["cast"] = ""
+				cand["sex"] = sex_s
+				cand["tier"] = tier_s
+				cand["look"] = cand_look
+				cand["dress"] = cand_dress
+				cand["id"] = "%s#v%d" % [nid, (seed_h + variant_salt) % 7] if variant_salt > 0 else nid
+				var ckey: String = PortraitPicker.key_for(cand)
+				if ckey != "" and not _used_portrait_keys.has(ckey):
+					return cand
+	return base_pf
+
+
+static func _normalize_sex_token(raw_val: String, fallback: String = "") -> String:
+	var low: String = TextNorm.fold(raw_val)
+	if low in ["f", "female", "nu", "woman", "girl"]:
+		return "f"
+	if low in ["m", "male", "nam", "man", "boy"]:
+		return "m"
+	return fallback
 
 
 static func _synthesize_portrait_fields(
@@ -749,52 +876,62 @@ static func _synthesize_portrait_fields(
 	r_idx: int,
 	sect_name: String
 ) -> Dictionary:
-	var cast_k: String = str(nd.get("cast_key", nd.get("cast", ""))).strip_edges()
+	var pf_nested: Dictionary = (
+		nd.get("portrait_fields", nd.get("portrait", {})) as Dictionary
+		if (nd.get("portrait_fields", nd.get("portrait", null)) is Dictionary)
+		else {}
+	)
+	var cast_k: String = str(nd.get("cast_key", nd.get("cast", pf_nested.get("cast", "")))).strip_edges()
+	var eff_realm: int = int(nd.get("realm_index", nd.get("realm", r_idx)))
+	var archetype_s: String = TextNorm.fold(str(nd.get("archetype", nd.get("role", role_key))))
 
-	var sex_s: String = str(nd.get("sex", "")).strip_edges().to_lower()
-	if sex_s != "f" and sex_s != "m":
-		var gen_s: String = str(nd.get("gender", "")).strip_edges().to_lower()
-		if gen_s == "female" or gen_s == "f":
+	# 1. Strictly prefer real stored sex/gender from node DTO or nested portrait fields.
+	var sex_s: String = _normalize_sex_token(str(nd.get("sex", "")))
+	if sex_s == "":
+		sex_s = _normalize_sex_token(str(nd.get("gender", "")))
+	if sex_s == "":
+		sex_s = _normalize_sex_token(str(pf_nested.get("sex", pf_nested.get("gender", ""))))
+	if sex_s == "":
+		var folded_nm: String = TextNorm.fold(nm)
+		var tokens: PackedStringArray = folded_nm.split(" ", false)
+		var inferred_f: bool = false
+		for ti in range(1, tokens.size()):
+			if _FEMALE_GIVEN_HINTS.has(tokens[ti]):
+				inferred_f = true
+				break
+		if inferred_f:
 			sex_s = "f"
-		elif gen_s == "male" or gen_s == "m":
-			sex_s = "m"
 		else:
-			var folded_nm: String = TextNorm.fold(nm)
-			var tokens: PackedStringArray = folded_nm.split(" ", false)
-			var inferred_f: bool = false
-			for ti in range(1, tokens.size()):
-				if _FEMALE_GIVEN_HINTS.has(tokens[ti]):
-					inferred_f = true
-					break
-			if inferred_f:
-				sex_s = "f"
-			else:
-				sex_s = "m" if (absi(RngUtils.stable_hash(nid + ":lineage_sex")) % 2 == 0) else "f"
+			sex_s = "m" if (absi(RngUtils.stable_hash(nid + ":lineage_sex")) % 2 == 0) else "f"
 
-	var look_s: String = str(nd.get("look", "")).strip_edges().to_lower()
+	# 2. Age bucket / look: prefer stored look/age_bucket/age, else vary plausibly by role & id hash.
+	var look_s: String = str(nd.get("look", nd.get("age_bucket", pf_nested.get("look", "")))).strip_edges().to_lower()
 	if look_s != "youth" and look_s != "prime" and look_s != "elder":
-		var aged_old_b: bool = bool(nd.get("aged_old", false))
-		var lfrac: float = float(nd.get("lifespan_frac", 0.0))
+		var aged_old_b: bool = bool(nd.get("aged_old", pf_nested.get("aged_old", false)))
+		var lfrac: float = float(nd.get("lifespan_frac", pf_nested.get("lifespan_frac", 0.0)))
 		if aged_old_b or lfrac >= 0.92:
 			look_s = "elder"
 		elif nd.has("age"):
 			var age_v: float = float(nd.get("age", 30.0))
-			look_s = "youth" if age_v < 24.0 else "prime"
+			look_s = "youth" if age_v < 24.0 else ("elder" if age_v >= 160.0 and eff_realm <= 1 else "prime")
 		else:
+			var look_h: int = absi(RngUtils.stable_hash("%s:%s:lineage_look" % [nid, role_key]))
 			match role_key:
 				"grandparent", "grandmaster":
-					look_s = "elder"
+					look_s = "elder" if (look_h % 3 != 0) else "prime"
 				"grandchild", "granddisciple":
-					look_s = "youth"
+					look_s = "youth" if (look_h % 3 != 0) else "prime"
 				"child", "disciple":
-					look_s = "youth" if r_idx <= 1 else "prime"
+					look_s = "youth" if (eff_realm <= 1 and look_h % 2 == 0) else "prime"
 				"parent", "master":
-					look_s = "elder" if (not alive or r_idx >= 3) else "prime"
+					look_s = "elder" if (not alive or eff_realm >= 3 or look_h % 3 == 0) else "prime"
 				_:
-					look_s = "elder" if (not alive and r_idx >= 2) else "prime"
+					look_s = "elder" if (not alive and eff_realm >= 2) else ("youth" if (eff_realm == 0 and look_h % 2 == 0) else "prime")
 
-	var dress_s: String = str(nd.get("dress", "")).strip_edges().to_lower()
-	if dress_s == "":
+	# 3. Dress / attire: prefer explicit dress or sect/archetype hint, deterministically diversified across relatives.
+	var dress_s: String = str(nd.get("dress", pf_nested.get("dress", ""))).strip_edges().to_lower()
+	var explicit_dress: bool = dress_s != ""
+	if not explicit_dress:
 		var sk_raw: String = str(nd.get("sect_key", nd.get("sect_id", ""))).strip_edges().to_lower()
 		var sn_fold: String = TextNorm.fold(sect_name).replace(" ", "_")
 		for gk in _GREAT_SECT_DRESS_KEYS:
@@ -802,14 +939,22 @@ static func _synthesize_portrait_fields(
 				dress_s = str(_GREAT_SECT_DRESS_KEYS[gk])
 				break
 		if dress_s == "":
-			if sk_raw != "" or sect_name != "":
+			if archetype_s.contains("ma") or archetype_s.contains("demon") or archetype_s.contains("blood"):
+				dress_s = "minor_ma"
+			elif archetype_s.contains("chinh") or archetype_s.contains("righteous") or archetype_s.contains("sword"):
+				dress_s = "minor_chinh"
+			elif archetype_s.contains("loose") or archetype_s.contains("hermit") or archetype_s.contains("wander"):
+				dress_s = "loose"
+			elif sk_raw != "" or sect_name != "":
 				var align_s: String = str(nd.get("alignment", "")).strip_edges().to_lower()
 				if align_s in ["chinh", "trung", "ma"]:
 					dress_s = "minor_" + align_s
 				else:
-					dress_s = "minor_trung"
+					var minor_pool: Array[String] = ["minor_chinh", "minor_trung", "minor_ma", "loose"]
+					dress_s = minor_pool[absi(RngUtils.stable_hash("%s:%s:dress" % [nid, archetype_s])) % minor_pool.size()]
 			else:
-				dress_s = "loose"
+				var loose_pool: Array[String] = ["loose", "minor_trung", "minor_chinh", "minor_ma"]
+				dress_s = loose_pool[absi(RngUtils.stable_hash("%s:%s:dress" % [nid, archetype_s])) % loose_pool.size()]
 
 	var out := {
 		"id": nid,
@@ -817,9 +962,9 @@ static func _synthesize_portrait_fields(
 		"sex": sex_s,
 		"look": look_s,
 		"dress": dress_s,
-		"tier": "high" if r_idx >= 2 else "low",
+		"tier": "high" if eff_realm >= 2 else "low",
 		"alive": alive,
-		"realm": r_idx,
+		"realm": eff_realm,
 	}
 	if nd.has("age"):
 		out["age"] = int(nd.get("age", 30))

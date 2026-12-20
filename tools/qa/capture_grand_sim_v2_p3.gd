@@ -89,6 +89,36 @@ func _audit_tabs_and_corridor(ms: Control, drawer: _GodModeDrawer, tag: String, 
 		"P3_QA_CORRIDOR [%s] vp=%s drawer=%s z2=%s z2_gap=%.1f map_corridor_px=%.1f clipped_tabs=%d"
 		% [tag, str(vp), _fmt_rect(dr), _fmt_rect(z2_rect), z2_drawer_gap, corridor_px, clipped_tabs]
 	)
+	_audit_legend_sync_and_bounds(ms, drawer, tag)
+
+
+func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: String) -> void:
+	var sect_cols: Dictionary = ms._map.get_sect_realm_colours() if ms._map != null else {}
+	var swatches_checked: int = 0
+	var swatch_mismatches: int = 0
+	if ms._mode_legend != null and is_instance_valid(ms._mode_legend):
+		for nd_sw in ms._mode_legend.find_children("LegendSwatch_*", "PanelContainer", true, false):
+			var sw_p: PanelContainer = nd_sw as PanelContainer
+			if sw_p == null:
+				continue
+			var eid: String = str(sw_p.get_meta(&"_legend_entry_id", "")).strip_edges()
+			if eid != "" and sect_cols.has(eid):
+				swatches_checked += 1
+				var sw_col: Color = sw_p.get_meta(&"_legend_swatch_color", Color.TRANSPARENT) as Color
+				var map_col: Color = sect_cols[eid] as Color
+				if not sw_col.is_equal_approx(map_col):
+					swatch_mismatches += 1
+	var leg_r: Rect2 = (
+		ms._mode_legend.get_global_rect()
+		if (ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree())
+		else Rect2()
+	)
+	var dr_r: Rect2 = drawer.get_global_rect() if (drawer != null and drawer.is_visible_in_tree()) else Rect2()
+	var drawer_overlap_x: float = maxf(0.0, leg_r.intersection(dr_r).size.x) if (leg_r.size.x > 0.0 and dr_r.size.x > 0.0) else 0.0
+	print(
+		"P3_QA_LEGEND [%s] swatches_checked=%d mismatches=%d leg_rect=%s drawer_overlap_x=%.1f"
+		% [tag, swatches_checked, swatch_mismatches, _fmt_rect(leg_r), drawer_overlap_x]
+	)
 
 
 func _audit_banner_overlaps(ms: Control, tag: String, vp: Vector2) -> void:

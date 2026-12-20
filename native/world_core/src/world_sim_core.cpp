@@ -7887,9 +7887,13 @@ Dictionary WorldSimCore::agency_resolve_coloc_chunk(const Dictionary &params) {
 				++out_encounters;
 				const String &name_a = get_person_name_fast(sl_a, pa, pid_a_v);
 				const String &name_b = get_person_name_fast(sl_b, pb, pid_b_v);
+				static const Variant k_spouse_id_b(String("spouse_id"));
+				const bool has_dl = ((pf_i & 1u) != 0u) ||
+						(pa.has(k_spouse_id_b) && pa.get(k_spouse_id_b, K.empty_str) == pid_b_v) ||
+						(pb.has(k_spouse_id_b) && pb.get(k_spouse_id_b, K.empty_str) == pid_a_v);
 				const bool has_kn = (pf_i & 2u) != 0u;
 				const bool has_fd = (pf_i & 4u) != 0u;
-				if (either_notable && !has_kn && !has_fd && static_cast<double>(rng.randf()) < 0.15) {
+				if (either_notable && !has_dl && !has_kn && !has_fd && static_cast<double>(rng.randf()) < 0.15) {
 					++out_ties_formed;
 					Dictionary chg_kn;
 					chg_kn[K.kind] = K.val_pinned;
@@ -9425,15 +9429,30 @@ void WorldSimCore::hydrate_people_table(
 				if (is_cast_cmp) {
 					static const Variant k_ll_h(String("life_ledger")), k_mfc_h(String("milestone_founded_clan")), k_sfi_h(String("signature_forged_item_name"));
 					static const Variant k_kind_h(String("kind")), k_det_h(String("detail")), k_iname_h(String("item_name"));
+					static const Variant k_sect_id_h(String("sect_id")), k_last_sect_id_h(String("last_sect_id"));
+					static const Variant k_sect_rank_h(String("sect_rank")), k_last_sect_rank_h(String("last_sect_rank"));
+					static const Variant k_cast_key_h(String("cast_key")), k_is_sc_h(String("is_special_cast")), k_fixed_h(String("fixed")), k_cby_h(String("created_by"));
+					bool has_ll_h = false;
+					bool founded_ll = false;
+					String sig_ll;
+					String sect_ll;
+					String rank_ll;
 					const Variant llv = person.get(k_ll_h, nil);
 					if (llv.get_type() == Variant::ARRAY) {
 						const Array lla = static_cast<Array>(llv);
-						bool founded_ll = false;
-						String sig_ll;
+						if (lla.size() >= 2) has_ll_h = true;
 						for (int64_t li = 0; li < lla.size(); ++li) {
 							if (lla[li].get_type() != Variant::DICTIONARY) continue;
 							const Dictionary ld = static_cast<Dictionary>(lla[li]);
 							const String lk = String(ld.get(k_kind_h, k_empty));
+							if (!lk.is_empty() && lk != String("death")) has_ll_h = true;
+							const String esid = String(ld.get(k_sect_id_h, k_empty)).strip_edges();
+							if (!esid.is_empty() && lk != String("sect_defect")) {
+								sect_ll = esid;
+							}
+							if (lk == String("sect_elder") && !esid.is_empty()) {
+								rank_ll = String("truong_lao");
+							}
 							if (lk == String("lineage_founded")) {
 								const String det_l = String(ld.get(k_det_h, k_empty)).strip_edges().to_lower();
 								if (!det_l.begins_with(String("su_mon:")) && det_l != String("su_mon")) {
@@ -9444,11 +9463,34 @@ void WorldSimCore::hydrate_people_table(
 								if (!inm.is_empty()) sig_ll = inm;
 							}
 						}
-						if (founded_ll) {
+					}
+					const bool is_cast_h = var_truthy(person.get(k_is_sc_h, nil)) ||
+							var_truthy(person.get(k_fixed_h, nil)) ||
+							!String(person.get(k_cast_key_h, k_empty)).strip_edges().is_empty() ||
+							String(person.get(k_cby_h, k_empty)).strip_edges() == String("cast");
+					const bool was_founded_h = var_truthy(person.get(k_mfc_h, nil)) || founded_ll;
+					String eff_sig_h = String(person.get(k_sfi_h, k_empty)).strip_edges();
+					if (eff_sig_h.is_empty()) eff_sig_h = sig_ll;
+					if (has_ll_h || was_founded_h || !eff_sig_h.is_empty() || is_cast_h) {
+						if (was_founded_h) {
 							person[k_mfc_h] = true;
 						}
-						if (!sig_ll.is_empty() && String(person.get(k_sfi_h, k_empty)).strip_edges().is_empty()) {
-							person[k_sfi_h] = sig_ll;
+						if (!eff_sig_h.is_empty()) {
+							person[k_sfi_h] = eff_sig_h;
+						}
+						String eff_sid_h = String(person.get(k_sect_id_h, k_empty)).strip_edges();
+						if (eff_sid_h.is_empty()) eff_sid_h = String(person.get(k_last_sect_id_h, k_empty)).strip_edges();
+						if (eff_sid_h.is_empty()) eff_sid_h = sect_ll;
+						if (!eff_sid_h.is_empty()) {
+							person[k_sect_id_h] = eff_sid_h;
+							person[k_last_sect_id_h] = eff_sid_h;
+						}
+						String eff_srk_h = String(person.get(k_sect_rank_h, k_empty)).strip_edges();
+						if (eff_srk_h.is_empty()) eff_srk_h = String(person.get(k_last_sect_rank_h, k_empty)).strip_edges();
+						if (eff_srk_h.is_empty()) eff_srk_h = rank_ll;
+						if (!eff_srk_h.is_empty()) {
+							person[k_sect_rank_h] = eff_srk_h;
+							person[k_last_sect_rank_h] = eff_srk_h;
 						}
 					}
 				}
@@ -11162,6 +11204,143 @@ inline String wc_compose_forged_name(const Dictionary &name_parts) {
 	return out.strip_edges();
 }
 
+inline String wc_extract_surname(const String &actor_name) {
+	const String clean = actor_name.strip_edges();
+	if (clean.is_empty()) return String();
+	const PackedStringArray parts = clean.split(String(" "), false);
+	if (parts.is_empty()) return clean;
+	if (parts.size() >= 2) {
+		const String two_word = parts[0] + String(" ") + parts[1];
+		const String two_low = two_word.to_lower();
+		static const std::unordered_set<std::string> k_compound_surnames = {
+			"công tôn", "thượng quan", "tư không", "độc cô", "âu dương",
+			"nam cung", "gia cát", "đông phương", "tây môn", "mộ dung",
+			"hoàng phủ", "hạ hầu", "lệnh hồ", "vũ văn", "trưởng tôn",
+			"bách lý", "đoan mộc", "tư mã", "tư đồ", "huyền minh",
+			"bắc minh", "đông quách",
+		};
+		const CharString cs = two_low.utf8();
+		if (k_compound_surnames.find(std::string(cs.get_data(), static_cast<size_t>(cs.length()))) != k_compound_surnames.end()) {
+			return two_word;
+		}
+	}
+	return parts[0];
+}
+
+inline bool wc_is_already_elder_or_higher(const String &sect_rank) {
+	const String rk = sect_rank.strip_edges().to_lower();
+	return rk == String("truong_lao") || rk == String("tong_chu") || rk == String("mon_chu") ||
+			rk == String("thai_thuong") || rk == String("pho_tong") || rk == String("pho_tong_chu") ||
+			rk == String("retired_head") || rk == String("elder") || rk == String("sect_master");
+}
+
+inline bool wc_has_claimed_elder_in_sect(const Dictionary &p, const String &sect_id) {
+	const String clean_sid = sect_id.strip_edges();
+	if (clean_sid.is_empty()) return false;
+	static const Variant k_ag(String("agent")), k_ecs(String("elder_claimed_sects")), k_mems(String("memories"));
+	static const Variant k_ll(String("life_ledger")), k_kind(String("kind")), k_params(String("params"));
+	static const Variant k_sect_id(String("sect_id")), k_empty(String("")), nil;
+	const Variant sid_v(clean_sid);
+	const Variant ag_v = p.get(k_ag, nil);
+	if (ag_v.get_type() == Variant::DICTIONARY) {
+		const Variant ec_v = static_cast<Dictionary>(ag_v).get(k_ecs, nil);
+		if (ec_v.get_type() == Variant::DICTIONARY && var_truthy(static_cast<Dictionary>(ec_v).get(sid_v, nil))) {
+			return true;
+		}
+	}
+	const Variant ec_p = p.get(k_ecs, nil);
+	if (ec_p.get_type() == Variant::DICTIONARY && var_truthy(static_cast<Dictionary>(ec_p).get(sid_v, nil))) {
+		return true;
+	}
+	const Variant mem_v = p.get(k_mems, nil);
+	if (mem_v.get_type() == Variant::ARRAY) {
+		const Array ma = static_cast<Array>(mem_v);
+		for (int64_t i = 0; i < ma.size(); ++i) {
+			if (ma[i].get_type() != Variant::DICTIONARY) continue;
+			const Dictionary md = static_cast<Dictionary>(ma[i]);
+			if (String(md.get(k_kind, k_empty)) == String("usurped_elder")) {
+				const Variant mp_v = md.get(k_params, nil);
+				if (mp_v.get_type() == Variant::DICTIONARY &&
+						String(static_cast<Dictionary>(mp_v).get(k_sect_id, k_empty)).strip_edges() == clean_sid) {
+					return true;
+				}
+			}
+		}
+	}
+	const Variant ll_v = p.get(k_ll, nil);
+	if (ll_v.get_type() == Variant::ARRAY) {
+		const Array la = static_cast<Array>(ll_v);
+		for (int64_t i = 0; i < la.size(); ++i) {
+			if (la[i].get_type() != Variant::DICTIONARY) continue;
+			const Dictionary ld = static_cast<Dictionary>(la[i]);
+			if (String(ld.get(k_kind, k_empty)) == String("sect_elder") &&
+					String(ld.get(k_sect_id, k_empty)).strip_edges() == clean_sid) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+inline void wc_record_elder_seat_claimed(Dictionary &ag_d, const String &sect_id) {
+	const String clean_sid = sect_id.strip_edges();
+	if (clean_sid.is_empty()) return;
+	static const Variant k_ecs(String("elder_claimed_sects")), nil;
+	Dictionary ec_d;
+	const Variant ec_v = ag_d.get(k_ecs, nil);
+	if (ec_v.get_type() == Variant::DICTIONARY) {
+		ec_d = static_cast<Dictionary>(ec_v);
+	}
+	ec_d[Variant(clean_sid)] = true;
+	ag_d[k_ecs] = ec_d;
+}
+
+inline String wc_memory_counterpart_key(const Dictionary &params) {
+	if (params.is_empty()) return String();
+	static const Variant k_oid(String("other_id")), k_tid(String("target_id")), k_pid(String("partner_id"));
+	static const Variant k_bid(String("betrayer_id")), k_mid(String("master_id"));
+	static const Variant k_onm(String("other_name")), k_oth(String("other")), k_tnm(String("target_name"));
+	static const Variant k_pnm(String("partner_name")), k_tgt(String("target")), k_empty(String(""));
+	const Variant *id_keys[5] = { &k_oid, &k_tid, &k_pid, &k_bid, &k_mid };
+	for (int i = 0; i < 5; ++i) {
+		const String v = String(params.get(*id_keys[i], k_empty)).strip_edges();
+		if (!v.is_empty()) return v;
+	}
+	const Variant *nm_keys[5] = { &k_onm, &k_oth, &k_tnm, &k_pnm, &k_tgt };
+	for (int i = 0; i < 5; ++i) {
+		const String v = String(params.get(*nm_keys[i], k_empty)).strip_edges();
+		if (!v.is_empty()) return v;
+	}
+	return String();
+}
+
+inline String wc_memory_cap_category(const String &kind_s) {
+	if (kind_s == String("duel_win") || kind_s == String("duel_defeat")) {
+		return String("duel");
+	}
+	return kind_s;
+}
+
+inline int32_t wc_memory_salience_weight(const Dictionary &m) {
+	static const Variant k_kind(String("kind")), k_params(String("params")), k_lethal(String("lethal")), k_empty(String("")), nil;
+	const String mk = String(m.get(k_kind, k_empty));
+	if (mk == String("forged_art") || mk == String("forged_relic") || mk == String("founded_clan") ||
+			mk == String("sect_fall") || mk == String("tribulation_scar") || mk == String("usurped_elder") ||
+			mk == String("arc_climax") || mk == String("realm_breakthrough") || mk == String("relic_claim")) {
+		return 100;
+	}
+	if (mk == String("betrayal") || mk == String("dao_lu_bond") || mk == String("took_protege")) {
+		return 60;
+	}
+	const Variant mp_v = m.get(k_params, nil);
+	if (mp_v.get_type() == Variant::DICTIONARY && var_truthy(static_cast<Dictionary>(mp_v).get(k_lethal, nil))) {
+		return 80;
+	}
+	if (mk == String("duel_win")) return 25;
+	if (mk == String("duel_defeat")) return 20;
+	return 10;
+}
+
 inline bool wc_record_memory_in_place(
 		Dictionary &rec,
 		const Variant &clean_kind,
@@ -11237,6 +11416,47 @@ inline bool wc_record_memory_in_place(
 	if (!compact_params.is_empty()) {
 		entry[k_params] = compact_params;
 	}
+
+	// Enforce per-counterpart duplicate cap (<= 2 memories of the same category against the exact
+	// same counterpart, replacing the oldest lower-weight entry when exceeded).
+	static const Variant k_lethal_mc(String("lethal"));
+	const String cp_key = wc_memory_counterpart_key(compact_params);
+	const String cp_cat = wc_memory_cap_category(String(clean_kind));
+	const bool is_lethal_new = var_truthy(compact_params.get(k_lethal_mc, nil));
+	if (!cp_key.is_empty() && !(cp_cat == String("duel") && is_lethal_new)) {
+		while (true) {
+			int32_t match_cnt = 0;
+			int64_t drop_cp_idx = -1;
+			int32_t drop_cp_w = 999999;
+			int64_t drop_cp_t = 999999999;
+			const int64_t cur_sz_c = mems.size();
+			for (int64_t mi = 0; mi < cur_sz_c; ++mi) {
+				const Variant &mv_c = mems[mi];
+				if (mv_c.get_type() != Variant::DICTIONARY) continue;
+				const Dictionary md_c = static_cast<Dictionary>(mv_c);
+				const String mk_c = String(md_c.get(k_kind, empty_ref));
+				if (wc_memory_cap_category(mk_c) != cp_cat) continue;
+				const Variant mp_cv = md_c.get(k_params, nil);
+				if (mp_cv.get_type() != Variant::DICTIONARY) continue;
+				const Dictionary mp_cd = static_cast<Dictionary>(mp_cv);
+				if (cp_cat == String("duel") && var_truthy(mp_cd.get(k_lethal_mc, nil))) continue;
+				if (wc_memory_counterpart_key(mp_cd) != cp_key) continue;
+				++match_cnt;
+				const int32_t mw = wc_memory_salience_weight(md_c);
+				const int64_t mt = static_cast<int64_t>(md_c.get(k_yr, 0)) * 4 + static_cast<int64_t>(md_c.get(k_s, 0));
+				if (drop_cp_idx < 0 || mw < drop_cp_w || (mw == drop_cp_w && mt < drop_cp_t)) {
+					drop_cp_idx = mi;
+					drop_cp_w = mw;
+					drop_cp_t = mt;
+				}
+			}
+			if (match_cnt < 2 || drop_cp_idx < 0) {
+				break;
+			}
+			mems.remove_at(drop_cp_idx);
+		}
+	}
+
 	mems.append(entry);
 	while (mems.size() > 16) {
 		int64_t drop_idx = -1;
@@ -14129,9 +14349,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 	};
 
 	auto extract_surname = [](const String &actor_name) -> String {
-		const String clean = actor_name.strip_edges();
-		const PackedStringArray parts = clean.split(String(" "), false);
-		return parts.is_empty() ? clean : parts[0];
+		return wc_extract_surname(actor_name);
 	};
 
 	auto find_elder_rival_fn = [&](const Dictionary &elder_rivals_by_sect, const String &pid, const Variant &sect_v, wc::Pcg32 &rng) -> String {
@@ -14486,11 +14704,15 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				name_parts[k_surname] = extract_surname(p_name_str);
 			} else if (kind_v == v_clan) {
 				const String clean_n = aname_s.strip_edges();
-				lineage_parts[k_founder] = extract_surname(clean_n);
+				const String sn_tok = extract_surname(clean_n);
+				lineage_parts[k_founder] = sn_tok;
+				lineage_parts[k_surname] = sn_tok;
 				lineage_parts[k_kind] = v_blood;
 				lineage_parts[k_style] = static_cast<int64_t>(rng.next()) % 4;
 			} else if (kind_v == v_protege) {
-				lineage_parts[k_founder] = aname_s.strip_edges();
+				const String clean_n = aname_s.strip_edges();
+				lineage_parts[k_founder] = clean_n;
+				lineage_parts[k_surname] = extract_surname(clean_n);
 				lineage_parts[k_kind] = v_su_mon;
 				lineage_parts[k_style] = static_cast<int64_t>(rng.next()) % 4;
 			}
@@ -15015,6 +15237,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					wc::Pcg32 rng;
 					rng.seed(static_cast<uint64_t>(h));
 					lineage_parts[k_founder] = bare_founder;
+					lineage_parts[k_surname] = bare_founder;
 					lineage_parts[k_kind] = v_blood;
 					lineage_parts[k_style] = static_cast<int64_t>(rng.next()) % 4;
 				}
@@ -15167,8 +15390,11 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					if (cap_ok) {
 						String ov_f = static_cast<String>(lineage_parts.get(k_founder, bare_founder)).strip_edges();
 						if (ov_f.is_empty()) ov_f = bare_founder;
+						String ov_sn = static_cast<String>(lineage_parts.get(k_surname, bare_founder)).strip_edges();
+						if (ov_sn.is_empty()) ov_sn = extract_surname(ov_f);
 						Dictionary eff_parts;
 						eff_parts[k_founder] = ov_f;
+						eff_parts[k_surname] = ov_sn;
 						eff_parts[k_kind] = v_blood;
 						eff_parts[k_style] = static_cast<int64_t>(lineage_parts.get(k_style, 0));
 						const String eff_sect = static_cast<String>(sect_v).strip_edges();
@@ -15281,7 +15507,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					next_rk = String("truong_lao");
 				}
 
-				if (!sect_s.is_empty() && !next_rk.is_empty()) {
+				if (!sect_s.is_empty() && !next_rk.is_empty() && !wc_is_already_elder_or_higher(cur_rk) && !wc_has_claimed_elder_in_sect(p, sect_s)) {
 					const CharString pcs = pid.utf8();
 					uint32_t h = wc::fnv1a_str("milestone_outcome:", 18u);
 					h = wc::fnv1a_continue_str(h, pcs.get_data(), static_cast<size_t>(pcs.length()));
@@ -15411,7 +15637,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 						cur_rk == String("chap_su") || cur_rk == String("chan_truyen")) {
 					next_rk = String("truong_lao");
 				}
-				if (!sect_s.is_empty() && !next_rk.is_empty()) {
+				if (!sect_s.is_empty() && !next_rk.is_empty() && !wc_is_already_elder_or_higher(cur_rk) && !wc_has_claimed_elder_in_sect(p, sect_s)) {
 					const CharString pcs = pid.utf8();
 					uint32_t h = wc::fnv1a_str("milestone_outcome:", 18u);
 					h = wc::fnv1a_continue_str(h, pcs.get_data(), static_cast<size_t>(pcs.length()));
@@ -15561,6 +15787,10 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 			}
 			if (!promote_rank_s.is_empty()) {
 				p[k_sect_rank] = Variant(promote_rank_s);
+				const String claimed_sid = (sect_v.get_type() == Variant::STRING) ? static_cast<String>(sect_v).strip_edges() : String();
+				if (!claimed_sid.is_empty()) {
+					wc_record_elder_seat_claimed(ag, claimed_sid);
+				}
 				s2_dirty_pids.append(pid);
 				if (!demote_rival_id.is_empty()) {
 					demote_rival_d[k_sect_rank] = v_chap_su;
@@ -15689,9 +15919,17 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					if (!ks.is_empty()) lp_c[k_kind] = ks;
 				}
 				if (lineage_parts.has(k_style)) lp_c[k_style] = lineage_parts[k_style];
+				if (lineage_parts.has(k_surname)) {
+					const String sns = static_cast<String>(lineage_parts[k_surname]).strip_edges();
+					if (!sns.is_empty()) lp_c[k_surname] = sns;
+				}
 				if (!lp_c.is_empty()) {
 					mem_p[k_lineage_parts] = lp_c;
 				}
+			}
+			if (mem_kind == v_usurp_ok && sect_v.get_type() == Variant::STRING) {
+				const String s_mem = static_cast<String>(sect_v).strip_edges();
+				if (!s_mem.is_empty()) mem_p[k_sect_id] = s_mem;
 			}
 			if (is_avenge || is_alchemy || is_holy_peak) {
 				mem_p[k_ms_kind_r] = kind_v;
@@ -16687,7 +16925,9 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 		const bool can_clan = !static_cast<bool>(p.get(k_founded, false));
 		const bool can_usurp = (!sect_id.is_empty() &&
 				(sect_rank == String("ngoai_mon") || sect_rank == String("noi_mon") ||
-				 sect_rank == String("chap_su") || sect_rank == String("chan_truyen")));
+				 sect_rank == String("chap_su") || sect_rank == String("chan_truyen")) &&
+				!wc_is_already_elder_or_higher(sect_rank) &&
+				!wc_has_claimed_elder_in_sect(p, sect_id));
 		const Variant memv = p.get(k_memories, nil);
 		const bool has_marr = (memv.get_type() == Variant::ARRAY && !static_cast<Array>(memv).is_empty());
 		const bool can_avenge = has_marr && !wc_find_avenge_culprit(people_tbl, p, pid).is_empty();
@@ -16762,9 +17002,15 @@ Dictionary WorldSimCore::milestone_pick_kinds_batch(
 				weights[ki] = 0.0;
 				continue;
 			}
-			const int32_t done_cnt = has_ms_counts
-					? static_cast<int32_t>(static_cast<int64_t>(ms_counts_d.get(sp.id_v, 0)))
-					: 0;
+			int32_t done_cnt = 0;
+			if (has_ms_counts) {
+				if (sp.id_v == v_usurp || sp.id_v == v_claim_elder) {
+					done_cnt = static_cast<int32_t>(static_cast<int64_t>(ms_counts_d.get(v_usurp, 0))) +
+							static_cast<int32_t>(static_cast<int64_t>(ms_counts_d.get(v_claim_elder, 0)));
+				} else {
+					done_cnt = static_cast<int32_t>(static_cast<int64_t>(ms_counts_d.get(sp.id_v, 0)));
+				}
+			}
 			if (sp.max_per_kind > 0 && done_cnt >= sp.max_per_kind) {
 				weights[ki] = 0.0;
 				continue;

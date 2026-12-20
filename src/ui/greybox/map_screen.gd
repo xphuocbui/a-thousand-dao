@@ -1224,6 +1224,15 @@ func _new_game_with_spec(seed_v: int, spec: Dictionary, locale_code: String = ""
 	var r: Dictionary = (
 		s.new_game(seed_v, clean, null, "observer") if start_mode == "observer" else s.new_game(seed_v, clean)
 	)
+	if start_mode == "observer" and bool(r.get("ok", false)):
+		var req_preset: String = str(clean.get("storyteller_preset", StorytellerRules.DEFAULT_PRESET)).strip_edges().to_lower()
+		if (
+			req_preset != ""
+			and req_preset != StorytellerRules.DEFAULT_PRESET
+			and StorytellerRules.has_preset(req_preset, gd)
+		):
+			s.enable_sandbox_mode()
+			s.god_mode_op("set_storyteller_rules", {"preset": req_preset})
 	return {"ok": bool(r.get("ok", true)), "session": s, "llm": llm, "result": r}
 
 
@@ -5164,11 +5173,13 @@ func _set_province_mode(mode: String, user_selected: bool = false) -> void:
 	_last_grand_sim_lens_legend.clear()
 	if MapView.is_grand_sim_lens(norm_mode):
 		var dto: Dictionary = GameQuery.map_lens_data(
-			session, norm_mode, {"loc": _loc(), "colourblind": _map.is_colourblind() if _map != null else false}
+			session, norm_mode, {"loc": _loc(), "colorblind": _map.is_colourblind() if _map != null else false}
 		)
 		_active_map_mode = norm_mode
-		_last_grand_sim_lens_legend = Array(dto.get("legend", [])).duplicate(true)
 		_map.set_strategic_lens_data(norm_mode, dto)
+		_last_grand_sim_lens_legend = _map.get_strategic_lens_legend()
+		if _last_grand_sim_lens_legend.is_empty():
+			_last_grand_sim_lens_legend = Array(dto.get("legend", [])).duplicate(true)
 		if _lenses_popover != null:
 			_lenses_popover.set_active_lens(norm_mode, _last_grand_sim_lens_legend)
 		for k in _mode_buttons:
@@ -5745,7 +5756,9 @@ func _update_mode_legend(mode: String) -> void:
 	if mode != "development" and mode != "goods" and not MapView.is_strategic_lens(mode):
 		_mode_legend.visible = false
 		return
-	var row := _W.hbox(_mode_legend, 6)
+	var compact_leg: bool = _is_compact()
+	var row := _W.hbox(_mode_legend, 4 if compact_leg else 6)
+	row.name = "ModeLegendRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cb_on: bool = _map.is_colourblind()
 	if MapView.is_grand_sim_lens(mode):
@@ -5754,13 +5767,24 @@ func _update_mode_legend(mode: String) -> void:
 			if _lenses_popover != null
 			else mode.capitalize()
 		)
-		_W.lbl(row, g_hdr, 11, Color("#E8C87A")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var leg_font_sz: int = 10 if compact_leg else 11
+		var swatch_px: float = 9.0 if compact_leg else 10.0
+		var hdr_lbl := _W.lbl(row, g_hdr, leg_font_sz, Color("#E8C87A"))
+		hdr_lbl.name = "ModeLegendHeader"
+		hdr_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var live_leg: Array = (
+			_map.get_strategic_lens_legend()
+			if (_map != null and _map.province_mode() == mode)
+			else []
+		)
+		if not live_leg.is_empty():
+			_last_grand_sim_lens_legend = live_leg
 		var leg_src: Array = (
 			_last_grand_sim_lens_legend
 			if not _last_grand_sim_lens_legend.is_empty()
 			else (_map.get_strategic_lens_legend() if _map != null else [])
 		)
-		var max_chips: int = 4 if _is_compact() else 6
+		var max_chips: int = 4 if compact_leg else 6
 		var shown_c: int = 0
 		for raw_le in leg_src:
 			if shown_c >= max_chips:
@@ -5772,13 +5796,22 @@ func _update_mode_legend(mode: String) -> void:
 			var llbl: String = str(le.get("label", "")).strip_edges()
 			if llbl == "":
 				continue
-			var g_item := _W.hbox(row, 4)
+			var g_item := _W.hbox(row, 3 if compact_leg else 4)
+			g_item.name = "LegendChip_%d" % shown_c
 			g_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sw_panel: PanelContainer = _W.panel(g_item, _W.sb(lcol, Color("#C9A25A", 0.78), 1, 2))
+			sw_panel.name = "LegendSwatch_%d" % shown_c
+			sw_panel.set_meta(&"_legend_swatch_color", lcol)
+			sw_panel.set_meta(&"_legend_entry_id", str(le.get("id", "")).strip_edges())
 			_W.ctl(
-				_W.panel(g_item, _W.sb(lcol, Color("#C9A25A", 0.78), 1, 2)),
-				{"min": Vector2(10, 10), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				sw_panel,
+				{"min": Vector2(swatch_px, swatch_px), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 			)
-			_W.lbl(g_item, llbl, 11, Color("#E8D9B5")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var chip_lbl := _W.lbl(g_item, llbl, leg_font_sz, Color("#E8D9B5"))
+			chip_lbl.name = "LegendLabel_%d" % shown_c
+			chip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			chip_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			chip_lbl.set_meta(&"_gsl_leg_chip_lbl", true)
 			shown_c += 1
 		_mode_legend.visible = (
 			not (_full != null and _full.visible and not _full.is_exiting())
@@ -9796,8 +9829,46 @@ func _layout_bottom_toolbar() -> void:
 		if _is_compact() and _is_z6_open():
 			_mode_legend.visible = false
 		else:
+			var avail_leg_w: float = maxf(120.0, max_x - min_x)
+			var chip_lbls: Array[Label] = []
+			for nd_cl in _mode_legend.find_children("*", "Label", true, false):
+				var cl: Label = nd_cl as Label
+				if cl != null and bool(cl.get_meta(&"_gsl_leg_chip_lbl", false)):
+					cl.clip_text = false
+					cl.custom_minimum_size.x = 0.0
+					chip_lbls.append(cl)
 			var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
-			var leg_w: float = maxf(120.0, leg_sz.x)
+			if leg_sz.x > avail_leg_w and not chip_lbls.is_empty():
+				var nat_lbl_sum: float = 0.0
+				var nat_widths: Array[float] = []
+				for cl in chip_lbls:
+					var nw: float = ceilf(cl.get_combined_minimum_size().x)
+					nat_widths.append(nw)
+					nat_lbl_sum += nw
+				var overhead_w: float = maxf(0.0, leg_sz.x - nat_lbl_sum)
+				var lbl_budget: float = maxf(40.0 * float(chip_lbls.size()), avail_leg_w - overhead_w - 6.0)
+				var per_chip_cap: float = maxf(40.0, floorf(lbl_budget / float(chip_lbls.size())))
+				# Two-pass fair allocation: short labels keep their exact width, surplus flows to longer labels.
+				var rem_budget: float = lbl_budget
+				var long_cnt: int = 0
+				for nw_i in nat_widths:
+					if nw_i <= per_chip_cap:
+						rem_budget -= nw_i
+					else:
+						long_cnt += 1
+				var long_cap: float = maxf(40.0, floorf(rem_budget / float(long_cnt))) if long_cnt > 0 else per_chip_cap
+				for i_cl in chip_lbls.size():
+					var cl2: Label = chip_lbls[i_cl]
+					var nw2: float = nat_widths[i_cl]
+					if nw2 > long_cap:
+						cl2.clip_text = true
+						cl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+						cl2.custom_minimum_size.x = long_cap
+					else:
+						cl2.clip_text = false
+						cl2.custom_minimum_size.x = 0.0
+				leg_sz = _mode_legend.get_combined_minimum_size()
+			var leg_w: float = clampf(leg_sz.x, 120.0, avail_leg_w)
 			var leg_h: float = maxf(24.0, leg_sz.y)
 			var leg_x: float = maxf(min_x, minf(left_x + (z4_w - leg_w) * 0.5, max_x - leg_w))
 			_mode_legend.offset_left = leg_x
@@ -19632,9 +19703,15 @@ func _layout_observer_hud() -> void:
 		if _observer_drawer_open:
 			var d_rect: Rect2 = layout.get("drawer", Rect2())
 			if d_rect.size.x > 0.0 and d_rect.size.y > 0.0:
+				var z2_rect_d: Rect2 = layout.get("z2", Rect2())
+				var z2_left_x: float = z2_rect_d.position.x if z2_rect_d.size.x > 0.0 else (vp_sz.x - BAR_TOP)
+				if _z2_box != null and _z2_box.visible and _z2_box.size.x > 0.0:
+					z2_left_x = minf(z2_left_x, _z2_box.position.x)
+				var drawer_w_eff: float = maxf(d_rect.size.x, _god_drawer.get_combined_minimum_size().x)
+				var drawer_x_eff: float = maxf(BAR_TOP, minf(d_rect.position.x, z2_left_x - 8.0 - drawer_w_eff))
 				_god_drawer.set_anchors_preset(Control.PRESET_TOP_LEFT)
-				_god_drawer.position = d_rect.position
-				_god_drawer.size = d_rect.size
+				_god_drawer.position = Vector2(drawer_x_eff, d_rect.position.y)
+				_god_drawer.size = Vector2(drawer_w_eff, d_rect.size.y)
 	if _win != null and _win.visible and not _win.is_exiting():
 		if _win.current_kind() == "character_finder" and _character_finder_win != null:
 			var want_cf_compact: bool = (
@@ -19923,6 +20000,15 @@ func _has_any_auto_pause_enabled() -> bool:
 	return false
 
 
+func _localize_observer_person_realm(entry: Dictionary) -> void:
+	if _observer_spotlight_strip != null and _observer_spotlight_strip.has_method(&"format_realm_for_entry"):
+		var loc_realm: String = str(_observer_spotlight_strip.call(&"format_realm_for_entry", entry)).strip_edges()
+		if loc_realm != "":
+			entry["realm_label"] = loc_realm
+			if str(entry.get("peak_realm", "")).strip_edges() == "":
+				entry["peak_realm"] = loc_realm
+
+
 func _enrich_observer_person_entry(raw_entry: Variant, default_star: int = 2) -> Dictionary:
 	var rec: Dictionary = (
 		(raw_entry as Dictionary).duplicate(true)
@@ -19943,12 +20029,13 @@ func _enrich_observer_person_entry(raw_entry: Variant, default_star: int = 2) ->
 			var nm: String = str(pinfo.get("name", "")).strip_edges()
 			if nm != "":
 				rec["name"] = nm
+			rec["realm_index"] = int(pinfo.get("realm_index", rec.get("realm_index", 0)))
 			var r_lbl: String = str(pinfo.get("realm_label", "")).strip_edges()
 			if r_lbl != "":
 				rec["realm_label"] = r_lbl
-				if str(rec.get("peak_realm", "")).strip_edges() == "":
-					rec["peak_realm"] = r_lbl
-			rec["realm_index"] = int(pinfo.get("realm_index", rec.get("realm_index", 0)))
+			_localize_observer_person_realm(rec)
+			if str(rec.get("peak_realm", "")).strip_edges() == "" and str(rec.get("realm_label", "")).strip_edges() != "":
+				rec["peak_realm"] = str(rec.get("realm_label", ""))
 			rec["sect_name"] = str(pinfo.get("sect", rec.get("sect_name", "")))
 			rec["sect_id"] = str(pinfo.get("sect_id", rec.get("sect_id", "")))
 			rec["place_id"] = str(pinfo.get("place_id", rec.get("place_id", "")))
@@ -20318,6 +20405,9 @@ func _on_observer_frame_ready(snapshot: Dictionary) -> void:
 	if _observer_spotlight_strip != null:
 		if pre_spotlights is Array:
 			var spot_arr: Array = (pre_spotlights as Array).duplicate(true)
+			for raw_sp_row in spot_arr:
+				if raw_sp_row is Dictionary:
+					_localize_observer_person_realm(raw_sp_row as Dictionary)
 			_observer_last_spotlight_rows = spot_arr
 			if spot_arr.is_empty():
 				_observer_spotlight_cycle_started = false
@@ -21922,13 +22012,20 @@ func _run_with_optional_divine_checkpoint(
 		var active_dec: String = str(
 			latest_cp.get("decree_label", latest_cp.get("reason", latest_cp.get("slot", "divine_checkpoint_1")))
 		)
+		var cp_unix: int = int(latest_cp.get("unix", 0))
+		var rem_sec: int = (
+			maxi(0, min_iv - maxi(0, int(Time.get_unix_time_from_system()) - cp_unix))
+			if cp_unix > 0
+			else min_iv
+		)
 		var warn_msg: String = _gl_ledger(
 			"god_cp_cooldown_warn",
 			"Checkpoint cooldown ({sec}s): no new checkpoint created. Active rollback point: Year {year} ({decree}).",
-			{"sec": min_iv, "year": active_yr, "decree": active_dec}
+			{"sec": rem_sec, "year": active_yr, "decree": active_dec}
 		)
 		_last_checkpoint_cooldown_warning = {
 			"cooldown_sec": min_iv,
+			"remaining_sec": rem_sec,
 			"message": warn_msg,
 			"active_checkpoint": latest_cp.duplicate(true),
 		}

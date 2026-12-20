@@ -30,6 +30,31 @@ const DEFAULT_TOURNAMENT_CHALLENGE_WINDOW := 4
 const DEFAULT_BEAST_TIDE_HAZARD_MULT := 1.5
 const DEFAULT_DEMONIC_INCURSION_HAZARD_MULT := 1.65
 const DEFAULT_BEAST_TIDE_DANGER_BONUS := 1
+const ROGUE_CULTIVATOR_LABEL_VI := "Tán Tu"
+const ROGUE_CULTIVATOR_LABEL_EN := "Rogue Cultivator"
+
+
+## Returns the locale-appropriate rogue cultivator sect fallback label (`"Rogue Cultivator"` in EN,
+## `"Tán Tu"` in VI) so tournament champion labels stay clean at the render boundary.
+static func rogue_cultivator_label(is_en: bool = false) -> String:
+	return ROGUE_CULTIVATOR_LABEL_EN if is_en else ROGUE_CULTIVATOR_LABEL_VI
+
+
+## Formats a tournament champion / incumbent display label for [param is_en], replacing the
+## canonical Vietnamese rogue fallback `(Tán Tu)` with `(Rogue Cultivator)` under English locale.
+static func localize_champion_label(label: String, is_en: bool) -> String:
+	if not is_en or label.is_empty():
+		return label
+	var out: String = label
+	if out.contains("(Tán Tu)"):
+		out = out.replace("(Tán Tu)", "(Rogue Cultivator)")
+	if out.contains(", Tán Tu)"):
+		out = out.replace(", Tán Tu)", ", Rogue Cultivator)")
+	if out.contains("Tán Tu Liên Minh"):
+		out = out.replace("Tán Tu Liên Minh", "Rogue Cultivator League")
+	if out.strip_edges() == ROGUE_CULTIVATOR_LABEL_VI:
+		out = ROGUE_CULTIVATOR_LABEL_EN
+	return out
 
 ## WorldDB `"world"` record id storing persistent evergreen cycle history and memory.
 const WORLD_STATE_ID := "w_evergreen_cycles"
@@ -2054,7 +2079,9 @@ static func _fire_sect_tournament(
 		inc_realm = int(incumbent.get("realm_index", 0))
 		var v_realm: String = gd.realm_label(inc_realm, int(incumbent.get("stage", 0)))
 		inc_sid = str(incumbent.get("sect_id", ""))
-		inc_sect_name = str(db.peek_record("sects", inc_sid).get("name", "")) if inc_sid != "" else "Tán Tu"
+		inc_sect_name = str(db.peek_record("sects", inc_sid).get("name", "")).strip_edges() if inc_sid != "" else ""
+		if inc_sect_name == "":
+			inc_sect_name = ROGUE_CULTIVATOR_LABEL_VI
 		new_champ_label = "%s (%s)" % [inc_name, inc_sect_name]
 		var others_str: String = ", ".join(contender_names.slice(1)) if contender_names.size() > 1 else ""
 		if others_str != "":
@@ -2181,9 +2208,9 @@ static func _resolve_living_tournament_incumbent(db: WorldDB, trn: Dictionary) -
 			continue
 		var cname: String = str(rec.get("name", str(cid)))
 		var csid: String = str(rec.get("sect_id", ""))
-		var csname: String = str(db.peek_record("sects", csid).get("name", "")) if csid != "" else "Tán Tu"
+		var csname: String = str(db.peek_record("sects", csid).get("name", "")).strip_edges() if csid != "" else ""
 		if csname == "":
-			csname = "Tán Tu"
+			csname = ROGUE_CULTIVATOR_LABEL_VI
 		var clabel: String = (
 			str(trn.get("incumbent_label", "%s (%s)" % [cname, csname]))
 			if str(cid) == orig_id and str(trn.get("incumbent_label", "")) != ""
@@ -2400,10 +2427,12 @@ static func resolve_player_tournament_challenge(
 	var outcome_code: String = str(parsed.code)
 	var player_won: bool = bool(parsed.player_won)
 	var p_sect_name: String = (
-		str(db.peek_record("sects", player.sect_id).get("name", "Tán Tu"))
+		str(db.peek_record("sects", player.sect_id).get("name", "")).strip_edges()
 		if player.sect_id != ""
-		else "Tán Tu"
+		else ""
 	)
+	if p_sect_name == "":
+		p_sect_name = ROGUE_CULTIVATOR_LABEL_VI
 	var winner_id: String = player.id if player_won else inc_id
 	var winner_label: String = (
 		"%s (%s)" % [player.name, p_sect_name]
@@ -2963,7 +2992,9 @@ static func _fire_prodigy_wave(
 		var pname: String = str(p.get("name", pid))
 		var rlbl: String = gd.realm_label(rl, st_i)
 		var sid: String = str(p.get("sect_id", ""))
-		var sname: String = str(db.peek_record("sects", sid).get("name", "")) if sid != "" else "Tán Tu"
+		var sname: String = str(db.peek_record("sects", sid).get("name", "")).strip_edges() if sid != "" else ""
+		if sname == "":
+			sname = ROGUE_CULTIVATOR_LABEL_VI
 		promoted_ids.append(pid)
 		promoted_names.append(pname)
 		promoted_labels.append("%s (%s, %s)" % [pname, rlbl, sname])

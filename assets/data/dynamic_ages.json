@@ -50,7 +50,7 @@
   "dao_lineage_cap": 128,
   "lineage_cult_bonus_cap": 0.08,
   "lineage_bt_bonus_cap": 0.03,
-  "npc_gate_base_mult": [1.22, 1.34, 0.72, 1.0],
+  "npc_gate_base_mult": [1.22, 1.39, 0.72, 1.0],
   "annual_series_recent_annual_years": 200,
   "annual_series_max_points": 250,
   "annual_series_max_gz_bytes": 25600,

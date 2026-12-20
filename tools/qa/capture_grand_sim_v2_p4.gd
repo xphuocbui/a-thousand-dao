@@ -15,6 +15,7 @@ extends SceneTree
 ##  10. `p4-10-late-game-high-realms-chart-en-1080p.png` — 1920x1080 EN Y1380+ High Realms dual-axis chart
 ##  11. `p4-11-god-mode-rollback-and-cooldown-en-1080p.png` — 1920x1080 EN God Mode real rollback & cooldown banner
 ##  12. `p4-12-watched-follow-loop-y1380-en-1080p.png` — 1920x1080 EN Y1380+ Watch 3 + Spotlight 3/4 + Biography v2 live follow loop
+##  12b. `p4-12b-observer-spotlight-strip-y1380-en-1080p.png` — 1920x1080 EN Y1380+ ObserverSpotlightStrip unobstructed (3–4 watched cast, Z6 closed)
 ##  13. `p4-13-late-game-y1380-ruins-vi-1080p.png` — 1920x1080 VI Y1380+ organic Permanent Ruins & Ancestral Lineage Seats (`legacy_ruins`)
 ##
 ## Usage:
@@ -323,7 +324,20 @@ func _run() -> void:
 
 	if res_tag == "1080" and locale_code == "en":
 		# Shot 1: p4-01-observer-sect-realms-en-1080p.png (default sect_realms launch lens + Z1 Era Pill + Z4 4-pinned + [Lenses])
-		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f" % [ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x])
+		ms._set_province_mode("sect_realms", true)
+		await _frames(4)
+		var p401_sect_cols: Dictionary = ms._map.get_sect_realm_colours()
+		var p401_leg_mismatch: int = 0
+		for raw_le1 in ms._map.get_strategic_lens_legend():
+			if raw_le1 is Dictionary:
+				var lsid1: String = str((raw_le1 as Dictionary).get("id", "")).strip_edges()
+				if p401_sect_cols.has(lsid1):
+					var lc1: Color = (raw_le1 as Dictionary).get("color", Color.TRANSPARENT) as Color
+					if not lc1.is_equal_approx(p401_sect_cols[lsid1] as Color):
+						p401_leg_mismatch += 1
+		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f legend_mismatches=%d" % [
+			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x, p401_leg_mismatch
+		])
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
 
 		# Shot 3: p4-03-titans-relics-en-1080p.png (titans_relics lens showing clustered Titans & Relics with +N badges)
@@ -409,10 +423,18 @@ func _run() -> void:
 		var all_cps: Array = session.list_divine_checkpoints()
 		var real_cp_meta: Dictionary = ms.get_latest_divine_checkpoint_meta()
 		var real_cp_slot: String = str(real_cp_meta.get("slot_name", real_cp_meta.get("slot", ""))).strip_edges()
-		var picker_ctrl: Control = ms._god_drawer.find_child("RollbackSlotPicker", true, false) as Control
-		print("P4_QA_INFO p4-11 checkpoints=%d picker_vis=%s rollback_disabled=%s rollback_icon_real=%s warn_visible=%s slot=%s rollback_text=%s" % [
+		var picker_ctrl: OptionButton = ms._god_drawer.get_checkpoint_selector()
+		var picker_sel_txt: String = (
+			picker_ctrl.get_item_text(picker_ctrl.selected)
+			if (picker_ctrl != null and picker_ctrl.selected >= 0 and picker_ctrl.selected < picker_ctrl.item_count)
+			else ""
+		)
+		var warn_lbl: Label = ms._god_drawer.find_child("CheckpointCooldownWarnLabel", true, false) as Label
+		print("P4_QA_INFO p4-11 checkpoints=%d picker_vis=%s picker_sel='%s' warn_lbl='%s' rollback_disabled=%s rollback_icon_real=%s warn_visible=%s slot=%s rollback_text=%s" % [
 			all_cps.size(),
 			str(picker_ctrl.visible if picker_ctrl != null else false),
+			picker_sel_txt,
+			str(warn_lbl.text if warn_lbl != null else ""),
 			str(rb_btn.disabled if rb_btn != null else true),
 			str(rb_icon_real),
 			str(warn_banner.visible if warn_banner != null else false),
@@ -516,6 +538,35 @@ func _run() -> void:
 		])
 		await _save_shot("p4-12-watched-follow-loop-y1380-en-1080p.png")
 		ms_late._win.close_panel()
+		await _frames(4)
+
+		# Shot 12b: p4-12b-observer-spotlight-strip-y1380-en-1080p.png
+		# Dedicated unobstructed view at 1080p, Y1380, with 3–4 watched cast and Z6 CharacterWindow CLOSED
+		# so populated ObserverSpotlightStrip cards sit clearly on the live map.
+		var watch_cast_4: Array[String] = _pick_active_late_game_watch_cast(ms_late.session, ms_late._loc(), 4)
+		for wpid4 in watch_cast_4:
+			ms_late.session.observer_set_watch("npc", wpid4, true, 2)
+		ms_late._refresh()
+		ms_late._sync_observer_chrome()
+		ms_late._sync_observer_active_era()
+		ms_late._layout_observer_hud()
+		ms_late._layout_bottom_toolbar()
+		await _frames(6)
+		var sp12b_cards_n: int = 0
+		var sp12b_vis: bool = false
+		if ms_late._observer_spotlight_strip != null:
+			sp12b_vis = ms_late._observer_spotlight_strip.is_visible_in_tree()
+			var cp12b_dict: Variant = ms_late._observer_spotlight_strip.get("_card_panels")
+			if cp12b_dict is Dictionary:
+				sp12b_cards_n = (cp12b_dict as Dictionary).size()
+		print("P4_QA_INFO p4-12b year=%d watched=%d z6_open=%s spotlight_cards=%d spotlight_vis=%s" % [
+			ms_late.session.year,
+			watch_cast_4.size(),
+			str(ms_late._win.visible if ms_late._win != null else false),
+			sp12b_cards_n,
+			str(sp12b_vis),
+		])
+		await _save_shot("p4-12b-observer-spotlight-strip-y1380-en-1080p.png")
 
 		if session_late != null:
 			_unmount_map_screen(ms_late)

@@ -256,10 +256,13 @@ static func known_places(s: GameSession) -> Array:
 	var here_rec: Dictionary = s.db.get_record("places", loc_id) if loc_id != "" else {}
 	var here_cid: int = int(here_rec.get("continent_id", -1))
 	var mctx: Dictionary = LandQi.prepare_match_context(c, s.gd) if c != null else {}
+	var is_en_places: bool = active_loc_code.to_lower().begins_with("en")
 	var out: Array = []
 	for p in s.db.all("places"):
 		if p.has("tile") and _shown(s, p):
 			var v: Dictionary = p.duplicate(true)
+			if is_en_places and v.has("name"):
+				v["name"] = ProseComposer.localize_dynamic_place_name(str(v.get("name", "")), true)
 			var holder: String = str(p.get("holder", ""))
 			var qi: Dictionary = p.get("qi", {})
 			var rid_s: String = str(p.get("region_id", ""))
@@ -1591,13 +1594,14 @@ static func _resolve_event_text_key_ro(
 		if loc_it_p != "" and loc_it_p != raw_it_p:
 			eff_params = params.duplicate()
 			eff_params["item"] = loc_it_p
-	if key == "history.sect_war_compact_enforce":
+	if key == "history.sect_war_compact_enforce" or key == "history.sect_war_declared":
 		var s1_ce: String = str(eff_params.get("s1", "")).strip_edges()
 		var s2_ce: String = str(eff_params.get("s2", "")).strip_edges()
 		if s1_ce != "" and s2_ce != "":
-			var ce_eid: String = "sect_war_ce:%s:%s:%s" % [s1_ce, s2_ce, str(eff_params.get("war_ordinal", 1))]
+			var war_k_ce: String = "compact_enforce" if key == "history.sect_war_compact_enforce" else "default"
+			var ce_eid: String = "sect_war_%s:%s:%s:%s" % [war_k_ce, s1_ce, s2_ce, str(eff_params.get("war_ordinal", 1))]
 			var ce_composed: String = ProseComposer.compose_for_locale(
-				provider, "war_declared", {"kind": "compact_enforce", "sect": s1_ce, "other_sect": s2_ce}, ce_eid, loc_code_p
+				provider, "war_declared", {"kind": war_k_ce, "sect": s1_ce, "other_sect": s2_ce}, ce_eid, loc_code_p
 			)
 			if ce_composed != "":
 				return ce_composed
@@ -1608,6 +1612,12 @@ static func _resolve_event_text_key_ro(
 			eff_key = "history.era_dao_congress_seat"
 			eff_params = eff_params.duplicate()
 			eff_params["place"] = "its mountain gate" if is_en_p else "sơn môn"
+	if is_en_p and eff_params.has("place"):
+		var raw_pl_p: String = str(eff_params.get("place", "")).strip_edges()
+		var loc_pl_p: String = ProseComposer.localize_dynamic_place_name(raw_pl_p, true)
+		if loc_pl_p != "" and loc_pl_p != raw_pl_p:
+			eff_params = eff_params.duplicate()
+			eff_params["place"] = loc_pl_p
 	if is_en_p and eff_params.has("realm"):
 		var raw_rlm_p: String = str(eff_params.get("realm", "")).strip_edges()
 		var loc_rlm_p: String = _QueryChronicle.localize_realm_string(raw_rlm_p, true)
@@ -1656,13 +1666,13 @@ static func _resolve_event_text_key_ro(
 		if has_t1 and provider.has_method(&"t"):
 			var hit: String = str(provider.call(&"t", eff_key, eff_params) if ctx == "" else provider.call(&"t", eff_key, eff_params, ctx))
 			if not hit.is_empty() and hit != eff_key and not hit.begins_with("[MISSING:"):
-				return _QueryChronicle.localize_inline_vi_realms_en(hit) if is_en_p else hit
+				return ProseComposer.localize_inline_vi_places_en(_QueryChronicle.localize_inline_vi_realms_en(hit)) if is_en_p else hit
 	else:
 		var parts_chk: PackedStringArray = eff_key.split(".")
 		if parts_chk.size() != 3 and provider.has_method(&"t"):
 			var hit_m: String = str(provider.call(&"t", eff_key, eff_params))
 			if not hit_m.is_empty() and hit_m != eff_key and not hit_m.begins_with("[MISSING:"):
-				return _QueryChronicle.localize_inline_vi_realms_en(hit_m) if is_en_p else hit_m
+				return ProseComposer.localize_inline_vi_places_en(_QueryChronicle.localize_inline_vi_realms_en(hit_m)) if is_en_p else hit_m
 	var parts: PackedStringArray = eff_key.split(".")
 	if parts.size() == 3 and parts[0] != "" and parts[1] != "" and parts[2] != "":
 		var tpl_t2: String = _resolve_provider_opt_field(provider, parts[0], parts[1], parts[2])
@@ -8230,6 +8240,13 @@ static func _place_view(s: GameSession, p: Dictionary) -> Dictionary:
 	var holder: String = str(p.get("holder", ""))
 	var qi: Dictionary = p.get("qi", {})
 	var provider: Object = _active_l10n_provider(null)
+	var active_loc_pv: String = (
+		str(provider.call(&"active_locale")).to_lower()
+		if (provider != null and provider.has_method(&"active_locale"))
+		else ""
+	)
+	if active_loc_pv.begins_with("en") and v.has("name"):
+		v["name"] = ProseComposer.localize_dynamic_place_name(str(v.get("name", "")), true)
 	var p_cid: int = int(p.get("continent_id", -1))
 	var density_base: float = float(p.get("density", float(qi.get("land_density", 1.0))))
 	v["density_base"] = density_base
@@ -9187,11 +9204,13 @@ static func _enrich_news_event(s: GameSession, ev: Dictionary) -> Dictionary:
 		)
 		if rendered_a != "":
 			copy["text"] = rendered_a
-			if ev_type_n in ["sect_war", "sect_schism", "era_dao_congress", "era_apex_cultivator"]:
+			if ev_type_n in ["sect_war", "sect_schism", "era_dao_congress", "era_apex_cultivator", "tick_duel_kill", "sect_succession"]:
 				copy.erase("text_key")
 				if copy.get("data") is Dictionary:
 					(copy["data"] as Dictionary).erase("text_key")
-	copy["importance_tier"] = _QueryChronicle.event_importance_tier(copy)
+	copy["importance_tier"] = _QueryChronicle.event_importance_tier(copy, s.db if s != null else null)
+	var loc_news_code: String = _QueryChronicle._resolve_locale({"loc": active_prov})
+	var is_en_news: bool = loc_news_code.begins_with("en")
 	var player_id: String = s.player.id if (s != null and s.player != null) else ""
 	var cat: String = _classify_news_category(s, copy)
 	var gp_id: String = _news_gp_id(copy)
@@ -9232,6 +9251,8 @@ static func _enrich_news_event(s: GameSession, ev: Dictionary) -> Dictionary:
 			var plrec: Dictionary = s.db.peek_record("places", plid)
 			var plname: String = str(plrec.get("name", "")).strip_edges()
 			if plname != "":
+				if is_en_news:
+					plname = ProseComposer.localize_dynamic_place_name(plname, true)
 				place_chips.append({"id": plid, "name": plname})
 
 	copy["category"] = cat
@@ -16172,6 +16193,13 @@ static func _localize_ripple_title_ro(
 		if composed_rip != "":
 			return composed_rip
 	var ev_type: String = str(ev.get("type", "")).strip_edges()
+	if ev_type in ["sect_war", "tick_duel_kill", "sect_succession", "sect_schism"]:
+		var rip_loc: String = "en" if is_en else "vi"
+		var rip_composed: String = _QueryChronicle._render_event_display_text(
+			db, ev, {"loc": provider, "locale": rip_loc}, rip_loc, is_en
+		)
+		if rip_composed != "":
+			return rip_composed
 	var tkey: String = str(ev_data.get("text_key", ev_data.get("text_id", ev.get("text_key", "")))).strip_edges()
 	var raw_tp: Variant = ev_data.get("text_params", ev.get("text_params", null))
 	var tp: Dictionary = (raw_tp as Dictionary).duplicate(true) if raw_tp is Dictionary else {}

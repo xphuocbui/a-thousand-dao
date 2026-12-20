@@ -311,6 +311,7 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	_build_links(gd, db, grid)
 	_calibrate(gd, db)
 	_world_shares(db)
+	_quantize_market_prices(db, _sorted_markets(db))
 	_sync_sect_price_indices(db)
 	snapshot_pool_starts(db)
 
@@ -321,9 +322,35 @@ static func _quantize_price_index(v: float) -> float:
 	return round(v * 10000.0) / 10000.0
 
 
-## Quantizes all persisted region `price_index` / `p_loc` dictionaries and market class/crafted prices
+## Quantizes a market state / pool / plan float to 6 decimal places (`round(v * 1e6) / 1e6`) so
+## IEEE-754 1-ULP noise and `~1e-13` residual pool dust never diverge across JSON save/reload/continue.
+static func _quantize_f6(v: float) -> float:
+	var q: float = round(v * 1000000.0) / 1000000.0
+	return 0.0 if absf(q) < 1e-9 else q
+
+
+## Quantizes each sect's cumulative track `invested` floats to 4 decimal places so IEEE-754
+## 1-ULP noise from `SectEconomy.total_cost` (`1999.9999999999998` vs JSON `2000.0`) never flips
+## equal-track tie-breaking across `save -> reload -> continue` (zero MoneyLedger impact).
+static func _quantize_sect_investments(db: WorldDB) -> void:
+	if db == null:
+		return
+	var sects_tbl: Dictionary = db.table_view("sects")
+	for sv in sects_tbl.values():
+		if not (sv is Dictionary):
+			continue
+		var s: Dictionary = sv as Dictionary
+		var inv_v: Variant = s.get("invested", null)
+		if inv_v is Dictionary:
+			var inv: Dictionary = inv_v as Dictionary
+			for tk in inv.keys():
+				inv[tk] = _quantize_price_index(float(inv[tk]))
+
+
+## Quantizes all persisted region `price_index` / `p_loc` dictionaries and market class/crafted state
 ## at write time across both the native and GDScript economy paths (preserving 100% Native <-> GDScript parity).
 static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
+	_quantize_sect_investments(db)
 	for m_v in markets:
 		if not (m_v is Dictionary):
 			continue
@@ -334,12 +361,30 @@ static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
 				if c_v is Dictionary:
 					var c: Dictionary = c_v as Dictionary
 					c["p"] = _quantize_price_index(float(c.get("p", 1.0)))
+					for fk in ["stock", "stock_sh", "cover", "short", "s", "d", "imp", "exp", "d_scale", "d_min", "bs"]:
+						if c.has(fk):
+							c[fk] = _quantize_f6(float(c[fk]))
+					var pool_v: Variant = c.get("pool", null)
+					if pool_v is Dictionary:
+						var pool_d: Dictionary = pool_v as Dictionary
+						var drop_g: Array = []
+						for gk in pool_d.keys():
+							var qv: float = _quantize_f6(float(pool_d[gk]))
+							if qv <= 0.0:
+								drop_g.append(gk)
+							else:
+								pool_d[gk] = qv
+						for dg in drop_g:
+							pool_d.erase(dg)
 		var m_cr_v: Variant = m.get("crafted", null)
 		if m_cr_v is Dictionary:
 			for cc_v in (m_cr_v as Dictionary).values():
 				if cc_v is Dictionary:
 					var cc: Dictionary = cc_v as Dictionary
 					cc["p"] = _quantize_price_index(float(cc.get("p", 1.0)))
+					for cfk in ["cover", "stock", "s", "d", "plan", "plan_ref", "fill"]:
+						if cc.has(cfk):
+							cc[cfk] = _quantize_f6(float(cc[cfk]))
 		var m_regs_v: Variant = m.get("regions", null)
 		if m_regs_v is Dictionary:
 			var m_regs: Dictionary = m_regs_v as Dictionary
@@ -348,6 +393,8 @@ static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
 				if not (rm_v is Dictionary):
 					continue
 				var rm: Dictionary = rm_v as Dictionary
+				if rm.has("acc"):
+					rm["acc"] = _quantize_f6(float(rm["acc"]))
 				var pl_v: Variant = rm.get("p_loc", null)
 				if pl_v is Dictionary:
 					var pl: Dictionary = pl_v as Dictionary
@@ -366,6 +413,7 @@ static func _quantize_market_prices(db: WorldDB, markets: Array) -> void:
 ## (market.md Rule 10 Ch. 2A, Formula F6, AC-MK-12b). Called strictly after both
 ## `WorldBuilder._step_money()` and `WorldEconomy.build()`, and at the end of `WorldMoney.season()`.
 static func snapshot_pool_starts(db: WorldDB, money: MoneyLedger = null, markets: Array = []) -> void:
+	_quantize_sect_investments(db)
 	for m in markets if not markets.is_empty() else _sorted_markets(db):
 		var pool_id: String = "pool:%s" % str(m.sect_id)
 		m["pool_start_of_season"] = (
