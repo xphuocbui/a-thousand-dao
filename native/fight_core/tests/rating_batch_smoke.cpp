@@ -1,5 +1,5 @@
 // Standalone Godot-free smoke test for rating_batch.hpp: pairs, mirrors, the ladder and panels, on 1 and 4 threads.
-// tools/design/combat_sim/rating_batch_smoke.py writes its three input files, builds it and runs it. CI's sanitizer job
+// tools/qa/native_smoke.py writes its three input files, builds it and runs it. CI's sanitizer job
 // uses --sanitize; tools/check.py builds it plain, so a changed signature in rating_batch.hpp fails before a push.
 #include "mini_json.hpp"
 #include "pack_common.hpp"
@@ -118,8 +118,14 @@ int main(int argc, char **argv) {
 						|| o1[j].probes.size() != o4[j].probes.size()) {
 					die("run_panels_batch 1T vs 4T mismatch");
 				}
-				for (const fc::PanelProbeOut &p : o1[j].probes) {
-					if (p.k < lad.k_min || p.k > lad.k_max) die("a panel probe left the ladder");
+				for (size_t pi = 0; pi < o1[j].probes.size(); pi++) {
+					const fc::PanelProbeOut &p1_probe = o1[j].probes[pi];
+					const fc::PanelProbeOut &p4_probe = o4[j].probes[pi];
+					if (p1_probe.k != p4_probe.k || p1_probe.fights != p4_probe.fights
+							|| p1_probe.score != p4_probe.score) {
+						die("run_panels_batch 1T vs 4T probe mismatch");
+					}
+					if (p1_probe.k < lad.k_min || p1_probe.k > lad.k_max) die("a panel probe left the ladder");
 				}
 			}
 		}

@@ -4,7 +4,8 @@
   rating_batch   native/fight_core/tests/rating_batch_smoke.cpp   pairs, mirrors and panels, 1 thread against 4
   world_core     native/world_core/test_smoke.cpp                 the world solvers at production scale
 
-    python -I tools/qa/native_smoke.py                     both, plain -O1 (what tools/check.py runs)
+    python -I tools/qa/native_smoke.py                     both, plain -O1 (what tools/check.py runs; caches binaries)
+    python -I tools/qa/native_smoke.py --no-cache          always recompile from scratch
     python -I tools/qa/native_smoke.py --sanitize          both, with ASan + UBSan (Linux only; CI's sanitizer job)
     python -I tools/qa/native_smoke.py --only world_core
 
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import glob
+import hashlib
 import json
 import os
 import subprocess
@@ -27,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 COMBAT_SIM = ROOT / "tools" / "design" / "combat_sim"
 FIGHT_CORE = ROOT / "native" / "fight_core"
 WORLD_CORE = ROOT / "native" / "world_core"
+CACHE_DIR = ROOT / "reports" / "cache" / "native_smoke"
+SUBPROCESS_TIMEOUT_S = 120
 
 COMMON_FLAGS = ["-std=c++17", "-fno-exceptions", "-ffp-contract=off", "-O1"]
 SANITIZE_FLAGS = ["-g", "-fno-omit-frame-pointer", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
@@ -60,47 +64,187 @@ def write_rating_batch_inputs(out_dir: Path) -> None:
 
 
 def programs(work: Path) -> dict[str, dict]:
-    """Each program's source, extra compiler flags and arguments."""
+    """Each program's source, extra compiler flags, cache inputs, and arguments."""
     return {
         "rating_batch": {
             "source": FIGHT_CORE / "tests" / "rating_batch_smoke.cpp",
             "flags": ["-pthread", f"-I{FIGHT_CORE / 'src'}", f"-I{FIGHT_CORE / 'c_api'}"],
             "args": [str(work)],
+            "hash_inputs": [
+                FIGHT_CORE / "src",
+                FIGHT_CORE / "c_api",
+                FIGHT_CORE / "tests" / "rating_batch_smoke.cpp",
+            ],
         },
         "world_core": {
             "source": WORLD_CORE / "test_smoke.cpp",
             "flags": ["-pthread", "-Wall", "-Wextra", "-Werror", f"-I{WORLD_CORE / 'src'}"],
             "args": [],
+            "hash_inputs": [
+                WORLD_CORE / "src",
+                WORLD_CORE / "test_smoke.cpp",
+            ],
         },
     }
 
 
-def build_and_run(name: str, spec: dict, gxx: str, work: Path, sanitize: bool) -> tuple[bool, str]:
-    """Compiles and runs one program; returns whether it passed and what to print."""
-    exe = work / (name + (".exe" if os.name == "nt" else ""))
+def compiler_version_string(gxx: str) -> str:
+    """Return a stable compiler identity string for cache keying."""
+    try:
+        proc = subprocess.run(
+            [gxx, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        )
+        text = (proc.stdout or proc.stderr or "").strip()
+        return text.splitlines()[0] if text else gxx
+    except (OSError, subprocess.TimeoutExpired):
+        return gxx
+
+
+def compute_cache_key(name: str, spec: dict, flags: list[str], compiler_ver: str) -> str:
+    """Compute a SHA-256 hex digest over sources, headers, flags, and compiler version."""
+    h = hashlib.sha256()
+    h.update(f"v1\0{name}\0{sys.platform}\0{os.name}\0{compiler_ver}\0".encode("utf-8"))
+    for flag in flags:
+        h.update(flag.encode("utf-8"))
+        h.update(b"\0")
+    files: list[Path] = []
+    for item in spec["hash_inputs"]:
+        p = Path(item)
+        if p.is_dir():
+            for child in sorted(p.rglob("*")):
+                if child.is_file():
+                    files.append(child)
+        elif p.is_file():
+            files.append(p)
+    for fpath in sorted(set(files), key=lambda x: x.as_posix()):
+        rel = fpath.relative_to(ROOT).as_posix()
+        h.update(rel.encode("utf-8"))
+        h.update(b"\0")
+        h.update(fpath.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def _prune_old_cache_entries(name: str, keep: Path) -> None:
+    if not CACHE_DIR.is_dir():
+        return
+    prefix = f"{name}-"
+    for entry in CACHE_DIR.iterdir():
+        if entry == keep or not entry.name.startswith(prefix):
+            continue
+        try:
+            entry.unlink()
+        except OSError:
+            pass
+
+
+def build_and_run(
+    name: str,
+    spec: dict,
+    gxx: str,
+    compiler_ver: str,
+    work: Path,
+    sanitize: bool,
+    no_cache: bool,
+) -> tuple[bool, str]:
+    """Compiles (or reuses cached binary) and runs one program; returns (passed, message)."""
+    suffix = ".exe" if os.name == "nt" else ""
     flags = COMMON_FLAGS + (SANITIZE_FLAGS if sanitize else []) + spec["flags"]
     if os.name == "nt":
         flags.append("-static")  # otherwise the program needs the MinGW runtime DLLs on PATH
+
     started = time.monotonic()
-    built = subprocess.run(
-        [gxx, *flags, str(spec["source"]), "-o", str(exe)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    if built.returncode != 0:
-        return False, f"{name}: does not compile\n{built.stderr.strip()}"
+    use_cache = not sanitize and not no_cache
+    cached_hit = False
+
+    if use_cache:
+        digest = compute_cache_key(name, spec, flags, compiler_ver)
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        exe = CACHE_DIR / f"{name}-{digest[:16]}{suffix}"
+        if exe.is_file():
+            cached_hit = True
+        else:
+            tmp_exe = CACHE_DIR / f".{name}-{digest[:16]}.tmp.{os.getpid()}{suffix}"
+            try:
+                built = subprocess.run(
+                    [gxx, *flags, str(spec["source"]), "-o", str(tmp_exe)],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=SUBPROCESS_TIMEOUT_S,
+                )
+            except subprocess.TimeoutExpired:
+                if tmp_exe.exists():
+                    try:
+                        tmp_exe.unlink()
+                    except OSError:
+                        pass
+                return False, f"{name}: compilation timed out after {SUBPROCESS_TIMEOUT_S} s"
+            if built.returncode != 0:
+                if tmp_exe.exists():
+                    try:
+                        tmp_exe.unlink()
+                    except OSError:
+                        pass
+                return False, f"{name}: does not compile\n{built.stderr.strip()}"
+            try:
+                os.replace(tmp_exe, exe)
+            except PermissionError:
+                # Another concurrent invocation already populated the exact same hashed binary.
+                if tmp_exe.exists():
+                    try:
+                        tmp_exe.unlink()
+                    except OSError:
+                        pass
+                if not exe.is_file():
+                    return False, f"{name}: failed to install cached binary at {exe}"
+            _prune_old_cache_entries(name, exe)
+    else:
+        exe = work / (name + suffix)
+        try:
+            built = subprocess.run(
+                [gxx, *flags, str(spec["source"]), "-o", str(exe)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=SUBPROCESS_TIMEOUT_S,
+            )
+        except subprocess.TimeoutExpired:
+            return False, f"{name}: compilation timed out after {SUBPROCESS_TIMEOUT_S} s"
+        if built.returncode != 0:
+            return False, f"{name}: does not compile\n{built.stderr.strip()}"
+
     env = {**os.environ, **SANITIZE_ENV} if sanitize else None
-    ran = subprocess.run(
-        [str(exe), *spec["args"]], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
-    )
+    try:
+        ran = subprocess.run(
+            [str(exe), *spec["args"]],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+            timeout=SUBPROCESS_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        return False, f"{name}: run timed out after {SUBPROCESS_TIMEOUT_S} s"
     said = (ran.stdout + ran.stderr).strip()
     if ran.returncode != 0:
         return False, f"{name}: exit {ran.returncode}\n{said}"
-    return True, f"{name}: {said.splitlines()[-1] if said else 'passed'} ({time.monotonic() - started:.1f} s)"
+    cache_tag = ", cached" if cached_hit else ""
+    return True, f"{name}: {said.splitlines()[-1] if said else 'passed'} ({time.monotonic() - started:.1f} s{cache_tag})"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sanitize", action="store_true", help="build with ASan + UBSan (Linux only)")
+    parser.add_argument("--no-cache", action="store_true", help="always recompile instead of reusing cached binaries")
     parser.add_argument("--only", choices=["rating_batch", "world_core"], help="run one program")
     args = parser.parse_args()
 
@@ -114,6 +258,7 @@ def main() -> int:
     if gxx is None:
         print("native_smoke: g++ not found on PATH", file=sys.stderr)
         return 2
+    compiler_ver = compiler_version_string(gxx)
 
     with tempfile.TemporaryDirectory(prefix="native_smoke_") as tmp:
         work = Path(tmp)
@@ -121,7 +266,10 @@ def main() -> int:
         if "rating_batch" in chosen:
             write_rating_batch_inputs(work)
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(chosen)) as pool:
-            jobs = [pool.submit(build_and_run, name, spec, gxx, work, args.sanitize) for name, spec in chosen.items()]
+            jobs = [
+                pool.submit(build_and_run, name, spec, gxx, compiler_ver, work, args.sanitize, args.no_cache)
+                for name, spec in chosen.items()
+            ]
             results = [job.result() for job in jobs]
     for passed, message in results:
         print(("PASS  " if passed else "FAIL  ") + message)

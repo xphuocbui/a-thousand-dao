@@ -137,19 +137,22 @@ class SetupWorktreeTest(unittest.TestCase):
         self.assertEqual(ext_list.read_text(encoding="utf-8"), "res://bin/fight_core.gdextension\n")
         self.assertEqual((self.worktree / ".godot" / "uid_cache.bin").read_bytes(), b"\x01\x02UIDCACHE")
 
-        # Native shared libraries are synced; static .a archives are skipped.
+        # Native shared libraries are copied independently (NEVER hardlinked); static .a archives are skipped.
         wt_dll = self.worktree / "bin" / "windows" / "fight_core.windows.template_debug.x86_64.dll"
+        main_dll = self.main_repo / "bin" / "windows" / wt_dll.name
         self.assertTrue(wt_dll.is_file())
         self.assertEqual(wt_dll.read_bytes(), b"FAKE_WIN_DLL_1")
-        self.assertTrue(os.path.samefile(wt_dll, self.main_repo / "bin" / "windows" / wt_dll.name))
+        self.assertFalse(os.path.samefile(wt_dll, main_dll))
         self.assertFalse((self.worktree / "bin" / "windows" / "libfight_core.a").exists())
 
-        # override.cfg matches exact Godot custom user dir format.
+        # override.cfg matches exact Godot custom user dir format with collision-resistant slug.
+        expected_slug = sw.worktree_slug(self.worktree)
+        self.assertRegex(expected_slug, r"^wt-feature-alpha-[0-9a-f]{6}$")
         expected_override = (
             "[application]\n"
             "\n"
             "config/use_custom_user_dir=true\n"
-            'config/custom_user_dir_name="Ten Thousand Daos/worktrees/wt-feature-alpha"\n'
+            f'config/custom_user_dir_name="Ten Thousand Daos/worktrees/{expected_slug}"\n'
         )
         self.assertEqual((self.worktree / "override.cfg").read_text(encoding="utf-8"), expected_override)
 
@@ -264,7 +267,11 @@ class SetupWorktreeTest(unittest.TestCase):
             ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--force"]
         )
         self.assertEqual(code_force, 0)
-        self.assertIn('config/custom_user_dir_name="Ten Thousand Daos/worktrees/wt-feature-alpha"', (self.worktree / "override.cfg").read_text(encoding="utf-8"))
+        expected_slug = sw.worktree_slug(self.worktree)
+        self.assertIn(
+            f'config/custom_user_dir_name="Ten Thousand Daos/worktrees/{expected_slug}"',
+            (self.worktree / "override.cfg").read_text(encoding="utf-8"),
+        )
         self.assertEqual(
             (self.worktree / ".godot" / "global_script_class_cache.cfg").read_text(encoding="utf-8"),
             "list=[worktree_branch_cache]\n",
@@ -283,23 +290,175 @@ class SetupWorktreeTest(unittest.TestCase):
         self.assertFalse((self.worktree / "project.local.yaml").exists())
 
     def test_env_output_and_helper(self) -> None:
+        expected_slug = sw.worktree_slug(self.worktree)
         win_env = sw.isolated_editor_env(
-            self.worktree, base_env={"APPDATA": r"C:\Users\dev\AppData\Roaming"}, platform="win32"
+            self.worktree,
+            base_env={
+                "APPDATA": r"C:\Users\dev\AppData\Roaming",
+                "LOCALAPPDATA": r"C:\Users\dev\AppData\Local",
+            },
+            platform="win32",
         )
-        self.assertIn("APPDATA", win_env)
-        self.assertIn("wt-feature-alpha", win_env["APPDATA"])
+        self.assertEqual(set(win_env.keys()), {"APPDATA", "LOCALAPPDATA"})
+        self.assertIn(expected_slug, win_env["APPDATA"])
+        self.assertIn(expected_slug, win_env["LOCALAPPDATA"])
 
         linux_env = sw.isolated_editor_env(
             self.worktree, base_env={"XDG_DATA_HOME": "/home/dev/.local/share"}, platform="linux"
         )
-        self.assertEqual(set(linux_env.keys()), {"XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"})
-        self.assertIn("wt-feature-alpha", linux_env["XDG_DATA_HOME"])
+        self.assertEqual(set(linux_env.keys()), {"HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"})
+        self.assertIn(expected_slug, linux_env["XDG_DATA_HOME"])
+        self.assertIn(expected_slug, linux_env["HOME"])
+
+        mac_env = sw.isolated_editor_env(
+            self.worktree, base_env={"HOME": "/Users/dev"}, platform="darwin"
+        )
+        self.assertEqual(set(mac_env.keys()), {"HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"})
+        self.assertIn(expected_slug, mac_env["HOME"])
 
         code, out, _ = _run_cli(["--root", str(self.worktree), "--env", "--json"])
         self.assertEqual(code, 0)
         data = json.loads(out)
-        self.assertEqual(data["slug"], "wt-feature-alpha")
-        self.assertTrue(len(data["env"]) >= 1)
+        self.assertEqual(data["slug"], expected_slug)
+        self.assertTrue(len(data["env"]) >= 2)
+
+        code_sh_json, out_sh_json, _ = _run_cli(["--root", str(self.worktree), "--env", "--shell=json"])
+        self.assertEqual(code_sh_json, 0)
+        self.assertEqual(json.loads(out_sh_json)["slug"], expected_slug)
+
+        code_ps, out_ps, _ = _run_cli(["--root", str(self.worktree), "--env", "--shell=powershell"])
+        self.assertEqual(code_ps, 0)
+        self.assertIn("$env:", out_ps)
+        for line in out_ps.strip().splitlines():
+            self.assertRegex(line, r"^\$env:[A-Z_]+ = '.*'$")
+
+        code_bash, out_bash, _ = _run_cli(["--root", str(self.worktree), "--env", "--shell=bash"])
+        self.assertEqual(code_bash, 0)
+        for line in out_bash.strip().splitlines():
+            self.assertRegex(line, r"^export [A-Z_]+='.*'$")
+
+    def test_modifying_worktree_dll_never_mutates_main_and_legacy_hardlink_is_replaced(self) -> None:
+        code_setup, _, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo)]
+        )
+        self.assertEqual(code_setup, 0)
+
+        main_dll = self.main_repo / "bin" / "windows" / "fight_core.windows.template_debug.x86_64.dll"
+        wt_dll = self.worktree / "bin" / "windows" / "fight_core.windows.template_debug.x86_64.dll"
+        self.assertFalse(os.path.samefile(wt_dll, main_dll))
+
+        # Mutate the worktree DLL in-place and prove main's DLL is untouched.
+        wt_dll.write_bytes(b"MUTATED_IN_WORKTREE")
+        self.assertEqual(main_dll.read_bytes(), b"FAKE_WIN_DLL_1")
+
+        # Simulate an older hardlinked worktree DLL: --check must flag conflict, setup replaces safely.
+        wt_dll.unlink()
+        os.link(main_dll, wt_dll)
+        self.assertTrue(os.path.samefile(wt_dll, main_dll))
+
+        code_chk, out_chk, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--check", "--json"]
+        )
+        self.assertEqual(code_chk, 1)
+        by_path = {r["path"]: r["status"] for r in json.loads(out_chk)["results"]}
+        self.assertEqual(by_path["bin/windows/fight_core.windows.template_debug.x86_64.dll"], "conflict")
+
+        code_fix, _, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo)]
+        )
+        self.assertEqual(code_fix, 0)
+        self.assertFalse(os.path.samefile(wt_dll, main_dll))
+        self.assertEqual(main_dll.read_bytes(), b"FAKE_WIN_DLL_1")
+        self.assertEqual(wt_dll.read_bytes(), b"FAKE_WIN_DLL_1")
+
+    def test_worktree_slug_disambiguates_identical_basenames(self) -> None:
+        wt_a = self.base / "parent-a" / "same-name"
+        wt_b = self.base / "parent-b" / "same-name"
+        wt_a.mkdir(parents=True)
+        wt_b.mkdir(parents=True)
+        slug_a = sw.worktree_slug(wt_a)
+        slug_b = sw.worktree_slug(wt_b)
+        self.assertRegex(slug_a, r"^same-name-[0-9a-f]{6}$")
+        self.assertRegex(slug_b, r"^same-name-[0-9a-f]{6}$")
+        self.assertNotEqual(slug_a, slug_b)
+        self.assertEqual(slug_a, sw.worktree_slug(wt_a))
+
+    def test_clean_preserves_newer_local_binary_unless_force(self) -> None:
+        code_setup, _, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo)]
+        )
+        self.assertEqual(code_setup, 0)
+
+        main_dll = self.main_repo / "bin" / "windows" / "fight_core.windows.template_debug.x86_64.dll"
+        wt_dll = self.worktree / "bin" / "windows" / "fight_core.windows.template_debug.x86_64.dll"
+        other_wt_dll = self.worktree / "bin" / "windows" / "world_core.windows.template_debug.x86_64.dll"
+
+        wt_dll.write_bytes(b"LOCAL_REBUILD_DLL")
+        newer_mtime = main_dll.stat().st_mtime + 10.0
+        os.utime(wt_dll, (newer_mtime, newer_mtime))
+
+        code_clean, out_clean, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--clean", "--json"]
+        )
+        self.assertEqual(code_clean, 0)
+        by_path = {r["path"]: r["status"] for r in json.loads(out_clean)["results"]}
+        self.assertEqual(by_path["bin/windows/fight_core.windows.template_debug.x86_64.dll"], "skipped")
+        self.assertEqual(by_path["bin/windows/world_core.windows.template_debug.x86_64.dll"], "removed")
+        self.assertTrue(wt_dll.is_file())
+        self.assertEqual(wt_dll.read_bytes(), b"LOCAL_REBUILD_DLL")
+        self.assertFalse(other_wt_dll.exists())
+
+        code_force_clean, out_force, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--clean", "--force", "--json"]
+        )
+        self.assertEqual(code_force_clean, 0)
+        by_path_force = {r["path"]: r["status"] for r in json.loads(out_force)["results"]}
+        self.assertEqual(by_path_force["bin/windows/fight_core.windows.template_debug.x86_64.dll"], "removed")
+        self.assertFalse(wt_dll.exists())
+
+    def test_extension_list_missing_and_metadata_freshness(self) -> None:
+        # Remove main's extension_list.cfg before setup: --check MUST fail (not silently skip).
+        main_ext = self.main_repo / ".godot" / "extension_list.cfg"
+        saved_ext = main_ext.read_text(encoding="utf-8")
+        main_ext.unlink()
+
+        code_setup, out_setup, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--json"]
+        )
+        self.assertEqual(code_setup, 0)
+        setup_by_path = {r["path"]: r["status"] for r in json.loads(out_setup)["results"]}
+        self.assertEqual(setup_by_path[".godot/extension_list.cfg"], "warning")
+
+        code_chk, out_chk, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--check", "--json"]
+        )
+        self.assertEqual(code_chk, 1)
+        chk_by_path = {r["path"]: r["status"] for r in json.loads(out_chk)["results"]}
+        self.assertEqual(chk_by_path[".godot/extension_list.cfg"], "missing")
+
+        # Restore main's extension_list.cfg, setup cleanly, then make main's uid_cache.bin newer -> stale detected.
+        main_ext.write_text(saved_ext, encoding="utf-8")
+        self.assertEqual(
+            _run_cli(["--root", str(self.worktree), "--main-repo", str(self.main_repo)])[0], 0
+        )
+        main_uid = self.main_repo / ".godot" / "uid_cache.bin"
+        wt_uid = self.worktree / ".godot" / "uid_cache.bin"
+        main_uid.write_bytes(b"\x01\x02UIDCACHE_V2")
+        newer = wt_uid.stat().st_mtime + 10.0
+        os.utime(main_uid, (newer, newer))
+
+        code_stale, out_stale, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo), "--check", "--json"]
+        )
+        self.assertEqual(code_stale, 1)
+        stale_by_path = {r["path"]: r["status"] for r in json.loads(out_stale)["results"]}
+        self.assertEqual(stale_by_path[".godot/uid_cache.bin"], "outdated")
+
+        code_refresh, _, _ = _run_cli(
+            ["--root", str(self.worktree), "--main-repo", str(self.main_repo)]
+        )
+        self.assertEqual(code_refresh, 0)
+        self.assertEqual(wt_uid.read_bytes(), b"\x01\x02UIDCACHE_V2")
 
     def test_newer_local_binary_preserved_unless_force(self) -> None:
         code_setup, _, _ = _run_cli(

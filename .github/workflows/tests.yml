@@ -176,8 +176,9 @@ jobs:
           echo "hash=${hash}" >> "$GITHUB_OUTPUT"
           echo "godot-cpp HEAD=${hash}"
 
-      - name: Cache godot-cpp Linux Build
-        uses: actions/cache@v4
+      - name: Restore godot-cpp Linux Build Cache
+        id: restore-godot-cpp
+        uses: actions/cache/restore@v4
         with:
           path: |
             native/godot-cpp/bin
@@ -196,6 +197,16 @@ jobs:
               python3 -m SCons -C native/godot-cpp api_version=4.7 platform=linux target=template_debug -j"$(nproc)"
           fi
           test -f "$lib_a"
+
+      - name: Save godot-cpp Linux Build Cache
+        if: steps.restore-godot-cpp.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            native/godot-cpp/bin
+            native/godot-cpp/gen
+            ~/.cache/scons-godot-cpp
+          key: ${{ steps.restore-godot-cpp.outputs.cache-primary-key }}
 
       - name: Build Native FightCore & WorldCore (.so template_debug)
         shell: bash
@@ -261,6 +272,39 @@ jobs:
         with:
           path: .godot/imported
           key: ${{ steps.restore-godot-imported.outputs.cache-primary-key }}
+
+      - name: Headless Runtime Tooling Smoke (capture_screen + debug terminal NDJSON)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/ci
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/qa/capture_screen.gd -- \
+            --dry-run --targets=map,character,sect --log reports/ci/capture_dry_run.jsonl
+          python3 -I tools/qa/run_log.py validate reports/ci/capture_dry_run.jsonl
+          python3 -I - <<'PY'
+          import json, os, subprocess, sys
+          godot = os.environ["GODOT_CONSOLE"]
+          payload = '{"id":1,"cmd":"help status"}\n{"id":2,"cmd":"quit"}\n'
+          proc = subprocess.run(
+              [godot, "--headless", "--no-header", "--path", ".", "-s",
+               "res://src/debug_terminal/terminal_main.gd", "--", "--no-llm", "--json", "--stay-open"],
+              input=payload, text=True, capture_output=True, timeout=30, check=False,
+          )
+          if proc.returncode != 0:
+              print(proc.stdout, proc.stderr, file=sys.stderr)
+              raise SystemExit(f"terminal_main.gd exited {proc.returncode}")
+          lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+          events = [json.loads(ln) for ln in lines]
+          types = [ev.get("type") for ev in events]
+          assert "ready" in types, f"missing ready event: {types}"
+          assert "bye" in types, f"missing bye event: {types}"
+          results = [ev for ev in events if ev.get("type") == "result"]
+          r1 = next((ev for ev in results if ev.get("id") == 1), None)
+          r2 = next((ev for ev in results if ev.get("id") == 2), None)
+          assert r1 is not None and r1.get("ok") is True, f"bad id=1 result: {r1}"
+          assert r2 is not None and r2.get("ok") is True, f"bad id=2 result: {r2}"
+          print(f"terminal NDJSON smoke PASS ({len(events)} events: {types})")
+          PY
 
       - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
         shell: bash

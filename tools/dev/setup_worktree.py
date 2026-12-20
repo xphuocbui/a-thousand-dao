@@ -10,8 +10,9 @@ Usage:
     python -I tools/dev/setup_worktree.py --json         # machine-readable JSON output
 
 What this configures for a linked worktree:
-1. Hardlinks (or copies across volumes) built native libraries under bin/ from the main
-   checkout without touching tracked *.gdextension manifests.
+1. Copies built native libraries under bin/ from the main checkout as independent files
+   (never hardlinked, so worktree rebuilds never mutate main or hit Windows DLL locks)
+   without touching tracked *.gdextension manifests.
 2. Links .godot/imported to the main checkout via a Windows directory junction (mklink /J)
    or POSIX symlink (zero extra disk usage), preserves tracked
    .godot/global_script_class_cache.cfg, and copies small .godot/ metadata files.
@@ -27,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import hashlib
 import json
 import os
 import re
@@ -41,6 +43,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_USER_DIR_BASE = "Ten Thousand Daos"
 NATIVE_BINARY_EXTS = frozenset({".dll", ".so", ".dylib"})
 GODOT_METADATA_FILES = ("extension_list.cfg", "uid_cache.bin", ".gdignore")
+REQUIRED_GODOT_METADATA = frozenset({"extension_list.cfg"})
+FRESHNESS_CHECKED_METADATA = frozenset({"extension_list.cfg", "uid_cache.bin"})
 CLASS_CACHE_REL = Path(".godot") / "global_script_class_cache.cfg"
 IMPORTED_REL = Path(".godot") / "imported"
 OVERRIDE_CFG_NAME = "override.cfg"
@@ -99,9 +103,11 @@ def paths_equal(a: Path, b: Path) -> bool:
 
 
 def worktree_slug(worktree_root: Path) -> str:
-    """Derive a safe directory slug for this worktree."""
-    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", worktree_root.name).strip(".-")
-    return cleaned or "worktree"
+    """Derive a safe, collision-resistant directory slug for this worktree."""
+    resolved = worktree_root.resolve()
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", resolved.name).strip(".-") or "worktree"
+    digest = hashlib.sha256(_norm_path(resolved).encode("utf-8")).hexdigest()[:6]
+    return f"{cleaned}-{digest}"
 
 
 def expected_override_cfg(slug: str) -> str:
@@ -149,15 +155,68 @@ def isolated_editor_env(
     wt_slug = worktree_slug(worktree_root) if slug is None else slug
     if plat == "win32":
         appdata = env.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-        root = Path(appdata) / APP_USER_DIR_BASE / "worktrees" / wt_slug / "editor_appdata"
-        return {"APPDATA": str(root)}
-    xdg_data = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    root = Path(xdg_data) / APP_USER_DIR_BASE / "worktrees" / wt_slug / "editor_xdg"
+        localappdata = env.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        roaming_root = Path(appdata) / APP_USER_DIR_BASE / "worktrees" / wt_slug / "editor_appdata"
+        local_root = Path(localappdata) / APP_USER_DIR_BASE / "worktrees" / wt_slug / "editor_localappdata"
+        return {
+            "APPDATA": str(roaming_root),
+            "LOCALAPPDATA": str(local_root),
+        }
+    if plat == "darwin":
+        home_dir = env.get("HOME") or str(Path.home())
+        root = Path(home_dir) / "Library" / "Application Support" / APP_USER_DIR_BASE / "worktrees" / wt_slug / "editor_home"
+    else:
+        xdg_data = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+        root = Path(xdg_data) / APP_USER_DIR_BASE / "worktrees" / wt_slug / "editor_xdg"
     return {
+        "HOME": str(root / "home"),
         "XDG_DATA_HOME": str(root / "data"),
         "XDG_CONFIG_HOME": str(root / "config"),
         "XDG_CACHE_HOME": str(root / "cache"),
     }
+
+
+def _detect_shell(
+    base_env: Mapping[str, str] | None = None,
+    platform: str | None = None,
+) -> str:
+    env = os.environ if base_env is None else base_env
+    plat = sys.platform if platform is None else platform
+    if env.get("MSYSTEM") or env.get("BASH_VERSION") or env.get("SHELL"):
+        return "bash"
+    if plat == "win32":
+        return "powershell"
+    return "bash"
+
+
+def format_env_for_shell(
+    env_vars: Mapping[str, str],
+    shell: str,
+    *,
+    worktree_root: Path,
+    slug: str,
+) -> str:
+    """Format isolated editor env vars for bash, PowerShell, or JSON output."""
+    if shell == "json":
+        payload = {
+            "worktree": str(worktree_root),
+            "slug": slug,
+            "user_data_dir": str(isolated_user_data_dir(worktree_root, slug=slug)),
+            "env": dict(env_vars),
+        }
+        return json.dumps(payload, indent=2)
+    if shell == "powershell":
+        lines = []
+        for key, val in env_vars.items():
+            escaped = val.replace("'", "''")
+            lines.append(f"$env:{key} = '{escaped}'")
+        return "\n".join(lines)
+    # Default: POSIX/bash single-quote escaping.
+    lines = []
+    for key, val in env_vars.items():
+        escaped = "'" + val.replace("'", "'\\''") + "'"
+        lines.append(f"export {key}={escaped}")
+    return "\n".join(lines)
 
 
 def is_junction_or_symlink(path: Path) -> bool:
@@ -309,15 +368,43 @@ def _binary_sync_state(src: Path, dst: Path) -> str:
     return "outdated"
 
 
-def _hardlink_or_copy(src: Path, dst: Path) -> str:
-    """Hardlink src -> dst on the same volume, falling back to shutil.copy2."""
+def _copy_file_independent(src: Path, dst: Path) -> str:
+    """Copy src -> dst atomically as an independent file (never sharing an inode with main)."""
     dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.parent / f".{dst.name}.tmp.{os.getpid()}"
     try:
-        os.link(src, dst)
-        return "hardlink"
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    return "copy"
+
+
+def _metadata_sync_state(src: Path, dst: Path) -> str:
+    """Classify a copied .godot metadata file relative to main checkout."""
+    if not dst.exists() and not is_junction_or_symlink(dst):
+        return "missing"
+    if is_junction_or_symlink(dst) or dst.is_dir():
+        return "conflict"
+    try:
+        if os.path.samefile(src, dst):
+            return "conflict"
     except OSError:
-        shutil.copy2(src, dst)
-        return "copy"
+        pass
+    try:
+        s_st = src.stat()
+        d_st = dst.stat()
+    except OSError:
+        return "stale"
+    if s_st.st_size == d_st.st_size and abs(s_st.st_mtime - d_st.st_mtime) < 1e-3:
+        return "up-to-date"
+    if d_st.st_mtime > s_st.st_mtime + 1e-3:
+        return "newer_local"
+    return "stale"
 
 
 def _iter_main_native_binaries(main_root: Path) -> list[Path]:
@@ -363,9 +450,8 @@ def _sync_native_binaries(
         dst = worktree_root / rel
         rel_str = rel.as_posix()
         state = _binary_sync_state(src, dst)
-        if not force and state in {"hardlinked", "up-to-date", "newer_local"}:
+        if not force and state in {"up-to-date", "newer_local"}:
             detail_map = {
-                "hardlinked": "hardlinked",
                 "up-to-date": "up-to-date copy",
                 "newer_local": "newer local build in worktree (kept; pass --force to replace)",
             }
@@ -380,38 +466,50 @@ def _sync_native_binaries(
             continue
 
         if check:
-            status = "missing" if state == "missing" else "outdated"
+            if state == "hardlinked":
+                status = "conflict"
+                detail = "Hardlinked to main (shares inode); re-run setup_worktree.py to replace with an independent copy"
+            else:
+                status = "missing" if state == "missing" else "outdated"
+                detail = f"Needs copy from {src}"
             results.append(
                 StepResult(
                     category="native_bin",
                     path=rel_str,
                     status=status,
-                    detail=f"Needs link/copy from {src}",
+                    detail=detail,
                 )
             )
             continue
 
         if dry_run:
+            if state == "hardlinked":
+                detail = f"Would replace hardlink with independent copy from {src}"
+            else:
+                detail = f"Would copy from {src}"
             results.append(
                 StepResult(
                     category="native_bin",
                     path=rel_str,
                     status="would_update" if dst.exists() else "would_create",
-                    detail=f"Would hardlink/copy from {src}",
+                    detail=detail,
                 )
             )
             continue
 
         existed = dst.exists() or is_junction_or_symlink(dst)
-        if existed:
-            dst.unlink()
-        method = _hardlink_or_copy(src, dst)
+        _copy_file_independent(src, dst)
+        detail = (
+            "replaced hardlink with independent copy from main"
+            if state == "hardlinked"
+            else "copied from main"
+        )
         results.append(
             StepResult(
                 category="native_bin",
                 path=rel_str,
                 status="updated" if existed else "created",
-                detail=f"{method} from main",
+                detail=detail,
             )
         )
 
@@ -598,33 +696,90 @@ def _sync_godot_cache(
         dst = worktree_root / rel
         rel_str = rel.as_posix()
         if not src.is_file():
-            results.append(
-                StepResult(
-                    category="godot_meta",
-                    path=rel_str,
-                    status="skipped",
-                    detail="not present in main checkout",
+            if name in REQUIRED_GODOT_METADATA:
+                if dst.is_file() and not is_junction_or_symlink(dst):
+                    results.append(
+                        StepResult(
+                            category="godot_meta",
+                            path=rel_str,
+                            status="ok",
+                            detail="present locally (not in main checkout)",
+                        )
+                    )
+                else:
+                    results.append(
+                        StepResult(
+                            category="godot_meta",
+                            path=rel_str,
+                            status="missing" if check else "warning",
+                            detail=(
+                                f"Missing in both main ({src}) and worktree; "
+                                "run Godot --import in main first so GDExtensions register"
+                            ),
+                        )
+                    )
+            elif dst.is_file() and not is_junction_or_symlink(dst):
+                results.append(
+                    StepResult(
+                        category="godot_meta",
+                        path=rel_str,
+                        status="ok",
+                        detail="present (local copy)",
+                    )
                 )
-            )
-            continue
-        if dst.is_file() and not is_junction_or_symlink(dst) and not force:
-            results.append(
-                StepResult(
-                    category="godot_meta",
-                    path=rel_str,
-                    status="ok",
-                    detail="present (local copy)",
+            else:
+                results.append(
+                    StepResult(
+                        category="godot_meta",
+                        path=rel_str,
+                        status="skipped",
+                        detail="not present in main checkout",
+                    )
                 )
-            )
             continue
+
+        state = _metadata_sync_state(src, dst)
+        if not force:
+            if name in FRESHNESS_CHECKED_METADATA:
+                if state in {"up-to-date", "newer_local"}:
+                    detail = (
+                        "up-to-date copy"
+                        if state == "up-to-date"
+                        else "newer local copy (kept; pass --force to replace)"
+                    )
+                    results.append(
+                        StepResult(
+                            category="godot_meta",
+                            path=rel_str,
+                            status="ok",
+                            detail=detail,
+                        )
+                    )
+                    continue
+            elif dst.is_file() and not is_junction_or_symlink(dst) and state != "conflict":
+                results.append(
+                    StepResult(
+                        category="godot_meta",
+                        path=rel_str,
+                        status="ok",
+                        detail="present (local copy)",
+                    )
+                )
+                continue
+
         if check:
-            status = "missing" if not dst.exists() else "conflict"
+            if state == "missing":
+                status, detail = "missing", f"Needs copy from {src}"
+            elif state == "stale":
+                status, detail = "outdated", f"Stale compared to {src}; re-run setup_worktree.py"
+            else:
+                status, detail = "conflict", f"Must be an independent copy of {src}"
             results.append(
                 StepResult(
                     category="godot_meta",
                     path=rel_str,
                     status=status,
-                    detail=f"Needs copy from {src}",
+                    detail=detail,
                 )
             )
             continue
@@ -639,10 +794,7 @@ def _sync_godot_cache(
             )
             continue
         existed = path_exists_or_link(dst)
-        if is_junction_or_symlink(dst):
-            dst.unlink()
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        _copy_file_independent(src, dst)
         results.append(
             StepResult(
                 category="godot_meta",
@@ -921,9 +1073,11 @@ def _check_or_install_hooks(
 
 def _clean_worktree(
     worktree_root: Path,
+    main_root: Path | None,
     *,
     dry_run: bool,
     only_override: bool,
+    force: bool,
 ) -> list[StepResult]:
     results: list[StepResult] = []
 
@@ -977,7 +1131,7 @@ def _clean_worktree(
                 target.unlink()
                 results.append(StepResult("godot_meta", rel.as_posix(), "removed", "removed copied metadata"))
 
-    # 4. Copied/linked native binaries under bin/ (NEVER touch .gdextension files).
+    # 4. Copied native binaries under bin/ (NEVER touch .gdextension files; keep newer_local/local-only builds unless --force).
     bin_dir = worktree_root / "bin"
     if bin_dir.is_dir():
         for path in sorted(bin_dir.rglob("*")):
@@ -985,7 +1139,41 @@ def _clean_worktree(
                 continue
             if path.suffix.lower() not in NATIVE_BINARY_EXTS:
                 continue
-            rel_str = path.relative_to(worktree_root).as_posix()
+            rel = path.relative_to(worktree_root)
+            rel_str = rel.as_posix()
+            if not force:
+                if main_root is None:
+                    results.append(
+                        StepResult(
+                            "native_bin",
+                            rel_str,
+                            "skipped",
+                            "main checkout unknown; keeping native binary (pass --force to remove)",
+                        )
+                    )
+                    continue
+                main_src = main_root / rel
+                if not main_src.is_file():
+                    results.append(
+                        StepResult(
+                            "native_bin",
+                            rel_str,
+                            "skipped",
+                            "local-only native binary in worktree (kept; pass --force to remove)",
+                        )
+                    )
+                    continue
+                state = _binary_sync_state(main_src, path)
+                if state == "newer_local":
+                    results.append(
+                        StepResult(
+                            "native_bin",
+                            rel_str,
+                            "skipped",
+                            "newer local build in worktree (kept; pass --force to remove)",
+                        )
+                    )
+                    continue
             if dry_run:
                 results.append(StepResult("native_bin", rel_str, "would_remove", "Would remove native binary"))
             else:
@@ -1028,17 +1216,8 @@ def run(args: argparse.Namespace) -> int:
 
     if args.env:
         env_vars = isolated_editor_env(worktree_root, slug=slug)
-        if args.json:
-            payload = {
-                "worktree": str(worktree_root),
-                "slug": slug,
-                "user_data_dir": str(isolated_user_data_dir(worktree_root, slug=slug)),
-                "env": env_vars,
-            }
-            print(json.dumps(payload, indent=2))
-        else:
-            for key, val in env_vars.items():
-                print(f"{key}={val}")
+        shell = "json" if args.json else (args.shell or _detect_shell())
+        print(format_env_for_shell(env_vars, shell, worktree_root=worktree_root, slug=slug))
         return 0
 
     main_root, is_main, discovery_note = discover_worktree_info(worktree_root, args.main_repo)
@@ -1095,8 +1274,10 @@ def run(args: argparse.Namespace) -> int:
         mode = "clean-dry-run" if args.dry_run else "clean"
         results = _clean_worktree(
             worktree_root,
+            main_root,
             dry_run=args.dry_run,
             only_override=is_main and args.override_user_dir,
+            force=args.force,
         )
     elif is_main and args.override_user_dir:
         mode = "override-user-dir-dry-run" if args.dry_run else "override-user-dir"
@@ -1221,7 +1402,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--env",
         action="store_true",
-        help="Print isolated APPDATA/XDG_* environment variables for Godot --editor/--import runs.",
+        help="Print isolated APPDATA/LOCALAPPDATA or HOME/XDG_* environment variables for Godot --editor/--import runs.",
+    )
+    parser.add_argument(
+        "--shell",
+        choices=("powershell", "bash", "json"),
+        default=None,
+        help="Output format for --env (powershell, bash, or json; defaults to auto-detect).",
     )
     parser.add_argument(
         "--no-local-config",

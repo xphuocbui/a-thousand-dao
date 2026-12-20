@@ -8,8 +8,10 @@
 # kernel's 128 KB limit for one argument ("sh: Argument list too long"), and deletes the prebuilt library first.
 set -euo pipefail
 
-if [ -d "/c/Users/xphuo/scoop/apps/mingw/current/bin" ]; then
-  export PATH="/c/Users/xphuo/scoop/apps/mingw/current/bin:$PATH"
+if ! command -v g++ >/dev/null 2>&1; then
+  if [ -n "${HOME:-}" ] && [ -d "$HOME/scoop/apps/mingw/current/bin" ]; then
+    export PATH="$HOME/scoop/apps/mingw/current/bin:$PATH"
+  fi
 fi
 
 NATIVE="$(cd "$(dirname "$0")" && pwd)"
@@ -23,7 +25,7 @@ fi
 
 case "$TARGET" in
   debug)
-    DEFS="-O2 -DDEBUG_ENABLED -DNDEBUG"
+    DEFS="-O2 -DDEBUG_ENABLED"
     SUF="template_debug"
     ;;
   release)
@@ -83,10 +85,23 @@ for src in "$NATIVE/$CORE/src"/*.cpp; do
   PIDS+=("$!")
   OBJS+=("$obj")
 done
+compile_failed=0
 for pid in "${PIDS[@]}"; do
-  wait "$pid"
+  if ! wait "$pid"; then
+    compile_failed=1
+  fi
 done
+if [ "$compile_failed" -ne 0 ]; then
+  exit 1
+fi
 
+TMP_OUT="$OUT.tmp.$$"
+cleanup_tmp() {
+  rm -f "$TMP_OUT"
+}
+trap cleanup_tmp EXIT
 # shellcheck disable=SC2086
-g++ $LINK_FLAGS -o "$OUT" "${OBJS[@]}" "$GODOT_CPP_DIR/$LIB"
+g++ $LINK_FLAGS -o "$TMP_OUT" "${OBJS[@]}" "$GODOT_CPP_DIR/$LIB"
+mv -f "$TMP_OUT" "$OUT"
+trap - EXIT
 echo "built $OUT"
