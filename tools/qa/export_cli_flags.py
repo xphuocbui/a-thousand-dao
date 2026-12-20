@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan `src/**/*.gd` and `tools/**/*.gd` for custom CLI flags and generate/verify `docs/cli-flags.md`.
+"""Scan `src/**/*.gd`, `tools/**/*.gd`, and `tests/performance/**/*.gd` for custom CLI flags and generate/verify `docs/cli-flags.md`.
 
 Deterministically extracts every custom `--flag` parsed across the Godot runtime,
 debug terminal, screenshot/UI harnesses, balance/autoplay scripts, native/perf
@@ -43,6 +43,15 @@ _RE_HELPER_CALL = re.compile(
     rf"""\b([A-Za-z0-9_]*?(?:arg|flag|opt)[A-Za-z0-9_]*)\(\s*(?:[^,)"']+\s*,\s*)?["']({_FLAG_TOKEN})(=?)["'](?:\s*,\s*([^)]+))?\)""",
     re.IGNORECASE,
 )
+_RE_HELPER_VAR_CALL = re.compile(
+    r"""\b([A-Za-z0-9_]*?(?:list_arg|scalar_arg|arg_val|arg_value|arg|flag|opt)[A-Za-z0-9_]*)\(\s*(?:[^,)"']+\s*,\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\s*,\s*([^)]+))?\)""",
+    re.IGNORECASE,
+)
+_RE_VAR_ASSIGN = re.compile(r"""^\s*var\s+([A-Za-z_][A-Za-z0-9_]*)\b[^=]*=(.+)$""")
+_RE_TRIM_PREFIX_EQ = re.compile(r"""\.trim_prefix\(\s*["']--["']\s*\)\.split\(\s*["']=["']""")
+_RE_EQ_SPLIT_IN_FUNC = re.compile(r"""\.(?:find|split)\(\s*["']=["']""")
+_RE_DICT_ASSIGN_KEY = re.compile(r"""^\s*([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*[A-Za-z_][A-Za-z0-9_]*\s*\[\s*0\s*\]\s*\]\s*=""")
+_RE_DICT_GET = re.compile(r"""\b([A-Za-z_][A-Za-z0-9_]*)\.get\(\s*["']([a-zA-Z0-9][a-zA-Z0-9_-]*)["'](?:\s*,\s*([^)]+))?\)""")
 _RE_CONST_FLAG = re.compile(
     rf"""^\s*const\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::\s*String\s*)?:?=\s*["']({_FLAG_TOKEN})(=?)["']"""
 )
@@ -215,8 +224,29 @@ def extract_flags_from_source(text: str, rel_path: str) -> list[FlagOccurrence]:
     lines = text.splitlines()
     header_docs = _extract_header_docs(lines)
     current_func = "<module>"
+    func_splits_eq = False
+    func_flag_vars: dict[str, list[str]] = {}
+    func_trim_eq_dicts: set[str] = set()
+    func_has_trim_eq = False
     results: list[FlagOccurrence] = []
     seen_on_line: set[tuple[int, str]] = set()
+
+    def _upgrade_flag_in_func(flag: str, takes_value: bool, equals_form: bool, default: str) -> bool:
+        updated = False
+        for idx, prev in enumerate(results):
+            if prev.function == current_func and prev.flag == flag:
+                results[idx] = FlagOccurrence(
+                    flag=prev.flag,
+                    file=prev.file,
+                    line=prev.line,
+                    function=prev.function,
+                    takes_value=prev.takes_value or takes_value,
+                    equals_form=prev.equals_form or equals_form,
+                    default=prev.default or default,
+                    description=prev.description,
+                )
+                updated = True
+        return updated
 
     def _add(
         lineno: int,
@@ -271,13 +301,53 @@ def extract_flags_from_source(text: str, rel_path: str) -> list[FlagOccurrence]:
         fm = _RE_FUNC_DEF.match(code)
         if fm:
             current_func = fm.group(1)
+            func_splits_eq = False
+            func_flag_vars = {}
+            func_trim_eq_dicts = set()
+            func_has_trim_eq = False
             continue
+
+        if _RE_EQ_SPLIT_IN_FUNC.search(code):
+            func_splits_eq = True
+        if _RE_TRIM_PREFIX_EQ.search(code):
+            func_has_trim_eq = True
+        if func_has_trim_eq:
+            dm = _RE_DICT_ASSIGN_KEY.match(code)
+            if dm:
+                func_trim_eq_dicts.add(dm.group(1))
+            if func_trim_eq_dicts:
+                for gm in _RE_DICT_GET.finditer(code):
+                    dict_name, key_name, def_expr = gm.group(1), gm.group(2), gm.group(3)
+                    if dict_name in func_trim_eq_dicts:
+                        _add(lineno, f"--{key_name}", True, True, _extract_default(def_expr), comment, line_idx)
+
+        # Resolve variable-indirected flag helpers (e.g. `var origins_flag = "--origins" if ... else "--origin"` + `_list_arg(args, origins_flag, ...)`).
+        if func_flag_vars:
+            for vm in _RE_HELPER_VAR_CALL.finditer(code):
+                helper_name, var_name, default_expr = vm.group(1), vm.group(2), vm.group(3)
+                if var_name not in func_flag_vars:
+                    continue
+                is_bool_helper = "has_flag" in helper_name.lower() or helper_name.lower().startswith("has_")
+                if not is_bool_helper:
+                    def_val = _extract_default(default_expr)
+                    for bound_flag in func_flag_vars[var_name]:
+                        if not _upgrade_flag_in_func(bound_flag, True, False, def_val):
+                            _add(lineno, bound_flag, True, False, def_val, comment, line_idx)
+
         if "--" not in code:
             continue
         # Skip pure error/print strings that are not comparing or calling flag helpers.
         stripped = code.strip()
         if stripped.startswith(("printerr(", "print(", "push_error(", "push_warning(")):
             continue
+
+        # Track local string variables holding CLI flag names (e.g. `var seeds_flag = "--seeds" if ... else "--seed"`).
+        vam = _RE_VAR_ASSIGN.match(code)
+        if vam:
+            vname, rhs = vam.group(1), vam.group(2)
+            rhs_flags = [m.group(1) for m in _RE_LIST_ITEM.finditer(rhs)]
+            if rhs_flags:
+                func_flag_vars[vname] = list(dict.fromkeys(rhs_flags))
 
         # 1. Constant flag definitions (e.g. const CLI_ARG_PREFIX := "--fight-backend=")
         cm = _RE_CONST_FLAG.match(code)
@@ -292,9 +362,10 @@ def extract_flags_from_source(text: str, rel_path: str) -> list[FlagOccurrence]:
         if mm:
             arm_expr = mm.group(1)
             next_val = _match_arm_uses_value(lines, line_idx)
+            eq_form = func_splits_eq and next_val
             for item in _RE_LIST_ITEM.finditer(arm_expr):
                 flag, eq = item.group(1), item.group(2)
-                _add(lineno, flag, bool(eq) or next_val, bool(eq), "", comment, line_idx)
+                _add(lineno, flag, bool(eq) or next_val, bool(eq) or eq_form, "", comment, line_idx)
             continue
 
         # 3. Helper calls: _arg(args, "--seed", "0"), _arg_value("--res=", "1080"), _has_flag("--foo"), etc.
@@ -345,7 +416,7 @@ def _file_category(rel_path: str) -> str:
         or p.startswith("tools/asset-pipeline/ui/")
     ):
         return "Screenshot & UI Capture"
-    if p.startswith("src/gameplay/combat/") or p.startswith("tools/perf/"):
+    if p.startswith("src/gameplay/combat/") or p.startswith("tools/perf/") or p.startswith("tests/performance/"):
         return "Native Backend & Performance"
     if p.startswith("tools/balance/") or p.startswith("tools/design/"):
         return "Balance, Autoplay & Simulation"
@@ -398,7 +469,7 @@ def _pick_best_description(occurrences: list[FlagOccurrence]) -> str:
     return candidates[0]
 
 
-def scan_repository(root: Path, scan_dirs: tuple[str, ...] = ("src", "tools")) -> list[FlagRecord]:
+def scan_repository(root: Path, scan_dirs: tuple[str, ...] = ("src", "tools", "tests/performance")) -> list[FlagRecord]:
     """Scans all `.gd` files under `scan_dirs` and returns sorted aggregated `FlagRecord`s."""
     by_flag: dict[str, list[FlagOccurrence]] = {}
     for d in scan_dirs:
@@ -475,7 +546,7 @@ def render_markdown(records: list[FlagRecord]) -> str:
         "",
         "<!-- AUTO-GENERATED by `python -I tools/qa/export_cli_flags.py --write`. Do not edit by hand. -->",
         "",
-        "Complete inventory of custom user CLI flags parsed in `src/**/*.gd` and `tools/**/*.gd`.",
+        "Complete inventory of custom user CLI flags parsed in `src/**/*.gd`, `tools/**/*.gd`, and `tests/performance/**/*.gd`.",
         "Pass user flags to Godot after the `--` separator:",
         "",
         "```bash",

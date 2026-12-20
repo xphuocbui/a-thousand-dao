@@ -10,6 +10,8 @@ const META_ENTRANCE_TWEEN := &"_entrance_fade_tween"
 const ENTRANCE_FADE_MIN_SEC := 0.12
 const ENTRANCE_FADE_DEFAULT_SEC := 0.14
 const ENTRANCE_FADE_MAX_SEC := 0.16
+## Forces all entrance/resume UI fades to settle instantaneously (used by screenshot/capture harnesses).
+static var force_instant_motion: bool = false
 
 
 ## Creates a [StyleBoxFlat] with fill [param bg], optional [param border]/[param bw], corner radius [param rad],
@@ -1255,8 +1257,10 @@ static func is_headless_runtime() -> bool:
 	return DisplayServer.get_name() == "headless" or OS.has_feature("headless")
 
 
-## Returns true when automated screenshot flags (`--shot` / `--shot=...`) are active on the command line.
+## Returns true when automated screenshot flags (`--shot` / `--shot=...`) or [member force_instant_motion] are active.
 static func _is_screenshot_run() -> bool:
+	if force_instant_motion:
+		return true
 	for raw_arg in OS.get_cmdline_user_args():
 		var a: String = str(raw_arg)
 		if a == "--shot" or a.begins_with("--shot="):
@@ -1295,7 +1299,7 @@ static func play_entrance_fade(
 	stop_entrance_fade(ctrl)
 	if is_reduced_motion(reduced_motion):
 		return null
-	if not force_animate and (is_headless_runtime() or _is_screenshot_run()):
+	if not force_animate and (force_instant_motion or is_headless_runtime() or _is_screenshot_run()):
 		return null
 	if not ctrl.is_inside_tree() or duration_sec <= 0.0:
 		return null
@@ -1311,9 +1315,7 @@ static func play_entrance_fade(
 	tw.tween_property(ctrl, "modulate:a", 1.0, dur).set_custom_interpolator(UiMotion.ease_out)
 	if use_settle:
 		tw.tween_property(ctrl, "offset_transform_position", Vector2.ZERO, dur).set_custom_interpolator(UiMotion.ease_out)
-	tw.chain().tween_callback(
-		WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id())
-	)
+	tw.chain().tween_callback(WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id()))
 	return tw
 
 
@@ -1329,7 +1331,7 @@ static func resume_entrance_fade(
 	stop_entrance_fade(ctrl)
 	if is_reduced_motion(reduced_motion):
 		return null
-	if not force_animate and (is_headless_runtime() or _is_screenshot_run()):
+	if not force_animate and (force_instant_motion or is_headless_runtime() or _is_screenshot_run()):
 		return null
 	if not ctrl.is_inside_tree() or from_alpha >= 0.999:
 		return null
@@ -1337,9 +1339,7 @@ static func resume_entrance_fade(
 	var tw: Tween = ctrl.create_tween()
 	ctrl.set_meta(META_ENTRANCE_TWEEN, tw)
 	tw.tween_property(ctrl, "modulate:a", 1.0, UiMotion.ENTER_SEC).set_custom_interpolator(UiMotion.ease_out)
-	tw.tween_callback(
-		WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id())
-	)
+	tw.tween_callback(WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id()))
 	return tw
 
 

@@ -146,6 +146,7 @@ func test_stay_open_ndjson_loop_emits_ready_results_and_bye_over_single_session(
 		parsed.append(jp.data as Dictionary)
 
 	assert_eq(str(parsed[0].get("type", "")), "ready", "first line is ready")
+	assert_eq(int(parsed[0].get("protocol_version", 0)), 1, "ready includes protocol_version=1")
 	assert_eq(str(parsed[0].get("mode", "")), "stay_open", "ready reports stay_open mode")
 	assert_eq(str(parsed[1].get("type", "")), "result", "second line is status result")
 	assert_eq(int(parsed[1].get("id", 0)), 1, "status result echoes id=1")
@@ -190,3 +191,131 @@ func test_parse_command_args_and_store_isolation_for_automation_flags() -> void:
 		PackedStringArray(["--json", "--achievements-file=/tmp/a.json"])
 	)
 	assert_eq(str(ach_ov.get("path", "")), "/tmp/a.json", "explicit --achievements-file overrides --json isolation")
+
+
+func test_interactive_commands_rejected_in_json_mode_without_consuming_next_request() -> void:
+	var app := _make_app()
+	var s := _attach_session(app)
+	app.json_mode = true
+	app.stay_open = true
+	app.io.scripted = [
+		'{"id": 1, "cmd": "new"}',
+		'{"id": 2, "cmd": "go"}',
+		'{"id": 3, "cmd": "help status"}',
+		'{"id": 4, "cmd": "quit"}',
+	]
+	app.io.scripted_only = true
+	app.run()
+
+	# Expect: ready + 4 results (new, go, help status, quit) + bye = 6 lines.
+	assert_eq(app.io.captured.size(), 6, "all queued NDJSON requests answered without being swallowed")
+	assert_eq(app.session, s, "rejected interactive 'new' did not replace active session")
+
+	var frames: Array[Dictionary] = []
+	for raw in app.io.captured:
+		var jp := JSON.new()
+		assert_eq(jp.parse(raw), OK, "valid JSON line: %s" % raw)
+		frames.append(jp.data as Dictionary)
+
+	assert_eq(int(frames[0].get("protocol_version", 0)), 1, "ready reports protocol_version=1")
+
+	var r_new: Dictionary = frames[1]
+	assert_eq(int(r_new.get("id", 0)), 1)
+	assert_false(bool(r_new.get("ok", true)), "bare 'new' rejected in --json mode")
+	assert_true(str(r_new.get("error", "")).begins_with("interactive_input_required:"), "structured interactive error")
+	assert_true(r_new.get("data") is Dictionary, "interactive error provides structured data")
+	assert_true(str((r_new.get("data") as Dictionary).get("interactive_prompt", "")) != "", "prompt captured")
+
+	var r_go: Dictionary = frames[2]
+	assert_eq(int(r_go.get("id", 0)), 2)
+	assert_false(bool(r_go.get("ok", true)), "bare 'go' picker rejected in --json mode")
+	assert_true(str(r_go.get("error", "")).begins_with("interactive_input_required:"), "picker error prefix")
+	var go_data: Dictionary = r_go.get("data") as Dictionary
+	assert_true(str(go_data.get("interactive_prompt", "")).contains("Pick"), "picker prompt preserved")
+	assert_true(go_data.has("options") and not Array(go_data.get("options", [])).is_empty(), "picker options captured")
+
+	var r_help: Dictionary = frames[3]
+	assert_eq(int(r_help.get("id", 0)), 3, "next request id=3 survived intact")
+	assert_true(bool(r_help.get("ok", false)), "next request executed cleanly after interactive rejection")
+	assert_eq(str(frames[5].get("type", "")), "bye", "clean shutdown")
+
+
+func test_non_first_line_errors_and_cancelled_and_startup_error_payload() -> void:
+	var app := _make_app()
+	var _s := _attach_session(app)
+
+	# Simulate a Codex notice on line 0 followed by "Unknown Codex book ..." on line 1.
+	app.codex_store.load_notice = "Profile loaded in memory."
+	var bad_book: Dictionary = app.execute_json("codex nonexistent_book", true, 55)
+	assert_false(bool(bad_book.get("ok", true)), "non-first-line Unknown error sets ok=false")
+	assert_true(str(bad_book.get("error", "")).contains("Unknown Codex book"), "error captures failing line")
+
+	# Direct build_response check for trailing "Cancelled." after multi-line preview.
+	var proto := TerminalJson.new()
+	proto.reset()
+	proto.record_dispatch("breakthrough", [])
+	var cancelled: Dictionary = proto.build_response(
+		"breakthrough",
+		PackedStringArray(["Heavenly Tribulation Preview:", "  Estimated survival: 40%", "Cancelled."]),
+		app.session,
+		app.gd,
+		app.llm,
+		app.store,
+		TerminalApp.HELP,
+		true,
+		56
+	)
+	assert_false(bool(cancelled.get("ok", true)), "trailing Cancelled. sets ok=false")
+	assert_eq(str(cancelled.get("error", "")), "Cancelled.", "Cancelled. recorded as error")
+
+	var startup_err: Dictionary = TerminalJson.startup_error_payload("--seed: expected an integer")
+	assert_eq(str(startup_err.get("type", "")), "error")
+	assert_eq(int(startup_err.get("protocol_version", 0)), 1)
+	assert_false(bool(startup_err.get("ok", true)))
+	assert_eq(str(startup_err.get("error", "")), "--seed: expected an integer")
+
+
+func test_stdin_long_line_boundaries_and_consecutive_blanks_in_protocol_mode() -> void:
+	var reads: Array = [
+		["x".repeat(4095), 0],
+		["_posix_tail", 0],
+		["y".repeat(4093), 0],
+		["_utf8_tail", 0],
+		["z".repeat(4096), 0],
+		["", 0],
+		["", 0],
+		["", 0],
+		["", 0],
+		["", 0],
+		["", 0],
+		['{"id": 7, "cmd": "status"}', 0],
+	]
+	var state := {"now": 0, "i": 0}
+	var io := TerminalIO.new()
+	io.json_mode = true
+	io.protocol_mode = true
+	io.clock = func() -> int: return state.now
+	io.reader = func(_size: int) -> String:
+		if state.i >= reads.size():
+			return ""
+		var r: Array = reads[state.i]
+		state.i += 1
+		state.now += int(r[1])
+		return str(r[0])
+
+	assert_eq(io.read_line(), "x".repeat(4095) + "_posix_tail", "4095-byte POSIX fgets chunk joins cleanly")
+	assert_eq(io.read_line(), "y".repeat(4093) + "_utf8_tail", "4093-byte UTF-8 boundary chunk joins cleanly")
+	assert_eq(io.read_line(), "z".repeat(4096), "exact 4096-byte line followed by empty newline chunk completes cleanly")
+
+	# 5 consecutive instant blank lines must NOT close --stay-open early.
+	for bi in 5:
+		assert_eq(io.read_line(), "", "blank line %d does not trigger premature EOF" % bi)
+	assert_eq(io.read_line(), '{"id": 7, "cmd": "status"}', "command after consecutive blanks still read")
+
+	# Subsequent stream exhaustion eventually returns null (EOF).
+	var got_eof: bool = false
+	for _k in 64:
+		if io.read_line() == null:
+			got_eof = true
+			break
+	assert_true(got_eof, "exhausted stdin reaches clean EOF")

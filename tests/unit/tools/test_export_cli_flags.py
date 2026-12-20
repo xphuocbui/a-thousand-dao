@@ -152,11 +152,62 @@ func launch() -> void:
             )
             self.assertEqual(MOD.main(["--root", str(root), "--out", str(out_md), "--check"]), 1)
 
+    def test_extracts_list_arg_variables_and_key_equals_val_splits(self) -> None:
+        src = """extends SceneTree
+
+static func parse_args(args: PackedStringArray) -> void:
+    var origins_flag: String = "--origins" if args.has("--origins") else ("--origin" if args.has("--origin") else "--origins")
+    var origins: Array = _list_arg(args, origins_flag, "tan_tu,gia_toc")
+    var eq_args: Dictionary = {}
+    for a in args:
+        var kv: PackedStringArray = a.trim_prefix("--").split("=", true, 1)
+        eq_args[kv[0]] = kv[1] if kv.size() > 1 else ""
+    var out_dir: String = str(eq_args.get("out", "user://out"))
+    var px: float = float(eq_args.get("px", "24"))
+
+func parse_match(raw_args: PackedStringArray) -> void:
+    for tok in raw_args:
+        var eq: int = tok.find("=")
+        var key: String = tok.substr(0, eq) if eq > 0 else tok
+        var val: String = tok.substr(eq + 1) if eq > 0 else ""
+        match key:
+            "--scene":
+                var s := val.strip_edges()
+            "--animate":
+                var anim := _parse_bool_flag(val, true)
+"""
+        occs = MOD.extract_flags_from_source(src, "tools/balance/sample_vars.gd")
+        by_flag = {o.flag: o for o in occs}
+        self.assertTrue(by_flag["--origin"].takes_value, "--origin via _list_arg variable takes_value")
+        self.assertTrue(by_flag["--origins"].takes_value, "--origins via _list_arg variable takes_value")
+        self.assertEqual(by_flag["--origin"].default, '"tan_tu,gia_toc"')
+        self.assertTrue(by_flag["--out"].takes_value and by_flag["--out"].equals_form)
+        self.assertEqual(by_flag["--out"].default, '"user://out"')
+        self.assertTrue(by_flag["--px"].takes_value and by_flag["--px"].equals_form)
+        self.assertTrue(by_flag["--scene"].takes_value and by_flag["--scene"].equals_form)
+        self.assertFalse(by_flag["--animate"].takes_value)
+
     def test_repo_cli_flags_doc_is_fresh_and_includes_debug_terminal_flags(self) -> None:
         records = MOD.scan_repository(REPO_ROOT)
         flags = {r.flag: r for r in records}
-        for required in ("--json", "--stay-open", "--repl", "--batch-stdin", "--commands", "--cmd", "--seed", "--locale"):
+        for required in (
+            "--json",
+            "--stay-open",
+            "--repl",
+            "--batch-stdin",
+            "--commands",
+            "--cmd",
+            "--seed",
+            "--locale",
+            "--origin",
+            "--origins",
+            "--animate",
+            "--runs",
+            "--rating-spike",
+        ):
             self.assertIn(required, flags, f"Expected flag {required} in repo scan")
+        self.assertTrue(flags["--origin"].takes_value, "--origin must be classified as takes_value=True")
+        self.assertTrue(flags["--origins"].takes_value, "--origins must be classified as takes_value=True")
         ok, msg = MOD.check_markdown(REPO_ROOT, REPO_ROOT / "docs" / "cli-flags.md")
         self.assertTrue(ok, msg)
 

@@ -13,6 +13,7 @@ CLI usage:
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime
 import json
 import os
@@ -21,6 +22,7 @@ import re
 import secrets
 import subprocess
 import sys
+import threading
 import time
 from typing import Any, Iterable
 
@@ -33,6 +35,7 @@ VALID_RECORD_TYPES: frozenset[str] = frozenset(
 VALID_STATUSES: frozenset[str] = frozenset(
     {"running", "ok", "pass", "fail", "warn", "skip", "error", "dry_run"}
 )
+_ARTIFACT_OK_STATUSES: frozenset[str] = frozenset({"ok", "pass"})
 
 _ISO_UTC_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$"
@@ -146,7 +149,16 @@ def validate_record(rec: Any, line_no: int = 1) -> list[str]:
         errors.append(f"{prefix}: details must be a JSON object")
         return errors
 
-    if rec_type == "shot":
+    if rec_type == "step":
+        step_name = details.get("name")
+        step_target = details.get("target")
+        has_name = isinstance(step_name, str) and bool(step_name.strip())
+        has_target = isinstance(step_target, str) and bool(step_target.strip())
+        if not (has_name or has_target):
+            errors.append(
+                f"{prefix}: step record requires non-empty details.name or details.target"
+            )
+    elif rec_type == "shot":
         target = details.get("target")
         if not isinstance(target, str) or not target.strip():
             errors.append(f"{prefix}: shot record requires non-empty details.target")
@@ -176,6 +188,7 @@ def validate_log_file(
     run_ids: set[str] = set()
     first_type: str | None = None
     last_type: str | None = None
+    prev_elapsed: int | None = None
 
     if not log_path.is_file():
         return {
@@ -222,12 +235,23 @@ def validate_log_file(
                     first_type = rtype
                 last_type = rtype
                 if rtype == "run_start":
+                    if seen_start:
+                        errors.append(f"line {idx}: duplicate 'run_start' record")
                     seen_start = True
                 elif rtype == "run_end":
+                    if seen_end:
+                        errors.append(f"line {idx}: duplicate 'run_end' record")
                     seen_end = True
             rid = decoded.get("run_id")
             if isinstance(rid, str) and rid.strip():
                 run_ids.add(rid)
+            elapsed = decoded.get("elapsed_ms")
+            if isinstance(elapsed, int) and not isinstance(elapsed, bool) and elapsed >= 0:
+                if prev_elapsed is not None and elapsed < prev_elapsed:
+                    errors.append(
+                        f"line {idx}: elapsed_ms must be monotonically non-decreasing ({elapsed} < {prev_elapsed})"
+                    )
+                prev_elapsed = elapsed
 
     if record_count == 0:
         errors.append("no JSON records found")
@@ -298,6 +322,7 @@ def summarize_log(path: str | pathlib.Path) -> dict[str, Any]:
     metrics: list[dict[str, Any]] = []
     artifacts: list[str] = []
     seen_artifacts: set[str] = set()
+    rejected_artifacts: set[str] = set()
 
     def _add_artifact(raw_p: Any) -> None:
         if isinstance(raw_p, str):
@@ -305,6 +330,12 @@ def summarize_log(path: str | pathlib.Path) -> dict[str, Any]:
             if clean and clean not in seen_artifacts:
                 seen_artifacts.add(clean)
                 artifacts.append(clean)
+
+    def _reject_artifact(raw_p: Any) -> None:
+        if isinstance(raw_p, str):
+            clean = raw_p.strip()
+            if clean:
+                rejected_artifacts.add(clean)
 
     tool = ""
     run_id = ""
@@ -338,10 +369,16 @@ def summarize_log(path: str | pathlib.Path) -> dict[str, Any]:
                 status = rstatus or "running"
         elif rtype == "step":
             step_counts[rstatus] = step_counts.get(rstatus, 0) + 1
-            _add_artifact(details.get("path"))
+            if rstatus in _ARTIFACT_OK_STATUSES:
+                _add_artifact(details.get("path"))
+            else:
+                _reject_artifact(details.get("path"))
         elif rtype == "shot":
             shot_counts[rstatus] = shot_counts.get(rstatus, 0) + 1
-            _add_artifact(details.get("path"))
+            if rstatus in _ARTIFACT_OK_STATUSES:
+                _add_artifact(details.get("path"))
+            else:
+                _reject_artifact(details.get("path"))
         elif rtype == "metric":
             metrics.append(
                 {
@@ -366,6 +403,8 @@ def summarize_log(path: str | pathlib.Path) -> dict[str, Any]:
             raw_arts = details.get("artifacts")
             if isinstance(raw_arts, list):
                 for item in raw_arts:
+                    if isinstance(item, str) and item.strip() in rejected_artifacts:
+                        continue
                     _add_artifact(item)
 
     if status == "running" and ended_at == "":
@@ -567,7 +606,7 @@ class RunLogger:
             payload["duration_ms"] = max(0, int(duration_ms))
         if details:
             payload.update(details)
-            if isinstance(details.get("path"), str):
+            if status in _ARTIFACT_OK_STATUSES and isinstance(details.get("path"), str):
                 self._track_artifact(details["path"])
         return self._emit("step", status, payload)
 
@@ -590,7 +629,7 @@ class RunLogger:
         self.shot_count += 1
         if status in ("fail", "error"):
             self.failed_shot_count += 1
-        elif status != "skip":
+        elif status in _ARTIFACT_OK_STATUSES:
             self._track_artifact(path)
         payload: dict[str, Any] = {
             "target": target,
@@ -737,7 +776,7 @@ def run_wrap_command(
     quiet: bool = False,
     print_log_path: bool = False,
 ) -> int:
-    """Wrap any command, capture stdout/stderr/exit code/duration, write JSONL, preserve exit code."""
+    """Wrap any command, stream stdout/stderr live, record duration/exit code to JSONL, preserve exit code."""
     if not cmd:
         raise ValueError("No command supplied after '--'")
     resolved_cwd = str(pathlib.Path(cwd).resolve()) if cwd is not None else os.getcwd()
@@ -749,52 +788,89 @@ def run_wrap_command(
     logger.start()
     t0 = time.monotonic()
     exit_code = 1
-    stdout_text = ""
-    stderr_text = ""
     timed_out = False
     spawn_error: str | None = None
 
+    keep_max = max(int(tail_lines), 5)
+    stdout_tail_buf: collections.deque[str] = collections.deque(maxlen=keep_max)
+    stderr_tail_buf: collections.deque[str] = collections.deque(maxlen=keep_max)
+    byte_counts: dict[str, int] = {"stdout": 0, "stderr": 0}
+    parent_stdout = sys.stdout
+    parent_stderr = sys.stderr
+
+    def _pump(
+        stream: Any,
+        target_stream: Any,
+        tail_buf: collections.deque[str],
+        count_key: str,
+    ) -> None:
+        if stream is None:
+            return
+        try:
+            for line in iter(stream.readline, ""):
+                byte_counts[count_key] += len(line.encode("utf-8"))
+                tail_buf.append(line.rstrip("\r\n"))
+                if not quiet:
+                    target_stream.write(line)
+                    target_stream.flush()
+        except (OSError, ValueError):
+            pass
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    proc: subprocess.Popen[str] | None = None
+    t_out: threading.Thread | None = None
+    t_err: threading.Thread | None = None
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
             cwd=resolved_cwd,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout,
-            check=False,
+            bufsize=1,
         )
-        exit_code = int(proc.returncode)
-        stdout_text = proc.stdout or ""
-        stderr_text = proc.stderr or ""
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        exit_code = 124
-        stdout_text = (
-            exc.stdout.decode("utf-8", errors="replace")
-            if isinstance(exc.stdout, bytes)
-            else (exc.stdout or "")
+        t_out = threading.Thread(
+            target=_pump,
+            args=(proc.stdout, parent_stdout, stdout_tail_buf, "stdout"),
+            daemon=True,
         )
-        stderr_text = (
-            exc.stderr.decode("utf-8", errors="replace")
-            if isinstance(exc.stderr, bytes)
-            else (exc.stderr or "")
+        t_err = threading.Thread(
+            target=_pump,
+            args=(proc.stderr, parent_stderr, stderr_tail_buf, "stderr"),
+            daemon=True,
         )
-        spawn_error = f"command timed out after {timeout}s"
+        t_out.start()
+        t_err.start()
+        try:
+            exit_code = int(proc.wait(timeout=timeout))
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            exit_code = 124
+            spawn_error = f"command timed out after {timeout}s"
+            try:
+                proc.kill()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                pass
+        t_out.join(timeout=2.0)
+        t_err.join(timeout=2.0)
     except OSError as exc:
         exit_code = 127
         spawn_error = f"failed to launch command: {exc}"
 
     duration_ms = max(0, int((time.monotonic() - t0) * 1000))
-
-    if not quiet:
-        if stdout_text:
-            sys.stdout.write(stdout_text)
-            sys.stdout.flush()
-        if stderr_text:
-            sys.stderr.write(stderr_text)
-            sys.stderr.flush()
+    stdout_tail = list(stdout_tail_buf)[-tail_lines:] if tail_lines > 0 else []
+    stderr_tail_full = list(stderr_tail_buf)
+    stderr_tail = stderr_tail_full[-tail_lines:] if tail_lines > 0 else []
 
     step_status = "pass" if exit_code == 0 else "fail"
     logger.step(
@@ -805,19 +881,19 @@ def run_wrap_command(
             "command": list(cmd),
             "exit_code": exit_code,
             "timed_out": timed_out,
-            "stdout_bytes": len(stdout_text.encode("utf-8")),
-            "stderr_bytes": len(stderr_text.encode("utf-8")),
-            "stdout_tail": _tail_lines(stdout_text, tail_lines),
-            "stderr_tail": _tail_lines(stderr_text, tail_lines),
+            "stdout_bytes": byte_counts["stdout"],
+            "stderr_bytes": byte_counts["stderr"],
+            "stdout_tail": stdout_tail,
+            "stderr_tail": stderr_tail,
         },
     )
     if spawn_error:
         logger.error(spawn_error, details={"exit_code": exit_code, "timed_out": timed_out})
     elif exit_code != 0:
         err_hint = ""
-        stderr_tail = _tail_lines(stderr_text, 5)
-        if stderr_tail:
-            err_hint = " | " + stderr_tail[-1]
+        err_hint_lines = stderr_tail_full[-5:]
+        if err_hint_lines:
+            err_hint = " | " + err_hint_lines[-1]
         logger.error(
             f"command exited with code {exit_code}{err_hint}",
             details={"exit_code": exit_code},

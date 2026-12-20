@@ -261,7 +261,7 @@ func execute_json(line: String, has_id: bool = false, req_id: Variant = null) ->
 	json_mode = prev_json
 	io.json_mode = prev_io_json
 	io.color = prev_color
-	return _proto.build_response(line, raw_lines, session, gd, llm, store, HELP, has_id, req_id)
+	return _proto.build_response(line, raw_lines, session, gd, llm, store, HELP, has_id, req_id, io)
 
 
 func _fail(msg: String, ansi: String = "") -> void:

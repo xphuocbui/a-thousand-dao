@@ -64,12 +64,13 @@ Batch multiple targets into **one launch** and rely on the cached test world (`u
 | `--seed=<int>` | `7` | Deterministic world seed (reuses cached test world unless `--fresh-world`) |
 | `--wait-frames=<N>` | `8` | Settling frames waited and timed before capturing each shot |
 | `--lens=<mode>` | `""` (`terrain`) | Map lens applied to `map` target (`development`, `goods`, `economy_trade`, `diplomatic_war`, `world_happenings`, `sect_influence`, `realm_power`, `market_auctions`, `qi_danger`) |
-| `--observer` | `false` | Boot in Observer Mode (auto-enabled if only observer targets are requested) |
+| `--observer` | `false` | Boot in Observer Mode (auto-enabled if only observer/shared targets are requested; mixing mortal & observer targets without `--observer` fails fast) |
 | `--ratings-on` | `false` | Keep Power Rankings fights enabled (default off for fast capture) |
 | `--fresh-world` | `false` | Bypass `user://world_cache_*.json` and generate a fresh world |
 | `--reduced-motion` | `false` | Enable `reduced_motion` accessibility setting |
+| `--animate` | `false` | Keep UI entrance/exit fade tweens running (default: `WindowUiHelpers.force_instant_motion = true` so live captures never catch translucent/mid-fade windows) |
 | `--fight-at-ms=<float>` | `6000` | Seek timestamp in ms when capturing `combat` |
-| `--extra-args=<flags>` | `""` | Extra flags forwarded into `MapScreen._args` (e.g. `--cb --dev-locales`) |
+| `--extra-args=<flags>` | `""` | Extra flags forwarded into `MapScreen._args` (supports `--extra-args="--cb --dev-locales"` and `--extra-args "--cb --dev-locales"`) |
 | `--log=<path.jsonl>` | `""` | Write structured JSONL run log (`ttd.run_log.v1`) |
 | `--list-targets` | `false` | Print supported target catalog and exit `0` (headless-safe) |
 | `--dry-run` | `false` | Validate args and emit planned JSONL without rendering (headless-safe) |

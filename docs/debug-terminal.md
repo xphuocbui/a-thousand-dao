@@ -14,9 +14,9 @@ tools\debug-terminal.bat                  (Windows cmd / double-click; sets UTF-
 tools/debug-terminal.sh                   (Git Bash)
 ```
 
-Both run the **release** build of the game (2026-11-15): Power Rankings is on, and its rating fights run several
+Both launchers default to the **Godot editor console binary** automatically whenever any automation flag (`--json`, `--stay-open`, `--repl`, `--batch-stdin`, `--cmd`, `--commands`) is passed **or** when `export_presets.cfg` is absent (so git worktrees never stall ~60 s attempting to export `combat_bench.console.exe` or bypass local `override.cfg`). For interactive human sessions with `export_presets.cfg` present — or when `--release` is passed explicitly — they run the **release** build of the game (2026-11-15): Power Rankings is on, and its rating fights run several
 times faster there than in the editor's debug binary (about 36 s of background work a season instead of about 2
-minutes). The launcher re-exports it first (a few seconds, preset "Windows Combat Bench", which needs the 4.7.1
+minutes). The launcher re-exports it first (preset "Windows Combat Bench", which needs the 4.7.1
 export templates and, in `export_presets.cfg` (local, not in git), `include_filter="*.json, *.bin"` and
 `debug/export_console_wrapper=2` so the data, the continent grid and the console executable are exported) whenever `src/`, `assets/data/` or `project.godot` changed since the last export, so it never runs
 stale code or data:
@@ -98,8 +98,10 @@ Without `--json`, `--stay-open` emits plain text framed by `---READY---` on star
 
 Every stdout line in `--json` mode is one valid JSON object (ANSI codes, ASCII borders, prompts, echo, and LLM spinner lines are suppressed; profile achievements/codex default to in-memory isolation unless `--achievements-file` / `--codex-file` is passed):
 
-- Startup: `{"type": "ready", "seed": 0, "year": 0, "season": 0, "clock": "", "mode": "stay_open", "has_session": false, "overrides": [...]}`
+- Startup: `{"type": "ready", "protocol_version": 1, "seed": 0, "year": 0, "season": 0, "clock": "", "mode": "stay_open", "has_session": false, "overrides": [...]}`
+- Startup failure (CLI/data init error under `--json`): `{"type": "error", "protocol_version": 1, "ok": false, "error": "..."}` (also echoed to stderr; exits `1`)
 - Per command: `{"type": "result", "id": 1, "command": "status", "ok": true, "output": "...", "data": {...}, "error": ""}` (`"id"` is echoed whenever the request line provided `"id"`)
+- Interactive prompt guard: commands that try to prompt interactively (e.g. bare `new`, `go`, `craft`, `plant`, `use`, `equip`, `buy`, `talk`, `refine`, `tree alloc`, `mercy`, `breakthrough` confirmation) NEVER read from the NDJSON pipe in `--json` mode; instead they abort cleanly and return `{"type": "result", "id": ..., "command": ..., "ok": false, "error": "interactive_input_required: ...", "data": {"interactive_prompt": "...", "options": [...]}, "output": "..."}`, keeping `--stay-open` alive for the next request.
 - Shutdown (on `quit`/`exit` or EOF): `{"type": "bye"}`
 
 Key inspection commands populate structured `"data"` alongside plain-text `"output"`: `status`/`hud`, `sheet`, `look`/`here`, `map`, `sect`, `inv`, `field`, `recipes`, `goals`, `event`, `tree`, `db stats|sects|people|show`, `new`, `load`, `saves`, `llm`, and `help`. State-changing commands (such as `cul`, `bequan`, `go`, `choose`, `craft`, `plant`, `harvest`, `debug ...`) automatically include `"changes"` (from `StateSnapshot.diff`) in `"data"`.

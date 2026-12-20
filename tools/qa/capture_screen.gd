@@ -83,6 +83,20 @@ const MORTAL_ONLY_TARGETS: Array[String] = [
 	"talismans",
 	"combat",
 ]
+## Targets that imply mortal player context when `--observer` is not explicitly passed.
+const MORTAL_CONTEXT_TARGETS: Array[String] = [
+	"character",
+	"sect",
+	"inventory",
+	"dao_do",
+	"quests",
+	"relationships",
+	"beasts",
+	"abode",
+	"refining",
+	"talismans",
+	"combat",
+]
 
 const LENS_ALIASES := {
 	"": "",
@@ -148,6 +162,7 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 		"ratings_on": false,
 		"fresh_world": false,
 		"reduced_motion": false,
+		"animate": false,
 		"fight_at_ms": DEFAULT_FIGHT_AT_MS,
 		"extra_args": PackedStringArray(),
 		"log_path": "",
@@ -166,6 +181,7 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 		var val: String = tok.substr(eq + 1) if has_eq else ""
 
 		# Support space-separated `--flag value` for value-taking options.
+		# `--extra-args` explicitly consumes its next token even when that value starts with `--`.
 		var needs_val: bool = key in [
 			"--scene",
 			"--targets",
@@ -179,7 +195,13 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 			"--extra-args",
 			"--log",
 		]
-		if needs_val and not has_eq and i + 1 < raw_args.size() and not raw_args[i + 1].begins_with("--"):
+		if key == "--extra-args" and not has_eq:
+			if i + 1 < raw_args.size():
+				i += 1
+				val = raw_args[i]
+			else:
+				(cfg["errors"] as Array).append("--extra-args requires a value")
+		elif needs_val and not has_eq and i + 1 < raw_args.size() and not raw_args[i + 1].begins_with("--"):
 			i += 1
 			val = raw_args[i]
 
@@ -226,20 +248,26 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 				cfg["fresh_world"] = _parse_bool_flag(val, true)
 			"--reduced-motion":
 				cfg["reduced_motion"] = _parse_bool_flag(val, true)
+			"--animate":
+				cfg["animate"] = _parse_bool_flag(val, true)
 			"--fight-at-ms":
 				if val.is_valid_float() and float(val) >= 0.0:
 					cfg["fight_at_ms"] = float(val)
 				else:
 					(cfg["errors"] as Array).append("invalid --fight-at-ms value: '%s'" % val)
 			"--extra-args":
+				var extra_arr: PackedStringArray = cfg["extra_args"] as PackedStringArray
 				for part in _split_extra_args(val):
-					(cfg["extra_args"] as PackedStringArray).append(part)
+					extra_arr.append(part)
+				cfg["extra_args"] = extra_arr
 			"--log":
 				cfg["log_path"] = val.strip_edges()
 			_:
 				# Forward standard game flags (e.g. --cb, --dev-locales, --ui-scale=100) into MapScreen._args.
 				if tok.begins_with("--"):
-					(cfg["extra_args"] as PackedStringArray).append(tok)
+					var extra_arr2: PackedStringArray = cfg["extra_args"] as PackedStringArray
+					extra_arr2.append(tok)
+					cfg["extra_args"] = extra_arr2
 		i += 1
 
 	# Resolution parsing (`1920x1080`, `1280x720`, or shorthand `1080` / `720`).
@@ -297,17 +325,35 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 		(cfg["errors"] as Array).append("no valid targets specified")
 	cfg["targets"] = parsed_targets
 
-	# Auto-enable observer mode when observer-only targets are requested without mortal-only targets.
-	var has_obs_target: bool = false
-	var has_mortal_target: bool = false
+	# Validate mortal vs observer target compatibility; never silently mix modes.
+	var obs_keys: Array[String] = []
+	var mortal_only_keys: Array[String] = []
+	var mortal_ctx_keys: Array[String] = []
 	for td in parsed_targets:
 		var k: String = str(td["key"])
-		if OBSERVER_ONLY_TARGETS.has(k):
-			has_obs_target = true
-		if MORTAL_ONLY_TARGETS.has(k):
-			has_mortal_target = true
-	if has_obs_target and not bool(cfg["observer"]) and not has_mortal_target:
+		if OBSERVER_ONLY_TARGETS.has(k) and not obs_keys.has(k):
+			obs_keys.append(k)
+		if MORTAL_ONLY_TARGETS.has(k) and not mortal_only_keys.has(k):
+			mortal_only_keys.append(k)
+		if MORTAL_CONTEXT_TARGETS.has(k) and not mortal_ctx_keys.has(k):
+			mortal_ctx_keys.append(k)
+
+	var has_obs_target: bool = not obs_keys.is_empty()
+	var has_mortal_target: bool = not mortal_ctx_keys.is_empty()
+	if bool(cfg["observer"]):
+		if not mortal_only_keys.is_empty():
+			(cfg["errors"] as Array).append(
+				"mortal-only target(s) [%s] cannot be captured with --observer; split mortal and --observer captures into separate runs"
+				% ", ".join(mortal_only_keys)
+			)
+	elif has_obs_target and has_mortal_target:
+		(cfg["errors"] as Array).append(
+			"mixed observer-only target(s) [%s] and mortal target(s) [%s] in one run without --observer; split mortal vs observer captures into separate runs"
+			% [", ".join(obs_keys), ", ".join(mortal_ctx_keys)]
+		)
+	elif has_obs_target:
 		cfg["observer"] = true
+
 	cfg["has_obs_target"] = has_obs_target
 	cfg["has_mortal_target"] = has_mortal_target
 	return cfg
@@ -343,13 +389,37 @@ static func _normalize_locale(raw: String) -> String:
 	return s.to_lower()
 
 
+## Shell-like splitter for `--extra-args` supporting spaces, commas, and single/double-quoted tokens.
 static func _split_extra_args(raw: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	var normalized: String = raw.strip_edges().replace(",", " ")
-	for tok in normalized.split(" ", false):
-		var clean: String = tok.strip_edges()
-		if clean != "":
-			out.append(clean)
+	var cur: String = ""
+	var quote: String = ""
+	var escaped: bool = false
+	var n: int = raw.length()
+	for i in n:
+		var ch: String = raw.substr(i, 1)
+		if escaped:
+			cur += ch
+			escaped = false
+			continue
+		if quote != "":
+			if ch == "\\" and quote == '"':
+				escaped = true
+			elif ch == quote:
+				quote = ""
+			else:
+				cur += ch
+			continue
+		if ch == '"' or ch == "'":
+			quote = ch
+		elif ch == " " or ch == "\t" or ch == "\n" or ch == "\r" or ch == ",":
+			if cur != "":
+				out.append(cur)
+				cur = ""
+		else:
+			cur += ch
+	if cur != "":
+		out.append(cur)
 	return out
 
 
@@ -369,6 +439,7 @@ func _print_help() -> void:
 	print("  --ratings-on             Keep Power Rankings fights enabled (default: off for fast capture)")
 	print("  --fresh-world            Bypass the cached test world and generate a fresh world")
 	print("  --reduced-motion         Enable reduced_motion accessibility mode")
+	print("  --animate                Keep UI entrance/exit fade animations active (default: instant motion for deterministic shots)")
 	print("  --fight-at-ms=<float>    Fight replay seek time in ms for 'combat' target (default: 6000)")
 	print("  --extra-args=<flags>     Extra flags forwarded into MapScreen._args (e.g. '--cb --dev-locales')")
 	print("  --log=<path.jsonl>       Write structured JSONL run log (ttd.run_log.v1)")
@@ -646,7 +717,7 @@ func _open_target_on_map_screen(
 	await _frames(2)
 
 	match key:
-		"map", "observer":
+		"map":
 			var lens: String = str(LENS_ALIASES.get(sub, "")) if sub != "" else str(cfg["lens"])
 			ms._set_province_mode(lens)
 			ms._map.zoom_fit()
@@ -655,6 +726,18 @@ func _open_target_on_map_screen(
 				ms._sync_observer_chrome()
 				ms._layout_observer_hud()
 			meta["lens"] = lens if lens != "" else "terrain"
+			return {"ok": true, "meta": meta}
+
+		"observer":
+			if not is_obs:
+				return {"ok": false, "reason": "target 'observer' requires --observer mode"}
+			var obs_lens: String = str(LENS_ALIASES.get(sub, "")) if sub != "" else str(cfg["lens"])
+			ms._set_province_mode(obs_lens)
+			ms._map.zoom_fit()
+			ms._refresh()
+			ms._sync_observer_chrome()
+			ms._layout_observer_hud()
+			meta["lens"] = obs_lens if obs_lens != "" else "terrain"
 			return {"ok": true, "meta": meta}
 
 		"places":
@@ -845,6 +928,8 @@ func _run_dry_run(cfg: Dictionary, log: QaRunLog) -> void:
 		"observer": bool(cfg["observer"]),
 		"ratings_on": bool(cfg["ratings_on"]),
 		"fresh_world": bool(cfg["fresh_world"]),
+		"animate": bool(cfg["animate"]),
+		"extra_args": Array(cfg["extra_args"]),
 		"out_dir": out_dir,
 		"dry_run": true,
 	}, "dry_run")
@@ -939,9 +1024,16 @@ func _run_custom_scene(cfg: Dictionary, log: QaRunLog) -> void:
 		if inst.get_parent() != null:
 			inst.get_parent().remove_child(inst)
 		inst.free()
+	WindowUiHelpers.force_instant_motion = false
 	var exit_code: int = 0 if (log.error_count == 0 and log.failed_shot_count == 0) else 1
 	log.finish("pass" if exit_code == 0 else "fail", exit_code)
 	quit(exit_code)
+
+
+func _cleanup_tmp_journal() -> void:
+	var abs_tmp_j: String = ProjectSettings.globalize_path(TMP_JOURNAL_FILE)
+	if FileAccess.file_exists(abs_tmp_j):
+		DirAccess.remove_absolute(abs_tmp_j)
 
 
 func _run() -> void:
@@ -980,6 +1072,8 @@ func _run() -> void:
 		"ratings_on": bool(cfg["ratings_on"]),
 		"fresh_world": bool(cfg["fresh_world"]),
 		"reduced_motion": bool(cfg["reduced_motion"]),
+		"animate": bool(cfg["animate"]),
+		"extra_args": Array(cfg["extra_args"]),
 		"out_dir": out_dir,
 	})
 
@@ -1004,14 +1098,15 @@ func _run() -> void:
 		quit(2)
 		return
 
+	# Force instant UI motion by default so live Vulkan shots never catch translucent/mid-fade windows.
+	WindowUiHelpers.force_instant_motion = not bool(cfg["animate"])
+
 	if str(cfg["scene"]) != DEFAULT_SCENE_PATH:
 		await _run_custom_scene(cfg, log)
 		return
 
 	# Clean any leftover temp QA journal file.
-	var abs_tmp_j: String = ProjectSettings.globalize_path(TMP_JOURNAL_FILE)
-	if FileAccess.file_exists(abs_tmp_j):
-		DirAccess.remove_absolute(abs_tmp_j)
+	_cleanup_tmp_journal()
 
 	var t_gd: int = Time.get_ticks_msec()
 	var gd: GameData = GameData.load_from("res://assets/data")
@@ -1021,6 +1116,8 @@ func _run() -> void:
 		)
 		printerr("CAPTURE_SCREEN_ERR %s" % gd_err)
 		log.error(gd_err)
+		WindowUiHelpers.force_instant_motion = false
+		_cleanup_tmp_journal()
 		log.finish("fail", 1)
 		quit(1)
 		return
@@ -1034,6 +1131,8 @@ func _run() -> void:
 
 	var session: GameSession = _boot_session(gd, cfg, log)
 	if session == null:
+		WindowUiHelpers.force_instant_motion = false
+		_cleanup_tmp_journal()
 		log.finish("fail", 1)
 		quit(1)
 		return
@@ -1043,6 +1142,8 @@ func _run() -> void:
 	if scene_res == null:
 		log.error("failed to load MapScreen scene: %s" % DEFAULT_SCENE_PATH)
 		session.shutdown()
+		WindowUiHelpers.force_instant_motion = false
+		_cleanup_tmp_journal()
 		log.finish("fail", 1)
 		quit(1)
 		return
@@ -1163,6 +1264,8 @@ func _run() -> void:
 		ms.get_parent().remove_child(ms)
 	ms.free()
 	session.shutdown()
+	WindowUiHelpers.force_instant_motion = false
+	_cleanup_tmp_journal()
 	await _frames(2)
 
 	var exit_code: int = 0 if (log.error_count == 0 and log.failed_shot_count == 0) else 1

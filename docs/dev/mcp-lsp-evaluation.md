@@ -64,6 +64,7 @@ Read-only `check_project` was tested against this worktree; full mutating/runtim
 **Security & multi-agent notes:**
 - `godot-mcp-runtime` v4.0 removed its prior GDScript static policy scanner (`SECURITY.md`): `run_script` executes arbitrary GDScript with full OS user permissions.
 - While a runtime session is active, `project.godot` carries the transient `McpBridge` autoload line. Concurrent headless tooling, `git status` checks, or parallel agent lanes sharing the same checkout will see a modified `project.godot` and `.gitignore` (never share one worktree between `godot-mcp-runtime` and other git/test lanes).
+- **`RatingWorkerPool` autoload caveat:** Because `McpBridge` is injected into `project.godot` `[autoload]`, Godot loads it in **every** spawned child engine process before `AppBootstrap._ready()` runs — including headless `RatingWorkerPool` rating workers (`--rating-worker` / `TTD_RATING_WORKER=1`). Always launch `godot-mcp-runtime` sessions with `--ratings-off` (or `--set combat_rankings.enabled=false`) so child rating workers do not spin up duplicate `McpBridge` autoloads or contend on bridge files/ports.
 
 ---
 
@@ -78,6 +79,7 @@ This branch already ships purpose-built, zero-mutation, deterministic tools that
 | **Broad UI layout, l10n & runtime regression sweeps** | [`tools/qa/crawl_ui.gd`](../../tools/qa/crawl_ui.gd) | Headless wall-clock-watchdog crawler traversing MapScreen states, Z6 windows, FullScreenHost views, FightScreen, `en`/`vi` switches, and 1080p/720p automatically |
 | **Runtime flags & deterministic config overrides** | 171 documented CLI flags — see [`docs/cli-flags.md`](../cli-flags.md) | `--seed`, `--set file.key=value`, `--locale`, `--observer`, `--ratings-off`, `--no-llm`, etc., all reproducible from a single CLI command |
 | **Fast GDScript parse & repo integrity checks** | `python -I tools/check.py --scripts` + `python -I tools/run-tests-balanced.py` | Zero-RAM resident footprint; verifies changed `.gd` parse errors, architecture layers, l10n, data schemas, and GdUnit4 unit/integration tests in parallel (up to 8 jobs) |
+| **Static GDScript symbol, definition & call lookup** | `python -I tools/qa/gd_index.py` | Zero-RAM static GDScript index across `src/`, `tools/`, and `tests/` — instant cross-file symbol/definition lookup without booting a 2.1 GB headless Godot LSP daemon or dirtying `.uid` / `.tres` files |
 | **System & entry-point discovery** | [`docs/code-map.md`](../code-map.md) / [`docs/code-map.json`](../code-map.json) | Instant lookup across all 31 systems, 48 `src/` dirs, GDDs, test suites, and entry points with 0 ms startup |
 
 **Only remaining gaps where opt-in external tools add real value:**
@@ -128,12 +130,15 @@ Neither tool should be registered in global `~/.claude/` configs or committed in
    *(For MCP clients instead of Claude Code, point `@ryanmazzolini/minimal-godot-mcp` at `GODOT_LSP_PORT=6015` and `GODOT_WORKSPACE_PATH=<worktree>`.)*
 
 4. **Clean teardown (CRITICAL on Windows):**
-   Godot's console wrapper spawns a child `Godot_v4.7.1-stable_win64.exe` (~2.1 GB) and ignores LSP `exit`. Always kill the full process tree and clean up editor side effects before committing:
+   Godot's console wrapper spawns a child `Godot_v4.7.1-stable_win64.exe` (~2.1 GB) and ignores LSP `exit`. Always kill the full process tree and inspect working-tree side effects before committing:
    ```powershell
    taskkill /F /T /PID $lspProc.Id
    git status --short
-   # If Godot --editor touched line endings on default_bus_layout.tres or emitted untracked .uid files you didn't intend to add:
-   git checkout -- default_bus_layout.tres
+   # Inspect whether Godot --editor rewrote default_bus_layout.tres line endings or emitted untracked .uid files.
+   # WARNING: Do NOT blindly run `git checkout -- default_bus_layout.tres` if you have intentional audio bus edits;
+   # check the diff first (`--ignore-cr-at-eol` is empty if only CRLF->LF line endings changed):
+   git diff --stat default_bus_layout.tres
+   git diff --ignore-cr-at-eol default_bus_layout.tres
    git diff project.godot   # should always be empty
    ```
 
@@ -158,7 +163,7 @@ Use **only** in a dedicated worktree (never alongside parallel git/test agents s
      }
    }
    ```
-   *Note:* Only add `"GODOT_MCP_DISABLE_ELICITATION": "true"` if your MCP client cannot render elicitation confirmation dialogs, and rely on your client's per-tool approval instead. Always pin the version (`4.0.1`) rather than unpinned `@latest`.
+   *Note:* Only add `"GODOT_MCP_DISABLE_ELICITATION": "true"` if your MCP client cannot render elicitation confirmation dialogs, and rely on your client's per-tool approval instead. Always pin the version (`4.0.1`) rather than unpinned `@latest`. When calling `run_project`, pass `--ratings-off` so `RatingWorkerPool` does not spawn child worker processes that also load the injected `McpBridge` autoload.
 
 2. **Before ending your session or committing**, always call `stop_project`, delete the untracked `.mcp.json` and `.mcp/` folder, and restore `.gitignore`:
    ```powershell

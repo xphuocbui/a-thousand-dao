@@ -16,36 +16,35 @@ static func run(args: PackedStringArray) -> int:
 	var dd: int = args.find("--data-dir")
 	if dd != -1:
 		if dd + 1 >= args.size():
-			printerr("--data-dir: missing directory path")
-			return 1
+			return _startup_error("--data-dir: missing directory path", json_mode)
 		data_dir = args[dd + 1]
 	var gd := GameData.load_from(data_dir)
 	if not gd.registry.errors.is_empty():
+		var err_msgs: PackedStringArray = PackedStringArray()
 		for e in gd.registry.errors:
-			printerr("DATA ERROR: " + e)
+			printerr("DATA ERROR: " + str(e))
+			err_msgs.append("DATA ERROR: " + str(e))
+		if json_mode:
+			print(JSON.stringify(TerminalJson.startup_error_payload("; ".join(err_msgs))))
 		return 1
 	var has_overrides: bool = false
 	var applied_overrides: Array[String] = []
 	for ai in args.size():
 		if args[ai] == "--set":
 			if ai + 1 >= args.size():
-				printerr("--set: missing file.key=value")
-				return 1
+				return _startup_error("--set: missing file.key=value", json_mode)
 			var err: String = apply_override(gd, args[ai + 1], json_mode)
 			if err != "":
-				printerr("--set %s: %s" % [args[ai + 1], err])
-				return 1
+				return _startup_error("--set %s: %s" % [args[ai + 1], err], json_mode)
 			has_overrides = true
 			applied_overrides.append(args[ai + 1])
 		elif args[ai].begins_with("--set="):
 			var spec_val: String = args[ai].substr("--set=".length())
 			if spec_val == "":
-				printerr("--set: missing file.key=value")
-				return 1
+				return _startup_error("--set: missing file.key=value", json_mode)
 			var err_eq: String = apply_override(gd, spec_val, json_mode)
 			if err_eq != "":
-				printerr("--set %s: %s" % [spec_val, err_eq])
-				return 1
+				return _startup_error("--set %s: %s" % [spec_val, err_eq], json_mode)
 			has_overrides = true
 			applied_overrides.append(spec_val)
 	# Rebuild all 10 GameData indexes after pre-session overrides, then seal read-only before handoff (ADR-0012).
@@ -63,7 +62,8 @@ static func run(args: PackedStringArray) -> int:
 		elif a == "--no-color":
 			use_color = false
 	io.json_mode = json_mode
-	io.color = false if json_mode else use_color
+	io.protocol_mode = json_mode or stay_open
+	io.color = false if (json_mode or stay_open) else use_color
 	# Echo input when it does not come from an interactive console (pipes, files), except in --json or --stay-open.
 	io.echo = false if json_mode else (args.has("--echo") or (not stay_open and OS.get_stdin_type() != OS.STD_HANDLE_CONSOLE))
 	var llm := LlmService.new(gd)
@@ -75,15 +75,13 @@ static func run(args: PackedStringArray) -> int:
 			llm.enabled = false
 		elif flag == "--llm-url":
 			if ai_llm + 1 >= args.size():
-				printerr("--llm-url: missing URL")
-				return 1
+				return _startup_error("--llm-url: missing URL", json_mode)
 			llm.client.base_url = args[ai_llm + 1]
 			llm.enabled = true
 			ai_llm += 1
 		elif flag == "--llm-model":
 			if ai_llm + 1 >= args.size():
-				printerr("--llm-model: missing model name")
-				return 1
+				return _startup_error("--llm-model: missing model name", json_mode)
 			llm.client.model = args[ai_llm + 1]
 			ai_llm += 1
 		ai_llm += 1
@@ -96,25 +94,21 @@ static func run(args: PackedStringArray) -> int:
 	# tests never write into the player's record. --achievements-file overrides either way.
 	var ach_res: Dictionary = resolve_achievements_path(args)
 	if not bool(ach_res.get("ok", false)):
-		printerr(str(ach_res.get("error", "--achievements-file: missing file path")))
-		return 1
+		return _startup_error(str(ach_res.get("error", "--achievements-file: missing file path")), json_mode)
 	app.achievements = Achievements.new(gd, AchievementStore.new(str(ach_res.get("path", ""))))
 	# Codex persists for real play; automated/scripted runs isolate to "" unless --codex-file is passed.
 	var codex_res: Dictionary = resolve_codex_path(args)
 	if not bool(codex_res.get("ok", false)):
-		printerr(str(codex_res.get("error", "--codex-file: missing file path")))
-		return 1
+		return _startup_error(str(codex_res.get("error", "--codex-file: missing file path")), json_mode)
 	app.codex_store = CodexStore.new(str(codex_res.get("path", "")))
 	var seed_res: Dictionary = _parse_seed_arg(args)
 	if not bool(seed_res.get("ok", false)):
-		printerr(str(seed_res.get("error", "--seed: expected an integer")))
-		return 1
+		return _startup_error(str(seed_res.get("error", "--seed: expected an integer")), json_mode)
 	if bool(seed_res.get("has_seed", false)):
 		app.next_seed = int(seed_res.get("seed", 0))
 	var cmd_res: Dictionary = parse_command_args(args, io)
 	if not bool(cmd_res.get("ok", false)):
-		printerr(str(cmd_res.get("error", "Invalid --commands/--cmd argument")))
-		return 1
+		return _startup_error(str(cmd_res.get("error", "Invalid --commands/--cmd argument")), json_mode)
 	if bool(cmd_res.get("had_file", false)) and not json_mode and not stay_open:
 		io.echo = true
 	if stay_open:
@@ -125,6 +119,14 @@ static func run(args: PackedStringArray) -> int:
 	if app.session != null:
 		app.session.shutdown()  # a season batch may still run on its background thread
 	return 0
+
+
+## Emits a startup error to stderr and (under [code]--json[/code]) a structured JSON error frame to stdout.
+static func _startup_error(msg: String, json_mode: bool) -> int:
+	printerr(msg)
+	if json_mode:
+		print(JSON.stringify(TerminalJson.startup_error_payload(msg)))
+	return 1
 
 
 static func _parse_seed_arg(args: PackedStringArray) -> Dictionary:

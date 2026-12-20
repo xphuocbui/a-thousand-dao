@@ -15,6 +15,7 @@ import pathlib
 import re
 import sys
 import tempfile
+import time
 import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -241,6 +242,62 @@ class SchemaValidationTest(unittest.TestCase):
         for st in rl.VALID_STATUSES:
             self.assertRegex(gd_text, rf'"{re.escape(st)}"')
 
+    def test_validate_rejects_missing_step_name_duplicates_and_non_monotonic_elapsed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="run_log_strict_") as td:
+            bad = pathlib.Path(td) / "strict.jsonl"
+            lines = [
+                json.dumps(rl.make_record("run_start", tool="t", run_id="r1", status="running", elapsed_ms=10)),
+                json.dumps(rl.make_record("run_start", tool="t", run_id="r1", status="running", elapsed_ms=15)),
+                json.dumps(rl.make_record("step", tool="t", run_id="r1", status="ok", elapsed_ms=20, details={})),
+                json.dumps(
+                    rl.make_record(
+                        "step", tool="t", run_id="r1", status="ok", elapsed_ms=12, details={"target": "map"}
+                    )
+                ),
+                json.dumps(rl.make_record("run_end", tool="t", run_id="r1", status="pass", elapsed_ms=25)),
+                json.dumps(rl.make_record("run_end", tool="t", run_id="r1", status="pass", elapsed_ms=30)),
+            ]
+            self._write_lines(bad, lines)
+            res = rl.validate_log_file(bad)
+            self.assertFalse(res["ok"])
+            joined = "\n".join(res["errors"])
+            self.assertIn("duplicate 'run_start'", joined)
+            self.assertIn("duplicate 'run_end'", joined)
+            self.assertIn("step record requires non-empty details.name or details.target", joined)
+            self.assertIn("elapsed_ms must be monotonically non-decreasing (12 < 20)", joined)
+
+            # A step with details.target (instead of details.name) is accepted when monotonic and single start/end.
+            good = pathlib.Path(td) / "good_target.jsonl"
+            self._write_lines(
+                good,
+                [
+                    json.dumps(rl.make_record("run_start", tool="t", run_id="r2", status="running", elapsed_ms=0)),
+                    json.dumps(
+                        rl.make_record(
+                            "step", tool="t", run_id="r2", status="ok", elapsed_ms=5, details={"target": "sect"}
+                        )
+                    ),
+                    json.dumps(rl.make_record("run_end", tool="t", run_id="r2", status="pass", elapsed_ms=10)),
+                ],
+            )
+            self.assertTrue(rl.validate_log_file(good)["ok"])
+
+    def test_summarize_excludes_failed_and_skipped_shot_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="run_log_art_") as td:
+            log_file = pathlib.Path(td) / "shots.jsonl"
+            with rl.RunLogger("capture_screen", log_file) as log:
+                log.shot("map", "out/01_map.png", width=1920, height=1080, status="pass")
+                log.shot("character", "out/02_char.png", width=1920, height=1080, status="ok")
+                log.shot("dao_do", "out/03_failed.png", width=0, height=0, status="fail")
+                log.shot("watchlist", "out/04_skipped.png", width=0, height=0, status="skip")
+                log.shot("combat", "out/05_dry.png", width=1920, height=1080, status="dry_run")
+
+            summary = rl.summarize_log(log_file)
+            self.assertEqual(summary["artifacts"], ["out/01_map.png", "out/02_char.png"])
+            self.assertNotIn("out/03_failed.png", summary["artifacts"])
+            self.assertNotIn("out/04_skipped.png", summary["artifacts"])
+            self.assertNotIn("out/05_dry.png", summary["artifacts"])
+
 
 class CliWrapSummarizeValidateTest(unittest.TestCase):
     def test_wrap_passing_command_preserves_exit_and_output(self) -> None:
@@ -363,6 +420,43 @@ class CliWrapSummarizeValidateTest(unittest.TestCase):
             with contextlib.redirect_stderr(err_buf):
                 rc_missing = rl.main(["summarize", str(pathlib.Path(td) / "missing.jsonl")])
             self.assertEqual(rc_missing, 1)
+
+    def test_wrap_streams_stdout_live_before_child_exits(self) -> None:
+        class _TimestampWriter:
+            def __init__(self) -> None:
+                self.events: list[tuple[float, str]] = []
+
+            def write(self, s: str) -> int:
+                if s:
+                    self.events.append((time.monotonic(), s))
+                return len(s)
+
+            def flush(self) -> None:
+                pass
+
+        with tempfile.TemporaryDirectory(prefix="run_log_stream_") as td:
+            log_file = pathlib.Path(td) / "stream.jsonl"
+            writer = _TimestampWriter()
+            err_buf = io.StringIO()
+            with contextlib.redirect_stdout(writer), contextlib.redirect_stderr(err_buf):
+                rc = rl.run_wrap_command(
+                    "stream_test",
+                    [
+                        sys.executable,
+                        "-I",
+                        "-c",
+                        "import sys, time; print('chunk-1', flush=True); time.sleep(0.25); print('chunk-2', flush=True)",
+                    ],
+                    log_path=log_file,
+                )
+            self.assertEqual(rc, 0)
+            t_first = next(t for t, txt in writer.events if "chunk-1" in txt)
+            t_second = next(t for t, txt in writer.events if "chunk-2" in txt)
+            self.assertGreaterEqual(
+                t_second - t_first,
+                0.10,
+                f"Expected live streaming gap >= 0.10s, got {t_second - t_first:.4f}s",
+            )
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
 @echo off
+setlocal EnableExtensions
 rem Ten Thousand Daos - debug terminal (Windows cmd / double-click).
-rem Runs the RELEASE build (build\bench\combat_bench.console.exe --terminal): Power Rankings fights are several times
-rem faster there than in the editor's debug binary (about 36 s of rating work a season instead of about 2 minutes).
-rem The release build is re-exported first (about a minute) whenever src\, assets\data\ or project.godot changed
-rem since the last export, so it never runs stale code or data.
-rem   set DEBUG_TERMINAL_EDITOR=1   to run in the editor binary instead (slower; for debugging scripts)
+rem Defaults to the Godot editor console whenever automation flags (--json, --stay-open, --repl, --batch-stdin,
+rem --cmd, --commands) are passed or export_presets.cfg is absent (avoids 60s release-export stalls in worktrees).
+rem For interactive human sessions with export_presets.cfg present (or explicit --release), runs the RELEASE build
+rem (build\bench\combat_bench.console.exe --terminal), re-exporting only when src\, assets\data\ or project.godot changed.
+rem   set DEBUG_TERMINAL_EDITOR=1   always run in the editor console binary
+rem   debug-terminal.bat --release  explicitly opt into the release bench build
 rem Override the editor path with:  set GODOT_CONSOLE=C:\path\to\Godot_v4.7.1-stable_win64_console.exe
-rem Extra arguments are passed through, e.g.:  debug-terminal.bat --seed 42 --color
 rem DeepSeek: set DEEPSEEK_API_KEY=sk-...   (or type "llm key sk-..." inside the terminal)
 
 chcp 65001 >nul
@@ -18,14 +19,22 @@ if not exist "%GODOT_CONSOLE%" (
   pause
   exit /b 1
 )
+
 set "GODOT_EXTRA="
-for %%A in (%*) do (
-  if "%%~A"=="--json" set "GODOT_EXTRA=--no-header"
-  if "%%~A"=="--stay-open" set "GODOT_EXTRA=--no-header"
-  if "%%~A"=="--repl" set "GODOT_EXTRA=--no-header"
-  if "%%~A"=="--batch-stdin" set "GODOT_EXTRA=--no-header"
+set "USE_EDITOR=0"
+set "FORCE_RELEASE=0"
+if "%DEBUG_TERMINAL_EDITOR%"=="1" set "USE_EDITOR=1"
+if not exist "%ROOT%\export_presets.cfg" set "USE_EDITOR=1"
+
+call :scan_args %*
+
+if "%FORCE_RELEASE%"=="1" (
+  if not "%DEBUG_TERMINAL_EDITOR%"=="1" (
+    if exist "%ROOT%\export_presets.cfg" set "USE_EDITOR=0"
+  )
 )
-if "%DEBUG_TERMINAL_EDITOR%"=="1" goto editor
+
+if "%USE_EDITOR%"=="1" goto editor
 set "BENCH=%ROOT%\build\bench\combat_bench.console.exe"
 powershell -NoProfile -Command "$r = '%ROOT%'; $p = Join-Path $r 'build\bench\combat_bench.pck'; $e = Join-Path $r 'build\bench\combat_bench.console.exe'; if (-not (Test-Path $p) -or -not (Test-Path $e)) { exit 1 }; $t = (Get-Item $p).LastWriteTime; $n = Get-ChildItem -Recurse -File (Join-Path $r 'src'), (Join-Path $r 'assets\data') | Where-Object { $_.LastWriteTime -gt $t } | Select-Object -First 1; if ($n -or (Get-Item (Join-Path $r 'project.godot')).LastWriteTime -gt $t) { exit 1 }; exit 0"
 if errorlevel 1 (
@@ -36,8 +45,43 @@ if not exist "%BENCH%" (
   echo The release export failed ^(are the Godot 4.7.1 export templates installed?^); using the editor binary. 1>&2
   goto editor
 )
-"%BENCH%" --headless %GODOT_EXTRA% -- --terminal %*
+if "%FORCE_RELEASE%"=="1" (
+  "%BENCH%" --headless %GODOT_EXTRA% -- --terminal %PASS_ARGS%
+) else (
+  "%BENCH%" --headless %GODOT_EXTRA% -- --terminal %*
+)
 exit /b %errorlevel%
 
 :editor
-"%GODOT_CONSOLE%" --headless %GODOT_EXTRA% --path "%ROOT%" -s res://src/debug_terminal/terminal_main.gd -- %*
+if "%FORCE_RELEASE%"=="1" (
+  "%GODOT_CONSOLE%" --headless %GODOT_EXTRA% --path "%ROOT%" -s res://src/debug_terminal/terminal_main.gd -- %PASS_ARGS%
+) else (
+  "%GODOT_CONSOLE%" --headless %GODOT_EXTRA% --path "%ROOT%" -s res://src/debug_terminal/terminal_main.gd -- %*
+)
+exit /b %errorlevel%
+
+:scan_args
+set "PASS_ARGS="
+:scan_loop
+if "%~1"=="" goto :eof
+set "CUR=%~1"
+if "%CUR%"=="--release" (
+  set "FORCE_RELEASE=1"
+  shift
+  goto scan_loop
+)
+if "%CUR%"=="--json" set "GODOT_EXTRA=--no-header"
+if "%CUR%"=="--json" set "USE_EDITOR=1"
+if "%CUR%"=="--stay-open" set "GODOT_EXTRA=--no-header"
+if "%CUR%"=="--stay-open" set "USE_EDITOR=1"
+if "%CUR%"=="--repl" set "GODOT_EXTRA=--no-header"
+if "%CUR%"=="--repl" set "USE_EDITOR=1"
+if "%CUR%"=="--batch-stdin" set "GODOT_EXTRA=--no-header"
+if "%CUR%"=="--batch-stdin" set "USE_EDITOR=1"
+if "%CUR%"=="--cmd" set "USE_EDITOR=1"
+if "%CUR:~0,6%"=="--cmd=" set "USE_EDITOR=1"
+if "%CUR%"=="--commands" set "USE_EDITOR=1"
+if "%CUR:~0,11%"=="--commands=" set "USE_EDITOR=1"
+set "PASS_ARGS=%PASS_ARGS% %1"
+shift
+goto scan_loop

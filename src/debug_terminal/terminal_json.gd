@@ -3,6 +3,8 @@ extends RefCounted
 ## Structured NDJSON protocol helpers and read-only state snapshots for [TerminalApp].
 ## All snapshot builders are strictly read-only and never mutate [WorldDB] or [member GameSession.rng].
 
+const PROTOCOL_VERSION: int = 1
+
 const ERROR_LINE_PREFIXES: Array[String] = [
 	"Usage:",
 	"Unknown ",
@@ -23,6 +25,7 @@ const ERROR_LINE_PREFIXES: Array[String] = [
 	"No tribulation ",
 	"No succession ",
 	"Save failed",
+	"Load failed",
 	"Retreat preview blocked",
 	"Invalid ",
 ]
@@ -71,6 +74,7 @@ func record_result_error(result: Dictionary) -> void:
 ## Runs the NDJSON protocol loop until EOF or [param is_quit] returns true.
 func run_json_loop(io: TerminalIO, ready: Dictionary, exec_line: Callable, is_quit: Callable) -> void:
 	io.json_mode = true
+	io.protocol_mode = true
 	io.color = false
 	io.echo = false
 	io.emit_json(ready)
@@ -84,6 +88,7 @@ func run_json_loop(io: TerminalIO, ready: Dictionary, exec_line: Callable, is_qu
 
 ## Runs the delimited plain-text persistent loop ([code]--stay-open[/code]) until EOF or quit.
 func run_stay_open_loop(io: TerminalIO, exec_cmd: Callable, is_quit: Callable) -> void:
+	io.protocol_mode = true
 	io.out("---READY---")
 	while not bool(is_quit.call()):
 		var line_s: Variant = io.read_line("")
@@ -170,7 +175,8 @@ func build_response(
 	store: SaveStore,
 	help_table: Array,
 	has_id: bool = false,
-	req_id: Variant = null
+	req_id: Variant = null,
+	io: TerminalIO = null
 ) -> Dictionary:
 	var cleaned: PackedStringArray = PackedStringArray()
 	for rl in raw_lines:
@@ -181,29 +187,57 @@ func build_response(
 		cleaned.remove_at(cleaned.size() - 1)
 	var output_text: String = "\n".join(cleaned)
 	var first_line: String = cleaned[0].strip_edges() if not cleaned.is_empty() else ""
-	if last_cmd_ok and first_line != "":
-		for pfx in ERROR_LINE_PREFIXES:
-			if first_line.begins_with(pfx):
-				last_cmd_ok = false
-				last_cmd_error = first_line
-				break
-	if not last_cmd_ok and last_cmd_error == "":
-		last_cmd_error = first_line if first_line != "" else "Command failed"
 
-	var data: Variant = _build_command_data(
-		last_resolved_cmd, last_resolved_args, session, gd, llm, store, help_table
-	)
-	if not last_diff.is_empty():
-		if data == null and session != null and session.player != null:
-			data = {
-				"year": session.year,
-				"season": session.season,
-				"clock": session.clock_label(),
-				"changes": last_diff,
-				"pending": pending_flags(session),
-			}
-		elif data is Dictionary and not (data as Dictionary).has("changes"):
-			(data as Dictionary)["changes"] = last_diff
+	var interactive_blocked: bool = io != null and io.interactive_read_blocked
+	var data: Variant = null
+	if interactive_blocked:
+		var prompt_txt: String = io.interactive_prompt.strip_edges()
+		last_cmd_ok = false
+		last_cmd_error = (
+			"interactive_input_required: "
+			+ (prompt_txt if prompt_txt != "" else "command requires interactive stdin")
+		)
+		var captured_options: Array[String] = []
+		for cl in cleaned:
+			var t: String = cl.strip_edges()
+			if t != "" and t != "Cancelled.":
+				captured_options.append(t)
+		data = {
+			"interactive_prompt": prompt_txt,
+			"options": captured_options,
+		}
+	else:
+		if last_cmd_ok and last_resolved_cmd not in ["help", "?"]:
+			for cl in cleaned:
+				var trimmed_l: String = cl.strip_edges()
+				if trimmed_l == "":
+					continue
+				var matched_err: bool = false
+				for pfx in ERROR_LINE_PREFIXES:
+					if trimmed_l.begins_with(pfx):
+						last_cmd_ok = false
+						last_cmd_error = trimmed_l
+						matched_err = true
+						break
+				if matched_err:
+					break
+		if not last_cmd_ok and last_cmd_error == "":
+			last_cmd_error = first_line if first_line != "" else "Command failed"
+
+		data = _build_command_data(
+			last_resolved_cmd, last_resolved_args, session, gd, llm, store, help_table
+		)
+		if not last_diff.is_empty():
+			if data == null and session != null and session.player != null:
+				data = {
+					"year": session.year,
+					"season": session.season,
+					"clock": session.clock_label(),
+					"changes": last_diff,
+					"pending": pending_flags(session),
+				}
+			elif data is Dictionary and not (data as Dictionary).has("changes"):
+				(data as Dictionary)["changes"] = last_diff
 
 	var resp: Dictionary = {
 		"type": "result",
@@ -229,6 +263,7 @@ static func ready_payload(
 	var has_sess: bool = session != null and session.player != null
 	return {
 		"type": "ready",
+		"protocol_version": PROTOCOL_VERSION,
 		"seed": session.seed_value if has_sess else next_seed,
 		"year": session.year if has_sess else 0,
 		"season": session.season if has_sess else 0,
@@ -236,6 +271,16 @@ static func ready_payload(
 		"mode": _run_mode_name(stay_open, scripted_only),
 		"has_session": has_sess,
 		"overrides": cli_overrides,
+	}
+
+
+## Builds a startup NDJSON [code]error[/code] frame emitted on stdout when CLI/data init fails under [code]--json[/code].
+static func startup_error_payload(msg: String) -> Dictionary:
+	return {
+		"type": "error",
+		"protocol_version": PROTOCOL_VERSION,
+		"ok": false,
+		"error": TerminalIO.strip_ansi(msg).strip_edges(),
 	}
 
 
