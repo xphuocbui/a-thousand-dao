@@ -17,7 +17,9 @@ What this configures for a linked worktree:
    or POSIX symlink (zero extra disk usage), preserves tracked
    .godot/global_script_class_cache.cfg, and copies small .godot/ metadata files.
 3. Writes gitignored override.cfg to isolate user:// saves/logs under
-   "Ten Thousand Daos/worktrees/<worktree-slug>".
+   "Ten Thousand Daos/worktrees/<worktree-slug>", and seeds independent copies of
+   world_cache_*.json from main's user:// (never saves/settings/screenshots; disable with
+   --no-world-cache).
 4. Copies local untracked convenience files (export_presets.cfg, project.local.yaml)
    when missing, and reports (or installs with --install-hooks) git hooks status.
 
@@ -51,6 +53,8 @@ OVERRIDE_CFG_NAME = "override.cfg"
 EXPORT_PRESETS_NAME = "export_presets.cfg"
 EXPORT_PRESETS_TEMPLATE_REL = Path("tools") / "build" / "export_presets.template.cfg"
 LOCAL_CONFIG_NAME = "project.local.yaml"
+WORLD_CACHE_GLOB = "world_cache_*.json"
+DEFAULT_MAX_WORLD_CACHES = 4  # newest by mtime; avoids copying gigabytes of obsolete data-hash caches
 
 EXPECTED_NATIVE_BY_PLATFORM: dict[str, tuple[tuple[str, Path, str], ...]] = {
     "win32": (
@@ -134,9 +138,27 @@ def isolated_user_data_dir(
         appdata = env.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
         return Path(appdata) / APP_USER_DIR_BASE / "worktrees" / wt_slug
     if plat == "darwin":
-        return Path.home() / "Library" / "Application Support" / APP_USER_DIR_BASE / "worktrees" / wt_slug
+        home_dir = env.get("HOME") or str(Path.home())
+        return Path(home_dir) / "Library" / "Application Support" / APP_USER_DIR_BASE / "worktrees" / wt_slug
     xdg_data = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
     return Path(xdg_data) / APP_USER_DIR_BASE / "worktrees" / wt_slug
+
+
+def main_user_data_dir(
+    base_env: Mapping[str, str] | None = None,
+    platform: str | None = None,
+) -> Path:
+    """Return the host directory that Godot's default user:// resolves to (main checkout)."""
+    env = os.environ if base_env is None else base_env
+    plat = sys.platform if platform is None else platform
+    if plat == "win32":
+        appdata = env.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return Path(appdata) / "Godot" / "app_userdata" / APP_USER_DIR_BASE
+    if plat == "darwin":
+        home_dir = env.get("HOME") or str(Path.home())
+        return Path(home_dir) / "Library" / "Application Support" / "Godot" / "app_userdata" / APP_USER_DIR_BASE
+    xdg_data = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(xdg_data) / "godot" / "app_userdata" / APP_USER_DIR_BASE
 
 
 def isolated_editor_env(
@@ -879,6 +901,222 @@ def _sync_override_cfg(
     )
 
 
+def _iter_main_world_caches(main_userdata: Path, *, max_files: int = DEFAULT_MAX_WORLD_CACHES) -> tuple[list[Path], int]:
+    """Return (newest top-level world_cache_*.json files, skipped_older_count) in main's user://."""
+    if not main_userdata.is_dir():
+        return [], 0
+    found: list[tuple[float, str, Path]] = []
+    for path in main_userdata.glob(WORLD_CACHE_GLOB):
+        if path.is_dir() or not path.is_file():
+            continue
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            mtime = 0.0
+        found.append((mtime, path.name, path))
+    # Sort newest first (tie-break alphabetically for determinism).
+    found.sort(key=lambda item: (-item[0], item[1]))
+    if max_files > 0 and len(found) > max_files:
+        selected = [p for _, _, p in found[:max_files]]
+        return selected, len(found) - max_files
+    return [p for _, _, p in found], 0
+
+
+def _world_cache_sync_state(src: Path, dst: Path) -> str:
+    """Classify a seeded world cache file relative to main's user:// copy.
+
+    Returns one of: 'missing', 'conflict', 'hardlinked', 'up-to-date', 'newer_local', 'outdated'.
+    """
+    if not dst.exists() and not is_junction_or_symlink(dst):
+        return "missing"
+    if is_junction_or_symlink(dst) or dst.is_dir():
+        return "conflict"
+    try:
+        if os.path.samefile(src, dst):
+            return "hardlinked"
+    except OSError:
+        pass
+    try:
+        s_st = src.stat()
+        d_st = dst.stat()
+    except OSError:
+        return "outdated"
+    if s_st.st_size == d_st.st_size and abs(s_st.st_mtime - d_st.st_mtime) < 1e-3:
+        return "up-to-date"
+    if d_st.st_mtime > s_st.st_mtime + 1e-3:
+        return "newer_local"
+    return "outdated"
+
+
+def _sync_world_caches(
+    worktree_root: Path,
+    *,
+    main_userdata: Path | None,
+    seed_world_cache: bool,
+    max_world_caches: int = DEFAULT_MAX_WORLD_CACHES,
+    check: bool,
+    dry_run: bool,
+    force: bool,
+) -> list[StepResult]:
+    """Seed independent copies of newest world_cache_*.json from main's user:// into isolated user://.
+
+    Never junctions/hardlinks, and never copies saves/, settings.cfg, screenshots, or any
+    file outside top-level world_cache_*.json.
+    """
+    if not seed_world_cache:
+        return [
+            StepResult(
+                category="world_cache",
+                path=f"user://{WORLD_CACHE_GLOB}",
+                status="skipped",
+                detail="disabled via --no-world-cache",
+            )
+        ]
+
+    src_dir = main_userdata.resolve() if main_userdata is not None else main_user_data_dir()
+    dst_dir = isolated_user_data_dir(worktree_root)
+
+    if src_dir.exists() and dst_dir.exists() and paths_equal(src_dir, dst_dir):
+        return [
+            StepResult(
+                category="world_cache",
+                path=f"user://{WORLD_CACHE_GLOB}",
+                status="skipped",
+                detail="main and worktree user:// resolve to the same directory",
+            )
+        ]
+
+    caches, older_skipped = _iter_main_world_caches(src_dir, max_files=max_world_caches)
+    if not caches:
+        return [
+            StepResult(
+                category="world_cache",
+                path=f"user://{WORLD_CACHE_GLOB}",
+                status="ok",
+                detail=f"no world_cache_*.json present in {src_dir}",
+            )
+        ]
+
+    results: list[StepResult] = []
+    for src in caches:
+        dst = dst_dir / src.name
+        label = f"user://{src.name}"
+        state = _world_cache_sync_state(src, dst)
+
+        if not force and state in {"up-to-date", "newer_local"}:
+            detail = (
+                "up-to-date isolated copy"
+                if state == "up-to-date"
+                else "newer local cache in worktree (kept; pass --force to replace)"
+            )
+            results.append(StepResult("world_cache", label, "ok", detail))
+            continue
+
+        if check:
+            if state == "hardlinked":
+                results.append(
+                    StepResult(
+                        category="world_cache",
+                        path=label,
+                        status="conflict",
+                        detail="Hardlinked to main user:// (shares inode); re-run setup_worktree.py to copy independently",
+                    )
+                )
+            elif state == "conflict":
+                results.append(
+                    StepResult(
+                        category="world_cache",
+                        path=label,
+                        status="conflict",
+                        detail="Expected an independent file in worktree user:// (found link or directory)",
+                    )
+                )
+            elif state == "missing":
+                results.append(
+                    StepResult(
+                        category="world_cache",
+                        path=label,
+                        status="warning",
+                        detail=f"Not yet seeded from {src} (run setup_worktree.py to seed)",
+                    )
+                )
+            else:
+                results.append(
+                    StepResult(
+                        category="world_cache",
+                        path=label,
+                        status="warning",
+                        detail=f"Older than {src} (run setup_worktree.py to refresh)",
+                    )
+                )
+            continue
+
+        if dry_run:
+            action_detail = (
+                f"Would replace hardlink with independent copy from {src}"
+                if state == "hardlinked"
+                else f"Would copy independently from {src}"
+            )
+            results.append(
+                StepResult(
+                    category="world_cache",
+                    path=label,
+                    status="would_update" if path_exists_or_link(dst) else "would_create",
+                    detail=action_detail,
+                )
+            )
+            continue
+
+        if dst.is_dir() and not is_junction_or_symlink(dst):
+            results.append(
+                StepResult(
+                    category="world_cache",
+                    path=label,
+                    status="conflict",
+                    detail=f"Directory exists at {dst}; refusing to overwrite",
+                )
+            )
+            continue
+        if is_junction_or_symlink(dst) and dst.is_dir():
+            results.append(
+                StepResult(
+                    category="world_cache",
+                    path=label,
+                    status="conflict",
+                    detail=f"Directory link exists at {dst}; refusing to overwrite",
+                )
+            )
+            continue
+
+        existed = path_exists_or_link(dst)
+        _copy_file_independent(src, dst)
+        detail = (
+            "replaced hardlink with independent copy from main user://"
+            if state == "hardlinked"
+            else f"copied independently from {src_dir}"
+        )
+        results.append(
+            StepResult(
+                category="world_cache",
+                path=label,
+                status="updated" if existed else "created",
+                detail=detail,
+            )
+        )
+
+    if older_skipped > 0:
+        results.append(
+            StepResult(
+                category="world_cache",
+                path=f"user://{WORLD_CACHE_GLOB}",
+                status="skipped",
+                detail=f"skipped {older_skipped} older cache(s) beyond --max-world-caches={max_world_caches} (pass 0 for all)",
+            )
+        )
+
+    return results
+
+
 def _sync_local_convenience_files(
     worktree_root: Path,
     main_root: Path,
@@ -1340,6 +1578,17 @@ def run(args: argparse.Namespace) -> int:
             )
         )
         results.extend(
+            _sync_world_caches(
+                worktree_root,
+                main_userdata=args.main_userdata_dir,
+                seed_world_cache=not args.no_world_cache,
+                max_world_caches=args.max_world_caches,
+                check=args.check,
+                dry_run=args.dry_run,
+                force=args.force,
+            )
+        )
+        results.extend(
             _sync_local_convenience_files(
                 worktree_root,
                 main_root,
@@ -1414,6 +1663,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-local-config",
         action="store_true",
         help="Do not copy project.local.yaml from the main checkout.",
+    )
+    parser.add_argument(
+        "--no-world-cache",
+        action="store_true",
+        help="Do not seed world_cache_*.json files from main user:// into this worktree's isolated user://.",
+    )
+    parser.add_argument(
+        "--main-userdata-dir",
+        type=Path,
+        default=None,
+        help="Explicit path to the main checkout's Godot user:// directory (for world_cache_*.json seeding).",
+    )
+    parser.add_argument(
+        "--max-world-caches",
+        type=int,
+        default=DEFAULT_MAX_WORLD_CACHES,
+        help=f"Maximum newest world_cache_*.json files to seed (default: {DEFAULT_MAX_WORLD_CACHES}; 0 = all).",
     )
     parser.add_argument(
         "--install-hooks",

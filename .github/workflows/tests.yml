@@ -305,6 +305,8 @@ jobs:
           assert r2 is not None and r2.get("ok") is True, f"bad id=2 result: {r2}"
           print(f"terminal NDJSON smoke PASS ({len(events)} events: {types})")
           PY
+          TTD_RUN_LIVE_GODOT_TESTS=1 python3 -I -m unittest discover -s tests/unit/tools -p test_drive_terminal.py -v
+          TTD_RUN_LIVE_GODOT_TESTS=1 python3 -I -m unittest discover -s tests/unit/tools -p test_capture_cli.py -v
 
       - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
         shell: bash

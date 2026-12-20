@@ -14,6 +14,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
@@ -44,6 +45,20 @@ class SetupWorktreeTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="wt_setup_test_")
         self.base = pathlib.Path(self._tmp.name)
+        self.fake_appdata = self.base / "appdata"
+        self.fake_localappdata = self.base / "localappdata"
+        self.fake_home = self.base / "home"
+        self.fake_xdg = self.base / "xdg_data"
+        self._env_patch = mock.patch.dict(
+            os.environ,
+            {
+                "APPDATA": str(self.fake_appdata),
+                "LOCALAPPDATA": str(self.fake_localappdata),
+                "HOME": str(self.fake_home),
+                "XDG_DATA_HOME": str(self.fake_xdg),
+            },
+        )
+        self._env_patch.start()
         self.main_repo = self.base / "main-repo"
         self.worktree = self.base / "wt-feature-alpha"
         self._populate_main(self.main_repo)
@@ -54,6 +69,7 @@ class SetupWorktreeTest(unittest.TestCase):
         imported = self.worktree / ".godot" / "imported"
         if sw.is_junction_or_symlink(imported):
             sw.remove_dir_link_safely(imported)
+        self._env_patch.stop()
         self._tmp.cleanup()
 
     def _populate_main(self, root: pathlib.Path) -> None:
@@ -490,6 +506,243 @@ class SetupWorktreeTest(unittest.TestCase):
         )
         self.assertEqual(code_force, 0)
         self.assertEqual(wt_dll.read_bytes(), b"FAKE_WIN_DLL_1")
+
+    def _populate_main_userdata(self) -> pathlib.Path:
+        main_ud = self.base / "main_userdata"
+        (main_ud / "saves").mkdir(parents=True)
+        (main_ud / "world_cache_42.json").write_text('{"seed": 42, "v": 1}\n', encoding="utf-8")
+        (main_ud / "world_cache_99.json").write_text('{"seed": 99, "v": 1}\n', encoding="utf-8")
+        (main_ud / "saves" / "slot1.json").write_text('{"player": "secret_save"}\n', encoding="utf-8")
+        (main_ud / "saves" / "world_cache_nested.json").write_text('{"nested": true}\n', encoding="utf-8")
+        (main_ud / "settings.cfg").write_text("[audio]\nvolume=0.8\n", encoding="utf-8")
+        (main_ud / "screenshot_01.png").write_bytes(b"\x89PNGFAKE")
+        return main_ud
+
+    def test_world_cache_seeded_independently_and_never_copies_saves_or_screenshots(self) -> None:
+        main_ud = self._populate_main_userdata()
+        wt_ud = sw.isolated_user_data_dir(self.worktree)
+
+        code, out, err = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(main_ud),
+                "--json",
+            ]
+        )
+        self.assertEqual(code, 0, msg=err)
+        payload = json.loads(out)
+        self.assertTrue(payload["ok"])
+
+        # Top-level world_cache_*.json files are copied independently into worktree user://.
+        wt_c42 = wt_ud / "world_cache_42.json"
+        wt_c99 = wt_ud / "world_cache_99.json"
+        main_c42 = main_ud / "world_cache_42.json"
+        self.assertTrue(wt_c42.is_file())
+        self.assertTrue(wt_c99.is_file())
+        self.assertFalse(sw.is_junction_or_symlink(wt_c42))
+        self.assertFalse(os.path.samefile(wt_c42, main_c42))
+        self.assertEqual(wt_c42.read_text(encoding="utf-8"), '{"seed": 42, "v": 1}\n')
+
+        # Non-cache files (saves, settings, screenshots, nested caches) MUST NEVER be copied.
+        self.assertFalse((wt_ud / "saves").exists())
+        self.assertFalse((wt_ud / "saves" / "slot1.json").exists())
+        self.assertFalse((wt_ud / "saves" / "world_cache_nested.json").exists())
+        self.assertFalse((wt_ud / "settings.cfg").exists())
+        self.assertFalse((wt_ud / "screenshot_01.png").exists())
+
+        # Re-running is idempotent when size+mtime match.
+        code_idem, out_idem, _ = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(main_ud),
+                "--json",
+            ]
+        )
+        self.assertEqual(code_idem, 0)
+        wc_results = [r for r in json.loads(out_idem)["results"] if r["category"] == "world_cache"]
+        self.assertEqual({r["status"] for r in wc_results}, {"ok"})
+
+        # Modifying the worktree's copy NEVER mutates main's user:// file.
+        wt_c42.write_text('{"seed": 42, "v": "worktree_edit"}\n', encoding="utf-8")
+        newer_mtime = main_c42.stat().st_mtime + 10.0
+        os.utime(wt_c42, (newer_mtime, newer_mtime))
+        self.assertEqual(main_c42.read_text(encoding="utf-8"), '{"seed": 42, "v": 1}\n')
+
+        # Re-running without --force preserves the newer local cache; --force overwrites it.
+        self.assertEqual(
+            _run_cli(
+                [
+                    "--root",
+                    str(self.worktree),
+                    "--main-repo",
+                    str(self.main_repo),
+                    "--main-userdata-dir",
+                    str(main_ud),
+                ]
+            )[0],
+            0,
+        )
+        self.assertEqual(wt_c42.read_text(encoding="utf-8"), '{"seed": 42, "v": "worktree_edit"}\n')
+
+        self.assertEqual(
+            _run_cli(
+                [
+                    "--root",
+                    str(self.worktree),
+                    "--main-repo",
+                    str(self.main_repo),
+                    "--main-userdata-dir",
+                    str(main_ud),
+                    "--force",
+                ]
+            )[0],
+            0,
+        )
+        self.assertEqual(wt_c42.read_text(encoding="utf-8"), '{"seed": 42, "v": 1}\n')
+
+        # --clean MUST leave main's user:// 100% untouched.
+        code_clean, _, _ = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(main_ud),
+                "--clean",
+            ]
+        )
+        self.assertEqual(code_clean, 0)
+        self.assertEqual(main_c42.read_text(encoding="utf-8"), '{"seed": 42, "v": 1}\n')
+        self.assertEqual((main_ud / "saves" / "slot1.json").read_text(encoding="utf-8"), '{"player": "secret_save"}\n')
+        self.assertEqual((main_ud / "screenshot_01.png").read_bytes(), b"\x89PNGFAKE")
+
+    def test_no_world_cache_skips_seeding_cleanly(self) -> None:
+        main_ud = self._populate_main_userdata()
+        wt_ud = sw.isolated_user_data_dir(self.worktree)
+
+        code, out, err = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(main_ud),
+                "--no-world-cache",
+                "--json",
+            ]
+        )
+        self.assertEqual(code, 0, msg=err)
+        payload = json.loads(out)
+        self.assertTrue(payload["ok"])
+        wc_results = [r for r in payload["results"] if r["category"] == "world_cache"]
+        self.assertEqual(len(wc_results), 1)
+        self.assertEqual(wc_results[0]["status"], "skipped")
+        self.assertFalse(wt_ud.exists())
+
+    def test_world_cache_check_mode_is_informational_and_platform_paths(self) -> None:
+        # 1. Verify default main_user_data_dir paths on all 3 platforms.
+        win_main = sw.main_user_data_dir(base_env={"APPDATA": r"C:\Users\dev\AppData\Roaming"}, platform="win32")
+        self.assertEqual(win_main.parts[-3:], ("Godot", "app_userdata", "Ten Thousand Daos"))
+        linux_main = sw.main_user_data_dir(base_env={"XDG_DATA_HOME": "/home/dev/.local/share"}, platform="linux")
+        self.assertEqual(linux_main.parts[-3:], ("godot", "app_userdata", "Ten Thousand Daos"))
+        mac_main = sw.main_user_data_dir(base_env={"HOME": "/Users/dev"}, platform="darwin")
+        self.assertEqual(
+            mac_main.parts[-5:],
+            ("Library", "Application Support", "Godot", "app_userdata", "Ten Thousand Daos"),
+        )
+
+        # 2. First set up worktree with no world caches in main: --check MUST pass with world_cache ok.
+        empty_ud = self.base / "empty_main_userdata"
+        empty_ud.mkdir()
+        self.assertEqual(
+            _run_cli(
+                [
+                    "--root",
+                    str(self.worktree),
+                    "--main-repo",
+                    str(self.main_repo),
+                    "--main-userdata-dir",
+                    str(empty_ud),
+                ]
+            )[0],
+            0,
+        )
+        code_empty, out_empty, _ = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(empty_ud),
+                "--check",
+                "--json",
+            ]
+        )
+        self.assertEqual(code_empty, 0)
+        wc_empty = [r for r in json.loads(out_empty)["results"] if r["category"] == "world_cache"]
+        self.assertEqual(wc_empty[0]["status"], "ok")
+
+        # 3. Now point --check at a main userdata dir that HAS unseeded caches: informational warning, still exit 0!
+        main_ud = self._populate_main_userdata()
+        code_warn, out_warn, _ = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(main_ud),
+                "--check",
+                "--json",
+            ]
+        )
+        self.assertEqual(code_warn, 0)
+        p_warn = json.loads(out_warn)
+        self.assertTrue(p_warn["ok"])
+        wc_warn = [r for r in p_warn["results"] if r["category"] == "world_cache"]
+        self.assertEqual(len(wc_warn), 2)
+        self.assertEqual({r["status"] for r in wc_warn}, {"warning"})
+
+    def test_max_world_caches_seeds_newest_first(self) -> None:
+        main_ud = self.base / "many_caches_userdata"
+        main_ud.mkdir()
+        base_mtime = 1_700_000_000.0
+        for idx in range(6):
+            f = main_ud / f"world_cache_{idx}.json"
+            f.write_text(f'{{"idx": {idx}}}\n', encoding="utf-8")
+            os.utime(f, (base_mtime + idx * 100.0, base_mtime + idx * 100.0))
+
+        wt_ud = sw.isolated_user_data_dir(self.worktree)
+        code, out, _ = _run_cli(
+            [
+                "--root",
+                str(self.worktree),
+                "--main-repo",
+                str(self.main_repo),
+                "--main-userdata-dir",
+                str(main_ud),
+                "--max-world-caches",
+                "2",
+                "--json",
+            ]
+        )
+        self.assertEqual(code, 0)
+        seeded = sorted(p.name for p in wt_ud.glob("world_cache_*.json"))
+        self.assertEqual(seeded, ["world_cache_4.json", "world_cache_5.json"])
+        skipped = [r for r in json.loads(out)["results"] if r["category"] == "world_cache" and r["status"] == "skipped"]
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("4 older cache(s)", skipped[0]["detail"])
 
 
 if __name__ == "__main__":
