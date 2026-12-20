@@ -5,15 +5,17 @@ Reads `tools/qa/exported_data_manifest.json` and enforces two protections:
   1. Clean exported files (`status == "clean"`): runs each exporter's read-only
      `--check` command in parallel and validates any recorded guards, catching
      unexported hand-edits before they drift from their generator.
-  2. Drifted & expensive exported files (`status` in `{"drifted", "expensive"}`):
+  2. Drifted, retired-exporter SSOT, & expensive files
+     (`status` in `{"drifted", "ssot_retired_exporter", "expensive"}`):
      validates JSON syntax and declarative non-regression guards (minimum item,
      node, quote, or set counts and tuned constants) so accidental corruption or
-     blindly re-running a stale exporter fails loudly instead of silently
+     blindly re-running a stale/retired exporter fails loudly instead of silently
      deleting live content.
 
 Also exposes `--guard-path <path>` (alias `--is-exported <path>`) for PreToolUse
 edit hooks: exits 1 when `<path>` is a `"clean"` exported file (naming its
-owning exporter), or exits 0 with a warning for `"drifted"` / `"expensive"`
+owning exporter), exits 0 with a non-alarming info note for `"ssot_retired_exporter"`
+canonical SSOT files, exits 0 with a warning for `"drifted"` / `"expensive"`
 files (and exits 0 cleanly for non-exported paths).
 
 Usage:
@@ -46,7 +48,7 @@ from typing import Any, Optional, Sequence
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = ROOT
 MANIFEST_REL = Path("tools/qa/exported_data_manifest.json")
-VALID_STATUSES = ("clean", "drifted", "expensive")
+VALID_STATUSES = ("clean", "drifted", "ssot_retired_exporter", "expensive")
 MAX_WORKERS = 4
 TAIL_LINES = 12
 DEFAULT_SUBPROCESS_TIMEOUT = 60
@@ -492,6 +494,21 @@ def _classify_manifest_path(
             "entry": entry,
         }
 
+    if status == "ssot_retired_exporter":
+        msg = (
+            f"INFO: '{canonical_path}' is canonical SSOT JSON (legacy exporter retired); "
+            f"safe to edit directly — do not run legacy exporter ('{exporter}'). "
+            "Run `python -I tools/qa/check_exported_data.py --check` after editing."
+        )
+        return {
+            "path": canonical_path,
+            "known": True,
+            "status": status,
+            "blocked": False,
+            "message": msg,
+            "entry": entry,
+        }
+
     # status == "expensive"
     notes = entry.get("notes") or "precomputed by an expensive exporter"
     msg = (
@@ -526,21 +543,34 @@ def refuse_if_drifted(
     argv: Optional[Sequence[str]] = None,
     root: Path = ROOT,
 ) -> None:
-    """Exit 1 with a clear message if out_path is marked 'drifted' in exported_data_manifest.json and '--force' is not in argv."""
+    """Exit 1 with a clear message if out_path is 'drifted' or 'ssot_retired_exporter' without '--force' / '--legacy-force'."""
     args = list(sys.argv[1:] if argv is None else argv)
-    if any(flag in args for flag in ("--force", "--check", "--dry-run")):
+    if any(flag in args for flag in ("--force", "--legacy-force", "--check", "--dry-run")):
         return
     manifest_path = Path(root) / MANIFEST_REL
     if not manifest_path.is_file():
         return
     info = guard_path(str(out_path), root=Path(root), manifest_path=manifest_path)
-    if info["status"] == "drifted":
+    status = info["status"]
+    if status == "ssot_retired_exporter":
+        entry = info["entry"] or {}
+        exporter = entry.get("exporter") or "this exporter"
+        reason = entry.get("retired_reason") or entry.get("drift_reason") or "live JSON is canonical SSOT"
+        print(
+            f"RETIRED EXPORTER: '{info['path']}' is marked 'ssot_retired_exporter' in {MANIFEST_REL.as_posix()} "
+            f"(legacy exporter '{exporter}' is permanently retired; do not overwrite canonical SSOT). "
+            f"{reason} "
+            "Pass --legacy-force (or --force) to overwrite intentionally, or --check / --dry-run to validate without writing.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    if status == "drifted":
         entry = info["entry"] or {}
         reason = entry.get("drift_reason") or "live data has diverged from this exporter"
         print(
             f"REFUSED: '{info['path']}' is marked 'drifted' in {MANIFEST_REL.as_posix()}. "
             f"{reason} "
-            "Pass --force to overwrite intentionally (or --check / --dry-run to validate without writing).",
+            "Pass --force (or --legacy-force) to overwrite intentionally, or --check / --dry-run to validate without writing.",
             file=sys.stderr,
         )
         raise SystemExit(1)
@@ -574,7 +604,7 @@ def lookup_guard_path(
     payload: dict[str, Any] = {
         "path": info["path"],
         "known": True,
-        "exported": True,
+        "exported": status != "ssot_retired_exporter",
         "status": status,
         "blocked": info["blocked"],
         "exporter": entry["exporter"],
@@ -585,6 +615,13 @@ def lookup_guard_path(
         return 1, payload, info["message"]
     if status == "drifted":
         payload["drift_reason"] = entry.get("drift_reason") or "live data has diverged from its exporter"
+        return 0, payload, info["message"]
+    if status == "ssot_retired_exporter":
+        payload["retired_reason"] = (
+            entry.get("retired_reason")
+            or entry.get("drift_reason")
+            or "canonical SSOT JSON (legacy exporter retired)"
+        )
         return 0, payload, info["message"]
     payload["notes"] = entry.get("notes") or "precomputed by an expensive exporter"
     return 0, payload, info["message"]
@@ -605,13 +642,14 @@ def _print_list(manifest: dict[str, Any], as_json: bool) -> int:
 
     print(
         f"Exported data manifest ({len(entries)} files: "
-        f"{counts['clean']} clean, {counts['drifted']} drifted, {counts['expensive']} expensive)"
+        f"{counts['clean']} clean, {counts['drifted']} drifted, "
+        f"{counts['ssot_retired_exporter']} ssot_retired_exporter, {counts['expensive']} expensive)"
     )
-    print(f"{'STATUS':<10} {'GUARDS':>6}  {'PATH':<44} EXPORTER")
-    print("-" * 112)
+    print(f"{'STATUS':<22} {'GUARDS':>6}  {'PATH':<44} EXPORTER")
+    print("-" * 124)
     for e in entries:
         ng = len(e.get("guards") or [])
-        print(f"{e['status']:<10} {ng:>6}  {e['path']:<44} {e['exporter']}")
+        print(f"{e['status']:<22} {ng:>6}  {e['path']:<44} {e['exporter']}")
     return 0
 
 
@@ -707,7 +745,7 @@ def main(argv: list[str] | None = None) -> int:
         if not r.ok or args.verbose:
             tag = "PASS" if r.ok else "FAIL"
             extra = "exporter+guards" if r.exporter_ran else f"{r.guards_checked} guard(s)"
-            print(f"{tag:<4}  {r.status:<9}  {r.seconds:4.2f}s  {r.path:<42} ({extra})")
+            print(f"{tag:<4}  {r.status:<21}  {r.seconds:4.2f}s  {r.path:<42} ({extra})")
             for err in r.errors:
                 print(f"      - {err}")
             if not r.ok and r.exporter_output:
@@ -717,7 +755,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"check_exported_data: {len(results) - len(failed)}/{len(results)} passed "
-        f"({counts['clean']} clean, {counts['drifted']} drifted, {counts['expensive']} expensive), "
+        f"({counts['clean']} clean, {counts['drifted']} drifted, "
+        f"{counts['ssot_retired_exporter']} ssot_retired_exporter, {counts['expensive']} expensive), "
         f"{len(failed)} failed in {elapsed:.2f}s"
     )
     return 1 if failed else 0

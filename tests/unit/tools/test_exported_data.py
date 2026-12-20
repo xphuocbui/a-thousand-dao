@@ -75,6 +75,11 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
             root / "tools/export_expensive.py",
             "import sys\nprint('SHOULD NOT RUN IN FAST CHECK')\nsys.exit(99)\n",
         )
+        # Synthetic retired legacy exporter that must never run in --check
+        _write_text(
+            root / "tools/export_retired.py",
+            "import sys\nprint('RETIRED EXPORTER SHOULD NOT RUN')\nsys.exit(99)\n",
+        )
         _write_json(root / "assets/data/clean.json", {"items": [1, 2, 3]})
         _write_json(
             root / "assets/data/drifted_items.json",
@@ -86,6 +91,12 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
                 ],
                 "constants": {"dao_offer_size": 5, "flag": True},
                 "effects": {"Called Blow": {"hosts": ["dao_do", "dao"], "hp_share": 0.2}},
+            },
+        )
+        _write_json(
+            root / "assets/data/retired_ssot.json",
+            {
+                "provinces": [{"id": i, "lore": f"Long live prose #{i}"} for i in range(5)],
             },
         )
         _write_json(
@@ -133,6 +144,23 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
                         ],
                     },
                     {
+                        "path": "assets/data/retired_ssot.json",
+                        "status": "ssot_retired_exporter",
+                        "exporter": "tools/export_retired.py",
+                        "check_cmd": None,
+                        "retired_reason": "Permanent canonical SSOT; legacy exporter retired.",
+                        "guards": [
+                            {"kind": "min_len", "path": ["provinces"], "min": 5, "label": "retired SSOT provinces"},
+                            {
+                                "kind": "min_count_where",
+                                "path": ["provinces"],
+                                "field": "lore",
+                                "min": 5,
+                                "label": "provinces with lore",
+                            },
+                        ],
+                    },
+                    {
                         "path": "assets/data/expensive_ratings.json",
                         "status": "expensive",
                         "exporter": "tools/export_expensive.py",
@@ -155,10 +183,15 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
             self.assertEqual(rc, 0, out + err)
             payload = json.loads(out)
             self.assertTrue(payload["ok"])
-            self.assertEqual(payload["counts"], {"clean": 1, "drifted": 1, "expensive": 1})
+            self.assertEqual(
+                payload["counts"],
+                {"clean": 1, "drifted": 1, "ssot_retired_exporter": 1, "expensive": 1},
+            )
             by_path = {r["path"]: r for r in payload["results"]}
             self.assertTrue(by_path["assets/data/clean.json"]["exporter_ran"])
             self.assertFalse(by_path["assets/data/drifted_items.json"]["exporter_ran"])
+            self.assertFalse(by_path["assets/data/retired_ssot.json"]["exporter_ran"])
+            self.assertEqual(by_path["assets/data/retired_ssot.json"]["guards_checked"], 2)
             self.assertFalse(by_path["assets/data/expensive_ratings.json"]["exporter_ran"])
 
     def test_clean_file_hand_edit_fails_exporter_check(self) -> None:
@@ -270,7 +303,7 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
 
             rc_json, out_json, _ = _run_cli(["--root", str(root), "--list", "--json"])
             self.assertEqual(rc_json, 0)
-            self.assertEqual(len(json.loads(out_json)["entries"]), 3)
+            self.assertEqual(len(json.loads(out_json)["entries"]), 4)
 
             # Invalid manifest exits 2
             bad_manifest = root / "bad_manifest.json"
@@ -340,6 +373,56 @@ class CheckExportedDataSyntheticTest(unittest.TestCase):
                 self.assertTrue(res_real["known"])
                 self.assertEqual(res_real["status"], "clean")
                 self.assertTrue(res_real["blocked"])
+
+    def test_ssot_retired_exporter_check_guard_and_refusal(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="exp_retired_") as td:
+            root = pathlib.Path(td).resolve()
+            self._build_fixture(root)
+            retired_file = root / "assets" / "data" / "retired_ssot.json"
+
+            # 1. guard_path() returns blocked=False with non-alarming canonical SSOT note
+            info = ced.guard_path("assets/data/retired_ssot.json", root=root)
+            self.assertTrue(info["known"])
+            self.assertEqual(info["status"], "ssot_retired_exporter")
+            self.assertFalse(info["blocked"])
+            self.assertIn(
+                "canonical SSOT JSON (legacy exporter retired); safe to edit directly — do not run legacy exporter",
+                info["message"],
+            )
+            self.assertNotIn("BLOCKED", info["message"])
+            self.assertNotIn("WARNING", info["message"])
+
+            # 2. CLI --guard-path / --is-exported exits 0 and reports exported=False, blocked=False
+            rc_g, out_g, err_g = _run_cli(
+                ["--root", str(root), "--guard-path", "assets/data/retired_ssot.json", "--json"]
+            )
+            self.assertEqual(rc_g, 0, out_g + err_g)
+            g_payload = json.loads(out_g)
+            self.assertTrue(g_payload["known"])
+            self.assertFalse(g_payload["exported"])
+            self.assertFalse(g_payload["blocked"])
+            self.assertEqual(g_payload["status"], "ssot_retired_exporter")
+
+            # 3. refuse_if_drifted() refuses retired exporter with "RETIRED EXPORTER:" unless forced
+            err_buf = io.StringIO()
+            with contextlib.redirect_stderr(err_buf):
+                with self.assertRaises(SystemExit) as cm:
+                    ced.refuse_if_drifted(retired_file, argv=[], root=root)
+            self.assertEqual(cm.exception.code, 1)
+            self.assertIn("RETIRED EXPORTER:", err_buf.getvalue())
+            self.assertIn("retired_ssot.json", err_buf.getvalue())
+
+            # --force, --legacy-force, --check, --dry-run all bypass refusal cleanly
+            ced.refuse_if_drifted(retired_file, argv=["--force"], root=root)
+            ced.refuse_if_drifted(retired_file, argv=["--legacy-force"], root=root)
+            ced.refuse_if_drifted(retired_file, argv=["--check"], root=root)
+            ced.refuse_if_drifted(retired_file, argv=["--dry-run"], root=root)
+
+            # 4. --check enforces non-regression guards on ssot_retired_exporter
+            _write_json(retired_file, {"provinces": [{"id": 0, "lore": "Only one left"}]})
+            rc_bad, out_bad, _ = _run_cli(["--root", str(root), "--check"])
+            self.assertEqual(rc_bad, 1)
+            self.assertIn("retired SSOT provinces: count 1 < floor 5", out_bad)
 
     def test_refuse_if_drifted_modes(self) -> None:
         with tempfile.TemporaryDirectory(prefix="exp_refuse_") as td:
@@ -413,7 +496,21 @@ class RealRepoManifestAndFormattedJsonsTest(unittest.TestCase):
         self.assertGreaterEqual(len(manifest["entries"]), 13)
         paths = {e["path"]: e for e in manifest["entries"]}
         self.assertIn("assets/map/continent_11_provinces.json", paths)
-        self.assertEqual(paths["assets/map/continent_11_provinces.json"]["status"], "drifted")
+        self.assertEqual(paths["assets/map/continent_11_provinces.json"]["status"], "ssot_retired_exporter")
+        self.assertEqual(paths["assets/data/dao_do_map.json"]["status"], "drifted")
+        for retired_rel in (
+            "assets/data/dao.json",
+            "assets/data/items_named.json",
+            "assets/data/items_sets.json",
+            "assets/data/items_cong_phap.json",
+            "assets/data/traits.json",
+            "assets/data/combat_effects.json",
+            "assets/data/world_history.json",
+            "assets/data/world_place_lore.json",
+            "assets/data/world_provinces.json",
+            "assets/map/continent_11_provinces.json",
+        ):
+            self.assertEqual(paths[retired_rel]["status"], "ssot_retired_exporter", retired_rel)
         for entry in manifest["entries"]:
             self.assertNotIn("also_in_check_py", entry, f"dead key also_in_check_py in {entry['path']}")
             self.assertTrue((REPO_ROOT / entry["path"]).is_file(), f"missing data file: {entry['path']}")

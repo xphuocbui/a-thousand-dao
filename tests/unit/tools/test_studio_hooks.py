@@ -502,7 +502,7 @@ class TestGuardExportedDataHook(unittest.TestCase):
         proc = self._run_guard(
             {
                 "tool_name": "Edit",
-                "tool_input": {"file_path": str(REPO_ROOT / "assets" / "data" / "dao.json")},
+                "tool_input": {"file_path": str(REPO_ROOT / "assets" / "data" / "dao_do_map.json")},
                 "cwd": str(REPO_ROOT),
             }
         )
@@ -512,7 +512,46 @@ class TestGuardExportedDataHook(unittest.TestCase):
         self.assertEqual(hook_out["hookEventName"], "PreToolUse")
         self.assertIn("drifted", hook_out["additionalContext"])
         self.assertIn("NEVER blindly re-run", hook_out["additionalContext"])
-        self.assertIn("tools/design/dao/export_dao.py", hook_out["additionalContext"])
+        self.assertIn("tools/design/dao_do_rework/content/export_game.py", hook_out["additionalContext"])
+
+    def test_ssot_retired_exporter_file_allows_without_block(self) -> None:
+        dao_path = str(REPO_ROOT / "assets" / "data" / "dao.json")
+        proc = self._run_guard(
+            {
+                "tool_name": "Edit",
+                "tool_input": {"file_path": dao_path},
+                "cwd": str(REPO_ROOT),
+            }
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, "")
+        self.assertEqual(proc.stderr, "")
+
+        cli = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(REPO_ROOT / "tools" / "qa" / "check_exported_data.py"),
+                "--guard-path",
+                dao_path,
+                "--json",
+            ],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        guard_info = json.loads(cli.stdout)
+        self.assertEqual(guard_info["status"], "ssot_retired_exporter")
+        self.assertFalse(guard_info["blocked"])
+        self.assertIn("canonical SSOT", guard_info["message"])
+        self.assertIn("safe to edit directly", guard_info["message"])
+        self.assertNotIn("WARNING", guard_info["message"])
+        self.assertNotIn("BLOCKED", guard_info["message"])
 
     def test_expensive_exported_file_allows_with_warning(self) -> None:
         proc = self._run_guard(
@@ -630,7 +669,7 @@ class TestAntigravityGuardExportedDataHook(unittest.TestCase):
                 "cwd": str(REPO_ROOT),
                 "toolCall": {
                     "name": "edit_file",
-                    "args": {"Path": str(REPO_ROOT / "assets" / "data" / "dao.json")},
+                    "args": {"Path": str(REPO_ROOT / "assets" / "data" / "dao_do_map.json")},
                 },
             }
         )
@@ -638,6 +677,20 @@ class TestAntigravityGuardExportedDataHook(unittest.TestCase):
         out_drifted = json.loads(proc_drifted.stdout)
         self.assertEqual(out_drifted["decision"], "allow")
         self.assertIn("drifted", out_drifted.get("reason", ""))
+        self.assertIn("tools/design/dao_do_rework/content/export_game.py", out_drifted.get("reason", ""))
+
+        proc_ssot = self._run_ag_guard(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(REPO_ROOT),
+                "toolCall": {
+                    "name": "edit_file",
+                    "args": {"Path": str(REPO_ROOT / "assets" / "data" / "dao.json")},
+                },
+            }
+        )
+        self.assertEqual(proc_ssot.returncode, 0, proc_ssot.stderr)
+        self.assertEqual(json.loads(proc_ssot.stdout), {"decision": "allow"})
 
         proc_plain = self._run_ag_guard(
             {

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Registry of exported assets/data/*.json files, their owning exporters, verification commands, and non-regression guards. Managed by tools/qa/check_exported_data.py. Statuses: 'clean' (exporter --check passes on HEAD; hand-edits blocked), 'drifted' (live data carries newer content than exporter; blind re-export would delete live content, guarded by non-regression floors), 'expensive' (heavy simulation/Godot precompute; skipped in fast --check, guarded by JSON validity and floors).",
+  "_doc": "Registry of exported assets/data/*.json and assets/map/*.json files, their owning exporters, verification commands, and non-regression guards. Managed by tools/qa/check_exported_data.py. Statuses: 'clean' (exporter --check passes on HEAD; hand-edits blocked), 'drifted' (live data carries newer content that should be reconciled back into its active exporter pipeline; blind re-export refused, guarded by non-regression floors), 'ssot_retired_exporter' (live JSON is the permanent canonical SSOT and its legacy bootstrap exporter is retired; safe to hand-edit directly, legacy exporter refused, guarded by non-regression floors), 'expensive' (heavy simulation/Godot precompute; skipped in fast --check, guarded by JSON validity and floors).",
   "entries": [
     {
       "path": "assets/data/combat_library.json",
@@ -109,15 +109,10 @@
     },
     {
       "path": "assets/data/dao.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/dao/export_dao.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/dao/export_dao.py",
-        "--check"
-      ],
-      "drift_reason": "Live dao.json carries 301 per-Way dao_quote entries, tuned constants (dao_offer_size=5 vs 3, dao_open_min=8 vs 6), and updated nodes_pack/mods_pack/theme_stats across 272 Ways. Blindly re-running export_dao.py would delete all 301 Dao quotes and revert the tuned constants and Way packs.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT validated directly by tools/design/dao/lint_dao.py --check. Live dao.json evolved past the bootstrap exporter with 301 per-Way dao_quote entries, tuned constants (dao_offer_size=5 vs 3, dao_open_min=8 vs 6), and updated nodes_pack/mods_pack/theme_stats across 272 Ways. Do not run legacy export_dao.py.",
       "guards": [
         {
           "kind": "min_len",
@@ -162,7 +157,7 @@
         "tools/design/dao_do_rework/content/export_game.py",
         "--check"
       ],
-      "drift_reason": "Live dao_do_map.json has 8,066 nodes and 8,933 edges vs export_game.py's 8,051 nodes and 8,918 edges. Blindly re-running export_game.py would delete 15 live Đạo Đồ nodes and 15 edges.",
+      "drift_reason": "Live dao_do_map.json has 8,066 nodes and 8,933 edges vs export_game.py's 8,051 nodes and 8,918 edges (+15 nodes, +15 edges). Kept as 'drifted' (not retired) because the v5 Đạo Đồ graph pipeline (design/dao-do/cells/versions/v5-frozen-2026-11-19/dao-do-map.json + design/dao-do/content/*.json + clean export_edge_styles.py) remains active; reconciliation task: backport the 15 live nodes/edges into the v5 content/graph inputs and verify export_game.py --check before returning to 'clean'.",
       "guards": [
         {
           "kind": "min_len",
@@ -180,15 +175,10 @@
     },
     {
       "path": "assets/data/items_named.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/items/export_named.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/items/export_named.py",
-        "--check"
-      ],
-      "drift_reason": "Live items_named.json has 754 named items vs export_named.py's 663. Blindly re-running export_named.py would delete 91 named items.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT. Live items_named.json carries 754 named items (+91 authored directly since the legacy bootstrap exporter's 663). Do not run legacy export_named.py.",
       "guards": [
         {
           "kind": "min_len",
@@ -200,15 +190,10 @@
     },
     {
       "path": "assets/data/items_sets.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/items/export_named.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/items/export_named.py",
-        "--check"
-      ],
-      "drift_reason": "Live items_sets.json has 173 item sets vs export_named.py's 166. Blindly re-running export_named.py would delete 7 item sets.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT. Live items_sets.json carries 173 item sets (+7 authored directly since the legacy bootstrap exporter's 166). Do not run legacy export_named.py.",
       "guards": [
         {
           "kind": "min_len",
@@ -220,15 +205,10 @@
     },
     {
       "path": "assets/data/items_cong_phap.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/items/export_techniques.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/items/export_techniques.py",
-        "--check"
-      ],
-      "drift_reason": "Live items_cong_phap.json has 272 technique templates vs export_techniques.py's 267 plus live updates across 123 templates. Blindly re-running export_techniques.py would delete 5 techniques and revert 123 templates.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT. Live items_cong_phap.json carries 272 technique templates (+5 new and live updates across 123 templates beyond the legacy bootstrap exporter's 267). Do not run legacy export_techniques.py.",
       "guards": [
         {
           "kind": "min_len",
@@ -240,15 +220,10 @@
     },
     {
       "path": "assets/data/traits.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/traits/export_traits.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/traits/export_traits.py",
-        "--check"
-      ],
-      "drift_reason": "Live traits.json carries tuned constant seed_fade_mult (-1.0) not emitted by export_traits.py. Blindly re-running export_traits.py would delete seed_fade_mult.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT. Live traits.json carries tuned constant seed_fade_mult (-1.0) and live trait tuning beyond the retired bootstrap exporter. Do not run legacy export_traits.py.",
       "guards": [
         {
           "kind": "equals",
@@ -278,15 +253,10 @@
     },
     {
       "path": "assets/data/combat_effects.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/dao_do_rework/content/tree_effects.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/dao_do_rework/content/tree_effects.py",
-        "--check"
-      ],
-      "drift_reason": "Live combat_effects.json has 6,051 effects including 7 balance-patched / dual-host Đạo Đồ effects (Ageless Pine, Thousand Talismans, Called Blow, Wildfire, Nirvana, Flowing Water, Heaven's Verdict) newer than tree_effects.py. Blindly re-running tree_effects.py would revert those 7 effects.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT. Live combat_effects.json carries 6,051 effects including balance-patched and dual-host Đạo Đồ effects (Ageless Pine, Thousand Talismans, Called Blow, Wildfire, Nirvana, Flowing Water, Heaven's Verdict) maintained directly in-place. Do not run legacy tree_effects.py.",
       "guards": [
         {
           "kind": "min_len",
@@ -314,15 +284,10 @@
     },
     {
       "path": "assets/data/world_history.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/world/export_world.py",
-      "check_cmd": [
-        "python",
-        "-I",
-        "tools/design/world/export_world.py",
-        "--check"
-      ],
-      "drift_reason": "Live world_history.json carries Phases A-D world-polish content merged directly into the file (2,014 people, 1,011 events, 1,851 cast_builds, 2,517 ties, 44 beasts, 9 clans). export_world.py --check fails against older design/world inputs and guards against overwrites.",
+      "check_cmd": null,
+      "retired_reason": "Permanent canonical SSOT. Live world_history.json carries Phases A-D world-polish content and ongoing cast/build updates merged directly into the file (2,014 people, 1,011 events, 1,851 cast_builds, 2,517 ties, 44 beasts, 9 clans). Do not run legacy export_world.py.",
       "guards": [
         {
           "kind": "min_len",
@@ -370,10 +335,10 @@
     },
     {
       "path": "assets/data/world_place_lore.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/world/export_place_lore.py",
       "check_cmd": null,
-      "drift_reason": "Live world_place_lore.json has 1,494 place entries updated in Phases A-D (including history fields on all 1,494 places and VI scrub). export_place_lore.py has no --check mode and blindly re-running it would overwrite all 1,494 entries.",
+      "retired_reason": "Permanent canonical SSOT. Live world_place_lore.json has 1,494 place entries updated directly in Phases A-D (history on all 1,494 places and VI scrub); legacy export_place_lore.py is permanently retired.",
       "guards": [
         {
           "kind": "min_len",
@@ -392,10 +357,10 @@
     },
     {
       "path": "assets/data/world_provinces.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/map/province_stats_v2.py",
       "check_cmd": null,
-      "drift_reason": "Live world_provinces.json has 705 provinces with Phases A-D lore (137 rewritten province lores, ~19.5k extra chars), seat updates, and VI scrub not backported into design/world/provinces-v2/. province_stats_v2.py has no --check mode and blindly re-running it would overwrite live province prose and stats.",
+      "retired_reason": "Permanent canonical SSOT. Live world_provinces.json carries 705 provinces with Phases A-D lore (137 rewritten province lores, ~19.5k extra chars), seat updates, VI scrub, and compact-leaf formatting; legacy province_stats_v2.py is permanently retired.",
       "guards": [
         {
           "kind": "min_len",
@@ -445,10 +410,10 @@
     },
     {
       "path": "assets/map/continent_11_provinces.json",
-      "status": "drifted",
+      "status": "ssot_retired_exporter",
       "exporter": "tools/design/map/province_stats_v2.py",
       "check_cmd": null,
-      "drift_reason": "Updated alongside world_provinces.json by province_stats_v2.py; formatted multi-line LF JSON with 705 named provinces and 1,770 border polylines. Blindly re-running province_stats_v2.py would re-minify the file and overwrite province names from stale design inputs.",
+      "retired_reason": "Permanent canonical SSOT paired with world_provinces.json; multi-line LF JSON with 705 named provinces and 1,770 border polylines. Legacy province_stats_v2.py is permanently retired.",
       "guards": [
         {
           "kind": "min_len",
