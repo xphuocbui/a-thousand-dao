@@ -9,7 +9,7 @@ changing, updating or debugging either copy.
 |---|---|---|
 | Entry file (always loaded) | `CLAUDE.md` | `AGENTS.md` + `GEMINI.md` |
 | Skills, agents, rules, docs, scripts | `.claude/` | `.agents/` |
-| Hooks | `.claude/settings.json` + `.claude/hooks/` (17 hooks) | `.agents/hooks.json` + `.agents/hooks/guard_shell.py` (one: blocks destructive shell commands) |
+| Hooks | `.claude/settings.json` + `.claude/hooks/` (17 hooks) | `.agents/hooks.json` + `.agents/hooks/guard_shell.py` (one: blocks destructive shell commands + direct `GdUnitCmdTool.gd` + bare `grep`/`egrep`/`fgrep`) |
 | Comes from | [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios), remote `template` | [Antigravity Game Studios](https://github.com/ammarsufyan/Antigravity-Game-Studios), remote `ag-studio`, a port of the same releases |
 | Version record | merge-base with `template/main` | `.agents/studio-upstream.json` |
 
@@ -40,9 +40,11 @@ Watch out for, in Antigravity:
 - Never run `/start` or `/setup-engine`: the project is set up; they rewrite `project.yaml` and `AGENTS.md`.
 - It reads Claude memory (`MEMORY.md`) but never writes it. Give standing rules in a Claude session.
 - No hook updates `active.md`. Ask for a checkpoint at the end of a long session.
-- Only destructive commands are hard-blocked (`git stash`, `git reset --hard`, `git clean -f`,
-  `git push --force`, `rm -rf`, `Remove-Item -Recurse`). Claude's other hooks (commit
-  message, registry, read size, assets) are written rules there, not enforced.
+- `guard_shell.py` hard-blocks destructive shell commands (`git stash`, `git reset --hard`,
+  `git clean -f`, `git push --force`, `rm -rf`, `Remove-Item -Recurse`, `rmdir /s`) plus
+  Antigravity-specific project guards (direct `GdUnitCmdTool.gd`, and bare
+  `grep`/`egrep`/`fgrep` including inside `bash -c`/`pwsh -Command`). Claude's other hooks
+  (commit message, registry, read size, assets) are written rules there, not enforced.
 - Folder `AGENTS.md` files (`design/`, `src/`, `docs/`, `studio-tests/`) are not auto-loaded
   from the repo root; their content is mostly repeated in the root file and `.agents/rules/`.
 
