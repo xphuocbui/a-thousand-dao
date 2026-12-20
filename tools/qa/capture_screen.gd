@@ -130,6 +130,41 @@ const GOD_TAB_MAP := {
 	"ripples": _GodModeDrawer.TAB_RIPPLES,
 }
 
+const CANONICAL_LENSES: Array[String] = [
+	"terrain",
+	"development",
+	"goods",
+	"economy_trade",
+	"diplomatic_war",
+	"world_happenings",
+	"sect_influence",
+	"realm_power",
+	"market_auctions",
+	"qi_danger",
+]
+
+const PROTOCOL_VERSION := 1
+const AUDIT_SCHEMA_VERSION := "ttd.layout_audit.v1"
+const AUDIT_SAMPLE_LIMIT := 10
+const STDIN_READ_SIZE := 4096
+const STDIN_CONTINUATION_MIN_BYTES := STDIN_READ_SIZE - 4
+const STDIN_INSTANT_MS := 5
+const STDIN_PROTOCOL_EOF_READS := 32
+
+var _audit_regexes_ready: bool = false
+var _re_missing_marker: RegEx = null
+var _re_raw_upper_key: RegEx = null
+var _re_l10n_dot_key: RegEx = null
+var _re_el_key: RegEx = null
+var _re_unsub_token: RegEx = null
+
+var _stdin_thread: Thread = null
+var _stdin_mutex := Mutex.new()
+var _stdin_wake := Semaphore.new()
+var _stdin_queue: Array[String] = []
+var _stdin_eof: bool = false
+var _stdin_stop: bool = false
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -166,6 +201,9 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 		"fight_at_ms": DEFAULT_FIGHT_AT_MS,
 		"extra_args": PackedStringArray(),
 		"log_path": "",
+		"audit_layout": true,
+		"fail_on_audit": false,
+		"stay_open": false,
 		"list_targets": false,
 		"dry_run": false,
 		"help": false,
@@ -262,6 +300,14 @@ func _parse_config(raw_args: PackedStringArray) -> Dictionary:
 				cfg["extra_args"] = extra_arr
 			"--log":
 				cfg["log_path"] = val.strip_edges()
+			"--audit-layout":
+				cfg["audit_layout"] = _parse_bool_flag(val, true)
+			"--no-audit":
+				cfg["audit_layout"] = false
+			"--fail-on-audit":
+				cfg["fail_on_audit"] = _parse_bool_flag(val, true)
+			"--stay-open":
+				cfg["stay_open"] = _parse_bool_flag(val, true)
 			_:
 				# Forward standard game flags (e.g. --cb, --dev-locales, --ui-scale=100) into MapScreen._args.
 				if tok.begins_with("--"):
@@ -443,6 +489,10 @@ func _print_help() -> void:
 	print("  --fight-at-ms=<float>    Fight replay seek time in ms for 'combat' target (default: 6000)")
 	print("  --extra-args=<flags>     Extra flags forwarded into MapScreen._args (e.g. '--cb --dev-locales')")
 	print("  --log=<path.jsonl>       Write structured JSONL run log (ttd.run_log.v1)")
+	print("  --audit-layout           Run deterministic layout/l10n audit on each shot (default: on)")
+	print("  --no-audit               Disable deterministic layout/l10n audit")
+	print("  --fail-on-audit          Exit 1 if any layout/l10n/blank-frame audit finding occurs")
+	print("  --stay-open              Persistent NDJSON driver reading commands from stdin (works windowed, headless, or --dry-run)")
 	print("  --list-targets           Print all supported target keys and exit 0 (headless-safe)")
 	print("  --dry-run                Validate args and emit planned captures as JSONL without rendering (headless-safe)")
 
@@ -504,16 +554,28 @@ func _settle_and_measure(wait_frames: int) -> Dictionary:
 	}
 
 
+## Computes a content-hashed test world cache path stable across git worktrees (`user://world_cache[_obs]_<seed>_<sha12>_r<0|1>.json`).
 func _compute_world_cache_path(seed_v: int, observer_mode: bool, ratings_off: bool) -> String:
 	var dir := DirAccess.open("res://assets/data")
 	if dir == null:
 		return ""
-	var sig: int = 0
-	for f in dir.get_files():
+	var files: PackedStringArray = dir.get_files()
+	files.sort()
+	var hc := HashingContext.new()
+	hc.start(HashingContext.HASH_SHA256)
+	for f in files:
 		if f.ends_with(".json"):
-			sig = hash(str(sig) + f + str(FileAccess.get_modified_time("res://assets/data/" + f)))
+			hc.update(("%s:%s\n" % [f, FileAccess.get_sha256("res://assets/data/" + f)]).to_utf8_buffer())
+	var digest12: String = hc.finish().hex_encode().substr(0, 12)
 	var prefix: String = "user://world_cache_obs" if observer_mode else "user://world_cache"
-	return "%s_%d_%x_r%d.json" % [prefix, seed_v, sig & 0xFFFFFFFF, 0 if ratings_off else 1]
+	return "%s_%d_%s_r%d.json" % [prefix, seed_v, digest12, 0 if ratings_off else 1]
+
+
+func _log_diag(cfg: Dictionary, msg: String) -> void:
+	if bool(cfg.get("stay_open", false)):
+		printerr(msg)
+	else:
+		print(msg)
 
 
 func _boot_session(gd: GameData, cfg: Dictionary, log: QaRunLog) -> GameSession:
@@ -544,7 +606,7 @@ func _boot_session(gd: GameData, cfg: Dictionary, log: QaRunLog) -> GameSession:
 					"observer": observer_mode,
 					"ratings_on": not ratings_off,
 				})
-				print("CAPTURE_SCREEN world loaded from cache: %s" % cache_path)
+				_log_diag(cfg, "CAPTURE_SCREEN world loaded from cache: %s" % cache_path)
 				return session
 
 	var boot_r: Dictionary = (
@@ -567,7 +629,7 @@ func _boot_session(gd: GameData, cfg: Dictionary, log: QaRunLog) -> GameSession:
 				JSON.stringify({"save": session.to_dict(false), "lines": boot_r.get("lines", [])})
 			)
 			fh.close()
-			print("CAPTURE_SCREEN world saved to cache: %s" % cache_path)
+			_log_diag(cfg, "CAPTURE_SCREEN world saved to cache: %s" % cache_path)
 
 	log.step("boot_world", "ok", Time.get_ticks_msec() - t0, {
 		"source": "fresh",
@@ -872,15 +934,479 @@ func _open_target_on_map_screen(
 	return {"ok": false, "reason": "unhandled target key '%s'" % key}
 
 
-func _capture_viewport_png(
-	out_dir: String,
-	filename: String,
-	wait_frames: int
-) -> Dictionary:
+func _parse_single_target(spec_raw: String, observer_mode: bool) -> Dictionary:
+	var spec: String = spec_raw.strip_edges()
+	if spec == "":
+		return {"ok": false, "error": "empty target specification"}
+	var colon: int = spec.find(":")
+	var raw_key: String = (spec.substr(0, colon) if colon > 0 else spec).strip_edges().to_lower()
+	var sub: String = (spec.substr(colon + 1) if colon > 0 else "").strip_edges().to_lower()
+	var canon_key: String = str(TARGET_ALIASES.get(raw_key, raw_key))
+	if not TARGET_CATALOG.has(canon_key):
+		return {
+			"ok": false,
+			"error": "unknown target '%s' (run --list-targets to see supported targets)" % spec,
+		}
+	if canon_key == "map" and sub != "" and not LENS_ALIASES.has(sub):
+		return {"ok": false, "error": "unknown map lens '%s' in target '%s'" % [sub, spec]}
+	if canon_key == "god_mode" and sub != "" and not GOD_TAB_MAP.has(sub):
+		return {
+			"ok": false,
+			"error": "unknown god_mode tab '%s' (valid: sculpt, weave, world, incarnate, ripples)" % sub,
+		}
+	if observer_mode and MORTAL_ONLY_TARGETS.has(canon_key):
+		return {
+			"ok": false,
+			"error": "mortal-only target '%s' is not available in observer mode" % spec,
+		}
+	if not observer_mode and OBSERVER_ONLY_TARGETS.has(canon_key):
+		return {
+			"ok": false,
+			"error": "observer-only target '%s' requires --observer mode" % spec,
+		}
+	return {
+		"ok": true,
+		"spec": {
+			"raw": spec,
+			"key": canon_key,
+			"sub": sub,
+		},
+	}
+
+
+func _ensure_audit_regexes() -> void:
+	if _audit_regexes_ready:
+		return
+	_audit_regexes_ready = true
+	_re_missing_marker = RegEx.new()
+	_re_missing_marker.compile("\\[MISSING:[^\\]]*\\]|\\bMISSING:[A-Za-z0-9_.\\-|]+")
+	_re_raw_upper_key = RegEx.new()
+	_re_raw_upper_key.compile("\\b(?:UI|EVT)_[A-Z0-9_]{2,}\\b")
+	_re_l10n_dot_key = RegEx.new()
+	_re_l10n_dot_key.compile("\\b(?:ui|err|a11y|tip)\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)+")
+	_re_el_key = RegEx.new()
+	_re_el_key.compile("(?<![A-Za-z0-9_])el:[a-z0-9_]+")
+	_re_unsub_token = RegEx.new()
+	_re_unsub_token.compile("\\{[a-zA-Z0-9_]+\\}")
+
+
+static func _empty_audit_dict() -> Dictionary:
+	return {
+		"clipped_labels": {"count": 0, "samples": []},
+		"offscreen_controls": {"count": 0, "samples": []},
+		"untranslated_keys": {"count": 0, "samples": []},
+		"overlapping_buttons": {"count": 0, "samples": []},
+		"blank_frame": false,
+		"finding_count": 0,
+	}
+
+
+static func _new_audit_totals() -> Dictionary:
+	return {
+		"shots_audited": 0,
+		"clipped_labels": 0,
+		"offscreen_controls": 0,
+		"untranslated_keys": 0,
+		"overlapping_buttons": 0,
+		"blank_frames": 0,
+		"finding_count": 0,
+	}
+
+
+static func _accumulate_audit_totals(totals: Dictionary, audit: Dictionary) -> void:
+	totals["shots_audited"] = int(totals.get("shots_audited", 0)) + 1
+	totals["clipped_labels"] = int(totals.get("clipped_labels", 0)) + int(Dictionary(audit.get("clipped_labels", {})).get("count", 0))
+	totals["offscreen_controls"] = int(totals.get("offscreen_controls", 0)) + int(Dictionary(audit.get("offscreen_controls", {})).get("count", 0))
+	totals["untranslated_keys"] = int(totals.get("untranslated_keys", 0)) + int(Dictionary(audit.get("untranslated_keys", {})).get("count", 0))
+	totals["overlapping_buttons"] = int(totals.get("overlapping_buttons", 0)) + int(Dictionary(audit.get("overlapping_buttons", {})).get("count", 0))
+	if bool(audit.get("blank_frame", false)):
+		totals["blank_frames"] = int(totals.get("blank_frames", 0)) + 1
+	totals["finding_count"] = int(totals.get("finding_count", 0)) + int(audit.get("finding_count", 0))
+
+
+static func _fmt_rect(r: Rect2) -> String:
+	return "[%.0f,%.0f,%.0fx%.0f]" % [r.position.x, r.position.y, r.size.x, r.size.y]
+
+
+static func _audit_node_path(n: Node, scope_root: Node) -> String:
+	var parts: Array[String] = []
+	var cur: Node = n
+	while cur != null and cur != scope_root:
+		parts.append("%s(%s)" % [cur.name, cur.get_class()])
+		cur = cur.get_parent()
+		if parts.size() >= 6:
+			break
+	parts.reverse()
+	return "/".join(parts) if not parts.is_empty() else str(n.name)
+
+
+static func _audit_collect_tip_strings(tip: Variant, out: Array[String]) -> void:
+	if tip is String:
+		var s: String = tip
+		if s != "":
+			out.append(s)
+	elif tip is Dictionary:
+		var d: Dictionary = tip as Dictionary
+		for k in ["title", "fact", "summary", "text", "body", "reason"]:
+			if d.has(k) and str(d[k]) != "":
+				out.append(str(d[k]))
+		if d.has("lines") and d["lines"] is Array:
+			for ln in Array(d["lines"]):
+				out.append(str(ln))
+	elif tip is Array:
+		for item in Array(tip):
+			_audit_collect_tip_strings(item, out)
+
+
+func _audit_scan_text(
+	txt: String,
+	node_label: String,
+	samples: Array,
+	seen: Dictionary,
+	count_box: Array[int]
+) -> void:
+	if txt.is_empty() or txt.strip_edges() == "":
+		return
+	var regexes: Array[RegEx] = [
+		_re_missing_marker,
+		_re_raw_upper_key,
+		_re_l10n_dot_key,
+		_re_el_key,
+		_re_unsub_token,
+	]
+	for rx in regexes:
+		if rx == null:
+			continue
+		var m: RegExMatch = rx.search(txt)
+		if m != null:
+			var tok: String = m.get_string(0)
+			var dedup: String = "%s|%s" % [node_label, tok]
+			if not seen.has(dedup):
+				seen[dedup] = true
+				count_box[0] += 1
+				if samples.size() < AUDIT_SAMPLE_LIMIT:
+					samples.append("%s (%s)" % [tok, node_label])
+
+
+static func _audit_layer_key(ctl: Control, scope: Node) -> String:
+	var cl_id: int = 0
+	var top_child: Node = ctl
+	var cur: Node = ctl
+	while cur != null and cur != scope:
+		if cur is CanvasLayer and cl_id == 0:
+			cl_id = cur.get_instance_id()
+		if cur.get_parent() == scope:
+			top_child = cur
+		cur = cur.get_parent()
+	return "%d:%d" % [cl_id, top_child.get_instance_id()]
+
+
+static func _is_ancestor_of(a: Node, b: Node) -> bool:
+	var cur: Node = b.get_parent()
+	while cur != null:
+		if cur == a:
+			return true
+		cur = cur.get_parent()
+	return false
+
+
+## Samples a deterministic 16x16 grid of pixels; returns true if the rendered image is uniform/blank.
+static func _check_blank_frame(img: Image) -> bool:
+	if img == null or img.is_empty():
+		return false
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	if w <= 0 or h <= 0:
+		return true
+	var min_r: float = 1.0
+	var max_r: float = 0.0
+	var min_g: float = 1.0
+	var max_g: float = 0.0
+	var min_b: float = 1.0
+	var max_b: float = 0.0
+	var min_a: float = 1.0
+	var max_a: float = 0.0
+	var steps: int = 16
+	for gy in steps:
+		var py: int = clampi(int((float(gy) + 0.5) * float(h) / float(steps)), 0, h - 1)
+		for gx in steps:
+			var px: int = clampi(int((float(gx) + 0.5) * float(w) / float(steps)), 0, w - 1)
+			var c: Color = img.get_pixel(px, py)
+			if c.r < min_r: min_r = c.r
+			if c.r > max_r: max_r = c.r
+			if c.g < min_g: min_g = c.g
+			if c.g > max_g: max_g = c.g
+			if c.b < min_b: min_b = c.b
+			if c.b > max_b: max_b = c.b
+			if c.a < min_a: min_a = c.a
+			if c.a > max_a: max_a = c.a
+	var spread: float = maxf(maxf(max_r - min_r, max_g - min_g), maxf(max_b - min_b, max_a - min_a))
+	return spread <= 0.008
+
+
+## Walks the visible Control tree under [param scope] and returns a deterministic layout/l10n audit dictionary.
+func _run_layout_audit(scope: Node, vp_size: Vector2i, img: Image = null) -> Dictionary:
+	_ensure_audit_regexes()
+	var audit: Dictionary = _empty_audit_dict()
+	var blank: bool = _check_blank_frame(img)
+	audit["blank_frame"] = blank
+
+	if scope == null or not is_instance_valid(scope):
+		audit["finding_count"] = 1 if blank else 0
+		return audit
+
+	var vp_rect := Rect2(Vector2.ZERO, Vector2(float(vp_size.x), float(vp_size.y)))
+	var clipped_samples: Array = []
+	var clipped_count: int = 0
+	var offscreen_samples: Array = []
+	var offscreen_count: int = 0
+	var untranslated_samples: Array = []
+	var untranslated_seen: Dictionary = {}
+	var untranslated_count_box: Array[int] = [0]
+	var overlap_samples: Array = []
+	var overlap_count: int = 0
+
+	var buttons_by_layer: Dictionary = {}
+
+	var stack_n: Array[Node] = [scope]
+	var stack_sc: Array[ScrollContainer] = [null]
+	var stack_cl: Array[Control] = [null]
+
+	while not stack_n.is_empty():
+		var n: Node = stack_n.pop_back()
+		var sc: ScrollContainer = stack_sc.pop_back()
+		var clip_c: Control = stack_cl.pop_back()
+		if n == null or not is_instance_valid(n):
+			continue
+		if n is CanvasLayer and not (n as CanvasLayer).visible:
+			continue
+
+		var child_sc: ScrollContainer = sc
+		var child_cl: Control = clip_c
+
+		if n is Control:
+			var ctl := n as Control
+			if not ctl.visible or not ctl.is_visible_in_tree():
+				continue
+
+			var node_lbl: String = ""
+
+			# 1. Untranslated keys / MISSING markers across text-bearing controls & tooltips.
+			if ctl is Label:
+				var ltxt: String = (ctl as Label).text
+				if not ltxt.is_empty():
+					node_lbl = _audit_node_path(ctl, scope)
+					_audit_scan_text(ltxt, node_lbl, untranslated_samples, untranslated_seen, untranslated_count_box)
+			elif ctl is RichTextLabel:
+				var rtxt: String = (ctl as RichTextLabel).get_parsed_text()
+				if not rtxt.is_empty():
+					node_lbl = _audit_node_path(ctl, scope)
+					_audit_scan_text(rtxt, node_lbl, untranslated_samples, untranslated_seen, untranslated_count_box)
+			elif ctl is Button:
+				var btxt: String = (ctl as Button).text
+				if not btxt.is_empty():
+					node_lbl = _audit_node_path(ctl, scope)
+					_audit_scan_text(btxt, node_lbl, untranslated_samples, untranslated_seen, untranslated_count_box)
+			elif ctl is LinkButton:
+				var lktxt: String = (ctl as LinkButton).text
+				if not lktxt.is_empty():
+					node_lbl = _audit_node_path(ctl, scope)
+					_audit_scan_text(lktxt, node_lbl, untranslated_samples, untranslated_seen, untranslated_count_box)
+			elif ctl is LineEdit:
+				var le := ctl as LineEdit
+				if not le.placeholder_text.is_empty() or not le.text.is_empty():
+					node_lbl = _audit_node_path(ctl, scope)
+					_audit_scan_text(le.placeholder_text, node_lbl + ".placeholder", untranslated_samples, untranslated_seen, untranslated_count_box)
+					_audit_scan_text(le.text, node_lbl + ".text", untranslated_samples, untranslated_seen, untranslated_count_box)
+
+			if ctl.has_meta(TooltipLayer.META):
+				var tip_strs: Array[String] = []
+				_audit_collect_tip_strings(ctl.get_meta(TooltipLayer.META), tip_strs)
+				if not tip_strs.is_empty():
+					if node_lbl == "":
+						node_lbl = _audit_node_path(ctl, scope)
+					for ts in tip_strs:
+						_audit_scan_text(ts, node_lbl + ".tooltip", untranslated_samples, untranslated_seen, untranslated_count_box)
+
+			# Geometry checks (skip invisible/faded-out and a11y live regions, matching crawl_ui.gd).
+			if ctl.modulate.a > 0.01 and ctl.name != "A11yLiveRegion":
+				var sz: Vector2 = ctl.size
+				var gr: Rect2 = ctl.get_global_rect()
+
+				# 2. Clipped labels.
+				if ctl is Label:
+					var lbl := ctl as Label
+					var trimmed: String = lbl.text.strip_edges()
+					if trimmed != "":
+						var is_clipped: bool = false
+						if sz.x <= 0.5 or sz.y <= 0.5:
+							is_clipped = true
+						elif (
+							lbl.autowrap_mode == TextServer.AUTOWRAP_OFF
+							and lbl.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING
+							and not lbl.text.contains("\n")
+						):
+							var h_scrollable: bool = (
+								sc != null
+								and sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+								and sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER
+							)
+							if not h_scrollable:
+								var font: Font = lbl.get_theme_font(&"font")
+								var fsize: int = lbl.get_theme_font_size(&"font_size")
+								if font != null and fsize > 0:
+									var tw: float = font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fsize).x
+									if tw > sz.x + 4.0:
+										is_clipped = true
+						elif lbl.max_lines_visible < 0 and lbl.get_line_count() > 0 and lbl.get_visible_line_count() < lbl.get_line_count():
+							var v_scrollable: bool = (
+								sc != null
+								and sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+								and sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER
+							)
+							if not v_scrollable:
+								is_clipped = true
+						if is_clipped:
+							clipped_count += 1
+							if clipped_samples.size() < AUDIT_SAMPLE_LIMIT:
+								if node_lbl == "":
+									node_lbl = _audit_node_path(ctl, scope)
+								clipped_samples.append({
+									"node": node_lbl,
+									"text": trimmed.substr(0, 80),
+									"rect": _fmt_rect(gr),
+								})
+
+				# 3. Offscreen controls (mirrors crawl_ui.gd viewport & disabled-scroll overflow checks).
+				if sz.x > 0.5 and sz.y > 0.5:
+					var is_offscreen: bool = false
+					if sc == null and clip_c == null:
+						if (
+							gr.position.x < vp_rect.position.x - 2.0
+							or gr.position.y < vp_rect.position.y - 2.0
+							or gr.end.x > vp_rect.end.x + 2.0
+							or gr.end.y > vp_rect.end.y + 2.0
+						):
+							is_offscreen = true
+					elif sc != null:
+						var sc_r: Rect2 = sc.get_global_rect()
+						var h_off: bool = (
+							sc.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
+							or sc.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER
+						)
+						var v_off: bool = (
+							sc.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
+							or sc.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER
+						)
+						if h_off and (gr.position.x < sc_r.position.x - 2.0 or gr.end.x > sc_r.end.x + 2.0):
+							is_offscreen = true
+						elif v_off and (gr.position.y < sc_r.position.y - 2.0 or gr.end.y > sc_r.end.y + 2.0):
+							is_offscreen = true
+					if is_offscreen:
+						offscreen_count += 1
+						if offscreen_samples.size() < AUDIT_SAMPLE_LIMIT:
+							if node_lbl == "":
+								node_lbl = _audit_node_path(ctl, scope)
+							offscreen_samples.append({
+								"node": node_lbl,
+								"rect": _fmt_rect(gr),
+							})
+
+				# 4. Collect visible interactive BaseButtons for overlap checks (grouped by top UI layer).
+				if (
+					ctl is BaseButton
+					and not (ctl as BaseButton).disabled
+					and ctl.mouse_filter != Control.MOUSE_FILTER_IGNORE
+					and sz.x > 0.5
+					and sz.y > 0.5
+				):
+					var eff_r: Rect2 = gr
+					if sc != null:
+						eff_r = eff_r.intersection(sc.get_global_rect())
+					if clip_c != null:
+						eff_r = eff_r.intersection(clip_c.get_global_rect())
+					eff_r = eff_r.intersection(vp_rect)
+					if eff_r.size.x > 2.0 and eff_r.size.y > 2.0:
+						var lkey: String = _audit_layer_key(ctl, scope)
+						if not buttons_by_layer.has(lkey):
+							buttons_by_layer[lkey] = []
+						if node_lbl == "":
+							node_lbl = _audit_node_path(ctl, scope)
+						(buttons_by_layer[lkey] as Array).append({
+							"node": ctl,
+							"label": node_lbl,
+							"rect": eff_r,
+						})
+
+			if ctl != scope:
+				if ctl is ScrollContainer:
+					child_sc = ctl as ScrollContainer
+				elif ctl.clip_contents and child_cl == null:
+					child_cl = ctl
+
+		for ch in n.get_children():
+			stack_n.append(ch)
+			stack_sc.append(child_sc)
+			stack_cl.append(child_cl)
+
+	# Pairwise overlap check within each UI layer.
+	for lkey in buttons_by_layer.keys():
+		var arr: Array = buttons_by_layer[lkey] as Array
+		var n_btn: int = arr.size()
+		for i in n_btn:
+			var ba: Dictionary = arr[i] as Dictionary
+			var na: Node = ba["node"] as Node
+			var ra: Rect2 = ba["rect"] as Rect2
+			for j in range(i + 1, n_btn):
+				var bb: Dictionary = arr[j] as Dictionary
+				var nb: Node = bb["node"] as Node
+				if _is_ancestor_of(na, nb) or _is_ancestor_of(nb, na):
+					continue
+				var rb: Rect2 = bb["rect"] as Rect2
+				var inter: Rect2 = ra.intersection(rb)
+				if inter.size.x > 2.0 and inter.size.y > 2.0:
+					overlap_count += 1
+					if overlap_samples.size() < AUDIT_SAMPLE_LIMIT:
+						overlap_samples.append({
+							"a": str(ba["label"]),
+							"b": str(bb["label"]),
+							"intersection": _fmt_rect(inter),
+						})
+
+	var untranslated_count: int = untranslated_count_box[0]
+	var total_findings: int = (
+		clipped_count
+		+ offscreen_count
+		+ untranslated_count
+		+ overlap_count
+		+ (1 if blank else 0)
+	)
+	audit["clipped_labels"] = {"count": clipped_count, "samples": clipped_samples}
+	audit["offscreen_controls"] = {"count": offscreen_count, "samples": offscreen_samples}
+	audit["untranslated_keys"] = {"count": untranslated_count, "samples": untranslated_samples}
+	audit["overlapping_buttons"] = {"count": overlap_count, "samples": overlap_samples}
+	audit["blank_frame"] = blank
+	audit["finding_count"] = total_findings
+	return audit
+
+
+func _write_audit_summary(out_dir: String, summary: Dictionary) -> String:
+	var rel_path: String = _shot_rel_path(out_dir, "audit-summary.json")
+	var abs_path: String = QaRunLog.resolve_path(rel_path)
+	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
+	var fh := FileAccess.open(abs_path, FileAccess.WRITE)
+	if fh == null:
+		printerr("CAPTURE_SCREEN_ERR failed to write audit summary '%s'" % abs_path)
+		return ""
+	var _ok: bool = fh.store_string(JSON.stringify(summary, "  ") + "\n")
+	fh.close()
+	return rel_path
+
+
+func _capture_viewport_png_to_path(rel_path: String, wait_frames: int) -> Dictionary:
 	var t0: int = Time.get_ticks_msec()
 	var timing: Dictionary = await _settle_and_measure(wait_frames)
 	await RenderingServer.frame_post_draw
-	var rel_path: String = _shot_rel_path(out_dir, filename)
 	var abs_path: String = QaRunLog.resolve_path(rel_path)
 	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
 	var tex: ViewportTexture = root.get_viewport().get_texture()
@@ -912,13 +1438,518 @@ func _capture_viewport_png(
 		"duration_ms": Time.get_ticks_msec() - t0,
 		"fps": float(timing["fps"]),
 		"frame_time_ms": float(timing["frame_time_ms"]),
+		"image": img,
 	}
+
+
+func _capture_viewport_png(
+	out_dir: String,
+	filename: String,
+	wait_frames: int
+) -> Dictionary:
+	return await _capture_viewport_png_to_path(_shot_rel_path(out_dir, filename), wait_frames)
+
+
+func _emit_protocol(payload: Dictionary) -> void:
+	print(JSON.stringify(payload))
+
+
+func _start_stdin_reader() -> void:
+	_stdin_mutex.lock()
+	_stdin_queue.clear()
+	_stdin_eof = false
+	_stdin_stop = false
+	_stdin_mutex.unlock()
+	_stdin_thread = Thread.new()
+	_stdin_thread.start(_stdin_reader_loop)
+
+
+func _stop_stdin_reader() -> void:
+	_stdin_mutex.lock()
+	_stdin_stop = true
+	_stdin_mutex.unlock()
+	_stdin_wake.post()
+	if _stdin_thread != null and _stdin_thread.is_started():
+		_stdin_thread.wait_to_finish()
+	_stdin_thread = null
+
+
+func _pop_stdin_line() -> Dictionary:
+	_stdin_mutex.lock()
+	var has_line: bool = not _stdin_queue.is_empty()
+	var line: String = str(_stdin_queue.pop_front()) if has_line else ""
+	var eof: bool = _stdin_eof
+	_stdin_mutex.unlock()
+	return {"has_line": has_line, "line": line, "eof": eof}
+
+
+## Background stdin reader using safe framing (`READ_SIZE - 4` continuation fix from `terminal_io.gd`).
+## Waits on `_stdin_wake` after queuing each line so `quit` terminates cleanly without blocking on a post-quit read.
+func _stdin_reader_loop() -> void:
+	var buf: String = ""
+	var eof: bool = false
+	var instant_empty_streak: int = 0
+	var continuing_line: bool = false
+	while true:
+		_stdin_mutex.lock()
+		var should_stop: bool = _stdin_stop
+		_stdin_mutex.unlock()
+		if should_stop:
+			return
+
+		var nl: int = buf.find("\n")
+		if nl != -1:
+			var line: String = buf.substr(0, nl).trim_suffix("\r")
+			buf = buf.substr(nl + 1)
+			_stdin_mutex.lock()
+			_stdin_queue.append(line)
+			_stdin_mutex.unlock()
+			_stdin_wake.wait()
+			continue
+
+		if eof:
+			if buf != "":
+				var rest: String = buf.trim_suffix("\r")
+				buf = ""
+				_stdin_mutex.lock()
+				_stdin_queue.append(rest)
+				_stdin_mutex.unlock()
+				_stdin_wake.wait()
+				continue
+			_stdin_mutex.lock()
+			_stdin_eof = true
+			_stdin_mutex.unlock()
+			return
+
+		var t0: int = Time.get_ticks_msec()
+		var chunk: String = OS.read_string_from_stdin(STDIN_READ_SIZE)
+		var instant: bool = (Time.get_ticks_msec() - t0) <= STDIN_INSTANT_MS
+		if chunk == "" and continuing_line:
+			continuing_line = false
+			instant_empty_streak = 0
+			buf += "\n"
+			continue
+		if chunk == "" and instant:
+			instant_empty_streak += 1
+			if instant_empty_streak >= STDIN_PROTOCOL_EOF_READS:
+				eof = true
+				continue
+			# Blank piped lines are meaningless in NDJSON; do not inject synthetic newlines into an empty buffer.
+			if buf != "":
+				buf += "\n"
+			continue
+		instant_empty_streak = 0
+		var chunk_bytes: int = chunk.to_utf8_buffer().size()
+		var is_cont: bool = not chunk.ends_with("\n") and chunk_bytes >= STDIN_CONTINUATION_MIN_BYTES
+		continuing_line = is_cont
+		buf += chunk + ("" if is_cont else "\n")
+
+
+func _advance_seasons_live(ms: Control, session: GameSession, count: int) -> Dictionary:
+	var n: int = maxi(0, count)
+	if session.is_observer_mode():
+		for _i in n:
+			session.observer_step("1x", {}, {})
+		ms._refresh()
+		ms._sync_observer_chrome()
+		ms._layout_observer_hud()
+	else:
+		for _i in n:
+			ms.turn.choose_cultivate()
+			var res: Dictionary = ms.turn.end_turn()
+			ms.turn.after_turn(res, str(GameQuery.player(session).get("location_id", "")))
+			if session.has_pending_event():
+				var ev: Dictionary = GameQuery.pending_event(session)
+				var choices: Array = Array(ev.get("choices", []))
+				var pick: int = 0
+				for ci in choices.size():
+					if bool(Advisor.choice_odds(session, ci).get("ok", false)):
+						pick = ci
+						break
+				session.run(session.choose.bind(pick))
+			if session.has_pending_mercy():
+				session.run(session.mercy.bind(0))
+		ms._refresh()
+	await _frames(3)
+	return {
+		"count": n,
+		"year": int(session.year),
+		"season": int(session.season),
+	}
+
+
+func _handle_stay_open_line(
+	raw_line: String,
+	state: Dictionary,
+	ms: Control,
+	session: GameSession,
+	cfg: Dictionary,
+	log: QaRunLog,
+	is_dry_run: bool,
+	is_headless: bool
+) -> bool:
+	var parsed: Variant = JSON.parse_string(raw_line)
+	if not (parsed is Dictionary):
+		_emit_protocol({
+			"type": "result",
+			"id": null,
+			"ok": false,
+			"error": "invalid_json: expected JSON object",
+		})
+		return true
+
+	var req: Dictionary = parsed as Dictionary
+	var req_id: Variant = req.get("id", null)
+	var cmd: String = str(req.get("cmd", "")).strip_edges().to_lower()
+	var vp_size: Vector2i = cfg["res"] as Vector2i
+
+	match cmd:
+		"quit", "exit":
+			var bye_msg: Dictionary = {"type": "bye", "ok": true}
+			if req_id != null:
+				bye_msg["id"] = req_id
+			_emit_protocol(bye_msg)
+			return false
+
+		"list_targets":
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"targets": TARGET_CATALOG.duplicate(),
+				"aliases": TARGET_ALIASES.duplicate(),
+				"lenses": CANONICAL_LENSES.duplicate(),
+			})
+			return true
+
+		"open_target":
+			var target_str: String = str(req.get("target", "")).strip_edges()
+			var obs_mode: bool = bool(state.get("observer", false))
+			var parsed_t: Dictionary = _parse_single_target(target_str, obs_mode)
+			if not bool(parsed_t.get("ok", false)):
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"error": str(parsed_t.get("error", "invalid target")),
+				})
+				return true
+			var td: Dictionary = parsed_t["spec"] as Dictionary
+			if is_dry_run:
+				state["current_target"] = str(td["raw"])
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": true,
+					"target": str(td["raw"]),
+					"key": str(td["key"]),
+					"sub": str(td["sub"]),
+					"dry_run": true,
+				})
+				return true
+			var open_res: Dictionary = await _open_target_on_map_screen(ms, session, td, cfg, log)
+			if not bool(open_res.get("ok", false)):
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"target": str(td["raw"]),
+					"error": str(open_res.get("reason", "failed to open target")),
+				})
+				return true
+			var wf: int = int(req.get("wait_frames", int(cfg["wait_frames"])))
+			await _frames(maxi(1, wf))
+			state["current_target"] = str(td["raw"])
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"target": str(td["raw"]),
+				"key": str(td["key"]),
+				"sub": str(td["sub"]),
+				"meta": Dictionary(open_res.get("meta", {})),
+			})
+			return true
+
+		"set_locale":
+			var loc_raw: String = str(req.get("locale", "")).strip_edges()
+			if loc_raw == "":
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"error": "set_locale requires non-empty 'locale'",
+				})
+				return true
+			var norm_loc: String = _normalize_locale(loc_raw)
+			if is_dry_run:
+				state["locale"] = norm_loc
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": true,
+					"locale": norm_loc,
+					"dry_run": true,
+				})
+				return true
+			var active_loc: String = norm_loc
+			if ms != null and ms.loc != null:
+				active_loc = ms.loc.set_locale(norm_loc)
+				await _frames(3)
+			state["locale"] = active_loc
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"locale": active_loc,
+			})
+			return true
+
+		"set_lens":
+			var lens_raw: String = str(req.get("lens", "")).strip_edges().to_lower()
+			if not LENS_ALIASES.has(lens_raw):
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"error": "unknown lens: '%s'" % lens_raw,
+				})
+				return true
+			var canon_lens: String = str(LENS_ALIASES[lens_raw])
+			var display_lens: String = canon_lens if canon_lens != "" else "terrain"
+			state["lens"] = display_lens
+			if is_dry_run:
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": true,
+					"lens": display_lens,
+					"dry_run": true,
+				})
+				return true
+			ms._set_province_mode(canon_lens)
+			ms._refresh()
+			await _frames(2)
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"lens": display_lens,
+			})
+			return true
+
+		"advance_seasons":
+			var cnt_v: Variant = req.get("count", 1)
+			var cnt: int = int(cnt_v)
+			if cnt < 0:
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"error": "advance_seasons count must be >= 0",
+				})
+				return true
+			if is_dry_run:
+				state["season_offset"] = int(state.get("season_offset", 0)) + cnt
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": true,
+					"count": cnt,
+					"season_offset": int(state["season_offset"]),
+					"dry_run": true,
+				})
+				return true
+			var adv: Dictionary = await _advance_seasons_live(ms, session, cnt)
+			state["season_offset"] = int(state.get("season_offset", 0)) + cnt
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"count": int(adv["count"]),
+				"year": int(adv["year"]),
+				"season": int(adv["season"]),
+				"season_offset": int(state["season_offset"]),
+			})
+			return true
+
+		"audit_layout":
+			var cur_t: String = str(state.get("current_target", "map"))
+			if is_dry_run:
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": true,
+					"target": cur_t,
+					"audit": _empty_audit_dict(),
+					"dry_run": true,
+				})
+				return true
+			var audit_d: Dictionary = _run_layout_audit(ms, vp_size, null)
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"target": cur_t,
+				"audit": audit_d,
+			})
+			return true
+
+		"screenshot":
+			var cur_target: String = str(state.get("current_target", "map"))
+			var shot_num: int = int(state.get("shot_seq", 0)) + 1
+			state["shot_seq"] = shot_num
+			var req_path: String = str(req.get("path", "")).strip_edges()
+			if req_path == "":
+				var slug: String = QaRunLog.sanitize_slug(cur_target, "shot")
+				req_path = _shot_rel_path(str(cfg["out"]), "%02d_%s.png" % [shot_num, slug])
+			if is_dry_run:
+				var dry_audit: Dictionary = _empty_audit_dict()
+				log.shot(cur_target, req_path, vp_size.x, vp_size.y, 0, -1.0, -1.0, "dry_run", {
+					"locale": str(state.get("locale", cfg["locale"])),
+					"mode": "observer" if bool(state.get("observer", false)) else "mortal",
+					"audit": dry_audit,
+				})
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": true,
+					"target": cur_target,
+					"path": req_path,
+					"width": vp_size.x,
+					"height": vp_size.y,
+					"audit": dry_audit,
+					"dry_run": true,
+				})
+				return true
+			if is_headless:
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"target": cur_target,
+					"error": "screenshots require a Vulkan window (headless --stay-open supports audit_layout only)",
+				})
+				return true
+			var swf: int = int(req.get("wait_frames", 2))
+			var do_audit: bool = bool(req.get("audit", bool(cfg["audit_layout"])))
+			var cap: Dictionary = await _capture_viewport_png_to_path(req_path, swf)
+			if not bool(cap.get("ok", false)):
+				var err_msg: String = str(cap.get("error", "capture failed"))
+				log.error(err_msg, {"target": cur_target})
+				_emit_protocol({
+					"type": "result",
+					"id": req_id,
+					"ok": false,
+					"target": cur_target,
+					"path": req_path,
+					"error": err_msg,
+				})
+				return true
+			var cap_img: Image = cap.get("image", null) as Image
+			var shot_audit: Dictionary = _run_layout_audit(ms, vp_size, cap_img) if do_audit else {}
+			var shot_meta: Dictionary = {
+				"locale": str(state.get("locale", cfg["locale"])),
+				"mode": "observer" if session.is_observer_mode() else "mortal",
+				"resolution": "%dx%d" % [vp_size.x, vp_size.y],
+			}
+			if do_audit:
+				shot_meta["audit"] = shot_audit
+			log.shot(
+				cur_target,
+				str(cap["rel_path"]),
+				int(cap["width"]),
+				int(cap["height"]),
+				int(cap["duration_ms"]),
+				float(cap["fps"]),
+				float(cap["frame_time_ms"]),
+				"pass",
+				shot_meta
+			)
+			var resp: Dictionary = {
+				"type": "result",
+				"id": req_id,
+				"ok": true,
+				"target": cur_target,
+				"path": str(cap["rel_path"]),
+				"abs_path": str(cap["abs_path"]),
+				"width": int(cap["width"]),
+				"height": int(cap["height"]),
+				"duration_ms": int(cap["duration_ms"]),
+				"fps": snappedf(float(cap["fps"]), 0.01),
+				"frame_time_ms": snappedf(float(cap["frame_time_ms"]), 0.01),
+			}
+			if do_audit:
+				resp["audit"] = shot_audit
+			_emit_protocol(resp)
+			return true
+
+		_:
+			_emit_protocol({
+				"type": "result",
+				"id": req_id,
+				"ok": false,
+				"error": "unknown_command: %s" % cmd,
+			})
+			return true
+
+
+func _run_stay_open_loop(
+	ms: Control,
+	session: GameSession,
+	cfg: Dictionary,
+	log: QaRunLog,
+	is_dry_run: bool,
+	is_headless: bool
+) -> void:
+	var vp_size: Vector2i = cfg["res"] as Vector2i
+	var state: Dictionary = {
+		"current_target": "observer" if bool(cfg["observer"]) else "map",
+		"locale": ms.loc.active_locale() if (ms != null and ms.loc != null) else str(cfg["locale"]),
+		"lens": str(cfg["lens"]) if str(cfg["lens"]) != "" else "terrain",
+		"observer": bool(cfg["observer"]),
+		"season_offset": 0,
+		"shot_seq": 0,
+	}
+	_start_stdin_reader()
+	_emit_protocol({
+		"type": "ready",
+		"protocol_version": PROTOCOL_VERSION,
+		"seed": int(cfg["seed"]),
+		"locale": str(state["locale"]),
+		"observer": bool(state["observer"]),
+		"resolution": "%dx%d" % [vp_size.x, vp_size.y],
+		"headless": is_headless,
+		"dry_run": is_dry_run,
+	})
+
+	while true:
+		var popped: Dictionary = _pop_stdin_line()
+		if bool(popped["has_line"]):
+			var raw_line: String = str(popped["line"]).strip_edges()
+			if raw_line == "":
+				_stdin_wake.post()
+				continue
+			var keep_going: bool = await _handle_stay_open_line(
+				raw_line, state, ms, session, cfg, log, is_dry_run, is_headless
+			)
+			if not keep_going:
+				break
+			_stdin_wake.post()
+			continue
+		if bool(popped["eof"]):
+			_emit_protocol({"type": "bye", "reason": "eof", "ok": true})
+			break
+		await process_frame
+
+	_stop_stdin_reader()
 
 
 func _run_dry_run(cfg: Dictionary, log: QaRunLog) -> void:
 	var vp_size: Vector2i = cfg["res"] as Vector2i
 	var targets: Array = cfg["targets"] as Array
 	var out_dir: String = str(cfg["out"])
+	var stay_open: bool = bool(cfg["stay_open"])
 	log.start({
 		"scene": str(cfg["scene"]),
 		"resolution": "%dx%d" % [vp_size.x, vp_size.y],
@@ -929,6 +1960,9 @@ func _run_dry_run(cfg: Dictionary, log: QaRunLog) -> void:
 		"ratings_on": bool(cfg["ratings_on"]),
 		"fresh_world": bool(cfg["fresh_world"]),
 		"animate": bool(cfg["animate"]),
+		"audit_layout": bool(cfg["audit_layout"]),
+		"fail_on_audit": bool(cfg["fail_on_audit"]),
+		"stay_open": stay_open,
 		"extra_args": Array(cfg["extra_args"]),
 		"out_dir": out_dir,
 		"dry_run": true,
@@ -937,6 +1971,12 @@ func _run_dry_run(cfg: Dictionary, log: QaRunLog) -> void:
 	var errors: Array = cfg["errors"] as Array
 	for err_msg in errors:
 		log.error(str(err_msg))
+
+	if stay_open and errors.is_empty():
+		await _run_stay_open_loop(null, null, cfg, log, true, true)
+		log.finish("dry_run", 0)
+		quit(0)
+		return
 
 	if errors.is_empty():
 		var idx: int = 1
@@ -971,6 +2011,7 @@ func _run_custom_scene(cfg: Dictionary, log: QaRunLog) -> void:
 	var vp_size: Vector2i = cfg["res"] as Vector2i
 	var out_dir: String = str(cfg["out"])
 	var wait_frames: int = int(cfg["wait_frames"])
+	var do_audit: bool = bool(cfg["audit_layout"])
 
 	var t_load: int = Time.get_ticks_msec()
 	var packed: PackedScene = load(scene_path) as PackedScene
@@ -994,12 +2035,25 @@ func _run_custom_scene(cfg: Dictionary, log: QaRunLog) -> void:
 	log.step("load_scene", "ok", Time.get_ticks_msec() - t_load, {"scene": scene_path})
 
 	var targets: Array = cfg["targets"] as Array
+	var audit_shots: Array[Dictionary] = []
+	var audit_totals: Dictionary = _new_audit_totals()
 	var idx: int = 1
 	for td_v in targets:
 		var td: Dictionary = td_v as Dictionary
 		var fname: String = _shot_filename(idx, td, cfg)
 		var cap: Dictionary = await _capture_viewport_png(out_dir, fname, wait_frames)
 		if bool(cap.get("ok", false)):
+			var meta: Dictionary = {"scene": scene_path, "locale": str(cfg["locale"]), "mode": "scene"}
+			if do_audit:
+				var cap_img: Image = cap.get("image", null) as Image
+				var shot_audit: Dictionary = _run_layout_audit(inst, vp_size, cap_img)
+				meta["audit"] = shot_audit
+				_accumulate_audit_totals(audit_totals, shot_audit)
+				audit_shots.append({
+					"target": str(td["raw"]),
+					"path": str(cap["rel_path"]),
+					"audit": shot_audit,
+				})
 			log.shot(
 				str(td["raw"]),
 				str(cap["rel_path"]),
@@ -1009,7 +2063,7 @@ func _run_custom_scene(cfg: Dictionary, log: QaRunLog) -> void:
 				float(cap["fps"]),
 				float(cap["frame_time_ms"]),
 				"pass",
-				{"scene": scene_path, "locale": str(cfg["locale"]), "mode": "scene"}
+				meta
 			)
 			print("CAPTURE_SHOT %s -> %s (%dx%d, %d ms)" % [
 				str(td["raw"]), str(cap["abs_path"]), int(cap["width"]), int(cap["height"]), int(cap["duration_ms"])
@@ -1020,13 +2074,34 @@ func _run_custom_scene(cfg: Dictionary, log: QaRunLog) -> void:
 			log.shot(str(td["raw"]), str(cap.get("rel_path", "")), 0, 0, int(cap.get("duration_ms", 0)), -1.0, -1.0, "fail")
 		idx += 1
 
+	var finish_extra: Dictionary = {}
+	if do_audit and not audit_shots.is_empty():
+		var total_findings: int = int(audit_totals.get("finding_count", 0))
+		var summary_rel: String = _write_audit_summary(out_dir, {
+			"schema": AUDIT_SCHEMA_VERSION,
+			"run_id": log.run_id,
+			"scene": scene_path,
+			"locale": str(cfg["locale"]),
+			"resolution": "%dx%d" % [vp_size.x, vp_size.y],
+			"mode": "scene",
+			"shots": audit_shots,
+			"totals": audit_totals,
+			"ok": total_findings == 0,
+		})
+		if summary_rel != "":
+			finish_extra["audit_summary"] = summary_rel
+		finish_extra["audit_totals"] = audit_totals
+		log.metric("audit_findings", total_findings)
+		if bool(cfg["fail_on_audit"]) and total_findings > 0:
+			log.error("layout audit failed with %d finding(s)" % total_findings, {"totals": audit_totals})
+
 	if is_instance_valid(inst):
 		if inst.get_parent() != null:
 			inst.get_parent().remove_child(inst)
 		inst.free()
 	WindowUiHelpers.force_instant_motion = false
 	var exit_code: int = 0 if (log.error_count == 0 and log.failed_shot_count == 0) else 1
-	log.finish("pass" if exit_code == 0 else "fail", exit_code)
+	log.finish("pass" if exit_code == 0 else "fail", exit_code, finish_extra)
 	quit(exit_code)
 
 
@@ -1051,16 +2126,20 @@ func _run() -> void:
 		return
 
 	var is_dry_run: bool = bool(cfg["dry_run"])
-	var log := QaRunLog.new("capture_screen", str(cfg["log_path"]), is_dry_run, "", is_dry_run)
+	var stay_open: bool = bool(cfg["stay_open"])
+	var echo_log_stdout: bool = is_dry_run and not stay_open
+	var log := QaRunLog.new("capture_screen", str(cfg["log_path"]), echo_log_stdout, "", is_dry_run)
 
 	if is_dry_run:
-		_run_dry_run(cfg, log)
+		await _run_dry_run(cfg, log)
 		return
 
 	var vp_size: Vector2i = cfg["res"] as Vector2i
 	var out_dir: String = str(cfg["out"])
 	var locale_code: String = str(cfg["locale"])
 	var wait_frames: int = int(cfg["wait_frames"])
+	var do_audit: bool = bool(cfg["audit_layout"])
+	var is_headless: bool = DisplayServer.get_name() == "headless" or OS.has_feature("headless")
 
 	log.start({
 		"scene": str(cfg["scene"]),
@@ -1073,6 +2152,9 @@ func _run() -> void:
 		"fresh_world": bool(cfg["fresh_world"]),
 		"reduced_motion": bool(cfg["reduced_motion"]),
 		"animate": bool(cfg["animate"]),
+		"audit_layout": do_audit,
+		"fail_on_audit": bool(cfg["fail_on_audit"]),
+		"stay_open": stay_open,
 		"extra_args": Array(cfg["extra_args"]),
 		"out_dir": out_dir,
 	})
@@ -1086,11 +2168,12 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Guard against --headless dummy renderer for live captures (memory/batch-test-windows.md).
-	if DisplayServer.get_name() == "headless" or OS.has_feature("headless"):
+	# Guard against --headless dummy renderer for non-stay-open live captures (memory/batch-test-windows.md).
+	# `--stay-open` is allowed under --headless for state/layout auditing (screenshot commands still require Vulkan).
+	if is_headless and not stay_open:
 		var msg: String = (
 			"live screenshots require a Vulkan window (omit --headless and pass --windowed --resolution %dx%d); "
-			+ "use --list-targets or --dry-run under --headless"
+			+ "use --list-targets, --dry-run, or --stay-open under --headless"
 		) % [vp_size.x, vp_size.y]
 		printerr("CAPTURE_SCREEN_ERR %s" % msg)
 		log.error(msg)
@@ -1197,63 +2280,100 @@ func _run() -> void:
 	if ms._tips != null:
 		ms._tips.close_all()
 
-	var targets: Array = cfg["targets"] as Array
-	var shot_idx: int = 1
-	for td_v in targets:
-		var td: Dictionary = td_v as Dictionary
-		var target_raw: String = str(td["raw"])
-		var t_shot: int = Time.get_ticks_msec()
-		var open_res: Dictionary = await _open_target_on_map_screen(ms, session, td, cfg, log)
-		if not bool(open_res.get("ok", false)):
-			var reason: String = str(open_res.get("reason", "failed to open target"))
-			var is_skip: bool = bool(open_res.get("skip", false))
-			if is_skip:
-				log.shot(target_raw, "", 0, 0, Time.get_ticks_msec() - t_shot, -1.0, -1.0, "skip", {"reason": reason})
-			else:
-				printerr("CAPTURE_SCREEN_ERR target '%s': %s" % [target_raw, reason])
-				log.error("target '%s': %s" % [target_raw, reason], {"target": target_raw})
-				log.shot(target_raw, "", 0, 0, Time.get_ticks_msec() - t_shot, -1.0, -1.0, "fail", {"reason": reason})
-			shot_idx += 1
-			continue
+	var finish_extra: Dictionary = {}
+	if stay_open:
+		await _run_stay_open_loop(ms, session, cfg, log, false, is_headless)
+	else:
+		var targets: Array = cfg["targets"] as Array
+		var audit_shots: Array[Dictionary] = []
+		var audit_totals: Dictionary = _new_audit_totals()
+		var shot_idx: int = 1
+		for td_v in targets:
+			var td: Dictionary = td_v as Dictionary
+			var target_raw: String = str(td["raw"])
+			var t_shot: int = Time.get_ticks_msec()
+			var open_res: Dictionary = await _open_target_on_map_screen(ms, session, td, cfg, log)
+			if not bool(open_res.get("ok", false)):
+				var reason: String = str(open_res.get("reason", "failed to open target"))
+				var is_skip: bool = bool(open_res.get("skip", false))
+				if is_skip:
+					log.shot(target_raw, "", 0, 0, Time.get_ticks_msec() - t_shot, -1.0, -1.0, "skip", {"reason": reason})
+				else:
+					printerr("CAPTURE_SCREEN_ERR target '%s': %s" % [target_raw, reason])
+					log.error("target '%s': %s" % [target_raw, reason], {"target": target_raw})
+					log.shot(target_raw, "", 0, 0, Time.get_ticks_msec() - t_shot, -1.0, -1.0, "fail", {"reason": reason})
+				shot_idx += 1
+				continue
 
-		var fname: String = _shot_filename(shot_idx, td, cfg)
-		var cap: Dictionary = await _capture_viewport_png(out_dir, fname, wait_frames)
-		var extra_meta: Dictionary = Dictionary(open_res.get("meta", {})).duplicate(true)
-		extra_meta["locale"] = ms.loc.active_locale() if ms.loc != null else locale_code
-		extra_meta["mode"] = "observer" if session.is_observer_mode() else "mortal"
-		extra_meta["resolution"] = "%dx%d" % [vp_size.x, vp_size.y]
+			var fname: String = _shot_filename(shot_idx, td, cfg)
+			var cap: Dictionary = await _capture_viewport_png(out_dir, fname, wait_frames)
+			var extra_meta: Dictionary = Dictionary(open_res.get("meta", {})).duplicate(true)
+			extra_meta["locale"] = ms.loc.active_locale() if ms.loc != null else locale_code
+			extra_meta["mode"] = "observer" if session.is_observer_mode() else "mortal"
+			extra_meta["resolution"] = "%dx%d" % [vp_size.x, vp_size.y]
 
-		if bool(cap.get("ok", false)):
-			log.shot(
-				target_raw,
-				str(cap["rel_path"]),
-				int(cap["width"]),
-				int(cap["height"]),
-				Time.get_ticks_msec() - t_shot,
-				float(cap["fps"]),
-				float(cap["frame_time_ms"]),
-				"pass",
-				extra_meta
-			)
-			print(
-				"CAPTURE_SHOT [%d/%d] %s -> %s (%dx%d, %.1f fps, %d ms)"
-				% [
-					shot_idx,
-					targets.size(),
+			if bool(cap.get("ok", false)):
+				if do_audit:
+					var cap_img: Image = cap.get("image", null) as Image
+					var shot_audit: Dictionary = _run_layout_audit(ms, vp_size, cap_img)
+					extra_meta["audit"] = shot_audit
+					_accumulate_audit_totals(audit_totals, shot_audit)
+					audit_shots.append({
+						"target": target_raw,
+						"path": str(cap["rel_path"]),
+						"audit": shot_audit,
+					})
+				log.shot(
 					target_raw,
-					str(cap["abs_path"]),
+					str(cap["rel_path"]),
 					int(cap["width"]),
 					int(cap["height"]),
-					float(cap["fps"]),
 					Time.get_ticks_msec() - t_shot,
-				]
-			)
-		else:
-			var cap_err: String = str(cap.get("error", "capture failed"))
-			printerr("CAPTURE_SCREEN_ERR shot '%s': %s" % [target_raw, cap_err])
-			log.error(cap_err, {"target": target_raw})
-			log.shot(target_raw, str(cap.get("rel_path", "")), 0, 0, Time.get_ticks_msec() - t_shot, -1.0, -1.0, "fail", extra_meta)
-		shot_idx += 1
+					float(cap["fps"]),
+					float(cap["frame_time_ms"]),
+					"pass",
+					extra_meta
+				)
+				print(
+					"CAPTURE_SHOT [%d/%d] %s -> %s (%dx%d, %.1f fps, %d ms)"
+					% [
+						shot_idx,
+						targets.size(),
+						target_raw,
+						str(cap["abs_path"]),
+						int(cap["width"]),
+						int(cap["height"]),
+						float(cap["fps"]),
+						Time.get_ticks_msec() - t_shot,
+					]
+				)
+			else:
+				var cap_err: String = str(cap.get("error", "capture failed"))
+				printerr("CAPTURE_SCREEN_ERR shot '%s': %s" % [target_raw, cap_err])
+				log.error(cap_err, {"target": target_raw})
+				log.shot(target_raw, str(cap.get("rel_path", "")), 0, 0, Time.get_ticks_msec() - t_shot, -1.0, -1.0, "fail", extra_meta)
+			shot_idx += 1
+
+		if do_audit and not audit_shots.is_empty():
+			var total_findings: int = int(audit_totals.get("finding_count", 0))
+			var summary_rel: String = _write_audit_summary(out_dir, {
+				"schema": AUDIT_SCHEMA_VERSION,
+				"run_id": log.run_id,
+				"scene": DEFAULT_SCENE_PATH,
+				"locale": ms.loc.active_locale() if ms.loc != null else locale_code,
+				"resolution": "%dx%d" % [vp_size.x, vp_size.y],
+				"seed": int(cfg["seed"]),
+				"mode": "observer" if session.is_observer_mode() else "mortal",
+				"shots": audit_shots,
+				"totals": audit_totals,
+				"ok": total_findings == 0,
+			})
+			if summary_rel != "":
+				finish_extra["audit_summary"] = summary_rel
+			finish_extra["audit_totals"] = audit_totals
+			log.metric("audit_findings", total_findings)
+			if bool(cfg["fail_on_audit"]) and total_findings > 0:
+				log.error("layout audit failed with %d finding(s)" % total_findings, {"totals": audit_totals})
 
 	# Clean teardown (stop observer clock, join TurnController, free MapScreen, shutdown session).
 	if ms.turn != null:
@@ -1269,8 +2389,9 @@ func _run() -> void:
 	await _frames(2)
 
 	var exit_code: int = 0 if (log.error_count == 0 and log.failed_shot_count == 0) else 1
-	log.finish("pass" if exit_code == 0 else "fail", exit_code)
-	print(
+	log.finish("pass" if exit_code == 0 else "fail", exit_code, finish_extra)
+	_log_diag(
+		cfg,
 		"CAPTURE_SCREEN_DONE shots=%d failed=%d warnings=%d errors=%d"
 		% [log.shot_count, log.failed_shot_count, log.warning_count, log.error_count]
 	)

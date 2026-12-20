@@ -1215,19 +1215,19 @@ func _ratings_off() -> bool:
 	return (_args.has("--demo") or _arg_value("--shot-and-quit", "") != "") and not _args.has("--ratings-on")
 
 
-## The test world cache for [param seed_v]: user://world_cache_<seed>_<data signature>.json, where the signature changes
-## whenever a data file under res://assets/data changes; "" outside test runs (a real game always generates).
+## Content-hashed test world cache (`user://world_cache_<seed>_<sha12>_r<0|1>.json`), stable across git worktrees.
 func _world_cache_path(seed_v: int) -> String:
-	if not (_args.has("--demo") or _args.has("--world-cache") or _arg_value("--shot-and-quit", "") != ""):
-		return ""
+	if not (_args.has("--demo") or _args.has("--world-cache") or _arg_value("--shot-and-quit", "") != ""): return ""
 	var dir := DirAccess.open("res://assets/data")
-	if dir == null:
-		return ""
-	var sig: int = 0
-	for f in dir.get_files():
+	if dir == null: return ""
+	var files: PackedStringArray = dir.get_files()
+	files.sort()
+	var hc := HashingContext.new()
+	hc.start(HashingContext.HASH_SHA256)
+	for f in files:
 		if f.ends_with(".json"):
-			sig = hash(str(sig) + f + str(FileAccess.get_modified_time("res://assets/data/" + f)))
-	return "user://world_cache_%d_%x_r%d.json" % [seed_v, sig & 0xFFFFFFFF, 0 if _ratings_off() else 1]
+			hc.update(("%s:%s\n" % [f, FileAccess.get_sha256("res://assets/data/" + f)]).to_utf8_buffer())
+	return "user://world_cache_%d_%s_r%d.json" % [seed_v, hc.finish().hex_encode().substr(0, 12), 0 if _ratings_off() else 1]
 
 
 func _process(delta: float) -> void:

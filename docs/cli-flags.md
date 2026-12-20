@@ -10,7 +10,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
   -s res://src/debug_terminal/terminal_main.gd -- --json --no-llm --commands "new quick Hero 42; status"
 ```
 
-- **Total custom flags**: 195
+- **Total custom flags**: 198
 - **Source files parsing flags**: 50
 - **Verify freshness**: `python -I tools/qa/export_cli_flags.py --check`
 - **Regenerate**: `python -I tools/qa/export_cli_flags.py --write`
@@ -21,7 +21,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 |---|---:|
 | [Debug Terminal](#debug-terminal) | 14 |
 | [Runtime, World, Seed & Locale](#runtime-world-seed--locale) | 28 |
-| [Screenshot & UI Capture](#screenshot--ui-capture) | 78 |
+| [Screenshot & UI Capture](#screenshot--ui-capture) | 81 |
 | [Native Backend & Performance](#native-backend--performance) | 42 |
 | [Balance, Autoplay & Simulation](#balance-autoplay--simulation) | 22 |
 | [QA, Fuzzing & Soak Harness](#qa-fuzzing--soak-harness) | 11 |
@@ -43,7 +43,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--no-llm` | `--no-llm` | — | `src/debug_terminal/terminal_main.gd:74` (`run`) | — |
 | `--repl` | `--repl` | — | `src/debug_terminal/terminal_main.gd:14` (`run`) | Keep reading newline-delimited commands (plain or JSON) from stdin on one live world until quit/EOF. |
 | `--set` | `--set=<val>` / `--set <val>` | — | `src/debug_terminal/terminal_main.gd:33` (`run`) | — |
-| `--stay-open` | `--stay-open` | — | `src/debug_terminal/terminal_main.gd:14` (`run`) | Keep reading newline-delimited commands (plain or JSON) from stdin on one live world until quit/EOF. |
+| `--stay-open` | `--stay-open` | — | `src/debug_terminal/terminal_main.gd:14` (`run`)<br>`tools/qa/capture_screen.gd:309` (`_parse_config`) | Keep reading newline-delimited commands (plain or JSON) from stdin on one live world until quit/EOF. |
 
 ## Runtime, World, Seed & Locale
 
@@ -57,7 +57,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--debug-console` | `--debug-console` | — | `src/ui/greybox/map_screen.gd:2787` (`_build_layout`) | — |
 | `--demo` | `--demo` | — | `src/gameplay/meta/achievement_store.gd:37` (`is_test_run_args`)<br>`src/gameplay/meta/observer_journal_store.gd:120` (`is_test_run_args`)<br>`src/ui/greybox/map_screen.gd:840` (`_complete_cold_boot`) | plays a fixed script (sheet, seasons, events, a journey, region zoom and bubbles) and saves a screenshot at each step to |
 | `--dev-locales` | `--dev-locales` | — | `src/ui/greybox/map_screen.gd:8461` (`_setup_windows`) | — |
-| `--fresh-world` | `--fresh-world` | — | `src/ui/greybox/map_screen.gd:1170` (`_new_game`)<br>`tools/qa/capture_screen.gd:247` (`_parse_config`) | — |
+| `--fresh-world` | `--fresh-world` | — | `src/ui/greybox/map_screen.gd:1170` (`_new_game`)<br>`tools/qa/capture_screen.gd:285` (`_parse_config`) | — |
 | `--locale` | `--locale=<val>` / `--locale <val>` | `""`, `"en"` | `src/ui/greybox/map_screen.gd:8459` (`_setup_windows`)<br>`tools/qa/capture_emergent_arcs_evidence.gd:126` (`_run`)<br>`tools/qa/capture_god_mode_live.gd:468` (`_run`)<br>`tools/qa/capture_observer_phase1_qa.gd:205` (`_run`)<br>+3 more | — |
 | `--no-formation-diagram` | `--no-formation-diagram` | — | `src/ui/greybox/map_screen.gd:10944` (`_apply_settings`) | — |
 | `--no-title` | `--no-title` | — | `src/ui/greybox/map_screen.gd:857` (`_should_open_title_on_boot`) | — |
@@ -66,8 +66,8 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--pan-bench` | `--pan-bench <val>` | `"0"` | `src/ui/greybox/map_screen.gd:859` (`_should_open_title_on_boot`)<br>`src/ui/greybox/map_shot_harness.gd:434` (`run`) | — |
 | `--px` | `--px=<val>` / `--px <val>` | `"24"` | `tools/asset-pipeline/map/terrain/render_guide.gd:21` (`_init`) | — |
 | `--quit-on-error` | `--quit-on-error` | — | `src/ui/greybox/map_screen.gd:768` (`_complete_cold_boot`) | — |
-| `--ratings-off` | `--ratings-off` | — | `src/ui/greybox/map_screen.gd:1213` (`_ratings_off`)<br>`tools/qa/capture_screen.gd:245` (`_parse_config`) | — |
-| `--ratings-on` | `--ratings-on` | — | `src/ui/greybox/map_screen.gd:1215` (`_ratings_off`)<br>`tools/qa/capture_screen.gd:243` (`_parse_config`) | — |
+| `--ratings-off` | `--ratings-off` | — | `src/ui/greybox/map_screen.gd:1213` (`_ratings_off`)<br>`tools/qa/capture_screen.gd:283` (`_parse_config`) | — |
+| `--ratings-on` | `--ratings-on` | — | `src/ui/greybox/map_screen.gd:1215` (`_ratings_off`)<br>`tools/qa/capture_screen.gd:281` (`_parse_config`) | — |
 | `--seed` | `--seed=<val>` / `--seed <val>` | `""`, `"101"`, `"101,202,303,404,505,606"`, `"11"`, `"19"`, `101`, `7` | `src/debug_terminal/terminal_main.gd:138` (`_parse_seed_arg`)<br>`src/ui/greybox/map_screen.gd:836` (`_complete_cold_boot`)<br>`tests/performance/combat/ratings_world_run.gd:24` (`_ready`)<br>`tests/performance/world/century_bulk_bench.gd:533` (`_parse_args`)<br>+14 more | — |
 | `--shot-dir` | `--shot-dir <val>` | `"user://hud-greybox"` | `src/ui/greybox/map_screen.gd:13469` (`_run_demo`) | — |
 | `--show-dev-hud` | `--show-dev-hud` | — | `src/ui/greybox/map_screen.gd:10643` (`_show_dev_hud`) | — |
@@ -75,7 +75,7 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--ui-scale` | `--ui-scale=<val>` / `--ui-scale <val>` | `""`, `"100"` | `src/ui/greybox/map_screen.gd:734` (`_ready`)<br>`src/ui/windows/game_menu.gd:3035` (`_cli_ui_scale_pct`) | — |
 | `--windowed` | `--windowed <val>` | — | `src/ui/greybox/map_screen.gd:10978` (`resolve_window_mode`) | — |
 | `--windowed-run` | `--windowed-run` | — | `src/gameplay/meta/achievement_store.gd:37` (`is_test_run_args`)<br>`src/gameplay/meta/observer_journal_store.gd:120` (`is_test_run_args`)<br>`src/ui/greybox/map_screen.gd:1126` (`_is_test_run`) | — |
-| `--world-cache` | `--world-cache` | — | `src/ui/greybox/map_screen.gd:1221` (`_world_cache_path`) | — |
+| `--world-cache` | `--world-cache` | — | `src/ui/greybox/map_screen.gd:1220` (`_world_cache_path`) | — |
 | `--world-ticker-profile` | `--world-ticker-profile` | — | `src/app/bootstrap.gd:10` | User flag (`-- --world-ticker-profile`) enabling headless release-export ADR-0014 profiling. |
 
 ## Screenshot & UI Capture
@@ -84,7 +84,8 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 |---|---|---|---|---|
 | `--abode-fixture` | `--abode-fixture` | — | `src/ui/greybox/map_shot_harness.gd:330` (`run`) | — |
 | `--alive-at` | `--alive-at <val>` | `""`, `"0"` | `src/ui/greybox/map_shot_harness.gd:570` (`_run_multi_shots`) | — |
-| `--animate` | `--animate` | — | `tools/qa/capture_screen.gd:251` (`_parse_config`) | — |
+| `--animate` | `--animate` | — | `tools/qa/capture_screen.gd:289` (`_parse_config`) | — |
+| `--audit-layout` | `--audit-layout` | — | `tools/qa/capture_screen.gd:303` (`_parse_config`) | — |
 | `--batch-fixtures` | `--batch-fixtures <val>` | `""` | `src/ui/greybox/map_shot_harness.gd:378` (`run`) | — |
 | `--cb` | `--cb` | — | `src/ui/greybox/map_screen.gd:10951` (`_apply_settings`)<br>`src/ui/greybox/map_shot_harness.gd:425` (`run`) | — |
 | `--codex-fixture` | `--codex-fixture <val>` | `""` | `src/ui/greybox/map_shot_harness.gd:344` (`run`) | — |
@@ -93,26 +94,28 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--dao-do-plan` | `--dao-do-plan` | — | `src/ui/greybox/map_shot_harness.gd:239` (`run`) | — |
 | `--dao-do-polish` | `--dao-do-polish` | — | `src/ui/greybox/map_shot_harness.gd:271` (`run`) | — |
 | `--dao-do-side-trees` | `--dao-do-side-trees` | — | `src/ui/greybox/map_shot_harness.gd:247` (`run`) | — |
-| `--dry-run` | `--dry-run` | — | `tools/qa/capture_screen.gd:213` (`_parse_config`) | — |
+| `--dry-run` | `--dry-run` | — | `tools/qa/capture_screen.gd:251` (`_parse_config`) | — |
 | `--event-fixture` | `--event-fixture` | — | `src/ui/greybox/map_shot_harness.gd:72` (`run`) | — |
-| `--extra-args` | `--extra-args=<val>` / `--extra-args <val>` | — | `tools/qa/capture_screen.gd:198` (`_parse_config`) | — |
-| `--fight-at-ms` | `--fight-at-ms=<val>` / `--fight-at-ms <val>` | `"6000"` | `src/ui/greybox/map_shot_harness.gd:413` (`run`)<br>`tools/qa/capture_screen.gd:253` (`_parse_config`) | — |
+| `--extra-args` | `--extra-args=<val>` / `--extra-args <val>` | — | `tools/qa/capture_screen.gd:236` (`_parse_config`) | — |
+| `--fail-on-audit` | `--fail-on-audit` | — | `tools/qa/capture_screen.gd:307` (`_parse_config`) | — |
+| `--fight-at-ms` | `--fight-at-ms=<val>` / `--fight-at-ms <val>` | `"6000"` | `src/ui/greybox/map_shot_harness.gd:413` (`run`)<br>`tools/qa/capture_screen.gd:291` (`_parse_config`) | — |
 | `--fight-only` | `--fight-only` | — | `tools/qa/capture_trade_goods_combat_qa.gd:32` (`_is_fight_only`) | — |
 | `--formation` | `--formation <val>` | `"luong_nghi"` | `src/ui/greybox/map_shot_harness.gd:389` (`run`) | — |
 | `--formation-gallery` | `--formation-gallery` | — | `src/ui/greybox/map_shot_harness.gd:392` (`run`) | — |
 | `--formations-fixture` | `--formations-fixture` | — | `src/ui/greybox/map_shot_harness.gd:386` (`run`) | — |
-| `--help` | `--help` | — | `tools/qa/capture_screen.gd:209` (`_parse_config`) | — |
+| `--help` | `--help` | — | `tools/qa/capture_screen.gd:247` (`_parse_config`) | — |
 | `--hud-tooltip-fixture` | `--hud-tooltip-fixture` | — | `src/ui/greybox/map_shot_harness.gd:372` (`run`) | — |
 | `--inventory-fixture` | `--inventory-fixture` | — | `src/ui/greybox/map_shot_harness.gd:334` (`run`) | — |
 | `--keep-centre` | `--keep-centre` | — | `src/ui/greybox/map_shot_harness.gd:69` (`run`) | — |
-| `--lens` | `--lens=<val>` / `--lens <val>` | — | `tools/qa/capture_screen.gd:235` (`_parse_config`) | — |
-| `--list-targets` | `--list-targets` | — | `tools/qa/capture_screen.gd:211` (`_parse_config`) | — |
-| `--log` | `--log=<val>` / `--log <val>` | — | `tools/qa/capture_screen.gd:263` (`_parse_config`) | — |
+| `--lens` | `--lens=<val>` / `--lens <val>` | — | `tools/qa/capture_screen.gd:273` (`_parse_config`) | — |
+| `--list-targets` | `--list-targets` | — | `tools/qa/capture_screen.gd:249` (`_parse_config`) | — |
+| `--log` | `--log=<val>` / `--log <val>` | — | `tools/qa/capture_screen.gd:301` (`_parse_config`) | — |
 | `--map-mode` | `--map-mode <val>` | `""` | `src/ui/greybox/map_shot_harness.gd:581` (`_run_multi_shots`) | — |
 | `--menu-fight` | `--menu-fight` | — | `src/ui/greybox/map_shot_harness.gd:384` (`run`) | — |
 | `--menu-roundtrip` | `--menu-roundtrip` | — | `src/ui/greybox/map_shot_harness.gd:197` (`run`) | — |
 | `--mode` | `--mode=<val>` / `--mode <val>` | `"observer"` | `tools/perf/native_real_bench.gd:109` (`_parse_args`)<br>`tools/perf/native_slice_gate.gd:187` (`_parse_args`)<br>`tools/qa/capture_emergent_arcs_evidence.gd:127` (`_run`)<br>`tools/qa/capture_phase3_npc_agency.gd:230` (`_run`) | — |
-| `--observer` | `--observer` | — | `tools/qa/capture_screen.gd:241` (`_parse_config`) | — |
+| `--no-audit` | `--no-audit` | — | `tools/qa/capture_screen.gd:305` (`_parse_config`) | — |
+| `--observer` | `--observer` | — | `tools/qa/capture_screen.gd:279` (`_parse_config`) | — |
 | `--open-dropdown` | `--open-dropdown` | — | `src/ui/greybox/map_shot_harness.gd:415` (`run`) | — |
 | `--open-focus-comparison` | `--open-focus-comparison` | — | `src/ui/greybox/map_shot_harness.gd:119` (`run`) | — |
 | `--open-full` | `--open-full <val>` | `""`, `"abode"` | `src/ui/greybox/map_shot_harness.gd:236` (`run`) | — |
@@ -133,25 +136,25 @@ C:/Godot/Godot_v4.7.1-stable_win64_console.exe --headless --no-header --path . \
 | `--province-wing` | `--province-wing` | — | `tools/qa/capture_trade_goods_combat_qa.gd:101` (`_run`) | — |
 | `--quarantine-fixture` | `--quarantine-fixture` | — | `src/ui/greybox/map_shot_harness.gd:352` (`run`) | — |
 | `--quit-in-turn` | `--quit-in-turn` | — | `src/ui/greybox/map_shot_harness.gd:445` (`run`) | — |
-| `--reduced-motion` | `--reduced-motion` | — | `tools/qa/capture_god_mode_live.gd:469` (`_run`)<br>`tools/qa/capture_observer_phase1_qa.gd:206` (`_run`)<br>`tools/qa/capture_phase3_npc_agency.gd:231` (`_run`)<br>`tools/qa/capture_screen.gd:249` (`_parse_config`) | — |
+| `--reduced-motion` | `--reduced-motion` | — | `tools/qa/capture_god_mode_live.gd:469` (`_run`)<br>`tools/qa/capture_observer_phase1_qa.gd:206` (`_run`)<br>`tools/qa/capture_phase3_npc_agency.gd:231` (`_run`)<br>`tools/qa/capture_screen.gd:287` (`_parse_config`) | — |
 | `--relationships-fixture` | `--relationships-fixture` | — | `src/ui/greybox/map_shot_harness.gd:341` (`run`) | — |
 | `--res` | `--res=<val>` / `--res <val>` | `"1080"`, `"720"` | `tools/qa/capture_emergent_arcs_evidence.gd:125` (`_run`)<br>`tools/qa/capture_fight_final_qa.gd:358` (`_run`)<br>`tools/qa/capture_fight_rework_qa.gd:411` (`_run`)<br>`tools/qa/capture_god_mode_live.gd:467` (`_run`)<br>+4 more | — |
 | `--resize-to` | `--resize-to <val>` | `""` | `src/ui/greybox/map_shot_harness.gd:454` (`run`) | — |
 | `--scale` | `--scale <val>` | `"1.0"` | `tools/asset-pipeline/ui/theme_sheet.gd:23` (`_init`) | — |
-| `--scene` | `--scene=<val>` / `--scene <val>` | — | `tools/qa/capture_screen.gd:215` (`_parse_config`) | — |
+| `--scene` | `--scene=<val>` / `--scene <val>` | — | `tools/qa/capture_screen.gd:253` (`_parse_config`) | — |
 | `--season` | `--season <val>` | `""`, `"0"` | `src/ui/greybox/map_shot_harness.gd:583` (`_run_multi_shots`) | — |
 | `--sect-member-fixture` | `--sect-member-fixture` | — | `src/ui/greybox/map_shot_harness.gd:130` (`run`) | — |
 | `--shot` | `--shot=<val>` / `--shot <val>` | — | `src/ui/windows/window_ui_helpers.gd:1266` (`_is_screenshot_run`) | — |
 | `--shot-and-quit` | `--shot-and-quit=<val>` / `--shot-and-quit <val>` | `""` | `src/gameplay/meta/achievement_store.gd:37` (`is_test_run_args`)<br>`src/gameplay/meta/observer_journal_store.gd:120` (`is_test_run_args`)<br>`src/ui/fight/fight_screen.gd:3711` (`_is_shot_run`)<br>`src/ui/greybox/map_screen.gd:1126` (`_is_test_run`) | — |
 | `--shots` | `--shots=<val>` / `--shots <val>` | `""` | `src/ui/fight/fight_screen.gd:3711` (`_is_shot_run`)<br>`src/ui/greybox/map_screen.gd:852` (`_should_open_title_on_boot`)<br>`src/ui/greybox/map_shot_harness.gd:513` (`run`) | — |
 | `--succession-fixture` | `--succession-fixture` | — | `src/ui/greybox/map_shot_harness.gd:363` (`run`) | — |
-| `--targets` | `--targets=<val>` / `--targets <val>` | — | `tools/qa/capture_screen.gd:217` (`_parse_config`) | — |
+| `--targets` | `--targets=<val>` / `--targets <val>` | — | `tools/qa/capture_screen.gd:255` (`_parse_config`) | — |
 | `--tip` | `--tip` | — | `src/ui/greybox/map_shot_harness.gd:459` (`run`) | — |
 | `--toast-fixture` | `--toast-fixture` | — | `src/ui/greybox/map_shot_harness.gd:349` (`run`) | — |
 | `--tribulation-confirm-fixture` | `--tribulation-confirm-fixture` | — | `src/ui/greybox/map_shot_harness.gd:366` (`run`) | — |
 | `--tribulation-result-fixture` | `--tribulation-result-fixture` | — | `src/ui/greybox/map_shot_harness.gd:369` (`run`) | — |
 | `--turns` | `--turns=<val>` / `--turns <val>` | `"0"` | `src/ui/greybox/map_shot_harness.gd:439` (`run`)<br>`tools/qa/fuzz_session.gd:54` (`_parse_args`) | — |
-| `--wait-frames` | `--wait-frames=<val>` / `--wait-frames <val>` | — | `tools/qa/capture_screen.gd:230` (`_parse_config`) | — |
+| `--wait-frames` | `--wait-frames=<val>` / `--wait-frames <val>` | — | `tools/qa/capture_screen.gd:268` (`_parse_config`) | — |
 | `--window-actions-smoke` | `--window-actions-smoke` | — | `src/ui/greybox/map_shot_harness.gd:166` (`run`) | — |
 | `--window-chooser` | `--window-chooser <val>` | `""` | `src/ui/greybox/map_shot_harness.gd:156` (`run`) | — |
 | `--window-expand` | `--window-expand` | — | `src/ui/greybox/map_shot_harness.gd:161` (`run`) | — |

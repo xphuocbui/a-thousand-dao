@@ -1,6 +1,6 @@
-# Reusable Screen Capture & Structured Run Logs
+# Reusable Screen Capture, Layout Audit & Structured Run Logs
 
-One parameterized screen-capture entrypoint ([`tools/qa/capture_screen.gd`](../tools/qa/capture_screen.gd)) and one shared JSONL structured run-log schema (`ttd.run_log.v1`) across Python ([`tools/qa/run_log.py`](../tools/qa/run_log.py)) and GDScript ([`tools/qa/run_log.gd`](../tools/qa/run_log.gd)).
+One parameterized screen-capture entrypoint ([`tools/qa/capture_screen.gd`](../tools/qa/capture_screen.gd)), a thin worktree-aware Python wrapper & persistent NDJSON client ([`tools/qa/capture.py`](../tools/qa/capture.py)), and one shared JSONL structured run-log schema (`ttd.run_log.v1`) across Python ([`tools/qa/run_log.py`](../tools/qa/run_log.py)) and GDScript ([`tools/qa/run_log.gd`](../tools/qa/run_log.gd)).
 
 > **Existing one-off scripts**: All legacy `tools/qa/capture_*.gd` scripts remain untouched for backwards compatibility. Use `capture_screen.gd` for all new visual verification and QA evidence runs.
 
@@ -26,7 +26,7 @@ Real PNG screenshots require a live Vulkan window (never `--headless`), but `--l
 
 ### Live Windowed Captures (Vulkan)
 
-Batch multiple targets into **one launch** and rely on the cached test world (`user://world_cache_<seed>_<sig>_r<0|1>.json`, enabled by default; ratings off by default) to avoid repeated ~35 s world generations and window spam:
+Batch multiple targets into **one launch** and rely on the content-hashed cached test world (`user://world_cache_<seed>_<sha12>_r<0|1>.json`, or `world_cache_obs_...` in Observer Mode — hashed over sorted `res://assets/data/*.json` SHA-256 digests so every linked git worktree on the same commit shares the exact same cache key, regardless of file mtimes) to avoid repeated ~35 s world generations and window spam:
 
 ```powershell
 # Mortal mode multi-screen evidence batch (1920x1080, EN)
@@ -72,8 +72,73 @@ Batch multiple targets into **one launch** and rely on the cached test world (`u
 | `--fight-at-ms=<float>` | `6000` | Seek timestamp in ms when capturing `combat` |
 | `--extra-args=<flags>` | `""` | Extra flags forwarded into `MapScreen._args` (supports `--extra-args="--cb --dev-locales"` and `--extra-args "--cb --dev-locales"`) |
 | `--log=<path.jsonl>` | `""` | Write structured JSONL run log (`ttd.run_log.v1`) |
+| `--audit-layout` | `true` | Walk visible `Control` tree on every live shot for clipped labels, offscreen controls, untranslated keys (`MISSING:`, `UI_*`, `EVT_*`, `ui.*`, `el:*`, `{token}`), overlapping interactive buttons, and blank frames; embeds `audit` into each `shot` record and writes `<out>/audit-summary.json` |
+| `--no-audit` | `false` | Disable deterministic layout/l10n audit |
+| `--fail-on-audit` | `false` | Exit `1` if any layout/l10n/blank-frame audit finding occurs |
+| `--stay-open` | `false` | Persistent NDJSON UI driver reading commands from stdin (works in windowed Vulkan, headless state-audit mode, and `--headless --dry-run`) |
 | `--list-targets` | `false` | Print supported target catalog and exit `0` (headless-safe) |
 | `--dry-run` | `false` | Validate args and emit planned JSONL without rendering (headless-safe) |
+
+### Python Wrapper (`tools/qa/capture.py`)
+
+`tools/qa/capture.py` auto-resolves the Godot 4.7.1 console binary via `tools/run-tests-balanced.py`, anchors `--path` to the active worktree root, auto-enables `--headless` for `--dry-run` / `--list-targets`, defaults `--log` to `reports/runs/capture-<ts>.jsonl`, and prints a compact summary (or `--json` with `ok`, `shots`, `artifacts`, `audit_totals`, `audit_summary`, and `log`):
+
+```powershell
+# Headless-safe dry-run & target listing
+python -I tools/qa/capture.py --list-targets --json
+python -I tools/qa/capture.py --dry-run --targets map,character,sect --res 1280x720 --json
+
+# Live windowed capture with layout/l10n audit gate
+python -I tools/qa/capture.py --targets map,character,sect --res 1280x720 --locale en `
+  --out production/qa/evidence/my-shot --fail-on-audit --json
+```
+
+### Deterministic Layout Oracle (`--audit-layout`)
+
+Enabled by default on live captures (disable with `--no-audit`). Every `shot` record in the JSONL run log includes `"audit"`:
+
+```json
+{
+  "clipped_labels": {"count": 0, "samples": []},
+  "offscreen_controls": {"count": 0, "samples": []},
+  "untranslated_keys": {"count": 0, "samples": []},
+  "overlapping_buttons": {"count": 0, "samples": []},
+  "blank_frame": false,
+  "finding_count": 0
+}
+```
+
+A companion `<out>/audit-summary.json` (`schema: "ttd.layout_audit.v1"`) aggregates per-shot audits and run totals. Pass `--fail-on-audit` to fail CI/QA gates with exit code `1` whenever `finding_count > 0`.
+
+### Persistent NDJSON Driver (`--stay-open` & `CaptureClient`)
+
+Boot Godot once and drive multiple targets, locales, map lenses, season advances, layout audits, and screenshots over newline-delimited JSON on stdin/stdout:
+
+- Startup handshake: `{"type":"ready","protocol_version":1,"seed":7,"locale":"en","observer":false,...}`
+- Commands:
+  - `{"id": 1, "cmd": "open_target", "target": "character:combat"}`
+  - `{"id": 2, "cmd": "set_locale", "locale": "vi"}`
+  - `{"id": 3, "cmd": "set_lens", "lens": "economy_trade"}`
+  - `{"id": 4, "cmd": "advance_seasons", "count": 1}`
+  - `{"id": 5, "cmd": "audit_layout"}` (returns full layout audit dict without writing a PNG)
+  - `{"id": 6, "cmd": "screenshot", "path": "production/qa/evidence/shot.png"}`
+  - `{"id": 7, "cmd": "list_targets"}`
+  - `{"id": 8, "cmd": "quit"}` -> emits `{"type":"bye","id":8,"ok":true}` and exits `0`
+
+Drive it from Python via `CaptureClient` (with per-command timeouts and guaranteed teardown):
+
+```python
+from tools.qa.capture import CaptureClient
+
+with CaptureClient(res="1280x720", locale="en", seed=7, dry_run=True) as client:
+    client.open_target("character:combat")
+    client.set_locale("vi")
+    audit = client.audit_layout()["audit"]
+    assert audit["finding_count"] == 0
+    client.quit()
+```
+
+Use `dry_run=True` (or `headless=True` for headless live `audit_layout` without PNGs) in CI/unit tests to avoid popping GUI windows.
 
 ### Supported Target Keys
 
