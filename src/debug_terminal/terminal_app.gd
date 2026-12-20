@@ -3,6 +3,7 @@ extends RefCounted
 ## The debug terminal: parses commands, calls [GameSession] and prints [TerminalViews].
 
 const _TerminalJson := preload("res://src/debug_terminal/terminal_json.gd")
+const _Snapshots := preload("res://src/debug_terminal/terminal_snapshots.gd")
 
 const HELP := [
 	[
@@ -167,10 +168,9 @@ const HELP := [
 			["debug item artifact|cong_phap [grade] [base] | named <id>", "generate an item"],
 			["buildgen <archetype> [realm 0-4]", "generate and show an NPC build"],
 			["debug templates", "list event templates"],
-			[
-				"fightlog [n]",
-				"the last event fight's timeline (with combat_rules.json fight_engine on): last n rows, default 40"
-			],
+			["snapshot save|load|list|drop|clear [name]", "in-memory world checkpointing (fast rewind without disk I/O)"],
+			["query list | query <GameQuery.method> [args...]", "read-only GameQuery inspection returning structured JSON data"],
+			["fightlog [n]", "last event fight timeline (with combat_rules.json fight_engine on): last n rows, default 40"],
 		]
 	],
 ]
@@ -204,6 +204,8 @@ var _menu_commands: Array = []
 var _event_started: bool = false
 ## Per-command protocol state & NDJSON snapshot helper.
 var _proto := _TerminalJson.new()
+## In-memory checkpointing and read-only GameQuery inspection helper.
+var _snapshots := _Snapshots.new()
 
 
 func _init(game_data: GameData, llm_service: LlmService, terminal_io: TerminalIO) -> void:
@@ -356,6 +358,10 @@ func _dispatch(text: String) -> void:
 			_load(args)
 		"saves":
 			io.out("Saves: %s (in %s)" % [", ".join(store.list_slots()), ProjectSettings.globalize_path(store.root)])
+		"snapshot", "snap":
+			_snapshots.handle_snapshot(args, session, gd, force_cheated, io, _proto, _fail)
+		"query":
+			_snapshots.handle_query(args, text, session, io, _proto, _fail)
 		"llm":
 			_llm(args)
 		"codex", "thienthu":
@@ -2340,35 +2346,19 @@ func _succession_command() -> void:
 			)
 		)
 	var lin: Dictionary = Dictionary(sv.get("lineage", {}))
-	io.out(
-		io.paint(
-			(
-				"  REBIRTH (+%d years / %d seasons):"
-				% [int(sv.get("rebirth_years", 16)), int(sv.get("rebirth_seasons", 64))]
-			),
-			"1"
-		)
-	)
+	var rb_hdr: String = "  REBIRTH (+%d years / %d seasons):" % [
+		int(sv.get("rebirth_years", 16)), int(sv.get("rebirth_seasons", 64))
+	]
+	io.out(io.paint(rb_hdr, "1"))
 	io.out("    Free origins: tan_tu, tong_mon, gia_toc (0 karma)")
-	(
-		io
-		. out(
-			(
-				"    Lineage (%d karma): sect=%s (%s) · clan=%s"
-				% [
-					int(lin.get("cost", 3)),
-					str(lin.get("sect_name", "none")),
-					"active" if bool(lin.get("sect_alive", false)) else "fallen/none",
-					"available" if bool(lin.get("clan_available", false)) else "unavailable",
-				]
-			)
-		)
-	)
-	io.out(
-		io.paint(
-			"  Commands: heir <id> [perk_extra] | rebirth [origin] [sect|clan] [perk_extra] | end_playthrough", "2"
-		)
-	)
+	var lin_msg: String = "    Lineage (%d karma): sect=%s (%s) · clan=%s" % [
+		int(lin.get("cost", 3)),
+		str(lin.get("sect_name", "none")),
+		"active" if bool(lin.get("sect_alive", false)) else "fallen/none",
+		"available" if bool(lin.get("clan_available", false)) else "unavailable",
+	]
+	io.out(lin_msg)
+	io.out(io.paint("  Commands: heir <id> [perk_extra] | rebirth [origin] [sect|clan] [perk_extra] | end_playthrough", "2"))
 
 
 func _heir_command(args: Array) -> void:
@@ -2411,14 +2401,6 @@ func _rebirth_command(args: Array) -> void:
 		elif _is_int_arg(low):
 			opts["perk_extra"] = int(low.strip_edges())
 		else:
-			(
-				io
-				. out(
-					(
-						"Unknown rebirth option '%s'. Usage: rebirth [origin] [sect|clan] [thien_dinh|tu_dinh] [name=...] [gender=...] [perk_extra]"
-						% tok
-					)
-				)
-			)
+			io.out("Unknown rebirth option '%s'. Usage: rebirth [origin] [sect|clan] [thien_dinh|tu_dinh] [name=...] [gender=...] [perk_extra]" % tok)
 			return
 	_r(session.succeed_rebirth(opts))

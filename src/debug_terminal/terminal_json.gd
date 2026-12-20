@@ -36,6 +36,8 @@ var last_cmd_error: String = ""
 var last_resolved_cmd: String = ""
 var last_resolved_args: Array = []
 var last_diff: Array = []
+var _has_custom_data: bool = false
+var _custom_data: Variant = null
 
 
 ## Resets per-command tracking before running a single command in JSON mode.
@@ -45,6 +47,14 @@ func reset() -> void:
 	last_resolved_cmd = ""
 	last_resolved_args = []
 	last_diff = []
+	_has_custom_data = false
+	_custom_data = null
+
+
+## Sets an explicit structured [code]data[/code] payload for the active command (used by [code]snapshot[/code] and [code]query[/code]).
+func set_data(val: Variant) -> void:
+	_has_custom_data = true
+	_custom_data = val
 
 
 ## Records the parsed command verb and arguments for the active command.
@@ -224,9 +234,12 @@ func build_response(
 		if not last_cmd_ok and last_cmd_error == "":
 			last_cmd_error = first_line if first_line != "" else "Command failed"
 
-		data = _build_command_data(
-			last_resolved_cmd, last_resolved_args, session, gd, llm, store, help_table
-		)
+		if last_cmd_ok and _has_custom_data:
+			data = _custom_data
+		else:
+			data = _build_command_data(
+				last_resolved_cmd, last_resolved_args, session, gd, llm, store, help_table
+			)
 		if not last_diff.is_empty():
 			if data == null and session != null and session.player != null:
 				data = {

@@ -319,3 +319,153 @@ func test_stdin_long_line_boundaries_and_consecutive_blanks_in_protocol_mode() -
 			got_eof = true
 			break
 	assert_true(got_eof, "exhausted stdin reaches clean EOF")
+
+
+func test_snapshot_save_load_list_drop_clear_and_in_place_rewind() -> void:
+	var app := _make_app()
+
+	# Error checks before an active session exists.
+	var no_sess_save: Dictionary = app.execute_json("snapshot save s0", true, 1)
+	assert_false(bool(no_sess_save.get("ok", true)), "snapshot save fails without session")
+	assert_true(str(no_sess_save.get("error", "")).contains("No active session"), "clear error when no session")
+
+	var bad_sub: Dictionary = app.execute_json("snapshot bogus", true, 2)
+	assert_false(bool(bad_sub.get("ok", true)), "unknown snapshot subcommand fails")
+
+	var missing_name: Dictionary = app.execute_json("snapshot save", true, 3)
+	assert_false(bool(missing_name.get("ok", true)), "missing snapshot name fails")
+
+	var empty_list: Dictionary = app.execute_json("snapshot list", true, 4)
+	assert_true(bool(empty_list.get("ok", false)), "snapshot list succeeds when empty")
+	assert_eq(int((empty_list.get("data") as Dictionary).get("count", -1)), 0, "empty snapshot count is 0")
+
+	var s := _attach_session(app)
+	var orig_year: int = s.year
+	var orig_season: int = s.season
+	var orig_abs: int = s.season_index()
+	var orig_tu_vi: float = s.player.tu_vi
+	var orig_rng: int = s.rng.state
+
+	# Save checkpoint s0.
+	var sv0: Dictionary = app.execute_json("snapshot save s0", true, 10)
+	assert_true(bool(sv0.get("ok", false)), "snapshot save s0 ok")
+	var sv0_data: Dictionary = sv0.get("data") as Dictionary
+	assert_eq(str(sv0_data.get("name", "")), "s0", "saved snapshot name matches")
+	assert_eq(int(sv0_data.get("season", -1)), orig_season, "saved season matches")
+	assert_eq(int(sv0_data.get("count", 0)), 1, "snapshot count is 1")
+
+	# Advance world state, then save s1.
+	var adv: Dictionary = app.execute_json("cul 2", true, 11)
+	assert_true(bool(adv.get("ok", false)), "cul 2 ok")
+	assert_true(s.season_index() > orig_abs, "season advanced past saved checkpoint")
+
+	var sv1: Dictionary = app.execute_json("snapshot save s1", true, 12)
+	assert_true(bool(sv1.get("ok", false)), "snapshot save s1 ok")
+	assert_eq(int((sv1.get("data") as Dictionary).get("count", 0)), 2, "snapshot count is 2")
+
+	var ls_res: Dictionary = app.execute_json("snapshot list", true, 13)
+	assert_true(bool(ls_res.get("ok", false)), "snapshot list ok")
+	var ls_items: Array = Array((ls_res.get("data") as Dictionary).get("snapshots", []))
+	assert_eq(ls_items.size(), 2, "two snapshots listed")
+	assert_eq(str((ls_items[0] as Dictionary).get("name", "")), "s0", "snapshots sorted alphabetically")
+	assert_eq(str((ls_items[1] as Dictionary).get("name", "")), "s1", "second snapshot is s1")
+
+	# Rewind in-place to s0.
+	var ld0: Dictionary = app.execute_json("snapshot load s0", true, 14)
+	assert_true(bool(ld0.get("ok", false)), "snapshot load s0 ok")
+	assert_eq(app.session, s, "snapshot load restores active GameSession in-place")
+	assert_eq(s.year, orig_year, "year rewound to s0")
+	assert_eq(s.season, orig_season, "season rewound to s0")
+	assert_eq(s.season_index(), orig_abs, "abs_season rewound to s0")
+	assert_near(s.player.tu_vi, orig_tu_vi, 0.001, "tu_vi rewound to s0")
+	assert_eq(s.rng.state, orig_rng, "rng.state rewound to s0")
+
+	# Mutate again and rewind to s0 a second time to verify snapshot immutability.
+	assert_true(bool(app.execute_json("cul 1", true, 15).get("ok", false)), "second cul 1 ok")
+	assert_true(s.season_index() > orig_abs, "season advanced after first rewind")
+	assert_true(bool(app.execute_json("snapshot load s0", true, 16).get("ok", false)), "second rewind to s0 ok")
+	assert_eq(s.season_index(), orig_abs, "second rewind restores exact s0 abs_season")
+	assert_eq(s.rng.state, orig_rng, "second rewind restores exact s0 rng.state")
+
+	# Drop and clear.
+	var miss_load: Dictionary = app.execute_json("snapshot load nonexistent", true, 17)
+	assert_false(bool(miss_load.get("ok", true)), "loading nonexistent snapshot fails")
+	var drop1: Dictionary = app.execute_json("snapshot drop s1", true, 18)
+	assert_true(bool(drop1.get("ok", false)), "snapshot drop s1 ok")
+	assert_eq(int((drop1.get("data") as Dictionary).get("count", -1)), 1, "one snapshot remains after drop")
+	assert_false(bool(app.execute_json("snapshot load s1", true, 19).get("ok", true)), "dropped s1 can no longer be loaded")
+	var clr: Dictionary = app.execute_json("snapshot clear", true, 20)
+	assert_true(bool(clr.get("ok", false)), "snapshot clear ok")
+	assert_eq(int((clr.get("data") as Dictionary).get("count", -1)), 0, "snapshot count is 0 after clear")
+
+	# Plain-text mode round-trip.
+	app.json_mode = false
+	app.io.json_mode = false
+	app.execute("snapshot save plain0")
+	app.execute("cul 1")
+	assert_true(s.season_index() > orig_abs, "plain-text cul 1 advanced season")
+	app.execute("snapshot load plain0")
+	assert_eq(s.season_index(), orig_abs, "plain-text snapshot load rewound season")
+
+
+func test_query_list_and_read_only_game_query_methods_with_zero_mutation() -> void:
+	var app := _make_app()
+
+	# query list works even without an active session.
+	var qlist: Dictionary = app.execute_json("query list", true, 1)
+	assert_true(bool(qlist.get("ok", false)), "query list succeeds without session")
+	var ql_data: Dictionary = qlist.get("data") as Dictionary
+	assert_true(int(ql_data.get("count", 0)) >= 40, "query list exposes curated GameQuery catalog")
+	assert_true(Array(ql_data.get("methods", [])).size() == int(ql_data.get("count", 0)), "methods array matches count")
+
+	# Querying a method without a session fails cleanly.
+	var no_sess: Dictionary = app.execute_json("query clock", true, 2)
+	assert_false(bool(no_sess.get("ok", true)), "query clock fails without active session")
+
+	var s := _attach_session(app)
+	var before_digest: String = TestFixtures.state_digest(s)
+	var before_rng: int = s.rng.state
+
+	var read_only_cmds: Array[String] = [
+		"query clock",
+		"query GameQuery.player",
+		"query character",
+		"query resources",
+		"query here",
+		"query known_places",
+		"query economy_view",
+		"query rankings top",
+		'query world_ledgers eras {"limit": 5}',
+		"query biography",
+		"query observer_world_pulse",
+		"query ones_to_watch 5",
+		"query breakthrough_attempt_quote",
+		"query dao_do",
+		"query field_plots",
+		"query quests_journal",
+		"query breakdown rate",
+	]
+	for qcmd in read_only_cmds:
+		var qres: Dictionary = app.execute_json(qcmd)
+		assert_true(bool(qres.get("ok", false)), "'%s' ok" % qcmd)
+		assert_true(qres.get("data") != null, "'%s' returned non-null structured data" % qcmd)
+		assert_true(str(qres.get("output", "")) != "", "'%s' returned readable summary output" % qcmd)
+		var wire: String = JSON.stringify(qres)
+		var jp := JSON.new()
+		assert_eq(jp.parse(wire), OK, "'%s' response is strictly JSON-serializable" % qcmd)
+
+	# Verify specific field accuracy.
+	var qclk: Dictionary = app.execute_json("query clock")
+	assert_eq(int((qclk.get("data") as Dictionary).get("year", -1)), s.year, "query clock year matches session")
+	var qpl: Dictionary = app.execute_json("query GameQuery.player")
+	assert_eq(str((qpl.get("data") as Dictionary).get("name", "")), "ProtoHero", "query GameQuery.player name matches")
+
+	# Error cases.
+	assert_false(bool(app.execute_json("query nonexistent_method").get("ok", true)), "unknown query fails")
+	assert_false(bool(app.execute_json("query province").get("ok", true)), "missing required int arg fails")
+	assert_false(bool(app.execute_json("query province abc").get("ok", true)), "invalid int arg fails")
+	assert_false(bool(app.execute_json("query active_arcs {bad").get("ok", true)), "malformed JSON arg fails")
+
+	# Strict read-only purity: no WorldDB or RNG mutation across all queries.
+	assert_eq(s.rng.state, before_rng, "query commands did not mutate session.rng")
+	assert_eq(TestFixtures.state_digest(s), before_digest, "query commands did not mutate session/WorldDB state")

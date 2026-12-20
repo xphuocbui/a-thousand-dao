@@ -104,7 +104,61 @@ Every stdout line in `--json` mode is one valid JSON object (ANSI codes, ASCII b
 - Interactive prompt guard: commands that try to prompt interactively (e.g. bare `new`, `go`, `craft`, `plant`, `use`, `equip`, `buy`, `talk`, `refine`, `tree alloc`, `mercy`, `breakthrough` confirmation) NEVER read from the NDJSON pipe in `--json` mode; instead they abort cleanly and return `{"type": "result", "id": ..., "command": ..., "ok": false, "error": "interactive_input_required: ...", "data": {"interactive_prompt": "...", "options": [...]}, "output": "..."}`, keeping `--stay-open` alive for the next request.
 - Shutdown (on `quit`/`exit` or EOF): `{"type": "bye"}`
 
-Key inspection commands populate structured `"data"` alongside plain-text `"output"`: `status`/`hud`, `sheet`, `look`/`here`, `map`, `sect`, `inv`, `field`, `recipes`, `goals`, `event`, `tree`, `db stats|sects|people|show`, `new`, `load`, `saves`, `llm`, and `help`. State-changing commands (such as `cul`, `bequan`, `go`, `choose`, `craft`, `plant`, `harvest`, `debug ...`) automatically include `"changes"` (from `StateSnapshot.diff`) in `"data"`.
+Key inspection commands populate structured `"data"` alongside plain-text `"output"`: `status`/`hud`, `sheet`, `look`/`here`, `map`, `sect`, `inv`, `field`, `recipes`, `goals`, `event`, `tree`, `db stats|sects|people|show`, `snapshot`, `query`, `new`, `load`, `saves`, `llm`, and `help`. State-changing commands (such as `cul`, `bequan`, `go`, `choose`, `craft`, `plant`, `harvest`, `debug ...`) automatically include `"changes"` (from `StateSnapshot.diff`) in `"data"`.
+
+### 3. In-memory world checkpointing (`snapshot`)
+
+Save and restore full session state (`WorldDB`, player, RNG state, pending modals) in memory in milliseconds — without disk I/O or regenerating the world. Works in both plain-text and `--json` modes:
+
+```text
+snapshot save <name>    # deep-copy session.to_dict(true) into memory; data: {name, year, season, abs_season, realm, count, ...}
+snapshot load <name>    # restore active session in-place (keeps stored snapshot immutable for repeated rewinds)
+snapshot list           # list saved checkpoint names with year/season/realm metadata
+snapshot drop <name>    # remove one named checkpoint
+snapshot clear          # remove all in-memory checkpoints
+```
+
+### 4. Read-only `GameQuery` inspection (`query`)
+
+Inspect curated read-only `GameQuery` snapshots directly (zero `WorldDB` or `session.rng` mutation) with full JSON-sanitized output in `"data"`:
+
+```text
+query list                                   # list all 64 allowlisted read-only GameQuery methods
+query clock                                  # world clock (year, season, abs_season, label)
+query GameQuery.player                       # optional "GameQuery." prefix is accepted
+query character                              # full player character sheet (or pass a person_id)
+query economy_view                           # macro economy snapshot
+query rankings top                           # Power Rankings ("top" or realm integer)
+query world_ledgers eras {"limit": 5}        # positional + trailing JSON object/array arguments
+query preview_duel_odds <target_id>          # duel win-rate preview vs target NPC
+```
+
+### 5. Worktree-aware Python driver (`tools/qa/drive_terminal.py`)
+
+`tools/qa/drive_terminal.py` resolves the Godot console binary via `tools/run-tests-balanced.py`, always launches the headless editor console with `--no-header --json --stay-open --no-llm` (honoring worktree `override.cfg` without exporting `combat_bench.console.exe`), and exits non-zero if any command returns `ok: false`:
+
+```bash
+# Run commands and emit one JSON summary (optional --compact, --ndjson, --log ttd.run_log.v1)
+python -I tools/qa/drive_terminal.py --seed 42 --set combat_rankings.enabled=false \
+  --cmd "new quick Tester 42" --cmd "snapshot save s0" --cmd "cul 2" \
+  --cmd "snapshot load s0" --cmd "query clock" --compact \
+  --log reports/runs/terminal.jsonl
+
+# Also supports --commands "a; b", --script commands.txt, and --save-slot <slot>
+```
+
+For multi-step Python QA scripts, import `TerminalClient` to drive one persistent `--stay-open --json` subprocess with per-command timeouts and guaranteed teardown (`quit` -> `terminate` -> `kill`):
+
+```python
+from tools.qa.drive_terminal import TerminalClient
+
+with TerminalClient(seed=42, overrides=["combat_rankings.enabled=false"]) as tc:
+    tc.send("new quick Tester 42")
+    tc.snapshot_save("s0")
+    tc.send("cul 2")
+    tc.snapshot_load("s0")
+    clock = tc.query("clock")["data"]
+```
 
 ## Connect DeepSeek
 
