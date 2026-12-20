@@ -11,13 +11,12 @@ them: `docs/studio-layers.md`.
 2. `production/session-state/active.md` (long; read the end first).
 
 ## Orchestrator & Subagent Routing (Default)
-- The parent session is strictly an **orchestrator** (delegation, gating, verification summaries, and commits). Do NOT edit GDDs, `entities.yaml`, continuity files, or source code directly in the parent thread.
-- Always call `orchestrator_capabilities` once per thread and delegate via **`delegate_task`** (on Windows when not directly bound as an MCP tool, pipe JSON to `& C:\Users\xphuo\.t3\userdata\acp\acp-mcp-call.cmd delegate_task -`) instead of native `invoke_subagent` so model/effort options apply explicitly and T3 subagent threads settle cleanly.
-- **Substantive work** (GDD authoring, `/design-review`, complex fixes, coding, audits): `antigravity` / `gemini-4-neon` with `options: {"thought_level": "high"}`.
-- **Mechanical / housekeeping syncs** (`entities.yaml`, `systems-index.md`, `todo.md`, `decision-log.md`, `active.md`, simple edits): `antigravity` / `gemini-4-hydrogen` with `options: {"thought_level": "medium"}` (or `"high"` for cross-file synthesis; never `"low"`).
-- **Parallelism & barriers:** Up to 6 non-overlapping lanes; never run concurrent writers on overlapping paths (`entities.yaml` and continuity files run serially after parallel lanes finish).
-- **`/swarm` vs `delegate_task` (user ruling 2026-12-06):** Recommend **`/swarm`** (only start when the user invokes or approves it) for multi-wave, cross-referenced content campaigns (stories, dialogue, hooks, quests, place lore, live QA loops) where persistent worker memory and peer `@mentions` compound across rounds—enforcing strict disjoint staging files, an upfront checker + shared cross-link contract, and a single `@qa-merger` writer for `assets/data/`. Use **`delegate_task`** for one-shot coding/engineering tasks, git worktree isolation, cross-provider routing, or interactive daytime runs where per-child progress in the T3 Code sidebar matters.
-- See `.agents/rules/subagent-routing.md` for full routing rules.
+- **Parent orchestrator:** `antigravity` / `gemini-4-neon` (`options: {"thought_level": "high"}`; optional `gemini-helium` `high` only for pure content/housekeeping threads). Strictly delegation, gating, verification summaries, brief `active.md` session-checkpoint appends (only when no Tier-2 `active.md` sync is running), and commits — zero direct edits to source code, GDDs, `entities.yaml`, `assets/data/`, continuity files, tests, tools, or docs.
+- **Delegation:** Call `orchestrator_capabilities` once per thread and delegate via **`delegate_task`** (on Windows when unbound, pipe JSON to `& C:\Users\xphuo\.t3\userdata\acp\acp-mcp-call.cmd delegate_task -`) instead of native `invoke_subagent`.
+- **3-model matrix:** Tier 0 invariant-critical / GDDs / ADRs -> `gemini-4-neon` (`high`; `xhigh` only after 2 failed passes). Tier 1 bounded execution / tests / staging packs -> `gemini-helium` (`high` default; `medium` only for strict validator-backed templates; never `low`). Tier 2 mechanical sync & housekeeping -> `gemini-helium` (`medium` 1–2 files; `high` cross-file; never `low`; `{vi,en}.po` sync only, never `zh_CN.po`). Blind gate audit -> `claudeAgent` / `claude-opus-5-5` (`options: {"effort": "high"}`, read-only, 1 opening pass/gate). Subagent/interactive delegation only: `gemini-4-hydrogen` retired to break-glass fallback (Batch API pipelines under `l10n-zh-sync.md` / `docs/gemini-ultra-workflows.md` stay on `gemini-4-hydrogen --thinking-level low`); `gemini-4-carbon` rare read-only/capacity fallback (never Batch API); `Orchestrator (Neon/Carbon)` excluded.
+- **Mechanisms & barriers:** `delegate_task` is the default spine (up to 6 parallel disjoint lanes, `worktree` for C++/DLL or overlapping refactors); `/swarm` only when user-invoked/approved (multi-wave content, Debate Councils, 2-agent Proposer/Critic; always `kill` workers at phase close); `run_workflow` for deterministic fan-outs. Serial barriers: `entities.yaml`, `systems-index.md`, `active.md`, live `assets/data/*`, `world_core` DLL rebuilds, full `--all --jobs 8` / soak runs.
+- **Gates, briefs & escalation:** Proof-backed review gate (`BLOCKING`/`P0`/`P1` need runnable proof; 2-round remediation cap); 4-field brief (`Goal` | `Finish Check & Proof` | `Raw Evidence` | `Writable Paths` + `Laziness Protocol`); 2-strike escalation (`helium-medium` -> `helium-high` on 1st failure or `>2 files`; max 1 `helium-high` retry before fresh `neon-high` on 2nd failure -> `neon-xhigh` with `Attack the Premise`); `t3_thread_send` only for operational interruptions, fresh `delegate_task` for retries/escalations/re-checks.
+- Full rules (review tiers, two-speed loop, Vulkan screenshot isolation, shell guard, ACP recovery): `.agents/rules/subagent-routing.md` (mirrored in `.claude/rules/subagent-routing.md`).
 
 ## Headless jobs
 A task that waives the ask-first protocol ("May I write...", drafts, approval) waives it
@@ -27,8 +26,8 @@ whether it names CLAUDE.md or AGENTS.md: write the files the task names without 
 - Another session (Claude Code or Antigravity) may share this checkout. Commit only when
   the user or your task says so, and only your own paths: `git commit -- <paths>`.
   Conventional Commits, task or doc reference in the body.
-- Never run `rm -rf`, `git reset --hard`, `git clean -f`, `git push --force` or `git stash`
-  (`.agents/hooks.json` blocks them).
+- Never run `rm -rf`, `git reset --hard`, `git clean -f`, `git push --force`, `git stash`, or `rmdir /s`
+  (`.agents/hooks.json` blocks these destructive commands plus direct `GdUnitCmdTool.gd` and bare `grep`/`egrep`/`fgrep`).
 - Never edit `design/gdd/*` or the entity registry unless the task says so.
 - Python: `python -I`. Shell: Git Bash on Windows.
 - **Default GdUnit4 test runner:** Use `python -I tools/run-tests-balanced.py <paths...>` (or `--all --jobs 8`, max 8 jobs); see `.agents/rules/test-runner.md`.
