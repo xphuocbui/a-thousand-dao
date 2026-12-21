@@ -57,6 +57,21 @@
     "realm_short_4": {
       "text": "Deity"
     },
+    "realm_compact_0": {
+      "text": "Qi Ref."
+    },
+    "realm_compact_1": {
+      "text": "Foundation"
+    },
+    "realm_compact_2": {
+      "text": "Core Form."
+    },
+    "realm_compact_3": {
+      "text": "Nascent Soul"
+    },
+    "realm_compact_4": {
+      "text": "Deity Transf."
+    },
     "stage_0": {
       "text": "Early"
     },
@@ -69,8 +84,23 @@
     "stage_3": {
       "text": "Peak"
     },
+    "stage_lc_0": {
+      "text": "Early"
+    },
+    "stage_lc_1": {
+      "text": "Mid"
+    },
+    "stage_lc_2": {
+      "text": "Late"
+    },
+    "stage_lc_3": {
+      "text": "Peak"
+    },
     "realm_stage_fmt": {
       "text": "{realm} {stage}"
+    },
+    "realm_compact_stage_fmt": {
+      "text": "{realm} · {stage}"
     },
     "sect_filter_all": {
       "text": "All Sects"

@@ -538,6 +538,7 @@ var _cp_cooldown_warn_sec: int = 0
 var _cp_cooldown_started_unix: int = 0
 var _cp_cooldown_tick_acc: float = 0.0
 var _cp_cooldown_last_rem_sec: int = -1
+var _cp_multi_meta: Dictionary = {}
 var _btn_journal: Button = null
 var _btn_close: Button = null
 var _busy_banner: PanelContainer = null
@@ -617,15 +618,15 @@ func _process(delta: float) -> void:
 		if has_warn:
 			_refresh_cooldown_warning_banner()
 		if shatter_armed and _active_tab == TAB_RULES_FORGE:
-			var note_line: String = _shatter_checkpoint_note_line()
+			var note_line: String = _shatter_checkpoint_note_line(true)
 			var base_lines: Array = Array(_armed_confirm.get("lines", []))
 			if not base_lines.is_empty():
 				var kept: Array = []
 				for li in base_lines.size():
-					var ls: String = str(base_lines[li])
+					var ls: String = str(base_lines[li]).to_lower()
 					if li == base_lines.size() - 1 and (ls.contains("rollback") or ls.contains("hoàn tác") or ls.contains("cooldown") or ls.contains("hồi điểm lưu")):
 						continue
-					kept.append(ls)
+					kept.append(base_lines[li])
 				if note_line != "":
 					kept.append(note_line)
 				_armed_confirm["lines"] = kept
@@ -1146,9 +1147,11 @@ func get_checkpoint_selector() -> OptionButton:
 	return _opt_checkpoint_slot
 
 
-## Displays a visible cooldown warning strip when a decree skipped creating a new divine checkpoint.
+## Displays a visible cooldown / multi-decree warning strip when a decree skipped creating a new divine checkpoint.
+## Optional [param multi_meta] accepts `GameSession` game-season metadata (`will_also_undo_decree`,
+## `earliest_undone_year`, `earliest_undone_season`, `remaining_seasons`, `cooldown_seasons`).
 func set_checkpoint_cooldown_warning(
-	warn_msg: String, active_cp: Dictionary = {}, cooldown_sec: int = 120
+	warn_msg: String, active_cp: Dictionary = {}, cooldown_sec: int = 120, multi_meta: Dictionary = {}
 ) -> void:
 	if not active_cp.is_empty():
 		_latest_checkpoint_meta = active_cp.duplicate(true)
@@ -1159,6 +1162,11 @@ func set_checkpoint_cooldown_warning(
 		_select_checkpoint_matching_meta(_latest_checkpoint_meta)
 	elif not _latest_checkpoint_meta.is_empty():
 		_select_checkpoint_matching_meta(_latest_checkpoint_meta)
+	_cp_multi_meta = multi_meta.duplicate(true) if not multi_meta.is_empty() else {}
+	if _cp_multi_meta.is_empty() and not active_cp.is_empty():
+		for mk in ["will_also_undo_decree", "earliest_undone_year", "earliest_undone_season", "remaining_seasons", "cooldown_seasons"]:
+			if active_cp.has(mk):
+				_cp_multi_meta[mk] = active_cp[mk]
 	_cp_cooldown_warn_msg = warn_msg.strip_edges()
 	_cp_cooldown_warn_sec = maxi(0, cooldown_sec)
 	var cp_unix: int = int(_latest_checkpoint_meta.get("unix", 0))
@@ -1188,22 +1196,33 @@ func get_checkpoint_cooldown_remaining_sec(now_unix: int = -1) -> int:
 	return maxi(0, total - elapsed)
 
 
-func _shatter_checkpoint_note_line() -> String:
-	if _latest_checkpoint_meta.is_empty():
-		return ""
-	var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
-	if rem_sec <= 0:
-		return ""
-	var lat_yr: int = int(_latest_checkpoint_meta.get("year", 0))
-	var lat_slot: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", ""))).strip_edges()
-	var lat_dec: String = str(_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))).strip_edges()
-	if lat_dec == "":
-		lat_dec = lat_slot
-	return _t(
-		"ui.god.confirm_shatter_cooldown_note",
-		{"year": lat_yr, "decree": lat_dec, "sec": rem_sec},
-		"Checkpoint cooldown ({sec}s) active: no fresh pre-shatter snapshot will be created. The last saved checkpoint (Year {year} — {decree}) remains available for rollback."
-	)
+func _shatter_checkpoint_note_line(include_reversible_note: bool = false) -> String:
+	var has_cp: bool = not _latest_checkpoint_meta.is_empty() or not _checkpoints_list.is_empty()
+	var parts: PackedStringArray = PackedStringArray()
+	if has_cp or include_reversible_note:
+		parts.append(
+			_t(
+				"ui.god.shatter_reversible_via_rollback",
+				{},
+				"Only reversible via Rollback (Hoàn Tác Thiên Mệnh)."
+			)
+		)
+	if not _latest_checkpoint_meta.is_empty():
+		var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
+		if rem_sec > 0:
+			var lat_yr: int = int(_latest_checkpoint_meta.get("year", 0))
+			var lat_slot: String = str(_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", ""))).strip_edges()
+			var lat_dec: String = str(_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))).strip_edges()
+			if lat_dec == "":
+				lat_dec = lat_slot
+			parts.append(
+				_t(
+					"ui.god.confirm_shatter_cooldown_note",
+					{"year": lat_yr, "decree": lat_dec, "sec": rem_sec},
+					"Checkpoint cooldown ({sec}s) active: no fresh pre-shatter snapshot will be created. The last saved checkpoint (Year {year} — {decree}) remains available for rollback."
+				)
+			)
+	return " ".join(parts)
 
 
 ## Clears any active divine checkpoint cooldown warning banner.
@@ -1213,6 +1232,7 @@ func clear_checkpoint_cooldown_warning() -> void:
 	_cp_cooldown_started_unix = 0
 	_cp_cooldown_tick_acc = 0.0
 	_cp_cooldown_last_rem_sec = -1
+	_cp_multi_meta.clear()
 	_update_rollback_controls()
 
 
@@ -1705,8 +1725,26 @@ func _refresh_cooldown_warning_banner() -> void:
 	).strip_edges()
 	var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
 	_cp_cooldown_last_rem_sec = rem_sec
+	var will_undo_dec: String = str(_cp_multi_meta.get("will_also_undo_decree", "")).strip_edges()
+	var undo_yr: int = int(_cp_multi_meta.get("earliest_undone_year", -1))
+	var rem_seasons: int = int(_cp_multi_meta.get("remaining_seasons", 0))
 	var display_txt: String = ""
-	if rem_sec > 0:
+	if will_undo_dec != "" or undo_yr > 0:
+		var eff_yr: int = undo_yr if undo_yr > 0 else lat_yr
+		var eff_dec: String = will_undo_dec if will_undo_dec != "" else lat_dec
+		if rem_seasons > 0:
+			display_txt = _t(
+				"ui.god.multi_decree_undo_warn_seasons",
+				{"year": eff_yr, "decree": eff_dec, "seasons": rem_seasons},
+				"Rollback will also undo the previous decree from Y{year} ({decree}) · {seasons} seasons left."
+			)
+		else:
+			display_txt = _t(
+				"ui.god.multi_decree_undo_warn",
+				{"year": eff_yr, "decree": eff_dec},
+				"Rollback will also undo the previous decree from Y{year} ({decree})."
+			)
+	elif rem_sec > 0:
 		if has_cp:
 			display_txt = _t(
 				"ui.god.checkpoint_cooldown_remaining_with_cp",
@@ -1914,11 +1952,11 @@ func _style_foldable(fc: FoldableContainer, section_key: String, title_txt: Stri
 	fc.focus_mode = Control.FOCUS_ALL
 	if &"title_text_overrun_behavior" in fc:
 		fc.set(&"title_text_overrun_behavior", TextServer.OVERRUN_TRIM_ELLIPSIS)
-	var hdr_open := _W.sb(Color("#3C2618"), Illustrated.BRASS, 1, 3, 8.0, 5.0)
+	var hdr_open := _W.sb(Color("#3C2618"), Illustrated.BRASS, 1, 3, 8.0, 4.0)
 	var hdr_open_hov := _W.sb_dup(hdr_open, Color("#4D311E"), Color("#E8C166"))
-	var hdr_closed := _W.sb(Color("#2B1B12"), Illustrated.BRASS_DIM, 1, 3, 8.0, 5.0)
+	var hdr_closed := _W.sb(Color("#2B1B12"), Illustrated.BRASS_DIM, 1, 3, 8.0, 4.0)
 	var hdr_closed_hov := _W.sb_dup(hdr_closed, Color("#3B251A"), Illustrated.BRASS)
-	var body_sb := _W.sb(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 3, 8.0, 8.0)
+	var body_sb := _W.sb(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 3, 8.0, 5.0)
 	fc.add_theme_stylebox_override(&"title_panel", hdr_open)
 	fc.add_theme_stylebox_override(&"title_hover_panel", hdr_open_hov)
 	fc.add_theme_stylebox_override(&"title_collapsed_panel", hdr_closed)
@@ -1939,7 +1977,7 @@ func _style_foldable(fc: FoldableContainer, section_key: String, title_txt: Stri
 	content.clip_contents = true
 	content.custom_minimum_size = Vector2.ZERO
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override(&"separation", 6)
+	content.add_theme_constant_override(&"separation", 4)
 	fc.add_child(content)
 	return content
 
@@ -1951,14 +1989,14 @@ func _make_paper_box(parent: Control, box_name: String, border_col: Color = Colo
 	p.custom_minimum_size = Vector2.ZERO
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override(
-		&"panel", _W.sb(Illustrated.PAPER_TILE, border_col, 1, 3, 7.0, 6.0)
+		&"panel", _W.sb(Illustrated.PAPER_TILE, border_col, 1, 3, 7.0, 4.0)
 	)
 	parent.add_child(p)
 	var col := VBoxContainer.new()
 	col.clip_contents = true
 	col.custom_minimum_size = Vector2.ZERO
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override(&"separation", 4)
+	col.add_theme_constant_override(&"separation", 2)
 	p.add_child(col)
 	return col
 
@@ -2329,7 +2367,7 @@ func _build_shell() -> void:
 	_body_col.clip_contents = true
 	_body_col.custom_minimum_size = Vector2.ZERO
 	_body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body_col.add_theme_constant_override(&"separation", 6)
+	_body_col.add_theme_constant_override(&"separation", 4)
 	_body_scroll.add_child(_body_col)
 
 	# Compact Divine Checkpoint Cooldown Warning strip + One-Click Rollback button (Backlog #10)
@@ -5393,7 +5431,7 @@ func _build_tab_weave() -> void:
 							has_shatter_step = true
 							break
 				if has_shatter_step:
-					var sh_cd_line: String = _shatter_checkpoint_note_line()
+					var sh_cd_line: String = _shatter_checkpoint_note_line(true)
 					if sh_cd_line != "":
 						seed_lines.append(sh_cd_line)
 				_armed_confirm = {
@@ -5586,7 +5624,7 @@ func _format_story_seed_preview_copy(sid: String, bindings: Dictionary) -> Strin
 					"seed_prev_shatter_the_hegemon",
 					"text",
 					{"sect": _sect_name(hegemon_sect)},
-					"Irreversible: Shatter {sect} into permanent ruins"
+					"Shatter {sect} into permanent ruins"
 				)
 		"relic_bloodbath":
 			if contested_place != "" and primary_npc != "" and secondary_npc != "":
@@ -7066,8 +7104,9 @@ func _build_tab_rules_forge() -> void:
 	if preset_desc != "":
 		_paper_lbl(preset_box, preset_desc, 11, Color("#4D3D2B"))
 
-	# 6 Clamped Scalar Dials
+	# 6 Clamped Scalar Dials (single value readout inside SpinBox — no redundant header readout)
 	var dials_box := _make_paper_box(col_rules, "StorytellerDialsBox")
+	dials_box.add_theme_constant_override(&"separation", 2)
 	for spec_v in STORYTELLER_DIAL_SPECS:
 		var spec: Dictionary = spec_v as Dictionary
 		var dkey: String = str(spec["key"])
@@ -7076,23 +7115,10 @@ func _build_tab_rules_forge() -> void:
 		var cur_v: float = _clamp_dial(dkey, float(_rules_dials.get(dkey, 1.0)))
 		_rules_dials[dkey] = cur_v
 
-		var hdr_row := HBoxContainer.new()
-		hdr_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hdr_row.add_theme_constant_override(&"separation", 4)
-		dials_box.add_child(hdr_row)
-
-		var d_lbl := _paper_lbl(hdr_row, _om(om_id, "name", {}, str(spec["fb"])), 11, Illustrated.INK)
+		var d_lbl := _paper_lbl(dials_box, _om(om_id, "name", {}, str(spec["fb"])), 11, Illustrated.INK)
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		d_lbl.clip_text = true
 		d_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-
-		var val_lbl := Label.new()
-		val_lbl.name = "DialVal_" + dkey
-		val_lbl.text = "%.2f×" % cur_v
-		val_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
-		val_lbl.add_theme_font_size_override(&"font_size", 11)
-		val_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-		hdr_row.add_child(val_lbl)
 
 		var ctl_row := HBoxContainer.new()
 		ctl_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -7121,7 +7147,7 @@ func _build_tab_rules_forge() -> void:
 		sp.suffix = "×"
 		_style_spinbox(sp)
 		sp.size_flags_horizontal = Control.SIZE_SHRINK_END
-		sp.custom_minimum_size = Vector2(82.0, 28.0)
+		sp.custom_minimum_size = Vector2(82.0, 24.0)
 		TooltipLayer.set_tip(sp, _om(om_id, "tip", {}, str(spec["fb"])))
 		ctl_row.add_child(sp)
 		var le_sp: LineEdit = sp.get_line_edit()
@@ -7137,7 +7163,6 @@ func _build_tab_rules_forge() -> void:
 				syncing[0] = true
 				var cl: float = set_storyteller_dial_value(cap_dk, nv)
 				sp.value = cl
-				val_lbl.text = "%.2f×" % cl
 				if le_sp != null:
 					le_sp.text = "%.2f×" % cl
 				syncing[0] = false
@@ -7149,7 +7174,6 @@ func _build_tab_rules_forge() -> void:
 				syncing[0] = true
 				var cl: float = set_storyteller_dial_value(cap_dk, nv)
 				sl.value = cl
-				val_lbl.text = "%.2f×" % cl
 				if le_sp != null and not le_sp.has_focus():
 					le_sp.text = "%.2f×" % cl
 				syncing[0] = false
@@ -7165,11 +7189,12 @@ func _build_tab_rules_forge() -> void:
 			_rules_dirty = true
 	)
 	chk_bypass.name = "ChkBypassCaps"
+	chk_bypass.custom_minimum_size = Vector2(0.0, 22.0)
 	TooltipLayer.set_tip(chk_bypass, _om("god_bypass_caps", "tip", {}, chk_bypass.text))
 	_paper_lbl(
 		col_rules,
 		_om("god_bypass_caps_note", "text", {}, "When unchecked, continent population balance and apex realm dampeners remain active."),
-		11,
+		10,
 		Color("#4D3D2B")
 	)
 
@@ -7182,7 +7207,7 @@ func _build_tab_rules_forge() -> void:
 	btn_reset_rules.name = "BtnResetRules"
 	btn_reset_rules.text = _om("god_btn_reset_rules", "name", {}, "Reset 1.0×")
 	btn_reset_rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_reset_rules, "", 0.0, 30.0)
+	_style_wood_action(btn_reset_rules, "", 0.0, 26.0)
 	btn_reset_rules.pressed.connect(
 		func() -> void:
 			if _busy:
@@ -7196,7 +7221,7 @@ func _build_tab_rules_forge() -> void:
 	btn_apply_rules.name = "BtnApplyRules"
 	btn_apply_rules.text = _om("god_btn_apply_rules", "name", {}, "Apply Rules")
 	btn_apply_rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_apply_rules, "seal_thien_dao", 0.0, 30.0)
+	_style_wood_action(btn_apply_rules, "seal_thien_dao", 0.0, 26.0)
 	btn_apply_rules.pressed.connect(
 		func() -> void:
 			if _busy:
@@ -7817,12 +7842,12 @@ func _build_tab_rules_forge() -> void:
 					"Shattering {sect} settles open auctions, transfers its regions and vassals to the conqueror or nearest surviving sect, splits half its treasury into the ruin stash, and permanently turns its seat into a Ruin either way."
 				)
 			]
-			var shatter_cd_note: String = _shatter_checkpoint_note_line()
+			var shatter_cd_note: String = _shatter_checkpoint_note_line(true)
 			if shatter_cd_note != "":
 				shatter_lines.append(shatter_cd_note)
 			_armed_confirm = {
 				"key": "rf_shatter_sect",
-				"title": _om("god_confirm_shatter_title", "name", {}, "Irreversible: Shatter Sect"),
+				"title": _om("god_confirm_shatter_title", "name", {}, "Confirm: Shatter Sect"),
 				"lines": shatter_lines,
 				"confirm_label": _om("god_btn_confirm_shatter", "name", {}, "Shatter Sect"),
 				"is_cinnabar": true,

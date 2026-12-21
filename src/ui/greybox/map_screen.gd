@@ -22236,11 +22236,30 @@ func _run_with_optional_divine_checkpoint(
 	var obs_st: Dictionary = session.observer_state()
 	var obs_cfg: Dictionary = gd.observer_mode() if gd != null else {}
 	var min_iv: int = GameSession.resolve_divine_checkpoint_min_interval_sec(obs_cfg)
+	var min_seasons: int = GameSession.resolve_divine_checkpoint_min_interval_seasons(obs_cfg)
+	var is_destructive: bool = GameSession.DESTRUCTIVE_DECREE_REASONS.has(reason.strip_edges().to_lower())
+	var force_fresh: bool = force_first or is_destructive
 	var world_scope: String = session.divine_checkpoint_world_scope()
-	var cp_slot: String = _SaveCoord.next_divine_checkpoint_slot(obs_st, -1, min_iv, force_first, world_scope)
+	var latest_cp: Dictionary = get_latest_divine_checkpoint_meta()
+	var cur_abs_s: int = session.season_index()
+	var in_season_cooldown: bool = false
+	var rem_seasons: int = 0
+	if not latest_cp.is_empty() and not force_fresh and min_seasons > 0:
+		var latest_abs_s: int = int(
+			latest_cp.get("abs_season", int(latest_cp.get("year", 0)) * 4 + int(latest_cp.get("season", 0)))
+		)
+		var elapsed_seasons: int = cur_abs_s - latest_abs_s
+		if elapsed_seasons >= 0 and elapsed_seasons < min_seasons:
+			in_season_cooldown = true
+			rem_seasons = maxi(1, min_seasons - elapsed_seasons)
+	var cp_slot: String = (
+		""
+		if in_season_cooldown
+		else _SaveCoord.next_divine_checkpoint_slot(obs_st, -1, 0, force_fresh, world_scope)
+	)
 	if cp_slot == "":
-		var latest_cp: Dictionary = get_latest_divine_checkpoint_meta()
 		var active_yr: int = int(latest_cp.get("year", GameQuery.clock(session).get("year", 0)))
+		var active_sn: int = int(latest_cp.get("season", GameQuery.clock(session).get("season", 0)))
 		var active_dec: String = str(
 			latest_cp.get("decree_label", latest_cp.get("reason", latest_cp.get("slot", "divine_checkpoint_1")))
 		)
@@ -22250,6 +22269,14 @@ func _run_with_optional_divine_checkpoint(
 			if cp_unix > 0
 			else min_iv
 		)
+		var multi_meta := {
+			"cooldown_seasons": min_seasons,
+			"remaining_seasons": rem_seasons,
+			"forced_destructive": false,
+			"will_also_undo_decree": active_dec,
+			"earliest_undone_year": active_yr,
+			"earliest_undone_season": active_sn,
+		}
 		var warn_msg: String = _gl_ledger(
 			"god_cp_cooldown_warn",
 			"Checkpoint cooldown ({sec}s): no new checkpoint created. Active rollback point: Year {year} ({decree}).",
@@ -22258,6 +22285,11 @@ func _run_with_optional_divine_checkpoint(
 		_last_checkpoint_cooldown_warning = {
 			"cooldown_sec": min_iv,
 			"remaining_sec": rem_sec,
+			"cooldown_seasons": min_seasons,
+			"remaining_seasons": rem_seasons,
+			"will_also_undo_decree": active_dec,
+			"earliest_undone_year": active_yr,
+			"earliest_undone_season": active_sn,
 			"message": warn_msg,
 			"active_checkpoint": latest_cp.duplicate(true),
 		}
@@ -22268,7 +22300,7 @@ func _run_with_optional_divine_checkpoint(
 				_toast_stack.push_toast({"text": warn_msg, "kind": "warning"})
 		if _god_drawer != null and is_instance_valid(_god_drawer):
 			_god_drawer.set_latest_checkpoint(latest_cp)
-			_god_drawer.set_checkpoint_cooldown_warning(warn_msg, latest_cp, min_iv)
+			_god_drawer.set_checkpoint_cooldown_warning(warn_msg, latest_cp, min_iv, multi_meta)
 		next_job.call()
 		return
 	var clk: Dictionary = GameQuery.clock(session)
@@ -22278,6 +22310,7 @@ func _run_with_optional_divine_checkpoint(
 		"path": _SaveCoord.virtual_save_path(_saves_dir(), cp_slot),
 		"year": int(clk.get("year", 0)),
 		"season": int(clk.get("season", 0)),
+		"abs_season": cur_abs_s,
 		"unix": int(Time.get_unix_time_from_system()),
 		"created_at_ms": Time.get_ticks_msec(),
 		"reason": reason,

@@ -24428,13 +24428,13 @@ msgid "history.divine_create_cultivator"
 msgstr "By decree of Thiên Đạo, {person} stepped into the world at {place}."
 
 msgid "history.divine_drop_relic_lure"
-msgstr "Thiên Đạo veiled the relic {item} at {place}, stirring ambition across the realm."
+msgstr "Thiên Đạo placed an unclaimed relic lure ({item}) at {place}, stirring ambition across the realm."
 
 msgid "history.divine_found_sect"
 msgstr "Under the gaze of Thiên Đạo, {founder} founded {sect} at {place}."
 
 msgid "history.divine_shatter_sect"
-msgstr "By an irreversible decree of Thiên Đạo, {sect} shattered into permanent ruin."
+msgstr "By decree of Thiên Đạo, {sect} shattered into permanent ruin."
 
 msgid "history.divine_bless_bloodline"
 msgstr "Thiên Đạo blessed the lineage of {lineage}, quickening its heirs' cultivation."
@@ -25380,3 +25380,15 @@ msgstr "Cataclysmic Chaos"
 
 msgid "ui.menu.storyteller_preset.cataclysmic_chaos_desc"
 msgstr "Relentless wars, frequent crises, and fierce mortal peril."
+
+msgid "ui.char.years_left_paren"
+msgstr "{p0} left"
+
+msgid "ui.god.shatter_reversible_via_rollback"
+msgstr "Only reversible via Rollback (Hoàn Tác Thiên Mệnh)."
+
+msgid "ui.god.multi_decree_undo_warn"
+msgstr "Rollback will also undo the previous decree from Y{year} ({decree})."
+
+msgid "ui.god.multi_decree_undo_warn_seasons"
+msgstr "Rollback will also undo the previous decree from Y{year} ({decree}) · {seasons} seasons left."

@@ -378,10 +378,11 @@ func _rebuild_layout() -> void:
 		return
 
 	# Build ordered rows:
-	# Row 0 (Top): Grandparents / Grandmasters
-	# Row 1 (Middle): Parents + Subject + Masters (Subject highlighted cleanly in the middle row)
-	# Row 2 (Bottom): Children & Disciples
-	# Optional Row 3: Grandchildren & Granddisciples (only when present)
+	# Row 0 (Top): Grandparents / Grandmasters (only when present)
+	# Row 1 (Anc): Parents & Masters strictly ABOVE the Subject root node (only when present)
+	# Row 2 (Mid): Subject highlighted cleanly on its own root row
+	# Row 3 (Bot): Children & Disciples
+	# Optional Row 4 (Ext): Grandchildren & Granddisciples (only when present)
 	var rows_spec: Array[Dictionary] = []
 	if not top_items.is_empty():
 		rows_spec.append({
@@ -391,19 +392,28 @@ func _rebuild_layout() -> void:
 			"overflow": top_overflow,
 		})
 
-	var mid_items: Array[Dictionary] = []
+	var anc_items: Array[Dictionary] = []
 	for it in mid_left_items:
-		mid_items.append(it)
+		anc_items.append(it)
+	for it2 in mid_right_items:
+		anc_items.append(it2)
+	if not anc_items.is_empty():
+		rows_spec.append({
+			"key": "anc",
+			"label": _gl("bio_lineage_row_anc", "Parents & Masters"),
+			"items": anc_items,
+			"overflow": mid_overflow,
+		})
+
+	var mid_items: Array[Dictionary] = []
 	if subj_id != "":
 		var s_entry: Dictionary = _make_node_entry(subj, "subject", "subject", true)
 		mid_items.append(s_entry)
-	for it2 in mid_right_items:
-		mid_items.append(it2)
 	rows_spec.append({
 		"key": "mid",
-		"label": _gl("bio_lineage_row_mid", "Parents, Masters & Subject"),
+		"label": _gl("bio_lineage_row_mid", "Subject"),
 		"items": mid_items,
-		"overflow": mid_overflow,
+		"overflow": 0,
 	})
 
 	if not bot_items.is_empty():
@@ -486,20 +496,20 @@ func _rebuild_layout() -> void:
 			break
 
 	var top_idxs: Array = row_nodes_by_key.get("top", [])
-	var mid_idxs: Array = row_nodes_by_key.get("mid", [])
+	var anc_idxs: Array = row_nodes_by_key.get("anc", [])
 	var bot_idxs: Array = row_nodes_by_key.get("bot", [])
 	var ext_idxs: Array = row_nodes_by_key.get("ext", [])
 
-	# Connect Top (Grandparents/Grandmasters) -> matching Middle (Parents/Masters) or Subject
+	# Connect Top (Grandparents/Grandmasters) -> matching Ancestors (Parents/Masters) or Subject
 	var parent_idxs: Array[int] = []
 	var master_idxs: Array[int] = []
-	for mi in mid_idxs:
-		var m_nd: Dictionary = _nodes[int(mi)]
-		var rk: String = str(m_nd["role_key"])
+	for ai in anc_idxs:
+		var a_nd: Dictionary = _nodes[int(ai)]
+		var rk: String = str(a_nd["role_key"])
 		if rk == "parent":
-			parent_idxs.append(int(mi))
+			parent_idxs.append(int(ai))
 		elif rk == "master":
-			master_idxs.append(int(mi))
+			master_idxs.append(int(ai))
 
 	for ti in top_idxs:
 		var t_nd: Dictionary = _nodes[int(ti)]
@@ -524,16 +534,15 @@ func _rebuild_layout() -> void:
 		for tgt_i in targets:
 			_add_stepped_edge(t_nd["center_bot"] as Vector2, _nodes[tgt_i]["center_top"] as Vector2, is_sm)
 
-	# Connect Middle Parents / Masters -> Subject
+	# Connect Parents / Masters (strictly above) -> Subject
 	if subj_node_idx >= 0:
 		var s_nd: Dictionary = _nodes[subj_node_idx]
 		for pi in parent_idxs:
 			var p_nd: Dictionary = _nodes[pi]
-			_solid_edges.append(p_nd["center_right"] as Vector2)
-			_solid_edges.append(s_nd["center_left"] as Vector2)
+			_add_stepped_edge(p_nd["center_bot"] as Vector2, s_nd["center_top"] as Vector2, false)
 		for mi2 in master_idxs:
 			var m_nd2: Dictionary = _nodes[mi2]
-			_append_dashed_line(_dashed_edges, s_nd["center_right"] as Vector2, m_nd2["center_left"] as Vector2)
+			_add_stepped_edge(m_nd2["center_bot"] as Vector2, s_nd["center_top"] as Vector2, true)
 
 		# Connect Subject -> Bottom (Children / Disciples)
 		for bi in bot_idxs:

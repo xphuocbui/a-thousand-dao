@@ -149,7 +149,7 @@
       "name": "Sect"
     },
     "gp_col_power": {
-      "name": "Power"
+      "name": "Rating"
     },
     "gp_col_regions": {
       "name": "Regions"
@@ -250,8 +250,11 @@
     "bio_lineage_row_top": {
       "name": "Grandparents & Grandmasters"
     },
+    "bio_lineage_row_anc": {
+      "name": "Parents & Masters"
+    },
     "bio_lineage_row_mid": {
-      "name": "Parents, Masters & Subject"
+      "name": "Subject"
     },
     "bio_lineage_row_bot": {
       "name": "Children & Disciples"
@@ -384,6 +387,75 @@
     },
     "god_rollback_confirm_line_same_season": {
       "name": "Discards 0 yr (changes since Y{year} · {decree})"
+    },
+    "gp_heading_count": {
+      "name": "Continental Great Powers ({n})"
+    },
+    "gp_standing_rival_pct": {
+      "name": "Rival · {pct}%"
+    },
+    "gp_standing_friction_pct": {
+      "name": "Friction · {pct}%"
+    },
+    "gp_standing_minor_pct": {
+      "name": "Trail · {pct}%"
+    },
+    "gp_standing_strained_pct": {
+      "name": "Strained · {pct}%"
+    },
+    "gp_standing_lead_ratio": {
+      "name": "Leader ({ratio}x)"
+    },
+    "gp_standing_coleader": {
+      "name": "Co-Leader"
+    },
+    "gp_standing_contender_pct": {
+      "name": "Contender · {pct}%"
+    },
+    "gp_treasury_depleted_tip": {
+      "name": "Treasury depleted (0 Spirit Stones) — likely post-war drain or upkeep shortfall."
+    },
+    "gp_standing_hegemon_tip": {
+      "name": "Holds {ratio}x rating over #2 ({power} vs {runner_up}). Triggers coalition friction."
+    },
+    "gp_standing_gap_tip": {
+      "name": "{pct}% of #1 rating ({gap} behind). Coalition pressure rises above 1.5x hegemony."
+    },
+    "chart_mode_flows": {
+      "name": "Vital Flows"
+    },
+    "chart_series_births": {
+      "name": "Births"
+    },
+    "chart_series_deaths_nat": {
+      "name": "Natural Deaths"
+    },
+    "chart_series_deaths_viol": {
+      "name": "Violent Deaths"
+    },
+    "chart_pop_band_hint": {
+      "name": "Separated bands (min–max per metric) · Era shading & event ticks"
+    },
+    "chart_band_pop": {
+      "name": "Pop"
+    },
+    "chart_band_qr": {
+      "name": "QR"
+    },
+    "chart_band_fnd": {
+      "name": "Fnd"
+    },
+    "chart_band_cf": {
+      "name": "CF"
+    },
+    "chart_band_ns": {
+      "name": "NS"
+    },
+    "chart_band_dt": {
+      "name": "DT"
+    },
+    "chart_event_ticks_note": {
+      "name": "Ticks: era shifts, ruins & power shifts"
     }
   }
 }

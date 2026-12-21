@@ -1677,3 +1677,80 @@ func test_cycle8c_finder_zero_horiz_overflow_and_music_widget_vi_title() -> void
 		"rendered row width (%.1f) fits within scroll container (%.1f)" % [row_ov.size.x, sc.size.x]
 	)
 	assert_true(hbar == null or not hbar.visible or hbar.max_value <= hbar.page + 1.0, "no horizontal scroll needed at 1920x1080 wide mode")
+
+
+func test_cycle9_cb_palette_deut_prot_contrast_cross_seed_s1_s9_and_badge_zorder() -> void:
+	# 1. ALL 36 pairs in _SECT_REALM_CARTO_PALETTE_CB achieve simulated deuteranopia & protanopia ΔE >= 22
+	var cb_pal: Array[Color] = _MapView._SECT_REALM_CARTO_PALETTE_CB
+	assert_eq(cb_pal.size(), 9, "CB cartographic palette defines all 9 realm slots")
+	for i in cb_pal.size():
+		for j in range(i + 1, cb_pal.size()):
+			var d_norm: float = _MapView.perceptual_delta_e(cb_pal[i], cb_pal[j])
+			var d_deut: float = _MapView.perceptual_delta_e(
+				_MapView.simulate_cvd(cb_pal[i], "deuteranopia"),
+				_MapView.simulate_cvd(cb_pal[j], "deuteranopia")
+			)
+			var d_prot: float = _MapView.perceptual_delta_e(
+				_MapView.simulate_cvd(cb_pal[i], "protanopia"),
+				_MapView.simulate_cvd(cb_pal[j], "protanopia")
+			)
+			assert_true(
+				d_norm >= 22.0 and d_deut >= 22.0 and d_prot >= 22.0,
+				"CB palette pair (%d,%d) %s vs %s must satisfy ΔE>=22 (norm=%.1f deut=%.1f prot=%.1f)"
+				% [i, j, cb_pal[i].to_html(false), cb_pal[j].to_html(false), d_norm, d_deut, d_prot]
+			)
+
+	# 2. Fixed canonical s1..s9 signature colours remain 100% IDENTICAL across DIFFERENT world seeds
+	#    (e.g. p3 seed 23 == p4 seed 11), while s10+ splinters occupy vacated slots.
+	_MapView._gsl_world_sect_slot_cache.clear()
+	var mv_s11: MapView = auto_free(_MapView.new())
+	var mv_s23: MapView = auto_free(_MapView.new())
+	mv_s11._grid_size = Vector2i(100, 100)
+	mv_s23._grid_size = Vector2i(100, 100)
+	add_child(mv_s11)
+	add_child(mv_s23)
+	var base_p := {}
+	var base_l: Array = []
+	for k in range(1, 10):
+		var sid_k: String = "s%d" % k
+		base_p["pl_%d" % k] = {"ref_id": sid_k, "pin_kind": "great_power" if k <= 6 else "sect_seat", "score": float(10 - k), "tint": Color("#888888"), "label": sid_k, "tile": Vector2(float(k * 9), 40.0)}
+		base_l.append({"id": sid_k, "label": sid_k, "pin_kind": "great_power" if k <= 6 else "sect_seat", "color": Color("#888888"), "cb_color": Color("#888888")})
+	mv_s11.set_strategic_lens_data(MapView.MODE_SECT_REALMS, {"lens_id": "sect_realms", "world_seed": "11:observer", "places": base_p.duplicate(true), "legend": base_l.duplicate(true)})
+	mv_s23.set_strategic_lens_data(MapView.MODE_SECT_REALMS, {"lens_id": "sect_realms", "world_seed": "23:observer", "places": base_p.duplicate(true), "legend": base_l.duplicate(true)})
+	var cols_11: Dictionary = mv_s11.get_sect_realm_colours()
+	var cols_23: Dictionary = mv_s23.get_sect_realm_colours()
+	for k2 in range(1, 10):
+		var sk: String = "s%d" % k2
+		assert_eq(
+			(cols_11[sk] as Color).to_html(false).to_upper(),
+			(cols_23[sk] as Color).to_html(false).to_upper(),
+			"canonical sect %s keeps identical colour across seeds 11 and 23" % sk
+		)
+
+	# 3. Legacy Ruins `+N` cluster badge radial offset keeps count_occluded_cluster_badges() == 0
+	#    even when pins sit right on top of a great_seat sprite and sect realm label!
+	var mv_r: MapView = auto_free(_MapView.new())
+	mv_r.size = Vector2(1280.0, 720.0)
+	mv_r._grid_size = Vector2i(100, 100)
+	mv_r._region_font = mv_r.get_theme_default_font()
+	mv_r._realms = [{"name": "Tùng Đào Cung", "centre": Vector2(50.0, 50.0), "width_tiles": 34.0}]
+	mv_r.set_state(
+		[{"id": "pl_seat_1", "name": "Tùng Đào", "tile": Vector2i(50, 50), "kind": "great_seat"}],
+		Vector2i(10, 10),
+		"pl_seat_1",
+		""
+	)
+	add_child(mv_r)
+	mv_r.set_strategic_lens_data(MapView.MODE_LEGACY_RUINS, {
+		"lens_id": "legacy_ruins",
+		"places": {
+			"pl_seat_1": {"ref_id": "ruin_a", "pin_kind": "ruin", "status": "ruined", "score": 0.9, "tint": Color("#84191B"), "label": "Seat Ruin", "count": 4, "tile": [50, 50]},
+			"pl_near": {"ref_id": "ruin_b", "pin_kind": "ruin", "status": "scarred_landmark", "score": 0.7, "tint": Color("#8E6B3E"), "label": "Near Ruin", "count": 3, "tile": [51, 50]},
+		},
+	})
+	await get_tree().process_frame
+	assert_eq(
+		int(mv_r.call(&"count_occluded_cluster_badges")),
+		0,
+		"radial offset ensures 0 occluded +N cluster badges over seat sprite & sect label"
+	)

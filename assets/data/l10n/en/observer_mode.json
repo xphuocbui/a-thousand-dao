@@ -262,7 +262,7 @@
     },
     "divine_drop_relic_lure": {
       "name": "Drop Relic Lure",
-      "text": "Thiên Đạo veiled a radiant relic at {place}, stirring ambition across the realm."
+      "text": "Thiên Đạo placed an unclaimed relic lure at {place}, stirring ambition across the realm."
     },
     "divine_found_sect": {
       "name": "Found Sect",
@@ -270,7 +270,7 @@
     },
     "divine_shatter_sect": {
       "name": "Shatter Sect",
-      "text": "By an irreversible decree of Thiên Đạo, {sect} shattered into permanent ruin."
+      "text": "By decree of Thiên Đạo, {sect} shattered into permanent ruin."
     },
     "divine_bless_bloodline": {
       "name": "Bless Bloodline",
@@ -303,7 +303,7 @@
       "text": "Target province: {place} · New founder, sect & blessed bloodline"
     },
     "seed_prev_shatter_the_hegemon": {
-      "text": "Irreversible: Shatter {sect} into permanent ruins"
+      "text": "Shatter {sect} into permanent ruins"
     },
     "seed_prev_relic_bloodbath": {
       "text": "Relic Lure at {place} · Contenders: {a} & {b}"
@@ -537,10 +537,10 @@
     },
     "god_btn_arm_shatter": {
       "name": "Prepare Sect Shatter...",
-      "tip": "Review consequences and arm the irreversible confirmation."
+      "tip": "Review consequences and arm the confirmation."
     },
     "god_confirm_shatter_title": {
-      "name": "Irreversible: Shatter Sect"
+      "name": "Confirm: Shatter Sect"
     },
     "god_confirm_shatter_warn": {
       "text": "Shattering {sect} settles open auctions, transfers its regions and vassals to the conqueror or nearest surviving sect, splits half its treasury into the ruin stash, and permanently turns its seat into a Ruin either way."

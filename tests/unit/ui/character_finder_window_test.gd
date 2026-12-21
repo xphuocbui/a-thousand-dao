@@ -776,3 +776,51 @@ func test_momentum_reason_sublabel_tooltip_and_widened_arc_column_fit() -> void:
 	var drama_pill: Control = row0.find_child("DramaPill", true, false) as Control
 	assert_true(arc_hdr != null and arc_hdr.custom_minimum_size.x >= 180.0, "COL_W_ARC widened >= 180 px (got %.1f)" % (arc_hdr.custom_minimum_size.x if arc_hdr else 0.0))
 	assert_true(drama_pill != null and drama_pill.custom_minimum_size.x >= 180.0, "DramaPill widened >= 180 px so 'Claim Sect Elder Seat' never clips")
+
+
+func test_cycle9_compact_icon_tooltips_and_spelled_out_realm_stage() -> void:
+	for locale_code in ["en", "vi"]:
+		var w := _mount_finder(locale_code, Vector2(540, 640))
+		w.set_compact_mode(true)
+		w._observer_mode = true
+		w._sandbox_mode = true
+		w._apply_query_payload({
+			"total_count": 1,
+			"total_pages": 1,
+			"page": 0,
+			"rows": [
+				{
+					"person_id": "npc_ht_late",
+					"name": "Hàn Tử Ngưu",
+					"alive": true,
+					"realm_index": 4,
+					"stage": 2,
+					"sect_id": "",
+					"sect_name": "",
+					"place_name": "Thiên Xu Sơn",
+					"age": 824.0,
+					"lifespan": 2000.0,
+					"memory_count": 0,
+					"watched": false,
+				},
+			],
+		})
+		await get_tree().process_frame
+		assert_eq(w._row_controls.size(), 1)
+		var row0: Control = w._row_controls[0]
+		var sub1 := row0.find_child("CompactSubPrimary", true, false) as Label
+		assert_true(sub1 != null, "CompactSubPrimary exists (%s)" % locale_code)
+		var expected_realm: String = "Deity Transf. · Late" if locale_code == "en" else "Hóa Thần hậu kỳ"
+		assert_true(sub1.text.contains(expected_realm), "compact realm spells out '%s' (got '%s')" % [expected_realm, sub1.text])
+		assert_false(sub1.text.contains("HT 3"), "never displays cryptic 'HT 3' (%s)" % locale_code)
+		var sub1_tip: Variant = sub1.get_meta(TooltipLayer.META, null)
+		assert_true(sub1_tip is Dictionary and str((sub1_tip as Dictionary).get("summary", "")) != "", "CompactSubPrimary carries hover legend tooltip (%s)" % locale_code)
+
+		for btn_name in ["WatchBtn_npc_ht_late", "LocateBtn_npc_ht_late", "InterveneBtn_npc_ht_late"]:
+			var b := row0.find_child(btn_name, true, false) as Button
+			assert_true(b != null, "%s exists in compact mode (%s)" % [btn_name, locale_code])
+			assert_eq(b.text, "", "compact icon-only button has zero clipped glyph text (%s)" % btn_name)
+			assert_true(b.icon != null, "compact icon-only button has painted icon (%s)" % btn_name)
+			var tip_v: Variant = b.get_meta(TooltipLayer.META, null)
+			assert_true(tip_v is String and str(tip_v).strip_edges() != "", "compact button %s carries localized TooltipLayer tip (%s)" % [btn_name, locale_code])
+		assert_true(w.get_combined_minimum_size().x <= 540.0, "compact width <= 540 px (%s)" % locale_code)

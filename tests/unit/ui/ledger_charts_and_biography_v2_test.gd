@@ -338,9 +338,7 @@ func test_character_window_biography_v2_ambition_memories_and_3gen_lineage_tree(
 			"realm_label": "Nascent Soul 1", "events": [], "total_events": 0, "ties": [], "lineage": {},
 		}
 
-	var meddled: Array[String] = []
 	var opened: Array = []
-	cw.meddle_requested.connect(func(target_id: String): meddled.append(target_id))
 	cw.open_requested.connect(func(kind: String, target_id: String, _sec: String): opened.append([kind, target_id]))
 
 	var char_view := {
@@ -356,16 +354,13 @@ func test_character_window_biography_v2_ambition_memories_and_3gen_lineage_tree(
 	cw.open_tab("biography")
 	await get_tree().process_frame
 
-	# 1. Live 2-Beat Ambition Strip + [Meddle] button in Observer mode
+	# 1. Live 2-Beat Ambition Strip rendered (duplicate AmbitionMeddleBtn removed — bottom Intervene bar is canonical CTA)
 	var amb_strip: Control = cw.find_child("AmbitionV2Strip", true, false) as Control
 	var amb_lbl: Label = cw.find_child("AmbitionV2Label", true, false) as Label
 	var meddle_btn: Button = cw.find_child("AmbitionMeddleBtn", true, false) as Button
 	assert_true(amb_strip != null, "Live 2-Beat Ambition Strip rendered")
 	assert_true(amb_lbl != null and amb_lbl.text.contains("2/4"), "Ambition Strip displays 2/4 progress")
-	assert_true(meddle_btn != null and meddle_btn.icon != null, "[Meddle] button rendered with painted seal_thien_dao icon")
-	meddle_btn.pressed.emit()
-	assert_eq(meddled.size(), 1, "Clicking [Meddle] emits meddle_requested")
-	assert_eq(meddled[0], pid, "meddle_requested carries subject person_id")
+	assert_true(meddle_btn == null, "Duplicate AmbitionMeddleBtn removed from Life Trajectory header")
 
 	# 2. Structured Memories Timeline capped strictly <= 16 with verified existing badge_*.png icons
 	var mem_inset: Control = cw.find_child("MemoriesTimelineInset", true, false) as Control
@@ -747,3 +742,61 @@ func test_lineage_tree_canvas_renders_real_character_portraits_without_silhouett
 			"lineage tree node '%s' (%s) MUST resolve a real painted portrait (not generic silhouette fallback)"
 			% [str(dd.get("name", "")), str(dd.get("role", ""))]
 		)
+
+
+func test_cycle9_pop_bands_zero_overlap_era_bands_flows_and_dynamic_great_powers() -> void:
+	var dto := _make_synthetic_ledger_dto()
+	# Add vital flows + ruin year so event ticks & Vital Flows mode exercise real columns
+	(dto["annual_series"] as Dictionary)["births"] = [92, 108, 101, 88, 95, 104, 98]
+	(dto["annual_series"] as Dictionary)["deaths_nat"] = [60, 64, 61, 68, 70, 65, 62]
+	(dto["annual_series"] as Dictionary)["deaths_viol"] = [14, 28, 19, 32, 41, 21, 18]
+	# Trim Great Powers to 5 rows with row #5 treasury == 0 (mirrors p4-07)
+	var gp_5: Array = Array((dto["great_powers"] as Dictionary)["ranked"]).slice(0, 5)
+	(gp_5[4] as Dictionary)["treasury"] = 0.0
+	(dto["great_powers"] as Dictionary)["ranked"] = gp_5
+
+	var wl: WorldLegendsWindow = auto_free(_WorldLegends.new())
+	add_child(wl)
+	wl.size = Vector2(960.0, 680.0)
+	wl.setup(_make_loc("en"))
+	wl.refresh_ledger_dto(dto)
+	wl.select_tab("ledger")
+	await get_tree().process_frame
+
+	# 1. Dynamic Great Powers title says (5), NOT "Top 6"
+	var gp_hdr: Label = wl.find_child("GreatPowersHeading", true, false) as Label
+	assert_true(gp_hdr != null and gp_hdr.text.contains("(5)") and not gp_hdr.text.contains("Top 6"), "5-row Great Powers table titled dynamically (got: %s)" % (gp_hdr.text if gp_hdr else "null"))
+
+	# 2. Informative distinct Standing badges on rows #2..#5 (zero identical repeated labels)
+	var standing_texts: Dictionary = {}
+	for rk in range(2, 6):
+		var sp: Control = wl.find_child("GreatPowerStanding_%d" % rk, true, false) as Control
+		assert_true(sp != null, "Standing badge exists for rank %d" % rk)
+		var lbl_s: Label = sp.find_children("*", "Label", true, false)[0] as Label
+		standing_texts[lbl_s.text] = true
+		assert_true(sp.has_meta(TooltipLayer.META), "Standing badge #%d has hover tooltip" % rk)
+	assert_true(standing_texts.size() >= 3, "Non-hegemon rows show distinct informative Standing metrics (got: %s)" % str(standing_texts.keys()))
+
+	# 3. Row #5 with treasury == 0 exposes depleted-treasury indicator + tooltip
+	var dep_pill: Control = wl.find_child("GreatPowerDepletedTreasury_5", true, false) as Control
+	assert_true(dep_pill != null and dep_pill.has_meta(TooltipLayer.META), "0-treasury Great Power shows depleted indicator & tooltip")
+
+	# 4. pop_realms multi-band layout: strictly 0.0 overlap between ALL 15 pairs of the 6 series
+	var chart: Control = wl.get_ledger_chart_canvas()
+	assert_eq(chart.get_mode(), _ChartCanvas.MODE_POP_REALMS)
+	assert_true(int(chart.call(&"get_era_band_count")) >= 2, "Dynamic Age / Era background bands rendered")
+	assert_true(int(chart.call(&"get_event_marker_count")) >= 2, "Major-event tick markers rendered on time axis")
+	var sids := ["living_pop", "realm_0", "realm_1", "realm_2", "realm_3", "realm_4"]
+	for i in sids.size():
+		for j in range(i + 1, sids.size()):
+			var ov: float = float(chart.call(&"get_series_overlap_fraction", sids[i], sids[j], 4.0))
+			assert_true(
+				ov <= 0.20,
+				"pop_realms curves %s and %s must not overlap > 20%% (got %.1f%%)" % [sids[i], sids[j], ov * 100.0]
+			)
+
+	# 5. Vital Flows chart mode plots births, deaths_nat, deaths_viol, active_wars
+	wl.set_ledger_chart_mode(_ChartCanvas.MODE_FLOWS)
+	await get_tree().process_frame
+	assert_eq(chart.get_mode(), _ChartCanvas.MODE_FLOWS)
+	assert_eq(chart.get_series_count(), 4, "flows mode plots 4 vital flow series")

@@ -576,12 +576,18 @@ func _realm_name(r_idx: int, short_form: bool = false) -> String:
 
 func _format_realm_stage(r_idx: int, stage: int, short_form: bool = false) -> String:
 	var clamped_r: int = clampi(r_idx, 0, REALM_COUNT - 1)
-	var rname: String = _realm_name(clamped_r, short_form)
 	if clamped_r == 0:
+		var rname0: String = _realm_name(clamped_r, short_form)
 		var layer_n: int = maxi(1, stage if stage > 0 else 1)
-		return _cf("realm_stage_fmt", {"realm": rname, "stage": _fmt_int(layer_n)})
+		return _cf("realm_stage_fmt", {"realm": rname0, "stage": _fmt_int(layer_n)})
 	var st_idx: int = clampi(stage, 0, 3)
-	var st_txt: String = _fmt_int(st_idx + 1) if short_form else _cf("stage_%d" % st_idx)
+	if short_form:
+		return _cf(
+			"realm_compact_stage_fmt",
+			{"realm": _cf("realm_compact_%d" % clamped_r), "stage": _cf("stage_lc_%d" % st_idx)}
+		)
+	var rname: String = _realm_name(clamped_r, false)
+	var st_txt: String = _cf("stage_%d" % st_idx)
 	return _cf("realm_stage_fmt", {"realm": rname, "stage": st_txt})
 
 
@@ -1280,9 +1286,20 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			{"realm": realm_disp, "sect": sect_disp, "age": _fmt_int(age_i), "lifespan": _fmt_int(span_i)}
 		)
 		var sub1 := _UI.lbl(sub_row, sub1_txt, 10, Illustrated.GILT, false, &"RowLabel", "CompactSubPrimary", true)
-		sub1.size_flags_stretch_ratio = 1.6
+		sub1.size_flags_stretch_ratio = 1.65
 		sub1.clip_text = true
 		sub1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub1.mouse_filter = Control.MOUSE_FILTER_STOP
+		TooltipLayer.set_tip(
+			sub1,
+			{
+				"title": _cf("col_realm"),
+				"summary": _cf(
+					"row_tip_fact",
+					{"realm": realm_full, "sect": sect_disp, "age": _fmt_int(age_i), "lifespan": _fmt_int(span_i)}
+				),
+			}
+		)
 
 		var compact_sec_lead: String = mom_reason if (_sort_by == "momentum" and mom_reason != "") else drama_text
 		var sub2_txt: String = _cf(
@@ -1428,8 +1445,8 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	if not compact:
 		act_row.custom_minimum_size = Vector2(COL_W_ACTIONS_OBS if _can_intervene() else COL_W_ACTIONS_MORTAL, 0.0)
 
-	# [Watch] button (toggleable burnished-wood highlight)
-	var watch_txt: String = _cf("btn_watch_short") if compact else _cf("btn_watched" if is_watched else "btn_watch")
+	# [Watch] button (toggleable burnished-wood highlight; centered icon-only in compact 720p with full tooltip)
+	var watch_txt: String = "" if compact else _cf("btn_watched" if is_watched else "btn_watch")
 	var watch_tip: String = (
 		_cf("btn_watch_tip", {"name": pname})
 		if _can_watch()
@@ -1456,8 +1473,8 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	watch_btn.set_meta(&"base_tip", watch_tip)
 	_mutating_buttons.append(watch_btn)
 
-	# [Locate] button (always read-only camera pan)
-	var loc_txt: String = _cf("btn_locate_short") if compact else _cf("btn_locate")
+	# [Locate] button (always read-only camera pan; centered icon-only in compact 720p with full tooltip)
+	var loc_txt: String = "" if compact else _cf("btn_locate")
 	var loc_tip: String = (
 		_cf("btn_locate_tip", {"name": pname, "place": place_name})
 		if place_name != ""
@@ -1479,7 +1496,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 
 	# [Intervene] button (quiet wood/brass launcher — NEVER cinnabar; hidden in pure Mortal without sandbox)
 	var show_intervene: bool = _can_intervene()
-	var int_txt: String = _cf("btn_intervene_short") if compact else _cf("btn_intervene")
+	var int_txt: String = "" if compact else _cf("btn_intervene")
 	var int_tip: String = _cf("btn_intervene_tip", {"name": pname})
 	var int_btn := _make_row_action_btn(
 		act_row,
@@ -1561,8 +1578,9 @@ func _make_row_action_btn(
 	var ic_tex: Texture2D = UiSymbols.tex(icon_id)
 	if ic_tex != null:
 		b.icon = ic_tex
-		b.add_theme_constant_override(&"icon_max_width", 13 if compact else 15)
-		b.add_theme_constant_override(&"h_separation", 2 if compact else 4)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if compact else HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override(&"icon_max_width", 14 if compact else 15)
+		b.add_theme_constant_override(&"h_separation", 0 if compact else 4)
 	if active_style:
 		_UI.style_active_tab(b, true, true)
 	else:

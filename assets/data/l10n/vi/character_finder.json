@@ -57,6 +57,21 @@
     "realm_short_4": {
       "text": "HT"
     },
+    "realm_compact_0": {
+      "text": "LK"
+    },
+    "realm_compact_1": {
+      "text": "Trúc Cơ"
+    },
+    "realm_compact_2": {
+      "text": "Kết Đan"
+    },
+    "realm_compact_3": {
+      "text": "Nguyên Anh"
+    },
+    "realm_compact_4": {
+      "text": "Hóa Thần"
+    },
     "stage_0": {
       "text": "Sơ kỳ"
     },
@@ -69,7 +84,22 @@
     "stage_3": {
       "text": "Đại viên mãn"
     },
+    "stage_lc_0": {
+      "text": "sơ kỳ"
+    },
+    "stage_lc_1": {
+      "text": "trung kỳ"
+    },
+    "stage_lc_2": {
+      "text": "hậu kỳ"
+    },
+    "stage_lc_3": {
+      "text": "viên mãn"
+    },
     "realm_stage_fmt": {
+      "text": "{realm} {stage}"
+    },
+    "realm_compact_stage_fmt": {
       "text": "{realm} {stage}"
     },
     "sect_filter_all": {

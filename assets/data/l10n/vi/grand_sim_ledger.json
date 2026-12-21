@@ -149,7 +149,7 @@
       "name": "Tông Môn"
     },
     "gp_col_power": {
-      "name": "Thực Lực"
+      "name": "Thực lực"
     },
     "gp_col_regions": {
       "name": "Châu"
@@ -250,8 +250,11 @@
     "bio_lineage_row_top": {
       "name": "Tổ Phụ & Sư Tổ"
     },
+    "bio_lineage_row_anc": {
+      "name": "Phụ Mẫu & Sư Phụ"
+    },
     "bio_lineage_row_mid": {
-      "name": "Phụ Mẫu, Sư Phụ & Đương Sự"
+      "name": "Đương Sự"
     },
     "bio_lineage_row_bot": {
       "name": "Con Cái & Đệ Tử"
@@ -384,6 +387,75 @@
     },
     "god_rollback_confirm_line_same_season": {
       "name": "Hủy bỏ 0 năm (thay đổi từ Năm {year} · {decree})"
+    },
+    "gp_heading_count": {
+      "name": "Đại Thế Lực Thiên Hạ ({n})"
+    },
+    "gp_standing_rival_pct": {
+      "name": "Đối Trọng · {pct}%"
+    },
+    "gp_standing_friction_pct": {
+      "name": "Áp Lực · {pct}%"
+    },
+    "gp_standing_minor_pct": {
+      "name": "Bám Đuôi · {pct}%"
+    },
+    "gp_standing_strained_pct": {
+      "name": "Cạn Quỹ · {pct}%"
+    },
+    "gp_standing_lead_ratio": {
+      "name": "Dẫn Đầu ({ratio}x)"
+    },
+    "gp_standing_coleader": {
+      "name": "Đồng Dẫn Đầu"
+    },
+    "gp_standing_contender_pct": {
+      "name": "Cạnh Tranh · {pct}%"
+    },
+    "gp_treasury_depleted_tip": {
+      "name": "Ngân khố cạn kiệt (0 linh thạch) — do chiến tranh tiêu hao hoặc thiếu hụt duy trì."
+    },
+    "gp_standing_hegemon_tip": {
+      "name": "Áp đảo hạng #2 gấp {ratio}x ({power} so với {runner_up}). Gây áp lực liên minh."
+    },
+    "gp_standing_gap_tip": {
+      "name": "Bằng {pct}% thực lực hạng #1 (kém {gap}). Liên minh phản chế kích hoạt khi vượt 1,5x."
+    },
+    "chart_mode_flows": {
+      "name": "Biến Động Sinh Tử"
+    },
+    "chart_series_births": {
+      "name": "Sinh Mới"
+    },
+    "chart_series_deaths_nat": {
+      "name": "Thọ Tận"
+    },
+    "chart_series_deaths_viol": {
+      "name": "Tử Chiến / Biến"
+    },
+    "chart_pop_band_hint": {
+      "name": "Dải tách biệt (thấp–cao từng chỉ số) · Nền Kỷ Nguyên & mốc sự kiện"
+    },
+    "chart_band_pop": {
+      "name": "Dân"
+    },
+    "chart_band_qr": {
+      "name": "LK"
+    },
+    "chart_band_fnd": {
+      "name": "TC"
+    },
+    "chart_band_cf": {
+      "name": "KĐ"
+    },
+    "chart_band_ns": {
+      "name": "NA"
+    },
+    "chart_band_dt": {
+      "name": "HT"
+    },
+    "chart_event_ticks_note": {
+      "name": "Mốc: đổi kỷ nguyên, di tích & đổi ngôi"
     }
   }
 }

@@ -1347,34 +1347,40 @@ func _build_new_game() -> void:
 	_UI.lbl(_box, _t_fallback("ui.menu.play_style", "Play Style"), 0, null, false, &"RowLabel", "PlayStyleLabel")
 	var ps_row := _UI.hbox(_box, 6, "PlayStyleRow")
 	var mortal_btn := _button(
-		"%s%s" % ["✓ " if not obs_sel else "", mortal_lbl],
+		mortal_lbl,
 		ps_row,
 		func():
 			_new_start_mode = "mortal"
 			_build()
 	)
 	mortal_btn.name = "NewStartMode_mortal"
+	mortal_btn.toggle_mode = true
+	mortal_btn.set_pressed_no_signal(not obs_sel)
 	mortal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mortal_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if compact_ng:
 		mortal_btn.custom_minimum_size.y = 32.0
 	if not obs_sel:
 		_style_active_toggle_btn(mortal_btn)
+		_set_btn_icon(mortal_btn, "badge_verdict_yes", 16, 6)
 	TooltipLayer.set_tip(mortal_btn, {"title": mortal_lbl, "summary": mortal_desc})
 	var obs_btn := _button(
-		"%s%s" % ["✓ " if obs_sel else "", obs_lbl],
+		obs_lbl,
 		ps_row,
 		func():
 			_new_start_mode = "observer"
 			_build()
 	)
 	obs_btn.name = "NewStartMode_observer"
+	obs_btn.toggle_mode = true
+	obs_btn.set_pressed_no_signal(obs_sel)
 	obs_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	obs_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if compact_ng:
 		obs_btn.custom_minimum_size.y = 32.0
 	if obs_sel:
 		_style_active_toggle_btn(obs_btn)
+		_set_btn_icon(obs_btn, "badge_verdict_yes", 16, 6)
 	TooltipLayer.set_tip(obs_btn, {"title": obs_lbl, "summary": obs_desc})
 	if obs_sel:
 		if _box is VBoxContainer:

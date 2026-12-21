@@ -262,7 +262,7 @@
     },
     "divine_drop_relic_lure": {
       "name": "Thả Mồi Cổ Bảo",
-      "text": "Thiên Đạo giấu một kiện cổ bảo phát quang tại {place}, khuấy động dã tâm khắp thiên hạ."
+      "text": "Thiên Đạo thả mồi Cổ Bảo vô chủ tại {place}, khuấy động dã tâm khắp thiên hạ."
     },
     "divine_found_sect": {
       "name": "Khai Sơn Lập Phái",
@@ -270,7 +270,7 @@
     },
     "divine_shatter_sect": {
       "name": "Phá Diệt Tông Môn",
-      "text": "Theo chiếu chỉ không thể đảo ngược của Thiên Đạo, {sect} đã sụp đổ thành phế tích vĩnh viễn."
+      "text": "Theo chiếu chỉ Thiên Đạo, {sect} đã sụp đổ thành phế tích vĩnh viễn."
     },
     "divine_bless_bloodline": {
       "name": "Chúc Phúc Huyết Mạch",
@@ -303,7 +303,7 @@
       "text": "Châu đích: {place} · Lập tổ sư, tông môn mới & chúc phúc huyết mạch"
     },
     "seed_prev_shatter_the_hegemon": {
-      "text": "Không thể hoàn tác: Phá diệt {sect} thành phế tích vĩnh viễn"
+      "text": "Phá diệt {sect} thành phế tích vĩnh viễn"
     },
     "seed_prev_relic_bloodbath": {
       "text": "Mồi Cổ Bảo tại {place} · Tranh đoạt: {a} & {b}"
@@ -537,10 +537,10 @@
     },
     "god_btn_arm_shatter": {
       "name": "Chuẩn Bị Phá Diệt Tông Môn...",
-      "tip": "Xem trước hệ quả và mở xác nhận không thể hoàn tác."
+      "tip": "Xem trước hệ quả và mở xác nhận phá diệt tông môn."
     },
     "god_confirm_shatter_title": {
-      "name": "Không Thể Hoàn Tác: Phá Diệt Tông Môn"
+      "name": "Xác nhận: Phá Diệt Tông Môn"
     },
     "god_confirm_shatter_warn": {
       "text": "Phá diệt {sect} sẽ tất toán đấu giá đang mở, chuyển lãnh địa và chư hầu sang tông thâu tóm hoặc tông lân cận, chia một nửa tông khố vào kho di tích và vĩnh viễn biến sơn môn thành phế tích trong mọi trường hợp."

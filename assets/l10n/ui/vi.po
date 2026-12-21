@@ -24428,13 +24428,13 @@ msgid "history.divine_create_cultivator"
 msgstr "Theo sắc lệnh Thiên Đạo, tu sĩ {person} đã giáng thế tại {place}."
 
 msgid "history.divine_drop_relic_lure"
-msgstr "Thiên Đạo giáng di bảo {item} xuống {place}, khuấy động dã tâm khắp thiên hạ."
+msgstr "Thiên Đạo thả mồi Cổ Bảo vô chủ ({item}) tại {place}, khuấy động dã tâm khắp thiên hạ."
 
 msgid "history.divine_found_sect"
 msgstr "Dưới chiếu chỉ Thiên Đạo, {founder} khai sơn lập {sect} tại {place}."
 
 msgid "history.divine_shatter_sect"
-msgstr "Theo sắc lệnh không thể hoàn tác của Thiên Đạo, {sect} bị phá diệt thành phế tích vĩnh viễn."
+msgstr "Theo sắc lệnh Thiên Đạo, {sect} bị phá diệt thành phế tích vĩnh viễn."
 
 msgid "history.divine_bless_bloodline"
 msgstr "Thiên Đạo gia trì đạo thống {lineage}, giúp hậu duệ tinh tiến tu vi."
@@ -25380,3 +25380,15 @@ msgstr "Đại Kiếp Hỗn Loạn"
 
 msgid "ui.menu.storyteller_preset.cataclysmic_chaos_desc"
 msgstr "Chiến hỏa liên miên, đại kiếp dày đặc và hiểm họa tứ bề."
+
+msgid "ui.char.years_left_paren"
+msgstr "còn {p0}"
+
+msgid "ui.god.shatter_reversible_via_rollback"
+msgstr "Chỉ có thể hoàn tác qua Hoàn Tác Thiên Mệnh."
+
+msgid "ui.god.multi_decree_undo_warn"
+msgstr "Hoàn tác cũng sẽ hủy bỏ sắc lệnh trước từ Năm {year} ({decree})."
+
+msgid "ui.god.multi_decree_undo_warn_seasons"
+msgstr "Hoàn tác cũng sẽ hủy bỏ sắc lệnh trước từ Năm {year} ({decree}) · còn {seasons} mùa hồi điểm lưu."

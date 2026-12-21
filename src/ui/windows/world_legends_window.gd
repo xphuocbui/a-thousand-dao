@@ -2809,6 +2809,7 @@ func _render_ledger_chart_card(payload: Dictionary) -> void:
 	var mode_specs := [
 		[_ChartCanvas.MODE_POP_REALMS, _gl("chart_mode_pop", "Population & Realms")],
 		[_ChartCanvas.MODE_HIGH_REALMS, _gl("chart_mode_high_realms", "High Realms (CF / NS / DT)")],
+		[_ChartCanvas.MODE_FLOWS, _gl("chart_mode_flows", "Vital Flows")],
 		[_ChartCanvas.MODE_TOP_SECTS, _gl("chart_mode_sects", "Great Power Sects")],
 		[_ChartCanvas.MODE_ECONOMY_WARS, _gl("chart_mode_economy", "Economy & Wars")],
 	]
@@ -2831,7 +2832,7 @@ func _render_ledger_chart_card(payload: Dictionary) -> void:
 
 	_chart_canvas = _ChartCanvas.new()
 	_chart_canvas.name = "HistoricalChartCanvas"
-	_chart_canvas.custom_minimum_size = Vector2(320.0, 260.0)
+	_chart_canvas.custom_minimum_size = Vector2(320.0, 296.0)
 	card.add_child(_chart_canvas)
 	_chart_canvas.set_ledger_data(payload, _loc_ref())
 	_chart_canvas.set_mode(_chart_mode)
@@ -2864,6 +2865,7 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 	var gp_v: Variant = payload.get("great_powers", null)
 	var gp: Dictionary = gp_v as Dictionary if gp_v is Dictionary else {}
 	var ranked: Array = Array(gp.get("ranked", []))
+	var max_rows: int = mini(6, ranked.size())
 	var hegemon_id: String = str(gp.get("hegemon_id", "")).strip_edges()
 	var heg_ratio: float = float(gp.get("hegemony_ratio", 1.0))
 
@@ -2874,9 +2876,14 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 		var mic := _UI.tex_rect(hdr, medal_tex, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gp_title: String = (
+		_gl("gp_heading", "Continental Great Powers — Top 6")
+		if max_rows == 6
+		else _gl("gp_heading_count", "Continental Great Powers ({n})", {"n": max_rows})
+	)
 	_UI.wlbl(
 		hdr,
-		_gl("gp_heading", "Continental Great Powers — Top 6"),
+		gp_title,
 		14,
 		Illustrated.INK,
 		&"HeadingLabel",
@@ -2925,14 +2932,15 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 		[_gl("gp_col_regions", "Regions"), 58.0, false],
 		[_gl("gp_col_members", "Members"), 62.0, false],
 		[_gl("gp_col_treasury", "Treasury"), 82.0, false],
-		[_gl("gp_col_status", "Standing"), 102.0, false],
+		[_gl("gp_col_status", "Standing"), 118.0, false],
 	]
 	for cs in col_specs:
 		var cl := _UI.lbl(th_row, str(cs[0]), 11, Illustrated.GILT, false, &"RowLabel", "", bool(cs[2]))
 		cl.custom_minimum_size = Vector2(float(cs[1]), 0.0)
 
-	var max_rows: int = mini(6, ranked.size())
 	var loc_r: Loc = _loc_ref()
+	var top_pwr: float = float((ranked[0] as Dictionary).get("power_score", 0.0)) if (not ranked.is_empty() and ranked[0] is Dictionary) else 0.0
+	var runner_up_pwr: float = float((ranked[1] as Dictionary).get("power_score", 0.0)) if (ranked.size() >= 2 and ranked[1] is Dictionary) else 0.0
 	for i in max_rows:
 		var rv: Variant = ranked[i]
 		if not (rv is Dictionary):
@@ -2994,30 +3002,92 @@ func _render_great_powers_card(payload: Dictionary) -> void:
 		var mem_l := _UI.lbl(rr, _UI.fmt_int(mems, loc_r), 12, Illustrated.INK, false, &"RowLabel")
 		mem_l.custom_minimum_size = Vector2(62.0, 0.0)
 		mem_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var tr_l := _UI.lbl(rr, _UI.fmt_int(treas, loc_r), 12, Illustrated.GILT, false, &"RowLabel")
-		tr_l.custom_minimum_size = Vector2(82.0, 0.0)
-		tr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var tr_cell := _UI.hbox(rr, 3)
+		tr_cell.name = "GreatPowerTreasuryCell_%d" % rank_no
+		tr_cell.custom_minimum_size = Vector2(82.0, 0.0)
+		tr_cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if treas <= 0:
+			var tr_pill := _UI.panel(
+				tr_cell,
+				_UI.sb(Color("#F0D7CF"), Color("#84191B", 0.72), 1, 3, 5.0, 1.0),
+				"GreatPowerDepletedTreasury_%d" % rank_no
+			)
+			var tr_warn_lbl := _UI.lbl(tr_pill, _UI.fmt_int(treas, loc_r), 11, Color("#84191B"), false, &"RowLabel")
+			tr_warn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var dep_tip: String = _gl(
+				"gp_treasury_depleted_tip",
+				"Treasury depleted (0 spirit stones) — likely post-war drain or upkeep shortfall."
+			)
+			tr_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(tr_pill, dep_tip)
+			tr_cell.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(tr_cell, dep_tip)
+		else:
+			_UI.lbl(tr_cell, _UI.fmt_int(treas, loc_r), 12, Illustrated.GILT, false, &"RowLabel")
 
 		var st_box := _UI.hbox(rr, 4)
-		st_box.custom_minimum_size = Vector2(102.0, 22.0)
+		st_box.custom_minimum_size = Vector2(118.0, 22.0)
 		st_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pct_of_top: int = int(roundf((float(pwr) / maxf(1.0, top_pwr)) * 100.0)) if top_pwr > 0.0 else 100
+		var gap_from_top: int = maxi(0, int(roundf(top_pwr - float(pwr))))
 		var badge_txt: String
+		var badge_tip: String = ""
 		var badge_bg: Color
-		var badge_fg: Color
+		var badge_fg: Color = Illustrated.BONE
 		if is_heg:
 			badge_txt = _gl("gp_hegemon_badge", "Hegemon ({ratio}x)", {"ratio": "%.1f" % heg_ratio})
+			badge_tip = _gl(
+				"gp_standing_hegemon_tip",
+				"Holds {ratio}x power over #2 ({power} vs {runner_up}). Triggers coalition friction.",
+				{
+					"ratio": "%.1f" % heg_ratio,
+					"power": _UI.fmt_int(pwr, loc_r),
+					"runner_up": _UI.fmt_int(int(roundf(runner_up_pwr)), loc_r),
+				}
+			)
 			badge_bg = Color("#6E1E16")
-			badge_fg = Illustrated.BONE
 		elif hegemon_id != "" and heg_ratio >= 1.50 and rank_no <= 6:
-			badge_txt = _gl("gp_coalition_badge", "Coalition Friction")
-			badge_bg = Color("#3A2314")
-			badge_fg = Illustrated.BONE
+			if treas <= 0:
+				badge_txt = _gl("gp_standing_strained_pct", "Strained · {pct}%", {"pct": pct_of_top})
+				badge_bg = Color("#5C2418")
+			elif pct_of_top >= 35:
+				badge_txt = _gl("gp_standing_rival_pct", "Rival · {pct}%", {"pct": pct_of_top})
+				badge_bg = Color("#3F2A1A")
+			elif pct_of_top >= 20:
+				badge_txt = _gl("gp_standing_friction_pct", "Friction · {pct}%", {"pct": pct_of_top})
+				badge_bg = Color("#3A2314")
+			else:
+				badge_txt = _gl("gp_standing_minor_pct", "Trail · {pct}%", {"pct": pct_of_top})
+				badge_bg = Color("#38312B")
+			badge_tip = _gl(
+				"gp_standing_gap_tip",
+				"{pct}% of #1 power ({gap} behind). Coalition pressure rises above 1.5x hegemony.",
+				{"pct": pct_of_top, "gap": _UI.fmt_int(gap_from_top, loc_r)}
+			)
+		elif rank_no == 1:
+			if heg_ratio >= 1.15:
+				badge_txt = _gl("gp_standing_lead_ratio", "Leader ({ratio}x)", {"ratio": "%.1f" % heg_ratio})
+			else:
+				badge_txt = _gl("gp_standing_coleader", "Co-Leader")
+			badge_bg = Color("#2C3B2A")
 		else:
-			badge_txt = _gl("gp_great_power_badge", "Great Power")
-			badge_bg = Color("#2A1A12")
-			badge_fg = Illustrated.BONE
-		var sp := _UI.panel(st_box, _UI.sb(badge_bg, Illustrated.BRASS_DIM, 1, 3, 6.0, 2.0))
-		_UI.lbl(sp, badge_txt, 10, badge_fg, false, &"WoodLabel")
+			if treas <= 0:
+				badge_txt = _gl("gp_standing_strained_pct", "Strained · {pct}%", {"pct": pct_of_top})
+				badge_bg = Color("#5C2418")
+			else:
+				badge_txt = _gl("gp_standing_contender_pct", "Contender · {pct}%", {"pct": pct_of_top})
+				badge_bg = Color("#2A1A12")
+			badge_tip = _gl(
+				"gp_standing_gap_tip",
+				"{pct}% of #1 power ({gap} behind). Coalition pressure rises above 1.5x hegemony.",
+				{"pct": pct_of_top, "gap": _UI.fmt_int(gap_from_top, loc_r)}
+			)
+		var sp := _UI.panel(st_box, _UI.sb(badge_bg, Illustrated.BRASS_DIM, 1, 3, 6.0, 2.0), "GreatPowerStanding_%d" % rank_no)
+		var st_lbl := _UI.lbl(sp, badge_txt, 10, badge_fg, false, &"WoodLabel")
+		st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if badge_tip != "":
+			sp.mouse_filter = Control.MOUSE_FILTER_STOP
+			TooltipLayer.set_tip(sp, badge_tip)
 
 
 func _render_ledger_summary_cards(payload: Dictionary) -> void:

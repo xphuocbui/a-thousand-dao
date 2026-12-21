@@ -27,8 +27,10 @@ const MODE_HIGH_REALMS := "high_realms"
 const MODE_TOP_SECTS := "top_sects"
 ## Chart mode: Spirit-Stone Economy & Active Wars (`money_supply`, `gdp_turnover`, `commons_min_cover`, `active_wars`).
 const MODE_ECONOMY_WARS := "economy_wars"
+## Chart mode: Annual Vital Flows (`births`, `deaths_nat`, `deaths_viol`, `active_wars`).
+const MODE_FLOWS := "flows"
 
-const VALID_MODES: PackedStringArray = [MODE_POP_REALMS, MODE_HIGH_REALMS, MODE_TOP_SECTS, MODE_ECONOMY_WARS]
+const VALID_MODES: PackedStringArray = [MODE_POP_REALMS, MODE_HIGH_REALMS, MODE_TOP_SECTS, MODE_ECONOMY_WARS, MODE_FLOWS]
 
 ## Canonical Okabe-Ito colorblind-safe 8-color series palette.
 const OKABE_ITO_PALETTE: Array[Color] = [
@@ -76,6 +78,8 @@ var _mode: String = MODE_POP_REALMS
 var _annual_series: Dictionary = {}
 var _sect_names: Dictionary = {}
 var _era_names: Dictionary = {}
+var _era_list_dto: Array = []
+var _event_marker_years: Array[Dictionary] = []  # [{year: int, kind: String, label: String}]
 
 # Pre-computed plot geometry (rebuilt on data / mode / resize change; read-only in _draw)
 var _plot_rect: Rect2 = Rect2()
@@ -85,7 +89,10 @@ var _x_coords: PackedFloat32Array = PackedFloat32Array()
 var _has_downsampled: bool = false
 var _downsample_rects: Array[Rect2] = []
 var _downsample_boundaries: PackedFloat32Array = PackedFloat32Array()
+var _era_bands: Array[Dictionary] = []  # [{rect: Rect2, color: Color, label: String, era_id: String, start_year: int}]
 var _era_ticks: Array[Dictionary] = []  # [{x: float, label: String}]
+var _event_ticks: Array[Dictionary] = []  # [{x: float, year: int, kind: String, color: Color, label: String}]
+var _band_guides: Array[Dictionary] = []  # [{id: String, top_y: float, bottom_y: float, label: String, range_text: String, color: Color, right_axis: bool}]
 var _y_ticks: Array[Dictionary] = []  # [{y: float, label: String}]
 var _y2_ticks: Array[Dictionary] = []  # [{y: float, label: String}]
 var _x_ticks: Array[Dictionary] = []  # [{x: float, label: String}]
@@ -101,6 +108,39 @@ var _y_axis_header_end_x: float = 0.0
 var _top_note_x: float = 0.0
 var _top_note_max_w: float = 0.0
 
+## Vertical sub-band layout fractions (`[lo, hi]` measured upward from plot bottom) for `pop_realms`.
+## Every single series occupies a strictly disjoint slice (0% overlap) with `realm_2` peaking at `0.50`.
+const POP_REALM_BANDS: Dictionary = {
+	"living_pop": Vector2(0.85, 0.98),
+	"realm_0": Vector2(0.69, 0.82),
+	"realm_1": Vector2(0.53, 0.66),
+	"realm_2": Vector2(0.37, 0.50),
+	"realm_3": Vector2(0.20, 0.33),
+	"realm_4": Vector2(0.03, 0.16),
+}
+
+## Subtle parchment-compatible Dynamic Age background tint palette keyed by era archetype ID.
+const ERA_BAND_COLORS: Dictionary = {
+	"great_compact": Color("#7A8B6A", 0.11),
+	"golden_trade": Color("#C9962B", 0.13),
+	"warring_sects": Color("#A83B32", 0.12),
+	"demon_tide": Color("#5C4872", 0.13),
+	"dao_boom": Color("#2E8577", 0.12),
+	"arcane_renaissance": Color("#2E8577", 0.12),
+	"heavenly_tribulation": Color("#8B5A2B", 0.13),
+	"quiet_autumn": Color("#6C7A89", 0.10),
+}
+const ERA_BAND_FALLBACK_A := Color("#A68D5B", 0.09)
+const ERA_BAND_FALLBACK_B := Color("#6E7B6A", 0.09)
+
+## Distinct colors for Annual Vital Flows (`MODE_FLOWS`).
+const FLOW_SERIES_COLORS: Dictionary = {
+	"births": Color("#009E73"),
+	"deaths_nat": Color("#0072B2"),
+	"deaths_viol": Color("#D55E00"),
+	"active_wars": Color("#8E44AD"),
+}
+
 # Cached hover state (updated only when _hover_idx changes; zero alloc in _draw)
 var _hover_idx: int = -1
 var _hover_header: String = ""
@@ -114,7 +154,7 @@ var _tri_buf: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZER
 
 func _init() -> void:
 	name = "HistoricalChartCanvas"
-	custom_minimum_size = Vector2(320.0, 260.0)
+	custom_minimum_size = Vector2(320.0, 296.0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
@@ -152,9 +192,11 @@ func set_ledger_data(ledger_dto: Dictionary, loc_svc: Loc = null) -> void:
 			if sid2 != "" and snm2 != "":
 				_sect_names[sid2] = snm2
 	_era_names.clear()
+	_era_list_dto.clear()
 	for raw_e in Array(ledger_dto.get("eras", [])):
 		if raw_e is Dictionary:
 			var ed: Dictionary = raw_e as Dictionary
+			_era_list_dto.append(ed.duplicate(true))
 			var eid: String = str(ed.get("id", ed.get("archetype_id", ""))).strip_edges()
 			var aid: String = str(ed.get("archetype_id", eid)).strip_edges()
 			var sn: String = str(ed.get("short_name", ed.get("name", eid))).strip_edges()
@@ -162,6 +204,38 @@ func set_ledger_data(ledger_dto: Dictionary, loc_svc: Loc = null) -> void:
 				_era_names[eid] = sn
 			if aid != "" and sn != "":
 				_era_names[aid] = sn
+	# Collect major event marker years strictly from read-only DTO (`eras`, `ruins`, `great_powers.history`).
+	_event_marker_years.clear()
+	for raw_e2 in _era_list_dto:
+		var ed2: Dictionary = raw_e2 as Dictionary
+		var sy2: int = int(ed2.get("start_year", -1))
+		if sy2 > 0:
+			_event_marker_years.append({
+				"year": sy2,
+				"kind": "era",
+				"label": str(ed2.get("short_name", ed2.get("name", ""))),
+			})
+	for raw_ru in Array(ledger_dto.get("ruins", [])):
+		if raw_ru is Dictionary:
+			var rd: Dictionary = raw_ru as Dictionary
+			var ry: int = int(rd.get("year", -1))
+			if ry > 0:
+				_event_marker_years.append({
+					"year": ry,
+					"kind": "ruin",
+					"label": str(rd.get("title", rd.get("place_name", ""))),
+				})
+	if gp_v is Dictionary:
+		for raw_h in Array((gp_v as Dictionary).get("history", [])):
+			if raw_h is Dictionary:
+				var hd: Dictionary = raw_h as Dictionary
+				var hy: int = int(hd.get("year", -1))
+				if hy > 0:
+					_event_marker_years.append({
+						"year": hy,
+						"kind": "gp_shift",
+						"label": str(hd.get("kind", "shift")),
+					})
 	_hover_idx = -1
 	_rebuild_geometry()
 
@@ -266,6 +340,37 @@ func has_downsampled_segments() -> bool:
 ## Returns the number of cached 5-year downsampled shaded bands.
 func get_downsampled_band_count() -> int:
 	return _downsample_rects.size()
+
+
+## Returns the number of cached Dynamic Age / Era background bands.
+func get_era_band_count() -> int:
+	return _era_bands.size()
+
+
+## Returns the number of cached major-event tick markers along the time axis.
+func get_event_marker_count() -> int:
+	return _event_ticks.size()
+
+
+## Returns the fraction (`0.0..1.0`) of plotted sample points where series [param id_a] and
+## [param id_b] lie within [param threshold_px] vertically of one another.
+func get_series_overlap_fraction(id_a: String, id_b: String, threshold_px: float = 4.0) -> float:
+	var pts_a := PackedVector2Array()
+	var pts_b := PackedVector2Array()
+	for s in _series_cache:
+		var sid: String = str(s["id"])
+		if sid == id_a:
+			pts_a = s["points"] as PackedVector2Array
+		elif sid == id_b:
+			pts_b = s["points"] as PackedVector2Array
+	var cnt: int = mini(pts_a.size(), pts_b.size())
+	if cnt <= 0:
+		return 0.0
+	var close_n: int = 0
+	for i in cnt:
+		if absf(pts_a[i].y - pts_b[i].y) <= threshold_px:
+			close_n += 1
+	return float(close_n) / float(cnt)
 
 
 ## Returns the currently hovered year index (`-1` if none).
@@ -411,7 +516,10 @@ func _rebuild_geometry() -> void:
 	_legend_items.clear()
 	_downsample_rects.clear()
 	_downsample_boundaries = PackedFloat32Array()
+	_era_bands.clear()
 	_era_ticks.clear()
+	_event_ticks.clear()
+	_band_guides.clear()
 	_y_ticks.clear()
 	_y2_ticks.clear()
 	_x_ticks.clear()
@@ -419,7 +527,12 @@ func _rebuild_geometry() -> void:
 
 	_empty_label = _gl("chart_no_data", "Awaiting annual ledger samples...")
 	_downsample_caption = _gl("chart_downsample_note", "Shaded: 5-year historical buckets")
-	_hover_hint_caption = _gl("chart_hover_hint", "Hover or use Left/Right arrows to inspect annual metrics")
+	if _mode == MODE_POP_REALMS:
+		_hover_hint_caption = _gl("chart_pop_band_hint", "Separated bands (min–max per metric) · Era shading & event ticks")
+	elif not _event_ticks.is_empty():
+		_hover_hint_caption = _gl("chart_event_ticks_note", "Ticks: era shifts, ruins & power shifts")
+	else:
+		_hover_hint_caption = _gl("chart_hover_hint", "Hover or use Left/Right arrows to inspect annual metrics")
 
 	var raw_years: Array = Array(_annual_series.get("years", []))
 	var n: int = raw_years.size()
@@ -429,7 +542,7 @@ func _rebuild_geometry() -> void:
 
 	var w: float = maxf(size.x, custom_minimum_size.x)
 	var h: float = maxf(size.y, custom_minimum_size.y)
-	var dual_axis: bool = _mode == MODE_ECONOMY_WARS or _mode == MODE_HIGH_REALMS or _mode == MODE_POP_REALMS
+	var dual_axis: bool = _mode == MODE_ECONOMY_WARS or _mode == MODE_HIGH_REALMS or _mode == MODE_POP_REALMS or _mode == MODE_FLOWS
 	var is_vi_now: bool = _active_locale_code().strip_edges().to_lower().begins_with("vi")
 	if _mode == MODE_HIGH_REALMS:
 		_y_axis_header = _gl("chart_axis_kd_na", "CF / NS (L)")
@@ -437,11 +550,14 @@ func _rebuild_geometry() -> void:
 	elif _mode == MODE_POP_REALMS:
 		_y_axis_header = _gl("chart_axis_pop_low", "Dân / LK / TC (T)" if is_vi_now else "Pop / QR / Fnd (L)")
 		_y2_axis_header = _gl("chart_axis_pop_high", "KĐ / NA / HT (P)" if is_vi_now else "CF / NS / DT (R)")
+	elif _mode == MODE_FLOWS:
+		_y_axis_header = _gl("chart_series_births", "Births")
+		_y2_axis_header = _gl("chart_series_active_wars", "Active Wars")
 	else:
 		_y_axis_header = ""
 		_y2_axis_header = ""
-	var pad_left: float = 54.0
-	var pad_right: float = 54.0 if _mode == MODE_POP_REALMS else (48.0 if dual_axis else 18.0)
+	var pad_left: float = 82.0 if _mode == MODE_POP_REALMS else 54.0
+	var pad_right: float = 82.0 if _mode == MODE_POP_REALMS else (48.0 if dual_axis else 18.0)
 	var pad_top: float = 36.0
 	var legend_h: float = 46.0
 	var x_axis_h: float = 22.0
@@ -510,18 +626,72 @@ func _rebuild_geometry() -> void:
 		if seg_start >= 0:
 			_append_downsample_band(seg_start, n - 1, n)
 
-	# 2. Pre-compute Dynamic Era transition boundary ticks.
+	# 2. Pre-compute Dynamic Age / Era background bands and transition boundary ticks.
 	var raw_eras: Array = Array(_annual_series.get("era_ids", []))
-	var prev_era: String = ""
+	var band_start_i: int = 0
+	var cur_era: String = ""
+	var era_band_idx: int = 0
 	for i in mini(n, raw_eras.size()):
 		var eid: String = str(raw_eras[i]).strip_edges()
-		if eid != "" and prev_era != "" and eid != prev_era:
+		if eid == "":
+			continue
+		if cur_era == "":
+			cur_era = eid
+			band_start_i = i
+		elif eid != cur_era:
+			_append_era_band(cur_era, band_start_i, i, era_band_idx)
 			_era_ticks.append({
 				"x": _x_coords[i],
 				"label": str(_era_names.get(eid, eid.replace("_", " ").capitalize())),
 			})
-		if eid != "":
-			prev_era = eid
+			era_band_idx += 1
+			cur_era = eid
+			band_start_i = i
+	if cur_era != "":
+		_append_era_band(cur_era, band_start_i, n - 1, era_band_idx)
+	elif not _era_list_dto.is_empty():
+		for ei in _era_list_dto.size():
+			var ed_fb: Dictionary = _era_list_dto[ei] as Dictionary
+			var eid_fb: String = str(ed_fb.get("archetype_id", ed_fb.get("id", ""))).strip_edges()
+			var sy_fb: int = int(ed_fb.get("start_year", int(min_yr)))
+			var ey_fb: int = int(ed_fb.get("end_year", -1))
+			if ey_fb < 0:
+				ey_fb = int(max_yr)
+			var f0: float = clampf((float(sy_fb) - min_yr) / span_yr, 0.0, 1.0)
+			var f1: float = clampf((float(ey_fb) - min_yr) / span_yr, 0.0, 1.0)
+			if f1 > f0 + 0.005:
+				var ex0: float = _plot_rect.position.x + f0 * _plot_rect.size.x
+				var ex1: float = _plot_rect.position.x + f1 * _plot_rect.size.x
+				_era_bands.append({
+					"rect": Rect2(ex0, _plot_rect.position.y, maxf(2.0, ex1 - ex0), _plot_rect.size.y),
+					"color": _era_band_color(eid_fb, ei),
+					"label": str(_era_names.get(eid_fb, eid_fb.replace("_", " ").capitalize())),
+					"era_id": eid_fb,
+					"start_year": sy_fb,
+				})
+
+	# 2b. Pre-compute major-event tick markers along the X-axis (deduped by >= 8 px spacing per kind).
+	var seen_ev_x: Dictionary = {}
+	for ev_m in _event_marker_years:
+		var ev_y: int = int(ev_m.get("year", -1))
+		if ev_y < int(min_yr) or ev_y > int(max_yr):
+			continue
+		var ev_kind: String = str(ev_m.get("kind", "era"))
+		var ex_pos: float = _plot_rect.position.x + ((float(ev_y) - min_yr) / span_yr) * _plot_rect.size.x
+		var bucket_k: String = "%s:%d" % [ev_kind, int(roundf(ex_pos / 8.0))]
+		if seen_ev_x.has(bucket_k):
+			continue
+		seen_ev_x[bucket_k] = true
+		var ev_col: Color = Color("#6E1E16", 0.85) if ev_kind == "ruin" else (Color("#5E4316", 0.90) if ev_kind == "era" else Color("#0072B2", 0.82))
+		_event_ticks.append({
+			"x": ex_pos,
+			"year": ev_y,
+			"kind": ev_kind,
+			"color": ev_col,
+			"label": str(ev_m.get("label", "")),
+		})
+	if _mode != MODE_POP_REALMS and not _event_ticks.is_empty():
+		_hover_hint_caption = _gl("chart_event_ticks_note", "Ticks: era shifts, ruins & power shifts")
 
 	# 3. Extract raw series definitions per active chart mode.
 	var raw_series: Array[Dictionary] = _extract_series_for_mode(n)
@@ -560,30 +730,79 @@ func _rebuild_geometry() -> void:
 
 	# 5. Pre-compute Y-axis ticks (left & optional right).
 	var loc_code: String = _active_locale_code()
-	const Y_STEPS := 4
-	for ti in range(Y_STEPS + 1):
-		var ratio: float = float(ti) / float(Y_STEPS)
-		var yy: float = _plot_rect.end.y - ratio * _plot_rect.size.y
-		_y_ticks.append({
-			"y": yy,
-			"label": _fmt_compact(left_ceil * ratio, loc_code),
-		})
-		if dual_axis and not high_realms_int_right:
-			_y2_ticks.append({
+	var is_banded_pop: bool = _mode == MODE_POP_REALMS
+	if is_banded_pop:
+		var band_short_keys := {
+			"living_pop": ["chart_band_pop", "Pop"],
+			"realm_0": ["chart_band_qr", "QR"],
+			"realm_1": ["chart_band_fnd", "Fnd"],
+			"realm_2": ["chart_band_cf", "CF"],
+			"realm_3": ["chart_band_ns", "NS"],
+			"realm_4": ["chart_band_dt", "DT"],
+		}
+		for sd_b in raw_series:
+			var bid: String = str(sd_b["id"])
+			var bspec: Vector2 = POP_REALM_BANDS.get(bid, Vector2(0.05, 0.95)) as Vector2
+			var b_top_y: float = _plot_rect.end.y - bspec.y * _plot_rect.size.y
+			var b_bot_y: float = _plot_rect.end.y - bspec.x * _plot_rect.size.y
+			var b_mid_y: float = 0.5 * (b_top_y + b_bot_y)
+			var vals_b: PackedFloat64Array = sd_b["values"] as PackedFloat64Array
+			var v_lo: float = INF
+			var v_hi: float = -INF
+			for vb in vals_b:
+				v_lo = minf(v_lo, float(vb))
+				v_hi = maxf(v_hi, float(vb))
+			if v_lo > v_hi:
+				v_lo = 0.0
+				v_hi = 0.0
+			var sk_pair: Array = band_short_keys.get(bid, ["", bid])
+			var b_short: String = _gl(str(sk_pair[0]), str(sk_pair[1])) if str(sk_pair[0]) != "" else str(sk_pair[1])
+			var range_txt: String = (
+				_fmt_compact(v_lo, loc_code)
+				if is_equal_approx(v_lo, v_hi)
+				else "%s–%s" % [_fmt_compact(v_lo, loc_code), _fmt_compact(v_hi, loc_code)]
+			)
+			var is_r_b: bool = bool(sd_b.get("right_axis", false))
+			_band_guides.append({
+				"id": bid,
+				"top_y": b_top_y,
+				"bottom_y": b_bot_y,
+				"mid_y": b_mid_y,
+				"label": b_short,
+				"range_text": range_txt,
+				"color": sd_b["color"] as Color,
+				"right_axis": is_r_b,
+			})
+			var tick_entry := {"y": b_mid_y, "label": "%s %s" % [b_short, range_txt]}
+			if is_r_b:
+				_y2_ticks.append(tick_entry)
+			else:
+				_y_ticks.append(tick_entry)
+	else:
+		const Y_STEPS := 4
+		for ti in range(Y_STEPS + 1):
+			var ratio: float = float(ti) / float(Y_STEPS)
+			var yy: float = _plot_rect.end.y - ratio * _plot_rect.size.y
+			_y_ticks.append({
 				"y": yy,
-				"label": _fmt_compact(right_ceil * ratio, loc_code),
+				"label": _fmt_compact(left_ceil * ratio, loc_code),
 			})
-	if high_realms_int_right:
-		var hr_plot_h: float = maxf(20.0, _plot_rect.size.y - 10.0)
-		var tick_v: int = 0
-		while tick_v <= r_top_int:
-			var ratio2: float = float(tick_v) / float(maxi(1, r_top_int))
-			var yy2: float = _plot_rect.end.y - ratio2 * hr_plot_h
-			_y2_ticks.append({
-				"y": yy2,
-				"label": "%d" % tick_v,
-			})
-			tick_v += r_step_int
+			if dual_axis and not high_realms_int_right:
+				_y2_ticks.append({
+					"y": yy,
+					"label": _fmt_compact(right_ceil * ratio, loc_code),
+				})
+		if high_realms_int_right:
+			var hr_plot_h: float = maxf(20.0, _plot_rect.size.y - 10.0)
+			var tick_v: int = 0
+			while tick_v <= r_top_int:
+				var ratio2: float = float(tick_v) / float(maxi(1, r_top_int))
+				var yy2: float = _plot_rect.end.y - ratio2 * hr_plot_h
+				_y2_ticks.append({
+					"y": yy2,
+					"label": "%d" % tick_v,
+				})
+				tick_v += r_step_int
 
 	# 6. Pre-compute X-axis year ticks (5..6 evenly spaced ticks).
 	var x_tick_count: int = mini(n, 6)
@@ -607,16 +826,37 @@ func _rebuild_geometry() -> void:
 	# 7. Pre-compute polyline points, dash segments, and optional area fill polygons.
 	for si in raw_series.size():
 		var sd: Dictionary = raw_series[si]
+		var s_id_p: String = str(sd["id"])
 		var vals: PackedFloat64Array = sd["values"] as PackedFloat64Array
 		var is_right: bool = bool(sd.get("right_axis", false))
-		var ceil_v: float = right_ceil if is_right else left_ceil
 		var pts := PackedVector2Array()
 		pts.resize(n)
-		var axis_plot_h: float = maxf(20.0, _plot_rect.size.y - 10.0) if (high_realms_int_right and is_right) else _plot_rect.size.y
-		for i in n:
-			var v_clamped: float = maxf(0.0, float(vals[i]))
-			var y_frac: float = clampf(v_clamped / maxf(ceil_v, 1e-6), 0.0, 1.0)
-			pts[i] = Vector2(_x_coords[i], _plot_rect.end.y - y_frac * axis_plot_h)
+		var band_bottom_y: float = _plot_rect.end.y
+		if is_banded_pop:
+			var bspec_p: Vector2 = POP_REALM_BANDS.get(s_id_p, Vector2(0.05, 0.95)) as Vector2
+			var b_top_p: float = _plot_rect.end.y - bspec_p.y * _plot_rect.size.y
+			var b_bot_p: float = _plot_rect.end.y - bspec_p.x * _plot_rect.size.y
+			var b_h_p: float = maxf(8.0, b_bot_p - b_top_p)
+			band_bottom_y = b_bot_p
+			var vmin_p: float = INF
+			var vmax_p: float = -INF
+			for vp in vals:
+				vmin_p = minf(vmin_p, float(vp))
+				vmax_p = maxf(vmax_p, float(vp))
+			if vmin_p > vmax_p:
+				vmin_p = 0.0
+				vmax_p = 1.0
+			var vspan_p: float = vmax_p - vmin_p
+			for i in n:
+				var y_frac_b: float = 0.5 if vspan_p <= 1e-6 else clampf(0.10 + 0.80 * ((float(vals[i]) - vmin_p) / vspan_p), 0.06, 0.94)
+				pts[i] = Vector2(_x_coords[i], b_bot_p - y_frac_b * b_h_p)
+		else:
+			var ceil_v: float = right_ceil if is_right else left_ceil
+			var axis_plot_h: float = maxf(20.0, _plot_rect.size.y - 10.0) if (high_realms_int_right and is_right) else _plot_rect.size.y
+			for i in n:
+				var v_clamped: float = maxf(0.0, float(vals[i]))
+				var y_frac: float = clampf(v_clamped / maxf(ceil_v, 1e-6), 0.0, 1.0)
+				pts[i] = Vector2(_x_coords[i], _plot_rect.end.y - y_frac * axis_plot_h)
 
 		var col: Color = sd["color"] as Color
 		var stroke_style: int = int(sd.get("stroke_style", STROKE_SOLID))
@@ -633,13 +873,13 @@ func _rebuild_geometry() -> void:
 		if bool(sd.get("area_fill", false)) and n >= 2:
 			fill_poly.resize(n + 2)
 			fill_colors.resize(n + 2)
-			var fc := Color(col.r, col.g, col.b, 0.13)
+			var fc := Color(col.r, col.g, col.b, 0.16 if is_banded_pop else 0.13)
 			for i in n:
 				fill_poly[i] = pts[i]
 				fill_colors[i] = fc
-			fill_poly[n] = Vector2(pts[n - 1].x, _plot_rect.end.y)
+			fill_poly[n] = Vector2(pts[n - 1].x, band_bottom_y)
 			fill_colors[n] = fc
-			fill_poly[n + 1] = Vector2(pts[0].x, _plot_rect.end.y)
+			fill_poly[n + 1] = Vector2(pts[0].x, band_bottom_y)
 			fill_colors[n + 1] = fc
 
 		_series_cache.append({
@@ -687,6 +927,28 @@ func _rebuild_geometry() -> void:
 		_hover_idx = n - 1
 	_rebuild_hover_cache()
 	queue_redraw()
+
+
+func _era_band_color(era_id: String, band_idx: int) -> Color:
+	var k: String = era_id.strip_edges().to_lower()
+	if ERA_BAND_COLORS.has(k):
+		return ERA_BAND_COLORS[k] as Color
+	return ERA_BAND_FALLBACK_A if (band_idx % 2 == 0) else ERA_BAND_FALLBACK_B
+
+
+func _append_era_band(era_id: String, start_i: int, end_i: int, band_idx: int) -> void:
+	if start_i < 0 or end_i < start_i or start_i >= _x_coords.size() or end_i >= _x_coords.size():
+		return
+	var x0: float = _x_coords[start_i]
+	var x1: float = _x_coords[end_i]
+	var bw: float = maxf(2.0, x1 - x0)
+	_era_bands.append({
+		"rect": Rect2(x0, _plot_rect.position.y, bw, _plot_rect.size.y),
+		"color": _era_band_color(era_id, band_idx),
+		"label": str(_era_names.get(era_id, era_id.replace("_", " ").capitalize())),
+		"era_id": era_id,
+		"start_year": _years[start_i],
+	})
 
 
 func _append_downsample_band(seg_start: int, seg_end: int, n: int) -> void:
@@ -753,7 +1015,7 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 				"marker_kind": markers[r],
 				"width": 2.4 if r == 4 else (2.25 if r == 3 else (2.15 if is_upper else 1.85)),
 				"right_axis": is_upper,
-				"area_fill": false,
+				"area_fill": true,
 				"values": r_vals,
 			})
 		return out
@@ -862,6 +1124,33 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 				"values": pwr_vals,
 				"aux_values": reg_vals,
 				"is_sect": true,
+			})
+		return out
+
+	if _mode == MODE_FLOWS:
+		var flow_specs := [
+			["births", "chart_series_births", "Births", FLOW_SERIES_COLORS["births"], STROKE_SOLID, MARKER_CIRCLE, false, true],
+			["deaths_nat", "chart_series_deaths_nat", "Natural Deaths", FLOW_SERIES_COLORS["deaths_nat"], STROKE_LONG_DASH, MARKER_SQUARE, false, false],
+			["deaths_viol", "chart_series_deaths_viol", "Violent Deaths", FLOW_SERIES_COLORS["deaths_viol"], STROKE_DASHED, MARKER_DIAMOND, false, false],
+			["active_wars", "chart_series_active_wars", "Active Wars", FLOW_SERIES_COLORS["active_wars"], STROKE_DOTTED, MARKER_TRIANGLE, true, false],
+		]
+		for fspec in flow_specs:
+			var f_key: String = str(fspec[0])
+			var raw_farr: Array = Array(_annual_series.get(f_key, []))
+			var f_vals := PackedFloat64Array()
+			f_vals.resize(n)
+			for i in n:
+				f_vals[i] = maxf(0.0, float(raw_farr[i])) if i < raw_farr.size() else 0.0
+			out.append({
+				"id": f_key,
+				"label": _gl(str(fspec[1]), str(fspec[2])),
+				"color": fspec[3] as Color,
+				"stroke_style": int(fspec[4]),
+				"marker_kind": int(fspec[5]),
+				"width": 2.2,
+				"right_axis": bool(fspec[6]),
+				"area_fill": bool(fspec[7]),
+				"values": f_vals,
 			})
 		return out
 
@@ -974,6 +1263,22 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Illustrated.SEPIA, 0.8), false, 1.0)
 	draw_rect(_plot_rect, PARCHMENT_PLOT, true)
 
+	# Dynamic Age / Era background bands (subtle alternating washes + top label on wide bands)
+	for eb in _era_bands:
+		var er: Rect2 = eb["rect"] as Rect2
+		draw_rect(er, eb["color"] as Color, true)
+		if font != null and er.size.x >= 56.0:
+			var elbl: String = str(eb["label"])
+			draw_string(
+				font,
+				Vector2(er.position.x + 4.0, _plot_rect.position.y + 10.0),
+				elbl,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				er.size.x - 8.0,
+				9,
+				Color(GILT_INK, 0.68)
+			)
+
 	# 5-year downsampled historical segment shading
 	for dr in _downsample_rects:
 		draw_rect(dr, DOWNSAMPLE_BAND, true)
@@ -988,33 +1293,68 @@ func _draw() -> void:
 			)
 			y_cur += 9.0
 
-	# Horizontal gridlines & Y-axis tick labels
-	for yt in _y_ticks:
-		var yy: float = float(yt["y"])
-		draw_line(Vector2(_plot_rect.position.x, yy), Vector2(_plot_rect.end.x, yy), GRID_INK, 1.0)
-		if font != null:
-			draw_string(
-				font,
-				Vector2(4.0, yy + 4.0),
-				str(yt["label"]),
-				HORIZONTAL_ALIGNMENT_RIGHT,
-				_plot_rect.position.x - 10.0,
-				10,
-				AXIS_INK
+	# Banded small-multiples horizontal tracks (`pop_realms`) OR standard horizontal gridlines
+	if not _band_guides.is_empty():
+		for bg in _band_guides:
+			var bcol: Color = bg["color"] as Color
+			var btop: float = float(bg["top_y"])
+			var bbot: float = float(bg["bottom_y"])
+			var bmid: float = float(bg["mid_y"])
+			draw_rect(
+				Rect2(_plot_rect.position.x, btop, _plot_rect.size.x, maxf(1.0, bbot - btop)),
+				Color(bcol.r, bcol.g, bcol.b, 0.04),
+				true
 			)
+			draw_line(Vector2(_plot_rect.position.x, bbot), Vector2(_plot_rect.end.x, bbot), Color(AXIS_INK, 0.22), 1.0)
+			if font != null:
+				var tag_s: String = "%s %s" % [str(bg["label"]), str(bg["range_text"])]
+				if bool(bg["right_axis"]):
+					draw_string(
+						font,
+						Vector2(_plot_rect.end.x + 5.0, bmid + 3.5),
+						tag_s,
+						HORIZONTAL_ALIGNMENT_LEFT,
+						size.x - _plot_rect.end.x - 8.0,
+						9,
+						bcol.darkened(0.18)
+					)
+				else:
+					draw_string(
+						font,
+						Vector2(4.0, bmid + 3.5),
+						tag_s,
+						HORIZONTAL_ALIGNMENT_RIGHT,
+						_plot_rect.position.x - 10.0,
+						9,
+						bcol.darkened(0.18)
+					)
+	else:
+		for yt in _y_ticks:
+			var yy: float = float(yt["y"])
+			draw_line(Vector2(_plot_rect.position.x, yy), Vector2(_plot_rect.end.x, yy), GRID_INK, 1.0)
+			if font != null:
+				draw_string(
+					font,
+					Vector2(4.0, yy + 4.0),
+					str(yt["label"]),
+					HORIZONTAL_ALIGNMENT_RIGHT,
+					_plot_rect.position.x - 10.0,
+					10,
+					AXIS_INK
+				)
 
-	for yt2 in _y2_ticks:
-		var yy2: float = float(yt2["y"])
-		if font != null:
-			draw_string(
-				font,
-				Vector2(_plot_rect.end.x + 5.0, yy2 + 4.0),
-				str(yt2["label"]),
-				HORIZONTAL_ALIGNMENT_LEFT,
-				40.0,
-				10,
-				GILT_INK
-			)
+		for yt2 in _y2_ticks:
+			var yy2: float = float(yt2["y"])
+			if font != null:
+				draw_string(
+					font,
+					Vector2(_plot_rect.end.x + 5.0, yy2 + 4.0),
+					str(yt2["label"]),
+					HORIZONTAL_ALIGNMENT_LEFT,
+					40.0,
+					10,
+					GILT_INK
+				)
 
 	# Dynamic Era boundary markers
 	for et in _era_ticks:
@@ -1024,10 +1364,25 @@ func _draw() -> void:
 			draw_line(
 				Vector2(ex, ey),
 				Vector2(ex, minf(_plot_rect.end.y, ey + 4.0)),
-				Color(GILT_INK, 0.45),
+				Color(GILT_INK, 0.50),
 				1.0
 			)
 			ey += 8.0
+
+	# Major-event tick markers along the X-axis (era shifts, ruins, Great Power shifts)
+	for evt in _event_ticks:
+		var evx: float = float(evt["x"])
+		var evc: Color = evt["color"] as Color
+		var evk: String = str(evt["kind"])
+		var tick_h: float = 7.0 if evk == "era" else 5.0
+		draw_line(
+			Vector2(evx, _plot_rect.end.y - tick_h),
+			Vector2(evx, _plot_rect.end.y),
+			evc,
+			1.6
+		)
+		if evk == "ruin":
+			draw_circle(Vector2(evx, _plot_rect.end.y - tick_h - 1.0), 1.8, evc)
 
 	# Axes border
 	draw_line(

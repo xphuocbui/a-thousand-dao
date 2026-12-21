@@ -112,15 +112,15 @@ const _SECT_REALM_CARTO_PALETTE: Array[Color] = [
 	Color("#12B0CC"),  # 9. Bright Turquoise Cyan (Cyan)
 ]
 const _SECT_REALM_CARTO_PALETTE_CB: Array[Color] = [
-	Color("#0062B2"),  # 1. Okabe-Ito Blue
-	Color("#E69F00"),  # 2. Okabe-Ito Orange-Gold
-	Color("#E895C4"),  # 3. Bright Okabe-Ito Rose Pink
-	Color("#66CCEE"),  # 4. Paul Tol Bright Sky Cyan
-	Color("#D54800"),  # 5. Okabe-Ito Vermilion
-	Color("#009E73"),  # 6. Okabe-Ito Bluish Green
-	Color("#F5EB3D"),  # 7. Okabe-Ito Bright Yellow
-	Color("#332288"),  # 8. Paul Tol Deep Indigo
-	Color("#882255"),  # 9. Paul Tol Dark Wine
+	Color("#005EC2"),  # 1. Deep Cobalt Blue (s1)
+	Color("#DC8600"),  # 2. Rich Amber-Gold (s2)
+	Color("#F8B8D0"),  # 3. Light Rose-Blush Pink (s3)
+	Color("#1CAEE8"),  # 4. Crisp Sky Cyan (s4)
+	Color("#992800"),  # 5. Deep Cinnabar Vermilion (s5)
+	Color("#00926E"),  # 6. Jade Teal Green (s6)
+	Color("#FFF760"),  # 7. Bright Imperial Yellow (s7)
+	Color("#1C1254"),  # 8. Deep Royal Indigo (s8)
+	Color("#5C1432"),  # 9. Deep Oxblood Wine (s9)
 ]
 ## Neutral muted slate-parchment tint for minor non-GP sects beyond the 9 named realms so NO minor
 ## territory ever mimics a Great Power's hue, paired 1:1 with the "Minor Sects" legend swatch.
@@ -373,6 +373,11 @@ var _hover_lens_pin_idx: int = -1
 var _gsl_has_pulsing_pins: bool = false
 var _gsl_pulse_phase: float = 0.0
 var _gsl_pulse_accum: float = 0.0
+# Pre-allocated scratch buffers for strategic pin/badge z-order & radial collision avoidance (0 allocs per frame)
+var _gsl_occluder_rects: Array[Rect2] = []
+var _gsl_placed_badge_rects: Array[Rect2] = []
+var _gsl_pin_screen_pos_cache: PackedVector2Array = PackedVector2Array()
+var _gsl_last_occluded_badges: int = 0
 var _travel_preview_dest_id: String = ""
 var _travel_fastest_waypoints: Array = []  # Array[Vector2] (tile centers)
 var _travel_safest_waypoints: Array = []  # Array[Vector2] (tile centers)
@@ -1365,6 +1370,7 @@ func _sync_alive_smoke(w: float, sc: float) -> void:
 
 func _draw() -> void:
 	var t_draw: int = Time.get_ticks_usec()
+	_gsl_occluder_rects.clear()
 	_draw_map()
 	draw_usec = Time.get_ticks_usec() - t_draw
 
@@ -1387,7 +1393,7 @@ func _draw_map() -> void:
 	if _prov_tint != null:
 		var mode_a: float
 		if _province_mode == MODE_SECT_REALMS:
-			mode_a = float(_zcfg.get("sect_realms_alpha", 0.42)) * lerpf(1.0, 0.72, w)
+			mode_a = float(_zcfg.get("sect_realms_alpha_cb" if _colourblind else "sect_realms_alpha", 0.50 if _colourblind else 0.42)) * lerpf(1.0, 0.72, w)
 		elif is_grand_sim_lens(_province_mode):
 			mode_a = float(_zcfg.get("strategic_lens_alpha", 0.38)) * 0.62
 		elif is_strategic_lens(_province_mode):
@@ -1496,6 +1502,8 @@ func _draw_map() -> void:
 			draw_texture_rect(
 				gp_tex, Rect2(at - Vector2(gp_side * 0.5, gp_side * 0.90), Vector2(gp_side, gp_side)), false, gp_col
 			)
+			if is_grand_sim_lens(_province_mode):
+				_gsl_occluder_rects.append(Rect2(at - Vector2(gp_side * 0.44, gp_side * 0.84), Vector2(gp_side * 0.88, gp_side * 0.84)))
 			draw_side = gp_side
 			if need_far_taken and w >= 0.35:
 				_take_box(
@@ -1537,6 +1545,8 @@ func _draw_map() -> void:
 					false,
 					Color(1.15, 1.05, 0.82, seat_a) if hover else Color(1.0, 1.0, 1.0, seat_a)
 				)
+				if is_grand_sim_lens(_province_mode):
+					_gsl_occluder_rects.append(Rect2(at - Vector2(draw_side * 0.44, draw_side * 0.84), Vector2(draw_side * 0.88, draw_side * 0.84)))
 				if need_far_taken:
 					_take_box(
 						far_taken,
@@ -1590,6 +1600,10 @@ func _draw_map() -> void:
 				draw_texture_rect(
 					tex, Rect2(at - Vector2(full_side * 0.5, full_side * 0.92), Vector2(full_side, full_side)), false, c
 				)
+				if is_grand_sim_lens(_province_mode) and kind in ["minor_seat", "sect_hall", "city"]:
+					_gsl_occluder_rects.append(
+						Rect2(at - Vector2(full_side * 0.44, full_side * 0.86), Vector2(full_side * 0.88, full_side * 0.86))
+					)
 				if need_far_taken and w >= 0.35:
 					_take_box(
 						far_taken,
@@ -1710,6 +1724,12 @@ func _draw_map() -> void:
 		var t_n: int = Time.get_ticks_usec()
 		_draw_province_names()
 		draw_parts["province_names"] = Time.get_ticks_usec() - t_n
+	# Draw Grand-Sim strategic lens pins & `+N` cluster pills strictly ABOVE 3D sprites,
+	# sect realm names, place nameplates, and province labels so NO badge is ever occluded.
+	if is_grand_sim_lens(_province_mode) and not _gsl_pins.is_empty():
+		var t_gp: int = Time.get_ticks_usec()
+		_draw_grand_sim_lens_pins(font, sc, _origin(), view)
+		draw_parts["lens_pins"] = Time.get_ticks_usec() - t_gp
 	if _alive == null and (not _traveler_trails.is_empty() or not _traveler_clusters.is_empty()):
 		AliveLayer.draw_traveler_overlay_on(
 			self,
@@ -3100,6 +3120,8 @@ func _draw_names(alpha: float) -> void:
 		var sbox := Rect2(wb.position + orig, wb.size)
 		if not view.intersects(sbox):
 			continue
+		if is_grand_sim_lens(_province_mode):
+			_gsl_occluder_rects.append(sbox)
 		var lines: PackedStringArray = plan.lines
 		var line_widths: PackedFloat32Array = plan.line_widths
 		var fs_i: int = int(plan.font_size)
@@ -5061,6 +5083,31 @@ static func perceptual_delta_e(a: Color, b: Color) -> float:
 	return la.distance_to(lb)
 
 
+## Simulates dichromatic colour-vision deficiency (`"deuteranopia"` or `"protanopia"`, Vienot 1999
+## linear-RGB projection) for automated contrast validation.
+static func simulate_cvd(col: Color, mode: String) -> Color:
+	var lr: float = _srgb_to_linear(clampf(col.r, 0.0, 1.0))
+	var lg: float = _srgb_to_linear(clampf(col.g, 0.0, 1.0))
+	var lb: float = _srgb_to_linear(clampf(col.b, 0.0, 1.0))
+	var sr: float
+	var sg: float
+	var sb: float
+	if mode.strip_edges().to_lower().begins_with("prot"):
+		sr = 0.11238 * lr + 0.88762 * lg
+		sg = 0.11238 * lr + 0.88762 * lg
+		sb = 0.00401 * lr - 0.00401 * lg + lb
+	else:
+		sr = 0.29031 * lr + 0.70969 * lg
+		sg = 0.29031 * lr + 0.70969 * lg
+		sb = -0.02197 * lr + 0.02197 * lg + lb
+	return Color(_linear_to_srgb(sr), _linear_to_srgb(sg), _linear_to_srgb(sb), col.a)
+
+
+static func _linear_to_srgb(c: float) -> float:
+	var v: float = clampf(c, 0.0, 1.0)
+	return 12.92 * v if v <= 0.0031308 else 1.055 * pow(v, 1.0 / 2.4) - 0.055
+
+
 static func _srgb_to_linear(c: float) -> float:
 	return c / 12.92 if c <= 0.04045 else pow((c + 0.055) / 1.055, 2.4)
 
@@ -5134,7 +5181,7 @@ func _build_sect_adjacency(prov_sect: Dictionary, region_sect: Dictionary) -> Di
 	return adj
 
 
-static func _canonical_base_sect_slot(sect_id: String, world_seed: String, palette_size: int) -> int:
+static func _canonical_base_sect_slot(sect_id: String, _world_seed: String, palette_size: int) -> int:
 	if palette_size <= 0 or sect_id.length() < 2 or sect_id[0] != "s":
 		return -1
 	var suffix: String = sect_id.substr(1)
@@ -5143,8 +5190,9 @@ static func _canonical_base_sect_slot(sect_id: String, world_seed: String, palet
 	var idx: int = int(suffix)
 	if idx < 1 or idx > palette_size:
 		return -1
-	var seed_off: int = _stable_sect_palette_slot(world_seed, palette_size) if world_seed != "" else 0
-	return (seed_off + (idx - 1)) % palette_size
+	# Fixed canonical mapping independent of world_seed and shattered sects so s1..s9 keep the
+	# exact same signature colour across reloads, cold-boots, AND different world seeds.
+	return (idx - 1) % palette_size
 
 
 func _assign_distinct_sect_realm_colours(
@@ -5686,10 +5734,11 @@ func _strategic_lens_pin_index_at(local_pos: Vector2) -> int:
 	var best_idx: int = -1
 	var best_dist_sq: float = INF
 	var min_hit_r: float = LENS_PIN_MIN_HIT_LAYOUT_PX * 0.5
+	var use_cache: bool = _gsl_pin_screen_pos_cache.size() == _gsl_pins.size()
 	for i in _gsl_pins.size():
 		if _gsl_has_tile[i] == 0:
 			continue
-		var pos: Vector2 = org + _gsl_tile[i] * sc
+		var pos: Vector2 = _gsl_pin_screen_pos_cache[i] if use_cache else (org + _gsl_tile[i] * sc)
 		var hit_r: float = maxf(min_hit_r, _gsl_radius[i] * nw_s + 2.0)
 		var d2: float = local_pos.distance_squared_to(pos)
 		if d2 <= hit_r * hit_r and d2 < best_dist_sq:
@@ -5879,26 +5928,171 @@ func _draw_lens_overlays() -> void:
 				fs,
 				Color("#F5E8C8")
 			)
-	if not _gsl_pins.is_empty():
-		_draw_grand_sim_lens_pins(font, sc, org, view)
+	# Grand-Sim lens pins & `+N` badges render in a dedicated late pass inside `_draw_map()`
+	# strictly ABOVE 3D city/pavilion sprites, sect labels, and province labels.
 
 
-## Draws pre-cached Grand-Sim v2 strategic lens pins with ZERO per-frame heap allocations.
+## Returns the number of visible strategic lens `+N` / `#N` cluster badges overlapping any 3D seat
+## icon, sect label bounding box, or previously placed badge (target `0` for `capture_grand_sim_v2_p4.gd`).
+func count_occluded_cluster_badges() -> int:
+	if not is_grand_sim_lens(_province_mode) or _gsl_pins.is_empty():
+		return 0
+	var font: Font = get_theme_default_font()
+	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
+	var view := Rect2(Vector2(-160.0, -80.0), size + Vector2(320.0, 160.0))
+	var occluders: Array[Rect2] = _collect_live_gsl_occluders()
+	var nw_scale: float = lerpf(0.92, 1.16, near_weight())
+	var placed: Array[Rect2] = []
+	var occluded: int = 0
+	for i in _gsl_pins.size():
+		if _gsl_has_tile[i] == 0:
+			continue
+		var btxt: String = _gsl_badge[i]
+		if btxt == "":
+			continue
+		var base_pos: Vector2 = org + _gsl_tile[i] * sc
+		if size.x > 0.0 and not view.has_point(base_pos):
+			continue
+		var pin_pos: Vector2 = _resolve_gsl_pin_offset(base_pos, occluders)
+		var rad: float = _gsl_radius[i] * nw_scale
+		var tw_b: float = font.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x if font != null else float(btxt.length()) * 6.0
+		var pw_b: float = tw_b + 8.0
+		var ph_b: float = 15.0
+		var br: Rect2 = _resolve_gsl_badge_rect(pin_pos, rad, pw_b, ph_b, occluders, placed)
+		placed.append(br)
+		if _rect_overlaps_any(br, occluders):
+			occluded += 1
+	return occluded
+
+
+func _collect_live_gsl_occluders() -> Array[Rect2]:
+	if not _gsl_occluder_rects.is_empty():
+		return _gsl_occluder_rects
+	var out: Array[Rect2] = []
+	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
+	var w: float = near_weight()
+	var far_seat_px: float = float(_zcfg.get("far_seat_px", 40.0))
+	for p in _places_sorted:
+		if str(p.get("kind", "")) == "great_seat":
+			var at_s: Vector2 = _marker_at(p)
+			var full_s: float = _place_symbol_side(p)
+			var d_s: float = lerpf(far_seat_px, full_s, w) if full_s > 0.0 else far_seat_px
+			out.append(Rect2(at_s - Vector2(d_s * 0.44, d_s * 0.84), Vector2(d_s * 0.88, d_s * 0.84)))
+	if _region_font != null and not _realms.is_empty():
+		for plan in _ensure_realm_world_layout(_region_font):
+			var wb: Rect2 = plan.world_box
+			out.append(Rect2(wb.position + org, wb.size))
+	return out
+
+
+func _resolve_gsl_pin_offset(base_pos: Vector2, occluders: Array[Rect2]) -> Vector2:
+	if not (_province_mode in [MODE_LEGACY_RUINS, MODE_TITANS_RELICS]) or occluders.is_empty():
+		return base_pos
+	var hits_any: bool = false
+	for r in occluders:
+		if r.grow(4.0).has_point(base_pos):
+			hits_any = true
+			break
+	if not hits_any:
+		return base_pos
+	const DIRS := [
+		Vector2(0.0, -1.0), Vector2(0.7071, -0.7071), Vector2(1.0, 0.0), Vector2(0.7071, 0.7071),
+		Vector2(0.0, 1.0), Vector2(-0.7071, 0.7071), Vector2(-1.0, 0.0), Vector2(-0.7071, -0.7071),
+	]
+	for rad_step in [14.0, 22.0, 30.0]:
+		for d in DIRS:
+			var cand: Vector2 = base_pos + (d as Vector2) * rad_step
+			if size.x > 40.0 and size.y > 40.0:
+				cand.x = clampf(cand.x, 18.0, size.x - 18.0)
+				cand.y = clampf(cand.y, 18.0, size.y - 18.0)
+			var clear: bool = true
+			for r2 in occluders:
+				if r2.grow(4.0).has_point(cand):
+					clear = false
+					break
+			if clear:
+				return cand
+	return base_pos
+
+
+func _resolve_gsl_badge_rect(
+	pin_pos: Vector2,
+	pin_rad: float,
+	pw: float,
+	ph: float,
+	occluders: Array[Rect2],
+	placed: Array[Rect2]
+) -> Rect2:
+	var def_r := Rect2(pin_pos.x - pw * 0.5, pin_pos.y - pin_rad - ph - 2.0, pw, ph)
+	if size.x > 40.0 and size.y > 40.0:
+		def_r.position.x = clampf(def_r.position.x, 6.0, maxf(6.0, size.x - pw - 6.0))
+		def_r.position.y = clampf(def_r.position.y, 6.0, maxf(6.0, size.y - ph - 6.0))
+	if not _rect_overlaps_any(def_r, occluders) and not _rect_overlaps_any(def_r, placed):
+		return def_r
+	const ANGLES := [
+		-PI * 0.5, -PI * 0.25, 0.0, PI * 0.25,
+		PI * 0.5, PI * 0.75, PI, -PI * 0.75,
+	]
+	var best_r: Rect2 = def_r
+	var best_area: float = _overlap_area_sum(def_r, occluders) + _overlap_area_sum(def_r, placed) * 2.0
+	for extra_px in [14.0, 22.0, 32.0, 44.0]:
+		var orbit: float = pin_rad + ph * 0.5 + extra_px
+		for ang in ANGLES:
+			var cx: float = pin_pos.x + cos(ang) * orbit
+			var cy: float = pin_pos.y + sin(ang) * (orbit * 0.85)
+			var cand := Rect2(cx - pw * 0.5, cy - ph * 0.5, pw, ph)
+			if size.x > 40.0 and size.y > 40.0:
+				cand.position.x = clampf(cand.position.x, 6.0, maxf(6.0, size.x - pw - 6.0))
+				cand.position.y = clampf(cand.position.y, 6.0, maxf(6.0, size.y - ph - 6.0))
+			var area: float = _overlap_area_sum(cand, occluders) + _overlap_area_sum(cand, placed) * 2.0
+			if area <= 0.01:
+				return cand
+			if area < best_area:
+				best_area = area
+				best_r = cand
+	return best_r
+
+
+static func _rect_overlaps_any(r: Rect2, list: Array[Rect2]) -> bool:
+	for o in list:
+		if r.intersects(o):
+			return true
+	return false
+
+
+static func _overlap_area_sum(r: Rect2, list: Array[Rect2]) -> float:
+	var total: float = 0.0
+	for o in list:
+		var inter: Rect2 = r.intersection(o)
+		if inter.size.x > 0.0 and inter.size.y > 0.0:
+			total += inter.size.x * inter.size.y
+	return total
+
+
+## Draws pre-cached Grand-Sim v2 strategic lens pins strictly above 3D seat sprites and sect labels,
+## with a dedicated second pass for `+N` / `#N` cluster pills and deterministic radial collision offset.
 func _draw_grand_sim_lens_pins(font: Font, sc: float, org: Vector2, view: Rect2) -> void:
 	var n: int = _gsl_pins.size()
 	if n == 0:
+		_gsl_last_occluded_badges = 0
 		return
 	var nw_scale: float = lerpf(0.92, 1.16, near_weight())
 	var rm_active: bool = is_reduced_motion_active()
 	var pulse_wave: float = 0.0 if rm_active else (0.5 + 0.5 * sin(_gsl_pulse_phase))
 	var ink_outer := Color(0.11, 0.07, 0.05, 0.92)
 	var bone_hi := Color("#E8D9B5", 0.96)
-	var pill_bg := Color(0.14, 0.09, 0.06, 0.92)
+	var pill_bg := Color(0.14, 0.09, 0.06, 0.94)
 	var pill_fg := Color("#FFF4D8", 1.0)
+	_gsl_pin_screen_pos_cache.resize(n)
 	for i in n:
 		if _gsl_has_tile[i] == 0:
+			_gsl_pin_screen_pos_cache[i] = Vector2(-9999.0, -9999.0)
 			continue
-		var pos: Vector2 = org + _gsl_tile[i] * sc
+		var base_pos: Vector2 = org + _gsl_tile[i] * sc
+		var pos: Vector2 = _resolve_gsl_pin_offset(base_pos, _gsl_occluder_rects)
+		_gsl_pin_screen_pos_cache[i] = pos
 		if not view.has_point(pos):
 			continue
 		var rad: float = _gsl_radius[i] * nw_scale
@@ -5972,7 +6166,6 @@ func _draw_grand_sim_lens_pins(font: Font, sc: float, org: Vector2, view: Rect2)
 			draw_circle(pos, rad + 2.5, Color(ring_c.r, ring_c.g, ring_c.b, 0.18))
 			draw_circle(pos, rad + 1.5, ink_outer)
 			draw_circle(pos, rad, fill_c)
-			# Broken-stone 3-arc perimeter signifying Permanent Ruin
 			draw_arc(pos, rad, 0.25, 1.85, 10, ring_c, 2.2, true)
 			draw_arc(pos, rad, 2.35, 3.95, 10, ring_c, 2.2, true)
 			draw_arc(pos, rad, 4.45, 6.05, 10, acc_c, 2.2, true)
@@ -5982,18 +6175,15 @@ func _draw_grand_sim_lens_pins(font: Font, sc: float, org: Vector2, view: Rect2)
 			draw_circle(pos, rad + 2.5, Color(ring_c.r, ring_c.g, ring_c.b, 0.20))
 			draw_circle(pos, rad + 1.5, ink_outer)
 			draw_circle(pos, rad, fill_c)
-			# Opposing amber-ochre arcs signifying Scarred Landmark (market still open)
 			draw_arc(pos, rad, -0.35, 2.45, 14, ring_c, 2.2, true)
 			draw_arc(pos, rad, 2.80, 5.60, 14, acc_c, 2.2, true)
 		else:
-			# Ancestral Dao Lineage crest (emerald + gold double rim + corner ticks)
 			draw_circle(pos, rad + 3.0, Color(ring_c.r, ring_c.g, ring_c.b, 0.20))
 			draw_circle(pos, rad + 1.5, ink_outer)
 			draw_circle(pos, rad, fill_c)
 			draw_arc(pos, rad, 0.0, TAU, 28, ring_c, 2.2, true)
 			draw_arc(pos, rad - 2.6, 0.0, TAU, 24, acc_c, 1.3, true)
 
-		# Centered painted icon texture (`assets/icons/ui/`)
 		var tex: Texture2D = _gsl_tex[i]
 		if tex != null:
 			var icon_side: float = rad * 1.26
@@ -6004,22 +6194,38 @@ func _draw_grand_sim_lens_pins(font: Font, sc: float, org: Vector2, view: Rect2)
 				Color.WHITE
 			)
 
-		# Unified Art Bible §7.12 hover ring
 		if hovered:
 			draw_arc(pos, rad + 4.5, 0.0, TAU, 28, bone_hi, 2.0, true)
 			draw_arc(pos, rad + 2.6, 0.0, TAU, 28, ink_outer, 1.4, true)
 
-		# Compact rank/count pill (`#1..#6` or stack count)
+	# Pass 2: Draw ALL `+N` / `#1..#6` cluster pills strictly ABOVE all pin bodies,
+	# seat icons, and sect labels, using deterministic radial collision offset.
+	_gsl_placed_badge_rects.clear()
+	_gsl_last_occluded_badges = 0
+	if font == null:
+		return
+	var fs_b: int = 10
+	for i in n:
+		if _gsl_has_tile[i] == 0:
+			continue
 		var btxt: String = _gsl_badge[i]
-		if btxt != "" and font != null:
-			var fs_b: int = 10
-			var tw_b: float = font.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs_b).x
-			var pw_b: float = tw_b + 8.0
-			var ph_b: float = 15.0
-			var br := Rect2(pos.x - pw_b * 0.5, pos.y - rad - ph_b - 2.0, pw_b, ph_b)
-			draw_rect(br, pill_bg, true)
-			draw_rect(br, ring_c, false, 1.0)
-			draw_string(font, Vector2(br.position.x + 4.0, br.position.y + 11.5), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs_b, pill_fg)
+		if btxt == "":
+			continue
+		var pos2: Vector2 = _gsl_pin_screen_pos_cache[i]
+		if not view.has_point(pos2):
+			continue
+		var rad2: float = _gsl_radius[i] * nw_scale
+		var ring_c2: Color = _gsl_ring[i]
+		var tw_b: float = font.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs_b).x
+		var pw_b: float = tw_b + 8.0
+		var ph_b: float = 15.0
+		var br: Rect2 = _resolve_gsl_badge_rect(pos2, rad2, pw_b, ph_b, _gsl_occluder_rects, _gsl_placed_badge_rects)
+		_gsl_placed_badge_rects.append(br)
+		if _rect_overlaps_any(br, _gsl_occluder_rects):
+			_gsl_last_occluded_badges += 1
+		draw_rect(br, pill_bg, true)
+		draw_rect(br, ring_c2, false, 1.2)
+		draw_string(font, Vector2(br.position.x + 4.0, br.position.y + 11.5), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs_b, pill_fg)
 
 
 func _clear_province_goods() -> void:

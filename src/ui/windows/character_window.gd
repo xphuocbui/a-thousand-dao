@@ -2967,7 +2967,10 @@ func _build_header(v: Dictionary) -> void:
 	var life: float = float(v.get("lifespan", 0.0))
 	var warn: bool = HudReadouts.lifespan_warning(age_v, life, lifespan_warn_share)
 	age.text = (
-		_t("ui.char.age", {"p0": int(age_v), "p1": int(life)}) + " (" + HudReadouts.years_left_text(age_v, life) + ")"
+		_t("ui.char.age", {"p0": int(age_v), "p1": int(life)})
+		+ " ("
+		+ _t("ui.char.years_left_paren", {"p0": HudReadouts.years_left_text(age_v, life, _loc())})
+		+ ")"
 	)
 	age.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_UI.apply_surface_ink(age, &"paper", false, &"bad" if warn else &"")
@@ -8541,7 +8544,7 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 	var age_cap: String = (
 		_t("ui.char.age", {"p0": int(age_v), "p1": int(life_v)})
 		+ " · "
-		+ HudReadouts.years_left_text(age_v, life_v, _loc())
+		+ _t("ui.char.years_left_paren", {"p0": HudReadouts.years_left_text(age_v, life_v, _loc())})
 	)
 	var age_lbl := _UI.wlbl(mer_hdr, age_cap, 13, bad_col if warn else Illustrated.INK, &"RowLabel", "LifespanMeridianAge", true)
 	age_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -9345,10 +9348,8 @@ func _build_unified_life_trajectory_card(
 	h_lbl_vis.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_add_prominence_badge(hdr_flow, ar, sub_ink)
 
-	var pid: String = str(v.get("id", bio_v2.get("person_id", ""))).strip_edges()
-	var allow_meddle: bool = (_is_observer_context(v) or sandbox_mode) and pid != ""
-	if allow_meddle:
-		_add_ambition_meddle_button(hdr_bar, v, pid)
+	# Keep one canonical Intervene CTA in the bottom action bar (`ObserverInterveneBtn`).
+	# (Header card avoids duplicating Intervene on Biography / Life Trajectory.)
 
 	# Sub-row 1: Life Milestone (borderless inner container keeping AmbitionV2* node contract)
 	var ms_box := _UI.vbox(col, 3, "AmbitionV2Strip", true)
@@ -9391,34 +9392,6 @@ func _build_unified_life_trajectory_card(
 	else:
 		col.remove_child(route_sub)
 		route_sub.free()
-
-
-func _add_ambition_meddle_button(parent: Control, v: Dictionary, pid: String) -> void:
-	var pname_s: String = str(v.get("name", pid)).strip_edges()
-	var med_lbl: String = _gl("bio_meddle_btn", "Intervene")
-	if med_lbl.strip_edges().to_lower() == "meddle":
-		med_lbl = "Intervene"
-	var med_tip: String = _gl("bio_meddle_tip", "Open Thiên Đạo intervention drawer targeted on {name}.", {"name": pname_s})
-	var med_btn := _UI.btn(
-		parent,
-		med_lbl,
-		func():
-			if _observer_busy:
-				return
-			meddle_requested.emit(pid),
-		"AmbitionMeddleBtn",
-		&"",
-		Vector2(88, 30),
-		med_tip,
-		_observer_busy
-	)
-	_set_btn_icon(med_btn, "seal_thien_dao", 16, colourblind)
-	_UI.style_wood_btn(med_btn, true)
-	med_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	med_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	med_btn.set_meta(&"_obs_base_disabled", false)
-	med_btn.set_meta(&"_obs_base_tip", med_tip)
-	med_btn.accessibility_name = "%s %s" % [med_lbl, pname_s]
 
 
 func _add_ambition_progress_bar(parent: Control, prog: int, dur: int) -> void:
@@ -9499,10 +9472,7 @@ func _build_ambition_v2_strip(parent: Control, v: Dictionary, bio_v2: Dictionary
 	var hl := _UI.wlbl(top_row, headline_txt, 13, Illustrated.INK, &"HeadingLabel", "AmbitionV2Label", true)
 	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	var pid: String = str(v.get("id", bio_v2.get("person_id", ""))).strip_edges()
-	var allow_meddle: bool = (_is_observer_context(v) or sandbox_mode) and pid != ""
-	if allow_meddle:
-		_add_ambition_meddle_button(top_row, v, pid)
+	# Keep one canonical Intervene CTA in the bottom action bar (`ObserverInterveneBtn`).
 
 	var intent_txt: String = str(ms.get("intent_text", "")).strip_edges()
 	if intent_txt != "":
