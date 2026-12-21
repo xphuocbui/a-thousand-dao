@@ -73,6 +73,18 @@ func _log_occluded_cluster_badges(ms: Control, tag: String) -> void:
 		print("P4_QA_INFO [%s] occluded_cluster_badges=unimplemented" % tag)
 
 
+func _log_occluded_sect_labels(ms: Control, tag: String) -> void:
+	if ms._map == null:
+		return
+	if ms._map.has_method(&"count_occluded_sect_labels"):
+		var occ: int = int(ms._map.call(&"count_occluded_sect_labels"))
+		if occ > 0:
+			printerr("P4_QA_ERR [%s] occluded_sect_labels=%d > 0" % [tag, occ])
+		print("P4_QA_INFO [%s] occluded_sect_labels=%d" % [tag, occ])
+	else:
+		print("P4_QA_INFO [%s] occluded_sect_labels=unimplemented" % tag)
+
+
 func _dump_sect_rgb_by_id(ms: Control, tag: String) -> void:
 	if ms._map == null:
 		return
@@ -509,6 +521,7 @@ func _run() -> void:
 			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x, p401_leg_mismatch, p401_label_overlaps, str(p401_sect_hex_by_name)
 		])
 		_dump_sect_rgb_by_id(ms, "p4-01-seed%d" % seed_v)
+		_log_occluded_sect_labels(ms, "p4-01")
 		_audit_legend_labels_and_gp_colors(ms, "p4-01", true)
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
 
@@ -810,6 +823,7 @@ func _run() -> void:
 		print("P4_QA_INFO p4-09 year=%d active_lens=%s pins=%d label_overlaps=%d tracked_rgb=%s immutable_rgb_ok=%s" % [
 			ms_late.session.year, ms_late._map.get_active_strategic_lens(), ms_late._map.get_strategic_lens_pin_count(), p409_label_overlaps, str(p409_sect_hex_by_name), str(rgb_match_ok)
 		])
+		_log_occluded_sect_labels(ms_late, "p4-09")
 		_audit_legend_labels_and_gp_colors(ms_late, "p4-09", true)
 		await _save_shot("p4-09-late-game-y1380-sect-realms-en-1080p.png")
 
@@ -902,6 +916,7 @@ func _run() -> void:
 			sp12b_cards_n,
 			str(sp12b_vis),
 		])
+		_log_occluded_sect_labels(ms_late, "p4-12b")
 		await _save_shot("p4-12b-observer-spotlight-strip-y1380-en-1080p.png")
 
 		# Shot 14: p4-14-observer-new-game-preset-en-1080p.png
@@ -1052,6 +1067,7 @@ func _run() -> void:
 			% [ms_late_vi.session.year, ms_late_vi._map.get_active_strategic_lens(), lr13_pins.size(), r13_ruin, r13_scar, r13_lin]
 		)
 		_log_occluded_cluster_badges(ms_late_vi, "p4-13")
+		_log_occluded_sect_labels(ms_late_vi, "p4-13")
 		_audit_legend_labels_and_gp_colors(ms_late_vi, "p4-13", false)
 		await _save_shot("p4-13-late-game-y1380-ruins-vi-1080p.png")
 		if session_late_vi != null:

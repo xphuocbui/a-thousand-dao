@@ -12,6 +12,8 @@ extends DaoTestSuite
 const _MapView := preload("res://src/ui/map/map_view.gd")
 const _Soak := preload("res://tools/qa/phase4_gate2_soak.gd")
 const _Prose := preload("res://src/gameplay/world/prose_composer.gd")
+const _GodModeDrawer := preload("res://src/ui/windows/god_mode_drawer.gd")
+const _CrawlUi := preload("res://tools/qa/crawl_ui.gd")
 
 
 func _loc_en() -> Loc:
@@ -353,6 +355,7 @@ func test_c9_gate_4_corpus_recency_memory() -> void:
 	var ctx_bio: Dictionary = _Prose.new_dedupe_ctx("biography")
 	var seen_leads: Dictionary = {}
 	var seen_cores: Dictionary = {}
+	var seen_causes: Dictionary = {}
 	var seen_codas: Dictionary = {}
 	var seen_bodies: Dictionary = {}
 	var prev_lead: String = ""
@@ -372,6 +375,7 @@ func test_c9_gate_4_corpus_recency_memory() -> void:
 		var op_idx: int = int(tids.get("opener_idx", -1))
 		var fr_idx: int = int(tids.get("frame_bank_idx", -1))
 		var core_idx: int = int(tids.get("core_idx", -1))
+		var cause_idx: int = int(tids.get("cause_idx", -1))
 		var coda_idx: int = int(tids.get("coda_idx", -1))
 		var lead_k: String = ("op:%d" % op_idx) if op_idx >= 0 else (("fr:%d" % fr_idx) if fr_idx >= 0 else "")
 		if lead_k != "":
@@ -381,15 +385,34 @@ func test_c9_gate_4_corpus_recency_memory() -> void:
 			prev_lead = lead_k
 		if core_idx >= 0:
 			seen_cores[core_idx] = true
+		if cause_idx >= 0:
+			seen_causes[cause_idx] = true
 		if coda_idx >= 0:
 			seen_codas[coda_idx] = true
 		var b_cl: String = _Soak._extract_body_clause(str(res.get("text", "")))
 		if b_cl.length() >= 24:
 			seen_bodies[b_cl] = int(seen_bodies.get(b_cl, 0)) + 1
 
+	# Cycle 10 (`Opus #3.2`): `with_place_caused`/`with_sect_caused` intentionally omit `{coda}` to cap
+	# trailing clauses at <= 2. Exercise `{coda}` recency rotation directly on `base_caused` (no place/sect).
+	var ctx_coda: Dictionary = _Prose.new_dedupe_ctx("biography")
+	for j in 24:
+		var sl_base := {
+			"actor": "Hàn Lập",
+			"target": "Lệ Phi Vũ",
+			"realm_index": j % 5,
+			"outcome": "lethal",
+		}
+		var res_b: Dictionary = _Prose.compose_debug_indices(loc_en, "coloc_duel", sl_base, "c10_coda_%02d" % j, "en", ctx_coda)
+		var tids_b: Dictionary = res_b.get("template_ids", res_b) as Dictionary
+		var cb_idx: int = int(tids_b.get("coda_idx", -1))
+		if cb_idx >= 0:
+			seen_codas[cb_idx] = true
+
 	assert_eq(consecutive_same_lead, 0, "corpus recency prevents consecutive identical openers/frames")
 	assert_true(seen_cores.size() >= 6, "corpus recency rotates across >= 6 distinct cores in 24 lines (got %d)" % seen_cores.size())
-	assert_true(seen_codas.size() >= 6, "corpus recency rotates across >= 6 distinct codas in 24 lines (got %d)" % seen_codas.size())
+	assert_true(seen_causes.size() >= 6 or seen_codas.size() >= 6, "corpus recency rotates across >= 6 distinct causes/codas (causes=%d, codas=%d)" % [seen_causes.size(), seen_codas.size()])
+	assert_true(seen_codas.size() >= 5, "corpus recency rotates across >= 5 distinct codas on base_caused (got %d)" % seen_codas.size())
 	assert_true(seen_leads.size() >= 3 or seen_cores.size() >= 10, "corpus recency rotates lead openers/frames (%d leads, %d cores)" % [seen_leads.size(), seen_cores.size()])
 	var max_body_rep: int = 0
 	for bk in seen_bodies:
@@ -556,3 +579,186 @@ func test_c9_gate_7_god_rollback_replay_hash_identity() -> void:
 			var sn: String = str((raw_cp as Dictionary).get("slot_name", (raw_cp as Dictionary).get("slot", ""))).strip_edges()
 			if sn != "":
 				store.delete(sn)
+
+
+# ---------------------------------------------------------------------------
+# 8. Widened EN Semicolon-Fragment Check (Cycle 10)
+# ---------------------------------------------------------------------------
+
+
+func test_c10_gate_8_widened_semicolon_fragment_check() -> void:
+	var bad_cases: Array[String] = [
+		"Hàn Lập departed the valley; guided by hard-earned instincts.",
+		"She mourned his passing; tending the wounded through winter.",
+		"He closed the gate; quietly turning away from old vows.",
+		"A sect rose in exile; born of desperation.",
+		"The elder stepped down; scarred by old vendettas.",
+		"The duel ended at dusk; with no clear victor.",
+		"Two rivals crossed blades; bound by bitter oaths.",
+	]
+	for bad_s in bad_cases:
+		assert_true(_Soak._has_en_semicolon_participle(bad_s), "must flag semicolon fragment: %s" % bad_s)
+		assert_false(_Soak._has_en_semicolon_fragment(bad_s).is_empty(), "fragment reason non-empty: %s" % bad_s)
+
+	var good_cases: Array[String] = [
+		"The war ended at dusk; the elders agreed to a truce.",
+		"He laid down his sword; peace held for three winters.",
+		"The hall fell silent; no one spoke.",
+		"Their master passed in winter; his disciples scattered.",
+		"A plain sentence without any semicolon.",
+	]
+	for good_s in good_cases:
+		assert_false(_Soak._has_en_semicolon_participle(good_s), "must allow independent clause after semicolon: %s" % good_s)
+		assert_eq(_Soak._has_en_semicolon_fragment(good_s), "", "no fragment reason for valid clause: %s" % good_s)
+
+
+# ---------------------------------------------------------------------------
+# 9. Prose Jargon, Double-Preposition, Bare-VI & Crawl EN Leak Checks (Cycle 10)
+# ---------------------------------------------------------------------------
+
+
+func test_c10_gate_9_prose_jargon_double_prep_and_bare_vi_leaks() -> void:
+	var en_raw: String = FileAccess.get_file_as_string("res://assets/data/l10n/en/prose_composer.json")
+	var vi_raw: String = FileAccess.get_file_as_string("res://assets/data/l10n/vi/prose_composer.json")
+	assert_false(en_raw.is_empty(), "en prose_composer.json loaded")
+	assert_false(vi_raw.is_empty(), "vi prose_composer.json loaded")
+
+	for banned_en in [
+		"Stage 4/4",
+		"Signature Landmark Perk",
+		"scorched scorings",
+		"under open skies under the banner",
+		"(đạo lữ)",
+	]:
+		assert_false(en_raw.contains(banned_en), "EN prose_composer.json must not contain '%s'" % banned_en)
+
+	for banned_vi in [
+		"Giai đoạn 4/4",
+		"Đặc Hiệu Địa Tiêu",
+		"dưới trời rộng dưới cờ hiệu",
+		"Tinh ý đan sư",
+	]:
+		assert_false(vi_raw.contains(banned_vi), "VI prose_composer.json must not contain '%s'" % banned_vi)
+
+	# Verify CrawlUi EN-locale Vietnamese realm/lineage detector catches all 7 forbidden tokens.
+	for bad_vi_tok in ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần", "Nhất Mạch", "đạo lữ"]:
+		assert_false(
+			_CrawlUi.find_vi_token_in_en("Cultivator realm: %s" % bad_vi_tok).is_empty(),
+			"find_vi_token_in_en must flag '%s'" % bad_vi_tok
+		)
+	for clean_en in [
+		"Qi Refining",
+		"Foundation Establishment",
+		"Core Formation",
+		"Nascent Soul",
+		"Deity Transformation · Mid",
+		"Đàm Tùng Lại Inheritance",
+	]:
+		assert_eq(_CrawlUi.find_vi_token_in_en(clean_en), "", "find_vi_token_in_en must allow '%s'" % clean_en)
+
+
+# ---------------------------------------------------------------------------
+# 10. p4-11b Stale Post-Rollback Warning Banner Cleared (Cycle 10)
+# ---------------------------------------------------------------------------
+
+
+func test_c10_gate_10_p4_11b_stale_warning_cleared_after_rollback() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	var boot: Dictionary = s.new_game(11, {}, null, "observer")
+	assert_true(bool(boot.get("ok", false)), "observer boot ok")
+	s.enable_sandbox_mode()
+
+	var drawer: _GodModeDrawer = auto_free(_GodModeDrawer.new())
+	add_child(drawer)
+	drawer.setup(s, _loc_en())
+	var fake_cp := {
+		"slot": "divine_checkpoint_test_1",
+		"year": 1201,
+		"season": 0,
+		"unix": int(Time.get_unix_time_from_system()),
+		"reason": "drop_relic_lure",
+		"decree_label": "Drop Relic Lure",
+	}
+	drawer.set_checkpoints([fake_cp])
+	drawer.set_checkpoint_cooldown_warning(
+		"Rollback will also undo the previous decree.",
+		fake_cp,
+		120,
+		{"will_also_undo_decree": "Drop Relic Lure", "earliest_undone_year": 1201, "earliest_undone_season": 0}
+	)
+	var warn_banner: Control = drawer.find_child("CheckpointCooldownWarnBanner", true, false) as Control
+	assert_true(warn_banner != null, "CheckpointCooldownWarnBanner exists")
+	assert_true(warn_banner.visible, "warning banner visible when checkpoint & cooldown warning are active")
+
+	# Clearing checkpoints (post-rollback with 0 remaining checkpoints) must hide stale warning banner.
+	drawer.set_checkpoints([])
+	assert_false(warn_banner.visible, "stale warning banner hidden after checkpoints cleared post-rollback")
+	drawer.clear_checkpoint_cooldown_warning()
+	assert_false(warn_banner.visible, "warning banner remains hidden after explicit clear")
+	var rb_btn: Button = drawer.get_rollback_button()
+	assert_true(rb_btn != null and rb_btn.disabled, "rollback button disabled with 0 checkpoints")
+
+
+# ---------------------------------------------------------------------------
+# 11. EN God Mode Zero VI Realm/Lineage Tokens (Cycle 10)
+# ---------------------------------------------------------------------------
+
+
+func test_c10_gate_11_en_god_mode_zero_vi_realm_lineage_tokens() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	var boot: Dictionary = s.new_game(23, {}, null, "observer")
+	assert_true(bool(boot.get("ok", false)), "observer boot ok")
+	s.enable_sandbox_mode()
+
+	var titans: Array = Array(GameQuery.find_characters(s, {"preset": "top_titans", "living_only": true, "page": 0, "page_size": 3}).get("rows", []))
+	var inc_pid: String = str((titans[0] as Dictionary).get("id", "")) if not titans.is_empty() else ""
+	if inc_pid != "":
+		s.god_mode_op("bless_bloodline", {"person_id": inc_pid, "kind": "su_mon"})
+
+	var drawer: _GodModeDrawer = auto_free(_GodModeDrawer.new())
+	add_child(drawer)
+	drawer.setup(s, _loc_en())
+	if inc_pid != "" and drawer.has_method(&"set_target"):
+		drawer.call(&"set_target", "npc", inc_pid)
+
+	var hits: Array[String] = []
+	for tab_id in ["rules_forge", "incarnate"]:
+		drawer.select_tab(tab_id)
+		if tab_id == "rules_forge":
+			for fk in ["rf_storyteller", "rf_create_cultivator", "rf_drop_relic", "rf_found_sect", "rf_bless_bloodline", "rf_shatter_sect"]:
+				drawer._fold_states[fk] = false
+			drawer.refresh_from_session(s)
+			drawer._rebuild_active_tab()
+		for nd in drawer.find_children("*", "Control", true, false):
+			var c: Control = nd as Control
+			if c == null or not c.visible:
+				continue
+			if c is Label:
+				var h1: String = _CrawlUi.find_vi_token_in_en((c as Label).text)
+				if h1 != "":
+					hits.append("%s/%s=%s (%s)" % [tab_id, c.name, h1, (c as Label).text])
+			elif c is Button:
+				var h2: String = _CrawlUi.find_vi_token_in_en((c as Button).text)
+				if h2 != "":
+					hits.append("%s/%s=%s (%s)" % [tab_id, c.name, h2, (c as Button).text])
+			elif c is OptionButton:
+				var ob: OptionButton = c as OptionButton
+				for oi in ob.item_count:
+					var ot: String = ob.get_item_text(oi)
+					var h3: String = _CrawlUi.find_vi_token_in_en(ot)
+					if h3 != "":
+						hits.append("%s/%s[%d]=%s (%s)" % [tab_id, ob.name, oi, h3, ot])
+			elif c is RichTextLabel:
+				var rt: String = (c as RichTextLabel).get_parsed_text()
+				var h4: String = _CrawlUi.find_vi_token_in_en(rt)
+				if h4 != "":
+					hits.append("%s/%s=%s (%s)" % [tab_id, c.name, h4, rt.left(80)])
+	assert_eq(hits.size(), 0, "EN God Mode tabs must have 0 VI realm/lineage tokens: %s" % str(hits))

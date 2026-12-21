@@ -26,6 +26,17 @@ const FORBIDDEN_LITERALS := [
 	["raw Unicode route placeholder ( · … · )", " · … · "],
 ]
 
+const _EN_FORBIDDEN_VI_TOKENS: PackedStringArray = [
+	"luyện khí",
+	"trúc cơ",
+	"kết đan",
+	"nguyên anh",
+	"hóa thần",
+	"hoá thần",
+	"nhất mạch",
+	"đạo lữ",
+]
+
 var _re_l10n_key: RegEx
 var _re_missing_marker: RegEx
 var _re_el_key: RegEx
@@ -39,6 +50,7 @@ var _layout_findings: Array[Dictionary] = []
 var _runtime_findings: Array[Dictionary] = []
 var _seen_finding_keys: Dictionary = {}
 var _clean_text_cache: Dictionary = {}
+var _clean_en_text_cache: Dictionary = {}
 var _orphan_checkpoints: Array[Dictionary] = []
 var _locale_switch_timings: Array[Dictionary] = []
 
@@ -237,47 +249,66 @@ func _add_runtime_finding(ctx: String, detail: String) -> void:
 	})
 
 
-func _check_text(txt: String, ctx: String, where: String) -> void:
-	if txt.is_empty() or _clean_text_cache.has(txt):
+static func find_vi_token_in_en(txt: String) -> String:
+	if txt.is_empty():
+		return ""
+	var low: String = txt.to_lower()
+	for tok in _EN_FORBIDDEN_VI_TOKENS:
+		if low.contains(tok):
+			return tok
+	return ""
+
+
+func _check_text(txt: String, ctx: String, where: String, is_en: bool = false) -> void:
+	if txt.is_empty():
 		return
 	if txt.strip_edges() == "":
 		_clean_text_cache[txt] = true
 		return
 	var found: bool = false
-	for rule in FORBIDDEN_LITERALS:
-		if txt.contains(str(rule[1])):
-			_add_text_finding(ctx, where, str(rule[0]), txt)
+	if not _clean_text_cache.has(txt):
+		for rule in FORBIDDEN_LITERALS:
+			if txt.contains(str(rule[1])):
+				_add_text_finding(ctx, where, str(rule[0]), txt)
+				found = true
+		if _re_missing_marker.search(txt) != null:
+			_add_text_finding(ctx, where, "missing_l10n_marker", txt)
 			found = true
-	if _re_missing_marker.search(txt) != null:
-		_add_text_finding(ctx, where, "missing_l10n_marker", txt)
-		found = true
-	if _re_l10n_key.search(txt) != null:
-		_add_text_finding(ctx, where, "raw_l10n_key", txt)
-		found = true
-	if _re_el_key.search(txt) != null:
-		_add_text_finding(ctx, where, "raw_el_key", txt)
-		found = true
-	if _re_todo.search(txt) != null:
-		var is_art_ph: bool = where.contains("PlaceholderLabel") or txt == "PLACEHOLDER" or txt.begins_with("PLACEHOLDER —") or txt.begins_with("PLACEHOLDER ·")
-		_add_text_finding(ctx, where, "placeholder_art" if is_art_ph else "todo_or_placeholder", txt)
-		found = true
-	if _re_emoji.search(txt) != null:
-		_add_text_finding(ctx, where, "forbidden_emoji", txt)
-		found = true
-	if _re_unsub_token.search(txt) != null:
-		_add_text_finding(ctx, where, "unsubstituted_token", txt)
-		found = true
-	if not found:
-		_clean_text_cache[txt] = true
+		if _re_l10n_key.search(txt) != null:
+			_add_text_finding(ctx, where, "raw_l10n_key", txt)
+			found = true
+		if _re_el_key.search(txt) != null:
+			_add_text_finding(ctx, where, "raw_el_key", txt)
+			found = true
+		if _re_todo.search(txt) != null:
+			var is_art_ph: bool = where.contains("PlaceholderLabel") or txt == "PLACEHOLDER" or txt.begins_with("PLACEHOLDER —") or txt.begins_with("PLACEHOLDER ·")
+			_add_text_finding(ctx, where, "placeholder_art" if is_art_ph else "todo_or_placeholder", txt)
+			found = true
+		if _re_emoji.search(txt) != null:
+			_add_text_finding(ctx, where, "forbidden_emoji", txt)
+			found = true
+		if _re_unsub_token.search(txt) != null:
+			_add_text_finding(ctx, where, "unsubstituted_token", txt)
+			found = true
+		if not found:
+			_clean_text_cache[txt] = true
+	if is_en and not _clean_en_text_cache.has(txt):
+		var vi_tok: String = find_vi_token_in_en(txt)
+		if vi_tok != "":
+			_add_text_finding(ctx, where, "vi_token_in_en", "%s in: %s" % [vi_tok, txt.left(120)])
+		else:
+			_clean_en_text_cache[txt] = true
 
 
-func _check_text_lazy(txt: String, ctx: String, ctl: Node, ms: Control, suffix: String = "") -> void:
-	if txt.is_empty() or _clean_text_cache.has(txt):
+func _check_text_lazy(txt: String, ctx: String, ctl: Node, ms: Control, suffix: String = "", is_en: bool = false) -> void:
+	if txt.is_empty():
+		return
+	if _clean_text_cache.has(txt) and (not is_en or _clean_en_text_cache.has(txt)):
 		return
 	var where: String = _node_path_label(ctl, ms)
 	if suffix != "":
 		where += suffix
-	_check_text(txt, ctx, where)
+	_check_text(txt, ctx, where, is_en)
 
 
 func _collect_tip_strings(tip: Variant, out: Array[String]) -> void:
@@ -357,6 +388,13 @@ func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> voi
 		anc_chk = anc_chk.get_parent()
 
 	var vp_rect := Rect2(Vector2.ZERO, vp_size)
+	var is_en_ctx: bool = (
+		ms != null
+		and ms.loc != null
+		and ms.loc.active_locale() == "en"
+		and not ctx.contains("_vi/")
+		and not ctx.contains("PSEUDO")
+	)
 	var init_anc: Dictionary = _find_clipping_ancestors(scope as Control, ms) if scope is Control else {"scroll": null, "clip": null}
 	var stack_n: Array[Node] = [scope]
 	var stack_sc: Array[ScrollContainer] = [init_anc.get("scroll", null) as ScrollContainer]
@@ -379,22 +417,22 @@ func _audit_tree(ms: Control, scope: Node, ctx: String, vp_size: Vector2) -> voi
 				_add_text_finding(ctx, _node_path_label(ctl, ms), "builtin_tooltip_text", ctl.tooltip_text)
 
 			if ctl is Label:
-				_check_text_lazy((ctl as Label).text, ctx, ctl, ms)
+				_check_text_lazy((ctl as Label).text, ctx, ctl, ms, "", is_en_ctx)
 			elif ctl is RichTextLabel:
-				_check_text_lazy((ctl as RichTextLabel).get_parsed_text(), ctx, ctl, ms)
+				_check_text_lazy((ctl as RichTextLabel).get_parsed_text(), ctx, ctl, ms, "", is_en_ctx)
 			elif ctl is Button:
-				_check_text_lazy((ctl as Button).text, ctx, ctl, ms)
+				_check_text_lazy((ctl as Button).text, ctx, ctl, ms, "", is_en_ctx)
 			elif ctl is LinkButton:
-				_check_text_lazy((ctl as LinkButton).text, ctx, ctl, ms)
+				_check_text_lazy((ctl as LinkButton).text, ctx, ctl, ms, "", is_en_ctx)
 			elif ctl is LineEdit:
-				_check_text_lazy((ctl as LineEdit).placeholder_text, ctx, ctl, ms, ".placeholder")
-				_check_text_lazy((ctl as LineEdit).text, ctx, ctl, ms, ".text")
+				_check_text_lazy((ctl as LineEdit).placeholder_text, ctx, ctl, ms, ".placeholder", is_en_ctx)
+				_check_text_lazy((ctl as LineEdit).text, ctx, ctl, ms, ".text", is_en_ctx)
 
 			if ctl.has_meta(TooltipLayer.META):
 				var tip_strs: Array[String] = []
 				_collect_tip_strings(ctl.get_meta(TooltipLayer.META), tip_strs)
 				for ts in tip_strs:
-					_check_text_lazy(ts, ctx, ctl, ms, ".tooltip")
+					_check_text_lazy(ts, ctx, ctl, ms, ".tooltip", is_en_ctx)
 
 			if ctl.modulate.a > 0.01 and ctl.name != "A11yLiveRegion":
 				var sz: Vector2 = ctl.size

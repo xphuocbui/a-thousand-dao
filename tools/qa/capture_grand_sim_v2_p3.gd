@@ -228,6 +228,48 @@ func _audit_banner_overlaps(ms: Control, tag: String, vp: Vector2) -> void:
 	print("P3_QA_BANNER_SUMMARY [%s] overlaps=%d" % [tag, overlaps])
 
 
+const _EN_FORBIDDEN_VI_TOKENS: PackedStringArray = [
+	"luyện khí",
+	"trúc cơ",
+	"kết đan",
+	"nguyên anh",
+	"hóa thần",
+	"hoá thần",
+	"nhất mạch",
+	"đạo lữ",
+]
+
+
+func _audit_en_vi_tokens(drawer: _GodModeDrawer, tag: String) -> void:
+	var hits: Array[String] = []
+	for nd in drawer.find_children("*", "Control", true, false):
+		var c: Control = nd as Control
+		if c == null or not c.is_visible_in_tree():
+			continue
+		var txt: String = ""
+		if c is Label:
+			txt = (c as Label).text
+		elif c is Button:
+			txt = (c as Button).text
+		elif c is OptionButton:
+			var ob: OptionButton = c as OptionButton
+			for oi in ob.item_count:
+				var olow: String = ob.get_item_text(oi).to_lower()
+				for tok in _EN_FORBIDDEN_VI_TOKENS:
+					if olow.contains(tok):
+						hits.append("%s[%d]=%s" % [ob.name, oi, tok])
+		elif c is RichTextLabel:
+			txt = (c as RichTextLabel).get_parsed_text()
+		if txt != "":
+			var low: String = txt.to_lower()
+			for tok2 in _EN_FORBIDDEN_VI_TOKENS:
+				if low.contains(tok2):
+					hits.append("%s=%s" % [c.name, tok2])
+	if not hits.is_empty():
+		printerr("P3_QA_ERR [%s] vi_realm_lineage_leaks=%d %s" % [tag, hits.size(), str(hits)])
+	print("P3_QA_INFO [%s] vi_realm_lineage_leaks=%d" % [tag, hits.size()])
+
+
 func _audit_cinnabar_confirm(drawer: _GodModeDrawer, tag: String) -> void:
 	var found_cinnabar: Array[String] = []
 	for nd in drawer.find_children("*", "Button", true, false):
@@ -339,6 +381,7 @@ func _run() -> void:
 		drawer._rebuild_active_tab()
 		await _frames(4)
 		_audit_tabs_and_corridor(ms, drawer, "p3-01-en-1080p", vp_size)
+		_audit_en_vi_tokens(drawer, "p3-01")
 		_dump_sect_rgb_by_id(ms, "p3-01-seed%d" % seed_v)
 		await _save_shot("p3-01-rules-forge-en-1080p.png")
 
@@ -346,6 +389,7 @@ func _run() -> void:
 		ms.open_god_drawer_tab("world")
 		await _frames(4)
 		_audit_tabs_and_corridor(ms, drawer, "p3-05-en-1080p-world", vp_size)
+		_audit_en_vi_tokens(drawer, "p3-05")
 		await _save_shot("p3-05-god-world-tab-en-1080p.png")
 
 		# Shot 6: 1920x1080 EN — God Mode Incarnate tab (p3-06) with living NPC selected
@@ -353,6 +397,7 @@ func _run() -> void:
 		var inc_pid: String = str((titans_inc[0] as Dictionary).get("id", "")) if not titans_inc.is_empty() else ""
 		ms._open_god_drawer(_GodModeDrawer.TAB_INCARNATE, "npc", inc_pid)
 		await _frames(4)
+		_audit_en_vi_tokens(drawer, "p3-06")
 		print("P3_QA_INFO p3-06 incarnate_pid=%s" % inc_pid)
 		await _save_shot("p3-06-god-incarnate-tab-en-1080p.png")
 
@@ -376,6 +421,7 @@ func _run() -> void:
 		drawer.refresh_from_session(session)
 		drawer._rebuild_active_tab()
 		await _frames(4)
+		_audit_en_vi_tokens(drawer, "p3-08")
 		await _save_shot("p3-08-forge-create-cultivator-en-1080p.png")
 
 		# Shot 9: 1920x1080 EN — Bless Bloodline flow (p3-09) expanded with real commit reply
@@ -388,6 +434,7 @@ func _run() -> void:
 		drawer.refresh_from_session(session)
 		drawer._rebuild_active_tab()
 		await _frames(4)
+		_audit_en_vi_tokens(drawer, "p3-09")
 		await _save_shot("p3-09-forge-bless-bloodline-en-1080p.png")
 
 	# Shot 2: 1280x720 VI — Tab 6 (Quy Tắc & Tạo Thế) verifying zero tab clipping/ellipsis & >= 300 px corridor

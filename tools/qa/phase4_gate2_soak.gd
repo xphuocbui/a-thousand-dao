@@ -21,6 +21,73 @@ const _RAW_ID_RE_PATTERN := "\\b(?:arc|ruin|lin|war|iv|evt|ev)_[A-Za-z0-9_]+\\b"
 const _RAW_REASON_RE_PATTERN := "\\b(?:partner_died|target_died|holder_died|natural_death|actor_died|actor_possessed|player_courting|soft_pivot|tick_duel_kill|tick_death|npc_agency_death|npc_event|tie_end|arc_climax|arc_stage|milestone_outcome|milestone_climax|relic_forged|relic_claimed|lineage_founded|sect_shattered|sect_schism)\\b"
 const _VI_EN_ITEM_RE_PATTERN := "\\b(?:Hide of the|Sword Scripture|Palm Canon|Breath Sutra|Dao Mantra|Soul Method|Fist Manual|Sabre Form|Mind Codex|Jade Mirror|Bronze Bell|Spirit Cauldron|Starlight Seal|Crimson Blade|Azure Sword|Celestial Pagoda|Obsidian Banner|Ancient Relic|Legendary Artifact)\\b"
 const _EN_SEMICOLON_PARTICIPLE_RE_PATTERN := ";\\s+(?:[A-Za-z]+ly\\s+)?[A-Za-z]+ing\\b"
+const _EN_SEMICOLON_FRAG_ING_RE_PATTERN := "^(?:[a-z]+ly\\s+)?[a-z]+ing\\b"
+const _EN_SEMICOLON_GERUND_CLAUSE_RE_PATTERN := "^[a-z]+ing\\s+(?:broke|erupted|raged|spread|ceased|ended|began|continued|followed|intensified|flared|subsided|resumed|cost|took|claimed|left|remained|was|were|had|has|have|is|are|grew|rose|fell|lasted|lingered|turned|settled|shifted|held|faded|vanished)\\b"
+const _EN_SEMICOLON_FRAG_PAST_RE_PATTERN := "^(?:[a-z]+ly\\s+)?(?:[a-z]{3,}ed|[a-z]{3,}en|bound|born|borne|led|drawn|driven|forced|guided|shaped|marked|scarred|forged|tempered|spurred|roused|compelled|pushed|pulled|haunted|steeped|framed|torn|held|caught|pressed|struck|wounded|consumed|moved|stirred|left|kept|made|set|built|cast|sworn|sealed|carried|watched|followed|backed|aided|fueled|fuelled|cloaked|crowned|crushed|cursed|defined|denied|earned|etched|faced|filled|flanked|freed|frozen|gathered|granted|gripped|guarded|hardened|healed|hidden|hunted|kindled|locked|mourned|named|pledged|poised|praised|proven|quieted|raised|rallied|reduced|reforged|resolved|restored|reversed|rewarded|rooted|routed|ruled|saved|scorched|scorned|seated|spent|stained|steeled|stopped|strained|strengthened|stripped|stunned|subdued|summoned|sustained|swept|taught|thrown|tied|trapped|turned|united|urged|veiled|vowed|warned|weathered|weighed|witnessed|worn|woven|wrapped|written|yielded)\\s+(?:by|of|off|into|from|with|through|under|over|amid|amidst|against|upon|toward|towards|for|in|at|on|as|out|away|back|down|to)\\b"
+const _EN_SEMICOLON_FRAG_ADVERB_RE_PATTERN := "^[a-z]+ly\\s+(?:[a-z]+ing|[a-z]{3,}ed|[a-z]{3,}en)\\b"
+const _EN_SEMICOLON_FRAG_PREP_RE_PATTERN := "^(?:with|without|amid|amidst|despite|beneath|beyond|toward|towards|against|through|from|into|upon|under|over)\\b"
+const _EN_FINITE_VERB_RE_PATTERN := "\\b(?:was|were|is|are|am|be|been|had|has|have|did|do|does|could|would|should|might|may|must|will|shall|can|began|became|fell|rose|came|went|took|gave|made|kept|held|lost|won|broke|built|stood|sat|ran|flew|grew|knew|saw|heard|felt|thought|spoke|swore|found|bore|drew|drove|struck|caught|shook|burned|returned|remained|endured|lingered|persisted|deepened|cooled|warmed|hardened|softened|shifted|turned|settled|lasted|vanished|scattered|yielded|faded|spread|echoed|followed|answered|waited|passed|closed|opened|ended|started|stopped|moved|stayed|died|lived|survived|succeeded|failed|waned|waxed|flared|subsided|agreed|nodded|refused|accepted|left|fled|arrived|departed|claimed|forged|sealed|struck|fell)\\b"
+const _FIRST_MEETING_EN_MARKERS: PackedStringArray = [
+	"new friendship",
+	"struck up a friendship",
+	"first met",
+	"newly befriended",
+	"became acquainted",
+	"forged a new bond",
+	"met for the first time",
+	"new acquaintance",
+]
+const _FIRST_MEETING_VI_MARKERS: PackedStringArray = [
+	"mới kết giao",
+	"lần đầu gặp gỡ",
+	"vừa quen biết",
+	"kết bạn mới",
+	"vừa làm quen",
+	"tình bạn mới",
+	"mới quen biết",
+]
+const _NON_DEATH_MEMORY_KINDS: PackedStringArray = [
+	"betrayal",
+	"coloc_betrayal",
+	"rival_clash",
+	"duel_win",
+	"duel_won",
+	"duel_loss",
+	"duel_lost",
+	"sect_join",
+	"sect_defect",
+	"sect_promotion",
+	"sect_promoted",
+	"sect_demoted",
+	"demoted",
+	"sect_elder",
+	"sect_council",
+	"sworn_bond",
+	"marriage",
+	"mentor_proud",
+	"breakthrough",
+	"milestone_complete",
+	"forged_relic",
+	"relic_forged",
+	"forged_art",
+	"lineage_founded",
+	"ruin_delve",
+	"trait_shift",
+]
+const _DECLINE_MEMORY_KINDS: PackedStringArray = [
+	"betrayal",
+	"coloc_betrayal",
+	"rival_clash",
+	"duel_loss",
+	"duel_lost",
+	"sect_defect",
+	"sect_demoted",
+	"demoted",
+	"widowed",
+	"bereavement",
+	"death",
+	"ruin_formed",
+]
 const _EN_DOUBLE_THROUGH_RE_PATTERN := "\\bthrough\\b[^.;!?—]*\\bthrough\\b"
 const _EN_CHAINED_DASH_PARTICIPLE_RE_PATTERN := "—\\s+[A-Za-z]+ing\\b[^.;!?—]*,\\s+[A-Za-z]+ing\\b"
 const _EN_DOUBLE_ALONG_RE_PATTERN := "\\balong\\b[^.;!?—]*\\balong\\b"
@@ -851,12 +918,51 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 	return false
 
 
+## Widened EN semicolon-fragment detector (Cycle 10): flags ANY `; ` followed by a non-clause
+## fragment (`; tending...`, `; guided by...`, `; quietly turning...`, `; with no clear victor.`)
+## while allowing legitimate independent clauses (`; the elders agreed.`, `; peace held.`).
+static func _has_en_semicolon_fragment(en_txt: String) -> String:
+	if en_txt.is_empty() or not en_txt.contains("; "):
+		return ""
+	var re_ing := RegEx.new()
+	re_ing.compile(_EN_SEMICOLON_FRAG_ING_RE_PATTERN)
+	var re_gerund_cl := RegEx.new()
+	re_gerund_cl.compile(_EN_SEMICOLON_GERUND_CLAUSE_RE_PATTERN)
+	var re_past := RegEx.new()
+	re_past.compile(_EN_SEMICOLON_FRAG_PAST_RE_PATTERN)
+	var re_adv := RegEx.new()
+	re_adv.compile(_EN_SEMICOLON_FRAG_ADVERB_RE_PATTERN)
+	var re_prep := RegEx.new()
+	re_prep.compile(_EN_SEMICOLON_FRAG_PREP_RE_PATTERN)
+	var re_fin := RegEx.new()
+	re_fin.compile(_EN_FINITE_VERB_RE_PATTERN)
+
+	var parts: PackedStringArray = en_txt.split("; ")
+	for pi in range(1, parts.size()):
+		var raw_seg: String = str(parts[pi]).strip_edges()
+		# Bound segment at next sentence break or em-dash.
+		for cut_tok in [". ", "! ", "? ", " — "]:
+			var ci: int = raw_seg.find(cut_tok)
+			if ci >= 0:
+				raw_seg = raw_seg.left(ci).strip_edges()
+		while raw_seg.ends_with(".") or raw_seg.ends_with("!") or raw_seg.ends_with("?"):
+			raw_seg = raw_seg.substr(0, raw_seg.length() - 1).strip_edges()
+		if raw_seg.is_empty():
+			continue
+		var low: String = raw_seg.to_lower()
+		if re_ing.search(low) != null and re_gerund_cl.search(low) == null:
+			return "semi_ing:" + raw_seg.left(48)
+		if re_adv.search(low) != null:
+			return "semi_adv_part:" + raw_seg.left(48)
+		if re_past.search(low) != null:
+			return "semi_past_part:" + raw_seg.left(48)
+		if re_prep.search(low) != null and not low.contains(", ") and re_fin.search(low) == null:
+			return "semi_prep_frag:" + raw_seg.left(48)
+	return ""
+
+
 static func _has_en_semicolon_participle(en_txt: String) -> bool:
-	if en_txt.is_empty() or not en_txt.contains(";"):
-		return false
-	var re := RegEx.new()
-	re.compile(_EN_SEMICOLON_PARTICIPLE_RE_PATTERN)
-	return re.search(en_txt) != null
+	return not _has_en_semicolon_fragment(en_txt).is_empty()
 
 
 static func _has_vi_slang_leak(vi_txt: String) -> bool:
@@ -1166,11 +1272,14 @@ static func _audit_semantic_ledger(
 	var tech_forged_v: int = 0
 	var motive_match_v: int = 0
 	var barrier_realm_v: int = 0
+	var sect_change_missing_ledger_v: int = 0
+	var first_meeting_known_v: int = 0
+	var bio_coda_dir_v: int = 0
 	var samples: Array = []
 	var people_tbl: Dictionary = db.table_view("people")
 
 	var add_sample := func(kind: String, pid: String, eid: String, detail: String) -> void:
-		if samples.size() < 12:
+		if samples.size() < 16:
 			samples.append({"kind": kind, "pid": pid, "eid": eid, "detail": detail.left(160)})
 
 	for pid in chosen:
@@ -1178,6 +1287,7 @@ static func _audit_semantic_ledger(
 		if p.is_empty():
 			continue
 		var pname: String = str(p.get("name", "")).strip_edges()
+		var ledger_arr: Array = Array(p.get("life_ledger", [])) if p.get("life_ledger") is Array else []
 		var bio_en: Dictionary = _QueryChronicle.biography(session, pid, {
 			"locale": "en", "loc": loc_en, "page": 1, "page_size": 200, "sort": "oldest",
 		})
@@ -1195,6 +1305,7 @@ static func _audit_semantic_ledger(
 					vi_by_id[vid] = vd
 
 		var introduced_partners: Dictionary = {}
+		var known_others: Dictionary = {}
 		var breakthrough_years: Array[int] = []
 		var arc_motives_by_pair_season: Dictionary = {} # "partner:yr:sn" -> {eid, cause_key, text}
 		var kill_motives_by_pair_season: Dictionary = {} # "partner:yr:sn" -> {eid, cause_key, text}
@@ -1211,7 +1322,20 @@ static func _audit_semantic_ledger(
 			var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
 			var pr: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
 			var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+			var cid_ev: String = str(pr.get("comp_id", ""))
 			var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
+
+			# Include earlier life_ledger partner references before checking first-meeting leaks.
+			for raw_le in ledger_arr:
+				if raw_le is Dictionary:
+					var le: Dictionary = raw_le as Dictionary
+					var ly_k: int = int(le.get("y", le.get("year", 99999)))
+					var lsn_k: int = int(le.get("sn", le.get("season", 0)))
+					if ly_k < ey or (ly_k == ey and lsn_k < esn):
+						for pk_l in ["other_id", "partner_id", "target_id", "actor_id"]:
+							var op_l: String = str(le.get(pk_l, "")).strip_edges()
+							if op_l != "" and op_l != pid and _is_person_id_ref(op_l):
+								known_others[op_l] = true
 
 			# 1. subject_present (personal-subject beats only; exclude static multi-actor scripted chronicles & sect_succession where pid may be departed leader)
 			var is_scripted_multi: bool = str(d.get("scripted_event_id", "")).strip_edges() != ""
@@ -1289,6 +1413,85 @@ static func _audit_semantic_ledger(
 				for oid4 in others:
 					kill_motives_by_pair_season["%s:%d:%d" % [oid4, ey, esn]] = {"eid": eid, "cause_key": cause_k, "text": en_low}
 
+			# 6. sect_change_missing_ledger (every join/defect/transfer/demote/promote event must match a life_ledger entry)
+			if etype in ["sect_join", "sect_joined", "sect_defect", "sect_released", "sect_transfer", "sect_demoted", "demoted", "sect_promoted", "sect_promotion", "sect_elder"]:
+				var match_kinds: Array[String] = []
+				if etype in ["sect_join", "sect_joined", "sect_transfer"]:
+					match_kinds = ["sect_join", "sect_joined", "sect_transfer"]
+				elif etype in ["sect_defect", "sect_released"]:
+					match_kinds = ["sect_defect", "sect_released", "sect_transfer"]
+				elif etype in ["sect_demoted", "demoted"]:
+					match_kinds = ["sect_demoted", "demoted", "sect_defect"]
+				else:
+					match_kinds = ["sect_promoted", "sect_promotion", "sect_elder", "sect_leader_changed", "sect_succession", "sect_defect"]
+				var has_led_match: bool = false
+				for raw_le2 in ledger_arr:
+					if not (raw_le2 is Dictionary):
+						continue
+					var le2: Dictionary = raw_le2 as Dictionary
+					var lk2: String = str(le2.get("kind", "")).strip_edges().to_lower()
+					var ly2: int = int(le2.get("y", le2.get("year", -9999)))
+					if absi(ly2 - ey) <= 1 and match_kinds.has(lk2):
+						has_led_match = true
+						break
+				if not has_led_match:
+					sect_change_missing_ledger_v += 1
+					add_sample.call("sect_change_missing_ledger", pid, eid, "%s Y%d missing in life_ledger" % [etype, ey])
+
+			# 7. first_meeting_with_known_other
+			if not others.is_empty():
+				var knows_any: bool = false
+				for oid_fm in others:
+					if known_others.has(oid_fm):
+						knows_any = true
+						break
+				if knows_any:
+					var fm_hit: String = ""
+					for fme in _FIRST_MEETING_EN_MARKERS:
+						if en_low.contains(fme):
+							fm_hit = fme
+							break
+					if fm_hit == "":
+						for fmv in _FIRST_MEETING_VI_MARKERS:
+							if vi_low.contains(fmv):
+								fm_hit = fmv
+								break
+					if fm_hit != "":
+						first_meeting_known_v += 1
+						add_sample.call("first_meeting_with_known_other", pid, eid, "%s :: %s" % [fm_hit, en_t])
+				for oid_add in others:
+					known_others[oid_add] = true
+
+			# 8a. Coda direction mismatch across biography events
+			var ev_cd_err: String = _audit_coda_direction(ev, cid_ev, en_t, vi_t, {})
+			if ev_cd_err != "":
+				bio_coda_dir_v += 1
+				add_sample.call("character_bio_coda_direction_mismatch", pid, eid, "bio:%s :: %s" % [ev_cd_err, en_t])
+
+		# 8b. Check CharacterWindow biography_v2 memories & active milestone directly in EN and VI!
+		var b2_en: Dictionary = GameQuery.character_biography_v2(session, pid, {"loc": loc_en})
+		var b2_vi: Dictionary = GameQuery.character_biography_v2(session, pid, {"loc": loc_vi})
+		var mems_en: Array = Array(b2_en.get("memories", []))
+		var mems_vi: Array = Array(b2_vi.get("memories", []))
+		for mi in mems_en.size():
+			var me: Dictionary = mems_en[mi] as Dictionary if mems_en[mi] is Dictionary else {}
+			var mv: Dictionary = mems_vi[mi] as Dictionary if (mi < mems_vi.size() and mems_vi[mi] is Dictionary) else {}
+			var mkind: String = str(me.get("kind", mv.get("kind", ""))).strip_edges().to_lower()
+			var me_txt: String = ("%s %s %s %s" % [str(me.get("title", "")), str(me.get("summary", "")), str(me.get("text", "")), str(me.get("headline", ""))]).to_lower()
+			var mv_txt: String = ("%s %s %s %s" % [str(mv.get("title", "")), str(mv.get("summary", "")), str(mv.get("text", "")), str(mv.get("headline", ""))]).to_lower()
+			if _NON_DEATH_MEMORY_KINDS.has(mkind):
+				for mm in _PERSONAL_MORTALITY_CODA_MARKERS:
+					if me_txt.contains(mm) or mv_txt.contains(mm):
+						bio_coda_dir_v += 1
+						add_sample.call("character_bio_coda_direction_mismatch", pid, "mem:%d:%s" % [mi, mkind], "non_death_mortality:%s" % mm)
+						break
+			if _DECLINE_MEMORY_KINDS.has(mkind):
+				for pm in _POSITIVE_CODA_MARKERS:
+					if me_txt.contains(pm) or mv_txt.contains(pm):
+						bio_coda_dir_v += 1
+						add_sample.call("character_bio_coda_direction_mismatch", pid, "mem:%d:%s" % [mi, mkind], "decline_positive:%s" % pm)
+						break
+
 		# Check 4. motive_match_same_season
 		for psk in arc_motives_by_pair_season:
 			if not kill_motives_by_pair_season.has(psk):
@@ -1326,7 +1529,16 @@ static func _audit_semantic_ledger(
 					barrier_realm_v += 1
 					add_sample.call("barrier_vs_realm_consistency", pid, eid2, en2_low)
 
-	var total_v: int = subject_present_v + tie_intro_v + tech_forged_v + motive_match_v + barrier_realm_v
+	var total_v: int = (
+		subject_present_v
+		+ tie_intro_v
+		+ tech_forged_v
+		+ motive_match_v
+		+ barrier_realm_v
+		+ sect_change_missing_ledger_v
+		+ first_meeting_known_v
+		+ bio_coda_dir_v
+	)
 	return {
 		"audited_bios": chosen.size(),
 		"subject_present_violations": subject_present_v,
@@ -1334,6 +1546,9 @@ static func _audit_semantic_ledger(
 		"technique_not_forged_violations": tech_forged_v,
 		"motive_match_same_season_violations": motive_match_v,
 		"barrier_vs_realm_consistency_violations": barrier_realm_v,
+		"sect_change_missing_ledger": sect_change_missing_ledger_v,
+		"first_meeting_with_known_other": first_meeting_known_v,
+		"character_bio_coda_direction_mismatch": bio_coda_dir_v,
 		"total_violations": total_v,
 		"pass_zero_violations": total_v == 0,
 		"samples": samples,
@@ -1386,6 +1601,251 @@ static func _hash_without_checkpoint_meta(session: GameSession) -> String:
 	return GameSession.compute_dict_state_hash(doc)
 
 
+static func _build_all_25_decree_specs(session: GameSession) -> Array[Dictionary]:
+	var specs: Array[Dictionary] = []
+	var gd: GameData = session.gd
+	var db: WorldDB = session.db
+	var places: Array = GameQuery.known_places(session)
+	var place_id: String = str((places[0] as Dictionary).get("id", "")) if not places.is_empty() else ""
+	var place_id_2: String = str((places[1] as Dictionary).get("id", place_id)) if places.size() >= 2 else place_id
+	var unoccupied_place_id: String = ""
+	for raw_pl in places:
+		if not (raw_pl is Dictionary):
+			continue
+		var plid: String = str((raw_pl as Dictionary).get("id", "")).strip_edges()
+		if plid == "":
+			continue
+		var p_rec: Dictionary = db.peek_record("places", plid)
+		var ptype: String = str(p_rec.get("type", "")).strip_edges().to_lower()
+		if ptype == "sea" or bool(p_rec.get("impassable", false)):
+			continue
+		if GodModeOps._place_has_active_sect_pure(db, plid) == "":
+			unoccupied_place_id = plid
+			break
+	if unoccupied_place_id == "":
+		for raw_plk in db.table_view("places").keys():
+			var plk: String = str(raw_plk)
+			var p_rec2: Dictionary = db.peek_record("places", plk)
+			var ptype2: String = str(p_rec2.get("type", "")).strip_edges().to_lower()
+			if ptype2 == "sea" or bool(p_rec2.get("impassable", false)):
+				continue
+			if GodModeOps._place_has_active_sect_pure(db, plk) == "":
+				unoccupied_place_id = plk
+				break
+
+	var npc_cands: Array = GameQuery.god_mode_picker_candidates(session, "npc", "", 160)
+	var npc_ids: Array[String] = []
+	var rich_npc_id: String = ""
+	var rich_bal: float = -1.0
+	var low_realm_npc_id: String = ""
+	var injured_npc_id: String = ""
+	for raw_n in npc_cands:
+		if not (raw_n is Dictionary):
+			continue
+		var nd: Dictionary = raw_n as Dictionary
+		if bool(nd.get("is_player", false)):
+			continue
+		var nid: String = str(nd.get("id", "")).strip_edges()
+		if nid == "":
+			continue
+		npc_ids.append(nid)
+		var nrec: Dictionary = db.peek_record("people", nid)
+		var bal: float = db.peek_purse(nid)
+		if bal > rich_bal:
+			rich_bal = bal
+			rich_npc_id = nid
+		if low_realm_npc_id == "" and int(nd.get("realm_index", 0)) < 4:
+			low_realm_npc_id = nid
+		if injured_npc_id == "" and (
+			float(nrec.get("vitality", 1.0)) < 0.99
+			or float(nrec.get("dan_doc", 0.0)) > 0.01
+			or float(nrec.get("tam_ma", 0.0)) > 0.01
+			or not GodModeOps._removable_health_traits_pure(nrec).is_empty()
+		):
+			injured_npc_id = nid
+	var titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 5}).get("rows", []))
+	var target_pid: String = str((titans[0] as Dictionary).get("id", "")) if not titans.is_empty() else (npc_ids[0] if not npc_ids.is_empty() else "")
+	var alt_pid: String = npc_ids[1] if npc_ids.size() >= 2 else target_pid
+	if rich_npc_id == "":
+		rich_npc_id = target_pid
+	if low_realm_npc_id == "":
+		low_realm_npc_id = target_pid
+	if injured_npc_id == "":
+		injured_npc_id = target_pid
+
+	var sect_cands: Array = GameQuery.god_mode_picker_candidates(session, "sect", "", 64)
+	var sect_a: String = str((sect_cands[0] as Dictionary).get("id", "")) if sect_cands.size() >= 1 else ""
+	var sect_b: String = str((sect_cands[1] as Dictionary).get("id", "")) if sect_cands.size() >= 2 else ""
+	var shatter_sid: String = ""
+	for i in range(sect_cands.size() - 1, -1, -1):
+		var cand_id: String = str((sect_cands[i] as Dictionary).get("id", (sect_cands[i] as Dictionary).get("sect_id", ""))).strip_edges()
+		if cand_id != "" and bool(GodModeOps.preview(session, "shatter_sect", {"sect_id": cand_id, "confirmed": true}).get("ok", false)):
+			shatter_sid = cand_id
+			break
+
+	# Spawn item template (first valid non-unique artifact base / herb / material / pill).
+	var spawn_tpl: String = ""
+	var spawn_kind: String = ""
+	if gd.registry.has_file("items_artifacts"):
+		var bases_arr: Array = Array(gd.artifacts_file().get("bases", []))
+		if not bases_arr.is_empty() and bases_arr[0] is Dictionary:
+			spawn_tpl = str((bases_arr[0] as Dictionary).get("id", ""))
+			spawn_kind = "artifact"
+	if spawn_tpl == "" and gd.registry.has_file("items_herbs"):
+		var h_list: Array = Array(gd.file("items_herbs").get("herbs", [])) if gd.file("items_herbs") is Dictionary else []
+		if not h_list.is_empty() and h_list[0] is Dictionary:
+			spawn_tpl = str((h_list[0] as Dictionary).get("id", ""))
+			spawn_kind = "herb"
+	if spawn_tpl == "" and not Array(gd.cong_phap_file().get("templates", [])).is_empty():
+		spawn_tpl = str((Array(gd.cong_phap_file().get("templates", []))[0] as Dictionary).get("id", ""))
+		spawn_kind = "cong_phap"
+
+	# Transfer artifact: pick first transferable item owned by a different NPC than `target_pid`.
+	var xfer_item_id: String = ""
+	var xfer_target_id: String = target_pid
+	var it_tbl: Dictionary = db.table_view("items")
+	var it_keys: Array = it_tbl.keys()
+	it_keys.sort()
+	for ik in it_keys:
+		var irec: Dictionary = it_tbl[ik] as Dictionary if it_tbl[ik] is Dictionary else {}
+		if irec.is_empty():
+			continue
+		var oid: String = str(irec.get("owner_id", "")).strip_edges()
+		var iid: String = str(irec.get("id", ik)).strip_edges()
+		if oid == "" or oid == xfer_target_id:
+			continue
+		if bool(GodModeOps.preview(session, "transfer_artifact", {"item_id": iid, "target_id": xfer_target_id}).get("ok", false)):
+			xfer_item_id = iid
+			break
+	if xfer_item_id == "" and alt_pid != target_pid:
+		xfer_target_id = alt_pid
+		for ik2 in it_keys:
+			var irec2: Dictionary = it_tbl[ik2] as Dictionary if it_tbl[ik2] is Dictionary else {}
+			var iid2: String = str(irec2.get("id", ik2)).strip_edges()
+			if iid2 != "" and bool(GodModeOps.preview(session, "transfer_artifact", {"item_id": iid2, "target_id": xfer_target_id}).get("ok", false)):
+				xfer_item_id = iid2
+				break
+
+	# Technique template not yet known by `target_pid`.
+	var tech_id: String = ""
+	for raw_t in Array(gd.cong_phap_file().get("templates", [])):
+		if not (raw_t is Dictionary):
+			continue
+		var tid_c: String = str((raw_t as Dictionary).get("id", "")).strip_edges()
+		if tid_c == "":
+			continue
+		var pv_t: Dictionary = GodModeOps.preview(session, "grant_technique", {"target_id": target_pid, "technique_id": tid_c})
+		if bool(pv_t.get("ok", false)) and not bool(pv_t.get("noop", false)):
+			tech_id = tid_c
+			break
+	if tech_id == "" and not Array(gd.cong_phap_file().get("templates", [])).is_empty():
+		tech_id = str((Array(gd.cong_phap_file().get("templates", []))[0] as Dictionary).get("id", ""))
+
+	# Trait not yet held by `target_pid`.
+	var trait_id: String = ""
+	var t_cat: Dictionary = NpcTraits.catalogue(gd)
+	var t_ids: Array = (t_cat.by_id as Dictionary).keys()
+	t_ids.sort()
+	for raw_tr in t_ids:
+		var tr_s: String = str(raw_tr)
+		var pv_tr: Dictionary = GodModeOps.preview(session, "edit_trait", {"target_id": target_pid, "add_trait": tr_s})
+		if bool(pv_tr.get("ok", false)) and not bool(pv_tr.get("noop", false)):
+			trait_id = tr_s
+			break
+
+	# Tribulation candidate.
+	var trib_pid: String = ""
+	for cand_p in npc_ids.slice(0, mini(80, npc_ids.size())):
+		if bool(GodModeOps.preview(session, "trigger_tribulation", {"target_id": cand_p}).get("ok", false)):
+			trib_pid = cand_p
+			break
+
+	# NPC-eligible event template.
+	var ev_pid: String = target_pid
+	var ev_id: String = ""
+	var elig_evs: Array = GodModeOps.list_npc_eligible_events(session, ev_pid)
+	for raw_ev in elig_evs:
+		if not (raw_ev is Dictionary):
+			continue
+		var eid_c: String = str((raw_ev as Dictionary).get("id", "")).strip_edges()
+		if eid_c != "" and bool(GodModeOps.preview(session, "trigger_event", {"target_id": ev_pid, "event_id": eid_c}).get("ok", false)):
+			ev_id = eid_c
+			break
+
+	# Valid emergent arc pair + family.
+	var arc_params: Dictionary = {}
+	var max_scan: int = mini(24, npc_ids.size())
+	for ai in max_scan:
+		if not arc_params.is_empty():
+			break
+		for fam in _FAMILIES:
+			var cand_ap: Dictionary = {"target_id": npc_ids[ai], "family": fam, "place_id": place_id}
+			if bool(GodModeOps.preview(session, "trigger_arc", cand_ap).get("ok", false)):
+				arc_params = cand_ap
+				break
+			if ai + 1 < max_scan:
+				var cand_ap2: Dictionary = {"target_id": npc_ids[ai], "secondary_id": npc_ids[ai + 1], "family": fam, "place_id": place_id}
+				if bool(GodModeOps.preview(session, "trigger_arc", cand_ap2).get("ok", false)):
+					arc_params = cand_ap2
+					break
+
+	# Valid tie pair.
+	var tie_a: String = target_pid
+	var tie_b: String = alt_pid
+	for ti in mini(12, npc_ids.size()):
+		if ti + 1 < npc_ids.size() and bool(GodModeOps.preview(session, "edit_tie", {"a_id": npc_ids[ti], "b_id": npc_ids[ti + 1], "tie_kind": "rival"}).get("ok", false)):
+			tie_a = npc_ids[ti]
+			tie_b = npc_ids[ti + 1]
+			break
+
+	# Relocate destination != current location.
+	var cur_loc_t: String = str(db.peek_record("people", target_pid).get("location_id", ""))
+	var reloc_pl: String = place_id_2 if (place_id_2 != "" and place_id_2 != cur_loc_t) else place_id
+	if reloc_pl == cur_loc_t:
+		for raw_rp in places:
+			var rpl: String = str((raw_rp as Dictionary).get("id", ""))
+			if rpl != "" and rpl != cur_loc_t:
+				reloc_pl = rpl
+				break
+
+	# Advance realm target.
+	var cur_r_lr: int = int(db.peek_record("people", low_realm_npc_id).get("realm_index", 0))
+	var next_r_lr: int = mini(4, cur_r_lr + 1)
+
+	# Region ID for trigger_world_cycle.
+	var reg_keys: Array = db.table_view("regions").keys()
+	reg_keys.sort()
+	var reg_id: String = str(reg_keys[0]) if not reg_keys.is_empty() else ""
+
+	# Build ALL 25 decrees matching GodModeOps.supported_ops().
+	specs.append({"label": "grant_stones", "op": "grant_stones", "params": {"target_id": target_pid, "amount": 50000}})
+	specs.append({"label": "drain_stones", "op": "drain_stones", "params": {"target_id": rich_npc_id, "amount": maxi(1, mini(10000, int(floorf(maxf(0.0, rich_bal)))))}})
+	specs.append({"label": "spawn_item", "op": "spawn_item", "params": {"target_id": target_pid, "template_id": spawn_tpl, "kind": spawn_kind}})
+	specs.append({"label": "transfer_artifact", "op": "transfer_artifact", "params": {"target_id": xfer_target_id, "item_id": xfer_item_id}})
+	specs.append({"label": "advance_realm", "op": "advance_realm", "params": {"target_id": low_realm_npc_id, "realm_index": next_r_lr, "stage": 0}})
+	specs.append({"label": "grant_technique", "op": "grant_technique", "params": {"target_id": target_pid, "technique_id": tech_id}})
+	specs.append({"label": "restore_vitality", "op": "restore_vitality", "params": {"target_id": injured_npc_id}})
+	specs.append({"label": "adjust_lifespan", "op": "adjust_lifespan", "params": {"target_id": target_pid, "delta_years": 25.0}})
+	specs.append({"label": "edit_trait", "op": "edit_trait", "params": {"target_id": target_pid, "add_trait": trait_id}})
+	specs.append({"label": "trigger_tribulation", "op": "trigger_tribulation", "params": {"target_id": trib_pid if trib_pid != "" else target_pid}})
+	specs.append({"label": "trigger_event", "op": "trigger_event", "params": {"target_id": ev_pid, "event_id": ev_id}})
+	specs.append({"label": "trigger_arc", "op": "trigger_arc", "params": arc_params if not arc_params.is_empty() else {"target_id": target_pid, "family": "relic_scramble", "place_id": place_id}})
+	specs.append({"label": "edit_tie", "op": "edit_tie", "params": {"a_id": tie_a, "b_id": tie_b, "tie_kind": "rival"}})
+	specs.append({"label": "relocate_npc", "op": "relocate_npc", "params": {"target_id": target_pid, "place_id": reloc_pl}})
+	specs.append({"label": "force_duel", "op": "force_duel", "params": {"a_id": tie_a, "b_id": tie_b, "lethal": false}})
+	specs.append({"label": "trigger_world_cycle", "op": "trigger_world_cycle", "params": {"cycle_id": "grand_gathering", "region_id": reg_id}})
+	specs.append({"label": "shift_land_qi", "op": "shift_land_qi", "params": {"place_id": place_id, "qi_mult_divine": 1.5}})
+	specs.append({"label": "edit_sect_politics", "op": "edit_sect_politics", "params": {"sect_id": sect_a, "other_sect_id": sect_b, "action": "set_relation", "relation": "war"}})
+	specs.append({"label": "edit_sect_treasury", "op": "edit_sect_treasury", "params": {"sect_id": sect_a, "delta_stones": 25000}})
+	specs.append({"label": "set_storyteller_rules", "op": "set_storyteller_rules", "params": {"preset": "turbulent_jianghu"}})
+	specs.append({"label": "create_cultivator", "op": "create_cultivator", "params": {"place_id": place_id, "realm_index": 2, "element": "hoa"}})
+	specs.append({"label": "drop_relic_lure", "op": "drop_relic_lure", "params": {"place_id": place_id, "tier": 2, "element": "kim"}})
+	specs.append({"label": "found_sect", "op": "found_sect", "params": {"founder_id": alt_pid, "place_id": unoccupied_place_id, "name": "Huyền Hư Tông", "kind": "minor", "alignment": "trung", "treasury": 10000}})
+	specs.append({"label": "shatter_sect", "op": "shatter_sect", "params": {"sect_id": shatter_sid, "confirmed": true}})
+	specs.append({"label": "bless_bloodline", "op": "bless_bloodline", "params": {"person_id": target_pid, "kind": "blood"}})
+	return specs
+
+
 static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 	var t0: int = Time.get_ticks_usec()
 	var seed_v: int = int(cfg["seed"])
@@ -1416,122 +1876,182 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			printerr("GOD_RB_ERR warmup step failed: %s" % str(sr))
 			return 1
 
-	var places: Array = GameQuery.known_places(session)
-	var place_id: String = str((places[0] as Dictionary).get("id", "")) if not places.is_empty() else ""
-	var titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 5}).get("rows", []))
-	var target_pid: String = str((titans[0] as Dictionary).get("id", "")) if not titans.is_empty() else ""
-	var sect_cands: Array = GameQuery.god_mode_picker_candidates(session, "sect", "", 64)
-	var shatter_sid: String = ""
-	for i in range(sect_cands.size() - 1, -1, -1):
-		var sc: Dictionary = sect_cands[i] as Dictionary
-		var cand_id: String = str(sc.get("id", sc.get("sect_id", ""))).strip_edges()
-		if cand_id != "":
-			var pv: Dictionary = GodModeOps.preview(session, "shatter_sect", {"sect_id": cand_id, "confirmed": true})
-			if bool(pv.get("ok", false)):
-				shatter_sid = cand_id
-				break
+	var decrees: Array[Dictionary] = _build_all_25_decree_specs(session)
+	var expected_ops: PackedStringArray = GodModeOps.supported_ops()
+	var seen_ops: Dictionary = {}
+	for dspec in decrees:
+		seen_ops[str(dspec["op"])] = true
+	var missing_ops: Array[String] = []
+	for eop in expected_ops:
+		if not seen_ops.has(eop):
+			missing_ops.append(eop)
+	var story_seeds: PackedStringArray = GodModeOps.supported_story_seeds()
 
-	var decrees: Array[Dictionary] = [
-		{"label": "preset_turbulent", "op": "set_storyteller_rules", "params": {"preset": "turbulent_jianghu"}},
-		{"label": "mint_stones", "op": "grant_stones", "params": {"target_id": target_pid, "amount": 50000}},
-		{"label": "withdraw_stones", "op": "drain_stones", "params": {"target_id": target_pid, "amount": 10000}},
-		{"label": "relic_lure", "op": "drop_relic_lure", "params": {"place_id": place_id, "tier": 2, "element": "kim"}},
-		{"label": "create_cultivator", "op": "create_cultivator", "params": {"place_id": place_id, "realm_index": 2, "element": "hoa"}},
-		{"label": "bless_bloodline", "op": "bless_bloodline", "params": {"person_id": target_pid, "kind": "blood"}},
-	]
-	if shatter_sid != "":
-		decrees.append({"label": "shatter_sect", "op": "shatter_sect", "params": {"sect_id": shatter_sid, "confirmed": true}})
+	# Up-front preflight across all 25 decrees + 10 story seeds so param issues fail fast!
+	var preflight_bad: Array[String] = []
+	for dpf in decrees:
+		var dpv: Dictionary = GodModeOps.preview(session, str(dpf["op"]), dpf["params"] as Dictionary)
+		if not bool(dpv.get("ok", false)):
+			preflight_bad.append("decree:%s=%s" % [str(dpf["op"]), str(dpv.get("reason", ""))])
+	for spf in story_seeds:
+		var spv: Dictionary = session.story_seed_preview(spf, {})
+		if not bool(spv.get("ok", false)):
+			preflight_bad.append("seed:%s=%s" % [spf, str(spv.get("reason", ""))])
+	print("[GodRollback] Preflight: %d decrees + %d seeds | bad=%d %s" % [
+		decrees.size(), story_seeds.size(), preflight_bad.size(), str(preflight_bad)
+	])
 
 	var store := SaveStore.new(cp_dir)
 	var money := MoneyLedger.new(session.db, null)
 	var per_decree_results: Array = []
-	var all_ok: bool = true
+	var per_seed_results: Array = []
+	var all_ok: bool = missing_ops.is_empty() and preflight_bad.is_empty()
 	var max_gap: float = 0.0
 	var max_orphans: int = 0
+	var replay_seasons: int = 8
 
-	# 1. Per-decree Checkpoint -> Decree -> Rollback -> Replay hash-identity checks.
-	for dec in decrees:
-		var lbl: String = str(dec["label"])
-		var op_id: String = str(dec["op"])
-		var params: Dictionary = dec["params"] as Dictionary
+	# Helper closure to test one decree or story seed:
+	# normal cooldown path (`force=false`) -> apply -> step 8 seasons -> rollback -> replay -> step 8 seasons -> verify hash identity.
+	var run_one_entry := func(kind: String, lbl: String, op_or_seed: String, params: Dictionary) -> Dictionary:
 		var h_before: String = session.compute_state_hash()
-		var cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, lbl, op_id, true, 100000)
+		var cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, lbl, op_or_seed, false)
 		var cp_ok: bool = bool(cp_r.get("ok", false)) and bool(cp_r.get("created", false))
-		var app_r: Dictionary = session.god_mode_op(op_id, params)
+		var cp_entry_saved: Dictionary = cp_r.get("checkpoint", {}) as Dictionary
+		var app_r: Dictionary = (
+			session.run_story_seed(op_or_seed, params)
+			if kind == "story_seed"
+			else session.god_mode_op(op_or_seed, params)
+		)
 		var app_ok: bool = bool(app_r.get("ok", false))
+		var app_noop: bool = bool(app_r.get("noop", false))
+		var step1_ok: bool = true
+		if app_ok:
+			for _r1 in replay_seasons:
+				var s1r: Dictionary = session.observer_step("1x", {"preset": "quiet"}, {})
+				if not bool(s1r.get("ok", false)):
+					step1_ok = false
+					break
 		var h_after_sim: String = _hash_without_checkpoint_meta(session)
 		var gap_after: float = absf(float(money.season_check().get("gap", 0.0)))
 		var orphans_after: int = _check_orphaned_ripples(session)
-		var cp_entry_saved: Dictionary = cp_r.get("checkpoint", {}) as Dictionary
+
 		var rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
 		var rb_ok: bool = bool(rb_r.get("ok", false))
 		var h_rollback: String = session.compute_state_hash()
-		var rep_r: Dictionary = session.god_mode_op(op_id, params)
+		var orphans_rb: int = _check_orphaned_ripples(session)
+
+		var rep_r: Dictionary = (
+			session.run_story_seed(op_or_seed, params)
+			if kind == "story_seed"
+			else session.god_mode_op(op_or_seed, params)
+		)
 		var rep_ok: bool = bool(rep_r.get("ok", false))
+		var step2_ok: bool = true
+		if rep_ok:
+			for _r2 in replay_seasons:
+				var s2r: Dictionary = session.observer_step("1x", {"preset": "quiet"}, {})
+				if not bool(s2r.get("ok", false)):
+					step2_ok = false
+					break
 		var h_replay_sim: String = _hash_without_checkpoint_meta(session)
 		var gap_replay: float = absf(float(money.season_check().get("gap", 0.0)))
 		var orphans_replay: int = _check_orphaned_ripples(session)
-		# Roll back explicitly using saved checkpoint entry because first rollback cleared live meta.
-		var reset_r: Dictionary = session._rollback_divine_checkpoint_entry(cp_entry_saved, cp_dir)
-		if not bool(reset_r.get("ok", false)):
-			printerr("[GodRollback] WARNING reset after %s failed: %s" % [lbl, str(reset_r)])
+
+		if not cp_entry_saved.is_empty():
+			var reset_r: Dictionary = session._rollback_divine_checkpoint_entry(cp_entry_saved, cp_dir)
+			if not bool(reset_r.get("ok", false)):
+				printerr("[GodRollback] WARNING reset after %s failed: %s" % [lbl, str(reset_r)])
 		var rb_match: bool = h_rollback == h_before
 		var rep_match: bool = h_replay_sim == h_after_sim
-		var h_after: String = h_after_sim
-		var h_replay: String = h_replay_sim
-		max_gap = maxf(max_gap, maxf(gap_after, gap_replay))
-		max_orphans = maxi(max_orphans, maxi(orphans_after, orphans_replay))
-		var row_ok: bool = cp_ok and app_ok and rb_ok and rep_ok and rb_match and rep_match and maxf(gap_after, gap_replay) < 1e-6 and orphans_after == 0 and orphans_replay == 0
-		if not row_ok:
-			all_ok = false
-		per_decree_results.append({
+		var worst_gap: float = maxf(gap_after, gap_replay)
+		var worst_orphans: int = maxi(orphans_rb, maxi(orphans_after, orphans_replay))
+		max_gap = maxf(max_gap, worst_gap)
+		max_orphans = maxi(max_orphans, worst_orphans)
+		var row_ok: bool = (
+			cp_ok and app_ok and step1_ok and rb_ok and rep_ok and step2_ok
+			and rb_match and rep_match and worst_gap < 1e-6 and worst_orphans == 0
+		)
+		print("[GodRollback] %s %s (%s): ok=%s app=%s(%s) rb=%s rep=%s s8=%s/%s gap=%s orphans=%d" % [
+			kind, lbl, op_or_seed, str(row_ok), str(app_ok), "noop" if app_noop else str(app_r.get("reason", "ok")),
+			str(rb_match), str(rep_match), str(step1_ok), str(step2_ok),
+			String.num_scientific(worst_gap), worst_orphans
+		])
+		return {
+			"kind": kind,
 			"label": lbl,
-			"op": op_id,
+			"op": op_or_seed,
 			"ok": row_ok,
+			"checkpoint_created_normal_path": cp_ok,
 			"apply_ok": app_ok,
+			"apply_noop": app_noop,
+			"apply_reason": "" if app_ok else str(app_r.get("reason", app_r.get("message", ""))),
+			"step_8s_run1_ok": step1_ok,
 			"rollback_ok": rb_ok,
 			"replay_ok": rep_ok,
+			"replay_reason": "" if rep_ok else str(rep_r.get("reason", rep_r.get("message", ""))),
+			"step_8s_run2_ok": step2_ok,
 			"hash_before_decree": h_before,
-			"hash_after_decree": h_after,
+			"hash_after_decree_8s": h_after_sim,
 			"hash_after_rollback": h_rollback,
-			"hash_after_replay": h_replay,
+			"hash_after_replay_8s": h_replay_sim,
 			"rollback_hash_match": rb_match,
 			"replay_hash_match": rep_match,
-			"money_gap_abs": maxf(gap_after, gap_replay),
-			"orphaned_ripples": maxi(orphans_after, orphans_replay),
-		})
-		print("[GodRollback] %s (%s): ok=%s rb=%s rep=%s gap=%s orphans=%d" % [
-			lbl, op_id, str(row_ok), str(rb_match), str(rep_match), String.num_scientific(maxf(gap_after, gap_replay)), maxi(orphans_after, orphans_replay)
-		])
+			"money_gap_abs": worst_gap,
+			"orphaned_ripples": worst_orphans,
+		}
 
-	# Restore exact unmutated baseline state (undoing last per-decree replay) before running full batch test.
+	# 1. All 25 Decrees (normal cooldown path + 8-season run1 + rollback + replay + 8-season run2)
+	for dec in decrees:
+		var res_d: Dictionary = run_one_entry.call("decree", str(dec["label"]), str(dec["op"]), dec["params"] as Dictionary)
+		if not bool(res_d["ok"]):
+			all_ok = false
+		per_decree_results.append(res_d)
+
+	# 2. All 10 Story Seeds (normal cooldown path + 8-season run1 + rollback + replay + 8-season run2)
+	for sid_seed in story_seeds:
+		var res_s: Dictionary = run_one_entry.call("story_seed", sid_seed, sid_seed, {})
+		if not bool(res_s["ok"]):
+			all_ok = false
+		per_seed_results.append(res_s)
+
+	# 3. 7-Decree Batch Sequence Check (from pristine baseline)
+	var batch_ops: Array[Dictionary] = []
+	for want_op in ["set_storyteller_rules", "grant_stones", "drain_stones", "drop_relic_lure", "create_cultivator", "bless_bloodline", "shatter_sect"]:
+		for d_find in decrees:
+			if str(d_find["op"]) == want_op:
+				batch_ops.append(d_find)
+				break
 	var batch_h_before: String = session.compute_state_hash()
-	session.create_divine_checkpoint(cp_dir, "full_batch", "batch", true, 200000)
+	var batch_cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, "full_batch", "batch", false)
+	var batch_cp_saved: Dictionary = batch_cp_r.get("checkpoint", {}) as Dictionary
 	var batch_apply_ok: bool = true
 	var batch_failed_ops: Array[String] = []
-	for dec_b in decrees:
+	for dec_b in batch_ops:
 		var br: Dictionary = session.god_mode_op(str(dec_b["op"]), dec_b["params"] as Dictionary)
 		if not bool(br.get("ok", false)):
 			batch_apply_ok = false
 			batch_failed_ops.append("apply:" + str(dec_b["op"]) + ":" + str(br.get("reason", "")))
+	for _bs1 in 4:
+		session.observer_step("1x", {"preset": "quiet"}, {})
 	var batch_h_after_sim: String = _hash_without_checkpoint_meta(session)
 	var batch_gap: float = absf(float(money.season_check().get("gap", 0.0)))
 	var batch_orphans: int = _check_orphaned_ripples(session)
 	var batch_rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
 	var batch_h_rollback: String = session.compute_state_hash()
 	var batch_rep_ok: bool = true
-	for dec_r in decrees:
+	for dec_r in batch_ops:
 		var rr: Dictionary = session.god_mode_op(str(dec_r["op"]), dec_r["params"] as Dictionary)
 		if not bool(rr.get("ok", false)):
 			batch_rep_ok = false
 			batch_failed_ops.append("replay:" + str(dec_r["op"]) + ":" + str(rr.get("reason", "")))
+	for _bs2 in 4:
+		session.observer_step("1x", {"preset": "quiet"}, {})
 	var batch_h_replay_sim: String = _hash_without_checkpoint_meta(session)
 	var batch_gap_rep: float = absf(float(money.season_check().get("gap", 0.0)))
 	var batch_orphans_rep: int = _check_orphaned_ripples(session)
-	var batch_h_after: String = batch_h_after_sim
-	var batch_h_replay: String = batch_h_replay_sim
 	var batch_ok: bool = (
-		batch_apply_ok
+		bool(batch_cp_r.get("created", false))
+		and batch_apply_ok
 		and bool(batch_rb_r.get("ok", false))
 		and batch_rep_ok
 		and batch_h_rollback == batch_h_before
@@ -1544,6 +2064,82 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 		all_ok = false
 	max_gap = maxf(max_gap, maxf(batch_gap, batch_gap_rep))
 	max_orphans = maxi(max_orphans, maxi(batch_orphans, batch_orphans_rep))
+	if not batch_cp_saved.is_empty():
+		session._rollback_divine_checkpoint_entry(batch_cp_saved, cp_dir)
+
+	# 4. 3-Slot Eviction & Explicit-Slot Rollback Test (4 consecutive decrees via normal cooldown path)
+	var ev_places: Array = GameQuery.known_places(session)
+	var ev_place_id: String = str((ev_places[0] as Dictionary).get("id", "")) if not ev_places.is_empty() else ""
+	var ev_titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 3}).get("rows", []))
+	var ev_pid: String = str((ev_titans[0] as Dictionary).get("id", "")) if not ev_titans.is_empty() else ""
+	var ev_sects: Array = GameQuery.god_mode_picker_candidates(session, "sect", "", 8)
+	var ev_sid: String = str((ev_sects[0] as Dictionary).get("id", "")) if not ev_sects.is_empty() else ""
+	var ev_seq: Array[Dictionary] = [
+		{"label": "evict_d1", "op": "grant_stones", "params": {"target_id": ev_pid, "amount": 1111}},
+		{"label": "evict_d2", "op": "shift_land_qi", "params": {"place_id": ev_place_id, "qi_mult_divine": 1.4}},
+		{"label": "evict_d3", "op": "drop_relic_lure", "params": {"place_id": ev_place_id, "tier": 1, "element": "hoa"}},
+		{"label": "evict_d4", "op": "edit_sect_treasury", "params": {"sect_id": ev_sid, "delta_stones": 2222}},
+	]
+	var ev_records: Array = []
+	var ev_all_created: bool = true
+	var ev_all_applied: bool = true
+	for ei in ev_seq.size():
+		var es: Dictionary = ev_seq[ei]
+		var pre_h: String = session.compute_state_hash()
+		var e_cp: Dictionary = session.create_divine_checkpoint(cp_dir, str(es["label"]), str(es["op"]), false)
+		var e_created: bool = bool(e_cp.get("ok", false)) and bool(e_cp.get("created", false))
+		if not e_created:
+			ev_all_created = false
+		var e_cp_meta: Dictionary = e_cp.get("checkpoint", {}) as Dictionary
+		var e_slot_name: String = str(e_cp_meta.get("slot", ""))
+		var e_slot_idx: int = session.parse_divine_checkpoint_slot_index(e_slot_name)
+		var e_app: Dictionary = session.god_mode_op(str(es["op"]), es["params"] as Dictionary)
+		if not bool(e_app.get("ok", false)):
+			ev_all_applied = false
+		ev_records.append({
+			"label": str(es["label"]),
+			"slot_name": e_slot_name,
+			"slot_index": e_slot_idx,
+			"created": e_created,
+			"apply_ok": bool(e_app.get("ok", false)),
+			"pre_hash": pre_h,
+		})
+		if ei < ev_seq.size() - 1:
+			for _adv in 4:
+				session.observer_step("1x", {"preset": "quiet"}, {})
+	var cps_after_4: Array = session.list_divine_checkpoints()
+	var remaining_labels: Array[String] = []
+	for raw_cp_rem in cps_after_4:
+		if raw_cp_rem is Dictionary:
+			remaining_labels.append(str((raw_cp_rem as Dictionary).get("decree_label", "")))
+	var oldest_evicted: bool = not remaining_labels.has("evict_d1")
+	var kept_2_3_4: bool = (
+		remaining_labels.has("evict_d2")
+		and remaining_labels.has("evict_d3")
+		and remaining_labels.has("evict_d4")
+	)
+	var d2_rec: Dictionary = ev_records[1] as Dictionary
+	var d2_slot_idx: int = int(d2_rec["slot_index"])
+	var explicit_rb_r: Dictionary = session.rollback_divine_checkpoint_by_slot(d2_slot_idx, cp_dir)
+	var explicit_rb_hash: String = session.compute_state_hash()
+	var explicit_rb_ok: bool = (
+		bool(explicit_rb_r.get("ok", false))
+		and bool(explicit_rb_r.get("hash_matched", false))
+		and explicit_rb_hash == str(d2_rec["pre_hash"])
+	)
+	var slot_eviction_ok: bool = (
+		ev_all_created
+		and ev_all_applied
+		and cps_after_4.size() == 3
+		and oldest_evicted
+		and kept_2_3_4
+		and explicit_rb_ok
+	)
+	if not slot_eviction_ok:
+		all_ok = false
+	print("[GodRollback] slot_eviction: ok=%s remaining=%d %s oldest_evicted=%s explicit_rb_slot%d=%s" % [
+		str(slot_eviction_ok), cps_after_4.size(), str(remaining_labels), str(oldest_evicted), d2_slot_idx, str(explicit_rb_ok)
+	])
 
 	# Clean up all temporary checkpoint saves.
 	for raw_cp in session.list_divine_checkpoints():
@@ -1551,18 +2147,31 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			var sn: String = str((raw_cp as Dictionary).get("slot_name", (raw_cp as Dictionary).get("slot", ""))).strip_edges()
 			if sn != "":
 				store.delete(sn)
+	# Also wipe rotating slot files created during eviction test.
+	var scope_tag: String = session.divine_checkpoint_world_scope()
+	for s_idx in range(1, 5):
+		store.delete("divine_checkpoint_%s_%d" % [scope_tag, s_idx])
 	session.shutdown()
 
 	var report := {
 		"probe": "god_rollback_soak",
+		"git_head": _current_git_head_commit(),
+		"git_write_tree": _current_git_write_tree(),
+		"git_short_commit": _current_git_short_commit(),
 		"seed": seed_v,
+		"replay_seasons": replay_seasons,
 		"all_ok": all_ok,
-		"shatter_sect_tested": shatter_sid != "",
-		"decrees_count": decrees.size(),
+		"decrees_count": per_decree_results.size(),
+		"expected_decrees_count": expected_ops.size(),
+		"missing_ops": missing_ops,
+		"story_seeds_count": per_seed_results.size(),
+		"expected_story_seeds_count": story_seeds.size(),
+		"total_entries_count": per_decree_results.size() + per_seed_results.size(),
 		"max_money_gap_abs": max_gap,
 		"max_orphaned_ripples": max_orphans,
 		"wall_s": snappedf(float(Time.get_ticks_usec() - t0) / 1_000_000.0, 0.01),
 		"per_decree": per_decree_results,
+		"per_story_seed": per_seed_results,
 		"batch_sequence": {
 			"ok": batch_ok,
 			"failed_ops": batch_failed_ops,
@@ -1570,12 +2179,23 @@ static func _run_god_rollback_soak(cfg: Dictionary) -> int:
 			"hash_after_decree": batch_h_after_sim,
 			"hash_after_rollback": batch_h_rollback,
 			"hash_after_replay": batch_h_replay_sim,
-			"raw_hash_after_decree": batch_h_after,
-			"raw_hash_after_replay": batch_h_replay,
 			"rollback_hash_match": batch_h_rollback == batch_h_before,
 			"replay_hash_match": batch_h_replay_sim == batch_h_after_sim,
 			"money_gap_abs": maxf(batch_gap, batch_gap_rep),
 			"orphaned_ripples": maxi(batch_orphans, batch_orphans_rep),
+		},
+		"slot_eviction": {
+			"ok": slot_eviction_ok,
+			"all_created_normal_path": ev_all_created,
+			"all_applied": ev_all_applied,
+			"slots_after_4_decrees": cps_after_4.size(),
+			"remaining_labels": remaining_labels,
+			"oldest_evicted": oldest_evicted,
+			"kept_2_3_4": kept_2_3_4,
+			"explicit_rollback_slot": d2_slot_idx,
+			"explicit_rollback_ok": explicit_rb_ok,
+			"explicit_rollback_reason": "" if explicit_rb_ok else str(explicit_rb_r.get("reason", "hash_mismatch")),
+			"issued": ev_records,
 		},
 	}
 	var out_json: String = str(cfg.get("out_json", ""))
@@ -2217,16 +2837,41 @@ static func _collect_phase2_telemetry(
 	}
 
 
-static func _try_mortal_succession(session: GameSession) -> bool:
+static func _try_mortal_succession(session: GameSession, diag: Dictionary = {}) -> bool:
 	var sopts: Dictionary = session.succession_options()
 	var heirs: Array = Array(sopts.get("heirs", []))
+	if not diag.is_empty():
+		diag["heirs_count"] = int(diag.get("heirs_count", 0)) + heirs.size()
+		diag["karma_at_death"] = session.karma
+		diag["status_at_death"] = str(sopts.get("status", session.playthrough_status))
 	if heirs.is_empty():
+		if not diag.is_empty():
+			var fails: Array = diag.get("fail_reasons", []) as Array
+			fails.append("no_heirs")
+			diag["fail_reasons"] = fails
 		return false
-	var h0: Variant = heirs[0]
-	var hid: String = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
-	if hid == "":
+	# Pick the first AFFORDABLE heir (prefer lowest karma cost / Realm 0 if karma is low).
+	var pick_id: String = ""
+	var best_cost: int = 999999
+	for raw_h in heirs:
+		var hid_c: String = str((raw_h as Dictionary).get("id", (raw_h as Dictionary).get("person_id", ""))) if raw_h is Dictionary else str(raw_h)
+		if hid_c == "":
+			continue
+		var h_cost: int = int((raw_h as Dictionary).get("cost", 0)) if raw_h is Dictionary else 0
+		var h_aff: bool = bool((raw_h as Dictionary).get("affordable", h_cost <= session.karma)) if raw_h is Dictionary else true
+		if h_aff and (pick_id == "" or h_cost < best_cost):
+			pick_id = hid_c
+			best_cost = h_cost
+	if pick_id == "":
+		var h0: Variant = heirs[0]
+		pick_id = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
+	if pick_id == "":
 		return false
-	var sr: Dictionary = session.succeed_heir(hid, {})
+	var sr: Dictionary = session.succeed_heir(pick_id, {})
+	if not bool(sr.get("ok", false)) and not diag.is_empty():
+		var fails2: Array = diag.get("fail_reasons", []) as Array
+		fails2.append(str(sr.get("reason", "succeed_heir_failed")))
+		diag["fail_reasons"] = fails2
 	return bool(sr.get("ok", false))
 
 
@@ -2234,15 +2879,13 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void
 	if session == null or session.is_observer_mode() or session.player == null or session.life_over or session.db == null:
 		return
 	var abs_s: int = session.season_index()
-	if abs_s % 20 != 0 or abs_s > 4980:
-		return
-	if session.player.realm_index < 1 and abs_s < 4840:
+	if abs_s % 20 != 0:
 		return
 	var p_id: String = session.player.id
 	var p_realm: int = session.player.realm_index
 	var p_sect: String = session.player.sect_id
 	var p_loc: String = session.player.location_id
-	# Skip if player already has a living disciple heir.
+	# Skip only if player already has a living AFFORDABLE disciple heir (`heir_cost <= karma`).
 	for raw_t in session.db.ties_of_any(p_id):
 		if raw_t is Dictionary:
 			var td: Dictionary = raw_t as Dictionary
@@ -2252,7 +2895,13 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void
 				if o_id != "" and Ties.master_of(session.db, o_id) == p_id:
 					var o_rec: Dictionary = session.db.peek_record("people", o_id)
 					if bool(o_rec.get("alive", false)):
-						return
+						var o_cost: int = KarmicRules.heir_cost(gd, int(o_rec.get("realm_index", 0)))
+						if o_cost <= session.karma:
+							return
+	# Prefer a young Realm-0 disciple (cost == 0, affordable even at 0 karma) in same loc/sect/anywhere.
+	var best_r0_loc: String = ""
+	var best_r0_sect: String = ""
+	var best_r0_any: String = ""
 	var best_same_loc: String = ""
 	var best_same_sect: String = ""
 	var best_any: String = ""
@@ -2264,19 +2913,35 @@ static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void
 		var cid: String = str(pd.get("id", ""))
 		if cid == "" or cid == p_id or not bool(pd.get("alive", false)) or bool(pd.get("is_beast", false)) or bool(pd.get("is_player", false)):
 			continue
-		if int(pd.get("realm_index", 0)) > p_realm or float(pd.get("age", 16.0)) < 12.0:
+		var c_realm: int = int(pd.get("realm_index", 0))
+		if c_realm > p_realm or float(pd.get("age", 16.0)) < 12.0:
 			continue
 		if str(pd.get("master_id", "")) != "" or Ties.master_of(session.db, cid) != "":
 			continue
 		if Ties.has_pin(session.db, p_id, cid, "dao_lu") or Ties.has_pin(session.db, p_id, cid, "kin"):
 			continue
-		if str(pd.get("location_id", "")) == p_loc and (best_same_loc == "" or cid < best_same_loc):
+		var c_loc: String = str(pd.get("location_id", ""))
+		var c_sect: String = str(pd.get("sect_id", ""))
+		if c_realm == 0:
+			if c_loc == p_loc and (best_r0_loc == "" or cid < best_r0_loc):
+				best_r0_loc = cid
+			if p_sect != "" and c_sect == p_sect and (best_r0_sect == "" or cid < best_r0_sect):
+				best_r0_sect = cid
+			if best_r0_any == "" or cid < best_r0_any:
+				best_r0_any = cid
+		if c_loc == p_loc and (best_same_loc == "" or cid < best_same_loc):
 			best_same_loc = cid
-		if p_sect != "" and str(pd.get("sect_id", "")) == p_sect and (best_same_sect == "" or cid < best_same_sect):
+		if p_sect != "" and c_sect == p_sect and (best_same_sect == "" or cid < best_same_sect):
 			best_same_sect = cid
 		if best_any == "" or cid < best_any:
 			best_any = cid
-	var pick_id: String = best_same_loc if best_same_loc != "" else (best_same_sect if best_same_sect != "" else best_any)
+	var pick_id: String = (
+		best_r0_loc if best_r0_loc != ""
+		else (best_r0_sect if best_r0_sect != ""
+		else (best_r0_any if best_r0_any != ""
+		else (best_same_loc if best_same_loc != ""
+		else (best_same_sect if best_same_sect != "" else best_any))))
+	)
 	if pick_id != "":
 		Ties.set_master(gd, session.db, pick_id, p_id, abs_s)
 
@@ -2507,6 +3172,8 @@ static func _audit_world_headlines_y1350_1400(
 	var en_micro_grammar_leaks: int = 0
 	var en_micro_grammar_samples: Array = []
 	var opener_counts: Dictionary = {}
+	var top50_war_ended_count: int = 0
+	var top50_war_decl_by_pair: Dictionary = {}
 	var vi_en_item_re := RegEx.new()
 	vi_en_item_re.compile(_VI_EN_ITEM_RE_PATTERN)
 	var vi_en_item_leaks: int = 0
@@ -2644,6 +3311,17 @@ static func _audit_world_headlines_y1350_1400(
 		if not op_cl.is_empty():
 			opener_counts[op_cl] = int(opener_counts.get(op_cl, 0)) + 1
 
+		var et_low: String = str(ed.get("type", "")).strip_edges().to_lower()
+		if et_low in ["war_ended", "war_end", "peace_treaty", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed"] or comp_id in ["war_ended", "peace_treaty", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed"]:
+			top50_war_ended_count += 1
+		if et_low in ["sect_war", "war_declared"] or comp_id in ["sect_war", "war_declared"]:
+			var w_sects: Array = Array(ed.get("sects", []))
+			var w_a: String = str(slots_dict.get("sect_id", d_dict.get("sect_id", d_dict.get("a_id", w_sects[0] if w_sects.size() >= 1 else "")))).strip_edges()
+			var w_b: String = str(slots_dict.get("other_sect_id", d_dict.get("other_sect_id", d_dict.get("b_id", w_sects[1] if w_sects.size() >= 2 else "")))).strip_edges()
+			if w_a != "" and w_b != "" and w_a != w_b:
+				var wpk: String = _pair_key(w_a, w_b)
+				top50_war_decl_by_pair[wpk] = int(top50_war_decl_by_pair.get(wpk, 0)) + 1
+
 		paired.append({
 			"eid": eid,
 			"year": int(ed.get("year", 0)),
@@ -2666,6 +3344,14 @@ static func _audit_world_headlines_y1350_1400(
 		if ocnt > max_opener_rep or (ocnt == max_opener_rep and str(op_k) < top_rep_opener):
 			max_opener_rep = ocnt
 			top_rep_opener = str(op_k)
+	var top50_max_war_decl_per_pair: int = 0
+	var top50_repeated_war_decl_pairs: Array[String] = []
+	for wpk2 in top50_war_decl_by_pair:
+		var wc2: int = int(top50_war_decl_by_pair[wpk2])
+		top50_max_war_decl_per_pair = maxi(top50_max_war_decl_per_pair, wc2)
+		if wc2 > 1:
+			top50_repeated_war_decl_pairs.append("%s:%d" % [str(wpk2), wc2])
+	top50_repeated_war_decl_pairs.sort()
 	var hl_en_texts: Array = []
 	for p_item in paired:
 		hl_en_texts.append(str((p_item as Dictionary).get("en", "")))
@@ -2676,6 +3362,10 @@ static func _audit_world_headlines_y1350_1400(
 		"tier_counts": (hl_en.get("tier_counts", {}) as Dictionary).duplicate(true),
 		"headlines_macro_count": macro_n,
 		"pass_macro_floor": macro_n >= 8,
+		"top50_war_ended_count": top50_war_ended_count,
+		"top50_max_war_decl_per_pair": top50_max_war_decl_per_pair,
+		"top50_repeated_war_decl_pairs": top50_repeated_war_decl_pairs,
+		"pass_war_decl_repeat_le_1": top50_max_war_decl_per_pair <= 1,
 		"headlines_routine_count": routine_n,
 		"headlines_routine_pct": routine_pct,
 		"headlines_duplicate_core_count": dup_core_count,
@@ -2980,6 +3670,26 @@ static func _current_git_short_commit() -> String:
 		if not s.is_empty():
 			return s
 	return "working-tree"
+
+
+static func _current_git_head_commit() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["rev-parse", "HEAD"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	return "unknown"
+
+
+static func _current_git_write_tree() -> String:
+	var out: Array = []
+	var rc: int = OS.execute("git", ["write-tree"], out, false)
+	if rc == 0 and not out.is_empty():
+		var s: String = str(out[0]).strip_edges()
+		if not s.is_empty():
+			return s
+	return "unknown"
 
 
 static func _audit_random_cast_biographies(
@@ -3494,6 +4204,7 @@ func _run(cfg: Dictionary) -> int:
 	var mortal_seasons_played: int = 0
 	var mortal_successions: int = 0
 	var mortal_post_death_observer_seasons: int = 0
+	var mortal_diag: Dictionary = {"heirs_count": 0, "karma_at_death": 0, "status_at_death": "", "fail_reasons": []}
 
 	var t_gen0: int = Time.get_ticks_usec()
 	var session := GameSession.new(gd, llm, tree)
@@ -3639,8 +4350,14 @@ func _run(cfg: Dictionary) -> int:
 	var sr_active_splits: Dictionary = {} # split_season -> {session_a, session_b, save_ok, load_a_ok, load_b_ok, steps_a_ok, steps_b_ok, end_season, s1_checked, s1_diag}
 	var sr_split_results: Array = []
 	var wars_declared_total: int = 0
+	var wars_ended_total: int = 0
+	var y1350_war_ended_count: int = 0
 	var deaths_total: int = 0
 	var breakthroughs_total: int = 0
+	var ht_ascensions_total: int = 0
+	var ht_deaths_total: int = 0
+	var seen_ht_asc_pids: Dictionary = {}
+	var seen_ht_dead_pids: Dictionary = {}
 
 	# Read-only default-toggle ("story") Observer auto-pause audit across 200y for 0, 4, and 16 watched cast.
 	var ap_watch_configs: Dictionary = {}
@@ -3669,7 +4386,14 @@ func _run(cfg: Dictionary) -> int:
 			"by_50y_window": {},
 			"last_pause_season": -99999,
 			"last_trigger_season": {},
+			"auto_refills_count": 0,
 		}
+		# Pre-initialize every 50-year window so quiet windows appear explicitly.
+		var total_yrs_ap: int = maxi(50, int(ceilf(float(seasons) / float(spy) / 50.0)) * 50)
+		var wmap_init: Dictionary = (ap_watch_configs[wc] as Dictionary)["by_50y_window"] as Dictionary
+		for wy_off in range(0, total_yrs_ap, 50):
+			var wk_init: String = "Y%d_%d" % [1200 + wy_off, 1200 + wy_off + 50]
+			wmap_init[wk_init] = {"pauses": 0, "triggers": 0, "by_trigger_id": {}}
 	var ap_audit_16: Dictionary = ap_watch_configs[16] as Dictionary
 
 	# Timing accumulators
@@ -3785,7 +4509,7 @@ func _run(cfg: Dictionary) -> int:
 		if run_mode == "mortal" and not session.is_observer_mode():
 			_drain_mortal_pending(session)
 			if session.life_over:
-				if _try_mortal_succession(session):
+				if _try_mortal_succession(session, mortal_diag):
 					mortal_successions += 1
 				else:
 					var obs_tr: Dictionary = session.enter_observer_mode("post_death")
@@ -3803,6 +4527,13 @@ func _run(cfg: Dictionary) -> int:
 			var wpv: Variant = pre_people_tbl.get(wpid_pre, null)
 			if wpv is Dictionary and bool((wpv as Dictionary).get("alive", false)):
 				pre_tick_alive_16[wpid_pre] = true
+		for wc_pre in [4, 16]:
+			var wset_pre: Dictionary = (ap_watch_configs[wc_pre] as Dictionary)["watch_set"] as Dictionary
+			for wp_pre in wset_pre:
+				if not pre_tick_alive_16.has(wp_pre):
+					var wpv2: Variant = pre_people_tbl.get(wp_pre, null)
+					if wpv2 is Dictionary and bool((wpv2 as Dictionary).get("alive", false)):
+						pre_tick_alive_16[wp_pre] = true
 
 		var step_prof: Dictionary = {}
 		session.ticker.profile_us = step_prof
@@ -3814,7 +4545,7 @@ func _run(cfg: Dictionary) -> int:
 			if session.season_index() == pre_si:
 				_drain_mortal_pending(session)
 				if session.life_over:
-					if _try_mortal_succession(session):
+					if _try_mortal_succession(session, mortal_diag):
 						mortal_successions += 1
 						step_res = {"ok": true}
 					else:
@@ -3897,14 +4628,49 @@ func _run(cfg: Dictionary) -> int:
 			var ev: Dictionary = ev_v as Dictionary
 			season_events_batch.append(ev)
 			var etype: String = str(ev.get("type", ""))
-			if etype == "sect_war" or etype == "war_declared":
-				wars_declared_total += 1
-			elif etype == "tick_death" or etype == "tick_duel_kill" or etype == "npc_agency_death":
-				deaths_total += 1
-			elif etype == "tick_breakthrough" or etype == "realm_breakthrough" or etype == "breakthrough":
-				breakthroughs_total += 1
 			var data_v: Variant = ev.get("data", null)
 			var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+			if etype == "sect_war" or etype == "war_declared":
+				wars_declared_total += 1
+			elif etype in ["sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed", "war_ended", "war_end", "peace_treaty"]:
+				wars_ended_total += 1
+				if session.year >= 1350:
+					y1350_war_ended_count += 1
+			elif etype == "tick_death" or etype == "tick_duel_kill" or etype == "npc_agency_death":
+				deaths_total += 1
+				var ht_vpid: String = ""
+				if int(data_d.get("realm_index", -1)) == 4:
+					var ppl_d: Array = Array(ev.get("people", [])) if ev.get("people") is Array else []
+					ht_vpid = str(data_d.get("victim_id", data_d.get("target_id", ppl_d[0] if not ppl_d.is_empty() else eid)))
+				else:
+					var vid_cand: String = str(data_d.get("victim_id", data_d.get("target_id", ""))).strip_edges()
+					if vid_cand == "" and ev.get("people") is Array and not (ev["people"] as Array).is_empty():
+						vid_cand = str((ev["people"] as Array)[0] if etype != "tick_duel_kill" else (ev["people"] as Array)[mini(1, (ev["people"] as Array).size() - 1)])
+					if vid_cand != "":
+						var vrec_ht: Dictionary = session.db.peek_record("people", vid_cand)
+						if not vrec_ht.is_empty() and int(vrec_ht.get("realm_index", 0)) == 4 and not bool(vrec_ht.get("alive", true)):
+							ht_vpid = vid_cand
+				if ht_vpid != "" and not seen_ht_dead_pids.has(ht_vpid):
+					seen_ht_dead_pids[ht_vpid] = true
+					ht_deaths_total += 1
+			elif etype == "ht_fallen" or etype == "hoa_than_fall":
+				var htf_pid: String = str(data_d.get("person_id", eid))
+				if not seen_ht_dead_pids.has(htf_pid):
+					seen_ht_dead_pids[htf_pid] = true
+					ht_deaths_total += 1
+			elif etype == "ht_ascended":
+				var hta_pid: String = str(data_d.get("person_id", eid))
+				if not seen_ht_asc_pids.has(hta_pid):
+					seen_ht_asc_pids[hta_pid] = true
+					ht_ascensions_total += 1
+			elif etype == "tick_breakthrough" or etype == "realm_breakthrough" or etype == "breakthrough":
+				breakthroughs_total += 1
+				if int(data_d.get("realm_index", -1)) == 4 and int(data_d.get("from_realm_index", 3)) < 4:
+					var btp_arr: Array = Array(ev.get("people", [])) if ev.get("people") is Array else []
+					var bt_pid: String = str(data_d.get("person_id", btp_arr[0] if not btp_arr.is_empty() else eid))
+					if not seen_ht_asc_pids.has(bt_pid):
+						seen_ht_asc_pids[bt_pid] = true
+						ht_ascensions_total += 1
 			var is_arc_ev: bool = etype.begins_with("arc_")
 			var is_swe_ev: bool = str(data_d.get("scripted_event_id", "")) != ""
 			var is_cl_ev: bool = bool(data_d.get("cast_life", false))
@@ -4086,6 +4852,59 @@ func _run(cfg: Dictionary) -> int:
 						wd_by_t[tkey] = int(wd_by_t.get(tkey, 0)) + 1
 		session._last_story_auto_pause_season = saved_ap_last_s
 		session._last_story_trigger_pause_season = saved_ap_last_trig
+
+		# Read-only auto-refill for dead auto-assigned watched slots inside `ap_watch_configs` (4 & 16),
+		# mirroring GameSession's auto-refill UI behavior without touching simulation or RNG (`ADR-0002`).
+		var post_people_tbl: Dictionary = session.db.table_view("people")
+		for wc_rf in [4, 16]:
+			var apc_rf: Dictionary = ap_watch_configs[wc_rf] as Dictionary
+			var wset_rf: Dictionary = apc_rf["watch_set"] as Dictionary
+			var ov_rf: Dictionary = apc_rf["override"] as Dictionary
+			var wlist_rf: Array = ov_rf["watchlist_npcs"] as Array
+			var dead_slots: Array[int] = []
+			for li in wlist_rf.size():
+				var wpid_rf: String = str((wlist_rf[li] as Dictionary).get("pid", ""))
+				var wrec_rf: Variant = post_people_tbl.get(wpid_rf, null)
+				if not (wrec_rf is Dictionary) or not bool((wrec_rf as Dictionary).get("alive", false)):
+					dead_slots.append(li)
+			if not dead_slots.is_empty():
+				var used_rf: Dictionary = wset_rf.duplicate()
+				var live_cands_rf: Array[String] = []
+				for raw_lp in session.db.living_raw():
+					if not (raw_lp is Dictionary):
+						continue
+					var lpd: Dictionary = raw_lp as Dictionary
+					var lpid: String = str(lpd.get("id", ""))
+					if lpid == "" or used_rf.has(lpid) or bool(lpd.get("is_beast", false)) or bool(lpd.get("is_player", false)):
+						continue
+					if str(lpd.get("cast_key", "")).strip_edges() != "":
+						live_cands_rf.append(lpid)
+				live_cands_rf.sort()
+				var cand_cursor: int = 0
+				for slot_i in dead_slots:
+					var old_pid: String = str((wlist_rf[slot_i] as Dictionary).get("pid", ""))
+					var repl_pid: String = ""
+					# 1. Prefer living heir/disciple/tie partner of the deceased auto-watched character.
+					if old_pid != "":
+						for raw_t_rf in session.db.ties_of_any(old_pid):
+							if raw_t_rf is Dictionary:
+								var td_rf: Dictionary = raw_t_rf as Dictionary
+								var o_rf: String = str(td_rf.get("b", "")) if str(td_rf.get("a", "")) == old_pid else str(td_rf.get("a", ""))
+								if o_rf != "" and not used_rf.has(o_rf):
+									var o_rec_rf: Variant = post_people_tbl.get(o_rf, null)
+									if o_rec_rf is Dictionary and bool((o_rec_rf as Dictionary).get("alive", false)) and not bool((o_rec_rf as Dictionary).get("is_beast", false)):
+										repl_pid = o_rf
+										break
+					# 2. Fallback to next deterministic living un-watched special cast member.
+					if repl_pid == "" and cand_cursor < live_cands_rf.size():
+						repl_pid = live_cands_rf[cand_cursor]
+						cand_cursor += 1
+					if repl_pid != "":
+						wset_rf.erase(old_pid)
+						wset_rf[repl_pid] = true
+						used_rf[repl_pid] = true
+						wlist_rf[slot_i] = {"pid": repl_pid, "star_level": 2}
+						apc_rf["auto_refills_count"] = int(apc_rf["auto_refills_count"]) + 1
 
 		# Inspect w_npc_arcs active array & invariants
 		var arcs_rec: Dictionary = session.db.npc_arcs()
@@ -4387,12 +5206,22 @@ func _run(cfg: Dictionary) -> int:
 			max_seeded_share = ss_pct
 			max_seeded_fam = f
 
-	# Compute watched-cast turn intervals (years) — both tracked_cast_16 and all initial cast.
+	# Compute watched-cast turn intervals (years) — including trailing gap up to run end (Y1400/Y1600) or death!
+	var run_start_s: int = 1200 * spy
+	var run_end_s: int = session.season_index()
 	var turn_intervals_yr: Array = []
 	var max_watched_gap_detail: Dictionary = {}
 	var max_watched_gap_s: int = 0
 	for cid in tracked_cast_turns:
 		var arr: Array = tracked_cast_turns[cid] as Array
+		var gap_p: Dictionary = end_people_tbl.get(str(cid), {}) as Dictionary if end_people_tbl.get(str(cid)) is Dictionary else {}
+		var is_alive_end: bool = bool(gap_p.get("alive", true))
+		var end_s_cid: int = run_end_s
+		if not is_alive_end:
+			var dy_raw: int = int(gap_p.get("death_year", gap_p.get("dead_year", gap_p.get("died_year", -1))))
+			var dsn_raw: int = int(gap_p.get("death_season", 0))
+			if dy_raw >= 1200:
+				end_s_cid = clampi(dy_raw * spy + dsn_raw, run_start_s, run_end_s)
 		for idx in range(1, arr.size()):
 			var prev_s: int = int(arr[idx - 1])
 			var cur_s: int = int(arr[idx])
@@ -4401,15 +5230,32 @@ func _run(cfg: Dictionary) -> int:
 				turn_intervals_yr.append(float(diff_s) / float(spy))
 				if diff_s > max_watched_gap_s:
 					max_watched_gap_s = diff_s
-					var gap_p: Dictionary = end_people_tbl.get(str(cid), {}) as Dictionary if end_people_tbl.get(str(cid)) is Dictionary else {}
 					max_watched_gap_detail = {
 						"pid": str(cid),
 						"name": str(gap_p.get("name", str(cid))),
 						"cast_key": str(gap_p.get("cast_key", "")),
 						"from_season": prev_s,
 						"to_season": cur_s,
+						"is_trailing": false,
+						"alive_at_end": is_alive_end,
 						"gap_yr": snappedf(float(diff_s) / float(spy), 0.01),
 					}
+		var last_s_cid: int = int(arr[arr.size() - 1]) if not arr.is_empty() else run_start_s
+		var tail_diff_s: int = end_s_cid - last_s_cid
+		if tail_diff_s > 0:
+			turn_intervals_yr.append(float(tail_diff_s) / float(spy))
+			if tail_diff_s > max_watched_gap_s:
+				max_watched_gap_s = tail_diff_s
+				max_watched_gap_detail = {
+					"pid": str(cid),
+					"name": str(gap_p.get("name", str(cid))),
+					"cast_key": str(gap_p.get("cast_key", "")),
+					"from_season": last_s_cid,
+					"to_season": end_s_cid,
+					"is_trailing": true,
+					"alive_at_end": is_alive_end,
+					"gap_yr": snappedf(float(tail_diff_s) / float(spy), 0.01),
+				}
 	var turn_interval_stats: Dictionary = _compute_float_stats(turn_intervals_yr)
 	if float(turn_interval_stats["max"]) <= 25.0:
 		max_watched_gap_detail = {}
@@ -4500,6 +5346,32 @@ func _run(cfg: Dictionary) -> int:
 		var last_ckpt_key: String = "Y%d_s%d" % [int(seasons / spy), seasons]
 		if save_samples.has(last_ckpt_key) and save_samples[last_ckpt_key] is Dictionary:
 			y1400_ckpt = save_samples[last_ckpt_key] as Dictionary
+	var save_sizes_by_checkpoint: Dictionary = {}
+	var max_ckpt_utf8_mib: float = 0.0
+	var max_ckpt_gz_mib: float = 0.0
+	var all_ckpts_utf8_ok: bool = true
+	var ck_keys_sorted: Array = save_samples.keys()
+	ck_keys_sorted.sort()
+	for ck_k in ck_keys_sorted:
+		var cv_d: Dictionary = save_samples[ck_k] as Dictionary if save_samples[ck_k] is Dictionary else {}
+		var cu_mib: float = float(cv_d.get("utf8_mib", 0.0))
+		var cg_mib: float = float(cv_d.get("gzip_mib", 0.0))
+		var cu_ok: bool = bool(cv_d.get("pass_utf8_le_45mib", cu_mib <= 45.0))
+		max_ckpt_utf8_mib = maxf(max_ckpt_utf8_mib, cu_mib)
+		max_ckpt_gz_mib = maxf(max_ckpt_gz_mib, cg_mib)
+		if not cu_ok:
+			all_ckpts_utf8_ok = false
+		save_sizes_by_checkpoint[str(ck_k)] = {
+			"calendar_year": int(cv_d.get("year", 0)),
+			"season": int(cv_d.get("season", 0)),
+			"utf8_mib": cu_mib,
+			"gzip_mib": cg_mib,
+			"load_ms": float(cv_d.get("load_ms", 0.0)),
+			"pass_utf8_le_45mib": cu_ok,
+			"pass_gzip_le_12mib": bool(cv_d.get("pass_gzip_le_12mib", cg_mib <= 12.0)),
+			"pass_load_le_2s": bool(cv_d.get("pass_load_le_2s", true)),
+		}
+	var ht_turnover_events: int = ht_ascensions_total + ht_deaths_total
 	var pool_min_snapped: float = snappedf(pool_min_cover, 0.001) if pool_min_cover < INF else 0.0
 	var tick_tot_stats: Dictionary = step_stats["TOTAL"] as Dictionary
 	var grand_sim_v2_gates := {
@@ -4512,12 +5384,31 @@ func _run(cfg: Dictionary) -> int:
 			"max": int(ht_stats["max"]),
 			"final": ht_final,
 			"samples": int(ht_stats["n"]),
+			"ht_ascensions_total": ht_ascensions_total,
+			"ht_deaths_total": ht_deaths_total,
+			"ht_turnover_events": ht_turnover_events,
+			"pass_ht_turnover_ge_2": ht_turnover_events >= 2,
+		},
+		"ac_na_19": {
+			"cast_100y_count": int(cast_mem_report["cast_100y_count"]),
+			"cast_100y_distinct_kinds_p50": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["p50"]),
+			"cast_100y_distinct_kinds_mean": float((cast_mem_report["distinct_kinds_per_npc"] as Dictionary)["mean"]),
+			"pass_distinct_kinds_ge_6": bool(cast_mem_report["pass_distinct_kinds_p50_ge_6"]) and bool(cast_mem_report["pass_distinct_kinds_mean_ge_6"]),
+		},
+		"save_sizes_by_checkpoint": save_sizes_by_checkpoint,
+		"save_sizes_summary": {
+			"checkpoints_count": save_sizes_by_checkpoint.size(),
+			"max_utf8_mib": snappedf(max_ckpt_utf8_mib, 0.001),
+			"max_gzip_mib": snappedf(max_ckpt_gz_mib, 0.001),
+			"pass_all_checkpoints_utf8_le_45mib": all_ckpts_utf8_ok and not save_sizes_by_checkpoint.is_empty(),
 		},
 		"watched_cast_life_beat_interval_yr": {
 			"n": int(turn_interval_stats["n"]),
 			"p50": float(turn_interval_stats["p50"]),
 			"p95": float(turn_interval_stats["p95"]),
 			"p99": float(turn_interval_stats["p99"]),
+			"max": float(turn_interval_stats["max"]),
+			"trailing_gap_included": true,
 		},
 		"y1400_save": {
 			"present": not y1400_ckpt.is_empty(),
@@ -4612,20 +5503,40 @@ func _run(cfg: Dictionary) -> int:
 		for tk_ap in gbt:
 			by_t_per_50y[tk_ap] = snappedf(float(gbt[tk_ap]) / ap_windows_50y, 0.01)
 		var s_between: float = float(seasons) / float(maxi(1, ptot))
+		var wmap_out: Dictionary = apd["by_50y_window"] as Dictionary
+		var w_keys_out: Array = wmap_out.keys()
+		w_keys_out.sort()
+		var w_min_p: int = 999999
+		var w_max_p: int = 0
+		var w_in_band_12_28: int = 0
+		for wko in w_keys_out:
+			var wp_n: int = int((wmap_out[wko] as Dictionary).get("pauses", 0))
+			w_min_p = mini(w_min_p, wp_n)
+			w_max_p = maxi(w_max_p, wp_n)
+			if wp_n >= 12 and wp_n <= 28:
+				w_in_band_12_28 += 1
+		if w_keys_out.is_empty():
+			w_min_p = 0
 		auto_pause_by_watch[str(wc_out)] = {
 			"preset": "story",
 			"watched_cast_count": int(apd["watched_count"]),
+			"auto_refills_count": int(apd.get("auto_refills_count", 0)),
 			"total_seasons_audited": seasons,
 			"total_years_audited": snappedf(float(seasons) / 4.0, 0.1),
 			"pauses_total": ptot,
 			"pauses_per_50y": p_per_50y,
 			"triggers_total": ttot,
 			"triggers_per_50y": t_per_50y,
+			"min_pauses_per_50y_window": w_min_p,
+			"max_pauses_per_50y_window": w_max_p,
+			"in_band_12_28_windows": w_in_band_12_28,
+			"total_50y_windows": w_keys_out.size(),
+			"pass_per_50y_band_12_28": w_in_band_12_28 == w_keys_out.size() and not w_keys_out.is_empty(),
 			"est_wall_sec_between_pauses_at_10x": snappedf(s_between / maxf(0.1, meas_sps_10x), 0.1) if ptot > 0 else -1.0,
 			"est_wall_sec_between_pauses_ref_4_5sps": snappedf(s_between / 4.5, 0.1) if ptot > 0 else -1.0,
 			"by_trigger_id": gbt,
 			"by_trigger_id_per_50y": by_t_per_50y,
-			"by_50y_window": apd["by_50y_window"],
+			"by_50y_window": wmap_out,
 		}
 	var auto_pause_audit: Dictionary = (auto_pause_by_watch["16"] as Dictionary).duplicate(true)
 	var ap_pauses_total: int = int(auto_pause_audit["pauses_total"])
@@ -4634,6 +5545,11 @@ func _run(cfg: Dictionary) -> int:
 
 	var cycle2_kpis := {
 		"preset": preset_name,
+		"pass_distinct_kinds_ge_6": bool(cast_mem_report["pass_distinct_kinds_p50_ge_6"]) and bool(cast_mem_report["pass_distinct_kinds_mean_ge_6"]),
+		"ht_turnover_events": ht_turnover_events,
+		"ht_ascensions_total": ht_ascensions_total,
+		"ht_deaths_total": ht_deaths_total,
+		"pass_ht_turnover_ge_2": ht_turnover_events >= 2,
 		"auto_pause_pauses_total": ap_pauses_total,
 		"auto_pause_pauses_per_50y": ap_pauses_per_50y,
 		"hegemon_changes": int(phase2_gates["hegemon_changes"]),
@@ -4656,6 +5572,12 @@ func _run(cfg: Dictionary) -> int:
 		"sav_utf8_mib": float(y1400_ckpt.get("utf8_mib", 0.0)),
 		"sav_gz_mib": float(y1400_ckpt.get("gzip_mib", 0.0)),
 		"wars_declared_total": wars_declared_total,
+		"wars_ended_total": wars_ended_total,
+		"y1350_war_ended_count": y1350_war_ended_count,
+		"top50_war_ended_count": int(headlines_audit.get("top50_war_ended_count", 0)),
+		"pass_war_ended_in_top50": y1350_war_ended_count == 0 or int(headlines_audit.get("top50_war_ended_count", 0)) >= 1,
+		"top50_max_war_decl_per_pair": int(headlines_audit.get("top50_max_war_decl_per_pair", 0)),
+		"pass_war_decl_repeat_le_1": int(headlines_audit.get("top50_max_war_decl_per_pair", 0)) <= 1,
 		"deaths_total": deaths_total,
 		"breakthroughs_total": breakthroughs_total,
 		"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
@@ -4676,6 +5598,9 @@ func _run(cfg: Dictionary) -> int:
 		"max_opener_repeat_in_top50": int(headlines_audit.get("max_opener_repeat_in_top50", 0)),
 		"verbatim_bio_body_reuse": int(random_bios_audit.get("verbatim_bio_body_reuse", 0)),
 		"semantic_ledger_violations": int(semantic_ledger_audit.get("total_violations", 0)),
+		"sect_change_missing_ledger": int(semantic_ledger_audit.get("sect_change_missing_ledger", 0)),
+		"first_meeting_with_known_other": int(semantic_ledger_audit.get("first_meeting_with_known_other", 0)),
+		"character_bio_coda_direction_mismatch": int(semantic_ledger_audit.get("character_bio_coda_direction_mismatch", 0)),
 		"headlines_vi_in_en_leaks": int(headlines_audit["headlines_vi_in_en_leaks"]),
 		"headlines_vi_en_item_leaks": int(headlines_audit["headlines_vi_en_item_leaks"]),
 		"headlines_en_semicolon_participle_leaks": int(headlines_audit.get("headlines_en_semicolon_participle_leaks", 0)),
@@ -4741,12 +5666,20 @@ func _run(cfg: Dictionary) -> int:
 	var wall_s: float = float(Time.get_ticks_usec() - t_wall0) / 1_000_000.0
 	var result := {
 		"probe": "phase4_gate2_soak",
+		"git_head": _current_git_head_commit(),
+		"git_write_tree": _current_git_write_tree(),
+		"git_short_commit": _current_git_short_commit(),
 		"mode": run_mode,
 		"preset": preset_name,
+		"ac_na_19": grand_sim_v2_gates["ac_na_19"],
 		"mortal_telemetry": {
 			"mortal_seasons_played": mortal_seasons_played,
 			"mortal_successions": mortal_successions,
 			"mortal_post_death_observer_seasons": mortal_post_death_observer_seasons,
+			"mortal_heirs_seen_at_death": int(mortal_diag.get("heirs_count", 0)),
+			"mortal_karma_at_death": int(mortal_diag.get("karma_at_death", 0)),
+			"mortal_status_at_death": str(mortal_diag.get("status_at_death", "")),
+			"mortal_succession_fail_reasons": mortal_diag.get("fail_reasons", []),
 		},
 		"seed": seed_v,
 		"seasons": seasons,
@@ -5034,6 +5967,28 @@ func _run(cfg: Dictionary) -> int:
 		float((auto_pause_by_watch["16"] as Dictionary)["pauses_per_50y"]),
 		str(not y1400_ckpt.is_empty()),
 	])
+	print("[Gate2 Cycle10] seed=%d | ac_na_19=%s (%.3f) | ht_turn=%d (asc=%d d=%d) | wars_end=%d(y1350=%d top50=%d) wdecl_max=%d | sem(sect=%d fm=%d bcd=%d) | ap16_win=%d/%d(refills=%d) | ckpts_ok=%s max_utf8=%.2fMiB | head=%s tree=%s" % [
+		seed_v,
+		str(bool((grand_sim_v2_gates["ac_na_19"] as Dictionary)["pass_distinct_kinds_ge_6"])),
+		float((grand_sim_v2_gates["ac_na_19"] as Dictionary)["cast_100y_distinct_kinds_mean"]),
+		ht_turnover_events,
+		ht_ascensions_total,
+		ht_deaths_total,
+		wars_ended_total,
+		y1350_war_ended_count,
+		int(headlines_audit.get("top50_war_ended_count", 0)),
+		int(headlines_audit.get("top50_max_war_decl_per_pair", 0)),
+		int(semantic_ledger_audit.get("sect_change_missing_ledger", 0)),
+		int(semantic_ledger_audit.get("first_meeting_with_known_other", 0)),
+		int(semantic_ledger_audit.get("character_bio_coda_direction_mismatch", 0)),
+		int((auto_pause_by_watch["16"] as Dictionary)["in_band_12_28_windows"]),
+		int((auto_pause_by_watch["16"] as Dictionary)["total_50y_windows"]),
+		int((auto_pause_by_watch["16"] as Dictionary)["auto_refills_count"]),
+		str(bool((grand_sim_v2_gates["save_sizes_summary"] as Dictionary)["pass_all_checkpoints_utf8_le_45mib"])),
+		float((grand_sim_v2_gates["save_sizes_summary"] as Dictionary)["max_utf8_mib"]),
+		str(result["git_head"]).left(10),
+		str(result["git_write_tree"]).left(10),
+	])
 
 	var samples_md: String = str(cfg.get("samples_md", ""))
 	if samples_md != "":
@@ -5284,6 +6239,9 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 
 	var out := {
 		"probe": "phase4_gate5b_release_smoke",
+		"git_head": _current_git_head_commit(),
+		"git_write_tree": _current_git_write_tree(),
+		"git_short_commit": _current_git_short_commit(),
 		"mode": mode,
 		"seed": seed_v,
 		"seasons": seasons,

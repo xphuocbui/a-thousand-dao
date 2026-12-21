@@ -1,0 +1,127 @@
+{
+  "ok": true,
+  "export_dir": "C:/Users/xphuo/AppData/Local/Temp/ttd_cycle10_export_20261221_183836",
+  "bin_dir": "C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/bin/windows",
+  "pck": {
+    "exists": true,
+    "path": "C:/Users/xphuo/AppData/Local/Temp/ttd_cycle10_export_20261221_183836/TenThousandDaos.pck",
+    "total_bytes": 2833208225,
+    "total_human": "2.64 GiB (2701.96 MiB, 2,833,208,225 B)",
+    "packed_payload_bytes": 2831303070,
+    "pack_version": 4,
+    "godot_version": "4.7.1",
+    "file_count": 17905,
+    "oggvorbisstr_count": 583,
+    "oggvorbisstr_bytes": 214161391,
+    "ctex_count": 7906,
+    "ctex_bytes": 2464690428,
+    "forbidden_summary": {},
+    "top_extensions_by_size": [
+      {
+        "ext": ".ctex",
+        "count": 7906,
+        "bytes": 2464690428
+      },
+      {
+        "ext": ".oggvorbisstr",
+        "count": 583,
+        "bytes": 214161391
+      },
+      {
+        "ext": ".json",
+        "count": 251,
+        "bytes": 81639973
+      },
+      {
+        "ext": ".ctexarray",
+        "count": 1,
+        "bytes": 26564772
+      },
+      {
+        "ext": ".bin",
+        "count": 10,
+        "bytes": 20259242
+      },
+      {
+        "ext": ".gdc",
+        "count": 308,
+        "bytes": 15282877
+      },
+      {
+        "ext": ".fontdata",
+        "count": 5,
+        "bytes": 4677159
+      },
+      {
+        "ext": ".po",
+        "count": 3,
+        "bytes": 1898194
+      },
+      {
+        "ext": ".import",
+        "count": 8495,
+        "bytes": 1723107
+      },
+      {
+        "ext": ".gdshader",
+        "count": 20,
+        "bytes": 190696
+      },
+      {
+        "ext": ".ico",
+        "count": 1,
+        "bytes": 116345
+      },
+      {
+        "ext": ".cfg",
+        "count": 2,
+        "bytes": 51233
+      }
+    ]
+  },
+  "dlls": [
+    {
+      "core": "fight_core",
+      "name": "fight_core.windows.template_release.x86_64.dll",
+      "export_bytes": 2161152,
+      "export_sha256": "6ef7cb46a80ad5a025db49fdc697d91f6a23f4ed199c262ab0288109dfb204ee",
+      "bin_exists": true,
+      "bin_bytes": 2161152,
+      "bin_sha256": "6ef7cb46a80ad5a025db49fdc697d91f6a23f4ed199c262ab0288109dfb204ee",
+      "size_match": true,
+      "sha256_match": true,
+      "match": true
+    },
+    {
+      "core": "world_core",
+      "name": "world_core.windows.template_release.x86_64.dll",
+      "export_bytes": 2497536,
+      "export_sha256": "19f34ff92cf13e5fd0c01ab57d4e6312a29be8d3a6c7ed18e9e15ea3543e6789",
+      "bin_exists": true,
+      "bin_bytes": 2497536,
+      "bin_sha256": "19f34ff92cf13e5fd0c01ab57d4e6312a29be8d3a6c7ed18e9e15ea3543e6789",
+      "size_match": true,
+      "sha256_match": true,
+      "match": true
+    }
+  ],
+  "exe": {
+    "exists": true,
+    "path": "C:/Users/xphuo/AppData/Local/Temp/ttd_cycle10_export_20261221_183836/TenThousandDaos.exe",
+    "size_bytes": 109186048,
+    "size_human": "104.13 MiB (109,186,048 B)",
+    "pe_machine": "0x8664",
+    "pe_sections": 12,
+    "has_rsrc": true,
+    "has_expected_product": true,
+    "has_expected_version": true,
+    "has_godot_default_branding": false
+  },
+  "failure_count": 0,
+  "failures": [],
+  "export_exit": 0,
+  "export_wall_s": 53.78,
+  "pre_procs": 0,
+  "stock_exit": 1,
+  "stock_stderr": "AppBootstrap: profiler script res://tools/perf/world_ticker_profiler.gd is not packaged in this export"
+}
