@@ -869,6 +869,14 @@ static func localize_item_name(
 			if np_resolved != "":
 				return np_resolved
 
+	# 1b. In EN, localize untranslated Sino-Vietnamese named-item prefixes cleanly while keeping VI intact.
+	if not is_vi:
+		var en_fixed: String = _localize_en_sino_prefix_item(eff_named, raw_name)
+		if en_fixed != "":
+			if item_kind == "artifact_blueprint" and not en_fixed.ends_with("Blueprint"):
+				return "%s Blueprint" % en_fixed
+			return en_fixed
+
 	# Fast zero-I/O path for already-clean names in hot queries (e.g., map_lens_data < 5 ms cold):
 	# - In EN: if `raw_name` is already non-empty and has no bilingual parenthetical "(...)", return it directly.
 	# - In VI: if `raw_name` is non-empty, has no "(", no Blueprint suffix, and contains zero English item words,
@@ -938,6 +946,47 @@ static func localize_item_name(
 	if _contains_english_item_word(raw_name):
 		return _translate_english_item_name_to_vi(raw_name)
 	return raw_name
+
+
+## EN-only overrides for named items whose EN overlay title retained untranslated Sino-Vietnamese
+## material/color/descriptor prefixes (while keeping VI parentheticals and VI locale intact).
+const _EN_NAMED_ITEM_PREFIX_OVERRIDES := {
+	"ml-lam-ngoc-chip": "Azure Jade Pendant (Lam Ngọc Bội)",
+	"lh-vo-dinh-tally": "Unfixed Tally (Vô Định Trù)",
+	"s2c-d1-hao-nguyet-silver-mirror": "Bright-Moon Silver Mirror (Hạo Nguyệt Ngân Kính)",
+	"hd-phi-hong": "Flying Red Sword (Phi Hồng Kiếm)",
+	"lh-thanh-suong": "Blue Frost Sword (Thanh Sương Kiếm)",
+	"lh-tu-dien": "Purple Lightning Sword (Tử Điện Kiếm)",
+	"tvl-night-far-gone": "Late-Night Sword (Dạ Lan Kiếm)",
+	"lh-dao-sa-ferry-coat": "Peach-Sand Ferry Coat (Đào Sa Độ Y)",
+	"lh-dao-sa-nail-needles": "Peach-Sand Nail Needles (Đào Sa Đinh Châm)",
+	"ls-thu-am-goat-bell": "Tree-Shade Goat Bell (Thụ Âm Dương Linh)",
+}
+
+const _EN_RAW_ITEM_PREFIX_OVERRIDES := {
+	"lam ngọc jade chip (lam ngọc bội)": "Azure Jade Pendant (Lam Ngọc Bội)",
+	"lam ngọc jade chip": "Azure Jade Pendant",
+	"vô định tally (vô định trù)": "Unfixed Tally (Vô Định Trù)",
+	"vô định tally": "Unfixed Tally",
+	"hạo nguyệt silver moon-mirror (hạo nguyệt ngân kính)": "Bright-Moon Silver Mirror (Hạo Nguyệt Ngân Kính)",
+	"hạo nguyệt silver moon-mirror": "Bright-Moon Silver Mirror",
+	"phi hồng, flying red (phi hồng kiếm)": "Flying Red Sword (Phi Hồng Kiếm)",
+	"thanh sương, blue frost (thanh sương kiếm)": "Blue Frost Sword (Thanh Sương Kiếm)",
+	"tử điện, purple lightning (tử điện kiếm)": "Purple Lightning Sword (Tử Điện Kiếm)",
+	"dạ lan, the sword of the late night (dạ lan kiếm)": "Late-Night Sword (Dạ Lan Kiếm)",
+	"đào sa ferry coat (đào sa độ y)": "Peach-Sand Ferry Coat (Đào Sa Độ Y)",
+	"đào sa nail needles (đào sa đinh châm)": "Peach-Sand Nail Needles (Đào Sa Đinh Châm)",
+	"thụ âm goat bell (thụ âm dương linh)": "Tree-Shade Goat Bell (Thụ Âm Dương Linh)",
+}
+
+
+static func _localize_en_sino_prefix_item(eff_named: String, raw_name: String) -> String:
+	if eff_named != "" and _EN_NAMED_ITEM_PREFIX_OVERRIDES.has(eff_named):
+		return str(_EN_NAMED_ITEM_PREFIX_OVERRIDES[eff_named])
+	var raw_low: String = raw_name.strip_edges().to_lower()
+	if raw_low != "" and _EN_RAW_ITEM_PREFIX_OVERRIDES.has(raw_low):
+		return str(_EN_RAW_ITEM_PREFIX_OVERRIDES[raw_low])
+	return ""
 
 
 static func _lookup_item_overlay_name(

@@ -130,16 +130,18 @@ func test_caused_grammars_have_clean_punctuation_before_cause() -> void:
 		assert_eq(en_arr.size(), vi_arr.size(), "%s EN/VI grammar count must match" % gk)
 		for tpl_v in en_arr:
 			var tpl: String = str(tpl_v)
-			assert_true(
-				tpl.contains(", {cause}") or tpl.contains("— {cause}"),
-				"EN %s must punctuate before {cause}: %s" % [gk, tpl]
-			)
+			if tpl.contains("{cause}"):
+				assert_true(
+					tpl.contains(", {cause}") or tpl.contains("— {cause}"),
+					"EN %s must punctuate before {cause}: %s" % [gk, tpl]
+				)
 		for tpl_vi_v in vi_arr:
 			var tpl_vi: String = str(tpl_vi_v)
-			assert_true(
-				tpl_vi.contains(", {cause}") or tpl_vi.contains("— {cause}"),
-				"VI %s must punctuate before {cause}: %s" % [gk, tpl_vi]
-			)
+			if tpl_vi.contains("{cause}"):
+				assert_true(
+					tpl_vi.contains(", {cause}") or tpl_vi.contains("— {cause}"),
+					"VI %s must punctuate before {cause}: %s" % [gk, tpl_vi]
+				)
 
 	# Verify rendered caused duel prose around "Xu Trụ Phong" never produces run-on "...Xu Trụ Phong contesting..."
 	for i in 40:
@@ -2157,3 +2159,114 @@ func test_c8_paired_macro_headline_merging_and_h_stem_ge_090() -> void:
 	])
 	assert_true(float(st_en["h_stem"]) >= 0.900, "C8 EN H_stem must be >= 0.900 (got %.4f)" % float(st_en["h_stem"]))
 	assert_true(float(st_vi["h_stem"]) >= 0.900, "C8 VI H_stem must be >= 0.900 (got %.4f)" % float(st_vi["h_stem"]))
+
+
+func test_c9_parity_direction_gates_tie_end_recency_and_macro_ranking() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. ItemFactory EN Sino-Vietnamese prefix localization (VI untouched).
+	assert_eq(
+		ItemFactory.localize_item_name("Lam Ngọc Jade Chip (Lam Ngọc Bội)", loc_en, "en", "ml-lam-ngoc-chip"),
+		"Azure Jade Pendant (Lam Ngọc Bội)",
+		"EN localizes untranslated Lam Ngọc prefix cleanly"
+	)
+	assert_eq(
+		ItemFactory.localize_item_name("Lam Ngọc Jade Chip (Lam Ngọc Bội)", loc_vi, "vi", "ml-lam-ngoc-chip"),
+		"Lam Ngọc Bội",
+		"VI keeps pure Vietnamese item name intact"
+	)
+
+	# 2. True 1:1 EN<->VI template_ids parity on artifact_chronicle (#38 e245907) & loc_rel (#45 beyond vs nơi).
+	var ac_slots := {"actor": "Phí Ngọc Thanh", "target": "Dương Hoài", "item": "Lam Ngọc Jade Chip (Lam Ngọc Bội)", "named_key": "ml-lam-ngoc-chip", "place": "Thúy Vi Tông", "outcome": "looted"}
+	for i in 20:
+		var eid_ac: String = "e24590%d" % i
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, "artifact_chronicle", ac_slots, eid_ac, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, "artifact_chronicle", ac_slots, eid_ac, "vi")
+		assert_eq(en_m.get("template_ids", {}), vi_m.get("template_ids", {}), "1:1 EN/VI template_ids parity on artifact_chronicle %s" % eid_ac)
+		assert_false(str(en_m.get("text", "")).contains("for their own"), "EN avoids 'for their own': %s" % str(en_m.get("text", "")))
+		assert_false(str(en_m.get("text", "")).contains("Lam Ngọc Jade Chip"), "EN avoids untranslated Lam Ngọc Jade Chip")
+
+	var en_locs: Array = (loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary)["loc_phrases"]["inline"] as Array
+	var vi_locs: Array = (loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary)["loc_phrases"]["inline"] as Array
+	assert_eq(str(en_locs[5]), "in {place}", "EN loc_phrases.inline[5] aligns semantically with VI 'nơi {place}'")
+	assert_eq(str(vi_locs[5]), "nơi {place}", "VI loc_phrases.inline[5] preserved")
+
+	# 3. Direction-gated codas: top6_exit / sect_demoted NEVER receive positive codas (#12 e248386).
+	for k_dec in ["top6_exit", "sect_demoted"]:
+		for i in 40:
+			var dm: Dictionary = ProseComposer.compose_debug_indices(loc_en, "great_power_shift", {"sect": "Chân Hạc Cốc", "kind": k_dec}, "c9_dec_%s_%d" % [k_dec, i], "en")
+			var txt_d: String = str(dm.get("text", ""))
+			assert_false(str(dm.get("coda_direction", "")) == "positive", "%s must never get positive coda: %s" % [k_dec, txt_d])
+			assert_false(txt_d.to_lower().contains("reputation already on the rise"), "%s leaked positive rising coda: %s" % [k_dec, txt_d])
+
+	# 4. Personal-mortality / pill codas gated strictly off ruin_formed (#11 e249862) + no "of Ruined Abode" without "the".
+	for i in 40:
+		var rm: Dictionary = ProseComposer.compose_debug_indices(loc_en, "ruin_formed", {"place": "Phế động phủ của Doãn Bình", "kind": "mega_battle"}, "c9_ruin_%d" % i, "en")
+		var rtxt: String = str(rm.get("text", ""))
+		assert_false(rtxt.to_lower().contains("no spirit pill could ever undo"), "ruin_formed leaked personal pill coda: %s" % rtxt)
+		assert_false(rtxt.contains("of Ruined Abode"), "ruin_formed missing 'the' before Ruined Abode: %s" % rtxt)
+		assert_false(rtxt.to_lower().contains("ruin of ruined"), "ruin_formed doubled Ruined prefix: %s" % rtxt)
+
+	# 5. Scene-gated water/wharf openers off mountain gate + zero VI guillemets + paraphrased npc_event.
+	var raw_vi_json: String = FileAccess.get_file_as_string("res://assets/data/l10n/vi/prose_composer.json")
+	assert_false(raw_vi_json.contains("«") or raw_vi_json.contains("»"), "VI prose_composer.json uses “ ” with zero « »")
+	var np_en: String = ProseComposer.compose_for_locale(loc_en, "npc_event", {"actor": "Ung Thính Thiền", "title": "quietly pursuing a cherished wish", "outcome": "default"}, "c9_npc_ev_1", "en")
+	var np_vi: String = ProseComposer.compose_for_locale(loc_vi, "npc_event", {"actor": "Ung Thính Thiền", "title": "âm thầm mưu tính tâm nguyện", "outcome": "default"}, "c9_npc_ev_1", "vi")
+	assert_false(np_en.contains("'quietly pursuing"), "EN npc_event paraphrases without raw quotes: %s" % np_en)
+	assert_false(np_vi.contains("«") or np_vi.contains("»"), "VI npc_event has zero guillemets: %s" % np_vi)
+
+	# 6. Differentiated tie_end bereavement & divorced bank + technique vs relic safeguard (L252).
+	var te_dl: String = ProseComposer.compose_for_locale(loc_en, "tie_end", {"actor": "Hùng Đà Linh", "target": "Phùng Cổ Âm", "tie_kind": "dao_lu"}, "c9_te_dl", "en")
+	var te_kn: String = ProseComposer.compose_for_locale(loc_en, "tie_end", {"actor": "Hùng Đà Linh", "target": "Lôi Long", "tie_kind": "ket_nghia"}, "c9_te_kn", "en")
+	var te_dv: String = ProseComposer.compose_for_locale(loc_en, "tie_end", {"actor": "Hùng Đà Linh", "target": "Phùng Cổ Âm", "tie_kind": "dao_lu", "reason": "divorced"}, "c9_te_dv", "en")
+	assert_true(te_dl != te_kn and te_dl != te_dv, "tie_end differentiates dao_lu, ket_nghia, and divorced")
+	assert_false(te_dv.to_lower().contains("death") or te_dv.to_lower().contains("passing"), "divorced tie_end must not imply death: %s" % te_dv)
+	var tech_en: String = ProseComposer.compose_for_locale(loc_en, "milestone_outcome", {"actor": "Giáp Tân Mai", "outcome": "forged_relic", "item": "Giáp Radiant Lotus Sabre Form"}, "c9_tech_1", "en")
+	assert_false(tech_en.to_lower().contains("crucible") or tech_en.to_lower().contains("raw ore") or tech_en.to_lower().contains("forged"), "technique must not use forged/crucible wording: %s" % tech_en)
+
+	# 7. Corpus recency memory avoids opener/coda reuse & punchy 1-/2-clause grammars exist.
+	var ctx := ProseComposer.new_dedupe_ctx("chronicle")
+	var seen_openers := {}
+	var punchy_count: int = 0
+	for i in 30:
+		var m_r: Dictionary = ProseComposer.compose_debug_indices(
+			loc_en, "coloc_duel", {"actor": "Lâm", "target": "Trần", "outcome": "victory"}, "c9_rec_%d" % i, "en", ctx
+		)
+		var tids_r: Dictionary = m_r.get("template_ids", {}) as Dictionary
+		var op_i: int = int(tids_r.get("opener_idx", -1))
+		if op_i >= 0:
+			assert_false(seen_openers.has(op_i), "chronicle corpus recency avoids opener reuse (%d)" % op_i)
+			seen_openers[op_i] = true
+		var txt_r: String = str(m_r.get("text", ""))
+		if not txt_r.contains(" — ") and txt_r.count(",") <= 1:
+			punchy_count += 1
+	assert_true(punchy_count >= 5, "punchy 1-/2-clause annal rhythm present (%d/30)" % punchy_count)
+
+	# 8. Same-season macro pair merging (#12/#13 top6_exit+sect_shattered, #4/#5 schism+splinter top6_enter) & EN Era no Hanzi!
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.db.put("sects", {"id": "s_ch", "name": "Chân Hạc Cốc", "kind": "great"})
+	s.db.put("sects", {"id": "s_td", "name": "Tùng Đào Cung", "kind": "great"})
+	s.db.put("sects", {"id": "s_nt", "name": "Nam Tiêu Tông", "kind": "great"})
+	s.db.log_event(1378, 0, "great_power_shift", "", [], [], ["s_ch"], {"news": true, "kind": "top6_exit", "sect_id": "s_ch", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "top6_exit", "sect_id": "s_ch"}}})
+	s.db.log_event(1378, 0, "great_power_shift", "", [], [], ["s_ch"], {"news": true, "kind": "sect_shattered", "sect_id": "s_ch", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "sect_shattered", "sect_id": "s_ch"}}})
+	s.db.log_event(1390, 0, "great_power_shift", "", [], [], ["s_nt"], {"news": true, "kind": "top6_enter", "sect_id": "s_nt", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "top6_enter", "sect_id": "s_nt"}}})
+	s.db.log_event(1390, 0, "great_power_shift", "", [], [], ["s_td", "s_nt"], {"news": true, "kind": "sect_schism", "sect_id": "s_td", "splinter_sect_id": "s_nt", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "sect_schism", "sect_id": "s_td", "other_sect_id": "s_nt"}}})
+	var hl_en_c9: Dictionary = QueryChronicle.world_headlines(s, {"limit": 50, "year_min": 1350, "year_max": 1400, "loc": loc_en, "locale": "en"})
+	var hl_vi_c9: Dictionary = QueryChronicle.world_headlines(s, {"limit": 50, "year_min": 1350, "year_max": 1400, "loc": loc_vi, "locale": "vi"})
+	var items_en_c9: Array = Array(hl_en_c9.get("items", []))
+	var items_vi_c9: Array = Array(hl_vi_c9.get("items", []))
+	assert_eq(items_en_c9.size(), 2, "#12/#13 and #4/#5 same-season macro pairs merge down to 2 headlines (got %d)" % items_en_c9.size())
+	assert_eq(items_en_c9.size(), items_vi_c9.size(), "EN/VI headline counts match")
+	for hi in items_en_c9.size():
+		assert_eq((items_en_c9[hi] as Dictionary).get("template_ids", {}), (items_vi_c9[hi] as Dictionary).get("template_ids", {}), "world_headlines 1:1 EN/VI template_ids parity on item %d" % hi)
+	var empty_ledger_en: Dictionary = QueryGrandSim._empty_ledger_tab()
+	assert_eq(str((empty_ledger_en["active_era"] as Dictionary).get("name_han", "")), "", "EN World Ledger Era fallback omits Hanzi suffix")
+
