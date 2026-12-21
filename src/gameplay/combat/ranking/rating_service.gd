@@ -62,8 +62,6 @@ var _planning := false
 const _NON_COMBAT_EPHEMERAL_STATS := {
 	"cultivation_pct": true,
 	"breakthrough_pct": true,
-	"alchemy_success": true,
-	"refining_success": true,
 	"talisman_success": true,
 	"formation_success": true,
 }
@@ -78,6 +76,7 @@ var _hash_core: Object = null
 var _db_id: int = 0
 var _plan_now_season: int = -1
 var _sig_cache: Dictionary = {}  # person id -> [realm, stage, level, h1, h2, eq_h1, eq_h2, ex_h, main, second, nat_id, nat_code, sig]
+var _native_sig_fp: Dictionary = {}  # person id -> C++17 scan_rating_refresh_fast fingerprint cache (Cycle 9 #10)
 var _eph_cache: Dictionary = {}  # person id -> [nat_eff, sid, seal_ex, has_edge, tp_lv, h1, h2, eph]
 var cache_hits: int = 0
 var cache_misses: int = 0
@@ -274,6 +273,7 @@ func clear_caches() -> void:
 	_mirror_baseline_cache.clear()
 	_plan_sigs.clear()
 	_sig_cache.clear()
+	_native_sig_fp.clear()
 	_eph_cache.clear()
 	_active_ids.clear()
 	_active_synced = false
@@ -297,6 +297,7 @@ func invalidate_person(pid: String) -> void:
 		return
 	_compiled.erase(pid)
 	_sig_cache.erase(pid)
+	_native_sig_fp.erase(pid)
 	_eph_cache.erase(pid)
 	_plan_sigs.erase(pid)
 
@@ -894,13 +895,49 @@ func refresh(season_key: int = -1) -> void:
 		_active_synced = true
 	var liv: Array = _db.living_raw()
 	var max_r_i: int = _max_realm()
-	for p: Dictionary in liv:
-		if season_key >= 0 and int(p.get("joined_season", -1)) == season_key:
-			continue  # created by an event after this season's plan: it joins the next one (AC-PR-48)
-		var r_p: Dictionary = _refresh_person_fast(p, ratings_tbl, max_r_i)
-		if r_p.is_empty() or r_p.get("state") == GONE:
+	var nat_scan: Dictionary = (
+		WorldSimBackend.scan_rating_refresh_fast(
+			liv,
+			ratings_tbl,
+			_db.table_view("items"),
+			_db.table_view("people"),
+			_data_version,
+			max_r_i,
+			season_key,
+			_now_season(),
+			_spy,
+			_natal_sig_step,
+			_native_sig_fp
+		)
+		if _db != null and not liv.is_empty()
+		else {}
+	)
+	if not nat_scan.is_empty():
+		var needs_gd: Array = nat_scan.get("needs_gd", []) as Array
+		var miss_fps: Array = nat_scan.get("miss_fps", []) as Array
+		sig_cache_hits += int(nat_scan.get("rated_skips", 0))
+		for ni in needs_gd.size():
+			var p: Dictionary = needs_gd[ni] as Dictionary
 			var pid_v: Variant = p.get("id", "")
-			_active_ids.erase(pid_v as String if pid_v is String else str(pid_v))
+			var pid_s: String = pid_v as String if pid_v is String else str(pid_v)
+			var r_p: Dictionary = _refresh_person_fast(p, ratings_tbl, max_r_i)
+			if r_p.is_empty() or r_p.get("state") == GONE:
+				_active_ids.erase(pid_s)
+				_native_sig_fp.erase(pid_s)
+			elif r_p.get("state") == RATED and ni < miss_fps.size() and miss_fps[ni] is Array:
+				var fp_arr: Array = miss_fps[ni] as Array
+				fp_arr[0] = r_p.get("sig", "")
+				_native_sig_fp[pid_s] = fp_arr
+			else:
+				_native_sig_fp.erase(pid_s)
+	else:
+		for p: Dictionary in liv:
+			if season_key >= 0 and int(p.get("joined_season", -1)) == season_key:
+				continue  # created by an event after this season's plan: it joins the next one (AC-PR-48)
+			var r_p: Dictionary = _refresh_person_fast(p, ratings_tbl, max_r_i)
+			if r_p.is_empty() or r_p.get("state") == GONE:
+				var pid_v: Variant = p.get("id", "")
+				_active_ids.erase(pid_v as String if pid_v is String else str(pid_v))
 	var liv_dict: Dictionary = _db.living_table_view()
 	var dead_active: Array = []
 	for aid_v in _active_ids:
@@ -916,6 +953,7 @@ func refresh(season_key: int = -1) -> void:
 				dead_active.append(aid_v)
 	for aid_v in dead_active:
 		_active_ids.erase(aid_v)
+		_native_sig_fp.erase(aid_v)
 	if not _compiled.is_empty():
 		var dead_comp: Array = []
 		for cid_v in _compiled:
@@ -929,6 +967,13 @@ func refresh(season_key: int = -1) -> void:
 					dead_comp.append(cid_v)
 		for cid_v in dead_comp:
 			refresh_person(_db.peek_record("people", str(cid_v)))
+	if not _mirror_baseline_cache.is_empty():
+		var dead_mir: Array = []
+		for mid_v in _mirror_baseline_cache:
+			if not liv_dict.has(mid_v):
+				dead_mir.append(mid_v)
+		for mid_v in dead_mir:
+			_mirror_baseline_cache.erase(mid_v)
 	if _sig_cache.size() > liv_dict.size() + 512:
 		var stale_sigs: Array = []
 		for sid_v in _sig_cache:
@@ -937,6 +982,13 @@ func refresh(season_key: int = -1) -> void:
 		for sid_v in stale_sigs:
 			_sig_cache.erase(sid_v)
 			_eph_cache.erase(sid_v)
+	if _native_sig_fp.size() > liv_dict.size() + 512:
+		var stale_nfp: Array = []
+		for nid_v in _native_sig_fp:
+			if not liv_dict.has(nid_v):
+				stale_nfp.append(nid_v)
+		for nid_v in stale_nfp:
+			_native_sig_fp.erase(nid_v)
 	_tracked_table_count = ratings_tbl.size()
 
 
@@ -958,6 +1010,7 @@ func _refresh_person_fast(p: Dictionary, ratings_tbl: Dictionary, max_r_i: int) 
 				table_version += 1
 		_compiled.erase(id)
 		_sig_cache.erase(id)
+		_native_sig_fp.erase(id)
 		_eph_cache.erase(id)
 		return gone
 	var realm: int = clampi(int(p.get("realm_index", 0)), 0, max_r_i)
@@ -1711,7 +1764,15 @@ func _plan_observer_panels(
 						cur_min += int(xbounds[0])
 						queued_low[xid] = true
 	# Pass 4: remaining low-realm (< coarse_below) Stale fighters — upgrade to full panels with remaining budget.
+	# Use expected fight budget (midpoint of min/max fights) for non-arc low-realm tail panels so Observer Mode
+	# never synchronously compiles dozens of unreachable Pass-4 profiles on the main thread (Cycle 9 #10).
 	var p4_full := false
+	var cur_exp: int = cur_min
+	for pj_e in b.panels:
+		var b_e: Array = _panel_fight_bounds(pj_e.start_k, pj_e.warm, pj_e.coarse)
+		@warning_ignore("integer_division")
+		var exp_e: int = maxi(int(b_e[0]), (int(b_e[0]) + int(b_e[1])) / 2)
+		cur_exp += exp_e - int(b_e[0])
 	for r_bkt in range(coarse_below - 1, -1, -1):
 		if p4_full:
 			break
@@ -1736,13 +1797,15 @@ func _plan_observer_panels(
 					ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
 				)
 				var xbounds: Array = _panel_fight_bounds(xstart_k, xwarm, false)
-				if cur_min + int(xbounds[1]) > b.panel_budget:
+				if cur_min + int(xbounds[1]) > b.panel_budget or cur_exp + int(xbounds[1]) > b.panel_budget:
 					p4_full = true
 					break
 				var p: RefCounted = _profile(x)
 				if p != null:
 					b.panels.append(_queue_panel(xrec, p, false, build_sig(x), season_key))
 					cur_min += int(xbounds[0])
+					@warning_ignore("integer_division")
+					cur_exp += maxi(int(xbounds[0]), (int(xbounds[0]) + int(xbounds[1])) / 2)
 
 
 ## Applies a run batch in rule 13's fixed order: every panel by fighter id (base, then offset_keep once), then every
@@ -2482,11 +2545,13 @@ func _compile_bf(build: Dictionary, errors: Array = []) -> RefCounted:
 
 const _EPH_DICT_OR_ARR_KEYS: PackedStringArray = [
 	"npc_traits",
+	"traits",
 	"tribulation_buffs",
 	"quest_boons",
 	"interaction_buffs",
 	"formations",
 	"side_tree_ranks",
+	"fight_meters",
 ]
 
 
@@ -2505,22 +2570,70 @@ func _compile_ephemeral_key(person: Dictionary) -> String:
 	var sid_v: Variant = person.get("sect_id", "")
 	var sid: String = sid_v as String if sid_v is String else str(sid_v)
 	var halls: Variant = null
+	var at_seat: bool = false
 	if sid != "" and _db != null:
 		var srec_v: Variant = _db.table_view("sects").get(sid, null)
 		if srec_v is Dictionary:
-			halls = (srec_v as Dictionary).get("halls", null)
-	var tp_lv: int = 0
+			var srec_d: Dictionary = srec_v as Dictionary
+			halls = srec_d.get("halls", null)
+			var loc_v: Variant = person.get("location_id", "")
+			var hq_v: Variant = srec_d.get("hq_place_id", "")
+			at_seat = (
+				(loc_v as String if loc_v is String else str(loc_v))
+				== (hq_v as String if hq_v is String else str(hq_v))
+			)
+	var sk_code: int = 0
 	var sk_v: Variant = person.get("skills", null)
 	if sk_v is Dictionary:
-		var tp_v: Variant = (sk_v as Dictionary).get("tran_phap", null)
-		if tp_v is Dictionary:
-			tp_lv = int((tp_v as Dictionary).get("level", 0))
-		elif tp_v is int or tp_v is float:
-			tp_lv = int(tp_v)
+		var sk_d: Dictionary = sk_v as Dictionary
+		var sh_i: int = 0
+		for sk_k in ["tran_phap", "dan_dao", "luyen_khi", "linh_thuc", "phu_luc", "ngu_thu"]:
+			var sv_i: Variant = sk_d.get(sk_k, null)
+			var lv_i: int = 0
+			if sv_i is Dictionary:
+				lv_i = int((sv_i as Dictionary).get("level", 0))
+			elif sv_i is int or sv_i is float:
+				lv_i = int(sv_i)
+			sk_code |= (clampi(lv_i, 0, 63) << sh_i)
+			sh_i += 6
 	var seal_ex: int = int(person.get("sealing_exhaustion_seasons", 0))
 	var has_edge: bool = bool(person.get("has_edge", false))
-	var eh1: int = 2166136261
-	var eh2: int = 1469598103
+	var age_q: int = 0
+	var raw_wno_e: Variant = person.get("way_nodes_open", null)
+	if raw_wno_e is Dictionary and (raw_wno_e as Dictionary).has("thoi"):
+		age_q = roundi(float(person.get("age", 0.0)) * 4.0)
+	var dan_doc_q: int = roundi(float(person.get("dan_doc", 0.0)) * 100.0)
+	var tam_ma_q: int = 0
+	var vit_cap4_q: int = 0
+	var raw_caps_e: Variant = person.get("capabilities", null)
+	if raw_caps_e is Array:
+		var caps_ea: Array = raw_caps_e as Array
+		if caps_ea.has(25):
+			tam_ma_q = roundi(float(person.get("tam_ma", 0.0)) * 100.0)
+		if caps_ea.has(4):
+			vit_cap4_q = int(roundf(float(person.get("vitality", 1.0)) * 1000.0))
+	var tp_kv_q: int = 5000
+	var raw_tp_e: Variant = person.get("thien_phu", null)
+	if raw_tp_e is Dictionary:
+		tp_kv_q = roundi(float((raw_tp_e as Dictionary).get("khi_van", 50.0)) * 100.0)
+	var eh1: int = (
+		2166136261
+		+ (131 if at_seat else 0)
+		+ tam_ma_q * 31
+		+ age_q * 37
+		+ dan_doc_q * 41
+		+ vit_cap4_q * 43
+		+ tp_kv_q * 47
+	)
+	var eh2: int = (
+		1469598103
+		^ (0x5A5A if at_seat else 0)
+		^ (tam_ma_q * 16777619)
+		^ (age_q * 2654435761)
+		^ (dan_doc_q * 2246822519)
+		^ (vit_cap4_q * 3266489917)
+		^ (tp_kv_q * 668265263)
+	)
 	var combat_tie_rows: Array = []
 	var raw_tr: Variant = person.get("tie_rows", null)
 	if raw_tr is Array and not (raw_tr as Array).is_empty():
@@ -2578,12 +2691,12 @@ func _compile_ephemeral_key(person: Dictionary) -> String:
 				and ec[1] == sid
 				and ec[2] == seal_ex
 				and ec[3] == has_edge
-				and ec[4] == tp_lv
+				and ec[4] == sk_code
 				and ec[5] == eh1
 				and ec[6] == eh2
 			):
 				return ec[7] as String
-	var parts: Array = [nat_eff, sid, seal_ex, has_edge, tp_lv]
+	var parts: Array = [nat_eff, sid, at_seat, seal_ex, has_edge, sk_code, tam_ma_q, age_q, dan_doc_q, vit_cap4_q, tp_kv_q]
 	if not combat_tie_rows.is_empty():
 		parts.append(["tie_rows", _norm_array(combat_tie_rows)])
 	for k in _EPH_DICT_OR_ARR_KEYS:
@@ -2596,7 +2709,7 @@ func _compile_ephemeral_key(person: Dictionary) -> String:
 		parts.append(["halls", _norm_dict(combat_halls)])
 	var eph_sig: String = str(_stable_hash(JSON.stringify(parts, "", true)))
 	if pid != "":
-		_eph_cache[pid] = [nat_eff, sid, seal_ex, has_edge, tp_lv, eh1, eh2, eph_sig]
+		_eph_cache[pid] = [nat_eff, sid, seal_ex, has_edge, sk_code, eh1, eh2, eph_sig]
 	return eph_sig
 
 

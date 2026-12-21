@@ -1036,6 +1036,66 @@ func fill_people_tick_soa_params(params: Dictionary) -> void:
 	params["cap_p_step_add"] = _s2_cap_p_step_add
 
 
+## Runs Kernel 5 `step_s2_people_batch_inplace` with zero-copy detached mutable SoA columns (Cycle 9 #10).
+## Detaches `_s2_age/flags/realm/stage/bt_fate_realm/bt_fate_ok` into `io_bufs` so Godot COW refcount == 1
+## inside C++, avoiding 2x full-array copies of 10k+ dead slots every tick. Falls back cleanly to
+## `step_s2_people_batch` if the native inplace entry point is unavailable.
+func run_s2_step_inplace(params: Dictionary) -> Dictionary:
+	params["n_eff"] = _s2_n_eff
+	params["sect_idx"] = _s2_sect_idx
+	params["place_idx"] = _s2_place_idx
+	params["reg_idx"] = _s2_reg_idx
+	params["owner_slot"] = _s2_owner_slot
+	params["parent_slot"] = _s2_parent_slot
+	params["lifespan_bonus"] = _s2_lifespan_bonus
+	params["perk_life_mult"] = _s2_perk_life_mult
+	params["min_trait_expire"] = _s2_min_trait_expire
+	params["tie_cult_pct"] = _s2_tie_cult_pct
+	params["prov_sb_mult"] = _s2_prov_sb_mult
+	params["authored_fate"] = _s2_authored_fate
+	params["edge_score_base"] = _s2_edge_score_base
+	params["cap_p_step_add"] = _s2_cap_p_step_add
+	var io_bufs := {
+		"age": _s2_age,
+		"flags": _s2_flags,
+		"realm": _s2_realm,
+		"stage": _s2_stage,
+		"bt_fate_realm": _s2_bt_fate_realm,
+		"bt_fate_ok": _s2_bt_fate_ok,
+	}
+	_s2_age = PackedFloat64Array()
+	_s2_flags = PackedByteArray()
+	_s2_realm = PackedInt32Array()
+	_s2_stage = PackedInt32Array()
+	_s2_bt_fate_realm = PackedInt32Array()
+	_s2_bt_fate_ok = PackedByteArray()
+	var res: Dictionary = WorldSimBackend.step_s2_people_batch_inplace(params, io_bufs)
+	if res.is_empty():
+		# Restore detached buffers and fall back to copying batch call (e.g. old DLL or forced GDScript).
+		_s2_age = io_bufs.get("age", PackedFloat64Array()) as PackedFloat64Array
+		_s2_flags = io_bufs.get("flags", PackedByteArray()) as PackedByteArray
+		_s2_realm = io_bufs.get("realm", PackedInt32Array()) as PackedInt32Array
+		_s2_stage = io_bufs.get("stage", PackedInt32Array()) as PackedInt32Array
+		_s2_bt_fate_realm = io_bufs.get("bt_fate_realm", PackedInt32Array()) as PackedInt32Array
+		_s2_bt_fate_ok = io_bufs.get("bt_fate_ok", PackedByteArray()) as PackedByteArray
+		params["age"] = _s2_age
+		params["flags"] = _s2_flags
+		params["realm"] = _s2_realm
+		params["stage"] = _s2_stage
+		params["bt_fate_realm"] = _s2_bt_fate_realm
+		params["bt_fate_ok"] = _s2_bt_fate_ok
+		return WorldSimBackend.step_s2_people_batch(params)
+	return res
+
+
+## Returns O(living) native realm headcounts `[total, r0, r1, r2, r3, r4plus]` when S2 SoA is ready,
+## or an empty PackedInt32Array when SoA/native is not ready.
+func count_s2_living_realms() -> PackedInt32Array:
+	if not _s2_soa_ready or _s2_flags.is_empty():
+		return PackedInt32Array()
+	return WorldSimBackend.count_s2_living_realms(living_slots_view(), _s2_flags, _s2_realm)
+
+
 ## Commits Kernel 5 `step_people_season` output columns onto `WorldDB` and marks `_s2_age_dirty` in place.
 func commit_s2_step_result(
 	res: Dictionary,
@@ -2396,10 +2456,44 @@ func add(table: String, record: Dictionary) -> String:
 		record["id"] = rid
 	else:
 		_bump_next_id(table, rid)
+	if table == "items":
+		_canonicalize_item_floats(record)
 	_note_write(table, rid, record)
 	_tables[table][rid] = record
 	record_added.emit(table, rid)
 	return rid
+
+
+## Canonicalizes a float to its exact Godot `JSON.stringify(..., full_precision=true)` -> `JSON.parse()`
+## round-trip bit pattern so live in-memory values (notably `snappedf(x, 0.1)` 1-ULP offsets like
+## `11.100000000000001`) never drift by 1 ULP across save/reload.
+static func _canon_json_float(v: float) -> float:
+	if not is_finite(v):
+		return v
+	var a: float = absf(v)
+	if a < 1e12:
+		var r10: float = round(v * 10.0)
+		if absf(v * 10.0 - r10) < 1e-9:
+			return r10 / 10.0
+	return float(str(v))
+
+
+static func _canonicalize_item_floats(rec: Dictionary) -> void:
+	var atk_v: Variant = rec.get("attack", null)
+	if typeof(atk_v) == TYPE_FLOAT:
+		rec["attack"] = _canon_json_float(atk_v as float)
+	var def_v: Variant = rec.get("defense", null)
+	if typeof(def_v) == TYPE_FLOAT:
+		rec["defense"] = _canon_json_float(def_v as float)
+	for arr_k in ["affixes", "modifiers", "passives", "bonuses"]:
+		var arr_v: Variant = rec.get(arr_k, null)
+		if arr_v is Array and not (arr_v as Array).is_empty():
+			for e_v in arr_v as Array:
+				if e_v is Dictionary:
+					var ed: Dictionary = e_v as Dictionary
+					var vv: Variant = ed.get("value", null)
+					if typeof(vv) == TYPE_FLOAT:
+						ed["value"] = _canon_json_float(vv as float)
 
 
 ## Records the active simulation `(year, season)` for transient cast sect/office ledger sync.
@@ -2500,6 +2594,8 @@ func put(table: String, record: Dictionary) -> void:
 	if table == "people":
 		_sanitize_stale_travel_on_put(rid, record)
 		_sync_cast_sect_office_on_put(rid, record)
+	elif table == "items":
+		_canonicalize_item_floats(record)
 	_note_write(table, rid, record)
 	_tables[table][rid] = record
 
@@ -7207,14 +7303,9 @@ static func _canon_val_for_sig(v: Variant) -> Variant:
 		if not is_finite(f):
 			return 0
 		var af: float = absf(f)
-		if af < 1e9:
-			var scaled: float = round(f * 1000000.0)
-			if is_equal_approx(scaled, round(f) * 1000000.0):
-				return int(round(f))
-			return "%.6f" % (scaled / 1000000.0)
 		if af < 9007199254740992.0 and floor(f) == f:
 			return int(f)
-		return "%.6e" % f
+		return f
 	if t == TYPE_DICTIONARY:
 		var d: Dictionary = v as Dictionary
 		var out_d: Dictionary = {}

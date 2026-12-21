@@ -1563,3 +1563,61 @@ static func arc_stage_commit_native(params: Dictionary) -> Variant:
 	if core == null or not core.has_method(&"arc_stage_commit_native"):
 		return null
 	return core.call(&"arc_stage_commit_native", params)
+
+
+## Zero-copy in-place [code]WorldSimCore.step_s2_people_batch_inplace[/code] wrapper (Cycle 9 #10).
+## [param io_bufs] holds the 6 detached mutable S2 columns (`age`, `flags`, `realm`, `stage`,
+## `bt_fate_realm`, `bt_fate_ok`) with refcount 1 so C++ mutates living slots in place without
+## copying dead slots. Returns `{}` if unavailable.
+static func step_s2_people_batch_inplace(params: Dictionary, io_bufs: Dictionary) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"step_s2_people_batch_inplace"):
+		return {}
+	var res: Variant = core.call(&"step_s2_people_batch_inplace", params, io_bufs)
+	return res as Dictionary if res is Dictionary else {}
+
+
+## Fast O(living) native realm headcount for S2 thermostats (`[total, r0, r1, r2, r3, r4plus]`).
+static func count_s2_living_realms(
+	living_slots: PackedInt32Array, flags: PackedByteArray, realm: PackedInt32Array
+) -> PackedInt32Array:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"count_s2_living_realms"):
+		return PackedInt32Array()
+	var res: Variant = core.call(&"count_s2_living_realms", living_slots, flags, realm)
+	return res as PackedInt32Array if res is PackedInt32Array else PackedInt32Array()
+
+
+## Fast C++17 structural fingerprint pre-filter for [method RatingService.refresh].
+## Returns `{"needs_gd": Array, "miss_fps": Array, "rated_skips": int}` or `{}` when unavailable.
+static func scan_rating_refresh_fast(
+	living_recs: Array,
+	ratings_tbl: Dictionary,
+	items_tbl: Dictionary,
+	people_tbl: Dictionary,
+	data_version: String,
+	max_realm: int,
+	season_key: int,
+	now_season: int,
+	spy: float,
+	natal_sig_step: float,
+	sig_fp_cache: Dictionary
+) -> Dictionary:
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"scan_rating_refresh_fast"):
+		return {}
+	var res: Variant = core.call(
+		&"scan_rating_refresh_fast",
+		living_recs,
+		ratings_tbl,
+		items_tbl,
+		people_tbl,
+		data_version,
+		max_realm,
+		season_key,
+		now_season,
+		spy,
+		natal_sig_step,
+		sig_fp_cache
+	)
+	return res as Dictionary if res is Dictionary else {}

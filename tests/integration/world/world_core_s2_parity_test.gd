@@ -504,13 +504,14 @@ func test_6_edge_d_inplace_get_record_age_mutation_without_put() -> void:
 	var rg := rng(6666)
 	var rn := rng(6666)
 
-	# Tick 0 warms People SoA and leaves deferred ages dirty on native path.
+	# Tick 0 warms People SoA and flushes S2 ages before S3/S8.3 for reload determinism (Wave 9C).
 	_WorldSimBackend.force_gdscript = true
 	gd_w.ticker.tick(rg, 1200, 0)
 	_WorldSimBackend.force_gdscript = false
 	nat_w.ticker.tick(rn, 1200, 0)
 	assert_true(nat_w.db._s2_soa_ready, "People SoA warmed on Tick 0")
-	assert_true(nat_w.db._any_age_dirty, "deferred ages active after Tick 0")
+	assert_false(nat_w.db._any_age_dirty, "S2 ages flushed after Tick 0 for save/reload determinism")
+	assert_near(float(nat_w.db.peek_record("people", pid_ok).age), 25.25, 1e-9, "Tick 0 age flushed onto dict")
 	assert_eq(rn.state, rg.state, "Tick 0 bit-identical rng.state")
 
 	# Direct in-place mutation WITHOUT db.put()!
@@ -761,3 +762,79 @@ func test_9_storyteller_mort_mult_and_bt_mult_native_parity() -> void:
 	for i in 12:
 		assert_eq(res_nat_b.rng_states[i], res_gd_b.rng_states[i], "mort=0.7/bt=1.5 season %d: bit-identical rng.state" % i)
 	_assert_snapshots_equal(res_gd_b.snap, res_nat_b.snap, "mort_0_7_bt_1_5_12s", 1e-9)
+
+
+# =================================================================================================
+# Test 10 (Cycle 9 #7a & #10): TC/KD thermostats, count_s2_living_realms, and scan_rating_refresh_fast
+# =================================================================================================
+
+func test_10_cycle9_thermostats_and_rating_refresh_fast_parity() -> void:
+	assert_true(_WorldSimBackend.is_native_available(), "native world_core extension must be available")
+	var s2_script := preload("res://src/gameplay/world/world_ticker_s2.gd")
+	assert_near(s2_script.tc_thermostat_mult(860), 1.0, 1e-6, "tc_thermostat_mult == 1.0 at target 860")
+	assert_true(s2_script.tc_thermostat_mult(700) > 1.4, "tc_thermostat_mult boosts LK->TC when TC dips to 700")
+	assert_near(s2_script.kd_thermostat_mult(225), 1.0, 1e-6, "kd_thermostat_mult == 1.0 at target 225")
+	assert_true(s2_script.kd_thermostat_mult(180) > 2.0, "kd_thermostat_mult widened upper clamp recovers KD dips")
+	assert_near(s2_script.kd_thermostat_mult(100), 2.40, 1e-6, "kd_thermostat_mult upper clamp == 2.40")
+
+	# Verify scan_rating_refresh_fast matches pure GDScript RatingService.refresh() bit-for-bit across
+	# initial cold scan, steady-state warm skip, and in-place mutation invalidation (stage/equip/tech).
+	var gd: GameData = _make_gd(200, true, 0.0, TestFixtures.small_game_data())
+	var tree := TestFixtures.tree()
+	var base: Dictionary = _build_base_sim(gd, tree, 910)
+
+	var db_gd: WorldDB = WorldDB.from_dict(base.snap as Dictionary, true, true)
+	var db_nat: WorldDB = WorldDB.from_dict(base.snap as Dictionary, true, true)
+	var rs_gd := RatingService.new(gd, db_gd)
+	var rs_nat := RatingService.new(gd, db_nat)
+
+	_WorldSimBackend.force_gdscript = true
+	rs_gd.refresh(1)
+	_WorldSimBackend.force_gdscript = false
+	rs_nat.refresh(1)
+
+	# Mark every living NPC RATED with its current sig so scan_rating_refresh_fast exercises the RATED fast path.
+	for db_pair in [[db_gd, rs_gd], [db_nat, rs_nat]]:
+		var dbi: WorldDB = db_pair[0] as WorldDB
+		var rsi: RatingService = db_pair[1] as RatingService
+		for raw_p in dbi.living_raw():
+			var pd: Dictionary = raw_p as Dictionary
+			var pid: String = str(pd.get("id", ""))
+			var rec: Dictionary = dbi.get_record(RatingService.TABLE, pid)
+			if not rec.is_empty():
+				rec["state"] = RatingService.RATED
+				rec["sig"] = rsi.build_sig(pd)
+				rec["version"] = str(rsi.knob("data_version"))
+
+	# Warm refresh 1 (populates _native_sig_fp) and warm refresh 2 (hits C++ skip path).
+	_WorldSimBackend.force_gdscript = true
+	rs_gd.refresh(2)
+	rs_gd.refresh(3)
+	_WorldSimBackend.force_gdscript = false
+	rs_nat.refresh(2)
+	var pre_hits: int = rs_nat.sig_cache_hits
+	rs_nat.refresh(3)
+	assert_true(rs_nat.sig_cache_hits > pre_hits, "native scan_rating_refresh_fast skipped unchanged RATED NPCs")
+
+	# Mutate one NPC's stage and verify BOTH native & GDScript mark it STALE identically.
+	var mut_pid: String = ""
+	for raw_p in db_nat.living_raw():
+		var pd: Dictionary = raw_p as Dictionary
+		if not bool(pd.get("is_player", false)):
+			mut_pid = str(pd.get("id", ""))
+			break
+	assert_true(mut_pid != "", "found non-player living NPC to mutate")
+	for dbi in [db_gd, db_nat]:
+		var mp: Dictionary = (dbi as WorldDB).get_record("people", mut_pid)
+		mp["stage"] = int(mp.get("stage", 0)) + 1
+
+	_WorldSimBackend.force_gdscript = true
+	rs_gd.refresh(4)
+	_WorldSimBackend.force_gdscript = false
+	rs_nat.refresh(4)
+	assert_eq(
+		str(db_nat.get_record(RatingService.TABLE, mut_pid).get("state", "")),
+		RatingService.STALE,
+		"mutated NPC marked STALE by native refresh"
+	)
+	_assert_snapshots_equal(db_gd.to_dict(true), db_nat.to_dict(true), "rating_refresh_fast_parity", 1e-12)

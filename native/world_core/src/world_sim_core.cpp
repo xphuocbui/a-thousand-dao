@@ -17,6 +17,88 @@ using namespace godot;
 
 namespace {
 
+struct GodotStringHash {
+	size_t operator()(const String &s) const noexcept {
+		return static_cast<size_t>(s.hash());
+	}
+};
+
+inline Variant dict_get_v(const Dictionary &d, const Variant &key) {
+	static const Variant nil;
+	return d.get(key, nil);
+}
+
+inline double dict_get_double_v(const Dictionary &d, const Variant &key, double fallback = 0.0) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::FLOAT || v.get_type() == Variant::INT) {
+		return static_cast<double>(v);
+	}
+	return fallback;
+}
+
+inline int64_t dict_get_i64_v(const Dictionary &d, const Variant &key, int64_t fallback = 0) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::INT || v.get_type() == Variant::FLOAT) {
+		return static_cast<int64_t>(v);
+	}
+	return fallback;
+}
+
+inline int32_t dict_get_i32_v(const Dictionary &d, const Variant &key, int32_t fallback = 0) {
+	return static_cast<int32_t>(dict_get_i64_v(d, key, static_cast<int64_t>(fallback)));
+}
+
+inline bool dict_get_bool_v(const Dictionary &d, const Variant &key, bool fallback = false) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::BOOL) {
+		return static_cast<bool>(v);
+	}
+	if (v.get_type() == Variant::INT) {
+		return static_cast<int64_t>(v) != 0;
+	}
+	return fallback;
+}
+
+inline PackedFloat64Array dict_get_f64_v(const Dictionary &d, const Variant &key) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::PACKED_FLOAT64_ARRAY) {
+		return static_cast<PackedFloat64Array>(v);
+	}
+	return PackedFloat64Array();
+}
+
+inline PackedInt32Array dict_get_i32_arr_v(const Dictionary &d, const Variant &key) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::PACKED_INT32_ARRAY) {
+		return static_cast<PackedInt32Array>(v);
+	}
+	return PackedInt32Array();
+}
+
+inline PackedInt64Array dict_get_i64_arr_v(const Dictionary &d, const Variant &key) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::PACKED_INT64_ARRAY) {
+		return static_cast<PackedInt64Array>(v);
+	}
+	return PackedInt64Array();
+}
+
+inline PackedByteArray dict_get_u8_arr_v(const Dictionary &d, const Variant &key) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::PACKED_BYTE_ARRAY) {
+		return static_cast<PackedByteArray>(v);
+	}
+	return PackedByteArray();
+}
+
+inline PackedStringArray dict_get_str_arr_v(const Dictionary &d, const Variant &key) {
+	const Variant v = dict_get_v(d, key);
+	if (v.get_type() == Variant::PACKED_STRING_ARRAY) {
+		return static_cast<PackedStringArray>(v);
+	}
+	return PackedStringArray();
+}
+
 inline Variant dict_get(const Dictionary &d, const char *key) {
 	return d.get(String::utf8(key), Variant());
 }
@@ -746,38 +828,52 @@ void NativeWorldGeo::_bind_methods() {
 // =================================================================================================
 
 Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
-	PackedFloat64Array purses = dict_get_f64(params, "purses");
-	PackedByteArray alive_mask = dict_get_u8_arr(params, "alive_mask");
-	PackedInt32Array soa_rl = dict_get_i32_arr(params, "soa_rl");
-	PackedInt32Array soa_sect = dict_get_i32_arr(params, "soa_sect");
-	PackedInt32Array soa_s5 = dict_get_i32_arr(params, "soa_s5");
-	PackedInt32Array soa_r5 = dict_get_i32_arr(params, "soa_r5");
+	static const Variant k_purses(String("purses")), k_alive_mask(String("alive_mask")), k_soa_rl(String("soa_rl"));
+	static const Variant k_soa_sect(String("soa_sect")), k_soa_s5(String("soa_s5")), k_soa_r5(String("soa_r5"));
+	static const Variant k_sect_pay_1(String("sect_pay_1")), k_stip_cash(String("stip_cash")), k_insolvent_left(String("insolvent_left"));
+	static const Variant k_r5_mi(String("r5_mi")), k_r5_fidx(String("r5_fidx")), k_r5_cost(String("r5_cost")), k_r5_comm(String("r5_comm"));
+	static const Variant k_r5_res(String("r5_res")), k_r5_cap(String("r5_cap")), k_r5_inv_spt(String("r5_inv_spt")), k_r5_sspend(String("r5_sspend"));
+	static const Variant k_m_comm_left(String("m_comm_left")), k_m_comm_paid(String("m_comm_paid")), k_m_fill_n(String("m_fill_n"));
+	static const Variant k_n_realms(String("n_realms")), k_n_sects(String("n_sects")), k_n_regs(String("n_regs")), k_n_markets(String("n_markets"));
+	static const Variant k_prov_max(String("prov_max")), k_s_spend(String("s_spend")), k_m_comm_abundant(String("m_comm_abundant"));
+	static const Variant k_safe_fast_math(String("safe_fast_math")), k_compute_prov_sb(String("compute_prov_sb"));
+	static const Variant k_soa_mult(String("soa_mult")), k_soa_prov(String("soa_prov")), k_soa_stone_boost(String("soa_stone_boost"));
+	static const Variant k_m_turnover(String("m_turnover")), k_m_burned(String("m_burned")), k_m_fill_sum(String("m_fill_sum"));
+	static const Variant k_tot_basket(String("tot_basket")), k_tot_burned(String("tot_burned")), k_tot_comm(String("tot_comm"));
+	static const Variant k_insolvent_paid(String("insolvent_paid")), k_insolvent_npc_indices(String("insolvent_npc_indices"));
 
-	PackedFloat64Array sect_pay_1 = dict_get_f64(params, "sect_pay_1");
-	PackedFloat64Array stip_cash = dict_get_f64(params, "stip_cash");
-	PackedFloat64Array insolvent_left = dict_get_f64(params, "insolvent_left");
+	PackedFloat64Array purses = dict_get_f64_v(params, k_purses);
+	PackedByteArray alive_mask = dict_get_u8_arr_v(params, k_alive_mask);
+	PackedInt32Array soa_rl = dict_get_i32_arr_v(params, k_soa_rl);
+	PackedInt32Array soa_sect = dict_get_i32_arr_v(params, k_soa_sect);
+	PackedInt32Array soa_s5 = dict_get_i32_arr_v(params, k_soa_s5);
+	PackedInt32Array soa_r5 = dict_get_i32_arr_v(params, k_soa_r5);
 
-	PackedInt32Array r5_mi = dict_get_i32_arr(params, "r5_mi");
-	PackedInt32Array r5_fidx = dict_get_i32_arr(params, "r5_fidx");
-	PackedFloat64Array r5_cost = dict_get_f64(params, "r5_cost");
-	PackedFloat64Array r5_comm = dict_get_f64(params, "r5_comm");
-	PackedFloat64Array r5_res = dict_get_f64(params, "r5_res");
-	PackedFloat64Array r5_cap = dict_get_f64(params, "r5_cap");
-	PackedFloat64Array r5_inv_spt = dict_get_f64(params, "r5_inv_spt");
-	PackedFloat64Array r5_sspend = dict_get_f64(params, "r5_sspend");
+	PackedFloat64Array sect_pay_1 = dict_get_f64_v(params, k_sect_pay_1);
+	PackedFloat64Array stip_cash = dict_get_f64_v(params, k_stip_cash);
+	PackedFloat64Array insolvent_left = dict_get_f64_v(params, k_insolvent_left);
 
-	PackedFloat64Array m_comm_left = dict_get_f64(params, "m_comm_left");
-	PackedFloat64Array m_comm_paid = dict_get_f64(params, "m_comm_paid");
-	PackedInt64Array m_fill_n = dict_get_i64_arr(params, "m_fill_n");
+	PackedInt32Array r5_mi = dict_get_i32_arr_v(params, k_r5_mi);
+	PackedInt32Array r5_fidx = dict_get_i32_arr_v(params, k_r5_fidx);
+	PackedFloat64Array r5_cost = dict_get_f64_v(params, k_r5_cost);
+	PackedFloat64Array r5_comm = dict_get_f64_v(params, k_r5_comm);
+	PackedFloat64Array r5_res = dict_get_f64_v(params, k_r5_res);
+	PackedFloat64Array r5_cap = dict_get_f64_v(params, k_r5_cap);
+	PackedFloat64Array r5_inv_spt = dict_get_f64_v(params, k_r5_inv_spt);
+	PackedFloat64Array r5_sspend = dict_get_f64_v(params, k_r5_sspend);
 
-	int32_t n_realms = dict_get_i32(params, "n_realms", stip_cash.size() > 0 ? static_cast<int32_t>(stip_cash.size()) : 5);
+	PackedFloat64Array m_comm_left = dict_get_f64_v(params, k_m_comm_left);
+	PackedFloat64Array m_comm_paid = dict_get_f64_v(params, k_m_comm_paid);
+	PackedInt64Array m_fill_n = dict_get_i64_arr_v(params, k_m_fill_n);
+
+	int32_t n_realms = dict_get_i32_v(params, k_n_realms, stip_cash.size() > 0 ? static_cast<int32_t>(stip_cash.size()) : 5);
 	if (n_realms < 1) {
 		return Dictionary();
 	}
 	int32_t n_npc = static_cast<int32_t>(purses.size());
-	int32_t n_sects = dict_get_i32(params, "n_sects", static_cast<int32_t>(insolvent_left.size()));
-	int32_t n_regs = dict_get_i32(params, "n_regs", static_cast<int32_t>(r5_mi.size() / n_realms));
-	int32_t n_markets = dict_get_i32(params, "n_markets", static_cast<int32_t>(m_comm_left.size()));
+	int32_t n_sects = dict_get_i32_v(params, k_n_sects, static_cast<int32_t>(insolvent_left.size()));
+	int32_t n_regs = dict_get_i32_v(params, k_n_regs, static_cast<int32_t>(r5_mi.size() / n_realms));
+	int32_t n_markets = dict_get_i32_v(params, k_n_markets, static_cast<int32_t>(m_comm_left.size()));
 
 	int64_t n_r5_64 = static_cast<int64_t>(n_regs) * n_realms;
 	int64_t n_s5_p1_64 = static_cast<int64_t>(n_sects) * n_realms + 1;
@@ -877,11 +973,11 @@ Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
 	in.m_comm_left_init = ptr_or_null(m_comm_left, n_markets);
 	in.m_comm_paid_init = ptr_or_null(m_comm_paid, n_markets);
 	in.m_fill_n_init = ptr_or_null(m_fill_n, n_m5);
-	in.prov_max = dict_get_double(params, "prov_max", 0.0);
-	in.s_spend_global = dict_get_double(params, "s_spend", 0.0);
-	in.m_comm_abundant = dict_get_bool(params, "m_comm_abundant", true);
-	in.safe_fast_math = dict_get_bool(params, "safe_fast_math", true);
-	in.compute_prov_sb = dict_get_bool(params, "compute_prov_sb", false);
+	in.prov_max = dict_get_double_v(params, k_prov_max, 0.0);
+	in.s_spend_global = dict_get_double_v(params, k_s_spend, 0.0);
+	in.m_comm_abundant = dict_get_bool_v(params, k_m_comm_abundant, true);
+	in.safe_fast_math = dict_get_bool_v(params, k_safe_fast_math, true);
+	in.compute_prov_sb = dict_get_bool_v(params, k_compute_prov_sb, false);
 
 	wc::AtomicFlagGuard guard(money_busy);
 	wc::MoneyNpcOutputs local_out;
@@ -889,24 +985,24 @@ Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
 	wc::solve_money_npcs(in, out);
 
 	Dictionary res;
-	res["purses"] = to_packed_f64(out.purses);
-	res["soa_mult"] = to_packed_f64(out.soa_mult);
+	res[k_purses] = to_packed_f64(out.purses);
+	res[k_soa_mult] = to_packed_f64(out.soa_mult);
 	if (in.compute_prov_sb) {
-		res["soa_prov"] = to_packed_f64(out.soa_prov);
-		res["soa_stone_boost"] = to_packed_f64(out.soa_stone_boost);
+		res[k_soa_prov] = to_packed_f64(out.soa_prov);
+		res[k_soa_stone_boost] = to_packed_f64(out.soa_stone_boost);
 	}
-	res["m_turnover"] = to_packed_f64(out.m_turnover);
-	res["m_burned"] = to_packed_f64(out.m_burned);
-	res["m_fill_sum"] = to_packed_f64(out.m_fill_sum);
-	res["m_fill_n"] = to_packed_i64(out.m_fill_n);
-	res["m_comm_left"] = to_packed_f64(out.m_comm_left);
-	res["m_comm_paid"] = to_packed_f64(out.m_comm_paid);
-	res["tot_basket"] = out.tot_basket;
-	res["tot_burned"] = out.tot_burned;
-	res["tot_comm"] = out.tot_comm;
-	res["insolvent_left"] = to_packed_f64(out.insolvent_left);
-	res["insolvent_paid"] = to_packed_f64(out.insolvent_paid);
-	res["insolvent_npc_indices"] = to_packed_i32(out.insolvent_npc_idx);
+	res[k_m_turnover] = to_packed_f64(out.m_turnover);
+	res[k_m_burned] = to_packed_f64(out.m_burned);
+	res[k_m_fill_sum] = to_packed_f64(out.m_fill_sum);
+	res[k_m_fill_n] = to_packed_i64(out.m_fill_n);
+	res[k_m_comm_left] = to_packed_f64(out.m_comm_left);
+	res[k_m_comm_paid] = to_packed_f64(out.m_comm_paid);
+	res[k_tot_basket] = out.tot_basket;
+	res[k_tot_burned] = out.tot_burned;
+	res[k_tot_comm] = out.tot_comm;
+	res[k_insolvent_left] = to_packed_f64(out.insolvent_left);
+	res[k_insolvent_paid] = to_packed_f64(out.insolvent_paid);
+	res[k_insolvent_npc_indices] = to_packed_i32(out.insolvent_npc_idx);
 	return res;
 }
 
@@ -1489,48 +1585,112 @@ Dictionary WorldSimCore::step_cave_abode(const Dictionary &params) {
 	return res;
 }
 
-Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
-	PackedInt32Array living_slots = dict_get_i32_arr(params, "living_slots");
-	PackedFloat64Array age = dict_get_f64(params, "age");
-	PackedByteArray flags = dict_get_u8_arr(params, "flags");
-	PackedInt32Array realm = dict_get_i32_arr(params, "realm");
-	PackedInt32Array stage = dict_get_i32_arr(params, "stage");
-	PackedInt32Array n_eff = dict_get_i32_arr(params, "n_eff");
-	PackedInt32Array sect_idx = dict_get_i32_arr(params, "sect_idx");
-	PackedInt32Array place_idx = dict_get_i32_arr(params, "place_idx");
-	PackedInt32Array reg_idx = dict_get_i32_arr(params, "reg_idx");
-	PackedInt32Array owner_slot = dict_get_i32_arr(params, "owner_slot");
-	PackedInt32Array parent_slot = dict_get_i32_arr(params, "parent_slot");
-	PackedFloat64Array lifespan_bonus = dict_get_f64(params, "lifespan_bonus");
-	PackedFloat64Array perk_life_mult = dict_get_f64(params, "perk_life_mult");
-	PackedInt32Array min_trait_expire = dict_get_i32_arr(params, "min_trait_expire");
-	PackedFloat64Array tie_cult_pct = dict_get_f64(params, "tie_cult_pct");
-	PackedFloat64Array prov_sb_mult = dict_get_f64(params, "prov_sb_mult");
-	PackedInt32Array bt_fate_realm = dict_get_i32_arr(params, "bt_fate_realm");
-	PackedByteArray bt_fate_ok = dict_get_u8_arr(params, "bt_fate_ok");
-	PackedInt32Array authored_fate = dict_get_i32_arr(params, "authored_fate");
-	PackedFloat64Array edge_score_base = dict_get_f64(params, "edge_score_base");
-	PackedFloat64Array cap_p_step_add = dict_get_f64(params, "cap_p_step_add");
-	PackedFloat64Array econ_mult_by_slot = dict_get_f64(params, "econ_mult_by_slot");
+static Dictionary wc_step_s2_people_batch_impl(
+		const Dictionary &params,
+		Dictionary *io_bufs_opt,
+		std::atomic_flag &s2_busy,
+		wc::S2PeopleOutputs &s2_out) {
+	static const Variant k_living_slots(String("living_slots")), k_age(String("age")), k_flags(String("flags"));
+	static const Variant k_realm(String("realm")), k_stage(String("stage")), k_n_eff(String("n_eff"));
+	static const Variant k_sect_idx(String("sect_idx")), k_place_idx(String("place_idx")), k_reg_idx(String("reg_idx"));
+	static const Variant k_owner_slot(String("owner_slot")), k_parent_slot(String("parent_slot"));
+	static const Variant k_lifespan_bonus(String("lifespan_bonus")), k_perk_life_mult(String("perk_life_mult"));
+	static const Variant k_min_trait_expire(String("min_trait_expire")), k_tie_cult_pct(String("tie_cult_pct"));
+	static const Variant k_prov_sb_mult(String("prov_sb_mult")), k_bt_fate_realm(String("bt_fate_realm"));
+	static const Variant k_bt_fate_ok(String("bt_fate_ok")), k_authored_fate(String("authored_fate"));
+	static const Variant k_edge_score_base(String("edge_score_base")), k_cap_p_step_add(String("cap_p_step_add"));
+	static const Variant k_econ_mult_by_slot(String("econ_mult_by_slot")), k_curve_lut(String("curve_lut"));
+	static const Variant k_sect_seat_q(String("sect_seat_q")), k_place_q(String("place_q")), k_sect_med_bonus(String("sect_med_bonus"));
+	static const Variant k_realm_lifespans(String("realm_lifespans")), k_beast_lifespans(String("beast_lifespans"));
+	static const Variant k_realm_max_stages(String("realm_max_stages")), k_pe_gate_lo(String("pe_gate_lo"));
+	static const Variant k_pe_gate_hi(String("pe_gate_hi")), k_pe_gate_pow(String("pe_gate_pow"));
+	static const Variant k_stage_chance_by_realm(String("stage_chance_by_realm")), k_rng(String("rng")), k_rng_state(String("rng_state"));
+	static const Variant k_n_realms(String("n_realms")), k_n_sects(String("n_sects")), k_n_regs(String("n_regs"));
+	static const Variant k_season_years(String("season_years")), k_abs_season(String("abs_season"));
+	static const Variant k_stage_chance(String("stage_chance")), k_waning_share(String("waning_share"));
+	static const Variant k_fated_bt_p(String("fated_bt_p")), k_lifespan_frac(String("lifespan_frac"));
+	static const Variant k_tp_gamma(String("tp_gamma")), k_tp_inv_mean_raw(String("tp_inv_mean_raw")), k_tp_inv_mean_s(String("tp_inv_mean_s"));
+	static const Variant k_tp_m_lo(String("tp_m_lo")), k_tp_m_hi(String("tp_m_hi")), k_fam_min_age(String("fam_min_age"));
+	static const Variant k_start_idx(String("start_idx")), k_living_ht(String("living_ht"));
+	static const Variant k_ht_damp_at_5(String("ht_damp_at_5")), k_ht_damp_at_6(String("ht_damp_at_6")), k_ht_bypass_caps(String("ht_bypass_caps"));
+	static const Variant k_has_traits_file(String("has_traits_file")), k_track_families(String("track_families"));
+	static const Variant k_mort_mult(String("mort_mult")), k_bt_mult(String("bt_mult")), k_mort_pfx_h(String("mort_pfx_h"));
+	static const Variant k_slot_ids(String("slot_ids")), k_tp_use_formula(String("tp_use_formula")), k_tp_mean_raw(String("tp_mean_raw"));
+	static const Variant k_fade_slots(String("fade_slots")), k_death_slots(String("death_slots"));
+	static const Variant k_waning_slots(String("waning_slots")), k_waning_new_bit(String("waning_new_bit")), k_waning_lifespan(String("waning_lifespan"));
+	static const Variant k_beast_orphan_slots(String("beast_orphan_slots")), k_new_bt_fate_slots(String("new_bt_fate_slots"));
+	static const Variant k_new_bt_fate_realm(String("new_bt_fate_realm")), k_new_bt_fate_ok(String("new_bt_fate_ok")), k_new_bt_fate_authored(String("new_bt_fate_authored"));
+	static const Variant k_stage_up_slots(String("stage_up_slots")), k_breakthrough_slots(String("breakthrough_slots")), k_sparse_ops(String("sparse_ops"));
+	static const Variant k_soa_slot(String("soa_slot")), k_soa_rl(String("soa_rl")), k_soa_sect(String("soa_sect")), k_soa_reg(String("soa_reg"));
+	static const Variant k_soa_s5(String("soa_s5")), k_soa_r5(String("soa_r5")), k_loose_slots(String("loose_slots")), k_beast_slots(String("beast_slots"));
+	static const Variant k_fam_eligible_slots(String("fam_eligible_slots")), k_fam_child_slots(String("fam_child_slots")), k_fam_parent_slots(String("fam_parent_slots"));
+	static const Variant k_reg_heads_flat(String("reg_heads_flat")), k_reg_np_heads_flat(String("reg_np_heads_flat")), k_reg_pop_flat(String("reg_pop_flat")), k_sect_heads_flat(String("sect_heads_flat"));
+	static const Variant k_cultivators(String("cultivators")), k_out_rng_state(String("out_rng_state")), k_resume_idx(String("resume_idx"));
 
-	PackedFloat64Array curve_lut = dict_get_f64(params, "curve_lut");
-	PackedFloat64Array sect_seat_q = dict_get_f64(params, "sect_seat_q");
-	PackedFloat64Array place_q = dict_get_f64(params, "place_q");
-	PackedFloat64Array sect_med_bonus = dict_get_f64(params, "sect_med_bonus");
-	PackedFloat64Array realm_lifespans = dict_get_f64(params, "realm_lifespans");
-	PackedFloat64Array beast_lifespans = dict_get_f64(params, "beast_lifespans");
-	PackedInt32Array realm_max_stages = dict_get_i32_arr(params, "realm_max_stages");
-	PackedFloat64Array pe_gate_lo = dict_get_f64(params, "pe_gate_lo");
-	PackedFloat64Array pe_gate_hi = dict_get_f64(params, "pe_gate_hi");
-	PackedFloat64Array pe_gate_pow = dict_get_f64(params, "pe_gate_pow");
-	PackedFloat64Array stage_chance_by_realm = dict_get_f64(params, "stage_chance_by_realm");
+	PackedInt32Array living_slots = dict_get_i32_arr_v(params, k_living_slots);
+	const bool use_inplace = (io_bufs_opt != nullptr);
+	PackedFloat64Array age;
+	PackedByteArray flags;
+	PackedInt32Array realm;
+	PackedInt32Array stage;
+	PackedInt32Array bt_fate_realm;
+	PackedByteArray bt_fate_ok;
+	if (use_inplace) {
+		age = dict_get_f64_v(*io_bufs_opt, k_age);
+		flags = dict_get_u8_arr_v(*io_bufs_opt, k_flags);
+		realm = dict_get_i32_arr_v(*io_bufs_opt, k_realm);
+		stage = dict_get_i32_arr_v(*io_bufs_opt, k_stage);
+		bt_fate_realm = dict_get_i32_arr_v(*io_bufs_opt, k_bt_fate_realm);
+		bt_fate_ok = dict_get_u8_arr_v(*io_bufs_opt, k_bt_fate_ok);
+		// Drop io_bufs dictionary references so COW refcount == 1 for zero-copy ptrw()!
+		io_bufs_opt->erase(k_age);
+		io_bufs_opt->erase(k_flags);
+		io_bufs_opt->erase(k_realm);
+		io_bufs_opt->erase(k_stage);
+		io_bufs_opt->erase(k_bt_fate_realm);
+		io_bufs_opt->erase(k_bt_fate_ok);
+	} else {
+		age = dict_get_f64_v(params, k_age);
+		flags = dict_get_u8_arr_v(params, k_flags);
+		realm = dict_get_i32_arr_v(params, k_realm);
+		stage = dict_get_i32_arr_v(params, k_stage);
+		bt_fate_realm = dict_get_i32_arr_v(params, k_bt_fate_realm);
+		bt_fate_ok = dict_get_u8_arr_v(params, k_bt_fate_ok);
+	}
+	PackedInt32Array n_eff = dict_get_i32_arr_v(params, k_n_eff);
+	PackedInt32Array sect_idx = dict_get_i32_arr_v(params, k_sect_idx);
+	PackedInt32Array place_idx = dict_get_i32_arr_v(params, k_place_idx);
+	PackedInt32Array reg_idx = dict_get_i32_arr_v(params, k_reg_idx);
+	PackedInt32Array owner_slot = dict_get_i32_arr_v(params, k_owner_slot);
+	PackedInt32Array parent_slot = dict_get_i32_arr_v(params, k_parent_slot);
+	PackedFloat64Array lifespan_bonus = dict_get_f64_v(params, k_lifespan_bonus);
+	PackedFloat64Array perk_life_mult = dict_get_f64_v(params, k_perk_life_mult);
+	PackedInt32Array min_trait_expire = dict_get_i32_arr_v(params, k_min_trait_expire);
+	PackedFloat64Array tie_cult_pct = dict_get_f64_v(params, k_tie_cult_pct);
+	PackedFloat64Array prov_sb_mult = dict_get_f64_v(params, k_prov_sb_mult);
+	PackedInt32Array authored_fate = dict_get_i32_arr_v(params, k_authored_fate);
+	PackedFloat64Array edge_score_base = dict_get_f64_v(params, k_edge_score_base);
+	PackedFloat64Array cap_p_step_add = dict_get_f64_v(params, k_cap_p_step_add);
+	PackedFloat64Array econ_mult_by_slot = dict_get_f64_v(params, k_econ_mult_by_slot);
+
+	PackedFloat64Array curve_lut = dict_get_f64_v(params, k_curve_lut);
+	PackedFloat64Array sect_seat_q = dict_get_f64_v(params, k_sect_seat_q);
+	PackedFloat64Array place_q = dict_get_f64_v(params, k_place_q);
+	PackedFloat64Array sect_med_bonus = dict_get_f64_v(params, k_sect_med_bonus);
+	PackedFloat64Array realm_lifespans = dict_get_f64_v(params, k_realm_lifespans);
+	PackedFloat64Array beast_lifespans = dict_get_f64_v(params, k_beast_lifespans);
+	PackedInt32Array realm_max_stages = dict_get_i32_arr_v(params, k_realm_max_stages);
+	PackedFloat64Array pe_gate_lo = dict_get_f64_v(params, k_pe_gate_lo);
+	PackedFloat64Array pe_gate_hi = dict_get_f64_v(params, k_pe_gate_hi);
+	PackedFloat64Array pe_gate_pow = dict_get_f64_v(params, k_pe_gate_pow);
+	PackedFloat64Array stage_chance_by_realm = dict_get_f64_v(params, k_stage_chance_by_realm);
 
 	int32_t n_slots = static_cast<int32_t>(age.size());
 	int32_t n_living = static_cast<int32_t>(living_slots.size());
-	int32_t n_realms = dict_get_i32(params, "n_realms", static_cast<int32_t>(realm_lifespans.size()));
-	int32_t n_sects = dict_get_i32(params, "n_sects", static_cast<int32_t>(sect_seat_q.size()));
+	int32_t n_realms = dict_get_i32_v(params, k_n_realms, static_cast<int32_t>(realm_lifespans.size()));
+	int32_t n_sects = dict_get_i32_v(params, k_n_sects, static_cast<int32_t>(sect_seat_q.size()));
 	int32_t n_places = static_cast<int32_t>(place_q.size());
-	int32_t n_regs = dict_get_i32(params, "n_regs", 0);
+	int32_t n_regs = dict_get_i32_v(params, k_n_regs, 0);
 	int32_t n_pe_gates = static_cast<int32_t>(pe_gate_lo.size());
 
 	if (n_slots < 0 || n_realms <= 0 || n_sects < 0 || n_regs < 0 ||
@@ -1545,7 +1705,7 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 
 	RandomNumberGenerator *rng_obj = nullptr;
 	uint64_t rng_state = 0;
-	Variant rng_v = dict_get(params, "rng");
+	Variant rng_v = dict_get_v(params, k_rng);
 	if (rng_v.get_type() == Variant::OBJECT) {
 		Object *obj = rng_v;
 		if (obj != nullptr) {
@@ -1555,7 +1715,7 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	if (rng_obj != nullptr) {
 		rng_state = rng_obj->get_state();
 	} else {
-		rng_state = static_cast<uint64_t>(dict_get_i64(params, "rng_state", 0));
+		rng_state = static_cast<uint64_t>(dict_get_i64_v(params, k_rng_state, 0));
 	}
 
 	wc::S2PeopleInputs in;
@@ -1569,10 +1729,28 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	in.curve_lut_len = static_cast<int32_t>(curve_lut.size());
 
 	in.living_slots = ptr_or_null(living_slots, n_living);
-	in.age = ptr_or_null(age, n_slots);
-	in.flags = ptr_or_null(flags, n_slots);
-	in.realm = ptr_or_null(realm, n_slots);
-	in.stage = ptr_or_null(stage, n_slots);
+	const bool can_inplace = use_inplace && n_slots > 0 && bt_fate_realm.size() >= n_slots && bt_fate_ok.size() >= n_slots;
+	if (can_inplace) {
+		in.inplace_age = age.ptrw();
+		in.inplace_flags = flags.ptrw();
+		in.inplace_realm = realm.ptrw();
+		in.inplace_stage = stage.ptrw();
+		in.inplace_bt_fate_realm = bt_fate_realm.ptrw();
+		in.inplace_bt_fate_ok = bt_fate_ok.ptrw();
+		in.age = in.inplace_age;
+		in.flags = in.inplace_flags;
+		in.realm = in.inplace_realm;
+		in.stage = in.inplace_stage;
+		in.bt_fate_realm = in.inplace_bt_fate_realm;
+		in.bt_fate_ok = in.inplace_bt_fate_ok;
+	} else {
+		in.age = ptr_or_null(age, n_slots);
+		in.flags = ptr_or_null(flags, n_slots);
+		in.realm = ptr_or_null(realm, n_slots);
+		in.stage = ptr_or_null(stage, n_slots);
+		in.bt_fate_realm = ptr_or_null(bt_fate_realm, n_slots);
+		in.bt_fate_ok = ptr_or_null(bt_fate_ok, n_slots);
+	}
 	in.n_eff = ptr_or_null(n_eff, n_slots);
 	in.sect_idx = ptr_or_null(sect_idx, n_slots);
 	in.place_idx = ptr_or_null(place_idx, n_slots);
@@ -1584,8 +1762,6 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	in.min_trait_expire = ptr_or_null(min_trait_expire, n_slots);
 	in.tie_cult_pct = ptr_or_null(tie_cult_pct, n_slots);
 	in.prov_sb_mult = ptr_or_null(prov_sb_mult, n_slots);
-	in.bt_fate_realm = ptr_or_null(bt_fate_realm, n_slots);
-	in.bt_fate_ok = ptr_or_null(bt_fate_ok, n_slots);
 	in.authored_fate = ptr_or_null(authored_fate, n_slots);
 	in.edge_score_base = ptr_or_null(edge_score_base, n_slots);
 	in.cap_p_step_add = ptr_or_null(cap_p_step_add, n_slots);
@@ -1603,36 +1779,36 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	in.pe_gate_pow = ptr_or_null(pe_gate_pow, n_pe_gates);
 
 	in.rng_state = rng_state;
-	in.season_years = dict_get_double(params, "season_years", 0.25);
-	in.abs_season = dict_get_i32(params, "abs_season", 0);
-	in.stage_chance = dict_get_double(params, "stage_chance", 0.0);
+	in.season_years = dict_get_double_v(params, k_season_years, 0.25);
+	in.abs_season = dict_get_i32_v(params, k_abs_season, 0);
+	in.stage_chance = dict_get_double_v(params, k_stage_chance, 0.0);
 	in.stage_chance_by_realm = ptr_or_null(stage_chance_by_realm);
 	in.n_stage_chance_realms = static_cast<int32_t>(stage_chance_by_realm.size());
-	in.waning_share = dict_get_double(params, "waning_share", 0.10);
-	in.fated_bt_p = dict_get_double(params, "fated_bt_p", 0.0);
-	in.lifespan_frac = dict_get_double(params, "lifespan_frac", 0.15);
-	in.tp_gamma = dict_get_double(params, "tp_gamma", 0.5);
-	in.tp_inv_mean_raw = dict_get_double(params, "tp_inv_mean_raw", 1.0);
-	in.tp_inv_mean_s = dict_get_double(params, "tp_inv_mean_s", 1.0);
-	in.tp_m_lo = dict_get_double(params, "tp_m_lo", 0.5);
-	in.tp_m_hi = dict_get_double(params, "tp_m_hi", 2.0);
-	in.fam_min_age = dict_get_double(params, "fam_min_age", 34.0);
-	in.start_idx = dict_get_i32(params, "start_idx", 0);
-	in.living_ht = dict_get_i32(params, "living_ht", -1);
-	in.ht_damp_at_5 = dict_get_double(params, "ht_damp_at_5", 0.35);
-	in.ht_damp_at_6 = dict_get_double(params, "ht_damp_at_6", 0.10);
-	in.ht_bypass_caps = dict_get_bool(params, "ht_bypass_caps", false);
-	in.has_traits_file = dict_get_bool(params, "has_traits_file", true);
-	in.track_families = dict_get_bool(params, "track_families", true);
-	in.mort_mult = dict_get_double(params, "mort_mult", 1.0);
-	in.bt_mult = dict_get_double(params, "bt_mult", 1.0);
-	in.mort_pfx_h = static_cast<uint32_t>(static_cast<uint64_t>(dict_get_i64(params, "mort_pfx_h", 0)) & 0xFFFFFFFFULL);
+	in.waning_share = dict_get_double_v(params, k_waning_share, 0.10);
+	in.fated_bt_p = dict_get_double_v(params, k_fated_bt_p, 0.0);
+	in.lifespan_frac = dict_get_double_v(params, k_lifespan_frac, 0.15);
+	in.tp_gamma = dict_get_double_v(params, k_tp_gamma, 0.5);
+	in.tp_inv_mean_raw = dict_get_double_v(params, k_tp_inv_mean_raw, 1.0);
+	in.tp_inv_mean_s = dict_get_double_v(params, k_tp_inv_mean_s, 1.0);
+	in.tp_m_lo = dict_get_double_v(params, k_tp_m_lo, 0.5);
+	in.tp_m_hi = dict_get_double_v(params, k_tp_m_hi, 2.0);
+	in.fam_min_age = dict_get_double_v(params, k_fam_min_age, 34.0);
+	in.start_idx = dict_get_i32_v(params, k_start_idx, 0);
+	in.living_ht = dict_get_i32_v(params, k_living_ht, -1);
+	in.ht_damp_at_5 = dict_get_double_v(params, k_ht_damp_at_5, 0.35);
+	in.ht_damp_at_6 = dict_get_double_v(params, k_ht_damp_at_6, 0.10);
+	in.ht_bypass_caps = dict_get_bool_v(params, k_ht_bypass_caps, false);
+	in.has_traits_file = dict_get_bool_v(params, k_has_traits_file, true);
+	in.track_families = dict_get_bool_v(params, k_track_families, true);
+	in.mort_mult = dict_get_double_v(params, k_mort_mult, 1.0);
+	in.bt_mult = dict_get_double_v(params, k_bt_mult, 1.0);
+	in.mort_pfx_h = static_cast<uint32_t>(static_cast<uint64_t>(dict_get_i64_v(params, k_mort_pfx_h, 0)) & 0xFFFFFFFFULL);
 
 	std::vector<uint8_t> mort_pid_bytes;
 	std::vector<int32_t> mort_pid_off;
 	std::vector<int32_t> mort_pid_len;
 	if (in.mort_mult > 1.0 && n_slots > 0 && n_living > 0 && in.living_slots != nullptr && in.flags != nullptr) {
-		PackedStringArray slot_ids = dict_get_str_arr(params, "slot_ids");
+		PackedStringArray slot_ids = dict_get_str_arr_v(params, k_slot_ids);
 		const int32_t sid_n = static_cast<int32_t>(slot_ids.size());
 		if (sid_n > 0) {
 			const int32_t start = in.start_idx > 0 ? in.start_idx : 0;
@@ -1673,11 +1849,11 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 		}
 	}
 
-	Variant tp_uf_v = dict_get(params, "tp_use_formula");
+	Variant tp_uf_v = dict_get_v(params, k_tp_use_formula);
 	if (tp_uf_v.get_type() == Variant::BOOL || tp_uf_v.get_type() == Variant::INT) {
-		in.tp_use_formula = dict_get_bool(params, "tp_use_formula", true);
+		in.tp_use_formula = dict_get_bool_v(params, k_tp_use_formula, true);
 	} else {
-		Variant tp_mr_v = dict_get(params, "tp_mean_raw");
+		Variant tp_mr_v = dict_get_v(params, k_tp_mean_raw);
 		if (tp_mr_v.get_type() == Variant::FLOAT || tp_mr_v.get_type() == Variant::INT) {
 			in.tp_use_formula = (in.tp_gamma > 0.0 && static_cast<double>(tp_mr_v) > 0.0);
 		} else {
@@ -1695,47 +1871,64 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	}
 
 	Dictionary res;
-	res["age"] = to_packed_f64(out.age);
-	res["flags"] = to_packed_u8(out.flags);
-	res["realm"] = to_packed_i32(out.realm);
-	res["stage"] = to_packed_i32(out.stage);
-	res["bt_fate_realm"] = to_packed_i32(out.bt_fate_realm);
-	res["bt_fate_ok"] = to_packed_u8(out.bt_fate_ok);
+	if (can_inplace) {
+		res[k_age] = age;
+		res[k_flags] = flags;
+		res[k_realm] = realm;
+		res[k_stage] = stage;
+		res[k_bt_fate_realm] = bt_fate_realm;
+		res[k_bt_fate_ok] = bt_fate_ok;
+	} else {
+		res[k_age] = to_packed_f64(out.age);
+		res[k_flags] = to_packed_u8(out.flags);
+		res[k_realm] = to_packed_i32(out.realm);
+		res[k_stage] = to_packed_i32(out.stage);
+		res[k_bt_fate_realm] = to_packed_i32(out.bt_fate_realm);
+		res[k_bt_fate_ok] = to_packed_u8(out.bt_fate_ok);
+	}
 
-	res["fade_slots"] = to_packed_i32(out.fade_slots);
-	res["death_slots"] = to_packed_i32(out.death_slots);
-	res["waning_slots"] = to_packed_i32(out.waning_slots);
-	res["waning_new_bit"] = to_packed_u8(out.waning_new_bit);
-	res["waning_lifespan"] = to_packed_f64(out.waning_lifespan);
-	res["beast_orphan_slots"] = to_packed_i32(out.beast_orphan_slots);
-	res["new_bt_fate_slots"] = to_packed_i32(out.new_bt_fate_slots);
-	res["new_bt_fate_realm"] = to_packed_i32(out.new_bt_fate_realm);
-	res["new_bt_fate_ok"] = to_packed_u8(out.new_bt_fate_ok);
-	res["new_bt_fate_authored"] = to_packed_u8(out.new_bt_fate_authored);
-	res["stage_up_slots"] = to_packed_i32(out.stage_up_slots);
-	res["breakthrough_slots"] = to_packed_i32(out.breakthrough_slots);
-	res["sparse_ops"] = to_packed_i32(out.sparse_ops);
+	res[k_fade_slots] = to_packed_i32(out.fade_slots);
+	res[k_death_slots] = to_packed_i32(out.death_slots);
+	res[k_waning_slots] = to_packed_i32(out.waning_slots);
+	res[k_waning_new_bit] = to_packed_u8(out.waning_new_bit);
+	res[k_waning_lifespan] = to_packed_f64(out.waning_lifespan);
+	res[k_beast_orphan_slots] = to_packed_i32(out.beast_orphan_slots);
+	res[k_new_bt_fate_slots] = to_packed_i32(out.new_bt_fate_slots);
+	res[k_new_bt_fate_realm] = to_packed_i32(out.new_bt_fate_realm);
+	res[k_new_bt_fate_ok] = to_packed_u8(out.new_bt_fate_ok);
+	res[k_new_bt_fate_authored] = to_packed_u8(out.new_bt_fate_authored);
+	res[k_stage_up_slots] = to_packed_i32(out.stage_up_slots);
+	res[k_breakthrough_slots] = to_packed_i32(out.breakthrough_slots);
+	res[k_sparse_ops] = to_packed_i32(out.sparse_ops);
 
-	res["soa_slot"] = to_packed_i32(out.soa_slot);
-	res["soa_rl"] = to_packed_i32(out.soa_rl);
-	res["soa_sect"] = to_packed_i32(out.soa_sect);
-	res["soa_reg"] = to_packed_i32(out.soa_reg);
-	res["soa_s5"] = to_packed_i32(out.soa_s5);
-	res["soa_r5"] = to_packed_i32(out.soa_r5);
-	res["loose_slots"] = to_packed_i32(out.loose_slots);
-	res["beast_slots"] = to_packed_i32(out.beast_slots);
-	res["fam_eligible_slots"] = to_packed_i32(out.fam_eligible_slots);
-	res["fam_child_slots"] = to_packed_i32(out.fam_child_slots);
-	res["fam_parent_slots"] = to_packed_i32(out.fam_parent_slots);
-	res["reg_heads_flat"] = to_packed_i32(out.reg_heads_flat);
-	res["reg_np_heads_flat"] = to_packed_i32(out.reg_np_heads_flat);
-	res["reg_pop_flat"] = to_packed_i32(out.reg_pop_flat);
-	res["sect_heads_flat"] = to_packed_i32(out.sect_heads_flat);
-	res["cultivators"] = out.cultivators;
-	res["living_ht"] = out.out_living_ht;
-	res["out_rng_state"] = static_cast<int64_t>(out.out_rng_state);
-	res["resume_idx"] = out.resume_idx;
+	res[k_soa_slot] = to_packed_i32(out.soa_slot);
+	res[k_soa_rl] = to_packed_i32(out.soa_rl);
+	res[k_soa_sect] = to_packed_i32(out.soa_sect);
+	res[k_soa_reg] = to_packed_i32(out.soa_reg);
+	res[k_soa_s5] = to_packed_i32(out.soa_s5);
+	res[k_soa_r5] = to_packed_i32(out.soa_r5);
+	res[k_loose_slots] = to_packed_i32(out.loose_slots);
+	res[k_beast_slots] = to_packed_i32(out.beast_slots);
+	res[k_fam_eligible_slots] = to_packed_i32(out.fam_eligible_slots);
+	res[k_fam_child_slots] = to_packed_i32(out.fam_child_slots);
+	res[k_fam_parent_slots] = to_packed_i32(out.fam_parent_slots);
+	res[k_reg_heads_flat] = to_packed_i32(out.reg_heads_flat);
+	res[k_reg_np_heads_flat] = to_packed_i32(out.reg_np_heads_flat);
+	res[k_reg_pop_flat] = to_packed_i32(out.reg_pop_flat);
+	res[k_sect_heads_flat] = to_packed_i32(out.sect_heads_flat);
+	res[k_cultivators] = out.cultivators;
+	res[k_living_ht] = out.out_living_ht;
+	res[k_out_rng_state] = static_cast<int64_t>(out.out_rng_state);
+	res[k_resume_idx] = out.resume_idx;
 	return res;
+}
+
+Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
+	return wc_step_s2_people_batch_impl(params, nullptr, s2_busy, s2_out);
+}
+
+Dictionary WorldSimCore::step_s2_people_batch_inplace(const Dictionary &params, Dictionary io_bufs) {
+	return wc_step_s2_people_batch_impl(params, &io_bufs, s2_busy, s2_out);
 }
 
 Dictionary WorldSimCore::recompute_talent_place(const Dictionary &params) {
@@ -9075,6 +9268,15 @@ void WorldSimCore::_bind_methods() {
 	ClassDB::bind_method(
 			D_METHOD("arc_stage_commit_native", "params"),
 			&WorldSimCore::arc_stage_commit_native);
+	ClassDB::bind_method(
+			D_METHOD("step_s2_people_batch_inplace", "params", "io_bufs"),
+			&WorldSimCore::step_s2_people_batch_inplace);
+	ClassDB::bind_method(
+			D_METHOD("count_s2_living_realms", "living_slots", "flags", "realm"),
+			&WorldSimCore::count_s2_living_realms);
+	ClassDB::bind_method(
+			D_METHOD("scan_rating_refresh_fast", "living_recs", "ratings_tbl", "items_tbl", "people_tbl", "data_version", "max_realm", "season_key", "now_season", "spy", "natal_sig_step", "sig_fp_cache"),
+			&WorldSimCore::scan_rating_refresh_fast);
 }
 
 String WorldSimCore::validate_db_dict(
@@ -10300,11 +10502,13 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 		const String &player_id,
 		int32_t keep_years,
 		int32_t agency_keep_years) {
-	const Variant k_year(String("year")), k_type(String("type")), k_data(String("data"));
-	const Variant k_people(String("people")), k_news(String("news")), k_lethal(String("lethal")), k_upset(String("upset"));
-	const Variant k_chronicle(String("chronicle")), k_secret(String("secret")), k_divine(String("divine"));
-	const Variant k_tier(String("tier")), k_id(String("id")), k_milestone(String("milestone")), k_milestone_id(String("milestone_id")), k_fact(String("fact"));
-	const Variant k_empty(String(""));
+	static const Variant k_year(String("year")), k_type(String("type")), k_data(String("data"));
+	static const Variant k_people(String("people")), k_news(String("news")), k_lethal(String("lethal")), k_upset(String("upset"));
+	static const Variant k_chronicle(String("chronicle")), k_secret(String("secret")), k_divine(String("divine"));
+	static const Variant k_tier(String("tier")), k_id(String("id")), k_milestone(String("milestone")), k_milestone_id(String("milestone_id")), k_fact(String("fact"));
+	static const Variant k_empty(String(""));
+	static const String s_ms_intent("milestone_intent"), s_coloc_duel("coloc_duel"), s_npc_agency("npc_agency");
+	static const String s_tie_end("tie_end"), s_npc_event("npc_event");
 	enum EvPruneBits : uint16_t {
 		EP_NON_TIE_CAUSE = 1u << 0,
 		EP_LETHAL_TIE_CAUSE = 1u << 1,
@@ -10314,62 +10518,62 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 		EP_EXPIRED_TICK = 1u << 5,
 		EP_PROTECTED = 1u << 6,
 	};
-	static const std::unordered_map<std::string, uint16_t> s_ev_bits = {
-		{ "milestone_intent", EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "milestone_outcome", EP_NON_TIE_CAUSE | EP_SHORT_LIFE | EP_FAST_AGENCY },
-		{ "trait_shift", EP_NON_TIE_CAUSE | EP_SHORT_LIFE | EP_FAST_AGENCY },
-		{ "lineage_founded", EP_NON_TIE_CAUSE | EP_SHORT_LIFE | EP_FAST_AGENCY },
-		{ "tick_item_decay", EP_NON_TIE_CAUSE | EP_FAST_AGENCY | EP_EXPIRED_TICK },
-		{ "sect_works", EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "province_blight", EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "province_raid", EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "province_beast_tide", EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "tick_duel_kill", EP_LETHAL_TIE_CAUSE | EP_EXPIRED_TICK },
-		{ "tick_death", EP_LETHAL_TIE_CAUSE | EP_EXPIRED_TICK },
-		{ "npc_agency_death", EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "arc_duel", EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "arc_climax", EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "arc_resolved", EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
-		{ "npc_agency", EP_FAST_AGENCY },
-		{ "arc_seeded", EP_FAST_AGENCY },
-		{ "arc_stage", EP_FAST_AGENCY },
-		{ "arc_stage_advance", EP_FAST_AGENCY },
-		{ "arc_aborted", EP_FAST_AGENCY },
-		{ "arc_fallback", EP_FAST_AGENCY },
-		{ "arc_fallback_resolved", EP_FAST_AGENCY },
-		{ "coloc_duel", EP_FAST_AGENCY },
-		{ "tie_formed", EP_FAST_AGENCY },
-		{ "tie_end", EP_FAST_AGENCY | EP_EXPIRING_NEWS },
-		{ "npc_event", EP_FAST_AGENCY | EP_EXPIRING_NEWS },
-		{ "auction_announced", EP_EXPIRING_NEWS },
-		{ "auction_settled", EP_EXPIRING_NEWS },
-		{ "sect_feud", EP_EXPIRING_NEWS },
-		{ "sect_pact", EP_EXPIRING_NEWS },
-		{ "sect_treaty_signed", EP_EXPIRING_NEWS },
-		{ "sect_war_battle", EP_EXPIRING_NEWS },
-		{ "tick_duel", EP_EXPIRED_TICK },
-		{ "tick_npc_marriage", EP_EXPIRED_TICK },
-		{ "realm_breakthrough", EP_PROTECTED },
-		{ "tribulation", EP_PROTECTED },
-		{ "codex_milestone", EP_PROTECTED },
-		{ "sect_founded", EP_PROTECTED },
-		{ "sect_fallen", EP_PROTECTED },
-		{ "sect_shattered", EP_PROTECTED },
-		{ "npc_dao_way", EP_PROTECTED },
-		{ "dao_glimpse", EP_PROTECTED },
-		{ "dao_capstone", EP_PROTECTED },
-		{ "dynamic_era_shift", EP_PROTECTED },
-		{ "great_power_shift", EP_PROTECTED },
-		{ "ruin_formed", EP_PROTECTED },
-		{ "era_dao_congress", EP_PROTECTED },
-		{ "era_apex_cultivator", EP_PROTECTED },
-		{ "era_spirit_vein_surge", EP_PROTECTED },
-		{ "era_frontier_omen", EP_PROTECTED },
-		{ "cast_life", EP_PROTECTED },
-		{ "cast_arrival", EP_PROTECTED },
-		{ "chronicle", EP_PROTECTED },
-		{ "hidden", EP_PROTECTED },
-		{ "divine_intervention", EP_PROTECTED },
+	static const std::unordered_map<String, uint16_t, GodotStringHash> s_ev_bits = {
+		{ String("milestone_intent"), EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("milestone_outcome"), EP_NON_TIE_CAUSE | EP_SHORT_LIFE | EP_FAST_AGENCY },
+		{ String("trait_shift"), EP_NON_TIE_CAUSE | EP_SHORT_LIFE | EP_FAST_AGENCY },
+		{ String("lineage_founded"), EP_NON_TIE_CAUSE | EP_SHORT_LIFE | EP_FAST_AGENCY },
+		{ String("tick_item_decay"), EP_NON_TIE_CAUSE | EP_FAST_AGENCY | EP_EXPIRED_TICK },
+		{ String("sect_works"), EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("province_blight"), EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("province_raid"), EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("province_beast_tide"), EP_NON_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("tick_duel_kill"), EP_LETHAL_TIE_CAUSE | EP_EXPIRED_TICK },
+		{ String("tick_death"), EP_LETHAL_TIE_CAUSE | EP_EXPIRED_TICK },
+		{ String("npc_agency_death"), EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("arc_duel"), EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("arc_climax"), EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("arc_resolved"), EP_LETHAL_TIE_CAUSE | EP_FAST_AGENCY },
+		{ String("npc_agency"), EP_FAST_AGENCY },
+		{ String("arc_seeded"), EP_FAST_AGENCY },
+		{ String("arc_stage"), EP_FAST_AGENCY },
+		{ String("arc_stage_advance"), EP_FAST_AGENCY },
+		{ String("arc_aborted"), EP_FAST_AGENCY },
+		{ String("arc_fallback"), EP_FAST_AGENCY },
+		{ String("arc_fallback_resolved"), EP_FAST_AGENCY },
+		{ String("coloc_duel"), EP_FAST_AGENCY },
+		{ String("tie_formed"), EP_FAST_AGENCY },
+		{ String("tie_end"), EP_FAST_AGENCY | EP_EXPIRING_NEWS },
+		{ String("npc_event"), EP_FAST_AGENCY | EP_EXPIRING_NEWS },
+		{ String("auction_announced"), EP_EXPIRING_NEWS },
+		{ String("auction_settled"), EP_EXPIRING_NEWS },
+		{ String("sect_feud"), EP_EXPIRING_NEWS },
+		{ String("sect_pact"), EP_EXPIRING_NEWS },
+		{ String("sect_treaty_signed"), EP_EXPIRING_NEWS },
+		{ String("sect_war_battle"), EP_EXPIRING_NEWS },
+		{ String("tick_duel"), EP_EXPIRED_TICK },
+		{ String("tick_npc_marriage"), EP_EXPIRED_TICK },
+		{ String("realm_breakthrough"), EP_PROTECTED },
+		{ String("tribulation"), EP_PROTECTED },
+		{ String("codex_milestone"), EP_PROTECTED },
+		{ String("sect_founded"), EP_PROTECTED },
+		{ String("sect_fallen"), EP_PROTECTED },
+		{ String("sect_shattered"), EP_PROTECTED },
+		{ String("npc_dao_way"), EP_PROTECTED },
+		{ String("dao_glimpse"), EP_PROTECTED },
+		{ String("dao_capstone"), EP_PROTECTED },
+		{ String("dynamic_era_shift"), EP_PROTECTED },
+		{ String("great_power_shift"), EP_PROTECTED },
+		{ String("ruin_formed"), EP_PROTECTED },
+		{ String("era_dao_congress"), EP_PROTECTED },
+		{ String("era_apex_cultivator"), EP_PROTECTED },
+		{ String("era_spirit_vein_surge"), EP_PROTECTED },
+		{ String("era_frontier_omen"), EP_PROTECTED },
+		{ String("cast_life"), EP_PROTECTED },
+		{ String("cast_arrival"), EP_PROTECTED },
+		{ String("chronicle"), EP_PROTECTED },
+		{ String("hidden"), EP_PROTECTED },
+		{ String("divine_intervention"), EP_PROTECTED },
 	};
 
 	const Variant nil;
@@ -10406,8 +10610,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 		}
 		const Variant ev_type_v = ev.get(k_type, k_empty);
 		const String ev_type_g = (ev_type_v.get_type() == Variant::STRING) ? static_cast<String>(ev_type_v) : String(ev_type_v);
-		const std::string ev_type(ev_type_g.utf8().get_data());
-		const auto bt_it = s_ev_bits.find(ev_type);
+		const auto bt_it = s_ev_bits.find(ev_type_g);
 		const uint16_t ev_bits = (bt_it != s_ev_bits.end()) ? bt_it->second : uint16_t{ 0u };
 
 		bool is_fast_ag = false;
@@ -10415,7 +10618,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 		bool has_data = false;
 		Dictionary data;
 
-		if (ev_type == "milestone_intent") {
+		if (ev_type_g == s_ms_intent) {
 			if (ev_year >= intent_cutoff_year) {
 				continue;
 			}
@@ -10425,7 +10628,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 				continue;
 			}
 			is_fast_ag = true;
-		} else if (ev_type == "coloc_duel") {
+		} else if (ev_type_g == s_coloc_duel) {
 			if (ev_year >= routine_duel_cutoff_year) {
 				continue;
 			}
@@ -10443,7 +10646,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 			} else {
 				is_routine_nonlethal_duel = true;
 			}
-		} else if (ev_type == "npc_agency") {
+		} else if (ev_type_g == s_npc_agency) {
 			if (ev_year >= routine_duel_cutoff_year) {
 				continue;
 			}
@@ -10483,7 +10686,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 			if (news_v.get_type() != Variant::NIL && (news_v.get_type() != Variant::BOOL || static_cast<bool>(news_v))) {
 				bool is_immortal_news = wc_is_truthy(news_v);
 				if (is_immortal_news) {
-					if (ev_type == "tie_end") {
+					if (ev_type_g == s_tie_end) {
 						if (keep_years > 0 && ev_year < cutoff_year) {
 							is_immortal_news = false;
 						} else if (news_v.get_type() == Variant::STRING) {
@@ -10494,7 +10697,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 								is_immortal_news = false;
 							}
 						}
-					} else if (ev_type == "npc_event") {
+					} else if (ev_type_g == s_npc_event) {
 						const int32_t npc_ev_cutoff = (keep_years > 0) ? (year - ((keep_years < eff_agency_keep) ? keep_years : eff_agency_keep)) : agency_cutoff_year;
 						if (ev_year < npc_ev_cutoff) {
 							is_immortal_news = false;
@@ -10541,7 +10744,7 @@ Dictionary WorldSimCore::scan_prune_old_events_candidates(
 		}
 
 		if (!has_full_tie_cause_candidate && (ev_bits & EP_NON_TIE_CAUSE) == 0u) {
-			if ((ev_bits & EP_LETHAL_TIE_CAUSE) != 0u || (ev_type == "coloc_duel" && !is_routine_nonlethal_duel)) {
+			if ((ev_bits & EP_LETHAL_TIE_CAUSE) != 0u || (ev_type_g == s_coloc_duel && !is_routine_nonlethal_duel)) {
 				has_full_tie_cause_candidate = true;
 			} else {
 				routine_duel_cands.append(ev);
@@ -11576,9 +11779,11 @@ inline bool wc_is_life_ledger_eligible(const Dictionary &rec) {
 }
 
 inline int32_t wc_life_ledger_priority(const String &kind_s) {
-	if (kind_s == String("relic_forged") || kind_s == String("lineage_founded") || kind_s == String("death")) return 10;
+	if (kind_s == String("marriage") || kind_s == String("widowed") || kind_s == String("divorced") ||
+			kind_s == String("forged_art") || kind_s == String("relic_forged") ||
+			kind_s == String("lineage_founded") || kind_s == String("death")) return 10;
 	if (kind_s == String("arc_climax") || kind_s == String("relic_claimed")) return 9;
-	if (kind_s == String("breakthrough") || kind_s == String("marriage") || kind_s == String("widowed") || kind_s == String("betrayal") || kind_s == String("great_war")) return 8;
+	if (kind_s == String("breakthrough") || kind_s == String("betrayal") || kind_s == String("great_war")) return 8;
 	if (kind_s == String("sect_elder") || kind_s == String("sect_defect")) return 7;
 	if (kind_s == String("sworn_bond") || kind_s == String("milestone_climax")) return 6;
 	if (kind_s == String("sect_join")) return 5;
@@ -11639,14 +11844,19 @@ inline bool wc_append_life_ledger_in_place(
 		Dictionary e = static_cast<Dictionary>(re);
 		if (String(e.get(k_kind, k_empty)) != kind_s) continue;
 		if (!ev_id_s.is_empty() && String(e.get(k_ev_id, k_empty)) == ev_id_s) return false;
-		// Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse.
-		if (kind_s == String("marriage")) {
+		// Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse
+		// unless explicitly tagged `"rekindled"` (Cycle 9 #3a).
+		if (kind_s == String("marriage") && detail_s != String("rekindled")) {
 			const String ex_oid = String(e.get(k_other_id, k_empty)).strip_edges();
 			if (!other_id_s.is_empty() && ex_oid == other_id_s) return false;
 			if (other_id_s.is_empty() && ex_oid.is_empty() && !other_name_s.is_empty() &&
 					String(e.get(k_other_name, k_empty)).strip_edges() == other_name_s) {
 				return false;
 			}
+		}
+		if ((kind_s == String("widowed") || kind_s == String("divorced")) && !other_id_s.is_empty()) {
+			const String ex_oid = String(e.get(k_other_id, k_empty)).strip_edges();
+			if (ex_oid == other_id_s) return false;
 		}
 		const bool same_ys = (static_cast<int32_t>(static_cast<int64_t>(e.get(k_y, -99999))) == y_val &&
 				static_cast<int32_t>(static_cast<int64_t>(e.get(k_sn, -1))) == sn_c);
@@ -11694,6 +11904,9 @@ inline bool wc_append_life_ledger_in_place(
 			const String ek = String(ed_i.get(k_kind, k_empty));
 			int32_t pr = wc_life_ledger_priority(ek);
 			if (pr <= 0) pr = 5;
+			if (ek == String("marriage") || ek == String("widowed") || ek == String("divorced") || ek == String("death")) {
+				pr += 100;
+			}
 			int32_t gap_pen = 0;
 			if (i > 0 && i + 1 < cur_sz && ledger[i - 1].get_type() == Variant::DICTIONARY && ledger[i + 1].get_type() == Variant::DICTIONARY) {
 				const int32_t prev_y = static_cast<int32_t>(static_cast<Dictionary>(ledger[i - 1]).get(k_y, 0));
@@ -11724,18 +11937,20 @@ inline String wc_memory_to_ledger_kind(const Variant &clean_kind) {
 	static const Variant m0(String("realm_breakthrough")), m1(String("usurped_elder")), m2(String("dao_lu_bond"));
 	static const Variant m3(String("betrayal")), m4(String("arc_climax")), m5(String("forged_relic")), m6(String("forged_art"));
 	static const Variant m7(String("relic_claim")), m8(String("founded_clan")), m9(String("sect_fall"));
-	static const Variant m10(String("ruin_pilgrimage")), m11(String("took_protege")), m12(String("seclusion_insight")), m13(String("tribulation_scar")), m14(String("widowed"));
+	static const Variant m10(String("ruin_pilgrimage")), m11(String("took_protege")), m12(String("seclusion_insight")), m13(String("tribulation_scar")), m14(String("widowed")), m15(String("divorced"));
 	if (clean_kind == m0) return String("breakthrough");
 	if (clean_kind == m1) return String("sect_elder");
 	if (clean_kind == m2) return String("marriage");
 	if (clean_kind == m3) return String("betrayal");
 	if (clean_kind == m4) return String("arc_climax");
-	if (clean_kind == m5 || clean_kind == m6) return String("relic_forged");
+	if (clean_kind == m5) return String("relic_forged");
+	if (clean_kind == m6) return String("forged_art");
 	if (clean_kind == m7) return String("relic_claimed");
 	if (clean_kind == m8) return String("lineage_founded");
 	if (clean_kind == m9) return String("great_war");
 	if (clean_kind == m10 || clean_kind == m11 || clean_kind == m12 || clean_kind == m13) return String("milestone_climax");
 	if (clean_kind == m14) return String("widowed");
+	if (clean_kind == m15) return String("divorced");
 	return String();
 }
 
@@ -11968,7 +12183,7 @@ inline int32_t wc_memory_salience_weight(const Dictionary &m) {
 			mk == String("arc_climax") || mk == String("realm_breakthrough") || mk == String("relic_claim")) {
 		return 100;
 	}
-	if (mk == String("betrayal") || mk == String("dao_lu_bond") || mk == String("widowed") || mk == String("took_protege")) {
+	if (mk == String("betrayal") || mk == String("dao_lu_bond") || mk == String("widowed") || mk == String("divorced") || mk == String("took_protege")) {
 		return 60;
 	}
 	const Variant mp_v = m.get(k_params, nil);
@@ -14299,7 +14514,11 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 				if (!active_ms.has(apid_v)) continue;
 				const Variant apv = people_tbl.get(apid_v, nil);
 				if (apv.get_type() == Variant::DICTIONARY) {
-					const Variant aag_v = static_cast<Dictionary>(apv).get(k_agent, nil);
+					const Dictionary ap = static_cast<Dictionary>(apv);
+					if (wc_is_special_cast(ap) && wc_cast_quiet_seasons_known_cast(ap, season_abs) >= 72) {
+						continue;
+					}
+					const Variant aag_v = ap.get(k_agent, nil);
 					if (aag_v.get_type() == Variant::DICTIONARY) {
 						Dictionary aag = static_cast<Dictionary>(aag_v);
 						if (aag.has(k_milestone)) {
@@ -14410,13 +14629,15 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 					Dictionary mag = static_cast<Dictionary>(mag_v);
 					const Variant maid = mag.get(k_arc_id, k_empty);
 					if (maid.get_type() == Variant::STRING && !static_cast<String>(maid).is_empty()) {
-						if (mag.has(k_milestone)) {
-							mag.erase(k_milestone);
-							++yielded_n;
+						if (!(wc_is_special_cast(mp) && wc_cast_quiet_seasons_known_cast(mp, season_abs) >= 72)) {
+							if (mag.has(k_milestone)) {
+								mag.erase(k_milestone);
+								++yielded_n;
+							}
+							active_ms.erase(mpid_v);
+							cur_ready[mpid_v] = true;
+							continue;
 						}
-						active_ms.erase(mpid_v);
-						cur_ready[mpid_v] = true;
-						continue;
 					}
 					const Variant m_dict_v = mag.get(k_milestone, nil);
 					if (m_dict_v.get_type() != Variant::DICTIONARY || static_cast<Dictionary>(m_dict_v).is_empty()) {
@@ -14524,6 +14745,19 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 							(ag_af_ev[sl_p] & wc::AG_AF_HAS_ARC_ID) != 0u) {
 						// Clear packed anchor so post-arc evaluation re-reads fresh lull_anchor_season!
 						cur_ready[rpid_v] = make_ready_val(sl_p, tbits);
+						if ((fl_cur & wc::PPL_FLAG_IS_CAST) != 0u) {
+							const int32_t cached_ls_a = (cast_ll_cache_p != nullptr) ? cast_ll_cache_p[sl_p] : 0;
+							if (cached_ls_a == 0 || (season_abs - cached_ls_a) >= 72) {
+								const Variant rpv_sc_a = slot_recs_ev[sl_p];
+								if (rpv_sc_a.get_type() == Variant::DICTIONARY) {
+									const int32_t last_ls_a = wc_cast_last_ledger_season_known_cast(static_cast<Dictionary>(rpv_sc_a));
+									if (cast_ll_cache_p != nullptr) cast_ll_cache_p[sl_p] = last_ls_a;
+									if (season_abs - last_ls_a >= 72) {
+										to_launch_vec.push_back(static_cast<String>(rpid_v));
+									}
+								}
+							}
+						}
 						continue;
 					}
 					const int32_t anchor_f = static_cast<int32_t>(static_cast<int64_t>(anc_u) - 1000000LL);
@@ -14616,6 +14850,9 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 			if (use_soa && soa_sl >= 0 && rval_v.get_type() != Variant::INT) {
 				cur_ready[rpid_v] = make_ready_val(soa_sl, tbits);
 			}
+			if (wc_is_special_cast(rp) && wc_cast_quiet_seasons_known_cast(rp, season_abs) >= 72) {
+				to_launch_vec.push_back(static_cast<String>(rpid_v));
+			}
 			continue;
 		}
 		if ((tbits & 8) == 0 && structural_tier01(rp, rpid_v) > 1) {
@@ -14643,6 +14880,9 @@ Dictionary WorldSimCore::milestone_eval_ready_bucket(const Dictionary &params) {
 		if (aid_v.get_type() == Variant::STRING && !static_cast<String>(aid_v).is_empty()) {
 			if (use_soa && soa_sl >= 0 && rval_v.get_type() != Variant::INT) {
 				cur_ready[rpid_v] = make_ready_val(soa_sl, tbits);
+			}
+			if (wc_is_special_cast(rp) && wc_cast_quiet_seasons_known_cast(rp, season_abs) >= 72) {
+				to_launch_vec.push_back(static_cast<String>(rpid_v));
 			}
 			continue;
 		}
@@ -15739,7 +15979,9 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 
 		static const Variant k_ms_forged(String("milestone_forged")), k_ms_forged_cnt(String("milestone_forged_count"));
 		static const Variant k_ms_forged_parts(String("milestone_forged_parts")), k_dao_lin(String("dao_lineage_id"));
+		static const Variant k_sig_creation_kind(String("signature_creation_kind"));
 		static const Variant k_sig_forged_id(String("signature_forged_item_id")), k_sig_forged_name(String("signature_forged_item_name"));
+		static const Variant k_tu_vi(String("tu_vi")), k_barrier_progress(String("barrier_progress")), v_partial_insight(String("partial_insight"));
 		static const Variant k_item_id_r(String("item_id")), k_item_name_r(String("item_name")), k_item_r(String("item")), k_ms_kind_r(String("milestone_kind"));
 		static const Variant k_dyn_cnt(String("dynamic_techniques_count")), k_lt(String("linh_thach"));
 		static const Variant k_p(String("p")), k_c(String("c")), k_s(String("s")), k_k(String("k")), k_surname(String("surname"));
@@ -15887,6 +16129,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 			Variant mem_kind = v_secl_ins;
 			Variant outcome_tag = v_secl_ins;
 			Variant creation_kind_v = k_empty;
+			Variant barrier_progress_v = k_empty;
 			Dictionary name_parts;
 			Dictionary lineage_parts;
 			String lineage_id_s;
@@ -15912,6 +16155,11 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 					if (new_cb < 0.0) new_cb = 0.0;
 					if (new_cb > cult_cap) new_cb = cult_cap;
 					write_cb = true;
+					const int32_t rl_m4_s = (rl < 4) ? rl : 4;
+					const double tv_gain = 25.0 * std::pow(2.5, static_cast<double>(rl_m4_s));
+					p[k_tu_vi] = var_to_f64(p.get(k_tu_vi, nil), 0.0) + tv_gain;
+					s2_dirty_pids.append(pid);
+					barrier_progress_v = v_partial_insight;
 					mem_kind = v_secl_ins;
 					outcome_tag = v_secl_ins;
 					trait_tr = "seclusion_trial";
@@ -16002,6 +16250,7 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 				p[k_ms_forged] = true;
 				p[k_ms_forged_cnt] = forged_cnt_f + 1;
 				p[k_ms_forged_parts] = name_parts.duplicate(false);
+				p[k_sig_creation_kind] = creation_kind_v;
 				p[k_sig_forged_id] = Variant(forged_item_id_s);
 				p[k_sig_forged_name] = Variant(forged_item_name_s);
 				const String own_lin = static_cast<String>(p.get(k_dao_lin, k_empty)).strip_edges();
@@ -16676,6 +16925,9 @@ Dictionary WorldSimCore::milestone_commit_events_batch(const Dictionary &params)
 			if (creation_kind_v != k_empty) {
 				out_slots[k_creation_kind] = creation_kind_v;
 			}
+			if (barrier_progress_v != k_empty) {
+				out_slots[k_barrier_progress] = barrier_progress_v;
+			}
 			if (!name_parts.is_empty()) {
 				out_slots[k_name_parts] = name_parts;
 			}
@@ -16985,21 +17237,21 @@ Dictionary WorldSimCore::filter_prune_event_candidates(
 		const Dictionary &active_arc_ids,
 		const Dictionary &active_arc_event_ids,
 		const Dictionary &obs_watched_ids) {
-	static const std::unordered_set<std::string> fast_or_exp_or_tick = {
-		"npc_agency", "arc_seeded", "arc_stage", "arc_stage_advance", "arc_duel", "arc_climax",
-		"arc_resolved", "arc_aborted", "arc_fallback", "arc_fallback_resolved", "coloc_duel",
-		"npc_agency_death", "tie_formed", "tie_end", "npc_event", "province_blight", "province_raid",
-		"province_beast_tide", "sect_works", "tick_item_decay", "milestone_intent", "milestone_outcome",
-		"trait_shift", "lineage_founded", "auction_announced", "auction_settled",
-		"sect_feud", "sect_pact", "sect_treaty_signed", "sect_war_battle",
-		"tick_death", "tick_duel_kill", "tick_duel", "tick_npc_marriage"
+	static const std::unordered_set<String, GodotStringHash> fast_or_exp_or_tick = {
+		String("npc_agency"), String("arc_seeded"), String("arc_stage"), String("arc_stage_advance"), String("arc_duel"), String("arc_climax"),
+		String("arc_resolved"), String("arc_aborted"), String("arc_fallback"), String("arc_fallback_resolved"), String("coloc_duel"),
+		String("npc_agency_death"), String("tie_formed"), String("tie_end"), String("npc_event"), String("province_blight"), String("province_raid"),
+		String("province_beast_tide"), String("sect_works"), String("tick_item_decay"), String("milestone_intent"), String("milestone_outcome"),
+		String("trait_shift"), String("lineage_founded"), String("auction_announced"), String("auction_settled"),
+		String("sect_feud"), String("sect_pact"), String("sect_treaty_signed"), String("sect_war_battle"),
+		String("tick_death"), String("tick_duel_kill"), String("tick_duel"), String("tick_npc_marriage")
 	};
-	const Variant k_id(String("id")), k_people(String("people")), k_arc_id(String("arc_id")), k_divine(String("divine"));
-	const Variant k_is_player(String("is_player")), k_prior_player(String("prior_player")), k_prior_life(String("prior_life")), k_was_player(String("was_player"));
-	const Variant k_divine_touched(String("divine_touched")), k_has_ms(String("has_ledger_or_biography_milestone"));
-	const Variant k_cast_key(String("cast_key")), k_fixed(String("fixed")), k_met_player(String("met_player")), k_attitude(String("attitude"));
-	const Variant k_obs_w(String("observer_watched")), k_empty(String("")), nil;
-	const Variant actor_dks[6] = {
+	static const Variant k_id(String("id")), k_people(String("people")), k_arc_id(String("arc_id")), k_divine(String("divine"));
+	static const Variant k_is_player(String("is_player")), k_prior_player(String("prior_player")), k_prior_life(String("prior_life")), k_was_player(String("was_player"));
+	static const Variant k_divine_touched(String("divine_touched")), k_has_ms(String("has_ledger_or_biography_milestone"));
+	static const Variant k_cast_key(String("cast_key")), k_fixed(String("fixed")), k_met_player(String("met_player")), k_attitude(String("attitude"));
+	static const Variant k_obs_w(String("observer_watched")), k_empty(String("")), nil;
+	static const Variant actor_dks[6] = {
 		Variant(String("actor_id")), Variant(String("subject_id")), Variant(String("target_id")),
 		Variant(String("lead_a")), Variant(String("lead_b")), Variant(String("person_id"))
 	};
@@ -17019,6 +17271,7 @@ Dictionary WorldSimCore::filter_prune_event_candidates(
 		return rec_v.get_type() == Variant::DICTIONARY && static_cast<bool>(static_cast<Dictionary>(rec_v).get(k_obs_w, false));
 	};
 
+	const String *ct_p = (cand_types.size() >= nc && nc > 0) ? cand_types.ptr() : nullptr;
 	for (int64_t ci = 0; ci < nc; ++ci) {
 		const Dictionary ev = static_cast<Dictionary>(candidates[ci]);
 		const Variant eid_v = ev.get(k_id, k_empty);
@@ -17026,7 +17279,7 @@ Dictionary WorldSimCore::filter_prune_event_candidates(
 		if (static_cast<String>(eid_s).is_empty() || (has_prot_ev && protected_events.has(eid_s))) {
 			continue;
 		}
-		const std::string etype = var_to_std_str(cand_types[ci]);
+		const String &etype = (ct_p != nullptr) ? ct_p[ci] : cand_types[ci];
 		const Dictionary data = static_cast<Dictionary>(cand_datas[ci]);
 		bool exempt = false;
 		if (fast_or_exp_or_tick.find(etype) != fast_or_exp_or_tick.end()) {
@@ -19301,6 +19554,21 @@ Dictionary WorldSimCore::collect_milestone_lookup_cache_cached(
 			}
 		}
 	}
+	if (!live_check_slots.empty()) {
+		auto by_slot_asc = [](const AgencyGodotCache::ProtSlot &a, const AgencyGodotCache::ProtSlot &b) {
+			return a.sl < b.sl;
+		};
+		for (auto &kv : gd_cache.ms_prot_sect_slots) {
+			if (kv.second.size() > 1u) {
+				std::sort(kv.second.begin(), kv.second.end(), by_slot_asc);
+			}
+		}
+		for (auto &kv : gd_cache.ms_prot_loc_slots) {
+			if (kv.second.size() > 1u) {
+				std::sort(kv.second.begin(), kv.second.end(), by_slot_asc);
+			}
+		}
+	}
 	gd_cache.ms_prot_slots_valid = true;
 
 	Dictionary out;
@@ -20139,10 +20407,24 @@ Variant WorldSimCore::arc_stage_commit_native(const Dictionary &params) {
 			}
 			return s_steady;
 		};
+		static const Variant k_cause_key_a(String("cause_key")), k_cause_kind_a(String("cause_kind"));
+		static const Variant vc_blood_feud(String("blood_feud")), vc_relic_claim(String("relic_claim"));
+		static const Variant vc_broken_oath(String("broken_oath")), vc_rivalry(String("rivalry"));
+		static const Variant vc_sect_standing(String("sect_standing")), vc_forbidden_bond(String("forbidden_bond"));
+		Variant cause_k = vc_rivalry;
+		if (fam_id_v == v_blood_v) cause_k = vc_blood_feud;
+		else if (fam_id_v == v_relic_scr || fam_id_v == v_hermit_in) cause_k = vc_relic_claim;
+		else if (fam_id_v == v_mentor_bet) cause_k = vc_broken_oath;
+		else if (fam_id_v == v_prod_riv) cause_k = vc_rivalry;
+		else if (fam_id_v == v_sect_sch || fam_id_v == v_fallen_sr) cause_k = vc_sect_standing;
+		else if (fam_id_v == v_forb_bond) cause_k = vc_forbidden_bond;
+
 		Dictionary slots;
 		slots[k_family] = fam_id_v;
 		slots[k_beat] = std::clamp<int32_t>(stage_num, 1, 4);
 		slots[k_motive] = motive;
+		slots[k_cause_key_a] = cause_k;
+		slots[k_cause_kind_a] = cause_k;
 		slots[k_trait_tag] = lead_primary_trait(protag_rec);
 		slots[k_place_id] = plid_v;
 		slots[k_sect_id] = sect_id;
@@ -20457,6 +20739,407 @@ Variant WorldSimCore::arc_stage_commit_native(const Dictionary &params) {
 	if (!dirty_ag_pids.is_empty()) out["dirty_ag_pids"] = dirty_ag_pids;
 	if (!dirty_mem_pids.is_empty()) out["dirty_mem_pids"] = dirty_mem_pids;
 	if (!fallback_traits.is_empty()) out["fallback_traits"] = fallback_traits;
+	return out;
+}
+
+PackedInt32Array WorldSimCore::count_s2_living_realms(
+		const PackedInt32Array &living_slots,
+		const PackedByteArray &flags,
+		const PackedInt32Array &realm) {
+	PackedInt32Array out;
+	out.resize(6);
+	int32_t *op = out.ptrw();
+	for (int i = 0; i < 6; ++i) {
+		op[i] = 0;
+	}
+	const int64_t n_liv = living_slots.size();
+	const int64_t n_fl = flags.size();
+	const int64_t n_rl = realm.size();
+	if (n_liv <= 0 || n_fl <= 0 || n_rl <= 0) {
+		return out;
+	}
+	const int32_t *ls_p = living_slots.ptr();
+	const uint8_t *fl_p = flags.ptr();
+	const int32_t *rl_p = realm.ptr();
+	int32_t tot = 0, r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0;
+	for (int64_t i = 0; i < n_liv; ++i) {
+		const int32_t sl = ls_p[i];
+		if (sl < 0 || sl >= n_fl || sl >= n_rl) {
+			continue;
+		}
+		if ((fl_p[sl] & 7u) != wc::AG_S2_ALIVE) {
+			continue;
+		}
+		++tot;
+		const int32_t rl = rl_p[sl];
+		if (rl <= 0) {
+			++r0;
+		} else if (rl == 1) {
+			++r1;
+		} else if (rl == 2) {
+			++r2;
+		} else if (rl == 3) {
+			++r3;
+		} else {
+			++r4;
+		}
+	}
+	op[0] = tot;
+	op[1] = r0;
+	op[2] = r1;
+	op[3] = r2;
+	op[4] = r3;
+	op[5] = r4;
+	return out;
+}
+
+Dictionary WorldSimCore::scan_rating_refresh_fast(
+		const Array &living_recs,
+		const Dictionary &ratings_tbl,
+		const Dictionary &items_tbl,
+		const Dictionary &people_tbl,
+		const String &data_version,
+		int32_t max_realm,
+		int32_t season_key,
+		int32_t now_season,
+		double spy,
+		double natal_sig_step,
+		const Dictionary &sig_fp_cache) {
+	static const Variant k_joined_season(String("joined_season")), k_alive(String("alive")), k_id(String("id"));
+	static const Variant k_is_player(String("is_player")), k_realm_index(String("realm_index")), k_stage(String("stage")), k_level(String("level"));
+	static const Variant k_state(String("state")), k_realm(String("realm")), k_version(String("version")), k_sig(String("sig"));
+	static const Variant k_main_tech(String("main_tech")), k_second_tech(String("second_tech"));
+	static const Variant k_natal_item_id(String("natal_item_id")), k_nurtured_id(String("nurtured_id"));
+	static const Variant k_natal_paused(String("natal_paused")), k_natal_base_seasons(String("natal_base_seasons"));
+	static const Variant k_natal_anchor_season(String("natal_anchor_season")), k_natal_seasons(String("natal_seasons")), k_nurture_years(String("nurture_years"));
+	static const Variant k_techniques(String("techniques")), k_layer(String("layer")), k_thien_phu(String("thien_phu")), k_linh_can(String("linh_can"));
+	static const Variant k_aux_tech(String("aux_tech")), k_equip_slots(String("equip_slots")), k_tree_nodes(String("tree_nodes"));
+	static const Variant k_capabilities(String("capabilities")), k_perks(String("perks")), k_equipped(String("equipped"));
+	static const Variant k_diagram(String("diagram")), k_skills(String("skills")), k_ngu_thu(String("ngu_thu"));
+	static const Variant k_beasts(String("beasts")), k_insect_colonies(String("insect_colonies"));
+	static const Variant k_ways_unlocked(String("ways_unlocked")), k_way_nodes_open(String("way_nodes_open"));
+	static const Variant k_avatar_way_id(String("avatar_way_id")), k_dao_do_masteries(String("dao_do_masteries"));
+	static const Variant k_interaction_flags(String("interaction_flags")), k_art_guards(String("art_guards")), k_plain_order(String("plain_order"));
+	static const Variant v_rated(String("rated")), v_stale(String("stale")), k_empty(String("")), nil;
+	static const Variant k_needs_gd(String("needs_gd")), k_miss_fps(String("miss_fps")), k_rated_skips(String("rated_skips"));
+
+	const Variant v_data_ver(data_version);
+	const double eff_spy = (spy >= 1.0) ? spy : 1.0;
+	const double eff_nstep = (natal_sig_step >= 0.01) ? natal_sig_step : 0.01;
+	const int64_t n_liv = living_recs.size();
+
+	Array needs_gd;
+	Array miss_fps;
+	int64_t rated_skips = 0;
+
+	for (int64_t i = 0; i < n_liv; ++i) {
+		const Variant &pv = living_recs[i];
+		if (pv.get_type() != Variant::DICTIONARY) {
+			continue;
+		}
+		const Dictionary p = static_cast<Dictionary>(pv);
+		if (season_key >= 0 && var_to_i32(p.get(k_joined_season, nil), -1) == season_key) {
+			continue;
+		}
+		if (p.get(k_alive, true) != Variant(true)) {
+			needs_gd.append(pv);
+			miss_fps.append(nil);
+			continue;
+		}
+		const Variant id_v = p.get(k_id, k_empty);
+		const Variant r_v = ratings_tbl.get(id_v, nil);
+		if (r_v.get_type() != Variant::DICTIONARY) {
+			needs_gd.append(pv);
+			miss_fps.append(nil);
+			continue;
+		}
+		const Dictionary rec = static_cast<Dictionary>(r_v);
+		if (rec.is_empty()) {
+			needs_gd.append(pv);
+			miss_fps.append(nil);
+			continue;
+		}
+		const Variant st_v = rec.get(k_state, k_empty);
+		int32_t realm_i = var_to_i32(p.get(k_realm_index, nil), 0);
+		if (realm_i < 0) realm_i = 0;
+		if (realm_i > max_realm) realm_i = max_realm;
+		if (var_to_i32(rec.get(k_realm, nil), -1) != realm_i) {
+			needs_gd.append(pv);
+			miss_fps.append(nil);
+			continue;
+		}
+		if (st_v == v_stale) {
+			// Already STALE in same realm while alive: _refresh_person_fast is an exact no-op.
+			continue;
+		}
+		if (st_v != v_rated) {
+			// PROVISIONAL or GONE or unknown: delegate to GDScript.
+			needs_gd.append(pv);
+			miss_fps.append(nil);
+			continue;
+		}
+		if (p.get(k_is_player, false) == Variant(true) || rec.get(k_version, k_empty) != v_data_ver) {
+			needs_gd.append(pv);
+			miss_fps.append(nil);
+			continue;
+		}
+		// Compute exact structural fingerprint mirroring RatingService.build_sig(p) for NPCs.
+		const int32_t raw_realm = var_to_i32(p.get(k_realm_index, nil), 0);
+		const int32_t stage_i = var_to_i32(p.get(k_stage, nil), 0);
+		const int32_t level_i = var_to_i32(p.get(k_level, nil), 0);
+		const Variant main_v = p.get(k_main_tech, k_empty);
+		const String main_s = (main_v.get_type() == Variant::STRING) ? static_cast<String>(main_v) : String(main_v);
+		const Variant sec_v = p.get(k_second_tech, k_empty);
+		const String sec_s = (sec_v.get_type() == Variant::STRING) ? static_cast<String>(sec_v) : String(sec_v);
+		const Variant nat_v = p.get(k_natal_item_id, k_empty);
+		const String nat_id = (nat_v.get_type() == Variant::STRING) ? static_cast<String>(nat_v) : String(nat_v);
+		int64_t nat_code = -1;
+		const Variant raw_caps = p.get(k_capabilities, nil);
+		if (!nat_id.is_empty()) {
+			const bool nat_paused = var_truthy(p.get(k_natal_paused, nil));
+			int32_t nat_bkt = 0;
+			if (!nat_paused) {
+				int32_t eff_s = 0;
+				const int32_t base_s = std::max<int32_t>(0, var_to_i32(p.get(k_natal_base_seasons, nil), 0));
+				const int32_t anchor = var_to_i32(p.get(k_natal_anchor_season, nil), -1);
+				if (anchor >= 0) {
+					bool has_cap3 = false;
+					if (raw_caps.get_type() == Variant::ARRAY) {
+						const Array ca = static_cast<Array>(raw_caps);
+						for (int64_t ci = 0; ci < ca.size(); ++ci) {
+							if (var_to_i32(ca[ci], -1) == 3) {
+								has_cap3 = true;
+								break;
+							}
+						}
+					}
+					const int32_t diff = (now_season > anchor) ? (now_season - anchor) : 0;
+					eff_s = base_s + diff * (has_cap3 ? 2 : 1);
+				} else {
+					const Variant ns_v = p.get(k_natal_seasons, nil);
+					const int32_t ticked = std::max<int32_t>(0, (ns_v.get_type() != Variant::NIL) ? var_to_i32(ns_v, 0) : var_to_i32(p.get(k_nurture_years, nil), 0) * 4);
+					eff_s = (ticked > 0 && base_s == 0) ? ticked : 0;
+				}
+				if (eff_s > 0) {
+					nat_bkt = static_cast<int32_t>(std::floor(std::sqrt(static_cast<double>(eff_s) / eff_spy) / eff_nstep));
+				}
+			}
+			nat_code = (static_cast<int64_t>(nat_bkt) << 1) | (nat_paused ? 1 : 0);
+		}
+		uint64_t fp_h1 = 1469598103ULL;
+		uint64_t fp_h2 = 2166136261ULL;
+		const Variant techs_v = p.get(k_techniques, nil);
+		if (techs_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary td_t = static_cast<Dictionary>(techs_v);
+			const int64_t t_cnt = td_t.size();
+			if (t_cnt > 0) {
+				const Array tks = td_t.keys();
+				const Array tvs = td_t.values();
+				uint64_t t_sum = 0ULL;
+				uint64_t t_xor = 0ULL;
+				for (int64_t ti = 0; ti < t_cnt; ++ti) {
+					const Variant &tv_t = tvs[ti];
+					const int64_t lv_t = (tv_t.get_type() == Variant::DICTIONARY) ? static_cast<int64_t>(var_to_i32(static_cast<Dictionary>(tv_t).get(k_layer, nil), 0)) : 0LL;
+					const Variant &tk_t = tks[ti];
+					const uint64_t kh_t = (tk_t.get_type() == Variant::STRING) ? static_cast<uint64_t>(static_cast<String>(tk_t).hash()) : static_cast<uint64_t>(String(tk_t).hash());
+					t_sum += kh_t * 1000003ULL + static_cast<uint64_t>(lv_t) * 31ULL + 17ULL;
+					t_xor ^= (kh_t ^ (static_cast<uint64_t>(lv_t) * 2654435761ULL));
+				}
+				fp_h1 = fp_h1 * 131ULL + static_cast<uint64_t>(t_cnt) * 17ULL + t_sum;
+				fp_h2 = (fp_h2 * 16777619ULL) ^ t_xor ^ (static_cast<uint64_t>(t_cnt) << 8u);
+			}
+		}
+		auto mix_dict = [&](const Variant &dv, uint64_t tag) {
+			if (dv.get_type() == Variant::DICTIONARY) {
+				const Dictionary d = static_cast<Dictionary>(dv);
+				const uint64_t h = static_cast<uint64_t>(d.hash());
+				fp_h1 = fp_h1 * 131ULL + static_cast<uint64_t>(d.size()) * tag + h;
+				fp_h2 = (fp_h2 * 16777619ULL) ^ h;
+			}
+		};
+		auto mix_arr = [&](const Variant &av, uint64_t tag) {
+			if (av.get_type() == Variant::ARRAY) {
+				const Array a = static_cast<Array>(av);
+				const uint64_t h = static_cast<uint64_t>(a.hash());
+				fp_h1 = fp_h1 * 131ULL + static_cast<uint64_t>(a.size()) * tag + h;
+				fp_h2 = (fp_h2 * 16777619ULL) ^ h;
+			}
+		};
+		mix_dict(p.get(k_thien_phu, nil), 19ULL);
+		mix_dict(p.get(k_linh_can, nil), 23ULL);
+		mix_arr(p.get(k_aux_tech, nil), 29ULL);
+		mix_dict(p.get(k_equip_slots, nil), 31ULL);
+		mix_arr(p.get(k_tree_nodes, nil), 37ULL);
+		mix_arr(raw_caps, 41ULL);
+		mix_arr(p.get(k_perks, nil), 43ULL);
+
+		uint64_t eq_h1 = 0ULL;
+		uint64_t eq_h2 = 0ULL;
+		const Variant raw_eq = p.get(k_equipped, nil);
+		if (raw_eq.get_type() == Variant::ARRAY) {
+			const Array eq_arr = static_cast<Array>(raw_eq);
+			const int64_t eq_n = eq_arr.size();
+			if (eq_n > 0) {
+				const uint64_t h_eq = static_cast<uint64_t>(eq_arr.hash());
+				eq_h1 = static_cast<uint64_t>(eq_n) * 97ULL + h_eq;
+				eq_h2 = h_eq;
+				for (int64_t ei = 0; ei < eq_n; ++ei) {
+					const Variant &eid_v = eq_arr[ei];
+					const Variant it_v = items_tbl.get(eid_v, nil);
+					if (it_v.get_type() == Variant::DICTIONARY) {
+						const Dictionary it_d = static_cast<Dictionary>(it_v);
+						const uint64_t ih = static_cast<uint64_t>(it_d.hash());
+						eq_h1 = eq_h1 * 131ULL + static_cast<uint64_t>(it_d.size()) * 47ULL + ih;
+						eq_h2 = (eq_h2 * 16777619ULL) ^ ih;
+					} else {
+						eq_h1 = eq_h1 * 131ULL + 1ULL;
+						eq_h2 = (eq_h2 * 16777619ULL) ^ 1ULL;
+					}
+				}
+			}
+		}
+
+		uint64_t ex_h = 0ULL;
+		const Variant dg_v = p.get(k_diagram, nil);
+		if (dg_v.get_type() == Variant::DICTIONARY) {
+			const Dictionary dgd = static_cast<Dictionary>(dg_v);
+			if (!dgd.is_empty()) {
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(dgd.size()) * 53ULL + static_cast<uint64_t>(dgd.hash());
+			}
+		}
+		int32_t ngu_thu_f = 0;
+		const Variant sk_v = p.get(k_skills, nil);
+		if (sk_v.get_type() == Variant::DICTIONARY) {
+			const Variant nt_v = static_cast<Dictionary>(sk_v).get(k_ngu_thu, nil);
+			if (nt_v.get_type() == Variant::DICTIONARY) {
+				ngu_thu_f = var_to_i32(static_cast<Dictionary>(nt_v).get(k_level, nil), 0);
+			} else if (nt_v.get_type() == Variant::INT || nt_v.get_type() == Variant::FLOAT) {
+				ngu_thu_f = var_to_i32(nt_v, 0);
+			}
+		}
+		const Variant raw_beasts = p.get(k_beasts, nil);
+		const bool has_beasts = (raw_beasts.get_type() == Variant::ARRAY && !static_cast<Array>(raw_beasts).is_empty());
+		const Variant raw_cols = p.get(k_insect_colonies, nil);
+		const bool has_cols = (raw_cols.get_type() == Variant::ARRAY && !static_cast<Array>(raw_cols).is_empty());
+		if (ngu_thu_f != 0 || has_beasts || has_cols) {
+			ex_h = ex_h * 131ULL + static_cast<uint64_t>(ngu_thu_f) * 59ULL + 7ULL;
+			if (has_beasts) {
+				const Array ba = static_cast<Array>(raw_beasts);
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(ba.size()) * 61ULL + static_cast<uint64_t>(ba.hash());
+				for (int64_t bi = 0; bi < ba.size(); ++bi) {
+					const Variant br_v = people_tbl.get(ba[bi], nil);
+					if (br_v.get_type() == Variant::DICTIONARY) {
+						const Dictionary br_d = static_cast<Dictionary>(br_v);
+						ex_h = ex_h * 131ULL + static_cast<uint64_t>(br_d.size()) * 67ULL + static_cast<uint64_t>(br_d.hash());
+					} else {
+						ex_h = ex_h * 131ULL + 3ULL;
+					}
+				}
+			}
+			if (has_cols) {
+				const Array ca = static_cast<Array>(raw_cols);
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(ca.size()) * 71ULL + static_cast<uint64_t>(ca.hash());
+			}
+		}
+		const Variant raw_wu = p.get(k_ways_unlocked, nil);
+		if (raw_wu.get_type() == Variant::ARRAY) {
+			const Array wa = static_cast<Array>(raw_wu);
+			if (!wa.is_empty()) {
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(wa.size()) * 73ULL + static_cast<uint64_t>(wa.hash());
+			}
+		}
+		const Variant raw_wn = p.get(k_way_nodes_open, nil);
+		if (raw_wn.get_type() == Variant::DICTIONARY) {
+			const Dictionary wnd = static_cast<Dictionary>(raw_wn);
+			if (!wnd.is_empty()) {
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(wnd.size()) * 79ULL + static_cast<uint64_t>(wnd.hash());
+			}
+		}
+		const Variant raw_avw = p.get(k_avatar_way_id, nil);
+		if (raw_avw.get_type() == Variant::STRING) {
+			const String avs = static_cast<String>(raw_avw).strip_edges();
+			if (!avs.is_empty()) {
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(avs.length()) * 83ULL + static_cast<uint64_t>(avs.hash());
+			}
+		}
+		const Variant raw_mast = p.get(k_dao_do_masteries, nil);
+		if (raw_mast.get_type() == Variant::DICTIONARY) {
+			const Dictionary md = static_cast<Dictionary>(raw_mast);
+			if (!md.is_empty()) {
+				ex_h = ex_h * 131ULL + static_cast<uint64_t>(md.size()) * 89ULL + static_cast<uint64_t>(md.hash());
+			}
+		}
+		const Variant raw_if = p.get(k_interaction_flags, nil);
+		if (raw_if.get_type() == Variant::DICTIONARY) {
+			const Dictionary ifd = static_cast<Dictionary>(raw_if);
+			if (!ifd.is_empty()) {
+				const Variant ag_v = ifd.get(k_art_guards, nil);
+				if (ag_v.get_type() == Variant::DICTIONARY) {
+					const Dictionary agd = static_cast<Dictionary>(ag_v);
+					if (!agd.is_empty()) {
+						ex_h = ex_h * 131ULL + static_cast<uint64_t>(agd.size()) * 101ULL + static_cast<uint64_t>(agd.hash());
+					}
+				}
+				const Variant po_v = ifd.get(k_plain_order, nil);
+				if (po_v.get_type() == Variant::ARRAY) {
+					const Array poa = static_cast<Array>(po_v);
+					if (!poa.is_empty()) {
+						ex_h = ex_h * 131ULL + static_cast<uint64_t>(poa.size()) * 103ULL + static_cast<uint64_t>(poa.hash());
+					}
+				}
+			}
+		}
+
+		const Variant rec_sig = rec.get(k_sig, k_empty);
+		const int64_t fp1_i = static_cast<int64_t>(fp_h1);
+		const int64_t fp2_i = static_cast<int64_t>(fp_h2);
+		const int64_t eq1_i = static_cast<int64_t>(eq_h1);
+		const int64_t eq2_i = static_cast<int64_t>(eq_h2);
+		const int64_t exh_i = static_cast<int64_t>(ex_h);
+		const Variant cached_v = sig_fp_cache.get(id_v, nil);
+		if (cached_v.get_type() == Variant::ARRAY) {
+			const Array ca = static_cast<Array>(cached_v);
+			if (ca.size() == 13 &&
+					ca[0] == rec_sig &&
+					static_cast<int64_t>(ca[1]) == static_cast<int64_t>(raw_realm) &&
+					static_cast<int64_t>(ca[2]) == static_cast<int64_t>(stage_i) &&
+					static_cast<int64_t>(ca[3]) == static_cast<int64_t>(level_i) &&
+					static_cast<int64_t>(ca[4]) == fp1_i &&
+					static_cast<int64_t>(ca[5]) == fp2_i &&
+					static_cast<int64_t>(ca[6]) == eq1_i &&
+					static_cast<int64_t>(ca[7]) == eq2_i &&
+					static_cast<int64_t>(ca[8]) == exh_i &&
+					ca[9] == Variant(main_s) &&
+					ca[10] == Variant(sec_s) &&
+					ca[11] == Variant(nat_id) &&
+					static_cast<int64_t>(ca[12]) == nat_code) {
+				++rated_skips;
+				continue;
+			}
+		}
+		Array fp;
+		fp.resize(13);
+		fp[0] = rec_sig;
+		fp[1] = static_cast<int64_t>(raw_realm);
+		fp[2] = static_cast<int64_t>(stage_i);
+		fp[3] = static_cast<int64_t>(level_i);
+		fp[4] = fp1_i;
+		fp[5] = fp2_i;
+		fp[6] = eq1_i;
+		fp[7] = eq2_i;
+		fp[8] = exh_i;
+		fp[9] = main_s;
+		fp[10] = sec_s;
+		fp[11] = nat_id;
+		fp[12] = nat_code;
+		needs_gd.append(pv);
+		miss_fps.append(fp);
+	}
+
+	Dictionary out;
+	out[k_needs_gd] = needs_gd;
+	out[k_miss_fps] = miss_fps;
+	out[k_rated_skips] = rated_skips;
 	return out;
 }
 // =================================================================================================

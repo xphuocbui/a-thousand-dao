@@ -370,6 +370,23 @@ public:
 			const godot::Dictionary &pslot);
 	godot::Dictionary arc_sample_o1_candidates(const godot::Dictionary &params);
 	godot::Variant arc_stage_commit_native(const godot::Dictionary &params);
+	godot::Dictionary step_s2_people_batch_inplace(const godot::Dictionary &params, godot::Dictionary io_bufs);
+	godot::PackedInt32Array count_s2_living_realms(
+			const godot::PackedInt32Array &living_slots,
+			const godot::PackedByteArray &flags,
+			const godot::PackedInt32Array &realm);
+	godot::Dictionary scan_rating_refresh_fast(
+			const godot::Array &living_recs,
+			const godot::Dictionary &ratings_tbl,
+			const godot::Dictionary &items_tbl,
+			const godot::Dictionary &people_tbl,
+			const godot::String &data_version,
+			int32_t max_realm,
+			int32_t season_key,
+			int32_t now_season,
+			double spy,
+			double natal_sig_step,
+			const godot::Dictionary &sig_fp_cache);
 
 protected:
 	static void _bind_methods();

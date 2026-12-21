@@ -472,6 +472,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var news: Array = []
 	var abs_season: int = MapChange.abs_season(year, season, _gd)
 	Ties.set_now(_db, abs_season)
+	_db.set_sim_clock(year, season)
 	var money: MoneyLedger = null
 	if _db.count(WorldEconomy.TABLE) > 0:
 		money = MoneyLedger.new(_db, player)
@@ -704,6 +705,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			inh_idx = nat_s2.inh_idx
 
 	if not ran_native_s2:
+		if not use_native_s2 or str(nat_s2.get("error", "")) != "s2_native_segment_failed":
+			_s2.refresh_season_thermostat()
 		var soa_n: int = 0
 		if use_native_s2 and str(nat_s2.get("error", "")) == "s2_native_segment_failed":
 			_db.flush_all_ages()
@@ -981,7 +984,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					if is_beast:
 						_builds.refresh_power(pid_s)
 					else:
-						_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
+						_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, 0.0, p)
 			elif (
 				realm_index
 				< (
@@ -1027,7 +1030,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					if is_beast:
 						_builds.refresh_power(pid_s)
 					else:
-						_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
+						_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power, 0.0)
 					var bt_eid_gd: String = _demographics.log_event(
 						year,
 						season,
@@ -1113,6 +1116,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			sc_sum += cv
 		if sc_sum > 0:
 			sect_realm_counts[soa_sect_ids[si]] = sc_arr
+	if _db.has_dirty_ages():
+		_db.flush_all_ages()
 	if do_trace:
 		trace.append("S2_people")
 	if do_prof:
@@ -1666,7 +1671,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		prof["S10b_dynamic_ages"] = s10b_us
 		t0 = Time.get_ticks_usec()
 
-	# --- S11: Spring-only dead-stranger compaction, log/auction pruning, and _kids_ix sweep ---
+	# --- S11: Staggered 4-season compaction & pruning (Cycle 9 #10, ADR-0014 Rule 19) ---
+	# Spring (0): dead-stranger stubbing, event pruning, dead-kids sweep, watch-retained snapshot.
+	# Summer (1): dead/unowned mundane item GC.
+	# Autumn (2): living-NPC unequipped item clutter compaction (4-year sharded).
+	# Winter (3): dead cast/history record slimming (4-year sharded) & old auction pruning.
 	last_pruned_events = 0
 	last_compacted_people = 0
 	last_pruned_auctions = 0
@@ -1684,7 +1693,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			past_ties,
 			protected_person_ids,
 			s11_ctx,
-			lost_decay_yrs
+			lost_decay_yrs,
+			false
 		)
 		var agency_keep_years: int = int(cfg.get("npc_agency_keep_years", 10))
 		if _gd != null and _gd.registry != null and _gd.registry.has_file("npc_agency"):
@@ -1703,7 +1713,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			s11_ctx,
 			agency_keep_years
 		)
-		last_pruned_auctions = _Pruning.prune_old_auctions(_gd, _db, abs_season)
 		_db.sweep_dead_kids_index()
 		_record_s11_watch_retained(
 			_db,
@@ -1713,6 +1722,34 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			agency_keep_years,
 			int(cfg.get("retain_full_years", 10))
 		)
+	elif season == 1:
+		var lost_decay_yrs_s1: int = 30
+		if _gd != null and _gd.registry != null and _gd.registry.has_file("items_rarity"):
+			lost_decay_yrs_s1 = maxi(1, int(_gd.file("items_rarity").get("lost_decay_years", 30)))
+		_db.gc_mundane_dead_and_unowned_items(year, lost_decay_yrs_s1)
+	elif season == 2:
+		var clutter_shard: int = posmod(year, _Pruning._S11_SHARD_BUCKETS)
+		_Pruning.compact_living_npc_item_clutter(
+			_db,
+			player_id,
+			_Pruning._LIVING_NPC_UNEQUIPPED_CAP,
+			_Pruning._LIVING_CAST_UNEQUIPPED_CAP,
+			clutter_shard,
+			_Pruning._S11_SHARD_BUCKETS
+		)
+	elif season == 3:
+		_db.ensure_dead_index()
+		var dead_uncomp_sz: int = _db.dead_uncompacted_view().size()
+		var cast_shard: int = posmod(year, _Pruning._S11_SHARD_BUCKETS) if dead_uncomp_sz >= _Pruning._S11_SHARD_MIN_SIZE else -1
+		_Pruning.compact_dead_cast_records(
+			_db,
+			year,
+			maxi(int(cfg.get("retain_full_years", 10)), _Pruning._DEAD_CAST_RETAIN_YEARS),
+			{},
+			cast_shard,
+			_Pruning._S11_SHARD_BUCKETS if cast_shard >= 0 else 1
+		)
+		last_pruned_auctions = _Pruning.prune_old_auctions(_gd, _db, abs_season)
 	if do_trace:
 		trace.append("S11_prune")
 	if do_prof:

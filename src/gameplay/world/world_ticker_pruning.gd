@@ -413,7 +413,8 @@ static func compact_dead_strangers(
 	past_ties: Array,
 	protected_person_ids: Dictionary,
 	s11_ctx: Dictionary = {},
-	lost_decay_years: int = 30
+	lost_decay_years: int = 30,
+	run_subpasses: bool = true
 ) -> int:
 	if retain_full_years <= 0:
 		return 0
@@ -532,25 +533,26 @@ static func compact_dead_strangers(
 	# 4 deterministic annual shard buckets (`posmod(year, 4)`) once tables exceed `_S11_SHARD_MIN_SIZE`,
 	# eliminating late-game Y1380 even-year Spring spikes while preserving 100% Native <-> GDScript parity
 	# and keeping Y1400 saves comfortably below 39 MiB.
-	var cast_shard: int = posmod(year, _S11_SHARD_BUCKETS) if dead_uncompacted.size() >= _S11_SHARD_MIN_SIZE else -1
-	compact_dead_cast_records(
-		db,
-		year,
-		maxi(retain_full_years, _DEAD_CAST_RETAIN_YEARS),
-		s11_ctx,
-		cast_shard,
-		_S11_SHARD_BUCKETS if cast_shard >= 0 else 1
-	)
-	db.gc_mundane_dead_and_unowned_items(year, lost_decay_years)
-	var clutter_shard: int = posmod(year, _S11_SHARD_BUCKETS)
-	compact_living_npc_item_clutter(
-		db,
-		player_id,
-		_LIVING_NPC_UNEQUIPPED_CAP,
-		_LIVING_CAST_UNEQUIPPED_CAP,
-		clutter_shard,
-		_S11_SHARD_BUCKETS
-	)
+	if run_subpasses:
+		var cast_shard: int = posmod(year, _S11_SHARD_BUCKETS) if dead_uncompacted.size() >= _S11_SHARD_MIN_SIZE else -1
+		compact_dead_cast_records(
+			db,
+			year,
+			maxi(retain_full_years, _DEAD_CAST_RETAIN_YEARS),
+			s11_ctx,
+			cast_shard,
+			_S11_SHARD_BUCKETS if cast_shard >= 0 else 1
+		)
+		db.gc_mundane_dead_and_unowned_items(year, lost_decay_years)
+		var clutter_shard: int = posmod(year, _S11_SHARD_BUCKETS)
+		compact_living_npc_item_clutter(
+			db,
+			player_id,
+			_LIVING_NPC_UNEQUIPPED_CAP,
+			_LIVING_CAST_UNEQUIPPED_CAP,
+			clutter_shard,
+			_S11_SHARD_BUCKETS
+		)
 	return compacted_ids.size()
 
 

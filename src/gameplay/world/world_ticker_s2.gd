@@ -36,6 +36,7 @@ var lifespan_frac: float = 0.15
 var s2_econ_by_slot := PackedFloat64Array()
 var s2_saw_econ_dirty: bool = false
 var _in_tick: bool = false
+var _season_tc_mult: float = 1.0
 var _season_kd_mult: float = 1.0
 var _season_na_mult: float = 1.0
 var _season_ht_floor_mult: float = 1.0
@@ -65,12 +66,21 @@ static func ht_breakthrough_dampener(
 	return maxf(floor_v, d6 * pow(0.25, float(living_ht - 6)))
 
 
+## Continuous soft Trúc Cơ (`realm_index == 1`) population thermostat modulating NPC Luyện Khí -> Trúc Cơ
+## breakthrough gate smoothly in `[0.60, 1.75]` around target ~860 living TC cultivators so KD supply never starves.
+static func tc_thermostat_mult(living_tc: int) -> float:
+	if living_tc <= 0:
+		return 1.0
+	return clampf(pow(860.0 / maxf(1.0, float(living_tc)), 2.5), 0.60, 1.75)
+
+
 ## Continuous soft Kết Đan (`realm_index == 2`) population thermostat modulating NPC Trúc Cơ -> Kết Đan
-## breakthrough gate smoothly in `[0.78, 1.25]` around target ~220 living KD cultivators.
+## breakthrough gate smoothly in `[0.25, 2.40]` around target ~225 living KD cultivators so KD holds within
+## `±10%` of 220 across 200y without Y1230 overshoot or multi-checkpoint downward drift (Cycle 9 #7a).
 static func kd_thermostat_mult(living_kd: int) -> float:
 	if living_kd <= 0:
 		return 1.0
-	return clampf(pow(220.0 / maxf(1.0, float(living_kd)), 2.2), 0.45, 1.55)
+	return clampf(pow(225.0 / maxf(1.0, float(living_kd)), 4.5), 0.25, 2.40)
 
 
 ## Continuous soft Nguyên Anh (`realm_index == 3`) population thermostat modulating NPC Kết Đan ->
@@ -91,32 +101,50 @@ static func ht_floor_gate_mult(living_ht: int) -> float:
 	return 1.0
 
 
+## Refreshes the seasonal TC/KD/NA/HT soft breakthrough thermostats (shared by both native & GDScript S2 paths).
+func refresh_season_thermostat() -> void:
+	_refresh_season_thermostat()
+
+
 func _refresh_season_thermostat() -> void:
+	_season_tc_mult = 1.0
 	_season_kd_mult = 1.0
 	_season_na_mult = 1.0
 	_season_ht_floor_mult = 1.0
 	if _db == null:
 		return
 	var living_total: int = 0
+	var living_tc: int = 0
 	var living_kd: int = 0
 	var living_na: int = 0
 	var living_ht: int = 0
-	for raw_p in _db.living_raw():
-		if not (raw_p is Dictionary):
-			continue
-		var p: Dictionary = raw_p as Dictionary
-		if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
-			continue
-		living_total += 1
-		var rl: int = int(p.get("realm_index", 0))
-		if rl == 2:
-			living_kd += 1
-		elif rl == 3:
-			living_na += 1
-		elif rl >= 4:
-			living_ht += 1
+	var nat_counts: PackedInt32Array = _db.count_s2_living_realms()
+	if nat_counts.size() >= 6:
+		living_total = nat_counts[0]
+		living_tc = nat_counts[2]
+		living_kd = nat_counts[3]
+		living_na = nat_counts[4]
+		living_ht = nat_counts[5]
+	else:
+		for raw_p in _db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
+				continue
+			living_total += 1
+			var rl: int = int(p.get("realm_index", 0))
+			if rl == 1:
+				living_tc += 1
+			elif rl == 2:
+				living_kd += 1
+			elif rl == 3:
+				living_na += 1
+			elif rl >= 4:
+				living_ht += 1
 	if living_total < 2000:
 		return
+	_season_tc_mult = tc_thermostat_mult(living_tc)
 	_season_kd_mult = kd_thermostat_mult(living_kd)
 	_season_na_mult = na_thermostat_mult(living_na)
 	_season_ht_floor_mult = ht_floor_gate_mult(living_ht)
@@ -287,9 +315,15 @@ func npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_
 	var gi: int = clampi(realm_index, 0, pe_gate_lo.size() - 1)
 	var lo: float = pe_gate_lo[gi]
 	var hi: float = pe_gate_hi[gi]
-	if gi == 1 and not is_equal_approx(_season_kd_mult, 1.0):
+	if gi == 0 and not is_equal_approx(_season_tc_mult, 1.0):
+		lo = clampf(lo * _season_tc_mult, 0.001, 1.0)
+		hi = clampf(hi * _season_tc_mult, lo, 1.0)
+	elif gi == 1 and not is_equal_approx(_season_kd_mult, 1.0):
 		lo = clampf(lo * _season_kd_mult, 0.001, 1.0)
 		hi = clampf(hi * _season_kd_mult, lo, 1.0)
+	elif gi == 2 and not is_equal_approx(_season_na_mult, 1.0):
+		lo = clampf(lo * _season_na_mult, 0.001, 1.0)
+		hi = clampf(hi * _season_na_mult, lo, 1.0)
 	elif gi == 3 and not is_equal_approx(_season_ht_floor_mult, 1.0):
 		lo = clampf(lo * _season_ht_floor_mult, 0.001, 1.0)
 		hi = clampf(hi * _season_ht_floor_mult, lo, 1.0)
@@ -399,7 +433,7 @@ func _s2_apply_stage_up(sl: int, slot_recs: Array, seed_str: String, abs_season:
 	if bool(p.get("is_beast", false)):
 		_builds.refresh_power(pid_s)
 	else:
-		_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
+		_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, 0.0, p)
 	_db.mark_s2_stage_up_slot(sl, next_st)
 
 
@@ -433,7 +467,7 @@ func _s2_apply_breakthrough(
 	if bool(p.get("is_beast", false)):
 		_builds.refresh_power(pid_s)
 	else:
-		_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
+		_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power, 0.0)
 	var bt_eid: String = _demographics.log_event(
 		year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[new_rl], "realm_index": new_rl}
 	)
@@ -743,12 +777,16 @@ func run_s2_people_native(
 	var eff_pe_gate_lo: PackedFloat64Array = pe_gate_lo
 	var eff_pe_gate_hi: PackedFloat64Array = pe_gate_hi
 	if (
-		(not is_equal_approx(_season_kd_mult, 1.0) and pe_gate_lo.size() > 1)
+		(not is_equal_approx(_season_tc_mult, 1.0) and pe_gate_lo.size() > 0)
+		or (not is_equal_approx(_season_kd_mult, 1.0) and pe_gate_lo.size() > 1)
 		or (not is_equal_approx(_season_na_mult, 1.0) and pe_gate_lo.size() > 2)
 		or (not is_equal_approx(_season_ht_floor_mult, 1.0) and pe_gate_lo.size() > 3)
 	):
 		eff_pe_gate_lo = pe_gate_lo.duplicate()
 		eff_pe_gate_hi = pe_gate_hi.duplicate()
+		if not is_equal_approx(_season_tc_mult, 1.0) and eff_pe_gate_lo.size() > 0:
+			eff_pe_gate_lo[0] = clampf(eff_pe_gate_lo[0] * _season_tc_mult, 0.001, 1.0)
+			eff_pe_gate_hi[0] = clampf(eff_pe_gate_hi[0] * _season_tc_mult, eff_pe_gate_lo[0], 1.0)
 		if not is_equal_approx(_season_kd_mult, 1.0) and eff_pe_gate_lo.size() > 1:
 			eff_pe_gate_lo[1] = clampf(eff_pe_gate_lo[1] * _season_kd_mult, 0.001, 1.0)
 			eff_pe_gate_hi[1] = clampf(eff_pe_gate_hi[1] * _season_kd_mult, eff_pe_gate_lo[1], 1.0)
@@ -803,13 +841,13 @@ func run_s2_people_native(
 		}
 		if mort_mult > 1.0:
 			s2_params["slot_ids"] = _db.slot_ids_view()
-		_db.fill_people_tick_soa_params(s2_params)
 		var res: Dictionary
 		if batch_runner.is_valid():
+			_db.fill_people_tick_soa_params(s2_params)
 			var br_v: Variant = batch_runner.call(s2_params)
 			res = br_v as Dictionary if br_v is Dictionary else {}
 		else:
-			res = _WorldSimBackend.step_s2_people_batch(s2_params)
+			res = _db.run_s2_step_inplace(s2_params)
 		if res.is_empty() or not res.has("resume_idx") or not res.has("age") or not res.has("soa_slot"):
 			if seg_count == 0:
 				return {"ok": false}

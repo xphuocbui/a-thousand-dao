@@ -189,6 +189,16 @@ struct S2PeopleInputs {
 	const uint8_t *pid_bytes = nullptr;
 	const int32_t *pid_off = nullptr;            // [n_slots] (-1 if unset)
 	const int32_t *pid_len = nullptr;            // [n_slots]
+
+	// Optional zero-copy in-place mutable buffers (length n_slots, refcount == 1).
+	// When all 6 are non-null, solve_s2_people_batch mutates living slots directly without
+	// copying n_slots (including 10k+ dead slots) into or out of S2PeopleOutputs.
+	double *inplace_age = nullptr;
+	uint8_t *inplace_flags = nullptr;
+	int32_t *inplace_realm = nullptr;
+	int32_t *inplace_stage = nullptr;
+	int32_t *inplace_bt_fate_realm = nullptr;
+	uint8_t *inplace_bt_fate_ok = nullptr;
 };
 
 struct S2PeopleOutputs {
@@ -306,43 +316,53 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 		return;
 	}
 
-	const size_t uslots = static_cast<size_t>(n_slots);
-	out.age.resize(uslots);
-	out.flags.resize(uslots);
-	out.realm.resize(uslots);
-	out.stage.resize(uslots);
-	out.bt_fate_realm.resize(uslots);
-	out.bt_fate_ok.resize(uslots);
+	const bool use_inplace = (
+			in.inplace_age != nullptr &&
+			in.inplace_flags != nullptr &&
+			in.inplace_realm != nullptr &&
+			in.inplace_stage != nullptr &&
+			in.inplace_bt_fate_realm != nullptr &&
+			in.inplace_bt_fate_ok != nullptr);
 
-	if (in.age != nullptr) {
-		std::memcpy(out.age.data(), in.age, uslots * sizeof(double));
-	} else {
-		std::fill(out.age.begin(), out.age.end(), 0.0);
-	}
-	if (in.flags != nullptr) {
-		std::memcpy(out.flags.data(), in.flags, uslots * sizeof(uint8_t));
-	} else {
-		std::fill(out.flags.begin(), out.flags.end(), uint8_t{0});
-	}
-	if (in.realm != nullptr) {
-		std::memcpy(out.realm.data(), in.realm, uslots * sizeof(int32_t));
-	} else {
-		std::fill(out.realm.begin(), out.realm.end(), 0);
-	}
-	if (in.stage != nullptr) {
-		std::memcpy(out.stage.data(), in.stage, uslots * sizeof(int32_t));
-	} else {
-		std::fill(out.stage.begin(), out.stage.end(), 0);
-	}
-	if (in.bt_fate_realm != nullptr) {
-		std::memcpy(out.bt_fate_realm.data(), in.bt_fate_realm, uslots * sizeof(int32_t));
-	} else {
-		std::fill(out.bt_fate_realm.begin(), out.bt_fate_realm.end(), -1);
-	}
-	if (in.bt_fate_ok != nullptr) {
-		std::memcpy(out.bt_fate_ok.data(), in.bt_fate_ok, uslots * sizeof(uint8_t));
-	} else {
-		std::fill(out.bt_fate_ok.begin(), out.bt_fate_ok.end(), uint8_t{0});
+	if (!use_inplace) {
+		const size_t uslots = static_cast<size_t>(n_slots);
+		out.age.resize(uslots);
+		out.flags.resize(uslots);
+		out.realm.resize(uslots);
+		out.stage.resize(uslots);
+		out.bt_fate_realm.resize(uslots);
+		out.bt_fate_ok.resize(uslots);
+
+		if (in.age != nullptr) {
+			std::memcpy(out.age.data(), in.age, uslots * sizeof(double));
+		} else {
+			std::fill(out.age.begin(), out.age.end(), 0.0);
+		}
+		if (in.flags != nullptr) {
+			std::memcpy(out.flags.data(), in.flags, uslots * sizeof(uint8_t));
+		} else {
+			std::fill(out.flags.begin(), out.flags.end(), uint8_t{0});
+		}
+		if (in.realm != nullptr) {
+			std::memcpy(out.realm.data(), in.realm, uslots * sizeof(int32_t));
+		} else {
+			std::fill(out.realm.begin(), out.realm.end(), 0);
+		}
+		if (in.stage != nullptr) {
+			std::memcpy(out.stage.data(), in.stage, uslots * sizeof(int32_t));
+		} else {
+			std::fill(out.stage.begin(), out.stage.end(), 0);
+		}
+		if (in.bt_fate_realm != nullptr) {
+			std::memcpy(out.bt_fate_realm.data(), in.bt_fate_realm, uslots * sizeof(int32_t));
+		} else {
+			std::fill(out.bt_fate_realm.begin(), out.bt_fate_realm.end(), -1);
+		}
+		if (in.bt_fate_ok != nullptr) {
+			std::memcpy(out.bt_fate_ok.data(), in.bt_fate_ok, uslots * sizeof(uint8_t));
+		} else {
+			std::fill(out.bt_fate_ok.begin(), out.bt_fate_ok.end(), uint8_t{0});
+		}
 	}
 
 	const int32_t start = in.start_idx > 0 ? in.start_idx : 0;
@@ -377,12 +397,12 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	const bool bt_is_one = detail::ppl_approx_one(in.bt_mult);
 	const double eff_fated_bt_p = detail::effective_fated_bt_prob(in.fated_bt_p, in.bt_mult);
 
-	double *age_w = out.age.data();
-	uint8_t *flags_w = out.flags.data();
-	int32_t *realm_w = out.realm.data();
-	int32_t *stage_w = out.stage.data();
-	int32_t *bt_r_w = out.bt_fate_realm.data();
-	uint8_t *bt_ok_w = out.bt_fate_ok.data();
+	double *age_w = use_inplace ? in.inplace_age : out.age.data();
+	uint8_t *flags_w = use_inplace ? in.inplace_flags : out.flags.data();
+	int32_t *realm_w = use_inplace ? in.inplace_realm : out.realm.data();
+	int32_t *stage_w = use_inplace ? in.inplace_stage : out.stage.data();
+	int32_t *bt_r_w = use_inplace ? in.inplace_bt_fate_realm : out.bt_fate_realm.data();
+	uint8_t *bt_ok_w = use_inplace ? in.inplace_bt_fate_ok : out.bt_fate_ok.data();
 
 	int32_t living_ht = in.living_ht;
 	if (living_ht < 0) {
