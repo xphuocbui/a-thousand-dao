@@ -1432,3 +1432,71 @@ func test_c3b_rising_foundation_prodigy_ledger_eligibility_and_dead_cast_header_
 		assert_eq(str(r2.get("signature_forged_item_name", "")), "Co Azure Lotus Blade", "roundtrip preserved signature_forged_item_name (force_gd=%s)" % str(force_gd))
 	WorldSimBackend.force_gdscript = false
 
+
+func test_c9b_forged_art_ledger_separation_seclusion_tu_vi_and_divorced_cap_immutability() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Thiên Bảo Trai"})
+	db.put("sects", {"id": "s1", "name": "Tùng Đào Cung"})
+	db.put("people", _make_person("p_art", {
+		"name": "Giáp Tân Mai", "is_special_cast": true, "cast_key": "giap_tan_mai",
+		"realm_index": 1, "stage": 0, "tu_vi": 0.0, "sect_id": "s1",
+	}))
+
+	# 1. Technique (`forged_art`) mirrors to `life_ledger` kind `"forged_art"`, NEVER `"relic_forged"` (#3b(c)).
+	_Memories.record_memory(
+		db, "p_art", "forged_art", "e_art1", "mem.forged_art",
+		{"item_name": "Giáp Radiant Lotus Sabre Form", "creation_kind": "art"}, 1211, 2
+	)
+	var ll_art: Array = Array(db.peek_record("people", "p_art").get("life_ledger", []))
+	assert_eq(ll_art.size(), 1, "forged_art recorded into life_ledger")
+	assert_eq(str((ll_art[0] as Dictionary).get("kind", "")), "forged_art", "technique uses forged_art ledger kind (not relic_forged)")
+
+	# 2. Marriage + widowed + divorced entries are NEVER evicted past MAX_LIFE_LEDGER = 24 (#3a).
+	_Memories.append_life_ledger(db, "p_art", {
+		"y": 1200, "sn": 0, "kind": "marriage", "other_id": "p_sp1", "other_name": "Spouse One", "ev_id": "e_m1",
+	})
+	_Memories.append_life_ledger(db, "p_art", {
+		"y": 1220, "sn": 1, "kind": "widowed", "other_id": "p_sp1", "other_name": "Spouse One", "ev_id": "e_w1",
+	})
+	_Memories.append_life_ledger(db, "p_art", {
+		"y": 1225, "sn": 0, "kind": "marriage", "other_id": "p_sp2", "other_name": "Spouse Two", "ev_id": "e_m2",
+	})
+	_Memories.append_life_ledger(db, "p_art", {
+		"y": 1230, "sn": 2, "kind": "divorced", "other_id": "p_sp2", "other_name": "Spouse Two", "detail": "betrayed", "ev_id": "e_d2",
+	})
+	for idx in 30:
+		_Memories.append_life_ledger(db, "p_art", {
+			"y": 1235 + idx, "sn": idx % 4, "kind": "arc_climax", "other_id": "p_x%d" % idx, "ev_id": "e_a%d" % idx,
+		})
+	var ll_after: Array = Array(db.peek_record("people", "p_art").get("life_ledger", []))
+	assert_eq(ll_after.size(), _Memories.MAX_LIFE_LEDGER, "life_ledger stays capped at 24")
+	var kept_kinds: Dictionary = {}
+	for e_v in ll_after:
+		kept_kinds[str((e_v as Dictionary).get("kind", ""))] = int(kept_kinds.get(str((e_v as Dictionary).get("kind", "")), 0)) + 1
+	assert_eq(int(kept_kinds.get("marriage", 0)), 2, "both marriages preserved under cap")
+	assert_eq(int(kept_kinds.get("widowed", 0)), 1, "widowed beat NEVER evicted under 24-entry cap")
+	assert_eq(int(kept_kinds.get("divorced", 0)), 1, "divorced beat NEVER evicted under 24-entry cap")
+
+	# 3. KIND_SECLUSION_TRIAL grants real tu_vi progress and tags barrier_progress (#3b(e)).
+	var db_s := WorldDB.new()
+	db_s.put("places", {"id": "l1", "name": "Dạ Quang Môn"})
+	db_s.put("sects", {"id": "s1", "name": "Dạ Quang Môn"})
+	var got_insight: bool = false
+	for seed_off in 20:
+		var pid_s: String = "p_sec_%d" % seed_off
+		db_s.put("people", _make_person(pid_s, {
+			"name": "Hùng %d" % seed_off, "realm_index": 1, "stage": 0, "tu_vi": 0.0,
+			"agent": {"tier": 0, "sticky_tier": 2, "milestone": {"kind": _Milestones.KIND_SECLUSION_TRIAL, "place_id": "l1", "resolve_season": 4840}},
+		}))
+		var res_s: Dictionary = _Milestones.resolve_milestone(db_s, pid_s, 4840, 1210, 0, null, gd)
+		if str(res_s.get("outcome", "")) == "seclusion_insight":
+			got_insight = true
+			assert_true(float(db_s.peek_record("people", pid_s).get("tu_vi", 0.0)) > 0.0, "seclusion_insight grants real tu_vi progress")
+			var ev_s: Dictionary = db_s.peek_record("events", str(res_s.get("event_id", "")))
+			var sl_s: Dictionary = ((ev_s.get("data", {}) as Dictionary).get("prose", {}) as Dictionary).get("slots", {}) as Dictionary
+			assert_true(str(sl_s.get("barrier_progress", "")) in ["partial_insight", "stage_advance"], "seclusion_insight tags barrier_progress")
+			break
+	assert_true(got_insight, "at least one seclusion_trial resolved with seclusion_insight")
+
+

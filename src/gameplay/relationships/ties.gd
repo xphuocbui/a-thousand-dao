@@ -415,6 +415,173 @@ static func _dao_lu_vow_or_celibacy_block(db: WorldDB, rec: Dictionary) -> Dicti
 	return {}
 
 
+## Returns `true` when [param a] and [param b] are currently spouses OR share a prior marriage
+## (`past_spouses`, `late_dao_lu`, or marriage history in `life_ledger`/`memories`).
+static func is_past_or_current_spouse(db: WorldDB, a: String, b: String) -> bool:
+	if db == null or a == "" or b == "" or a == b:
+		return false
+	if has_pin(db, a, b, "dao_lu"):
+		return true
+	var pa: Dictionary = db.peek_record("people", a)
+	var pb: Dictionary = db.peek_record("people", b)
+	if str(pa.get("spouse_id", "")).strip_edges() == b or str(pb.get("spouse_id", "")).strip_edges() == a:
+		return true
+	var cka: String = str(pa.get("cast_key", "")).strip_edges()
+	var ckb: String = str(pb.get("cast_key", "")).strip_edges()
+	if NpcMemories.has_marriage_history_with(pa, b, ckb) or NpcMemories.has_marriage_history_with(pb, a, cka):
+		return true
+	return false
+
+
+## Returns `true` when [param pid] already has a pending `pinned` `dao_lu` entry in the current
+## season's S8b queue ([param tie_queue_box] and/or `TieTick.queued(db)`).
+static func has_pending_dao_lu_in_queue(db: WorldDB, pid: String, tie_queue_box: Array = []) -> bool:
+	if pid == "":
+		return false
+	var checked_arr: Array = []
+	if not tie_queue_box.is_empty() and tie_queue_box[0] is Array:
+		checked_arr = tie_queue_box[0] as Array
+	elif db != null:
+		checked_arr = TieTick.queued(db)
+	for q_v in checked_arr:
+		if not (q_v is Dictionary):
+			continue
+		var qd: Dictionary = q_v as Dictionary
+		if str(qd.get("kind", "")) == "pinned" and str(qd.get("pk", "")) == "dao_lu":
+			if str(qd.get("a", "")) == pid or str(qd.get("b", "")) == pid:
+				return true
+	return false
+
+
+static func _append_past_spouse(rec: Dictionary, spouse_id: String) -> void:
+	if spouse_id == "":
+		return
+	var ps_v: Variant = rec.get("past_spouses", null)
+	var ps: Array = (ps_v as Array).duplicate(false) if ps_v is Array else []
+	if not ps.has(spouse_id):
+		ps.append(spouse_id)
+		rec["past_spouses"] = ps
+
+
+static func _on_dao_lu_ended(
+	db: WorldDB, aid: String, bid: String, reason: String, season: int, death: Dictionary = {}
+) -> void:
+	if db == null or aid == "" or bid == "" or aid == bid:
+		return
+	var clean_reason: String = reason.strip_edges().to_lower()
+	var is_death_reason: bool = clean_reason in [
+		"partner_died", "target_died", "holder_died", "slain", "avenged", "died", "natural_death"
+	]
+	@warning_ignore("integer_division")
+	var ev_year: int = int(season / 4) if season > 0 else 1200
+	var ev_season: int = posmod(season, 4) if season >= 0 else 0
+	var pairs: Array = [[aid, bid], [bid, aid]]
+	for pair in pairs:
+		var who_id: String = str(pair[0])
+		var other_id: String = str(pair[1])
+		var who_rec: Dictionary = db.get_record("people", who_id)
+		if who_rec.is_empty() or bool(who_rec.get("is_beast", false)):
+			continue
+		var other_rec: Dictionary = db.peek_record("people", other_id)
+		var other_alive: bool = not other_rec.is_empty() and bool(other_rec.get("alive", false))
+		var ended_by_death: bool = is_death_reason or (not other_rec.is_empty() and not other_alive)
+		_append_past_spouse(who_rec, other_id)
+		if str(who_rec.get("spouse_id", "")).strip_edges() == other_id:
+			who_rec["spouse_id"] = ""
+		if not bool(who_rec.get("alive", false)):
+			db.put("people", who_rec)
+			continue
+		var other_name: String = str(other_rec.get("name", other_id)) if not other_rec.is_empty() else other_id
+		var other_ck: String = str(other_rec.get("cast_key", "")).strip_edges() if not other_rec.is_empty() else ""
+		var other_ref: String = other_ck if other_ck != "" else other_id
+		var ms_cur: String = str(who_rec.get("marital_status", "")).strip_edges().to_lower()
+		var dy: int = ev_year
+		var dsn: int = ev_season
+		if ended_by_death:
+			var o_dy: int = int(other_rec.get("death_year", other_rec.get("died_year", -1)))
+			if o_dy >= 0:
+				dy = o_dy
+			var o_dsn: int = int(other_rec.get("death_season", other_rec.get("died_season", -1)))
+			if o_dsn >= 0 and o_dsn <= 3:
+				dsn = o_dsn
+			elif death.has("season"):
+				var ds_abs: int = int(death.get("season", season))
+				@warning_ignore("integer_division")
+				dy = int(ds_abs / 4) if ds_abs > 0 else dy
+				dsn = posmod(ds_abs, 4) if ds_abs >= 0 else dsn
+			if ms_cur == "married":
+				var vab: String = str(who_rec.get("visual_age_band", "")).strip_edges().to_lower()
+				var is_aged: bool = (vab == "elderly" or bool(who_rec.get("aged_old", false))) and not bool(who_rec.get("is_player", false))
+				who_rec["marital_status"] = "vowed_widow" if is_aged else "widowed_open"
+			who_rec["late_spouse"] = other_name
+			who_rec["late_dao_lu"] = other_ref
+			db.put("people", who_rec)
+			NpcMemories.record_memory(
+				db,
+				who_id,
+				"widowed",
+				"widowed:%s:%d:%d" % [other_id, dy, dsn],
+				"mem.widowed",
+				{
+					"other_id": other_id,
+					"other_name": other_name,
+					"other": other_name,
+					"place_id": str(who_rec.get("location_id", "")),
+					"sect_id": str(who_rec.get("sect_id", "")),
+					"detail": "spouse_died",
+				},
+				dy,
+				dsn
+			)
+			if NpcMemories.is_life_ledger_eligible(who_rec):
+				NpcMemories.append_life_ledger(db, who_id, {
+					"y": dy,
+					"sn": dsn,
+					"kind": "widowed",
+					"other_id": other_id,
+					"other_name": other_name,
+					"place_id": str(who_rec.get("location_id", "")),
+					"sect_id": str(who_rec.get("sect_id", "")),
+					"item_name": "",
+					"detail": "spouse_died",
+					"ev_id": "widowed:%s:%d:%d" % [other_id, dy, dsn],
+				})
+		else:
+			if ms_cur == "married":
+				who_rec["marital_status"] = "single"
+			db.put("people", who_rec)
+			NpcMemories.record_memory(
+				db,
+				who_id,
+				"divorced",
+				"divorced:%s:%d:%d" % [other_id, dy, dsn],
+				"mem.divorced",
+				{
+					"other_id": other_id,
+					"other_name": other_name,
+					"other": other_name,
+					"place_id": str(who_rec.get("location_id", "")),
+					"sect_id": str(who_rec.get("sect_id", "")),
+					"detail": clean_reason if clean_reason != "" else "parted",
+				},
+				dy,
+				dsn
+			)
+			if NpcMemories.is_life_ledger_eligible(who_rec):
+				NpcMemories.append_life_ledger(db, who_id, {
+					"y": dy,
+					"sn": dsn,
+					"kind": "divorced",
+					"other_id": other_id,
+					"other_name": other_name,
+					"place_id": str(who_rec.get("location_id", "")),
+					"sect_id": str(who_rec.get("sect_id", "")),
+					"item_name": "",
+					"detail": clean_reason if clean_reason != "" else "parted",
+					"ev_id": "divorced:%s:%d:%d" % [other_id, dy, dsn],
+				})
+
+
 ## Atomically validates and commits a living [code]dao_lu[/code] tie between [param a] and [param b],
 ## writing [code]marital_status = "married"[/code] on BOTH endpoints ONLY inside the confirmed pin.
 ##
@@ -485,7 +652,15 @@ static func pin_dao_lu(
 		if pa_alive and pb_alive:
 			_sync_married_status(db, a, b)
 		return {"ok": true, "already_spouses": true, "reason": "", "code": ""}
-	# Competing living dao_lu on either side (via ties OR spouse_id field).
+	# Never remarry a past spouse unless an explicit `"rekindled"` beat authorizes it (`#3a`).
+	if not bool(opts.get("rekindled", false)) and is_past_or_current_spouse(db, a, b):
+		return {
+			"ok": false,
+			"already_spouses": false,
+			"reason": "cannot remarry a past spouse without a rekindled bond",
+			"code": "past_spouse",
+		}
+	# Competing living dao_lu on either side (via ties OR spouse_id field OR unclosed marriage ledger).
 	for who in [a, b]:
 		var other_target: String = b if who == a else a
 		var who_rec: Dictionary = pa if who == a else pb
@@ -514,6 +689,41 @@ static func pin_dao_lu(
 					"reason": "already has a living đạo lữ",
 					"code": "married",
 				}
+		# Ensure any prior marriage in `life_ledger` is closed by `widowed`/`divorced` before remarriage (`#3a`).
+		if _season > 4800 or not authored:
+			var unclosed_sp: String = NpcMemories.unclosed_marriage_partner(who_rec)
+			if unclosed_sp != "" and unclosed_sp != other_target:
+				var prev_rec: Dictionary = db.peek_record("people", unclosed_sp)
+				if not prev_rec.is_empty() and bool(prev_rec.get("alive", false)):
+					return {
+						"ok": false,
+						"already_spouses": false,
+						"reason": "already has an unclosed living đạo lữ",
+						"code": "married",
+					}
+				# Prior spouse is already deceased: backfill missing widowed ledger beat strictly prior to remarriage.
+				if NpcMemories.is_life_ledger_eligible(who_rec):
+					@warning_ignore("integer_division")
+					var now_y: int = int(_season / 4) if _season > 0 else 1200
+					var now_sn: int = posmod(_season, 4) if _season >= 0 else 0
+					var p_dy: int = int(prev_rec.get("death_year", prev_rec.get("died_year", now_y)))
+					var p_dsn: int = int(prev_rec.get("death_season", prev_rec.get("died_season", now_sn)))
+					if p_dy > now_y or (p_dy == now_y and p_dsn > now_sn):
+						p_dy = now_y
+						p_dsn = maxi(0, now_sn - 1)
+					var prev_nm: String = str(prev_rec.get("name", unclosed_sp)) if not prev_rec.is_empty() else unclosed_sp
+					NpcMemories.append_life_ledger(db, who, {
+						"y": p_dy,
+						"sn": clampi(p_dsn, 0, 3),
+						"kind": "widowed",
+						"other_id": unclosed_sp,
+						"other_name": prev_nm,
+						"place_id": str(who_rec.get("location_id", "")),
+						"sect_id": str(who_rec.get("sect_id", "")),
+						"item_name": "",
+						"detail": "spouse_died",
+						"ev_id": "widowed:%s:%d:%d" % [unclosed_sp, p_dy, clampi(p_dsn, 0, 3)],
+					})
 	if not authored and not (notable(gd, db, a) or notable(gd, db, b)):
 		return {
 			"ok": false,
@@ -600,6 +810,7 @@ static func add_pinned(
 	if kind == "ket_nghia":
 		if (
 			has_pin(db, a, b, "dao_lu")
+			or is_past_or_current_spouse(db, a, b)
 			or str(pa.get("spouse_id", "")).strip_edges() == b
 			or str(pb.get("spouse_id", "")).strip_edges() == a
 		):
@@ -618,6 +829,7 @@ static func add_pinned(
 		if not authored and not allow_taboo:
 			if (
 				has_pin(db, a, b, "dao_lu")
+				or is_past_or_current_spouse(db, a, b)
 				or has_pin(db, a, b, "ket_nghia")
 				or str(pa.get("spouse_id", "")).strip_edges() == b
 				or str(pb.get("spouse_id", "")).strip_edges() == a
@@ -954,6 +1166,59 @@ static func _base_tie_part(part: String) -> String:
 	return clean.substr(0, colon) if colon >= 0 else clean
 
 
+const _BIO_VISIBLE_END_REASONS := {
+	"avenged": true,
+	"slain": true,
+	"target_died": true,
+	"holder_died": true,
+	"partner_died": true,
+	"died": true,
+	"natural_death": true,
+	"betrayed": true,
+	"parted": true,
+	"divorced": true,
+}
+
+
+static func _primary_tie_kind(rec: Dictionary) -> String:
+	var pin: Dictionary = Dictionary(rec.get("pin", {}))
+	for k in ["dao_lu", "ket_nghia", "su_do", "kin", "companion"]:
+		if pin.has(k):
+			return k
+	if not Dictionary(rec.get("feud", {})).is_empty():
+		return "feud"
+	var soft: Dictionary = Dictionary(rec.get("soft", {}))
+	var sk: String = str(soft.get("kind", "")).strip_edges().to_lower()
+	if sk != "":
+		return sk
+	if not Dictionary(rec.get("debt", {})).is_empty():
+		return "debt"
+	return ""
+
+
+static func _pair_introduced_in_ledger_or_memories(db: WorldDB, aid: String, bid: String) -> bool:
+	if db == null or aid == "" or bid == "":
+		return false
+	for pair in [[aid, bid], [bid, aid]]:
+		var p: Dictionary = db.peek_record("people", str(pair[0]))
+		var other: String = str(pair[1])
+		if p.is_empty():
+			continue
+		var ll_v: Variant = p.get("life_ledger", null)
+		if ll_v is Array:
+			for raw_e in ll_v as Array:
+				if raw_e is Dictionary and str((raw_e as Dictionary).get("other_id", "")).strip_edges() == other:
+					return true
+		var mems_v: Variant = p.get("memories", null)
+		if mems_v is Array:
+			for raw_m in mems_v as Array:
+				if raw_m is Dictionary:
+					var mp_v: Variant = (raw_m as Dictionary).get("params", null)
+					if mp_v is Dictionary and NpcMemories._memory_counterpart_key(mp_v as Dictionary) == other:
+						return true
+	return false
+
+
 static func end_part(
 	db: WorldDB, rec: Dictionary, part: String, reason: String, season: int, cause: Dictionary = {}
 ) -> void:
@@ -963,11 +1228,20 @@ static func end_part(
 	var bid: String = str(rec.b)
 	var clean_part: String = _base_tie_part(part)
 	var clean_reason: String = reason.strip_edges().to_lower()
+	if clean_part == "dao_lu":
+		_on_dao_lu_ended(db, aid, bid, clean_reason, season, {})
+	var is_major_part: bool = clean_part in ["dao_lu", "ket_nghia", "su_do", "kin", "feud"]
+	var bio_visible: bool = _BIO_VISIBLE_END_REASONS.has(clean_reason) and (
+		is_major_part or _pair_introduced_in_ledger_or_memories(db, aid, bid)
+	)
 	var ev_people: Array = [aid, bid]
 	var ev_data := {
 		"reason": reason,
 		"news": str(NEWS.get(reason, "")),
 		"part": part,
+		"tie_kind": clean_part,
+		"has_pin": clean_part in PINNED,
+		"bio_visible": bio_visible,
 		"causes": [cause],
 		"death": {},
 		"pin": [],
@@ -976,6 +1250,7 @@ static func end_part(
 			"a": _person_name(db, aid),
 			"b": _person_name(db, bid),
 			"part": clean_part,
+			"tie_kind": clean_part,
 			"reason": clean_reason,
 		},
 	}
@@ -989,6 +1264,7 @@ static func end_part(
 			"a": _person_name(db, betrayer_id),
 			"b": _person_name(db, betrayed_id),
 			"part": clean_part,
+			"tie_kind": clean_part,
 			"reason": clean_reason,
 		}
 	db.log_event(
@@ -1022,15 +1298,45 @@ static func end_record(
 			causes.append(soft.get("cause", {}))
 	if not Dictionary(rec.get("debt", {})).is_empty():
 		causes.append(rec.debt.get("cause", {}))
+	var pin_dict: Dictionary = Dictionary(rec.get("pin", {}))
+	var had_dao_lu: bool = pin_dict.has("dao_lu")
+	var primary_tk: String = _primary_tie_kind(rec)
+	var has_pin_flag: bool = not pin_dict.is_empty()
+	var has_feud_flag: bool = not Dictionary(rec.get("feud", {})).is_empty()
 	db.remove(TABLE, str(rec.id))
 	var aid: String = str(rec.a)
 	var bid: String = str(rec.b)
 	var clean_reason: String = reason.strip_edges().to_lower()
+	if had_dao_lu:
+		_on_dao_lu_ended(db, aid, bid, clean_reason, season, death)
+	var bio_visible: bool = _BIO_VISIBLE_END_REASONS.has(clean_reason) and (
+		has_pin_flag or has_feud_flag or _pair_introduced_in_ledger_or_memories(db, aid, bid)
+	)
 	var tk_end: String = (
 		"history.tie_end." + clean_reason
 		if _KNOWN_END_REASONS.has(clean_reason)
 		else "history.tie_end"
 	)
+	var end_ev_data := {
+		"reason": reason,
+		"news": str(NEWS.get(reason, "")),
+		"causes": causes,
+		"death": death,
+		"pin": pin_dict.keys(),
+		"tie_kind": primary_tk,
+		"has_pin": has_pin_flag,
+		"bio_visible": bio_visible,
+		"text_key": tk_end,
+		"text_params": {
+			"a": _person_name(db, aid),
+			"b": _person_name(db, bid),
+			"tie_kind": primary_tk,
+			"reason": clean_reason,
+		},
+	}
+	var dead_id_d: String = str(death.get("dead", "")).strip_edges()
+	if dead_id_d != "":
+		end_ev_data["dead_id"] = dead_id_d
 	db.log_event(
 		int(season / 4),
 		season % 4,
@@ -1039,19 +1345,7 @@ static func end_record(
 		[aid, bid],
 		[],
 		[],
-		{
-			"reason": reason,
-			"news": str(NEWS.get(reason, "")),
-			"causes": causes,
-			"death": death,
-			"pin": Dictionary(rec.get("pin", {})).keys(),
-			"text_key": tk_end,
-			"text_params": {
-				"a": _person_name(db, aid),
-				"b": _person_name(db, bid),
-				"reason": clean_reason,
-			},
-		}
+		end_ev_data
 	)
 
 

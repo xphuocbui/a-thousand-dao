@@ -2613,6 +2613,7 @@ static func _resolve_duel_encounter(
 
 	if is_lethal:
 		_TravelResolver.clear_travel(db, loser_id)
+		var coloc_cause_key: String = _hook_to_cause_key(hook_kind)
 		var loser_mut: Dictionary = db.get_record("people", loser_id)
 		if ticker != null and ticker.has_method("npc_death"):
 			var death_eids: Array = ticker.call(
@@ -2624,10 +2625,22 @@ static func _resolve_duel_encounter(
 				"duel",
 				winner_id,
 				"tick_duel_kill",
-				{"a": winner_id, "b": loser_id, "place": place_id}
+				{"a": winner_id, "b": loser_id, "place": place_id, "cause_key": coloc_cause_key, "cause_kind": coloc_cause_key}
 			)
 			for deid in death_eids:
-				eids.append(str(deid))
+				var deid_s: String = str(deid)
+				eids.append(deid_s)
+				var dev: Dictionary = db.get_record("events", deid_s)
+				if not dev.is_empty():
+					var ddata: Dictionary = dev.get("data", {}) as Dictionary if dev.get("data") is Dictionary else {}
+					ddata["cause_key"] = coloc_cause_key
+					ddata["cause_kind"] = coloc_cause_key
+					ddata["hook_kind"] = hook_kind
+					if ddata.get("prose") is Dictionary and (ddata["prose"] as Dictionary).get("slots") is Dictionary:
+						var dslots: Dictionary = (ddata["prose"] as Dictionary)["slots"] as Dictionary
+						dslots["cause_key"] = coloc_cause_key
+						dslots["cause_kind"] = coloc_cause_key
+					dev["data"] = ddata
 		else:
 			db.sync_purse(loser_id)
 			loser_mut["alive"] = false
@@ -2651,6 +2664,8 @@ static func _resolve_duel_encounter(
 					"killer": winner_id,
 					"place": place_id,
 					"cause": "duel",
+					"cause_key": coloc_cause_key,
+					"cause_kind": coloc_cause_key,
 					"cause_ref": duel_eid,
 				}
 			)
@@ -2787,6 +2802,8 @@ static func _can_pair_marry_fast(
 		return false
 	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do") or Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
 		return false
+	if Ties.is_past_or_current_spouse(db, pid_a, pid_b):
+		return false
 	if db.has_hook_ties(pid_a):
 		if Ties.master_of(db, pid_a) == pid_b or Ties.dao_lu_of(db, pid_a) != "":
 			return false
@@ -2794,6 +2811,22 @@ static func _can_pair_marry_fast(
 		if Ties.master_of(db, pid_b) == pid_a or Ties.dao_lu_of(db, pid_b) != "":
 			return false
 	return true
+
+
+static func _hook_to_cause_key(hook_kind: String) -> String:
+	match hook_kind.strip_edges().to_lower():
+		"blood_feud":
+			return "blood_feud"
+		"war_enemy":
+			return "war_enemy"
+		"relic_contest":
+			return "relic_claim"
+		"sect_duty":
+			return "sect_standing"
+		"trade":
+			return "trade_dispute"
+		_:
+			return "rivalry"
 
 
 static func _resolve_bond_encounter(
@@ -2855,29 +2888,35 @@ static func _resolve_bond_encounter(
 		var has_sd: bool = (
 			((pair_flags & 8) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "su_do")
 		) or (str(pa.get("master_id", "")) == pid_b or str(pb.get("master_id", "")) == pid_a)
-		var pending_either_dl: bool = false
-		if not tie_queue_box.is_empty():
-			var tq_arr: Array = tie_queue_box[0] as Array
-			for q_v in tq_arr:
-				if not (q_v is Dictionary):
-					continue
-				var qd: Dictionary = q_v as Dictionary
-				if str(qd.get("kind", "")) != "pinned":
-					continue
-				var qa: String = str(qd.get("a", ""))
-				var qb: String = str(qd.get("b", ""))
-				var qpk: String = str(qd.get("pk", ""))
-				var same_pair: bool = (qa == pid_a and qb == pid_b) or (qa == pid_b and qb == pid_a)
-				if qpk == "dao_lu":
-					if same_pair:
-						has_dl = true
-					if qa == pid_a or qb == pid_a or qa == pid_b or qb == pid_b:
-						pending_either_dl = true
-				elif same_pair and qpk == "ket_nghia":
-					has_kn = true
-				elif same_pair and qpk == "su_do":
-					has_sd = true
-		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl:
+		var pending_either_dl: bool = (
+			Ties.has_pending_dao_lu_in_queue(db, pid_a, tie_queue_box)
+			or Ties.has_pending_dao_lu_in_queue(db, pid_b, tie_queue_box)
+		)
+		var q_check_arr: Array = (
+			tie_queue_box[0] as Array
+			if (not tie_queue_box.is_empty() and tie_queue_box[0] is Array)
+			else TieTick.queued(db)
+		)
+		for q_v in q_check_arr:
+			if not (q_v is Dictionary):
+				continue
+			var qd: Dictionary = q_v as Dictionary
+			if str(qd.get("kind", "")) != "pinned":
+				continue
+			var qa: String = str(qd.get("a", ""))
+			var qb: String = str(qd.get("b", ""))
+			var qpk: String = str(qd.get("pk", ""))
+			var same_pair: bool = (qa == pid_a and qb == pid_b) or (qa == pid_b and qb == pid_a)
+			if qpk == "dao_lu":
+				if same_pair:
+					has_dl = true
+				if qa == pid_a or qb == pid_a or qa == pid_b or qb == pid_b:
+					pending_either_dl = true
+			elif same_pair and qpk == "ket_nghia":
+				has_kn = true
+			elif same_pair and qpk == "su_do":
+				has_sd = true
+		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl and not Ties.is_past_or_current_spouse(db, pid_a, pid_b):
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
 				if sects_tbl_in is Dictionary
@@ -2894,40 +2933,39 @@ static func _resolve_bond_encounter(
 					and CastLifeEngine.is_player_courting(db, gd, pid_b, player_id, [], abs_season)
 				)
 				if not a_courted and not b_courted and rng.randf() < _coloc_courtship_prob_cur:
-					var chg_dl := {"kind": "pinned", "a": pid_a, "b": pid_b, "pk": "dao_lu", "authored": false}
-					if not tie_queue_box.is_empty():
-						_enqueue_tie_fast(db, tie_queue_box, chg_dl)
-					else:
-						TieTick.enqueue(db, chg_dl)
-					var eid: String = db.log_event_owned(
-						year,
-						season,
-						"tie_formed",
-						"%s and %s pledged as Dao Companions at %s." % [name_a, name_b, place_name],
-						[pid_a, pid_b],
-						[place_id],
-						[],
-						{
-							"a": pid_a,
-							"b": pid_b,
-							"place": place_id,
-							"tie_kind": "dao_lu",
-							"hook_kind": hook_kind,
-							"text_key": "history.tie_formed",
-							"text_params": {
+					# Commit dao_lu atomically via Ties.pin_dao_lu BEFORE logging `tie_formed` or
+					# recording `dao_lu_bond` memory/ledger so no unconfirmed phantom marriage ever exists!
+					var dl_res: Dictionary = Ties.pin_dao_lu(gd, db, pid_a, pid_b, abs_season, false)
+					if bool(dl_res.get("ok", false)) and not bool(dl_res.get("already_spouses", false)):
+						var eid: String = db.log_event_owned(
+							year,
+							season,
+							"tie_formed",
+							"%s and %s pledged as Dao Companions at %s." % [name_a, name_b, place_name],
+							[pid_a, pid_b],
+							[place_id],
+							[],
+							{
 								"a": pid_a,
-								"a_name": name_a,
 								"b": pid_b,
-								"b_name": name_b,
-								"tie_kind": "dao_lu",
 								"place": place_id,
-								"place_name": place_name,
-							},
-						}
-					)
-					eids.append(eid)
-					formed = true
-					return {"tie_formed": formed, "event_ids": eids}
+								"tie_kind": "dao_lu",
+								"hook_kind": hook_kind,
+								"text_key": "history.tie_formed",
+								"text_params": {
+									"a": pid_a,
+									"a_name": name_a,
+									"b": pid_b,
+									"b_name": name_b,
+									"tie_kind": "dao_lu",
+									"place": place_id,
+									"place_name": place_name,
+								},
+							}
+						)
+						eids.append(eid)
+						formed = true
+						return {"tie_formed": formed, "event_ids": eids}
 
 		var has_fd: bool
 		if pair_flags >= 0:

@@ -1805,11 +1805,23 @@ static func tick_season(
 				)
 
 		# Single death settlement via WorldTicker.npc_death() (AC-NA-09; MoneyLedger conserved).
+		var arc_cause_key: String = _arc_family_cause_key(fam_id)
+		if stage_eid != "":
+			var stg_ev_ck: Dictionary = db.get_record("events", stage_eid)
+			if not stg_ev_ck.is_empty():
+				var sd_ck: Dictionary = stg_ev_ck.get("data", {}) as Dictionary if stg_ev_ck.get("data") is Dictionary else {}
+				sd_ck["cause_key"] = arc_cause_key
+				sd_ck["cause_kind"] = arc_cause_key
+				if sd_ck.get("prose") is Dictionary and (sd_ck["prose"] as Dictionary).get("slots") is Dictionary:
+					var s_sl: Dictionary = (sd_ck["prose"] as Dictionary)["slots"] as Dictionary
+					s_sl["cause_key"] = arc_cause_key
+					s_sl["cause_kind"] = arc_cause_key
+				stg_ev_ck["data"] = sd_ck
 		if is_lethal and loser_id != "":
 			deaths_count += 1
 			_TravelResolver.clear_travel(db, loser_id)
 			var death_eids: Array = _settle_arc_duel_death(
-				db, people_tbl, places_tbl, ticker_obj, year, season, place_id, winner_id, loser_id, stage_eid, ties_on, money_obj
+				db, people_tbl, places_tbl, ticker_obj, year, season, place_id, winner_id, loser_id, stage_eid, ties_on, money_obj, arc_cause_key, arc_id, fam_id
 			)
 			for deid in death_eids:
 				event_ids.append(str(deid))
@@ -2378,6 +2390,8 @@ static func _validate_and_resolve_seed_request(
 			return {"ok": false, "reason": "actor_already_claimed"}
 		if int(pair_cds_ro.get(_pair_key(pid_a, pid_b), -1)) > eff_abs:
 			return {"ok": false, "reason": "pair_on_cooldown"}
+		if not _is_spouse_pair_allowed_for_family(db, pa, pb, pid_a, pid_b, fam_id):
+			return {"ok": false, "reason": "spouse_family_mismatch"}
 		if is_romance:
 			if player_id != "" and _CastLifeEngine.is_player_courting(db, gd, pid_b, player_id, [], eff_abs):
 				return {"ok": false, "reason": "player_courting_blocked"}
@@ -2946,6 +2960,8 @@ static func _pick_same_sect_peer_fast(
 			continue
 		if has_pcds and int(pair_cooldowns.get(_pair_key(pid_a, cid), -1)) > abs_season:
 			continue
+		if Ties.has_pin(db, pid_a, cid, "dao_lu"):
+			continue
 		var h: int = RngUtils.stable_hash_continue(pick_salt, cid) & 0x7FFFFFFF
 		if best_cid == "" or h < best_h or (h == best_h and cid < best_cid):
 			best_h = h
@@ -3429,6 +3445,8 @@ static func _pick_organic_pair_fast(
 		if has_pcds and int(pair_cooldowns.get(_pair_key(best_a, cid), -1)) > abs_season:
 			continue
 		var cp: Dictionary = sample_recs[i]
+		if not _is_spouse_pair_allowed_for_family(db, pa, cp, best_a, cid, fam_id):
+			continue
 		if is_romance and not _can_pair_romance_fast(db, sects_tbl, pa, cp, best_a, cid, true):
 			continue
 		if (fam_id == "blood_vendetta" or fam_id == "sect_schism" or fam_id == "relic_scramble") and Ties.has_pin(db, best_a, cid, "ket_nghia"):
@@ -3564,6 +3582,8 @@ static func _pick_partner_fast(
 				continue
 			if has_pcds_p and int(pair_cooldowns.get(_pair_key(pid_a, cand_id), -1)) > abs_season:
 				continue
+			if not _is_spouse_pair_allowed_for_family(db, pa, pb, pid_a, cand_id, fam_id):
+				continue
 			if is_romance:
 				if not _is_single_romance_eligible_fast(db, gd, sects_tbl, pb, cand_id, player_id, abs_season, age_soa_dirty, slots_view_ro):
 					continue
@@ -3621,6 +3641,8 @@ static func _pick_partner_fast(
 		if int(pb.get("realm_index", 0)) < min_realm:
 			continue
 		if int(pair_cooldowns.get(_pair_key(pid_a, cand_id), -1)) > abs_season:
+			continue
+		if not _is_spouse_pair_allowed_for_family(db, pa, pb, pid_a, cand_id, fam_id):
 			continue
 		if is_romance:
 			if not _is_single_romance_eligible_fast(db, gd, sects_tbl, pb, cand_id, player_id, abs_season, age_soa_dirty, slots_view_ro):
@@ -3820,6 +3842,8 @@ static func _pick_bootstrap_pair(
 		var pb: Dictionary = pb_v as Dictionary
 		if not _is_eligible_actor(pb, player_id):
 			continue
+		if not _is_spouse_pair_allowed_for_family(db, pa, pb, pid_a, cid_b, fam_id):
+			continue
 		if is_romance:
 			if not _is_single_romance_eligible(db, gd, sects_tbl, pb, cid_b, player_id, abs_season):
 				continue
@@ -3927,6 +3951,39 @@ static func _consume_one_talisman(db: WorldDB, it: Dictionary) -> void:
 		db.put("items", updated)
 
 
+static func _arc_family_cause_key(fam_id: String) -> String:
+	match fam_id.strip_edges().to_lower():
+		"blood_vendetta":
+			return "blood_feud"
+		"relic_scramble", "hermit_inheritance":
+			return "relic_claim"
+		"mentor_betrayal":
+			return "broken_oath"
+		"prodigy_rivalry":
+			return "rivalry"
+		"sect_schism", "fallen_sect_revival":
+			return "sect_standing"
+		"forbidden_bond":
+			return "forbidden_bond"
+		_:
+			return "rivalry"
+
+
+## Restricts active `dao_lu` spouses strictly to fitting arc families (`forbidden_bond`,
+## `mentor_betrayal`), preventing generic `"long contest"` rivalry / vendetta / scramble arcs (`#3b(f)`).
+static func _is_spouse_pair_allowed_for_family(
+	db: WorldDB, pa: Dictionary, pb: Dictionary, pid_a: String, pid_b: String, fam_id: String
+) -> bool:
+	var are_spouses: bool = (
+		Ties.has_pin(db, pid_a, pid_b, "dao_lu")
+		or str(pa.get("spouse_id", "")).strip_edges() == pid_b
+		or str(pb.get("spouse_id", "")).strip_edges() == pid_a
+	)
+	if not are_spouses:
+		return true
+	return fam_id == "forbidden_bond" or fam_id == "mentor_betrayal"
+
+
 static func _settle_arc_duel_death(
 	db: WorldDB,
 	people_tbl: Dictionary,
@@ -3939,12 +3996,24 @@ static func _settle_arc_duel_death(
 	loser_id: String,
 	cause_ref: String,
 	ties_on: bool,
-	money_opt: MoneyLedger = null
+	money_opt: MoneyLedger = null,
+	cause_key_opt: String = "",
+	arc_id_opt: String = "",
+	fam_id_opt: String = ""
 ) -> Array:
 	var eids: Array = []
 	var loser_mut: Dictionary = db.get_record("people", loser_id)
 	if loser_mut.is_empty():
 		return eids
+	var eff_ck: String = cause_key_opt if cause_key_opt != "" else _arc_family_cause_key(fam_id_opt)
+	var kill_args: Dictionary = {"a": winner_id, "b": loser_id, "place": place_id}
+	if eff_ck != "":
+		kill_args["cause_key"] = eff_ck
+		kill_args["cause_kind"] = eff_ck
+	if arc_id_opt != "":
+		kill_args["arc_id"] = arc_id_opt
+	if fam_id_opt != "":
+		kill_args["arc_family"] = fam_id_opt
 	if ticker is WorldTicker:
 		var death_eids_wt: Array = (ticker as WorldTicker).npc_death(
 			loser_mut,
@@ -3954,13 +4023,15 @@ static func _settle_arc_duel_death(
 			"duel",
 			winner_id,
 			"tick_duel_kill",
-			{"a": winner_id, "b": loser_id, "place": place_id},
+			kill_args,
 			null,
 			null,
 			money_opt
 		)
 		for deid in death_eids_wt:
-			eids.append(deid if deid is String else str(deid))
+			var ds: String = deid if deid is String else str(deid)
+			eids.append(ds)
+			_stamp_kill_event_cause(db, ds, eff_ck, arc_id_opt, fam_id_opt)
 		return eids
 	if ticker != null and ticker.has_method("npc_death"):
 		var death_eids: Array = ticker.call(
@@ -3972,13 +4043,15 @@ static func _settle_arc_duel_death(
 			"duel",
 			winner_id,
 			"tick_duel_kill",
-			{"a": winner_id, "b": loser_id, "place": place_id},
+			kill_args,
 			null,
 			null,
 			money_opt
 		)
 		for deid in death_eids:
-			eids.append(deid if deid is String else str(deid))
+			var ds2: String = deid if deid is String else str(deid)
+			eids.append(ds2)
+			_stamp_kill_event_cause(db, ds2, eff_ck, arc_id_opt, fam_id_opt)
 		return eids
 
 	# Deterministic headless fallback when invoked directly without a WorldTicker instance.
@@ -4009,6 +4082,10 @@ static func _settle_arc_duel_death(
 			"loser": loser_id,
 			"place": place_id,
 			"cause": "duel",
+			"cause_key": eff_ck,
+			"cause_kind": eff_ck,
+			"arc_id": arc_id_opt,
+			"arc_family": fam_id_opt,
 			"cause_ref": cause_ref,
 		}
 	)
@@ -4187,6 +4264,8 @@ static func _can_pair_romance_fast(
 		return false
 	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do") or Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
 		return false
+	if Ties.is_past_or_current_spouse(db, pid_a, pid_b):
+		return false
 	if db.has_hook_ties(pid_a) and Ties.master_of(db, pid_a) == pid_b:
 		return false
 	if db.has_hook_ties(pid_b) and Ties.master_of(db, pid_b) == pid_a:
@@ -4327,12 +4406,18 @@ static func _apply_stage_tie_effect(
 			var pb_v: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
 			if pa_v is Dictionary and pb_v is Dictionary:
 				if (
-					_is_single_romance_eligible(db, gd, sects_tbl, pa_v as Dictionary, lead_a, player_id, abs_season)
+					not Ties.is_past_or_current_spouse(db, lead_a, lead_b)
+					and not Ties.has_pending_dao_lu_in_queue(db, lead_a, tie_queue_box)
+					and not Ties.has_pending_dao_lu_in_queue(db, lead_b, tie_queue_box)
+					and _is_single_romance_eligible(db, gd, sects_tbl, pa_v as Dictionary, lead_a, player_id, abs_season)
 					and _is_single_romance_eligible(db, gd, sects_tbl, pb_v as Dictionary, lead_b, player_id, abs_season)
 					and _can_pair_romance_fast(db, sects_tbl, pa_v as Dictionary, pb_v as Dictionary, lead_a, lead_b, true)
 				):
-					_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "dao_lu", "authored": false})
-					return true
+					# Commit dao_lu atomically via Ties.pin_dao_lu BEFORE returning true so
+					# `dao_lu_bond` / `marriage` ledger is ONLY recorded when the tie actually commits!
+					var dl_arc_res: Dictionary = Ties.pin_dao_lu(gd, db, lead_a, lead_b, abs_season, false)
+					if bool(dl_arc_res.get("ok", false)) and not bool(dl_arc_res.get("already_spouses", false)):
+						return true
 			return false
 		"break_tie":
 			# Clear stale person.master_id when severing a su_do bond so Ties.migrate() on
@@ -5562,6 +5647,28 @@ static func _canonical_fallback_outcome(reason: String) -> String:
 			return "closure"
 
 
+static func _stamp_kill_event_cause(
+	db: WorldDB, ev_id: String, cause_key: String, arc_id: String, fam_id: String
+) -> void:
+	if db == null or ev_id == "" or cause_key == "":
+		return
+	var ev: Dictionary = db.get_record("events", ev_id)
+	if ev.is_empty():
+		return
+	var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	d["cause_key"] = cause_key
+	d["cause_kind"] = cause_key
+	if arc_id != "":
+		d["arc_id"] = arc_id
+	if fam_id != "":
+		d["arc_family"] = fam_id
+	if d.get("prose") is Dictionary and (d["prose"] as Dictionary).get("slots") is Dictionary:
+		var sl: Dictionary = (d["prose"] as Dictionary)["slots"] as Dictionary
+		sl["cause_key"] = cause_key
+		sl["cause_kind"] = cause_key
+	ev["data"] = d
+
+
 static func _build_arc_stage_prose(
 	fam_id: String,
 	stage_num: int,
@@ -5612,6 +5719,8 @@ static func _build_arc_stage_prose(
 		"family": fam_id,
 		"beat": clampi(stage_num, 1, 4),
 		"motive": str(_FAMILY_MOTIVE_TAGS.get(fam_id, "fate")),
+		"cause_key": _arc_family_cause_key(fam_id),
+		"cause_kind": _arc_family_cause_key(fam_id),
 		"trait_tag": _lead_primary_trait(protag_rec),
 		"place_id": place_id,
 		"sect_id": sect_id,

@@ -46,6 +46,7 @@ const VALID_KINDS := {
 	"sought_protege": true,
 	"prestige_gain": true,
 	"widowed": true,
+	"divorced": true,
 }
 
 const _KIND_ALIASES := {
@@ -60,12 +61,14 @@ const LIFE_LEDGER_KINDS := {
 	"sect_join": 5,
 	"sect_elder": 7,
 	"sect_defect": 7,
-	"marriage": 8,
-	"widowed": 8,
+	"marriage": 10,
+	"widowed": 10,
+	"divorced": 10,
 	"sworn_bond": 6,
 	"betrayal": 8,
 	"arc_climax": 9,
 	"relic_forged": 10,
+	"forged_art": 10,
 	"relic_claimed": 9,
 	"lineage_founded": 10,
 	"great_war": 8,
@@ -79,10 +82,11 @@ const _MEMORY_TO_LEDGER_KIND := {
 	"usurped_elder": "sect_elder",
 	"dao_lu_bond": "marriage",
 	"widowed": "widowed",
+	"divorced": "divorced",
 	"betrayal": "betrayal",
 	"arc_climax": "arc_climax",
 	"forged_relic": "relic_forged",
-	"forged_art": "relic_forged",
+	"forged_art": "forged_art",
 	"relic_claim": "relic_claimed",
 	"founded_clan": "lineage_founded",
 	"sect_fall": "great_war",
@@ -158,12 +162,14 @@ const _TRIGGER_TRAIT_POOL := {
 	"sought_protege": ["patient", "generous", "humble", "calm"],
 	"prestige_gain": ["ambitious", "pragmatic", "arrogant", "loyal"],
 	"widowed": ["calm", "cautious", "reclusive", "loyal"],
+	"divorced": ["cautious", "paranoid", "reclusive", "stubborn"],
 }
 
 ## Congruent memory kinds counting toward each trigger family.
 const _CONGRUENT_MEMORY_KINDS := {
 	"betrayal": ["betrayal", "sect_fall", "duel_defeat"],
 	"widowed": ["widowed", "sect_fall", "betrayal"],
+	"divorced": ["divorced", "betrayal", "duel_defeat"],
 	"duel_win": ["duel_win", "arc_climax", "usurped_elder"],
 	"duel_defeat": ["duel_defeat", "betrayal", "tribulation_scar"],
 	"tribulation_scar": ["tribulation_scar", "duel_defeat", "ruin_pilgrimage"],
@@ -314,6 +320,11 @@ const _MEMORY_GOAL_WEIGHTS := {
 		"wander_for_fate": 0.04,
 		"seek_master_or_dao_lu": -0.06,
 	},
+	"divorced": {
+		"cultivate_diligently": 0.05,
+		"wander_for_fate": 0.05,
+		"seek_master_or_dao_lu": -0.08,
+	},
 }
 
 
@@ -345,7 +356,7 @@ static func _memory_salience_weight(m: Dictionary) -> int:
 	var mk: String = str(m.get("kind", ""))
 	if LEGENDARY_KINDS.has(mk):
 		return 100
-	if mk == "betrayal" or mk == "dao_lu_bond" or mk == "widowed" or mk == "took_protege":
+	if mk == "betrayal" or mk == "dao_lu_bond" or mk == "widowed" or mk == "divorced" or mk == "took_protege":
 		return 60
 	var mp_v: Variant = m.get("params", null)
 	if mp_v is Dictionary and bool((mp_v as Dictionary).get("lethal", false)):
@@ -439,6 +450,96 @@ static func _is_person_id(id_s: String) -> bool:
 	return id_s[1] == "_" or id_s.substr(1).is_valid_int()
 
 
+## Returns `true` when [param rec] has any recorded marriage history (past or present) with
+## [param other_id] via `past_spouses`, `late_dao_lu`, `life_ledger`, or `memories`.
+static func has_marriage_history_with(rec: Dictionary, other_id: String, other_cast_key: String = "") -> bool:
+	if rec.is_empty() or other_id == "":
+		return false
+	var ps_v: Variant = rec.get("past_spouses", null)
+	if ps_v is Array:
+		for x in ps_v as Array:
+			if str(x).strip_edges() == other_id:
+				return true
+	var late_dl: String = str(rec.get("late_dao_lu", "")).strip_edges()
+	if late_dl != "" and (late_dl == other_id or (other_cast_key != "" and late_dl == other_cast_key)):
+		return true
+	var ll_v: Variant = rec.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if raw_e is Dictionary:
+				var e: Dictionary = raw_e as Dictionary
+				var ek: String = str(e.get("kind", "")).strip_edges().to_lower()
+				if ek in ["marriage", "widowed", "divorced"] and str(e.get("other_id", "")).strip_edges() == other_id:
+					return true
+	var mems_v: Variant = rec.get("memories", null)
+	if mems_v is Array:
+		for raw_m in mems_v as Array:
+			if raw_m is Dictionary:
+				var m: Dictionary = raw_m as Dictionary
+				var mk: String = str(m.get("kind", "")).strip_edges().to_lower()
+				if mk in ["dao_lu_bond", "widowed", "divorced"]:
+					var mp_v: Variant = m.get("params", null)
+					if mp_v is Dictionary:
+						var mp: Dictionary = mp_v as Dictionary
+						if mk == "dao_lu_bond" and str(mp.get("tie_kind", "")).strip_edges().to_lower() == "ket_nghia":
+							continue
+						if _memory_counterpart_key(mp) == other_id:
+							return true
+	return false
+
+
+## Scans [param rec]'s `life_ledger` in chronological order and returns the `other_id` of any prior
+## `"marriage"` that does NOT yet have a subsequent `"widowed"` or `"divorced"` closing entry (`""` if none).
+static func unclosed_marriage_partner(rec: Dictionary) -> String:
+	if rec.is_empty():
+		return ""
+	var ll_v: Variant = rec.get("life_ledger", null)
+	if not (ll_v is Array) or (ll_v as Array).is_empty():
+		return ""
+	var rows: Array = []
+	for raw_e in ll_v as Array:
+		if raw_e is Dictionary:
+			var ek: String = str((raw_e as Dictionary).get("kind", "")).strip_edges().to_lower()
+			if ek in ["marriage", "widowed", "divorced"]:
+				rows.append(raw_e)
+	if rows.is_empty():
+		return ""
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ya: int = int(a.get("y", 0))
+		var yb: int = int(b.get("y", 0))
+		if ya != yb:
+			return ya < yb
+		var sa: int = int(a.get("sn", 0))
+		var sb: int = int(b.get("sn", 0))
+		if sa != sb:
+			return sa < sb
+		var ka: String = str(a.get("kind", ""))
+		var kb: String = str(b.get("kind", ""))
+		# Same-season ordering: marriage opens before widowed/divorced closes.
+		var oa: int = 0 if ka == "marriage" else 1
+		var ob: int = 0 if kb == "marriage" else 1
+		return oa < ob
+	)
+	var open_spouses: Dictionary = {}
+	for raw_r in rows:
+		var e: Dictionary = raw_r as Dictionary
+		var ek: String = str(e.get("kind", "")).strip_edges().to_lower()
+		var oid: String = str(e.get("other_id", "")).strip_edges()
+		if ek == "marriage":
+			if oid != "":
+				open_spouses[oid] = true
+		elif ek == "widowed" or ek == "divorced":
+			if oid != "":
+				open_spouses.erase(oid)
+			else:
+				open_spouses.clear()
+	if open_spouses.is_empty():
+		return ""
+	var open_keys: Array = open_spouses.keys()
+	open_keys.sort()
+	return str(open_keys[0])
+
+
 ## In-place helper appending a normalized compact entry to `rec["life_ledger"]` (`<= 24`).
 static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> bool:
 	if rec.is_empty() or rec.get("is_beast") == true or entry.is_empty():
@@ -477,12 +578,17 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 			continue
 		if ev_id_s != "" and str(e.get("ev_id", "")) == ev_id_s:
 			return false
-		# Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse.
-		if kind_s == "marriage":
+		# Enforce at most ONE `marriage` life-ledger entry per continuous union with the same spouse
+		# (unless explicitly tagged `"rekindled"`).
+		if kind_s == "marriage" and detail_s != "rekindled":
 			var ex_oid: String = str(e.get("other_id", "")).strip_edges()
 			if other_id_s != "" and ex_oid == other_id_s:
 				return false
 			if other_id_s == "" and ex_oid == "" and other_name_s != "" and str(e.get("other_name", "")).strip_edges() == other_name_s:
+				return false
+		# Enforce at most ONE `widowed` / `divorced` life-ledger entry per partner.
+		if (kind_s == "widowed" or kind_s == "divorced") and other_id_s != "":
+			if str(e.get("other_id", "")).strip_edges() == other_id_s:
 				return false
 		var same_ys: bool = int(e.get("y", -99999)) == y_val and int(e.get("sn", -1)) == sn_val
 		if same_ys and (kind_s == "lineage_founded" or kind_s == "death"):
@@ -524,6 +630,10 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 			var ed_i: Dictionary = ev_i as Dictionary
 			var ek: String = str(ed_i.get("kind", ""))
 			var pr: int = int(LIFE_LEDGER_KINDS.get(ek, 5))
+			# Never evict marriage/widowed/divorced/death entries under the 24-entry cap so
+			# remarriage chains always preserve their closing widowed/divorced beat (`#3a`).
+			if ek == "marriage" or ek == "widowed" or ek == "divorced" or ek == "death":
+				pr += 100
 			# Preserve temporal continuity across a cultivator's life: heavily penalize dropping an
 			# interior entry whose neighbors are >20y apart so biographies stay free of >25y voids.
 			var gap_pen: int = 0

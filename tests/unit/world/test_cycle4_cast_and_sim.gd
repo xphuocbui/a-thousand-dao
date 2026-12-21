@@ -734,9 +734,9 @@ func test_c5b_4_blood_lineage_clan_suffix_and_no_doubled_vi_relic_syllable() -> 
 
 func test_c5b_5_second_era_diversity_kd_nudge_non_sandbox_preset_and_story_catastrophe_filter() -> void:
 	var gd: GameData = TestFixtures.game_data()
-	# 1. KD/NA equilibrium calibration (Cycle 8: [1.18, 1.32, 0.88, 1.0]).
+	# 1. KD/NA equilibrium calibration (Cycle 9: [1.18, 1.38, 0.88, 1.0]).
 	var mults: Array = gd.dynamic_ages().get("npc_gate_base_mult", []) as Array
-	assert_near(float(mults[1]), 1.32, 1e-6, "KD breakthrough gate multiplier calibrated to 1.32")
+	assert_near(float(mults[1]), 1.38, 1e-6, "KD breakthrough gate multiplier calibrated to 1.38")
 	assert_near(float(mults[2]), 0.88, 1e-6, "NA breakthrough gate multiplier calibrated to 0.88")
 
 	# 2. Realistic live Y1230-1245 telemetry: Era #2 must branch across >= 4 distinct archetypes across seeds
@@ -1242,10 +1242,10 @@ func test_c6b_5_era2_seed_diversity_shorter_chaotic_opening_kd_thermostat_and_ht
 				break
 		assert_true(shifted_year >= 1230 and shifted_year <= 1234, "%s preset exits opening great_compact at 30-34y honoring era_min_years=30 (got Y%d)" % [p_lbl, shifted_year])
 
-	# 3. Continuous power-law KD/NA soft thermostats & HT floor protection.
-	assert_near(_WorldTickerS2.kd_thermostat_mult(220), 1.0, 1e-6, "KD thermostat == 1.0 at target 220")
-	assert_near(_WorldTickerS2.kd_thermostat_mult(320), 0.45, 1e-6, "KD thermostat clamps down to 0.45 on overshoot")
-	assert_near(_WorldTickerS2.kd_thermostat_mult(150), 1.55, 1e-6, "KD thermostat clamps up to 1.55 on undershoot")
+	# 3. Continuous power-law KD/NA soft thermostats & HT floor protection (Cycle 9: KD target=225, exp=4.5, [0.25, 2.40]).
+	assert_near(_WorldTickerS2.kd_thermostat_mult(225), 1.0, 1e-6, "KD thermostat == 1.0 at target 225")
+	assert_near(_WorldTickerS2.kd_thermostat_mult(320), 0.25, 1e-6, "KD thermostat clamps down to 0.25 on overshoot")
+	assert_near(_WorldTickerS2.kd_thermostat_mult(150), 2.40, 1e-6, "KD thermostat clamps up to 2.40 on undershoot")
 	assert_near(_WorldTickerS2.na_thermostat_mult(50), 1.0, 1e-6, "NA thermostat == 1.0 at target 50")
 	assert_true(_WorldTickerS2.na_thermostat_mult(20) > 1.7, "NA thermostat boosts strongly when living_na drops to 20")
 	assert_near(_WorldTickerS2.ht_floor_gate_mult(1), 1.85, 1e-6, "HT floor boosts strongly at living_ht=1")
@@ -1862,4 +1862,128 @@ func test_c8_helium_sim_cast_coherence_preset_authority_and_courtship_cfg() -> v
 	WorldEconomy._sync_regions(edb)
 	assert_true((edb.peek_record(WorldEconomy.TABLE, "mk:s_g1").get("regions", {}) as Dictionary).has("r_b"), "_sync_cache detects minor->great promotion and attaches r_b identically to cold reload")
 	WorldEconomy.evict_db_cache(edb.get_instance_id())
+
+
+func test_c9b_marriage_guards_ledger_coherence_spouse_arcs_and_relational_lull_breaker() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Dạ Quang Môn"})
+	db.put("sects", {"id": "s1", "name": "Dạ Quang Môn", "kind": "major", "status": "active"})
+	db.put("people", _make_person("p_h", {
+		"name": "Hùng Đà Linh", "is_special_cast": true, "cast_key": "hung_da_linh",
+		"gender": "male", "age": 30.0, "realm_index": 1, "sect_id": "s1",
+	}))
+	db.put("people", _make_person("p_w1", {
+		"name": "Na Lạc Linh", "is_special_cast": true, "cast_key": "na_lac_linh",
+		"gender": "female", "age": 28.0, "realm_index": 1, "sect_id": "s1",
+	}))
+	db.put("people", _make_person("p_w2", {
+		"name": "Đàm Dạ Hỏa", "is_special_cast": true, "cast_key": "dam_da_hoa",
+		"gender": "female", "age": 27.0, "realm_index": 1, "sect_id": "s1",
+	}))
+
+	# 1. Marriage commit + idempotent already_spouses + spouse-vs-spouse arc restriction (#3a, #3b(f)).
+	var m1: Dictionary = Ties.pin_dao_lu(gd, db, "p_h", "p_w1", 4820, false)
+	assert_true(bool(m1.get("ok", false)) and not bool(m1.get("already_spouses", true)), "first marriage commits cleanly")
+	var m1_dup: Dictionary = Ties.pin_dao_lu(gd, db, "p_h", "p_w1", 4824, false)
+	assert_true(bool(m1_dup.get("ok", false)) and bool(m1_dup.get("already_spouses", false)), "same living spouses return already_spouses=true")
+	var ph: Dictionary = db.peek_record("people", "p_h")
+	var pw1: Dictionary = db.peek_record("people", "p_w1")
+	assert_false(_ArcEngine._is_spouse_pair_allowed_for_family(db, ph, pw1, "p_h", "p_w1", "prodigy_rivalry"), "spouses blocked from prodigy_rivalry")
+	assert_false(_ArcEngine._is_spouse_pair_allowed_for_family(db, ph, pw1, "p_h", "p_w1", "relic_scramble"), "spouses blocked from relic_scramble")
+	assert_false(_ArcEngine._is_spouse_pair_allowed_for_family(db, ph, pw1, "p_h", "p_w1", "sect_schism"), "spouses blocked from sect_schism")
+	assert_false(_ArcEngine._is_spouse_pair_allowed_for_family(db, ph, pw1, "p_h", "p_w1", "blood_vendetta"), "spouses blocked from blood_vendetta")
+	assert_true(_ArcEngine._is_spouse_pair_allowed_for_family(db, ph, pw1, "p_h", "p_w1", "mentor_betrayal"), "spouses allowed in betrayal family")
+
+	# 2. Severing dao_lu via betrayal unconditionally clears marital_status, records divorced life_ledger,
+	#    and blocks remarrying the SAME ex-spouse unless `rekindled = true` (#3a).
+	var trec: Dictionary = db.tie_between("p_h", "p_w1")
+	Ties.end_part(db, trec, "dao_lu", "betrayed", 4840, {"kind": "arc", "betrayer": "p_w1", "betrayed": "p_h"})
+	var trec_mut: Dictionary = db.tie_between("p_h", "p_w1").duplicate(false)
+	var p_new: Dictionary = (trec_mut.get("pin", {}) as Dictionary).duplicate(false)
+	p_new.erase("dao_lu")
+	trec_mut["pin"] = p_new
+	db.put(Ties.TABLE, trec_mut)
+	assert_eq(str(db.peek_record("people", "p_h").get("marital_status", "")), "single", "betrayed spouse marital_status cleared to single")
+	var has_div_ledger: bool = false
+	for le in Array(db.peek_record("people", "p_h").get("life_ledger", [])):
+		if le is Dictionary and str((le as Dictionary).get("kind", "")) == "divorced" and str((le as Dictionary).get("other_id", "")) == "p_w1":
+			has_div_ledger = true
+	assert_true(has_div_ledger, "severed dao_lu unconditionally records divorced life_ledger beat")
+	var remarry_same: Dictionary = Ties.pin_dao_lu(gd, db, "p_h", "p_w1", 4860, false)
+	assert_false(bool(remarry_same.get("ok", true)), "cannot remarry past spouse without rekindled flag")
+	assert_eq(str(remarry_same.get("code", "")), "past_spouse", "past_spouse rejection code returned")
+	var remarry_new: Dictionary = Ties.pin_dao_lu(gd, db, "p_h", "p_w2", 4860, false)
+	assert_true(bool(remarry_new.get("ok", false)), "can cleanly marry a new spouse after divorced beat recorded")
+
+	# 3. Ending a soft unintroduced tie sets bio_visible=false; ending a pinned tie sets bio_visible=true + tie_kind (#3b(b)).
+	db.put("people", _make_person("p_s1", {"name": "Ung Thính Thiền", "is_special_cast": true, "cast_key": "ung_thinh_thien"}))
+	db.put("people", _make_person("p_s2", {"name": "Mạnh Dạ Vũ"}))
+	Ties.write_soft(gd, db, "p_s1", "p_s2", "friend", 20, 4800)
+	Ties.end_record(gd, db, db.tie_between("p_s1", "p_s2"), "partner_died", 4880, {"dead": "p_s2"})
+	var ev_soft_end: Dictionary = db.peek_record("events", "e%d" % (db.next_id_of("events") - 1))
+	assert_false(bool((ev_soft_end.get("data", {}) as Dictionary).get("bio_visible", true)), "unintroduced soft tie_end marked bio_visible=false")
+	assert_eq(str((ev_soft_end.get("data", {}) as Dictionary).get("tie_kind", "")), "friend", "soft tie_end records tie_kind=friend")
+	Ties.end_record(gd, db, db.tie_between("p_h", "p_w2"), "partner_died", 4900, {"dead": "p_w2"})
+	var ev_pin_end: Dictionary = db.peek_record("events", "e%d" % (db.next_id_of("events") - 1))
+	assert_true(bool((ev_pin_end.get("data", {}) as Dictionary).get("bio_visible", false)), "pinned dao_lu tie_end marked bio_visible=true")
+	assert_eq(str((ev_pin_end.get("data", {}) as Dictionary).get("tie_kind", "")), "dao_lu", "pinned tie_end records tie_kind=dao_lu")
+	var has_wid_ledger: bool = false
+	for le2 in Array(db.peek_record("people", "p_h").get("life_ledger", [])):
+		if le2 is Dictionary and str((le2 as Dictionary).get("kind", "")) == "widowed" and str((le2 as Dictionary).get("other_id", "")) == "p_w2":
+			has_wid_ledger = true
+	assert_true(has_wid_ledger, "end_record on dao_lu death unconditionally records widowed life_ledger beat")
+
+	# 4. Paired arc_climax + lethal duel kill share ONE consistent cause_key (#3b(d)).
+	db.put("people", _make_person("p_k1", {"name": "Hùng A"}))
+	db.put("people", _make_person("p_k2", {"name": "Đan B"}))
+	var ck_vend: String = _ArcEngine._arc_family_cause_key("blood_vendetta")
+	var deids: Array = _ArcEngine._settle_arc_duel_death(
+		db, db.table_view("people"), db.table_view("places"), null, 1276, 2, "l1", "p_k1", "p_k2", "e_arc_1", false, null, ck_vend, "arc_1", "blood_vendetta"
+	)
+	assert_eq(deids.size(), 1, "fallback lethal arc duel logged death event")
+	var kill_ev: Dictionary = db.peek_record("events", str(deids[0]))
+	assert_eq(str((kill_ev.get("data", {}) as Dictionary).get("cause_key", "")), "blood_feud", "lethal arc kill inherits arc cause_key")
+
+	# 5. ADR-0002-safe quiet-bypass (`>= 72s` quiet while parked in active arc) fires relational `cast_life`
+	#    lull-breaker beat WITHOUT touching observer_watched or overwriting arc_id (#7b)!
+	WorldSimBackend.force_gdscript = true
+	_Milestones.evict_db_cache(-1)
+	var db_q := WorldDB.new()
+	db_q.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_q.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "kind": "great", "status": "active"})
+	db_q.put("people", _make_person("p_arc_quiet", {
+		"name": "Doãn Ngọc Hành", "is_special_cast": true, "cast_key": "doan_ngoc_hanh",
+		"realm_index": 2, "sect_id": "s1",
+		"agent": {"tier": 0, "sticky_tier": 2, "arc_id": "arc_slow_1", "lull_anchor_season": 4800},
+		"life_ledger": [{"y": 1200, "sn": 0, "kind": "breakthrough", "other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "e0"}],
+	}))
+	db_q.put("people", _make_person("p_disc", {
+		"name": "Đệ Tử", "realm_index": 0, "sect_id": "s1", "master_id": "p_arc_quiet", "tu_vi": 10.0,
+	}))
+	Ties.set_master(gd, db_q, "p_disc", "p_arc_quiet", 4800)
+	var step_q: Dictionary = _Milestones.step_season(db_q, {"active_arc_pids": {"p_arc_quiet": true}}, 4880, 1220, 0, null, gd)
+	WorldSimBackend.force_gdscript = false
+	assert_eq(int(step_q.get("started", 0)), 1, "quiet Special Cast (>=72s) parked in active arc fires lull-breaker")
+	var eids_q: Array = step_q.get("event_ids", []) as Array
+	assert_eq(eids_q.size(), 1, "emits one relational lull-breaker event")
+	var rel_ev: Dictionary = db_q.peek_record("events", str(eids_q[0]))
+	assert_eq(str(rel_ev.get("type", "")), "cast_life", "relational lull-breaker emits cast_life (not solo milestone_outcome)")
+	assert_eq(str((db_q.peek_record("people", "p_arc_quiet").get("agent", {}) as Dictionary).get("arc_id", "")), "arc_slow_1", "arc_id preserved intact on quiet-bypass")
+	assert_true(float(db_q.peek_record("people", "p_disc").get("tu_vi", 0.0)) > 10.0, "disciple coaching relational lull-breaker grants real tu_vi")
+
+	# 6. Wave 9C atomic dao_lu commit in ArcEngine: commits pin_dao_lu synchronously BEFORE ledger write,
+	#    blocking both overlapping second marriages and sworn_and_spouse collisions (#110/#112).
+	db.put("people", _make_person("p_c9c_a", {"name": "Ân Thanh", "gender": "male", "age": 26.0, "realm_index": 1, "is_special_cast": true, "cast_key": "an_thanh"}))
+	db.put("people", _make_person("p_c9c_b", {"name": "Lâm Tuyết", "gender": "female", "age": 25.0, "realm_index": 1, "is_special_cast": true, "cast_key": "lam_tuyet"}))
+	db.put("people", _make_person("p_c9c_c", {"name": "Cố Vân", "gender": "female", "age": 24.0, "realm_index": 1, "is_special_cast": true, "cast_key": "co_van"}))
+	var ok_fb1: bool = _ArcEngine._apply_stage_tie_effect(db, gd, db.table_view("people"), db.table_view("sects"), "dao_lu", "p_c9c_a", "p_c9c_b", "e_fb_1", 4820, "")
+	assert_true(ok_fb1, "atomic arc dao_lu commits synchronously")
+	assert_true(Ties.has_pin(db, "p_c9c_a", "p_c9c_b", "dao_lu"), "dao_lu pin present immediately without waiting for TieTick")
+	assert_eq(str(db.peek_record("people", "p_c9c_a").get("marital_status", "")), "married", "marital_status synced immediately")
+	var ok_fb2: bool = _ArcEngine._apply_stage_tie_effect(db, gd, db.table_view("people"), db.table_view("sects"), "dao_lu", "p_c9c_a", "p_c9c_c", "e_fb_2", 4824, "")
+	assert_false(ok_fb2, "overlapping second dao_lu rejected atomically")
+	var sw_coll: Dictionary = Ties.add_pinned(gd, db, "p_c9c_a", "p_c9c_b", "ket_nghia", 4824, false)
+	assert_false(bool(sw_coll.get("ok", true)), "ket_nghia blocked on active dao_lu spouses")
+
 

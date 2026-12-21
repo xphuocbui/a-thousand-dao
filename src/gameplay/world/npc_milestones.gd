@@ -875,14 +875,18 @@ static func step_season(
 						if dp.get("alive") == true and dp.get("is_beast") != true and dp.get("is_player") != true:
 							_track_candidate_cached(db_cache, db, dpid, dp, ds_tier, season_abs, lull_start)
 
-			# Yield active milestones when an emergent arc claimed the actor.
+			# Yield active milestones when an emergent arc claimed the actor (except Special Cast
+			# quiet-lull bypass at >= 72s / 18y, matching C++ `milestone_eval_ready_bucket` #7b).
 			if has_active_arcs and not active_ms.is_empty():
 				for raw_apid in active_arc_pids:
 					var apid: String = raw_apid as String if raw_apid is String else str(raw_apid)
 					if active_ms.has(apid):
 						var apv: Variant = people_tbl.get(apid, null)
 						if apv is Dictionary:
-							var aag_v: Variant = (apv as Dictionary).get("agent", null)
+							var ap_d: Dictionary = apv as Dictionary
+							if _is_special_cast_person(ap_d) and _cast_quiet_seasons(ap_d, season_abs) >= 72:
+								continue
+							var aag_v: Variant = ap_d.get("agent", null)
 							if aag_v is Dictionary and (aag_v as Dictionary).has("milestone"):
 								(aag_v as Dictionary).erase("milestone")
 								yielded_n += 1
@@ -973,12 +977,13 @@ static func step_season(
 							continue
 						var mag: Dictionary = mag_v as Dictionary
 						if str(mag.get("arc_id", "")) != "":
-							if mag.has("milestone"):
-								mag.erase("milestone")
-								yielded_n += 1
-							active_ms.erase(mpid)
-							_add_ready_bucket(ready_buckets, int(tracked.get(mpid, 0)), mpid)
-							continue
+							if not (_is_special_cast_person(mp) and _cast_quiet_seasons(mp, season_abs) >= 72):
+								if mag.has("milestone"):
+									mag.erase("milestone")
+									yielded_n += 1
+								active_ms.erase(mpid)
+								_add_ready_bucket(ready_buckets, int(tracked.get(mpid, 0)), mpid)
+								continue
 						var m_dict_v: Variant = mag.get("milestone", null)
 						if typeof(m_dict_v) != TYPE_DICTIONARY or (m_dict_v as Dictionary).is_empty():
 							active_ms.erase(mpid)
@@ -1024,6 +1029,8 @@ static func step_season(
 						drop_tracked.append(rpid)
 						continue
 					if has_active_arcs and active_arc_pids.has(rpid):
+						if _is_special_cast_person(rp) and _cast_quiet_seasons(rp, season_abs) >= 72:
+							to_launch.append(rpid)
 						continue
 					if (int(tracked.get(rpid, 0)) & 8) == 0 and _structural_tier01_of(
 						rp, rpid, featured_cast_set, active_arc_pids, active_prodigy_pids, top50_pids, relic_holders, false
@@ -1047,6 +1054,8 @@ static func step_season(
 						continue
 					var rag: Dictionary = rag_v as Dictionary
 					if str(rag.get("arc_id", "")) != "":
+						if _is_special_cast_person(rp) and _cast_quiet_seasons(rp, season_abs) >= 72:
+							to_launch.append(rpid)
 						continue
 					var rms_v: Variant = rag.get("milestone", null)
 					if typeof(rms_v) == TYPE_DICTIONARY and not (rms_v as Dictionary).is_empty():
@@ -1148,6 +1157,15 @@ static func step_season(
 			var has_ms: bool = has_ag and ag.get("milestone", null) is Dictionary and not (ag["milestone"] as Dictionary).is_empty()
 
 			if in_arc:
+				var q_sc_in: int = _cast_quiet_seasons(p, season_abs) if _is_special_cast_person(p) else 0
+				if q_sc_in >= 72:
+					if has_ms:
+						var ms_in: Dictionary = ag["milestone"] as Dictionary
+						if season_abs >= int(ms_in.get("resolve_season", season_abs)):
+							to_resolve.append(pid)
+					else:
+						to_launch.append(pid)
+					continue
 				if has_ms:
 					ag.erase("milestone")
 					yielded_n += 1
@@ -1494,8 +1512,72 @@ static func step_season(
 	if not to_launch.is_empty():
 		var active_ms_l: Dictionary = db_cache["active_ms"] as Dictionary if use_bucket_cache else {}
 		var resolve_b_l: Dictionary = db_cache["resolve_buckets"] as Dictionary if use_bucket_cache else {}
+		var wait_b_l: Dictionary = db_cache["wait_buckets"] as Dictionary if use_bucket_cache else {}
 		var ready_b_l: Array = db_cache["ready_buckets"] as Array if use_bucket_cache else []
 		var tracked_l: Dictionary = db_cache["tracked"] as Dictionary if use_bucket_cache else {}
+		# ADR-0002-safe Relational Lull-Breaker (`#7b`): for Special Cast members parked in a slow arc
+		# (>= 72s quiet) OR rolling a generic solo milestone, strongly prefer a 1-season relational beat
+		# (disciple coaching, rival clash, spouse/sworn-kin moment, or sect council drama) so
+		# `watched_max_gap <= 25y` AND `milestones_pct_of_watched_beats <= 35%` without touching `observer_watched`.
+		var remaining_launch: Array[String] = []
+		var rel_rng := RandomNumberGenerator.new()
+		var sects_tbl_rel: Dictionary = db.table_view("sects")
+		for lpid_r in to_launch:
+			var lp_v: Variant = people_tbl.get(lpid_r, null)
+			if not (lp_v is Dictionary):
+				remaining_launch.append(lpid_r)
+				continue
+			var lp: Dictionary = lp_v as Dictionary
+			var is_sc_l: bool = _is_special_cast_person(lp)
+			if not is_sc_l:
+				remaining_launch.append(lpid_r)
+				continue
+			var ag_lv: Variant = lp.get("agent", null)
+			var in_arc_l: bool = (
+				(has_active_arcs and active_arc_pids.has(lpid_r))
+				or (ag_lv is Dictionary and str((ag_lv as Dictionary).get("arc_id", "")) != "")
+			)
+			var quiet_sc_l: int = _cast_quiet_seasons(lp, season_abs)
+			var ck_rel: String = str(chosen_launch_kinds.get(lpid_r, ""))
+			var is_generic_solo: bool = (
+				ck_rel == ""
+				or ck_rel == KIND_SECLUSION_TRIAL
+				or ck_rel == KIND_PILGRIMAGE_HOLY_PEAK
+				or ck_rel == KIND_ALCHEMY_GRAND_CONCOCTION
+				or ck_rel == KIND_RUIN_PILGRIMAGE
+			)
+			var want_rel: bool = false
+			if in_arc_l and quiet_sc_l >= 72:
+				want_rel = true
+			elif not in_arc_l and is_generic_solo:
+				rel_rng.seed = RngUtils.stable_hash("rel_lull_gate:" + lpid_r + ":" + str(season_abs))
+				var rel_prob: float = 0.85 if quiet_sc_l >= 56 else 0.72
+				want_rel = rel_rng.randf() < rel_prob
+			if want_rel:
+				var rel_res: Dictionary = _fire_relational_lull_beat(
+					db, lp, lpid_r, season_abs, year, s_idx, people_tbl, sects_tbl_rel, rel_rng, in_arc_l
+				)
+				if bool(rel_res.get("fired", false)):
+					started_n += 1
+					resolved_n += 1
+					var rel_eid: String = str(rel_res.get("event_id", ""))
+					if rel_eid != "":
+						out_events.append(rel_eid)
+					if use_bucket_cache and not in_arc_l:
+						var tb_rel: int = int(tracked_l.get(lpid_r, 0))
+						_erase_ready_bucket(ready_b_l, tb_rel, lpid_r)
+						var rel_extra: int = _TIER1_LULL_EXTRA_SEASONS if (tb_rel & 4) != 0 else 0
+						var rel_wk: int = maxi(
+							season_abs + 1,
+							_milestone_next_wait_season(season_abs, lull_start + rel_extra, season_abs, true, 0)
+						)
+						_schedule_wait(wait_b_l, rel_wk, lpid_r)
+					continue
+			if in_arc_l:
+				# Never launch a conflicting 2-beat milestone on an actor already in an active arc.
+				continue
+			remaining_launch.append(lpid_r)
+		to_launch = remaining_launch
 		var ev_tbl_l: Dictionary = db.table_view("events")
 		var ev_ix_l: Dictionary = db.event_index_view()
 		var ev_ix_ok_l: bool = db.is_event_index_ready()
@@ -1702,6 +1784,7 @@ static func start_milestone(
 		ruin_id = str(rinfo.get("ruin_id", "")) if eff_kind == KIND_RUIN_PILGRIMAGE else ""
 	else:
 		target_id = _pick_intent_target(db, p, pid, eff_kind, rng, season_cache)
+	var barrier_progress: String = ""
 	var target_name: String = _entity_name_fast(db, target_id, people_tbl, season_cache)
 	var creation_kind: String = ""
 	var name_parts: Dictionary = {}
@@ -1891,6 +1974,7 @@ static func resolve_milestone(
 	var lineage_id: String = ""
 	var forged_item_id: String = ""
 	var forged_item_name: String = ""
+	var barrier_progress: String = ""
 	var target_name: String = _entity_name_fast(db, target_id, people_tbl, season_cache)
 
 	match kind:
@@ -1935,6 +2019,7 @@ static func resolve_milestone(
 				p["milestone_forged"] = true
 				p["milestone_forged_count"] = forged_cnt + 1
 				p["milestone_forged_parts"] = name_parts.duplicate(false)
+				p["signature_creation_kind"] = creation_kind
 				p["signature_forged_item_id"] = forged_item_id
 				p["signature_forged_item_name"] = forged_item_name
 				var own_lin: String = str(p.get("dao_lineage_id", "")).strip_edges()
@@ -2064,6 +2149,20 @@ static func resolve_milestone(
 		KIND_SECLUSION_TRIAL:
 			if rng.randf() < 0.72:
 				p["milestone_cult_bonus"] = clampf(float(p.get("milestone_cult_bonus", 0.0)) + 0.03, 0.0, cult_cap)
+				# Grant real cultivation progress (`tu_vi`) and check whether a genuine stage advance occurred (`#3b(e)`).
+				var tv_gain: float = 25.0 * pow(2.5, float(mini(4, realm_idx)))
+				var new_tv: float = float(p.get("tu_vi", 0.0)) + tv_gain
+				p["tu_vi"] = new_tv
+				var cur_st: int = int(p.get("stage", 0))
+				var advanced_stage: bool = false
+				if cur_st < 2 and gd != null:
+					var r_def: Dictionary = gd.realm(realm_idx)
+					var st_req: float = float(r_def.get("tu_vi_per_stage", r_def.get("stage_tu_vi", 0.0)))
+					if st_req > 0.0 and new_tv >= st_req * float(cur_st + 1):
+						p["stage"] = cur_st + 1
+						advanced_stage = true
+				db.mark_s2_dirty(pid)
+				barrier_progress = "stage_advance" if advanced_stage else "partial_insight"
 				mem_kind_recorded = "seclusion_insight"
 				outcome_tag = "seclusion_insight"
 				_NpcMemories.maybe_evolve_trait(db, pid, "seclusion_trial", season_abs, gd, year, s_idx)
@@ -2247,6 +2346,8 @@ static func resolve_milestone(
 		out_slots["target"] = target_name
 	if creation_kind != "":
 		out_slots["creation_kind"] = creation_kind
+	if barrier_progress != "":
+		out_slots["barrier_progress"] = barrier_progress
 	if not name_parts.is_empty():
 		out_slots["name_parts"] = name_parts
 	if not lineage_parts.is_empty():
@@ -2358,6 +2459,194 @@ static func resolve_milestone(
 
 
 # --- Internal Selection, Conservation & Target Helpers --------------------------------------------
+
+
+## Fires a watchlist-blind (`ADR-0002`), 1-season relational lull-breaker beat (`cast_life` event +
+## permanent `life_ledger` entry) for quiet Special Cast cultivator [param pid] without colliding
+## with any active `arc_id` or `milestone`, prioritizing real ties (disciple -> rival/feud ->
+## spouse/sworn-kin -> sect peer). Returns `{"fired": bool, "event_id": String, "rel_kind": String, "partner_id": String}`.
+static func _fire_relational_lull_beat(
+	db: WorldDB,
+	p: Dictionary,
+	pid: String,
+	season_abs: int,
+	year: int,
+	s_idx: int,
+	people_tbl: Dictionary,
+	sects_tbl: Dictionary,
+	rng: RandomNumberGenerator,
+	allow_solo_arc_fallback: bool
+) -> Dictionary:
+	var discs: Array[String] = []
+	var rivals: Array[String] = []
+	var close_kin: Array[String] = []
+	var seen_p: Dictionary = {pid: true}
+	for raw_t in db.ties_of_any(pid):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var ta: String = str(t.get("a", ""))
+		var tb: String = str(t.get("b", ""))
+		var oid: String = tb if ta == pid else (ta if tb == pid else "")
+		if oid == "" or seen_p.has(oid):
+			continue
+		var ov: Variant = people_tbl.get(oid, null)
+		if not (ov is Dictionary):
+			continue
+		var o: Dictionary = ov as Dictionary
+		if o.get("alive") != true or o.get("is_beast") == true or o.get("is_player") == true:
+			continue
+		seen_p[oid] = true
+		var pin_v: Variant = t.get("pin", null)
+		var pin: Dictionary = pin_v as Dictionary if pin_v is Dictionary else {}
+		if str(pin.get("su_do", "")) == pid:
+			discs.append(oid)
+			continue
+		var feud_v: Variant = t.get("feud", null)
+		var soft_v: Variant = t.get("soft", null)
+		var sk: String = str((soft_v as Dictionary).get("kind", "")) if soft_v is Dictionary else ""
+		if (feud_v is Dictionary and not (feud_v as Dictionary).is_empty()) or sk == "rival" or sk == "enmity":
+			rivals.append(oid)
+			continue
+		if pin.get("dao_lu") == true or pin.get("ket_nghia") == true or pin.get("kin") == true or sk == "friend":
+			close_kin.append(oid)
+
+	var partner_id: String = ""
+	var rel_kind: String = ""
+	rng.seed = RngUtils.stable_hash("rel_lull_pick:" + pid + ":" + str(season_abs))
+	if not discs.is_empty():
+		discs.sort()
+		partner_id = discs[rng.randi_range(0, discs.size() - 1)]
+		rel_kind = "disciple_guidance"
+	elif not rivals.is_empty():
+		rivals.sort()
+		partner_id = rivals[rng.randi_range(0, rivals.size() - 1)]
+		rel_kind = "rival_clash"
+	elif not close_kin.is_empty():
+		close_kin.sort()
+		partner_id = close_kin[rng.randi_range(0, close_kin.size() - 1)]
+		rel_kind = "kin_moment"
+	else:
+		var sid_p: String = str(p.get("sect_id", "")).strip_edges()
+		if sid_p != "" and sects_tbl.has(sid_p):
+			if not db.is_inheritance_index_ready():
+				db.inheritance_index()
+			var peers_v: Variant = db.inheritance_by_sect_view().get(sid_p, null)
+			if peers_v is Array:
+				# Order-independent min-hash across all living sect peers (100% live-vs-cold-reload bit-identical!).
+				var pick_salt: int = rng.randi()
+				var best_prid: String = ""
+				var best_h: int = 0x7FFFFFFF
+				for raw_pr in peers_v as Array:
+					if not (raw_pr is Dictionary):
+						continue
+					var pr: Dictionary = raw_pr as Dictionary
+					var prid: String = str(pr.get("id", ""))
+					if prid == "" or prid == pid or pr.get("alive") != true or pr.get("is_beast") == true or pr.get("is_player") == true:
+						continue
+					var h_pr: int = RngUtils.stable_hash_continue(pick_salt, prid) & 0x7FFFFFFF
+					if best_prid == "" or h_pr < best_h or (h_pr == best_h and prid < best_prid):
+						best_h = h_pr
+						best_prid = prid
+				if best_prid != "":
+					partner_id = best_prid
+					rel_kind = "sect_drama"
+
+	if partner_id == "":
+		if not allow_solo_arc_fallback:
+			return {"fired": false}
+		rel_kind = "sect_drama"
+
+	var actor_name: String = str(p.get("name", pid))
+	var place_id: String = str(p.get("location_id", ""))
+	var sect_id: String = str(p.get("sect_id", ""))
+	var realm_idx: int = int(p.get("realm_index", 0))
+	var trait_tag: String = _primary_trait(p)
+	var partner_name: String = ""
+	var ev_people: Array = [pid]
+	if partner_id != "" and people_tbl.has(partner_id):
+		var partner_rec: Dictionary = people_tbl[partner_id] as Dictionary
+		partner_name = str(partner_rec.get("name", partner_id))
+		ev_people.append(partner_id)
+		if rel_kind == "disciple_guidance":
+			var d_r: int = int(partner_rec.get("realm_index", 0))
+			partner_rec["tu_vi"] = float(partner_rec.get("tu_vi", 0.0)) + 20.0 * pow(2.2, float(mini(4, d_r)))
+			db.mark_s2_dirty(partner_id)
+
+	var comp_id: String = "coloc_duel" if rel_kind == "rival_clash" else ("coloc_bond" if partner_name != "" else "milestone_outcome")
+	var slots: Dictionary = {
+		"actor": actor_name,
+		"realm": realm_idx,
+		"trait_tag": trait_tag,
+		"rel_lull_kind": rel_kind,
+	}
+	if partner_name != "":
+		slots["target"] = partner_name
+	if place_id != "":
+		slots["place_id"] = place_id
+	if sect_id != "":
+		slots["sect_id"] = sect_id
+	if comp_id == "coloc_duel":
+		slots["outcome"] = "victory"
+		slots["cause_kind"] = "rivalry"
+		slots["cause_key"] = "rivalry"
+	elif comp_id == "coloc_bond":
+		# Strictly `"friend"` / `"reconcile"` — NEVER `"dao_lu"` or `"sworn"` so zero duplicate ties!
+		slots["outcome"] = "reconcile" if rel_kind == "sect_drama" else "friend"
+	else:
+		slots["kind"] = KIND_SECLUSION_TRIAL
+		slots["outcome"] = "prestige_gain"
+
+	var ev_data := {
+		"person_id": pid,
+		"rel_lull_kind": rel_kind,
+		"prose": {
+			"comp_id": comp_id,
+			"slots": slots,
+		},
+	}
+	if partner_id != "":
+		ev_data["target_id"] = partner_id
+	var eid: String = db.log_event_owned(
+		year,
+		s_idx,
+		"cast_life",
+		"",
+		ev_people,
+		[place_id] if place_id != "" else [],
+		[sect_id] if sect_id != "" else [],
+		ev_data
+	)
+	var ag_v: Variant = p.get("agent", null)
+	if ag_v is Dictionary:
+		var ag_d: Dictionary = ag_v as Dictionary
+		ag_d["seasons_since_life_beat"] = 0
+		ag_d["lull_anchor_season"] = season_abs
+		ag_d["last_notable_season"] = season_abs
+		p["has_ledger_or_biography_milestone"] = true
+	else:
+		db.set_person_agent_raw(pid, {
+			"state": "IDLE_CULTIVATING",
+			"tier": 0,
+			"sticky_tier": 2,
+			"seasons_since_life_beat": 0,
+			"lull_anchor_season": season_abs,
+			"last_notable_season": season_abs,
+		}, true, false)
+	if _NpcMemories.is_life_ledger_eligible(p):
+		_NpcMemories.append_life_ledger_on_record(p, {
+			"y": year,
+			"sn": s_idx,
+			"kind": "milestone_climax",
+			"other_id": partner_id,
+			"other_name": partner_name,
+			"place_id": place_id,
+			"sect_id": sect_id,
+			"item_name": "",
+			"detail": rel_kind,
+			"ev_id": eid,
+		})
+	return {"fired": true, "event_id": eid, "rel_kind": rel_kind, "partner_id": partner_id}
 
 
 static func _storyteller_arc_tempo_mult(db: WorldDB) -> float:
