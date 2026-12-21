@@ -71,13 +71,15 @@ inline double effective_lifespan_for_mortality(double base_lifespan, double mort
 	return scaled > 1.0 ? scaled : 1.0;
 }
 
-// Mirrors WorldTickerS2.organic_mortality_hazard_prob(mort_mult, is_waning).
-inline double organic_mortality_hazard_prob(double mort_mult, bool is_waning) {
+// Mirrors WorldTickerS2.organic_mortality_hazard_prob(mort_mult, is_waning, base_lifespan).
+inline double organic_mortality_hazard_prob(double mort_mult, bool is_waning, double base_lifespan = 150.0) {
 	if (mort_mult <= 1.0) {
 		return 0.0;
 	}
 	const double base_rate = is_waning ? 0.015 : 0.0025;
-	return ppl_clamp_d((mort_mult - 1.0) * base_rate, 0.0, 0.25);
+	const double denom = base_lifespan > 120.0 ? base_lifespan : 120.0;
+	const double life_scale = is_waning ? 1.0 : ppl_clamp_d(150.0 / denom, 0.06, 1.0);
+	return ppl_clamp_d((mort_mult - 1.0) * base_rate * life_scale, 0.0, 0.25);
 }
 
 // Living World Tick Rule 23 / Formula B2: strictly monotone asymptotic NPC NA->HT breakthrough dampener (player-exempt).
@@ -370,7 +372,6 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			? 1.0
 			: detail::ppl_clamp_d(1.0 - 0.12 * (in.mort_mult - 1.0), 0.75, 1.25);
 	const double haz_p_waning = mort_gt_one ? detail::organic_mortality_hazard_prob(in.mort_mult, true) : 0.0;
-	const double haz_p_normal = mort_gt_one ? detail::organic_mortality_hazard_prob(in.mort_mult, false) : 0.0;
 	const bool has_mort_pid_tbl =
 			mort_gt_one && in.pid_bytes != nullptr && in.pid_off != nullptr && in.pid_len != nullptr;
 	const bool bt_is_one = detail::ppl_approx_one(in.bt_mult);
@@ -478,7 +479,9 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 		const bool should_wane = (eff_lifespan - new_age) <= in.waning_share * eff_lifespan + 1e-6;
 		bool should_die = (new_age >= eff_lifespan);
 		if (!should_die && !is_beast && has_mort_pid_tbl) {
-			const double haz_p = should_wane ? haz_p_waning : haz_p_normal;
+			const double haz_p = should_wane
+					? haz_p_waning
+					: detail::organic_mortality_hazard_prob(in.mort_mult, false, lifespan);
 			if (haz_p > 0.0) {
 				const int32_t poff = in.pid_off[sl];
 				const int32_t plen = in.pid_len[sl];

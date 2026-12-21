@@ -108,6 +108,8 @@ var _ag_coloc_tie_feud := PackedByteArray()
 var _ag_coloc_tie_rids: Array[String] = []
 var _ag_coloc_tie_pos: Dictionary = {}      # rid -> idx
 var _ties_ver: int = 0
+## Transient monotonic simulation clock (`year * 4 + season`, `-1` pre-start) for cast sect/office ledger sync.
+var _sim_abs_season: int = -1
 const _RELIC_LEGENDARY_RARITIES := {
 	"legendary": true,
 	"mythic": true,
@@ -1842,7 +1844,7 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 			(S2_FLAG_ALIVE if alive else 0)
 			| (S2_FLAG_IS_PLAYER if is_pl else 0)
 			| (S2_FLAG_IS_BEAST if is_beast else 0)
-			| (S2_FLAG_IS_CAST if (("cast_key" in p) or (p.get("is_special_cast") == true)) else 0)
+			| (S2_FLAG_IS_CAST if ((p.get("is_special_cast") == true) or (p.get("fixed") == true) or (p.get("cast_key") is String and not (p["cast_key"] as String).strip_edges().is_empty())) else 0)
 		)
 		if has_sect_leaders and sid_p != "" and pid in sect_leader_set and sect_leader_by_sid.get(sid_p) == pid:
 			fl |= S2_FLAG_IS_SECT_LEADER
@@ -2057,7 +2059,7 @@ func _sync_s2_slot(
 		(S2_FLAG_ALIVE if alive else 0)
 		| (S2_FLAG_IS_PLAYER if is_pl else 0)
 		| (S2_FLAG_IS_BEAST if is_beast else 0)
-		| (S2_FLAG_IS_CAST if (("cast_key" in p) or (p.get("is_special_cast") == true)) else 0)
+		| (S2_FLAG_IS_CAST if ((p.get("is_special_cast") == true) or (p.get("fixed") == true) or (p.get("cast_key") is String and not (p["cast_key"] as String).strip_edges().is_empty())) else 0)
 	)
 	if sid_p != "":
 		var srec_v: Variant = sects_tbl.get(sid_p)
@@ -2400,6 +2402,91 @@ func add(table: String, record: Dictionary) -> String:
 	return rid
 
 
+## Records the active simulation `(year, season)` for transient cast sect/office ledger sync.
+func set_sim_clock(year_v: int, season_v: int) -> void:
+	if year_v > 0:
+		_sim_abs_season = year_v * 4 + clampi(season_v, 0, 3)
+
+
+static func _is_special_cast_only(rec: Dictionary) -> bool:
+	if bool(rec.get("is_special_cast", false)) or bool(rec.get("fixed", false)):
+		return true
+	var ck_v: Variant = rec.get("cast_key", null)
+	if ck_v is String and not (ck_v as String).strip_edges().is_empty():
+		return true
+	return str(rec.get("created_by", "")).strip_edges() == "cast"
+
+
+func _sync_cast_sect_office_on_put(rid: String, rec: Dictionary) -> void:
+	if rec.get("alive") != true or bool(rec.get("is_beast", false)):
+		return
+	if not _is_special_cast_only(rec):
+		return
+	var cur_sid: String = _str_field(rec, "sect_id").strip_edges()
+	var cur_srk: String = _str_field(rec, "sect_rank").strip_edges().to_lower()
+	if cur_srk in ["truong_lao", "tong_chu", "mon_chu"] and rec.has("authored_rank"):
+		var ark_c: String = _str_field(rec, "authored_rank").strip_edges().to_lower()
+		if ark_c in ["ngoai_mon", "noi_mon", "chap_su", "chan_truyen", "tap_dich"]:
+			rec["authored_rank"] = ""
+	if not rec.has("last_sect_id"):
+		rec["last_sect_id"] = cur_sid
+		rec["last_sect_rank"] = cur_srk
+		return
+	var prev_sid: String = _str_field(rec, "last_sect_id").strip_edges()
+	var prev_srk: String = _str_field(rec, "last_sect_rank").strip_edges().to_lower()
+	if prev_sid == cur_sid and prev_srk == cur_srk:
+		return
+	if _sim_abs_season >= 0:
+		var ev_y: int = int(_sim_abs_season / 4)
+		var ev_sn: int = _sim_abs_season % 4
+		var pl_id: String = _str_field(rec, "location_id").strip_edges()
+		if prev_sid != cur_sid:
+			var l_kind: String = "sect_join" if cur_sid != "" else "sect_defect"
+			var l_sid: String = cur_sid if cur_sid != "" else prev_sid
+			var l_det: String = (
+				("transfer:%s->%s" % [prev_sid, cur_sid])
+				if (prev_sid != "" and cur_sid != "")
+				else ("sect_joined" if cur_sid != "" else "sect_released")
+			)
+			NpcMemories.append_life_ledger_on_record(rec, {
+				"y": ev_y,
+				"sn": ev_sn,
+				"kind": l_kind,
+				"other_id": "",
+				"other_name": "",
+				"place_id": pl_id,
+				"sect_id": l_sid,
+				"item_name": "",
+				"detail": l_det,
+				"ev_id": "xfer:%s:%d:%s" % [rid, _sim_abs_season, cur_sid],
+			})
+		elif cur_srk != prev_srk and cur_srk in ["truong_lao", "tong_chu", "mon_chu"] and cur_sid != "":
+			var dup_elder: bool = false
+			var ll_v: Variant = rec.get("life_ledger", null)
+			if ll_v is Array:
+				for raw_le in ll_v as Array:
+					if raw_le is Dictionary:
+						var ld: Dictionary = raw_le as Dictionary
+						if str(ld.get("kind", "")) == "sect_elder" and int(ld.get("y", -1)) == ev_y and int(ld.get("sn", -1)) == ev_sn:
+							dup_elder = true
+							break
+			if not dup_elder:
+				NpcMemories.append_life_ledger_on_record(rec, {
+					"y": ev_y,
+					"sn": ev_sn,
+					"kind": "sect_elder",
+					"other_id": "",
+					"other_name": "",
+					"place_id": pl_id,
+					"sect_id": cur_sid,
+					"item_name": "",
+					"detail": "promoted:" + cur_srk,
+					"ev_id": "rank:%s:%d:%s" % [rid, _sim_abs_season, cur_srk],
+				})
+	rec["last_sect_id"] = cur_sid
+	rec["last_sect_rank"] = cur_srk
+
+
 ## Replaces a record (same id). Fails closed if the table is unknown or record lacks a non-empty id.
 func put(table: String, record: Dictionary) -> void:
 	if not TABLES.has(table):
@@ -2412,6 +2499,7 @@ func put(table: String, record: Dictionary) -> void:
 	_bump_next_id(table, rid)
 	if table == "people":
 		_sanitize_stale_travel_on_put(rid, record)
+		_sync_cast_sect_office_on_put(rid, record)
 	_note_write(table, rid, record)
 	_tables[table][rid] = record
 
@@ -4896,6 +4984,13 @@ func _clan_drop(pid: String) -> void:
 
 
 ## The tie record between [param a] and [param b], or an empty Dictionary.
+## Read-only view of the `tie_key(a, b) -> rid` lookup dictionary (builds lazily on first call).
+func tie_pair_view() -> Dictionary:
+	if not _tie_on:
+		_build_tie_index()
+	return _tie_pair
+
+
 func tie_between(a: String, b: String) -> Dictionary:
 	if not _tie_on:
 		_build_tie_index()
@@ -6374,6 +6469,10 @@ func log_event_owned(
 ) -> String:
 	var n: int = int(_next_id["events"])
 	_next_id["events"] = n + 1
+	if year > 0:
+		var ev_abss: int = year * 4 + clampi(season, 0, 3)
+		if ev_abss > _sim_abs_season:
+			_sim_abs_season = ev_abss
 	var eid: String = "e" + str(n)
 	var rec := {
 		"year": year,

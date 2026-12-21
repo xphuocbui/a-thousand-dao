@@ -874,7 +874,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var should_wane: bool = (eff_lifespan - new_age) <= waning_share * eff_lifespan + 1e-6
 			var should_die: bool = new_age >= eff_lifespan
 			if not should_die and not is_beast and s2_mort_mult > 1.0:
-				var haz_p: float = _S2.organic_mortality_hazard_prob(s2_mort_mult, should_wane)
+				var haz_p: float = _S2.organic_mortality_hazard_prob(s2_mort_mult, should_wane, lifespan)
 				if haz_p > 0.0:
 					mort_rng_gd.seed = RngUtils.stable_hash_continue(mort_pfx_h_gd, pid_s)
 					if mort_rng_gd.randf() < haz_p:

@@ -1100,13 +1100,20 @@ static func prune_events_bulk(
 
 ## Fast C++17 v2 co-location postpass: attaches prose, records Tier-0/1 memories, and pre-rolls trait evolution.
 static func apply_coloc_v2_postpass_full(
-	events_tbl: Dictionary, people_tbl: Dictionary, event_ids: Array, year: int, season: int, abs_season: int
+	events_tbl: Dictionary,
+	people_tbl: Dictionary,
+	event_ids: Array,
+	year: int,
+	season: int,
+	abs_season: int,
+	ties_tbl: Dictionary = {},
+	tie_pair: Dictionary = {}
 ) -> Dictionary:
 	var core: RefCounted = get_core()
 	if core == null or not core.has_method(&"apply_coloc_v2_postpass_full"):
 		return {}
 	var res: Variant = core.call(
-		&"apply_coloc_v2_postpass_full", events_tbl, people_tbl, event_ids, year, season, abs_season
+		&"apply_coloc_v2_postpass_full", events_tbl, people_tbl, event_ids, year, season, abs_season, ties_tbl, tie_pair
 	)
 	return res as Dictionary if res is Dictionary else {}
 

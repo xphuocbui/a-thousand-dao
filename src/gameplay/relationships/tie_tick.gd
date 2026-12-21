@@ -188,9 +188,13 @@ static func _betray(gd: GameData, db: WorldDB, it: Dictionary, season: int, touc
 	if not rec.is_empty():
 		var updated: Dictionary = rec.duplicate(false)
 		var new_pin: Dictionary = (rec.get("pin", {}) as Dictionary).duplicate(false)
+		var bet_cause: Dictionary = it.get("cause", {"kind": "betrayal"}) as Dictionary
+		var bet_cause_out: Dictionary = bet_cause.duplicate(false)
+		bet_cause_out["betrayer"] = b
+		bet_cause_out["betrayed"] = a
 		for k in ["ket_nghia", "dao_lu", "su_do"]:
 			if new_pin.has(k):
-				Ties.end_part(db, rec, k, "betrayed", season)
+				Ties.end_part(db, rec, k, "betrayed", season, bet_cause_out)
 			new_pin.erase(k)
 		updated["pin"] = new_pin
 		updated["favour"] = ""

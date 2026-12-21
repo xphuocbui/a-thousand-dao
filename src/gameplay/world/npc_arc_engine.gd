@@ -1821,6 +1821,8 @@ static func tick_season(
 			var tie_applied: bool = _apply_stage_tie_effect(db, gd, people_tbl, sects_tbl, tie_eff, lead_a, lead_b, stage_eid, abs_season, player_id, tie_queue_box, pa, pb)
 			if tie_eff == "dao_lu" and tie_applied:
 				tied_dao_lu = true
+			elif tie_eff == "break_tie" and tie_applied:
+				arc["betrayal_tie_ended"] = true
 
 		# Record structured memories & bounded trait evolution on climaxes, betrayals, relic claims, and duels.
 		var mem_stage_num: int = 4 if is_lethal_mid_climax else target_stage
@@ -2831,6 +2833,13 @@ static func _is_prodigy_rivalry_pair_valid(
 	var rb: int = int(pb.get("realm_index", 0))
 	if absi(ra - rb) > 1:
 		return false
+	if (
+		Ties.has_pin(db, id_a, id_b, "ket_nghia")
+		or Ties.has_pin(db, id_a, id_b, "dao_lu")
+		or Ties.has_pin(db, id_a, id_b, "su_do")
+		or Ties.has_pin(db, id_a, id_b, "kin")
+	):
+		return false
 	var age_a: float = _logical_age_readonly(db, pa, id_a, age_soa_dirty, slots_view_ro)
 	var age_b: float = _logical_age_readonly(db, pb, id_b, age_soa_dirty, slots_view_ro)
 	var max_age_gap: float = 150.0 if mini(ra, rb) >= 3 else 100.0
@@ -3422,6 +3431,8 @@ static func _pick_organic_pair_fast(
 		var cp: Dictionary = sample_recs[i]
 		if is_romance and not _can_pair_romance_fast(db, sects_tbl, pa, cp, best_a, cid, true):
 			continue
+		if (fam_id == "blood_vendetta" or fam_id == "sect_schism" or fam_id == "relic_scramble") and Ties.has_pin(db, best_a, cid, "ket_nghia"):
+			continue
 		var sc_b: float = 1.0
 		if is_fallen_revival:
 			sc_b += _fallen_sect_affinity(cp, sects_tbl)
@@ -3559,7 +3570,15 @@ static func _pick_partner_fast(
 				if not _can_pair_romance_fast(db, sects_tbl, pa, pb, pid_a, cand_id, true):
 					continue
 			elif is_mentor_betrayal:
-				if not _has_seniority_over(db, pa, pid_a, pb, cand_id, age_soa_dirty, slots_view_ro) and not _has_seniority_over(db, pb, cand_id, pa, pid_a, age_soa_dirty, slots_view_ro):
+				var ab_ok: bool = (
+					_has_seniority_over(db, pa, pid_a, pb, cand_id, age_soa_dirty, slots_view_ro)
+					and _mentor_betrayal_trait_weight(db, pb, cand_id, pid_a) > 0.0
+				)
+				var ba_ok: bool = (
+					_has_seniority_over(db, pb, cand_id, pa, pid_a, age_soa_dirty, slots_view_ro)
+					and _mentor_betrayal_trait_weight(db, pa, pid_a, cand_id) > 0.0
+				)
+				if not ab_ok and not ba_ok:
 					continue
 			elif is_prodigy_rivalry:
 				if not _is_prodigy_rivalry_pair_valid(db, pa, pid_a, pb, cand_id, age_soa_dirty, slots_view_ro):
@@ -3609,7 +3628,15 @@ static func _pick_partner_fast(
 			if not _can_pair_romance_fast(db, sects_tbl, pa, pb, pid_a, cand_id, true):
 				continue
 		elif is_mentor_betrayal:
-			if not _has_seniority_over(db, pa, pid_a, pb, cand_id, age_soa_dirty, slots_view_ro) and not _has_seniority_over(db, pb, cand_id, pa, pid_a, age_soa_dirty, slots_view_ro):
+			var ab_ok2: bool = (
+				_has_seniority_over(db, pa, pid_a, pb, cand_id, age_soa_dirty, slots_view_ro)
+				and _mentor_betrayal_trait_weight(db, pb, cand_id, pid_a) > 0.0
+			)
+			var ba_ok2: bool = (
+				_has_seniority_over(db, pb, cand_id, pa, pid_a, age_soa_dirty, slots_view_ro)
+				and _mentor_betrayal_trait_weight(db, pa, pid_a, cand_id) > 0.0
+			)
+			if not ab_ok2 and not ba_ok2:
 				continue
 		elif is_prodigy_rivalry:
 			if not _is_prodigy_rivalry_pair_valid(db, pa, pid_a, pb, cand_id, age_soa_dirty, slots_view_ro):
@@ -3741,7 +3768,11 @@ static func _pick_bootstrap_pair(
 			db, people_tbl, claims, empty_pcds, used_pids, pid_a, pa, min_realm, player_id, abs_season, false, rng
 		)
 		if not sudo_pair.is_empty():
-			return [str(sudo_pair["lead_a"]), str(sudo_pair["lead_b"])]
+			var b_la: String = str(sudo_pair["lead_a"])
+			var b_lb: String = str(sudo_pair["lead_b"])
+			var b_pb_v: Variant = people_tbl.get(b_lb, null)
+			if b_pb_v is Dictionary and _mentor_betrayal_trait_weight(db, b_pb_v as Dictionary, b_lb, b_la) > 0.0:
+				return [b_la, b_lb]
 		for j in range(idx_a + 1, n):
 			var cid_b: String = pool[j]
 			if cid_b == pid_a or used_pids.has(cid_b) or _is_claimed_in_map(claims, cid_b, abs_season):
@@ -3752,9 +3783,15 @@ static func _pick_bootstrap_pair(
 			var pb: Dictionary = pb_v as Dictionary
 			if not _is_eligible_actor(pb, player_id):
 				continue
-			if _has_seniority_over(db, pa, pid_a, pb, cid_b, false, empty_slots):
+			if (
+				_has_seniority_over(db, pa, pid_a, pb, cid_b, false, empty_slots)
+				and _mentor_betrayal_trait_weight(db, pb, cid_b, pid_a) > 0.0
+			):
 				return [pid_a, cid_b]
-			if _has_seniority_over(db, pb, cid_b, pa, pid_a, false, empty_slots):
+			if (
+				_has_seniority_over(db, pb, cid_b, pa, pid_a, false, empty_slots)
+				and _mentor_betrayal_trait_weight(db, pa, pid_a, cid_b) > 0.0
+			):
 				return [cid_b, pid_a]
 		return []
 
@@ -4302,6 +4339,21 @@ static func _apply_stage_tie_effect(
 			# save/reload never resurrects a betrayed master-disciple pin (AC-NA-14).
 			var pa_bt: Variant = pa_opt if pa_opt is Dictionary else people_tbl.get(lead_a, null)
 			var pb_bt: Variant = pb_opt if pb_opt is Dictionary else people_tbl.get(lead_b, null)
+			var had_pos_tie: bool = (
+				(pb_bt is Dictionary and str((pb_bt as Dictionary).get("master_id", "")) == lead_a)
+				or (pa_bt is Dictionary and str((pa_bt as Dictionary).get("master_id", "")) == lead_b)
+				or Ties.has_pin(db, lead_a, lead_b, "su_do")
+				or Ties.has_pin(db, lead_a, lead_b, "ket_nghia")
+				or Ties.has_pin(db, lead_a, lead_b, "dao_lu")
+				or Ties.has_pin(db, lead_a, lead_b, "ally")
+			)
+			if not had_pos_tie:
+				var t_bt: Dictionary = db.tie_between(lead_a, lead_b)
+				var sf_bt: Variant = t_bt.get("soft", null) if not t_bt.is_empty() else null
+				if sf_bt is Dictionary:
+					var sk_bt: String = str((sf_bt as Dictionary).get("kind", "")).strip_edges().to_lower()
+					if sk_bt == "friend" or sk_bt == "ally":
+						had_pos_tie = true
 			if pb_bt is Dictionary and str((pb_bt as Dictionary).get("master_id", "")) == lead_a:
 				var pb_mut: Dictionary = db.get_record("people", lead_b)
 				if not pb_mut.is_empty():
@@ -4312,10 +4364,16 @@ static func _apply_stage_tie_effect(
 				if not pa_mut.is_empty():
 					pa_mut["master_id"] = ""
 					db.put("people", pa_mut)
-			_enqueue_tie_fast(
-				db, tie_queue_box,
-				{"kind": "betrayal", "betrayer": lead_b, "betrayed": lead_a, "cause": cause}
-			)
+			if had_pos_tie:
+				_enqueue_tie_fast(
+					db, tie_queue_box,
+					{"kind": "betrayal", "betrayer": lead_b, "betrayed": lead_a, "cause": cause}
+				)
+			else:
+				_enqueue_tie_fast(
+					db, tie_queue_box,
+					{"kind": "soft", "holder": lead_b, "other": lead_a, "sk": "enmity", "delta": 25, "cause": cause}
+				)
 			return true
 	return false
 
@@ -5267,6 +5325,7 @@ static func _record_arc_memories_and_drift(
 		np_m["relic_claim_recorded"] = relic_already_rec
 		np_m["betrayal_mem_recorded"] = betrayal_already_rec
 		np_m["tied_dao_lu"] = tied_dao_lu
+		np_m["betrayal_tie_ended"] = bool(arc.get("betrayal_tie_ended", false)) if not arc.is_empty() else false
 		var nat_md: Variant = WorldSimBackend.arc_stage_commit_native(np_m)
 		if nat_md is Dictionary:
 			var md_d: Dictionary = nat_md as Dictionary
@@ -5398,6 +5457,8 @@ static func _record_arc_memories_and_drift(
 			params_a["actor_role"] = "master_betrayed"
 			params_a["betrayer_id"] = lead_b
 			params_a["detail"] = "betrayed_by_disciple"
+			if bool(arc.get("betrayal_tie_ended", false)):
+				params_a["skip_ledger"] = true
 		_NpcMemories.record_memory(
 			db, lead_a, fam_mem_a, ref_a, "mem." + fam_mem_a,
 			params_a, year, season
@@ -5420,6 +5481,8 @@ static func _record_arc_memories_and_drift(
 			params_b["actor_role"] = "disciple_renounced"
 			params_b["master_id"] = lead_a
 			params_b["detail"] = "renounced_master"
+			if bool(arc.get("betrayal_tie_ended", false)):
+				params_b["skip_ledger"] = true
 		_NpcMemories.record_memory(
 			db, lead_b, fam_mem_b, ref_b, "mem." + fam_mem_b,
 			params_b, year, season

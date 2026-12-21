@@ -4854,6 +4854,8 @@ static func organic_shatter_great_sect(
 			if mpid == f_id:
 				m_p["sect_id"] = remnant_sid
 				m_p["sect_rank"] = "tong_chu"
+				if m_p.has("authored_rank"):
+					m_p["authored_rank"] = ""
 				rem_members.append(mpid)
 				last_founded_founders.append(m_p)
 			elif rem_members.size() < keep_cap and (int(RngUtils.stable_hash("rem_keep:%s:%s" % [sid, mpid]) % 100) < 35):
@@ -5185,6 +5187,8 @@ static func trigger_organic_great_schism(
 			db.sync_purse(mpid)
 			m_p["sect_id"] = sp_id
 			m_p["sect_rank"] = "tong_chu"
+			if m_p.has("authored_rank"):
+				m_p["authored_rank"] = ""
 			db.put("people", m_p)
 			db.mark_hook_dirty(mpid)
 			db.mark_s2_dirty(mpid)
@@ -5347,15 +5351,30 @@ static func _tick_organic_great_sect_politics(
 
 	var mem_cnt_by_sect: Dictionary = {}
 	var na_cnt_by_sect: Dictionary = {}
-	for raw_p in db.living_raw():
-		if raw_p is Dictionary:
-			var p: Dictionary = raw_p as Dictionary
-			if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
-				var psid: String = str(p.get("sect_id", "")).strip_edges()
-				if psid != "":
-					mem_cnt_by_sect[psid] = int(mem_cnt_by_sect.get(psid, 0)) + 1
-					if int(p.get("realm_index", 0)) >= 3:
-						na_cnt_by_sect[psid] = int(na_cnt_by_sect.get(psid, 0)) + 1
+	if not sect_realm_counts.is_empty():
+		for sid_rc in sect_realm_counts:
+			var arr_rc: Array = sect_realm_counts[sid_rc] as Array
+			var tot_rc: int = 0
+			var na_rc: int = 0
+			for rl_rc in arr_rc.size():
+				var cnt_rc: int = int(arr_rc[rl_rc])
+				tot_rc += cnt_rc
+				if rl_rc >= 3:
+					na_rc += cnt_rc
+			var sk_rc: String = str(sid_rc).strip_edges()
+			if sk_rc != "":
+				mem_cnt_by_sect[sk_rc] = tot_rc
+				na_cnt_by_sect[sk_rc] = na_rc
+	else:
+		for raw_p in db.living_raw():
+			if raw_p is Dictionary:
+				var p: Dictionary = raw_p as Dictionary
+				if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
+					var psid: String = str(p.get("sect_id", "")).strip_edges()
+					if psid != "":
+						mem_cnt_by_sect[psid] = int(mem_cnt_by_sect.get(psid, 0)) + 1
+						if int(p.get("realm_index", 0)) >= 3:
+							na_cnt_by_sect[psid] = int(na_cnt_by_sect.get(psid, 0)) + 1
 
 	var w_rec: Dictionary = db.peek_record("world", WARS)
 	var last_global_shatter_y: int = int(w_rec.get("last_organic_shatter_year", -9999))

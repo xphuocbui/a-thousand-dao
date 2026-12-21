@@ -37,6 +37,7 @@ static var _coloc_outcome_w := PackedFloat64Array()
 static var _coloc_outcome_w_cfg_ref: Variant = null
 static var _coloc_re_packed := PackedFloat64Array()
 static var _coloc_chunk_params: Dictionary = {}
+static var _coloc_courtship_prob_cur: float = 0.35
 
 const _ACTOR_CLAIM_OWNERS := {
 	"cast_life": true,
@@ -308,6 +309,7 @@ static func resolve_season(
 
 	var eff_cfg: Dictionary = _resolve_cfg(gd, cfg)
 	var max_shortlist: int = maxi(1, int(eff_cfg.get("max_coloc_shortlist", DEFAULT_MAX_SHORTLIST)))
+	_coloc_courtship_prob_cur = clampf(float(eff_cfg.get("coloc_courtship_prob", 0.35)), 0.0, 1.0)
 	var max_per_place: int = maxi(1, int(eff_cfg.get("max_coloc_encounters_per_place", DEFAULT_MAX_ENCOUNTERS_PER_PLACE)))
 	var upset_threshold: float = float(eff_cfg.get("upset_chance_threshold", DEFAULT_UPSET_THRESHOLD))
 	var crowd_ref: float = maxf(1.0, float(eff_cfg.get("coloc_crowd_dampener_ref", DEFAULT_CROWD_DAMPENER_REF)))
@@ -804,7 +806,7 @@ static func resolve_season(
 				if use_inline_v2 and event_ids.size() > gd_ev_start:
 					var gd_eids: Array = event_ids.slice(gd_ev_start)
 					var gd_v2: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(
-						events_tbl_c, people_tbl, gd_eids, year, season, abs_season
+						events_tbl_c, people_tbl, gd_eids, year, season, abs_season, db.table_view("ties"), db.tie_pair_view()
 					)
 					if not gd_v2.is_empty():
 						for dmp_g in gd_v2["mem_dirty_pids"] as PackedStringArray:
@@ -1273,7 +1275,7 @@ static func _apply_v2_coloc_postpass(
 		return
 	var events_tbl: Dictionary = db.table_view("events")
 	var nat_full: Dictionary = WorldSimBackend.apply_coloc_v2_postpass_full(
-		events_tbl, people_tbl, event_ids, year, season, abs_season
+		events_tbl, people_tbl, event_ids, year, season, abs_season, db.table_view("ties"), db.tie_pair_view()
 	)
 	if not nat_full.is_empty():
 		var dirty_m_pids: PackedStringArray = nat_full["mem_dirty_pids"] as PackedStringArray
@@ -1493,10 +1495,12 @@ static func _apply_v2_coloc_postpass(
 			var pb: Dictionary = people_tbl.get(pid_b, {}) as Dictionary
 			var sect_a: String = str(pa.get("sect_id", ""))
 			var sect_b: String = str(pb.get("sect_id", ""))
-			var cand_betrayal: bool = (
+			var has_pos_tie: bool = _has_positive_trust_tie(db, pid_a, pid_b)
+			var cand_betrayal: bool = has_pos_tie and (
 				(sect_a != "" and sect_a == sect_b)
 				or hook_kind == "courtship"
 				or hook_kind == "sect_duty"
+				or hook_kind == "fate"
 			)
 			var is_betrayal: bool = false
 			if cand_betrayal:
@@ -2889,7 +2893,7 @@ static func _resolve_bond_encounter(
 					and (player_id != "" or str(pb.get("cast_key", "")) != "")
 					and CastLifeEngine.is_player_courting(db, gd, pid_b, player_id, [], abs_season)
 				)
-				if not a_courted and not b_courted and rng.randf() < 0.35:
+				if not a_courted and not b_courted and rng.randf() < _coloc_courtship_prob_cur:
 					var chg_dl := {"kind": "pinned", "a": pid_a, "b": pid_b, "pk": "dao_lu", "authored": false}
 					if not tie_queue_box.is_empty():
 						_enqueue_tie_fast(db, tie_queue_box, chg_dl)
@@ -2931,7 +2935,12 @@ static func _resolve_bond_encounter(
 		else:
 			var pair_key: String = "%s|%s" % ([pid_a, pid_b] if pid_a < pid_b else [pid_b, pid_a])
 			has_fd = feud_pair_set.has(pair_key)
-		if either_notable and not has_dl and not has_kn and not has_fd and not has_sd and rng.randf() < 0.15:
+		var ag_a_v: Variant = pa.get("agent", null)
+		var ag_b_v: Variant = pb.get("agent", null)
+		var arc_a_s: String = str((ag_a_v as Dictionary).get("arc_id", "")) if ag_a_v is Dictionary else ""
+		var arc_b_s: String = str((ag_b_v as Dictionary).get("arc_id", "")) if ag_b_v is Dictionary else ""
+		var shared_active_arc: bool = (arc_a_s != "" and arc_a_s == arc_b_s)
+		if either_notable and not has_dl and not has_kn and not has_fd and not has_sd and not shared_active_arc and rng.randf() < 0.15:
 			var chg_kn := {"kind": "pinned", "a": pid_a, "b": pid_b, "pk": "ket_nghia", "authored": false}
 			if not tie_queue_box.is_empty():
 				_enqueue_tie_fast(db, tie_queue_box, chg_kn)
@@ -3476,9 +3485,26 @@ static func betrayal_trait_weight(p: Dictionary, is_provoked: bool) -> float:
 	return clampf(mult, 0.0, 3.0)
 
 
-static func _was_provoked_by_target(pa: Dictionary, pid_b: String, hook_kind: String) -> bool:
-	if hook_kind == "blood_feud" or hook_kind == "war_enemy":
-		return true
+static func _has_positive_trust_tie(db: WorldDB, pid_a: String, pid_b: String) -> bool:
+	if db == null or pid_a == "" or pid_b == "" or pid_a == pid_b:
+		return false
+	var t: Dictionary = db.tie_between(pid_a, pid_b)
+	if t.is_empty():
+		return false
+	var pin_v: Variant = t.get("pin", null)
+	if pin_v is Dictionary:
+		var pin: Dictionary = pin_v as Dictionary
+		if pin.has("ket_nghia") or pin.has("dao_lu") or pin.has("su_do") or pin.has("ally"):
+			return true
+	var soft_v: Variant = t.get("soft", null)
+	if soft_v is Dictionary:
+		var sk: String = str((soft_v as Dictionary).get("kind", "")).strip_edges().to_lower()
+		if sk == "friend" or sk == "ally":
+			return true
+	return false
+
+
+static func _was_provoked_by_target(pa: Dictionary, pid_b: String, _hook_kind: String) -> bool:
 	if pid_b == "":
 		return false
 	var mems_v: Variant = pa.get("memories", null)

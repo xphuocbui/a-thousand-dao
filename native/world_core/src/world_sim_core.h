@@ -201,14 +201,18 @@ public:
 	godot::Array apply_coloc_v2_postpass(
 			const godot::Dictionary &events_tbl,
 			const godot::Dictionary &people_tbl,
-			const godot::Array &event_ids);
+			const godot::Array &event_ids,
+			const godot::Dictionary &ties_tbl = godot::Dictionary(),
+			const godot::Dictionary &tie_pair = godot::Dictionary());
 	godot::Dictionary apply_coloc_v2_postpass_full(
 			const godot::Dictionary &events_tbl,
 			const godot::Dictionary &people_tbl,
 			const godot::Array &event_ids,
 			int32_t year,
 			int32_t season,
-			int32_t abs_season);
+			int32_t abs_season,
+			const godot::Dictionary &ties_tbl = godot::Dictionary(),
+			const godot::Dictionary &tie_pair = godot::Dictionary());
 	godot::Dictionary prefill_coloc_slot_elo(
 			const godot::Array &slot_recs,
 			const godot::Dictionary &ratings_tbl,

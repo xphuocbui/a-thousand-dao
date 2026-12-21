@@ -37,6 +37,7 @@ var s2_econ_by_slot := PackedFloat64Array()
 var s2_saw_econ_dirty: bool = false
 var _in_tick: bool = false
 var _season_kd_mult: float = 1.0
+var _season_na_mult: float = 1.0
 var _season_ht_floor_mult: float = 1.0
 
 
@@ -69,7 +70,15 @@ static func ht_breakthrough_dampener(
 static func kd_thermostat_mult(living_kd: int) -> float:
 	if living_kd <= 0:
 		return 1.0
-	return clampf(220.0 / maxf(1.0, float(living_kd)), 0.78, 1.25)
+	return clampf(pow(220.0 / maxf(1.0, float(living_kd)), 2.2), 0.45, 1.55)
+
+
+## Continuous soft Nguyên Anh (`realm_index == 3`) population thermostat modulating NPC Kết Đan ->
+## Nguyên Anh breakthrough gate smoothly in `[0.65, 1.85]` around target ~50 living NA cultivators.
+static func na_thermostat_mult(living_na: int) -> float:
+	if living_na <= 0:
+		return 1.0
+	return clampf(pow(50.0 / maxf(1.0, float(living_na)), 1.6), 0.65, 1.85)
 
 
 ## Gentle Soul Formation (`Hóa Thần`, `realm_index >= 4`) floor protection boosting NPC NA -> HT
@@ -84,11 +93,13 @@ static func ht_floor_gate_mult(living_ht: int) -> float:
 
 func _refresh_season_thermostat() -> void:
 	_season_kd_mult = 1.0
+	_season_na_mult = 1.0
 	_season_ht_floor_mult = 1.0
 	if _db == null:
 		return
 	var living_total: int = 0
 	var living_kd: int = 0
+	var living_na: int = 0
 	var living_ht: int = 0
 	for raw_p in _db.living_raw():
 		if not (raw_p is Dictionary):
@@ -100,11 +111,14 @@ func _refresh_season_thermostat() -> void:
 		var rl: int = int(p.get("realm_index", 0))
 		if rl == 2:
 			living_kd += 1
+		elif rl == 3:
+			living_na += 1
 		elif rl >= 4:
 			living_ht += 1
 	if living_total < 2000:
 		return
 	_season_kd_mult = kd_thermostat_mult(living_kd)
+	_season_na_mult = na_thermostat_mult(living_na)
 	_season_ht_floor_mult = ht_floor_gate_mult(living_ht)
 
 
@@ -150,17 +164,17 @@ static func effective_lifespan_for_mortality(base_lifespan: float, mort_mult: fl
 
 
 ## Extra seasonal organic mortality hazard probability when Storyteller `mortality_mult > 1.0`
-## (`0.0` whenever `mort_mult <= 1.0`).
-static func organic_mortality_hazard_prob(mort_mult: float, is_waning: bool) -> float:
+## (`0.0` whenever `mort_mult <= 1.0`), scaled inversely by realm `base_lifespan` when non-waning.
+static func organic_mortality_hazard_prob(mort_mult: float, is_waning: bool, base_lifespan: float = 150.0) -> float:
 	if mort_mult <= 1.0:
 		return 0.0
 	var base_rate: float = 0.015 if is_waning else 0.0025
-	return clampf((mort_mult - 1.0) * base_rate, 0.0, 0.25)
+	var life_scale: float = 1.0 if is_waning else clampf(150.0 / maxf(120.0, base_lifespan), 0.06, 1.0)
+	return clampf((mort_mult - 1.0) * base_rate * life_scale, 0.0, 0.25)
 
 
 ## S2 simulation helper `ensure_s2_luts` for [WorldTicker].
 func ensure_s2_luts() -> void:
-	_refresh_season_thermostat()
 	var gid: int = _gd.get_instance_id()
 	if lut_gd_id == gid and _gd.is_frozen():
 		return
@@ -730,6 +744,7 @@ func run_s2_people_native(
 	var eff_pe_gate_hi: PackedFloat64Array = pe_gate_hi
 	if (
 		(not is_equal_approx(_season_kd_mult, 1.0) and pe_gate_lo.size() > 1)
+		or (not is_equal_approx(_season_na_mult, 1.0) and pe_gate_lo.size() > 2)
 		or (not is_equal_approx(_season_ht_floor_mult, 1.0) and pe_gate_lo.size() > 3)
 	):
 		eff_pe_gate_lo = pe_gate_lo.duplicate()
@@ -737,6 +752,9 @@ func run_s2_people_native(
 		if not is_equal_approx(_season_kd_mult, 1.0) and eff_pe_gate_lo.size() > 1:
 			eff_pe_gate_lo[1] = clampf(eff_pe_gate_lo[1] * _season_kd_mult, 0.001, 1.0)
 			eff_pe_gate_hi[1] = clampf(eff_pe_gate_hi[1] * _season_kd_mult, eff_pe_gate_lo[1], 1.0)
+		if not is_equal_approx(_season_na_mult, 1.0) and eff_pe_gate_lo.size() > 2:
+			eff_pe_gate_lo[2] = clampf(eff_pe_gate_lo[2] * _season_na_mult, 0.001, 1.0)
+			eff_pe_gate_hi[2] = clampf(eff_pe_gate_hi[2] * _season_na_mult, eff_pe_gate_lo[2], 1.0)
 		if not is_equal_approx(_season_ht_floor_mult, 1.0) and eff_pe_gate_lo.size() > 3:
 			eff_pe_gate_lo[3] = clampf(eff_pe_gate_lo[3] * _season_ht_floor_mult, 0.001, 1.0)
 			eff_pe_gate_hi[3] = clampf(eff_pe_gate_hi[3] * _season_ht_floor_mult, eff_pe_gate_lo[3], 1.0)

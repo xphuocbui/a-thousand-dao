@@ -1226,6 +1226,7 @@ func test_c3b_colocation_resolver_persists_named_spouse_and_betrayer_in_life_led
 				"location_id": "l1",
 				"agent": {"tier": 0, "sticky_tier": 0},
 			}))
+			Ties.write_soft(gd, db_b, "p_bet_a", "p_bet_b", "friend", 50, 4899 + attempt)
 			var arrs_b: Array = [
 				{"pid": "p_bet_a", "origin_id": "l0", "dest_id": "l1", "goal_id": "serve_sect", "hook_kind": "sect_duty", "dest_ref_id": "p_bet_b"},
 				{"pid": "p_bet_b", "origin_id": "l0", "dest_id": "l1", "goal_id": "serve_sect", "hook_kind": "sect_duty", "dest_ref_id": "p_bet_a"},

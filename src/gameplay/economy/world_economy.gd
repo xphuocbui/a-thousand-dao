@@ -2308,15 +2308,21 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 		var sc: Array = sc_v as Array
 		var clean: bool = true
 		for re in sc[1] as Array:
-			if str((re[0] as Dictionary).get("holder", "")) != str(re[1]):
+			var r_id_c: String = str(re[0])
+			var r_cur: Dictionary = db.peek_record("regions", r_id_c)
+			var cur_h: String = str(r_cur.get("holder", ""))
+			if cur_h != str(re[1]):
 				clean = false
 				break
-		if clean:
-			for sr in sc[2] as Array:
-				var sd: Dictionary = sr as Dictionary
-				if str(sd.get("status", "")) != "active" or str(sd.get("kind", "")) != "great":
-					clean = false
-					break
+			var s_cur: Dictionary = db.peek_record("sects", cur_h) if cur_h != "" else {}
+			var cur_g: bool = (
+				not s_cur.is_empty()
+				and str(s_cur.get("status", "")) == "active"
+				and str(s_cur.get("kind", "")) == "great"
+			)
+			if cur_g != bool(re[2]):
+				clean = false
+				break
 		if clean:
 			if gd != null:
 				for m_c in _sorted_markets(db):
@@ -2328,13 +2334,17 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 		for rid in m.regions.keys():
 			where[rid] = str(m.id)
 	var reg_snaps: Array = []
-	var sect_snaps: Array = []
-	var seen_sects := {}
 	var dirty_primary := {}
 	for r in db.all("regions"):
 		var rid: String = str(r.id)
 		var holder_s: String = str(r.get("holder", ""))
-		reg_snaps.append([r, holder_s])
+		var h_rec: Dictionary = db.peek_record("sects", holder_s) if holder_s != "" else {}
+		var h_great: bool = (
+			not h_rec.is_empty()
+			and str(h_rec.get("kind", "")) == "great"
+			and str(h_rec.get("status", "")) == "active"
+		)
+		reg_snaps.append([rid, holder_s, h_great])
 		var want: String = market_of_region(db, r)
 		var have: String = str(where.get(rid, ""))
 		if want != have:
@@ -2352,11 +2362,6 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 				entry["trades"] = {}
 				m.regions[rid] = entry
 				dirty_primary[want] = true
-		if holder_s != "" and not seen_sects.has(holder_s):
-			seen_sects[holder_s] = true
-			var srec: Dictionary = db.get_record("sects", holder_s)
-			if not srec.is_empty() and str(srec.get("kind", "")) == "great" and str(srec.get("status", "")) == "active":
-				sect_snaps.append(srec)
 	var removed_any: bool = false
 	for m in _sorted_markets(db):
 		if m.regions.is_empty():
@@ -2369,7 +2374,7 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 				m.erase("primary_market_place_id")
 	if removed_any:
 		_markets_cache.erase(db_id)
-	_sync_cache[db_id] = [db.count(TABLE), reg_snaps, sect_snaps]
+	_sync_cache[db_id] = [db.count(TABLE), reg_snaps]
 
 
 ## The links between markets (rule 12): two markets whose territories border, or whose seats both hold a teleport

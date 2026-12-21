@@ -4167,7 +4167,16 @@ static func _collect_recent_beat_pids(db: WorldDB, event_ids: Array) -> Dictiona
 			continue
 		var ev: Dictionary = ev_v as Dictionary
 		var etype: String = str(ev.get("type", ""))
-		if etype == "npc_agency" or etype == "milestone_intent" or etype == "arc_seeded":
+		if (
+			etype == "npc_agency"
+			or etype == "milestone_intent"
+			or etype == "arc_seeded"
+			or etype == "tie_formed"
+			or etype == "tie_end"
+			or etype == "artifact_transferred"
+			or etype == "trait_shift"
+			or etype == "npc_dao_way"
+		):
 			continue
 		if etype == "coloc_duel":
 			var d_v: Variant = ev.get("data", null)

@@ -71,6 +71,19 @@ struct MoneyNpcOutputs {
 	std::vector<double> insolvent_paid;       // [n_sects]
 	std::vector<int32_t> insolvent_npc_idx;   // sparse NPC indices belonging to insolvent sects
 
+	// Reusable per-r5 scratch buffers (avoids 11 heap allocations per call).
+	std::vector<double> scratch_inv_cost;
+	std::vector<double> scratch_res_mc;
+	std::vector<double> scratch_full_bar_mc;
+	std::vector<double> scratch_cost_mc;
+	std::vector<double> scratch_cost_cap_mc;
+	std::vector<double> scratch_mult_slope;
+	std::vector<double> scratch_cap_bar_mc;
+	std::vector<double> scratch_cap_mult;
+	std::vector<int32_t> scratch_r5_cap_cnt;
+	std::vector<int32_t> scratch_r5_full_cnt;
+	std::vector<double> scratch_r5_burned;
+
 	double tot_basket = 0.0;
 	double tot_burned = 0.0;
 	double tot_comm = 0.0;
@@ -171,17 +184,29 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 		}
 
 		// Derived per-r5 constants (matches world_money.gd lines 506-557 verbatim).
-		std::vector<double> inv_cost(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> res_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> full_bar_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> cost_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> cost_cap_mc(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> mult_slope(static_cast<size_t>(n_r5), 0.0);
-		std::vector<double> cap_bar_mc(static_cast<size_t>(n_r5), 1e300);
-		std::vector<double> cap_mult(static_cast<size_t>(n_r5), 1.0);
-		std::vector<int32_t> r5_cap_cnt(static_cast<size_t>(n_r5), 0);
-		std::vector<int32_t> r5_full_cnt(static_cast<size_t>(n_r5), 0);
-		std::vector<double> r5_burned(static_cast<size_t>(n_r5), 0.0);
+		const size_t n_r5_sz = static_cast<size_t>(n_r5);
+		out.scratch_inv_cost.assign(n_r5_sz, 0.0);
+		out.scratch_res_mc.assign(n_r5_sz, 0.0);
+		out.scratch_full_bar_mc.assign(n_r5_sz, 0.0);
+		out.scratch_cost_mc.assign(n_r5_sz, 0.0);
+		out.scratch_cost_cap_mc.assign(n_r5_sz, 0.0);
+		out.scratch_mult_slope.assign(n_r5_sz, 0.0);
+		out.scratch_cap_bar_mc.assign(n_r5_sz, 1e300);
+		out.scratch_cap_mult.assign(n_r5_sz, 1.0);
+		out.scratch_r5_cap_cnt.assign(n_r5_sz, 0);
+		out.scratch_r5_full_cnt.assign(n_r5_sz, 0);
+		out.scratch_r5_burned.assign(n_r5_sz, 0.0);
+		std::vector<double> &inv_cost = out.scratch_inv_cost;
+		std::vector<double> &res_mc = out.scratch_res_mc;
+		std::vector<double> &full_bar_mc = out.scratch_full_bar_mc;
+		std::vector<double> &cost_mc = out.scratch_cost_mc;
+		std::vector<double> &cost_cap_mc = out.scratch_cost_cap_mc;
+		std::vector<double> &mult_slope = out.scratch_mult_slope;
+		std::vector<double> &cap_bar_mc = out.scratch_cap_bar_mc;
+		std::vector<double> &cap_mult = out.scratch_cap_mult;
+		std::vector<int32_t> &r5_cap_cnt = out.scratch_r5_cap_cnt;
+		std::vector<int32_t> &r5_full_cnt = out.scratch_r5_full_cnt;
+		std::vector<double> &r5_burned = out.scratch_r5_burned;
 
 		const double inv_sspend = (in.s_spend_global > 0.0) ? (1.0 / in.s_spend_global) : 1e300;
 		for (int32_t idx5 = 0; idx5 < n_r5; ++idx5) {

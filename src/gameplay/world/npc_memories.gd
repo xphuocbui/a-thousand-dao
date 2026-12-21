@@ -715,10 +715,13 @@ static func record_memory(
 	db.mark_ag_memory_dirty(pid)
 
 	# Automatically mirror defining memories into Cast/Tier-0/1 permanent `life_ledger`.
+	var skip_ledger: bool = bool(c_params.get("skip_ledger", false))
+	if c_params.has("skip_ledger"):
+		c_params.erase("skip_ledger")
 	var ledger_kind: String = str(_MEMORY_TO_LEDGER_KIND.get(clean_kind, ""))
 	if clean_kind == "dao_lu_bond" and str(c_params.get("tie_kind", "")).strip_edges().to_lower() == "ket_nghia":
 		ledger_kind = "sworn_bond"
-	if ledger_kind != "" and is_life_ledger_eligible(rec):
+	if not skip_ledger and ledger_kind != "" and is_life_ledger_eligible(rec):
 		var l_other_id: String = str(c_params.get(
 			"other_id",
 			c_params.get("target_id", c_params.get("partner_id", c_params.get("betrayer_id", c_params.get("master_id", ""))))

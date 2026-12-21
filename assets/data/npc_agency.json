@@ -155,7 +155,7 @@
     },
     {
       "id": "ruin_pilgrimage",
-      "base_weight": 1.4,
+      "base_weight": 1.6,
       "min_realm": 0,
       "gate": "ruin_mult",
       "trait_weights": {
@@ -175,7 +175,7 @@
     },
     {
       "id": "avenge_fallen_kin",
-      "base_weight": 0.9,
+      "base_weight": 1.25,
       "min_realm": 0,
       "gate": "can_avenge",
       "trait_weights": {
@@ -224,7 +224,7 @@
     },
     {
       "id": "alchemy_grand_concoction",
-      "base_weight": 1.1,
+      "base_weight": 1.35,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {
@@ -248,7 +248,7 @@
     },
     {
       "id": "pilgrimage_holy_peak",
-      "base_weight": 1.1,
+      "base_weight": 1.35,
       "min_realm": 0,
       "gate": "none",
       "trait_weights": {
@@ -271,6 +271,7 @@
     }
   ],
   "coloc_encounter_chance": 0.40,
+  "coloc_courtship_prob": 0.35,
   "coloc_crowd_dampener_ref": 6.0,
   "coloc_prob_min": 0.05,
   "coloc_prob_max": 0.85,

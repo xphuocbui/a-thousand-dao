@@ -963,29 +963,43 @@ static func end_part(
 	var bid: String = str(rec.b)
 	var clean_part: String = _base_tie_part(part)
 	var clean_reason: String = reason.strip_edges().to_lower()
+	var ev_people: Array = [aid, bid]
+	var ev_data := {
+		"reason": reason,
+		"news": str(NEWS.get(reason, "")),
+		"part": part,
+		"causes": [cause],
+		"death": {},
+		"pin": [],
+		"text_key": "history.tie_end_part",
+		"text_params": {
+			"a": _person_name(db, aid),
+			"b": _person_name(db, bid),
+			"part": clean_part,
+			"reason": clean_reason,
+		},
+	}
+	var betrayer_id: String = str(cause.get("betrayer", "")).strip_edges()
+	var betrayed_id: String = str(cause.get("betrayed", "")).strip_edges()
+	if clean_reason == "betrayed" and betrayer_id != "" and betrayed_id != "" and betrayer_id != betrayed_id:
+		ev_people = [betrayer_id, betrayed_id]
+		ev_data["betrayer"] = betrayer_id
+		ev_data["betrayed"] = betrayed_id
+		ev_data["text_params"] = {
+			"a": _person_name(db, betrayer_id),
+			"b": _person_name(db, betrayed_id),
+			"part": clean_part,
+			"reason": clean_reason,
+		}
 	db.log_event(
 		int(season / 4),
 		season % 4,
 		"tie_end",
 		"",
-		[aid, bid],
+		ev_people,
 		[],
 		[],
-		{
-			"reason": reason,
-			"news": str(NEWS.get(reason, "")),
-			"part": part,
-			"causes": [cause],
-			"death": {},
-			"pin": [],
-			"text_key": "history.tie_end_part",
-			"text_params": {
-				"a": _person_name(db, aid),
-				"b": _person_name(db, bid),
-				"part": clean_part,
-				"reason": clean_reason,
-			},
-		}
+		ev_data
 	)
 
 

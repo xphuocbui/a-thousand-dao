@@ -61,18 +61,18 @@ static var _places_cache_base_qi_cnt: int = 0
 const _DEFAULT_CONFIG := {
 	"initial_era_id": "great_compact",
 	"era_min_years": 30,
-	"era_soft_min_years": 38,
+	"era_soft_min_years": 40,
 	"era_soft_jitter_min": -8,
-	"era_soft_jitter_max": 10,
+	"era_soft_jitter_max": 8,
 	"era_max_years": 75,
-	"era_margin_hi": 0.18,
-	"era_margin_lo": 0.02,
+	"era_margin_hi": 0.26,
+	"era_margin_lo": 0.03,
 	"era_score_floor": 0.45,
 	"era_repeat_penalty": 0.65,
 	"era_recent_penalty": 0.85,
 	"era_fatigue_max": 0.38,
-	"era_late_fatigue_start_years": 42,
-	"era_late_fatigue_per_year": 0.08,
+	"era_late_fatigue_start_years": 50,
+	"era_late_fatigue_per_year": 0.05,
 	"era_modifier_cap": 0.20,
 	"gdp_baseline": 950000.0,
 	"auc_baseline": 160000.0,
@@ -672,26 +672,26 @@ static func evaluate_era_scores(
 	var raw_idx := {
 		"warring_sects": clampf(
 			active_wars / 2.2
-			+ 0.45 * clampf(deaths_viol_4s / 35.0, 0.0, 1.2)
-			+ 0.25 * clampf(recent_wars_5y / 3.0, 0.0, 1.0)
-			+ (0.25 if hegemony_ratio > minf(heg_thresh, 1.30) else 0.0),
+			+ 0.45 * clampf(deaths_viol_4s / 35.0, 0.0, 1.3)
+			+ 0.25 * clampf(recent_wars_5y / 3.0, 0.0, 1.1)
+			+ (0.25 if hegemony_ratio > minf(heg_thresh, 1.28) else 0.0),
 			0.0,
-			1.5
+			1.65
 		),
 		"immortal_ascendance": clampf(
-			(living_ht / 4.5) * 0.40
-			+ (living_na / 55.0) * 0.30
-			+ clampf(high_bt_4s / 3.0, 0.0, 1.2) * 0.45
+			(living_ht / 4.6) * 0.36
+			+ (living_na / 56.0) * 0.26
+			+ clampf(high_bt_4s / 3.0, 0.0, 1.25) * 0.42
 			+ clampf(qi_tide_surge, 0.0, 0.35),
 			0.0,
-			1.5
+			1.65
 		),
 		"golden_trade": clampf(
-			clampf(gdp_turnover / gdp_base, 0.0, 1.35) * 0.48
-			+ clampf(auction_vol / auc_base, 0.0, 1.35) * 0.30
-			+ (1.0 - minf(active_wars, 3.0) / 3.0) * 0.24,
+			clampf(gdp_turnover / gdp_base, 0.0, 1.40) * 0.55
+			+ clampf(auction_vol / auc_base, 0.0, 1.40) * 0.36
+			+ (1.0 - minf(active_wars, 3.0) / 3.0) * 0.28,
 			0.0,
-			1.25
+			1.45
 		),
 		"demon_tide": clampf(
 			minf(active_crises, 2.0) * 0.28
@@ -699,24 +699,24 @@ static func evaluate_era_scores(
 			+ minf(recent_ruins_10y, 3.0) * 0.09
 			+ demon_war_share * 0.34,
 			0.0,
-			1.5
+			1.65
 		),
 		"waning_qi": clampf(
-			maxf(0.0, 1.0 - avg_qi_ratio) * 1.4
-			+ maxf(0.0, avg_price_idx - 1.03) * 2.4
-			+ maxf(0.0, (4.0 - living_ht) / 4.0) * 0.40
-			+ (0.20 if living_ht <= 3.0 else 0.0)
-			+ clampf(total_ruins / 10.0, 0.0, 0.50)
-			+ clampf(qi_tide_ebb, 0.0, 0.72),
+			maxf(0.0, 1.0 - avg_qi_ratio) * 1.65
+			+ maxf(0.0, avg_price_idx - 1.02) * 2.6
+			+ maxf(0.0, (4.0 - living_ht) / 4.0) * 0.44
+			+ (0.22 if living_ht <= 3.0 else 0.0)
+			+ clampf(total_ruins / 9.0, 0.0, 0.55)
+			+ clampf(qi_tide_ebb, 0.0, 0.65),
 			0.0,
-			1.5
+			1.65
 		),
 		"great_compact": clampf(
-			(1.0 - minf(active_wars, 3.0) / 3.0) * 0.45
-			+ clampf(pact_count / 6.0, 0.0, 1.0) * 0.35
-			+ clampf((commons_min_cover - 2.0) / 3.0, 0.0, 1.0) * 0.25,
+			(1.0 - minf(active_wars, 3.0) / 3.0) * 0.48
+			+ clampf(pact_count / 5.5, 0.0, 1.0) * 0.40
+			+ clampf((commons_min_cover - 2.0) / 3.0, 0.0, 1.0) * 0.28,
 			0.0,
-			1.5
+			1.65
 		),
 	}
 
@@ -725,12 +725,10 @@ static func evaluate_era_scores(
 	var cur_era_in: String = str(telemetry.get("cur_era_id", "")).strip_edges()
 	var exiting_compact: bool = (cur_era_in == "great_compact")
 	if exiting_compact:
-		raw_idx["golden_trade"] = float(raw_idx["golden_trade"]) * 0.56
+		raw_idx["golden_trade"] = float(raw_idx["golden_trade"]) * 0.78
 
-	# Deterministic seed-driven continental macro pressure biases (ZERO session.rng draws):
-	# when `world_seed` is supplied, each seed+epoch leans toward distinct continental currents so
-	# seeds naturally open into varied 2nd eras (`warring_sects`, `golden_trade`, `immortal_ascendance`,
-	# `demon_tide`, `waning_qi`) instead of locking onto a single archetype.
+	# Gentle deterministic seed tie-breaker (ZERO session.rng draws):
+	# real world-state telemetry & Storyteller presets dominate over seed hash (`0.28 / 0.18` vs old `0.72`).
 	var world_seed: String = str(telemetry.get("world_seed", "")).strip_edges()
 	if world_seed != "":
 		var epoch_b: int = int(telemetry.get("epoch_bucket", 0))
@@ -740,20 +738,21 @@ static func evaluate_era_scores(
 		var secondary_idx: int = (primary_idx + sec_off) % non_init.size()
 		var primary_era: String = non_init[primary_idx]
 		var secondary_era: String = non_init[secondary_idx]
-		var pri_bonus: float = 0.72 if exiting_compact else 0.54
+		var pri_bonus: float = 0.28 if exiting_compact else 0.18
 		for aid in ARCHETYPE_IDS:
 			var bias: float = 0.0
 			if aid == primary_era:
 				bias += pri_bonus
 			elif aid == secondary_era:
-				bias += 0.24
+				bias += 0.12
 			var fine_h: int = int(RngUtils.stable_hash("era_seed_fine:%s:%d:%s" % [world_seed, epoch_b, aid]) % 1000)
-			bias += (float(fine_h) / 999.0 - 0.5) * 0.22
+			bias += (float(fine_h) / 999.0 - 0.5) * 0.12
 			raw_idx[aid] = clampf(float(raw_idx[aid]) + bias, 0.0, 1.75)
 
 	# StorytellerRules preset steering (identity at standard 1.0x across all dials):
-	# steers `peaceful_dao` toward `golden_trade` / `immortal_ascendance` / `great_compact`
-	# and `cataclysmic_chaos` strongly toward `demon_tide` / `warring_sects`.
+	# dominates cleanly over seed tie-breakers so `peaceful_dao` -> `golden_trade` /
+	# `immortal_ascendance` / `great_compact`, `turbulent_jianghu` -> `warring_sects`,
+	# and `cataclysmic_chaos` -> `demon_tide` / `warring_sects` with distinct trajectories.
 	var st_v: Variant = telemetry.get("storyteller_rules", null)
 	var st: Dictionary = st_v as Dictionary if st_v is Dictionary else {}
 	var st_war: float = float(st.get("war_mult", telemetry.get("war_mult", 1.0)))
@@ -766,50 +765,56 @@ static func evaluate_era_scores(
 		or not is_equal_approx(st_qi, 1.0)
 		or not is_equal_approx(st_bt, 1.0)
 	):
+		var is_cataclysmic_st: bool = (st_crisis >= 1.85 or st_war >= 1.75)
+		var is_turbulent_st: bool = (not is_cataclysmic_st and (st_war >= 1.25 or st_crisis >= 1.25))
 		raw_idx["warring_sects"] = clampf(
-			float(raw_idx["warring_sects"]) * (0.45 + 0.55 * st_war)
-			+ maxf(0.0, st_war - 1.0) * 0.45
-			- maxf(0.0, 1.0 - st_war) * 0.25,
+			float(raw_idx["warring_sects"]) * (0.40 + 0.60 * st_war)
+			+ maxf(0.0, st_war - 1.0) * (0.95 if is_turbulent_st else 0.45)
+			- maxf(0.0, 1.0 - st_war) * 0.45
+			- (0.20 if (is_cataclysmic_st and exiting_compact) else 0.0),
 			0.0,
-			1.8
+			1.75
 		)
 		raw_idx["demon_tide"] = clampf(
-			float(raw_idx["demon_tide"]) * (0.40 + 0.60 * st_crisis)
-			+ maxf(0.0, st_crisis - 1.0) * 0.42
-			- maxf(0.0, 1.0 - st_crisis) * 0.28,
+			float(raw_idx["demon_tide"]) * (1.35 if is_cataclysmic_st else (0.35 + 0.65 * st_crisis))
+			+ (1.20 if is_cataclysmic_st else (maxf(0.0, st_crisis - 1.0) * 0.28))
+			- maxf(0.0, 1.0 - st_crisis) * 0.48,
 			0.0,
-			1.8
+			2.35
 		)
 		raw_idx["golden_trade"] = clampf(
-			float(raw_idx["golden_trade"]) * (1.0 + 0.50 * (1.0 - st_war))
-			+ maxf(0.0, 1.0 - st_war) * 0.45
-			+ maxf(0.0, 1.0 - st_crisis) * 0.25
-			- maxf(0.0, st_war - 1.0) * 0.35,
+			float(raw_idx["golden_trade"]) * (1.0 + 0.70 * (1.0 - st_war))
+			+ maxf(0.0, 1.0 - st_war) * 0.68
+			+ maxf(0.0, 1.0 - st_crisis) * 0.36
+			- maxf(0.0, st_war - 1.0) * 0.45,
 			0.0,
-			1.8
+			1.95
 		)
 		raw_idx["immortal_ascendance"] = clampf(
-			float(raw_idx["immortal_ascendance"]) * (0.60 + 0.20 * st_qi + 0.20 * st_bt)
-			+ ((st_qi - 1.0) + (st_bt - 1.0)) * 0.45
-			+ maxf(0.0, 1.0 - st_war) * 0.30
-			- maxf(0.0, st_crisis - 1.0) * 0.25,
+			float(raw_idx["immortal_ascendance"]) * (0.55 + 0.25 * st_qi + 0.20 * st_bt)
+			+ ((st_qi - 1.0) + (st_bt - 1.0)) * 0.58
+			+ maxf(0.0, 1.0 - st_war) * 0.42
+			- maxf(0.0, st_crisis - 1.0) * 0.38,
 			0.0,
-			1.8
+			1.95
 		)
 		raw_idx["great_compact"] = clampf(
-			float(raw_idx["great_compact"]) * (1.0 + 0.35 * (1.0 - st_war) + 0.25 * (1.0 - st_crisis))
-			+ maxf(0.0, 1.0 - st_war) * 0.35
-			+ maxf(0.0, 1.0 - st_crisis) * 0.20
-			- maxf(0.0, st_war - 1.0) * 0.35,
+			float(raw_idx["great_compact"]) * (1.0 + 0.45 * (1.0 - st_war) + 0.30 * (1.0 - st_crisis))
+			+ maxf(0.0, 1.0 - st_war) * 0.48
+			+ maxf(0.0, 1.0 - st_crisis) * 0.28
+			- maxf(0.0, st_war - 1.0) * 0.45,
 			0.0,
-			1.8
+			1.95
 		)
+		var wqi_base: float = float(raw_idx["waning_qi"])
+		if st_qi >= 1.10 and avg_qi_ratio >= 0.90:
+			wqi_base = maxf(0.0, wqi_base - qi_tide_ebb * 0.65 - 0.35)
 		raw_idx["waning_qi"] = clampf(
-			float(raw_idx["waning_qi"]) * (1.0 + 0.50 * (1.0 - st_qi))
-			+ maxf(0.0, 1.0 - st_qi) * 0.40
-			- maxf(0.0, st_qi - 1.0) * 0.25,
+			wqi_base * (1.0 + 0.55 * (1.0 - st_qi))
+			+ maxf(0.0, 1.0 - st_qi) * 0.50
+			- maxf(0.0, st_qi - 1.0) * 0.65,
 			0.0,
-			1.8
+			1.95
 		)
 
 	var scores: Dictionary = {}
@@ -1695,9 +1700,9 @@ static func _step_dynamic_age(
 	# varies opening trajectory across seeds and models multi-decade Heaven-Earth Qi ebb & surge.
 	var qi_phase: float = float(RngUtils.stable_hash("qi_tide_phase:" + seed_str) % 360) * PI / 180.0
 	var qi_wave: float = sin(2.0 * PI * float(year - 1200) / 92.0 + qi_phase)
-	var qi_tide_ebb: float = maxf(0.0, -qi_wave) * 0.72
+	var qi_tide_ebb: float = maxf(0.0, -qi_wave) * 0.45
 	var qi_tide_surge: float = maxf(0.0, qi_wave) * 0.34
-	var epoch_bucket: int = int(floorf(float(maxi(0, year - 1200)) / 32.0))
+	var epoch_bucket: int = int(floorf(float(maxi(0, year - 1200)) / 36.0))
 	var telemetry := {
 		"active_wars": int(snap["active_wars"]),
 		"recent_wars_5y": recent_wars_5y,
@@ -1760,9 +1765,9 @@ static func _step_dynamic_age(
 		var cur_score: float = float(scores.get(cur_era, 0.0))
 		var eff_soft_y: int = era_soft_duration_for_seed(seed_str, start_yr, cur_era, gd)
 		if chaotic_opening:
-			var chaos_span: int = 3 if chaos_idx >= 1.80 else 5
+			var chaos_span: int = 7 if chaos_idx >= 1.80 else 7
 			var chaos_off: int = int(RngUtils.stable_hash("era_chaos_open:%s:%s" % [seed_str, str(st_rules_era.get("preset", ""))]) % chaos_span)
-			eff_soft_y = clampi(min_y + chaos_off, min_y, min_y + 4)
+			eff_soft_y = clampi(min_y + 2 + chaos_off, min_y + 2, min_y + 8)
 		var fatigue_max: float = clampf(float(cfg.get("era_fatigue_max", 0.38)), 0.0, 0.70)
 		var fatigue_t: float = clampf(float(age_years - eff_soft_y) / float(maxi(1, max_y - eff_soft_y)), 0.0, 1.0)
 		var eff_cur_score: float = cur_score * (1.0 - fatigue_max * fatigue_t)
@@ -2283,6 +2288,7 @@ static func _promote_minor_to_great_sect(
 			if not db.has_record(MoneyLedger.TABLE, aid):
 				db.put(MoneyLedger.TABLE, {"id": aid, "balance": 0.0})
 	SectPolitics.invalidate_site_v(db)
+	WorldEconomy.evict_db_cache(db.get_instance_id())
 
 
 static func _demote_great_to_minor_sect(
@@ -2404,6 +2410,7 @@ static func _demote_great_to_minor_sect(
 	db.put("sects", srec)
 	ProvinceBuildings.invalidate_bills(db)
 	SectPolitics.invalidate_site_v(db)
+	WorldEconomy.evict_db_cache(db.get_instance_id())
 	return best_lord
 
 

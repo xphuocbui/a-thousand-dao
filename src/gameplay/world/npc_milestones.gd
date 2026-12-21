@@ -482,10 +482,10 @@ static func _milestone_next_wait_season(
 ) -> int:
 	var next_w: int = anchor + eff_lull_start
 	if is_sc:
-		var reach64: int = season_abs + maxi(0, 64 - quiet_sc)
-		var w_alt64: int = maxi(anchor + 8, reach64)
-		var w_alt80: int = season_abs + maxi(0, 80 - quiet_sc)
-		var w_alt: int = mini(w_alt64, w_alt80)
+		var reach56: int = season_abs + maxi(0, 56 - quiet_sc)
+		var w_alt56: int = maxi(anchor + 8, reach56)
+		var w_alt72: int = season_abs + maxi(0, 72 - quiet_sc)
+		var w_alt: int = mini(w_alt56, w_alt72)
 		if w_alt < next_w:
 			next_w = w_alt
 	return next_w
@@ -511,23 +511,23 @@ static func _cast_quiet_seasons(p: Dictionary, season_abs: int) -> int:
 
 ## Deterministic quiet-period cadence multiplier for Special Cast members silent `>= 16y` (`64` seasons).
 static func _cast_quiet_cadence_mult(quiet_s: int) -> float:
-	if quiet_s >= 88:
-		return 3.0
 	if quiet_s >= 80:
+		return 3.0
+	if quiet_s >= 72:
 		return 2.5
-	if quiet_s >= 64:
+	if quiet_s >= 56:
 		return 2.0
 	return 1.0
 
 
 ## Computes quiet-life cast trigger probability:
-## - `< 64s` (`16y`): standard Formula M cadence (no override).
-## - `64..79s` (`16..19.75y`): `>= 0.50` seasonal roll once `lull >= 8` (`2y` cooldown so active cast p50 stays >= 3.0y).
-## - `>= 80s` (`20y`): `1.0` guaranteed roll (bypasses `PROB_CEILING` & lull wait so bio max gap stays `<= 25y`).
+## - `< 56s` (`14y`): standard Formula M cadence (no override).
+## - `56..71s` (`14..17.75y`): `>= 0.50` seasonal roll once `lull >= 8` (`2y` cooldown so active cast p50 stays >= 3.0y).
+## - `>= 72s` (`18y`): `1.0` guaranteed roll (bypasses `PROB_CEILING` & lull wait so bio & watched max gap stay `<= 22y`).
 static func _cast_quiet_trigger_prob(base_p_trig: float, quiet_s: int, lull_s: int) -> float:
-	if quiet_s >= 80:
+	if quiet_s >= 72:
 		return 1.0
-	if quiet_s >= 64 and lull_s >= 8:
+	if quiet_s >= 56 and lull_s >= 8:
 		return clampf(maxf(base_p_trig, 0.50), 0.0, PROB_CEILING)
 	return clampf(base_p_trig, 0.0, PROB_CEILING)
 
@@ -1074,7 +1074,7 @@ static func step_season(
 						lull_r = season_abs - anchor_r
 					var is_sc_r: bool = _is_special_cast_person(rp)
 					var quiet_sc_r: int = _cast_quiet_seasons(rp, season_abs) if is_sc_r else 0
-					var quiet_eligible_r: bool = (quiet_sc_r >= 80) or (quiet_sc_r >= 64 and lull_r >= 8)
+					var quiet_eligible_r: bool = (quiet_sc_r >= 72) or (quiet_sc_r >= 56 and lull_r >= 8)
 					if lull_r < b_lull_start and not quiet_eligible_r:
 						drop_ready.append(rpid)
 						var next_w_r: int = _milestone_next_wait_season(
@@ -1183,7 +1183,7 @@ static func step_season(
 			else:
 				lull = maxi(1, season_abs - anchor)
 			var quiet_sc2: int = _cast_quiet_seasons(p, season_abs)
-			var quiet_eligible2: bool = (quiet_sc2 >= 80) or (quiet_sc2 >= 64 and lull >= 8)
+			var quiet_eligible2: bool = (quiet_sc2 >= 72) or (quiet_sc2 >= 56 and lull >= 8)
 			if lull >= lull_start or quiet_eligible2:
 				var eff_lull2: int = maxi(lull, lull_start) if quiet_eligible2 else lull
 				var base_p2: float = minf(PROB_CEILING, (float(eff_lull2 - lull_start + 1) / lull_denom) * PROB_CEILING)
@@ -2013,6 +2013,14 @@ static func resolve_milestone(
 							riv_d["last_sect_rank"] = "chap_su"
 							if riv_d.has("authored_rank"):
 								riv_d["authored_rank"] = ""
+							if _NpcMemories.is_life_ledger_eligible(riv_d):
+								_NpcMemories.append_life_ledger_on_record(riv_d, {
+									"y": year, "sn": s_idx, "kind": "sect_elder",
+									"other_id": pid, "other_name": str(p.get("name", pid)),
+									"place_id": str(riv_d.get("location_id", "")), "sect_id": sect_id,
+									"item_name": "", "detail": "demoted:chap_su",
+									"ev_id": "dem:%s:%d" % [rival_id, season_abs],
+								})
 							db.mark_s2_dirty(rival_id)
 					mem_kind_recorded = "usurped_elder"
 					outcome_tag = "usurped_elder"
@@ -2148,6 +2156,14 @@ static func resolve_milestone(
 							riv_dc["last_sect_rank"] = "chap_su"
 							if riv_dc.has("authored_rank"):
 								riv_dc["authored_rank"] = ""
+							if _NpcMemories.is_life_ledger_eligible(riv_dc):
+								_NpcMemories.append_life_ledger_on_record(riv_dc, {
+									"y": year, "sn": s_idx, "kind": "sect_elder",
+									"other_id": pid, "other_name": str(p.get("name", pid)),
+									"place_id": str(riv_dc.get("location_id", "")), "sect_id": sect_id,
+									"item_name": "", "detail": "demoted:chap_su",
+									"ev_id": "dem:%s:%d" % [rival_id_c, season_abs],
+								})
 							db.mark_s2_dirty(rival_id_c)
 					mem_kind_recorded = "usurped_elder"
 					outcome_tag = "usurped_elder"
@@ -2545,8 +2561,12 @@ static func _pick_milestone_kind(
 		elif needs_diversity_boost:
 			var mem_already_seen: bool = false
 			if has_mems:
-				if kid == KIND_SECLUSION_TRIAL or kid == KIND_ALCHEMY_GRAND_CONCOCTION or kid == KIND_PILGRIMAGE_HOLY_PEAK:
+				if kid == KIND_SECLUSION_TRIAL:
 					mem_already_seen = mem_counts.has("seclusion_insight")
+				elif kid == KIND_ALCHEMY_GRAND_CONCOCTION:
+					mem_already_seen = mem_counts.has("alchemy_grand_concoction")
+				elif kid == KIND_PILGRIMAGE_HOLY_PEAK:
+					mem_already_seen = mem_counts.has("pilgrimage_holy_peak")
 				elif kid == KIND_FORGE_ART_OR_RELIC:
 					mem_already_seen = mem_counts.has("forged_art") or mem_counts.has("forged_relic")
 				elif kid == KIND_TAKE_PROTEGE:
@@ -2559,10 +2579,10 @@ static func _pick_milestone_kind(
 					mem_already_seen = mem_counts.has("ruin_pilgrimage")
 				elif kid == KIND_AVENGE_FALLEN_KIN:
 					mem_already_seen = mem_counts.has("avenge_fallen_kin")
-			# Boost unseen memory-kind milestones (`x3.5`) without damping `seclusion_trial` cultivation progression (Cycle 7c).
+			# Boost unseen memory-kind milestones (`x4.5`) without damping `seclusion_trial` cultivation progression.
 			if not mem_already_seen:
-				w *= 3.5
-		elif quiet_sc_pick >= 64:
+				w *= 4.5
+		elif quiet_sc_pick >= 56:
 			# Prioritize unseen milestone kinds during quiet-life triggers to lift distinct_kinds diversity.
 			w *= 2.0
 		if w <= 0.0:
@@ -2573,7 +2593,7 @@ static func _pick_milestone_kind(
 		last_valid_id = kid
 
 	if total_w <= 0.0:
-		if quiet_sc_pick < 64:
+		if quiet_sc_pick < 56:
 			return ""
 		# Overflow quiet-life rotation: when a long-lived Special Cast member silent >= 16y has
 		# exhausted `max_per_kind` across all standard kinds, rotate cleanly among the 4 safe

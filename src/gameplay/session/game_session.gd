@@ -360,6 +360,7 @@ var heir_baselines: Dictionary = {}
 var force_cheated: bool = false
 var _ap_cat_cache: Dictionary = {}
 var _last_story_auto_pause_season: int = -99999
+var _last_story_trigger_pause_season: Dictionary = {}
 
 
 func _init(
@@ -411,6 +412,7 @@ func new_game(seed_v: int, spec: Dictionary, prebuilt_db: WorldDB = null, start_
 	last_divine_checkpoint_meta = {}
 	_divine_checkpoint_uid = ""
 	_last_story_auto_pause_season = -99999
+	_last_story_trigger_pause_season = {}
 	_pending_sandbox_death = false
 	seed_value = seed_v
 	rng.seed = seed_v
@@ -13369,9 +13371,12 @@ func load_dict(d: Variant, owns_dict: bool = false, skip_validation: bool = fals
 	last_divine_checkpoint_meta = {}
 	_divine_checkpoint_uid = ""
 	_last_story_auto_pause_season = -99999
+	_last_story_trigger_pause_season = {}
 	var res: Dictionary = _Persistence.load_dict(self, d, owns_dict, skip_validation)
 	if bool(res.get("ok", false)):
 		last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
+		if db != null:
+			db.set_sim_clock(year, season)
 	return res
 
 
@@ -17090,19 +17095,35 @@ func _collect_observer_auto_pause(
 
 	if is_story_preset and not matches.is_empty():
 		var min_gap: int = maxi(0, int(story_filters.get("min_pause_gap_seasons", 4)))
-		if (
-			min_gap > 0
-			and _last_story_auto_pause_season >= 0
-			and abs_s > _last_story_auto_pause_season
-			and (abs_s - _last_story_auto_pause_season) < min_gap
-		):
-			var kept_crit: Array = []
-			for raw_cm in matches:
-				var cm: Dictionary = raw_cm as Dictionary
-				var ck_m: String = str(cm.get("trigger_key", ""))
-				if ck_m in ["watched_npc_death", "run_until_target_reached", "era_shift", "world_era_change"]:
-					kept_crit.append(cm)
-			matches = kept_crit
+		var kept_story: Array = []
+		for raw_cm in matches:
+			var cm: Dictionary = raw_cm as Dictionary
+			var ck_m: String = str(cm.get("trigger_key", ""))
+			if ck_m in ["watched_npc_death", "run_until_target_reached", "era_shift", "world_era_change"]:
+				kept_story.append(cm)
+				continue
+			if (
+				min_gap > 0
+				and _last_story_auto_pause_season >= 0
+				and abs_s > _last_story_auto_pause_season
+				and (abs_s - _last_story_auto_pause_season) < min_gap
+			):
+				continue
+			var per_trig_gap: int = 0
+			if ck_m == "great_power_shift":
+				per_trig_gap = 32
+			elif ck_m == "watched_npc_duel" or ck_m == "watched_milestone":
+				per_trig_gap = 20
+			elif ck_m == "watched_npc_realm_breakthrough":
+				per_trig_gap = 16
+			elif ck_m == "watched_betrayal" or ck_m == "watched_npc_arc_climax":
+				per_trig_gap = 12
+			if per_trig_gap > 0:
+				var last_t: int = int(_last_story_trigger_pause_season.get(ck_m, -99999))
+				if last_t >= 0 and abs_s > last_t and (abs_s - last_t) < per_trig_gap:
+					continue
+			kept_story.append(cm)
+		matches = kept_story
 
 	matches.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
@@ -17602,6 +17623,7 @@ func observer_step(
 				if not pre_p.is_empty() and bool(pre_p.get("alive", false)):
 					pre_tick_alive_watched[wpid] = true
 	var ev_next_before: int = db.next_id_of("events")
+	db.set_sim_clock(year, season)
 	var step_res: Dictionary = _pass_world_only_season()
 	var abs_s: int = season_index()
 
@@ -17638,6 +17660,11 @@ func observer_step(
 					break
 			if has_non_ru:
 				_last_story_auto_pause_season = abs_s
+				for raw_mr2 in Array(ap_res.get("all_matches", [])):
+					if raw_mr2 is Dictionary:
+						var tk_r2: String = str((raw_mr2 as Dictionary).get("trigger_key", ""))
+						if tk_r2 != "" and tk_r2 != "run_until_target_reached":
+							_last_story_trigger_pause_season[tk_r2] = abs_s
 		_emit_event("observer_auto_pause", pause_banner)
 
 	var obs_snap: Dictionary = observer_state_summary()
