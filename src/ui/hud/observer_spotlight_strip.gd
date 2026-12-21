@@ -530,7 +530,7 @@ func _update_header_labels() -> void:
 	var title_txt: String = _t("ui.observer.spotlight_title", {}, "Spotlight")
 	_header_btn.text = title_txt
 	_header_count_lbl.text = "%d/%d" % [_entries.size(), MAX_SPOTLIGHTS]
-	_collapse_mark_lbl.text = "+" if _collapsed else "-"
+	_collapse_mark_lbl.text = "▸" if _collapsed else "▾"
 	var state_txt: String = (
 		_t("ui.observer.collapsed", {}, "collapsed") if _collapsed else _t("ui.observer.expanded", {}, "expanded")
 	)

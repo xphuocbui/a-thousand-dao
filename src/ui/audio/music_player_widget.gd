@@ -14,7 +14,7 @@ const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 ## Expanded single-line HUD pill width in layout pixels (keeps NE coastline clear at 1280x720 and 1920x1080).
 const EXPANDED_WIDTH: float = 216.0
 ## Docked top-bar pill width on desktop (1600x900+) so full track titles fit without mid-word truncation.
-const DOCKED_WIDTH: float = 268.0
+const DOCKED_WIDTH: float = 296.0
 ## Docked top-bar ultra-compact icon-strip width at 1280x720 (`[♪ ⏸ ⏭ 🔊 ▾]`).
 const DOCKED_COMPACT_WIDTH: float = 116.0
 ## Single-line pill height in layout pixels when docked into the Z1 top-bar fretwork.
@@ -48,6 +48,8 @@ var _paused: bool = false
 var _muted: bool = false
 var _volume_pct: int = 80
 var _current_track: Dictionary = {}
+var _title_vi_by_id: Dictionary = {}
+var _title_vi_by_en: Dictionary = {}
 var _active_pool: String = ""
 var _syncing_settings: bool = false
 
@@ -521,8 +523,33 @@ func _on_slider_value_changed(val: float) -> void:
 	_sync_tooltips_and_a11y()
 
 
+## Registers Vietnamese track title lookup tables (`track_id -> title_vi`, `en_title_lower -> title_vi`)
+## so track display and tooltips always localize in VI regardless of signal connection order.
+func set_localized_title_maps(by_id: Dictionary, by_en: Dictionary) -> void:
+	_title_vi_by_id = by_id.duplicate()
+	_title_vi_by_en = by_en.duplicate()
+	_sync_playback_controls()
+	_sync_tooltips_and_a11y()
+
+
+func _display_track_title(track: Dictionary) -> String:
+	var en_title: String = str(track.get("title", "")).strip_edges()
+	var l: Loc = _loc()
+	if l == null or not l.active_locale().strip_edges().to_lower().begins_with("vi"):
+		return en_title
+	var direct_vi: String = str(track.get("title_vi", "")).strip_edges()
+	if direct_vi != "":
+		return direct_vi
+	var tid: String = str(track.get("id", "")).strip_edges()
+	if tid != "" and _title_vi_by_id.has(tid):
+		return str(_title_vi_by_id[tid])
+	if en_title != "" and _title_vi_by_en.has(en_title.to_lower()):
+		return str(_title_vi_by_en[en_title.to_lower()])
+	return en_title
+
+
 func _sync_playback_controls() -> void:
-	var raw_title: String = str(_current_track.get("title", "")).strip_edges()
+	var raw_title: String = _display_track_title(_current_track)
 	if _paused:
 		_track_label.text = _t("ui.audio.paused_track", {"title": raw_title}) if raw_title != "" else _t("ui.audio.paused")
 		_track_label.add_theme_color_override(&"font_color", _COL_BONE_MUTED)
@@ -607,7 +634,7 @@ func _build_toggle_tooltip(_local_pos: Vector2) -> Dictionary:
 
 
 func _build_track_tooltip(_local_pos: Vector2) -> Dictionary:
-	var raw_title: String = str(_current_track.get("title", "")).strip_edges()
+	var raw_title: String = _display_track_title(_current_track)
 	var title_str: String = raw_title if raw_title != "" else _t("ui.audio.player_title")
 	var fact_str: String = ""
 	if _paused:

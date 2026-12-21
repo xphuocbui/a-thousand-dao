@@ -527,6 +527,8 @@ var _observer_last_resolving: bool = false
 var _observer_chime_last_msec: int = 0
 var _audio := AudioManager.new()  # System #38 Audio (src/ui/audio/, ADR-0006)
 var _music_player := MusicPlayerWidget.new()  # HUD music player beside Z2 (System #38 Audio)
+var _music_title_vi_by_id: Dictionary = {}
+var _music_title_vi_by_en: Dictionary = {}
 var _active_fight_winner: String = ""
 var _fight_result_sfx_played: bool = false
 ## FP-08: true once _ready armed `set_auto_accept_quit(false)` so an OS close (Alt+F4 / window ×) autosaves first.
@@ -5180,6 +5182,7 @@ func _set_province_mode(mode: String, user_selected: bool = false) -> void:
 			session, norm_mode, {"loc": _loc(), "colorblind": _map.is_colourblind() if _map != null else false}
 		)
 		_active_map_mode = norm_mode
+		dto["world_seed"] = _world_key()
 		_map.set_strategic_lens_data(norm_mode, dto)
 		_last_grand_sim_lens_legend = _map.get_strategic_lens_legend()
 		if _last_grand_sim_lens_legend.is_empty():
@@ -5871,6 +5874,32 @@ func _update_mode_legend(mode: String) -> void:
 			chip_lbl.set_meta(&"_gsl_leg_chip_lbl", true)
 			TooltipLayer.set_tip(g_item, {"id": "legend_gsl_%s_%d" % [mode, shown_c], "title": llbl})
 			shown_c += 1
+		if is_pin_lens and _map != null and _map.province_mode() == mode:
+			var has_cluster_badge: bool = false
+			for raw_cp in _map.get_strategic_lens_pins():
+				if not (raw_cp is Dictionary):
+					continue
+				var cpd: Dictionary = raw_cp as Dictionary
+				if (
+					str(cpd.get("badge", "")).begins_with("+")
+					or int(cpd.get("count", 1)) > 1
+					or int(cpd.get("clustered_places", 1)) > 1
+				):
+					has_cluster_badge = true
+					break
+			if has_cluster_badge:
+				var is_vi_cl: bool = _loc().active_locale().strip_edges().to_lower().begins_with("vi") if loc != null else false
+				var cl_txt: String = "+N = gộp điểm" if is_vi_cl else "+N = clustered"
+				var cl_item := _W.hbox(row, 3 if compact_leg else 4)
+				cl_item.name = "LegendChip_cluster"
+				cl_item.mouse_filter = Control.MOUSE_FILTER_PASS
+				var cl_lbl := _W.lbl(cl_item, cl_txt, leg_font_sz, Color("#D8C294"))
+				cl_lbl.name = "LegendLabel_cluster"
+				cl_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cl_lbl.clip_text = false
+				cl_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+				cl_lbl.set_meta(&"_gsl_leg_chip_lbl", true)
+				TooltipLayer.set_tip(cl_item, {"id": "legend_gsl_cluster_%s" % mode, "title": cl_txt})
 		_mode_legend.visible = (
 			not (_full != null and _full.visible and not _full.is_exiting())
 			and not (_lenses_popover != null and _lenses_popover.visible)
@@ -8146,8 +8175,7 @@ func _setup_windows() -> void:
 		w_widths["economy"] = 0.68
 	if not w_widths.has("world_legends"):
 		w_widths["world_legends"] = 0.62
-	if not w_widths.has("character_finder"):
-		w_widths["character_finder"] = 0.62
+	w_widths["character_finder"] = maxf(float(w_widths.get("character_finder", 0.0)), 0.70)
 	_win.widths = w_widths
 	for wk in ["character", "sect"]:
 		if _win.window(wk) != null:
@@ -8186,14 +8214,13 @@ func _setup_windows() -> void:
 	_menu.loc = loc
 	_menu.settings = _settings
 	_menu.refresh_locale()
-	_audio.configure(
-		(
-			gd.file("audio_config")
-			if (gd != null and gd.registry != null and gd.registry.has_file("audio_config"))
-			else {}
-		),
-		_settings
+	var audio_cfg_d: Dictionary = (
+		gd.file("audio_config")
+		if (gd != null and gd.registry != null and gd.registry.has_file("audio_config"))
+		else {}
 	)
+	_index_music_titles_vi(audio_cfg_d)
+	_audio.configure(audio_cfg_d, _settings)
 	# FP-49: configure CombatSfxMixer at MapScreen startup so TribulationScreen never runs on an unconfigured mixer.
 	if gd != null and gd.registry != null and gd.registry.has_file("sfx_recipes"):
 		_audio.configure_combat_sfx(gd.file("sfx_recipes"))
@@ -8201,8 +8228,10 @@ func _setup_windows() -> void:
 		_audio.music_track_started.connect(_on_music_track_started)
 	_audio.bind_ui_tree(self)
 	_music_player.configure(_audio, _settings, loc)
+	_music_player.set_localized_title_maps(_music_title_vi_by_id, _music_title_vi_by_en)
 	for lc in [_full, _win, _hint_banner, _alert_row, _toast_stack, _music_player]:
 		lc.refresh_locale()
+	_sync_music_player_localized_title()
 	for obs_w in [_observer_clock_bar, _observer_watchlist_popover, _observer_spotlight_strip, _season_pause_banner, _world_legends_win, _lenses_popover]:
 		if obs_w != null and is_instance_valid(obs_w) and obs_w.has_method(&"setup"):
 			obs_w.call(&"setup", loc)
@@ -10740,6 +10769,7 @@ func _on_locale_changed(new_locale: String) -> void:
 		_attach_closed_door_duration_picker()
 	if _tips.is_open():
 		_tips.refresh_locale()
+	_sync_music_player_localized_title.call_deferred()
 	_position_music_player.call_deferred()
 	# CentreWindow.refresh_locale rebuilds the choice cards, which drops the guidance badges and the
 	# talisman / prep bars attached by this screen: re-apply them for an open (non-mercy) event.
@@ -11969,10 +11999,83 @@ func _prefer_music_track(track_id: String) -> void:
 		_audio.music.set(&"_preferred_next_track_id", track_id)
 
 
-func _on_music_track_started(_track: Dictionary) -> void:
+func _index_music_titles_vi(audio_cfg_d: Dictionary) -> void:
+	_music_title_vi_by_id.clear()
+	_music_title_vi_by_en.clear()
+	var m_cfg: Variant = audio_cfg_d.get("music", null)
+	if not (m_cfg is Dictionary):
+		return
+	var tracks_v: Variant = (m_cfg as Dictionary).get("tracks", null)
+	if not (tracks_v is Array):
+		return
+	for raw_tr in tracks_v as Array:
+		if not (raw_tr is Dictionary):
+			continue
+		var tr_d: Dictionary = raw_tr as Dictionary
+		var t_vi: String = str(tr_d.get("title_vi", "")).strip_edges()
+		if t_vi == "":
+			continue
+		var tid: String = str(tr_d.get("id", "")).strip_edges()
+		var t_en: String = str(tr_d.get("title", "")).strip_edges()
+		if tid != "":
+			_music_title_vi_by_id[tid] = t_vi
+		if t_en != "":
+			_music_title_vi_by_en[t_en.to_lower()] = t_vi
+
+
+func _resolve_localized_music_title(track: Dictionary) -> String:
+	var en_title: String = str(track.get("title", "")).strip_edges()
+	var l: Loc = _loc()
+	if l == null or not l.active_locale().strip_edges().to_lower().begins_with("vi"):
+		return en_title
+	var direct_vi: String = str(track.get("title_vi", "")).strip_edges()
+	if direct_vi != "":
+		return direct_vi
+	var tid: String = str(track.get("id", "")).strip_edges()
+	if tid != "" and _music_title_vi_by_id.has(tid):
+		return str(_music_title_vi_by_id[tid])
+	if en_title != "" and _music_title_vi_by_en.has(en_title.to_lower()):
+		return str(_music_title_vi_by_en[en_title.to_lower()])
+	return en_title
+
+
+func _sync_music_player_localized_title(track_override: Dictionary = {}) -> void:
+	if _music_player == null or not is_instance_valid(_music_player):
+		return
+	var tr_d: Dictionary = (
+		track_override
+		if not track_override.is_empty()
+		else (_audio.current_music_track() if _audio != null else {})
+	)
+	if tr_d.is_empty():
+		return
+	var disp_title: String = _resolve_localized_music_title(tr_d)
+	if disp_title == "":
+		return
+	var l: Loc = _loc()
+	var is_paused: bool = _audio != null and _audio.is_music_paused()
+	var final_txt: String = (
+		l.t("ui.audio.paused_track", {"title": disp_title})
+		if (is_paused and l != null)
+		else disp_title
+	)
+	if "_current_track" in _music_player:
+		var copied: Dictionary = tr_d.duplicate()
+		copied["title"] = disp_title
+		_music_player.set(&"_current_track", copied)
+	var tl: Label = _music_player.find_child("MusicTrackLabel", true, false) as Label
+	if tl != null:
+		tl.text = final_txt
+		tl.accessibility_name = final_txt
+	var pl: Label = _music_player.find_child("MusicPopoverTrackLabel", true, false) as Label
+	if pl != null:
+		pl.text = final_txt
+
+
+func _on_music_track_started(track: Dictionary) -> void:
 	# Track title and pool feedback live exclusively in the Z1 MusicPlayerWidget and its tooltip;
 	# never push automatic BGM or scored Succession/Tribulation track changes into ToastStack.
-	pass
+	_sync_music_player_localized_title(track)
 
 
 func _append_season_achievement_echo(lines: Array) -> Array:
@@ -12114,6 +12217,7 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 	_pending_province_mode_user = false
 	_last_grand_sim_lens_legend.clear()
 	if _map != null:
+		_map.set_world_seed(_world_key())
 		_map.set_strategic_lens_data("terrain", {})
 	if restore_frontend:
 		_restore_frontend_block(_world_key(), out.get("frontend", null))

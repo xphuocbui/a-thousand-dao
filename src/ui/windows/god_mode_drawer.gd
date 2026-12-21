@@ -1230,6 +1230,8 @@ func is_rollback_confirm_armed() -> bool:
 ## preventing duplicate targeting instructions across the top banner and drawer footer.
 func set_map_click_target_active(active: bool) -> void:
 	_map_click_targeting_active = active
+	if _reply_panel != null:
+		_reply_panel.visible = not active
 	if active:
 		_reply_is_custom = true
 		_reply_is_error = false
@@ -1249,8 +1251,7 @@ func set_map_click_target_active(active: bool) -> void:
 		if _reply_view_btn != null:
 			_reply_view_btn.visible = false
 		if _reply_cancel_target_btn != null:
-			_reply_cancel_target_btn.text = _t("ui.common.cancel", {}, "Hủy" if is_vi_tgt else "Cancel")
-			_reply_cancel_target_btn.visible = true
+			_reply_cancel_target_btn.visible = false
 	else:
 		if _reply_cancel_target_btn != null:
 			_reply_cancel_target_btn.visible = false
@@ -1263,6 +1264,8 @@ func show_reply(
 	text: String, link_kind: String = "", link_id: String = "", is_error: bool = false
 ) -> void:
 	_map_click_targeting_active = false
+	if _reply_panel != null:
+		_reply_panel.visible = true
 	if _reply_cancel_target_btn != null:
 		_reply_cancel_target_btn.visible = false
 	_reply_is_custom = true
@@ -1316,6 +1319,8 @@ func reset_session() -> void:
 	_reply_is_custom = false
 	_reply_is_error = false
 	_map_click_targeting_active = false
+	if _reply_panel != null:
+		_reply_panel.visible = true
 	if _reply_cancel_target_btn != null:
 		_reply_cancel_target_btn.visible = false
 	_pre_busy_reply_saved = false
@@ -3828,7 +3833,7 @@ func _build_tab_sculpt() -> void:
 		_t(
 			"ui.god.current_purse",
 			{"lt": _W.fmt_int(cur_lt, _loc()), "max": _W.fmt_int(max_stones, _loc())},
-			"Current Purse: {lt} LT (Limit: 1..{max})"
+			"Current Purse: {lt} Spirit Stones (Limit: 1–{max})"
 		),
 		12,
 		Illustrated.INK
@@ -3871,7 +3876,7 @@ func _build_tab_sculpt() -> void:
 				"grant_after": _W.fmt_int(after_grant, _loc()),
 				"drain_after": _W.fmt_int(after_drain, _loc()),
 			},
-			"Preview: Grant {cur} -> {grant_after} LT | Drain {cur} -> {drain_after} LT"
+			"Preview: Grant {cur} -> {grant_after} Spirit Stones | Drain {cur} -> {drain_after} Spirit Stones"
 		)
 	update_stones_preview.call()
 
@@ -5524,14 +5529,14 @@ func _format_story_seed_preview_copy(sid: String, bindings: Dictionary) -> Strin
 				return _t(
 					"ui.god.seed_prev.underdog",
 					{"name": _npc_name(primary_npc)},
-					"Target: {name} (+50,000 LT, Breakthrough, Technique)"
+					"Target: {name} (+50,000 Spirit Stones, Breakthrough, Technique)"
 				)
 		"spark_great_war", "spark_great_sect_war":
 			if primary_sect != "" and secondary_sect != "":
 				return _t(
 					"ui.god.seed_prev.sect_war",
 					{"a": _sect_name(primary_sect), "b": _sect_name(secondary_sect)},
-					"Sects: {a} vs {b} (War + 100,000 LT War Chests)"
+					"Sects: {a} vs {b} (War + 100,000 Spirit Stones War Chests)"
 				)
 		"awaken_rival_prodigies":
 			if primary_npc != "" and secondary_npc != "":
@@ -5703,7 +5708,7 @@ func _build_tab_world() -> void:
 	qi_spin.max_value = qi_max
 	qi_spin.step = 0.05
 	qi_spin.value = _qi_mult
-	qi_spin.suffix = "x"
+	qi_spin.suffix = "×"
 	_style_spinbox(qi_spin)
 	qi_spin.size_flags_horizontal = Control.SIZE_SHRINK_END
 	qi_spin.custom_minimum_size = Vector2(82.0, 30.0)
@@ -6255,7 +6260,7 @@ func _build_tab_world() -> void:
 		_t(
 			"ui.god.sect_treasury_lbl",
 			{"sect": _sect_name(_sect_a_id), "lt": _W.fmt_int(cur_treas, _loc())},
-			"{sect} Treasury: {lt} LT"
+			"{sect} Treasury: {lt} Spirit Stones"
 		),
 		12,
 		Illustrated.INK
@@ -6439,7 +6444,7 @@ func _build_tab_incarnate() -> void:
 					"ties": t_ties,
 					"items": t_items,
 				},
-				"Purse: {lt} LT · Age: {age} / {life} yrs\nTies: {ties} · Items & Relics: {items}"
+				"Purse: {lt} Spirit Stones · Age: {age} / {life} yrs\nTies: {ties} · Items & Relics: {items}"
 			),
 			11,
 			Illustrated.INK
@@ -6481,7 +6486,7 @@ func _build_tab_incarnate() -> void:
 						"d_lt": ("%+d" % d_lt),
 						"d_realm": ("%+d" % d_realm),
 					},
-					"Current: {lt_cur} LT, Age {age_cur} | Delta: {d_realm} Realm, {d_lt} LT"
+					"Current: {lt_cur} Spirit Stones, Age {age_cur} | Delta: {d_realm} Realm, {d_lt} Spirit Stones"
 				),
 				11,
 				Illustrated.INK
@@ -7110,14 +7115,18 @@ func _build_tab_rules_forge() -> void:
 		sp.name = "DialSpin_" + dkey
 		sp.min_value = bnd.x
 		sp.max_value = bnd.y
-		sp.step = float(spec.get("step", 0.05))
+		sp.step = 0.01
+		sp.custom_arrow_step = float(spec.get("step", 0.05))
 		sp.value = cur_v
-		sp.suffix = "x"
+		sp.suffix = "×"
 		_style_spinbox(sp)
 		sp.size_flags_horizontal = Control.SIZE_SHRINK_END
-		sp.custom_minimum_size = Vector2(78.0, 28.0)
+		sp.custom_minimum_size = Vector2(82.0, 28.0)
 		TooltipLayer.set_tip(sp, _om(om_id, "tip", {}, str(spec["fb"])))
 		ctl_row.add_child(sp)
+		var le_sp: LineEdit = sp.get_line_edit()
+		if le_sp != null:
+			le_sp.text = "%.2f×" % cur_v
 
 		var cap_dk: String = dkey
 		var syncing: Array[bool] = [false]
@@ -7129,6 +7138,8 @@ func _build_tab_rules_forge() -> void:
 				var cl: float = set_storyteller_dial_value(cap_dk, nv)
 				sp.value = cl
 				val_lbl.text = "%.2f×" % cl
+				if le_sp != null:
+					le_sp.text = "%.2f×" % cl
 				syncing[0] = false
 		)
 		sp.value_changed.connect(
@@ -7139,6 +7150,8 @@ func _build_tab_rules_forge() -> void:
 				var cl: float = set_storyteller_dial_value(cap_dk, nv)
 				sl.value = cl
 				val_lbl.text = "%.2f×" % cl
+				if le_sp != null and not le_sp.has_focus():
+					le_sp.text = "%.2f×" % cl
 				syncing[0] = false
 		)
 
@@ -7440,7 +7453,18 @@ func _build_tab_rules_forge() -> void:
 
 	var btn_map_relic_tile := Button.new()
 	btn_map_relic_tile.name = "BtnPickMapForgeRelicTile"
-	btn_map_relic_tile.text = _om("god_btn_pick_tile_map", "name", {}, "Pick Drop Tile on Map")
+	var is_vi_pick: bool = _loc() != null and _loc().active_locale().strip_edges().to_lower().begins_with("vi")
+	var raw_pick_lbl: String = _om(
+		"god_btn_pick_tile_map",
+		"name",
+		{},
+		"Chọn Châu Đích trên Bản Đồ" if is_vi_pick else "Pick Target Province on Map"
+	)
+	if raw_pick_lbl.to_lower().contains("drop tile"):
+		raw_pick_lbl = "Pick Target Province on Map"
+	elif raw_pick_lbl.to_lower().contains("ô rơi"):
+		raw_pick_lbl = "Chọn Châu Đích trên Bản Đồ"
+	btn_map_relic_tile.text = raw_pick_lbl
 	btn_map_relic_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_wood_action(btn_map_relic_tile, "badge_observer_eye", 0.0, 30.0)
 	btn_map_relic_tile.pressed.connect(

@@ -30,11 +30,11 @@ const SECT_LOOSE_FILTER := "__loose__"
 
 # Shared wide-mode column widths so header labels align 1-to-1 over every table row cell.
 const COL_W_PORTRAIT: float = 32.0
-const COL_W_NAME_MIN: float = 120.0
+const COL_W_NAME_MIN: float = 148.0
 const COL_W_REALM: float = 210.0
-const COL_W_SECT: float = 110.0
+const COL_W_SECT: float = 136.0
 const COL_W_AGE: float = 74.0
-const COL_W_ARC: float = 180.0
+const COL_W_ARC: float = 212.0
 const COL_W_MEMORIES: float = 68.0
 const COL_W_ACTIONS_OBS: float = 270.0
 const COL_W_ACTIONS_MORTAL: float = 168.0

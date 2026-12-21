@@ -9395,7 +9395,9 @@ func _build_unified_life_trajectory_card(
 
 func _add_ambition_meddle_button(parent: Control, v: Dictionary, pid: String) -> void:
 	var pname_s: String = str(v.get("name", pid)).strip_edges()
-	var med_lbl: String = _gl("bio_meddle_btn", "Meddle")
+	var med_lbl: String = _gl("bio_meddle_btn", "Intervene")
+	if med_lbl.strip_edges().to_lower() == "meddle":
+		med_lbl = "Intervene"
 	var med_tip: String = _gl("bio_meddle_tip", "Open Thiên Đạo intervention drawer targeted on {name}.", {"name": pname_s})
 	var med_btn := _UI.btn(
 		parent,
@@ -9907,8 +9909,10 @@ func _build_lineage_tree_section(
 				var b_tag := _UI.panel(lprow, _UI.sb(Color("#4D301C"), Illustrated.BRASS, 1, 3, 6.0, 1.0))
 				_UI.lbl(b_tag, _gl("lineage_blessed_tag", "Blessed"), 10, Illustrated.BONE, false, &"WoodLabel")
 
-	# Top toolbar: filter pills (All / Bloodline / Master-Disciple) + Collapse toggle
-	var ctrl_row := _UI.hflow(box, 6, 4, "LineageTreeControls")
+	# Top toolbar: filter pills (All / Bloodline / Master-Disciple) left-aligned + Collapse toggle right-aligned
+	var ctrl_row := _UI.hbox(box, 6, "LineageTreeControls", true)
+	var filter_flow := _UI.hflow(ctrl_row, 6, 4, "LineageFilterFlow")
+	filter_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tree_canvas: Control = _LineageTreeCanvas.new()
 	tree_canvas.name = "LineageTreeCanvas"
 	var filter_specs := [
@@ -9921,7 +9925,7 @@ func _build_lineage_tree_section(
 		var fid: String = str(fs[0])
 		var flbl: String = str(fs[1])
 		var fb := _UI.btn(
-			ctrl_row,
+			filter_flow,
 			flbl,
 			func():
 				_bio_lineage_filter_mode = fid
@@ -9952,6 +9956,8 @@ func _build_lineage_tree_section(
 		&"",
 		Vector2(0, 26)
 	)
+	tog.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tog.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_UI.style_wood_btn(tog, true)
 	TooltipLayer.set_tip(tog, heading_txt)
 
@@ -9965,6 +9971,14 @@ func _build_lineage_tree_section(
 				open_requested.emit("person", target_pid, "")
 	)
 	box.add_child(tree_canvas)
+	var is_vi_lin: bool = _loc().active_locale().strip_edges().to_lower().begins_with("vi") if _loc() != null else false
+	var lin_key_txt: String = (
+		"Chú giải: nét liền = huyết mạch · nét đứt = sư môn · viền mờ = đã quy tiên"
+		if is_vi_lin
+		else "Key: solid = bloodline · dashed = master-disciple · faded ring = fallen"
+	)
+	var lin_key_lbl := _UI.wlbl(box, lin_key_txt, 10, Illustrated.GILT, &"RowLabel", "LineageTreeMiniLegend", true)
+	lin_key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _add_lineage_stub_row(parent: Control, label: String, stubs: Array) -> void:

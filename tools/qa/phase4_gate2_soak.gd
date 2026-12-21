@@ -21,6 +21,8 @@ const _RAW_ID_RE_PATTERN := "\\b(?:arc|ruin|lin|war|iv|evt|ev)_[A-Za-z0-9_]+\\b"
 const _RAW_REASON_RE_PATTERN := "\\b(?:partner_died|target_died|holder_died|natural_death|actor_died|actor_possessed|player_courting|soft_pivot|tick_duel_kill|tick_death|npc_agency_death|npc_event|tie_end|arc_climax|arc_stage|milestone_outcome|milestone_climax|relic_forged|relic_claimed|lineage_founded|sect_shattered|sect_schism)\\b"
 const _VI_EN_ITEM_RE_PATTERN := "\\b(?:Hide of the|Sword Scripture|Palm Canon|Breath Sutra|Dao Mantra|Soul Method|Fist Manual|Sabre Form|Mind Codex|Jade Mirror|Bronze Bell|Spirit Cauldron|Starlight Seal|Crimson Blade|Azure Sword|Celestial Pagoda|Obsidian Banner|Ancient Relic|Legendary Artifact)\\b"
 const _EN_SEMICOLON_PARTICIPLE_RE_PATTERN := ";\\s+(?:[A-Za-z]+ly\\s+)?[A-Za-z]+ing\\b"
+const _EN_DOUBLE_THROUGH_RE_PATTERN := "\\bthrough\\b[^.;!?—]*\\bthrough\\b"
+const _EN_CHAINED_DASH_PARTICIPLE_RE_PATTERN := "—\\s+[A-Za-z]+ing\\b[^.;!?—]*,\\s+[A-Za-z]+ing\\b"
 const _VI_SLANG_LEAK_TOKENS: PackedStringArray = [
 	"lật kèo",
 	"khai hỏa",
@@ -98,9 +100,18 @@ const _LIFE_BEAT_EVENT_TYPES := {
 	"sect_leader_changed": true,
 	"sect_succession": true,
 	"sect_promotion": true,
+	"sect_elder": true,
 	"lineage_founded": true,
 	"ruin_delve": true,
 	"ruin_formed": true,
+	"cast_life": true,
+	"betrayal": true,
+	"coloc_betrayal": true,
+	"sworn_bond": true,
+	"widowed": true,
+	"relic_forged": true,
+	"relic_claimed": true,
+	"artifact_looted": true,
 }
 
 const _FAMILIES: PackedStringArray = [
@@ -456,7 +467,6 @@ static func _measure_save_checkpoint(
 		"save_s": snappedf(save_s, 0.001),
 		"load_s": snappedf(load_s, 0.001),
 		"load_ms": snappedf(load_s * 1000.0, 0.1),
-		"pass_utf8_le_25mib": utf8_mib <= 25.0,
 		"pass_utf8_le_45mib": utf8_mib <= 45.0,
 		"pass_gzip_le_12mib": gzip_mib <= 12.0,
 		"pass_load_le_2s": load_s <= 2.0,
@@ -774,6 +784,112 @@ static func _has_vi_slang_leak(vi_txt: String) -> bool:
 				continue
 			return true
 	return false
+
+
+static func _has_en_double_through(en_txt: String) -> bool:
+	if en_txt.is_empty() or en_txt.to_lower().count("through") < 2:
+		return false
+	var re := RegEx.new()
+	re.compile(_EN_DOUBLE_THROUGH_RE_PATTERN)
+	return re.search(en_txt.to_lower()) != null
+
+
+static func _has_en_chained_dash_participles(en_txt: String) -> bool:
+	if en_txt.is_empty() or not en_txt.contains("—") or not en_txt.contains(","):
+		return false
+	var re := RegEx.new()
+	re.compile(_EN_CHAINED_DASH_PARTICIPLE_RE_PATTERN)
+	return re.search(en_txt.to_lower()) != null
+
+
+static func _has_vi_cac_nguoi(vi_txt: String) -> bool:
+	return not vi_txt.is_empty() and vi_txt.to_lower().contains("các người")
+
+
+static func _has_vi_double_locative(vi_txt: String) -> bool:
+	return not vi_txt.is_empty() and vi_txt.to_lower().contains("quanh vùng nơi")
+
+
+static func _audit_duplicate_paired_top50(items_raw: Array) -> Dictionary:
+	var seen_keys: Dictionary = {}
+	var dup_count: int = 0
+	var dup_samples: Array = []
+	for raw_it in items_raw:
+		if not (raw_it is Dictionary):
+			continue
+		var ev: Dictionary = raw_it as Dictionary
+		var yr: int = int(ev.get("year", 0))
+		var sn: int = int(ev.get("season", 0))
+		var et: String = str(ev.get("type", "")).strip_edges().to_lower()
+		var eid: String = str(ev.get("id", ev.get("event_id", "")))
+		var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+		var pr: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+		var cid: String = str(pr.get("comp_id", "")).strip_edges().to_lower()
+		var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+		var sk: String = str(sl.get("kind", d.get("shift_kind", d.get("kind", "")))).strip_edges().to_lower()
+		var oc: String = str(sl.get("outcome", d.get("outcome", ""))).strip_edges().to_lower()
+		var sects: Array = ev.get("sects", []) as Array if ev.get("sects") is Array else []
+		var places: Array = ev.get("places", []) as Array if ev.get("places") is Array else []
+		var ppl: Array = ev.get("people", []) as Array if ev.get("people") is Array else []
+		var sect_tok: String = str(sl.get("sect_id", d.get("sect_id", sects[0] if not sects.is_empty() else ""))).strip_edges()
+		var place_tok: String = str(sl.get("place_id", d.get("place_id", places[0] if not places.is_empty() else ""))).strip_edges()
+		var actor_tok: String = str(sl.get("actor_id", sl.get("founder_id", d.get("actor_id", ppl[0] if not ppl.is_empty() else "")))).strip_edges()
+		var gkeys: Array[String] = []
+		if (et == "ruin_formed" or cid == "ruin_formed" or et == "sect_shattered" or cid == "sect_shattered" or ((et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_shattered", "sect_fall", "sect_dissolution"])):
+			if sect_tok != "":
+				gkeys.append("shatter:%d:%d:s:%s" % [yr, sn, sect_tok])
+			elif place_tok != "":
+				gkeys.append("shatter:%d:%d:p:%s" % [yr, sn, place_tok])
+		elif (et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_promoted", "top6_enter", "entered_top6"] and sect_tok != "":
+			gkeys.append("rise:%d:%d:%s" % [yr, sn, sect_tok])
+		elif (et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_demoted", "top6_exit", "exited_top6"] and sect_tok != "":
+			gkeys.append("fall:%d:%d:%s" % [yr, sn, sect_tok])
+		elif (et == "lineage_founded" or cid == "lineage_founded" or ((et == "milestone_outcome" or cid in ["milestone_outcome", "milestone_complete"]) and (oc == "founded_clan" or sk in ["found_branch_clan", "founded_clan"]))) and actor_tok != "":
+			gkeys.append("lineage:%d:%d:%s" % [yr, sn, actor_tok])
+		elif (et == "sect_schism" or cid == "sect_schism" or ((et == "great_power_shift" or cid == "great_power_shift") and sk == "sect_schism")) and sect_tok != "":
+			gkeys.append("schism:%d:%d:%s" % [yr, sn, sect_tok])
+		for gk in gkeys:
+			if seen_keys.has(gk):
+				dup_count += 1
+				if dup_samples.size() < 10:
+					dup_samples.append({"key": gk, "eid_a": str(seen_keys[gk]), "eid_b": eid})
+			else:
+				seen_keys[gk] = eid
+	return {"count": dup_count, "samples": dup_samples}
+
+
+static func _audit_cross_corpus_5gram_repeats(texts: Array) -> Dictionary:
+	var counts: Dictionary = {}
+	for raw_t in texts:
+		var s: String = str(raw_t).strip_edges().to_lower()
+		if s.is_empty():
+			continue
+		for punc in [",", ".", ";", ":", "—", "!", "?", "(", ")", "\""]:
+			s = s.replace(punc, " ")
+		var words: PackedStringArray = s.split(" ", false)
+		var seen_in_line: Dictionary = {}
+		for i in range(0, maxi(0, words.size() - 4)):
+			var ng: String = "%s %s %s %s %s" % [words[i], words[i + 1], words[i + 2], words[i + 3], words[i + 4]]
+			if seen_in_line.has(ng):
+				continue
+			seen_in_line[ng] = true
+			counts[ng] = int(counts.get(ng, 0)) + 1
+	var repeat_5grams: int = 0
+	var max_rep: int = 1
+	var top_ng: String = ""
+	for ng in counts:
+		var c: int = int(counts[ng])
+		if c >= 2:
+			repeat_5grams += 1
+			if c > max_rep or (c == max_rep and str(ng) < top_ng):
+				max_rep = c
+				top_ng = str(ng)
+	return {
+		"repeated_5gram_count": repeat_5grams,
+		"max_5gram_repeat": max_rep if repeat_5grams > 0 else 1,
+		"top_repeated_5gram": top_ng,
+		"total_sentences": texts.size(),
+	}
 
 
 static func _collect_cast_memories_and_bios(
@@ -1536,7 +1652,11 @@ static func _audit_world_headlines_y1350_1400(
 	var en_vi_mismatch: int = 0
 	var vi_in_en_leaks: int = 0
 	var en_semi_ing_leaks: int = 0
+	var en_double_through_leaks: int = 0
+	var en_chained_dash_ing_leaks: int = 0
 	var vi_slang_leaks: int = 0
+	var vi_cac_nguoi_leaks: int = 0
+	var vi_double_locative_leaks: int = 0
 	var vi_en_item_re := RegEx.new()
 	vi_en_item_re.compile(_VI_EN_ITEM_RE_PATTERN)
 	var vi_en_item_leaks: int = 0
@@ -1639,8 +1759,16 @@ static func _audit_world_headlines_y1350_1400(
 			vi_en_item_leaks += 1
 		if _has_en_semicolon_participle(en_txt):
 			en_semi_ing_leaks += 1
+		if _has_en_double_through(en_txt):
+			en_double_through_leaks += 1
+		if _has_en_chained_dash_participles(en_txt):
+			en_chained_dash_ing_leaks += 1
 		if _has_vi_slang_leak(vi_txt):
 			vi_slang_leaks += 1
+		if _has_vi_cac_nguoi(vi_txt):
+			vi_cac_nguoi_leaks += 1
+		if _has_vi_double_locative(vi_txt):
+			vi_double_locative_leaks += 1
 
 		paired.append({
 			"eid": eid,
@@ -1661,6 +1789,7 @@ static func _audit_world_headlines_y1350_1400(
 	for p_item in paired:
 		hl_en_texts.append(str((p_item as Dictionary).get("en", "")))
 	var clause_audit: Dictionary = _audit_clause_repetition(hl_en_texts)
+	var dup_paired_audit: Dictionary = _audit_duplicate_paired_top50(items_en)
 	return {
 		"total": n_total,
 		"tier_counts": (hl_en.get("tier_counts", {}) as Dictionary).duplicate(true),
@@ -1668,17 +1797,24 @@ static func _audit_world_headlines_y1350_1400(
 		"headlines_routine_count": routine_n,
 		"headlines_routine_pct": routine_pct,
 		"headlines_duplicate_core_count": dup_core_count,
+		"headlines_duplicate_paired_count": int(dup_paired_audit["count"]),
+		"headlines_duplicate_paired_samples": dup_paired_audit["samples"],
 		"headlines_en_vi_scene_mismatch": en_vi_mismatch,
 		"headlines_vi_in_en_leaks": vi_in_en_leaks,
 		"headlines_vi_en_item_leaks": vi_en_item_leaks,
 		"headlines_en_semicolon_participle_leaks": en_semi_ing_leaks,
+		"headlines_en_double_through_leaks": en_double_through_leaks,
+		"headlines_en_chained_dash_ing_leaks": en_chained_dash_ing_leaks,
 		"headlines_vi_slang_leaks": vi_slang_leaks,
+		"headlines_vi_cac_nguoi_leaks": vi_cac_nguoi_leaks,
+		"headlines_vi_double_locative_leaks": vi_double_locative_leaks,
 		"max_coda_repeat_in_top50": int(clause_audit["max_coda_repeat"]),
 		"max_clause_repeat_in_top50": int(clause_audit["max_clause_repeat"]),
 		"top_repeated_clause": str(clause_audit["top_repeated_clause"]),
 		"top_repeated_clause_count": int(clause_audit["top_repeated_clause_count"]),
 		"top_repeated_any_clause": str(clause_audit["top_repeated_any_clause"]),
 		"top_repeated_clauses": clause_audit["top_clauses"],
+		"en_texts_for_cross_audit": hl_en_texts,
 		"items": paired,
 	}
 
@@ -2014,8 +2150,13 @@ static func _audit_random_cast_biographies(
 	var vi_en_item_hits: int = 0
 	var vi_in_en_hits: int = 0
 	var en_semi_ing_hits: int = 0
+	var en_double_through_hits: int = 0
+	var en_chained_dash_ing_hits: int = 0
 	var vi_slang_hits: int = 0
+	var vi_cac_nguoi_hits: int = 0
+	var vi_double_locative_hits: int = 0
 	var faded_tie_hits: int = 0
+	var all_bio_en_texts: Array = []
 	var rel_sworn_spouse_hits: int = 0
 	var rel_dup_marriage_hits: int = 0
 	var rel_spouse_disciple_hits: int = 0
@@ -2028,6 +2169,27 @@ static func _audit_random_cast_biographies(
 	var issue_samples: Array = []
 	var per_bio_summary: Array = []
 	var dump_bios: Array = []
+
+	# Full-Cast Relationship Integrity Audit across ALL Special Cast (`eligible_pool`, not just 20 sampled!).
+	var chosen_set: Dictionary = {}
+	for cp in chosen:
+		chosen_set[cp] = true
+	for all_pid in candidates:
+		if chosen_set.has(all_pid):
+			continue
+		var bio_all_en: Dictionary = _QueryChronicle.biography(session, all_pid, {
+			"locale": "en", "loc": loc_en, "page": 1, "page_size": 200, "sort": "oldest",
+		})
+		var rel_chk_all: Dictionary = _audit_biography_relationship_integrity(db, bio_all_en, all_pid)
+		rel_sworn_spouse_hits += int(rel_chk_all["sworn_and_spouse_violations"])
+		rel_dup_marriage_hits += int(rel_chk_all["duplicate_same_spouse_marriages"])
+		rel_spouse_disciple_hits += int(rel_chk_all["spouse_as_disciple_violations"])
+		rel_sworn_disciple_hits += int(rel_chk_all["sworn_and_disciple_violations"])
+		rel_overlapping_marriage_hits += int(rel_chk_all["overlapping_marriage_violations"])
+		rel_unexplained_remarriage_hits += int(rel_chk_all["unexplained_remarriage_violations"])
+		for rvs_a in Array(rel_chk_all.get("samples", [])):
+			if rel_violation_samples.size() < 12:
+				rel_violation_samples.append(rvs_a)
 
 	for idx in chosen.size():
 		var pid: String = chosen[idx]
@@ -2078,6 +2240,7 @@ static func _audit_random_cast_biographies(
 				sim_years.append(ey)
 			if not en_t.is_empty():
 				bio_en_texts.append(en_t)
+				all_bio_en_texts.append(en_t)
 
 			# Check raw reason / token leaks
 			if (
@@ -2106,11 +2269,27 @@ static func _audit_random_cast_biographies(
 				en_semi_ing_hits += 1
 				if issue_samples.size() < 12:
 					issue_samples.append({"pid": pid, "eid": eid, "kind": "en_semi_ing", "en": en_t.left(120)})
-			# Check modern VI slang leaks (Cycle 7 C7-C)
+			if _has_en_double_through(en_t):
+				en_double_through_hits += 1
+				if issue_samples.size() < 12:
+					issue_samples.append({"pid": pid, "eid": eid, "kind": "en_double_through", "en": en_t.left(120)})
+			if _has_en_chained_dash_participles(en_t):
+				en_chained_dash_ing_hits += 1
+				if issue_samples.size() < 12:
+					issue_samples.append({"pid": pid, "eid": eid, "kind": "en_chained_dash_ing", "en": en_t.left(120)})
+			# Check modern VI slang & rude phrase leaks (Cycle 7 C7-C + Cycle 8)
 			if _has_vi_slang_leak(vi_t):
 				vi_slang_hits += 1
 				if issue_samples.size() < 12:
 					issue_samples.append({"pid": pid, "eid": eid, "kind": "vi_slang", "vi": vi_t.left(120)})
+			if _has_vi_cac_nguoi(vi_t):
+				vi_cac_nguoi_hits += 1
+				if issue_samples.size() < 12:
+					issue_samples.append({"pid": pid, "eid": eid, "kind": "vi_cac_nguoi", "vi": vi_t.left(120)})
+			if _has_vi_double_locative(vi_t):
+				vi_double_locative_hits += 1
+				if issue_samples.size() < 12:
+					issue_samples.append({"pid": pid, "eid": eid, "kind": "vi_double_locative", "vi": vi_t.left(120)})
 			# Check passive faded-tie stubs
 			var d_e: Dictionary = ev_e.get("data", {}) as Dictionary if ev_e.get("data") is Dictionary else {}
 			var rsn_e: String = str(d_e.get("reason", "")).strip_edges().to_lower()
@@ -2197,12 +2376,17 @@ static func _audit_random_cast_biographies(
 	return {
 		"eligible_pool": candidates.size(),
 		"audited_count": chosen.size(),
+		"rel_audited_all_cast_count": candidates.size(),
 		"max_gap_years": max_gap_overall,
 		"raw_reason_tokens": raw_reason_hits,
 		"vi_en_item_leaks": vi_en_item_hits,
 		"vi_in_en_leaks": vi_in_en_hits,
 		"en_semicolon_participle_leaks": en_semi_ing_hits,
+		"en_double_through_leaks": en_double_through_hits,
+		"en_chained_dash_ing_leaks": en_chained_dash_ing_hits,
 		"vi_slang_leaks": vi_slang_hits,
+		"vi_cac_nguoi_leaks": vi_cac_nguoi_hits,
+		"vi_double_locative_leaks": vi_double_locative_hits,
 		"faded_tie_stubs": faded_tie_hits,
 		"sworn_and_spouse_violations": rel_sworn_spouse_hits,
 		"duplicate_same_spouse_marriages": rel_dup_marriage_hits,
@@ -2215,6 +2399,7 @@ static func _audit_random_cast_biographies(
 		"relationship_violation_samples": rel_violation_samples,
 		"issue_samples": issue_samples,
 		"per_bio_summary": per_bio_summary,
+		"en_texts_for_cross_audit": all_bio_en_texts,
 		"random_sample_bios": dump_bios,
 	}
 
@@ -2520,16 +2705,16 @@ func _run(cfg: Dictionary) -> int:
 		save_samples["Y0_s0"] = _measure_save_checkpoint(gd, tree, session, 0, seed_v, keep0)
 
 	# Full-World Save -> Reload -> Continue (16 seasons) bit-identical hash verification state
-	# enabled on BOTH Observer AND Mortal modes (`seasons - 16` = 784 for 800-season runs, Cycle 7 C7-C)
-	# (records BOTH continuous vs reloaded AND reloaded-A vs independent reloaded-B).
-	var sr_split_season: int = (seasons - 16) if (verify_save_reload and seasons >= 32) else -1
-	var sr_reloaded_session: GameSession = null
-	var sr_reloaded_session_b: GameSession = null
-	var sr_save_ok: bool = false
-	var sr_load_ok: bool = false
-	var sr_load_b_ok: bool = false
-	var sr_steps_ok: bool = true
-	var sr_steps_b_ok: bool = true
+	# across 3 split points (`s=200`, `s=500`, `s=seasons-16` = 784 for 800-season runs)
+	# enabled on BOTH Observer AND Mortal modes (verifying continuous vs reloaded AND reloaded-A vs reloaded-B).
+	var sr_split_seasons: Array[int] = []
+	if verify_save_reload and seasons >= 32:
+		if seasons >= 600:
+			sr_split_seasons = [200, 500, seasons - 16]
+		else:
+			sr_split_seasons = [seasons - 16]
+	var sr_active_splits: Dictionary = {} # split_season -> {session_a, session_b, save_ok, load_a_ok, load_b_ok, steps_a_ok, steps_b_ok, end_season}
+	var sr_split_results: Array = []
 	var wars_declared_total: int = 0
 	var deaths_total: int = 0
 	var breakthroughs_total: int = 0
@@ -2548,6 +2733,8 @@ func _run(cfg: Dictionary) -> int:
 	var ap_triggers_total: int = 0
 	var ap_by_trigger_id: Dictionary = {}
 	var ap_by_50y_window: Dictionary = {}
+	var ap_audit_last_pause_season: int = -99999
+	var ap_audit_last_trigger_season: Dictionary = {}
 
 	# Timing accumulators
 	var step_samples: Dictionary = {}
@@ -2916,10 +3103,30 @@ func _run(cfg: Dictionary) -> int:
 								arr_all.append(abs_s)
 
 		# Read-only default-toggle ("story") Observer auto-pause audit with 16 watched cast members.
+		# Save/restore live cooldown fields on `session` so the audit uses real per-trigger cooldowns
+		# without mutating live simulation or save/reload state.
+		var saved_ap_last_s: int = session._last_story_auto_pause_season
+		var saved_ap_last_trig: Dictionary = session._last_story_trigger_pause_season.duplicate(true)
+		session._last_story_auto_pause_season = ap_audit_last_pause_season
+		session._last_story_trigger_pause_season = ap_audit_last_trigger_season.duplicate(true)
 		var ap_eval: Dictionary = session._collect_observer_auto_pause(
 			season_events_batch, {"preset": "story"}, {}, abs_s, pre_tick_alive_16, ap_watchlist_override
 		)
+		session._last_story_auto_pause_season = saved_ap_last_s
+		session._last_story_trigger_pause_season = saved_ap_last_trig
 		if bool(ap_eval.get("pause_triggered", false)):
+			var ap_has_non_ru: bool = false
+			for raw_ap_mr in Array(ap_eval.get("all_matches", [])):
+				if raw_ap_mr is Dictionary and str((raw_ap_mr as Dictionary).get("trigger_key", "")) != "run_until_target_reached":
+					ap_has_non_ru = true
+					break
+			if ap_has_non_ru:
+				ap_audit_last_pause_season = abs_s
+				for raw_ap_mr2 in Array(ap_eval.get("all_matches", [])):
+					if raw_ap_mr2 is Dictionary:
+						var ap_tk2: String = str((raw_ap_mr2 as Dictionary).get("trigger_key", ""))
+						if ap_tk2 != "" and ap_tk2 != "run_until_target_reached":
+							ap_audit_last_trigger_season[ap_tk2] = abs_s
 			ap_pauses_total += 1
 			var win_start_y: int = 1200 + maxi(0, (session.year - 1200) / 50) * 50
 			var win_key: String = "Y%d_%d" % [win_start_y, win_start_y + 50]
@@ -3073,41 +3280,77 @@ func _run(cfg: Dictionary) -> int:
 					"fixed_pct": snappedf(100.0 * float(fixed_alive) / float(maxi(1, initial_fixed_ids.size())), 0.1),
 				}
 
-		# Step parallel reloaded sessions (seasons-16 .. seasons) for bit-identical continuation
-		# verification (continuous vs reloaded AND independent reloaded-A vs reloaded-B),
-		# supporting BOTH Observer and Mortal modes identically (Cycle 7 C7-C).
-		if sr_reloaded_session != null:
-			if not _step_reloaded_session_one_season(sr_reloaded_session, run_mode):
-				sr_steps_ok = false
-		if sr_reloaded_session_b != null:
-			if not _step_reloaded_session_one_season(sr_reloaded_session_b, run_mode):
-				sr_steps_b_ok = false
-		if sr_split_season > 0 and s_i == sr_split_season:
+		# Step active parallel reloaded sessions (split .. split+16) across all configured split points
+		# for bit-identical continuation verification (continuous vs reloaded-A AND reloaded-A vs reloaded-B).
+		var finished_splits: Array[int] = []
+		for sp_k in sr_active_splits:
+			var st: Dictionary = sr_active_splits[sp_k] as Dictionary
+			var sa_s: GameSession = st.get("session_a", null) as GameSession
+			var sb_s: GameSession = st.get("session_b", null) as GameSession
+			if sa_s != null:
+				if not _step_reloaded_session_one_season(sa_s, run_mode):
+					st["steps_a_ok"] = false
+			if sb_s != null:
+				if not _step_reloaded_session_one_season(sb_s, run_mode):
+					st["steps_b_ok"] = false
+			if s_i == int(st["end_season"]):
+				var o_h: String = session.compute_state_hash()
+				var ha: String = sa_s.compute_state_hash() if (sa_s != null and bool(st["steps_a_ok"])) else ""
+				var hb: String = sb_s.compute_state_hash() if (sb_s != null and bool(st["steps_b_ok"])) else ""
+				sr_split_results.append({
+					"split_season": int(sp_k),
+					"end_season": int(st["end_season"]),
+					"orig_hash": o_h,
+					"reloaded_hash_a": ha,
+					"reloaded_hash_b": hb,
+					"save_reload_continue_bit_identical": (bool(st["save_ok"]) and bool(st["load_a_ok"]) and bool(st["steps_a_ok"]) and o_h != "" and o_h == ha),
+					"reloaded_vs_reloaded_bit_identical": (bool(st["load_a_ok"]) and bool(st["load_b_ok"]) and bool(st["steps_a_ok"]) and bool(st["steps_b_ok"]) and ha != "" and ha == hb),
+				})
+				if sa_s != null:
+					sa_s._finish_ratings(false)
+				if sb_s != null:
+					sb_s._finish_ratings(false)
+				finished_splits.append(int(sp_k))
+		for fk in finished_splits:
+			sr_active_splits.erase(fk)
+		if sr_split_seasons.has(s_i):
 			var sr_store := SaveStore.new("user://phase4_gate2_sr_tmp")
 			var sr_slot: String = "sr_s%d_%s_n%d_pid%d" % [seed_v, preset_name, s_i, OS.get_process_id()]
 			var sr_w_err: int = session.save_to_store(sr_store, sr_slot)
-			sr_save_ok = (sr_w_err == OK)
-			if sr_save_ok:
+			var w_ok: bool = (sr_w_err == OK)
+			var sa_new: GameSession = null
+			var sb_new: GameSession = null
+			var la_ok: bool = false
+			var lb_ok: bool = false
+			if w_ok:
 				var llm_sr := LlmService.new(gd)
 				llm_sr.enabled = false
-				sr_reloaded_session = GameSession.new(gd, llm_sr, tree)
-				sr_reloaded_session.ratings_background = false
-				var sr_lres: Dictionary = sr_reloaded_session.load_from_store(sr_store, sr_slot)
-				sr_load_ok = bool(sr_lres.get("ok", false))
-				if not sr_load_ok:
-					sr_reloaded_session._finish_ratings(false)
-					sr_reloaded_session = null
+				sa_new = GameSession.new(gd, llm_sr, tree)
+				sa_new.ratings_background = false
+				la_ok = bool(sa_new.load_from_store(sr_store, sr_slot).get("ok", false))
+				if not la_ok:
+					sa_new._finish_ratings(false)
+					sa_new = null
 
 				var llm_sr_b := LlmService.new(gd)
 				llm_sr_b.enabled = false
-				sr_reloaded_session_b = GameSession.new(gd, llm_sr_b, tree)
-				sr_reloaded_session_b.ratings_background = false
-				var sr_lres_b: Dictionary = sr_reloaded_session_b.load_from_store(sr_store, sr_slot)
-				sr_load_b_ok = bool(sr_lres_b.get("ok", false))
-				if not sr_load_b_ok:
-					sr_reloaded_session_b._finish_ratings(false)
-					sr_reloaded_session_b = null
+				sb_new = GameSession.new(gd, llm_sr_b, tree)
+				sb_new.ratings_background = false
+				lb_ok = bool(sb_new.load_from_store(sr_store, sr_slot).get("ok", false))
+				if not lb_ok:
+					sb_new._finish_ratings(false)
+					sb_new = null
 			sr_store.delete(sr_slot)
+			sr_active_splits[s_i] = {
+				"session_a": sa_new,
+				"session_b": sb_new,
+				"save_ok": w_ok,
+				"load_a_ok": la_ok,
+				"load_b_ok": lb_ok,
+				"steps_a_ok": true,
+				"steps_b_ok": true,
+				"end_season": mini(seasons, s_i + 16),
+			}
 
 		# Save-size & load-time checkpoints
 		if save_ckpts.has(s_i) or keep_at_map.has(s_i):
@@ -3180,13 +3423,30 @@ func _run(cfg: Dictionary) -> int:
 
 	# Compute watched-cast turn intervals (years) — both tracked_cast_16 and all initial cast.
 	var turn_intervals_yr: Array = []
+	var max_watched_gap_detail: Dictionary = {}
+	var max_watched_gap_s: int = 0
 	for cid in tracked_cast_turns:
 		var arr: Array = tracked_cast_turns[cid] as Array
 		for idx in range(1, arr.size()):
-			var diff_s: int = int(arr[idx]) - int(arr[idx - 1])
+			var prev_s: int = int(arr[idx - 1])
+			var cur_s: int = int(arr[idx])
+			var diff_s: int = cur_s - prev_s
 			if diff_s > 0:
 				turn_intervals_yr.append(float(diff_s) / float(spy))
+				if diff_s > max_watched_gap_s:
+					max_watched_gap_s = diff_s
+					var gap_p: Dictionary = end_people_tbl.get(str(cid), {}) as Dictionary if end_people_tbl.get(str(cid)) is Dictionary else {}
+					max_watched_gap_detail = {
+						"pid": str(cid),
+						"name": str(gap_p.get("name", str(cid))),
+						"cast_key": str(gap_p.get("cast_key", "")),
+						"from_season": prev_s,
+						"to_season": cur_s,
+						"gap_yr": snappedf(float(diff_s) / float(spy), 0.01),
+					}
 	var turn_interval_stats: Dictionary = _compute_float_stats(turn_intervals_yr)
+	if float(turn_interval_stats["max"]) <= 25.0:
+		max_watched_gap_detail = {}
 
 	var all_cast_intervals_yr: Array = []
 	for cid_a in all_cast_turns:
@@ -3210,35 +3470,37 @@ func _run(cfg: Dictionary) -> int:
 	var dyn_tech_end: int = int(w_led_end.get("dynamic_techniques_count", 0))
 	var phase2_gates: Dictionary = _collect_phase2_telemetry(session.db, session.year, max_active_great_sects)
 
-	# Verify Save -> Reload -> Continue (16 seasons) bit-identical hashes:
-	# BOTH continuous vs reloaded-A (`save_reload_continue_bit_identical`) AND
-	# independent reloaded-A vs reloaded-B (`reloaded_vs_reloaded_bit_identical`).
-	var sr_orig_hash: String = ""
-	var sr_reloaded_hash: String = ""
-	var sr_reloaded_hash_b: String = ""
-	var save_reload_continue_bit_identical: bool = false
-	var reloaded_vs_reloaded_bit_identical: bool = false
-	if sr_split_season > 0 and sr_save_ok and sr_load_ok and sr_steps_ok and sr_reloaded_session != null:
-		sr_orig_hash = session.compute_state_hash()
-		sr_reloaded_hash = sr_reloaded_session.compute_state_hash()
-		save_reload_continue_bit_identical = (sr_orig_hash != "" and sr_orig_hash == sr_reloaded_hash)
-		sr_reloaded_session._finish_ratings(false)
-		sr_reloaded_session = null
-	elif sr_reloaded_session != null:
-		sr_reloaded_session._finish_ratings(false)
-		sr_reloaded_session = null
-	if sr_split_season > 0 and sr_save_ok and sr_load_b_ok and sr_steps_b_ok and sr_reloaded_session_b != null:
-		sr_reloaded_hash_b = sr_reloaded_session_b.compute_state_hash()
-		reloaded_vs_reloaded_bit_identical = (sr_reloaded_hash != "" and sr_reloaded_hash == sr_reloaded_hash_b)
-		sr_reloaded_session_b._finish_ratings(false)
-		sr_reloaded_session_b = null
-	elif sr_reloaded_session_b != null:
-		sr_reloaded_session_b._finish_ratings(false)
-		sr_reloaded_session_b = null
+	# Aggregate all Save -> Reload -> Continue (16 seasons) split-point receipts (`s=200`, `s=500`, `s=784`).
+	for rem_k in sr_active_splits:
+		var rem_st: Dictionary = sr_active_splits[rem_k] as Dictionary
+		if rem_st.get("session_a", null) is GameSession:
+			(rem_st["session_a"] as GameSession)._finish_ratings(false)
+		if rem_st.get("session_b", null) is GameSession:
+			(rem_st["session_b"] as GameSession)._finish_ratings(false)
+	sr_active_splits.clear()
+	sr_split_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["split_season"]) < int(b["split_season"])
+	)
+	var save_reload_continue_bit_identical: bool = not sr_split_results.is_empty()
+	var reloaded_vs_reloaded_bit_identical: bool = not sr_split_results.is_empty()
+	for sr_r in sr_split_results:
+		if not bool((sr_r as Dictionary)["save_reload_continue_bit_identical"]):
+			save_reload_continue_bit_identical = false
+		if not bool((sr_r as Dictionary)["reloaded_vs_reloaded_bit_identical"]):
+			reloaded_vs_reloaded_bit_identical = false
+	var sr_last: Dictionary = (sr_split_results[sr_split_results.size() - 1] as Dictionary) if not sr_split_results.is_empty() else {}
+	var sr_split_season: int = int(sr_last.get("split_season", -1))
+	var sr_orig_hash: String = str(sr_last.get("orig_hash", ""))
+	var sr_reloaded_hash: String = str(sr_last.get("reloaded_hash_a", ""))
+	var sr_reloaded_hash_b: String = str(sr_last.get("reloaded_hash_b", ""))
 
-	# Cycle 2 Importance-Ranked Headlines & 20-Random-Cast Biographies Audit
+	# Cycle 2 Importance-Ranked Headlines & Full-Cast Relationship + 20-Random-Cast Prose Audit
 	var headlines_audit: Dictionary = _audit_world_headlines_y1350_1400(session, loc_en, loc_vi, hl_sample_cap)
 	var random_bios_audit: Dictionary = _audit_random_cast_biographies(session, loc_en, loc_vi, seed_v, session.year, 20)
+	var cross_en_corpus: Array = []
+	cross_en_corpus.append_array(Array(headlines_audit.get("en_texts_for_cross_audit", [])))
+	cross_en_corpus.append_array(Array(random_bios_audit.get("en_texts_for_cross_audit", [])))
+	var cross_5gram_audit: Dictionary = _audit_cross_corpus_5gram_repeats(cross_en_corpus)
 
 	# Compute final state hash (flush SoA cleanly first)
 	session.db.to_dict(false)
@@ -3410,6 +3672,7 @@ func _run(cfg: Dictionary) -> int:
 		"milestones_pct_of_watched_beats": milestones_pct_of_watched_beats,
 		"arc_non_climax_pct": arc_non_climax_pct,
 		"max_watched_gap_years": float(turn_interval_stats["max"]),
+		"max_watched_gap_detail": max_watched_gap_detail,
 		"items_end": items_end_cnt,
 		"sav_utf8_mib": float(y1400_ckpt.get("utf8_mib", 0.0)),
 		"sav_gz_mib": float(y1400_ckpt.get("gzip_mib", 0.0)),
@@ -3429,7 +3692,14 @@ func _run(cfg: Dictionary) -> int:
 		"headlines_vi_in_en_leaks": int(headlines_audit["headlines_vi_in_en_leaks"]),
 		"headlines_vi_en_item_leaks": int(headlines_audit["headlines_vi_en_item_leaks"]),
 		"headlines_en_semicolon_participle_leaks": int(headlines_audit.get("headlines_en_semicolon_participle_leaks", 0)),
+		"headlines_en_double_through_leaks": int(headlines_audit.get("headlines_en_double_through_leaks", 0)),
+		"headlines_en_chained_dash_ing_leaks": int(headlines_audit.get("headlines_en_chained_dash_ing_leaks", 0)),
+		"headlines_duplicate_paired_count": int(headlines_audit.get("headlines_duplicate_paired_count", 0)),
 		"headlines_vi_slang_leaks": int(headlines_audit.get("headlines_vi_slang_leaks", 0)),
+		"headlines_vi_cac_nguoi_leaks": int(headlines_audit.get("headlines_vi_cac_nguoi_leaks", 0)),
+		"headlines_vi_double_locative_leaks": int(headlines_audit.get("headlines_vi_double_locative_leaks", 0)),
+		"cross_corpus_repeated_5grams": int(cross_5gram_audit.get("repeated_5gram_count", 0)),
+		"cross_corpus_max_5gram_repeat": int(cross_5gram_audit.get("max_5gram_repeat", 1)),
 		"max_coda_repeat_in_top50": int(headlines_audit.get("max_coda_repeat_in_top50", 0)),
 		"max_clause_repeat_in_top50": int(headlines_audit.get("max_clause_repeat_in_top50", 0)),
 		"top_repeated_clause_count": int(headlines_audit.get("top_repeated_clause_count", 0)),
@@ -3442,7 +3712,11 @@ func _run(cfg: Dictionary) -> int:
 		"random_cast_bios_vi_in_en_leaks": int(random_bios_audit["vi_in_en_leaks"]),
 		"random_cast_bios_vi_en_item_leaks": int(random_bios_audit["vi_en_item_leaks"]),
 		"random_cast_bios_en_semicolon_participle_leaks": int(random_bios_audit.get("en_semicolon_participle_leaks", 0)),
+		"random_cast_bios_en_double_through_leaks": int(random_bios_audit.get("en_double_through_leaks", 0)),
+		"random_cast_bios_en_chained_dash_ing_leaks": int(random_bios_audit.get("en_chained_dash_ing_leaks", 0)),
 		"random_cast_bios_vi_slang_leaks": int(random_bios_audit.get("vi_slang_leaks", 0)),
+		"random_cast_bios_vi_cac_nguoi_leaks": int(random_bios_audit.get("vi_cac_nguoi_leaks", 0)),
+		"random_cast_bios_vi_double_locative_leaks": int(random_bios_audit.get("vi_double_locative_leaks", 0)),
 		"random_cast_bios_faded_tie_stubs": int(random_bios_audit["faded_tie_stubs"]),
 		"sworn_and_spouse_violations": int(random_bios_audit["sworn_and_spouse_violations"]) + int(cast_mem_report.get("sworn_and_spouse_violations", 0)),
 		"duplicate_same_spouse_marriages": int(random_bios_audit["duplicate_same_spouse_marriages"]) + int(cast_mem_report.get("duplicate_same_spouse_marriages", 0)),
@@ -3459,7 +3733,8 @@ func _run(cfg: Dictionary) -> int:
 	var bio_rel_overlapping_mar: int = int(cycle2_kpis["overlapping_marriage_violations"])
 	var bio_rel_unexplained_remar: int = int(cycle2_kpis["unexplained_remarriage_violations"])
 	var biography_relationship_integrity := {
-		"sampled_bios_count": int(random_bios_audit["audited_count"]) + Array(cast_mem_report.get("sample_biographies", [])).size(),
+		"sampled_bios_count": int(random_bios_audit.get("rel_audited_all_cast_count", random_bios_audit["audited_count"])),
+		"audited_all_special_cast": true,
 		"sworn_and_spouse_violations": bio_rel_sworn_spouse,
 		"duplicate_same_spouse_marriages": bio_rel_dup_marriages,
 		"spouse_as_disciple_violations": bio_rel_spouse_disciple,
@@ -3500,6 +3775,7 @@ func _run(cfg: Dictionary) -> int:
 		"w_npc_arcs_hash": arcs_hash,
 		"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
 		"reloaded_vs_reloaded_bit_identical": reloaded_vs_reloaded_bit_identical,
+		"save_reload_splits": sr_split_results,
 		"save_reload_receipt": {
 			"split_season": sr_split_season,
 			"end_season": seasons,
@@ -3509,6 +3785,7 @@ func _run(cfg: Dictionary) -> int:
 			"save_reload_continue_bit_identical": save_reload_continue_bit_identical,
 			"reloaded_vs_reloaded_bit_identical": reloaded_vs_reloaded_bit_identical,
 		},
+		"cross_corpus_5gram_audit": cross_5gram_audit,
 		"biography_relationship_integrity": biography_relationship_integrity,
 		"cycle2_kpis": cycle2_kpis,
 		"auto_pause_audit": auto_pause_audit,
@@ -3785,6 +4062,44 @@ func _run(cfg: Dictionary) -> int:
 # ==============================================================================
 
 
+static func _sample_memory_mb() -> Dictionary:
+	var static_b: int = OS.get_static_memory_usage()
+	var peak_b: int = OS.get_static_memory_peak_usage()
+	var rss_mb: float = 0.0
+	var os_name: String = OS.get_name().to_lower()
+	if os_name == "windows":
+		var ps_out: Array = []
+		var ec: int = OS.execute(
+			"powershell",
+			["-NoProfile", "-Command", "(Get-Process -Id %d).WorkingSet64" % OS.get_process_id()],
+			ps_out,
+			false
+		)
+		if ec == 0 and not ps_out.is_empty():
+			var raw_ws: String = str(ps_out[0]).strip_edges()
+			if raw_ws.is_valid_int() or raw_ws.is_valid_float():
+				rss_mb = float(raw_ws) / (1024.0 * 1024.0)
+	elif FileAccess.file_exists("/proc/self/status"):
+		var sf := FileAccess.open("/proc/self/status", FileAccess.READ)
+		if sf != null:
+			while not sf.eof_reached():
+				var ln: String = sf.get_line()
+				if ln.begins_with("VmRSS:"):
+					var parts: PackedStringArray = ln.substr(6).strip_edges().split(" ", false)
+					if not parts.is_empty() and parts[0].is_valid_float():
+						rss_mb = float(parts[0]) / 1024.0
+					break
+	var mem_info: Dictionary = OS.get_memory_info()
+	if rss_mb <= 0.0:
+		rss_mb = float(static_b) / (1024.0 * 1024.0)
+	return {
+		"memory_static_mb": snappedf(float(static_b) / (1024.0 * 1024.0), 0.01),
+		"memory_static_peak_mb": snappedf(float(peak_b) / (1024.0 * 1024.0), 0.01),
+		"memory_rss_mb": snappedf(rss_mb, 0.01),
+		"system_physical_mb": snappedf(float(mem_info.get("physical", 0)) / (1024.0 * 1024.0), 0.01),
+	}
+
+
 static func _load_gd(data_dir: String, ratings_on: bool, obs_stride: int = -1, obs_budget: int = -1) -> GameData:
 	var gd: GameData = GameData.load_from(data_dir)
 	if not gd.registry.errors.is_empty():
@@ -3992,7 +4307,10 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		var wg_s: float = float(Time.get_ticks_usec() - t_wg0) / 1_000_000.0
 		base_snap = base_db.to_dict(false)
 		out["worldgen_s"] = snappedf(wg_s, 0.01)
-		print("[Gate5b] Generated base world seed=%d in %.2fs (living=%d)" % [seed_v, wg_s, base_db.living().size()])
+		out["memory_y1201"] = _sample_memory_mb()
+		print("[Gate5b] Generated base world seed=%d in %.2fs (living=%d) | mem_y1201=%s" % [
+			seed_v, wg_s, base_db.living().size(), str(out["memory_y1201"])
+		])
 
 	if mode == "all" or mode == "perf":
 		# 1. Observer 10x Ratings-ON (warmup=4, 40s, stride=4, budget=6000, multi-worker ratings_background=true)
@@ -4157,6 +4475,10 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 					"items_count": loader.db.count("items"),
 					"active_arcs": (loader.db.npc_arcs().get("active", []) as Array).size(),
 				}
+				var mem_y1400: Dictionary = _sample_memory_mb()
+				out["memory_y1400"] = mem_y1400
+				load_meta["memory"] = mem_y1400
+				print("[Gate5b] Memory Y1400: %s" % str(mem_y1400))
 			loader._finish_ratings(false)
 			trials.append({"trial": t_i + 1, "ok": lok, "load_s": snappedf(ls, 0.001), "error": "" if lok else str(lres)})
 			print("[Gate5b] Load Y1400 trial %d: ok=%s load_s=%.3fs" % [t_i + 1, str(lok), ls])

@@ -442,7 +442,7 @@ func _rebuild_geometry() -> void:
 		_y2_axis_header = ""
 	var pad_left: float = 54.0
 	var pad_right: float = 54.0 if _mode == MODE_POP_REALMS else (48.0 if dual_axis else 18.0)
-	var pad_top: float = 22.0
+	var pad_top: float = 36.0
 	var legend_h: float = 46.0
 	var x_axis_h: float = 22.0
 	var plot_w: float = maxf(60.0, w - pad_left - pad_right)
@@ -539,7 +539,7 @@ func _rebuild_geometry() -> void:
 				else:
 					left_max = maxf(left_max, float(v))
 	var left_ceil: float = _nice_ceiling(left_max * 1.08)
-	var right_ceil: float = _nice_ceiling(maxf(right_max * 1.15, 1.0)) if dual_axis else 1.0
+	var right_ceil: float = _nice_ceiling(maxf(right_max * 1.24, 1.0)) if dual_axis else 1.0
 	var high_realms_int_right: bool = _mode == MODE_HIGH_REALMS
 	var r_step_int: int = 1
 	var r_top_int: int = 1
@@ -574,10 +574,11 @@ func _rebuild_geometry() -> void:
 				"label": _fmt_compact(right_ceil * ratio, loc_code),
 			})
 	if high_realms_int_right:
+		var hr_plot_h: float = maxf(20.0, _plot_rect.size.y - 10.0)
 		var tick_v: int = 0
 		while tick_v <= r_top_int:
 			var ratio2: float = float(tick_v) / float(maxi(1, r_top_int))
-			var yy2: float = _plot_rect.end.y - ratio2 * _plot_rect.size.y
+			var yy2: float = _plot_rect.end.y - ratio2 * hr_plot_h
 			_y2_ticks.append({
 				"y": yy2,
 				"label": "%d" % tick_v,
@@ -611,10 +612,11 @@ func _rebuild_geometry() -> void:
 		var ceil_v: float = right_ceil if is_right else left_ceil
 		var pts := PackedVector2Array()
 		pts.resize(n)
+		var axis_plot_h: float = maxf(20.0, _plot_rect.size.y - 10.0) if (high_realms_int_right and is_right) else _plot_rect.size.y
 		for i in n:
 			var v_clamped: float = maxf(0.0, float(vals[i]))
 			var y_frac: float = clampf(v_clamped / maxf(ceil_v, 1e-6), 0.0, 1.0)
-			pts[i] = Vector2(_x_coords[i], _plot_rect.end.y - y_frac * _plot_rect.size.y)
+			pts[i] = Vector2(_x_coords[i], _plot_rect.end.y - y_frac * axis_plot_h)
 
 		var col: Color = sd["color"] as Color
 		var stroke_style: int = int(sd.get("stroke_style", STROKE_SOLID))
@@ -729,8 +731,8 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 			["chart_series_realm_3", "Nascent Soul"],
 			["chart_series_realm_4", "Deity Transf."],
 		]
-		var strokes := [STROKE_SOLID, STROKE_DASHED, STROKE_LONG_DASH, STROKE_DOTTED, STROKE_SOLID]
-		var markers := [MARKER_SQUARE, MARKER_DIAMOND, MARKER_TRIANGLE, MARKER_CIRCLE, MARKER_DIAMOND]
+		var strokes := [STROKE_SOLID, STROKE_DASHED, STROKE_SOLID, STROKE_LONG_DASH, STROKE_SOLID]
+		var markers := [MARKER_SQUARE, MARKER_CIRCLE, MARKER_TRIANGLE, MARKER_DIAMOND, MARKER_DIAMOND]
 		for r in 5:
 			var r_vals := PackedFloat64Array()
 			r_vals.resize(n)
@@ -749,7 +751,7 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 				"color": POP_REALM_SERIES_COLORS[r_id] as Color,
 				"stroke_style": strokes[r],
 				"marker_kind": markers[r],
-				"width": 2.1 if is_upper else 1.9,
+				"width": 2.4 if r == 4 else (2.25 if r == 3 else (2.15 if is_upper else 1.85)),
 				"right_axis": is_upper,
 				"area_fill": false,
 				"values": r_vals,
@@ -1124,10 +1126,11 @@ func _draw() -> void:
 			_draw_marker(pts[0], col, int(s["marker_kind"]), 4.0)
 
 		var mkind: int = int(s["marker_kind"])
+		var m_rad: float = 3.5 if bool(s.get("right_axis", false)) else 2.6
 		for pi in range(0, pts.size(), marker_step):
-			_draw_marker(pts[pi], col, mkind, 2.8)
+			_draw_marker(pts[pi], col, mkind, m_rad)
 		if pts.size() > 1:
-			_draw_marker(pts[pts.size() - 1], col, mkind, 3.0)
+			_draw_marker(pts[pts.size() - 1], col, mkind, m_rad + 0.3)
 
 	# Hover crosshair & clamped parchment readout card
 	if _hover_idx >= 0 and _hover_idx < _x_coords.size():

@@ -1482,7 +1482,7 @@ msgid "ui.auction.locked_escrow_label"
 msgstr "Locked Escrow: {p0}"
 
 msgid "ui.auction.loose_cultivator"
-msgstr "Loose Cultivator"
+msgstr "Rogue Cultivator"
 
 msgid "ui.auction.lot"
 msgstr "Lot"
@@ -3510,7 +3510,7 @@ msgid "ui.char.look_only_an_event_waits"
 msgstr "look-only: an event waits"
 
 msgid "ui.char.loose_cultivator_tan_tu"
-msgstr "loose cultivator (tán tu)"
+msgstr "rogue cultivator (tán tu)"
 
 msgid "ui.char.low"
 msgstr "low"
@@ -4565,7 +4565,7 @@ msgid "ui.dyn.coping"
 msgstr "Coping"
 
 msgid "ui.dyn.copy_seed"
-msgstr "Copy seed"
+msgstr "Copy Seed"
 
 msgid "ui.dyn.copy_the_world_seed"
 msgstr "Copy the world seed"
@@ -4775,7 +4775,7 @@ msgid "ui.dyn.neutral"
 msgstr "Neutral"
 
 msgid "ui.dyn.new_game"
-msgstr "New game"
+msgstr "New Game"
 
 msgid "ui.dyn.new_player_hints"
 msgstr "New player hints"
@@ -7841,7 +7841,7 @@ msgid "ui.menu.continue_mode_death_opens_succession_in_the"
 msgstr "Continue mode: death opens succession in the same world."
 
 msgid "ui.menu.copy_seed"
-msgstr "Copy seed"
+msgstr "Copy Seed"
 
 msgid "ui.menu.copy_the_world_seed"
 msgstr "Copy the world seed"
@@ -7889,7 +7889,7 @@ msgid "ui.menu.muted"
 msgstr "muted"
 
 msgid "ui.menu.new_game"
-msgstr "New game"
+msgstr "New Game"
 
 msgid "ui.menu.new_player_hints"
 msgstr "New player hints"
@@ -8708,7 +8708,7 @@ msgid "ui.rank.jump_to_me"
 msgstr "Jump to me"
 
 msgid "ui.rank.loose_cultivator"
-msgstr "loose cultivator"
+msgstr "rogue cultivator"
 
 msgid "ui.rank.name"
 msgstr "Name"
@@ -9040,7 +9040,7 @@ msgid "ui.sect.liege"
 msgstr "Liege"
 
 msgid "ui.sect.loose_cultivator_tan_tu"
-msgstr "Loose cultivator (tán tu)"
+msgstr "Rogue cultivator (tán tu)"
 
 msgid "ui.sect.members"
 msgstr "Members"
@@ -9271,7 +9271,7 @@ msgid "ui.succession.all_remaining_unheld_destiny_perks_will_be_o"
 msgstr "All {p0} remaining unheld destiny perks will be offered (0 extra karma needed)."
 
 msgid "ui.succession.begin_as_an_outer_disciple_of_if_the_sect_fa"
-msgstr "Begin as an outer disciple of {p0}. If the sect falls during the {p1}-year rebirth gap, your {p2} karma is refunded and you start as a loose cultivator in that region."
+msgstr "Begin as an outer disciple of {p0}. If the sect falls during the {p1}-year rebirth gap, your {p2} karma is refunded and you start as a rogue cultivator in that region."
 
 msgid "ui.succession.begin_in_your_predecessor_s_clan_region_refu"
 msgstr "Begin in your predecessor's clan region. Refunded if the clan is gone when you enter."
@@ -9379,7 +9379,7 @@ msgid "ui.succession.lineage_rebirth_huyet_mach_tong_mon_karma"
 msgstr "Lineage Rebirth (Huyết Mạch / Tông Môn) — {p0} karma"
 
 msgid "ui.succession.loose_cultivator"
-msgstr "Loose cultivator"
+msgstr "Rogue cultivator"
 
 msgid "ui.succession.male"
 msgstr "Male"
@@ -16967,7 +16967,7 @@ msgid "ui.interact.reason.npc_in_sect"
 msgstr "Target belongs to no sect."
 
 msgid "ui.interact.reason.player_loose"
-msgstr "Requires loose cultivator."
+msgstr "Requires rogue cultivator."
 
 msgid "ui.interact.reason.ties_enabled"
 msgstr "Relationships system disabled."
@@ -22302,7 +22302,7 @@ msgid "ui.observer.ratings_as_of"
 msgstr "Ratings as of {date}"
 
 msgid "ui.observer.ratings_preview"
-msgstr "Rankings preview"
+msgstr "Ratings preview"
 
 msgid "ui.observer.remove_memorial_tip"
 msgstr "Remove {name} from Memorials"
@@ -23357,7 +23357,7 @@ msgid "ui.god.sec_stones"
 msgstr "Spirit Stones (Balanced World Ledger)"
 
 msgid "ui.god.purse_label"
-msgstr "Current Purse: {amt} LT (Limit: 1..1,000,000)"
+msgstr "Current Purse: {amt} Spirit Stones (Limit: 1–1,000,000)"
 
 msgid "ui.god.btn_grant"
 msgstr "+ Grant Stones"
@@ -23576,7 +23576,7 @@ msgid "ui.news.btn_last_digest"
 msgstr "Last Digest"
 
 msgid "ui.economy.spread_plus_lt"
-msgstr "+{amt} LT"
+msgstr "+{amt} Spirit Stones"
 
 msgid "ui.menu.badge_divine_checkpoint"
 msgstr "Divine Checkpoint"
@@ -23966,7 +23966,7 @@ msgid "ui.god.current_host_hdr"
 msgstr "Current Host: {name} ({realm})"
 
 msgid "ui.god.current_purse"
-msgstr "Current Purse: {lt} LT (Limit: 1..{max})"
+msgstr "Current Purse: {lt} Spirit Stones (Limit: 1–{max})"
 
 msgid "ui.god.current_realm"
 msgstr "Current: {realm}"
@@ -24005,7 +24005,7 @@ msgid "ui.god.host_compare_title"
 msgstr "HOST COMPARISON — WHAT YOU INHERIT"
 
 msgid "ui.god.host_diff_line"
-msgstr "Current: {lt_cur} LT · Age {age_cur} | Delta: {d_realm} Realm · {d_lt} LT"
+msgstr "Current: {lt_cur} Spirit Stones · Age {age_cur} | Delta: {d_realm} Realm · {d_lt} Spirit Stones"
 
 msgid "ui.god.host_natal"
 msgstr "Natal Treasure: {natal}"
@@ -24014,7 +24014,7 @@ msgid "ui.god.host_sect"
 msgstr "Sect: {sect}"
 
 msgid "ui.god.host_stats_line"
-msgstr "Purse: {lt} LT · Age: {age} / {life} yrs\nTies: {ties} · Items & Relics: {items}"
+msgstr "Purse: {lt} Spirit Stones · Age: {age} / {life} yrs\nTies: {ties} · Items & Relics: {items}"
 
 msgid "ui.god.incarnate_target"
 msgstr "Vessel to Possess (Nhập Thể)"
@@ -24149,7 +24149,7 @@ msgid "ui.god.possess_tip"
 msgstr "Incarnate directly into the chosen cultivator."
 
 msgid "ui.god.preset_lt_tip"
-msgstr "Set amount to {n} LT."
+msgstr "Set amount to {n} Spirit Stones."
 
 msgid "ui.god.prior_hosts_title"
 msgstr "PRIOR HOSTS"
@@ -24257,19 +24257,19 @@ msgid "ui.god.sec_cultivation"
 msgstr "Cultivation & Realm"
 
 msgid "ui.god.sect_treasury_lbl"
-msgstr "{sect} Treasury: {lt} LT"
+msgstr "{sect} Treasury: {lt} Spirit Stones"
 
 msgid "ui.god.seed_prev.rivals"
 msgstr "Rivals: {a} & {b} (+1 Stage, Rival Tie, Spar)"
 
 msgid "ui.god.seed_prev.sect_war"
-msgstr "Sects: {a} vs {b} (War + 50,000 LT War Chests)"
+msgstr "Sects: {a} vs {b} (War + 50,000 Spirit Stones War Chests)"
 
 msgid "ui.god.seed_prev.trib"
 msgstr "Target: {name} (Restore Vitality + Heavenly Tribulation)"
 
 msgid "ui.god.seed_prev.underdog"
-msgstr "Target: {name} (+25,000 LT, +1 Stage, Technique)"
+msgstr "Target: {name} (+25,000 Spirit Stones, +1 Stage, Technique)"
 
 msgid "ui.god.seed_tip"
 msgstr "Preview and confirm {title}."
@@ -24305,7 +24305,7 @@ msgid "ui.god.set_rel_tip"
 msgstr "Change the diplomatic relation between Sect A and Sect B."
 
 msgid "ui.god.stones_preview"
-msgstr "Preview: Grant {cur} → {grant_after} LT · Drain {cur} → {drain_after} LT"
+msgstr "Preview: Grant {cur} → {grant_after} Spirit Stones · Drain {cur} → {drain_after} Spirit Stones"
 
 msgid "ui.god.succ_tip"
 msgstr "Trigger Sect Master succession for Sect A."

@@ -359,7 +359,7 @@ func _unmount_map_screen(ms: Control) -> void:
 func _run() -> void:
 	var res_tag: String = _arg_value("--res=", "1080").strip_edges().to_lower()
 	var locale_code: String = _arg_value("--locale=", "en").strip_edges().to_lower()
-	var seed_v: int = int(_arg_value("--seed=", "42"))
+	var seed_v: int = int(_arg_value("--seed=", "11"))
 	var late_save_dir: String = _arg_value("--late-save-dir=", "user://phase4_gate2_saves").strip_edges()
 	var late_save_slot: String = _arg_value("--late-save-slot=", "gate2_s11_n720").strip_edges()
 	var vp_size: Vector2 = Vector2(1920, 1080) if res_tag == "1080" else Vector2(1280, 720)
@@ -401,6 +401,18 @@ func _run() -> void:
 		ms._set_province_mode("sect_realms", true)
 		await _frames(4)
 		var p401_sect_cols: Dictionary = ms._map.get_sect_realm_colours()
+		var p401_sect_hex_by_name: Dictionary = {}
+		for raw_le1n in ms._map.get_strategic_lens_legend():
+			if raw_le1n is Dictionary:
+				var ln1: String = str((raw_le1n as Dictionary).get("label", "")).strip_edges()
+				var lpk1n: String = str((raw_le1n as Dictionary).get("pin_kind", "")).strip_edges()
+				if lpk1n == "minor_sects" or str((raw_le1n as Dictionary).get("id", "")) == "minor_sects":
+					continue
+				var lc1n: Color = (raw_le1n as Dictionary).get("color", Color.TRANSPARENT) as Color
+				for sname1 in ["Băng Tâm Các", "Phượng Minh Cung", "Tùng Đào Cung", "Lạc Hà Tông", "Thúy Vi Tông", "Thiên Xu Tông", "Thính Vũ Lâu"]:
+					if ln1.contains(sname1):
+						p401_sect_hex_by_name[sname1] = "#" + lc1n.to_html(false).to_upper()
+		var p401_label_overlaps: int = ms._map.count_overlapping_realm_labels()
 		var p401_leg_mismatch: int = 0
 		for raw_le1 in ms._map.get_strategic_lens_legend():
 			if raw_le1 is Dictionary:
@@ -409,8 +421,8 @@ func _run() -> void:
 					var lc1: Color = (raw_le1 as Dictionary).get("color", Color.TRANSPARENT) as Color
 					if not lc1.is_equal_approx(p401_sect_cols[lsid1] as Color):
 						p401_leg_mismatch += 1
-		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f legend_mismatches=%d" % [
-			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x, p401_leg_mismatch
+		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f legend_mismatches=%d label_overlaps=%d tracked_rgb=%s" % [
+			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x, p401_leg_mismatch, p401_label_overlaps, str(p401_sect_hex_by_name)
 		])
 		_audit_legend_labels_and_gp_colors(ms, "p4-01", true)
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
@@ -675,8 +687,27 @@ func _run() -> void:
 		# Shot 9: p4-09-late-game-y1380-sect-realms-en-1080p.png (Y1380+ continent showing shifted Great Powers & shattered sect map!)
 		ms_late._set_province_mode("sect_realms", true)
 		await _frames(6)
-		print("P4_QA_INFO p4-09 year=%d active_lens=%s pins=%d" % [
-			ms_late.session.year, ms_late._map.get_active_strategic_lens(), ms_late._map.get_strategic_lens_pin_count()
+		var p409_sect_hex_by_name: Dictionary = {}
+		for raw_le9 in ms_late._map.get_strategic_lens_legend():
+			if raw_le9 is Dictionary:
+				var ln9: String = str((raw_le9 as Dictionary).get("label", "")).strip_edges()
+				var lpk9: String = str((raw_le9 as Dictionary).get("pin_kind", "")).strip_edges()
+				if lpk9 == "minor_sects" or str((raw_le9 as Dictionary).get("id", "")) == "minor_sects":
+					continue
+				var lc9: Color = (raw_le9 as Dictionary).get("color", Color.TRANSPARENT) as Color
+				for sname9 in ["Băng Tâm Các", "Phượng Minh Cung", "Tùng Đào Cung", "Lạc Hà Tông", "Thúy Vi Tông", "Thiên Xu Tông", "Thính Vũ Lâu"]:
+					if ln9.contains(sname9):
+						p409_sect_hex_by_name[sname9] = "#" + lc9.to_html(false).to_upper()
+		var p409_label_overlaps: int = ms_late._map.count_overlapping_realm_labels()
+		var rgb_match_ok: bool = true
+		for tracked_k in p401_sect_hex_by_name:
+			if p409_sect_hex_by_name.has(tracked_k) and str(p409_sect_hex_by_name[tracked_k]) != str(p401_sect_hex_by_name[tracked_k]):
+				rgb_match_ok = false
+				printerr("P4_QA_ERR [p4-09] Immutable sect RGB drift for %s: p4-01=%s vs p4-09=%s" % [
+					tracked_k, str(p401_sect_hex_by_name[tracked_k]), str(p409_sect_hex_by_name[tracked_k])
+				])
+		print("P4_QA_INFO p4-09 year=%d active_lens=%s pins=%d label_overlaps=%d tracked_rgb=%s immutable_rgb_ok=%s" % [
+			ms_late.session.year, ms_late._map.get_active_strategic_lens(), ms_late._map.get_strategic_lens_pin_count(), p409_label_overlaps, str(p409_sect_hex_by_name), str(rgb_match_ok)
 		])
 		_audit_legend_labels_and_gp_colors(ms_late, "p4-09", true)
 		await _save_shot("p4-09-late-game-y1380-sect-realms-en-1080p.png")

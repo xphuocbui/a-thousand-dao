@@ -799,8 +799,9 @@ func _default_swatches_for(lens_id: String) -> Array[Dictionary]:
 			]
 		"live_dramas":
 			return [
-				{"color": Color("#D55E00") if _colourblind else Color("#C93B2B"), "label": _ml("ui.map_lens.legend.active_arc", "name", {}, "Active Drama Arc")},
+				{"color": Color("#CC79A7") if _colourblind else Color("#7B3FA0"), "label": _ml("ui.map_lens.legend.active_arc", "name", {}, "Active Drama Arc")},
 				{"color": Color("#E69F00") if _colourblind else Color("#D48A1E"), "label": _ml("ui.map_lens.legend.duel_hotspot", "name", {}, "Duel Hotspot")},
+				{"color": Color("#D55E00") if _colourblind else Color("#C93B2B"), "label": _ml("pin_war", "name", {}, "Active Sect War Front")},
 				{"color": Color("#0072B2") if _colourblind else Color("#1D6FA5"), "label": _ml("ui.map_lens.legend.active_milestone", "name", {}, "Active Ambition")},
 			]
 		"titans_relics":

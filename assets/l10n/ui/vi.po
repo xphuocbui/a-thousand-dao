@@ -23357,7 +23357,7 @@ msgid "ui.god.sec_stones"
 msgstr "Linh Thạch (Cân Bằng Toàn Cõi)"
 
 msgid "ui.god.purse_label"
-msgstr "Hiện có: {amt} LT (Giới hạn: 1..1.000.000)"
+msgstr "Hiện có: {amt} Linh Thạch (Giới hạn: 1–1.000.000)"
 
 msgid "ui.god.btn_grant"
 msgstr "+ Ban Linh Thạch"
@@ -23576,7 +23576,7 @@ msgid "ui.news.btn_last_digest"
 msgstr "Tóm Lược Gần Nhất"
 
 msgid "ui.economy.spread_plus_lt"
-msgstr "+{amt} LT"
+msgstr "+{amt} Linh Thạch"
 
 msgid "ui.menu.badge_divine_checkpoint"
 msgstr "Điểm Lưu Thiên Đạo"
@@ -23966,7 +23966,7 @@ msgid "ui.god.current_host_hdr"
 msgstr "Ký Chủ Hiện Tại: {name} ({realm})"
 
 msgid "ui.god.current_purse"
-msgstr "Túi Trữ Vật Hiện Có: {lt} LT (Giới hạn: 1..{max})"
+msgstr "Túi Trữ Vật Hiện Có: {lt} Linh Thạch (Giới hạn: 1–{max})"
 
 msgid "ui.god.current_realm"
 msgstr "Hiện tại: {realm}"
@@ -24005,7 +24005,7 @@ msgid "ui.god.host_compare_title"
 msgstr "SO SÁNH KÝ CHỦ — THÂN PHẬN BẠN KẾ THỪA"
 
 msgid "ui.god.host_diff_line"
-msgstr "Hiện tại: {lt_cur} LT · {age_cur} tuổi | Chênh lệch: {d_realm} Cảnh Giới · {d_lt} LT"
+msgstr "Hiện tại: {lt_cur} Linh Thạch · {age_cur} tuổi | Chênh lệch: {d_realm} Cảnh Giới · {d_lt} Linh Thạch"
 
 msgid "ui.god.host_natal"
 msgstr "Bản Mệnh Pháp Bảo: {natal}"
@@ -24014,7 +24014,7 @@ msgid "ui.god.host_sect"
 msgstr "Tông Môn: {sect}"
 
 msgid "ui.god.host_stats_line"
-msgstr "Linh thạch: {lt} LT · Tuổi thọ: {age} / {life} năm\nNhân duyên: {ties} · Vật phẩm & Bảo vật: {items}"
+msgstr "Linh Thạch: {lt} · Tuổi thọ: {age} / {life} năm\nNhân duyên: {ties} · Vật phẩm & Bảo vật: {items}"
 
 msgid "ui.god.incarnate_target"
 msgstr "Phàm Thân Để Nhập Thể"
@@ -24149,7 +24149,7 @@ msgid "ui.god.possess_tip"
 msgstr "Giáng lâm Nhập Thể trực tiếp vào tu sĩ đã chọn."
 
 msgid "ui.god.preset_lt_tip"
-msgstr "Đặt số lượng thành {n} LT."
+msgstr "Đặt số lượng thành {n} Linh Thạch."
 
 msgid "ui.god.prior_hosts_title"
 msgstr "KÝ CHỦ TỪNG NHẬP THỂ"
@@ -24257,19 +24257,19 @@ msgid "ui.god.sec_cultivation"
 msgstr "Tu Vi & Cảnh Giới"
 
 msgid "ui.god.sect_treasury_lbl"
-msgstr "Bảo Khố {sect}: {lt} LT"
+msgstr "Bảo Khố {sect}: {lt} Linh Thạch"
 
 msgid "ui.god.seed_prev.rivals"
 msgstr "Kình địch: {a} & {b} (+1 Tiểu Cảnh Giới, Kết Túc Địch, Tỷ Thí)"
 
 msgid "ui.god.seed_prev.sect_war"
-msgstr "Tông môn: {a} đấu {b} (Khai Chiến + 50.000 LT Quân Lương)"
+msgstr "Tông môn: {a} đấu {b} (Khai Chiến + 50.000 Linh Thạch Quân Lương)"
 
 msgid "ui.god.seed_prev.trib"
 msgstr "Mục tiêu: {name} (Hồi Phục Sinh Cơ + Thiên Kiếp)"
 
 msgid "ui.god.seed_prev.underdog"
-msgstr "Mục tiêu: {name} (+25.000 LT, +1 Tiểu Cảnh Giới, Công Pháp)"
+msgstr "Mục tiêu: {name} (+25.000 Linh Thạch, +1 Tiểu Cảnh Giới, Công Pháp)"
 
 msgid "ui.god.seed_tip"
 msgstr "Xem trước và xác nhận {title}."
@@ -24305,7 +24305,7 @@ msgid "ui.god.set_rel_tip"
 msgstr "Thay đổi quan hệ bang giao giữa Tông Môn A và Tông Môn B."
 
 msgid "ui.god.stones_preview"
-msgstr "Xem trước: Ban {cur} → {grant_after} LT · Thu {cur} → {drain_after} LT"
+msgstr "Xem trước: Ban {cur} → {grant_after} Linh Thạch · Thu {cur} → {drain_after} Linh Thạch"
 
 msgid "ui.god.succ_tip"
 msgstr "Kích hoạt kế vị Tông Chủ cho Tông Môn A."

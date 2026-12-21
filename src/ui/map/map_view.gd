@@ -105,9 +105,9 @@ const _SECT_REALM_CARTO_PALETTE: Array[Color] = [
 	Color("#223FA8"),  # 2. Deep Cobalt Indigo (Blue)
 	Color("#E0D418"),  # 3. Imperial Yellow-Gold (Gold)
 	Color("#7E26AD"),  # 4. Royal Amethyst (Purple)
-	Color("#0D8A5B"),  # 5. Deep Jade Emerald (Jade-Green)
+	Color("#0A7A72"),  # 5. Deep Teal Jade (blue-shifted away from olive-lime)
 	Color("#DE6810"),  # 6. Burnt Vermilion Amber (Orange)
-	Color("#62A818"),  # 7. Chartreuse Moss (Yellow-Green)
+	Color("#88B016"),  # 7. Warm Olive-Lime (yellow-shifted away from teal-jade)
 	Color("#C92496"),  # 8. Vivid Mulberry Rose (Magenta-Rose)
 	Color("#12B0CC"),  # 9. Bright Turquoise Cyan (Cyan)
 ]
@@ -364,6 +364,10 @@ var _gsl_tex: Array[Texture2D] = []
 var _gsl_badge := PackedStringArray()
 var _gsl_pins: Array[Dictionary] = []
 var _gsl_sect_colours: Dictionary = {}  # sect_id -> Color (graph-coloured distinct territory palette)
+static var _gsl_world_sect_slot_cache: Dictionary = {}  # world_seed -> {sect_id: slot 0..8} (survives save reload / MapView remount)
+var _gsl_sect_colour_slot_unused_pad: int = 0
+var _gsl_sect_color_slot_by_id: Dictionary = {}  # persistent per-world sect_id -> palette slot (0..8), reset ONLY on world change
+var _gsl_sect_color_world_seed: String = ""  # active world key / seed owning _gsl_sect_color_slot_by_id
 var _gsl_final_legend: Array = []  # post-graph-coloured legend swatches synced 1:1 with rendered territories
 var _hover_lens_pin_idx: int = -1
 var _gsl_has_pulsing_pins: bool = false
@@ -668,6 +672,36 @@ func get_strategic_lens_legend() -> Array:
 ## for the active `sect_realms` lens (empty for other lenses).
 func get_sect_realm_colours() -> Dictionary:
 	return _gsl_sect_colours.duplicate(true)
+
+
+## Returns a read-only copy of the persistent per-world sect colour slot map (`sect_id -> slot 0..8`).
+func get_sect_realm_colour_slots() -> Dictionary:
+	return _gsl_sect_color_slot_by_id.duplicate(true)
+
+
+## Clears persistent per-world sect colour slot assignments (call ONLY when changing worlds / seeds).
+func reset_sect_realm_colour_slots(world_seed: String = "") -> void:
+	_gsl_sect_color_slot_by_id.clear()
+	var norm: String = world_seed.strip_edges()
+	_gsl_sect_color_world_seed = norm
+	if norm != "":
+		_gsl_world_sect_slot_cache.erase(norm)
+
+
+## Sets the active world seed/key for immutable sect colour slots; restores cached slots on reload of the
+## same seed and switches/clears ONLY when moving to a different non-empty world seed.
+func set_world_seed(world_seed: String) -> void:
+	var norm: String = world_seed.strip_edges()
+	if norm == "":
+		return
+	if _gsl_sect_color_world_seed != norm:
+		if _gsl_world_sect_slot_cache.has(norm):
+			_gsl_sect_color_slot_by_id = (_gsl_world_sect_slot_cache[norm] as Dictionary).duplicate()
+		else:
+			_gsl_sect_color_slot_by_id.clear()
+		_gsl_sect_color_world_seed = norm
+	elif _gsl_sect_color_slot_by_id.is_empty() and _gsl_world_sect_slot_cache.has(norm):
+		_gsl_sect_color_slot_by_id = (_gsl_world_sect_slot_cache[norm] as Dictionary).duplicate()
 
 
 ## True when the active strategic lens is running a non-static pulse animation (strictly false under Reduced Motion).
@@ -2862,7 +2896,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 				cont_rect.position.y + bh * 0.5,
 				cont_rect.end.y - bh * 0.5
 			)
-			var cand0 := Rect2(Vector2(cx0 - bw * 0.5, cy0 - bh * 0.5), Vector2(bw, bh)).grow(3.0)
+			var cand0 := Rect2(Vector2(cx0 - bw * 0.5, cy0 - bh * 0.5), Vector2(bw, bh)).grow_individual(10.0, 6.0, 10.0, 6.0)
 			var hits_taken0: bool = _rect_list_intersects(taken, cand0)
 			if not hits_taken0 and not _rect_list_intersects(obstacle_rects, cand0):
 				placed_box = cand0
@@ -2923,7 +2957,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 					)
 					if not obstacle_rects.is_empty() and not _point_in_realm(Vector2(cx, cy), Vector2.ZERO, sc, realm_key):
 						continue
-					var cand_box := Rect2(Vector2(cx - bw * 0.5, cy - bh * 0.5), Vector2(bw, bh)).grow(3.0)
+					var cand_box := Rect2(Vector2(cx - bw * 0.5, cy - bh * 0.5), Vector2(bw, bh)).grow_individual(10.0, 6.0, 10.0, 6.0)
 					if _rect_list_intersects(taken, cand_box):
 						continue
 					var med_ov: float = _overlap_area(obstacle_rects, cand_box)
@@ -2988,6 +3022,19 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 	_realm_layout_cache_key = cache_key
 	_realm_layout_cache = out
 	return _realm_layout_cache
+
+
+## Counts how many pairs of rendered Great Sect realm label boxes overlap (after inset margin for halos).
+func count_overlapping_realm_labels(font: Font = null) -> int:
+	var plans: Array = realm_name_layout(font)
+	var overlaps: int = 0
+	for i in plans.size():
+		var bi: Rect2 = (plans[i]["box"] as Rect2).grow(-4.0)
+		for j in range(i + 1, plans.size()):
+			var bj: Rect2 = (plans[j]["box"] as Rect2).grow(-4.0)
+			if bi.intersects(bj):
+				overlaps += 1
+	return overlaps
 
 
 ## Plans Great Sect realm name placements for the current zoom and viewport (used by [method _draw_names] and tests).
@@ -4579,6 +4626,9 @@ func set_strategic_lens_data(lens_id: String, dto: Dictionary = {}) -> void:
 	_gsl_dto = dto.duplicate(true)
 	if str(_gsl_dto.get("lens_id", "")) == "":
 		_gsl_dto["lens_id"] = clean_id
+	var dto_seed: String = str(_gsl_dto.get("world_seed", "")).strip_edges()
+	if dto_seed != "":
+		set_world_seed(dto_seed)
 	_rebuild_grand_sim_lens_cache()
 	queue_redraw()
 
@@ -5004,16 +5054,112 @@ func _nudge_pin_clear_of_realm_labels(tile_v2: Vector2, label_boxes: Array[Rect2
 	return out
 
 
+## Computes perceptual CIE76 ΔE colour distance between two sRGB colours (via linear RGB → XYZ → CIELAB).
+static func perceptual_delta_e(a: Color, b: Color) -> float:
+	var la: Vector3 = _rgb_to_lab(a)
+	var lb: Vector3 = _rgb_to_lab(b)
+	return la.distance_to(lb)
+
+
+static func _srgb_to_linear(c: float) -> float:
+	return c / 12.92 if c <= 0.04045 else pow((c + 0.055) / 1.055, 2.4)
+
+
+static func _xyz_f(t: float) -> float:
+	return pow(t, 1.0 / 3.0) if t > 0.008856 else (7.787 * t + 16.0 / 116.0)
+
+
+static func _rgb_to_lab(col: Color) -> Vector3:
+	var r: float = _srgb_to_linear(clampf(col.r, 0.0, 1.0))
+	var g: float = _srgb_to_linear(clampf(col.g, 0.0, 1.0))
+	var b: float = _srgb_to_linear(clampf(col.b, 0.0, 1.0))
+	var x: float = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
+	var y: float = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b) / 1.00000
+	var z: float = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
+	var fx: float = _xyz_f(x)
+	var fy: float = _xyz_f(y)
+	var fz: float = _xyz_f(z)
+	return Vector3(116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+
+
+static func _sect_id_numeric_less(a: String, b: String) -> bool:
+	var pa: int = -1
+	var pb: int = -1
+	var da: String = ""
+	var db: String = ""
+	for i in range(a.length() - 1, -1, -1):
+		var ch: String = a[i]
+		if ch >= "0" and ch <= "9":
+			da = ch + da
+		else:
+			break
+	for i in range(b.length() - 1, -1, -1):
+		var ch: String = b[i]
+		if ch >= "0" and ch <= "9":
+			db = ch + db
+		else:
+			break
+	if da != "" and db != "":
+		var pre_a: String = a.substr(0, a.length() - da.length())
+		var pre_b: String = b.substr(0, b.length() - db.length())
+		if pre_a == pre_b:
+			pa = int(da)
+			pb = int(db)
+			if pa != pb:
+				return pa < pb
+	return a < b
+
+
+func _build_sect_adjacency(prov_sect: Dictionary, region_sect: Dictionary) -> Dictionary:
+	var adj: Dictionary = {}  # sect_id -> Dictionary{neighbor_id: true}
+	for pl in _prov_lines:
+		if not (pl is Dictionary):
+			continue
+		var pa: int = int(pl.get("a", 0))
+		var pb: int = int(pl.get("b", 0))
+		var sa: String = str(prov_sect.get(pa, ""))
+		if sa == "" and _prov_region.has(pa):
+			sa = str(region_sect.get(int(_prov_region[pa]), ""))
+		var sb: String = str(prov_sect.get(pb, ""))
+		if sb == "" and _prov_region.has(pb):
+			sb = str(region_sect.get(int(_prov_region[pb]), ""))
+		if sa == "" or sb == "" or sa == sb:
+			continue
+		if not adj.has(sa):
+			adj[sa] = {}
+		if not adj.has(sb):
+			adj[sb] = {}
+		(adj[sa] as Dictionary)[sb] = true
+		(adj[sb] as Dictionary)[sa] = true
+	return adj
+
+
+static func _canonical_base_sect_slot(sect_id: String, world_seed: String, palette_size: int) -> int:
+	if palette_size <= 0 or sect_id.length() < 2 or sect_id[0] != "s":
+		return -1
+	var suffix: String = sect_id.substr(1)
+	if not suffix.is_valid_int():
+		return -1
+	var idx: int = int(suffix)
+	if idx < 1 or idx > palette_size:
+		return -1
+	var seed_off: int = _stable_sect_palette_slot(world_seed, palette_size) if world_seed != "" else 0
+	return (seed_off + (idx - 1)) % palette_size
+
+
 func _assign_distinct_sect_realm_colours(
 	sect_scores: Dictionary,
-	_prov_sect: Dictionary,
-	_region_sect: Dictionary,
+	prov_sect: Dictionary,
+	region_sect: Dictionary,
 	_sect_tiles: Dictionary,
 	cb_on: bool,
 	gp_order: Array[String] = []
 ) -> Dictionary:
-	var palette: Array[Color] = _SECT_REALM_CARTO_PALETTE_CB if cb_on else _SECT_REALM_CARTO_PALETTE
+	var pal_norm: Array[Color] = _SECT_REALM_CARTO_PALETTE
+	var pal_cb: Array[Color] = _SECT_REALM_CARTO_PALETTE_CB
+	var palette: Array[Color] = pal_cb if cb_on else pal_norm
 	var minor_col: Color = _SECT_REALM_MINOR_COLOR_CB if cb_on else _SECT_REALM_MINOR_COLOR
+	var pal_n: int = palette.size()
 	var sect_ids: Array[String] = []
 	for raw_sid in sect_scores:
 		var s_str: String = str(raw_sid).strip_edges()
@@ -5022,15 +5168,13 @@ func _assign_distinct_sect_realm_colours(
 	if sect_ids.is_empty():
 		return {}
 
-	# Identify up to 9 named realms (Great Powers + named seats); every named realm receives a
-	# strictly unique, deterministic colour derived from its `sect_id` (NOT transient rank order),
-	# so a sect keeps the EXACT SAME colour across Y1201, Y1215, and Y1380 as ranks shift.
+	# Identify up to 9 named realms (Great Powers + top remaining sects / named seats).
 	var unique_named_set: Dictionary = {}
 	for raw_g in gp_order:
 		var g_s: String = str(raw_g).strip_edges()
-		if g_s != "" and not unique_named_set.has(g_s) and unique_named_set.size() < palette.size():
+		if g_s != "" and not unique_named_set.has(g_s) and unique_named_set.size() < pal_n:
 			unique_named_set[g_s] = true
-	if unique_named_set.size() < palette.size():
+	if unique_named_set.size() < pal_n:
 		var fallback_order: Array[String] = sect_ids.duplicate()
 		fallback_order.sort_custom(
 			func(a: String, b: String) -> bool:
@@ -5038,42 +5182,121 @@ func _assign_distinct_sect_realm_colours(
 				var sb: float = float(sect_scores.get(b, 0.0))
 				if not is_equal_approx(sa, sb):
 					return sa > sb
-				return a < b
+				return _sect_id_numeric_less(a, b)
 		)
 		for fsid in fallback_order:
-			if unique_named_set.size() >= palette.size():
+			if unique_named_set.size() >= pal_n:
 				break
 			if not unique_named_set.has(fsid):
 				unique_named_set[fsid] = true
 
-	var named_sids: Array[String] = []
+	var surviving_named: Array[String] = []
+	var unassigned_named: Array[String] = []
 	var minor_sids: Array[String] = []
 	for sid in sect_ids:
 		if unique_named_set.has(sid):
-			named_sids.append(sid)
+			if _gsl_sect_color_slot_by_id.has(sid):
+				surviving_named.append(sid)
+			else:
+				unassigned_named.append(sid)
 		else:
 			minor_sids.append(sid)
-	# Sort named realms strictly by stable `sect_id` ascending so rank permutations NEVER change colours.
-	named_sids.sort()
 
+	# Keep EVERY surviving sect locked to its permanent per-world palette slot — NEVER displace it!
+	# First pre-seed canonical base sects (s1..s9) deterministically from (world_seed, id) so cold-boot
+	# loading straight into a late-game save where some s1..s9 shattered STILL gives every survivor
+	# its 100% identical palette slot!
 	var assigned: Dictionary = {}
 	var used_slots: Dictionary = {}
-	var pal_n: int = palette.size()
-	for sid in named_sids:
+	var active_slot_by_sid: Dictionary = {}
+	var still_unassigned: Array[String] = []
+	surviving_named.sort_custom(_sect_id_numeric_less)
+	for ssid in surviving_named:
+		var locked_slot: int = int(_gsl_sect_color_slot_by_id[ssid]) % pal_n
+		if used_slots.has(locked_slot):
+			still_unassigned.append(ssid)
+			continue
+		used_slots[locked_slot] = true
+		active_slot_by_sid[ssid] = locked_slot
+		assigned[ssid] = palette[locked_slot]
+
+	unassigned_named.sort_custom(_sect_id_numeric_less)
+	for usid in unassigned_named:
+		var base_fixed: int = _canonical_base_sect_slot(usid, _gsl_sect_color_world_seed, pal_n)
+		if base_fixed >= 0 and not used_slots.has(base_fixed):
+			used_slots[base_fixed] = true
+			active_slot_by_sid[usid] = base_fixed
+			_gsl_sect_color_slot_by_id[usid] = base_fixed
+			assigned[usid] = palette[base_fixed]
+		else:
+			still_unassigned.append(usid)
+	unassigned_named = still_unassigned
+
+	# Assign any remaining / splinter sects (s10+, s77, s80...) in strict numeric ID order, picking ONLY
+	# currently vacated slots maximizing min ΔE (with hue-angle penalty) across bordering realms
+	# in BOTH normal AND colour-blind palettes!
+	var adj: Dictionary = _build_sect_adjacency(prov_sect, region_sect)
+	for sid in unassigned_named:
 		var base_slot: int = _stable_sect_palette_slot(sid, pal_n)
-		var chosen_idx: int = base_slot
+		var nb_map: Dictionary = adj.get(sid, {}) as Dictionary if adj.has(sid) else {}
+		var best_slot: int = -1
+		var best_adj_de: float = -1.0
+		var best_global_de: float = -1.0
+		var best_step_dist: int = pal_n + 1
 		for step in pal_n:
-			var cand_idx: int = (base_slot + step) % pal_n
-			if not used_slots.has(cand_idx):
-				chosen_idx = cand_idx
-				break
-		used_slots[chosen_idx] = true
-		assigned[sid] = palette[chosen_idx]
+			var cand: int = (base_slot + step) % pal_n
+			if used_slots.has(cand):
+				continue
+			var min_adj_de: float = 999.0
+			for nb_id in nb_map:
+				if not active_slot_by_sid.has(nb_id):
+					continue
+				var nb_slot: int = int(active_slot_by_sid[nb_id])
+				var de_norm: float = perceptual_delta_e(pal_norm[cand], pal_norm[nb_slot])
+				var de_cb: float = perceptual_delta_e(pal_cb[cand], pal_cb[nb_slot])
+				var dh_n: float = absf(pal_norm[cand].h - pal_norm[nb_slot].h)
+				dh_n = minf(dh_n, 1.0 - dh_n)
+				var dh_c: float = absf(pal_cb[cand].h - pal_cb[nb_slot].h)
+				dh_c = minf(dh_c, 1.0 - dh_c)
+				if dh_n < 0.08:
+					de_norm -= (0.08 - dh_n) * 300.0
+				if dh_c < 0.08:
+					de_cb -= (0.08 - dh_c) * 300.0
+				min_adj_de = minf(min_adj_de, minf(de_norm, de_cb))
+			var min_global_de: float = 999.0
+			for u_slot_k in used_slots:
+				var us: int = int(u_slot_k)
+				var gde_n: float = perceptual_delta_e(pal_norm[cand], pal_norm[us])
+				var gde_c: float = perceptual_delta_e(pal_cb[cand], pal_cb[us])
+				min_global_de = minf(min_global_de, minf(gde_n, gde_c))
+			if (
+				best_slot < 0
+				or min_adj_de > best_adj_de + 0.5
+				or (absf(min_adj_de - best_adj_de) <= 0.5 and min_global_de > best_global_de + 0.5)
+				or (
+					absf(min_adj_de - best_adj_de) <= 0.5
+					and absf(min_global_de - best_global_de) <= 0.5
+					and step < best_step_dist
+				)
+			):
+				best_slot = cand
+				best_adj_de = min_adj_de
+				best_global_de = min_global_de
+				best_step_dist = step
+		if best_slot < 0:
+			best_slot = base_slot
+		used_slots[best_slot] = true
+		active_slot_by_sid[sid] = best_slot
+		_gsl_sect_color_slot_by_id[sid] = best_slot
+		assigned[sid] = palette[best_slot]
 
 	# Any minor non-GP sect beyond the 9 named realms receives the neutral slate-parchment tint
 	# paired with the "Minor Sects" legend group (never contradicting a Great Power's hue).
 	for msid in minor_sids:
 		assigned[msid] = minor_col
+
+	if _gsl_sect_color_world_seed != "":
+		_gsl_world_sect_slot_cache[_gsl_sect_color_world_seed] = _gsl_sect_color_slot_by_id.duplicate()
 
 	return assigned
 

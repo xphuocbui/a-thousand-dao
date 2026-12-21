@@ -1476,17 +1476,204 @@ func test_cycle7_vowed_widower_surname_house_fallback_and_distinct_pop_chart_col
 		"Core Formation spans >= 45%% chart height on right axis (not squashed flat on X-axis)"
 	)
 
-	# 4. GodModeDrawer: compact targeting footer suppresses duplicate instruction & emits cancel
+	# 4. GodModeDrawer: when top Z1a map-click targeting banner is active, hide duplicate footer panel completely
 	var drawer: GodModeDrawer = auto_free(_GodModeDrawer.new())
 	drawer.setup(null, loc_en)
 	add_child(drawer)
 	await get_tree().process_frame
 	drawer.set_map_click_target_active(true)
-	assert_true(drawer._reply_cancel_target_btn != null and drawer._reply_cancel_target_btn.visible, "footer shows compact Cancel button while map targeting is active")
-	assert_false(drawer._reply_lbl.text.contains("Relic Lure"), "footer suppresses redundant Relic Lure targeting sentence")
-	var cancelled := [false]
-	drawer.map_click_cancel_requested.connect(func() -> void: cancelled[0] = true)
-	drawer._reply_cancel_target_btn.pressed.emit()
-	assert_true(cancelled[0], "footer Cancel button emits map_click_cancel_requested")
+	assert_false(drawer._reply_panel != null and drawer._reply_panel.visible, "drawer hides duplicate footer strip while Z1a targeting banner is active")
+	assert_false(drawer._reply_cancel_target_btn != null and drawer._reply_cancel_target_btn.visible, "drawer hides duplicate footer Cancel button while Z1a targeting banner is active")
 	drawer.set_map_click_target_active(false)
-	assert_false(drawer._reply_cancel_target_btn.visible, "Cancel button hides when targeting ends")
+	assert_true(drawer._reply_panel != null and drawer._reply_panel.visible, "drawer restores footer strip when targeting ends")
+	assert_false(drawer._reply_cancel_target_btn.visible, "Cancel button stays hidden when targeting ends")
+
+
+func test_sect_colour_slots_immutable_when_splinters_replace_dropped_sects() -> void:
+	var mv: MapView = auto_free(_MapView.new())
+	mv._grid_size = Vector2i(32, 32)
+	add_child(mv)
+	mv.reset_sect_realm_colour_slots("seed_immut_test")
+
+	# Wave 1 (Y1201): 9 original Great Sects s1..s9
+	var p1 := {}
+	var l1: Array = []
+	for i in range(1, 10):
+		var sid: String = "s%d" % i
+		p1["pl_%d" % i] = {"ref_id": sid, "pin_kind": "great_power" if i <= 6 else "sect_seat", "score": float(100 - i), "tint": Color("#888888"), "label": "Sect %d" % i, "tile": Vector2(float(i * 3), 10.0)}
+		l1.append({"id": sid, "label": "Sect %d" % i, "color": Color("#888888"), "cb_color": Color("#888888"), "pin_kind": "great_power" if i <= 6 else "sect_seat"})
+	mv.set_strategic_lens_data(MapView.MODE_SECT_REALMS, {"lens_id": "sect_realms", "world_seed": "seed_immut_test", "places": p1, "legend": l1})
+	var cols_y1201: Dictionary = mv.get_sect_realm_colours()
+	assert_eq(cols_y1201.size(), 9, "all 9 initial sects receive unique colours")
+	var uniq1: Dictionary = {}
+	for sid_k in cols_y1201:
+		uniq1[(cols_y1201[sid_k] as Color).to_html(false).to_upper()] = true
+	assert_eq(uniq1.size(), 9, "all 9 initial sect colours are strictly unique")
+
+	# Wave 2 (Y1380): s4 and s7 drop out; newly promoted splinters s77 and s80 enter!
+	var active_sids: Array[String] = ["s1", "s2", "s3", "s5", "s6", "s8", "s9", "s77", "s80"]
+	var p2 := {}
+	var l2: Array = []
+	for idx in active_sids.size():
+		var sid2: String = active_sids[idx]
+		p2["pl_%d" % idx] = {"ref_id": sid2, "pin_kind": "great_power" if idx < 6 else "sect_seat", "score": float(100 - idx), "tint": Color("#888888"), "label": sid2, "tile": Vector2(float((idx + 1) * 3), 10.0)}
+		l2.append({"id": sid2, "label": sid2, "color": Color("#888888"), "cb_color": Color("#888888"), "pin_kind": "great_power" if idx < 6 else "sect_seat"})
+	mv.set_strategic_lens_data(MapView.MODE_SECT_REALMS, {"lens_id": "sect_realms", "world_seed": "seed_immut_test", "places": p2, "legend": l2})
+	var cols_y1380: Dictionary = mv.get_sect_realm_colours()
+	assert_eq(cols_y1380.size(), 9, "all 9 Y1380 sects receive colours")
+	var uniq2: Dictionary = {}
+	for sid2_k in cols_y1380:
+		uniq2[(cols_y1380[sid2_k] as Color).to_html(false).to_upper()] = true
+	assert_eq(uniq2.size(), 9, "all 9 Y1380 sect colours remain strictly unique")
+	for surv in ["s1", "s2", "s3", "s5", "s6", "s8", "s9"]:
+		assert_eq(
+			(cols_y1380[surv] as Color).to_html(false).to_upper(),
+			(cols_y1201[surv] as Color).to_html(false).to_upper(),
+			"surviving sect %s must keep 100%% identical RGB after s4/s7 replaced by s77/s80" % surv
+		)
+
+	# Cold-boot invariance: wipe BOTH instance & static slot caches and load [s1..s3, s5..s9, s77] straight
+	# into a fresh MapView — all 8 surviving s1..s9 sects MUST keep 100% identical RGB!
+	_MapView._gsl_world_sect_slot_cache.clear()
+	var mv_cold: MapView = auto_free(_MapView.new())
+	mv_cold._grid_size = Vector2i(32, 32)
+	add_child(mv_cold)
+	var cold_sids: Array[String] = ["s1", "s2", "s3", "s5", "s6", "s7", "s8", "s9", "s77"]
+	var p_cold := {}
+	var l_cold: Array = []
+	for ci in cold_sids.size():
+		var csid: String = cold_sids[ci]
+		p_cold["plc_%d" % ci] = {"ref_id": csid, "pin_kind": "great_power" if ci < 6 else "sect_seat", "score": float(100 - ci), "tint": Color("#888888"), "label": csid, "tile": Vector2(float((ci + 1) * 3), 10.0)}
+		l_cold.append({"id": csid, "label": csid, "color": Color("#888888"), "cb_color": Color("#888888"), "pin_kind": "great_power" if ci < 6 else "sect_seat"})
+	mv_cold.set_strategic_lens_data(MapView.MODE_SECT_REALMS, {"lens_id": "sect_realms", "world_seed": "seed_immut_test", "places": p_cold, "legend": l_cold})
+	var cols_cold: Dictionary = mv_cold.get_sect_realm_colours()
+	for surv_c in ["s1", "s2", "s3", "s5", "s6", "s7", "s8", "s9"]:
+		assert_eq(
+			(cols_cold[surv_c] as Color).to_html(false).to_upper(),
+			(cols_y1201[surv_c] as Color).to_html(false).to_upper(),
+			"cold-boot surviving sect %s keeps 100%% identical RGB even after static cache wipe" % surv_c
+		)
+
+	# Adjacent ΔE sanity check: helper computes positive CIE76 perceptual distance in both normal & CB palettes
+	var de_norm: float = _MapView.perceptual_delta_e(_MapView._SECT_REALM_CARTO_PALETTE[0], _MapView._SECT_REALM_CARTO_PALETTE[1])
+	var de_cb: float = _MapView.perceptual_delta_e(_MapView._SECT_REALM_CARTO_PALETTE_CB[0], _MapView._SECT_REALM_CARTO_PALETTE_CB[1])
+	assert_true(de_norm >= 25.0, "normal palette adjacent pair ΔE >= 25 (got %.1f)" % de_norm)
+	assert_true(de_cb >= 25.0, "CB palette adjacent pair ΔE >= 25 (got %.1f)" % de_cb)
+
+
+func test_cycle8_vi_music_titles_zero_lt_and_map_lens_legend_parity() -> void:
+	# 1. Every music track in audio_config.json has a non-empty Vietnamese title_vi
+	var af := FileAccess.open("res://assets/data/audio_config.json", FileAccess.READ)
+	assert_true(af != null, "audio_config.json readable")
+	var adata: Dictionary = JSON.parse_string(af.get_as_text()) as Dictionary
+	var tracks: Array = Array((adata.get("music", {}) as Dictionary).get("tracks", []))
+	assert_true(tracks.size() > 0, "music tracks array non-empty")
+	for raw_t in tracks:
+		var td: Dictionary = raw_t as Dictionary
+		assert_true(str(td.get("title_vi", "")).strip_edges() != "", "track '%s' has non-empty title_vi" % str(td.get("id", "")))
+
+	# 2. map_lenses_v2.json legend copy matches live pin/swatch colours in EN & VI
+	var ef := FileAccess.open("res://assets/data/l10n/en/map_lenses_v2.json", FileAccess.READ)
+	var vf := FileAccess.open("res://assets/data/l10n/vi/map_lenses_v2.json", FileAccess.READ)
+	var en_lenses: Dictionary = (JSON.parse_string(ef.get_as_text()) as Dictionary).get("records", {}) as Dictionary
+	var vi_lenses: Dictionary = (JSON.parse_string(vf.get_as_text()) as Dictionary).get("records", {}) as Dictionary
+	var en_drama_leg: String = str((en_lenses["lens_live_dramas"] as Dictionary)["legend"]).to_lower()
+	var vi_drama_leg: String = str((vi_lenses["lens_live_dramas"] as Dictionary)["legend"]).to_lower()
+	assert_true(en_drama_leg.contains("amethyst") and not en_drama_leg.contains("cinnabar"), "EN live_dramas legend cites Amethyst (not Cinnabar)")
+	assert_true(vi_drama_leg.contains("tử ngọc") and not vi_drama_leg.contains("chu sa"), "VI live_dramas legend cites tử ngọc (not chu sa)")
+	var en_titans_leg: String = str((en_lenses["lens_titans_relics"] as Dictionary)["legend"]).to_lower()
+	var vi_titans_leg: String = str((vi_lenses["lens_titans_relics"] as Dictionary)["legend"]).to_lower()
+	for w_en in ["vermilion", "amethyst", "gold", "teal"]:
+		assert_true(en_titans_leg.contains(w_en), "EN titans_relics legend cites %s" % w_en)
+	for w_vi in ["chu sa", "tử ngọc", "ánh kim", "lam ngọc"]:
+		assert_true(vi_titans_leg.contains(w_vi), "VI titans_relics legend cites %s" % w_vi)
+
+	# 3. character_finder.json replaces 'Loose' with 'Rogue Cultivator'
+	var cf_f := FileAccess.open("res://assets/data/l10n/en/character_finder.json", FileAccess.READ)
+	var cf_recs: Dictionary = (JSON.parse_string(cf_f.get_as_text()) as Dictionary).get("records", {}) as Dictionary
+	assert_eq(str((cf_recs["loose_sect"] as Dictionary)["text"]), "Rogue Cultivator", "EN loose_sect reads Rogue Cultivator")
+
+	# 4. Zero banned 'LT' abbreviation in ui.god.* entries across en.po & vi.po
+	var lt_re := RegEx.new()
+	lt_re.compile("\\bLT\\b")
+	for po_path in ["res://assets/l10n/ui/en.po", "res://assets/l10n/ui/vi.po"]:
+		var pf := FileAccess.open(po_path, FileAccess.READ)
+		assert_true(pf != null, "%s readable" % po_path)
+		var lines: PackedStringArray = pf.get_as_text().split("\n")
+		var cur_id: String = ""
+		for ln in lines:
+			if ln.begins_with("msgid \""):
+				cur_id = ln.substr(7, ln.length() - 8)
+			elif ln.begins_with("msgstr \"") and cur_id.begins_with("ui.god."):
+				var msgstr_v: String = ln.substr(8, ln.length() - 9)
+				assert_true(lt_re.search(msgstr_v) == null, "%s key '%s' must not contain banned 'LT': %s" % [po_path, cur_id, msgstr_v])
+
+
+func test_cycle8c_finder_zero_horiz_overflow_and_music_widget_vi_title() -> void:
+	# 1. MusicPlayerWidget resolves Vietnamese title_vi directly regardless of signal connection order
+	var loc_vi := Loc.new()
+	loc_vi.set_locale("vi")
+	var mpw: MusicPlayerWidget = auto_free(MusicPlayerWidget.new())
+	mpw.configure(null, null, loc_vi)
+	mpw.set_localized_title_maps(
+		{"two_swords_at_dusk": "Song Kiếm Hoàng Hôn"},
+		{"two swords at dusk": "Song Kiếm Hoàng Hôn"}
+	)
+	mpw._on_track_started({"id": "two_swords_at_dusk", "title": "Two Swords at Dusk", "pool": "map_peace_solo"})
+	assert_eq(mpw.current_track_title(), "Song Kiếm Hoàng Hôn", "MusicPlayerWidget displays VI title_vi directly on _on_track_started")
+
+	# 2. CharacterFinderWindow wide table fits inside 0.70 * 1920 = 1344 px host width (scroll ~1292 px) with zero horizontal overflow
+	var loc_en := Loc.new()
+	loc_en.set_locale("en")
+	var cf: CharacterFinderWindow = auto_free(_CharacterFinderWindow.new())
+	cf.setup(loc_en)
+	cf.compact = false
+	var host: Control = auto_free(Control.new()) as Control
+	host.size = Vector2(1292.0, 720.0)
+	add_child(host)
+	cf.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cf)
+	cf.size = Vector2(1292.0, 720.0)
+	cf.show_view({
+		"observer_mode": true,
+		"sandbox_mode": true,
+		"total_count": 1,
+		"total_pages": 1,
+		"page": 0,
+		"rows": [
+			{
+				"id": "p_ov_0",
+				"name": "Vương Thanh Lam",
+				"alive": true,
+				"realm_index": 1,
+				"stage": 2,
+				"sect_id": "s_hnt",
+				"sect_name": "Hàm Nguyệt Trang",
+				"age": 41.0,
+				"lifespan": 200.0,
+				"has_drama": true,
+				"active_milestone_label": "Grand Alchemy Concoction (1/4)",
+				"memory_count": 9,
+			},
+		],
+	}, "", false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var sc: ScrollContainer = null
+	for nd_sc in cf.find_children("*", "ScrollContainer", true, false):
+		sc = nd_sc as ScrollContainer
+		break
+	var row_ov: Control = cf.find_child("FinderRow_p_ov_0", true, false) as Control
+	assert_true(row_ov != null and sc != null, "CharacterFinderWindow row and ScrollContainer mounted")
+	var hbar: HScrollBar = sc.get_h_scroll_bar()
+	var row_min_w: float = row_ov.get_combined_minimum_size().x
+	var target_scroll_w: float = maxf(sc.size.x, 1292.0 - 24.0)
+	assert_true(
+		row_min_w <= target_scroll_w,
+		"CharacterFinderWindow row min_w (%.1f) <= scroll width (%.1f) at 0.70*1920 — zero horizontal overflow!" % [row_min_w, target_scroll_w]
+	)
+	assert_true(
+		row_ov.size.x <= sc.size.x + 1.0 or sc.size.x < 1000.0,
+		"rendered row width (%.1f) fits within scroll container (%.1f)" % [row_ov.size.x, sc.size.x]
+	)
+	assert_true(hbar == null or not hbar.visible or hbar.max_value <= hbar.page + 1.0, "no horizontal scroll needed at 1920x1080 wide mode")
