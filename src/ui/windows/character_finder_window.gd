@@ -29,15 +29,15 @@ const REALM_COUNT: int = 5
 const SECT_LOOSE_FILTER := "__loose__"
 
 # Shared wide-mode column widths so header labels align 1-to-1 over every table row cell.
-const COL_W_PORTRAIT: float = 34.0
-const COL_W_NAME_MIN: float = 110.0
-const COL_W_REALM: float = 212.0
-const COL_W_SECT: float = 116.0
-const COL_W_AGE: float = 78.0
-const COL_W_ARC: float = 162.0
-const COL_W_MEMORIES: float = 70.0
+const COL_W_PORTRAIT: float = 32.0
+const COL_W_NAME_MIN: float = 120.0
+const COL_W_REALM: float = 210.0
+const COL_W_SECT: float = 110.0
+const COL_W_AGE: float = 74.0
+const COL_W_ARC: float = 180.0
+const COL_W_MEMORIES: float = 68.0
 const COL_W_ACTIONS_OBS: float = 270.0
-const COL_W_ACTIONS_MORTAL: float = 172.0
+const COL_W_ACTIONS_MORTAL: float = 168.0
 
 const PRESET_IDS: Array[String] = [
 	"top_titans",
@@ -1082,10 +1082,10 @@ func _render_table() -> void:
 	_mutating_buttons.clear()
 	_UI.clear(body)
 
-	var g: VBoxContainer = Illustrated.ground(body, 2 if compact else 6)
+	var g: VBoxContainer = Illustrated.ground(body, 2 if compact else 4)
 	_table_col = Illustrated.inset(g, "")
 	_table_col.name = "FinderTableInset"
-	_table_col.add_theme_constant_override(&"separation", 2 if compact else 4)
+	_table_col.add_theme_constant_override(&"separation", 2 if compact else 3)
 
 	_build_column_header(_table_col)
 
@@ -1105,14 +1105,14 @@ func _render_table() -> void:
 
 
 func _build_column_header(parent: Control) -> void:
-	# Mirror row_panel horizontal padding (6 px compact / 8 px wide) so every header sits 1-to-1 over its cell.
+	# Mirror row_panel horizontal padding (5 px compact / 6 px wide) so every header sits 1-to-1 over its cell.
 	var hdr_wrap := _UI.panel(
 		parent,
-		_UI.sb(Color.TRANSPARENT, Color.TRANSPARENT, 1, 0, 6.0 if compact else 8.0, 0.0),
+		_UI.sb(Color.TRANSPARENT, Color.TRANSPARENT, 1, 0, 5.0 if compact else 6.0, 0.0),
 		"FinderColumnHeadWrap",
 		true
 	)
-	var h := _UI.hbox(hdr_wrap, 6, "FinderColumnHead", true)
+	var h := _UI.hbox(hdr_wrap, 5, "FinderColumnHead", true)
 	if compact:
 		var spacer_p := Control.new()
 		spacer_p.custom_minimum_size = Vector2(30.0, 0.0)
@@ -1209,7 +1209,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 	if is_watched:
 		bg_col = Color("#E8D8AE")
 	var border_col: Color = Color(Illustrated.GILT, 0.55) if is_watched else Color(Illustrated.SEPIA, 0.25)
-	var row_sb := _UI.sb(bg_col, border_col, 1, 3, 5.0 if compact else 8.0, 2.0 if compact else 4.0)
+	var row_sb := _UI.sb(bg_col, border_col, 1, 3, 5.0 if compact else 6.0, 2.0 if compact else 3.0)
 	var row_panel := _UI.panel(null, row_sb, "FinderRow_" + pid, true)
 	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row_panel.set_meta(&"person_id", pid)
@@ -1224,7 +1224,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		}
 	)
 
-	var h := _UI.hbox(row_panel, 5 if compact else 6, "RowContent", true)
+	var h := _UI.hbox(row_panel, 5, "RowContent", true)
 	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# 1. Painted Portrait Medallion (R-4, clickable -> character_selected)
@@ -1362,12 +1362,14 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		age_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(age_lbl, {"title": _cf("col_age"), "summary": age_disp})
 
-		# Active Arc / Ambition / Drama cell
+		# Active Arc / Ambition / Drama cell — unified bordered pill for ALL active drama tags
 		var arc_col_c: Color = RosewoodTheme.semantic_warn_paper() if has_drama else Illustrated.GILT
-		if is_secondary_drama:
+		if has_drama:
+			var pill_bg: Color = Color("#E6D4A8") if is_secondary_drama else Color("#EAD7A4")
+			var pill_bd: Color = Color(Illustrated.GILT, 0.65) if is_secondary_drama else Color(Illustrated.GILT, 0.78)
 			var drama_pill := _UI.panel(
 				h,
-				_UI.sb(Color("#E6D4A8"), Color(Illustrated.GILT, 0.65), 1, 3, 6.0, 2.0),
+				_UI.sb(pill_bg, pill_bd, 1, 3, 6.0, 2.0),
 				"DramaPill"
 			)
 			drama_pill.custom_minimum_size = Vector2(COL_W_ARC, 22.0)
@@ -1386,9 +1388,6 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			arc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			arc_lbl.clip_text = true
 			arc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			if has_drama:
-				arc_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-				TooltipLayer.set_tip(arc_lbl, {"title": _cf("col_arc"), "summary": drama_disp})
 
 		# Memories count badge (painted biography scroll + tabular count)
 		var mem_badge := _UI.panel(
@@ -1449,7 +1448,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 			if _is_busy() or not _can_watch():
 				return
 			watch_toggled.emit(pid),
-		80.0
+		84.0
 	)
 	watch_btn.toggle_mode = true
 	watch_btn.button_pressed = is_watched
@@ -1475,7 +1474,7 @@ func _build_row(r: Dictionary, idx: int) -> Control:
 		_cf("btn_locate") + " " + pname,
 		func() -> void:
 			locate_requested.emit(pid),
-		84.0
+		80.0
 	)
 
 	# [Intervene] button (quiet wood/brass launcher — NEVER cinnabar; hidden in pure Mortal without sandbox)
@@ -1517,7 +1516,7 @@ func _make_person_link(
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.custom_minimum_size = Vector2(0.0, 26.0)
+	b.custom_minimum_size = Vector2(0.0, 22.0)
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty_sb := StyleBoxEmpty.new()
@@ -1554,7 +1553,7 @@ func _make_row_action_btn(
 	b.text = label_txt
 	b.disabled = disabled_state
 	b.focus_mode = Control.FOCUS_ALL
-	b.custom_minimum_size = Vector2(28.0, 24.0) if compact else Vector2(wide_min_w, 32.0)
+	b.custom_minimum_size = Vector2(28.0, 24.0) if compact else Vector2(wide_min_w, 28.0)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1568,6 +1567,14 @@ func _make_row_action_btn(
 		_UI.style_active_tab(b, true, true)
 	else:
 		_UI.style_wood_btn(b, false)
+	if not compact:
+		for st_k in [&"normal", &"hover", &"pressed", &"disabled"]:
+			var cur_sb: StyleBox = b.get_theme_stylebox(st_k)
+			if cur_sb is StyleBoxFlat:
+				var sb_c: StyleBoxFlat = (cur_sb as StyleBoxFlat).duplicate()
+				sb_c.content_margin_left = 5.0
+				sb_c.content_margin_right = 5.0
+				b.add_theme_stylebox_override(st_k, sb_c)
 	b.accessibility_name = a11y_txt
 	TooltipLayer.set_tip(b, tip_txt)
 	b.pressed.connect(on_pressed)

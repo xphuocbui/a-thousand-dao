@@ -97,9 +97,9 @@ const _GSL_ICON_RELIC := "res://assets/icons/ui/badge_cat_relic.png"
 const _GSL_ICON_RUIN := "res://assets/icons/ui/badge_memorial_tablet.png"
 const _GSL_ICON_SCARRED := "res://assets/icons/ui/badge_cat_era.png"
 const _GSL_ICON_LINEAGE := "res://assets/icons/ui/badge_world_legends.png"
-## High-contrast maximally hue-separated 9-colour cartographic palette for Great Power realms
+## High-contrast maximally hue-separated 9-colour cartographic palette for Great Sects & named realms
 ## (`sect_realms` lens — avoids adjacent muddy/similar greens and guarantees strictly unique
-## hues across all 6 Great Powers in both standard and colour-blind safe modes).
+## hues across all up-to-9 Great Sects / named realms in both standard and colour-blind safe modes).
 const _SECT_REALM_CARTO_PALETTE: Array[Color] = [
 	Color("#B8332A"),  # 1. Cinnabar Crimson
 	Color("#1F5F99"),  # 2. Cobalt Blue
@@ -4781,11 +4781,13 @@ func _rebuild_grand_sim_lens_cache() -> void:
 		})
 
 	# Graph-colour sect realms with maximally separated cartographic hues, guaranteeing strictly
-	# unique colours across all Great Powers (#1..#6), and sync legend swatches 1:1.
+	# unique colours across ALL up-to-9 Great Sects / named realms, and sync legend swatches 1:1.
 	if lens_id == MODE_SECT_REALMS and not sect_scores.is_empty():
-		var gp_order: Array[String] = []
-		var gp_seen: Dictionary = {}
+		var max_named_unique: int = _SECT_REALM_CARTO_PALETTE.size()
+		var named_order: Array[String] = []
+		var named_seen: Dictionary = {}
 		var leg_pre_v: Variant = _gsl_dto.get("legend", null)
+		# Pass 1: Great Powers (#1..#6) strictly first in legend rank order
 		if leg_pre_v is Array:
 			for leg_pre_e in leg_pre_v as Array:
 				if not (leg_pre_e is Dictionary):
@@ -4793,19 +4795,40 @@ func _rebuild_grand_sim_lens_cache() -> void:
 				var lpd: Dictionary = leg_pre_e as Dictionary
 				var lpsid: String = str(lpd.get("id", "")).strip_edges()
 				var lpk: String = str(lpd.get("pin_kind", "")).strip_edges()
-				if lpsid != "" and not gp_seen.has(lpsid) and (lpk == "great_power" or gp_order.size() < 6):
-					gp_seen[lpsid] = true
-					gp_order.append(lpsid)
+				if lpsid != "" and lpsid != "sect_realms" and not named_seen.has(lpsid) and lpk == "great_power":
+					named_seen[lpsid] = true
+					named_order.append(lpsid)
 					if not sect_scores.has(lpsid):
-						sect_scores[lpsid] = maxf(0.1, float(7 - gp_order.size()) / 6.0)
+						sect_scores[lpsid] = maxf(0.1, float(max_named_unique + 1 - named_order.size()) / float(max_named_unique))
 		for rp_gp in raw_pins:
 			if str(rp_gp.get("pin_kind", "")) == "great_power":
 				var gsid_p: String = str(rp_gp.get("ref_id", "")).strip_edges()
-				if gsid_p != "" and not gp_seen.has(gsid_p):
-					gp_seen[gsid_p] = true
-					gp_order.append(gsid_p)
+				if gsid_p != "" and not named_seen.has(gsid_p):
+					named_seen[gsid_p] = true
+					named_order.append(gsid_p)
+		# Pass 2: Remaining named realms (#7..#9) from legend & sect_seat pins
+		if leg_pre_v is Array:
+			for leg_pre_e2 in leg_pre_v as Array:
+				if named_order.size() >= max_named_unique:
+					break
+				if not (leg_pre_e2 is Dictionary):
+					continue
+				var lpd2: Dictionary = leg_pre_e2 as Dictionary
+				var lpsid2: String = str(lpd2.get("id", "")).strip_edges()
+				if lpsid2 != "" and lpsid2 != "sect_realms" and not named_seen.has(lpsid2):
+					named_seen[lpsid2] = true
+					named_order.append(lpsid2)
+					if not sect_scores.has(lpsid2):
+						sect_scores[lpsid2] = maxf(0.08, float(max_named_unique + 1 - named_order.size()) / float(max_named_unique))
+		for rp_seat in raw_pins:
+			if named_order.size() >= max_named_unique:
+				break
+			var seat_sid: String = str(rp_seat.get("ref_id", "")).strip_edges()
+			if seat_sid != "" and not named_seen.has(seat_sid):
+				named_seen[seat_sid] = true
+				named_order.append(seat_sid)
 		_gsl_sect_colours = _assign_distinct_sect_realm_colours(
-			sect_scores, prov_sect, region_sect, sect_tiles, cb_on, gp_order
+			sect_scores, prov_sect, region_sect, sect_tiles, cb_on, named_order
 		)
 		for pv_id in prov_sect:
 			var psid: String = str(prov_sect[pv_id])
@@ -4915,33 +4938,37 @@ func _assign_distinct_sect_realm_colours(
 	if sect_ids.is_empty():
 		return {}
 
-	var gp_rank_map: Dictionary = {}
+	var named_rank_map: Dictionary = {}
 	for gi in gp_order.size():
 		var g_s: String = str(gp_order[gi]).strip_edges()
-		if g_s != "" and not gp_rank_map.has(g_s):
-			gp_rank_map[g_s] = gi
+		if g_s != "" and not named_rank_map.has(g_s):
+			named_rank_map[g_s] = gi
 
-	# Order Great Powers (#1..#6) strictly first in rank order, then remaining sects by score descending.
+	# Order Great Powers (#1..#6) and named realms (#7..#9) strictly first in priority order,
+	# then any remaining minor sects beyond palette capacity by score descending.
 	sect_ids.sort_custom(
 		func(a: String, b: String) -> bool:
-			var a_gp: bool = gp_rank_map.has(a)
-			var b_gp: bool = gp_rank_map.has(b)
-			if a_gp != b_gp:
-				return a_gp
-			if a_gp and b_gp:
-				return int(gp_rank_map[a]) < int(gp_rank_map[b])
+			var a_named: bool = named_rank_map.has(a)
+			var b_named: bool = named_rank_map.has(b)
+			if a_named != b_named:
+				return a_named
+			if a_named and b_named:
+				return int(named_rank_map[a]) < int(named_rank_map[b])
 			var sa: float = float(sect_scores.get(a, 0.0))
 			var sb: float = float(sect_scores.get(b, 0.0))
 			if not is_equal_approx(sa, sb):
 				return sa > sb
 			return a < b
 	)
-	# Ensure top 6 sects are always treated as the unique-colour priority cohort even when gp_order is empty.
-	var unique_gp_set: Dictionary = {}
-	for g_k in gp_rank_map:
-		unique_gp_set[g_k] = true
-	for i_top in mini(6, sect_ids.size()):
-		unique_gp_set[sect_ids[i_top]] = true
+	# Reserve strictly unique colours for ALL up-to-9 Great Sects / named realms from the 9-colour palette.
+	var unique_named_set: Dictionary = {}
+	for g_k in named_rank_map:
+		if unique_named_set.size() < palette.size():
+			unique_named_set[g_k] = true
+	for i_top in mini(palette.size(), sect_ids.size()):
+		if unique_named_set.size() >= palette.size():
+			break
+		unique_named_set[sect_ids[i_top]] = true
 
 	var adj: Dictionary = {}
 	for sid in sect_ids:
@@ -5005,10 +5032,10 @@ func _assign_distinct_sect_realm_colours(
 	var usage: Array[int] = []
 	usage.resize(palette.size())
 	usage.fill(0)
-	var used_gp_colours: Dictionary = {}
+	var used_named_colours: Dictionary = {}
 
 	for sid in sect_ids:
-		var is_gp_priority: bool = unique_gp_set.has(sid)
+		var is_named_priority: bool = unique_named_set.has(sid)
 		var nb_cols: Array[Color] = []
 		var nb_map: Dictionary = adj[sid] as Dictionary
 		for n_sid in nb_map:
@@ -5018,14 +5045,14 @@ func _assign_distinct_sect_realm_colours(
 		var best_idx: int = -1
 		var best_score: float = -1e9
 		for pi in palette.size():
-			# Hard uniqueness guarantee: no two Great Powers ever share the same palette colour.
-			if is_gp_priority and used_gp_colours.has(pi) and used_gp_colours.size() < palette.size():
+			# Hard uniqueness guarantee: no two named realms (up to 9) ever share the same palette colour.
+			if is_named_priority and used_named_colours.has(pi) and used_named_colours.size() < palette.size():
 				continue
 			var cand: Color = palette[pi]
 			var score_c: float = 0.0
 			if nb_cols.is_empty():
 				score_c = 1.0 - float(usage[pi]) * 0.35 - float(pi) * 0.001
-				if not is_gp_priority and used_gp_colours.has(pi):
+				if not is_named_priority and used_named_colours.has(pi):
 					score_c -= 0.45
 			else:
 				var min_sep: float = 999.0
@@ -5043,7 +5070,7 @@ func _assign_distinct_sect_realm_colours(
 						sep -= 1.8
 					min_sep = minf(min_sep, sep)
 				score_c = min_sep - float(usage[pi]) * 0.12 - float(pi) * 0.0005
-				if not is_gp_priority and used_gp_colours.has(pi):
+				if not is_named_priority and used_named_colours.has(pi):
 					score_c -= 0.25
 			if score_c > best_score:
 				best_score = score_c
@@ -5052,8 +5079,8 @@ func _assign_distinct_sect_realm_colours(
 			best_idx = 0
 		assigned[sid] = palette[best_idx]
 		usage[best_idx] += 1
-		if is_gp_priority:
-			used_gp_colours[best_idx] = true
+		if is_named_priority:
+			used_named_colours[best_idx] = true
 
 	return assigned
 

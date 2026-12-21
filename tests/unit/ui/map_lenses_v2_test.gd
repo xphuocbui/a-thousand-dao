@@ -725,3 +725,42 @@ func test_sect_realms_assigns_distinct_cartographic_colours_to_neighbouring_grea
 
 	remove_child(mv)
 	s.shutdown()
+
+
+func test_sect_realms_reserves_strictly_unique_colours_for_all_9_named_realms_normal_and_cb() -> void:
+	for cb_on in [false, true]:
+		var mv: MapView = auto_free(_MapView.new())
+		mv._grid_size = Vector2i(200, 200)
+		mv.set_accessibility(false, cb_on)
+		add_child(mv)
+		var places_d := {}
+		var legend_arr := []
+		for i in range(1, 10):
+			var sid: String = "s_realm_%d" % i
+			var pk: String = "great_power" if i <= 6 else "sect_seat"
+			var lbl: String = ("#%d Realm %d" % [i, i]) if i <= 6 else ("Outer Sect %d" % i)
+			places_d["pl_r_%d" % i] = {
+				"tint": "#4A6B3E",
+				"score": maxf(0.1, float(10 - i) / 9.0),
+				"pin_kind": pk,
+				"ref_id": sid,
+				"label": lbl,
+				"count": 1,
+				"tile": [20 + ((i - 1) % 3) * 65, 20 + int((i - 1) / 3) * 65],
+			}
+			legend_arr.append({
+				"id": sid,
+				"label": lbl,
+				"pin_kind": pk,
+				"color": Color("#4A6B3E"),
+				"cb_color": Color("#4A6B3E"),
+			})
+		mv.set_strategic_lens_data("sect_realms", {"lens_id": "sect_realms", "places": places_d, "legend": legend_arr})
+		var cols: Dictionary = mv.get_sect_realm_colours()
+		var hex_set: Dictionary = {}
+		for i in range(1, 10):
+			var sid: String = "s_realm_%d" % i
+			assert_true(cols.has(sid), "realm %s coloured (cb=%s)" % [sid, str(cb_on)])
+			hex_set[(cols[sid] as Color).to_html(false).to_upper()] = true
+		assert_eq(hex_set.size(), 9, "all 9 named realms receive 9 strictly unique colours (cb=%s)" % str(cb_on))
+		remove_child(mv)

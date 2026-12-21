@@ -5773,6 +5773,10 @@ func _update_mode_legend(mode: String) -> void:
 		)
 		var leg_font_sz: int = 10 if compact_leg else 11
 		var swatch_px: float = 9.0 if compact_leg else 10.0
+		var leg_vbox := _W.vbox(_mode_legend, 2, "ModeLegendVBox")
+		leg_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.get_parent().remove_child(row)
+		leg_vbox.add_child(row)
 		var hdr_lbl := _W.lbl(row, g_hdr, leg_font_sz, Color("#E8C87A"))
 		hdr_lbl.name = "ModeLegendHeader"
 		hdr_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5788,7 +5792,7 @@ func _update_mode_legend(mode: String) -> void:
 			if not _last_grand_sim_lens_legend.is_empty()
 			else (_map.get_strategic_lens_legend() if _map != null else [])
 		)
-		var max_chips: int = 6
+		var max_chips: int = 9
 		var shown_c: int = 0
 		for raw_le in leg_src:
 			if shown_c >= max_chips:
@@ -5802,7 +5806,8 @@ func _update_mode_legend(mode: String) -> void:
 				continue
 			var g_item := _W.hbox(row, 3 if compact_leg else 4)
 			g_item.name = "LegendChip_%d" % shown_c
-			g_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			g_item.mouse_filter = Control.MOUSE_FILTER_PASS
+			g_item.set_meta(&"_gsl_leg_chip", true)
 			var sw_panel: PanelContainer = _W.panel(g_item, _W.sb(lcol, Color("#C9A25A", 0.78), 1, 2))
 			sw_panel.name = "LegendSwatch_%d" % shown_c
 			sw_panel.set_meta(&"_legend_swatch_color", lcol)
@@ -9383,6 +9388,10 @@ func _on_window_shown(kind: String, subject: String) -> void:
 	if kind == "news":
 		_on_news_window_opened()
 		_attach_news_gp_links.call_deferred()
+	elif kind == "character":
+		var cw_shown: CharacterWindow = _win.window("character") as CharacterWindow
+		if cw_shown != null:
+			cw_shown.sync_host_title_portrait()
 	_sync_music_context()
 	_position_alert_row.call_deferred()
 
@@ -9836,6 +9845,29 @@ func _layout_bottom_toolbar() -> void:
 			_mode_legend.visible = false
 		else:
 			var avail_leg_w: float = maxf(120.0, max_x - min_x)
+			var leg_vbox_n: VBoxContainer = _mode_legend.find_child("ModeLegendVBox", true, false) as VBoxContainer
+			var leg_row1: HBoxContainer = _mode_legend.find_child("ModeLegendRow", true, false) as HBoxContainer
+			var leg_row2: HBoxContainer = (
+				leg_vbox_n.find_child("ModeLegendRow2", false, false) as HBoxContainer
+				if leg_vbox_n != null
+				else null
+			)
+			# Gather all Grand-Sim legend chips back into row 1 in canonical order to measure single-row width.
+			var gsl_chips: Array[HBoxContainer] = []
+			if leg_row1 != null:
+				for c_r1 in leg_row1.get_children():
+					if c_r1 is HBoxContainer and bool(c_r1.get_meta(&"_gsl_leg_chip", false)):
+						gsl_chips.append(c_r1 as HBoxContainer)
+			if leg_row2 != null:
+				var move_back: Array[HBoxContainer] = []
+				for c_r2 in leg_row2.get_children():
+					if c_r2 is HBoxContainer and bool(c_r2.get_meta(&"_gsl_leg_chip", false)):
+						move_back.append(c_r2 as HBoxContainer)
+				for mb_c in move_back:
+					leg_row2.remove_child(mb_c)
+					leg_row1.add_child(mb_c)
+					gsl_chips.append(mb_c)
+				leg_row2.visible = false
 			var chip_lbls: Array[Label] = []
 			for nd_cl in _mode_legend.find_children("*", "Label", true, false):
 				var cl: Label = nd_cl as Label
@@ -9844,38 +9876,69 @@ func _layout_bottom_toolbar() -> void:
 					cl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 					cl.custom_minimum_size.x = 0.0
 					chip_lbls.append(cl)
+			var apply_row_budget := func(target_row: HBoxContainer, row_avail_w: float) -> void:
+				var r_lbls: Array[Label] = []
+				for nd_r in target_row.find_children("*", "Label", true, false):
+					var rl: Label = nd_r as Label
+					if rl != null and bool(rl.get_meta(&"_gsl_leg_chip_lbl", false)):
+						r_lbls.append(rl)
+				if r_lbls.is_empty():
+					return
+				var r_min_x: float = ceilf(target_row.get_combined_minimum_size().x) + 16.0
+				if r_min_x <= row_avail_w:
+					return
+				var nat_sum: float = 0.0
+				var nat_ws: Array[float] = []
+				for rl in r_lbls:
+					var nw: float = ceilf(rl.get_combined_minimum_size().x)
+					nat_ws.append(nw)
+					nat_sum += nw
+				var overhead_r: float = maxf(0.0, r_min_x - nat_sum)
+				var min_cw: float = 30.0
+				var bud_r: float = maxf(min_cw * float(r_lbls.size()), row_avail_w - overhead_r - 6.0)
+				var per_cap: float = maxf(min_cw, floorf(bud_r / float(r_lbls.size())))
+				var rem_b: float = bud_r
+				var long_n: int = 0
+				for nw_i in nat_ws:
+					if nw_i <= per_cap:
+						rem_b -= nw_i
+					else:
+						long_n += 1
+				var long_c: float = maxf(min_cw, floorf(rem_b / float(long_n))) if long_n > 0 else per_cap
+				for i_r in r_lbls.size():
+					var rl2: Label = r_lbls[i_r]
+					if nat_ws[i_r] > long_c:
+						rl2.clip_text = true
+						rl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+						rl2.custom_minimum_size.x = maxf(min_cw, long_c)
+					else:
+						rl2.clip_text = false
+						rl2.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+						rl2.custom_minimum_size.x = 0.0
 			var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
-			if leg_sz.x > avail_leg_w and not chip_lbls.is_empty():
-				var nat_lbl_sum: float = 0.0
-				var nat_widths: Array[float] = []
-				for cl in chip_lbls:
-					var nw: float = ceilf(cl.get_combined_minimum_size().x)
-					nat_widths.append(nw)
-					nat_lbl_sum += nw
-				var overhead_w: float = maxf(0.0, leg_sz.x - nat_lbl_sum)
-				var min_chip_w: float = 28.0
-				var lbl_budget: float = maxf(min_chip_w * float(chip_lbls.size()), avail_leg_w - overhead_w - 6.0)
-				var per_chip_cap: float = maxf(min_chip_w, floorf(lbl_budget / float(chip_lbls.size())))
-				# Two-pass fair allocation: short labels keep their exact width, surplus flows to longer labels.
-				var rem_budget: float = lbl_budget
-				var long_cnt: int = 0
-				for nw_i in nat_widths:
-					if nw_i <= per_chip_cap:
-						rem_budget -= nw_i
-					else:
-						long_cnt += 1
-				var long_cap: float = maxf(min_chip_w, floorf(rem_budget / float(long_cnt))) if long_cnt > 0 else per_chip_cap
-				for i_cl in chip_lbls.size():
-					var cl2: Label = chip_lbls[i_cl]
-					var nw2: float = nat_widths[i_cl]
-					if nw2 > long_cap:
-						cl2.clip_text = true
-						cl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-						cl2.custom_minimum_size.x = maxf(28.0, long_cap)
-					else:
-						cl2.clip_text = false
-						cl2.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-						cl2.custom_minimum_size.x = 0.0
+			if leg_sz.x > avail_leg_w and not chip_lbls.is_empty() and leg_row1 != null:
+				# Compute whether single-row chips would squeeze below 62 px each (e.g. 9 realms at 720p + drawer).
+				var nat_all: float = 0.0
+				for cl_a in chip_lbls:
+					nat_all += ceilf(cl_a.get_combined_minimum_size().x)
+				var ov_all: float = maxf(0.0, leg_sz.x - nat_all)
+				var single_avg_px: float = (avail_leg_w - ov_all - 6.0) / float(chip_lbls.size())
+				if leg_vbox_n != null and gsl_chips.size() >= 5 and single_avg_px < 62.0:
+					if leg_row2 == null:
+						leg_row2 = _W.hbox(leg_vbox_n, 4 if _is_compact() else 6, "ModeLegendRow2")
+						leg_row2.alignment = BoxContainer.ALIGNMENT_CENTER
+						leg_row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					leg_row2.visible = true
+					var split_i: int = int(ceili(float(gsl_chips.size()) * 0.5))
+					for ci_m in range(split_i, gsl_chips.size()):
+						var mv_chip: HBoxContainer = gsl_chips[ci_m]
+						if mv_chip.get_parent() != leg_row2:
+							mv_chip.get_parent().remove_child(mv_chip)
+							leg_row2.add_child(mv_chip)
+					apply_row_budget.call(leg_row1, avail_leg_w)
+					apply_row_budget.call(leg_row2, avail_leg_w)
+				else:
+					apply_row_budget.call(leg_row1, avail_leg_w)
 				leg_sz = _mode_legend.get_combined_minimum_size()
 			var leg_w: float = clampf(leg_sz.x, 120.0, avail_leg_w)
 			var leg_h: float = maxf(24.0, leg_sz.y)
@@ -22038,10 +22101,12 @@ func _run_with_optional_divine_checkpoint(
 			"message": warn_msg,
 			"active_checkpoint": latest_cp.duplicate(true),
 		}
-		_toast_or_note(warn_msg)
-		if _toast_stack != null:
-			_toast_stack.push_toast({"text": warn_msg, "kind": "warning"})
-		if _god_drawer != null:
+		var drawer_vis: bool = _god_drawer != null and is_instance_valid(_god_drawer) and _god_drawer.visible
+		if not drawer_vis:
+			_toast_or_note(warn_msg)
+			if _toast_stack != null:
+				_toast_stack.push_toast({"text": warn_msg, "kind": "warning"})
+		if _god_drawer != null and is_instance_valid(_god_drawer):
 			_god_drawer.set_latest_checkpoint(latest_cp)
 			_god_drawer.set_checkpoint_cooldown_warning(warn_msg, latest_cp, min_iv)
 		next_job.call()

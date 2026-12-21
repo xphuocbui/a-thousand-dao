@@ -454,8 +454,8 @@ func test_observer_spotlight_strip_en_realm_formatting_and_no_vi_leak() -> void:
 	var expected_en := {
 		"p_sp_1": "Nascent Soul · Peak",
 		"p_sp_2": "Core Formation · Late",
-		"p_sp_3": "Foundation Establishment · Mid",
-		"p_sp_4": "Deity Transformation · Early",
+		"p_sp_3": "Foundation Est. · Mid",
+		"p_sp_4": "Deity Trans. · Early",
 	}
 	for pid in expected_en:
 		var sub_lbl: Label = strip.find_child("SpotlightSubtitle_" + pid, true, false) as Label
@@ -464,6 +464,22 @@ func test_observer_spotlight_strip_en_realm_formatting_and_no_vi_leak() -> void:
 		assert_eq(sub_lbl.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS, "subtitle uses ellipsis overrun")
 		for vi_tok in banned_vi:
 			assert_false(sub_lbl.text.contains(vi_tok), "EN spotlight subtitle must NEVER leak Vietnamese '%s' (got '%s')" % [vi_tok, sub_lbl.text])
+
+	# Full unabbreviated label remains available via compact_en = false (used in hover tooltips)
+	assert_eq(strip.format_realm_for_entry(entries[3], false), "Deity Transformation · Early", "unabbreviated EN label preserved for tooltip")
+
+	# Verify Deity Transformation · Peak fits cleanly inside the wide card subtitle width without clipping the stage suffix
+	var peak_entry := {"pid": "p_sp_peak", "name": "Thôi Khinh Hồng", "alive": true, "realm_index": 4, "stage": 3, "realm_label": "Hóa Thần Đại viên mãn", "place_name": "Cloud Summit"}
+	assert_eq(strip.format_realm_for_entry(peak_entry, true), "Deity Trans. · Peak", "Deity Transformation Peak compacts to Deity Trans. · Peak")
+	strip.refresh([entries[0], entries[1], entries[2], peak_entry], "p_sp_peak")
+	await get_tree().process_frame
+	var peak_sub: Label = strip.find_child("SpotlightSubtitle_p_sp_peak", true, false) as Label
+	assert_true(peak_sub != null, "peak subtitle label exists")
+	assert_eq(peak_sub.text, "Deity Trans. · Peak", "card subtitle renders 'Deity Trans. · Peak'")
+	var sub_font: Font = peak_sub.get_theme_font(&"font")
+	if sub_font != null:
+		var txt_w: float = sub_font.get_string_size(peak_sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		assert_true(txt_w <= 130.0, "Deity Trans. · Peak width (%.1f px) fits card subtitle slot cleanly" % txt_w)
 
 	# Switching locale to VI renders proper Vietnamese realm subtitles
 	loc.set_locale("vi")
@@ -923,7 +939,336 @@ func test_cycle5_hides_empty_active_goal_route_and_fixes_4gen_lineage_heading() 
 	assert_false(joined_vi.to_upper().contains("TAM ĐẠI"), "4-gen VI lineage heading must NOT say TAM ĐẠI (got: %s)" % joined_vi)
 	assert_true(joined_vi.contains("Gia Phả") or joined_vi.to_upper().contains("GIA PHẢ"), "VI lineage heading uses Gia Phả & Sư Đồ Truyền Thừa (got: %s)" % joined_vi)
 
-	# 3. observer_mode.json exposes major_catastrophes_only under story_filters
+	# 3. observer_mode.json exposes calm story auto-pause preset & story_filters
 	var obs_cfg: Dictionary = _make_gd().observer_mode()
+	var presets_d: Dictionary = obs_cfg.get("presets", {}) as Dictionary
+	var story_p: Dictionary = presets_d.get("story", {}) as Dictionary
+	var all_p: Dictionary = presets_d.get("everything", {}) as Dictionary
+	assert_false(bool(story_p.get("world_catastrophe_or_cycle", true)), "observer_mode.json presets.story sets world_catastrophe_or_cycle = false")
+	assert_true(bool(story_p.get("world_era_change", false)), "observer_mode.json presets.story keeps world_era_change = true")
+	assert_true(bool(all_p.get("world_catastrophe_or_cycle", false)), "observer_mode.json presets.everything keeps world_catastrophe_or_cycle = true")
 	var sf: Dictionary = obs_cfg.get("story_filters", {}) as Dictionary
 	assert_true(bool(sf.get("major_catastrophes_only", false)), "observer_mode.json sets story_filters.major_catastrophes_only = true")
+	assert_true(bool(sf.get("real_era_shifts_only", false)), "observer_mode.json sets story_filters.real_era_shifts_only = true")
+	assert_eq(int(sf.get("min_pause_gap_seasons", 0)), 4, "observer_mode.json sets story_filters.min_pause_gap_seasons = 4")
+
+
+func test_cycle6_all_9_named_realms_strictly_unique_colours_and_legend_entries_normal_and_cb() -> void:
+	for cb_on in [false, true]:
+		var mv: MapView = auto_free(_MapView.new())
+		mv._grid_size = Vector2i(220, 220)
+		mv.set_accessibility(false, cb_on)
+		add_child(mv)
+		var places_9 := {}
+		var legend_9 := []
+		for i in range(1, 10):
+			var sid: String = "sect_named_%d" % i
+			var is_gp: bool = i <= 6
+			var pk: String = "great_power" if is_gp else "sect_seat"
+			var lbl: String = ("#%d Great Sect %d" % [i, i]) if is_gp else ("Named Realm %d" % i)
+			places_9["pl_n_%d" % i] = {
+				"ref_id": sid,
+				"pin_kind": pk,
+				"score": maxf(0.1, float(10 - i) / 9.0),
+				"tint": Color("#4E7F2E"),
+				"label": lbl,
+				"tile": Vector2(20.0 + float((i - 1) % 3) * 80.0, 20.0 + float(int((i - 1) / 3)) * 80.0),
+			}
+			legend_9.append({
+				"id": sid,
+				"label": lbl,
+				"pin_kind": pk,
+				"color": Color("#4E7F2E"),
+				"cb_color": Color("#4E7F2E"),
+			})
+		mv.set_strategic_lens_data(MapView.MODE_SECT_REALMS, {"lens_id": "sect_realms", "places": places_9, "legend": legend_9})
+		var sect_cols: Dictionary = mv.get_sect_realm_colours()
+		var leg: Array = mv.get_strategic_lens_legend()
+		assert_eq(sect_cols.size(), 9, "all 9 named realms assigned colours (cb=%s)" % str(cb_on))
+		assert_eq(leg.size(), 9, "post-recolour legend retains all 9 named realms (cb=%s)" % str(cb_on))
+		var uniq_hex: Dictionary = {}
+		for i in range(1, 10):
+			var sid: String = "sect_named_%d" % i
+			assert_true(sect_cols.has(sid), "named realm %s present (cb=%s)" % [sid, str(cb_on)])
+			uniq_hex[(sect_cols[sid] as Color).to_html(false).to_upper()] = true
+		assert_eq(
+			uniq_hex.size(),
+			9,
+			"ALL 9 named realms receive 9 strictly unique colours (cb=%s, got %s)" % [str(cb_on), str(uniq_hex.keys())]
+		)
+		for raw_le in leg:
+			var le: Dictionary = raw_le as Dictionary
+			var lsid: String = str(le.get("id", ""))
+			assert_true(
+				(le["color"] as Color).is_equal_approx(sect_cols[lsid] as Color),
+				"legend swatch synced 1:1 with territory colour for %s (cb=%s)" % [lsid, str(cb_on)]
+			)
+
+	# Verify MapScreen bottom legend renders ALL 9 named realms cleanly at 1080p and 720p (even with drawer open)
+	var s: GameSession = _make_observer_session(6601)
+	var ms: Control = auto_free(_MapScreenScene.instantiate() as Control)
+	ms._args = PackedStringArray(["--ratings-off", "--locale=en"])
+	ms.gd = _make_gd()
+	ms.session = s
+	ms.open_title_on_boot = false
+	add_child(ms)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var p9_dto := {"lens_id": "sect_realms", "places": {}, "legend": []}
+	var names_9 := [
+		"#1 Thiên Xu Tông", "#2 Băng Tâm Các", "#3 Lạc Hà Tông",
+		"#4 Tùng Đào Cung", "#5 Thính Vũ Lâu", "#6 Phượng Minh Cung",
+		"Thanh Vân Phái", "Thúy Vi Tông", "Cửu Thiều Cung",
+	]
+	for i in 9:
+		var sid9: String = "s_c6_%d" % i
+		var pk9: String = "great_power" if i < 6 else "sect_seat"
+		(p9_dto["places"] as Dictionary)["pl_c6_%d" % i] = {
+			"ref_id": sid9,
+			"pin_kind": pk9,
+			"score": float(9 - i) / 9.0,
+			"tint": Color("#4A6B3E"),
+			"label": names_9[i],
+			"tile": Vector2(15.0 + float(i % 3) * 50.0, 15.0 + float(int(i / 3)) * 35.0),
+		}
+		(p9_dto["legend"] as Array).append({
+			"id": sid9,
+			"label": names_9[i],
+			"pin_kind": pk9,
+			"color": Color("#4A6B3E"),
+			"cb_color": Color("#4A6B3E"),
+		})
+	ms._map._grid_size = Vector2i(160, 120)
+	ms._map.set_strategic_lens_data(MapView.MODE_SECT_REALMS, p9_dto)
+	ms._last_grand_sim_lens_legend = ms._map.get_strategic_lens_legend()
+
+	for vp in [Vector2(1920.0, 1080.0), Vector2(1280.0, 720.0)]:
+		ms.size = vp
+		ms._observer_drawer_open = (vp.x < 1600.0)
+		ms._update_mode_legend(MapView.MODE_SECT_REALMS)
+		ms._layout_bottom_toolbar()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_true(ms._mode_legend.visible, "9-realm bottom legend visible at %s" % str(vp))
+		var lbls9: Array = ms._mode_legend.find_children("LegendLabel_*", "Label", true, false)
+		assert_eq(lbls9.size(), 9, "ALL 9 named realms rendered in bottom legend at %s" % str(vp))
+		for raw_l9 in lbls9:
+			var cl9: Label = raw_l9 as Label
+			assert_true(cl9.visible, "%s visible at %s" % [cl9.name, str(vp)])
+			assert_true(cl9.size.x >= 20.0, "%s width %.1f >= 20 px at %s" % [cl9.name, cl9.size.x, str(vp)])
+
+	if ms.turn != null:
+		ms.turn.stop_observer()
+		ms.turn.cancel_and_join()
+	ms._reap_shutdown_jobs(true)
+
+
+func test_cycle6_character_window_header_resolves_painted_portrait_and_syncs_window_host() -> void:
+	var loc := Loc.new()
+	loc.set_locale("en")
+	var host: WindowHost = auto_free(WindowHost.new())
+	var cw: CharacterWindow = auto_free(_CharacterWindow.new())
+	cw.loc = loc
+	cw.observer_mode = true
+	cw.sandbox_mode = true
+	host.set_loc(loc)
+	host.register(cw)
+	add_child(host)
+
+	var bio_dto := {
+		"id": "p_c6_portrait_1",
+		"name": "Đàm Tùng Lại",
+		"alive": true,
+		"is_player": false,
+		"sex": "m",
+		"realm_index": 3,
+		"realm_label": "Nascent Soul · Peak",
+		"age": 340.0,
+		"lifespan": 500.0,
+		"sect": "Thiên Xu Tông",
+	}
+	assert_true(host.open_view("character", bio_dto, "biography"), "WindowHost opened CharacterWindow")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var resolved_tex: Texture2D = cw.get_header_portrait_texture()
+	assert_true(resolved_tex != null, "CharacterWindow header resolved a painted portrait texture from DTO (zero WorldDB)")
+	assert_true(resolved_tex != PlaceholderArt.texture(), "resolved portrait is real art, not PlaceholderArt")
+
+	var win_icon: TextureRect = host.find_child("WindowIcon", true, false) as TextureRect
+	assert_true(win_icon != null and win_icon.texture != null, "WindowHost title bar WindowIcon populated")
+	var generic_silhouette: Texture2D = UiSymbols.tex("win_character")
+	assert_true(
+		win_icon.texture != generic_silhouette,
+		"WindowHost title bar replaces generic win_character silhouette with subject's painted portrait"
+	)
+
+
+func test_cycle6_suppresses_duplicate_cooldown_toast_when_god_drawer_is_visible() -> void:
+	var s: GameSession = _make_observer_session(6602)
+	s.enable_sandbox_mode()
+	var ms: Control = auto_free(_MapScreenScene.instantiate() as Control)
+	ms._args = PackedStringArray(["--ratings-off", "--locale=en"])
+	ms.gd = _make_gd()
+	ms.session = s
+	ms.open_title_on_boot = false
+	add_child(ms)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# Seed a recent divine checkpoint so the next cinnabar op hits the 120s cooldown branch.
+	var now_u: int = int(Time.get_unix_time_from_system())
+	s.create_divine_checkpoint(ms._saves_dir(), "Drop Relic Lure", "drop_relic_lure", true, now_u - 5)
+	ms._open_god_drawer(_GodModeDrawer.TAB_RULES_FORGE, "", "")
+	await get_tree().process_frame
+	assert_true(ms._god_drawer.visible, "GodModeDrawer is open and visible")
+
+	var ran_cb: Array[bool] = [false]
+	var toasts_before: int = ms._toast_stack.get_child_count()
+	ms._run_with_optional_divine_checkpoint(true, false, "drop_relic_lure", func() -> void: ran_cb[0] = true)
+	await get_tree().process_frame
+
+	assert_true(ran_cb[0], "cooldown still lets follow-up decree run")
+	assert_eq(
+		ms._toast_stack.get_child_count(),
+		toasts_before,
+		"duplicate map-covering cooldown toast MUST be suppressed when GodModeDrawer is open"
+	)
+	var warn_banner: Control = ms._god_drawer.find_child("CheckpointCooldownWarnBanner", true, false) as Control
+	assert_true(warn_banner != null and warn_banner.visible, "GodModeDrawer amber cooldown banner IS shown cleanly")
+
+	# When GodModeDrawer is hidden, cooldown warning toast SHOULD still surface cleanly
+	ms._close_god_drawer()
+	await get_tree().process_frame
+	var ran_cb2: Array[bool] = [false]
+	ms._run_with_optional_divine_checkpoint(true, false, "drop_relic_lure", func() -> void: ran_cb2[0] = true)
+	await get_tree().process_frame
+	assert_true(ran_cb2[0], "follow-up runs when drawer is closed")
+	assert_true(ms._toast_stack.get_child_count() > toasts_before, "cooldown toast still displays when GodModeDrawer is hidden")
+
+	# Clean up test checkpoint slot
+	for raw_cp in s.list_divine_checkpoints():
+		if raw_cp is Dictionary:
+			var sn: String = str((raw_cp as Dictionary).get("slot_name", (raw_cp as Dictionary).get("slot", ""))).strip_edges()
+			if sn != "":
+				ms.delete_save_slot(ms._saves_dir(), sn)
+	if ms.turn != null:
+		ms.turn.stop_observer()
+		ms.turn.cancel_and_join()
+	ms._reap_shutdown_jobs(true)
+
+
+func test_cycle6_character_finder_unifies_bordered_drama_pills_for_active_arcs_and_clashes() -> void:
+	var loc := Loc.new()
+	loc.set_locale("en")
+	var cf: CharacterFinderWindow = auto_free(_CharacterFinderWindow.new())
+	cf.setup(loc)
+	cf.compact = false
+	add_child(cf)
+
+	cf.show_view({
+		"observer_mode": true,
+		"sandbox_mode": true,
+		"total_count": 3,
+		"total_pages": 1,
+		"page": 0,
+		"rows": [
+			{
+				"id": "p_cf_arc",
+				"name": "Mạc Tiểu Điện",
+				"alive": true,
+				"realm_index": 1,
+				"stage": 0,
+				"sect_id": "s_tvl",
+				"sect_name": "Thính Vũ Lâu",
+				"age": 32.0,
+				"lifespan": 200.0,
+				"active_arc_label": "Relic Scramble (3/4)",
+				"has_drama": true,
+				"memory_count": 2,
+			},
+			{
+				"id": "p_cf_clash",
+				"name": "Cổ Hồng Phiến",
+				"alive": true,
+				"realm_index": 1,
+				"stage": 3,
+				"sect_id": "s_pmc",
+				"sect_name": "Phượng Minh Cung",
+				"age": 35.0,
+				"lifespan": 200.0,
+				"drama_label": "Recent Clash",
+				"has_drama": true,
+				"memory_count": 3,
+			},
+			{
+				"id": "p_cf_none",
+				"name": "Lâm Thanh",
+				"alive": true,
+				"realm_index": 2,
+				"stage": 0,
+				"sect_id": "",
+				"sect_name": "",
+				"age": 48.0,
+				"lifespan": 500.0,
+				"has_drama": false,
+				"memory_count": 0,
+			},
+		],
+	}, "", false)
+	await get_tree().process_frame
+
+	var arc_row: Control = cf.find_child("FinderRow_p_cf_arc", true, false) as Control
+	var clash_row: Control = cf.find_child("FinderRow_p_cf_clash", true, false) as Control
+	var none_row: Control = cf.find_child("FinderRow_p_cf_none", true, false) as Control
+	assert_true(arc_row != null and clash_row != null and none_row != null, "all 3 finder rows rendered")
+	assert_true(arc_row.find_child("DramaPill", true, false) != null, "active arc row ('Relic Scramble (3/4)') gets bordered DramaPill")
+	assert_true(clash_row.find_child("DramaPill", true, false) != null, "secondary drama row ('Recent Clash') gets bordered DramaPill")
+	assert_true(none_row.find_child("DramaPill", true, false) == null, "quiet row without drama does NOT get DramaPill")
+
+
+func test_c6c_character_finder_actions_width_and_qi_condensation() -> void:
+	var loc := Loc.new()
+	loc.set_locale("en")
+	var cf: CharacterFinderWindow = auto_free(_CharacterFinderWindow.new())
+	cf.setup(loc)
+	cf.compact = false
+	add_child(cf)
+
+	assert_true(_CharacterFinderWindow.COL_W_ACTIONS_OBS >= 264.0, "Actions column widened >= 264 px to eliminate Watch/Locate/Intervene clipping")
+	cf.show_view({
+		"observer_mode": true,
+		"sandbox_mode": true,
+		"total_count": 1,
+		"total_pages": 1,
+		"page": 0,
+		"rows": [
+			{
+				"id": "p_qi_0",
+				"name": "Mạnh Tiểu Ca",
+				"alive": true,
+				"realm_index": 0,
+				"stage": 3,
+				"sect_id": "s_vhv",
+				"sect_name": "Vạn Hác Viện",
+				"age": 35.0,
+				"lifespan": 120.0,
+				"has_drama": false,
+				"memory_count": 4,
+			},
+		],
+	}, "", false)
+	await get_tree().process_frame
+
+	var row_q: Control = cf.find_child("FinderRow_p_qi_0", true, false) as Control
+	assert_true(row_q != null, "Qi Condensation row rendered")
+	var r_lbl: Label = row_q.find_child("RealmLabel", true, false) as Label
+	assert_true(r_lbl != null and r_lbl.text.contains("Qi Condensation"), "realm_0 displays 'Qi Condensation' (got: %s)" % (r_lbl.text if r_lbl else "null"))
+	assert_false(r_lbl.text.contains("Qi Refining"), "realm_0 no longer displays 'Qi Refining'")
+	var w_btn: Button = row_q.find_child("WatchBtn_p_qi_0", true, false) as Button
+	var l_btn: Button = row_q.find_child("LocateBtn_p_qi_0", true, false) as Button
+	var i_btn: Button = row_q.find_child("InterveneBtn_p_qi_0", true, false) as Button
+	assert_true(w_btn != null and w_btn.custom_minimum_size.x >= 80.0, "Watch button widened >= 80 px")
+	assert_true(l_btn != null and l_btn.custom_minimum_size.x >= 80.0, "Locate button widened >= 80 px")
+	assert_true(i_btn != null and i_btn.custom_minimum_size.x >= 96.0, "Intervene button widened >= 96 px")

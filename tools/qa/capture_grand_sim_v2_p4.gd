@@ -18,6 +18,7 @@ extends SceneTree
 ##  12b. `p4-12b-observer-spotlight-strip-y1380-en-1080p.png` — 1920x1080 EN Y1380+ ObserverSpotlightStrip unobstructed (3–4 watched cast, Z6 closed)
 ##  13. `p4-13-late-game-y1380-ruins-vi-1080p.png` — 1920x1080 VI Y1380+ organic Permanent Ruins & Ancestral Lineage Seats (`legacy_ruins`)
 ##  14. `p4-14-observer-new-game-preset-en-1080p.png` — 1920x1080 EN Observer New Game setup panel (`GameMenu`) with Storyteller Preset selector
+##  15. `p4-15-colorblind-titans-and-realms-en-1080p.png` — 1920x1080 EN Colour-Blind mode ON showing `Titans & Relics` with live Relic + Lure + Titan pins in CB palette (`#D55E00` / `#CC79A7` / `#E69F00` / `#56B4E9`)
 ##
 ## Usage:
 ##   "C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=1080 --locale=en
@@ -87,20 +88,20 @@ func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_uniqu
 	if check_gp_unique and ms._map != null:
 		var gp_hex_set: Dictionary = {}
 		for raw_ge in ms._map.get_strategic_lens_legend():
-			if gp_total_n >= 6:
+			if gp_total_n >= 9:
 				break
 			if not (raw_ge is Dictionary):
 				continue
 			var ge: Dictionary = raw_ge as Dictionary
 			var gpk: String = str(ge.get("pin_kind", "")).strip_edges()
-			if gpk == "great_power" or gp_total_n < 6:
+			if gpk == "great_power" or gpk == "sect_seat" or gp_total_n < 9:
 				var gcol: Color = ge.get("color", Color.TRANSPARENT) as Color
 				gp_hex_set[gcol.to_html(false).to_upper()] = true
 				gp_total_n += 1
 		gp_unique_n = gp_hex_set.size()
 		gp_colors_unique = gp_total_n > 0 and gp_unique_n == gp_total_n
 		if not gp_colors_unique:
-			printerr("P4_QA_ERR [%s] gp_colors_unique=false (%d/%d unique)" % [tag, gp_unique_n, gp_total_n])
+			printerr("P4_QA_ERR [%s] named_realm_colors_unique=false (%d/%d unique)" % [tag, gp_unique_n, gp_total_n])
 
 	print(
 		"P4_QA_LEGEND [%s] vis_labels=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s gp_unique=%d/%d"
@@ -399,13 +400,102 @@ func _run() -> void:
 		_audit_legend_labels_and_gp_colors(ms, "p4-01", true)
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
 
-		# Shot 3: p4-03-titans-relics-en-1080p.png (titans_relics lens showing clustered Titans & Relics with +N badges)
+		# Shot 3: p4-03-titans-relics-en-1080p.png (titans_relics lens showing BOTH a Gold Forged Relic pin
+		# AND a live Cyan-Teal Relic Lure pin side-by-side matching the 4-way key!)
 		ms._set_province_mode("titans_relics", true)
-		await _frames(4)
+		await _frames(3)
+		var existing_tr_pins: Array = ms._map.get_strategic_lens_pins()
+		var has_visible_lure: bool = false
+		var high_prio_tiles: Array[Vector2] = []
+		var gold_relic_tiles: Array[Vector2] = []
+		var high_prio_places: Dictionary = {}
+		for trp in existing_tr_pins:
+			var tpk: String = str((trp as Dictionary).get("pin_kind", ""))
+			var tpl: String = str((trp as Dictionary).get("place_id", ""))
+			if tpk == "relic_lure":
+				has_visible_lure = true
+			if tpk in ["ht_titan", "relic", "legendary_relic"]:
+				high_prio_places[tpl] = true
+				if bool((trp as Dictionary).get("has_tile", false)):
+					var tv_i: Vector2i = (trp as Dictionary).get("tile", Vector2i(-1, -1)) as Vector2i
+					var tv2 := Vector2(float(tv_i.x), float(tv_i.y))
+					high_prio_tiles.append(tv2)
+					if tpk in ["relic", "legendary_relic"]:
+						gold_relic_tiles.append(tv2)
+		if not has_visible_lure:
+			# Drop a fresh active Relic Lure on a distinct place outside any higher-priority Titan/Relic
+			# cluster radius so BOTH a Gold Relic pin and a Cyan-Teal Relic Lure pin render visibly!
+			var best_lure_pl: String = ""
+			var best_lure_score: float = -1e9
+			for raw_kp_l in GameQuery.known_places(session):
+				if not (raw_kp_l is Dictionary):
+					continue
+				var kpd_l: Dictionary = raw_kp_l as Dictionary
+				var pid_l: String = str(kpd_l.get("id", "")).strip_edges()
+				if pid_l == "" or high_prio_places.has(pid_l):
+					continue
+				var tile_l_raw: Variant = kpd_l.get("tile", null)
+				var tv_l := Vector2(-1.0, -1.0)
+				if tile_l_raw is Vector2i:
+					tv_l = Vector2(float((tile_l_raw as Vector2i).x), float((tile_l_raw as Vector2i).y))
+				elif tile_l_raw is Array and (tile_l_raw as Array).size() >= 2:
+					tv_l = Vector2(float((tile_l_raw as Array)[0]), float((tile_l_raw as Array)[1]))
+				if tv_l.x < 0.0:
+					continue
+				var min_hi_d: float = 9999.0
+				for htv in high_prio_tiles:
+					min_hi_d = minf(min_hi_d, tv_l.distance_to(htv))
+				# Stay clearly outside cluster radius (~54 tiles) from HT Titans & Relics
+				if min_hi_d < 62.0:
+					continue
+				var pref_relic_d: float = 9999.0
+				for rtv in gold_relic_tiles:
+					pref_relic_d = minf(pref_relic_d, tv_l.distance_to(rtv))
+				# Prefer a spot ~75-150 tiles from a Gold Relic pin so both sit cleanly visible on the continent
+				var sc_l: float = minf(min_hi_d, 110.0) - absf(pref_relic_d - 95.0) * 0.35
+				if sc_l > best_lure_score:
+					best_lure_score = sc_l
+					best_lure_pl = pid_l
+			if best_lure_pl != "":
+				var drop_lure_r: Dictionary = session.god_mode_op("drop_relic_lure", {"place_id": best_lure_pl, "tier": 3, "element": "thuy"})
+				print("P4_QA_INFO p4-03 dropped active Relic Lure at %s ok=%s" % [best_lure_pl, str(drop_lure_r.get("ok", false))])
+				QueryGrandSim.clear_caches(session)
+				ms._set_province_mode("titans_relics", true)
+				await _frames(4)
+		var tr_pins_final: Array = ms._map.get_strategic_lens_pins()
+		var tr_counts := {"ht_titan": 0, "na_titan": 0, "relic": 0, "relic_lure": 0}
+		for trp2 in tr_pins_final:
+			var pk2: String = str((trp2 as Dictionary).get("pin_kind", ""))
+			if pk2 == "legendary_relic":
+				pk2 = "relic"
+			if tr_counts.has(pk2):
+				tr_counts[pk2] = int(tr_counts[pk2]) + 1
 		var tr_clusters: int = ms._map.get_strategic_lens_cluster_count() if ms._map.has_method(&"get_strategic_lens_cluster_count") else -1
-		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d" % [ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters])
+		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d kinds=%s" % [
+			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters, str(tr_counts)
+		])
 		_audit_legend_labels_and_gp_colors(ms, "p4-03", false)
 		await _save_shot("p4-03-titans-relics-en-1080p.png")
+
+		# Shot 15: p4-15-colorblind-titans-and-realms-en-1080p.png (Colour-blind mode ON showing live Titans & Relics
+		# with Gold/Amber Relic + Sky-Blue Relic Lure + Vermilion/Purple Titans in Okabe-Ito CB palette!)
+		ms._apply_accessibility(false, true)
+		QueryGrandSim.clear_caches(session)
+		ms._set_province_mode("titans_relics", true)
+		await _frames(6)
+		var cb_leg_hexes: Array[String] = []
+		for raw_cbl in ms._map.get_strategic_lens_legend():
+			if raw_cbl is Dictionary:
+				var cbc: Color = (raw_cbl as Dictionary).get("color", Color.TRANSPARENT) as Color
+				cb_leg_hexes.append("%s=#%s" % [str((raw_cbl as Dictionary).get("id", "")), cbc.to_html(false).to_upper()])
+		print("P4_QA_INFO p4-15 colorblind=%s active_lens=%s pins=%d cb_legend=%s" % [
+			str(ms._map.is_colourblind()), ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), str(cb_leg_hexes)
+		])
+		_audit_legend_labels_and_gp_colors(ms, "p4-15-cb", false)
+		await _save_shot("p4-15-colorblind-titans-and-realms-en-1080p.png")
+		ms._apply_accessibility(false, false)
+		QueryGrandSim.clear_caches(session)
+		await _frames(3)
 
 		# Shot 5: p4-05-character-finder-en-1080p.png ("Rising Fastest" sort + Trait & Active Drama filters!)
 		ms._set_province_mode("sect_realms", true)

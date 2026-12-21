@@ -298,6 +298,7 @@ var _bio_v2_cached_data: Dictionary = {}
 var _bio_lineage_filter_mode: String = "all"
 var _watched_override: Dictionary = {}  # pid -> bool
 var _observer_busy: bool = false
+var _header_portrait_tex: Texture2D = null
 
 
 func _exit_tree() -> void:
@@ -1229,6 +1230,7 @@ func reset_session() -> void:
 	_bio_cached_data.clear()
 	_watched_override.clear()
 	_observer_busy = false
+	_header_portrait_tex = null
 	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
 
@@ -2951,6 +2953,8 @@ func step_tab(dir: int) -> void:
 
 
 func _build_header(v: Dictionary) -> void:
+	_header_portrait_tex = resolve_header_portrait_texture(v)
+	call_deferred(&"sync_host_title_portrait")
 	var who_name: String = str(v.get("name", ""))
 	var nums: HBoxContainer = _UI.header_meta_bar(header, &"paper")
 	nums.name = "HeaderMeta"
@@ -3014,6 +3018,126 @@ func _build_header(v: Dictionary) -> void:
 		var ss_badge: PanelContainer = _social_status_badge(ss, compact, colourblind)
 		nums.add_child(ss_badge)
 	header.accessibility_name = _t("ui.char.character_sheet") + ((", " + who_name) if who_name != "" else "")
+
+
+static func _normalize_portrait_sex(raw_sex: String) -> String:
+	var low: String = raw_sex.strip_edges().to_lower()
+	if low in ["f", "female", "nu", "nữ", "woman", "girl"]:
+		return "f"
+	return "m"
+
+
+## Resolves the subject's painted portrait texture via [method PortraitPicker.texture_for] from the
+## pure-peek sheet / biography DTOs (`portrait`, `portrait_fields`, `person`, or `lineage_tree.subject`
+## sex/realm/role/age metadata — zero `WorldDB` access per `ADR-0006`).
+func resolve_header_portrait_texture(v: Dictionary = {}) -> Texture2D:
+	var src: Dictionary = v if not v.is_empty() else view
+	if src.is_empty():
+		return null
+	var raw_p: Variant = src.get("portrait", null)
+	if raw_p is Texture2D:
+		return raw_p as Texture2D
+	if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+		var t_p: Texture2D = PortraitPicker.texture_for(raw_p as Dictionary)
+		if t_p != null:
+			return t_p
+	var raw_pf: Variant = src.get("portrait_fields", null)
+	if raw_pf is Dictionary and not (raw_pf as Dictionary).is_empty():
+		var t_pf: Texture2D = PortraitPicker.texture_for(raw_pf as Dictionary)
+		if t_pf != null:
+			return t_pf
+	var person_d: Dictionary = src.get("person", {}) as Dictionary if src.get("person") is Dictionary else {}
+	for pk in ["portrait", "portrait_fields"]:
+		var pv: Variant = person_d.get(pk, null)
+		if pv is Dictionary and not (pv as Dictionary).is_empty():
+			var t_pp: Texture2D = PortraitPicker.texture_for(pv as Dictionary)
+			if t_pp != null:
+				return t_pp
+	var subj_d: Dictionary = {}
+	var b2_v: Variant = _bio_v2_cached_data if not _bio_v2_cached_data.is_empty() else src.get("biography_v2", null)
+	if b2_v is Dictionary:
+		var lt_v: Variant = (b2_v as Dictionary).get("lineage_tree", null)
+		if lt_v is Dictionary and (lt_v as Dictionary).get("subject") is Dictionary:
+			subj_d = (lt_v as Dictionary)["subject"] as Dictionary
+			for sk in ["portrait_fields", "portrait"]:
+				var sv: Variant = subj_d.get(sk, null)
+				if sv is Dictionary and not (sv as Dictionary).is_empty():
+					var t_sp: Texture2D = PortraitPicker.texture_for(sv as Dictionary)
+					if t_sp != null:
+						return t_sp
+	var pid_s: String = str(src.get("id", person_d.get("id", subj_d.get("id", "")))).strip_edges()
+	var cast_s: String = str(src.get("cast", src.get("cast_key", subj_d.get("cast", subj_d.get("cast_key", ""))))).strip_edges()
+	var sex_raw: String = str(src.get("sex", src.get("gender", ""))).strip_edges()
+	if sex_raw == "" and raw_p is Dictionary:
+		sex_raw = str((raw_p as Dictionary).get("sex", "")).strip_edges()
+	if sex_raw == "":
+		sex_raw = str(person_d.get("sex", person_d.get("gender", subj_d.get("sex", subj_d.get("gender", ""))))).strip_edges()
+	if pid_s == "" and cast_s == "" and sex_raw == "":
+		return null
+	var r_idx: int = _resolve_realm_index(src)
+	if r_idx < 0:
+		r_idx = int(subj_d.get("realm_index", 0))
+	var age_v: float = float(src.get("age", subj_d.get("age", 28.0)))
+	var life_v: float = float(src.get("lifespan", 0.0))
+	var look_s: String = str(src.get("look", subj_d.get("look", ""))).strip_edges()
+	if look_s == "":
+		if life_v > 0.0 and age_v / life_v >= 0.92:
+			look_s = "elder"
+		elif age_v < 24.0:
+			look_s = "youth"
+		else:
+			look_s = "prime"
+	var role_s: String = str(src.get("role", src.get("rank", subj_d.get("role", "")))).strip_edges().to_lower()
+	var dress_s: String = str(src.get("dress", subj_d.get("dress", ""))).strip_edges()
+	if dress_s == "":
+		dress_s = "sect" if (str(src.get("sect", src.get("sect_name", subj_d.get("sect_id", "")))).strip_edges() != "" or role_s != "") else "loose"
+	var tier_s: String = str(src.get("tier", subj_d.get("tier", "high" if r_idx >= 2 else "low"))).strip_edges()
+	var query_d := {
+		"id": pid_s,
+		"cast": cast_s,
+		"sex": _normalize_portrait_sex(sex_raw),
+		"look": look_s,
+		"dress": dress_s,
+		"tier": tier_s,
+		"realm": maxi(0, r_idx),
+		"age": int(age_v),
+	}
+	var tex: Texture2D = PortraitPicker.texture_for(query_d)
+	if tex == null and cast_s != "":
+		query_d["cast"] = ""
+		tex = PortraitPicker.texture_for(query_d)
+	return tex
+
+
+## Returns the resolved painted portrait texture for the active CharacterWindow header, or null if unavailable.
+func get_header_portrait_texture() -> Texture2D:
+	if _header_portrait_tex == null and not view.is_empty():
+		_header_portrait_tex = resolve_header_portrait_texture(view)
+	return _header_portrait_tex
+
+
+## Synchronizes the parent [WindowHost] title-bar emblem (`WindowIcon`) with the subject's crisp
+## top-cropped painted portrait instead of the generic silhouette icon (only while this window is active).
+func sync_host_title_portrait() -> void:
+	if not is_inside_tree() or not visible:
+		return
+	var tex: Texture2D = get_header_portrait_texture()
+	if tex == null or tex == PlaceholderArt.texture():
+		return
+	var host: Node = get_parent()
+	while host != null and not (host is WindowHost):
+		host = host.get_parent()
+	if host == null or not (host is WindowHost):
+		return
+	var wh: WindowHost = host as WindowHost
+	if wh.current() != self:
+		return
+	var icon_tr: TextureRect = wh.find_child("WindowIcon", true, false) as TextureRect
+	var icon_frame: Control = wh.find_child("WindowIconFrame", true, false) as Control
+	if icon_tr != null:
+		icon_tr.texture = Illustrated.top_crop_square(tex)
+	if icon_frame != null:
+		icon_frame.visible = true
 
 
 func _resolve_social_status(v: Dictionary) -> Dictionary:

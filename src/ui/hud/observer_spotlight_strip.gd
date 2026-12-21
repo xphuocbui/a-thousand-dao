@@ -26,6 +26,13 @@ const _EN_REALM_NAMES: Array[String] = [
 	"Nascent Soul",
 	"Deity Transformation",
 ]
+const _EN_COMPACT_REALM_NAMES: Array[String] = [
+	"Qi Refining",
+	"Foundation Est.",
+	"Core Formation",
+	"Nascent Soul",
+	"Deity Trans.",
+]
 const _VI_REALM_NAMES: Array[String] = [
 	"Luyện Khí",
 	"Trúc Cơ",
@@ -278,8 +285,9 @@ static func _extract_layer_number(raw_label: String) -> int:
 
 
 ## Formats the localized realm + substage subtitle for a Spotlight cultivator DTO [param entry]
-## according to the active [Loc] locale (e.g. `"Nascent Soul · Peak"` in EN, `"Nguyên Anh Đại viên mãn"` in VI).
-func format_realm_for_entry(entry: Dictionary) -> String:
+## according to the active [Loc] locale (e.g. `"Nascent Soul · Peak"` or `"Deity Trans. · Peak"` in EN
+## compact cards when [param compact_en] is true, and `"Nguyên Anh Đại viên mãn"` in VI).
+func format_realm_for_entry(entry: Dictionary, compact_en: bool = true) -> String:
 	var raw_lbl: String = str(entry.get("realm_label", entry.get("realm", ""))).strip_edges()
 	var r_idx: int = UiSymbols.realm_index_of(entry, -1)
 	if r_idx < 0:
@@ -289,8 +297,17 @@ func format_realm_for_entry(entry: Dictionary) -> String:
 	var clamped_r: int = clampi(r_idx, 0, _EN_REALM_NAMES.size() - 1)
 	var l: Loc = _loc()
 	var is_vi: bool = l != null and l.active_locale().begins_with("vi")
-	var fb_realm: String = _VI_REALM_NAMES[clamped_r] if is_vi else _EN_REALM_NAMES[clamped_r]
-	var realm_name: String = _cf_realm_text("realm_%d" % clamped_r, fb_realm)
+	var is_pseudo: bool = l != null and l.active_locale() == Loc.PSEUDO_LOCALE
+	var fb_realm: String = (
+		_VI_REALM_NAMES[clamped_r]
+		if is_vi
+		else (_EN_COMPACT_REALM_NAMES[clamped_r] if compact_en else _EN_REALM_NAMES[clamped_r])
+	)
+	var realm_name: String = (
+		(l.pseudo_transform(_EN_COMPACT_REALM_NAMES[clamped_r]) if is_pseudo else _EN_COMPACT_REALM_NAMES[clamped_r])
+		if (compact_en and not is_vi and (clamped_r == 1 or clamped_r == 4))
+		else _cf_realm_text("realm_%d" % clamped_r, fb_realm)
+	)
 	var stage_idx: int = _infer_stage_index(entry, raw_lbl)
 	if stage_idx >= 0:
 		var clamped_s: int = clampi(stage_idx, 0, _EN_STAGE_NAMES.size() - 1)
@@ -476,7 +493,7 @@ func _build_ui() -> void:
 func _sync_compact_bounds() -> void:
 	var wide: bool = _is_wide_viewport()
 	var ms: Vector2 = get_combined_minimum_size()
-	var pref_max_w: float = 430.0 if wide else 240.0
+	var pref_max_w: float = 454.0 if wide else 248.0
 	var max_w: float = pref_max_w
 	if is_inside_tree():
 		var vw: float = get_viewport_rect().size.x
@@ -485,7 +502,7 @@ func _sync_compact_bounds() -> void:
 			var z4_left: float = floorf((vw - z4_pref_w) * 0.5)
 			var left_x: float = maxf(12.0, offset_left)
 			max_w = clampf(z4_left - 8.0 - left_x, 220.0, pref_max_w)
-	var min_w: float = (410.0 if _entries.size() >= 2 else 220.0) if wide else 232.0
+	var min_w: float = (432.0 if _entries.size() >= 2 else 226.0) if wide else 236.0
 	var target_w: float = clampf(maxf(ms.x, min_w), 220.0, max_w)
 	var target_h: float = maxf(34.0, ms.y)
 	if is_equal_approx(anchor_top, 1.0) and is_equal_approx(anchor_bottom, 1.0):
@@ -569,7 +586,7 @@ func _rebuild_cards() -> void:
 	_cards_grid.visible = (not _collapsed) and (not _entries.is_empty())
 	_empty_lbl.visible = (not _collapsed) and _entries.is_empty()
 
-	var card_min_sz: Vector2 = Vector2(195.0, 42.0) if _wide_layout else Vector2(220.0, 34.0)
+	var card_min_sz: Vector2 = Vector2(208.0, 42.0) if _wide_layout else Vector2(226.0, 34.0)
 	var med_px: float = 30.0 if _wide_layout else 24.0
 	var btn_px: float = 26.0 if _wide_layout else 24.0
 
@@ -580,7 +597,8 @@ func _rebuild_cards() -> void:
 		var is_followed: bool = (pid == _followed_pid)
 		var is_focused: bool = (pid == _focused_pid)
 		var realm_idx: int = UiSymbols.realm_index_of(e, -1)
-		var realm_txt: String = format_realm_for_entry(e)
+		var realm_txt: String = format_realm_for_entry(e, true)
+		var realm_full: String = format_realm_for_entry(e, false)
 		var place_id: String = str(e.get("place_id", e.get("location_id", ""))).strip_edges()
 		var place_name: String = str(e.get("place_name", e.get("location_name", ""))).strip_edges()
 		var activity: String = str(e.get("transit_label", e.get("activity", e.get("status", "")))).strip_edges()
@@ -633,7 +651,7 @@ func _rebuild_cards() -> void:
 			{
 				"id": "spotlight_select_" + pid,
 				"title": nm,
-				"fact": realm_txt if realm_txt != "" else (_t("ui.observer.fallen", {}, "Fallen") if not alive else ""),
+				"fact": realm_full if realm_full != "" else (_t("ui.observer.fallen", {}, "Fallen") if not alive else ""),
 				"summary": activity if activity != "" else place_name,
 			}
 		)
@@ -670,7 +688,7 @@ func _rebuild_cards() -> void:
 				{
 					"id": "spotlight_sub_" + pid,
 					"title": nm,
-					"fact": realm_txt,
+					"fact": realm_full,
 					"summary": sub_tip_summary,
 				}
 			)
@@ -683,7 +701,7 @@ func _rebuild_cards() -> void:
 				{
 					"id": "spotlight_sub_" + pid,
 					"title": nm,
-					"fact": realm_txt if realm_txt != "" else fallen_txt,
+					"fact": realm_full if realm_full != "" else fallen_txt,
 					"summary": sub_lbl.text,
 				}
 			)
