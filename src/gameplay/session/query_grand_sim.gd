@@ -1203,7 +1203,7 @@ static func _build_lens_sect_realms(
 			"cb_color": g_col,
 			"pin_kind": "great_power",
 		})
-	if legend.size() < 10:
+	if legend.size() < 9:
 		var extra_sids: Array[String] = []
 		for sid_e in place_counts_by_sect:
 			if not seen_leg.has(sid_e):
@@ -1216,7 +1216,7 @@ static func _build_lens_sect_realms(
 			return a < b
 		)
 		for esid in extra_sids:
-			if legend.size() >= 10:
+			if legend.size() >= 9:
 				break
 			var e_col: Color = sect_color_by_id.get(esid, _sect_color_for_id(esid)) as Color
 			legend.append({
@@ -1291,9 +1291,9 @@ static func _build_lens_live_dramas(
 		var stg: int = clampi(int(arc.get("stage", 1)), 1, 4)
 		var sc: float = clampf(float(stg) * 0.25, 0.25, 1.0)
 		var tint_c: Color = (
-			_lens_color("#C93B2B", "#D55E00", is_cb)
+			_lens_color("#7B3FA0", "#CC79A7", is_cb)
 			if stg >= 3
-			else _lens_color("#D48A1E", "#E69F00", is_cb)
+			else _lens_color("#9B59B6", "#CC79A7", is_cb)
 		)
 		var fam: String = str(arc.get("family", "")).strip_edges().to_lower()
 		var lbl: String = _format_arc_short_label({"family": fam, "stage": stg, "title": str(arc.get("title", ""))}, prose_bank, is_vi)
@@ -1322,7 +1322,7 @@ static func _build_lens_live_dramas(
 				continue
 			if not omniscient and not _place_visible_fast(places_tbl[hq_id] as Dictionary, hq_id, know, p_loc):
 				continue
-			_merge_lens_pin(places_out, hq_id, _lens_color("#84191B", "#D55E00", is_cb), 0.85, "war", wid, wlbl, 2)
+			_merge_lens_pin(places_out, hq_id, _lens_color("#C42B23", "#D55E00", is_cb), 0.85, "war", wid, wlbl, 2)
 
 	# 3. Active 2-Beat Personal Milestones (`agent.milestone`).
 	var living_src: Array = db.living_raw() if db.is_living_index_ready() else people_tbl.values()
@@ -1358,8 +1358,8 @@ static func _build_lens_live_dramas(
 				cache, provider, locale_code, "ui.map_lens.legend.active_arc", "Active Drama Arc", "Biến Cố Đang Diễn Ra"
 			),
 			"label_key": "ui.map_lens.legend.active_arc",
-			"color": _lens_color("#C93B2B", "#D55E00", is_cb),
-			"cb_color": Color("#D55E00"),
+			"color": _lens_color("#7B3FA0", "#CC79A7", is_cb),
+			"cb_color": Color("#CC79A7"),
 			"pin_kind": "arc",
 		},
 		{
@@ -1378,7 +1378,7 @@ static func _build_lens_live_dramas(
 				cache, provider, locale_code, "pin_war", "Active Sect War Front", "Chiến Tuyến Tông Môn"
 			),
 			"label_key": "pin_war",
-			"color": _lens_color("#84191B", "#D55E00", is_cb),
+			"color": _lens_color("#C42B23", "#D55E00", is_cb),
 			"cb_color": Color("#D55E00"),
 			"pin_kind": "war",
 		},
@@ -3652,7 +3652,9 @@ static func _localized_lineage_name(
 		var kind_s: String = str(ld.get("kind", "blood")).strip_edges().to_lower()
 		if kind_s == "su_mon":
 			return ("Đạo Thống %s" % founder_name) if is_vi else ("%s Dao Lineage" % founder_name)
-		return ("Gia Tộc %s" % founder_name) if is_vi else ("House of %s" % founder_name)
+		var surname: String = _DaoLineages.extract_surname(founder_name)
+		var house_tok: String = surname if surname != "" else founder_name
+		return ("Gia Tộc %s" % house_tok) if is_vi else ("House of %s" % house_tok)
 	return str(ld.get("id", ""))
 
 

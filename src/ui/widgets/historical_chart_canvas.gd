@@ -42,6 +42,16 @@ const OKABE_ITO_PALETTE: Array[Color] = [
 	Color("#8B5A2B"),
 ]
 
+## Strictly distinct per-realm colors for `pop_realms` (zero duplicate oranges / high contrast on parchment).
+const POP_REALM_SERIES_COLORS: Dictionary = {
+	"living_pop": Color("#2C3E50"),  # Deep Slate Ink
+	"realm_0": Color("#4C9A6A"),     # Qi Refining — Warm Sage-Jade
+	"realm_1": Color("#3B82C4"),     # Foundation — Cerulean Blue
+	"realm_2": Color("#D4A017"),     # Core Formation — Royal Gold
+	"realm_3": Color("#8E44AD"),     # Nascent Soul — Vivid Violet
+	"realm_4": Color("#C4451C"),     # Deity Transformation — Crimson
+}
+
 const PARCHMENT_BG := Color("#E3D4AE")
 const PARCHMENT_PLOT := Color("#EADDC0")
 const DOWNSAMPLE_BAND := Color("#C9B386", 0.42)
@@ -182,6 +192,14 @@ func get_series_labels() -> PackedStringArray:
 	var out := PackedStringArray()
 	for s in _series_cache:
 		out.append(str(s["label"]))
+	return out
+
+
+## Returns a map of plotted `series_id -> Color` (for tests and palette uniqueness checks).
+func get_series_colors() -> Dictionary:
+	var out: Dictionary = {}
+	for s in _series_cache:
+		out[str(s["id"])] = s["color"]
 	return out
 
 
@@ -411,11 +429,19 @@ func _rebuild_geometry() -> void:
 
 	var w: float = maxf(size.x, custom_minimum_size.x)
 	var h: float = maxf(size.y, custom_minimum_size.y)
-	var dual_axis: bool = _mode == MODE_ECONOMY_WARS or _mode == MODE_HIGH_REALMS
-	_y_axis_header = _gl("chart_axis_kd_na", "CF / NS (L)") if _mode == MODE_HIGH_REALMS else ""
-	_y2_axis_header = _gl("chart_axis_ht", "DT (R)") if _mode == MODE_HIGH_REALMS else ""
+	var dual_axis: bool = _mode == MODE_ECONOMY_WARS or _mode == MODE_HIGH_REALMS or _mode == MODE_POP_REALMS
+	var is_vi_now: bool = _active_locale_code().strip_edges().to_lower().begins_with("vi")
+	if _mode == MODE_HIGH_REALMS:
+		_y_axis_header = _gl("chart_axis_kd_na", "CF / NS (L)")
+		_y2_axis_header = _gl("chart_axis_ht", "DT (R)")
+	elif _mode == MODE_POP_REALMS:
+		_y_axis_header = _gl("chart_axis_pop_low", "Dân / LK / TC (T)" if is_vi_now else "Pop / QR / Fnd (L)")
+		_y2_axis_header = _gl("chart_axis_pop_high", "KĐ / NA / HT (P)" if is_vi_now else "CF / NS / DT (R)")
+	else:
+		_y_axis_header = ""
+		_y2_axis_header = ""
 	var pad_left: float = 54.0
-	var pad_right: float = 48.0 if dual_axis else 18.0
+	var pad_right: float = 54.0 if _mode == MODE_POP_REALMS else (48.0 if dual_axis else 18.0)
 	var pad_top: float = 22.0
 	var legend_h: float = 46.0
 	var x_axis_h: float = 22.0
@@ -437,7 +463,15 @@ func _rebuild_geometry() -> void:
 	else:
 		_y_axis_header_end_x = 0.0
 		_top_note_x = _plot_rect.position.x + 2.0
-	_top_note_max_w = maxf(40.0, _plot_rect.end.x - _top_note_x - 6.0)
+	var y2_hdr_w: float = 0.0
+	if _y2_axis_header != "":
+		y2_hdr_w = (
+			hdr_font.get_string_size(_y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x
+			if hdr_font != null
+			else float(_y2_axis_header.length()) * 5.6
+		)
+	var top_note_right_bound: float = minf(_plot_rect.end.x - 6.0, w - y2_hdr_w - 14.0) if y2_hdr_w > 0.0 else (_plot_rect.end.x - 6.0)
+	_top_note_max_w = maxf(40.0, top_note_right_bound - _top_note_x)
 
 	if n <= 0:
 		_hover_idx = -1
@@ -674,13 +708,16 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 		var raw_pop: Array = Array(_annual_series.get("living_pop", []))
 		for i in n:
 			pop_vals[i] = float(raw_pop[i]) if i < raw_pop.size() else 0.0
+		var is_vi_pop: bool = _active_locale_code().strip_edges().to_lower().begins_with("vi")
+		var right_tag: String = " (P)" if is_vi_pop else " (R)"
 		out.append({
 			"id": "living_pop",
 			"label": _gl("chart_series_living_pop", "Living Pop"),
-			"color": OKABE_ITO_PALETTE[0],
+			"color": POP_REALM_SERIES_COLORS["living_pop"] as Color,
 			"stroke_style": STROKE_SOLID,
 			"marker_kind": MARKER_CIRCLE,
 			"width": 2.4,
+			"right_axis": false,
 			"area_fill": true,
 			"values": pop_vals,
 		})
@@ -703,13 +740,17 @@ func _extract_series_for_mode(n: int) -> Array[Dictionary]:
 					r_vals[i] = float((row_v as Array)[r])
 				else:
 					r_vals[i] = 0.0
+			var is_upper: bool = r >= 2
+			var base_lbl: String = _gl(str(realm_keys[r][0]), str(realm_keys[r][1]))
+			var r_id: String = "realm_%d" % r
 			out.append({
-				"id": "realm_%d" % r,
-				"label": _gl(str(realm_keys[r][0]), str(realm_keys[r][1])),
-				"color": OKABE_ITO_PALETTE[(r + 1) % OKABE_ITO_PALETTE.size()],
+				"id": r_id,
+				"label": (base_lbl + right_tag) if is_upper else base_lbl,
+				"color": POP_REALM_SERIES_COLORS[r_id] as Color,
 				"stroke_style": strokes[r],
 				"marker_kind": markers[r],
-				"width": 1.9,
+				"width": 2.1 if is_upper else 1.9,
+				"right_axis": is_upper,
 				"area_fill": false,
 				"values": r_vals,
 			})
@@ -1012,7 +1053,14 @@ func _draw() -> void:
 		if _y_axis_header != "":
 			draw_string(font, Vector2(4.0, 14.0), _y_axis_header, HORIZONTAL_ALIGNMENT_LEFT, _y_axis_header_end_x - 2.0, 9, AXIS_INK)
 		if _y2_axis_header != "":
-			draw_string(font, Vector2(_plot_rect.end.x + 4.0, 14.0), _y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, 44.0, 9, OKABE_ITO_PALETTE[1])
+			var y2_col: Color = (
+				(POP_REALM_SERIES_COLORS["realm_4"] as Color)
+				if _mode == MODE_POP_REALMS
+				else OKABE_ITO_PALETTE[1]
+			)
+			var y2_w_meas: float = font.get_string_size(_y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x
+			var y2_x: float = minf(_plot_rect.end.x + 4.0, size.x - y2_w_meas - 4.0)
+			draw_string(font, Vector2(y2_x, 14.0), _y2_axis_header, HORIZONTAL_ALIGNMENT_LEFT, size.x - y2_x - 2.0, 9, y2_col)
 		var top_note: String = _downsample_caption if _has_downsampled else _hover_hint_caption
 		draw_string(
 			font,

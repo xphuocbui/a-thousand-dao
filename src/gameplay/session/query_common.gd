@@ -341,6 +341,10 @@ const SOCIAL_STATUS_DEFAULTS := {
 		"title": "Vowed Widow",
 		"summary": "Keeps a solemn vow of devotion to a late Dao Companion.",
 	},
+	"vowed_widower": {
+		"title": "Vowed Widower",
+		"summary": "Keeps a solemn vow of devotion to a late Dao Companion.",
+	},
 	"vowed": {
 		"title": "Vowed Celibate",
 		"summary": "Bound by monastic or sect vows of celibacy.",
@@ -508,6 +512,7 @@ static func effective_marital_status(world: Variant, person_id: String) -> Dicti
 		var late_rec: Dictionary = _peek_person_from_world(world, raw_late)
 		if not late_rec.is_empty():
 			late_name = str(late_rec.get("name", raw_late))
+	var sex_s: String = str(p.get("sex", p.get("gender", ""))).strip_edges().to_lower()
 	if spouse_id != "":
 		return {
 			"status": "married",
@@ -515,21 +520,23 @@ static func effective_marital_status(world: Variant, person_id: String) -> Dicti
 			"spouse_id": spouse_id,
 			"spouse_name": spouse_name,
 			"late_spouse_name": late_name,
+			"sex": sex_s,
 		}
 	var raw_st: String = str(p.get("marital_status", "single")).strip_edges().to_lower()
 	if raw_st == "widowed":
 		raw_st = "widowed_open"
 	if raw_st == "" or raw_st == "single":
-		return {"status": "single", "key": "", "spouse_id": "", "spouse_name": "", "late_spouse_name": late_name}
-	if raw_st in ["married", "vowed_widow", "vowed", "solitary", "widowed_open"]:
+		return {"status": "single", "key": "", "spouse_id": "", "spouse_name": "", "late_spouse_name": late_name, "sex": sex_s}
+	if raw_st in ["married", "vowed_widow", "vowed_widower", "vowed", "solitary", "widowed_open"]:
 		return {
 			"status": raw_st,
 			"key": raw_st,
 			"spouse_id": "",
 			"spouse_name": "",
 			"late_spouse_name": late_name,
+			"sex": sex_s,
 		}
-	return {"status": "single", "key": "", "spouse_id": "", "spouse_name": "", "late_spouse_name": late_name}
+	return {"status": "single", "key": "", "spouse_id": "", "spouse_name": "", "late_spouse_name": late_name, "sex": sex_s}
 
 
 ## Formats a raw social-status metadata Dictionary (from [method effective_marital_status] or a view
@@ -543,7 +550,7 @@ static func format_social_status(info: Dictionary, loc: Object = null) -> Dictio
 		var st: String = str(out.get("status", "single")).strip_edges().to_lower()
 		if st == "married":
 			key = "married_of" if str(out.get("spouse_name", "")).strip_edges() != "" else "married"
-		elif st in ["vowed_widow", "vowed", "solitary", "widowed_open"]:
+		elif st in ["vowed_widow", "vowed_widower", "vowed", "solitary", "widowed_open"]:
 			key = st
 		elif st == "widowed":
 			key = "widowed_open"
@@ -552,6 +559,10 @@ static func format_social_status(info: Dictionary, loc: Object = null) -> Dictio
 		out["label"] = ""
 		out["summary"] = ""
 		return out
+	var sex_s: String = str(out.get("sex", out.get("gender", ""))).strip_edges().to_lower()
+	var is_male: bool = sex_s == "m" or sex_s == "male"
+	if key == "vowed_widow" and is_male:
+		key = "vowed_widower"
 	var sp_name: String = str(out.get("spouse_name", "")).strip_edges()
 	var defaults: Dictionary = SOCIAL_STATUS_DEFAULTS[key]
 	var tpl_title: String = ""
@@ -560,6 +571,12 @@ static func format_social_status(info: Dictionary, loc: Object = null) -> Dictio
 	if l_prov != null and l_prov.has_method(&"resolve_optional_data"):
 		tpl_title = str(l_prov.call(&"resolve_optional_data", "ui_terms", "social_status." + key, "title"))
 		tpl_summary = str(l_prov.call(&"resolve_optional_data", "ui_terms", "social_status." + key, "summary"))
+		if key == "vowed_widower" and tpl_title == "":
+			var base_title: String = str(l_prov.call(&"resolve_optional_data", "ui_terms", "social_status.vowed_widow", "title"))
+			if base_title != "":
+				tpl_title = base_title.replace("Vowed Widow", "Vowed Widower")
+		if key == "vowed_widower" and tpl_summary == "":
+			tpl_summary = str(l_prov.call(&"resolve_optional_data", "ui_terms", "social_status.vowed_widow", "summary"))
 	if tpl_title == "":
 		tpl_title = str(defaults.get("title", ""))
 	if tpl_summary == "":

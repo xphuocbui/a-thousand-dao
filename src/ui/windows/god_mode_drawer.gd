@@ -34,6 +34,8 @@ signal rollback_checkpoint_slot_requested(slot: int)
 ## Emitted when the user requests picking an entity directly on the continent map
 ## (`"npc" | "place" | "province" | "tile_drop" | "sect"`).
 signal pick_on_map_requested(kind: String)
+## Emitted when the user clicks the compact Cancel button in the footer while map-click targeting is active.
+signal map_click_cancel_requested()
 ## Emitted when the user clicks `[Open Sheet]` to sync target from the currently open character sheet.
 signal pick_open_sheet_requested()
 ## Emitted when the user clicks `[Journal]` in the drawer header.
@@ -550,6 +552,8 @@ var _reply_panel: PanelContainer = null
 var _reply_ic: TextureRect = null
 var _reply_lbl: Label = null
 var _reply_view_btn: Button = null
+var _reply_cancel_target_btn: Button = null
+var _map_click_targeting_active: bool = false
 var _reply_link_kind: String = ""
 var _reply_link_id: String = ""
 var _live_polite: Label = null
@@ -1222,10 +1226,45 @@ func is_rollback_confirm_armed() -> bool:
 	return str(_armed_confirm.get("key", "")) == "rollback_checkpoint"
 
 
+## Toggles compact active state in the pinned footer when the top Z1a map-click targeting banner is visible,
+## preventing duplicate targeting instructions across the top banner and drawer footer.
+func set_map_click_target_active(active: bool) -> void:
+	_map_click_targeting_active = active
+	if active:
+		_reply_is_custom = true
+		_reply_is_error = false
+		_reply_link_kind = ""
+		_reply_link_id = ""
+		var is_vi_tgt: bool = _loc() != null and _loc().active_locale().strip_edges().to_lower().begins_with("vi")
+		if _reply_lbl != null:
+			_reply_lbl.text = _om(
+				"map_pick_active_short",
+				"text",
+				{},
+				"Đang chọn trên bản đồ" if is_vi_tgt else "Map targeting active"
+			)
+			_reply_lbl.add_theme_color_override(&"font_color", Illustrated.BRASS)
+		if _reply_ic != null:
+			_reply_ic.texture = _icon("badge_observer_eye")
+		if _reply_view_btn != null:
+			_reply_view_btn.visible = false
+		if _reply_cancel_target_btn != null:
+			_reply_cancel_target_btn.text = _t("ui.common.cancel", {}, "Hủy" if is_vi_tgt else "Cancel")
+			_reply_cancel_target_btn.visible = true
+	else:
+		if _reply_cancel_target_btn != null:
+			_reply_cancel_target_btn.visible = false
+		if _reply_ic != null:
+			_reply_ic.texture = _icon("badge_warn_brass") if _reply_is_error else _icon("seal_thien_dao")
+
+
 ## Updates the pinned Reply Strip footer, optional `[View]` link button, and AccessKit live announcement.
 func show_reply(
 	text: String, link_kind: String = "", link_id: String = "", is_error: bool = false
 ) -> void:
+	_map_click_targeting_active = false
+	if _reply_cancel_target_btn != null:
+		_reply_cancel_target_btn.visible = false
 	_reply_is_custom = true
 	_reply_is_error = is_error
 	if _busy:
@@ -1276,6 +1315,9 @@ func reset_session() -> void:
 	_selected_seed_id = ""
 	_reply_is_custom = false
 	_reply_is_error = false
+	_map_click_targeting_active = false
+	if _reply_cancel_target_btn != null:
+		_reply_cancel_target_btn.visible = false
 	_pre_busy_reply_saved = false
 	_pre_busy_reply_text = ""
 	_pre_busy_reply_is_error = false
@@ -2407,6 +2449,17 @@ func _build_shell() -> void:
 				open_entity_requested.emit(_reply_link_kind, _reply_link_id)
 	)
 	reply_row.add_child(_reply_view_btn)
+
+	_reply_cancel_target_btn = Button.new()
+	_reply_cancel_target_btn.name = "BtnReplyCancelTarget"
+	_reply_cancel_target_btn.text = _t("ui.common.cancel", {}, "Cancel")
+	_reply_cancel_target_btn.visible = false
+	_style_wood_action(_reply_cancel_target_btn, "", 68.0, 28.0, false)
+	_reply_cancel_target_btn.pressed.connect(
+		func() -> void:
+			map_click_cancel_requested.emit()
+	)
+	reply_row.add_child(_reply_cancel_target_btn)
 
 	# Off-layout AccessKit live regions
 	var live_host := Control.new()
@@ -3808,9 +3861,9 @@ func _build_tab_sculpt() -> void:
 			stones_prev_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 			return
 		stones_prev_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-		var before_lt: int = int(round(float(gp.get("before", cur_lt))))
-		var after_grant: int = int(round(float(gp.get("after", before_lt))))
-		var after_drain: int = int(round(float(dp.get("after", before_lt))))
+		var before_lt: int = int(floor(float(gp.get("before", cur_lt))))
+		var after_grant: int = int(floor(float(gp.get("after", before_lt))))
+		var after_drain: int = int(floor(float(dp.get("after", before_lt))))
 		stones_prev_lbl.text = _t(
 			"ui.god.stones_preview",
 			{

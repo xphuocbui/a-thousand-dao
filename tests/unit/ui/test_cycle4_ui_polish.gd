@@ -25,6 +25,9 @@ const _CharacterFinderWindow := preload("res://src/ui/windows/character_finder_w
 const _ObserverSpotlightStrip := preload("res://src/ui/hud/observer_spotlight_strip.gd")
 const _GameMenu := preload("res://src/ui/windows/game_menu.gd")
 const _LineageTreeCanvas := preload("res://src/ui/widgets/lineage_tree_canvas.gd")
+const _HistoricalChartCanvas := preload("res://src/ui/widgets/historical_chart_canvas.gd")
+const _QueryCommon := preload("res://src/gameplay/session/query_common.gd")
+const _QueryGrandSim := preload("res://src/gameplay/session/query_grand_sim.gd")
 
 static var _gd_cached: GameData = null
 
@@ -415,6 +418,7 @@ func test_adr0006_zero_worlddb_references_in_modified_ui_files() -> void:
 		"res://src/ui/windows/character_finder_window.gd",
 		"res://src/ui/windows/game_menu.gd",
 		"res://src/ui/widgets/lineage_tree_canvas.gd",
+		"res://src/ui/widgets/historical_chart_canvas.gd",
 	]
 	for p in ui_files:
 		var src: String = FileAccess.get_file_as_string(p)
@@ -1228,7 +1232,7 @@ func test_cycle6_character_finder_unifies_bordered_drama_pills_for_active_arcs_a
 	assert_true(none_row.find_child("DramaPill", true, false) == null, "quiet row without drama does NOT get DramaPill")
 
 
-func test_c6c_character_finder_actions_width_and_qi_condensation() -> void:
+func test_c6c_character_finder_actions_width_and_canonical_qi_refining() -> void:
 	var loc := Loc.new()
 	loc.set_locale("en")
 	var cf: CharacterFinderWindow = auto_free(_CharacterFinderWindow.new())
@@ -1262,13 +1266,227 @@ func test_c6c_character_finder_actions_width_and_qi_condensation() -> void:
 	await get_tree().process_frame
 
 	var row_q: Control = cf.find_child("FinderRow_p_qi_0", true, false) as Control
-	assert_true(row_q != null, "Qi Condensation row rendered")
+	assert_true(row_q != null, "Qi Refining row rendered")
 	var r_lbl: Label = row_q.find_child("RealmLabel", true, false) as Label
-	assert_true(r_lbl != null and r_lbl.text.contains("Qi Condensation"), "realm_0 displays 'Qi Condensation' (got: %s)" % (r_lbl.text if r_lbl else "null"))
-	assert_false(r_lbl.text.contains("Qi Refining"), "realm_0 no longer displays 'Qi Refining'")
+	assert_true(r_lbl != null and r_lbl.text.contains("Qi Refining"), "realm_0 displays canonical 'Qi Refining' (got: %s)" % (r_lbl.text if r_lbl else "null"))
+	assert_false(r_lbl.text.contains("Qi Condensation"), "realm_0 never displays drifted 'Qi Condensation'")
+	var cf_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/l10n/en/character_finder.json")) as Dictionary
+	var cf_recs: Dictionary = cf_json.get("records", {}) as Dictionary
+	assert_eq(str((cf_recs.get("realm_0", {}) as Dictionary).get("text", "")), "Qi Refining", "character_finder.json realm_0 == 'Qi Refining'")
+	assert_eq(str((cf_recs.get("realm_short_0", {}) as Dictionary).get("text", "")), "Qi Ref.", "character_finder.json realm_short_0 == 'Qi Ref.'")
 	var w_btn: Button = row_q.find_child("WatchBtn_p_qi_0", true, false) as Button
 	var l_btn: Button = row_q.find_child("LocateBtn_p_qi_0", true, false) as Button
 	var i_btn: Button = row_q.find_child("InterveneBtn_p_qi_0", true, false) as Button
 	assert_true(w_btn != null and w_btn.custom_minimum_size.x >= 80.0, "Watch button widened >= 80 px")
 	assert_true(l_btn != null and l_btn.custom_minimum_size.x >= 80.0, "Locate button widened >= 80 px")
 	assert_true(i_btn != null and i_btn.custom_minimum_size.x >= 96.0, "Intervene button widened >= 96 px")
+
+
+func test_cycle7_stable_sect_colours_across_rank_permutations_and_minor_sects_swatch() -> void:
+	for cb_on in [false, true]:
+		var mv: MapView = auto_free(_MapView.new())
+		mv._grid_size = Vector2i(220, 220)
+		mv.set_accessibility(false, cb_on)
+		add_child(mv)
+
+		var sect_ids_order_a := [
+			"s_thien_xu", "s_bang_tam", "s_lac_ha", "s_tung_dao", "s_thinh_vu",
+			"s_phuong_minh", "s_thanh_van", "s_thuy_vi", "s_cuu_thieu",
+		]
+		# Permuted ranks (e.g. Y1201 vs Y1380: s_thinh_vu drops #5 -> #2 -> #8)
+		var sect_ids_order_b := [
+			"s_cuu_thieu", "s_thinh_vu", "s_phuong_minh", "s_thanh_van", "s_bang_tam",
+			"s_thuy_vi", "s_thien_xu", "s_lac_ha", "s_tung_dao",
+		]
+
+		var build_dto := func(order_arr: Array) -> Dictionary:
+			var pl := {}
+			var lg := []
+			for i in order_arr.size():
+				var sid: String = str(order_arr[i])
+				var pk: String = "great_power" if i < 6 else "sect_seat"
+				var lbl: String = ("#%d %s" % [i + 1, sid]) if i < 6 else sid
+				pl["pl_%s" % sid] = {
+					"ref_id": sid, "pin_kind": pk, "score": float(order_arr.size() - i),
+					"tint": Color("#4A6B3E"), "label": lbl,
+					"tile": Vector2(20.0 + float(i % 3) * 70.0, 20.0 + float(int(i / 3)) * 60.0),
+				}
+				lg.append({"id": sid, "label": lbl, "pin_kind": pk, "color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E")})
+			# Add a 10th minor sect beyond the 9 named realms
+			pl["pl_minor_10"] = {
+				"ref_id": "s_minor_extra", "pin_kind": "", "score": 0.05,
+				"tint": Color("#4A6B3E"), "label": "Minor Extra", "tile": Vector2(180.0, 180.0),
+			}
+			return {"lens_id": "sect_realms", "places": pl, "legend": lg}
+
+		mv.set_strategic_lens_data(MapView.MODE_SECT_REALMS, build_dto.call(sect_ids_order_a))
+		var cols_a: Dictionary = mv.get_sect_realm_colours().duplicate()
+		mv.set_strategic_lens_data(MapView.MODE_SECT_REALMS, build_dto.call(sect_ids_order_b))
+		var cols_b: Dictionary = mv.get_sect_realm_colours().duplicate()
+
+		for sid in sect_ids_order_a:
+			assert_true(
+				(cols_a[sid] as Color).is_equal_approx(cols_b[sid] as Color),
+				"sect '%s' MUST keep identical colour across rank permutations (cb=%s: %s vs %s)"
+				% [sid, str(cb_on), (cols_a[sid] as Color).to_html(false), (cols_b[sid] as Color).to_html(false)]
+			)
+
+		# Minor sect #10 receives neutral muted slate-parchment tint (never duplicates a Great Power's hue)
+		var exp_minor: Color = _MapView._SECT_REALM_MINOR_COLOR_CB if cb_on else _MapView._SECT_REALM_MINOR_COLOR
+		assert_true(
+			(cols_b["s_minor_extra"] as Color).is_equal_approx(exp_minor),
+			"minor sect beyond 9 receives neutral slate-parchment tint (cb=%s)" % str(cb_on)
+		)
+
+
+func test_cycle7_zero_truncated_legend_labels_with_drawer_open_and_hide_zero_pin_keys() -> void:
+	var s: GameSession = _make_observer_session(6701)
+	var ms: Control = auto_free(_MapScreenScene.instantiate() as Control)
+	ms._args = PackedStringArray(["--ratings-off", "--locale=en"])
+	ms.gd = _make_gd()
+	ms.session = s
+	ms.open_title_on_boot = false
+	add_child(ms)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# 1. 9 long named realms + GodModeDrawer open at BOTH 1080p and 720p -> ZERO ellipsized / truncated legend labels!
+	var p9_dto := {"lens_id": "sect_realms", "places": {}, "legend": []}
+	var long_names := [
+		"#1 Thiên Xu Kiếm Tông", "#2 Băng Tâm Tiên Các", "#3 Lạc Hà Cổ Tông",
+		"#4 Phượng Minh Thần Cung", "#5 Thính Vũ Lâu Đài", "#6 Hàm Nguyệt Trang",
+		"Thanh Vân Đạo Phái", "Minh Long Thánh Cốc", "Cửu Thiều Huyền Cung",
+	]
+	for i in 9:
+		var sid9: String = "s_c7_%d" % i
+		var pk9: String = "great_power" if i < 6 else "sect_seat"
+		(p9_dto["places"] as Dictionary)["pl_c7_%d" % i] = {
+			"ref_id": sid9, "pin_kind": pk9, "score": float(9 - i) / 9.0,
+			"tint": Color("#4A6B3E"), "label": long_names[i],
+			"tile": Vector2(15.0 + float(i % 3) * 50.0, 15.0 + float(int(i / 3)) * 35.0),
+		}
+		(p9_dto["legend"] as Array).append({
+			"id": sid9, "label": long_names[i], "pin_kind": pk9,
+			"color": Color("#4A6B3E"), "cb_color": Color("#4A6B3E"),
+		})
+	ms._map._grid_size = Vector2i(160, 120)
+	ms._map.set_strategic_lens_data(MapView.MODE_SECT_REALMS, p9_dto)
+	ms._last_grand_sim_lens_legend = ms._map.get_strategic_lens_legend()
+
+	for vp in [Vector2(1920.0, 1080.0), Vector2(1280.0, 720.0)]:
+		ms.size = vp
+		ms._observer_drawer_open = true
+		ms._update_mode_legend(MapView.MODE_SECT_REALMS)
+		ms._layout_bottom_toolbar()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var lbls: Array = ms._mode_legend.find_children("LegendLabel_*", "Label", true, false)
+		assert_eq(lbls.size(), 9, "all 9 legend labels rendered with drawer open at %s" % str(vp))
+		for raw_l in lbls:
+			var cl: Label = raw_l as Label
+			assert_false(cl.clip_text, "legend label '%s' must NOT set clip_text at %s" % [cl.text, str(vp)])
+			var lfont: Font = cl.get_theme_font(&"font")
+			var lfsize: int = cl.get_theme_font_size(&"font_size")
+			var nat_w: float = lfont.get_string_size(cl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lfsize).x if lfont != null else 0.0
+			assert_true(
+				nat_w <= cl.size.x + 2.0,
+				"legend label '%s' untruncated (nat_w=%.1f <= size_x=%.1f) with drawer open at %s"
+				% [cl.text, nat_w, cl.size.x, str(vp)]
+			)
+
+	# 2. On pin lenses (titans_relics), omit any legend category with 0 active pins!
+	var tr_dto := {
+		"lens_id": "titans_relics",
+		"places": {
+			"pl_ht": {"ref_id": "p_ht", "pin_kind": "ht_titan", "score": 1.0, "tint": Color("#C4451C"), "label": "HT Titan", "tile": Vector2(40.0, 40.0)},
+			"pl_rel": {"ref_id": "it_rel", "pin_kind": "relic", "score": 0.65, "tint": Color("#D4A017"), "label": "Gold Relic", "tile": Vector2(100.0, 40.0)},
+		},
+		"legend": [
+			{"id": "ht_titan", "label": "Deity Transformation Titan", "pin_kind": "ht_titan", "color": Color("#C4451C")},
+			{"id": "na_titan", "label": "Nascent Soul", "pin_kind": "na_titan", "color": Color("#6E4898")},
+			{"id": "relic", "label": "Legendary Relic", "pin_kind": "relic", "color": Color("#D4A017")},
+			{"id": "relic_lure", "label": "Relic Lure", "pin_kind": "relic_lure", "color": Color("#0096A6")},
+		],
+	}
+	ms._map.set_strategic_lens_data(MapView.MODE_TITANS_RELICS, tr_dto)
+	ms._last_grand_sim_lens_legend = ms._map.get_strategic_lens_legend()
+	ms._update_mode_legend(MapView.MODE_TITANS_RELICS)
+	await get_tree().process_frame
+	var tr_lbls: Array = ms._mode_legend.find_children("LegendLabel_*", "Label", true, false)
+	assert_eq(tr_lbls.size(), 2, "titans_relics legend hides zero-pin categories (shows only ht_titan + relic)")
+
+	if ms.turn != null:
+		ms.turn.stop_observer()
+		ms.turn.cancel_and_join()
+	ms._reap_shutdown_jobs(true)
+
+
+func test_cycle7_vowed_widower_surname_house_fallback_and_distinct_pop_chart_colours() -> void:
+	# 1. QueryCommon: Male "Vowed Widower" vs Female "Vowed Widow"
+	var loc_en := Loc.new()
+	loc_en.set_locale("en")
+	var male_world := {
+		"people": {
+			"p_m": {"id": "p_m", "name": "Lâm Phong", "sex": "M", "marital_status": "vowed_widow"},
+			"p_m2": {"id": "p_m2", "name": "Trần Sơn", "gender": "male", "marital_status": "vowed_widow"},
+			"p_f": {"id": "p_f", "name": "Tô Linh", "sex": "F", "marital_status": "vowed_widow"},
+		},
+		"ties": [],
+	}
+	assert_eq(_QueryCommon.social_status_label(male_world, "p_m", loc_en), "Vowed Widower", "sex='M' renders 'Vowed Widower'")
+	assert_eq(_QueryCommon.social_status_label(male_world, "p_m2", loc_en), "Vowed Widower", "gender='male' renders 'Vowed Widower'")
+	assert_eq(_QueryCommon.social_status_label(male_world, "p_f", loc_en), "Vowed Widow", "sex='F' renders 'Vowed Widow'")
+
+	# 2. QueryGrandSim._localized_lineage_name uses {surname} for blood-lineage House fallback
+	var lin_blood := {"id": "lin_b1", "kind": "blood", "name": ""}
+	assert_eq(_QueryGrandSim._localized_lineage_name(lin_blood, "Lâm Thanh Phong", {}, false), "House of Lâm", "EN blood House uses founder surname")
+	assert_eq(_QueryGrandSim._localized_lineage_name(lin_blood, "Lâm Thanh Phong", {}, true), "Gia Tộc Lâm", "VI blood House uses founder surname")
+
+	# 3. HistoricalChartCanvas: strictly distinct non-duplicate realm colours & dual-axis pop_realms
+	var chart: HistoricalChartCanvas = auto_free(_HistoricalChartCanvas.new())
+	chart.size = Vector2(720.0, 300.0)
+	add_child(chart)
+	chart.set_ledger_data({
+		"annual_series": {
+			"years": [1201, 1210, 1220],
+			"resolution_years": [1, 1, 1],
+			"living_pop": [5000, 5200, 5400],
+			"realm_counts": [
+				[4100, 720, 150, 26, 4],
+				[4250, 760, 160, 26, 4],
+				[4400, 790, 175, 30, 5],
+			],
+		},
+	}, loc_en)
+	chart.set_mode(_HistoricalChartCanvas.MODE_POP_REALMS)
+	await get_tree().process_frame
+
+	var cols: Dictionary = chart.get_series_colors()
+	assert_eq(cols.size(), 6, "pop_realms plots all 6 series")
+	var uniq_hex: Dictionary = {}
+	for sk in cols:
+		uniq_hex[(cols[sk] as Color).to_html(false).to_upper()] = true
+	assert_eq(uniq_hex.size(), 6, "every series in pop_realms has a strictly unique colour (zero duplicate oranges)")
+	assert_true(bool(chart.get_series_y_span("realm_2").get("right_axis", false)), "Core Formation plots on right axis")
+	assert_true(bool(chart.get_series_y_span("realm_3").get("right_axis", false)), "Nascent Soul plots on right axis")
+	assert_true(bool(chart.get_series_y_span("realm_4").get("right_axis", false)), "Deity Transformation plots on right axis")
+	assert_false(bool(chart.get_series_y_span("realm_0").get("right_axis", true)), "Qi Refining plots on left axis")
+	assert_true(
+		float(chart.get_series_y_span("realm_2").get("peak_height_ratio", 0.0)) >= 0.45,
+		"Core Formation spans >= 45%% chart height on right axis (not squashed flat on X-axis)"
+	)
+
+	# 4. GodModeDrawer: compact targeting footer suppresses duplicate instruction & emits cancel
+	var drawer: GodModeDrawer = auto_free(_GodModeDrawer.new())
+	drawer.setup(null, loc_en)
+	add_child(drawer)
+	await get_tree().process_frame
+	drawer.set_map_click_target_active(true)
+	assert_true(drawer._reply_cancel_target_btn != null and drawer._reply_cancel_target_btn.visible, "footer shows compact Cancel button while map targeting is active")
+	assert_false(drawer._reply_lbl.text.contains("Relic Lure"), "footer suppresses redundant Relic Lure targeting sentence")
+	var cancelled := [false]
+	drawer.map_click_cancel_requested.connect(func() -> void: cancelled[0] = true)
+	drawer._reply_cancel_target_btn.pressed.emit()
+	assert_true(cancelled[0], "footer Cancel button emits map_click_cancel_requested")
+	drawer.set_map_click_target_active(false)
+	assert_false(drawer._reply_cancel_target_btn.visible, "Cancel button hides when targeting ends")

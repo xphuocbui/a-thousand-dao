@@ -19,6 +19,7 @@ extends SceneTree
 ##  13. `p4-13-late-game-y1380-ruins-vi-1080p.png` — 1920x1080 VI Y1380+ organic Permanent Ruins & Ancestral Lineage Seats (`legacy_ruins`)
 ##  14. `p4-14-observer-new-game-preset-en-1080p.png` — 1920x1080 EN Observer New Game setup panel (`GameMenu`) with Storyteller Preset selector
 ##  15. `p4-15-colorblind-titans-and-realms-en-1080p.png` — 1920x1080 EN Colour-Blind mode ON showing `Titans & Relics` with live Relic + Lure + Titan pins in CB palette (`#D55E00` / `#CC79A7` / `#E69F00` / `#56B4E9`)
+##  16. `p4-15b-colorblind-sect-realms-en-1080p.png` — 1920x1080 EN Colour-Blind mode ON showing `Sect Realms` lens in Okabe-Ito + Paul Tol high-contrast palette
 ##
 ## Usage:
 ##   "C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --windowed --resolution 1920x1080 --path . -s res://tools/qa/capture_grand_sim_v2_p4.gd -- --res=1080 --locale=en
@@ -64,6 +65,7 @@ func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_uniqu
 	var legend_vis: bool = ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree()
 	var vis_labels: int = 0
 	var collapsed_labels: int = 0
+	var truncated_labels: int = 0
 	var min_lbl_w: float = 9999.0
 	if legend_vis:
 		for nd_lbl in ms._mode_legend.find_children("LegendLabel_*", "Label", true, false):
@@ -72,15 +74,25 @@ func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_uniqu
 				continue
 			vis_labels += 1
 			min_lbl_w = minf(min_lbl_w, cl.size.x)
+			var lfont: Font = cl.get_theme_font(&"font")
+			var lfsize: int = cl.get_theme_font_size(&"font_size")
+			var nat_w: float = lfont.get_string_size(cl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lfsize).x if lfont != null else 0.0
+			var is_trunc: bool = cl.clip_text or (nat_w > cl.size.x + 2.0) or cl.text.ends_with("...") or cl.text.ends_with("…")
 			if cl.size.x < 20.0:
 				collapsed_labels += 1
 				printerr(
 					"P4_QA_ERR [%s] Collapsed legend label %s ('%s') width=%.1f < 20.0"
 					% [tag, cl.name, cl.text, cl.size.x]
 				)
-	var legend_labels_ok: bool = (not legend_vis) or (vis_labels > 0 and collapsed_labels == 0)
+			if is_trunc:
+				truncated_labels += 1
+				printerr(
+					"P4_QA_ERR [%s] Truncated legend label %s ('%s') natural_w=%.1f > size_x=%.1f (clip=%s)"
+					% [tag, cl.name, cl.text, nat_w, cl.size.x, str(cl.clip_text)]
+				)
+	var legend_labels_ok: bool = (not legend_vis) or (vis_labels > 0 and collapsed_labels == 0 and truncated_labels == 0)
 	if legend_vis and not legend_labels_ok:
-		printerr("P4_QA_ERR [%s] legend_labels_ok=false (vis=%d collapsed=%d)" % [tag, vis_labels, collapsed_labels])
+		printerr("P4_QA_ERR [%s] legend_labels_ok=false (vis=%d collapsed=%d truncated=%d)" % [tag, vis_labels, collapsed_labels, truncated_labels])
 
 	var gp_colors_unique: bool = true
 	var gp_unique_n: int = 0
@@ -94,6 +106,8 @@ func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_uniqu
 				continue
 			var ge: Dictionary = raw_ge as Dictionary
 			var gpk: String = str(ge.get("pin_kind", "")).strip_edges()
+			if gpk == "minor_sects" or str(ge.get("id", "")) == "minor_sects":
+				continue
 			if gpk == "great_power" or gpk == "sect_seat" or gp_total_n < 9:
 				var gcol: Color = ge.get("color", Color.TRANSPARENT) as Color
 				gp_hex_set[gcol.to_html(false).to_upper()] = true
@@ -104,10 +118,11 @@ func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_uniqu
 			printerr("P4_QA_ERR [%s] named_realm_colors_unique=false (%d/%d unique)" % [tag, gp_unique_n, gp_total_n])
 
 	print(
-		"P4_QA_LEGEND [%s] vis_labels=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s gp_unique=%d/%d"
+		"P4_QA_LEGEND [%s] vis_labels=%d truncated=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s gp_unique=%d/%d"
 		% [
 			tag,
 			vis_labels,
+			truncated_labels,
 			min_lbl_w if vis_labels > 0 else 0.0,
 			str(legend_labels_ok),
 			str(gp_colors_unique),
@@ -470,9 +485,17 @@ func _run() -> void:
 				pk2 = "relic"
 			if tr_counts.has(pk2):
 				tr_counts[pk2] = int(tr_counts[pk2]) + 1
+		var tr_all_4_ok: bool = (
+			int(tr_counts["ht_titan"]) > 0
+			and int(tr_counts["na_titan"]) > 0
+			and int(tr_counts["relic"]) > 0
+			and int(tr_counts["relic_lure"]) > 0
+		)
+		if not tr_all_4_ok:
+			printerr("P4_QA_ERR [p4-03] Titans & Relics missing >= 1 pin type: %s" % str(tr_counts))
 		var tr_clusters: int = ms._map.get_strategic_lens_cluster_count() if ms._map.has_method(&"get_strategic_lens_cluster_count") else -1
-		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d kinds=%s" % [
-			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters, str(tr_counts)
+		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d all_4_ok=%s kinds=%s" % [
+			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters, str(tr_all_4_ok), str(tr_counts)
 		])
 		_audit_legend_labels_and_gp_colors(ms, "p4-03", false)
 		await _save_shot("p4-03-titans-relics-en-1080p.png")
@@ -483,16 +506,46 @@ func _run() -> void:
 		QueryGrandSim.clear_caches(session)
 		ms._set_province_mode("titans_relics", true)
 		await _frames(6)
+		var cb_tr_counts := {"ht_titan": 0, "na_titan": 0, "relic": 0, "relic_lure": 0}
+		for cb_trp in ms._map.get_strategic_lens_pins():
+			var cb_pk: String = str((cb_trp as Dictionary).get("pin_kind", ""))
+			if cb_pk == "legendary_relic":
+				cb_pk = "relic"
+			if cb_tr_counts.has(cb_pk):
+				cb_tr_counts[cb_pk] = int(cb_tr_counts[cb_pk]) + 1
+		var cb_tr_all_4_ok: bool = (
+			int(cb_tr_counts["ht_titan"]) > 0
+			and int(cb_tr_counts["na_titan"]) > 0
+			and int(cb_tr_counts["relic"]) > 0
+			and int(cb_tr_counts["relic_lure"]) > 0
+		)
+		if not cb_tr_all_4_ok:
+			printerr("P4_QA_ERR [p4-15] Colour-blind Titans & Relics missing >= 1 pin type: %s" % str(cb_tr_counts))
 		var cb_leg_hexes: Array[String] = []
 		for raw_cbl in ms._map.get_strategic_lens_legend():
 			if raw_cbl is Dictionary:
 				var cbc: Color = (raw_cbl as Dictionary).get("color", Color.TRANSPARENT) as Color
 				cb_leg_hexes.append("%s=#%s" % [str((raw_cbl as Dictionary).get("id", "")), cbc.to_html(false).to_upper()])
-		print("P4_QA_INFO p4-15 colorblind=%s active_lens=%s pins=%d cb_legend=%s" % [
-			str(ms._map.is_colourblind()), ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), str(cb_leg_hexes)
+		print("P4_QA_INFO p4-15 colorblind=%s active_lens=%s pins=%d all_4_ok=%s kinds=%s cb_legend=%s" % [
+			str(ms._map.is_colourblind()), ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), str(cb_tr_all_4_ok), str(cb_tr_counts), str(cb_leg_hexes)
 		])
 		_audit_legend_labels_and_gp_colors(ms, "p4-15-cb", false)
 		await _save_shot("p4-15-colorblind-titans-and-realms-en-1080p.png")
+
+		# Shot 16: p4-15b-colorblind-sect-realms-en-1080p.png (Colour-blind mode ON on Sect Realms lens!)
+		ms._set_province_mode("sect_realms", true)
+		await _frames(6)
+		var cb_sr_hexes: Array[String] = []
+		for raw_cbsr in ms._map.get_strategic_lens_legend():
+			if raw_cbsr is Dictionary:
+				var cbsr_c: Color = (raw_cbsr as Dictionary).get("color", Color.TRANSPARENT) as Color
+				cb_sr_hexes.append("%s=#%s" % [str((raw_cbsr as Dictionary).get("id", "")), cbsr_c.to_html(false).to_upper()])
+		print("P4_QA_INFO p4-15b colorblind=%s active_lens=%s pins=%d cb_realms=%s" % [
+			str(ms._map.is_colourblind()), ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), str(cb_sr_hexes)
+		])
+		_audit_legend_labels_and_gp_colors(ms, "p4-15b-cb-realms", true)
+		await _save_shot("p4-15b-colorblind-sect-realms-en-1080p.png")
+
 		ms._apply_accessibility(false, false)
 		QueryGrandSim.clear_caches(session)
 		await _frames(3)

@@ -98,6 +98,7 @@ func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: Str
 	var swatch_mismatches: int = 0
 	var vis_labels: int = 0
 	var collapsed_labels: int = 0
+	var truncated_labels: int = 0
 	var min_lbl_w: float = 9999.0
 	var legend_vis: bool = ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree()
 	if ms._mode_legend != null and is_instance_valid(ms._mode_legend):
@@ -119,15 +120,25 @@ func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: Str
 					continue
 				vis_labels += 1
 				min_lbl_w = minf(min_lbl_w, cl.size.x)
+				var lfont: Font = cl.get_theme_font(&"font")
+				var lfsize: int = cl.get_theme_font_size(&"font_size")
+				var nat_w: float = lfont.get_string_size(cl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lfsize).x if lfont != null else 0.0
+				var is_trunc: bool = cl.clip_text or (nat_w > cl.size.x + 2.0) or cl.text.ends_with("...") or cl.text.ends_with("…")
 				if cl.size.x < 20.0:
 					collapsed_labels += 1
 					printerr(
 						"P3_QA_ERR [%s] Collapsed legend label %s ('%s') width=%.1f < 20.0"
 						% [tag, cl.name, cl.text, cl.size.x]
 					)
-	var legend_labels_ok: bool = (not legend_vis) or (vis_labels > 0 and collapsed_labels == 0)
+				if is_trunc:
+					truncated_labels += 1
+					printerr(
+						"P3_QA_ERR [%s] Truncated legend label %s ('%s') natural_w=%.1f > size_x=%.1f (clip=%s)"
+						% [tag, cl.name, cl.text, nat_w, cl.size.x, str(cl.clip_text)]
+					)
+	var legend_labels_ok: bool = (not legend_vis) or (vis_labels > 0 and collapsed_labels == 0 and truncated_labels == 0)
 	if legend_vis and not legend_labels_ok:
-		printerr("P3_QA_ERR [%s] legend_labels_ok=false (vis=%d collapsed=%d)" % [tag, vis_labels, collapsed_labels])
+		printerr("P3_QA_ERR [%s] legend_labels_ok=false (vis=%d collapsed=%d truncated=%d)" % [tag, vis_labels, collapsed_labels, truncated_labels])
 
 	var gp_hex_set: Dictionary = {}
 	var gp_count: int = 0
@@ -139,6 +150,8 @@ func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: Str
 			continue
 		var gd_e: Dictionary = raw_ge as Dictionary
 		var gpk: String = str(gd_e.get("pin_kind", "")).strip_edges()
+		if gpk == "minor_sects" or str(gd_e.get("id", "")) == "minor_sects":
+			continue
 		if gpk == "great_power" or gpk == "sect_seat" or (ms._map != null and ms._map.province_mode() == "sect_realms" and gp_count < 9):
 			var gcol: Color = gd_e.get("color", Color.TRANSPARENT) as Color
 			gp_hex_set[gcol.to_html(false).to_upper()] = true
@@ -151,12 +164,13 @@ func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: Str
 	var dr_r: Rect2 = drawer.get_global_rect() if (drawer != null and drawer.is_visible_in_tree()) else Rect2()
 	var drawer_overlap_x: float = maxf(0.0, leg_r.intersection(dr_r).size.x) if (leg_r.size.x > 0.0 and dr_r.size.x > 0.0) else 0.0
 	print(
-		"P3_QA_LEGEND [%s] swatches_checked=%d mismatches=%d vis_labels=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s leg_rect=%s drawer_overlap_x=%.1f"
+		"P3_QA_LEGEND [%s] swatches_checked=%d mismatches=%d vis_labels=%d truncated=%d min_lbl_w=%.1f legend_labels_ok=%s gp_colors_unique=%s leg_rect=%s drawer_overlap_x=%.1f"
 		% [
 			tag,
 			swatches_checked,
 			swatch_mismatches,
 			vis_labels,
+			truncated_labels,
 			min_lbl_w if vis_labels > 0 else 0.0,
 			str(legend_labels_ok),
 			str(gp_colors_unique),

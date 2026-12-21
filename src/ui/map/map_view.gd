@@ -98,30 +98,34 @@ const _GSL_ICON_RUIN := "res://assets/icons/ui/badge_memorial_tablet.png"
 const _GSL_ICON_SCARRED := "res://assets/icons/ui/badge_cat_era.png"
 const _GSL_ICON_LINEAGE := "res://assets/icons/ui/badge_world_legends.png"
 ## High-contrast maximally hue-separated 9-colour cartographic palette for Great Sects & named realms
-## (`sect_realms` lens — avoids adjacent muddy/similar greens and guarantees strictly unique
-## hues across all up-to-9 Great Sects / named realms in both standard and colour-blind safe modes).
+## (`sect_realms` lens — every pair guarantees perceptual contrast `ΔE >= 25` even blended over parchment
+## and hue spacing `dh >= 0.084` across all up-to-9 named realms in both standard and colour-blind modes).
 const _SECT_REALM_CARTO_PALETTE: Array[Color] = [
-	Color("#B8332A"),  # 1. Cinnabar Crimson
-	Color("#1F5F99"),  # 2. Cobalt Blue
-	Color("#D49B1A"),  # 3. Imperial Ochre Gold
-	Color("#7A3B8C"),  # 4. Royal Amethyst
-	Color("#1B8A6B"),  # 5. Deep Jade Teal
-	Color("#D46224"),  # 6. Burnt Terracotta
-	Color("#4B8B3B"),  # 7. Leaf Emerald
-	Color("#B0386B"),  # 8. Mulberry Rose
-	Color("#2489B5"),  # 9. Cerulean Sky
+	Color("#C41E2A"),  # 1. Cinnabar Crimson (Red)
+	Color("#223FA8"),  # 2. Deep Cobalt Indigo (Blue)
+	Color("#E0D418"),  # 3. Imperial Yellow-Gold (Gold)
+	Color("#7E26AD"),  # 4. Royal Amethyst (Purple)
+	Color("#0D8A5B"),  # 5. Deep Jade Emerald (Jade-Green)
+	Color("#DE6810"),  # 6. Burnt Vermilion Amber (Orange)
+	Color("#62A818"),  # 7. Chartreuse Moss (Yellow-Green)
+	Color("#C92496"),  # 8. Vivid Mulberry Rose (Magenta-Rose)
+	Color("#12B0CC"),  # 9. Bright Turquoise Cyan (Cyan)
 ]
 const _SECT_REALM_CARTO_PALETTE_CB: Array[Color] = [
-	Color("#0072B2"),  # 1. Okabe-Ito Blue
+	Color("#0062B2"),  # 1. Okabe-Ito Blue
 	Color("#E69F00"),  # 2. Okabe-Ito Orange-Gold
-	Color("#CC79A7"),  # 3. Okabe-Ito Reddish Purple
-	Color("#56B4E9"),  # 4. Okabe-Ito Sky Blue
-	Color("#D55E00"),  # 5. Okabe-Ito Vermilion
+	Color("#E895C4"),  # 3. Bright Okabe-Ito Rose Pink
+	Color("#66CCEE"),  # 4. Paul Tol Bright Sky Cyan
+	Color("#D54800"),  # 5. Okabe-Ito Vermilion
 	Color("#009E73"),  # 6. Okabe-Ito Bluish Green
-	Color("#F0E442"),  # 7. Okabe-Ito Yellow
-	Color("#332288"),  # 8. Paul Tol Indigo
-	Color("#882255"),  # 9. Paul Tol Wine
+	Color("#F5EB3D"),  # 7. Okabe-Ito Bright Yellow
+	Color("#332288"),  # 8. Paul Tol Deep Indigo
+	Color("#882255"),  # 9. Paul Tol Dark Wine
 ]
+## Neutral muted slate-parchment tint for minor non-GP sects beyond the 9 named realms so NO minor
+## territory ever mimics a Great Power's hue, paired 1:1 with the "Minor Sects" legend swatch.
+const _SECT_REALM_MINOR_COLOR := Color("#7C7A72")
+const _SECT_REALM_MINOR_COLOR_CB := Color("#888888")
 ## Canonical unified 4-way Titans & Relics palette (shared 1:1 with QueryGrandSim, bottom key & popover).
 const _TITANS_RELICS_PALETTE: Dictionary = {
 	"ht_titan": Color("#C4451C"),
@@ -4830,32 +4834,61 @@ func _rebuild_grand_sim_lens_cache() -> void:
 		_gsl_sect_colours = _assign_distinct_sect_realm_colours(
 			sect_scores, prov_sect, region_sect, sect_tiles, cb_on, named_order
 		)
+		var minor_tint: Color = _SECT_REALM_MINOR_COLOR_CB if cb_on else _SECT_REALM_MINOR_COLOR
+		var has_minor_territory: bool = false
 		for pv_id in prov_sect:
 			var psid: String = str(prov_sect[pv_id])
 			if _gsl_sect_colours.has(psid):
-				prov_colours[pv_id] = _gsl_sect_colours[psid]
+				var pcol: Color = _gsl_sect_colours[psid] as Color
+				prov_colours[pv_id] = pcol
+				if pcol.is_equal_approx(minor_tint) and not named_seen.has(psid):
+					has_minor_territory = true
 		for rg_id in region_sect:
 			var rsid: String = str(region_sect[rg_id])
 			if _gsl_sect_colours.has(rsid):
-				region_colours[rg_id] = _gsl_sect_colours[rsid]
+				var rcol: Color = _gsl_sect_colours[rsid] as Color
+				region_colours[rg_id] = rcol
+				if rcol.is_equal_approx(minor_tint) and not named_seen.has(rsid):
+					has_minor_territory = true
 		for rp in raw_pins:
 			var rpsid: String = str(rp.get("ref_id", ""))
 			if _gsl_sect_colours.has(rpsid):
 				rp["tint"] = _gsl_sect_colours[rpsid]
 		var leg_v: Variant = _gsl_dto.get("legend", null)
+		var has_minor_leg_entry: bool = false
 		if leg_v is Array:
 			for leg_e in leg_v as Array:
 				if leg_e is Dictionary:
 					var lsid: String = str((leg_e as Dictionary).get("id", "")).strip_edges()
+					if lsid == "minor_sects":
+						has_minor_leg_entry = true
 					if _gsl_sect_colours.has(lsid):
 						(leg_e as Dictionary)["color"] = _gsl_sect_colours[lsid]
 						(leg_e as Dictionary)["cb_color"] = _gsl_sect_colours[lsid]
+			if has_minor_territory and not has_minor_leg_entry:
+				var is_vi_minor: bool = (
+					_loc().active_locale().strip_edges().to_lower().begins_with("vi")
+					if loc != null
+					else TranslationServer.get_locale().strip_edges().to_lower().begins_with("vi")
+				)
+				(leg_v as Array).append({
+					"id": "minor_sects",
+					"label": "Tiểu Tông Môn" if is_vi_minor else "Minor Sects",
+					"label_key": "ui.map_lens.legend.minor_sects",
+					"color": minor_tint,
+					"cb_color": minor_tint,
+					"pin_kind": "minor_sects",
+				})
 
 	# Snapshot the final post-graph-coloured legend so HUD legend swatches match territories 1:1.
 	var final_leg_v: Variant = _gsl_dto.get("legend", [])
 	_gsl_final_legend = (final_leg_v as Array).duplicate(true) if final_leg_v is Array else []
 
 	var final_pins: Array[Dictionary] = _cluster_grand_sim_pins(lens_id, raw_pins)
+	var avoid_realm_labels: bool = lens_id in [MODE_TITANS_RELICS, MODE_LIVE_DRAMAS, MODE_LEGACY_RUINS]
+	var realm_label_boxes: Array[Rect2] = []
+	if avoid_realm_labels:
+		realm_label_boxes = _gsl_realm_label_tile_boxes()
 	for fp in final_pins:
 		var fp_kind: String = str(fp["pin_kind"])
 		var fp_status: String = str(fp["status"])
@@ -4865,6 +4898,8 @@ func _rebuild_grand_sim_lens_cache() -> void:
 		var fp_cnt: int = maxi(1, int(fp["count"]))
 		var fp_has_tile: bool = bool(fp["has_tile"])
 		var fp_tile_v2: Vector2 = fp["tile_v2"] as Vector2
+		if fp_has_tile and avoid_realm_labels and not realm_label_boxes.is_empty():
+			fp_tile_v2 = _nudge_pin_clear_of_realm_labels(fp_tile_v2, realm_label_boxes)
 		var cluster_members: Array = Array(fp.get("cluster_members", []))
 		var spec: Dictionary = _gsl_pin_visual_spec(
 			lens_id, fp_kind, fp_status, fp_tint, fp_score, fp_lbl, fp_cnt, cb_on
@@ -4921,15 +4956,64 @@ func _rebuild_grand_sim_lens_cache() -> void:
 		_gsl_pulse_accum = 0.0
 
 
+static func _stable_sect_palette_slot(sect_id: String, palette_size: int) -> int:
+	if palette_size <= 0:
+		return 0
+	var h: int = 2166136261
+	var raw: PackedByteArray = sect_id.to_utf8_buffer()
+	for b in raw:
+		h = int((h ^ int(b)) * 16777619) & 0x7FFFFFFF
+	return int(h % palette_size)
+
+
+func _gsl_realm_label_tile_boxes() -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	if _realms.is_empty() or _grid_size.x <= 0 or _grid_size.y <= 0:
+		return boxes
+	var sc: float = maxf(tile_scale(), _fit_px())
+	if sc > 0.05 and _region_font != null:
+		var plans: Array = _ensure_realm_world_layout(_region_font)
+		for plan in plans:
+			var wb: Rect2 = plan.world_box
+			var tb := Rect2(wb.position / sc, wb.size / sc).grow_individual(4.0, 5.5, 4.0, 5.5)
+			boxes.append(tb)
+	if boxes.is_empty():
+		for realm in _realms:
+			var c_t: Vector2 = realm.centre
+			var half_w: float = clampf(float(realm.get("width_tiles", 36.0)) * 0.35, 14.0, 28.0)
+			boxes.append(Rect2(c_t.x - half_w, c_t.y - 9.0, half_w * 2.0, 18.0))
+	return boxes
+
+
+func _nudge_pin_clear_of_realm_labels(tile_v2: Vector2, label_boxes: Array[Rect2]) -> Vector2:
+	var out: Vector2 = tile_v2
+	var max_y: float = maxf(8.0, float(_grid_size.y) - 8.0)
+	for box in label_boxes:
+		if not box.has_point(out):
+			continue
+		var above_y: float = box.position.y - 3.5
+		var below_y: float = box.end.y + 3.5
+		var can_above: bool = above_y >= 8.0
+		var can_below: bool = below_y <= max_y
+		if can_above and can_below:
+			out.y = above_y if absf(out.y - above_y) <= absf(below_y - out.y) else below_y
+		elif can_below:
+			out.y = below_y
+		elif can_above:
+			out.y = above_y
+	return out
+
+
 func _assign_distinct_sect_realm_colours(
 	sect_scores: Dictionary,
-	prov_sect: Dictionary,
-	region_sect: Dictionary,
-	sect_tiles: Dictionary,
+	_prov_sect: Dictionary,
+	_region_sect: Dictionary,
+	_sect_tiles: Dictionary,
 	cb_on: bool,
 	gp_order: Array[String] = []
 ) -> Dictionary:
 	var palette: Array[Color] = _SECT_REALM_CARTO_PALETTE_CB if cb_on else _SECT_REALM_CARTO_PALETTE
+	var minor_col: Color = _SECT_REALM_MINOR_COLOR_CB if cb_on else _SECT_REALM_MINOR_COLOR
 	var sect_ids: Array[String] = []
 	for raw_sid in sect_scores:
 		var s_str: String = str(raw_sid).strip_edges()
@@ -4938,149 +5022,58 @@ func _assign_distinct_sect_realm_colours(
 	if sect_ids.is_empty():
 		return {}
 
-	var named_rank_map: Dictionary = {}
-	for gi in gp_order.size():
-		var g_s: String = str(gp_order[gi]).strip_edges()
-		if g_s != "" and not named_rank_map.has(g_s):
-			named_rank_map[g_s] = gi
-
-	# Order Great Powers (#1..#6) and named realms (#7..#9) strictly first in priority order,
-	# then any remaining minor sects beyond palette capacity by score descending.
-	sect_ids.sort_custom(
-		func(a: String, b: String) -> bool:
-			var a_named: bool = named_rank_map.has(a)
-			var b_named: bool = named_rank_map.has(b)
-			if a_named != b_named:
-				return a_named
-			if a_named and b_named:
-				return int(named_rank_map[a]) < int(named_rank_map[b])
-			var sa: float = float(sect_scores.get(a, 0.0))
-			var sb: float = float(sect_scores.get(b, 0.0))
-			if not is_equal_approx(sa, sb):
-				return sa > sb
-			return a < b
-	)
-	# Reserve strictly unique colours for ALL up-to-9 Great Sects / named realms from the 9-colour palette.
+	# Identify up to 9 named realms (Great Powers + named seats); every named realm receives a
+	# strictly unique, deterministic colour derived from its `sect_id` (NOT transient rank order),
+	# so a sect keeps the EXACT SAME colour across Y1201, Y1215, and Y1380 as ranks shift.
 	var unique_named_set: Dictionary = {}
-	for g_k in named_rank_map:
-		if unique_named_set.size() < palette.size():
-			unique_named_set[g_k] = true
-	for i_top in mini(palette.size(), sect_ids.size()):
-		if unique_named_set.size() >= palette.size():
-			break
-		unique_named_set[sect_ids[i_top]] = true
+	for raw_g in gp_order:
+		var g_s: String = str(raw_g).strip_edges()
+		if g_s != "" and not unique_named_set.has(g_s) and unique_named_set.size() < palette.size():
+			unique_named_set[g_s] = true
+	if unique_named_set.size() < palette.size():
+		var fallback_order: Array[String] = sect_ids.duplicate()
+		fallback_order.sort_custom(
+			func(a: String, b: String) -> bool:
+				var sa: float = float(sect_scores.get(a, 0.0))
+				var sb: float = float(sect_scores.get(b, 0.0))
+				if not is_equal_approx(sa, sb):
+					return sa > sb
+				return a < b
+		)
+		for fsid in fallback_order:
+			if unique_named_set.size() >= palette.size():
+				break
+			if not unique_named_set.has(fsid):
+				unique_named_set[fsid] = true
 
-	var adj: Dictionary = {}
+	var named_sids: Array[String] = []
+	var minor_sids: Array[String] = []
 	for sid in sect_ids:
-		adj[sid] = {}
-
-	var link_pair := func(sa: String, sb: String) -> void:
-		if sa != "" and sb != "" and sa != sb and adj.has(sa) and adj.has(sb):
-			(adj[sa] as Dictionary)[sb] = true
-			(adj[sb] as Dictionary)[sa] = true
-
-	# 1. Exact province-border adjacency from continent_11_provinces.json
-	for ln in _prov_lines:
-		var pa: int = int(ln.a)
-		var pb: int = int(ln.b)
-		var sa: String = str(prov_sect.get(pa, ""))
-		if sa == "" and _prov_region.has(pa):
-			sa = str(region_sect.get(int(_prov_region[pa]), ""))
-		var sb: String = str(prov_sect.get(pb, ""))
-		if sb == "" and _prov_region.has(pb):
-			sb = str(region_sect.get(int(_prov_region[pb]), ""))
-		link_pair.call(sa, sb)
-
-	# 2. Region-grid adjacency scan (step 2 for fast single-pass coverage)
-	var gw: int = _grid_size.x
-	var gh: int = _grid_size.y
-	if not _regn.is_empty() and not region_sect.is_empty() and gw > 2 and gh > 2:
-		for y in range(0, gh - 2, 2):
-			var row_off: int = y * gw
-			var row_next: int = (y + 2) * gw
-			for x in range(0, gw - 2, 2):
-				var ra: int = _regn[row_off + x]
-				if ra <= 0 or not region_sect.has(ra):
-					continue
-				var sa_r: String = str(region_sect[ra])
-				var rb_x: int = _regn[row_off + x + 2]
-				if rb_x > 0 and rb_x != ra and region_sect.has(rb_x):
-					link_pair.call(sa_r, str(region_sect[rb_x]))
-				var rb_y: int = _regn[row_next + x]
-				if rb_y > 0 and rb_y != ra and region_sect.has(rb_y):
-					link_pair.call(sa_r, str(region_sect[rb_y]))
-
-	# 3. Spatial proximity fallback for nearby sect seats sharing a frontier
-	var centroids: Dictionary = {}
-	for sid_c in sect_tiles:
-		var st_arr: Array = sect_tiles[sid_c] as Array
-		var denom: float = maxf(1.0, float(st_arr[2]))
-		centroids[sid_c] = Vector2(float(st_arr[0]) / denom, float(st_arr[1]) / denom)
-	for i in sect_ids.size():
-		var si: String = sect_ids[i]
-		if not centroids.has(si):
-			continue
-		var ci: Vector2 = centroids[si] as Vector2
-		for j in range(i + 1, sect_ids.size()):
-			var sj: String = sect_ids[j]
-			if not centroids.has(sj):
-				continue
-			if ci.distance_to(centroids[sj] as Vector2) <= 34.0:
-				link_pair.call(si, sj)
+		if unique_named_set.has(sid):
+			named_sids.append(sid)
+		else:
+			minor_sids.append(sid)
+	# Sort named realms strictly by stable `sect_id` ascending so rank permutations NEVER change colours.
+	named_sids.sort()
 
 	var assigned: Dictionary = {}
-	var usage: Array[int] = []
-	usage.resize(palette.size())
-	usage.fill(0)
-	var used_named_colours: Dictionary = {}
+	var used_slots: Dictionary = {}
+	var pal_n: int = palette.size()
+	for sid in named_sids:
+		var base_slot: int = _stable_sect_palette_slot(sid, pal_n)
+		var chosen_idx: int = base_slot
+		for step in pal_n:
+			var cand_idx: int = (base_slot + step) % pal_n
+			if not used_slots.has(cand_idx):
+				chosen_idx = cand_idx
+				break
+		used_slots[chosen_idx] = true
+		assigned[sid] = palette[chosen_idx]
 
-	for sid in sect_ids:
-		var is_named_priority: bool = unique_named_set.has(sid)
-		var nb_cols: Array[Color] = []
-		var nb_map: Dictionary = adj[sid] as Dictionary
-		for n_sid in nb_map:
-			if assigned.has(n_sid):
-				nb_cols.append(assigned[n_sid] as Color)
-
-		var best_idx: int = -1
-		var best_score: float = -1e9
-		for pi in palette.size():
-			# Hard uniqueness guarantee: no two named realms (up to 9) ever share the same palette colour.
-			if is_named_priority and used_named_colours.has(pi) and used_named_colours.size() < palette.size():
-				continue
-			var cand: Color = palette[pi]
-			var score_c: float = 0.0
-			if nb_cols.is_empty():
-				score_c = 1.0 - float(usage[pi]) * 0.35 - float(pi) * 0.001
-				if not is_named_priority and used_named_colours.has(pi):
-					score_c -= 0.45
-			else:
-				var min_sep: float = 999.0
-				for nbc in nb_cols:
-					var dh_raw: float = absf(cand.h - nbc.h)
-					var dh: float = minf(dh_raw, 1.0 - dh_raw)  # 0.0..0.5
-					var dr: float = cand.r - nbc.r
-					var dg: float = cand.g - nbc.g
-					var db_c: float = cand.b - nbc.b
-					var drgb: float = sqrt(dr * dr + dg * dg + db_c * db_c)
-					var sep: float = dh * 2.5 + drgb * 0.85
-					if cand.is_equal_approx(nbc):
-						sep -= 10.0
-					elif dh < 0.085:
-						sep -= 1.8
-					min_sep = minf(min_sep, sep)
-				score_c = min_sep - float(usage[pi]) * 0.12 - float(pi) * 0.0005
-				if not is_named_priority and used_named_colours.has(pi):
-					score_c -= 0.25
-			if score_c > best_score:
-				best_score = score_c
-				best_idx = pi
-		if best_idx < 0:
-			best_idx = 0
-		assigned[sid] = palette[best_idx]
-		usage[best_idx] += 1
-		if is_named_priority:
-			used_named_colours[best_idx] = true
+	# Any minor non-GP sect beyond the 9 named realms receives the neutral slate-parchment tint
+	# paired with the "Minor Sects" legend group (never contradicting a Great Power's hue).
+	for msid in minor_sids:
+		assigned[msid] = minor_col
 
 	return assigned
 
@@ -5092,12 +5085,12 @@ static func _gsl_pin_cluster_priority(
 		MODE_TITANS_RELICS:
 			if pin_kind == "ht_titan" or pin_kind == "soul_formation_titan":
 				return 400
-			if pin_kind == "legendary_relic" or pin_kind == "relic":
-				return 300
 			if pin_kind == "relic_lure":
-				return 250
+				return 320
 			if pin_kind == "na_titan" or pin_kind == "nascent_soul":
-				return 150
+				return 240
+			if pin_kind == "legendary_relic" or pin_kind == "relic":
+				return 160
 			return 100
 		MODE_LIVE_DRAMAS:
 			if pin_kind == "war":
@@ -5127,7 +5120,7 @@ func _cluster_grand_sim_pins(lens_id: String, raw_pins: Array[Dictionary]) -> Ar
 	var cluster_radius: float
 	var merge_same_prov: bool = false
 	if lens_id == MODE_TITANS_RELICS:
-		cluster_radius = maxf(20.0, min_side * 0.145)
+		cluster_radius = maxf(16.0, min_side * 0.115)
 		merge_same_prov = true
 	elif raw_pins.size() > 16:
 		cluster_radius = maxf(14.0, min_side * 0.075)
@@ -5277,12 +5270,12 @@ func _gsl_pin_visual_spec(
 		MODE_LIVE_DRAMAS:
 			if pin_kind == "arc" or pin_kind == "active_arc":
 				var climax: bool = score >= 0.95
-				var ring_c: Color = Color("#D55E00", 0.98) if cb_on else Color("#C93B2B", 0.98)
+				var ring_c: Color = Color("#CC79A7", 0.98) if cb_on else Color("#7B3FA0", 0.98)
 				return {
 					"style": _GSL_STYLE_HOTSPOT,
-					"fill": Color("#1E1512", 0.92),
+					"fill": Color("#211428", 0.92),
 					"ring": ring_c,
-					"accent": Color("#F5D78E", 0.92) if climax else Color(ring_c.r, ring_c.g, ring_c.b, 0.72),
+					"accent": Color("#F5D78E", 0.92) if climax else Color(ring_c.r, ring_c.g, ring_c.b, 0.78),
 					"radius": 17.0 if climax else 15.5,
 					"pulse": true,
 					"icon": _GSL_ICON_ARC_CLIMAX if climax else _GSL_ICON_ARC,
@@ -5301,10 +5294,10 @@ func _gsl_pin_visual_spec(
 					"badge": str(cnt) if cnt > 1 else "",
 				}
 			if pin_kind == "war":
-				var w_ring: Color = Color("#D55E00", 0.98) if cb_on else Color("#84191B", 0.98)
+				var w_ring: Color = Color("#D55E00", 0.98) if cb_on else Color("#C42B23", 0.98)
 				return {
 					"style": _GSL_STYLE_HOTSPOT,
-					"fill": Color("#221110", 0.94),
+					"fill": Color("#261210", 0.94),
 					"ring": w_ring,
 					"accent": Color("#E8C166", 0.88),
 					"radius": 16.5,

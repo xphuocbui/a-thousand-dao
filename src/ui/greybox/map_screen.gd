@@ -5792,7 +5792,49 @@ func _update_mode_legend(mode: String) -> void:
 			if not _last_grand_sim_lens_legend.is_empty()
 			else (_map.get_strategic_lens_legend() if _map != null else [])
 		)
-		var max_chips: int = 9
+		# On pin-overlay lenses (titans_relics, live_dramas, legacy_ruins), omit any legend category
+		# with 0 active visible pins on the current map so the key NEVER advertises an absent pin type.
+		var is_pin_lens: bool = mode in [
+			MapView.MODE_TITANS_RELICS,
+			MapView.MODE_LIVE_DRAMAS,
+			MapView.MODE_LEGACY_RUINS,
+		]
+		var active_pin_kinds: Dictionary = {}
+		var filter_by_active_pins: bool = false
+		if is_pin_lens and _map != null and _map.province_mode() == mode:
+			filter_by_active_pins = true
+			for raw_ap in _map.get_strategic_lens_pins():
+				if not (raw_ap is Dictionary):
+					continue
+				var apd: Dictionary = raw_ap as Dictionary
+				var apk: String = str(apd.get("pin_kind", "")).strip_edges()
+				var ast: String = str(apd.get("status", "")).strip_edges().to_lower()
+				if mode == MapView.MODE_TITANS_RELICS:
+					if apk == "ht_titan" or apk == "soul_formation_titan":
+						active_pin_kinds["ht_titan"] = true
+					elif apk == "na_titan" or apk == "nascent_soul":
+						active_pin_kinds["na_titan"] = true
+					elif apk == "relic_lure":
+						active_pin_kinds["relic_lure"] = true
+					elif apk == "relic" or apk == "legendary_relic":
+						active_pin_kinds["relic"] = true
+				elif mode == MapView.MODE_LIVE_DRAMAS:
+					if apk == "arc" or apk == "active_arc":
+						active_pin_kinds["arc"] = true
+					elif apk == "duel_hotspot" or apk == "duel":
+						active_pin_kinds["duel_hotspot"] = true
+					elif apk == "war":
+						active_pin_kinds["war"] = true
+					elif apk == "milestone" or apk == "active_milestone":
+						active_pin_kinds["milestone"] = true
+				elif mode == MapView.MODE_LEGACY_RUINS:
+					if apk == "lineage_seat":
+						active_pin_kinds["lineage_seat"] = true
+					elif apk == "scarred_landmark" or ast == "scarred_landmark":
+						active_pin_kinds["scarred_landmark"] = true
+					elif apk == "ruin" or apk == "permanent_ruin":
+						active_pin_kinds["ruin"] = true
+		var max_chips: int = 10
 		var shown_c: int = 0
 		for raw_le in leg_src:
 			if shown_c >= max_chips:
@@ -5800,6 +5842,11 @@ func _update_mode_legend(mode: String) -> void:
 			if not (raw_le is Dictionary):
 				continue
 			var le: Dictionary = raw_le as Dictionary
+			if filter_by_active_pins:
+				var le_id: String = str(le.get("id", "")).strip_edges()
+				var le_pk: String = str(le.get("pin_kind", "")).strip_edges()
+				if not active_pin_kinds.has(le_id) and not active_pin_kinds.has(le_pk):
+					continue
 			var lcol: Color = le.get("color", Color("#C9A25A")) as Color
 			var llbl: String = str(le.get("label", "")).strip_edges()
 			if llbl == "":
@@ -9847,27 +9894,28 @@ func _layout_bottom_toolbar() -> void:
 			var avail_leg_w: float = maxf(120.0, max_x - min_x)
 			var leg_vbox_n: VBoxContainer = _mode_legend.find_child("ModeLegendVBox", true, false) as VBoxContainer
 			var leg_row1: HBoxContainer = _mode_legend.find_child("ModeLegendRow", true, false) as HBoxContainer
-			var leg_row2: HBoxContainer = (
-				leg_vbox_n.find_child("ModeLegendRow2", false, false) as HBoxContainer
-				if leg_vbox_n != null
-				else null
-			)
-			# Gather all Grand-Sim legend chips back into row 1 in canonical order to measure single-row width.
+			var extra_rows: Array[HBoxContainer] = []
+			if leg_vbox_n != null:
+				for r_idx in range(2, 5):
+					var er: HBoxContainer = leg_vbox_n.find_child("ModeLegendRow%d" % r_idx, false, false) as HBoxContainer
+					if er != null:
+						extra_rows.append(er)
+			# Gather all Grand-Sim legend chips back into row 1 in canonical order to measure natural widths.
 			var gsl_chips: Array[HBoxContainer] = []
 			if leg_row1 != null:
 				for c_r1 in leg_row1.get_children():
 					if c_r1 is HBoxContainer and bool(c_r1.get_meta(&"_gsl_leg_chip", false)):
 						gsl_chips.append(c_r1 as HBoxContainer)
-			if leg_row2 != null:
+			for er_c in extra_rows:
 				var move_back: Array[HBoxContainer] = []
-				for c_r2 in leg_row2.get_children():
-					if c_r2 is HBoxContainer and bool(c_r2.get_meta(&"_gsl_leg_chip", false)):
-						move_back.append(c_r2 as HBoxContainer)
+				for c_er in er_c.get_children():
+					if c_er is HBoxContainer and bool(c_er.get_meta(&"_gsl_leg_chip", false)):
+						move_back.append(c_er as HBoxContainer)
 				for mb_c in move_back:
-					leg_row2.remove_child(mb_c)
+					er_c.remove_child(mb_c)
 					leg_row1.add_child(mb_c)
 					gsl_chips.append(mb_c)
-				leg_row2.visible = false
+				er_c.visible = false
 			var chip_lbls: Array[Label] = []
 			for nd_cl in _mode_legend.find_children("*", "Label", true, false):
 				var cl: Label = nd_cl as Label
@@ -9876,72 +9924,74 @@ func _layout_bottom_toolbar() -> void:
 					cl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 					cl.custom_minimum_size.x = 0.0
 					chip_lbls.append(cl)
-			var apply_row_budget := func(target_row: HBoxContainer, row_avail_w: float) -> void:
-				var r_lbls: Array[Label] = []
-				for nd_r in target_row.find_children("*", "Label", true, false):
-					var rl: Label = nd_r as Label
-					if rl != null and bool(rl.get_meta(&"_gsl_leg_chip_lbl", false)):
-						r_lbls.append(rl)
-				if r_lbls.is_empty():
-					return
-				var r_min_x: float = ceilf(target_row.get_combined_minimum_size().x) + 16.0
-				if r_min_x <= row_avail_w:
-					return
-				var nat_sum: float = 0.0
-				var nat_ws: Array[float] = []
-				for rl in r_lbls:
-					var nw: float = ceilf(rl.get_combined_minimum_size().x)
-					nat_ws.append(nw)
-					nat_sum += nw
-				var overhead_r: float = maxf(0.0, r_min_x - nat_sum)
-				var min_cw: float = 30.0
-				var bud_r: float = maxf(min_cw * float(r_lbls.size()), row_avail_w - overhead_r - 6.0)
-				var per_cap: float = maxf(min_cw, floorf(bud_r / float(r_lbls.size())))
-				var rem_b: float = bud_r
-				var long_n: int = 0
-				for nw_i in nat_ws:
-					if nw_i <= per_cap:
-						rem_b -= nw_i
-					else:
-						long_n += 1
-				var long_c: float = maxf(min_cw, floorf(rem_b / float(long_n))) if long_n > 0 else per_cap
-				for i_r in r_lbls.size():
-					var rl2: Label = r_lbls[i_r]
-					if nat_ws[i_r] > long_c:
-						rl2.clip_text = true
-						rl2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-						rl2.custom_minimum_size.x = maxf(min_cw, long_c)
-					else:
-						rl2.clip_text = false
-						rl2.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-						rl2.custom_minimum_size.x = 0.0
 			var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
-			if leg_sz.x > avail_leg_w and not chip_lbls.is_empty() and leg_row1 != null:
-				# Compute whether single-row chips would squeeze below 62 px each (e.g. 9 realms at 720p + drawer).
-				var nat_all: float = 0.0
-				for cl_a in chip_lbls:
-					nat_all += ceilf(cl_a.get_combined_minimum_size().x)
-				var ov_all: float = maxf(0.0, leg_sz.x - nat_all)
-				var single_avg_px: float = (avail_leg_w - ov_all - 6.0) / float(chip_lbls.size())
-				if leg_vbox_n != null and gsl_chips.size() >= 5 and single_avg_px < 62.0:
-					if leg_row2 == null:
-						leg_row2 = _W.hbox(leg_vbox_n, 4 if _is_compact() else 6, "ModeLegendRow2")
-						leg_row2.alignment = BoxContainer.ALIGNMENT_CENTER
-						leg_row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					leg_row2.visible = true
-					var split_i: int = int(ceili(float(gsl_chips.size()) * 0.5))
-					for ci_m in range(split_i, gsl_chips.size()):
-						var mv_chip: HBoxContainer = gsl_chips[ci_m]
-						if mv_chip.get_parent() != leg_row2:
+			# Wrap smoothly onto 2, 3, or 4 compact rows whenever single-row layout would force ANY
+			# label to ellipsize — guaranteeing 100% full, untruncated legend labels even with drawer open!
+			if leg_sz.x > avail_leg_w and leg_vbox_n != null and leg_row1 != null and gsl_chips.size() >= 2:
+				var row_sep_px: float = 4.0 if _is_compact() else 6.0
+				var hdr_ctl: Control = leg_row1.find_child("ModeLegendHeader", false, false) as Control
+				var hdr_w: float = (ceilf(hdr_ctl.get_combined_minimum_size().x) + row_sep_px) if hdr_ctl != null else 0.0
+				var chip_ws: Array[float] = []
+				for gc in gsl_chips:
+					chip_ws.append(ceilf(gc.get_combined_minimum_size().x))
+				# Reserve ~22 px for PanelContainer horizontal padding + borders
+				var inner_avail_w: float = maxf(140.0, avail_leg_w - 22.0)
+				# First greedily determine the minimum row count needed so zero chips clip.
+				var greedy_rows: Array[Array] = [[]]
+				var cur_w: float = hdr_w
+				for ci in gsl_chips.size():
+					var cw_i: float = chip_ws[ci]
+					var cur_arr: Array = greedy_rows[greedy_rows.size() - 1]
+					var add_w: float = cw_i if cur_arr.is_empty() else (row_sep_px + cw_i)
+					if not cur_arr.is_empty() and cur_w + add_w > inner_avail_w and greedy_rows.size() < 4:
+						greedy_rows.append([ci])
+						cur_w = cw_i
+					else:
+						cur_arr.append(ci)
+						cur_w += add_w
+				# If greedy packing yields 2 or 3 rows, try balancing row widths while strictly staying <= inner_avail_w.
+				var chosen_rows: Array[Array] = greedy_rows
+				var num_r: int = greedy_rows.size()
+				if num_r == 2:
+					var best_split: int = -1
+					var best_max_w: float = INF
+					for sp in range(1, gsl_chips.size()):
+						var w1: float = hdr_w
+						for k1 in sp:
+							w1 += chip_ws[k1] + (row_sep_px if k1 > 0 else 0.0)
+						var w2: float = 0.0
+						for k2 in range(sp, gsl_chips.size()):
+							w2 += chip_ws[k2] + (row_sep_px if k2 > sp else 0.0)
+						if w1 <= inner_avail_w and w2 <= inner_avail_w:
+							var mw_b: float = maxf(w1, w2)
+							if mw_b < best_max_w:
+								best_max_w = mw_b
+								best_split = sp
+					if best_split > 0:
+						var r1_b: Array = []
+						var r2_b: Array = []
+						for k1 in best_split:
+							r1_b.append(k1)
+						for k2 in range(best_split, gsl_chips.size()):
+							r2_b.append(k2)
+						chosen_rows = [r1_b, r2_b]
+				# Move chips into row 2..N
+				for ri in range(1, chosen_rows.size()):
+					var r_name: String = "ModeLegendRow%d" % (ri + 1)
+					var target_row: HBoxContainer = leg_vbox_n.find_child(r_name, false, false) as HBoxContainer
+					if target_row == null:
+						target_row = _W.hbox(leg_vbox_n, int(row_sep_px), r_name)
+						target_row.alignment = BoxContainer.ALIGNMENT_CENTER
+						target_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					target_row.visible = true
+					for ci_m in chosen_rows[ri]:
+						var mv_chip: HBoxContainer = gsl_chips[int(ci_m)]
+						if mv_chip.get_parent() != target_row:
 							mv_chip.get_parent().remove_child(mv_chip)
-							leg_row2.add_child(mv_chip)
-					apply_row_budget.call(leg_row1, avail_leg_w)
-					apply_row_budget.call(leg_row2, avail_leg_w)
-				else:
-					apply_row_budget.call(leg_row1, avail_leg_w)
+							target_row.add_child(mv_chip)
 				leg_sz = _mode_legend.get_combined_minimum_size()
-			var leg_w: float = clampf(leg_sz.x, 120.0, avail_leg_w)
-			var leg_h: float = maxf(24.0, leg_sz.y)
+			var leg_w: float = clampf(ceilf(leg_sz.x), 120.0, avail_leg_w)
+			var leg_h: float = maxf(24.0, ceilf(leg_sz.y))
 			var leg_x: float = maxf(min_x, minf(left_x + (z4_w - leg_w) * 0.5, max_x - leg_w))
 			_mode_legend.offset_left = leg_x
 			_mode_legend.offset_right = leg_x + leg_w
@@ -19458,6 +19508,7 @@ func _wire_god_mode_drawer(d: _GodModeDrawer) -> void:
 	d.quick_branch_save_requested.connect(_on_god_drawer_quick_branch_save_requested)
 	d.rollback_checkpoint_requested.connect(_on_god_drawer_rollback_checkpoint_requested)
 	d.pick_on_map_requested.connect(_on_god_drawer_pick_on_map_requested)
+	d.map_click_cancel_requested.connect(func() -> void: cancel_map_click_target_mode(true))
 	d.pick_open_sheet_requested.connect(_on_god_drawer_pick_open_sheet_requested)
 	d.open_journal_requested.connect(_on_god_drawer_open_journal_requested)
 	d.open_entity_requested.connect(_on_observer_entity_clicked)
@@ -21264,7 +21315,10 @@ func begin_map_click_target_mode(kind: String) -> bool:
 	if _map_click_target_banner != null:
 		_map_click_target_banner.visible = true
 	if _god_drawer != null:
-		_god_drawer.show_reply(_map_pick_prompt_for_kind(norm_kind), "", "", false)
+		if _map_click_target_banner != null and _map_click_target_banner.visible:
+			_god_drawer.set_map_click_target_active(true)
+		else:
+			_god_drawer.show_reply(_map_pick_prompt_for_kind(norm_kind), "", "", false)
 	if DisplayServer.get_name() != "headless":
 		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 	_layout_observer_hud()
@@ -21284,6 +21338,8 @@ func cancel_map_click_target_mode(announce: bool = true) -> bool:
 		_map_click_target_banner.visible = false
 	if DisplayServer.get_name() != "headless":
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	if _god_drawer != null:
+		_god_drawer.set_map_click_target_active(false)
 	if announce and _god_drawer != null:
 		_god_drawer.show_reply(
 			_om_text("map_pick_cancelled", "text", {}, "Map targeting cancelled."),

@@ -504,7 +504,8 @@ func test_verified_icons_on_disk_l10n_symmetry_and_zero_banned_glyphs_or_worlddb
 func test_canonical_shared_palette_and_colourblind_relic_variants_in_map_view() -> void:
 	var mv: MapView = auto_free(_MapView.new())
 	var checks := [
-		[_MapView.MODE_LIVE_DRAMAS, "arc", "", "#C93B2B", "#D55E00"],
+		[_MapView.MODE_LIVE_DRAMAS, "arc", "", "#7B3FA0", "#CC79A7"],
+		[_MapView.MODE_LIVE_DRAMAS, "war", "", "#C42B23", "#D55E00"],
 		[_MapView.MODE_LIVE_DRAMAS, "milestone", "", "#1D6FA5", "#0072B2"],
 		[_MapView.MODE_LIVE_DRAMAS, "duel_hotspot", "", "#D48A1E", "#E69F00"],
 		[_MapView.MODE_TITANS_RELICS, "ht_titan", "", "#C4451C", "#D55E00"],
@@ -645,8 +646,8 @@ func test_titans_relics_pin_clustering_reduces_129_pins_prioritizes_tiers_and_bu
 	mv.set_strategic_lens_data("titans_relics", {"lens_id": "titans_relics", "places": places_dto})
 	var clustered: Array[Dictionary] = mv.get_strategic_lens_pins()
 	assert_true(
-		clustered.size() >= 12 and clustered.size() <= 45,
-		"129 overlapping titans_relics pins cluster cleanly into ~20-35 markers (got %d)" % clustered.size()
+		clustered.size() >= 12 and clustered.size() <= 55,
+		"129 overlapping titans_relics pins cluster cleanly into <= 55 markers (got %d)" % clustered.size()
 	)
 
 	# Verify priority order: Deity Transformation rep wins over adjacent Legendary Relic / Relic Lure / Nascent Soul
@@ -667,12 +668,15 @@ func test_titans_relics_pin_clustering_reduces_129_pins_prioritizes_tiers_and_bu
 	assert_true(tip_joined.contains("Ancient Seal Lure"), "cluster hover tooltip lists merged Relic Lure")
 	assert_true(tip_joined.contains("+"), "cluster hover tooltip includes cluster summary")
 
-	# Verify cluster priority ordering directly: HT > Legendary Relic > Relic Lure > Nascent Soul
+	# Verify cluster priority ordering directly: HT > Relic Lure > Nascent Soul > Legendary Relic
 	var p_ht: int = _MapView._gsl_pin_cluster_priority("titans_relics", "ht_titan", "", 1.0)
-	var p_leg: int = _MapView._gsl_pin_cluster_priority("titans_relics", "legendary_relic", "", 0.65)
 	var p_lure: int = _MapView._gsl_pin_cluster_priority("titans_relics", "relic_lure", "", 0.90)
 	var p_na: int = _MapView._gsl_pin_cluster_priority("titans_relics", "na_titan", "", 0.75)
-	assert_true(p_ht > p_leg and p_leg > p_lure and p_lure > p_na, "cluster priority strictly HT > Legendary Relic > Relic Lure > Nascent Soul")
+	var p_leg: int = _MapView._gsl_pin_cluster_priority("titans_relics", "legendary_relic", "", 0.65)
+	assert_true(
+		p_ht > p_lure and p_lure > p_na and p_na > p_leg,
+		"cluster priority strictly HT > Relic Lure > Nascent Soul > Legendary Relic"
+	)
 
 	remove_child(mv)
 
