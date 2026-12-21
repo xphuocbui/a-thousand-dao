@@ -1314,6 +1314,33 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 		_s2_ctx_pe_rich_w = float(ctx["pe_rich_w"])
 	if ctx.has("pe_bless_w"):
 		_s2_ctx_pe_bless_w = float(ctx["pe_bless_w"])
+	var sect_append_only: bool = false
+	if (
+		_s2_soa_ready
+		and not ctx.has("geo_sig")
+		and not ctx.has("sid_to_idx")
+		and not lut_changed
+		and _s2_player_id == cur_pl_id
+		and _s2_last_counts[0] == n_pl
+		and _s2_last_counts[2] == n_rg
+		and n_se > _s2_last_counts[1]
+		and _s2_ctx_sid_to_idx.size() == _s2_last_counts[1]
+	):
+		var all_old_sects_present: bool = true
+		for old_sk in _s2_ctx_sid_to_idx:
+			if not sects_tbl.has(old_sk):
+				all_old_sects_present = false
+				break
+		if all_old_sects_present:
+			var next_sidx: int = _s2_ctx_sid_to_idx.size()
+			for sk_new in sects_tbl:
+				var sk_s: String = sk_new if sk_new is String else str(sk_new)
+				if not _s2_ctx_sid_to_idx.has(sk_s):
+					_s2_ctx_sid_to_idx[sk_s] = next_sidx
+					next_sidx += 1
+			_s2_last_counts[1] = n_se
+			_s2_geo_sig = eff_sig
+			sect_append_only = true
 	var geo_changed: bool = (
 		not _s2_soa_ready
 		or _s2_geo_sig != eff_sig
@@ -1323,7 +1350,7 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	)
 	if ctx.has("sid_to_idx"):
 		_s2_ctx_sid_to_idx = ctx["sid_to_idx"] as Dictionary
-	elif geo_changed:
+	elif geo_changed and not sect_append_only:
 		_s2_ctx_sid_to_idx = _index_keys_map(sects_tbl)
 	var has_ctx_p2i: bool = ctx.has("place_to_idx") or ctx.has("pid_to_idx")
 	var has_ctx_pr: bool = ctx.has("place_ridx")
@@ -3613,7 +3640,10 @@ func lost_items() -> Array:
 	var out: Array = []
 	var stale: Array = []
 	var items_tbl: Dictionary = _tables.items
-	for raw_id in _lost_ix:
+	var ids: Array = _lost_ix.keys()
+	if ids.size() > 1:
+		ids.sort()
+	for raw_id in ids:
 		var iid: String = str(raw_id)
 		var r: Variant = items_tbl.get(iid, null)
 		if r is Dictionary and bool((r as Dictionary).get("lost", false)):
@@ -3892,6 +3922,7 @@ const _LIFE_LEDGER_PACK_KINDS: PackedStringArray = [
 	"great_war",
 	"milestone_climax",
 	"death",
+	"widowed",
 ]
 const _LIFE_LEDGER_KIND_TO_CODE := {
 	"breakthrough": 0,
@@ -3908,6 +3939,7 @@ const _LIFE_LEDGER_KIND_TO_CODE := {
 	"great_war": 11,
 	"milestone_climax": 12,
 	"death": 13,
+	"widowed": 14,
 }
 const _THIEN_PHU_PACK_KEYS: PackedStringArray = [
 	"ngo_tinh",
@@ -4435,6 +4467,8 @@ func gc_mundane_dead_and_unowned_items(year: int = -1, lost_decay_years: int = 3
 					decayed_lost.append([iid_s, str(it.get("name", iid_s)), owner_id])
 	for iid in to_remove:
 		remove("items", iid)
+	if decayed_lost.size() > 1:
+		decayed_lost.sort_custom(func(a: Array, b: Array) -> bool: return str(a[0]) < str(b[0]))
 	for dl in decayed_lost:
 		var dl_arr: Array = dl as Array
 		log_event(
@@ -6467,8 +6501,14 @@ func _maybe_record_event_life_ledger(
 		return
 
 	if lkind == "marriage" or lkind == "sworn_bond" or lkind == "betrayal":
-		var pa_id: String = str(people[0]).strip_edges() if people.size() >= 1 else ""
-		var pb_id: String = str(people[1]).strip_edges() if people.size() >= 2 else ""
+		# Filter `people` to real person IDs present in `people_tbl` (authored/courtship events also append sect IDs `s*` for indexing).
+		var person_ids: Array[String] = []
+		for raw_ref in people:
+			var r_s: String = str(raw_ref).strip_edges()
+			if r_s != "" and people_tbl.has(r_s) and not person_ids.has(r_s):
+				person_ids.append(r_s)
+		var pa_id: String = person_ids[0] if person_ids.size() >= 1 else ""
+		var pb_id: String = person_ids[1] if person_ids.size() >= 2 else ""
 		if pa_id == "":
 			pa_id = str(data.get("a", data.get("a_id", data.get("actor_id", "")))).strip_edges()
 		if pb_id == "":
@@ -6477,6 +6517,8 @@ func _maybe_record_event_life_ledger(
 			return
 		var pa_v: Variant = people_tbl.get(pa_id, null)
 		var pb_v: Variant = people_tbl.get(pb_id, null)
+		if lkind == "marriage" and not (pa_v is Dictionary and pb_v is Dictionary):
+			return
 		var na: String = str((pa_v as Dictionary).get("name", "")).strip_edges() if pa_v is Dictionary else ""
 		if na == "":
 			na = str(data.get("a_name", data.get("actor", pa_id))).strip_edges()
@@ -6547,8 +6589,13 @@ func _maybe_record_event_life_ledger(
 	elif lkind == "lineage_founded":
 		var lk_ev: String = str(data.get("lineage_kind", "")).strip_edges().to_lower()
 		var ln_ev: String = str(data.get("lineage_name", data.get("lineage_id", ""))).strip_edges()
-		if lk_ev == "blood" or lk_ev == "su_mon":
-			det_s = (lk_ev + ":" + ln_ev) if ln_ev != "" else lk_ev
+		if lk_ev == "blood":
+			if ln_ev == "" or ln_ev.begins_with("Gia Tộc "):
+				det_s = "blood"
+			else:
+				det_s = "blood:" + ln_ev
+		elif lk_ev == "su_mon":
+			det_s = ("su_mon:" + ln_ev) if ln_ev != "" else "su_mon"
 		else:
 			det_s = ln_ev
 	else:
@@ -7464,7 +7511,7 @@ static func _compact_people_table(
 			out_p["memories"] = _pack_person_memories(out_p["memories"] as Array, copy_tables)
 		if out_p.has("life_ledger") and out_p["life_ledger"] is Array:
 			var ll_arr: Array = out_p["life_ledger"] as Array
-			if ll_arr.is_empty() or not NpcMemories.is_life_ledger_eligible(p):
+			if ll_arr.is_empty():
 				out_p.erase("life_ledger")
 			else:
 				out_p["life_ledger"] = _pack_person_life_ledger(ll_arr)

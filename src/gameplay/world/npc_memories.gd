@@ -45,11 +45,13 @@ const VALID_KINDS := {
 	"seclusion_insight": true,
 	"sought_protege": true,
 	"prestige_gain": true,
+	"widowed": true,
 }
 
 const _KIND_ALIASES := {
 	"duel_loss": "duel_defeat",
 	"bond_formed": "dao_lu_bond",
+	"spouse_died": "widowed",
 }
 
 ## Canonical life-ledger kinds mapped to their importance rank (`5..10`) for cap trimming (`<= 24`).
@@ -59,6 +61,7 @@ const LIFE_LEDGER_KINDS := {
 	"sect_elder": 7,
 	"sect_defect": 7,
 	"marriage": 8,
+	"widowed": 8,
 	"sworn_bond": 6,
 	"betrayal": 8,
 	"arc_climax": 9,
@@ -75,6 +78,7 @@ const _MEMORY_TO_LEDGER_KIND := {
 	"realm_breakthrough": "breakthrough",
 	"usurped_elder": "sect_elder",
 	"dao_lu_bond": "marriage",
+	"widowed": "widowed",
 	"betrayal": "betrayal",
 	"arc_climax": "arc_climax",
 	"forged_relic": "relic_forged",
@@ -153,11 +157,13 @@ const _TRIGGER_TRAIT_POOL := {
 	"seclusion_insight": ["calm", "patient", "diligent", "reclusive"],
 	"sought_protege": ["patient", "generous", "humble", "calm"],
 	"prestige_gain": ["ambitious", "pragmatic", "arrogant", "loyal"],
+	"widowed": ["calm", "cautious", "reclusive", "loyal"],
 }
 
 ## Congruent memory kinds counting toward each trigger family.
 const _CONGRUENT_MEMORY_KINDS := {
 	"betrayal": ["betrayal", "sect_fall", "duel_defeat"],
+	"widowed": ["widowed", "sect_fall", "betrayal"],
 	"duel_win": ["duel_win", "arc_climax", "usurped_elder"],
 	"duel_defeat": ["duel_defeat", "betrayal", "tribulation_scar"],
 	"tribulation_scar": ["tribulation_scar", "duel_defeat", "ruin_pilgrimage"],
@@ -303,6 +309,11 @@ const _MEMORY_GOAL_WEIGHTS := {
 		"seek_breakthrough": 0.04,
 		"hunt_rival": 0.03,
 	},
+	"widowed": {
+		"cultivate_diligently": 0.06,
+		"wander_for_fate": 0.04,
+		"seek_master_or_dao_lu": -0.06,
+	},
 }
 
 
@@ -334,7 +345,7 @@ static func _memory_salience_weight(m: Dictionary) -> int:
 	var mk: String = str(m.get("kind", ""))
 	if LEGENDARY_KINDS.has(mk):
 		return 100
-	if mk == "betrayal" or mk == "dao_lu_bond" or mk == "took_protege":
+	if mk == "betrayal" or mk == "dao_lu_bond" or mk == "widowed" or mk == "took_protege":
 		return 60
 	var mp_v: Variant = m.get("params", null)
 	if mp_v is Dictionary and bool((mp_v as Dictionary).get("lethal", false)):
@@ -420,6 +431,14 @@ static func append_life_ledger(db: WorldDB, pid: String, entry: Dictionary) -> b
 	return append_life_ledger_on_record(rec_v as Dictionary, entry)
 
 
+## Returns `true` when [param id_s] is a valid person ID (`p<int>` or test `p_<name>`), rejecting
+## sect IDs (`s*`), place IDs (`l*`), item IDs (`i*`), and empty strings.
+static func _is_person_id(id_s: String) -> bool:
+	if id_s.length() < 2 or id_s[0] != "p":
+		return false
+	return id_s[1] == "_" or id_s.substr(1).is_valid_int()
+
+
 ## In-place helper appending a normalized compact entry to `rec["life_ledger"]` (`<= 24`).
 static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> bool:
 	if rec.is_empty() or rec.get("is_beast") == true or entry.is_empty():
@@ -432,6 +451,11 @@ static func append_life_ledger_on_record(rec: Dictionary, entry: Dictionary) -> 
 	var sn_val: int = clampi(int(entry.get("sn", entry.get("season", 0))), 0, 3)
 	var other_id_s: String = str(entry.get("other_id", "")).strip_edges()
 	var other_name_s: String = str(entry.get("other_name", "")).strip_edges()
+	# Never record a `marriage` life_ledger entry against a non-person ID (e.g. sect `s*`), empty ID, or self.
+	if kind_s == "marriage":
+		var self_id_s: String = str(rec.get("id", "")).strip_edges()
+		if not _is_person_id(other_id_s) or (self_id_s != "" and other_id_s == self_id_s):
+			return false
 	var place_id_s: String = str(entry.get("place_id", "")).strip_edges()
 	var sect_id_s: String = str(entry.get("sect_id", "")).strip_edges()
 	var item_name_s: String = str(entry.get("item_name", "")).strip_edges()
@@ -580,6 +604,13 @@ static func record_memory(
 		clean_kind == "dao_lu_bond"
 		and str(c_params.get("tie_kind", "")).strip_edges().to_lower() != "ket_nghia"
 	)
+	if is_marriage_dl:
+		var dl_explicit_oid: String = str(c_params.get(
+			"other_id",
+			c_params.get("target_id", c_params.get("partner_id", ""))
+		)).strip_edges()
+		if dl_explicit_oid != "" and (not _is_person_id(dl_explicit_oid) or dl_explicit_oid == pid or not people_tbl.has(dl_explicit_oid)):
+			return false
 	var dl_cp_key: String = _memory_counterpart_key(c_params) if is_marriage_dl else ""
 	for raw_m in mems:
 		if typeof(raw_m) != TYPE_DICTIONARY:
@@ -692,6 +723,9 @@ static func record_memory(
 			"other_id",
 			c_params.get("target_id", c_params.get("partner_id", c_params.get("betrayer_id", c_params.get("master_id", ""))))
 		)).strip_edges()
+		# Strictly require a real, distinct person counterpart in `people` before mirroring `marriage`.
+		if ledger_kind == "marriage" and (not _is_person_id(l_other_id) or l_other_id == pid or not people_tbl.has(l_other_id)):
+			return true
 		var l_other_name: String = str(c_params.get(
 			"other_name",
 			c_params.get("other", c_params.get("target_name", c_params.get("partner_name", c_params.get("target", ""))))
@@ -714,7 +748,10 @@ static func record_memory(
 			var lname_s: String = str(c_params.get("lineage_name", "")).strip_edges()
 			if lname_s == "" and l_detail != "" and not (l_detail in ["founded_clan", "lineage_founded", "blood", "su_mon"]):
 				lname_s = l_detail
-			if lname_s != "" and not lname_s.begins_with("blood:") and not lname_s.begins_with("su_mon:"):
+			# Keep auto-generated VI blood names ("Gia Tộc ...") language-neutral ("blood") so EN never falls back to "Gia Tộc".
+			if lk_s == "blood" and (lname_s.begins_with("Gia Tộc ") or lname_s.begins_with("blood:Gia Tộc ")):
+				l_detail = "blood"
+			elif lname_s != "" and not lname_s.begins_with("blood:") and not lname_s.begins_with("su_mon:"):
 				l_detail = lk_s + ":" + lname_s
 			elif lname_s != "":
 				l_detail = lname_s

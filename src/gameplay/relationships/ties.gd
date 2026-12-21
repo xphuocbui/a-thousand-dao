@@ -485,13 +485,27 @@ static func pin_dao_lu(
 		if pa_alive and pb_alive:
 			_sync_married_status(db, a, b)
 		return {"ok": true, "already_spouses": true, "reason": "", "code": ""}
-	# Competing living dao_lu on either side.
+	# Competing living dao_lu on either side (via ties OR spouse_id field).
 	for who in [a, b]:
+		var other_target: String = b if who == a else a
+		var who_rec: Dictionary = pa if who == a else pb
+		var sp_field: String = str(who_rec.get("spouse_id", "")).strip_edges()
+		if (
+			sp_field != ""
+			and sp_field != other_target
+			and bool(db.peek_record("people", sp_field).get("alive", false))
+		):
+			return {
+				"ok": false,
+				"already_spouses": false,
+				"reason": "already has a living đạo lữ",
+				"code": "married",
+			}
 		for r in db.ties_of(who):
 			var o: String = _other(r, who)
 			if (
 				Dictionary(r.get("pin", {})).has("dao_lu")
-				and o != (b if who == a else a)
+				and o != other_target
 				and bool(db.peek_record("people", o).get("alive", false))
 			):
 				return {
@@ -589,7 +603,15 @@ static func add_pinned(
 			or str(pa.get("spouse_id", "")).strip_edges() == b
 			or str(pb.get("spouse_id", "")).strip_edges() == a
 		):
-			return {"ok": false, "reason": "spouses cannot become sworn siblings"}
+			return {"ok": false, "code": "dao_lu", "reason": "spouses cannot become sworn siblings"}
+		if (
+			has_pin(db, a, b, "su_do")
+			or str(pa.get("master_id", "")).strip_edges() == b
+			or str(pb.get("master_id", "")).strip_edges() == a
+			or master_of(db, a) == b
+			or master_of(db, b) == a
+		):
+			return {"ok": false, "code": "su_do", "reason": "master and disciple cannot become sworn siblings"}
 	if kind in ["ket_nghia", "dao_lu"] and not authored and not (notable(gd, db, a) or notable(gd, db, b)):
 		return {"ok": false, "reason": "kết nghĩa and đạo lữ need a notable person"}
 	if kind == "su_do":

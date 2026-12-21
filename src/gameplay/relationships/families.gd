@@ -490,6 +490,14 @@ static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) 
 	var dead_name: String = str(dead.get("name", dead_id))
 	var dead_ck: String = str(dead.get("cast_key", "")).strip_edges()
 	var dead_ref: String = dead_ck if dead_ck != "" else dead_id
+	var now_s: int = Ties.now(db)
+	var d_year: int = int(dead.get("death_year", dead.get("died_year", -1)))
+	var d_season: int = int(dead.get("death_season", dead.get("died_season", -1)))
+	if d_year < 0:
+		@warning_ignore("integer_division")
+		d_year = int(now_s / 4) if now_s > 0 else 1200
+	if d_season < 0 or d_season > 3:
+		d_season = posmod(now_s, 4) if now_s >= 0 else 0
 	for raw_spid in spouses:
 		var spid: String = str(raw_spid)
 		if spid == "" or spid == dead_id:
@@ -515,7 +523,26 @@ static func apply_widow_transition(gd: GameData, db: WorldDB, dead: Dictionary) 
 		db.sync_purse(spid)
 		sp["late_spouse"] = dead_name
 		sp["late_dao_lu"] = dead_ref
+		if str(sp.get("spouse_id", "")).strip_edges() == dead_id:
+			sp["spouse_id"] = ""
 		db.put("people", sp)
+		NpcMemories.record_memory(
+			db,
+			spid,
+			"widowed",
+			"widowed:%s:%d:%d" % [dead_id, d_year, d_season],
+			"mem.widowed",
+			{
+				"other_id": dead_id,
+				"other_name": dead_name,
+				"other": dead_name,
+				"place_id": str(sp.get("location_id", "")),
+				"sect_id": str(sp.get("sect_id", "")),
+				"detail": "spouse_died",
+			},
+			d_year,
+			d_season
+		)
 		updated.append(spid)
 	return updated
 
@@ -703,7 +730,9 @@ static func pair_worldgen_marriages(
 		if pid == "":
 			continue
 		var ms: String = str(p.get("marital_status", "")).strip_edges().to_lower()
-		if ms in _MARITAL_UNAVAILABLE or Ties.dao_lu_of(db, pid) != "":
+		var sp_id_f: String = str(p.get("spouse_id", "")).strip_edges()
+		var has_living_sp_f: bool = sp_id_f != "" and bool(db.peek_record("people", sp_id_f).get("alive", false))
+		if ms in _MARITAL_UNAVAILABLE or has_living_sp_f or Ties.dao_lu_of(db, pid) != "":
 			continue
 		var sid: String = str(p.get("sect_id", ""))
 		if sid != "" and str(sect_policy.get(sid, "open")) == "celibate_strict":

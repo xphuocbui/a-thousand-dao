@@ -359,6 +359,7 @@ var heir_baselines: Dictionary = {}
 ## Transient CLI --set override latch (never serialized): forces cheated = true before _check_achievements() on new_game/load_dict.
 var force_cheated: bool = false
 var _ap_cat_cache: Dictionary = {}
+var _last_story_auto_pause_season: int = -99999
 
 
 func _init(
@@ -409,6 +410,7 @@ func new_game(seed_v: int, spec: Dictionary, prebuilt_db: WorldDB = null, start_
 	last_rating_batch = {}
 	last_divine_checkpoint_meta = {}
 	_divine_checkpoint_uid = ""
+	_last_story_auto_pause_season = -99999
 	_pending_sandbox_death = false
 	seed_value = seed_v
 	rng.seed = seed_v
@@ -13366,6 +13368,7 @@ func load_from_store(store: SaveStore, slot: String) -> Dictionary:
 func load_dict(d: Variant, owns_dict: bool = false, skip_validation: bool = false) -> Dictionary:
 	last_divine_checkpoint_meta = {}
 	_divine_checkpoint_uid = ""
+	_last_story_auto_pause_season = -99999
 	var res: Dictionary = _Persistence.load_dict(self, d, owns_dict, skip_validation)
 	if bool(res.get("ok", false)):
 		last_divine_checkpoint_meta = get_latest_divine_checkpoint_meta()
@@ -16659,6 +16662,8 @@ func _story_auto_pause_filters() -> Dictionary:
 		"high_stakes_duels_only": true,
 		"major_milestones_only": true,
 		"major_catastrophes_only": true,
+		"real_era_shift_only": true,
+		"min_pause_gap_seasons": 4,
 		"major_catastrophe_event_types": [
 			"evergreen_beast_tide",
 			"crisis",
@@ -16684,11 +16689,25 @@ func _story_auto_pause_filters() -> Dictionary:
 				out["major_milestones_only"] = bool(sf["major_milestones_only"])
 			if sf.has("major_catastrophes_only") and sf["major_catastrophes_only"] is bool:
 				out["major_catastrophes_only"] = bool(sf["major_catastrophes_only"])
+			if sf.has("real_era_shifts_only") and sf["real_era_shifts_only"] is bool:
+				out["real_era_shift_only"] = bool(sf["real_era_shifts_only"])
+			elif sf.has("real_era_shift_only") and sf["real_era_shift_only"] is bool:
+				out["real_era_shift_only"] = bool(sf["real_era_shift_only"])
+			if sf.has("min_pause_gap_seasons") and typeof(sf["min_pause_gap_seasons"]) in [TYPE_INT, TYPE_FLOAT]:
+				out["min_pause_gap_seasons"] = maxi(0, int(sf["min_pause_gap_seasons"]))
 			if sf.has("major_catastrophe_event_types") and sf["major_catastrophe_event_types"] is Array:
 				out["major_catastrophe_event_types"] = Array(sf["major_catastrophe_event_types"]).duplicate()
 			if sf.has("major_milestone_kinds") and sf["major_milestone_kinds"] is Array:
 				out["major_milestone_kinds"] = Array(sf["major_milestone_kinds"]).duplicate()
 	return out
+
+
+static func _is_real_dynamic_age_shift(ev_type: String, ev_data: Dictionary) -> bool:
+	if ev_type == "dynamic_era_shift":
+		return true
+	var new_era: String = str(ev_data.get("era_id", "")).strip_edges()
+	var prev_era: String = str(ev_data.get("prev_era_id", "")).strip_edges()
+	return new_era != "" and prev_era != "" and new_era != prev_era
 
 
 func _is_high_stakes_story_duel(
@@ -16883,6 +16902,13 @@ func _collect_observer_auto_pause(
 					and not _is_major_story_catastrophe(ev_type, ev_data, story_filters)
 				):
 					continue
+				if (
+					is_story_preset
+					and tkey == "world_era_change"
+					and bool(story_filters.get("real_era_shift_only", true))
+					and not _is_real_dynamic_age_shift(ev_type, ev_data)
+				):
+					continue
 				if eid != "":
 					seen_event_ids[eid] = true
 				var m_pid: String = str(m.get("person_id", ""))
@@ -17061,6 +17087,22 @@ func _collect_observer_auto_pause(
 				"synthetic": true,
 			}
 		)
+
+	if is_story_preset and not matches.is_empty():
+		var min_gap: int = maxi(0, int(story_filters.get("min_pause_gap_seasons", 4)))
+		if (
+			min_gap > 0
+			and _last_story_auto_pause_season >= 0
+			and abs_s > _last_story_auto_pause_season
+			and (abs_s - _last_story_auto_pause_season) < min_gap
+		):
+			var kept_crit: Array = []
+			for raw_cm in matches:
+				var cm: Dictionary = raw_cm as Dictionary
+				var ck_m: String = str(cm.get("trigger_key", ""))
+				if ck_m in ["watched_npc_death", "run_until_target_reached", "era_shift", "world_era_change"]:
+					kept_crit.append(cm)
+			matches = kept_crit
 
 	matches.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
@@ -17587,6 +17629,15 @@ func observer_step(
 	var pause_triggered: bool = bool(ap_res.get("pause_triggered", false))
 	var pause_banner: Dictionary = Dictionary(ap_res.get("pause_banner", {}))
 	if pause_triggered:
+		var eff_ap_step: Dictionary = _effective_auto_pause_prefs(auto_pause_prefs)
+		if str(eff_ap_step.get("preset", "story")) == "story":
+			var has_non_ru: bool = false
+			for raw_mr in Array(ap_res.get("all_matches", [])):
+				if raw_mr is Dictionary and str((raw_mr as Dictionary).get("trigger_key", "")) != "run_until_target_reached":
+					has_non_ru = true
+					break
+			if has_non_ru:
+				_last_story_auto_pause_season = abs_s
 		_emit_event("observer_auto_pause", pause_banner)
 
 	var obs_snap: Dictionary = observer_state_summary()

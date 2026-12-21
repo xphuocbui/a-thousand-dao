@@ -342,7 +342,7 @@
       "world_realm_ascension_hoa_than_plus": true,
       "watched_sect_war_or_treaty": true,
       "watched_sect_succession_or_rebellion": true,
-      "world_catastrophe_or_cycle": true,
+      "world_catastrophe_or_cycle": false,
       "watched_betrayal": true,
       "watched_npc_arc_climax": true,
       "watched_milestone": true,
@@ -398,6 +398,8 @@
     "high_stakes_duels_only": true,
     "major_milestones_only": true,
     "major_catastrophes_only": true,
+    "real_era_shifts_only": true,
+    "min_pause_gap_seasons": 4,
     "major_milestone_kinds": [
       "forge_signature_art_or_relic",
       "found_branch_clan",

@@ -218,7 +218,7 @@ static func organic_macro_tuning(
 	var schism_thr_scale: float = 1.0 / clampf(pow(st_schism_rate, 0.55), 0.55, 1.55)
 
 	var init_off: int = (
-		int(RngUtils.stable_hash("first_schism_open:%s" % game_seed) % (init_delay_max + 1))
+		int(RngUtils.stable_hash("first_schism_open:%s" % game_seed) % (init_delay_max + 17))
 		if init_delay_max > 0
 		else 0
 	)
@@ -229,6 +229,25 @@ static func organic_macro_tuning(
 		else (maxi(3, base_min_greats - 1) if st_shatter_rate > 1.30 else base_min_greats)
 	)
 	var k_tag: String = "%s:%s:%d" % [game_seed, sid, last_event_year]
+	# Deterministic per-seed +/-8 year schism cooldown spread bounded cleanly inside the +/-jitter_pct
+	# envelope so standard seeds never cluster schisms in narrow year windows while honoring +/-30% bounds.
+	var scaled_g_sch: int = int(roundf(float(base_global_schism_cd) * schism_cd_scale))
+	var scaled_s_sch: int = int(roundf(float(base_sect_schism_cd) * schism_cd_scale))
+	var g_sch_lo: int = maxi(8, int(floorf(float(scaled_g_sch) * (1.0 - jitter_pct))))
+	var g_sch_hi: int = maxi(g_sch_lo, int(ceilf(float(scaled_g_sch) * (1.0 + jitter_pct))))
+	var s_sch_lo: int = maxi(14, int(floorf(float(scaled_s_sch) * (1.0 - jitter_pct))))
+	var s_sch_hi: int = maxi(s_sch_lo, int(ceilf(float(scaled_s_sch) * (1.0 + jitter_pct))))
+	var seed_schism_cd_jit: int = int(RngUtils.stable_hash("schism_seed_cd_jit:" + k_tag) % 17) - 8
+	var eff_g_sch_cd: int = clampi(
+		_jitter_int_cd(scaled_g_sch, jitter_pct * 0.5, "cd_gsch:" + k_tag) + seed_schism_cd_jit,
+		g_sch_lo,
+		g_sch_hi
+	)
+	var eff_s_sch_cd: int = clampi(
+		_jitter_int_cd(scaled_s_sch, jitter_pct * 0.65, "cd_ssch:" + k_tag) + seed_schism_cd_jit,
+		s_sch_lo,
+		s_sch_hi
+	)
 	return {
 		"min_year": min_year,
 		"first_schism_min_year": first_schism_min_year,
@@ -238,13 +257,13 @@ static func organic_macro_tuning(
 		"st_shatter_rate": st_shatter_rate,
 		"st_schism_rate": st_schism_rate,
 		"global_shatter_cd": _jitter_int_cd(int(roundf(float(base_global_shatter_cd) * shatter_cd_scale)), jitter_pct, "cd_gshat:" + k_tag),
-		"global_schism_cd": _jitter_int_cd(int(roundf(float(base_global_schism_cd) * schism_cd_scale)), jitter_pct, "cd_gsch:" + k_tag),
-		"sect_schism_cd": _jitter_int_cd(int(roundf(float(base_sect_schism_cd) * schism_cd_scale)), jitter_pct, "cd_ssch:" + k_tag),
+		"global_schism_cd": eff_g_sch_cd,
+		"sect_schism_cd": eff_s_sch_cd,
 		"overext_global_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_global_cd) * schism_cd_scale)), jitter_pct, "cd_ogsch:" + k_tag),
 		"overext_sect_schism_cd": _jitter_int_cd(int(roundf(float(base_overext_sect_cd) * schism_cd_scale)), jitter_pct, "cd_ossch:" + k_tag),
 		"shatter_thr_small": _jitter_float(base_shatter_small * shatter_thr_scale, jitter_pct * 0.65, "thr_shs:" + k_tag),
 		"shatter_thr_large": _jitter_float(base_shatter_large * shatter_thr_scale, jitter_pct * 0.65, "thr_shl:" + k_tag),
-		"schism_thr": _jitter_float(base_schism_thr * schism_thr_scale, jitter_pct, "thr_sch:" + k_tag),
+		"schism_thr": _jitter_float(base_schism_thr * schism_thr_scale, maxf(jitter_pct, 0.32), "thr_sch:" + k_tag),
 		"grace_seasons": grace_seasons,
 		"shatter_min_members": shatter_min_members,
 		"shatter_min_greats": shatter_min_greats,
@@ -4477,20 +4496,97 @@ static func _close_wars_for_fallen_sect(db: WorldDB, sid: String, year: int, sea
 			db.put("world", w_rec)
 
 
-static func _generate_unique_sect_name(gd: GameData, db: WorldDB, seed_key: String) -> String:
-	var taken: Dictionary = {}
+const _SECT_SUFFIX_SET := {
+	"tông": true, "cung": true, "các": true, "môn": true, "phái": true,
+	"điện": true, "viện": true, "đạo": true, "giáo": true, "sơn": true,
+	"cốc": true, "lâu": true, "đường": true, "trại": true, "hội": true,
+}
+
+const _SPLINTER_PREFIXES: PackedStringArray = [
+	"Bắc", "Nam", "Đông", "Tây", "Xích", "Huyền", "Thương", "Linh",
+	"Tử", "Bạch", "Cửu", "Thái", "Chân", "Minh", "Lăng", "Tinh",
+]
+
+const _SPLINTER_SECOND_ROOTS: PackedStringArray = [
+	"Tiêu", "Hàn", "Kiếm", "Lôi", "Hỏa", "Sương", "Nguyệt", "Long",
+	"Phượng", "Hạc", "Đỉnh", "Uyên", "Lâm", "Khê", "Phong", "Hà",
+]
+
+
+static func _extract_sect_root(sect_name: String) -> String:
+	var toks: PackedStringArray = sect_name.strip_edges().split(" ", false)
+	if toks.size() <= 1:
+		return sect_name.strip_edges().to_lower()
+	if _SECT_SUFFIX_SET.has(toks[toks.size() - 1].to_lower()):
+		var root_toks := PackedStringArray()
+		for i in range(toks.size() - 1):
+			root_toks.append(toks[i])
+		return " ".join(root_toks).strip_edges().to_lower()
+	return sect_name.strip_edges().to_lower()
+
+
+static func _generate_distinct_splinter_name(
+	gd: GameData, db: WorldDB, parent_name: String, seed_key: String
+) -> String:
+	var taken_full: Dictionary = {}
+	var taken_roots: Dictionary = {}
 	for raw_s in db.table_view("sects").values():
 		if raw_s is Dictionary:
-			taken[str((raw_s as Dictionary).get("name", ""))] = true
+			var sn: String = str((raw_s as Dictionary).get("name", "")).strip_edges()
+			if sn != "":
+				taken_full[sn] = true
+				taken_roots[_extract_sect_root(sn)] = true
+	var parent_root: String = _extract_sect_root(parent_name)
+	if parent_root != "":
+		taken_roots[parent_root] = true
+	var r := RandomNumberGenerator.new()
+	r.seed = RngUtils.stable_hash(seed_key)
+	var names: Dictionary = gd.file("world_names") if (gd != null and gd.registry != null and gd.registry.has_file("world_names")) else {}
+	var suffixes: Array = Array(names.get("sect_suffix", ["Tông", "Cung", "Các", "Môn", "Phái", "Điện"]))
+	if suffixes.is_empty():
+		suffixes = ["Tông", "Cung", "Các", "Môn", "Phái", "Điện"]
+	for _i in 64:
+		var pfx: String = _SPLINTER_PREFIXES[r.randi() % _SPLINTER_PREFIXES.size()]
+		var sec: String = _SPLINTER_SECOND_ROOTS[r.randi() % _SPLINTER_SECOND_ROOTS.size()]
+		if pfx.to_lower() == sec.to_lower():
+			continue
+		var root_cand: String = "%s %s" % [pfx, sec]
+		var root_low: String = root_cand.to_lower()
+		if taken_roots.has(root_low):
+			continue
+		var suf: String = str(suffixes[r.randi() % suffixes.size()])
+		var full_cand: String = "%s %s" % [root_cand, suf]
+		if not taken_full.has(full_cand):
+			return full_cand
+	return _generate_unique_sect_name(gd, db, seed_key + ":fb")
+
+
+static func _generate_unique_sect_name(gd: GameData, db: WorldDB, seed_key: String) -> String:
+	var taken: Dictionary = {}
+	var taken_roots: Dictionary = {}
+	for raw_s in db.table_view("sects").values():
+		if raw_s is Dictionary:
+			var sn: String = str((raw_s as Dictionary).get("name", "")).strip_edges()
+			if sn != "":
+				taken[sn] = true
+				taken_roots[_extract_sect_root(sn)] = true
 	var r := RandomNumberGenerator.new()
 	r.seed = RngUtils.stable_hash(seed_key)
 	var names: Dictionary = gd.file("world_names") if (gd != null and gd.registry != null and gd.registry.has_file("world_names")) else {}
 	var firsts: Array = Array(names.get("sect_first", ["Thiên Hạo", "Thanh Huyền", "Tử Tiêu", "Cửu U", "Huyền Thiên", "Bạch Lộ"]))
 	var suffixes: Array = Array(names.get("sect_suffix", ["Tông", "Cung", "Các", "Môn", "Phái", "Điện"]))
-	for _i in 32:
-		var nm: String = "%s %s" % [RngUtils.pick(r, firsts), RngUtils.pick(r, suffixes)]
-		if not taken.has(nm):
+	for _i in 48:
+		var fst: String = str(RngUtils.pick(r, firsts))
+		var nm: String = "%s %s" % [fst, RngUtils.pick(r, suffixes)]
+		if not taken.has(nm) and not taken_roots.has(fst.strip_edges().to_lower()):
 			return nm
+	for _j in 32:
+		var pfx: String = _SPLINTER_PREFIXES[r.randi() % _SPLINTER_PREFIXES.size()]
+		var sec: String = _SPLINTER_SECOND_ROOTS[r.randi() % _SPLINTER_SECOND_ROOTS.size()]
+		var rc: String = "%s %s" % [pfx, sec]
+		var nm2: String = "%s %s" % [rc, RngUtils.pick(r, suffixes)]
+		if not taken.has(nm2) and not taken_roots.has(rc.to_lower()):
+			return nm2
 	return "%s %s" % [str(firsts[0]), str(suffixes[0])]
 
 
@@ -4998,7 +5094,9 @@ static func trigger_organic_great_schism(
 	var active_greats_now: int = _greats(db).size()
 	var splinter_kind: String = "great" if active_greats_now < great_cap else "minor"
 
-	var sp_name: String = _generate_unique_sect_name(gd, db, "%s:schism:%s:%d" % [game_seed, pid_s, year])
+	var sp_name: String = _generate_distinct_splinter_name(
+		gd, db, str(parent_sect.get("name", "")), "%s:schism:%s:%d" % [game_seed, pid_s, year]
+	)
 	var sp_leader_id: String = str(splinter_leader.get("id", ""))
 	var p_levels: Dictionary = parent_sect.get("levels", {}) as Dictionary if parent_sect.get("levels") is Dictionary else {}
 	var sp_levels: Dictionary = {}

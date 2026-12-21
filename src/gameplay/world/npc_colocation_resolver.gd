@@ -1493,11 +1493,20 @@ static func _apply_v2_coloc_postpass(
 			var pb: Dictionary = people_tbl.get(pid_b, {}) as Dictionary
 			var sect_a: String = str(pa.get("sect_id", ""))
 			var sect_b: String = str(pb.get("sect_id", ""))
-			var is_betrayal: bool = (
+			var cand_betrayal: bool = (
 				(sect_a != "" and sect_a == sect_b)
 				or hook_kind == "courtship"
 				or hook_kind == "sect_duty"
 			)
+			var is_betrayal: bool = false
+			if cand_betrayal:
+				var provoked: bool = _was_provoked_by_target(pa, pid_b, hook_kind)
+				var w_bet: float = betrayal_trait_weight(pa, provoked)
+				if w_bet >= 1.0:
+					is_betrayal = true
+				elif w_bet > 0.0:
+					var h_bet: int = int(RngUtils.stable_hash("coloc_bet_tr:%s:%s:%d" % [pid_a, pid_b, abs_season]) % 1000)
+					is_betrayal = (float(h_bet) / 1000.0) < w_bet
 			var bet_outcome: String = (
 				"betrayal"
 				if is_betrayal
@@ -2621,7 +2630,9 @@ static func _resolve_duel_encounter(
 			db.mark_dead(loser_id)
 			loser_mut["death_cause"] = "Tử trận"
 			loser_mut["death_year"] = year
+			loser_mut["death_season"] = season
 			db.put("people", loser_mut)
+			Families.apply_widow_transition(gd, db, loser_mut)
 			var deid_fb: String = db.log_event(
 				year,
 				season,
@@ -2745,6 +2756,9 @@ static func _can_pair_marry_fast(
 			var ms: String = (ms_v as String).strip_edges().to_lower() if ms_v is String else str(ms_v).strip_edges().to_lower()
 			if ms == "married" or ms in InteractionRules.DUAL_CULT_MARITAL_BLOCKS:
 				return false
+		var sp_id_v: String = str(rec.get("spouse_id", "")).strip_edges()
+		if sp_id_v != "" and bool(db.peek_record("people", sp_id_v).get("alive", false)):
+			return false
 		var sid_v: Variant = rec.get("sect_id", null)
 		if sid_v != null:
 			var sid: String = sid_v as String if sid_v is String else str(sid_v).strip_edges()
@@ -2834,6 +2848,9 @@ static func _resolve_bond_encounter(
 			((pair_flags & 1) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "dao_lu")
 		) or (str(pa.get("spouse_id", "")) == pid_b or str(pb.get("spouse_id", "")) == pid_a)
 		var has_kn: bool = ((pair_flags & 2) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "ket_nghia")
+		var has_sd: bool = (
+			((pair_flags & 8) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "su_do")
+		) or (str(pa.get("master_id", "")) == pid_b or str(pb.get("master_id", "")) == pid_a)
 		if hook_kind == "courtship" and either_notable and not has_kn:
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
@@ -2892,7 +2909,7 @@ static func _resolve_bond_encounter(
 		else:
 			var pair_key: String = "%s|%s" % ([pid_a, pid_b] if pid_a < pid_b else [pid_b, pid_a])
 			has_fd = feud_pair_set.has(pair_key)
-		if either_notable and not has_dl and not has_kn and not has_fd and rng.randf() < 0.15:
+		if either_notable and not has_dl and not has_kn and not has_fd and not has_sd and rng.randf() < 0.15:
 			var chg_kn := {"kind": "pinned", "a": pid_a, "b": pid_b, "pk": "ket_nghia", "authored": false}
 			if not tie_queue_box.is_empty():
 				_enqueue_tie_fast(db, tie_queue_box, chg_kn)
@@ -3401,6 +3418,61 @@ static func _has_feud_tie(db: WorldDB, pid_a: String, pid_b: String) -> bool:
 		return false
 	var feud_v: Variant = t.get("feud", null)
 	return feud_v is Dictionary and not (feud_v as Dictionary).is_empty()
+
+
+## Trait-weighted betrayal propensity (0.0 for unprovoked loyal/trung_nghia/righteous actors;
+## ambitious/ruthless/cunning/deceitful/faithless carry betrayal drama).
+static func betrayal_trait_weight(p: Dictionary, is_provoked: bool) -> float:
+	var has_loyal: bool = false
+	var mult: float = 0.55
+	var nt_v: Variant = p.get("npc_traits", null)
+	var traits_arr: Array = []
+	if nt_v is Dictionary:
+		for raw_list in (nt_v as Dictionary).values():
+			if raw_list is Array:
+				for raw_t in raw_list as Array:
+					traits_arr.append(str((raw_t as Dictionary).get("id", "")) if raw_t is Dictionary else str(raw_t))
+	elif nt_v is Array:
+		for raw_t2 in nt_v as Array:
+			traits_arr.append(str((raw_t2 as Dictionary).get("id", "")) if raw_t2 is Dictionary else str(raw_t2))
+	var tr_v: Variant = p.get("traits", null)
+	if tr_v is Array:
+		for raw_t3 in tr_v as Array:
+			traits_arr.append(str((raw_t3 as Dictionary).get("id", "")) if raw_t3 is Dictionary else str(raw_t3))
+	for raw_tid in traits_arr:
+		var tid: String = str(raw_tid).strip_edges().to_lower()
+		if tid == "loyal" or tid == "trung_nghia" or tid == "righteous":
+			has_loyal = true
+		elif tid == "faithless" or tid == "deceitful" or tid == "cruel" or tid == "ruthless" or tid == "cunning":
+			mult *= 2.2
+		elif tid == "ambitious" or tid == "greedy" or tid == "callous" or tid == "arbitrary" or tid == "fickle" or tid == "vengeful" or tid == "paranoid":
+			mult *= 1.6
+		elif tid == "honest" or tid == "just" or tid == "compassionate" or tid == "forgiving" or tid == "trusting" or tid == "humble" or tid == "content":
+			mult *= 0.45
+	if has_loyal:
+		return 0.20 if is_provoked else 0.0
+	return clampf(mult, 0.0, 3.0)
+
+
+static func _was_provoked_by_target(pa: Dictionary, pid_b: String, hook_kind: String) -> bool:
+	if hook_kind == "blood_feud" or hook_kind == "war_enemy":
+		return true
+	if pid_b == "":
+		return false
+	var mems_v: Variant = pa.get("memories", null)
+	if mems_v is Array:
+		for raw_m in mems_v as Array:
+			if not (raw_m is Dictionary):
+				continue
+			var md: Dictionary = raw_m as Dictionary
+			if str(md.get("kind", "")) != "betrayal":
+				continue
+			var mp_v: Variant = md.get("params", null)
+			if mp_v is Dictionary:
+				var mp: Dictionary = mp_v as Dictionary
+				if str(mp.get("other_id", "")) == pid_b or str(mp.get("betrayer_id", "")) == pid_b:
+					return true
+	return false
 
 
 static func _hook_from_tie(t: Dictionary) -> String:

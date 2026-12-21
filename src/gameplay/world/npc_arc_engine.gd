@@ -3309,14 +3309,28 @@ static func _pick_organic_pair_fast(
 
 	# 2) mentor_betrayal: check existing unclaimed su_do tie first (orienting master -> disciple),
 	#    then fall back to clear seniority gap (realm_a > realm_b or age_a >= age_b + 15, swapping if needed; reject if neither).
+	#    Enforce trait-weighted betrayal: loyal/trung_nghia/righteous disciples NEVER betray unprovoked (`0.0` weight).
 	if is_mentor_betrayal:
+		var best_mb_a: String = ""
+		var best_mb_b: String = ""
+		var best_mb_w: float = 0.0
 		for step in sample_n:
 			var idx: int = (best_a_idx + step) % sample_n
 			var sudo_pair: Dictionary = _pick_su_do_partner_fast(
 				db, people_tbl, claims, pair_cooldowns, empty_used, sample[idx], sample_recs[idx], min_realm, player_id, abs_season, true, rng
 			)
 			if not sudo_pair.is_empty():
-				return [str(sudo_pair["lead_a"]), str(sudo_pair["lead_b"])]
+				var mb_a: String = str(sudo_pair["lead_a"])
+				var mb_b: String = str(sudo_pair["lead_b"])
+				var pb_mb_v: Variant = people_tbl.get(mb_b, null)
+				var pb_mb: Dictionary = pb_mb_v as Dictionary if pb_mb_v is Dictionary else {}
+				var w_mb: float = _mentor_betrayal_trait_weight(db, pb_mb, mb_b, mb_a)
+				if w_mb > best_mb_w:
+					best_mb_w = w_mb
+					best_mb_a = mb_a
+					best_mb_b = mb_b
+		if best_mb_a != "":
+			return [best_mb_a, best_mb_b]
 		if sample_n < 2:
 			return []
 		for step_a in sample_n:
@@ -3329,9 +3343,19 @@ static func _pick_organic_pair_fast(
 					continue
 				var pb_m: Dictionary = sample_recs[ib]
 				if _has_seniority_over(db, pa_m, ida, pb_m, idb, age_soa_dirty, slots_view_ro):
-					return [ida, idb]
-				if _has_seniority_over(db, pb_m, idb, pa_m, ida, age_soa_dirty, slots_view_ro):
-					return [idb, ida]
+					var w_ab: float = _mentor_betrayal_trait_weight(db, pb_m, idb, ida)
+					if w_ab > best_mb_w:
+						best_mb_w = w_ab
+						best_mb_a = ida
+						best_mb_b = idb
+				elif _has_seniority_over(db, pb_m, idb, pa_m, ida, age_soa_dirty, slots_view_ro):
+					var w_ba: float = _mentor_betrayal_trait_weight(db, pa_m, ida, idb)
+					if w_ba > best_mb_w:
+						best_mb_w = w_ba
+						best_mb_a = idb
+						best_mb_b = ida
+		if best_mb_a != "":
+			return [best_mb_a, best_mb_b]
 		return []
 
 	# 3) blood_vendetta: prefer existing unclaimed hostile tie partners (feud, enmity, rival, betrayal, vendetta)
@@ -3461,7 +3485,13 @@ static func _pick_partner_fast(
 			db, people_tbl, claims, pair_cooldowns, empty_used, pid_a, pa, min_realm, player_id, abs_season, skip_traveling, rng
 		)
 		if not sudo_pair.is_empty():
-			return str(sudo_pair["other"])
+			var mb_b_id: String = str(sudo_pair["lead_b"])
+			var mb_a_id: String = str(sudo_pair["lead_a"])
+			var pb_mb2_v: Variant = people_tbl.get(mb_b_id, null)
+			var pb_mb2: Dictionary = pb_mb2_v as Dictionary if pb_mb2_v is Dictionary else {}
+			if _mentor_betrayal_trait_weight(db, pb_mb2, mb_b_id, mb_a_id) > 0.0:
+				return str(sudo_pair["other"])
+			return ""
 
 	if is_blood_vendetta:
 		var hostile_b: String = _pick_hostile_tie_partner_fast(
@@ -3920,7 +3950,9 @@ static func _settle_arc_duel_death(
 	db.mark_dead(loser_id)
 	loser_mut["death_cause"] = "Tử trận"
 	loser_mut["death_year"] = year
+	loser_mut["death_season"] = season
 	db.put("people", loser_mut)
+	Families.apply_widow_transition(null, db, loser_mut)
 	var winner_v: Variant = people_tbl.get(winner_id, null)
 	var winner_name: String = str((winner_v as Dictionary).get("name", winner_id)) if winner_v is Dictionary else winner_id
 	var place_v: Variant = places_tbl.get(place_id, null)
@@ -4146,6 +4178,38 @@ static func _can_pair_romance_fast(
 	return true
 
 
+## Trait-weighted mentor betrayal propensity for disciple [param pb] against master [param pid_a].
+## Loyal / trung_nghia / righteous disciples return `0.0` unless provoked (hostile tie or prior betrayal memory).
+static func _mentor_betrayal_trait_weight(
+	db: WorldDB, pb: Dictionary, pid_b: String, pid_a: String
+) -> float:
+	var is_provoked: bool = false
+	if db != null and pid_a != "" and pid_b != "":
+		var t: Dictionary = db.tie_between(pid_b, pid_a)
+		if not t.is_empty():
+			var fd_v: Variant = t.get("feud", null)
+			if fd_v is Dictionary and (fd_v as Dictionary).has(pid_b):
+				is_provoked = true
+			else:
+				var sf_v: Variant = t.get("soft", null)
+				if sf_v is Dictionary and str((sf_v as Dictionary).get("kind", "")) == "enmity":
+					var dir_v: Variant = (sf_v as Dictionary).get("dir", null)
+					if dir_v is Dictionary and (dir_v as Dictionary).has(pid_b):
+						is_provoked = true
+	if not is_provoked and pid_a != "":
+		var mems_v: Variant = pb.get("memories", null)
+		if mems_v is Array:
+			for raw_m in mems_v as Array:
+				if raw_m is Dictionary and str((raw_m as Dictionary).get("kind", "")) == "betrayal":
+					var mp_v: Variant = (raw_m as Dictionary).get("params", null)
+					if mp_v is Dictionary:
+						var mp: Dictionary = mp_v as Dictionary
+						if str(mp.get("other_id", "")) == pid_a or str(mp.get("betrayer_id", "")) == pid_a:
+							is_provoked = true
+							break
+	return NpcColocationResolver.betrayal_trait_weight(pb, is_provoked)
+
+
 static func _enqueue_tie_fast(db: WorldDB, tie_queue_box: Array, change: Dictionary) -> void:
 	if tie_queue_box.is_empty():
 		TieTick.enqueue(db, change)
@@ -4210,7 +4274,14 @@ static func _apply_stage_tie_effect(
 				or (pa_kn is Dictionary and str((pa_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_b)
 				or (pb_kn is Dictionary and str((pb_kn as Dictionary).get("spouse_id", "")).strip_edges() == lead_a)
 			)
-			if not already_spouses and not Ties.has_pin(db, lead_a, lead_b, "ket_nghia"):
+			var is_su_do: bool = (
+				Ties.has_pin(db, lead_a, lead_b, "su_do")
+				or (pa_kn is Dictionary and str((pa_kn as Dictionary).get("master_id", "")).strip_edges() == lead_b)
+				or (pb_kn is Dictionary and str((pb_kn as Dictionary).get("master_id", "")).strip_edges() == lead_a)
+				or Ties.master_of(db, lead_a) == lead_b
+				or Ties.master_of(db, lead_b) == lead_a
+			)
+			if not already_spouses and not is_su_do and not Ties.has_pin(db, lead_a, lead_b, "ket_nghia"):
 				_enqueue_tie_fast(db, tie_queue_box, {"kind": "pinned", "a": lead_a, "b": lead_b, "pk": "ket_nghia", "authored": false})
 				return true
 			return false
@@ -5293,8 +5364,9 @@ static func _record_arc_memories_and_drift(
 		trigger_b = "relic_claim" if fam_mem_b == "relic_claim" else "arc_climax"
 	elif fam_id == "forbidden_bond" and is_climax:
 		# Record `dao_lu_bond` ONLY at Stage-4 climax AND ONLY when the `dao_lu` tie was actually
-		# established — never at Stage 3 sparring duels and never if marriage eligibility failed.
-		if tied_dao_lu:
+		# established between two distinct valid people — never at Stage 3 sparring duels and never
+		# for non-person IDs or failed marriage eligibility.
+		if tied_dao_lu and lead_a != lead_b and _NpcMemories._is_person_id(lead_a) and _NpcMemories._is_person_id(lead_b):
 			fam_mem_a = "dao_lu_bond"
 			fam_mem_b = "dao_lu_bond"
 			trigger_a = "dao_lu_bond"

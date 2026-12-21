@@ -462,6 +462,47 @@ static func _effective_cadence_scale(lull_seasons: int, cadence_scale: float, dz
 	return lerpf(cadence_scale, 1.0, t)
 
 
+## Returns seasons elapsed since a living Special Cast member's last memory or life-ledger beat
+## (0 for non-cast NPCs). Used for the `>= 16y` (`64` seasons) quiet-period cadence nudge so
+## long-lived cast do not go silent for 40+ years (`max_gap_years <= 25y`).
+static func _cast_quiet_seasons(p: Dictionary, season_abs: int) -> int:
+	var is_sc: bool = bool(p.get("is_special_cast", false))
+	if not is_sc:
+		var ck_v: Variant = p.get("cast_key", "")
+		is_sc = ck_v is String and not (ck_v as String).strip_edges().is_empty()
+	if not is_sc:
+		return 0
+	var last_s: int = maxi(4800, int(p.get("born_year", 1200)) * 4)
+	var ll_v: Variant = p.get("life_ledger", null)
+	if ll_v is Array:
+		for raw_e in ll_v as Array:
+			if raw_e is Dictionary:
+				var ed: Dictionary = raw_e as Dictionary
+				var es: int = int(ed.get("y", 0)) * 4 + int(ed.get("sn", 0))
+				if es > last_s:
+					last_s = es
+	var mem_v: Variant = p.get("memories", null)
+	if mem_v is Array:
+		for raw_m in mem_v as Array:
+			if raw_m is Dictionary:
+				var md: Dictionary = raw_m as Dictionary
+				var ms: int = int(md.get("yr", 0)) * 4 + int(md.get("s", 0))
+				if ms > last_s:
+					last_s = ms
+	return maxi(0, season_abs - last_s)
+
+
+## Deterministic quiet-period cadence multiplier for Special Cast members silent `>= 16y` (`64` seasons).
+static func _cast_quiet_cadence_mult(quiet_s: int) -> float:
+	if quiet_s >= 88:
+		return 3.0
+	if quiet_s >= 80:
+		return 2.5
+	if quiet_s >= 64:
+		return 2.0
+	return 1.0
+
+
 ## Formula M (`design/gdd/npc-agency-and-arcs.md` #51): returns deterministic lull-breaker trigger
 ## probability in `[0.0, 0.95]`, reading `milestone_lull_start_seasons` (`12`) and
 ## `milestone_lull_ceiling_seasons` (`28`) from `GameData.npc_agency()` when supplied.
@@ -994,13 +1035,18 @@ static func step_season(
 						rag["lull_anchor_season"] = anchor_r
 					else:
 						lull_r = season_abs - anchor_r
-					if lull_r < b_lull_start:
+					var quiet_sc_r: int = _cast_quiet_seasons(rp, season_abs)
+					if lull_r < b_lull_start and quiet_sc_r < 64:
 						drop_ready.append(rpid)
 						_schedule_wait(wait_buckets, anchor_r + b_lull_start, rpid)
 						continue
-					var base_p: float = minf(PROB_CEILING, (float(lull_r - b_lull_start + 1) / lull_denom) * PROB_CEILING)
-					var eff_cad: float = _effective_cadence_scale(lull_r, cadence_scale, dz_start, dz_end)
-					var p_trig: float = clampf(base_p * tempo_mult * eff_cad, 0.0, PROB_CEILING)
+					var eff_lull_r: int = maxi(lull_r, b_lull_start) if quiet_sc_r >= 64 else lull_r
+					var base_p: float = minf(PROB_CEILING, (float(eff_lull_r - b_lull_start + 1) / lull_denom) * PROB_CEILING)
+					var eff_cad: float = _effective_cadence_scale(eff_lull_r, cadence_scale, dz_start, dz_end)
+					var q_mult_r: float = _cast_quiet_cadence_mult(quiet_sc_r)
+					var p_trig: float = clampf(base_p * tempo_mult * eff_cad * q_mult_r, 0.0, PROB_CEILING)
+					if quiet_sc_r >= 88:
+						p_trig = maxf(p_trig, 0.65)
 					if p_trig > 0.0:
 						rng.seed = RngUtils.stable_hash("milestone:" + rpid + ":" + str(season_abs))
 						if rng.randf() < p_trig:
@@ -1094,10 +1140,15 @@ static func step_season(
 				ag["lull_anchor_season"] = season_abs - lull
 			else:
 				lull = maxi(1, season_abs - anchor)
-			if lull >= lull_start:
-				var base_p2: float = minf(PROB_CEILING, (float(lull - lull_start + 1) / lull_denom) * PROB_CEILING)
-				var eff_cad2: float = _effective_cadence_scale(lull, cadence_scale, dz_start, dz_end)
-				var p_trig2: float = clampf(base_p2 * tempo_mult * eff_cad2, 0.0, PROB_CEILING)
+			var quiet_sc2: int = _cast_quiet_seasons(p, season_abs)
+			if lull >= lull_start or quiet_sc2 >= 64:
+				var eff_lull2: int = maxi(lull, lull_start) if quiet_sc2 >= 64 else lull
+				var base_p2: float = minf(PROB_CEILING, (float(eff_lull2 - lull_start + 1) / lull_denom) * PROB_CEILING)
+				var eff_cad2: float = _effective_cadence_scale(eff_lull2, cadence_scale, dz_start, dz_end)
+				var q_mult2: float = _cast_quiet_cadence_mult(quiet_sc2)
+				var p_trig2: float = clampf(base_p2 * tempo_mult * eff_cad2 * q_mult2, 0.0, PROB_CEILING)
+				if quiet_sc2 >= 88:
+					p_trig2 = maxf(p_trig2, 0.65)
 				if p_trig2 > 0.0:
 					rng.seed = RngUtils.stable_hash("milestone:" + pid + ":" + str(season_abs))
 					if rng.randf() < p_trig2:

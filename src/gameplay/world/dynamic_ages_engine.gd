@@ -72,15 +72,15 @@ const _DEFAULT_CONFIG := {
 	"era_recent_penalty": 0.85,
 	"era_fatigue_max": 0.38,
 	"era_modifier_cap": 0.20,
-	"gdp_baseline": 750000.0,
-	"auc_baseline": 110000.0,
+	"gdp_baseline": 950000.0,
+	"auc_baseline": 160000.0,
 	"great_power_slots": 6,
 	"great_sect_global_cap": 9,
 	"gp_reentry_cooldown_seasons": 40,
 	"gp_entry_hysteresis_margin": 0.12,
 	"promote_score_ratio": 0.35,
-	"promote_score_floor": 1500.0,
-	"promote_min_members": 50,
+	"promote_score_floor": 950.0,
+	"promote_min_members": 32,
 	"promote_sustain_years": 3,
 	"promotion_shatter_grace_seasons": 40,
 	"demote_score_ratio": 0.45,
@@ -683,11 +683,11 @@ static func evaluate_era_scores(
 			1.5
 		),
 		"golden_trade": clampf(
-			clampf(gdp_turnover / gdp_base, 0.0, 1.4) * 0.50
-			+ clampf(auction_vol / auc_base, 0.0, 1.4) * 0.30
-			+ (1.0 - minf(active_wars, 3.0) / 3.0) * 0.35,
+			clampf(gdp_turnover / gdp_base, 0.0, 1.35) * 0.48
+			+ clampf(auction_vol / auc_base, 0.0, 1.35) * 0.30
+			+ (1.0 - minf(active_wars, 3.0) / 3.0) * 0.24,
 			0.0,
-			1.5
+			1.25
 		),
 		"demon_tide": clampf(
 			minf(active_crises, 2.0) * 0.28
@@ -716,6 +716,13 @@ static func evaluate_era_scores(
 		),
 	}
 
+	# Gentle post-great_compact dampening on golden_trade so peaceful early-century turnover does
+	# not force every standard seed into golden_trade as Era #2.
+	var cur_era_in: String = str(telemetry.get("cur_era_id", "")).strip_edges()
+	var exiting_compact: bool = (cur_era_in == "great_compact")
+	if exiting_compact:
+		raw_idx["golden_trade"] = float(raw_idx["golden_trade"]) * 0.56
+
 	# Deterministic seed-driven continental macro pressure biases (ZERO session.rng draws):
 	# when `world_seed` is supplied, each seed+epoch leans toward distinct continental currents so
 	# seeds naturally open into varied 2nd eras (`warring_sects`, `golden_trade`, `immortal_ascendance`,
@@ -729,15 +736,16 @@ static func evaluate_era_scores(
 		var secondary_idx: int = (primary_idx + sec_off) % non_init.size()
 		var primary_era: String = non_init[primary_idx]
 		var secondary_era: String = non_init[secondary_idx]
+		var pri_bonus: float = 0.72 if exiting_compact else 0.54
 		for aid in ARCHETYPE_IDS:
 			var bias: float = 0.0
 			if aid == primary_era:
-				bias += 0.36
+				bias += pri_bonus
 			elif aid == secondary_era:
-				bias += 0.16
+				bias += 0.24
 			var fine_h: int = int(RngUtils.stable_hash("era_seed_fine:%s:%d:%s" % [world_seed, epoch_b, aid]) % 1000)
-			bias += (float(fine_h) / 999.0 - 0.5) * 0.20
-			raw_idx[aid] = clampf(float(raw_idx[aid]) + bias, 0.0, 1.65)
+			bias += (float(fine_h) / 999.0 - 0.5) * 0.22
+			raw_idx[aid] = clampf(float(raw_idx[aid]) + bias, 0.0, 1.75)
 
 	# StorytellerRules preset steering (identity at standard 1.0x across all dials):
 	# steers `peaceful_dao` toward `golden_trade` / `immortal_ascendance` / `great_compact`
@@ -1652,11 +1660,22 @@ static func _step_dynamic_age(
 	var min_y: int = int(cfg.get("era_min_years", 30))
 	var max_y: int = int(cfg.get("era_max_years", 75))
 	var score_floor: float = float(cfg.get("era_score_floor", 0.45))
-
-	if age_years < min_y:
-		return ""
-
 	var dyn_eras: Array = rec["dynamic_eras"] as Array
+
+	# Shorten opening `great_compact` duration under turbulent/cataclysmic Storyteller presets
+	# (~15-22y opening) so chaotic worlds diverge immediately while standard/peaceful remain 1.0x.
+	var st_rules_era: Dictionary = StorytellerRules.get_rules(db, gd)
+	var opening_scale: float = 1.0
+	if cur_era == "great_compact" and dyn_eras.size() <= 1:
+		var chaos_idx: float = 0.5 * float(st_rules_era.get("war_mult", 1.0)) + 0.5 * float(st_rules_era.get("crisis_freq_mult", 1.0))
+		if chaos_idx >= 1.80:
+			opening_scale = 0.45
+		elif chaos_idx >= 1.25:
+			opening_scale = 0.55
+	var eff_min_y: int = maxi(12, int(roundf(float(min_y) * opening_scale))) if opening_scale < 1.0 else min_y
+
+	if age_years < eff_min_y:
+		return ""
 	var prev_closed: String = ""
 	for idx in range(dyn_eras.size() - 1, -1, -1):
 		if dyn_eras[idx] is Dictionary:
@@ -1702,7 +1721,8 @@ static func _step_dynamic_age(
 		"qi_tide_surge": qi_tide_surge,
 		"world_seed": seed_str,
 		"epoch_bucket": epoch_bucket,
-		"storyteller_rules": StorytellerRules.get_rules(db, gd),
+		"cur_era_id": cur_era,
+		"storyteller_rules": st_rules_era,
 	}
 
 	var scores: Dictionary = evaluate_era_scores(telemetry, prev_closed, gd)
@@ -1739,6 +1759,8 @@ static func _step_dynamic_age(
 	else:
 		var cur_score: float = float(scores.get(cur_era, 0.0))
 		var eff_soft_y: int = era_soft_duration_for_seed(seed_str, start_yr, cur_era, gd)
+		if opening_scale < 1.0:
+			eff_soft_y = maxi(eff_min_y, int(roundf(float(eff_soft_y) * opening_scale)))
 		var fatigue_max: float = clampf(float(cfg.get("era_fatigue_max", 0.38)), 0.0, 0.70)
 		var fatigue_t: float = clampf(float(age_years - eff_soft_y) / float(maxi(1, max_y - eff_soft_y)), 0.0, 1.0)
 		var eff_cur_score: float = cur_score * (1.0 - fatigue_max * fatigue_t)
@@ -1894,13 +1916,20 @@ static func _step_great_powers(
 					var lrec: Dictionary = lrec_v as Dictionary
 					if lrec.get("alive") == true:
 						var l_rl: int = int(lrec.get("realm_index", 0))
+						var has_open_gp_slot: bool = active_great_count < gp_slots
+						var beats_rank6: bool = lowest_gp_score > 0.0 and score_m >= lowest_gp_score * 1.15
+						var lstate_m: String = str(srec.get("loyalty_state", "")).strip_edges().to_lower()
+						var not_loyal_vassal: bool = lstate_m != "loyal"
 						if l_rl >= 3:
 							var l_is_ht: bool = l_rl >= 4
-							var eff_prom_thresh: float = prom_floor if l_is_ht else prom_thresh
+							var eff_prom_thresh: float = prom_floor if (l_is_ht or has_open_gp_slot) else prom_thresh
 							if score_m >= eff_prom_thresh:
-								var lstate_m: String = str(srec.get("loyalty_state", "")).strip_edges().to_lower()
-								if _minor_seat_eligible_for_promotion(db, srec) or (l_is_ht and lstate_m != "loyal"):
+								if _minor_seat_eligible_for_promotion(db, srec) or (not_loyal_vassal and (has_open_gp_slot or beats_rank6 or l_is_ht)):
 									qualified_m = true
+						elif l_rl >= 2:
+							var eff_kd_thresh: float = prom_floor if has_open_gp_slot else maxf(prom_floor, prom_thresh)
+							if (_minor_seat_eligible_for_promotion(db, srec) or (not_loyal_vassal and (has_open_gp_slot or beats_rank6))) and score_m >= eff_kd_thresh:
+								qualified_m = true
 		if qualified_m:
 			var prev_st_v: Variant = streaks.get(msid, null)
 			var prev_p: int = int((prev_st_v as Dictionary).get("promote", 0)) if prev_st_v is Dictionary else 0

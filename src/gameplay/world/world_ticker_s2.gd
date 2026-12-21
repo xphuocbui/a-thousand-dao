@@ -36,6 +36,8 @@ var lifespan_frac: float = 0.15
 var s2_econ_by_slot := PackedFloat64Array()
 var s2_saw_econ_dirty: bool = false
 var _in_tick: bool = false
+var _season_kd_mult: float = 1.0
+var _season_ht_floor_mult: float = 1.0
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, demographics: _Demographics) -> void:
@@ -60,6 +62,50 @@ static func ht_breakthrough_dampener(
 		return d6
 	var floor_v: float = minf(0.01, d6 * 0.1)
 	return maxf(floor_v, d6 * pow(0.25, float(living_ht - 6)))
+
+
+## Continuous soft Kết Đan (`realm_index == 2`) population thermostat modulating NPC Trúc Cơ -> Kết Đan
+## breakthrough gate smoothly in `[0.78, 1.25]` around target ~220 living KD cultivators.
+static func kd_thermostat_mult(living_kd: int) -> float:
+	if living_kd <= 0:
+		return 1.0
+	return clampf(220.0 / maxf(1.0, float(living_kd)), 0.78, 1.25)
+
+
+## Gentle Soul Formation (`Hóa Thần`, `realm_index >= 4`) floor protection boosting NPC NA -> HT
+## breakthrough gate whenever living HT drops to `<= 2`.
+static func ht_floor_gate_mult(living_ht: int) -> float:
+	if living_ht <= 1:
+		return 1.85
+	if living_ht == 2:
+		return 1.45
+	return 1.0
+
+
+func _refresh_season_thermostat() -> void:
+	_season_kd_mult = 1.0
+	_season_ht_floor_mult = 1.0
+	if _db == null:
+		return
+	var living_total: int = 0
+	var living_kd: int = 0
+	var living_ht: int = 0
+	for raw_p in _db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if p.get("alive") != true or p.get("is_beast") == true or p.get("is_player") == true:
+			continue
+		living_total += 1
+		var rl: int = int(p.get("realm_index", 0))
+		if rl == 2:
+			living_kd += 1
+		elif rl >= 4:
+			living_ht += 1
+	if living_total < 2000:
+		return
+	_season_kd_mult = kd_thermostat_mult(living_kd)
+	_season_ht_floor_mult = ht_floor_gate_mult(living_ht)
 
 
 ## Counts living non-player, non-beast Soul Formation (`realm_index >= 4`) cultivators in [param living_list].
@@ -114,6 +160,7 @@ static func organic_mortality_hazard_prob(mort_mult: float, is_waning: bool) -> 
 
 ## S2 simulation helper `ensure_s2_luts` for [WorldTicker].
 func ensure_s2_luts() -> void:
+	_refresh_season_thermostat()
 	var gid: int = _gd.get_instance_id()
 	if lut_gd_id == gid and _gd.is_frozen():
 		return
@@ -226,6 +273,12 @@ func npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_
 	var gi: int = clampi(realm_index, 0, pe_gate_lo.size() - 1)
 	var lo: float = pe_gate_lo[gi]
 	var hi: float = pe_gate_hi[gi]
+	if gi == 1 and not is_equal_approx(_season_kd_mult, 1.0):
+		lo = clampf(lo * _season_kd_mult, 0.001, 1.0)
+		hi = clampf(hi * _season_kd_mult, lo, 1.0)
+	elif gi == 3 and not is_equal_approx(_season_ht_floor_mult, 1.0):
+		lo = clampf(lo * _season_ht_floor_mult, 0.001, 1.0)
+		hi = clampf(hi * _season_ht_floor_mult, lo, 1.0)
 	var total: float = lo
 	var e_clamped: float = minf(score_total, 1.0)
 	if e_clamped > 0.0:
@@ -672,6 +725,21 @@ func run_s2_people_native(
 	var ht_damp_at_5: float = float(ht_cfg["damp_at_5"])
 	var ht_damp_at_6: float = float(ht_cfg["damp_at_6"])
 	var cur_living_ht: int = -1
+	_refresh_season_thermostat()
+	var eff_pe_gate_lo: PackedFloat64Array = pe_gate_lo
+	var eff_pe_gate_hi: PackedFloat64Array = pe_gate_hi
+	if (
+		(not is_equal_approx(_season_kd_mult, 1.0) and pe_gate_lo.size() > 1)
+		or (not is_equal_approx(_season_ht_floor_mult, 1.0) and pe_gate_lo.size() > 3)
+	):
+		eff_pe_gate_lo = pe_gate_lo.duplicate()
+		eff_pe_gate_hi = pe_gate_hi.duplicate()
+		if not is_equal_approx(_season_kd_mult, 1.0) and eff_pe_gate_lo.size() > 1:
+			eff_pe_gate_lo[1] = clampf(eff_pe_gate_lo[1] * _season_kd_mult, 0.001, 1.0)
+			eff_pe_gate_hi[1] = clampf(eff_pe_gate_hi[1] * _season_kd_mult, eff_pe_gate_lo[1], 1.0)
+		if not is_equal_approx(_season_ht_floor_mult, 1.0) and eff_pe_gate_lo.size() > 3:
+			eff_pe_gate_lo[3] = clampf(eff_pe_gate_lo[3] * _season_ht_floor_mult, 0.001, 1.0)
+			eff_pe_gate_hi[3] = clampf(eff_pe_gate_hi[3] * _season_ht_floor_mult, eff_pe_gate_lo[3], 1.0)
 	while true:
 		var s2_params := {
 			"living_slots": living_slots_snap,
@@ -683,8 +751,8 @@ func run_s2_people_native(
 			"realm_lifespans": realm_lifespans,
 			"beast_lifespans": beast_lifespans,
 			"realm_max_stages": realm_max_stages,
-			"pe_gate_lo": pe_gate_lo,
-			"pe_gate_hi": pe_gate_hi,
+			"pe_gate_lo": eff_pe_gate_lo,
+			"pe_gate_hi": eff_pe_gate_hi,
 			"pe_gate_pow": pe_gate_pow,
 			"rng": rng,
 			"n_realms": realm_lifespans.size(),
