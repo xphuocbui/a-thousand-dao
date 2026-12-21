@@ -765,7 +765,7 @@
         "with measured determination",
         "guided by hard-earned instincts",
         "with steady focus",
-        "in characteristic fashion",
+        "with practiced calm at the decisive instant",
         "with unmistakable intent",
         "showing keen presence of mind",
         "in calm command of every breath",
@@ -1365,7 +1365,41 @@
         "earning measured respect from senior elders watching from afar",
         "anchoring a firmer foundation for tribulations yet to come",
         "illuminating a subtler principle hidden within ancient scripture",
-        "turning solitary pilgrimage and reflection into lasting spiritual stature"
+        "turning solitary pilgrimage and reflection into lasting spiritual stature",
+        "leaving inner reserves noticeably steadier under scrutiny",
+        "bringing quiet polish to years of patient groundwork",
+        "nudging a stubborn bottleneck closer to yielding",
+        "showing how sustained restraint sharpens spiritual focus",
+        "yielding fresher clarity across daily breath circulation",
+        "quietly raising expectations among peers who watched closely",
+        "leaving older doubts dissolved beneath calm composure",
+        "giving newfound steadiness to demanding morning drills",
+        "marking quiet mastery earned without flashy display",
+        "deepening harmony between breath cadence and wandering thought",
+        "offering firm reassurance before harsher trials arrived",
+        "bringing welcome relief to long-strained meridian lines",
+        "confirming that slow correction outlasts hasty breakthroughs",
+        "leaving subtle poise echoed in every measured gesture",
+        "turning dull winter repetition into durable inner ease",
+        "clearing faint static that had dulled spiritual sense"
+      ],
+      "stalemate": [
+        "while both banners withdrew behind uneasy frontier lines",
+        "allowing battered supply columns to rest until winter passed",
+        "giving bruised outer halls a fragile season to mend broken gates",
+        "leaving disputed passes under the quiet watch of wary garrisons",
+        "while elders on both sides tallied depleted stores in grim silence",
+        "suspending open hostilities without resolving the underlying feud",
+        "easing wartime levies across roads worn thin by marching columns",
+        "giving exhausted disciples time to tend wounds and repair old wards",
+        "leaving neither banner broken yet neither eager to strike again",
+        "replacing daily skirmishes with tense letters and guarded border watches",
+        "granting merchants a brief reprieve along scarred valley crossings",
+        "while frontier sentries kept watch across fields swept bare by war",
+        "halting further bloodshed until depleted treasuries could recover",
+        "casting a weary hush over valleys battered by repeated sieges",
+        "preserving an uneasy balance across hills still marked by trench lines",
+        "postponing the older reckoning to a less ruinous season"
       ]
     },
     "coda_leads": {
@@ -1616,6 +1650,20 @@
         "Quiet trust took root amid formal proceedings",
         "Thoughtful grace left a favorable imprint on onlookers",
         "Cordial ties drew two distant spheres closer together"
+      ],
+      "stalemate": [
+        "Neither banner pushed past the exhausted border",
+        "Fragile calm settled over the scarred frontier",
+        "Both halls turned quietly toward mending depleted stores",
+        "Weary sentries lowered war-flags along the passes",
+        "Open bloodshed paused without erasing older grievances",
+        "Supply roads exhaled as border tolls eased",
+        "Exhaustion spoke louder than any elder's boast",
+        "Wounded disciples gained a hard-won season of rest",
+        "Guards remained watchful despite the quieted drums",
+        "An armed pause took hold across contested valleys",
+        "Neither house could stomach another season of attrition",
+        "Uneasy peace held by thin thread along the ridge"
       ]
     },
     "cores_arc_stage": {
@@ -2555,7 +2603,31 @@
         "{actor} set aside old manuals and tested pure stillness, grasping a cleaner cadence of circulation",
         "{actor} emerged thinner and unhurried from the stone cell, carrying a quiet shift in comprehension",
         "{actor} traced a recurring flaw through three cycles of refinement and smoothed it away before dawn",
-        "{actor} concluded months of sparse candlelit study with markedly firmer control over spiritual flow"
+        "{actor} concluded months of sparse candlelit study with markedly firmer control over spiritual flow",
+        "{actor} kept lamps dark through two winters and smoothed a rough seam in inner qi flow",
+        "{actor} emerged from a carved cliff cell with steadier breath and unclouded eyes",
+        "{actor} spent quiet months testing ancient breathing charts until stagnation gave way",
+        "{actor} let mountain silence pare away excess impulse, leaving meridians crisp and clear",
+        "{actor} closed off outside correspondence and refined an old foundation crack back into order",
+        "{actor} stepped across the cave threshold noticeably calmer after patient solitary practice",
+        "{actor} followed one elemental cycle from equinox to solstice, gaining surer internal poise",
+        "{actor} traded restless ambition for slow meditation and felt spirit qi settle cleanly",
+        "{actor} sat through heavy snow behind bolted doors until erratic surges turned harmonious",
+        "{actor} revisited neglected beginner verses and uncovered a deeper thread running beneath them",
+        "{actor} emerged from quiet fasting with sharper perception and steadier meridian rhythm",
+        "{actor} lingered beneath incense haze for three seasons, untangling a knot of stagnant energy",
+        "{actor} trimmed away wasted motion in seated circulation, emerging leaner and more focused",
+        "{actor} listened only to rain on slate while aligning heart-mind with steady breath",
+        "{actor} broke long stillness at dawn with clearer judgment and firmer control over spirit qi",
+        "{actor} worked slowly through a dusty jade slip until a stubborn barrier quietly loosened",
+        "{actor} spent uninterrupted weeks balancing yin and yang currents inside a silent vault",
+        "{actor} rose from cold stone mats with a calmer pulse and deeper grasp of core fundamentals",
+        "{actor} sealed the inner hall against rumor and emerged with markedly steadier composure",
+        "{actor} practiced gentle ebb-and-flow breathing until faint meridian echoes turned smooth",
+        "{actor} weathered dull isolation without shortcut, discovering firmer balance within the dantian",
+        "{actor} finished solitary drills with quiet certainty replacing months of inner friction",
+        "{actor} spent the rainy season comparing two classic chants and harmonized their cadence",
+        "{actor} stepped out of deep seclusion wearing quieter assurance and well-ordered qi"
       ],
       "scarred": [
         "{actor} emerged from closed-door seclusion battered by qi backlash, bearing a sobering inner scar",
@@ -4489,7 +4561,15 @@
             "echoed through the pines as",
             "shifted across the hollow as",
             "brushed the stone road while",
-            "rose along the cliffs as"
+            "rose along the cliffs as",
+            "carried past the gatehouse while",
+            "rippled across dark tiles as",
+            "skimmed along weathered eaves while",
+            "stirred courtyard lanterns as",
+            "crossed the outer ridge while",
+            "brushed cold boundary stones as",
+            "slipped beneath mossy arches while",
+            "threaded narrow valley passes as"
           ]
         ]
       },
@@ -4721,7 +4801,15 @@
             "curled through the pines,",
             "rolled across the border road,",
             "lingered above the terrace,",
-            "swept past the stone bridge,"
+            "swept past the stone bridge,",
+            "threaded the high watch-path,",
+            "passed quiet boundary trees,",
+            "rounded the moss-grown cairn,",
+            "crossed low courtyard walls,",
+            "settled near the side terrace,",
+            "brushed past old pine boughs,",
+            "faded past the lower steps,",
+            "drifted over tiled corridors,"
           ]
         ]
       },
@@ -4908,7 +4996,15 @@
             "stirred by restless breezes,",
             "quiet under clear twilight,",
             "shadowed by tall crags,",
-            "silent before the storm,"
+            "silent before the storm,",
+            "touched by cool afternoon haze,",
+            "under soft cloud shadows,",
+            "lit by faint amber lamps,",
+            "lined with damp granite slabs,",
+            "ringed by quiet cypresses,",
+            "still beneath drifting mist,",
+            "marked by old chisel scars,",
+            "cool after passing rain,"
           ]
         ]
       },
@@ -4954,7 +5050,15 @@
             "where lanterns burned past midnight,",
             "where old banners hung still,",
             "where couriers dismounted in haste,",
-            "where seals were freshly drawn,"
+            "where seals were freshly drawn,",
+            "where sentries traded quiet nods,",
+            "where couriers kept horses saddled,",
+            "where ledgers lay opened wide,",
+            "where tea grew cold untouched,",
+            "where gate bells rested still,",
+            "where inkstones waited dry,",
+            "where outer torches burned low,",
+            "where clerks tallied silent notes,"
           ]
         ]
       }
@@ -5501,7 +5605,7 @@
         "seeking undisputed preeminence, {sect} marched its core elders against {other_sect}",
         "rivalry for continental leadership boiled over as {sect} struck openly at {other_sect}",
         "{sect} vowed to humble {other_sect} and redraw the hierarchy of sovereign sects",
-        "vassal houses held their breath as {sect} launched a hegemonic campaign against {other_sect}",
+        "{sect} launched a hegemonic campaign against {other_sect} while vassal houses watched anxiously",
         "proclaiming a new order across the nine provinces, {sect} declared war upon {other_sect}",
         "war-chariots and elder phalanxes of {sect} pressed toward {other_sect}'s heartland",
         "{sect} cast aside tributary balance and struck for outright dominion over {other_sect}",
@@ -5590,7 +5694,13 @@
         "{sect} and {other_sect} stepped back from mutual ruin by concluding a negotiated settlement",
         "the war between {sect} and {other_sect} closed in compromise, leaving old tensions simmering",
         "merchants cheered as the truce between {sect} and {other_sect} lifted wartime tolls",
-        "quiet vigilance replaced open battle once {sect} and {other_sect} sealed peace"
+        "quiet vigilance replaced open battle once {sect} and {other_sect} sealed peace",
+        "drums fell silent between {sect} and {other_sect} as envoys endorsed a written armistice",
+        "{sect} and {other_sect} marked temporary boundary stones to suspend their bitter struggle",
+        "neutral arbitrators read out the truce scroll ending active skirmishes between {sect} and {other_sect}",
+        "{sect} and {other_sect} recalled forward scouts and pledged a cooling-off season along the frontier",
+        "both {sect} and {other_sect} ratified a truce ledger fixing tribute ceilings and border crossings",
+        "watchtowers between {sect} and {other_sect} banked their signal fires as a fragile truce took effect"
       ],
       "default": [
         "the protracted sect war between {sect} and {other_sect} finally drew to a close",
@@ -6330,7 +6440,41 @@
         "positive",
         "positive",
         "positive",
-        "positive"
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral"
+      ],
+      "stalemate": [
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "negative",
+        "negative",
+        "negative",
+        "negative"
       ]
     },
     "coda_lead_directions": {
@@ -6581,6 +6725,20 @@
         "neutral",
         "neutral",
         "neutral"
+      ],
+      "stalemate": [
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "negative",
+        "negative",
+        "negative",
+        "negative"
       ]
     },
     "cores_tie_end": {

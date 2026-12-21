@@ -173,7 +173,6 @@ const _MACRO_EVENT_TYPES := {
 	"sect_war_won": true,
 	"sect_war_failed": true,
 	"sect_truce": true,
-	"sect_treaty_signed": true,
 	"peace_treaty": true,
 	"war_start": true,
 	"war_end": true,
@@ -489,7 +488,7 @@ static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 	# Tier 4: Continental Macro
 	if _MACRO_EVENT_TYPES.has(ev_type) or _MACRO_EVENT_TYPES.has(comp_id):
 		return 4
-	if kind_s in ["boundary", "living_era", "scripted_era", "dynamic_era_shift", "great_power_shift", "ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "war_declared", "war_ended", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed", "peace_treaty", "ht_ascended", "ht_fallen"]:
+	if kind_s in ["boundary", "living_era", "scripted_era", "dynamic_era_shift", "great_power_shift", "ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "war_declared", "war_ended", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "peace_treaty", "ht_ascended", "ht_fallen"]:
 		return 4
 	if ev_data.get("world_eras") is Dictionary and not (ev_data["world_eras"] as Dictionary).is_empty():
 		return 4
@@ -546,7 +545,7 @@ static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 		"arc_fallback_resolved", "marriage", "tick_npc_marriage", "dao_lu", "sworn_bond",
 		"evergreen_sect_tournament", "tournament", "artifact_transferred", "artifact_found",
 		"artifact_lost", "artifact_auctioned", "trait_shift", "trait_drift", "ruin_delve",
-		"cast_life", "cast_courtship", "npc_event",
+		"cast_life", "cast_courtship", "npc_event", "sect_treaty_signed",
 	]:
 		return 2
 	if comp_id in ["arc_stage", "arc_fallback", "milestone_outcome", "milestone_complete", "trait_shift", "trait_drift", "npc_event"]:
@@ -916,8 +915,12 @@ static func _macro_importance_score(ev: Dictionary, db: WorldDB = null) -> int:
 		score = 76
 	elif et in ["era_dao_congress", "great_project", "great_project_completed", "great_project_finished"]:
 		score = 72
-	elif et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed", "peace_treaty", "truce"] or cid == "war_ended":
+	elif et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed", "peace_treaty"] or cid == "war_ended":
 		score = 74
+	elif et in ["sect_truce", "sect_truce_brokered", "truce"]:
+		score = 70
+	elif et == "sect_treaty_signed":
+		score = 34
 	elif et in ["war_declared", "sect_war", "war_start"] or cid == "war_declared":
 		score = 66
 	elif et in ["grand_auction", "era_apex_cultivator", "era_spirit_vein_surge"]:
@@ -1220,7 +1223,7 @@ static func _dedupe_paired_macro_events(candidates: Array, db: WorldDB = null) -
 			sects = d["sects"] as Array
 		var places: Array = ev.get("places", []) as Array if ev.get("places") is Array else []
 		var ppl: Array = ev.get("people", []) as Array if ev.get("people") is Array else []
-		if sects.is_empty() and db != null and et in ["war_declared", "sect_war", "war_start", "sect_war_ended", "sect_treaty_signed"]:
+		if sects.is_empty() and db != null and et in ["war_declared", "sect_war", "war_start", "sect_war_ended", "sect_war_won", "sect_war_failed", "war_ended", "war_end", "sect_truce", "sect_truce_brokered", "sect_treaty_signed", "peace_treaty"]:
 			for pp_s in ppl:
 				if db.has_record("sects", str(pp_s)):
 					sects.append(str(pp_s))
@@ -1325,6 +1328,24 @@ static func _dedupe_paired_macro_events(candidates: Array, db: WorldDB = null) -
 				keys.append("wdecl:%d:%s" % [win50, pair_k])
 				prio = 3
 				rich_score = yr * 4 + sn
+		# Group F: Merge paired same-season peace settlements (`sect_war_ended` + `sect_treaty_signed` + `sect_truce`)
+		# for the same unordered sect pair so each peace settlement occupies strictly 1 Top-50 headline slot.
+		elif et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_truce_brokered", "sect_treaty_signed", "peace_treaty"] or cid == "war_ended":
+			var pe_a: String = sect_id if sect_id != "" else sect_nm
+			var pe_b: String = other_sect_id if other_sect_id != "" else other_sect_nm
+			var tk_f: String = str(d.get("text_key", "")).strip_edges()
+			if tk_f == "history.sect_truce_forced" and sects.size() >= 3:
+				pe_a = str(sects[1]).strip_edges()
+				pe_b = str(sects[2]).strip_edges()
+			if pe_a != "" and pe_b != "" and pe_a != pe_b:
+				var pe_pair_k: String = ("%s|%s" % [pe_a, pe_b]) if pe_a < pe_b else ("%s|%s" % [pe_b, pe_a])
+				keys.append("wend:%d:%d:%s" % [yr, sn, pe_pair_k])
+				if et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed"] or cid == "war_ended":
+					prio = 5
+				elif et in ["sect_truce", "sect_truce_brokered"]:
+					prio = 3
+				else:
+					prio = 2
 		ev_keys[i] = keys
 		if keys.is_empty():
 			continue
@@ -3670,17 +3691,26 @@ static func _render_event_display_meta_core(
 			if str(war_m.get("text", "")) != "":
 				return war_m
 
-	# Route `sect_war_ended` / `sect_treaty_signed` through literary Tier-4 `ProseComposer` `war_ended` bank (Opus #3.3).
-	if ev_type in ["sect_war_ended", "sect_treaty_signed", "war_ended", "war_end"]:
-		var we_s1: String = str(tp.get("s1", "")).strip_edges()
-		var we_s2: String = str(tp.get("s2", "")).strip_edges()
+	# Route `sect_war_ended` / `sect_treaty_signed` / `sect_truce` through literary Tier-4 `ProseComposer` `war_ended` bank (Opus #3.3, Cycle 11).
+	if ev_type in ["sect_war_ended", "sect_treaty_signed", "sect_truce", "sect_truce_brokered", "war_ended", "war_end"]:
+		var is_forced_truce_3: bool = (tk == "history.sect_truce_forced" and str(tp.get("s3", "")).strip_edges() != "")
+		var we_arbiter: String = str(tp.get("s1", "")).strip_edges() if is_forced_truce_3 else ""
+		var we_s1: String = str(tp.get("s2" if is_forced_truce_3 else "s1", "")).strip_edges()
+		var we_s2: String = str(tp.get("s3" if is_forced_truce_3 else "s2", "")).strip_edges()
 		if (we_s1 == "" or we_s2 == "") and db != null:
 			var we_sects: Array = Array(ev_data.get("sects", ev.get("sects", [])))
 			if we_sects.is_empty():
 				for pp_s in Array(ev.get("people", [])):
 					if db.has_record("sects", str(pp_s)):
 						we_sects.append(str(pp_s))
-			if we_sects.size() >= 2:
+			if is_forced_truce_3 and we_sects.size() >= 3:
+				if we_arbiter == "":
+					we_arbiter = str(db.peek_record("sects", str(we_sects[0])).get("name", "")).strip_edges()
+				if we_s1 == "":
+					we_s1 = str(db.peek_record("sects", str(we_sects[1])).get("name", "")).strip_edges()
+				if we_s2 == "":
+					we_s2 = str(db.peek_record("sects", str(we_sects[2])).get("name", "")).strip_edges()
+			elif we_sects.size() >= 2:
 				if we_s1 == "":
 					we_s1 = str(db.peek_record("sects", str(we_sects[0])).get("name", "")).strip_edges()
 				if we_s2 == "":
@@ -3688,14 +3718,19 @@ static func _render_event_display_meta_core(
 		if we_s1 != "" and we_s2 != "":
 			var raw_we_oc: String = str(ev_data.get("outcome", ev_data.get("treaty_kind", tp.get("outcome", "")))).strip_edges().to_lower()
 			var mapped_we_oc: String = "default"
-			if raw_we_oc in ["victory", "won", "attacker_won", "defender_won", "conquest"]:
+			if ev_type in ["sect_truce", "sect_truce_brokered"]:
+				mapped_we_oc = "truce"
+			elif raw_we_oc in ["victory", "won", "attacker_won", "defender_won", "conquest"]:
 				mapped_we_oc = "victory"
 			elif raw_we_oc in ["annihilation", "shattered", "crushed"]:
 				mapped_we_oc = "annihilation"
 			elif raw_we_oc in ["truce", "forced_truce", "treaty", "armistice", "peace", "pact"] or ev_type == "sect_treaty_signed":
 				mapped_we_oc = "truce"
-			elif raw_we_oc in ["exhaustion", "stalemate", "dissolved", "withdrawn"]:
+			elif raw_we_oc in ["exhaustion", "stalemate", "draw", "inconclusive", "dissolved", "withdrawn"]:
 				mapped_we_oc = "exhaustion"
+			var we_slots: Dictionary = {"sect": we_s1, "other_sect": we_s2, "outcome": mapped_we_oc}
+			if ev_data.has("winner_sect_id"):
+				we_slots["winner_sect_id"] = str(ev_data.get("winner_sect_id", "")).strip_edges()
 			var syn_we := {
 				"id": str(ev.get("id", "sect_war_ended:%s:%s:%d" % [we_s1, we_s2, int(ev.get("year", 0))])),
 				"year": int(ev.get("year", 0)),
@@ -3704,10 +3739,18 @@ static func _render_event_display_meta_core(
 				"people": [],
 				"places": Array(ev.get("places", [])),
 				"items": [],
-				"data": {"prose": {"comp_id": "war_ended", "slots": {"sect": we_s1, "other_sect": we_s2, "outcome": mapped_we_oc}}},
+				"data": {"prose": {"comp_id": "war_ended", "slots": we_slots}},
 			}
 			var we_m: Dictionary = _compose_prose_event_with_meta_ro(syn_we, db, opts, locale)
-			if str(we_m.get("text", "")) != "":
+			var we_txt: String = str(we_m.get("text", ""))
+			if we_txt != "":
+				if is_forced_truce_3 and we_arbiter != "":
+					var we_base: String = we_txt.substr(0, we_txt.length() - 1) if we_txt.ends_with(".") else we_txt
+					we_m["text"] = (
+						"%s under the enforcement of %s." % [we_base, we_arbiter]
+						if is_en
+						else "%s dưới sự cưỡng chế của %s." % [we_base, we_arbiter]
+					)
 				return we_m
 
 	# Render `great_project_completed` with literary chronicle prose (zero UI jargon `(Stage 4/4)` / `Signature Landmark Perk`).

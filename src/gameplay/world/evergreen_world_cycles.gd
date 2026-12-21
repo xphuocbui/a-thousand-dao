@@ -474,6 +474,9 @@ static func tick_season(
 		var yr_k: String = str(year)
 		if fired.has(yr_k):
 			continue
+		var last_fired_y: int = int(cstate.get("last_year", -1))
+		if last_fired_y >= 0 and year <= last_fired_y:
+			continue
 
 		if cid == CYCLE_GRAND_GATHERING:
 			var existing_pa: Variant = cstate.get("pending_auction", null)
@@ -930,10 +933,6 @@ static func _tick_jittered_era_omens(
 								"text_params": tparams,
 							}
 						)
-						var ev_rec: Dictionary = db.get_record("events", eid)
-						if not ev_rec.is_empty():
-							ev_rec["text_key"] = tkey
-							ev_rec["text_params"] = tparams.duplicate(true)
 						if target_y != cand_y:
 							fired[base_k] = ""
 						fired[tgt_k] = "era_frontier_omen"

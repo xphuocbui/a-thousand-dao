@@ -375,6 +375,60 @@ const _INTROVERTED_TRAITS := {
 	"humble": true,
 }
 
+## Drawn/stalemate/truce war outcomes that must NEVER receive winner/conqueror codas (Cycle 11).
+const _DRAWN_WAR_OUTCOMES := {
+	"truce": true,
+	"forced_truce": true,
+	"treaty": true,
+	"armistice": true,
+	"peace": true,
+	"pact": true,
+	"draw": true,
+	"stalemate": true,
+	"exhaustion": true,
+	"inconclusive": true,
+	"withdrawn": true,
+	"dissolved": true,
+	"default": true,
+	"": true,
+}
+
+const _VICTORY_WAR_OUTCOMES := {
+	"victory": true,
+	"won": true,
+	"attacker_won": true,
+	"defender_won": true,
+	"conquest": true,
+	"annihilation": true,
+	"shattered": true,
+	"crushed": true,
+}
+
+const _DRAWN_WAR_EXCLUDED_MARTIAL_CODAS := {
+	2: true, 4: true, 6: true, 8: true, 23: true, 26: true, 31: true, 33: true,
+}
+
+const _DRAWN_WAR_EXCLUDED_MARTIAL_CODA_LEADS := {
+	27: true,
+}
+
+## Combat duel events where solitude/sect-politics/empty-filler codas & inflections are barred (Cycle 11).
+const _COMBAT_DUEL_COMP_IDS := {
+	"coloc_duel": true,
+	"duel_win": true,
+	"duel_spar": true,
+	"duel_lethal": true,
+	"tick_duel_kill": true,
+}
+
+const _NON_DUEL_GUARDED_CODA_INDICES := {
+	0: true, 4: true, 8: true, 9: true, 11: true, 17: true,
+}
+
+const _NON_DUEL_GUARDED_CODA_LEAD_INDICES := {
+	6: true,
+}
+
 const _MACRO_COMP_IDS := {
 	"dynamic_era_shift": true,
 	"ruin_formed": true,
@@ -762,10 +816,10 @@ static func _prepare_event_slots(ev: Dictionary, db = null) -> Dictionary:
 		var ck_ev: String = str(ev_data.get("cause_key", "")).strip_edges()
 		if ck_ev != "":
 			slots["cause_kind"] = ck_ev
-	for ck in ["hook_kind", "arc_kind", "tie_kind", "memory_trigger", "rival_reason", "cause_kind", "cause", "trigger_reason", "named_key", "ruin_name", "title"]:
+	for ck in ["hook_kind", "arc_kind", "tie_kind", "memory_trigger", "rival_reason", "cause_kind", "cause", "trigger_reason", "named_key", "ruin_name", "title", "winner_sect_id"]:
 		if not slots.has(ck) and ev_data.has(ck):
 			var cv: String = str(ev_data.get(ck, "")).strip_edges()
-			if cv != "":
+			if cv != "" or ck == "winner_sect_id":
 				slots[ck] = cv
 	if not slots.has("lethal") and ev_data.has("lethal"):
 		slots["lethal"] = bool(ev_data.get("lethal", false))
@@ -973,6 +1027,13 @@ static func _commit_dedupe_selection(dedupe_ctx: Dictionary, res: Dictionary) ->
 		if not (dedupe_ctx.get("seen_body_keys") is Dictionary):
 			dedupe_ctx["seen_body_keys"] = {}
 		(dedupe_ctx["seen_body_keys"] as Dictionary)[body_k] = true
+	var en_probe_ng: String = str(res.get("en_ngram_text", ""))
+	if en_probe_ng != "":
+		if not (dedupe_ctx.get("ngram_counts") is Dictionary):
+			dedupe_ctx["ngram_counts"] = {}
+		var ng_map: Dictionary = dedupe_ctx["ngram_counts"] as Dictionary
+		for ng in _extract_5grams(en_probe_ng):
+			ng_map[ng] = int(ng_map.get(ng, 0)) + 1
 
 
 static func _compose_with_meta(
@@ -1030,6 +1091,8 @@ static func _compose_with_meta(
 	var best_res: Dictionary = {}
 	var best_score: int = 999
 	var seen_bodies: Dictionary = dedupe_ctx.get("seen_body_keys", {}) as Dictionary if dedupe_ctx.get("seen_body_keys") is Dictionary else {}
+	var ng_counts: Dictionary = dedupe_ctx.get("ngram_counts", {}) as Dictionary if dedupe_ctx.get("ngram_counts") is Dictionary else {}
+	var ng_cap: int = maxi(2, int(dedupe_ctx.get("max_5gram_repeat", 4))) if not dedupe_ctx.is_empty() else 0
 	for echo_try in 12:
 		var req_res: Dictionary = _compose_single_try(
 			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, echo_try, false, peer_records, peer_tokens, dedupe_ctx
@@ -1052,11 +1115,14 @@ static func _compose_with_meta(
 			or req_txt.to_lower().contains("quanh vùng nơi")
 		)
 		var soft_err: bool = has_word_echo(req_echo_probe)
+		var en_ng_src: String = req_txt if req_lang == "en" else ""
 		if not peer_records.is_empty():
 			var peer_res: Dictionary = _compose_single_try(
 				loc_obj, peer_records, peer_defaults, peer_tokens, slots, cid, cat, eff_eid, echo_try, false, records, base_tokens, dedupe_ctx
 			)
 			var peer_txt: String = str(peer_res.get("text", ""))
+			if peer_lang == "en":
+				en_ng_src = peer_txt
 			var peer_echo_probe: String = _strip_bilingual_paren(peer_txt)
 			var peer_frame: String = str(peer_res.get("frame_str", ""))
 			var peer_core: String = str(peer_res.get("core_tpl", ""))
@@ -1072,7 +1138,14 @@ static func _compose_with_meta(
 				hard_err = true
 			if has_word_echo(peer_echo_probe):
 				soft_err = true
-		var cand_score: int = (4 if body_dup else 0) + (2 if hard_err else 0) + (1 if soft_err else 0)
+		req_res["en_ngram_text"] = en_ng_src
+		var ng_over: int = 0
+		if ng_cap > 0 and en_ng_src != "" and not ng_counts.is_empty():
+			for ng in _extract_5grams(en_ng_src):
+				if int(ng_counts.get(ng, 0)) >= ng_cap:
+					ng_over = 1
+					break
+		var cand_score: int = (8 if body_dup else 0) + (4 if hard_err else 0) + (2 if soft_err else 0) + ng_over
 		if cand_score < best_score:
 			best_score = cand_score
 			best_res = req_res
@@ -1124,12 +1197,16 @@ static func _compose_single_try(
 
 	# Dimension 3: Action Core (picked first so grammar knows whether {place}/{sect} are already embedded).
 	var peer_place_s: String = str(peer_tokens.get("place", "")) if not peer_tokens.is_empty() else ""
-	var core_pick: Dictionary = _select_core_with_meta(records, cid, tokens, seed_eid, dedupe_ctx, peer_place_s)
+	var core_pick: Dictionary = _select_core_with_meta(records, cid, tokens, seed_eid, dedupe_ctx, peer_place_s, peer_records)
 	var core_tpl: String = str(core_pick.get("text", ""))
 	var core_dedupe_key: String = str(core_pick.get("dedupe_key", ""))
 	var core_orig_i: int = int(core_pick.get("orig_idx", -1))
 	if core_tpl.is_empty():
 		return {}
+	var peer_core_tpl_for_checks: String = ""
+	if not peer_records.is_empty():
+		peer_core_tpl_for_checks = str(_select_core_with_meta(peer_records, cid, peer_tokens, seed_eid, dedupe_ctx, str(tokens.get("place", "")), records).get("text", ""))
+	var core_has_fronted: bool = _core_has_fronted_clause(core_tpl) or _core_has_fronted_clause(peer_core_tpl_for_checks)
 
 	# Ensure required entity tokens referenced by the chosen core template have clean non-empty fallbacks.
 	if core_tpl.contains("{target}") and str(tokens["target"]).is_empty():
@@ -1254,7 +1331,9 @@ static func _compose_single_try(
 	# - Reclusive/cautious/paranoid/stoic/humble traits -> guarded codas (NEVER extroverted!)
 	# - Ruin & sect-fall codas strictly gated to ruin_formed / ruin_deepened / sect_shattered / sect_schism!
 	# - Cultivation codas pull STRICTLY from codas.cultivation (NEVER merged with general social encounters!)
-	var mood_cat: String = _coda_mood_category(cid, cat, tokens)
+	var is_drawn_war: bool = _is_drawn_war_outcome(cid, tokens, slots)
+	var is_combat_duel: bool = _COMBAT_DUEL_COMP_IDS.has(cid)
+	var mood_cat: String = _coda_mood_category(cid, cat, tokens, slots)
 	var coda_cat: String = "general" if (cat == "ruin" and not _RUIN_CODA_ALLOWED_COMP_IDS.has(cid)) else cat
 	var codas_bank: Dictionary = _dict(records.get("codas"))
 	var coda_leads_bank: Dictionary = _dict(records.get("coda_leads"))
@@ -1264,6 +1343,26 @@ static func _compose_single_try(
 	var coda_orig_indices: Array[int] = []
 	for ci_init in coda_pool.size():
 		coda_orig_indices.append(ci_init)
+	if is_combat_duel and mood_cat == "guarded" and coda_pool.size() > 1:
+		var duel_g_codas: Array = []
+		var duel_g_idx: Array[int] = []
+		for dgi in coda_pool.size():
+			if not _NON_DUEL_GUARDED_CODA_INDICES.has(coda_orig_indices[dgi]):
+				duel_g_codas.append(coda_pool[dgi])
+				duel_g_idx.append(coda_orig_indices[dgi])
+		if not duel_g_codas.is_empty():
+			coda_pool = duel_g_codas
+			coda_orig_indices = duel_g_idx
+	if is_drawn_war and coda_pool_tag == "martial" and coda_pool.size() > 1:
+		var dw_codas: Array = []
+		var dw_idx: Array[int] = []
+		for dwi in coda_pool.size():
+			if not _DRAWN_WAR_EXCLUDED_MARTIAL_CODAS.has(coda_orig_indices[dwi]):
+				dw_codas.append(coda_pool[dwi])
+				dw_idx.append(coda_orig_indices[dwi])
+		if not dw_codas.is_empty():
+			coda_pool = dw_codas
+			coda_orig_indices = dw_idx
 	var is_ruin_or_sect_fall: bool = (
 		cid in ["ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism"]
 		or (cid == "great_power_shift" and str(tokens["kind"]) in ["sect_shattered", "sect_fall", "sect_dissolution"])
@@ -1393,7 +1492,7 @@ static func _compose_single_try(
 		if _has_participle_leaving(peer_open_str) or _has_participle_leaving(peer_frame_str):
 			body_has_leaving = true
 		else:
-			var peer_core_tpl: String = str(_select_core_with_meta(peer_records, cid, peer_tokens, seed_eid, dedupe_ctx, str(tokens.get("place", ""))).get("text", ""))
+			var peer_core_tpl: String = peer_core_tpl_for_checks
 			if _has_participle_leaving(peer_core_tpl):
 				body_has_leaving = true
 			elif not is_impersonal_macro:
@@ -1446,6 +1545,26 @@ static func _compose_single_try(
 		if not mourn_cl.is_empty():
 			coda_lead_pool = mourn_cl
 			coda_lead_orig_indices = mourn_cl_indices
+	if is_combat_duel and mood_cat == "guarded" and coda_lead_pool.size() > 1:
+		var dg_cl: Array = []
+		var dg_cl_idx: Array[int] = []
+		for dgli in coda_lead_pool.size():
+			if not _NON_DUEL_GUARDED_CODA_LEAD_INDICES.has(coda_lead_orig_indices[dgli]):
+				dg_cl.append(coda_lead_pool[dgli])
+				dg_cl_idx.append(coda_lead_orig_indices[dgli])
+		if not dg_cl.is_empty():
+			coda_lead_pool = dg_cl
+			coda_lead_orig_indices = dg_cl_idx
+	if is_drawn_war and coda_lead_pool_tag == "martial" and coda_lead_pool.size() > 1:
+		var dw_cl: Array = []
+		var dw_cl_idx: Array[int] = []
+		for dwli in coda_lead_pool.size():
+			if not _DRAWN_WAR_EXCLUDED_MARTIAL_CODA_LEADS.has(coda_lead_orig_indices[dwli]):
+				dw_cl.append(coda_lead_pool[dwli])
+				dw_cl_idx.append(coda_lead_orig_indices[dwli])
+		if not dw_cl.is_empty():
+			coda_lead_pool = dw_cl
+			coda_lead_orig_indices = dw_cl_idx
 	if req_coda_mode != "" and coda_lead_pool.size() > 1 and not coda_lead_dir_arr.is_empty():
 		var cl_strict: Array = []
 		var cl_strict_idx: Array[int] = []
@@ -1692,6 +1811,17 @@ static func _compose_single_try(
 	var grammar_idx: int = int(grammar_pick.get("orig_idx", -1))
 	if grammar_tpl.is_empty():
 		grammar_tpl = "{open}, {core}, {coda}." if is_impersonal_macro else "{open}, {core}, {inflect} — {coda}."
+	# Single fronted clause invariant (Cycle 11): never prepend a temporal/scene opener or frame
+	# when the chosen core already opens with a fronted participial/subordinate clause (EN<->VI symmetric).
+	if core_has_fronted:
+		var stripped_front: bool = false
+		for fp_tok in ["{frame}", "{open}, ", "{open_low}, "]:
+			if grammar_tpl.begins_with(fp_tok):
+				grammar_tpl = grammar_tpl.substr(fp_tok.length())
+				stripped_front = true
+				break
+		if stripped_front and grammar_tpl.begins_with("{core}"):
+			core_tpl = _capitalize_first(core_tpl)
 
 	# Universal zero-semicolon-fragment safeguard (EN & VI parity): never join any coda/inflection
 	# fragment after `; ` (always use `, ` or ` — `, preserving max 2 trailing clauses).
@@ -2213,10 +2343,23 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			return "general"
 
 
-static func _coda_mood_category(cid: String, cat: String, tokens: Dictionary) -> String:
+static func _is_drawn_war_outcome(cid: String, tokens: Dictionary, slots: Dictionary = {}) -> bool:
+	if cid != "war_ended":
+		return false
+	var oc: String = str(tokens.get("outcome", "")).strip_edges().to_lower()
+	if slots.has("winner_sect_id"):
+		return str(slots.get("winner_sect_id", "")).strip_edges().is_empty()
+	if _VICTORY_WAR_OUTCOMES.has(oc):
+		return false
+	return _DRAWN_WAR_OUTCOMES.has(oc)
+
+
+static func _coda_mood_category(cid: String, cat: String, tokens: Dictionary, slots: Dictionary = {}) -> String:
 	var oc: String = str(tokens["outcome"])
 	var mk: String = str(tokens["mem_kind"])
 	var kd: String = str(tokens["kind"])
+	if _is_drawn_war_outcome(cid, tokens, slots):
+		return "stalemate"
 	# Strictly gate bereavement/somber mourning codas OFF tribulation survival, thunder trials,
 	# realm breakthroughs, and seclusion victory memories/milestones (Cycle 4 C4-C).
 	var is_survival_or_victory: bool = (
@@ -2469,7 +2612,7 @@ static func _select_core(records: Dictionary, cid: String, tokens: Dictionary, e
 
 
 static func _select_core_with_meta(
-	records: Dictionary, cid: String, tokens: Dictionary, eff_eid: String, dedupe_ctx: Dictionary, peer_place: String = ""
+	records: Dictionary, cid: String, tokens: Dictionary, eff_eid: String, dedupe_ctx: Dictionary, peer_place: String = "", peer_records: Dictionary = {}
 ) -> Dictionary:
 	var pool: Array = []
 	var pool_subkey: String = cid
@@ -2704,7 +2847,9 @@ static func _select_core_with_meta(
 			var wek: String = str(tokens["outcome"])
 			if wek.is_empty():
 				wek = str(tokens["kind"])
-			pool = _arr(bank_we.get(wek)) if (wek != "" and bank_we.has(wek)) else _arr(bank_we.get("default"))
+			var we_eff_k: String = wek if (wek != "" and bank_we.has(wek)) else "default"
+			pool_subkey = "war_ended:" + we_eff_k
+			pool = _arr(bank_we.get(we_eff_k))
 		"ht_ascended":
 			var bank_ha: Dictionary = _dict(records.get("cores_ht_ascended"))
 			pool = _arr(bank_ha.get("default"))
@@ -2765,20 +2910,20 @@ static func _select_core_with_meta(
 			for ti_a in pool.size():
 				orig_indices.append(ti_a)
 
-	# Skip redundant "ruin of {place}" / "phế tích {place}" wording when `{place}` is already a ruined place (`#11`).
+	# Skip redundant "ruin of {place}" / "phế tích {place}" wording symmetrically across EN & VI
+	# so both locales drop the exact same indices and keep 100% `core_idx` parity (Cycle 11).
 	if cid in ["ruin_formed", "ruin_deepened"] and (_is_already_ruined_place(str(tokens.get("place", ""))) or _is_already_ruined_place(peer_place)):
+		var peer_rf_pool: Array = []
+		if not peer_records.is_empty():
+			var peer_bank_rf: Dictionary = _dict(peer_records.get("cores_ruin_formed"))
+			var rfk_p: String = "ruin_deepened" if cid == "ruin_deepened" else str(tokens["kind"])
+			peer_rf_pool = _arr(peer_bank_rf.get(rfk_p)) if (rfk_p != "" and peer_bank_rf.has(rfk_p)) else _arr(peer_bank_rf.get("default"))
 		var non_pref_pool: Array = []
 		var non_pref_idx: Array[int] = []
 		for ri in pool.size():
 			var rt_low: String = str(pool[ri]).to_lower()
-			if (
-				rt_low.contains("ruin of {place}")
-				or rt_low.contains("ruin at {place}")
-				or rt_low.contains("ruined grounds of {place}")
-				or rt_low.contains("phế tích tại {place}")
-				or rt_low.contains("phế tích {place}")
-				or rt_low.contains("di tích {place}")
-			):
+			var pr_low: String = str(peer_rf_pool[ri]).to_lower() if ri < peer_rf_pool.size() else ""
+			if _is_redundant_ruin_core_tpl(rt_low) or _is_redundant_ruin_core_tpl(pr_low):
 				continue
 			non_pref_pool.append(pool[ri])
 			non_pref_idx.append(orig_indices[ri])
@@ -3189,6 +3334,74 @@ static func _is_already_ruined_place(place_name: String) -> bool:
 	return false
 
 
+static func _is_redundant_ruin_core_tpl(low_tpl: String) -> bool:
+	if low_tpl.is_empty():
+		return false
+	return (
+		low_tpl.contains("ruin of {place}")
+		or low_tpl.contains("ruin at {place}")
+		or low_tpl.contains("ruined grounds of {place}")
+		or low_tpl.contains("phế tích tại {place}")
+		or low_tpl.contains("phế tích {place}")
+		or low_tpl.contains("di tích tại {place}")
+		or low_tpl.contains("di tích {place}")
+	)
+
+
+## Detects a fronted participial, prepositional, or subordinate clause at the start of an EN core
+## template before the main clause so `ProseComposer` emits at most ONE fronted clause per sentence.
+static func _core_has_fronted_clause(core_tpl: String) -> bool:
+	var s: String = core_tpl.strip_edges().to_lower()
+	if s.is_empty():
+		return false
+	var comma_pos: int = s.find(",")
+	if comma_pos <= 0 or comma_pos > 96:
+		return false
+	var prefix: String = s.substr(0, comma_pos).strip_edges()
+	var words: PackedStringArray = prefix.split(" ", false)
+	if words.is_empty():
+		return false
+	var w0: String = str(words[0])
+	if w0 in [
+		"after", "when", "while", "before", "once", "since", "until",
+		"beaten", "defeated", "battered", "exhausted", "bled", "broken", "crushed",
+		"driven", "outmatched", "outnumbered", "forced", "stunned", "shaken", "scarred",
+		"wounded", "cornered", "humiliated", "following", "bearing", "facing", "having",
+		"seeing", "hearing", "watching", "amid", "amidst", "beside", "beyond", "behind",
+		"beneath", "with", "without", "despite", "unable", "refusing", "rejecting",
+		"proclaiming", "divided", "abandoned", "besieged", "turning", "honoring", "emerging",
+	]:
+		return true
+	if w0.length() >= 5 and w0.ends_with("ing") and not prefix.contains("{actor}"):
+		return true
+	return false
+
+
+static func _extract_5grams(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if text.is_empty():
+		return out
+	var cleaned: String = (
+		text.to_lower()
+		.replace(".", " ")
+		.replace(",", " ")
+		.replace(";", " ")
+		.replace(":", " ")
+		.replace("—", " ")
+		.replace("!", " ")
+		.replace("?", " ")
+		.replace("\"", " ")
+		.replace("(", " ")
+		.replace(")", " ")
+	)
+	var toks: PackedStringArray = cleaned.split(" ", false)
+	if toks.size() < 5:
+		return out
+	for i in range(toks.size() - 4):
+		out.append("%s %s %s %s %s" % [toks[i], toks[i + 1], toks[i + 2], toks[i + 3], toks[i + 4]])
+	return out
+
+
 static func _strip_outer_quotes(s: String) -> String:
 	var out: String = s.strip_edges()
 	var changed: bool = true
@@ -3266,7 +3479,7 @@ static func _build_inflection_pool(records: Dictionary, tokens: Dictionary, cid:
 		pool.append_array(_arr(m_bank.get(mid)))
 
 	var tid: String = str(tokens["trait_id"])
-	if not tid.is_empty() and t_bank.has(tid):
+	if not tid.is_empty() and t_bank.has(tid) and not (tid == "reclusive" and _COMBAT_DUEL_COMP_IDS.has(cid)):
 		pool.append_array(_arr(t_bank.get(tid)))
 
 	var rid: String = str(tokens["realm_id"])
