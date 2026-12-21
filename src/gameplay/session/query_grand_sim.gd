@@ -1429,9 +1429,9 @@ static func _build_lens_titans_relics(
 		var pid: String = str(p.get("id", ""))
 		var pname: String = str(p.get("name", pid))
 		if r_idx >= 4:
-			_merge_lens_pin(places_out, pl_id, _lens_color("#C4451C", "#D55E00", is_cb), 1.0, "ht_titan", pid, pname, 4)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#C4451C", "#B8142A", is_cb), 1.0, "ht_titan", pid, pname, 4)
 		else:
-			_merge_lens_pin(places_out, pl_id, _lens_color("#6E4898", "#CC79A7", is_cb), 0.75, "na_titan", pid, pname, 2)
+			_merge_lens_pin(places_out, pl_id, _lens_color("#6E4898", "#642CA9", is_cb), 0.75, "na_titan", pid, pname, 2)
 
 	# 2. Unowned map relic lures + legendary/named/divine relics.
 	for raw_iid in items_tbl:
@@ -1467,7 +1467,7 @@ static func _build_lens_titans_relics(
 		var r_tint: Color = (
 			_lens_color("#0096A6", "#56B4E9", is_cb)
 			if is_unowned_lure
-			else _lens_color("#D4A017", "#E69F00", is_cb)
+			else _lens_color("#D4A017", "#F2D600", is_cb)
 		)
 		var r_label: String = iname
 		if r_label == "":
@@ -1492,8 +1492,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.soul_formation_titan", "Deity Transformation Titan", "Hóa Thần Cự Phách"
 			),
 			"label_key": "ui.map_lens.legend.soul_formation_titan",
-			"color": _lens_color("#C4451C", "#D55E00", is_cb),
-			"cb_color": Color("#D55E00"),
+			"color": _lens_color("#C4451C", "#B8142A", is_cb),
+			"cb_color": Color("#B8142A"),
 			"pin_kind": "ht_titan",
 		},
 		{
@@ -1502,8 +1502,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.nascent_soul", "Nascent Soul", "Nguyên Anh"
 			),
 			"label_key": "ui.map_lens.legend.nascent_soul",
-			"color": _lens_color("#6E4898", "#CC79A7", is_cb),
-			"cb_color": Color("#CC79A7"),
+			"color": _lens_color("#6E4898", "#642CA9", is_cb),
+			"cb_color": Color("#642CA9"),
 			"pin_kind": "na_titan",
 		},
 		{
@@ -1512,8 +1512,8 @@ static func _build_lens_titans_relics(
 				cache, provider, locale_code, "ui.map_lens.legend.legendary_relic", "Legendary Relic", "Chí Bảo Truyền Thế"
 			),
 			"label_key": "ui.map_lens.legend.legendary_relic",
-			"color": _lens_color("#D4A017", "#E69F00", is_cb),
-			"cb_color": Color("#E69F00"),
+			"color": _lens_color("#D4A017", "#F2D600", is_cb),
+			"cb_color": Color("#F2D600"),
 			"pin_kind": "relic",
 		},
 		{
@@ -1814,6 +1814,9 @@ static func character_biography_v2(
 		slots["actor"] = actor_name
 		slots["mem_kind"] = m_kind
 		slots["kind"] = m_kind
+		slots["lethal"] = bool(md.get("lethal", m_params.get("lethal", false)))
+		if bool(md.get("renewed_bond", m_params.get("renewed_bond", false))):
+			slots["renewed_bond"] = true
 		# Only pass historical realm when explicitly recorded on the memory entry (or intrinsic to
 		# Deity Transformation ascension/fall); set empty `"realm"` otherwise so `ProseComposer`
 		# does NOT leak the character's current realm onto older historical memories.
@@ -1905,6 +1908,7 @@ static func character_biography_v2(
 			"kind": m_kind,
 			"ref_id": m_ref,
 			"text": text_str,
+			"coda_direction": str(mem_meta.get("coda_direction", "")),
 			"params": m_params,
 		})
 
@@ -2002,6 +2006,8 @@ static func character_biography_v2(
 	var opts_with_loc: Dictionary = opts.duplicate(false)
 	if not opts_with_loc.has("locale"):
 		opts_with_loc["locale"] = locale_code
+	opts_with_loc["_dedupe_ctx"] = ProseComposer.new_dedupe_ctx("biography")
+	var known_partners: Dictionary = _QueryChronicle._seed_known_bio_partners(db, p, clean_pid)
 	for raw_ev in merged_evs:
 		if not (raw_ev is Dictionary):
 			continue
@@ -2009,13 +2015,9 @@ static func character_biography_v2(
 		if _QueryChronicle._is_noisy_faded_tie_end(evd):
 			omitted_faded_count += 1
 			continue
-		var ev_y: int = int(evd.get("year", 0))
-		var ev_sn: int = clampi(int(evd.get("season", 0)), 0, 3)
-		var ev_text: String = _QueryChronicle._render_event_display_text(db, evd, opts_with_loc, locale_code, is_en_bio)
-		if ev_text == "":
+		if _QueryChronicle._is_multi_sect_pact_without_actor(evd, clean_pid, actor_name, is_en_bio):
 			continue
 		var ev_data: Dictionary = evd.get("data", {}) as Dictionary if evd.get("data") is Dictionary else {}
-		var ev_places: Array = evd.get("places", []) as Array if evd.get("places") is Array else []
 		var ev_people: Array = evd.get("people", []) as Array if evd.get("people") is Array else []
 		var other_pid: String = ""
 		for pp_v in ev_people:
@@ -2023,6 +2025,19 @@ static func character_biography_v2(
 			if pp_s != "" and pp_s != clean_pid:
 				other_pid = pp_s
 				break
+		if str(evd.get("type", "")).strip_edges().to_lower() == "tie_end" and other_pid != "" and not known_partners.has(other_pid):
+			omitted_faded_count += 1
+			continue
+		var ev_for_render: Dictionary = _QueryChronicle._apply_renewed_bond_flag_ro(evd, other_pid, known_partners)
+		var ev_y: int = int(evd.get("year", 0))
+		var ev_sn: int = clampi(int(evd.get("season", 0)), 0, 3)
+		var ev_meta: Dictionary = _QueryChronicle._render_event_display_with_meta(db, ev_for_render, opts_with_loc, locale_code, is_en_bio)
+		var ev_text: String = str(ev_meta.get("text", ""))
+		if ev_text == "":
+			continue
+		if other_pid != "":
+			known_partners[other_pid] = true
+		var ev_places: Array = evd.get("places", []) as Array if evd.get("places") is Array else []
 		var it_disp: String = ""
 		var raw_it_n: String = str(ev_data.get("item_name", "")).strip_edges()
 		if raw_it_n != "":
@@ -2035,6 +2050,7 @@ static func character_biography_v2(
 			"season_label": sn_lbl,
 			"kind": str(evd.get("type", "")),
 			"text": ev_text,
+			"coda_direction": str((ev_meta.get("template_ids", {}) as Dictionary).get("coda_direction", "")) if ev_meta.get("template_ids") is Dictionary else "",
 			"source": (
 				"life_ledger"
 				if bool(evd.get("_from_life_ledger", ev_data.get("_from_life_ledger", ev_data.get("from_life_ledger", false))))

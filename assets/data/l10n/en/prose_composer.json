@@ -66,105 +66,96 @@
     },
     "grammars": {
       "base": [
-        "{frame}{core}, {inflect}; {coda}.",
-        "{frame}{core}; {coda}.",
+        "{frame}{core}, {inflect} — {coda}.",
+        "{frame}{core}, {coda}.",
         "{frame}{core}, {inflect}.",
         "{frame}{core} — {coda}.",
-        "{frame}{core}, {inflect} — {coda}.",
         "{frame}{core}.",
         "{frame}{core} — {inflect}.",
-        "{open}, {core}, {inflect}; {coda}.",
+        "{open}, {core}, {inflect}.",
         "{open}, {core} — {coda}.",
-        "{frame}{core}, {coda}.",
-        "{frame}{core}; {inflect}.",
         "{core}.",
-        "{core}, {inflect}.",
-        "{core}; {coda}.",
         "{coda_lead}: {core}."
       ],
       "base_caused": [
-        "{frame}{core}, {cause}; {coda}.",
         "{frame}{core}, {cause} — {coda}.",
         "{frame}{core}, {cause}.",
         "{frame}{core} — {cause}.",
         "{frame}{core}, {inflect} — {cause}.",
         "{frame}{core}, {inflect}, {cause}.",
-        "{open}, {core}, {cause}; {coda}.",
-        "{frame}{core} — {cause}; {coda}.",
+        "{frame}{core} — {cause}, {coda}.",
+        "{open}, {core}, {cause}.",
         "{inflect_cap}, {core}, {cause}.",
         "{core}, {cause}.",
-        "{core} — {cause}.",
         "{coda_lead}: {core}, {cause}."
       ],
       "macro": [
-        "{frame}{core}; {coda}.",
+        "{frame}{core}, {coda}.",
         "{frame}{core} — {coda}.",
         "{frame}{core}.",
         "{open}, {core} — {coda}.",
         "{open}, {core}.",
-        "{open}, {core}; {coda}.",
-        "{frame}{core}, {coda}.",
+        "{open}, {core}, {coda}.",
         "{core}.",
-        "{core}; {coda}.",
         "{coda_lead}: {core}."
       ],
       "with_place": [
-        "{frame}{core} {loc_inline}, {inflect}; {coda}.",
-        "{frame}{core} {loc_inline}; {coda}.",
+        "{frame}{core} {loc_inline}, {coda}.",
         "{frame}{core} {loc_inline} — {coda}.",
         "{frame}{core} {loc_inline}, {inflect}.",
         "{frame}{core} {loc_inline}.",
-        "{frame}{core} {loc_inline}, {inflect} — {coda}.",
         "{frame}{core} {loc_inline} — {inflect}.",
-        "{open}, {core} {loc_inline}; {coda}.",
-        "{frame}{core} {loc_inline}, {coda}.",
-        "{frame}{core} {loc_inline}; {inflect}.",
-        "{core} {loc_inline}.",
+        "{frame}{core}, {inflect} — {coda}.",
+        "{frame}{core}, {coda}.",
+        "{frame}{core} — {coda}.",
+        "{frame}{core}.",
+        "{open}, {core} {loc_inline}, {coda}.",
         "{loc_lead}, {core}.",
-        "{core} {loc_inline}, {inflect}.",
+        "{core} {loc_inline}.",
         "{coda_lead}: {core} {loc_inline}."
       ],
       "with_place_caused": [
-        "{frame}{core} {loc_inline}, {cause}; {coda}.",
-        "{frame}{core} {loc_inline}, {cause} — {coda}.",
-        "{frame}{core} {loc_inline} — {cause}; {coda}.",
         "{frame}{core} {loc_inline}, {cause}.",
         "{frame}{core} {loc_inline} — {cause}.",
-        "{frame}{core} {loc_inline}, {inflect} — {cause}.",
-        "{open}, {core} {loc_inline}, {cause}; {coda}.",
-        "{frame}{core} {loc_inline}, {inflect}, {cause}.",
-        "{core} {loc_inline}, {cause}.",
+        "{frame}{core} {loc_inline}, {inflect}.",
+        "{frame}{core} {loc_inline} — {inflect}.",
+        "{frame}{core}, {cause} — {coda}.",
+        "{frame}{core}, {cause}.",
+        "{frame}{core} — {cause}.",
+        "{frame}{core}, {coda}.",
+        "{frame}{core} — {coda}.",
+        "{open}, {core} {loc_inline}, {cause}.",
         "{loc_lead}, {core}, {cause}.",
-        "{core} {loc_inline} — {cause}."
+        "{core} {loc_inline}, {cause}."
       ],
       "with_sect": [
-        "{frame}{core} {sect_inline}, {inflect}; {coda}.",
-        "{frame}{core} {sect_inline}; {coda}.",
+        "{frame}{core} {sect_inline}, {coda}.",
         "{frame}{core} {sect_inline} — {coda}.",
         "{frame}{core} {sect_inline}, {inflect}.",
         "{frame}{core} {sect_inline}.",
-        "{frame}{core} {sect_inline}, {inflect} — {coda}.",
         "{frame}{core} {sect_inline} — {inflect}.",
-        "{open}, {core} {sect_inline}; {coda}.",
-        "{frame}{core} {sect_inline}, {coda}.",
-        "{frame}{core} {sect_inline}; {inflect}.",
-        "{core} {sect_inline}.",
+        "{frame}{core}, {inflect} — {coda}.",
+        "{frame}{core}, {coda}.",
+        "{frame}{core} — {coda}.",
+        "{frame}{core}.",
+        "{open}, {core} {sect_inline}, {coda}.",
         "{sect_lead}, {core}.",
-        "{core} {sect_inline}, {inflect}.",
+        "{core} {sect_inline}.",
         "{coda_lead}: {core} {sect_inline}."
       ],
       "with_sect_caused": [
-        "{frame}{core} {sect_inline}, {cause}; {coda}.",
-        "{frame}{core} {sect_inline}, {cause} — {coda}.",
-        "{frame}{core} {sect_inline} — {cause}; {coda}.",
         "{frame}{core} {sect_inline}, {cause}.",
         "{frame}{core} {sect_inline} — {cause}.",
-        "{frame}{core} {sect_inline}, {inflect} — {cause}.",
-        "{open}, {core} {sect_inline}, {cause}; {coda}.",
-        "{frame}{core} {sect_inline}, {inflect}, {cause}.",
-        "{core} {sect_inline}, {cause}.",
+        "{frame}{core} {sect_inline}, {inflect}.",
+        "{frame}{core} {sect_inline} — {inflect}.",
+        "{frame}{core}, {cause} — {coda}.",
+        "{frame}{core}, {cause}.",
+        "{frame}{core} — {cause}.",
+        "{frame}{core}, {coda}.",
+        "{frame}{core} — {coda}.",
+        "{open}, {core} {sect_inline}, {cause}.",
         "{sect_lead}, {core}, {cause}.",
-        "{core} {sect_inline} — {cause}."
+        "{core} {sect_inline}, {cause}."
       ]
     },
     "loc_phrases": {
@@ -1678,7 +1669,7 @@
         "{actor} faced {target} one last time, ending seasons of pursuit in a decisive blow",
         "{actor} closed the blood vendetta with {target}, leaving only dust and verdict behind",
         "{actor} brought the long blood vendetta against {target} to a thunderous final reckoning",
-        "{actor} met {target} under open skies to settle years of slaughter once and for all",
+        "{actor} met {target} in a stark reckoning to settle years of slaughter once and for all",
         "{actor} closed the blood feud with {target} in a climactic clash etched into local lore",
         "{actor} stood over the ruin of {target}'s defenses as the generational vendetta reached its end",
         "{actor} answered every fallen kinsman's name in a decisive final confrontation with {target}",
@@ -1748,7 +1739,7 @@
         "{actor} concluded a perilous romance with {target}, rewriting the expectations of both houses",
         "{actor} and {target} stood firm at the climax of their trial, winning grudging acceptance",
         "{actor} broke free of ancestral chains to settle a new future alongside {target}",
-        "{actor} sealed the final chapter of a forbidden devotion to {target} under open skies",
+        "{actor} sealed the final chapter of a forbidden devotion to {target} before silent hills",
         "{actor} faced down the last obstacle dividing them from {target} in dramatic fashion",
         "{actor} turned a scandal into an enduring legend of fidelity beside {target}"
       ],
@@ -2598,7 +2589,7 @@
         "{actor} pried an intact brass chart from collapsed masonry and withdrew before dusk wards stirred",
         "{actor} studied faded sect seals across fallen beams, piecing together a lost defensive pattern",
         "{actor} crossed ash-choked courtyards alone, retrieving two sealed jade slips from beneath cracked tile",
-        "{actor} traced scorched scorings along a broken altar and caught the echo of an elder technique",
+        "{actor} traced scorched carvings along a broken altar and caught the echo of an elder technique",
         "{actor} waited out a fierce spirit-squall inside an unbroken vault, returning wiser about old arrays",
         "{actor} sketched the forgotten geometry of fallen gate towers before exiting cleanly with modest salvage"
       ],
@@ -3081,6 +3072,14 @@
         "{actor}'s cultivation road ended abruptly under {target}'s lethal blow",
         "{actor} succumbed to mortal wounds dealt by {target} in bitter confrontation",
         "{actor} went down fighting against {target}, their life-lamp extinguished on the field"
+      ],
+      "demoted": [
+        "{actor} stepped down from a former post inside {sect} after a reversal of standing",
+        "{actor} bore the quiet sting of demotion within {sect}, relinquishing prior rank",
+        "{actor} saw former authority pared back by the elders of {sect}",
+        "{actor} yielded an elevated seat inside {sect} following a stern council ruling",
+        "{actor} retreated to a humbler rank within {sect} as fortunes shifted",
+        "{actor} accepted a reduced station inside {sect}, keeping resolve intact"
       ]
     },
     "cores_trait_shift": {
@@ -3442,7 +3441,7 @@
         "{actor} and {target} etched their sworn vow onto a roadside shrine pillar",
         "{actor} vowed to stand as shield and sword beside {target} for all seasons to come",
         "{actor} and {target} cemented a sworn alliance that echoed across local halls",
-        "{actor} pledged unbreakable sworn brotherhood with {target} under open skies",
+        "{actor} pledged unbreakable sworn brotherhood with {target} before quiet witnesses",
         "{actor} and {target} split a jade tally at the pass, binding themselves as sworn kin",
         "{actor} clasped hands with {target} before witnesses and pledged mutual aid in peril",
         "{actor} exchanged bronze seal-tokens with {target}, affirming brotherhood across rival roads",
@@ -3562,6 +3561,20 @@
         "{actor} sealed a quiet pact of fellowship with {target}",
         "{actor} recognized a worthy companion in {target}",
         "{actor} linked fortunes with {target} for the seasons ahead"
+      ],
+      "renewed_bond": [
+        "{actor} deepened a familiar bond of fellowship with {target}",
+        "{actor} renewed warm trust with {target} over unhurried conversation",
+        "{actor} reaffirmed an enduring friendship with {target} through mutual candor",
+        "{actor} and {target} strengthened their longtime tie before parting ways",
+        "{actor} traded fresh insights with {target}, enriching their old rapport",
+        "{actor} stood beside {target} once more, reinforcing years of quiet trust",
+        "{actor} shared quiet wine with {target}, drawing their familiar bond closer",
+        "{actor} and {target} deepened mutual regard across another turn of seasons",
+        "{actor} offered steady counsel to {target}, fortifying an established fellowship",
+        "{actor} reaffirmed quiet loyalty to {target} after renewing old acquaintance",
+        "{actor} spent a calm evening with {target}, mending distance with renewed warmth",
+        "{actor} and {target} strengthened their standing pact of goodwill and respect"
       ]
     },
     "cores_coloc_betrayal": {
@@ -4343,9 +4356,9 @@
       "House of {surname}"
     ],
     "lineage_sumon_formats": [
-      "{founder} Dao Lineage",
-      "School of {founder}",
-      "{founder} Teaching Line",
+      "{founder} Inheritance",
+      "{founder} Inheritance",
+      "{founder} Inheritance",
       "{founder} Inheritance"
     ],
     "frame_banks": [
@@ -4376,7 +4389,7 @@
             "Contingents of",
             "Generations of",
             "Observant",
-            "Alert",
+            "Countless",
             "Hundreds of",
             "Scores of",
             "Hosts of"
@@ -4955,7 +4968,15 @@
         "to settle a generational vendetta once and for all",
         "sparked by old bloodstains neither house would forgive",
         "demanding a life-for-life reckoning",
-        "rekindling a feud born from past slaughter"
+        "rekindling a feud born from past slaughter",
+        "demanding final justice for names carved on ancestral tablets",
+        "carrying forward an unhealed debt sworn before family graves",
+        "determined that an old slaughter would not pass unanswered",
+        "answering fresh provocations that reopened buried grief",
+        "honoring a vow made beside a fallen kinsman's cold lantern",
+        "refusing to let past bloodshed fade quietly into old ledgers",
+        "closing a bitter reckoning handed down across seasons",
+        "seeking retribution for a betrayal that broke an entire house"
       ],
       "relic_claim": [
         "vying for ownership of a contested ancient relic",
@@ -4965,7 +4986,15 @@
         "fighting to keep a prized treasure out of rival hands",
         "sparked by rival claims to a vault's hidden spoils",
         "over a coveted spirit weapon spotted at market",
-        "refusing to yield salvage rights to a fabled artifact"
+        "refusing to yield salvage rights to a fabled artifact",
+        "contesting rightful title over a newly unearthed treasure",
+        "refusing to surrender a rare heirloom uncovered on shared ground",
+        "fighting to keep an ancient seal out of rival vaults",
+        "racing to secure a storied vessel before auctions drove prices sky-high",
+        "claiming spoils long tied to old sect records",
+        "protecting a prized artifact from brazen seizure on the road",
+        "disputing ownership of a relic recovered amid shattered wards",
+        "vying for a storied tool whispered to aid bottleneck breakthroughs"
       ],
       "sect_standing": [
         "contesting senior standing within the sect",
@@ -4975,7 +5004,15 @@
         "fighting for primacy among the sect's rising generation",
         "sparked by factional rivalry inside the mountain gate",
         "over disputed stewardship of a prime cultivation peak",
-        "testing who truly held sway over the inner halls"
+        "testing who truly held sway over the inner halls",
+        "vying for greater voice in the inner council's deliberations",
+        "defending hard-earned authority against rising younger challengers",
+        "contesting control over prized cultivation grounds and stipends",
+        "seeking to steady an uncertain seat before rivals smelled weakness",
+        "pressing claims to lead outer patrols and treasury oversight",
+        "answering maneuvering aimed at eroding a senior's standing",
+        "securing sway ahead of the coming leadership vote",
+        "pushing back against factions seeking to reorder the hall hierarchy"
       ],
       "broken_oath": [
         "triggered by a broken oath of fellowship",
@@ -4985,7 +5022,15 @@
         "sparked by proof of double-dealing behind closed doors",
         "for abandoning an ally when blades were drawn",
         "after a solemn promise was sold to a rival faction",
-        "over a sacred covenant trampled for personal gain"
+        "over a sacred covenant trampled for personal gain",
+        "calling due a pledge trampled beneath selfish ambition",
+        "answering a violated vow that shattered mutual trust",
+        "seeking reckoning after an ally turned blade behind the gate",
+        "punishing treachery that cost loyal companions dearly",
+        "refusing to pardon an oath discarded when stakes grew steep",
+        "confronting the cost of a sworn pact broken in secret",
+        "demanding account for promises abandoned in peril",
+        "settling the bitter fallout of a vow forsaken without warning"
       ],
       "border_claim": [
         "defending a contested frontier spirit vein",
@@ -4995,7 +5040,15 @@
         "over disputed hunting and herb-gathering grounds",
         "enforcing an old boundary marker others dared ignore",
         "over tax tolls levied along a vital mountain pass",
-        "guarding a strategic frontier outpost from annexation"
+        "guarding a strategic frontier outpost from annexation",
+        "contesting control over fertile spirit-vein ridges along the march",
+        "moving to secure disputed passes before winter snows closed the road",
+        "pressing old boundary markers deeper into rival foothills",
+        "defending fragile patrol outposts on contested frontier soil",
+        "claiming lucrative herb terraces long left without clear lordship",
+        "pushing back against quiet encroachments across the valley line",
+        "securing vital river crossings linking neighboring provinces",
+        "enforcing disputed tribute boundaries drawn a generation earlier"
       ],
       "rivalry": [
         "to settle a long-simmering rivalry of talent",
@@ -5005,7 +5058,19 @@
         "vying for renown across the regional jianghu",
         "refusing to live in a peer's shadow any longer",
         "to prove whose cultivation method endured under pressure",
-        "sparked by a public challenge neither prodigy could decline"
+        "sparked by a public challenge neither prodigy could decline",
+        "seeking to claim first place among peers of the same generation",
+        "spurred by quiet resentment over whose name drew wider praise",
+        "determined to answer a rival's rising fame face to face",
+        "after years of trading clipped remarks across sect assemblies",
+        "testing hard-won gains against a longtime benchmark",
+        "eager to eclipse a familiar rival before the next grand assembly",
+        "contesting who truly embodied the discipline's keenest edge",
+        "answering whispered comparisons that had rankled for seasons",
+        "intent on proving past sparring defeats no longer held true",
+        "drawing a sharp line between quiet ambition and open dominance",
+        "settling which disciple deserved the elders' highest favor",
+        "fueled by mutual refusal to yield even half a step"
       ],
       "forbidden_bond": [
         "defying strict sect edicts forbidding the union",
@@ -5055,7 +5120,15 @@
         "over competing wagers laid on the martial stage",
         "settling a stubborn disagreement by blade rather than words",
         "defending a junior disciple humiliated in public",
-        "testing the limits of a recent realm breakthrough"
+        "testing the limits of a recent realm breakthrough",
+        "answering a formal exchange demanded before assembled peers",
+        "upholding personal standing after a pointed public rebuke",
+        "proving steadiness under scrutiny without leaning on elders",
+        "honoring a quiet challenge issued after the previous season's bout",
+        "seeking clean resolution rather than letting rumors fester",
+        "measuring discipline against an opponent of equal renown",
+        "defending a bruised reputation with crisp, open conduct",
+        "clearing lingering doubts raised around the training courtyard"
       ],
       "trade_dispute": [
         "over a soured spirit-stone contract at the auction hall",

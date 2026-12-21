@@ -1653,13 +1653,13 @@ func test_c7c_zero_nhat_mach_leaks_and_house_of_surname_unification() -> void:
 	# 1. Inline EN localization converts Nhất Mạch, Huyết Mạch, Sư Môn cleanly.
 	assert_eq(
 		ProseComposer.localize_inline_vi_terms_en("Tang Kế Ti founded Tang Kế Ti Nhất Mạch at Thanh Hà Trấn."),
-		"Tang Kế Ti founded Tang Kế Ti Dao Lineage at Thanh Hà Trấn.",
-		"localize_inline_vi_terms_en converts 'Nhất Mạch' -> 'Dao Lineage'"
+		"Tang Kế Ti founded Tang Kế Ti Inheritance at Thanh Hà Trấn.",
+		"localize_inline_vi_terms_en converts 'Nhất Mạch' -> 'Inheritance'"
 	)
 	assert_eq(
 		ProseComposer.localize_inline_vi_terms_en("Hạ Hầu Minh established Hạ Hầu Huyết Mạch and Lâm Sư Môn."),
-		"Hạ Hầu Minh established Hạ Hầu Bloodline and Lâm Dao School.",
-		"localize_inline_vi_terms_en converts 'Huyết Mạch' -> 'Bloodline' and 'Sư Môn' -> 'Dao School'"
+		"Hạ Hầu Minh established Hạ Hầu Bloodline and Lâm Inheritance.",
+		"localize_inline_vi_terms_en converts 'Huyết Mạch' -> 'Bloodline' and 'Sư Môn' -> 'Inheritance'"
 	)
 
 	# 2. `lineage_blood_formats` uses {surname} (including compound surnames like Hạ Hầu!).
@@ -1872,8 +1872,8 @@ func test_c7c_canonical_qi_refining_upgraded_duel_artifact_and_pre_y1200_spouse_
 	var evs_w_en: Array = Array(bio_wid_en.get("events", []))
 	var evs_w_vi: Array = Array(bio_wid_vi.get("events", []))
 	assert_eq(evs_w_en.size(), 2, "pre-Y1200 spouse anchor prepended before widowed entry")
-	assert_eq(str((evs_w_en[0] as Dictionary).get("text", "")), "Began the chronicle wed to Dao companion Liễu Thanh Yên.", "EN pre-Y1200 spouse anchor text")
-	assert_eq(str((evs_w_vi[0] as Dictionary).get("text", "")), "Mở đầu truyện ký khi đã kết đạo lữ cùng Liễu Thanh Yên.", "VI pre-Y1200 spouse anchor text")
+	assert_eq(str((evs_w_en[0] as Dictionary).get("text", "")), "Tang Kế Ti began the chronicle wed to Dao companion Liễu Thanh Yên.", "EN pre-Y1200 spouse anchor text")
+	assert_eq(str((evs_w_vi[0] as Dictionary).get("text", "")), "Tang Kế Ti mở đầu truyện ký khi đã kết đạo lữ cùng Liễu Thanh Yên.", "VI pre-Y1200 spouse anchor text")
 	assert_eq(str((evs_w_en[1] as Dictionary).get("type", "")), "widowed", "widowed entry follows the pre-Y1200 spouse anchor")
 	var rel_wid: Dictionary = _Soak._audit_biography_relationship_integrity(s.db, bio_wid_en, "p_widower")
 	assert_eq(int(rel_wid["overlapping_marriage_violations"]), 0, "anchored widowed bio has 0 overlapping_marriage_violations")
@@ -2269,4 +2269,139 @@ func test_c9_parity_direction_gates_tie_end_recency_and_macro_ranking() -> void:
 		assert_eq((items_en_c9[hi] as Dictionary).get("template_ids", {}), (items_vi_c9[hi] as Dictionary).get("template_ids", {}), "world_headlines 1:1 EN/VI template_ids parity on item %d" % hi)
 	var empty_ledger_en: Dictionary = QueryGrandSim._empty_ledger_tab()
 	assert_eq(str((empty_ledger_en["active_era"] as Dictionary).get("name_han", "")), "", "EN World Ledger Era fallback omits Hanzi suffix")
+
+
+func test_c10_zero_semicolons_coda_gating_war_outcomes_and_semantic_bio_fixes() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. Zero semicolon-fragment templates in EN/VI grammars & max 2 trailing clauses.
+	for loc_code in ["en", "vi"]:
+		var doc: Dictionary = ProseComposer._load_bank_doc(loc_en if loc_code == "en" else loc_vi, loc_code)
+		var recs: Dictionary = doc.get("records", {}) as Dictionary
+		var grams: Dictionary = recs.get("grammars", {}) as Dictionary
+		for gk in grams:
+			for tpl_v in Array(grams[gk]):
+				var tpl_s: String = str(tpl_v)
+				assert_false(tpl_s.contains(";"), "%s grammars.%s must contain zero semicolons: %s" % [loc_code, gk, tpl_s])
+
+	# 2. Compound Sino-Vietnamese suffix "Địa Linh Phúc Địa" never produces dangling "Blessed Land of strewn".
+	var fixed_bl: String = ProseComposer.localize_inline_vi_places_en("the clash left Địa Linh Phúc Địa strewn with broken artifacts.")
+	assert_false(fixed_bl.contains("Blessed Land of strewn"), "compound suffix omits dangling 'of': %s" % fixed_bl)
+	assert_true(fixed_bl.contains("Địa Linh Blessed Land strewn"), "compound suffix translated cleanly: %s" % fixed_bl)
+
+	# 3. Non-fatal betrayal memories & events NEVER receive mortality/spirit-pill somber codas.
+	for i in 40:
+		var m_en: Dictionary = ProseComposer.compose_debug_indices(
+			loc_en, "memory_entry", {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "mem_kind": "betrayal", "lethal": false}, "c10_bet_%d" % i, "en"
+		)
+		var m_vi: Dictionary = ProseComposer.compose_debug_indices(
+			loc_vi, "memory_entry", {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "mem_kind": "betrayal", "lethal": false}, "c10_bet_%d" % i, "vi"
+		)
+		var te: String = str(m_en.get("text", ""))
+		var tv: String = str(m_vi.get("text", ""))
+		assert_false(te.to_lower().contains("no spirit pill"), "non-fatal betrayal EN excludes spirit pill coda: %s" % te)
+		assert_false(tv.to_lower().contains("chẳng viên linh đan"), "non-fatal betrayal VI excludes spirit pill coda: %s" % tv)
+		assert_false(te.contains("; "), "memory_entry EN has zero semicolon joins: %s" % te)
+		assert_false(tv.contains("; "), "memory_entry VI has zero semicolon joins: %s" % tv)
+
+	# 4. Personal duels & bonds never use "across the domains/grounds of".
+	for i in 30:
+		var d_en: String = ProseComposer.compose_for_locale(
+			loc_en, "coloc_duel", {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "sect": "Thiên Xu Tông", "place": "Thanh Hà Trấn", "outcome": "victory"}, "c10_duel_%d" % i, "en"
+		)
+		assert_false(d_en.to_lower().contains("across the domains of"), "duel EN excludes 'across the domains of': %s" % d_en)
+		assert_false(d_en.to_lower().contains("across the grounds of"), "duel EN excludes 'across the grounds of': %s" % d_en)
+		assert_false(d_en.to_lower().contains("on the grounds of"), "duel EN excludes 'on the grounds of': %s" % d_en)
+
+	# 5. Renewed bond wording for known partners (never "new friendship" / "struck up").
+	for i in 12:
+		var rb_en: String = ProseComposer.compose_for_locale(
+			loc_en, "coloc_bond", {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "outcome": "friend", "renewed_bond": true}, "c10_rb_%d" % i, "en"
+		)
+		assert_false(rb_en.to_lower().contains("new friendship"), "renewed_bond excludes 'new friendship': %s" % rb_en)
+		assert_false(rb_en.to_lower().contains("struck up"), "renewed_bond excludes 'struck up': %s" % rb_en)
+
+	# 6. No "under open skies", "dưới trời rộng", "scorched scorings", or "Tinh ý đan sư".
+	var en_raw: String = FileAccess.get_file_as_string("res://assets/data/l10n/en/prose_composer.json")
+	var vi_raw: String = FileAccess.get_file_as_string("res://assets/data/l10n/vi/prose_composer.json")
+	assert_false(en_raw.contains("under open skies"), "en/prose_composer.json removed 'under open skies'")
+	assert_false(vi_raw.contains("dưới trời rộng"), "vi/prose_composer.json removed 'dưới trời rộng'")
+	assert_false(en_raw.contains("scorched scorings"), "en/prose_composer.json fixed 'scorched scorings'")
+	assert_false(vi_raw.contains('"Tinh ý"'), "vi/prose_composer.json removed 'Tinh ý' frame calque")
+
+	# 7. `sect_war_ended` at Tier 4 outranks repeated `sect_war` declarations + caps per-pair declarations per 50y window.
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.db.put("sects", {"id": "s_a", "name": "Tùng Đào Cung", "kind": "great"})
+	s.db.put("sects", {"id": "s_b", "name": "Đông Nguyệt Sơn Trang", "kind": "great"})
+	s.db.put("places", {"id": "l_gp", "name": "Đào Sa Thị"})
+	s.db.put("people", {"id": "p_lead", "name": "Thang Vô Tạ", "alive": true, "sect_id": "s_a", "realm_index": 3})
+	s.db.put("people", {"id": "p_old", "name": "Quan Minh Tuyền", "alive": false, "realm_index": 2})
+	s.db.put("people", {"id": "p_known", "name": "Lâm Tố Tâm", "alive": true, "realm_index": 2})
+	s.db.log_event(1353, 0, "sect_war", "", ["s_a", "s_b"], [], [], {"sects": ["s_a", "s_b"], "text_params": {"s1": "Tùng Đào Cung", "s2": "Đông Nguyệt Sơn Trang"}})
+	s.db.log_event(1365, 1, "sect_war", "", ["s_a", "s_b"], [], [], {"sects": ["s_a", "s_b"], "text_params": {"s1": "Tùng Đào Cung", "s2": "Đông Nguyệt Sơn Trang"}})
+	s.db.log_event(1378, 2, "sect_war", "", ["s_a", "s_b"], [], [], {"sects": ["s_a", "s_b"], "text_params": {"s1": "Tùng Đào Cung", "s2": "Đông Nguyệt Sơn Trang"}})
+	var ev_we_id: String = s.db.log_event(1380, 0, "sect_war_ended", "", ["s_a", "s_b"], [], [], {"sects": ["s_a", "s_b"], "outcome": "truce"})
+	var ev_we: Dictionary = s.db.peek_record("events", ev_we_id)
+	assert_eq(QueryChronicle.event_importance_tier(ev_we, s.db), 4, "sect_war_ended is Tier 4")
+	var hl: Dictionary = QueryChronicle.world_headlines(s, {"limit": 50, "year_min": 1350, "year_max": 1400, "loc": loc_en, "locale": "en"})
+	var w_decls: int = 0
+	var w_ends: int = 0
+	for it_v in Array(hl.get("items", [])):
+		var et_i: String = str((it_v as Dictionary).get("type", ""))
+		if et_i == "sect_war":
+			w_decls += 1
+		elif et_i == "sect_war_ended":
+			w_ends += 1
+	assert_eq(w_decls, 1, "repeated sect_war declarations for same pair capped to 1 per 50y window")
+	assert_eq(w_ends, 1, "sect_war_ended surfaces cleanly in Top-50 headlines")
+
+	# 8. Literary `great_project_completed`, EN `npc_dao_way`, EN `tick_npc_marriage` without `(đạo lữ)`.
+	var gp_ev := {"id": "e_c10_gp", "year": 1375, "season": 1, "type": "great_project_completed", "data": {"text_key": "history.great_project_completed", "text_params": {"project_name": "Kim Sa Quán", "place_name": "Đào Sa Thị", "stage": 4, "max_stages": 4}}}
+	var gp_en: String = QueryChronicle._render_event_display_text(s.db, gp_ev, {"loc": loc_en, "locale": "en"}, "en", true)
+	var gp_vi: String = QueryChronicle._render_event_display_text(s.db, gp_ev, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_false(gp_en.contains("Stage 4/4") or gp_en.contains("Signature Landmark Perk"), "great_project_completed EN omits UI jargon: %s" % gp_en)
+	assert_false(gp_vi.contains("Giai đoạn 4/4") or gp_vi.contains("Đặc Hiệu Địa Tiêu"), "great_project_completed VI omits UI jargon: %s" % gp_vi)
+
+	var dw_ev := {"id": "e_c10_dw", "year": 1376, "season": 0, "type": "npc_dao_way", "people": ["p_lead"], "data": {"text_key": "history.npc_dao_way", "text_params": {"actor": "p_lead", "way_name": "Hiệp Đạo"}}}
+	var dw_en: String = QueryChronicle._render_event_display_text(s.db, dw_ev, {"loc": loc_en, "locale": "en"}, "en", true)
+	assert_true(dw_en.contains("the Way of Chivalry") and not dw_en.contains("Hiệp Đạo"), "EN npc_dao_way localizes Hiệp Đạo: %s" % dw_en)
+
+	var tm_ev := {"id": "e_c10_tm", "year": 1377, "season": 0, "type": "tick_npc_marriage", "people": ["p_lead", "p_known"], "places": ["l_gp"], "data": {"text_key": "history.tick_npc_marriage", "text_params": {"a": "p_lead", "b": "p_known", "place": "l_gp"}}}
+	var tm_en: String = QueryChronicle._render_event_display_text(s.db, tm_ev, {"loc": loc_en, "locale": "en"}, "en", true)
+	assert_false(tm_en.to_lower().contains("đạo lữ"), "EN tick_npc_marriage drops '(đạo lữ)': %s" % tm_en)
+
+	# 9. Bio semantic ledger: excludes multi-sect pact without actor, omits orphan tie_end, retains sect_join/sect_defect/demoted.
+	s.db.log_event(1300, 1, "scripted_world_event", "Hạ 1300 ước định.", ["p_lead"], [], [], {"sects": ["s_a", "s_b"], "text_en": "In summer 1300, Tùng Đào Cung and Đông Nguyệt Sơn Trang signed a trade pact."})
+	s.db.log_event(1302, 0, "tie_end", "", ["p_lead", "p_old"], [], [], {"reason": "partner_died", "tie_kind": "friend"})
+	var pl_rec: Dictionary = s.db.peek_record("people", "p_lead")
+	pl_rec["life_ledger"] = [
+		{"y": 1305, "sn": 0, "kind": "sect_join", "sect_id": "s_a"},
+		{"y": 1310, "sn": 0, "kind": "demoted", "sect_id": "s_a"},
+		{"y": 1315, "sn": 0, "kind": "sect_defect", "sect_id": "s_a"},
+	]
+	pl_rec["memories"] = [
+		{"yr": 1320, "s": 1, "kind": "betrayal", "ref_id": "p_known", "params": {"lethal": false}},
+	]
+	s.db.put("people", pl_rec)
+	var bio_c10: Dictionary = QueryChronicle.biography(s, "p_lead", {"loc": loc_en, "locale": "en", "page_size": 50})
+	var seen_types: Dictionary = {}
+	for row_v in Array(bio_c10.get("events", [])):
+		var r: Dictionary = row_v as Dictionary
+		seen_types[str(r.get("type", ""))] = true
+		assert_false(str(r.get("text", "")).contains("trade pact"), "multi-sect pact without actor excluded from bio")
+		assert_false(str(r.get("type", "")) == "tie_end", "orphan tie_end without prior entry omitted from bio")
+	assert_true(seen_types.has("sect_join") and seen_types.has("demoted") and seen_types.has("sect_defect"), "sect_join, demoted, and sect_defect retained in bio")
+	var bio_v2: Dictionary = QueryGrandSim.character_biography_v2(s, "p_lead", {"loc": loc_vi, "locale": "vi", "omniscient": true})
+	var mems_v2: Array = Array(bio_v2.get("memories", []))
+	assert_true(not mems_v2.is_empty(), "character_biography_v2 returns betrayal memory")
+	assert_true((mems_v2[0] as Dictionary).has("coda_direction"), "character_biography_v2 exposes coda_direction")
+	assert_false(str((mems_v2[0] as Dictionary).get("text", "")).to_lower().contains("chẳng viên linh đan"), "VI biography v2 betrayal memory has no death-coded pill coda")
 

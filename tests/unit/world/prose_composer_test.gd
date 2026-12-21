@@ -415,7 +415,7 @@ func test_localized_name_parts_and_lineage_parts_zero_english_leaks_in_vi() -> v
 	}
 	var sm_en: String = ProseComposer.compose(loc_en, "lineage_founded", sm_slots, "e_lp_sm_1")
 	var sm_vi: String = ProseComposer.compose(loc_vi, "lineage_founded", sm_slots, "e_lp_sm_1")
-	assert_true(sm_en.contains("Úy Thanh Diễm Dao Lineage"), "EN su_mon lineage resolved: %s" % sm_en)
+	assert_true(sm_en.contains("Úy Thanh Diễm Inheritance"), "EN su_mon lineage resolved: %s" % sm_en)
 	assert_true(sm_vi.contains("Úy Thanh Diễm Đạo Thống"), "VI su_mon lineage resolved: %s" % sm_vi)
 	assert_false(sm_vi.contains("Lineage") or sm_vi.contains("School"), "VI su_mon lineage must have zero English leaks: %s" % sm_vi)
 
@@ -777,8 +777,9 @@ func test_live_en_vi_switching_across_all_comp_ids_and_raw_id_hygiene() -> void:
 		var lbl: String = str(pair[0])
 		var txt: String = str(pair[1])
 		_assert_prose_clean(txt, "raw_guard " + lbl)
+		var probe: String = txt.replace("hoa viên", "vườn").replace("hoa đăng", "đèn").replace("hoa mai", "mai").replace("hoa đào", "đào")
 		for forbidden in ["p123", "p456", "l789", "s_01", "i99", " hoa ", "relic_scramble"]:
-			assert_false(txt.contains(forbidden), "%s leaked raw id %s in: %s" % [lbl, forbidden, txt])
+			assert_false(probe.contains(forbidden), "%s leaked raw id %s in: %s" % [lbl, forbidden, txt])
 
 
 func test_missing_optional_slots_produce_zero_dangling_punctuation() -> void:
@@ -1643,3 +1644,21 @@ func test_cycle3_category_gated_prose_zero_cause_spam_inflections_ruin_codas_and
 		var sch_vi: String = ProseComposer.compose(loc_vi, "sect_schism", sch_slots, "c3_sch_%s" % cause_k)
 		assert_true(sch_en.contains("Lạc Hà Tông") and sch_en.contains("Thanh Phong Các"), "sect_schism EN names both parent & splinter (%s): %s" % [cause_k, sch_en])
 		assert_true(sch_vi.contains("Lạc Hà Tông") and sch_vi.contains("Thanh Phong Các"), "sect_schism VI names both parent & splinter (%s): %s" % [cause_k, sch_vi])
+
+
+func test_c10_renewed_bond_demoted_memory_and_zero_semicolons() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	for i in 12:
+		var rb_en: String = ProseComposer.compose(loc_en, "coloc_bond", {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "outcome": "friend", "renewed_bond": true}, "c10_p_rb_%d" % i)
+		var rb_vi: String = ProseComposer.compose(loc_vi, "coloc_bond", {"actor": "Hàn Lập", "target": "Lệ Phi Vũ", "outcome": "friend", "renewed_bond": true}, "c10_p_rb_%d" % i)
+		_assert_prose_clean(rb_en, "renewed_bond EN %d" % i)
+		_assert_prose_clean(rb_vi, "renewed_bond VI %d" % i)
+		assert_false(rb_en.to_lower().contains("new friendship") or rb_en.to_lower().contains("struck up"), "renewed_bond EN avoids first-meeting phrasing: %s" % rb_en)
+		assert_false(rb_vi.to_lower().contains("thiện duyên mới"), "renewed_bond VI avoids first-meeting phrasing: %s" % rb_vi)
+	for i in 6:
+		var dm_en: String = ProseComposer.compose(loc_en, "memory_entry", {"actor": "Hàn Lập", "sect": "Thiên Xu Tông", "mem_kind": "demoted"}, "c10_p_dm_%d" % i)
+		var dm_vi: String = ProseComposer.compose(loc_vi, "memory_entry", {"actor": "Hàn Lập", "sect": "Thiên Xu Tông", "mem_kind": "demoted"}, "c10_p_dm_%d" % i)
+		_assert_prose_clean(dm_en, "demoted EN %d" % i)
+		_assert_prose_clean(dm_vi, "demoted VI %d" % i)
+		assert_false(dm_en.contains("; ") or dm_vi.contains("; "), "demoted memory has zero semicolon joins")

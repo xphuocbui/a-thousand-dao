@@ -769,3 +769,40 @@ func test_wiki_data_loads_localized_ui_terms_and_8_new_guides_in_en_and_vi() -> 
 	var mua_vi: Dictionary = WikiData.view(gd, "term:mua", loc_vi)
 	assert_true(str(mua_en.get("summary", "")) != str(mua_vi.get("summary", "")), "term:mua localizes in VI via ui_terms overlay")
 	WikiData.clear_cache()
+
+
+func test_c10_chronicle_renders_literary_great_project_and_war_outcomes() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.db.put("sects", {"id": "s_w1", "name": "Huyền Hạc Tông", "kind": "great"})
+	s.db.put("sects", {"id": "s_w2", "name": "Tử Phượng Môn", "kind": "great"})
+	s.db.log_event(1375, 1, "great_project_completed", "", [], [], [], {"text_key": "history.great_project_completed", "text_params": {"project_name": "Kim Sa Quán", "place_name": "Đào Sa Thị", "stage": 4, "max_stages": 4}})
+	s.db.log_event(1381, 0, "sect_war_ended", "", ["s_w1", "s_w2"], [], [], {"sects": ["s_w1", "s_w2"], "outcome": "victory"})
+	var loc_en := _make_loc("en")
+	var loc_vi := _make_loc("vi")
+	var hl_en: Dictionary = QueryChronicle.world_headlines(s, {"limit": 20, "year_min": 1350, "year_max": 1400, "loc": loc_en, "locale": "en"})
+	var hl_vi: Dictionary = QueryChronicle.world_headlines(s, {"limit": 20, "year_min": 1350, "year_max": 1400, "loc": loc_vi, "locale": "vi"})
+	var saw_gp: bool = false
+	var saw_we: bool = false
+	for it_v in Array(hl_en.get("items", [])):
+		var it: Dictionary = it_v as Dictionary
+		var t: String = str(it.get("type", ""))
+		var txt: String = str(it.get("text", ""))
+		if t == "great_project_completed":
+			saw_gp = true
+			assert_false(txt.contains("Stage 4/4") or txt.contains("Signature Landmark Perk"), "EN great_project_completed literary prose: %s" % txt)
+		elif t == "sect_war_ended":
+			saw_we = true
+			assert_eq(int(it.get("importance_tier", 0)), 4, "sect_war_ended is Tier 4")
+	assert_true(saw_gp and saw_we, "great_project_completed and sect_war_ended appear in Top-20 headlines")
+	for it_vv in Array(hl_vi.get("items", [])):
+		var itv: Dictionary = it_vv as Dictionary
+		if str(itv.get("type", "")) == "great_project_completed":
+			var txtv: String = str(itv.get("text", ""))
+			assert_false(txtv.contains("Giai đoạn 4/4") or txtv.contains("Đặc Hiệu Địa Tiêu"), "VI great_project_completed literary prose: %s" % txtv)

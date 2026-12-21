@@ -169,6 +169,12 @@ const _MACRO_EVENT_TYPES := {
 	"war_declared": true,
 	"war_ended": true,
 	"sect_war": true,
+	"sect_war_ended": true,
+	"sect_war_won": true,
+	"sect_war_failed": true,
+	"sect_truce": true,
+	"sect_treaty_signed": true,
+	"peace_treaty": true,
 	"war_start": true,
 	"war_end": true,
 	"ht_ascended": true,
@@ -483,7 +489,7 @@ static func event_importance_tier(ev: Dictionary, db: WorldDB = null) -> int:
 	# Tier 4: Continental Macro
 	if _MACRO_EVENT_TYPES.has(ev_type) or _MACRO_EVENT_TYPES.has(comp_id):
 		return 4
-	if kind_s in ["boundary", "living_era", "scripted_era", "dynamic_era_shift", "great_power_shift", "ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "war_declared", "war_ended", "ht_ascended", "ht_fallen"]:
+	if kind_s in ["boundary", "living_era", "scripted_era", "dynamic_era_shift", "great_power_shift", "ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "war_declared", "war_ended", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed", "peace_treaty", "ht_ascended", "ht_fallen"]:
 		return 4
 	if ev_data.get("world_eras") is Dictionary and not (ev_data["world_eras"] as Dictionary).is_empty():
 		return 4
@@ -910,7 +916,9 @@ static func _macro_importance_score(ev: Dictionary, db: WorldDB = null) -> int:
 		score = 76
 	elif et in ["era_dao_congress", "great_project", "great_project_completed", "great_project_finished"]:
 		score = 72
-	elif et in ["war_declared", "sect_war", "war_start", "war_ended", "war_end"] or cid in ["war_declared", "war_ended"]:
+	elif et in ["war_ended", "war_end", "sect_war_ended", "sect_war_won", "sect_war_failed", "sect_truce", "sect_treaty_signed", "peace_treaty", "truce"] or cid == "war_ended":
+		score = 74
+	elif et in ["war_declared", "sect_war", "war_start"] or cid == "war_declared":
 		score = 66
 	elif et in ["grand_auction", "era_apex_cultivator", "era_spirit_vein_surge"]:
 		score = 62
@@ -1208,10 +1216,17 @@ static func _dedupe_paired_macro_events(candidates: Array, db: WorldDB = null) -
 		var sk: String = str(sl.get("kind", d.get("shift_kind", d.get("kind", "")))).strip_edges().to_lower()
 		var oc: String = str(sl.get("outcome", d.get("outcome", ""))).strip_edges().to_lower()
 		var sects: Array = ev.get("sects", []) as Array if ev.get("sects") is Array else []
+		if sects.is_empty() and d.get("sects") is Array:
+			sects = d["sects"] as Array
 		var places: Array = ev.get("places", []) as Array if ev.get("places") is Array else []
 		var ppl: Array = ev.get("people", []) as Array if ev.get("people") is Array else []
+		if sects.is_empty() and db != null and et in ["war_declared", "sect_war", "war_start", "sect_war_ended", "sect_treaty_signed"]:
+			for pp_s in ppl:
+				if db.has_record("sects", str(pp_s)):
+					sects.append(str(pp_s))
+		var tp_m: Dictionary = d.get("text_params", {}) as Dictionary if d.get("text_params") is Dictionary else {}
 		var sect_id: String = str(sl.get("sect_id", d.get("sect_id", sects[0] if not sects.is_empty() else ""))).strip_edges()
-		var sect_nm: String = str(sl.get("sect", sl.get("parent_sect_name", ""))).strip_edges()
+		var sect_nm: String = str(sl.get("sect", sl.get("parent_sect_name", tp_m.get("s1", "")))).strip_edges()
 		if sect_nm == "" and sect_id != "" and db != null:
 			var sr_m1: Dictionary = db.peek_record("sects", sect_id)
 			if not sr_m1.is_empty():
@@ -1223,7 +1238,7 @@ static func _dedupe_paired_macro_events(candidates: Array, db: WorldDB = null) -
 		if sect_nm != "" and not sect_toks.has(sect_nm):
 			sect_toks.append(sect_nm)
 		var other_sect_id: String = str(sl.get("other_sect_id", sl.get("splinter_sect_id", d.get("splinter_sect_id", sects[1] if sects.size() >= 2 else "")))).strip_edges()
-		var other_sect_nm: String = str(sl.get("other_sect", sl.get("splinter_sect_name", d.get("splinter_sect_name", "")))).strip_edges()
+		var other_sect_nm: String = str(sl.get("other_sect", sl.get("splinter_sect_name", d.get("splinter_sect_name", tp_m.get("s2", ""))))).strip_edges()
 		if other_sect_nm == "" and other_sect_id != "" and db != null:
 			var sr_m2: Dictionary = db.peek_record("sects", other_sect_id)
 			if not sr_m2.is_empty():
@@ -1299,6 +1314,17 @@ static func _dedupe_paired_macro_events(candidates: Array, db: WorldDB = null) -
 			for ost in other_sect_toks:
 				keys.append("rise:%d:%d:%s" % [yr, sn, ost])
 			prio = 4
+		# Group E: Cap repeated war declarations per unordered sect pair to at most 1 per 50y window (Opus #3.3)
+		# so repeated declarations between the same rivals never crowd out `sect_war_ended` outcomes in Top-50.
+		elif et in ["war_declared", "sect_war", "war_start"] or cid == "war_declared":
+			var ws_a: String = sect_id if sect_id != "" else sect_nm
+			var ws_b: String = other_sect_id if other_sect_id != "" else other_sect_nm
+			if ws_a != "" and ws_b != "" and ws_a != ws_b:
+				var pair_k: String = ("%s|%s" % [ws_a, ws_b]) if ws_a < ws_b else ("%s|%s" % [ws_b, ws_a])
+				var win50: int = int(floor(float(yr) / 50.0))
+				keys.append("wdecl:%d:%s" % [win50, pair_k])
+				prio = 3
+				rich_score = yr * 4 + sn
 		ev_keys[i] = keys
 		if keys.is_empty():
 			continue
@@ -1419,6 +1445,8 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		else ProseComposer.new_dedupe_ctx("biography")
 	)
 
+	var bio_actor_name: String = str(p.get("name", pid)).strip_edges()
+	var known_partners: Dictionary = _seed_known_bio_partners(db, p, pid)
 	for ev_v in raw_events:
 		var ev: Dictionary = ev_v as Dictionary
 		var ev_type: String = str(ev.get("type", ""))
@@ -1426,11 +1454,23 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		var ev_year: int = int(ev.get("year", 0))
 		var ev_season: int = int(ev.get("season", 0))
 		var ev_id: String = str(ev.get("id", ""))
+		if exact_event_id == "" and _is_multi_sect_pact_without_actor(ev, pid, bio_actor_name, is_en):
+			continue
 		if not include_faded_ties and exact_event_id == "" and _is_noisy_faded_tie_end(ev):
 			omitted_faded_ties_count += 1
 			continue
+		var ev_ppl_cur: Array = Array(ev.get("people", []))
+		var row_other_id: String = ""
+		for ep_v in ev_ppl_cur:
+			var ep_s: String = str(ep_v).strip_edges()
+			if ep_s != "" and ep_s != pid:
+				row_other_id = ep_s
+				break
 		if exact_event_id == "" and ev_type == "tie_end":
 			if ev_data.has("bio_visible") and not bool(ev_data.get("bio_visible", true)):
+				omitted_faded_ties_count += 1
+				continue
+			if row_other_id != "" and not known_partners.has(row_other_id):
 				omitted_faded_ties_count += 1
 				continue
 			var te_rsn_b: String = str(ev_data.get("reason", "")).strip_edges().to_lower()
@@ -1477,7 +1517,8 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		var chapter_label: String = _chapter_label(chapter_id, is_en)
 		var text_vi: String = str(ev.get("text", ""))
 		var text_en: String = str(ev_data.get("text_en", ""))
-		var display_text: String = _render_event_display_text(db, ev, bio_render_opts, locale, is_en)
+		var ev_for_render: Dictionary = _apply_renewed_bond_flag_ro(ev, row_other_id, known_partners)
+		var display_text: String = _render_event_display_text(db, ev_for_render, bio_render_opts, locale, is_en)
 		if display_text != "":
 			if is_en:
 				text_en = display_text
@@ -1485,6 +1526,10 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 				text_vi = display_text
 		else:
 			display_text = text_en if (is_en and text_en != "") else text_vi
+		for ep_add in ev_ppl_cur:
+			var ep_add_s: String = str(ep_add).strip_edges()
+			if ep_add_s != "" and ep_add_s != pid:
+				known_partners[ep_add_s] = true
 		var cause_ref: String = str(ev_data.get("cause_ref", ev_data.get("intervention_id", ""))).strip_edges()
 		var breadcrumb: Dictionary = _resolve_cause_breadcrumb(db, cause_ref, is_en) if cause_ref != "" else {}
 		var is_divine: bool = bool(ev_data.get("divine", false)) or ev_type == "divine_intervention"
@@ -2797,8 +2842,11 @@ static func _prepend_pre_chronicle_spouse_anchors(
 
 		var anchor_year: int = mini(1200, int(row.get("year", 1200)))
 		var anchor_realm: int = maxi(0, int(row.get("realm_index", 0)))
-		var en_anchor: String = "Began the chronicle wed to Dao companion %s." % sp_name
-		var vi_anchor: String = "Mở đầu truyện ký khi đã kết đạo lữ cùng %s." % sp_name
+		var anchor_actor: String = str(p.get("name", pid)).strip_edges()
+		if anchor_actor == "":
+			anchor_actor = pid
+		var en_anchor: String = "%s began the chronicle wed to Dao companion %s." % [anchor_actor, sp_name]
+		var vi_anchor: String = "%s mở đầu truyện ký khi đã kết đạo lữ cùng %s." % [anchor_actor, sp_name]
 		anchors_to_prepend.append({
 			"id": "anchor:spouse:%s:%s" % [pid, sp_id if sp_id != "" else "initial"],
 			"year": anchor_year,
@@ -2823,6 +2871,94 @@ static func _prepend_pre_chronicle_spouse_anchors(
 
 	for idx in range(anchors_to_prepend.size() - 1, -1, -1):
 		enriched_events.push_front(anchors_to_prepend[idx])
+
+
+## Seeds the set of relationship partners already known to `pid` prior to the chronicle timeline
+## (parents, master, disciples, children, initial/current spouse) so `coloc_bond` never reads as a
+## "new friendship" with known kin/ties and pre-Y1200 spouse `tie_end` entries remain anchored.
+static func _seed_known_bio_partners(db: WorldDB, p: Dictionary, pid: String) -> Dictionary:
+	var known: Dictionary = {}
+	for pk in ["initial_spouse_id", "spouse_id", "late_spouse_id", "parent_id", "co_parent_id", "master_id"]:
+		var pv: String = str(p.get(pk, "")).strip_edges()
+		if pv != "" and pv != pid:
+			known[pv] = true
+	for child_v in Array(p.get("children", [])):
+		var cs: String = str(child_v).strip_edges()
+		if cs != "" and cs != pid:
+			known[cs] = true
+	for ps_v in Array(p.get("past_spouses", [])):
+		if ps_v is Dictionary:
+			var psid: String = str((ps_v as Dictionary).get("id", (ps_v as Dictionary).get("person_id", ""))).strip_edges()
+			if psid != "" and psid != pid:
+				known[psid] = true
+		else:
+			var ps_s: String = str(ps_v).strip_edges()
+			if ps_s != "" and ps_s != pid:
+				known[ps_s] = true
+	if db != null:
+		for disc_id in _direct_disciple_ids(db, pid):
+			var ds: String = str(disc_id).strip_edges()
+			if ds != "" and ds != pid:
+				known[ds] = true
+	return known
+
+
+## Returns `true` when [param ev] is a multi-sect pact/treaty chronicle event (e.g. `e139239`/`e181010`)
+## where [param pid] is NOT an explicit singular actor and is NOT named in the event text.
+static func _is_multi_sect_pact_without_actor(
+	ev: Dictionary, pid: String, actor_name: String, is_en: bool
+) -> bool:
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var sects_arr: Array = ev.get("sects", []) as Array if ev.get("sects") is Array else []
+	if sects_arr.size() < 2 and ev_data.get("sects") is Array:
+		sects_arr = ev_data["sects"] as Array
+	var et_lo: String = str(ev.get("type", "")).strip_edges().to_lower()
+	var is_multi_sect: bool = (sects_arr.size() >= 2) or (et_lo in ["scripted_world_event", "world_event"] and sects_arr.size() >= 2)
+	if not is_multi_sect:
+		return false
+	for ak in ["actor_id", "target_id", "person_id", "a", "b", "winner_id", "loser_id", "founder_id", "lead_a", "lead_b", "protege_id", "survivor_id", "fallen_id"]:
+		if str(ev_data.get(ak, "")).strip_edges() == pid:
+			return false
+	var pr_d: Dictionary = ev_data.get("prose", {}) as Dictionary if ev_data.get("prose") is Dictionary else {}
+	if not pr_d.is_empty():
+		var sl_d: Dictionary = pr_d.get("slots", {}) as Dictionary if pr_d.get("slots") is Dictionary else {}
+		for sk in ["actor_id", "target_id", "founder_id", "lead_a", "lead_b"]:
+			if str(sl_d.get(sk, "")).strip_edges() == pid:
+				return false
+		if not actor_name.is_empty():
+			return false
+	var txt_probe: String = str(ev_data.get("text_en", "")) if is_en else str(ev.get("text", ""))
+	if txt_probe.is_empty():
+		txt_probe = str(ev.get("text", "")) + " " + str(ev_data.get("text_en", ""))
+	if actor_name != "" and txt_probe.contains(actor_name):
+		return false
+	return true
+
+
+## Returns a read-only clone of [param ev] stamped with `renewed_bond = true` when rendering a
+## friendship/relational bond beat involving a partner already present in [param known_partners].
+static func _apply_renewed_bond_flag_ro(ev: Dictionary, other_id: String, known_partners: Dictionary) -> Dictionary:
+	if other_id == "" or not known_partners.has(other_id):
+		return ev
+	var ev_data: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var pr_v: Variant = ev_data.get("prose", null)
+	if not (pr_v is Dictionary):
+		return ev
+	var pr: Dictionary = pr_v as Dictionary
+	var cid: String = str(pr.get("comp_id", "")).strip_edges().to_lower()
+	if cid != "coloc_bond" and cid != "bond_formed":
+		return ev
+	var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+	var bk: String = str(sl.get("outcome", sl.get("tie_kind", sl.get("kind", "")))).strip_edges().to_lower()
+	if not (bk in ["", "friend", "friendship"]):
+		return ev
+	var ev_copy: Dictionary = ev.duplicate(true)
+	var d_copy: Dictionary = ev_copy["data"] as Dictionary
+	var pr_copy: Dictionary = d_copy["prose"] as Dictionary
+	var sl_copy: Dictionary = pr_copy.get("slots", {}) as Dictionary if pr_copy.get("slots") is Dictionary else {}
+	sl_copy["renewed_bond"] = true
+	pr_copy["slots"] = sl_copy
+	return ev_copy
 
 
 static func _dedupe_adjacent_succession_events(events: Array, exact_event_id: String = "") -> Array:
@@ -3271,6 +3407,9 @@ static func _life_ledger_to_prose_descriptor(
 		"sect_defect":
 			slots["mem_kind"] = "sect_defect"
 			return {"comp_id": "memory_entry", "slots": slots}
+		"demoted":
+			slots["mem_kind"] = "demoted"
+			return {"comp_id": "memory_entry", "slots": slots}
 		"great_war":
 			slots["mem_kind"] = "great_war"
 			return {"comp_id": "memory_entry", "slots": slots}
@@ -3433,6 +3572,16 @@ static func _render_event_display_with_meta(
 			rendered = ProseComposer.localize_inline_vi_terms_en(
 				ProseComposer.localize_inline_vi_places_en(localize_inline_vi_realms_en(rendered))
 			)
+			for p_fix in [
+				["Dao Companions (Đạo Lữ)", "Dao Companions"],
+				["Dao Companions (đạo lữ)", "Dao Companions"],
+				["Dao Companion (Đạo Lữ)", "Dao Companion"],
+				["Dao Companion (đạo lữ)", "Dao Companion"],
+				[" (đạo lữ)", ""],
+				[" (Đạo Lữ)", ""],
+			]:
+				if rendered.contains(str(p_fix[0])):
+					rendered = rendered.replace(str(p_fix[0]), str(p_fix[1]))
 		else:
 			if rendered.contains(". Không đợi lệnh rút, "):
 				rendered = rendered.replace(". Không đợi lệnh rút, ", " cho tới khi ")
@@ -3520,6 +3669,83 @@ static func _render_event_display_meta_core(
 			var war_m: Dictionary = _compose_prose_event_with_meta_ro(syn_war, db, opts, locale)
 			if str(war_m.get("text", "")) != "":
 				return war_m
+
+	# Route `sect_war_ended` / `sect_treaty_signed` through literary Tier-4 `ProseComposer` `war_ended` bank (Opus #3.3).
+	if ev_type in ["sect_war_ended", "sect_treaty_signed", "war_ended", "war_end"]:
+		var we_s1: String = str(tp.get("s1", "")).strip_edges()
+		var we_s2: String = str(tp.get("s2", "")).strip_edges()
+		if (we_s1 == "" or we_s2 == "") and db != null:
+			var we_sects: Array = Array(ev_data.get("sects", ev.get("sects", [])))
+			if we_sects.is_empty():
+				for pp_s in Array(ev.get("people", [])):
+					if db.has_record("sects", str(pp_s)):
+						we_sects.append(str(pp_s))
+			if we_sects.size() >= 2:
+				if we_s1 == "":
+					we_s1 = str(db.peek_record("sects", str(we_sects[0])).get("name", "")).strip_edges()
+				if we_s2 == "":
+					we_s2 = str(db.peek_record("sects", str(we_sects[1])).get("name", "")).strip_edges()
+		if we_s1 != "" and we_s2 != "":
+			var raw_we_oc: String = str(ev_data.get("outcome", ev_data.get("treaty_kind", tp.get("outcome", "")))).strip_edges().to_lower()
+			var mapped_we_oc: String = "default"
+			if raw_we_oc in ["victory", "won", "attacker_won", "defender_won", "conquest"]:
+				mapped_we_oc = "victory"
+			elif raw_we_oc in ["annihilation", "shattered", "crushed"]:
+				mapped_we_oc = "annihilation"
+			elif raw_we_oc in ["truce", "forced_truce", "treaty", "armistice", "peace", "pact"] or ev_type == "sect_treaty_signed":
+				mapped_we_oc = "truce"
+			elif raw_we_oc in ["exhaustion", "stalemate", "dissolved", "withdrawn"]:
+				mapped_we_oc = "exhaustion"
+			var syn_we := {
+				"id": str(ev.get("id", "sect_war_ended:%s:%s:%d" % [we_s1, we_s2, int(ev.get("year", 0))])),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": "war_ended",
+				"people": [],
+				"places": Array(ev.get("places", [])),
+				"items": [],
+				"data": {"prose": {"comp_id": "war_ended", "slots": {"sect": we_s1, "other_sect": we_s2, "outcome": mapped_we_oc}}},
+			}
+			var we_m: Dictionary = _compose_prose_event_with_meta_ro(syn_we, db, opts, locale)
+			if str(we_m.get("text", "")) != "":
+				return we_m
+
+	# Render `great_project_completed` with literary chronicle prose (zero UI jargon `(Stage 4/4)` / `Signature Landmark Perk`).
+	if ev_type == "great_project_completed" or tk == "history.great_project_completed":
+		var gp_txt: String = _format_great_project_completed_text(ev, ev_data, tp, is_en)
+		if gp_txt != "":
+			return {"text": gp_txt, "template_ids": {"comp_id": "great_project_completed"}}
+
+	# Render `npc_dao_way` ahead of `.po` so EN translates untranslated Vietnamese Dao names (e.g. `Hiệp Đạo`).
+	if ev_type == "npc_dao_way" or tk == "history.npc_dao_way":
+		var dw_actor: String = _resolve_person_name_ro(db, str(tp.get("actor", Array(ev.get("people", []))[0] if not Array(ev.get("people", [])).is_empty() else "")), str(tp.get("actor_name", "")))
+		var dw_raw: String = str(tp.get("way_name", ev_data.get("way_name", ""))).strip_edges()
+		if dw_actor != "" and dw_raw != "":
+			if is_en:
+				var dw_en: String = _localize_dao_way_name_en(dw_raw)
+				return {"text": "%s comprehended %s." % [dw_actor, dw_en], "template_ids": {"comp_id": "npc_dao_way"}}
+			return {"text": "%s lĩnh ngộ %s." % [dw_actor, dw_raw], "template_ids": {"comp_id": "npc_dao_way"}}
+
+	# Render `tick_npc_marriage` ahead of `.po` so EN omits parenthetical `(đạo lữ)` bilingual clutter.
+	if ev_type == "tick_npc_marriage" or tk == "history.tick_npc_marriage":
+		var ppl_m: Array = Array(ev.get("people", []))
+		var ma_nm: String = _resolve_person_name_ro(db, str(tp.get("a", ppl_m[0] if ppl_m.size() >= 1 else "")), str(tp.get("a_name", "")))
+		var mb_nm: String = _resolve_person_name_ro(db, str(tp.get("b", ppl_m[1] if ppl_m.size() >= 2 else "")), str(tp.get("b_name", "")))
+		var mpl_nm: String = _resolve_place_name_ro(db, str(tp.get("place", "")), str(tp.get("place_name", "")), is_en)
+		if ma_nm != "" and mb_nm != "":
+			if is_en:
+				var m_en: String = (
+					"%s and %s bound themselves as Dao Companions at %s." % [ma_nm, mb_nm, mpl_nm]
+					if mpl_nm != ""
+					else "%s and %s bound themselves as Dao Companions." % [ma_nm, mb_nm]
+				)
+				return {"text": m_en, "template_ids": {"comp_id": "tick_npc_marriage"}}
+			var m_vi: String = (
+				"%s và %s kết duyên đạo lữ tại %s." % [ma_nm, mb_nm, mpl_nm]
+				if mpl_nm != ""
+				else "%s và %s kết duyên đạo lữ." % [ma_nm, mb_nm]
+			)
+			return {"text": m_vi, "template_ids": {"comp_id": "tick_npc_marriage"}}
 
 	# Route `tick_duel` through varied literary `ProseComposer` duel prose (locale-invariant raw place slot!).
 	if ev_type == "tick_duel":
@@ -4471,6 +4697,102 @@ static func _translate_raw_vi_hook_log_en(text_vi: String) -> String:
 				return "%s tended an injured spirit-crane near %s." % [actor_lh, pl_lh]
 			return "%s tended an injured spirit-crane." % actor_lh
 	return ""
+
+
+static func _format_great_project_completed_text(
+	ev: Dictionary, ev_data: Dictionary, tp: Dictionary, is_en: bool
+) -> String:
+	var proj_nm: String = str(tp.get("project_name", ev_data.get("project_name", ""))).strip_edges()
+	var pl_nm: String = str(tp.get("place_name", tp.get("place", ev_data.get("place_name", "")))).strip_edges()
+	if proj_nm == "":
+		proj_nm = "the grand landmark" if is_en else "đại công trình"
+	if is_en and pl_nm != "":
+		pl_nm = ProseComposer.localize_dynamic_place_name(pl_nm, true)
+	var eid_gp: String = str(ev.get("id", "gp:%s:%d" % [proj_nm, int(ev.get("year", 0))])).strip_edges()
+	var gi: int = clampi(RngUtils.keyed_index("gp_done:%s" % eid_gp, 4), 0, 3)
+	if pl_nm != "":
+		const EN_GP := [
+			"The grand landmark %s stood complete at %s, drawing pilgrims and tribute from surrounding provinces.",
+			"At %s, the final stone of %s settled into place, crowning the region with a lasting monument.",
+			"After seasons of toil, %s rose finished at %s, its prestige echoing across the jianghu.",
+			"With ceremonies across %s, %s was consecrated at last as a renowned landmark of the age.",
+		]
+		const VI_GP := [
+			"Đại công trình %s tại %s đã lạc thành trọn vẹn, tiếng tăm vang dội khắp châu quận lân cận.",
+			"Nơi %s, viên đá cuối cùng của %s chính thức an vị, dựng nên một địa tiêu trường tồn giữa non sông.",
+			"Sau bao mùa dốc sức kiến thiết, %s đã hoàn thành rực rỡ tại %s, uy danh lan khắp giang hồ.",
+			"Giữa lễ lạc thành trang nghiêm tại %s, %s chính thức hiện diện như một kỳ quan của thời đại.",
+		]
+		if gi == 1 or gi == 3:
+			return (str(EN_GP[gi]) % [pl_nm, proj_nm]) if is_en else (str(VI_GP[gi]) % [pl_nm, proj_nm])
+		return (str(EN_GP[gi]) % [proj_nm, pl_nm]) if is_en else (str(VI_GP[gi]) % [proj_nm, pl_nm])
+	return (
+		"The grand landmark %s stood complete at last, its renown echoing across the realm." % proj_nm
+		if is_en
+		else "Đại công trình %s đã lạc thành trọn vẹn, tiếng tăm vang vọng khắp đại lục." % proj_nm
+	)
+
+
+static func _localize_dao_way_name_en(raw_way: String) -> String:
+	var w: String = raw_way.strip_edges()
+	const _DAO_WAY_EN := {
+		"Hiệp Đạo": "the Way of Chivalry",
+		"Kiếm Đạo": "the Way of the Sword",
+		"Đan Đạo": "the Way of Alchemy",
+		"Hỏa Đạo": "the Way of Flame",
+		"Băng Đạo": "the Way of Frost",
+		"Lôi Đạo": "the Way of Thunder",
+		"Thủy Đạo": "the Way of Water",
+		"Mộc Đạo": "the Way of Wood",
+		"Thổ Đạo": "the Way of Earth",
+		"Kim Đạo": "the Way of Metal",
+		"Trận Đạo": "the Way of Formations",
+		"Hồn Đạo": "the Way of the Soul",
+		"Âm Dương Đạo": "the Way of Yin and Yang",
+		"Thiên Đạo": "the Heavenly Way",
+		"Ma Đạo": "the Demonic Way",
+		"Tâm Đạo": "the Way of the Heart",
+		"Thể Đạo": "the Way of the Body",
+		"Đao Đạo": "the Way of the Saber",
+		"Quyền Đạo": "the Way of the Fist",
+		"Thương Đạo": "the Way of the Spear",
+		"Nhân Quả Đạo": "the Way of Karma",
+		"Luân Hồi Đạo": "the Way of Samsara",
+		"Sinh Tử Đạo": "the Way of Life and Death",
+		"Hồng Trần Đạo": "the Mortal Way",
+		"Vô Tình Đạo": "the Heartless Way",
+		"Tiêu Dao Đạo": "the Carefree Way",
+		"Vô Vi Đạo": "the Way of Non-Action",
+		"Chú Kiếm Đạo": "the Way of Sword-Forging",
+		"Y Đạo": "the Way of Medicine",
+		"Độc Đạo": "the Way of Poison",
+		"Cầm Đạo": "the Way of the Zither",
+		"Phong Đạo": "the Way of Wind",
+		"Ám Đạo": "the Way of Shadow",
+		"Quang Đạo": "the Way of Light",
+		"Thời Đạo": "the Way of Time",
+		"Thú Đạo": "the Way of Beasts",
+		"Hỗn Độn Đạo": "the Way of Primordial Chaos",
+		"Càn Khôn Đạo": "the Way of Heaven and Earth",
+		"Sát Đạo": "the Way of Slaughter",
+		"Kiếp Đạo": "the Way of Tribulation",
+		"Mệnh Đạo": "the Way of Fate",
+		"Ngũ Hành Đạo": "the Way of the Five Elements",
+		"Tình Đạo": "the Way of Affection",
+		"Thiền Đạo": "the Way of Zen",
+		"Nho Đạo": "the Way of the Scholar",
+		"Văn Đạo": "the Way of Letters",
+		"Tửu Đạo": "the Way of Wine",
+		"Họa Đạo": "the Way of Painting",
+		"Kỳ Đạo": "the Way of Go",
+		"Long Đạo": "the Way of the Dragon",
+		"Phượng Đạo": "the Way of the Phoenix",
+	}
+	if _DAO_WAY_EN.has(w):
+		return str(_DAO_WAY_EN[w])
+	if w.ends_with(" Đạo"):
+		return "the %s Dao" % w.substr(0, w.length() - " Đạo".length()).strip_edges()
+	return w
 
 
 static func _format_generic_event_en_fallback(

@@ -265,6 +265,43 @@ const _PERSONAL_ONLY_GENERAL_OPENING_INDICES := {
 const _SCORCHED_EARTH_MARTIAL_CODA_IDX: int = 2
 const _HEALING_PILL_MARTIAL_CODA_IDX: int = 3
 
+## Non-fatal betrayal excluded somber codas (blood/boasts/bitter loss/spirit pill/ash/mortal breath/companions left behind).
+const _NON_FATAL_BETRAYAL_EXCLUDED_SOMBER_CODAS := {
+	2: true,
+	3: true,
+	5: true,
+	11: true,
+	15: true,
+	17: true,
+	18: true,
+}
+
+## Personal duel/bond/betrayal events that must never wrap with sweeping geopolitical domain/grounds phrases.
+const _PERSONAL_BOND_OR_DUEL_COMP_IDS := {
+	"coloc_duel": true,
+	"duel_win": true,
+	"duel_spar": true,
+	"duel_lethal": true,
+	"coloc_bond": true,
+	"bond_formed": true,
+	"coloc_betrayal": true,
+	"betrayal": true,
+	"marriage": true,
+	"dao_lu_bond": true,
+	"tie_end": true,
+	"memory_entry": true,
+}
+
+const _PERSONAL_EXCLUDED_LOC_INLINE_INDICES := {
+	8: true,
+}
+const _PERSONAL_EXCLUDED_LOC_LEAD_INDICES := {
+	10: true,
+}
+const _PERSONAL_EXCLUDED_SECT_INLINE_INDICES := {
+	7: true,
+}
+
 ## Sect wrapper indices referring to sect elders, excluded on ruin delves / pilgrimages / seclusion beats.
 const _SECT_ELDERS_INLINE_INDICES := {
 	3: true,
@@ -539,10 +576,10 @@ static func localize_inline_vi_terms_en(text: String) -> String:
 			[" thị thế gia", " Bloodline Clan"],
 			[" gia chi tộc", " Branch Clan"],
 			[" thị tông tộc", " Ancestral Clan"],
-			[" nhất mạch", " Dao Lineage"],
+			[" nhất mạch", " Inheritance"],
 			[" huyết mạch", " Bloodline"],
-			[" sư môn", " Dao School"],
-			[" đạo thống", " Dao Lineage"],
+			[" sư môn", " Inheritance"],
+			[" đạo thống", " Inheritance"],
 			[" truyền thừa", " Inheritance"],
 		]
 		for lpair in _VI_LINEAGE_SUFFIX_MAP:
@@ -600,10 +637,27 @@ static func localize_inline_vi_places_en(text: String) -> String:
 				prev_ok = prev_ch in [" ", "\t", "\n", "(", "\"", "'", ":", ",", ";", "-", "—", "/"]
 			var after_pos: int = idx + plen
 			var next_ok: bool = after_pos < out.length()
+			var next_ch: String = out.substr(after_pos, 1) if next_ok else ""
+			var next_is_boundary: bool = (not next_ok) or (next_ch in [" ", "\t", "\n", ")", ".", ",", ";", ":", "!", "?", "—"])
+			var next_is_upper: bool = next_ok and (not next_is_boundary) and (next_ch == next_ch.to_upper() and next_ch != next_ch.to_lower())
+			# Compound Sino-Vietnamese suffix (e.g. "Địa Linh Phúc Địa" followed by lowercase prose/punctuation)
+			# must translate as "... Blessed Land" without injecting a dangling "of ".
+			if en_pref.ends_with(" of ") and idx > 0 and (next_is_boundary or not next_is_upper):
+				var before_trim: String = out.substr(0, idx).strip_edges()
+				var prev_word_ok: bool = false
+				if not before_trim.is_empty():
+					var lw_parts: PackedStringArray = before_trim.split(" ", false)
+					if not lw_parts.is_empty():
+						var lw0: String = str(lw_parts[lw_parts.size() - 1]).substr(0, 1)
+						prev_word_ok = (lw0 == lw0.to_upper() and lw0 != lw0.to_lower())
+				if prev_word_ok:
+					var noun_only: String = en_pref.substr(0, en_pref.length() - 4) + (" " if vi_pref.ends_with(" ") else "")
+					out = out.substr(0, idx) + noun_only + out.substr(after_pos)
+					search_from = idx + noun_only.length()
+					continue
 			if next_ok:
-				var next_ch: String = out.substr(after_pos, 1)
-				next_ok = not (next_ch in [" ", "\t", "\n", ")", ".", ",", ";", ":", "!", "?", "—"])
-			if prev_ok and next_ok:
+				next_ok = not next_is_boundary
+			if prev_ok and next_ok and next_is_upper:
 				out = out.substr(0, idx) + en_pref + out.substr(after_pos)
 				search_from = idx + en_pref.length()
 			else:
@@ -785,10 +839,14 @@ static func new_dedupe_ctx(surface: String = "chronicle") -> Dictionary:
 				"window_open": 16,
 				"window_core": 24,
 				"window_coda": 16,
+				"window_cause": 24,
+				"window_loc": 14,
 				"max_5gram_repeat": 3,
 				"recent_open_keys": [],
 				"recent_core_keys": [],
 				"recent_coda_keys": [],
+				"recent_cause_keys": [],
+				"recent_loc_keys": [],
 				"seen_body_keys": {},
 				"ngram_counts": {},
 			}
@@ -804,11 +862,15 @@ static func new_dedupe_ctx(surface: String = "chronicle") -> Dictionary:
 				"window_open": 20,
 				"window_core": 28,
 				"window_coda": 20,
+				"window_cause": 32,
+				"window_loc": 18,
 				"max_5gram_repeat": 3,
 				"watched_window_years": 10,
 				"recent_open_keys": [],
 				"recent_core_keys": [],
 				"recent_coda_keys": [],
+				"recent_cause_keys": [],
+				"recent_loc_keys": [],
 				"seen_body_keys": {},
 				"ngram_counts": {},
 			}
@@ -824,10 +886,14 @@ static func new_dedupe_ctx(surface: String = "chronicle") -> Dictionary:
 				"window_open": 50,
 				"window_core": 50,
 				"window_coda": 50,
+				"window_cause": 40,
+				"window_loc": 24,
 				"max_5gram_repeat": 2,
 				"recent_open_keys": [],
 				"recent_core_keys": [],
 				"recent_coda_keys": [],
+				"recent_cause_keys": [],
+				"recent_loc_keys": [],
 				"seen_body_keys": {},
 				"ngram_counts": {},
 			}
@@ -875,6 +941,13 @@ static func _commit_dedupe_selection(dedupe_ctx: Dictionary, res: Dictionary) ->
 		var oc: Dictionary = dedupe_ctx["open_counts"] as Dictionary
 		oc[open_k] = int(oc.get(open_k, 0)) + 1
 		_push_ring_key(dedupe_ctx, "recent_open_keys", open_k, int(dedupe_ctx.get("window_open", 16)))
+	var tids_c: Dictionary = res.get("template_ids", {}) as Dictionary if res.get("template_ids") is Dictionary else {}
+	var fr_bi: int = int(tids_c.get("frame_bank_idx", -1))
+	if g_tpl.contains("{frame}") and fr_bi >= 0:
+		dedupe_ctx["last_frame_bank_idx"] = fr_bi
+		_push_ring_key(dedupe_ctx, "recent_frame_keys", "fr:%d" % fr_bi, 2)
+	else:
+		dedupe_ctx["last_frame_bank_idx"] = -1
 	var inf_k: String = str(res.get("inflect_dedupe_key", ""))
 	if inf_k != "" and (g_tpl.contains("{inflect}") or g_tpl.contains("{inflect_cap}")):
 		if not (dedupe_ctx.get("inflect_counts") is Dictionary):
@@ -887,6 +960,14 @@ static func _commit_dedupe_selection(dedupe_ctx: Dictionary, res: Dictionary) ->
 			dedupe_ctx["cause_counts"] = {}
 		var csc: Dictionary = dedupe_ctx["cause_counts"] as Dictionary
 		csc[cause_k] = int(csc.get(cause_k, 0)) + 1
+		_push_ring_key(dedupe_ctx, "recent_cause_keys", cause_k, int(dedupe_ctx.get("window_cause", 24)))
+	var loc_k: String = str(res.get("loc_rel_dedupe_key", ""))
+	if loc_k != "":
+		if not (dedupe_ctx.get("loc_rel_counts") is Dictionary):
+			dedupe_ctx["loc_rel_counts"] = {}
+		var lrc: Dictionary = dedupe_ctx["loc_rel_counts"] as Dictionary
+		lrc[loc_k] = int(lrc.get(loc_k, 0)) + 1
+		_push_ring_key(dedupe_ctx, "recent_loc_keys", loc_k, int(dedupe_ctx.get("window_loc", 14)))
 	var body_k: String = str(res.get("body_dedupe_key", ""))
 	if body_k != "":
 		if not (dedupe_ctx.get("seen_body_keys") is Dictionary):
@@ -1135,7 +1216,7 @@ static func _compose_single_try(
 	var open_dedupe_key: String = str(open_pick.get("dedupe_key", ""))
 	var open_orig_i: int = int(open_pick.get("orig_idx", -1))
 	var open_low: String = _lowercase_first(open_str)
-	var frame_pick: Dictionary = _build_frame_lead_with_meta(records, seed_eid, cid, is_private_ev, is_interior_or_mountain_scene)
+	var frame_pick: Dictionary = _build_frame_lead_with_meta(records, seed_eid, cid, is_private_ev, is_interior_or_mountain_scene, dedupe_ctx)
 	var frame_str: String = str(frame_pick.get("text", ""))
 	var frame_bank_idx: int = int(frame_pick.get("bank_idx", -1))
 	if frame_str.is_empty() and not open_str.is_empty():
@@ -1187,14 +1268,29 @@ static func _compose_single_try(
 		cid in ["ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism"]
 		or (cid == "great_power_shift" and str(tokens["kind"]) in ["sect_shattered", "sect_fall", "sect_dissolution"])
 	)
-	if (is_mourning_beat or is_ruin_or_sect_fall) and mood_cat == "somber" and coda_pool.size() > 1:
+	var is_non_fatal_betrayal: bool = (
+		not bool(tokens["lethal"])
+		and (
+			cid in ["coloc_betrayal", "betrayal"]
+			or (cid == "memory_entry" and str(tokens["mem_kind"]) in ["betrayal", "mentor_betrayal"])
+		)
+	)
+	var is_non_lethal_non_death: bool = (
+		not bool(tokens["lethal"])
+		and not is_mourning_beat
+		and not (cid == "memory_entry" and str(tokens["mem_kind"]) in ["death", "death_duel", "kin_slain", "master_slain", "disciple_slain"])
+		and not (cid in ["coloc_duel", "duel_lethal"] and str(tokens["outcome"]) == "lethal")
+	)
+	if (is_mourning_beat or is_ruin_or_sect_fall or is_non_fatal_betrayal or is_non_lethal_non_death) and mood_cat == "somber" and coda_pool.size() > 1:
 		var mourn_codas: Array = []
 		var mourn_coda_indices: Array[int] = []
 		for mci in coda_pool.size():
 			var m_orig_c: int = coda_orig_indices[mci]
 			if is_mourning_beat and _NON_MOURNING_SOMBER_CODA_INDICES.has(m_orig_c):
 				continue
-			if is_ruin_or_sect_fall and _PERSONAL_MORTALITY_SOMBER_CODA_INDICES.has(m_orig_c):
+			if (is_ruin_or_sect_fall or is_non_lethal_non_death) and _PERSONAL_MORTALITY_SOMBER_CODA_INDICES.has(m_orig_c):
+				continue
+			if is_non_fatal_betrayal and _NON_FATAL_BETRAYAL_EXCLUDED_SOMBER_CODAS.has(m_orig_c):
 				continue
 			mourn_codas.append(coda_pool[mci])
 			mourn_coda_indices.append(m_orig_c)
@@ -1293,7 +1389,7 @@ static func _compose_single_try(
 		var peer_open_str: String = str(_pick_str_deduped(
 			peer_open_pool, seed_eid, cid, "open", dedupe_ctx, "open_counts", open_cat, max_open_rep, peer_open_idx
 		).get("text", ""))
-		var peer_frame_str: String = str(_build_frame_lead_with_meta(peer_records, seed_eid, cid, is_private_ev, is_interior_or_mountain_scene).get("text", ""))
+		var peer_frame_str: String = str(_build_frame_lead_with_meta(peer_records, seed_eid, cid, is_private_ev, is_interior_or_mountain_scene, dedupe_ctx).get("text", ""))
 		if _has_participle_leaving(peer_open_str) or _has_participle_leaving(peer_frame_str):
 			body_has_leaving = true
 		else:
@@ -1459,26 +1555,45 @@ static func _compose_single_try(
 
 	var loc_phrases: Dictionary = _dict(records.get("loc_phrases"))
 	var sect_phrases: Dictionary = _dict(records.get("sect_phrases"))
+	var is_personal_scene: bool = _PERSONAL_BOND_OR_DUEL_COMP_IDS.has(cid)
 	var loc_in_pool: Array = _arr(loc_phrases.get("inline"))
 	var loc_in_indices: Array[int] = []
-	if is_sky_or_peak_beat and loc_in_pool.size() > 1:
+	if (is_sky_or_peak_beat or is_personal_scene) and loc_in_pool.size() > 1:
 		var filtered_loc_in: Array = []
 		for li in loc_in_pool.size():
-			if not _SKY_LOC_INLINE_INDICES.has(li):
-				filtered_loc_in.append(loc_in_pool[li])
-				loc_in_indices.append(li)
+			if is_sky_or_peak_beat and _SKY_LOC_INLINE_INDICES.has(li):
+				continue
+			if is_personal_scene and _PERSONAL_EXCLUDED_LOC_INLINE_INDICES.has(li):
+				continue
+			filtered_loc_in.append(loc_in_pool[li])
+			loc_in_indices.append(li)
 		if not filtered_loc_in.is_empty():
 			loc_in_pool = filtered_loc_in
 	if loc_in_indices.is_empty():
 		for li_all in loc_in_pool.size():
 			loc_in_indices.append(li_all)
-	var loc_in_pick: Dictionary = _pick_str_with_idx(loc_in_pool, seed_eid, cid, "loc_in", loc_in_indices) if use_place_wrap else {"text": "", "orig_idx": -1}
+	var loc_in_pick: Dictionary = _pick_str_deduped(loc_in_pool, seed_eid, cid, "loc_in", dedupe_ctx, "loc_rel_counts", "loc_in", 2, loc_in_indices) if use_place_wrap else {"text": "", "orig_idx": -1, "dedupe_key": ""}
 	var loc_inline: String = str(loc_in_pick.get("text", ""))
 	var loc_in_orig_i: int = int(loc_in_pick.get("orig_idx", -1))
+	var loc_in_dkey: String = str(loc_in_pick.get("dedupe_key", ""))
 	var loc_ld_pool: Array = _arr(loc_phrases.get("lead"))
-	var loc_ld_pick: Dictionary = _pick_str_with_idx(loc_ld_pool, seed_eid, cid, "loc_ld") if use_place_wrap else {"text": "", "orig_idx": -1}
+	var loc_ld_indices: Array[int] = []
+	if is_personal_scene and loc_ld_pool.size() > 1:
+		var filtered_loc_ld: Array = []
+		for ldi in loc_ld_pool.size():
+			if _PERSONAL_EXCLUDED_LOC_LEAD_INDICES.has(ldi):
+				continue
+			filtered_loc_ld.append(loc_ld_pool[ldi])
+			loc_ld_indices.append(ldi)
+		if not filtered_loc_ld.is_empty():
+			loc_ld_pool = filtered_loc_ld
+	if loc_ld_indices.is_empty():
+		for ld_all in loc_ld_pool.size():
+			loc_ld_indices.append(ld_all)
+	var loc_ld_pick: Dictionary = _pick_str_deduped(loc_ld_pool, seed_eid, cid, "loc_ld", dedupe_ctx, "loc_rel_counts", "loc_ld", 2, loc_ld_indices) if use_place_wrap else {"text": "", "orig_idx": -1, "dedupe_key": ""}
 	var loc_lead: String = str(loc_ld_pick.get("text", ""))
 	var loc_ld_orig_i: int = int(loc_ld_pick.get("orig_idx", -1))
+	var loc_ld_dkey: String = str(loc_ld_pick.get("dedupe_key", ""))
 	var is_ruin_or_solo_delve: bool = (
 		cid in ["ruin_formed", "ruin_deepened"]
 		or (
@@ -1497,14 +1612,18 @@ static func _compose_single_try(
 	var sect_ld_pool: Array = _arr(sect_phrases.get("lead"))
 	var sect_in_indices: Array[int] = []
 	var sect_ld_indices: Array[int] = []
-	if is_ruin_or_solo_delve:
+	if is_ruin_or_solo_delve or is_personal_scene:
 		var filt_si: Array = []
 		for si_idx in sect_in_pool.size():
-			if not _SECT_ELDERS_INLINE_INDICES.has(si_idx):
-				filt_si.append(sect_in_pool[si_idx])
-				sect_in_indices.append(si_idx)
+			if is_ruin_or_solo_delve and _SECT_ELDERS_INLINE_INDICES.has(si_idx):
+				continue
+			if is_personal_scene and _PERSONAL_EXCLUDED_SECT_INLINE_INDICES.has(si_idx):
+				continue
+			filt_si.append(sect_in_pool[si_idx])
+			sect_in_indices.append(si_idx)
 		if not filt_si.is_empty():
 			sect_in_pool = filt_si
+	if is_ruin_or_solo_delve:
 		var filt_sl: Array = []
 		for sl_idx in sect_ld_pool.size():
 			if not _SECT_ELDERS_LEAD_INDICES.has(sl_idx):
@@ -1518,12 +1637,14 @@ static func _compose_single_try(
 	if sect_ld_indices.is_empty():
 		for sl_all in sect_ld_pool.size():
 			sect_ld_indices.append(sl_all)
-	var sect_in_pick: Dictionary = _pick_str_with_idx(sect_in_pool, seed_eid, cid, "sec_in", sect_in_indices) if use_sect_wrap else {"text": "", "orig_idx": -1}
+	var sect_in_pick: Dictionary = _pick_str_deduped(sect_in_pool, seed_eid, cid, "sec_in", dedupe_ctx, "loc_rel_counts", "sect_in", 2, sect_in_indices) if use_sect_wrap else {"text": "", "orig_idx": -1, "dedupe_key": ""}
 	var sect_inline: String = str(sect_in_pick.get("text", ""))
 	var sect_in_orig_i: int = int(sect_in_pick.get("orig_idx", -1))
-	var sect_ld_pick: Dictionary = _pick_str_with_idx(sect_ld_pool, seed_eid, cid, "sec_ld", sect_ld_indices) if use_sect_wrap else {"text": "", "orig_idx": -1}
+	var sect_in_dkey: String = str(sect_in_pick.get("dedupe_key", ""))
+	var sect_ld_pick: Dictionary = _pick_str_deduped(sect_ld_pool, seed_eid, cid, "sec_ld", dedupe_ctx, "loc_rel_counts", "sect_ld", 2, sect_ld_indices) if use_sect_wrap else {"text": "", "orig_idx": -1, "dedupe_key": ""}
 	var sect_lead: String = str(sect_ld_pick.get("text", ""))
 	var sect_ld_orig_i: int = int(sect_ld_pick.get("orig_idx", -1))
+	var sect_ld_dkey: String = str(sect_ld_pick.get("dedupe_key", ""))
 
 	# Select sentence grammar strictly matching the active wrap (0 or 1 location/sect, NEVER 2).
 	var grammars: Dictionary = _dict(records.get("grammars"))
@@ -1572,24 +1693,20 @@ static func _compose_single_try(
 	if grammar_tpl.is_empty():
 		grammar_tpl = "{open}, {core}, {coda}." if is_impersonal_macro else "{open}, {core}, {inflect} — {coda}."
 
-	# Cycle 7 C7-C Fix #1: NEVER join a participial or subordinate coda after `; ` in EN
-	# (evaluated symmetrically across EN & VI using the EN coda at `coda_orig_i` for 100% EN<->VI parity).
-	if grammar_tpl.contains("; {coda}"):
-		var en_coda_probe: String = coda_str
-		if not _coda_starts_with_participle_en(en_coda_probe) and not peer_records.is_empty():
-			var peer_codas_for_join: Array = _select_coda_bank_pool(_dict(peer_records.get("codas")), mood_cat, coda_cat)
-			if coda_orig_i >= 0 and coda_orig_i < peer_codas_for_join.size():
-				en_coda_probe = str(peer_codas_for_join[coda_orig_i])
-		if _coda_starts_with_participle_en(en_coda_probe):
-			var before_semi: String = grammar_tpl.get_slice("; {coda}", 0)
+	# Universal zero-semicolon-fragment safeguard (EN & VI parity): never join any coda/inflection
+	# fragment after `; ` (always use `, ` or ` — `, preserving max 2 trailing clauses).
+	for semi_tok: String in ["; {coda}", "; {inflect}"]:
+		if grammar_tpl.contains(semi_tok):
+			var before_semi: String = grammar_tpl.get_slice(semi_tok, 0)
 			var has_em_dash: bool = before_semi.contains(" — ")
 			var ends_comma_clause: bool = (
 				before_semi.ends_with(", {inflect}")
 				or before_semi.ends_with(", {cause}")
 				or core_tpl.contains(",")
 			)
-			var join_tok: String = (" — {coda}" if (ends_comma_clause and not has_em_dash) else ", {coda}")
-			grammar_tpl = grammar_tpl.replace("; {coda}", join_tok)
+			var suffix_tok: String = semi_tok.substr(2)
+			var join_tok: String = (" — " + suffix_tok) if (ends_comma_clause and not has_em_dash) else (", " + suffix_tok)
+			grammar_tpl = grammar_tpl.replace(semi_tok, join_tok)
 
 	# Step A: Expand structural clause slots while preserving dynamic entity tokens.
 	var clause_subs: Dictionary = {
@@ -1670,6 +1787,15 @@ static func _compose_single_try(
 		"sect_rel_idx": eff_sect_rel_idx,
 		"coda_direction": eff_coda_dir,
 	}
+	var eff_loc_rel_dkey: String = ""
+	if grammar_tpl.contains("{loc_inline}"):
+		eff_loc_rel_dkey = loc_in_dkey
+	elif grammar_tpl.contains("{loc_lead}"):
+		eff_loc_rel_dkey = loc_ld_dkey
+	elif grammar_tpl.contains("{sect_inline}"):
+		eff_loc_rel_dkey = sect_in_dkey
+	elif grammar_tpl.contains("{sect_lead}"):
+		eff_loc_rel_dkey = sect_ld_dkey
 	return {
 		"text": cleaned_out,
 		"echo_try": echo_try,
@@ -1689,6 +1815,7 @@ static func _compose_single_try(
 		"open_dedupe_key": open_dedupe_key,
 		"inflect_dedupe_key": inflect_dedupe_key,
 		"cause_dedupe_key": cause_dedupe_key,
+		"loc_rel_dedupe_key": eff_loc_rel_dkey,
 		"body_dedupe_key": body_dedupe_key,
 		"template_ids": tpl_ids,
 	}
@@ -1974,6 +2101,7 @@ static func _build_resolved_tokens(
 		"outcome": outcome,
 		"lethal": lethal_b,
 		"upset": upset_b,
+		"renewed_bond": bool(slots.get("renewed_bond", false)),
 		"tie_kind": tie_kind,
 		"hook_kind": hook_kind,
 		"cause_kind": cause_kind,
@@ -2051,7 +2179,7 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 				return "craft"
 			if mkind in ["seclusion_insight", "seclusion_trial", "enlightened", "realm_breakthrough", "ruin_pilgrimage", "pilgrimage_insight", "holy_pilgrimage", "pilgrimage_holy_peak"]:
 				return "cultivation"
-			if mkind in ["sect_fall", "founded_clan", "usurped_elder", "prestige_gain", "claimed_elder_seat", "sect_join", "sect_defect"]:
+			if mkind in ["sect_fall", "founded_clan", "usurped_elder", "prestige_gain", "claimed_elder_seat", "sect_join", "sect_defect", "demoted"]:
 				return "sect"
 			if mkind == "death":
 				return "general"
@@ -2102,6 +2230,10 @@ static func _coda_mood_category(cid: String, cat: String, tokens: Dictionary) ->
 			return "guarded"
 		return ""
 	if cid == "memory_entry" and mk in ["duel_loss", "duel_defeat"]:
+		return "setback"
+	if cid == "memory_entry" and mk in ["betrayal", "mentor_betrayal"] and not bool(tokens["lethal"]):
+		return "setback"
+	if cid in ["coloc_betrayal", "betrayal"] and not bool(tokens["lethal"]):
 		return "setback"
 	if (
 		bool(tokens["lethal"])
@@ -2501,7 +2633,9 @@ static func _select_core_with_meta(
 				bk = "friend"
 			elif bk == "reconciliation":
 				bk = "reconcile"
-			if bk != "" and bank_cb.has(bk):
+			if bool(tokens.get("renewed_bond", false)) and bk in ["", "friend"] and bank_cb.has("renewed_bond"):
+				pool = _arr(bank_cb.get("renewed_bond"))
+			elif bk != "" and bank_cb.has(bk):
 				pool = _arr(bank_cb.get(bk))
 			elif bank_cb.has("friend"):
 				pool = _arr(bank_cb.get("friend"))
@@ -2703,7 +2837,7 @@ static func _build_frame_lead(records: Dictionary, eff_eid: String, cid: String)
 
 
 static func _build_frame_lead_with_meta(
-	records: Dictionary, eff_eid: String, cid: String, is_private_ev: bool = false, is_interior_or_mountain: bool = false
+	records: Dictionary, eff_eid: String, cid: String, is_private_ev: bool = false, is_interior_or_mountain: bool = false, dedupe_ctx: Dictionary = {}
 ) -> Dictionary:
 	var banks: Array = _arr(records.get("frame_banks"))
 	if banks.is_empty():
@@ -2728,6 +2862,25 @@ static func _build_frame_lead_with_meta(
 	var b_idx: int = RngUtils.keyed_index("prose:%s:%s:fbank" % [eff_eid, cid], weighted.size())
 	if b_idx < 0 or b_idx >= weighted.size():
 		b_idx = 0
+	if not dedupe_ctx.is_empty() and weighted.size() > 1:
+		var last_fr: int = int(dedupe_ctx.get("last_frame_bank_idx", -1))
+		var rec_fr: Array = dedupe_ctx.get("recent_frame_keys", []) as Array if dedupe_ctx.get("recent_frame_keys") is Array else []
+		var init_bi: int = int((weighted[b_idx] as Dictionary)["bank_idx"])
+		if init_bi == last_fr or (not rec_fr.is_empty() and rec_fr.has("fr:%d" % init_bi)):
+			var found_alt: int = -1
+			var fallback_alt: int = -1
+			for off in range(1, weighted.size()):
+				var cand_w: int = (b_idx + off) % weighted.size()
+				var cand_bi: int = int((weighted[cand_w] as Dictionary)["bank_idx"])
+				if cand_bi != last_fr and fallback_alt < 0:
+					fallback_alt = cand_w
+				if cand_bi != last_fr and not rec_fr.has("fr:%d" % cand_bi):
+					found_alt = cand_w
+					break
+			if found_alt >= 0:
+				b_idx = found_alt
+			elif fallback_alt >= 0:
+				b_idx = fallback_alt
 	var picked_w: Dictionary = weighted[b_idx] as Dictionary
 	var chosen: Dictionary = picked_w["bd"] as Dictionary
 	var orig_bank_idx: int = int(picked_w["bank_idx"])
@@ -3248,7 +3401,9 @@ static func _pick_str_deduped(
 	var ring_name: String = (
 		"recent_coda_keys" if bucket_name == "coda_counts"
 		else ("recent_core_keys" if bucket_name == "core_counts"
-		else ("recent_open_keys" if bucket_name == "open_counts" else ""))
+		else ("recent_open_keys" if bucket_name == "open_counts"
+		else ("recent_cause_keys" if bucket_name == "cause_counts"
+		else ("recent_loc_keys" if bucket_name == "loc_rel_counts" else ""))))
 	)
 	var ring_arr: Array = dedupe_ctx.get(ring_name, []) as Array if (ring_name != "" and dedupe_ctx.get(ring_name) is Array) else []
 	var chosen_idx: int = base_idx
@@ -3452,6 +3607,8 @@ static func _has_chained_dash_participles(text: String) -> bool:
 				if s0.length() >= 4 and s0.ends_with("ing"):
 					return true
 				if sw.size() >= 2 and s0.ends_with("ly") and str(sw[1]).length() >= 4 and str(sw[1]).ends_with("ing"):
+					return true
+				if s0 in ["guided", "backed", "driven", "held", "anchored", "spurred", "drawn", "forced", "pressed", "bound", "with", "without", "before", "while", "after", "through", "in", "for", "to", "until", "tending", "marking", "leaving", "drawing"]:
 					return true
 	if not text.contains("—") or not text.contains(","):
 		return false
