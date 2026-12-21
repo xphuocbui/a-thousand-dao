@@ -800,3 +800,12 @@ func test_cycle9_pop_bands_zero_overlap_era_bands_flows_and_dynamic_great_powers
 	await get_tree().process_frame
 	assert_eq(chart.get_mode(), _ChartCanvas.MODE_FLOWS)
 	assert_eq(chart.get_series_count(), 4, "flows mode plots 4 vital flow series")
+
+	# 6. Dynamic Age / Era header strip sits strictly ABOVE plot_top so Living Pop never collides with era labels
+	wl.set_ledger_chart_mode(_ChartCanvas.MODE_POP_REALMS)
+	await get_tree().process_frame
+	var pop_span: Dictionary = chart.call(&"get_series_y_span", "living_pop") as Dictionary
+	assert_true(bool(pop_span.get("found", false)), "living_pop series span available")
+	var p_top: float = float(pop_span.get("plot_top", 0.0))
+	assert_true(p_top >= 52.0, "plot_top (%.1f) reserves >= 52 px incl. dedicated 16px era header strip above plot" % p_top)
+	assert_true(float(pop_span.get("min_y", 0.0)) > p_top, "living_pop peak (%.1f) sits strictly below era header strip / plot_top (%.1f)" % [float(pop_span.get("min_y", 0.0)), p_top])

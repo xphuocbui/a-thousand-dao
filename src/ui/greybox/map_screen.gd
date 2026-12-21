@@ -22202,6 +22202,8 @@ func _on_rollback_checkpoint_done(out: Dictionary) -> void:
 		turn.stop_observer()
 	_last_divine_checkpoint_meta = session.get_latest_divine_checkpoint_meta() if session != null else {}
 	_last_checkpoint_cooldown_warning.clear()
+	if _god_drawer != null:
+		_god_drawer.clear_checkpoint_cooldown_warning()
 	if keep_drawer_open and _god_drawer != null and _is_sandbox_mode():
 		_observer_drawer_open = true
 		_god_drawer.visible = true

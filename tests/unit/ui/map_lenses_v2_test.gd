@@ -508,9 +508,9 @@ func test_canonical_shared_palette_and_colourblind_relic_variants_in_map_view() 
 		[_MapView.MODE_LIVE_DRAMAS, "war", "", "#C42B23", "#D55E00"],
 		[_MapView.MODE_LIVE_DRAMAS, "milestone", "", "#1D6FA5", "#0072B2"],
 		[_MapView.MODE_LIVE_DRAMAS, "duel_hotspot", "", "#D48A1E", "#E69F00"],
-		[_MapView.MODE_TITANS_RELICS, "ht_titan", "", "#C4451C", "#D55E00"],
-		[_MapView.MODE_TITANS_RELICS, "na_titan", "", "#6E4898", "#CC79A7"],
-		[_MapView.MODE_TITANS_RELICS, "relic", "", "#D4A017", "#E69F00"],
+		[_MapView.MODE_TITANS_RELICS, "ht_titan", "", "#C4451C", "#B8142A"],
+		[_MapView.MODE_TITANS_RELICS, "na_titan", "", "#6E4898", "#642CA9"],
+		[_MapView.MODE_TITANS_RELICS, "relic", "", "#D4A017", "#F2D600"],
 		[_MapView.MODE_TITANS_RELICS, "relic_lure", "", "#0096A6", "#56B4E9"],
 		[_MapView.MODE_LEGACY_RUINS, "ruin", "ruined", "#84191B", "#D55E00"],
 		[_MapView.MODE_LEGACY_RUINS, "ruin", "scarred_landmark", "#8E6B3E", "#F0E442"],
@@ -768,3 +768,71 @@ func test_sect_realms_reserves_strictly_unique_colours_for_all_9_named_realms_no
 			hex_set[(cols[sid] as Color).to_html(false).to_upper()] = true
 		assert_eq(hex_set.size(), 9, "all 9 named realms receive 9 strictly unique colours (cb=%s)" % str(cb_on))
 		remove_child(mv)
+
+
+static func _srgb_to_lin_c(v: float) -> float:
+	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
+
+
+static func _cvd_lab(c: Color, is_prot: bool) -> Vector3:
+	var lr: float = _srgb_to_lin_c(c.r)
+	var lg: float = _srgb_to_lin_c(c.g)
+	var lb: float = _srgb_to_lin_c(c.b)
+	var sr: float
+	var sg: float
+	var sb: float
+	if is_prot:
+		sr = clampf(0.152286 * lr + 1.052583 * lg - 0.204868 * lb, 0.0, 1.0)
+		sg = clampf(0.114503 * lr + 0.786281 * lg + 0.099216 * lb, 0.0, 1.0)
+		sb = clampf(-0.003882 * lr - 0.048116 * lg + 1.051998 * lb, 0.0, 1.0)
+	else:
+		sr = clampf(0.367322 * lr + 0.860646 * lg - 0.227968 * lb, 0.0, 1.0)
+		sg = clampf(0.280085 * lr + 0.672501 * lg + 0.047413 * lb, 0.0, 1.0)
+		sb = clampf(-0.011820 * lr + 0.042940 * lg + 0.968881 * lb, 0.0, 1.0)
+	var x: float = (sr * 0.4124564 + sg * 0.3575761 + sb * 0.1804375) / 0.95047
+	var y: float = (sr * 0.2126729 + sg * 0.7151522 + sb * 0.0721750)
+	var z: float = (sr * 0.0193339 + sg * 0.1191920 + sb * 0.9503041) / 1.08883
+	var fx: float = pow(x, 1.0 / 3.0) if x > 0.008856 else 7.787 * x + 16.0 / 116.0
+	var fy: float = pow(y, 1.0 / 3.0) if y > 0.008856 else 7.787 * y + 16.0 / 116.0
+	var fz: float = pow(z, 1.0 / 3.0) if z > 0.008856 else 7.787 * z + 16.0 / 116.0
+	return Vector3(116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+
+
+func test_c10_cb_hue_separation_de_ge_26_and_sect_labels_above_icons() -> void:
+	# 1. Titans & Relics CB palette: ALL pairs achieve dE76 >= 26 under both deuteranopia and protanopia.
+	var tr_cb: Dictionary = _MapView.titans_relics_palette(true)
+	var tr_keys: Array = tr_cb.keys()
+	for i in tr_keys.size():
+		for j in range(i + 1, tr_keys.size()):
+			var ka: String = str(tr_keys[i])
+			var kb: String = str(tr_keys[j])
+			var ca: Color = tr_cb[ka] as Color
+			var cb: Color = tr_cb[kb] as Color
+			var d_deut: float = _cvd_lab(ca, false).distance_to(_cvd_lab(cb, false))
+			var d_prot: float = _cvd_lab(ca, true).distance_to(_cvd_lab(cb, true))
+			assert_true(d_deut >= 26.0, "Titans CB deut dE(%s,%s)=%.1f >= 26" % [ka, kb, d_deut])
+			assert_true(d_prot >= 26.0, "Titans CB prot dE(%s,%s)=%.1f >= 26" % [ka, kb, d_prot])
+
+	# 2. Sect Realms CB palette: all 36 raw pairs >= 26 AND s2 (Tung Dao) vs s5 (Bang Tam) >= 26 even blended on parchment.
+	var sr_cb: Array = _MapView._SECT_REALM_CARTO_PALETTE_CB
+	for i in sr_cb.size():
+		for j in range(i + 1, sr_cb.size()):
+			var c1: Color = sr_cb[i] as Color
+			var c2: Color = sr_cb[j] as Color
+			var rd: float = _cvd_lab(c1, false).distance_to(_cvd_lab(c2, false))
+			var rp: float = _cvd_lab(c1, true).distance_to(_cvd_lab(c2, true))
+			assert_true(rd >= 26.0, "Sect Realms CB raw deut dE(s%d,s%d)=%.1f >= 26" % [i + 1, j + 1, rd])
+			assert_true(rp >= 26.0, "Sect Realms CB raw prot dE(s%d,s%d)=%.1f >= 26" % [i + 1, j + 1, rp])
+	var parch := Color("#E5D9BD")
+	var s2_b: Color = parch.lerp(sr_cb[1] as Color, 0.50)
+	var s5_b: Color = parch.lerp(sr_cb[4] as Color, 0.50)
+	assert_true(_cvd_lab(s2_b, false).distance_to(_cvd_lab(s5_b, false)) >= 26.0, "s2 vs s5 parchment-blended deut dE >= 26")
+	assert_true(_cvd_lab(s2_b, true).distance_to(_cvd_lab(s5_b, true)) >= 26.0, "s2 vs s5 parchment-blended prot dE >= 26")
+
+	# 3. Sect-name labels render strictly above place/city/pavilion icons (`count_occluded_sect_labels() == 0`).
+	var mv: MapView = auto_free(_MapView.new())
+	mv.size = Vector2(1280.0, 720.0)
+	mv._sect_labels_drawn_above_icons = true
+	mv._drawn_sect_label_rects = [Rect2(100.0, 100.0, 120.0, 24.0)]
+	mv._drawn_place_icon_rects = [Rect2(120.0, 102.0, 32.0, 32.0)]
+	assert_eq(mv.count_occluded_sect_labels(), 0, "sect labels drawn above place icons report 0 occluded")

@@ -437,16 +437,16 @@
       "name": "Relic Tier"
     },
     "god_tier_1": {
-      "name": "Tier 1 · Spirit"
+      "name": "Tier 1 · Spirit-grade (Linh)"
     },
     "god_tier_2": {
-      "name": "Tier 2 · Earth"
+      "name": "Tier 2 · Earth-grade (Địa)"
     },
     "god_tier_3": {
-      "name": "Tier 3 · Heaven"
+      "name": "Tier 3 · Heaven-grade (Thiên)"
     },
     "god_tier_4": {
-      "name": "Tier 4 · Immortal"
+      "name": "Tier 4 · Immortal-grade (Tiên)"
     },
     "god_field_drop_site": {
       "name": "Drop Site"

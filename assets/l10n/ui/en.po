@@ -10872,7 +10872,7 @@ msgid "history.great_project_stage"
 msgstr "{project_name} at {place_name} reached Stage {stage}/{max_stages}."
 
 msgid "history.great_project_completed"
-msgstr "{project_name} at {place_name} was completed (Stage {stage}/{max_stages}), awakening its Signature Landmark Perk."
+msgstr "{project_name} at {place_name} was completed in full, standing as a lasting landmark across the realm."
 
 msgid "history.great_project_refined"
 msgstr "{project_name} at {place_name} ascended to Refinement +{refinement}."
@@ -16805,16 +16805,16 @@ msgid "history.secret_found_named"
 msgstr "{actor} uncovered {secret}."
 
 msgid "history.tick_npc_marriage"
-msgstr "{a} and {b} bound themselves as Dao Companions (đạo lữ) at {place}."
+msgstr "{a} and {b} bound themselves as Dao Companions at {place}."
 
 msgid "history.sect_minor_collapsed"
-msgstr "In Year {year}, {s1} collapsed after losing its last pillars, leaving behind an abandoned sect (tông môn) ruin."
+msgstr "In Year {year}, {s1} collapsed after losing its last pillars, leaving behind an abandoned sect ruin."
 
 msgid "history.vassal_splinter_switch"
 msgstr "In Year {year}, dissatisfied with {s2}'s rule, {s1} broke away amid turmoil and swore fealty to {s3}."
 
 msgid "history.vassal_splinter_independent"
-msgstr "In Year {year}, seizing upon the upheaval, {s1} severed ties with {s2} and declared itself an independent sect (tông môn)."
+msgstr "In Year {year}, seizing upon the upheaval, {s1} severed ties with {s2} and declared itself an independent sect."
 
 msgid "history.sect_expulsion"
 msgstr "The Enforcement Hall of {sect} formally expelled {actor} ({reason})."
@@ -24428,7 +24428,7 @@ msgid "history.divine_create_cultivator"
 msgstr "By decree of Thiên Đạo, {person} stepped into the world at {place}."
 
 msgid "history.divine_drop_relic_lure"
-msgstr "Thiên Đạo placed an unclaimed relic lure ({item}) at {place}, stirring ambition across the realm."
+msgstr "Thiên Đạo placed an unclaimed relic lure — {item} — at {place}, stirring ambition across the realm."
 
 msgid "history.divine_found_sect"
 msgstr "Under the gaze of Thiên Đạo, {founder} founded {sect} at {place}."

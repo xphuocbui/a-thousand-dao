@@ -10877,7 +10877,7 @@ msgid "history.great_project_stage"
 msgstr "{project_name} tại {place_name} hoàn thành Giai đoạn {stage}/{max_stages}."
 
 msgid "history.great_project_completed"
-msgstr "{project_name} tại {place_name} đã lạc thành (Giai đoạn {stage}/{max_stages}), khai mở Đặc Hiệu Địa Tiêu."
+msgstr "{project_name} tại {place_name} đã lạc thành trọn vẹn, sừng sững thành danh thắng lưu truyền khắp thiên hạ."
 
 msgid "history.great_project_refined"
 msgstr "{project_name} tại {place_name} hoàn tất Tinh Luyện +{refinement}."
@@ -23540,7 +23540,7 @@ msgid "ui.god.ripples_empty"
 msgstr "Chưa có chiếu chỉ Thiên Đạo nào được ban xuống thế giới này."
 
 msgid "ui.god.ripples_search"
-msgstr "Tìm chiếu chỉ, mục tiêu hoặc dư chấn…"
+msgstr "Tìm chiếu chỉ, dư chấn…"
 
 msgid "ui.god.ripples_what_happened"
 msgstr "Những Biến Chuyển Kéo Theo"
@@ -24428,7 +24428,7 @@ msgid "history.divine_create_cultivator"
 msgstr "Theo sắc lệnh Thiên Đạo, tu sĩ {person} đã giáng thế tại {place}."
 
 msgid "history.divine_drop_relic_lure"
-msgstr "Thiên Đạo thả mồi Cổ Bảo vô chủ ({item}) tại {place}, khuấy động dã tâm khắp thiên hạ."
+msgstr "Thiên Đạo thả mồi Cổ Bảo vô chủ — {item} — tại {place}, khuấy động dã tâm khắp thiên hạ."
 
 msgid "history.divine_found_sect"
 msgstr "Dưới chiếu chỉ Thiên Đạo, {founder} khai sơn lập {sect} tại {place}."

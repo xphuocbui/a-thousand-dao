@@ -828,9 +828,9 @@ func test_cycle5_titans_relics_unified_4_way_palette_across_query_map_and_popove
 			"relic_lure": "#0096A6",
 		},
 		true: {
-			"ht_titan": "#D55E00",
-			"na_titan": "#CC79A7",
-			"relic": "#E69F00",
+			"ht_titan": "#B8142A",
+			"na_titan": "#642CA9",
+			"relic": "#F2D600",
 			"relic_lure": "#56B4E9",
 		},
 	}
@@ -1753,4 +1753,110 @@ func test_cycle9_cb_palette_deut_prot_contrast_cross_seed_s1_s9_and_badge_zorder
 		int(mv_r.call(&"count_occluded_cluster_badges")),
 		0,
 		"radial offset ensures 0 occluded +N cluster badges over seat sprite & sect label"
+	)
+
+
+func test_cycle10_god_mode_rollback_warning_clear_en_l10n_and_shatter_sect_visibility() -> void:
+	var s: GameSession = _make_observer_session(10011)
+	s.enable_sandbox_mode()
+	var loc := Loc.new()
+	loc.set_locale("en")
+	var drawer: GodModeDrawer = auto_free(_GodModeDrawer.new())
+	drawer.setup(s, loc)
+	drawer.custom_minimum_size = Vector2(_GodModeDrawer.DRAWER_WIDTH, 980.0)
+	drawer.size = Vector2(_GodModeDrawer.DRAWER_WIDTH, 980.0)
+	add_child(drawer)
+	await get_tree().process_frame
+
+	# 1. Post-rollback stale amber warning banner MUST hide cleanly when checkpoints empty or cleared
+	var cp1 := {
+		"slot": 1,
+		"slot_name": "divine_checkpoint_10011_1",
+		"year": s.year,
+		"season": s.season,
+		"decree_label": "Bless Bloodline",
+		"unix": int(Time.get_unix_time_from_system()) - 10,
+		"state_hash": "hash_c10",
+	}
+	drawer.set_checkpoints([cp1])
+	drawer.set_checkpoint_cooldown_warning(
+		"Rollback will also undo",
+		cp1,
+		120,
+		{"will_also_undo_decree": "Bless Bloodline", "earliest_undone_year": s.year, "remaining_seasons": 4}
+	)
+	await get_tree().process_frame
+	var warn_banner: Control = drawer.find_child("CheckpointCooldownWarnBanner", true, false) as Control
+	assert_true(warn_banner != null and warn_banner.visible, "warning banner visible while active checkpoint & multi-decree warn set")
+	# Simulate post-rollback empty checkpoint list (mirrors p4-11b)
+	drawer.set_checkpoints([])
+	await get_tree().process_frame
+	assert_false(warn_banner.visible, "stale amber warning banner MUST hide immediately when checkpoints become empty post-rollback")
+	assert_true(drawer.get_rollback_button().disabled, "rollback button disabled when no checkpoint remains")
+	# Calling set_checkpoint_cooldown_warning with empty message + empty meta also keeps banner hidden
+	drawer.set_checkpoint_cooldown_warning("", {}, 0, {})
+	await get_tree().process_frame
+	assert_false(warn_banner.visible, "explicit clear keeps cooldown banner hidden")
+	# Stale multi-decree warning with no checkpoint & 0s cooldown stays hidden
+	drawer.set_checkpoint_cooldown_warning("stale", {}, 0, {"will_also_undo_decree": "Bless Bloodline"})
+	await get_tree().process_frame
+	assert_false(warn_banner.visible, "multi-decree warning without active checkpoint or cooldown MUST stay hidden")
+
+	# 2. Zero hardcoded VI realm/stage/lineage strings inside EN God Mode tabs
+	var banned_vi := ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần", "Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn", "Nhất Mạch"]
+	drawer.select_tab(_GodModeDrawer.TAB_RULES_FORGE)
+	drawer._fold_states["rf_create_cultivator"] = false
+	drawer._fold_states["rf_drop_relic"] = false
+	drawer._fold_states["rf_bless_bloodline"] = false
+	drawer._rebuild_active_tab()
+	await get_tree().process_frame
+	var opt_cult_realm: OptionButton = drawer.find_child("OptForgeCultRealm", true, false) as OptionButton
+	assert_true(opt_cult_realm != null and opt_cult_realm.item_count == 5, "Create Cultivator exposes 5 realm options")
+	var expected_en_realms := ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	for ri in 5:
+		var rt: String = opt_cult_realm.get_item_text(ri)
+		assert_eq(rt, expected_en_realms[ri], "EN Create Cultivator realm[%d] localized cleanly" % ri)
+		for vi_tok in banned_vi:
+			assert_false(rt.contains(vi_tok), "EN realm option must never leak '%s'" % vi_tok)
+
+	var opt_relic_tier: OptionButton = drawer.find_child("OptForgeRelicTier", true, false) as OptionButton
+	assert_true(opt_relic_tier != null and opt_relic_tier.item_count == 4, "Drop Relic Lure exposes 4 tier options")
+	assert_eq(opt_relic_tier.get_item_text(1), "Tier 2 · Earth-grade (Địa)", "EN Tier 2 clarified as Earth-grade (Địa)")
+
+	assert_eq(drawer._localized_realm_label("Hóa Thần Trung kỳ"), "Deity Transformation · Mid", "EN Incarnate formats Hóa Thần Trung kỳ cleanly")
+	assert_eq(drawer._localized_lineage_label("Đàm Tùng Lại Nhất Mạch"), "Đàm Tùng Lại Inheritance", "EN Bless Bloodline strips Nhất Mạch -> Inheritance")
+	assert_eq(drawer._localized_lineage_label("Đàm Tùng Lại Dao Lineage"), "Đàm Tùng Lại Inheritance", "EN lineage suffix standardized to Inheritance")
+
+	# Switch to VI and confirm VI stays authentic Vietnamese
+	loc.set_locale("vi")
+	await get_tree().process_frame
+	assert_eq(drawer._localized_realm_label("Hóa Thần Trung kỳ", 4, 1), "Hóa Thần Trung kỳ", "VI realm+stage preserved")
+	assert_eq(drawer._localized_lineage_label("Đàm Tùng Lại Nhất Mạch"), "Đàm Tùng Lại Nhất Mạch", "VI Nhất Mạch preserved")
+	assert_true(loc.t("ui.god.ripples_search").length() <= 28, "VI ripples search placeholder shortened for 720p (got '%s')" % loc.t("ui.god.ripples_search"))
+	assert_false(loc.t("history.divine_drop_relic_lure").contains("({item})"), "VI drop_relic_lure avoids nested (({item}))")
+	loc.set_locale("en")
+	await get_tree().process_frame
+	assert_false(loc.t("history.divine_drop_relic_lure").contains("({item})"), "EN drop_relic_lure avoids nested (({item}))")
+
+	# 3. Compact Rules & Forge layout keeps collapsed `> Shatter Sect` 100% unclipped inside 1080p drawer with banner visible
+	drawer._fold_states["rf_storyteller"] = false
+	drawer._fold_states["rf_create_cultivator"] = true
+	drawer._fold_states["rf_drop_relic"] = true
+	drawer._fold_states["rf_found_sect"] = true
+	drawer._fold_states["rf_bless_bloodline"] = true
+	drawer._fold_states["rf_shatter_sect"] = true
+	drawer.set_checkpoints([cp1])
+	drawer.set_checkpoint_cooldown_warning("warn", cp1, 120, {"will_also_undo_decree": "Bless Bloodline", "earliest_undone_year": s.year, "remaining_seasons": 4})
+	drawer._rebuild_active_tab()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var min_w: float = drawer.get_combined_minimum_size().x
+	assert_true(min_w <= _GodModeDrawer.DRAWER_WIDTH + 0.5, "single-row dials keep drawer min_w (%.1f) <= %.1f" % [min_w, _GodModeDrawer.DRAWER_WIDTH])
+	var scroll_c: ScrollContainer = drawer.find_child("DrawerBodyScroll", true, false) as ScrollContainer
+	var fold_shatter: Control = drawer.find_child("Fold_rf_shatter_sect", true, false) as Control
+	assert_true(scroll_c != null and fold_shatter != null, "scroll container and Fold_rf_shatter_sect exist")
+	var sh_bot: float = fold_shatter.position.y + fold_shatter.size.y
+	assert_true(
+		sh_bot <= scroll_c.size.y + 1.0,
+		"collapsed Fold_rf_shatter_sect bottom (%.1f) fits unclipped inside 1080p scroll viewport (%.1f)" % [sh_bot, scroll_c.size.y]
 	)

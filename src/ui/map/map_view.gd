@@ -116,7 +116,7 @@ const _SECT_REALM_CARTO_PALETTE_CB: Array[Color] = [
 	Color("#DC8600"),  # 2. Rich Amber-Gold (s2)
 	Color("#F8B8D0"),  # 3. Light Rose-Blush Pink (s3)
 	Color("#1CAEE8"),  # 4. Crisp Sky Cyan (s4)
-	Color("#992800"),  # 5. Deep Cinnabar Vermilion (s5)
+	Color("#661400"),  # 5. Deep Mahogany Oxblood (s5 — separated from s2 amber-gold under CVD even blended on parchment)
 	Color("#00926E"),  # 6. Jade Teal Green (s6)
 	Color("#FFF760"),  # 7. Bright Imperial Yellow (s7)
 	Color("#1C1254"),  # 8. Deep Royal Indigo (s8)
@@ -134,9 +134,9 @@ const _TITANS_RELICS_PALETTE: Dictionary = {
 	"relic_lure": Color("#0096A6"),
 }
 const _TITANS_RELICS_PALETTE_CB: Dictionary = {
-	"ht_titan": Color("#D55E00"),
-	"na_titan": Color("#CC79A7"),
-	"relic": Color("#E69F00"),
+	"ht_titan": Color("#B8142A"),
+	"na_titan": Color("#642CA9"),
+	"relic": Color("#F2D600"),
 	"relic_lure": Color("#56B4E9"),
 }
 
@@ -378,6 +378,9 @@ var _gsl_occluder_rects: Array[Rect2] = []
 var _gsl_placed_badge_rects: Array[Rect2] = []
 var _gsl_pin_screen_pos_cache: PackedVector2Array = PackedVector2Array()
 var _gsl_last_occluded_badges: int = 0
+var _drawn_place_icon_rects: Array[Rect2] = []
+var _drawn_sect_label_rects: Array[Rect2] = []
+var _sect_labels_drawn_above_icons: bool = true
 var _travel_preview_dest_id: String = ""
 var _travel_fastest_waypoints: Array = []  # Array[Vector2] (tile centers)
 var _travel_safest_waypoints: Array = []  # Array[Vector2] (tile centers)
@@ -1371,6 +1374,8 @@ func _sync_alive_smoke(w: float, sc: float) -> void:
 func _draw() -> void:
 	var t_draw: int = Time.get_ticks_usec()
 	_gsl_occluder_rects.clear()
+	_drawn_place_icon_rects.clear()
+	_drawn_sect_label_rects.clear()
 	_draw_map()
 	draw_usec = Time.get_ticks_usec() - t_draw
 
@@ -1453,8 +1458,6 @@ func _draw_map() -> void:
 					false,
 					Color(1, 1, 1, w)
 				)
-	if pol > 0.0 and _region_font != null:
-		_draw_names(pol)
 	var t_p: int = Time.get_ticks_usec()
 	var dot: float = _place_radius * lerpf(1.0, 1.5, w)
 	var font: Font = get_theme_default_font()
@@ -1502,8 +1505,10 @@ func _draw_map() -> void:
 			draw_texture_rect(
 				gp_tex, Rect2(at - Vector2(gp_side * 0.5, gp_side * 0.90), Vector2(gp_side, gp_side)), false, gp_col
 			)
+			var gp_icon_r := Rect2(at - Vector2(gp_side * 0.44, gp_side * 0.84), Vector2(gp_side * 0.88, gp_side * 0.84))
+			_drawn_place_icon_rects.append(gp_icon_r)
 			if is_grand_sim_lens(_province_mode):
-				_gsl_occluder_rects.append(Rect2(at - Vector2(gp_side * 0.44, gp_side * 0.84), Vector2(gp_side * 0.88, gp_side * 0.84)))
+				_gsl_occluder_rects.append(gp_icon_r)
 			draw_side = gp_side
 			if need_far_taken and w >= 0.35:
 				_take_box(
@@ -1545,8 +1550,10 @@ func _draw_map() -> void:
 					false,
 					Color(1.15, 1.05, 0.82, seat_a) if hover else Color(1.0, 1.0, 1.0, seat_a)
 				)
+				var seat_icon_r := Rect2(at - Vector2(draw_side * 0.44, draw_side * 0.84), Vector2(draw_side * 0.88, draw_side * 0.84))
+				_drawn_place_icon_rects.append(seat_icon_r)
 				if is_grand_sim_lens(_province_mode):
-					_gsl_occluder_rects.append(Rect2(at - Vector2(draw_side * 0.44, draw_side * 0.84), Vector2(draw_side * 0.88, draw_side * 0.84)))
+					_gsl_occluder_rects.append(seat_icon_r)
 				if need_far_taken:
 					_take_box(
 						far_taken,
@@ -1600,10 +1607,11 @@ func _draw_map() -> void:
 				draw_texture_rect(
 					tex, Rect2(at - Vector2(full_side * 0.5, full_side * 0.92), Vector2(full_side, full_side)), false, c
 				)
-				if is_grand_sim_lens(_province_mode) and kind in ["minor_seat", "sect_hall", "city"]:
-					_gsl_occluder_rects.append(
-						Rect2(at - Vector2(full_side * 0.44, full_side * 0.86), Vector2(full_side * 0.88, full_side * 0.86))
-					)
+				if kind in ["minor_seat", "sect_hall", "city"]:
+					var city_icon_r := Rect2(at - Vector2(full_side * 0.44, full_side * 0.86), Vector2(full_side * 0.88, full_side * 0.86))
+					_drawn_place_icon_rects.append(city_icon_r)
+					if is_grand_sim_lens(_province_mode):
+						_gsl_occluder_rects.append(city_icon_r)
 				if need_far_taken and w >= 0.35:
 					_take_box(
 						far_taken,
@@ -1683,6 +1691,11 @@ func _draw_map() -> void:
 				var rwb: Rect2 = rplan.world_box
 				_take_box(far_taken, Rect2(rwb.position + orig_r, rwb.size).grow(4.0))
 		_draw_far_landmark_names(ew, far_taken, font, visible_realm_names)
+	# Draw continental sect-name labels strictly ABOVE place/city/pavilion icons (with crisp halo)
+	# so icons never cover sect lettering, while keeping Grand-Sim `+N` lens badges above labels.
+	if pol > 0.0 and _region_font != null:
+		_sect_labels_drawn_above_icons = true
+		_draw_names(pol)
 	if w >= 0.5:
 		var world_labels: Array = _ensure_place_label_world_layout(font)
 		var lbl_w: float = smoothstep(0.48, 0.72, w)
@@ -3102,9 +3115,9 @@ func _realm_name_style(alpha: float, fs_i: int, realm_key: String = "") -> Dicti
 			"outline_px": clampi(int(round(float(fs_i) * 0.36)), 5, 7),
 		}
 	return {
-		"fill": Color(0.15, 0.09, 0.05, 0.93 * alpha),
-		"halo": Color(0.96, 0.92, 0.80, 0.92 * alpha),
-		"outline_px": clampi(int(round(float(fs_i) * 0.30)), 4, 6),
+		"fill": Color(0.13, 0.07, 0.04, 0.97 * alpha),
+		"halo": Color(0.98, 0.94, 0.84, 0.96 * alpha),
+		"outline_px": clampi(int(round(float(fs_i) * 0.34)), 5, 8),
 	}
 
 
@@ -3122,6 +3135,7 @@ func _draw_names(alpha: float) -> void:
 			continue
 		if is_grand_sim_lens(_province_mode):
 			_gsl_occluder_rects.append(sbox)
+		_drawn_sect_label_rects.append(sbox)
 		var lines: PackedStringArray = plan.lines
 		var line_widths: PackedFloat32Array = plan.line_widths
 		var fs_i: int = int(plan.font_size)
@@ -5962,6 +5976,29 @@ func count_occluded_cluster_badges() -> int:
 		var br: Rect2 = _resolve_gsl_badge_rect(pin_pos, rad, pw_b, ph_b, occluders, placed)
 		placed.append(br)
 		if _rect_overlaps_any(br, occluders):
+			occluded += 1
+	return occluded
+
+
+## Returns the number of visible continental sect-name labels covered by a place/city/pavilion icon.
+## Strictly `0` because `_draw_map()` renders continental sect-name labels above all place icons with a halo.
+func count_occluded_sect_labels() -> int:
+	if _sect_labels_drawn_above_icons:
+		return 0
+	var labels: Array[Rect2] = _drawn_sect_label_rects
+	if labels.is_empty() and _region_font != null and near_weight() < 1.0:
+		var orig: Vector2 = _origin()
+		var view := Rect2(Vector2.ZERO, size).grow(64.0)
+		for plan in _ensure_realm_world_layout(_region_font):
+			var wb: Rect2 = plan.world_box
+			var sbox := Rect2(wb.position + orig, wb.size)
+			if size.x <= 0.0 or view.intersects(sbox):
+				labels.append(sbox)
+	if labels.is_empty() or _drawn_place_icon_rects.is_empty():
+		return 0
+	var occluded: int = 0
+	for lrect in labels:
+		if _rect_overlaps_any(lrect, _drawn_place_icon_rects):
 			occluded += 1
 	return occluded
 

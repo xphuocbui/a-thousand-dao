@@ -558,7 +558,7 @@ func _rebuild_geometry() -> void:
 		_y2_axis_header = ""
 	var pad_left: float = 82.0 if _mode == MODE_POP_REALMS else 54.0
 	var pad_right: float = 82.0 if _mode == MODE_POP_REALMS else (48.0 if dual_axis else 18.0)
-	var pad_top: float = 36.0
+	var pad_top: float = 52.0
 	var legend_h: float = 46.0
 	var x_axis_h: float = 22.0
 	var plot_w: float = maxf(60.0, w - pad_left - pad_right)
@@ -1263,21 +1263,52 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Illustrated.SEPIA, 0.8), false, 1.0)
 	draw_rect(_plot_rect, PARCHMENT_PLOT, true)
 
-	# Dynamic Age / Era background bands (subtle alternating washes + top label on wide bands)
+	# Dynamic Age / Era background bands (subtle washes inside plot + dedicated 16px header strip strictly above plot)
+	var era_strip_h: float = 16.0
+	var era_strip_y: float = _plot_rect.position.y - era_strip_h - 3.0
+	var last_era_lbl_end_x: float = -INF
+	if not _era_bands.is_empty():
+		draw_rect(
+			Rect2(_plot_rect.position.x, era_strip_y, _plot_rect.size.x, era_strip_h),
+			Color(PARCHMENT_PLOT, 0.55),
+			true
+		)
+		draw_line(
+			Vector2(_plot_rect.position.x, era_strip_y + era_strip_h),
+			Vector2(_plot_rect.end.x, era_strip_y + era_strip_h),
+			Color(GILT_INK, 0.30),
+			1.0
+		)
 	for eb in _era_bands:
 		var er: Rect2 = eb["rect"] as Rect2
-		draw_rect(er, eb["color"] as Color, true)
-		if font != null and er.size.x >= 56.0:
-			var elbl: String = str(eb["label"])
-			draw_string(
-				font,
-				Vector2(er.position.x + 4.0, _plot_rect.position.y + 10.0),
-				elbl,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				er.size.x - 8.0,
-				9,
-				Color(GILT_INK, 0.68)
-			)
+		var ecol: Color = eb["color"] as Color
+		draw_rect(er, ecol, true)
+		var hdr_rect := Rect2(er.position.x, era_strip_y, er.size.x, era_strip_h)
+		draw_rect(hdr_rect, Color(ecol.r, ecol.g, ecol.b, minf(0.30, ecol.a * 2.0)), true)
+		draw_line(
+			Vector2(er.position.x, era_strip_y),
+			Vector2(er.position.x, era_strip_y + era_strip_h),
+			Color(GILT_INK, 0.42),
+			1.0
+		)
+		if font != null:
+			var text_x: float = er.position.x + 4.0
+			var right_cap: float = minf(er.end.x - 4.0, _plot_rect.end.x - 3.0)
+			var avail_w: float = right_cap - text_x
+			if text_x >= last_era_lbl_end_x + 6.0 and avail_w >= 28.0:
+				var elbl: String = _elide_string(font, str(eb["label"]), avail_w, 9)
+				if elbl != "":
+					var drawn_w: float = font.get_string_size(elbl, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x
+					draw_string(
+						font,
+						Vector2(text_x, era_strip_y + 11.5),
+						elbl,
+						HORIZONTAL_ALIGNMENT_LEFT,
+						avail_w,
+						9,
+						Color(GILT_INK, 0.90)
+					)
+					last_era_lbl_end_x = text_x + drawn_w
 
 	# 5-year downsampled historical segment shading
 	for dr in _downsample_rects:
@@ -1537,6 +1568,27 @@ func _draw() -> void:
 	if has_focus():
 		draw_rect(Rect2(Vector2(1.0, 1.0), size - Vector2(2.0, 2.0)), Illustrated.BONE, false, 2.0)
 		draw_rect(Rect2(Vector2(3.0, 3.0), size - Vector2(6.0, 6.0)), AXIS_INK, false, 1.0)
+
+
+func _elide_string(font: Font, raw_text: String, max_w: float, font_size: int) -> String:
+	var clean: String = raw_text.strip_edges()
+	if clean == "" or max_w <= 4.0:
+		return ""
+	if font.get_string_size(clean, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= max_w:
+		return clean
+	var ell: String = "…"
+	var ell_w: float = font.get_string_size(ell, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	if ell_w >= max_w:
+		return ""
+	var cut: int = clean.length() - 1
+	while cut > 0:
+		var cand: String = clean.substr(0, cut).strip_edges()
+		if cand == "":
+			return ""
+		if font.get_string_size(cand + ell, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= max_w:
+			return cand + ell
+		cut -= 1
+	return ""
 
 
 func _draw_marker(pos: Vector2, col: Color, mkind: int, r: float) -> void:

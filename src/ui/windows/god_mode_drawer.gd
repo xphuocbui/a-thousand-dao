@@ -1098,6 +1098,13 @@ func _set_checkpoints_internal(checkpoints: Array, force_select_latest: bool = f
 			break
 	if _checkpoints_list.is_empty():
 		_selected_checkpoint_slot = -1
+		_latest_checkpoint_meta.clear()
+		_cp_cooldown_warn_msg = ""
+		_cp_cooldown_warn_sec = 0
+		_cp_cooldown_started_unix = 0
+		_cp_cooldown_tick_acc = 0.0
+		_cp_cooldown_last_rem_sec = -1
+		_cp_multi_meta.clear()
 		return
 	_latest_checkpoint_meta = (_checkpoints_list[0] as Dictionary).duplicate(true)
 	var new_latest_key: String = _checkpoint_identity_key(_latest_checkpoint_meta)
@@ -1168,6 +1175,8 @@ func set_checkpoint_cooldown_warning(
 			if active_cp.has(mk):
 				_cp_multi_meta[mk] = active_cp[mk]
 	_cp_cooldown_warn_msg = warn_msg.strip_edges()
+	if _cp_cooldown_warn_msg == "":
+		_cp_multi_meta.clear()
 	_cp_cooldown_warn_sec = maxi(0, cooldown_sec)
 	var cp_unix: int = int(_latest_checkpoint_meta.get("unix", 0))
 	_cp_cooldown_started_unix = cp_unix if cp_unix > 0 else int(Time.get_unix_time_from_system())
@@ -1544,6 +1553,9 @@ func _expected_rev() -> int:
 
 
 func _on_locale_changed(_new_locale: String) -> void:
+	_load_realms_catalog()
+	if _session != null and not _busy:
+		_refresh_session_caches()
 	_update_chrome_labels()
 	_rebuild_active_tab()
 
@@ -1710,12 +1722,19 @@ func _update_rollback_controls() -> void:
 func _refresh_cooldown_warning_banner() -> void:
 	if _checkpoint_warn_banner == null or not is_instance_valid(_checkpoint_warn_banner):
 		return
-	var show_warn: bool = _cp_cooldown_warn_msg != ""
+	var sel_cp: Dictionary = get_selected_checkpoint_meta()
+	var has_cp: bool = (
+		not sel_cp.is_empty()
+		and (
+			str(sel_cp.get("slot_name", sel_cp.get("slot", ""))).strip_edges() != ""
+			or str(sel_cp.get("path", "")).strip_edges() != ""
+		)
+	)
+	var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
+	var show_warn: bool = _cp_cooldown_warn_msg != "" and (has_cp or rem_sec > 0)
 	_checkpoint_warn_banner.visible = show_warn
 	if not show_warn or _checkpoint_warn_lbl == null:
 		return
-	var sel_cp: Dictionary = get_selected_checkpoint_meta()
-	var has_cp: bool = not sel_cp.is_empty() or not _latest_checkpoint_meta.is_empty()
 	var lat_yr: int = int(_latest_checkpoint_meta.get("year", sel_cp.get("year", 0)))
 	var lat_slot: String = str(
 		_latest_checkpoint_meta.get("slot_name", _latest_checkpoint_meta.get("slot", sel_cp.get("slot_name", sel_cp.get("slot", ""))))
@@ -1723,7 +1742,6 @@ func _refresh_cooldown_warning_banner() -> void:
 	var lat_dec: String = str(
 		_latest_checkpoint_meta.get("decree_label", _latest_checkpoint_meta.get("reason", lat_slot))
 	).strip_edges()
-	var rem_sec: int = get_checkpoint_cooldown_remaining_sec()
 	_cp_cooldown_last_rem_sec = rem_sec
 	var will_undo_dec: String = str(_cp_multi_meta.get("will_also_undo_decree", "")).strip_edges()
 	var undo_yr: int = int(_cp_multi_meta.get("earliest_undone_year", -1))
@@ -1952,11 +1970,11 @@ func _style_foldable(fc: FoldableContainer, section_key: String, title_txt: Stri
 	fc.focus_mode = Control.FOCUS_ALL
 	if &"title_text_overrun_behavior" in fc:
 		fc.set(&"title_text_overrun_behavior", TextServer.OVERRUN_TRIM_ELLIPSIS)
-	var hdr_open := _W.sb(Color("#3C2618"), Illustrated.BRASS, 1, 3, 8.0, 4.0)
+	var hdr_open := _W.sb(Color("#3C2618"), Illustrated.BRASS, 1, 3, 8.0, 2.0)
 	var hdr_open_hov := _W.sb_dup(hdr_open, Color("#4D311E"), Color("#E8C166"))
-	var hdr_closed := _W.sb(Color("#2B1B12"), Illustrated.BRASS_DIM, 1, 3, 8.0, 4.0)
+	var hdr_closed := _W.sb(Color("#2B1B12"), Illustrated.BRASS_DIM, 1, 3, 8.0, 2.0)
 	var hdr_closed_hov := _W.sb_dup(hdr_closed, Color("#3B251A"), Illustrated.BRASS)
-	var body_sb := _W.sb(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 3, 8.0, 5.0)
+	var body_sb := _W.sb(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 3, 8.0, 3.0)
 	fc.add_theme_stylebox_override(&"title_panel", hdr_open)
 	fc.add_theme_stylebox_override(&"title_hover_panel", hdr_open_hov)
 	fc.add_theme_stylebox_override(&"title_collapsed_panel", hdr_closed)
@@ -2371,9 +2389,10 @@ func _build_shell() -> void:
 	_body_scroll.add_child(_body_col)
 
 	# Compact Divine Checkpoint Cooldown Warning strip + One-Click Rollback button (Backlog #10)
+	# Compact single-row dials in Rules & Forge keep all collapsed forge headers (incl. `> Shatter Sect`) visible at 1080p.
 	_checkpoint_warn_banner = _W.panel(
 		root_col,
-		_W.sb(Color("#472C14"), Color("#D99B38"), 1, 3, 7.0, 3.0),
+		_W.sb(Color("#472C14"), Color("#D99B38"), 1, 3, 7.0, 2.0),
 		"CheckpointCooldownWarnBanner"
 	)
 	_checkpoint_warn_banner.visible = false
@@ -2802,12 +2821,154 @@ func _load_realms_catalog() -> void:
 	for raw_r in Array(d.get("realms", [])):
 		if raw_r is Dictionary:
 			var rd: Dictionary = raw_r as Dictionary
-			_catalog_realms.append(str(rd.get("name", "")))
+			var r_idx: int = _catalog_realms.size()
+			_catalog_realms.append(_localized_realm_name(r_idx))
 			var st_names: Array = Array(rd.get("stage_names", []))
 			_catalog_realm_stage_counts.append(maxi(1, st_names.size()) if not st_names.is_empty() else 4)
 	if _catalog_realms.is_empty():
-		_catalog_realms = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
+		for ri in 5:
+			_catalog_realms.append(_localized_realm_name(ri))
 		_catalog_realm_stage_counts = [4, 4, 4, 4, 4]
+
+
+func _cf_realm_text(record_id: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	var tpl: String = ""
+	if l != null:
+		var doc: Dictionary = l.load_overlay_document("character_finder")
+		var recs_v: Variant = doc.get("records", null)
+		if recs_v is Dictionary:
+			var rec_v: Variant = (recs_v as Dictionary).get(record_id, null)
+			if rec_v is Dictionary:
+				tpl = str((rec_v as Dictionary).get("text", "")).strip_edges()
+			elif rec_v is String:
+				tpl = str(rec_v).strip_edges()
+	if tpl == "":
+		tpl = fallback
+	if l != null and l.active_locale() == Loc.PSEUDO_LOCALE and tpl != "":
+		return l.pseudo_transform(tpl)
+	return tpl
+
+
+func _localized_realm_name(realm_idx: int) -> String:
+	const _EN_REALMS: Array[String] = [
+		"Qi Refining",
+		"Foundation Establishment",
+		"Core Formation",
+		"Nascent Soul",
+		"Deity Transformation",
+	]
+	const _VI_REALMS: Array[String] = [
+		"Luyện Khí",
+		"Trúc Cơ",
+		"Kết Đan",
+		"Nguyên Anh",
+		"Hóa Thần",
+	]
+	var clamped_r: int = clampi(realm_idx, 0, _EN_REALMS.size() - 1)
+	var l: Loc = _loc()
+	var is_vi: bool = l != null and l.active_locale().strip_edges().to_lower().begins_with("vi")
+	return _cf_realm_text("realm_%d" % clamped_r, _VI_REALMS[clamped_r] if is_vi else _EN_REALMS[clamped_r])
+
+
+func _localized_realm_label(raw_label: String, realm_idx: int = -1, stage_idx: int = -1) -> String:
+	const _EN_STAGES: Array[String] = ["Early", "Mid", "Late", "Peak"]
+	const _VI_STAGES: Array[String] = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"]
+	var clean: String = raw_label.strip_edges()
+	var folded: String = TextNorm.fold(clean)
+	var r_i: int = realm_idx
+	if r_i < 0 and folded != "":
+		if folded.contains("hoa than") or folded.contains("deity"):
+			r_i = 4
+		elif folded.contains("nguyen anh") or folded.contains("nascent"):
+			r_i = 3
+		elif folded.contains("ket dan") or folded.contains("kim dan") or folded.contains("core formation") or folded.contains("golden core"):
+			r_i = 2
+		elif folded.contains("truc co") or folded.contains("foundation"):
+			r_i = 1
+		elif folded.contains("luyen khi") or folded.contains("qi refining"):
+			r_i = 0
+	if r_i < 0:
+		return clean
+	var l: Loc = _loc()
+	var is_vi: bool = l != null and l.active_locale().strip_edges().to_lower().begins_with("vi")
+	var r_name: String = _localized_realm_name(r_i)
+	var s_i: int = stage_idx
+	if s_i < 0 and folded != "":
+		if folded.contains("dai vien man") or folded.contains("vien man") or folded.contains("peak"):
+			s_i = 3
+		elif folded.contains("hau ky") or folded.contains("late"):
+			s_i = 2
+		elif folded.contains("trung ky") or folded.contains("mid"):
+			s_i = 1
+		elif folded.contains("so ky") or folded.contains("early"):
+			s_i = 0
+	if s_i >= 0:
+		var clamped_s: int = clampi(s_i, 0, _EN_STAGES.size() - 1)
+		var s_name: String = _cf_realm_text("stage_%d" % clamped_s, _VI_STAGES[clamped_s] if is_vi else _EN_STAGES[clamped_s])
+		return ("%s %s" % [r_name, s_name]) if is_vi else ("%s · %s" % [r_name, s_name])
+	if r_i == 0 and folded != "":
+		for pfx in ["tang ", "layer "]:
+			var pos: int = folded.find(pfx)
+			if pos >= 0:
+				var tail: String = folded.substr(pos + pfx.length()).strip_edges()
+				var digits: String = ""
+				for ci in tail.length():
+					var ch: String = tail.substr(ci, 1)
+					if ch >= "0" and ch <= "9":
+						digits += ch
+					else:
+						break
+				if digits != "" and digits.is_valid_int():
+					var layer_n: int = maxi(1, int(digits))
+					return ("%s tầng %d" % [r_name, layer_n]) if is_vi else ("%s · Layer %d" % [r_name, layer_n])
+	return r_name
+
+
+func _localized_picker_sub(raw_sub: String, realm_idx: int = -1, stage_idx: int = -1) -> String:
+	var clean: String = raw_sub.strip_edges()
+	if clean == "":
+		return ""
+	var parts: PackedStringArray = clean.split(" · ")
+	if parts.is_empty():
+		return _localized_realm_label(clean, realm_idx, stage_idx)
+	parts[0] = _localized_realm_label(parts[0], realm_idx, stage_idx)
+	return " · ".join(parts)
+
+
+func _localized_lineage_label(raw_label: String) -> String:
+	var clean: String = raw_label.strip_edges()
+	if clean == "":
+		return ""
+	var l: Loc = _loc()
+	var loc_code: String = l.active_locale() if l != null else "en"
+	if loc_code.strip_edges().to_lower().begins_with("vi"):
+		return clean
+	var low: String = clean.to_lower()
+	for vi_suf in [" nhất mạch", " tông mạch", " đạo thống", " sư môn", " truyền thừa"]:
+		if low.ends_with(vi_suf):
+			var formatted: String = DaoLineages.format_su_mon_name(clean, loc_code)
+			if formatted.to_lower().ends_with(" dao lineage"):
+				formatted = formatted.substr(0, formatted.length() - " Dao Lineage".length()).strip_edges() + " Inheritance"
+			return formatted
+	if low.ends_with(" dao lineage"):
+		return clean.substr(0, clean.length() - " Dao Lineage".length()).strip_edges() + " Inheritance"
+	return clean
+
+
+func _localized_lineage_sub(raw_sub: String) -> String:
+	var clean: String = raw_sub.strip_edges()
+	if clean == "":
+		return ""
+	var l: Loc = _loc()
+	if l != null and l.active_locale().strip_edges().to_lower().begins_with("vi"):
+		return clean
+	var low: String = clean.to_lower()
+	if low == "sư môn":
+		return "Inheritance"
+	if low == "huyết mạch":
+		return "Bloodline"
+	return clean
 
 
 func _stage_count_for_realm(realm_idx: int) -> int:
@@ -3082,7 +3243,7 @@ func _refresh_session_caches() -> void:
 		seen_npc[cid] = true
 		var sub_parts: PackedStringArray = PackedStringArray()
 		if realm_lbl != "":
-			sub_parts.append(realm_lbl)
+			sub_parts.append(_localized_realm_label(realm_lbl, r_idx_v, stg_v))
 		if sect_nm != "":
 			sub_parts.append(sect_nm)
 		_cached_npcs.append({
@@ -3105,27 +3266,29 @@ func _refresh_session_caches() -> void:
 			if ncid == "" or seen_npc.has(ncid):
 				continue
 			var sub_v: String = str(ncd.get("sub", "")).strip_edges()
+			var r_i_nc: int = int(ncd.get("realm_index", -1))
+			var st_i_nc: int = int(ncd.get("stage", -1))
 			if sub_v != "":
 				seen_npc[ncid] = true
 				_cached_npcs.append({
 					"id": ncid,
 					"label": str(ncd.get("label", ncd.get("name", ncid))),
-					"sub": sub_v,
+					"sub": _localized_picker_sub(sub_v, r_i_nc, st_i_nc),
 					"sect_id": str(ncd.get("sect_id", "")).strip_edges(),
 					"location_id": str(ncd.get("location_id", ncd.get("place_id", ""))).strip_edges(),
-					"realm_index": int(ncd.get("realm_index", -1)),
-					"stage": int(ncd.get("stage", -1)),
+					"realm_index": r_i_nc,
+					"stage": st_i_nc,
 				})
 			else:
 				add_npc.call(
 					ncid,
 					str(ncd.get("label", ncd.get("name", ncid))),
-					str(ncd.get("realm_label", "")),
+					_localized_realm_label(str(ncd.get("realm_label", "")), r_i_nc, st_i_nc),
 					str(ncd.get("sect_name", ncd.get("sect", ""))),
 					str(ncd.get("sect_id", "")),
 					str(ncd.get("location_id", ncd.get("place_id", ""))),
-					int(ncd.get("realm_index", -1)),
-					int(ncd.get("stage", -1))
+					r_i_nc,
+					st_i_nc
 				)
 
 	var pl_dto: Dictionary = GameQuery.player(_session)
@@ -3281,8 +3444,8 @@ func _refresh_session_caches() -> void:
 		seen_lin[lid] = true
 		_cached_lineages.append({
 			"id": lid,
-			"label": str(lcd.get("label", lcd.get("name", lid))),
-			"sub": str(lcd.get("sub", "")),
+			"label": _localized_lineage_label(str(lcd.get("label", lcd.get("name", lid)))),
+			"sub": _localized_lineage_sub(str(lcd.get("sub", ""))),
 		})
 	var ruins_lens: Dictionary = GameQuery.map_lens_data(_session, "legacy_ruins")
 	var lens_places: Variant = ruins_lens.get("places", null)
@@ -3300,7 +3463,7 @@ func _refresh_session_caches() -> void:
 			seen_lin[lid2] = true
 			_cached_lineages.append({
 				"id": lid2,
-				"label": str(lentry.get("label", lid2)),
+				"label": _localized_lineage_label(str(lentry.get("label", lid2))),
 				"sub": _place_name(str(raw_plk)),
 			})
 
@@ -3705,7 +3868,11 @@ func _sect_member_candidates(sect_id: String) -> Array[Dictionary]:
 				continue
 			seen[nid] = true
 			var rnk: String = str(nd.get("rank_name", nd.get("rank", "")))
-			var rlm: String = str(nd.get("realm_label", nd.get("realm", "")))
+			var rlm: String = _localized_realm_label(
+				str(nd.get("realm_label", nd.get("realm", ""))),
+				int(nd.get("realm_index", -1)),
+				int(nd.get("stage", -1))
+			)
 			var sub_p: PackedStringArray = PackedStringArray()
 			if rlm != "":
 				sub_p.append(rlm)
@@ -4197,12 +4364,14 @@ func _build_tab_sculpt() -> void:
 		fc_cult, "sculpt_cult", _t("ui.god.sec_cultivation", {}, "Cultivation & Realm")
 	)
 
-	var cur_realm_lbl: String = str(
-		char_dto.get("realm_label", tgt_summary.get("realm_label", ""))
-	)
 	var cur_realm_idx: int = int(char_dto.get("realm_index", tgt_summary.get("realm_index", 0)))
-	var cur_stage: int = int(tgt_summary.get("stage", 0))
-	var next_stg_info: Dictionary = _compute_next_stage(cur_realm_idx, cur_stage)
+	var cur_stage: int = int(tgt_summary.get("stage", -1))
+	var cur_realm_lbl: String = _localized_realm_label(
+		str(char_dto.get("realm_label", tgt_summary.get("realm_label", ""))),
+		cur_realm_idx,
+		cur_stage
+	)
+	var next_stg_info: Dictionary = _compute_next_stage(cur_realm_idx, maxi(0, cur_stage))
 	var next_stg_realm: int = int(next_stg_info["realm_index"])
 	var next_stg_val: int = int(next_stg_info["stage"])
 	var at_realm_cap: bool = bool(next_stg_info["at_cap"])
@@ -4255,7 +4424,7 @@ func _build_tab_sculpt() -> void:
 	var realm_opt := OptionButton.new()
 	realm_opt.name = "OptTargetRealm"
 	for ri in _catalog_realms.size():
-		realm_opt.add_item("%d · %s" % [ri, _catalog_realms[ri]], ri)
+		realm_opt.add_item("%d · %s" % [ri, _localized_realm_name(ri)], ri)
 	_target_realm_idx = clampi(_target_realm_idx, 0, maxi(0, _catalog_realms.size() - 1))
 	realm_opt.select(_target_realm_idx)
 	_style_option_btn(realm_opt)
@@ -4272,7 +4441,7 @@ func _build_tab_sculpt() -> void:
 	)
 	var brk_ok: bool = bool(brk_prev.get("ok", false))
 	var target_r_name: String = (
-		_catalog_realms[_target_realm_idx]
+		_localized_realm_name(_target_realm_idx)
 		if _target_realm_idx < _catalog_realms.size()
 		else str(_target_realm_idx)
 	)
@@ -4634,7 +4803,7 @@ func _build_tab_sculpt() -> void:
 		var step_nm: String = str(trib_odds.get("step_name", trib_odds.get("step_id", "")))
 		var tr_target_r: int = int(trib_odds.get("target_realm", 0))
 		var tr_r_name: String = (
-			_catalog_realms[tr_target_r]
+			_localized_realm_name(tr_target_r)
 			if (tr_target_r >= 0 and tr_target_r < _catalog_realms.size())
 			else str(tr_target_r)
 		)
@@ -4759,13 +4928,13 @@ func _build_tab_weave() -> void:
 		var b_pct: int = int(round(float(odds.get("b_win_chance", 0.5)) * 100.0))
 		_paper_lbl(
 			matchup_box,
-			"%s (%s) — %d%%" % [str(fa.get("name", "")), str(fa.get("realm_name", "")), a_pct],
+			"%s (%s) — %d%%" % [str(fa.get("name", "")), _localized_realm_label(str(fa.get("realm_name", "")), int(fa.get("realm_index", -1)), int(fa.get("stage", -1))), a_pct],
 			12,
 			Illustrated.INK
 		)
 		_paper_lbl(
 			matchup_box,
-			"%s (%s) — %d%%" % [str(fb.get("name", "")), str(fb.get("realm_name", "")), b_pct],
+			"%s (%s) — %d%%" % [str(fb.get("name", "")), _localized_realm_label(str(fb.get("realm_name", "")), int(fb.get("realm_index", -1)), int(fb.get("stage", -1))), b_pct],
 			12,
 			Illustrated.INK
 		)
@@ -6460,7 +6629,11 @@ func _build_tab_incarnate() -> void:
 
 	if not target_d.is_empty():
 		var t_name: String = str(target_d.get("name", _target_npc_id))
-		var t_realm: String = str(target_d.get("realm_label", target_d.get("realm_name", "")))
+		var t_realm: String = _localized_realm_label(
+			str(target_d.get("realm_label", target_d.get("realm_name", ""))),
+			int(target_d.get("realm_index", -1)),
+			int(target_d.get("stage", -1))
+		)
 		var t_lt: int = int(target_d.get("linh_thach_floor", 0))
 		var t_age: int = int(round(float(target_d.get("age", 0.0))))
 		var t_life: int = int(round(float(target_d.get("lifespan", 0.0))))
@@ -6503,7 +6676,11 @@ func _build_tab_incarnate() -> void:
 		if is_embodied:
 			var cur_box := _make_paper_box(ccol, "CurrentHostBox")
 			var c_name: String = str(current_d.get("name", ""))
-			var c_realm: String = str(current_d.get("realm_label", current_d.get("realm_name", "")))
+			var c_realm: String = _localized_realm_label(
+				str(current_d.get("realm_label", current_d.get("realm_name", ""))),
+				int(current_d.get("realm_index", -1)),
+				int(current_d.get("stage", -1))
+			)
 			var c_lt: int = int(current_d.get("linh_thach_floor", 0))
 			var c_age: int = int(round(float(current_d.get("age", 0.0))))
 			var d_lt: int = int(diff_d.get("linh_thach_floor_delta", t_lt - c_lt))
@@ -6681,7 +6858,11 @@ func _build_tab_incarnate() -> void:
 			var ph: Dictionary = raw_ph as Dictionary
 			var ph_id: String = str(ph.get("id", ""))
 			var ph_nm: String = str(ph.get("name", ph_id))
-			var ph_rlm: String = str(ph.get("realm_name", ""))
+			var ph_rlm: String = _localized_realm_label(
+				str(ph.get("realm_name", ph.get("realm_label", ""))),
+				int(ph.get("realm_index", -1)),
+				int(ph.get("stage", -1))
+			)
 			var ph_row := HBoxContainer.new()
 			ph_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ph_row.add_theme_constant_override(&"separation", 4)
@@ -7082,7 +7263,7 @@ func _build_tab_rules_forge() -> void:
 	preset_flow.name = "StorytellerPresetsFlow"
 	preset_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preset_flow.add_theme_constant_override(&"h_separation", 4)
-	preset_flow.add_theme_constant_override(&"v_separation", 4)
+	preset_flow.add_theme_constant_override(&"v_separation", 2)
 	preset_box.add_child(preset_flow)
 
 	for pid in STORYTELLER_PRESET_IDS:
@@ -7090,6 +7271,7 @@ func _build_tab_rules_forge() -> void:
 		pbtn.name = "BtnPreset_" + pid
 		pbtn.text = _om("preset_" + pid, "name", {}, pid.replace("_", " ").capitalize())
 		_style_chip_toggle(pbtn, _rules_preset == pid, 0.0, false)
+		pbtn.custom_minimum_size = Vector2(0.0, 23.0)
 		var cap_pid: String = pid
 		pbtn.pressed.connect(
 			func() -> void:
@@ -7102,11 +7284,11 @@ func _build_tab_rules_forge() -> void:
 
 	var preset_desc: String = _om("preset_" + _rules_preset, "desc", {}, "")
 	if preset_desc != "":
-		_paper_lbl(preset_box, preset_desc, 11, Color("#4D3D2B"))
+		_paper_lbl(preset_box, preset_desc, 10, Color("#4D3D2B"))
 
-	# 6 Clamped Scalar Dials (single value readout inside SpinBox — no redundant header readout)
+	# 6 Clamped Scalar Dials (compact single-row layout so all 5 collapsed forge headers fit cleanly at 1080p)
 	var dials_box := _make_paper_box(col_rules, "StorytellerDialsBox")
-	dials_box.add_theme_constant_override(&"separation", 2)
+	dials_box.add_theme_constant_override(&"separation", 3)
 	for spec_v in STORYTELLER_DIAL_SPECS:
 		var spec: Dictionary = spec_v as Dictionary
 		var dkey: String = str(spec["key"])
@@ -7115,15 +7297,23 @@ func _build_tab_rules_forge() -> void:
 		var cur_v: float = _clamp_dial(dkey, float(_rules_dials.get(dkey, 1.0)))
 		_rules_dials[dkey] = cur_v
 
-		var d_lbl := _paper_lbl(dials_box, _om(om_id, "name", {}, str(spec["fb"])), 11, Illustrated.INK)
+		var ctl_row := HBoxContainer.new()
+		ctl_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ctl_row.add_theme_constant_override(&"separation", 4)
+		dials_box.add_child(ctl_row)
+
+		var d_lbl := Label.new()
+		var d_name: String = _om(om_id, "name", {}, str(spec["fb"]))
+		d_lbl.text = d_name
+		d_lbl.custom_minimum_size = Vector2(92.0, 0.0)
+		d_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		d_lbl.clip_text = true
 		d_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-
-		var ctl_row := HBoxContainer.new()
-		ctl_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ctl_row.add_theme_constant_override(&"separation", 6)
-		dials_box.add_child(ctl_row)
+		d_lbl.add_theme_font_size_override(&"font_size", 11)
+		d_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		TooltipLayer.set_tip(d_lbl, "%s — %s" % [d_name, _om(om_id, "tip", {}, d_name)])
+		ctl_row.add_child(d_lbl)
 
 		var sl := HSlider.new()
 		sl.name = "DialSlider_" + dkey
@@ -7131,6 +7321,7 @@ func _build_tab_rules_forge() -> void:
 		sl.max_value = bnd.y
 		sl.step = float(spec.get("step", 0.05))
 		sl.value = cur_v
+		sl.custom_minimum_size = Vector2(64.0, 0.0)
 		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sl.focus_mode = Control.FOCUS_ALL
@@ -7147,7 +7338,7 @@ func _build_tab_rules_forge() -> void:
 		sp.suffix = "×"
 		_style_spinbox(sp)
 		sp.size_flags_horizontal = Control.SIZE_SHRINK_END
-		sp.custom_minimum_size = Vector2(82.0, 24.0)
+		sp.custom_minimum_size = Vector2(74.0, 22.0)
 		TooltipLayer.set_tip(sp, _om(om_id, "tip", {}, str(spec["fb"])))
 		ctl_row.add_child(sp)
 		var le_sp: LineEdit = sp.get_line_edit()
@@ -7207,7 +7398,7 @@ func _build_tab_rules_forge() -> void:
 	btn_reset_rules.name = "BtnResetRules"
 	btn_reset_rules.text = _om("god_btn_reset_rules", "name", {}, "Reset 1.0×")
 	btn_reset_rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_reset_rules, "", 0.0, 26.0)
+	_style_wood_action(btn_reset_rules, "", 0.0, 24.0)
 	btn_reset_rules.pressed.connect(
 		func() -> void:
 			if _busy:
@@ -7221,7 +7412,7 @@ func _build_tab_rules_forge() -> void:
 	btn_apply_rules.name = "BtnApplyRules"
 	btn_apply_rules.text = _om("god_btn_apply_rules", "name", {}, "Apply Rules")
 	btn_apply_rules.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_wood_action(btn_apply_rules, "seal_thien_dao", 0.0, 26.0)
+	_style_wood_action(btn_apply_rules, "seal_thien_dao", 0.0, 24.0)
 	btn_apply_rules.pressed.connect(
 		func() -> void:
 			if _busy:
@@ -7275,7 +7466,7 @@ func _build_tab_rules_forge() -> void:
 	opt_cult_realm.name = "OptForgeCultRealm"
 	_style_option_btn(opt_cult_realm)
 	for ri in _catalog_realms.size():
-		opt_cult_realm.add_item(_catalog_realms[ri], ri)
+		opt_cult_realm.add_item(_localized_realm_name(ri), ri)
 	_forge_cult_realm = clampi(_forge_cult_realm, 0, maxi(0, _catalog_realms.size() - 1))
 	if opt_cult_realm.item_count > 0:
 		opt_cult_realm.select(_forge_cult_realm)
