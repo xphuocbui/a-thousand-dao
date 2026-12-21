@@ -1,0 +1,41 @@
+=== CYCLE 11 ISOLATED B05/B06 RE-RUN (2026-12-21T23:41:01.3614454+01:00) ===
+GIT_HEAD=5bdfe738f29dc4be69d295bd58f4ab120a8a7b8b
+GIT_WRITE_TREE=bf829cc998acb84c44f1035a33a37973c2468a64
+
+--- ISOLATE tests/unit/session/grand_sim_query_and_autopause_test.gd ---
+== Running 1 units in 1 buckets (jobs=1, isolate, est 15.5s) ==
+ok      B01  (1 file, 16 cases,  17.3s est  15.5s)  [tests/unit/session/grand_sim_query_and_autopause_test.gd]
+== PASS: 16 cases across 1 units in 1 buckets (jobs=1) | wall 17.3s | serial-sum 17.3s | speedup 1.00x | slowest B01 17.3s (tests/unit/session/grand_sim_query_and_autopause_test.gd) ==
+EXIT=0
+
+--- ISOLATE tests/unit/session/observer_autopause_and_rollback_test.gd ---
+== Running 1 units in 1 buckets (jobs=1, isolate, est 15.5s) ==
+ok      B01  (1 file, 9 cases,  56.7s est  15.5s)  [tests/unit/session/observer_autopause_and_rollback_test.gd]
+== PASS: 9 cases across 1 units in 1 buckets (jobs=1) | wall 56.8s | serial-sum 56.7s | speedup 1.00x | slowest B01 56.7s (tests/unit/session/observer_autopause_and_rollback_test.gd) ==
+EXIT=0
+
+--- ISOLATE tests/unit/ui/observer_shortcuts_and_layout_test.gd ---
+== Running 1 units in 1 buckets (jobs=1, isolate, est 15.5s) ==
+ok      B01  (1 file, 22 cases,  93.4s est  15.5s)  [tests/unit/ui/observer_shortcuts_and_layout_test.gd]
+== PASS: 22 cases across 1 units in 1 buckets (jobs=1) | wall 93.4s | serial-sum 93.4s | speedup 1.00x | slowest B01 93.4s (tests/unit/ui/observer_shortcuts_and_layout_test.gd) ==
+EXIT=0
+
+--- ISOLATE tests/unit/world/evergreen_cycles_and_emergent_sects_test.gd ---
+== Running 1 units in 1 buckets (jobs=1, isolate, est 15.5s) ==
+ok      B01  (1 file, 13 cases,  30.3s est  15.5s)  [tests/unit/world/evergreen_cycles_and_emergent_sects_test.gd]
+== PASS: 13 cases across 1 units in 1 buckets (jobs=1) | wall 30.3s | serial-sum 30.3s | speedup 1.00x | slowest B01 30.3s (tests/unit/world/evergreen_cycles_and_emergent_sects_test.gd) ==
+EXIT=0
+
+--- ISOLATE tests/unit/world/prose_composer_test.gd ---
+== Running 1 units in 1 buckets (jobs=1, isolate, est 15.5s) ==
+ok      B01  (1 file, 15 cases,  31.8s est  15.5s)  [tests/unit/world/prose_composer_test.gd]
+== PASS: 15 cases across 1 units in 1 buckets (jobs=1) | wall 31.8s | serial-sum 31.8s | speedup 1.00x | slowest B01 31.8s (tests/unit/world/prose_composer_test.gd) ==
+EXIT=0
+
+--- ISOLATE tests/unit/world/world_chronicle_and_ascension_checks_test.gd ---
+== Running 1 units in 1 buckets (jobs=1, isolate, est 15.5s) ==
+ok      B01  (1 file, 4 cases,  20.8s est  15.5s)  [tests/unit/world/world_chronicle_and_ascension_checks_test.gd]
+== PASS: 4 cases across 1 units in 1 buckets (jobs=1) | wall 20.8s | serial-sum 20.8s | speedup 1.00x | slowest B01 20.8s (tests/unit/world/world_chronicle_and_ascension_checks_test.gd) ==
+EXIT=0
+
+ISOLATE_BAD=0

@@ -1,0 +1,28 @@
+=== CYCLE 11 WAVE 11B CI GATE TRIO (2026-12-21T20:38:49.9143017+01:00) ===
+GIT_HEAD=5bdfe738f29dc4be69d295bd58f4ab120a8a7b8b
+GIT_WRITE_TREE=bf829cc998acb84c44f1035a33a37973c2468a64
+GIT_STATUS_SHORT=
+DLL_DEBUG=F8674B8D79911ABB43258E7930D3D557FD089930A370C9EC04FE384C4BAFBA18
+DLL_RELEASE=6705C5387577A8C3B4A594B7F5FAADEC9EC28C25F18E307F2A10F9C9A7CD66CB
+
+--- [1/3] python -I tools/l10n/run_l10n_ci.py ---
+L10N LAUNCH CI GATE PASS: C_ui(vi/en)=1.0000/1.0000 (4992 keys) | C_data_P0(vi/en)=1.0000/1.0000 (13603 recs) | C_data_P1(vi/en)=1.0000/1.0000 (7091 recs) | K_collision=0 | world_history_bare_hv=0/1011 | data_bin_l10n_bytes=0 | preset1_ok=True | G_tofu=0 H_ratio=[1.4375,1.5000] bbox_clips=0 | violations=0
+EXIT_L10N=0
+
+--- [2/3] python -I tools/qa/check_player_prose_tokens.py ---
+PASS: 0 violations across 4 JSON file(s) (108 prose fields), 36 locale sidecar desc checks, and 1179 GDScript string literals in src/gameplay/session/query_talismans.gd.
+EXIT_PROSE=0
+
+--- [3/3] C:\Program Files\Git\bin\bash.exe .agents/scripts/registry.sh validate ---
+registry	entities	design/registry/entities.yaml	786
+registry	tr	docs/architecture/tr-registry.yaml	34
+registry	architecture	docs/registry/architecture.yaml	62
+checked	production/epics	108
+duplicate	0
+tr_unknown	0
+path_missing	0
+status	0
+layout	0
+EXIT_REGISTRY=0
+
+SUMMARY: L10N=0 PROSE=0 REGISTRY=0

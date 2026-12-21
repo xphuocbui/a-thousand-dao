@@ -1,0 +1,47 @@
+=== CYCLE 11 WAVE 11B FULL 36-SUITE GDUNIT4 SWEEP (2026-12-21T20:32:29.8131605+01:00) ===
+GIT_HEAD=5bdfe738f29dc4be69d295bd58f4ab120a8a7b8b
+GIT_WRITE_TREE=bf829cc998acb84c44f1035a33a37973c2468a64
+GIT_STATUS_SHORT=
+SUITES=36
+
+== Running 36 units in 8 buckets (jobs=8, balanced(max=24), est 75.5s) ==
+ok      B04  (6 files, 51 cases, 233.1s est  75.5s)  [tests/unit/ranking/rating_service_test.gd, tests/unit/ui/ledger_charts_and_biography_v2_test.gd, tests/unit/ui/ui_world_sect_and_social_test.gd (+3 more)]
+ok      B07  (1 file, 3 cases, 307.5s est  48.5s)  [tests/integration/session/observer_speed_invariance_test.gd]
+ok      B03  (6 files, 92 cases, 308.4s est  75.5s)  [tests/unit/ranking/rating_season_batch_test.gd, tests/unit/ui/grand_sim_v2_end_to_end_ui_test.gd, tests/unit/ui/ui_rankings_window_test.gd (+3 more)]
+FAILED  B08  (1 file, 11 cases, 312.3s est  48.5s, exit=100, 0 err | 1 fail)  [tests/integration/world/world_core_s2_parity_test.gd]
+          res://tests/integration/world/world_core_s2_parity_test.gd > test_cycle10_save_pruning_and_cast_sect_ledger FAILED 17ms
+          rank demotion records sect_defect with demoted: detail: expected true	at 'assert_true' in res://tests/framework/dao_test_suite.gd:234
+        	at 'test_cycle10_save_pruning_and_cast_sect_ledger' in res://tests/integration/world/world_core_s2_parity_test.gd:882
+        Statistics: 11 test cases | 0 errors | 1 failures | 0 flaky | 0 skipped | 0 orphans | FAILED 3min 27s 277ms
+        Overall Summary: 11 test cases | 0 errors | 1 failures | 0 flaky | 0 skipped | 0 orphans |
+        WARNING: 17 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+        ERROR: 6 resources still in use at exit (run with --verbose for details).
+ok      B01  (6 files, 78 cases, 312.9s est  75.5s)  [tests/unit/grand_sim/test_cycle11_opus_92_gates.gd, tests/unit/ui/character_finder_window_test.gd, tests/unit/ui/test_cycle4_ui_polish.gd (+3 more)]
+FAILED  B05  (5 files, 54 cases, 345.3s est  63.5s, exit=100, 0 err | 2 fail)  [tests/unit/session/grand_sim_query_and_autopause_test.gd, tests/unit/ui/map_lenses_v2_test.gd, tests/unit/world/dynamic_ages_great_powers_ruins_test.gd (+2 more)]
+          res://tests/unit/session/grand_sim_query_and_autopause_test.gd > test_find_characters_5k_latency_presets_fold_search_pagination_and_isolation FAILED 1s 531ms
+          find_characters cold latency must be < 8 ms (got 17.699 ms): expected true	at 'assert_true' in res://tests/framework/dao_test_suite.gd:234
+        	at 'test_find_characters_5k_latency_presets_fold_search_pagination_and_isolation' in res://tests/unit/session/grand_sim_query_and_autopause_test.gd:417  diacritic-insensitive search stays < 8 ms (got 11.536 ms): expected true	at 'assert_true' in res://tests/framework/dao_test_suite.gd:234
+        	at 'test_find_characters_5k_latency_presets_fold_search_pagination_and_isolation' in res://tests/unit/session/grand_sim_query_and_autopause_test.gd:467
+        Statistics: 1 test cases | 0 errors | 2 failures | 0 flaky | 0 skipped | 0 orphans | FAILED 6s 445ms
+        Statistics: 8 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 58s 414ms
+        Statistics: 27 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 52s 210ms
+        Statistics: 7 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 11s 353ms
+        Statistics: 11 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 1min 12s 927ms
+        Overall Summary: 54 test cases | 0 errors | 2 failures | 0 flaky | 0 skipped | 0 orphans |
+        WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+        ERROR: 6 resources still in use at exit (run with --verbose for details).
+        hint: re-run isolated with: python -I tools/run-tests-balanced.py --isolate tests/unit/session/grand_sim_query_and_autopause_test.gd
+FAILED  B06  (5 files, 9 cases, 354.2s est  63.5s, exit=3221225477, no summary)  [tests/unit/session/observer_autopause_and_rollback_test.gd, tests/unit/ui/observer_shortcuts_and_layout_test.gd, tests/unit/world/evergreen_cycles_and_emergent_sects_test.gd (+2 more)]
+        WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready().
+        WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready().
+        Statistics: 9 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 2min 17s 430ms
+        WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready().
+        ERROR: Couldn't find the given section "player" and key "reduced_motion", and no default was given.
+        ERROR: Couldn't find the given section "player" and key "reduced_motion", and no default was given.
+        hint: re-run isolated with: python -I tools/run-tests-balanced.py --isolate tests/unit/session/observer_autopause_and_rollback_test.gd tests/unit/ui/observer_shortcuts_and_layout_test.gd tests/unit/world/evergreen_cycles_and_emergent_sects_test.gd tests/unit/world/prose_composer_test.gd tests/unit/world/world_chronicle_and_ascension_checks_test.gd
+ok      B02  (6 files, 82 cases, 564.1s est  75.5s)  [tests/unit/narrative/narrative_chronicle_and_wiki_test.gd, tests/unit/ui/god_mode_v2_ui_contract_test.gd, tests/unit/ui/ui_fight_autopsy_and_war_room_test.gd (+3 more)]
+   saved 7 failing suite(s) to reports/.last-failures.txt (re-run with --failed-only)
+== FAIL: 380 cases across 36 units in 8 buckets (jobs=8) | wall 564.1s | serial-sum 2737.8s | speedup 4.85x | slowest B02 564.1s (tests/unit/narrative/narrative_chronicle_and_wiki_test.gd (+5 more)) | 3/8 buckets failed (0 err, 3 fail) ==
+
+EXIT_GDUNIT4=1
+WALL_S=565.5
