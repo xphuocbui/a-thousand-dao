@@ -79,6 +79,12 @@
     "chart_axis_ht": {
       "name": "DT (R)"
     },
+    "chart_axis_pop_low": {
+      "name": "Pop / QR / Fnd (L)"
+    },
+    "chart_axis_pop_high": {
+      "name": "CF / NS / DT (R)"
+    },
     "chart_mode_sects": {
       "name": "Great Power Sects"
     },
@@ -218,7 +224,7 @@
       "name": "{prog}/{dur} seasons"
     },
     "bio_meddle_btn": {
-      "name": "Meddle"
+      "name": "Intervene"
     },
     "bio_meddle_tip": {
       "name": "Open Thiên Đạo intervention drawer targeted on {name}."

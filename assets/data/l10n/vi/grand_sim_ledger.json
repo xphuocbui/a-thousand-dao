@@ -79,6 +79,12 @@
     "chart_axis_ht": {
       "name": "HT (P)"
     },
+    "chart_axis_pop_low": {
+      "name": "Dân / LK / TC (T)"
+    },
+    "chart_axis_pop_high": {
+      "name": "KĐ / NA / HT (P)"
+    },
     "chart_mode_sects": {
       "name": "Đại Tông & Cương Thổ"
     },

@@ -604,7 +604,7 @@ static func find_characters(
 		has_dirty_age_r = false
 	var pslot_r: Dictionary = s.db.person_slots_view() if has_dirty_age_r else {}
 	var is_vi_fc: bool = locale_code.begins_with("vi")
-	var loose_label: String = _l10n_t(provider, "ui.sect.loose", "Tán Tu" if is_vi_fc else "Loose")
+	var loose_label: String = _l10n_t(provider, "ui.sect.loose", "Tán Tu" if is_vi_fc else "Rogue Cultivator")
 	var short_bank: Dictionary = {
 		"families": _ARC_FAMILY_LABELS["vi" if is_vi_fc else "en"],
 		"milestones": _MILESTONE_LABELS["vi" if is_vi_fc else "en"],
@@ -1790,8 +1790,19 @@ static func character_biography_v2(
 			return sa > sb
 		return int(a["idx"]) > int(b["idx"])
 	)
-	var mem_cap: int = mini(mem_tuples.size(), 16)
-	for i in mem_cap:
+	var mem_cap: int = 16
+	var mem_dedupe_ctx: Dictionary = {
+		"max_coda_repeat": 1,
+		"max_core_repeat": 1,
+		"max_inflect_repeat": 1,
+		"max_open_repeat": 1,
+		"max_cause_repeat": 1,
+	}
+	var seen_mem_texts: Dictionary = {}
+	var seen_mem_cores: Dictionary = {}
+	for i in mem_tuples.size():
+		if memories_out.size() >= mem_cap:
+			break
 		var mt: Dictionary = mem_tuples[i]
 		var md: Dictionary = mt["raw"] as Dictionary
 		var m_yr: int = int(mt["yr"])
@@ -1803,7 +1814,20 @@ static func character_biography_v2(
 		slots["actor"] = actor_name
 		slots["mem_kind"] = m_kind
 		slots["kind"] = m_kind
-		slots["realm_index"] = realm_idx
+		# Only pass historical realm when explicitly recorded on the memory entry (or intrinsic to
+		# Deity Transformation ascension/fall); set empty `"realm"` otherwise so `ProseComposer`
+		# does NOT leak the character's current realm onto older historical memories.
+		if md.has("realm_index") and md.get("realm_index") != null:
+			slots["realm_index"] = int(md.get("realm_index", 0))
+		elif m_params.has("realm_index") and m_params.get("realm_index") != null:
+			slots["realm_index"] = int(m_params.get("realm_index", 0))
+		elif m_params.has("realm") and str(m_params.get("realm", "")).strip_edges() != "":
+			slots["realm"] = m_params.get("realm")
+		elif m_kind == "ht_ascended" or m_kind == "ht_fallen":
+			slots["realm_index"] = 4
+		else:
+			slots.erase("realm_index")
+			slots["realm"] = ""
 		if not slots.has("target"):
 			for cand_k in ["other_name", "other", "other_id", "partner_name", "partner", "partner_id", "target_id"]:
 				if not slots.has(cand_k):
@@ -1840,9 +1864,39 @@ static func character_biography_v2(
 			if sects_tbl.get(sc_r) is Dictionary:
 				slots["sect"] = str((sects_tbl[sc_r] as Dictionary).get("name", sc_r))
 		var mem_eid: String = "mem:%s:%d:%d:%s:%s" % [clean_pid, m_yr, m_s, m_kind, m_ref]
-		var text_str: String = ProseComposer.compose_for_locale(provider, "memory_entry", slots, mem_eid, loc_override)
+		var mem_meta: Dictionary = ProseComposer.compose_debug_indices(
+			provider, "memory_entry", slots, mem_eid, loc_override, mem_dedupe_ctx
+		)
+		var text_str: String = str(mem_meta.get("text", ""))
 		if text_str.is_empty():
 			text_str = "%s — %s" % [actor_name, m_kind.replace("_", " ").capitalize()]
+		# Deduplicate any memory row with an identical rendered text or identical rendered core text
+		# within the same character's Biography v2 panel.
+		var core_sig_raw: String = str(mem_meta.get("core_tpl", "")).strip_edges()
+		var core_sig: String = ""
+		if not core_sig_raw.is_empty():
+			core_sig = (
+				core_sig_raw
+				.replace("{actor}", actor_name)
+				.replace("{target}", str(slots.get("target", "")))
+				.replace("{place}", str(slots.get("place", "")))
+				.replace("{sect}", str(slots.get("sect", "")))
+				.replace("{other_sect}", str(slots.get("other_sect", "")))
+				.replace("{item}", str(slots.get("item", "")))
+				.replace("{lineage}", str(slots.get("lineage", "")))
+				.replace("{title}", str(slots.get("title", "")))
+				.replace("{era}", str(slots.get("era", "")))
+				.strip_edges()
+				.to_lower()
+			)
+		var norm_txt_key: String = text_str.strip_edges().to_lower()
+		if seen_mem_texts.has(norm_txt_key):
+			continue
+		if core_sig != "" and seen_mem_cores.has(core_sig):
+			continue
+		seen_mem_texts[norm_txt_key] = true
+		if core_sig != "":
+			seen_mem_cores[core_sig] = true
 		var s_lbl: String = _SEASON_LABELS_VI[m_s] if is_vi else _SEASON_LABELS_EN[m_s]
 		memories_out.append({
 			"yr": m_yr,

@@ -54,13 +54,13 @@
       "name": "Live Dramas",
       "short_name": "Dramas",
       "desc": "Hotspot rings on active emergent dramas, active sect war fronts, and personal ambitions across the continent.",
-      "legend": "Cinnabar rings mark emergent dramas; amber marks duel hotspots; crimson marks war fronts; azure marks ambitions."
+      "legend": "Amethyst rings mark emergent dramas; amber marks duel hotspots; crimson marks war fronts; azure marks ambitions."
     },
     "lens_titans_relics": {
       "name": "Titans & Relics",
       "short_name": "Titans",
       "desc": "Prominent beacons marking living Deity Transformation and Nascent Soul titans alongside legendary relics and map lures.",
-      "legend": "Gold beacons mark Deity Transformation titans; amethyst marks Nascent Soul; jade marks legendary relics and lures."
+      "legend": "Vermilion beacons mark Deity Transformation titans; amethyst marks Nascent Soul; gold marks legendary relics; teal marks relic lures."
     },
     "lens_terrain": {
       "name": "Terrain",

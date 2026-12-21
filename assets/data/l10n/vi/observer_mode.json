@@ -300,7 +300,7 @@
       "text": "Liên minh: {a} hợp lực chống lại {b} (Đại Chiến Liên Minh)"
     },
     "seed_prev_rise_of_new_dynasty": {
-      "text": "Tạo tổ sư mới tại {place}, khai sơn lập phái & chúc phúc huyết mạch"
+      "text": "Châu đích: {place} · Lập tổ sư, tông môn mới & chúc phúc huyết mạch"
     },
     "seed_prev_shatter_the_hegemon": {
       "text": "Không thể hoàn tác: Phá diệt {sect} thành phế tích vĩnh viễn"
@@ -452,8 +452,8 @@
       "name": "Vị Trí Thả Bảo"
     },
     "god_btn_pick_tile_map": {
-      "name": "Chọn Ô Thả Trên Bản Đồ",
-      "tip": "Nhấp vào một địa điểm trên bản đồ để thả mồi Cổ Bảo vô chủ."
+      "name": "Chọn Châu Đích trên Bản Đồ",
+      "tip": "Nhấp vào một châu quận trên bản đồ để thả mồi Cổ Bảo vô chủ."
     },
     "god_btn_drop_relic": {
       "name": "Thả Mồi Cổ Bảo",

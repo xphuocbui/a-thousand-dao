@@ -274,7 +274,7 @@
       "text": "Đang hoàn tất mùa hiện tại..."
     },
     "mortal_watch_locked_tip": {
-      "text": "Theo dõi danh sách chỉ khả dụng trong chế độ Quan Sát hoặc Thiên Đạo."
+      "text": "Danh sách theo dõi chỉ khả dụng trong chế độ Quan Sát hoặc Thiên Đạo."
     },
     "momentum_reason_tip_fmt": {
       "text": "Đà thăng tiến: {reason}"
@@ -283,7 +283,7 @@
       "text": "Thiên kiêu {realm} trẻ tuổi"
     },
     "momentum_reason_score_fmt": {
-      "text": "Đà tăng tiến +{score}"
+      "text": "Đà thăng tiến +{score}"
     }
   }
 }

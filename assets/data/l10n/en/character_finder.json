@@ -76,7 +76,7 @@
       "text": "All Sects"
     },
     "sect_filter_loose": {
-      "text": "Loose Cultivators"
+      "text": "Rogue Cultivators"
     },
     "sect_filter_a11y": {
       "text": "Filter by sect affiliation"
@@ -157,7 +157,7 @@
       "text": "Free Agents / Unmarried"
     },
     "preset_free_agents_tip": {
-      "text": "Unaffiliated loose cultivators and eligible unmarried cultivators"
+      "text": "Unaffiliated rogue cultivators and eligible unmarried cultivators"
     },
     "match_range": {
       "text": "{from}–{to} of {total}"
@@ -187,7 +187,7 @@
       "text": "Actions"
     },
     "loose_sect": {
-      "text": "Loose"
+      "text": "Rogue Cultivator"
     },
     "fallen_tag": {
       "text": "Fallen"

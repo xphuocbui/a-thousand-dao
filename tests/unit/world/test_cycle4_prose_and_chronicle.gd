@@ -1923,3 +1923,237 @@ func test_c7c_canonical_qi_refining_upgraded_duel_artifact_and_pre_y1200_spouse_
 	var rel_rm: Dictionary = _Soak._audit_biography_relationship_integrity(s.db, bio_rm_en, "p_remar")
 	assert_eq(int(rel_rm["overlapping_marriage_violations"]), 0, "remarriage bio has 0 overlapping_marriage_violations")
 	assert_eq(int(rel_rm["unexplained_remarriage_violations"]), 0, "remarriage bio has 0 unexplained_remarriage_violations")
+
+
+# ---------------------------------------------------------------------------
+# Cycle 8 — @helium-prose Verification Suite (All 7 Audit Fixes)
+# ---------------------------------------------------------------------------
+
+
+func test_c8_biography_v2_memories_zero_realm_leak_deduped_and_zero_repeats() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.db.put("places", {"id": "l_1", "name": "Thanh Hà Trấn"})
+	s.db.put("people", {"id": "p_tgt_1", "name": "Lệ Phi Vũ", "alive": true, "realm_index": 1})
+	s.db.put("people", {"id": "p_tgt_2", "name": "Trần Mặc Vân", "alive": true, "realm_index": 1})
+	# Character is currently Core Formation (realm_index = 2), but holds 6 old duel_win memories
+	# WITHOUT explicit realm_index on them — must NOT leak "Core Formation" or repeat "buoyed by confidence"!
+	var mems: Array = []
+	for i in 6:
+		mems.append({
+			"yr": 1240 + i * 5,
+			"s": i % 4,
+			"kind": "duel_win",
+			"ref_id": "p_tgt_1" if (i % 2 == 0) else "p_tgt_2",
+			"params": {},
+		})
+	# Add one memory WITH explicit realm_index = 1 (Foundation Establishment) to confirm explicit realms work.
+	mems.append({
+		"yr": 1293,
+		"s": 1,
+		"kind": "realm_breakthrough",
+		"ref_id": "l_1",
+		"realm_index": 1,
+		"params": {},
+	})
+	# Duplicate identical memory entry (same kind + target) to confirm dedupe skips duplicates cleanly.
+	mems.append({"yr": 1240, "s": 0, "kind": "duel_win", "ref_id": "p_tgt_1", "params": {}})
+	s.db.put("people", {
+		"id": "p_hero_c8",
+		"name": "Hàn Lập",
+		"alive": true,
+		"realm_index": 2,
+		"stage": 1,
+		"location_id": "l_1",
+		"memories": mems,
+	})
+
+	var bio_en: Dictionary = QueryGrandSim.character_biography_v2(s, "p_hero_c8", {"loc": loc_en, "locale": "en"})
+	var bio_vi: Dictionary = QueryGrandSim.character_biography_v2(s, "p_hero_c8", {"loc": loc_vi, "locale": "vi"})
+	var en_mems: Array = Array(bio_en.get("memories", []))
+	var vi_mems: Array = Array(bio_vi.get("memories", []))
+	assert_true(en_mems.size() >= 6, "retained distinct memories in Biography v2 EN (got %d)" % en_mems.size())
+	assert_eq(en_mems.size(), vi_mems.size(), "EN/VI Biography v2 memory count parity")
+
+	var seen_en_txt := {}
+	var buoyed_hits: int = 0
+	var core_form_leaks: int = 0
+	var seen_vi_txt := {}
+	var chang_quen_hits: int = 0
+	for m_e in en_mems:
+		var t_e: String = str((m_e as Dictionary).get("text", ""))
+		var low_e: String = t_e.to_lower()
+		assert_false(seen_en_txt.has(low_e), "no duplicate memory text in Biography v2 EN: %s" % t_e)
+		seen_en_txt[low_e] = true
+		if low_e.contains("buoyed by confidence"):
+			buoyed_hits += 1
+		if low_e.contains("core formation"):
+			core_form_leaks += 1
+	for m_v in vi_mems:
+		var t_v: String = str((m_v as Dictionary).get("text", ""))
+		var low_v: String = t_v.to_lower()
+		assert_false(seen_vi_txt.has(low_v), "no duplicate memory text in Biography v2 VI: %s" % t_v)
+		seen_vi_txt[low_v] = true
+		if low_v.contains("chẳng quên ánh nhìn"):
+			chang_quen_hits += 1
+	assert_eq(core_form_leaks, 0, "old memories MUST NOT leak current Core Formation realm")
+	assert_true(buoyed_hits <= 1, "'buoyed by confidence' must appear <= 1 time (got %d)" % buoyed_hits)
+	assert_true(chang_quen_hits <= 1, "'chẳng quên ánh nhìn' must appear <= 1 time (got %d)" % chang_quen_hits)
+
+
+func test_c8_zero_cac_nguoi_zero_double_through_zero_double_locative_zero_chained_dash_ing() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var en_rec: Dictionary = loc_en.load_overlay_document("prose_composer", "en")["records"] as Dictionary
+	var vi_rec: Dictionary = loc_vi.load_overlay_document("prose_composer", "vi")["records"] as Dictionary
+
+	# 1. JSON bank direct checks.
+	var en_raw: String = JSON.stringify(en_rec).to_lower()
+	var vi_raw: String = JSON.stringify(vi_rec).to_lower()
+	assert_false(vi_raw.contains("các người"), "vi/prose_composer.json has ZERO 'Các người'")
+	assert_false(vi_raw.contains("quanh vùng nơi"), "vi/prose_composer.json has ZERO 'quanh vùng nơi'")
+	assert_false(en_raw.contains("through the valley,"), "en frame_banks[5].parts[2] replaced 'through the valley,'")
+	assert_false(en_raw.contains("punching above modest qi refining standing"), "missing article 'a' restored")
+	assert_eq(en_rec["lineage_blood_formats"], ["House of {surname}", "House of {surname}", "House of {surname}", "House of {surname}"], "EN blood lineage format unified to 'House of {surname}'")
+	assert_eq((en_rec["frame_banks"][0]["parts"][0] as Array).size(), (vi_rec["frame_banks"][0]["parts"][0] as Array).size(), "frame_banks[0].parts[0] EN/VI parity")
+	assert_false((vi_rec["frame_banks"][0]["parts"][0] as Array).has("Các"), "zero bare 'Các' in VI witness frame bank")
+	assert_false((vi_rec["frame_banks"][0]["parts"][1] as Array).has("người canh gác"), "VI witness noun replaced 'người canh gác' with 'tuần thủ'")
+	assert_eq((en_rec["art_prefixes"] as Array).size(), 24, "art_prefixes expanded to 24")
+	assert_eq((en_rec["relic_cores"] as Array).size(), 24, "relic_cores expanded to 24")
+	assert_eq((en_rec["art_prefixes"] as Array).size(), (vi_rec["art_prefixes"] as Array).size(), "art_prefixes EN/VI parity")
+	assert_eq((en_rec["relic_cores"] as Array).size(), (vi_rec["relic_cores"] as Array).size(), "relic_cores EN/VI parity")
+
+	# 2. Grammar & context gating sweep across 400 composed events with 100% EN<->VI index parity!
+	var actors := ["Hàn Lập", "Mạc Vũ Hiên", "Tô Hàn Nguyệt", "Dương Tuân", "Sử Hoành Dực", "Vũ Văn Nhã"]
+	var targets := ["Lệ Phi Vũ", "Tuyên Tố Hàn", "Kim Ngọc Khê", "Dụ Tĩnh Lưu"]
+	var sects := ["Thiên Xu Tông", "Lạc Hà Tông", "Huyền Minh Tông"]
+	var places := ["Thanh Hà Trấn", "Tuyến Thiên Hạp", "Nam Phố Đường", "Cổ Chiến Trường"]
+	var cids := ["coloc_duel", "artifact_chronicle", "war_declared", "war_ended", "milestone_outcome", "memory_entry", "ruin_formed", "sect_shattered", "arc_climax", "lineage_founded"]
+	for i in 400:
+		var cid: String = cids[i % cids.size()]
+		var sl := {
+			"actor": actors[i % actors.size()],
+			"target": targets[i % targets.size()],
+			"sect": sects[i % sects.size()],
+			"other_sect": sects[(i + 1) % sects.size()],
+			"place": places[i % places.size()],
+			"item": "Tĩnh Thủy Đạo Y",
+			"realm_index": i % 5,
+			"kind": "ruin_pilgrimage" if cid == "milestone_outcome" else ("blood" if cid == "lineage_founded" else "default"),
+			"outcome": "ruin_pilgrimage" if cid == "milestone_outcome" else ("looted" if cid == "artifact_chronicle" else ("upset" if (cid == "coloc_duel" and i % 3 == 0) else ("lethal" if cid == "coloc_duel" else "truce"))),
+			"mem_kind": "widowed" if cid == "memory_entry" else "",
+			"lineage_parts": {"founder": actors[i % actors.size()], "kind": "blood", "style": i % 4},
+		}
+		var eid: String = "c8_sweep_%04d" % i
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, cid, sl, eid, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, cid, sl, eid, "vi")
+		assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "C8 EN/VI echo_try parity on %s" % eid)
+		var en_s: String = str(en_m.get("text", ""))
+		var vi_s: String = str(vi_m.get("text", ""))
+		var en_l: String = en_s.to_lower()
+		var vi_l: String = vi_s.to_lower()
+		assert_false(_Soak._has_en_double_through(en_s), "zero double 'through ... through': %s" % en_s)
+		assert_false(_Soak._has_en_chained_dash_participles(en_s), "zero chained '— -ing, -ing': %s" % en_s)
+		assert_false(_Soak._has_vi_cac_nguoi(vi_s), "zero rude VI 'Các người': %s" % vi_s)
+		assert_false(_Soak._has_vi_double_locative(vi_s), "zero VI double locative 'quanh vùng nơi': %s" % vi_s)
+		if cid == "artifact_chronicle":
+			assert_false(en_l.contains("healing pills"), "looted item never triggers healing-pill prices: %s" % en_s)
+			assert_false(en_l.contains("scorched earth"), "looted item never triggers scorched earth: %s" % en_s)
+		if cid == "war_ended" or (cid == "coloc_duel" and sl["outcome"] == "upset"):
+			assert_false(en_l.contains("scorched earth"), "non-war concession/upset never triggers scorched earth: %s" % en_s)
+		if cid == "war_declared":
+			assert_false(en_l.contains("cautious counsel of seniors"), "macro war never triggers cautious counsel of seniors: %s" % en_s)
+		if cid == "milestone_outcome" and sl["kind"] == "ruin_pilgrimage":
+			assert_false(en_l.contains("among the elders of"), "ruin delve never triggers 'among the elders of': %s" % en_s)
+		if cid == "memory_entry" and sl["mem_kind"] == "widowed":
+			assert_false(en_l.contains("etching a grave warning"), "widowed never gets 'etching a grave warning': %s" % en_s)
+
+	# 3. Widened echo stem detector catches 'unforgiving...unforgiving' and 'scars...scarred' > 6 words apart.
+	assert_true(ProseComposer.has_word_echo("An unforgiving duel shattered pride across the stone arena, leaving an unforgiving chill."), "catches unforgiving echo across sentence")
+	assert_true(ProseComposer.has_word_echo("Old scars lingered along the valley floor where lightning scarred the stone wall."), "catches scars/scarred echo across sentence")
+
+	# 4. Soak lint helpers unit assertions.
+	assert_true(_Soak._has_en_double_through("Near dawn through the valley, smoke rolled through broken gates."), "soak lint detects double through")
+	assert_false(_Soak._has_en_double_through("Near dawn across the valley, smoke rolled through broken gates."), "soak lint passes single through")
+	assert_true(_Soak._has_en_chained_dash_participles("He claimed the robe — balancing ambition with care, raising the price of pills."), "soak lint detects chained dash -ing, -ing")
+	assert_false(_Soak._has_en_chained_dash_participles("Balancing ambition with care, he claimed the robe — raising the price of pills."), "soak lint passes non-chained dash participle")
+	assert_true(_Soak._has_vi_cac_nguoi("Các người canh gác ghi nhận việc đó."), "soak lint detects VI 'Các người'")
+	assert_true(_Soak._has_vi_double_locative("Đoạt bảo vật quanh vùng nơi Tuyến Thiên Hạp."), "soak lint detects VI 'quanh vùng nơi'")
+
+
+func test_c8_paired_macro_headline_merging_and_h_stem_ge_090() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1400
+	s.season = 3
+	s.db.put("places", {"id": "l_1", "name": "Thanh Hà Trấn"})
+	s.db.put("sects", {"id": "s_tv", "name": "Thúy Vi Tông", "kind": "great"})
+	s.db.put("sects", {"id": "s_dn", "name": "Đông Nguyệt Sơn Trang", "kind": "great"})
+	s.db.put("people", {"id": "p_vv", "name": "Vũ Văn Nhã", "alive": true, "realm_index": 3, "sect_id": "s_tv"})
+
+	# Emit all 4 paired duplicate event patterns in the exact same year/season:
+	# Pair 1: sect_shattered + ruin_formed (Thúy Vi Tông, Y1388 Autumn)
+	s.db.log_event(1388, 2, "great_power_shift", "", [], ["l_1"], ["s_tv"], {"news": true, "kind": "sect_shattered", "sect_id": "s_tv", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "sect_shattered", "sect_id": "s_tv"}}})
+	s.db.log_event(1388, 2, "ruin_formed", "", [], ["l_1"], ["s_tv"], {"news": true, "sect_id": "s_tv", "place_id": "l_1", "prose": {"comp_id": "ruin_formed", "slots": {"kind": "fallen_great_sect", "sect_id": "s_tv", "place_id": "l_1"}}})
+	# Pair 2: top6_enter + sect_promoted (Đông Nguyệt Sơn Trang, Y1353 Spring)
+	s.db.log_event(1353, 0, "great_power_shift", "", [], [], ["s_dn"], {"news": true, "kind": "top6_enter", "sect_id": "s_dn", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "top6_enter", "sect_id": "s_dn"}}})
+	s.db.log_event(1353, 0, "great_power_shift", "", [], [], ["s_dn"], {"news": true, "kind": "sect_promoted", "sect_id": "s_dn", "prose": {"comp_id": "great_power_shift", "slots": {"kind": "sect_promoted", "sect_id": "s_dn"}}})
+	# Pair 3: lineage_founded + milestone_outcome(founded_clan) (Vũ Văn Nhã, Y1400 Spring)
+	s.db.log_event(1400, 0, "lineage_founded", "", ["p_vv"], ["l_1"], ["s_tv"], {"news": true, "prose": {"comp_id": "lineage_founded", "slots": {"actor_id": "p_vv", "kind": "blood", "lineage_parts": {"founder": "Vũ Văn Nhã", "kind": "blood", "style": 1}}}})
+	s.db.log_event(1400, 0, "milestone_outcome", "", ["p_vv"], ["l_1"], ["s_tv"], {"news": true, "outcome": "founded_clan", "prose": {"comp_id": "milestone_outcome", "slots": {"actor_id": "p_vv", "outcome": "founded_clan", "kind": "found_branch_clan", "lineage_parts": {"founder": "Vũ Văn Nhã", "kind": "blood", "style": 1}}}})
+
+	var hl_en: Dictionary = QueryChronicle.world_headlines(s, {"limit": 50, "year_min": 1350, "year_max": 1400, "loc": loc_en, "locale": "en"})
+	var items_en: Array = Array(hl_en.get("items", []))
+	assert_eq(items_en.size(), 3, "3 paired macro occurrences MUST merge down to 3 unique headlines (got %d)" % items_en.size())
+	var dup_chk: Dictionary = _Soak._audit_duplicate_paired_top50(items_en)
+	assert_eq(int(dup_chk["count"]), 0, "soak duplicate_paired checker reports 0 duplicates")
+
+	# Verify H_stem >= 0.90 in BOTH EN and VI on 600-event mixed corpus!
+	var actors := ["Hàn Lập", "Mạc Vũ Hiên", "Tô Hàn Nguyệt", "Lâm Thanh Hư", "Diệp Cô Thành", "Thẩm Uyên"]
+	var targets := ["Lệ Phi Vũ", "Công Tôn Nga", "Bạch Diệc Phong", "Trần Mặc Vân", "Ôn Độc Tâm", "Kỷ Vân Hạc"]
+	var sects := ["Thiên Xu Tông", "Lạc Hà Tông", "Huyền Minh Tông", "Xích Diễm Môn", "Băng Tâm Cung", "Sương Tùng Các"]
+	var places := ["Thanh Hà Trấn", "Cổ Chiến Trường", "Vân Tiêu Phong", "Ngọc Tuyền Cốc", "Hắc Phong Hạp", "Linh Vụ Sơn"]
+	var mix_cids := ["coloc_duel", "coloc_bond", "coloc_betrayal", "arc_stage", "milestone_outcome", "memory_entry", "war_declared", "war_ended", "ruin_formed", "great_power_shift", "sect_schism", "sect_succession"]
+	var en_lines: Array = []
+	var vi_lines: Array = []
+	var en_masked: Array = []
+	var vi_masked: Array = []
+	for j in 600:
+		var cid2: String = mix_cids[j % mix_cids.size()]
+		var eid2: String = "c8_hstem_%04d" % j
+		var sl2 := {
+			"actor": actors[j % actors.size()],
+			"target": targets[(j + 1) % targets.size()],
+			"sect": sects[j % sects.size()],
+			"other_sect": sects[(j + 2) % sects.size()],
+			"place": places[j % places.size()],
+			"outcome": "seclusion_insight" if cid2 == "milestone_outcome" else ("victory" if (j % 2 == 0) else "lethal"),
+			"kind": "default",
+		}
+		var e2: String = ProseComposer.compose_for_locale(loc_en, cid2, sl2, eid2, "en")
+		var v2: String = ProseComposer.compose_for_locale(loc_vi, cid2, sl2, eid2, "vi")
+		en_lines.append(e2)
+		vi_lines.append(v2)
+		en_masked.append(ProseComposer.mask_proper_names(e2, sl2, loc_en, "en"))
+		vi_masked.append(ProseComposer.mask_proper_names(v2, sl2, loc_vi, "vi"))
+	var st_en: Dictionary = _Soak._measure_prose_corpus(en_lines, en_masked)
+	var st_vi: Dictionary = _Soak._measure_prose_corpus(vi_lines, vi_masked)
+	print("[C8] 600-ev mixed corpus: EN H_stem=%.4f (uniq=%d) | VI H_stem=%.4f (uniq=%d)" % [
+		float(st_en["h_stem"]), int(st_en["unique_stems"]), float(st_vi["h_stem"]), int(st_vi["unique_stems"])
+	])
+	assert_true(float(st_en["h_stem"]) >= 0.900, "C8 EN H_stem must be >= 0.900 (got %.4f)" % float(st_en["h_stem"]))
+	assert_true(float(st_vi["h_stem"]) >= 0.900, "C8 VI H_stem must be >= 0.900 (got %.4f)" % float(st_vi["h_stem"]))

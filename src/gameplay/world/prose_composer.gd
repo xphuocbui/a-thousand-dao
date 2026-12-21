@@ -53,32 +53,38 @@ const _RAW_ID_PREFIXES := [
 const _CANON_ART_PREFIXES := [
 	"azure", "crimson", "jade", "void", "starfall", "cloud", "frost", "thunder",
 	"radiant", "obsidian", "gilded", "misty", "scarlet", "astral", "silent", "ninefold",
+	"amber", "celestial", "verdant", "cobalt", "sovereign", "moonlit", "saffron", "iron",
 ]
 
 const _CANON_ART_CORES := [
 	"lotus", "dragon", "phoenix", "crane", "tiger", "river", "mountain", "gale",
 	"moon", "sun", "pine", "plum", "willow", "wave", "peak", "spirit",
+	"orchid", "bamboo", "tortoise", "aurora", "tempest", "ember", "mirror", "dawn",
 ]
 
 const _CANON_ART_SUFFIXES := [
 	"sword scripture", "palm canon", "breath sutra", "dao mantra",
 	"soul method", "fist manual", "sabre form", "mind codex",
 	"step art", "seal verse", "finger technique", "qi treatise",
+	"spear classic", "blade scroll", "heart liturgy", "formation chart",
 ]
 
 const _CANON_RELIC_PREFIXES := [
 	"crimson", "azure", "starlight", "void", "frost", "thunder", "gilded", "moonlit",
 	"obsidian", "spirit", "cloud", "celestial", "verdant", "dusk", "dawn", "ancient",
+	"scarlet", "cobalt", "amber", "silvered", "sovereign", "radiant", "ebon", "mistborn",
 ]
 
 const _CANON_RELIC_CORES := [
 	"jade", "lotus", "phoenix", "dragon", "bronze", "crystal", "amber", "cinnabar",
 	"silver", "coral", "crane", "tortoise", "bamboo", "pearl", "inkstone", "silk",
+	"tiger", "plum", "pine", "moonstone", "obsidian", "orchid", "ivory", "jasper",
 ]
 
 const _CANON_RELIC_SUFFIXES := [
 	"mirror", "bell", "cauldron", "seal", "blade", "sword",
 	"pagoda", "banner", "orb", "flute", "brush", "lamp",
+	"fan", "gourd", "spear", "compass",
 ]
 
 const _SETBACK_OUTCOMES := {
@@ -159,17 +165,38 @@ const _NON_ALCHEMY_CRAFT_OPENING_INDICES := {
 	11: true,
 }
 
-## Somber coda indices assuming the actor died (wrong subject on widowed/bereavement) or martial carnage (Cycle 7 C7-C).
+## Somber coda indices assuming the actor died (wrong subject on widowed/bereavement) or martial carnage (Cycle 7 C7-C + Cycle 8).
 const _NON_MOURNING_SOMBER_CODA_INDICES := {
 	2: true,
 	3: true,
 	5: true,
+	8: true,
+	11: true,
 	13: true,
+	15: true,
 	18: true,
+	19: true,
 }
 
 const _NON_MOURNING_SOMBER_CODA_LEAD_INDICES := {
 	13: true,
+}
+
+## General opening indices referencing personal counsel that must not fire on impersonal macro/war events.
+const _PERSONAL_ONLY_GENERAL_OPENING_INDICES := {
+	5: true,
+}
+
+## Martial coda indices restricted off non-battle events (2 = "scorched earth", 3 = "healing-pill prices").
+const _SCORCHED_EARTH_MARTIAL_CODA_IDX: int = 2
+const _HEALING_PILL_MARTIAL_CODA_IDX: int = 3
+
+## Sect wrapper indices referring to sect elders, excluded on ruin delves / pilgrimages / seclusion beats.
+const _SECT_ELDERS_INLINE_INDICES := {
+	3: true,
+}
+const _SECT_ELDERS_LEAD_INDICES := {
+	4: true,
 }
 
 const _VIOLENT_COMP_IDS := {
@@ -259,6 +286,8 @@ const _IMPERSONAL_MACRO_COMP_IDS := {
 	"sect_schism": true,
 	"war_declared": true,
 	"war_ended": true,
+	"sect_war": true,
+	"sect_war_battle": true,
 }
 
 const _RUIN_CODA_ALLOWED_COMP_IDS := {
@@ -694,6 +723,12 @@ static func _commit_dedupe_selection(dedupe_ctx: Dictionary, res: Dictionary) ->
 			dedupe_ctx["inflect_counts"] = {}
 		var ic: Dictionary = dedupe_ctx["inflect_counts"] as Dictionary
 		ic[inf_k] = int(ic.get(inf_k, 0)) + 1
+	var cause_k: String = str(res.get("cause_dedupe_key", ""))
+	if cause_k != "" and g_tpl.contains("{cause}"):
+		if not (dedupe_ctx.get("cause_counts") is Dictionary):
+			dedupe_ctx["cause_counts"] = {}
+		var csc: Dictionary = dedupe_ctx["cause_counts"] as Dictionary
+		csc[cause_k] = int(csc.get(cause_k, 0)) + 1
 
 
 static func _compose_with_meta(
@@ -763,6 +798,9 @@ static func _compose_with_meta(
 		var hard_err: bool = (
 			_has_frame_word_echo(req_frame)
 			or _has_stacked_conjunction_or_dangling_opener(req_txt, req_frame, req_core, req_gram)
+			or _has_chained_dash_participles(req_txt)
+			or _has_double_through(req_txt)
+			or req_txt.to_lower().contains("quanh vùng nơi")
 		)
 		var soft_err: bool = has_word_echo(req_txt)
 		if not peer_records.is_empty():
@@ -776,6 +814,9 @@ static func _compose_with_meta(
 			if (
 				_has_frame_word_echo(peer_frame)
 				or _has_stacked_conjunction_or_dangling_opener(peer_txt, peer_frame, peer_core, peer_gram)
+				or _has_chained_dash_participles(peer_txt)
+				or _has_double_through(peer_txt)
+				or peer_txt.to_lower().contains("quanh vùng nơi")
 			):
 				hard_err = true
 			if has_word_echo(peer_txt):
@@ -869,9 +910,13 @@ static func _compose_single_try(
 		or str(tokens["outcome"]) in ["alchemy_grand_concoction", "grand_concoction", "cauldron_ruined", "alchemy_setback"]
 		or str(tokens["mem_kind"]) in ["alchemy_grand_concoction", "grand_concoction"]
 	)
+	# Strictly forbidden on impersonal macro/ruin/sect/era events (never "showing keen presence of mind" on a ruin/era/war!).
+	var is_impersonal_macro: bool = _IMPERSONAL_MACRO_COMP_IDS.has(cid) or (
+		cid == "sect_succession" and _normalize_succession_kind(str(tokens["kind"]), str(tokens["outcome"]), str(slots.get("actor", slots.get("actor_name", "")))) == "vacant"
+	)
 	var open_cat: String = "bond" if cat == "social" else ("general" if cat == "setback" else cat)
 	var open_pack: Dictionary = _merged_opening_pools_with_indices(
-		_dict(records.get("openings")), open_cat, cid, is_sky_or_peak_beat, is_violent_beat, is_alchemy_beat
+		_dict(records.get("openings")), open_cat, cid, is_sky_or_peak_beat, is_violent_beat, is_alchemy_beat, is_impersonal_macro
 	)
 	var open_pool: Array = open_pack["pool"] as Array
 	var open_orig_indices: Array[int] = open_pack["indices"] as Array[int]
@@ -887,15 +932,15 @@ static func _compose_single_try(
 		frame_str = open_str + ", "
 
 	# Dimension 2: Motive / Trait / Realm / Memory inflection clause.
-	# Strictly forbidden on impersonal macro/ruin/sect/era events (never "showing keen presence of mind" on a ruin/era/war!).
-	var is_impersonal_macro: bool = _IMPERSONAL_MACRO_COMP_IDS.has(cid) or (
-		cid == "sect_succession" and _normalize_succession_kind(str(tokens["kind"]), str(tokens["outcome"]), str(slots.get("actor", slots.get("actor_name", "")))) == "vacant"
-	)
 	var inflect_str: String = ""
 	var inflect_cap: String = ""
 	var inflect_dedupe_key: String = ""
+	var core_is_non_actor_succ: bool = (
+		cid == "sect_succession"
+		and not core_tpl.strip_edges().begins_with("{actor}")
+	)
 	if not is_impersonal_macro:
-		var inflect_pool: Array = _build_inflection_pool(records, tokens, cid)
+		var inflect_pool: Array = _build_inflection_pool(records, tokens, cid, core_is_non_actor_succ)
 		var inflect_orig_indices: Array[int] = []
 		for ii_init in inflect_pool.size():
 			inflect_orig_indices.append(ii_init)
@@ -935,6 +980,38 @@ static func _compose_single_try(
 		if not mourn_codas.is_empty():
 			coda_pool = mourn_codas
 			coda_orig_indices = mourn_coda_indices
+	# Context-gate martial codas ("scorched earth" off concessions/upsets/treaties/looted items;
+	# "healing-pill prices" and broken-stone/border-patrol/ward-stone codas off looted items & non-combat betrayal)
+	# identically across EN & VI.
+	if coda_pool_tag == "martial" and coda_pool.size() > 2:
+		var allow_scorched: bool = (
+			cid in ["war_declared", "sect_shattered", "ruin_formed"]
+			or (cid in ["coloc_duel", "duel_lethal"] and (bool(tokens["lethal"]) or str(tokens["outcome"]) == "lethal"))
+		)
+		var allow_pill_price: bool = (
+			cid in ["war_declared", "sect_shattered", "ruin_formed"]
+			or (cid in ["coloc_duel", "duel_lethal"] and (bool(tokens["lethal"]) or str(tokens["outcome"]) == "lethal"))
+		)
+		var allow_combat_aftermath: bool = (
+			cid != "artifact_chronicle"
+			and not (cid in ["coloc_betrayal", "betrayal"])
+		)
+		if not allow_scorched or not allow_pill_price or not allow_combat_aftermath:
+			var filt_m_codas: Array = []
+			var filt_m_indices: Array[int] = []
+			for mki in coda_pool.size():
+				var m_orig: int = coda_orig_indices[mki]
+				if m_orig == _SCORCHED_EARTH_MARTIAL_CODA_IDX and not allow_scorched:
+					continue
+				if m_orig == _HEALING_PILL_MARTIAL_CODA_IDX and not allow_pill_price:
+					continue
+				if (m_orig in [14, 20, 21, 32, 34]) and not allow_combat_aftermath:
+					continue
+				filt_m_codas.append(coda_pool[mki])
+				filt_m_indices.append(m_orig)
+			if not filt_m_codas.is_empty():
+				coda_pool = filt_m_codas
+				coda_orig_indices = filt_m_indices
 	# Block participle codas ("leaving ..." / "để lại ...") whenever the chosen opener, frame, core, or inflection
 	# already carries a participle clause in EITHER EN or VI, preserving 100% EN<->VI index parity (Cycle 5 C5-C + Cycle 6 Wave 6B).
 	var body_has_leaving: bool = (
@@ -945,7 +1022,7 @@ static func _compose_single_try(
 	)
 	if not body_has_leaving and not peer_records.is_empty():
 		var peer_open_pack: Dictionary = _merged_opening_pools_with_indices(
-			_dict(peer_records.get("openings")), open_cat, cid, is_sky_or_peak_beat, is_violent_beat, is_alchemy_beat
+			_dict(peer_records.get("openings")), open_cat, cid, is_sky_or_peak_beat, is_violent_beat, is_alchemy_beat, is_impersonal_macro
 		)
 		var peer_open_pool: Array = peer_open_pack["pool"] as Array
 		var peer_open_idx: Array[int] = peer_open_pack["indices"] as Array[int]
@@ -1057,9 +1134,11 @@ static func _compose_single_try(
 
 	# Dimension 5: Cause & Stakes phrase explaining WHY fights, betrayals, dramas, and wars happened!
 	# Strictly honors the max-1 location/sect invariant (never injects a second {place}/{sect}).
-	var cause_str: String = _resolve_cause_phrase(
-		records, cid, tokens, core_tpl, use_place_wrap, use_sect_wrap, seed_eid
+	var cause_pick: Dictionary = _resolve_cause_phrase_with_meta(
+		records, cid, tokens, core_tpl, use_place_wrap, use_sect_wrap, seed_eid, dedupe_ctx
 	)
+	var cause_str: String = str(cause_pick.get("text", ""))
+	var cause_dedupe_key: String = str(cause_pick.get("dedupe_key", ""))
 	var has_cause: bool = not cause_str.is_empty()
 	if cause_str.contains("{place}") and not use_place_wrap:
 		use_place_wrap = false
@@ -1088,8 +1167,37 @@ static func _compose_single_try(
 			loc_in_pool = filtered_loc_in
 	var loc_inline: String = _pick_str(loc_in_pool, seed_eid, cid, "loc_in") if use_place_wrap else ""
 	var loc_lead: String = _pick_str(_arr(loc_phrases.get("lead")), seed_eid, cid, "loc_ld") if use_place_wrap else ""
-	var sect_inline: String = _pick_str(_arr(sect_phrases.get("inline")), seed_eid, cid, "sec_in") if use_sect_wrap else ""
-	var sect_lead: String = _pick_str(_arr(sect_phrases.get("lead")), seed_eid, cid, "sec_ld") if use_sect_wrap else ""
+	var is_ruin_or_solo_delve: bool = (
+		cid in ["ruin_formed", "ruin_deepened"]
+		or (
+			cid in ["milestone_intent", "milestone_outcome", "milestone_complete"]
+			and (
+				str(tokens["kind"]) in ["ruin_pilgrimage", "pilgrimage_holy_peak", "holy_pilgrimage", "seclusion_trial", "seclusion_insight"]
+				or str(tokens["outcome"]) in ["ruin_pilgrimage", "pilgrimage_holy_peak", "holy_pilgrimage", "seclusion_insight", "enlightened"]
+			)
+		)
+		or (
+			cid == "memory_entry"
+			and str(tokens["mem_kind"]) in ["ruin_pilgrimage", "pilgrimage_holy_peak", "holy_pilgrimage", "seclusion_trial", "seclusion_insight", "enlightened", "pilgrimage_insight"]
+		)
+	)
+	var sect_in_pool: Array = _arr(sect_phrases.get("inline"))
+	var sect_ld_pool: Array = _arr(sect_phrases.get("lead"))
+	if is_ruin_or_solo_delve:
+		var filt_si: Array = []
+		for si_idx in sect_in_pool.size():
+			if not _SECT_ELDERS_INLINE_INDICES.has(si_idx):
+				filt_si.append(sect_in_pool[si_idx])
+		if not filt_si.is_empty():
+			sect_in_pool = filt_si
+		var filt_sl: Array = []
+		for sl_idx in sect_ld_pool.size():
+			if not _SECT_ELDERS_LEAD_INDICES.has(sl_idx):
+				filt_sl.append(sect_ld_pool[sl_idx])
+		if not filt_sl.is_empty():
+			sect_ld_pool = filt_sl
+	var sect_inline: String = _pick_str(sect_in_pool, seed_eid, cid, "sec_in") if use_sect_wrap else ""
+	var sect_lead: String = _pick_str(sect_ld_pool, seed_eid, cid, "sec_ld") if use_sect_wrap else ""
 
 	# Select sentence grammar strictly matching the active wrap (0 or 1 location/sect, NEVER 2).
 	var grammars: Dictionary = _dict(records.get("grammars"))
@@ -1206,6 +1314,7 @@ static func _compose_single_try(
 		"core_dedupe_key": core_dedupe_key,
 		"open_dedupe_key": open_dedupe_key,
 		"inflect_dedupe_key": inflect_dedupe_key,
+		"cause_dedupe_key": cause_dedupe_key,
 	}
 
 
@@ -1640,11 +1749,24 @@ static func _resolve_cause_phrase(
 	use_sect_wrap: bool,
 	eff_eid: String
 ) -> String:
+	return str(_resolve_cause_phrase_with_meta(records, cid, tokens, core_tpl, use_place_wrap, use_sect_wrap, eff_eid, {}).get("text", ""))
+
+
+static func _resolve_cause_phrase_with_meta(
+	records: Dictionary,
+	cid: String,
+	tokens: Dictionary,
+	core_tpl: String,
+	use_place_wrap: bool,
+	use_sect_wrap: bool,
+	eff_eid: String,
+	dedupe_ctx: Dictionary
+) -> Dictionary:
 	if not _CAUSE_ELIGIBLE_COMP_IDS.has(cid):
-		return ""
+		return {"text": "", "dedupe_key": ""}
 	var plain_bank: Dictionary = _dict(records.get("cause_phrases"))
 	if plain_bank.is_empty():
-		return ""
+		return {"text": "", "dedupe_key": ""}
 
 	var has_item: bool = not str(tokens["item"]).is_empty() and not core_tpl.contains("{item}")
 	var core_has_loc_or_sect: bool = (
@@ -1656,30 +1778,39 @@ static func _resolve_cause_phrase(
 	var can_anchor_place: bool = (
 		not str(tokens["place"]).is_empty() and not use_place_wrap and not use_sect_wrap and not core_has_loc_or_sect
 	)
+	var max_cause_rep: int = int(dedupe_ctx.get("max_cause_repeat", dedupe_ctx.get("max_coda_repeat", 0))) if not dedupe_ctx.is_empty() else 0
 
 	# Prefer concrete item-anchored cause when an item is at stake (e.g. relic scramble / duel over relic).
 	if has_item and (cid in ["coloc_duel", "duel_win", "duel_lethal", "coloc_betrayal", "betrayal", "arc_stage", "arc_climax"]):
 		var item_pool: Array = _arr(records.get("cause_phrases_with_item"))
 		if not item_pool.is_empty():
-			return _pick_str(item_pool, eff_eid, cid, "cause_item")
+			var ip_idx: Array[int] = []
+			for ii in item_pool.size(): ip_idx.append(ii)
+			return _pick_str_deduped(item_pool, eff_eid, cid, "cause_item", dedupe_ctx, "cause_counts", "item", max_cause_rep, ip_idx)
 
 	# Determine the canonical cause category from explicit event context slots first.
 	var ckey: String = _infer_cause_key(cid, tokens, eff_eid)
 	if ckey.is_empty():
-		return ""
+		return {"text": "", "dedupe_key": ""}
 	if can_anchor_sect and ckey in ["sect_standing", "border_claim", "sect_schism"]:
 		var sect_pool: Array = _arr(records.get("cause_phrases_with_sect"))
 		if not sect_pool.is_empty() and RngUtils.keyed_index("prose:%s:%s:c_anch" % [eff_eid, cid], 2) == 0:
-			return _pick_str(sect_pool, eff_eid, cid, "cause_sect")
+			var sp_idx: Array[int] = []
+			for si in sect_pool.size(): sp_idx.append(si)
+			return _pick_str_deduped(sect_pool, eff_eid, cid, "cause_sect", dedupe_ctx, "cause_counts", "sect", max_cause_rep, sp_idx)
 	if can_anchor_place and ckey in ["relic_claim", "border_claim", "ruin_delve"]:
 		var place_pool: Array = _arr(records.get("cause_phrases_with_place"))
 		if not place_pool.is_empty() and RngUtils.keyed_index("prose:%s:%s:c_anch" % [eff_eid, cid], 2) == 0:
-			return _pick_str(place_pool, eff_eid, cid, "cause_place")
+			var pp_idx: Array[int] = []
+			for pi in place_pool.size(): pp_idx.append(pi)
+			return _pick_str_deduped(place_pool, eff_eid, cid, "cause_place", dedupe_ctx, "cause_counts", "place", max_cause_rep, pp_idx)
 
 	var pool: Array = _arr(plain_bank.get(ckey))
 	if pool.is_empty():
-		return ""
-	return _pick_str(pool, eff_eid, cid, "cause")
+		return {"text": "", "dedupe_key": ""}
+	var cp_idx: Array[int] = []
+	for ci in pool.size(): cp_idx.append(ci)
+	return _pick_str_deduped(pool, eff_eid, cid, "cause", dedupe_ctx, "cause_counts", ckey, max_cause_rep, cp_idx)
 
 
 static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -> String:
@@ -2439,7 +2570,7 @@ static func _inflection_pool_tag(tokens: Dictionary, cid: String) -> String:
 	return "%s|%s|%s|%s" % [mid, tid, rid, mk]
 
 
-static func _build_inflection_pool(records: Dictionary, tokens: Dictionary, cid: String = "") -> Array:
+static func _build_inflection_pool(records: Dictionary, tokens: Dictionary, cid: String = "", suppress_realm: bool = false) -> Array:
 	var pool: Array = []
 	var m_bank: Dictionary = _dict(records.get("inflections_motive"))
 	var t_bank: Dictionary = _dict(records.get("inflections_trait"))
@@ -2473,7 +2604,7 @@ static func _build_inflection_pool(records: Dictionary, tokens: Dictionary, cid:
 			if si == 13:
 				continue
 			pool.append(td_su[si])
-		if succ_kind in ["violent", "coup"]:
+		if not suppress_realm and succ_kind in ["violent", "coup"]:
 			var rid_su: String = str(tokens["realm_id"])
 			if not rid_su.is_empty() and r_bank.has(rid_su):
 				pool.append_array(_arr(r_bank.get(rid_su)))
@@ -2538,7 +2669,8 @@ static func _merged_opening_pools_with_indices(
 	cid: String,
 	exclude_sky_openings: bool = false,
 	exclude_calm_lulls: bool = false,
-	exclude_non_alchemy_craft: bool = false
+	exclude_non_alchemy_craft: bool = false,
+	exclude_personal_counsel: bool = false
 ) -> Dictionary:
 	var out: Array = []
 	var indices: Array[int] = []
@@ -2558,6 +2690,8 @@ static func _merged_opening_pools_with_indices(
 		if exclude_sky_openings and _SKY_GENERAL_OPENING_INDICES.has(gi):
 			continue
 		if exclude_calm_lulls and _CALM_LULL_GENERAL_OPENING_INDICES.has(gi):
+			continue
+		if exclude_personal_counsel and _PERSONAL_ONLY_GENERAL_OPENING_INDICES.has(gi):
 			continue
 		out.append(gen_arr[gi])
 		indices.append(offset + gi)
@@ -2725,6 +2859,63 @@ static func _has_frame_word_echo(frame_str: String) -> bool:
 	return false
 
 
+## Detects repeated `"through ... through"` prepositions within the same clause/sentence (ignoring em-dash breaks).
+static func _has_double_through(text: String) -> bool:
+	if text.is_empty():
+		return false
+	var low: String = text.to_lower()
+	if low.count("through") < 2:
+		return false
+	for seg in low.replace(";", ".").replace("—", ".").replace("!", ".").replace("?", ".").split(".", false):
+		var padded: String = " " + seg.replace(",", " ") + " "
+		if padded.count(" through ") >= 2:
+			return true
+	return false
+
+
+## Detects chained em-dash participial tails such as `"— balancing ambition ..., raising the price ..."`,
+## adverb+`-ing` pairs, `"; -ing"` joins, or double `" — "` inside one sentence.
+static func _has_chained_dash_participles(text: String) -> bool:
+	if text.is_empty():
+		return false
+	if text.count(" — ") >= 2:
+		return true
+	var low: String = text.to_lower()
+	if low.contains("; "):
+		var semi_parts: PackedStringArray = low.split("; ", false)
+		for spi in range(1, semi_parts.size()):
+			var sw: PackedStringArray = str(semi_parts[spi]).strip_edges().split(" ", false)
+			if not sw.is_empty():
+				var s0: String = str(sw[0])
+				if s0.length() >= 4 and s0.ends_with("ing"):
+					return true
+				if sw.size() >= 2 and s0.ends_with("ly") and str(sw[1]).length() >= 4 and str(sw[1]).ends_with("ing"):
+					return true
+	if not text.contains("—") or not text.contains(","):
+		return false
+	var dash_pos: int = text.find(" — ")
+	while dash_pos >= 0:
+		var tail: String = text.substr(dash_pos + 3).strip_edges().to_lower()
+		var end_i: int = tail.find(".")
+		if end_i >= 0:
+			tail = tail.substr(0, end_i)
+		var comma_i: int = tail.find(", ")
+		if comma_i > 0:
+			var left_words: PackedStringArray = tail.substr(0, comma_i).strip_edges().split(" ", false)
+			var right_words: PackedStringArray = tail.substr(comma_i + 2).strip_edges().split(" ", false)
+			if not left_words.is_empty() and not right_words.is_empty():
+				var lw_head: String = str(left_words[0])
+				if lw_head.ends_with("ly") and left_words.size() >= 2:
+					lw_head = str(left_words[1])
+				var rw_head: String = str(right_words[0])
+				if rw_head.ends_with("ly") and right_words.size() >= 2:
+					rw_head = str(right_words[1])
+				if lw_head.length() >= 4 and lw_head.ends_with("ing") and rw_head.length() >= 4 and rw_head.ends_with("ing"):
+					return true
+		dash_pos = text.find(" — ", dash_pos + 3)
+	return false
+
+
 ## Detects stacked `"as ... as ..."` / `"while ... while ..."` subordinating conjunctions and
 ## dangling conjunction+participle/preposition joins such as `"while vowing ..."` or `"as after ..."`
 ## (Cycle 6 C6-C). Evaluated symmetrically across EN and peer locale so EN<->VI index parity holds.
@@ -2874,10 +3065,20 @@ static func has_word_echo(text: String) -> bool:
 			stems.append("")
 			continue
 		stems.append(_word_echo_stem(ws))
+	var unfrg_cnt: int = 0
+	var scar_cnt: int = 0
 	for i in stems.size():
 		var si: String = stems[i]
 		if si == "":
 			continue
+		if si == "unfrg":
+			unfrg_cnt += 1
+			if unfrg_cnt >= 2:
+				return true
+		elif si == "scar":
+			scar_cnt += 1
+			if scar_cnt >= 2:
+				return true
 		for j in range(i + 1, mini(stems.size(), i + 7)):
 			if stems[j] == si:
 				return true
@@ -2886,6 +3087,10 @@ static func has_word_echo(text: String) -> bool:
 
 static func _word_echo_stem(w: String) -> String:
 	var s: String = w
+	if s.begins_with("unforgiv"):
+		return "unfrg"
+	if s == "scar" or s == "scars" or s == "scarred" or s == "scarring":
+		return "scar"
 	if s.begins_with("solitar") or s.begins_with("solitud"):
 		return "solit"
 	if s.begins_with("silent") or s.begins_with("silenc"):

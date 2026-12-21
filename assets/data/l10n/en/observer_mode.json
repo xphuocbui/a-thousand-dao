@@ -300,7 +300,7 @@
       "text": "Coalition: {a} rally against {b} (Grand Coalition War)"
     },
     "seed_prev_rise_of_new_dynasty": {
-      "text": "Forge a new founder at {place}, establish a new sect & bless their dynasty"
+      "text": "Target province: {place} · New founder, sect & blessed bloodline"
     },
     "seed_prev_shatter_the_hegemon": {
       "text": "Irreversible: Shatter {sect} into permanent ruins"
@@ -452,8 +452,8 @@
       "name": "Drop Site"
     },
     "god_btn_pick_tile_map": {
-      "name": "Pick Drop Tile on Map",
-      "tip": "Click a site on the continent map to place the unowned Relic Lure."
+      "name": "Pick Target Province on Map",
+      "tip": "Click a province on the continent map to place the unowned Relic Lure."
     },
     "god_btn_drop_relic": {
       "name": "Drop Relic Lure",

@@ -72,7 +72,7 @@
         "{frame}{core} — {coda}.",
         "{frame}{core}, {inflect} — {coda}.",
         "{frame}{core}.",
-        "{frame}{core} — {inflect}, {coda}.",
+        "{frame}{core} — {inflect}.",
         "{open}, {core}, {inflect}; {coda}.",
         "{open}, {core} — {coda}.",
         "{core}, {inflect}; {coda}.",
@@ -82,10 +82,10 @@
       "base_caused": [
         "{frame}{core}, {cause}; {coda}.",
         "{frame}{core}, {cause} — {coda}.",
-        "{frame}{core} — {cause}, {inflect}; {coda}.",
-        "{frame}{core} — {cause}, {inflect}.",
         "{frame}{core}, {cause}.",
-        "{frame}{core}, {cause} — {inflect}, {coda}.",
+        "{frame}{core} — {cause}.",
+        "{frame}{core}, {inflect} — {cause}.",
+        "{frame}{core}, {inflect}, {cause}.",
         "{open}, {core}, {cause}; {coda}.",
         "{core} — {cause}, {inflect}; {coda}.",
         "{inflect_cap}, {core}, {cause}; {coda}.",
@@ -108,7 +108,7 @@
         "{frame}{core} {loc_inline}, {inflect}.",
         "{frame}{core} {loc_inline}.",
         "{frame}{core} {loc_inline}, {inflect} — {coda}.",
-        "{frame}{core} {loc_inline} — {inflect}, {coda}.",
+        "{frame}{core} {loc_inline} — {inflect}.",
         "{open}, {core} {loc_inline}; {coda}.",
         "{core} {loc_inline}, {inflect}; {coda}.",
         "{inflect_cap}, {core} {loc_inline}; {coda}.",
@@ -119,9 +119,9 @@
         "{frame}{core} {loc_inline}, {cause}; {coda}.",
         "{frame}{core} {loc_inline}, {cause} — {coda}.",
         "{frame}{core} {loc_inline} — {cause}; {coda}.",
-        "{frame}{core} {loc_inline} — {cause}, {inflect}.",
-        "{frame}{core} {loc_inline} — {cause}.",
         "{frame}{core} {loc_inline}, {cause}.",
+        "{frame}{core} {loc_inline} — {cause}.",
+        "{frame}{core} {loc_inline}, {inflect} — {cause}.",
         "{open}, {core} {loc_inline}, {cause}; {coda}.",
         "{core} {loc_inline}, {cause}; {coda}.",
         "{inflect_cap}, {core} {loc_inline}, {cause}.",
@@ -134,7 +134,7 @@
         "{frame}{core} {sect_inline}, {inflect}.",
         "{frame}{core} {sect_inline}.",
         "{frame}{core} {sect_inline}, {inflect} — {coda}.",
-        "{frame}{core} {sect_inline} — {inflect}, {coda}.",
+        "{frame}{core} {sect_inline} — {inflect}.",
         "{open}, {core} {sect_inline}; {coda}.",
         "{core} {sect_inline}, {inflect}; {coda}.",
         "{inflect_cap}, {core} {sect_inline}; {coda}.",
@@ -145,9 +145,9 @@
         "{frame}{core} {sect_inline}, {cause}; {coda}.",
         "{frame}{core} {sect_inline}, {cause} — {coda}.",
         "{frame}{core} {sect_inline} — {cause}; {coda}.",
-        "{frame}{core} {sect_inline} — {cause}, {inflect}.",
-        "{frame}{core} {sect_inline} — {cause}.",
         "{frame}{core} {sect_inline}, {cause}.",
+        "{frame}{core} {sect_inline} — {cause}.",
+        "{frame}{core} {sect_inline}, {inflect} — {cause}.",
         "{open}, {core} {sect_inline}, {cause}; {coda}.",
         "{core} {sect_inline}, {cause}; {coda}.",
         "{inflect_cap}, {core} {sect_inline}, {cause}.",
@@ -611,7 +611,15 @@
         "recognizing when hesitation costs more than resolve",
         "looking past surface clamor to the deeper stakes",
         "steering cleanly through competing pressures",
-        "honoring hard-won discernment over passing impulse"
+        "honoring hard-won discernment over passing impulse",
+        "honoring debts that lingered from quieter seasons",
+        "seeking steadier ground before larger storms arrived",
+        "measuring risk with the patience of a seasoned traveler",
+        "guarding hard-earned standing against sudden shifts",
+        "refusing to let earlier missteps dictate the path ahead",
+        "turning long observation into one decisive commitment",
+        "weighing private duty against the pull of broader events",
+        "pressing an advantage before rivals could gather breath"
       ]
     },
     "inflections_trait": {
@@ -769,7 +777,15 @@
         "keeping emotion firmly beneath measured restraint",
         "moving with the calm assurance of hard experience",
         "anchoring every gesture in quiet self-command",
-        "preserving dignity even as stakes climbed higher"
+        "preserving dignity even as stakes climbed higher",
+        "with dry poise that revealed neither haste nor doubt",
+        "moving with the unhurried precision of long practice",
+        "keeping composure crisp even as onlookers stirred",
+        "acting with disciplined restraint from start to finish",
+        "carrying quiet conviction earned across demanding years",
+        "speaking sparingly while letting conduct close the argument",
+        "balancing cool foresight with steady nerve under pressure",
+        "holding an even pulse where younger peers might falter"
       ],
       "guarded_default": [
         "keeping a wary eye on every shifting omen",
@@ -791,7 +807,7 @@
     "inflections_realm": {
       "luyen_khi": [
         "drawing upon freshly tempered Qi Refining meridians",
-        "punching above modest Qi Refining standing",
+        "punching above a modest Qi Refining standing",
         "relying on grit and nimble Qi Refining arts",
         "testing fledgling Qi Refining foundations in the wider world"
       ],
@@ -831,13 +847,21 @@
         "buoyed by confidence forged in past duel victories",
         "drawing on the sharp instincts of an undefeated bout",
         "carrying the poise of one who prevailed under lethal steel",
-        "emboldened by earlier triumph on the dueling ground"
+        "emboldened by earlier triumph on the dueling ground",
+        "guided by sharp timing honed in hard-won bouts",
+        "tempered by the quiet assurance of proven steel",
+        "recalling the crisp calm that brought earlier foes to yield",
+        "drawing steady composure from past victories won fairly"
       ],
       "duel_loss": [
         "stung still by the memory of a bitter defeat",
         "determined never to repeat an earlier humiliation",
         "tempered by hard lessons paid in spilled blood",
-        "using the scar of past defeat as a whetstone"
+        "using the scar of past defeat as a whetstone",
+        "sharpened by honest reflection after a costly setback",
+        "carrying hard-won caution learned on the losing side",
+        "letting an old defeat steady rather than cloud the mind",
+        "mindful of every thin flaw once punished by faster steel"
       ],
       "tribulation_scar": [
         "marked forever by lightning scars from Heavenly Tribulation",
@@ -915,7 +939,11 @@
         "steadied by clear insight gained in silent seclusion",
         "drawing on Dao clarity distilled behind sealed stone doors",
         "carrying the calm focus of a fruitful closed-door retreat",
-        "guided by comprehension honed in unbroken solitude"
+        "guided by comprehension honed in unbroken solitude",
+        "guided by quiet clarity gleaned behind closed stone doors",
+        "carrying distilled wisdom from long solitary meditation",
+        "steadied by truths uncovered during undisturbed retreat",
+        "moving with calm purpose shaped in deep seclusion"
       ],
       "sought_protege": [
         "still mindful of an unfulfilled search for a worthy heir",
@@ -951,7 +979,11 @@
         "buoyed by the fresh momentum of a major realm breakthrough",
         "radiating the crisp vigor of newly ascended cultivation",
         "carrying the calm certainty forged in crossing a high threshold",
-        "emboldened by hard-won ascent to a loftier stage"
+        "emboldened by hard-won ascent to a loftier stage",
+        "steadied by the expanded horizon of a fresh realm",
+        "guided by clearer Spirit Qi following recent advancement",
+        "carrying quiet gratitude for surviving a demanding ascent",
+        "anchored in the deeper foundation earned through advancement"
       ],
       "avenged_kin": [
         "carrying the lasting weight of that defining milestone",
@@ -1015,7 +1047,15 @@
         "quietly shifting where local factions placed their caution",
         "revealing how fragile old provincial arrangements had grown",
         "marking a turn that observant elders noted without delay",
-        "leaving a clear imprint upon the annals of the province"
+        "leaving a clear imprint upon the annals of the province",
+        "prompting discreet inquiries from neighboring prefectures",
+        "altering quiet assumptions across local courier posts",
+        "adding a notable line to seasonal provincial ledgers",
+        "leaving seasoned onlookers thoughtful over cups of tea",
+        "stirring brief debate inside distant outer courtyards",
+        "earning a cautious footnote in nearby archive halls",
+        "shifting subtle balances among watching minor houses",
+        "reminding cautious observers how swiftly rumor outruns truth"
       ],
       "martial": [
         "sending shockwaves through nearby martial halls",
@@ -1045,7 +1085,15 @@
         "hardening the resolve of warriors watching from the hills",
         "turning a local skirmish into a cautionary tale of steel",
         "showing that decisive force still outweighs empty vows",
-        "sending cautious couriers racing back to distant sect halls"
+        "sending cautious couriers racing back to distant sect halls",
+        "drawing stern scrutiny from regional patrol captains",
+        "reshaping how sparring circles judged lethal technique",
+        "sobering proud disciples across nearby sword pavilions",
+        "confirming that discipline outlasts loud reputation in battle",
+        "urging border captains to review every ward-stone before winter",
+        "marking the winner as a name challengers now approached warily",
+        "leaving fractured stone tiles as mute witnesses to the bout",
+        "quickening the tempo of martial drills throughout the ridge"
       ],
       "bond": [
         "offering a rare note of warmth in a harsh world",
@@ -1123,11 +1171,19 @@
         "leaving ambitious stewards quick to align with the prevailing tide",
         "marking a turn that hall archivists recorded in careful ink",
         "tightening bonds between the inner sanctum and frontier outposts",
-        "signaling a firmer hand over the sect's long-term decrees"
+        "signaling a firmer hand over the sect's long-term decrees",
+        "rekindling quiet competition over outer-hall appointments",
+        "drawing observant envoys from tributary mountain peaks",
+        "prompting senior archivists to update the lineage rolls",
+        "setting fresh expectations for the coming seasonal tribute",
+        "compelling minor allies to clarify where their loyalties lay",
+        "drawing steady voices to call for order before factional lines hardened",
+        "marking a measured consolidation of authority at the gate",
+        "reminding junior elders that tenure rests on council trust"
       ],
       "era": [
         "ushering the continent into a markedly different climate",
-        "altering the calculus of every great sect and loose cultivator",
+        "altering the calculus of every great sect and rogue cultivator",
         "inscribing a bold new heading in the annals of history",
         "shifting trade, war, and cultivation rhythms alike",
         "proving that no golden age or dark tide endures unchanged",
@@ -1145,7 +1201,13 @@
         "leaving no province untouched by the turning of the heavens",
         "reshaping the horizon for mortal dynasties and immortal sects alike",
         "marking a hinge that future chronicles would cite for centuries",
-        "setting continental ambitions along an unfamiliar course"
+        "setting continental ambitions along an unfamiliar course",
+        "remaking the quiet calculations of hermit elders in distant caves",
+        "bringing new urgency to every auction hall and trade caravan",
+        "redrawing which paths favored rising talents across the nine provinces",
+        "prompting chroniclers to begin a fresh volume of continental annals",
+        "forcing cautious clans to hoard reserves against uncertain seasons",
+        "echoing subtly through market ledgers and sect decrees alike"
       ],
       "ruin": [
         "leaving a solemn scar etched permanently into the map",
@@ -1167,7 +1229,13 @@
         "leaving broken steles as silent witnesses to vanished pride",
         "turning once-crowded terraces into a perilous haunt for relic hunters",
         "etching a stark reminder of impermanence into the mountainside",
-        "sealing old glories beneath layers of ash and fractured wards"
+        "sealing old glories beneath layers of ash and fractured wards",
+        "silencing old claims that the fortress could never yield",
+        "becoming a somber landmark cited on every frontier map",
+        "drawing wandering talisman-scribes eager to copy dead wards",
+        "leaving cold wind to thread freely through broken archways",
+        "preserving only soot-darkened lintels where grand seals once hung",
+        "marking an end that surrounding valleys spoke of in hushed tones"
       ],
       "setback": [
         "reminding onlookers how unforgiving the cultivation road remains",
@@ -1317,7 +1385,13 @@
         "Word traveled quietly from valley to valley",
         "Observant elders noted the shift without delay",
         "Regional chroniclers added a pointed line to the season's ledger",
-        "Quiet murmurs followed well past the turn of the season"
+        "Quiet murmurs followed well past the turn of the season",
+        "Quiet observers noted an unmistakable shift",
+        "Along distant ferry crossings, the news traveled swiftly",
+        "Seasonal ledgers recorded a subtle turning point",
+        "Word lingered long inside outer tea pavilions",
+        "Experienced stewards filed the omen without haste",
+        "Provincial chronicles reserved a fresh line for the event"
       ],
       "martial": [
         "Steel answered tension without delay",
@@ -1341,7 +1415,13 @@
         "Sword-halls across the province fell dead silent",
         "Veterans recognized the weight of the strike",
         "Rival dueling lists were redrawn before nightfall",
-        "Martial scouts raced to carry word back home"
+        "Martial scouts raced to carry word back home",
+        "Sword-halls took immediate note of the clash",
+        "Frontier watch captains tightened their night patrols",
+        "Veteran fighters weighed the lesson in grim silence",
+        "Steel settled the question before debate could gather",
+        "Local arenas remembered the decisive exchange for years",
+        "News of the bout chilled overconfident challengers"
       ],
       "bond": [
         "A rare warmth cut through the jianghu's chill",
@@ -1401,7 +1481,13 @@
         "Council clerks unrolled fresh chronicle scrolls",
         "Tributary halls hastened to reaffirm old vows",
         "Mountain-gate sentries doubled their evening watch",
-        "Provincial envoys redrew their diplomatic routes"
+        "Provincial envoys redrew their diplomatic routes",
+        "Council scribes moved quickly to seal the decree",
+        "Tributary gates sent envoys bearing fresh assurances",
+        "Factional murmurs quieted beneath the new order",
+        "Inner elders convened before evening incense burned down",
+        "Neighboring chancelleries revised their winter correspondence",
+        "The mountain gate turned squarely toward a new chapter"
       ],
       "era": [
         "History turned a heavy, unmistakable page",
@@ -3005,7 +3091,7 @@
     "cores_lineage_founded": {
       "blood": [
         "{actor} founded the bloodline house {lineage}, rooting a new family dynasty",
-        "{actor} raised ancestral tablets for {lineage}, proclaiming a rising bloodline clan",
+        "{actor} raised ancestral tablets for {lineage}, proclaiming a rising noble house",
         "{actor} established {lineage} to shelter descendants and preserve family honor",
         "{actor} consecrated {lineage} before gathered kin and elders",
         "{actor} inscribed the founding charter of {lineage}, launching an enduring clan",
@@ -3100,14 +3186,14 @@
         "{actor} battered through {target}'s final guard and slew the foe before stunned witnesses",
         "{actor} met {target}'s last desperate art head-on and left the rival slain",
         "{actor} settled the blood reckoning by cutting {target} down before dusk",
-        "a blinding sword-arc from {actor} cut down {target} before wards could rise",
-        "ruthless killing intent carried {actor}'s final thrust straight through {target}",
-        "steel flashed once in the dust as {actor} slew {target} without hesitation",
-        "an unforgiving finishing blow from {actor} ended {target}'s cultivation road",
+        "{actor} loosed a blinding sword-arc that cut down {target} before wards could rise",
+        "{actor} drove a final thrust straight through {target} with ruthless killing intent",
+        "{actor} flashed steel once through the dust, slaying {target} without hesitation",
+        "{actor} delivered a decisive finishing blow that ended {target}'s cultivation road",
         "{actor} shattered {target}'s ward-shield and struck the rival down fatally amid a cold hush",
-        "no mercy halted {actor}'s blade as {target} fell lifeless upon the flagstones",
-        "a thunderous counter-strike by {actor} shattered {target}'s guard and claimed their life",
-        "desperate parries failed {target} as {actor} delivered the decisive deathblow"
+        "{actor} showed no mercy as {target} fell lifeless upon the flagstones",
+        "{actor} unleashed a thunderous counter-strike that shattered {target}'s guard and claimed their life",
+        "{actor} broke past {target}'s desperate parries and delivered the decisive deathblow"
       ],
       "upset": [
         "{actor} stunned onlookers by toppling the favored {target} in a dramatic upset duel",
@@ -3608,7 +3694,7 @@
         "auction halls set record turnovers as prosperity swept the land in the {era}",
         "craft workshops expanded across market towns to meet surging demand of the {era}",
         "diplomatic trade charters eclipsed border feuds, ushering the realm into the {era}",
-        "bustling fairs drew loose cultivators and Great Sect stewards alike in the {era}",
+        "bustling fairs drew rogue cultivators and Great Sect stewards alike in the {era}",
         "abundant harvests of spirit herbs enriched treasuries across the {era}",
         "merchant lanterns lit every mountain pass as commerce crowned the {era}"
       ],
@@ -4051,7 +4137,15 @@
       "Scarlet",
       "Astral",
       "Silent",
-      "Ninefold"
+      "Ninefold",
+      "Amber",
+      "Celestial",
+      "Verdant",
+      "Cobalt",
+      "Sovereign",
+      "Moonlit",
+      "Saffron",
+      "Iron"
     ],
     "art_cores": [
       "Lotus",
@@ -4069,7 +4163,15 @@
       "Willow",
       "Wave",
       "Peak",
-      "Spirit"
+      "Spirit",
+      "Orchid",
+      "Bamboo",
+      "Tortoise",
+      "Aurora",
+      "Tempest",
+      "Ember",
+      "Mirror",
+      "Dawn"
     ],
     "art_suffixes": [
       "Sword Scripture",
@@ -4083,7 +4185,11 @@
       "Step Art",
       "Seal Verse",
       "Finger Technique",
-      "Qi Treatise"
+      "Qi Treatise",
+      "Spear Classic",
+      "Blade Scroll",
+      "Heart Liturgy",
+      "Formation Chart"
     ],
     "relic_prefixes": [
       "Crimson",
@@ -4101,7 +4207,15 @@
       "Verdant",
       "Dusk",
       "Dawn",
-      "Ancient"
+      "Ancient",
+      "Scarlet",
+      "Cobalt",
+      "Amber",
+      "Silvered",
+      "Sovereign",
+      "Radiant",
+      "Ebon",
+      "Mistborn"
     ],
     "relic_cores": [
       "Jade",
@@ -4119,7 +4233,15 @@
       "Bamboo",
       "Pearl",
       "Inkstone",
-      "Silk"
+      "Silk",
+      "Tiger",
+      "Plum",
+      "Pine",
+      "Moonstone",
+      "Obsidian",
+      "Orchid",
+      "Ivory",
+      "Jasper"
     ],
     "relic_suffixes": [
       "Mirror",
@@ -4133,13 +4255,17 @@
       "Orb",
       "Flute",
       "Brush",
-      "Lamp"
+      "Lamp",
+      "Fan",
+      "Gourd",
+      "Spear",
+      "Compass"
     ],
     "lineage_blood_formats": [
       "House of {surname}",
-      "{surname} Bloodline Clan",
-      "{surname} Branch Clan",
-      "Ancestral House of {surname}"
+      "House of {surname}",
+      "House of {surname}",
+      "House of {surname}"
     ],
     "lineage_sumon_formats": [
       "{founder} Dao Lineage",
@@ -4153,32 +4279,32 @@
         "join": " ",
         "parts": [
           [
-            "Seasoned",
-            "Wandering",
-            "Vigilant",
-            "Frontier",
-            "Traveling",
-            "Quiet",
-            "Veteran",
-            "Keen-eyed",
-            "Weary",
-            "Restless",
-            "Provincial",
-            "Sober",
-            "Far-ranging",
-            "Attentive",
-            "Sharp-eared",
-            "Alert",
-            "Weathered",
-            "Cautious",
-            "Grizzled",
-            "Watchful",
-            "Itinerant",
-            "Discreet",
+            "Certain",
+            "Various",
+            "Many",
+            "Several",
+            "Sundry",
+            "Numerous",
+            "Throngs of",
+            "Most",
+            "Dozens of",
+            "Clusters of",
+            "Bands of",
+            "Parties of",
+            "Groups of",
+            "Columns of",
+            "Troupes of",
+            "Handfuls of",
+            "Pairs of",
+            "Plenty of",
+            "Squads of",
+            "Contingents of",
+            "Generations of",
+            "Innumerable",
             "Countless",
+            "Hundreds of",
             "Scores of",
-            "Gathered",
-            "Assembled"
+            "Hosts of"
           ],
           [
             "scribes",
@@ -4454,7 +4580,7 @@
           [
             "across the hills,",
             "by the outer gate,",
-            "through the valley,",
+            "across the valley,",
             "along the ridge,",
             "in quiet stillness,",
             "under pale cloud,"
@@ -4893,7 +5019,7 @@
         "driven by relentless competition among the Great Sects",
         "under the mounting pressure of shifting heavenly cycles",
         "reshaping trade, war, and cultivation across every province",
-        "forcing every sect and loose cultivator to adapt or perish",
+        "forcing every sect and rogue cultivator to adapt or perish",
         "marking a decisive break from the old continental order"
       ],
       "general": [
@@ -5140,7 +5266,7 @@
       ],
       "default_splinter": [
         "deep internal strife split {sect} apart, with a breakaway faction founding {other_sect}",
-        "{sect} fractured in an historic schism as {other_sect} broke away to stand on its own",
+        "{sect} fractured in a historic schism as {other_sect} broke away to stand on its own",
         "irreconcilable factional conflict tore {other_sect} out of {sect}'s ancestral domain",
         "years of mounting discord inside {sect} ended in open schism and the birth of {other_sect}",
         "{sect} lost unity in a sweeping schism when dissatisfied elders established {other_sect}",

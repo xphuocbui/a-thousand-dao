@@ -54,13 +54,13 @@
       "name": "Biến Cục Nhân Duyên",
       "short_name": "Biến Cục",
       "desc": "Vòng tiêu điểm tại nơi đang diễn ra nhân duyên biến cục, chiến tuyến tông môn và hoài bão cá nhân.",
-      "legend": "Vòng chu sa chỉ biến cục; hổ phách chỉ điểm nóng tỷ thí; đỏ thẫm chỉ chiến tuyến; thanh lam chỉ hoài bão."
+      "legend": "Vòng tử ngọc chỉ biến cố; hổ phách chỉ điểm nóng tỷ thí; đỏ thẫm chỉ chiến tuyến; thanh lam chỉ hoài bão."
     },
     "lens_titans_relics": {
       "name": "Đại Năng & Thần Bảo",
       "short_name": "Đại Năng",
       "desc": "Tín hiệu nổi bật chỉ vị trí đại năng Hóa Thần, lão tổ Nguyên Anh cùng thần bảo và dị vật vô chủ.",
-      "legend": "Ánh kim chỉ Hóa Thần cự phách; tử ngọc chỉ Nguyên Anh; bích lục chỉ chí bảo truyền thế và mồi nhử."
+      "legend": "Tín hiệu chu sa chỉ Hóa Thần cự phách; tử ngọc chỉ Nguyên Anh; ánh kim chỉ chí bảo truyền thế; lam ngọc chỉ mồi nhử bảo vật."
     },
     "lens_terrain": {
       "name": "Địa Hình",

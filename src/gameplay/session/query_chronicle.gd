@@ -577,6 +577,8 @@ static func rank_chronicle_events(
 	var order_mode: String = str(opts.get("order", opts.get("sort", "importance"))).strip_edges().to_lower()
 	var db_opt: WorldDB = opts.get("db", null) as WorldDB if opts.get("db", null) is WorldDB else null
 	var exclude_routine_noise: bool = bool(opts.get("exclude_routine_deaths_and_ties", true))
+	if bool(opts.get("dedupe_paired_macro", true)):
+		events = _dedupe_paired_macro_events(events, db_opt)
 
 	# Bucket candidates by tier 4, 3, 2, 1 and sort newest-first deterministically within each tier.
 	var buckets: Dictionary = {4: [], 3: [], 2: [], 1: []}
@@ -892,6 +894,7 @@ static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
 				continue
 		candidates.append(ev)
 	candidates = _dedupe_paired_killing_events(candidates)
+	candidates = _dedupe_paired_macro_events(candidates, db)
 	var rank_opts: Dictionary = opts.duplicate()
 	rank_opts["db"] = db
 	var ranked: Array = rank_chronicle_events(candidates, mini(MAX_PAGE_SIZE, limit + 16), rank_opts)
@@ -899,11 +902,12 @@ static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
 	var items_out: Array = []
 	var hl_render_opts: Dictionary = opts.duplicate()
 	hl_render_opts["_dedupe_ctx"] = {
-		"max_coda_repeat": 2,
-		"max_core_repeat": 2,
-		"max_bt_repeat": 2,
-		"max_inflect_repeat": 2,
-		"max_open_repeat": 2,
+		"max_coda_repeat": 1,
+		"max_core_repeat": 1,
+		"max_bt_repeat": 1,
+		"max_inflect_repeat": 1,
+		"max_open_repeat": 1,
+		"max_cause_repeat": 1,
 	}
 	for raw_r in ranked:
 		if items_out.size() >= limit:
@@ -1056,6 +1060,124 @@ static func _dedupe_paired_killing_events(candidates: Array) -> Array:
 	return out
 
 
+## Deduplicates paired same-year/same-season macro occurrences in Top-50 continental headlines so
+## one real-world occurrence NEVER consumes 2 slots (e.g., `sect_shattered` + `ruin_formed`,
+## `sect_promoted` + `top6_enter`, `lineage_founded` + `milestone_outcome(founded_clan)`,
+## `great_power_shift(sect_schism)` + `sect_schism`). Keeps only the richer headline.
+static func _dedupe_paired_macro_events(candidates: Array, db: WorldDB = null) -> Array:
+	if candidates.size() <= 1:
+		return candidates
+	var best_by_key: Dictionary = {}
+	var ev_keys: Array = []
+	ev_keys.resize(candidates.size())
+	for i in candidates.size():
+		var ev_v: Variant = candidates[i]
+		if not (ev_v is Dictionary):
+			ev_keys[i] = []
+			continue
+		var ev: Dictionary = ev_v as Dictionary
+		var yr: int = int(ev.get("year", ev.get("start_year", 0)))
+		var sn: int = clampi(int(ev.get("season", 0)), 0, 3)
+		var et: String = str(ev.get("type", ev.get("kind", ""))).strip_edges().to_lower()
+		var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+		var pr: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+		var cid: String = str(pr.get("comp_id", "")).strip_edges().to_lower()
+		var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+		var sk: String = str(sl.get("kind", d.get("shift_kind", d.get("kind", "")))).strip_edges().to_lower()
+		var oc: String = str(sl.get("outcome", d.get("outcome", ""))).strip_edges().to_lower()
+		var sects: Array = ev.get("sects", []) as Array if ev.get("sects") is Array else []
+		var places: Array = ev.get("places", []) as Array if ev.get("places") is Array else []
+		var ppl: Array = ev.get("people", []) as Array if ev.get("people") is Array else []
+		var sect_id: String = str(sl.get("sect_id", d.get("sect_id", sects[0] if not sects.is_empty() else ""))).strip_edges()
+		var sect_nm: String = str(sl.get("sect", sl.get("parent_sect_name", ""))).strip_edges()
+		var sect_tok: String = sect_id if sect_id != "" else sect_nm
+		var place_tok: String = str(sl.get("place_id", d.get("place_id", places[0] if not places.is_empty() else ""))).strip_edges()
+		if place_tok == "" and sect_id != "" and db != null:
+			var srec_m: Dictionary = db.peek_record("sects", sect_id)
+			if not srec_m.is_empty():
+				place_tok = str(srec_m.get("seat_place_id", srec_m.get("hq_place_id", ""))).strip_edges()
+		var actor_tok: String = str(sl.get("actor_id", sl.get("founder_id", d.get("actor_id", ppl[0] if not ppl.is_empty() else "")))).strip_edges()
+		var id_n: int = _event_id_num(str(ev.get("id", "")))
+		var rich_score: int = (
+			(2 if sect_tok != "" else 0)
+			+ (2 if str(sl.get("other_sect", sl.get("splinter_sect_name", d.get("prev_sect_id", "")))) != "" else 0)
+			+ (2 if place_tok != "" else 0)
+			+ (1 if actor_tok != "" else 0)
+			+ (2 if str(sl.get("lineage_name", d.get("lineage_name", ""))) != "" or sl.get("lineage_parts") is Dictionary else 0)
+		)
+		var keys: Array[String] = []
+		var prio: int = 0
+		# Group A: sect shatter + ruin formed at the same sect/place in the same season.
+		# Favor `sect_shattered` (richer sovereign-extinction headline) over `ruin_formed`.
+		if (et == "ruin_formed" or cid == "ruin_formed") and (sect_tok != "" or place_tok != ""):
+			if sect_tok != "":
+				keys.append("shatter:%d:%d:s:%s" % [yr, sn, sect_tok])
+			if place_tok != "":
+				keys.append("shatter:%d:%d:p:%s" % [yr, sn, place_tok])
+			prio = 3
+		elif et == "sect_shattered" or cid == "sect_shattered" or ((et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_shattered", "sect_fall", "sect_dissolution"]):
+			if sect_tok != "":
+				keys.append("shatter:%d:%d:s:%s" % [yr, sn, sect_tok])
+			if place_tok != "":
+				keys.append("shatter:%d:%d:p:%s" % [yr, sn, place_tok])
+			prio = 4
+		# Group B: sect promotion / Great Power top6_enter / demotion / top6_exit in the same season.
+		elif (et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_promoted", "top6_enter", "entered_top6"]:
+			if sect_tok != "":
+				keys.append("rise:%d:%d:%s" % [yr, sn, sect_tok])
+			prio = 4 if sk == "sect_promoted" else 3
+		elif (et == "great_power_shift" or cid == "great_power_shift") and sk in ["sect_demoted", "top6_exit", "exited_top6"]:
+			if sect_tok != "":
+				keys.append("fall:%d:%d:%s" % [yr, sn, sect_tok])
+			prio = 4 if sk == "sect_demoted" else 3
+		elif et == "sect_promotion":
+			if sect_tok != "":
+				keys.append("rise:%d:%d:%s" % [yr, sn, sect_tok])
+			prio = 3
+		# Group C: lineage_founded + milestone_outcome(founded_clan) for the same founder in the same season.
+		elif et == "lineage_founded" or cid == "lineage_founded":
+			if actor_tok != "":
+				keys.append("lineage:%d:%d:%s" % [yr, sn, actor_tok])
+			prio = 5
+		elif (et == "milestone_outcome" or cid in ["milestone_outcome", "milestone_complete"]) and (oc == "founded_clan" or sk in ["found_branch_clan", "founded_clan"]):
+			if actor_tok != "":
+				keys.append("lineage:%d:%d:%s" % [yr, sn, actor_tok])
+			prio = 2
+		# Group D: sect_schism + great_power_shift(sect_schism) for the same sect in the same season.
+		elif et == "sect_schism" or cid == "sect_schism":
+			if sect_tok != "":
+				keys.append("schism:%d:%d:%s" % [yr, sn, sect_tok])
+			prio = 5
+		elif (et == "great_power_shift" or cid == "great_power_shift") and sk == "sect_schism":
+			if sect_tok != "":
+				keys.append("schism:%d:%d:%s" % [yr, sn, sect_tok])
+			prio = 3
+		ev_keys[i] = keys
+		if keys.is_empty():
+			continue
+		var eff_score: int = prio * 100 + rich_score * 10
+		for gk in keys:
+			var prev_v: Variant = best_by_key.get(gk, null)
+			if prev_v == null or eff_score > int((prev_v as Dictionary)["score"]) or (eff_score == int((prev_v as Dictionary)["score"]) and id_n > int((prev_v as Dictionary)["id_n"])):
+				best_by_key[gk] = {"idx": i, "score": eff_score, "id_n": id_n}
+
+	var out: Array = []
+	for i in candidates.size():
+		var keys_i: Array = ev_keys[i] as Array
+		if keys_i.is_empty():
+			out.append(candidates[i])
+			continue
+		var keep: bool = true
+		for gk in keys_i:
+			var win: Dictionary = best_by_key[gk] as Dictionary
+			if int(win["idx"]) != i:
+				keep = false
+				break
+		if keep:
+			out.append(candidates[i])
+	return out
+
+
 ## Read-only. Unrestricted paginated full Character Biography for [param pid] (lifts the legacy
 ## 5-event / 3-tie display cap). Groups events into Realm / Life Chapters (`realm_chapters`),
 ## exposes a dead-legend epitaph when `alive == false`, builds a 2-generation lineage & disciple
@@ -1161,6 +1283,21 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		if not include_faded_ties and exact_event_id == "" and _is_noisy_faded_tie_end(ev):
 			omitted_faded_ties_count += 1
 			continue
+		if exact_event_id == "" and ev_type == "tie_end":
+			var te_rsn_b: String = str(ev_data.get("reason", "")).strip_edges().to_lower()
+			if te_rsn_b == "betrayed":
+				var te_from_arc: bool = false
+				var te_cause_v: Variant = ev_data.get("cause", null)
+				if te_cause_v is Dictionary and str((te_cause_v as Dictionary).get("kind", "")).strip_edges().to_lower() == "arc":
+					te_from_arc = true
+				if not te_from_arc and ev_data.get("causes") is Array:
+					for tc_v in ev_data["causes"] as Array:
+						if tc_v is Dictionary and str((tc_v as Dictionary).get("kind", "")).strip_edges().to_lower() == "arc":
+							te_from_arc = true
+							break
+				if te_from_arc:
+					omitted_faded_ties_count += 1
+					continue
 		var bt_realm: int = _extract_event_realm(ev_type, ev_data)
 		if bt_realm >= 0:
 			cur_realm = maxi(cur_realm, bt_realm)
@@ -3496,12 +3633,15 @@ static func _render_event_display_text_core(
 			return bt_up
 
 	# Elevate meaningful betrayal `tie_end` into literary `ProseComposer` prose instead of raw system strings (Cycle 6 C6-C).
+	# Prefer explicit `ev_data.betrayer` / `ev_data.betrayed` when present over canonical `a < b` people ordering.
 	if ev_type == "tie_end":
 		var rsn_lit: String = str(ev_data.get("reason", eff_tp.get("reason", ""))).strip_edges().to_lower()
 		if rsn_lit in ["betrayed", "oath_broken"]:
 			var ppl_te: Array = Array(ev.get("people", []))
-			var a_te: String = _resolve_person_name_ro(db, str(eff_tp.get("a", ppl_te[0] if ppl_te.size() >= 1 else "")), str(eff_tp.get("a_name", "")))
-			var b_te: String = _resolve_person_name_ro(db, str(eff_tp.get("b", ppl_te[1] if ppl_te.size() >= 2 else "")), str(eff_tp.get("b_name", "")))
+			var raw_actor_te: String = str(ev_data.get("betrayer", ev_data.get("betrayer_id", eff_tp.get("betrayer", eff_tp.get("a", ppl_te[0] if ppl_te.size() >= 1 else "")))))
+			var raw_target_te: String = str(ev_data.get("betrayed", ev_data.get("betrayed_id", eff_tp.get("betrayed", eff_tp.get("b", ppl_te[1] if ppl_te.size() >= 2 else "")))))
+			var a_te: String = _resolve_person_name_ro(db, raw_actor_te, str(eff_tp.get("a_name", "")))
+			var b_te: String = _resolve_person_name_ro(db, raw_target_te, str(eff_tp.get("b_name", "")))
 			if a_te != "" and b_te != "":
 				var syn_te := {
 					"id": str(ev.get("id", "tie_end:%s:%s:%d" % [a_te, b_te, int(ev.get("year", 0))])),
