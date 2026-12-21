@@ -1,9 +1,9 @@
 # Living World Grand-Sim v2 — Architectural Decision Log, Feature Inventory, Plateau Analysis & Post-Merge Roadmap
 
 - **Branch:** `t3/living-world-grand-sim-depth` (branched from `origin/main` at `bc3ccf12a`)
-- **HEAD Covered:** `2d126c97c` (4 Cycle 8 commits over `1669877b6`: `d831e09fe`, `8ecc7c16a`, `54a268297`, `2d126c97c`; `2026-12-21`)
+- **HEAD Covered:** `d0b2c1cf5` (code verified at `5bdfe738f` across 5 Cycle 11 Wave 11A commits `9f3762d69..5bdfe738f`, tracked evidence & Section 11 backlog in `a7d70cc99..d0b2c1cf5`; `2026-12-21`)
 - **Master Plan:** [living-world-grand-sim-v2.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/plans/living-world-grand-sim-v2.md)
-- **Latest Consolidated Gate Report:** [cycle8-final-gate-2026-12-21.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/cycle8-final-gate-2026-12-21.md) (prior: [cycle7-final-gate-2026-12-21.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/reports/cycle7-final-gate-2026-12-21.md))
+- **Latest Consolidated Gate Report:** [cycle11-final-gate-2026-12-21.md](file:///C:/Users/xphuo/.t3/worktrees/my-game/t3-living-world-grand-s-1220254fcf2a9a97/production/qa/evidence/grand-sim-v2/cycle11-reports/cycle11-final-gate-2026-12-21.md)
 
 ---
 
@@ -207,6 +207,31 @@ Cycle 10 (`git_head = e8d08844125f`, `git_write_tree = 5fd21bde97ff`) delivered 
 |---|---:|---|---|
 | **Gemini 4 Neon (`high`)** | **`88.7%`** | `357/357` GdUnit4, `20/20` KD end-of-run `±10%`, `all_ok=True` god rollback (`25` decrees + `10` seeds), `r2r=80/80`. | Bare VI tokens on EN UI (`1,322` total hits caught by new `crawl_ui.gd` lint), `AC-NA-19` `0/20` (`p50=5.0`), `lvr` `73/80`, `AC-OG-30` `4`/`16`-watch pacing, `seed23` ruins `τ=0.667`. |
 | **Claude Opus 5.5 (`high`)** | **`82.0%`** | Zero P0 blockers, clean `save_sizes_by_checkpoint`, real `mortal_successions=3`, honest telemetry. | `ht_ascensions_total=0` telemetry bug (`text_params.realm_index`), post-death `p1` `s=5300` gap bug, inert god-rollback `money_gap_abs` handle + Y1215-only coverage, Mortal `23.0`-stone leak, pin-disc label occlusion + `p4-11b` direct session call, 720p VI slider truncation, `en/dao.json` VI Dao names (`Cân Bằng Dao`), double-counted `sect_war_ended`+`sect_treaty_signed`, drawn-war winner coda, and Era lock-in on `peaceful_dao`/`cataclysmic_chaos`/`400y`. |
+
+### 5.7 Cycle 11 Verification & Blind Dual Audit Scorecard (`HEAD d0b2c1cf5`, `>= 92%` Bar)
+
+- **Provenance:** 100% verified (`61/61` SHA-256 matches, `0/21` tree mismatches against `CODE_HEAD = 5bdfe738f` / `CODE_TREE = bf829cc9`).
+- **Key Verified Gains:** `72/72` (`100%`) 200y Observer `lvr` (`76/80` overall, `80/80` `r2r`); `20/20` money conservation (`<= 1.42e-6`, Mortal `2.35e-7`); `20/20` end KD (`209–222`) & `134/141` (`95%`) all-checkpoint KD; `16/16` `Kendall τ = 1.000`; `20/20` `W_max <= 25y` (`max 13.50y`); `0` `semantic_ledger_audit` across `20/20`; `0/0` headline dupes across `20/20`; `AC-OG-30` `16`-watched `84/84` (`100%`); `bare_vi_in_en` cut `-90.1%` (`1,322 -> 131`); `30/30` live Vulkan PNGs + `[preset.1]` Windows export (`0` failures).
+- **Dual Blind Scorecard (`HEAD d0b2c1cf5`):**
+
+| Criterion | Claude Opus 5.6 (`high`) | Gemini 4 Neon (`high`) |
+|---|---:|---:|
+| **1. World Sim** | `86%` *(+2)* | `86%` |
+| **2. Cast Life** | `84%` *(+5)* | `87%` |
+| **3. World History** | `84%` *(+4)* | `89%` |
+| **4. Observer Mode** | `88%` *(+5)* | `87%` |
+| **5. God Mode** | `89%` *(+1)* | `90%` |
+| **6. Fun & Replayability** | `86%` *(+8)* | `88%` |
+| **Overall / Bar (`>= 92%`)** | **`86.2%`** *(+4.2% vs C10 Opus 5.5 `82.0%`; `0` P0, `0/6 >= 92%`)* | **`87.8%`** *(`0` P0, `0/6 >= 92%`)* |
+
+- **Converged Cycle 12 Backlog (Exact Remaining Gap to `>= 92%` Dual Pass):**
+  1. Release perf & RSS + 4-way parallel `--god-rollback-soak` (`AC-OG-25 >= 4.0–4.5 s/s`, `tick p99 <= 250 ms`, `S8.3 <= 15 ms`, `RSS <= 2.2 GiB`; `production/todo.md` §11).
+  2. `god_mode_ops.gd:6240,6726` 128-lineage cap eviction per `dynamic-ages-and-lineages.md:130` + valid `found_sect` founder in `Y1380` sweep.
+  3. `query_chronicle.gd:4779` replace 51-entry hardcoded `_DAO_WAY_EN` with full 304-Dao lookup + translate great-project names (`Đan Lô`, remove `"rose finished"`).
+  4. `dynamic_ages_engine.gd:2326` suppress `top6_exit` for shattered sects + distinct wording for already-ruined places.
+  5. `AC-NA-19` `p50 >= 6` (cap solitary seclusion beats, boost non-seclusion kinds) + block sworn-sibling lethal duels without prior falling-out + eliminate `9` dup marriages.
+  6. `phase4_gate2_soak.gd:3062` Mortal bot cultivation/recruiting fix (`realm < player.realm` blocked Qi Refining player) + restore `0`-watched `[2,8]` band + tighten `4`-watched `[7,14]`.
+  7. Remaining `~112` genuine EN UI bare VI leaks (`game_query.gd:3578` Rankings, `WorldLegends:dynasties`, `Talismans`, `Save/Load`, `Wiki`), watched-pin/route/sprite occlusion (`p4-12b`, `p4-15`), `Titans & Relics` CB palette, `B06` shared-process `0xC0000005` crash, `4/80` `lvr` (`400y` & Mortal), and stale `world_core_s2_parity_test.gd:882`.
 
 ---
 
