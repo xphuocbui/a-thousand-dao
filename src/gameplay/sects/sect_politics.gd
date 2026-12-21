@@ -231,7 +231,7 @@ static func organic_macro_tuning(
 	)
 	var first_schism_min_year: int = min_year + int(roundf(float(init_off) * clampf(schism_cd_scale, 0.50, 1.60)))
 	var shatter_min_greats: int = (
-		base_min_greats + 1
+		(base_min_greats + 2 if st_shatter_rate <= 0.60 else base_min_greats + 1)
 		if st_shatter_rate < 0.80
 		else (maxi(3, base_min_greats - 1) if st_shatter_rate > 1.30 else base_min_greats)
 	)
@@ -600,7 +600,15 @@ static func setup(gd: GameData, db: WorldDB, grudges: Array = []) -> void:
 	_bp = {}
 	for g in greats:
 		g["minor_start"] = SectEconomy.vassals(db, g).size()
-	db.put("world", {"id": WARS, "wars": [], "next": 1})
+	var init_yr: int = int(db.peek_record("world", "w_meta").get("year", 1200))
+	db.put("world", {
+		"id": WARS,
+		"wars": [],
+		"next": 1,
+		"last_war_activity_year": init_yr,
+		"y1201_flashpoints_seeded": false,
+		"opening_flashpoints": [],
+	})
 
 
 ## The loyalty state of a minor sect at [param loy] (States: Loyal 60+, Restless 30-59, Defiant below the break line;
@@ -952,6 +960,10 @@ static func season(
 				if now_g != had_g or now_c != had_c:
 					db.mark_s2_dirty(head_id)
 	var wars_rec: Dictionary = db.get_record("world", WARS)
+	if not wars_rec.has("last_war_activity_year"):
+		wars_rec["last_war_activity_year"] = year
+	if year == 1201 and season_i == 0 and not bool(wars_rec.get("y1201_flashpoints_seeded", false)):
+		news.append_array(_seed_y1201_opening_flashpoints(gd, db, active, greats, year, season_i, game_seed, wars_rec))
 	var pre_war_sects := {}
 	for w in wars_rec.get("wars", []):
 		pre_war_sects[str(w.a)] = true
@@ -1382,6 +1394,9 @@ static func _attitudes(
 	var r1_solidarity_b: float = 10.0 if (has_r1_jealousy and high_chaos_att) else 0.0
 	var era_peace_mult: float = DynamicAgesEngine.active_modifier(db, "peace_mult", gd)
 	var has_era_peace: bool = not is_equal_approx(era_peace_mult, 1.0)
+	var df_att: Dictionary = continental_drama_floor(gd, db, year, db.peek_record("world", WARS))
+	var df_tension: float = float(df_att.get("tension_friction", 0.0)) if bool(df_att.get("active", false)) else 0.0
+	var has_df_tension: bool = df_tension > 0.0
 	if not has_coal_att and not has_r1_jealousy and _WorldSimBackend.is_native_available():
 		var spd_friendly_arg: PackedFloat64Array = v.spd_friendly
 		if has_era_peace:
@@ -1389,12 +1404,25 @@ static func _attitudes(
 			for si_f in spd_friendly_arg.size():
 				spd_friendly_arg[si_f] *= era_peace_mult
 		var fr_mat_arg: PackedFloat64Array = _fr_mat
-		if has_custom_war_att:
+		if has_custom_war_att or has_df_tension:
 			fr_mat_arg = _fr_mat.duplicate()
-			for fi_m in fr_mat_arg.size():
-				var fv_m: float = fr_mat_arg[fi_m]
-				if fv_m != 0.0:
-					fr_mat_arg[fi_m] = fv_m * war_mult_att
+			var holder_is_ck: Dictionary = {}
+			if has_df_tension:
+				for hs_v in sects:
+					var hsd: Dictionary = hs_v as Dictionary
+					if _is_compact_keeper(hsd):
+						holder_is_ck[int(_great_idx.get(str(hsd.id), -1))] = true
+			for gi_a in _great_n:
+				for gi_b in _great_n:
+					var fidx: int = gi_a * _great_n + gi_b
+					if _borders_mat[fidx] <= 0:
+						continue
+					var fv_m: float = fr_mat_arg[fidx]
+					if has_custom_war_att and fv_m != 0.0:
+						fv_m *= war_mult_att
+					if has_df_tension and not holder_is_ck.has(gi_a) and not holder_is_ck.has(gi_b):
+						fv_m += df_tension
+					fr_mat_arg[fidx] = fv_m
 		var nn: int = n * n
 		if _att_mat_buf.size() != nn:
 			_att_mat_buf.resize(nn)
@@ -1602,6 +1630,8 @@ static func _attitudes(
 					if bord > 0:
 						pull += br_i
 						fric = _fr_mat[mslot] * war_mult_att if has_custom_war_att else _fr_mat[mslot]
+						if has_df_tension and not _is_compact_keeper(s) and not _is_compact_keeper(sects[j] as Dictionary):
+							fric += df_tension
 				var coal_d: float = 0.0
 				if has_coal_att:
 					if is_great_i and oid == coal_heg_id and ids[i] != coal_heg_id:
@@ -2579,6 +2609,7 @@ static func _open_war(
 		war["backer"] = backer_id
 	rec.next = int(rec.next) + 1
 	rec.wars.append(war)
+	rec["last_war_activity_year"] = year
 	a.wars.append(did)
 	d.wars.append(aid)
 	_set_relation(a, d, "war")
@@ -3028,13 +3059,21 @@ static func _declare_wars(
 	var ck_cfg: Dictionary = _ck_cfg(gd)
 	var no_conq: bool = bool(ck_cfg.get("no_conquest_wars", true))
 	var breach_decl: float = maxf(0.0, float(ck_cfg.get("breach_on_declare_weaker", 1.0)))
-	var war_mult: float = StorytellerRules.mult(db, "war_mult", gd) * DynamicAgesEngine.active_modifier(db, "war_mult", gd)
+	var st_war_only: float = StorytellerRules.mult(db, "war_mult", gd)
+	var war_mult: float = st_war_only * DynamicAgesEngine.active_modifier(db, "war_mult", gd)
 	var has_custom_war: bool = not is_equal_approx(war_mult, 1.0)
 	var min_readiness: int = int(c.war_readiness_min)
-	if has_custom_war and war_mult >= 1.5:
+	if st_war_only <= 0.65:
+		min_readiness = maxi(min_readiness, int(c.war_readiness_min) + 1)
+	elif has_custom_war and war_mult >= 1.5:
 		min_readiness = maxi(0, min_readiness - 1)
 	var news: Array = []
 	var rec: Dictionary = db.get_record("world", WARS)
+	var df: Dictionary = continental_drama_floor(gd, db, year, rec)
+	var df_active: bool = bool(df.get("active", false))
+	var df_odds_disc: float = float(df.get("odds_discount", 0.0)) if df_active else 0.0
+	if df_active and float(df.get("t", 0.0)) >= float(df.get("readiness_relief_t", 0.35)):
+		min_readiness = mini(min_readiness, maxi(1, int(c.war_readiness_min) - 1))
 	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
 	for s in greats:
 		if (
@@ -3069,6 +3108,8 @@ static func _declare_wars(
 			var pair_odds: float = odds * (1.0 + float(prior_truces) * exh_mult)
 			if has_custom_war:
 				pair_odds = effective_war_odds(pair_odds, war_mult)
+			if df_odds_disc > 0.0:
+				pair_odds = maxf(0.72, pair_odds * (1.0 - df_odds_disc))
 			var so: float = _pact_strength(o, sid, greats, strength)
 			if ss / maxf(so, 1e-9) >= pair_odds and so < best_s:
 				best_s = so
@@ -3328,6 +3369,8 @@ static func _resolve_wars(
 		else:
 			news.append_array(_conclude(gd, db, money, w, a, d, end, year, season_i))
 	rec.wars = still.filter(func(x): return not bool(x.get("_forced_truce", false)))
+	if not (rec.wars as Array).is_empty():
+		rec["last_war_activity_year"] = year
 	_drop_fallen_items(db, year, season_i)
 	return news
 
@@ -5306,6 +5349,213 @@ static func trigger_organic_great_schism(
 
 ## Seasonal organic Great Sect Collapse/Shatter & Great Schism accumulator (`Backlog #1`).
 ## Zero `session.rng` draws (pure deterministic `RngUtils.stable_hash` streams only).
+## Pure deterministic continental drama floor / diplomatic tension ramp when wars stall quiet
+## under `standard`+ Storyteller rules (`peaceful_dao` stays genuinely calm). Zero `session.rng` draws.
+static func continental_drama_floor(
+	gd: GameData, db: WorldDB, year: int, wars_rec: Dictionary
+) -> Dictionary:
+	var inactive := {
+		"active": false,
+		"t": 0.0,
+		"quiet_years": 0,
+		"tension_friction": 0.0,
+		"odds_discount": 0.0,
+		"readiness_relief_t": 0.35,
+	}
+	if db == null or wars_rec.is_empty():
+		return inactive
+	if not Array(wars_rec.get("wars", [])).is_empty():
+		return inactive
+	var df_cfg: Dictionary = DynamicAgesEngine.drama_floor_config(gd)
+	var min_st_war: float = float(df_cfg.get("min_storyteller_war_mult", 0.85))
+	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
+	if st_war < min_st_war:
+		return inactive
+	var last_war_y: int = int(wars_rec.get("last_war_activity_year", year))
+	var quiet_y: int = maxi(0, year - last_war_y)
+	var start_y: int = maxi(0, int(df_cfg.get("quiet_war_start_years", 10)))
+	var full_y: int = maxi(start_y + 1, int(df_cfg.get("quiet_war_full_years", 26)))
+	if quiet_y < start_y:
+		return inactive
+	var raw_t: float = clampf(float(quiet_y - start_y) / float(full_y - start_y), 0.0, 1.0)
+	var st_scale: float = clampf(st_war, 1.0, 1.8)
+	return {
+		"active": raw_t > 0.0,
+		"t": raw_t,
+		"quiet_years": quiet_y,
+		"tension_friction": clampf(float(df_cfg.get("max_border_tension", 34.0)) * raw_t * st_scale, 0.0, 48.0),
+		"odds_discount": clampf(float(df_cfg.get("max_odds_discount", 0.25)) * raw_t * st_scale, 0.0, 0.35),
+		"readiness_relief_t": float(df_cfg.get("readiness_relief_t", 0.35)),
+	}
+
+
+## Deterministic Year-1201 Spring opening flashpoints (`1-2` organic hotspots: bordering Great Sect
+## feud/tension + living young prodigy rivalry). Pure `RngUtils.stable_hash`, zero `session.rng`,
+## `SAVE_VERSION = 3` clean (persisted on `world:w_wars`), reload-safe & Native<->GDScript parity.
+static func _seed_y1201_opening_flashpoints(
+	gd: GameData,
+	db: WorldDB,
+	_active: Array,
+	greats: Array,
+	year: int,
+	season_i: int,
+	game_seed: String,
+	wars_rec: Dictionary
+) -> Array:
+	var news: Array = []
+	wars_rec["y1201_flashpoints_seeded"] = true
+	var flashpoints: Array = []
+	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
+	var aggressive_ok: bool = st_war >= float(DynamicAgesEngine.drama_floor_config(gd).get("min_storyteller_war_mult", 0.85))
+
+	# Flashpoint 1: Border feud / rival sect tension between two non-keeper Great Sects.
+	var best_a: Dictionary = {}
+	var best_b: Dictionary = {}
+	var best_score: float = -INF
+	var best_tie: int = -1
+	for i in greats.size():
+		var sa: Dictionary = greats[i] as Dictionary
+		if _is_compact_keeper(sa) or str(sa.get("status", "")) != "active":
+			continue
+		var aid: String = str(sa.id)
+		for j in range(i + 1, greats.size()):
+			var sb: Dictionary = greats[j] as Dictionary
+			if _is_compact_keeper(sb) or str(sb.get("status", "")) != "active":
+				continue
+			var bid: String = str(sb.id)
+			if _borders(gd, db, sa, sb) <= 0:
+				continue
+			var rel_ab: String = str((sa.get("relation", {}) as Dictionary).get(bid, "peace"))
+			if rel_ab in ["war", "truce"]:
+				continue
+			var att_ab: float = float((sa.get("attitude", {}) as Dictionary).get(bid, 0.0))
+			var fr_ab: float = friction(gd, db, sa, sb)
+			var score: float = fr_ab * 1.5 - att_ab
+			var tie_h: int = int(RngUtils.stable_hash("fp_border:%s:%s:%s" % [game_seed, aid, bid]) % 10000)
+			if score > best_score + 0.01 or (absf(score - best_score) <= 0.01 and tie_h > best_tie):
+				best_score = score
+				best_tie = tie_h
+				best_a = sa
+				best_b = sb
+	if not best_a.is_empty() and not best_b.is_empty():
+		var aid1: String = str(best_a.id)
+		var bid1: String = str(best_b.id)
+		if not (best_a.get("grudge") is Dictionary):
+			best_a["grudge"] = {}
+		if not (best_b.get("grudge") is Dictionary):
+			best_b["grudge"] = {}
+		if not (best_a.get("attitude") is Dictionary):
+			best_a["attitude"] = {}
+		if not (best_b.get("attitude") is Dictionary):
+			best_b["attitude"] = {}
+		if not (best_a.get("relation") is Dictionary):
+			best_a["relation"] = {}
+		if not (best_b.get("relation") is Dictionary):
+			best_b["relation"] = {}
+		var g_push: float = -24.0 if aggressive_ok else -10.0
+		best_a.grudge[bid1] = minf(float(best_a.grudge.get(bid1, 0.0)), g_push)
+		best_b.grudge[aid1] = minf(float(best_b.grudge.get(aid1, 0.0)), g_push)
+		if aggressive_ok:
+			best_a.attitude[bid1] = minf(float(best_a.attitude.get(bid1, 0.0)), -42.0)
+			best_b.attitude[aid1] = minf(float(best_b.attitude.get(aid1, 0.0)), -42.0)
+			if str(best_a.relation.get(bid1, "peace")) != "feud":
+				_set_relation(best_a, best_b, "feud")
+			var fp_eid: String = db.log_event(
+				year,
+				season_i,
+				"sect_feud",
+				"%s và %s trở mặt thành thù." % [best_a.name, best_b.name],
+				[aid1, bid1],
+				[],
+				[],
+				{
+					"newsworthy": true,
+					"category": "sects",
+					"sect_id": aid1,
+					"flashpoint": true,
+					"flashpoint_kind": "border_feud",
+					"text_key": "history.sect_feud",
+					"text_params": {"s1": str(best_a.name), "s2": str(best_b.name)},
+				}
+			)
+			if fp_eid != "":
+				news.append(fp_eid)
+		else:
+			best_a.attitude[bid1] = float(best_a.attitude.get(bid1, 0.0)) - 12.0
+			best_b.attitude[aid1] = float(best_b.attitude.get(aid1, 0.0)) - 12.0
+		flashpoints.append({
+			"kind": "border_feud",
+			"year": year,
+			"season": season_i,
+			"sect_ids": [aid1, bid1],
+			"place_id": str(best_a.get("hq_place_id", "")),
+			"escalated": aggressive_ok,
+		})
+
+	# Flashpoint 2: Prodigy challenge between two unrelated young living cultivators (realm 1..2).
+	var prods: Array = []
+	for raw_p in db.living_raw():
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		var rl: int = int(p.get("realm_index", 0))
+		var age_p: float = float(p.get("age", 99.0))
+		var psid: String = str(p.get("sect_id", "")).strip_edges()
+		if rl >= 1 and rl <= 2 and age_p <= 90.0 and psid != "":
+			prods.append(p)
+	if prods.size() >= 2:
+		prods.sort_custom(func(pa: Dictionary, pb: Dictionary) -> bool:
+			var ha: int = int(RngUtils.stable_hash("fp_prod:%s:%s" % [game_seed, str(pa.get("id", ""))]) & 0x7FFFFFFFFFFFFFFF)
+			var hb: int = int(RngUtils.stable_hash("fp_prod:%s:%s" % [game_seed, str(pb.get("id", ""))]) & 0x7FFFFFFFFFFFFFFF)
+			return ha > hb if ha != hb else str(pa.get("id", "")) < str(pb.get("id", ""))
+		)
+		var pa_pick: Dictionary = prods[0] as Dictionary
+		var pb_pick: Dictionary = {}
+		var pid_a: String = str(pa_pick.get("id", ""))
+		var sid_a: String = str(pa_pick.get("sect_id", ""))
+		var sp_a: String = str(pa_pick.get("spouse_id", ""))
+		var mast_a: String = str(pa_pick.get("master_id", ""))
+		var par_a: String = str(pa_pick.get("parent_id", ""))
+		for k in range(1, mini(prods.size(), 40)):
+			var cand: Dictionary = prods[k] as Dictionary
+			var pid_c: String = str(cand.get("id", ""))
+			if pid_c == "" or pid_c == pid_a or str(cand.get("sect_id", "")) == sid_a:
+				continue
+			if pid_c == sp_a or pid_c == mast_a or pid_c == par_a:
+				continue
+			if str(cand.get("spouse_id", "")) == pid_a or str(cand.get("master_id", "")) == pid_a or str(cand.get("parent_id", "")) == pid_a:
+				continue
+			if not db.tie_between(pid_a, pid_c).is_empty():
+				continue
+			pb_pick = cand
+			break
+		if not pb_pick.is_empty():
+			var pid_b: String = str(pb_pick.get("id", ""))
+			var tie_r: Dictionary = Ties.write_soft(
+				gd, db, pid_a, pid_b, "rival", 35, _season_key, {"cause": {"kind": "y1201_flashpoint"}}
+			)
+			if bool(tie_r.get("ok", false)):
+				var mut_a: Dictionary = db.get_record("people", pid_a)
+				var mut_b: Dictionary = db.get_record("people", pid_b)
+				mut_a["last_feud_year"] = year
+				mut_b["last_feud_year"] = year
+				db.put("people", mut_a)
+				db.put("people", mut_b)
+				flashpoints.append({
+					"kind": "prodigy_challenge",
+					"year": year,
+					"season": season_i,
+					"person_ids": [pid_a, pid_b],
+					"sect_ids": [sid_a, str(pb_pick.get("sect_id", ""))],
+					"place_id": str(pa_pick.get("location_id", "")),
+				})
+	wars_rec["opening_flashpoints"] = flashpoints
+	db.put("world", wars_rec)
+	return news
+
+
 static func _tick_organic_great_sect_politics(
 	gd: GameData,
 	db: WorldDB,
@@ -5340,6 +5590,22 @@ static func _tick_organic_great_sect_politics(
 	var r1_info: Dictionary = DynamicAgesEngine.rank1_info(db)
 	var r1_id: String = str(r1_info.get("rank1_id", ""))
 	var r1_tenure: int = int(r1_info.get("tenure_years", 0))
+	var r1_ratio: float = float(r1_info.get("ratio", 1.0))
+	var r1_overext_ten: int = int(r1_info.get("overext_tenure_years", 0))
+	var total_regs: int = maxi(1, db.count("regions"))
+	var ho_cfg: Dictionary = DynamicAgesEngine.hegemon_overextension_config(gd)
+	var ho_ratio_thr: float = float(ho_cfg.get("ratio_threshold", 2.0))
+	var ho_share_thr: float = float(ho_cfg.get("region_share_threshold", 0.45))
+	var ho_ten_thr: int = maxi(1, int(ho_cfg.get("tenure_years_threshold", 40)))
+	var ho_upkeep_rate: float = maxf(0.0, float(ho_cfg.get("overreach_upkeep_rate_per_excess_region", 0.008)))
+	var ho_upkeep_max: float = clampf(float(ho_cfg.get("overreach_upkeep_max_share", 0.04)), 0.0, 0.15)
+	var ho_ten_upkeep_mult: float = maxf(1.0, float(ho_cfg.get("tenure_upkeep_mult", 1.5)))
+	var ho_schism_bonus: float = maxf(0.0, float(ho_cfg.get("schism_pressure_bonus", 2.2)))
+	var ho_succ_bonus: float = maxf(0.0, float(ho_cfg.get("succession_schism_bonus", 18.0)))
+	var df_cfg: Dictionary = DynamicAgesEngine.drama_floor_config(gd)
+	var df_min_st_war: float = float(df_cfg.get("min_storyteller_war_mult", 0.85))
+	var df_quiet_shatter_y: int = maxi(10, int(df_cfg.get("quiet_shatter_years", 28)))
+	var df_quiet_shatter_mult: float = maxf(1.0, float(df_cfg.get("quiet_shatter_cp_mult", 1.35)))
 
 	# Precompute held regions, member counts, and Nguyên Anh+ elder counts per Great Sect in O(N).
 	var reg_cnt_by_sect: Dictionary = {}
@@ -5444,10 +5710,35 @@ static func _tick_organic_great_sect_politics(
 			elif st_s == "strained" and at_war:
 				cp_delta += 1.5
 		if cp_delta > 0.0:
-			cp += cp_delta * era_turmoil_mult * st_shatter_rate
+			var cp_quiet_boost: float = (
+				df_quiet_shatter_mult
+				if (st_war >= df_min_st_war and (year - last_global_shatter_y) >= df_quiet_shatter_y)
+				else 1.0
+			)
+			var cp_peace_damp: float = 0.55 if st_shatter_rate <= 0.60 else 1.0
+			cp += cp_delta * era_turmoil_mult * st_shatter_rate * cp_quiet_boost * cp_peace_damp
 		else:
 			cp = maxf(0.0, cp - 2.5 / maxf(0.5, st_shatter_rate))
 		s["collapse_pressure"] = cp
+
+		# --- A2. Hegemon Overreach Upkeep (scale without hard region cap; conserved sect -> pool) ---
+		var reg_share: float = float(n_regs) / float(total_regs)
+		var is_heg_overext: bool = (
+			reg_share > ho_share_thr
+			or (sid == r1_id and r1_ratio >= ho_ratio_thr)
+		)
+		if (
+			reg_share > ho_share_thr
+			and money != null
+			and ho_upkeep_rate > 0.0
+			and db.has_record(MoneyLedger.TABLE, "pool:" + sid)
+		):
+			var excess_regs: float = maxf(0.0, float(n_regs) - ho_share_thr * float(total_regs))
+			var up_mult: float = ho_ten_upkeep_mult if r1_overext_ten >= ho_ten_thr else 1.0
+			var up_share: float = minf(ho_upkeep_max, excess_regs * ho_upkeep_rate * up_mult)
+			var s_bal: float = maxf(0.0, money.balance("sect:" + sid))
+			if s_bal > 0.0 and up_share > 0.0:
+				money.transfer("sect:" + sid, "pool:" + sid, s_bal * up_share, "hegemon_overreach")
 
 		var sh_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, sid, last_global_shatter_y)
 		var shatter_thr: float = (
@@ -5488,12 +5779,13 @@ static func _tick_organic_great_sect_politics(
 		var succession_triggered: bool = false
 		if prev_lead != "" and cur_lead != "" and cur_lead != prev_lead and n_na >= 2 and n_regs >= 3:
 			# Patriarch succession vacuum with 2+ ambitious Nguyên Anh elders!
-			sp += 22.0 * era_turmoil_mult * st_schism_rate * s_schism_bias
+			var succ_extra: float = ho_succ_bonus if is_heg_overext else 0.0
+			sp += (22.0 + succ_extra) * era_turmoil_mult * st_schism_rate * s_schism_bias
 			succession_triggered = true
 		s["_last_schism_leader_id"] = cur_lead
 
 		var is_cataclysmic_overext: bool = st_war > 1.3 and ((sid == r1_id and r1_tenure >= 10) or n_regs >= 5)
-		var min_schism_mems: int = 120 if is_cataclysmic_overext else 180
+		var min_schism_mems: int = 120 if (is_cataclysmic_overext or is_heg_overext) else 180
 		var sp_delta: float = 0.0
 		if n_regs >= 3 and n_mems >= min_schism_mems:
 			# Gentle baseline internal factional drift scaled by per-seed `schism_seed_bias` (`0.65x..1.55x`)
@@ -5509,6 +5801,10 @@ static func _tick_organic_great_sect_politics(
 				sp_delta += 1.2
 			if st_s == "strained" or st_s == "collapsing":
 				sp_delta += 1.2
+			# Scale-without-caps Hegemon Overextension internal schism pressure (`ratio >= 2.0` or `> 45%` regions).
+			if is_heg_overext:
+				var ten_factor: float = 1.4 if r1_overext_ten >= ho_ten_thr else (1.0 + clampf(float(r1_overext_ten) / float(ho_ten_thr), 0.0, 1.0) * 0.4)
+				sp_delta += ho_schism_bonus * ten_factor
 			# Cataclysmic anti-monopoly overextension schism pressure (`war_mult > 1.3`):
 			# prevents any single hegemon from staying locked at #1 from Y1243 to Y1400!
 			if st_war > 1.3:
@@ -5529,7 +5825,7 @@ static func _tick_organic_great_sect_politics(
 		var last_schism_y: int = int(s.get("last_schism_year", -9999))
 		var sc_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, sid, last_schism_y)
 		var gsc_tuning: Dictionary = organic_macro_tuning(gd, db, game_seed, "_global", last_global_schism_y)
-		var overext_cd: bool = n_regs >= 6 or is_cataclysmic_overext
+		var overext_cd: bool = n_regs >= 6 or is_cataclysmic_overext or is_heg_overext
 		var eff_global_schism_cd: int = (
 			int(gsc_tuning["overext_global_schism_cd"]) if overext_cd else int(gsc_tuning["global_schism_cd"])
 		)

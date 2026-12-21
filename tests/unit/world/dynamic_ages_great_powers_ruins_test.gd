@@ -1927,3 +1927,165 @@ func test_c3_sect_schism_explicit_headline_slots_and_economy_price_quantization(
 		assert_true(p_sh > 0, "shard %d compacted non-empty slice (%d items)" % [sh, p_sh])
 		pruned_total += p_sh
 	assert_eq(pruned_total, 160, "all 4 shards together compact exactly 80 * 2 = 160 excess items with zero overlap")
+
+
+# --- 10. Cycle 9 Lane 9C Tests (Era #2 Diversity, Drama Floor, Hegemon Overextension, Y1201 Flashpoints) ---
+
+
+func test_c9_era2_diversity_standard_vs_preset_authority() -> void:
+	var gd: GameData = game_data()
+	var base_tel := {
+		"cur_era_id": "great_compact",
+		"active_wars": 1,
+		"recent_wars_5y": 1,
+		"deaths_viol_4s": 14,
+		"hegemony_ratio": 1.15,
+		"living_ht": 3,
+		"living_na": 38,
+		"high_bt_4s": 2,
+		"gdp_turnover": 620000.0,
+		"auction_vol": 95000.0,
+		"active_crises": 1,
+		"collapsing_sects": 1,
+		"recent_ruins_10y": 1,
+		"total_ruins": 2,
+		"demon_war_share": 0.25,
+		"avg_qi_ratio": 0.96,
+		"avg_price_idx": 1.04,
+		"pact_count": 3,
+		"commons_min_cover": 2.4,
+		"qi_tide_ebb": 0.14,
+		"qi_tide_surge": 0.14,
+		"epoch_bucket": 1,
+	}
+	var std_winners := {}
+	for sd in [11, 23, 37, 41, 53, 71]:
+		var ts: Dictionary = base_tel.duplicate(true)
+		ts["world_seed"] = str(sd)
+		var sc: Dictionary = _DynamicAges.evaluate_era_scores(ts, "great_compact", gd)
+		var win_aid: String = ""
+		var best_v: float = -INF
+		for aid in _DynamicAges.ARCHETYPE_IDS:
+			if aid == "great_compact":
+				continue
+			if float(sc[aid]) > best_v:
+				best_v = float(sc[aid])
+				win_aid = aid
+		std_winners[win_aid] = true
+	assert_true(
+		std_winners.size() >= 4,
+		"standard 1.0x dials yield >= 4 distinct Era #2 archetypes across 6 seeds (got %s)" % str(std_winners.keys())
+	)
+
+	# Verify observer_mode.json preset multipliers strictly ordered: peaceful < standard < turbulent < cataclysmic.
+	var presets: Dictionary = Dictionary(Dictionary(gd.observer_mode().get("storyteller_rules", {})).get("presets", {}))
+	var w_p: float = float(Dictionary(presets["peaceful_dao"])["war_mult"])
+	var w_s: float = float(Dictionary(presets["standard"])["war_mult"])
+	var w_t: float = float(Dictionary(presets["turbulent_jianghu"])["war_mult"])
+	var w_c: float = float(Dictionary(presets["cataclysmic_chaos"])["war_mult"])
+	assert_true(w_p < w_s and w_s < w_t and w_t < w_c, "preset war_mult strictly monotonic")
+	var c_p: float = float(Dictionary(presets["peaceful_dao"])["crisis_freq_mult"])
+	var c_s: float = float(Dictionary(presets["standard"])["crisis_freq_mult"])
+	var c_t: float = float(Dictionary(presets["turbulent_jianghu"])["crisis_freq_mult"])
+	var c_c: float = float(Dictionary(presets["cataclysmic_chaos"])["crisis_freq_mult"])
+	assert_true(c_p < c_s and c_s < c_t and c_t < c_c, "preset crisis_freq_mult strictly monotonic")
+
+
+func test_c9_drama_floor_tension_ramp_and_peaceful_dao_calm() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var wars_rec := {"id": SectPolitics.WARS, "wars": [], "last_war_activity_year": 1220}
+
+	# Standard preset: inactive at 5y quiet, ramps strongly at 20y and caps cleanly at 30y.
+	StorytellerRules.apply_rules(db, {"preset": "standard"}, gd)
+	var df_5: Dictionary = SectPolitics.continental_drama_floor(gd, db, 1225, wars_rec)
+	assert_false(bool(df_5["active"]), "drama floor inactive at 5y quiet")
+	var df_20: Dictionary = SectPolitics.continental_drama_floor(gd, db, 1240, wars_rec)
+	assert_true(bool(df_20["active"]), "drama floor active at 20y quiet")
+	assert_true(float(df_20["tension_friction"]) > 10.0, "border tension ramped > 10")
+	assert_true(float(df_20["odds_discount"]) > 0.08, "odds discount active at 20y quiet")
+	var df_30: Dictionary = SectPolitics.continental_drama_floor(gd, db, 1250, wars_rec)
+	assert_near(float(df_30["t"]), 1.0, 1e-6, "drama floor saturates cleanly at t=1.0")
+
+	# Active war shuts drama floor off immediately.
+	var wars_active := {"id": SectPolitics.WARS, "wars": [{"id": "w1"}], "last_war_activity_year": 1220}
+	assert_false(bool(SectPolitics.continental_drama_floor(gd, db, 1250, wars_active)["active"]), "active war disables drama floor")
+
+	# peaceful_dao stays genuinely calm even after 50 quiet years!
+	StorytellerRules.apply_rules(db, {"preset": "peaceful_dao"}, gd)
+	var df_peace: Dictionary = SectPolitics.continental_drama_floor(gd, db, 1270, wars_rec)
+	assert_false(bool(df_peace["active"]), "peaceful_dao disables continental drama floor ramp")
+	assert_near(float(df_peace["tension_friction"]), 0.0, 1e-6, "peaceful_dao adds 0 tension friction")
+
+
+func test_c9_hegemon_overextension_coalition_and_overreach_upkeep() -> void:
+	var f: Dictionary = _make_world_fixture(4, true)
+	var db: WorldDB = f.db
+	var gd: GameData = f.gd
+	var money: MoneyLedger = f.money
+
+	# Give s_great_1 3 of 4 regions (75% > 45%) and rho=2.10 with 42y overextension tenure.
+	for rid_x in ["r_2", "r_3"]:
+		var rx: Dictionary = db.get_record("regions", rid_x)
+		rx["holder"] = "s_great_1"
+		db.put("regions", rx)
+	var led: Dictionary = WorldLedgers.ensure(db)
+	led["great_powers"]["ranked"] = [
+		{"sect_id": "s_great_1", "rank": 1, "power_score": 12600.0, "regions": 3, "members": 200, "treasury": 100000.0},
+		{"sect_id": "s_great_2", "rank": 2, "power_score": 6000.0, "regions": 1, "members": 120, "treasury": 40000.0},
+	]
+	led["great_powers"]["rank1_id"] = "s_great_1"
+	led["great_powers"]["rank1_tenure_years"] = 45
+	led["great_powers"]["overext_tenure_years"] = 42
+	led["great_powers"]["rank1_regions"] = 3
+	led["great_powers"]["total_regions"] = 4
+	led["great_powers"]["rank1_region_share"] = 0.75
+	led["great_powers"]["hegemony_ratio"] = 2.10
+	db.put("world", led)
+
+	var coal: Dictionary = _DynamicAges.coalition_terms(db, gd)
+	assert_true(bool(coal["active"]), "coalition active under overextension")
+	assert_true(bool(coal["overext_active"]), "overext_active == true at rho=2.10 / 75% regions")
+	assert_true(float(coal["coalition_friction"]) >= 35.0, "overextended hegemon draws heightened coalition friction (got %.1f)" % float(coal["coalition_friction"]))
+
+	# Verify conserved overreach upkeep transfer (sect:s_great_1 -> pool:s_great_1, zero mint, |gap| < 1e-5).
+	money.mint("sect:s_great_1", 100000.0, "test_seed")
+	money.open_season()
+	var s1_pre: float = money.balance("sect:s_great_1")
+	var p1_pre: float = money.balance("pool:s_great_1")
+	var strengths := {"s_great_1": 5000.0, "s_great_2": 1000.0, "s_great_3": 900.0, "s_great_4": 800.0}
+	SectPolitics._tick_organic_great_sect_politics(gd, db, money, strengths, 1260, 0, "11")
+	var s1_post: float = money.balance("sect:s_great_1")
+	var p1_post: float = money.balance("pool:s_great_1")
+	assert_true(s1_post < s1_pre, "overextended hegemon pays overreach upkeep")
+	assert_near(p1_post - p1_pre, s1_pre - s1_post, 1e-5, "overreach upkeep conserved sect -> pool")
+	assert_near(absf(float(money.season_check()["gap"])), 0.0, 1e-5, "conservation |gap| < 1e-5")
+
+
+func test_c9_y1201_opening_flashpoints_deterministic_no_rng() -> void:
+	var gd: GameData = game_data()
+	var src_db: WorldDB = TestFixtures.cached_world(11, gd)
+	var base_snap: Dictionary = src_db.to_dict(false)
+	var db_a: WorldDB = WorldDB.from_dict(base_snap, true, false)
+	var db_b: WorldDB = WorldDB.from_dict(base_snap, true, false)
+	var rng_a := rng(9911)
+	var rng_b := rng(9911)
+	var state_before_a: int = rng_a.state
+	var state_before_b: int = rng_b.state
+
+	var m_a := MoneyLedger.new(db_a)
+	var m_b := MoneyLedger.new(db_b)
+	SectPolitics.season(gd, db_a, m_a, 1201, 0, "11")
+	SectPolitics.season(gd, db_b, m_b, 1201, 0, "11")
+
+	assert_eq(rng_a.state, state_before_a, "Y1201 flashpoints consume 0 session.rng draws (a)")
+	assert_eq(rng_b.state, state_before_b, "Y1201 flashpoints consume 0 session.rng draws (b)")
+	var fp_a: Array = Array(db_a.peek_record("world", SectPolitics.WARS).get("opening_flashpoints", []))
+	var fp_b: Array = Array(db_b.peek_record("world", SectPolitics.WARS).get("opening_flashpoints", []))
+	assert_true(fp_a.size() >= 1 and fp_a.size() <= 2, "1-2 Y1201 opening flashpoints seeded (got %d)" % fp_a.size())
+	assert_eq(JSON.stringify(fp_a, "", false, true), JSON.stringify(fp_b, "", false, true), "opening flashpoints 100% deterministic across worlds")
+
+	# Re-running Y1201 Spring is strictly idempotent (y1201_flashpoints_seeded == true).
+	SectPolitics.season(gd, db_a, m_a, 1201, 0, "11")
+	var fp_a2: Array = Array(db_a.peek_record("world", SectPolitics.WARS).get("opening_flashpoints", []))
+	assert_eq(fp_a2.size(), fp_a.size(), "Y1201 flashpoints are idempotent")

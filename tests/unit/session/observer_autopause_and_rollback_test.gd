@@ -242,17 +242,31 @@ func test_divine_checkpoint_config_cooldown_warning_and_bit_identical_rollback()
 	)
 	assert_eq(str(cp1_meta.get("decree_label", "")), "Grant Stones", "checkpoint metadata records decree_label")
 
-	# Second major decree within 120 s cooldown (t = 10045 -> 45s < 120s) skips checkpoint creation cleanly
-	var cp2: Dictionary = s.create_divine_checkpoint(tmp_saves, "Shatter Sect", "shatter_sect", false, 10045)
+	# Second non-destructive decree within game-season cooldown (0 < 4 seasons elapsed) skips checkpoint cleanly
+	# and emits explicit multi-decree rollback warning metadata.
+	var cp2: Dictionary = s.create_divine_checkpoint(tmp_saves, "Shift Land Qi", "shift_land_qi", false, 10045)
 	assert_true(bool(cp2.get("ok", false)), "cooldown check returns ok")
-	assert_false(bool(cp2.get("created", true)), "second decree within 120s cooldown skips new checkpoint")
+	assert_false(bool(cp2.get("created", true)), "second non-destructive decree within 4-season cooldown skips new checkpoint")
 	assert_true(bool(cp2.get("skipped_cooldown", false)), "explicit skipped_cooldown flag emitted")
-	assert_eq(int(cp2.get("cooldown_sec", 0)), 120, "cooldown_sec reports 120 from caps.divine_checkpoint_min_interval_sec")
+	assert_eq(int(cp2.get("cooldown_seasons", 0)), 4, "cooldown_seasons reports 4 from caps.divine_checkpoint_min_interval_seasons")
+	assert_eq(str(cp2.get("will_also_undo_decree", "")), "Grant Stones", "will_also_undo_decree names prior decree")
+	assert_eq(int(cp2.get("earliest_undone_year", -1)), s.year, "earliest_undone_year reports checkpoint year")
+	assert_eq(int(cp2.get("cooldown_sec", 0)), 120, "legacy cooldown_sec still reports 120")
 	assert_eq(
 		str(Dictionary(cp2.get("active_checkpoint", {})).get("decree_label", "")),
 		"Grant Stones",
 		"active_checkpoint names the active rollback point"
 	)
+
+	# Destructive decrees (`shatter_sect`, `force_era_shift`) ALWAYS force a fresh checkpoint even inside cooldown!
+	var cp_dest: Dictionary = s.create_divine_checkpoint(tmp_saves, "Shatter Sect", "shatter_sect", false, 10046)
+	assert_true(bool(cp_dest.get("ok", false)) and bool(cp_dest.get("created", false)), "shatter_sect ALWAYS forces fresh checkpoint")
+	assert_true(bool(cp_dest.get("forced_destructive", false)), "forced_destructive == true for shatter_sect")
+	var cp_dest_slot: String = str(Dictionary(cp_dest.get("checkpoint", {})).get("slot", ""))
+	if cp_dest_slot != "" and cp_dest_slot != cp1_slot:
+		SaveStore.new(tmp_saves).delete(cp_dest_slot)
+	# Re-restore cp1 as latest for the rollback hash assertion below.
+	s.record_divine_checkpoint_meta(cp1_slot, cp1_meta)
 
 	# Mutate the world via a real divine decree
 	var pid: String = _first_living_npc(s)

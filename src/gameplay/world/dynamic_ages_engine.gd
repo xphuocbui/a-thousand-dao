@@ -94,6 +94,30 @@ const _DEFAULT_CONFIG := {
 	"coalition_friction_slope": 40.0,
 	"coalition_friction_cap": 35,
 	"coalition_pact_bonus": 15.0,
+	"era2_standard_golden_trade_mult": 0.62,
+	"era2_standard_primary_bonus": 0.34,
+	"drama_floor": {
+		"quiet_war_start_years": 10,
+		"quiet_war_full_years": 26,
+		"min_storyteller_war_mult": 0.85,
+		"max_border_tension": 34.0,
+		"max_odds_discount": 0.25,
+		"readiness_relief_t": 0.35,
+		"quiet_shatter_years": 28,
+		"quiet_shatter_cp_mult": 1.35,
+	},
+	"hegemon_overextension": {
+		"ratio_threshold": 2.0,
+		"region_share_threshold": 0.45,
+		"tenure_years_threshold": 40,
+		"extra_coalition_friction": 18.0,
+		"coalition_friction_cap_overext": 55.0,
+		"overreach_upkeep_rate_per_excess_region": 0.008,
+		"overreach_upkeep_max_share": 0.04,
+		"tenure_upkeep_mult": 1.5,
+		"schism_pressure_bonus": 2.2,
+		"succession_schism_bonus": 18.0,
+	},
 	"power_weights": {
 		"w_realms": 1.0,
 		"w_treasury": 2.0,
@@ -207,6 +231,24 @@ static func config(gd: GameData = null) -> Dictionary:
 		if not raw.is_empty():
 			return raw
 	return _DEFAULT_CONFIG
+
+
+## Returns validated `drama_floor` config from `dynamic_ages.json` (or safe built-in defaults).
+static func drama_floor_config(gd: GameData = null) -> Dictionary:
+	var cfg: Dictionary = config(gd)
+	var df_v: Variant = cfg.get("drama_floor", null)
+	if df_v is Dictionary and not (df_v as Dictionary).is_empty():
+		return df_v as Dictionary
+	return _DEFAULT_CONFIG["drama_floor"] as Dictionary
+
+
+## Returns validated `hegemon_overextension` config from `dynamic_ages.json` (or safe built-in defaults).
+static func hegemon_overextension_config(gd: GameData = null) -> Dictionary:
+	var cfg: Dictionary = config(gd)
+	var ho_v: Variant = cfg.get("hegemon_overextension", null)
+	if ho_v is Dictionary and not (ho_v as Dictionary).is_empty():
+		return ho_v as Dictionary
+	return _DEFAULT_CONFIG["hegemon_overextension"] as Dictionary
 
 
 ## Returns the configured mega-battle casualty threshold (`ruin_megabattle_casualties`, default `30`).
@@ -720,15 +762,30 @@ static func evaluate_era_scores(
 		),
 	}
 
-	# Gentle post-great_compact dampening on golden_trade so peaceful early-century turnover does
-	# not force every standard seed into golden_trade as Era #2.
+	# Read Storyteller dial state once so Era #2 diversity tuning applies strictly at standard 1.0x dials.
+	var st_v: Variant = telemetry.get("storyteller_rules", null)
+	var st: Dictionary = st_v as Dictionary if st_v is Dictionary else {}
+	var st_war: float = float(st.get("war_mult", telemetry.get("war_mult", 1.0)))
+	var st_crisis: float = float(st.get("crisis_freq_mult", telemetry.get("crisis_freq_mult", 1.0)))
+	var st_qi: float = float(st.get("qi_mult", telemetry.get("qi_mult", 1.0)))
+	var st_bt: float = float(st.get("breakthrough_mult", telemetry.get("breakthrough_mult", 1.0)))
+	var is_standard_st: bool = (
+		is_equal_approx(st_war, 1.0)
+		and is_equal_approx(st_crisis, 1.0)
+		and is_equal_approx(st_qi, 1.0)
+		and is_equal_approx(st_bt, 1.0)
+	)
+
+	# Post-great_compact dampening on golden_trade so peaceful early-century turnover does not
+	# force every standard seed into golden_trade as Era #2 (standard 1.0x uses 0.62 vs 0.78).
 	var cur_era_in: String = str(telemetry.get("cur_era_id", "")).strip_edges()
 	var exiting_compact: bool = (cur_era_in == "great_compact")
 	if exiting_compact:
-		raw_idx["golden_trade"] = float(raw_idx["golden_trade"]) * 0.78
+		var gt_mult: float = clampf(float(cfg.get("era2_standard_golden_trade_mult", 0.62)), 0.40, 1.0) if is_standard_st else 0.78
+		raw_idx["golden_trade"] = float(raw_idx["golden_trade"]) * gt_mult
 
 	# Gentle deterministic seed tie-breaker (ZERO session.rng draws):
-	# real world-state telemetry & Storyteller presets dominate over seed hash (`0.28 / 0.18` vs old `0.72`).
+	# real world-state telemetry & Storyteller presets dominate over seed hash.
 	var world_seed: String = str(telemetry.get("world_seed", "")).strip_edges()
 	if world_seed != "":
 		var epoch_b: int = int(telemetry.get("epoch_bucket", 0))
@@ -738,7 +795,8 @@ static func evaluate_era_scores(
 		var secondary_idx: int = (primary_idx + sec_off) % non_init.size()
 		var primary_era: String = non_init[primary_idx]
 		var secondary_era: String = non_init[secondary_idx]
-		var pri_bonus: float = 0.28 if exiting_compact else 0.18
+		var std_pri_bonus: float = clampf(float(cfg.get("era2_standard_primary_bonus", 0.34)), 0.18, 0.50)
+		var pri_bonus: float = (std_pri_bonus if is_standard_st else 0.28) if exiting_compact else 0.18
 		for aid in ARCHETYPE_IDS:
 			var bias: float = 0.0
 			if aid == primary_era:
@@ -753,18 +811,7 @@ static func evaluate_era_scores(
 	# dominates cleanly over seed tie-breakers so `peaceful_dao` -> `golden_trade` /
 	# `immortal_ascendance` / `great_compact`, `turbulent_jianghu` -> `warring_sects`,
 	# and `cataclysmic_chaos` -> `demon_tide` / `warring_sects` with distinct trajectories.
-	var st_v: Variant = telemetry.get("storyteller_rules", null)
-	var st: Dictionary = st_v as Dictionary if st_v is Dictionary else {}
-	var st_war: float = float(st.get("war_mult", telemetry.get("war_mult", 1.0)))
-	var st_crisis: float = float(st.get("crisis_freq_mult", telemetry.get("crisis_freq_mult", 1.0)))
-	var st_qi: float = float(st.get("qi_mult", telemetry.get("qi_mult", 1.0)))
-	var st_bt: float = float(st.get("breakthrough_mult", telemetry.get("breakthrough_mult", 1.0)))
-	if (
-		not is_equal_approx(st_war, 1.0)
-		or not is_equal_approx(st_crisis, 1.0)
-		or not is_equal_approx(st_qi, 1.0)
-		or not is_equal_approx(st_bt, 1.0)
-	):
+	if not is_standard_st:
 		var is_cataclysmic_st: bool = (st_crisis >= 1.85 or st_war >= 1.75)
 		var is_turbulent_st: bool = (not is_cataclysmic_st and (st_war >= 1.25 or st_crisis >= 1.25))
 		raw_idx["warring_sects"] = clampf(
@@ -969,6 +1016,11 @@ static func coalition_terms(db: WorldDB, gd: GameData = null) -> Dictionary:
 		"rho": 1.0,
 		"coalition_friction": 0.0,
 		"coalition_pact_bonus": 0.0,
+		"overext_active": false,
+		"overext_tenure_years": 0,
+		"rank1_region_share": 0.0,
+		"rank1_regions": 0,
+		"total_regions": 0,
 		"top6_set": {},
 	}
 	if db == null:
@@ -984,21 +1036,43 @@ static func coalition_terms(db: WorldDB, gd: GameData = null) -> Dictionary:
 	var r1: Dictionary = ranked[1] as Dictionary
 	var s1: float = float(r0.get("power_score", 0.0))
 	var s2: float = float(r1.get("power_score", 0.0))
+	var cfg: Dictionary = config(gd)
+	var ho: Dictionary = hegemon_overextension_config(gd)
 	var st_war: float = StorytellerRules.mult(db, "war_mult", gd)
 	var calc: Dictionary = compute_coalition_friction(s1, s2, gd)
 	var active_coal: bool = bool(calc["active"])
 	var cf_val: float = float(calc["coalition_friction"])
 	var pact_val: float = float(calc["coalition_pact_bonus"])
 	var rho_val: float = float(calc["rho"])
+	var tot_regs: int = maxi(1, int(gp.get("total_regions", db.count("regions"))))
+	var r1_regs: int = int(r0.get("regions", gp.get("rank1_regions", 0)))
+	var r1_share: float = float(gp.get("rank1_region_share", float(r1_regs) / float(tot_regs)))
+	var overext_ten: int = maxi(0, int(gp.get("overext_tenure_years", 0)))
+	var r1_ten: int = maxi(0, int(gp.get("rank1_tenure_years", 0)))
+	var ho_ratio_thr: float = float(ho.get("ratio_threshold", 2.0))
+	var ho_share_thr: float = float(ho.get("region_share_threshold", 0.45))
+	var ho_ten_thr: int = maxi(1, int(ho.get("tenure_years_threshold", 40)))
+	var overext_active: bool = (
+		rho_val >= ho_ratio_thr
+		or (r1_share > ho_share_thr and (overext_ten >= ho_ten_thr or r1_ten >= ho_ten_thr))
+	)
+	var base_pact_b: float = float(cfg.get("coalition_pact_bonus", 15.0))
+	if overext_active:
+		var extra_cf: float = float(ho.get("extra_coalition_friction", 18.0))
+		var cf_cap_oe: float = float(ho.get("coalition_friction_cap_overext", 55.0))
+		var ten_mult: float = 1.25 if overext_ten >= ho_ten_thr else (1.0 + clampf(float(overext_ten) / float(ho_ten_thr), 0.0, 1.0) * 0.25)
+		var share_excess: float = maxf(0.0, r1_share - ho_share_thr)
+		cf_val = minf(cf_cap_oe, cf_val + (extra_cf + share_excess * 40.0) * ten_mult)
+		pact_val = maxf(pact_val, base_pact_b) * 1.25
+		active_coal = true
 	# Stronger anti-monopoly coalition pressure in turbulent/cataclysmic presets (`war_mult > 1.3`)
 	# so a dominant #1 hegemon cannot stay locked uncontested for centuries.
 	if st_war > 1.3 and rho_val > 1.25:
-		var cfg: Dictionary = config(gd)
 		var slope: float = float(cfg.get("coalition_friction_slope", 40.0))
 		var boost: float = 1.0 + clampf((st_war - 1.3) * 1.25, 0.0, 0.90)
 		var base_cf: float = maxf(cf_val, float(roundi(slope * (rho_val - 1.25))))
-		cf_val = minf(55.0, maxf(12.0, base_cf * boost))
-		pact_val = maxf(pact_val, float(cfg.get("coalition_pact_bonus", 15.0))) * 1.40
+		cf_val = minf(float(ho.get("coalition_friction_cap_overext", 55.0)), maxf(12.0, base_cf * boost))
+		pact_val = maxf(pact_val, base_pact_b * 1.40)
 		active_coal = true
 	if not active_coal:
 		return empty
@@ -1014,14 +1088,28 @@ static func coalition_terms(db: WorldDB, gd: GameData = null) -> Dictionary:
 		"rho": rho_val,
 		"coalition_friction": cf_val,
 		"coalition_pact_bonus": pact_val,
+		"overext_active": overext_active,
+		"overext_tenure_years": overext_ten,
+		"rank1_region_share": r1_share,
+		"rank1_regions": r1_regs,
+		"total_regions": tot_regs,
 		"top6_set": top6,
 	}
 
 
 ## Pure read-only lookup of the current Rank-#1 Great Power, its continuous tenure in years,
-## and Top-6 membership (`SectPolitics` overextension & contested-hegemony pressure).
+## overextension share/tenure, and Top-6 membership (`SectPolitics` overextension pressure).
 static func rank1_info(db: WorldDB) -> Dictionary:
-	var out := {"rank1_id": "", "tenure_years": 0, "ratio": 1.0, "top6_set": {}}
+	var out := {
+		"rank1_id": "",
+		"tenure_years": 0,
+		"ratio": 1.0,
+		"overext_tenure_years": 0,
+		"rank1_region_share": 0.0,
+		"rank1_regions": 0,
+		"total_regions": 0,
+		"top6_set": {},
+	}
 	if db == null:
 		return out
 	var w_rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
@@ -1038,9 +1126,16 @@ static func rank1_info(db: WorldDB) -> Dictionary:
 	var r1: String = str(gp.get("rank1_id", "")).strip_edges()
 	if r1 == "" and not ranked.is_empty() and ranked[0] is Dictionary:
 		r1 = str((ranked[0] as Dictionary).get("sect_id", "")).strip_edges()
+	var tot_regs: int = maxi(1, int(gp.get("total_regions", db.count("regions"))))
+	var r1_regs: int = int(gp.get("rank1_regions", (ranked[0] as Dictionary).get("regions", 0) if (not ranked.is_empty() and ranked[0] is Dictionary) else 0))
+	var r1_share: float = float(gp.get("rank1_region_share", float(r1_regs) / float(tot_regs)))
 	out["rank1_id"] = r1
 	out["tenure_years"] = maxi(0, int(gp.get("rank1_tenure_years", 0)))
 	out["ratio"] = float(gp.get("hegemony_ratio", 1.0))
+	out["overext_tenure_years"] = maxi(0, int(gp.get("overext_tenure_years", 0)))
+	out["rank1_region_share"] = r1_share
+	out["rank1_regions"] = r1_regs
+	out["total_regions"] = tot_regs
 	out["top6_set"] = top6
 	return out
 
@@ -2110,12 +2205,24 @@ static func _step_great_powers(
 			new_rank1 = prev_rank1
 	var new_rank1_tenure: int = 0
 	var new_rank1_change_season: int = prev_rank1_change_season
+	var prev_overext_tenure: int = maxi(0, int(gp.get("overext_tenure_years", 0)))
+	var total_regions_now: int = maxi(1, db.count("regions"))
+	var r1_regions_now: int = int((ranked[0] as Dictionary).get("regions", 0)) if not ranked.is_empty() else 0
+	var r1_share_now: float = float(r1_regions_now) / float(total_regions_now)
+	var ho_cfg: Dictionary = hegemon_overextension_config(gd)
+	var overext_now: bool = (
+		ratio >= float(ho_cfg.get("ratio_threshold", 2.0))
+		or r1_share_now > float(ho_cfg.get("region_share_threshold", 0.45))
+	)
+	var new_overext_tenure: int = 0
 	if new_rank1 != "":
 		if rank1_changed:
 			new_rank1_tenure = 0
 			new_rank1_change_season = cur_abs_season
+			new_overext_tenure = 1 if overext_now else 0
 		elif new_rank1 == prev_rank1:
 			new_rank1_tenure = prev_rank1_tenure + 1
+			new_overext_tenure = (prev_overext_tenure + 1) if overext_now else maxi(0, prev_overext_tenure - 1)
 
 	# Emit deferred `sect_promoted` / `sect_demoted` events with exact `was_top6`, `is_top6`, `is_hegemon_change`.
 	for pse_v in pending_shift_events:
@@ -2203,6 +2310,10 @@ static func _step_great_powers(
 	gp["rank1_id"] = new_rank1
 	gp["rank1_tenure_years"] = new_rank1_tenure
 	gp["rank1_change_season"] = new_rank1_change_season
+	gp["overext_tenure_years"] = new_overext_tenure
+	gp["rank1_regions"] = r1_regions_now
+	gp["rank1_region_share"] = snappedf(r1_share_now, 0.0001)
+	gp["total_regions"] = total_regions_now
 	gp["gp_exit_season"] = gp_exit_season
 	gp["history"] = history
 	rec["great_powers"] = gp

@@ -121,6 +121,7 @@ const _MultiRunner := preload("res://src/gameplay/session/session_multi_runner.g
 const _Succession := preload("res://src/gameplay/session/session_succession.gd")
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 const _GOD_MODE_OPS_PATH := "res://src/gameplay/session/god_mode_ops.gd"
+const DESTRUCTIVE_DECREE_REASONS := ["shatter_sect", "force_era_shift"]
 var _god_mode_ops_cache: Script = null
 ## Latest divine checkpoint runtime metadata (`{slot, path, year, season, unix, created_at_ms, reason, decree_label, state_hash}`).
 var last_divine_checkpoint_meta: Dictionary = {}
@@ -14289,6 +14290,7 @@ func god_mode_op(op: String, params: Dictionary = {}) -> Dictionary:
 			_bump_state_revision()
 		else:
 			_read_cache.clear()
+		_attach_cooldown_undo_warning(res, op)
 	return res
 
 
@@ -14342,6 +14344,7 @@ func run_story_seed(seed_id: String, params: Dictionary = {}) -> Dictionary:
 			_bump_state_revision()
 		else:
 			_read_cache.clear()
+		_attach_cooldown_undo_warning(res, seed_id)
 	return res
 
 
@@ -14500,6 +14503,49 @@ func possess_npc(pid: String, confirm_sandbox: bool = false) -> Dictionary:
 		"conservation": wcheck,
 		"lines": ["Possessed %s." % player.name],
 	}
+
+
+## Read-only. Returns any deterministic Year-1201 opening flashpoints persisted on `world:w_wars`.
+func get_opening_flashpoints() -> Array:
+	if db == null:
+		return []
+	var w_rec: Dictionary = db.peek_record("world", SectPolitics.WARS)
+	if w_rec.is_empty():
+		return []
+	var raw_fp: Variant = w_rec.get("opening_flashpoints", null)
+	return (raw_fp as Array).duplicate(true) if raw_fp is Array else []
+
+
+## Resolves the minimum game-season interval between rolling non-destructive divine checkpoints
+## from `assets/data/observer_mode.json` (`caps.divine_checkpoint_min_interval_seasons`, default `4`).
+static func resolve_divine_checkpoint_min_interval_seasons(obs_cfg: Dictionary) -> int:
+	var caps_v: Variant = obs_cfg.get("caps", null)
+	if caps_v is Dictionary and (caps_v as Dictionary).has("divine_checkpoint_min_interval_seasons"):
+		return maxi(0, int((caps_v as Dictionary).get("divine_checkpoint_min_interval_seasons", 4)))
+	return 4
+
+
+func _attach_cooldown_undo_warning(res: Dictionary, op_reason: String) -> void:
+	if db == null or res.is_empty():
+		return
+	var norm_op: String = op_reason.strip_edges().to_lower()
+	if DESTRUCTIVE_DECREE_REASONS.has(norm_op):
+		res["forced_destructive"] = true
+		return
+	var latest: Dictionary = get_latest_divine_checkpoint_meta()
+	if latest.is_empty():
+		return
+	var obs_cfg: Dictionary = gd.observer_mode() if gd != null else {}
+	var min_seasons: int = resolve_divine_checkpoint_min_interval_seasons(obs_cfg)
+	var cur_abs_s: int = season_index()
+	var latest_abs_s: int = int(latest.get("abs_season", int(latest.get("year", 0)) * 4 + int(latest.get("season", 0))))
+	if min_seasons > 0 and (cur_abs_s - latest_abs_s) < min_seasons:
+		res["cooldown_seasons"] = min_seasons
+		res["remaining_seasons"] = maxi(1, min_seasons - maxi(0, cur_abs_s - latest_abs_s))
+		res["forced_destructive"] = false
+		res["will_also_undo_decree"] = str(latest.get("decree_label", latest.get("reason", "")))
+		res["earliest_undone_year"] = int(latest.get("year", year))
+		res["earliest_undone_season"] = int(latest.get("season", season))
 
 
 ## Resolves the minimum wall-clock interval (in seconds) between rolling divine checkpoints from
@@ -14876,6 +14922,7 @@ func record_divine_checkpoint_meta(slot_name: String, meta: Dictionary = {}) -> 
 		"path": safe_path,
 		"year": int(meta.get("year", year)),
 		"season": int(meta.get("season", season)),
+		"abs_season": int(meta.get("abs_season", int(meta.get("year", year)) * 4 + int(meta.get("season", season)))),
 		"unix": int(meta.get("unix", int(Time.get_unix_time_from_system()))),
 		"created_at_ms": int(meta.get("created_at_ms", Time.get_ticks_msec())),
 		"reason": reason_s,
@@ -14893,9 +14940,12 @@ func record_divine_checkpoint_meta(slot_name: String, meta: Dictionary = {}) -> 
 	_read_cache.clear()
 
 
-## Action. Creates a rotating world-scoped divine checkpoint on disk respecting
-## `caps.divine_checkpoint_min_interval_sec` (returns `{ok, created, skipped_cooldown, cooldown_sec,
-## remaining_sec, active_checkpoint, checkpoint}`).
+## Action. Creates a rotating world-scoped divine checkpoint on disk respecting game-season cooldown
+## `caps.divine_checkpoint_min_interval_seasons` (default `4` seasons). Destructive decrees
+## (`shatter_sect`, `force_era_shift`) ALWAYS force a fresh pre-decree checkpoint regardless of
+## cooldown. Returns `{ok, created, skipped_cooldown, cooldown_seasons, remaining_seasons,
+## forced_destructive, will_also_undo_decree, earliest_undone_year, earliest_undone_season,
+## cooldown_sec, remaining_sec, active_checkpoint, checkpoint}`.
 func create_divine_checkpoint(
 	saves_dir: String,
 	decree_label: String,
@@ -14906,20 +14956,31 @@ func create_divine_checkpoint(
 	if db == null:
 		return _fail("No game in progress.", "no_game")
 	var obs_cfg: Dictionary = gd.observer_mode() if gd != null else {}
-	var min_iv: int = resolve_divine_checkpoint_min_interval_sec(obs_cfg)
+	var min_iv_sec: int = resolve_divine_checkpoint_min_interval_sec(obs_cfg)
+	var min_seasons: int = resolve_divine_checkpoint_min_interval_seasons(obs_cfg)
 	var ts_now: int = now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
+	var cur_abs_s: int = season_index()
+	var norm_reason: String = reason.strip_edges().to_lower()
+	var is_destructive: bool = DESTRUCTIVE_DECREE_REASONS.has(norm_reason)
 	var latest: Dictionary = get_latest_divine_checkpoint_meta()
 	var slots_cap: int = maxi(1, _observer_cap("divine_checkpoint_slots", 3))
-	if not latest.is_empty():
-		var latest_unix: int = int(latest.get("unix", 0))
-		if not force and min_iv > 0 and latest_unix > 0 and (ts_now - latest_unix) < min_iv:
-			var rem: int = maxi(1, min_iv - (ts_now - latest_unix))
+	if not latest.is_empty() and not force and not is_destructive and min_seasons > 0:
+		var latest_abs_s: int = int(latest.get("abs_season", int(latest.get("year", 0)) * 4 + int(latest.get("season", 0))))
+		var elapsed_seasons: int = cur_abs_s - latest_abs_s
+		if elapsed_seasons >= 0 and elapsed_seasons < min_seasons:
+			var rem_seasons: int = maxi(1, min_seasons - elapsed_seasons)
 			return {
 				"ok": true,
 				"created": false,
 				"skipped_cooldown": true,
-				"cooldown_sec": min_iv,
-				"remaining_sec": rem,
+				"cooldown_seasons": min_seasons,
+				"remaining_seasons": rem_seasons,
+				"forced_destructive": false,
+				"will_also_undo_decree": str(latest.get("decree_label", latest.get("reason", ""))),
+				"earliest_undone_year": int(latest.get("year", year)),
+				"earliest_undone_season": int(latest.get("season", season)),
+				"cooldown_sec": min_iv_sec,
+				"remaining_sec": 0,
 				"active_checkpoint": latest.duplicate(true),
 				"checkpoint": {},
 				"lines": [],
@@ -14947,6 +15008,7 @@ func create_divine_checkpoint(
 		"path": virtual_path,
 		"year": year,
 		"season": season,
+		"abs_season": cur_abs_s,
 		"unix": ts_now,
 		"created_at_ms": Time.get_ticks_msec(),
 		"reason": reason if reason != "" else decree_label,
@@ -14958,7 +15020,13 @@ func create_divine_checkpoint(
 		"ok": true,
 		"created": true,
 		"skipped_cooldown": false,
-		"cooldown_sec": min_iv,
+		"cooldown_seasons": min_seasons,
+		"remaining_seasons": 0,
+		"forced_destructive": is_destructive,
+		"will_also_undo_decree": "",
+		"earliest_undone_year": -1,
+		"earliest_undone_season": -1,
+		"cooldown_sec": min_iv_sec,
 		"remaining_sec": 0,
 		"active_checkpoint": meta.duplicate(true),
 		"checkpoint": meta.duplicate(true),
@@ -17124,6 +17192,51 @@ func _collect_observer_auto_pause(
 					continue
 			kept_story.append(cm)
 		matches = kept_story
+
+	# Coalesce clustered same-season watched NPC deaths into one grouped auto-pause row so a major
+	# war battle never floods the banner with separate death rows for the same season.
+	var death_rows: Array = []
+	var non_death_rows: Array = []
+	for raw_mr in matches:
+		var mr: Dictionary = raw_mr as Dictionary
+		if str(mr.get("trigger_key", "")) == "watched_npc_death":
+			death_rows.append(mr)
+		else:
+			non_death_rows.append(mr)
+	if death_rows.size() >= 2:
+		var primary_death: Dictionary = (death_rows[0] as Dictionary).duplicate(true)
+		var coal_pids: Array = []
+		var coal_names: Array = []
+		var coal_eids: Array = []
+		var shared_cause: String = str(primary_death.get("death_cause", ""))
+		for raw_dr in death_rows:
+			var dr: Dictionary = raw_dr as Dictionary
+			var dpid: String = str(dr.get("person_id", ""))
+			if dpid != "" and not coal_pids.has(dpid):
+				coal_pids.append(dpid)
+			var deid: String = str(dr.get("event_id", ""))
+			if deid != "" and not coal_eids.has(deid):
+				coal_eids.append(deid)
+			var drec: Dictionary = _table_rec_readonly("people", dpid) if dpid != "" else {}
+			var dnm: String = str(drec.get("name", dpid if dpid != "" else str(dr.get("title", ""))))
+			if dnm != "":
+				coal_names.append(dnm)
+			if shared_cause == "":
+				shared_cause = str(dr.get("death_cause", ""))
+		var first_nm: String = str(coal_names[0]) if not coal_names.is_empty() else str(primary_death.get("person_id", ""))
+		var others_n: int = death_rows.size() - 1
+		primary_death["grouped_death"] = true
+		primary_death["coalesced_count"] = death_rows.size()
+		primary_death["coalesced_person_ids"] = coal_pids
+		primary_death["coalesced_names"] = coal_names
+		primary_death["coalesced_event_ids"] = coal_eids
+		primary_death["title"] = "%s and %d other watched cultivators fell (%s)" % [
+			first_nm,
+			others_n,
+			shared_cause if shared_cause != "" else "war",
+		]
+		non_death_rows.append(primary_death)
+		matches = non_death_rows
 
 	matches.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:

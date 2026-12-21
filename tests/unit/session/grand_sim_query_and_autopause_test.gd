@@ -1777,3 +1777,103 @@ func test_cycle3_year_spread_headlines_varied_war_congress_venue_schism_bio_real
 	assert_eq(str((vi_by_id["p_drama"] as Dictionary)["momentum_reason"]), "Tâm Điểm Biến Cố")
 	assert_eq(str((en_by_id["p_apex"] as Dictionary)["realm_label"]), "Deity Transformation · Peak")
 
+
+# --- Cycle 9 Lane 9C: Game-Season Checkpoint Cooldown & Clustered War-Death Coalescing ----------
+
+
+func test_c9_game_season_checkpoint_cooldown_and_multi_decree_warning() -> void:
+	var fix: Dictionary = _build_5k_observer_world()
+	var s: GameSession = fix["session"] as GameSession
+	assert_true(bool(s.enable_sandbox_mode().get("ok", false)), "sandbox enabled")
+	assert_eq(
+		GameSession.resolve_divine_checkpoint_min_interval_seasons(s.gd.observer_mode()),
+		4,
+		"observer_mode.json caps.divine_checkpoint_min_interval_seasons == 4"
+	)
+
+	var tmp_saves := "user://saves_test_c9_season_cp"
+	var store := SaveStore.new(tmp_saves)
+	var created_slots: Array[String] = []
+
+	var cp1: Dictionary = s.create_divine_checkpoint(tmp_saves, "Grant Stones", "grant_stones", false, 1000)
+	assert_true(bool(cp1.get("ok", false)) and bool(cp1.get("created", false)), "first checkpoint created")
+	var sl1: String = str(Dictionary(cp1.get("checkpoint", {})).get("slot", ""))
+	if sl1 != "":
+		created_slots.append(sl1)
+
+	# Wall-clock jumps +9999s, but game season only advanced +2 (< 4) -> MUST still skip cooldown & warn!
+	s.season += 2
+	var cp_skip: Dictionary = s.create_divine_checkpoint(tmp_saves, "Shift Land Qi", "shift_land_qi", false, 10999)
+	assert_true(bool(cp_skip.get("ok", false)), "skip returns ok")
+	assert_false(bool(cp_skip.get("created", true)), "non-destructive decree skipped within 4 game seasons even after 9999 wall-clock sec")
+	assert_true(bool(cp_skip.get("skipped_cooldown", false)), "skipped_cooldown == true")
+	assert_eq(int(cp_skip.get("cooldown_seasons", 0)), 4, "cooldown_seasons == 4")
+	assert_eq(int(cp_skip.get("remaining_seasons", 0)), 2, "remaining_seasons == 2")
+	assert_eq(str(cp_skip.get("will_also_undo_decree", "")), "Grant Stones", "warning names earlier decree")
+	assert_eq(int(cp_skip.get("earliest_undone_year", -1)), 1242, "warning reports earliest_undone_year")
+	assert_eq(int(cp_skip.get("earliest_undone_season", -1)), 1, "warning reports earliest_undone_season")
+	assert_false(bool(cp_skip.get("forced_destructive", true)), "forced_destructive == false")
+
+	# Direct non-destructive god_mode_op() inside cooldown attaches warning metadata too.
+	var op_warn: Dictionary = s.god_mode_op("grant_stones", {"target_id": "npc_00000", "amount": 500})
+	assert_true(bool(op_warn.get("ok", false)), "grant_stones ok")
+	assert_eq(str(op_warn.get("will_also_undo_decree", "")), "Grant Stones", "god_mode_op exposes will_also_undo_decree")
+	assert_eq(int(op_warn.get("earliest_undone_year", -1)), 1242, "god_mode_op exposes earliest_undone_year")
+
+	# Destructive decrees ALWAYS force a fresh checkpoint inside cooldown!
+	for d_op in ["shatter_sect", "force_era_shift"]:
+		var cp_d: Dictionary = s.create_divine_checkpoint(tmp_saves, d_op, d_op, false, 11000)
+		assert_true(bool(cp_d.get("ok", false)) and bool(cp_d.get("created", false)), "%s ALWAYS forces fresh checkpoint" % d_op)
+		assert_true(bool(cp_d.get("forced_destructive", false)), "forced_destructive == true for %s" % d_op)
+		var sl_d: String = str(Dictionary(cp_d.get("checkpoint", {})).get("slot", ""))
+		if sl_d != "" and not created_slots.has(sl_d):
+			created_slots.append(sl_d)
+
+	# After 4 game seasons elapsed, a non-destructive decree creates a fresh checkpoint cleanly!
+	s.year += 1
+	var cp_after: Dictionary = s.create_divine_checkpoint(tmp_saves, "Bless Bloodline", "bless_bloodline", false, 11001)
+	assert_true(bool(cp_after.get("created", false)), "fresh checkpoint allowed once 4 game seasons elapsed")
+	assert_eq(str(cp_after.get("will_also_undo_decree", "")), "", "no multi-decree undo warning when fresh checkpoint created")
+	var sl_a: String = str(Dictionary(cp_after.get("checkpoint", {})).get("slot", ""))
+	if sl_a != "" and not created_slots.has(sl_a):
+		created_slots.append(sl_a)
+
+	for sl_del in created_slots:
+		store.delete(sl_del)
+
+
+func test_c9_clustered_war_death_auto_pause_coalescing() -> void:
+	var fix: Dictionary = _build_5k_observer_world()
+	var s: GameSession = fix["session"] as GameSession
+	s.observer_set_watch("npc", "npc_00000", true, 2)
+	s.observer_set_watch("npc", "npc_00001", true, 2)
+	s.observer_set_watch("npc", "npc_00002", true, 2)
+	for dead_pid in ["npc_00000", "npc_00001", "npc_00002"]:
+		var prec: Dictionary = s.db.get_record("people", dead_pid)
+		prec["alive"] = false
+		prec["death_year"] = s.year
+		prec["death_season"] = s.season
+		prec["death_cause"] = "war"
+		s.db.put("people", prec)
+
+	var evs := [
+		{"id": "ev_wd_1", "year": s.year, "season": s.season, "type": "npc_agency_death", "people": ["npc_00000"], "places": [], "data": {"victim_id": "npc_00000", "death_cause": "war"}},
+		{"id": "ev_wd_2", "year": s.year, "season": s.season, "type": "npc_agency_death", "people": ["npc_00001"], "places": [], "data": {"victim_id": "npc_00001", "death_cause": "war"}},
+		{"id": "ev_wd_3", "year": s.year, "season": s.season, "type": "npc_agency_death", "people": ["npc_00002"], "places": [], "data": {"victim_id": "npc_00002", "death_cause": "war"}},
+	]
+	var ap: Dictionary = s._collect_observer_auto_pause(evs, {"preset": "story"}, {}, s.season_index())
+	assert_true(bool(ap.get("pause_triggered", false)), "clustered deaths trigger story pause")
+	var rows: Array = Array(Dictionary(ap.get("pause_banner", {})).get("rows", []))
+	assert_eq(rows.size(), 1, "3 same-season watched deaths coalesce into exactly 1 banner row")
+	var r0: Dictionary = rows[0] as Dictionary
+	assert_true(bool(r0.get("grouped_death", false)), "grouped_death flag set")
+	assert_eq(int(r0.get("coalesced_count", 0)), 3, "coalesced_count == 3")
+	assert_eq(Array(r0.get("coalesced_person_ids", [])).size(), 3, "all 3 deceased PIDs preserved")
+	assert_true(str(r0.get("title", "")).contains("and 2 other"), "grouped title summarizes extra deaths: %s" % str(r0.get("title", "")))
+
+	# Single death remains ungrouped.
+	var ap_single: Dictionary = s._collect_observer_auto_pause([evs[0]], {"preset": "story"}, {}, s.season_index())
+	var s_rows: Array = Array(Dictionary(ap_single.get("pause_banner", {})).get("rows", []))
+	assert_eq(s_rows.size(), 1)
+	assert_false(bool((s_rows[0] as Dictionary).get("grouped_death", false)), "single death row is NOT marked grouped_death")
+

@@ -35,6 +35,7 @@
     "max_banner_rows": 8,
     "intervention_log": 128,
     "divine_checkpoint_slots": 3,
+    "divine_checkpoint_min_interval_seasons": 4,
     "divine_checkpoint_min_interval_sec": 120,
     "max_provenance_per_item": 32,
     "max_god_created_cultivators": 32,
@@ -475,27 +476,27 @@
         "mortality_mult": 0.7,
         "breakthrough_mult": 1.15,
         "qi_mult": 1.15,
-        "war_mult": 0.6,
+        "war_mult": 0.5,
         "arc_tempo_mult": 0.85,
-        "crisis_freq_mult": 0.6,
+        "crisis_freq_mult": 0.5,
         "bypass_caps": false
       },
       "turbulent_jianghu": {
         "mortality_mult": 1.25,
         "breakthrough_mult": 1.1,
         "qi_mult": 1.0,
-        "war_mult": 1.4,
+        "war_mult": 1.45,
         "arc_tempo_mult": 1.5,
-        "crisis_freq_mult": 1.4,
+        "crisis_freq_mult": 1.45,
         "bypass_caps": false
       },
       "cataclysmic_chaos": {
         "mortality_mult": 1.75,
         "breakthrough_mult": 1.35,
         "qi_mult": 1.3,
-        "war_mult": 1.9,
+        "war_mult": 2.0,
         "arc_tempo_mult": 2.2,
-        "crisis_freq_mult": 2.2,
+        "crisis_freq_mult": 2.4,
         "bypass_caps": false
       }
     }
