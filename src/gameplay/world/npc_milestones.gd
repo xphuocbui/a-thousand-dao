@@ -233,6 +233,8 @@ static func _structural_tier01_of(
 	var ck_v: Variant = p.get("cast_key", "")
 	if ck_v is String and (ck_v as String) != "":
 		return 0 if featured_cast_set.has(ck_v) else 1
+	if p.get("is_special_cast") == true or p.get("fixed") == true:
+		return 1
 	var sr_v: Variant = p.get("sect_rank", "")
 	if sr_v is String and (sr_v as String) != "" and _HIGH_LEADERSHIP_RANKS.has(sr_v):
 		return 0 if (sr_v as String) == "tong_chu" else 1
@@ -257,6 +259,8 @@ static func _track_candidate_cached(
 	var ck_t: Variant = p.get("cast_key", "")
 	var is_perm: bool = (
 		(typeof(ck_t) == TYPE_STRING and (ck_t as String) != "")
+		or p.get("is_special_cast") == true
+		or p.get("fixed") == true
 		or int(p.get("realm_index", 0)) >= 3
 		or p.get("prior_player") == true
 		or p.get("evergreen_prodigy") == true
@@ -295,7 +299,9 @@ static func _track_candidate_cached(
 		# post-reload `init_scan` never mutates `lull_anchor_season` early (AC-NA-14).
 		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
 		return
-	var elig: int = anchor + eff_lull_start
+	var is_sc_t: bool = _is_special_cast_person(p)
+	var quiet_sc_t: int = _cast_quiet_seasons(p, season_abs) if is_sc_t else 0
+	var elig: int = _milestone_next_wait_season(anchor, eff_lull_start, season_abs, is_sc_t, quiet_sc_t)
 	if elig <= season_abs:
 		_add_ready_bucket(cache["ready_buckets"] as Array, t_bits, pid)
 	else:
@@ -462,15 +468,34 @@ static func _effective_cadence_scale(lull_seasons: int, cadence_scale: float, dz
 	return lerpf(cadence_scale, 1.0, t)
 
 
-## Returns seasons elapsed since a living Special Cast member's last memory or life-ledger beat
-## (0 for non-cast NPCs). Used for the `>= 16y` (`64` seasons) quiet-period cadence nudge so
-## long-lived cast do not go silent for 40+ years (`max_gap_years <= 25y`).
+static func _is_special_cast_person(p: Dictionary) -> bool:
+	if bool(p.get("is_special_cast", false)) or bool(p.get("fixed", false)):
+		return true
+	var ck_v: Variant = p.get("cast_key", "")
+	return ck_v is String and not (ck_v as String).strip_edges().is_empty()
+
+
+## Pure deterministic wake-up season for `wait_buckets` so continuous runs and cold post-reload
+## `init_scan` schedules agree identically across all quiet-life Special Cast actors (Cycle 7c).
+static func _milestone_next_wait_season(
+	anchor: int, eff_lull_start: int, season_abs: int, is_sc: bool, quiet_sc: int
+) -> int:
+	var next_w: int = anchor + eff_lull_start
+	if is_sc:
+		var reach64: int = season_abs + maxi(0, 64 - quiet_sc)
+		var w_alt64: int = maxi(anchor + 8, reach64)
+		var w_alt80: int = season_abs + maxi(0, 80 - quiet_sc)
+		var w_alt: int = mini(w_alt64, w_alt80)
+		if w_alt < next_w:
+			next_w = w_alt
+	return next_w
+
+
+## Returns seasons elapsed since a living Special Cast member's last permanent `life_ledger` beat
+## (0 for non-cast NPCs). Grounded strictly in `life_ledger` so pruned routine non-ledger spars
+## never mask a biography silence gap (`random_cast_bios_max_gap_years <= 25y`).
 static func _cast_quiet_seasons(p: Dictionary, season_abs: int) -> int:
-	var is_sc: bool = bool(p.get("is_special_cast", false))
-	if not is_sc:
-		var ck_v: Variant = p.get("cast_key", "")
-		is_sc = ck_v is String and not (ck_v as String).strip_edges().is_empty()
-	if not is_sc:
+	if not _is_special_cast_person(p):
 		return 0
 	var last_s: int = maxi(4800, int(p.get("born_year", 1200)) * 4)
 	var ll_v: Variant = p.get("life_ledger", null)
@@ -481,14 +506,6 @@ static func _cast_quiet_seasons(p: Dictionary, season_abs: int) -> int:
 				var es: int = int(ed.get("y", 0)) * 4 + int(ed.get("sn", 0))
 				if es > last_s:
 					last_s = es
-	var mem_v: Variant = p.get("memories", null)
-	if mem_v is Array:
-		for raw_m in mem_v as Array:
-			if raw_m is Dictionary:
-				var md: Dictionary = raw_m as Dictionary
-				var ms: int = int(md.get("yr", 0)) * 4 + int(md.get("s", 0))
-				if ms > last_s:
-					last_s = ms
 	return maxi(0, season_abs - last_s)
 
 
@@ -501,6 +518,18 @@ static func _cast_quiet_cadence_mult(quiet_s: int) -> float:
 	if quiet_s >= 64:
 		return 2.0
 	return 1.0
+
+
+## Computes quiet-life cast trigger probability:
+## - `< 64s` (`16y`): standard Formula M cadence (no override).
+## - `64..79s` (`16..19.75y`): `>= 0.50` seasonal roll once `lull >= 8` (`2y` cooldown so active cast p50 stays >= 3.0y).
+## - `>= 80s` (`20y`): `1.0` guaranteed roll (bypasses `PROB_CEILING` & lull wait so bio max gap stays `<= 25y`).
+static func _cast_quiet_trigger_prob(base_p_trig: float, quiet_s: int, lull_s: int) -> float:
+	if quiet_s >= 80:
+		return 1.0
+	if quiet_s >= 64 and lull_s >= 8:
+		return clampf(maxf(base_p_trig, 0.50), 0.0, PROB_CEILING)
+	return clampf(base_p_trig, 0.0, PROB_CEILING)
 
 
 ## Formula M (`design/gdd/npc-agency-and-arcs.md` #51): returns deterministic lull-breaker trigger
@@ -901,9 +930,17 @@ static func step_season(
 						bag["seasons_since_life_beat"] = 0
 						bag["lull_anchor_season"] = season_abs
 					var b_tbits: int = int(tracked[bpid])
-					_erase_ready_bucket(ready_buckets, b_tbits, bpid)
+					var b_is_sc: bool = _is_special_cast_person(bp)
+					var b_quiet_sc: int = _cast_quiet_seasons(bp, season_abs) if b_is_sc else 0
 					var b_extra: int = _TIER1_LULL_EXTRA_SEASONS if (b_tbits & 4) != 0 else 0
-					_schedule_wait(wait_buckets, season_abs + lull_start + b_extra, bpid)
+					var b_next_w: int = _milestone_next_wait_season(
+						season_abs, lull_start + b_extra, season_abs, b_is_sc, b_quiet_sc
+					)
+					if b_next_w > season_abs:
+						_erase_ready_bucket(ready_buckets, b_tbits, bpid)
+						_schedule_wait(wait_buckets, b_next_w, bpid)
+					else:
+						_add_ready_bucket(ready_buckets, b_tbits, bpid)
 
 			# Check active milestones due to resolve this season O(due) via resolve_buckets!
 			if not resolve_buckets.is_empty():
@@ -1035,19 +1072,24 @@ static func step_season(
 						rag["lull_anchor_season"] = anchor_r
 					else:
 						lull_r = season_abs - anchor_r
-					var quiet_sc_r: int = _cast_quiet_seasons(rp, season_abs)
-					if lull_r < b_lull_start and quiet_sc_r < 64:
+					var is_sc_r: bool = _is_special_cast_person(rp)
+					var quiet_sc_r: int = _cast_quiet_seasons(rp, season_abs) if is_sc_r else 0
+					var quiet_eligible_r: bool = (quiet_sc_r >= 80) or (quiet_sc_r >= 64 and lull_r >= 8)
+					if lull_r < b_lull_start and not quiet_eligible_r:
 						drop_ready.append(rpid)
-						_schedule_wait(wait_buckets, anchor_r + b_lull_start, rpid)
+						var next_w_r: int = _milestone_next_wait_season(
+							anchor_r, b_lull_start, season_abs, is_sc_r, quiet_sc_r
+						)
+						_schedule_wait(wait_buckets, maxi(season_abs + 1, next_w_r), rpid)
 						continue
-					var eff_lull_r: int = maxi(lull_r, b_lull_start) if quiet_sc_r >= 64 else lull_r
+					var eff_lull_r: int = maxi(lull_r, b_lull_start) if quiet_eligible_r else lull_r
 					var base_p: float = minf(PROB_CEILING, (float(eff_lull_r - b_lull_start + 1) / lull_denom) * PROB_CEILING)
 					var eff_cad: float = _effective_cadence_scale(eff_lull_r, cadence_scale, dz_start, dz_end)
 					var q_mult_r: float = _cast_quiet_cadence_mult(quiet_sc_r)
-					var p_trig: float = clampf(base_p * tempo_mult * eff_cad * q_mult_r, 0.0, PROB_CEILING)
-					if quiet_sc_r >= 88:
-						p_trig = maxf(p_trig, 0.65)
-					if p_trig > 0.0:
+					var p_trig: float = _cast_quiet_trigger_prob(base_p * tempo_mult * eff_cad * q_mult_r, quiet_sc_r, lull_r)
+					if p_trig >= 1.0:
+						to_launch.append(rpid)
+					elif p_trig > 0.0:
 						rng.seed = RngUtils.stable_hash("milestone:" + rpid + ":" + str(season_abs))
 						if rng.randf() < p_trig:
 							to_launch.append(rpid)
@@ -1141,15 +1183,16 @@ static func step_season(
 			else:
 				lull = maxi(1, season_abs - anchor)
 			var quiet_sc2: int = _cast_quiet_seasons(p, season_abs)
-			if lull >= lull_start or quiet_sc2 >= 64:
-				var eff_lull2: int = maxi(lull, lull_start) if quiet_sc2 >= 64 else lull
+			var quiet_eligible2: bool = (quiet_sc2 >= 80) or (quiet_sc2 >= 64 and lull >= 8)
+			if lull >= lull_start or quiet_eligible2:
+				var eff_lull2: int = maxi(lull, lull_start) if quiet_eligible2 else lull
 				var base_p2: float = minf(PROB_CEILING, (float(eff_lull2 - lull_start + 1) / lull_denom) * PROB_CEILING)
 				var eff_cad2: float = _effective_cadence_scale(eff_lull2, cadence_scale, dz_start, dz_end)
 				var q_mult2: float = _cast_quiet_cadence_mult(quiet_sc2)
-				var p_trig2: float = clampf(base_p2 * tempo_mult * eff_cad2 * q_mult2, 0.0, PROB_CEILING)
-				if quiet_sc2 >= 88:
-					p_trig2 = maxf(p_trig2, 0.65)
-				if p_trig2 > 0.0:
+				var p_trig2: float = _cast_quiet_trigger_prob(base_p2 * tempo_mult * eff_cad2 * q_mult2, quiet_sc2, lull)
+				if p_trig2 >= 1.0:
+					to_launch.append(pid)
+				elif p_trig2 > 0.0:
 					rng.seed = RngUtils.stable_hash("milestone:" + pid + ":" + str(season_abs))
 					if rng.randf() < p_trig2:
 						to_launch.append(pid)
@@ -1417,7 +1460,11 @@ static func step_season(
 						resolved_n += 1
 						if use_bucket_cache:
 							var r_extra3: int = _TIER1_LULL_EXTRA_SEASONS if (int(tracked_r.get(fb_pid, 0)) & 4) != 0 else 0
-							_schedule_wait(wait_b_r, season_abs + lull_start + r_extra3, fb_pid)
+							var fp_d: Variant = people_tbl.get(fb_pid, null)
+							var f_is_sc: bool = fp_d is Dictionary and _is_special_cast_person(fp_d as Dictionary)
+							var f_qsc: int = _cast_quiet_seasons(fp_d as Dictionary, season_abs) if f_is_sc else 0
+							var f_wk: int = maxi(season_abs + 1, _milestone_next_wait_season(season_abs, lull_start + r_extra3, season_abs, f_is_sc, f_qsc))
+							_schedule_wait(wait_b_r, f_wk, fb_pid)
 						var reid_fb: String = str(res_fb.get("event_id", ""))
 						if reid_fb != "":
 							out_events.append(reid_fb)
@@ -1433,7 +1480,11 @@ static func step_season(
 					resolved_n += 1
 					if use_bucket_cache:
 						var r_extra: int = _TIER1_LULL_EXTRA_SEASONS if (int(tracked_r.get(rpid, 0)) & 4) != 0 else 0
-						_schedule_wait(wait_b_r, season_abs + lull_start + r_extra, rpid)
+						var rp_d: Variant = people_tbl.get(rpid, null)
+						var r_is_sc: bool = rp_d is Dictionary and _is_special_cast_person(rp_d as Dictionary)
+						var r_qsc: int = _cast_quiet_seasons(rp_d as Dictionary, season_abs) if r_is_sc else 0
+						var r_wk: int = maxi(season_abs + 1, _milestone_next_wait_season(season_abs, lull_start + r_extra, season_abs, r_is_sc, r_qsc))
+						_schedule_wait(wait_b_r, r_wk, rpid)
 					var reid: String = str(res.get("event_id", ""))
 					if reid != "":
 						out_events.append(reid)
@@ -1949,12 +2000,19 @@ static func resolve_milestone(
 				var win_p: float = clampf(my_pow / (my_pow + riv_pow) + 0.10, 0.20, 0.85)
 				if rng.randf() < win_p:
 					p["sect_rank"] = next_rank
+					p["last_sect_rank"] = next_rank
+					if p.has("authored_rank"):
+						p["authored_rank"] = ""
 					_record_elder_seat_claimed(ag, sect_id)
 					db.mark_s2_dirty(pid)
 					if rival_id != "" and next_rank == "truong_lao":
 						var riv_v: Variant = people_tbl.get(rival_id, null)
 						if typeof(riv_v) == TYPE_DICTIONARY and str((riv_v as Dictionary).get("sect_rank", "")) == "truong_lao":
-							(riv_v as Dictionary)["sect_rank"] = "chap_su"
+							var riv_d: Dictionary = riv_v as Dictionary
+							riv_d["sect_rank"] = "chap_su"
+							riv_d["last_sect_rank"] = "chap_su"
+							if riv_d.has("authored_rank"):
+								riv_d["authored_rank"] = ""
 							db.mark_s2_dirty(rival_id)
 					mem_kind_recorded = "usurped_elder"
 					outcome_tag = "usurped_elder"
@@ -2077,12 +2135,19 @@ static func resolve_milestone(
 				var win_p_c: float = clampf(my_pow_c / (my_pow_c + riv_pow_c) + 0.14, 0.25, 0.88)
 				if rng.randf() < win_p_c:
 					p["sect_rank"] = next_rank_c
+					p["last_sect_rank"] = next_rank_c
+					if p.has("authored_rank"):
+						p["authored_rank"] = ""
 					_record_elder_seat_claimed(ag, sect_id)
 					db.mark_s2_dirty(pid)
 					if rival_id_c != "" and next_rank_c == "truong_lao":
 						var riv_vc: Variant = people_tbl.get(rival_id_c, null)
 						if typeof(riv_vc) == TYPE_DICTIONARY and str((riv_vc as Dictionary).get("sect_rank", "")) == "truong_lao":
-							(riv_vc as Dictionary)["sect_rank"] = "chap_su"
+							var riv_dc: Dictionary = riv_vc as Dictionary
+							riv_dc["sect_rank"] = "chap_su"
+							riv_dc["last_sect_rank"] = "chap_su"
+							if riv_dc.has("authored_rank"):
+								riv_dc["authored_rank"] = ""
 							db.mark_s2_dirty(rival_id_c)
 					mem_kind_recorded = "usurped_elder"
 					outcome_tag = "usurped_elder"
@@ -2410,6 +2475,9 @@ static func _pick_milestone_kind(
 	var has_ms_counts: bool = not ms_counts.is_empty()
 	var def_repeat_decay: float = float(ms_cfg.get("repeat_decay", DEFAULT_REPEAT_DECAY))
 	var def_max_per_kind: int = int(ms_cfg.get("max_per_kind", DEFAULT_MAX_PER_KIND))
+	var is_sc_pick: bool = _is_special_cast_person(p)
+	var quiet_sc_pick: int = _cast_quiet_seasons(p, season_abs) if is_sc_pick else 0
+	var needs_diversity_boost: bool = is_sc_pick and mem_counts.size() < 6
 
 	var n_k: int = kinds_cfg.size()
 	var weights := PackedFloat64Array()
@@ -2474,6 +2542,29 @@ static func _pick_milestone_kind(
 		if done_cnt >= 1:
 			var rep_dec: float = float(kd.get("repeat_decay", def_repeat_decay))
 			w *= rep_dec
+		elif needs_diversity_boost:
+			var mem_already_seen: bool = false
+			if has_mems:
+				if kid == KIND_SECLUSION_TRIAL or kid == KIND_ALCHEMY_GRAND_CONCOCTION or kid == KIND_PILGRIMAGE_HOLY_PEAK:
+					mem_already_seen = mem_counts.has("seclusion_insight")
+				elif kid == KIND_FORGE_ART_OR_RELIC:
+					mem_already_seen = mem_counts.has("forged_art") or mem_counts.has("forged_relic")
+				elif kid == KIND_TAKE_PROTEGE:
+					mem_already_seen = mem_counts.has("took_protege") or mem_counts.has("sought_protege")
+				elif kid == KIND_USURP_ELDER or kid == KIND_CLAIM_SECT_ELDER_SEAT:
+					mem_already_seen = mem_counts.has("usurped_elder") or mem_counts.has("prestige_gain")
+				elif kid == KIND_FOUND_BRANCH_CLAN:
+					mem_already_seen = mem_counts.has("founded_clan")
+				elif kid == KIND_RUIN_PILGRIMAGE:
+					mem_already_seen = mem_counts.has("ruin_pilgrimage")
+				elif kid == KIND_AVENGE_FALLEN_KIN:
+					mem_already_seen = mem_counts.has("avenge_fallen_kin")
+			# Boost unseen memory-kind milestones (`x3.5`) without damping `seclusion_trial` cultivation progression (Cycle 7c).
+			if not mem_already_seen:
+				w *= 3.5
+		elif quiet_sc_pick >= 64:
+			# Prioritize unseen milestone kinds during quiet-life triggers to lift distinct_kinds diversity.
+			w *= 2.0
 		if w <= 0.0:
 			weights[i] = 0.0
 			continue
@@ -2482,7 +2573,32 @@ static func _pick_milestone_kind(
 		last_valid_id = kid
 
 	if total_w <= 0.0:
-		return ""
+		if quiet_sc_pick < 64:
+			return ""
+		# Overflow quiet-life rotation: when a long-lived Special Cast member silent >= 16y has
+		# exhausted `max_per_kind` across all standard kinds, rotate cleanly among the 4 safe
+		# repeatable quiet-life milestones (always emitting a permanent `life_ledger` beat)
+		# preferring the lowest `done_cnt`.
+		var q_pool: PackedStringArray = [
+			KIND_SECLUSION_TRIAL,
+			KIND_PILGRIMAGE_HOLY_PEAK,
+			KIND_RUIN_PILGRIMAGE,
+			KIND_ALCHEMY_GRAND_CONCOCTION,
+		]
+		var min_c: int = 999999
+		for qk in q_pool:
+			var qc: int = int(ms_counts.get(qk, 0)) if has_ms_counts else 0
+			if qc < min_c:
+				min_c = qc
+		var q_cands: Array[String] = []
+		for qk in q_pool:
+			var qc: int = int(ms_counts.get(qk, 0)) if has_ms_counts else 0
+			if qc == min_c:
+				q_cands.append(qk)
+		if q_cands.is_empty():
+			return KIND_SECLUSION_TRIAL
+		var q_idx: int = clampi(int(floorf(rng.randf() * float(q_cands.size()))), 0, q_cands.size() - 1)
+		return q_cands[q_idx]
 	var roll: float = rng.randf() * total_w
 	var acc: float = 0.0
 	for i in n_k:

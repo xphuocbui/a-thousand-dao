@@ -153,6 +153,7 @@ public:
 	godot::Dictionary agency_eval_and_commit_cached(const godot::Dictionary &params);
 	godot::Dictionary agency_coloc_cached(const godot::Dictionary &params);
 	godot::Dictionary agency_resolve_coloc_chunk(const godot::Dictionary &params);
+	godot::PackedInt32Array agency_find_vowed_dao_bond_slots(int64_t db_id, const godot::Array &slot_recs);
 	godot::Dictionary build_static_place_cache(
 			const godot::Dictionary &places_tbl,
 			const godot::Dictionary &markets_tbl,

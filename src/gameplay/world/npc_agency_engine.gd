@@ -177,7 +177,22 @@ static func is_dao_bond_blocked_for_person(p: Dictionary) -> bool:
 static func _sanitize_vowed_dao_bond_goals(db: WorldDB) -> void:
 	if db == null:
 		return
-	var living_src: Array = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
+	var living_src: Array
+	if WorldSimBackend.is_native_available() and db.is_people_soa_ready() and db.is_agency_native_ready():
+		var slot_recs: Array = db.slot_records_view()
+		var nat_slots: Variant = WorldSimBackend.agency_find_vowed_dao_bond_slots(db.get_instance_id(), slot_recs)
+		if nat_slots is PackedInt32Array:
+			var sl_arr: PackedInt32Array = nat_slots as PackedInt32Array
+			if sl_arr.is_empty():
+				return
+			living_src = []
+			for sl_i in sl_arr:
+				if sl_i >= 0 and sl_i < slot_recs.size():
+					living_src.append(slot_recs[sl_i])
+		else:
+			living_src = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
+	else:
+		living_src = db.living_raw() if db.is_living_index_ready() else db.table_view("people").values()
 	for raw_p in living_src:
 		if not (raw_p is Dictionary):
 			continue

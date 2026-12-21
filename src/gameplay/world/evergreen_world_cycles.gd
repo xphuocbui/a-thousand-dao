@@ -390,6 +390,8 @@ static func tick_season(
 		return logged_ns
 
 	var abs_season: int = MapChange.abs_season(year, season, gd)
+	var eff_player_id_pre: String = player_id if player_id != "" else db.player_id()
+	var omen_eids: Array = _tick_jittered_era_omens(db, year, season, s_key, eff_player_id_pre, news)
 	var base_crisis_mult: float = StorytellerRules.mult(db, "crisis_freq_mult", gd)
 	var era_crisis_mult: float = DynamicAgesEngine.active_modifier(db, "crisis_mult", gd)
 	var era_sr_mult: float = DynamicAgesEngine.active_modifier(db, "secret_realm_mult", gd)
@@ -404,11 +406,11 @@ static func tick_season(
 				due_cycles.append({"id": cid, "idx": cidx})
 	if due_cycles.is_empty():
 		if not has_existing_state:
-			return []
+			return omen_eids
 		var st_idle: Dictionary = _load_state(db)
 		var cmap_idle: Dictionary = st_idle.cycles as Dictionary
 		var gg_idle: Dictionary = _ensure_cycle_state(cmap_idle, CYCLE_GRAND_GATHERING)
-		var logged_idle: Array = []
+		var logged_idle: Array = omen_eids.duplicate()
 		var dirty_idle: bool = false
 
 		var trn_res_idle: Dictionary = _tick_expired_tournaments(db, gd, year, season, abs_season, st_idle, gg_idle)
@@ -440,8 +442,8 @@ static func tick_season(
 
 	var st: Dictionary = _load_state(db)
 	var cycles_map: Dictionary = st.cycles as Dictionary
-	var eff_player_id: String = player_id if player_id != "" else db.player_id()
-	var logged: Array = []
+	var eff_player_id: String = eff_player_id_pre
+	var logged: Array = omen_eids.duplicate()
 	var dirty: bool = false
 
 	# Settle any previously open Sect Tournaments & fire due pending auctions before firing new cycles.
@@ -793,6 +795,171 @@ static func _tick_pending_auctions(
 				kept_fpa.append(fpa)
 		st["forced_pending_auctions"] = kept_fpa
 	return {"eids": eids, "dirty": dirty}
+
+
+## Resolves a deterministic, Read-Only Observer-safe context tag (`preset` + optional `:mortal`)
+## so authored era omens diverge cleanly across Storyteller presets and Mortal vs Observer runs
+## without ever consulting `observer_watched` or `memorials`.
+static func resolve_omen_context_tag(db: WorldDB, player_id: String = "") -> String:
+	var preset: String = "standard"
+	if db != null and db.has_record("world", "w_storyteller_rules"):
+		var raw_p: String = str(db.peek_record("world", "w_storyteller_rules").get("preset", "standard")).strip_edges().to_lower()
+		if raw_p != "":
+			preset = raw_p
+	var eff_pid: String = player_id.strip_edges()
+	if eff_pid == "" and db != null:
+		eff_pid = db.player_id()
+	return "%s:mortal" % preset if eff_pid != "" else preset
+
+
+## Deterministically jitters an authored era-omen trigger year by `±8..16` years keyed by
+## `RngUtils.stable_hash(seed, preset_id, omen_id)` so different presets and seeds experience
+## varied omen timing instead of identical fixed years.
+static func jitter_era_omen_schedule(
+	seed_str: String, preset_id: String, omen_id: String, base_year: int
+) -> int:
+	var s_key: String = seed_str if seed_str != "" else "default"
+	var p_key: String = preset_id.strip_edges().to_lower()
+	if p_key == "":
+		p_key = "standard"
+	var h: int = int(RngUtils.stable_hash("%s:%s:%s:omen_year" % [s_key, p_key, omen_id]))
+	var mag: int = 8 + (h % 9) # [8..16]
+	var sign_dir: int = -1 if (((h >> 4) & 1) == 0) else 1
+	return maxi(1340, base_year + sign_dir * mag)
+
+
+## Deterministically picks a jittered host region & visible place for an authored era omen keyed by
+## `RngUtils.stable_hash(seed, preset_id, omen_id)` so different presets and seeds never repeat
+## the same host location.
+static func pick_jittered_omen_place(
+	db: WorldDB, seed_str: String, preset_id: String, omen_id: String
+) -> Dictionary:
+	if db == null:
+		return {}
+	var regs: Array = db.all("regions")
+	if regs.is_empty():
+		return {}
+	regs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+	var s_key: String = seed_str if seed_str != "" else "default"
+	var p_key: String = preset_id.strip_edges().to_lower()
+	if p_key == "":
+		p_key = "standard"
+	var reg: Dictionary = regs[int(RngUtils.stable_hash("%s:%s:%s:omen_reg" % [s_key, p_key, omen_id]) % regs.size())] as Dictionary
+	var reg_id: String = str(reg.get("id", ""))
+	var reg_name: String = str(reg.get("name", reg_id))
+	var reg_places: Array = []
+	for pl in db.all("places"):
+		var pd: Dictionary = pl as Dictionary
+		if not bool(pd.get("hidden", false)) and str(pd.get("region_id", "")) == reg_id:
+			reg_places.append(pd)
+	var pl_id: String = ""
+	var pl_name: String = reg_name
+	if not reg_places.is_empty():
+		reg_places.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
+		var pl_pick: Dictionary = reg_places[int(RngUtils.stable_hash("%s:%s:%s:omen_pl" % [s_key, p_key, omen_id]) % reg_places.size())] as Dictionary
+		pl_id = str(pl_pick.get("id", ""))
+		pl_name = str(pl_pick.get("name", pl_id))
+	return {
+		"region_id": reg_id,
+		"region_name": reg_name,
+		"place_id": pl_id,
+		"place_name": pl_name,
+	}
+
+
+static func _tick_jittered_era_omens(
+	db: WorldDB, year: int, season: int, s_key: String, player_id: String, news: Variant
+) -> Array:
+	if db == null or season != 0 or year < 1330:
+		return []
+	var preset_tag: String = resolve_omen_context_tag(db, player_id)
+	var emitted: Array = []
+	var search_after: int = maxi(1349, year - 20)
+	var cand_y: int = WorldTicker.next_living_era_year(s_key, search_after)
+	var start_kind_base: int = int(RngUtils.stable_hash("%s:era_offset" % s_key) % 4)
+	var guard_iters: int = 0
+	while cand_y > 0 and cand_y <= year + 20 and guard_iters < 4:
+		guard_iters += 1
+		var ei: int = WorldTicker.living_era_index_for_year(s_key, cand_y)
+		if ei >= 0 and ((start_kind_base + ei) % 4) == 3:
+			var omen_id: String = "era_frontier_omen_%d" % ei
+			var target_y: int = jitter_era_omen_schedule(s_key, preset_tag, omen_id, cand_y)
+			var state_rec: Dictionary = db.get_record("world", WorldTicker.LIVING_ERA_STATE_ID)
+			var fired: Dictionary = Dictionary(state_rec.get("fired", {})).duplicate(true) if not state_rec.is_empty() else {}
+			var base_k: String = str(cand_y)
+			var tgt_k: String = str(target_y)
+			if target_y > cand_y and year == cand_y - 1:
+				if not fired.has(base_k):
+					# Pre-suppress the unjittered base year with "" so WorldTicker skips it and
+					# QueryChronicle ignores the empty-type tombstone.
+					fired[base_k] = ""
+					db.put("world", {"id": WorldTicker.LIVING_ERA_STATE_ID, "fired": fired})
+			elif year == target_y:
+				if not (fired.has(tgt_k) and str(fired.get(tgt_k, "")) != ""):
+					var loc: Dictionary = pick_jittered_omen_place(db, s_key, preset_tag, omen_id)
+					if not loc.is_empty():
+						var reg_id: String = str(loc["region_id"])
+						var reg_name: String = str(loc["region_name"])
+						var pl_id: String = str(loc["place_id"])
+						var pl_name: String = str(loc["place_name"])
+						var tkey: String = "history.era_frontier_omen"
+						var tparams := {
+							"year": year,
+							"season": season,
+							"region": reg_name,
+							"region_id": reg_id,
+							"place": pl_name,
+							"place_id": pl_id,
+						}
+						var txt: String = "Năm %d, dị tượng hư không rung chuyển biên cảnh %s quanh %s, dấy lên lời đồn về một hồi biên cương kiếp nạn sắp giáng lâm." % [year, reg_name, pl_name]
+						var eid: String = db.log_event(
+							year,
+							season,
+							"era_frontier_omen",
+							txt,
+							[],
+							[pl_id] if pl_id != "" else [],
+							[],
+							{
+								"news": true,
+								"newsworthy": true,
+								"era_index": ei,
+								"omen_id": omen_id,
+								"preset_tag": preset_tag,
+								"text_key": tkey,
+								"text_params": tparams,
+							}
+						)
+						var ev_rec: Dictionary = db.get_record("events", eid)
+						if not ev_rec.is_empty():
+							ev_rec["text_key"] = tkey
+							ev_rec["text_params"] = tparams.duplicate(true)
+						if target_y != cand_y:
+							fired[base_k] = ""
+						fired[tgt_k] = "era_frontier_omen"
+						db.put("world", {"id": WorldTicker.LIVING_ERA_STATE_ID, "fired": fired})
+						WorldLedgers.record_era(db, {
+							"source_id": "w_living_eras:%d:era_frontier_omen" % year,
+							"era_id": "era_frontier_omen_%d" % year,
+							"kind": "era_frontier_omen",
+							"year": year,
+							"season": season,
+							"start_year": year,
+							"end_year": year,
+							"people": [],
+							"places": [pl_id] if pl_id != "" else [],
+							"event_id": eid,
+							"tier": "living_era",
+							"title": txt,
+							"text": txt,
+							"text_vi": txt,
+							"text_en": txt,
+						})
+						emitted.append(eid)
+						if news is Array:
+							(news as Array).append(eid)
+		cand_y = WorldTicker.next_living_era_year(s_key, cand_y)
+	return emitted
 
 
 static func _pick_forced_auction_place(

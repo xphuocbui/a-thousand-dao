@@ -2781,7 +2781,7 @@ static func _can_pair_marry_fast(
 		return false
 	if db.has_living_child_fast(pid_a, pid_b) or db.has_living_child_fast(pid_b, pid_a):
 		return false
-	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do"):
+	if Ties.has_pin(db, pid_a, pid_b, "kin") or Ties.has_pin(db, pid_a, pid_b, "su_do") or Ties.has_pin(db, pid_a, pid_b, "ket_nghia"):
 		return false
 	if db.has_hook_ties(pid_a):
 		if Ties.master_of(db, pid_a) == pid_b or Ties.dao_lu_of(db, pid_a) != "":
@@ -2851,7 +2851,29 @@ static func _resolve_bond_encounter(
 		var has_sd: bool = (
 			((pair_flags & 8) != 0) if pair_flags >= 0 else Ties.has_pin(db, pid_a, pid_b, "su_do")
 		) or (str(pa.get("master_id", "")) == pid_b or str(pb.get("master_id", "")) == pid_a)
-		if hook_kind == "courtship" and either_notable and not has_kn:
+		var pending_either_dl: bool = false
+		if not tie_queue_box.is_empty():
+			var tq_arr: Array = tie_queue_box[0] as Array
+			for q_v in tq_arr:
+				if not (q_v is Dictionary):
+					continue
+				var qd: Dictionary = q_v as Dictionary
+				if str(qd.get("kind", "")) != "pinned":
+					continue
+				var qa: String = str(qd.get("a", ""))
+				var qb: String = str(qd.get("b", ""))
+				var qpk: String = str(qd.get("pk", ""))
+				var same_pair: bool = (qa == pid_a and qb == pid_b) or (qa == pid_b and qb == pid_a)
+				if qpk == "dao_lu":
+					if same_pair:
+						has_dl = true
+					if qa == pid_a or qb == pid_a or qa == pid_b or qb == pid_b:
+						pending_either_dl = true
+				elif same_pair and qpk == "ket_nghia":
+					has_kn = true
+				elif same_pair and qpk == "su_do":
+					has_sd = true
+		if hook_kind == "courtship" and either_notable and not has_kn and not has_dl and not has_sd and not pending_either_dl:
 			var can_marry: bool = (
 				_can_pair_marry_fast(db, sects_tbl_in as Dictionary, pa, pb, pid_a, pid_b, sl_a, sl_b)
 				if sects_tbl_in is Dictionary

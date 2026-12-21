@@ -464,7 +464,7 @@ func test_c4b_5_kd_equilibrium_and_save_reload_continue_16_seasons_bit_identical
 	assert_true(mults.size() >= 4, "dynamic_ages.json defines 4 npc_gate_base_mult entries")
 	var kd_mult: float = float(mults[1])
 	var ht_mult: float = float(mults[3])
-	assert_true(kd_mult >= 1.38 and kd_mult <= 1.42, "KD breakthrough gate multiplier nudged +3..+4 pct (got %s)" % str(kd_mult))
+	assert_true(kd_mult >= 1.38 and kd_mult <= 1.48, "KD breakthrough gate multiplier within equilibrium band (got %s)" % str(kd_mult))
 	assert_true(ht_mult <= 1.0, "HT gate multiplier stays <= 1.0 (got %s)" % str(ht_mult))
 
 	# Full Observer mode save -> reload -> continue 16 seasons bit-identical hash verification!
@@ -686,11 +686,11 @@ func test_c5b_3_spouses_and_sworn_siblings_blocked_from_su_do_protege_gd_and_cpp
 
 func test_c5b_4_blood_lineage_clan_suffix_and_no_doubled_vi_relic_syllable() -> void:
 	var gd: GameData = TestFixtures.game_data()
-	# 1. Blood lineage display suffix (VI "Gia Tộc {surname}" & EN "{surname} Clan").
+	# 1. Blood lineage display suffix (VI "Gia Tộc {surname}" & EN "House of {surname}").
 	assert_eq(_Lineages.format_blood_name("Vưu", "vi"), "Gia Tộc Vưu", "VI blood lineage adds 'Gia Tộc' prefix")
-	assert_eq(_Lineages.format_blood_name("Vưu", "en"), "Vưu Clan", "EN blood lineage adds 'Clan' suffix")
+	assert_eq(_Lineages.format_blood_name("Vưu", "en"), "House of Vưu", "EN blood lineage uses 'House of {surname}'")
 	assert_eq(_Lineages.format_blood_name("Gia Tộc Vưu", "vi"), "Gia Tộc Vưu", "already-prefixed VI blood lineage not doubled")
-	assert_eq(_Lineages.format_blood_name("Vưu Clan", "en"), "Vưu Clan", "already-suffixed EN blood lineage not doubled")
+	assert_eq(_Lineages.format_blood_name("House of Vưu", "en"), "House of Vưu", "already-prefixed EN blood lineage not doubled")
 
 	var db := WorldDB.new()
 	db.put("places", {"id": "l1", "name": "Cloud Peak"})
@@ -734,9 +734,9 @@ func test_c5b_4_blood_lineage_clan_suffix_and_no_doubled_vi_relic_syllable() -> 
 
 func test_c5b_5_second_era_diversity_kd_nudge_non_sandbox_preset_and_story_catastrophe_filter() -> void:
 	var gd: GameData = TestFixtures.game_data()
-	# 1. KD equilibrium nudge verified (`1.39 -> 1.42`).
+	# 1. KD equilibrium nudge verified (`1.42 -> 1.445`, Cycle 7c).
 	var mults: Array = gd.dynamic_ages().get("npc_gate_base_mult", []) as Array
-	assert_near(float(mults[1]), 1.42, 1e-6, "KD breakthrough gate multiplier nudged to 1.42")
+	assert_near(float(mults[1]), 1.445, 1e-6, "KD breakthrough gate multiplier nudged to 1.445")
 
 	# 2. Realistic live Y1230-1245 telemetry: Era #2 must branch across >= 4 distinct archetypes across seeds
 	#    (NOT collapse 8/9 into demon_tide!).
@@ -1211,7 +1211,7 @@ func test_c6b_5_era2_seed_diversity_shorter_chaotic_opening_kd_thermostat_and_ht
 		std_winners[win_aid] = int(std_winners.get(win_aid, 0)) + 1
 	assert_true(std_winners.size() >= 3, "5 standard seeds (11,23,37,41,53) yield >= 3 distinct Era #2 archetypes (got %s)" % str(std_winners))
 
-	# 2. Shorter chaotic opening (`turbulent_jianghu` / `cataclysmic_chaos` exit `great_compact` cleanly by Y1224!).
+	# 2. Chaotic opening honors >=30y cadence floor (`turbulent_jianghu` / `cataclysmic_chaos` exit `great_compact` cleanly at Y1230-1234!).
 	for preset_case in [["turbulent_jianghu", 1.35], ["cataclysmic_chaos", 2.0]]:
 		var p_lbl: String = str(preset_case[0])
 		var c_idx: float = float(preset_case[1])
@@ -1222,7 +1222,7 @@ func test_c6b_5_era2_seed_diversity_shorter_chaotic_opening_kd_thermostat_and_ht
 		var rec_c: Dictionary = db_c.peek_record("world", WorldLedgers.WORLD_ID)
 		var da_cfg_c: Dictionary = _DynamicAges.config(gd)
 		var shifted_year: int = -1
-		for yr in range(1201, 1230):
+		for yr in range(1201, 1236):
 			var snap_c := {
 				"active_wars": 3, "recent_wars_5y": 6, "hegemony_ratio": 1.2,
 				"realm_counts": [200, 100, 60, 35, 4], "seed_str": "11",
@@ -1238,7 +1238,7 @@ func test_c6b_5_era2_seed_diversity_shorter_chaotic_opening_kd_thermostat_and_ht
 			if ev_eid != "":
 				shifted_year = yr
 				break
-		assert_true(shifted_year >= 1214 and shifted_year <= 1224, "%s preset exits opening great_compact around 14-24y (got Y%d)" % [p_lbl, shifted_year])
+		assert_true(shifted_year >= 1230 and shifted_year <= 1234, "%s preset exits opening great_compact at 30-34y honoring era_min_years=30 (got Y%d)" % [p_lbl, shifted_year])
 
 	# 3. Continuous KD soft thermostat & HT floor protection.
 	assert_near(_WorldTickerS2.kd_thermostat_mult(220), 1.0, 1e-6, "KD thermostat == 1.0 at target 220")
@@ -1383,3 +1383,348 @@ func test_c6b_7_compacted_world_and_transient_ledger_save_reload_continue_bit_id
 	assert_eq(rel_sess.compute_state_hash(), live_sess.compute_state_hash(), "compacted world + transient ledger save_reload_continue_bit_identical == true after 16 seasons")
 	live_sess._finish_ratings(false)
 	rel_sess._finish_ratings(false)
+
+
+# ---------------------------------------------------------------------------
+# Cycle 7 — Lane C7-B Verification Tests (All 7 Gameplay/Parity Fixes)
+# ---------------------------------------------------------------------------
+
+
+func test_c7b_1_unified_24_compound_surnames_and_locale_aware_lineage_formatters() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	assert_eq(_Lineages.COMPOUND_SURNAMES.size(), 24, "DaoLineages.COMPOUND_SURNAMES defines exact 24-entry unified superset")
+	assert_eq(Families._COMPOUND_SURNAMES, _Lineages.COMPOUND_SURNAMES, "Families references DaoLineages.COMPOUND_SURNAMES directly")
+	for sn_req in ["Hiên Viên", "Uất Trì", "Tư Đồ", "Huyền Minh", "Bắc Minh", "Đông Quách", "Công Tôn", "Thượng Quan"]:
+		assert_true(_Lineages.COMPOUND_SURNAMES.has(sn_req), "24-entry superset contains '%s'" % sn_req)
+		assert_eq(_Lineages.extract_surname(sn_req + " Thanh"), sn_req, "DaoLineages extracts '%s' intact" % sn_req)
+		assert_eq(Families.surname_of(gd, sn_req + " Thanh"), sn_req, "Families extracts '%s' intact" % sn_req)
+
+	# Locale-aware format_su_mon_name (EN never leaks "Nhất Mạch"!).
+	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân", "vi"), "Hàm Nhất Vân Nhất Mạch", "VI su_mon suffix")
+	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân", "en"), "Hàm Nhất Vân Dao Lineage", "EN su_mon uses 'Dao Lineage'")
+	assert_eq(_Lineages.format_su_mon_name("Hàm Nhất Vân Nhất Mạch", "en"), "Hàm Nhất Vân Dao Lineage", "EN strips VI 'Nhất Mạch' suffix cleanly")
+	assert_false(_Lineages.format_su_mon_name("Hàm Nhất Vân Nhất Mạch", "en").contains("Nhất Mạch"), "EN su_mon NEVER contains 'Nhất Mạch'")
+
+	# Locale-aware format_blood_name (EN uses "House of {surname}" with surname only, never full personal name!).
+	assert_eq(_Lineages.format_blood_name("Công Tôn Duẫn", "en"), "House of Công Tôn", "EN blood name extracts compound surname only")
+	assert_eq(_Lineages.format_blood_name("Hiên Viên Kiếm", "en"), "House of Hiên Viên", "EN blood name extracts Hiên Viên surname only")
+	assert_eq(_Lineages.format_blood_name("Uất Trì Cung", "en"), "House of Uất Trì", "EN blood name extracts Uất Trì surname only")
+	assert_eq(_Lineages.format_blood_name("Vưu Thanh Phong", "en"), "House of Vưu", "EN blood name strips personal given name")
+	assert_eq(_Lineages.format_blood_name("Gia Tộc Vưu", "en"), "House of Vưu", "EN strips VI 'Gia Tộc' prefix")
+	assert_eq(_Lineages.format_blood_name("Hiên Viên Kiếm", "vi"), "Gia Tộc Hiên Viên", "VI blood name uses 'Gia Tộc {surname}'")
+
+
+func test_c7b_2_pre_y1200_spouse_chronicle_anchor_seeded_and_v3_preserved() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("places", {"id": "l1", "name": "Cloud Peak", "region_id": "r1"})
+	db.put("regions", {"id": "r1", "name": "Central Plains"})
+	db.put("sects", {"id": "s1", "name": "Thiên Xu Tông", "marriage_policy": "open"})
+	db.put("people", _make_person("p_tkt", {
+		"name": "Tang Kế Ti", "is_special_cast": true, "cast_key": "ck_tang_ke_ti",
+		"gender": "male", "age": 48.0, "marital_status": "married",
+	}))
+	db.put("people", _make_person("p_hpv", {
+		"name": "Hùng Phần Vũ", "is_special_cast": true, "cast_key": "ck_hung_phan_vu",
+		"gender": "female", "age": 44.0, "marital_status": "married",
+	}))
+	assert_true(bool(Ties.add_pinned(gd, db, "p_tkt", "p_hpv", "dao_lu", 4800, true).get("ok", false)), "pre-Y1200 dao_lu pinned")
+
+	var n_seeded: int = Families.seed_pre_era_spouse_anchors(gd, db, 4800)
+	assert_eq(n_seeded, 2, "seeded pre-Y1200 marriage anchors on both Special Cast spouses")
+	assert_eq(Families.seed_pre_era_spouse_anchors(gd, db, 4800), 0, "seed_pre_era_spouse_anchors is idempotent")
+
+	var ll_a: Array = Array(db.peek_record("people", "p_tkt").get("life_ledger", []))
+	assert_eq(ll_a.size(), 1, "Tang Kế Ti has Y1200 Spring marriage anchor")
+	var e_a: Dictionary = ll_a[0] as Dictionary
+	assert_eq(str(e_a.get("kind", "")), "marriage", "anchor kind is marriage")
+	assert_eq(int(e_a.get("y", 0)), 1200, "anchor year is 1200")
+	assert_eq(int(e_a.get("sn", -1)), 0, "anchor season is 0 (Spring)")
+	assert_eq(str(e_a.get("other_id", "")), "p_hpv", "anchor other_id is spouse")
+	assert_eq(str(e_a.get("other_name", "")), "Hùng Phần Vũ", "anchor other_name is spouse name")
+	assert_eq(str(e_a.get("detail", "")), "pre_era_union", "anchor detail is pre_era_union")
+
+	# Verify V3 roundtrip on BOTH Native C++ and GDScript!
+	var snap: Dictionary = db.to_dict(true)
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var rel: WorldDB = WorldDB.from_dict(snap.duplicate(true), true, false)
+		var ll_r: Array = Array(rel.peek_record("people", "p_tkt").get("life_ledger", []))
+		assert_eq(ll_r.size(), 1, "V3 preserves pre_era_union anchor (force_gd=%s)" % str(force_gd))
+		assert_eq(str((ll_r[0] as Dictionary).get("detail", "")), "pre_era_union", "V3 preserves detail='pre_era_union' (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c7b_3_elder_office_rank_sync_clears_stale_authored_rank_gd_and_cpp() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		var db := WorldDB.new()
+		db.put("places", {"id": "l1", "name": "Cloud Peak"})
+		db.put("sects", {"id": "s1", "name": "Thiên Xu Tông"})
+		db.put("people", _make_person("p_lbm", {
+			"name": "Liễu Bạch Miêu", "is_special_cast": true, "cast_key": "ck_lbm",
+			"realm_index": 3, "sect_id": "s1", "sect_rank": "chap_su", "authored_rank": "chap_su",
+			"power": 12000.0, "agent": {"tier": 0, "sticky_tier": 2},
+		}))
+		db.put("people", _make_person("p_old_e", {
+			"name": "Cổ Trưởng Lão", "realm_index": 1, "sect_id": "s1",
+			"sect_rank": "truong_lao", "authored_rank": "truong_lao", "power": 100.0,
+		}))
+		var won: bool = false
+		for off in 20:
+			var sa0: int = 5232 + off * 10
+			var pr: Dictionary = db.peek_record("people", "p_lbm")
+			pr["sect_rank"] = "chap_su"
+			pr["authored_rank"] = "chap_su"
+			_Milestones.start_milestone(db, "p_lbm", _Milestones.KIND_CLAIM_SECT_ELDER_SEAT, sa0, 1308 + off, 0, 3, {}, gd)
+			var out_r: Dictionary = _Milestones.resolve_milestone(db, "p_lbm", sa0 + 3, 1308 + off, 3, null, gd)
+			if str(out_r.get("outcome", "")) == "usurped_elder":
+				won = true
+				break
+		assert_true(won, "Liễu Bạch Miêu wins elder seat (force_gd=%s)" % str(force_gd))
+		var lbm: Dictionary = db.peek_record("people", "p_lbm")
+		assert_eq(str(lbm.get("sect_rank", "")), "truong_lao", "sect_rank synced to truong_lao (force_gd=%s)" % str(force_gd))
+		assert_eq(str(lbm.get("last_sect_rank", "")), "truong_lao", "last_sect_rank synced to truong_lao (force_gd=%s)" % str(force_gd))
+		assert_eq(str(lbm.get("authored_rank", "")), "", "stale authored_rank='chap_su' cleared on elder promotion (force_gd=%s)" % str(force_gd))
+		assert_eq(SectMembers.effective_rank_key(lbm, db.peek_record("sects", "s1")), "truong_lao", "header effective_rank_key displays truong_lao (force_gd=%s)" % str(force_gd))
+
+		# Preserve truong_lao across death, compaction & V3 reload!
+		lbm["alive"] = false
+		lbm["death_year"] = 1350
+		db.mark_dead("p_lbm")
+		_Pruning.compact_dead_cast_records(db, 1390, 30, {})
+		var rel: WorldDB = WorldDB.from_dict(db.to_dict(true), true, false)
+		var lbm_rel: Dictionary = rel.peek_record("people", "p_lbm")
+		assert_eq(str(lbm_rel.get("sect_rank", "")), "truong_lao", "V3 preserves truong_lao on dead cast (force_gd=%s)" % str(force_gd))
+		assert_eq(str(lbm_rel.get("last_sect_rank", "")), "truong_lao", "V3 preserves last_sect_rank=truong_lao (force_gd=%s)" % str(force_gd))
+	WorldSimBackend.force_gdscript = false
+
+
+func test_c7b_4_quiet_gap_guarantee_20y_and_overflow_kind_rotation_gd_and_cpp() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var cfg: Dictionary = _Milestones._milestone_cfg(gd)
+	var kinds_cfg: Array = cfg["milestone_kinds"] as Array
+
+	# 1. Exact quiet-life trigger probability bounds: >= 80s guarantees 1.0; 64..79s with lull>=8 guarantees >= 0.50;
+	#    64..79s with lull<8 stays guarded so active cast p50 stays >= 3.0y.
+	assert_near(_Milestones._cast_quiet_trigger_prob(0.05, 80, 0), 1.0, 1e-6, ">=80s quiet guarantees 1.0 launch")
+	assert_near(_Milestones._cast_quiet_trigger_prob(0.05, 64, 8), 0.50, 1e-6, "64s quiet with lull>=8 floors at 0.50")
+	assert_near(_Milestones._cast_quiet_trigger_prob(0.05, 64, 4), 0.05, 1e-6, "64s quiet with lull<8 respects cooldown")
+
+	# 2. Overflow kind rotation: even when ALL standard kinds hit max_per_kind=2, BOTH GDScript and C++
+	#    never return "" and rotate identically across safe repeatable quiet-life milestones!
+	var db_ov := WorldDB.new()
+	db_ov.put("places", {"id": "l1", "name": "Cloud Peak"})
+	db_ov.put("sects", {"id": "s1", "name": "Thiên Xu Tông"})
+	db_ov.put("people", _make_person("p_vet", {
+		"name": "Lão Tổ", "is_special_cast": true, "cast_key": "ck_vet", "realm_index": 3,
+		"milestone_forged": true, "milestone_forged_count": 1, "milestone_founded_clan": true,
+		"sect_rank": "truong_lao",
+		"agent": {
+			"tier": 0, "sticky_tier": 2,
+			"milestone_counts": {
+				"forge_signature_art_or_relic": 1, "found_branch_clan": 1,
+				"usurp_elder_seat": 1, "claim_sect_elder_seat": 1,
+				"take_protege": 2, "seclusion_trial": 2, "ruin_pilgrimage": 2,
+				"alchemy_grand_concoction": 2, "pilgrimage_holy_peak": 2,
+			},
+		},
+		"life_ledger": [{"y": 1250, "sn": 0, "kind": "breakthrough", "other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "e0"}],
+	}))
+	var ppl_ov: Dictionary = db_ov.table_view("people")
+	var p_vet: Dictionary = ppl_ov["p_vet"] as Dictionary
+	var seen_ov_kinds: Dictionary = {}
+	for off_s in 20:
+		var sa_ov: int = 5080 + off_s # 20y quiet!
+		var k_gd: String = _Milestones._pick_milestone_kind(db_ov, p_vet, "p_vet", sa_ov, 1, gd, 1.0)
+		assert_true(k_gd != "", "overflow quiet-life picker never returns empty string at s=%d" % sa_ov)
+		seen_ov_kinds[k_gd] = true
+		if WorldSimBackend.is_native_available():
+			var nat_ov: Dictionary = WorldSimBackend.milestone_pick_kinds_batch(ppl_ov, PackedStringArray(["p_vet"]), sa_ov, 1, 1.0, kinds_cfg)
+			assert_eq(str((nat_ov["chosen_kinds"] as Dictionary)["p_vet"]), k_gd, "Native C++ <-> GDScript overflow rotation parity at s=%d" % sa_ov)
+	assert_true(seen_ov_kinds.size() >= 3, "overflow rotation spreads across >= 3 quiet-life kinds (got %s)" % str(seen_ov_kinds.keys()))
+
+	# 3. End-to-end 100% launch guarantee at >=80s quiet on BOTH Native C++ and GDScript!
+	var launched_counts: Array[int] = []
+	for force_gd in [false, true]:
+		WorldSimBackend.force_gdscript = force_gd
+		_Milestones.evict_db_cache(-1)
+		WorldSimBackend.evict_agency_cache(-1)
+		var db_g := WorldDB.new()
+		db_g.put("places", {"id": "l1", "name": "Cloud Peak"})
+		db_g.put("sects", {"id": "s1", "name": "Thiên Xu Tông"})
+		for gi in 12:
+			db_g.put("people", _make_person("p_q80_%d" % gi, {
+				"name": "Cast %d" % gi, "is_special_cast": true, "cast_key": "ck_q80_%d" % gi,
+				"realm_index": 2, "agent": {"tier": 0, "sticky_tier": 2, "lull_anchor_season": 4878},
+				"life_ledger": [{"y": 1200, "sn": 0, "kind": "breakthrough", "other_id": "", "other_name": "", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "e0"}],
+			}))
+		var res_g: Dictionary = _Milestones.step_season(db_g, {}, 4880, 1220, 0, null, gd)
+		launched_counts.append(int(res_g.get("started", 0)))
+	WorldSimBackend.force_gdscript = false
+	assert_eq(launched_counts[0], 12, "all 12 cast at >=80s quiet launch with 1.0 guarantee (native)")
+	assert_eq(launched_counts[1], 12, "all 12 cast at >=80s quiet launch with 1.0 guarantee (gdscript)")
+
+
+func test_c7b_5_late_era_fatigue_prevents_cataclysmic_stall_and_post_1350_shift() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": 11})
+	db.put("world", {"id": "w_storyteller_rules", "preset": "cataclysmic_chaos", "war_mult": 2.0, "crisis_freq_mult": 2.0})
+	_DynamicAges.bootstrap_y1200(db, gd)
+	var rec: Dictionary = db.peek_record("world", WorldLedgers.WORLD_ID)
+	# Simulate Era #5 `warring_sects` starting at Y1333 right after `demon_tide` (exact audited stall scenario!).
+	rec["active_era_id"] = "warring_sects"
+	rec["active_era_start_year"] = 1333
+	rec["dynamic_eras"] = [
+		{"id": "dyn_era_1200_great_compact", "archetype_id": "great_compact", "ordinal": 1, "start_year": 1200, "end_year": 1232, "trigger_reason": "initial_y1200"},
+		{"id": "dyn_era_1232_demon_tide", "archetype_id": "demon_tide", "ordinal": 1, "start_year": 1232, "end_year": 1280, "trigger_reason": "telemetry_shift"},
+		{"id": "dyn_era_1280_warring_sects", "archetype_id": "warring_sects", "ordinal": 1, "start_year": 1280, "end_year": 1312, "trigger_reason": "telemetry_shift"},
+		{"id": "dyn_era_1312_demon_tide", "archetype_id": "demon_tide", "ordinal": 2, "start_year": 1312, "end_year": 1333, "trigger_reason": "telemetry_shift"},
+		{"id": "dyn_era_1333_warring_sects", "archetype_id": "warring_sects", "ordinal": 2, "start_year": 1333, "end_year": -1, "trigger_reason": "telemetry_shift"},
+	]
+	var da_cfg: Dictionary = _DynamicAges.config(gd)
+	var shift_yr: int = -1
+	var shift_reason: String = ""
+	for yr in range(1334, 1401):
+		var snap_c := {
+			"active_wars": 4, "recent_wars_5y": 6, "hegemony_ratio": 1.4,
+			"realm_counts": [200, 100, 60, 35, 3], "seed_str": "11",
+			"active_crises": 2, "collapsing_sects": 2,
+			"recent_ruins_10y": 3, "total_ruins": 6, "demon_war_share": 0.45,
+			"avg_qi_ratio": 0.90, "avg_price_idx": 1.08, "pact_count": 0, "live_commons_min_cover": 2.1,
+		}
+		var accum_c := {
+			"deaths_viol": 50, "high_bt_4s": 1, "gdp_turnover": 420000.0, "auction_vol": 40000.0,
+			"commons_min_cover": 2.1,
+		}
+		var eid: String = _DynamicAges._step_dynamic_age(db, rec, snap_c, accum_c, yr, da_cfg, gd)
+		if eid != "":
+			shift_yr = yr
+			shift_reason = str((db.peek_record("events", eid).get("data", {}) as Dictionary).get("trigger_reason", ""))
+			break
+	assert_true(shift_yr >= 1363 and shift_yr <= 1395, "late-era fatigue forces organic post-1350 shift before Y1400 (got Y%d)" % shift_yr)
+	assert_eq(shift_reason, "telemetry_shift", "shift occurs organically via late-era fatigue, not forced_max_years")
+
+
+func test_c7b_6_relaxed_organic_promotions_and_per_seed_schism_bias() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var da_cfg: Dictionary = _DynamicAges.config(gd)
+	assert_eq(int(da_cfg.get("promote_min_members", 0)), 24, "promote_min_members == 24")
+	assert_near(float(da_cfg.get("promote_score_floor", 0.0)), 700.0, 1e-6, "promote_score_floor == 700.0")
+	assert_eq(int(da_cfg.get("promote_sustain_seasons", 0)), 8, "promote_sustain_seasons == 8")
+
+	# 1. Strong rising 24-member minor sect promotes in 2 sustained years (8 seasons) after a recent GP shatter/schism!
+	var db_p := WorldDB.new()
+	db_p.put("places", {"id": "l_m", "name": "Jade Ridge", "kind": "sect_hq", "sect_id": "s_minor_rise", "region_id": "r1", "density": 1.2, "links": []})
+	db_p.put("regions", {"id": "r1", "name": "Central Plains"})
+	var mems_24: Array = ["p_ml"]
+	db_p.put("people", _make_person("p_ml", {"sect_id": "s_minor_rise", "sect_rank": "tong_chu", "realm_index": 2, "location_id": "l_m"}))
+	for mi in 23:
+		var mpid: String = "p_m24_%d" % mi
+		db_p.put("people", _make_person(mpid, {"sect_id": "s_minor_rise", "sect_rank": "noi_mon", "realm_index": 1, "location_id": "l_m"}))
+		mems_24.append(mpid)
+	for gi in 6:
+		var gsid: String = "s_g%d" % gi
+		db_p.put("places", {"id": "l_g%d" % gi, "name": "Peak %d" % gi, "kind": "sect_hq", "sect_id": gsid, "region_id": "r1", "density": 1.3, "links": []})
+		db_p.put("people", _make_person("p_gl_%d" % gi, {"sect_id": gsid, "sect_rank": "tong_chu", "realm_index": 4, "location_id": "l_g%d" % gi}))
+		db_p.put("sects", {
+			"id": gsid, "name": "Great %d" % gi, "kind": "great", "tier": 1, "status": "active", "state": "steady",
+			"hq_place_id": "l_g%d" % gi, "region_id": "r1", "regions": ["r1"], "leader_id": "p_gl_%d" % gi,
+			"members": ["p_gl_%d" % gi], "treasury": 80000.0, "prestige": 500.0,
+			"levels": {"holdings": 5, "institutions": 5, "military": 5, "trade": 5},
+			"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+		})
+	db_p.put("sects", {
+		"id": "s_minor_rise", "name": "Bạch Hạc Môn", "kind": "minor", "status": "active", "state": "thriving",
+		"loyalty": 15.0, "loyalty_state": "independent", "lord_id": "", "alignment": "chinh",
+		"hq_place_id": "l_m", "region_id": "r1", "regions": [], "leader_id": "p_ml", "members": mems_24,
+		"treasury": 25000.0, "prestige": 220.0, "levels": {"holdings": 4, "institutions": 4, "military": 4, "trade": 4},
+		"attitude": {}, "grudge": {}, "relation": {}, "truce": {}, "wars": [],
+	})
+	_DynamicAges.bootstrap_y1200(db_p, gd)
+	var rec_p: Dictionary = db_p.peek_record("world", WorldLedgers.WORLD_ID)
+	# Record a recent GP shatter so vacancy window opens while active greats = 6 < cap 9!
+	(rec_p["great_powers"] as Dictionary)["history"] = [{"year": 1220, "kind": "sect_shattered", "sect_id": "s_old", "prev_sect_id": "", "rank": 0}]
+	var prom_ok: bool = false
+	for yr in [1221, 1222]:
+		var snap_p: Dictionary = _DynamicAges._collect_world_snapshot(db_p, yr, null, gd)
+		var st_p: Dictionary = _DynamicAges._step_great_powers(db_p, rec_p, snap_p, yr, null, da_cfg, gd)
+		for eid_p in Array(st_p.get("events", [])):
+			if str((db_p.peek_record("events", str(eid_p)).get("data", {}) as Dictionary).get("shift_kind", "")) == "sect_promoted":
+				prom_ok = true
+	assert_true(prom_ok, "24-member minor sect promotes organically after 2 sustained years (8 seasons)")
+	assert_eq(str(db_p.peek_record("sects", "s_minor_rise").get("kind", "")), "great", "minor sect elevated to great")
+
+	# 2. Per-seed schism_seed_bias spans [0.65..1.55] and flips the top-instability Great Sect across seeds!
+	var top_sects_by_seed: Dictionary = {}
+	for sd in ["11", "23", "37", "41", "53", "67", "79", "89"]:
+		var best_sid: String = ""
+		var best_b: float = -1.0
+		for sid_i in ["s_tung_dao", "s_thien_xu", "s_thanh_van", "s_bach_lien", "s_huyen_am", "s_van_kiem"]:
+			var b: float = _SectPolitics.schism_seed_bias(sd, sid_i)
+			assert_true(b >= 0.65 - 1e-6 and b <= 1.55 + 1e-6, "schism_seed_bias(%s,%s)=%.3f in [0.65..1.55]" % [sd, sid_i, b])
+			if b > best_b:
+				best_b = b
+				best_sid = sid_i
+		top_sects_by_seed[best_sid] = int(top_sects_by_seed.get(best_sid, 0)) + 1
+	assert_true(top_sects_by_seed.size() >= 3, "different Great Sects lead schism instability across seeds (got %s)" % str(top_sects_by_seed))
+
+
+func test_c7b_7_seed_and_preset_jitter_for_authored_era_omens() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var db := WorldDB.new()
+	for ri in 6:
+		var rid: String = "r%d" % ri
+		db.put("regions", {"id": rid, "name": "Châu %d" % ri})
+		for pi in 3:
+			var pid: String = "l_%d_%d" % [ri, pi]
+			db.put("places", {"id": pid, "name": "Đảo %d-%d" % [ri, pi], "region_id": rid, "hidden": false})
+
+	# Across all 5 seed-11 configurations (standard, 3 presets, mortal), BOTH trigger year (±8..16y)
+	# AND host place vary deterministically instead of firing identically in Y1363 at one place!
+	var presets := ["standard", "peaceful_dao", "turbulent_jianghu", "cataclysmic_chaos", "standard:mortal"]
+	var years_seen: Dictionary = {}
+	var places_seen: Dictionary = {}
+	for pr in presets:
+		var jy: int = EvergreenWorldCycles.jitter_era_omen_schedule("11", pr, "era_frontier_omen_0", 1363)
+		var delta: int = absi(jy - 1363)
+		assert_true(delta >= 8 and delta <= 16, "preset '%s' omen year %d jittered ±8..16y from 1363" % [pr, jy])
+		years_seen[jy] = true
+		var loc: Dictionary = EvergreenWorldCycles.pick_jittered_omen_place(db, "11", pr, "era_frontier_omen_0")
+		assert_true(str(loc.get("place_id", "")) != "", "preset '%s' picked valid omen place" % pr)
+		places_seen[str(loc["place_id"])] = true
+	assert_true(years_seen.size() >= 3, "presets produce >= 3 distinct omen years on seed 11 (got %s)" % str(years_seen.keys()))
+	assert_true(places_seen.size() >= 3, "presets produce >= 3 distinct omen host places on seed 11 (got %s)" % str(places_seen.keys()))
+
+	# End-to-end tick_season emits jittered era_frontier_omen and suppresses unjittered base year!
+	var base_y: int = WorldTicker.next_living_era_year("11", 1349)
+	db.put("world", {"id": "w_meta", "seed": "11"})
+	db.put("world", {"id": "w_storyteller_rules", "preset": "cataclysmic_chaos"})
+	var start_kind_11: int = int(RngUtils.stable_hash("11:era_offset") % 4)
+	var omen_ei: int = -1
+	var omen_base_y: int = base_y
+	for _k in 5:
+		var ei_k: int = WorldTicker.living_era_index_for_year("11", omen_base_y)
+		if ei_k >= 0 and ((start_kind_11 + ei_k) % 4) == 3:
+			omen_ei = ei_k
+			break
+		omen_base_y = WorldTicker.next_living_era_year("11", omen_base_y)
+	assert_true(omen_ei >= 0, "found frontier omen living era index for seed 11")
+	var tgt_y: int = EvergreenWorldCycles.jitter_era_omen_schedule("11", "cataclysmic_chaos", "era_frontier_omen_%d" % omen_ei, omen_base_y)
+	var news_o: Array = []
+	if tgt_y > omen_base_y:
+		EvergreenWorldCycles.tick_season(db, gd, omen_base_y - 1, 0, "11", news_o)
+		var fired_pre: Dictionary = Dictionary(db.peek_record("world", WorldTicker.LIVING_ERA_STATE_ID).get("fired", {}))
+		assert_true(fired_pre.has(str(omen_base_y)) and str(fired_pre[str(omen_base_y)]) == "", "pre-suppresses unjittered base year with empty tombstone")
+	var eids_t: Array = EvergreenWorldCycles.tick_season(db, gd, tgt_y, 0, "11", news_o)
+	var saw_omen_ev: bool = false
+	for eid_o in eids_t:
+		var ev_o: Dictionary = db.peek_record("events", str(eid_o))
+		if str(ev_o.get("type", "")) == "era_frontier_omen" and int(ev_o.get("year", 0)) == tgt_y:
+			saw_omen_ev = true
+	assert_true(saw_omen_ev, "EvergreenWorldCycles emitted jittered era_frontier_omen at Y%d (base Y%d)" % [tgt_y, omen_base_y])
+	var fired_post: Dictionary = Dictionary(db.peek_record("world", WorldTicker.LIVING_ERA_STATE_ID).get("fired", {}))
+	assert_eq(str(fired_post.get(str(tgt_y), "")), "era_frontier_omen", "recorded jittered omen year in w_living_eras")
+	assert_true(fired_post.has(str(omen_base_y)) and str(fired_post[str(omen_base_y)]) == "", "base year suppressed so WorldTicker does not double-fire")

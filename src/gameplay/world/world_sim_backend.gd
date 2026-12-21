@@ -869,6 +869,17 @@ static func has_agency_coloc_chunk_kernel() -> bool:
 	return core != null and core.has_method(&"agency_resolve_coloc_chunk")
 
 
+## Dispatches [code]WorldSimCore.agency_find_vowed_dao_bond_slots[/code] (Cycle 7c S8.3 fast path).
+## Returns `null` when native is disabled or unavailable so GDScript falls back cleanly.
+static func agency_find_vowed_dao_bond_slots(db_id: int, slot_recs: Array) -> Variant:
+	if not is_native_available():
+		return null
+	var core: RefCounted = get_core()
+	if core == null or not core.has_method(&"agency_find_vowed_dao_bond_slots"):
+		return null
+	return core.call(&"agency_find_vowed_dao_bond_slots", db_id, slot_recs)
+
+
 ## Dispatches [code]WorldSimCore.build_static_place_cache[/code] (Phase 3 Story 3.3b Part 3).
 static func build_static_place_cache(
 	places_tbl: Dictionary, markets_tbl: Dictionary, canon_sr_names: PackedStringArray

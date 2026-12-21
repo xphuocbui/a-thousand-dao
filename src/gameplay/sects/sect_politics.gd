@@ -183,6 +183,13 @@ static func _jitter_float(base_val: float, jitter_pct: float, key: String) -> fl
 	return base_val * (1.0 + u * jitter_pct)
 
 
+## Deterministic per-seed sect-instability weighting (`0.65x..1.55x`) so different Great Sects
+## fracture across different seeds instead of one large sect repeating on every seed.
+static func schism_seed_bias(game_seed: String, sid: String) -> float:
+	var h: int = int(RngUtils.stable_hash("%s:%s:schism_seed_bias" % [game_seed, sid]) % 10001)
+	return 0.65 + (float(h) / 10000.0) * 0.90
+
+
 static func _jitter_int_cd(base_val: int, jitter_pct: float, key: String) -> int:
 	return maxi(1, int(roundf(_jitter_float(float(base_val), jitter_pct, key))))
 
@@ -5458,10 +5465,11 @@ static func _tick_organic_great_sect_politics(
 		var sp: float = float(s.get("schism_pressure", 0.0))
 		var cur_lead: String = str(s.get("leader_id", "")).strip_edges()
 		var prev_lead: String = str(s.get("_last_schism_leader_id", "")).strip_edges()
+		var s_schism_bias: float = schism_seed_bias(game_seed, sid)
 		var succession_triggered: bool = false
 		if prev_lead != "" and cur_lead != "" and cur_lead != prev_lead and n_na >= 2 and n_regs >= 3:
 			# Patriarch succession vacuum with 2+ ambitious Nguyên Anh elders!
-			sp += 22.0 * era_turmoil_mult * st_schism_rate
+			sp += 22.0 * era_turmoil_mult * st_schism_rate * s_schism_bias
 			succession_triggered = true
 		s["_last_schism_leader_id"] = cur_lead
 
@@ -5469,6 +5477,9 @@ static func _tick_organic_great_sect_politics(
 		var min_schism_mems: int = 120 if is_cataclysmic_overext else 180
 		var sp_delta: float = 0.0
 		if n_regs >= 3 and n_mems >= min_schism_mems:
+			# Gentle baseline internal factional drift scaled by per-seed `schism_seed_bias` (`0.65x..1.55x`)
+			# so 3-4 region Great Sects with high seed instability overtake larger sects across seeds.
+			sp_delta += 0.35
 			if sid == r1_id and r1_tenure >= 15:
 				sp_delta += 1.1 + minf(1.2, float(r1_tenure - 15) * 0.05)
 			if n_regs >= 5:
@@ -5491,7 +5502,7 @@ static func _tick_organic_great_sect_politics(
 			if f_h < 22:
 				sp_delta += 0.5
 		if sp_delta > 0.0:
-			sp += sp_delta * era_turmoil_mult * st_schism_rate
+			sp += sp_delta * era_turmoil_mult * st_schism_rate * s_schism_bias
 		else:
 			sp = maxf(0.0, sp - 1.2 / maxf(0.5, st_schism_rate))
 		s["schism_pressure"] = sp

@@ -1842,7 +1842,7 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 			(S2_FLAG_ALIVE if alive else 0)
 			| (S2_FLAG_IS_PLAYER if is_pl else 0)
 			| (S2_FLAG_IS_BEAST if is_beast else 0)
-			| (S2_FLAG_IS_CAST if ("cast_key" in p) else 0)
+			| (S2_FLAG_IS_CAST if (("cast_key" in p) or (p.get("is_special_cast") == true)) else 0)
 		)
 		if has_sect_leaders and sid_p != "" and pid in sect_leader_set and sect_leader_by_sid.get(sid_p) == pid:
 			fl |= S2_FLAG_IS_SECT_LEADER
@@ -2057,7 +2057,7 @@ func _sync_s2_slot(
 		(S2_FLAG_ALIVE if alive else 0)
 		| (S2_FLAG_IS_PLAYER if is_pl else 0)
 		| (S2_FLAG_IS_BEAST if is_beast else 0)
-		| (S2_FLAG_IS_CAST if ("cast_key" in p) else 0)
+		| (S2_FLAG_IS_CAST if (("cast_key" in p) or (p.get("is_special_cast") == true)) else 0)
 	)
 	if sid_p != "":
 		var srec_v: Variant = sects_tbl.get(sid_p)
@@ -2747,6 +2747,10 @@ static func _preserve_dead_cast_sect_fields(rec: Dictionary) -> void:
 		rec["last_sect_rank"] = srk
 		if str(rec.get("sect_rank", "")).strip_edges() == "":
 			rec["sect_rank"] = srk
+		if srk in ["truong_lao", "tong_chu", "mon_chu"] and rec.has("authored_rank"):
+			var ark: String = str(rec.get("authored_rank", "")).strip_edges().to_lower()
+			if ark in ["ngoai_mon", "noi_mon", "chap_su", "chan_truyen", "tap_dich"]:
+				rec["authored_rank"] = ""
 
 
 func _capture_dead_legend_meta(pid: String, rec: Dictionary) -> void:
@@ -2863,11 +2867,16 @@ static func _restore_dead_legend_header(p: Dictionary, meta: Dictionary) -> void
 		srk = str(p.get("last_sect_rank", "")).strip_edges()
 	if srk == "":
 		srk = str(meta.get("sect_rank", "")).strip_edges()
+	var hint_rk: String = str(hints.get("sect_rank", "")).strip_edges()
 	if srk == "":
-		srk = str(hints.get("sect_rank", "")).strip_edges()
+		srk = hint_rk
 	if srk != "":
 		p["sect_rank"] = srk
 		p["last_sect_rank"] = srk
+		if srk in ["truong_lao", "tong_chu", "mon_chu"] and p.has("authored_rank"):
+			var ark_r: String = str(p.get("authored_rank", "")).strip_edges().to_lower()
+			if ark_r in ["ngoai_mon", "noi_mon", "chap_su", "chan_truyen", "tap_dich"]:
+				p["authored_rank"] = ""
 
 
 ## Read-only reference to the recorded player-life id set `{pid: true}` (zero allocation).

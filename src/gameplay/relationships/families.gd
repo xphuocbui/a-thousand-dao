@@ -16,28 +16,7 @@ const WORLDGEN_MARRIAGE_SHARE := 0.25
 const WORLDGEN_MARRIAGE_MIN_AGE := 30.0
 const WORLDGEN_MARRIAGE_MAX_AGE_GAP := 45.0
 const _MARITAL_UNAVAILABLE := ["married", "vowed", "vowed_widow", "solitary"]
-const _COMPOUND_SURNAMES := [
-	"Mộ Dung",
-	"Âu Dương",
-	"Thượng Quan",
-	"Tư Mã",
-	"Đông Phương",
-	"Nam Cung",
-	"Gia Cát",
-	"Độc Cô",
-	"Công Tôn",
-	"Lệnh Hồ",
-	"Bách Lý",
-	"Hoàng Phủ",
-	"Tư Không",
-	"Hiên Viên",
-	"Vũ Văn",
-	"Hạ Hầu",
-	"Tây Môn",
-	"Trưởng Tôn",
-	"Đoan Mộc",
-	"Uất Trì",
-]
+const _COMPOUND_SURNAMES: PackedStringArray = DaoLineages.COMPOUND_SURNAMES
 
 
 ## The families block: kin_share, parent_age_gap, children_max, birth_share.
@@ -686,7 +665,67 @@ static func at_start(gd: GameData, db: WorldDB, seed_s: String, season: int) -> 
 			n += 1
 	if Ties.enabled(gd):
 		pair_worldgen_marriages(gd, db, seed_s, season)
+	seed_pre_era_spouse_anchors(gd, db, season)
 	return n
+
+
+## Seeds a compact Y1200 Spring `life_ledger` `marriage` anchor (`detail = "pre_era_union"`) on every
+## living Special Cast member (`is_special_cast` or non-empty `cast_key`) who enters Year 1200 already
+## wed to a `dao_lu` spouse, so their spouse is always established at the start of their chronicle
+## before any later `widowed` beat. Fully idempotent; zero `session.rng` draws.
+static func seed_pre_era_spouse_anchors(
+	gd: GameData, db: WorldDB, season: int = 4800
+) -> int:
+	if db == null:
+		return 0
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	@warning_ignore("integer_division")
+	var start_year: int = int(season / spy) if season > 0 else 1200
+	var ties_on: bool = (gd != null and Ties.enabled(gd)) or db.count("ties") > 0
+	var people_tbl: Dictionary = db.table_view("people")
+	if people_tbl.is_empty():
+		return 0
+	var cast_pids: Array[String] = []
+	for raw_pid in people_tbl:
+		var pv: Variant = people_tbl[raw_pid]
+		if not (pv is Dictionary):
+			continue
+		var p: Dictionary = pv as Dictionary
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+			continue
+		var is_sc: bool = bool(p.get("is_special_cast", false)) or not str(p.get("cast_key", "")).strip_edges().is_empty()
+		if is_sc:
+			cast_pids.append(str(raw_pid))
+	cast_pids.sort()
+	var seeded: int = 0
+	for pid in cast_pids:
+		var p: Dictionary = people_tbl[pid] as Dictionary
+		var spouse_id: String = Ties.dao_lu_of(db, pid) if ties_on else ""
+		if spouse_id == "":
+			spouse_id = str(p.get("spouse_id", "")).strip_edges()
+		if spouse_id == "" or spouse_id == pid:
+			continue
+		var sp_v: Variant = people_tbl.get(spouse_id, null)
+		if not (sp_v is Dictionary):
+			continue
+		var sp: Dictionary = sp_v as Dictionary
+		if not bool(sp.get("alive", false)) or bool(sp.get("is_beast", false)):
+			continue
+		var added: bool = NpcMemories.append_life_ledger_on_record(p, {
+			"y": start_year,
+			"sn": 0,
+			"kind": "marriage",
+			"other_id": spouse_id,
+			"other_name": str(sp.get("name", spouse_id)),
+			"place_id": str(p.get("location_id", "")),
+			"sect_id": str(p.get("sect_id", "")),
+			"item_name": "",
+			"detail": "pre_era_union",
+			"ev_id": "",
+		})
+		if added:
+			seeded += 1
+	return seeded
 
 
 ## Pairs a deterministic share (configured by `world_generation.json:marriage.worldgen_target_married_share`,

@@ -18,7 +18,7 @@ const BT_BONUS_CAP: float = 0.03
 const KIND_BLOOD := "blood"
 const KIND_SU_MON := "su_mon"
 
-## Canonical two-syllable Hán-Việt compound surnames preserved intact during surname extraction.
+## Canonical two-syllable Hán-Việt compound surnames (24-entry unified superset) preserved intact during surname extraction.
 const COMPOUND_SURNAMES: PackedStringArray = [
 	"Công Tôn",
 	"Thượng Quan",
@@ -42,6 +42,8 @@ const COMPOUND_SURNAMES: PackedStringArray = [
 	"Huyền Minh",
 	"Bắc Minh",
 	"Đông Quách",
+	"Hiên Viên",
+	"Uất Trì",
 ]
 
 const _COMPOUND_SURNAMES_LOWER := {
@@ -67,6 +69,8 @@ const _COMPOUND_SURNAMES_LOWER := {
 	"huyền minh": true,
 	"bắc minh": true,
 	"đông quách": true,
+	"hiên viên": true,
+	"uất trì": true,
 }
 
 const _SU_MON_SUFFIXES_LOWER: PackedStringArray = [
@@ -1074,34 +1078,66 @@ static func extract_surname(full_name: String) -> String:
 	return parts[0]
 
 
-## Appends the distinct Vietnamese `su_mon` lineage suffix (`"Nhất Mạch"`) when [param base_name]
-## does not already end with a recognized lineage/school suffix, ensuring a `su_mon` lineage name
-## is never identical to its founder's bare personal name.
-static func format_su_mon_name(base_name: String) -> String:
-	var clean: String = base_name.strip_edges()
+## Formats a `su_mon` lineage display name with a locale-appropriate suffix:
+## `"en"` -> `"{founder_name} Dao Lineage"` (never `"Nhất Mạch"`),
+## `"vi"` -> `"{founder_name} Nhất Mạch"`.
+static func format_su_mon_name(founder_name: String, locale: String = "vi") -> String:
+	var clean: String = founder_name.strip_edges()
 	if clean == "":
 		return ""
+	var is_en: bool = locale.strip_edges().to_lower().begins_with("en")
 	var low: String = clean.to_lower()
+	if is_en:
+		for vi_suf in [" nhất mạch", " tông mạch", " đạo thống", " sư môn", " truyền thừa"]:
+			if low.ends_with(vi_suf):
+				clean = clean.substr(0, clean.length() - vi_suf.length()).strip_edges()
+				low = clean.to_lower()
+				break
+		if clean == "":
+			return ""
+		for en_suf in ["dao lineage", "lineage", "school", "teaching line", "inheritance"]:
+			if low.ends_with(en_suf):
+				return clean
+		return "%s Dao Lineage" % clean
 	for suf in _SU_MON_SUFFIXES_LOWER:
 		if low.ends_with(suf):
 			return clean
 	return "%s Nhất Mạch" % clean
 
 
-## Formats a blood lineage display name with a clean clan prefix/suffix (`"Gia Tộc <surname>"` by default,
-## or `"<surname> Clan"` when `locale` starts with `"en"`) when [param base_name] does not already carry
-## a recognized clan/house marker, so prose and ledgers never display a bare surname like `"Vưu"`.
-static func format_blood_name(base_name: String, locale: String = "vi") -> String:
-	var clean: String = base_name.strip_edges()
+## Formats a blood lineage display name with a locale-appropriate clan/house marker:
+## `"en"` -> `"House of {surname}"` (always surname, never full personal name),
+## `"vi"` -> `"Gia Tộc {surname}"`.
+static func format_blood_name(surname: String, locale: String = "vi") -> String:
+	var clean: String = surname.strip_edges()
 	if clean == "":
 		return ""
+	var is_en: bool = locale.strip_edges().to_lower().begins_with("en")
 	var low: String = clean.to_lower()
+	if is_en:
+		for en_pfx in ["house of ", "clan of ", "dynasty of "]:
+			if low.begins_with(en_pfx):
+				var rest: String = clean.substr(en_pfx.length()).strip_edges()
+				if rest != "":
+					return "House of %s" % extract_surname(rest)
+				return clean
+		for en_suf in [" clan", " house", " dynasty", " bloodline"]:
+			if low.ends_with(en_suf):
+				return clean
+		for vi_pfx in ["gia tộc ", "thế gia ", "chi tộc ", "tông tộc ", "huyết mạch "]:
+			if low.begins_with(vi_pfx):
+				clean = clean.substr(vi_pfx.length()).strip_edges()
+				low = clean.to_lower()
+				break
+		if clean == "":
+			return ""
+		var sn_en: String = extract_surname(clean)
+		return "House of %s" % (sn_en if sn_en != "" else clean)
 	for marker in _BLOOD_MARKERS_LOWER:
 		if low.begins_with(marker) or low.ends_with(marker):
 			return clean
-	if locale.strip_edges().to_lower().begins_with("en"):
-		return "%s Clan" % clean
-	return "Gia Tộc %s" % clean
+	var sn_vi: String = extract_surname(clean)
+	return "Gia Tộc %s" % (sn_vi if sn_vi != "" else clean)
 
 
 static func _default_lineage_name(actor_name: String, kind: String) -> String:

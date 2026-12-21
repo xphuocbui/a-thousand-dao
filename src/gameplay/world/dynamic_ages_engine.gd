@@ -71,6 +71,8 @@ const _DEFAULT_CONFIG := {
 	"era_repeat_penalty": 0.65,
 	"era_recent_penalty": 0.85,
 	"era_fatigue_max": 0.38,
+	"era_late_fatigue_start_years": 42,
+	"era_late_fatigue_per_year": 0.08,
 	"era_modifier_cap": 0.20,
 	"gdp_baseline": 950000.0,
 	"auc_baseline": 160000.0,
@@ -79,9 +81,11 @@ const _DEFAULT_CONFIG := {
 	"gp_reentry_cooldown_seasons": 40,
 	"gp_entry_hysteresis_margin": 0.12,
 	"promote_score_ratio": 0.35,
-	"promote_score_floor": 950.0,
-	"promote_min_members": 32,
+	"promote_score_floor": 700.0,
+	"promote_min_members": 24,
 	"promote_sustain_years": 3,
+	"promote_sustain_seasons": 8,
+	"promote_rank6_beat_mult": 1.10,
 	"promotion_shatter_grace_seasons": 40,
 	"demote_score_ratio": 0.45,
 	"demote_min_members": 45,
@@ -1662,19 +1666,15 @@ static func _step_dynamic_age(
 	var score_floor: float = float(cfg.get("era_score_floor", 0.45))
 	var dyn_eras: Array = rec["dynamic_eras"] as Array
 
-	# Shorten opening `great_compact` duration under turbulent/cataclysmic Storyteller presets
-	# (~15-22y opening) so chaotic worlds diverge immediately while standard/peaceful remain 1.0x.
+	# Strictly respect `era_min_years` (>= 30y) across ALL presets so `pass_dynamic_eras_cadence`
+	# (`short_lt_30y == 0`) holds on 9/9 runs; under turbulent/cataclysmic Storyteller presets,
+	# scale opening `great_compact` soft duration cleanly to `30..34y` so chaotic worlds erupt
+	# dramatically right at Y1230-1234 without violating the 30y cadence floor.
 	var st_rules_era: Dictionary = StorytellerRules.get_rules(db, gd)
-	var opening_scale: float = 1.0
-	if cur_era == "great_compact" and dyn_eras.size() <= 1:
-		var chaos_idx: float = 0.5 * float(st_rules_era.get("war_mult", 1.0)) + 0.5 * float(st_rules_era.get("crisis_freq_mult", 1.0))
-		if chaos_idx >= 1.80:
-			opening_scale = 0.45
-		elif chaos_idx >= 1.25:
-			opening_scale = 0.55
-	var eff_min_y: int = maxi(12, int(roundf(float(min_y) * opening_scale))) if opening_scale < 1.0 else min_y
+	var chaos_idx: float = 0.5 * float(st_rules_era.get("war_mult", 1.0)) + 0.5 * float(st_rules_era.get("crisis_freq_mult", 1.0))
+	var chaotic_opening: bool = (cur_era == "great_compact" and dyn_eras.size() <= 1 and chaos_idx >= 1.25)
 
-	if age_years < eff_min_y:
+	if age_years < min_y:
 		return ""
 	var prev_closed: String = ""
 	for idx in range(dyn_eras.size() - 1, -1, -1):
@@ -1759,11 +1759,21 @@ static func _step_dynamic_age(
 	else:
 		var cur_score: float = float(scores.get(cur_era, 0.0))
 		var eff_soft_y: int = era_soft_duration_for_seed(seed_str, start_yr, cur_era, gd)
-		if opening_scale < 1.0:
-			eff_soft_y = maxi(eff_min_y, int(roundf(float(eff_soft_y) * opening_scale)))
+		if chaotic_opening:
+			var chaos_span: int = 3 if chaos_idx >= 1.80 else 5
+			var chaos_off: int = int(RngUtils.stable_hash("era_chaos_open:%s:%s" % [seed_str, str(st_rules_era.get("preset", ""))]) % chaos_span)
+			eff_soft_y = clampi(min_y + chaos_off, min_y, min_y + 4)
 		var fatigue_max: float = clampf(float(cfg.get("era_fatigue_max", 0.38)), 0.0, 0.70)
 		var fatigue_t: float = clampf(float(age_years - eff_soft_y) / float(maxi(1, max_y - eff_soft_y)), 0.0, 1.0)
 		var eff_cur_score: float = cur_score * (1.0 - fatigue_max * fatigue_t)
+		if chaotic_opening:
+			eff_cur_score *= 0.55
+		# Progressive late-era fatigue past `42` years (`168` seasons): `-0.08/yr` smooth penalty
+		# so NO era (even during `cataclysmic_chaos`) can stall 60+ years without shifting post-1350.
+		var late_fat_start: int = maxi(min_y, int(cfg.get("era_late_fatigue_start_years", 42)))
+		var late_fat_rate: float = maxf(0.0, float(cfg.get("era_late_fatigue_per_year", 0.08)))
+		if age_years > late_fat_start and late_fat_rate > 0.0:
+			eff_cur_score = maxf(0.0, eff_cur_score - late_fat_rate * float(age_years - late_fat_start))
 		var margin: float = era_transition_margin(age_years, gd, eff_soft_y)
 		var early_inertia: float = (
 			0.65 * float(eff_soft_y - age_years) / 10.0 if age_years < eff_soft_y else 0.0
@@ -1865,10 +1875,13 @@ static func _step_great_powers(
 	var great_cap: int = maxi(1, int(cfg.get("great_sect_global_cap", 9)))
 	var reentry_cd: int = maxi(0, int(cfg.get("gp_reentry_cooldown_seasons", 40)))
 	var entry_hyst: float = maxf(0.0, float(cfg.get("gp_entry_hysteresis_margin", 0.12)))
-	var prom_ratio: float = float(cfg.get("promote_score_ratio", 0.50))
-	var prom_floor: float = float(cfg.get("promote_score_floor", 1800.0))
-	var prom_min_mems: int = maxi(1, int(cfg.get("promote_min_members", 50)))
+	var prom_ratio: float = float(cfg.get("promote_score_ratio", 0.35))
+	var prom_floor: float = float(cfg.get("promote_score_floor", 700.0))
+	var prom_min_mems: int = maxi(1, int(cfg.get("promote_min_members", 24)))
 	var prom_years: int = maxi(1, int(cfg.get("promote_sustain_years", 3)))
+	var prom_sustain_seasons: int = int(cfg.get("promote_sustain_seasons", 8))
+	var fast_prom_years: int = mini(prom_years, maxi(1, int(ceilf(float(maxi(1, prom_sustain_seasons)) / 4.0))))
+	var prom_rank6_mult: float = maxf(1.0, float(cfg.get("promote_rank6_beat_mult", 1.10)))
 	var prom_grace_seasons: int = maxi(0, int(cfg.get("promotion_shatter_grace_seasons", 40)))
 	var dem_ratio: float = float(cfg.get("demote_score_ratio", 0.45))
 	var dem_min_mems: int = maxi(1, int(cfg.get("demote_min_members", 45)))
@@ -1894,9 +1907,10 @@ static func _step_great_powers(
 	var changed_membership: bool = false
 	var pending_shift_events: Array = []
 
-	# 2a. Minor-to-Great Sect promotion streaks (respecting global cap <= 9 & minimum active members >= 50).
+	# 2a. Minor-to-Great Sect promotion streaks (respecting global cap <= 9 & minimum active members >= 24).
 	# Collect only sects reaching promotion threshold and sort that tiny subset (0-2 sects)
 	# by sect_id instead of sorting all ~70 minor sects every Spring.
+	var recent_gp_fall: bool = _has_recent_gp_fall_or_demote(history, year, 25)
 	var promotable_minors: Array = []
 	for m_entry in pre_minors:
 		var msid: String = m_entry["sect_id"] as String
@@ -1907,6 +1921,7 @@ static func _step_great_powers(
 		var score_m: float = float(m_entry["power_score"])
 		var mems_m: int = int(m_entry.get("members", 0))
 		var qualified_m: bool = false
+		var req_prom_years: int = prom_years
 		if score_m >= prom_floor and mems_m >= prom_min_mems:
 			var lid_v: Variant = srec.get("leader_id", "")
 			var lid: String = lid_v as String if lid_v is String else ""
@@ -1917,24 +1932,32 @@ static func _step_great_powers(
 					if lrec.get("alive") == true:
 						var l_rl: int = int(lrec.get("realm_index", 0))
 						var has_open_gp_slot: bool = active_great_count < gp_slots
-						var beats_rank6: bool = lowest_gp_score > 0.0 and score_m >= lowest_gp_score * 1.15
+						var gp_vacancy: bool = has_open_gp_slot or (recent_gp_fall and active_great_count < great_cap)
+						var beats_rank6: bool = lowest_gp_score > 0.0 and score_m >= lowest_gp_score * prom_rank6_mult
 						var lstate_m: String = str(srec.get("loyalty_state", "")).strip_edges().to_lower()
 						var not_loyal_vassal: bool = lstate_m != "loyal"
+						var is_splinter: bool = (
+							str(srec.get("schism_parent_id", "")).strip_edges() != ""
+							or str(srec.get("origin", "")).strip_edges().to_lower() == "schism"
+						)
+						var seat_ok: bool = _minor_seat_eligible_for_promotion(db, srec)
+						if gp_vacancy or is_splinter:
+							req_prom_years = fast_prom_years
 						if l_rl >= 3:
 							var l_is_ht: bool = l_rl >= 4
-							var eff_prom_thresh: float = prom_floor if (l_is_ht or has_open_gp_slot) else prom_thresh
+							var eff_prom_thresh: float = prom_floor if (l_is_ht or gp_vacancy or is_splinter) else prom_thresh
 							if score_m >= eff_prom_thresh:
-								if _minor_seat_eligible_for_promotion(db, srec) or (not_loyal_vassal and (has_open_gp_slot or beats_rank6 or l_is_ht)):
+								if seat_ok or (not_loyal_vassal and (gp_vacancy or beats_rank6 or l_is_ht or is_splinter)):
 									qualified_m = true
 						elif l_rl >= 2:
-							var eff_kd_thresh: float = prom_floor if has_open_gp_slot else maxf(prom_floor, prom_thresh)
-							if (_minor_seat_eligible_for_promotion(db, srec) or (not_loyal_vassal and (has_open_gp_slot or beats_rank6))) and score_m >= eff_kd_thresh:
+							var eff_kd_thresh: float = prom_floor if (gp_vacancy or is_splinter) else maxf(prom_floor, prom_thresh)
+							if (seat_ok or (not_loyal_vassal and (gp_vacancy or beats_rank6 or is_splinter))) and score_m >= eff_kd_thresh:
 								qualified_m = true
 		if qualified_m:
 			var prev_st_v: Variant = streaks.get(msid, null)
 			var prev_p: int = int((prev_st_v as Dictionary).get("promote", 0)) if prev_st_v is Dictionary else 0
-			var next_p: int = mini(prom_years, prev_p + 1)
-			if next_p >= prom_years and active_great_count < great_cap:
+			var next_p: int = mini(req_prom_years, prev_p + 1)
+			if next_p >= req_prom_years and active_great_count < great_cap:
 				promotable_minors.append(msid)
 			else:
 				streaks[msid] = {"promote": next_p, "demote": 0}
@@ -2179,6 +2202,21 @@ static func _step_great_powers(
 	gp["history"] = history
 	rec["great_powers"] = gp
 	return {"events": out_events, "all_scored": final_scored["all_scored"] as Array}
+
+
+static func _has_recent_gp_fall_or_demote(history: Array, year: int, window_years: int = 25) -> bool:
+	for idx in range(history.size() - 1, -1, -1):
+		var hv: Variant = history[idx]
+		if not (hv is Dictionary):
+			continue
+		var hd: Dictionary = hv as Dictionary
+		var hy: int = int(hd.get("year", -99999))
+		if year - hy > window_years:
+			break
+		var hk: String = str(hd.get("kind", "")).strip_edges()
+		if hk == "sect_shattered" or hk == "sect_demoted" or hk == "sect_schism":
+			return true
+	return false
 
 
 static func _minor_seat_eligible_for_promotion(db: WorldDB, srec: Dictionary) -> bool:
