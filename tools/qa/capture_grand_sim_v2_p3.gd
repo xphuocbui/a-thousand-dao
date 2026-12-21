@@ -92,6 +92,20 @@ func _audit_tabs_and_corridor(ms: Control, drawer: _GodModeDrawer, tag: String, 
 	_audit_legend_sync_and_bounds(ms, drawer, tag)
 
 
+func _dump_sect_rgb_by_id(ms: Control, tag: String) -> void:
+	if ms._map == null:
+		return
+	var sect_cols: Dictionary = ms._map.get_sect_realm_colours()
+	var s1_9: Dictionary = {}
+	var keys: Array = sect_cols.keys()
+	keys.sort()
+	for raw_k in keys:
+		var sid: String = str(raw_k)
+		if sid in ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"]:
+			s1_9[sid] = "#" + (sect_cols[raw_k] as Color).to_html(false).to_upper()
+	print("P3_QA_SECT_RGB [%s] s1_9=%s all_count=%d" % [tag, JSON.stringify(s1_9), sect_cols.size()])
+
+
 func _audit_legend_sync_and_bounds(ms: Control, drawer: _GodModeDrawer, tag: String) -> void:
 	var sect_cols: Dictionary = ms._map.get_sect_realm_colours() if ms._map != null else {}
 	var swatches_checked: int = 0
@@ -325,7 +339,56 @@ func _run() -> void:
 		drawer._rebuild_active_tab()
 		await _frames(4)
 		_audit_tabs_and_corridor(ms, drawer, "p3-01-en-1080p", vp_size)
+		_dump_sect_rgb_by_id(ms, "p3-01-seed%d" % seed_v)
 		await _save_shot("p3-01-rules-forge-en-1080p.png")
+
+		# Shot 5: 1920x1080 EN — God Mode World tab (p3-05)
+		ms.open_god_drawer_tab("world")
+		await _frames(4)
+		_audit_tabs_and_corridor(ms, drawer, "p3-05-en-1080p-world", vp_size)
+		await _save_shot("p3-05-god-world-tab-en-1080p.png")
+
+		# Shot 6: 1920x1080 EN — God Mode Incarnate tab (p3-06) with living NPC selected
+		var titans_inc: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "living_only": true, "page": 0, "page_size": 5}).get("rows", []))
+		var inc_pid: String = str((titans_inc[0] as Dictionary).get("id", "")) if not titans_inc.is_empty() else ""
+		ms._open_god_drawer(_GodModeDrawer.TAB_INCARNATE, "npc", inc_pid)
+		await _frames(4)
+		print("P3_QA_INFO p3-06 incarnate_pid=%s" % inc_pid)
+		await _save_shot("p3-06-god-incarnate-tab-en-1080p.png")
+
+		# Shot 8: 1920x1080 EN — Create Cultivator flow (p3-08) expanded with real commit reply
+		var kp_p3: Array = GameQuery.known_places(session)
+		var spawn_pl_id: String = str((kp_p3[0] as Dictionary).get("id", "")) if not kp_p3.is_empty() else ""
+		if spawn_pl_id != "":
+			var cult_r: Dictionary = session.god_mode_op("create_cultivator", {
+				"name": "Lâm Thanh Hư",
+				"realm_index": 2,
+				"element": "hoa",
+				"place_id": spawn_pl_id,
+				"purse_lt": 2500,
+			})
+			print("P3_QA_INFO p3-08 create_cultivator ok=%s" % str(cult_r.get("ok", false)))
+		ms.open_god_drawer_tab("rules_forge")
+		await _frames(2)
+		for fk_c in ["rf_storyteller", "rf_drop_relic", "rf_found_sect", "rf_bless_bloodline", "rf_shatter_sect"]:
+			drawer._fold_states[fk_c] = true
+		drawer._fold_states["rf_create_cultivator"] = false
+		drawer.refresh_from_session(session)
+		drawer._rebuild_active_tab()
+		await _frames(4)
+		await _save_shot("p3-08-forge-create-cultivator-en-1080p.png")
+
+		# Shot 9: 1920x1080 EN — Bless Bloodline flow (p3-09) expanded with real commit reply
+		if inc_pid != "":
+			var bless_r: Dictionary = session.god_mode_op("bless_bloodline", {"person_id": inc_pid, "kind": "blood"})
+			print("P3_QA_INFO p3-09 bless_bloodline ok=%s" % str(bless_r.get("ok", false)))
+		for fk_b in ["rf_storyteller", "rf_create_cultivator", "rf_drop_relic", "rf_found_sect", "rf_shatter_sect"]:
+			drawer._fold_states[fk_b] = true
+		drawer._fold_states["rf_bless_bloodline"] = false
+		drawer.refresh_from_session(session)
+		drawer._rebuild_active_tab()
+		await _frames(4)
+		await _save_shot("p3-09-forge-bless-bloodline-en-1080p.png")
 
 	# Shot 2: 1280x720 VI — Tab 6 (Quy Tắc & Tạo Thế) verifying zero tab clipping/ellipsis & >= 300 px corridor
 	elif res_tag == "720" and locale_code == "vi":
@@ -341,6 +404,20 @@ func _run() -> void:
 		await _frames(4)
 		_audit_tabs_and_corridor(ms, drawer, "p3-02-vi-720p", vp_size)
 		await _save_shot("p3-02-rules-forge-vi-720p.png")
+
+		# Shot 7: 1280x720 VI — God Mode Ripples tab (p3-07) populated by real decrees
+		var kp_vi: Array = GameQuery.known_places(session)
+		if not kp_vi.is_empty():
+			session.god_mode_op("drop_relic_lure", {"place_id": str((kp_vi[0] as Dictionary).get("id", "")), "tier": 2, "element": "thuy"})
+		var tit_vi: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "living_only": true, "page": 0, "page_size": 3}).get("rows", []))
+		if not tit_vi.is_empty():
+			session.god_mode_op("bless_bloodline", {"person_id": str((tit_vi[0] as Dictionary).get("id", "")), "kind": "blood"})
+		ms.open_god_drawer_tab("ripples")
+		drawer.refresh_from_session(session)
+		await _frames(4)
+		_audit_tabs_and_corridor(ms, drawer, "p3-07-vi-720p-ripples", vp_size)
+		print("P3_QA_INFO p3-07 ripples_count=%d" % Array(session.observer_state().get("intervention_log", [])).size())
+		await _save_shot("p3-07-god-ripples-tab-vi-720p.png")
 
 	# Shot 3: 1280x720 EN — Active 36 px Z1a map_click_target_banner (tile_drop) with live cap counter & zero HUD/map overlap
 	elif res_tag == "720" and locale_code == "en":

@@ -23,6 +23,84 @@ const _VI_EN_ITEM_RE_PATTERN := "\\b(?:Hide of the|Sword Scripture|Palm Canon|Br
 const _EN_SEMICOLON_PARTICIPLE_RE_PATTERN := ";\\s+(?:[A-Za-z]+ly\\s+)?[A-Za-z]+ing\\b"
 const _EN_DOUBLE_THROUGH_RE_PATTERN := "\\bthrough\\b[^.;!?—]*\\bthrough\\b"
 const _EN_CHAINED_DASH_PARTICIPLE_RE_PATTERN := "—\\s+[A-Za-z]+ing\\b[^.;!?—]*,\\s+[A-Za-z]+ing\\b"
+const _EN_DOUBLE_ALONG_RE_PATTERN := "\\balong\\b[^.;!?—]*\\balong\\b"
+const _EN_DOUBLE_RESPONDING_RE_PATTERN := "\\bresponding\\b[^.;!?—]*\\bresponding\\b"
+const _EN_FOR_THEIR_OWN_RE_PATTERN := "\\bfor their own\\b"
+const _EN_OF_RUINED_ABODE_RE_PATTERN := "\\bof ruined abode\\b"
+const _SAVE_HASH_SECTIONS: PackedStringArray = [
+	"people",
+	"sects",
+	"regions",
+	"markets",
+	"ties",
+	"events",
+	"items",
+	"lineages",
+	"dynamic_ages",
+]
+const _TECH_NAME_SUFFIX_TOKENS: PackedStringArray = [
+	"sabre form",
+	"sword art",
+	"sword scripture",
+	"palm canon",
+	"palm method",
+	"breath sutra",
+	"dao mantra",
+	"soul method",
+	"fist manual",
+	"mind codex",
+	"đao thức",
+	"kiếm điển",
+	"chưởng kinh",
+	"thổ nạp quyết",
+	"đạo chân ngôn",
+	"thần hồn pháp",
+	"quyền phổ",
+	"tâm kinh",
+]
+const _FORGE_VERB_TOKENS: PackedStringArray = [
+	"newly forged",
+	"forged ",
+	"raw ore",
+	"master smiths",
+	"anvil",
+	"crucible",
+	"khoáng thạch thô",
+	"luyện khí sư",
+	"pháp bảo vừa luyện thành",
+	"rèn đúc",
+]
+const _POSITIVE_CODA_MARKERS: PackedStringArray = [
+	"reputation already on the rise",
+	"bright future",
+	"ascending renown",
+	"rising star",
+	"steady ascent",
+	"thanh danh vốn đang lên cao",
+	"khẳng định bước tiến vững vàng",
+]
+const _PERSONAL_MORTALITY_CODA_MARKERS: PackedStringArray = [
+	"no spirit pill could ever undo",
+	"no elixir could reverse",
+	"chẳng viên linh đan nào",
+	"không đan dược nào cứu vãn",
+]
+const _HARBOR_OPENER_MARKERS: PackedStringArray = [
+	"spirit-boat wharves",
+	"ferry piers",
+	"harbor lanterns",
+	"bến linh thuyền",
+	"bến đò",
+]
+const _INTERIOR_GATE_MARKERS: PackedStringArray = [
+	"inside the mountain gate",
+	"ancestral dais",
+	"sovereign hall",
+	"inner sanctuary",
+	"bên trong sơn môn",
+	"pháp đài tổ truyền",
+	"chính điện",
+]
 const _VI_SLANG_LEAK_TOKENS: PackedStringArray = [
 	"lật kèo",
 	"khai hỏa",
@@ -156,6 +234,9 @@ func _init() -> void:
 		quit(run_from_args(uargs))
 		return
 	var cfg: Dictionary = _parse_args(uargs)
+	if bool(cfg.get("god_rollback_soak", false)):
+		quit(_run_god_rollback_soak(cfg))
+		return
 	var exit_code: int = _run(cfg)
 	quit(exit_code)
 
@@ -198,17 +279,22 @@ static func _parse_args(args: PackedStringArray) -> Dictionary:
 	var raw_preset: String = _arg(args, "--preset", "standard").strip_edges().to_lower()
 	var raw_hl_n: String = _arg(args, "--headline-samples", "50")
 	var raw_verify_sr: String = _arg(args, "--verify-save-reload", "on").strip_edges().to_lower()
+	var seasons_v: int = maxi(1, int(raw_seasons) if raw_seasons.is_valid_int() else 800)
+	var raw_save_check: String = _arg(args, "--save-check", "on" if seasons_v >= 400 else "off").strip_edges().to_lower()
 	return {
 		"seed": int(raw_seed) if raw_seed.is_valid_int() else 11,
-		"seasons": maxi(1, int(raw_seasons) if raw_seasons.is_valid_int() else 800),
+		"seasons": seasons_v,
 		"mode": raw_mode,
 		"preset": raw_preset,
 		"headline_samples": maxi(1, int(raw_hl_n) if raw_hl_n.is_valid_int() else 50),
 		"ratings_on": raw_ratings == "on" or raw_ratings == "true",
 		"save_checkpoints": ckpts,
+		"save_check": raw_save_check == "on" or raw_save_check == "true" or raw_save_check == "1",
+		"god_rollback_soak": args.has("--god-rollback-soak"),
 		"keep_save_at": int(raw_keep_at) if raw_keep_at.is_valid_int() else -1,
 		"keep_save_at_map": keep_at_map,
 		"keep_save_dir": _arg(args, "--keep-save-dir", "user://phase4_gate2_saves"),
+		"cp_dir": _arg(args, "--cp-dir", "user://phase4_gate2_god_rb_tmp"),
 		"samples_md": _arg(args, "--samples-md", ""),
 		"verify_save_reload": raw_verify_sr == "on" or raw_verify_sr == "true" or raw_verify_sr == "1",
 		"out_json": _arg(args, "--out-json", ""),
@@ -414,7 +500,7 @@ static func _measure_save_checkpoint(
 	var load_ok: bool = bool(load_res.get("ok", false))
 	var active_loaded: int = (loader.db.npc_arcs().get("active", []) as Array).size() if (load_ok and loader.db != null) else -1
 	var active_live: int = (session.db.npc_arcs().get("active", []) as Array).size()
-	loader._finish_ratings(false)
+	loader.shutdown()
 	if not keep_file:
 		store.delete(slot)
 
@@ -808,6 +894,703 @@ static func _has_vi_cac_nguoi(vi_txt: String) -> bool:
 
 static func _has_vi_double_locative(vi_txt: String) -> bool:
 	return not vi_txt.is_empty() and vi_txt.to_lower().contains("quanh vùng nơi")
+
+
+static func _audit_en_micro_grammar(en_txt: String) -> Array[String]:
+	var hits: Array[String] = []
+	if en_txt.is_empty():
+		return hits
+	var low: String = en_txt.to_lower()
+	if low.count("along") >= 2:
+		var re_along := RegEx.new()
+		re_along.compile(_EN_DOUBLE_ALONG_RE_PATTERN)
+		if re_along.search(low) != null:
+			hits.append("double_along")
+	if low.count("responding") >= 2:
+		var re_resp := RegEx.new()
+		re_resp.compile(_EN_DOUBLE_RESPONDING_RE_PATTERN)
+		if re_resp.search(low) != null:
+			hits.append("double_responding")
+	if low.contains("hardly had"):
+		var re_hh := RegEx.new()
+		re_hh.compile("\\bhardly had\\b")
+		var re_when := RegEx.new()
+		re_when.compile("\\bwhen\\b")
+		if re_hh.search(low) != null and re_when.search(low) == null:
+			hits.append("hardly_had_without_when")
+	if low.contains("for their own"):
+		var re_fto := RegEx.new()
+		re_fto.compile(_EN_FOR_THEIR_OWN_RE_PATTERN)
+		if re_fto.search(low) != null:
+			hits.append("for_their_own")
+	if low.contains("of ruined abode"):
+		var re_ora := RegEx.new()
+		re_ora.compile(_EN_OF_RUINED_ABODE_RE_PATTERN)
+		if re_ora.search(low) != null:
+			hits.append("of_ruined_abode")
+	if low.contains("ruined ruined "):
+		hits.append("double_ruined_prefix")
+	return hits
+
+
+static func _audit_coda_direction(ev: Dictionary, comp_id: String, en_txt: String, vi_txt: String, tmpl_meta: Dictionary = {}) -> String:
+	var en_low: String = en_txt.to_lower()
+	var vi_low: String = vi_txt.to_lower()
+	var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
+	var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+	var pr: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+	var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+	var sk: String = str(sl.get("kind", d.get("shift_kind", d.get("kind", "")))).strip_edges().to_lower()
+	var is_ruin_or_macro: bool = (
+		etype in ["ruin_formed", "ruin_deepened", "great_power_shift", "sect_shattered", "sect_schism"]
+		or comp_id in ["ruin_formed", "ruin_deepened", "great_power_shift", "sect_shattered", "sect_schism"]
+	)
+	var is_decline_event: bool = (
+		is_ruin_or_macro and sk in ["top6_exit", "exited_top6", "sect_demoted", "sect_shattered", "sect_fall", "sect_dissolution", "sect_schism", "fallen_great_sect"]
+		or etype in ["ruin_formed", "ruin_deepened", "sect_shattered", "sect_schism", "tick_death", "tick_duel_kill", "npc_agency_death"]
+	)
+	var cdir: String = str(ev.get("coda_direction", tmpl_meta.get("coda_direction", ""))).strip_edges().to_lower()
+	if is_decline_event and cdir == "positive":
+		return "decline_with_positive_coda_tag"
+	if is_decline_event:
+		for pm in _POSITIVE_CODA_MARKERS:
+			if en_low.contains(pm) or vi_low.contains(pm):
+				return "decline_with_positive_coda:" + pm
+	if is_ruin_or_macro:
+		for mm in _PERSONAL_MORTALITY_CODA_MARKERS:
+			if en_low.contains(mm) or vi_low.contains(mm):
+				return "ruin_with_personal_mortality_coda:" + mm
+	return ""
+
+
+static func _audit_opener_scene(en_txt: String, vi_txt: String) -> String:
+	var en_low: String = en_txt.to_lower()
+	var vi_low: String = vi_txt.to_lower()
+	var en_lead: String = en_low.left(90)
+	var vi_lead: String = vi_low.left(90)
+	var has_harbor: bool = false
+	for hm in _HARBOR_OPENER_MARKERS:
+		if en_lead.contains(hm) or vi_lead.contains(hm):
+			has_harbor = true
+			break
+	if not has_harbor:
+		return ""
+	for im in _INTERIOR_GATE_MARKERS:
+		if en_low.contains(im) or vi_low.contains(im):
+			return "harbor_opener_vs_interior:" + im
+	return ""
+
+
+static func _extract_opener_clause(text: String) -> String:
+	var s: String = text.strip_edges()
+	if s.is_empty():
+		return ""
+	var sep_idx: int = -1
+	for sep in [", ", ": ", " — "]:
+		var idx: int = s.find(sep)
+		if idx > 0 and idx < 68 and (sep_idx < 0 or idx < sep_idx):
+			sep_idx = idx
+	if sep_idx <= 0:
+		return ""
+	var lead: String = s.left(sep_idx).strip_edges().to_lower()
+	var wc: int = lead.split(" ", false).size()
+	if wc < 2 or wc > 10:
+		return ""
+	return lead
+
+
+static func _extract_body_clause(text: String) -> String:
+	var s: String = text.strip_edges()
+	if s.is_empty():
+		return ""
+	# Strip opener lead-in (<= 10 words before comma/colon).
+	var op: String = _extract_opener_clause(s)
+	if not op.is_empty():
+		var idx_c: int = s.find(", ")
+		var idx_col: int = s.find(": ")
+		var cut_at: int = -1
+		if idx_c > 0 and idx_c < 68:
+			cut_at = idx_c + 2
+		if idx_col > 0 and idx_col < 68 and (cut_at < 0 or idx_col + 2 < cut_at):
+			cut_at = idx_col + 2
+		if cut_at > 0 and cut_at < s.length():
+			s = s.substr(cut_at).strip_edges()
+	# Strip trailing coda after em-dash or semicolon.
+	var dash_i: int = s.rfind(" — ")
+	var semi_i: int = s.rfind("; ")
+	var tail_i: int = maxi(dash_i, semi_i)
+	if tail_i > 16:
+		s = s.left(tail_i).strip_edges()
+	while s.ends_with(".") or s.ends_with("!") or s.ends_with("?"):
+		s = s.substr(0, s.length() - 1).strip_edges()
+	return s.to_lower()
+
+
+static func _extract_template_ids_from_item(item: Dictionary, ev_fallback: Dictionary, loc_obj: RefCounted, locale_code: String, db: WorldDB) -> Dictionary:
+	for k in ["template_ids", "prose_meta"]:
+		var mv: Variant = item.get(k, null)
+		if mv is Dictionary and not (mv as Dictionary).is_empty():
+			return mv as Dictionary
+	var d_v: Variant = ev_fallback.get("data", null)
+	if d_v is Dictionary and _ProseComposer.has_composer_payload(ev_fallback):
+		var pr_d: Dictionary = (d_v as Dictionary).get("prose", {}) as Dictionary if (d_v as Dictionary).get("prose") is Dictionary else {}
+		var cid: String = str(pr_d.get("comp_id", "")).strip_edges()
+		var sl: Dictionary = pr_d.get("slots", {}) as Dictionary if pr_d.get("slots") is Dictionary else {}
+		var eid: String = str(ev_fallback.get("id", ev_fallback.get("event_id", "")))
+		if cid != "":
+			var prepared: Dictionary = _ProseComposer._prepare_event_slots(ev_fallback, db)
+			var use_slots: Dictionary = prepared.get("slots", sl) as Dictionary if prepared.get("slots") is Dictionary else sl
+			return _ProseComposer.compose_debug_indices(loc_obj, cid, use_slots, eid, locale_code)
+	return {}
+
+
+static func _template_ids_match(en_meta: Dictionary, vi_meta: Dictionary) -> bool:
+	if en_meta.is_empty() and vi_meta.is_empty():
+		return true
+	if en_meta.is_empty() != vi_meta.is_empty():
+		return false
+	for sk in ["comp_id", "coda_direction"]:
+		if en_meta.has(sk) or vi_meta.has(sk):
+			if str(en_meta.get(sk, "")) != str(vi_meta.get(sk, "")):
+				return false
+	for k in [
+		"echo_try",
+		"grammar_idx",
+		"opener_idx",
+		"frame_bank_idx",
+		"core_idx",
+		"coda_idx",
+		"coda_lead_idx",
+		"inflect_idx",
+		"cause_idx",
+		"loc_rel_idx",
+		"sect_rel_idx",
+	]:
+		if en_meta.has(k) or vi_meta.has(k):
+			if int(en_meta.get(k, -999)) != int(vi_meta.get(k, -999)):
+				return false
+	return true
+
+
+static func _hash_save_sections(session: GameSession) -> Dictionary:
+	var out: Dictionary = {}
+	if session == null or session.db == null:
+		return out
+	var doc: Dictionary = _SessionPersistence.to_dict(session, false)
+	var db_d: Dictionary = doc.get("db", {}) as Dictionary if doc.get("db") is Dictionary else {}
+	var tables: Dictionary = db_d.get("tables", {}) as Dictionary if db_d.get("tables") is Dictionary else {}
+	var world_tbl: Dictionary = tables.get("world", {}) as Dictionary if tables.get("world") is Dictionary else {}
+	var w_led: Dictionary = world_tbl.get(WorldLedgers.WORLD_ID, {}) as Dictionary if world_tbl.get(WorldLedgers.WORLD_ID) is Dictionary else {}
+	for sec in _SAVE_HASH_SECTIONS:
+		var sec_data: Variant = {}
+		match sec:
+			"lineages":
+				sec_data = {
+					"dao_lineages": w_led.get("dao_lineages", {}),
+					"table": tables.get("lineages", {}),
+				}
+			"dynamic_ages":
+				sec_data = {
+					"active_era_id": w_led.get("active_era_id", ""),
+					"dynamic_eras": w_led.get("dynamic_eras", []),
+				}
+			_:
+				sec_data = tables.get(sec, {})
+		var canon: Variant = GameSession._canonicalize_for_hash(sec_data)
+		out[sec] = JSON.stringify(canon, "", true, true).sha256_text()
+	var w_rest: Dictionary = world_tbl.duplicate(false)
+	var w_led_rest: Dictionary = w_led.duplicate(false)
+	w_led_rest.erase("dao_lineages")
+	w_led_rest.erase("active_era_id")
+	w_led_rest.erase("dynamic_eras")
+	w_rest[WorldLedgers.WORLD_ID] = w_led_rest
+	out["world_other"] = JSON.stringify(GameSession._canonicalize_for_hash(w_rest), "", true, true).sha256_text()
+	return out
+
+
+static func _compare_section_hashes(h_orig: Dictionary, h_reload: Dictionary) -> Dictionary:
+	var per_eq: Dictionary = {}
+	var divs: Array[String] = []
+	var keys: Dictionary = {}
+	for k in h_orig:
+		keys[str(k)] = true
+	for k in h_reload:
+		keys[str(k)] = true
+	var skeys: Array = keys.keys()
+	skeys.sort()
+	for sk in skeys:
+		var ks: String = str(sk)
+		var eq: bool = str(h_orig.get(ks, "")) == str(h_reload.get(ks, ""))
+		per_eq[ks] = eq
+		if not eq:
+			divs.append(ks)
+	return {
+		"per_section_equal": per_eq,
+		"divergent_sections": divs,
+		"all_equal": divs.is_empty(),
+	}
+
+
+static func _pick_deterministic_4th_split(seed_v: int, preset_name: String, seasons: int, existing: Array[int]) -> int:
+	if seasons < 640:
+		return -1
+	var lo: int = 220
+	var hi: int = seasons - 24
+	var span: int = maxi(1, hi - lo + 1)
+	var raw_h: int = int(RngUtils.stable_hash("gate2_4th_split:%d:%s" % [seed_v, preset_name]))
+	if raw_h < 0:
+		raw_h = -raw_h
+	var cand: int = lo + (raw_h % span)
+	for _try in 40:
+		var too_close: bool = false
+		for ex in existing:
+			if absi(cand - ex) < 20:
+				too_close = true
+				break
+		if not too_close:
+			return cand
+		cand = lo + ((cand - lo + 29) % span)
+	return -1
+
+
+static func _audit_semantic_ledger(
+	session: GameSession,
+	db: WorldDB,
+	chosen: Array[String],
+	loc_en: RefCounted,
+	loc_vi: RefCounted,
+	end_year: int
+) -> Dictionary:
+	var subject_present_v: int = 0
+	var tie_intro_v: int = 0
+	var tech_forged_v: int = 0
+	var motive_match_v: int = 0
+	var barrier_realm_v: int = 0
+	var samples: Array = []
+	var people_tbl: Dictionary = db.table_view("people")
+
+	var add_sample := func(kind: String, pid: String, eid: String, detail: String) -> void:
+		if samples.size() < 12:
+			samples.append({"kind": kind, "pid": pid, "eid": eid, "detail": detail.left(160)})
+
+	for pid in chosen:
+		var p: Dictionary = people_tbl.get(pid, {}) as Dictionary if people_tbl.get(pid) is Dictionary else {}
+		if p.is_empty():
+			continue
+		var pname: String = str(p.get("name", "")).strip_edges()
+		var bio_en: Dictionary = _QueryChronicle.biography(session, pid, {
+			"locale": "en", "loc": loc_en, "page": 1, "page_size": 200, "sort": "oldest",
+		})
+		var bio_vi: Dictionary = _QueryChronicle.biography(session, pid, {
+			"locale": "vi", "loc": loc_vi, "page": 1, "page_size": 200, "sort": "oldest",
+		})
+		var evs_en: Array = Array(bio_en.get("events", []))
+		var evs_vi: Array = Array(bio_vi.get("events", []))
+		var vi_by_id: Dictionary = {}
+		for rvi in evs_vi:
+			if rvi is Dictionary:
+				var vd: Dictionary = rvi as Dictionary
+				var vid: String = str(vd.get("id", vd.get("event_id", "")))
+				if vid != "":
+					vi_by_id[vid] = vd
+
+		var introduced_partners: Dictionary = {}
+		var breakthrough_years: Array[int] = []
+		var arc_motives_by_pair_season: Dictionary = {} # "partner:yr:sn" -> {eid, cause_key, text}
+		var kill_motives_by_pair_season: Dictionary = {} # "partner:yr:sn" -> {eid, cause_key, text}
+
+		for ei in evs_en.size():
+			var ev: Dictionary = evs_en[ei] as Dictionary
+			var eid: String = str(ev.get("id", ev.get("event_id", "")))
+			var etype: String = str(ev.get("type", "")).strip_edges().to_lower()
+			var ey: int = int(ev.get("year", 0))
+			var esn: int = int(ev.get("season", 0))
+			var en_t: String = str(ev.get("text", "")).strip_edges()
+			var vi_d: Dictionary = vi_by_id.get(eid, evs_vi[ei] if ei < evs_vi.size() else {}) as Dictionary
+			var vi_t: String = str(vi_d.get("text", "")).strip_edges()
+			var d: Dictionary = ev.get("data", {}) as Dictionary if ev.get("data") is Dictionary else {}
+			var pr: Dictionary = d.get("prose", {}) as Dictionary if d.get("prose") is Dictionary else {}
+			var sl: Dictionary = pr.get("slots", {}) as Dictionary if pr.get("slots") is Dictionary else {}
+			var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
+
+			# 1. subject_present (personal-subject beats only; exclude static multi-actor scripted chronicles & sect_succession where pid may be departed leader)
+			var is_scripted_multi: bool = str(d.get("scripted_event_id", "")).strip_edges() != ""
+			var is_personal_subject_type: bool = etype in [
+				"milestone_climax", "arc_climax", "coloc_duel", "tick_duel", "tick_duel_kill",
+				"tick_breakthrough", "realm_breakthrough", "marriage", "widowed", "divorced",
+				"sworn_bond", "relic_forged", "forged_art", "lineage_founded", "trial",
+			]
+			if is_personal_subject_type and not is_scripted_multi and pname.length() >= 2 and not en_t.is_empty():
+				var sub_ok: bool = en_t.contains(pname) and (vi_t.is_empty() or vi_t.contains(pname))
+				if not sub_ok:
+					subject_present_v += 1
+					add_sample.call("subject_present", pid, eid, "%s missing in: %s" % [pname, en_t])
+
+			# Collect breakthroughs for barrier_vs_realm_consistency
+			if etype in ["tick_breakthrough", "realm_breakthrough", "breakthrough"]:
+				breakthrough_years.append(ey)
+
+			# 2. tie_introduced_before_end
+			if etype == "tie_end":
+				var tp_d: Dictionary = d.get("text_params", {}) as Dictionary if d.get("text_params") is Dictionary else {}
+				var tk_any: String = str(sl.get("tie_kind", d.get("tie_kind", d.get("part", tp_d.get("tie_kind", tp_d.get("part", "")))))).strip_edges()
+				if tk_any == "" and db != null and eid != "":
+					var raw_te: Dictionary = db.peek_record("events", eid)
+					var raw_td: Dictionary = raw_te.get("data", {}) as Dictionary if raw_te.get("data") is Dictionary else {}
+					tk_any = str(raw_td.get("tie_kind", raw_td.get("part", ""))).strip_edges()
+				var en_te_low: String = en_t.to_lower()
+				var has_named_bond_phrase: bool = (
+					not en_te_low.contains("all ties between")
+					and (
+						en_te_low.contains("master and pupil")
+						or en_te_low.contains("mentorship")
+						or en_te_low.contains("teaching tie")
+						or en_te_low.contains("scroll of instruction")
+						or en_te_low.contains("correspondence")
+						or en_te_low.contains("earthly tie")
+						or en_te_low.contains("dao companion")
+						or en_te_low.contains("sworn")
+					)
+				)
+				var has_ctx: bool = tk_any != "" or has_named_bond_phrase
+				var had_intro: bool = false
+				for oid in others:
+					if introduced_partners.has(oid):
+						had_intro = true
+						break
+				if not others.is_empty() and not had_intro and not has_ctx:
+					tie_intro_v += 1
+					add_sample.call("tie_introduced_before_end", pid, eid, en_t)
+			else:
+				for oid2 in others:
+					introduced_partners[oid2] = true
+
+			# 3. technique_not_forged
+			var en_low: String = en_t.to_lower()
+			var vi_low: String = vi_t.to_lower()
+			var has_tech_nm: bool = false
+			for tsuf in _TECH_NAME_SUFFIX_TOKENS:
+				if en_low.contains(tsuf) or vi_low.contains(tsuf):
+					has_tech_nm = true
+					break
+			if has_tech_nm:
+				for fverb in _FORGE_VERB_TOKENS:
+					if en_low.contains(fverb) or vi_low.contains(fverb):
+						tech_forged_v += 1
+						add_sample.call("technique_not_forged", pid, eid, "%s :: %s" % [fverb, en_t])
+						break
+
+			# 4. Collect motives for same-season arc_climax + lethal duel
+			var cause_k: String = str(d.get("cause_key", sl.get("cause_kind", sl.get("cause_key", d.get("motive", ""))))).strip_edges().to_lower()
+			if etype == "arc_climax":
+				for oid3 in others:
+					arc_motives_by_pair_season["%s:%d:%d" % [oid3, ey, esn]] = {"eid": eid, "cause_key": cause_k, "text": en_low}
+			elif etype == "tick_duel_kill" or (etype == "coloc_duel" and bool(d.get("lethal", false))):
+				for oid4 in others:
+					kill_motives_by_pair_season["%s:%d:%d" % [oid4, ey, esn]] = {"eid": eid, "cause_key": cause_k, "text": en_low}
+
+		# Check 4. motive_match_same_season
+		for psk in arc_motives_by_pair_season:
+			if not kill_motives_by_pair_season.has(psk):
+				continue
+			var am: Dictionary = arc_motives_by_pair_season[psk] as Dictionary
+			var km: Dictionary = kill_motives_by_pair_season[psk] as Dictionary
+			var ack: String = str(am["cause_key"])
+			var kck: String = str(km["cause_key"])
+			var mismatch: bool = (ack != "" and kck != "" and ack != kck)
+			if not mismatch:
+				var atxt: String = str(am["text"])
+				var ktxt: String = str(km["text"])
+				if (atxt.contains("long-brewing tensions") and ktxt.contains("tax tolls")) or (atxt.contains("blood grudge") and ktxt.contains("tax tolls")):
+					mismatch = true
+			if mismatch:
+				motive_match_v += 1
+				add_sample.call("motive_match_same_season", pid, "%s+%s" % [str(am["eid"]), str(km["eid"])], "arc=%s kill=%s" % [ack, kck])
+
+		# Check 5. barrier_vs_realm_consistency
+		for raw_ev2 in evs_en:
+			var ev2: Dictionary = raw_ev2 as Dictionary
+			var eid2: String = str(ev2.get("id", ev2.get("event_id", "")))
+			var ey2: int = int(ev2.get("year", 0))
+			var d2: Dictionary = ev2.get("data", {}) as Dictionary if ev2.get("data") is Dictionary else {}
+			if bool(d2.get("partial_insight", false)) or str(d2.get("barrier_progress", "")).strip_edges().to_lower() == "partial_insight":
+				continue
+			var en2_low: String = str(ev2.get("text", "")).to_lower()
+			if en2_low.contains("shattering a long-standing inner barrier") or en2_low.contains("shattered a long-standing inner barrier"):
+				var advanced_soon: bool = false
+				for by in breakthrough_years:
+					if by >= ey2 and by <= ey2 + 2:
+						advanced_soon = true
+						break
+				if not advanced_soon and (end_year - ey2) >= 2:
+					barrier_realm_v += 1
+					add_sample.call("barrier_vs_realm_consistency", pid, eid2, en2_low)
+
+	var total_v: int = subject_present_v + tie_intro_v + tech_forged_v + motive_match_v + barrier_realm_v
+	return {
+		"audited_bios": chosen.size(),
+		"subject_present_violations": subject_present_v,
+		"tie_introduced_before_end_violations": tie_intro_v,
+		"technique_not_forged_violations": tech_forged_v,
+		"motive_match_same_season_violations": motive_match_v,
+		"barrier_vs_realm_consistency_violations": barrier_realm_v,
+		"total_violations": total_v,
+		"pass_zero_violations": total_v == 0,
+		"samples": samples,
+	}
+
+
+static func _check_orphaned_ripples(session: GameSession) -> int:
+	if session == null or session.db == null:
+		return 0
+	var obs: Dictionary = session.observer_state()
+	var log_arr: Array = Array(obs.get("intervention_log", []))
+	var valid_ids: Dictionary = {}
+	for raw_entry in log_arr:
+		if raw_entry is Dictionary:
+			var iv_id: String = str((raw_entry as Dictionary).get("intervention_id", "")).strip_edges()
+			if iv_id != "":
+				valid_ids[iv_id] = true
+	var orphans: int = 0
+	var ev_tbl: Dictionary = session.db.table_view("events")
+	for raw_ev in ev_tbl.values():
+		if raw_ev is Dictionary:
+			var d: Dictionary = (raw_ev as Dictionary).get("data", {}) as Dictionary if (raw_ev as Dictionary).get("data") is Dictionary else {}
+			var cref: String = str(d.get("cause_ref", "")).strip_edges()
+			if cref.begins_with("div:") and not valid_ids.has(cref):
+				orphans += 1
+	return orphans
+
+
+static func _hash_without_checkpoint_meta(session: GameSession) -> String:
+	if session == null or session.db == null:
+		return ""
+	var doc: Dictionary = _SessionPersistence.to_dict(session, false)
+	if doc.has("frontend"):
+		doc.erase("frontend")
+	var db_d: Dictionary = doc.get("db", {}) as Dictionary if doc.get("db") is Dictionary else {}
+	var tables: Dictionary = db_d.get("tables", {}) as Dictionary if db_d.get("tables") is Dictionary else {}
+	var world_tbl: Dictionary = tables.get("world", {}) as Dictionary if tables.get("world") is Dictionary else {}
+	if world_tbl.has(GameSession.OBSERVER_STATE_RECORD_ID) and world_tbl[GameSession.OBSERVER_STATE_RECORD_ID] is Dictionary:
+		var obs_c: Dictionary = (world_tbl[GameSession.OBSERVER_STATE_RECORD_ID] as Dictionary).duplicate(false)
+		obs_c.erase("divine_checkpoints")
+		var w_c: Dictionary = world_tbl.duplicate(false)
+		w_c[GameSession.OBSERVER_STATE_RECORD_ID] = obs_c
+		var t_c: Dictionary = tables.duplicate(false)
+		t_c["world"] = w_c
+		var db_c: Dictionary = db_d.duplicate(false)
+		db_c["tables"] = t_c
+		var doc_c: Dictionary = doc.duplicate(false)
+		doc_c["db"] = db_c
+		doc = doc_c
+	return GameSession.compute_dict_state_hash(doc)
+
+
+static func _run_god_rollback_soak(cfg: Dictionary) -> int:
+	var t0: int = Time.get_ticks_usec()
+	var seed_v: int = int(cfg["seed"])
+	var cp_dir: String = str(cfg.get("cp_dir", "user://phase4_gate2_god_rb_tmp"))
+	var gd: GameData = GameData.load_from(str(cfg["data_dir"]))
+	if not gd.registry.errors.is_empty():
+		for e in gd.registry.errors:
+			printerr("DATA ERROR: " + str(e))
+		return 1
+	if gd.registry.has_file("combat_rankings"):
+		gd.file("combat_rankings")["enabled"] = false
+	gd.setup(gd.registry)
+	gd.freeze()
+
+	var tree: DaoDoTree = DaoDoTree.load_map(gd)
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var session := GameSession.new(gd, llm, tree)
+	session.ratings_background = false
+	var init_r: Dictionary = session.new_game(seed_v, {}, null, "observer")
+	if not bool(init_r.get("ok", false)):
+		printerr("GOD_RB_ERR new_game failed: %s" % str(init_r))
+		return 1
+	session.enable_sandbox_mode()
+	for _s in 8:
+		var sr: Dictionary = session.observer_step("1x", {"preset": "quiet"}, {})
+		if not bool(sr.get("ok", false)):
+			printerr("GOD_RB_ERR warmup step failed: %s" % str(sr))
+			return 1
+
+	var places: Array = GameQuery.known_places(session)
+	var place_id: String = str((places[0] as Dictionary).get("id", "")) if not places.is_empty() else ""
+	var titans: Array = Array(GameQuery.find_characters(session, {"preset": "top_titans", "page": 0, "page_size": 5}).get("rows", []))
+	var target_pid: String = str((titans[0] as Dictionary).get("id", "")) if not titans.is_empty() else ""
+	var sect_cands: Array = GameQuery.god_mode_picker_candidates(session, "sect", "", 64)
+	var shatter_sid: String = ""
+	for i in range(sect_cands.size() - 1, -1, -1):
+		var sc: Dictionary = sect_cands[i] as Dictionary
+		var cand_id: String = str(sc.get("id", sc.get("sect_id", ""))).strip_edges()
+		if cand_id != "":
+			var pv: Dictionary = GodModeOps.preview(session, "shatter_sect", {"sect_id": cand_id, "confirmed": true})
+			if bool(pv.get("ok", false)):
+				shatter_sid = cand_id
+				break
+
+	var decrees: Array[Dictionary] = [
+		{"label": "preset_turbulent", "op": "set_storyteller_rules", "params": {"preset": "turbulent_jianghu"}},
+		{"label": "mint_stones", "op": "grant_stones", "params": {"target_id": target_pid, "amount": 50000}},
+		{"label": "withdraw_stones", "op": "drain_stones", "params": {"target_id": target_pid, "amount": 10000}},
+		{"label": "relic_lure", "op": "drop_relic_lure", "params": {"place_id": place_id, "tier": 2, "element": "kim"}},
+		{"label": "create_cultivator", "op": "create_cultivator", "params": {"place_id": place_id, "realm_index": 2, "element": "hoa"}},
+		{"label": "bless_bloodline", "op": "bless_bloodline", "params": {"person_id": target_pid, "kind": "blood"}},
+	]
+	if shatter_sid != "":
+		decrees.append({"label": "shatter_sect", "op": "shatter_sect", "params": {"sect_id": shatter_sid, "confirmed": true}})
+
+	var store := SaveStore.new(cp_dir)
+	var money := MoneyLedger.new(session.db, null)
+	var per_decree_results: Array = []
+	var all_ok: bool = true
+	var max_gap: float = 0.0
+	var max_orphans: int = 0
+
+	# 1. Per-decree Checkpoint -> Decree -> Rollback -> Replay hash-identity checks.
+	for dec in decrees:
+		var lbl: String = str(dec["label"])
+		var op_id: String = str(dec["op"])
+		var params: Dictionary = dec["params"] as Dictionary
+		var h_before: String = session.compute_state_hash()
+		var cp_r: Dictionary = session.create_divine_checkpoint(cp_dir, lbl, op_id, true, 100000)
+		var cp_ok: bool = bool(cp_r.get("ok", false)) and bool(cp_r.get("created", false))
+		var app_r: Dictionary = session.god_mode_op(op_id, params)
+		var app_ok: bool = bool(app_r.get("ok", false))
+		var h_after_sim: String = _hash_without_checkpoint_meta(session)
+		var gap_after: float = absf(float(money.season_check().get("gap", 0.0)))
+		var orphans_after: int = _check_orphaned_ripples(session)
+		var cp_entry_saved: Dictionary = cp_r.get("checkpoint", {}) as Dictionary
+		var rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
+		var rb_ok: bool = bool(rb_r.get("ok", false))
+		var h_rollback: String = session.compute_state_hash()
+		var rep_r: Dictionary = session.god_mode_op(op_id, params)
+		var rep_ok: bool = bool(rep_r.get("ok", false))
+		var h_replay_sim: String = _hash_without_checkpoint_meta(session)
+		var gap_replay: float = absf(float(money.season_check().get("gap", 0.0)))
+		var orphans_replay: int = _check_orphaned_ripples(session)
+		# Roll back explicitly using saved checkpoint entry because first rollback cleared live meta.
+		var reset_r: Dictionary = session._rollback_divine_checkpoint_entry(cp_entry_saved, cp_dir)
+		if not bool(reset_r.get("ok", false)):
+			printerr("[GodRollback] WARNING reset after %s failed: %s" % [lbl, str(reset_r)])
+		var rb_match: bool = h_rollback == h_before
+		var rep_match: bool = h_replay_sim == h_after_sim
+		var h_after: String = h_after_sim
+		var h_replay: String = h_replay_sim
+		max_gap = maxf(max_gap, maxf(gap_after, gap_replay))
+		max_orphans = maxi(max_orphans, maxi(orphans_after, orphans_replay))
+		var row_ok: bool = cp_ok and app_ok and rb_ok and rep_ok and rb_match and rep_match and maxf(gap_after, gap_replay) < 1e-6 and orphans_after == 0 and orphans_replay == 0
+		if not row_ok:
+			all_ok = false
+		per_decree_results.append({
+			"label": lbl,
+			"op": op_id,
+			"ok": row_ok,
+			"apply_ok": app_ok,
+			"rollback_ok": rb_ok,
+			"replay_ok": rep_ok,
+			"hash_before_decree": h_before,
+			"hash_after_decree": h_after,
+			"hash_after_rollback": h_rollback,
+			"hash_after_replay": h_replay,
+			"rollback_hash_match": rb_match,
+			"replay_hash_match": rep_match,
+			"money_gap_abs": maxf(gap_after, gap_replay),
+			"orphaned_ripples": maxi(orphans_after, orphans_replay),
+		})
+		print("[GodRollback] %s (%s): ok=%s rb=%s rep=%s gap=%s orphans=%d" % [
+			lbl, op_id, str(row_ok), str(rb_match), str(rep_match), String.num_scientific(maxf(gap_after, gap_replay)), maxi(orphans_after, orphans_replay)
+		])
+
+	# Restore exact unmutated baseline state (undoing last per-decree replay) before running full batch test.
+	var batch_h_before: String = session.compute_state_hash()
+	session.create_divine_checkpoint(cp_dir, "full_batch", "batch", true, 200000)
+	var batch_apply_ok: bool = true
+	var batch_failed_ops: Array[String] = []
+	for dec_b in decrees:
+		var br: Dictionary = session.god_mode_op(str(dec_b["op"]), dec_b["params"] as Dictionary)
+		if not bool(br.get("ok", false)):
+			batch_apply_ok = false
+			batch_failed_ops.append("apply:" + str(dec_b["op"]) + ":" + str(br.get("reason", "")))
+	var batch_h_after_sim: String = _hash_without_checkpoint_meta(session)
+	var batch_gap: float = absf(float(money.season_check().get("gap", 0.0)))
+	var batch_orphans: int = _check_orphaned_ripples(session)
+	var batch_rb_r: Dictionary = session.rollback_last_divine_checkpoint(cp_dir)
+	var batch_h_rollback: String = session.compute_state_hash()
+	var batch_rep_ok: bool = true
+	for dec_r in decrees:
+		var rr: Dictionary = session.god_mode_op(str(dec_r["op"]), dec_r["params"] as Dictionary)
+		if not bool(rr.get("ok", false)):
+			batch_rep_ok = false
+			batch_failed_ops.append("replay:" + str(dec_r["op"]) + ":" + str(rr.get("reason", "")))
+	var batch_h_replay_sim: String = _hash_without_checkpoint_meta(session)
+	var batch_gap_rep: float = absf(float(money.season_check().get("gap", 0.0)))
+	var batch_orphans_rep: int = _check_orphaned_ripples(session)
+	var batch_h_after: String = batch_h_after_sim
+	var batch_h_replay: String = batch_h_replay_sim
+	var batch_ok: bool = (
+		batch_apply_ok
+		and bool(batch_rb_r.get("ok", false))
+		and batch_rep_ok
+		and batch_h_rollback == batch_h_before
+		and batch_h_replay_sim == batch_h_after_sim
+		and maxf(batch_gap, batch_gap_rep) < 1e-6
+		and batch_orphans == 0
+		and batch_orphans_rep == 0
+	)
+	if not batch_ok:
+		all_ok = false
+	max_gap = maxf(max_gap, maxf(batch_gap, batch_gap_rep))
+	max_orphans = maxi(max_orphans, maxi(batch_orphans, batch_orphans_rep))
+
+	# Clean up all temporary checkpoint saves.
+	for raw_cp in session.list_divine_checkpoints():
+		if raw_cp is Dictionary:
+			var sn: String = str((raw_cp as Dictionary).get("slot_name", (raw_cp as Dictionary).get("slot", ""))).strip_edges()
+			if sn != "":
+				store.delete(sn)
+	session.shutdown()
+
+	var report := {
+		"probe": "god_rollback_soak",
+		"seed": seed_v,
+		"all_ok": all_ok,
+		"shatter_sect_tested": shatter_sid != "",
+		"decrees_count": decrees.size(),
+		"max_money_gap_abs": max_gap,
+		"max_orphaned_ripples": max_orphans,
+		"wall_s": snappedf(float(Time.get_ticks_usec() - t0) / 1_000_000.0, 0.01),
+		"per_decree": per_decree_results,
+		"batch_sequence": {
+			"ok": batch_ok,
+			"failed_ops": batch_failed_ops,
+			"hash_before_decree": batch_h_before,
+			"hash_after_decree": batch_h_after_sim,
+			"hash_after_rollback": batch_h_rollback,
+			"hash_after_replay": batch_h_replay_sim,
+			"raw_hash_after_decree": batch_h_after,
+			"raw_hash_after_replay": batch_h_replay,
+			"rollback_hash_match": batch_h_rollback == batch_h_before,
+			"replay_hash_match": batch_h_replay_sim == batch_h_after_sim,
+			"money_gap_abs": maxf(batch_gap, batch_gap_rep),
+			"orphaned_ripples": maxi(batch_orphans, batch_orphans_rep),
+		},
+	}
+	var out_json: String = str(cfg.get("out_json", ""))
+	if out_json != "":
+		var parent: String = out_json.get_base_dir()
+		if parent != "":
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(parent))
+		var f := FileAccess.open(out_json, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify(report, "  ", true, true))
+			f.close()
+			print("[GodRollback] Report written to %s" % out_json)
+	else:
+		print(JSON.stringify(report))
+	return 0 if all_ok else 1
 
 
 static func _audit_duplicate_paired_top50(items_raw: Array) -> Dictionary:
@@ -1434,36 +2217,94 @@ static func _collect_phase2_telemetry(
 	}
 
 
+static func _try_mortal_succession(session: GameSession) -> bool:
+	var sopts: Dictionary = session.succession_options()
+	var heirs: Array = Array(sopts.get("heirs", []))
+	if heirs.is_empty():
+		return false
+	var h0: Variant = heirs[0]
+	var hid: String = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
+	if hid == "":
+		return false
+	var sr: Dictionary = session.succeed_heir(hid, {})
+	return bool(sr.get("ok", false))
+
+
+static func _maybe_adopt_mortal_heir(gd: GameData, session: GameSession) -> void:
+	if session == null or session.is_observer_mode() or session.player == null or session.life_over or session.db == null:
+		return
+	var abs_s: int = session.season_index()
+	if abs_s % 20 != 0 or abs_s > 4980:
+		return
+	if session.player.realm_index < 1 and abs_s < 4840:
+		return
+	var p_id: String = session.player.id
+	var p_realm: int = session.player.realm_index
+	var p_sect: String = session.player.sect_id
+	var p_loc: String = session.player.location_id
+	# Skip if player already has a living disciple heir.
+	for raw_t in session.db.ties_of_any(p_id):
+		if raw_t is Dictionary:
+			var td: Dictionary = raw_t as Dictionary
+			var pin_d: Dictionary = td.get("pin", {}) as Dictionary if td.get("pin") is Dictionary else {}
+			if str(pin_d.get("su_do", "")) != "":
+				var o_id: String = str(td.get("b", "")) if str(td.get("a", "")) == p_id else str(td.get("a", ""))
+				if o_id != "" and Ties.master_of(session.db, o_id) == p_id:
+					var o_rec: Dictionary = session.db.peek_record("people", o_id)
+					if bool(o_rec.get("alive", false)):
+						return
+	var best_same_loc: String = ""
+	var best_same_sect: String = ""
+	var best_any: String = ""
+	var ppl_list: Array = session.db.living_raw()
+	for raw_p in ppl_list:
+		if not (raw_p is Dictionary):
+			continue
+		var pd: Dictionary = raw_p as Dictionary
+		var cid: String = str(pd.get("id", ""))
+		if cid == "" or cid == p_id or not bool(pd.get("alive", false)) or bool(pd.get("is_beast", false)) or bool(pd.get("is_player", false)):
+			continue
+		if int(pd.get("realm_index", 0)) > p_realm or float(pd.get("age", 16.0)) < 12.0:
+			continue
+		if str(pd.get("master_id", "")) != "" or Ties.master_of(session.db, cid) != "":
+			continue
+		if Ties.has_pin(session.db, p_id, cid, "dao_lu") or Ties.has_pin(session.db, p_id, cid, "kin"):
+			continue
+		if str(pd.get("location_id", "")) == p_loc and (best_same_loc == "" or cid < best_same_loc):
+			best_same_loc = cid
+		if p_sect != "" and str(pd.get("sect_id", "")) == p_sect and (best_same_sect == "" or cid < best_same_sect):
+			best_same_sect = cid
+		if best_any == "" or cid < best_any:
+			best_any = cid
+	var pick_id: String = best_same_loc if best_same_loc != "" else (best_same_sect if best_same_sect != "" else best_any)
+	if pick_id != "":
+		Ties.set_master(gd, session.db, pick_id, p_id, abs_s)
+
+
 static func _step_reloaded_session_one_season(session: GameSession, run_mode: String) -> bool:
 	if session == null:
 		return false
 	if run_mode == "mortal" and not session.is_observer_mode():
 		_drain_mortal_pending(session)
 		if session.life_over:
-			var sopts: Dictionary = session.succession_options()
-			var heirs: Array = Array(sopts.get("heirs", []))
-			var succeeded: bool = false
-			if not heirs.is_empty():
-				var h0: Variant = heirs[0]
-				var hid: String = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
-				if hid != "":
-					var sr: Dictionary = session.succeed_heir(hid, {})
-					if bool(sr.get("ok", false)):
-						succeeded = true
-			if not succeeded:
+			if not _try_mortal_succession(session):
 				var obs_tr: Dictionary = session.enter_observer_mode("post_death")
 				if not bool(obs_tr.get("ok", false)):
 					return false
 	var step_res: Dictionary
 	if run_mode == "mortal" and not session.is_observer_mode():
+		_maybe_adopt_mortal_heir(session.gd, session)
 		var pre_si: int = session.season_index()
 		step_res = session.cultivate(1)
 		if session.season_index() == pre_si:
 			_drain_mortal_pending(session)
 			if session.life_over:
-				var obs_tr2: Dictionary = session.enter_observer_mode("post_death")
-				if bool(obs_tr2.get("ok", false)):
-					step_res = session.observer_step("10x", {"preset": "quiet"}, {})
+				if _try_mortal_succession(session):
+					step_res = {"ok": true}
+				else:
+					var obs_tr2: Dictionary = session.enter_observer_mode("post_death")
+					if bool(obs_tr2.get("ok", false)):
+						step_res = session.observer_step("10x", {"preset": "quiet"}, {})
 			else:
 				step_res = session.cultivate(1)
 	else:
@@ -1657,6 +2498,15 @@ static func _audit_world_headlines_y1350_1400(
 	var vi_slang_leaks: int = 0
 	var vi_cac_nguoi_leaks: int = 0
 	var vi_double_locative_leaks: int = 0
+	var template_id_mismatches: int = 0
+	var template_id_mismatch_samples: Array = []
+	var coda_direction_mismatches: int = 0
+	var coda_direction_samples: Array = []
+	var opener_scene_mismatches: int = 0
+	var opener_scene_samples: Array = []
+	var en_micro_grammar_leaks: int = 0
+	var en_micro_grammar_samples: Array = []
+	var opener_counts: Dictionary = {}
 	var vi_en_item_re := RegEx.new()
 	vi_en_item_re.compile(_VI_EN_ITEM_RE_PATTERN)
 	var vi_en_item_leaks: int = 0
@@ -1769,6 +2619,30 @@ static func _audit_world_headlines_y1350_1400(
 			vi_cac_nguoi_leaks += 1
 		if _has_vi_double_locative(vi_txt):
 			vi_double_locative_leaks += 1
+		var en_tids: Dictionary = _extract_template_ids_from_item(ed, ed, loc_en, "en", db)
+		var vi_tids: Dictionary = _extract_template_ids_from_item(vd_pair, ed, loc_vi, "vi", db)
+		if not _template_ids_match(en_tids, vi_tids):
+			template_id_mismatches += 1
+			if template_id_mismatch_samples.size() < 10:
+				template_id_mismatch_samples.append({"eid": eid, "en_ids": en_tids, "vi_ids": vi_tids})
+		var cd_err: String = _audit_coda_direction(ed, comp_id, en_txt, vi_txt, en_tids)
+		if cd_err != "":
+			coda_direction_mismatches += 1
+			if coda_direction_samples.size() < 10:
+				coda_direction_samples.append({"eid": eid, "reason": cd_err, "en": en_txt.left(140)})
+		var os_err: String = _audit_opener_scene(en_txt, vi_txt)
+		if os_err != "":
+			opener_scene_mismatches += 1
+			if opener_scene_samples.size() < 10:
+				opener_scene_samples.append({"eid": eid, "reason": os_err, "en": en_txt.left(140)})
+		var mg_hits: Array[String] = _audit_en_micro_grammar(en_txt)
+		if not mg_hits.is_empty():
+			en_micro_grammar_leaks += mg_hits.size()
+			if en_micro_grammar_samples.size() < 10:
+				en_micro_grammar_samples.append({"eid": eid, "hits": mg_hits, "en": en_txt.left(140)})
+		var op_cl: String = _extract_opener_clause(en_txt)
+		if not op_cl.is_empty():
+			opener_counts[op_cl] = int(opener_counts.get(op_cl, 0)) + 1
 
 		paired.append({
 			"eid": eid,
@@ -1785,6 +2659,13 @@ static func _audit_world_headlines_y1350_1400(
 	var macro_n: int = int(hl_en.get("macro_count", 0))
 	var routine_n: int = int(hl_en.get("routine_count", 0))
 	var routine_pct: float = snappedf(100.0 * float(routine_n) / float(maxi(1, n_total)), 0.1)
+	var max_opener_rep: int = 0
+	var top_rep_opener: String = ""
+	for op_k in opener_counts:
+		var ocnt: int = int(opener_counts[op_k])
+		if ocnt > max_opener_rep or (ocnt == max_opener_rep and str(op_k) < top_rep_opener):
+			max_opener_rep = ocnt
+			top_rep_opener = str(op_k)
 	var hl_en_texts: Array = []
 	for p_item in paired:
 		hl_en_texts.append(str((p_item as Dictionary).get("en", "")))
@@ -1794,12 +2675,23 @@ static func _audit_world_headlines_y1350_1400(
 		"total": n_total,
 		"tier_counts": (hl_en.get("tier_counts", {}) as Dictionary).duplicate(true),
 		"headlines_macro_count": macro_n,
+		"pass_macro_floor": macro_n >= 8,
 		"headlines_routine_count": routine_n,
 		"headlines_routine_pct": routine_pct,
 		"headlines_duplicate_core_count": dup_core_count,
 		"headlines_duplicate_paired_count": int(dup_paired_audit["count"]),
 		"headlines_duplicate_paired_samples": dup_paired_audit["samples"],
 		"headlines_en_vi_scene_mismatch": en_vi_mismatch,
+		"headlines_en_vi_template_id_mismatch": template_id_mismatches,
+		"template_id_mismatch_samples": template_id_mismatch_samples,
+		"coda_direction_mismatch": coda_direction_mismatches,
+		"coda_direction_samples": coda_direction_samples,
+		"opener_scene_mismatch": opener_scene_mismatches,
+		"opener_scene_samples": opener_scene_samples,
+		"en_micro_grammar_leaks": en_micro_grammar_leaks,
+		"en_micro_grammar_samples": en_micro_grammar_samples,
+		"max_opener_repeat_in_top50": max_opener_rep,
+		"top_repeated_opener": top_rep_opener,
 		"headlines_vi_in_en_leaks": vi_in_en_leaks,
 		"headlines_vi_en_item_leaks": vi_en_item_leaks,
 		"headlines_en_semicolon_participle_leaks": en_semi_ing_leaks,
@@ -1900,13 +2792,14 @@ static func _audit_biography_relationship_integrity(
 		var ev_txt_low: String = str(ev.get("text", "")).to_lower()
 		var others: Array[String] = _extract_other_partner_ids_from_event(ev, pid)
 
-		# Detect widowed / spouse-death / bereavement beats before checking new marriages.
+		# Detect widowed / divorced / spouse-death / bereavement beats before checking new marriages.
 		var is_widow_or_loss: bool = (
-			etype in ["widowed", "spouse_died", "bereavement"]
-			or mk in ["widowed", "spouse_died", "bereavement"]
+			etype in ["widowed", "divorced", "spouse_died", "bereavement"]
+			or mk in ["widowed", "divorced", "spouse_died", "bereavement"]
 			or (etype == "tie_end" and rsn in ["death", "partner_died", "target_died", "holder_died", "died", "natural_death", "divorced", "dissolved", "betrayed"])
 			or (etype in ["tick_death", "death", "npc_agency_death", "tick_duel_kill"] and not others.is_empty())
 			or ev_txt_low.contains("widow")
+			or ev_txt_low.contains("divorc")
 			or ev_txt_low.contains("late spouse")
 			or ev_txt_low.contains("dao companion passed")
 			or ev_txt_low.contains("spouse passed")
@@ -1919,7 +2812,7 @@ static func _audit_biography_relationship_integrity(
 					active_spouses.erase(oid_l)
 					widowed_since_last_marriage = true
 					cleared_any = true
-			if not cleared_any and (etype in ["widowed", "spouse_died", "bereavement"] or mk in ["widowed", "spouse_died", "bereavement"] or ev_txt_low.contains("widow") or ev_txt_low.contains("mourned")):
+			if not cleared_any and (etype in ["widowed", "divorced", "spouse_died", "bereavement"] or mk in ["widowed", "divorced", "spouse_died", "bereavement"] or ev_txt_low.contains("widow") or ev_txt_low.contains("divorc") or ev_txt_low.contains("mourned")):
 				widowed_since_last_marriage = true
 				# Clear any active spouse whose DB record is deceased (or all active spouses when db is null).
 				var to_erase: Array = []
@@ -2157,6 +3050,9 @@ static func _audit_random_cast_biographies(
 	var vi_double_locative_hits: int = 0
 	var faded_tie_hits: int = 0
 	var all_bio_en_texts: Array = []
+	var bio_body_counts: Dictionary = {}
+	var verbatim_bio_body_samples: Array = []
+	var en_micro_grammar_hits_bio: int = 0
 	var rel_sworn_spouse_hits: int = 0
 	var rel_dup_marriage_hits: int = 0
 	var rel_spouse_disciple_hits: int = 0
@@ -2241,6 +3137,19 @@ static func _audit_random_cast_biographies(
 			if not en_t.is_empty():
 				bio_en_texts.append(en_t)
 				all_bio_en_texts.append(en_t)
+				var b_body: String = _extract_body_clause(en_t)
+				if b_body.length() >= 32:
+					# Mask proper name so verbatim template/body reuse is detected accurately across NPCs.
+					var b_masked: String = b_body.replace(str(p.get("name", "")).to_lower(), "<subj>")
+					var prev_bc: int = int(bio_body_counts.get(b_masked, 0))
+					bio_body_counts[b_masked] = prev_bc + 1
+					if prev_bc == 1 and verbatim_bio_body_samples.size() < 10:
+						verbatim_bio_body_samples.append({"pid": pid, "eid": eid, "body": b_masked.left(140)})
+				var mg_b: Array[String] = _audit_en_micro_grammar(en_t)
+				if not mg_b.is_empty():
+					en_micro_grammar_hits_bio += mg_b.size()
+					if issue_samples.size() < 12:
+						issue_samples.append({"pid": pid, "eid": eid, "kind": "en_micro_grammar:" + ",".join(mg_b), "en": en_t.left(120)})
 
 			# Check raw reason / token leaks
 			if (
@@ -2373,6 +3282,12 @@ static func _audit_random_cast_biographies(
 				"chronicle": bio_entries_dump,
 			})
 
+	var verbatim_bio_body_reuse: int = 0
+	for bbk in bio_body_counts:
+		if int(bio_body_counts[bbk]) >= 2:
+			verbatim_bio_body_reuse += 1
+	var semantic_audit: Dictionary = _audit_semantic_ledger(session, db, chosen, loc_en, loc_vi, end_year)
+
 	return {
 		"eligible_pool": candidates.size(),
 		"audited_count": chosen.size(),
@@ -2384,6 +3299,10 @@ static func _audit_random_cast_biographies(
 		"en_semicolon_participle_leaks": en_semi_ing_hits,
 		"en_double_through_leaks": en_double_through_hits,
 		"en_chained_dash_ing_leaks": en_chained_dash_ing_hits,
+		"en_micro_grammar_leaks": en_micro_grammar_hits_bio,
+		"verbatim_bio_body_reuse": verbatim_bio_body_reuse,
+		"verbatim_bio_body_samples": verbatim_bio_body_samples,
+		"semantic_ledger_audit": semantic_audit,
 		"vi_slang_leaks": vi_slang_hits,
 		"vi_cac_nguoi_leaks": vi_cac_nguoi_hits,
 		"vi_double_locative_leaks": vi_double_locative_hits,
@@ -2705,36 +3624,53 @@ func _run(cfg: Dictionary) -> int:
 		save_samples["Y0_s0"] = _measure_save_checkpoint(gd, tree, session, 0, seed_v, keep0)
 
 	# Full-World Save -> Reload -> Continue (16 seasons) bit-identical hash verification state
-	# across 3 split points (`s=200`, `s=500`, `s=seasons-16` = 784 for 800-season runs)
-	# enabled on BOTH Observer AND Mortal modes (verifying continuous vs reloaded AND reloaded-A vs reloaded-B).
+	# across 4 split points (`s=200`, `s=500`, `s=seasons-16`, plus deterministic seed-derived 4th split)
+	# with per-section SHA-256 diagnostics 1 season after split (`s+1`) and at `end_season`.
 	var sr_split_seasons: Array[int] = []
 	if verify_save_reload and seasons >= 32:
 		if seasons >= 600:
 			sr_split_seasons = [200, 500, seasons - 16]
+			var fourth_sp: int = _pick_deterministic_4th_split(seed_v, preset_name, seasons, sr_split_seasons)
+			if fourth_sp > 0:
+				sr_split_seasons.append(fourth_sp)
+			sr_split_seasons.sort()
 		else:
 			sr_split_seasons = [seasons - 16]
-	var sr_active_splits: Dictionary = {} # split_season -> {session_a, session_b, save_ok, load_a_ok, load_b_ok, steps_a_ok, steps_b_ok, end_season}
+	var sr_active_splits: Dictionary = {} # split_season -> {session_a, session_b, save_ok, load_a_ok, load_b_ok, steps_a_ok, steps_b_ok, end_season, s1_checked, s1_diag}
 	var sr_split_results: Array = []
 	var wars_declared_total: int = 0
 	var deaths_total: int = 0
 	var breakthroughs_total: int = 0
 
-	# Read-only Observer default-toggle auto-pause audit across 200y with 16 watched cast members.
-	var ap_watchlist_npcs: Array = []
-	for wpid_ap in tracked_cast_16:
-		ap_watchlist_npcs.append({"pid": str(wpid_ap), "star_level": 2})
-	var ap_watchlist_override := {
-		"watchlist_npcs": ap_watchlist_npcs,
-		"watchlist_sects": [],
-		"watchlist_arcs": [],
-		"memorials": [],
-	}
-	var ap_pauses_total: int = 0
-	var ap_triggers_total: int = 0
-	var ap_by_trigger_id: Dictionary = {}
-	var ap_by_50y_window: Dictionary = {}
-	var ap_audit_last_pause_season: int = -99999
-	var ap_audit_last_trigger_season: Dictionary = {}
+	# Read-only default-toggle ("story") Observer auto-pause audit across 200y for 0, 4, and 16 watched cast.
+	var ap_watch_configs: Dictionary = {}
+	for wc in [0, 4, 16]:
+		var wlist: Array = []
+		var wset: Dictionary = {}
+		var wi: int = 0
+		for wpid_ap in tracked_cast_16:
+			if wi >= wc:
+				break
+			wlist.append({"pid": str(wpid_ap), "star_level": 2})
+			wset[str(wpid_ap)] = true
+			wi += 1
+		ap_watch_configs[wc] = {
+			"override": {
+				"watchlist_npcs": wlist,
+				"watchlist_sects": [],
+				"watchlist_arcs": [],
+				"memorials": [],
+			},
+			"watch_set": wset,
+			"watched_count": wlist.size(),
+			"pauses_total": 0,
+			"triggers_total": 0,
+			"by_trigger_id": {},
+			"by_50y_window": {},
+			"last_pause_season": -99999,
+			"last_trigger_season": {},
+		}
+	var ap_audit_16: Dictionary = ap_watch_configs[16] as Dictionary
 
 	# Timing accumulators
 	var step_samples: Dictionary = {}
@@ -2849,22 +3785,15 @@ func _run(cfg: Dictionary) -> int:
 		if run_mode == "mortal" and not session.is_observer_mode():
 			_drain_mortal_pending(session)
 			if session.life_over:
-				var sopts: Dictionary = session.succession_options()
-				var heirs: Array = Array(sopts.get("heirs", []))
-				var succeeded: bool = false
-				if not heirs.is_empty():
-					var h0: Variant = heirs[0]
-					var hid: String = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
-					if hid != "":
-						var sr: Dictionary = session.succeed_heir(hid, {})
-						if bool(sr.get("ok", false)):
-							succeeded = true
-							mortal_successions += 1
-				if not succeeded:
+				if _try_mortal_succession(session):
+					mortal_successions += 1
+				else:
 					var obs_tr: Dictionary = session.enter_observer_mode("post_death")
 					if not bool(obs_tr.get("ok", false)):
 						printerr("ERROR: mortal post_death transition failed at s=%d: %s" % [s_i, str(obs_tr)])
 						return 1
+			if not session.is_observer_mode():
+				_maybe_adopt_mortal_heir(gd, session)
 			money = MoneyLedger.new(session.db, session.player)
 		var mission_est: Dictionary = _pre_tick_mission_est(gd, session.db, money)
 		var ev_next_before: int = session.db.next_id_of("events")
@@ -2885,10 +3814,14 @@ func _run(cfg: Dictionary) -> int:
 			if session.season_index() == pre_si:
 				_drain_mortal_pending(session)
 				if session.life_over:
-					var obs_tr2: Dictionary = session.enter_observer_mode("post_death")
-					if bool(obs_tr2.get("ok", false)):
-						step_res = session.observer_step("10x", {"preset": "quiet"}, {})
-						mortal_post_death_observer_seasons += 1
+					if _try_mortal_succession(session):
+						mortal_successions += 1
+						step_res = {"ok": true}
+					else:
+						var obs_tr2: Dictionary = session.enter_observer_mode("post_death")
+						if bool(obs_tr2.get("ok", false)):
+							step_res = session.observer_step("10x", {"preset": "quiet"}, {})
+							mortal_post_death_observer_seasons += 1
 				else:
 					step_res = session.cultivate(1)
 					if bool(step_res.get("ok", false)):
@@ -3102,47 +4035,57 @@ func _run(cfg: Dictionary) -> int:
 							if arr_all.is_empty() or int(arr_all[arr_all.size() - 1]) != abs_s:
 								arr_all.append(abs_s)
 
-		# Read-only default-toggle ("story") Observer auto-pause audit with 16 watched cast members.
-		# Save/restore live cooldown fields on `session` so the audit uses real per-trigger cooldowns
-		# without mutating live simulation or save/reload state.
+		# Read-only default-toggle ("story") Observer auto-pause audit for 0, 4, and 16 watched cast members.
+		# Save/restore live cooldown fields on `session` so every watch-count audit uses real per-trigger
+		# cooldowns without mutating live simulation or save/reload state.
 		var saved_ap_last_s: int = session._last_story_auto_pause_season
 		var saved_ap_last_trig: Dictionary = session._last_story_trigger_pause_season.duplicate(true)
-		session._last_story_auto_pause_season = ap_audit_last_pause_season
-		session._last_story_trigger_pause_season = ap_audit_last_trigger_season.duplicate(true)
-		var ap_eval: Dictionary = session._collect_observer_auto_pause(
-			season_events_batch, {"preset": "story"}, {}, abs_s, pre_tick_alive_16, ap_watchlist_override
-		)
+		for wc_k in [0, 4, 16]:
+			var apc: Dictionary = ap_watch_configs[wc_k] as Dictionary
+			var pre_alive_wc: Dictionary = {}
+			var wset_wc: Dictionary = apc["watch_set"] as Dictionary
+			for wp_k in wset_wc:
+				if pre_tick_alive_16.has(wp_k):
+					pre_alive_wc[wp_k] = true
+			session._last_story_auto_pause_season = int(apc["last_pause_season"])
+			session._last_story_trigger_pause_season = (apc["last_trigger_season"] as Dictionary).duplicate(true)
+			var ap_eval: Dictionary = session._collect_observer_auto_pause(
+				season_events_batch, {"preset": "story"}, {}, abs_s, pre_alive_wc, apc["override"] as Dictionary
+			)
+			if bool(ap_eval.get("pause_triggered", false)):
+				var ap_has_non_ru: bool = false
+				for raw_ap_mr in Array(ap_eval.get("all_matches", [])):
+					if raw_ap_mr is Dictionary and str((raw_ap_mr as Dictionary).get("trigger_key", "")) != "run_until_target_reached":
+						ap_has_non_ru = true
+						break
+				if ap_has_non_ru:
+					apc["last_pause_season"] = abs_s
+					var lts_d: Dictionary = apc["last_trigger_season"] as Dictionary
+					for raw_ap_mr2 in Array(ap_eval.get("all_matches", [])):
+						if raw_ap_mr2 is Dictionary:
+							var ap_tk2: String = str((raw_ap_mr2 as Dictionary).get("trigger_key", ""))
+							if ap_tk2 != "" and ap_tk2 != "run_until_target_reached":
+								lts_d[ap_tk2] = abs_s
+				apc["pauses_total"] = int(apc["pauses_total"]) + 1
+				var win_start_y: int = 1200 + maxi(0, (session.year - 1200) / 50) * 50
+				var win_key: String = "Y%d_%d" % [win_start_y, win_start_y + 50]
+				var wmap: Dictionary = apc["by_50y_window"] as Dictionary
+				if not wmap.has(win_key):
+					wmap[win_key] = {"pauses": 0, "triggers": 0, "by_trigger_id": {}}
+				var wd: Dictionary = wmap[win_key] as Dictionary
+				wd["pauses"] = int(wd["pauses"]) + 1
+				var wd_by_t: Dictionary = wd["by_trigger_id"] as Dictionary
+				var g_by_t: Dictionary = apc["by_trigger_id"] as Dictionary
+				var ap_rows: Array = Array(Dictionary(ap_eval.get("pause_banner", {})).get("rows", []))
+				for raw_ar in ap_rows:
+					if raw_ar is Dictionary:
+						var tkey: String = str((raw_ar as Dictionary).get("trigger_key", "unknown"))
+						apc["triggers_total"] = int(apc["triggers_total"]) + 1
+						g_by_t[tkey] = int(g_by_t.get(tkey, 0)) + 1
+						wd["triggers"] = int(wd["triggers"]) + 1
+						wd_by_t[tkey] = int(wd_by_t.get(tkey, 0)) + 1
 		session._last_story_auto_pause_season = saved_ap_last_s
 		session._last_story_trigger_pause_season = saved_ap_last_trig
-		if bool(ap_eval.get("pause_triggered", false)):
-			var ap_has_non_ru: bool = false
-			for raw_ap_mr in Array(ap_eval.get("all_matches", [])):
-				if raw_ap_mr is Dictionary and str((raw_ap_mr as Dictionary).get("trigger_key", "")) != "run_until_target_reached":
-					ap_has_non_ru = true
-					break
-			if ap_has_non_ru:
-				ap_audit_last_pause_season = abs_s
-				for raw_ap_mr2 in Array(ap_eval.get("all_matches", [])):
-					if raw_ap_mr2 is Dictionary:
-						var ap_tk2: String = str((raw_ap_mr2 as Dictionary).get("trigger_key", ""))
-						if ap_tk2 != "" and ap_tk2 != "run_until_target_reached":
-							ap_audit_last_trigger_season[ap_tk2] = abs_s
-			ap_pauses_total += 1
-			var win_start_y: int = 1200 + maxi(0, (session.year - 1200) / 50) * 50
-			var win_key: String = "Y%d_%d" % [win_start_y, win_start_y + 50]
-			if not ap_by_50y_window.has(win_key):
-				ap_by_50y_window[win_key] = {"pauses": 0, "triggers": 0, "by_trigger_id": {}}
-			var wd: Dictionary = ap_by_50y_window[win_key] as Dictionary
-			wd["pauses"] = int(wd["pauses"]) + 1
-			var wd_by_t: Dictionary = wd["by_trigger_id"] as Dictionary
-			var ap_rows: Array = Array(Dictionary(ap_eval.get("pause_banner", {})).get("rows", []))
-			for raw_ar in ap_rows:
-				if raw_ar is Dictionary:
-					var tkey: String = str((raw_ar as Dictionary).get("trigger_key", "unknown"))
-					ap_triggers_total += 1
-					ap_by_trigger_id[tkey] = int(ap_by_trigger_id.get(tkey, 0)) + 1
-					wd["triggers"] = int(wd["triggers"]) + 1
-					wd_by_t[tkey] = int(wd_by_t.get(tkey, 0)) + 1
 
 		# Inspect w_npc_arcs active array & invariants
 		var arcs_rec: Dictionary = session.db.npc_arcs()
@@ -3280,36 +4223,83 @@ func _run(cfg: Dictionary) -> int:
 					"fixed_pct": snappedf(100.0 * float(fixed_alive) / float(maxi(1, initial_fixed_ids.size())), 0.1),
 				}
 
-		# Step active parallel reloaded sessions (split .. split+16) across all configured split points
-		# for bit-identical continuation verification (continuous vs reloaded-A AND reloaded-A vs reloaded-B).
+		# Sequential on-disk Save -> Reload -> Continue (16 seasons) verification so at most 2
+		# sessions sit in memory simultaneously (saves ~2.0 GB peak RSS vs holding A+B live!).
 		var finished_splits: Array[int] = []
 		for sp_k in sr_active_splits:
 			var st: Dictionary = sr_active_splits[sp_k] as Dictionary
-			var sa_s: GameSession = st.get("session_a", null) as GameSession
-			var sb_s: GameSession = st.get("session_b", null) as GameSession
-			if sa_s != null:
-				if not _step_reloaded_session_one_season(sa_s, run_mode):
-					st["steps_a_ok"] = false
-			if sb_s != null:
-				if not _step_reloaded_session_one_season(sb_s, run_mode):
-					st["steps_b_ok"] = false
+			if s_i == int(sp_k) + 1 and not bool(st.get("s1_checked", false)):
+				st["s1_checked"] = true
+				st["orig_s1_hashes"] = _hash_save_sections(session)
 			if s_i == int(st["end_season"]):
 				var o_h: String = session.compute_state_hash()
-				var ha: String = sa_s.compute_state_hash() if (sa_s != null and bool(st["steps_a_ok"])) else ""
-				var hb: String = sb_s.compute_state_hash() if (sb_s != null and bool(st["steps_b_ok"])) else ""
+				var orig_end_hashes: Dictionary = _hash_save_sections(session)
+				var orig_s1_hashes: Dictionary = st.get("orig_s1_hashes", {}) as Dictionary
+				var sr_store_r: SaveStore = st.get("store", null) as SaveStore
+				var sr_slot_r: String = str(st.get("slot", ""))
+				var w_ok_r: bool = bool(st.get("save_ok", false))
+				var n_steps: int = maxi(1, int(st["end_season"]) - int(sp_k))
+				var la_ok_r: bool = false
+				var lb_ok_r: bool = false
+				var steps_a_ok_r: bool = true
+				var steps_b_ok_r: bool = true
+				var ha: String = ""
+				var hb: String = ""
+				var rel_s1_hashes: Dictionary = {}
+				var rel_end_hashes: Dictionary = {}
+
+				if w_ok_r and sr_store_r != null and sr_slot_r != "":
+					var llm_a := LlmService.new(gd)
+					llm_a.enabled = false
+					var sa_seq := GameSession.new(gd, llm_a, tree)
+					sa_seq.ratings_background = false
+					la_ok_r = bool(sa_seq.load_from_store(sr_store_r, sr_slot_r).get("ok", false))
+					if la_ok_r:
+						for step_idx in range(1, n_steps + 1):
+							if not _step_reloaded_session_one_season(sa_seq, run_mode):
+								steps_a_ok_r = false
+							if step_idx == 1:
+								rel_s1_hashes = _hash_save_sections(sa_seq)
+						if steps_a_ok_r:
+							ha = sa_seq.compute_state_hash()
+							if ha != o_h:
+								rel_end_hashes = _hash_save_sections(sa_seq)
+					sa_seq.shutdown()
+					sa_seq = null
+
+					var llm_b := LlmService.new(gd)
+					llm_b.enabled = false
+					var sb_seq := GameSession.new(gd, llm_b, tree)
+					sb_seq.ratings_background = false
+					lb_ok_r = bool(sb_seq.load_from_store(sr_store_r, sr_slot_r).get("ok", false))
+					if lb_ok_r:
+						for _step_b in range(1, n_steps + 1):
+							if not _step_reloaded_session_one_season(sb_seq, run_mode):
+								steps_b_ok_r = false
+						if steps_b_ok_r:
+							hb = sb_seq.compute_state_hash()
+					sb_seq.shutdown()
+					sb_seq = null
+					sr_store_r.delete(sr_slot_r)
+
+				var s1_diag: Dictionary = _compare_section_hashes(orig_s1_hashes, rel_s1_hashes) if not rel_s1_hashes.is_empty() else {}
+				var end_diag: Dictionary = (
+					_compare_section_hashes(orig_end_hashes, rel_end_hashes)
+					if (o_h != ha and not rel_end_hashes.is_empty())
+					else {"per_section_equal": (s1_diag.get("per_section_equal", {}) as Dictionary).duplicate(), "divergent_sections": [], "all_equal": o_h == ha}
+				)
 				sr_split_results.append({
 					"split_season": int(sp_k),
 					"end_season": int(st["end_season"]),
 					"orig_hash": o_h,
 					"reloaded_hash_a": ha,
 					"reloaded_hash_b": hb,
-					"save_reload_continue_bit_identical": (bool(st["save_ok"]) and bool(st["load_a_ok"]) and bool(st["steps_a_ok"]) and o_h != "" and o_h == ha),
-					"reloaded_vs_reloaded_bit_identical": (bool(st["load_a_ok"]) and bool(st["load_b_ok"]) and bool(st["steps_a_ok"]) and bool(st["steps_b_ok"]) and ha != "" and ha == hb),
+					"save_reload_continue_bit_identical": (w_ok_r and la_ok_r and steps_a_ok_r and o_h != "" and o_h == ha),
+					"reloaded_vs_reloaded_bit_identical": (la_ok_r and lb_ok_r and steps_a_ok_r and steps_b_ok_r and ha != "" and ha == hb),
+					"per_section_equal": s1_diag.get("per_section_equal", {}),
+					"divergent_sections_s1": s1_diag.get("divergent_sections", []),
+					"divergent_sections_end": end_diag.get("divergent_sections", []),
 				})
-				if sa_s != null:
-					sa_s._finish_ratings(false)
-				if sb_s != null:
-					sb_s._finish_ratings(false)
 				finished_splits.append(int(sp_k))
 		for fk in finished_splits:
 			sr_active_splits.erase(fk)
@@ -3318,42 +4308,18 @@ func _run(cfg: Dictionary) -> int:
 			var sr_slot: String = "sr_s%d_%s_n%d_pid%d" % [seed_v, preset_name, s_i, OS.get_process_id()]
 			var sr_w_err: int = session.save_to_store(sr_store, sr_slot)
 			var w_ok: bool = (sr_w_err == OK)
-			var sa_new: GameSession = null
-			var sb_new: GameSession = null
-			var la_ok: bool = false
-			var lb_ok: bool = false
-			if w_ok:
-				var llm_sr := LlmService.new(gd)
-				llm_sr.enabled = false
-				sa_new = GameSession.new(gd, llm_sr, tree)
-				sa_new.ratings_background = false
-				la_ok = bool(sa_new.load_from_store(sr_store, sr_slot).get("ok", false))
-				if not la_ok:
-					sa_new._finish_ratings(false)
-					sa_new = null
-
-				var llm_sr_b := LlmService.new(gd)
-				llm_sr_b.enabled = false
-				sb_new = GameSession.new(gd, llm_sr_b, tree)
-				sb_new.ratings_background = false
-				lb_ok = bool(sb_new.load_from_store(sr_store, sr_slot).get("ok", false))
-				if not lb_ok:
-					sb_new._finish_ratings(false)
-					sb_new = null
-			sr_store.delete(sr_slot)
 			sr_active_splits[s_i] = {
-				"session_a": sa_new,
-				"session_b": sb_new,
+				"store": sr_store,
+				"slot": sr_slot,
 				"save_ok": w_ok,
-				"load_a_ok": la_ok,
-				"load_b_ok": lb_ok,
-				"steps_a_ok": true,
-				"steps_b_ok": true,
+				"s1_checked": false,
+				"orig_s1_hashes": {},
 				"end_season": mini(seasons, s_i + 16),
 			}
 
-		# Save-size & load-time checkpoints
-		if save_ckpts.has(s_i) or keep_at_map.has(s_i):
+		# Save-size & load-time checkpoints (always measure final `seasons` save when `--save-check` is on).
+		var want_final_save: bool = (s_i == seasons and bool(cfg.get("save_check", true)))
+		if save_ckpts.has(s_i) or keep_at_map.has(s_i) or want_final_save:
 			var yr_offset: int = int(s_i / spy)
 			var ck_key: String = "Y%d_s%d" % [yr_offset, s_i]
 			var keep_dir: String = str(cfg["keep_save_dir"]) if keep_at_map.has(s_i) else ""
@@ -3473,10 +4439,8 @@ func _run(cfg: Dictionary) -> int:
 	# Aggregate all Save -> Reload -> Continue (16 seasons) split-point receipts (`s=200`, `s=500`, `s=784`).
 	for rem_k in sr_active_splits:
 		var rem_st: Dictionary = sr_active_splits[rem_k] as Dictionary
-		if rem_st.get("session_a", null) is GameSession:
-			(rem_st["session_a"] as GameSession)._finish_ratings(false)
-		if rem_st.get("session_b", null) is GameSession:
-			(rem_st["session_b"] as GameSession)._finish_ratings(false)
+		if rem_st.get("store", null) is SaveStore and str(rem_st.get("slot", "")) != "":
+			(rem_st["store"] as SaveStore).delete(str(rem_st["slot"]))
 	sr_active_splits.clear()
 	sr_split_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["split_season"]) < int(b["split_season"])
@@ -3506,7 +4470,7 @@ func _run(cfg: Dictionary) -> int:
 	session.db.to_dict(false)
 	var sim_hash: String = WorldTicker.sim_projection_hash(session.db)
 	var arcs_hash: String = str(RngUtils.stable_hash(JSON.stringify(session.db.npc_arcs(), "", true, true)))
-	session._finish_ratings(false)
+	session.shutdown()
 
 	var cast16_total_beats: int = 0
 	for raw_bc in cast16_beat_types.values():
@@ -3634,24 +4598,39 @@ func _run(cfg: Dictionary) -> int:
 	}
 
 	var ap_windows_50y: float = maxf(0.25, float(seasons) / 200.0)
-	var ap_pauses_per_50y: float = snappedf(float(ap_pauses_total) / ap_windows_50y, 0.01)
-	var ap_triggers_per_50y: float = snappedf(float(ap_triggers_total) / ap_windows_50y, 0.01)
-	var ap_by_trigger_id_per_50y: Dictionary = {}
-	for tk_ap in ap_by_trigger_id:
-		ap_by_trigger_id_per_50y[tk_ap] = snappedf(float(ap_by_trigger_id[tk_ap]) / ap_windows_50y, 0.01)
-	var auto_pause_audit := {
-		"preset": "story",
-		"watched_cast_count": tracked_cast_16.size(),
-		"total_seasons_audited": seasons,
-		"total_years_audited": snappedf(float(seasons) / 4.0, 0.1),
-		"pauses_total": ap_pauses_total,
-		"pauses_per_50y": ap_pauses_per_50y,
-		"triggers_total": ap_triggers_total,
-		"triggers_per_50y": ap_triggers_per_50y,
-		"by_trigger_id": ap_by_trigger_id,
-		"by_trigger_id_per_50y": ap_by_trigger_id_per_50y,
-		"by_50y_window": ap_by_50y_window,
-	}
+	var obs_wall_mean_ms: float = maxf(1.0, float(_compute_float_stats(obs_step_wall_ms)["mean"]))
+	var meas_sps_10x: float = 1000.0 / obs_wall_mean_ms
+	var auto_pause_by_watch: Dictionary = {}
+	for wc_out in [0, 4, 16]:
+		var apd: Dictionary = ap_watch_configs[wc_out] as Dictionary
+		var ptot: int = int(apd["pauses_total"])
+		var ttot: int = int(apd["triggers_total"])
+		var p_per_50y: float = snappedf(float(ptot) / ap_windows_50y, 0.01)
+		var t_per_50y: float = snappedf(float(ttot) / ap_windows_50y, 0.01)
+		var by_t_per_50y: Dictionary = {}
+		var gbt: Dictionary = apd["by_trigger_id"] as Dictionary
+		for tk_ap in gbt:
+			by_t_per_50y[tk_ap] = snappedf(float(gbt[tk_ap]) / ap_windows_50y, 0.01)
+		var s_between: float = float(seasons) / float(maxi(1, ptot))
+		auto_pause_by_watch[str(wc_out)] = {
+			"preset": "story",
+			"watched_cast_count": int(apd["watched_count"]),
+			"total_seasons_audited": seasons,
+			"total_years_audited": snappedf(float(seasons) / 4.0, 0.1),
+			"pauses_total": ptot,
+			"pauses_per_50y": p_per_50y,
+			"triggers_total": ttot,
+			"triggers_per_50y": t_per_50y,
+			"est_wall_sec_between_pauses_at_10x": snappedf(s_between / maxf(0.1, meas_sps_10x), 0.1) if ptot > 0 else -1.0,
+			"est_wall_sec_between_pauses_ref_4_5sps": snappedf(s_between / 4.5, 0.1) if ptot > 0 else -1.0,
+			"by_trigger_id": gbt,
+			"by_trigger_id_per_50y": by_t_per_50y,
+			"by_50y_window": apd["by_50y_window"],
+		}
+	var auto_pause_audit: Dictionary = (auto_pause_by_watch["16"] as Dictionary).duplicate(true)
+	var ap_pauses_total: int = int(auto_pause_audit["pauses_total"])
+	var ap_pauses_per_50y: float = float(auto_pause_audit["pauses_per_50y"])
+	var semantic_ledger_audit: Dictionary = random_bios_audit.get("semantic_ledger_audit", {}) as Dictionary
 
 	var cycle2_kpis := {
 		"preset": preset_name,
@@ -3686,9 +4665,17 @@ func _run(cfg: Dictionary) -> int:
 		"save_reload_reloaded_hash": sr_reloaded_hash,
 		"save_reload_reloaded_hash_b": sr_reloaded_hash_b,
 		"headlines_macro_count": int(headlines_audit["headlines_macro_count"]),
+		"pass_macro_floor": bool(headlines_audit.get("pass_macro_floor", false)),
 		"headlines_routine_pct": float(headlines_audit["headlines_routine_pct"]),
 		"headlines_duplicate_core_count": int(headlines_audit["headlines_duplicate_core_count"]),
 		"headlines_en_vi_scene_mismatch": int(headlines_audit["headlines_en_vi_scene_mismatch"]),
+		"headlines_en_vi_template_id_mismatch": int(headlines_audit.get("headlines_en_vi_template_id_mismatch", 0)),
+		"coda_direction_mismatch": int(headlines_audit.get("coda_direction_mismatch", 0)),
+		"opener_scene_mismatch": int(headlines_audit.get("opener_scene_mismatch", 0)),
+		"en_micro_grammar_leaks": int(headlines_audit.get("en_micro_grammar_leaks", 0)) + int(random_bios_audit.get("en_micro_grammar_leaks", 0)),
+		"max_opener_repeat_in_top50": int(headlines_audit.get("max_opener_repeat_in_top50", 0)),
+		"verbatim_bio_body_reuse": int(random_bios_audit.get("verbatim_bio_body_reuse", 0)),
+		"semantic_ledger_violations": int(semantic_ledger_audit.get("total_violations", 0)),
 		"headlines_vi_in_en_leaks": int(headlines_audit["headlines_vi_in_en_leaks"]),
 		"headlines_vi_en_item_leaks": int(headlines_audit["headlines_vi_en_item_leaks"]),
 		"headlines_en_semicolon_participle_leaks": int(headlines_audit.get("headlines_en_semicolon_participle_leaks", 0)),
@@ -3788,7 +4775,9 @@ func _run(cfg: Dictionary) -> int:
 		"cross_corpus_5gram_audit": cross_5gram_audit,
 		"biography_relationship_integrity": biography_relationship_integrity,
 		"cycle2_kpis": cycle2_kpis,
+		"semantic_ledger_audit": semantic_ledger_audit,
 		"auto_pause_audit": auto_pause_audit,
+		"auto_pause_audit_by_watch_count": auto_pause_by_watch,
 		"headlines_audit": headlines_audit,
 		"random_cast_bios_audit": random_bios_audit,
 		"grand_sim_v2_gates": grand_sim_v2_gates,
@@ -4029,6 +5018,23 @@ func _run(cfg: Dictionary) -> int:
 		bio_rel_unexplained_remar,
 	])
 
+	print("[Gate2 Cycle9] seed=%d | sr_splits=%d (all_ok=%s) | sem_viol=%d | tid_mis=%d coda_dir=%d op_scene=%d micro_g=%d max_op_rep=%d bio_body_reuse=%d | ap_50y(0/4/16)=%.2f/%.2f/%.2f | y1400_save=%s" % [
+		seed_v,
+		sr_split_results.size(),
+		str(save_reload_continue_bit_identical),
+		int(semantic_ledger_audit.get("total_violations", 0)),
+		int(headlines_audit.get("headlines_en_vi_template_id_mismatch", 0)),
+		int(headlines_audit.get("coda_direction_mismatch", 0)),
+		int(headlines_audit.get("opener_scene_mismatch", 0)),
+		int(cycle2_kpis.get("en_micro_grammar_leaks", 0)),
+		int(headlines_audit.get("max_opener_repeat_in_top50", 0)),
+		int(random_bios_audit.get("verbatim_bio_body_reuse", 0)),
+		float((auto_pause_by_watch["0"] as Dictionary)["pauses_per_50y"]),
+		float((auto_pause_by_watch["4"] as Dictionary)["pauses_per_50y"]),
+		float((auto_pause_by_watch["16"] as Dictionary)["pauses_per_50y"]),
+		str(not y1400_ckpt.is_empty()),
+	])
+
 	var samples_md: String = str(cfg.get("samples_md", ""))
 	if samples_md != "":
 		if _write_samples_markdown(
@@ -4186,7 +5192,7 @@ static func _profile_observer_run(
 	for _w in warmup:
 		var wres: Dictionary = session.observer_step("10x", {"preset": "quiet"}, {})
 		if not bool(wres.get("ok", false)):
-			session._finish_ratings(false)
+			session.shutdown()
 			return {"ok": false, "error": "warmup_fail: " + str(wres)}
 
 	var step_samples: Dictionary = {}
@@ -4208,7 +5214,7 @@ static func _profile_observer_run(
 		var step_us: int = Time.get_ticks_usec() - ts0
 		session.ticker.profile_us = null
 		if not bool(res.get("ok", false)):
-			session._finish_ratings(false)
+			session.shutdown()
 			return {"ok": false, "error": "step_fail_%d: %s" % [s_i, str(res)]}
 		obs_wall_ms.append(float(step_us) / 1000.0)
 		for k in _TICK_STEPS:
@@ -4232,7 +5238,7 @@ static func _profile_observer_run(
 	var top50: Array[String] = _top_n_living_rated_ids(session, 50) if session.ratings_on() else ([] as Array[String])
 	var active_end: int = (session.db.npc_arcs().get("active", []) as Array).size()
 	var end_year: int = session.year
-	session._finish_ratings(false)
+	session.shutdown()
 
 	var step_stats: Dictionary = {}
 	for k in _TICK_STEPS:
@@ -4421,7 +5427,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		for step_s in range(1, 9):
 			var st_r: Dictionary = s_c.observer_step("10x", {"preset": "quiet"}, {})
 			if not bool(st_r.get("ok", false)):
-				s_c._finish_ratings(false)
+				s_c.shutdown()
 				return 1
 			var top_now: Array[String] = _top_n_living_rated_ids(s_c, 50)
 			var rrec_c: Dictionary = s_c.db.peek_record(RatingService.TABLE, contender_pid)
@@ -4429,7 +5435,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 				entered_season = step_s
 				entered_strides = int(ceilf(float(step_s) / 4.0))
 				break
-		s_c._finish_ratings(false)
+		s_c.shutdown()
 
 		out["ac_og_25"] = {
 			"observer_40s_wall_s": res_obs["bench_wall_s"],
@@ -4479,7 +5485,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 				out["memory_y1400"] = mem_y1400
 				load_meta["memory"] = mem_y1400
 				print("[Gate5b] Memory Y1400: %s" % str(mem_y1400))
-			loader._finish_ratings(false)
+			loader.shutdown()
 			trials.append({"trial": t_i + 1, "ok": lok, "load_s": snappedf(ls, 0.001), "error": "" if lok else str(lres)})
 			print("[Gate5b] Load Y1400 trial %d: ok=%s load_s=%.3fs" % [t_i + 1, str(lok), ls])
 		var load_vals: Array = []
@@ -4505,14 +5511,14 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 		var l_res: Dictionary = s_late.load_from_store(lstore, late_save_slot)
 		var ll_s: float = float(Time.get_ticks_usec() - t_ll0) / 1_000_000.0
 		if not bool(l_res.get("ok", false)):
-			s_late._finish_ratings(false)
+			s_late.shutdown()
 			printerr("[Gate5b] ERROR late_perf load (%s/%s): %s" % [late_save_dir, late_save_slot, str(l_res)])
 			return 1
 		var start_yr_late: int = s_late.year
 		for _wl in warmup:
 			var w_r: Dictionary = s_late.observer_step("10x", {"preset": "quiet"}, {})
 			if not bool(w_r.get("ok", false)):
-				s_late._finish_ratings(false)
+				s_late.shutdown()
 				printerr("[Gate5b] ERROR late_perf warmup: %s" % str(w_r))
 				return 1
 		var l_step_samples: Dictionary = {}
@@ -4529,7 +5535,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			var l_us: int = Time.get_ticks_usec() - lts0
 			s_late.ticker.profile_us = null
 			if not bool(lsr.get("ok", false)):
-				s_late._finish_ratings(false)
+				s_late.shutdown()
 				printerr("[Gate5b] ERROR late_perf step %d: %s" % [ls_i, str(lsr)])
 				return 1
 			l_wall_ms.append(float(l_us) / 1000.0)
@@ -4547,7 +5553,7 @@ static func _run_release_smoke(args: PackedStringArray) -> int:
 			l_step_stats[lk3] = _compute_float_stats(l_step_samples[lk3])
 		var l_census: Dictionary = _collect_census(gd_on, s_late.db, s_late.year)
 		var l_end_yr: int = s_late.year
-		s_late._finish_ratings(false)
+		s_late.shutdown()
 		out["perf_late_game_ratings_on"] = {
 			"ok": true,
 			"save_dir": late_save_dir,

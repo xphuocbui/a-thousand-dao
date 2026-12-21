@@ -61,6 +61,71 @@ func _save_shot(filename: String, settle_frames: int = 8) -> void:
 	print("P4_QA_SHOT %s -> %s (%dx%d, err=%d)" % [filename, abs_out, img.get_width(), img.get_height(), int(err)])
 
 
+func _log_occluded_cluster_badges(ms: Control, tag: String) -> void:
+	if ms._map == null:
+		return
+	if ms._map.has_method(&"count_occluded_cluster_badges"):
+		var occ: int = int(ms._map.call(&"count_occluded_cluster_badges"))
+		if occ > 0:
+			printerr("P4_QA_ERR [%s] occluded_cluster_badges=%d > 0" % [tag, occ])
+		print("P4_QA_INFO [%s] occluded_cluster_badges=%d" % [tag, occ])
+	else:
+		print("P4_QA_INFO [%s] occluded_cluster_badges=unimplemented" % tag)
+
+
+func _dump_sect_rgb_by_id(ms: Control, tag: String) -> void:
+	if ms._map == null:
+		return
+	var sect_cols: Dictionary = ms._map.get_sect_realm_colours()
+	var s1_9: Dictionary = {}
+	var keys: Array = sect_cols.keys()
+	keys.sort()
+	for raw_k in keys:
+		var sid: String = str(raw_k)
+		if sid in ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"]:
+			s1_9[sid] = "#" + (sect_cols[raw_k] as Color).to_html(false).to_upper()
+	print("P4_QA_SECT_RGB [%s] s1_9=%s all_count=%d" % [tag, JSON.stringify(s1_9), sect_cols.size()])
+
+
+func _pick_parent_and_master_npc(session: GameSession, loc_svc: Loc) -> Dictionary:
+	var seen: Dictionary = {}
+	var cands: Array[String] = []
+	for q_opts in [
+		{"living_only": false, "sort_by": "memories", "page": 0, "page_size": 80, "loc": loc_svc},
+		{"living_only": true, "preset": "top_titans", "page": 0, "page_size": 40, "loc": loc_svc},
+	]:
+		var res: Dictionary = GameQuery.find_characters(session, q_opts)
+		for raw_r in Array(res.get("rows", [])):
+			if raw_r is Dictionary:
+				var pid: String = str((raw_r as Dictionary).get("id", (raw_r as Dictionary).get("person_id", ""))).strip_edges()
+				if pid != "" and not seen.has(pid):
+					seen[pid] = true
+					cands.append(pid)
+	# Also scan raw people records directly for explicit parent + su_do master tie if needed.
+	var best_pid: String = ""
+	var best_score: int = -1
+	var best_meta: Dictionary = {"pid": "", "parents": 0, "masters": 0, "children": 0, "disciples": 0}
+	for pid in cands:
+		var b2: Dictionary = GameQuery.character_biography_v2(session, pid, {"loc": loc_svc})
+		if not bool(b2.get("found", false)):
+			continue
+		var td: Dictionary = b2.get("lineage_tree", {}) as Dictionary if b2.get("lineage_tree") is Dictionary else {}
+		var blood: Dictionary = td.get("blood", {}) as Dictionary if td.get("blood") is Dictionary else {}
+		var sumon: Dictionary = td.get("su_mon", {}) as Dictionary if td.get("su_mon") is Dictionary else {}
+		var np: int = Array(blood.get("parents", [])).size()
+		var nm: int = Array(sumon.get("masters", [])).size()
+		var nc: int = Array(blood.get("children", [])).size()
+		var nd: int = Array(sumon.get("disciples", [])).size()
+		var sc: int = (1000 if (np > 0 and nm > 0) else 0) + np * 40 + nm * 40 + mini(nc + nd, 6) * 5
+		if sc > best_score:
+			best_score = sc
+			best_pid = pid
+			best_meta = {"pid": pid, "parents": np, "masters": nm, "children": nc, "disciples": nd}
+			if np > 0 and nm > 0 and (nc + nd) > 0:
+				break
+	return best_meta
+
+
 func _audit_legend_labels_and_gp_colors(ms: Control, tag: String, check_gp_unique: bool = false) -> void:
 	var legend_vis: bool = ms._mode_legend != null and is_instance_valid(ms._mode_legend) and ms._mode_legend.is_visible_in_tree()
 	var vis_labels: int = 0
@@ -388,9 +453,28 @@ func _run() -> void:
 		return
 	session.enable_sandbox_mode()
 
+	# Capture Y1201 Opening Flashpoint shot (p4-17) BEFORE advancing 60 seasons!
+	if res_tag == "1080" and locale_code == "en":
+		var grid_fp: ContinentGrid = ContinentGrid.from_continent(gd)
+		session.observer_step("1x", {}, {})
+		session.observer_step("1x", {}, {})
+		session.observer_step("1x", {}, {})
+		session.observer_step("1x", {}, {})
+		var ms_fp: Control = await _mount_map_screen(gd, grid_fp, session, locale_code, vp_size)
+		ms_fp._set_province_mode("live_dramas", true)
+		await _frames(6)
+		var fp_pins: Array = ms_fp._map.get_strategic_lens_pins()
+		var fp_info: Variant = session.call(&"get_opening_flashpoints") if session.has_method(&"get_opening_flashpoints") else {}
+		print("P4_QA_INFO p4-17 year=%d active_lens=%s drama_pins=%d flashpoints=%s" % [
+			session.year, ms_fp._map.get_active_strategic_lens(), fp_pins.size(), JSON.stringify(fp_info)
+		])
+		_log_occluded_cluster_badges(ms_fp, "p4-17")
+		await _save_shot("p4-17-y1201-opening-flashpoint-en-1080p.png")
+		_unmount_map_screen(ms_fp)
+
 	# Advance ~15 years (60 seasons) for 1080p EN/VI (multi-point ledger charts, memories, ambitions, ruins)
 	# and 16 seasons (4 years) for 720p VI.
-	var advance_n: int = 60 if res_tag == "1080" else 16
+	var advance_n: int = 56 if (res_tag == "1080" and locale_code == "en") else (60 if res_tag == "1080" else 16)
 	_seed_world_grand_sim_features(session, advance_n)
 
 	var grid: ContinentGrid = ContinentGrid.from_continent(gd)
@@ -424,6 +508,7 @@ func _run() -> void:
 		print("P4_QA_INFO p4-01 active_lens=%s pins=%d z4_w=%.1f legend_mismatches=%d label_overlaps=%d tracked_rgb=%s" % [
 			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), ms._z4.size.x, p401_leg_mismatch, p401_label_overlaps, str(p401_sect_hex_by_name)
 		])
+		_dump_sect_rgb_by_id(ms, "p4-01-seed%d" % seed_v)
 		_audit_legend_labels_and_gp_colors(ms, "p4-01", true)
 		await _save_shot("p4-01-observer-sect-realms-en-1080p.png")
 
@@ -509,6 +594,7 @@ func _run() -> void:
 		print("P4_QA_INFO p4-03 active_lens=%s pins=%d clusters=%d all_4_ok=%s kinds=%s" % [
 			ms._map.get_active_strategic_lens(), ms._map.get_strategic_lens_pin_count(), tr_clusters, str(tr_all_4_ok), str(tr_counts)
 		])
+		_log_occluded_cluster_badges(ms, "p4-03")
 		_audit_legend_labels_and_gp_colors(ms, "p4-03", false)
 		await _save_shot("p4-03-titans-relics-en-1080p.png")
 
@@ -657,7 +743,22 @@ func _run() -> void:
 			str(rb_btn.text if rb_btn != null else ""),
 		])
 		await _save_shot("p4-11-god-mode-rollback-and-cooldown-en-1080p.png")
-		for raw_cp_clean in all_cps:
+		# Shot 11b: p4-11b-god-mode-after-rollback-en-1080p.png — live post-rollback state + news/echo entry
+		var rb_btn_live: Button = ms._god_drawer.get_rollback_button()
+		var rb_res_11b: Dictionary = ms.session.rollback_last_divine_checkpoint(ms._saves_dir())
+		ms._refresh()
+		ms._sync_observer_chrome()
+		ms._god_drawer.set_checkpoints(ms.session.list_divine_checkpoints())
+		ms._god_drawer.refresh_from_session(ms.session)
+		await _frames(6)
+		print("P4_QA_INFO p4-11b rollback_ok=%s rb_btn_exists=%s hash_matched=%s year=%d" % [
+			str(rb_res_11b.get("ok", false)),
+			str(rb_btn_live != null),
+			str(rb_res_11b.get("hash_matched", false)),
+			ms.session.year,
+		])
+		await _save_shot("p4-11b-god-mode-after-rollback-en-1080p.png")
+		for raw_cp_clean in session.list_divine_checkpoints():
 			if raw_cp_clean is Dictionary:
 				var cslot: String = str((raw_cp_clean as Dictionary).get("slot_name", (raw_cp_clean as Dictionary).get("slot", ""))).strip_edges()
 				if cslot != "":
@@ -821,6 +922,28 @@ func _run() -> void:
 		ms_late._menu.close_menu()
 		await _frames(2)
 
+		# Shot 16: p4-16-lineage-tree-parent-master-en-1080p.png — LineageTreeCanvas on NPC with known parent + master above root
+		var pm_meta: Dictionary = _pick_parent_and_master_npc(ms_late.session, ms_late._loc())
+		var pm_pid: String = str(pm_meta.get("pid", ""))
+		print("P4_QA_INFO p4-16 parent_master_pick=%s" % JSON.stringify(pm_meta))
+		if pm_pid != "":
+			ms_late._open_window("character", pm_pid, "biography", null)
+			await _frames(4)
+			var cw_pm: CharacterWindow = ms_late._win.window("character") as CharacterWindow
+			if cw_pm != null:
+				cw_pm._bio_lineage_expanded = true
+				cw_pm._bio_lineage_user_toggled = true
+				if cw_pm.has_method(&"open_tab"):
+					cw_pm.call(&"open_tab", "biography")
+				await _frames(6)
+				var tree_pm: Control = cw_pm.find_child("LineageTreeInset", true, false) as Control
+				if cw_pm.scroll != null and tree_pm != null:
+					var ty: float = tree_pm.get_global_rect().position.y - cw_pm.body.get_global_rect().position.y
+					cw_pm.scroll.scroll_vertical = maxi(0, int(roundf(ty - 20.0)))
+			await _frames(4)
+			await _save_shot("p4-16-lineage-tree-parent-master-en-1080p.png")
+			ms_late._win.close_panel()
+
 		if session_late != null:
 			_unmount_map_screen(ms_late)
 			session_late.shutdown()
@@ -846,6 +969,7 @@ func _run() -> void:
 			"P4_QA_INFO p4-04 active_lens=%s pins=%d ruins=%d scarred=%d lineages=%d"
 			% [ms._map.get_active_strategic_lens(), lr_pins.size(), ruin_cnt, scarred_cnt, lin_cnt]
 		)
+		_log_occluded_cluster_badges(ms, "p4-04")
 		_audit_legend_labels_and_gp_colors(ms, "p4-04", false)
 		await _save_shot("p4-04-legacy-ruins-vi-1080p.png")
 
@@ -927,6 +1051,7 @@ func _run() -> void:
 			"P4_QA_INFO p4-13 year=%d active_lens=%s pins=%d ruins=%d scarred=%d lineages=%d"
 			% [ms_late_vi.session.year, ms_late_vi._map.get_active_strategic_lens(), lr13_pins.size(), r13_ruin, r13_scar, r13_lin]
 		)
+		_log_occluded_cluster_badges(ms_late_vi, "p4-13")
 		_audit_legend_labels_and_gp_colors(ms_late_vi, "p4-13", false)
 		await _save_shot("p4-13-late-game-y1380-ruins-vi-1080p.png")
 		if session_late_vi != null:
@@ -965,9 +1090,24 @@ func _run() -> void:
 		var win_r: Rect2 = ms._win.get_global_rect()
 		var drw_r: Rect2 = ms._god_drawer.get_global_rect()
 		var vp_rows: int = ms._character_finder_win.get_viewport_visible_row_count() if ms._character_finder_win.has_method(&"get_viewport_visible_row_count") else -1
+		# Hover / open keyboard TooltipLayer on first compact row action button so p4-06 shows live action tooltip.
+		var tip_opened: bool = false
+		var tbl_inset: Control = ms._character_finder_win.find_child("FinderTableInset", true, false) as Control
+		if tbl_inset != null:
+			for nd_b in tbl_inset.find_children("*", "Button", true, false):
+				var ab: Button = nd_b as Button
+				if ab != null and ab.is_visible_in_tree() and not str(ab.name).begins_with("NameBtn_") and ab.has_meta(&"tip"):
+					ab.grab_focus()
+					var ev_tip := InputEventAction.new()
+					ev_tip.action = &"tooltip_open"
+					ev_tip.pressed = true
+					Input.parse_input_event(ev_tip)
+					await _frames(4)
+					tip_opened = true
+					break
 		print(
-			"P4_QA_INFO p4-06 finder_w=%.1f compact=%s drawer_x=%.1f corridor=%.1f viewport_rows=%d"
-			% [win_r.size.x, str(ms._character_finder_win.compact), drw_r.position.x, drw_r.position.x - win_r.end.x, vp_rows]
+			"P4_QA_INFO p4-06 finder_w=%.1f compact=%s drawer_x=%.1f corridor=%.1f viewport_rows=%d tip_opened=%s"
+			% [win_r.size.x, str(ms._character_finder_win.compact), drw_r.position.x, drw_r.position.x - win_r.end.x, vp_rows, str(tip_opened)]
 		)
 		await _save_shot("p4-06-character-finder-compact-vi-720p.png")
 
