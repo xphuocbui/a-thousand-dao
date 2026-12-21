@@ -902,6 +902,8 @@ static func world_headlines(s: Object, opts: Dictionary = {}) -> Dictionary:
 		"max_coda_repeat": 2,
 		"max_core_repeat": 2,
 		"max_bt_repeat": 2,
+		"max_inflect_repeat": 2,
+		"max_open_repeat": 2,
 	}
 	for raw_r in ranked:
 		if items_out.size() >= limit:
@@ -1145,6 +1147,8 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 		"max_coda_repeat": 1,
 		"max_core_repeat": 1,
 		"max_bt_repeat": 1,
+		"max_inflect_repeat": 1,
+		"max_open_repeat": 1,
 	}
 
 	for ev_v in raw_events:
@@ -1220,6 +1224,12 @@ static func biography(s: Object, pid: String, opts: Dictionary = {}) -> Dictiona
 			"divine": is_divine,
 		}
 		enriched_events.append(row)
+
+	# 1b. Pre-Y1200 Spouse Bio Anchor Fallback (Cycle 7 C7-C):
+	# If a character has a `widowed` / `spouse_died` entry referencing a spouse (or `initial_spouse_id`)
+	# with NO earlier marriage entry in the rendered timeline, prepend a crisp localized opening line
+	# so no spouse ever first appears at their death.
+	_prepend_pre_chronicle_spouse_anchors(db, gd, p, pid, enriched_events, is_en)
 
 	# 2. Filter & search (diacritic-insensitive via TextNorm.fold(), plus exact event_id/cause_ref match).
 	var filtered_events: Array = []
@@ -2422,6 +2432,113 @@ static func _person_stub(db: WorldDB, gd: GameData, pid: String, is_en: bool = f
 ## Deduplicates adjacent same-(year, season) `tick_succession` + `sect_succession` rows in a person's
 ## biography timeline (Cycle 3 C3-C): retains the richer `sect_succession` row and suppresses redundant
 ## same-season `tick_succession` or duplicate `sect_succession` stubs unless explicitly targeted by ID.
+static func _prepend_pre_chronicle_spouse_anchors(
+	db: WorldDB, gd: GameData, p: Dictionary, pid: String, enriched_events: Array, is_en: bool
+) -> void:
+	if enriched_events.is_empty():
+		return
+	var married_ids: Dictionary = {}
+	var married_names: Dictionary = {}
+	var anchored_keys: Dictionary = {}
+	var anchors_to_prepend: Array = []
+	var has_seen_any_marriage: bool = false
+	var has_emitted_pre_era_anchor: bool = false
+	var init_sp_id: String = str(p.get("initial_spouse_id", "")).strip_edges()
+
+	for row_v in enriched_events:
+		if not (row_v is Dictionary):
+			continue
+		var row: Dictionary = row_v as Dictionary
+		var rtype: String = str(row.get("type", "")).strip_edges().to_lower()
+		var rppl: Array = Array(row.get("people", []))
+		var r_other_id: String = ""
+		for rp in rppl:
+			var rps: String = str(rp).strip_edges()
+			if rps != "" and rps != pid:
+				r_other_id = rps
+				break
+
+		var is_marriage_row: bool = rtype in ["marriage", "tick_npc_marriage", "dao_lu", "dao_lu_bond"]
+		if not is_marriage_row and rtype in ["coloc_bond", "bond_formed", "tie_formed"]:
+			var rtxt_l: String = str(row.get("text", "")).to_lower()
+			if rtxt_l.contains("dao companion") or rtxt_l.contains("đạo lữ") or rtxt_l.contains("wed ") or rtxt_l.contains("married"):
+				is_marriage_row = true
+		if is_marriage_row:
+			has_seen_any_marriage = true
+			if r_other_id != "":
+				married_ids[r_other_id] = true
+				if db != null:
+					var mrec: Dictionary = db.peek_record("people", r_other_id)
+					var mnm: String = str(mrec.get("name", "")).strip_edges()
+					if mnm != "":
+						married_names[mnm.to_lower()] = true
+			continue
+
+		var is_widow_row: bool = rtype in ["widowed", "spouse_died"]
+		if not is_widow_row:
+			continue
+
+		# Never stamp a synthetic Y1200 pre-era spouse anchor if an earlier marriage already
+		# occurred in the chronicle or a pre-era spouse anchor was already emitted (Cycle 7c).
+		if has_seen_any_marriage or has_emitted_pre_era_anchor:
+			continue
+
+		var sp_id: String = r_other_id
+		if sp_id == "":
+			sp_id = str(p.get("initial_spouse_id", p.get("late_spouse_id", ""))).strip_edges()
+		if init_sp_id != "" and sp_id != "" and sp_id != init_sp_id:
+			continue
+		var sp_name: String = ""
+		if sp_id != "" and db != null:
+			var sprec: Dictionary = db.peek_record("people", sp_id)
+			if not sprec.is_empty():
+				sp_name = str(sprec.get("name", "")).strip_edges()
+		if sp_name == "":
+			sp_name = str(p.get("late_spouse_name", "")).strip_edges()
+		if sp_id == "" and sp_name == "":
+			continue
+		if sp_id != "" and married_ids.has(sp_id):
+			continue
+		if sp_name != "" and married_names.has(sp_name.to_lower()):
+			continue
+		var akey: String = sp_id if sp_id != "" else sp_name.to_lower()
+		if anchored_keys.has(akey):
+			continue
+		anchored_keys[akey] = true
+		has_emitted_pre_era_anchor = true
+		if sp_name == "":
+			sp_name = sp_id
+
+		var anchor_year: int = mini(1200, int(row.get("year", 1200)))
+		var anchor_realm: int = maxi(0, int(row.get("realm_index", 0)))
+		var en_anchor: String = "Began the chronicle wed to Dao companion %s." % sp_name
+		var vi_anchor: String = "Mở đầu truyện ký khi đã kết đạo lữ cùng %s." % sp_name
+		anchors_to_prepend.append({
+			"id": "anchor:spouse:%s:%s" % [pid, sp_id if sp_id != "" else "initial"],
+			"year": anchor_year,
+			"season": 0,
+			"type": "marriage",
+			"text": en_anchor if is_en else vi_anchor,
+			"text_vi": vi_anchor,
+			"text_en": en_anchor,
+			"chapter": "bonds",
+			"chapter_label": _chapter_label("bonds", is_en),
+			"realm_index": anchor_realm,
+			"realm_label": _realm_label(gd, anchor_realm, 0, is_en),
+			"importance_tier": 2,
+			"from_life_ledger": false,
+			"people": [pid, sp_id] if (sp_id != "" and sp_id != pid) else [pid],
+			"places": [],
+			"items": [],
+			"cause_ref": "",
+			"cause_breadcrumb": {},
+			"divine": false,
+		})
+
+	for idx in range(anchors_to_prepend.size() - 1, -1, -1):
+		enriched_events.push_front(anchors_to_prepend[idx])
+
+
 static func _dedupe_adjacent_succession_events(events: Array, exact_event_id: String = "") -> Array:
 	if events.size() <= 1:
 		return events
@@ -2654,7 +2771,7 @@ static func _parse_vi_lineage_prefix_to_parts(
 		if low.begins_with(bp) and trimmed.length() > bp.length():
 			var tail: String = trimmed.substr(bp.length()).strip_edges()
 			if not tail.is_empty():
-				var surname: String = tail.split(" ", false)[0]
+				var surname: String = DaoLineages.extract_surname(tail)
 				var style_i: int = RngUtils.keyed_index("lin_fb:%s:%s" % [pid, tail], 4)
 				return {
 					"founder": tail,
@@ -2670,20 +2787,51 @@ static func _parse_vi_lineage_prefix_to_parts(
 				var style_s: int = RngUtils.keyed_index("lin_fb:%s:%s" % [pid, tail_s], 4)
 				return {
 					"founder": tail_s,
-					"surname": tail_s.split(" ", false)[0],
+					"surname": DaoLineages.extract_surname(tail_s),
 					"kind": "su_mon",
 					"style": style_s,
 				}
-	if low.ends_with(" gia tộc") or low.ends_with(" thế gia") or low.ends_with(" chi tộc"):
-		var parts_w: PackedStringArray = trimmed.split(" ", false)
-		if parts_w.size() >= 3:
-			var sname: String = str(parts_w[0])
-			return {
-				"founder": actor_name if not actor_name.is_empty() else sname,
-				"surname": sname,
-				"kind": resolved_lk,
-				"style": RngUtils.keyed_index("lin_fb:%s:%s" % [pid, sname], 4),
-			}
+	# Handle Vietnamese `su_mon` suffixes ("... Nhất Mạch", "... Đạo Thống", "... Sư Môn", "... Truyền Thừa") (Cycle 7 C7-C).
+	const SUMON_SUFFIX_STYLE := [
+		[" đạo thống", 0],
+		[" sư môn", 1],
+		[" truyền thừa", 2],
+		[" nhất mạch", 3],
+	]
+	for ssp in SUMON_SUFFIX_STYLE:
+		var suf_sm: String = str(ssp[0])
+		if low.ends_with(suf_sm) and trimmed.length() > suf_sm.length():
+			var head_sm: String = trimmed.substr(0, trimmed.length() - suf_sm.length()).strip_edges()
+			if not head_sm.is_empty():
+				return {
+					"founder": head_sm,
+					"surname": DaoLineages.extract_surname(head_sm),
+					"kind": "su_mon",
+					"style": int(ssp[1]),
+				}
+	# Handle Vietnamese `blood` suffixes ("... Huyết Mạch", "... Thị Thế Gia", "... Gia Chi Tộc", "... Thị Tông Tộc", etc.).
+	const BLOOD_SUFFIX_STYLE := [
+		[" thị thế gia", 1],
+		[" gia chi tộc", 2],
+		[" thị tông tộc", 3],
+		[" huyết mạch", 0],
+		[" gia tộc", 0],
+		[" thế gia", 1],
+		[" chi tộc", 2],
+		[" tông tộc", 3],
+	]
+	for bsp in BLOOD_SUFFIX_STYLE:
+		var suf_bl: String = str(bsp[0])
+		if low.ends_with(suf_bl) and trimmed.length() > suf_bl.length():
+			var head_bl: String = trimmed.substr(0, trimmed.length() - suf_bl.length()).strip_edges()
+			if not head_bl.is_empty():
+				var sname: String = DaoLineages.extract_surname(head_bl)
+				return {
+					"founder": actor_name if not actor_name.is_empty() else head_bl,
+					"surname": sname,
+					"kind": "blood",
+					"style": int(bsp[1]),
+				}
 	return {}
 
 
@@ -2703,8 +2851,17 @@ static func _life_ledger_to_prose_descriptor(
 	var slots: Dictionary = {
 		"actor_id": pid,
 		"actor": actor_name,
-		"realm_index": int(entry.get("realm_index", p.get("realm_index", 0))),
 	}
+	# Only pass historical realm when explicitly recorded on the ledger entry (or intrinsic to
+	# Deity Transformation ascension/fall / breakthroughs below); set empty `"realm"` otherwise so
+	# `ProseComposer._enrich_slots_from_db` does NOT inject the character's current Y1400 realm
+	# into older non-breakthrough memories (Cycle 7c).
+	if entry.has("realm_index") and entry.get("realm_index") != null:
+		slots["realm_index"] = int(entry.get("realm_index", 0))
+	elif lkind == "ht_ascended" or lkind == "ht_fallen":
+		slots["realm_index"] = 4
+	else:
+		slots["realm"] = ""
 	if other_id != "":
 		slots["target_id"] = other_id
 	if other_name != "":
@@ -2779,6 +2936,9 @@ static func _life_ledger_to_prose_descriptor(
 				or det_low.begins_with("su_mon|")
 				or det_low.contains("su_mon")
 				or det_low.contains("đạo thống")
+				or det_low.contains("nhất mạch")
+				or det_low.contains("sư môn")
+				or det_low.contains("truyền thừa")
 				or det_low.contains("dao lineage")
 			):
 				resolved_lk = "su_mon"
@@ -2793,13 +2953,27 @@ static func _life_ledger_to_prose_descriptor(
 			if clean_lin_low in ["", "su_mon", "sumon", "blood", "dao", "dao_lineage", "master_disciple", "founded_clan", "found_branch_clan", "lineage_founded"]:
 				slots.erase("title")
 				if not slots.has("lineage_parts"):
-					slots["lineage_parts"] = {"founder": actor_name, "kind": resolved_lk, "style": 0}
+					slots["lineage_parts"] = {
+						"founder": actor_name,
+						"surname": DaoLineages.extract_surname(actor_name),
+						"kind": resolved_lk,
+						"style": 0,
+					}
 			elif not slots.has("lineage_parts") and not vi_lin_synth.is_empty():
 				slots.erase("title")
 				slots.erase("lineage_name")
 				slots["lineage_parts"] = vi_lin_synth
 			elif not slots.has("lineage_parts"):
-				slots["lineage_name"] = clean_lin_name
+				# Synthesize clean `lineage_parts` for BOTH `blood:` and `su_mon:` pruned ledger entries
+				# even when `clean_lin_name` is a bare founder/surname string (Cycle 7 C7-C).
+				slots.erase("title")
+				slots.erase("lineage_name")
+				slots["lineage_parts"] = {
+					"founder": clean_lin_name if not clean_lin_name.is_empty() else actor_name,
+					"surname": DaoLineages.extract_surname(clean_lin_name if not clean_lin_name.is_empty() else actor_name),
+					"kind": resolved_lk,
+					"style": RngUtils.keyed_index("lin_fb:%s:%s:%s" % [pid, resolved_lk, clean_lin_name], 4),
+				}
 			return {"comp_id": "lineage_founded", "slots": slots}
 		"sect_elder", "elder_coup", "usurped_elder", "claim_sect_elder_seat", "claimed_elder_seat":
 			var det_el: String = detail.strip_edges().to_lower()
@@ -2947,10 +3121,26 @@ static func _render_event_display_text(
 	db: WorldDB, ev: Dictionary, opts: Dictionary, locale: String, is_en: bool
 ) -> String:
 	var rendered: String = _render_event_display_text_core(db, ev, opts, locale, is_en)
-	if is_en and rendered != "":
-		return ProseComposer.localize_inline_vi_terms_en(
-			ProseComposer.localize_inline_vi_places_en(localize_inline_vi_realms_en(rendered))
-		)
+	if rendered != "":
+		# Read-time polish for `cast_life_events.json` `scenario.cl_war_03.deep_rescue` (Cycle 7 C7-C):
+		# replaces promise-of-unfulfilled-oath phrasing and aligns VI single-sentence parity with EN.
+		if is_en:
+			if rendered.contains("forging a life-debt ripe for a sworn oath"):
+				rendered = rendered.replace(
+					"forging a life-debt ripe for a sworn oath",
+					"sealing a life-debt neither cultivator would forget"
+				)
+			return ProseComposer.localize_inline_vi_terms_en(
+				ProseComposer.localize_inline_vi_places_en(localize_inline_vi_realms_en(rendered))
+			)
+		else:
+			if rendered.contains(". Không đợi lệnh rút, "):
+				rendered = rendered.replace(". Không đợi lệnh rút, ", " cho tới khi ")
+			if rendered.contains("tạo nên món nợ sinh tử xứng đáng kết nghĩa"):
+				rendered = rendered.replace(
+					"tạo nên món nợ sinh tử xứng đáng kết nghĩa",
+					"khắc ghi ân cứu mạng mà cả hai suốt đời khó quên"
+				)
 	return rendered
 
 
@@ -3021,6 +3211,102 @@ static func _render_event_display_text_core(
 			var war_composed: String = _compose_prose_event_ro(syn_war, db, opts, locale)
 			if war_composed != "":
 				return war_composed
+
+	# Route `tick_duel` through varied literary `ProseComposer` duel prose instead of bare
+	# `"A and B clashed in a duel at C; A prevailed."` stubs (Cycle 7 C7-C).
+	if ev_type == "tick_duel":
+		var refs_td: Dictionary = ev_data.get("refs", {}) as Dictionary if ev_data.get("refs") is Dictionary else {}
+		var ppl_td: Array = Array(ev.get("people", []))
+		var pls_td: Array = Array(ev.get("places", []))
+		var a_raw_td: String = str(tp.get("a", refs_td.get("a", ppl_td[0] if ppl_td.size() >= 1 else ""))).strip_edges()
+		var b_raw_td: String = str(tp.get("b", refs_td.get("b", ppl_td[1] if ppl_td.size() >= 2 else ""))).strip_edges()
+		var w_raw_td: String = str(tp.get("winner", refs_td.get("winner", ev_data.get("winner_id", "")))).strip_edges()
+		var pl_raw_td: String = str(tp.get("place", refs_td.get("place", pls_td[0] if pls_td.size() >= 1 else ""))).strip_edges()
+		var a_nm_td: String = _resolve_person_name_ro(db, a_raw_td, str(tp.get("a_name", "")))
+		var b_nm_td: String = _resolve_person_name_ro(db, b_raw_td, str(tp.get("b_name", "")))
+		var w_nm_td: String = _resolve_person_name_ro(db, w_raw_td, str(tp.get("winner_name", "")))
+		var pl_nm_td: String = _resolve_place_name_ro(db, pl_raw_td, str(tp.get("place_name", "")), is_en)
+		if a_nm_td != "" and b_nm_td != "":
+			var actor_td: String = a_nm_td
+			var target_td: String = b_nm_td
+			var actor_id_td: String = a_raw_td
+			var target_id_td: String = b_raw_td
+			var oc_td: String = "spar"
+			if w_nm_td != "":
+				oc_td = "victory"
+				if w_nm_td == b_nm_td or (w_raw_td != "" and w_raw_td == b_raw_td):
+					actor_td = b_nm_td
+					target_td = a_nm_td
+					actor_id_td = b_raw_td
+					target_id_td = a_raw_td
+			var td_slots: Dictionary = {
+				"actor": actor_td,
+				"target": target_td,
+				"outcome": oc_td,
+			}
+			if actor_id_td != "":
+				td_slots["actor_id"] = actor_id_td
+			if target_id_td != "":
+				td_slots["target_id"] = target_id_td
+			if pl_nm_td != "":
+				td_slots["place"] = pl_nm_td
+			if pl_raw_td != "":
+				td_slots["place_id"] = pl_raw_td
+			var syn_td := {
+				"id": str(ev.get("id", "tick_duel:%s:%s:%d" % [a_raw_td, b_raw_td, int(ev.get("year", 0))])),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": "coloc_duel",
+				"people": ppl_td,
+				"places": pls_td,
+				"items": [],
+				"data": {"prose": {"comp_id": "coloc_duel", "slots": td_slots}},
+			}
+			var td_composed: String = _compose_prose_event_ro(syn_td, db, opts, locale)
+			if td_composed != "":
+				return td_composed
+
+	# Route `artifact_looted` / `artifact_claimed` through varied literary `ProseComposer` prose
+	# instead of bare `"A seized the legendary artifact X from Y."` stubs (Cycle 7 C7-C).
+	if ev_type in ["artifact_looted", "artifact_claimed"]:
+		var raw_it_ac: String = str(tp.get("item", ev_data.get("item_name", ev_data.get("item_id", "")))).strip_edges()
+		var nk_ac: String = str(tp.get("named_key", ev_data.get("named_key", ""))).strip_edges()
+		var opt_loc_ac: Variant = opts.get("loc", null)
+		var prov_ac: Object = _QCommon._active_l10n_provider(opt_loc_ac if opt_loc_ac is Object else null)
+		var it_nm_ac: String = ItemFactory.localize_item_name(raw_it_ac, prov_ac, locale, nk_ac, db)
+		if it_nm_ac == "":
+			it_nm_ac = raw_it_ac
+		var ppl_ac: Array = Array(ev.get("people", []))
+		var act_raw_ac: String = str(tp.get("actor", tp.get("a_name", tp.get("a", ev_data.get("person_name", ppl_ac[0] if ppl_ac.size() >= 1 else ""))))).strip_edges()
+		var frm_raw_ac: String = str(tp.get("from", ev_data.get("from_person_name", ppl_ac[1] if ppl_ac.size() >= 2 else ""))).strip_edges()
+		var act_nm_ac: String = _resolve_person_name_ro(db, act_raw_ac)
+		var frm_nm_ac: String = _resolve_person_name_ro(db, frm_raw_ac)
+		if act_nm_ac != "" and it_nm_ac != "" and (ev_type != "artifact_looted" or frm_nm_ac != ""):
+			var ac_slots: Dictionary = {
+				"actor": act_nm_ac,
+				"item": it_nm_ac,
+				"outcome": "looted" if ev_type == "artifact_looted" else "claimed",
+			}
+			if frm_nm_ac != "":
+				ac_slots["target"] = frm_nm_ac
+			if nk_ac != "":
+				ac_slots["named_key"] = nk_ac
+			var pls_ac: Array = Array(ev.get("places", []))
+			if not pls_ac.is_empty():
+				ac_slots["place_id"] = str(pls_ac[0])
+			var syn_ac := {
+				"id": str(ev.get("id", "%s:%s:%d" % [ev_type, act_nm_ac, int(ev.get("year", 0))])),
+				"year": int(ev.get("year", 0)),
+				"season": int(ev.get("season", 0)),
+				"type": ev_type,
+				"people": ppl_ac,
+				"places": pls_ac,
+				"items": Array(ev.get("items", [])),
+				"data": {"prose": {"comp_id": "artifact_chronicle", "slots": ac_slots}},
+			}
+			var ac_composed: String = _compose_prose_event_ro(syn_ac, db, opts, locale)
+			if ac_composed != "":
+				return ac_composed
 
 	# Route `tick_duel_kill` through varied literary `ProseComposer` lethal duel prose (Cycle 4 C4-C).
 	if ev_type == "tick_duel_kill":
@@ -3707,7 +3993,7 @@ static func _format_tick_breakthrough_text(
 	var r_raw: String = str(eff_tp.get("realm", refs.get("realm", ""))).strip_edges()
 	var fallback_ri: int = int(ev_data.get("realm_index", eff_tp.get("realm_index", refs.get("realm_index", 0))))
 	var r_idx: int = _parse_historical_realm_index(r_raw, fallback_ri)
-	const REALM_EN: PackedStringArray = ["Qi Condensation", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	const REALM_EN: PackedStringArray = ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
 	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
 	var r_lbl: String = REALM_EN[r_idx] if is_en else REALM_VI[r_idx]
 	var pool: Array = _lookup_breakthrough_tier_pool(opts, r_idx, is_en)
@@ -3948,7 +4234,7 @@ static func _format_tick_death_text(
 				r_idx = int(prec.get("realm_index", 0))
 	if pname == "":
 		return ""
-	const REALM_EN: PackedStringArray = ["Qi Condensation", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	const REALM_EN: PackedStringArray = ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
 	const REALM_VI: PackedStringArray = ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
 	var ri: int = clampi(r_idx if r_idx >= 0 else 0, 0, REALM_EN.size() - 1)
 	if is_en:
@@ -5505,7 +5791,7 @@ static func _resolve_names_list(
 
 
 const _EN_REALM_NAMES: PackedStringArray = [
-	"Qi Condensation",
+	"Qi Refining",
 	"Foundation Establishment",
 	"Core Formation",
 	"Nascent Soul",
@@ -5562,14 +5848,14 @@ const _VI_TO_EN_REALM_STAGES := [
 	["Trúc Cơ Trung Kỳ", "Foundation Establishment · Mid"],
 	["Trúc Cơ Sơ kỳ", "Foundation Establishment · Early"],
 	["Trúc Cơ Sơ Kỳ", "Foundation Establishment · Early"],
-	["Luyện Khí Đại viên mãn", "Qi Condensation · Peak"],
-	["Luyện Khí Đại Viên Mãn", "Qi Condensation · Peak"],
-	["Luyện Khí Hậu kỳ", "Qi Condensation · Late"],
-	["Luyện Khí Hậu Kỳ", "Qi Condensation · Late"],
-	["Luyện Khí Trung kỳ", "Qi Condensation · Mid"],
-	["Luyện Khí Trung Kỳ", "Qi Condensation · Mid"],
-	["Luyện Khí Sơ kỳ", "Qi Condensation · Early"],
-	["Luyện Khí Sơ Kỳ", "Qi Condensation · Early"],
+	["Luyện Khí Đại viên mãn", "Qi Refining · Peak"],
+	["Luyện Khí Đại Viên Mãn", "Qi Refining · Peak"],
+	["Luyện Khí Hậu kỳ", "Qi Refining · Late"],
+	["Luyện Khí Hậu Kỳ", "Qi Refining · Late"],
+	["Luyện Khí Trung kỳ", "Qi Refining · Mid"],
+	["Luyện Khí Trung Kỳ", "Qi Refining · Mid"],
+	["Luyện Khí Sơ kỳ", "Qi Refining · Early"],
+	["Luyện Khí Sơ Kỳ", "Qi Refining · Early"],
 ]
 
 const _VI_TO_EN_BARE_REALMS := [
@@ -5579,7 +5865,7 @@ const _VI_TO_EN_BARE_REALMS := [
 	["Kết Đan", "Core Formation"],
 	["Kim Đan", "Core Formation"],
 	["Trúc Cơ", "Foundation Establishment"],
-	["Luyện Khí", "Qi Condensation"],
+	["Luyện Khí", "Qi Refining"],
 ]
 
 
@@ -5592,7 +5878,7 @@ static func localize_realm_string(raw: String, is_en: bool) -> String:
 	var low: String = s.to_lower()
 	match low:
 		"luyen_khi":
-			return "Qi Condensation"
+			return "Qi Refining"
 		"truc_co":
 			return "Foundation Establishment"
 		"ket_dan":

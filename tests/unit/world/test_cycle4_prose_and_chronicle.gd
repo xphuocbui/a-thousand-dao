@@ -947,7 +947,7 @@ func test_c5c_frame_banks_8_9_scene_parity_zero_autumn_and_plural_storm_clouds()
 	assert_eq(str(vb9_p1[1]), "biên lộ", "bank 9 parts[1][1] VI biên lộ")
 
 	# 2. Verify zero seasonal 'autumn mist'/'autumn fog'/'Autumnal'/'sương thu', zero singular 'storm cloud',
-	#    and standardized 'Qi Condensation' (zero 'Qi Refining') across EN prose_composer.json.
+	#    and canonical 'Qi Refining' (zero 'Qi Condensation', Cycle 7 C7-C) across EN prose_composer.json.
 	var en_raw: String = JSON.stringify(en_rec).to_lower()
 	var vi_raw: String = JSON.stringify(vi_rec).to_lower()
 	assert_false(en_raw.contains("autumn mist"), "EN prose_composer must not contain 'autumn mist'")
@@ -956,10 +956,10 @@ func test_c5c_frame_banks_8_9_scene_parity_zero_autumn_and_plural_storm_clouds()
 	assert_false(vi_raw.contains("sương thu"), "VI prose_composer must not contain 'sương thu'")
 	assert_false(en_raw.contains("\"storm cloud\""), "EN prose_composer must not contain singular 'storm cloud'")
 	assert_true(en_raw.contains("\"storm clouds\""), "EN prose_composer must contain plural 'storm clouds'")
-	assert_false(en_raw.contains("qi refining"), "EN prose_composer must standardize to 'Qi Condensation' (zero 'Qi Refining')")
-	assert_eq(str((en_rec["realms"] as Dictionary).get("luyen_khi", "")), "Qi Condensation", "EN luyen_khi realm label is Qi Condensation")
-	assert_eq(QueryChronicle.localize_realm_string("luyen_khi", true), "Qi Condensation", "QueryChronicle standardizes luyen_khi -> Qi Condensation")
-	assert_eq(QueryChronicle.localize_realm_string("Luyện Khí Hậu kỳ", true), "Qi Condensation · Late", "QueryChronicle standardizes Luyện Khí Hậu kỳ -> Qi Condensation · Late")
+	assert_false(en_raw.contains("qi condensation"), "EN prose_composer must unify Realm 0 to canonical 'Qi Refining' (zero 'Qi Condensation')")
+	assert_eq(str((en_rec["realms"] as Dictionary).get("luyen_khi", "")), "Qi Refining", "EN luyen_khi realm label is canonical Qi Refining")
+	assert_eq(QueryChronicle.localize_realm_string("luyen_khi", true), "Qi Refining", "QueryChronicle unifies luyen_khi -> Qi Refining")
+	assert_eq(QueryChronicle.localize_realm_string("Luyện Khí Hậu kỳ", true), "Qi Refining · Late", "QueryChronicle unifies Luyện Khí Hậu kỳ -> Qi Refining · Late")
 
 
 func test_c5c_zero_double_participle_leaving_coda_and_zero_tournament_host_self_repeat() -> void:
@@ -1579,3 +1579,347 @@ func test_c6c_widowed_mourning_bank_and_sect_id_marriage_guard() -> void:
 	var rel_crt: Dictionary = _Soak._audit_biography_relationship_integrity(db, court_bio, "p1116")
 	assert_eq(int(rel_crt["overlapping_marriage_violations"]), 0, "mixed people+sect courtship event produces 0 overlapping_marriage_violations")
 	assert_eq(int(rel_crt["unexplained_remarriage_violations"]), 0, "mixed people+sect courtship event produces 0 unexplained_remarriage_violations")
+
+
+# ---------------------------------------------------------------------------
+# Cycle 7 — Lane C7-C Verification Tests (All 8 Required Fixes)
+# ---------------------------------------------------------------------------
+
+
+func test_c7c_zero_en_semicolon_participle_across_600_composed_events() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var semi_ing_re := RegEx.new()
+	semi_ing_re.compile(";\\s+(?:[a-z]+ly\\s+)?[a-z]+ing\\b")
+
+	var actors := ["Hàn Lập", "Mạc Vũ Hiên", "Tô Hàn Nguyệt", "Lâm Thanh Hư", "Tang Kế Ti", "Hạ Hầu Minh"]
+	var targets := ["Lệ Phi Vũ", "Công Tôn Nga", "Bạch Diệc Phong", "Trần Mặc Vân", "Liễu Thanh Yên", "Kỷ Vân Hạc"]
+	var sects := ["Thiên Xu Tông", "Lạc Hà Tông", "Huyền Minh Tông", "Xích Diễm Môn", "Băng Tâm Cung", "Sương Tùng Các"]
+	var places := ["Thanh Hà Trấn", "Cổ Chiến Trường", "Vân Tiêu Phong", "Ngọc Tuyền Cốc", "Hắc Phong Hạp", "Linh Vụ Sơn"]
+	var cids := [
+		"coloc_duel", "coloc_bond", "coloc_betrayal", "arc_stage", "arc_climax",
+		"milestone_outcome", "memory_entry", "war_declared", "war_ended",
+		"ruin_formed", "great_power_shift", "sect_schism", "sect_shattered",
+		"sect_succession", "lineage_founded", "artifact_chronicle",
+	]
+
+	var semi_ing_hits: int = 0
+	var oxymoron_hits: int = 0
+	var vi_slang_hits: int = 0
+	for i in 600:
+		var cid: String = cids[i % cids.size()]
+		var eid: String = "c7c_600_%04d" % i
+		var sl := {
+			"actor": actors[i % actors.size()],
+			"target": targets[(i + 1) % targets.size()],
+			"sect": sects[i % sects.size()],
+			"other_sect": sects[(i + 2) % sects.size()],
+			"place": places[i % places.size()],
+			"item": "Cửu Tiêu Kiếm",
+			"realm_index": i % 5,
+			"outcome": "upset" if (cid == "coloc_duel" and i % 3 == 0) else ("looted" if cid == "artifact_chronicle" else ("victory" if i % 2 == 0 else "lethal")),
+			"kind": "sect_shattered" if cid == "great_power_shift" else ("border" if cid == "war_declared" else "default"),
+		}
+		var en_m: Dictionary = ProseComposer.compose_debug_indices(loc_en, cid, sl, eid, "en")
+		var vi_m: Dictionary = ProseComposer.compose_debug_indices(loc_vi, cid, sl, eid, "vi")
+		assert_eq(int(en_m.get("echo_try", -1)), int(vi_m.get("echo_try", -2)), "C7-C EN/VI echo_try parity on %s" % eid)
+		var en_s: String = str(en_m.get("text", ""))
+		var vi_s: String = str(vi_m.get("text", ""))
+		if semi_ing_re.search(en_s.to_lower()) != null or _Soak._has_en_semicolon_participle(en_s):
+			semi_ing_hits += 1
+		if en_s.to_lower().contains("steady gallery lamps flickered"):
+			oxymoron_hits += 1
+		if _Soak._has_vi_slang_leak(vi_s):
+			vi_slang_hits += 1
+
+	assert_eq(semi_ing_hits, 0, "C7-C MUST produce 0 '; ...ing' grammar errors across 600 composed EN events (got %d)" % semi_ing_hits)
+	assert_eq(oxymoron_hits, 0, "C7-C MUST produce 0 'Steady gallery lamps flickered' oxymorons")
+	assert_eq(vi_slang_hits, 0, "C7-C MUST produce 0 VI slang ('lật kèo'/'khai hỏa') hits across 600 VI events")
+
+	# Direct check on raw VI JSON bank for zero slang & zero oxymoron in EN JSON.
+	var en_raw: String = JSON.stringify(loc_en.load_overlay_document("prose_composer", "en")["records"]).to_lower()
+	var vi_raw: String = JSON.stringify(loc_vi.load_overlay_document("prose_composer", "vi")["records"]).to_lower()
+	assert_false(vi_raw.contains("lật kèo"), "vi/prose_composer.json has zero 'lật kèo'")
+	assert_false(vi_raw.contains("khai hỏa"), "vi/prose_composer.json has zero 'khai hỏa'")
+	assert_false(en_raw.contains("broken shields and cold silence"), "en/prose_composer.json rewrote passive 'broken shields' lethal duel")
+
+
+func test_c7c_zero_nhat_mach_leaks_and_house_of_surname_unification() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. Inline EN localization converts Nhất Mạch, Huyết Mạch, Sư Môn cleanly.
+	assert_eq(
+		ProseComposer.localize_inline_vi_terms_en("Tang Kế Ti founded Tang Kế Ti Nhất Mạch at Thanh Hà Trấn."),
+		"Tang Kế Ti founded Tang Kế Ti Dao Lineage at Thanh Hà Trấn.",
+		"localize_inline_vi_terms_en converts 'Nhất Mạch' -> 'Dao Lineage'"
+	)
+	assert_eq(
+		ProseComposer.localize_inline_vi_terms_en("Hạ Hầu Minh established Hạ Hầu Huyết Mạch and Lâm Sư Môn."),
+		"Hạ Hầu Minh established Hạ Hầu Bloodline and Lâm Dao School.",
+		"localize_inline_vi_terms_en converts 'Huyết Mạch' -> 'Bloodline' and 'Sư Môn' -> 'Dao School'"
+	)
+
+	# 2. `lineage_blood_formats` uses {surname} (including compound surnames like Hạ Hầu!).
+	var bl_tang := {"actor": "Tang Kế Ti", "kind": "blood", "lineage_parts": {"founder": "Tang Kế Ti", "kind": "blood", "style": 0}}
+	var bl_hahau := {"actor": "Hạ Hầu Minh", "kind": "blood", "lineage_parts": {"founder": "Hạ Hầu Minh", "kind": "blood", "style": 0}}
+	var en_tang: String = ProseComposer.compose_for_locale(loc_en, "lineage_founded", bl_tang, "c7_bl_tang", "en")
+	var vi_tang: String = ProseComposer.compose_for_locale(loc_vi, "lineage_founded", bl_tang, "c7_bl_tang", "vi")
+	var en_hh: String = ProseComposer.compose_for_locale(loc_en, "lineage_founded", bl_hahau, "c7_bl_hh", "en")
+	var vi_hh: String = ProseComposer.compose_for_locale(loc_vi, "lineage_founded", bl_hahau, "c7_bl_hh", "vi")
+	assert_true(en_tang.contains("House of Tang"), "EN blood house uses surname 'House of Tang': %s" % en_tang)
+	assert_false(en_tang.contains("House of Tang Kế Ti"), "EN blood house must not use full personal name: %s" % en_tang)
+	assert_true(vi_tang.contains("Gia Tộc Tang"), "VI blood house uses surname 'Gia Tộc Tang': %s" % vi_tang)
+	assert_true(en_hh.contains("House of Hạ Hầu"), "EN blood house preserves compound surname 'House of Hạ Hầu': %s" % en_hh)
+	assert_true(vi_hh.contains("Gia Tộc Hạ Hầu"), "VI blood house preserves compound surname 'Gia Tộc Hạ Hầu': %s" % vi_hh)
+
+	# 3. Pruned `life_ledger` `su_mon:` and `blood:` entries NEVER leak 'Nhất Mạch' / 'Huyết Mạch' in EN!
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1390
+	s.season = 1
+	s.db.put("places", {"id": "l_1", "name": "Thanh Hà Trấn"})
+	s.db.put("people", {
+		"id": "p_tang",
+		"name": "Tang Kế Ti",
+		"alive": true,
+		"realm_index": 3,
+		"stage": 1,
+		"life_ledger": [
+			{"y": 1350, "sn": 0, "kind": "lineage_founded", "detail": "su_mon:Tang Kế Ti Nhất Mạch", "place_id": "l_1"},
+			{"y": 1358, "sn": 2, "kind": "lineage_founded", "detail": "blood:Tang Kế Ti Huyết Mạch", "place_id": "l_1"},
+			{"y": 1364, "sn": 1, "kind": "lineage_founded", "detail": "Tang Kế Ti Sư Môn", "place_id": "l_1"},
+		],
+	})
+	var bio_en: Dictionary = QueryChronicle.biography(s, "p_tang", {"loc": loc_en, "locale": "en", "page_size": 50})
+	assert_eq(Array(bio_en.get("events", [])).size(), 3, "all 3 pruned lineage entries surfaced")
+	for raw_e in Array(bio_en.get("events", [])):
+		var txt: String = str((raw_e as Dictionary).get("text", ""))
+		assert_false(txt.to_lower().contains("nhất mạch"), "EN pruned ledger has zero 'Nhất Mạch': %s" % txt)
+		assert_false(txt.to_lower().contains("huyết mạch"), "EN pruned ledger has zero 'Huyết Mạch': %s" % txt)
+		assert_false(txt.to_lower().contains("sư môn"), "EN pruned ledger has zero 'Sư Môn': %s" % txt)
+		assert_false(_Soak._has_vi_diacritic_leak_in_en(txt, ["Tang Kế Ti", "Tang", "Thanh Hà Trấn"]), "EN pruned lineage passes strict soak leak scan: %s" % txt)
+
+	# 4. Soak scanner catches raw Nhất Mạch / Huyết Mạch / Sư Môn leaks in EN!
+	assert_true(_Soak._has_vi_diacritic_leak_in_en("Tang Kế Ti founded Tang Kế Ti Nhất Mạch.", ["Tang Kế Ti"]), "soak scanner flags 'Nhất Mạch'")
+	assert_true(_Soak._has_vi_diacritic_leak_in_en("Hạ Hầu Minh founded Hạ Hầu Huyết Mạch.", ["Hạ Hầu Minh"]), "soak scanner flags 'Huyết Mạch'")
+	assert_true(_Soak._has_vi_diacritic_leak_in_en("Lâm Thanh Hư founded Lâm Sư Môn.", ["Lâm Thanh Hư"]), "soak scanner flags 'Sư Môn'")
+
+
+func test_c7c_event_fitted_codas_openers_inflections_and_widened_echo_guard() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+
+	# 1. Shattered-sect `great_power_shift(kind="sect_shattered")` MUST route to somber mood (never "within the sect" politics!).
+	for i in 40:
+		var m_sh: Dictionary = ProseComposer.compose_debug_indices(
+			loc_en, "great_power_shift", {"sect": "Huyền Minh Tông", "kind": "sect_shattered"}, "c7_shat_%02d" % i, "en"
+		)
+		var m_sh_vi: Dictionary = ProseComposer.compose_debug_indices(
+			loc_vi, "great_power_shift", {"sect": "Huyền Minh Tông", "kind": "sect_shattered"}, "c7_shat_%02d" % i, "vi"
+		)
+		assert_eq(str(m_sh.get("mood_cat", "")), "somber", "great_power_shift(sect_shattered) gets somber mood")
+		assert_eq(int(m_sh.get("echo_try", -1)), int(m_sh_vi.get("echo_try", -2)), "shattered-sect EN/VI echo_try parity")
+		assert_false(str(m_sh.get("text", "")).to_lower().contains("within the sect"), "shattered sect never gets 'within the sect' political coda: %s" % str(m_sh.get("text", "")))
+
+	# 2. Seclusion codas NEVER pull general social-encounter codas ("brief encounter").
+	for i in 60:
+		var en_sec: String = ProseComposer.compose_for_locale(
+			loc_en, "milestone_outcome",
+			{"actor": "Tô Hàn Nguyệt", "kind": "seclusion_trial", "outcome": "seclusion_insight"},
+			"c7_secl_%02d" % i, "en"
+		)
+		assert_false(en_sec.to_lower().contains("brief encounter"), "seclusion never gets 'brief encounter' coda: %s" % en_sec)
+
+	# 3. Violent clashes NEVER get "During a brief lull" calm openers.
+	for i in 60:
+		var en_war: String = ProseComposer.compose_for_locale(
+			loc_en, "war_declared", {"sect": "Thiên Xu Tông", "other_sect": "Lạc Hà Tông", "kind": "border"}, "c7_v_war_%02d" % i, "en"
+		)
+		assert_false(en_war.to_lower().contains("brief lull"), "war_declared never gets 'brief lull' opener: %s" % en_war)
+
+	# 4. Alchemy concoctions NEVER get talisman-ink openers.
+	for i in 60:
+		var en_alc: String = ProseComposer.compose_for_locale(
+			loc_en, "milestone_outcome",
+			{"actor": "Hàn Lập", "kind": "alchemy_grand_concoction", "outcome": "grand_concoction"},
+			"c7_alc_%02d" % i, "en"
+		)
+		assert_false(en_alc.to_lower().contains("talisman paper"), "alchemy never gets talisman-ink opener: %s" % en_alc)
+
+	# 5. Mourning (`widowed`), wedding (`dao_lu`), and natural handover (`sect_succession`) suppress
+	#    realm-pressure, cold martial ("without wasting a single motion"), and wrong-subject "leaving behind kin".
+	for i in 40:
+		var en_wid: String = ProseComposer.compose_for_locale(
+			loc_en, "memory_entry",
+			{"actor": "Tang Kế Ti", "target": "Liễu Thanh Yên", "mem_kind": "widowed", "realm_index": 2},
+			"c7_wid_%02d" % i, "en"
+		)
+		assert_false(en_wid.to_lower().contains("radiating the condensed pressure"), "widowed never gets realm-pressure inflection: %s" % en_wid)
+		assert_false(en_wid.to_lower().contains("without wasting a single motion"), "widowed never gets cold martial inflection: %s" % en_wid)
+		assert_false(en_wid.to_lower().contains("leaving behind kin"), "widowed never gets wrong-subject 'leaving behind kin': %s" % en_wid)
+
+		var en_wed: String = ProseComposer.compose_for_locale(
+			loc_en, "coloc_bond",
+			{"actor": "Hàn Lập", "target": "Nam Cung Uyển", "outcome": "dao_lu", "tie_kind": "dao_lu", "realm_index": 2},
+			"c7_wed_%02d" % i, "en"
+		)
+		assert_false(en_wed.to_lower().contains("radiating the condensed pressure"), "wedding never gets realm-pressure inflection: %s" % en_wed)
+		assert_false(en_wed.to_lower().contains("without wasting a single motion"), "wedding never gets cold martial inflection: %s" % en_wed)
+
+		var en_hand: String = ProseComposer.compose_for_locale(
+			loc_en, "sect_succession",
+			{"actor": "Hàn Lập", "sect": "Thiên Xu Tông", "kind": "natural", "realm_index": 2},
+			"c7_hand_%02d" % i, "en"
+		)
+		assert_false(en_hand.to_lower().contains("without wasting a single motion"), "sect handover never gets 'without wasting a single motion': %s" % en_hand)
+
+	# 6. Betrayer paths NEVER render "vowing to repay the injury".
+	for i in 40:
+		var en_gr: String = ProseComposer.compose_for_locale(
+			loc_en, "coloc_betrayal", {"actor": "Lâm Mặc", "target": "Tô Thanh", "outcome": "grudge"}, "c7_gr_%02d" % i, "en"
+		)
+		assert_false(en_gr.to_lower().contains("vowing to repay the injury"), "betrayal grudge never renders 'vowing to repay the injury': %s" % en_gr)
+
+	# 7. Widened `has_word_echo` catches `crags ... crags` at distance 4 and 6, plus explicit stem collision pairs!
+	assert_true(ProseComposer.has_word_echo("Over crane-perched crags shadowed by tall crags."), "catches crags...crags at distance 4")
+	assert_true(ProseComposer.has_word_echo("Ancient crags rose quietly above the northern crags."), "catches crags...crags at distance 6")
+	assert_true(ProseComposer.has_word_echo("A solitary cultivator sought deep solitude."), "catches solitary/solitude stem collision")
+	assert_true(ProseComposer.has_word_echo("Silent halls sank into cold silence."), "catches silent/silence stem collision")
+	assert_true(ProseComposer.has_word_echo("Quiet footsteps moved quietly past."), "catches quiet/quietly stem collision")
+	assert_true(ProseComposer.has_word_echo("Mist gathered over misty valleys."), "catches mist/misty stem collision")
+	assert_true(ProseComposer.has_word_echo("The ridge stretched along ridged peaks."), "catches ridge/ridged stem collision")
+
+
+func test_c7c_canonical_qi_refining_upgraded_duel_artifact_and_pre_y1200_spouse_anchor() -> void:
+	var loc_en := _loc_en()
+	var loc_vi := _loc_vi()
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	track_session(s)
+	s.db = WorldDB.new()
+	s.year = 1390
+	s.season = 2
+	s.db.put("places", {"id": "l_1", "name": "Thanh Hà Trấn"})
+	s.db.put("people", {"id": "p_a", "name": "Hàn Lập", "alive": true, "realm_index": 0, "stage": 1, "location_id": "l_1"})
+	s.db.put("people", {"id": "p_b", "name": "Lệ Phi Vũ", "alive": true, "realm_index": 2, "stage": 0, "location_id": "l_1"})
+	s.db.put("people", {
+		"id": "p_widower",
+		"name": "Tang Kế Ti",
+		"alive": true,
+		"realm_index": 3,
+		"stage": 1,
+		"initial_spouse_id": "p_late_sp",
+		"life_ledger": [
+			{"y": 1248, "sn": 2, "kind": "widowed", "other_id": "p_late_sp", "other_name": "Liễu Thanh Yên", "place_id": "l_1"},
+		],
+	})
+	s.db.put("people", {"id": "p_late_sp", "name": "Liễu Thanh Yên", "alive": false, "death_year": 1248, "realm_index": 2})
+
+	# 1. Canonical EN Realm-0 is "Qi Refining" everywhere in QueryChronicle & ProseComposer.
+	assert_eq(QueryChronicle.format_realm_label(gd, 0, 1, true), "Qi Refining · Mid", "format_realm_label uses canonical Qi Refining")
+	var ev_bt0 := {"id": "e_c7_bt0", "year": 1350, "season": 0, "type": "tick_breakthrough", "people": ["p_a"], "data": {"a": "p_a", "realm_index": 0}}
+	var bt0_en: String = QueryChronicle._render_event_display_text(s.db, ev_bt0, {"loc": loc_en, "locale": "en"}, "en", true)
+	assert_true(bt0_en.contains("Qi Refining") and not bt0_en.contains("Qi Condensation"), "Realm-0 breakthrough uses Qi Refining: %s" % bt0_en)
+
+	# 2. Upgraded `tick_duel` and `artifact_looted` produce varied literary chronicle prose (no bare stubs!).
+	var td_seen := {}
+	var al_seen := {}
+	for i in 5:
+		var ev_td := {
+			"id": "e_c7_duel_%d" % i,
+			"year": 1360 + i,
+			"season": i % 4,
+			"type": "tick_duel",
+			"people": ["p_a", "p_b"],
+			"places": ["l_1"],
+			"data": {"refs": {"a": "p_a", "b": "p_b", "winner": "p_a", "place": "l_1"}},
+		}
+		var td_en: String = QueryChronicle._render_event_display_text(s.db, ev_td, {"loc": loc_en, "locale": "en"}, "en", true)
+		assert_false(td_en.contains("clashed in a duel"), "tick_duel upgraded past bare stub: %s" % td_en)
+		assert_true(td_en.contains("Hàn Lập") and td_en.contains("Lệ Phi Vũ"), "tick_duel names both combatants: %s" % td_en)
+		td_seen[td_en] = true
+
+		var ev_al := {
+			"id": "e_c7_art_%d" % i,
+			"year": 1370 + i,
+			"season": i % 4,
+			"type": "artifact_looted",
+			"people": ["p_a", "p_b"],
+			"places": ["l_1"],
+			"data": {"text_params": {"actor": "Hàn Lập", "from": "Lệ Phi Vũ", "item": "Cửu Tiêu Kiếm"}},
+		}
+		var al_en: String = QueryChronicle._render_event_display_text(s.db, ev_al, {"loc": loc_en, "locale": "en"}, "en", true)
+		var al_vi: String = QueryChronicle._render_event_display_text(s.db, ev_al, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+		assert_false(al_en.contains("seized the legendary artifact"), "artifact_looted upgraded past bare stub: %s" % al_en)
+		assert_true(al_en.contains("Hàn Lập") and al_en.contains("Lệ Phi Vũ"), "artifact_looted EN names both actors: %s" % al_en)
+		assert_true(al_vi.contains("Hàn Lập") and al_vi.contains("Lệ Phi Vũ"), "artifact_looted VI names both actors: %s" % al_vi)
+		al_seen[al_en] = true
+	assert_true(td_seen.size() >= 4, "5 tick_duel events produce varied literary EN prose (got %d)" % td_seen.size())
+	assert_true(al_seen.size() >= 4, "5 artifact_looted events produce varied literary EN prose (got %d)" % al_seen.size())
+
+	# 3. Pre-Y1200 Spouse Bio Anchor Fallback: widowed without prior marriage prepends opening anchor!
+	var bio_wid_en: Dictionary = QueryChronicle.biography(s, "p_widower", {"loc": loc_en, "locale": "en", "page_size": 20})
+	var bio_wid_vi: Dictionary = QueryChronicle.biography(s, "p_widower", {"loc": loc_vi, "locale": "vi", "page_size": 20})
+	var evs_w_en: Array = Array(bio_wid_en.get("events", []))
+	var evs_w_vi: Array = Array(bio_wid_vi.get("events", []))
+	assert_eq(evs_w_en.size(), 2, "pre-Y1200 spouse anchor prepended before widowed entry")
+	assert_eq(str((evs_w_en[0] as Dictionary).get("text", "")), "Began the chronicle wed to Dao companion Liễu Thanh Yên.", "EN pre-Y1200 spouse anchor text")
+	assert_eq(str((evs_w_vi[0] as Dictionary).get("text", "")), "Mở đầu truyện ký khi đã kết đạo lữ cùng Liễu Thanh Yên.", "VI pre-Y1200 spouse anchor text")
+	assert_eq(str((evs_w_en[1] as Dictionary).get("type", "")), "widowed", "widowed entry follows the pre-Y1200 spouse anchor")
+	var rel_wid: Dictionary = _Soak._audit_biography_relationship_integrity(s.db, bio_wid_en, "p_widower")
+	assert_eq(int(rel_wid["overlapping_marriage_violations"]), 0, "anchored widowed bio has 0 overlapping_marriage_violations")
+	assert_eq(int(rel_wid["duplicate_same_spouse_marriages"]), 0, "anchored widowed bio has 0 duplicate_same_spouse_marriages")
+
+	# 4. Read-time polish for `scenario.cl_war_03.deep_rescue` replaces unfulfilled-oath wording & aligns VI!
+	var ev_dr := {
+		"id": "e_c7_dr",
+		"year": 1380,
+		"season": 1,
+		"type": "cast_life",
+		"text": "Lệ Phi Vũ bị vòng vây địch cắt đứt đường lui gần Thanh Hà Trấn. Không đợi lệnh rút, Hàn Lập một mình xuyên phá ba lớp tuần tiễu đưa Lệ Phi Vũ trở về đại doanh bình an, tạo nên món nợ sinh tử xứng đáng kết nghĩa.",
+		"data": {
+			"text_en": "Cut off behind enemy lines near Thanh Hà Trấn, Lệ Phi Vũ faced capture until Hàn Lập carved through three patrol rings alone to bring Lệ Phi Vũ back alive, forging a life-debt ripe for a sworn oath.",
+		},
+	}
+	var dr_en: String = QueryChronicle._render_event_display_text(s.db, ev_dr, {"loc": loc_en, "locale": "en"}, "en", true)
+	var dr_vi: String = QueryChronicle._render_event_display_text(s.db, ev_dr, {"loc": loc_vi, "locale": "vi"}, "vi", false)
+	assert_true(dr_en.contains("sealing a life-debt neither cultivator would forget"), "EN deep_rescue replaces ripe-for-oath wording: %s" % dr_en)
+	assert_false(dr_vi.contains("Không đợi lệnh rút"), "VI deep_rescue aligns single-sentence parity with EN: %s" % dr_vi)
+
+	# 5. Soak strict lint helpers catch '; ...ing' and VI slang accurately!
+	assert_true(_Soak._has_en_semicolon_participle("Hàn Lập prevailed; drawing measured appraisals."), "soak lint detects '; drawing'")
+	assert_false(_Soak._has_en_semicolon_participle("Hàn Lập prevailed, drawing measured appraisals."), "soak lint passes ', drawing'")
+	assert_true(_Soak._has_vi_slang_leak("Màn lật kèo ngoạn mục."), "soak lint detects VI slang 'lật kèo'")
+	assert_true(_Soak._has_vi_slang_leak("Hai tông khai hỏa chiến sự."), "soak lint detects VI slang 'khai hỏa'")
+	assert_false(_Soak._has_vi_slang_leak("Đại Luyện Đan Lô khai hỏa thành công."), "soak lint exempts classical alchemy furnace 'khai hỏa'")
+	assert_false(_Soak._has_vi_slang_leak("Hai tông khơi màn giao tranh."), "soak lint passes authentic Hán-Việt phrasing")
+
+	# 6. Cycle 7c: Remarriage widowed row after an earlier marriage MUST NOT stamp a synthetic Y1200 anchor!
+	s.db.put("people", {"id": "p_sp1", "name": "Cố Thê Nhất", "alive": false, "death_year": 1287, "realm_index": 2})
+	s.db.put("people", {"id": "p_sp2", "name": "Kỷ Tùng Lâm", "alive": false, "death_year": 1392, "realm_index": 3})
+	s.db.put("people", {
+		"id": "p_remar", "name": "Nghê Khô Tuyền", "alive": true, "realm_index": 4, "stage": 0,
+		"sect_id": "s1", "location_id": "l1", "born_year": 1190,
+		"life_ledger": [
+			{"y": 1246, "sn": 0, "kind": "marriage", "other_id": "p_sp1", "other_name": "Cố Thê Nhất", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "e_rm1"},
+			{"y": 1287, "sn": 1, "kind": "widowed", "other_id": "p_sp1", "other_name": "Cố Thê Nhất", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "widowed:p_sp1:1287:1"},
+			{"y": 1315, "sn": 2, "kind": "sworn_bond", "other_id": "p_sp2", "other_name": "Kỷ Tùng Lâm", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "e164038"},
+			{"y": 1392, "sn": 2, "kind": "widowed", "other_id": "p_sp2", "other_name": "Kỷ Tùng Lâm", "place_id": "l1", "sect_id": "s1", "item_name": "", "detail": "", "ev_id": "widowed:p_sp2:1392:2"},
+		],
+	})
+	var bio_rm_en: Dictionary = QueryChronicle.biography(s, "p_remar", {"loc": loc_en, "locale": "en", "page_size": 20})
+	var evs_rm: Array = Array(bio_rm_en.get("events", []))
+	for rev in evs_rm:
+		assert_false(str((rev as Dictionary).get("id", "")).begins_with("anchor:spouse:"), "remarriage widowed MUST NOT prepend Y1200 anchor: %s" % str(rev))
+		if str((rev as Dictionary).get("type", "")) == "sworn_bond":
+			assert_false(str((rev as Dictionary).get("text", "")).contains("Deity Transformation"), "Y1315 sworn_bond MUST NOT leak current Y1400 Deity Transformation realm: %s" % str((rev as Dictionary).get("text", "")))
+	var rel_rm: Dictionary = _Soak._audit_biography_relationship_integrity(s.db, bio_rm_en, "p_remar")
+	assert_eq(int(rel_rm["overlapping_marriage_violations"]), 0, "remarriage bio has 0 overlapping_marriage_violations")
+	assert_eq(int(rel_rm["unexplained_remarriage_violations"]), 0, "remarriage bio has 0 unexplained_remarriage_violations")

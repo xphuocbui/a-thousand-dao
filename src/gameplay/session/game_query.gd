@@ -15653,7 +15653,7 @@ static func preview_duel_odds(s: GameSession, a_id: String, b_id: String) -> Dic
 		var fb_fav: String = (
 			"{fav} holds the advantage, though {dog} retains a real upset chance in a lethal duel."
 			if is_en
-			else "{fav} chiếm ưu thế, nhưng {dog} vẫn còn cơ hội lật kèo trong sinh tử chiến."
+			else "{fav} chiếm ưu thế, nhưng {dog} vẫn còn cơ hội lật ngược thế trận trong sinh tử chiến."
 		)
 		lethal_risk_note = _l10n_t(
 			provider, lethal_risk_key, fb_fav, {"fav": fav_name, "dog": dog_name, "a": name_a, "b": name_b}

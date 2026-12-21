@@ -16,7 +16,7 @@
       "unknown_companion": "a fellow cultivator"
     },
     "realms": {
-      "luyen_khi": "Qi Condensation",
+      "luyen_khi": "Qi Refining",
       "truc_co": "Foundation Establishment",
       "ket_dan": "Core Formation",
       "nguyen_anh": "Nascent Soul",
@@ -257,14 +257,26 @@
         "At the hour when mountain ferries pushed from shore",
         "As distant drums signaled the changing of the watch",
         "Before evening mist veiled the outer stone steps",
-        "After the last caravan cleared the eastern tollgate"
+        "After the last caravan cleared the eastern tollgate",
+        "Just as river mist lifted off the willow banks",
+        "Before the third watch drum echoed across the outer walls",
+        "After a season of guarded exchanges among regional halls",
+        "When upland bells carried cleanly over the quiet gorge",
+        "Through the pale hush preceding a change in weather",
+        "Following an unexpected dispatch sealed in cinnabar wax",
+        "While roadside inns still murmured over recent portents",
+        "Soon after the valley shrines finished morning offerings",
+        "At the turning point of an otherwise unremarkable month",
+        "With pine-scented drafts sweeping across the high veranda",
+        "As pale clouds drifted past the ancient boundary cairns",
+        "Shortly before dusk lanterns were raised along the gatehouse"
       ],
       "martial": [
         "Beneath a gathering squall of sword intent",
         "Where cold dew clung to iron boundary pillars",
         "Before blood dried on the mountain road",
         "When war drums boomed across the borderlands",
-        "With killing intent sharp enough to chill the air",
+        "Amid killing intent sharp enough to chill the air",
         "As steel rang against warded stone",
         "Under a clouded sky heavy with storm qi",
         "Before rival seconds could call a halt",
@@ -274,7 +286,7 @@
         "Along a wind-scoured ridge steeped in old grudges",
         "After a curt exchange of icy challenges",
         "Before the dust of earlier skirmishes could settle",
-        "With talismans flaring along the clearing's rim",
+        "Amid flaring talismans along the clearing's rim",
         "Out of a tense standoff that neither side would yield",
         "Through swirling dust kicked up by battle arrays",
         "Across iron-bound flagstones cracked by sword-qi",
@@ -319,7 +331,11 @@
         "As blue flame steadied at the heart of the cauldron",
         "Following months of painstaking trial and refinement",
         "As pale sparks danced across the crucible",
-        "When ink, talisman paper, and Spirit Qi aligned as one"
+        "When ink, talisman paper, and Spirit Qi aligned as one",
+        "As fragrant medicinal vapor curled beneath the pill chamber's eaves",
+        "After tending a tempered alchemy flame through seven quiet watches",
+        "When spiritual herbs yielded their purest essence inside the sealed cauldron",
+        "Under the clear resonance of a newly balanced refinement array"
       ],
       "sect": [
         "Inside the grand council hall before the assembled elders",
@@ -392,9 +408,9 @@
         "Where ravens circle shattered mountain gates",
         "Over a valley marked forever by catastrophe",
         "Beneath fractured ward-stones humming with residual qi",
-        "Through ash-gray slopes where no grass yet returns",
+        "Amid ash-gray slopes where no grass yet returns",
         "Where the fall of the mighty left an indelible scar",
-        "Between cracked arches leaning over silent wells",
+        "Amid cracked arches leaning over silent wells",
         "Across scorched terraces where spirit weeds now creep",
         "Around toppled guardian statues split by ancient blows",
         "Inside hollowed scripture towers open to the rain",
@@ -587,7 +603,15 @@
         "answering the moment without a trace of hesitation",
         "reading the subtle pulse of provincial politics",
         "choosing timing with disciplined patience",
-        "standing firm while lesser factions wavered"
+        "standing firm while lesser factions wavered",
+        "consulting long experience before settling on a course",
+        "reading the quiet undercurrents behind open declarations",
+        "balancing ambition against the lessons of earlier seasons",
+        "moving neither too early nor a breath too late",
+        "recognizing when hesitation costs more than resolve",
+        "looking past surface clamor to the deeper stakes",
+        "steering cleanly through competing pressures",
+        "honoring hard-won discernment over passing impulse"
       ]
     },
     "inflections_trait": {
@@ -697,7 +721,13 @@
         "favoring tangible results over empty rhetoric",
         "discarding sentiment where cool utility prevailed",
         "choosing the straightest path to practical gain",
-        "judging every option by its real-world yield"
+        "judging every option by its real-world yield",
+        "weighing every step against concrete advantage",
+        "setting aside hollow pride in favor of clear results",
+        "reading the shifting balance with unsentimental clarity",
+        "measuring cost and consequence before committing a single stone",
+        "treating rhetoric as noise beside verifiable leverage",
+        "anchoring each choice in sober calculation"
       ],
       "stubborn": [
         "refusing to yield an inch once decided",
@@ -731,7 +761,15 @@
         "backed by years of tempered discipline",
         "carrying the poise of a seasoned cultivator",
         "holding fast to hard-won clarity",
-        "without wasting a single motion"
+        "without wasting a single motion",
+        "with unhurried clarity of purpose",
+        "holding a disciplined line from start to finish",
+        "matching quiet poise to decisive action",
+        "drawing on habits forged over long years",
+        "keeping emotion firmly beneath measured restraint",
+        "moving with the calm assurance of hard experience",
+        "anchoring every gesture in quiet self-command",
+        "preserving dignity even as stakes climbed higher"
       ],
       "guarded_default": [
         "keeping a wary eye on every shifting omen",
@@ -741,15 +779,21 @@
         "staying true to a solitary, unhurried path",
         "trusting patience rather than passing acclaim",
         "acting only after measuring every hidden risk",
-        "preserving composure far from worldly clamor"
+        "preserving composure far from worldly clamor",
+        "keeping counsel close until the path proved sound",
+        "letting quiet endurance speak louder than proclamation",
+        "stepping lightly where louder rivals courted scrutiny",
+        "guarding hard-earned peace behind understated courtesy",
+        "observing twice before committing once",
+        "favoring quiet continuity over sudden spectacle"
       ]
     },
     "inflections_realm": {
       "luyen_khi": [
-        "drawing upon freshly tempered Qi Condensation meridians",
-        "punching above modest Qi Condensation standing",
-        "relying on grit and nimble Qi Condensation arts",
-        "testing fledgling Qi Condensation foundations in the wider world"
+        "drawing upon freshly tempered Qi Refining meridians",
+        "punching above modest Qi Refining standing",
+        "relying on grit and nimble Qi Refining arts",
+        "testing fledgling Qi Refining foundations in the wider world"
       ],
       "truc_co": [
         "channeling solid Foundation Establishment Spirit Qi",
@@ -835,13 +879,25 @@
         "warmed by the quiet strength of a sworn bond",
         "remembering vows exchanged in leaner seasons",
         "steadied by the trust of a loyal companion",
-        "holding close a fellowship rare in the cultivation world"
+        "holding close a fellowship rare in the cultivation world",
+        "honoring a sincere pledge spoken without artifice",
+        "sharing quiet warmth seldom glimpsed on the immortal road",
+        "placing wholehearted trust in a kindred Dao companion",
+        "marking a covenant witnessed by clear skies and incense",
+        "welcoming a rare harmony of heart and cultivation path",
+        "sealing mutual devotion with serene and open grace"
       ],
       "bereavement": [
         "carrying quiet grief for one lost to the ages",
         "honoring a departed soul with stern resolve",
         "weighed down by mourning that seasons could not erase",
-        "walking forward for the sake of a cherished memory"
+        "walking forward for the sake of a cherished memory",
+        "bearing the quiet ache of an unforgotten parting",
+        "holding onto stillness amid sorrow that lingered deep",
+        "keeping faith with a memory time could not dim",
+        "speaking little while grief sat heavy upon the heart",
+        "tending the embers of devotion left behind by loss",
+        "walking alone beneath the weight of remembered vows"
       ],
       "arc_climax": [
         "reshaped by the crucible of a past turning point",
@@ -2378,7 +2434,7 @@
         "{actor} stepped back into daylight visibly steadier after seasons of silent refinement",
         "{actor} completed the seclusion trial with a resonant breakthrough of Dao clarity",
         "{actor} emerged from solitary meditation with meridians refined like polished jade",
-        "{actor} brought closed-door cultivation to triumphant fruition, surprising waiting peers",
+        "{actor} brought closed-door cultivation to triumphant fruition, drawing to the very threshold of a new realm",
         "{actor} broke the chamber seal renewed in spirit and closer to a higher threshold",
         "{actor} emerged from deep solitary seclusion with eyes bright from genuine Dao comprehension",
         "{actor} broke the stone seal of meditation having resolved a stubborn inner bottleneck",
@@ -3048,7 +3104,7 @@
         "ruthless killing intent carried {actor}'s final thrust straight through {target}",
         "steel flashed once in the dust as {actor} slew {target} without hesitation",
         "an unforgiving finishing blow from {actor} ended {target}'s cultivation road",
-        "broken shields and cold silence remained after {actor} struck {target} down fatally",
+        "{actor} shattered {target}'s ward-shield and struck the rival down fatally amid a cold hush",
         "no mercy halted {actor}'s blade as {target} fell lifeless upon the flagstones",
         "a thunderous counter-strike by {actor} shattered {target}'s guard and claimed their life",
         "desperate parries failed {target} as {actor} delivered the decisive deathblow"
@@ -3412,7 +3468,7 @@
         "{actor} drew a cold line of enmity between themselves and {target}",
         "{actor} traded venomous barbs with {target} until open hostility took hold",
         "{actor} marked {target}'s name in bitter memory after a humiliating rebuff",
-        "{actor} turned cold toward {target}, vowing to repay the injury tenfold",
+        "{actor} severed all cordial ties with {target}, nursing a cold grievance that never healed",
         "{actor} broke off all courtesy with {target} over an unhealed insult",
         "{actor} left a heated confrontation with {target} nursing an implacable grudge",
         "{actor} denounced {target} before witnesses, turning friction into lasting enmity",
@@ -4080,7 +4136,7 @@
       "Lamp"
     ],
     "lineage_blood_formats": [
-      "House of {founder}",
+      "House of {surname}",
       "{surname} Bloodline Clan",
       "{surname} Branch Clan",
       "Ancestral House of {surname}"
@@ -4329,15 +4385,15 @@
             "Dim",
             "Soft",
             "Clear",
-            "Steady",
+            "Muted",
             "Low",
             "Quiet",
             "Distant",
-            "Bright",
+            "Saffron",
             "Fading",
             "Amber",
             "Golden",
-            "Flickering"
+            "Slanting"
           ],
           [
             "courtyard lanterns",
@@ -4355,9 +4411,9 @@
             "cast long shadows as",
             "lit the courtyard while",
             "shimmered on wet stone as",
-            "flickered in the draft while",
+            "swayed in the night draft while",
             "glowed through the dusk as",
-            "burned low into the night as",
+            "gleamed deep into the night as",
             "rimmed the stone eaves while",
             "warmed the dark gallery as"
           ]
@@ -5615,6 +5671,38 @@
         "disciples across {sect}'s peaks acknowledged {actor} as their newly confirmed Sect Head",
         "{actor} lifted the jade authority tally of {sect}, opening a fresh tenure at the helm",
         "envoys from neighboring valleys bore witness as {actor} formally became Sect Head of {sect}"
+      ]
+    },
+    "cores_artifact_chronicle": {
+      "looted": [
+        "{actor} wrested {item} from {target}'s grasp after a decisive clash",
+        "{actor} claimed {item} as spoil from {target}, ending the rival's tenure over the treasure",
+        "{actor} stripped {target} of {item} and bore the fabled artifact away in triumph",
+        "{actor} broke {target}'s hold on {item}, seizing the coveted treasure for their own",
+        "{actor} overcame {target} and took possession of {item} before stunned witnesses",
+        "{actor} forced {target} to relinquish {item}, carrying the renowned relic from the field",
+        "{actor} won {item} from {target} at blade's edge, shifting the balance of prized treasures",
+        "{actor} captured {item} out of {target}'s hands and sealed it within their own treasury",
+        "{actor} outmatched {target} to claim {item}, turning a bitter rivalry into a storied trophy",
+        "{actor} seized {item} from {target}'s keeping, leaving the defeated cultivator empty-handed",
+        "{actor} pried {item} loose from {target}'s grip and claimed mastery over its spirit",
+        "{actor} took {item} from {target} in a fierce reckoning over legendary spoils"
+      ],
+      "claimed": [
+        "{actor} subdued the spirit of {item} and bound the legendary treasure to their command",
+        "{actor} proved worthy of {item}, claiming mastery over the storied artifact",
+        "{actor} drew {item} into resonant submission and took rightful possession of the relic",
+        "{actor} won recognition from {item}, securing a treasure coveted across the provinces",
+        "{actor} lifted {item} from contention and sealed a lasting master-bond with the artifact",
+        "{actor} mastered the fierce aura of {item}, emerging as its undisputed bearer",
+        "{actor} claimed {item} after long pursuit, adding a legendary name to their arsenal",
+        "{actor} bound {item} with steady Spirit Qi and stepped forward as its new master"
+      ],
+      "default": [
+        "{actor} secured possession of the storied artifact {item}",
+        "{actor} took custody of {item}, drawing eager eyes from across the region",
+        "{actor} emerged as the new bearer of {item}",
+        "{actor} claimed {item} and inscribed a fresh chapter in its chronicle"
       ]
     }
   }

@@ -20,6 +20,11 @@ const _QueryChronicle := preload("res://src/gameplay/session/query_chronicle.gd"
 const _RAW_ID_RE_PATTERN := "\\b(?:arc|ruin|lin|war|iv|evt|ev)_[A-Za-z0-9_]+\\b"
 const _RAW_REASON_RE_PATTERN := "\\b(?:partner_died|target_died|holder_died|natural_death|actor_died|actor_possessed|player_courting|soft_pivot|tick_duel_kill|tick_death|npc_agency_death|npc_event|tie_end|arc_climax|arc_stage|milestone_outcome|milestone_climax|relic_forged|relic_claimed|lineage_founded|sect_shattered|sect_schism)\\b"
 const _VI_EN_ITEM_RE_PATTERN := "\\b(?:Hide of the|Sword Scripture|Palm Canon|Breath Sutra|Dao Mantra|Soul Method|Fist Manual|Sabre Form|Mind Codex|Jade Mirror|Bronze Bell|Spirit Cauldron|Starlight Seal|Crimson Blade|Azure Sword|Celestial Pagoda|Obsidian Banner|Ancient Relic|Legendary Artifact)\\b"
+const _EN_SEMICOLON_PARTICIPLE_RE_PATTERN := ";\\s+(?:[A-Za-z]+ly\\s+)?[A-Za-z]+ing\\b"
+const _VI_SLANG_LEAK_TOKENS: PackedStringArray = [
+	"lật kèo",
+	"khai hỏa",
+]
 const _PASSIVE_FADED_REASONS := {
 	"faded": true,
 	"evicted": true,
@@ -65,6 +70,9 @@ const _VI_REALM_AND_PROSE_LEAK_TOKENS: PackedStringArray = [
 	"gia tộc",
 	"chi tộc",
 	"phản phệ",
+	"nhất mạch",
+	"huyết mạch",
+	"sư môn",
 ]
 
 const _VI_FORBIDDEN_BARE_PARTICLES := {
@@ -372,7 +380,11 @@ static func _measure_save_checkpoint(
 ) -> Dictionary:
 	var keep_file: bool = keep_store_dir != ""
 	var store := SaveStore.new(keep_store_dir if keep_file else "user://phase4_gate2_tmp")
-	var slot: String = "gate2_s%d_n%d" % [seed_v, season_num]
+	var slot: String = (
+		"gate2_s%d_n%d" % [seed_v, season_num]
+		if keep_file
+		else "gate2_s%d_n%d_pid%d" % [seed_v, season_num, OS.get_process_id()]
+	)
 
 	var ts0: int = Time.get_ticks_usec()
 	var w_err: int = session.save_to_store(store, slot)
@@ -740,6 +752,27 @@ static func _has_vi_diacritic_leak_in_en(en_txt: String, proper_nouns: Array = [
 					if _VI_LOWER_DIACRITICS.contains(cur_word.substr(ci, 1)):
 						return true
 			cur_word = ""
+	return false
+
+
+static func _has_en_semicolon_participle(en_txt: String) -> bool:
+	if en_txt.is_empty() or not en_txt.contains(";"):
+		return false
+	var re := RegEx.new()
+	re.compile(_EN_SEMICOLON_PARTICIPLE_RE_PATTERN)
+	return re.search(en_txt) != null
+
+
+static func _has_vi_slang_leak(vi_txt: String) -> bool:
+	if vi_txt.is_empty():
+		return false
+	var low: String = vi_txt.to_lower()
+	for tok in _VI_SLANG_LEAK_TOKENS:
+		if low.contains(tok):
+			# Exempt classical alchemy furnace ignition ("khai hỏa" paired with "luyện đan" / "đan lô").
+			if tok == "khai hỏa" and (low.contains("luyện đan") or low.contains("đan lô")):
+				continue
+			return true
 	return false
 
 
@@ -1285,6 +1318,43 @@ static func _collect_phase2_telemetry(
 	}
 
 
+static func _step_reloaded_session_one_season(session: GameSession, run_mode: String) -> bool:
+	if session == null:
+		return false
+	if run_mode == "mortal" and not session.is_observer_mode():
+		_drain_mortal_pending(session)
+		if session.life_over:
+			var sopts: Dictionary = session.succession_options()
+			var heirs: Array = Array(sopts.get("heirs", []))
+			var succeeded: bool = false
+			if not heirs.is_empty():
+				var h0: Variant = heirs[0]
+				var hid: String = str((h0 as Dictionary).get("id", (h0 as Dictionary).get("person_id", ""))) if h0 is Dictionary else str(h0)
+				if hid != "":
+					var sr: Dictionary = session.succeed_heir(hid, {})
+					if bool(sr.get("ok", false)):
+						succeeded = true
+			if not succeeded:
+				var obs_tr: Dictionary = session.enter_observer_mode("post_death")
+				if not bool(obs_tr.get("ok", false)):
+					return false
+	var step_res: Dictionary
+	if run_mode == "mortal" and not session.is_observer_mode():
+		var pre_si: int = session.season_index()
+		step_res = session.cultivate(1)
+		if session.season_index() == pre_si:
+			_drain_mortal_pending(session)
+			if session.life_over:
+				var obs_tr2: Dictionary = session.enter_observer_mode("post_death")
+				if bool(obs_tr2.get("ok", false)):
+					step_res = session.observer_step("10x", {"preset": "quiet"}, {})
+			else:
+				step_res = session.cultivate(1)
+	else:
+		step_res = session.observer_step("10x", {"preset": "quiet"}, {})
+	return bool(step_res.get("ok", false))
+
+
 static func _drain_mortal_pending(session: GameSession) -> void:
 	for _ev_i in 12:
 		if session.has_pending_mercy():
@@ -1372,13 +1442,32 @@ static func _extract_trailing_clause(text: String) -> String:
 	return low
 
 
+static func _extract_all_clauses(text: String) -> Array[String]:
+	var out: Array[String] = []
+	var s: String = text.strip_edges()
+	if s.is_empty():
+		return out
+	while s.ends_with(".") or s.ends_with("!") or s.ends_with("?"):
+		s = s.substr(0, s.length() - 1).strip_edges()
+	var norm: String = s.replace(" — ", " | ").replace("; ", " | ").replace(", ", " | ")
+	for seg in norm.split(" | ", false):
+		var low: String = str(seg).strip_edges().to_lower()
+		var words: PackedStringArray = low.split(" ", false)
+		if words.size() >= 4:
+			out.append(low)
+	return out
+
+
 static func _audit_clause_repetition(texts: Array) -> Dictionary:
 	var counts: Dictionary = {}
+	var any_counts: Dictionary = {}
 	for raw_t in texts:
-		var cl: String = _extract_trailing_clause(str(raw_t))
-		if cl.is_empty():
-			continue
-		counts[cl] = int(counts.get(cl, 0)) + 1
+		var t_s: String = str(raw_t)
+		var cl: String = _extract_trailing_clause(t_s)
+		if not cl.is_empty():
+			counts[cl] = int(counts.get(cl, 0)) + 1
+		for acl in _extract_all_clauses(t_s):
+			any_counts[acl] = int(any_counts.get(acl, 0)) + 1
 	var pairs: Array = []
 	for ck in counts:
 		pairs.append({"clause": str(ck), "count": int(counts[ck])})
@@ -1394,12 +1483,21 @@ static func _audit_clause_repetition(texts: Array) -> Dictionary:
 	var top5: Array = []
 	for i in mini(5, pairs.size()):
 		top5.append(pairs[i])
+	var any_max: int = 0
+	var any_top: String = ""
+	for ack in any_counts:
+		var acnt: int = int(any_counts[ack])
+		if acnt > any_max or (acnt == any_max and str(ack) < any_top):
+			any_max = acnt
+			any_top = str(ack)
 	return {
 		"max_coda_repeat": max_rep,
 		"top_repeated_clause": top_cl,
 		"top_repeated_clause_count": max_rep,
 		"top_clauses": top5,
 		"unique_clauses": counts.size(),
+		"max_clause_repeat": any_max,
+		"top_repeated_any_clause": any_top,
 	}
 
 
@@ -1437,6 +1535,8 @@ static func _audit_world_headlines_y1350_1400(
 	var dup_core_count: int = 0
 	var en_vi_mismatch: int = 0
 	var vi_in_en_leaks: int = 0
+	var en_semi_ing_leaks: int = 0
+	var vi_slang_leaks: int = 0
 	var vi_en_item_re := RegEx.new()
 	vi_en_item_re.compile(_VI_EN_ITEM_RE_PATTERN)
 	var vi_en_item_leaks: int = 0
@@ -1498,7 +1598,8 @@ static func _audit_world_headlines_y1350_1400(
 				var ppnm: String = str((ppv as Dictionary).get("name", "")).strip_edges()
 				if ppnm.length() >= 2 and not all_proper_nouns.has(ppnm):
 					all_proper_nouns.append(ppnm)
-		for sk in ["actor", "target", "sect", "place", "item", "relic", "lineage"]:
+		# Do NOT strip `lineage` as an unchecked proper noun so raw VI lineage leaks ("Nhất Mạch" etc.) are caught (Cycle 7 C7-C).
+		for sk in ["actor", "target", "sect", "place", "item", "relic"]:
 			var sv_txt: String = str(slots_dict.get(sk, "")).strip_edges()
 			if sk == "place" and sv_txt != "":
 				sv_txt = _ProseComposer.localize_dynamic_place_name(sv_txt, true)
@@ -1536,6 +1637,10 @@ static func _audit_world_headlines_y1350_1400(
 			en_vi_mismatch += 1
 		if vi_en_item_re.search(vi_txt) != null:
 			vi_en_item_leaks += 1
+		if _has_en_semicolon_participle(en_txt):
+			en_semi_ing_leaks += 1
+		if _has_vi_slang_leak(vi_txt):
+			vi_slang_leaks += 1
 
 		paired.append({
 			"eid": eid,
@@ -1566,9 +1671,13 @@ static func _audit_world_headlines_y1350_1400(
 		"headlines_en_vi_scene_mismatch": en_vi_mismatch,
 		"headlines_vi_in_en_leaks": vi_in_en_leaks,
 		"headlines_vi_en_item_leaks": vi_en_item_leaks,
+		"headlines_en_semicolon_participle_leaks": en_semi_ing_leaks,
+		"headlines_vi_slang_leaks": vi_slang_leaks,
 		"max_coda_repeat_in_top50": int(clause_audit["max_coda_repeat"]),
+		"max_clause_repeat_in_top50": int(clause_audit["max_clause_repeat"]),
 		"top_repeated_clause": str(clause_audit["top_repeated_clause"]),
 		"top_repeated_clause_count": int(clause_audit["top_repeated_clause_count"]),
+		"top_repeated_any_clause": str(clause_audit["top_repeated_any_clause"]),
 		"top_repeated_clauses": clause_audit["top_clauses"],
 		"items": paired,
 	}
@@ -1904,6 +2013,8 @@ static func _audit_random_cast_biographies(
 	var raw_reason_hits: int = 0
 	var vi_en_item_hits: int = 0
 	var vi_in_en_hits: int = 0
+	var en_semi_ing_hits: int = 0
+	var vi_slang_hits: int = 0
 	var faded_tie_hits: int = 0
 	var rel_sworn_spouse_hits: int = 0
 	var rel_dup_marriage_hits: int = 0
@@ -1912,6 +2023,7 @@ static func _audit_random_cast_biographies(
 	var rel_overlapping_marriage_hits: int = 0
 	var rel_unexplained_remarriage_hits: int = 0
 	var max_coda_repeat_in_bio: int = 0
+	var max_clause_repeat_in_bio: int = 0
 	var rel_violation_samples: Array = []
 	var issue_samples: Array = []
 	var per_bio_summary: Array = []
@@ -1989,6 +2101,16 @@ static func _audit_random_cast_biographies(
 				vi_in_en_hits += 1
 				if issue_samples.size() < 12:
 					issue_samples.append({"pid": pid, "eid": eid, "kind": "vi_in_en", "en": en_t.left(120)})
+			# Check EN semicolon-before-participle grammar errors (Cycle 7 C7-C)
+			if _has_en_semicolon_participle(en_t):
+				en_semi_ing_hits += 1
+				if issue_samples.size() < 12:
+					issue_samples.append({"pid": pid, "eid": eid, "kind": "en_semi_ing", "en": en_t.left(120)})
+			# Check modern VI slang leaks (Cycle 7 C7-C)
+			if _has_vi_slang_leak(vi_t):
+				vi_slang_hits += 1
+				if issue_samples.size() < 12:
+					issue_samples.append({"pid": pid, "eid": eid, "kind": "vi_slang", "vi": vi_t.left(120)})
 			# Check passive faded-tie stubs
 			var d_e: Dictionary = ev_e.get("data", {}) as Dictionary if ev_e.get("data") is Dictionary else {}
 			var rsn_e: String = str(d_e.get("reason", "")).strip_edges().to_lower()
@@ -2018,6 +2140,7 @@ static func _audit_random_cast_biographies(
 
 		var bio_cl_audit: Dictionary = _audit_clause_repetition(bio_en_texts)
 		max_coda_repeat_in_bio = maxi(max_coda_repeat_in_bio, int(bio_cl_audit["max_coda_repeat"]))
+		max_clause_repeat_in_bio = maxi(max_clause_repeat_in_bio, int(bio_cl_audit["max_clause_repeat"]))
 		sim_years.sort()
 		var bio_max_gap: int = 0
 		for yi in range(1, sim_years.size()):
@@ -2078,6 +2201,8 @@ static func _audit_random_cast_biographies(
 		"raw_reason_tokens": raw_reason_hits,
 		"vi_en_item_leaks": vi_en_item_hits,
 		"vi_in_en_leaks": vi_in_en_hits,
+		"en_semicolon_participle_leaks": en_semi_ing_hits,
+		"vi_slang_leaks": vi_slang_hits,
 		"faded_tie_stubs": faded_tie_hits,
 		"sworn_and_spouse_violations": rel_sworn_spouse_hits,
 		"duplicate_same_spouse_marriages": rel_dup_marriage_hits,
@@ -2086,6 +2211,7 @@ static func _audit_random_cast_biographies(
 		"overlapping_marriage_violations": rel_overlapping_marriage_hits,
 		"unexplained_remarriage_violations": rel_unexplained_remarriage_hits,
 		"max_coda_repeat_in_bio": max_coda_repeat_in_bio,
+		"max_clause_repeat_in_bio": max_clause_repeat_in_bio,
 		"relationship_violation_samples": rel_violation_samples,
 		"issue_samples": issue_samples,
 		"per_bio_summary": per_bio_summary,
@@ -2111,24 +2237,29 @@ static func _write_samples_markdown(
 	lines.append("- **Generated From:** `tools/qa/phase4_gate2_soak.gd` (Observer Mode, Seed `%d`, `%d` seasons `Y1200–Y1400`, `ratings=%s`, `native` backend)" % [seed_v, seasons, "on" if ratings_on else "off"])
 	lines.append("- **Sim Projection Hash (Seed %d):** `%s`" % [seed_v, sim_hash])
 	lines.append("- **Headline Sampling Method:** Importance-ranked continental feed (`QueryChronicle.world_headlines(limit=50, year_min=1350, year_max=1400, sort=\"importance\")`), rendered live in both EN and VI.")
-	lines.append("- **Headline Audit:** `macro=%d` (target `>= 8`), `routine=%.1f%%` (target `<= 30%%`), `duplicate_core=%d` (target `0`), `en_vi_mismatch=%d` (target `0`), `vi_in_en_leaks=%d` (target `0`), `vi_en_item_leaks=%d` (target `0`), `max_coda_repeat_in_top50=%d`, `top_repeated_clause_count=%d`." % [
+	lines.append("- **Headline Audit:** `macro=%d` (target `>= 8`), `routine=%.1f%%` (target `<= 30%%`), `duplicate_core=%d` (target `0`), `en_vi_mismatch=%d` (target `0`), `vi_in_en_leaks=%d` (target `0`), `vi_en_item_leaks=%d` (target `0`), `en_semi_ing=%d` (target `0`), `vi_slang=%d` (target `0`), `max_coda_repeat_in_top50=%d`, `max_clause_repeat_in_top50=%d`." % [
 		int(hl_audit.get("headlines_macro_count", 0)),
 		float(hl_audit.get("headlines_routine_pct", 0.0)),
 		int(hl_audit.get("headlines_duplicate_core_count", 0)),
 		int(hl_audit.get("headlines_en_vi_scene_mismatch", 0)),
 		int(hl_audit.get("headlines_vi_in_en_leaks", 0)),
 		int(hl_audit.get("headlines_vi_en_item_leaks", 0)),
+		int(hl_audit.get("headlines_en_semicolon_participle_leaks", 0)),
+		int(hl_audit.get("headlines_vi_slang_leaks", 0)),
 		int(hl_audit.get("max_coda_repeat_in_top50", 0)),
-		int(hl_audit.get("top_repeated_clause_count", 0)),
+		int(hl_audit.get("max_clause_repeat_in_top50", 0)),
 	])
-	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `max_coda_repeat_in_bio=%d`, `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse=%d`, `dup_marriages=%d`, `spouse_as_disciple=%d`, `sworn_and_disciple=%d`, `overlapping_marriages=%d`, `unexplained_remarriages=%d`." % [
+	lines.append("- **20 Random Cast Biographies Audit:** `audited=%d/%d`, `max_gap=%dy` (target `<= 25y`), `max_coda_repeat_in_bio=%d`, `max_clause_repeat_in_bio=%d`, `raw_reason_tokens=%d`, `vi_in_en_leaks=%d`, `vi_en_item_leaks=%d`, `en_semi_ing=%d`, `vi_slang=%d`, `passive_faded_tie_stubs=%d`, `sworn_and_spouse=%d`, `dup_marriages=%d`, `spouse_as_disciple=%d`, `sworn_and_disciple=%d`, `overlapping_marriages=%d`, `unexplained_remarriages=%d`." % [
 		int(rand_bio_audit.get("audited_count", 0)),
 		int(rand_bio_audit.get("eligible_pool", 0)),
 		int(rand_bio_audit.get("max_gap_years", 0)),
 		int(rand_bio_audit.get("max_coda_repeat_in_bio", 0)),
+		int(rand_bio_audit.get("max_clause_repeat_in_bio", 0)),
 		int(rand_bio_audit.get("raw_reason_tokens", 0)),
 		int(rand_bio_audit.get("vi_in_en_leaks", 0)),
 		int(rand_bio_audit.get("vi_en_item_leaks", 0)),
+		int(rand_bio_audit.get("en_semicolon_participle_leaks", 0)),
+		int(rand_bio_audit.get("vi_slang_leaks", 0)),
 		int(rand_bio_audit.get("faded_tie_stubs", 0)),
 		int(rand_bio_audit.get("sworn_and_spouse_violations", 0)),
 		int(rand_bio_audit.get("duplicate_same_spouse_marriages", 0)),
@@ -2162,7 +2293,7 @@ static func _write_samples_markdown(
 	lines.append("")
 	lines.append("## Part 2 — 3 Random Cast Biographies (from 20-Cast Reservoir Sample) + 1 Top Legend")
 	lines.append("")
-	var realm_names: Array[String] = ["Qi Condensation / Luyện Khí", "Foundation Establishment / Trúc Cơ", "Core Formation / Kết Đan", "Nascent Soul / Nguyên Anh", "Deity Transformation / Hóa Thần"]
+	var realm_names: Array[String] = ["Qi Refining / Luyện Khí", "Foundation Establishment / Trúc Cơ", "Core Formation / Kết Đan", "Nascent Soul / Nguyên Anh", "Deity Transformation / Hóa Thần"]
 	var emit_bio := func(label: String, b: Dictionary) -> void:
 		var r_i: int = clampi(int(b.get("realm_index", 0)), 0, realm_names.size() - 1)
 		lines.append("### %s: %s (`%s`, `cast_key=%s`)" % [label, str(b.get("name", "")), str(b.get("pid", "")), str(b.get("cast_key", ""))])
@@ -2389,8 +2520,9 @@ func _run(cfg: Dictionary) -> int:
 		save_samples["Y0_s0"] = _measure_save_checkpoint(gd, tree, session, 0, seed_v, keep0)
 
 	# Full-World Save -> Reload -> Continue (16 seasons) bit-identical hash verification state
+	# enabled on BOTH Observer AND Mortal modes (`seasons - 16` = 784 for 800-season runs, Cycle 7 C7-C)
 	# (records BOTH continuous vs reloaded AND reloaded-A vs independent reloaded-B).
-	var sr_split_season: int = (seasons - 16) if (verify_save_reload and run_mode == "observer" and seasons >= 32) else -1
+	var sr_split_season: int = (seasons - 16) if (verify_save_reload and seasons >= 32) else -1
 	var sr_reloaded_session: GameSession = null
 	var sr_reloaded_session_b: GameSession = null
 	var sr_save_ok: bool = false
@@ -2942,18 +3074,17 @@ func _run(cfg: Dictionary) -> int:
 				}
 
 		# Step parallel reloaded sessions (seasons-16 .. seasons) for bit-identical continuation
-		# verification (continuous vs reloaded AND independent reloaded-A vs reloaded-B).
+		# verification (continuous vs reloaded AND independent reloaded-A vs reloaded-B),
+		# supporting BOTH Observer and Mortal modes identically (Cycle 7 C7-C).
 		if sr_reloaded_session != null:
-			var sr_step_res: Dictionary = sr_reloaded_session.observer_step("10x", {"preset": "quiet"}, {})
-			if not bool(sr_step_res.get("ok", false)):
+			if not _step_reloaded_session_one_season(sr_reloaded_session, run_mode):
 				sr_steps_ok = false
 		if sr_reloaded_session_b != null:
-			var sr_step_res_b: Dictionary = sr_reloaded_session_b.observer_step("10x", {"preset": "quiet"}, {})
-			if not bool(sr_step_res_b.get("ok", false)):
+			if not _step_reloaded_session_one_season(sr_reloaded_session_b, run_mode):
 				sr_steps_b_ok = false
 		if sr_split_season > 0 and s_i == sr_split_season:
 			var sr_store := SaveStore.new("user://phase4_gate2_sr_tmp")
-			var sr_slot: String = "sr_s%d_%s_n%d" % [seed_v, preset_name, s_i]
+			var sr_slot: String = "sr_s%d_%s_n%d_pid%d" % [seed_v, preset_name, s_i, OS.get_process_id()]
 			var sr_w_err: int = session.save_to_store(sr_store, sr_slot)
 			sr_save_ok = (sr_w_err == OK)
 			if sr_save_ok:
@@ -3297,15 +3428,21 @@ func _run(cfg: Dictionary) -> int:
 		"headlines_en_vi_scene_mismatch": int(headlines_audit["headlines_en_vi_scene_mismatch"]),
 		"headlines_vi_in_en_leaks": int(headlines_audit["headlines_vi_in_en_leaks"]),
 		"headlines_vi_en_item_leaks": int(headlines_audit["headlines_vi_en_item_leaks"]),
+		"headlines_en_semicolon_participle_leaks": int(headlines_audit.get("headlines_en_semicolon_participle_leaks", 0)),
+		"headlines_vi_slang_leaks": int(headlines_audit.get("headlines_vi_slang_leaks", 0)),
 		"max_coda_repeat_in_top50": int(headlines_audit.get("max_coda_repeat_in_top50", 0)),
+		"max_clause_repeat_in_top50": int(headlines_audit.get("max_clause_repeat_in_top50", 0)),
 		"top_repeated_clause_count": int(headlines_audit.get("top_repeated_clause_count", 0)),
 		"top_repeated_clause": str(headlines_audit.get("top_repeated_clause", "")),
 		"max_coda_repeat_in_bio": maxi(int(random_bios_audit.get("max_coda_repeat_in_bio", 0)), int(cast_mem_report.get("max_coda_repeat_in_bio", 0))),
+		"max_clause_repeat_in_bio": int(random_bios_audit.get("max_clause_repeat_in_bio", 0)),
 		"random_cast_bios_audited": int(random_bios_audit["audited_count"]),
 		"random_cast_bios_max_gap_years": int(random_bios_audit["max_gap_years"]),
 		"random_cast_bios_raw_reason_tokens": int(random_bios_audit["raw_reason_tokens"]),
 		"random_cast_bios_vi_in_en_leaks": int(random_bios_audit["vi_in_en_leaks"]),
 		"random_cast_bios_vi_en_item_leaks": int(random_bios_audit["vi_en_item_leaks"]),
+		"random_cast_bios_en_semicolon_participle_leaks": int(random_bios_audit.get("en_semicolon_participle_leaks", 0)),
+		"random_cast_bios_vi_slang_leaks": int(random_bios_audit.get("vi_slang_leaks", 0)),
 		"random_cast_bios_faded_tie_stubs": int(random_bios_audit["faded_tie_stubs"]),
 		"sworn_and_spouse_violations": int(random_bios_audit["sworn_and_spouse_violations"]) + int(cast_mem_report.get("sworn_and_spouse_violations", 0)),
 		"duplicate_same_spouse_marriages": int(random_bios_audit["duplicate_same_spouse_marriages"]) + int(cast_mem_report.get("duplicate_same_spouse_marriages", 0)),

@@ -145,6 +145,47 @@ const _SKY_GENERAL_OPENING_INDICES := {
 	12: true,
 }
 
+## Calm/lull general opening indices excluded on violent clashes (wars, shatters, lethal duels, betrayals) (Cycle 7 C7-C).
+const _CALM_LULL_GENERAL_OPENING_INDICES := {
+	11: true,
+	32: true,
+	39: true,
+}
+
+## Non-alchemy craft opening indices (molten bronze, rare ores, talisman ink/paper) excluded on alchemy concoctions (Cycle 7 C7-C).
+const _NON_ALCHEMY_CRAFT_OPENING_INDICES := {
+	3: true,
+	6: true,
+	11: true,
+}
+
+## Somber coda indices assuming the actor died (wrong subject on widowed/bereavement) or martial carnage (Cycle 7 C7-C).
+const _NON_MOURNING_SOMBER_CODA_INDICES := {
+	2: true,
+	3: true,
+	5: true,
+	13: true,
+	18: true,
+}
+
+const _NON_MOURNING_SOMBER_CODA_LEAD_INDICES := {
+	13: true,
+}
+
+const _VIOLENT_COMP_IDS := {
+	"war_declared": true,
+	"sect_war": true,
+	"sect_war_battle": true,
+	"sect_shattered": true,
+	"duel_lethal": true,
+	"coloc_duel": true,
+	"duel_win": true,
+	"tick_duel_kill": true,
+	"coloc_betrayal": true,
+	"betrayal": true,
+	"ht_fallen": true,
+}
+
 const _SKY_LOC_INLINE_INDICES := {
 	7: true,
 }
@@ -378,6 +419,47 @@ static func localize_inline_vi_terms_en(text: String) -> String:
 					search_from = idx + en_pref.length()
 				else:
 					search_from = idx + 1
+	# Localize lingering Vietnamese lineage suffixes ("Nhất Mạch", "Huyết Mạch", "Sư Môn", etc.) in EN (Cycle 7 C7-C).
+	low_probe = out.to_lower()
+	if (
+		low_probe.contains(" nhất mạch")
+		or low_probe.contains(" huyết mạch")
+		or low_probe.contains(" sư môn")
+		or low_probe.contains(" đạo thống")
+		or low_probe.contains(" truyền thừa")
+		or low_probe.contains(" thị thế gia")
+		or low_probe.contains(" gia chi tộc")
+		or low_probe.contains(" thị tông tộc")
+	):
+		const _VI_LINEAGE_SUFFIX_MAP := [
+			[" thị thế gia", " Bloodline Clan"],
+			[" gia chi tộc", " Branch Clan"],
+			[" thị tông tộc", " Ancestral Clan"],
+			[" nhất mạch", " Dao Lineage"],
+			[" huyết mạch", " Bloodline"],
+			[" sư môn", " Dao School"],
+			[" đạo thống", " Dao Lineage"],
+			[" truyền thừa", " Inheritance"],
+		]
+		for lpair in _VI_LINEAGE_SUFFIX_MAP:
+			var vi_suf: String = str(lpair[0])
+			var en_suf: String = str(lpair[1])
+			var slen: int = vi_suf.length()
+			var s_from: int = 0
+			while s_from < out.length():
+				var s_idx: int = out.to_lower().find(vi_suf, s_from)
+				if s_idx < 0:
+					break
+				var end_pos: int = s_idx + slen
+				var end_ok: bool = (end_pos >= out.length())
+				if not end_ok:
+					var after_ch: String = out.substr(end_pos, 1)
+					end_ok = after_ch in [" ", "\t", "\n", ")", ".", ",", ";", ":", "!", "?", "—", "\"", "'", "/"]
+				if end_ok:
+					out = out.substr(0, s_idx) + en_suf + out.substr(end_pos)
+					s_from = s_idx + en_suf.length()
+				else:
+					s_from = s_idx + 1
 	return out
 
 
@@ -600,6 +682,18 @@ static func _commit_dedupe_selection(dedupe_ctx: Dictionary, res: Dictionary) ->
 			dedupe_ctx["core_counts"] = {}
 		var crc: Dictionary = dedupe_ctx["core_counts"] as Dictionary
 		crc[core_k] = int(crc.get(core_k, 0)) + 1
+	var open_k: String = str(res.get("open_dedupe_key", ""))
+	if open_k != "" and g_tpl.contains("{open}"):
+		if not (dedupe_ctx.get("open_counts") is Dictionary):
+			dedupe_ctx["open_counts"] = {}
+		var oc: Dictionary = dedupe_ctx["open_counts"] as Dictionary
+		oc[open_k] = int(oc.get(open_k, 0)) + 1
+	var inf_k: String = str(res.get("inflect_dedupe_key", ""))
+	if inf_k != "" and (g_tpl.contains("{inflect}") or g_tpl.contains("{inflect_cap}")):
+		if not (dedupe_ctx.get("inflect_counts") is Dictionary):
+			dedupe_ctx["inflect_counts"] = {}
+		var ic: Dictionary = dedupe_ctx["inflect_counts"] as Dictionary
+		ic[inf_k] = int(ic.get(inf_k, 0)) + 1
 
 
 static func _compose_with_meta(
@@ -655,23 +749,22 @@ static func _compose_with_meta(
 				peer_tokens = _build_resolved_tokens(loc_obj, peer_records, peer_defaults, slots, peer_lang, peer_lang == "en")
 
 	var best_res: Dictionary = {}
-	for echo_try in 8:
+	var best_score: int = 999
+	for echo_try in 12:
 		var req_res: Dictionary = _compose_single_try(
 			loc_obj, records, defaults, base_tokens, slots, cid, cat, eff_eid, echo_try, false, peer_records, peer_tokens, dedupe_ctx
 		)
 		if req_res.is_empty():
 			return {}
-		if echo_try == 0:
-			best_res = req_res
 		var req_txt: String = str(req_res.get("text", ""))
 		var req_frame: String = str(req_res.get("frame_str", ""))
 		var req_core: String = str(req_res.get("core_tpl", ""))
-		if (
-			has_word_echo(req_txt)
-			or _has_frame_word_echo(req_frame)
-			or _has_stacked_conjunction_or_dangling_opener(req_txt, req_frame, req_core, str(req_res.get("grammar_tpl", "")))
-		):
-			continue
+		var req_gram: String = str(req_res.get("grammar_tpl", ""))
+		var hard_err: bool = (
+			_has_frame_word_echo(req_frame)
+			or _has_stacked_conjunction_or_dangling_opener(req_txt, req_frame, req_core, req_gram)
+		)
+		var soft_err: bool = has_word_echo(req_txt)
 		if not peer_records.is_empty():
 			var peer_res: Dictionary = _compose_single_try(
 				loc_obj, peer_records, peer_defaults, peer_tokens, slots, cid, cat, eff_eid, echo_try, false, records, base_tokens, dedupe_ctx
@@ -679,14 +772,21 @@ static func _compose_with_meta(
 			var peer_txt: String = str(peer_res.get("text", ""))
 			var peer_frame: String = str(peer_res.get("frame_str", ""))
 			var peer_core: String = str(peer_res.get("core_tpl", ""))
+			var peer_gram: String = str(peer_res.get("grammar_tpl", ""))
 			if (
-				has_word_echo(peer_txt)
-				or _has_frame_word_echo(peer_frame)
-				or _has_stacked_conjunction_or_dangling_opener(peer_txt, peer_frame, peer_core, str(peer_res.get("grammar_tpl", "")))
+				_has_frame_word_echo(peer_frame)
+				or _has_stacked_conjunction_or_dangling_opener(peer_txt, peer_frame, peer_core, peer_gram)
 			):
-				continue
-		_commit_dedupe_selection(dedupe_ctx, req_res)
-		return req_res
+				hard_err = true
+			if has_word_echo(peer_txt):
+				soft_err = true
+		var cand_score: int = (2 if hard_err else 0) + (1 if soft_err else 0)
+		if cand_score < best_score:
+			best_score = cand_score
+			best_res = req_res
+		if cand_score == 0:
+			_commit_dedupe_selection(dedupe_ctx, req_res)
+			return req_res
 	_commit_dedupe_selection(dedupe_ctx, best_res)
 	return best_res
 
@@ -763,9 +863,24 @@ static func _compose_single_try(
 		or str(tokens["kind"]) == "pilgrimage_holy_peak"
 		or str(tokens["mem_kind"]) == "holy_pilgrimage"
 	)
+	var is_violent_beat: bool = _is_violent_event(cid, tokens)
+	var is_alchemy_beat: bool = (
+		str(tokens["kind"]) in ["alchemy_grand_concoction", "grand_concoction", "cauldron_ruined", "alchemy_setback"]
+		or str(tokens["outcome"]) in ["alchemy_grand_concoction", "grand_concoction", "cauldron_ruined", "alchemy_setback"]
+		or str(tokens["mem_kind"]) in ["alchemy_grand_concoction", "grand_concoction"]
+	)
 	var open_cat: String = "bond" if cat == "social" else ("general" if cat == "setback" else cat)
-	var open_pool: Array = _merged_opening_pools(_dict(records.get("openings")), open_cat, cid, is_sky_or_peak_beat)
-	var open_str: String = _pick_str(open_pool, seed_eid, cid, "open")
+	var open_pack: Dictionary = _merged_opening_pools_with_indices(
+		_dict(records.get("openings")), open_cat, cid, is_sky_or_peak_beat, is_violent_beat, is_alchemy_beat
+	)
+	var open_pool: Array = open_pack["pool"] as Array
+	var open_orig_indices: Array[int] = open_pack["indices"] as Array[int]
+	var max_open_rep: int = int(dedupe_ctx.get("max_open_repeat", 0)) if not dedupe_ctx.is_empty() else 0
+	var open_pick: Dictionary = _pick_str_deduped(
+		open_pool, seed_eid, cid, "open", dedupe_ctx, "open_counts", open_cat, max_open_rep, open_orig_indices
+	)
+	var open_str: String = str(open_pick.get("text", ""))
+	var open_dedupe_key: String = str(open_pick.get("dedupe_key", ""))
 	var open_low: String = _lowercase_first(open_str)
 	var frame_str: String = _build_frame_lead(records, seed_eid, cid)
 	if frame_str.is_empty() and not open_str.is_empty():
@@ -778,30 +893,48 @@ static func _compose_single_try(
 	)
 	var inflect_str: String = ""
 	var inflect_cap: String = ""
+	var inflect_dedupe_key: String = ""
 	if not is_impersonal_macro:
 		var inflect_pool: Array = _build_inflection_pool(records, tokens, cid)
-		inflect_str = _pick_str(inflect_pool, seed_eid, cid, "inflect")
+		var inflect_orig_indices: Array[int] = []
+		for ii_init in inflect_pool.size():
+			inflect_orig_indices.append(ii_init)
+		var max_inf_rep: int = int(dedupe_ctx.get("max_inflect_repeat", 0)) if not dedupe_ctx.is_empty() else 0
+		var inf_pool_tag: String = _inflection_pool_tag(tokens, cid)
+		var inf_pick: Dictionary = _pick_str_deduped(
+			inflect_pool, seed_eid, cid, "inflect", dedupe_ctx, "inflect_counts", inf_pool_tag, max_inf_rep, inflect_orig_indices
+		)
+		inflect_str = str(inf_pick.get("text", ""))
+		inflect_dedupe_key = str(inf_pick.get("dedupe_key", ""))
 		inflect_cap = _capitalize_first(inflect_str)
 
 	# Dimension 4: Strictly non-locational Resonance / Aftermath coda + lead-in coda.
 	# Mood-gated deterministically by locale-independent IDs so EN & VI share identical mood & index:
-	# - Lethal/death/ruin/grief -> somber codas (NEVER celebratory!)
+	# - Lethal/death/ruin/grief/shattered-sect -> somber codas (NEVER celebratory or internal-sect politics!)
 	# - Setbacks -> setback codas (NEVER triumphant!)
 	# - Reclusive/cautious/paranoid/stoic/humble traits -> guarded codas (NEVER extroverted!)
 	# - Ruin & sect-fall codas strictly gated to ruin_formed / ruin_deepened / sect_shattered / sect_schism!
+	# - Cultivation codas pull STRICTLY from codas.cultivation (NEVER merged with general social encounters!)
 	var mood_cat: String = _coda_mood_category(cid, cat, tokens)
 	var coda_cat: String = "general" if (cat == "ruin" and not _RUIN_CODA_ALLOWED_COMP_IDS.has(cid)) else cat
 	var codas_bank: Dictionary = _dict(records.get("codas"))
 	var coda_leads_bank: Dictionary = _dict(records.get("coda_leads"))
+	var is_mourning_beat: bool = _is_mourning_event(cid, tokens)
 	var coda_pool_tag: String = mood_cat if (mood_cat != "" and not _arr(codas_bank.get(mood_cat)).is_empty()) else coda_cat
-	var coda_pool: Array = (
-		_arr(codas_bank.get(mood_cat))
-		if (mood_cat != "" and not _arr(codas_bank.get(mood_cat)).is_empty())
-		else _merged_pools(codas_bank, coda_cat, "general")
-	)
+	var coda_pool: Array = _select_coda_bank_pool(codas_bank, mood_cat, coda_cat)
 	var coda_orig_indices: Array[int] = []
 	for ci_init in coda_pool.size():
 		coda_orig_indices.append(ci_init)
+	if is_mourning_beat and mood_cat == "somber" and coda_pool.size() > 1:
+		var mourn_codas: Array = []
+		var mourn_coda_indices: Array[int] = []
+		for mci in coda_pool.size():
+			if not _NON_MOURNING_SOMBER_CODA_INDICES.has(mci):
+				mourn_codas.append(coda_pool[mci])
+				mourn_coda_indices.append(coda_orig_indices[mci])
+		if not mourn_codas.is_empty():
+			coda_pool = mourn_codas
+			coda_orig_indices = mourn_coda_indices
 	# Block participle codas ("leaving ..." / "để lại ...") whenever the chosen opener, frame, core, or inflection
 	# already carries a participle clause in EITHER EN or VI, preserving 100% EN<->VI index parity (Cycle 5 C5-C + Cycle 6 Wave 6B).
 	var body_has_leaving: bool = (
@@ -811,8 +944,14 @@ static func _compose_single_try(
 		or _has_participle_leaving(frame_str)
 	)
 	if not body_has_leaving and not peer_records.is_empty():
-		var peer_open_pool: Array = _merged_opening_pools(_dict(peer_records.get("openings")), open_cat, cid, is_sky_or_peak_beat)
-		var peer_open_str: String = _pick_str(peer_open_pool, seed_eid, cid, "open")
+		var peer_open_pack: Dictionary = _merged_opening_pools_with_indices(
+			_dict(peer_records.get("openings")), open_cat, cid, is_sky_or_peak_beat, is_violent_beat, is_alchemy_beat
+		)
+		var peer_open_pool: Array = peer_open_pack["pool"] as Array
+		var peer_open_idx: Array[int] = peer_open_pack["indices"] as Array[int]
+		var peer_open_str: String = str(_pick_str_deduped(
+			peer_open_pool, seed_eid, cid, "open", dedupe_ctx, "open_counts", open_cat, max_open_rep, peer_open_idx
+		).get("text", ""))
 		var peer_frame_str: String = _build_frame_lead(peer_records, seed_eid, cid)
 		if _has_participle_leaving(peer_open_str) or _has_participle_leaving(peer_frame_str):
 			body_has_leaving = true
@@ -822,26 +961,26 @@ static func _compose_single_try(
 				body_has_leaving = true
 			elif not is_impersonal_macro:
 				var peer_inf_pool: Array = _build_inflection_pool(peer_records, peer_tokens, cid)
-				var peer_inf_str: String = _pick_str(peer_inf_pool, seed_eid, cid, "inflect")
+				var peer_inf_idx: Array[int] = []
+				for pii in peer_inf_pool.size():
+					peer_inf_idx.append(pii)
+				var max_inf_rep_p: int = int(dedupe_ctx.get("max_inflect_repeat", 0)) if not dedupe_ctx.is_empty() else 0
+				var peer_inf_str: String = str(_pick_str_deduped(
+					peer_inf_pool, seed_eid, cid, "inflect", dedupe_ctx, "inflect_counts", _inflection_pool_tag(peer_tokens, cid), max_inf_rep_p, peer_inf_idx
+				).get("text", ""))
 				if _has_participle_leaving(peer_inf_str):
 					body_has_leaving = true
 	if body_has_leaving and coda_pool.size() > 1:
-		var peer_coda_pool: Array = []
-		if not peer_records.is_empty():
-			var peer_codas_bank: Dictionary = _dict(peer_records.get("codas"))
-			peer_coda_pool = (
-				_arr(peer_codas_bank.get(mood_cat))
-				if (mood_cat != "" and not _arr(peer_codas_bank.get(mood_cat)).is_empty())
-				else _merged_pools(peer_codas_bank, coda_cat, "general")
-			)
+		var peer_coda_full: Array = _select_coda_bank_pool(_dict(peer_records.get("codas")), mood_cat, coda_cat) if not peer_records.is_empty() else []
 		var filtered_codas: Array = []
 		var filtered_coda_indices: Array[int] = []
 		for ci in coda_pool.size():
+			var orig_ci: int = coda_orig_indices[ci]
 			var c_req: String = str(coda_pool[ci])
-			var c_peer: String = str(peer_coda_pool[ci]) if ci < peer_coda_pool.size() else ""
+			var c_peer: String = str(peer_coda_full[orig_ci]) if orig_ci < peer_coda_full.size() else ""
 			if not _has_participle_leaving(c_req) and not _has_participle_leaving(c_peer):
 				filtered_codas.append(coda_pool[ci])
-				filtered_coda_indices.append(ci)
+				filtered_coda_indices.append(orig_ci)
 		if not filtered_codas.is_empty():
 			coda_pool = filtered_codas
 			coda_orig_indices = filtered_coda_indices
@@ -851,33 +990,35 @@ static func _compose_single_try(
 	)
 	var coda_str: String = str(coda_pick.get("text", ""))
 	var coda_dedupe_key: String = str(coda_pick.get("dedupe_key", ""))
+	var coda_chosen_i: int = int(coda_pick.get("idx", 0))
+	var coda_orig_i: int = coda_orig_indices[coda_chosen_i] if (coda_chosen_i >= 0 and coda_chosen_i < coda_orig_indices.size()) else coda_chosen_i
 
 	var coda_lead_pool_tag: String = mood_cat if (mood_cat != "" and not _arr(coda_leads_bank.get(mood_cat)).is_empty()) else coda_cat
-	var coda_lead_pool: Array = (
-		_arr(coda_leads_bank.get(mood_cat))
-		if (mood_cat != "" and not _arr(coda_leads_bank.get(mood_cat)).is_empty())
-		else _merged_pools(coda_leads_bank, coda_cat, "general")
-	)
+	var coda_lead_pool: Array = _select_coda_bank_pool(coda_leads_bank, mood_cat, coda_cat)
 	var coda_lead_orig_indices: Array[int] = []
 	for cli_init in coda_lead_pool.size():
 		coda_lead_orig_indices.append(cli_init)
+	if is_mourning_beat and mood_cat == "somber" and coda_lead_pool.size() > 1:
+		var mourn_cl: Array = []
+		var mourn_cl_indices: Array[int] = []
+		for mcli in coda_lead_pool.size():
+			if not _NON_MOURNING_SOMBER_CODA_LEAD_INDICES.has(mcli):
+				mourn_cl.append(coda_lead_pool[mcli])
+				mourn_cl_indices.append(coda_lead_orig_indices[mcli])
+		if not mourn_cl.is_empty():
+			coda_lead_pool = mourn_cl
+			coda_lead_orig_indices = mourn_cl_indices
 	if body_has_leaving and coda_lead_pool.size() > 1:
-		var peer_cl_pool: Array = []
-		if not peer_records.is_empty():
-			var peer_cl_bank: Dictionary = _dict(peer_records.get("coda_leads"))
-			peer_cl_pool = (
-				_arr(peer_cl_bank.get(mood_cat))
-				if (mood_cat != "" and not _arr(peer_cl_bank.get(mood_cat)).is_empty())
-				else _merged_pools(peer_cl_bank, coda_cat, "general")
-			)
+		var peer_cl_full: Array = _select_coda_bank_pool(_dict(peer_records.get("coda_leads")), mood_cat, coda_cat) if not peer_records.is_empty() else []
 		var filtered_cl: Array = []
 		var filtered_cl_indices: Array[int] = []
 		for cli in coda_lead_pool.size():
+			var orig_cli: int = coda_lead_orig_indices[cli]
 			var cl_req: String = str(coda_lead_pool[cli])
-			var cl_peer: String = str(peer_cl_pool[cli]) if cli < peer_cl_pool.size() else ""
+			var cl_peer: String = str(peer_cl_full[orig_cli]) if orig_cli < peer_cl_full.size() else ""
 			if not _has_participle_leaving(cl_req) and not _has_participle_leaving(cl_peer):
 				filtered_cl.append(coda_lead_pool[cli])
-				filtered_cl_indices.append(cli)
+				filtered_cl_indices.append(orig_cli)
 		if not filtered_cl.is_empty():
 			coda_lead_pool = filtered_cl
 			coda_lead_orig_indices = filtered_cl_indices
@@ -984,7 +1125,26 @@ static func _compose_single_try(
 			g_pool = _arr(grammars.get("macro"))
 	var grammar_tpl: String = _pick_str(g_pool, seed_eid, cid, "grammar")
 	if grammar_tpl.is_empty():
-		grammar_tpl = "{open}, {core}; {coda}." if is_impersonal_macro else "{open}, {core}, {inflect}; {coda}."
+		grammar_tpl = "{open}, {core}, {coda}." if is_impersonal_macro else "{open}, {core}, {inflect} — {coda}."
+
+	# Cycle 7 C7-C Fix #1: NEVER join a participial or subordinate coda after `; ` in EN
+	# (evaluated symmetrically across EN & VI using the EN coda at `coda_orig_i` for 100% EN<->VI parity).
+	if grammar_tpl.contains("; {coda}"):
+		var en_coda_probe: String = coda_str
+		if not _coda_starts_with_participle_en(en_coda_probe) and not peer_records.is_empty():
+			var peer_codas_for_join: Array = _select_coda_bank_pool(_dict(peer_records.get("codas")), mood_cat, coda_cat)
+			if coda_orig_i >= 0 and coda_orig_i < peer_codas_for_join.size():
+				en_coda_probe = str(peer_codas_for_join[coda_orig_i])
+		if _coda_starts_with_participle_en(en_coda_probe):
+			var before_semi: String = grammar_tpl.get_slice("; {coda}", 0)
+			var has_em_dash: bool = before_semi.contains(" — ")
+			var ends_comma_clause: bool = (
+				before_semi.ends_with(", {inflect}")
+				or before_semi.ends_with(", {cause}")
+				or core_tpl.contains(",")
+			)
+			var join_tok: String = (" — {coda}" if (ends_comma_clause and not has_em_dash) else ", {coda}")
+			grammar_tpl = grammar_tpl.replace("; {coda}", join_tok)
 
 	# Step A: Expand structural clause slots while preserving dynamic entity tokens.
 	var clause_subs: Dictionary = {
@@ -1044,6 +1204,8 @@ static func _compose_single_try(
 		"coda_dedupe_key": coda_dedupe_key,
 		"coda_lead_dedupe_key": coda_lead_dedupe_key,
 		"core_dedupe_key": core_dedupe_key,
+		"open_dedupe_key": open_dedupe_key,
+		"inflect_dedupe_key": inflect_dedupe_key,
 	}
 
 
@@ -1210,12 +1372,12 @@ static func _build_resolved_tokens(
 		if _is_snake_slug(lineage_val):
 			lineage_val = ""
 
-	# Realm normalization & localization.
+	# Realm normalization & localization (canonical EN Realm 0 = "Qi Refining", Cycle 7 C7-C).
 	var realm_id: String = _normalize_realm_id(slots.get("realm", slots.get("realm_index", null)))
 	var realm_label: String = ""
 	if not realm_id.is_empty():
 		if is_en and realm_id == "luyen_khi":
-			realm_label = str(_dict(records.get("realms")).get(realm_id, "Qi Condensation"))
+			realm_label = str(_dict(records.get("realms")).get(realm_id, "Qi Refining"))
 		else:
 			realm_label = _resolve_optional_l10n(loc_obj, "cultivation_realms", realm_id, "name", locale_override)
 			if realm_label.is_empty():
@@ -1426,6 +1588,8 @@ static func _theme_category(cid: String, tokens: Dictionary) -> String:
 			return "sect"
 		"ruin_formed", "ruin_deepened":
 			return "ruin"
+		"artifact_chronicle":
+			return "martial" if str(tokens["outcome"]) == "looted" else "craft"
 		"npc_event":
 			return "setback" if _SETBACK_OUTCOMES.has(str(tokens["outcome"])) else "general"
 		_:
@@ -1455,6 +1619,7 @@ static func _coda_mood_category(cid: String, cat: String, tokens: Dictionary) ->
 		or _SOMBER_OUTCOMES.has(oc)
 		or (cid == "memory_entry" and _SOMBER_MEM_KINDS.has(mk))
 		or (cid == "sect_succession" and kd == "sect_dissolution")
+		or (cid == "great_power_shift" and kd in ["sect_shattered", "sect_fall", "sect_dissolution"])
 		or cid in ["duel_lethal", "ruin_formed", "sect_shattered", "ht_fallen"]
 	):
 		return "somber"
@@ -1556,6 +1721,9 @@ static func _infer_cause_key(cid: String, tokens: Dictionary, eff_eid: String) -
 		or oc_pre in ["betrayal", "betrayed_by_ally"]
 	)
 	if is_betrayal_ev:
+		if oc_pre == "grudge":
+			var g_opts: Array[String] = ["rivalry", "sect_standing", "border_claim", "trade_dispute"]
+			return g_opts[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], g_opts.size())]
 		if oc_pre == "theft":
 			var t_opts: Array[String] = ["relic_claim", "trade_dispute", "betrayal_motive"]
 			return t_opts[RngUtils.keyed_index("prose:%s:%s:ck" % [eff_eid, cid], t_opts.size())]
@@ -1898,6 +2066,13 @@ static func _select_core_with_meta(
 			var bank_hf: Dictionary = _dict(records.get("cores_ht_fallen"))
 			var hfk: String = str(tokens["kind"])
 			pool = _arr(bank_hf.get(hfk)) if (hfk != "" and bank_hf.has(hfk)) else _arr(bank_hf.get("default"))
+		"artifact_chronicle":
+			var bank_ac: Dictionary = _dict(records.get("cores_artifact_chronicle"))
+			var ack: String = str(tokens["outcome"])
+			if ack.is_empty():
+				ack = str(tokens["kind"])
+			pool_subkey = "artifact_chronicle:" + ack
+			pool = _arr(bank_ac.get(ack)) if (ack != "" and bank_ac.has(ack)) else _arr(bank_ac.get("default"))
 		"npc_event":
 			var bank_ne: Dictionary = _dict(records.get("cores_npc_event"))
 			var nek: String = str(tokens["outcome"])
@@ -2065,9 +2240,7 @@ static func _resolve_lineage_parts(records: Dictionary, lp: Dictionary, fallback
 	var founder: String = _clean_display_name(str(lp.get("founder", fallback_actor)))
 	var surname: String = _clean_display_name(str(lp.get("surname", "")))
 	if surname.is_empty() and not founder.is_empty():
-		var f_parts: PackedStringArray = founder.split(" ", false)
-		if not f_parts.is_empty():
-			surname = str(f_parts[0])
+		surname = DaoLineages.extract_surname(founder)
 	if founder.is_empty():
 		founder = surname
 	if founder.is_empty():
@@ -2188,12 +2361,123 @@ static func _apply_name_masks(text: String, tokens: Dictionary, defaults: Dictio
 	return out
 
 
+static func _is_violent_event(cid: String, tokens: Dictionary) -> bool:
+	if _VIOLENT_COMP_IDS.has(cid):
+		return true
+	if cid == "war_ended" and str(tokens["outcome"]) != "truce":
+		return true
+	if cid == "great_power_shift" and str(tokens["kind"]) in ["sect_shattered", "sect_fall"]:
+		return true
+	if cid == "memory_entry" and str(tokens["mem_kind"]) in ["death_duel", "great_war", "betrayal", "duel_win", "duel_loss", "duel_defeat"]:
+		return true
+	if cid == "sect_succession" and str(tokens["kind"]) in ["violent", "coup", "duel", "rebellion", "revolt", "slain", "combat", "war"]:
+		return true
+	if bool(tokens["lethal"]):
+		return true
+	return false
+
+
+static func _is_mourning_event(cid: String, tokens: Dictionary) -> bool:
+	if cid == "memory_entry":
+		var mk: String = str(tokens["mem_kind"])
+		if mk in ["widowed", "spouse_died", "bereavement"]:
+			return true
+	return false
+
+
+static func _is_wedding_event(cid: String, tokens: Dictionary) -> bool:
+	if cid in ["coloc_bond", "bond_formed", "marriage", "dao_lu_bond"]:
+		var oc: String = str(tokens["outcome"])
+		var tk: String = str(tokens["tie_kind"])
+		var kd: String = str(tokens["kind"])
+		if oc in ["dao_lu", "marriage", "spouse", "dao_lu_bond"] or tk in ["dao_lu", "marriage", "spouse", "dao_lu_bond"] or kd in ["dao_lu", "marriage", "spouse", "dao_lu_bond"]:
+			return true
+	if cid == "memory_entry" and str(tokens["mem_kind"]) == "dao_lu_bond":
+		return true
+	return false
+
+
+static func _coda_starts_with_participle_en(coda_en: String) -> bool:
+	var s: String = coda_en.strip_edges().to_lower()
+	if s.is_empty():
+		return false
+	var words: PackedStringArray = s.replace(",", " ").replace(".", " ").split(" ", false)
+	if words.is_empty():
+		return false
+	var w0: String = str(words[0])
+	if w0.ends_with("ing") and w0.length() >= 4:
+		return true
+	if w0 in ["before", "while", "until", "without", "after"]:
+		return true
+	if words.size() >= 2 and w0.ends_with("ly"):
+		var w1: String = str(words[1])
+		if w1.ends_with("ing") and w1.length() >= 4:
+			return true
+	return false
+
+
+static func _select_coda_bank_pool(bank: Dictionary, mood_cat: String, coda_cat: String) -> Array:
+	if mood_cat != "" and not _arr(bank.get(mood_cat)).is_empty():
+		return _arr(bank.get(mood_cat))
+	# Cycle 7 C7-C Fix #3: cultivation codas pull STRICTLY from codas.cultivation (NEVER merged with social-encounter general codas!).
+	if coda_cat == "cultivation" and not _arr(bank.get("cultivation")).is_empty():
+		return _arr(bank.get("cultivation"))
+	return _merged_pools(bank, coda_cat, "general")
+
+
+static func _inflection_pool_tag(tokens: Dictionary, cid: String) -> String:
+	if _is_mourning_event(cid, tokens):
+		return "mourning"
+	if _is_wedding_event(cid, tokens):
+		return "wedding"
+	if cid == "sect_succession":
+		return "succession"
+	var tid: String = str(tokens["trait_id"])
+	var mid: String = str(tokens["motive_id"])
+	var rid: String = str(tokens["realm_id"])
+	var mk: String = str(tokens["mem_kind"])
+	return "%s|%s|%s|%s" % [mid, tid, rid, mk]
+
+
 static func _build_inflection_pool(records: Dictionary, tokens: Dictionary, cid: String = "") -> Array:
 	var pool: Array = []
 	var m_bank: Dictionary = _dict(records.get("inflections_motive"))
 	var t_bank: Dictionary = _dict(records.get("inflections_trait"))
 	var r_bank: Dictionary = _dict(records.get("inflections_realm"))
 	var mem_bank: Dictionary = _dict(records.get("inflections_memory"))
+
+	# Cycle 7 C7-C Fix #3: Suppress realm-pressure & cold martial inflections on mourning, wedding, and handover events!
+	if _is_mourning_event(cid, tokens):
+		pool.append_array(_arr(mem_bank.get("bereavement")))
+		var gd_arr: Array = _arr(t_bank.get("guarded_default"))
+		for gi in [1, 2, 4, 7]:
+			if gi < gd_arr.size():
+				pool.append(gd_arr[gi])
+		return pool
+
+	if _is_wedding_event(cid, tokens):
+		pool.append_array(_arr(mem_bank.get("bond_formed")))
+		var td_arr: Array = _arr(t_bank.get("default"))
+		for wi in [0, 1, 4, 8, 11, 14, 20]:
+			if wi < td_arr.size():
+				pool.append(td_arr[wi])
+		return pool
+
+	if cid == "sect_succession":
+		var succ_kind: String = _normalize_succession_kind(str(tokens["kind"]), str(tokens["outcome"]), str(tokens["actor"]))
+		pool.append_array(_arr(m_bank.get("serve_sect")))
+		pool.append_array(_arr(m_bank.get("legacy")))
+		var td_su: Array = _arr(t_bank.get("default"))
+		for si in td_su.size():
+			# Exclude index 13 ("without wasting a single motion") on sect handover events.
+			if si == 13:
+				continue
+			pool.append(td_su[si])
+		if succ_kind in ["violent", "coup"]:
+			var rid_su: String = str(tokens["realm_id"])
+			if not rid_su.is_empty() and r_bank.has(rid_su):
+				pool.append_array(_arr(r_bank.get(rid_su)))
+		return pool
 
 	var mid: String = str(tokens["motive_id"])
 	if not mid.is_empty() and m_bank.has(mid):
@@ -2244,19 +2528,40 @@ static func _merged_pools(bank: Dictionary, cat: String, fallback_cat: String) -
 static func _merged_opening_pools(
 	bank: Dictionary, cat: String, cid: String, exclude_sky_openings: bool = false
 ) -> Array:
-	if cid != "memory_entry" and not exclude_sky_openings:
-		return _merged_pools(bank, cat, "general")
+	var pack: Dictionary = _merged_opening_pools_with_indices(bank, cat, cid, exclude_sky_openings, false, false)
+	return pack["pool"] as Array
+
+
+static func _merged_opening_pools_with_indices(
+	bank: Dictionary,
+	cat: String,
+	cid: String,
+	exclude_sky_openings: bool = false,
+	exclude_calm_lulls: bool = false,
+	exclude_non_alchemy_craft: bool = false
+) -> Dictionary:
 	var out: Array = []
+	var indices: Array[int] = []
+	var offset: int = 0
 	if cat != "" and cat != "general" and bank.has(cat):
-		out.append_array(_arr(bank.get(cat)))
+		var cat_arr: Array = _arr(bank.get(cat))
+		for ci in cat_arr.size():
+			if exclude_non_alchemy_craft and cat == "craft" and _NON_ALCHEMY_CRAFT_OPENING_INDICES.has(ci):
+				continue
+			out.append(cat_arr[ci])
+			indices.append(ci)
+		offset = cat_arr.size()
 	var gen_arr: Array = _arr(bank.get("general"))
 	for gi in gen_arr.size():
 		if cid == "memory_entry" and _MEMORY_EXCLUDED_GENERAL_OPENINGS.has(gi):
 			continue
 		if exclude_sky_openings and _SKY_GENERAL_OPENING_INDICES.has(gi):
 			continue
+		if exclude_calm_lulls and _CALM_LULL_GENERAL_OPENING_INDICES.has(gi):
+			continue
 		out.append(gen_arr[gi])
-	return out
+		indices.append(offset + gi)
+	return {"pool": out, "indices": indices}
 
 
 static func _pick_str(pool: Array, eff_eid: String, cid: String, slot_name: String) -> String:
@@ -2557,7 +2862,15 @@ static func has_word_echo(text: String) -> bool:
 		if ws.length() < 4:
 			stems.append("")
 			continue
-		if ws in ["that", "with", "from", "into", "over", "when", "this", "their", "they", "them", "were", "have", "been", "will", "would", "could", "after", "before", "under", "across", "trong", "những", "người", "không", "chẳng", "trước", "giữa"]:
+		if ws in [
+			"that", "with", "from", "into", "over", "when", "this", "their", "they", "them",
+			"were", "have", "been", "will", "would", "could", "after", "before", "under",
+			"across", "along", "while", "where", "about", "above", "below", "through", "past",
+			"near", "around", "amid", "beside", "behind", "beyond", "between", "outside", "inside",
+			"within", "without", "toward", "against", "during", "until", "once",
+			"trong", "những", "người", "không", "chẳng", "trước", "giữa", "ngay", "đúng",
+			"khắp", "quanh", "ngoài", "trên", "dưới", "theo", "từng",
+		]:
 			stems.append("")
 			continue
 		stems.append(_word_echo_stem(ws))
@@ -2565,7 +2878,7 @@ static func has_word_echo(text: String) -> bool:
 		var si: String = stems[i]
 		if si == "":
 			continue
-		for j in range(i + 1, mini(stems.size(), i + 4)):
+		for j in range(i + 1, mini(stems.size(), i + 7)):
 			if stems[j] == si:
 				return true
 	return false
@@ -2573,6 +2886,20 @@ static func has_word_echo(text: String) -> bool:
 
 static func _word_echo_stem(w: String) -> String:
 	var s: String = w
+	if s.begins_with("solitar") or s.begins_with("solitud"):
+		return "solit"
+	if s.begins_with("silent") or s.begins_with("silenc"):
+		return "silen"
+	if s.begins_with("quiet"):
+		return "quiet"
+	if s.begins_with("shadow"):
+		return "shado"
+	if s == "mist" or s == "mists" or s == "misty":
+		return "mist"
+	if s == "ridge" or s == "ridged" or s == "ridges":
+		return "ridg"
+	if s == "crag" or s == "crags" or s == "craggy":
+		return "crag"
 	for suf in ["ing", "ed", "es", "er", "ly"]:
 		if s.length() >= suf.length() + 4 and s.ends_with(suf):
 			s = s.substr(0, s.length() - suf.length())

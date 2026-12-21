@@ -404,8 +404,8 @@ func test_localized_name_parts_and_lineage_parts_zero_english_leaks_in_vi() -> v
 	}
 	var bl_en: String = ProseComposer.compose(loc_en, "lineage_founded", blood_slots, "e_lp_bl_1")
 	var bl_vi: String = ProseComposer.compose(loc_vi, "lineage_founded", blood_slots, "e_lp_bl_1")
-	assert_true(bl_en.contains("House of Vưu Cẩm Thư"), "EN blood lineage resolved: %s" % bl_en)
-	assert_true(bl_vi.contains("Vưu Cẩm Thư Huyết Mạch"), "VI blood lineage resolved: %s" % bl_vi)
+	assert_true(bl_en.contains("House of Vưu"), "EN blood lineage resolved: %s" % bl_en)
+	assert_true(bl_vi.contains("Gia Tộc Vưu"), "VI blood lineage resolved: %s" % bl_vi)
 	assert_false(bl_vi.contains("House") or bl_vi.contains("Clan") or bl_vi.contains("Lineage"), "VI blood lineage must have zero English leaks: %s" % bl_vi)
 
 	var sm_slots := {

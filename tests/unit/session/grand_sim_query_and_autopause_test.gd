@@ -1487,7 +1487,7 @@ func test_life_ledger_prose_tick_duel_en_dedupe_and_finder_drama_label() -> void
 
 	var duel_en: String = _QC._render_event_display_text(s.db, s.db.peek_record("events", e_duel), {"locale": "en"}, "en", true)
 	assert_false(duel_en.contains("đại chiến") or duel_en.contains("thắng"), "tick_duel renders clean EN without VI leak (got: %s)" % duel_en)
-	assert_true(duel_en.contains("clashed") or duel_en.contains("prevailed"), "tick_duel renders readable English (got: %s)" % duel_en)
+	assert_true(duel_en.contains("Hàn Lập") and duel_en.contains("Huyết Ma Lão Tổ") and duel_en.length() >= 32, "tick_duel renders literary English prose naming both duelists (got: %s)" % duel_en)
 
 	var tpl_en: String = _QC._render_event_display_text(s.db, s.db.peek_record("events", e_tpl), {"locale": "en"}, "en", true)
 	assert_false(tpl_en.contains("Đồng môn nhờ giúp"), "events_templates npc_event expands EN title, zero VI leak (got: %s)" % tpl_en)
